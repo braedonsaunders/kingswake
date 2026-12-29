@@ -549,6 +549,9 @@ export function survey(chart,port,bare=false){
    }
   }
  }
+ // The centrepiece occupies the old well site. Place the working
+ // well beside a walk, off the routes between doors and stalls.
+ let spring
  // Two boards and a post, where everybody has to walk past them. They stand
  // clear of doors, stalls and every line that anybody takes across the square.
  const boards=(()=>{
@@ -566,6 +569,16 @@ export function survey(chart,port,bare=false){
    const score=hypot(x-axis-side*3.6,(z-center-4)*.7)
    if(!best||score<best.score)best={x,z,score}
   }
+  let merit=-Infinity
+  for(let z=street-1.4;z>back+1.5;z-=.75)for(let x=axis-square+1.5;x<axis+square-1.4;x+=.75){
+   if(abs(x)<2.5||best&&hypot(x-best.x,z-best.z)<3.3||level(x,z)!==court)continue
+   const a=away(x,z)
+   if(a<1.5||cells.get(key(x,z))?.some(p=>p.solid&&inside(p,x,z,1.81)))continue
+   if(npc.some(n=>{const q=local(n.x,n.z);return hypot(q.x-x,q.z-z)<3.5}))continue
+   const value=min(a,3)-.2*abs(z-center)-.3*abs(abs(x-axis)-square+3)
+   if(value>merit){merit=value;spring={type:'spring',w:1.6,d:1.6,x,z,y:court,a:x>0?-PI/2:PI/2}}
+  }
+  if(spring)plot(spring.x,spring.z,1.6,1.6,true,null,0,true)
   if(!best)return null
   const {x,z}=best
   plot(x,z,1.5,.5,true)
@@ -636,7 +649,7 @@ export function survey(chart,port,bare=false){
   plot(x,z,11.9,9.8,true)
   pens.push({kind,id:id+'.'+kind,...world(x,z),y:level(x,z+5.72),a:-yaw,platform})
  }
- return {square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
+ return {spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }

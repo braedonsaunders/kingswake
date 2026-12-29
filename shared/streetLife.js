@@ -237,6 +237,16 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
   const {x,f}=edge,z=edge.z+i*1.04,door=doors[0]||home
   list.push({kind:'edge',as,x,z,sky:d.world(x,z),clip:'dangle',rise:-.49,a:-f*PI/2,size:1,look:dress(as),on:155+i*9,off:1180-i*12,home:yield* path(door,{x:x-f*.5,z})})
  }
+ if(d.spring){
+  const {x,z,a}=d.spring,to={x:x+sin(a)*1.19,z:z+cos(a)*1.19}
+  for(const from of doors.slice().sort((r,s)=>hypot(r.x-x,r.z-z)-hypot(s.x-x,s.z-z))){
+   const route=yield* path(from,to)
+   if(route?.length>2){
+    list.push({...to,a,kind:'water',as:'maid',look:dress('maid'),size:1,route})
+    break
+   }
+  }
+ }
  return {list,goods,bodies,pots}
 }
 const along=(r,run)=>{
@@ -246,10 +256,23 @@ const along=(r,run)=>{
 }
 const loads={crate:['crate','crate'],sack:['sling','sack'],barrow:['barrow','wheelbarrow'],pail:['pail','bucket'],log:['shoulder','log']}
 export const wrap=a=>atan2(sin(a),cos(a))
+// Three turns of the crank down and back up. The bail swings out to
+// the carrier, who walks home at a measured pace with a full pail.
+export function fetchWater(q,hour){
+ const walk=q.route.length/1.15,span=max(54,walk*2+26)
+ const t=(hour-120)%span-walk
+ if(hour<120||hour-t+walk+16>1470||t>=16+walk)return null
+ if(t<0||t>=16){
+  const out=t<0,run=out?(walk+t)*1.15:(t-16)*1.15,p=along(q.route,out?run:q.route.length-run)
+  return {...p,a:p.a+(out?0:PI),walking:true,clip:out?'walk':'pail',run,thing:out?null:'bucket'}
+ }
+ return {x:q.x,z:q.z,a:q.a,clip:t<14?'draw':'lift',run:t<14?t:3.3+t-14,thing:t>=15.3?'bucket':null,wind:t}
+}
 // Where somebody is at an hour, and what they are doing there.
 export function whereabouts(q,time){
  // First light comes a little before the turn of the day, and so do they.
  let hour=((time%DAY)+DAY)%DAY;if(hour>2245)hour-=DAY
+ if(q.kind==='water')return fetchWater(q,hour)
  if(q.sky&&weatherAt(time,q.sky.x,q.sky.z).rain>.15)return null
  if(q.kind==='walk'&&hour<=q.off){
   if(hour<q.on)return null

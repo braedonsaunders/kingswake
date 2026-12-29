@@ -30,3 +30,15 @@ test('two neighbouring seats hang over open water in fair daylight in every town
   }
  }
 })
+
+test('each town has an accessible well and a complete trip back with a filled pail',()=>{
+ for(const d of towns){
+  const q=crowd(d).find(q=>q.kind==='water'),t=120+q.route.length/1.15
+  const at=d.world(q.x,q.z)
+  assert.ok(!d.blocked(at.x,at.z),d.port.id)
+  assert.equal(whereabouts(q,t-1).thing,null)
+  assert.equal(whereabouts(q,t+7).clip,'draw')
+  assert.equal(whereabouts(q,t+17).thing,'bucket')
+  assert.equal(whereabouts(q,1740),null)
+ }
+})

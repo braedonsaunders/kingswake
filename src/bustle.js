@@ -20,7 +20,7 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:gestures[did]?.[0]+.2||0}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='water'||q.kind==='edge'||q.kind==='champ'||q.kind==='call'){here.push({q,key:streetKey(d.port.id,i),who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:gestures[did]?.[0]+.2||0}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -28,6 +28,7 @@ export function makeBustle(site,throng,share=1){
    if(!plan)return
    lots()
   }
+  site.well?.rest()
   space.begin()
   bodies.length=0;shelter??=makeShelter(d);shelter.look(time)
   const hour=hourOf(time),dark=hour>1390||hour<-60
@@ -40,7 +41,8 @@ export function makeBustle(site,throng,share=1){
    }
    h.lag=h.held?h.lag+dt:max(0,h.lag-dt*.35)
    let p=q.go?dash(q,time):whereabouts(q,time-h.lag)
-   if(!q.go&&p&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen})
+   if(q.kind==='water'&&(p?.wind!=null||p?.thing==='bucket')&&!reactionAt(g.w,key))site.well?.turn(p.wind??16,g,d)
+   if(!q.go&&p&&q.kind!=='water'&&q.kind!=='call'&&(shelter.wet||h.cover))p=shelter.seek(h,p,time,t=>whereabouts(q,t-h.lag),{key:n+q.x*3||n,slow:q.as==='crone'||q.as==='elder',own:q.lane&&q.home||null,brave:q.lane&&q.kind==='walk'?1:q.kind==='angler'?.6:q.kind==='champ'?1:q.job==='porter'?.4:q.kind==='scene'?.1:.16,seen:h.seen})
    if(p&&q.kind==='call'&&g?.mode==='play'&&h.called!==floor(time/DAY)&&hypot(q.x-eye.x,q.z-eye.z)<26){
     h.called=floor(time/DAY);g.sound?.words?.('Children! Come in for supper!',{by:'A mother',at:{...d.world(q.x,q.z),y:d.level(q.x,q.z)+1.5},rank:1})
    }

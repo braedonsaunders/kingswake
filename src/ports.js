@@ -24,6 +24,7 @@ import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
 import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
+import {waterWell} from './waterWell.js'
 import {terrace} from './portsTerraces.js'
 
 const {hypot,cos,sin,max}=Math
@@ -97,6 +98,7 @@ function ward(site,parts,stage,range){
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
+ site.well?.dispose();site.well=null
  for(const p of site.people){p.dispose();p.group.removeFromParent()}
  site.people.length=0
  site.bustle?.dispose();site.bustle=null
@@ -275,6 +277,7 @@ export function makePorts(scene,chart,quality='balanced'){
     if(people.length===count){
      const want=share*(g.options?.crowd??100)/100
      if(site.bustle&&site.bustle.share!==want){site.bustle.dispose();site.bustle=null}
+     if(d.spring)site.well??=waterWell(site,palette)
      site.bustle??=makeBustle(site,throng,want)
      site.bustle.update(dt,g.w?.time??t,seen,first,g)
     }
