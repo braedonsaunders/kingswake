@@ -4,7 +4,7 @@ import {windAt} from '../shared/navy.js'
 import {airShader} from './atmosphere.js'
 import {vapour} from './highseasFields.js'
 import {echoUniforms,sunShadow} from './light.js'
-import {castClouds} from './cloudShade.js'
+import {castClouds,cloudProjection} from './cloudShade.js'
 import {frontAt,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
 
 const {sin,cos,PI,exp}=Math
@@ -18,9 +18,7 @@ export const weatherGLSL=airShader+`
  uniform vec2 clouds,shear,frontAxis,bankDrift;
  uniform vec3 strike;
 
- vec2 cloudPoint(vec3 d){
-  return d.xz/(max(.0,d.y)+.109)*vec2(.164,.215);
- }
+ ${cloudProjection}
  float weatherAt(vec2 uv){
   return smoothstep(.04,.87,front+dot(uv,frontAxis));
  }
@@ -309,10 +307,9 @@ const sky=weatherGLSL+`
 
 // Fraction of the key obscured by the same cloud that's crossing its disc.
 // Bilinear penumbra sampling also smooths lighting on steps of the world clock.
-function shadeAt(u){
+function shadeAt(u,{x:px,y:pz}){
  const {data,width:n}=u.turbulence.value.image
  const sun=u.sunDir.value,advect=u.clouds.value
- const px=sun.x*.164/(Math.max(.0,sun.y)+.109),pz=sun.z*.215/(Math.max(.0,sun.y)+.109)
  const x=(px+advect.x)*n-.5,z=(pz+advect.y)*n-.5
  const i=Math.floor(x),j=Math.floor(z)
  const sample=(a,b)=>data[4*((a&(n-1))+(b&(n-1))*n)]
@@ -434,10 +431,10 @@ export function weather(scene,quality,renderer){
   u.bankDrift.value.set((ux*.43+uz*.19)%1,0)
   u.shear.value.set((ux*.277+.0002*world)%1,(uz*.32-.000225*world)%1)
   u.frontAxis.value.set(-.72*sin(cycle),-.24*sin(cycle))
-  castClouds(u)
+  const sunPoint=castClouds(u)
   // From the air the shadow of each cloud can be seen for what it is.
   u.aloft.value=smoothstep(camera.position.y,13,42)
-  const shadow=shadeAt(u)
+  const shadow=shadeAt(u,sunPoint)
   const direct=u.lightLeak.value=(1-.62*shadow*(1-.9*u.aloft.value))*(1-.83*storm)*(1-.45*fog)*(1-.8*u.inside.value)
   key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)

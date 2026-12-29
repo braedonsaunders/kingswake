@@ -1,4 +1,17 @@
-import {Vector4} from 'three'
+import {Vector2,Vector4} from 'three'
+
+// Stereographic projection. Its east-west and vertical scales agree
+// even on the horizon, where a flat cloud deck would go edge-on.
+const diameter=.445
+export const cloudProjection=`
+ vec2 cloudPoint(vec3 d){
+  return d.xz*(${diameter}/(1.+max(0.,d.y)));
+ }
+`
+export function cloudPoint(d,out=new Vector2()){
+ return out.set(d.x,d.z).multiplyScalar(diameter/(1+Math.max(0,d.y)))
+}
+const ray=new Vector2()
 
 // The shadows of the same clouds that hang overhead, sliding over water,
 // ground and trees alike. Points are measured from the eye, in metres.
@@ -12,7 +25,8 @@ export const cloudGLSL=`
  }
 `
 export function castClouds(u){
- const s=u.sunDir.value,k=1/(Math.max(0,s.y)+.109),at=cloudUniforms.cloudAt.value
+ const p=cloudPoint(u.sunDir.value,ray),at=cloudUniforms.cloudAt.value
  cloudUniforms.cloudMap.value=u.turbulence.value
- at.set((u.clouds.value.x+s.x*k*.164)%1,(u.clouds.value.y+s.z*k*.215)%1,.62*Math.min(1,u.day.value*1.4)*(1-.8*u.storm.value),1)
+ at.set((u.clouds.value.x+p.x)%1,(u.clouds.value.y+p.y)%1,.62*Math.min(1,u.day.value*1.4)*(1-.8*u.storm.value),1)
+ return p
 }
