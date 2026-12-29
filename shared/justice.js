@@ -81,7 +81,7 @@ export const watchCalls={
  search:[
   'Come out where I can see you.','Listen for a step.','Look low. They may be lying down.','Who’s been through here?',
   'Two abreast. Walk it slowly.','Watch for something stirring.','Go round and meet me here.','Look behind you as well.',
-  'That way’s yours. I’ll double back.','Softly now. Let them move first.','Nothing here. Try farther along.','Mind the ground for tracks.'
+  'That way’s yours. I’ll double back.','Hold still. Let them move first.','Nothing here. Try farther along.','Mind the ground for tracks.'
  ],
  found:[
   'There! Moving again!','I’ve found our runner!','Out you come!','There’s that face again!',

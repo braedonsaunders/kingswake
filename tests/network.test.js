@@ -229,6 +229,13 @@ test('one lake hands over duplicate joins, reject excess ones and route private 
   const back=await a.wait('expedition')
   assert.equal(back.only,a.welcome.id)
   assert.equal(back.travel.x,X)
+  // Whatever was still on its way from the old place does not count. From the new one it does.
+  assert.ok(back.placed>0)
+  const step=(x,placed)=>a.send('expedition',{...move(mine(a.welcome),'axe'),x,placed})
+  step(X-4,back.placed-1);step(X+1,back.placed)
+  await a.wait('state',m=>m.players.find(p=>p.id===a.welcome.id).travel.x===X+1)
+  assert.ok(!a.messages.some(m=>m.type==='state'&&m.players.find(p=>p.id===a.welcome.id)?.travel?.x===X-4))
+  step(X,back.placed)
   a.send('craft',{kind:'steel'})
   assert.match((await a.wait('notice',m=>!!m.only)).text,/forge/)
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
