@@ -6,6 +6,7 @@ import {attacks,quarry,beastScale,butcher} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {shelter} from '../shared/combat.js'
 import {DAY} from '../shared/holds.js'
+import {onJobHuntKill} from './jobs.js'
 
 const {abs,min,max,cos,sin,atan2,hypot}=Math
 const heading=(e,p)=>atan2(p.x-e.x,e.z-p.z)
@@ -51,6 +52,7 @@ export function hitAnimal(game,e,p,n,knife=false){
   const bag=leaveLoot(game.world,air?{...e,y:game.t.height(e.x,e.z)}:e,bundle)
   if(air&&bag)game.w.bodies.at(-1).fall=max(0,e.y-bag.y)
   game.msg(e.name+' · Search the body to collect the goods.','success',p.id)
+  onJobHuntKill(game.world,p,e)
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue
@@ -80,6 +82,7 @@ export function survey(game,players){
   if(quarry[h.kind]&&(waterside(h.kind)||walking.includes(p))&&activeHerd(h,game.world.w))nearby.set(h.id,h)
  }
  for(const [id,e] of Object.entries(hunt.animals)){
+  if(e.jobSpawn)continue
   const eyes=waterside(e.kind)?watching:walking
   if(e.hp>0&&(e.flush||waterside(e.kind)&&w.tracks[id])&&eyes.some(p=>distance(e,p)<850||e.flush&&distance(e.flush.start,p)<850))continue
   if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach(p)+16)||!nearby.has(e.group)&&!e.target&&!(e.flee>now)){
@@ -96,13 +99,13 @@ export function survey(game,players){
    hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:at.y??(floats(h.kind)?0:t.height(at.x,at.z)),beat:at.beat||0,next:0}
  }
 }
-const clear=(game,h,x,z)=>habitat(game.t,h,x,z)&&roomForAnimal(game.w.builds,x,z)
+const clear=(game,h,x,z,job)=>job?(floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.w.builds,x,z)
 function stride(game,e,yaw,amount,straight=false){
  const {t,w,nodes}=game,h=game.hunt.herds.get(e.id),r=quarry[e.kind].body[0]*e.scale
  const side=e.index%2?1:-1
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=perchHeight(t,h,x,z)
-  if(abs(y-e.y)>.66||!clear(game,h,x,z))continue
+  if(abs(y-e.y)>.66||!clear(game,h,x,z,e.jobSpawn))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
   if(!straight&&Object.values(game.hunt.animals).some(o=>o!==e&&o.hp>0&&distance(o,{x,z})<r+.48&&distance(o,e)>distance(o,{x,z})))continue
@@ -115,7 +118,7 @@ function trail(game,e,h){
  const at=roam(game.t,h,e.index,game.w.time),d=distance(e,at)
  if(d>.23){
   if(!stride(game,e,heading(e,at),min(.21,d)))e.rest=1
- }else if(clear(game,h,at.x,at.z)){
+ }else if(clear(game,h,at.x,at.z,e.jobSpawn)){
   Object.assign(e,at,{y:at.y??game.t.height(at.x,at.z)})
   if(e.hp===quarry[e.kind].hp)delete game.w.tracks[e.id]
  }
@@ -223,7 +226,7 @@ function respond(game,e,players,refs,pack){
  e.speed=e.rest=0
  if(h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,0,now));return}
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players)
- if(!clear(game,h,e.x,e.z)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
+ if(!clear(game,h,e.x,e.z,e.jobSpawn)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
  if(e.stun>now)return
  const wolf=e.kind==='wolf'
  let foe=null,nearest=Infinity
@@ -277,6 +280,6 @@ export function tickHunt(game,players,refs){
  const pack=Object.values(hunt.animals)
  for(const e of pack){
   respond(game,e,waterside(e.kind)?players:walkers,refs,pack)
-  if(hunt.animals[e.id]&&(e.target||e.flush||e.listen>w.time||e.flee>w.time||e.hp<quarry[e.kind].hp))w.tracks[e.id]=e
+  if(hunt.animals[e.id]&&(e.jobSpawn||e.target||e.flush||e.listen>w.time||e.flee>w.time||e.hp<quarry[e.kind].hp))w.tracks[e.id]=e
  }
 }

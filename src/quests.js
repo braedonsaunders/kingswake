@@ -119,6 +119,8 @@ export function createQuests(g,api){
    if(need)body+='<div class="q-call">'+icon('compass')+'<div>'+need+'</div></div>'
   }else if(e.step?.do==='carry'&&g.walker&&!g.walker.swim){
    if(spot.target?.kind!=='parcel')body+=btn('jdrop '+e.id,'Put parcel down','q-alt')
+  }else if(e.step?.do==='reach'&&e.record?.expired&&spot.here){
+   body+=btn('jretry '+e.id,'Try again','q-alt')
   }
   body+=logHtml
   body+=confirm?'<div class="q-abandon">Abandon this job? '+btn('jabandon '+e.id,'Abandon','q-risk')+btn('keep','Keep')+'</div>':btn('confirm','Abandon job','q-drop')
@@ -177,6 +179,10 @@ export function createQuests(g,api){
    if(cmd==='jdrop'){
     const jb=g.jobs.state();pending={jrev:jb.rev,cmd,expires:performance.now()+2400};root.setAttribute('aria-busy','true')
     g.jobs.dropParcel(arg);return
+   }
+   if(cmd==='jretry'){
+    const jb=g.jobs.state();pending={jrev:jb.rev,cmd,expires:performance.now()+2400};root.setAttribute('aria-busy','true')
+    g.jobs.retry(arg);return
    }
    if(cmd==='follow'){
    const b=state();if(b.track)api.send('quest',{id:b.track,op:'track',rev:b.rev});const jt=g.jobs?.state?.().track;if(jt)g.jobs.track(jt)

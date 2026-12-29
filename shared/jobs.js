@@ -226,6 +226,11 @@ export function escortOf(w,playerId,jobId){
  const all=w?.province?.jobs?.escorts||{}
  return Object.values(all).find(o=>o.owner===playerId&&o.jobId===jobId)||null
 }
+export const jobChanges=w=>w?.province?.jobs?.changes||{}
+export const hasChange=(w,key)=>jobChanges(w)[key]||null
+export function placeChanges(w,placeId){
+ return Object.entries(jobChanges(w)).filter(([,v])=>v&&v.place===placeId).map(([id,v])=>({id,...v}))
+}
 
 export function stepTarget(entry,time=0,w=null,playerId=0){
  const {job,step}=entry
@@ -272,6 +277,10 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return at?{...at,r:step.r||36,name:step.who||'Armed camp',kind:'clear'}:null
  }
  if(step.do==='reach'){
+  if(entry.record?.expired&&entry.record?.sx!=null){
+   const home=byPlace.get(job._place)
+   return {x:entry.record.sx,z:entry.record.sz,r:12,name:'Start',area:home?.name||'Start',kind:'reachRetry'}
+  }
   const at=stepWorldPos(job,step)
   return at?{...at,r:step.r||12,name:step.label||'Finish',kind:'reach'}:null
  }
@@ -297,7 +306,8 @@ export function locateJob(entry,p,time=0,w=null){
  const q=p?.travel||p?.ship||p
  if(!q||!Number.isFinite(q.x))return {target,range:Infinity,here:false,area:target.area||'',name:target.name||''}
  const range=distance(q,target)
- const here=!!p?.travel&&!p.travel.swim&&range<=target.r
+ const onBoat=(target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
+ const here=(!!p?.travel&&!p.travel.swim||onBoat)&&range<=target.r
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
 }
 
@@ -337,7 +347,8 @@ export function stepTask(entry,p,w){
    return 'Escort '+(g?.name||step.who)+' to '+to
   }
   case 'reach':{
-   const left=record?.t?max(0,ceil(step.within-(w.time-record.t))):step.within
+   if(record?.expired)return 'Time ran out · Return to start to retry'
+   const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
   }
   case 'mend':return (step.label||'Mend')+' ('+bundleText(stepCost(step))+')'

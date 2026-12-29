@@ -20,6 +20,7 @@ import {goDown} from './fallen.js'
 import {stepOf} from '../shared/rooms.js'
 import {holdAt,buildsOf,lodging} from '../shared/holds.js'
 import {doorway} from '../shared/foundation.js'
+import {onJobClearKill} from './jobs.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
@@ -60,6 +61,7 @@ export function initMarches(world){
    if(e.hp<=0){
     leaveLoot(world,e)
     if(!q.ally)q.skills.fighting++
+    onJobClearKill(world,q,e)
    }
   },
   // One thing to be told, for everybody who was there.

@@ -1,10 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
+import {hitAnimal} from '../server/hunt.js'
+import {tickJobs} from '../server/jobs.js'
 import {carried} from '../shared/goods.js'
 import {
  setPlaces,getPlaces,jobById,readJob,allBranches,locateJob,stepTarget,
- guideLine,personMark,emptyJobs,bundleText,stepCost,parcelOf
+ guideLine,personMark,emptyJobs,bundleText,stepCost,parcelOf,placeChanges,hasChange
 } from '../shared/jobs.js'
 
 // Three invented test jobs covering find, ask, bring, carry, choose + branches,
@@ -21,7 +23,8 @@ const samplePlaces=[
   people:[
    {id:'maren',name:'Maren',trade:'wharf clerk',home:'pier',day:[[6,'pier','tallies crates'],[19,'home','rests']]},
    {id:'bram',name:'Bram',trade:'cooper',home:'shed',day:[[6,'shed','binds staves'],[19,'home','rests']]},
-   {id:'nora',name:'Nora',trade:'elder',home:'hall',day:[[6,'hall','keeps accounts'],[19,'home','rests']]}
+   {id:'nora',name:'Nora',trade:'elder',home:'hall',day:[[6,'hall','keeps accounts'],[19,'home','rests']]},
+   {id:'tomas',name:'Tomas',trade:'woodsman',home:'shed',day:[[6,'shed','splits pine'],[19,'home','rests']]}
   ],
   jobs:[
    {
@@ -76,6 +79,48 @@ const samplePlaces=[
     ],
     reward:{marks:14,whitefish:2},
     after:'The shutters will hold through the night.'
+   }
+   ,{
+    id:'test_hunt',giver:'tomas',kind:'hunt',title:'Wolves in the Pines',
+    offer:'Three wolves have been prowling the timber north of the landing.',
+    ask:'I will hunt them.',
+    steps:[
+     {do:'hunt',animal:'wolves',n:3,x:-22150,z:-445,r:60,log:'Cleared the wolves from the timber.'}
+    ],
+    reward:{marks:25,hide:2},
+    after:'The timber road is quiet again.'
+   },
+   {
+    id:'test_clear',giver:'bram',kind:'bandits',title:'Toll on the Ridge',
+    offer:'Armed men set up a blockade on the ridge. Drive off all three.',
+    ask:'I will clear the ridge.',
+    steps:[
+     {do:'clear',who:'Ridge raiders',n:3,x:-22160,z:-455,grade:2,log:'Drove off the ridge raiders.'}
+    ],
+    reward:{marks:35,powder:3},
+    after:'Carters can use the ridge road again.',
+    changes:{ridgeClear:true}
+   },
+   {
+    id:'test_race',giver:'nora',kind:'race',title:'Run to the Beacon',
+    offer:'Make it to the headland mark in twenty seconds.',
+    ask:'Start the clock.',
+    steps:[
+     {do:'reach',x:480,z:300,within:20,r:10,label:'Headland mark',log:'Made the headland in time.'}
+    ],
+    reward:{marks:16},
+    after:'Quick feet.'
+   },
+   {
+    id:'test_mend',giver:'bram',kind:'build',title:'Mend the Footbridge',
+    offer:'The creek planks rotted out. Bring five wood and two iron to mend them.',
+    ask:'I will mend it.',
+    steps:[
+     {do:'mend',at:'alder',x:10,z:-10,r:5,good:{wood:5,ore:2},label:'Mend the footbridge',changes:{bridge:'mended'},log:'Planked and bolted the footbridge.'}
+    ],
+    reward:{marks:20},
+    after:'The footbridge holds a laden cart now.',
+    changes:{bridgeDone:true}
    }
   ]
  }
@@ -338,4 +383,146 @@ test('Save and reload preserves jobs, restores dropped parcels, and tolerates ol
  moveToJob(game2,b2,'test_pegs')
  game2.action(b2,pkt(b2,'test_pegs','accept'))
  assert.equal(b2.jobs.open.test_pegs.s,0)
+})
+
+
+test('Hunt spawns quarry on approach, cleans up on leave, counts kills and completes',()=>{
+ const {game,p,w}=fixture()
+ const startGold=p.gold
+ moveToJob(game,p,'test_hunt')
+ game.action(p,pkt(p,'test_hunt','accept'))
+ assert.equal(p.jobs.open.test_hunt.s,0)
+
+ // Far away: nothing spawned yet.
+ standAt(p,{x:0,z:0})
+ tickJobs(game)
+ assert.equal(Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn).length,0)
+
+ // Approach the hunting ground: 3 wolves spawn and appear in w.province.tracks.
+ standAt(p,{x:-22150,z:-445})
+ tickJobs(game)
+ const spawned=Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn?.jobId==='test_hunt')
+ assert.equal(spawned.length,3)
+ assert(spawned.every(e=>e.kind==='wolf'&&w.province.tracks[e.id]===e))
+
+ // Leave the area: job spawns clean up cleanly.
+ standAt(p,{x:0,z:0})
+ tickJobs(game)
+ assert.equal(Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn).length,0)
+
+ // Return, respawn, and kill all 3 through hitAnimal.
+ standAt(p,{x:-22150,z:-445})
+ tickJobs(game)
+ const live=Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn?.jobId==='test_hunt')
+ assert.equal(live.length,3)
+ hitAnimal(game.marches,live[0],p,999)
+ assert.equal(p.jobs.open.test_hunt.n,1)
+ hitAnimal(game.marches,live[1],p,999)
+ assert.equal(p.jobs.open.test_hunt.n,2)
+ hitAnimal(game.marches,live[2],p,999)
+ assert(!p.jobs.open.test_hunt)
+ assert.equal(p.jobs.done.test_hunt,1)
+ assert.equal(p.gold,startGold+25)
+ assert.equal(carried(p).hide,2)
+ assert.equal(Object.values(game.marches.hunt.animals).filter(e=>e.jobSpawn).length,0)
+})
+
+test('Clear spawns armed enemies on approach, cleans up on leave, counts combat kills and records changes',()=>{
+ const {game,p,w}=fixture()
+ const startGold=p.gold
+ moveToJob(game,p,'test_clear')
+ game.action(p,pkt(p,'test_clear','accept'))
+
+ // Far away: no job enemies.
+ standAt(p,{x:0,z:0})
+ tickJobs(game)
+ assert.equal(w.province.enemies.filter(e=>e.jobSpawn).length,0)
+
+ // Approach ridge: 3 armed raiders spawn.
+ standAt(p,{x:-22160,z:-455})
+ tickJobs(game)
+ const raiders=w.province.enemies.filter(e=>e.jobSpawn?.jobId==='test_clear')
+ assert.equal(raiders.length,3)
+ assert(raiders.every(e=>e.wild&&e.hp>0))
+
+ // Leave: raiders despawn.
+ standAt(p,{x:0,z:0})
+ tickJobs(game)
+ assert.equal(w.province.enemies.filter(e=>e.jobSpawn).length,0)
+
+ // Return, respawn, tick combat, and defeat all 3.
+ standAt(p,{x:-22160,z:-455})
+ tickJobs(game)
+ game.tick()
+ const active=w.province.enemies.filter(e=>e.jobSpawn?.jobId==='test_clear')
+ assert.equal(active.length,3)
+ for(let i=0;i<3;i++)game.marches.strike(active[i],p,999)
+ assert(!p.jobs.open.test_clear)
+ assert.equal(p.jobs.done.test_clear,1)
+ assert.equal(p.gold,startGold+35)
+ assert.equal(carried(p).powder,3)
+ assert.equal(hasChange(w,'test_clear')?.ridgeClear,true)
+})
+
+test('Reach runs a timed race with no penalty on expiry and clean retry from start',()=>{
+ const {game,p,w}=fixture()
+ const startGold=p.gold,startHp=p.hp
+ moveToJob(game,p,'test_race')
+ const startPos={x:p.travel.x,z:p.travel.z}
+ game.action(p,pkt(p,'test_race','accept'))
+ assert.equal(p.jobs.open.test_race.t,w.time)
+
+ // Let the 20-second clock run out while mid-way: no hp/gold penalty, marked expired.
+ standAt(p,{x:440,z:300})
+ w.time+=25
+ tickJobs(game)
+ assert.equal(p.jobs.open.test_race.expired,true)
+ assert.equal(p.hp,startHp)
+ assert.equal(p.gold,startGold)
+
+ // Reaching finish while expired does NOT complete, and retrying at finish is rejected.
+ standAt(p,{x:480,z:300})
+ tickJobs(game)
+ assert(p.jobs.open.test_race)
+ reject(game,p,pkt(p,'test_race','retry'))
+
+ // Returning to start restarts the timer cleanly, then reaching finish within 20 s succeeds.
+ standAt(p,startPos)
+ tickJobs(game)
+ assert(!p.jobs.open.test_race.expired)
+ assert.equal(p.jobs.open.test_race.t,w.time)
+ w.time+=10
+ standAt(p,{x:480,z:300})
+ tickJobs(game)
+ assert(!p.jobs.open.test_race)
+ assert.equal(p.jobs.done.test_race,1)
+ assert.equal(p.gold,startGold+16)
+})
+
+test('Mend deducts real goods, records persistent world changes, and survives save/reload',()=>{
+ const {game,p,w}=fixture()
+ moveToJob(game,p,'test_mend')
+ game.action(p,pkt(p,'test_mend','accept'))
+
+ // Stand at footbridge without materials: rejected.
+ moveToJob(game,p,'test_mend')
+ reject(game,p,pkt(p,'test_mend','step'))
+
+ // Give 5 wood and 2 ore, then mend.
+ p.goods.wood=6;p.goods.ore=3
+ game.action(p,pkt(p,'test_mend','step'))
+ assert.equal(p.goods.wood,1)
+ assert.equal(p.goods.ore,1)
+ assert(!p.jobs.open.test_mend)
+ assert.equal(p.jobs.done.test_mend,1)
+
+ // Both step-level and job-level changes are recorded and survive reload.
+ const changes=placeChanges(w,'alder')
+ assert(changes.some(c=>c.bridge==='mended'))
+ assert(changes.some(c=>c.bridgeDone===true))
+
+ const snap=game.save()
+ const game2=new World(snap)
+ assert(placeChanges(game2.w,'alder').some(c=>c.bridge==='mended'))
+ assert.equal(hasChange(game2.w,'test_mend')?.bridgeDone,true)
 })

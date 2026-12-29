@@ -164,7 +164,13 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
-     if(keep.has(id)||!floats(e.kind)||e.hp<=0||hypot(e.x-q.x,e.z-q.z)>(zoom?815:465))continue
+     if(keep.has(id)||e.hp<=0)continue
+     if(e.jobSpawn&&hypot(e.x-q.x,e.z-q.z)<far+40){
+      keep.add(id)
+      if(!live.has(id)){const a=enter({id:e.group,kind:e.kind,x:e.x,z:e.z,r:30,n:1,seed:(e.index||0)+1},e.index||0);if(a)live.set(id,a)}
+      continue
+     }
+     if(!floats(e.kind)||hypot(e.x-q.x,e.z-q.z)>(zoom?815:465))continue
      keep.add(id)
      if(!live.has(id)){
       const h=herdById(chart,e.group),a=h&&enter(h,e.index)

@@ -142,6 +142,10 @@ export function createJobs(g,api){
    cost=stepCost(step)
    say='Hand over '+bundleText(cost)
    why=missingText(p,cost)
+  }else if(step.do==='mend'){
+   cost=stepCost(step)
+   say=(step.label||'Mend')+(cost&&Object.keys(cost).length?' ('+bundleText(cost)+')':'')
+   why=missingText(p,cost)
   }else if(step.do==='carry'){
    const bag=parcelOf(w,p.id,id)
    if(bag?.dropped)why='Pick up '+(step.parcel||'the parcel')+' first'
@@ -204,8 +208,10 @@ export function createJobs(g,api){
    if(d>max(t.r||4.5,3.5))continue
    if(t.kind==='parcel'){
     consider(.4,t,{focus:true,text:'Pick up '+(e.step.parcel||'parcel'),go:()=>sendOp(id,'pickupParcel')})
-   }else if(t.kind==='find'){
-    consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||'Look closely')+'</em>',go:()=>showStep(e,null,null)})
+   }else if(t.kind==='find'||t.kind==='mend'){
+    consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
+   }else if(t.kind==='reachRetry'){
+    consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
    }else if(['ask','bring','carry','choose'].includes(t.kind)&&t.personKey&&!absent(w,t.personKey)){
     consider(.9,t,{focus:true,text:t.name+'  ·  <em class="tale">'+e.job.title+'</em>',go:()=>showStep(e,null,null)})
    }
@@ -238,6 +244,8 @@ export function createJobs(g,api){
   choose:(id,choice)=>sendOp(id,'step',{choice}),
   dropParcel:id=>sendOp(id,'dropParcel'),
   pickupParcel:id=>sendOp(id,'pickupParcel'),
+  retry:id=>sendOp(id,'retry'),
+  changes:()=>g.w?.province?.jobs?.changes||{},
   markOf:(placeId,personId)=>personMark(placeId,personId,state(),g.w,g.p?.id||0),
   kindInfo:k=>jobKinds[k]||{label:'Job',icon:'compass'},
   metres,bundleText,stepCost,hasCost,missingText,
@@ -289,9 +297,9 @@ export function makeJobMarks(scene,chart,g){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
-   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='parcel'){
-    const y=chart.height(tgt.x,tgt.z)+(tgt.kind==='parcel'?0:.9)
-    want.set('s:'+id,{kind:tgt.kind==='parcel'?'parcel':'spot',x:tgt.x,y,z:tgt.z})
+   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='parcel'||tgt.kind==='reach'||tgt.kind==='reachRetry'){
+    const y=chart.height(tgt.x,tgt.z)+(tgt.kind==='parcel'?0:tgt.kind==='reach'||tgt.kind==='reachRetry'?1.8:.9)
+    want.set('s:'+id,{kind:tgt.kind==='parcel'?'parcel':tgt.kind==='reach'||tgt.kind==='reachRetry'?'step':'spot',x:tgt.x,y,z:tgt.z})
    }
   }
   // Overhead marks over nearby settlement people
