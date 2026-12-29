@@ -19,7 +19,6 @@ import {coach} from './carriages.js'
 import {trunks,trunkAccess} from '../shared/trunks.js'
 import {nearby} from '../shared/goods.js'
 import {rideDust} from './rideDust.js'
-import {glow} from './throng.js'
 import {pad} from './pad.js'
 const {cos,sin,abs,min,max,sign,hypot,exp,atan2}=Math
 // Whatever you drive, you drive here: a hundred and more small steps of
@@ -199,7 +198,7 @@ export function transport(g,{note,send}){
    else if(!see.onIce||d>=60)m.track=null
    m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
    m.passengers?.(g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
-   if(player&&g.day<.42&&(v.kind==='car'||!plane&&v.kind!=='horse'))beam(a,v.kind)
+   if(g.day<.42&&d<32&&v.kind!=='horse')beam(a,v.kind,!!player,chart)
    if(!plane&&moving&&d<90)kick(v,a,see,dt,chart)
    if(!own&&!v.air&&(moving||m.near))m.near=shove(chart,{id:v.id,kind:v.kind,v:see.v,x:a.x,y:a.y,z:a.z,yaw:m.yaw},d)
    if(aboard){
@@ -216,7 +215,18 @@ export function transport(g,{note,send}){
   for(const [id,m] of drawn)if(!visible.has(id)){m.dispose();drawn.delete(id)}
  }
  // Lamps show the way ahead of a cart, and further ahead of a car.
- function beam(a,kind){const car=kind==='car';for(const [d,I] of car?[[4,34],[10,60]]:[[2.4,20]])glow.add(a.x+sin(a.yaw)*d,a.y+1.5+d*.06,a.z-cos(a.yaw)*d,I)}
+ function beam(a,kind,driven,chart){
+  const plane=kind==='plane',fast=kind==='car'||plane
+  const pool=(d,I)=>{
+   const x=a.x+sin(a.yaw)*d,z=a.z-cos(a.yaw)*d
+   const y=plane?max(0,chart.height(x,z)):a.y+d*sin(a.pitch)
+   if(plane&&a.y-y>10)return
+   g.lamps.move(x,y+1.55,z,I)
+  }
+  if(!driven)pool(plane?3:1.7,10)
+  else if(fast){pool(4,36);pool(10,60)}
+  else pool(kind==='buggy'?4.1:5,27)
+ }
  // What the wheels throw up behind them.
  const dry=[.42,.32,.21],dirt=[.25,.19,.12],snowy=[.86,.9,.95],wet=[.5,.55,.58]
  function kick(v,a,see,dt,chart){

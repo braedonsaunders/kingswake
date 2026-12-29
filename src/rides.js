@@ -19,7 +19,7 @@ export const fits={
   wheels:[[-.665,.623,-1.254,-1],[.665,.623,-1.254,1],[-.73,.76,1.256,-1],[.73,.76,1.256,1]],
   hip:[.3,2.01,-.72],thigh:1.38,calf:-1.0,hands:[[.2,2.19,-1.12],[.4,2.19,-1.12]],over:[0,2.14,-1.8],
   shafts:{z:-1.78,y:1.1,pivot:-1.254,horse:-3.2,hook:[.299,1.007,-2.303],spread:.0205,lift:[-.02,-.02,-.02]},lamps:[[-.61,2.36,-.44,2.2],[.61,2.36,-.44,2.2]]},
- plane:{box:[5.2,3.4,5.9],hip:[0,1.89,1.58],thigh:1.25,calf:-.62,stick:[0,2.13,1.27],lever:[-.285,2.11,1.23],vent:[0,3.2,.05]}
+ plane:{box:[5.2,3.4,5.9],lamps:[[-1.16,.325,-2.58,2.2],[1.16,.325,-2.58,2.2]],hip:[0,1.89,1.58],thigh:1.25,calf:-.62,stick:[0,2.13,1.27],lever:[-.285,2.11,1.23],vent:[0,3.2,.05]}
 }
 const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
 let gpu,reader
@@ -153,6 +153,17 @@ export function dressHorse(animal,ridden){
  })
  return d=>{for(const show of pieces)show(d)}
 }
+// Glass stays bright even when the camera is inside the halo. All lenses
+// on one vehicle share a draw. They never enter either sun shadow pass.
+const lens=new T.SphereGeometry(.072,10,6),lit=new T.MeshBasicMaterial({color:0xffdc86,toneMapped:false})
+function lanterns(lamps){
+ const glass=new T.InstancedMesh(lens,lit,lamps.length),at=new T.Matrix4()
+ lamps.forEach(([x,y,z],i)=>glass.setMatrixAt(i,at.makeTranslation(x,y,z)))
+ glass.name='Lantern glass'
+ const glow=burning(lamps.map(([x,y,z,w])=>['halo',x,y,z,w]))
+ glow.userData.moves=true;glow.add(glass)
+ return glow
+}
 export function ride(kind,finish){
  const root=new T.Group(),own=[],{box:[x,y,z],lamps}=fits[kind];let shown=-1,nodes={},glow
  carry(root,x,y,z,kind==='plane'?-.4:-.05)
@@ -166,11 +177,11 @@ export function ride(kind,finish){
     for(const [k,o] of own.entries())if(o)o.visible=k===i
     shown=i;nodes=own[i].kin??=Object.fromEntries(['shafts','helm','prop','rudder','elevator','aileron_l','aileron_r','wheel_fl','wheel_fr','wheel_rl','wheel_rr'].map(k=>[k,own[i].getObjectByName(k)]).filter(([,o])=>o))
    }
-   if(lamps&&dark&&!glow){glow=burning(lamps.map(([x,y,z,w])=>['halo',x,y,z,w]));glow.userData.moves=true;root.add(glow)}
+   if(lamps&&dark&&!glow){glow=lanterns(lamps);root.add(glow)}
    if(glow)glow.visible=!!dark
   },
   turn(name,f){const o=nodes[name];if(o)f(o)},
-  dispose(){glow?.geometry.dispose();root.removeFromParent()}}
+  dispose(){glow?.children[0].dispose();glow?.geometry.dispose();root.removeFromParent()}}
 }
 // Sits somebody down. at: where the hips go. Everything a hand takes hold of
 // is given where it is on the vehicle.

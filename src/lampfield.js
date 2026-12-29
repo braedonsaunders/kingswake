@@ -26,7 +26,7 @@ export function makeLampfield(g){
  function gather(ex,ez,reach){
   const list=[]
   for(const m of fires()){
-   if(!m.geometry?.attributes?.site)continue
+   if(m.userData.moves||!m.geometry?.attributes?.site)continue
    let root=m,on=m.visible,afloat=false;while(root.parent){root=root.parent;if(!root.visible)on=false;if(root.userData.adrift)afloat=true}
    if(!root.isScene||!on||afloat||root!==g.scenery)continue
    const {array:s}=m.geometry.attributes.site,{array:h}=m.geometry.attributes.habit,e=m.matrixWorld.elements

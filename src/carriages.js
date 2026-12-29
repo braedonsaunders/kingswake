@@ -226,7 +226,7 @@ export function coach(kind,look){
    tack(d);lines.visible=!!p
   }
   if(base){
-   base.near(d,p&&day<.42?1:0)
+   base.near(d,day<.42&&d<90)
    if(machines[kind].team&&v.onIce&&!sled){sled=get(kind+' runners',()=>runners(spec.wheels));root.add(sled)}
    if(sled)sled.visible=!!v.onIce
    base.turn('shafts',o=>draw(team,animal,spec.shafts,traces,o,swing))

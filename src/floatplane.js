@@ -12,7 +12,7 @@ export function floatplane(){
  let person,spun=0,rate=0,climb=0,roll=0,yaw=0
  function update(p,t,dt,v,d,day,first){
   const power=v.throttle||0,k=1-exp(-dt*9),want=power*62+min(20,abs(v.v)*.5)
-  base.near(d)
+  base.near(d,day<.42&&d<90)
   rate+=(want-rate)*(1-exp(-dt*1.8));spun=(spun+rate*dt)%(2*PI)
   const fast=min(1,max(0,(rate-16)/22))
   base.turn('prop',o=>{o.rotation.z=spun;o.visible=fast<.98});disc.visible=fast>.02;disc.material.uniforms.k.value=fast;disc.material.uniforms.day.value=max(.05,day??1);disc.material.uniforms.spin.value=spun
