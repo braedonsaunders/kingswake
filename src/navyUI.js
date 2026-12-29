@@ -1,3 +1,5 @@
+import {rail} from './chartCard.js'
+import {icon as sign} from './icons.js'
 import {duties,dutyOf} from '../shared/stations.js'
 import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/realm.js'
@@ -102,18 +104,21 @@ export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,fri
  '<div class="nv-metrics">'+stats.map(([name,q,max])=>'<span>'+name+'<b>'+q+'</b>'+gauge(parseFloat(q),max)+'</span>').join('')+'</div>'+
  '<div class="nv-launch" id="nv-launch">'+launch(s,d,port,ports,lock,stock.gold)+'</div>'+(friends.length?'<div class="nv-friends">'+friends.map(q=>button('mate/'+q.id,icon('crew')+'<b>Sail with '+esc(q.name)+'</b><small>'+esc(q.ship)+' &nbsp; · &nbsp; one ship, two pairs of hands</small>')).join('')+'</div>':'')+'</div></div></div>'
 }
-export function chartUI(s,point,goal,sites){
- return '<div class="nv-overlay"><div class="nv-map"><header><div><small>Soundings &nbsp; / &nbsp; '+s.known.length+(s.known.length===1?' port':' ports')+' visited</small><h2>Lake Nipissing</h2></div><div>'+(goal?button('objective',icon('contract')+' '+goal.name):'')+(sites?button('outpost','Outposts · '+sites):'')+button('focus','My ship')+button('resetmap','Full chart')+button('back',key('M')+' Close')+'</div></header>'+
- '<canvas id="nv-map" aria-label="Lake chart. Click water or a port to mark a destination."></canvas>'+
- '<footer><div id="nv-selection"></div><div>'+button('fly','Fly there','',!point)+button('clear','Clear course')+button('plot','Plot course','nv-out',!point||point.dry)+button('follow','Engage pilot','nv-gold',(!point||point.dry)&&!s.route.length)+'</div></footer></div></div>'
+// The same whole-screen map as ashore, with what a captain does about a course.
+export function chartUI(s,point,goal,sites,tally){
+ const tool=(op,sign,label)=>button(op,sign+'<em>'+label+'</em>')
+ return '<div class="nv-overlay"><div class="nv-map lb-map"><canvas id="nv-map" aria-label="Lake chart. Click water or a port to mark a destination."></canvas>'+rail(tally,k=>'data-nav="book/'+k+'"')+
+ '<div class="lb-card away" id="nv-card"><div id="nv-selection"></div><div class="row">'+button('follow','Engage pilot','nv-gold',(!point||point.dry)&&!s.route.length)+button('plot','Plot course','nv-out',!point||point.dry)+button('fly','Fly there','nv-out',!point)+button('clear','Clear course','nv-out')+'</div></div>'+
+ '<div class="lb-tools">'+(goal?tool('objective',icon('contract'),goal.name):'')+(sites?tool('outpost',sign('build'),'Outposts · '+sites):'')+tool('zoomin','+','Zoom in')+tool('zoomout','−','Zoom out')+tool('focus',sign('locate'),'My ship')+tool('resetmap',sign('whole'),'Full chart')+'</div>'+
+ button('back','×','close')+'<div class="chart-keys" id="nv-keys"></div></div></div>'
 }
 export function chartInfo(s,q,chart,route){
- if(!q)return '<b>Select water or a port</b><small>'+(pad.on?cap('LB')+cap('RB')+' Next port &nbsp; Point with '+cap('RS')+' &nbsp; ':'Scroll to zoom &nbsp; · &nbsp; Drag to pan &nbsp; · &nbsp; ')+'Gold ports await discovery</small>'
+ if(!q)return ''
  const pos=chart.lonlat(q.site?.x??q.x,q.site?.z??q.z),town=chart.nearest(q.x,q.z)
  const path=route?.length?route:s.route.length&&range(s.route.at(-1),q)<1?s.route:[]
  const length=path.reduce((sum,p,i)=>sum+range(p,i?path[i-1]:s),0)
- return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+' &nbsp; · &nbsp; '+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
- (q.site?' &nbsp; · &nbsp; '+distanceLabel(range(q.site,q))+' from anchorage':'')+'</b><small>'+pos.lat.toFixed(4)+'° N &nbsp; '+Math.abs(pos.lon).toFixed(4)+'° W &nbsp; / &nbsp; '+(q.dry?Math.round(chart.height(q.x,q.z))+' m above the lake':'Depth '+depthAt(chart,q).toFixed(1)+' m')+'</small>'
+ return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+'</b><small>'+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
+ (q.site?' &nbsp; · &nbsp; '+distanceLabel(range(q.site,q))+' from anchorage':'')+'</small><small>'+pos.lat.toFixed(4)+'° N &nbsp; '+Math.abs(pos.lon).toFixed(4)+'° W &nbsp; / &nbsp; '+(q.dry?Math.round(chart.height(q.x,q.z))+' m above the lake':'Depth '+depthAt(chart,q).toFixed(1)+' m')+'</small>'
 }
 export function stationUI(s,id){
  const k=dutyOf(s,id),steam=specs(s).steam

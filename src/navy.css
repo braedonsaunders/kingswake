@@ -11,7 +11,7 @@
 #navy b{font-weight:500}
 #navy p{color:#dfdbcf;font:14px/1.52 Lora,Georgia,serif;max-width:43em}
 #navy kbd{display:inline-block;background:#14232599;color:var(--cream);padding:1px 5px 2px;min-width:1.46em;text-align:center;font:500 .86em/1.2 var(--face);border:1px solid #e1cba27d;border-radius:3px;box-shadow:0 1px 1px #04121480}
-.nv-row,.nv-launch,.nv-map :is(header,footer),.nv-guide footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nv-row,.nv-launch,.nv-guide footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #navy .nv-coin{font:500 18px var(--face);color:var(--brass);white-space:nowrap;display:inline-flex;align-items:center;gap:5px;vertical-align:-.04em}
 #navy .nv-gold{padding:11px 20px;background:linear-gradient(110deg,#ecc38a,#fce1a2 50%,#deb172);border:1px solid #fee4b0;box-shadow:0 4px 20px #010b0b69;color:#301e11;font:700 16px/1.26 var(--title);white-space:nowrap}
 #navy .nv-gold:hover{background:#ffe4b6;color:#170c04}
@@ -32,7 +32,7 @@
 .nv-yard section{overflow:auto;padding:0 7px 7px;margin:0 -8px}
 #navy .nv-part{display:block;text-align:left;width:100%;padding:clamp(11px,1.9vh,21px) 12px;border:1px solid transparent;border-bottom-color:#c5b99b30}
 #navy .nv-part.on{border-color:#edc28787;background:linear-gradient(100deg,#c99c5240,#dcb5740a);box-shadow:inset 3px 0 var(--brass)}
-.nv-part b,.nv-orders b,.nv-wheel b,.nv-map footer b{font:500 18px/1.3 var(--title);color:var(--cream)}
+.nv-part b,.nv-orders b,.nv-wheel b,.nv-map #nv-selection b{font:500 18px/1.3 var(--title);color:var(--cream)}
 #navy .nv-part small{font-size:13px;letter-spacing:.085em}
 .nv-summary{font-size:16px;color:#ccd2c9;display:block;margin-top:4px;line-height:1.28}
 #navy .nv-summary+small{margin-top:7px}
@@ -67,12 +67,8 @@
 .nv-track i{display:block;height:100%;background:linear-gradient(90deg,#b57d48,#f2cc8a)}
 .nv-overlay{display:grid;place-items:center;position:absolute;inset:0;background:#05131887;backdrop-filter:blur(6px);pointer-events:auto}
 .nv-overlay>div,.nv-clash{border-block:1px solid var(--brass);background:linear-gradient(145deg,#233739f7,#081518f5 68%);box-shadow:0 18px 90px #030b0a99;padding:clamp(18px,3.2vw,45px);max-height:94vh;overflow:auto;scrollbar-width:thin}
-.nv-map{width:94vw;height:90vh;display:grid;grid-template-rows:auto 1fr auto;gap:15px}
-#navy .nv-map{padding:2vh 2vw}
-#navy #nv-map,#navy #nv-dial{position:relative;inset:auto;display:block;min-height:0;min-width:0;width:100%;height:100%}
+#navy #nv-dial{position:relative;inset:auto;display:block;min-height:0;min-width:0;width:100%;height:100%}
 #nv-map{cursor:crosshair;touch-action:none}
-.nv-map footer small{margin-top:4px}
-.nv-map footer button{margin-left:6px}
 .nv-guide{width:min(94vw,920px)}
 .nv-guide>div,.nv-orders{display:grid;grid-template-columns:1fr 1fr;gap:5px 28px;margin:14px 0 19px}
 .nv-guide>div>div{display:grid;grid-template-columns:24% 20% 1fr;align-items:center;gap:5px;border-bottom:1px solid #bba17d37;padding:6px 0}
@@ -197,7 +193,6 @@
  #nv-vitals{width:157px}
  #nv-sail small{letter-spacing:0}
  .nv-guide>div{grid-template-columns:1fr}
- #navy .nv-map footer{flex-wrap:wrap}
 }
 @media(max-width:660px){
  .nv-yard{grid-template-rows:46% 54%;grid-template-columns:1fr}
@@ -211,8 +206,6 @@
  #nv-mapbox{bottom:27%}
  #nv-use{bottom:33%}
  .nv-rounds{grid-template-columns:1fr 1fr}
- .nv-map header{flex-wrap:wrap}
- #navy .nv-map button{padding:6px;font-size:14px}
 }
 #navy .nv-clash{bottom:4%;padding:18px 30px 9px}
 #navy .nv-clash h2{font-size:26px}

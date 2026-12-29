@@ -11,17 +11,21 @@ export function mark(g,q){
 }
 export function chartControls(canvas,tools,click){
  canvas.chartPress=()=>click(canvas.clientWidth/2,canvas.clientHeight/2)
+ // With a list open the left stick walks down the list, and the right one has
+ // the chart. canvas.drawer says whether there is one.
  canvas.chartPan=dt=>{
-  const {L,R}=pad
-  const zoom=pad.value(7)-pad.value(6)-R.y+R.x
+  const {R}=pad,L=canvas.drawer?R:pad.L
+  const zoom=pad.value(7)-pad.value(6)+(canvas.drawer?0:R.x-R.y)
   if(!tools.map.scale||L.d<.06&&Math.abs(zoom)<.06)return false
   const rate=Math.min(canvas.clientWidth,canvas.clientHeight)*dt*(.18+.72*L.d)
+  canvas.moved?.()
   if(L.d>.05)tools.pan(-L.x*rate,-L.y*rate)
   if(Math.abs(zoom)>.05)tools.zoom(canvas.clientWidth/2,canvas.clientHeight/2,Math.exp(zoom*dt*1.85))
   return true
  }
 }
-export function chartAim(c,canvas,w,h,here){
+// Where A will put the mark.
+export function chartAim(c,canvas,w,h){
  const focus=pad.on&&!canvas.buttons
  const x=w/2,y=h/2
  c.save()
@@ -36,11 +40,6 @@ export function chartAim(c,canvas,w,h,here){
    c.stroke()
   }
  }
- const text=pad.on?(focus?(here?'A  Clear waypoint':'A  Set waypoint')+'    ·    LS  Pan    ·    RS / LT RT  Zoom    ·    D-pad  Buttons':'D-pad  Buttons    ·    A  Choose    ·    LS  Back to map'):'Click to set a waypoint or click it again to clear'
- c.font='600 16px "Barlow Condensed"'
- const width=Math.min(w-8,c.measureText(text).width+32)
- c.fillStyle='#06171df2';c.fillRect(x-width/2,h-36,width,30)
- c.fillStyle='#ffdf9f';c.textAlign='center';c.fillText(text,x,h-16,width-14)
  c.restore()
 }
 

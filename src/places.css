@@ -25,39 +25,7 @@
 .letter{font:18px/1.62 Lora,Georgia,serif;max-width:36em;color:#f3e7cd;margin:4px 0 18px}
 .letter b{color:#ffd993;font-weight:600}
 #spyglass[hidden]{display:none}#spyglass{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
-.panel.lakebook{width:min(97vw,1500px);height:min(94vh,980px);max-height:none;padding:16px 26px 18px;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
-.lakebook>.label,.lakebook>h2{display:none}
-.lb-head{display:flex;gap:26px;align-items:flex-end;margin:0 46px 10px 2px;flex-wrap:wrap}
-.lb-head h2{margin:0;font-size:27px}
-.lb-head small{display:block;font:500 14px var(--small);letter-spacing:.16em;text-transform:uppercase;color:#d9b777}
-.lb-head .tabs{margin:0 0 2px auto}
-.lb-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,370px);gap:20px;min-height:0}
-.lb-map{position:relative;min-height:0;border:1px solid #b99c60aa;background:#0b2229;overflow:hidden}
-.lb-map canvas{position:static;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
-.lb-map canvas:active{cursor:grabbing}
-.lb-tools{position:absolute;right:12px;top:12px;display:flex;gap:6px}
-.lb-tools button{min-width:36px;padding:5px 11px;background:#07191dcf;border:1px solid #c7a86a99;font-size:16px}
-.lb-side{min-height:0;display:flex;flex-direction:column;gap:12px}
-.lb-list{overflow:auto;min-height:0;padding-right:8px;scrollbar-color:#c9a75c66 transparent}
-.lb-list h3{font:500 14px var(--small);letter-spacing:.14em;text-transform:uppercase;color:#d9b777;margin:15px 0 5px}
-.lb-list h3:first-child{margin-top:0}
-.lb-row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #cdb07a24;padding:6px 2px;font:16px Lora,Georgia,serif;color:#a9ab9c;margin:0}
-.lb-row:hover,.lb-row.on{color:#fff2d4;background:#e4bf7714}
-.lb-row.been{color:#f0e3c6}
-.lb-other{margin:0 0 10px;color:#d9cfb4}
-.lb-row span{font:15px var(--small);color:#b8a77f;white-space:nowrap}
-.lb-note{flex:none;border:1px solid #bda87645;background:#08121599;padding:14px 17px;min-height:118px}
-.lb-note strong{display:block;font:500 21px var(--title);color:#ffe3ab;margin-bottom:3px}
-.lb-note em{display:block;font:italic 16px/1.5 Lora,Georgia,serif;color:#eaddc0;margin:5px 0 9px}
-.lb-note small{font:500 14px var(--small);letter-spacing:.05em;color:#c9ae78}
-.lb-note .row{margin-top:8px;gap:8px;flex-wrap:wrap}
-.lb-bar{height:4px;background:#ffffff1c;margin:7px 0 4px}.lb-bar i{display:block;height:100%;background:linear-gradient(90deg,#c08b3d,#ffdd98)}
-@media(max-width:820px){.lb-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)}.lb-head .tabs{margin-left:0}.panel.lakebook{padding:12px 14px}}
 .scoped #hud,.scoped #navy,.scoped #landfall{visibility:hidden}
-.lakebook .lb-head .tabs{display:flex;flex-wrap:nowrap;gap:4px}
-.lakebook .lb-head .tabs .secondary{width:auto;margin:0;padding:7px 15px;font-size:15px;white-space:nowrap}
-.lakebook .lb-tools button,.lakebook .lb-note .secondary{width:auto;display:inline-block;margin:0}
-.lakebook .lb-note .secondary{padding:6px 14px;border:1px solid #c7a86a88}
 .panel.talk-panel{width:min(680px,94vw)}
 .talk{min-height:5.2em;margin-bottom:12px}
 .replies{display:grid;gap:5px}
@@ -65,9 +33,6 @@
 .panel .replies .secondary:hover:not(:disabled){background:#d9ae632e;border-color:#e6c17c}
 .panel .replies .leave{color:#b9b49f;border-color:#c7a86a2a}
 .replies .stock{font-size:15px;margin:0}
-#lb-note canvas{position:static;inset:auto;display:block;width:100%;height:auto;margin-top:12px;border-radius:2px;box-shadow:0 8px 22px #0009}
-.lb-row.time{padding:3px 2px 3px 18px;border-bottom:0;font-size:15px;font-variant-numeric:tabular-nums}
-.lb-note details{margin-top:4px;overflow-wrap:anywhere}.lb-note summary{cursor:pointer;color:#a99770}
 
 /* Eighteen hollows in a board, and what goes in them. */
 .lb-tray{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;padding:12px;margin:6px 0 18px;border-radius:8px;background:linear-gradient(170deg,#5b3d24,#3d2716);box-shadow:inset 0 0 0 1px #0006,inset 0 2px 0 #ffffff1c,0 3px 10px #0006}

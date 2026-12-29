@@ -22,7 +22,7 @@ try{
   let s=await state();console.log(from,'flying',JSON.stringify(s.soar))
   if(from==='land'){
    await page.keyboard.press('KeyM');await wait(900);await snap('chart')
-   await page.evaluate(()=>[...document.querySelectorAll('.lb-row')].find(b=>/Gull Island|Callander Bay|Gull/.test(b.textContent)).click());await wait(400);await page.click('[data-lb="fly"]');await wait(4500);await snap('there')
+   await page.click('[data-lb="tab/places"]');await wait(400);await page.evaluate(()=>[...document.querySelectorAll('.lb-row')].find(b=>/Gull Island|Callander Bay|Gull/.test(b.textContent)).click());await wait(400);await page.click('[data-lb="fly"]');await wait(4500);await snap('there')
    await page.keyboard.press('Escape');await wait(400);await snap('menu');await page.click('#dialog [data-do="god"]');await wait(500);await mode('fly')
    await page.keyboard.press('Enter');await wait(3500);s=await state();console.log('set down',s.mode,JSON.stringify(s.travel||s.player).slice(0,140));await snap('down')
    if(s.mode==='fly'){await page.keyboard.press('F4');await mode('play')}

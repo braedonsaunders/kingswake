@@ -1,4 +1,9 @@
+import './lakemap.css'
+import {pad,cap} from './pad.js'
+import {icon} from './icons.js'
+import {besideMark,chartKeys,parts,order,rail} from './chartCard.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
+import {callsAt,rounds,shipOf} from '../shared/steamers.js'
 import {most} from '../shared/archery.js'
 import {stolen,stolenById} from '../shared/magpies.js'
 import {racers,marbleRanks} from '../shared/youngsters.js'
@@ -16,6 +21,9 @@ import {cards} from '../shared/cards.js'
 import {rivals} from '../shared/rivals.js'
 import {echoes,awake,echoById,eras,listeners,hearsay} from '../shared/echoes.js'
 import {mapTools,distanceLabel} from './navyChart.js'
+// How much of the glass the rail, an open list, the menu strip and the prompts take up.
+const RAIL=76,DRAWER=404,TOP=56,BOTTOM=52
+let tick=0
 // Where to look, for whoever has not looked there yet.
 const tracks={
  moose:['Big tracks in a wet bay','Water lilies'],bear:['A log turned over','Berry shores'],deer:['A white tail, going','Wood’s edge'],fox:['Something watching','Open shore'],wolf:['Singing, a long way off','High woods, night'],
@@ -49,15 +57,19 @@ const reasons={
 const hunt=(x,z)=>{const a=(x*.731+z*.417)%6.283,r=62+Math.abs((x*13.7+z*7.3)%38);return {x:x+r*Math.sin(a),z:z+r*Math.cos(a),vague:true}}
 const nearby=e=>places.filter(q=>q.weight>1).sort((a,b)=>Math.hypot(a.x-e.x,a.z-e.z)-Math.hypot(b.x-e.x,b.z-e.z))[0]
 
+const hex=n=>'#'+n.toString(16).padStart(6,'0')
+
 // One book for the whole lake: its chart, its names, the strange things on it
-// and whatever you carried home.
+// and whatever you carried home. The chart is the whole screen. The book lies
+// over the left edge of it for as long as somebody is reading.
 export function makeLakebook(g,{modal,resume,note,chart}){
- let tab='places',tools,chosen=null,hover=null,drag=null,raf=0
+ let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow=''
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
- const stamp=()=>JSON.stringify([tab,g.p.places?.length,g.p.sights?.length,g.p.odd?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length,g.p.waypoint?.name,chosen?.name])
+ const stamp=()=>JSON.stringify([tab,drawer,pad.on,chosen?.quay||chosen?.track?Math.floor((g.w?.time||0)/5):0,g.p.places?.length,g.p.sights?.length,g.p.odd?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length,g.p.waypoint?.x,chosen?.name,chosen?.key])
  let last=''
  const el=k=>document.getElementById('lb-'+k)
- function row(o,been,extra){return `<button class="lb-row ${been?'been':''} ${chosen?.name===o.name?'on':''}" data-lb="see/${o.key}"><b style="font-weight:400">${o.name}</b><span>${extra}</span></button>`}
+ // What has no place on the lake opens out where it stands in the list.
+ function row(o,been,extra){const on=chosen?.key===o.key;return `<button class="lb-row ${been?'been':''} ${on?'on':''}" ${on?'autofocus':''} data-lb="see/${o.key}"><b style="font-weight:400">${o.name}</b><span>${extra}</span></button>`+(on&&chosen.x===undefined?`<div class="lb-note" id="lb-note">${told(chosen,true)}</div>`:'')}
  const words={storm:'a blow',clear:'clearing',fog:'fog, from the west',lights:'the lights, after dark'}
  const soon=s=>s<45?'any minute':s<100?'in a minute or so':'in about '+Math.round(s/60)+' minutes'
  function weather(){const q=self(),f=forecast(g.w.time,q.x,q.z);return (f.now==='storm'?'Go in.':'Fair, for now.')+(f.next.length?' Next: '+f.next.map(o=>words[o.what]+' '+soon(o.in)).join(', then ')+'.':' And staying that way.')}
@@ -70,10 +82,11 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  }
  function list(){
   const p=g.p,known=p.places||[],seen=p.sights||[],heard=p.heard||[]
+  if(tab==='legend')return legend()
   if(tab==='places'){
    const groups=new Map(regions.map(([k])=>[k,[]]))
    for(const q of places)groups.get(region(q)).push(q)
-   return [...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),(known.includes(q.id)?'':'')+kinds[q.kind])).join('')).join('')
+   return [...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
   }
   if(tab==='wonders'){
    const met=sites.filter(s=>!s.small&&seen.includes(s.id)),told=sites.filter(s=>!s.small&&!seen.includes(s.id)&&heard.includes(s.id)),small=sites.filter(s=>s.small),odd=small.filter(s=>p.odd?.includes(s.id))
@@ -83,20 +96,19 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(tab==='echoes'){
    const met=p.echoes||[]
-   return `<p class="desc lb-other">Look for a split stone with light in it, or a lamp on open water. People in the inns can point you to the nearest.</p>`+
-    Object.entries(eras).map(([k,era])=>{const all=echoes.filter(e=>e.era===k),open=all.filter(e=>!e.kept);return `<h3 style="color:#${era.tint.toString(16)}">${era.name} · ${open.filter(e=>met.includes(e.id)).length} / ${open.length}</h3>`+all.map(e=>e.kept?row({name:e.name,key:'e.'+e.id},true,'Only told'):met.includes(e.id)?row({name:e.name,key:'e.'+e.id},true,e.year):row({name:'Near '+nearby(e).name,key:'e.'+e.id},false,(p.heard||[]).includes('~'+e.id)?'Told of · '+e.year:e.year)).join('')}).join('')
+   return Object.entries(eras).map(([k,era])=>{const all=echoes.filter(e=>e.era===k),open=all.filter(e=>!e.kept);return `<h3 style="color:#${era.tint.toString(16)}">${era.name} · ${open.filter(e=>met.includes(e.id)).length} / ${open.length}</h3>`+all.map(e=>e.kept?row({name:e.name,key:'e.'+e.id},true,'Only told'):met.includes(e.id)?row({name:e.name,key:'e.'+e.id},true,e.year):row({name:'Near '+nearby(e).name,key:'e.'+e.id},false,(p.heard||[]).includes('~'+e.id)?'Told of · '+e.year:e.year)).join('')}).join('')
   }
   if(tab==='beasts'){
    const met=p.beasts||[],all=Object.entries(creatures)
-   return `<h3>Creatures · ${met.length} of ${all.length}</h3>`+all.map(([k,c])=>met.includes(k)?row({name:c.name,key:'b.'+k},true,'Seen'):row({name:tracks[k]?.[0]||'Something',key:'b.'+k},false,tracks[k]?.[1]||'')).join('')
+   return all.map(([k,c])=>met.includes(k)?row({name:c.name,key:'b.'+k},true,'Seen'):row({name:tracks[k]?.[0]||'Something',key:'b.'+k},false,tracks[k]?.[1]||'')).join('')
   }
   if(tab==='skies'){
    const met=p.skies||[]
-   return `<h3>Skies · ${met.length} / ${skyIds.length}</h3>`+(p.keeps?.includes('weatherglass')?`<div class="lb-row glass"><b style="font-weight:400">${weather()}</b></div>`:'')+skyIds.map(k=>met.includes(k)?row({name:skies[k].name,key:'y.'+k},true,'Seen'):row({name:skies[k].hint,key:'y.'+k},false,'')).join('')
+   return (p.keeps?.includes('weatherglass')?`<div class="lb-row glass"><b style="font-weight:400">${weather()}</b></div>`:'')+skyIds.map(k=>met.includes(k)?row({name:skies[k].name,key:'y.'+k},true,'Seen'):row({name:skies[k].hint,key:'y.'+k},false,'')).join('')
   }
   if(tab==='maps'){
    const found=g.w.province?.sites?.found||{},maps=(p.maps||[]).filter(k=>hoards[k]).map(k=>({...hoards[k],id:k,done:!!found['hoard.'+k]}))
-   return `<h3>Treasure maps · ${maps.length}</h3>`+(maps.map(m=>row({name:m.name,key:'m.'+m.id},!m.done,m.done?'Dug up':'Unsolved')).join('')||'<p class="desc">Keep an eye on the water when you sail. Some bottles have a corner of the lake drawn inside them.</p>')
+   return (maps.map(m=>row({name:m.name,key:'m.'+m.id},!m.done,m.done?'Dug up':'Unsolved')).join('')||'<p class="desc">Keep an eye on the water when you sail. Some bottles have a corner of the lake drawn inside them.</p>')
   }
   if(tab==='friends'){
    const town=id=>chart().ports.find(q=>q.id===id).name,met=p.dogs||{},ids=Object.keys(dogs)
@@ -116,55 +128,134 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   return `<h3>Keepsakes · ${(p.keeps||[]).length} / ${Object.keys(keeps).length}</h3>`+((p.keeps||[]).map(k=>keeps[k]&&row({name:keeps[k].name,key:'k.'+k},true,keeps[k].use?'Useful':'Keepsake')).join('')||'<p class="desc">Your pockets are empty.</p>')+`<h3>Stolen goods · ${(p.returned||[]).length} / ${stolen.length} brought home</h3>`+((p.hauled||[]).map(k=>row({name:stolenById[k].name,key:'t.'+k},p.returned?.includes(k),p.returned?.includes(k)?'Back home':'For '+chart().ports.find(q=>q.id===stolenById[k].port).name)).join('')||'<p class="desc">A family of thieves works the lanes, under black and white sails. Whatever is missing, they have it.</p>')
  }
- function info(){
-  const known=g.p.places||[],o=chosen
-  if(!o&&tab==='echoes'){
-   const n=(g.p.echoes||[]).length,next=listeners.find(r=>r.n>n),mark=[...listeners].reverse().find(r=>r.n<=n)
-   return `<strong>${mark?mark.title:'The Other Lake'}</strong><small>${n} of ${awake.length} echoes heard${next?' · '+(next.n-n)+' more to '+next.title:''}</small><div class="lb-bar"><i style="width:${n/awake.length*100}%"></i></div><em>There is another lake under this one, with the same shores. Everything in this part of the book really happened there, in the places where you hear it.</em>`
-  }
-  // Every part of the book counts its own things.
-  const p=g.p,part=!o&&{
-   wonders:[(p.sights||[]).length,sites.filter(s=>!s.small&&!s.secret).length,'wonders seen','Wonders','Places somebody built, or left, or cannot explain. Rumours in the inns point at the stretch of shore. The rest is walking.'],
-   beasts:[(p.beasts||[]).length,Object.keys(creatures).length,'creatures seen','Creatures','Get close enough for a good look and stand still, and it is written down here. The spyglass, T, counts from much further off. Loons and herons keep to quiet bays, moose and deer to the shore at first and last light.'],
+ // Every part of the book counts its own things.
+ function part(k){
+  const p=g.p,n=(p.echoes||[]).length,heard=listeners.find(r=>r.n>n),ear=[...listeners].reverse().find(r=>r.n<=n),known=(p.places||[]).length,next=nextRank(known),prev=[...ranks].reverse().find(r=>r.n<=known)
+  return {
+   places:[known,places.length,'waters named',prev?prev.title:'New to the lake','Sail to a water and its name is yours.',next&&next.n-known+' more to '+next.title],
+   echoes:[n,awake.length,'echoes heard',ear?ear.title:'The Other Lake','Look for a split stone with light in it, or a lamp on open water. Everything in this part of the book really happened there.',heard&&heard.n-n+' more to '+heard.title],
+   wonders:[(p.sights||[]).filter(id=>sites.find(s=>s.id===id&&!s.small&&!s.secret)).length,sites.filter(s=>!s.small&&!s.secret).length,'wonders seen','Wonders','Rumours in the inns point at the stretch of shore. The rest is walking.'],
+   beasts:[(p.beasts||[]).length,Object.keys(creatures).length,'creatures seen','Creatures','Get close enough for a good look and stand still. The spyglass counts from much further off.'],
    keeps:[(p.keeps||[]).length,Object.keys(keeps).length,'keepsakes','Keepsakes','What people gave you, and what you should perhaps have left where it was.'],
    friends:[Object.keys(p.dogs||{}).length+(p.noses||[]).length,Object.keys(dogs).length+Object.keys(culprits).length,'friends made','Friends','The ones nobody writes histories about.'],
    cards:[new Set(p.cards||[]).size,Object.keys(cards).length,'cards','Three Waters','A card game for two people and three stretches of water. There is a player in every inn.'],
    maps:[(p.maps||[]).filter(k=>g.w.province?.sites?.found?.['hoard.'+k]).length,(p.maps||[]).length,'dug up','Treasure maps','Lay the drawing against the shore until the two agree. Then bring a spade.'],
    skies:[(p.skies||[]).length,skyIds.length,'skies seen','Skies','Some things are only overhead for an hour, a few nights in the year.'],
-   races:[races.filter(r=>p.cups?.[r.id]===3).length,races.length,'gold cups','Contests','Races on the water, races down the pier, and a row of straw targets.']
-  }[tab]
-  if(part){const [n,all,unit,name,text]=part;return `<strong>${name}</strong><small>${n} of ${all} ${unit}</small><div class="lb-bar"><i style="width:${all?n/all*100:0}%"></i></div><em>${text}</em>`}
-  if(!o){
-   const n=known.length,next=nextRank(n),prev=[...ranks].reverse().find(r=>r.n<=n)
-   return `<strong>${prev?prev.title:'New to the lake'}</strong><small>${n} of ${places.length} waters named${next?' · '+(next.n-n)+' more to '+next.title:''}</small><div class="lb-bar"><i style="width:${n/places.length*100}%"></i></div><em>Every water on this chart is real, and so is every shore. Sail there and the name is yours.</em>`
-  }
-  const been=o.place&&known.includes(o.id)||o.site&&((o.small?g.p.odd:g.p.sights)||[]).includes(o.id)
-  const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`
-  const pin=sameMark(g.p.waypoint,o)
-  return `<strong>${say(o.name)}</strong>${at}<em>${o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.rumour||o.line:o.text||''}</em>`+
-   (o.html||'')+(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+(o.x===undefined?'':`<div class="row"><button class="secondary small" data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`)
+   races:[races.filter(r=>p.cups?.[r.id]===3).length,races.length,'gold cups','Contests','Races on the water, races down the pier, and a row of straw targets.'],
+   legend:[0,0,'','Map symbols','What everything on this map stands for.']
+  }[k]
+ }
+ const tally=k=>{const [n,all]=part(k);return k==='legend'?'':all?n+'/'+all:'0'}
+ const sign=(svg,name,what='')=>`<div class="lb-sign"><svg viewBox="-14 -14 28 28" aria-hidden="true">${svg}</svg><b>${name}</b><span>${what}</span></div>`
+ function legend(){
+  const dot=(r,f,s='#1a1816',w=2)=>`<circle r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,house=(f,s)=>`<path d="M-7 6V-2L0 -9 7 -2V6Z" fill="${f}" stroke="${s}" stroke-width="1.6"/>`
+  return '<h3>You and your marks</h3>'+sign('<path d="M0 -11L7 8 0 5 -7 8Z" fill="#85f4e3" stroke="#0d1718" stroke-width="2"/>','You')+
+   sign('<path d="M0 12L-8 -2A8 8 0 1 1 8 -2Z" fill="#ffd18a" stroke="#201509" stroke-width="2"/><circle cy="-5" r="3" fill="#483219"/>','Waypoint','Also shown in the world')+
+   sign('<path d="M-13 6L0 -4 13 2" fill="none" stroke="#ffd18a" stroke-width="2" stroke-dasharray="5 4"/>','Your course')+sign(dot(5,'#85f4e3','#08201f'),'Another player')+
+   '<h3>Towns</h3>'+sign(dot(6,'#f2e6cc'),'Town','You have been here')+sign(dot(6,'#c49c6d')+'<circle r="2.4" fill="#142e31"/>','Town','Not visited yet')+sign(dot(6,'#85f4e3'),'Town','Your cargo is for here')+
+   sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+
+   '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Steamer',r.name.replace(/^The /,''))).join('')+
+   sign(dot(5,'#ff7654','#2a0f08',1),'Hostile ship')+sign(dot(4,'#ffd18a','#2a1a08',1),'Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
+   sign('<path d="M-5 11V-10" stroke="#1b1108" stroke-width="3"/><path d="M-4 -10h12v9h-12z" fill="#fff3dc" stroke="#1b1108"/><path d="M-4 -10h4v4.500h-4zM4 -10h4v4.500h-4zM0 -5.500h4v4.500h-4z" fill="#1b1108"/>','Start of a race')+
+   '<h3>Found on the way</h3>'+sign('<path d="M0 -11L2.600 -2.600 11 0 2.600 2.600 0 11 -2.600 2.600 -11 0 -2.600 -2.600Z" fill="#ffd98f" stroke="#1b1108"/>','Wonder')+sign(dot(4,'#f3d79a','#1b1108',1.2),'Odd thing')+
+   Object.values(eras).map(e=>sign(`<path d="M-1.300 -10L-5 -8 -7 7 -2 9ZM1.300 -10L5 -8 7 7 2 9Z" fill="${hex(e.tint)}" stroke="#150f08"/>`,'Echo',e.name)).join('')+
+   '<h3>With a list open</h3>'+sign(dot(6,'#ffd18a','#1a1208'),'In your book')+sign(dot(5,'#0c2226','#ecd9b0'),'Not found yet')+sign('<circle r="11" fill="#ffcf8622" stroke="#ffcf86" stroke-width="2" stroke-dasharray="4 4"/>','Search around here')
+ }
+ // Where the things in the open list are, for as long as it is open.
+ function marks(){
+  if(!drawer)return []
+  const p=g.p,known=p.places||[],out=[],put=(o,been,vague,tint)=>o&&out.push({x:o.x,z:o.z,key:o.key,been,vague,tint})
+  if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
+  if(tab==='wonders')for(const s of sites){const met=(s.small?p.odd:p.sights)?.includes(s.id);if(met||!s.small&&p.heard?.includes(s.id))put({...(met?s:hunt(s.x,s.z)),key:'s.'+s.id},met,!met)}
+  if(tab==='echoes')for(const e of awake){const met=p.echoes?.includes(e.id),sure=met||p.heard?.includes('~'+e.id);put({...(sure?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)),key:'e.'+e.id},met,!sure,hex(eras[e.era].tint))}
+  if(tab==='races')for(const r of races)put({x:r.gates[0][0],z:r.gates[0][1],key:'r.'+r.id},!!p.cups?.[r.id])
+  if(tab==='friends')for(const k in dogs)put({...chart().ports.find(q=>q.id===k),key:'d.'+k},!!p.dogs?.[k])
+  if(tab==='keeps')for(const k of p.hauled||[])put({...chart().ports.find(q=>q.id===stolenById[k].port),key:'t.'+k},p.returned?.includes(k))
+  return out
+ }
+ const soonest=s=>soon(Math.max(0,s)),townName=id=>chart().ports.find(q=>q.id===id)?.name||id
+ // Which steamers are due at a pier, the soonest first.
+ const calls=id=>'<div class="lb-times"><small>Steamers from here</small>'+callsAt(id,g.w.time,g.w.province?.steam||{},3).map(c=>`<span><i style="background:${hex(c.ship.round.sash)}"></i><b>${c.ship.name} for ${townName(c.to)}</b>${c.at<=g.w.time?'at the pier now':soonest(c.at-g.w.time)}</span>`).join('')+'</div>'
+ const liner=id=>{const s=g.steamers?.list.find(l=>l.s.id===id)?.at;return s?s.port?'At '+townName(s.port)+'. Leaving '+soonest(s.left)+'.':'Next stop '+townName(s.to)+', '+soonest(s.eta)+'.':''}
+ // Everything there is to say about one thing. bare: only to look at.
+ function told(o,inline,bare){
+  const known=g.p.places||[],been=o.place&&known.includes(o.id)||o.site&&((o.small?g.p.odd:g.p.sights)||[]).includes(o.id)
+  const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`,pin=sameMark(g.p.waypoint,o)
+  const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:o.rumour||o.line:o.text||''
+  return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+
+   (o.x===undefined?'':`<div class="row"><button class="secondary small" autofocus data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`))
  }
  function paint(){
-  const side=el('list'),key=stamp()
-  if(!side||key===last)return
+  const panel=el('map')?.closest('.lakebook'),key=stamp()
+  if(!panel||key===last)return
   last=key
-  const top=side.dataset.tab===tab?side.scrollTop:0
+  const side=el('list'),top=side.dataset.tab===tab?side.scrollTop:0,[n,all,unit,name,text,more]=part(tab)
+  panel.classList.toggle('open',drawer)
+  for(const b of panel.querySelectorAll('.lb-rail button')){const k=b.dataset.lb.slice(4),on=drawer&&k===tab;b.classList.toggle('active',on);b.setAttribute('aria-expanded',on);b.querySelector('b').textContent=tally(k)}
   side.dataset.tab=tab
-  side.innerHTML=list();side.scrollTop=top;el('note').innerHTML=info()
-  for(const b of document.querySelectorAll('.lb-head [data-lb]'))b.classList.toggle('active',b.dataset.lb==='tab/'+tab)
-  const canvas=el('note').querySelector('canvas')
-  if(canvas&&chosen?.paint)chosen.paint(canvas)
+  if(drawer){
+   el('head').innerHTML=`<div class="turn">${pad.on?cap('LB'):''}<h2>${parts[tab]}</h2>${pad.on?cap('RB'):''}<button data-lb="shut" class="lb-shut" aria-label="Close this list">‹</button></div>`+(unit?`<small>${name===parts[tab]?'':name+' · '}${n} of ${all} ${unit}${more?' · '+more:''}</small><div class="lb-bar"><i style="width:${all?n/all*100:0}%"></i></div>`:'')+`<p>${text}</p>`
+   side.innerHTML=list();side.scrollTop=top
+   const canvas=el('note')?.querySelector('canvas');if(canvas&&chosen?.paint)chosen.paint(canvas)
+   if(!side.querySelector('[autofocus]'))side.querySelector('button')?.setAttribute('autofocus','')
+  }else side.innerHTML=''
+  const canvas=el('map');canvas.marks=marks();canvas.drawer=drawer;shown=null
+ }
+ // The card goes with whatever is picked out, or with what is being pointed at.
+ function card(canvas){
+  const box=el('card'),h=canvas.clientHeight,free={left:drawer?RAIL+DRAWER+10:RAIL+10,right:14,top:TOP+8,bottom:BOTTOM+10},crosshair=pad.on&&!drawer&&!canvas.buttons
+  const at=drag?null:crosshair?{x:canvas.clientWidth/2,y:h/2}:hover,q=at&&thing(at.x,at.y),same=q&&chosen&&(q.key?q.key===chosen.key:sameMark(q,chosen)),id=q&&!same?q.key||q.name:null
+  if(id!==peeking){peeking=id;peekAt=performance.now();if(!id)peek=null}
+  if(id&&performance.now()-peekAt>170)peek=q
+  const o=peek||(chosen?.x===undefined?null:chosen);canvas.told=false
+  if(!o){box.className='lb-card away';shown=null;return}
+  if(shown!==(o===peek?id:o)){
+   shown=o===peek?id:o;box.innerHTML=o===peek?told(o,false,true):'<button class="lb-off" data-lb="off" aria-label="Close">×</button>'+told(o);box.className='lb-card'+(o===peek?' peek':'')
+  }
+  if(besideMark(box,canvas,tools.map,o,free))canvas.told=sameMark(o,g.p.waypoint)
+ }
+ function prompts(canvas){
+  const pin=pad.on&&!canvas.buttons?tools.marked(canvas.clientWidth/2,canvas.clientHeight/2,g.p.waypoint):false,now=[pad.on,drawer,!!canvas.buttons,pin].join()
+  if(now===keysNow)return;keysNow=now
+  el('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['Esc',drawer?'Close list':'Close map']]:drawer?[['A','Choose'],['LS','List'],['LB RB','Collection'],['RS','Move map'],['LT RT','Zoom'],['B','Close list']]:
+   canvas.buttons?[['A','Choose'],['LS','Back to map'],['Y','Collections'],['B','Close map']]:[['A',pin?'Clear waypoint':'Set waypoint'],['LS','Move'],['LT RT','Zoom'],['X','Where I am'],['Y','Collections'],['Pad','Buttons'],['B','Close map']])
  }
  function draw(){
   const canvas=el('map')
-  if(!canvas)return void(raf=0)
+  if(!canvas?.clientWidth)return void(raf=0)
   raf=requestAnimationFrame(draw)
   paint()
-  const s=g.p.ship,me=self()
-  tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z}:null,null,hover)
+  const s=g.p.ship,me=self(),m=tools.map,now=performance.now(),dt=Math.min(.05,(now-tick)/1000);tick=now
+  // Something under way keeps its card beside it.
+  if(chosen?.track==='steamer'){const l=g.steamers?.list.find(l=>l.s.id===chosen.id)?.at;if(l){chosen.x=l.x;chosen.z=l.z}}
+  if(glide){
+   const k=1-Math.exp(-dt*9),z=Math.log(glide.zoom/m.zoom);m.x+=(glide.x-m.x)*k;m.z+=(glide.z-m.z)*k;m.zoom*=Math.exp(z*k)
+   if(Math.hypot(glide.x-m.x,glide.z-m.z)*(m.scale||0)<.5&&Math.abs(z)<.004){Object.assign(m,glide);glide=null}
+  }
+  canvas.frame={left:drawer?RAIL+DRAWER:RAIL,top:TOP,bottom:18,brief:drawer&&canvas.clientWidth<1400}
+  tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
+  card(canvas);prompts(canvas)
  }
- function pick(key,center=true){
+ // The named thing under a point of the glass, if there is one.
+ function thing(x,y){
+  const m=tools.map,w=el('map').clientWidth/2,h=el('map').clientHeight/2
+  let best=null,near=12;for(const q of el('map').marks||[]){const d=Math.hypot(w+(q.x-m.x)*m.scale-x,h+(q.z-m.z)*m.scale-y);if(d<near){near=d;best=q}}
+  if(best)return read(best.key)
+  const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<10)
+  if(q.track)return {...q,kindName:{steamer:'Steamer',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
+  if(hit?.place)return read('p.'+hit.place.id)
+  if(hit?.wonder)return read('s.'+hit.wonder.id)
+  if(hit?.echo)return read('e.'+hit.echo.id)
+  if(port||hit?.port)return read('h.'+(port||hit.port).id)
+  if(hit?.home)return {...q,kindName:'A town players built'}
+  if(q.site)return {...q,kindName:'Outpost'}
+  return null
+ }
+ // Everything the book knows about one of its entries.
+ function read(key){
+  let chosen=null
   const [kind,id]=[key[0],key.slice(2)]
+  if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:'Town'}}
   if(kind==='p'){const q=places.find(q=>q.id===id);chosen={...q,place:true,kindName:kinds[q.kind]}}
   if(kind==='s'){
    const s=sites.find(s=>s.id===id),been=g.reveal||((s.small?g.p.odd:g.p.sights)||[]).includes(id)
@@ -187,34 +278,64 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(kind==='k'){const k=keeps[id];chosen={id,name:k.name,text:k.text,html:k.use?`<small>${k.use}</small>`:''}}
   if(kind==='m'){const m={...hoards[id],id,done:!!g.w.province?.sites?.found?.['hoard.'+id]};chosen={name:m.name,text:m.text+(m.done?'':'<br><br><b>Bring a spade.</b>'),html:'<canvas width="640" height="420" style="width:100%"></canvas>',paint:c=>g.drawTreasure?.(c,m)}}
-  if(center&&chosen?.x!==undefined&&tools){
-   const m=tools.map
-   m.x=chosen.x;m.z=chosen.z;m.zoom=Math.max(m.zoom,chosen.weight===3?3.2:5.2)
-  }
+  if(chosen)chosen.key=key
+  return chosen
+ }
+ function pick(key,center=true){
+  chosen=read(key);peek=null
+  if(center&&chosen?.x!==undefined&&tools)glide=over(chosen,Math.max(tools.map.zoom,chosen.weight===3?3.2:5.2))
   g.sound?.play('page',.5)
  }
- function open(which){
-  if(which)tab=which
+ // The middle of the part of the chart that can be seen, and not of the glass.
+ const over=(q,zoom)=>{const m=tools.map;return {x:q.x-(drawer&&m.scale?DRAWER/2*m.zoom/(m.scale*zoom):0),z:q.z,zoom}}
+ const slip=way=>{const m=tools?.map;glide=null;if(m?.scale)m.x-=way*DRAWER/2/m.scale}
+ function turn(k){
+  if(!drawer)slip(1)
+  drawer=true;tab=k;if(chosen?.x===undefined)chosen=null
+  last='';g.sound?.play('page',.6)
+ }
+ // Puts away the open list. False: there was none.
+ function shut(){
+  if(!drawer||!el('map'))return false
+  slip(-1);drawer=false;if(chosen?.x===undefined)chosen=null
+  el('map').buttons=false;last='';g.sound?.play('page',.4);return true
+ }
+ const whole=()=>{glide=null;tools.center();if(drawer)slip(1)}
+ const toMe=()=>{const m=tools.map,q=over(self(),Math.max(8,m.zoom)),near=Math.hypot(q.x-m.x,q.z-m.z)*(m.scale||0)<4;if(near&&m.zoom>1.05)whole();else glide=q}
+ // The waypoint, as the thing it was put on.
+ function marked(){
+  const q=g.p.waypoint;if(!q)return null
+  const at=(list,k)=>{const o=list.find(o=>Math.hypot(o.x-q.x,o.z-q.z)<1);return o&&read(k+o.id)}
+  return !q.track&&(at(chart().ports,'h.')||at(places,'p.'))||{...q,kindName:q.track?'Ship':chart().water(q.x,q.z)?'Open water':'Dry land'}
+ }
+ // which: a part of the book to open it at. view: where another chart was looking.
+ function open(which,view){
   if(!chart()){note('The chart is still being unrolled');return}
+  if(which)tab=which;drawer=!!which
   tools??=mapTools(chart())
-  modal('The Lake Book',`<div class="lb-head"><div><small>Kept by ${say(g.p.name)}</small><h2>The Lake Book</h2></div><div class="tabs">${[['places','Places'],['wonders','Wonders'],['echoes','Echoes'],['beasts','Creatures'],['skies','Skies'],['maps','Treasure maps'],['keeps','Keepsakes'],['races','Contests'],['cards','Cards'],['friends','Friends']].map(([k,n])=>`<button class="secondary" data-lb="tab/${k}">${n}</button>`).join('')}</div></div>
-  <div class="lb-body"><div class="lb-map"><canvas id="lb-map" aria-label="Chart of Lake Nipissing. Scroll to zoom, drag to move, click to set or clear a waypoint."></canvas><div class="lb-tools"><button data-lb="in" aria-label="Closer">+</button><button data-lb="out" aria-label="Further">−</button><button data-lb="me">Where I am</button><button data-lb="all">Whole lake</button></div></div>
-  <div class="lb-side"><div class="lb-note" id="lb-note"></div><div class="lb-list" id="lb-list"></div></div></div>`,'Lake Nipissing',true)
+  modal('Map',`<div class="lb-map"><canvas id="lb-map" aria-label="Map of Lake Nipissing. Scroll to zoom, drag to move, click to set or clear a waypoint."></canvas>
+  <aside class="lb-drawer"><header id="lb-head"></header><div class="lb-list" id="lb-list"></div></aside>${rail()}
+  <div class="lb-card away" id="lb-card"></div>
+  <div class="lb-tools"><button data-lb="in" aria-label="Zoom in">+</button><button data-lb="out" aria-label="Zoom out">−</button><button data-lb="me" aria-label="Where I am">${icon('locate')}<em>Where I am</em></button><button data-lb="all" aria-label="Whole lake">${icon('whole')}<em>Whole lake</em></button></div>
+  <div class="chart-keys" id="lb-keys"></div></div>`,'Lake Nipissing',true)
   const panel=document.getElementById('dialog').firstChild
-  panel.classList.add('lakebook')
-  last='';chosen=g.p.waypoint&&{...g.p.waypoint};hover=null
+  panel.classList.add('lakebook');panel.querySelector('.close').dataset.do='resume'
+  last=keysNow='';glide=peek=peeking=shown=null;chosen=marked();hover=null
+  if(view)Object.assign(tools.map,view)
   panel.onclick=async e=>{
    const b=e.target.closest('[data-lb]')
    if(!b)return
    const [op,...rest]=b.dataset.lb.split('/'),canvas=el('map')
-   if(op==='tab'){tab=rest[0];chosen=null;g.sound?.play('page',.6)}
-   if(op==='see')pick(rest.join('/'))
+   if(op==='tab')drawer&&tab===rest[0]?shut():turn(rest[0])
+   if(op==='shut')shut()
+   if(op==='off'){chosen=null;canvas.buttons=false}
+   if(op==='see'){const k=rest.join('/');if(chosen?.key===k&&chosen.x===undefined)chosen=null;else pick(k)}
    if(op==='hear'){const e=chosen.echo;g.sound?.hushGroup?.('echo');for(const text of [e.text,e.more])if(text)g.sound?.say(text,{rank:4,subtitle:false,wait:30,group:'echo'})}
-   if(op==='in'||op==='out')tools.zoom(canvas.clientWidth/2,canvas.clientHeight/2,op==='in'?1.7:1/1.7)
-   if(op==='me')tools.center(self())
+   if(op==='in'||op==='out'){glide=null;tools.zoom(canvas.clientWidth/2,canvas.clientHeight/2,op==='in'?1.7:1/1.7)}
+   if(op==='me')toMe()
    if(op==='deck')return g.cards.decks()
    if(op==='ask'){g.report('cards',{op:'ask',to:+rest[0]});return resume()}
-   if(op==='all')tools.center()
+   if(op==='all')whole()
    if(op==='pin')mark(g,sameMark(g.p.waypoint,chosen)?null:chosen)
    if(op==='show'){g.company.mark(chosen);g.sound?.play('page',.8)}
    if(op==='fly'){if(!g.soar.on){await g.soar.start()}resume();return g.soar.go(chosen)}
@@ -222,7 +343,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    last=''
   }
   const canvas=el('map'),spot=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
-  canvas.onpointerdown=e=>{drag={...spot(e),far:0};canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointerdown=e=>{glide=null;drag={...spot(e),far:0};canvas.setPointerCapture(e.pointerId)}
   canvas.onpointermove=e=>{
    const p=spot(e);hover=p
    if(!drag)return
@@ -235,23 +356,34 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(!still)return
    pickMap(p.x,p.y)
   }
+  // One press sets the mark, on open water or on whatever is there.
   function pickMap(x,y){
-   const q=tools.target(x,y),hit=tools.named(x,y),old=g.p.waypoint
-   hover=null
+   const q=tools.target(x,y),old=g.p.waypoint
+   hover=peek=null;glide=null
    if(tools.marked(x,y,old)||sameMark(q,old)){
     mark(g,null);chosen=null;last='';return
    }
-   if(!q.track&&hit?.place)pick('p.'+hit.place.id,false)
-   else if(!q.track&&hit?.wonder)pick('s.'+hit.wonder.id,false)
-   else if(!q.track&&hit?.echo){tab='echoes';pick('e.'+hit.echo.id,false)}
-   else chosen={...q,kindName:q.track?'Vessel':hit?.home||hit?.port?'Town':chart().water(q.x,q.z)?'Open water':'Dry land'}
+   const hit=thing(x,y)
+   if(hit?.key)pick(hit.key,false)
+   else chosen=hit||{...q,kindName:chart().water(q.x,q.z)?'Open water':'Dry land'}
    if(chosen?.x!=null)mark(g,chosen)
    last=''
   }
   chartControls(canvas,tools,pickMap)
+  canvas.moved=()=>glide=null
+  // The buttons of the pad that belong to this page and to no other.
+  canvas.chartKeys=()=>{
+   if(pad.hit(3)){drawer?shut():turn(tab);return true}
+   if(!drawer){if(pad.hit(2)){toMe();return true}return false}
+   // A page with nothing to choose on it is only read.
+   const page=el('list'),read=!page.querySelector('button'),up=pad.L.y||(pad.down(13)?1:0)-(pad.down(12)?1:0);if(read&&Math.abs(up)>.1)page.scrollTop+=up*13
+   const way=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
+   if(way){turn(order[(order.indexOf(tab)+way+order.length)%order.length]);pad.rumble(0,.2,40);return true}
+   return false
+  }
   canvas.onpointerleave=()=>hover=null
-  canvas.onwheel=e=>{const p=spot(e);tools.zoom(p.x,p.y,Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.002));e.preventDefault()}
+  canvas.onwheel=e=>{glide=null;const p=spot(e);tools.zoom(p.x,p.y,Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.002));e.preventDefault()}
   if(!raf)draw()
  }
- return {open,pick,get tab(){return tab}}
+ return {open,pick,shut,tally,show:k=>{tab=k;last=''},get tab(){return tab},get drawer(){return drawer}}
 }

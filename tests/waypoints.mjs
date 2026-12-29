@@ -34,8 +34,15 @@ for(const mode of process.argv.length>2?process.argv.slice(2):['shore','helm']){
   await press('Down')
   assert(await page.locator('.pad-at').count())
   await snap(mode+'-buttons')
+  if(helm){
+   // The collections open over the same water, and close again to the wheel.
+   const b=await page.locator('#nv-card').boundingBox();assert(b.x>76&&b.x+b.width<1440&&b.y+b.height<860)
+   await press('Y');await wait(700);assert(await page.locator('.lakebook.open').isVisible());await snap('helm-book')
+   await press('B');await wait(350)
+  }
   await press('B')
   await wait(620);await snap(mode+'-world')
+  if(helm)assert.equal((await v.state()).mode,'nav')
   if(!helm){
    assert(await page.locator('#waypoint').isVisible())
    await v.key('KeyM');await wait(500)

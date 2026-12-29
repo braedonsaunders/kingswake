@@ -115,11 +115,11 @@ g.places=makeAnnouncer(g)
 watchLoading($('loading'))
 g.scope=makeSpyglass(g)
 g.book=makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})
-function openBook(which){
+function openBook(which,view){
  g.scope.set(false)
  if(g.mode==='nav')g.navPaused=true
  menuPage='lakebook'
- g.book.open(which)
+ g.book.open(which,view)
 }
 g.openBook=openBook
 // The town you are making yourself: who lives there and what it is short of.
@@ -935,7 +935,7 @@ function press(k){
    }
   }
  }
- if(k==='Escape'){if(g.mode==='play')pause();else if(g.mode!=='menu')back();return}
+ if(k==='Escape'){if(g.mode==='dialog'&&menuPage==='lakebook'&&g.book.shut())return;if(g.mode==='play')pause();else if(g.mode!=='menu')back();return}
  if(g.mode==='dialog'){
   if(g.parley.key(k))return
   if(g.steam.key(k))return
@@ -970,7 +970,7 @@ function press(k){
  if(k==='KeyB'){if(g.mode==='survey')resume();else survey();return}
  if(k==='KeyC'){journal();return}
  if(k==='KeyN'){toShip();return}
- if(k==='KeyM')return openBook('places')
+ if(k==='KeyM')return openBook()
  if(k==='KeyG'){if(!g.town.book())ocean.realm();return}
  if(k==='Tab'&&g.mode==='play')return ledger.open()
  if(k==='KeyI'||k==='Tab'){pack();return}
@@ -1040,7 +1040,7 @@ const removeAimed=demolition(g,send,keys)
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,choose,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook('places')})
+const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})
 watchPrompts()

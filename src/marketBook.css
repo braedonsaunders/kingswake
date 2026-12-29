@@ -21,7 +21,7 @@
 .mk-word{margin:5px 0 0;font:italic 400 15.5px/1.45 'Lora',Georgia,serif;color:#d9dccd}
 @media(max-width:760px){.mk-row{grid-template-columns:minmax(0,1fr) 74px}.mk-deals{grid-column:1/-1}}
 /* The purse is on the page already; its pop-ups would cover the numbers. */
-body:has(.mk,.iv,.lb-row) #purse{visibility:hidden}
+body:has(.mk,.iv,.lakebook) #purse{visibility:hidden}
 /* Face to face there is a board at their elbow, wide enough for a row to be a row. */
 #dialog.parley .pl:has(.mk) .pl-answers{width:min(49vw,760px);right:3vw;top:8vh;bottom:8vh;max-height:none}
 #dialog.parley .pl:has(.mk) .pl-said{left:4vw;width:min(38vw,700px)}

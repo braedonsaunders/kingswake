@@ -39,7 +39,7 @@ function toward(list,from,dx,dy){
 }
 // The main button, unless getting to it would scroll the page out from under you.
 const showing=(root,o)=>{const p=o.el.closest('.panel');return !p||o.r.bottom<=p.getBoundingClientRect().bottom+2}
-const first=(root,list)=>(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
+const first=(root,list)=>(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
 const tabs=root=>{
  const strip=document.getElementById('ledger');if(strip&&!strip.hidden)return [...strip.querySelectorAll('button')].filter(seen)
  for(const n of root.querySelectorAll('[role=tablist],.tabs,nav:not(#menu)')){const l=[...n.querySelectorAll('button')].filter(seen);if(l.length>1)return l}
@@ -76,10 +76,13 @@ export function driveMenu(root,dt,{back,skip={}}={}){
  const chart=root.querySelector('#lb-map,#nv-map')
  let at=list.find(o=>o.el===document.activeElement)
  if(chart?.chartPan){
-  const dpad=[12,13,14,15].some(i=>pad.hit(i))
-  if(chart.chartPan(dt))chart.buttons=false
-  if(dpad)chart.buttons=true
-  free=false;grip=null;dot.hidden=true;looking=false
+  const dpad=[12,13,14,15].some(i=>pad.hit(i)),was=chart.buttons
+  if(chart.chartPan(dt)&&!chart.drawer)chart.buttons=false
+  if(dpad||chart.drawer)chart.buttons=true
+  free=false;grip=null;dot.hidden=true;looking=pages=false
+  if(chart.chartKeys?.()){at=last=null;return}
+  // From the chart to its buttons: the card of what is picked out comes first.
+  if(!was&&chart.buttons){last=null;page=root;focus(first(root,list));going='held';next=performance.now()+330;pad.rumble(0,.1,24);return}
   if(!chart.buttons){
    if(at){at.el.classList.remove('pad-at');at.el.blur()}
    if(pad.hit(0))chart.chartPress()
@@ -94,10 +97,10 @@ export function driveMenu(root,dt,{back,skip={}}={}){
   at=again||first(root,list);focus(at);at=list.find(o=>o.el===document.activeElement)||at
  }
  const D=k=>pad.hit(k)||pad.down(k)
- const dx=(D(15)?1:0)-(D(14)?1:0)||(!chart&&abs(pad.L.x)>.5&&abs(pad.L.x)>abs(pad.L.y)?sign(pad.L.x):0),dy=(D(13)?1:0)-(D(12)?1:0)||(!chart&&abs(pad.L.y)>.5&&abs(pad.L.y)>=abs(pad.L.x)?sign(pad.L.y):0)
+ const dx=(D(15)?1:0)-(D(14)?1:0)||((!chart||chart.drawer)&&abs(pad.L.x)>.5&&abs(pad.L.x)>abs(pad.L.y)?sign(pad.L.x):0),dy=(D(13)?1:0)-(D(12)?1:0)||((!chart||chart.drawer)&&abs(pad.L.y)>.5&&abs(pad.L.y)>=abs(pad.L.x)?sign(pad.L.y):0)
  const way=dx||dy?dx+','+dy:''
  if(!way)going=''
- else if(way!==going||time>next){
+ else if(going==='held'?time>next:way!==going||time>next){
   next=time+(way!==going?330:105);going=way
   if(free){free=false;dot.hidden=true}
   const el=at?.el
@@ -128,7 +131,7 @@ export function driveMenu(root,dt,{back,skip={}}={}){
   if(pad.hit(3))return keysUp.type(' ')
   if(pad.hit(9)||pad.hit(1))return keysUp.type('done')
  }
- const l=tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
+ const l=chart?.drawer?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
  pages=!!l;looking=!!canvas&&!skip.look&&!chart
  if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();if(root.id==='planner')last=null;pad.rumble(0,.2,40)}
  if(free&&grip&&!pad.down(0)){send(grip,'pointerup',cursor.x,cursor.y);send(grip,'mouseup',cursor.x,cursor.y);send(grip,'click',cursor.x,cursor.y);grip=null}

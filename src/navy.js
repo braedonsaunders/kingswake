@@ -1,4 +1,5 @@
 import {chartControls,mark,sameMark} from './waypoint.js'
+import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
 import {battery} from '../shared/crewDeck.js'
 import {duties,dutyOf} from '../shared/stations.js'
@@ -84,7 +85,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(lock)departure=s.port
    offered=friends().map(q=>q.id+q.ship).join()
    html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock})
-  }else if(page==='map')html=chartUI(s,selected,goal(),sites().length)
+  }else if(page==='map')html=chartUI(s,aimed(),goal(),sites().length,g.book.tally)
   else if(page==='guide')html=guide(s,confirm)
   else if(page==='orders')html=wheelUI(s,!mine())
   else if(page==='jobs')html=stationUI(s,g.p.id)
@@ -92,8 +93,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   else html=helmUI()
   ui.innerHTML=html
   if(page==='map'){
-   get('selection').innerHTML=chartInfo(s,selected,chart,routePreview)
-   chartControls(get('map'),map,pickMap)
+   get('selection').innerHTML=chartInfo(s,aimed(),chart,routePreview);keysNow=''
+   const canvas=get('map');chartControls(canvas,map,pickMap)
+   canvas.chartKeys=()=>{
+    if(pad.hit(3)){handle('book/'+g.book.tab);return true}
+    if(pad.hit(2)){handle(range(ship(),map.map)*map.map.scale<4&&map.map.zoom>1.05?'resetmap':'focus');return true}
+    return false
+   }
   }
   if(page==='yard'&&!g.p.mate)ui.querySelector('aside section').scrollTop=scroll
   if(focused)ui.querySelector('[data-nav="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true})
@@ -202,6 +208,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     return
    }
    case 'resetmap':map.center();return
+   case 'zoomin':case 'zoomout':{const c=get('map');map.zoom(c.clientWidth/2,c.clientHeight/2,op==='zoomin'?1.7:1/1.7);return}
    case 'clear':selected=null;routePreview=[];planOrigin=null;act('route',{route:[]});paint();return
    case 'use':
     if(interact==='land')putIn()
@@ -233,7 +240,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     return g.aside(()=>{g.navPaused=true;g.inventory.open(hold)})
    }
    case 'hunt':act('challenge');return
-   case 'book':g.aside(()=>{g.navPaused=true;g.openBook()});return
+   case 'book':{const {x,z,zoom}=map.map,view=page==='map'?{x,z,zoom}:null;g.aside(()=>{g.navPaused=true;g.openBook(k,view)});return}
    case 'anchor':staged=0;act('anchor');return
    case 'passage':case 'pilot':case 'repair':case 'stern':case 'brace':act(op);return
    case 'pause':
@@ -281,6 +288,16 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  const enemies=()=>g.w.fleet.enemies.filter(e=>e.hp>0)
  const nearby=()=>nearest(ship(),enemies())
+ // What the card on the chart is about: the point picked out, or the end of the course.
+ const aimed=()=>selected||ship().route.at(-1)||null
+ let keysNow=''
+ function chartCard(canvas){
+  const q=aimed(),card=get('card');canvas.told=false
+  if(q&&besideMark(card,canvas,map.map,q,{left:86,right:14,top:14,bottom:62},true))canvas.told=sameMark(q,g.p.waypoint);else card.classList.add('away')
+  const here=pad.on&&!canvas.buttons&&map.marked(canvas.clientWidth/2,canvas.clientHeight/2,g.p.waypoint),now=[pad.on,!!canvas.buttons,here].join()
+  if(now===keysNow)return;keysNow=now
+  get('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['M','Close']]:canvas.buttons?[['A','Choose'],['LS','Back to map'],['LB RB','Next port'],['B','Close']]:[['A',here?'Clear waypoint':'Set waypoint'],['LS','Move'],['LT RT','Zoom'],['X','My ship'],['LB RB','Next port'],['Pad','Course'],['Y','Collections'],['B','Close']])
+ }
  function recenter(){
   lower();locked=0;manual=0;drag=null
   wantedAngle=travel===0?.2:0
@@ -572,6 +589,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const i=chart.ports.findIndex(q=>q.id===selected?.id)
     selected=chart.ports[(Math.max(i,turn<0?0:-1)+turn+chart.ports.length)%chart.ports.length]
     planOrigin={x:ship().x,z:ship().z}
+    if(map.map.zoom>1.05)Object.assign(map.map,{x:selected.x,z:selected.z})
     routePreview=map.route(ship(),selected);paint();pad.rumble(0,.2,40)
    }
    return {}
@@ -1099,7 +1117,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(page==='helm')hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
-  else if(page==='map')map.draw(get('map'),s,g,false,selected,routePreview,hover)
+  else if(page==='map'){const canvas=get('map');canvas.frame={left:76,top:0,bottom:18};map.draw(canvas,s,g,false,selected,routePreview,hover);chartCard(canvas)}
   snap=false
   return {vessel:local,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)-3.4)/3.4,0,1),
    ships:ships.map(q=>{
