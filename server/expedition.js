@@ -1,3 +1,4 @@
+import {posture} from '../shared/posture.js'
 import {edgeOf} from '../shared/reach.js'
 import {buildingReturn} from '../shared/reclaimBuild.js'
 import {benefit} from '../shared/meals.js'
@@ -113,6 +114,7 @@ export function expedition(world,p,a){
  if(q.deck){
   if(a.op!=='move')return
   holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))
+  q.posture=posture(a)
   return q.deck.hull?boardersMove(world,p,a):deckMove(world,p,a)
  }
  if(q.rung&&['attack','haul','climb','free'].includes(a.op))return
@@ -204,7 +206,7 @@ export function expedition(world,p,a){
  if(a.op==='free')return stepClear(world,p,a,notify,send)
  if(a.op==='climb'){
   const l=p.hp>0&&!p.down&&nearestLadder(land,chart,q)
-  if(l){mount(q,l);p.guard=p.aim=false}
+  if(l){q.posture=0;mount(q,l);p.guard=p.aim=false}
   return send()
  }
  if(a.op==='attack')return workShore(world,p,a,notify)

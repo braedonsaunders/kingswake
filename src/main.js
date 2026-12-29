@@ -1,3 +1,5 @@
+import {gesture,posture} from '../shared/posture.js'
+import {roomToRise} from '../shared/lakeside.js'
 import {fleetMenu} from './flotilla.js'
 import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
@@ -253,6 +255,7 @@ function unveil(ms){
 }
 const aiming=()=>g.mode==='survey'&&g.survey.first&&!g.survey.palette
 function mode(k){
+ if(k!=='play')g.dodgeKey=false
  if(g.mode==='survey'&&k!=='survey'){
   keys.clear();grab=false
   $('planner').classList.remove('aiming')
@@ -430,7 +433,7 @@ const thumbs=[
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with View and stand in the stocks. A warrant follows you across the lake.'],
- ['Combat','With a sword, hold LT to guard and strike with RT. B dodges. Press the right stick for a heavy attack. Strike while guarding to shove, or bash at rank 2. With a gun, use LT to aim and RT to load or fire. Press the right stick to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
+ ['Combat','With a sword, hold LT to guard and strike with RT. Tap B to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press the right stick for a heavy attack. Strike while guarding to shove, or bash at rank 2. With a gun, use LT to aim and RT to load or fire. Press the right stick to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. With a bow, hold LT to steady and pull RT to shoot. With anything else in hand LT raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
@@ -446,7 +449,7 @@ const lessons={
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to build a bank. Each rise costs one stone.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
-  text:[['Combat','Equip a sword. Hold right mouse to guard. Press V to dodge. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, right click to aim and left click to load or fire. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.'],
+  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Attack while guarding to shove, or bash at rank 2. With a gun, right click to aim and left click to load or fire. Press X to thrust with a fitted bayonet. Time your guard to parry. Chain three strikes against shields. Equip a bow, hold right to steady and click to shoot.'],
    ['Weapons','Hold R or LB for the equipment wheel. Use the mouse or stick and release to equip. With a bow, press X or click the right stick to change arrows. With a spear, hold guard and use heavy attack to throw it.'],
    ['Wildlife','Back away from a warning bear or moose. Step sideways once it commits to a charge. Wolves hunt together at night. Parry a pounce, then counter. Move slowly to approach deer. A fully drawn bow does extra damage before an animal reacts. The hunter receives rations or furs.']]}
 }
@@ -1006,7 +1009,7 @@ function press(k){
  }
  if(k==='KeyQ'&&!g.seats.supper()){if(g.odd.seat?.table&&suppliesAt(g.w,g.p).food>0)g.seats.serve();send('craft',{kind:'meal'})}
  if(k==='KeyH')guide()
- if(k==='KeyV'||k==='AltLeft')g.dodgeKey=true
+ if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k))adjustBlade(k==='BracketLeft'?-1:1)
  if(k==='KeyR'&&g.p.tool==='shovel'){
   g.width=undefined
@@ -1118,10 +1121,22 @@ function tick(dt){
   const raised=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
   if(raised!==g.p.guard){g.p.guard=raised;pose()}
   g.aim=!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))
-  if(g.swim||g.walker?.rung)g.dodgeKey=false
-  if(g.dodgeKey){
+  const q=g.walker
+  if(g.swim||q?.swim||q?.rung||q?.row||g.p.flight){
    g.dodgeKey=false
-   pose();send('combat',{move:'dodge',fwd:input.fwd,right:input.right})
+   if(q)q.posture=0
+  }
+  const button=g.dodgeKey
+  if(button){
+   const held=keys.has('KeyV')||keys.has('AltLeft')||pad.down('dodge')
+   const next=q?gesture(button.start,(performance.now()-button.at)/1000,held):'dodge'
+   if(!held||!q)g.dodgeKey=false
+   if(next==='dodge'){
+    pose();send('combat',{move:'dodge',fwd:input.fwd,right:input.right})
+   }else if(next!=null&&next!==posture(q)){
+    if(!roomToRise(g.shore,g.w.province,q,next))note('Too low to stand here.')
+    else{q.posture=next;pose();if(next)note(next===1?'Crouching':'Lying down')}
+   }
   }
   // Keep a held dive from swinging the moment the swimmer steps ashore.
   const use=mouseDown&&!isGun(g.p.tool)&&!isThrown(g.p.tool)||input.dive&&(g.swim||!armedTool(g.p.tool))||c.attack

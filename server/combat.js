@@ -1,3 +1,4 @@
+import {eyes,posture,stature} from '../shared/posture.js'
 import {edgeOf,gap,impactTime} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
 import {benefit} from '../shared/meals.js'
@@ -21,7 +22,7 @@ import {hullPlan} from '../shared/hullDeck.js'
 // inputs. Only enemies tagged wild belong to the encounter AI.
 const {sin,cos,atan2,hypot,abs,min,max}=Math
 const emit=(game,kind,fields)=>game.emit({type:'combat',kind,...fields})
-const point=(a,up=0)=>({x:a.x,y:a.y+up,z:a.z})
+const point=(a,up=0)=>({x:a.x,y:a.y+up*eyes(a)/1.67,z:a.z})
 const bearing=(a,b)=>atan2(a.x-b.x,a.z-b.z)
 const dot=(a,b,angle)=>((a.x-b.x)*sin(angle)+(a.z-b.z)*cos(angle))/max(.001,distance(a,b))
 const crew=game=>[...game.active.values()]
@@ -322,7 +323,7 @@ export function combatAction(game,p,a){
 // A body is a vertical cylinder swept against a segment each server tick.
 // Test nearest contact first, even if multiple targets line up in one tick.
 function intercept(a,b,target){
-  if(!target.beast)return cylinder(a,b,target,.385,.385,.12,1.9,0)
+  if(!target.beast)return cylinder(a,b,target,.385,posture(target)===2?.93:.385,.08,posture(target)?stature(target):1.9,target.yaw||0)
   // Project into the animal's frame. A broadside and a head-on shot
   // should not present the same target. A standing bear exposes its chest.
   const {body:[r,l,height],head:[f,h,hr]}=quarry[target.kind],s=target.scale
@@ -383,7 +384,7 @@ function advance(game,shot){
   if(victim.spar===source.id)sparHit(game,source,victim,shot.damage,'arrow')
   else if(source.wild)defend(game,victim,source,shot.damage,'arrow',pos)
   else{
-    const head=!victim.beast&&hit.y-victim.y>1.51&&shot.damage>21
+    const head=!victim.beast&&hit.y-victim.y>eyes(victim)-.16&&shot.damage>21
     const armored=['vanguard','captain'].includes(victim.kind)
     if(shot.arrow!=='bodkin'&&victim.guard&&dot(victim,pos,victim.angle)>0&&!head){
       emit(game,'deflect',{id:source.id,enemy:victim.id,at:hit})

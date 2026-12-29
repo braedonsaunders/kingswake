@@ -68,17 +68,17 @@ export function pieceFloor(b, x, z, feet = b.y) {
                   : dx <= plan.w / 2 && dz <= plan.d / 2) ? upperFloor(b,x,z,feet) : -Infinity;
 }
 
-export function pieceCollision(b, x, y, z) {
+export function pieceCollision(b, x, y, z, height=1.72) {
   if (!Object.hasOwn(pieces, b.kind)) return false;
   const dx = Math.abs(x - b.x), dz = Math.abs(z - b.z);
   const u = b.r % 2 ? dz : dx, v = b.r % 2 ? dx : dz;
-  const foot = y - b.y, head = foot + 1.72;
+  const foot = y - b.y, head = foot + height;
   // pieceFloor resolves the step up from the lake. At a raised trestle
   // the floor may be out of reach but still low enough to hit one's head.
   if (b.block && foot < -.53 && head > -b.baseDepth && u < 1.5 && v < 1.5) return true;
   if (foot < -.53 && foot > -frame.pileLength) {
     const { w, d } = pieces[b.kind];
-    if (b.posts && u < w / 2 && v < d / 2 && head > -.31) return true;
+    if (u < w / 2 && v < d / 2 && head > -.31) return true;
     if (Math.abs(u - (w / 2 - .25)) < .24 && Math.abs(v - (d / 2 - .25)) < .24) return true;
   }
   if (b.kind === "deck" && b.joinery) return houseCollision(b,x,y,z);

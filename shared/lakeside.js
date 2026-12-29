@@ -1,3 +1,4 @@
+import {stature,posture} from './posture.js'
 import {isPen} from './pens.js'
 import {inside,plans,size,structureCollision,distance} from './rules.js'
 import {supportsStilts,footing,floorAt,approachFloor,doorway} from './foundation.js'
@@ -278,19 +279,19 @@ export function walkable(chart,p,x,z,w){
  const y=nearbyGround(chart,p,x,z,w)
  const step=p.swim&&!(p.depth>.08)?1.14:.64
  // Whoever is somehow underneath a floor already is let up through it.
- if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+(p.swim?1:1.56),z)||chart.solid(x,p.y+.71,z))return false
+ if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+(p.swim?1:stature(p)-.16),z)||chart.solid(x,p.y+Math.min(.71,stature(p)*.57),z))return false
  // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
  if(town&&shy(town,x,z,p.y+step)&&!shy(town,p.x,p.z,p.y+step))return false
- const head=p.swim?.95:1.72,under=Math.max(y,p.swim?(p.pool||0)-.59:y)
- if(siteOver(x,z,under+.62,under+head)&&!siteOver(p.x,p.z,p.y+.62,p.y+head))return false
+ const head=p.swim?.95:stature(p),under=Math.max(y,p.swim?(p.pool||0)-.59:y)
+ if(siteOver(x,z,under+Math.min(.62,head*.5),under+head)&&!siteOver(p.x,p.z,p.y+Math.min(.62,head*.5),p.y+head))return false
  // A pond, or a river above the lake, has a level of its own.
  const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
- const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+.77,z))
+ const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.65),z))
  // Where the roof is too low to stand up under, one goes on swimming.
  const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))
- if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,1.64))return false
+ if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,head-.08))return false
  if(w){
-  const q={x,y,z}
+  const q={x,y,z,posture:posture(p)}
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
   // Keep the camera out of a bear's head without trapping somebody
   // already inside its reach. A dodge across its path stays free.
@@ -368,4 +369,15 @@ function edgeUp(town,q,only){
   if(clear)return {...to,y:p.y}
  }
  return null
+}
+
+// Check overhead space before unfolding. Never push a character through a
+// ceiling, or trap them against a wall they already touch.
+export function roomToRise(chart,land,q,target=0){
+ if(q.deck||target>=posture(q))return true
+ const next={...q,posture:target}
+ const from=q.y+stature(q),top=q.y+stature(next)
+ if(siteOver(q.x,q.z,from,top))return false
+ for(let y=top;y>from;y-=.16)if(chart.solid(q.x,y,q.z))return false
+ return !land.builds.some(b=>b.done&&distance(b,q)<12&&structureCollision(b,next,.19)&&!structureCollision(b,q,.19))
 }

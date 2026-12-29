@@ -193,7 +193,7 @@ export function makePad(g,h){
    const glass=g.scope.on
    a=hint(glass?[['LB RB','Zoom'],[name('interact'),'Pin it'],['B','Lower the glass']]:[
     t==='bow'&&[name('scope'),'Arrows'],isThrown(t)&&[name('attack'),'Use'],isGun(t)&&[name('attack'),'Load / fire'],bayonet(g.p)&&[name('scope'),'Thrust'],melee(t)&&[name('scope'),'Heavy'],
-    (t==='bow'||isGun(t))&&[name('guard'),'Aim'],t==='bow'&&[name('attack'),'Shoot'],melee(t)&&[name('guard'),'Guard'],melee(t)&&[name('attack'),'Strike'],melee(t)&&[name('dodge'),'Dodge'],
+    (t==='bow'||isGun(t))&&[name('guard'),'Aim'],t==='bow'&&[name('attack'),'Shoot'],melee(t)&&[name('guard'),'Guard'],melee(t)&&[name('attack'),'Strike'],g.walker&&!g.walker.row&&[name('dodge'),g.walker.posture?'Stand':'Dodge / hold to crouch'],
     ...(t==='shovel'?[[name('attack'),'Dig'],[name('guard'),'Fill'],[name('food'),'Shape'],['Left Right','Size']]:[!melee(t)&&t!=='bow'&&!bayonet(g.p)&&[name('scope'),'Spyglass'],[name('map'),'Map'],[name('survey'),'Build'],[name('pack'),'Gear']]),
     [name('prev'),'Hold for gear'],[name('book'),'Lake Book'],['Wheel','More']])
   }else if(at==='survey'&&!g.survey.first){

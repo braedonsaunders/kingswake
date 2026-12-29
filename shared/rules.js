@@ -1,3 +1,4 @@
+import {stature} from './posture.js'
 import {arms,thrown} from './weapons.js'
 import {guns} from './arms.js'
 import {pieces,pieceCollision} from './carpentry.js'
@@ -66,7 +67,7 @@ export function underMallet(builds,q,want=b=>!b.done){
 export function structureCollision(b,p,pad=0){
  if(b.furniture?.length&&furnitureCollision(b,p.x,p.y,p.z,pad))return true
  if(hitsPost(b,p.x,p.y,p.z,pad))return true
- if(pieces[b.kind])return pieceCollision(b,p.x,p.y,p.z)
+ if(pieces[b.kind])return pieceCollision(b,p.x,p.y,p.z,stature(p))
  if(!b.posts&&!(isWork(b.kind)&&!works[b.kind].floor)&&p.y<b.y-.53&&p.y>b.y-3.5&&inside(b,p,pad))return true
  if(isWork(b.kind)&&!works[b.kind].floor)return workCollision(b,p.x,p.y,p.z,pad)
  return homeCollision(b,p.x,p.y,p.z,pad)

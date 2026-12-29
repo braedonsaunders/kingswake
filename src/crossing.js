@@ -1,3 +1,4 @@
+import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent} from '../shared/citizens.js'
 import {footMark} from './waypoint.js'
 import {lootOffer,lootModels} from './loot.js'
@@ -349,7 +350,7 @@ export async function crossing(g,view,api){
  function pose(off){
   if(boarding>g.clock)return
   const {x,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,yaw,pitch,depth,...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,yaw,pitch,depth,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,yaw:g.walker.deck.yaw}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
@@ -405,8 +406,9 @@ export async function crossing(g,view,api){
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
   if(q.rung)return scale(q,input,dt)
   const {slow}=burden(g.p)
+  if(posture(q))input={...input,run:false,jump:false}
   if(slow)input={...input,run:false,jump:input.jump&&(q.swim||!!q.deck)}
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:4.8)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:footPace(q))*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))

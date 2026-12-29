@@ -1,3 +1,4 @@
+import {posture} from '../shared/posture.js'
 import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
 import {weaponHand} from './armsHands.js'
 import {isGun,bayonet} from '../shared/arms.js'
@@ -1329,6 +1330,7 @@ export function makePerson(kind, as, aboard, carries) {
     string=null;if(pose(...a)!==true&&flip)turnOver();
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
+  let duck=0,crawl=0
   function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain) {
     const dt=min(.12,max(0,time-lastTime));
     lastTime=time;
@@ -1503,7 +1505,11 @@ export function makePerson(kind, as, aboard, carries) {
       leg.tilt=THREE.MathUtils.damp(leg.tilt,THREE.MathUtils.clamp((edge-h)*4,-.28,.28),18,dt);
       low=min(low,leg.ground);
     }
-    const drop = .853 - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
+    const lowPose=posture(actor.travel||actor)
+    const settle=1-Math.exp(-dt*15)
+    duck+=((lowPose?1:0)-duck)*settle
+    crawl+=((lowPose===2?1:0)-crawl)*settle
+    const drop = .853-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
     hips.position.set(.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
     hips.rotation.set(0,.065*walk*stride,0);
     chest.position.y = .14+.0036*breath;
@@ -1750,6 +1756,27 @@ export function makePerson(kind, as, aboard, carries) {
       weapon.position.y=-.07;
       reachHand(limbs[0],hips,chest,palm,direction,1);
       if(block>.01){direction.normalize();palm.addScaledVector(direction,.44);reachHand(limbs[1],hips,chest,palm,direction,block);}
+    }
+    if(duck>.001){
+      hips.position.z+=.12*duck
+      chest.rotation.x-=.36*duck
+      head.rotation.x+=.29*duck
+      if(crawl>.001){
+        // Face down, alternately drawing each knee and the opposite elbow up.
+        const mix=(angle,x)=>lerp(angle,x,crawl)
+        hips.position.y=mix(hips.position.y,.19)
+        hips.rotation.x=-1.52*crawl
+        chest.rotation.x=mix(chest.rotation.x,.09)
+        head.rotation.x=mix(head.rotation.x,1.12+aim*.5)
+        for(const {s,thigh,calf,foot,arm,elbow} of limbs){
+          const reach=.5+.5*s*swing*walk
+          thigh.rotation.set(mix(thigh.rotation.x,.26+.17*reach),0,mix(thigh.rotation.z,s*(.2+.4*reach)))
+          calf.rotation.x=mix(calf.rotation.x,-.43-.54*reach)
+          foot.rotation.x=mix(foot.rotation.x,-.74)
+          arm.rotation.set(mix(arm.rotation.x,2.08+.41*reach),0,mix(arm.rotation.z,s*.77))
+          elbow.rotation.x=mix(elbow.rotation.x,1.32-.55*reach)
+        }
+      }
     }
     if (mantle) {
       mantle.rotation.set(-.08-.21*walk-.11*cut+.035*sin(time*2.7+phase),
