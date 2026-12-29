@@ -74,10 +74,13 @@ export function shopAction(world,p,a){
   return reply(5,'Repaired')
  }
  if(a.op==='sell'){
-  if(!good(k)||p.goods[k]<qty)return
-  const gold=buyingPrice(s,o)
-  if(!barter([pack(p)],{[k]:qty},{gold},till))return world.msg('The till is short.','',p.id)
-  if(book.sold[k])book.sold[k]--
+  const have=Math.floor((p.goods[k]||0)/qty),each=buyingPrice(s,o)
+  if(!good(k)||have<1)return
+  const lots=a.all?Math.min(have,each>0?Math.floor(book.gold/each):have):Math.max(1,Math.min(Math.floor(a.lots||1),have))
+  if(lots<1)return world.msg('The till is short.','',p.id)
+  const gold=each*lots
+  if(!barter([pack(p)],{[k]:qty*lots},{gold},till))return world.msg('The till is short.','',p.id)
+  if(book.sold[k])book.sold[k]=Math.max(0,book.sold[k]-lots)
   return reply(7+n%2,'Received '+gold+' crowns')
  }
  if(a.op!=='buy'||o.onlySell)return
@@ -101,9 +104,12 @@ export function shopAction(world,p,a){
   p.worn=tryOn(p,o).worn
   return reply(5,'Worn')
  }
- if(remaining(w,s,o)<=0)return world.msg('Sold out until tomorrow.','',p.id)
+ const stock=remaining(w,s,o)
+ if(stock<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
- if(p.gold<price)return reply(9)
+ const lots=!equipment&&!o.tackle?Math.max(1,Math.min(Math.floor(a.lots||1),stock)):1
+ const total=price*lots,amount=qty*lots
+ if(p.gold<total)return reply(9)
  if(o.tackle){
   if(!p.angling||p.angling[k]||k==='spoon'&&p.angling.xp>=12)return
   if(!move(p,till,{gold:price}))return
@@ -111,19 +117,19 @@ export function shopAction(world,p,a){
   book.sold[k]=(book.sold[k]||0)+1
   return reply(5,'Fitted to your fishing kit')
  }
- if(fits(p,k)<qty)return world.msg('No room in your pack.','',p.id)
+ if(fits(p,k)<amount)return world.msg('No room in your pack.','',p.id)
  if(equipment){
   if(!move(p,till,{gold:price}))return
   p.gear[k]=1
   if(isArmour(k))p.worn=tryOn(p,o).worn
  }else{
   if(!good(k))return
-  till.goods[k]=qty
-  if(!barter([pack(p)],{gold:price},{[k]:qty},till))return
+  till.goods[k]=amount
+  if(!barter([pack(p)],{gold:total},{[k]:amount},till))return
  }
  newItem(p,k==='steel'?'sword':k)
- book.sold[k]=(book.sold[k]||0)+1
- return reply(5+book.sold[k]%2,'Paid '+price+' crowns')
+ book.sold[k]=(book.sold[k]||0)+lots
+ return reply(5+book.sold[k]%2,'Paid '+total+' crowns')
 }
 
 // Count a regular's purchase once, near the end of their stop. Leave

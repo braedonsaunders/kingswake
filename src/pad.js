@@ -57,7 +57,7 @@ export const pad={
  down:k=>b[id(k)]&&!stale[id(k)],value:k=>stale[id(k)]?0:value[id(k)],
  // Gone down just now, and nobody has answered it yet.
  hit(k){const i=id(k);if(stale[i]||spent[i]||now-since[i]>260)return false;spent[i]=true;return true},
- tap(k,longest=holdFor){const i=id(k);if(now-tapped[i]>260)return false;tapped[i]=-1e9;return lastHeld[i]<longest},
+ tap(k,longest=holdFor){const i=id(k);if(now-tapped[i]>260||lastHeld[i]>=longest)return false;tapped[i]=-1e9;return true},
  held:k=>{const i=id(k);return b[i]&&!stale[i]&&!spent[i]?now-since[i]:0},
  take(k){spent[id(k)]=true},
  // Which of the sixteen went down, for the page where they are chosen.

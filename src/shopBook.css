@@ -3,17 +3,22 @@
 .shop-said{font:italic 16px Lora,serif;color:#f1dab2}
 .shop-money{white-space:nowrap;color:#ffd78b;font-size:21px}
 .shop-list{overflow:auto;max-height:56vh;padding:0 9px 0 0;scrollbar-color:#8b7654 transparent}
-.shop-row{padding:8px 4px;border-bottom:1px solid #e3bc7c33;text-align:left}
+.shop-row{padding:8px 4px;border-bottom:1px solid #e3bc7c33;text-align:left;position:relative}
+.shop-row.shop-hold{background:linear-gradient(90deg,#ffd78b2a calc(var(--sell-hold,0)*100%),transparent 0)}
 .shop-row>svg,.shop-row>img{width:65px;height:65px;object-fit:contain}
 .shop-row>div{flex:1;font-size:20px;color:#f7dfac}
 .shop-row small{display:block;font-size:16px;line-height:1.25;color:#d8cbae}
 .shop-row aside{white-space:nowrap;font-size:15px}
+.shop-qty{display:inline-flex;align-items:center;gap:4px;background:#161d1ecc;border:1px solid #e3bc7c55;border-radius:6px;padding:2px 4px}
+.shop-qty b{min-width:24px;text-align:center;color:#fce6b5;font-size:17px}
+#dialog .shop-row .shop-step{min-width:28px;padding:5px 6px;font-size:16px;line-height:1}
 #dialog .shop-row button{width:auto;min-width:95px;justify-content:center;margin:0;padding:11px 8px;gap:5px}
 .shop-row button b,.shop-row .icon{color:#ffda89}
 .shop-row .icon{width:18px;height:18px}
+.shop-empty{padding:28px 12px;text-align:center;color:#d8cbae;font-size:18px}
 @media(max-width:680px){.shop-row{flex-wrap:wrap}.shop-row>div{min-width:55%}.shop-row>img{width:45px;height:45px}.shop-row small{font-size:14px}}
 canvas.drowsy{filter:blur(2.5px)}
-.shop-tabs{display:flex;gap:12px;margin-bottom:8px}.shop-tabs button{flex:1}.shop-tabs+.shop-list{max-height:47vh}
+.shop-tabs{display:flex;gap:10px;margin-bottom:10px}.shop-tabs button{flex:1;opacity:.76;border-bottom:2px solid transparent}.shop-tabs button.active{opacity:1;border-bottom-color:#ffd78b;color:#fff4d6;background:#2f291ecc}.shop-tabs+.shop-list{max-height:47vh}.shop-tabs+.shop-fitting .shop-list{max-height:49vh}
 .shop-fitting{display:grid;grid-template-columns:28% 1fr;gap:18px}
 .shop-fitting .shop-list{max-height:57vh}
 .shop-row>canvas{width:58px;height:58px}

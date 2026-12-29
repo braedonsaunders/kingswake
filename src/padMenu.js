@@ -2,7 +2,7 @@ import {pad,strike,cap} from './pad.js'
 // Any page made of buttons, driven with a stick. Things are chosen by where
 // they are on the glass, so no page needs to know that this exists.
 const {abs,max,min,hypot,sign,round}=Math
-const pick='button,select,input,textarea,a[href],[role=button],[data-lb],[data-card],[data-nav],[data-do],[data-item],[data-slot],summary'
+const pick='button:not(.shop-step):not(.shop-alt),select,input,textarea,a[href],[role=button],[data-lb],[data-card],[data-nav],[data-do],[data-item],[data-slot],summary'
 const seen=el=>{const r=el.getBoundingClientRect();return r.width>3&&r.height>3&&!el.disabled&&el.type!=='hidden'&&el.checkVisibility?.({visibilityProperty:true,opacityProperty:true})!==false?r:null}
 const name=el=>el.tagName+JSON.stringify({...el.dataset})+(el.id||'')+(Object.keys(el.dataset).length?'':el.textContent.slice(0,40))
 let last=null,page=null,next=0,going='',cursor=null,free=false,grip=null,slide=0,keysUp=null,spin=0,turning=false
@@ -39,7 +39,7 @@ function toward(list,from,dx,dy){
 }
 // The main button, unless getting to it would scroll the page out from under you.
 const showing=(root,o)=>{const p=o.el.closest('.panel');return !p||o.r.bottom<=p.getBoundingClientRect().bottom+2}
-const first=(root,list)=>list.find(o=>o.el.matches('[data-grid=pack] [data-cell]:not(.iv-empty)'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell],.q-row[aria-pressed=true],.lr-sel'))||(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
+const first=(root,list)=>list.find(o=>o.el.matches('[data-grid=pack] [data-cell]:not(.iv-empty)'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell],.q-row[aria-pressed=true],.lr-sel,.shop-list [data-counter]'))||(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
 const tabs=root=>{
  const strip=document.getElementById('ledger');if(strip&&!strip.hidden)return [...strip.querySelectorAll('[data-leaf]')].filter(seen)
  for(const n of root.querySelectorAll('[role=tablist],.tabs,nav:not(#menu)')){const l=[...n.querySelectorAll('button')].filter(seen);if(l.length>1)return l}
@@ -101,7 +101,7 @@ export function driveMenu(root,dt,{back,skip={}}={}){
    return
   }
  }
- if(page!==root){page=root;free=false;dot.hidden=true;last=root.id==='pad-keys'?null:last;at=null}
+ if(page!==root){page=root;free=false;dot.hidden=true;last=root.id==='pad-keys'?null:last}
  if(at&&!at.el.classList.contains('pad-at')&&pad.on)focus(at)
  if(!at&&pad.on&&list.length){
   // The page was drawn again underneath. Stay where we were.
@@ -117,6 +117,10 @@ export function driveMenu(root,dt,{back,skip={}}={}){
   if(free){free=false;dot.hidden=true}
   const el=at?.el
   if(el&&dx&&(el.tagName==='SELECT'||el.type==='range'))change(el,dx)
+  else if(el&&dx&&el.closest('.shop-row')){
+   const b=el.closest('.shop-row').querySelector(dx>0?'.shop-more':'.shop-less')
+   if(b&&!b.disabled){b.click();pad.rumble(0,.12,30)}
+  }
   else if(at){const to=toward(list,at,dx,dy);if(to){focus(to);pad.rumble(0,.1,24)}}
  }
  // Something to look at closely gets a pointer. Everything else gets scrolled.

@@ -4,7 +4,7 @@ import {World} from '../server/world.js'
 import {district} from '../shared/streets.js'
 import {rounds,way} from '../shared/rounds.js'
 import {walkable} from '../shared/lakeside.js'
-import {shopPoint,openShop,cost,remaining} from '../shared/shops.js'
+import {shopPoint,openShop,cost,buyingPrice,remaining} from '../shared/shops.js'
 import {guns,gunGoods} from '../shared/arms.js'
 import {arms,expendables} from '../shared/weapons.js'
 import {books} from '../server/shops.js'
@@ -47,7 +47,7 @@ const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
 function visit(p){
  p.travel=point(d,l,c.x,c.z+1.3)
  world.w.time=700
- return (op,k)=>world.action(p,{type:'shop',id:s.id,op,k,gold:-999})
+ return (op,k,extra={})=>world.action(p,{type:'shop',id:s.id,op,k,gold:-999,...extra})
 }
 test('purse and till balance through purchases, returns, repairs, refusals and saves',()=>{
  const p=world.add('iris','Iris'),act=visit(p),book=books(world.w,s),o=s.list.find(o=>o.k==='powder')
@@ -77,6 +77,35 @@ test('purse and till balance through purchases, returns, repairs, refusals and s
  const saved=new World(JSON.parse(JSON.stringify(world.save())))
  assert.equal(saved.people.iris.gold+saved.w.shops[s.id].gold,total)
  assert.equal(remaining(saved.w,s,o),0)
+})
+test('multi-lot buy, multi-lot sell and sell-all keep purse, till and stock exact',()=>{
+ const game=new World(null,()=>{}),p=game.add('lots','Bram')
+ game.w.time=700
+ const town=district(game.atlas,game.atlas.ports[0]),lot=town.shops.find(l=>l.shop.kind==='gun'),shop=lot.shop,book=books(game.w,shop)
+ const c0=shop.counters[0],o=shop.list.find(o=>o.k==='powder')
+ p.travel=point(town,lot,c0.x,c0.z+1.3)
+ give(p,{gold:300})
+ const total=p.gold+book.gold,beforeStock=remaining(game.w,shop,o),price=cost(shop,o),bid=buyingPrice(shop,o)
+ game.action(p,{type:'shop',id:shop.id,op:'buy',k:'powder',lots:4})
+ assert.equal(p.goods.powder,24)
+ assert.equal(remaining(game.w,shop,o),beforeStock-4)
+ assert.equal(p.gold,300-price*4)
+ game.action(p,{type:'shop',id:shop.id,op:'sell',k:'powder',lots:2})
+ assert.equal(p.goods.powder,12)
+ assert.equal(remaining(game.w,shop,o),beforeStock-2)
+ assert.equal(p.gold,300-price*4+bid*2)
+ game.action(p,{type:'shop',id:shop.id,op:'sell',k:'powder',all:true})
+ assert.equal(p.goods.powder,0)
+ assert.equal(remaining(game.w,shop,o),beforeStock)
+ assert.equal(p.gold+book.gold,total)
+ // Sell-all stops at what the till can pay.
+ give(p,{powder:30})
+ book.gold=bid*2
+ const purseBefore=p.gold
+ game.action(p,{type:'shop',id:shop.id,op:'sell',k:'powder',all:true})
+ assert.equal(p.goods.powder,18)
+ assert.equal(book.gold,0)
+ assert.equal(p.gold,purseBefore+bid*2)
 })
 test('closed doors stop entry and trading, never an exit',()=>{
  const p=world.add('reed','Reed'),act=visit(p)

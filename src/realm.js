@@ -187,7 +187,11 @@ function render(g,s,navigated){
  else if(page==='wake')body=wake(w,p,s,g)
  else body=journal(w,p,s,g.players||[])
  const balance=carried(p),stores=Object.keys(goods).map(k=>'<span title="'+bundle({[k]:balance[k]})+'">'+icon(k)+balance[k]+'</span>').join('')
- const prev=document.activeElement?.dataset.realm
+ const prevEl=document.activeElement?.closest?.('[data-realm]')
+ const prev=prevEl?.dataset.realm
+ const prevRow=prevEl?.closest?.('.mk-row')
+ const prevRowIdx=prevRow?[...root.querySelectorAll('.mk-row')].indexOf(prevRow):-1
+ const prevAns=root.querySelector('.pl-answers')?.scrollTop||0
  const scroll=root.querySelector('aside')?.scrollTop||0
  const article=root.querySelector('article')
  const offset=article?.scrollTop||0
@@ -211,8 +215,17 @@ function render(g,s,navigated){
  if(navigated&&s.lastPage!==page)root.parentElement.scrollTop=0
  s.lastPage=page
  g.sound?.read?.(root,near?'.pl-line :is(.did,blockquote),.pl-answers p':'article blockquote,article p',land&&towns[id][page]?.name)
+ const ans=root.querySelector('.pl-answers')
+ if(ans&&s.lastPage===page)ans.scrollTop=prevAns
  if(prev){
-  const b=[...root.querySelectorAll('[data-realm]:enabled')].find(b=>b.dataset.realm===prev)
+  const enabled=[...root.querySelectorAll('[data-realm]:enabled')]
+  let b=enabled.find(b=>b.dataset.realm===prev)
+  if(!b&&prevRowIdx>=0){
+   const rows=[...root.querySelectorAll('.mk-row')]
+   for(let d=0;d<rows.length&&!b;d++){
+    for(const i of d?[prevRowIdx+d,prevRowIdx-d]:[prevRowIdx])if(rows[i])b=b||rows[i].querySelector('[data-realm]:enabled')
+   }
+  }
   ;(b||root.querySelector('nav .lr-sel'))?.focus({preventScroll:true})
  }
 }
