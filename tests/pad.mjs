@@ -34,7 +34,8 @@ try{
  await reach('start-btn');await press('A')
  await until(s=>s.mode==='play'||s.mode==='nav',90000)
  await page.waitForSelector('#loading',{state:'hidden'})
- if(await page.locator('#opening').count()){await press('X');assert.equal((await state()).mode,'play')}
+ const creator=async()=>{await wait(1200);if(await page.locator('.mr-foot .action').isVisible().catch(()=>false)){await snap('character');await reach('Start');await press('A');await wait(1500)}}
+ await creator();if(await page.locator('#opening').count()){await press('X');await creator();if(await page.locator('#opening').count())await press('X');await until(s=>s.mode==='play')}
  await wait(1500);await snap('ashore')
  const first=(await state()).travel
  await push('L',0,-1,1500)
