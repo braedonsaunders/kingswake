@@ -10,6 +10,7 @@ import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
 import {rounds} from '../shared/rounds.js'
+import {fist,keeps} from './handy.js'
 import {hourOf,stallsOpen} from '../shared/attend.js'
 import {errand,put} from './errands.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
@@ -207,7 +208,7 @@ export function actor(site,i,palette,successor=0){
  profile.as=present(profile.as,women.has(profile.as))
  const {group,update,grasp,speak}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
  site.root.add(group)
- const rag=stall?.host?barCloth(group):null
+ const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
  const {freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
  const body=group.children[0]
  const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
@@ -221,6 +222,7 @@ export function actor(site,i,palette,successor=0){
  const hips=group.getObjectByName('hips')
  const legs=sides.map(f=>['thigh','calf','foot'].map(name=>group.getObjectByName(name+f)))
  const palm=group.getObjectByName('hand-1')
+ if(token){token.visible=false;palm.add(token)}
  const wiping={a:hand,e:elbow,h:palm},resting={a:carry,e:forearm,h:wrist}
  const loaded=wrist.children.some(child=>!child.isBone)
  const temperament=Math.abs((d.seed+i*17)%5)
@@ -242,10 +244,10 @@ export function actor(site,i,palette,successor=0){
  group.scale.setScalar(profile.size)
  const data={id:i+1},wetter={}
  const terrain={height:d.level}
- let held=null,lag=0,seenAt=0,regard=null,parts=null,waved=''
+ let heard=0,toward=0,held=null,lag=0,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
  const lady=women.has(profile.as)
- return {group,successor,speak,dispose(){rag?.material.dispose();dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,successor,speak,dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:gestures[waved][0]+.2}},as:profile.as,voice:(lady?3:0)+i%3,
@@ -416,6 +418,7 @@ export function actor(site,i,palette,successor=0){
    busy=dt>.4||dt<0?want:T.MathUtils.damp(busy,want,want?2.4:5,dt);if(busy<.004)busy=0
    if(busy)habit.do('warm',busy,t+i*2.3,{side:1,loaded,g,dist})
   }
+  if(rag){const o=atan2(group.position.x-eye.x,group.position.z-eye.z)-angle;toward=T.MathUtils.damp(toward,serving(talking)?T.MathUtils.clamp(atan2(sin(o),cos(o)),-1.45,1.45):0,5,max(0,min(.1,beat)))}
   activity(t,dist,talking)
   if(hurt)reel(t)
   if(threat?.relief!=null&&threat.relief<1.55){
@@ -423,7 +426,7 @@ export function actor(site,i,palette,successor=0){
    chest.rotation.x-=.068*sigh
    head.rotation.x-=.143*sigh
   }
-  if(freeHand)grasp(-1,fishing?1:rag?0:.12)
+  if(freeHand)grasp(-1,fishing?1:rag?lifted>.3?1:0:.12)
   grasp(1,loaded||fishing||guard?1:rag?0:.1)
   if(!fear)return
   const turn=bearing-angle
@@ -550,8 +553,12 @@ export function actor(site,i,palette,successor=0){
    if(!fear){
     const {x,y,z}=rag.position
     chest.rotation.x-=.28;chest.rotation.y+=.16*(x+.14)
-    head.rotation.x+=hearing?.25:-.14;head.rotation.y+=.25*sin(t*.56+i)
-    put(wiping,-1,[x,y+.034,z],{on:null,way:[.14,-.018,-1],palm:[0,-1,0]})
+    chest.rotation.y+=.36*toward;head.rotation.x+=hearing?.25:-.14;head.rotation.y+=.62*toward+.25*sin(t*.56+i)*(hearing?.2:1)
+    lifted=token?T.MathUtils.damp(lifted,hearing?1:0,6,max(0,min(.1,t-heard))):0;heard=t
+    if(token)token.visible=lifted>.3
+    // With something to say, the hand comes up off the cloth, and there is something in it.
+    const u=lifted*lifted*(3-2*lifted),mix=(a,b)=>a+(b-a)*u,wag=.035*sin(t*2.6+i)*u
+    put(wiping,-1,[mix(x,lift[0]/scale),mix(y+.034,lift[1]/scale)+wag,mix(z,-.42/scale)],{on:null,way:[mix(.14,.1),mix(-.018,.12)+wag*2,-1],palm:[u,u-1,0]})
     put(resting,1,[.232,y+.021,-.557/scale],{on:null,way:[-.31,-.06,-1],palm:[0,-1,0]})
    }
    return

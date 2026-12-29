@@ -1,7 +1,7 @@
 const {hypot,atan2,abs,PI}=Math
 const fen={name:'Fen',as:'lad',size:.7,look:0x5a4632}
 export const people={
- 'toll/start':{...fen,by:'floor'},'toll/slate':{...fen,by:'pier'},'toll/answer':{...fen,by:'hearth'},
+ 'toll/start':{...fen,by:'floor',pose:'slate',slate:['my voice','for the bell','~again']},'toll/slate':{...fen,by:'pier',pose:'slate',slate:['| |','| | |']},'toll/answer':{...fen,by:'hearth'},
  'veil/nest':{name:'The cook',as:'goodwife',dye:0x8a4a32,by:'hearth',holds:[[-1,'spoon',0,-.08,-.02,0,-1.2]]},
  'cairn/bad':{name:'The man in the long coat',as:'lord',dye:0x2c3036,by:'bar',holds:[[1,'scrolls',0,-.1,-.04,0,0,0,.4]]},
  'saint/dig':{name:'The bread woman',as:'maid',dye:0x7a5a3a,by:'hearth',holds:[[1,'loaf',0,-.12,-.05]]},

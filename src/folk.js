@@ -4,6 +4,8 @@ import {makePerson} from './people.js'
 import {dressed,dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {enrol} from './crowd.js'
+import {slate} from './handy.js'
+import {put} from './errands.js'
 import {likeness} from './visages.js'
 const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3()
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
@@ -52,6 +54,7 @@ export function makeFolk(kit,list){
    m.position.set(x,y,z);m.rotation.set(pitch,a,roll,'YXZ');m.scale.setScalar(s);(side<0?b.handR:b.handL).add(m)
   }
   if(o.wears){const m=o.wears;b.chest.add(m)}
+  if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
   const q={o,veil,hat,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t){q.hit=t}}
   q.leave=enrol(q)
@@ -76,6 +79,7 @@ export function makeFolk(kit,list){
     const face=near?atan2(p.x-wx,p.z-wz)-(kit.site.yaw||0):(o.a||0)+PI
     const off=atan2(sin(face-group.rotation.y),cos(face-group.rotation.y))
     group.rotation.y+=off*min(1,.09)
+    q.talk=talk||near&&!!g.parley?.on
     if(!o.pose){
      const say=talk?1:near?.35:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
      b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
@@ -85,7 +89,7 @@ export function makeFolk(kit,list){
     flinch(q,t)
    }
   },
-  dispose(){for(const q of all){q.leave?.();q.hat?.release();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
+  dispose(){for(const q of all){q.leave?.();if(q.b.slate)q.b.slate.traverse(m=>{m.geometry?.dispose();for(const w of m.userData.own||[])w.dispose()});q.hat?.release();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
  }
 }
 const flinch=({b,hit},t)=>{
@@ -142,5 +146,7 @@ export const poses={
   const hi=f>0?b.armR:b.armL,lo=f>0?b.armL:b.armR;hi.rotation.x+=.55;lo.rotation.x-=.35;b.elbL.rotation.x=.45+.2*r;b.elbR.rotation.x=.45+.2*r
   q.grasp(-1,.85);q.grasp(1,.85);b.head.rotation.x=.12+.06*sin(t*2.7)
  },
+ // A slate held up in front by its two sides, and lifted a little to be read.
+ slate(b,t,q){b.lift=(b.lift||0)+((q.talk?1:0)-(b.lift||0))*.08;const y=-.03+.31*b.lift+.05*(.5+.5*sin(t*.9))**6;b.slate.position.set(0,y,-.3);for(const [a,e,h,s] of [[b.armL,b.elbL,b.handL,1],[b.armR,b.elbR,b.handR,-1]])put({a,e,h},s,[s*.168,y-.03,-.3],{way:[-s*.35,.25,-1],palm:[-s,0,0]});b.head.rotation.x+=.05*sin(t*.7)},
  salute(b){b.armR.rotation.set(1.5,0,-.55);b.elbR.rotation.set(1.95,-.3,0);b.head.rotation.x=.05}
 }
