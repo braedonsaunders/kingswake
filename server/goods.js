@@ -196,7 +196,7 @@ export function syncStorage(world,saving=false){
 const noPile='There are too many piles. Use an existing pile.'
 const stale='That stack has changed. Choose it again.'
 function ground(w,q){
- const piles=w.province.piles,near=piles.find(o=>pileDistance(o,q)<=3)
+ const piles=w.province.piles,near=piles.find(o=>!o.timber&&pileDistance(o,q)<=3)
  return near||(piles.length<400?{x:q.x,y:q.y,z:q.z,goods:emptyGoods(),lay:[]}:null)
 }
 function leave(w,p,pile){
@@ -281,7 +281,19 @@ function operate(world,p,a,fail){
   else if(a.key!==undefined&&c.lay[a.from]?.[0]!==a.key||!arrange(c.lay,a.from,a.to,a.n))return fail(stale)
   return
  }
- if(a.op==='take')a={op:'all',id:a.id,from:'pile',to:'pack'}
+ if(a.op==='take'){
+  const stack=at('pile')
+  if(!stack)return fail(missing)
+  if(stack.owner.timber){
+   // One tree's wood, gum and maple are a single pickup. Stage it all
+   // before moving any goods so another player can still collect it.
+   if(!stack.mayTake)return fail(refused)
+   if(!move(stack.account,at('pack').account,{...stack.account.goods}))return fail(fullPack)
+   w.province.piles=w.province.piles.filter(o=>o.id!==a.id)
+   return
+  }
+  a={op:'all',id:a.id,from:'pile',to:'pack'}
+ }
  if(!['move','all'].includes(a.op)||a.from===a.to||a.to==='held')return
  const from=at(a.from),to=at(a.to)
  if(!from||!to)return fail(missing)

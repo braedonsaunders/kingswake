@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {burden} from '../shared/goods.js'
 
-for(const [k,n] of [['maple',1],['gum',2]])test('a pack with space for only the timber leaves the entire '+k+' log for the next swing',()=>{
+for(const [k,n] of [['maple',1],['gum',2]])test('a pack with space for only the timber leaves the entire '+k+' stack for the next pickup',()=>{
  const lake=new World(),p=lake.add('birch','Birch'),{w}=lake
  const x=-19640,z=-770,y=lake.atlas.height(x,z)
  p.travel={x,z,y,yaw:0,pitch:-.3,steps:0}
@@ -14,11 +14,17 @@ for(const [k,n] of [['maple',1],['gum',2]])test('a pack with space for only the 
  logs.last={id:'last',x,z:z-2.35,y,dx:0,dz:-1,at:780,hits:1,wood:6,[k]:n}
  const split=()=>lake.action(p,{type:'expedition',op:'attack'})
  split()
- assert.equal(logs.last.hits,1)
+ assert.equal(logs.last,undefined)
+ const pile=w.province.piles.find(o=>o.timber)
+ const take=()=>lake.action(p,{type:'goods',op:'take',id:pile.id})
+ take()
+ assert.equal(pile.goods.wood,6)
+ assert.equal(pile.goods[k],n)
  assert.equal(p.goods.wood,193)
  assert.equal(p.goods[k],0)
- p.goods.wood--;w.time+=2;split()
- assert.equal(logs.last,undefined)
+ p.goods.wood--;w.time+=2;take()
+ assert.equal(w.province.piles.length,0)
+ take()
  assert.equal(p.goods.wood,198)
  assert.equal(p.goods[k],n)
 })
