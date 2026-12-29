@@ -211,7 +211,7 @@ export const paint=(fine,many)=>`
    else{
     vec3 dyed=tex.rgb/.22*vVat.rgb;diffuseColor.rgb=mix(tex.rgb*vVat.rgb,dyed,min(1.,tex.a*1.03));int w=int(of.y+.5);folkNap=w==2?1.:w==5?.9:w==6||w==7?0.:w==9?2.6:.4;folkGloss=w==6?1.:w==7?1.5:0.;folkSteel=w==7?1.:0.;
     // Boots are lined with the back of the hide, not with paper.
-    if(w==6&&vPart.y>4.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.082,.048),smoothstep(.38,.6,dot(tex.rgb,vec3(.33))));
+    if(w==6&&vPart.y>4.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.068,.040),smoothstep(.22,.46,dot(tex.rgb,vec3(.33))));
     if(vPart.y>4.5&&vPart.y<5.5&&vVat.a>.5)diffuseColor.rgb=vVat.rgb*clamp(dot(tex.rgb,vec3(.33))/.07,.25,2.2);
     if(pic){vec2 b=textureGrad(weft,vec3(vWeave,of.x),dx,dy).ra*2.-1.;folkTilt=vec2(b.x,-b.y);}
     ${fine?`{float far=length(fwidth(vRest));int fall=int(of.w+.5);
@@ -230,8 +230,16 @@ export const paint=(fine,many)=>`
     if(near>.01&&w>0){float h=folkThread(w,q),e=.18;vec2 g=vec2(folkThread(w,q+vec2(e,0.)),folkThread(w,q+vec2(0.,e)))-h;float deep=w==5?.55:w==4?.42:w==6?.2:w==7?.5:w==8?.8:w==9?.6:.3;folkTilt-=g/e*deep*.5*near;diffuseColor.rgb*=mix(1.,w==7?.34+.95*h:w==9?.42+1.15*h:w==8?.62+.42*h:.72+.42*h,near*(w==6?.35:w>6?1.:.8));}`:''}
    }
   }
-  // No light but what comes in at the lips.
-  if(head&&vLight<.97){folkDeep=.34+.56*sqrt(vLight);folkSkin=0.;diffuseColor.rgb=diffuseColor.rgb*1.5+vec3(.085,.017,.014);}else diffuseColor.rgb*=mix(.34,1.,vLight);
+  // No light but what comes in at the lips: warm mouth interior and separate ivory teeth, never a flat white bar.
+  if(head&&vLight<.97){
+   folkSkin=0.;float lum=dot(tex.rgb,vec3(.2126,.7152,.0722)),tooth=smoothstep(.03,.11,lum)*smoothstep(.16,.36,vLight);
+   float ax=abs(vRest.x),corner=smoothstep(.024,.003,ax),tu=ax/.0065+.18*smoothstep(.0065,.018,ax),gap=abs(sin(tu*3.14159));
+   float groove=.46+.54*pow(gap,.36),gum=${many?'1.':'1.-.36*smoothstep(.010,.018,vRest.y-beardAt.y)'};
+   vec3 cavity=tex.rgb*1.15+vec3(.052,.012,.010),ivory=(tex.rgb*1.25+vec3(.07,.058,.042))*vec3(1.,.95,.86)*groove*(.58+.42*corner)*gum;
+   diffuseColor.rgb=mix(cavity,ivory,tooth);
+   folkDeep=mix(.26+.32*sqrt(vLight),.32+.46*sqrt(vLight)*(.55+.45*corner),tooth);
+   ${fine?'folkRise+=(.0011*pow(gap,.5)-.00055)*tooth;':''}
+  }else diffuseColor.rgb*=mix(.34,1.,vLight);
   ${fine?`if(folkSkin>.5){
    float foot=length(fwidth(vRest)),near=1.-smoothstep(.0008,.0026,foot),blush=folkMottle(vRest*95.)*.6+folkMottle(vRest*260.)*.4-.5;
    if(near>.01)folkGloss=(folkMottle(vRest*vec3(720.,900.,720.))-.5+.6*(folkMottle(vRest*1500.)-.5))*near;

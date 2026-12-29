@@ -175,33 +175,77 @@ export class Tailor{
   if(sex==='w')cut.forEach((c,i)=>{if(i>=laced&&['top','gown','suit','over','coat'].includes(c.g.meta?.kind))this.span(c,V)})
   // Nobody's shirt comes through their coat: whatever is worn below keeps to the
   // room that there is under what is worn above it, and so does the skin.
-  const under=Array.from({length:cut.length+1},()=>null);let least=null
+  const under=Array.from({length:cut.length+1},()=>null);let least=null,skinLeast=null
   for(let c=cut.length-1;c>=0;c--){
-   const {g,rank}=cut[c],r=g.a.room,up=g.lift+rank*.0012-(c===laced?.0065:g.meta?.wide&&g.meta.kind!=='over'?.0062:.0024),n0=r.length;least=least?least.slice():new Float32Array(n0).fill(9)
+   const {g,rank}=cut[c],r=g.a.room,up=g.lift+rank*.0012-(c===laced?.0065:g.meta?.wide&&g.meta.kind!=='over'?.0062:.0024),n0=r.length
+   skinLeast=skinLeast?skinLeast.slice():new Float32Array(n0).fill(9)
+   for(let v=0;v<n0;v++)if(r[v]<127)skinLeast[v]=min(skinLeast[v],r[v]*.0005+up)
+   if(g.meta?.tall){under[c]=least?least.slice():null;continue}
+   least=least?least.slice():new Float32Array(n0).fill(9)
    for(let v=0;v<n0;v++)if(r[v]<127)least[v]=min(least[v],r[v]*.0005+up);under[c]=least
   }
+  const skinUnder=skinLeast
   for(let c=0;c<cut.length-1;c++){
-   const {g:{a:q,span},P,m}=cut[c],L=under[c+1],kw=span.w/32767
+   const {g:{a:q,span},P,m}=cut[c],L=under[c+1],kw=span.w/32767;if(!L)continue
    for(let i=0;i<m;i++){
     let lim=0,h=0,nx=0,ny=0,nz=0;for(let k=0;k<3;k++)at[k]=P[i*3+k]
     for(let j=0;j<3;j++){const v=q.on[i*3+j],w=q.w[i*3+j]*kw;if(v>=L.length||L[v]>8){lim=9;break}lim+=L[v]*w;for(let k=0;k<3;k++)at[k]-=V[v*3+k]*w;nx+=N[v*3]*w;ny+=N[v*3+1]*w;nz+=N[v*3+2]*w}
     if(lim>8)continue;const l=hypot(nx,ny,nz)||1;h=(at[0]*nx+at[1]*ny+at[2]*nz)/l-lim;if(h>0){P[i*3]-=nx/l*h;P[i*3+1]-=ny/l*h;P[i*3+2]-=nz/l*h}
    }
   }
-  // Breeches go down inside a high boot, all the way round, and not here in and there out.
+  // Breeches go down inside a high boot, all the way round, and a leather cuff hugs the leg without a gap.
+  const tuckedIn=new Set()
   cut.forEach((o,k)=>{if(!o.g.meta?.tall)return
+   const legs=[];for(let c=0;c<k;c++)if(['legs','suit'].includes(cut[c].g.meta?.kind)){legs.push(cut[c]);tuckedIn.add(c)}
+   const A=24,H=12,step=.02,snug=o.g.meta?.weave==='leather',wall=o.g.meta?.weave==='fur'?.008:.0064
+   const fill=F=>{for(let q=0;q<A;q++)if(F[q]<=0){let l=1,r=1;while(l<A&&F[(q-l+A)%A]<=0)l++;while(r<A&&F[(q+r)%A]<=0)r++;const vl=F[(q-l+A)%A],vr=F[(q+r)%A];F[q]=vl>0&&vr>0?(vl*r+vr*l)/(l+r):max(vl,vr)}}
    for(const side of [-1,1]){
     let high=-9;const Q=o.P,mine=[];for(let i=0;i<o.m;i++)if(Q[i*3]*side>0){mine.push(i);high=max(high,Q[i*3+1])}
-    const A=20,T=new Float32Array(A).fill(-9),R=new Float32Array(A).fill(9),rim=mine.filter(i=>Q[i*3+1]>high-.1),cx=rim.reduce((n,i)=>n+Q[i*3],0)/rim.length,cz=rim.reduce((n,i)=>n+Q[i*3+2],0)/rim.length,turn=(x,z)=>(Math.atan2(x-cx,z-cz)/(2*Math.PI)+1)*A%A
+    if(!mine.length)continue
+    let sx=0,sz=0,sc=0;for(let v=0;v<13380;v++)if(V[v*3]*side>0&&V[v*3+1]>high-.10&&V[v*3+1]<high-.01){sx+=V[v*3];sz+=V[v*3+2];sc++}
+    const rim=mine.filter(i=>Q[i*3+1]>high-.14)
+    const cx=sc?sx/sc:rim.reduce((n,i)=>n+Q[i*3],0)/rim.length,cz=sc?sz/sc:rim.reduce((n,i)=>n+Q[i*3+2],0)/rim.length
+    const turn=(x,z)=>(Math.atan2(x-cx,z-cz)/(2*Math.PI)+1)*A%A
+    const T=new Float32Array(A).fill(-9),R=new Float32Array(A)
     for(const i of rim){const q=turn(Q[i*3],Q[i*3+2])|0;T[q]=max(T[q],Q[i*3+1])}
-    for(const i of rim){const q=turn(Q[i*3],Q[i*3+2])|0;if(Q[i*3+1]>T[q]-.03)R[q]=min(R[q],hypot(Q[i*3]-cx,Q[i*3+2]-cz))}
-    for(let q=0;q<A;q++)if(R[q]>8){let e=1;while(e<A&&R[(q+e)%A]>8)e++;T[q]=T[(q+e)%A];R[q]=R[(q+e)%A]}
-    for(let c=0;c<k;c++){if(!['legs','suit'].includes(cut[c].g.meta?.kind))continue
-     const {P,m}=cut[c];for(let i=0;i<m;i++){
-      const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x*side<=0||y>high+.03||y<high-.3)continue
-      const u=(turn(x,z)-.5+A)%A,q=u|0,f=u-q,n=(q+1)%A,top=min(T[q],T[n])*.5+(T[q]*(1-f)+T[n]*f)*.5,room=min(R[q]*(1-f)+R[n]*f,max(R[q],R[n]))-.0012,r=hypot(x-cx,z-cz);let t=max(0,min(1,(top+.007-y)/.014));t*=t*(3-2*t)
-      if(r>room&&t){const g=1+(room/r-1)*t;P[i*3]=cx+(x-cx)*g;P[i*3+2]=cz+(z-cz)*g}
-     }}
+    for(let q=0;q<A;q++)if(T[q]<-8){let e=1;while(e<A&&T[(q+e)%A]<-8)e++;T[q]=T[(q+e)%A]}
+    for(const i of rim){const q=turn(Q[i*3],Q[i*3+2])|0;if(Q[i*3+1]>T[q]-.035)R[q]=max(R[q],hypot(Q[i*3]-cx,Q[i*3+2]-cz))}
+    fill(R)
+    // Pull a flared leather riding cuff inward to hug slim trousers or breeches, keeping skin clear.
+    if(snug&&legs.length){
+     const L=new Float32Array(A),S=new Float32Array(A)
+     for(let v=0;v<13380;v++){const x=V[v*3],y=V[v*3+1],z=V[v*3+2];if(x*side<=0||y>high+.02||y<high-.16)continue;const q=turn(x,z)|0;if(y>T[q]-.045&&y<T[q]+.015)S[q]=max(S[q],hypot(x-cx,z-cz))}
+     fill(S)
+     for(const {P,m} of legs)for(let i=0;i<m;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x*side<=0||y>high+.03||y<high-.16)continue;const q=turn(x,z)|0;if(y>T[q]-.045&&y<T[q]+.02)L[q]=max(L[q],hypot(x-cx,z-cz))}
+     fill(L)
+     let F=new Float32Array(A);for(let q=0;q<A;q++){const want=max(L[q],S[q]+.0025)+.0038;F[q]=R[q]>want?max(.76,want/R[q]):1}
+     for(let pass=0;pass<2;pass++){const G=new Float32Array(A);for(let q=0;q<A;q++)G[q]=(F[(q-1+A)%A]+2*F[q]+F[(q+1)%A])/4;F=G}
+     for(const i of mine){
+      const x=Q[i*3],y=Q[i*3+1],z=Q[i*3+2];if(y<high-.18)continue
+      const u=(turn(x,z)-.5+A)%A,q=u|0,f=u-q,n=(q+1)%A,top=T[q]*(1-f)+T[n]*f,sf=F[q]*(1-f)+F[n]*f
+      const w=ss(high-.18,top-.05,y),g=1+(sf-1)*w
+      Q[i*3]=cx+(x-cx)*g;Q[i*3+2]=cz+(z-cz)*g
+     }
+    }
+    // Sample the boot's 2D (angle, height) outer wall so trousers sit cleanly inside it all the way down.
+    const B=new Float32Array(H*A)
+    for(const i of mine){
+     const x=Q[i*3],y=Q[i*3+1],z=Q[i*3+2],h=(high-y)/step|0;if(h<0||h>=H)continue
+     const q=turn(x,z)|0;B[h*A+q]=max(B[h*A+q],hypot(x-cx,z-cz))
+    }
+    for(let h=0;h<H;h++){const row=B.subarray(h*A,(h+1)*A);fill(row)}
+    for(let h=1;h<H;h++)for(let q=0;q<A;q++)if(B[h*A+q]<=0)B[h*A+q]=B[(h-1)*A+q]
+    for(let h=H-2;h>=0;h--)for(let q=0;q<A;q++)if(B[h*A+q]<=0)B[h*A+q]=B[(h+1)*A+q]
+    // Smoothly cap buckle spikes in B against adjacent sectors so trousers never poke through beside a strap.
+    for(let h=0;h<H;h++){const row=B.subarray(h*A,(h+1)*A),cp=row.slice();for(let q=0;q<A;q++)row[q]=min(cp[q],max(cp[(q-1+A)%A],cp[(q+1)%A])+.002)}
+    for(const {P,m} of legs)for(let i=0;i<m;i++){
+     const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x*side<=0||y>high+.035||y<high-.30)continue
+     const u=(turn(x,z)-.5+A)%A,q=u|0,f=u-q,n=(q+1)%A,top=max(T[q],T[n])
+     const fh=max(0,min(H-1.001,(high-y)/step)),h0=fh|0,hf=fh-h0,h1=min(H-1,h0+1)
+     const r0=min(B[h0*A+q]*(1-f)+B[h0*A+n]*f,min(B[h0*A+q],B[h0*A+n])+.002),r1=min(B[h1*A+q]*(1-f)+B[h1*A+n]*f,min(B[h1*A+q],B[h1*A+n])+.002)
+     const room=(r0*(1-hf)+r1*hf)-wall,r=hypot(x-cx,z-cz),t=ss(top+.032,top+.006,y)
+     if(r>room&&t>0){const g=1+(room/r-1)*t;P[i*3]=cx+(x-cx)*g;P[i*3+2]=cz+(z-cz)*g}
+    }
    }
   })
   const arms=v=>{let b=0;for(let k=1;k<4;k++)if(a.weight[v*4+k]>a.weight[v*4+b])b=k;const j=a.joint[v*4+b];return j>5&&j<11||j>13}
@@ -232,7 +276,7 @@ export class Tailor{
     for(let i=0;i<m;i++)push(i,(want,h,q,of,x,z,i)=>{const d=max(of(N1),want);if(d>0&&d<.2){Q[i*3]+=x*d;Q[i*3+2]+=z*d}})
    }
   }
-  const skin=V.slice();if(under[0])for(let v=0;v<under[0].length;v++){const h=under[0][v];if(h<0)for(let k=0;k<3;k++)skin[v*3+k]+=N[v*3+k]*max(-.02,h)}
+  const skin=V.slice();if(skinUnder)for(let v=0;v<skinUnder.length;v++){const h=skinUnder[v];if(h<0)for(let k=0;k<3;k++)skin[v*3+k]+=N[v*3+k]*max(-.02,h)}
   // What an outer garment covers of the inner ones and of the skin. A hand is never quite inside a cuff.
   const palm=v=>{let t=0;for(let k=v*4;k<v*4+4;k++){const j=a.joint[k];if(j>7&&j<11||j>15)t+=a.weight[k]}return t>50}
   for(const {g} of cut){const h=g.a.hide,d=g.a.dim;for(let v=0;v<n;v++)if(lost(h,v)&&!palm(v))cover[v]++;for(let v=0;v<13380;v++)dim[v]*=.35+.65*d[v]/255}
@@ -246,7 +290,7 @@ export class Tailor{
   cut.forEach(({g:{a:{on,w}},P,m},c)=>{
    if(c>=cut.length-1)return;const o=over[c],soft=eased(o)
    for(let i=0;i<m;i++){
-    const v=on[i*3],high=P[i*3+1]>throat,q=[0,1,2].map(j=>w[i*3+j]),sum=q[0]+q[1]+q[2]||1,k=high?.026*min(1,1.4*(soft[on[i*3]]*q[0]+soft[on[i*3+1]]*q[1]+soft[on[i*3+2]]*q[2])/sum):o[v]&&o[on[i*3+1]]&&o[on[i*3+2]]?.009:0
+    const v=on[i*3],high=P[i*3+1]>throat,q=[0,1,2].map(j=>w[i*3+j]),sum=q[0]+q[1]+q[2]||1,k=high?.026*min(1,1.4*(soft[on[i*3]]*q[0]+soft[on[i*3+1]]*q[1]+soft[on[i*3+2]]*q[2])/sum):o[v]&&o[on[i*3+1]]&&o[on[i*3+2]]?(tuckedIn.has(c)?.0018:.009):0
     if(k)for(let j=0;j<3;j++)P[i*3+j]-=N[v*3+j]*k
    }
   })
