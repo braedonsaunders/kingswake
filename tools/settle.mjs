@@ -175,13 +175,30 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
  const denList=Object.entries(dens)
  const priorLines=landLines()
  const seenLines=new Map()
- const seenPlaceIds=new Set()
+ const seenPlaceIds=new Map()
+ const seenPersonNames=new Map()
  const seenJobIds=new Set()
 
- // Build full lookup across all entries (for cross-place job references).
+ // Build full lookup across all entries (for cross-place job references and global uniqueness).
  const full=allEntries||entries
  const byId=new Map()
- for(const {place} of full)if(place?.id)byId.set(place.id,place)
+ const allPlaceIds=new Map()
+ const allPersonNames=new Map()
+ for(const {region,place} of full){
+  if(!place)continue
+  if(place.id){
+   byId.set(place.id,place)
+   if(!allPlaceIds.has(place.id))allPlaceIds.set(place.id,[])
+   allPlaceIds.get(place.id).push({region,place})
+  }
+  for(const p of place.people||[]){
+   if(!p?.name||typeof p.name!=='string')continue
+   const nn=normLine(p.name)
+   if(!nn)continue
+   if(!allPersonNames.has(nn))allPersonNames.set(nn,[])
+   allPersonNames.get(nn).push({region,placeId:place.id||'(missing-id)',personId:p.id||'?',person:p})
+  }
+ }
 
  const checkText=(ctx,str)=>{
   if(typeof str!=='string')return
@@ -278,9 +295,13 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   if(!place||typeof place!=='object'){add(pid,'entry is not an object');continue}
   // 1. Shape & IDs
   if(!place.id||typeof place.id!=='string'||!ID_RE.test(place.id))add(pid,'id must be lower-case with dashes')
-  else if(seenPlaceIds.has(place.id))add(pid,'duplicate settlement id')
-  else if(existingIds.has(place.id))add(pid,'collides with existing site or port id')
-  else seenPlaceIds.add(place.id)
+  else if(seenPlaceIds.has(place.id))add(pid,`duplicate settlement id (also in ${seenPlaceIds.get(place.id)})`)
+  else if(onlyRegion&&(allPlaceIds.get(place.id)||[]).some(o=>o.place!==place&&o.region!==region)){
+   const other=allPlaceIds.get(place.id).find(o=>o.place!==place&&o.region!==region)
+   add(pid,`duplicate settlement id (also in ${other.region})`)
+   seenPlaceIds.set(place.id,region||'?')
+  }else if(existingIds.has(place.id))add(pid,'collides with existing site or port id')
+  else seenPlaceIds.set(place.id,region||'?')
   if(!PLACE_SIZES.has(place.size))add(pid,`invalid size "${place.size}"`)
   if(!PLACE_ONS.has(place.on))add(pid,`invalid on "${place.on}"`)
   if(!place.kind||typeof place.kind!=='string')add(pid,'missing kind')
@@ -419,6 +440,15 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    else if(folkIds.has(p.id))add(fc,'duplicate person id')
    else folkIds.add(p.id)
    if(!p.name||typeof p.name!=='string')add(fc,'missing person name')
+   else{
+    const nn=normLine(p.name),loc=`${region||'?'}/${pid}.${p.id||fi}`
+    if(seenPersonNames.has(nn))add(fc,`duplicate person name "${p.name}" (already in ${seenPersonNames.get(nn)})`)
+    else if(onlyRegion&&(allPersonNames.get(nn)||[]).some(o=>o.person!==p&&o.region!==region)){
+     const o=allPersonNames.get(nn).find(x=>x.person!==p&&x.region!==region)
+     add(fc,`duplicate person name "${p.name}" (also in ${o.region}/${o.placeId}.${o.personId})`)
+     seenPersonNames.set(nn,loc)
+    }else seenPersonNames.set(nn,loc)
+   }
    if(p.sex&&p.sex!=='m'&&p.sex!=='f')add(fc,`invalid sex "${p.sex}"`)
    if(p.age!=null&&(!Number.isFinite(p.age)||p.age<5||p.age>110))add(fc,`invalid age ${p.age}`)
    if(p.home&&!bIds.has(p.home))add(fc,`home "${p.home}" not in place buildings`)

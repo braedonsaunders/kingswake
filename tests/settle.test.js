@@ -364,6 +364,17 @@ test('Validator accepts a clean village and rejects every fault category',()=>{
  assert.ok(fBad.some(l=>l.includes('unknown good')))
  assert.ok(fBad.some(l=>l.includes('unknown animal')))
  assert.ok(fBad.some(l=>l.includes('unknown place')))
+
+ // Cross-region duplicate place id and duplicate person full name (full & single-region)
+ const pA=sampleVillage({id:'dup-place',x:-22000,z:-9000,people:[{id:'a1',name:'Clara Moreau',sex:'f',age:32,home:'store',day:[[8,'store','keeps']],lines:{hello:['Morning.']}}],finds:[],jobs:[]})
+ const pB=sampleVillage({id:'dup-place',x:12000,z:-9000,people:[{id:'b1',name:'  clara  moreau ',sex:'f',age:41,home:'store',day:[[8,'store','keeps']],lines:{hello:['Afternoon.']}}],finds:[],jobs:[]})
+ const pair=[{region:'west',place:pA},{region:'east',place:pB}]
+ const fAll=validatePlaces(pair,{atlas})
+ assert.ok(fAll.some(l=>l.includes('duplicate settlement id')),'catches duplicate place id across regions')
+ assert.ok(fAll.some(l=>l.includes('duplicate person name')),'catches duplicate person name across regions')
+ const fOne=validatePlaces(pair,{atlas,onlyRegion:'east',allEntries:pair})
+ assert.ok(fOne.some(l=>l.includes('duplicate settlement id')&&l.includes('west')),'single-region run catches cross-region place id')
+ assert.ok(fOne.some(l=>l.includes('duplicate person name')&&l.includes('west/dup-place.a1')),'single-region run catches cross-region person name')
 })
 
 test('whoever has a job to give is asked for it where they are standing',async()=>{
