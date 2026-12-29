@@ -115,3 +115,25 @@ test('surface swimmers are covered by a pistol while guards keep dry feet',()=>{
  step(w)
  assert.ok(g.gun&&g.move==='shot'&&g.wind&&g.y>0)
 })
+
+test('searching for a fugitive in water never speaks ground footfall or track lines',async()=>{
+ const {watchCalls,waterSearchLines}=await import('../shared/justice.js')
+ const w=new World(),p=w.add('swimmer','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ p.justice={level:2,port:'west',offenseAt:w.w.time}
+ step(w)
+ const post=w.watch.posts.get('west'),h=post.hunts.get(p.id)
+ Object.assign(p.travel,{swim:true,depth:1,x:h.x+8})
+ const spoken=new Set()
+ for(let i=0;i<260;i++){
+  step(w)
+  if(p.justice?.line&&p.justice.sayAt===w.w.time)spoken.add(p.justice.line)
+ }
+ assert.ok(waterSearchLines?.length,'expected waterSearchLines export')
+ for(const line of spoken){
+  assert.ok(!watchCalls.lost.includes(line),'ground lost line in water: '+line)
+  assert.ok(!watchCalls.search.includes(line),'ground search line in water: '+line)
+  assert.ok(!watchCalls.abandon.includes(line),'ground abandon line in water: '+line)
+ }
+ assert.ok([...spoken].every(l=>waterSearchLines.includes(l)||/water|shore|pier|swam/i.test(l)),'unexpected line in water: '+[...spoken].join(' | '))
+})

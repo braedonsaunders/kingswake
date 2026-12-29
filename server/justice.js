@@ -12,7 +12,7 @@ import {soak} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
-import {armed,heft,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
+import {armed,heft,watches,watchCalls,waterSearchLines,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
 import {posture} from '../shared/posture.js'
@@ -418,7 +418,7 @@ function track(w,post,p,inside,now){
  const fresh=!q.swim&&j.offenseAt>now-.21&&j.port===d.port.id
  if(!h&&!inside&&!fresh){j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;return}
  if(!active(w,p)||p.down||w.still.has(p.id)||q.deck||distance(post.gate,q)>320+120*j.level){
-  if(h&&!w.still.has(p.id)&&!p.down)callWatch(w,p,'abandon',null,d.port.id)
+  if(h&&!w.still.has(p.id)&&!p.down){if(q.swim||q.depth>.1||h.water)callWatch(w,p,null,'They swam clear. Back to the piers.',d.port.id);else callWatch(w,p,'abandon',null,d.port.id)}
   hunts.delete(p.id);j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;return
  }
  if(!h){
@@ -436,17 +436,21 @@ function track(w,post,p,inside,now){
   if(h.lost&&now-h.seen>1.2)callWatch(w,p,'found',null,d.port.id)
   const r=distance(q,h)
   if(r>.05&&r<1.6){h.dx=(q.x-h.x)/r;h.dz=(q.z-h.z)/r}
-  h.x=q.x;h.y=q.y;h.z=q.z;h.seen=now;h.look=p.look;h.lost=false;h.search=0
+  h.x=q.x;h.y=q.y;h.z=q.z;h.seen=now;h.look=p.look;h.lost=false;h.search=0;h.water=!!(q.swim||q.depth>.1)
  }else{
   if(!h.lost)h.called=false
   h.lost=true
+  const inWater=!!(q.swim||q.depth>.1||h.water)
   if(now-h.seen>1.1&&!h.cold&&!(h.next>now)){
-   h.called=callWatch(w,p,h.called?'search':'lost',null,d.port.id)||h.called
+   if(inWater){
+    const pick=waterSearchLines.find(l=>!(w.watch.recent?.get(l)>now))
+    h.called=pick?callWatch(w,p,null,pick,d.port.id)||h.called:true
+   }else h.called=callWatch(w,p,h.called?'search':'lost',null,d.port.id)||h.called
    h.next=now+(h.called?7:.6)
   }
   if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<4&&clear(d,g,h)))h.search=now
   if(now-h.seen>17+4*j.level&&(h.search&&now-h.search>9||now-h.seen>46)){
-   if(!h.cold)callWatch(w,p,'abandon',null,d.port.id)
+   if(!h.cold){if(inWater)callWatch(w,p,null,'They swam clear. Back to the piers.',d.port.id);else callWatch(w,p,'abandon',null,d.port.id)}
    h.cold=true;j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;return
   }
   if(h.cold)return

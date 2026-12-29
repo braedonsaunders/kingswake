@@ -30,6 +30,12 @@ export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||p.too
 export const recoveryTime=18
 export const decisionTime=9
 export const arrestMoveTime=2.2
+export const waterSearchLines=[
+ 'They went into the water. Watch the shoreline.',
+ 'Lost them past the pier. Keep an eye on the bank.',
+ 'Nothing on the surface. Sweep the docks.',
+ 'Wait for them to come ashore.'
+]
 export function justicePhase(j,now=0){
  if(!j?.level)return null
  if(j.grab?.until>now)return {phase:'arrest',tone:'arrest',label:'Arresting  ·  '+Math.max(0,Math.ceil(j.grab.until-now))+'s',short:'Arresting'}
