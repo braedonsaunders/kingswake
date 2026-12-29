@@ -3,12 +3,13 @@ import {room,block} from './plan.js'
 import {levelled} from './wayPlans.js'
 
 // Keep unpublished leads out of the chart as the roads open.
-export const landCount=75
+export const landCount=100
 const open=landPlaces.slice(0,landCount)
 const base={x:0,z:0}
 const labels={post:'Letter post',bear:'Bear sign',survey:'Lot line',rack:'Shoe rack',house:'Road house',line:'Washing line',yard:'Timber yard',camp:'Bush camp',outcrop:'Exposed rock',stack:'Cordwood',antler:'Shed antler',pail:'Whitewash',wheel:'Lost wheel'}
 const tones=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c]
 const replies={
+ 'one-good-throw':'Forty yards, says the chalk. From here to the post is a good six feet.',
  'the-bear-chair':'Six feet standing. Seven on his toes. Eight if you count the bit of my coat he still has.',
  'a-hair-in-the-honey':'One pot, one lid, two pounds of honey. Under the total a paw has signed in full.',
  'moss-level':'DO NOT STEP OFF. On the other sole, ESPECIALLY HERE.'
@@ -22,6 +23,14 @@ function talk(t){
  const story=(t.invented?'':'<i>'+(t.community?'◆ ':'')+t.year+'</i><br>')+t.text
  return {name:p?p.name+', '+p.trade:t.name,nodes:{first:{text:story+(p?'<br><br>“'+p.say+'”':''),choices:[{...choice,...(a.type==='view'?{heal:10}:{})},{say:'Leave.',leave:true}]},done:{text:result,end:true}}}
 }
+function watchDeck(s){
+ const deck={x:5.3,z:-3.6,y:10.01},foot={x:5.3,z:-1.22,y:0}
+ s.floors.push({...deck,w:2.5,d:2.5})
+ s.solids.push(block(base,deck.x,deck.z,3.13,3.6,deck.y))
+ for(const f of [-1,1])s.solids.push(block(deck,f*1.07,0,.13,2.2,1.02),block(deck,0,f*1.07,2.2,.13,1.02))
+ s.marks.push({id:'up',...foot,reach:1.86,label:'Climb the lookout ladder',sound:'wood',go:{...deck,yaw:Math.PI}},
+  {id:'down',...deck,reach:2,label:'Climb down',sound:'wood',go:{...foot,yaw:Math.PI}})
+}
 function plan(t,i){
  const {x,y,z,yaw,big,name,kind:k}=t,kind=labels[k]||k[0].toUpperCase()+k.slice(1),p=t.people[0]
  const seed=Array.from(t.id).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,7),dye=tones[seed%tones.length]
@@ -29,7 +38,7 @@ function plan(t,i){
   ...levelled(t,big?20:6,big?18:5,{fall:big?4:3}),dirt:big?[[0,2,0,8,1.5],[-4,3.5,5,3.5,2.2]]:[[0,0,0,2,.75]],gate:t.distance<60?[0,big?8:2,big?1.45:.68]:null,
   rooms:[],floors:[],solids:[],folk:[],marks:[]}
  if(!big){
-  const [w,d,h]=({stall:[2.6,1,2.5],slate:[2.5,.26,2.1],pump:[2.1,.7,1.74],kiln:[3.1,3.1,2.6],hoist:[2.8,1.7,3],camp:[3.5,1.3,1],gate:[3.2,.32,1.76],bog:[3.65,1.65,.32],foundation:[3.8,2.18,.82],slide:[3.84,1.84,1.6],target:[1.48,.34,2.16],bench:[2.65,.58,.64],stump:[.85,.8,.7],wagon:[3.4,1.75,1.55],well:[1.7,1.7,2],stack:[3,.85,1.3],outcrop:[3.5,2,1.5],line:[4,.15,2],rack:[3,.28,1.5],bear:[2.2,.82,1.65],chest:[1.3,.8,.8],antler:[.62,.56,.5],wheel:[1.6,.45,1.4],pail:[2.5,.32,1]})[k]||[.6,.55,2.3]
+  const [w,d,h]=({gear:[2,.8,1.92],sugar:[1.9,1.8,1.32],sleigh:[3.86,1.56,.94],tower:[2.32,2.52,6],stall:[2.6,1,2.5],slate:[2.5,.26,2.1],pump:[2.1,.7,1.74],kiln:[3.1,3.1,2.6],hoist:[2.8,1.7,3],camp:[3.5,1.3,1],gate:[3.2,.32,1.76],bog:[3.65,1.65,.32],foundation:[3.8,2.18,.82],slide:[3.84,1.84,1.6],target:[1.48,.34,2.16],bench:[2.65,.58,.64],stump:[.85,.8,.7],wagon:[3.4,1.75,1.55],well:[1.7,1.7,2],stack:[3,.85,1.3],outcrop:[3.5,2,1.5],line:[4,.15,2],rack:[3,.28,1.5],bear:[2.2,.82,1.65],chest:[1.3,.8,.8],antler:[.62,.56,.5],wheel:[1.6,.45,1.4],pail:[2.5,.32,1]})[k]||[.6,.55,2.3]
   s.solids.push(block(base,0,0,w,d,h))
   s.marks.push({id:'look',x:0,y:0,z:d/2+.52,reach:2.7,label:'Inspect '+name,talk:talk(t)})
   return s
@@ -37,6 +46,8 @@ function plan(t,i){
  const lodge=t.action.type==='bed',shed=['yard','mill','camp','smithy','kiln','lime','shed','depot','brickworks'].includes(k)
  const w=6.8+(seed%5)*.5,d=5.6+(seed%3)*.65,H={x:-3.6,z:-3.65+.46*(seed%5),w,d,h:shed?3.05:2.8,y:.1,top:3.3,doors:[{side:'f',at:0,w:shed?2.2:1.65}]},R=room(H)
  s.house=H
+ if(k==='tower')s.tall=15
+ if(t.id==='flour-by-the-turn')s.beasts=[{kind:'horse',x:5,z:-3.8,a:1.6,size:.88,r:.35,graze:true}]
  s.log=(shed&&k!=='smithy')||i%3===0
  s.counter=2.65+seed%6*.6
  s.awning=k==='house'||k==='stall'||!shed&&seed%3===1
@@ -50,7 +61,8 @@ function plan(t,i){
  if(seed%2)s.solids.push(block(base,6.3,7,4.6,.18,1.15))
  else s.solids.push(block(base,8.6,4.25,.18,5.5,1.15))
  const kiln=['kiln','lime','brickworks'].includes(k)
- s.solids.push(block(base,5.3,-3.6,kiln?6.6:6,kiln?3.6:3,kiln?3:2))
+ if(k==='tower')watchDeck(s)
+ else s.solids.push(block(base,5.3,-3.6,kiln?6.6:6,kiln?3.6:3,kiln?3:2))
  const pose=k==='smithy'?'hammer':k==='yard'||k==='mill'?'saw':kiln?'tend':'tally'
  if(s.awning)for(const f of [-1,1])s.solids.push(block(base,s.counter+f*1.64,3.6,.14,.14,2.8))
  const worker={id:'keeper',name:p.name,x:s.counter,z:2.78,y:0,a:0,as:['Della Pan','Ivy Holt','Lo Bell','Bess Ring'].includes(p.name)||i%3===2?'crone':shed?'smith':'elder',dye,pose,turns:true,holds:k==='smithy'?[[-1,'hammer',0,-.14,0,0,.24,0,1.1]]:pose==='saw'?[[-1,'saw',0,-.1,0,0,.2,0,1]]:undefined}
