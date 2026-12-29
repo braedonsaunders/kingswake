@@ -1,3 +1,4 @@
+import {weatherAt} from './skies.js'
 import {crateTop,propSize} from './streetSizes.js'
 // Everybody else in a town. The people with names and errands were there
 // already; these are the ones who make it a crowd. Scenes at the roadside with
@@ -220,6 +221,22 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
   const {x,z}=doors.length?doors.reduce((a,b)=>gap(a)<gap(b)?a:b):children.door||home
   list.push({as:'goodwife',look:dress('goodwife'),size:1,kind:'call',x,z,a:atan2(x-children.x,z-children.z),clip:'wave',on:children.off-5,off:children.off+6})
  }
+ // Keep street keys stable. Find a pair of unoccupied places on the
+ // same face of the pier, beside a line, away from the packet route.
+ const seats=[]
+ for(const p of d.piers)if(p.y===p.end)for(const f of [-1,1]){
+  const x=p.x+f*(p.w/2-.16)
+  for(let z=p.front-2.2;z>p.back+2;z-=.5){
+   if(![z,z+1.04].every(v=>room(x,v,.34)&&abs(d.level(x,v)-p.y)<.06&&d.level(x+f*.7,v)<p.y-.4))continue
+   const near=min(40,...list.filter(q=>q.kind==='angler').map(q=>hypot(q.x-x,q.z-z)))
+   seats.push({x,z,f,near,y:p.y})
+  }
+ }
+ const edge=seats.sort((a,b)=>a.near-b.near)[0]
+ if(edge)for(const [i,as] of ['deckhand','sailor'].entries()){
+  const {x,f}=edge,z=edge.z+i*1.04,door=doors[0]||home
+  list.push({kind:'edge',as,x,z,sky:d.world(x,z),clip:'dangle',rise:-.49,a:-f*PI/2,size:1,look:dress(as),on:155+i*9,off:1180-i*12,home:yield* path(door,{x:x-f*.5,z})})
+ }
  return {list,goods,bodies,pots}
 }
 const along=(r,run)=>{
@@ -233,6 +250,7 @@ export const wrap=a=>atan2(sin(a),cos(a))
 export function whereabouts(q,time){
  // First light comes a little before the turn of the day, and so do they.
  let hour=((time%DAY)+DAY)%DAY;if(hour>2245)hour-=DAY
+ if(q.sky&&weatherAt(time,q.sky.x,q.sky.z).rain>.15)return null
  if(q.kind==='walk'&&hour<=q.off){
   if(hour<q.on)return null
   const t=(((q.off>DAY?time:hour)+q.shift)%q.span+q.span)%q.span;let i=q.legs.length-1;while(i&&q.legs[i].from>t)i--

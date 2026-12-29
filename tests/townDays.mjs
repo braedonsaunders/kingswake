@@ -1,3 +1,4 @@
+import {streetPlan} from '../shared/streetLife.js'
 // VITE_DIAG built game. Use the actual town transform, even when the shore moves.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
@@ -16,6 +17,14 @@ const v=await voyage('townDays',({w,p,world,ashore})=>{
    if(f){const [u,z]=f.stalls[0],x=f.f*(f.q+u);shot(label,t,x+f.f*3,2.5,z+1,x,1.3,z)}
    else{const {x,y,z}=d.lots.find(p=>p.type==='stall'&&p.local);shot(label,t,x+4,y+1.6,z+1,x,y+1.35,z)}
   }
+ }
+ const job=streetPlan(d)
+ let r
+ do r=job.next();while(!r.done)
+ const list=r.value.list
+ if(what==='edge'){
+  const {x,z,a}=list.find(q=>q.kind==='edge'),y=d.level(x,z)
+  shot('seats',580,x-Math.sin(a)*3,y+.65,z+2.6,x,y+.32,z+.5)
  }
  assert.ok(shots.length)
  p.first={s:5};w.time=shots[0].t;w.yearStart=yearStartFor(w.time,7,5)
