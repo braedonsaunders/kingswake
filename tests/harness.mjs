@@ -7,8 +7,9 @@ import {resolve} from 'node:path'
 import {World} from '../server/world.js'
 import {siteById,toWorld,siteFloor} from '../shared/sites.js'
 
-// A Mac with its screen asleep gives a browser frames at odd moments. These two
-// give it one every sixtieth of a second whatever the screen is doing.
+// Keep input tests ticking even with the Mac display asleep. Headless
+// Chrome can still batch callbacks. Measure pacing with nativeFrames in
+// a visible window, with no timer between the game and requestAnimationFrame.
 export const steady=['--disable-gpu-vsync','--disable-frame-rate-limit']
 export const pulse=()=>{
  const own=window.requestAnimationFrame.bind(window);let list=[]
@@ -20,7 +21,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,network}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,network,headed=false,nativeFrames=false}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -39,7 +40,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  process.once('exit',()=>server.kill())
  let line=''
  while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+ const browser=await chromium.launch({channel:'chrome',headless:!headed,args:nativeFrames?[]:['--ignore-gpu-blocklist',...steady]})
  const errors=[]
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr})
  page.setDefaultTimeout(60000)
@@ -47,7 +48,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text())){console.log(m.text().slice(0,900));errors.push(m.text().slice(0,200))}})
  page.on('response',r=>{if(r.status()===404)console.log('404',r.url())})
  await before?.(page)
- await page.addInitScript(pulse)
+ if(!nativeFrames)await page.addInitScript(pulse)
  if(init)await page.addInitScript(init)
  await page.addInitScript(({quality,options})=>{
   localStorage.kwName='Rowan'
