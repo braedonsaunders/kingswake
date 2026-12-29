@@ -66,9 +66,9 @@ export const pressing=`
 // The part of the light's work that is the same for one person and for a crowd.
 export const fragmentHead=many=>`
  precision highp sampler2DArray;
- uniform sampler2DArray cloth,weft;uniform vec4 cloths[${table.length}];uniform sampler2D clothHas,face,faceBump;uniform vec4 singe;${many?'flat varying vec4 vMane;':'uniform vec4 mane,glove;'}
+ uniform sampler2DArray cloth,weft;uniform vec4 cloths[${table.length}];uniform sampler2D clothHas,face,faceBump;uniform vec4 singe;${many?'flat varying vec4 vMane;':'uniform vec4 mane,glove,vats[7];'}
  varying vec2 vWeave;varying vec3 vRest;varying float vLight;flat varying vec4 vPart,vVat;
- float folkSkin=0.,folkWet=0.,folkNap=0.,folkGloss=0.,folkDeep=1.,folkSteel=0.;vec2 folkTilt=vec2(0.);
+ float folkSkin=0.,folkMane=0.,folkWet=0.,folkNap=0.,folkGloss=0.,folkDeep=1.,folkSteel=0.;vec2 folkTilt=vec2(0.);
  float folkFleck(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
  float folkMottle(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
   return mix(mix(mix(folkFleck(i),folkFleck(i+o.yxx),f.x),mix(folkFleck(i+o.xyx),folkFleck(i+o.yyx),f.x),f.y),mix(mix(folkFleck(i+o.xxy),folkFleck(i+o.yxy),f.x),mix(folkFleck(i+o.xyy),folkFleck(i+o.yyy),f.x),f.y),f.z);}
@@ -96,8 +96,17 @@ export const paint=(fine,many)=>`
     if(tex.a<.42)discard;
     float l=dot(tex.rgb,vec3(.2126,.7152,.0722)),m=max(.004,dot(${many?'vMane':'mane'}.rgb,vec3(.2126,.7152,.0722)));
     // Dark hair is mostly shine. Take that down, or a fair head comes out in stripes.
-    vec3 dyed=vVat.rgb*clamp(pow(l/m,.62),.18,2.6);diffuseColor.rgb=mix(tex.rgb,min(dyed,vec3(.8)),vVat.a*${many?'vMane':'mane'}.a);folkNap=.25;
-   }else{diffuseColor.rgb=tex.rgb*(vPart.w>2.5?vVat.rgb:vec3(1.));if(vPart.w<1.5)folkWet=1.;else folkSkin=1.;}
+    vec3 dyed=vVat.rgb*clamp(pow(l/m,.62),.18,2.6);diffuseColor.rgb=mix(tex.rgb,min(dyed,vec3(.8)),vVat.a*${many?'vMane':'mane'}.a);folkNap=.25;folkMane=1.;
+   }else if(vPart.w<1.5){diffuseColor.rgb=tex.rgb;folkWet=1.;}
+   else{
+    diffuseColor.rgb=tex.rgb${many?'':'*vVat.rgb'};
+    // Hair that is only painted on the head: how much of it there is, is in the picture too.
+    // It takes the same dye as the locks, and it does not shine like a forehead.
+    float fuzz=1.-tex.a;
+    if(fuzz>.02){vec4 hue=${many?'vVat':'vats[4]'};float l=dot(tex.rgb,vec3(.2126,.7152,.0722)),m=max(.004,dot(${many?'vMane':'mane'}.rgb,vec3(.2126,.7152,.0722)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,min(hue.rgb*clamp(pow(l/m,.62),.18,2.6),vec3(.8)),hue.a*${many?'vMane':'mane'}.a*fuzz);}
+    if(fuzz>.45){folkNap=.25;folkMane=1.;}else folkSkin=1.;
+   }
   }else{
    vec4 of=cloths[int(vPart.x+.5)];bool pic=of.x>=0.&&texelFetch(clothHas,ivec2(int(of.x+.5),0),0).r>.5;
    tex=pic?textureGrad(cloth,vec3(vWeave,of.x),dx,dy):vec4(vec3(.22),vPart.y<.5?0.:1.);
@@ -140,6 +149,8 @@ export function complexion(s,{fine=true,many=false}={}){
     {float nl=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.26,.94,.86),folkSkin*exp(-pow2((nl-.12)/.2)));
     reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.06,.98,.95),folkSkin*(1.-smoothstep(-.2,.3,nl)));}
    #endif
+   // Dark hair gives back a little of the sky, not a helmet of it.
+   reflectedLight.indirectSpecular*=1.-.8*folkMane;reflectedLight.directSpecular*=1.-.45*folkMane;
    {float edge=1.-saturate(dot(normal,normalize(vViewPosition)));reflectedLight.directDiffuse*=1.+.55*folkNap*edge*edge*edge;reflectedLight.indirectDiffuse*=1.+.9*folkNap*edge*edge*edge;}`)
 }
 // The whole of somebody: cut is from the tailor, dyes from the wardrobe.

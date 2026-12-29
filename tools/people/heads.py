@@ -26,7 +26,7 @@ from scipy.spatial import cKDTree
 root=Path(__file__).resolve().parents[2];sys.path[:0]=[str(root/'tools')]
 import ktx
 NDIR=32
-silver=(.27,.258,.24);copper=(.27,.085,.028);brown=(.075,.034,.015);fair=(.43,.27,.11);black=(.014,.010,.008)
+silver=(.285,.264,.234);copper=(.27,.085,.028);brown=(.075,.034,.015);fair=(.43,.27,.11);black=(.014,.010,.008)
 # id, whose head, hair, how dark the skin is, age, and what else there is to say:
 # hat 0: never wears one. back: the back of the head was left red in the picture. tint: the hair in another colour. beard: that one too.
 CAST=[('m01','Business_Male_01','dark',0,1,{}),('m02','Business_Male_04','bald',1,2,{}),('m03','Business_Male_05','black',2,1,{}),('m04','Business_Male_06','black',0,1,{}),('m05','Business_Male_07','bald',0,3,{}),
@@ -34,7 +34,7 @@ CAST=[('m01','Business_Male_01','dark',0,1,{}),('m02','Business_Male_04','bald',
  ('m11','Male_Adult_06','chestnut',0,1,{}),('m12','Male_Adult_08','chestnut',0,1,{}),('m13','Male_Adult_09','black',0,2,{}),('m14','Male_Adult_10','black',1,1,dict(cool=1.28)),('m15','Male_Adult_11','copper',0,1,{}),
  ('m16','Male_Adult_12','black',4,1,{}),('m17','Male_Adult_13','copper',1,2,{}),('m18','Male_Adult_14','dark',0,2,{}),('m19','Male_Adult_16','fair',0,1,{}),('m20','Male_Adult_20','copper',0,1,{}),
  ('m21','Medical_Male_01','black',0,1,{}),('m22','Medical_Male_03','dark',0,2,{}),('m23','Police_Male_07','dark',0,1,{}),('m24','Sports_Male_01','chestnut',0,1,{}),('m25','Sports_Male_03','black',2,1,dict(hat=0,back=1)),
- ('m26','Male_Adult_06','silver',0,3,dict(tint=silver)),('m27','Police_Male_07','silver',0,3,dict(tint=silver,beard=1)),('m28','Male_Adult_05','silver',0,3,dict(tint=silver,chin=.014)),('m29','Medical_Male_03','silver',0,3,dict(tint=silver,beard=1)),('m30','Male_Adult_12','silver',4,3,dict(tint=(.2,.194,.184))),
+ ('m26','Male_Adult_06','silver',0,3,dict(tint=silver)),('m27','Police_Male_07','silver',0,3,dict(tint=silver,beard=1)),('m28','Male_Adult_05','silver',0,3,dict(tint=silver,chin=.014)),('m29','Medical_Male_03','silver',0,3,dict(tint=silver,beard='lip')),('m30','Male_Adult_12','silver',4,3,dict(tint=(.2,.194,.184))),
  ('w01','Business_Female_01','black',2,1,dict(cool=1.32)),('w02','Business_Female_03','dark',0,1,{}),('w03','Business_Female_04','dark',0,1,{}),('w04','Female_Adult_01','fair',0,1,{}),('w05','Female_Adult_02','dark',0,2,{}),
  ('w06','Female_Adult_03','black',0,1,{}),('w07','Female_Adult_05','dark',0,1,{}),('w08','Female_Adult_07','chestnut',0,1,{}),('w09','Female_Adult_08','dark',0,1,{}),('w10','Female_Adult_09','chestnut',0,2,dict(band=1)),
  ('w11','Female_Adult_11','black',1,1,dict(cool=1.2)),('w12','Female_Adult_12','copper',0,1,{}),('w13','Female_Adult_13','fair',0,1,{}),('w14','Female_Adult_14','chestnut',0,1,{}),('w15','Female_Adult_15','copper',0,1,{}),
@@ -148,10 +148,28 @@ def paint(pic,where,sex,extra,skin_hint=None):
  if 'tint' in extra and plain:zone=np.maximum(zone,np.maximum(ramp(z,.022,.036)*ramp(abs(x),.046,.056),ramp(y,.030,.045))*ramp(y,-.115,-.095)*(1-keep*.9))
  rg_=(head[...,0]/np.maximum(head[...,1],1e-4))/(skin[0]/skin[1]);lips=ramp(-abs(x),-.030,-.024)*ramp(-abs(y+.0665),-.0125,-.009)*(z<.03);loose=(.30,.48) if plain else (.66,.86)
  mask=on*np.clip(np.maximum(np.maximum(zone,brow*((.4 if plain else 0) if 'tint' in extra else 1))*ramp(like,*(loose if 'tint' in extra else (.40,.62))),chin*ramp(like,.42,.64)*(1-lips)*(1-ramp(rg_,1.18,1.4))),0,1);mask=nd.gaussian_filter(mask,1.)
+ fuzz=mask
  if 'tint' in extra:
   tint=np.array(extra['tint'])
   def dye(c,mid,power):l=lum(c)/max(1e-4,lum(mid));return tint*np.clip(l,.08,2.6)[...,None]**power
-  bright=lum(tint)>lum(crown)*2;head=head*(1-mask[...,None])+dye(head,crown,.62 if bright else .8)*mask[...,None];locks=dye(locks,hair,.62 if bright else .8)
+  bright=lum(tint)>lum(crown)*2
+  if bright and plain:
+   # Dark hair gone grey. How much of each spot is hair and how much is the skin
+   # behind it is told by how dark it is, and only the hair's share changes: so a
+   # hairline stays as soft as it was, and stubble goes grey a bristle at a time.
+   l=lum(head);u,v=np.meshgrid((np.arange(S)+.5)/S,(np.arange(S)+.5)/S);mouth=(u<.215)&(v>.6)
+   # A shadow under the jaw is no beard, and neither is the inside of an ear.
+   front=ramp(-z,-.09,-.07)*ramp(-y,.022,.04);lip=ramp(-abs(y+.052),-.017,-.009)*ramp(-abs(x),-.042,-.034)*(z<.05)
+   whiskers=lip if extra.get('beard')=='lip' else chin
+   reach=np.maximum(zone*(1 if extra.get('beard')==1 or extra.get('chin') else 1-front),np.maximum(brow*.5,whiskers*(1-lips)*(1-ramp(rg_,1.3,1.55))))*(1-mouth);jaw=ramp(-y,.012,.03)
+   lo,hi=lum(crown),lum(skin);share=np.clip((hi-l)/max(.02,hi-lo),0,1);share=ramp(share,.30+.16*jaw,.66+.16*jaw)*np.clip(reach,0,1)*on
+   share=np.maximum(share,ramp(nd.gaussian_filter(share,5),.55,.8)*np.clip(reach,0,1)*on);share*=1-ear*(1-ramp(nd.gaussian_filter(share,6),.3,.55));share=nd.gaussian_filter(share,.7)
+   w=nd.gaussian_filter(share,9)+1e-4;soft=nd.gaussian_filter(share*l,9)/w;strand=np.minimum(np.clip((l+.004)/(soft+.004),.35,2.1)**.8,.72+1.1*nd.gaussian_filter(share,6)**2);tone=np.clip((soft+.01)/(lo+.01),.4,2.2)**.32
+   fuzz=share;grey=tint*(strand*tone)[...,None];head=head*(1-share[...,None])+np.minimum(grey,.72)*share[...,None]
+  else:head=head*(1-mask[...,None])+dye(head,crown,.62 if bright else .8)*mask[...,None]
+  locks=dye(locks,hair,.62 if bright else .8)
+ # How it takes the light goes by what is hair at all, down to a fringe over the eyes and what is tucked behind an ear.
+ wide=np.maximum.reduce([ramp(y,.020,.031),ramp(abs(x),.043,.049)*ramp(y,-.055,-.04),ramp(y,.010,.018)*ramp(abs(x),.038,.045),ramp(z,.05,.075)*ramp(y,-.115,-.09),brow]);fuzz=np.maximum(fuzz,nd.gaussian_filter(on*wide*ramp(like,.46,.64),.8))
  if extra.get('band'):
   for c in (head,locks):teal=(c[...,2]>c[...,0]*1.08)&(c[...,1]>c[...,0]*1.02);teal=nd.binary_dilation(nd.binary_opening(teal,iterations=1),iterations=3);l=lum(c)[...,None];c[:]=np.where(teal[...,None],np.array([.16,.055,.04])*np.clip(l/.12,.25,1.6),c)
  # The ribbon in a girl's hair is only a ribbon.
@@ -166,7 +184,7 @@ def paint(pic,where,sex,extra,skin_hint=None):
  out=[]
  # Give every island a wide coast, so that nothing shines through from far off.
  i=nd.distance_transform_edt(~on,return_distances=False,return_indices=True);head=head[i[0],i[1]]
- rgb=np.concatenate([head,locks],1);a=np.concatenate([np.ones((S,S)),alpha],1);colour=np.dstack([srgb(np.clip(rgb,0,1)),a]);N=512;nm=lambda k:(np.asarray(pic[k].convert('RGB').resize((N,N),Image.LANCZOS)).astype(float) if k in pic else np.full((N,N,3),128.));n=np.concatenate([nm('head_normal'),np.full((N,N,3),128.)],1)
+ rgb=np.concatenate([head,locks],1);a=np.concatenate([1-fuzz*(extra.get('hair')!='bald'),alpha],1);colour=np.dstack([srgb(np.clip(rgb,0,1)),a]);N=512;nm=lambda k:(np.asarray(pic[k].convert('RGB').resize((N,N),Image.LANCZOS)).astype(float) if k in pic else np.full((N,N,3),128.));n=np.concatenate([nm('head_normal'),np.full((N,N,3),128.)],1)
  return (colour*255).round().clip(0,255).astype(np.uint8),np.dstack([n[...,0]]*3+[n[...,1]]).round().clip(0,255).astype(np.uint8),skin,hair
 hair_ribbon=lambda who:who=='Female_Child_01'
 def pack(V,T):
@@ -180,7 +198,7 @@ def run(me,src,high,out,packer):
   q=next((q for q in j['parts'] if q['part']==part),None)
   if not q:continue
   mv={k:g(a,3)*turn*s for k,a in q['moves'].items()};p=(g(q['position'],3)-eye)*turn*s+.30*mv['smile']+.14*mv['brow'];V=dict(p=p,n=g(q['normal'],3)*turn,t=g(q['uv'],2),blink=mv['blink'],open=mv['open'],hair=np.full(len(p),float(part=='hair')));T=g(q['index'],1).astype(int).reshape(-1,3);VV.append(V);TT.append(T)
- pic=pictures(high/(who+'.high.glb'));where=places(VV[0],TT[0],512);colour,normal,skin,hair=paint(pic,where,sex,dict(extra,who=who))
+ pic=pictures(high/(who+'.high.glb'));where=places(VV[0],TT[0],512);colour,normal,skin,hair=paint(pic,where,sex,dict(extra,who=who,hair=hair_))
  H,T=VV[0],TT[0];z=(.104 if sex!='c' else .092)*s;y0,y1,R=neckline(H,T,sex,extra,z);ang=lambda P:np.arctan2(P[:,0],-(P[:,2]-z));rad=lambda P:np.hypot(P[:,0],P[:,2]-z)
  # Hair that hangs outside the neck is not part of the sleeve.
  thick=lambda P:ramp(rad(P),around(R,ang(P))*1.30+.006,around(R,ang(P))*1.42+.010)

@@ -143,7 +143,7 @@ def head(job):
  thick=lambda P:ramp(r(P),around(ang(P),A,rad)*1.28+.006,around(ang(P),A,rad)*1.40+.010);H=dict(p=h['P'],n=h['N'],t=h['U'],blink=h['mv']['blink'],open=h['mv']['open']);wet=np.zeros(len(h['P']))
  for e in h['eyes']:wet[np.unique(e)]=1
  H['wet']=wet;H['p']=H['p']+.30*h['mv']['smile']+.12*h['mv']['brow'];H['mark']=np.zeros(len(wet));H['w']=np.zeros((len(wet),1));f=lambda P:np.where(thick(P)>.5,-1.,around(ang(P),A,ring[:,1])+.0035-P[:,1]);T=h['T']
- pic=RB.pictures(ws/f'rocketbox/high/{who}.high.glb');where=RB.places(dict(p=(h['P']-mid-Z['shift'])/sc*RB.SCALE[s],t=h['U']),h['T'],512);colour,normal,skin,hairc=RB.paint(pic,where,s,dict(extra,who=who));
+ pic=RB.pictures(ws/f'rocketbox/high/{who}.high.glb');where=RB.places(dict(p=(h['P']-mid-Z['shift'])/sc*RB.SCALE[s],t=h['U']),h['T'],512);colour,normal,skin,hairc=RB.paint(pic,where,s,dict(extra,who=who,hair=hair_));
  # Some were photographed under a yellow lamp.
  if 'cool' in extra:
   colour=colour.copy();q_=linear(colour[...,:3].astype(float)/255)*[1,1.01,extra['cool']];colour[...,:3]=(srgb(np.clip(q_,0,1))*255).round().astype(np.uint8);skin=skin*[1,1.01,extra['cool']]
@@ -289,6 +289,9 @@ def garment(job):
    # Laced up: nothing of it stands further off than this, not even the rim.
    if 'snug' in g:
     E-=n_*np.maximum(0,h_-g['snug'])[:,None]*.8;b_=rim_;BA=coo_matrix((np.ones(2*len(b_)),(np.r_[b_[:,0],b_[:,1]],np.r_[b_[:,1],b_[:,0]])),(len(C),len(C))).tocsr();bd=np.asarray(BA.sum(1)).ravel();on_=bd>0;E[on_]=E[on_]*.5+(BA@E)[on_]/bd[on_][:,None]*.5
+  # A strap lies on the shoulder and round the neck. It does not stand up by itself.
+  if 'hug' in g:
+   y_,room_=g['hug'];_,tri_,bar_=lie(E,V,B.Tall);bn=normals(V,B.Tall);n_=(bn[tri_]*bar_[...,None]).sum(1);n_/=np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-9);h_=((E-(V[tri_]*bar_[...,None]).sum(1))*n_).sum(1);E-=n_*(np.maximum(0,h_-room_)*ramp(E[:,1],y_,y_+.05))[:,None]
   # And over the two places where a chest is furthest out it is as round as a barrel.
   for i_,o_,M_ in getattr(B.H,'patch',[]):
    t_=V[i_].mean(0);w_=np.clip(1.6-np.linalg.norm((E-t_)[:,:2],axis=1)/.03,0,1)*(E[:,2]<0)*~fixed
@@ -383,6 +386,10 @@ def crowd(ws,out,book,packer,work):
   row=[nv,len(use)]
   for l in range(2):cat['t%d'%(l+1)].append(t[l]);row+=[ni[l],t[l].size];ni[l]+=t[l].size
   nv+=len(use);far.append(row);im=Image.open(work/(h['id']+'.c.png')).convert('RGBA');A=np.asarray(im).astype(float)/255;H_=A[:,A.shape[1]//2:];solid=H_[...,3]>.6;h['mane']=[round(float(v),4) for v in np.median(linear(H_[...,:3])[solid],0)] if solid.sum()>200 else None
+  # Those with no loose locks have it painted on, and that takes a dye as well.
+  if h['mane'] is None:
+   F_=A[:,:A.shape[1]//2];solid=F_[...,3]<.25
+   if solid.sum()>4000:h['mane']=[round(float(v),4) for v in np.median(linear(F_[...,:3])[solid],0)]
   # Shrinking a lock of hair leaves its edges thinner than it was.
   s=im.resize((W,W),Image.LANCZOS);sheet[i//cells*W:i//cells*W+W,i%cells*W:i%cells*W+W]=np.asarray(s)
  arr={};span={};arr['p'],span['p']=i16(np.vstack(cat['p']));arr['n']=np.vstack(cat['n']).astype(np.int8);arr['uv']=np.vstack(cat['uv']).astype(np.uint16);arr['kind']=np.concatenate(cat['kind']).astype(np.uint8);arr['chest']=u8(np.concatenate(cat['chest']))

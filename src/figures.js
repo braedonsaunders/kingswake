@@ -26,7 +26,10 @@ export function dyed(kind,look){
  if(m){rail.delete(key);rail.set(key,m);return m}
  const spec=measure(kind,l),cut=tailored(spec);fetchCloth([spec.sex==='m'?'m':'w',...spec.wear])
  const make=()=>{const q=fabric({face:spec.head,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat)
-  const grin=()=>{const k=cut.marks;if(k?.mouth)q.userData.uniforms.grinAt.value.fromArray(k.mouth).add({x:k.by?.[0]||0,y:k.by?.[1]||0,z:k.by?.[2]||0})};if(cut.ready)grin();else cut.waiting.push(grin)
+  const grin=()=>{const k=cut.marks,u=q.userData.uniforms,[x=0,y=0,z=0]=k?.by||[];if(k?.mouth)u.grinAt.value.fromArray(k.mouth).add({x,y,z})
+   // One eyebrow short.
+   if(l.singed&&k?.eyes){const [ex,ey]=k.eyes[1];u.singe.value.set(ex+x+.003,ey+y+.0205,0,1)}}
+  if(cut.ready)grin();else cut.waiting.push(grin)
   return q}
  rail.set(key,m=make());if(rail.size>MOST){const [k,o]=rail.entries().next().value;rail.delete(k);o.dispose()}
  return m

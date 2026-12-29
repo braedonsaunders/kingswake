@@ -28,7 +28,7 @@ CLOSET=dict(
  wintercoat=dict(src='punkduck_winter_coat',fit='w',kind='coat',slot='second',weave='wool',flat=1,label='Belted coat',lift=.008,sex='w'),
  skirt=dict(src='toigo_long_full_skirt',fit='w',kind='legs',slot='bottom',weave='wool',pic='none',label='Full skirt',lift=.004,sex='w'),
  # Sewn double and with a frill. One layer of it does, and nobody at an anvil has a frill.
- apron=dict(src='elvs_ladies_apron',fit='w',kind='over',slot='second',weave='linen',pic='none',most=5200,drop=[0,2,3,4,6,9,11,12],smooth=9,iron=(.6,-.42),fall=(.17,2.1),label='Apron',lift=.010),
+ apron=dict(src='elvs_ladies_apron',fit='w',kind='over',slot='second',weave='linen',pic='none',most=5200,drop=[0,2,3,4,6,9,11,12,14,15],smooth=9,iron=(.6,-.42),hug=(.40,.0075),fall=(.17,2.1),label='Apron',lift=.010),
  trousers=dict(src='toigo_wool_pants',kind='legs',slot='bottom',weave='wool',pic='none',label='Wool trousers'),
  breeches=dict(src='rehmanpolanski_viking_pants',kind='legs',slot='bottom',weave='coarse',contrast=.6,label='Breeches'),
  workpants=dict(src='mindfront_male_trousers_1',kind='legs',slot='bottom',weave='twill',contrast=.7,label='Work trousers'),
