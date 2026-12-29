@@ -259,7 +259,7 @@ export async function province(renderer,chart,g,api){
   g.safe('lamps',()=>{const under=indoors(camera.position).length>0||!!g.fog?.inside;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:indoors(camera.position)})
   compose.lens=g.parley?.lens
-  compose(scene,g.renderScale,dt,helm.ashore&&!helm.arrival&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   g.scope.draw(camera)
  }
  let eye=-1000

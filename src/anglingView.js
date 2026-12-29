@@ -1,3 +1,4 @@
+import {offset} from '../shared/navy.js'
 import {iceHut} from './iceHut.js'
 import * as T from 'three'
 import {clamp,species} from '../shared/angling.js'
@@ -154,7 +155,7 @@ export function fishingView(focus){
  let rod,net,mark,local,projected
  function draw(m,g,scene,camera,wave){
   const t=g.clock
-  const visible=g.mode==='play'&&m.active&&!m.book&&m.phase!=='caught'
+  const visible=m.active&&!m.book&&m.phase!=='caught'
   let count=0,used=0
   for(const hut of huts)hut.visible=false
   function shelter(q,point){
@@ -166,7 +167,8 @@ export function fishingView(focus){
    hut.rotation.y=-Math.atan2(point.x-q.x,q.z-point.z)
   }
   for(const p of g.players){
-   const q=p.travel
+   const at=p.fishing?.rail
+   const q=p.travel||(at&&p.ship?{...offset(p.ship,at.x,at.z),y:at.y,yaw:p.ship.yaw+at.yaw}:null)
    if(!p.fishing||p.id===g.p.id||!q||!Number.isFinite(p.fishing.x))continue
    if(Math.hypot(q.x-camera.position.x,q.z-camera.position.z)>80)continue
    const r=slots[count]??=rig(root,false)
@@ -188,7 +190,7 @@ export function fishingView(focus){
   focus.style.top=(1-p.y)*50+'%'
   if(m.f&&Number.isFinite(m.f.x)&&m.phase===m.f.phase){
    local??=rig(root,true)
-   projected=local.show(g.walker,m.f,t,wave,camera,m.time)
+   projected=local.show(m.rail||g.walker,m.f,t,wave,camera,m.time)
    if(!m.f.ice&&m.phase==='wait'&&m.f.tug==null)g.floatTop=local.top // somewhere for a dragonfly to sit
    if(m.phase==='fight'||m.phase==='net')focus.style.left=(projected.x+1)*50+'%'
   }else{

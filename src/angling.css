@@ -1,4 +1,4 @@
-.is-fishing #hud,.is-fishing #subtitle{visibility:hidden}
+.is-fishing #navy,.is-fishing #hud,.is-fishing #subtitle{visibility:hidden}
 #angling{
  --gilt:#eabc77;--water:#94e0cf;--paper:#f8efda;
  position:fixed;inset:0;z-index:2;pointer-events:none;

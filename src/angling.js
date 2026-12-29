@@ -1,3 +1,4 @@
+import {railReady,railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
 import {iceState} from '../shared/ice.js'
 import {armedTool} from '../shared/arms.js'
 import {pad} from './pad.js'
@@ -16,7 +17,10 @@ const strokes=new Set(['Space','KeyX','Mouse','Trigger'])
 
 export function createAngling(g,{send,note,pose,chart,clear}){
  const keys=new Set(),ui=makeFisheryUI()
- const q=()=>g.walker
+ const q=()=>model.rail||g.walker
+ const sailing=()=>g.mode==='nav'&&g.deck?.()==='helm'&&!g.navPaused
+ const inMode=()=>model.sea?sailing():g.mode==='play'
+ const position=()=>{if(!model.sea)pose()}
  const play=(key,vol=1)=>g.sound?.play(key,vol)
  const act=(op,params)=>send('angling',{op,...params})
  const model={active:false,lure:0,book:false,page:0,selected:0,pad:false}
@@ -24,19 +28,37 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  let pending=0,bookPage=0,thrum=0,padTurn=0,padLean=0,at=0,time=0,aimKey='',lane
  let lastWire=null,entered=0,liftAt=0
  const pressed=()=>[...strokes].some(k=>keys.has(k))
- function enter(){
-  if(!g.p||g.mode!=='play')return
+ function enter(viewYaw){
+  const sea=sailing()
+  if(!g.p||model.active||(!sea&&g.mode!=='play'))return
   const law=g.p.justice
   if(law?.until>g.w.time||law?.pursuit||law?.warning&&armedTool(g.p.tool))return note('Settle things with the watch before you fish.')
   if(g.swim)return note('Stand on the bank to fish')
   const book=g.p.angling
   if(!book)return
-  const a=q(),town=townAt(chart(),a.x,a.z)
-  const atPier=town&&Math.hypot(a.x-town.spawn.x,a.z-town.spawn.z)<4
-  const near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp))
+  let a=g.walker,near
+  if(sea||a?.aboard){
+   const p={...g.p,travel:sea?null:a},s=p.ship
+   if(!railReady(p))return note('Stop your ship at anchor before fishing.')
+   const side=sea&&Math.sin(viewYaw-s.yaw)<0?-1:1
+   for(const sign of [side,-side]){
+    a=railSpot(p,sign,p.deckhand)
+    if(!a)return note('Stand by the side rail to fish.')
+    near=findLane(chart(),a,rank(book.xp))
+    if(near||p.deckhand||!sea)break
+   }
+  }else{
+   if(!a||a.deck||a.ride||a.gang)return note('Fish from the bank, a skiff or your own ship.')
+   const town=townAt(chart(),a.x,a.z)
+   const atPier=town&&Math.hypot(a.x-town.spawn.x,a.z-town.spawn.z)<4
+   near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp))
+  }
   if(!near)return note('Move closer to open water or thicker ice')
   heading=a.yaw+wrap(near.yaw-a.yaw)
+  model.rail=a.rail?a:null
+  model.sea=sea
   origin={x:a.x,z:a.z}
+  if(a.rail)Object.assign(origin,{crew:crewAtRail(g.players,g.p),rev:g.p.ship.rev,hull:g.p.ship.hull,walking:!!g.p.deckhand})
   oldHP=g.p.hp
   keys.clear();clear()
   g.pace=0
@@ -50,12 +72,12 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   Object.assign(model,{active:true,pad:pad.on,book:false,phase:'ready',lean:0,power:0,cast:0,tilt:0,held:false})
   ui.show(true)
   play('page',.6)
-  pose()
+  position()
  }
  function exit(){
   if(!model.active)return
   act('stop')
-  model.active=false
+  model.active=false;model.rail=null;model.sea=false;held.clear()
   keys.clear();clear();ui.show(false)
   padTurn=padLean=0
  }
@@ -128,8 +150,8 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    if(!lane)return note('Turn towards clear water')
    lastWire=g.p.fishing
    windAt=performance.now()
-   pose()
-   act('wind',{lure:model.lure})
+   position()
+   act('wind',{lure:model.lure,side:model.rail?.side})
    model.phase='wind'
   }else if(['nibble','wait','bite'].includes(phase)){
    act('strike')
@@ -142,8 +164,8 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   const held=(performance.now()-windAt)*.001
   windAt=0
   if(!model.active||model.book||model.phase!=='wind')return
-  pose()
-  act('cast',{held})
+  position()
+  act('cast',{held,yaw:model.rail?.yaw})
   model.phase='flight'
   model.power=charge(held)
   model.cast=performance.now()
@@ -155,7 +177,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   e.stopImmediatePropagation()
  }
  window.addEventListener('keydown',e=>{
-  if(g.mode!=='play'||e.ctrlKey||e.metaKey||e.altKey||['F3','KeyF'].includes(e.code))return
+  if(!inMode()||e.ctrlKey||e.metaKey||e.altKey||['F3','KeyF'].includes(e.code))return
   if(!model.active){
    if(e.code!=='KeyK'||e.repeat)return
    consume(e);enter();return
@@ -169,21 +191,21 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   consume(e);up(e.code)
  },true)
  for(const kind of ['pointerdown','pointerup'])window.addEventListener(kind,e=>{
-  if(g.mode!=='play'||!model.active)return
+  if(!inMode()||!model.active)return
   consume(e)
   model.pad=false
   if(e.button===0)(kind==='pointerdown'?down:up)('Mouse')
   if(e.button===2)(kind==='pointerdown'?down:up)('Aim')
  },true)
  window.addEventListener('wheel',e=>{
-  if(!model.active||g.mode!=='play')return
+  if(!model.active||!inMode())return
   consume(e)
   const dir=Math.sign(e.deltaY||e.deltaX)
   if(model.book)changePage(dir)
   else lure(model.lure+dir)
  },{capture:true,passive:false})
  window.addEventListener('pointermove',e=>{
-  if(!model.active||g.mode!=='play')return
+  if(!model.active||!inMode())return
   consume(e)
   if(model.book||!document.pointerLockElement&&!keys.has('Aim')||performance.now()-entered<150)return
   if(['ready','lost','wind'].includes(model.phase))heading+=clamp(e.movementX,-150,150)*.000019*g.options.sensitivity
@@ -209,11 +231,19 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(model.phase==='wind'&&now>thrum){thrum=now+120;pad.rumble(0,.08+model.power*.3,120)}
  }
  function update(dt){
-  if(g.mode!=='play'){exit();return false}
+  if(!inMode()){exit();return false}
   if(g.p?.angling)sticks()
   if(!model.active)return false
   const a=q(),p=g.p,book=p.angling,level=rank(book.xp),now=performance.now()
-  if(!a||Math.hypot(a.x-origin.x,a.z-origin.z)>.9||p.hp<oldHP-1){
+  if(model.rail){
+   const s=p.ship
+   if(!railReady(p)||s.rev!==origin.rev||s.hull!==origin.hull||!!p.deckhand!==origin.walking||
+    !!s.active!==model.sea||newBoarder(g.players,p,origin.crew)){
+    exit();return false
+   }
+  }
+  const standing=model.sea?null:g.walker
+  if(!a||!model.sea&&(!standing||model.rail&&!standing.aboard||Math.hypot(standing.x-origin.x,standing.z-origin.z)>.9)||p.hp<oldHP-1){
    exit();return false
   }
   const wire=p.fishing
@@ -231,6 +261,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(ready&&!model.book){
    const turn=(+keys.has('ArrowRight')-keys.has('ArrowLeft'))+(+keys.has('KeyD')-keys.has('KeyA'))+padTurn
    heading+=turn*dt*1.32
+   if(a.rail)heading=a.out+clamp(wrap(heading-a.out),-.93,.93)
   }
   const lean=clamp(+keys.has('KeyD')-keys.has('KeyA')+keys.has('ArrowRight')-keys.has('ArrowLeft')+padLean,-1,1)
   model.held=pressed()
@@ -256,7 +287,8 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   const focusRange=phase==='wind'&&model.hotspot?.distance?range*.26+model.hotspot.distance*.74:range
   const angle=-Math.atan2(a.y+1.62,focusRange)
   a.pitch+=(clamp(angle+.075,-1.22,-.105)-a.pitch)*(1-Math.exp(-dt*5))
-  if(g.clock-lastPose>.095){pose();lastPose=g.clock}
+  if(a.rail&&!model.sea){g.walker.yaw=a.yaw;g.walker.pitch=a.pitch}
+  if(g.clock-lastPose>.095){position();lastPose=g.clock}
   if(phase!==prior){
    const sound={wait:'plop',nibble:'plop',bite:'strike',fight:'splash',net:'haul',lift:'landed',lost:f?.reason==='snap'?'snap':'plop'}[phase]
    if(phase==='bite')pad.rumble(.8,.9,260)
@@ -271,7 +303,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   ui.update(model,g)
   return true
  }
- return {get active(){return model.active},update,
+ return {enter,exit,get rail(){return model.sea&&model.rail},get active(){return model.active},update,
   draw(scene,camera,wave){ui.draw(model,g,scene,camera,wave)},
   hands(dt,arm){return ui.hands(model,g,dt,arm)}
  }

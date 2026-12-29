@@ -1,3 +1,4 @@
+import {ownsRail,railReady} from '../shared/railFishing.js'
 import {bearingIce} from '../shared/ice.js'
 import {helmPrompt,looking} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
@@ -56,7 +57,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const friends=()=>g.p.mate?[]:g.players.filter(o=>o.id!==g.p.id&&!o.mate&&whereabouts(o)).map(o=>({id:o.id,name:o.name,ship:o.ship.name}))
  function notMine(op){
   if(!wheelwork.has(op)||mine()||op==='trim'&&ship().stations?.trim===g.p.id)return false
-  if(clock>told){told=clock+2.5;note(name(helmOf(g.players,ship()))+' has the helm  ·  '+(pad.on?'Ask for it on the wheel':'K asks for it'))}
+  if(clock>told){told=clock+2.5;note(name(helmOf(g.players,ship()))+' has the helm  ·  '+(pad.on?'Ask for it on the wheel':ownsRail(g.p)?'Shift K asks for it':'K asks for it'))}
   return true
  }
  const sound=(key,amount=.85)=>g.sound?.play(key,amount)
@@ -381,6 +382,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(['Escape','KeyM','KeyN','KeyH','Tab'].includes(code))handle('back')
    return
   }
+  if(code==='KeyK'&&ownsRail(g.p)&&!keys.has('ShiftLeft')&&!keys.has('ShiftRight')){
+   if(deck.job)return note('Leave your station before fishing.')
+   if(deck.pos)deck.flush(angle)
+   blur();locked=0;turning={helm:0,oars:0}
+   if(g.scope.on)g.scope.set(false)
+   return g.angling.enter(viewYaw)
+  }
   if(deck.pos&&!g.scope.on){
    if(code==='KeyE'){if(!deck.use())note('Stand near a station and look at it. C lists all jobs.');return}
    if(code==='KeyW'||code==='KeyS')return
@@ -395,7 +403,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(code==='Hold'||code==='KeyE'&&!aim&&!enemies().some(e=>range(s,e)<900))return handle('cargo')
   if(code==='KeyG')return raise('keyboard')
   if(code==='KeyY'||code==='Home')return recenter()
-  const bindings={Escape:'pause',KeyH:'guide',KeyM:'map',KeyN:'passage',KeyV:'look',KeyP:'pilot',KeyF:'use',Space:'anchor',Tab:'orders',KeyR:'repair',KeyT:'lock',KeyB:'brace',KeyZ:'stern',KeyI:'hunt',KeyK:'wheel',KeyE:'fire/right',KeyQ:'fire/left',KeyX:'fire/deck'}
+  const bindings={Escape:'pause',KeyH:'guide',KeyM:'map',KeyN:'passage',KeyV:'look',KeyP:'pilot',KeyF:'use',Space:'anchor',Tab:'orders',KeyR:'repair',KeyT:'lock',KeyB:'brace',KeyZ:'stern',KeyI:'hunt',KeyK:'wheel',Helm:'wheel',KeyE:'fire/right',KeyQ:'fire/left',KeyX:'fire/deck'}
   if(bindings[code])return handle(bindings[code])
   if(code==='KeyC')return handle(mine()?'order/'+cycle(Object.keys(orders),s.order):'jobs')
   if(code==='KeyW'||code==='KeyS'){
@@ -421,6 +429,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!e.repeat){keys.add(e.code);if(aim&&e.code.startsWith('Shift'))nearer();else press(e.code)}
  }
  function startDrag(e){
+  if(g.angling.rail)return
   mouse=pointer(e)
   if(quiet()&&page!=='yard'){fresh=false;return}
   if(aim&&e.button===0){e.preventDefault();trigger();return}
@@ -446,6 +455,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  // The first click after coming back only takes hold of the mouse.
  let fresh=true,deaf=0
  function move(e){
+  if(g.angling.rail)return
   const last=mouse
   mouse=pointer(e)
   const mx=e.movementX??mouse.x-last.x,my=e.movementY??mouse.y-last.y
@@ -566,6 +576,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function close(keep){
   if(!enabled)return
+  if(g.angling.rail)g.angling.exit()
   if(camera?.view?.enabled)camera.clearViewOffset()
   blur();enabled=false;events.abort()
   ui.hidden=true;ui.replaceChildren();fx.group.visible=false;guns.hide();aim=null
@@ -638,7 +649,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   return {x:L.x,z:L.y,oars:way&&(way>0?s.sail>2:!s.sail)&&(row||way>0||clock>nextReef+.6)?way:0}
  }
  const glass=()=>g.scope.on
- let row=1
+ let row=1,rodWasOut=false
  let turning={helm:0,oars:0}
  function controls(dt){
   const p=hands(dt)
@@ -818,6 +829,18 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   wantedTilt=p.kind==='off'?.15+.07*k:.22-.07*k;wantedZoom=p.kind==='off'?1.08-.08*k:1+.08*k
  }
  function eye(s,h,dt){
+  const rod=g.angling.rail
+  if(rod){
+   const q=rod.rail,root=marks.get(s.id).model.root
+   if(camera.view?.enabled)camera.clearViewOffset()
+   head.set(q.x,q.y+1.64,q.z)
+   camera.position.copy(root.localToWorld(head))
+   viewYaw=rod.yaw
+   camera.rotation.set(rod.pitch,-rod.yaw,root.rotation.z*.28,'YXZ')
+   camera.near=.055;camera.fov=g.options?.fov||72
+   camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   return
+  }
   if(aim?.source==='post'){
    const bank=deck.job,base=s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
    aim.wanted=base+clamp(wrap(aim.wanted-base),-traverse(bank),traverse(bank))
@@ -968,7 +991,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   prudence(s,chart)
   const alert=aground?s.sail||s.oars?'Aground  ·  The hands are poling her off':'Aground  ·  Hold W to pole her off':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  T to release':foe.name+'  ·  T to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
-  const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    K  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('L3')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Shift  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':near?'Space to anchor and dock':pad.on?'':s.route.length&&!s.pilot?'P   Follow course':s.pilot&&!s.passage?'N   Fast passage':''
+  const tip=!mine()&&!aim&&!foe?clock-opened<14?pad.on?`${cap('LB')} ${cap('RB')} Broadsides &nbsp; Hold ${cap('LT')} Aim &nbsp; ${cap('Left')} Chart`:'Q E  Broadsides    ·    X  Bow gun    ·    Hold RMB  Aim    ·    '+(ownsRail(g.p)?'Shift K':'K')+'  Ask for the helm':'':aim?taught>4?'':(aim.source==='pad'?`${cap('L3')} Zoom &nbsp; ${cap('Left')}${cap('Right')} Shot &nbsp; Release ${cap('LT')} to lower`:'Click  Fire    ·    Shift  Zoom    ·    Release '+(aim.source==='mouse'?'RMB':'G')+' to lower'):close?taught>3?'':pad.on?`Hold ${cap('LT')} to aim &nbsp; ${cap('LB')}${cap('RB')} Broadside &nbsp; ${cap('B')} Brace`:'Hold RMB or G to aim     ·     Q / E  Broadside     ·     Tab  Orders':escortPort?'The moth boats  ·  Escort to '+escortPort.name:clock-opened<9?pad.on?`${cap('LS')} Steer &nbsp; ${cap('Up')}${cap('Down')} Sail &nbsp; ${cap('A')} Anchor`:'A D  Steer   ·   W S  Sail   ·   Hold Shift  All hands   ·   Space  Anchor':clock-opened<18?pad.on?`${cap('RS')} Look &nbsp; Hold ${cap('LT')} to aim &nbsp; ${cap('L3')} All hands`:'Mouse  Look   ·   Click  Fire that side   ·   Hold RMB  Aim   ·   N  Fast passage':near?'Space to anchor and dock':pad.on?'':s.route.length&&!s.pilot?'P   Follow course':s.pilot&&!s.passage?'N   Fast passage':''
   set('crew',crewLine(s))
   hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin,g.p.hp,!!deck.pos,deck.job)
   if(deck.pos){
@@ -976,6 +999,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(post)set('use','<button data-nav="work">'+post+'</button>')
    set('tips',pad.on?cap('LS')+' Move · '+cap('L3')+' Run · '+cap('X')+' Use station':'WASD Move · Shift Run · E Use station · C Jobs')
   }
+  if(!aim&&!close&&railReady(g.p)&&!pad.on)set('tips',deck.pos?'K  Fish at the rail   ·   Shift K  Ask for the helm':'K  Fish over the rail   ·   Space  Raise anchor')
   ui.classList.toggle('nv-walking',!!deck.pos)
   map.draw(get('dial'),s,g,true)
   if(s.hitAt&&s.hitAt!==felt){if(felt!==undefined)pad.rumble(1,.8,300);felt=s.hitAt}
@@ -1000,7 +1024,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(role==='bail')job+=' · '+Math.ceil(s.flood||0)+' to pump'
   if(role==='mend')job+=s.repair?' · '+Math.ceil(s.repair/2)+' s':me?'':pad.on?' · D-pad right':' · R'
-  return helmLine({me,job,at:name(at),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
+  return helmLine({me,job,anchor:ownsRail(g.p),at:name(at),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
  }
  // She only ever says one thing, and she is usually right.
  let hushed=0,felt=0,stuck=false
@@ -1054,7 +1078,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const yaw=local.yaw+(deck.job==='left'?-pi/2:deck.job==='right'?pi/2:0)
    aim={source:'post',yaw,wanted:yaw,range:110,zoom:1,close:1};focus=null;ui.classList.add('nv-aim')
   }
-  controls(dt)
+  // The same trigger casts the line and fires guns. Never let a
+  // release or a held trigger on the way back operate a cannon.
+  if(g.angling.rail){rodWasOut=true;guns.hide()}
+  else if(rodWasOut){
+   rodWasOut=pad.on&&[0,1,2,3,4,5,6,7,9].some(i=>pad.down(i))
+   nextHud=0
+  }else controls(dt)
   if(!enabled||suspended)return {...s,yard:true}
   const yard=!s.active,pier=yard&&(port(departure)||port(s.port)||chart.ports[0]),q=yard?{...s,...draft,...positionOf(pier),yard:true,examine:inspect!==0}:s
   const h=specs(q)
@@ -1074,7 +1104,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const train=track?wrap(bearing(q,track)-q.yaw):null
    if(mark.deep){mark.model.root.position.y+=mark.deep;mark.deep=0}
    const fray=s.board?.how==='marines'&&!s.board.foot
-   mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&travel===1,g.day,g.w.time,shipCompany(g,q));mark.q=q
+   mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail),g.day,g.w.time,shipCompany(g,q));mark.q=q
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
    // Everybody in the water. She fills, leans the way she was hit, and goes by the stern.
    const lost=q.hp<=0&&q.lost;if(!lost){mark.sink=0;mark.gone=0}
@@ -1107,7 +1137,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     root.rotation.x+=dt*.17;root.rotation.z-=dt*u*.63
    }else{m.model.dispose();marks.delete(k)}
   }
-  if(page==='helm')hud(local,h,ships,effects.labels)
+  if(page==='helm'&&!g.angling.rail)hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
   else if(page==='map'){const canvas=get('map');canvas.frame={left:76,top:0,bottom:18};map.draw(canvas,s,g,false,selected,routePreview,hover);chartCard(canvas)}
   snap=false

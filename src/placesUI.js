@@ -102,7 +102,7 @@ export function makeAnnouncer(g){
  function update(){
   // The lake can introduce itself when nobody is trying to kill you, or beat
   // you to the next buoy.
-  const busy=g.fight||g.aim||Object.values(g.w?.province?.tracks||{}).some(e=>e.warn&&e.target===g.p?.id)||g.halls?.free||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
+  const busy=g.angling?.active||g.fight||g.aim||Object.values(g.w?.province?.tracks||{}).some(e=>e.warn&&e.target===g.p?.id)||g.halls?.free||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
   if(pressing>0)queue.unshift(...queue.splice(pressing,1))
   if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
   visit()

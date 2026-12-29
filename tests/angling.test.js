@@ -1,3 +1,6 @@
+import {hulls,vessel} from '../shared/navy.js'
+import {hullPlan} from '../shared/hullDeck.js'
+import {railSpot} from '../shared/railFishing.js'
 import {newPockets} from '../server/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -261,4 +264,107 @@ test('fish run to the lengths and weights they really run to here',()=>{
  const rng=seeded(5),mean=id=>{let n=0,t=0;for(let i=0;i<40000&&n<250;i++){const f=specimen({x:22,z:14+i%90,depth:species[id].depth,light:species[id].light==='night'?'Night':'Dusk'},species[id].bait.indexOf(1),false,rng);if(f.id===id){n++;t+=f.cm}}return t/n}
  for(const [id,lo,hi] of [['perch',19,26],['walleye',38,50],['cisco',27,36],['bass',29,40]]){const m=mean(id);assert.ok(m>lo&&m<hi,id+' averages '+m)}
  for(const s of Object.values(species))assert.ok(s.latin&&s.min<s.max&&s.bait.length===4&&Math.max(...s.bait)===1,s.name)
+})
+
+function anchored(hull='swift'){
+ const game=lake(),{p,input,tick}=game
+ p.travel=null
+ const ship=p.ship=vessel(p.id,{id:'west',x:-21800,z:900,yaw:.4},hull)
+ ship.active=true
+ const over=(side=1)=>{
+  input('wind',{side,lure:0})
+  tick(8)
+  input('cast',{held:.8,yaw:ship.yaw+side*Math.PI/2,x:0,y:700,z:0,depth:1000})
+  assert.equal(p.fishing?.phase,'flight')
+ }
+ return {...game,ship,over}
+}
+
+test('both rails of every hull reach real fishing water, from a walkable deck spot',()=>{
+ for(const hull of Object.keys(hulls)){
+  const {ship,p,over,input}=anchored(hull)
+  for(const side of [-1,1]){
+   const q=railSpot(p,side),at=q.rail
+   assert.ok(hullPlan(hull).free(at.x,at.z,at.y),hull)
+   assert.equal(Math.sign(at.x),side)
+   over(side)
+   const f=p.fishing,lane=castLane(atlas,q,0)
+   const expected=spot(atlas,q,lane,charge(.8),.8)
+   for(const k of ['x','z','distance','depth','zone','place'])assert.equal(f[k],expected[k],hull+' '+k)
+   assert.ok(Math.hypot(f.x-ship.x,f.z-ship.z)>hullPlan(hull).B*.5)
+   input('stop')
+  }
+ }
+})
+
+test('a full cast, strike, fight and landing at anchor use the usual creel and rewards',()=>{
+ const {p,over,input,fight,reel}=anchored()
+ over(-1);fight();reel();input('net')
+ assert.equal(p.angling.landed,1)
+ assert.ok(p.angling.catch)
+ input('harvest',{choice:'release'})
+ assert.equal(p.angling.released,1)
+})
+
+test('a raised anchor, boarding party or new crewmate cancels the line before the next action',()=>{
+ for(const what of ['anchor','board','friend','sink','wheel']){
+  const {p,ship,join,over,until,input,world,tick}=anchored()
+  over();until('wait')
+  if(what==='anchor')ship.anchor=false
+  if(what==='board')ship.board={enemy:12}
+  if(what==='sink')ship.hp=0
+  if(what==='friend'||what==='wheel'){
+   const mate=join(2)
+   Object.assign(mate,{ship,travel:null,mate:p.id})
+   if(what==='wheel'){world.helms=new Map();ship.wheel=2}
+  }
+  if(what==='anchor'||what==='friend')input('tug')
+  else tick()
+  assert.equal(p.fishing,null,what)
+  assert.equal(world.lines.size,0)
+ }
+})
+
+test('no cast across the deck, at speed, from a guest ship, a station or a false rail',()=>{
+ const {p,input,ship,tick,world,join}=anchored()
+ for(const change of [{speed:.6},{anchor:false},{board:{}},{stations:{trim:p.id}},{id:9},{active:false},{pilotage:{}}]){
+  p.ship={...ship,...change};input('wind',{lure:0,side:1})
+  assert.equal(p.fishing,null)
+ }
+ p.ship=ship
+ for(const side of [null,undefined,0,2,'1']){input('wind',{lure:0,side});assert.equal(p.fishing,null)}
+ for(const yaw of [NaN,ship.yaw,ship.yaw-Math.PI/2]){
+  input('wind',{lure:0,side:1});tick(8);input('cast',{yaw})
+  assert.equal(p.fishing.phase,'lost')
+  input('stop')
+ }
+ const mate=join(2)
+ Object.assign(mate,{ship,travel:null,mate:p.id});ship.wheel=mate.id
+ const c={deck:{ship:ship.id,hull:ship.hull,x:0,y:1.4,z:0}}
+ world.helms=new Map([[p.id,c]])
+ input('wind',{side:1,lure:0});assert.equal(p.fishing,null)
+ const rail=railSpot(p,-1)
+ Object.assign(c.deck,rail.rail)
+ input('wind',{side:1,lure:0});tick(8);input('cast',{yaw:rail.yaw})
+ assert.equal(p.fishing.phase,'flight')
+ assert.ok(p.fishing.rail.x<0)
+ tick(2);assert.equal(p.fishing.phase,'flight')
+ c.deck.x=0;tick()
+ assert.equal(p.fishing,null)
+})
+
+test('a moored captain must walk to an actual rail and stay there',()=>{
+ const {p,ship,input,tick}=anchored()
+ const at=railSpot(p,1)
+ ship.active=false
+ p.travel={x:ship.x,y:at.y,z:ship.z,aboard:true}
+ input('wind',{side:1,lure:0})
+ assert.equal(p.fishing,null)
+ p.travel={x:at.x,z:at.z,y:at.y,yaw:at.out,aboard:true}
+ input('wind',{side:-1,lure:0})
+ tick(7);input('cast',{held:.7,yaw:at.out})
+ assert.equal(p.fishing.phase,'flight')
+ assert.ok(p.fishing.rail.x>0)
+ p.travel.aboard=false;tick()
+ assert.equal(p.fishing,null)
 })

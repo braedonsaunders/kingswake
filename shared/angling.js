@@ -52,7 +52,7 @@ export function sunlight(time){
 }
 export const cupLength=300
 export function canStand(q){
- return !!q&&!q.swim&&(!!q.row||q.y>=-.45)&&!(q.lift>.02)
+ return !!q&&!q.swim&&!q.deck&&!q.ride&&!q.gang&&(!!q.row||q.y>=-.45)&&!(q.lift>.02)
 }
 // Don't cast through a headland or into a dry hole. At harbour piers
 // consult the walking surface too. A bare atlas only covers the lake bed.
@@ -70,6 +70,9 @@ export function openWater(t,x,z,hole=false){
  return t.floor(x,0,z)<-.45
 }
 export function castLane(t,q,level,yaw=q.yaw){
+ // Keep the float on the water side of the rail, even at minimum power.
+ const outward=q.rail?Math.cos(yaw-q.out):1
+ if(outward<.57)return null
  const dx=Math.sin(yaw),dz=-Math.cos(yaw),max=ranks[level].reach
  // A hole keeps the line vertical. Keep the same timing game for how
  // gently the bait enters the water, without casting across the sheet.
@@ -82,7 +85,7 @@ export function castLane(t,q,level,yaw=q.yaw){
   const d=i*.5,x=q.x+dx*d,z=q.z+dz*d
   // Over the reeds and the shallows is still fishing.
   if(!min&&d>15)break
-  if(d>=2&&openWater(t,x,z)&&q.y-waterLevel(t,x,z)<7){
+  if(d>=2&&d*outward>=1.55&&openWater(t,x,z)&&q.y-waterLevel(t,x,z)<7){
    if(!min)min=d
    end=d
   }else if(min)break
