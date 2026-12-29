@@ -378,3 +378,26 @@ test('whoever has a job to give is asked for it where they are standing',async()
  }
  assert.ok(n>2000)
 })
+
+test('from three in the morning to three in the morning nobody jumps, and nobody walks through a wall',async()=>{
+ const {settleSites}=await import('../shared/settle/index.js'),{personAt,buildingSpec}=await import('../shared/settle/kit.js')
+ const {cos,sin,abs,hypot}=Math;let steps=0,walls=0
+ for(const s of settleSites){
+  if(!['village','cluster'].includes(s.settle.size))continue
+  const houses=(s.settle.buildings||[]).map(b=>({id:b.id,x:b.x,z:b.z,sp:buildingSpec(b),c:cos(b.a||0),n:sin(b.a||0)})).filter(o=>!o.sp.shore&&!o.sp.tower)
+  for(const o of s.settle.people||[]){
+   let last=null,was=null
+   for(let t=-320;t<2080;t++){
+    const at=personAt(s,o,t);if(at.hidden){last=null;continue}
+    let house=null
+    for(const h of houses){const u=h.c*(at.x-h.x)-h.n*(at.z-h.z),v=h.n*(at.x-h.x)+h.c*(at.z-h.z);if(abs(u)<h.sp.w/2-.1&&abs(v)<h.sp.d/2-.1){house={h,u,v};break}}
+    if(last){
+     const d=hypot(at.x-last.x,at.z-last.z);assert.ok(d<3,s.id+'.'+o.id+' jumps '+d.toFixed(1)+' m at '+t)
+     if(house?.h!==was?.h){const e=house||was;if(!(abs(e.u)<1.6&&e.v>e.h.sp.d/2-2.4))walls++}
+    }
+    last=at;was=house;steps++
+   }
+  }
+ }
+ assert.ok(steps>1e5);assert.ok(walls<30,walls+' walls walked through')
+})

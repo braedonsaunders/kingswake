@@ -209,8 +209,85 @@ function nearestPathNode(g,x,z){
  return best>=0?{i:best,d:bd}:null
 }
 
-// Waypoints between two local points, preferring settlement paths when sensible.
+// Where the houses stand, and the ways round them: their corners, a step out
+// from the wall, and the ends of the paths, each joined to all it can see.
+function houseBoxes(site){
+ return site._boxes??=(site.settle?.buildings||[]).map(b=>({b,sp:buildingSpec(b)})).filter(o=>!o.sp.shore&&!o.sp.tower).map(({b,sp})=>{
+  const c=cos(b.a||0),n=sin(b.a||0),porch=sp.porch||0
+  return {id:b.id,x:b.x+n*porch/2,z:b.z+c*porch/2,c,n,w:sp.w/2,d:(sp.d+porch)/2,front:sp.d/2+porch/2+1.05}
+ })
+}
+const within=(o,x,z,pad)=>abs(o.c*(x-o.x)-o.n*(z-o.z))<o.w+pad&&abs(o.n*(x-o.x)+o.c*(z-o.z))<o.d+pad
+function crosses(o,ax,az,bx,bz,pad){
+ const u0=o.c*(ax-o.x)-o.n*(az-o.z),v0=o.n*(ax-o.x)+o.c*(az-o.z),du=o.c*(bx-ax)-o.n*(bz-az),dv=o.n*(bx-ax)+o.c*(bz-az)
+ let lo=0,hi=1
+ for(const [p,d,h] of [[u0,du,o.w+pad],[v0,dv,o.d+pad]]){
+  if(abs(d)<1e-9){if(abs(p)>=h)return false;continue}
+  const t0=(-h-p)/d,t1=(h-p)/d;lo=max(lo,min(t0,t1));hi=min(hi,max(t0,t1));if(lo>=hi)return false
+ }
+ return true
+}
+// Somebody leaning on a wall is closer to it than anyone walks.
+function openWay(site,ax,az,bx,bz){
+ for(const o of houseBoxes(site))if(crosses(o,ax,az,bx,bz,within(o,ax,az,.3)||within(o,bx,bz,.3)?-.05:.3))return false
+ return true
+}
+function roundabout(site,ax,az,bx,bz){
+ const boxes=houseBoxes(site)
+ const g=site._round??=(()=>{
+  const nodes=[]
+  const add=(x,z)=>{if(!boxes.some(o=>within(o,x,z,.4)))nodes.push([x,z])}
+  for(const [x,z] of pathGraph(site).nodes)add(x,z)
+  for(const o of boxes)for(const u of [-1,1])for(const v of [-1,1]){const x=u*(o.w+.8),z=v*(o.d+.8);add(o.x+o.c*x+o.n*z,o.z-o.n*x+o.c*z)}
+  const edges=nodes.map(()=>[])
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+   const [x,z]=nodes[i],[u,v]=nodes[j],d=hypot(u-x,v-z)
+   if(d<60&&openWay(site,x,z,u,v)){edges[i].push([j,d]);edges[j].push([i,d])}
+  }
+  return {nodes,edges}
+ })()
+ const n=g.nodes.length,dist=new Float64Array(n).fill(1e9),prev=new Int32Array(n).fill(-1),done=new Uint8Array(n)
+ for(let i=0;i<n;i++)if(openWay(site,ax,az,g.nodes[i][0],g.nodes[i][1]))dist[i]=hypot(g.nodes[i][0]-ax,g.nodes[i][1]-az)
+ let last=-1,total=1e9
+ for(;;){
+  let u=-1,best=total
+  for(let i=0;i<n;i++)if(!done[i]&&dist[i]<best){best=dist[i];u=i}
+  if(u<0)break
+  done[u]=1
+  const [x,z]=g.nodes[u],rest=hypot(bx-x,bz-z)
+  if(best+rest<total&&openWay(site,x,z,bx,bz)){total=best+rest;last=u}
+  for(const [v,w] of g.edges[u])if(best+w<dist[v]){dist[v]=best+w;prev[v]=u}
+ }
+ if(last<0)return null
+ const out=[];for(let u=last;u>=0;u=prev[u])out.push(g.nodes[u])
+ return out.reverse()
+}
+// The way somebody takes on foot: along the paths, out at their own door, in at
+// the other, and round whatever house stands between.
 export function routePoints(site,a,b){
+ const cache=site._ways??=new Map(),key=a.x+','+a.z+','+b.x+','+b.z
+ let way=cache.get(key)
+ if(!way){
+  if(cache.size>600)cache.clear()
+  const door=q=>{const o=houseBoxes(site).find(o=>within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front}}
+  const out=door(a),into=door(b)
+  if(out&&into&&out.o===into.o)way=[[a.x,a.z],[b.x,b.z]]
+  else{
+   const s=out||a,t=into||b
+   way=alongPaths(site,s,t)
+   if(way.some((p,i)=>i&&!openWay(site,way[i-1][0],way[i-1][1],p[0],p[1]))){
+    const round=openWay(site,s.x,s.z,t.x,t.z)?[]:roundabout(site,s.x,s.z,t.x,t.z)
+    if(round)way=[[s.x,s.z],...round,[t.x,t.z]]
+   }
+   if(out)way=[[a.x,a.z],...way]
+   if(into)way=[...way,[b.x,b.z]]
+  }
+  cache.set(key,way)
+ }
+ return way
+}
+// Waypoints between two local points, preferring settlement paths when sensible.
+function alongPaths(site,a,b){
  const direct=hypot(b.x-a.x,b.z-a.z)
  if(direct<2.5)return [[a.x,a.z],[b.x,b.z]]
  const g=pathGraph(site)
@@ -241,7 +318,7 @@ export function routePoints(site,a,b){
  return [[a.x,a.z],[b.x,b.z]]
 }
 
-function samplePolyline(pts,travel){
+export function samplePolyline(pts,travel){
  let len=0
  for(let i=1;i<pts.length;i++)len+=hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
  if(len<.05)return {x:pts[0][0],z:pts[0][1],a:0,len:0}
@@ -591,7 +668,7 @@ function stationSpot(site,person,target,hour,wet){
  const b=buildings.find(o=>o.id===id)
  if(b){
   const sp=buildingSpec(b),by=b._y||0,a=b.a||0
-  const sleeping=target==='home'&&(hour>=21||hour<5.5)
+  const sleeping=(target==='home'||id===person.home)&&(hour>=21||hour<5.5)
   if(sp.open&&!sp.tower){
    // Spread multiple people inside an open building so nobody stacks on the same spot.
    const idx=max(0,(place.people||[]).findIndex(o=>o.id===person.id))
@@ -630,20 +707,14 @@ function shelterTarget(site,person){
  return open?open.id:null
 }
 
-// Where a villager is right now, walking smoothly along paths between day stations.
-export function personAt(site,person,time=600,weather){
- const hour=hourOf(time),day=person.day,night=hour>=21||hour<5.5
- const w=weather??weatherAt(time,site.x,site.z)
- const wet=(w.rain||0)>.45||(w.storm||0)>.55
- if(!day?.length){
-  const s=stationSpot(site,person,'home',hour,wet)
-  return {...s,moving:false,act:'',pose:undefined,tool:null}
- }
+// What somebody means to do at this hour, and the spot where it is done.
+function intention(site,person,hour,wet){
+ const day=person.day
+ if(!day?.length)return {spot:stationSpot(site,person,'home',hour,wet),act:'',pose:undefined,tool:null,shelter:false}
  const sorted=[...day].sort((a,b)=>a[0]-b[0])
  let idx=sorted.length-1
  for(let i=0;i<sorted.length;i++)if(sorted[i][0]<=hour)idx=i
- const cur=sorted[idx],prev=sorted[(idx-1+sorted.length)%sorted.length]
- const [,target,act='']=cur
+ const [,target,act='']=sorted[idx]
  // Shelter indoors during rain/storm if scheduled outdoors.
  const rawSpot=stationSpot(site,person,target,hour,false)
  // Guarantee ~1/3 of residents are outdoors on the main street / in talking pairs by day.
@@ -684,55 +755,91 @@ export function personAt(site,person,time=600,weather){
  const baseAct=streetPick?streetPick.act:(shelter?'shelters from the storm':act)
  const pose=streetPick?streetPick.pose:(shelter?'sit':poseOf(baseAct))
  const tool=streetPick?toolOf(baseAct,pose):(shelter?null:toolOf(baseAct,pose))
+ return {spot,act:baseAct,pose,tool,shelter}
+}
 
- // Smooth transition along settlement paths when moving from previous station to current.
- if(!shelter&&sorted.length>1&&prev[1]!==target){
-  const elapsed=((hour-cur[0]+24)%24)*100 // world seconds since station began
-  const prevHour=(cur[0]-.05+24)%24
-  const fromSpot=stationSpot(site,person,prev[1],prevHour,false)
-  const pts=routePoints(site,fromSpot,spot)
-  let total=0
-  for(let i=1;i<pts.length;i++)total+=hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
-  const walkSpeed=1.22,walkDur=total/walkSpeed
-  if(total>1.2&&elapsed>=0&&elapsed<walkDur){
-   const step=samplePolyline(pts,elapsed*walkSpeed)
-   return {
-    x:step.x,z:step.z,y:site._ground?.(step.x,step.z)??spot.y,a:step.a,
-    indoors:false,hidden:false,moving:true,building:spot.building,
-    act:'walking',pose:undefined,tool:night?'lantern':null
-   }
-  }
+// It is wet from the first good soaking until it has properly eased off, so
+// that nobody runs in and out with every drop.
+function wetSpells(site,start){
+ const out=[];let wet=false
+ for(let t=start;t<start+2400;t+=20){
+  const w=weatherAt(t,site.x,site.z),r=w.rain||0,st=w.storm||0,now=wet?r>.3||st>.4:r>.45||st>.55
+  if(now!==wet||t===start){wet=now;out.push([t,wet])}
  }
+ return out
+}
 
- // Gentle deterministic mid-shift stroll along the nearest path for outdoor folk
- // so a village feels lived-in even between scheduled hour changes.
- if(!shelter&&!spot.indoors&&!spot.hidden&&!spot.pair&&!['sit','fiddle','lute','sing','read','angle'].includes(pose)){
+// One day of one person, from three in the morning, as a string of walks that
+// each begin where the one before had got to. Whatever changes their mind, they
+// go there on foot. Everybody works it out from the lake's clock alone, so it
+// comes out the same for whoever is looking.
+const dawn=300-620
+function dayOf(site,person,n,weather){
+ const start=n*2400+dawn,given=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
+ const book=site._days&&site._days.ground===site._ground?site._days:site._days={ground:site._ground,plans:new Map(),wet:new Map()}
+ const key=person.id+'|'+n+(weather?given?'|w':'|d':'')
+ const kept=book.plans.get(key)
+ if(kept)return kept
+ if(book.plans.size>240){book.plans.clear();book.wet.clear()}
+ if(!weather&&!book.wet.has(n))book.wet.set(n,wetSpells(site,start))
+ const spells=weather?[[start,given]]:book.wet.get(n),wetAt=t=>{let w=spells[0][1];for(const [at,v] of spells)if(at<=t+.001)w=v;return w}
+ const turns=new Set([5.5,7,19,21]);for(let h=4;h<27;h+=2)turns.add(h%24)
+ for(const o of site.settle?.people||[])for(const d of o.day||[])turns.add(d[0])
+ const times=[...[...turns].map(h=>start+((h-3+24)%24)*100),...spells.map(o=>o[0])].filter(t=>t>start).sort((a,b)=>a-b)
+ const mean=t=>intention(site,person,hourOf(t+.02),wetAt(t)),sign=o=>[o.spot.x.toFixed(2),o.spot.z.toFixed(2),!!o.spot.hidden,o.act,o.shelter].join()
+ let to=mean(start),mark=sign(to)
+ const legs=[{t:start,way:[[to.spot.x,to.spot.z],[to.spot.x,to.spot.z]],len:0,speed:1,to,arrive:start}]
+ for(const t of times){
+  const next=mean(t),m=sign(next)
+  if(m===mark)continue
+  const at=legAt(site,person,legs[legs.length-1],t),way=routePoints(site,{x:at.x,z:at.z},next.spot)
+  let len=0;for(let i=1;i<way.length;i++)len+=hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1])
+  const speed=next.shelter?2.1:1.22
+  if(len<.3)len=0
+  legs.push({t,way,len,speed,to:next,arrive:t+len/speed});mark=m
+ }
+ book.plans.set(key,legs)
+ return legs
+}
+
+// How far they have got with it, and once there, what they are doing.
+function legAt(site,person,leg,time){
+ const hour=hourOf(time),night=hour>=21||hour<5.5,{spot,act,pose,tool,shelter}=leg.to
+ const ground=(x,z)=>site._ground?.(x,z)??spot.y
+ if(time<leg.arrive){
+  const step=samplePolyline(leg.way,(time-leg.t)*leg.speed)
+  return {x:step.x,z:step.z,y:ground(step.x,step.z),a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null}
+ }
+ // Outdoor folk take a turn along the nearest path now and then, so a village
+ // is lived in between the hours too.
+ if(person.day?.length&&!shelter&&!spot.indoors&&!spot.hidden&&!spot.pair&&!['sit','fiddle','lute','sing','read','angle'].includes(pose)){
   const g=pathGraph(site),near=g.nodes.length>=2?nearestPathNode(g,spot.x,spot.z):null
   if(near&&near.d<11&&g.edges[near.i].length){
-   const pSeed=seedOf((site.id||'')+'.'+person.id)
-   const period=58+(pSeed%19),phase=((time+pSeed*7)%period+period)%period
-   const edge=g.edges[near.i][pSeed%g.edges[near.i].length]
-   const a=g.nodes[near.i],b=g.nodes[edge[0]],dx=b[0]-a[0],dz=b[1]-a[1],L=hypot(dx,dz)
-   if(L>2){
-    const reach=min(L,5.5+(pSeed%4))
-    const goal={x:a[0]+dx/L*reach,z:a[1]+dz/L*reach}
-    const leg=hypot(goal.x-spot.x,goal.z-spot.z),walkT=leg/1.15,pauseT=3.2
-    if(leg>1.8&&phase<walkT*2+pauseT){
-     if(phase<walkT){
-      const u=phase/walkT,x=spot.x+(goal.x-spot.x)*u,z=spot.z+(goal.z-spot.z)*u
-      return {x,z,y:site._ground?.(x,z)??spot.y,a:atan2(goal.x-spot.x,goal.z-spot.z),indoors:false,hidden:false,moving:true,building:spot.building,act:'errand',pose:undefined,tool:night?'lantern':null}
-     }
-     if(phase<walkT+pauseT){
-      return {x:goal.x,z:goal.z,y:site._ground?.(goal.x,goal.z)??spot.y,a:atan2(goal.x-spot.x,goal.z-spot.z),indoors:false,hidden:false,moving:false,building:spot.building,act:baseAct,pose:'gaze',tool:null}
-     }
-     const u=(phase-walkT-pauseT)/walkT,x=goal.x+(spot.x-goal.x)*u,z=goal.z+(spot.z-goal.z)*u
-     return {x,z,y:site._ground?.(x,z)??spot.y,a:atan2(spot.x-goal.x,spot.z-goal.z),indoors:false,hidden:false,moving:true,building:spot.building,act:'errand',pose:undefined,tool:night?'lantern':null}
+   const seed=seedOf((site.id||'')+'.'+person.id),period=58+(seed%19),since=time-leg.arrive-9-(seed%23)
+   const edge=g.edges[near.i][seed%g.edges[near.i].length],a=g.nodes[near.i],b=g.nodes[edge[0]],dx=b[0]-a[0],dz=b[1]-a[1],L=hypot(dx,dz)
+   const reach=min(L,5.5+(seed%4)),goal={x:a[0]+dx/L*reach,z:a[1]+dz/L*reach}
+   // Paths are drawn from house to house. A stroll stays out of doors.
+   if(L>2&&since>0&&!houseBoxes(site).some(o=>within(o,goal.x,goal.z,.3))){
+    const phase=since%period
+    const way=routePoints(site,spot,goal);let len=0;for(let i=1;i<way.length;i++)len+=hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1])
+    const walk=len/1.15,pause=3.2
+    if(len>1.8&&len<16&&phase<walk*2+pause){
+     const back=phase>=walk+pause,still=!back&&phase>=walk
+     const step=samplePolyline(way,back?len-(phase-walk-pause)*1.15:min(len,phase*1.15)),y=ground(step.x,step.z)
+     if(still)return {x:step.x,z:step.z,y,a:step.a,indoors:false,hidden:false,moving:false,building:spot.building,act,pose:'gaze',tool}
+     return {x:step.x,z:step.z,y,a:step.a+(back?PI:0),indoors:false,hidden:false,moving:true,building:spot.building,act:'errand',pose:undefined,tool:night?'lantern':null}
     }
    }
   }
  }
+ return {...spot,moving:false,act,pose,tool}
+}
 
- return {...spot,moving:false,act:baseAct,pose,tool}
+// Where a villager is right now.
+export function personAt(site,person,time=600,weather){
+ const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
+ let leg=legs[0];for(const o of legs)if(o.t<=time)leg=o;else break
+ return legAt(site,person,leg,time)
 }
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.

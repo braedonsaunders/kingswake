@@ -1,8 +1,8 @@
-import {personAt,buildingSpec} from './settle/kit.js'
+import {personAt,buildingSpec,routePoints,samplePolyline} from './settle/kit.js'
 import {from} from './plan.js'
 import {streetTime,stopped} from './rounds.js'
 import {reactionAt} from './citizens.js'
-const {hypot,atan2,min,max,PI}=Math
+const {hypot,min,max,PI}=Math
 
 // Village coordinates. At the report of a gun even a late observer can
 // reconstruct the person's starting point and their route to the door.
@@ -22,10 +22,10 @@ export function villager(s,p,w){
   const out={...start,panic:true,tool:null,moving:false,pose:age<.85?'gaze':age<14?'surrender':'watch'}
   if(spec&&!spec.open&&!start.indoors){
    const door=from({x:b.x,z:b.z,a:b.a||0},0,spec.d/2+spec.porch+1.05)
-   const dx=door.x-start.x,dz=door.z-start.z,length=hypot(dx,dz)||.01
-   const k=min(1,max(0,age-.85)*3.1/length,max(0,26-age)*1.6/length)
-   out.x+=dx*k;out.z+=dz*k
-   out.moving=k>0&&k<1;out.a=atan2(dx,dz)+(age>14?PI:0)
+   const way=routePoints(s,start,door);let length=.01;for(let i=1;i<way.length;i++)length+=hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1])
+   const k=min(1,max(0,age-.85)*3.1/length,max(0,26-age)*1.6/length),step=samplePolyline(way,length*k)
+   out.x=step.x;out.z=step.z
+   out.moving=k>0&&k<1;out.a=(k>0?step.a:start.a)+(age>14?PI:0)
    if(k===1){out.hidden=true;out.building=b.id}
   }
   return out
