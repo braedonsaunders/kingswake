@@ -46,11 +46,13 @@ export function makeHail(g,{send,note,modal,resume,dialog}){
   if(m.news?.[0]==='~')setTimeout(()=>g.places?.hearsaid(m.news,'News from the '+craft[l.o.k].name),2600)
   else if(m.news){const s=siteById.get(m.news);if(s)setTimeout(()=>g.places?.say(s.talk,'“'+s.rumour+'”',{kind:'News from the '+craft[l.o.k].name,note:'J · Lake Book',time:9}),2600)}
   if(m.race){const q=me(),r=q&&[...races].sort((a,b)=>hypot(a.gates[0][0]-q.x,a.gates[0][1]-q.z)-hypot(b.gates[0][0]-q.x,b.gates[0][1]-q.z))[0];if(r)setTimeout(()=>note('The buoys are out  ·  '+r.name+'  ·  J'),2400)}
-  if(m.trade)open(l,m.text)
+  if(m.trade||m.merchant)open(l,m.text,m.merchant)
  }
- function open(l,text){deal={l,text};const show=()=>{dialog('hail');paint()};if(g.mode==='nav'){g.navPaused=true;g.aside(show)}else show()}
+ function open(l,text,merchant){deal={l,text,merchant};const show=()=>{dialog('hail');paint()};if(g.mode==='nav'){g.navPaused=true;g.aside(show)}else show()}
  function paint(){
-  const {l,text}=deal,p=boatPrices(l.o,barge(l.o));modal(craft[l.o.k].name[0].toUpperCase()+craft[l.o.k].name.slice(1),`<div class="letter talk">“${text}”</div>${rows(p,carried(g.p),(k,n)=>`data-ware="${k}/${n}"`)}<p class="lr-note"><span>${icon('gold')} <b>${floor(g.p.gold)}</b> crowns</span></p><button class="secondary" data-do="back">Cast off</button>`,'Over the side')
+  const {l,text}=deal,p=boatPrices(l.o,barge(l.o));modal(craft[l.o.k].name[0].toUpperCase()+craft[l.o.k].name.slice(1),`<div class="letter talk">“${text}”</div>${rows(p||{},carried(g.p),(k,n)=>`data-ware="${k}/${n}"`)}<p class="lr-note"><span>${icon('gold')} <b>${floor(g.p.gold)}</b> crowns</span></p>${deal.merchant?'<button class="secondary" id="take-freighter">Stop and board · Piracy</button><p class="lr-note">The crew will resist. You will be fined and lose standing.</p>':''}<button class="secondary" data-do="back">Cast off</button>`,'Over the side')
+  const take=document.getElementById('take-freighter')
+  if(take)take.onclick=()=>{resume();send('navy',{op:'seize',id:l.o.id,rev:g.p.ship.rev})}
   deal.key=key();document.getElementById('dialog').querySelector('.wares').onclick=e=>{const b=e.target.closest('[data-ware]');if(!b||b.disabled)return;const [what,n]=b.dataset.ware.split('/');send('swap',{what,n:+n,at:'boat',id:l.o.id})}
  }
  const key=()=>['wood','stone','ore','food','gold'].map(k=>floor(carried(g.p)[k])).join()

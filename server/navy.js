@@ -1,3 +1,7 @@
+import {merchant} from '../shared/afloat.js'
+import {boatById,whereAt,craft,day as seaDay} from '../shared/traffic.js'
+import {escapeTime} from '../shared/marine.js'
+import {reportCrime} from './reputation.js'
 import {hitsPier} from '../shared/pierStrike.js'
 import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
@@ -270,8 +274,27 @@ function yard(world,p,a){
 function hold(s){
  s.passage=false;s.anchor=true;s.oars=s.sail=0;s.pilot=false
 }
-function board(world,s){
- const e=nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
+// Replace the scheduled boat with a deck the captain can actually walk on.
+// Only one crew can have the lines and the other side cannot be hailed again.
+function seize(world,p,s,id){
+ const {w,atlas}=world,now=w.time,o=boatById(atlas,id)
+ if(!merchant(o)||s.aground||s.pilotage||s.hooks>now||p.hp<=0)return msg(world,s,'Cannot board this boat now.')
+ const all=w.province.damageAtSea??={},key='t'+id,d=all[key]
+ if(d?.seized||d?.plundered||d?.sunk!=null||d?.burn>now)return msg(world,s,'That ship is unavailable.')
+ const q=whereAt(o,escapeTime(d,now))
+ if(range(q,s)>grapple)return msg(world,s,'Come within '+grapple+' m to board.')
+ if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 9 knots to board.')
+ const c=craft[o.k],e=vessel(-++w.fleet.seq,q,o.k==='trader'?'trader':'scow')
+ Object.assign(e,{name:c.name,active:true,merchant:key,crew:c.crew,rig:0,company:1,struck:true})
+ if(d)e.hp=Math.max(1,Math.round(e.hp*(1-d.damage/d.max)))
+ const state=all[key]??={damage:0,max:Math.round(18+c.L*3.8),type:o.k,name:c.name,crew:c.crew,side:1,hit:now-90}
+ Object.assign(state,{seized:e.id,returns:now+seaDay})
+ w.fleet.enemies.push(e)
+ reportCrime(world,p,q,'piracy',9,2)
+ board(world,s,e)
+}
+function board(world,s,chosen){
+ const e=chosen||nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
  if(!e||range(e,s)>grapple)return msg(world,s,'Come within '+grapple+' m of a ship that is dead in the water')
  if(s.hooks>world.w.time)return msg(world,s,'Still clearing the hooks  ·  '+Math.ceil(s.hooks-world.w.time)+' s')
  if(e.lock)return msg(world,s,'Another crew has the lines')
@@ -346,7 +369,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','dock','tow','challenge'])
+const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -458,6 +481,7 @@ export function navyAction(world,p,a){
   case 'brace':
    if(!s.brace)s.brace=9
    break
+  case 'seize':return seize(world,p,s,a.id)
   case 'board':return board(world,s)
   case 'loot':return loot(world,s)
   case 'challenge':
@@ -551,6 +575,19 @@ export function defeat(w,e,killer,prize=false){
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
  fx(w,e,prize?'prize':'sink')
+ if(e.merchant){
+  const d=w.w.province.damageAtSea?.[e.merchant]
+  if(d){d.plundered=true;d.returns=w.w.time+seaDay}
+  if(killer?.id>0){
+   reportCrime(w,captain(w,killer),e,prize?'piracy':'sinking',prize?15:22,3)
+   if(prize){
+    const trader=e.hull==='trader'
+    award(w,captain(w,killer),trader?{cloth:8,tools:3,food:4}:{wood:18,grain:10})
+    msg(w,killer,trader?'Cargo taken · 8 cloth, 3 tools and 4 rations':'Cargo taken · 18 timber and 10 grain','haul')
+   }
+  }
+  return
+ }
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
@@ -746,6 +783,7 @@ function harbourGuns(w,players){
 }
 function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
+ if(e.merchant){e.hp=0;return}
  const s=nearest(e,targets.filter(p=>p.active&&!p.shroud&&!p.racing&&!(w.helms.get(p.id)?.calm>w.w.time))),now=w.w.time
  if(!s&&e.pie!==undefined&&!e.lock&&!boardable(e))return step(w,e,specs(e),keepStation(w,e))
  if(!s){

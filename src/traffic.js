@@ -152,7 +152,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   let nl=0;const near=[]
   for(const o of list){
    const d0=g.w?.province?.damageAtSea?.['t'+o.id]
-   if(d0?.sunk!=null&&time>d0.sunk+9){const l=live.get(o.id);if(l){strip(l);live.delete(o.id)}continue}
+   if(d0?.seized||d0?.plundered||d0?.sunk!=null&&time>d0.sunk+9){const l=live.get(o.id);if(l){strip(l);live.delete(o.id)}continue}
    const l=of(o);l.seen=t;l.damage=d0
    whereAt(o,escapeTime(d0,time),l.s)
    const s=l.s,c=craft[o.k]

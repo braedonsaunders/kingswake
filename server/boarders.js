@@ -90,7 +90,12 @@ export function thrownBack(world,p){
 }
 // What was in the captain's chest, for whoever has her.
 export function open(world,s,e,p,brought=false){
- e.chest=true;const n=inChest(e);splitPrize(world,s,n);say(world,s,'chest',{by:p?.id||0,n,log:sureOf(e),brought})
+ e.chest=true
+ if(e.merchant){
+  const d=world.w.province.damageAtSea?.[e.merchant]
+  if(d)d.plundered=true
+ }
+ const n=inChest(e);splitPrize(world,s,n);say(world,s,'chest',{by:p?.id||0,n,log:sureOf(e),brought})
 }
 export function boardersAction(world,p,a){
  if(a.op==='storm')return storm(world,p)

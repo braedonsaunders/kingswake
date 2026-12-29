@@ -1,7 +1,7 @@
 import {escapeTime,wreck} from '../shared/marine.js'
 import {reward as award,exchange} from './goods.js'
 import {boatById,whereAt,day} from '../shared/traffic.js'
-import {boatPrices,barge,hailRange,lines,lots,wareNames} from '../shared/afloat.js'
+import {merchant,boatPrices,barge,hailRange,lines,lots,wareNames} from '../shared/afloat.js'
 import {sites} from '../shared/sites.js'
 import {nextEcho} from '../shared/echoes.js'
 import {tell} from './places.js'
@@ -11,7 +11,7 @@ import {tell} from './places.js'
 const {hypot,floor}=Math
 const vessel=(world,p,id)=>{
  const o=boatById(world.atlas,id),q=p.travel||(p.ship?.active?p.ship:null);if(!o||!q||p.hp<=0)return null
- const d=wreck(world.w.province,'t'+id);if(d?.sunk!=null)return null
+ const d=wreck(world.w.province,'t'+id);if(d?.sunk!=null||d?.seized||d?.plundered)return null
  const s=whereAt(o,escapeTime(d,world.w.time));return hypot(s.x-q.x,s.z-q.z)<hailRange+45?{o,s,q}:null
 }
 export function hailAction(world,p,a){
@@ -30,6 +30,7 @@ export function hailAction(world,p,a){
   }
  }
  if(boatPrices(o,barge(o)))out.trade=true
+ if(merchant(o)&&!p.travel&&p.ship?.active)out.merchant=true
  if(k==='racer')out.race=true
  world.emit(out)
 }

@@ -18,7 +18,7 @@ export function trafficNear(world,q){
  const list=[],add=(key,s,type,c,extra={})=>{
   if(!s||hypot(q.x-s.x,q.z-s.z)>880)return
   const d=wreck(v,key)
-  if(d?.sunk!=null)return
+  if(d?.sunk!=null||d?.seized||d?.plundered)return
   list.push({key,type,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw,L:c.L,B:c.B,H:c.H||Math.min(4,.9+c.B*.45),name:c.name,crew:c.crew||0,leg:s.leg,...extra})
  }
  const boats=around(atlas,w.time,q.x,q.z,860)
@@ -119,6 +119,11 @@ export function tickWrecks(world){
  if(!all)return
  for(const k in all){
   const d=all[k]
+  if(d.seized){
+   if(w.fleet.enemies.some(e=>e.hp>0&&e.id===d.seized&&e.merchant===k))continue
+   delete d.seized
+   if(!d.plundered&&!d.damage){delete all[k];continue}
+  }
   if(d.returns<=w.time){delete all[k];continue}
   if(d.sunk!=null||!d.burn||world.alone)continue
   if(d.burn<=w.time){delete d.burn;continue}
