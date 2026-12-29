@@ -13,7 +13,7 @@ COPY public /dist
 RUN DIST=/dist node /press.mjs
 
 FROM deps AS game
-COPY index.html ./
+COPY index.html vite.config.mjs ./
 COPY tools/press.mjs tools/press.mjs
 COPY shared shared
 COPY src src
