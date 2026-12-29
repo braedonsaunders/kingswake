@@ -380,7 +380,9 @@ export function personAt(site,person,time=600,weather){
 }
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.
-function buildTalk(place,person){
+export function buildTalk(place,person){
+ const occ0=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
+ if(place._h&&!place._loaded&&!person.lines)return {name:person.name+(occ0?', '+occ0:''),voice:person.name,nodes:{},_slim:true}
  const L=person.lines||{},met='met.'+place.id+'.'+person.id
  const pick=a=>Array.isArray(a)?a[0]:a
  const hello=pick(L.hello)||'Good day.'
@@ -552,7 +554,7 @@ export function planPlace(place,{register=false}={}) {
  for(const f of finds){
   marks.push({
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
-   reach:2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.'
+   reach:2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
   })
  }
  // Expand beasts into individual entries for rendering.

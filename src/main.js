@@ -106,6 +106,7 @@ import {heed} from '../shared/tidings.js'
 import {makeAccount} from './account.js'
 import {inside} from './zoom.js'
 import {watchVersion} from './asset.js'
+import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
 const meter=frameMeter()
 
 const $=id=>document.getElementById(id)
@@ -163,8 +164,14 @@ g.note=note
 // Whether the hand is still on it.
 g.holding=()=>keys.has('KeyE')||pad.down('interact')
 // A person at a landmark. Their page changes with what you have done and seen.
-let gone=new Set(),hub=''
-function converse(site,mark,node){
+let gone=new Set(),hub='',talkReq=0
+async function converse(site,mark,node){
+ const req=++talkReq
+ if(mark.talk?._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded){
+  if(g.walker)g.parley.face(mark.face||dweller(site.id+'.'+mark.id))
+  try{await ensureSiteText(site)}catch{return}
+  if(req!==talkReq)return
+ }
  const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night),page=!node&&g.dealers?g.dealers.greet(site,mark,t.nodes[at]):t.nodes[at]
  if(!node||g.talking!==site.id+'.'+mark.id){gone=new Set();hub=node||at}
  let list=choices(site,mark,at,g.p,g.w,night),from=at
@@ -1428,7 +1435,7 @@ async function start(){
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
-   g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);localStorage.kwName=g.p.name
+   g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    await warmStone()

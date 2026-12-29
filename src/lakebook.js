@@ -23,6 +23,7 @@ import {culprits} from '../shared/pillory.js'
 import {cards} from '../shared/cards.js'
 import {rivals} from '../shared/rivals.js'
 import {echoes,awake,echoById,eras,listeners,hearsay} from '../shared/echoes.js'
+import {ensureEchoText,ensureSiteText} from './dialogueStream.js'
 import {mapTools,distanceLabel} from './navyChart.js'
 // How much of the glass the rail, an open list, the menu strip and the prompts take up.
 const RAIL=76,DRAWER=404,TOP=56,BOTTOM=52
@@ -298,6 +299,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  }
  function pick(key,center=true){
   chosen=read(key);peek=null
+  if(key[0]==='e'){const e=echoById.get(key.slice(2));if(e?._h&&!e._loaded)ensureEchoText(e).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
+  else if(key[0]==='s'){const s=sites.find(o=>o.id===key.slice(2));if(s?.settle?._h&&!s.settle._loaded||s?.land?._h&&!s.land._loaded)ensureSiteText(s).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
   if(center&&chosen?.x!==undefined&&tools){
    const zoom=chosen.resource?Math.min(85,22000/(chosen.length||200)):Math.max(tools.map.zoom,chosen.weight===3?3.2:5.2)
    glide=over(chosen,zoom)

@@ -9,6 +9,7 @@ import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
+import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
 
 // Raises the hand-built places as they come into range, a piece at a time.
 // A builder is a generator. It lays its stone into the Mason it is given and
@@ -18,7 +19,7 @@ export function makeSites(scene,chart,g,quality){
  // Three real lights follow the player from flame to flame. One that is no
  // longer among the brightest goes out before it is carried to the next.
  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})
- let first=true
+ let first=true,portScan=0
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
  const freeze=g=>{g.updateMatrix();g.matrixAutoUpdate=false;for(const m of g.children)if(m.isMesh){m.updateMatrix();m.matrixAutoUpdate=false}}
@@ -47,10 +48,12 @@ export function makeSites(scene,chart,g,quality){
   beacons(dt,camera.position)
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
   const lit=[]
+  if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
   for(const s of sites){
    if(s.gone)continue
    if((s.land||s.settle)&&Math.abs(s.x-x)>(s.settle?800:600)&&!live.has(s))continue
    const d=Math.hypot(s.x-x,s.z-z),far=range(s)
+   if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
    let entry=live.get(s)
    if(d>far){
     if(entry){entry.root.visible=false;if(d>far*1.25)drop(s,entry)}

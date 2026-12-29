@@ -8,8 +8,10 @@ import {settleSites} from '../shared/settle/index.js'
 import {makePerson} from './people.js'
 import {dressed,present} from './figures.js'
 import {likeness} from './visages.js'
+import {ensurePlaceById} from './dialogueStream.js'
+
 import {
- emptyJobs,getPlaces,allJobs,jobsForPerson,readJob,stepCost,stepTarget,
+ emptyJobs,getPlaces,allJobs,jobsForPerson,jobById,readJob,stepCost,stepTarget,
  locateJob,stepTask,guideLine,personMark,personSpot,resolvePerson,
  bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany
 } from '../shared/jobs.js'
@@ -93,7 +95,12 @@ export function createJobs(g,api){
    nodes:{first:{text,tail:gain?'Received  ·  '+gain:'',leave:'Continue',choices:[]}}}})
  }
 
- function showOffer(place,person,job,face,more){
+ async function showOffer(place,person,job,face,more){
+  if(job?._slim){
+   if(g.walker&&face)g.parley?.face(face)
+   try{await ensurePlaceById(place.id)}catch{return}
+   job=jobById(job.id)||job
+  }
   const site={id:place.id,name:place.name}
   const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
   const title=occ?person.name+', '+occ:person.name
@@ -121,7 +128,13 @@ export function createJobs(g,api){
    }})
  }
 
- function showStep(entry,face,more){
+ async function showStep(entry,face,more){
+  if(entry?.job?._slim){
+   if(g.walker&&face)g.parley?.face(face)
+   try{await ensurePlaceById(entry.job._place)}catch{return}
+   entry=readJob(entry.id,state())||entry
+   if(!entry?.step)return
+  }
   const {id,job,step}=entry,w=g.w,p=player()
   const spot=locateJob(entry,p,w?.time,w)
   const place=getPlaces().find(o=>o.id===job._place)||{id:job._place,name:spot.area||'Settlement'}

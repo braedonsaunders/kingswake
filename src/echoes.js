@@ -6,6 +6,7 @@ import {lathe} from './masonry.js'
 import {glowball} from './beacons.js'
 import {lineKey} from './soundbank.js'
 import {awake,echoById,eras,reach} from '../shared/echoes.js'
+import {ensureEchoText,prefetchEchoText} from './dialogueStream.js'
 import {isNight} from '../shared/talk.js'
 const {sin,cos,abs,min,max,hypot,exp,floor,atan2,PI}=Math
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -111,7 +112,9 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
    if(!g.walker)g.gaze={x:e.x,z:e.z,until:g.clock+4}
    else if(!g.soar?.on)turn={at:clock,to:atan2(e.x-g.walker.x,-(e.z-g.walker.z)),yaw:g.walker.yaw,pitch:g.walker.pitch}
   }
-  if(stage)go();else{load();const wait=setInterval(()=>{if(stage){clearInterval(wait);go()}},60)}
+  const ready=e._h&&!e._loaded?ensureEchoText(e).catch(()=>{}):Promise.resolve()
+  const start=()=>{ready.then(()=>go())}
+  if(stage)start();else{load();const wait=setInterval(()=>{if(stage){clearInterval(wait);start()}},60)}
  }
  function finish(early){
   const {m,e}=playing;playing=null;el.className='';document.body.classList.remove('echoing');g.gaze=null
@@ -143,6 +146,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
     const dx=abs(e.sx-c.x),dz=abs(e.sz-c.z);if(dx>700||dz>700){const o=marks.get(e.id);if(o)unmark(o);const v=shows.get(e.id);if(v)clear(v);continue}
     const d=hypot(e.sx-q.x,e.sz-q.z),D=away(e,q)
     if(d<640&&!marks.has(e.id))mark(e)
+    if(d<420||D<420)prefetchEchoText(e)
     if(D<260)load()
     if(D<(e.stand==='water'?150:84)&&stage&&!g.soar?.on)show(e)
     if(d<best){best=d;near=e}

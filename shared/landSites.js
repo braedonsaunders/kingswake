@@ -23,6 +23,30 @@ const replies={
  'a-hair-in-the-honey':'One pot, one lid, two pounds of honey. Under the total a paw has signed in full.',
  'moss-level':'DO NOT STEP OFF. On the other sole, ESPECIALLY HERE.'
 }
+export function buildLandTalk(t){
+ const p=t.people[0]
+ if(t._h&&!t._loaded&&!t.text)return {name:p?p.name+', '+p.trade:t.name,voice:p?.name,nodes:{},_slim:true}
+ const page=talk(t)
+ if(!t.big&&t.id==='elevens'){
+  const first=page.nodes.first
+  first.text+='<br><br>How many cars on one siding?'
+  first.choices.splice(1,0,{say:'All twenty-two.',to:'short'},{say:'Ten.',to:'short'})
+  page.nodes.short={text:'The tally will not balance. Split the train evenly.'}
+ }
+ return page
+}
+export function hydrateLandSite(s,d){
+ const t=s.land;if(!t||!d)return
+ t.text=d.text||'';s.line=t.text
+ const p=t.people[0]
+ if(p){if(d.say!=null)p.say=d.say;if(d.want!=null)p.want=d.want}
+ t._loaded=true
+ for(const m of s.marks){
+  if(m.id==='trail'){m.read=[s.name,t.text];delete m._slim}
+  else if(m.id==='look'||m.id==='keeper'){m.talk=buildLandTalk(t)}
+  else if(m.id==='ledger'&&p){m.read=[t.name,'<b>'+p.name+'</b> · '+p.trade+'<br><br>Wanted here: '+p.want+'.<br>'+t.action.label+'.'];delete m._slim}
+ }
+}
 function talk(t){
  const p=t.people[0],a=t.action,k=t.kind,to=destination.get(a.target)
  const choice={say:a.label,to:'done',cost:a.type==='work'?a.need:undefined,give:a.give,once:a.once,
@@ -52,7 +76,7 @@ function plan(t,i){
   // No building or find here. Read the published account from the trail.
   s.name+=' ◆'
   s.dirt=[];s.gate=null
-  s.marks.push({id:'trail',x:0,y:0,z:0,reach:4,label:t.action.label,read:[s.name,t.text]})
+  s.marks.push({id:'trail',x:0,y:0,z:0,reach:4,label:t.action.label,read:[s.name,t.text],...(t._h&&!t.text?{_slim:true}:{})})
   return s
  }
  if(!big){
@@ -61,14 +85,7 @@ function plan(t,i){
    s.solids.push(block(base,0,-.8,2.7,.12,1.52))
    for(const f of [-1,1])s.solids.push(block(base,1.31*f,0,.14,1.65,2.16),block(base,f*1.01,.78,.62,.12,1.36))
   }else s.solids.push(block(base,0,0,w,d,h))
-  const page=talk(t)
-  if(t.id==='elevens'){
-   const first=page.nodes.first
-   first.text+='<br><br>How many cars on one siding?'
-   first.choices.splice(1,0,{say:'All twenty-two.',to:'short'},{say:'Ten.',to:'short'})
-   page.nodes.short={text:'The tally will not balance. Split the train evenly.'}
-  }
-  s.marks.push({id:'look',x:0,y:0,z:d/2+.52,reach:2.7,label:'Inspect '+name,talk:page})
+  s.marks.push({id:'look',x:0,y:0,z:d/2+.52,reach:2.7,label:'Inspect '+name,talk:buildLandTalk(t)})
   return s
  }
  const lodge=t.action.type==='bed',shed=['yard','mill','camp','smithy','kiln','lime','shed','depot','brickworks'].includes(k)
@@ -95,9 +112,9 @@ function plan(t,i){
  if(s.awning)for(const f of [-1,1])s.solids.push(block(base,s.counter+f*1.64,3.6,.14,.14,2.8))
  const worker={id:'keeper',name:p.name,x:s.counter,z:2.78,y:0,a:0,as:hands.has(p.name.split(' ')[0])?['crone','goodwife','maid','deckhand'][seed%4]:shed?'smith':['elder','merchant','clerk','rover'][seed%4],dye,pose,turns:true,holds:k==='smithy'?[[-1,'hammer',0,-.14,0,0,.24,0,1.1]]:pose==='saw'?[[-1,'saw',0,-.1,0,0,.2,0,1]]:undefined}
  s.folk.push(worker)
- s.marks.push({id:'keeper',x:worker.x,z:worker.z,y:0,reach:3.3,label:'Talk to '+p.name,talk:talk(t)})
+ s.marks.push({id:'keeper',x:worker.x,z:worker.z,y:0,reach:3.3,label:'Talk to '+p.name,talk:buildLandTalk(t)})
  if(lodge)s.marks.push({id:'bunk',x:H.x-w/2+2,z:H.z,y:H.y,reach:1.8,label:'Rest here',talk:{name:'A clean bunk',nodes:{first:{text:'The sheets smell of wood smoke.',choices:[{say:'Sleep until morning.',bed:true,leave:true},{say:'Get up.',leave:true}]}}}})
- else s.marks.push({id:'ledger',x:H.x,z:H.z-d/2+1.6,y:H.y,reach:1.85,label:'Read the order book',read:[name,'<b>'+p.name+'</b> · '+p.trade+'<br><br>Wanted here: '+p.want+'.<br>'+t.action.label+'.']})
+ else s.marks.push({id:'ledger',x:H.x,z:H.z-d/2+1.6,y:H.y,reach:1.85,label:'Read the order book',read:[name,'<b>'+p.name+'</b> · '+p.trade+'<br><br>Wanted here: '+p.want+'.<br>'+t.action.label+'.'],...(t._h&&!t.text?{_slim:true}:{})})
  return s
 }
 export const landSites=landPlaces.map(plan)

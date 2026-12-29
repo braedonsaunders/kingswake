@@ -35,7 +35,8 @@ import {loadAtlas} from './atlas.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
-import {realmNPC,realmObjective} from '../shared/realm.js'
+import {realmNPC,realmObjective,isPort} from '../shared/realm.js'
+import {ensureSiteText,ensurePortText} from './dialogueStream.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -162,6 +163,8 @@ export async function crossing(g,view,api){
   g.talking=stall?null:role
   const town=!stall&&role&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
   if(i>=0)g.parley.face(g.towns.person(town.port.id,i)?.actor)
+  const need=new Set([town?.port?.id,g.p?.district,...Object.keys(g.p?.realm?.letters||{})].filter(k=>isPort(k)))
+  if(need.size)await Promise.all([...need].map(k=>ensurePortText(k).catch(()=>{})))
   dialog('realm')
   book.openRealm(g,api,role)
  }
@@ -194,10 +197,11 @@ export async function crossing(g,view,api){
  }
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
- function handle({site,mark}){
+ async function handle({site,mark}){
   if(site.small&&!site.way&&g.odd.use(site,mark))return
   if(site.settle&&mark.talk&&g.jobs?.talkPerson(site.id,mark.id,mark.face,()=>api.converse(site,mark)))return
   if(mark.talk)return api.converse(site,mark)
+  if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded)){try{await ensureSiteText(site)}catch{return}}
   // Something listened to is told while one stands there and hears it.
   if(mark.hear){
    const book=g.w.province.sites,[title,text,after]=mark.hear,still=after&&(mark.hush?silenced(book,mark.hush):hushed(book)),said=still?after:text

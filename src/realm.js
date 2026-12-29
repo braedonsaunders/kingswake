@@ -1,5 +1,6 @@
 import {pad} from './pad.js'
 import {asset} from './asset.js'
+import {ensurePortText} from './dialogueStream.js'
 import {harbourNotes,wares} from '../shared/market.js'
 import './realm.css'
 import {marketPage} from './marketBook.js'
@@ -10,7 +11,7 @@ import {
  towns,stories,houses,shores,ids,isPort,realmNPC,openRealmState,traveler,realmHelp,
  chapter,influence,disposition,rank,regard,sealCount,petition,missing,bundle,quote,sale,counter,
  nextLetter,objectiveFor,realmObjective,distanceKm,finished,rites,witnesses,succession,flotilla,postscripts,convoyStep,passage,mediation,resolution,
- supper,tables,tableAt,welcome,audienceLine
+ supper,tables,tableAt,welcome,audienceLine,realmHashes
 } from '../shared/realm.js'
 
 import {carried} from '../shared/goods.js'
@@ -156,6 +157,10 @@ function render(g,s,navigated){
  const w=g.w.realm?g.w:{...g.w,realm:openRealmState()},r=w.realm,p=g.p.realm?g.p:{...g.p,realm:traveler()},a=p.realm
  const {page,id}=s,land=isPort(id),town=towns[id]
  const fleet=convoyStep(r,p)
+ if(realmHashes){
+  const miss=[id,s.port,s.reply,s.table,fleet.target].filter(k=>isPort(k)&&realmHashes[k]&&!towns[k]?.petition)
+  if(miss.length)Promise.all(miss.map(k=>ensurePortText(k).catch(()=>{}))).then(()=>{if(s.root?.isConnected){s.signature='';render(g,s,true)}})
+ }
  const signature=JSON.stringify([r.rev,w.market?.[id],p.prices,p.ship.port,p.ship.active,p.ship.goods,carried(p),a,p.gear,p.skills,land&&petition(w,id,p),s.reply&&mediation(w,p,s.reply).why,
   g.players?.map(x=>[x.id,x.name,x.district,x.realm?.bale?.to])])
  if(!navigated&&s.signature===signature)return

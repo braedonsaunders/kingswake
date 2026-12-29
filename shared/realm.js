@@ -756,3 +756,15 @@ export function audienceLine(w,id){
  if(id==='rook'&&cleared(w,id))return 'I’ve read the report from the ridge. You took out that nest for a handful of crowns? I could find a place for you here.'
  return towns[id].petition
 }
+
+export const realmHashes=/*__KW_REALM__*/null
+export function hydrateRealmPort(id,d){
+ if(!d)return
+ const t=towns[id];if(t&&d.town)Object.assign(t,d.town)
+ const s=stories[id];if(s&&d.story){s.opening=d.story.opening;s.reply=d.story.reply;d.story.options?.forEach((o,i)=>{if(s.options[i])Object.assign(s.options[i],o)})}
+ const w=witnesses[id];if(w&&d.witness)Object.assign(w,d.witness)
+ const f=flotilla[id];if(f&&d.flotilla){f.voice=d.flotilla.voice;d.flotilla.legs?.forEach((l,i)=>{if(f.legs[i])Object.assign(f.legs[i],l)})}
+ const b=bridges[id];if(b&&d.bridge){b[1]=d.bridge[0];b[2]=d.bridge[1];b[3]=d.bridge[2]}
+ const tb=tables[id];if(tb&&d.table){tb.scene=d.table.scene;d.table.toasts?.forEach((x,i)=>{if(tb.toasts[i])Object.assign(tb.toasts[i],x)})}
+ if(d.responses&&responses[id])responses[id]=d.responses
+}
