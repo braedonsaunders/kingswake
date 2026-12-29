@@ -257,10 +257,10 @@ export default [
     ],
     reward:{gold:16,pemmican:2},after:'Tight as a fiddle string. Tell Baptiste next time you see him that I’m docking his pie ration for making a traveller do it.',changes:{prop:'chute-mended'}},
    {id:'portage-landing.trout-sprint',giver:'henri',title:'The Portage Relay',kind:'race',
-    offer:'Think you’ve got wind in your chest? In eighty-two I crossed the south bay from this landing and ran the ridge carry before a kettle could boil twice. Beat five minutes to the south ridge marker and I’ll hand over my silver purse.',
+    offer:'Think you’ve got wind in your chest? In eighty-two I crossed the south bay from this landing and ran the ridge carry before a kettle could boil twice. Beat five minutes running three-quarters of a mile south-southwest from this landing up to the portage ridge marker and I’ll hand over my silver purse.',
     ask:'Take Henri’s portage wager',
     steps:[
-     {do:'reach',x:40600,z:-7100,r:45,within:300,log:'Reach the south Trout Lake portage ridge marker within 300 seconds.'}
+     {do:'reach',x:40600,z:-7100,r:45,within:300,log:'Reach the portage ridge marker three-quarters of a mile south-southwest of Portage Landing within five minutes.'}
     ],
     reward:{gold:20,oatcakes:2},after:'Ha! Still breathing, too! Don’t tell Lucette I paid out twenty gold on a footrace, she’ll hide my boots till October.'}
   ]
@@ -493,11 +493,11 @@ export default [
   ],
   jobs:[
    {id:'sunshade-cove.garden-raider',giver:'lorenzo',title:'The Strawberry Thief',kind:'hunt',
-    offer:'A fat black bear walked straight past my scarecrow twice this week and sat down in my best strawberries like he owned a cottage! Check the tracks behind my root cellar, then drive him out of the east bush for good.',
+    offer:'A fat black bear walked straight past my scarecrow twice this week and sat down in my best strawberries like he owned a cottage! Check the tracks behind my root cellar, then drive him out of the bush half a mile northeast of here for good.',
     ask:'Hunt the strawberry bear',
     steps:[
-     {do:'find',at:'sunshade-cove',x:-17,z:-14,label:'Check the crushed strawberry rows',text:'Wide flat pawprints press deep into the warm sand behind the cellar, trailing strawberry juice straight east into the second-growth bush.',log:'Bear tracks lead east from the garden cellar into the bush.'},
-     {do:'hunt',animal:'bear',n:1,x:37200,z:-3400,r:220,log:'Hunt the black bear east of Sunshade Cove.'}
+     {do:'find',at:'sunshade-cove',x:-17,z:-14,label:'Check the crushed strawberry rows',text:'Wide flat pawprints press deep into the warm sand behind the cellar, trailing strawberry juice half a mile northeast into the second-growth bush.',log:'Bear tracks lead half a mile northeast from Lorenzo’s root cellar into the bush.'},
+     {do:'hunt',animal:'bear',n:1,x:37200,z:-3400,r:220,log:'Hunt the black bear in the bush half a mile northeast of Sunshade Cove.'}
     ],
     reward:{gold:24,berries:4,grunt:1},after:'My strawberries survive another week! Rosa’s already got a fresh pan of grunt cooling for you.'},
    {id:'sunshade-cove.missing-parasol',giver:'celeste',title:'The Blue Silk Parasol',kind:'mystery',
@@ -520,10 +520,10 @@ export default [
     ],
     reward:{gold:20,cordial:2},after:'My verandah is peaceful again and Lorenzo has put his shovel away. I owe you a quiet room whenever you pass.'},
    {id:'sunshade-cove.summer-crates',giver:'paolo',title:'Early Greens for the Siding',kind:'delivery',
-    offer:'My father promised Arthur Finch at Mile 114 Siding our first crate of cold-frame lettuce and radishes before the evening freight rolls east, and my pony threw a shoe on the gravel. Run this crate north to the siding for me and I’ll cut you in on the railman’s silver.',
+    offer:'My father promised Arthur Pendelton at Mile 114 Railway Siding our first crate of cold-frame lettuce and radishes before the evening freight rolls east, and my pony threw a shoe on the gravel. Run this crate a mile and a half southeast down the road to the siding and I’ll cut you in on the railman’s silver.',
     ask:'Carry the garden crate to Mile 114 Siding',
     steps:[
-     {do:'carry',parcel:'a crate of early market greens',to:'junction-siding.arthur',text:'Arthur Finch snaps the lath lid back, crunches a radish whole, and nods. "Tell Guido his father grows better greens than the Montreal commissary. Here’s the siding tally for his pocket."',log:'Delivered Guido’s market greens to Arthur Finch at Mile 114 Siding.'}
+     {do:'carry',parcel:'a crate of early market greens',to:'junction-siding.arthur',text:'Arthur Pendelton snaps the lath lid back, crunches a radish whole, and nods. "Tell Guido his father grows better greens than the Montreal commissary. Here’s the siding tally for his pocket."',log:'Delivered Guido’s market greens to Arthur Pendelton at Mile 114 Railway Siding.'}
     ],
     reward:{gold:16,berries:2},after:'Arthur always pays on the nail when the greens arrive crisp. Come by the cellar before sunset if you want a spare melon.'}
   ]
@@ -696,7 +696,7 @@ export default [
      about:['Hamish argues with me on Scripture every Sunday and drops a fresh pound of butter on my step every Monday.','That big church down the road, St. Jude’s, has room for four hundred souls and twelve chairs filled.']
     }},
    {id:'aino',name:'Aino Kallio',sex:'f',age:39,craft:'herbalist and dairywoman',looks:'braided fair hair in a crown, woven herb basket, calm dark eyes',temper:'gentle',
-    day:[[6,'hives','checks clover comb'],[10,'garden1','weeds herb border'],[14,'hives','smokes honey frames'],[18,'washing1','gathers dry wool'],[21,'home']],
+    day:[[6,'hives','checks clover comb'],[10,'garden1','weeds herb bed'],[14,'hives','smokes honey frames'],[18,'washing1','gathers dry wool'],[21,'home']],
     home:'cabin1',
     trade:{sells:{poultice:3,salve:3,willowtea:3,yarrow:2},buys:{berries:2,gum:3,juniper:2}},
     lines:{
@@ -764,18 +764,18 @@ export default [
   ],
   jobs:[
    {id:'clover-hollow.calf-wolves',giver:'fiona',title:'Wolves in the Back Pasture',kind:'hunt',
-    offer:'Two big timber wolves came off the south ridge at dusk and took one of our Ayrshire yearlings right beside the cedar rails. Hamish’s knees won’t carry him through that bush anymore. Track them south of the hollow and put an end to it.',
+    offer:'Two big timber wolves came off the south ridge at dusk and took one of our Ayrshire yearlings right beside the cedar rails. Hamish’s knees won’t carry him through that bush anymore. Track them three-quarters of a mile due south onto the ridge behind the hollow and put an end to it.',
     ask:'Hunt the two ridge wolves',
     steps:[
-     {do:'hunt',animal:'wolf',n:2,x:34600,z:8600,r:240,log:'Hunt two timber wolves on the ridge south of Clover Hollow.'}
+     {do:'hunt',animal:'wolf',n:2,x:34600,z:8600,r:240,log:'Hunt two timber wolves on the ridge three-quarters of a mile south of Clover Hollow.'}
     ],
     reward:{gold:26,venison:2,oatcakes:2},after:'The calves can graze in peace again. Hamish even waited till six o’clock sharp to ring the bell this morning.'},
    {id:'clover-hollow.cream-run',giver:'hamish',title:'Before the Milk Sours',kind:'wager',
-    offer:'Tomas Koval’s ice barge clears Callander wharf before the sun turns sweet cream to buttermilk, and my spring-wagon wheel just split a felloe. Take two chilled cans north to Callander Ice Wharf in under eleven minutes and I’ll pay double the creamery cartage.',
-    ask:'Run the sweet cream to Callander Ice Wharf',
+    offer:'Marek Zielinski’s ice barge clears Callander Point Boatyard before the sun turns sweet cream to buttermilk, and my spring-wagon wheel just split a felloe. Take two chilled cans two and a half miles northeast up the road to Callander Point Boatyard in under eleven minutes and I’ll pay double the creamery cartage.',
+    ask:'Run the sweet cream to Callander Point Boatyard',
     steps:[
-     {do:'reach',x:37010,z:3780,r:45,within:660,log:'Reach Callander Ice Wharf within eleven minutes before the cream warms.'},
-     {do:'carry',parcel:'two cans of sweet cream',to:'callander-ice-wharf.tomas',text:'Tomas Koval lifts a lid, smells the cold cream, and grins. "Still colder than the bay! Hamish’s cows beat the summer sun again. Tell him the cans come back on the morning timber wagon."',log:'Delivered the two cans of sweet cream to Tomas Koval at Callander Ice Wharf.'}
+     {do:'reach',x:37010,z:3780,r:45,within:660,log:'Reach Callander Point Boatyard two and a half miles northeast of Clover Hollow within eleven minutes.'},
+     {do:'carry',parcel:'two cans of sweet cream',to:'callander-ice-wharf.tomas',text:'Marek Zielinski lifts a lid, smells the cold cream, and grins. "Still colder than the bay! Hamish’s cows beat the summer sun again. Tell him the cans come back on the morning timber wagon."',log:'Delivered the two cans of sweet cream to Marek Zielinski at Callander Point Boatyard.'}
     ],
     reward:{gold:22,oatcakes:2},after:'Made the barge with the cream still sweet! Even Fiona couldn’t find fault with that time.'}
   ]
@@ -1160,7 +1160,7 @@ export default [
   ],
   jobs:[
    {id:'temiskaming-survey.lost-chain',giver:'alistair',title:'The False Meridian',kind:'mystery',
-    offer:'Someone pulled and re-drove our western baseline stakes two hundred yards off meridian, steering the new railway right onto a private timber claim. Check the witness stake at our west fly-camp, question Fergal and the Italian navvy foreman Bruno down on the road, and find out who paid for the fraud.',
+    offer:'Someone pulled and re-drove our western baseline stakes two hundred yards off meridian, steering the new railway right onto a private timber claim. Check the witness stake at Granite Baseline Camp six and a half miles west along the escarpment, question Fergal there and the Italian navvy foreman Bruno at Culvert Nine Camp three and a half miles south on the Corvenne road, and find out who paid for the fraud.',
     ask:'Investigate the shifted stakes',
     steps:[
      {do:'find',at:'escarpment-survey-fly',x:4,z:2,label:'Inspect the re-driven witness stake',text:'The brass witness cap has fresh hammer dents and a splinter of cedar painted with a Corvenne land-broker’s red lot mark.',log:'The re-driven stake carries a Corvenne land-broker’s red paint mark.'},
@@ -1587,7 +1587,7 @@ export default [
   props:[{id:'easel1',type:'easel',x:4,z:3,a:-.3},{id:'easel2',type:'easel',x:-4,z:4,a:.4},{type:'crates',x:-2,z:1,a:.2},{type:'lantern',x:3,z:0,a:0},{type:'canoe',x:2,z:13,a:.2},{id:'fire',type:'fire',x:1,z:-1,a:0},{id:'bench',type:'bench',x:5,z:-2,a:-.2}],
   paths:[[-4,-3,4,3,2.8],[1,-2,2,15,2.4]],
   beasts:[],
-  finds:[{id:'paintbox',x:-5,z:6,y:.6,label:'Check the tin paintbox',text:'A tube of cobalt blue, a clean linen rag and two silver coins taped inside the lid for ferry fare.',give:{cloth:1,gold:3}}],
+  finds:[{id:'paintbox',x:-5,z:6,y:.6,label:'Check the tin paintbox',text:'A tube of cobalt blue, a clean linen rag and two silver coins sealed in wax inside the lid for ferry fare.',give:{cloth:1,gold:3}}],
   people:[
    {id:'claude',name:'Claude Beaulieu',sex:'m',age:37,trade:'watercolourist',looks:'cobalt smudge on his cheek, loose linen smock, straw hat tilted back',temper:'ardent',
     day:[[6,'easel1','paints dawn light'],[11,'easel1','washes skies'],[16,'fire','boils tea'],[21,'home']],
@@ -1919,7 +1919,7 @@ export default [
   ],
   jobs:[
    {id:'hiding-bookkeeper.quiet-passage',giver:'edwin',title:'A Gentleman in a Hurry',kind:'escort',
-    offer:'Listen closely. I need safe escort off this wretched island and up the east road to Mile 114 Railway Siding before the midnight freight passes. I cannot handle wolves or curious constables in city shoes. Name your price, just get me there in one piece.',
+    offer:'Listen closely. I need safe escort off this wretched island and northeast along the Callander road to Mile 114 Railway Siding before the midnight freight passes. I cannot handle wolves or curious constables in city shoes. Name your price, just get me there in one piece.',
     ask:'Escort Edwin Pym to Mile 114 Siding',
     steps:[
      {do:'choose',text:'Edwin grips a locked leather satchel stuffed with altered Toronto bank bonds. You can smuggle him straight onto the night freight for his gold, or march him right into Arthur Pendelton’s telegraph office at Mile 114.',
@@ -2156,7 +2156,7 @@ export default [
   props:[{type:'sign',x:0,z:0,a:0},{type:'stones',x:-2,z:-1,a:.4},{type:'canoe',x:3,z:6,a:.3}],
   paths:[[0,-2,0,14,1.2]],
   finds:[{id:'tag1',x:0,z:1,y:.9,label:'Read Brass Tag #1',
-   text:'Stamped "1884 HEIGHT-OF-LAND LINE, STATION 1." Scratched beneath in neat compass script: "Pace north-northwest three thousand yards to the notched white pine above the alder draw. Tag Two holds the ridge bearing."',
+   text:'Stamped "1884 HEIGHT-OF-LAND LINE, STATION 1." Scratched beneath in neat compass script: "Pace just under two miles north to the notched white pine above the alder draw. Tag Two holds the ridge bearing."',
    give:{gold:2,peg:1}}]
  },
 
@@ -2166,7 +2166,7 @@ export default [
   props:[{type:'stump',x:0,z:0,a:.2},{type:'sign',x:2,z:-1,a:-.3},{type:'woodpile',x:-3,z:-2,a:.5}],
   paths:[[0,-4,0,12,1.1]],
   finds:[{id:'tag2',x:0,z:1,y:.8,label:'Lift the tin lid over Tag #2',
-   text:'Brass Tag #2 reads: "STATION 2, TWO HUNDRED FEET ABOVE NIPISSING. Turn northeast up the granite saddle two miles to the boulder cairn. Keep your dry boots on." A pencil stub and two silver shillings sit in the hollow.',
+   text:'Brass Tag #2 reads: "STATION 2, TWO HUNDRED FEET ABOVE NIPISSING. Turn north-northeast up the granite saddle a mile and a half to the boulder cairn. Keep your dry boots on." A pencil stub and two silver shillings sit in the hollow.',
    give:{gold:3,charcoal:2}}]
  },
 
@@ -2176,7 +2176,7 @@ export default [
   props:[{type:'stones',x:0,z:0,a:0},{type:'bench',x:-3,z:2,a:.4},{type:'lantern',x:2,z:1,a:0}],
   paths:[[0,-4,0,12,1.1]],
   finds:[{id:'tag3',x:0,z:1,y:.7,label:'Slide out Brass Tag #3',
-   text:'Brass Tag #3 is stamped deep: "STATION 3, SUMMIT DIVIDE. Final cache buried under the leaning birch on Trout Lake shore, two thousand yards north-northeast where the red gneiss meets the shingle."',
+   text:'Brass Tag #3 is stamped deep: "STATION 3, SUMMIT DIVIDE. Final cache buried under the leaning birch on Trout Lake shore, a mile and a half north-northeast where the red gneiss meets the shingle."',
    give:{gold:4,soapstone:1}}]
  },
 
@@ -2193,11 +2193,11 @@ export default [
  // === STOPS: CHAIN 2 - PARASOL CLUB SCAVENGER HUNT (4) =======================
  {id:'parasol-clue-one',size:'stop',kind:'Sketching club plaque',on:'shore',
   name:'First Sketching Plaque',x:34575,z:-6300,yaw:-1.05,r:16,
-  text:'A driftwood bench faces the wide North Bay sweep with a painted tin plaque bolted to the backrest. The 1898 Ladies’ Sketching Club left it here after a windy afternoon with watercolours.',
+  text:'A driftwood bench faces the wide North Bay sweep with a painted tin plaque bolted to the backrest. The 1894 Ladies’ Sketching Club left it here after a windy afternoon with watercolours.',
   props:[{type:'bench',x:0,z:0,a:0},{type:'easel',x:3,z:1,a:-.3},{type:'sign',x:-3,z:1,a:.2}],
   paths:[[0,-2,0,14,1.2]],
   finds:[{id:'plaque1',x:0,z:1,y:.7,label:'Read the tin sketching plaque',
-   text:'"CLUE I: Walk or row southeast down the sand to the striped easel post staring at the Three Sisters. Bring a parasol and leave your husband at the hotel." A half-stick of spruce gum is wedged behind the bolt.',
+   text:'"CLUE I: Walk or row three miles southeast down the sand to the striped easel post staring at the Three Sisters. Bring a parasol and leave your husband at the hotel." A half-stick of spruce gum is wedged behind the bolt.',
    give:{gold:2,gum:2}}]
  },
 
@@ -2207,7 +2207,7 @@ export default [
   props:[{type:'easel',x:0,z:0,a:.1},{type:'sign',x:-2,z:2,a:.2},{type:'stones',x:3,z:-2,a:0}],
   paths:[[0,-3,0,14,1.2]],
   finds:[{id:'plaque2',x:0,z:1,y:.9,label:'Open the brass envelope',
-   text:'Written in violet ink: "CLUE II: Follow the shore southeast into the drowned volcano bay until you spy a blue willow teacup wired to a cedar post. Mrs. MacLeod insists it is not litter."',
+   text:'Written in violet ink: "CLUE II: Follow the shore nearly three miles southeast into Callander Bay until you spy a blue willow teacup wired to a cedar post. Mrs. MacLeod insists it is not litter."',
    give:{gold:3,ink:1}}]
  },
 
@@ -2217,7 +2217,7 @@ export default [
   props:[{type:'sign',x:0,z:0,a:0},{type:'stones',x:1,z:3,a:0},{type:'bench',x:-3,z:-1,a:.3}],
   paths:[[0,-3,0,14,1.2]],
   finds:[{id:'plaque3',x:0,z:1,y:1.0,label:'Peek inside the china teacup',
-   text:'A folded card tucked inside the rim reads: "CLUE III: Row southwest to the dry granite cove on McPherson Island. Our wicker hamper waits out of the raccoons’ reach. First one there gets the cordial!"',
+   text:'A folded card tucked inside the rim reads: "CLUE III: Row a mile and three-quarters southwest to the dry granite cove on McPherson Island. Our wicker hamper waits out of the raccoons’ reach. First one there gets the cordial!"',
    give:{gold:3,berries:2}}]
  },
 
@@ -2238,17 +2238,17 @@ export default [
   props:[{type:'fence',x:-4,z:2,to:[4,2]},{type:'barrels',x:1,z:0,a:.2},{type:'sign',x:-3,z:0,a:-.2}],
   paths:[[0,-2,0,10,1.2]],
   finds:[{id:'can1',x:1,z:1,y:.7,label:'Read the chalk note on Milk Can #1',
-   text:'"BESSIE BOLTED AT THE CULVERT WHEN A GROUSE FLUSHED. LOST FOUR CANS AND MY WAGES POUCH. FOLLOW THE ROAD WEST TO THE BUTTER-PADDLE STONE., signed Tom." Two brass pennies sit on the lid.',
+   text:'"BESSIE BOLTED AT THE CULVERT WHEN A GROUSE FLUSHED. LOST FOUR CANS AND MY WAGES POUCH. FOLLOW THE ROAD TWO AND A HALF MILES WEST-SOUTHWEST TO THE BUTTER-PADDLE STONE., signed Tom." Two brass pennies sit on the lid.',
    give:{gold:2,oatcakes:1}}]
  },
 
  {id:'milk-can-two',size:'stop',kind:'Stray milk can',on:'road',
   name:'The Butter-Paddle Stone',x:36560,z:6560,yaw:-2.78,r:16,
-  text:'A second bright tin milk can balances on a flat roadside boulder beside a wooden butter-paddle jammed upright in the turf, its handle aimed straight north toward the South Shore sand.',
+  text:'A second bright tin milk can balances on a flat roadside boulder beside a wooden butter-paddle jammed upright in the turf, its handle aimed northwest toward the South Shore sand.',
   props:[{type:'stones',x:0,z:0,a:0},{type:'barrels',x:2,z:0,a:-.2},{type:'stump',x:-3,z:-1,a:0}],
   paths:[[0,-2,0,12,1.2]],
   finds:[{id:'can2',x:2,z:1,y:.7,label:'Check the note tucked under Milk Can #2',
-   text:'Pencil on brown butcher paper: "MARE TURNED OFF THE ROAD HERE HEADING NORTH FOR THE BEACH GRASS. ONE CAN STILL FULL OF CREAM IF THE SKUNKS HAVEN’T FOUND IT." A jar of clover honey sits safe inside.',
+   text:'Pencil on brown butcher paper: "MARE TURNED OFF THE ROAD HERE HEADING TWO MILES NORTHWEST FOR THE SOUTH SHORE BEACH GRASS. ONE CAN STILL FULL OF CREAM IF THE SKUNKS HAVEN’T FOUND IT." A jar of clover honey sits safe inside.',
    give:{gold:3,maple:1}}]
  },
 
@@ -2258,7 +2258,7 @@ export default [
   props:[{type:'barrels',x:0,z:0,a:.4},{type:'stones',x:-3,z:2,a:0},{type:'woodpile',x:3,z:-2,a:-.3}],
   paths:[[0,-3,0,14,1.2]],
   finds:[{id:'can3',x:0,z:1,y:.6,label:'Inspect Milk Can #3 in the sand',
-   text:'Scratched into the lid with a horseshoe nail: "BESSIE DRANK FROM THE LAKE AND WENT SOUTHWEST INTO THE CEDARS TWO MILES. LEFT HER COLLAR BELL ON A STUMP." A clean leather strap lies coiled beside the can.',
+   text:'Scratched into the lid with a horseshoe nail: "BESSIE DRANK FROM THE LAKE AND WENT A MILE AND A HALF SOUTHWEST INTO THE CEDARS. LEFT HER COLLAR BELL ON A STUMP." A clean leather strap lies coiled beside the can.',
    give:{gold:3,leather:1}}]
  },
 
@@ -2308,7 +2308,7 @@ export default [
   text:'A grand painted boarding-house signboard beside the Corvenne road promises "HOT BATHS, NO MOSQUITOES, FINE PIANO." Woodpeckers have drilled straight through the word NO.',
   props:[{type:'sign',x:0,z:0,a:0},{type:'bench',x:3,z:-1,a:-.2},{type:'lantern',x:-2,z:1,a:0}],
   paths:[[0,-2,0,12,1.2]],
-  finds:[{id:'board',x:0,z:1,y:.9,label:'Check the brochure box beneath the sign',
+  finds:[{id:'board',x:0,z:1,y:.9,label:'Check the pamphlet box beneath the sign',
    text:'The rain-warped wooden box holds a stack of optimistic railway pamphlets, a small bottle of pine-tar salve for the nonexistent mosquitoes, and three copper coins.',
    give:{salve:1,gold:3}}]
  },
@@ -2360,7 +2360,7 @@ export default [
   props:[{type:'barrels',x:4,z:0,a:0},{type:'sign',x:-4,z:1,a:.2},{type:'hitch',x:5,z:3,a:-.2}],
   paths:[[-4,0,4,0,3.0],[0,-3,0,11,2.4]],
   finds:[{id:'standbox',x:0,z:-2,y:.7,label:'Check the cream-ledger cubby',
-   text:'Inside the dry timber cubby sit a clean cloth strainer, two oatcakes wrapped in parchment, and three coins taped to a note reading "For the morning driver."',
+   text:'Inside the dry timber cubby sit a clean cloth strainer, two oatcakes wrapped in parchment, and three coins pinned to a note reading "For the morning driver."',
    give:{oatcakes:2,cloth:1,gold:3}}]
  },
 
