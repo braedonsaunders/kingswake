@@ -1,9 +1,10 @@
+import {mealNames} from '../shared/meals.js'
 // Photograph the actual hand models on a transparent inventory card.
 import {writeFile} from 'node:fs/promises'
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {arms,expendables} from '../shared/weapons.js'
-const keys=[...Object.keys(arms),...Object.keys(expendables),'plain']
+const keys=process.argv.includes('--meals')?Object.keys(mealNames):[...Object.keys(arms),...Object.keys(expendables),'plain']
 const server=await createServer({configFile:false,server:{watch:null,hmr:false,host:'127.0.0.1',port:0}})
 let browser
 try{
@@ -15,7 +16,8 @@ try{
  await page.goto(server.resolvedUrls.local[0]+'blank')
  const images=await page.evaluate(async keys=>{
   const T=await import('/node_modules/three/build/three.module.js')
-  const make=(await import('/src/armsHands.js')).weaponHand
+  const cooking=keys.includes('meat')
+  const make=cooking?(await import('/src/meals.js')).mealModel:(await import('/src/armsHands.js')).weaponHand
   const gl=new T.WebGLRenderer({alpha:true,antialias:true})
   gl.setSize(256,256)
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,12)
@@ -27,7 +29,8 @@ try{
   const out={}
   for(const k of keys){
    const m=make(k)
-   if(['firepot','smokepot','grenade','snare','deadfall','tripbell','spikes'].includes(k))
+   if(cooking)m.rotation.set(.7,.32,-.08)
+   else if(['firepot','smokepot','grenade','snare','deadfall','tripbell','spikes'].includes(k))
     m.rotation.set(['snare','spikes'].includes(k)?.84:.34,.47,-.08)
    else m.rotation.set(.08,-1.35,.76,'ZXY')
    scene.add(m)

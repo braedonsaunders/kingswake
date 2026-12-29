@@ -40,7 +40,7 @@ const bench=(id,name,line,words)=>place(id,d=>({
 // --- blueberries
 const berries=(id,name,line)=>place(id,{
  name,line,far:'A patch of low blue bushes',clear:[{x:0,z:0,r:5.6,lawn:true}],
- marks:[{id:'patch',x:0,z:.6,reach:3.4,label:'Eat some blueberries',berries:true}]
+ marks:[{id:'patch',x:0,z:.6,reach:3.4,label:'Eat and pick blueberries',berries:true}]
 })
 // --- logs that turn
 const birl=(id,name,line)=>place(id,d=>({

@@ -69,7 +69,7 @@ export function makePad(g,h){
   if(L.d<.2)running=false
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(armed||spade)&&pad.down('guard'),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
-  if(!armed&&!spade&&!swim){
+  if(!armed&&!spade&&!swim&&!g.cook?.choice){
    if(pad.hit('guard')){lifted=true;g.scope.set(true)}
   }
   if(lifted&&!pad.down('guard')){lifted=false;g.scope.set(false)}

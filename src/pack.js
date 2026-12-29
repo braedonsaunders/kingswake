@@ -1,3 +1,4 @@
+import {kitchenItem,mealModel} from './meals.js'
 import {pad,cap} from './pad.js'
 import * as T from 'three'
 import {provision,drawn} from './supplies.js'
@@ -38,11 +39,11 @@ export function turntable(){
    }
    self=null
    const key=kind+(kind==='musket'&&gear.bayonet?'bayonet':kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
-   const isFood=drawn(kind)
+   const meal=kitchenItem(kind),isFood=meal||drawn(kind)
    turn.rotation.z=isFood?(kind==='wedge'?-.3:kind==='dressing'?.68:0):-.58
-   turn.rotation.x=isFood?(laid[kind]??.18):0
+   turn.rotation.x=meal?.63:isFood?(laid[kind]??.18):0
    if(!models.has(key)){
-    const o=isFood?provision(kind):makeTool(kind,gear)
+    const o=meal?mealModel(kind):isFood?provision(kind):makeTool(kind,gear)
     const bounds=new T.Box3().setFromObject(o)
     const scale=(isFood?1.53:1.84)/Math.max(...bounds.getSize(new T.Vector3()).toArray())
     const by=framed[kind]

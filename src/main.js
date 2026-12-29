@@ -1,3 +1,4 @@
+import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
 import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
@@ -171,6 +172,7 @@ g.opening=makeOpening(g)
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.quick=makeQuickArms(g,{send,select,note,pose})
+g.cook=cook(g,send)
 g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
@@ -861,7 +863,7 @@ function pressed(e){
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
  if(e.button===0){mouseDown=true;attack()}
- if(e.button===2){guard=true;if(melee(g.p.tool)&&!g.swim){g.p.guard=true;pose()}if(g.p.tool==='shovel')attack(true)}
+ if(e.button===2){guard=true;if(melee(g.p.tool)&&!g.swim){g.p.guard=true;pose()}if(g.p.tool==='shovel'&&!g.cook.choice)attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=false;grab=false}if(e.button===2)guard=false}
 document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(touch)pressed(e)})
@@ -1081,6 +1083,7 @@ function tick(dt){
  if(g.opening.active)return
  if(g.night.on){g.aim=guard=mouseDown=g.dodgeKey=false;g.swing=0;if(g.walker)ocean.walk(still,dt);return}
  if(g.workshop.update(dt))return
+ g.cook.tick(guard||pads.out.guard)
  g.wounds.tick(dt)
  if(g.wounds.busy()){g.aim=guard=mouseDown=g.dodgeKey=false;g.p.guard=false;g.swing=0;return}
  if(detained()){
@@ -1312,6 +1315,7 @@ async function start(){
   if(['say','point','sign'].includes(m.type))g.company.hear(m)
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)
+  if(m.type==='dish'||m.type==='roast')g.cook.event(m)
   if(m.type==='field'&&g.walker){
    const k={throw:'swing',set:'tools',land:m.k==='smokepot'?'hiss':'thud',burst:'cannon',alarm:'bell-ship',spring:'chop'}[m.kind]
    if(k)sound.emit(k,{at:m.at})

@@ -1,3 +1,4 @@
+import {mealNames,mealWeights,benefit} from './meals.js'
 import {gearNames,gearWeights} from './weapons.js'
 import {gunGoods} from './arms.js'
 // Read-only views for prices, recipes and the inventory. Only the server moves goods.
@@ -8,14 +9,14 @@ import {works,jettyEnd} from './works.js'
 import {specs} from './navy.js'
 
 export const crateSize=100
-export const cargoNames={...gearNames,wood:'timber',stone:'stone',ore:'iron',food:'rations',fish:'fish',furs:'furs',sugar:'maple sugar',grain:'grain',cloth:'cloth',tools:'tools',dressing:'linen dressing',stew:'stew',wedge:'splitting wedge',oil:'beacon oil',...Object.fromEntries(Object.entries(gunGoods).map(([k,v])=>[k,v.toLowerCase()]))}
+export const cargoNames={...mealNames,...gearNames,wood:'timber',stone:'stone',ore:'iron',food:'rations',fish:'fish',furs:'furs',sugar:'maple sugar',grain:'grain',cloth:'cloth',tools:'tools',dressing:'linen dressing',stew:'stew',wedge:'splitting wedge',oil:'beacon oil',...Object.fromEntries(Object.entries(gunGoods).map(([k,v])=>[k,v.toLowerCase()]))}
 export const cargoKeys=Object.keys(cargoNames)
 export const loadOf=goods=>cargoKeys.reduce((sum,k)=>sum+(goods?.[k]||0),0)
-export const weights={...gearWeights,wood:2,stone:3,ore:3,food:.5,fish:.5,grain:1,sugar:1,cloth:1.5,furs:1.5,tools:2,dressing:1,stew:1,wedge:1,oil:1,powder:.25,shot:.5,gunparts:1.5}
+export const weights={...mealWeights,...gearWeights,wood:2,stone:3,ore:3,food:.5,fish:.5,grain:1,sugar:1,cloth:1.5,furs:1.5,tools:2,dressing:1,stew:1,wedge:1,oil:1,powder:.25,shot:.5,gunparts:1.5}
 export function burden(p){
  // Whatever somebody has on their back is carried as well.
  const weight=cargoKeys.reduce((n,k)=>n+weights[k]*(p.goods?.[k]||0),p.worn?wearing(p).weight:0)
- const free=200,most=400
+ const free=benefit(p,'carry')?250:200,most=400
  return {weight,free,most,slow:Math.min(1,Math.max(0,(weight-free)/(most-free)))}
 }
 export function fits(p,k,limit=400){

@@ -1,3 +1,4 @@
+import {benefit} from '../shared/meals.js'
 import {melee,isThrown} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
@@ -264,7 +265,7 @@ function workShore(world,p,a,notify){
   const log=aimLog(v,q,atlas)
   if(log){
    if(time-log.at<settleTime)return
-   const amount=log.wood+(p.perks.logger?6:0)
+   const amount=log.wood+(p.perks.logger?6:0)+(benefit(p,'log')?2:0)
    if(log.hits+(p.gear.axe?2:1)>=2&&!gather(world,p,{wood:amount}))return
    log.hits+=p.gear.axe?2:1
    impact(log,log.hits>=2?'split':'chop')
@@ -285,8 +286,8 @@ function workShore(world,p,a,notify){
  if(k!==(tree?'axe':'pick'))return notify(reach(p,tree?'axe':'pick'))
  const hits=(v.damage[n.id]||0)+((tree?p.gear.axe:p.wedge)?2:1)+(p.workshop?.tools>time?1:0)
  const done=hits>=(tree?treeStrikes(n):rockStrikes(n))
- const factor=p.perks.mason?2:1
- if(!tree&&done&&!gather(world,p,{stone:5*factor,ore:2*factor}))return
+ const factor=p.perks.mason?2:1,ore=2*factor+(benefit(p,'mine')?1:0)
+ if(!tree&&done&&!gather(world,p,{stone:5*factor,ore}))return
  if(!tree&&p.wedge)p.wedge--
  v.damage[n.id]=hits
  impact(n,tree?(done?'fall':'chop'):(done?'shatter':'metal'))
@@ -300,7 +301,7 @@ function workShore(world,p,a,notify){
   notify('Timber down  ·  Split the trunk')
  }else{
   p.skills.mining++
-  notify('+'+5*factor+' stone  ·  +'+2*factor+' iron')
+  notify('+'+5*factor+' stone  ·  +'+ore+' iron')
  }
 }
 export function workOutposts(world){

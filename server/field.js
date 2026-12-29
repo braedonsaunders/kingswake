@@ -5,7 +5,7 @@ import {throwVelocity,trapSite,trap,thrown} from '../shared/weapons.js'
 import {arc,shelter} from '../shared/combat.js'
 import {herds,roam,awake,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {isNight} from '../shared/talk.js'
-import {quarry} from '../shared/hunt.js'
+import {butcher} from '../shared/hunt.js'
 import {pay,reward} from './goods.js'
 import {holdTool} from '../shared/kit.js'
 import {DAY} from '../shared/holds.js'
@@ -113,8 +113,7 @@ function checkTrail(game,f,now){
    if(w.taken[id]>now)continue
    const e=game.hunt.animals[id],at=e||roam(t,h,k,now)
    if(distance(at,f)>(e?.flee>now||e?.target?2.2:1.8)||!habitat(t,h,at.x,at.z)||!roomForAnimal(w.builds,at.x,at.z))continue
-   const s=quarry[h.kind]
-   f.catch={...(s.food?{food:s.food}:{}),furs:s.furs}
+   f.catch=butcher(h.kind)
    f.animal=h.kind
    w.taken[id]=now+DAY
    delete game.hunt.animals[id];game.hunt.herds.delete(id);delete w.tracks[id]

@@ -1,3 +1,4 @@
+import {tickMeals,roast} from './meals.js'
 import {takeField} from './field.js'
 import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
@@ -190,6 +191,7 @@ export class World{
    return result
   }
   if(a.type==='navy'&&!p.travel)return navyAction(this,p,a)
+  if(a.type==='roast')return roast(this,p,a)
   if(['belt','pack','use','wear'].includes(a.type))return kitAction(this,p,a)
   if(!p.travel)return
   if(a.type==='craft'){
@@ -250,7 +252,7 @@ export class World{
   }
   w.time=Math.round((w.time+stepTime)*10)/10
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

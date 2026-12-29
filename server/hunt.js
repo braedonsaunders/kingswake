@@ -1,6 +1,6 @@
 import {quiet as quietClothes} from '../shared/armour.js'
 import {creatures,herds,awake,habitat,roam,roomForAnimal} from '../shared/wildlife.js'
-import {attacks,quarry,beastScale} from '../shared/hunt.js'
+import {attacks,quarry,beastScale,butcher} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {shelter} from '../shared/combat.js'
 import {isNight} from '../shared/talk.js'
@@ -37,18 +37,16 @@ export function scatter(game,p,radius){
   if(e.hp>0&&!quarry[e.kind].warn&&distance(e,p)<radius)bolt(e,p,game.w.time)
  }
 }
-export function hitAnimal(game,e,p,n){
+export function hitAnimal(game,e,p,n,knife=false){
  const {w}=game,now=w.time,s=quarry[e.kind]
  if(e.hp<=0||w.taken[e.id]>now)return
  e.flash=now+.26;e.hp=max(0,e.hp-n)
  if(!e.hp){
   calm(e);e.fell=now
   w.taken[e.id]=now+DAY
-  const bundle={}
-  if(s.food)bundle.food=s.food
-  if(s.furs)bundle.furs=s.furs+(p.tool==='knife'?1:0)
+  const bundle=butcher(e.kind,knife)
   game.harvest(p,bundle)
-  game.msg(e.name+' · '+[s.food&&s.food+' rations',bundle.furs&&bundle.furs+' furs'].filter(Boolean).join(' + '),'success',p.id)
+  game.msg(e.name+' · '+Object.entries(bundle).map(([k,n])=>n+' '+k).join(' + '),'success',p.id)
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue

@@ -1,3 +1,4 @@
+import {ingredients} from './meals.js'
 import {expendables} from './weapons.js'
 // What the eighteen harbours make, what they want, and what they pay. Prices are
 // crowns for a hundred, which is one crate. A load moves the price a little and it
@@ -21,6 +22,7 @@ export const wares={
  shot:{name:'Shot',base:75,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
+ ...ingredients,
 }
 export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
@@ -53,7 +55,7 @@ const depth=id=>give[shores[id]?.kind]||.02
 // Small specialist trades alongside the staple cargoes. Two suppliers
 // and three distinct buyers, distributed along the lake.
 const specialist={}
-for(const [i,k] of Object.keys(expendables).entries()){
+for(const [i,k] of Object.keys({...expendables,...ingredients}).entries()){
  const ports=Object.keys(trades)
  specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
 }
@@ -129,15 +131,20 @@ export function board(w,id){
  }).sort((a,b)=>order[a.role]-order[b.role]||wares[b.k].base-wares[a.k].base)
 }
 // ---- What somebody remembers --------------------------------------------------
-// The last prices a player saw in a harbour, and when. [day, crowns for a crate ...]
+// The last prices a player saw in a harbour. Keep the day and all crate
+// prices in one compact base-36 row, in append-only catalogue order.
 export function remember(p,w,id){
  if(!trades[id])return
- ;(p.prices??={})[id]=[dayOf(w.time),...wareKeys.map(k=>pays(w,id,k,lot))]
+ ;(p.prices??={})[id]=[dayOf(w.time),...wareKeys.map(k=>pays(w,id,k,lot))].map(n=>n.toString(36)).join('.')
 }
 // The best price for this good in the other harbours they have been to.
 export function best(p,k,not){
  const i=wareKeys.indexOf(k)+1;let top=null
- for(const [id,row] of Object.entries(p.prices||{}))if(id!==not&&i&&row[i]>(top?.pays||0))top={id,pays:row[i],day:row[0]}
+ for(const [id,value] of Object.entries(p.prices||{})){
+  if(id===not||!i)continue
+  const row=Array.isArray(value)?value:value.split('.').map(n=>parseInt(n,36))
+  if(row[i]>(top?.pays||0))top={id,pays:row[i],day:row[0]}
+ }
  return top
 }
 export const about=id=>{const [m,n]=trades[id],s=l=>l.map(k=>wares[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/,' and $1');return {makes:s(m),wants:s(n)}}

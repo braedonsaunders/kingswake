@@ -165,6 +165,8 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker
   if(!q||g.odd.busy)return null
+  const serving=g.cook.finish()
+  if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
   if(q.deck)return g.steam.offer(q)
   if(q.aboard){
@@ -210,6 +212,7 @@ export async function crossing(g,view,api){
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
   if(dry&&!q.deck){
    g.pens?.near(q,add)
+   if(!danger)g.cook.offer(chart,q,add)
    const list=nearby(g.w,{...g.p,travel:q})
    for(const c of list){
     const open=()=>g.inventory.open(c)

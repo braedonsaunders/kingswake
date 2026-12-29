@@ -98,9 +98,10 @@ const counterOf=async()=>{
  const make=(id,hull='swift')=>({id,name:id,hp:100,district:'west',travel:{x:-21132,z:380},...newPockets(),ship:{name:'Swift',hull,fit:{},port:'west',active:false,goods:emptyGoods()}})
  return {marketAction,world,w,said,make,loadOf,cargoKeys,holdLimit}
 }
-test('the pack holds market wares and the four crafted supplies',async()=>{
+test('the pack holds all market wares and the crafted supplies, including dishes',async()=>{
+ const {supplies}=await import('../shared/kit.js')
  const {cargoKeys}=await counterOf()
- assert.deepEqual([...cargoKeys].sort(),[...wareKeys,'dressing','stew','wedge','oil'].sort())
+ assert.deepEqual([...cargoKeys].sort(),[...wareKeys,...Object.keys(supplies)].sort())
 })
 test('a purchase goes into the ship at the pier first, and only what fits is sold',async()=>{
  const {marketAction,world,said,make,loadOf,holdLimit}=await counterOf(),p=make('ann'),n=holdLimit(p.ship)+10;p.gold=5000

@@ -15,7 +15,7 @@ const v=await voyage('hunt',({world,p})=>{
 const {page,key,snap}=v,pad=thumbs(page,snap)
 const read=()=>page.evaluate(id=>{
  const {p,w,walker:q}=window.kw,e=w.province.tracks[id]||window.kw.wild?.live.get(id)?.at
- return {t:w.time,tool:p.tool,pitch:q.pitch,hp:p.hp,food:p.goods.food,furs:p.goods.furs,stamina:p.stamina,
+ return {t:w.time,tool:p.tool,pitch:q.pitch,hp:p.hp,meat:p.goods.meat,skins:p.goods.furs+p.goods.hide+p.goods.pelt,stamina:p.stamina,
   d:e&&Math.hypot(e.x-q.x,e.z-q.z),yaw:e&&Math.atan2(e.x-q.x,q.z-e.z),foe:e?.hp,warn:!!e?.warn,move:e?.move,
   left:e?.wind?e.wind-w.time:0,open:e?.open>w.time,taken:!!w.province.taken[id],felt:window.__felt.length}
 },point.id)
@@ -66,7 +66,7 @@ try{
  await snap('finish')
  const result=await read()
  console.log('result',result)
- assert.ok(result.taken&&result.furs>start.furs)
+ assert.ok(result.taken&&result.skins>start.skins)
  if(kind==='bear')assert.ok(result.hp>=60&&result.felt>=2)
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}

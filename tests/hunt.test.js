@@ -109,11 +109,11 @@ test('still, absent, sheltered and swimming players cannot be struck',()=>{
 })
 test('one quiet arrow earns rations and fur once, even across a restart',()=>{
  const {p,w,v,e,world,aim,tick,move,log}=hunt('deer',19)
- const {food,furs}=p.goods,gold=p.gold
+ const {meat,hide}=p.goods,gold=p.gold
  p.gear.bow=true;p.tool='bow';p.aim=true;aim()
  tick(9);move('attack');tick(8)
  assert.ok(log.some(m=>m.fatal&&m.beast))
- assert.equal(p.goods.food,food+7);assert.equal(p.goods.furs,furs+1)
+ assert.equal(p.goods.meat,meat+7);assert.equal(p.goods.hide,hide+1)
  assert.equal(p.gold,gold);assert.equal(p.skills.fighting,0)
  assert.ok(v.taken[e.id]>w.time)
  world.action(p,{type:'spot',herd:e.group})
@@ -122,7 +122,7 @@ test('one quiet arrow earns rations and fur once, even across a restart',()=>{
  hunter.travel={...p.travel}
  again.tick()
  assert.ok(!again.marches.hunt.animals[e.id])
- assert.equal(hunter.goods.food,food+7)
+ assert.equal(hunter.goods.meat,meat+7)
  again.w.time+=DAY
  for(let i=0;i<8;i++)again.tick()
  assert.ok(again.marches.hunt.animals[e.id])

@@ -1,3 +1,4 @@
+import {benefit} from '../shared/meals.js'
 import {give as credit,reward as award} from './goods.js'
 import {granted} from './holds.js'
 import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kept,kg,cupLength} from '../shared/angling.js'
@@ -103,7 +104,7 @@ function cast(world,p,a,line){
  // leaves a normal drift. Only one twitch is possible per cast.
  const tugAt=line.splash+.67+Math.min(1.86,target.depth*lures[lure].sink)
  line.first=tugAt+1.3+rng()*1.12+(accurate?0:.78)
- line.strike=1.38+(accurate?.22:0)+(p.angling.xp>=84?.24:0)
+ line.strike=1.38+(benefit(p,'fish')?.7:0)+(accurate?.22:0)+(p.angling.xp>=84?.24:0)
  line.seed=rng()*6.28
  line.lane=lane
  p.fishing={phase:'flight',at:time,flight,lure,...target,accurate,yaw:q.yaw,tugAt}

@@ -1,4 +1,4 @@
-import {give as credit} from './goods.js'
+import {reward,give as credit} from './goods.js'
 import {curioRanks,lureTree,chessGame} from '../shared/curios.js'
 import {toWorld,siteById} from '../shared/sites.js'
 
@@ -41,6 +41,7 @@ export function curioAction(world,p,site,mark,{say,fail,tell}){
  }
  if(mark.berries){
   if(cool('eat',.8))return true
+  if(!cool('pick'+key,120)){reward(world,p,{berries:3});world.msg('Picked 3 blueberries.','food',p.id)}
   const n=book.state[key]=((book.state[key]||0)+1)%12
   p.hp=Math.min(100,p.hp+5);if('food' in p)p.food=Math.min(100,(p.food||0)+4)
   say({berries:n});return true

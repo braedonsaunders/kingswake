@@ -1,3 +1,4 @@
+import {benefit} from '../shared/meals.js'
 import {soak,steady,breathing,blockShare,dodgeShare,blockWidth} from '../shared/armour.js'
 import {melee,isThrown,arms,arrows,edgeFactor} from '../shared/weapons.js'
 import {obscured,placeField,onFire} from './field.js'
@@ -107,7 +108,7 @@ function impact(game,e,p,n,kind,at,force=0){
   if(e.hp<=0)return
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
-    hitAnimal(game,e,p,n)
+    hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,fatal:e.hp<=0})
     return
   }
@@ -677,7 +678,7 @@ export function tickCombat(game){
   for(const p of players){
     const state=stance(game,p)
     maintain(game,p)
-    if(!(state.rest>w.time))p.stamina=min(100,p.stamina+(state.guard?.4:2.3)*(p.fed>w.time?1.35:1)*breathing(p))
+    if(!(state.rest>w.time))p.stamina=min(100,p.stamina+(state.guard?.4:2.3)*(p.fed>w.time?1.35:1)*breathing(p)*(benefit(p,'breath')?1.3:1))
   }
   if(game.hunt)survey(game,players)
   for(const cut of combat.cuts)if(cut.at<=w.time)cut.gun?discharge(game,cut):strike(game,cut)
@@ -822,7 +823,7 @@ function discharge(game,{p,gun,origin,yaw,pitch,steady}){
  if(game.hunt)scatter(game,origin,52)
  const phase=Math.random()*Math.PI*2
  for(let i=0;i<g.pellets;i++){
-  const a=phase+i*2.4,r=g.spread*(g.pellets>1?Math.sqrt(i/6):(steady?.23:1)*Math.sqrt(Math.random()))
+  const a=phase+i*2.4,r=g.spread*(benefit(p,'aim')?.5:1)*(g.pellets>1?Math.sqrt(i/6):(steady?.23:1)*Math.sqrt(Math.random()))
   const h=yaw+sin(a)*r,v=pitch+cos(a)*r
   const end={x:origin.x+sin(h)*cos(v)*g.range,y:origin.y+sin(v)*g.range,z:origin.z-cos(h)*cos(v)*g.range}
   let best,e

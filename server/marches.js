@@ -22,7 +22,7 @@ import {doorway} from '../shared/foundation.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
-const linked=['id','name','hp','guard','aim','tool','gear','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','loaded','reload','gunAt','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','fed','tune','tuneEnd','goods','down']
+const linked=['id','name','hp','guard','aim','tool','gear','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','dodgeAt','chain','workshop','loaded','reload','gunAt','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down']
 function avatar(p){
  const q=p.travel
  if(!Object.hasOwn(q,'skills')){
