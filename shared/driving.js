@@ -63,7 +63,8 @@ function under(world,m,x,z,y,stones,road){
   const R=o.radius+.16,d=((o.x-x)**2+(o.z-z)**2)/(R*R);if(d>=1)continue
   g=max(g,o.y+min(o.height,.4)*(1-d)**.8)
  }
- return g+(road?.012*sin(x*3.1+z*1.7)*sin(z*2.3-x*.9):world.iced(x,z,y)?0:.075*(field(x*.62,z*.62)-.5)+.03*(field(x*1.9+7,z*1.9)-.5))
+ if(world.iced(x,z,g))return g
+ return g+(road?.012*sin(x*3.1+z*1.7)*sin(z*2.3-x*.9):.075*(field(x*.62,z*.62)-.5)+.03*(field(x*1.9+7,z*1.9)-.5))
 }
 // How much of the speed goes into what has been run into. Bounces a little, and
 // turns the vehicle about the corner that was hit. Gives back how hard it was.
@@ -111,13 +112,24 @@ function collide(world,s,m,trees){
 }
 // Walls, quays, deep water: feel for them with the corners, and find out which
 // way is out by trying round about.
-function walls(world,s,m){
+function walls(world,s,m,last){
  let hard=0
  const reach=m.pole?m.a+m.pole+.9:m.front
  const probes=m.pole?[[reach,0],[m.front,-m.width],[m.front,m.width],[-m.back,-m.width],[-m.back,m.width]]:[[reach,-m.width],[reach,0],[reach,m.width],[0,-m.width],[0,m.width],[-m.back,-m.width],[-m.back,0],[-m.back,m.width]]
  for(const [l,f] of probes){
   const p=corner(s,l,f)
   if(world.free(p.x,p.z,s))continue
+  // A broken plate is a limit on travel, not a wall that can kick one
+  // wheel sideways. Keep the last supported pose and let her back away.
+  if(s.kind==='car'&&world.iced(last.x,last.z,s.y)&&world.chart.water(p.x,p.z)&&!bearingIce(world.chart,p.x,p.z)){
+   const was=corner(last,l,f)
+   if(world.free(was.x,was.z,s)){
+    const hit=hypot(s.u,s.w)
+    s.x=last.x;s.z=last.z;s.yaw=last.yaw
+    s.u=s.w=s.r=s.pull=0;s.material='ice'
+    return max(hard,hit)
+   }
+  }
   let nx=0,nz=0
   for(let i=0;i<12;i++){const a=i*PI/6,x=p.x+sin(a)*.4,z=p.z-cos(a)*.4;if(world.free(x,z,s)){nx+=sin(a);nz-=cos(a)}}
   let d=hypot(nx,nz)
@@ -136,12 +148,16 @@ export function driveStep(world,s,c,dt){
  const n=max(1,ceil(min(dt,.1)*240)),h=min(dt,.1)/n,m=makes[s.kind]
  const grove=world.near(s.x,s.z,7),big=[],stones=[]
  for(const o of grove)(o.type==='rock'&&o.height<=(m.stone??1.15)?stones:big).push(o)
+ const last={x:s.x,z:s.z,yaw:s.yaw}
  s.knock=0;s.bump=0;s.material='tree'
  for(let i=0;i<n;i++){
   if(s.kind==='horse')trot(world,s,m,c,h,big,stones)
   else roll(world,s,m,c,h,stones)
   s.knock=max(s.knock,collide(world,s,m,s.kind==='horse'&&s.lift>.25?big.filter(o=>o.type!=='rock'||o.height>s.lift+.3):big))
-  if(i%2===n%2||n<3)s.knock=max(s.knock,walls(world,s,m))
+  if(i%2===n%2||n<3||s.kind==='car'&&i===n-1){
+   s.knock=max(s.knock,walls(world,s,m,last))
+   last.x=s.x;last.z=s.z;last.yaw=s.yaw
+  }
  }
  s.yaw=wrap(s.yaw)
  return s
