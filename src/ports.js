@@ -84,7 +84,7 @@ function* bake(group,d,parts,stage,materials,fx){
    const parts=leaf.finish(materials).children.map(m=>{
     const mesh=new T.InstancedMesh(m.geometry,m.material,list.length)
     mesh.castShadow=mesh.receiveShadow=true;mesh.release=()=>{mesh.dispose();mesh.geometry.dispose()}
-    group.add(mesh);return mesh
+    group.add(mesh);mesh.updateWorldMatrix(true,false);mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;return mesh
    })
    list.forEach(({home,x,y,z,a},i)=>{
     const turn=angle=>{
@@ -96,7 +96,7 @@ function* bake(group,d,parts,stage,materials,fx){
   }
   fx.homes=rows
  }
- for(const air of atmosphere(lights))group.add(air)
+ for(const air of atmosphere(lights)){group.add(air);air.updateWorldMatrix(true,true);air.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
 }
 function clear(group){
  group.traverse(m=>{
@@ -159,10 +159,10 @@ function settlement(scene,chart,port,quality){
    const parts=stage===2?street.filter(p=>p.type!=='bridge'&&!p.standard):street
    ward(site,parts.filter(p=>p.z>-120),stage,range)
    ward(site,parts.filter(p=>p.z<=-120),stage,range)
-  }else ward(site,street,stage,range)
+  }else ward(site,!low&&outskirts.length?parts:street,stage,range)
   // The great hall is only furnished for whoever can see in at the doors.
   ward(site,inner,stage,stage===1?(low?85:120):(low?22:34)).inner=true
-  if(outskirts.length&&!(low&&stage===2))ward(site,outskirts,stage,stage===1?(low?210:525):62)
+  if((capital||low)&&outskirts.length&&!(low&&stage===2))ward(site,outskirts,stage,stage===1?(low?210:525):62)
  }
  return site
 }

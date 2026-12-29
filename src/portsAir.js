@@ -56,7 +56,7 @@ export function softShadows(root,d,actors){
  const rim=(x,z,u,v,reach)=>{let was=d.level(x,z),s=.1;for(;s<reach;s+=.1){const y=d.level(x+u*s,z+v*s);if(Math.abs(y-was)>.3)return s-.1;was=y}return 1e4}
  m.frustumCulled=false
  m.renderOrder=1
- root.add(m)
+ root.add(m);m.updateWorldMatrix(true,false);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
  let i=0
  for(const {x,y,z,w,d,a} of sites){
   p.position.set(x,y+.019,z)
