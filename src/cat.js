@@ -201,7 +201,7 @@ export function makeCat(id){
  const skin=skins.get(id),head=new T.Mesh(skin.head,nap),eyes=new T.Mesh(skin.eyes,glass),tailHair=brush(id)
  group.name='Cat';mesh.material=skin.coat
  B.head.add(head,eyes);mesh.add(tailHair.m)
- head.castShadow=true
+ head.castShadow=false
  const mood={}
  function pose(t,dt,speed,want,d){
   for(const s of [-1,1]){const u=B['bu'+s];u.position.y=J[u.name][2]-J.hips[2];u.position.z=J[u.name][3]-J.hips[3]}

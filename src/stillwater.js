@@ -129,7 +129,7 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
  const material=new T.ShaderMaterial({name:'Ponds and brooks',uniforms:{...uniforms,...cloudUniforms,...chuteUniforms,brookReach:{value:quality==='low'?480:quality==='high'?1050:760}},
   defines:quality==='low'?{}:{ECHO_STEPS:quality==='high'?18:12},vertexShader:vertex,fragmentShader:fragment,
   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
- const root=new T.Group();root.name='Inland waters';scene.add(root)
+ const root=new T.Group();root.name='Inland waters';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false;scene.add(root);root.updateMatrixWorld(true)
  const span=1536,reach=quality==='low'?5200:quality==='high'?11000:8000,near=quality==='low'?520:quality==='high'?1100:800
  const tiles=new Map(),big=[]
  const tile=(x,z)=>{
@@ -213,7 +213,7 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
    job.t[job.key==='mesh'?'busy':'on']=false
    if(!step.value||job.t[job.key])continue
    const m=mesh(step.value,material,job.t.x,job.t.z)
-   job.t[job.key]=m;root.add(m)
+   job.t[job.key]=m;root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
   }
  }
  update.stats=()=>({waiting:work.length,drawn:root.children.length})

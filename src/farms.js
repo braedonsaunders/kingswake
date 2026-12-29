@@ -22,7 +22,7 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  // --- by the hundred
  const pool=(name,sizes)=>shapes(name).map((parts,level)=>{
   const n=sizes[level];let first
-  const meshes=parts.map(([m,geometry])=>{const o=new T.InstancedMesh(geometry,palette[m],n);o.name='Farm · '+name;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.castShadow=level<(name==='snake'?2:2);o.receiveShadow=true;if(first)o.instanceMatrix=first.instanceMatrix;else{first=o;o.instanceMatrix.setUsage(T.DynamicDrawUsage)}root.add(o);return o})
+  const meshes=parts.map(([m,geometry])=>{const o=new T.InstancedMesh(geometry,palette[m],n);o.name='Farm · '+name;o.frustumCulled=false;o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;o.count=0;o.castShadow=level<(name==='snake'?2:2);o.receiveShadow=true;if(first)o.instanceMatrix=first.instanceMatrix;else{first=o;o.instanceMatrix.setUsage(T.DynamicDrawUsage)}root.add(o);return o})
   return {n,k:0,add(a,at){if(this.k<n)first.instanceMatrix.array.set(a.subarray(at,at+16),16*this.k++)},end(){for(const o of meshes){o.count=this.k;o.visible=this.k>0}first.instanceMatrix.clearUpdateRanges();first.instanceMatrix.addUpdateRange(0,this.k*16);first.instanceMatrix.needsUpdate=true;this.k=0}}
  })
  let pools=null
@@ -68,7 +68,7 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   const o=new Mason({},{},0,0,0,0,made.goods).finish(palette)
   for(const v of made.meshes){const c=new T.Mesh(v.geometry,v.material);c.name=v.name;c.castShadow=v.castShadow;c.receiveShadow=true;c.userData.kept=true;c.matrixAutoUpdate=false;o.add(c)}
   for(const air of atmosphere(made.fx))o.add(air)
-  o.position.set(x,y,z);o.rotation.y=a;o.updateMatrix();o.matrixAutoUpdate=false;return o
+  o.position.set(x,y,z);o.rotation.y=a;o.updateMatrixWorld(true);o.traverse(c=>{c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false});return o
  }
  const fell=o=>{o.traverse(v=>{if(v.release)v.release();else if(v.isMesh&&!v.isGoods&&!v.userData.kept)v.geometry?.dispose()});o.removeFromParent()}
  const wanted=new Map()
@@ -86,7 +86,7 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   if(!shades){
    shades=[];for(const [what,looks] of [['house',4],['barn',2],['shed',2]])for(let look=0;look<looks;look++){
     const b=new Mason({},{});far(b,what,look);const mine=homes.filter(h=>h.look%looks===look);let first
-    const meshes=Object.entries(b.batches).map(([m,v])=>{const o=new T.InstancedMesh(v.geometry(),palette[m],max(1,mine.length));o.name='Farm · far '+what;o.frustumCulled=false;o.matrixAutoUpdate=false;o.receiveShadow=false;if(first)o.instanceMatrix=first.instanceMatrix;else first=o;root.add(o);return o})
+    const meshes=Object.entries(b.batches).map(([m,v])=>{const o=new T.InstancedMesh(v.geometry(),palette[m],max(1,mine.length));o.name='Farm · far '+what;o.frustumCulled=false;o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;o.receiveShadow=false;if(first)o.instanceMatrix=first.instanceMatrix;else first=o;root.add(o);return o})
     shades.push({what,mine,meshes,first})
    }
   }

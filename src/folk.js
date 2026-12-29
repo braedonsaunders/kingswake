@@ -36,6 +36,7 @@ export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
   kit.root.add(group)
+  group.visible=false;group.children[0].castShadow=false
   group.position.set(o.x,o.y||0,o.z);group.rotation.y=(o.a||0)+PI;group.name=o.name||o.as
   group.scale.setScalar(o.size||(women.has(o.as)?.95:1))
   const body=group.children[0],bone=n=>group.getObjectByName(n)
@@ -67,15 +68,20 @@ export function makeFolk(kit,list){
   q.leave=enrol(q)
   return q
  })
+ let maxFar=0,anyShown=false
+ for(const o of list)maxFar=max(maxFar,(o.far||95)+hypot(o.x||0,o.z||0))
  return {all,
   update({t,g,camera,night}){
    const eye=g.parley?.busy?g.parley.eyes:camera.position
+   if(!anyShown&&kit.site?.x!=null&&hypot(kit.site.x-eye.x,kit.site.z-eye.z)>maxFar+25)return
+   anyShown=false
    for(const [i,q] of all.entries()){
     const {o,group,b}=q,on=!o.when||o.when(g,night)
     const wx=eye.x,wz=eye.z
     const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
     group.visible=on&&d<max(90,o.far||95)&&(!g.w||!absent(g.w,q.key))
     if(!group.visible)continue
+    anyShown=true
     q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
     if(d>30&&t-q.last<.05)continue
     q.last=t
