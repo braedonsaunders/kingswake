@@ -42,8 +42,8 @@ const pegs={
  'sturgeon.rollo':['felt',0x6c6a50],'grand.doctor':['felt',0x6a5c48],'grand.boatman':['souwester'],'grand.pies':['topper'],'grand.camper':['straw'],'grand.camper2':['felt',0x7a6a54]
 }
 // Some heads have more hair than any hat would hold.
-const big=face=>!heads[headNo(face)]?.hat
-export const hatOf=(who,kind,look)=>{const q=who in pegs?pegs[who]:kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look))?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
+const big=(face,look)=>!look?.hairStyle&&!heads[headNo(face)]?.hat
+export const hatOf=(who,kind,look)=>{const q=who in pegs?pegs[who]:kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look),look)?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
 // Where a hat goes on this head, and what room is in it, in the tailor's own measure.
 export function block(marks,name){
  const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(1,Math.max(.76,(marks.wide+.006)/(2*RX),(Math.min(long,marks.wide*1.27)-.004)/(2*RZ)))*snug
@@ -74,9 +74,9 @@ const dealt={
  captain:[4,'felt tricorne bonnet straw'],rover:[5,'felt fur tuque felt'],smith:[4,'felt bonnet straw'],goodwife:[4,'straw straw bonnet felt'],maid:[4,'straw bonnet straw tuque']
 },felts=[0x5a4c40,0x3c383a,0x5c6244,0x7a7668,0x6a4632,0x545046,0x4c4a58,0x8a7452,0x46343a],wools=[0x8c3a30,0x3a5688,0x6c7a56,0x9c7a54,0x5c5a56,0x7c3a4c,0x3e4c78,0xa8803c,0x5c7a78]
 export const rack=Object.keys(worn)
-export const fits=(kind,look)=>!big(faceOf(kind,look))
+export const fits=(kind,look)=>!big(faceOf(kind,look),look)
 export function hatFor(kind,look){
- const k=kinds[kind];if(!look||big(faceOf(kind,look)))return null
+ const k=kinds[kind];if(!look||big(faceOf(kind,look),look))return null
  if(k.hat)return {name:k.hat,tint:k.hat==='felt'?0x4a4634:null,lean:0}
  const d=dealt[kind];if(!d)return null
  let h=2166136261;for(const v of [look.top,look.bottom,look.second,look.style,look.shape?.[0],look.shape?.[1]])h=Math.imul(h^(Math.round((v??7)*100)|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15

@@ -7,6 +7,18 @@ export const vats=['top','bottom','second','hair','fixed']
 // What a body can be more or less of, from -1 to 1. bust is only asked of women.
 export const build=['tall','weight','muscle','age','shoulders','belly','hips','neck','bust','jaw','chin','cheeks','bones','brow','nose','noseWidth','noseLength','hump','lips','mouth','ears']
 export const hats=['felt','straw','tricorne','topper','tuque','bonnet','peaked','souwester','fur','kettle']
+// Curated hairstyles drawn from real heads in public/folk/heads; every one fits under a hat.
+export const hairStyles={
+ m:[['bald','Shaved'],['m04','Close crop'],['m01','Side-swept'],['m07','Tousled'],['m08','Swept back'],['m11','Curly'],['m13','Tied back']],
+ w:[['w13','Pixie'],['w07','Bob'],['w14','Layered'],['w16','Topknot'],['w08','Low bun'],['w04','Ponytail'],['w09','Long straight'],['w15','Long wavy']]
+}
+export const beards=[['stubble','Stubble'],['moustache','Moustache'],['goatee','Goatee'],['short','Short beard'],['full','Full beard']]
+export const spectacles=[['round','Round brass'],['iron','Round iron'],['oval','Oval tortoise'],['half','Half-moon']]
+const validHair=(sex,id)=>typeof id==='string'&&hairStyles[sex]?.some(([k])=>k===id)
+const validBeard=id=>typeof id==='string'&&beards.some(([k])=>k===id)
+const validGlasses=id=>typeof id==='string'&&spectacles.some(([k])=>k===id)
+export const canWearHat=(id,style)=>!!style||!!face.get(id)?.hat
+export const hasHair=(id,style,beard)=>!!beard||(style?style!=='bald':face.get(id)?.hair!=='bald')
 export const kindOf=n=>wardrobe[n]?.kind
 export const slotOf=n=>({feet:'feet',legs:'legs',top:'top',gown:'whole',suit:'whole',over:'over',coat:'over'})[kindOf(n)]
 // The little pictures of clothes: one for each vat that something is dyed in.
@@ -28,7 +40,10 @@ export function tidyLook(a){
  for(const k of build){const v=Number(a.body?.[k]);if(Number.isFinite(v)&&v&&!(k==='bust'&&a.sex==='m'))o.body[k]=Math.round(Math.max(k==='age'?0:-1,Math.min(1,v))*100)/100}
  for(const k of vats){const v=hue(a[k]);if(v!==null)o[k]=v}
  const t=Number(a.tan);if(Number.isFinite(t)&&t)o.tan=Math.round(Math.max(-1,Math.min(1,t))*100)/100
- if(hats.includes(a.hat?.name)&&face.get(a.face).hat){o.hat={name:a.hat.name};const v=hue(a.hat.tint);if(v!==null)o.hat.tint=v}
+ if(validHair(a.sex,a.hairStyle)&&a.hairStyle!==a.face)o.hairStyle=a.hairStyle
+ if(a.sex==='m'&&validBeard(a.beard))o.beard=a.beard
+ if(validGlasses(a.glasses))o.glasses=a.glasses
+ if(hats.includes(a.hat?.name)&&canWearHat(a.face,o.hairStyle)){o.hat={name:a.hat.name};const v=hue(a.hat.tint);if(v!==null)o.hat.tint=v}
  return o
 }
 // Whoever has not looked in a mirror yet still looks like somebody, and not like

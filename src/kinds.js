@@ -66,8 +66,9 @@ const small=['jaw','chin','cheeks','bones','nose','noseLength','brow','hump']
 export const drawn=shape=>shape?Object.fromEntries(shape.map((v,i)=>[small[i],Math.round(v*55)/100])):null
 // Everything the tailor has to know, out of a kind and whatever else is said of somebody.
 export function measure(kind,look){
- const k=kinds[kind],sex=look?.sex||k.sex,body=look?.body||{...k.shape,...drawn(look?.shape),...(look?.girth?{weight:Math.max(-1,Math.min(1,(k.shape.weight||0)+look.girth))}:{})}
- return {sex,shape:body,wear:dress(look?.wear||styleOf(kind,look)),head:faceOf(kind,look)}
+ const k=kinds[kind],sex=look?.sex||k.sex,body=look?.body||{...k.shape,...drawn(look?.shape),...(look?.girth?{weight:Math.max(-1,Math.min(1,(k.shape.weight||0)+look.girth))}:{})},head=faceOf(kind,look)
+ const hairStyle=look?.hairStyle&&look.hairStyle!==head?look.hairStyle:null,beard=sex==='m'&&look?.beard?look.beard:null
+ return {sex,shape:body,wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
 }
 // One of a crowd: a body without a head, cut the same for everybody of a kind.
 export const together=(kind,style)=>({sex:kinds[kind].sex,shape:kinds[kind].shape,wear:dress(styleOf(kind,{style})),head:null,crowd:true})

@@ -31,7 +31,7 @@ const names=Object.keys(garments),empty=()=>{const g=new T.BufferGeometry();g.se
 export const garmentNo=n=>names.indexOf(n)+2
 const made=new Map(),MOST=90
 let turn=0
-const keyOf=s=>s.sex+'|'+(s.head||'')+'|'+s.wear.join()+'|'+Object.keys(s.shape).filter(k=>s.shape[k]).sort().map(k=>k+Math.round(s.shape[k]*100)).join()+(s.crowd?'|crowd':'')
+const keyOf=s=>s.sex+'|'+(s.head||'')+'|'+(s.hairStyle||'')+'|'+(s.beard||'')+'|'+s.wear.join()+'|'+Object.keys(s.shape).filter(k=>s.shape[k]).sort().map(k=>k+Math.round(s.shape[k]*100)).join()+(s.crowd?'|crowd':'')
 export function tailored(spec){
  const key=keyOf(spec);let c=made.get(key);if(c){c.used=++turn;return c}
  c={key,sex:spec.sex,ready:false,levels:[empty(),empty(),empty()],inverses:null,waiting:[],used:++turn};made.set(key,c);if(!page)return c

@@ -6,6 +6,7 @@
 import {RIG,BUILD} from './rig.js'
 const {min,max,abs,sqrt,hypot,round}=Math
 const kinds={i1:Int8Array,u1:Uint8Array,i2:Int16Array,u2:Uint16Array,i4:Int32Array,u4:Uint32Array,f4:Float32Array}
+const ss=(a,b,v)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
 export async function unfold(response){
  const raw=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),n=new DataView(raw.buffer).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+n))),a={}
  for(const [k,[c,at,size]] of Object.entries(meta.arrays))a[k]=new kinds[c](raw.buffer,4+n+at,size)
@@ -18,6 +19,26 @@ function turn(d,f,D,F){
  const e=cross(d,f),E=cross(D,F);return [0,1,2].map(r=>[0,1,2].map(c=>D[r]*d[c]+F[r]*f[c]+E[r]*e[c]))
 }
 const square=(d,f)=>norm(sub(f,d.map(v=>v*dot(d,f))))
+// Where a beard sits on a male face, measured from the mouth and eyes.
+function beardField(style,x,y,z,mx,my,mz,eyeY){
+ const dx=x-mx,dy=y-my,dz=z-mz,ax=abs(dx)
+ // Keep the mouth opening clear so lips and speech never clip into whiskers.
+ const lip=1-ss(.028,.016,ax)*ss(.0105,.0035,abs(dy))*ss(.032,.014,dz)
+ // Tapered arch over the upper lip, narrowing gracefully toward the mouth corners.
+ const arch=dy+ax*ax*16,uSpan=min(1,ax/.034),halfH=.0082*(1-.48*uSpan*uSpan)
+ const stache=ss(.036,.014,ax)*ss(.013-halfH,.013-halfH+.005,arch)*ss(.013+halfH,.013+halfH-.005,arch)*ss(.040,.020,dz)
+ const chin=ss(.033,.014,ax)*ss(-.058,-.036,dy)*ss(-.004,-.014,dy)*ss(.060,.032,dz)
+ const conn=ss(.034,.025,ax)*ss(.014,.021,ax)*ss(-.024,-.011,dy)*ss(.013,.003,dy)*ss(.044,.022,dz)
+ // Natural lower cheek line sweeping smoothly from mouth corners up to the sideburns.
+ const top=.004+ss(.032,.070,ax)*(eyeY-my-.026)
+ const neck=ss(.080,.046,dz-max(0,(-.038-dy)*1.55))
+ const jaw=ss(.084,.060,ax)*ss(top+.012,top-.010,dy)*ss(-.062,-.038,dy)*ss(.100,.072,dz)*neck
+ if(style==='moustache'){const m=stache*lip;return {m,out:.0036*m,drop:.0022*m}}
+ if(style==='goatee'){const m=max(stache,chin,conn*.8)*lip;return {m,out:(.0052*chin+.0036*stache+.0026*conn)*lip,drop:(.0055*chin+.002*stache)*lip}}
+ if(style==='short'){const m=max(stache,jaw)*lip;return {m,out:(.0062*max(chin,jaw*.70)+.0020*stache)*lip,drop:(.0055*ss(.005,-.038,dy)*ss(.068,.018,ax)*jaw+.0018*stache)*lip}}
+ const m=max(stache,jaw)*lip,taper=ss(.068,.016,ax),low=ss(.006,-.038,dy)
+ return {m,out:(.0105*low*taper*jaw+.0055*jaw+.0035*stache)*lip,drop:(.0155*low*taper*jaw+.0048*jaw+.0026*stache)*lip}
+}
 export class Tailor{
  constructor(body){
   this.b=body;const {a,span}=body
@@ -138,7 +159,7 @@ export class Tailor{
   return g.rim=Uint8Array.from({length:m},(_,i)=>round(far[w[i]]/.04*255))
  }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
- make({sex='m',shape={},wear=[],head=null,crowd=false}){
+ make({sex='m',shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false}){
   const {b,n}=this,{a}=b,V=this.shape(sex,shape,head),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
   for(let i=0;i<full.length;i+=3){const p=full[i]*3,q=full[i+1]*3,r=full[i+2]*3,x=V[q]-V[p],y=V[q+1]-V[p+1],z=V[q+2]-V[p+2],u=V[r]-V[p],v=V[r+1]-V[p+1],w=V[r+2]-V[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [p,q,r]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz}}
   for(let i=0;i<n*3;i+=3){const l=hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
@@ -229,7 +250,19 @@ export class Tailor{
     if(k)for(let j=0;j<3;j++)P[i*3+j]-=N[v*3+j]*k
    }
   })
+  const swap=!!(head&&(hairHead||hairStyle==='bald')),beardMesh=!!(head&&sex==='m'&&['moustache','goatee','short','full'].includes(beard))
+  let beardSrc=[],beardMap=null,beardTris=null
+  if(beardMesh){
+   const q=head.a,m=q.on.length/3,kp=head.span.p/32767,[mx,my,mz]=head.marks.mouth,eY=(head.marks.eyes[0][1]+head.marks.eyes[1][1])/2
+   const keep=new Uint8Array(m)
+   for(let i=0;i<m;i++)if(q.kind[i]===0){const f=beardField(beard,q.p[i*3]*kp,q.p[i*3+1]*kp,q.p[i*3+2]*kp,mx,my,mz,eY);if(f.m>.02)keep[i]=1}
+   const usedB=new Uint8Array(m);beardTris=[0,1,2].map(l=>{const t=q['t'+l],o=[];for(let i=0;i<t.length;i+=3){const u=t[i],v=t[i+1],w=t[i+2];if(q.kind[u]===0&&q.kind[v]===0&&q.kind[w]===0&&(keep[u]||keep[v]||keep[w])){usedB[u]=usedB[v]=usedB[w]=1;o.push(u,v,w)}}return o})
+   beardMap=new Int32Array(m).fill(-1);for(let i=0;i<m;i++)if(usedB[i]){beardMap[i]=beardSrc.length;beardSrc.push(i)}
+  }
+  const BLAYERS=beardSrc.length?3:0
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
+  const hairAt=count;if(hairHead)count+=hairHead.a.on.length/3
+  const beardAt=count;if(BLAYERS)count+=beardSrc.length*BLAYERS
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
   let sole=9
@@ -252,8 +285,11 @@ export class Tailor{
    }
   })
   const marks={}
+  let isLashF=null,isLashH=null,keepHairH=null
   if(head){
    const q=head.a,m=q.on.length/3,B=this.base[sex],F=this.bare,kp=head.span.p/32767
+   const eY=(head.marks.eyes[0][1]+head.marks.eyes[1][1])/2,eZ=(head.marks.eyes[0][2]+head.marks.eyes[1][2])/2,midZ=head.marks.mid[2]
+   isLashF=i=>q.kind[i]===1&&abs(q.p[i*3+1]*kp-eY)<.025&&abs(q.p[i*3+2]*kp-eZ)<.025&&abs(q.p[i*3]*kp)<.055
    for(let i=0;i<m;i++){
     const e=headAt+i,l=q.lean[i]/255;let nx=q.n[i*3]/127,ny=q.n[i*3+1]/127,nz=q.n[i*3+2]/127,mx=0,my=0,mz=0
     for(let k=0;k<3;k++){let v=q.p[i*3+k]*kp;for(let j=0;j<3;j++){const o=q.on[i*3+j]*3+k;v+=(F[o]-B[o])*q.w[i*3+j]/32767}pos[e*3+k]=v}
@@ -267,14 +303,112 @@ export class Tailor{
    }
    // How far the eyes went with the rest, for whoever has a hat to put on.
    const go=[0,0,0];let many=0;for(let i=0;i<m;i++)if(q.kind[i]===2){many++;for(let k=0;k<3;k++)go[k]+=pos[(headAt+i)*3+k]-q.p[i*3+k]*kp}
-   const by=go.map(v=>v/(many||1));Object.assign(marks,head.marks,{eyes:head.marks.eyes.map(([x,y,z,w])=>[x+by[0],y+by[1],z+by[2],w]),front:head.marks.front+by[2],back:head.marks.back+by[2],by})
+   const by=go.map(v=>v/(many||1))
+   // Retract any sculpted ponytail, bun, bangs, side puffs or hanging hair onto the true bald cranium ellipsoid.
+   if(swap){
+    const cy=eY+by[1]+(sex==='w'?.010:.012),cz=midZ+by[2]+(sex==='w'?.064:.070),tight=!!hairHead
+    const rx=sex==='w'?(tight?.071:.074):(tight?.075:.078),ry=sex==='w'?(tight?.088:.092):(tight?.090:.093),rz=sex==='w'?(tight?.087:.091):(tight?.091:.094)
+    for(let i=0;i<m;i++){
+     if(q.kind[i]!==0)continue
+     const e=headAt+i,x=pos[e*3],y=pos[e*3+1],z=pos[e*3+2],dy=y-(eY+by[1]),dz=z-(midZ+by[2])
+     const inScalp=ss(.016,.038,dy)*ss(-.035,.005,dz),inSide=ss(.002,.022,dy)*ss(.012,.038,dz),inBack=ss(.085,.118,dz),inHang=ss(-.048,-.078,dy)*ss(.060,.074,hypot(x,z-cz))*ss(.020,.050,dz)
+     const w=max(inScalp,inSide,inBack,inHang);if(!w)continue
+     const lowW=ss(-.042,-.075,dy),nr=hypot(x,z-cz),lim=.052
+     let tx=x,ty=y,tz=z
+     const er=hypot(x/rx,(y-cy)/ry,(z-cz)/rz)
+     if(er>1){const k=1/er;tx=x*k;ty=cy+(y-cy)*k;tz=cz+(z-cz)*k}
+     if(lowW>.01&&nr>lim){const k=lim/nr,nx_=x*k,nz_=cz+(z-cz)*k;tx+=(nx_-tx)*lowW;tz+=(nz_-tz)*lowW;ty+=(y-ty)*lowW}
+     pos[e*3]=x+(tx-x)*w;pos[e*3+1]=y+(ty-y)*w;pos[e*3+2]=z+(tz-z)*w
+     // Smooth normals onto the cranium where sculpted hair waves were retracted.
+     const nw=w*ss(1.0,1.05,er)*(1-lowW)
+     if(nw>.01){
+      const enx=tx/(rx*rx),eny=(ty-cy)/(ry*ry),enz=(tz-cz)/(rz*rz),el=hypot(enx,eny,enz)||1
+      const onx=nor[e*4]/127,ony=nor[e*4+1]/127,onz=nor[e*4+2]/127
+      const bx=onx+(enx/el-onx)*nw,by_=ony+(eny/el-ony)*nw,bz=onz+(enz/el-onz)*nw,bl=hypot(bx,by_,bz)||1
+      face(e,bx/bl,by_/bl,bz/bl)
+     }
+    }
+   }
+   // Copy a donor head's hair locks and scalp cap onto this head, fitted to its skull.
+   if(hairHead){
+    const hq=hairHead.a,hm=hq.on.length/3,hkp=hairHead.span.p/32767
+    const heY=(hairHead.marks.eyes[0][1]+hairHead.marks.eyes[1][1])/2,heZ=(hairHead.marks.eyes[0][2]+hairHead.marks.eyes[1][2])/2,hMidZ=hairHead.marks.mid[2]
+    isLashH=i=>hq.kind[i]===1&&abs(hq.p[i*3+1]*hkp-heY)<.025&&abs(hq.p[i*3+2]*hkp-heZ)<.025&&abs(hq.p[i*3]*hkp)<.055
+    const scalpX=(src,sk,e0,m0)=>{let w=0;for(let i=0;i<src.kind.length;i++){if(src.kind[i]!==0)continue;const dy=src.p[i*3+1]*sk-e0,dz=src.p[i*3+2]*sk-m0;if(dy>.032&&dy<.085&&dz>.0&&dz<.12)w=max(w,abs(src.p[i*3]*sk))}return max(.074,min(.092,w||.082))}
+    const rxF=scalpX(q,kp,eY,midZ),rxH=scalpX(hq,hkp,heY,hMidZ),sx=max(.97,min(1.08,(rxF+.002)/rxH)),oy=head.marks.mid[1]-hairHead.marks.mid[1],oz=midZ-hMidZ
+    keepHairH=new Uint8Array(hm)
+    for(let i=0;i<hm;i++){
+     const e=hairAt+i,kd=hq.kind[i];if(kd!==0&&kd!==1)continue
+     const px=hq.p[i*3]*hkp,py=hq.p[i*3+1]*hkp,pz=hq.p[i*3+2]*hkp,hdy=py-heY,hdz=pz-hMidZ
+     if(kd===0&&!(hdy<.026&&hdz<.018)&&(hdy>-.025||hdz>.065))keepHairH[i]=1
+     if(kd===1&&!isLashH(i))keepHairH[i]=2
+     let vx=px*sx,vy=py+oy,vz=pz+oz
+     for(let k=0;k<3;k++){let d=0;for(let j=0;j<3;j++){const o=hq.on[i*3+j]*3+k;d+=(F[o]-B[o])*hq.w[i*3+j]/32767}if(k===0)vx+=d;else if(k===1)vy+=d;else vz+=d}
+     let nx=hq.n[i*3]/127,ny=hq.n[i*3+1]/127,nz=hq.n[i*3+2]/127;const r=hypot(nx,ny,nz)||1;nx/=r;ny/=r;nz/=r
+     const out=kd===0?.0030:.0016;pos[e*3]=vx+nx*out;pos[e*3+1]=vy+ny*out;pos[e*3+2]=vz+nz*out
+     face(e,nx,ny,nz);uv[e*2]=hq.uv[i*2]/65535;uv[e*2+1]=hq.uv[i*2+1]/65535
+     const low=hdy<-.10?min(.45,(-.10-hdy)*3.5):0;ji[e*4]=2;ji[e*4+1]=1;jw[e*4+1]=round(low*255);jw[e*4]=255-jw[e*4+1]
+     part[e*4]=255;part[e*4+1]=4;part[e*4+2]=255;part[e*4+3]=kd===1?4:5
+    }
+   }
+   // Layered 3D beard shells extruded directly from the lower face so it moves with speech and smiles.
+   if(BLAYERS){
+    const mx=head.marks.mouth[0]+by[0],my=head.marks.mouth[1]+by[1],mz=head.marks.mouth[2]+by[2],ey=eY+by[1]
+    const tiers=[.35,.70,1.0]
+    for(let l=0;l<BLAYERS;l++){
+     const f=tiers[l]
+     for(let j=0;j<beardSrc.length;j++){
+      const src=beardSrc[j],se=headAt+src,e=beardAt+l*beardSrc.length+j
+      const x=pos[se*3],y=pos[se*3+1],z=pos[se*3+2],nx=nor[se*4]/127,ny=nor[se*4+1]/127,nz=nor[se*4+2]/127
+      const bf=beardField(beard,x,y,z,mx,my,mz,ey),out=bf.out*f+(bf.m>.02?.0007*f:0),drop=bf.drop*f
+      pos[e*3]=x+nx*out;pos[e*3+1]=y+ny*out-drop;pos[e*3+2]=z+nz*out
+      nor[e*4]=nor[se*4];nor[e*4+1]=nor[se*4+1];nor[e*4+2]=nor[se*4+2]
+      uv[e*2]=bf.m;uv[e*2+1]=f
+      for(let k=0;k<4;k++){ji[e*4+k]=ji[se*4+k];jw[e*4+k]=jw[se*4+k];blink[e*4+k]=blink[se*4+k];open[e*4+k]=open[se*4+k]}
+      part[e*4]=255;part[e*4+1]=4;part[e*4+2]=255;part[e*4+3]=6
+     }
+    }
+   }
+   // Measure exact nose bridge, temples and bare mid-forehead UV after morphs.
+   const eyM=eY+by[1],ezM=eZ+by[2],mzM=midZ+by[2];let bridgeZ=9,templeX=0,earZ=-9,foreD=9,foreUV=[.25,.26]
+   for(let i=0;i<m;i++){
+    if(q.kind[i]!==0)continue
+    const e=headAt+i,x=pos[e*3],y=pos[e*3+1],z=pos[e*3+2],dy=y-eyM,dz=z-ezM
+    if(abs(x)<.008&&abs(dy)<.009&&z<mzM)bridgeZ=min(bridgeZ,z)
+    if(dy>-.004&&dy<.014&&dz>.032&&dz<.072)templeX=max(templeX,abs(x))
+    if(abs(x)>.058&&dy>-.008&&dy<.018&&dz>.065&&dz<.120)earZ=max(earZ,z)
+    if(z<mzM){const fd=hypot(x,dy-.012);if(fd<foreD){foreD=fd;foreUV=[uv[e*2],uv[e*2+1]]}}
+   }
+   const limX=sex==='w'?[.064,.074]:[.068,.078]
+   const glass={bridgeZ:bridgeZ<5?bridgeZ:ezM-.02,templeX:max(limX[0],min(limX[1],templeX?templeX-.004:.072)),earZ:earZ>-5?min(earZ,ezM+.112):ezM+.105}
+   const hatMarks=hairHead?{wide:hairHead.marks.wide,front:hairHead.marks.front+by[2],back:hairHead.marks.back+by[2]}:hairStyle==='bald'?{wide:.152,front:head.marks.front+by[2],back:midZ+by[2]+.165}:{front:head.marks.front+by[2],back:head.marks.back+by[2]}
+   Object.assign(marks,head.marks,{eyes:head.marks.eyes.map(([x,y,z,w])=>[x+by[0],y+by[1],z+by[2],w]),...hatMarks,by,glass,foreUV})
   }
   const rest=this.rest(V,sex,sole)
   marks.neck=this.mark(V,'neck');marks.fore=rest.head[8]*marks.neck[0]+rest.head[10]*marks.neck[2]+rest.head[14]
   const levels=[0,1,2].map(l=>{
    const idx=[],t=a['t'+l];for(let i=0;i<t.length;i+=3){const x=a.at[t[i]],y=a.at[t[i+1]],z=a.at[t[i+2]];if(cover[x]&&cover[y]&&cover[z])continue;idx.push(t[i],t[i+1],t[i+2])}
    cut.forEach(({g,m},c)=>{const q=g.a,t=q['t'+l],o=over[c],s=starts[c],cuffs=cut.slice(c+1).some(d=>d.g.meta?.kind==='coat'),wrist=i=>cuffs&&[8,9,10,16,17,18].includes(a.joint[q.by[i]*4]),tucked=cut[c].P,gone=i=>tucked[i*3+1]<throat&&o[q.on[i*3]]&&o[q.on[i*3+1]]&&o[q.on[i*3+2]];for(let i=0;i<t.length;i+=3)if(!(gone(t[i])&&gone(t[i+1])&&gone(t[i+2]))&&!(wrist(t[i])||wrist(t[i+1])||wrist(t[i+2])))idx.push(s+t[i],s+t[i+1],s+t[i+2])})
-   if(head){const t=head.a['t'+l];for(let i=0;i<t.length;i++)idx.push(headAt+t[i])}
+   if(head){
+    const q=head.a,t=q['t'+l]
+    for(let i=0;i<t.length;i+=3){
+     const u=t[i],v=t[i+1],w=t[i+2]
+     if(swap&&q.kind[u]===1&&!(isLashF(u)&&isLashF(v)&&isLashF(w)))continue
+     idx.push(headAt+u,headAt+v,headAt+w)
+    }
+   }
+   if(hairHead){
+    const hq=hairHead.a,t=hq['t'+l]
+    for(let i=0;i<t.length;i+=3){
+     const u=t[i],v=t[i+1],w=t[i+2]
+     if(hq.kind[u]===1){if(keepHairH[u]===2||keepHairH[v]===2||keepHairH[w]===2)idx.push(hairAt+u,hairAt+v,hairAt+w)}
+     else if(hq.kind[u]===0&&keepHairH[u]===1&&keepHairH[v]===1&&keepHairH[w]===1)idx.push(hairAt+u,hairAt+v,hairAt+w)
+    }
+   }
+   if(BLAYERS){
+    const bt=beardTris[l],layers=l===2?1:BLAYERS
+    for(let b=0;b<layers;b++){const off=beardAt+b*beardSrc.length;for(let i=0;i<bt.length;i+=3)idx.push(off+beardMap[bt[i]],off+beardMap[bt[i+1]],off+beardMap[bt[i+2]])}
+   }
    return Uint16Array.from(idx)
   })
   // Leave out every point that nothing uses.

@@ -15,7 +15,7 @@ export {figured}
 export const frame=kind=>({...rigOf(kinds[kind].sex)})
 export const present=(kind,woman)=>figured(kind)?kind:woman?'goodwife':'sailor'
 export const dressFigures=renderer=>{bringCloth(renderer);bringHeads(renderer)}
-const keyOf=l=>[l.sex,l.face,l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove].join('|')
+const keyOf=l=>[l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove].join('|')
 // The same people from another vat. A number is a dye for whatever shows most,
 // and an outfit from the wardrobe says what everything looks like.
 // What one can see the inside of.
@@ -25,8 +25,10 @@ export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)
  if(m){rail.delete(key);rail.set(key,m);return m}
  const spec=measure(kind,l),cut=tailored(spec);fetchCloth([spec.sex==='m'?'m':'w',...spec.wear])
- const make=()=>{const q=fabric({face:spec.head,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat)
-  const grin=()=>{const k=cut.marks,u=q.userData.uniforms,[x=0,y=0,z=0]=k?.by||[];if(k?.mouth)u.grinAt.value.fromArray(k.mouth).add({x,y,z})
+ const make=()=>{const q=fabric({face:spec.head,sex:spec.sex,hairStyle:spec.hairStyle,beard:spec.beard,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat)
+  const grin=()=>{const k=cut.marks,u=q.userData.uniforms,[x=0,y=0,z=0]=k?.by||[];if(k?.mouth){u.grinAt.value.fromArray(k.mouth).add({x,y,z});u.beardAt.value.set(k.mouth[0]+x,k.mouth[1]+y,k.mouth[2]+z,spec.sex==='w'?1:0)}
+   if(k?.eyes&&k?.mid){u.hairCut.value.x=(k.eyes[0][1]+k.eyes[1][1])/2;u.hairCut.value.y=k.mid[2]+z}
+   if(k?.foreUV)u.skinUV.value.set(k.foreUV[0],k.foreUV[1])
    // One eyebrow short.
    if(l.singed&&k?.eyes){const [ex,ey]=k.eyes[1];u.singe.value.set(ex+x+.003,ey+y+.0205,0,1)}}
   if(cut.ready)grin();else cut.waiting.push(grin)

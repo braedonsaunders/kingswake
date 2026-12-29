@@ -1,4 +1,4 @@
-import {tidyLook,decent,lookOf,faces,hats,wardrobe,kindOf,slotOf} from '../shared/looks.js'
+import {tidyLook,decent,lookOf,faces,hats,wardrobe,kindOf,slotOf,hairStyles,beards,spectacles,canWearHat,hasHair} from '../shared/looks.js'
 import {chest,outfit} from './wardrobe.js'
 import {kinds,styleOf,drawn} from './kinds.js'
 import {dressed,paint,same,eldest,bodyOf} from './dress.js'
@@ -46,11 +46,15 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  const bar=([k,label,less='',more=''],v=look.body[k]||0)=>`<label class="mr-slide"><span>${label}</span><input type="range" min="${k==='age'?0:-100}" max="100" value="${round(v*100)}" data-slide="${k}" class="${v?'set':''}" aria-label="${label}">${k==='tall'?`<output>${tallness()}</output>`:`<small>${less}</small><small>${more}</small>`}</label>`
  const dyes=(part,label,list,now,none='Natural colour')=>`<div class="mr-row"><span>${label}</span><div class="mr-dyes"><button class="none ${now==null?'on':''}" data-mr="${part}/" aria-label="${none}" title="${none}"></button>${list.map(v=>`<button style="--c:${hex(v)}" class="${now===v?'on':''}" data-mr="${part}/${v}" aria-label="${hex(v)}"></button>`).join('')}</div></div>`
  const card=(act,label,on,pic,kind='')=>`<button class="mr-card ${kind} ${on?'on':''}" data-mr="${act}" title="${label}" aria-label="${label}">${pic&&pic.startsWith('data-')?`<canvas ${pic}></canvas>`:`<i style="${pic}"></i>`}${kind==='head'?'':`<b>${label}</b>`}</button>`
+ const chips=(part,list,now,noneLabel='None')=>`<div class="mr-chips"><button class="${!now?'on':''}" data-mr="${part}/">${noneLabel}</button>${list.map(([k,t])=>`<button class="${now===k?'on':''}" data-mr="${part}/${k}">${t}</button>`).join('')}</div>`
  const face=()=>faces.find(f=>f.id===look.face)
  const pages={
   body:()=>`<div class="mr-two">${[['m','Man'],['w','Woman']].map(([k,t])=>`<button class="${look.sex===k?'on':''}" data-mr="sex/${k}">${t}</button>`).join('')}</div><div class="mr-chips three">${builds.map(([t],i)=>`<button data-mr="build/${i}">${t}</button>`).join('')}</div>${figure.filter(f=>f[0]!=='bust'||look.sex==='w').map(f=>bar(f)).join('')}${bar(['tan','Skin','Lighter','Darker'],look.tan||0)}`,
   face:()=>`<div class="mr-faces">${faces.filter(f=>f.sex===look.sex).map((f,i)=>card('face/'+f.id,'Face '+(i+1),look.face===f.id,portrait(f.id),'head')).join('')}</div>${bar(['tan','Skin','Lighter','Darker'],look.tan||0)}<div class="mr-fine">${features.map(f=>bar(f)).join('')}</div>`,
-  hair:()=>`${face().hair==='bald'?'<p class="hint">This face has no hair to colour.</p>':dyes('hair','Hair colour',chest.hair,look.hair)}<h3>Hat</h3>${face().hat?`<div class="mr-cards">${card('hat/','No hat',!look.hat,'','nothing')}${hats.map((n,i)=>card('hat/'+n,hatNames[n],look.hat?.name===n,`data-h="${i}" data-t="${tintOf(n)??''}"`)).join('')}</div>${look.hat&&dyedHats.includes(look.hat.name)?dyes('tint','Hat colour',chest.wool,look.hat.tint):''}`:'<p class="hint">This hairstyle does not fit under a hat. Choose another face to wear one.</p>'}`,
+  hair:()=>{
+   const styles=hairStyles[look.sex]||[],onStyle=look.hairStyle||null,colourable=hasHair(look.face,onStyle,look.beard),fitsHat=canWearHat(look.face,onStyle)
+   return `<h3>Hairstyle</h3>${chips('hairStyle',styles,onStyle,'Natural')}${colourable?dyes('hair','Hair colour',chest.hair,look.hair):'<p class="hint">No hair to colour.</p>'}${look.sex==='m'?`<h3>Beard</h3>${chips('beard',beards,look.beard||null,'None')}`:''}<h3>Glasses</h3>${chips('glasses',spectacles,look.glasses||null,'None')}<h3>Hat</h3>${fitsHat?`<div class="mr-cards">${card('hat/','No hat',!look.hat,'','nothing')}${hats.map((n,i)=>card('hat/'+n,hatNames[n],look.hat?.name===n,`data-h="${i}" data-t="${tintOf(n)??''}"`)).join('')}</div>${look.hat&&dyedHats.includes(look.hat.name)?dyes('tint','Hat colour',chest.wool,look.hat.tint):''}`:'<p class="hint">This hairstyle does not fit under a hat. Choose another hairstyle to wear one.</p>'}`
+  },
   clothes(){
    const on=look.wear.find(n=>slotOf(n)===slot),w=wardrobe[on],vat={top:'top',bottom:'bottom',second:'second'},names={top:'Jacket',bottom:'Trousers',second:'Waistcoat'},rows=[]
    if(w){if(w.slot==='fixed')rows.push(dyes('fixed','Leather',leather,look.fixed));else{const many=(w.also||[]).filter(k=>vat[k]);rows.push(dyes(w.slot,many.length?names[w.slot]:'Colour',chest.wool,look[w.slot]));for(const k of many)rows.push(dyes(k,names[k],chest.wool,look[k]))}}
@@ -76,13 +80,14 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   if(sex===look.sex)return
   away['face'+look.sex]=look.face;const {bust,...body}=look.body,id=away['face'+sex]||some(faces.filter(f=>f.sex===sex)).id
   // The same clothes where they fit, and a blouse for a shirt.
-  const other=sex==='w'?{shirt:'blouse'}:{blouse:'shirt',peasant:'shirt',skirt:'trousers',clogs:'shoes',wintercoat:'jacket'};look=tidyLook({...look,sex,body,face:id,wear:decent(look.wear.map(n=>other[n]||n),sex)})
+  const other=sex==='w'?{shirt:'blouse'}:{blouse:'shirt',peasant:'shirt',skirt:'trousers',clogs:'shoes',wintercoat:'jacket'};look=tidyLook({...look,sex,body,face:id,hairStyle:null,beard:null,wear:decent(look.wear.map(n=>other[n]||n),sex)})
  }
  // Somebody one might meet on the quay, but nobody in particular.
  function deal(){
   const sex=random()<.5?'m':'w',kind=some(Object.keys(kinds).filter(k=>kinds[k].sex===sex&&!['guard','raider','brute','abbess','archer'].includes(k))),o=outfit(kind,random),body={...drawn(o.shape)},own=kinds[kind].shape
   for(const k of ['tall','weight','muscle','shoulders','belly','hips'])body[k]=max(-1,min(1,(own[k]||0)+(random()+random()-1)*.7));body.age=own.age||0
-  const id=some(faces.filter(f=>f.sex===sex)).id,hat=hatFor(kind,{...o,face:id});look=tidyLook({sex,face:id,body,wear:styleOf(kind,{style:o.style}),top:o.top,bottom:o.bottom,second:o.second,hair:random()<.3?some(chest.hair):null,tan:(random()-.5)*.5,hat:hat&&{name:hat.name,tint:hat.tint}})
+  const id=some(faces.filter(f=>f.sex===sex)).id,hairStyle=random()<.45?some(hairStyles[sex])[0]:null,beard=sex==='m'&&random()<.35?some(beards)[0]:null,glasses=random()<.18?some(spectacles)[0]:null
+  const hat=hatFor(kind,{...o,face:id,hairStyle});look=tidyLook({sex,face:id,hairStyle,beard,glasses,body,wear:styleOf(kind,{style:o.style}),top:o.top,bottom:o.bottom,second:o.second,hair:random()<.3?some(chest.hair):null,tan:(random()-.5)*.5,hat:hat&&{name:hat.name,tint:hat.tint}})
  }
  function pick(part,v){
   if(part==='done'){
@@ -97,6 +102,9 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   else if(part==='sex')become(v)
   else if(part==='build'){const {weight,muscle,shoulders,belly,tall,hips,...rest}=look.body;change({body:{...rest,...(tall?{tall}:{}),...builds[+v][1]}})}
   else if(part==='face')change({face:v})
+  else if(part==='hairStyle')change({hairStyle:v||null})
+  else if(part==='beard')change({beard:v||null})
+  else if(part==='glasses')change({glasses:v||null})
   else if(part==='hat')change({hat:v?{name:v,tint:tintOf(v)}:null})
   else if(part==='tint')change({hat:{...look.hat,tint:v===''?null:+v}})
   else if(part==='wear')put(v);else if(part==='off')off(v)
@@ -107,7 +115,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  function close(){
   if(!look)return
   if(first||JSON.stringify(look)!==saved){g.p.look=look;send('look',look)}
-  const f=first;first=null;look=null;me?.group.removeFromParent();me=null;stage.dispose();document.querySelectorAll('.mr-veil').forEach(e=>e.remove());f?.()
+  const f=first;first=null;look=null;me?.hat?.release?.();me?.glasses?.release?.();me?.group.removeFromParent();me=null;stage.dispose();document.querySelectorAll('.mr-veil').forEach(e=>e.remove());f?.()
  }
  function update(dt,held){
   const coat=cuff(look||(g.p?lookOf(g.p,eldest(g.players,g.p)):{}))??null;if(coat!==worn)dyeSleeve(worn=coat)
@@ -121,7 +129,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   // newest measure as soon as the last one is off the table.
   if(!me){me=dressed(mine(),false);stage.stand.add(me.group);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})}
   else if(!same(me,mine(),false)&&me.group.children[0].material.userData.cut.ready){
-   if(me.sex!==look.sex){me.group.removeFromParent();me=dressed(mine(),false);stage.stand.add(me.group);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})}
+   if(me.sex!==look.sex){me.hat?.release?.();me.glasses?.release?.();me.group.removeFromParent();me=dressed(mine(),false);stage.stand.add(me.group);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})}
    else paint(me,look)
   }
   me.sex=look.sex;const cut=me.group.children[0].material.userData.cut

@@ -1,5 +1,6 @@
 import {makePerson} from './people.js'
 import {dyed,dressed as wearHatOf} from './figures.js'
+import {wearGlasses} from './glasses.js'
 import {lookOf,lookKey,wardrobe,slotOf} from '../shared/looks.js'
 import {armour,wornOf} from '../shared/armour.js'
 import {aboard,helmOf} from '../shared/crewmates.js'
@@ -28,7 +29,9 @@ export function dressed(p,first){
 }
 export const bodyOf=l=>l.sex==='w'?'captain':'rover'
 export function paint(o,l){
- o.sig=lookKey(l);o.hat?.removeFromParent();o.hat?.release?.();o.hat=l.hat?wearHatOf(o.group,bodyOf(l),l):(o.group.children[0].material=dyed(bodyOf(l),l),null)
+ o.sig=lookKey(l);o.hat?.removeFromParent();o.hat?.release?.();o.glasses?.removeFromParent();o.glasses?.release?.()
+ o.hat=l.hat?wearHatOf(o.group,bodyOf(l),l):(o.group.children[0].material=dyed(bodyOf(l),l),null)
+ o.glasses=l.glasses?wearGlasses(o.group,l.glasses):null
  o.size=1+.07*(l.body?.tall||0);o.group.scale.setScalar(o.size)
 }
 export const same=(o,p,first)=>o.sig===lookKey(seen(p,first))
