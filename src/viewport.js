@@ -12,6 +12,25 @@ import {graphics} from './gpu.js'
 import {inHand} from './strikePoint.js'
 import {pictureSize,strongChip} from './pictureSize.js'
 
+// Three uploads every visible skeleton's bone texture on every frame even when
+// a figure is idle or throttled at range. Only mark the texture dirty if at
+// least one float32 bone matrix element actually changed.
+const boneId=new T.Matrix4(),boneOff=new T.Matrix4()
+T.Skeleton.prototype.update=function(){
+ const {bones,boneInverses,boneMatrices,boneTexture}=this
+ let dirty=boneTexture!==null&&boneTexture.version===0
+ for(let i=0,il=bones.length;i<il;i++){
+  const m=bones[i]?bones[i].matrixWorld:boneId
+  boneOff.multiplyMatrices(m,boneInverses[i])
+  const e=boneOff.elements,o=i*16
+  for(let k=0;k<16;k++){
+   const v=Math.fround(e[k])
+   if(boneMatrices[o+k]!==v){boneMatrices[o+k]=v;dirty=true}
+  }
+ }
+ if(boneTexture!==null&&dirty)boneTexture.needsUpdate=true
+}
+
 // The one canvas, and what is held in front of it.
 export function viewport(game){
  const {options}=game

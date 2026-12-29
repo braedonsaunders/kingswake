@@ -163,7 +163,17 @@ class Goods extends T.BatchedMesh{
   this._colorsTexture.needsUpdate=true
   this._matricesTexture.needsUpdate=true
   this._multiDrawCount=0
-  this._uploaded=false
+  // Separate indirect tables for main and shadow passes so shadow refreshes
+  // do not overwrite the main camera's draw list and force two uploads.
+  this._main={tex:this._indirectTexture,starts:this._multiDrawStarts,counts:this._multiDrawCounts,count:0,uploaded:false,clip:new Float64Array(16),ex:NaN,ey:0,ez:0,fine:0,broken:0}
+  this._shad=null
+ }
+ _slot(shadow){
+  if(!shadow)return this._main
+  if(this._shad)return this._shad
+  const {width,height}=this._main.tex.image
+  const tex=new T.DataTexture(new Uint32Array(width*height),width,height,T.RedIntegerFormat,T.UnsignedIntType)
+  return this._shad={tex,starts:new Int32Array(this._main.starts.length),counts:new Int32Array(this._main.counts.length),count:0,uploaded:false,clip:new Float64Array(16),ex:NaN,ey:0,ez:0,fine:0,broken:0}
  }
  onBeforeRender(renderer,scene,camera){this.pick(camera,!scene)}
  onBeforeShadow(renderer,object,camera,shadowCamera){eye.setFromMatrixPosition(camera.matrixWorld);this.pick(shadowCamera,true)}
@@ -172,16 +182,27 @@ class Goods extends T.BatchedMesh{
   if(!this._indirectTexture)return
   if(!shadow)eye.setFromMatrixPosition(camera.matrixWorld)
   local.copy(eye).applyMatrix4(inverse.copy(this.matrixWorld).invert())
+  const slot=this._slot(shadow)
+  this._indirectTexture=slot.tex;this._multiDrawStarts=slot.starts;this._multiDrawCounts=slot.counts
   const cutoff=shadow?1.7e-4:2.2e-6,invFine2=1/(fine*fine),bs=this.boundingSphere
   const dEdge=local.distanceTo(bs.center)-bs.radius
   if(dEdge>0&&this.maxR*this.maxR/(dEdge*dEdge+1e-6)*invFine2<cutoff){this._multiDrawCount=0;return}
-  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld),camera.coordinateSystem,camera.reversedDepth)
-  if(!frustum.intersectsSphere(bs)){this._multiDrawCount=0;return}
-  const {balls,lods}=this,starts=this._multiDrawStarts,counts=this._multiDrawCounts,ids=this._indirectTexture.image.data
+  clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld)
+  const broken=this.broken?.size||0,ce=clip.elements,sc=slot.clip
+  if(!broken&&!slot.broken&&slot.fine===fine&&slot.ex===local.x&&slot.ey===local.y&&slot.ez===local.z){
+   let eq=true
+   for(let k=0;k<16;k++)if(sc[k]!==ce[k]){eq=false;break}
+   if(eq){this._multiDrawCount=slot.count;return}
+  }
+  for(let k=0;k<16;k++)sc[k]=ce[k]
+  slot.ex=local.x;slot.ey=local.y;slot.ez=local.z;slot.fine=fine;slot.broken=broken
+  frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth)
+  if(!frustum.intersectsSphere(bs)){slot.count=this._multiDrawCount=0;return}
+  const {balls,lods}=this,starts=slot.starts,counts=slot.counts,ids=slot.tex.image.data
   const {planes}=frustum,{x,y,z}=local
   let n=0,same=true
   scan:for(let i=0;i<lods.length;i++){
-   if(this.broken?.has(i))continue
+   if(broken&&this.broken.has(i))continue
    const j=i*4,cx=balls[j],cy=balls[j+1],cz=balls[j+2],r=balls[j+3]
    const near=r*r/((cx-x)**2+(cy-y)**2+(cz-z)**2+1e-6)*invFine2
    if(near<cutoff)continue
@@ -191,12 +212,15 @@ class Goods extends T.BatchedMesh{
    if(ids[n]!==i){ids[n]=i;same=false}
    n++
   }
-  if(n&&(!same||!this._uploaded)){this._indirectTexture.needsUpdate=true;this._uploaded=true}
-  this._multiDrawCount=n
+  if(n&&(!same||!slot.uploaded)){slot.tex.needsUpdate=true;slot.uploaded=true}
+  slot.count=this._multiDrawCount=n
  }
  raycast(){}
  release(){
   // The library itself outlives every street that borrows from it.
+  if(this._main)this._indirectTexture=this._main.tex
+  if(this._shad){this._shad.tex.dispose();this._shad=null}
+  this._main=null
   this.geometry=new T.BufferGeometry()
   this.dispose()
  }

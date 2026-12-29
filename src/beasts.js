@@ -161,13 +161,20 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}){
   e.position.addScaledVector(delta.applyQuaternion(inv.copy(k.quaternion).invert()),.44)
  }
  const walker=way.gaits&&gaits({bones,joints,mesh,legs,way})
- let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,swim:0,look:0,alert:0,tired:0}
+ let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,swim:0,look:0,alert:0,tired:0},posed=false,carryDt=0,stagger=(seed%5)*.017
  return {group,mesh,bones,kind,way,rest:base,
   dispose(){mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
+   // Distant animals do not need 60 Hz bone updates or bone-texture uploads.
+   if(posed&&p.ready&&d>38&&!want.move&&!want.flinch&&!want.fall&&!want.air&&!want.swim){
+    const gap=(d>75?(speed<.1?.25:.1):(speed<.1?.12:.05))+stagger
+    if(carryDt+dt<gap){carryDt=min(1,carryDt+dt);return}
+    dt+=carryDt;carryDt=0;stagger=0
+   }else if(carryDt){dt+=carryDt;carryDt=0}
+   if(p.ready)posed=true
    const ease=k=>1-Math.exp(-dt*k)
    if(want.swim)mood.swim=1
    for(const k in mood)mood[k]+=((want[k]||0)-mood[k])*ease(k==='rear'&&want.move?9:k==='tired'?11:k==='look'?3:2.4)
