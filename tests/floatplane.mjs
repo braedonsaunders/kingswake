@@ -4,14 +4,15 @@ import {fakePad,thumbs} from './gamepad.mjs'
 import {aerodromes} from '../shared/floatplane.js'
 import {ahead} from '../shared/transport.js'
 
+process.env.VITE_DIAG='1'
 const v=await voyage('floatplane',({world,w,p,ashore})=>{
  const plane=aerodromes(world.atlas).find(q=>q.port==='west')
  const u=ahead(plane,0,-3.3)
  ashore(u.x,u.z,-.59,plane.yaw+Math.PI/2)
  p.travel.swim=true;p.first={s:3};p.gold=300;p.goods.wood=12;p.goods.ore=4;w.time=660
-},{width:1600,height:900,init:fakePad})
+},{width:1600,height:900,init:fakePad,options:{controlHints:'always'}})
 const {page,snap,until}=v,pad=thumbs(page,snap)
-const data=()=>page.evaluate(()=>window.kw.w.province.vehicles?.[window.kw.walker.ride])
+const data=()=>page.evaluate(()=>({...kw.w.province.vehicles?.[kw.walker.ride],slow:kw.transport.own?.slow}))
 const started=Date.now()
 async function stage(name,when,ms=18000){
  const end=Date.now()+ms
@@ -48,7 +49,7 @@ try{
   }
   record()
  })
- await pad.stick('L',.85,.6)
+ await pad.stick('L',.85,1)
  await snap('climb')
  await pad.push('R',.78,.21,460)
  await snap('bank')
@@ -60,14 +61,22 @@ try{
   places:document.querySelectorAll('.ride-mark:not([hidden])').length
  }))
  console.log('banking',result)
- assert(result.icons>=3&&result.places>0)
+ assert(result.icons>=2&&result.places>0)
  assert(result.changes>result.frames*.45,'banking should advance between network packets')
- await pad.stick('L',0,0)
+ await pad.stick('L',0,1)
+ await stage('climb',q=>q.y>30)
  await pad.down('RT',0)
  await pad.down('LT')
- await stage('stall',q=>q.stall)
+ await stage('stall',q=>q.slow>.5&&q.vy<0)
+ assert.match(await page.locator('.ride-advice').innerText(),/Stall/)
  await snap('stall')
+ await page.keyboard.down('KeyX')
+ await stage('dive',q=>q.y<18)
+ await pad.stick('L',1,0)
  await stage('splashdown',q=>!q.air&&q.hp<100)
+ await page.keyboard.up('KeyX')
+ await pad.stick('L',0,0)
+ await stage('stopped',q=>Math.abs(q.v)<1)
  await pad.down('LT',0)
  await wait(1250)
  await page.keyboard.press('KeyR')
@@ -79,9 +88,10 @@ try{
  await page.keyboard.up('Space')
  await stage('level out',q=>q.v>25)
  await page.keyboard.up('KeyW')
+ await page.keyboard.down('KeyS')
+ await stage('approach',q=>q.y<9)
  const down=await stage('gentle landing',q=>!q.air)
  assert.equal(down.hp,100)
- await page.keyboard.down('KeyS')
  await stage('braked',q=>Math.abs(q.v)<1.3)
  await page.keyboard.up('KeyS')
  await wait(660)

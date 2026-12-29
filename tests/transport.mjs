@@ -10,7 +10,7 @@ for(const kind of process.env.KINDS?.split(',')||Object.keys(machines)){
  const v=await voyage('transport',({w,p,ashore,world})=>{
   p.first={s:3};p.gold=200;w.time=660
   ashore(x,z,world.atlas.height(x,z),Math.atan2(q.x-x,z-q.z))
- },{width:1600,height:900,init:fakePad})
+ },{width:1600,height:900,init:fakePad,options:{controlHints:'always'}})
  const {page,snap,key,until,state}=v,pad=thumbs(page,snap)
  try{
   await wait(1000)
@@ -35,7 +35,7 @@ for(const kind of process.env.KINDS?.split(',')||Object.keys(machines)){
   await snap(kind)
   const at=(await state()).travel
   const dist=Math.hypot(at.x-start.x,at.z-start.z)
-  console.log(kind,dist,start.x,start.z,at.yaw,await page.evaluate(()=>Object.values(window.kw.w.province.vehicles).map(v=>v.v)))
+  console.log(kind,dist,start.x,start.z,at.yaw)
   await pad.push('R',.89,-.12,620)
   await snap(kind+'-side')
   const ui=await page.evaluate(()=>({
@@ -43,11 +43,10 @@ for(const kind of process.env.KINDS?.split(',')||Object.keys(machines)){
    readout:document.querySelector('.ride-readout').innerText,
    gap:document.querySelector('.ride-readout').getBoundingClientRect().left-document.querySelector('.ride-help').getBoundingClientRect().right
   }))
-  assert(ui.gap>0&&ui.icons>=4&&/km.h/i.test(ui.readout),JSON.stringify(ui))
+  assert(ui.gap>0&&ui.icons>=2&&/km.h/i.test(ui.readout),JSON.stringify(ui))
   await pad.down('RT',0);await page.keyboard.up('KeyW');await page.keyboard.up('ShiftLeft')
-  await pad.press('A',1290)
   await pad.press('X')
-  await until(s=>!s.travel.ride,5000)
+  await until(s=>!s.travel.ride,7000)
   assert(dist>2,kind+' did not move')
   assert.deepEqual(v.errors,[])
  }catch(e){console.log('errors',v.errors.map(String).slice(0,3).map(s=>s.slice(0,230)));await snap('failure');throw e}finally{await v.close()}

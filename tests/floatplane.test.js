@@ -75,6 +75,15 @@ test('stall and impact cost condition, repairs and fuel cost supplies',()=>{
  action('service');assert.equal(v.fuel,90)
  assert.equal(p.goods.wood,0)
 })
+test('the floats lose way after backing up and the pilot can leave',()=>{
+ const {p,v,me,action}=hangar()
+ me.go({go:-1},20)
+ assert(v.v<-1.5)
+ me.go({},50)
+ assert(tied(v)&&v.v===0)
+ action('stop')
+ assert(p.travel.swim&&!p.travel.ride)
+})
 test('the plane can tie up at a real pier, leave on foot and be boarded again',()=>{
  const {world,p,v,action,me}=hangar()
  const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='west'))

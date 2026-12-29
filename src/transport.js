@@ -232,7 +232,7 @@ export function transport(g,{note,send}){
  }
  function camera(cam,chart){
   if(!ride)return panel.hide()
-  chase.pose(cam,chart,mine.s,ride,min(.1,ride.dt||.016));panel.draw({...current(),...ride.see,x:mine.s.x,z:mine.s.z,y:mine.s.y,yaw:mine.s.yaw,leaving},cam,chart)
+  chase.pose(cam,chart,mine.s,ride,min(.1,ride.dt||.016));panel.draw({...current(),...ride.see,stall:mine.s.air&&mine.s.slow>.5,x:mine.s.x,z:mine.s.z,y:mine.s.y,yaw:mine.s.yaw,leaving},cam,chart)
  }
  function floats(){
   const s=mine?.s
