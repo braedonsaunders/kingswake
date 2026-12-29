@@ -834,7 +834,7 @@ Distances in the first column run from the start of the named road. The last num
 Along (m) | Chart x, z and offset (m) | Invented stop and model | What you find | In play
 ---:|---|---|---|---
 541 | -21035.5, -1320.2 · 15.7 | **The Missing Verse** [Store counter](#store-counter) | A verse pinned to a pine begins with a rhyme for orange. Rain has taken the second line. | Check the singer’s breakfast bill → Bear Landing Griddle.
-1068 | -19645.6, -794.2 · 1053.5 | **Bear Landing Griddle** [Camp kitchen](#camp-kitchen) | The cook nailed a lid to the biscuit tin. The bear took the bottom out. | Della Pan, camp cook. “A pail of berries, please. Come in the front. He uses the other door.” Make a blueberry grunt on the griddle (blueberries → blueberry grunt).
+1068 | -19640, -915 · 1047.7 | **Bear Landing Griddle** [Camp kitchen](#camp-kitchen) | The cook nailed a lid to the biscuit tin. The bear took the bottom out. | Della Pan, camp cook. “A pail of berries, please. Come in the front. He uses the other door.” Make a blueberry grunt on the griddle (blueberries → blueberry grunt).
 
 ### West To Cairn
 

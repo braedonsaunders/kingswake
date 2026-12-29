@@ -175,7 +175,7 @@ function converse(site,mark,node){
   const c=t.nodes[from].choices[+b.dataset.say]
   if(from===hub)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
-  if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
+  if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','bed','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
   // What was asked for may be a page of its own.
   if(c.act&&g.acts?.[c.act]?.(site,mark)===true)return
   // Give the answer time to come back before the next page is chosen.

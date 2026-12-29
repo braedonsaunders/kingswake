@@ -1,0 +1,58 @@
+import {landPlaces} from './landPlaces.js'
+import {room,block} from './plan.js'
+import {levelled} from './wayPlans.js'
+
+// Keep unpublished leads out of the chart as the roads open.
+export const landCount=25
+const open=landPlaces.slice(0,landCount)
+const base={x:0,z:0}
+const labels={post:'Letter post',bear:'Bear sign',survey:'Lot line',rack:'Shoe rack',house:'Road house',line:'Washing line',yard:'Timber yard',camp:'Bush camp',outcrop:'Exposed rock',stack:'Cordwood',antler:'Shed antler',pail:'Whitewash',wheel:'Lost wheel'}
+const tones=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c]
+function talk(t){
+ const p=t.people[0],a=t.action,k=t.kind,lead=open.find(o=>o.id===a.target)
+ const to=lead||a.target&&open.filter(o=>o.big&&o!==t).sort((u,v)=>Math.hypot(u.x-t.x,u.z-t.z)-Math.hypot(v.x-t.x,v.z-t.z))[0]
+ const choice={say:to&&!lead?'Copy the directions in the margin':a.label,to:'done',cost:a.type==='work'?a.need:undefined,give:a.give,once:a.once,
+  heard:to&&['land.'+to.id],sound:({smithy:'hammer',yard:'saw',mill:'saw',chest:'chest',line:'cloth',well:'coin',wheel:'creak',stack:'chop'})[k]||'page'}
+ const result=to?'You mark <b>'+to.name+'</b> on the chart.':a.type==='bed'?'“Through the door, on your left. Leave the coverlet.”':a.type==='view'?'A good place to catch your breath.':a.type==='work'?'The work is done. You take your share.':'You stow it away.'
+ const story=(t.invented?'':'<i>'+(t.community?'◆ ':'')+t.year+'</i><br>')+t.text
+ return {name:p?p.name+', '+p.trade:t.name,nodes:{first:{text:story+(p?'<br><br>“'+p.say+'”':''),choices:[{...choice,...(a.type==='view'?{heal:10}:{})},{say:'Leave.',leave:true}]},done:{text:result,end:true}}}
+}
+function plan(t,i){
+ const {x,y,z,yaw,big,name,kind:k}=t,kind=labels[k]||k[0].toUpperCase()+k.slice(1),p=t.people[0]
+ const seed=Array.from(t.id).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,7),dye=tones[seed%tones.length]
+ const s={id:'land.'+t.id,land:t,seed,dye,build:'land',way:true,small:true,name,kind,far:kind,line:t.text,x,y,z,yaw,r:big?15:6,tall:big?8:4,view:big?470:150,
+  ...levelled(t,big?20:6,big?18:5,{fall:big?4:3}),dirt:big?[[0,2,0,8,1.5],[-4,3.5,5,3.5,2.2]]:[[0,0,0,2,.75]],gate:t.distance<60?[0,big?8:2,big?1.45:.68]:null,
+  rooms:[],floors:[],solids:[],folk:[],marks:[]}
+ if(!big){
+  const [w,d,h]=({wagon:[3.4,1.75,1.55],well:[1.7,1.7,2],stack:[3,.85,1.3],outcrop:[3.5,2,1.5],line:[4,.15,2],rack:[3,.28,1.5],bear:[2.2,.82,1.65],chest:[1.3,.8,.8],antler:[.62,.56,.5],wheel:[1.6,.45,1.4],pail:[2.5,.32,1]})[k]||[.6,.55,2.3]
+  s.solids.push(block(base,0,0,w,d,h))
+  s.marks.push({id:'look',x:0,y:0,z:d/2+.52,reach:2.7,label:'Inspect '+name,talk:talk(t)})
+  return s
+ }
+ const lodge=t.action.type==='bed',shed=['yard','mill','camp','smithy','kiln','lime','shed','depot','brickworks'].includes(k)
+ const w=6.8+(seed%5)*.5,d=5.6+(seed%3)*.65,H={x:-3.6,z:-3.65+.46*(seed%5),w,d,h:shed?3.05:2.8,y:.1,top:3.3,doors:[{side:'f',at:0,w:shed?2.2:1.65}]},R=room(H)
+ s.house=H
+ s.log=(shed&&k!=='smithy')||i%3===0
+ s.counter=2.65+seed%6*.6
+ s.awning=k==='house'||k==='stall'||!shed&&seed%3===1
+ s.board=k==='house'||seed%3===0
+ if(k==='inn')s.beasts=[{kind:'horse',x:7.9,z:.13,a:-.6,size:.86,coat:'roan',graze:true}]
+ s.dirt.push([H.x,H.z+d/2,H.x,3.4,1.12],[4,3,4,-3,1.5])
+ s.floors.push(R.floor)
+ s.rooms.push(R.dark)
+ s.solids.push(...R.solids,block(H,0,-d/2+.58,3.8,.88,1),block(H,-w/2+1,0,1.2,2.35,1),block(H,w/2-.7,-.4,.94,1.3,2.7),
+  block(base,s.counter,3.6,2,.8,.92),block(base,-5.8,7,5.6,.18,s.board?2:1.15))
+ if(seed%2)s.solids.push(block(base,6.3,7,4.6,.18,1.15))
+ else s.solids.push(block(base,8.6,4.25,.18,5.5,1.15))
+ const kiln=['kiln','lime','brickworks'].includes(k)
+ s.solids.push(block(base,5.3,-3.6,kiln?6.6:6,kiln?3.6:3,kiln?3:2))
+ const pose=k==='smithy'?'hammer':k==='yard'||k==='mill'?'saw':kiln?'tend':'tally'
+ if(s.awning)for(const f of [-1,1])s.solids.push(block(base,s.counter+f*1.64,3.6,.14,.14,2.8))
+ const worker={id:'keeper',name:p.name,x:s.counter,z:2.78,y:0,a:0,as:['Della Pan','Ivy Holt','Lo Bell','Bess Ring'].includes(p.name)||i%3===2?'crone':shed?'smith':'elder',dye,pose,turns:true,holds:k==='smithy'?[[-1,'hammer',0,-.14,0,0,.24,0,1.1]]:pose==='saw'?[[-1,'saw',0,-.1,0,0,.2,0,1]]:undefined}
+ s.folk.push(worker)
+ s.marks.push({id:'keeper',x:worker.x,z:worker.z,y:0,reach:3.3,label:'Talk to '+p.name,talk:talk(t)})
+ if(lodge)s.marks.push({id:'bunk',x:H.x-w/2+2,z:H.z,y:H.y,reach:1.8,label:'Rest here',talk:{name:'A clean bunk',nodes:{first:{text:'The sheets smell of wood smoke.',choices:[{say:'Sleep until morning.',bed:true,leave:true},{say:'Get up.',leave:true}]}}}})
+ else s.marks.push({id:'ledger',x:H.x,z:H.z-d/2+1.6,y:H.y,reach:1.85,label:'Read the order book',read:[name,'<b>'+p.name+'</b> · '+p.trade+'<br><br>Wanted here: '+p.want+'.<br>'+t.action.label+'.']})
+ return s
+}
+export const landSites=open.map(plan)

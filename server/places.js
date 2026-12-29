@@ -118,6 +118,14 @@ export function siteAction(world,p,a){
   const key=spent(site,mark,a.node,a.choice),night=isNight(w.time)
   if(!allowed(c,p,w,site,night)||c.once&&p.tales.includes(key))return
   if(!affords(c,p))return fail('The stores cannot spare it')
+  if(c.bed){
+   const left=((34-w.time)%2400+2400)%2400
+   if(left<120)return fail('It is as good as morning already')
+   p.hp=100
+   p.resting='inn:'+site.id
+   if([...world.active.values()].some(o=>!o.resting&&!world.still?.has(o.id)))world.msg(p.name+' has turned in at '+site.name+'.','')
+   else{world.rest={till:w.time+left,hold:p.resting};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:p.resting})}
+  }
   if(c.fly){const no=takeOff(world,p,site,c.fly);if(no!==true)return no&&fail(no)}
   if(c.shoot){const no=enterShoot(world,p);if(no!==true)return fail(no)}
   debit(p,c.cost||{})

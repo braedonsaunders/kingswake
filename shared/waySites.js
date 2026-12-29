@@ -1,3 +1,4 @@
+import {landSites} from './landSites.js'
 // What stands along the roads, and who is there. The yards that sell come from
 // the dealers' book; the rest is written here. Where each of them stands was
 // found by tools/wayside.mjs and is kept in waySpots.js.
@@ -91,11 +92,11 @@ const rest=book.filter(o=>spots[o.id]).map(o=>{
  return {...o,build:o.kind,way:true,small:true,kind:o.label,...s,...plan,mark:undefined,folk,marks}
 })
 // The way in, from the gate to the nearest of the road. A long one bends a bit.
-for(const s of [...yards,...rest]){
+for(const s of [...yards,...rest,...landSites]){
  if(!s.gate)continue
  const [x,z,r]=s.gate,c=Math.cos(s.yaw),n=Math.sin(s.yaw),q=toRoad(s.x+c*x+n*z,s.z-n*x+c*z)
  if(!q||q.d<.5)continue
  const dx=q.x-s.x,dz=q.z-s.z,u=c*dx-n*dz,v=n*dx+c*dz,bend=q.d>26?q.d*.09:0,mx=(x+u)/2+bend*(v-z)/q.d,mz=(z+v)/2-bend*(u-x)/q.d
  s.dirt=[...s.dirt,...(bend?[[x,z,mx,mz,r],[mx,mz,u,v,r]]:[[x,z,u,v,r]])]
 }
-export const waySites=[...yards,...rest]
+export const waySites=[...yards,...rest,...landSites]

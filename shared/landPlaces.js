@@ -5,7 +5,7 @@
 // A bare good is a single find. A > starts a map lead. grain>food is a trade.
 const rows=[
  // 1 to 25
- ['bearpan','Bear Landing Griddle','house','griddle',null,46.2556755,-80.1650394,-19645.6,-794.2,4.4,3.427,'-music',1068,1053.5,'The cook nailed a lid to the biscuit tin. The bear took the bottom out.','berries>grunt','Make a blueberry grunt on the griddle','Della Pan','camp cook','A pail of berries, please. Come in the front. He uses the other door.','blueberries'],
+ ['bearpan','Bear Landing Griddle','house','griddle',null,46.256762,-80.1649502,-19640,-915,2.5,0,'-music',1068,1047.7,'The cook nailed a lid to the biscuit tin. The bear took the bottom out.','berries>grunt','Make a blueberry grunt on the griddle','Della Pan','camp cook','A pail of berries, please. Come in the front. He uses the other door.','blueberries'],
  ['the-crooked-hundred','The Crooked Hundred','yard','saw',null,46.258198,-80.1944921,-21918.5,-1051,2.4,-1.893,'west-cairn',569,23.2,'A hundred boards to a bundle. The crooked ones go into the office wall.','wood>peg:8','Saw pins from a bowed board','Bertie Pike','sawyer','See that bend in my roof? Made a fine canoe of the last one.','timber'],
  ['letters-for-a-bear','Letters for a Bear','post','post',null,46.2653673,-80.1842042,-21133.8,-1855.7,13.86,-2.557,'west-cairn',1810,16.7,'A letter to Bear Landing came back clawed open. The biscuits are missing.','>bearpan','Read the return address'],
  ['the-red-wheel','The Red Wheel','wagon','road',null,46.2691188,-80.1755911,-20474.4,-2279.4,2.9,-2.547,'west-cairn',2594,16.7,'The coach went on with three black wheels and one borrowed off the milkman.','tools','Recover the jack from the ditch'],

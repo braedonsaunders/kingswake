@@ -211,7 +211,7 @@ export function mapTools(chart){
   for(const s of wonders){
    if(s.small){
     // A small ring where something odd was. No name until the chart is close.
-    if(s.gone||s.trade||view.zoom<2.4||!all&&!visited(p,s))continue
+    if(s.gone||s.trade||view.zoom<2.4||!all&&!visited(p,s)&&!(s.land&&p?.heard?.includes(s.id)))continue
     const x=sx(s.x),y=sz(s.z);if(x<10||x>width-10||y<24||y>height-10)continue
     if(s.way){c.save();c.translate(x,y);c.scale(grow,grow);c.lineWidth=1.7;c.strokeStyle='#1b1108';c.fillStyle='#e9c58c';c.beginPath();c.moveTo(-6.5,6);c.lineTo(-6.5,-1.5);c.lineTo(0,-8);c.lineTo(6.5,-1.5);c.lineTo(6.5,6);c.closePath();c.fill();c.stroke();c.fillStyle='#4a2f10';c.fillRect(-1.7,.6,3.4,5.4);c.restore()
      rects.push({x,y:y+3,w:8*grow,wonder:s});if(view.zoom>6){const font='500 17px "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2;if(room(x,y+21*grow,w)){text(s.name,x,y+21*grow,'#f0d9b0',font);rects.push({x,y:y+21*grow,w,wonder:s})}}continue}

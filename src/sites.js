@@ -2,6 +2,7 @@ import {absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {Mason,pigments} from './portsMason.js'
 import {atmosphere} from './portsAir.js'
+import {distant} from './land.js'
 import {builders} from './wonders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
@@ -20,7 +21,7 @@ export function makeSites(scene,chart,g,quality){
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
  function* raise(s,entry){
-  const b=new Mason({},{}),root=entry.root
+  const b=new Mason({},{}),root=entry.near||entry.root
   const ground=(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
   const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
@@ -44,6 +45,7 @@ export function makeSites(scene,chart,g,quality){
   const lit=[]
   for(const s of sites){
    if(s.gone)continue
+   if(s.land&&Math.abs(s.x-x)>600&&!live.has(s))continue
    const d=Math.hypot(s.x-x,s.z-z),far=range(s)
    let entry=live.get(s)
    if(d>far){
@@ -55,11 +57,24 @@ export function makeSites(scene,chart,g,quality){
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0
     scene.add(root)
     entry={root,lights:[]};live.set(s,entry)
+    if(s.land?.big){
+     const m=new Mason()
+     distant(m,s)
+     entry.far=m.finish(palette)
+     entry.near=new T.Group()
+     root.add(entry.far,entry.near)
+    }
     entry.job=raise(s,entry)
    }
    entry.root.visible=true
+   if(entry.far&&entry.job&&d>135)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
    if(entry.job)continue
+   if(entry.far){
+    entry.far.visible=d>135
+    entry.near.visible=d<=135
+    if(d>135)continue
+   }
    const eye=toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
    for(const l of entry.lights){

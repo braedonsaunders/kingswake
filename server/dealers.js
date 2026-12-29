@@ -90,7 +90,7 @@ export function clearWalkers(world,v,to){
 // An older save knows nothing of the new roads and the houses along them. What
 // people own is stood beside whatever has been put where it was. A place where
 // somebody has built already gives way for good.
-export const layout=3
+export const layout=3+sites.filter(s=>s.land).length
 export function initDealers(world,saved){
  const land=world.w.province
  if(saved&&land.roadside!==layout){
