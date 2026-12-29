@@ -231,9 +231,23 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const low=quality==='low',reach=low?120:quality==='high'?260:190,fine=low?13:26,shadow=low?0:quality==='high'?34:24
  const people=new Set(),bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count){
-  const m=make(count);m.frustumCulled=false;m.count=0;m.userData.room=count
-  for(const k of ['beat','fade','dyeing','who'])if(k==='beat'||k==='fade'||m.userData.dyed)m.geometry.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(count*(k==='who'?3:4)),k==='who'?3:4).setUsage(T.DynamicDrawUsage))
-  if(m.userData.held)m.geometry.setAttribute('palm',new T.InstancedBufferAttribute(new Float32Array(count),1).setUsage(T.DynamicDrawUsage))
+  const m=make(count);m.frustumCulled=false;m.matrixAutoUpdate=false;m.count=0;m.userData.room=count;m.userData.canCast=m.castShadow;m.userData.near=false
+  // Pack dynamic per-instance pose/dye attributes into one interleaved buffer so
+  // each batch uploads a single compact range instead of 4-5 full-buffer subdatas.
+  if(m.userData.dyed){
+   const buf=new T.InstancedInterleavedBuffer(new Float32Array(count*15),15).setUsage(T.DynamicDrawUsage)
+   m.geometry.setAttribute('beat',new T.InterleavedBufferAttribute(buf,4,0))
+   m.geometry.setAttribute('fade',new T.InterleavedBufferAttribute(buf,4,4))
+   m.geometry.setAttribute('dyeing',new T.InterleavedBufferAttribute(buf,4,8))
+   m.geometry.setAttribute('who',new T.InterleavedBufferAttribute(buf,3,12))
+   m.userData.dyn=buf
+  }else if(m.userData.held){
+   const buf=new T.InstancedInterleavedBuffer(new Float32Array(count*9),9).setUsage(T.DynamicDrawUsage)
+   m.geometry.setAttribute('beat',new T.InterleavedBufferAttribute(buf,4,0))
+   m.geometry.setAttribute('fade',new T.InterleavedBufferAttribute(buf,4,4))
+   m.geometry.setAttribute('palm',new T.InterleavedBufferAttribute(buf,1,8))
+   m.userData.dyn=buf
+  }
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);return m
  }
  // Two cuts of each figure in each of its outfits: the middle one near by and the least far away.
@@ -361,12 +375,20 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const chosen=new Set(),shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
  function write(m,i,q,place){
   m.setMatrixAt(i,here)
-  const c=q.seen,{beat,fade,dyeing,palm,who}=m.geometry.attributes,f=q.phase*c.frames
-  beat.setXYZW(i,place.row+c.row,c.frames,f,place.lane)
-  if(q.left>0&&q.last&&place.knows.has(q.last)){const o=clips[q.last],e=q.left*q.left*(3-2*q.left);fade.setXYZW(i,place.row+o.row,o.frames,q.lastPhase*o.frames,e)}else fade.setW(i,0)
-  if(dyeing)dyeing.setXYZW(i,...q.colour)
-  if(who)who.setXYZ(i,q.face,q.row,q.flat?0:q.capped)
-  if(palm)palm.setX(i,place.palm+(m.userData.hand||0))
+  if(q.far<shadow)m.userData.near=true
+  const c=q.seen,dyn=m.userData.dyn,f=q.phase*c.frames
+  if(dyn){
+   const a=dyn.array,o=i*dyn.stride
+   a[o]=place.row+c.row;a[o+1]=c.frames;a[o+2]=f;a[o+3]=place.lane
+   if(q.left>0&&q.last&&place.knows.has(q.last)){const k=clips[q.last],e=q.left*q.left*(3-2*q.left);a[o+4]=place.row+k.row;a[o+5]=k.frames;a[o+6]=q.lastPhase*k.frames;a[o+7]=e}else a[o+7]=0
+   if(m.userData.dyed){
+    const col=q.colour
+    a[o+8]=col[0];a[o+9]=col[1];a[o+10]=col[2];a[o+11]=col[3]
+    a[o+12]=q.face;a[o+13]=q.row;a[o+14]=q.flat?0:q.capped
+   }else if(m.userData.held){
+    a[o+8]=place.palm+(m.userData.hand||0)
+   }
+  }
  }
  function update(dt,camera,t,origin=null){
   // A little writing down every frame until everybody asked for is known.
@@ -374,7 +396,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
-  for(const m of bodies.values())m.count=0;for(const m of crowns)if(m)m.count=0;for(const q of things.values())if(q.mesh)q.mesh.count=0
+  for(const m of bodies.values()){m.count=0;m.userData.near=false}
+  for(const m of crowns)if(m){m.count=0;m.userData.near=false}
+  for(const q of things.values())if(q.mesh){q.mesh.count=0;q.mesh.userData.near=false}
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
    if(q.taper)q.taper.visible=false
@@ -404,7 +428,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.hat&&!q.flat&&q.far<reach*.7){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){p.mesh.setColorAt(p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place)}}
    // What fills both arms is there for as long as the arms are.
    if(q.prop&&q.far<reach*(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?1:.55)){
-    const p=thing(q.prop);if(p&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));p.mesh.setMatrixAt(p.mesh.count++,clash)}else write(p.mesh,p.mesh.count++,q,place)}
+    const p=thing(q.prop);if(p&&p.mesh.count<64){if(p.g.ground){if(q.far<shadow)p.mesh.userData.near=true;clash.copy(here).multiply(grasped(q.prop));p.mesh.setMatrixAt(p.mesh.count++,clash)}else write(p.mesh,p.mesh.count++,q,place)}
     const o=p?.g.also&&thing(p.g.also);if(o&&o.mesh.count<64)write(o.mesh,o.mesh.count++,q,place)
     if(p&&q.lit&&q.prop==='lamppole'&&palm(q,-1,q.taper.position,true)){
      if(q.taper.parent!==root)root.add(q.taper)
@@ -413,7 +437,15 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
   }
   carried.done()
-  const flush=m=>{m.visible=m.count>0;if(!m.count)return;m.instanceMatrix.needsUpdate=true;for(const k of ['beat','fade','dyeing','palm','who'])if(m.geometry.attributes[k])m.geometry.attributes[k].needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+  const flush=m=>{
+   m.visible=m.count>0
+   m.castShadow=m.visible&&m.userData.canCast&&m.userData.near
+   if(!m.count)return
+   m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16);m.instanceMatrix.needsUpdate=true
+   const dyn=m.userData.dyn
+   if(dyn){dyn.clearUpdateRanges();dyn.addUpdateRange(0,m.count*dyn.stride);dyn.needsUpdate=true}
+   if(m.instanceColor){m.instanceColor.clearUpdateRanges();m.instanceColor.addUpdateRange(0,m.count*3);m.instanceColor.needsUpdate=true}
+  }
   for(const m of bodies.values())flush(m);for(const m of crowns)if(m)flush(m);for(const q of things.values())if(q.mesh)flush(q.mesh)
   update.shown=shown
  }
