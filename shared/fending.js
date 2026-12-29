@@ -90,7 +90,7 @@ export function touching(list,q,h,yaw=q.yaw,pad=0){
 // was going into it. Returns how hard it was, in metres a second, or 0.
 export function fend(list,s,h){
  if(!list.length)return null
- const keel=shape(h),inertia=h.L*h.L*.11;let hard=0,met=null
+ const astern=s.speed<0,keel=shape(h),inertia=h.L*h.L*.11;let hard=0,met=null
  for(let pass=0;pass<4;pass++){
   const sn=sin(s.yaw),c=cos(s.yaw);let worst=null
   for(const [l,r] of keel){
@@ -107,7 +107,7 @@ export function fend(list,s,h){
   const j=-1.12*vn/(1+arm*arm/inertia)
   s.speed+=j*nl;s.sway=(s.sway||0)+j*nr;s.turn=max(-.4,min(.4,(s.turn||0)+j*arm/inertia))
   // Fenders and wet wood. She keeps nearly all of what was going past.
-  s.speed*=1-min(.05,.012+hard*.004)
+  s.speed*=1-min(.05,.012+hard*.004)*(astern?.2:1)
  }
  return met&&{hard,...met}
 }

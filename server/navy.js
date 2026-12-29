@@ -1000,14 +1000,13 @@ function skipper(w,e,targets){
  }
  if(e.aimAt&&now>e.aimAt+1)e.aimAt=0
 }
-function grounded(chart,q,h,yaw){
- if(chart.height(q.x,q.z)>-.34)return true
- for(const d of [-.45,.42]){
-  const a=offset({...q,yaw},0,d*h.L)
-  if(chart.height(a.x,a.z)>-.17)return true
- }
- return false
+// How hard she sits on the bottom. Nothing or less, and she floats.
+function shoal(chart,q,h,yaw){
+ let k=chart.height(q.x,q.z)+.34
+ for(const d of [-.45,.42]){const a=offset({...q,yaw},0,d*h.L);k=Math.max(k,chart.height(a.x,a.z)+.17)}
+ return k
 }
+const grounded=(chart,q,h,yaw)=>shoal(chart,q,h,yaw)>0
 // Little water under her and reeds along her sides: she drags long before she
 // sticks, and the bigger the hull the sooner it is felt.
 export function shallows(chart,s,h){
@@ -1062,14 +1061,14 @@ function lookout(w,s,h){
  }
 }
 function step(w,s,h,helm){
- const ai=s.id<0,now=w.w.time,chart=w.atlas
- if(!ai&&s.aground){
+ const ai=s.id<0,now=w.w.time,chart=w.atlas,stuck=!ai&&s.aground
+ if(stuck){
   if(!s.oars){
    s.heel=damp(s.heel,s.poled?0:Math.sign(s.heel||1)*.12,3,dt)
    if(s.poled)poleOff(w,s,h)
    return
   }
-  s.poled=0;s.aground=false
+  s.aground=false
  }
  const flow=sailing(s,now,h)
  let error=0
@@ -1164,6 +1163,9 @@ function step(w,s,h,helm){
    if(o.type==='rock'&&!w.w.province?.felled?.[o.id])shore.push({x:o.x,z:o.z,w:o.radius,d:o.radius,a:0,round:true,material:'rock'})
   }
  }
+ // The way she came on is the way off: backing is allowed wherever it is no
+ // shallower than here, and rowing on only where it is deeper.
+ const rising=q=>shoal(chart,q,h,s.yaw)<=shoal(chart,s,h,priorYaw)+(s.oars<0?1e-6:-1e-6)
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
   // Thin ice slows her, sound ice stops her, and the way back stays free.
@@ -1175,7 +1177,7 @@ function step(w,s,h,helm){
     if(ai){s.yaw=wrap(priorYaw+1.8);s.speed*=.1;return}
     s.turn*=.7
     if((s.iceNotice||0)<now){
-     msg(w,s,s.pilot?'Pilot stopped at the edge of the ice. Follow the open track.':'Solid ice. Take in sail, then hold ↓ or the left stick down to back away.')
+     msg(w,s,s.pilot?'Pilot stopped at the edge of the ice. Follow the open track.':'Solid ice. Stop, then hold S or pull the left stick back to reverse.')
      s.iceNotice=now+35
     }
     if(s.pilot)hold(s)
@@ -1195,10 +1197,10 @@ function step(w,s,h,helm){
     if(boat)damageBoat(w,w.active.get(s.id),{s:boat,ram:true,x:met.x,z:met.z},hurt)
    }
    if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':met.material==='boom'?'Struck the boom.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
-   else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Back away with the oars.');s.nudge=now+9}
+   else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Hold S or pull the left stick back to reverse.');s.nudge=now+9}
    if(s.pilot)hold(s)
    q.x=at.x;q.z=at.z;s.yaw=at.yaw;s.speed=at.speed;s.sway=at.sway;s.turn=at.turn
-   if(grounded(chart,q,h,s.yaw)){s.speed=s.sway=s.turn=0;break}
+   if(grounded(chart,q,h,s.yaw)&&!(s.oars&&rising(q))){s.speed=s.sway=s.turn=0;break}
    s.x=q.x;s.z=q.z;s.aground=false;if(!ai)s.total+=Math.hypot(dx,dz)/n
    break
   }
@@ -1208,6 +1210,11 @@ function step(w,s,h,helm){
    hold(s);s.speed=s.sway=0;s.yaw=priorYaw
    msg(w,s,'Pilot stopped before shallow water. Plot a new course.','anchor')
    break
+  }
+  if(!ai&&s.oars&&grounded(chart,q,h,s.yaw)&&grounded(chart,s,h,priorYaw)&&(stuck||s.oars<0)){
+   if(rising(q)){s.x=q.x;s.z=q.z;s.speed=clamp(s.speed,-2.4,2.4);continue}
+   // Hard on. The poles come out, and the oars go on helping.
+   if(stuck){Object.assign(s,{yaw:priorYaw,speed:0,sway:0,turn:0,aground:true,warp:1});poleOff(w,s,h);return}
   }
   if(grounded(chart,q,h,s.yaw)){
    const speed=Math.hypot(s.speed,s.sway),bow=offset(s,0,-Math.sign(s.speed)*h.L*.45)

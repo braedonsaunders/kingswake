@@ -345,7 +345,8 @@ export function instanced(name,count,{close=false}={}){
  name=called(name)
  const pending=Array.from({length:count},()=>new T.Matrix4())
  let mesh=null,dead=false
- root.setMatrixAt=(i,m)=>{if(mesh)mesh.setMatrixAt(i,m);else pending[i].copy(m)}
+ // Where they all are is measured again once any of them has been put somewhere.
+ root.setMatrixAt=(i,m)=>{if(mesh){mesh.setMatrixAt(i,m);mesh.boundingSphere=null}else pending[i].copy(m)}
  root.commit=()=>{if(mesh)mesh.instanceMatrix.needsUpdate=true}
  root.release=()=>{dead=true;if(mesh){mesh.dispose();mesh.removeFromParent();mesh=null}}
  function add(){
@@ -354,8 +355,6 @@ export function instanced(name,count,{close=false}={}){
   m.castShadow=root.userData.casts??true;m.receiveShadow=true;m.matrixAutoUpdate=false
   for(let i=0;i<count;i++)m.setMatrixAt(i,pending[i])
   m.instanceMatrix.needsUpdate=true
-  m.computeBoundingSphere()
-  if(m.boundingSphere)m.boundingSphere.radius+=.5
   root.add(m);mesh=m
  }
  if(name&&count){if(page)whenReady(add);else add()}

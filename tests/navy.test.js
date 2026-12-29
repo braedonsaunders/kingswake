@@ -610,3 +610,16 @@ test('pilot takeover at 33 knots keeps way even with a course behind and no anch
  assert.equal(w.log.at(-1),'Pilot engaged.')
  advance(w,1);assert.ok(s.speed>15&&s.z<-1)
 })
+
+test('a ship on a sandbank backs off it, and cannot be driven further on',()=>{
+ // Ahead of her a flat bank with less water than she needs, and deep water a length behind.
+ for(const flat of [0,.03]){
+  const t=fixture({...blue,height:(x,z)=>z>9?-9:-.1-Math.max(0,z)*flat}),{act,s,w}=t
+  launch(t)
+  const start=specs(s).L*.1;Object.assign(s,{x:0,z:start,yaw:0,sail:0,speed:0,aground:true,anchor:true})
+  for(let i=0;i<20;i++){act('helm',{helm:0,oars:1});advance(w,1)}
+  assert.ok(s.z>start-.5,'rowed up the bank')
+  for(let i=0;i<150;i++){act('helm',{helm:.1,oars:-1});advance(w,1)}
+  assert.ok(!s.aground,'still on the bank');assert.ok(s.z>start+9,'only got to '+s.z.toFixed(1))
+ }
+})

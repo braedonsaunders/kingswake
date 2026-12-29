@@ -244,6 +244,9 @@ export function sailing(s,t,h=specs(s)){
  return {wind:w,rel,trim,wanted,efficiency,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
+// How fast she goes backwards. An engine only has to be put the other way
+// round, and even a big ship under oars has to be able to leave a bad berth.
+export const astern=(h,k=Math.sqrt(22/h.mass))=>h.steam?Math.max(3.6*k,h.speed*(h.plant==='tug'?.42:.28)):Math.max(3.2,3.7*k)
 // The helmsman gets leverage from sculling at low speed. Through-water
 // velocity lags hull yaw, so hard over costs speed and throws the stern out.
 export function drive(s,h,flow,helm,dt){
@@ -259,10 +262,10 @@ export function drive(s,h,flow,helm,dt){
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
  s.turn=damp(s.turn,anchor?0:rate,s.pilot?(rudder?5.4:6.6)*k+.5:response,dt)
  s.yaw=wrap(s.yaw+s.turn*dt)
- const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*3.6*k*(h.plant==='tug'?2.4:1))
+ const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*astern(h,k))
  // Stopping is a matter of anchors and oars. Getting going is a matter of
  // weight: canvas can only pull so hard, however much of it there is.
- const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:clamp(.34*k+.16,.39,.57)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.25*k+.45:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
+ const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:clamp(.34*k+.16,.39,.57)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  const to=damp(v,anchor?0:push*drag,accel,dt)
  s.speed=v>=0&&to>v?Math.min(to,v+(s.burst?2.4:1.3)*k*dt*(h.plant==='tug'?1.65:1)):to

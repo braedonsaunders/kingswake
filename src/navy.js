@@ -671,10 +671,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const way=Math.abs(L.y)>.62&&Math.abs(L.y)>Math.abs(L.x)?Math.sign(-L.y):0,s=ship()
   if(way&&!deck.pos&&mine()&&clock>nextReef&&(way>0?s.sail<3:s.sail>0)&&!(s.pilotage)){press(way>0?'KeyW':'KeyS');row=0}
   else if(!way)row=1
-  return {x:L.x,z:L.y,oars:way&&(way>0?s.sail>2:!s.sail)&&(row||way>0||clock>nextReef+.6)?way:0}
+  // Once she goes astern she keeps on, however hard over the stick is as well.
+  astern=!deck.pos&&!s.sail&&(astern?L.y>.25:way<0&&(row||clock>nextReef+.35))
+  return {x:L.x,z:L.y,oars:astern?-1:way>0&&s.sail>2?1:0}
  }
  const glass=()=>g.scope.on
- let row=1,rodWasOut=false
+ let row=1,astern=false,rodWasOut=false
  let turning={helm:0,oars:0}
  function controls(dt){
   const p=hands(dt)
@@ -682,7 +684,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const val=k=>Number(keys.has(k))
   const own=mine()
   const helm=own&&page==='helm'?clamp(val('KeyD')-val('KeyA')+(p.x||0),-1,1):0
-  const oars=own&&page==='helm'?clamp(val('ArrowUp')-val('ArrowDown')+(p.oars||0),-1,1):0
+  // With nothing left to take in, S goes on into backing her.
+  const back=val('KeyS')&&!deck.pos&&!ship().sail&&clock>nextReef+.15&&ship().stations?.trim!==g.p.id
+  const oars=own&&page==='helm'?clamp(val('ArrowUp')-val('ArrowDown')-(back?1:0)+(p.oars||0),-1,1):0
   // With a gun laid, the same finger brings the mark close instead.
   burst=own&&page==='helm'&&!glass()&&!!(!aim&&(val('ShiftLeft')||val('ShiftRight'))||pad.on&&!aim&&pad.down(10))
   turning={helm,oars}
