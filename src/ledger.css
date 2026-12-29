@@ -45,3 +45,33 @@ body.ledger-on #dialog>.panel{max-height:calc(100vh - 76px)}
  #dialog>.panel hr{margin:12px 0}
  #dialog>.panel>.desc{line-height:1.45}
 }
+
+/* The game already scales its frame for a television. Keep both columns
+   and the Done button in that frame, including while a pad is active. */
+#dialog>.panel.wide:has(>.settings-grid){
+ width:min(1024px,96vw);padding:clamp(9px,1.8vh,24px) clamp(18px,3vw,36px);
+ max-height:calc(100dvh - 16px);overflow-x:clip
+}
+body.pad #dialog>.panel.wide:has(>.settings-grid){max-height:calc(100dvh - 58px)}
+#dialog>.panel .settings-grid{gap:0 clamp(20px,3.2vw,48px);margin-bottom:6px}
+#dialog>.panel .settings-grid>div{min-width:0}
+#dialog>.panel .settings-grid h3{margin:10px 0 4px}
+#dialog>.panel .settings-grid h3:first-child{margin:0 0 5px}
+#dialog>.panel .settings-grid label:is(.bar,.pick,.tick){min-height:clamp(27px,4.25vh,38px);gap:8px}
+#dialog>.panel .settings-grid .hint{font-size:15px;line-height:1.22;letter-spacing:.01em;overflow-wrap:anywhere}
+#dialog>.panel .settings-grid .secondary{padding-block:8px;margin-block:4px}
+#dialog>.panel .settings-grid+.action{margin:0;padding-block:10px}
+@media(min-width:761px) and (max-height:740px){
+ #dialog>.panel.wide:has(>.settings-grid)>.label{display:none}
+ #dialog>.panel.wide:has(>.settings-grid)>h2{margin:0 0 4px;font-size:26px}
+ #dialog>.panel .settings-grid h3{margin:6px 0 2px;font-size:19px}
+ #dialog>.panel .settings-grid .secondary,#dialog>.panel .settings-grid+.action{padding-block:5px;font-size:15px}
+ #dialog>.panel .settings-grid select{padding-block:2px}
+ #dialog>.panel .settings-grid label:is(.bar,.pick,.tick){font-size:15px;min-height:clamp(22px,3.95vh,29px)}
+ #dialog>.panel .settings-grid .hint{font-size:14px}
+}
+@media(min-width:761px) and (max-height:600px){
+ #dialog>.panel.wide:has(>.settings-grid){padding-block:6px}
+ #dialog>.panel .settings-grid .secondary{margin:2px 0;padding-block:3px}
+ #dialog>.panel .settings-grid h3{margin:3px 0}
+}

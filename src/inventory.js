@@ -38,8 +38,25 @@ export function makeInventory(g,{modal,send,select,resume,note,stock,began}){
  const room=(at,k)=>{if(at==='pack')return fitInPack(g.p,k);const c=other();return c?.room?max(0,c.room(k)):Infinity}
  function show(next){early={...next,until:performance.now()+650,was:stamp()};paint()}
  // Everybody nearby sees the lid of a chest go up, and down again.
- let lid=null
+ let lid=null,search=null
+ function loot(c){
+  search={id:c.id,at:performance.now()}
+ }
  function tend(){
+  if(search){
+   const elapsed=performance.now()-search.at,holding=g.holding()
+   if(g.mode!=='play'||document.hidden||!document.hasFocus())search=null
+   else if(!holding||elapsed>=340){
+    const id=search.id;search=null
+    const bag=places().find(c=>c.at==='loot'&&c.id===id)
+    if(!bag)note('The body is empty or out of reach.')
+    else if(holding)show_(bag)
+    else{
+     send('goods',{op:'all',id,from:'loot',to:'pack'})
+     g.sound?.play('lift',.8)
+    }
+   }
+  }
   if(held&&!open())finish({type:'pointercancel'})
   const c=open()?other():null,id=c?.at==='chest'?c.id:null
   if(id===lid)return
@@ -276,7 +293,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   paint()
  }
  addEventListener('pointermove',drag);addEventListener('pointerup',finish);addEventListener('pointercancel',finish)
- return {open:show_,key,tend,get isOpen(){return open()},
+ return {open:show_,key,tend,loot,get isOpen(){return open()},
   // Called while the page is up: true to the lake as soon as it has answered.
   update(){if(!open()||held)return;const s=stamp();if(early&&(s!==early.was||performance.now()>early.until)){early=null;paint()}else if(!early&&s!==drawn)paint()},
   render:t=>root?.isConnected&&dial?.render(t)}

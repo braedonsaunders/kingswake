@@ -42,7 +42,7 @@ for(const mode of process.argv.length>2?process.argv.slice(2):['shore','deck']){
   const before=await read();console.log(mode,before)
   await snap(mode+'-bag')
   assert(before.bag)
-  if(deck)await v.key('KeyE');else await press('X')
+  if(deck)await v.key('KeyE',490);else await press('X',490)
   await page.waitForSelector('.loot-all',{timeout:3000})
   await wait(450);await snap(mode+'-open')
   if(deck)await page.click('.loot-all');else await press('Y')

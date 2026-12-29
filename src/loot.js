@@ -40,7 +40,9 @@ export function lootOffer(g,chart,q){
   return (o.d<1.1||dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)>0)&&
    (q.deck||!walled(townAt(chart,q.x,q.z),q,o.bag))
  })
- return c&&{focus:true,text:c.bag.beast?'Dress carcass · '+c.bag.by:c.bag.body?'Search '+c.bag.by:'Open loot bag',go:()=>g.inventory.open(c)}
+ if(!c)return
+ const action=c.bag.beast?'Dress':'Search'
+ return {focus:true,text:'Take all · Hold <kbd>E</kbd> to '+action.toLowerCase()+' '+c.bag.by,go:()=>g.inventory.loot(c)}
 }
 export function lootModels(g,scene){
  const models=new Map(),bodies=remains(scene,g)

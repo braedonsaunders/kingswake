@@ -230,3 +230,10 @@
 .nv-fray button em{display:block;font:italic 13px/1.3 var(--serif,Georgia),serif;color:#d9ccaba8;text-transform:none;letter-spacing:0}
 #navy .nv-fray button.nv-chosen em{color:#1e150bcc}
 #nv-vitals .nv-you i{background:linear-gradient(90deg,#8d2f2a,#e0735b)}#nv-vitals .nv-you svg{color:#e0735b}
+
+/* A wheel entry has no button of its own while steering. */
+#nv-ship-menu{display:none}
+body.pad #navy .nv-nav{display:flex;align-items:center;gap:8px;padding:3px 8px}
+body.pad #nv-ship-menu:not(:empty){display:inline-flex;align-items:center;gap:5px;color:#ffedcc;font:500 16px var(--small)}
+body.pad #navy .nv-nav button:not([data-nav="pause"]),body.pad #nv-sail button[data-nav="passage"]:not(.on){display:none}
+body.pad #navy #nv-vitals [data-nav="orders"],body.pad #navy #nv-weapons [data-nav="stern"]{background:transparent}

@@ -20,7 +20,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,init,before,network}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,network}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -71,18 +71,20 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   },network.latency)
   page.setDefaultTimeout(180000)
  }
- await page.goto(url)
- await page.click('[data-do="continue"]')
+ await page.goto(url+(framed?'?framed':''))
+ if(framed)await page.waitForSelector('iframe[name="kingswake-view"]')
+ const frame=framed?page.frame({name:'kingswake-view'}):page
+ await frame.click('[data-do="continue"]')
  // However many of these run at once, nothing begins behind the loading screen.
- await page.waitForFunction(()=>document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode!=='loading',null,{timeout:network?180000:60000,polling:150})
- const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
+ await frame.waitForFunction(()=>document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode!=='loading',null,{timeout:network?180000:60000,polling:150})
+ const state=()=>frame.evaluate(()=>JSON.parse(window.render_game_to_text()))
  async function until(test,t=20000){
   const end=Date.now()+t
   let s
   while(Date.now()<end){s=await state();if(test(s))return s;await wait(90)}
   throw Error('Timeout '+test+' '+JSON.stringify([s.mode,s.travel,s.prompt,errors]))
  }
- const v={page,out,errors,state,until,wait,
+ const v={page,frame,out,errors,state,until,wait,
   async snap(n){await page.screenshot({path:out+'/'+n+'.jpg',quality:92})},
   async key(k,ms=60){await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)},
   // The game reads mouse travel: turn by exactly the angle still to go.
@@ -126,7 +128,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  }
  try{
   await until(o=>o.mode==='play'||o.mode==='nav',90000)
-  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(width/2,height/2)
+  if(!await frame.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(width/2,height/2)
   await wait(500)
  }catch(e){await v.snap('failed');await v.close();throw e}
  return v
