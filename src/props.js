@@ -3,6 +3,7 @@ import * as T from 'three'
 import library from './library.js'
 import {transcoder,sheaf,bind} from './surfaces.js'
 import {lamplit} from './lamplit.js'
+import {hatCut,trimHat} from './hatCut.js'
 
 // Every barrel, mug and fish on the lake comes out of one packed library.
 // All of them share a vertex buffer, a pair of texture sheets and a material,
@@ -169,7 +170,7 @@ export function loadProps(renderer){
   const position=new Float32Array(count*3),normals=new Int8Array(count*4),trait=new Uint8Array(count*4),uv=new Uint16Array(count*2)
   const index=new Uint32Array(raw.slice(8+count*20,8+count*20+total*4))
   for(const [name,{low,high:now,lods}] of Object.entries(props)){
-   const high=grown[name]||now,saw=sawn[name];let a=Infinity,b=-1
+   const high=grown[name]||now,saw=sawn[name],hat=hatCut(name);let a=Infinity,b=-1
    for(const [start,n] of lods)for(let i=start;i<start+n;i++){const v=index[i];if(v<a)a=v;if(v>b)b=v}
    for(let v=a;v<=b;v++){
     const o=v*20
@@ -178,6 +179,7 @@ export function loadProps(renderer){
      normals[v*4+k]=view.getInt8(o+8+k)
     }
     if(saw)position[v*3+1]=cutDown(saw,position[v*3+1])
+    if(hat)trimHat(position,v*3,hat)
     trait[v*4]=view.getUint16(o+6,true)
     trait[v*4+1]=view.getInt8(o+11)*2
     trait[v*4+2]=view.getUint16(o+16,true)>>8

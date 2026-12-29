@@ -1,6 +1,6 @@
 import {armedTool} from '../shared/arms.js'
 import {give as credit,pay as debit} from './goods.js'
-import {ships,shipOf,steamAt,stopped,lagOf,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
+import {ships,shipOf,steamAt,stopped,lagOf,hastened,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
 import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,overside,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {numbers,inBox,purser,purses,crew,places,supper,today,DAY,whistles} from '../shared/steamLife.js'
@@ -141,8 +141,17 @@ export function heave(world,id,secs,why,by){
  const {w}=world,s=poseOf(world,id),now=w.time;if(s.port)return false
  const b=page(w,id),held=b.until&&now<b.until
  if(held&&now>=b.at)b.until=max(b.until,now+secs)
- else Object.assign(b,{lag:round(lagOf(b.at?b:null,now)*10)/10,at:now,until:now+secs})
+ else Object.assign(b,{lag:round(lagOf(b,now)*10)/10,at:now,until:now+secs})
+ delete b.ahead;delete b.from;delete b.rush
  say(world,id,'hove',{why,by});return true
+}
+// Lying across the end of a pier that somebody else wants to get out of. She has
+// a timetable, but she was brought up properly: a blast, and she is away early.
+export function makeWay(world,id){
+ const now=world.w.time,s=poseOf(world,id);if(!s?.port)return false
+ const b=page(world.w,id);if(b.alarm||b.wheel>now||stopped(b,now))return false
+ if(s.left>4){const w=hastened(b,now,s.left-4,4);for(const k of ['lag','at','until','ahead','from','rush'])delete b[k];Object.assign(b,w);say(world,id,'early',{port:s.port})}
+ return true
 }
 // A ball that comes down in front of her is a request. One that hits her is rude.
 export function shotAt(world,firer,x,z){
@@ -312,6 +321,12 @@ export function tickSteamers(world){
   // Freight is put off at the first town.
   if(p.line?.stow&&s.port&&s.at>7&&s.left>4){p.line.stow=false;ashore(world,p,s);send(world,p,{steam:{id:d.id,op:'ashore',port:s.port}});tell(world,p,'The purser sees you down the plank himself')}
  }
+ // Somebody is aboard their own ship and she is lying across the only way out.
+ for(const p of world.active.values()){
+  const o=p.ship;if(!p.travel?.aboard||!o||o.active||o.port===p.asked)continue
+  const there=ships.find(k=>poseOf(world,k.id)?.port===o.port);if(there){makeWay(world,there.id);p.asked=o.port}
+ }
+ for(const p of world.active.values())if(p.asked&&!p.travel?.aboard)delete p.asked
  for(const id in all){
   const b=all[id],riders=[...world.active.values()].filter(p=>p.travel?.deck?.id===id)
   if(b.found&&now>=b.found.at){
@@ -333,7 +348,8 @@ export function tickSteamers(world){
    else if(o?.active&&!p.travel&&!o.board&&!p.mate&&chase(world,o))delete b.sent
   }
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
-  if(!b.at&&!b.alarm&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(b.ahead&&lagOf(b,now)===0){delete b.ahead;delete b.from;delete b.rush}
+  if(!b.at&&!b.ahead&&!b.alarm&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

@@ -81,6 +81,8 @@ export async function crossing(g,view,api){
   navPending=true
   try{
    prepareNavy()
+   // From the wheel one goes up and out over the water, not somewhere else.
+   if(!yard&&g.walker)g.homeward={at:g.clock,secs:2.6,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
    leaveWater(g);g.walker=null
    if(yard)move('yard')
    mode('nav')
@@ -100,7 +102,7 @@ export async function crossing(g,view,api){
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
   if(m.travel){
    const entering=!g.walker
-   if(entering){const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
+   if(entering){if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()};const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0
     g.swimmer.vertical=0

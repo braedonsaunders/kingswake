@@ -20,7 +20,7 @@ function plankMesh(L){
  return b.finish(holdPalette())
 }
 export function makeAlongside(scene,chart,g){
- const up=new T.Vector3(0,1,0),a=new T.Vector3(),b=new T.Vector3(),v=new T.Vector3(),top=new T.Vector3(),o=new T.Object3D(),strand=new T.CylinderGeometry(.024,.024,1,7,1,true),uv=strand.attributes.uv,shown=new Map()
+ const up=new T.Vector3(0,1,0),a=new T.Vector3(),b=new T.Vector3(),v=new T.Vector3(),top=new T.Vector3(),end=new T.Vector3(),o=new T.Object3D(),strand=new T.CylinderGeometry(.024,.024,1,7,1,true),uv=strand.attributes.uv,shown=new Map()
  for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*Math.round(.5/(lay*.024)))
  strand.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(uv.count*3).fill(.86),3))
  let hemp
@@ -48,18 +48,23 @@ export function makeAlongside(scene,chart,g){
  return {
   begin(){for(const o of shown.values())o.seen=false},
   // model: her root, already where the water has put it this frame.
-  tie(id,s,root){
+  // off: how far her plank and her lines have been let go of, while she leaves or comes in.
+  tie(id,s,root,off=null){
    const k=key(id,s);let q=shown.get(k)
    if(!q){const dock=gangway(chart,g.w.province,s);if(!dock?.foot)return;shown.set(k,q=build(s,dock))}
    q.seen=true;root.updateMatrixWorld();q.steps.position.copy(root.position);q.steps.quaternion.copy(root.quaternion);top.copy(q.rail);root.localToWorld(top)
    // The top is hooked over her side. The bottom slides about on the pier.
    const rise=min(q.L*.9,top.y-q.low),yaw=s.yaw
-   v.set(q.side*Math.cos(yaw),0,q.side*sin(yaw));q.way.position.copy(top);q.way.rotation.set(Math.asin(rise/q.L),atan2(v.x,v.z),0,'YXZ')
+   v.set(q.side*Math.cos(yaw),0,q.side*sin(yaw));q.way.position.copy(top);const p=off?.plank||0,l=off?.lines||0;q.way.position.addScaledVector(v,p*q.L*.85);q.way.position.y+=(q.low+.06-top.y)*p
+   q.way.rotation.set(Math.asin(rise/q.L*(1-p)),atan2(v.x,v.z),0,'YXZ');q.steps.visible=p<.5
    if(!q.rope)return
+   q.rope.visible=l<.98
    q.lines.forEach(({from,to},i)=>{
-    a.copy(from);root.localToWorld(a);v.copy(a);const sag=.1+.035*a.distanceTo(to)
+    a.copy(from);root.localToWorld(a);v.copy(a)
+    // Let go, the end of it drops off the post and is hauled in over the side.
+    end.lerpVectors(to,v,l*.96);end.y-=sin(PI*min(1,l*1.15))*.9;const sag=.1+.035*a.distanceTo(end)+l*.5
     for(let j=1;j<=bends;j++){
-     b.lerpVectors(v,to,j/bends);b.y-=sag*sin(j*PI/bends);o.position.lerpVectors(a,b,.5)
+     b.lerpVectors(v,end,j/bends);b.y-=sag*sin(j*PI/bends);o.position.lerpVectors(a,b,.5)
      const l=b.distanceTo(a);o.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());o.scale.set(1,l+.01,1);o.updateMatrix();q.rope.setMatrixAt(i*bends+j-1,o.matrix);a.copy(b)
     }
    });q.rope.instanceMatrix.needsUpdate=true

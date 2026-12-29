@@ -11,6 +11,7 @@ import {racers} from '../shared/youngsters.js'
 import {outfit} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {step,women,young} from './throng.js'
+import {gestures} from './greetings.js'
 import {streetSpace} from './streetSpace.js'
 import {makeShelter} from './shelter.js'
 import {neighbours} from './lanes.js'
@@ -282,13 +283,15 @@ function dash(q,time){
  if(o.until&&time>o.until){const back=(time-o.until)*1.5,run=o.run-back;if(run<=0){q.go=null;return whereabouts(q,time)}const p=along(r,run);return {x:p.x,z:p.z,a:p.a+PI,clip:'walk',run:back/q.size,thing:null}}
  const p=along(r,o.run);return {x:p.x,z:p.z,a:o.until?p.a+PI:p.a,clip:o.clip,run:o.clip==='run'?o.run/q.size:time%50,thing:null,quick:true}
 }
+// What nobody gets up from, or lets go of, to say good day.
+const rooted=new Set(['sit','dangle','angle','lute','fiddle','row','paddle','paddler','dine','lean','steer','wheel','barrow','haul','peg','sup','knock'])
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
  const space=streetSpace(site,throng),{d}=site,here=[],bodies=[];const pots=[];let shelter=null,plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods)
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'||q.kind==='call'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at)=>{h.held={secs,left:secs}};h.nudge=()=>{}}});ready=true
+  plan.list.forEach((q,i)=>{if((i*.618)%1<share||q.kind==='champ'||q.kind==='call'){here.push({q,who:throng.add({as:q.as,look:q.look,size:q.size}),x:0,y:0,z:0,a:0,seen:false,dodge:0,lag:0,px:0,pz:0,ox:0,oz:0,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{const did=h.who.greet({secs,...o});h.held={secs,left:secs,busy:gestures[did]?.[0]+.2||0}};h.nudge=()=>{}}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -315,8 +318,14 @@ export function makeBustle(site,throng,share=1){
    if(h.held){
     h.held.left-=dt;const r=hypot(h.x-eye.x,h.z-eye.z)
     if(h.held.left<0||r>4.6||!h.seen){h.held=null}
-    else{const idle=p.walking||q.kind==='walk'||q.kind==='champ';x=h.x;z=h.z;if(idle||/idle|gaze|hear|chat|wave|browse|warm/.test(p.clip)){a=atan2(h.x-eye.x,h.z-eye.z);if(!p.walking||p.clip==='walk')p.clip=h.held.secs-h.held.left<1.1?'wave':'chat';else p.clip=p.clip==='run'?'wave':p.clip;p.run=h.held.secs-h.held.left}p.walking=false}
+    else{
+     // Whoever sits, or is tied to what they are doing, looks round. The rest put it off for a moment and turn.
+     const run=h.held.secs-h.held.left;x=h.x;z=h.z
+     if(!rooted.has(p.clip)){a=atan2(h.x-eye.x,h.z-eye.z);p.clip=run>h.held.busy&&h.held.left>.9&&!p.thing?'chat':'idle';p.run=run}
+     else if(p.walking)p.run=h.lastRun
+     p.walking=false}
    }
+   h.lastRun=p.run
    // From one thing to the next in a step or two, never in a hop.
    if(h.held)h.ox=h.oz=0
    else if(h.seen){const X=h.px-x,Z=h.pz-z,j=hypot(X,Z);if(j>.05+dt*6&&j<2.6){h.ox+=X;h.oz+=Z}const k=Math.exp(-dt*3.4);h.ox*=k;h.oz*=k}else h.ox=h.oz=0

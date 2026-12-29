@@ -7,6 +7,7 @@ import {carried,suppliesAt} from '../shared/goods.js'
 import {makeLine} from './line.js'
 import {makeSoar} from './soar.js'
 import {makeLedger} from './ledger.js'
+import {sayAt} from './throng.js'
 import './style.css'
 import './opening.css'
 import {makeOpening} from './opening.js'
@@ -1175,7 +1176,8 @@ function frame(ms){
  safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
  safe('mouths',()=>{g.mouths=sound.mouths();g.parley.tick(g.mouths)})
  // Whoever calls out in the street opens their mouth to do it.
- for(const m of g.mouths||[])if(m.at&&g.folk){let near,d=1.4;for(const b of g.folk){const r=Math.hypot(b.x-m.at.x,b.z-m.at.z);if(r<d){d=r;near=b}}near?.who.speak?.(m.v)}
+ for(const m of g.mouths||[])if(m.at&&g.folk){let near,d=1.4;for(const b of g.folk){const r=Math.hypot(b.x-m.at.x,b.z-m.at.z);if(r<d){d=r;near=b}}if(near?.who.speak)near.who.speak(m.v);else sayAt(m.at,m.v)}
+ for(const m of g.mouths||[])if(m.at&&!g.folk)sayAt(m.at,m.v)
  if(ms-mixTime>180){safe('mix',()=>sound.mix(view?g:null,ocean));mixTime=ms}
  if(meter.active&&view)meter.sample(g,view,ms,start)
 }

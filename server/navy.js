@@ -10,6 +10,10 @@ import {
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
 import {harbours,harbour,mooring,isOwn} from '../shared/harbours.js'
+import {inTurn} from './fairway.js'
+import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
+import {gangway,atWheel} from '../shared/gangway.js'
+import {crewDeck} from '../shared/crewDeck.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckSteamer,brush} from './steamers.js'
 import {struckRaid} from './raids.js'
@@ -69,12 +73,13 @@ export function joinNavy(world,p){
 }
 function still(s){
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
- delete s.approach
+ delete s.approach;delete s.pilotage
  Object.assign(s,{passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
 }
 export function leaveNavy(world,p){
  if(!p.ship)return
  if(p.travel?.deck?.hull)p.travel=null
+ if(!p.mate)settle(world,p.ship)
  release(p.ship,p.id)
  if(p.mate)signOff(world,p)
  else for(const q of hands(world,p.ship))if(q!==p){signOff(world,q);world.msg(p.name+' has gone ashore for the night. You have your own ship','canvas',q.id)}
@@ -84,7 +89,47 @@ export function leaveNavy(world,p){
 
 // Where she lies in port, and where she is once the lines are off.
 const lie=(world,port,s)=>{const {x,z,yaw}=mooring(port,s,world.atlas);return {x,z,yaw}}
-const offing=(port,s)=>{const {x,z,yaw}=mooring(port,s);return {x,z,yaw}}
+// Whoever was aboard is on her deck when the lines are fast, by the wheel, and
+// goes ashore on their own feet.
+function onDeck(world,s){
+ const g=world.atlas.source&&gangway(world.atlas,world.w.province,s);if(!g)return
+ for(const p of hands(world,s)){
+  if(p.travel||p.flight||p.soar||p.hp<=0)continue
+  const {at}=crewDeck(s.hull).posts.find(o=>o.job==='wheel'),q={...offset(s,at.x,at.z),y:at.y,aboard:true}
+  const to=g.foot||g.distant
+  p.travel={...(atWheel(g,q)?q:{...g.deck,aboard:true}),yaw:to?bearing(g.helm,to):s.yaw,pitch:-.05,steps:0}
+  p.atYard=false;p.district='';p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=1.5
+  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port})
+ }
+}
+const coming=o=>(o.ship?'The '+o.ship.name:'The packet')+' is coming in to the pier  ·  Give it a minute'
+const giving=o=>o.ship?'The '+o.ship.name+' is making way for you':'Waiting for the packet to clear the pier'
+// Her own hands take her off a pier and bring her back to one. While they are at
+// it she is where the plan says she is, and nobody else steers.
+function piloted(world,s,time=world.w.time){
+ const plan=s.pilotage,q=pose(plan,time),far=Math.hypot(q.x-s.x,q.z-s.z)
+ s.canvas=canvasOf(plan,time,q)
+ Object.assign(s,{x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,sway:q.sway,turn:q.turn,heel:0,rudder:clamp(q.turn*3,-1,1),aground:false});if(plan.kind==='off')s.total+=far
+ if(!q.done)return
+ delete s.pilotage
+ if(plan.kind==='off'){
+  s.sail=plan.still?0:2;s.anchor=false;s.turn=0
+  return
+ }
+ const port=portOf(world,plan.port)
+ // Somebody took the pier up while she was on her way in.
+ if(!port){hold(s);return}
+ berth(world,s,port);onDeck(world,s)
+}
+// All of it at once, for whoever is leaving and for the tests.
+export function settle(world,s){if(s?.pilotage)piloted(world,s,1e12)}
+// Somebody would rather do it themselves.
+function takeWheel(world,s,a){
+ const plan=s.pilotage,q=pose(plan,world.w.time)
+ if(!free(plan,q)||!(a.op==='helm'?Math.abs(a.helm)>.3||a.oars:a.op==='canvas'))return false
+ delete s.pilotage;Object.assign(s,{anchor:false,sail:plan.kind==='off'?plan.still?0:2:1})
+ return true
+}
 // Bring a ship to a pier without a voyage, a reward or a delivery.
 export function pullUp(world,s,port){
  still(s)
@@ -166,19 +211,17 @@ function yard(world,p,a){
   const lock=tiedToPort(world.w,p)
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
   still(s)
-  const peers=combatants(world)
-  const from=offing(port,s);let berth=from
-  for(let i=1;i<=10&&peers.some(p=>range(p,berth)<22);i++){
-   const next=port.own?{x:from.x+port.sx*24*i,z:from.z+port.sz*24*i}:offset(port,Math.ceil(i/2)*(i%2?-24:24),0)
-   if(world.atlas.height(next.x,next.z)<(port.own?-1.8:-3))berth=next
-  }
-  Object.assign(s,{port:port.id,active:true,x:berth.x,z:berth.z,yaw:from.yaw,anchor:false,sail:2,canvas:.25,
-   speed:1.75,ambush:s.total+peace(s),grace:world.w.time+10,route:[],hitAt:0})
-  // The very first time she lies still, so that it is their own hand that sets the sail.
-  if(p.first?.s===1)Object.assign(s,{sail:0,canvas:0,speed:0})
+  // The very first time she is left lying still, so that it is their own hand that sets the sail.
+  const peers=combatants(world).filter(q=>q!==s),first=p.first?.s===1
+  Object.assign(s,lie(world,port,s))
+  const {plan,first:foe,late}=inTurn(world,s,port,(wait,foul)=>castOff(world.atlas,port,s,world.w.time,{still:first,wait,foul,taken:q=>peers.some(o=>range(o,q)<22)}))
+  if(first)plan.still=true
+  if(!plan){Object.assign(s,lie(world,port,s));return fail(coming(foe))}
+  Object.assign(s,{port:port.id,active:true,x:plan.x,z:plan.z,yaw:plan.yaw,anchor:false,sail:0,canvas:0,
+   speed:0,ambush:s.total+peace(s),grace:world.w.time+26,route:[],hitAt:0,pilotage:plan})
   supply(s)
   allAboard(world,s,port)
-  msg(world,s,'Cast off  ·  '+s.name,'canvas')
+  msg(world,s,'Cast off  ·  '+s.name+(late?'  ·  '+giving(foe):''),'canvas')
  }else return
  s.rev++
 }
@@ -280,6 +323,7 @@ export function navyAction(world,p,a){
   return
  }
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
+ if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  switch(a.op){
   case 'pace':return pace(world,p,a)
   case 'station':return takeStation(world,p,a.job,a.post)
@@ -360,7 +404,8 @@ export function navyAction(world,p,a){
    if(range(s,port)>maxDock)return msg(world,s,'Approach within '+maxDock+' m of a harbour')
    if(Math.abs(s.speed)>13)return msg(world,s,'Take some way off her before docking')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
-   berth(world,s,port);break
+   const {plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul}));if(!plan)return msg(world,s,coming(first));hold(s);s.anchor=false;s.pilotage=plan;s.route=[];s.grace=Math.max(s.grace||0,now+20)
+   msg(world,s,'Coming in to '+port.name+(late?'  ·  '+giving(first):''),'bell-ship');break
   }
   case 'tow':return rescue(world,s,false)
  }
@@ -886,7 +931,7 @@ export function tickNavy(world){
   const c=world.helms.get(helmsman(world,s))||{helm:0,until:0},p=world.active.get(s.id)
   // A second player can join a paused voyage. Secure the unattended
   // ship on the first live tick without stopping the other crew's clock.
-  if(c.paused&&!s.anchor)hold(s)
+  if(c.paused&&!s.anchor&&!s.pilotage)hold(s)
   if(c.until<now){c.helm=0;s.oars=0;c.burst=false}
   if(s.board&&!f.enemies.some(e=>e.id===s.board.enemy&&e.hp>0))s.board=null
   if(s.board?.how==='marines'&&!s.board.foot&&!s.board.clear&&s.board.until<now)clash(world,s,-1)
@@ -897,6 +942,7 @@ export function tickNavy(world){
    if(!s.burst)fx(world,s,'haul')
    s.burst=true;s.breath=Math.max(0,s.breath-dt/(burst.spend*(s.order==='sheet'?1.35:1)))
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
+  if(s.pilotage){piloted(world,s);continue}
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
   stations(world,s,h,dt)

@@ -141,7 +141,7 @@ export class Director{
   else if(this.hold.until>now)mood=this.hold.mood
   if(mood==='tension')this.wary={until:now+8}
   else if(!fierce&&this.wary?.until>now&&!(this.hold.until>now))mood='tension'
-  return {plan,spots,mood,level:tunnel?.7:submerged?.5:1,cave:tunnel?.62:inGreat&&!inGreat.open?inGreat.kind==='capital'?.5:.34:0,room:roofed?.3:0,outdoors,submerged,band}
+  return {plan,spots,mood,level:tunnel?.7:submerged?.5:1,cave:tunnel?.34:inGreat&&!inGreat.open?inGreat.kind==='capital'?.2:.13:0,room:roofed?.08:0,outdoors,submerged,band}
  }
 
  // ---- Living things ------------------------------------------------------

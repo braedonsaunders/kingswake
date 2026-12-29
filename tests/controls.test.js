@@ -2,6 +2,7 @@ import {helm} from './helm.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
+import {settle} from '../server/navy.js'
 import {apparentWind,wrap} from '../shared/navy.js'
 import {swimSpeed,swimDepth,leaveWater} from '../src/swimming.js'
 import {holdTool,initKit} from '../shared/kit.js'
@@ -21,7 +22,7 @@ test('solo pause preserves momentum, ends for a partner and never persists acros
  const game=new World(),p=game.add('lee','Lee')
  const command=(op,fields)=>game.action(p,{type:'navy',op,rev:p.ship.rev,...fields})
  p.first={s:3};helm(p)
- command('depart',{port:'west'})
+ command('depart',{port:'west'});settle(game,p.ship)
  game.tick()
  assert.ok(p.ship.speed>0)
  command('pause',{value:true})

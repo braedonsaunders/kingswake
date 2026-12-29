@@ -14,6 +14,7 @@ import {makePerson} from './people.js'
 import {rounds} from '../shared/rounds.js'
 import {hourOf} from '../shared/attend.js'
 import {errand,put} from './errands.js'
+import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
@@ -273,10 +274,13 @@ export function actor(site,i,palette){
  group.scale.setScalar(profile.size)
  const data={id:i+1},wetter={}
  const terrain={height:d.level}
- let held=null,lag=0,seenAt=0
+ let held=null,lag=0,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99,pace=.74,px=0,pz=0
  const lady=women.has(profile.as)
- return {group,speak,dispose(){rag?.material.dispose();dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:secs=>{held={secs,left:secs}},as:profile.as,voice:(lady?3:0)+i%3,
+ return {group,speak,dispose(){rag?.material.dispose();dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+   // Whoever is minding a line, a pot or a spear does it with the hand that is left.
+   const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved)
+   regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:gestures[waved][0]+.2}},as:profile.as,voice:(lady?3:0)+i%3,
   nudge(t){if(!blow&&!fear)blow={at:t,down:false,light:true,held:.6,x:group.position.x,z:group.position.z,side:i%2?1:-1}},
   kind,get act(){return doing},get fear(){return fear},
   get down(){return blow?.down&&data.fall!=null},
@@ -292,6 +296,10 @@ export function actor(site,i,palette){
    return down?'down':'hurt'
   },
   animate(t,eye,talking,g){
+   const before=seenAt;this.move(t,eye,talking,g)
+   if(regard&&group.visible&&!blow){const q=group.position;if(!attend(parts??=partsOf(group),regard,max(0,min(.1,t-before)),eye.x-q.x,(eye.y??q.y)-q.y,eye.z-q.z,group.rotation.y))regard=null}
+  },
+  move(t,eye,talking,g){
   const guard=kind==='guard'
   if(guard&&g?.w?.province?.justice?.guards?.some(a=>a.port===d.port.id)){
    group.visible=false
@@ -314,7 +322,7 @@ export function actor(site,i,palette){
   }
   if(path&&!p){group.visible=false;return}
   // Stopped by somebody who wants a word.
-  if(p&&held&&group.visible)p={...p,x:group.position.x,z:group.position.z,walk:0,act:held.secs-held.left<1.1?'wave':'chat',a:atan2(group.position.x-eye.x,group.position.z-eye.z)}
+  if(p&&held&&group.visible)p={...p,x:group.position.x,z:group.position.z,walk:0,act:held.secs-held.left>held.busy&&held.left>.9&&!loaded?'chat':'',a:atan2(group.position.x-eye.x,group.position.z-eye.z)}
   if(p){
    let {x,z}=p
    // Look along the route before reaching a visitor. A purely radial

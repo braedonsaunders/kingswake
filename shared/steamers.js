@@ -68,17 +68,25 @@ export function routeOf(round){
 // w: {at,until,lag}. She was told to stop at `at`, may go on at `until`, and was
 // `lag` behind already. Fourteen seconds to take the way off her, twenty to
 // gather it, and then an eighth faster until she is herself again.
-const slow=14,gather=20,haste=.125
+// Or she left a pier before her time, to let somebody out: {ahead,from,rush}. She
+// goes with everything open for the first of it, and idles along a twelfth slower
+// after that, until her timetable has caught up with her.
+const slow=14,gather=20,haste=.125,idle=.08,hurry=16,brisk=2.2
+const spurt=t=>{const u=max(0,min(1,t/hurry));return brisk*hurry*(u<.2?u*u*2.5:u<.8?u-.1:.8-(1-u)*(1-u)*2.5)}
 export function lagOf(w,now){
- if(!w?.until)return 0
+ if(!w?.until){if(!w?.ahead)return 0;const t=now-w.from-(w.rush||0),r=w.rush!=null?spurt(t):0;return -max(0,w.ahead+r-idle*max(0,t-(w.rush!=null?hurry:0)))}
  const t=now-w.at;if(t<=0)return w.lag||0
  const s=min(t,slow);let l=(w.lag||0)+s*s/(2*slow);if(t<=slow)return l
  const held=max(w.until,w.at+slow),h=min(now,held)-w.at-slow;l+=h;if(now<=held)return l
  const g=min(now-held,gather);l+=g-g*g/(2*gather);if(now<=held+gather)return l
- return max(0,l-haste*(now-held-gather))
+ const on=now-held-gather;return l>0?max(0,l-haste*on):min(0,l+idle*on)
+}
+// What to write down so that she is `jump` seconds further on than she was.
+export function hastened(w,now,jump,left=0){
+ const l=lagOf(w,now)-jump;return l<0?{ahead:-l,from:now,rush:left}:{lag:l-slow/2-gather/2,at:now-slow-gather,until:now-gather}
 }
 export const stopped=(w,now)=>!!w?.until&&now>=w.at+slow&&now<=w.until
-const pace=(w,now)=>{if(!w?.until||now<w.at)return 1;if(now<w.at+slow)return 1-(now-w.at)/slow;if(now<w.until)return 0;if(now<w.until+gather)return (now-w.until)/gather;return lagOf(w,now)>0?1+haste:1}
+const pace=(w,now)=>{if(!w?.until||now<w.at)return w?.ahead?1-(lagOf(w,now+.5)-lagOf(w,now-.5)):1;if(now<w.at+slow)return 1-(now-w.at)/slow;if(now<w.until)return 0;if(now<w.until+gather)return (now-w.until)/gather;const l=lagOf(w,now);return l>0?1+haste:l<0?1-idle:1}
 // --- Where she is ------------------------------------------------------------
 const phase=(s,t)=>{const r=routeOf(s.round);return mod(t-s.round.late+s.i*every,r.P)}
 export function steamAt(chart,s,now,w,out={}){

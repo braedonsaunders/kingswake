@@ -16,7 +16,7 @@ export async function sale(page,yard=false){
  }
  if(yard)await page.keyboard.press('KeyN')
 }
-export async function castOff(page,v){
+export async function castOff(page,v,watch=false){
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).travel?.aboard,null,{timeout:8000})
  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(500,360)
  const s=(await state(page)).player.ship
@@ -33,4 +33,6 @@ export async function castOff(page,v){
  }
  await page.keyboard.press('KeyE')
  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).nav?.page==='helm')
+ // Her own hands take her off the pier. What comes after begins when they are done.
+ if(!watch)await page.waitForFunction(()=>!JSON.parse(window.render_game_to_text()).player.ship.pilotage,null,{timeout:40000})
 }

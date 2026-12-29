@@ -3,7 +3,7 @@ import {makeLivestock} from './livestock.js'
 // everything there that is not a building: what is in store, what is growing,
 // the smoke, and the board with the name on it.
 import * as T from 'three'
-import {buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper,lengthOf} from '../shared/holds.js'
+import {DAY,buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper,lengthOf} from '../shared/holds.js'
 import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
 import {roleOf,spotsOf,works,logsOf,logRing} from '../shared/works.js'
 import {seatsFrom} from './seats.js'
@@ -25,6 +25,7 @@ import {makeCallers} from './callers.js'
 import {makeRaids,trophies} from './raids.js'
 import {looksLike} from '../shared/raids.js'
 import {small,voiceOf} from '../shared/kids.js'
+import {greet} from '../shared/strangers.js'
 import {garland,bunting,throne,paints} from './holdDress.js'
 const {sin,cos,atan2,hypot,min,max,floor,ceil,round,abs,PI,exp}=Math
 const wrap=a=>atan2(sin(a),cos(a)),tau=PI*2
@@ -178,6 +179,17 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(hypot(q.x-eye.x,q.z-eye.z)>far){f.who.hide();f.seen=false;return}
   const a=q.f||0,y=max(0,chart.height(q.x,q.z));f.tall??=f.who.size;f.who.flat=true;f.who.put(q.x+.8*sin(a),y+.13,q.z+.8*cos(a),a+PI,'idle',g.w.time,null);f.seen=true;f.x=q.x;f.y=y;f.z=q.z;f.gx=1e9
  }
+ // Whoever has just come says so, and after that it is good day once a day.
+ const met=new Map(),told=new Set();let greeted=-9
+ function hello(f,q,h,time){
+  const p=g.walker,d=hypot(f.x-p.x,f.z-p.z);if(d>7.5||d<.8||g.clock-greeted<4.5||g.mode!=='play'||g.sound?.talking||abs(f.y-(p.y||0))>2)return
+  const key=h.id+':'+q.id,day=floor(time/DAY),was=met.get(key);if(was===day)return
+  const fresh=was===undefined&&time-(q.c??-1e9)<1200;if(!fresh&&((p.x-f.x)*sin(f.a)+(p.z-f.z)*cos(f.a)>0&&d>3))return
+  met.set(key,day);greeted=g.clock;const at={x:f.x,y:f.y+1.5,z:f.z},voice=holdVoice(q)
+  f.who.greet({secs:3.2,manner:women.has(q.k)?'lady':'plain',smile:.9,gesture:fresh?'wave':undefined})
+  if(fresh)g.sound?.bark(voice,'hello',{id:q.id,at,r:34,rank:2,wait:2,rest:.5})
+  else{const line=greet({voice,town:'home',part:'day'},Math.random(),told);told.add(line.text);g.sound?.say(line.text,{voice,at,r:26,rank:2,wait:1,by:q.n.split(' ')[0]})}
+ }
  function walkers(l,h,d,time,dt,eye){
   const seen=new Set(),v=g.w.province,parley=g.holdTalk
   const guests=d.call?.k==='thieves'?d.call.who:null
@@ -201,6 +213,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    const [clip,prop]=held?['chat',null]:walking?looks[q.a]?.[0]&&['walk','run','crate','shoulder','sling','pail','barrow','haul'].includes(looks[q.a][0])?looks[q.a]:looks.walk:q.p?looks.idle:looks[q.a]||looks.idle
    f.y=f.seen?f.y+(f.gy-f.y)*(1-exp(-dt*12)):f.gy;f.a+=f.seen?wrap(a-f.a)*(1-exp(-dt*7)):wrap(a-f.a);f.x=x;f.z=z;f.seen=true;f.clip=clip
    f.who.put(x,f.y,z,f.a,clip||'idle',run,prop)
+   if(near&&!q.kid&&g.walker&&!held)hello(f,q,h,time)
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
  }

@@ -19,6 +19,7 @@
 .pl-line :is(p,blockquote):last-child{margin:0}
 .pl-line p.did{font-style:italic;color:#c9bfae;margin-bottom:.6em}
 .pl-line s{text-decoration:none;transition:opacity .35s}
+.pl-line .does{font-style:italic;color:#cdbf9f}
 .pl-line.telling s{opacity:.74}
 .pl-line.telling s.on{opacity:1}
 .pl-answers{position:absolute;right:5vw;bottom:9.4vh;width:min(33vw,540px);max-height:76vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#c9a75c55 transparent;display:flex;flex-direction:column;gap:3px;counter-reset:n;animation:answers .5s .3s both ease-out}

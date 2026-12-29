@@ -1,3 +1,4 @@
+import {hatCut} from './hatCut.js'
 import * as T from 'three'
 import {heads,headNo,faceOf,kinds} from './kinds.js'
 import {piece,stock} from './props.js'
@@ -9,12 +10,13 @@ import {BUILD} from './rig.js'
 // its rim is an oval on y = 0. Where the brow is and how far apart the eyes are
 // say how big the skull is and where the rim goes; whatever hair would come
 // through the crown is pressed down inside it by the figure's own shader.
-const RX=.088,RZ=.106
+// RIM: how far over the eyes.
+const RX=.088,RZ=.106,RIM=.042
 // How much further up or down it is worn, how far it tips back, how tight, and
 // how much room there is inside.
 const worn={
- felt:[.004,.1,1,.1],straw:[.006,.12,1,.08],tricorne:[.002,.1,1,.085],topper:[.008,.06,.98,.112],tuque:[-.004,.16,1.02,.1],bonnet:[.003,.12,1,.062],
- peaked:[.001,.1,.99,.06],souwester:[.002,.12,1.01,.1],circlet:[.004,.13,1,0],kettle:[-.002,.07,1.03,.104],fur:[-.002,.14,1.03,.106]
+ felt:[.002,.1,.97,.1],straw:[.004,.12,.96,.08],tricorne:[0,.1,.97,.085],topper:[.005,.06,.96,.112],tuque:[-.006,.16,.97,.1],bonnet:[.001,.12,.97,.062],
+ peaked:[-.001,.1,.97,.06],souwester:[.006,.12,.97,.1],circlet:[.004,.13,1,0],kettle:[.004,.07,1,.104],fur:[-.005,.14,.97,.106]
 }
 // Who has which. A number is what the felt or the wool was dyed with.
 const pegs={
@@ -44,13 +46,13 @@ const big=face=>!heads[headNo(face)]?.hat
 export const hatOf=(who,kind,look)=>{const q=pegs[who]||kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look))?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
 // Where a hat goes on this head, and what room is in it, in the tailor's own measure.
 export function block(marks,name){
- const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(1.12,Math.max(.93,Math.max((marks.wide+.012)/(2*RX),(long+.012)/(2*RZ))))*snug
- return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+.047+up,z:(marks.front+marks.back)/2,tip,s,room:room*s,rx:RX*s,rz:RZ*s}
+ const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(1,Math.max(.76,(marks.wide+.006)/(2*RX),(Math.min(long,marks.wide*1.27)-.004)/(2*RZ)))*snug
+ return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+RIM+up,z:(marks.front+marks.back)/2,tip,s,room:room*s*(hatCut('hat_'+name)?.[1]??1)*.93,rx:RX*s,rz:RZ*s}
 }
 // A brim that slopes has to be cleared as well: metres down for a metre out, and
 // a minus where it is mostly behind.
 const drop={kettle:.46,souwester:-.72,felt:-.12,bonnet:0}
-const press=(marks,name)=>{if(name==='circlet')return null;const q=block(marks,name);return {at:new T.Vector4(q.x,q.y,q.z,q.tip),room:new T.Vector4(q.rx*.945,q.rz*.945,q.room,drop[name]||0),low:Math.abs(drop[name]||0)>.3?.05:.016}}
+const press=(marks,name)=>{if(name==='circlet')return null;const q=block(marks,name);return {at:new T.Vector4(q.x,q.y,q.z,q.tip),room:new T.Vector4(q.rx*.92,q.rz*.92,q.room,drop[name]||0),low:Math.abs(drop[name]||0)>.3?.036:.016}}
 // Tells the hair what it is under.
 export function capFor(material,hat){
  const {uniforms:own,cut}=material.userData,set=()=>{const p=cut.marks?.eyes&&press(cut.marks,hat.name);if(!p)return;own.capAt.value=p.at;own.capRoom.value=p.room;own.capLow.value=p.low;own.capTop.value=0}
@@ -97,5 +99,5 @@ export function capAll(){
 export const capNo=(sex,name)=>'mwc'.indexOf(sex)*rack.length+rack.indexOf(name)+1
 // Where any hat goes on this head, against the tailor's own measure of it; and
 // what is left for the hat itself to say.
-export function crownOf(sex,lift=[0,0,0]){const m=usualMarks(sex),q=block(m,'peaked');return new T.Matrix4().makeTranslation(q.x+lift[0],(m.eyes[0][1]+m.eyes[1][1])/2+.047+lift[1],q.z+lift[2]).scale(new T.Vector3().setScalar(q.s/worn.peaked[2]))}
+export function crownOf(sex,lift=[0,0,0]){const m=usualMarks(sex),q=block(m,'peaked');return new T.Matrix4().makeTranslation(q.x+lift[0],(m.eyes[0][1]+m.eyes[1][1])/2+RIM+lift[1],q.z+lift[2]).scale(new T.Vector3().setScalar(q.s/worn.peaked[2]))}
 export const setOf=name=>{const [up,tip,snug]=worn[name];return new T.Matrix4().compose(new T.Vector3(0,up,0),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),tip),new T.Vector3(snug,snug,snug))}

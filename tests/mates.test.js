@@ -3,11 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
+import {settle} from '../server/navy.js'
 const crew=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
  a.first={s:3};b.first={s:3}
  const land=(p,id)=>{Object.assign(p.ship,{port:id,active:false,x:port(id).x,z:port(id).z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:id})}
- const nav=(p,op,more={})=>world.action(p,{type:'navy',op,rev:p.ship.rev,...more})
+ const nav=(p,op,more={})=>{world.action(p,{type:'navy',op,rev:p.ship.rev,...more});settle(world,p.ship)}
  const out=(p,id)=>{helm(p);nav(p,'depart',{port:id});p.ship.grace=1e9;p.ship.ambush=1e9}
  const ticks=n=>{for(let i=0;i<n;i++)world.tick()}
  const join=(p,o)=>{said.length=0;world.action(p,{type:'mate',op:'join',id:o.id});return said.find(m=>m.type==='rejoin'&&m.only===p.id)}
@@ -47,7 +48,7 @@ test('she is one ship: moved once a tick, and moored for both',()=>{
  for(const t of [one,two])t.ticks(80)
  assert.ok(Math.abs(one.a.ship.total-two.a.ship.total)<1e-6)
  const {a,b,nav,port,said}=two;Object.assign(a.ship,{x:port('elm').x+20,z:port('elm').z,speed:1});said.length=0
- nav(b,'dock');assert.ok(a.ship.active);nav(a,'dock');assert.ok(!a.ship.active&&b.atYard&&b.ship===a.ship)
+ nav(b,'dock');assert.ok(a.ship.active);nav(a,'dock');assert.ok(!a.ship.active&&b.travel.aboard&&a.travel.aboard&&b.ship===a.ship)
  for(const p of [a,b])assert.ok(said.some(m=>m.only===p.id&&/Moored|New port/.test(m.text||'')))
  // What is done to her in port is up to her owner.
  nav(b,'refit',{design:{}});assert.ok(!a.ship.active)

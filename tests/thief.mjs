@@ -45,7 +45,7 @@ try{
    await page.keyboard.up('KeyW');await page.keyboard.up('ShiftLeft')
    console.log('after',((Date.now()-t0)/1000).toFixed(1),JSON.stringify((await v.state()).thief))
    await wait(500);await v.snap('caught')
-   if((await v.state()).mode==='dialog'||(await v.state()).thief.page){await v.until(s=>s.mode==='dialog');await wait(400);await v.snap('dialog');const to=process.env.CHOICE||'watch';await page.click(`[data-to="${to}"]`);await wait(700);await v.snap(to)}
+   if((await v.state()).mode==='dialog'||(await v.state()).thief.page){await v.until(s=>s.mode==='dialog');await wait(400);await v.snap('dialog');const to=process.env.CHOICE||'watch';await page.click(`[data-to="${to}"]`);await wait(700);await v.snap(to);await wait(1600);await v.snap(to+'2');await v.key('Escape');await wait(1500);await v.snap(to+'-after')}
   }
  }
  assert.deepEqual(v.errors,[]);console.log('ok thief',part)

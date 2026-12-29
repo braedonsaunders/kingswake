@@ -27,12 +27,12 @@ export function diagram(map,afloat){
  const lead=(...p)=>parts.push(`<path class="c" d="M${p.join('L')}"/>`)
  const L=192,R=668
  lead('200 60','300 60');say(L,65,'end','LT',does(6));lead('200 98','296 98');say(L,103,'end','LB',does(4))
- lead('200 156','292 156');say(L,161,'end','Left stick',afloat?'Steer, row':'Move');say(L,181,'end','L3',does(10))
+ lead('200 156','292 156');say(L,161,'end','Left stick',afloat?'Steer. Forward for more sail, back for less':'Move');say(L,181,'end','Press LS',does(10))
  lead('200 252','346 252');for(const [i,[k,y]]of [[12,232],[13,252],[14,272],[15,292]].entries())say(L,y+5,'end',buttonNames[k],does(k))
  lead('660 60','560 60');say(R,65,'start','RT',does(7));lead('660 98','564 98');say(R,103,'start','RB',does(5))
  lead('660 130','561 130');say(R,135,'start','Y',does(3));lead('660 158','589 158');say(R,163,'start','B',does(1))
  lead('660 186','576 176 561 172');say(R,191,'start','X',does(2));lead('660 214','600 214 556 192');say(R,219,'start','A',does(0))
- lead('660 262','516 240');say(R,267,'start','Right stick','Look around');say(R,287,'start','R3',does(11))
+ lead('660 262','516 240');say(R,267,'start','Right stick','Look around');say(R,287,'start','Press RS',does(11))
  lead('404 146','404 30');say(396,28,'end','View',does(8));lead('456 146','456 30');say(464,28,'start','Menu',does(9))
  const face=(x,y,k,c)=>`<circle cx="${x}" cy="${y}" r="13.500" fill="#10191c" stroke="${c}" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" style="fill:${c};font-weight:700">${k}</text>`
  const stick=(x,y)=>`<circle class="k" cx="${x}" cy="${y}" r="27"/><circle class="k" cx="${x}" cy="${y}" r="17"/>`

@@ -5,15 +5,15 @@ import {aside} from './throng.js'
 // what they say and what can be said back is laid over the picture. The pages
 // themselves come from the realm and the landmarks; this only sets the scene.
 const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(sin(a),cos(a))
-// Where the camera stands from one line to the next: off to a side, how far,
-// how high against their eyes, and how long a lens.
-const shots=[[.34,1.86,-.02,30],[-.2,1.6,-.04,28],[.52,2.3,.03,32],[.16,1.68,-.06,28],[-.4,2,.0,30]]
+// Where the camera stands: off to a side, how far, how high against their eyes,
+// and how long a lens. It sits down once and stays there until they have finished.
+const shot=[.34,1.86,-.02,30]
 export function makeParley(g){
- let who=null,k=0,going=false,shot=0,side=1,line='',pretend=0,spans=[],body=null,cut=0,seat=null
+ let who=null,k=0,going=false,side=1,line='',pretend=0,spans=[],body=null,seat=null
  const H=new T.Vector3(),P=new T.Vector3(),E=new T.Vector3(),eyes=new T.Vector3(),look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),lens={k:0,from:2,to:9}
  const headAt=()=>{who.head.getWorldPosition(H);H.y+=.155;if(g.walker?.deck){H.x+=g.steam.step.x;H.z+=g.steam.step.z}return H}
  const facing=()=>{const m=who.group.matrixWorld.elements;return atan2(-m[8],-m[10])}
- // Is there a tree, a wall or an easel in the way? Only asked once a line.
+ // Is there a tree, a wall or an easel in the way? Only asked once.
  const ray=new T.Raycaster(),ball=new T.Sphere(),dir=new T.Vector3(),from=new T.Vector3()
  function clear(x,y,z){
   // In a street only the small things matter; walls are known about already.
@@ -33,12 +33,12 @@ export function makeParley(g){
  const seen=(a,far)=>{const d=g.walker?.deck;if(!d||d.hull||!g.steam?.sight)return true;const X=sin(a),Z=cos(a),p={x:H.x+X*(far+.2),z:H.z+Z*(far+.2)};return [0,.3,-.3].every(w=>g.steam.sight({x:H.x+Z*w,z:H.z-X*w},p))}
  const self={
   lens,eyes,
-  get on(){return !!who&&!going},get busy(){return k>0||!!who},get k(){return ease(k)},
+  get on(){return !!who&&!going},get with(){return who?.group},get busy(){return k>0||!!who},get k(){return ease(k)},
   // Somebody has been spoken to. Nothing happens for a voice without a face.
   face(o){
    if(!o?.group||!o.group.getObjectByName('head'))return false
    if(who?.group===o.group){going=false;return true}
-   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;shot=0;cut=0;line='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
+   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
    side=o.side||(Math.random()<.5?-1:1)
    return true
   },
@@ -57,13 +57,15 @@ export function makeParley(g){
    body=said;spans=[]
    // The same words again: only the answers are new, so only they move.
    const same=text===line;requestAnimationFrame(()=>said.closest('.pl')?.classList.toggle('again',same))
-   if(text!==line){if(line){shot=1+(shot%(shots.length-1));cut=1}line=text;pretend=told?0:g.clock+min(9,.6+text.length*.052)}
+   if(text!==line){line=text;pretend=told?0:g.clock+min(9,.6+text.length*.052)}
    said.classList.toggle('long',text.length>330)
    const walk=document.createTreeWalker(said,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode)
-   let at=0
+   // What they do is set apart from what they say.
+   let at=0,inside=false;const quoted=text.includes('“')
    for(const n of nodes){
     const parts=n.data.match(/(?:[^.!?…]|\.(?=\d))+[.!?…]*[”’"')]*\s*|[.!?…]+\s*/g);if(!parts)continue
-    const f=document.createDocumentFragment();for(const p of parts){const s=document.createElement('s');s.textContent=p;f.append(s);spans.push({s,at});at+=p.length}
+    const f=document.createDocumentFragment();for(const p of parts.flatMap(p=>quoted?p.match(/“[^”]*”?\s*|[^“”]+”?\s*|”\s*/g)||[p]:[p])){
+     const s=document.createElement('s');s.textContent=p;if(p[0]==='“')inside=true;if(quoted&&!inside)s.className='does';if(p.includes('”'))inside=false;f.append(s);spans.push({s,at});at+=p.length}
     n.replaceWith(f)
    }
   },
@@ -97,15 +99,15 @@ export function makeParley(g){
    E.copy(camera.position);headAt()
    if(target&&k>.5&&q){q.yaw+=turnTo(atan2(H.x-E.x,E.z-H.z)-q.yaw)*(1-Math.exp(-9*dt));q.pitch+=(max(-.5,min(.5,atan2(H.y-E.y,Math.hypot(H.x-E.x,H.z-E.z))))-q.pitch)*(1-Math.exp(-9*dt))}
    // Work from where the player stands, unless that is behind somebody who will not turn round.
-   if(!seat||cut){
+   if(!seat){
     let a=atan2(E.x-H.x,E.z-H.z);if(who.still){const f=facing();a=f+max(-.75,min(.75,turnTo(a-f)))}
-    const [swing,far,up,fov]=shots[shot],free=s=>{const x=H.x+sin(a+s)*far,z=H.z+cos(a+s)*far;return !g.solid?.(x,z)&&seen(a+s,far)&&clear(x,H.y+up,z)}
+    const [swing,far,up,fov]=shot,free=s=>{const x=H.x+sin(a+s)*far,z=H.z+cos(a+s)*far;return !g.solid?.(x,z)&&seen(a+s,far)&&clear(x,H.y+up,z)}
     // Nothing that stands on the ground between the two of them, or fills the
     // edge of the picture: a brazier has nothing to add.
     const open=s=>{const X=sin(a+s),Z=cos(a+s);for(let r=.75;r<=far+.1;r+=.3)for(const w of [0,.34,-.34]){const q=w*max(0,(far-r)/far)+(w?w*.5:0);if(g.solid?.(H.x+X*r+Z*q,H.z+Z*r-X*q))return false}return free(s)}
     const turns=[swing*side,-swing*side,.15*side,0,.9*side,-.9*side]
     let s=turns.find(open)??turns.find(free)??0
-    seat={a:a+s,far,up,fov,x:H.x,y:H.y,z:H.z};if(!free(s))seat.far=min(far,max(.85,E.distanceTo(H)*.9));for(let r=far;r>.8&&!seen(a+s,r);r-=.1)seat.far=min(seat.far,r-.1);cut=0
+    seat={a:a+s,far,up,fov,x:H.x,y:H.y,z:H.z};if(!free(s))seat.far=min(far,max(.85,E.distanceTo(H)*.9));for(let r=far;r>.8&&!seen(a+s,r);r-=.1)seat.far=min(seat.far,r-.1)
    }
    if(g.walker?.deck&&g.steam?.step){seat.x+=g.steam.step.x;seat.z+=g.steam.step.z}
    const f=1-Math.exp(-dt*3.2);seat.x+=(H.x-seat.x)*f;seat.y+=(H.y-seat.y)*f;seat.z+=(H.z-seat.z)*f

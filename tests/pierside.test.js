@@ -1,3 +1,4 @@
+import {settle} from '../server/navy.js'
 import {helm,finishSale} from './helm.js'
 // A ship in port lies where people can see her: along the pier, with a plank down.
 import test from 'node:test'
@@ -49,7 +50,7 @@ test('the server puts her there, and casts off from the open water beyond',()=>{
  world.action(p,{type:'expedition',op:'land',port:'west'});assert.equal(townAt(world.atlas,p.travel.x,p.travel.z)?.port.id,'west')
  assert.ok(hypot(p.travel.x-s.x,p.travel.z-s.z)<16,'she cannot be seen from where one comes ashore')
  finishSale(world,p);helm(p);world.action(p,{type:'navy',op:'depart',rev:s.rev,port:'west'})
- assert.ok(s.active);assert.ok(hypot(s.x-at.x,s.z-at.z)>40);assert.ok(world.atlas.height(s.x,s.z)<-3)
+ assert.ok(s.active&&s.pilotage);assert.ok(hypot(s.x-at.x,s.z-at.z)<.01,'she starts from where she lay');settle(world,s);assert.ok(hypot(s.x-at.x,s.z-at.z)>40);assert.ok(world.atlas.height(s.x,s.z)<-3)
 })
 
 import {gangway,dockStep,boardPoint,atWheel} from '../shared/gangway.js'

@@ -12,6 +12,7 @@ import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeAlongside} from './alongside.js'
+import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
 import {makeSplashes} from './splashes.js'
 import {makeDragonflies} from './dragonflies.js'
 import {makeDrift} from './drift.js'
@@ -97,6 +98,7 @@ export async function province(renderer,chart,g,api){
  let plain=0,shadowAt=0,shadowFrom=new T.Vector3(1e5,0,1e5)
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
+  if(s.pilotage){const now=g.w.time+(g.line?.lag?.()||0),q=piloted(s.pilotage,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(s.pilotage,now,q),heel:0}}
   const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=s.active&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
   const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
   if(line){Object.assign(at,line);return {...s,...at}}
@@ -147,6 +149,13 @@ export async function province(renderer,chart,g,api){
     Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time;other.update(g.clock,p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
+  }
+  // Anybody just leaving or just coming in, and what is still between her and the pier.
+  const leaving=new Set([helm.ashore?null:g.p.ship,...crewAtPier.map(p=>p.ship)])
+  for(const s of leaving){
+   if(!s?.pilotage||Math.hypot(helm.x-s.x,helm.z-s.z)>400)continue
+   const root=(!helm.ashore&&s.id===g.p.ship.id?g.hullOf?.(s.id):null)||models.get(s.id+fitKey(s)+(s.mascot||''))?.root,off=loose(s.pilotage,g.w.time+(g.line?.lag?.()||0)),at=berthed(s.pilotage)
+   if(root&&at.side&&off.lines<.999)fast.tie(s.id,{...s,active:false,x:at.x,z:at.z,yaw:at.yaw,port:s.pilotage.port||s.port},root,off)
   }
   fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
@@ -252,6 +261,12 @@ export async function province(renderer,chart,g,api){
   }
   if(q.row)g.skiffs.pose(camera,q)
   g.footsteps?.ease(camera)
+  // The lines are fast. Down from the air to where one is standing, by the wheel.
+  if(g.docked){
+   const t=(g.clock-g.docked.at)/g.docked.secs
+   if(t>=1||t<0)g.docked=null
+   else{const k=1-t*t*(3-2*t);camera.position.lerp(g.docked.from,k);camera.quaternion.slerp(g.docked.turn,k)}
+  }
   if(g.odd?.busy)g.odd.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt)

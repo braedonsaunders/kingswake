@@ -1,6 +1,6 @@
 import {makeSoundCaptions} from './soundCaptions.js'
 import {feel} from './pad.js'
-import {bank,captions,fade,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
+import {bank,captions,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
 import {Score} from './audioScore.js'
 import {Director} from './audioDirector.js'
 
@@ -94,7 +94,7 @@ export class Sound{
   if(level===h.level)return
   h.level=level
   if(!h.gain){
-   const ctx=this.ctx,[seconds,early,dark]={cave:[2.1,.021,1500],room:[.42,.006,3400],valley:[2.7,.16,1900]}[k]
+   const ctx=this.ctx,[seconds,early,dark]={cave:[2.1,.021,1500],room:[.42,.006,3400],valley:[1.5,.09,1500]}[k]
    const n=Math.floor(seconds*ctx.sampleRate),b=ctx.createBuffer(2,n,ctx.sampleRate),step=1-Math.exp(-6.28*dark/ctx.sampleRate)
    for(let c=0;c<2;c++){
     const d=b.getChannelData(c)
@@ -104,7 +104,7 @@ export class Sound{
      low+=(Math.random()*2-1-low)*step*(1-.7*u)
      d[i]=low*Math.exp(-6.2*u)
     }
-    for(const [at,v] of {cave:[[.071,.5],[.145,.34],[.214,.24]],room:[[.011,.6],[.019,.4]],valley:[[.21,.4],[.47,.28],[.83,.15]]}[k])
+    for(const [at,v] of {cave:[[.071,.5],[.145,.34],[.214,.24]],room:[[.011,.6],[.019,.4]],valley:[[.24,.22],[.52,.1]]}[k])
      d[Math.floor((at+c*.0037)*ctx.sampleRate)]+=v*.4
    }
    const echo=ctx.createConvolver();echo.buffer=b
@@ -131,10 +131,10 @@ export class Sound{
  }
  follow(q,now=false){
   const {at,pan,r}=q,ear=this.ear||at,y=at.y??ear.y,t=this.ctx.currentTime
-  const {gain,tone}=fade(Math.hypot(at.x-ear.x,(y-ear.y)*.5,at.z-ear.z),r)
+  const far=Math.hypot(at.x-ear.x,(y-ear.y)*.5,at.z-ear.z),{gain,tone}=fade(far,r)
   if(pan.positionX){pan.positionX.value=at.x;pan.positionY.value=y;pan.positionZ.value=at.z}else pan.setPosition(at.x,y,at.z)
   const set=(p,v)=>now?p.value=v:p.setTargetAtTime(v,t,.06)
-  if(now||Math.abs(gain-q.gain)>.004){q.gain=gain;set(q.level.gain,gain*q.v);set(q.tone.frequency,q.shut?Math.min(tone,q.shut):tone)}
+  if(now||Math.abs(gain-q.gain)>.004){q.gain=gain;set(q.level.gain,gain*q.v);set(q.tone.frequency,q.shut?Math.min(tone,q.shut):tone);if(q.send)set(q.send.gain,q.air*openAir(far,r))}
  }
  // at may be any moving thing that has x and z.
  place(node,at,{r=23,v=1,air=.12,to=this.fx,near=true,shut=0}={}){
@@ -143,7 +143,7 @@ export class Sound{
   tone.type='lowpass';tone.Q.value=.3
   node.connect(tone).connect(level).connect(pan).connect(to)
   const q={at,pan,tone,level,r,v,gain:-1,shut}
-  if(air&&this.outdoors){const send=c.createGain();send.gain.value=air;level.connect(send).connect(this.air);q.send=send}
+  if(air&&this.outdoors){const send=c.createGain();level.connect(send).connect(this.air);q.send=send;q.air=air}
   this.follow(q,true);this.live.add(q)
   q.drop=()=>{this.live.delete(q);for(const n of [node,tone,level,pan,q.send])n?.disconnect()}
   return q
@@ -229,7 +229,7 @@ export class Sound{
   this.game=game;this.ocean=ocean
   const ctx=this.ctx,now=ctx.currentTime,{plan,spots,mood,level=1,cave=0,room=0,outdoors=!!game,submerged,band}=this.director.look(game,ocean)
   this.outdoors=outdoors;this.spelled.beds(plan,spots)
-  this.hall('cave',cave);this.hall('room',room);this.hall('valley',outdoors?.5:0)
+  this.hall('cave',cave);this.hall('room',room);this.hall('valley',outdoors?.3:0)
   this.waterFilter.frequency.setTargetAtTime(submerged?620:22000,now,submerged?.055:.12)
   const loud=this.street.on.some(q=>q.rank>1)
   this.duck.gain.setTargetAtTime(this.talking?.3:loud?.62:1,now,this.talking||loud?.1:.5)
@@ -258,11 +258,14 @@ export class Sound{
  async say(text,{voice='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by,keep=false}={}){
   if(!this.master)return false
   const words=this.voiceList||await this.index('voice')
-  const clips=[text].flat().flatMap(t=>(words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]||[])
+  const clips=[text].flat().flatMap(t=>this.spoken(words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]||[])
    .map(([file,seconds,who,part],i)=>({file,seconds,who,text:part||plain(t),line:t,first:!i})))
   if(!clips.length)return false
   return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by,keep})
  }
+ // What somebody does while they talk is there to be read. Nobody else says it for
+ // them, and with a face in front of you there is no other voice at all.
+ spoken(list,face=false){const own=list.filter(c=>c[2]!=='narrator');return own.length||face?own:list}
  tell(k){
   const [who,text]=story[k]
   if(k==='victory')this.score.sting('st-victory')
@@ -273,7 +276,7 @@ export class Sound{
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
   const words=this.voiceList||await this.index('voice')
   if(!this.master||!words||!root.isConnected)return
-  const own=t=>voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)],found=[...new Set(list.map(plain))].filter(own),sign=found.join('\n')
+  const own=t=>{const list=this.spoken(voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]||[],this.game?.parley?.on);return list.length&&list},found=[...new Set(list.map(plain))].filter(own),sign=found.join('\n')
   this.partner=who||null
   if(this.page?.root===root&&this.page.sign===sign)return
   const old=this.page?.item,speaking=old&&this.main.on.includes(old)&&found.includes(plain(old.now||''))
@@ -356,7 +359,7 @@ export class Sound{
   item.source=source;item.level=level
   // Something for a mouth to follow.
   const meter=item.meter=ctx.createAnalyser();meter.fftSize=1024;source.connect(meter);item.clip=c;item.since=ctx.currentTime+.01
-  const q=item.at?this.place(level,item.at,{r:item.r||60,air:.22,to:item.cry?this.cries:this.speech}):null
+  const q=item.at?this.place(level,item.at,{r:item.r||60,air:.1,to:item.cry?this.cries:this.speech}):null
   if(!q)level.connect(item.cry?this.cries:this.speech)
   if(item.subtitle)this.caption(c,item)
   return new Promise(done=>{

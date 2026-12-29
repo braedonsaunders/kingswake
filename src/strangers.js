@@ -1,10 +1,10 @@
 import {armedTool} from '../shared/arms.js'
 import {behind} from './sightline.js'
-import {greet,fill,called} from '../shared/strangers.js'
+import {greet,called,voiceOf} from '../shared/strangers.js'
+import {mannerOf} from './greetings.js'
 import {hourOf} from '../shared/attend.js'
 import {weatherAt} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
-import {species} from '../shared/angling.js'
 import {young} from './throng.js'
 import {street} from '../shared/keepers.js'
 // Stopping somebody in the street to say good day. They stop as well, they turn
@@ -37,7 +37,7 @@ export function makeStrangers(g,{send,note}){
   if(s?.victories>1)list.push('victor');if(hold)list.push('founder');if(fish?.g>1500)list.push('fisher');if(p.beat?.length>1)list.push('player');if(p.marbles?.length>1)list.push('marbles')
   if(p.echoes?.length>2)list.push('stones');if(g.quests?.kindnesses?.()>0)list.push('kind');if(p.gold>400)list.push('rich');else if(p.gold<2)list.push('poor')
   if(p.food<30)list.push('hungry');if(s&&!s.active&&s.hp>0&&s.port===t.port.id)list.push('ship');if(g.dogs?.heel?.())list.push('dog')
-  return {deeds:list,hold:hold?.name,ship:s?.name,fish:fish&&species[fish.id]?.name.toLowerCase()}
+  return list
  }
  async function use(b=near()){
   if(!b||g.clock-last<1.1)return !!b
@@ -45,23 +45,24 @@ export function makeStrangers(g,{send,note}){
   if(o.clip==='lute'){send('inn',{op:'tip'});return true}
   const food=sells(b);if(food){seller=b;send('inn',{op:'bite',k:food});return true}
   const hour=hourOf(g.w.time),sky=weatherAt(g.w.time,q.x,q.z),was=met.get(b.who),luck=Math.random(),D=deeds(t)
-  const c={...o,town:t.port.id,deeds:D.deeds,wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
+  const c={...o,voice:voiceOf({...o,town:t.port.id},b.who.voice??0),town:t.port.id,deeds:D,wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
    sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(g.w.time,q.x,q.z).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
   let line
   if(was&&g.clock-was.at<90&&!c.steel){line=greet({...c,town:'again',scene:'again',job:'',sky:'',part:'day',deeds:[],old:false,wet:false},.4,told)}
   else line=greet(c,luck,told)
   met.set(b.who,{at:g.clock});told.add(line.text)
-  const text=fill(line.text,D),by=called(o),secs=max(2.6,1.2+text.length/14)
-  b.who.hail?.(secs,g.clock)
-  const at={x:b.x,y:b.y+1.5,z:b.z},voice='folk-'+((b.who.voice??0)+1)
-  if(!o.child&&await g.sound?.say(line.text,{voice,at,rank:2,wait:1,by}))return true
+  const {text}=line,by=called(o),secs=max(2.8,1.4+text.length/13),sour=['steel','wanted'].includes(line.heap)
+  // One of them nods, the next one waves. Nobody lets it go by.
+  b.who.hail?.(secs,g.clock,{manner:mannerOf(o),smile:sour?0:o.job==='guard'?.25:.45+luck*.5,...sour?{gesture:'shrug'}:{}})
+  const at={x:b.x,y:b.y+1.5,z:b.z}
+  if(await g.sound?.say(text,{voice:c.voice,at,rank:3,wait:2.5,group:'hello',by}))return true
   if(!g.sound?.words?.(text,{by,secs}))note(by+': '+text)
   return true
  }
  // Paid for. It goes into your hand, and they have a word to say about it.
  async function served(k){
   const o=street[k],b=seller,text=o.said[Math.floor(Math.random()*o.said.length)];g.bite={k,at:g.clock,for:k==='stew'?5.2:3.9}
-  if(!b)return;const by=called(about(b));b.who.hail?.(3,g.clock)
+  if(!b)return;const by=called(about(b));b.who.hail?.(3,g.clock,{manner:mannerOf(about(b)),smile:.8})
   if(!await g.sound?.say(text,{voice:'folk-'+((b.who.voice??0)+1),at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,wait:1,by})&&!g.sound?.words?.(text,{by,secs:3}))note(by+': '+text)
  }
  return {near,use,served,verb:b=>{const k=sells(b);return k?'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'):plays(b)?'Drop a crown in the bowl':'Greet  ·  '+called(about(b))},soaked:()=>{wet=g.clock}}

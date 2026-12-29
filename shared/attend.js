@@ -54,13 +54,14 @@ function route(p,one,from,to){
  ways.set(key,r);return r
 }
 // Puts everybody where they are at this moment. stay: the one who is waiting for you.
-export function attend(d,time,stay=''){
- if(d.attended===time)return d
- d.attended=time
+export function attend(d,clock,stay='',held=null){
+ if(d.attended===clock)return d
+ d.attended=clock
  const p=plan(d),{landX:X,landZ:Z}=d.port
  const want=(one,t)=>{const h=hourOf(t);return h>1440+one.late||h<-95-one.late?'night':weatherAt(t,X,Z).rain>downpour?'wet':'post'}
  d.npc.forEach((n,i)=>{
-  const one=p[i],now=n.role===stay?'post':want(one,time);let at=one.spots[now],x=at.x,z=at.z,a=at.a,act=at.act,walk=0
+  // Whoever is being talked to stands still for it, and then makes up the time.
+  const time=held?.[n.role]??clock,one=p[i],now=n.role===stay?'post':want(one,time);let at=one.spots[now],x=at.x,z=at.z,a=at.a,act=at.act,walk=0
   if(n.role!==stay)for(let k=1;k<=24;k++){
    const was=want(one,time-k*step);if(was===now)continue
    const r=route(p,one,was,now);if(!r)break

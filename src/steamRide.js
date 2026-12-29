@@ -193,7 +193,9 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const blast=(v=1,delay=0)=>close&&g.sound?.emit?.('steam-whistle',{at:pos,v,delay})
   if(m.op==='bell'&&close)return g.sound?.emit?.('bell-ship',{at:pos})
   if(m.op==='whistle'){blast(1.2);if(me){g.shake?.(.3);note('Every goose for three miles has looked up')}return}
-  if(m.op==='hove'){blast(1);blast(.8,1.5);if(m.why==='over'&&me)note('They have seen you go over. The '+name+' is stopping');else if(!here&&close)note(m.why==='hail'||m.why==='whistle'?'The '+name+' is stopping for you':'The '+name+' has stopped her engines');if(here&&m.why==='over')note('Man overboard! She is stopping');return}
+  // She was asked to let somebody out, and goes before her time.
+  if(m.op==='early'){blast(1.1);if(close)g.sound?.emit?.('bell-ship',{at:pos,delay:1.6});if(here)note('The '+name+' is leaving early, to let a ship out');return}
+  if(m.op==='hove'){blast(1);blast(.8,1.5);if(m.why==='over'&&me)note('They have seen you go over. The '+name+' is stopping');else if(!here&&close)note(m.why==='hail'||m.why==='whistle'?'The '+name+' is stopping for you':m.why==='way'?'The '+name+' is holding off until you are in':'The '+name+' has stopped her engines');if(here&&m.why==='over')note('Man overboard! She is stopping');return}
   if(m.op==='refuse')return note('The '+name+' knows your sail. She is not stopping')
   if(m.op==='late')return note('She has stopped once already. There is a timetable')
   if(m.op==='steel'){if(here)sayAs('Put that away! There are aunts aboard!','A deckhand','hand',3);return}

@@ -42,6 +42,7 @@ export const calls={
  timber:['[shouting] Timber!','[shouting] Stand clear!'],
  built:['[pleased] There. That will stand.','[proudly] Look at that. We made that.'],
  ashore:['[delighted] So this is it!','[softly] Smell that. Pine.'],
+ hello:['[friendly] Hello! Is this your fire? Is there room?','[warm] Good day! We saw your smoke.','[relieved] Oh, good. People.','[cheerful] Hello there! I’ve brought a pan.','[out of breath] Room for one more? I don’t eat much. That’s a lie.','[friendly] Don’t get up. I’ll find a log.'],
  moored:['[calling, delighted] You’re back! Throw us the rope!'],
  supper:['[calling] Supper! It’s hot and there’s enough!'],
  goodnight:['[yawning] Goodnight, all.'],

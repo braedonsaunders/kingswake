@@ -13,6 +13,7 @@ import {
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {harbour,harbours,mooring} from '../shared/harbours.js'
+import {pose as piloted,canvasOf,free,berthed,lasts} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {model,lookout} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
@@ -201,6 +202,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     else if(interact==='hail')g.hail.hail()
     else if(interact==='steam')g.steam.sea(ship())?.go()
     else if(interact==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
+    else if(interact==='piloted')act('canvas',{sail:2})
     else if(interact==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
     else if(interact)act(interact)
     else note('Move closer to a port, a disabled ship or a wreck')
@@ -588,9 +590,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   else if(aim)swivel(R.x*dt*1.9*aim.zoom*quick,R.y*flip*dt*2.8)
   else if(R.d){locked=0;wantedAngle+=R.x*dt*2.5*quick;wantedTilt=clamp(wantedTilt+R.y*flip*dt*1.6,travel===1?(deck.pos?-1.35:-.5):.05,1.21);manual=clock+2.6}
   // Rowing takes a clear push. Nobody wants to row because they turned.
-  return {x:L.x,z:L.y,oars:Math.abs(L.y)>.62&&Math.abs(L.y)>Math.abs(L.x)?Math.sign(-L.y):0}
+  // Forward and back are W and S. Only when there is no more sail to set, or none
+  // left to take in, do the oars come out. Nobody wants to row because they turned.
+  const way=Math.abs(L.y)>.62&&Math.abs(L.y)>Math.abs(L.x)?Math.sign(-L.y):0,s=ship()
+  if(way&&!deck.pos&&mine()&&clock>nextReef&&(way>0?s.sail<3:s.sail>0)&&!(s.pilotage)){press(way>0?'KeyW':'KeyS');row=0}
+  else if(!way)row=1
+  return {x:L.x,z:L.y,oars:way&&(way>0?s.sail>2:!s.sail)&&(row||way>0||clock>nextReef+.6)?way:0}
  }
  const glass=()=>g.scope.on
+ let row=1
  let turning={helm:0,oars:0}
  function controls(dt){
   const p=hands(dt)
@@ -671,6 +679,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    marks.set(q.id,mark)
   }
   mark.model.root.visible=true
+  // Leaving a pier or coming in to one, she is wherever the plan says by now.
+  if(q.pilotage){
+   const now=g.w.time+g.line.lag(),to=piloted(q.pilotage,now),near=range(mark,to)<6,k=near?1-Math.exp(-dt*9):1
+   mark.x+=(to.x-mark.x)*k;mark.z+=(to.z-mark.z)*k;mark.yaw+=wrap(to.yaw-mark.yaw)*k
+   Object.assign(mark,{rudder:clamp(to.turn*3,-1,1),canvas:canvasOf(q.pilotage,now,to),heel:0,turn:to.turn});if(main)own=null
+   return {...q,x:mark.x,z:mark.z,yaw:mark.yaw,speed:to.speed,sway:to.sway,turn:to.turn,canvas:mark.canvas,rudder:mark.rudder,heel:0}
+  }
   const jump=q.yard||snap||range(mark,q)>Math.max(q.warp*6,40)
   const alpha=jump?1:1-Math.exp(-dt*(main?14:11))
   // A hull keeps her way. She runs on at the speed last reported for as long as
@@ -743,6 +758,20 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   camera.fov=damp(camera.fov,clamp((g.options?.fov||72)*.74,46,62)*aim.zoom,12,dt)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
+ // While her own hands are bringing her off or in, the eye stands out on the
+ // water where all of it can be seen, and comes round behind her as she comes
+ // round herself. Coming in it is the same the other way about.
+ let watched=0,looked=0
+ const smooth=(v,a,b)=>{const u=clamp((v-a)/Math.max(.01,b-a),0,1);return u*u*(3-2*u)}
+ function attend(s,dt){
+  const p=s.pilotage,all=lasts(p),t=g.w.time+g.line.lag()-p.at,b=berthed(p)
+  if(watched!==p.at){watched=p.at;looked=viewYaw}
+  if(!b.side){wantedAngle=.17;wantedTilt=.2;return}
+  const beside=b.yaw-b.side*.95,after=piloted(p,p.at+all).yaw+.17
+  const from=p.kind==='off'?beside:looked,to=p.kind==='off'?after:beside,k=smooth(t,p.kind==='off'?1.6+(p.wait||0):.4,all-(p.kind==='off'?1.4:2.2))
+  wantedAngle=wrap(from+wrap(to-from)*k-s.yaw);angle=wantedAngle
+  wantedTilt=p.kind==='off'?.15+.07*k:.22-.07*k;wantedZoom=p.kind==='off'?1.08-.08*k:1+.08*k
+ }
  function eye(s,h,dt){
   if(aim?.source==='post'){
    const bank=deck.job,base=s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
@@ -774,6 +803,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const spread=room*clamp(1+h.L*1.39/Math.max(12,range(s,enemy)),1,1.96)
     wantedAngle=wrap(bearing(s,enemy)-s.yaw+(travel===1?0:spread))
    }
+   else if(s.pilotage&&travel!==1&&!drag&&clock>manual)attend(s,dt)
    else if(!drag&&clock>manual){
     // Follow the turn with a little inertia, then settle onto the wake.
     wantedAngle=travel===0?.17-clamp(s.turn*.34,-.3,.3):0
@@ -854,6 +884,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  function interaction(s,port){
+  if(s.pilotage)return ['piloted',(s.pilotage.kind==='off'?'Casting off':'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')]
   const foe=nearby()
   const wreck=nearest(s,g.w.fleet.wrecks)
   const beaten=nearest(s,enemies().filter(boardable)),off=beaten?range(s,beaten):1e9
@@ -922,6 +953,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   ui.classList.toggle('nv-hurt',!!s.hitAt&&g.w.time-s.hitAt<.38)
   ui.classList.toggle('nv-first',travel===1)
  }
+ g.hullOf=id=>enabled&&marks.get(id)?.model.root||null
  // Where a friend's head is, on this deck, for the name over it.
  g.deckSpot=id=>{const m=enabled&&ship().active&&marks.get(ship().id)?.model,o=m&&m.spot?.(id);if(!o)return null;o.getWorldPosition(deckAt);return deckAt}
  // Who is aboard, who is steering, and the one key that changes it.

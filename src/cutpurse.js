@@ -61,9 +61,9 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
  }
  function person(who){
   if(who.startsWith('local:'))return local(who.slice(6))
-  const r=rogues[who],as=present(r.looks,who==='magpie'||who==='dunnock'),{group,update,grasp}=makePerson('settler',as),bone=n=>group.getObjectByName(n),body=group.children[0]
+  const r=rogues[who],as=present(r.looks,who==='magpie'||who==='dunnock'),{group,update,grasp,speak}=makePerson('settler',as),bone=n=>group.getObjectByName(n),body=group.children[0]
   body.material=dyed(as,r.dye);group.name=r.name;group.scale.setScalar(who==='dunnock'?.9:who==='corby'?1.03:.96);scene.add(group)
-  const e={who,group,update,grasp,body,b:{hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))},drop:0,down:0}
+  const e={who,group,update,grasp,body,speak,b:{hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))},drop:0,down:0}
   if(has('sack')){const s=single('sack');if(s){s.scale.setScalar(.24);s.position.set(0,-.17,0);e.b.handL.add(s);e.sack=s}}
   return e
  }
@@ -99,6 +99,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   b.armR.rotation.set(-.5*k,0,-.28*k);b.armL.rotation.set(-.42*k,0,.3*k);b.elbR.rotation.x=.12;b.elbL.rotation.x=.2
   b.chest.position.y+=.004*sin(t*7)
  }
+ const listening=e=>!!g.parley?.on&&g.parley.with===e.group,nearbyFloor=(x,z,y)=>{const f=townAt(chart,x,z)?.ground(x,z)??chart.height(x,z);return abs(f-y)<.6?f:y}
  function update(dt,camera){
   const t=g.clock,now=g.w.time,q=g.walker,list=g.w.province?.rogues||[],keep=new Set(),eye=camera.position
   let runner=null
@@ -106,19 +107,28 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    keep.add(r.who);let e=all.get(r.who)
    if(!e){e=person(r.who);all.set(r.who,e);e.group.position.set(r.x,r.y,r.z);e.group.rotation.y=r.angle}
    const p=e.group.position,s=tread(e,r,g.w,7);p.set(s.x,s.y,s.z)
-   e.group.rotation.y+=wrap(r.angle-e.group.rotation.y)*(1-exp(-12*dt))
+   // Whoever is being spoken to gets up off the ground for it, and looks at you.
+   const word=listening(e);if(word)e.spoken=t;const turn=word?atan2(p.x-g.parley.eyes.x,p.z-g.parley.eyes.z):r.angle
+   e.group.rotation.y+=wrap(turn-e.group.rotation.y)*(1-exp(-(word?5:12)*dt))
    const d=hypot(p.x-eye.x,p.z-eye.z);e.group.visible=d<140;e.body.castShadow=d<34;e.state=r.state;e.r=r
    e.update(t,r.walk,0,false,{id:7,...r.trip?{fall:min(1,(r.trip-now<1.5?1.5-(r.trip-now):0)*2.6)}:{}},now,null)
-   e.down+=((r.state==='down'?1:0)-e.down)*min(1,dt*7);if(e.down>.02)sitting(e,t,e.down)
+   e.down+=((r.state==='down'&&!word?1:0)-e.down)*min(1,dt*(word?3.4:7));if(e.down>.02)sitting(e,t,e.down)
    else if(r.state==='run'){e.b.chest.rotation.x-=.16;e.b.armL.rotation.set(.5,0,.1);e.b.elbL.rotation.x=1.6;e.grasp(1,1);e.b.head.rotation.y=.7*max(0,sin(t*.9))**6}
-   else if(r.shy){e.b.head.rotation.x=.34;e.b.head.rotation.y=.2*sin(t*.7);e.b.armR.rotation.set(.1,0,-.05)}
+   else if(r.shy&&!word){e.b.head.rotation.x=.34;e.b.head.rotation.y=.2*sin(t*.7);e.b.armR.rotation.set(.1,0,-.05)}
    if(e.sack)e.sack.visible=r.state==='run'||r.state==='down'
    if(r.state==='run'){
     if(!runner||hypot(r.x-(q?.x||0),r.z-(q?.z||0))<runner.d)runner={r,e,d:q?hypot(r.x-q.x,r.z-q.z):99}
     if(t>e.drop&&r.walk>.4&&d<110){e.drop=t+.55+random()*.8;drops.push({x:p.x+(random()-.5)*.3,y:p.y+.9,z:p.z+(random()-.5)*.3,vy:1.2,floor:p.y+.012,t:0,a:random()*6,vx:(random()-.5)*1.2,vz:(random()-.5)*1.2});if(drops.length>40)drops.shift();if(d<26)g.sound?.near?.('coin',{x:p.x,y:p.y,z:p.z},q||eye)}
    }
   }
-  for(const [k,e] of all)if(!keep.has(k)&&e!==prisoner){lose(e);all.delete(k)}
+  // Taken away, or let go, while the last word is still being said: they stay for
+  // that, and then they are seen to leave.
+  for(const [k,e] of all)if(!keep.has(k)&&e!==prisoner){
+   const word=listening(e),p=e.group.position;e.r=null;if(word)e.spoken=t;if(!e.group.visible||e.spoken===undefined||t-e.spoken>4.5){lose(e);all.delete(k);continue}
+   const eyes=g.parley.eyes,off=atan2(p.x-(q?.x??eyes.x),p.z-(q?.z??eyes.z)),go=!word&&t-e.spoken>.5
+   e.group.rotation.y+=wrap((word?atan2(p.x-eyes.x,p.z-eyes.z):off+PI)-e.group.rotation.y)*(1-exp(-6*dt));if(go){const y=nearbyFloor(p.x+sin(off)*2*dt,p.z+cos(off)*2*dt,p.y);p.x+=sin(off)*2*dt;p.z+=cos(off)*2*dt;p.y+=(y-p.y)*min(1,dt*9)}
+   e.down*=1-min(1,dt*3.4);e.update(t,go?1:0,0,false,{id:7},now,null);if(e.down>.02)sitting(e,t,e.down)
+  }
   let n=0;for(let i=drops.length-1;i>=0;i--){const c=drops[i];c.t+=dt;if(c.t>24){drops.splice(i,1);continue}
    if(c.y>c.floor){c.vy-=9.8*dt;c.y=max(c.floor,c.y+c.vy*dt);c.x+=c.vx*dt;c.z+=c.vz*dt;if(c.y<=c.floor&&c.vy<-1){c.vy*=-.38;c.y=c.floor+.001;c.vx*=.6;c.vz*=.6}}
    const flat=c.y<=c.floor+.004;o.position.set(c.x,c.y,c.z);o.rotation.set(flat?0:c.t*13+c.a,c.a,flat?.04:c.t*9);o.scale.setScalar(1.25*min(1,(24-c.t)*.8));o.updateMatrix();coins.setMatrixAt(n++,o.matrix)}

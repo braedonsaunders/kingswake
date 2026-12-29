@@ -18,6 +18,7 @@ import {packed,complete} from './wardrobe.js'
 import {hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
 import {makeCarried} from './carried.js'
+import {attend,partsOf,chooseGesture} from './greetings.js'
 import {pace} from './optics.js'
 const {PI,min,max,floor,hypot,sin,cos,sqrt,atan2}=Math
 export const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
@@ -57,6 +58,8 @@ const firm=new Set(['cheer','chop','hammer','dig','saw','reap','sweep','heave','
 // Whatever is held in both arms says how it is held, walking or standing.
 const broad=new Set(['crate','hay','bolts']),snug=new Set(['basket','fishbasket','grain','stone1']),long=new Set(['log','plank']),standing=new Set(['idle','gaze','chat','hear','browse'])
 const mugs=new Set(['tankard','mug'])
+// Both hands on something, and standing still does not free one.
+const full=new Set(['barrow','haul','row','paddle','paddler','steer','wheel','fiddle','lute','saw','dine'])
 const carry=(clip,prop)=>!prop?clip:prop==='pick'&&clip==='dig'?'chop':mugs.has(prop)&&standing.has(clip)?'sup':snug.has(prop)?clip==='crate'?'cradle':standing.has(clip)?'bring':clip:broad.has(prop)?standing.has(clip)?'bear':clip:long.has(prop)&&standing.has(clip)?'lug':clip
 // These begin when they begin; the rest go round and round.
 const apart=new Set(['chat','hear','knock','lift'])
@@ -195,6 +198,15 @@ const stepped=new T.Vector3(),clash=new T.Matrix4(),here=new T.Matrix4(),sphere=
 export const aside={test:null}
 // Where a lantern in somebody's hand reports itself.
 export const glow={add:null}
+// Everybody there is, wherever they are standing, so that a voice in the open air
+// can be given to whoever is nearest to it.
+const crowds=new Set(),mouthAt=new T.Vector3()
+export function sayAt(at,v,r=1.5){
+ let best=null,d=r
+ for(const c of crowds){c.root.worldToLocal(mouthAt.set(at.x,at.y??0,at.z));for(const q of c.people)if(q.shown&&q.far<30&&Math.abs(q.y+1.4-mouthAt.y)<2.2){const l=hypot(q.x-mouthAt.x,q.z-mouthAt.z);if(l<d){d=l;best=q}}}
+ if(best){best.say=v;best.sayAt=performance.now()}
+ return !!best
+}
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6}={}){
  const root=new T.Group();root.name='Throng';scene.add(root)
  const low=quality==='low',reach=low?120:quality==='high'?260:190,fine=low?13:26,shadow=low?0:quality==='high'?34:24
@@ -257,6 +269,11 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.x=(q.bx=x)+q.ox;q.y=y;q.z=(q.bz=z)+q.oz;q.a=a;q.run=run;q.shown=true
   }
   q.hide=()=>{q.shown=false}
+  // Good day to you too. manner: how such people answer; smile: how gladly.
+  q.greet=({secs=3,manner='plain',smile=.6,gesture}={})=>{
+   const both=broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip),hands=both?0:q.prop||firm.has(q.clip)?1:2
+   q.regard={secs,smile,k:q.regard?.k||0,side:hands<2||Math.random()<.6?-1:1,gesture:q.waved=gesture||chooseGesture(manner,hands,q.waved)};return q.waved
+  }
   q.leave=()=>{people.delete(q);q.cloth=null;drop(q)}
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
  }
@@ -288,6 +305,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // A log on a shoulder does not go in at one eye and out at the other.
   if(d.hand&&(q.prop==='log'||q.prop==='plank')){const dx=spot.x-q.x,dz=spot.z-q.z,u=dx*Math.sin(q.a)+dz*Math.cos(q.a),v=dx*Math.cos(q.a)-dz*Math.sin(q.a);d.hand.visible=Math.abs(u)>1.9||hypot(v,spot.y-q.y-1.5*q.size)>.5}
   group.traverse(m=>{if(m.isMesh)m.castShadow=shadow>0})
+  // Somebody has said good day to them.
+  if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size,spot.z-q.z,q.a))q.regard=null
+  if(q.sayAt>performance.now()-240)man.speak?.(q.say)
   if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
   d.fresh=false
  }
@@ -377,7 +397,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const q of [...people])q.leave()
   for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
   for(const m of [...bodies.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();m.customDepthMaterial?.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
-  carried.dispose();root.removeFromParent()
+  crowds.delete(self);carried.dispose();root.removeFromParent()
  }
  // Where one of somebody's hands is, in their own frame, as it was written down.
  const wide=T.DataUtils.fromHalfFloat
@@ -388,5 +408,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  }
  // The real thing, for whoever wants to look them in the face.
  const actor=q=>{const d=doubles.get(q);return d&&{group:d.man.group,speak:d.man.speak,q}}
- return {root,add,update,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length}
+ const self={root,add,update,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length}
+ crowds.add(self);return self
 }

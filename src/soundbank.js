@@ -230,6 +230,9 @@ export function captions(text,seconds,most=96){
   return {at:start,text:row.trim()}
  })
 }
+// How much of a sound the open lake gives back. Under the trees and across a
+// table it is nothing at all. What carries for miles has more to say.
+export const openAir=(d,r)=>Math.min(1,Math.max(0,(d-14)/110)+(r>=300?.35:0))
 // Loudness and brightness of something d metres away that carries r metres.
 export function fade(d,r){
  const x=Math.min(1,Math.max(0,(r-d)/r))

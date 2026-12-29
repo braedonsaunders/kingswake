@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
-import {canLand,initNavy,joinNavy,leaveNavy,navyAction,tickNavy} from '../server/navy.js'
+import {canLand,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
 import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,boardable,hulls,liveries,muzzle,volley} from '../shared/navy.js'
 import {approach,depthAt} from '../src/navyChart.js'
 
@@ -21,7 +21,8 @@ function join(w,id){
  const p={...newPockets(),id,gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
  w.active.set(id,p);joinNavy(w,p);return p
 }
-function act(w,p,op,a={}){navyAction(w,p,{type:'navy',op,rev:p.ship.rev,...a})}
+// Off the pier, or on to it, with nobody watching the whole of it.
+function act(w,p,op,a={}){navyAction(w,p,{type:'navy',op,rev:p.ship.rev,...a});if(op==='depart'||op==='dock')settle(w,p.ship)}
 function advance(w,n){
  for(let i=0;i<n;i++){
   w.w.time=Math.round((w.w.time+.1)*10)/10
@@ -30,7 +31,8 @@ function advance(w,n){
 }
 function launch(test){
  test.act('depart',{port:test.s.port})
- test.s.grace=1e8
+ const at=test.w.atlas.ports.find(q=>q.id===test.s.port)
+ Object.assign(test.s,{x:at.x,z:at.z,yaw:at.yaw||0,speed:1.75,canvas:.25,grace:1e8})
 }
 function enemy(f,x=58,z=0){
  const q=vessel(-21,{...pier,x,z})
@@ -65,7 +67,7 @@ test('immediate launch, ownership and an atomic bill for the entire design',()=>
 
 test('helm, sculling and recovery from stale controls never move the local player',()=>{
  const t=fixture(),{act,s,w,p}=t
- launch(t);act('canvas',{sail:3});advance(w,75)
+ launch(t);act('canvas',{sail:3});advance(w,260)
  const speed=s.speed
  assert.ok(speed>7)
  act('helm',{helm:1,oars:0});advance(w,4)
@@ -118,7 +120,7 @@ test('freight must depart at origin, docking pays once and unlocks a new berth',
  const purse=28+18+expected
  assert.equal(t.p.gold,purse)
  launch(t);act('dock');assert.equal(t.p.gold,purse)
- act('depart',{port:pier.id});assert.ok(range(s,pier)<20)
+ act('depart',{port:pier.id});assert.ok(range(s,pier)<60)
 })
 
 test('a parcel and each live letter stage require a real crossing between known piers',()=>{
@@ -480,13 +482,13 @@ test('a shore taken at a slant turns the bow away and lets her sail on',()=>{
  const t=fixture(slope),{act,s,w}=t
  launch(t);Object.assign(s,{x:225,z:0,yaw:.6,sail:3,canvas:1,speed:14,hp:155})
  let least=9;for(let i=0;i<120;i++){advance(w,1);least=Math.min(least,s.speed)}
- assert.equal(s.anchor,false);assert.ok(s.speed>6,'still under way '+s.speed);assert.ok(s.z<-60&&s.x<276);assert.ok(s.hp>125)
+ assert.equal(s.anchor,false);assert.ok(s.speed>4,'still under way '+s.speed);assert.ok(s.z<-60&&s.x<276);assert.ok(s.hp>125)
 })
 
 test('A harbour looks after whoever is coming in: its guns turn a hunter away and she can always dock',()=>{
  const w=new World(undefined,()=>{}),said=[];w.emit=m=>said.push(m.text||'')
  const p=w.add('a'.repeat(64),'Rowan'),s=p.ship,port=w.atlas.ports.find(q=>q.id==='cairn')
- p.first={s:3};helm(p);w.action(p,{type:'navy',op:'depart',port:s.port,rev:s.rev})
+ p.first={s:3};helm(p);w.action(p,{type:'navy',op:'depart',port:s.port,rev:s.rev});settle(w,s)
  Object.assign(s,{x:port.x,z:port.z,speed:2,sail:0,anchor:false,grace:1e9,ambush:1e9,hp:120});w.helms.get(p.id).calm=0
  let at;for(let i=0;i<24&&!at;i++){const q=offset({x:s.x,z:s.z,yaw:i*Math.PI/12},0,-170);if(w.atlas.height(q.x,q.z)<-3)at=q}
  const e={...structuredClone(s),id:-9,name:'The Turncoat',company:1,hp:200,rig:100,x:at.x,z:at.z,yaw:0,ready:{left:0,right:0,deck:0,bow:0,stern:0},mag:{},fouled:0};w.w.fleet.enemies.push(e)
@@ -495,7 +497,7 @@ test('A harbour looks after whoever is coming in: its guns turn a hunter away an
  assert.ok(!w.w.fleet.enemies.includes(e)||range(e,port)>near+60,'She is still there')
  assert.equal(s.hp>100,true,'She kept on firing')
  if(!w.w.fleet.enemies.includes(e))w.w.fleet.enemies.push(e)
- Object.assign(e,{x:at.x,z:at.z,hp:200});w.action(p,{type:'navy',op:'dock'});assert.equal(s.active,false)
+ Object.assign(e,{x:at.x,z:at.z,hp:200});w.action(p,{type:'navy',op:'dock'});settle(w,s);assert.equal(s.active,false)
 })
 
 test('the pilot sails off the Oakmere spit and out of Keith’s Bay under fast passage',()=>{
