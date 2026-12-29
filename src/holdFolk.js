@@ -1,3 +1,4 @@
+import {makeSkiff} from './boats.js'
 import {frozenFields} from '../shared/season.js'
 import {workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {makeLivestock} from './livestock.js'
@@ -192,7 +193,51 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(fresh)g.sound?.bark(voice,'hello',{id:q.id,at,r:34,rank:2,wait:2,rest:.5})
   else{const line=greet({voice,town:'home',part:'day'},Math.random(),told);told.add(line.text);g.sound?.say(line.text,{voice,at,r:26,rank:2,wait:1,by:q.n.split(' ')[0]})}
  }
+ // Keep the same hull tied at the stage between catches. The tholes
+ // are fixed. Aim each moving handle into its rower's actual palm.
+ const palm=new T.Vector3(),axis=new T.Vector3(),dir=new T.Vector3()
+ function rowing(l,f,q,time,dt){
+  const {a,bx,bz,x,z,row,angling,run,sit}=out,id=q.cast.stage
+  if(!l.skiffs)l.skiffs=new Map()
+  let boat=l.skiffs.get(id)
+  if(!boat){boat=makeSkiff();scene.add(boat);l.skiffs.set(id,boat)}
+  boat.visible=true
+  boat.position.set(bx,g.seaWave?.(bx,bz,g.clock)||0,bz)
+  boat.rotation.set(.019*sin(time*2),a-PI,.024*sin(time*1.63),'YXZ')
+  boat.oars(row?1:0,row?1:0,run*2*PI/2.7,row?1:0,dt)
+  const clip=angling?'dangle':row?'row':sit<.9?'walk':'sit'
+  f.x=x;f.z=z;f.a=a;f.y=(1-sit)*.42+sit*(boat.position.y-.036);f.seen=true;f.clip=clip
+  f.who.put(x,f.y,z,a,clip,run,angling?'rod':null)
+  if(row){
+   boat.updateMatrixWorld()
+   for(const handle of boat.grips){
+    const shaft=handle.parent,pin=shaft.userData.pin??=shaft.position.clone(),side=Math.sign(pin.x)
+    if(!throng.palm(f.who,side,palm))continue
+    palm.applyAxisAngle(axis.set(0,1,0),a);palm.x+=x;palm.y+=f.y;palm.z+=z
+    boat.worldToLocal(palm)
+    dir.subVectors(pin,palm).normalize()
+    shaft.position.copy(palm).addScaledVector(dir,.625)
+    shaft.quaternion.setFromUnitVectors(axis.set(side,0,0),dir)
+   }
+   const beat=floor(run/2.7)
+   if(beat!==f.beat){
+    f.beat=beat;g.sound?.emit?.('row',{v:.35,at:boat.position})
+    for(const side of [-1,1])g.ripple?.(bx+2*side*cos(a),bz-2*side*sin(a),.42)
+   }
+  }else for(const {parent} of boat.grips)if(parent.userData.pin)parent.position.copy(parent.userData.pin)
+ }
  function walkers(l,h,d,time,dt,eye){
+  if(l.skiffs)for(const [id,boat] of l.skiffs){
+   const cast=boat.userData.trip
+   if(!l.builds.some(b=>b.id===id)||frozenFields(g.w)){clear(boat);l.skiffs.delete(id);continue}
+   boat.visible=false
+   if(cast&&!d.folk.some(q=>q.a==='skiff'&&q.cast?.stage===id)){
+    boat.visible=true
+    boat.position.set(cast.x,g.seaWave?.(cast.x,cast.z,g.clock)||0,cast.z)
+    boat.rotation.set(0,cast.a-PI,.02*sin(time),'YXZ')
+    boat.oars(0,0,0,0,dt)
+   }
+  }
   const seen=new Set(),v=g.w.province,parley=g.holdTalk
   const guests=d.call?.k==='thieves'?d.call.who:null
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
@@ -206,6 +251,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    whereIs(q,time,out);let {x,z,a,run,walking}=out
    if(panic){x+=panic.x;z+=panic.z;a=panic.a;run=panic.run*2.5}
    if(hypot(x-eye.x,z-eye.z)>far){f.who.hide();f.seen=false;continue}
+   if(q.a==='skiff'&&q.cast){rowing(l,f,q,time,dt);l.skiffs.get(q.cast.stage).userData.trip=q.cast;continue}
    const near=hypot(x-eye.x,z-eye.z)<26,held=q.held&&time<q.held.e
    if(walking&&near){
     let push=0;const c=cos(a),s=sin(a),pass=(X,Z,r)=>{const u=x-X,w=z-Z,ahead=u*s+w*c,side=u*c-w*s;if(ahead<-.4||ahead>2.3||abs(side)>r)return;push+=(side<0?-1:1)*(r-abs(side))*max(0,1-max(0,ahead-.8)/1.5)}
@@ -287,7 +333,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
- function drop(id){const l=live.get(id);if(!l)return;live.delete(id);indoors.drop(l.builds);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);l.skiffs?.forEach(clear);indoors.drop(l.builds);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
 
  // ---- For whoever is walking there ------------------------------------------
  const bodies=[]
@@ -306,7 +352,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   // The one looked at is the one meant, though somebody else sits nearer.
   let best=null,least=1e9
   for(const [id,l] of live)for(const f of l.folk.values()){
-   if(!f.seen||f.who.flat||f.q.st||abs(f.y-q.y)>1.6)continue
+   if(!f.seen||f.who.flat||f.q.st||f.q.a==='skiff'||abs(f.y-q.y)>1.6)continue
    const dx=f.x-q.x,dz=f.z-q.z,r=hypot(dx,dz);if(r>3.1)continue
    const aim=r>.05?(dx*sin(q.yaw)-dz*cos(q.yaw))/r:1;if(r>1&&aim<.72)continue
    const v=r+(1-aim)*7;if(v>least)continue

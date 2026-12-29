@@ -1,3 +1,4 @@
+import {castOff as fishingCast,duration as tripTime} from '../shared/fishingTrip.js'
 import {enlist,fireBattery} from './shoreGun.js'
 import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resourcesAt,specialists} from '../shared/industry.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -85,7 +86,7 @@ function open(world,h){
  const now=()=>w.time
  c.census=()=>census(v,h,d.folk,d.stock,chart)
  c.near=()=>buildsOf(v,h,chart)
- c.set=(q,o)=>{delete q.p;delete q.f;Object.assign(q,o,{at:r1(now())});c.dirty.add(q)}
+ c.set=(q,o)=>{delete q.p;delete q.f;delete q.cast;Object.assign(q,o,{at:r1(now())});c.dirty.add(q)}
  c.pace=q=>q.kid?1:(traits[q.t].pace||1)*(.86+q.m/360)
  c.craft=q=>(traits[q.t].craft||1)*(.82+q.m/300)*edgeOf(d.edge??100)[2]*([1.35,1.15][h.grade]||1)*(1+.25*(q.j&&c.near().find(b=>b.id===q.j)?.level||0))
  c.count=k=>c.near().filter(b=>b.done&&(b.kind===k||b.as===k)).length
@@ -95,7 +96,7 @@ function open(world,h){
  // Something new stands where they were going, or where they are.
  c.reroute=changed=>{
   for(const q of d.kids?.length?[...d.folk,...d.kids]:d.folk){
-   const m=c.minds.get(q);if(!m||q.held||q.a==='sleep'||q.a==='aboard')continue
+   const m=c.minds.get(q);if(!m||q.held||q.a==='sleep'||q.a==='skiff'||q.a==='aboard')continue
    const at=whereIs(q,now()),far=reach+30
    if(at.walking){
     let run=(now()-q.at)*q.v,x=at.x,z=at.z,ok=true;const p=q.p
@@ -296,6 +297,16 @@ function open(world,h){
   if(!fish)sound(b,wood?'wood':'metal')
   world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
  }
+ function* landFish(q,b,a){
+   yield* c.act(q,'lift',1.4,a)
+   if(b.kind==='room'){if(random()<.5)yield* c.indoors(q,b,inside_.fisher(q,stationsOf(b)))}
+   else{
+    const rack=spotsOf(b)[1];yield* c.go(q,jitter(rack,.16),{as:'fish'});yield* c.act(q,'tend',4,rack.a)
+    if(random()<.45){const m=spotsOf(b)[0];yield* c.go(q,m);yield* c.act(q,'mend',9,m.a)}
+   }
+   if(madeAt(b)==='fish')yield* c.bring(q,'fish','fish',{fish:2})
+   else yield* c.bring(q,'fish','food',{food:round(3*(traits[q.t].fish||1))})
+ }
  const trades={
   sawyer:processBatch,smoker:processBatch,
   *herder(q,b){
@@ -355,14 +366,17 @@ function open(world,h){
    }
    const s=b.stage?stagingSpot(b.stage,k):c.bank(b,k);if(!s){yield* c.rest(q,14);return}
    if(!(yield* c.go(q,s))){yield* c.rest(q,8);return}
-   yield* c.act(q,'angle',(20+random()*12)/c.craft(q),s.a);yield* c.act(q,'lift',1.4,s.a)
-   if(b.kind==='room'){if(random()<.5)yield* c.indoors(q,b,inside_.fisher(q,stationsOf(b)))}
-   else{
-    const rack=spotsOf(b)[1];yield* c.go(q,jitter(rack,.16),{as:'fish'});yield* c.act(q,'tend',4,rack.a)
-    if(random()<.45){const m=spotsOf(b)[0];yield* c.go(q,m);yield* c.act(q,'mend',9,m.a)}
-   }
-   if(madeAt(b)==='fish')yield* c.bring(q,'fish','fish',{fish:2})
-   else yield* c.bring(q,'fish','food',{food:round(3*(traits[q.t].fish||1))})
+   // Keep one line on the stage. Every other catch the first hand
+   // takes the skiff, if the water beyond the stage is clear.
+   const launch=b.stage&&!k&&!d.folk.some(o=>o.cast?.stage===b.id)&&!frozenFields(w)&&(q.offshore=!q.offshore)
+   const cast=launch&&fishingCast(b.stage,chart,(x,z)=>!c.near().some(o=>o!==b&&inside(o,{x,z},.25)))
+   if(cast){
+    cast.stage=b.id
+    c.set(q,{a:'skiff',cast})
+    yield now()+tripTime
+    if(q.j!==b.id||!v.builds.includes(b))return
+   }else yield* c.act(q,'angle',(20+random()*12)/c.craft(q),s.a)
+   yield* landFish(q,b,s.a)
   },
   *grower(q,b){
    if(frozenFields(w)){
@@ -505,6 +519,12 @@ function open(world,h){
  }
  c.life=function*(q){
   yield now()+random()*1.2
+  if(q.a==='skiff'&&q.cast){
+   yield q.at+tripTime
+   const b=c.near().find(b=>b.id===q.j&&b.stage)
+   if(b)yield* landFish(q,b,stagingSpot(b.stage,0).a)
+   else c.set(q,{a:'idle'})
+  }
   // When a lake is opened in mid-crossing, the person aboard stays there.
   const trip=Object.values(d.lines).find(l=>l.at&&l.who===q.id)
   if(trip){
@@ -684,7 +704,7 @@ function greet(world,c){
  const id=ownId(b),lies=new Set();for(const p of world.active.values())if(p.ship&&!p.ship.active&&p.ship.port===id)lies.add(p.ship.id)
  const was=c.lies;c.lies=lies;if(!was||![...lies].some(k=>!was.has(k)))return
  const now=world.w.time,part=partOf(now);if(part==='night')return
- const e=k=>jettyEnd(b,[2.6,-2.2,4.4][k],[2.5,2.2,1.9][k]),free=d.folk.filter(q=>!q.held&&!['sleep','aboard'].includes(q.a)).map(q=>({q,far:distance(whereIs(q,now),b)})).filter(o=>o.far<90).sort((a,b)=>a.far-b.far).slice(0,3)
+ const e=k=>jettyEnd(b,[2.6,-2.2,4.4][k],[2.5,2.2,1.9][k]),free=d.folk.filter(q=>!q.held&&!['sleep','aboard','skiff'].includes(q.a)).map(q=>({q,far:distance(whereIs(q,now),b)})).filter(o=>o.far<90).sort((a,b)=>a.far-b.far).slice(0,3)
  free.forEach(({q},k)=>c.rouse(q,(function*(){const s=e(k);if(!(yield* c.go(q,s,{v:2.1})))return;if(!k)c.cry(q,'moored');yield* c.act(q,'wave',6,s.a);yield* c.act(q,any(['gaze','lean']),9,s.a)})()))
 }
 function think(world,c){
@@ -751,6 +771,7 @@ export function holdAction(world,p,a){
  }
  if(a.op==='talk'){
   if(!at||distance(whereIs(q,w.time),at)>5)return
+  if(q.a==='skiff')return
   const now=whereIs(q,w.time);q.held={at:w.time,e:w.time+90,x:r1(now.x),z:r1(now.z),f:round(atan2(-(at.x-now.x),-(at.z-now.z))*100)/100,by:p.id};c.dirty.add(q);return
  }
  if(a.op==='bye'){if(q.held&&q.held.by===p.id)q.held.e=w.time;return}

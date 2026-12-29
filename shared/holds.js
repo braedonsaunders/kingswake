@@ -1,3 +1,4 @@
+import {fishingTrip} from './fishingTrip.js'
 // A town of one's own: who comes to live in it, what they want, and what makes
 // it grow. Both sides read this; only the server decides anything.
 import {rooms} from './rooms.js'
@@ -191,6 +192,7 @@ export const slotsOf=(builds,folk)=>builds.filter(b=>b.done&&roleOf(b)?.jobs).ma
 // ---- Where somebody is -----------------------------------------------------
 // q.a is what they are at; q.p a path of x,z pairs begun at q.at with speed q.v.
 export function whereIs(q,time,out={}){
+ if(q.a==='skiff'&&q.cast)return fishingTrip(q,time,out)
  const p=q.p,o=q.held
  if(o&&time<o.e+.3){out.x=o.x;out.z=o.z;out.a=o.f;out.run=max(0,time-o.at);out.walking=false;return out}
  if(p&&p.length>3){
