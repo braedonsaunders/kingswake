@@ -372,6 +372,51 @@ const make={
   // Woven from the middle outward, so that both halves match.
   const n=20;for(let k=0;k<n;k++)band(b,'print',16,(i,e)=>{const u=i/16,v=(k+e)/n,t=v<.5?v:1-v;return [[(u-.5)*1.96,.012+.004*sin(u*9+v*7)*sin(v*8),(v-.5)*1.96],[0,1,0],...on('rug',u,t*.99),0xb9c4e0]})
   for(const f of sides)for(let i=0;i<44;i++){const x=-.96+i*1.92/43;b.tube('plain',0xe6d7b4,[[x,.013,f*.975],[x+.004*sin(i*3),.006,f*1.03]],.004,3)}
+ },
+ wheel(b){
+  // Brass and walnut ship wheel mounted on a pegged oak plinth (Red Sluice trophy).
+  b.box('oak',walnut,0,0,0,.64,.1,.34)
+  b.box('oak',oak,0,.1,0,.52,.08,.26)
+  for(const f of sides)b.box('oak',walnut,f*.18,.18,0,.07,.68,.12)
+  b.tube('brass',brass,[[0,.84,-.1],[0,.84,.12]],.042,12)
+  const ring=Array.from({length:33},(_,i)=>{const a=i/32*tau;return [.31*cos(a),.84+.31*sin(a),.08]})
+  b.tube('oak',oak,ring,.028,10)
+  b.tube('brass',gilt,ring.map(([x,y])=>[x*.93,.84+(y-.84)*.93,.105]),.012,8)
+  for(let i=0;i<8;i++){
+   const a=i*PI/4
+   b.tube('oak',honey,[[.04*cos(a),.84+.04*sin(a),.08],[.44*cos(a),.84+.44*sin(a),.08]],t=>.016+.006*sin(PI*t),8)
+   lathe(b.at(.44*cos(a),.84+.44*sin(a),.08),'brass',gilt,0,-.01,0,[[.0001,0],[.015,.01],[.0001,.025]],8)
+  }
+  lathe(b.at(0,.84,.12),'brass',gilt,0,-.015,0,[[.0001,0],[.055,.015],[.04,.035],[.0001,.045]],14)
+ },
+ foundry(b){
+  // Cast-bronze lumber depot bell hung in a mortised oak yoke (High Skidway trophy).
+  b.box('oak',walnut,0,0,0,.58,.1,.52)
+  for(const f of sides){
+   b.box('oak',oak,f*.23,.1,0,.08,1.18,.1)
+   b.beam('oak',walnut,[f*.23,.15,-.18],[f*.23,.55,0],.05,.06)
+   b.beam('oak',walnut,[f*.23,.15,.18],[f*.23,.55,0],.05,.06)
+  }
+  b.box('oak',walnut,0,1.24,0,.58,.1,.12)
+  b.tube('brass',wrought,[[-.24,1.14,0],[.24,1.14,0]],.026,10)
+  lathe(b,'brass',gilt,0,.64,0,[[.21,0],[.2,.04],[.15,.12],[.12,.26],[.1,.38],[.05,.46],[.0001,.48]],24)
+  lathe(b,'brass',wrought,0,.56,0,[[.0001,0],[.032,.03],[.018,.08],[.0001,.1]],10)
+  b.cord([[0,.56,0],[0,.34,.04],[.02,.18,.08]],.016,0xdcc08a)
+ },
+ telegraph(b){
+  // Brass engine-room telegraph on a tapered pedestal (The Iron Grounding trophy).
+  lathe(b,'brass',wrought,0,0,0,[[.24,0],[.24,.04],[.16,.09],[.1,.18],[.07,.55],[.06,.92],[.08,.96]],20)
+  lathe(b,'brass',brass,0,.95,0,[[.08,0],[.1,.04],[.08,.07]],16)
+  const m=b.at(0,1.12,0)
+  for(const f of sides){
+   m.round('brass',gilt,0,-.16,f*.045,.17,.012,.17,22)
+   band(m,'plain',22,(i,e)=>{const a=i/22*tau,r=e?.145:.01;return [[r*cos(a),r*sin(a),f*.058],[0,0,f],0,0,0xf0e6ce]})
+  }
+  m.round('brass',brass,0,-.17,0,.18,.09,.18,24)
+  for(const f of sides){
+   b.tube('brass',gilt,[[f*.09,1.12,0],[f*.13,1.12,0],[f*.13,1.26,.09]],.015,8)
+   b.tube('oak',walnut,[[f*.11,1.26,.09],[f*.18,1.26,.09]],.022,8)
+  }
  }
 }
 export const furnish=(b,kind)=>(make[kind]||make.stool)(b)

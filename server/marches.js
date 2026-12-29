@@ -25,6 +25,7 @@ import {holdAt,buildsOf,lodging} from '../shared/holds.js'
 import {doorway} from '../shared/foundation.js'
 import {onJobClearKill} from './jobs.js'
 import {siteAt} from '../shared/sites.js'
+import {furniture} from '../shared/workshop.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
@@ -76,6 +77,11 @@ export function initMarches(world){
     const k=haul.weapon,grade=Math.max(2,+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,100):null
     p.gear[k]=grade;(p.condition??={})[k]=100;newItem(p,k)
     if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
+   }
+   const trophy=haul?.trophy||c.trophy
+   if(trophy&&furniture[trophy]){
+    p.stores??={};p.stores[trophy]=(p.stores[trophy]||0)+1
+    world.msg('Trophy taken  ·  '+furniture[trophy].name+' placed in your stores','treasure',p.id)
    }
    for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,haul:q===p?haul:undefined,marks:q===p?marks:0})
   },

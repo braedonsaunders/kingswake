@@ -198,6 +198,7 @@ function watch(game,c,state,crew,players,ops){
   for(const o of crew)if(!o.target&&!o.fled&&!o.surrendered&&(o.squad===e.squad||e.beast&&o.squad!=='vault')&&distance(o,e)<(e.beast?22:16))alert(o,p)
  }
  checkMorale(game,c,crew,state,now)
+ if(c.kind==='depot')tickFieldGun(game,c,state,crew,players,ops)
  const target=players.find(p=>p.id===state.foe)
  if(state.due||target&&state.hunt>now)alarm(game,c,state,crew,target||players[0],ops)
  // Fetch the captain when the outer yard is attacked and the captain has not yet engaged.
@@ -388,25 +389,105 @@ export function outlawTick(game,players,ops){
  for(const c of hideouts)occupy(game,c,players,ops)
 }
 
-const pit=hideouts.find(c=>c.kind==='quarry')
+const hazardCamps=hideouts.filter(c=>c.objects?.some(o=>o[0]==='powder'||o[0]==='boiler'||o[0]==='chute'))
 
-// Only an actual stop on the powder, after the ray has missed nearer
+// Hilltop lumber depot field gun covers the road approach until flanked and spiked.
+function tickFieldGun(game,c,state,crew,players,ops){
+ if(state.gunSpiked||state.cleared)return
+ const now=game.w.time
+ if(state.gunReady>now)return
+ const gunObj=c.objects.find(o=>o[0]==='fieldgun')
+ if(!gunObj||!crew.some(e=>!e.beast&&!e.fled&&!e.surrendered&&e.squad!=='vault'))return
+ const gunAt=campPoint(c,gunObj[1],gunObj[2])
+ gunAt.y=game.t.height(gunAt.x,gunAt.z)
+ const cf=cos(c.facing),sf=sin(c.facing)
+ for(const p of players){
+  const d=distance(gunAt,p)
+  if(d<10||d>58)continue
+  const dx=p.x-c.x,dz=p.z-c.z,lu=dx*cf-dz*sf,lv=dx*sf+dz*cf
+  if(lv<13||Math.abs(lu)>lv*.72)continue
+  if(!ops.sight(game,{...gunAt,y:gunAt.y+1.1},p,eyes(p)))continue
+  state.gunReady=now+4.6;state.hunt=Math.max(state.hunt||0,now+6);state.foe=p.id
+  const ang=Math.atan2(p.x-gunAt.x,p.z-gunAt.z)
+  game.emit({type:'combat',kind:'report',gun:'musket',at:{x:gunAt.x,y:gunAt.y+1.1,z:gunAt.z},yaw:ang,pitch:0})
+  game.emit({type:'combat',kind:'burst',at:{x:p.x,y:p.y+.6,z:p.z},powder:true})
+  ops.defend(game,p,{...gunAt,name:'Field gun'},34,'shot')
+  break
+ }
+}
+export function spikeGun(game,p,campId){
+ const c=byRoad.get(campId)
+ const obj=c?.objects?.find(o=>o[0]==='fieldgun')
+ if(!obj)return false
+ const s=game.w.encounters?.[c.id]
+ if(!s?.spawned||s.retired||s.gunSpiked)return false
+ const at=campPoint(c,obj[1],obj[2])
+ if(distance(p,at)>3.6)return false
+ s.gunSpiked=true;s.changed=game.w.time
+ call(game,c,'spike',at)
+ game.msg('Field gun spiked  ·  The road below is clear','success',p.id)
+ return true
+}
+function releaseChute(game,p,c,state,impact){
+ if(state.chuteTripped)return false
+ const obj=c.objects.find(o=>o[0]==='chute')
+ if(!obj)return false
+ state.chuteTripped=true;state.changed=game.w.time
+ const at=campPoint(c,obj[1],obj[2])
+ at.y=game.t.height(at.x,at.z)
+ game.emit({type:'combat',kind:'burst',at,powder:false})
+ call(game,c,'chute',at)
+ const cf=cos(c.facing),sf=sin(c.facing),now=game.w.time
+ for(const e of game.w.enemies){
+  if(e.group!==c.id||e.hp<=0)continue
+  const dx=e.x-c.x,dz=e.z-c.z,lu=dx*cf-dz*sf,lv=dx*sf+dz*cf
+  if(lu>-13&&lu<-2&&lv>1&&lv<18){
+   e.stun=Math.max(e.stun||0,now+3.5)
+   if(impact)impact(game,e,p,95,'smash',{x:e.x,y:e.y+1,z:e.z},1)
+   else if(p?.skills)game.strike(e,p,95)
+    else e.hp=Math.max(0,e.hp-95)
+  }
+ }
+ game.msg('Log chute tripped  ·  Heavy timber thunders down the hill','success',p?.id)
+ return true
+}
+export function tripChute(game,p,campId,impact){
+ const c=byRoad.get(campId)
+ const obj=c?.objects?.find(o=>o[0]==='chute')
+ if(!obj)return false
+ const s=game.w.encounters?.[c.id]
+ if(!s?.spawned||s.retired||s.chuteTripped)return false
+ const at=campPoint(c,obj[1],obj[2])
+ if(distance(p,at)>4.8)return false
+ return releaseChute(game,p,c,s,impact)
+}
+// Only an actual stop on powder, boiler, or log-chute chock after the ray misses nearer
 // people, walls and trees. All pellets from this shot share one blast.
 export function ignite(game,p,stop,impact,defend){
- const c=pit
- if(!c||!stop||Math.abs(stop.x-c.x)>14||Math.abs(stop.z-c.z)>14)return
- const state=game.w.encounters?.[c.id]
- if(!state||state.blown||state.retired)return
- const [,u,v,w,d,h]=c.objects.find(o=>o[0]==='powder')
- const at=campPoint(c,u,v),dx=stop.x-at.x,dz=stop.z-at.z
- at.y=game.t.height(at.x,at.z)
- if(Math.abs(dx*cos(c.facing)-dz*sin(c.facing))>w/2||Math.abs(dx*sin(c.facing)+dz*cos(c.facing))>d/2||stop.y>at.y+h+.09)return
- state.blown=true
- game.emit({type:'combat',kind:'burst',at,powder:true})
- const force=e=>Math.round(155-20*Math.hypot(e.x-at.x,e.y-at.y,e.z-at.z))
- for(const e of game.w.enemies){
-  if(e.group!==c.id||e.hp<=0||force(e)<=0)continue
-  impact(game,e,p,force(e),'smash',{x:e.x,y:e.y+1,z:e.z},.8)
+ if(!stop)return
+ for(const c of hazardCamps){
+  if(Math.abs(stop.x-c.x)>22||Math.abs(stop.z-c.z)>22)continue
+  const state=game.w.encounters?.[c.id]
+  if(!state||state.retired)continue
+  for(const [kind,u,v,w,d,h] of c.objects){
+   if(kind!=='powder'&&kind!=='boiler'&&kind!=='chute')continue
+   if((kind==='powder'||kind==='boiler')&&state.blown)continue
+   if(kind==='chute'&&state.chuteTripped)continue
+   const at=campPoint(c,u,v),dx=stop.x-at.x,dz=stop.z-at.z
+   at.y=game.t.height(at.x,at.z)
+   if(Math.abs(dx*cos(c.facing)-dz*sin(c.facing))>w/2+.15||Math.abs(dx*sin(c.facing)+dz*cos(c.facing))>d/2+.15||stop.y>at.y+h+.12)continue
+   if(kind==='chute'){releaseChute(game,p,c,state,impact);return}
+   state.blown=true;state.changed=game.w.time
+   game.emit({type:'combat',kind:'burst',at,powder:true})
+   if(kind==='boiler')call(game,c,'boiler',at)
+   const base=kind==='boiler'?175:155,fall=kind==='boiler'?18:20
+   const force=e=>Math.round(base-fall*Math.hypot(e.x-at.x,e.y-at.y,e.z-at.z))
+   for(const e of game.w.enemies){
+    if(e.group!==c.id||e.hp<=0||force(e)<=0)continue
+    impact(game,e,p,force(e),'smash',{x:e.x,y:e.y+1,z:e.z},.8)
+   }
+   for(const q of game.active.values())if(!q.down&&q.hp>0&&force(q)>0)defend(game,q,at,force(q),'shot')
+   return
+  }
  }
- for(const q of game.active.values())if(!q.down&&q.hp>0&&force(q)>0)defend(game,q,at,force(q),'shot')
 }

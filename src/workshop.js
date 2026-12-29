@@ -82,7 +82,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const options=items()
   const filter=`<div class="wk-groups">${list(groups,k=>button('group:'+k,k,k===group?'wk-on':''))}</div>`
   const cards=list(options,f=>button('design:'+f.id,
-   `<small>${!available(f.need)?icon('lock'):g.p.stores[f.id]?'× '+g.p.stores[f.id]:''}</small>${image(f.id)}<strong>${f.name}</strong><span>${available(f.need)?icon('gold')+' '+f.price:tech[f.need].name}</span>`,'wk-card '+(f.id===kind?'wk-on':'')))
+   `<small>${!available(f.need)?icon('lock'):g.p.stores[f.id]?'× '+g.p.stores[f.id]:''}</small>${image(f.id)}<strong>${f.name}</strong><span>${f.trophy?'Trophy':available(f.need)?icon('gold')+' '+f.price:tech[f.need].name}</span>`,'wk-card '+(f.id===kind?'wk-on':'')))
   const left=`<div class="wk-list">${filter}<div class="wk-grid">${cards||'<p>Pack a piece in Arrange to store it. Reuse it here or across the lake at no cost.</p>'}</div></div>`
   const f=furniture[kind]
   if(!options.length)return left+details('Your furniture',copy('No furniture packed.')+button('tab:Arrange','Open layout','wk-primary'))
@@ -90,6 +90,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const canMake=!b||!!missing(g.w,g.p,f.cost).length,canBuy=!b||suppliesAt(g.w,g.p).gold<f.price
   const controls=!available(f.need)?button('trade:'+f.need,icon('lock')+' Study '+tech[f.need].name+' ›','wk-primary')
    :stored?(aboard()?button('place:stores','Place from stores  ·  '+stored,'wk-primary',!b):`<div class="wk-actions">${button('inroom:stores','Place in room  ·  '+stored,'wk-primary',!b)}${button('place:stores','Floor plan','wk-secondary',!b)}</div>`)
+   :f.trophy?`<p class="wk-from">Earned from a stronghold strongroom chest.</p>`
    :tag('Build with materials')+costs(f.cost)+short(f.cost)+`<div class="wk-actions">${button('place:make','Build','wk-primary',canMake)}${button('place:buy','Buy  '+icon('gold')+f.price,'wk-secondary',canBuy)}</div>`+(aboard()?'':`<div class="wk-actions">${button('inroom:make','Build in room','wk-secondary',canMake)}${button('inroom:buy','Buy in room','wk-secondary',canBuy)}</div>`)
   return left+`<aside>${preview}${tag(f.w+' × '+f.d+' m'+(f.comfort?' &nbsp; ◆ &nbsp; +'+f.comfort+' comfort':''))}<h3>${f.name}</h3>${copy(f.desc)}${controls}${!b?message(hint):''}</aside>`
  }

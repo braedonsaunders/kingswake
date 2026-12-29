@@ -19,3 +19,9 @@ The following barks use subtitles only. A bell uses the existing bell recording.
 - Thief carrying the pay book: “I’ll take the book to the others!”
 - Captain at the Iron Toll: “Shields up! Hold the pay chest!”
 - Captain at the Company Vault: “Give them a volley! I’ll take the door!”
+- Captain at Red Sluice: “Hold the jetty! Signal the sloop!”
+- Captain at High Skidway: “Keep that brass gun singing! Hold the hill!”
+- Captain at The Iron Grounding: “Boarders on the sand! Clear the main deck!”
+- Outlaw when field gun is spiked: “They’ve spiked the gun! Rush the pit!”
+- Outlaw when log chute is tripped: “Timber! Clear the gate, the chute’s gone!”
+- Outlaw when steamer boiler blows: “Get back! The boiler’s going up!”

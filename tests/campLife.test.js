@@ -5,7 +5,11 @@ import {marches,hideouts} from '../shared/marches.js'
 import {coves} from '../shared/anchorages.js'
 import {campPoint,campObstacle} from '../shared/combat.js'
 import {outlawOps} from '../server/combat.js'
-import {occupy,cutRope,freePrisoner} from '../server/outlaws.js'
+import {occupy,cutRope,freePrisoner,spikeGun,tripChute,ignite} from '../server/outlaws.js'
+import {leader,takings} from '../shared/outlaws.js'
+import {furniture} from '../shared/workshop.js'
+import {workshopAction} from '../server/workshop.js'
+import {DAY} from '../shared/holds.js'
 import {tickCoves} from '../server/anchorages.js'
 import {rope} from '../shared/bell.js'
 import {World} from '../server/world.js'
@@ -170,4 +174,102 @@ test('coverSpots yields sheltered points behind camp objects away from attacker'
  const c=hideouts.find(o=>o.id==='den-gate')
  const spots=coverSpots(c,campPoint(c,0,22))
  assert.ok(spots.length>=2,'stronghold has multiple cover spots')
+})
+
+test('twelve new lonely camps and three new strongholds are distinct, sized 3-16, and have trophies',()=>{
+ const newCamps=['cedar','barge','marsh','birch','slate','ashpit','hemlock','boulder','driftwood','trestle','flint','wolfden']
+ const newForts=['mouth','depot','wreck']
+ for(const k of newCamps){
+  const c=hideouts.find(o=>o.kind===k)
+  assert.ok(c,`missing new camp ${k}`)
+  assert.ok(c.members.length>=3&&c.members.length<=12,`${k} size ${c.members.length}`)
+ }
+ for(const k of newForts){
+  const c=hideouts.find(o=>o.kind===k)
+  assert.ok(c&&c.size===2,`missing new stronghold ${k}`)
+  assert.ok(c.members.length>=15,`${k} has stronghold garrison`)
+  assert.ok(c.trophy&&furniture[c.trophy]?.trophy,`${k} awards a placeable home trophy`)
+ }
+ assert.equal(new Set(hideouts.map(c=>c.name)).size,hideouts.length,'every hideout has a unique name')
+})
+
+test('High Skidway field gun fires on the road until spiked, and log chute crushes gate defenders',()=>{
+ const w=new World(),c=hideouts.find(o=>o.kind==='depot'),p=w.add('t1','Tester')
+ const road=campPoint(c,0,24)
+ const q=p.travel={x:road.x,y:w.atlas.height(road.x,road.z),z:road.z,yaw:0,pitch:0,id:p.id,hp:100}
+ p.hp=100;w.w.time=700
+ const ops={...outlawOps,sight:()=>true,fight:()=>{}}
+ const hpBefore=q.hp
+ occupy(w.marches,c,[q],ops)
+ const s=w.w.province.encounters[c.id]
+ assert.ok(s?.spawned,'High Skidway spawned')
+ assert.ok(q.hp<hpBefore,'field gun fired down the road')
+ // Flank right up to the gun and spike it -> gun stops firing.
+ const fg=c.objects.find(o=>o[0]==='fieldgun'),gunAt=campPoint(c,fg[1],fg[2])
+ Object.assign(q,{x:gunAt.x,y:w.atlas.height(gunAt.x,gunAt.z),z:gunAt.z})
+ assert.equal(spikeGun(w.marches,q,c.id),true)
+ assert.equal(s.gunSpiked,true)
+ // Walk up to the chute and trip it -> crushes defenders in the chute lane and clears obstacle.
+ const ch=c.objects.find(o=>o[0]==='chute'),chAt=campPoint(c,ch[1],ch[2])
+ const victim=w.w.province.enemies.find(e=>e.group===c.id&&!e.beast)
+ const lane=campPoint(c,-7,9)
+ victim.x=lane.x;victim.z=lane.z;victim.y=w.atlas.height(lane.x,lane.z)
+ Object.assign(q,{x:chAt.x,y:w.atlas.height(chAt.x,chAt.z),z:chAt.z})
+ assert.equal(tripChute(w.marches,q,c.id),true)
+ assert.equal(s.chuteTripped,true)
+ assert.ok(victim.hp<victim.full,'log chute damaged defender in lane')
+})
+
+test('The Iron Grounding pressurized boiler detonates on gunshot and awards telegraph trophy',()=>{
+ const w=new World(),c=hideouts.find(o=>o.kind==='wreck'),p=w.add('t2','Tester')
+ const approach=campPoint(c,0,26)
+ const q=p.travel={x:approach.x,y:w.atlas.height(approach.x,approach.z),z:approach.z,yaw:0,pitch:0,id:p.id,hp:100}
+ w.w.time=700;occupy(w.marches,c,[q],outlawOps)
+ const s=w.w.province.encounters[c.id]
+ assert.ok(s?.spawned)
+ const bObj=c.objects.find(o=>o[0]==='boiler'),bAt=campPoint(c,bObj[1],bObj[2])
+ bAt.y=w.atlas.height(bAt.x,bAt.z)+.6
+ const victim=w.w.province.enemies.find(e=>e.group===c.id&&!e.beast)
+ victim.x=bAt.x+2;victim.z=bAt.z;victim.y=w.atlas.height(victim.x,victim.z)
+ const hpBefore=victim.hp
+ ignite(w.marches,q,bAt,(g,e,by,dmg)=>{e.hp-=dmg},()=>{})
+ assert.equal(s.blown,true,'boiler blew up')
+ assert.ok(victim.hp<hpBefore,'boiler blast damaged nearby pirates')
+ // Looting strongroom chest grants the home trophy into p.stores.
+ for(const e of w.w.province.enemies)if(e.group===c.id)e.hp=0
+ w.w.time+=.2;occupy(w.marches,c,[q],outlawOps)
+ const chestAt=campPoint(c,...c.chest)
+ Object.assign(q,{x:chestAt.x,y:w.atlas.height(chestAt.x,chestAt.z),z:chestAt.z})
+ w.w.time+=2;occupy(w.marches,c,[q],outlawOps)
+ assert.equal(s.looted,true)
+ assert.equal(p.stores.telegraph,1,'telegraph trophy placed in player stores')
+ // Cannot buy trophy directly, CAN place it from stores in a home deck.
+ const gy=w.atlas.height(c.x,c.z)
+ const deck={id:999,kind:'cottage',x:c.x,y:gy,z:c.z,r:0,done:true,owner:p.id,furniture:[]}
+ w.w.province.builds.push(deck)
+ Object.assign(q,{x:c.x+2,y:gy,z:c.z+2});p.gold=999
+ workshopAction(w,p,{op:'place',base:999,kind:'telegraph',source:'buy',x:c.x-1,z:c.z-1,r:0})
+ assert.equal(deck.furniture.length,0,'trophy cannot be bought directly')
+ workshopAction(w,p,{op:'place',base:999,kind:'telegraph',source:'stores',x:c.x-1,z:c.z-1,r:0})
+ assert.equal(deck.furniture.length,1,'trophy placed in home from stores')
+ assert.equal(p.stores.telegraph,0)
+})
+
+test('Red Sluice spawns an armed sloop at its jetty and repopulates with a new captain after days',()=>{
+ const w=new World(),c=hideouts.find(o=>o.kind==='mouth'),p=w.add('t3','Tester')
+ const approach=campPoint(c,0,26)
+ const q=p.travel={x:approach.x,y:w.atlas.height(approach.x,approach.z),z:approach.z,yaw:0,pitch:0,id:p.id,hp:100}
+ w.w.time=700;occupy(w.marches,c,[q],outlawOps);tickCoves(w)
+ const sloop=w.w.fleet.enemies.find(s=>s.haven===c.id)
+ assert.ok(sloop,'Red Sluice moored armed sloop spawned')
+ // Clear Red Sluice, leave far away, advance (3 + size) * DAY -> repopulates with a new captain face.
+ const firstCaptain=leader(c,0)
+ for(const e of w.w.province.enemies)if(e.group===c.id)e.hp=0
+ w.w.time+=.2;occupy(w.marches,c,[q],outlawOps)
+ assert.equal(w.w.province.encounters[c.id].cleared,true)
+ Object.assign(q,{x:0,y:0,z:0})
+ w.w.time+=(3+c.size)*DAY+10
+ occupy(w.marches,c,[q],outlawOps)
+ assert.equal(w.w.province.encounters[c.id].round,1)
+ assert.notEqual(leader(c,1),firstCaptain,'repopulated stronghold has a fresh captain name')
 })

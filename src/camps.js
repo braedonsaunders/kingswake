@@ -242,17 +242,51 @@ function* pitch(scene,game,c){
   capLug=errand(captive.group)
   root.add(captive.group)
  }
- let kegs
- const powder=c.objects?.find(o=>o[0]==='powder')
+ let kegs,chuteLogs,chuteFallen,gunSpike
+ const powder=c.objects?.find(o=>o[0]==='powder'||o[0]==='boiler')
  if(powder){
-  const [,u,v]=powder,rack=new Mason()
-  for(const f of [-1,1]){
-   const x=u+f*.42,y=ground(x,v)
-   rack.put('barrel',x,y,v,0,1.25,0xb62d1c)
-   for(const h of [.24,.73])rack.round('plain',0xed3d1c,x,y+h,v,.45,.18,.45,14)
-   rack.cord([[x,y+1.07,v],[x+.03,y+1.25,v],[x+.2,y+1.29,v+.15]],.026,0x36281b)
+  const [kind,u,v]=powder,rack=new Mason()
+  if(kind==='boiler'){
+   const y=ground(u,v)
+   rack.box('brick',0x61382a,u,y-.08,v,1.55,.52,1.2)
+   rack.tube('brass',0x35393e,[[u-.75,y+.92,v],[u+.75,y+.92,v]],.52,14)
+   rack.round('brass',0xc79a40,u,y+1.45,v,.14,.42,.14,10)
+   rack.round('plain',0xe8d9b4,u,y+1.68,v+.12,.14,.14,.05,10)
+   for(const f of [-1,1]){
+    const x=u+f*1.02,hy=ground(x,v+.35)
+    rack.put('barrel',x,hy,v+.35,0,1.22,0xb62d1c)
+    for(const h of [.24,.72])rack.round('plain',0xed3d1c,x,hy+h,v+.35,.44,.16,.44,14)
+   }
+  }else{
+   for(const f of [-1,1]){
+    const x=u+f*.42,y=ground(x,v)
+    rack.put('barrel',x,y,v,0,1.25,0xb62d1c)
+    for(const h of [.24,.73])rack.round('plain',0xed3d1c,x,y+h,v,.45,.18,.45,14)
+    rack.cord([[x,y+1.07,v],[x+.03,y+1.25,v],[x+.2,y+1.29,v+.15]],.026,0x36281b)
+   }
   }
   kegs=rack.finish(palette);root.add(kegs)
+ }
+ const chute=c.objects?.find(o=>o[0]==='chute')
+ if(chute){
+  const [,u,v]=chute,y=ground(u,v),up=new Mason(),down=new Mason()
+  for(let r=0;r<3;r++)for(let j=0;j<3-r;j++){
+   const z=v-1.2+j*.72+r*.36,ly=y+1.75-(z-v+2.1)*.26+r*.38
+   up.tube('bark',j%2?0x7d5638:0x6e4a30,[[u-1.55,ly,z],[u+1.55,ly,z]],.22,9)
+  }
+  for(let j=0;j<5;j++){
+   const tx=u-1.4+j*.75,tz=v+4.2+j*1.15,ty=ground(tx,tz)+.22
+   down.tube('bark',j%2?0x785236:0x64422a,[[tx-1.4,ty,tz-.35],[tx+1.4,ty,tz+.45]],.22,9)
+  }
+  chuteLogs=up.finish(palette);root.add(chuteLogs)
+  chuteFallen=down.finish(palette);chuteFallen.visible=false;root.add(chuteFallen)
+ }
+ const gun=c.objects?.find(o=>o[0]==='fieldgun')
+ if(gun){
+  const [,u,v]=gun,y=ground(u,v),sp=new Mason()
+  sp.beam('brass',0x25272a,[u,y+1.16,v-.42],[u+.08,y+1.65,v-.35],.07,.07)
+  sp.box('plain',0xd8a848,u,y+1.14,v-.42,.26,.09,.18)
+  gunSpike=sp.finish(palette);gunSpike.visible=false;root.add(gunSpike)
  }
  root.add(b.finish(palette))
  const lights=blaze(fx,fy+.1,fz,.92,.95,{n:7,smoke:c.radius?1.38:.42,halo:c.radius?5.2:3.4})
@@ -273,6 +307,9 @@ function* pitch(scene,game,c){
   wind.clock.value=clock%3600
   if(cord)cord.visible=!state.cut
   if(kegs)kegs.visible=!state.blown
+  if(chuteLogs)chuteLogs.visible=!state.chuteTripped
+  if(chuteFallen)chuteFallen.visible=!!state.chuteTripped
+  if(gunSpike)gunSpike.visible=!!state.gunSpiked
   flames.visible=!state.cleared
   if(captive){
    if(!state.freed){

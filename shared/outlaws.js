@@ -50,7 +50,42 @@ export const outlawPlaces=[
   [[0,-9,0,-6],[-4,-7,-3,-10],[4,-7,2,-6],[-9,4,-6,2,'torch'],[6,6,8,6,'cover'],[-1,4,3,5],[2,11,-3,10],[-6,6,-7,4,'cover'],[9,-2,12,-5,'cover'],[-4,17,4,17,'lookout']]],
  ['keep',2,'The Company Vault','Grubb & Company lock their profits under the high roof. Slip past the wagons and enter from the left. The captain fires a pistol and lunges with his sword.','The company payroll','cloth','captain mauler vanguard duelist musketeer bandit corsair outrider musketeer mauler archer duelist musketeer vanguard bandit',
   [...fort(-1),['tower',-11,10,3.4,3.4,4.6],['mill',11,3,4.8,12,2],['cart',-10,-6,2,1,1],['cart',-11,1,2,1,1],['awning',-8,5,4,2,1.2],['cover',-7,-3,1.8,1,1.1],['cover',6,6,1.8,1,1.1],['cover',-5,11,1.8,1,1.1],['ale',8,-8,2,1,1],['tent',-11.5,-10.5,0,0,1.57],['tent',.2,8.8,0,0,Math.PI],['tent',7.2,-11.5,0,0,-.4]],
-  [[0,-9,0,-7],[3,-10,3,-7],[-3,-8,-4,-10],[0,-4,4,-4],[-7,-4,-8,-2,'cover'],[-6,1,-4,3,'torch'],[-11,6,-9,3],[2,5,6,3],[6,5,5,4,'cover'],[3,12,2,8],[-5,10,-3,9,'cover'],[-4,18,5,17,'lookout']]]
+  [[0,-9,0,-7],[3,-10,3,-7],[-3,-8,-4,-10],[0,-4,4,-4],[-7,-4,-8,-2,'cover'],[-6,1,-4,3,'torch'],[-11,6,-9,3],[2,5,6,3],[6,5,5,4,'cover'],[3,12,2,8],[-5,10,-3,9,'cover'],[-4,18,5,17,'lookout']]],
+ // Twelve lonely backcountry camps, no two alike, sizes from 3 to 12.
+ ['cedar',0,'Cedar Deadfall','Poachers hang beaver pelts deep in the northwest bush. Listen for their bowman on the ridge.','Poacher’s bale','furs','archer bandit bandit',
+  [['rack',4,-3,3,.7,2],['logs',4,3,3,.66,.78],['cart',-4,-4,2,1,1]],[[3,5,6,4,'lookout'],[-4,6,3,7]]],
+ ['barge',0,'The Sunk Barge','Shore scavengers stack stolen salt barrels behind a dragged skiff.','Salvaged ironwork','ore','corsair bandit outrider',
+  [['skiff',4,-4],['ale',-4,-3,2,1,1.2],['cover',4,3,1.8,1,1.1]],[[4,1,5,-1,'cover'],[-2,6,4,6]]],
+ ['marsh',0,'Bog Lanterns','Moonshiners boil spruce spirit in the north reeds and keep a hound by the kettle.','Stillhouse kegs','spirit','musketeer corsair bandit bandit',
+  [['still',4,-4,3,2,2.3],['lamps',-3,5],['cover',4,3,1.8,1,1.1],['tent',-5.6,-.6,0,0,1.4]],[[4,1,5,-2,'cover'],[-2,6,3,6,'torch'],[5,5,7,3]]],
+ ['birch',0,'Birchbark Camp','Road agents gamble under the birches while two horses wait at the rail.','Marked cards and silver','leather','duelist outrider bandit archer',
+  [['cards',4,.5,2,1,.85],['rail',-4,-4,5,.28,1.24],['awning',4,-4,3.4,2,1.2],['tent',-.4,5.6,0,0,Math.PI]],[[3,2,3,2,'cards'],[5,-1,5,-1,'cards'],[-4,5,2,6]]],
+ ['slate',0,'Slate Hollow','Powder thieves shelter behind dark slate boulders and a canvas lean-to.','Stolen blasting caps','tools','vanguard musketeer bandit corsair',
+  [['rock',-5,-4,3,4,2.2],['awning',4,-4,3.6,2,1.2],['cover',4,3,1.8,1,1.1],['cover',-3,5,1.8,1,1.1]],[[4,1,5,-1,'cover'],[-3,3,-4,2,'cover'],[1,6,5,6,'lookout']]],
+ ['ashpit',0,'Charcoal Ring','Burners turned highwaymen guard a charred crib and a hound on the south pine ridge.','Charcoal pay','ore','mauler bandit archer bandit',
+  [['char',4,-4,6,.48,2.4],['cart',-4,4,2,1,1],['logs',4,3,3,.66,.78],['kennel',-4,-4,1.8,2,1.2]],[[4,1,5,-1],[-2,6,4,6,'torch'],[5,5,7,4]]],
+ ['hemlock',0,'Hemlock Blind','Three woodsmen watch the southern cut from a brush blind with long guns.','Ranger’s tin','furs','archer musketeer outrider',
+  [['cover',4,3,1.8,1,1.1],['cover',-4,-3,1.8,1,1.1],['rack',0,-5,3,.7,2]],[[4,1,5,-1,'cover'],[-4,-1,-5,-2,'cover']]],
+ ['boulder',1,'Granite Notch','Outlaws fortified a narrow granite saddle with a timber watchtower and twin tents.','Notch strongbox','cloth','vanguard musketeer duelist mauler archer bandit corsair',
+  [['tower',6,5,3.4,3.4,4.6],['rock',-7,-5,4,6,2.8],['rock',7,-6,4,5,2.6],['cover',-3,6,1.8,1,1.1],['cover',4,-4,1.8,1,1.1],['tent',-6.8,1.5,0,0,1.57],['tent',5.8,-1.2,0,0,-1.57]],[[0,8,4,8,'lookout'],[-3,4,-4,3,'cover'],[4,-5,2,-6,'cover'],[-4,-6,2,-6,'torch'],[6,1,8,-2]]],
+ ['driftwood',1,'Shingle Point','Wreckers haul timber off the east shore behind a half-palisade and loading crane.','Wrecker’s manifest','wood','captain corsair musketeer duelist bandit mauler archer outrider',
+  [['pale',-5.5,8,7.5,.45,2.4],['pale',5.5,8,7.5,.45,2.4],['crane',6,-3,1,1,5],['skiff',-6,-5],['ale',4,-6,2,1,1.2],['cover',-3,5,1.8,1,1.1],['cover',5,3,1.8,1,1.1],['tent',-7.4,1.2,0,0,1.57],['tent',6.8,1.8,0,0,-1.57]],[[0,10,4,10,'lookout'],[-3,3,-4,2,'cover'],[5,1,6,-1,'cover'],[-4,-2,2,-2,'torch'],[2,-6,-2,-6],[7,-5,5,-7]]],
+ ['trestle',1,'Old Trestle Yard','Logging deserters stacked a fortress of peeled pine around an abandoned saw shed.','Mill payroll','tools','mauler vanguard musketeer duelist bandit outrider archer corsair bandit',
+  [['mill',6,-2,4.8,12,2],['logs',-7,-5,6,.66,.78],['logs',-7,1,6,.66,.78],['logs',-7,7,6,.66,.78],['cart',-2,8,2,1,1],['cover',2,7,1.8,1,1.1],['cover',-5,-2,1.8,1,1.1],['tent',-1,-8.2,0,0,0],['tent',-11.2,1.2,0,0,1.57]],[[2,-5,-3,-4],[2,5,3,4,'cover'],[-4,9,4,9,'lookout'],[-6,4,-4,4],[-5,-4,-8,-4,'cover'],[10,-5,10,5],[-8,-8,-2,-8,'torch']]],
+ ['flint',1,'Flint Quarry','Rogue blasters stack red kegs beside a rock face in the southern uplands. One good shot settles the yard.','Blaster’s brass box','ore','vanguard musketeer mauler duelist bandit corsair archer outrider musketeer bandit',
+  [['powder',4,4,1.8,1,1.15],['crane',6,0,1,1,5],['rock',-8,-1,3,8,2.8],['rock',8,-5,4,6,2.5],['rock',-2,-8,8,3,2.3],['cover',-4,6,1.8,1,1.1],['cover',4,-4,1.8,1,1.1],['awning',-5,-5,3.8,2,1.2],['tent',-1,-3.6,0,0,0],['tent',-8.8,5.8,0,0,1.2]],[[2,2,4,0],[-4,4,-3,3,'cover'],[4,6,5,8,'torch'],[6,3,6,6],[-5,0,-4,-2],[4,-5,2,-6,'cover'],[0,10,-5,10,'lookout'],[-6,3,-6,6]]],
+ ['wolfden',1,'Timberwolf Stockade','Twelve hard cases hold a walled bush stockade with a kennel and watchtower.','Brigand’s war chest','gunparts','captain mauler vanguard musketeer duelist bandit corsair archer outrider musketeer bandit mauler',
+  [['tower',6,6,3.4,3.4,4.6],['pale',-5.8,9,8.4,.45,2.4],['pale',5.8,9,8.4,.45,2.4],['pale',10,0,.45,18,2.4],['pale',-10,0,.45,18,2.4],['pale',3,-9,14,.45,2.4],['pale',-8.5,-9,3,.45,2.4],['kennel',-6,5,1.8,2,1.2],['cover',-3,6,1.8,1,1.1],['cover',5,-5,1.8,1,1.1],['ale',-6,-5,2,1,1.2],['tent',-6.6,-1.2,0,0,1.57],['tent',6.5,-1.5,0,0,-1.57],['tent',0,-6.2,0,0,0]],[[0,-4,3,-4],[1,7,3,5],[-3,4,-3,3,'cover'],[-6,-6,4,-6,'torch'],[3,11,-4,11,'lookout'],[5,-6,4,-7,'cover'],[-3,1,-4,-1],[4,1,7,1],[0,4,-2,2],[-2,-7,2,-7]]],
+ // Three new strongholds (~15 min fights, 2-3 ways in, hazards, heavy captains, chests, home trophies).
+ ['mouth',2,'Red Sluice','Smugglers palisaded the Sturgeon River mouth with a watchtower, a jetty and an armed sloop at anchor. Cut the bell rope before the sloop slips her cable, or blast the jetty kegs.','River-mouth contraband','fish','captain vanguard musketeer duelist corsair bandit mauler archer musketeer corsair vanguard outrider bandit duelist musketeer',
+  [...fort(1),['tower',12,11,3.4,3.4,4.6],['jetty',24,0],['powder',8,7,1.8,1,1.15],['awning',-10,-5,4.6,2.8,1.2],['skiff',11,-7],['cover',6,9,1.8,1,1.1],['cover',-6,7,1.8,1,1.1],['cover',9,-1,1.8,1,1.1],['tent',11.5,3.2,0,0,-1.57],['tent',-11.5,3.8,0,0,1.57],['tent',10.6,-9.5,0,0,-1.57]],
+  [[0,-9,0,-6],[-4,-7,-3,-10],[4,-7,2,-6],[-9,4,-6,2,'torch'],[6,6,8,6,'cover'],[-1,4,3,5],[2,11,-3,10],[-6,6,-7,4,'cover'],[9,-2,12,-5,'cover'],[-4,17,4,17,'lookout'],[11,5,11,2],[5,-1,2,-2]]],
+ ['depot',2,'High Skidway','Deserters dug a brass field gun into an old hilltop lumber depot covering the road. Flank the gun to spike it, or trip the stacked log chute to crush the gate squad.','Depot strongbox','tools','captain mauler vanguard musketeer duelist bandit outrider archer musketeer mauler corsair bandit vanguard duelist musketeer bandit',
+  [...fort(-1),['fieldgun',0,12.5,2.2,2.4,1.5],['chute',-9,9,3.4,4.4,1.9],['mill',11,3,4.8,12,2],['logs',-10,-5,5,.66,.78],['cart',-10,1,2,1,1],['cover',-6,-3,1.8,1,1.1],['cover',6,6,1.8,1,1.1],['cover',5,11,1.8,1,1.1],['tent',-11.4,-10.4,0,0,1.57],['tent',.4,8.6,0,0,Math.PI],['tent',7.2,-11.4,0,0,-.4]],
+  [[0,-9,0,-7],[3,-10,3,-7],[-3,-8,-4,-10],[0,-4,4,-4],[-7,-4,-8,-2,'cover'],[-6,1,-4,3,'torch'],[-11,5,-9,2],[2,5,6,3],[6,5,5,4,'cover'],[3,12,2,8],[5,10,3,9,'cover'],[-4,17,4,17,'lookout'],[-7,6,-5,8]]],
+ ['wreck',2,'The Iron Grounding','Pirates turned a beached lake steamer into an iron fort on the eastern shore. Climb the gangplank, slip the port breach, or shoot the pressurized boiler and oil drums inside.','Steamer’s purser safe','gunparts','captain musketeer corsair vanguard duelist mauler bandit archer musketeer corsair outrider bandit mauler duelist musketeer',
+  [...fort(1),['steamer',11.5,1.5],['boiler',6,3.5,2.4,1.8,1.8],['awning',-10,-4,4.6,2.8,1.2],['ale',-10,2,2,1,1.2],['cover',-6,7,1.8,1,1.1],['cover',6,8,1.8,1,1.1],['cover',-3,2,1.8,1,1.1],['tent',-11.4,6.4,0,0,1.57],['tent',-11.2,-9.5,0,0,1.57],['tent',8.5,-10.5,0,0,-.6]],
+  [[0,-9,0,-6],[-4,-7,-3,-10],[4,-7,2,-6],[-9,4,-6,2,'torch'],[5,6,7,6,'cover'],[-1,4,3,5],[2,11,-3,10],[-6,6,-7,4,'cover'],[8,-2,10,-5,'cover'],[-4,17,4,17,'lookout'],[-3,-2,-1,-3],[4,1,2,0]]]
 ]
 const campDogs={
  refuge:[3,4,-3,6],
@@ -58,7 +93,15 @@ const campDogs={
  stakes:[-2,2,3,2],
  mill:[1,4,-2,3],
  gate:[3,9,-2,9],
- keep:[2,10,-2,10]
+ keep:[2,10,-2,10],
+ marsh:[2.4,3.6,-2.2,3.4],
+ ashpit:[-2.8,3.2,2.2,3.2],
+ boulder:[2.6,4.2,-2.4,4.2],
+ trestle:[3.0,5.2,-2.0,5.2],
+ wolfden:[2.2,4.2,-1.8,4.2],
+ mouth:[3,9,-2,9],
+ depot:[3.6,8.5,3.6,5.5],
+ wreck:[-2,9,2,9]
 }
 const campPrisoners={
  blind:[-2.6,-2.6,'Trapper','Good timing. My wrists were numb.'],
@@ -69,9 +112,23 @@ const campPrisoners={
  post:[4.5,-2.6,'Factor’s runner','Half the shelf stock is still stacked by the hearth.'],
  crag:[-4.2,-4.6,'Mail carrier','Thank heavens. I hate heights and I hate rope.'],
  gate:[-7.5,-2.5,'Pay courier','They ambushed the mail boat two nights back.'],
- keep:[-5.5,-7.2,'Mine clerk','Watch the vault captain, he carries a pistol!']
+ keep:[-5.5,-7.2,'Mine clerk','Watch the vault captain, he carries a pistol!'],
+ cedar:[-2.4,-2.4,'Fur runner','Thought I was staying tied to that pine till spring!'],
+ birch:[-2.6,2.8,'Pack drover','They took my mules and dealt themselves my tobacco.'],
+ boulder:[-3.2,-3.2,'Timber cruiser','Much obliged. Watch the sniper on that tower!'],
+ driftwood:[-2.8,-4.2,'Deckhand','Pulled me off a timber raft three nights ago.'],
+ trestle:[1.8,-3.4,'Rail surveyor','My transit is in their chest. Thank you kindly!'],
+ wolfden:[2.4,-5.4,'Post courier','Twelve of them in one stockade. Glad it was you who found me!'],
+ mouth:[-7.5,-2.5,'River pilot','They chained me up while they rigged the sloop at the jetty!'],
+ depot:[7.2,-2.8,'Mill foreman','Cut that log chute loose if you want to clear the hill!'],
+ wreck:[-7.2,-2.5,'Steamer stoker','That old boiler’s still under pressure. One ball through the oil drums will lift the deck!']
 }
-const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr','Rory Vance','Cora Whelm','Jude Cramp','Tessa Ward','Owen Rigg','Mabel Thorn','Gideon Pike','Ruth Finch','Paddy Moss','Lydia Croft','Silas Reed','Hannah Drake','Caleb Sloat','Nora Bent','Jonas Weir','Tamsin Holt','Ezra Rook']
+const campTrophies={
+ mouth:'wheel',
+ depot:'foundry',
+ wreck:'telegraph'
+}
+const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr','Rory Vance','Cora Whelm','Jude Cramp','Tessa Ward','Owen Rigg','Mabel Thorn','Gideon Pike','Ruth Finch','Paddy Moss','Lydia Croft','Silas Reed','Hannah Drake','Caleb Sloat','Nora Bent','Jonas Weir','Tamsin Holt','Ezra Rook','Fletcher Ward','Orla Vance','Hector Pike','Mina Crow','Bram Rook']
 export const leader=(c,round=0)=>names[(c.number+round*7)%names.length]
 import {captainRole} from './heavy.js'
 export function takings(c,round=0){
@@ -81,7 +138,7 @@ export function takings(c,round=0){
  goods[extra]=(goods[extra]||0)+n
  if(c.kind==='lantern')goods.cloth=5
  const rare=i%4===2||c.size===2
- return {goods,marks:9+(captainRole(c)?35:0)+4*c.rank+5*c.size+i%5,weapon:rare?['knife','maul','boardingaxe','steel','spear'][(i+c.number)%5]:null}
+ return {goods,marks:9+(captainRole(c)?35:0)+4*c.rank+5*c.size+i%5,weapon:rare?['knife','maul','boardingaxe','steel','spear'][(i+c.number)%5]:null,trophy:c.trophy||null}
 }
 export function campSite(row,at,ports){
  const [kind,size,name,story,prize,trade,party,objects,posts]=row
@@ -90,17 +147,20 @@ export function campSite(row,at,ports){
  const rank=Math.min(3,Math.floor(d(ports[0])/14500)+size)
  const seed=[...kind].reduce((s,k)=>s*31%10007+k.charCodeAt(0),7)
  const members=party.split(' '),bell=[-4.2,2.4],reserve=Math.min(size+1,members.length-2)
- const open=size>0||['cards','farm','still','river','toll','lantern'].includes(kind)
+ const open=size>0||['cards','farm','still','river','toll','lantern','marsh','birch'].includes(kind)
  const dog=campDogs[kind]||null
  const prisoner=campPrisoners[kind]||null
+ const trophy=campTrophies[kind]||null
  const chest=size===2?[0,-11.5]:null
+ const sloop=kind==='mouth'?{x:x+Math.cos(facing)*52,z:z-Math.sin(facing)*52,yaw:facing+Math.PI/2}:null
  const number=Math.max(0,outlawPlaces.indexOf(row))
- return {number,chest,dog,prisoner,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
+ return {number,chest,dog,prisoner,trophy,sloop,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
   x,z,facing,radius,effect:'Recovered goods sell at the harbour',reward:{[trade]:3+rank+size}}
 }
 export function blockedBy(c,u,v,y,shot,state){
  for(const [kind,x,z,w,d,h] of c.objects){
-  if(kind==='powder'&&state?.blown)continue
+  if((kind==='powder'||kind==='boiler')&&state?.blown)continue
+  if(kind==='chute'&&state?.chuteTripped)continue
   if(kind==='tent'){
    const rot=h||0,ca=Math.cos(rot),sa=Math.sin(rot),dx=u-x,dz=v-z
    const lu=dx*ca-dz*sa,lv=dx*sa+dz*ca

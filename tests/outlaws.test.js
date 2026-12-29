@@ -77,7 +77,7 @@ test('every post is on open ground and the whole clearing is outside protected g
  assert.equal(hideouts.filter(c=>!c.size&&distance(c,bear)<1500).length,2)
  for(const c of hideouts){
   const n=c.members.length,r=c.kind==='toll'?22:c.radius
-  assert.ok(n>=[2,6,12][c.size]&&n<=[4,9,20][c.size])
+  assert.ok(n>=[2,6,12][c.size]&&n<=[4,12,20][c.size])
   assert.ok(c.posts.length>=n-c.reserve)
   assert.ok(distance(c,bear)>400+r&&landPlaces.every(o=>distance(c,o)>40+r),c.id)
   for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2)assert.ok(!reserveAt(c.x+i,c.z+j),c.id)
@@ -135,7 +135,7 @@ test('a ball hitting the powder kegs clears the obstruction, harms the nearby cr
 
 test('the squads stay separate until warned and the strongroom pays only after the captain falls',()=>{
  const forts=hideouts.filter(o=>o.size===2)
- assert.equal(forts.length,2)
+ assert.equal(forts.length,5)
  for(const c of forts){
   const {w,p,q,a}=field()
   const go=(x,z)=>{
@@ -150,7 +150,7 @@ test('the squads stay separate until warned and the strongroom pays only after t
   assert.ok(captain&&captain.name===leader(c)&&!captain.target)
   assert.deepEqual(new Set(troop.map(e=>e.squad)),new Set(['gate','yard','vault']))
   assert.ok(troop.some(e=>e.target))
-  assert.equal(captain.gun,c.kind==='keep'?'pistol':undefined)
+  assert.equal(captain.gun,c.kind==='keep'?'pistol':c.kind==='wreck'?'musket':undefined)
   for(const e of troop)if(e!==captain)a.strike(e,{ally:true},e.hp)
   go(0,-8);step()
   assert.ok(!s.cleared&&captain.target)

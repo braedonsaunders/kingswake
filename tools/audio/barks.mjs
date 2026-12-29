@@ -72,6 +72,8 @@ export const barks={
   yield:['[panicked] Hands up! Don’t shoot, I’m done!'],
   flee:['[panicked] I never signed up for this!','[shouting] Leave the chest! Back to the bush!'],
   dog:['[shouting] Quiet, hound! Somebody’s in the yard!'],
+  stronghold:['[shouting] Hold the jetty! Signal the sloop!','[shouting] Keep that brass gun singing! Hold the hill!','[shouting] Boarders on the sand! Clear the main deck!'],
+  hazard:['[shouting] They’ve spiked the gun! Rush the pit!','[shouting] Timber! Clear the gate, the chute’s gone!','[panicked] Get back! The boiler’s going up!'],
   down:['[shocked] The captain’s down! He’s down!'],
   win:['[grim chuckle] Check the pockets. Boots too.']},
  'bandit-2':{

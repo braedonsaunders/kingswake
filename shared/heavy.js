@@ -6,7 +6,11 @@ export const heavy={
  marksman:{kind:'musketeer',as:'raider',scale:1.1,width:1.03,hp:168,title:'Flintlock musket',answer:'Move across the line of fire. Close in during the reload.'},
  blade:{kind:'captain',as:'raider',weapon:'steel',scale:1.18,width:1.07,hp:180,title:'Steel blade',answer:'Step away from the second cut. Counter after the lunge.'}
 }
-const positions={gate:'hammer',keep:'blade',mine:'hammer',mill:'blade',post:'axe',crag:'marksman',quarry:'marksman'}
+const positions={
+ gate:'hammer',keep:'blade',mine:'hammer',mill:'blade',post:'axe',crag:'marksman',quarry:'marksman',
+ boulder:'axe',driftwood:'blade',trestle:'hammer',flint:'marksman',wolfden:'axe',
+ mouth:'axe',depot:'hammer',wreck:'marksman'
+}
 export function armCaptain(e,role){
  const h=heavy[role]
  Object.assign(e,{danger:role,size:h.scale,width:h.width,helm:true,plate:16,kind:h.kind,hp:h.hp,full:h.hp})

@@ -29,7 +29,7 @@ import {blows,choice,windUp,replyTime} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
 import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
-import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner} from './outlaws.js'
+import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripChute} from './outlaws.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -370,6 +370,8 @@ export function combatAction(game,p,a){
   }
   if(a.move==='spar')return challenge(game,p,a.id)
   if(a.move==='free')return freePrisoner(game,p,a.camp)
+  if(a.move==='spike')return spikeGun(game,p,a.camp)
+  if(a.move==='chute')return tripChute(game,p,a.camp,impact)
   if(p.stagger>now&&!(a.type==='combat'&&a.move==='dodge'&&game.world?.active?.get(p.id)?.justice?.grab))return
   const power=a.move==='heavy',pointed=a.move==='bayonet'&&bayonet(p)
   if(a.type==='combat'){

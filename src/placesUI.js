@@ -10,6 +10,7 @@ import {creatures} from '../shared/wildlife.js'
 import {kinds} from '../shared/gazetteer.js'
 import {echoById,hearsay} from '../shared/echoes.js'
 import {siteById,markAt} from '../shared/sites.js'
+import {furniture} from '../shared/workshop.js'
 
 // The name of the water, set across the sky for a few seconds as you enter it.
 export function makeAnnouncer(g){
@@ -85,7 +86,7 @@ export function makeAnnouncer(g){
   if(m.type==='outlaw'){
    const q=g.walker
    if(!q||Math.hypot(q.x-m.at.x,q.z-m.at.z)>65)return
-   const line=m.key==='freed'?(m.line||'Thank you, friend. Take what they missed in my coat.'):{keep:'Give them a volley! I’ll take the door!',gate:'Shields up! Hold the pay chest!',trail:'I’ll take the book to the others!',seen:'There! By the trees!',challenge:'Hold right there! One more step and we fire!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!',fetch:'Fetch the captain! Trouble at the gate!',yield:'Hands up! Don’t shoot, I’m done!',flee:'Leave the chest! Back to the bush!',dog:'Quiet, hound! Somebody’s in the yard!'}[m.key]
+   const line=m.key==='freed'?(m.line||'Thank you, friend. Take what they missed in my coat.'):{keep:'Give them a volley! I’ll take the door!',gate:'Shields up! Hold the pay chest!',mouth:'Hold the jetty! Signal the sloop!',depot:'Keep that brass gun singing! Hold the hill!',wreck:'Boarders on the sand! Clear the main deck!',spike:'They’ve spiked the gun! Rush the pit!',chute:'Timber! Clear the gate, the chute’s gone!',boiler:'Get back! The boiler’s going up!',trail:'I’ll take the book to the others!',seen:'There! By the trees!',challenge:'Hold right there! One more step and we fire!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!',fetch:'Fetch the captain! Trouble at the gate!',yield:'Hands up! Don’t shoot, I’m done!',flee:'Leave the chest! Back to the bush!',dog:'Quiet, hound! Somebody’s in the yard!'}[m.key]
    if(line)g.sound?.words?.(line,{by:m.name||(byRoad.get(m.camp)||havenById.get(m.camp))?.name})
    return
   }
@@ -99,10 +100,11 @@ export function makeAnnouncer(g){
    const c=byRoad.get(m.camp)
    if(!c)return
    if(m.haul){
-    const {goods:bag,weapon,marks}=m.haul
+    const {goods:bag,weapon,marks,trophy}=m.haul
     const list=Object.entries(bag).map(([k,n])=>n+' '+cargoNames[k])
     if(weapon&&!isGun(weapon))list.push(weapon==='steel'?'Steel blade':names[weapon])
-    say(c.prize,c.name+' taken. '+list.join(' · '),{big:true,kind:'Bounty collected',note:'+'+marks+' crowns',time:8})
+    if(trophy&&furniture[trophy])list.push(furniture[trophy].name+' (Trophy)')
+    say(c.prize,c.name+' taken. '+list.join(' · '),{big:true,kind:trophy?'Stronghold taken':'Bounty collected',note:'+'+marks+' crowns'+(trophy?' · Trophy stored for home':''),time:8})
     g.sound?.play('chest',1);return
    }
    say(c.prize,'Taken back from '+c.name+'. '+c.effect+'.',{big:true,kind:'The road is clear',time:7.5,

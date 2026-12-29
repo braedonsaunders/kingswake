@@ -259,6 +259,99 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(let j=0;j<19;j++)a.box('oak',c.kind==='keep'&&j>4?0xb6a585:j%2?0x653d29:0x704831,0,j*.244-.29,0,w,.24,d)
    for(const f of [-1,1])a.box('oak',oak,w>.5?f*w*.45:0,-.38,w>.5?0:f*d*.45,.52,4.74,.52)
   }
+  if(kind==='jetty'){
+   const top=.45
+   for(let i=-3;i<=5;i++){
+    const px=i*2.4,gy=Math.min(ground(u+px,v-1.5),ground(u+px,v+1.5))-y
+    const bot=Math.min(gy-.6,top-2.8)
+    for(const f of [-1,1]){
+     a.round('bark',0x583c2a,px,bot,f*1.45,.16,top-bot+.85,.16,8)
+     a.round('oak',0x9a7450,px,top+.85,f*1.45,.14,.06,.14,8)
+    }
+    a.box('oak',0x6b472d,px,top-.16,0,.22,.22,3.4)
+   }
+   for(const f of [-1,1])a.box('oak',0x724c30,2.4,top-.04,f*1.15,20.2,.16,.18)
+   for(let j=0;j<42;j++)a.box('oak',j%3?0x8a5f3c:0x785032,-7.6+j*.48,top+.06,0,.43,.1,3.3)
+   for(const px of [6.5,11.5]){
+    a.round('brass',0x363432,px,top+.1,1.35,.16,.48,.16,10)
+    a.cord([[px-.22,top+.16,1.35],[px,top+.18,1.58],[px+.22,top+.16,1.35],[px,top+.18,1.12],[px-.22,top+.16,1.35]],.035,0xb99d6e)
+   }
+   a.put('crate',3.2,top+.11,-.9,.4,1.05)
+   a.put('barrel',4.5,top+.11,-.8,0,1.08)
+   a.put('sack',2.1,top+.11,-.85,1.2,.95)
+   wood([u+11.5,y+top,v-1.45],[u+11.5,y+top+2.9,v-1.45],.095)
+   wood([u+11.5,y+top+2.65,v-1.45],[u+11.5,y+top+2.65,v-.35],.065)
+   a.lamp(11.5,top+2.35,-.6,1.35)
+  }
+  if(kind==='fieldgun'){
+   for(const f of [-1,1]){
+    a.box('oak',0x5c3c28,f*1.45,-.1,1.35,1.35,.88,.48)
+    a.put('sack',f*1.1,.78,1.32,f*.2,.72)
+    a.put('sack',f*1.7,.78,1.32,-f*.15,.68)
+   }
+   a.box('oak',0x6d472e,0,-.1,1.42,1.6,.68,.44)
+   a.box('oak',0x4e3222,0,.64,.05,1.76,.14,.16)
+   for(const f of [-1,1]){
+    a.beam('oak',0x5a3a26,[f*.26,.78,.28],[f*.11,.14,-1.88],.14,.18)
+    for(let k=0;k<10;k++){
+     const ang=k/10*Math.PI*2,nx=(k+1)/10*Math.PI*2
+     a.beam('oak',0x6c4830,[f*.86,.64+.62*sin(ang),.05+.62*cos(ang)],[f*.86,.64+.62*sin(nx),.05+.62*cos(nx)],.07,.09)
+     if(k%2===0)a.beam('oak',0x7a5438,[f*.86,.64,.05],[f*.86,.64+.6*sin(ang),.05+.6*cos(ang)],.05,.05)
+    }
+    a.round('brass',0x322f2c,f*.86,.64,.05,.12,.14,.12,8)
+   }
+   a.box('oak',0x4b3020,0,.22,-1.52,.38,.12,.42)
+   a.tube('brass',0xc79a40,[[0,.98,-.82],[0,1.01,-.15],[0,1.03,.55],[0,1.04,1.32]],t=>.19-.065*t,12)
+   a.round('brass',0xa97e2f,0,.97,-.88,.11,.1,.11,10)
+   a.box('brass',0x997028,0,.98,.05,.62,.1,.1)
+   a.put('crate',-1.45,0,-.4,.3,.95)
+   a.put('barrel',1.45,0,-.5,.9,.92)
+   for(let j=0;j<3;j++)a.round('brass',0x2a2a2c,-1.35+.14*j,.78,-.35,.07,.12,.07,8)
+  }
+  if(kind==='chute'){
+   for(const f of [-1,1]){
+    for(const z of [-2.1,-.4,1.3,2.8]){
+     const h=1.8-(z+2.1)*.26,gy=ground(u+f*1.45,v+z)-y
+     a.box('oak',0x5c3c27,f*1.45,gy-.25,z,.24,h-gy+.25,.24)
+    }
+    a.beam('oak',0x805638,[f*1.45,1.72,-2.2],[f*1.45,.45,2.9],.22,.22)
+   }
+   for(const z of [-1.8,-.3,1.2,2.5]){
+    const h=1.66-(z+2.1)*.26
+    a.box('oak',0x6c462d,0,h-.1,z,3.2,.18,.2)
+   }
+   a.box('oak',0x5a3a26,-1.65,-.2,-2.1,.22,2.2,.22)
+   a.beam('plain',0xb43222,[-1.65,1.35,-2.1],[-2.15,2.25,-2.1],.1,.1)
+   a.cord([[-1.65,1.4,-2.1],[1.45,1.5,-2.1]],.032,0xcab080)
+  }
+  if(kind==='steamer'){
+   const hull=a.at(0,0,0,-.14)
+   hull.box('brass',0x4b2c22,0,-.35,.2,4.8,1.15,11.2)
+   hull.box('brass',0x31363b,0,.78,.2,5.0,1.65,11.4)
+   hull.box('brass',0x262a2e,0,2.42,.2,5.15,.22,11.6)
+   for(let j=0;j<4;j++){
+    const z=5.8+j*.75,bw=4.6-j*1.05
+    hull.box('brass',j%2?0x33383d:0x4b2c22,0,-.2+j*.06,z,bw,2.55-j*.05,.82)
+   }
+   for(let j=-5;j<=5;j++)hull.box('oak',j%2?0x7d583c:0x6d4a31,j*.42,2.52,.2,.4,.1,11.2)
+   hull.box('brass',0x2c3136,2.42,2.62,.2,.16,.85,11.2)
+   hull.box('brass',0x2c3136,-2.42,2.62,3.4,.16,.85,4.8)
+   hull.box('brass',0x2c3136,-2.42,2.62,-3.6,.16,.85,3.8)
+   hull.beam('oak',0x8d613e,[-2.35,2.52,-.2],[-4.65,.05,-.2],1.35,.16)
+   hull.box('plain',0xd4cab8,0,2.62,-2.9,3.1,2.2,3.2)
+   hull.box('oak',0x3b2c24,0,4.82,-2.9,3.5,.22,3.6)
+   for(const f of [-1,1])hull.box('brass',0x1d252b,f*1.56,3.75,-2.9,.08,.62,2.1)
+   hull.box('brass',0x1d252b,0,3.75,-1.28,2.2,.62,.08)
+   hull.round('brass',0x222224,0,2.58,1.5,.68,4.6,.68,14)
+   hull.round('plain',0x8f2e22,0,5.35,1.5,.7,.9,.7,14)
+   hull.round('brass',0x1a1a1c,0,6.25,1.5,.72,.6,.72,14)
+   hull.round('oak',0x724e34,0,2.58,4.4,.14,4.8,.14,8)
+   hull.beam('oak',0x80583a,[0,3.6,4.4],[-2.1,5.2,2.4],.12,.12)
+   hull.cord([[0,7.1,4.4],[-2.1,5.2,2.4]],.025,0xb99d6e)
+   hull.put('crate',1.2,2.58,3.6,.3,1.1)
+   hull.put('barrel',-1.2,2.58,3.9,0,1.05)
+   hull.lamp(-2.1,4.9,2.4,1.45)
+  }
   if(kind==='hall'){
    const company=c.kind==='keep'
    for(let j=-12;j<=12;j++){

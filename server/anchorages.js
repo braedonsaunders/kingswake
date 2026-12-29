@@ -3,7 +3,7 @@ import {coves,havenById,captainAt} from '../shared/anchorages.js'
 import {range,nearest,specs,vessel,wrap,bearing,clamp,boardable} from '../shared/navy.js'
 import {day} from '../shared/traffic.js'
 import {isNight} from '../shared/talk.js'
-import {byRoad} from '../shared/marches.js'
+import {byRoad,hideouts} from '../shared/marches.js'
 import {campPoint,fighters} from '../shared/combat.js'
 import {campTask} from '../shared/campLife.js'
 import {place,outlawOps} from './combat.js'
@@ -13,6 +13,9 @@ import {bearingIce} from '../shared/ice.js'
 import {unsold} from '../shared/firstLight.js'
 
 for(const c of coves)byRoad.set(c.id,c)
+const mouthCamp=hideouts.find(c=>c.kind==='mouth')
+const mouthHaven=mouthCamp&&{id:mouthCamp.id,name:mouthCamp.name,x:mouthCamp.x,z:mouthCamp.z,rank:2,bounty:75,hulls:['swift'],berths:[mouthCamp.sloop],names:['Red Sluice Sloop']}
+const havenOf=id=>havenById.get(id)||(id===mouthHaven?.id?mouthHaven:null)
 const camp=(world,c)=>world.w.province.encounters[c.id]??={}
 const coast=p=>p.travel||p.ship
 const watches=new WeakMap()
@@ -72,7 +75,7 @@ function muster(world,c,state){
  }
 }
 export function ring(world,id){
- const {w}=world,state=w.fleet.havens?.[id],c=havenById.get(id)
+ const {w}=world,state=w.fleet.havens?.[id],c=havenOf(id)
  if(!state||state.alarm>w.time)return
  state.alarm=w.time+75
  for(const e of w.fleet.enemies)if(e.haven===id&&e.watch&&!e.lock){
@@ -82,7 +85,7 @@ export function ring(world,id){
  for(const p of world.active.values())if(range(coast(p),c)<550)world.msg(c.name+' sounded the alarm.','bell',p.id)
 }
 export function taken(world,e,killer){
- const {w}=world,c=havenById.get(e.haven),state=w.fleet.havens[e.haven]
+ const {w}=world,c=havenOf(e.haven),state=w.fleet.havens[e.haven]
  state.lost[e.post]=true
  state.due??=w.time+(2+c.rank)*day
  ring(world,c.id)
@@ -146,6 +149,26 @@ export function tickCoves(world){
    }
   }
  }
+ // Armed sloop moored at Red Sluice river-mouth jetty (wakes if the palisade alarm rings).
+ if(mouthHaven){
+  const c=mouthHaven,near=people.filter(p=>range(coast(p),c)<2300),all=f.havens??={}
+  const state=all[c.id]??={round:0,lost:{}},mark=w.province.encounters[c.id]||{}
+  if(state.due<=w.time&&!near.length){all[c.id]={round:state.round+1,lost:{}};f.enemies=f.enemies.filter(e=>e.haven!==c.id)}
+  else if(!near.length){
+   for(const e of f.enemies)if(e.haven===c.id)(state.saved??={})[e.post]={hp:e.hp,rig:e.rig,missing:e.missing||0,name:e.name,id:e.id}
+   f.enemies=f.enemies.filter(e=>e.haven!==c.id)
+  }else if(!state.lost[0]){
+   let e=f.enemies.find(q=>q.haven===c.id&&q.post===0)
+   if(!e){e=arm(world,c,state,0);if(state.saved?.[0]){Object.assign(e,state.saved[0]);delete state.saved[0]}}
+   if(e.watch&&!e.lock){
+    if((mark.rang&&!mark.cut||state.alarm>w.time)&&!e.wake&&!e.returned){e.wake=w.time+2;e.quiet=false}
+    const empty=mark.cleared||isNight(w.time)
+    if(!e.wake)e.crew=empty?1:Math.max(1,specs(e).hands-(e.missing||0))
+    if(!empty&&!e.wake&&near.some(p=>!p.travel&&canHunt(world,p.ship)&&range(e,p.ship)<165))ring(world,c.id)
+    if(e.wake&&e.wake<=w.time&&!bearingIce(atlas,e.x,e.z)){e.watch=e.quiet=e.anchor=false;delete e.wake}
+   }
+  }
+ }
  // A harbour notice names one captain and marks the way to the nearest unvisited cove.
  for(const p of people){
   const q=coast(p)
@@ -161,7 +184,7 @@ export function canHunt(world,s){
  return s.active&&s.hp>0&&p&&!unsold(p)&&specs(s).guns>0&&!s.shroud&&!s.racing&&!(world.helms.get(s.id)?.calm>world.w.time)
 }
 export function watchOrders(world,e,targets,step){
- const {atlas}=world,c=havenById.get(e.haven),at=c.berths[e.post],h=specs(e)
+ const {atlas}=world,c=havenOf(e.haven),at=c.berths[e.post],h=specs(e)
  if(e.watch||bearingIce(atlas,e.x,e.z)){
   e.speed=e.sway=e.turn=0;e.aimAt=0
   return []
