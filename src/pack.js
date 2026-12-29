@@ -1,3 +1,4 @@
+import {smallGoods} from './smallGoods.js'
 import {kitchenItem,mealModel} from './meals.js'
 import {pad,cap} from './pad.js'
 import * as T from 'three'
@@ -11,7 +12,7 @@ import {owns,title} from '../shared/kit.js'
 import './pack.css'
 
 // How far each is tipped towards whoever is looking.
-const laid={maple:.42,garnet:.4,soapstone:.4,nickel:.42,nsteel:.5,moosehide:.6,bearskin:.62,surgeon:.95,salve:.3,gum:.6,poultice:.62,grease:.3,willowtea:.3,bar:.55,leather:.5,ink:.25,gunparts:.76,stew:.55,food:.62,sugar:.62,furs:.9,fish:.95,cloth:.4,tools:1.1,wood:.32,stone:.36,ore:.42,grain:.3}
+const laid={gold:.68,rest:.34,fed:.14,glass:.08,maple:.42,garnet:.4,soapstone:.4,nickel:.42,nsteel:.5,moosehide:.6,bearskin:.62,surgeon:.95,salve:.3,gum:.6,poultice:.62,grease:.3,willowtea:.3,bar:.55,leather:.5,ink:.25,gunparts:.76,stew:.55,food:.62,sugar:.62,furs:.9,fish:.95,cloth:.4,tools:1.1,wood:.32,stone:.36,ore:.42,grain:.3}
 // Things put together from the prop library are framed by hand: every prop shares
 // one buffer, so its box says nothing about its size. [scale, x, y]
 const framed={gunparts:[1.39,0,.01],fish:[1.62,0,.02],food:[1.38,0,.3],furs:[1.25,0,.3],grain:[1.38,-.05,.37],tools:[2.6,0,0]}
@@ -50,11 +51,11 @@ export function turntable(){
     pivot.add(m);return canvas
    }
    const key=kind+(kind==='musket'&&gear.bayonet?'bayonet':kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
-   const meal=kitchenItem(kind),isFood=meal||drawn(kind)
+   const meal=kitchenItem(kind),isFood=meal||drawn(kind)||['gold','glass','rest','fed'].includes(kind)
    turn.rotation.z=isFood?(kind==='wedge'?-.3:kind==='dressing'?.68:0):-.58
    turn.rotation.x=meal?.63:isFood?(laid[kind]??.18):0
    if(!models.has(key)){
-    const o=meal?mealModel(kind):isFood?provision(kind):makeTool(kind,gear)
+    const o=smallGoods(kind)||(meal?mealModel(kind):isFood?provision(kind):makeTool(kind,gear))
     const bounds=new T.Box3().setFromObject(o)
     const scale=(isFood?1.53:1.84)/Math.max(...bounds.getSize(new T.Vector3()).toArray())
     const by=framed[kind]

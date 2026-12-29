@@ -1,0 +1,58 @@
+import * as T from 'three'
+
+// The pack turntable and the workshop share the same objects and lighting.
+export function smallGoods(k){
+ if(!['glass','bayonet','gold','fed','rest','both','edge'].includes(k))return
+ const group=new T.Group(),brass=0xe39d3a,steel=0x9fb2bc,oak=0x603424
+ const put=(geo,color,x,y,z,metalness=.1)=>{
+  const o=new T.Mesh(geo,new T.MeshStandardMaterial({color,metalness,roughness:.39}))
+  o.position.set(x,y,z);group.add(o);return o
+ }
+ const cyl=(c,x,y,z,r,h,t=r)=>put(new T.CylinderGeometry(t,r,h,36),c,x,y,z,.38)
+ const ring=(x,y,z,r,w)=>put(new T.TorusGeometry(r,w,10,44),brass,x,y,z,.53)
+ if(k==='glass'){
+  ring(0,0,0,.55,.065);ring(0,0,.055,.51,.023)
+  const o=put(new T.SphereGeometry(.515,40,24),0x76babf,0,0,0,.42)
+  o.scale.z=.29;group.rotation.y=-.46
+  for(let i=1;i<7;i++)ring(0,0,.15-i*i*.0016,i*.068,.007)
+ }else if(k==='gold'){
+  for(const [x,z,n] of [[-.32,-.25,7],[.31,.04,4],[-.28,.36,2]]){
+   for(let i=0;i<n;i++)cyl(i%2?0xe4a443:0xffc55d,x+.01*Math.sin(i),.071*i,z,.31,.067)
+   ring(x,n*.071-.03,z,.264,.017).rotation.x=1.571
+   put(new T.OctahedronGeometry(.17),0xffcf6a,x,n*.071-.027,z,.4).scale.y=.3
+  }
+ }else if(k==='fed'){
+  cyl(0x6b2635,0,0,0,.32,.64,.35);cyl(0x8e3743,0,.39,0,.35,.15,.13)
+  cyl(brass,0,.53,0,.125,.22);cyl(oak,0,.7,0,.106,.14)
+  for(const y of [-.28,.28,.61])cyl(brass,0,y,0,y>.3?.156:.357,.046)
+  cyl(0xe9d4a4,0,0,0,.351,.35)
+  for(const r of [0,1.57])put(new T.BoxGeometry(.064,.25,.022),0x833638,0,0,.35).rotation.z=r
+ }else if(k==='rest'){
+  const cloth=(x,y,z,a,b,d,c)=>{const o=put(new T.SphereGeometry(1,32,16),c,x,y,z);o.scale.set(a,b,d)}
+  cloth(0,0,0,.86,.27,.57,0xdfc79b)
+  for(let i=0;i<3;i++)cloth(.28,i*.16+.19,0,.45,.145,.54,0x325463)
+  for(const x of [.06,.13])cloth(x,.36,0,.022,.295,.553,0xe4b575)
+  group.rotation.y=.48
+ }else{
+  function blade(x,angle,socket){
+   const start=group.children.length
+   put(new T.CylinderGeometry(.064,.115,1.14,4),steel,x,.49,0,.36)
+   put(new T.ConeGeometry(.064,.29,4),steel,x,1.205,0,.32)
+   if(socket){
+    cyl(0x596576,x+.14,-.27,0,.109,.44)
+    for(const y of [-.45,-.17])cyl(brass,x+.14,y,0,.118,.036)
+    cyl(steel,x+.07,-.08,0,.118,.09).scale.x=1.4
+   }else{
+    cyl(brass,x,-.08,0,.083,.49).rotation.z=1.57
+    cyl(oak,x,-.3,0,.064,.38)
+    for(let i=0;i<6;i++)cyl(i===5?brass:0x311f1b,x,-.15-i*.068,0,.071,.018)
+    cyl(brass,x,-.54,0,.08,.09)
+   }
+   for(const o of group.children.slice(start)){o.rotation.z+=angle;o.position.applyAxisAngle(new T.Vector3(0,0,1),angle)}
+  }
+  blade(0,k==='both'?-.46:0,k==='bayonet')
+  if(k==='both')blade(-.06,.5,false)
+  if(k==='edge')put(new T.BoxGeometry(.27,.64,.21),0x727267,.29,.18,.22).rotation.z=.26
+ }
+ return group
+}

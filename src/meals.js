@@ -45,7 +45,9 @@ export function mealModel(key){
  }else if(soup){
   const color={soup:0xa43c18,pea:0xb79e37,dark:0x602618,cream:0xe6bb85,grunt:0x60143a,berries:berry}[kind]
   bowl(oak,.04,.11,.063,.076);band(0xcc8037,.068,.104,.004);band(oat,.077,.109,.005)
-  bowl(color,.073,.101,.1,.009)
+  bowl(color,.078,.101,.1,.009)
+  if(kind==='pea')for(let i=0;i<29;i++)oval(i%3?0xf4df77:0xbcc25d,.07*cos(i*2),.086,.061*sin(i),.009,.007,.009)
+  if(kind==='dark')for(let i=0;i<7;i++)oval(0x67321e,.059*cos(i),.09,.05*sin(i*2),.025,.014,.021)
   for(let i=0;i<32;i++){
    const a=2.4*i,r=.015*Math.sqrt(i),x=cos(a)*r,z=sin(a)*r
    if(kind==='berries'||kind==='grunt')oval(i%2?berry:0x474673,x,.093-.17*r,z,.015,.015,.015)
@@ -69,6 +71,7 @@ export function mealModel(key){
    oval(kind==='smoked'?0x87421b:0xd58b44,.012,.046,0,.098,.029,.046)
    for(const a of [-1,1])oval(0xb26238,-.091,.044,a*.017,.035,.009,.017)
    oval(0x362926,.072,.068,.009,.007,.005,.007)
+   if(key==='mapletrout')for(let i=0;i<3;i++)oval(0xffba45,.031*i-.02,.067,.039,.019,.007,.021)
    for(let i=0;i<5;i++)oval(0x62301a,i*.019-.044,.074-.001*(i-2)**2,0,.003,.003,.027)
   }else{
    oval(kind==='meat'?0xf0be90:0x763622,0,.046,0,.097,.035,.071)

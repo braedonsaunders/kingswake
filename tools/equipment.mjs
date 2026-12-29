@@ -32,6 +32,6 @@ try{
    canvas.remove()
   }}
   return output
- },process.env.ONLY?.split(',')||[...tools,...Object.keys(supplies),...cargoKeys,'steel','oak',...armourKeys,'peg','bar','leather','spirit','ink'])
+ },process.env.ONLY?.split(',')||[...tools,...Object.keys(supplies),...cargoKeys,'glass','bayonet','gold','fed','rest','both','edge','steel','oak',...armourKeys,'peg','bar','leather','spirit','ink'])
  for(const [key,data] of Object.entries(items))writeFileSync(dir+'/'+key+'.webp',Buffer.from(data,'base64'))
 }finally{await browser.close()}

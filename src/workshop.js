@@ -1,3 +1,4 @@
+import {product} from './workshopProduct.js'
 import {gunGoods} from '../shared/arms.js'
 import {suppliesAt,cargoKeys,cargoNames} from '../shared/goods.js'
 import {picture} from './pocket.js'
@@ -123,7 +124,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume}){
    return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:gradeIn(g.p,k)?(grades[gradeIn(g.p,k)]||'You have it').trim():timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
   })
   return `<div class="wk-craft"><div class="wk-benches">${choices}</div><div class="wk-patterns">${tag('Recipes')}${patterns}</div></div>
-   <aside>${preview}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${has?tag('Yours: '+((grades[has]||'As made').trim()+(best?'':'  ›  '+grades[has+1].trim()))):''}${copy(desc)}
+   <aside>${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${has?tag('Yours: '+((grades[has]||'As made').trim()+(best?'':'  ›  '+grades[has+1].trim()))):''}${copy(desc)}
    ${costs(cost)}${short(cost)}
    ${!available(need)?button('trade:'+need,'Study '+tech[need].name+' ›','wk-primary'):button('craft',key==='rest'?'Rest':timed(key)||key==='meal'?'Use':has&&!best?'Make it better':'Craft','wk-primary',!!issue)}
    ${message(issue||(countMade?'Crew completions  ·  '+countMade:'First craft grants one building skill point.'),!!issue)}</aside>`
