@@ -1,3 +1,4 @@
+import {driver} from './wayfarers.js'
 import {ours} from '../shared/clans.js'
 import {rideInput} from './rideInput.js'
 import {rideSurface} from './rideSurface.js'
@@ -114,7 +115,7 @@ export function transport(g,{note,send}){
   const {s}=mine,plane=v.kind==='plane',c=g.mode==='play'?controls(v,input,held):{go:0,turn:0,brake:!plane}
   world.land=g.w.province
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow
-  world.parked=list().filter(o=>o.id!==v.id&&o.kind!=='plane'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
+  world.parked=list().concat(g.w.traffic||[]).filter(o=>o.id!==v.id&&o.kind!=='plane'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
   if(plane){
    s.hp=v.hp;s.fuel=s.fuel==null?v.fuel:min(v.fuel+.6,max(0,s.fuel-s.power*dt))
    if(abs(s.fuel-v.fuel)>3)s.fuel=v.fuel
@@ -170,7 +171,7 @@ export function transport(g,{note,send}){
   let heard,range=38
   if(!riding||mine&&mine.id!==riding){mine=null}
   if(!riding)panel.hide()
-  for(const v of [...list(),...stockAt(g.w,eye,650)]){
+  for(const v of [...list(),...g.w.traffic||[],...stockAt(g.w,eye,650)]){
    const plane=v.kind==='plane',aboard=riding===v.id,own=aboard&&mine?.id===v.id,d=aboard?0:distance(eye,v)
    if(!own&&d>(plane?650:220))continue
    visible.add(v.id)
@@ -185,7 +186,7 @@ export function transport(g,{note,send}){
     m.led=null
    }
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock)
-   const a=m.at,see=m.see,player=own?g.p:driverOf(v,g.players)||undefined
+   const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
    if(player&&d<range&&(moving||v.kind==='car'||see.throttle)){
@@ -216,7 +217,7 @@ export function transport(g,{note,send}){
   tracks?.finish(g.clock);marks?.finish(g.clock);dust?.update(dt,g.day)
   const source=ride||heard
   sound.update(dt,source?(ride&&mine?mine.s:{...source.see,u:source.see.v,power:source.see.throttle}):null,source,ride?1:.68*(1-range/38)**2)
-  for(const [id,m] of drawn)if(!visible.has(id)){m.dispose();drawn.delete(id)}
+  for(const [id,m] of drawn)if(!visible.has(id)){m.load?.release();m.dispose();drawn.delete(id)}
  }
  // Lamps show the way ahead of a cart, and further ahead of a car.
  function beam(a,kind,driven,chart){
