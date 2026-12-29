@@ -9,6 +9,14 @@ export const downpour=.3
 export const hourOf=time=>{const h=((time%DAY)+DAY)%DAY;return h>2245?h-DAY:h}
 // The clock reads 06:12 at the start of a lake day.
 export const stallsOpen=time=>{const h=hourOf(time);return h>=-20&&h<1530}
+// Shore jobs and supper seats have the same hours for interactions,
+// witnesses and the people drawn by the client. The innkeeper stays.
+export function atPost(s,time){
+ const h=hourOf(time)
+ if(s.angler)return h>=-40&&h<1320
+ if(s.supper)return h>=1210+s.supper*40&&h<=1850+s.supper*60
+ return s.host||s.guest||stallsOpen(time)
+}
 const facing=(x,z,tx,tz)=>atan2(x-tx,z-tz)
 // Where each of them could be, in town coordinates.
 function plan(d){

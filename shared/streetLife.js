@@ -195,7 +195,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
     Object.assign(q,{on:first.on,off:first.off,home:first.home,shift:first.shift})
     continue
    }
-   if(q.job!=='porter'&&q.off>DAY&&out<9){out+=q.job==='pair'?2:1;continue}
+   if(q.job!=='porter'&&q.off>DAY&&out<2){out+=q.job==='pair'?2:1;continue}
    q.on=max(q.on,-56+i%100)
    const close=1250+i*31%100,stop=q.legs[0].at
    // Finish a circuit at the same stop every day. In the lanes this
@@ -211,7 +211,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    continue
   }
   const child=young.includes(q.as),walk=(q.home?.length||0)/1.15
-  q.off=min(q.off,(child?1350:q.kind==='angler'?1390:1500)-walk-i%43)
+  q.off=min(q.off,(child?1350:q.kind==='angler'?1370:1430)-walk-i%43)
   if(child)q.off=min(q.off,1225+i%14)
  }
  // At the door a parent waves the children in from the square.

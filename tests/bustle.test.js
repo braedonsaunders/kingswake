@@ -1,3 +1,5 @@
+import {atPost} from '../shared/attend.js'
+import {vendorsOf} from '../shared/citizens.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
@@ -9,11 +11,14 @@ const atlas=loadAtlas(),plan=d=>{const s=survey(d);for(;;){const r=s.next();if(r
 const towns=atlas.ports.map(p=>{const d=district(atlas,p);return {p,d,...plan(d)}})
 
 test('every town is busy by day, quieter late, and never empty',()=>{
- for(const {p,list} of towns){
+ for(const {p,d,list} of towns){
   const at=t=>list.filter(q=>whereabouts(q,t)).length
   assert.ok(at(60)>=60,`${p.id} has ${at(60)} people about in the morning`)
   assert.ok(at(1100)>=80,`${p.id} has ${at(1100)} people about in the afternoon`)
-  assert.ok(at(2000)>=8&&at(2000)<at(1100)*.5,`${p.id} has ${at(2000)} people about at night`)
+  // Count the actual night population, including named residents, the inn and patrol.
+  // Requiring eight ordinary strollers kept the market busy all night.
+  const day=rounds(d),late=at(2000)+d.npc.length+day.who.filter(q=>day.at(q.k,2000)).length+vendorsOf(d).filter(q=>atPost(q,2000)).length
+  assert.ok(late>=8&&late<at(1100)*.5,`${p.id} has ${late} people about at night`)
  }
 })
 test('everybody sees the same crowd',()=>{

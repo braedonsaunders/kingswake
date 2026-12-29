@@ -62,3 +62,20 @@ test('lookouts have a solid bench and a clear front in each town',()=>{
   }
  }
 })
+
+import {atPost} from '../shared/attend.js'
+import {vendorsOf} from '../shared/citizens.js'
+import {rounds} from '../shared/rounds.js'
+test('after curfew only a few late walkers, the watch and inn guests are still out',()=>{
+ for(const d of towns){
+  const c=crowd(d),r=rounds(d),v=vendorsOf(d)
+  for(const t of [1580,1810,2100,3980]){
+   assert.ok(c.filter(q=>whereabouts(q,t)).length<=3,d.port.id)
+   assert.ok(!c.some(q=>q.kind==='angler'&&whereabouts(q,t)))
+   assert.ok(r.who.some(q=>q.kind==='guard'&&r.at(q.k,t)))
+   assert.ok(v.filter(q=>atPost(q,t)).every(q=>q.guest||q.host))
+   assert.ok(v.some(q=>q.host&&atPost(q,t)))
+  }
+  assert.ok(v.filter(q=>q.angler).every(q=>atPost(q,720)))
+ }
+})

@@ -13,7 +13,7 @@ import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
 import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {whereIs,DAY} from '../shared/holds.js'
 import {rounds} from '../shared/rounds.js'
-import {hourOf,stallsOpen} from '../shared/attend.js'
+import {atPost} from '../shared/attend.js'
 import {streetPlan,whereabouts,dash} from '../shared/streetLife.js'
 import {leaveLoot} from './loot.js'
 import {reportCrime} from './reputation.js'
@@ -42,7 +42,7 @@ export function survey(d,finish=false){
  return c
 }
 export function streetPeople(d,w,players=[]){
- const {profiles,day,shops,plan}=survey(d,true),now=w.time,hour=hourOf(now),out=[]
+ const {profiles,day,shops,plan}=survey(d,true),now=w.time,out=[]
  for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:n.a})
  for(const {index,k,kind} of day.who){
   if(kind==='guard')continue
@@ -51,8 +51,7 @@ export function streetPeople(d,w,players=[]){
  }
  const inn=d.lots.find(p=>p.room)
  for(const [i,s] of shops.entries()){
-  if(s.type==='stall'&&!stallsOpen(now))continue
-  if(s.angler&&(hour>1320||hour< -40)||s.supper&&(hour<1210+s.supper*40||hour>1850+s.supper*60))continue
+  if(!atPost(s,now))continue
   const bar=s.host&&inn.room.bar,table=s.guest&&inn.room.table
   const counter=bar?{...bar,x:inn.x+bar.x,z:inn.z+bar.z,d:.81}:table?{...table,x:inn.x+table.x,z:inn.z+table.z,d:2.13,a:0}:s.angler?null:s
   const shift=counter===s||s.host ? .51 : 0

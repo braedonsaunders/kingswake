@@ -23,6 +23,13 @@ const v=await voyage('townDays',({w,p,world,ashore})=>{
  let r
  do r=job.next();while(!r.done)
  const list=r.value.list
+ if(what==='curfew'){
+  const pier=d.piers.find(p=>p.x&&p.y===p.end)
+  for(const [label,t] of [['day',680],['night',1620]]){
+   if(pier)shot(label+'Pier',t,pier.x-2,pier.y+2,pier.front-5,pier.x,pier.y+1,pier.front)
+   shot(label+'Street',t,2,d.level(2,1)+3,1,-1,3,d.street)
+  }
+ }
  if(what==='edge'){
   const {x,z,a}=list.find(q=>q.kind==='edge'),y=d.level(x,z)
   shot('seats',580,x-Math.sin(a)*3,y+.65,z+2.6,x,y+.32,z+.5)

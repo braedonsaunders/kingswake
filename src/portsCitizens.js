@@ -11,7 +11,7 @@ import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
 import {rounds} from '../shared/rounds.js'
 import {fist,keeps} from './handy.js'
-import {hourOf,stallsOpen} from '../shared/attend.js'
+import {atPost} from '../shared/attend.js'
 import {errand,put} from './errands.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {visage,likeness} from './visages.js'
@@ -277,8 +277,7 @@ export function actor(site,i,palette,successor=0){
   }
   let walk=0,turning=9
   const now=g?.w?.time??t
-  const hour=hourOf(now)
-  if(fishing&&(hour>1320||hour<-40)||stall?.supper&&(hour<1210+stall.supper*40||hour>1850+stall.supper*60)){
+  if(stall&&!atPost(stall,now)){
    group.visible=false;return
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
@@ -371,8 +370,6 @@ export function actor(site,i,palette,successor=0){
   else if(guest||fishing){
    group.rotation.y=stall.a
   }else if(stall){
-   // A stall is shut at night. An inn is not.
-   if(!stall.host&&!stallsOpen(now)){group.visible=false;return}
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
    group.rotation.y=stall.a+PI+(rag?0:.32*sin(t*.7+i))
   }else{
