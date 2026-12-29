@@ -36,7 +36,7 @@ import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
 import {createWorkshop} from './workshop.js'
-import {buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
+import {layOn,buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
 import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
@@ -895,7 +895,7 @@ document.addEventListener('pointerlockchange',()=>{
 })
 // A pointer reports the first button to go down and the last to come up, and
 // nothing between. Aiming with one and shooting with the other needs both.
-let touch=false
+let touch=false,laying=false
 function pressed(e){
  if(e.target!==view?.canvas)return
  if(g.walker?.ride){lock();return}
@@ -905,7 +905,7 @@ function pressed(e){
    if(e.button===1){e.preventDefault();return trigger('build-copy')}
    if(e.button===0){
     if(!document.pointerLockElement&&!pad.on&&!touch){lock();grab=true;return}
-    plan()
+    laying=true;plan()
    }
    return
   }
@@ -921,7 +921,7 @@ function pressed(e){
  if(e.button===0){mouseDown=true;attack()}
  if(e.button===2){guard=true;if(melee(g.p.tool)&&!g.swim){g.p.guard=true;pose()}if(g.p.tool==='shovel'&&!g.cook.choice)attack(true)}
 }
-const released=e=>{if(e.button===0){mouseDown=false;grab=false}if(e.button===2)guard=false}
+const released=e=>{if(e.button===0){mouseDown=laying=false;grab=false}if(e.button===2)guard=false}
 document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(touch)pressed(e)})
 document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')released(e)})
 document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
@@ -1249,7 +1249,7 @@ function frame(ms){
  if(view){
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
-  removeAimed()
+  removeAimed();layOn(g,laying||pad.down(7),plan)
   if(veiled)unveil(ms)
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))

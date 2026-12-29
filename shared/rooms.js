@@ -1,6 +1,6 @@
 // A house somebody has drawn for themselves, bay by bay, is a real building as
 // soon as it is closed and roofed. What it is for depends on what stands in it.
-import {opposite,slotFor} from './joinery.js'
+import {bays as laid,opposite,slotFor,isWall,shuts,isLong,roofLevel,roofOver,housed,floors,storeys,lift} from './joinery.js'
 import {furniture} from './workshop.js'
 const {abs,min,max,round,hypot,atan2}=Math
 const dirs=[[0,1],[1,0],[0,-1],[-1,0]]
@@ -14,38 +14,57 @@ export const uses={
 }
 const seats=['stool','seat','settee','throne'],sleeps={cot:1,bed:2}
 // Every house among these buildings. `wet` tells whether a point is over water.
+// A house is a run of rooms on any storey, closed all round and to the sky, and
+// whatever other rooms one gets to from it by a door. A verandah is not one of them.
 export function rooms(builds,{wet=()=>false,ground}={}){
- const bays=builds.filter(b=>b.kind==='deck'&&b.done&&b.joinery&&(b.joinery.roof||[0,1,2,3].some(r=>['wall','window','door'].includes(b.joinery['e0'+r]?.kind)))),left=new Set(bays),out=[]
- const edge=(b,level,r)=>{const slot=slotFor('edge',level,r),far=opposite(builds,b,slot);return {part:b.joinery?.[slot]||far?.b.joinery?.[far.slot],next:far?.b}}
- for(const start of bays){
-  if(!left.has(start))continue
-  left.delete(start);const list=[start]
-  // Rooms run on wherever two bays meet without a solid wall between them.
-  for(const b of list)for(let r=0;r<4;r++){const {part,next}=edge(b,0,r);if(next&&left.has(next)&&!['wall','window'].includes(part?.kind)){left.delete(next);list.push(next)}}
-  const has=new Set(list),doors=[];let gaps=0,open=0,lofts=0
-  for(const b of list){
-   if(!b.joinery.roof)open++
-   if(b.joinery.loft)lofts++
-   for(let r=0;r<4;r++){
-    const {part,next}=edge(b,0,r),k=part?.kind,[dx,dz]=dirs[(b.r+r)&3]
-    if(!has.has(next)){
-     if(!['wall','window','door','arch'].includes(k))gaps++
-     if(k==='door'||k==='arch'){
-      const o={x:b.x+dx*2.15,z:b.z+dz*2.15},deck=builds.find(q=>q.kind==='deck'&&q.done&&q!==b&&abs(q.x-o.x)<1.5&&abs(q.z-o.z)<1.5&&abs(q.y-b.y)<.9)
-      doors.push({b,r,x:o.x,z:o.z,in:{x:b.x+dx*.7,z:b.z+dz*.7},a:atan2(dx,dz),ok:!!deck||!ground||abs(ground(o.x,o.z)-b.y)<1.15})
-     }
-    }
-    if(b.joinery.loft){const up=edge(b,1,r);if(!(has.has(up.next)&&up.next.joinery.loft)&&!['wall','window'].includes(up.part?.kind))gaps++}
-   }
+ const at=laid(builds),decks=builds.filter(b=>b.kind==='deck'&&b.done&&b.joinery),cells=new Map(),out=[]
+ const edge=(b,l,r)=>{const slot=slotFor('edge',l,r),far=opposite(at,b,slot),[dx,dz]=dirs[(b.r+r)&3],q=at(b.x+dx*3,b.z+dz*3);return {part:b.joinery?.[slot]||far?.b.joinery?.[far.slot],next:q&&abs(q.y-b.y)<.02?q:far?.b}}
+ const cell=(b,l)=>b&&cells.get(b.id*4+l)
+ for(const b of decks)for(let l=0;l<storeys;l++)if(housed(b,l)||!l&&[0,1,2,3].some(r=>isWall(b.joinery['e0'+r]?.kind)))cells.set(b.id*4+l,{b,l,roofed:housed(b,l)})
+ // Where the roof comes down to the floor no wall is wanted.
+ const eaves=(b,l,r)=>{const o=b.joinery.roof;if(!o||!isLong(o.kind)||roofLevel(b.joinery)!==l)return false;const [dx,dz]=dirs[(b.r+r)&3];return [-1.4,1.4].every(u=>roofOver(b,b.x+dx*1.5+dz*u,b.z+dz*1.5+dx*u)<lift*l+.2)}
+ const chambers=[]
+ for(const first of cells.values()){
+  if(first.of)continue
+  const c={cells:[first],gaps:0,open:0,walls:0,next:new Set()};first.of=c;chambers.push(c)
+  for(const o of c.cells){
+   const {b,l}=o,take=q=>{if(q&&!q.of){q.of=c;c.cells.push(q)}}
+   if(!o.roofed)c.open++
+   // Up and down wherever there is no floor between, or a stair through it.
+   if(l&&(b.joinery[floors[l-1]]?.kind==='stairs'||!b.joinery[floors[l-1]]))take(cell(b,l-1))
+   if(l<3&&(b.joinery[floors[l]]?.kind==='stairs'||!b.joinery[floors[l]]))take(cell(b,l+1))
+   for(let r=0;r<4;r++){const {part,next}=edge(b,l,r);if(!isWall(part?.kind))take(cell(next,l))}
+  }
+ }
+ for(const c of chambers)for(const {b,l} of c.cells)for(let r=0;r<4;r++){
+  const {part,next}=edge(b,l,r),q=cell(next,l)
+  if(isWall(part?.kind)){c.walls++;if(q&&q.of!==c&&!shuts(part.kind))c.next.add(q.of)}
+  else if(!q&&!eaves(b,l,r))c.gaps++
+ }
+ const closed=c=>!c.gaps&&!c.open,seen=new Set()
+ for(const start of chambers){
+  if(seen.has(start))continue
+  seen.add(start);const set=[start]
+  if(closed(start))for(const c of set)for(const q of c.next)if(!seen.has(q)&&closed(q)){seen.add(q);set.push(q)}
+  const inside=new Set(set.flatMap(c=>c.cells)),list=[...new Set(set.flatMap(c=>c.cells.filter(q=>!q.l).map(q=>q.b)))]
+  // What is open on more sides than it is closed, next to a house, is its verandah.
+  const gaps=set.reduce((n,c)=>n+c.gaps,0),open=set.reduce((n,c)=>n+c.open,0)
+  if(!list.length||gaps>set.reduce((n,c)=>n+c.walls,0)*.5&&[...start.next].some(closed)||!start.walls)continue
+  const doors=[],lofts=[...inside].filter(q=>q.l&&q.b.joinery[floors[q.l-1]]).length
+  for(const b of list)for(let r=0;r<4;r++){
+   const {part,next}=edge(b,0,r),k=part?.kind,[dx,dz]=dirs[(b.r+r)&3]
+   if(k!=='door'&&k!=='arch'||inside.has(cell(next,0)))continue
+   const o={x:b.x+dx*2.15,z:b.z+dz*2.15},deck=builds.find(q=>q.kind==='deck'&&q.done&&q!==b&&abs(q.x-o.x)<1.5&&abs(q.z-o.z)<1.5&&abs(q.y-b.y)<.9)
+   doors.push({b,r,x:o.x,z:o.z,in:{x:b.x+dx*.7,z:b.z+dz*.7},a:atan2(dx,dz),ok:!!deck||!ground||abs(ground(o.x,o.z)-b.y)<1.15})
   }
   doors.sort((a,b)=>b.ok-a.ok)
-  const things=list.flatMap(b=>(b.furniture||[]).map(f=>({...f,y:b.y}))),kinds=new Set(things.map(f=>f.kind)),n=k=>things.filter(f=>f.kind===k).length
+  const things=list.flatMap(b=>[...(b.furniture||[]).map(f=>({...f,y:b.y})),...(b.upper||[]).map(f=>({...f,y:b.y+lift*f.l}))]),kinds=new Set(things.map(f=>f.kind)),n=k=>things.filter(f=>f.kind===k).length
   const id=-min(...list.map(b=>b.id)),x=list.reduce((s,b)=>s+b.x,0)/list.length,z=list.reduce((s,b)=>s+b.z,0)/list.length
   const ready=!gaps&&!open&&doors.some(d=>d.ok),beds=min(list.length*2+lofts,things.reduce((s,f)=>s+(sleeps[f.kind]||0),0)),wetness=list.some(b=>wet(b.x,b.z)||dirs.some(([dx,dz])=>wet(b.x+dx*8,b.z+dz*8)))
   const as=Object.keys(uses).find(k=>{const u=uses[k];return u.from.some(f=>kinds.has(f))&&(!u.water||wetness)&&(!u.seats||things.filter(f=>seats.includes(f.kind)).length>=u.seats)})
   const u=uses[as],comfort=min(12,[...kinds].reduce((s,k)=>s+(furniture[k]?.comfort||0),0))
   const xs=list.map(b=>b.x),zs=list.map(b=>b.z)
-  out.push({id,kind:'room',as:as||(beds?'cottage':''),name:u?.name||(beds?(list.length>4?'House':'Cottage'):'Empty house'),bays:list,gaps,open,doors,things,ready,done:ready&&!!(beds||u),x,z,y:start.y,r:0,
+  out.push({id,kind:'room',as:as||(beds?'cottage':''),name:u?.name||(beds?(list.length>4?'House':'Cottage'):'Empty house'),bays:list,gaps,open,doors,things,ready,done:ready&&!!(beds||u),x,z,y:list[0].y,r:0,
    w:max(...xs)-min(...xs)+3,d:max(...zs)-min(...zs)+3,beds,comfort,role:{group:u?.group||'home',beds,job:u?.job,jobs:u?.jobs||0,comfort:round(comfort/3)+(u?.comfort||0)}})
  }
  return out

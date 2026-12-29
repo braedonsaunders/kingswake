@@ -157,11 +157,12 @@ test('all panel meshes remain in their individual socket with shared, finite geo
  for(const [kind,[,group]]of Object.entries(panels)){
   for(let r=0;r<4;r++){
    const slot=group==='edge'?'e0'+r:group
-   const part={kind,r,drop:5,mat:group==='roof'?'slate':'stone'}
-   const a=panelModel(slot,part),b=panelModel(slot,part)
-   const bounds=new Box3().setFromObject(a)
-   assert.ok(Math.max(bounds.max.x,-bounds.min.x,bounds.max.z,-bounds.min.z)<=1.5,kind)
-   assert.ok(a.children.length&&a.children.length<=4)
+   const part={kind,r,drop:5,n:4,mat:group==='roof'?'slate':'stone'}
+   const bay=deck({joinery:{[slot]:part}}),a=panelModel(bay,slot),b=panelModel(bay,slot)
+   const bounds=new Box3().setFromObject(a),far=Math.max(bounds.max.x,-bounds.min.x,bounds.max.z,-bounds.min.z)
+   // Walls stand on the line between two bays. Only steps, a bay window and a stack go out beyond it.
+   assert.ok(far<=(kind==='steps'?2.85:kind==='bay'||kind==='hearth'?2.75:1.85),kind+' '+far)
+   assert.ok(a.children.length&&a.children.length<=9)
    a.children.forEach((m,i)=>{
     assert.equal(m.geometry,b.children[i].geometry)
     for(const v of Object.values(m.geometry.attributes))assert.ok(v.array.every(Number.isFinite))
@@ -172,7 +173,7 @@ test('all panel meshes remain in their individual socket with shared, finite geo
   const root=structure(deck({joinery:{e00:{kind,open,mat:'timber'}},joinRev:2}))
   assert.equal(root.userData.joinRev,2)
   root.updateMatrixWorld()
-  const ray=new Raycaster(new Vector3(.25,1.63,2),new Vector3(0,0,-1))
+  const ray=new Raycaster(new Vector3(.12,1.45,2),new Vector3(0,0,-1))
   assert.equal(ray.intersectObject(root).length>0,solid,kind)
   disposeBuild(root)
  }

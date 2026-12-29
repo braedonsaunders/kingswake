@@ -70,6 +70,7 @@ import {cardAction,tickCards} from './cards.js'
 import {justiceAction,justiceBlocked,strikeBody} from './justice.js'
 import {initWorkshop,workshopAction} from './workshop.js'
 import {joineryAction} from './joinery.js'
+import {refit} from '../shared/joinery.js'
 import {initKit,newItem} from '../shared/kit.js'
 import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents,afford} from '../shared/rules.js'
@@ -93,6 +94,7 @@ export class World{
   this.w.province.piles??=[]
   this.w.province.vehicles??={}
   if(saved)fillBalances(this.people,this.w.province)
+  refit(this.w.province.builds)
   initWorkshop(this)
   initRealm(this)
   this.earth=saved?.earth||[]

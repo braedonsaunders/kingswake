@@ -64,7 +64,11 @@ export function glazing({name,color=0xffffff,emissive=0,clear=false,quarries=[5.
 // be turned up together at dusk.
 let lit
 export const litGlass=()=>lit??=glazing({name:'Lit glass',color:0x6a675c,emissive:0xff9a3a,quarries:[9,6]})
+// Plain panes in a wooden sash. By day they only show the sky.
+let sash
+export const sashGlass=()=>sash??=glazing({name:'Sash glass',color:0x4f5a5c,emissive:0xff9a3a,quarries:[9,6]})
 export function candles(day,time){
  glassTime(time)
  if(lit)lit.emissiveIntensity=1.5*(1-.94*day)
+ if(sash)sash.emissiveIntensity=1.5*Math.max(0,1-1.12*day)
 }

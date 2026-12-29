@@ -1,0 +1,137 @@
+import * as T from 'three'
+
+// A house laid bay by bay is hundreds of small models, and a pier is no better.
+// Whatever has stood untouched for a moment is laid together, twelve metres at a
+// time, with one mesh for each material and one for the shadow of them all. A bay
+// that is being worked on steps out of it and is drawn by itself again.
+const size=12,near=48,rest=1500
+const hidden=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,name:'Shadow of a house'})
+const solid=m=>m.isMesh&&!m.isInstancedMesh&&!m.isBatchedMesh&&!m.isSkinnedMesh&&!Array.isArray(m.material)&&!m.userData.burning&&m.geometry?.attributes.color?.itemSize===3&&m.geometry.attributes.uv
+export function panelField(scene){
+ const cells=new Map(),home=new Map()
+ let limit=Infinity
+ function add(id,obj,now){
+  const {x,z}=obj.position,i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
+  let c=cells.get(key)
+  if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,due:0,dirty:false})
+  obj.updateMatrixWorld(true)
+  const parts=[],live=new T.Group()
+  obj.traverse(m=>{
+   if(m===obj||!m.isMesh)return
+   if(!solid(m)){live.userData.any=true;return}
+   let band=0;for(let p=m;p&&p!==obj;p=p.parent)if(p.userData.band!==undefined){band=p.userData.band;break}
+   parts.push({m,band})
+  })
+  // Fires and loose goods are never laid in with the rest.
+  if(live.userData.any){
+   const list=[];obj.traverse(m=>{if(m!==obj&&m.isMesh&&!solid(m)&&!list.some(q=>q.has(m)))list.push(new Set([m]))})
+   for(const [m] of list){const at=m.matrixWorld.clone();m.removeFromParent();at.decompose(m.position,m.quaternion,m.scale);live.add(m)}
+   scene.add(live)
+  }
+  c.bays.set(id,{obj,parts,live:live.userData.any?live:null,baked:false});home.set(id,c)
+  scene.add(obj);c.dirty=true;c.due=now+rest
+ }
+ // Take a bay out of the drawing without laying the rest again.
+ function strike(c,id,back){
+  for(const q of c.meshes){
+   const list=q.spans.get(id);if(!list)continue
+   const index=q.mesh.geometry.index
+   for(const [start,count] of list){if(back)index.array.set(q.index.subarray(start,start+count),start);else index.array.fill(0,start,start+count);index.addUpdateRange(start,count)}
+   index.needsUpdate=true
+  }
+ }
+ function remove(id,now){
+  const c=home.get(id);if(!c)return
+  const o=c.bays.get(id);if(o.baked&&!o.out)strike(c,id)
+  o.obj.removeFromParent();if(o.live){o.live.traverse(m=>{if(m.userData.localGeometry)m.geometry.dispose()});o.live.removeFromParent()}
+  c.bays.delete(id);home.delete(id);c.dirty=true;c.due=now+rest
+ }
+ function clear(c){for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
+ function bake(c){
+  const lots=new Map()
+  for(const [id,o] of c.bays)for(const {m,band} of o.parts){if(!lots.has(m.material))lots.set(m.material,[]);lots.get(m.material).push({m,band,id})}
+  clear(c);c.dirty=false
+  if(!c.bays.size){for(const [k,v] of cells)if(v===c)cells.delete(k);return}
+  c.group=new T.Group();c.group.position.set(c.x,0,c.z);c.group.name='House cell'
+  const cast=[]
+  for(const [material,list] of lots){
+   list.sort((a,b)=>a.band-b.band)
+   const q=merge(list,c);q.fine=!!material.userData.fine
+   q.mesh=new T.Mesh(q.geometry,material);q.mesh.receiveShadow=true;q.mesh.raycast=()=>{};q.mesh.name='House · '+(material.name||'')
+   if(list.some(o=>o.m.castShadow)&&!q.fine)cast.push(...list.filter(o=>o.m.castShadow))
+   c.meshes.push(q);c.group.add(q.mesh)
+  }
+  if(cast.length){
+   cast.sort((a,b)=>a.band-b.band)
+   const q=merge(cast,c,true),mesh=q.mesh=new T.Mesh(q.geometry,hidden);q.shade=true
+   mesh.castShadow=true;mesh.raycast=()=>{};mesh.name='House · shade'
+   // Only the light sees it.
+   mesh.geometry.setDrawRange(0,0)
+   mesh.onBeforeShadow=()=>mesh.geometry.setDrawRange(0,q.seen??q.total);mesh.onAfterShadow=()=>mesh.geometry.setDrawRange(0,0)
+   c.meshes.push(q);c.group.add(mesh)
+  }
+  for(const o of c.bays.values()){o.baked=true;o.out=false;o.obj.removeFromParent()}
+  // Materials are laid at the same place for good.
+  c.group.updateMatrixWorld(true);c.group.traverse(m=>{m.matrixAutoUpdate=false});scene.add(c.group)
+  show(c)
+ }
+ function merge(list,c,bare){
+  let verts=0,total=0
+  for(const {m} of list){const g=m.geometry;verts+=g.attributes.position.count;total+=g.index?g.index.count:g.attributes.position.count}
+  const P=new Float32Array(verts*3),N=bare?null:new Int8Array(verts*4),U=bare?null:new Float32Array(verts*2),C=bare?null:new Uint16Array(verts*4),I=new Uint32Array(total)
+  const spans=new Map(),bands=[]
+  let v=0,n=0
+  for(const {m,band,id} of list){
+   const g=m.geometry,{position:p,normal,uv,color}=g.attributes,e=m.matrixWorld.elements,count=p.count,x0=e[12]-c.x,z0=e[14]-c.z
+   for(let i=0;i<count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=(v+i)*3
+    P[k]=e[0]*x+e[4]*y+e[8]*z+x0;P[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[k+2]=e[2]*x+e[6]*y+e[10]*z+z0
+    if(bare)continue
+    const a=normal.getX(i),b=normal.getY(i),d=normal.getZ(i),j=(v+i)*4
+    N[j]=127*(e[0]*a+e[4]*b+e[8]*d);N[j+1]=127*(e[1]*a+e[5]*b+e[9]*d);N[j+2]=127*(e[2]*a+e[6]*b+e[10]*d)
+    U[(v+i)*2]=uv.getX(i);U[(v+i)*2+1]=uv.getY(i)
+    C[j]=Math.min(65535,color.getX(i)*65535);C[j+1]=Math.min(65535,color.getY(i)*65535);C[j+2]=Math.min(65535,color.getZ(i)*65535);C[j+3]=65535
+   }
+   const start=n,ix=g.index
+   if(ix)for(let i=0;i<ix.count;i++)I[n++]=v+ix.getX(i);else for(let i=0;i<count;i++)I[n++]=v+i
+   v+=count
+   const last=spans.get(id);if(last){const q=last.at(-1);if(q[0]+q[1]===start)q[1]+=n-start;else last.push([start,n-start])}else spans.set(id,[[start,n-start]])
+   if(bands.at(-1)?.band===band)bands.at(-1).end=n;else bands.push({band,end:n})
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.BufferAttribute(P,3))
+  if(!bare){geometry.setAttribute('normal',new T.BufferAttribute(N,4,true));geometry.setAttribute('uv',new T.BufferAttribute(U,2));geometry.setAttribute('color',new T.BufferAttribute(C,4,true))}
+  geometry.setIndex(new T.BufferAttribute(I,1).setUsage(T.DynamicDrawUsage));geometry.computeBoundingSphere()
+  return {geometry,index:I.slice(),spans,bands,total}
+ }
+ function show(c){
+  for(const q of c.meshes){
+   let end=q.total;if(limit<Infinity){end=0;for(const b of q.bands)if(b.band<=limit)end=b.end}
+   if(q.shade)q.seen=q.total;else q.mesh.geometry.setDrawRange(0,end)
+  }
+ }
+ // Draw nothing above this storey until it is called again without one.
+ function cut(band=Infinity){if(band===limit)return;limit=band;for(const c of cells.values())show(c)}
+ // Let one bay be handled by itself, or put it back.
+ let out=null
+ function hold(id){
+  if(out===id)return;const old=out;out=id??null
+  for(const [k,back] of [[old,true],[id,false]]){
+   const c=home.get(k),o=c?.bays.get(k);if(!o?.baked||!!o.out===!back)continue
+   o.out=!back;strike(c,k,back);if(back)o.obj.removeFromParent();else scene.add(o.obj)
+  }
+ }
+ const eye=new T.Vector3()
+ function update(camera,now){
+  eye.setFromMatrixPosition(camera.matrixWorld)
+  let next=null,best=Infinity
+  for(const c of cells.values()){
+   const d=Math.hypot(c.x-eye.x,c.z-eye.z)
+   for(const q of c.meshes)if(q.fine)q.mesh.visible=d<near
+   if(c.dirty&&now>c.due&&d<best&&![...c.bays.keys()].includes(out)){best=d;next=c}
+  }
+  // One stretch at a time, so that nobody sees the work.
+  if(next)bake(next)
+ }
+ return {add,remove,update,cut,hold,has:id=>home.has(id),cells}
+}

@@ -15,7 +15,8 @@ import {canBuild,materials,have,give,pay,gather,emptyGoods,spillChest} from './g
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
 import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
-import {footing,doorway,tieFloor} from '../shared/foundation.js'
+import {footing,doorway,tieFloor,grading} from '../shared/foundation.js'
+import {refit} from '../shared/joinery.js'
 import {nearestLadder,mount} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove,aimGrove,bulk} from '../shared/grove.js'
@@ -35,6 +36,7 @@ import {leaveSkiff,rideSkiff} from './skiffs.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {clearSpot,wedged} from '../shared/unstuck.js'
 
+const atlasFull=(chart,e)=>chart.map.get(Math.floor(e.x/16)+Math.floor(e.z/16)*16384)?.length>440
 const hinted=new WeakMap()
 // There is one map, and it is the lake. Somebody who is neither at sea, in a
 // yard nor on their feet is put ashore where their ship lies.
@@ -140,7 +142,7 @@ export function expedition(world,p,a){
    land.builds.unshift(b)
    return
   }
-  if(b.furniture?.length)return notify('Pack up your furnishings before dismantling')
+  if(b.furniture?.length||b.upper?.length)return notify('Pack up your furnishings before dismantling')
   const seat=b.kind==='camp'&&land.holds?.find(h=>h.id===b.id)
   if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
   if(b.herd)return notify('Empty the pen before taking it down.')
@@ -160,6 +162,7 @@ export function expedition(world,p,a){
   }else if(!give(to,refund))return notify('Make room for the building materials first.')
   if(seat){land.holds.splice(land.holds.indexOf(seat),1);delete land.hearths[b.id];world.emit({type:'hold',op:'gone',id:b.id})}
   land.builds.splice(index,1)
+  if(b.joinery)refit(land.builds,[b])
   for(const n of nearbyGrove(chart.source,b.x,b.z,13)){
    if(land.felled[n.id]!==-1||!inside(b,n,swath(b,n))||land.builds.some(o=>inside(o,n,swath(o,n))))continue
    if(b.regrow?.[n.id]>world.w.time)land.felled[n.id]=b.regrow[n.id]
@@ -186,6 +189,13 @@ export function expedition(world,p,a){
   if([...world.active.values()].some(u=>u.travel&&inside(b,u.travel,.4)))return notify('Leave space for your crew')
   const site=footing(b,chart,plans[b.kind])
   if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
+  if(site.cut){
+   const e=grading(b,site)
+   if(world.earth.length>=32768||atlasFull(chart,e))return notify('This ground has been dug over too often. Build a little to one side.')
+   chart.apply(e);world.earth.push(e)
+   world.emit({type:'earth',e,index:world.earth.length,id:p.id})
+   delete site.cut
+  }
   Object.assign(b,site)
   b.total=Object.values(b.cost).reduce((a,b)=>a+b,0)
   for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){

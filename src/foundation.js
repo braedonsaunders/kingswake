@@ -13,7 +13,7 @@ const real=typeof document!=='undefined'
 const timber=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · timber'}),masonry=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · stone'})
 if(real){oakFinish(timber);skin(masonry,'rubble',{unit:1.6,tone:[.52,.48,.42],bump:1.3})}
 const up=new T.Vector3(0,1,0)
-const gray=0x796e62,oak=0x704328,heart=0x482e20,bronze=0xa97c43
+const gray=0x9d9280,oak=0x704328,heart=0x482e20,bronze=0xa97c43
 function substructure(b){
  const {w,d}=plans[b.kind],h=w/2-.25,k=d/2-.25
  const out=[],stones=[],rng=seeded(131)

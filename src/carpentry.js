@@ -1,5 +1,6 @@
-import {snowOn} from './seasonView.js'
-import {edgeSlot, lift, paints} from '../shared/joinery.js';
+import {sheets} from './panelWork.js';
+import {Kit} from './panelKit.js';
+import {burning, blaze} from './flames.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skin } from './surfaces.js';
@@ -78,6 +79,9 @@ function stock(length, h, d) {
 const wood = new T.MeshStandardMaterial({ vertexColors: true, roughness: .84 });
 const metal = new T.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .65 });
 const bone = new T.MeshStandardMaterial({ vertexColors: true, roughness: .74 });
+// Pins are left out at a distance.
+const pins = metal.clone();
+pins.userData = { fine: true };
 class Workshop {
   batches = new Map();
   board = 0;
@@ -126,7 +130,7 @@ class Workshop {
   pin(x, y, z, r = .025, tint = brass, up = false) {
     const g = new T.CylinderGeometry(r, r, .014, 8);
     if (!up) g.rotateX(halfPi);
-    this.add(metal, g, tint, x, y, z);
+    this.add(pins, g, tint, x, y, z);
   }
 
   finish(kind) {
@@ -435,353 +439,49 @@ export function makePiece(kind, solid=false) {
   return masters.get(key).clone();
 }
 
-// Panel work uses the same mortised stock and grain as the original pier.
-// A bay reuses the same buffers as its neighbours even when rotated.
-
-const masonry = new T.MeshStandardMaterial({vertexColors:true, roughness:.94});
-const plaster = new T.MeshStandardMaterial({vertexColors:true, roughness:.97});
-const clay = new T.MeshStandardMaterial({vertexColors:true, roughness:.71, side:T.DoubleSide});
+// Panels are drawn once for every way they are cut, and every bay that has the
+// same one borrows it. See the pattern book in panelWork.js.
 const panelLibrary = new Map();
-const ochre=0xd49a56, ivory=0xeee0be, lap=0x563320;
-const blocks=[0xa79680,0xb1a696,0x91897f,0xafa99b,0xaca08d];
-const roofTiles={
-  shake:[0x994729,0xb35d36,0x99452e,0xab5130,0xb36241],
-  copper:[0x328682,0x377974,0x459087,0x417a77,0x478f82],
-  slate:[0x425267,0x516176,0x53677a,0x455769,0x38485d]
-};
-
-class Joiner extends Workshop {
-  constructor(tint){
-    super();
-    [this.paint,this.gold]=paints[tint].slice(1);
+function drawn(sheet) {
+  let model = panelLibrary.get(sheet.key);
+  if (!model) {
+    const kit = new Kit();
+    sheet.draw(kit);
+    panelLibrary.set(sheet.key, model = kit.finish());
   }
-  block(x,y,z,w,h,d,c,material=masonry){
-    const g=new T.BoxGeometry(w,h,d).toNonIndexed();
-    const {position:p,uv}=g.attributes;
-    const phase=++this.board*.38197;
-    for(let i=0;i<p.count;i++)uv.setXY(i,phase+(p.getX(i)+p.getZ(i))*.66,p.getY(i)*.66+phase*.83);
-    this.add(material,g,c,x,y,z);
-  }
-  // A textured trapezoid with a real lip, used for cut hip shingles.
-  tile(a,b,c,d,tint,r){
-    const lip=.031;
-    const bottom=p=>[p[0],p[1]-lip,p[2]];
-    const g=new T.BufferGeometry();
-    const vertices=[a,b,c,c,d,a,a,bottom(a),b,bottom(a),bottom(b),b];
-    g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(vertices.flatMap(p=>[p[0]*.6,p[2]*.6]),2));
-    g.computeVertexNormals();
-    this.add(clay,g.rotateY(r*halfPi),tint,0,0,0);
-  }
-  crest(x,y,z,r=.125){
-    this.bar(x,y,z,r,r,.026,this.gold,Math.PI/4);
-    this.bar(x,y,z+.016,r*.72,r*.72,.022,this.paint,Math.PI/4);
-    this.pin(x,y,z+.034,r*.118);
-  }
-  post(x,z,h){
-    this.upright(x,z,0,h,.19,heart);
-    for(const y of [.13,h-.18]){
-      this.bar(x,y,z,.215,.145,.217,this.paint);
-      this.bar(x,y+.072,z,.225,.025,.224,this.gold);
-    }
-    this.bar(x,h-.038,z,.24,.074,.24,oak);
-  }
-}
-
-function infill(s,mat,left,right,bottom,top){
-  const w=right-left,h=top-bottom,x=(left+right)/2,y=(bottom+top)/2,z=1.36;
-  if(mat==='stone'){
-    const rows=Math.max(1,Math.round(h/.244)),dy=h/rows;
-    s.block(x,y,z,w,h,.14,0x524739);
-    for(let j=0;j<rows;j++){
-      const n=Math.max(1,Math.round(w/.49));
-      for(let i=0;i<n+(j%2);i++){
-        const a=Math.max(0,i-(j%2)*.5),b=Math.min(n,i+1-(j%2)*.5);
-        s.block(left+(a+b)*.5*w/n,bottom+dy*(j+.5),z,(b-a)*w/n-.012,dy-.013,
-          .188+.006*((i+j)%3),blocks[(i*7+j*3+Math.floor(j/2))%5]);
-      }
-    }
-  }else if(mat==='lime'){
-    s.block(x,y,z,w,h,.14,ivory,plaster);
-  }else{
-    const n=Math.max(1,Math.ceil(w/.179));
-    s.block(x,y,z,w,h,.085,tar);
-    for(let i=0;i<n;i++)s.upright(left+(i+.5)*w/n,z,bottom,top,w/n-.006,pine[(i*7+2)%5],.135);
-  }
-  if(w>.34&&h>.5&&mat!=='stone'){
-    const scale=left<0?1:-1;
-    for(const side of sides)s.brace(x-scale*(w/2-.045),bottom+.03,x+scale*(w/2-.045),top-.03,z+side*.083,.095,.044,oak);
-  }
-}
-
-function wallPanel(s,part){
-  const {kind,mat}=part;
-  if(kind==='ladder'){
-    for(const sign of sides){
-      const x=.659*sign;
-      s.upright(x,1.42,-part.drop,1.06,.102,heart);
-      for(const y of [.1,.84,1.023]){
-        s.bar(x,y,1.42,.125,.081,.127,s.paint);
-        s.bar(x,y+.042,1.42,.133,.018,.129,s.gold);
-      }
-      for(let y=-.16;y>-part.drop;y-=1.6){
-        s.band(x,y,1.42,.125,.092,.121);
-        s.pin(x,y,1.486,.023);
-      }
-    }
-    for(let y=-.24;y>-part.drop;y-=.28)s.bar(0,y,1.422,1.345,.071,.086,honey);
-    return;
-  }
-  const rail=kind==='rail',door=kind==='door'||kind==='arch';
-  const height=rail?1.01:lift;
-  const front=1.36;
-  for(const sign of sides)s.post(sign*1.37,front,height);
-  s.bar(0,height-.065,front,2.71,.13,.218,heart);
-  s.bar(0,height-.154,front,2.62,.061,.242,s.paint);
-  s.bar(0,height-.19,front,2.62,.016,.24,s.gold);
-  if(rail){
-    if(mat==='stone'||mat==='lime')infill(s,mat,-1.29,1.29,.01,.84);
-    else for(const sign of sides){
-      s.brace(-1.22,.13,1.22,.84,front+sign*.036,.092,.075,sign===1?oak:s.paint);
-      for(let i=1;i<=3;i++)s.upright(sign*i*.32,front,.14,.82,.037,honey);
-    }
-    s.bar(0,.095,front,2.65,.16,.175,heart);
-    return;
-  }
-  if(!door)s.bar(0,.098,front,2.64,.185,.21,heart);
-  if(kind==='wall'){
-    for(const sign of sides)infill(s,mat,sign===1?.06:-1.29,sign===1?1.29:-.06,.167,2.57);
-    s.upright(0,front,.13,2.57,.13,heart,.218);
-    s.bar(0,.84,front,2.62,.102,.226,s.paint);
-    s.crest(0,.84,1.454,.133);
-    return;
-  }
-  const gap=door?.74:.88;
-  for(const side of sides){
-    const l=side<0?-1.29:gap+.052;
-    infill(s,mat,l,l+1.29-gap-.052,door?.01:.14,2.56);
-    s.upright(side*gap,front,.01,2.53,.107,heart,.215);
-    for(const y of [.19,2.12])s.bar(side*gap,y,front,.151,.092,.24,s.paint);
-  }
-  infill(s,mat,-gap,gap,2.22,2.56);
-  s.bar(0,2.227,front,2*gap+.28,.134,.227,s.paint);
-  s.bar(0,2.295,front,2*gap+.31,.023,.244,s.gold);
-  s.crest(0,2.25,1.456,.171);
-  if(!door){
-    infill(s,mat,-gap,gap,.16,.845);
-    s.bar(0,.844,1.34,2.05,.123,.308,s.paint);
-    s.bar(0,.898,1.332,2.076,.031,.31,honey);
-    for(let i=-1;i<=1;i++){
-      const x=i*.414;
-      s.upright(x,front,.9,2.18,.047,i?s.paint:heart,.095);
-      for(const sign of sides)s.brace(x,1.74,x+sign*.2,1.99,front,.038,.054,honey);
-    }
-    s.bar(0,1.99,front,1.7,.052,.086,heart);
-    for(const sign of sides){
-      const x=sign*1.105;
-      for(const shift of [-.096,0,.096])s.upright(x+shift,1.463,.933,2.13,.09,s.paint,.039);
-      for(const y of [1.045,2.025]){
-        s.band(x,y,1.485,.31,.049,.011);
-        s.pin(x,y,1.492,.017);
-      }
-    }
-  }else{
-    for(const sign of sides)s.brace(.681*sign,1.89,.472*sign,2.17,front,.076,.14,oak);
-    if(kind==='arch')return;
-    // Sliding leaves stack over the outside cheeks, clear of both rooms.
-    for(const sign of sides){
-      const center=sign*(part.open?.985:.342),z=part.open?1.413:1.36;
-      for(let i=-2;i<=2;i++)s.upright(center+i*.135,z,.019,2.161,.132,s.paint,.069);
-      for(const face of sides){
-        const a=z+face*.04;
-        for(const y of [.27,1.8])s.band(center,y,a,.648,.081,.018);
-        s.brace(center-sign*.303,.34,center+sign*.303,1.75,a,.063,.022,oak);
-        for(const y of [.27,1.8])for(const i of [-1,0,1])s.pin(center+i*.264,y,a+face*.013,.017,s.gold);
-        const x=center-sign*.243;
-        s.band(x,1.06,a,.104,.189,.024,tar);
-        const pull=new T.TorusGeometry(.051,.012,5,12);
-        s.add(metal,pull,s.gold,x,1.04,z+face*.069);
-        s.pin(x,1.091,z+face*.076,.024,s.gold);
-      }
-    }
-  }
-}
-
-function loftPanel(s,part){
-  const flight=part.kind==='stairs';
-  for(const sign of sides){
-    for(const v of sides)s.post(sign*1.37,v*1.37,lift);
-    s.bar(0,lift-.148,sign*1.35,2.8,.117,.19,heart);
-    s.bar(sign*1.35,lift-.148,0,2.8,.117,.19,heart,0,true);
-  }
-  for(let i=0;i<15;i++){
-    const narrow=flight&&i<11;
-    s.bar(narrow?.71:0,lift-.047,-1.4+i*.2,narrow?1.578:2.99,.094,.195,pine[(i*3)%5]);
-  }
-  if(!flight)return;
-  for(let i=0;i<10;i++){
-    const y=.25*(i+1),z=-1.14+.2*i;
-    s.bar(-.697,y-.042,z,1.219,.084,.207,pine[(i+2)%5]);
-    s.bar(-.697,y-.152,z-.057,1.16,.195,.044,heart);
-    s.bar(-.697,y-.032,z-.099,1.225,.044,.035,s.gold);
-  }
-  for(const x of [-1.174,-.21])s.brace(-1.16,.029,.817,2.5,x,.16,.09,heart,true);
-  for(const i of [2,4,6,8,9]){
-    const z=-1.14+.2*i;
-    s.upright(-.08,z,.25*i,.25*(i+1)+.88,.064,s.paint);
-  }
-  s.brace(-.729,1.646,.756,3.503,-.08,.102,.105,oak,true);
-  s.bar(-.08,3.58,-.116,1.83,.087,.098,s.paint,0,true);
-  for(let i=1;i<7;i++)s.upright(-.08,-1+i*.25,lift,3.58,.044,oak);
-  s.bar(-.08,lift-.094,-.116,1.83,.129,.116,heart,0,true);
-  for(const z of [-.73,.745]){
-    s.upright(-.08,z,z<0?.5:2.38,3.66,.107,heart);
-    s.bar(-.08,3.67,z,.138,.075,.138,s.gold);
-  }
-}
-
-function trimPanel(s){
-  // Rebated fascia and brass corner keys stay visible even on an open deck.
-  for(const side of sides)for(const along of [true,false]){
-    const x=along?side*1.464:0,z=along?0:side*1.464;
-    const span=along?2.85:2.999;
-    s.bar(x,-.127,z,span,.16,.068,s.paint,0,along);
-    s.bar(x,-.192,z,span,.019,.07,s.gold,0,along);
-    for(const n of [-1,1]){
-      s.bar(along?side*1.337:n*1.196,.018,along?n*1.196:side*1.337,.28,.021,.031,s.gold,0,along);
-    }
-  }
-}
-
-function floorPanel(s,kind){
-  if(kind==='flag'){
-    for(let i=0;i<6;i++)for(let k=0;k<6;k++){
-      s.block(-1.25+i*.5,-.015,-1.25+k*.5,.487,.068,.487,blocks[(i*3+k+Math.floor(k/2))%5]);
-    }
-  }else if(kind==='pine'){
-    for(let i=0;i<12;i++)s.bar(0,-.017,-1.375+.25*i,2.99,.071,.247,pine[(i*2+3)%5]);
-  }else{
-    for(let i=0;i<4;i++)for(let k=0;k<4;k++)for(let j=-1;j<=1;j++){
-      const across=(i+k)%2===1;
-      s.bar((i-1.5)*.666+(across?j*.22:0),-.017,(k-1.5)*.666+(across?0:j*.22),
-        .661,.073,.217,[ochre,oak,honey][j+1],0,across);
-    }
-    for(const side of sides){
-      s.bar(side*1.412,-.017,0,2.999,.079,.156,heart,0,true);
-      s.bar(0,-.017,side*1.412,2.658,.079,.156,heart);
-      s.bar(side*1.381,.024,0,2.76,.009,.019,s.gold,0,true);
-      s.bar(0,.024,side*1.381,2.76,.009,.019,s.gold);
-    }
-  }
-}
-
-// Lay actual lapped courses on each slope. Hip courses shorten toward the
-// ridge, with the end shakes cut to the hip instead of intersecting it.
-function roofPanel(s,{kind,mat}){
-  const hip=kind==='hip',shed=kind==='shed';
-  const rise=hip?1.64:shed?1.14:1.32,run=shed?2.98:1.49;
-  const base=lift+.09,tiles=roofTiles[mat],rows=shed?12:8;
-  for(const side of sides){
-    for(const v of sides)s.post(side*1.37,v*1.37,lift);
-    for(const along of [false,true]){
-      const edge=side*1.37;
-      s.bar(along?edge:0,lift-.036,along?0:edge,2.96,.142,.18,s.paint,0,along);
-      s.bar(along?edge:0,lift+.024,along?0:edge,2.977,.025,.213,s.gold,0,along);
-      for(const a of sides)s.brace(a*1.37,2.16,a*.829,2.709,edge,.112,.146,oak,along);
-    }
-  }
-  for(const r of hip?[0,1,2,3]:shed?[0]:[1,3]){
-    for(let i=0;i<rows;i++){
-      const f=i/rows,t=(i+1)/rows;
-      const width=hip?1-f:1,n=Math.max(1,Math.ceil(width*10));
-      const a=1.49-f*run,b=1.49-t*run;
-      const y=base+f*rise,h=base+t*rise-.015;
-      const rowWidth=hip?a:1.49,topWidth=hip?b:1.49;
-      for(let j=0;j<n+(i%2);j++){
-        const l=2*Math.max(0,j-i%2*.5)/n-1,u=2*Math.min(n,j+1-i%2*.5)/n-1;
-        const dy=((i*13+j*17)%7)*.001;
-        s.tile([l*rowWidth,y+dy,a],[u*rowWidth,y+dy,a],[u*topWidth,h+dy,b],[l*topWidth,h+dy,b],tiles[(i*3+j*7+r)%5],r);
-      }
-    }
-  }
-  if(hip){
-    for(const x of sides)for(const z of sides){
-      const g=stock(2.56,.092,.095).rotateZ(Math.atan2(rise,2.08)).rotateY(Math.atan2(z,-x));
-      s.add(wood,g,heart,.736*x,base+rise/2,.736*z);
-    }
-    s.add(metal,new T.SphereGeometry(.105,10,6),s.gold,0,base+rise+.075,0);
-    s.add(metal,new T.ConeGeometry(.059,.331,8),s.gold,0,base+rise+.26,0);
-    return;
-  }
-  const slope=Math.atan2(rise,run);
-  for(const sign of sides){
-    const edge=sign*1.377;
-    for(let i=0;i<16;i++){
-      const x=(i-7.5)*.181,top=base+rise*(1-(shed?x+1.49:Math.abs(x))/run);
-      s.upright(shed?edge:x,shed?x:edge,lift,top-.071,shed?.158:.18,i%3?pine[2]:pine[0],shed?.18:.158);
-    }
-    for(const v of shed?[1]:sides){
-      const p=shed?0:v*.713;
-      s.bar(shed?edge:p,base+rise/2-.04,shed?p:edge,Math.hypot(run,rise)-.12,.108,.161,heart,-v*slope,shed);
-      s.bar(shed?edge:p,base+rise/2+.022,shed?p:edge,Math.hypot(run,rise)-.12,.064,.178,s.gold,-v*slope,shed);
-    }
-    if(!shed){
-      s.upright(0,edge,lift,base+rise,.11,s.paint,.205);
-      for(const v of sides)s.brace(0,lift,v*.76,lift+.615,edge,.091,.181,heart);
-      s.bar(0,lift+.55,edge,.353,.353,.22,s.gold,Math.PI/4);
-      s.bar(0,lift+.55,edge,.275,.275,.229,s.paint,Math.PI/4);
-    }
-  }
-  if(shed)infillBack(s,base+rise);
-  s.bar(0,base+rise+.031,shed?-1.405:0,2.981,.096,.173,heart,0,!shed);
-  s.bar(0,base+rise+.082,shed?-1.405:0,2.99,.029,.098,s.gold,0,!shed);
-}
-function infillBack(s,h){
-  for(let i=-7;i<=7;i++)s.upright(i*.188,-1.37,lift,h-.059,.186,pine[(i+7)%5],.123);
-  s.bar(0,(h+lift)/2,-1.378,2.862,.111,.176,s.paint);
-}
-
-export function panelModel(slot,part,tint='sound',raised=false){
-  if(!wood.map)oakFinish(wood);
-  if(!clay.map){
-    if(real){
-      skin(clay,'plaster',{unit:2,tone:[.78,.72,.66],bump:1.2});
-      skin(plaster,'plaster',{unit:2,tone:[.84,.82,.78],own:.1});
-      skin(masonry,'cottage',{unit:2.2,tone:[.58,.52,.44],bump:1.2});
-    }else clay.map=plaster.map=woodGrain();
-  }
-  const key=[part.kind,part.mat,part.drop,!!part.open,tint].join(':');
-  if(!panelLibrary.has(key)){
-    const s=new Joiner(tint);
-    if(edgeSlot(slot))wallPanel(s,part);
-    else if(slot==='loft')loftPanel(s,part);
-    else if(slot==='roof')roofPanel(s,part);
-    else if(slot==='floor')floorPanel(s,part.kind);
-    else if(slot==='trim')trimPanel(s);
-    const panel=s.finish('deck');
-    if(slot==='roof'||part.kind==='trestle'||part.kind==='deck')panel.traverse(m=>{
-      if(!m.isMesh)return;
-      const original=m.material;
-      m.material=original.clone();
-      m.material.onBeforeCompile=original.onBeforeCompile;
-      snowOn(m.material);
-    });
-    panelLibrary.set(key,panel);
-  }
-  const model=panelLibrary.get(key).clone();
-  model.name=part.kind;
-  model.userData.socket=slot;
-  model.rotation.y=(edgeSlot(slot)?Number(slot[2]):part.r||0)*halfPi;
-  model.position.y=(slot==='roof'&&raised||edgeSlot(slot)&&slot[1]==='1')?lift:0;
   return model;
 }
-export function fitPanels(root,b){
-  root.userData.joinRev=b.joinRev||0;
-  if(b.kind!=='deck')return;
-  root.userData.deckId=b.id;
-  const j=b.joinery;
-  if(!j)return;
-  for(const slot of Object.keys(j)){
-    root.add(panelModel(slot,j[slot],j.trim?.paint,!!j.loft));
+// Whatever burns: the fire in a hearth with its smoke, and a verandah lantern.
+function alight({ fire, lamp }) {
+  if (lamp) return [['wick', 0, -.68, 0, .05, .1], ['halo', 0, -.75, 0, 4.4]];
+  const back = fire.flip ? -1 : 1, z = 1.5 - back * (fire.t + .27);
+  const list = blaze(0, .4, z, .5, .42, { n: 4, depth: .4, sparks: false, halo: 4.6 });
+  if (fire.stack) list.push(['smoke', 0, fire.stack + .2, 1.5 + back * (fire.t + .37), .3, 1]);
+  return list;
+}
+function modelOf(sheet, cold) {
+  const model = drawn(sheet).clone();
+  model.name = sheet.slot;
+  model.userData.socket = sheet.slot === 'post' ? undefined : sheet.slot;
+  model.userData.band = sheet.band;
+  model.rotation.y = sheet.turn * halfPi;
+  model.position.y = sheet.y;
+  if (real && !cold && (sheet.fire || sheet.lamp)) {
+    const light = burning(alight(sheet));
+    light.userData.localGeometry = true;
+    model.add(light);
   }
+  return model;
+}
+// One panel of a bay, or of a bay as it would be with something changed. A cold
+// one has no fire in it.
+export function panelModel(b, slot, cold) {
+  const sheet = sheets(b).find(q => q.slot === slot);
+  return sheet ? modelOf(sheet, cold) : new T.Group();
+}
+export function fitPanels(root, b) {
+  root.userData.joinRev = b.joinRev || 0;
+  if (b.kind !== 'deck') return;
+  root.userData.deckId = b.id;
+  for (const sheet of sheets(b)) root.add(modelOf(sheet));
 }

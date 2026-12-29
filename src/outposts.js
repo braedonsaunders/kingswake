@@ -6,6 +6,7 @@ import {houseSurvey} from './joinery.js'
 import * as T from 'three'
 import {structure,construction,disposeBuild} from './foundation.js'
 import {gauge} from './earthworks.js'
+import {panelField} from './panelField.js'
 import {plans,inside,distance,size} from '../shared/rules.js'
 import {footing,tieFloor,gridBay} from '../shared/foundation.js'
 import {outpostError} from '../shared/lakeside.js'
@@ -13,7 +14,7 @@ import {nearbyGrove} from '../shared/grove.js'
 import {moorage,gapOf,swath,isPier} from '../shared/works.js'
 
 export function makeOutposts(scene,chart){
- const entries=new Map(),measure=gauge(scene,chart)
+ const entries=new Map(),measure=gauge(scene,chart),field=panelField(scene),fits=new Map()
  const ray=new T.Raycaster(),point=new T.Vector3()
  const cursor=new T.Group(),holo=buildGhost()
  const front=new T.Mesh(new T.ConeGeometry(.32,.91,3),new T.MeshBasicMaterial({color:0xffe9ac,depthTest:false,transparent:true}))
@@ -67,18 +68,18 @@ export function makeOutposts(scene,chart){
   camera.updateMatrixWorld()
   if(s.house&&!s.house.base){
    cursor.visible=doomed.visible=shoals.visible=false;s.clears='';s.snapped=false
-   return houseSurvey(g,camera,scene)
+   return houseSurvey(g,camera,scene,field)
   }
   ray.setFromCamera(s.first?{x:0,y:0}:{x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
   let h=level
   const b={kind:s.kind,r:s.r,trestle:s.trestle,rise:s.rise,block:s.house?.kind==='block'}
   const grid=s.snap&&b.kind==='deck'
-  const next=s.pin||grid&&extension(town.builds,ray.ray,s.first?10:2*s.zoom)
+  const next=s.pin||grid&&extension(town.builds,ray.ray,s.first?15:2*s.zoom)
   s.snapped=!!next&&!s.pin
   if(next){
    b.x=next.x;b.z=next.z;if(!grid)tieFloor(b,town.builds,next.id??next.tie)
   }else if(s.first){
-   const at=groundAim(chart,ray.ray,Math.min(28,Math.max(8,Math.hypot(...size(b))+4)))
+   const at=groundAim(chart,ray.ray,Math.min(28,Math.max(grid?14:8,Math.hypot(...size(b))+4)))
    b.x=Math.round(at.x*2)/2;b.z=Math.round(at.z*2)/2
   }else for(let i=0;i<4;i++){
    ray.ray.at((h-camera.position.y)/ray.ray.direction.y,point)
@@ -143,16 +144,20 @@ export function makeOutposts(scene,chart){
    seen.add(b.id)
    let obj=entries.get(b.id)
    const custom=b.kind==='cottage'&&!!b.furniture
-   if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.custom!==custom){
-    if(obj)disposeBuild(obj)
+   // How its panels are cut depends on the bays around it as well.
+   if(b.fit&&fits.get(b.id)?.[0]!==b.fit)fits.set(b.id,[b.fit,JSON.stringify(b.fit)])
+   const cut=b.fit&&fits.get(b.id)[1]
+   if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.fit!==cut||obj.userData.custom!==custom){
+    if(obj){field.remove(b.id,g.clock*1000);disposeBuild(obj)}
     obj=structure(b,(x,z)=>chart.height(x,z))
     if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
     obj.userData.custom=custom
-    obj.userData.joinRev=b.joinRev||0
+    obj.userData.joinRev=b.joinRev||0;obj.userData.fit=cut
     if(!b.done)obj.userData.grow=construction(obj,b)
     obj.userData.done=b.done;obj.userData.level=b.level||0;obj.userData.stage=!!b.stage
     obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.r*Math.PI/2
-    scene.add(obj);entries.set(b.id,obj)
+    if(b.done&&b.kind==='deck')field.add(b.id,obj,g.clock*1000);else scene.add(obj)
+    entries.set(b.id,obj)
    }
    if(!b.done)obj.userData.grow(b.count/b.total)
    const lid=obj.userData.lid
@@ -164,7 +169,8 @@ export function makeOutposts(scene,chart){
     if(gap)lid.rotation.x=Math.abs(gap)<.002?target:target-gap*Math.exp(-12*dt)
    }
   }
-  for(const [id,obj]of entries)if(!seen.has(id)){disposeBuild(obj);entries.delete(id)}
+  for(const [id,obj]of entries)if(!seen.has(id)){field.remove(id,g.clock*1000);disposeBuild(obj);entries.delete(id);fits.delete(id)}
+  field.update(camera,g.clock*1000)
  }
  return {update,inspect}
 }

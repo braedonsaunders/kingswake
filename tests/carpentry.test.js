@@ -93,7 +93,7 @@ test('posts, openings, boards and solid rails track the four Three.js quarter tu
 test('meshes stay within their plans, share buffers and allow independent blueprint materials', () => {
   for (const [kind, { w, d }] of Object.entries(pieces)) {
     const group = makePiece(kind), other = makePiece(kind);
-    assert.ok(group.isGroup && group.children.length > 0 && group.children.length <= 3);
+    assert.ok(group.isGroup && group.children.length > 0 && group.children.length <= 4);
     const { min, max } = new Box3().setFromObject(group);
     assert.ok(min.x >= -w / 2 && max.x <= w / 2 && min.z >= -d / 2 && max.z <= d / 2, kind);
     assert.ok(min.y <= -4.6 && max.y >= 0);

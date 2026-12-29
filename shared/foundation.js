@@ -1,5 +1,6 @@
 import {homes, homeFloor} from './homes.js'
 import {pieces,survey,pieceFloor} from './carpentry.js'
+import {stepsFloor} from './joinery.js'
 import {works,isWork,lie,moorage,jettyCost,wharfFloor,onStaging,isPier} from './works.js'
 
 // Coordinates in a plan's local frame. Front is positive Z. Matching quarter
@@ -24,6 +25,7 @@ export function floorAt(b,x,z,feet){
   return Math.abs(u)<=w/2+.02&&Math.abs(v)<=d/2+.02?b.y:-Infinity
  }
  if(b.stage&&onStaging(b.stage,x,z))return b.stage[4]
+ if(b.joinery)return Math.max(pieceFloor(b,x,z,feet),stepsFloor(b,x,z))
  return pieces[b.kind]?pieceFloor(b,x,z,feet):isPier(b.kind)?wharfFloor(b,x,z):homeFloor(b,x,z,feet)
 }
 function groundTop(b,t,w,d){
@@ -36,7 +38,10 @@ function groundTop(b,t,w,d){
 }
 // Both the price and the cut list are computed on the server. The client
 // sends only its intended rise and site, never a proposed cost or post depth.
-const buried="Ground above this floor. Dig here or raise the first foundation."
+const buried="The ground is too high here. Start with a higher foundation."
+// A floor laid into a bank cuts its own bed in it, up to this deep.
+export const deepest=1.25
+export const grading=(b,site)=>({x:b.x,z:b.z,y:Math.round((site.y+.6)*100)/100,r:2.9,level:Math.round((site.y-.3)*100)/100})
 export function footing(b,t,plan){
  const {w,d,cost}=plan
  if(b.kind==='wall')return {y:t.height(b.x,b.z),cost}
@@ -50,7 +55,7 @@ export function footing(b,t,plan){
    site.cost={wood:2,stone:3+Math.ceil(site.baseDepth*2)}
    if(site.baseDepth>6)site.error='Foundation deeper than 6 m. Use a trestle here.'
   }
-  if(tied&&y<high+.065)site.error=buried
+  if(tied&&y<high+.065)high-y<=deepest?site.cut=Math.round((high+.3-y)*100)/100:site.error=buried
   return site
  }
  if(works[b.kind]?.span){
@@ -82,8 +87,9 @@ export function footing(b,t,plan){
   length+=depth
  }
  const tallest=Math.max(...posts)
- const error=tied&&y<high+.065?buried:tallest>18?'Piles exceed 18 m. Lower the floor or move inland.':''
- return {y,tied:!!tied,cost:{...cost,wood:(cost.wood||0)+1+Math.ceil(length/6)},posts,rise,...approach,error}
+ const cut=tied&&y<high+.065&&pieces[b.kind]&&high-y<=deepest?Math.round((high+.3-y)*100)/100:0
+ const error=tied&&y<high+.065&&!cut?buried:tallest>18?'Piles exceed 18 m. Lower the floor or move inland.':''
+ return {y,tied:!!tied,cost:{...cost,wood:(cost.wood||0)+1+Math.ceil(length/6)},posts,rise,...approach,error,...cut&&{cut}}
 }
 export function approachFloor(b,x,z){
  if(!b.steps&&!b.ladder)return -Infinity

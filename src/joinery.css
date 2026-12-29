@@ -6,7 +6,9 @@
 .kw-house .close{top:3px;right:8px}
 #jh-stock .stock{margin:5px 0 12px;justify-content:space-between}
 #planner .kw-house .stock .icon{width:18px;height:19px}
-.jh-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
+.jh-list{overflow-y:auto;max-height:44vh;margin-bottom:8px;padding-right:4px;scrollbar-width:thin}
+.jh-list h4{margin:7px 0 4px;font:500 13px var(--small);letter-spacing:.06em;text-transform:uppercase;color:#b6c5b9}
+.jh-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:4px}
 .jh-parts button{padding:7px 0 5px;display:grid;justify-items:center;align-content:start;gap:4px;background:#0715187d;border:1px solid #ab8f5f54;color:#d6d2bc;font-size:15px;line-height:1.12}
 .jh-parts svg{width:35px;height:27px;stroke:#e1c38e;fill:#e0bd7512;stroke-width:1.17;stroke-linejoin:round;stroke-linecap:round}
 .jh-parts button[aria-pressed=true],.kw-house .jh-on{background:linear-gradient(160deg,#65573575,#5a472b42);color:var(--lit);border:1px solid var(--gold)}

@@ -40,7 +40,7 @@ export function removeTarget(g,camera,entries){
    if(!hit.object.isMesh||hit.distance<.12)continue
    let node=hit.object,slot,visible=true
    while(node&&node!==model){
-    if(!node.visible){visible=false;break}
+    if(!node.visible||node.userData.band>(s.cutAt??Infinity)){visible=false;break}
     slot??=node.userData.socket
     node=node.parent
    }

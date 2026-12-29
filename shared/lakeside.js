@@ -163,6 +163,11 @@ export function outpostError(w,chart,b){
  if(b.trestle&&!supportsStilts(b.kind))return 'Select a smaller plan'
  const site=footing(b,chart,plans[b.kind])
  if(site.error)return site.error
+ // A bed cut into the bank must not take the ground from under anything else.
+ if(site.cut){
+  for(const q of w.builds)if(!(q.kind==='deck'&&Math.abs(q.y-site.y)<.02)&&q.y>site.y-.2){const [u,v]=size(q);if(Math.abs(q.x-b.x)<(sx+u)/2+1.3&&Math.abs(q.z-b.z)<(sz+v)/2+1.3)return 'Digging in here would undermine the '+plans[q.kind].name.toLowerCase()}
+  if(town)for(const x of [-2.9,0,2.9])for(const z of [-2.9,0,2.9])if(town.reserved(b.x+x,b.z+z))return 'Town commons'
+ }
  if(isPier(b.kind)){
   const o=jettyBox({...b,jetty:site.jetty});if(w.builds.some(q=>q.x+size(q)[0]/2>o.x0&&q.x-size(q)[0]/2<o.x1&&q.z+size(q)[1]/2>o.z0&&q.z-size(q)[1]/2<o.z1))return 'Something of yours is in the way of the '+(b.kind==='wharf'?'jetty':'pier')
   if(w.builds.some(q=>{if(!q.jetty)return false;const e=jettyBox(q);return e.x0-6<o.x1&&e.x1+6>o.x0&&e.z0-6<o.z1&&e.z1+6>o.z0}))return 'Two landings side by side would be in each other’s way'
@@ -212,6 +217,9 @@ export function nearbyGround(chart,p,x,z,w){
  }
  return y
 }
+// The ground outside a bay, or whatever floor lies on it, for steps down from it.
+// A stair goes no further into the lake than one can stand.
+export const groundUnder=(chart,land,b)=>(x,z)=>Math.max(-.6,nearbyGround(chart,{x,z,y:b.y-.3},x,z,{...land,builds:land.builds.filter(o=>o!==b&&Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14)}))
 // Feet keep to the bottom until the water is at the chest. Whoever is afloat
 // already stands up a little sooner than they had to start swimming.
 export const afloatAt=1.2,standAt=1

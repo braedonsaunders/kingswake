@@ -103,7 +103,9 @@ test('deck, solid foundation and trestle share one level from either view across
  assert(pieceCollision(builds[1],3,builds[1].y-.7,0))
  const uphill=gridBay({...deck,x:-3,trestle:true},builds),site=footing(uphill,chart,pieces.deck)
  assert.equal(site.y,builds[0].y)
- assert.match(site.error,/Ground above/)
+ // A bank a little too high is dug away for the floor, and a hill is not.
+ assert.ok(!site.error&&site.cut>.3&&site.cut<=1.55,JSON.stringify(site))
+ assert.match(footing(uphill,{height:(x,z)=>chart.height(x,z)+1.2},pieces.deck).error,/ground is too high/)
  const old={...deck,x:-2.5,z:1,y:2}
  const gap=gridBay({...deck,x:-8,z:2},[old])
  assert.deepEqual([gap.x,gap.z,gap.datum],[-8.5,1,2])

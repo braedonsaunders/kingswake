@@ -81,7 +81,7 @@ export function pieceCollision(b, x, y, z, height=1.72) {
     if (u < w / 2 && v < d / 2 && head > -.31) return true;
     if (Math.abs(u - (w / 2 - .25)) < .24 && Math.abs(v - (d / 2 - .25)) < .24) return true;
   }
-  if (b.kind === "deck" && b.joinery) return houseCollision(b,x,y,z);
+  if (b.kind === "deck" && b.joinery) return houseCollision(b,x,y,z,height);
   if (head <= 0 || u > 1.5 || v > 1.5) return false;
   // Include about 15 cm of body clearance around the solid timbers.
   switch (b.kind) {
