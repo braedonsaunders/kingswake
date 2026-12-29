@@ -13,4 +13,5 @@ import {curios} from './curios.js'
 import {fleche} from './siteArchery.js'
 import {manitou} from './sitesManitou.js'
 import {waySites} from './waySites.js'
-export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites]
+import {settleSites} from './settle/index.js'
+export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]

@@ -194,8 +194,8 @@ export function siteCleared(x,z,pad=0,low=false){
 export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
-export const markAt=(s,m)=>({...toWorld(s,m.x,m.z),y:s.y+(m.y||0)})
-export function reachMark(q,s,m,radius=m.reach||2.4){
- const at=markAt(s,m)
+export const markAt=(s,m,time)=>{const p=m.at&&time!==undefined?m.at(time):m;return {...toWorld(s,p.x,p.z),y:s.y+(p.y||0)}}
+export function reachMark(q,s,m,radius=m.reach||2.4,time){
+ const at=markAt(s,m,time)
  return hypot(at.x-q.x,at.z-q.z)<radius&&abs(at.y-q.y)<2.6
 }

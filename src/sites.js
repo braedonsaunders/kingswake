@@ -3,6 +3,7 @@ import * as T from 'three'
 import {Mason,pigments} from './portsMason.js'
 import {atmosphere} from './portsAir.js'
 import {distant} from './land.js'
+import {distantSettle} from './settle/index.js'
 import {builders} from './wonders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
@@ -28,7 +29,7 @@ export function makeSites(scene,chart,g,quality){
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   entry.moves=yield* builders[s.build||s.id](kit)
   const walls=b.finish(palette)
-  if(s.land)for(const m of walls.children)if(m.isMesh)m.matrixAutoUpdate=false
+  if(s.land||s.settle)for(const m of walls.children)if(m.isMesh)m.matrixAutoUpdate=false
   root.add(walls)
   for(const air of atmosphere(b.fx))root.add(air)
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
@@ -47,7 +48,7 @@ export function makeSites(scene,chart,g,quality){
   const lit=[]
   for(const s of sites){
    if(s.gone)continue
-   if(s.land&&Math.abs(s.x-x)>600&&!live.has(s))continue
+   if((s.land||s.settle)&&Math.abs(s.x-x)>(s.settle?800:600)&&!live.has(s))continue
    const d=Math.hypot(s.x-x,s.z-z),far=range(s)
    let entry=live.get(s)
    if(d>far){
@@ -59,9 +60,9 @@ export function makeSites(scene,chart,g,quality){
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0
     scene.add(root)
     entry={root,lights:[]};live.set(s,entry)
-    if(s.land?.big){
+    if(s.land?.big||s.settle){
      const m=new Mason()
-     distant(m,s)
+     if(s.settle)distantSettle(m,s);else distant(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group()
      root.add(entry.far,entry.near)
@@ -69,13 +70,14 @@ export function makeSites(scene,chart,g,quality){
     entry.job=raise(s,entry)
    }
    entry.root.visible=true
-   if(entry.far&&entry.job&&d>72)continue
+   const nearR=s.settle?s.r+75:72
+   if(entry.far&&entry.job&&d>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
    if(entry.job)continue
    if(entry.far){
-    entry.far.visible=d>72
-    entry.near.visible=d<=72
-    if(d>72)continue
+    entry.far.visible=d>nearR
+    entry.near.visible=d<=nearR
+    if(d>nearR)continue
    }
    const eye=toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
@@ -107,16 +109,16 @@ export function makeSites(scene,chart,g,quality){
  function at(){
   const q=g.walker
   if(!q)return
-  const deep=q.swim&&q.depth>.3,night=isNight(g.w?.time??g.clock)
+  const time=g.w?.time??g.clock,deep=q.swim&&q.depth>.3,night=isNight(time)
   let best,score=9
   for(const s of sites){
    if(s.gone||Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4)continue
    for(const m of s.marks){
     if(absent(g.w,s.id+'.'+m.id))continue
-    if(!!m.deep!==!!deep||!reachMark(q,s,m))continue
-    if(m.once&&!m.empty&&state().found[s.id+'.'+m.id])continue
-    if(m.when&&!m.when(state(),night)||s.build==='balloon'&&g.balloons.away(s.id))continue
-    const p=markAt(s,m),d=Math.hypot(p.x-q.x,p.z-q.z)
+    if(!!m.deep!==!!deep||!reachMark(q,s,m,undefined,time))continue
+    if(m.once==='player'?!m.empty&&g.p?.tales?.includes('find.'+s.id+'.'+m.id):m.once&&!m.empty&&state().found[s.id+'.'+m.id])continue
+    if(m.when&&!m.when(state(),night,g.w)||s.build==='balloon'&&g.balloons.away(s.id))continue
+    const p=markAt(s,m,time),d=Math.hypot(p.x-q.x,p.z-q.z)
     const turn=Math.abs(Math.atan2(Math.sin(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw),Math.cos(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw)))
     const v=d+turn*1.1
     if(d>.8&&turn>1.25||v>score)continue

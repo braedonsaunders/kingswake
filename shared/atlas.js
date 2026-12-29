@@ -3,6 +3,7 @@ import {ports} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
 import {grade} from './roads.js'
+import {seatSettle} from './settle/kit.js'
 
 // The beaches people drive to: the whole waterfront of the east shore, down to
 // the mouth of the La Vase, the lighthouse beach, and the two islands of sand.
@@ -155,6 +156,7 @@ export function decodeAtlas(buffer,country=null){
   return winner
  }
  country?.strand(coast,beaches)
+ seatSettle(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
  country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
  // The lie of the land before anybody cut a road through it. Towns and farms
  // are laid out on this, so that a new road never moves a house.

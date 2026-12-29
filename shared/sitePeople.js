@@ -9,9 +9,10 @@ import {tower as K,basins} from './sitesEast.js'
 import {stand as lift} from './siteBalloons.js'
 import {isNight} from './talk.js'
 import {siteById,sitesNear,toWorld} from './sites.js'
+import {settlePeople} from './settle/kit.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
-export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[]}={}){
+export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[],time}={}){
  switch(id){
   case 'camp':{
  return [
@@ -71,8 +72,8 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
   case 'duchesnay':return [{id:'painter',x:10.9,z:10,y:G(10.9,10),as:'maid'}]
   case 'sturgeon':return [{id:'rollo',x:9.2,z:6,y:G(9.2,6)+.42,as:'docker'}]
   case 'westair':case 'roundair':case 'eastair':return [{...lift,id:'pilot',as:'sailor'}]
-  // Along the roads whoever lives there is written on the plan.
-  default:return siteById.get(id)?.folk||[]
+  // Along the roads and in the settlements whoever lives there is written on the plan.
+  default:{const s=siteById.get(id);return s?.settle?settlePeople(s,G,time):s?.folk||[]}
  }
 }
 export function travellers(world,q){
@@ -80,12 +81,12 @@ export function travellers(world,q){
  for(const site of sitesNear(q.x,q.z)){
   if(site.echo||Math.hypot(q.x-site.x,q.z-site.z)>site.r+155)continue
   const G=(x,z)=>{const w=toWorld(site,x,z);return world.atlas.height(w.x,w.z)-site.y}
-  for(const t of sitePeople(site.id,G)){
+  for(const t of sitePeople(site.id,G,{time})){
    if(t.when&&!t.when(null,+isNight(time)))continue
    const a=t.ring&&t.ring[2]+time*.5
    const x=t.ring?t.ring[0]+2.7*sin(a):t.x,z=t.ring?t.ring[1]+2.7*cos(a):t.z
-   const saved=!/^(?:c\d+|f\d+|soak|step|sit|afloat|eater|guest|drinker|sleeper|dancer)/.test(t.id)
-   out.push({...toWorld(site,x,z),y:site.y+(t.y||0),angle:(t.a||0)+PI+(site.yaw||0),as:t.as,size:t.size,key:site.id+'.'+t.id,saved})
+   const saved=t.saved??!/^(?:c\d+|f\d+|soak|step|sit|afloat|eater|guest|drinker|sleeper|dancer)/.test(t.id)
+   out.push({...toWorld(site,x,z),y:site.y+(t.y||0),angle:(t.a||0)+PI+(site.yaw||0),as:t.as,name:t.name,size:t.size,walk:t.walk,key:site.id+'.'+t.id,saved})
   }
  }
  return out

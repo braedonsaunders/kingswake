@@ -45,7 +45,7 @@ test('Dry approaches, clear plots, no reserve or road under a stop',()=>{
 
 test('No trunks between the road and each sign, doorway, keeper or find',()=>{
  const atlas=loadAtlas()
- for(const s of sites.filter(s=>s.way)){
+ for(const s of sites.filter(s=>s.way&&!s.settle)){
   const h=s.house,start=s.gate?toRoad(s.x,s.z):toWorld(s,0,h?16:8)
   const targets=[...s.folk||[],...s.marks.filter(m=>!['ledger','bunk','up','down'].includes(m.id))]
   if(h){

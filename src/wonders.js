@@ -14,4 +14,5 @@ import {livery,motor,hangar} from './stables.js'
 import {homestead,limekiln,posthouse} from './wayside.js'
 // Who builds what. See src/sites.js for the kit each one is handed.
 import {land} from './land.js'
-export const builders={land,nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,balloon,curio,fleche,grand,voices,crater,lots,notice,livery,motor,hangar,homestead,limekiln,posthouse}
+import {settle} from './settle/index.js'
+export const builders={land,settle,nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,balloon,curio,fleche,grand,voices,crater,lots,notice,livery,motor,hangar,homestead,limekiln,posthouse}

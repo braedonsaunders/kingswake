@@ -99,15 +99,16 @@ function overhear(world,p,q){
 export function siteAction(world,p,a){
  const site=typeof a.site==='string'&&siteById.get(a.site),q=p.travel
  if(!site||!q||p.hp<=0)return
+ const {w}=world
  const mark=site.marks.find(m=>m.id===a.mark)
- if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+.5))return
- const {w}=world,book=w.province.sites,key=site.id+'.'+mark.id
+ if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+.5,w.time))return
+ const book=w.province.sites,key=site.id+'.'+mark.id
  if(absent(w,key))return
  const fail=text=>world.msg(text,'',p.id)
  if(world.cool.get('site'+p.id)>w.time)return
  world.cool.set('site'+p.id,w.time+.3)
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
- if(mark.when&&!mark.when(book,isNight(w.time)))return
+ if(mark.when&&!mark.when(book,isNight(w.time),w))return
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
@@ -183,6 +184,13 @@ export function siteAction(world,p,a){
   book.state[key]=Math.min(mark.count,(book.state[key]||0)+1)
   if(mark.tell)world.msg(mark.tell,'',p.id)
   return say({sound:mark.sound||'page',n:book.state[key]})
+ }
+ if(mark.once==='player'){
+  const tag='find.'+key
+  if(p.tales.includes(tag))return fail(mark.empty||'Nothing left here')
+  p.tales.push(tag)
+  reward(world,p,mark);tell(world,p)
+  return say({sound:'chest',found:true})
  }
  if(mark.once){
   if(book.found[key])return fail(mark.empty||'Nothing left here but the story')
