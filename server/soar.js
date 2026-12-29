@@ -13,7 +13,7 @@ import {hands,aboard,helmsman} from './mates.js'
 // The body stays where it was until it is set down somewhere else.
 const {hypot}=Math
 export function soarAction(world,p,a){
- const no=text=>world.msg(text,'',p.id),s=p.ship,chart=world.atlas
+ const no=text=>{world.msg(text,'',p.id);if(a.op==='land')world.emit({type:'soar',only:p.id,refused:true})},s=p.ship,chart=world.atlas
  if(a.op==='god'){
   p.god=!p.god
   return world.msg(p.god?'God mode on  ·  Nothing can hurt you':'God mode off','success',p.id)
@@ -44,7 +44,7 @@ export function soarAction(world,p,a){
  // Over the water, it is the nearest shore, if there is one anywhere near.
  for(let r=12;r<600&&!spot;r*=1.09)for(let k=0,n=Math.min(72,Math.ceil(r));k<n&&!spot;k++)spot=dry(a.x+r*Math.sin(k/n*2*Math.PI),a.z+r*Math.cos(k/n*2*Math.PI))
  if(!spot)return no('There is only water for a long way round. Fly closer to a shore')
- const off=hypot(spot.x-a.x,spot.z-a.z);if(off>25)no('Set down on the nearest shore  ·  '+Math.round(off/10)*10+' m away')
+ const off=hypot(spot.x-a.x,spot.z-a.z);if(off>25)world.msg('Set down on the nearest shore  ·  '+Math.round(off/10)*10+' m away','',p.id)
  p.soar=false;resetCombat(world.marches,p)
  // The ship is brought round to whichever pier is nearest.
  // With friends still aboard she stays where they are.

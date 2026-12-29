@@ -12,7 +12,7 @@ export function makeSpyglass(g){
  canvas.id='spyglass';canvas.hidden=true;canvas.setAttribute('aria-hidden','true');document.body.append(canvas)
  const q={on:false,k:0,power:1,yaw:0,pitch:0,target:null}
  const strong=()=>g.p?.keeps?.includes('glass')
- const usable=()=>g.mode==='play'&&g.walker&&!g.swim&&!g.haul||g.mode==='nav'&&g.p.ship?.active
+ const usable=()=>!g.night?.on&&(g.mode==='play'&&g.walker&&!g.swim&&!g.haul||g.mode==='nav'&&g.p.ship?.active)
  function set(on){
   if(on&&!usable())return
   if(on===q.on)return

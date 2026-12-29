@@ -249,7 +249,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const {l,score}=steamerInView(s,line_().list,look,own,asked,g.clock)
   if(!l)return null
   const r=alongside(l.at,s),b=state(l.s.id)
-  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,score,text:'Match her speed to board the '+l.s.name,go(){}};return {l,score,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
+  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,score,text:'Come alongside and board the '+l.s.name,go:()=>board(l)};return {l,score,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
   if(!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,score,text:own?'Whistle for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;asked={id:l.s.id,at:g.clock};g.sound?.play?.(own?'whistle':'horn',.8);send('steam',{op:'hail',id:l.s.id})}}
   if(b?.until>g.w.time)return {l,score,text:'Come alongside the '+l.s.name+' to board her',go(){}}
   return null

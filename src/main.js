@@ -428,13 +428,13 @@ async function rejoined(m){
 // What stops the game, and nothing else. Whatever can be read is in the ledger.
 function pause(){
  menuPage='pause'
- const sea=g.mode==='nav'||g.navPaused,two=(a,b)=>`<div class="pair">${a+b}</div>`
+ const sea=g.mode==='nav'||g.navPaused,fly=soar.on,two=(a,b)=>`<div class="pair">${a+b}</div>`
  if(sea)g.navPaused=true
  const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
- modal(sea?'Lake Nipissing':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
- ${btn(sea?'Return to helm':'Continue','resume','action')+btn('Map, quests & gear','ledger')+soar.ending()}
- ${(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
- ${(sea?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
+ modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
+ ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')+btn('Map, quests & gear','ledger')+soar.ending()}
+ ${fly?soar.choices():(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
+ ${(sea||fly?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
 }
@@ -1391,6 +1391,7 @@ async function start(){
    if(m.steam)g.steam.moved(m)
    if(m.boarders&&m.travel)g.boarders.moved(m)
   }
+  if(m.type==='soar'&&m.refused)soar.refused()
   if(m.type==='rejoin')await rejoined(m)
   if(m.type==='lore')Object.assign(g.p,m.lore)
   if(m.type==='marble')g.youngsters.event(m)

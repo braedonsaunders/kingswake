@@ -165,7 +165,8 @@ test('bandits notice, fight and fall, and the watch speaks with its own voice',(
  g.w.province.enemies=[foe]
  assert.equal(d.look(g).mood,'skirmish')
  g.w.province.enemies=[{...foe,target:1}];d.look(g);assert.ok(sound.heard('bark','bandit','spot'))
- assert.ok(d.blow({kind:'heavy',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},n:20}));assert.ok(sound.heard('emit','flesh')&&sound.heard('emit','clash'))
+ assert.ok(d.blow({kind:'heavy',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},n:20}));assert.ok(sound.heard('emit','flesh')&&sound.heard('emit','thump')&&!sound.heard('emit','clash'),'cloth does not ring')
+ g.w.province.enemies=[{...foe,id:'cinder-2',kind:'captain'}];d.blow({kind:'heavy',id:1,enemy:'cinder-2',at:{x:4,y:4,z:0},n:20});assert.ok(sound.heard('emit','clash'),'a breastplate does');g.w.province.enemies=[foe]
  assert.ok(d.blow({kind:'parry',id:1,enemy:'cinder-1',at:{x:0,y:4,z:0}}));assert.ok(sound.heard('emit','parry'))
  d.blow({kind:'counter',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},fatal:true});assert.ok(sound.heard('emit','last-blow'),'the last of a band goes down to a sound of its own')
  g.players=[{id:1,justice:{line:'Ease the string. There’s no hunting here.',silence:20,port:'thorn',level:0},district:'thorn'}]

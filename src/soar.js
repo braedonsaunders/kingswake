@@ -19,7 +19,7 @@ export function makeSoar(g,h){
  document.body.append(root)
  const said=document.createElement('div');said.id='month-preview';document.body.append(said)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
- let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0
+ let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0,down=null
  const chart=()=>h.ocean().chart,bare=s=>s.replace(/^The /,'')
  const floor=(x,z)=>{const c=chart(),t=townAt(c,x,z);return max(0,t?.reserved(x,z)?t.ground(x,z):c.height(x,z))}
  function list(){
@@ -53,7 +53,7 @@ export function makeSoar(g,h){
    root.hidden=false;document.body.classList.add('soaring');h.sound('gust')
   }finally{busy=false}
  }
- function leave(){on=false;keptSwimmer=null;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
+ function leave(){on=false;down=null;keptSwimmer=null;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
  async function stop(){
   if(!on||busy)return
   busy=true
@@ -65,7 +65,10 @@ export function makeSoar(g,h){
    else await h.ocean().open()
   }finally{busy=false}
  }
- const land=()=>{if(on)h.send('soar',{op:'land',x:body.x,z:body.z,yaw:body.yaw})}
+ // Down at once, whatever the line is doing. A word that got lost is said again.
+ const ask=()=>h.send('soar',{op:'land',x:body.x,z:body.z,yaw:body.yaw})
+ const land=()=>{if(!on||down)return;down={at:performance.now(),n:1};vx=vy=vz=0;h.sound('gust');ask()}
+ const refused=()=>{down=null}
  // Straight there, and looking at it.
  function go(p){
   if(p.landX!==undefined)p={...p,x:p.landX,z:p.landZ}
@@ -75,6 +78,11 @@ export function makeSoar(g,h){
  }
  function step(input,dt,held){
   if(!on)return
+  if(down){
+   const g0=max(chart().still(body.x,body.z)??0,floor(body.x,body.z));body.y=max(g0,body.y-(body.y-g0)*(1-exp(-dt*3.2))-dt*3)
+   if(performance.now()-down.at>1500*down.n){if(down.n++<4)ask();else{down=null;h.note('The server has not answered. Try setting down again.')}}
+   return
+  }
   const cp=cos(body.pitch),sp=sin(body.pitch),s=sin(body.yaw),c=cos(body.yaw),above=max(0,body.y+1.6-floor(body.x,body.z))
   // The ground goes by at the same rate from any height.
   const pace=(9+above*.62)*quick*(input.run?4.5:1)
@@ -85,7 +93,7 @@ export function makeSoar(g,h){
   const low=max((chart().still(body.x,body.z)??0)-.8,floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2));body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
  }
  function press(k){
-  if(k==='Escape')menu()
+  if(k==='Escape')h.pause()
   else if(['F4','Backquote'].includes(k))stop()
   else if(k==='Enter'||k==='KeyE')land()
   else if(k==='KeyM'||k==='KeyJ'||k==='Tab')h.book()
@@ -105,10 +113,8 @@ export function makeSoar(g,h){
   said.innerHTML=`Preview of ${months[month-1]}. Only you see it, the lake's own date is still ${real.day} ${real.name}. To end it, open the menu ${pad.on?cap('Menu'):'<kbd>Esc</kbd>'}`
   void said.offsetWidth;said.className=g.mode==='nav'?'on sea':'on'
  }
- function menu(){
-  h.page('soar')
-  h.modal('Over the lake',`${h.btn('Fly on','resume','action')+h.btn('Set down here','soar-land')+h.btn('Go to a place on the chart','book')+h.btn(names?'Hide the names':'Show the names','soar-names')+h.btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')+ending()+h.btn('Back to where I was','soar-stop')}`,'Flying')
- }
+ // One pause menu wherever you are. This is what it has up here that it has not below.
+ const choices=()=>`<div class="pair">${h.btn('Set down here','soar-land')+h.btn('Back to where I was','soar-stop')}</div><div class="pair">${h.btn('Go to a place on the chart','book')+h.btn(names?'Hide the names':'Show the names','soar-names')}</div>${h.btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')}`
  function trigger(k){
   if(k==='soar')return on?stop():start()
   if(k==='soar-stop')return stop()
@@ -156,7 +162,7 @@ export function makeSoar(g,h){
   const here=port?.port.name||places.filter(q=>hypot(q.x-body.x,q.z-body.z)<q.r).sort((a,b)=>a.r-b.r)[0]?.name||'Near '+near.name
   const html=`<b>${here}</b><i>${ll.lat.toFixed(4)}° N &nbsp; ${(-ll.lon).toFixed(4)}° W</i><br><i>${above<950?round(above)+' m':(above/1000).toFixed(2)+' km'} up</i><i>${v0<1?'still':v0<300?round(v0*3.6)+' km/h':(v0/1000).toFixed(1)+' km/s'}</i><i>speed ×${quick<1?quick.toFixed(2):quick.toFixed(1)}</i>${g.p.god?'<i>God mode</i>':''}`
   if(at.kw!==html)at.innerHTML=at.kw=html
-  const line=(pad.on?[['LS','Fly'],['RS','Look'],['RT LT','Up, down'],['LB RB','Slower, faster'],['View','Inventory'],['Left','Chart'],['B X','Set down here'],['Menu','More']]:[['W A S D','Fly where you look'],['Space C','Up, down'],['Shift','Fast'],['Wheel','Speed'],['M','Chart, go anywhere'],['L','Names'],['Enter','Set down here'],['F4','Back to where I was'],['F2','Hide all this']])
+  const line=(pad.on?[['LS','Fly'],['RS','Look'],['RT LT','Up, down'],['LB RB','Slower, faster'],['View','Inventory'],['Left','Chart'],['B','Set down here'],['Menu','More']]:[['W A S D','Fly where you look'],['Space C','Up, down'],['Shift','Fast'],['Wheel','Speed'],['M','Chart, go anywhere'],['L','Names'],['Enter','Set down here'],['F4','Back to where I was'],['F2','Hide all this']])
    .map(([k,t])=>'<span>'+(pad.on?k.split(' ').map(cap).join(''):k.length>7||!k.includes(' ')?'<kbd>'+k+'</kbd>':k.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+t+'</span>').join('')
   if(keys.kw!==line)keys.innerHTML=keys.kw=line
  }
@@ -166,7 +172,7 @@ export function makeSoar(g,h){
   if(R.d)turn(R.x*dt*2.6*quickly,-R.y*dt*1.9*quickly)
   Object.assign(out,{fwd:-L.y,right:L.x,run:pad.down('run'),jump:pad.value(7)>.2,dive:pad.value(6)>.2})
   const s=(pad.down(5)?1:0)-(pad.down(4)?1:0);if(s)quick=clamp(quick*exp(s*dt*1.6),.08,12)
-  if(pad.hit(1)||pad.hit(2))land();if(pad.hit('book'))return g.inventory.open();if(pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))menu()
+  if(pad.hit(1))land();if(pad.hit('book'))return g.inventory.open();if(pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))h.pause()
  }
- return {start,stop,hear,ending,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
+ return {start,stop,hear,ending,choices,refused,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
 }

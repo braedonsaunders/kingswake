@@ -17,7 +17,7 @@ const {min,max,abs,sign,round}=Math,clamp=(v,a,b)=>max(a,min(b,v))
 const $=id=>document.getElementById(id)
 export function makePad(g,h){
  const settings=h.settings,out={fwd:0,right:0,run:false,jump:false,attack:false,guard:false,dive:false}
- let running=false,ramp=0,panel=false,next=0,held='',lifted=false,capture='',greeted=false,mute=0,shown='',told='',afloat=false
+ let running=false,ramp=0,panel=false,next=0,held='',capture='',greeted=false,mute=0,shown='',told='',afloat=false
  if(settings.padLayout!==2){settings.padLayout=2;settings.buttons={}}
  pad.setup(settings)
  const line=document.createElement('div');line.id='padline'
@@ -49,7 +49,7 @@ export function makePad(g,h){
   ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Gear','gear','KeyI'),
   ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
  const aboard=()=>[
-  key('Interact','ship','KeyF','Dock, board or go ashore'),
+  g.p.deckhand?key('Interact','ship','KeyF','Dock, board or go ashore'):key('Leave helm','ship','KeyE','Walk about the deck'),
   ...(ownsRail(g.p)?[key('Fish','fish','KeyK','Fish over the rail')]:[]),
   key('Pilot','pilot','KeyP',g.p.ship.pilot?'Take the helm back':'Follow the course'),key('Fast passage','passage','KeyN',g.p.ship.passage?'Slow down':'Make time'),key('Chart','map','KeyM'),key('Orders','orders','Tab','Choose ammunition and crew stations'),
   key('View','spyglass','KeyV','Chase, helm or overhead'),key('Crew','crew','KeyC',helmOf(g.players,g.p.ship)===g.p.id?'Next station':'Choose a job'),key('Stern','stern','KeyZ','Use the stern equipment'),key('Hold','ship','Hold','Open cargo'),key('Hunt','hunt','KeyI','Look for a fight'),key('Controls','guide','KeyH'),...(shipmates(g).length?[key('Helm','ship','Helm','Take the helm, or hand it over')]:[])]
@@ -84,10 +84,6 @@ export function makePad(g,h){
    if(pad.hit('menu'))h.press('Escape')
    return
   }
-  if(!armed&&!spade&&!swim&&!g.cook?.choice){
-   if(pad.hit('guard')){lifted=true;g.scope.set(true)}
-  }
-  if(lifted&&!pad.down('guard')){lifted=false;g.scope.set(false)}
   if(pad.hit('scope')){
    if(!glass&&!swim&&(melee(tool)||tool==='bow'||bayonet(p)))h.press('KeyX')
    else g.scope.set(!g.scope.on)
@@ -242,6 +238,8 @@ export function makePad(g,h){
    if(pad.live&&pad.pressed){pad.clear();h.wake();g.opening.skip()}
    return
   }
+  // Asleep, every button means the same thing.
+  if(g.night.on){if(pad.live&&pad.pressed){pad.clear();g.night.up()}return}
   if(g.quick.tick())return
   if(!pad.on){if(g.mode==='survey')g.survey.menu=false;return}
   if(pad.pressed)h.wake()

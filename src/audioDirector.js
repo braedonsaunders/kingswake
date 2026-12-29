@@ -442,8 +442,10 @@ export class Director{
   if(k==='pierce'||k==='head'){if(!m.gun)put('arrow-flesh',k==='head'?1.2:1)}
   else if(k==='break'){put('thump',1.1);put('clash',.6,{delay:.04})}
   else{
-   put('flesh',heavy?1.15:.95)
-   if(heavy||k==='counter'||k==='riposte'||foe&&/captain|vanguard|outrider/.test(foe.kind))put(heavy?'clash':'armor',.7)
+   put('flesh',heavy?1.2:1)
+   // Steel only rings on steel. Somebody in a shirt does not.
+   if(foe&&/captain|vanguard|outrider/.test(foe.kind)||guard)put(heavy?'clash':'armor',heavy?.45:.6)
+   else if(heavy||k==='counter'||k==='riposte')put('thump',.95,{delay:.015})
   }
   if(m.fatal){
    if(!voice)cry('die',{rank:2,chance:.85})

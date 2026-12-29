@@ -40,7 +40,7 @@ function settle(world,p,id,x,z,yaw){
 }
 // --- On and off -----------------------------------------------------------------
 const near=(s,q)=>{const l=toShip(s,q.x,q.z);return hypot(l.x-plank.x-1.6,l.z-plank.z)}
-function board(world,p,a){
+function board(world,p,a,closing=false){
  const {w}=world,s=shipOf.has(a.id)&&poseOf(world,a.id);if(!s||deckOf(p)||p.hp<=0||p.soar||p.flight)return
  const name=s.ship.name,L=p.line??={},st=book(w)[a.id]
  if(p.travel){
@@ -64,7 +64,8 @@ function board(world,p,a){
  const o=p.ship;if(!o?.active||p.mate||o.hp<=0)return
  if(o.board)return
  if(alongside(s,o)>34)return tell(world,p,'Bring her closer')
- if(abs((o.speed||0)-(s.speed||0))>7&&alongside(s,o)>14)return tell(world,p,'Match her speed')
+ // The crew match her speed and bring you in. Then you go over by yourself.
+ if(!closing&&abs((o.speed||0)-(s.speed||0))>7&&alongside(s,o)>14){o.match={id:a.id,until:w.time+14};return tell(world,p,'Your crew are coming alongside')}
  const crewmates=hands(world,o).filter(q=>q!==p&&aboard(q));if(crewmates.length)return tell(world,p,crewmates[0].name+' is still aboard with you')
  tow(world,p,s)
  settle(world,p,a.id,-GATE.x,GATE.z,.45)
@@ -316,10 +317,20 @@ export function steamAction(world,p,a){
 }
 // --- The guards, on their own decks --------------------------------------------------
 export const guardTick=(world,e)=>deckTick(world,e,poseOf(world,e.deck.id),boards)
-export function tickSteamers(world){
+// Her own speed and her own heading, as fast as a crew in earnest can manage.
+function comeAlongside(world,p,dt){
+ const o=p.ship,m=o?.match;if(!m)return
+ const s=poseOf(world,m.id),gone=text=>{delete o.match;if(text)tell(world,p,text)}
+ if(p.travel||!o.active||o.board||o.hp<=0||p.mate)return gone()
+ if(!s||s.port||alongside(s,o)>70||world.w.time>m.until)return gone('She got away. Come closer and try again')
+ o.speed+=max(-9*dt,min(9*dt,(s.speed||0)-(o.speed||0)));const turn=atan2(sin(s.yaw-o.yaw),cos(s.yaw-o.yaw));o.yaw+=max(-.4*dt,min(.4*dt,turn))
+ if(abs((o.speed||0)-(s.speed||0))<=7&&alongside(s,o)<=34){delete o.match;board(world,p,{id:m.id},true)}
+}
+export function tickSteamers(world,dt=.1){
  pilotTick(world)
  const {w}=world,now=w.time,all=book(w),land=w.province
  for(const p of world.active.values()){
+  if(p.ship?.match)comeAlongside(world,p,dt)
   const d=p.travel?.deck;if(!d&&p.travel?.fall&&p.ship?.tow){const at=poseOf(world,p.ship.tow);Object.assign(p.ship,toWorld(at,side(p.ship),6),{yaw:at.yaw});continue}
   if(!d){if(p.ship?.tow)loose(p.ship);continue}
   if(d.hull)continue

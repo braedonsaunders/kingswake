@@ -629,7 +629,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(pad.hit(1))glass?g.scope.set(false):deck.job?deck.use():press('KeyB')
   if(pad.hit(2)){
    if(glass)press('KeyE')
-   else if(deck.pos||!aim)press('KeyE')
+   // What the prompt offers comes first. With nothing on offer it lets go of the wheel.
+   else if(deck.pos||!aim&&!helmOffer?.op)press('KeyE')
    else press('KeyF')
   }
   if(pad.hit(4)&&!battery(deck.job))glass?g.scope.zoom(-1):press('KeyQ')
@@ -1045,7 +1046,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    walking:[['WASD','Move','LS'],['Shift','Run','L3']],
    fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
    pilot:[['P','Follow course','Wheel']],
-   helm:[['A D','Steer','LS'],['E','Leave helm','X']]
+   helm:[['A D','Steer','LS'],['E','Leave helm',op?'Wheel':'X']]
   }[context]
   const tip=escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')

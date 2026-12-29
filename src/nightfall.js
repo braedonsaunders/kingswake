@@ -2,6 +2,7 @@
 // nobody in it ever sees it: from above the water, lamps going out one by one,
 // the sky turning over, somebody up early to light the stove.
 import {MathUtils as M,Vector3} from 'three'
+import {pad} from './pad.js'
 import {buildsOf} from '../shared/holds.js'
 import {homeById,family} from '../shared/farmFolk.js'
 import {keeperOf} from '../shared/keepers.js'
@@ -17,8 +18,9 @@ export function makeNight(g,{send,after}){
  document.body.append(root)
  const [dark,word]=root.children,[place,time,rule,hint]=word.children,bead=rule.firstChild
  const look=new Vector3(),from=new Vector3()
- let phase='',at=0,on=null,shot=null,heard=null,shown=0,early=false,called=null
+ let phase='',at=0,on=null,shot=null,heard=null,shown=0,early=false,called=null,wants=0
  const secs=()=>performance.now()/1000
+ const anyKey=()=>pad.on?'Press any button to get up':'Press any key to get up'
  const write=(e,t)=>{if(e.kw!==t)e.textContent=e.kw=t}
  function go(k){phase=k;at=0}
  function event(m){
@@ -35,8 +37,10 @@ export function makeNight(g,{send,after}){
   if(!on||on.off)return
   const now=secs();heard={a:shown||heard.b,b:w.time,at:now,gap:min(.3,max(.05,now-heard.at))}
  }
- function rise(){phase='';on=null;shot=null;shown=0;root.hidden=true;document.body.classList.remove('asleep')}
- function up(){if(phase==='wait'||phase==='aloft'){{const id=g.p.resting||on?.hold;send(...(/^(inn|farm|ship):/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
+ function rise(){wants=0;phase='';on=null;shot=null;shown=0;root.hidden=true;document.body.classList.remove('asleep')}
+ // Asked while the eyes are still closing, it is remembered. A word that is lost
+ // on the way is said again.
+ function up(){if(phase==='shut'){wants=1;return}if(phase==='wait'||phase==='aloft'){wants=secs()+1.5;{const id=g.p.resting||on?.hold;send(...(/^(inn|farm|ship):/.test(id)?['inn',{op:'up'}]:['hold',{hold:id,op:'up'}]))};if(phase==='wait'){delete g.p.resting;rise()}}}
  // Over the water, with the houses in front of it.
  function frame(){
   if(/^ship:/.test(on?.hold)){
@@ -69,6 +73,7 @@ export function makeNight(g,{send,after}){
   let black=0,line=0
   if(phase==='wait'){black=.62*min(1,at/1.2);line=min(1,at)}
   if(phase==='shut'){black=max(+dark.style.opacity||0,M.smoothstep(at,0,shut));if(at>shut){shot=frame();go(shot?'aloft':'dawn')}}
+  if(phase==='aloft'&&wants&&secs()>wants&&!on?.off)up()
   if(phase==='aloft'){black=1-M.smoothstep(at,.05,open);line=M.smoothstep(at,.5,1.6)}
   if(phase==='dawn'){
    black=M.smoothstep(at,0,shut);line=1-black
@@ -81,9 +86,9 @@ export function makeNight(g,{send,after}){
   dark.style.opacity=black.toFixed(3);word.style.opacity=line.toFixed(3)
   if(phase==='wait'){
    const up=g.players.filter(p=>p.id!==g.p.id&&!p.resting).map(p=>p.name)
-   write(place,'You have turned in');write(time,up.length?'Waiting for '+up.join(' and '):'Good night');write(hint,'Any key to get up');rule.hidden=true
+   write(place,'You have turned in');write(time,up.length?'Waiting for '+up.join(' and '):'Good night');write(hint,anyKey());rule.hidden=true
   }else if(on){
-   rule.hidden=false;write(place,shot?.h.name||'');write(time,saying(clockOf(shown||g.w.time)));write(hint,on.off?'':'Until '+saying(clockOf(on.till))+'  ·  Any key to get up')
+   rule.hidden=false;write(place,shot?.h.name||'');write(time,saying(clockOf(shown||g.w.time)));write(hint,on.off?'':'Until '+saying(clockOf(on.till))+'  ·  '+anyKey())
    const k=M.clamp(((shown||g.w.time)-on.from)/(on.till-on.from),0,1);bead.style.left=(k*100).toFixed(1)+'%'
   }
  }
