@@ -17,7 +17,7 @@ import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
 import {threats} from '../shared/hunt.js'
 import {isGun,armedTool,bayonet} from '../shared/arms.js'
-import {carried,suppliesAt} from '../shared/goods.js'
+import {carried,manages,suppliesAt} from '../shared/goods.js'
 import {quickFood} from '../shared/consume.js'
 import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
@@ -647,18 +647,22 @@ function journal(which=tab){
  modalKey=registerKey()
 }
 const pack=()=>g.inventory.open(g.transport?.trunk())
+let lastPlan=null
 function survey(first=true){
  const q=g.walker
  first=first&&!q.row&&!q.swim&&!g.swim
  g.survey={first,palette:false,x:q.x,z:q.z,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:-q.yaw,mx:innerWidth*.62,my:innerHeight*.5}
  // Harbours reserve the land around them. A freestanding deck can
  // still be laid where a founding fire is forbidden.
- if(!first&&g.survey.kind==='camp'){
-  const port=g.shore.nearest(q.x,q.z)
-  if(Math.hypot(port.landX-q.x,port.landZ-q.z)<(port.kind==='capital'?660:390))g.survey.kind='deck'
- }
+ const port=g.shore.nearest(q.x,q.z),nearPort=Math.hypot(port.landX-q.x,port.landZ-q.z)<(port.kind==='capital'?660:390)
+ if(g.survey.kind==='camp'&&nearPort)g.survey.kind='deck'
+ const hasTown=(g.w.province.holds||[]).some(h=>manages(h,g.p))
+ const nearDeck=g.w.province.builds.some(b=>b.kind==='deck'&&Math.hypot(b.x-q.x,b.z-q.z)<=43)
+ const foundFirst=!hasTown&&!g.town.near()&&!nearDeck&&g.survey.kind==='camp'
  mode('survey')
- if(first){trigger('house');lock()}
+ if(foundFirst&&!lastPlan){renderPlans();if(first)lock()}
+ else if(lastPlan?.kind&&!(lastPlan.kind==='camp'&&(nearPort||g.town.near()))){g.survey.kind=lastPlan.kind;renderPlans();if(first)lock()}
+ else if(first||lastPlan?.house){trigger('house');if(first)lock()}
  else renderPlans()
 }
 function buildView(first,palette=false){
@@ -705,6 +709,7 @@ function engineering(s){
    ${s.trestle&&s.site?.posts?`<div class="hint">${s.site.tied?'Matched floor '+s.site.y.toFixed(2)+' m · ':''}Longest pile ${Math.max(...s.site.posts).toFixed(1)} m · ${s.site.ladder?'Ladder':s.site.steps?'Stairs':'Level entry'}</div><div class="row">Full cost ${stock(price,suppliesAt(g.w,g.p,g.survey.ghost),true)}</div>`:''}`:'')
 }
 function choose(k){
+ lastPlan=k==='camp'?null:{kind:k}
  g.survey.pin=null
  g.survey.kind=k
  g.survey.ghost=g.survey.site=null;g.survey.error=''
@@ -718,15 +723,17 @@ function plan(){
   if(!s.ghost)return
   if(!s.error){
    pose()
-   s.pin=null
+   if(!s.house||s.house.base)s.pin=null
   }
  }
  if(s.house&&!s.house.base){
+  lastPlan={house:true}
   houseClick(g,send,note)
   return
  }
  if(!s.ghost)return
  if(s.error)return note(s.error)
+ lastPlan=s.house?{house:true}:s.ghost.kind==='camp'?null:{kind:s.ghost.kind}
  ocean.move('plan',s.ghost)
 }
 let oiled=-1e9
@@ -854,10 +861,11 @@ function trigger(k){
  if(g.mode==='survey'){
   const s=g.survey
   if(k==='join-copy'||k==='build-copy')return samplePiece(g,trigger)
-  if(k==='house'||k.startsWith('choose-')||k.startsWith('join-tool-')||k==='join-next'||k==='join-prev')s.pin=null
+  if(k==='house'||k.startsWith('join-tool-')||k==='join-next'||k==='join-prev'){s.pin=null;lastPlan={house:true}}
+  if(k.startsWith('choose-')){s.pin=null;const c=k.slice(7);lastPlan=c==='camp'?null:{kind:c}}
   if(k==='rotate'&&s.first&&s.house?.target?.action.slot.startsWith('e')){
    if(!s.pin)pinPlan(g)
-   if(s.pin){s.pin.r=(s.pin.r+1)%4;s.house.target=null;s.ghost=null}
+   if(s.pin){delete s.pin.auto;s.pin.r=(s.pin.r+1)%4;s.house.target=null;s.ghost=null}
    return
   }
   if(k==='build-view')return buildView(!s.first)
@@ -1005,6 +1013,11 @@ function pressed(e){
  if(g.mode==='fly'){if(!document.pointerLockElement){lock();grab=true}return}
  if(g.mode!=='play'||g.night.on)return
  if(!document.pointerLockElement&&document.pointerLockElement!==undefined&&!grab){lock();grab=true;if(!g.lookAttempt){g.lookAttempt=true;return}}
+ if(g.workshop.placing()){
+  if(e.button===0)g.workshop.placeConfirm()
+  else if(e.button===2)g.workshop.placeCancel()
+  return
+ }
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
  if(e.button===0){mouseDown=true;attack()}
@@ -1075,6 +1088,12 @@ function press(k){
     return
    }
   }
+ }
+ if(g.mode==='play'&&g.workshop.placing()){
+  if(k==='Escape'){g.workshop.placeCancel();return}
+  if(k==='KeyR'){g.workshop.placeRotate();return}
+  if(k==='KeyE'||k==='Enter'){g.workshop.placeConfirm();return}
+  if(k==='Tab'||k==='KeyO'){g.workshop.placeToPlan();return}
  }
  if(k==='Escape'){if(g.mode==='dialog'&&menuPage==='lakebook'&&g.book.shut())return;if(g.mode==='play')pause();else if(g.mode!=='menu')back();return}
  if(g.mode==='dialog'){

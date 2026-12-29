@@ -5,7 +5,7 @@ import {panelAim,ownedEdge} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import * as T from 'three'
 import './joinery.css'
-import {nearestDoor,furnishingClear,panels,paints,materials,wallMats,roofMats,quote,costOf,frameCoords,lift,line as wallLine,slotFor,edges,floorSlot,levelOf,turned,isLong,storeys,storeyNames,floors,roofGuess,roofLevel,fitOf,bays,inTheWay} from '../shared/joinery.js'
+import {nearestDoor,furnishingClear,panels,paints,materials,wallMats,roofMats,quote,costOf,frameCoords,lift,line as wallLine,slotFor,edges,floorSlot,levelOf,turned,isLong,storeys,storeyNames,floors,roofGuess,roofLevel,fitOf,bays,inTheWay,nextEmptyEdge} from '../shared/joinery.js'
 import {panelModel,fitPanels} from './carpentry.js'
 import {furniture,extents} from '../shared/workshop.js'
 import {groundUnder} from '../shared/lakeside.js'
@@ -106,12 +106,13 @@ export function houseCommand(g,k,render){
   if(k==='house'){
     if(s.house)return true
     const q=g.walker
+    const had=!!kept.kind
     s.house={kind:'deck',base:true,level:0,up:0,raise:0,wall:'timber',roof:'shake',paint:'sound',cut:true,last:{},...kept}
-    s.kind='deck';s.trestle=false;s.rise=0;s.ghost=s.site=null;s.error=''
+    s.kind='deck';s.trestle=s.house.kind==='piles';s.rise=0;s.ghost=s.site=null;s.error=''
     const nearby=decks(g).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0]
     if(nearby){
       focus(g,nearby)
-      if(nearby.done)Object.assign(s.house,{kind:'wall',base:false})
+      if(!had&&nearby.done)Object.assign(s.house,{kind:'wall',base:false})
     }else s.zoom=Math.min(s.zoom,22)
     render();return true
   }
@@ -138,6 +139,7 @@ export function houseCommand(g,k,render){
     if(k==='trestles'||h.kind!=='block'){
       s.trestle=k==='trestles'?!s.trestle:true
       h.kind=s.trestle?'piles':'deck'
+      kept.kind=h.kind;kept.base=true
     }
     s.rise=k==='trestles'?0:Math.max(0,Math.min(h.kind==='block'?10:16,s.rise+(k==='raise'?1:-1)))
   }else if(k.startsWith('join-')){
@@ -153,6 +155,7 @@ export function houseCommand(g,k,render){
       h.kind=value;h.last[trades.findIndex(t=>t.includes(value))]=value
       if(h.kind==='ladder'||h.kind==='steps')h.level=h.up=0
       h.base=!!bases[value]
+      kept.kind=h.kind;kept.base=h.base
       s.trestle=value==='piles';s.rise=0
     }else if(what==='focus'){
       const list=decks(g),i=list.findIndex(b=>b.id===h.focus)
@@ -221,7 +224,19 @@ export function houseHUD(g,stock){
 export function houseClick(g,send,note){
   const s=g.survey,h=s.house
   if(s.error||!h.target)return note(s.error||'Point at a finished deck')
-  send('joinery',h.target.action)
+  const a=h.target.action
+  kept.kind=h.kind;kept.base=false
+  send('joinery',a)
+  if(s.first&&panels[h.kind][1]==='edge'){
+    const builds=all(g),b=builds.find(o=>o.id===a.id)
+    const next=b&&nextEmptyEdge(builds,b,a.slot)
+    if(next!=null){
+      s.pin={id:b.id,r:next,auto:true,yaw:g.walker.yaw,pitch:g.walker.pitch}
+      h.target=null;s.ghost=null
+      return
+    }
+  }
+  s.pin=null
 }
 
 const ghost=buildGhost()
@@ -275,6 +290,7 @@ function findTarget(g,h,camera){
     hit={b,slot:slotFor(group,n,r),r}
   }
   line.geometry.setDrawRange(0,count);positions.needsUpdate=true
+  if(s.pin?.auto&&Math.hypot(Math.atan2(Math.sin(g.walker.yaw-s.pin.yaw),Math.cos(g.walker.yaw-s.pin.yaw)),g.walker.pitch-s.pin.pitch)>.22)s.pin=null
   if(s.pin){
     const b=decks(g).find(b=>b.done&&b.id===s.pin.id)
     if(!b){s.pin=null;return null}

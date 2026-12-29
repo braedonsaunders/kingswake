@@ -126,19 +126,20 @@ export function buildHUD(g,write,stock,pad){
  const extra=t?.label||(s.clears?'Clears '+s.clears:'')
  const picked=sample(s)
  const seen=picked&&panels[g.w.province.builds.find(b=>b.id===picked.id)?.joinery?.[picked.slot]?.kind]?.[0]
- const prompt=(seen?'<b>'+seen+'</b> &nbsp;·&nbsp; ':'')+(s.pin?'<b>Pinned</b> &nbsp;·&nbsp; ':'')+(s.error||(pad?cap('RT')+' '+action:key('Click',action))+(extra?' &nbsp;·&nbsp; '+extra:''))
+ const manualPin=s.pin&&!s.pin.auto
+ const prompt=(seen?'<b>'+seen+'</b> &nbsp;·&nbsp; ':'')+(manualPin?'<b>Pinned</b> &nbsp;·&nbsp; ':'')+(s.error||(pad?cap('RT')+' '+action:key('Click',action))+(extra?' &nbsp;·&nbsp; '+extra:''))
  write('build-action',prompt)
  if(pad){
   const guide=(k,text)=>'<span>'+k.split(' ').map(cap).join('')+' '+text+'</span>'
   write('build-keys',[
-   guide('Y','Pieces'),guide('LB RB','Cycle'),guide('LT','Fine aim'),guide('L3',s.pin?'Unpin':'Pin'),
+   guide('Y','Pieces'),guide('LB RB','Cycle'),guide('LT','Fine aim'),guide('L3',manualPin?'Unpin':'Pin'),
    turn&&guide('X','Turn'),group==='edge'&&guide('X','Edge'),style&&guide('Left',style==='paint'?'Paint':'Material'),
    h&&(storeyed(h)||group==='roof')&&guide('Right','Storey'),
    seen&&guide('Down','Copy'),!group&&(s.pin?guide('Pad','Nudge'):guide('Left','Snap')),
    supports&&!s.pin&&guide('Right','Trestles'),supports&&adjustable&&!s.pin&&guide('Up Down','Height')
   ].filter(Boolean).join(''))
  }else write('build-keys',[
-  key('Wheel',h?'Piece':'Plan'),key('F',s.pin?'Unpin':'Pin'),!group&&s.pin&&key('Arrows','Nudge'),turn&&key('R','Rotate'),group==='edge'&&key('R','Edge'),style&&key('Q',style==='paint'?'Paint':'Material'),
+  key('Wheel',h?'Piece':'Plan'),key('F',manualPin?'Unpin':'Pin'),!group&&s.pin&&key('Arrows','Nudge'),turn&&key('R','Rotate'),group==='edge'&&key('R','Edge'),style&&key('Q',style==='paint'?'Paint':'Material'),
   h&&(storeyed(h)||group==='roof')&&key('E','Storey'),
   seen&&key('C / MMB','Copy'),!group&&key('Z',s.snap?'Snap on':'Snap off'),supports&&key('T','Trestles'),
   supports&&adjustable&&key('[ ]','Height')

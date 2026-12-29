@@ -1,3 +1,4 @@
+import * as T from 'three'
 import {seesPiece} from './fixtureSight.js'
 import {cabinBase,inRoom} from '../shared/cabins.js'
 import {localPlayer} from './cabinUse.js'
@@ -13,7 +14,7 @@ import {mayBuild} from '../shared/stores.js'
 import {holdAt,DAY} from '../shared/holds.js'
 import {buildName,roomMap} from '../shared/rooms.js'
 import {at} from '../shared/foundation.js'
-import {atStation,comfort,count,duration,firstSpace,furniture,learned,materials,missing,placementError,
+import {atStation,comfort,count,duration,extents,firstSpace,furniture,learned,limit,materials,missing,placementError,
  costOf,needOf,gradeIn,prerequisites,reach,storeysOf,recipes,snap,tech,timed,usable,useError} from '../shared/workshop.js'
 import {BEST,grades} from '../shared/armour.js'
 import {wares} from '../shared/market.js'
@@ -49,7 +50,8 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
  root.setAttribute('role','dialog');root.setAttribute('aria-label','Workshop')
  document.body.append(root)
  const $=s=>root.querySelector(s)
- let art,baseId,tab,group,kind,trade,current,recipe,ghost,source,signature,check=0,pending,expires,health,crewStamp,second
+ let art,baseId,tab,group,kind,trade,current,recipe,ghost,source,signature,check=0,pending,expires,health,crewStamp,second,placing=null
+ const ray=new T.Raycaster(),hitPt=new T.Vector3()
  const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
  const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
@@ -85,9 +87,10 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const f=furniture[kind]
   if(!options.length)return left+details('Your furniture',copy('No furniture packed.')+button('tab:Arrange','Open layout','wk-primary'))
   const stored=g.p.stores[kind]
+  const canMake=!b||!!missing(g.w,g.p,f.cost).length,canBuy=!b||suppliesAt(g.w,g.p).gold<f.price
   const controls=!available(f.need)?button('trade:'+f.need,icon('lock')+' Study '+tech[f.need].name+' ›','wk-primary')
-   :stored?button('place:stores','Place from stores  ·  '+stored,'wk-primary',!b)
-   :tag('Build with materials')+costs(f.cost)+short(f.cost)+`<div class="wk-actions">${button('place:make','Build','wk-primary',!b||!!missing(g.w,g.p,f.cost).length)}${button('place:buy','Buy  '+icon('gold')+f.price,'wk-secondary',!b||suppliesAt(g.w,g.p).gold<f.price)}</div>`
+   :stored?(aboard()?button('place:stores','Place from stores  ·  '+stored,'wk-primary',!b):`<div class="wk-actions">${button('inroom:stores','Place in room  ·  '+stored,'wk-primary',!b)}${button('place:stores','Floor plan','wk-secondary',!b)}</div>`)
+   :tag('Build with materials')+costs(f.cost)+short(f.cost)+`<div class="wk-actions">${button('place:make','Build','wk-primary',canMake)}${button('place:buy','Buy  '+icon('gold')+f.price,'wk-secondary',canBuy)}</div>`+(aboard()?'':`<div class="wk-actions">${button('inroom:make','Build in room','wk-secondary',canMake)}${button('inroom:buy','Buy in room','wk-secondary',canBuy)}</div>`)
   return left+`<aside>${preview}${tag(f.w+' × '+f.d+' m'+(f.comfort?' &nbsp; ◆ &nbsp; +'+f.comfort+' comfort':''))}<h3>${f.name}</h3>${copy(f.desc)}${controls}${!b?message(hint):''}</aside>`
  }
  function arrange(b){
@@ -100,14 +103,14 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(ghost){
    const purchase=source==='buy'?costs({gold:type.price}):source==='make'?costs(type.cost):''
    return left+details(type.name,tag(source==='stores'?'From stores':source==='move'?'Reposition':'Confirm placement')+purchase+
-    `<div class="wk-position"></div><div class="wk-actions">${button('rotate','Rotate  ·  R','wk-secondary')}${button('cancel','Cancel','wk-secondary')}</div>
+    `<div class="wk-position"></div><div class="wk-actions">${button('rotate','Rotate  ·  R','wk-secondary')}${aboard()?'':button('inroom:'+source,'Place in room','wk-secondary')}${button('cancel','Cancel','wk-secondary')}</div>
     <div class="wk-verdict" role="status"></div>${button('confirm',({buy:'Buy & place',make:'Build & place',stores:'Place',move:'Move'})[source]+'  ·  Enter','wk-primary')}
     ${message('The short bar marks the front. Blue discs mark the crew.'+(pad.on?'':' Hold Shift to nudge by 25 cm.'))}
     ${b.kind==='cottage'&&!b.furniture?message('Your first piece replaces the hall’s starter furnishings. The fireplace stays.'):''}`)
   }
   const actions=f?tag(type.group+' &nbsp; ◆ &nbsp; +'+type.comfort+' comfort')+
    (atStation(f.kind).length?button('station:'+f.id,'Use station','wk-primary'):copy(type.desc))+
-   `<div class="wk-actions">${button('move','Move','wk-secondary')}${button('store','Pack away','wk-secondary')}</div>`:''
+   `<div class="wk-actions">${aboard()?'':button('inroom:move','Move in room','wk-secondary')}${button('move','Floor plan','wk-secondary')}${button('store','Pack away','wk-secondary')}</div>`:''
   return left+details(type?.name||'Empty floor',actions+`<div class="wk-scroll">${pieces||copy('Choose your first design to start furnishing this floor.')}</div>`+
    button('tab:Furnish','Add furniture','wk-link')+message('Each distinct design adds comfort. Every point adds 15s to timed benefits and 5 health to rest.'))
  }
@@ -253,6 +256,14 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(op==='study')sendAction('study',{kind:trade})
   if(op==='craft'&&item)sendAction('craft',{id:item.id,kind:recipe})
   if(op==='store'&&item)sendAction('store',{id:item.id,rev:item.rev})
+  if(op==='inroom'&&b&&!aboard()){
+   const item_=key==='move'?item:null
+   const start=ghost&&key===source?{...ghost}:item_?{...item_}:firstSpace(b,kind,crew())
+   placing={source:key,kind:start.kind,name:furniture[start.kind].name,id:start.id,rev:start.rev,baseId:b.id,base:b,r:start.r,x:start.x,z:start.z,y:b.y,error:''}
+   g.sound?.play('page',.45)
+   close()
+   return
+  }
   if(op==='place'&&b){ghost=firstSpace(b,kind,crew());source=key;tab='Arrange'}
   if(op==='move'&&item){ghost={...item};source='move'}
   g.sound?.play('page',.45)
@@ -273,6 +284,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
  function open(base,f){
   if(g.mode!=='play'&&!(base?.kind==='cabin'&&g.navPaused)||!g.p||g.angling?.active)return
   if(base?.kind!=='cabin')pose()
+  placing=null
   baseId=null
   mode('workshop')
   art??=studio()
@@ -394,6 +406,65 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(code==='KeyE'){const b=document.activeElement?.matches('[data-bed]')?document.activeElement:list.find(o=>!o.disabled);if(b&&!b.disabled)b.click();return true}
   return false
  }
- return {open,openBed,bedKey,interact,update,draw:drawFurniture(g),state:()=>root.hidden?undefined:{
-  tab,base:baseId,kind,trade,current,recipe,ghost,source:ghost?source:undefined,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}}
+ function roomCheck(b,p){
+  const err=placementError(b,p,crew())
+  if(err)return err
+  if(p.source==='make'&&missing(g.w,g.p,furniture[p.kind].cost).length)return 'More materials needed'
+  if(p.source==='buy'&&suppliesAt(g.w,g.p).gold<furniture[p.kind].price)return 'Not enough crowns'
+  if(p.source==='stores'&&!(g.p.stores[p.kind]>0))return 'None left in stores'
+  return ''
+ }
+ function aimRoom(camera){
+  if(!placing)return null
+  if(g.mode!=='play'||!g.walker||g.walker.ride||g.swim||g.walker.aboard||g.p?.down){placing=null;return null}
+  const floors=buildings()
+  if(!floors.length){placing.base=null;placing.error='Stand within 5 m of a floor';return placing}
+  ray.setFromCamera({x:0,y:0},camera)
+  let hit=null,bestT=Infinity
+  if(Math.abs(ray.ray.direction.y)>.001){
+   for(const b of floors){
+    const t=(b.y-ray.ray.origin.y)/ray.ray.direction.y
+    if(t<=.15||t>10||t>=bestT)continue
+    ray.ray.at(t,hitPt)
+    const span=(b.span??(b.kind==='deck'?1.5:2.5))+.35
+    if(Math.abs(hitPt.x-b.x)<=span&&Math.abs(hitPt.z-b.z)<=span){bestT=t;hit={b,x:hitPt.x,z:hitPt.z}}
+   }
+  }
+  const b=hit?.b||floors.find(o=>o.id===placing.baseId)||floors[0]
+  const [u,v]=extents(placing),mx=Math.max(0,Math.floor((limit(b)-u)*20)/20),mz=Math.max(0,Math.floor((limit(b)-v)*20)/20)
+  const tx=hit?hit.x:q().x+Math.sin(q().yaw)*2.2,tz=hit?hit.z:q().z-Math.cos(q().yaw)*2.2
+  placing.x=snap(Math.max(b.x-mx,Math.min(b.x+mx,tx)))
+  placing.z=snap(Math.max(b.z-mz,Math.min(b.z+mz,tz)))
+  placing.baseId=b.id;placing.base=b;placing.y=b.y
+  placing.error=roomCheck(b,placing)
+  return placing
+ }
+ function placeRotate(){if(placing){placing.r=(placing.r+1)%4;g.sound?.play('page',.35)}}
+ function placeCancel(){placing=null}
+ function placeConfirm(){
+  if(!placing)return false
+  const b=buildings().find(o=>o.id===placing.baseId)
+  if(!b){note('Stand within 5 m of a floor');return true}
+  const err=roomCheck(b,placing)
+  if(err){note(err);return true}
+  pose()
+  const payload={kind:placing.kind,x:placing.x,z:placing.z,r:placing.r,source:placing.source,...(placing.id!=null?{id:placing.id,rev:placing.rev}:{})}
+  send('workshop',{op:placing.source==='move'?'move':'place',base:b.id,...payload})
+  g.sound?.play('page',.5)
+  placing=null
+  return true
+ }
+ function placeToPlan(){
+  const p=placing;if(!p)return
+  const b=buildings().find(o=>o.id===p.baseId)||buildings()[0]
+  placing=null
+  if(!b)return
+  open(b)
+  tab='Arrange';kind=p.kind;group=furniture[p.kind].group;source=p.source
+  ghost={kind:p.kind,x:p.x,z:p.z,r:p.r,...(p.id!=null?{id:p.id,rev:p.rev}:{})}
+  if(p.id!=null)current=p.id
+  render()
+ }
+ return {open,openBed,bedKey,interact,update,placing:()=>placing,placeConfirm,placeRotate,placeCancel,placeToPlan,draw:drawFurniture(g,aimRoom),state:()=>!root.hidden?{
+  tab,base:baseId,kind,trade,current,recipe,ghost,source:ghost?source:undefined,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}:placing?{placing:{kind:placing.kind,source:placing.source,base:placing.baseId,x:placing.x,z:placing.z,r:placing.r,error:placing.error}}:undefined}
 }

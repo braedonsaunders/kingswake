@@ -94,6 +94,18 @@ const seek=builds=>typeof builds==='function'?builds:(x,z)=>builds.find(q=>q.kin
 // The bay on that side, if its floor runs on level from this one.
 const beside=(at,b,r)=>{const d=(b.r+r)&3,q=at(b.x+DX[d],b.z+DZ[d]);return q&&abs(q.y-b.y)<.02?q:undefined}
 const panelAt=(at,b,l,r)=>b.joinery?.['e'+l+r]||(o=>o?.b.joinery?.[o.slot])(opposite(at,b,'e'+l+r))
+// Next empty edge on the same storey after fitting a wall or door, preferring
+// outside edges so a room walls its perimeter before dividing the middle.
+export function nextEmptyEdge(builds,b,slot){
+  if(!b||!edgeSlot(slot))return null
+  const at=seek(builds),n=Number(slot[1]),r0=Number(slot[2]),open=[]
+  for(let i=1;i<4;i++){
+    const r=(r0+i)&3,s='e'+n+r
+    if(panelAt(at,b,n,r))continue
+    open.push({r,out:!opposite(at,b,s)})
+  }
+  return open.find(o=>o.out)?.r??open[0]?.r??null
+}
 
 // ---- Roofs -----------------------------------------------------------------
 // How many storeys up the foot of a roof lies.
