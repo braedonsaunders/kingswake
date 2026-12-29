@@ -1,12 +1,12 @@
 import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
 import {atWheel} from '../shared/gangway.js'
 import {pad} from './pad.js'
-import {unsold,osricLine,waiting,shore,lotTalk,hail,done,free,emptyShore} from '../shared/firstLight.js'
+import {unsold,osricLine,waiting,shore,lotTalk,hail,done,whyNot,dryClearing,nearClearing,recommendedShore} from '../shared/firstLight.js'
 // Walks somebody through the first quarter of an hour without ever stopping them
 // from doing something else: one line in the corner, one marker, one voice.
 const {hypot,round}=Math,span=d=>d<950?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
 export function makeFirst(g,{converse,send,note,chart}){
- let page,called=0,marked=false,since=null,near=null,sought=-9,here=false,felt=-9
+ let page,called=0,marked=false,since=null,checked=-9,felt=-9,bay=null,reason='',clearing=null
  // The compass, map and journal follow the same landing. Keep a player's own
  // waypoint, and don't put a pin back once they've reached it.
  function mark(to){
@@ -15,33 +15,18 @@ export function makeFirst(g,{converse,send,note,chart}){
   if(!pin||!to||pin.x!==to.x||pin.z!==to.z)g.lakePin=to&&{...to}
   marked=!!to
  }
- // The first camp across the bay may already belong to a neighbour.
- let bay=shore,checked=-9
- function across(){
-  if(g.clock-checked>5){
+ // One verified dry, walkable shore shared by skiff, ship, chart and journal.
+ function across(from){
+  if(g.clock-checked>5||!bay){
    checked=g.clock
-   const v=g.w.province
-   if(!v.holds?.length||free(chart(),v,shore.x,shore.z))bay=shore
-   else if(!bay||!free(chart(),v,bay.x,bay.z)){
-    const other=emptyShore(chart(),v,shore)
-    bay=other&&{...other,name:shore.name}
-   }
+   const c=chart(),v=g.w.province
+   if(!bay||!dryClearing(c,v,bay.x,bay.z))bay=recommendedShore(c,v,from||g.walker||shore)
   }
   return bay
  }
- // Pick a beach at the oars. Search again only if it's taken or out of
- // reach. The journal can ask even while another errand is on the compass.
+ // Skiff, ship and journal all point to the same verified landing.
  function destination(){
-  const q=g.walker
-  if(!q?.row)return near||across()
-  if(g.clock-sought>5){
-   sought=g.clock
-   if(!near||hypot(near.x-q.x,near.z-q.z)>2600||!free(chart(),g.w.province,near.x,near.z)){
-    const to=emptyShore(chart(),g.w.province,q)
-    near=to&&{...to,name:shore.name}
-   }
-  }
-  return near
+  return across(g.walker)
  }
  // Somebody who has just been sold a boat has enough to think about. The lake
  // and the gossips wait until they have walked a few steps with it.
@@ -85,42 +70,50 @@ export function makeFirst(g,{converse,send,note,chart}){
     if(!called&&g.clock-since>6&&hypot(o.x-q.x,o.z-q.z)>2.6){called=1;g.sound?.say?.(hail,{voice:'Osric Grey',at:{x:o.x,y:o.y+1.6,z:o.z},rank:3})}
     return {title:'A boat for a button',text:page||g.p.first.page?'Osric Grey is waiting. Speak to him to finish the deal.':'Osric Grey is waving at you',target:o}
    }
+   const to=destination()
    if(q.row){
-    mark(destination())
-    if(!near)return {title:'First light',text:'Any shore with nobody on it will do'}
-    const d=hypot(near.x-q.x,near.z-q.z);return {title:'First light',text:d>45?'Nobody lives on that shore, '+span(d)+' off. Row over and light the fire':'Step ashore here, and press B to light the fire',target:{...near,y:near.y+1.5}}
+    mark(to)
+    if(!to)return {title:'First light',text:'Any dry shore with nobody on it will do'}
+    const d=hypot(to.x-q.x,to.z-q.z)
+    return {title:'First light',text:d>45?'Empty dry shore '+span(d)+' off. Row over and light the fire':'Step ashore here, and press B to light the fire',target:{...to,y:chart().height(to.x,to.z)+1.5}}
    }
-   if(west()&&!q.swim){sought=-9;near=null}
-   mark(near||across())
+   mark(to)
    if(q.swim)return {title:'First light',text:g.canBoard?.()?'Climb aboard '+g.p.ship.name+' or swim back to the pier.':west()?'Swim to the side of the pier and pull yourself up':'Swim for the shore'}
    if(q.gang)return {title:'First light',text:'Walk up the plank and follow the steps to the wheel.',target:g.dock()?.helm}
    if(west()){
-    const s=g.p.ship,side=s.active||s.port!=='west'?null:g.shipSide()
-    if(!side)return {title:'First light',text:s.name+(s.active?' is out on the water':s.port==='west'?' lies off the end of the pier':' is lying at another town  ·  N')+'. The skiff at the pier will do'}
-    if(g.dock()?.distant)return {title:'First light',text:'Row out to '+s.name+' from the end of the pier.',target:side}
-    return {title:'First light',text:s.name+(g.moored()?' is waiting. Walk up the plank, or take the skiff to the empty shore.':' lies at the end of the pier'),target:side}
+    const sh=g.p.ship,side=sh.active||sh.port!=='west'?null:g.shipSide()
+    if(!side)return {title:'First light',text:sh.name+(sh.active?' is out on the water':sh.port==='west'?' lies off the end of the pier':' is lying at another town  ·  N')+'. The skiff at the pier will do'}
+    if(g.dock()?.distant)return {title:'First light',text:'Row out to '+sh.name+' from the end of the pier.',target:side}
+    return {title:'First light',text:sh.name+(g.moored()?' is waiting. Walk up the plank, or take the skiff to the empty shore.':' lies at the end of the pier'),target:side}
    }
-   if(g.clock-felt>.6){felt=g.clock;here=!q.swim&&!g.townAt?.()&&free(chart(),g.w.province,q.x,q.z)}
-   if(here)return {title:'First light',text:'Nobody lives here. Press B and choose where the fire goes'}
-   const to=near||across();if(!to)return {title:'First light',text:'Any shore with nobody on it will do'}
-   const d=hypot(to.x-q.x,to.z-q.z)
-   const t=g.townAt?.();if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a shore with nobody on it'}
-   return {title:'First light',text:d>400&&d<4000?'The empty shore is '+span(d)+' from here. Any free shore will do':near&&d<60?'Find level ground and press B to light the fire':'Any shore with nobody on it will do',target:d>(near?5:60)&&d<4000?{...to,y:chart().height(to.x,to.z)+1.5}:null}
+   const t=g.townAt?.()
+   if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a dry shore with nobody on it'}
+   if(g.clock-felt>.8){
+    felt=g.clock
+    const c=chart(),v=g.w.province
+    reason=whyNot(c,v,q.x,q.z)
+    clearing=reason?(nearClearing(c,v,q)||to):null
+   }
+   if(!reason)return {title:'First light',text:'Dry ground with nobody on it. Press B and choose where the fire goes'}
+   const aim=clearing||to
+   if(!aim)return {title:'First light',text:reason+'. Find dry level ground and press B'}
+   const d=hypot(aim.x-q.x,aim.z-q.z)
+   return {title:'First light',text:reason+'. Nearest good clearing is '+span(d)+' away',target:{...aim,y:chart().height(aim.x,aim.z)+1.5}}
   },
   // And at the helm, where the log line says how far it still is.
   sea(s){
    if(step()!==1)return null
-   sought=-9;near=null;const to=across();mark(to)
+   const to=across(s);mark(to)
    if(!to||g.lakePin?.name!==shore.name)return null
    const d=hypot(to.x-s.x,to.z-s.z)
-   return {...to,tip:!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Land on any empty shore and press B':'Any empty shore will do. This one is his favourite'}
+   return {...to,tip:!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Dry empty shore '+span(d)+' ahead — land and press B':'Empty shore '+span(d)+' ahead across Keith’s Bay'}
   },
   event(m){
    if(m.op==='aboard'){
-    sold=null;sought=-9;near=null
+    sold=null
     if(m.lit)return g.places?.say('A sailor on deck','“We came with the boat, Captain. We saw your fire. Take the wheel up those steps and we’ll get under way.”',{kind:g.p.ship.name,now:true,aside:true,time:9})
     const to=across();mark(to)
-    const shoreLine=to===shore?'Osric’s shore is across Keith’s Bay.':to?'I’ve marked an empty shore on your chart.':'Any empty shore will do.'
+    const shoreLine=to&&to.x===shore.x&&to.z===shore.z?'Osric’s shore is across Keith’s Bay.':to?'I’ve marked a dry empty shore on your chart.':'Any dry empty shore will do.'
     g.places?.say('A sailor on deck','“We came with the boat, Captain. '+shoreLine+' Take the wheel up those steps. We’ll help you get there and light that fire.”',{kind:g.p.ship.name,now:true,aside:true,time:9})
    }
    if(m.op==='lot'){const q=g.walker;sold=q&&{x:q.x,z:q.z,at:g.clock};g.sound?.play?.('coin',.7);if(g.p.first.s<2)mark(across());note('Received 10 timber, 4 rations and a boat called '+(g.p.ship?.name||'Daybreak'))}

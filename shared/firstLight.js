@@ -1,7 +1,8 @@
 // The first quarter of an hour. Somebody sells you a boat for a button, and asks
 // one thing for it: light a fire on a shore with nobody on it, and see who comes.
 // p.first.s: 0 not spoken to him yet, 1 owns the boat, 2 the fire is lit, 3 done.
-import {outpostError} from './lakeside.js'
+import {outpostError,walkable} from './lakeside.js'
+const {sin,cos,hypot,PI}=Math
 // Lighting a fire on one's own settles the errand, not the sale.
 export const waiting=p=>p?.first?.s===0||!!p?.first?.owed
 export const unsold=p=>!p?.mate&&waiting(p)
@@ -21,18 +22,97 @@ export const lotTalk={name:'Osric Grey, beach auctioneer',nodes:{
 export const hail='You. With the wet boots. Over here!'
 export const done='Somebody saw the smoke. Whoever had that boat before you never found out that they would.'
 export const firstFor=p=>!!p.first&&p.first.s<3
-// Whether a fire can be lit here, and the nearest place it can from out on the
-// water. One that can be rowed to in a straight line is better than a near one.
+const wetCover=new Set(['marsh','swamp','fen','bog'])
+export function wetland(chart,x,z){
+ const c=(chart.source||chart).country
+ return !!c&&(wetCover.has(c.cover(x,z))||c.still(x,z)!==null)
+}
+// Whether a founding fire can be lit here right now.
 export const free=(chart,land,x,z)=>!outpostError(land,chart,{kind:'camp',x,z,r:0})
+// Why a fire cannot be lit here, or empty string if it can.
+export function whyNot(chart,land,x,z){
+ const err=outpostError(land,chart,{kind:'camp',x,z,r:0})
+ if(err)return err
+ if(chart.height(x,z)<.35)return 'Too wet here — step back onto higher ground'
+ if(wetland(chart,x,z))return 'Marsh ground — head for a dry clearing'
+ return ''
+}
+// A genuinely dry, non-marsh clearing that accepts a founding fire across its footing.
+export function dryClearing(chart,land,x,z){
+ if(whyNot(chart,land,x,z))return false
+ if(chart.height(x,z)<.55)return false
+ for(const [dx,dz] of [[6,0],[-6,0],[0,6],[0,-6]]){
+  if(chart.height(x+dx,z+dz)<.35||wetland(chart,x+dx,z+dz))return false
+ }
+ return true
+}
+// Verify a walkable route between two points on foot (no deep water, cliff, or wall).
+export function walkableRoute(chart,land,ax,az,bx,bz,step=1){
+ const dx=bx-ax,dz=bz-az,d=hypot(dx,dz),n=Math.max(1,Math.ceil(d/step))
+ const c=chart.floor?chart:{...chart,source:chart,map:new Map(),floor:(x,_y,z)=>chart.height(x,z),water:(x,z)=>chart.height(x,z)<0,solid:()=>false}
+ const q={x:ax,z:az,y:Math.max(0,c.height(ax,az)),swim:false,depth:0}
+ const px=-dz/(d||1),pz=dx/(d||1)
+ for(let i=1;i<=n;i++){
+  const tx=ax+dx*i/n,tz=az+dz*i/n
+  if(walkable(c,q,tx,tz,land)&&!q.swim)continue
+  // A lone trunk on the line can be stepped past on either side.
+  let ok=false
+  for(const side of [1,-1]){
+   const t={...q}
+   if(walkable(c,t,tx+px*side*1.2,tz+pz*side*1.2,land)&&!t.swim){Object.assign(q,t);ok=true;break}
+  }
+  if(!ok)return false
+ }
+ return true
+}
+// Verify a shore point has a walkable route from its landing waterline up to the clearing.
+export function landable(chart,land,x,z,ux,uz){
+ const dirs=ux!==undefined?[[ux,uz]]:Array.from({length:8},(_,i)=>[sin(i*PI/4),-cos(i*PI/4)])
+ for(const [dx,dz] of dirs){
+  let edge=null
+  for(let s=2;s<=46;s+=2){
+   const wx=x-dx*s,wz=z-dz*s,h=chart.height(wx,wz)
+   if(h<=.12){
+    // Step back onto dry bank right above the waterline.
+    for(let b=s-1;b>=1;b--){const ex=x-dx*b,ez=z-dz*b;if(chart.height(ex,ez)>=.12){edge={x:ex,z:ez};break}}
+    break
+   }
+  }
+  if(!edge)continue
+  if(walkableRoute(chart,land,edge.x,edge.z,x,z,1))return true
+ }
+ return false
+}
+// Nearest verified dry, walkable shore from out on the water.
 export function emptyShore(chart,land,q){
  let second=null
- for(let r=30;r<2600;r+=r<700?28:60)for(let i=0,n=r<700?32:48;i<n;i++){
-  const a=i*2*Math.PI/n,u=Math.sin(a),v=-Math.cos(a),x=q.x+u*r,z=q.z+v*r,h=chart.height(x,z);if(h<.55||h>5)continue
-  // The water comes to within a few steps of it, on this side.
+ for(let r=30;r<2800;r+=r<700?28:60)for(let i=0,n=r<700?36:56;i<n;i++){
+  const a=i*2*PI/n,u=sin(a),v=-cos(a),x=q.x+u*r,z=q.z+v*r,h=chart.height(x,z);if(h<.55||h>6)continue
+  // Open water comes to within a few steps on this side.
   if(chart.height(x-u*24,z-v*24)>-.5)continue
   let open=true;for(let d=12;d<r-24&&open;d+=14)open=chart.height(q.x+u*d,q.z+v*d)<-.5
-  if(!open&&second||!free(chart,land,x,z))continue
+  if(!open&&second)continue
+  if(!dryClearing(chart,land,x,z)||!landable(chart,land,x,z,u,v))continue
   if(open)return {x,z,y:h};second??={x,z,y:h}
  }
  return second
+}
+// Nearest verified dry clearing reachable on foot from an unsuitable spot ashore.
+export function nearClearing(chart,land,q,maxR=520){
+ let fallback=null
+ for(let r=18;r<=maxR;r+=r<120?14:32)for(let i=0,n=r<120?24:36;i<n;i++){
+  const a=i*2*PI/n,x=q.x+sin(a)*r,z=q.z-cos(a)*r
+  if(!dryClearing(chart,land,x,z))continue
+  const hit={x,z,y:chart.height(x,z),d:r}
+  if(walkableRoute(chart,land,q.x,q.z,x,z,2.5))return hit
+  fallback??=hit
+ }
+ return fallback
+}
+// One agreed-upon landing for both skiff and ship: Osric's shore across Keith's Bay
+// when it is free, dry and walkable, otherwise the nearest verified dry shore.
+export function recommendedShore(chart,land,from){
+ if(dryClearing(chart,land,shore.x,shore.z)&&landable(chart,land,shore.x,shore.z))return {...shore,y:chart.height(shore.x,shore.z)}
+ const other=emptyShore(chart,land,from||shore)
+ return other&&{...other,name:shore.name}
 }
