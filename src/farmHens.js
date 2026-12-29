@@ -1,49 +1,50 @@
 import * as T from 'three'
+import {grazeAt} from '../shared/paddock.js'
 import {single} from './props.js'
 import {hash} from './timbers.js'
 // Hens. They scratch, they walk about with their hands behind their backs, and
 // the ones that are out know perfectly well who is coming and how fast.
-const {sin,cos,atan2,hypot,min,max,abs,PI,random}=Math,wrap=a=>atan2(sin(a),cos(a))
+const {sin,cos,atan2,hypot,min,max,abs,PI,random}=Math
 export function makeHens(root,land,g,h){
- const list=[],quills=makeFeathers(root,land),was={x:0,z:0,v:0,t:-9}
+ const list=[],quills=makeFeathers(root,land)
  const parts=Object.values(h.parts)
  const solid=(x,z)=>{for(const p of parts){const dx=x-p.x,dz=z-p.z,u=h.c*dx-h.s*dz,v=h.s*dx+h.c*dz;if(abs(u)<p.w/2+.35&&abs(v)<p.d/2+(p.id==='house'?2.4:p.id==='barn'?.3:.35))return true}return land.country.still(x,z)!==null||land.height(x,z)<.4}
  function add(u,v,k=null){
   const w=h.at(h.m*u,v),o=new T.Group(),m=single('hen'),i=list.length;m.rotation.y=PI;o.add(m);o.scale.setScalar(.93+.16*hash(i,h.seed%97));o.rotation.order='YXZ';root.add(o)
-  const q={o,x:w.x,z:w.z,hx:w.x,hz:w.z,a:hash(i,3)*6.28,k,st:'peck',till:random()*3,v:0,beat:i,jink:0,alarm:0,tired:0};list.push(q);return q
+  const q={o,x:w.x,z:w.z,home:w,k,seed:hash(u,v),alarm:0};list.push(q);return q
  }
  const said=(k,q,o={})=>g.sound?.emit(k,{at:{x:q.x,y:land.height(q.x,q.z)+.3,z:q.z},rate:.92+.2*random(),...o})
  let mutter=2
  function update(dt,t,d){
-  const p=g.walker,still=!p||p.swim||p.deck||g.p.flight||d>90
-  if(p&&t-was.t>.12){was.v+=(min(9,hypot(p.x-was.x,p.z-was.z)/(t-was.t))-was.v)*.5;was.x=p.x;was.z=p.z;was.t=t}
+  t=g.w.time
   for(const q of list){
-   const dx=still?99:p.x-q.x,dz=still?99:p.z-q.z,r=hypot(dx,dz)||.01,wild=q.k!==null,seen=(dx*sin(q.a)+dz*cos(q.a))/r
-   // Behind her she hears boots. In front of her she sees everything.
-   const near=wild?(was.v<.4?1.2:was.v<5.6?(seen>-.15?5:2.3):seen>-.15?8.5:5.5):was.v>5.6?2.6:1.25
-   if(q.alarm<=0&&q.tired<=0&&r<near){
-    q.alarm=wild?1.2+.6*random():.7;q.fast=wild?(was.v>5.6?9:6.3):3.4;q.jink=(random()<.5?-1:1)*(.25+.5*random());q.turn=.35
-    if(wild||random()<.4){said(wild?'squawk':'cluck',q,{v:wild?.8:.7});if(wild)quills.burst(q.x,land.height(q.x,q.z)+.25,q.z,3)}
+   // One trail for a late arrival and for everyone chasing the same hen.
+   // A loose bird periodically tires, leaving a window to catch her.
+   const wild=q.k!==null,p=grazeAt(q.home,q.seed,t,.55,wild?4:1.25,2)
+   let dx=0,dz=0
+   const shy=wild?5:1.6,tired=wild?min(1,max(0,2+3*sin(t*.92+q.seed*9))):1
+   for(const player of g.players){
+    const at=player.travel
+    if(!at||at.swim||at.deck||player.flight)continue
+    const x=p.x-at.x,z=p.z-at.z,r=hypot(x,z)
+    if(r>=shy)continue
+    const k=(shy-r)*tired/max(.6,r)
+    dx+=x*k;dz+=z*k
    }
-   let want=0,aim=q.a
-   if(q.alarm>0){
-    q.alarm-=dt;q.turn-=dt;if(q.turn<0){q.turn=.28+.3*random();q.jink=-q.jink*(.6+.7*random())}
-    aim=atan2(-dx,-dz)+q.jink;const far=hypot(q.x-h.x,q.z-h.z);if(wild&&far>58)aim=atan2(h.x-q.x,h.z-q.z)+q.jink*2
-    want=q.fast*min(1,.35+q.alarm*1.6);if(q.alarm<=0)q.tired=wild?(q.fast>8?1.05:1.7):.8,q.st='look',q.till=1
-   }else{
-    q.tired-=dt;q.till-=dt
-    if(q.till<0){const roll=random();q.st=roll<.55?'peck':roll<.85?'walk':'look';q.till=q.st==='walk'?1.2+2*random():1+3*random();if(q.st==='walk'){const back=hypot(q.x-q.hx,q.z-q.hz)>(wild?7:3.4);q.goal=back?atan2(q.hx-q.x,q.hz-q.z):q.a+(random()-.5)*2.4}}
-    if(q.st==='walk'){want=.55;aim=q.goal}
-    if(wild&&q.tired>0&&r<4){want=1.5;aim=atan2(-dx,-dz)}
+   const k=min(1,shy/(hypot(dx,dz)||1))
+   let x=p.x+dx*k,z=p.z+dz*k
+   if(solid(x,z)){x=p.x;z=p.z}
+   if(solid(x,z)){x=q.home.x;z=q.home.z}
+   const alarm=hypot(x-p.x,z-p.z)>.15
+   if(alarm&&!q.alarm&&d<40){
+    said(wild?'squawk':'cluck',q,{v:.7})
+    if(wild)quills.burst(x,land.height(x,z)+.25,z,3)
    }
-   q.v+=(want-q.v)*min(1,dt*(want>q.v?14:9));q.a+=wrap(aim-q.a)*min(1,dt*(q.alarm>0?11:3.2))
-   if(q.v>.03){
-    const s=q.v*dt,nx=q.x+sin(q.a)*s,nz=q.z+cos(q.a)*s
-    if(solid(nx,nz)&&!solid(q.x,q.z)){q.a+=(q.side??=random()<.5?-1:1)*(1.1+dt*4);q.jink*=-1;q.goal=q.a}else{q.x=nx;q.z=nz}
-    if(wild&&q.alarm<=0&&hypot(q.x-q.hx,q.z-q.hz)>9){q.hx=q.x;q.hz=q.z}
-   }
+   q.x=x;q.z=z;q.a=alarm?atan2(dx,dz):p.a+PI;q.alarm=alarm
+   q.v=alarm?min(5,hypot(dx,dz)*1.6):p.v
+   q.st=p.v?'walk':sin(t+q.seed*19)>.5?'look':'peck'
    if(d>90&&!q.set||d<=90){
-    q.set=true;q.beat+=dt*(3+q.v*6.5);const run=min(1,q.v/4),step=abs(sin(q.beat)),peck=q.st==='peck'&&q.alarm<=0?max(0,sin(t*1.3+q.hx))**.4*(.5+.5*sin(t*9+q.hz)):0
+    q.set=true;q.beat=t*(3+q.v*6.5)+q.seed*21;const run=min(1,q.v/4),step=abs(sin(q.beat)),peck=q.st==='peck'&&q.alarm<=0?max(0,sin(t*1.3+q.hx))**.4*(.5+.5*sin(t*9+q.hz)):0
     q.o.position.set(q.x,land.height(q.x,q.z)+.015+step*(.012*min(1,q.v*3)+.1*run),q.z)
     q.o.rotation.set(.62*peck-(q.st==='look'?.12:0)+.16*run,q.a,(run*.24+.05*min(1,q.v))*sin(q.beat))
    }

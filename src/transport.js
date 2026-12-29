@@ -185,7 +185,7 @@ export function transport(g,{note,send}){
     if(!aboard&&!v.v&&lead(m,v,dt,chart.height,d))continue
     m.led=null
    }
-   if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock)
+   if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock,v.id<0?g.w.time-g.w.stamp:null)
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05

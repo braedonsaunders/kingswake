@@ -111,7 +111,12 @@ function rouse(game,e,p){
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.hp<=0)return
-  if(e.roadParty)return hitRoad(game.world,e,p,n)
+  if(e.roadParty){
+   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
+   hitRoad(game.world,e,p,n,wound)
+   emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
+   return
+  }
   if(e.danger){
     const head=kind==='head'||gun&&(at.part?at.part==='head':at.y-e.y>1.5*e.size)
     n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)

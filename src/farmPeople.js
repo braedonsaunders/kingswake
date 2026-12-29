@@ -1,4 +1,4 @@
-import {farmAt,farmPlan,rounds} from '../shared/farmRounds.js'
+import {familyPose,farmPlan,rounds} from '../shared/farmRounds.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {family,jobs,jobOf,nextDoor,supper,knocks,indoors,hayBed,farmVoice} from '../shared/farmFolk.js'
 import {seeded} from '../shared/rules.js'
@@ -38,24 +38,23 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
  // --- every frame -----------------------------------------------------------------
  function update(dt,t,camera,d){
   loose();hens.update(dt,t,d)
-  const e=g.walker,time=g.w.time,rain=(g.weather?.rain||0)>.42,shut=indoors(time)||rain
+  const time=g.w.time
   for(const q of people){
-   // Whoever is spoken to on the way stops for it, and makes up the time after.
-   const key=h.id+'.'+q.id,held=g.talking===key&&g.mode==='dialog'&&q.seen;q.lag=held?(q.lag||0)+dt:max(0,(q.lag||0)-dt*.45)
-   const pos=farmAt(h,q.id,time-q.lag,f);if(held&&pos?.moving){pos.moving=false;pos.clip='idle'}
-   q.inside=!pos||rain&&q.id!=='elder'
+   const key=h.id+'.'+q.id
+   q.who.shotId=key
+   if(g.talking===key&&g.mode==='dialog'&&!(q.greet>time)){
+    g.report('justice',{op:'greet',key});q.greet=time+3.5
+   }
+   const pos=familyPose(h,q.id,g.w,f)
+   q.inside=!pos
    if(d>118||q.inside||absent(g.w,key)){q.who.hide();q.seen=false;continue}
    const panic=reactionAt(g.w,key)
    q.x=pos.x+(panic?.x||0);q.z=pos.z+(panic?.z||0);q.run=pos.run
    if(!q.seen)q.y=pos.y??land.height(q.x,q.z)
    let face=panic?.a??pos.a,clip=panic?.clip||pos.clip,prop=panic?null:pos.prop
-   const near=e?hypot(e.x-q.x,e.z-q.z):99
-   if(!panic&&e&&!pos.moving&&!q.seat&&(g.talking===key&&g.parley?.busy||near<2.6&&q.near)){
-    face=atan2(q.x-e.x,q.z-e.z);clip='idle';prop=null
-   }else if(q.id==='kid'&&near<46&&near>3.4&&!pos.moving&&q.wave<5){q.wave+=dt;clip='wave';face=atan2(q.x-e.x,q.z-e.z)}
-   if(face!==null)q.a+=q.seen?wrap(face-q.a)*(1-exp(-dt*7)):wrap(face-q.a)
-   const ground=floorAt(q);q.y=q.seen?q.y+(ground-q.y)*(1-exp(-dt*11)):ground
-   q.who.put(q.x,q.y,q.z,q.a,clip,['walk','run','crate','pail'].includes(clip)?q.run:t,prop);q.seen=true
+   if(face!=null)q.a=face
+   q.y=pos.y??floorAt(q)
+   q.who.put(q.x,q.y,q.z,q.a,clip,['walk','run','crate','pail'].includes(clip)?q.run:time,prop);q.seen=true
   }
  }
  // --- for whoever has walked up ------------------------------------------------------

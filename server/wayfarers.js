@@ -147,6 +147,8 @@ export function wayAction(world,p,m){
   return world.msg((m.op==='mend'?'Axle mended':'Mare settled')+' · +3 crowns',m.op==='mend'?'hammer':'horse',p.id)
  }
  if(m.op==='talk'){
+  if(v.talking&&v.talking.at+9>w.time&&v.talking.by!==p.id)return world.msg(who.name+' is already speaking to someone.','',p.id)
+  v.talking={by:p.id,at:w.time}
   if(j.role!=='mail'){a.pause=w.time+9;v.v=0}
   return
  }
@@ -174,7 +176,9 @@ function record(w,j){
 }
 function sync(a,w){
  const {j,v}=a,b=w.roadBook?.[j.id]
+ if(v.talking&&v.talking.at+9<=w.time)delete v.talking
  v.hurt=b?.hp<70
+ if(v.hurt)v.hp=b.hp;else delete v.hp
  v.empty=!!b?.robbed
  v.short=!!(wares[j.role]&&b&&!b.goods[wares[j.role][0]])
  v.need=!b?.helped&&(j.role==='axle'||j.role==='bolted')
@@ -199,6 +203,7 @@ function robbed(world,p,a,op){
  const b=record(w,j)
  if(op==='hold'){
   if(a.hands>w.time&&a.by)return
+  delete v.talking
   a.pause=a.hands=w.time+18
   a.by=v.heldBy=p.id;v.v=0;v.hands=true
   report(world,p,a,'threat')
@@ -245,20 +250,24 @@ export function roadTargets(world,p){
 export function fright(world,q){
  for(const a of world?.traffic?.values()||[])if(near(a.v,q,68)){
   if(a.hands>world.w.time)continue
+  delete a.v.talking
   a.pause=0
   if(a.j.role==='nerves'||a.j.seed%4===0&&a.j.kind!=='horse')a.pause=a.hands=world.w.time+6
   else a.run=world.w.time+8
  }
 }
-export function hitRoad(world,e,source,n){
+export function hitRoad(world,e,source,n,wound){
  const p=world.active.get(source.id),a=world.traffic?.get(e.id)
  if(!p||!a||!(n>0))return
  const {v,j}=a,w=world.w,b=record(w,j)
- e.hp=b.hp=max(0,b.hp-n)
+ if(!b.hp)return
+ delete v.talking
+ e.hp=v.hp=b.hp=max(0,b.hp-n)
+ if(wound)v.wound=wound
  report(world,p,a,b.hp?'assault':'killing')
  if(b.hp){a.run=w.time+8;v.hurt=true;return}
  const who=travellers.get(j.role)
- leaveLoot(world,{id:j.id,x:v.x,y:v.y,z:v.z,angle:-v.yaw,name:who.name,civilian:true,seed:j.seed,as:who.sex==='f'?'goodwife':'docker'},b.goods)
+ leaveLoot(world,{id:j.id,wound,x:v.x,y:v.y,z:v.z,angle:-v.yaw,name:who.name,civilian:true,seed:j.seed,as:who.sex==='f'?'goodwife':'docker'},b.goods)
  b.goods={}
  abandon(world,a,b,0)
 }

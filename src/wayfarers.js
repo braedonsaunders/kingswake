@@ -123,6 +123,7 @@ export function offerRoad(g,q,send){
  if(armed(g.p)&&score<4.65&&!current.hands){
   return {text:'Hold up '+person.name,go:()=>send('wayfarer',{op:'hold',id})}
  }
+ if(current.talking&&current.talking.by!==g.p.id&&current.talking.at+9>g.w.time)return {text:person.name+' · Already speaking to someone',go:()=>{}}
  const tell=op=>send('wayfarer',{id,op})
  function talk(){
   tell('talk')
@@ -153,6 +154,7 @@ export function offerRoad(g,q,send){
 // After the seat and rein pose, let the free hand answer a passer-by.
 export function acknowledge(m,v,g,d,dt){
  if(m.load)m.load.visible=!v.empty
+ if(m.rider?.group)m.rider.group.shotId=v.id
  const bones=m.rider?.bones,q=g.walker
  if(!bones||!q||d>42)return
  const role=byId.get(v.id).role,person=travellers.get(role)
@@ -160,20 +162,24 @@ export function acknowledge(m,v,g,d,dt){
   m.said=g.clock+24
   g.sound.words(person.blocked,{by:person.name,voice:person.name,at:m.at})
  }
- const x=q.x-m.at.x,z=q.z-m.at.z,angle=Math.atan2(x,-z)-m.at.yaw
- const look=Math.atan2(Math.sin(angle),Math.cos(angle)),front=Math.abs(look)<2.2
- const near=d<12&&front
- m.look=(m.look||0)+((near?-Math.max(-.92,Math.min(.92,look)):0)-(m.look||0))*(1-Math.exp(-dt*7))
- bones.head.rotation.y+=m.look
- if(near&&role!=='funeral'&&role!=='band'&&!m.wave&&!v.hands)m.wave=g.clock+1.35
- const wave=Math.min(1,(m.wave-g.clock)*5,(g.clock+1.35-m.wave)*5)
+ const now=g.w.time,hit=v.wound
+ if(hit){
+  const age=now-hit.time
+  if(age>=0&&age<1.1){
+   const k=Math.sin(Math.PI*age/1.1)
+   bones.chest.rotation.x+=.45*k;bones.chest.rotation.z+=.18*hit.side*k
+  }
+  if(hit.part==='leg'&&age>=0&&age<9)bones.hips.position.y-=.08*Math.max(0,Math.sin(age*6))
+ }
+ const since=(now+byId.get(v.id).seed%29)%29
+ const wave=role==='funeral'||role==='band'?0:Math.min(1,(1.35-since)*5,since*5)
  if(v.hands||wave>0){
   const k=v.hands?1:wave
   for(const side of [-1,1])if(v.hands||side===-1){
    const arm=bones['arm'+side],elbow=bones['elbow'+side]
    const raise=v.kind==='buggy'?1.6:2.28
    arm.rotation.x+=(raise-arm.rotation.x)*k
-   arm.rotation.z+=(side*(.66+.2*Math.sin(g.clock*11))-arm.rotation.z)*k
+   arm.rotation.z+=(side*(.66+.2*Math.sin(now*11))-arm.rotation.z)*k
    elbow.rotation.x+=(.66-elbow.rotation.x)*k
    m.rider.grasp(side,0)
   }

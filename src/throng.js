@@ -105,7 +105,7 @@ function placeOf(kind){
  if(!p){const i=placed.size;p={lane:i%lanes,row:floor(i/lanes)*rows,knows:new Set(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
  return p
 }
-const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);desk.push([kind,clip])}
+const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
 const pose=`
  uniform highp sampler2D crowdBones;
  attribute vec4 beat; attribute vec4 fade;
@@ -349,9 +349,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
   group.shotId=q.shotId
-  group.visible=!(hypot(q.x-spot.x,q.z-spot.z)<.46&&spot.y-q.y>.2&&spot.y-q.y<1.95);group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
+  group.visible=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
   if(walking)man.beat(q.run/(c.step||step)*2*PI)
-  man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0},t)
+  man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
+  if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
   fingers(man,clip,clip===q.clip?q.prop:null)
   // At the same point of it as the same person in the crowd.
@@ -390,7 +391,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
   }
  }
- function update(dt,camera,t,origin=null){
+ function update(dt,camera,t,origin=null,casualties){
   // A little writing down every frame until everybody asked for is known.
   if(desk.length){const start=performance.now();let turn=desk.length;do{const job=desk.shift();if(placed.get(job[0]).cut.ready)jot(...job);else desk.push(job)}while(--turn>0&&desk.length&&performance.now()-start<(update.hurry?40:.8))}
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
@@ -407,19 +408,21 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
    q.phase=((c.walk?q.run/(c.step||step):(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step):(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
-   if(q.far<close+1.5)near.push(q)
+   const wound=casualties?.[q.shotId]?.wound
+   q.wound=wound&&t-wound.time<9?wound:null
+   if(q.far<close+1.5||q.wound&&q.far<24)near.push(q)
    if(q.far<90&&!doubles.has(q)){const dx=q.x-q.px,dy=q.y-q.py,dz=q.z-q.pz;if(dx*dx+dy*dy+dz*dz>1e-7){const e=root.matrixWorld.elements,p=clash.copy(root.matrixWorld).setPosition(0,0,0),v=grow.set(q.x,q.y,q.z).applyMatrix4(p),d=stepped.set(dx,dy,dz).applyMatrix4(p);pace(v.x+e[12],v.y+e[13],v.z+e[14],d.x,d.y,d.z,1.95*q.size,.5)}}
    q.px=q.x;q.py=q.y;q.pz=q.z
    if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
   }
-  near.sort((a,b)=>a.far-b.far)
-  chosen.clear();for(const q of near)if(chosen.size<most&&q.far<close+(doubles.has(q)?1.5:0)&&sewn(q))chosen.add(q)
+  near.sort((a,b)=>Number(!!b.wound)-Number(!!a.wound)||a.far-b.far)
+  chosen.clear();for(const q of near)if(chosen.size<most&&(q.wound||q.far<close+(doubles.has(q)?1.5:0))&&sewn(q))chosen.add(q)
   for(const q of doubles.keys())if(!chosen.has(q))drop(q)
   let shown=0
   for(const q of people){
    if(q.far>reach)continue
    if(chosen.has(q)){double(q,t,dt);shown++;q.drawn=true;continue}
-   sphere.center.set(q.x,q.y+1,q.z);if(q.far>shadow&&!frustum.intersectsSphere(sphere))continue
+   sphere.center.set(q.x,q.y+1,q.z);if(q.far>68&&!frustum.intersectsSphere(sphere))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)

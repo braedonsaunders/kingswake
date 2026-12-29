@@ -1,3 +1,4 @@
+import {actorDelay} from '../shared/citizens.js'
 import {eyes} from '../shared/posture.js'
 import {quarry} from '../shared/hunt.js'
 const {hypot,abs,min,max,sqrt}=Math
@@ -7,7 +8,7 @@ const windowSize=.55
 // tick of a shot are matched to the watch's stable person, not a temporary id.
 export function remember(game){
  const {w,combat}=game,frames=combat.frames??=[]
- const points=new Map(),note=e=>points.set(e.id,{x:e.x,y:e.y,z:e.z})
+ const points=new Map(game.world?.watch?.poses),note=e=>points.set(e.id,{x:e.x,y:e.y,z:e.z})
  for(const e of w.enemies)if(!e.contact)note(e)
  for(const e of Object.values(game.hunt?.animals||{}))note(e)
  for(const e of w.justice?.guards||[])note(e)
@@ -20,7 +21,7 @@ export function cameraRay(p,s,now){
  if(!eye||![eye.x,eye.y,eye.z,yaw,pitch,time].every(Number.isFinite)||time>now+.11||time<now-windowSize||
   hypot(eye.x-p.x,eye.z-p.z)>.85||abs(eye.y-p.y-eyes(p))>.65||
   Math.cos(yaw-p.yaw)<.91||abs(pitch-p.pitch)>.4||abs(pitch)>1.58)return
- return {origin:eye,yaw,pitch,time,poses:Array.isArray(poses)?poses.slice(0,8):[]}
+ return {origin:eye,yaw,pitch,smooth:s.smooth===1,time:max(now-.25,min(now,time)),poses:Array.isArray(poses)?poses.slice(0,8):[]}
 }
 function rewind(frames,id,time,e){
  let a,b
@@ -60,14 +61,17 @@ export function targetsAt(game,targets,shot){
  const rows=shot.poses||[],used=new Set()
  return targets.map(e=>{
   const t=e.contact&&game.world?.watch?.contacts.get(e.id)?.t,id=t?t.key??t.id:e.id
-  const at=shot.time==null?e:rewind(game.combat.frames,id,shot.time,e)
+  // New sights timestamp the lake, including scheduled contacts on a
+  // moving deck. Only snapshot-interpolated actors use the older pose.
+  const delay=shot.smooth&&!t?.key&&!e.roadParty&&(!e.beast||game.w.tracks?.[id])?actorDelay:0
+  const at=shot.time==null?e:rewind(game.combat.frames,id,max(game.w.time-.25,shot.time-delay),e)
   let best,near=0
   const street=typeof id==='string'&&id.startsWith('street.')
   for(const a of rows){
    if(used.has(a)||!Array.isArray(a)||a.length!==50||!!a[1]!==!!e.beast||a[0]!=null&&a[0]!==id||!a.slice(2,5).every(Number.isFinite))continue
    if(street&&a[0]!==id)continue
    const d=hypot(a[2]-at.x,a[3]-at.y,a[4]-at.z)
-   const limit=t?.key ? .75+min(.45,max(0,game.w.time-shot.time))*6:e.deck?1.6:.92
+   const limit=t?.key ? .75+min(.25,max(0,game.w.time-shot.time))*3:e.deck?1.6:.92
    if(d<=limit&&(!best||a[0]===id&&best[0]!==id||a[0]===best[0]&&d<near)){best=a;near=d}
   }
   const bones=best&&shape(best,e)

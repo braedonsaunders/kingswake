@@ -231,13 +231,14 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    }
    l.time=time;if(l.crew&&o.k==='packet'&&l.gen!==ferries.past(o,time)){for(const w of l.crew)w.who.leave();l.crew=null}
    if(l.crew&&o.line&&l.leg!==s.leg){for(const w of l.crew)w.who.leave();l.crew=null}
-   if(people<folk&&l.d<fine*.96&&!frozen(s)){if(!l.crew){man(l);l.leg=s.leg}people+=l.crew.length}else if(l.crew){for(const w of l.crew)w.who.leave();l.crew=null}
+   if((l.d<80||people<folk&&l.d<fine*.96)&&!frozen(s)){if(!l.crew){man(l);l.leg=s.leg}people+=l.crew.length}else if(l.crew){for(const w of l.crew)w.who.leave();l.crew=null}
    if(!l.crew)return
    const me=g.walker||g.helm?.vessel,dist=me?hypot(l.x-me.x,l.z-me.z):1e9
    if(dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%l.crew.length;api.hail?.(l)}
    const going=s.way>.12
    l.crew.forEach((w,i)=>{
-    if(absent(g.w,'t'+o.id+'.'+i)||l.damage?.sunk!=null||w.seat>=0&&ferries.busy(o,time,w.seat,l.crew.length-2)){w.who.hide();return}
+    w.who.shotId='t'+o.id+'.'+i
+    if(absent(g.w,w.who.shotId)||l.damage?.sunk!=null||w.seat>=0&&ferries.busy(o,time,w.seat,l.crew.length-2)){w.who.hide();return}
     P.set(w.x,w.y,w.z).applyMatrix4(r.matrixWorld)
     let clip=going?w.go:w.stop;if(t-l.wave<3.6&&i===l.who&&!w.oars)clip=/sit|dangle/.test(clip)?'ahoy':'wave'
     if(l.damage&&time-l.damage.hit<3)clip='sit'

@@ -1,3 +1,5 @@
+import {streetTime,stopped} from './rounds.js'
+import {weatherAt} from './skies.js'
 import {family,indoors} from './farmFolk.js'
 const {hypot,PI,atan2}=Math
 // Places in the yard. at and to: where they stand and what they face. by: the way there.
@@ -61,4 +63,11 @@ export function farmAt(h,id,time,f){
  const {from,end,a,dt,start,clip,prop}=parts.find(o=>t<o.start+o.dt)||parts[0]
  const k=(t-start)/dt
  return {x:from.x+(end?end.x-from.x:0)*k,z:from.z+(end?end.z-from.z:0)*k,as,a,clip,prop,moving:!!end,run:t-start}
+}
+
+export function familyPose(h,id,w,f){
+ const law=w.province?.justice,key=h.id+'.'+id,time=streetTime(law,key,w.time)
+ if(id!=='elder'&&weatherAt(time,h.x,h.z).rain>.42)return
+ const p=farmAt(h,id,time,f),hold=stopped(law,key,w.time)
+ return p&&hold&&id!=='elder'?{...p,a:hold.a,moving:false,clip:'idle',prop:null}:p
 }

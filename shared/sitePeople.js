@@ -1,3 +1,4 @@
+import {villagePoses} from './villager.js'
 // Placement and daily appearance belong to the simulation. The display
 // supplies the optional hand props, which never affect contact.
 import {boathouse as B,fry,dockTop} from './siteCamp.js'
@@ -9,7 +10,7 @@ import {tower as K,basins} from './sitesEast.js'
 import {stand as lift} from './siteBalloons.js'
 import {isNight} from './talk.js'
 import {siteById,sitesNear,toWorld} from './sites.js'
-import {settlePeople} from './settle/kit.js'
+import {settlePeople,roleOf} from './settle/kit.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[],time}={}){
@@ -81,6 +82,16 @@ export function travellers(world,q){
  for(const site of sitesNear(q.x,q.z)){
   if(site.echo||Math.hypot(q.x-site.x,q.z-site.z)>site.r+155)continue
   const G=(x,z)=>{const w=toWorld(site,x,z);return world.atlas.height(w.x,w.z)-site.y}
+  if(site.settle){
+   const poses=villagePoses(site,world.w)
+   for(const p of site.settle.people||[]){
+    const at=poses.get(p.id)
+    if(at.hidden)continue
+    out.push({...toWorld(site,at.x,at.z),y:site.y+(at.elevated&&at.y!=null?at.y:G(at.x,at.z)),
+     angle:(at.a||0)+PI+(site.yaw||0),as:roleOf(p),name:p.name,walk:true,key:site.id+'.'+p.id,saved:true})
+   }
+   continue
+  }
   for(const t of sitePeople(site.id,G,{time})){
    if(t.when&&!t.when(null,+isNight(time)))continue
    const a=t.ring&&t.ring[2]+time*.5

@@ -48,5 +48,5 @@ export function sight(scene,camera,time,k){
   if(bytes>1550)break
   poses.push(data)
  }
- return {eye,yaw,pitch,time,poses}
+ return {eye,yaw,pitch,time,poses,smooth:1}
 }

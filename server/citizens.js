@@ -2,7 +2,7 @@ import {reaction} from './reactions.js'
 import {passengers,struckAboard} from './passengers.js'
 import {unwalled} from '../shared/steamDeck.js'
 import {family} from '../shared/farmFolk.js'
-import {farmAt} from '../shared/farmRounds.js'
+import {familyPose} from '../shared/farmRounds.js'
 import {homeNear} from '../shared/farms.js'
 import {seats} from '../shared/seats.js'
 import {toWorld} from '../shared/steamDeck.js'
@@ -99,10 +99,10 @@ export function neighbours(world,q){
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
   const f=family(home)
   for(const id of ['man','wife','elder']){
-   const at=farmAt(home,id,w.time,f),key=home.id+'.'+id
+   const at=familyPose(home,id,w,f),key=home.id+'.'+id
    if(!at)continue
    const run=reactionAt(w,key),x=at.x+(run?.x||0),z=at.z+(run?.z||0)
-   out.push({x,z,y:at.y??world.atlas.height(x,z),as:at.as,key,name:f[id],saved:true,walk:true})
+   out.push({x,z,y:at.y??world.atlas.height(x,z),as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
   }
  }
  if(!q.deck)for(const s of trafficNear(world,q)){
@@ -122,7 +122,7 @@ export function neighbours(world,q){
    if(child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
    const at=whereIs(f,w.time),run=reactionAt(w,key)
    const x=at.x+(run?.x||0),z=at.z+(run?.z||0)
-   out.push({key,x,z,y:world.atlas.height(x,z),angle:at.a,name:f.n,as:f.k,friend:true,saved:true,walk:true})
+   out.push({key,x,z,y:world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,as:f.k,friend:true,saved:true,walk:true})
   }
  }
  return out.filter(t=>!child(t)&&!absent(w,t.key))
@@ -163,12 +163,12 @@ export function harm(world,p,t,n,d,list,clear,msg){
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
- if(t.friend&&!(c.warn===p.id&&c.until>now)){
-  notify();c.warn=p.id;c.until=now+20
+ if(t.friend&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
+  notify();c.until=now+20;(c.warnings??={})[p.id]=c.until
   world.msg('You hit a friend. Another hit will hurt them.','',p.id)
   return
  }
- const hp=t.saved?96:57
+ const hp=c.full=t.saved?96:57
  c.hp=max(0,(c.heal>now?c.hp:hp)-n);c.heal=now+40
  notify(!c.hp&&!t.saved)
  const seen=witnesses(world,p,t,d,list,clear)

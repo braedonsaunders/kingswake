@@ -409,7 +409,32 @@ function scopeGlass(hud){
   hud.prepend(el);let last=0
   return k=>{const v=k>.72?Math.min(1,(k-.72)/.2):0;if(v===last)return;last=v;el.hidden=!v;el.style.opacity=v}
 }
-function combatHUD(game) {
+// Resolve wounded non-combatants through the same ids used in sight().
+// No extra position messages or floating labels over healthy townspeople.
+function wounded(scene,w,p,near){
+ const keys=new Map()
+ for(const id in w.casualties){
+  const c=w.casualties[id]
+  if(c.hp>0&&c.heal>w.time)keys.set(id,c)
+ }
+ for(const v of w.traffic||[])if(v.hp>0)keys.set(v.id,v)
+ if(!keys.size)return
+ const matrix=scene.matrix.clone()
+ function append(id,m){
+  const c=keys.get(id)
+  if(!c)return
+  const e=m.elements,x=e[12],z=e[14]
+  if(Math.hypot(p.x-x,p.z-z)<18)near.push({id,x,y:e[13],z,hp:c.hp,full:c.full||70,name:c.name||'',civilian:true})
+  keys.delete(id)
+ }
+ scene.traverseVisible(o=>{
+  if(o.shotId!=null)append(o.shotId,o.matrixWorld)
+  if(o.shotCrowd)for(let i=0;i<o.count;i++)if(keys.has(o.shotIds[i])){
+   o.getMatrixAt(i,matrix);append(o.shotIds[i],matrix.premultiply(o.matrixWorld))
+  }
+ })
+}
+function combatHUD(game,scene) {
   const hud=document.querySelector('#hud')
   const canvas=document.getElementById('combat-cues')||document.createElement('canvas'),glass=scopeGlass(hud)
   canvas.id='combat-cues'
@@ -445,6 +470,7 @@ function combatHUD(game) {
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.time??-20)
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
+    wounded(scene,w,p,near)
     const bell=activeBell(game)
     const shown=game.mode==='play'&&(bell||tally.length||p.stamina<100||near.length||isGun(p.tool)||isThrown(p.tool)||p.tool==='bow'||hit<.73||incoming)
     canvas.hidden=!shown
@@ -529,7 +555,8 @@ function combatHUD(game) {
       boxes.push({x,y})
       const alarm=w.encounters?.[e.group]
       const runner=alarm?.runner===e.id&&!alarm.rang&&!alarm.silent&&alarm.hunt>t
-      text(runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name,x,y-7,runner?hazard:ivory,15)
+      const label=runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name
+      text((label||'')+(e.hp<maxHP?'  '+e.hp+' / '+maxHP:''),x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)
@@ -701,7 +728,7 @@ export function makeCombat(scene,game) {
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
   const heard=new Map()
   let shots=game.gun?.shots||0
-  const fx=effects(scene,game),draw=combatHUD(game),shooting=gunEffects(scene,game,{puff:fx.puff,bits:fx.shower,drops:fx.drops}),tip=V(),way=V()
+  const fx=effects(scene,game),draw=combatHUD(game,scene),shooting=gunEffects(scene,game,{puff:fx.puff,bits:fx.shower,drops:fx.drops}),tip=V(),way=V()
   const ring=foley(game),bodies=fallen(game)
   const camps=[],visible=new Set(),tally=draw.tally
   // Money is counted at the belt it goes into.
@@ -810,7 +837,7 @@ export function makeCombat(scene,game) {
       }
     }
     if(heard.size>128)for(const [id,end] of heard)if(now>end)heard.delete(id)
-    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.stamp??game.w.time
+    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.time
     gun?.update(dt)
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing

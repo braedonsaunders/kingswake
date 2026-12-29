@@ -1222,12 +1222,12 @@ export function model(s,detail=true,lamps){
    if(s.fire>0&&!pyre)root.add(pyre=burning([[-.18,-.2,.9,1.5],[.2,.06,1.15,1.9],[-.12,.24,.8,1.3]].flatMap(([x,z,w,h],i)=>
     blaze(x*k.B,deck.deck(x*k.B,z*2)+.05,z*k.L,w*(.7+k.B*.09),h*(.7+k.B*.08),{n:7,depth:1,sparks:true,halo:7-i}))))
    if(pyre)pyre.visible=s.fire>0
-   const height=(a,b)=>wave?.(x+a*cos(yaw)-b*sin(yaw),z+a*sin(yaw)+b*cos(yaw),t)||0
+   const height=(a,b)=>wave?.(x+a*cos(yaw)-b*sin(yaw),z+a*sin(yaw)+b*cos(yaw),worldTime)||0
    const bow=height(0,-k.L*.37),stern=height(0,k.L*.37),left=height(-k.B*.43,0),right=height(k.B*.43,0)
-   pitch=damp(pitch,(bow-stern)/(k.L*.74)+sin(t*1.05+s.id)*.009+abs(s.speed)*.0012,3.9,dt)
+   pitch=damp(pitch,(bow-stern)/(k.L*.74)+sin(worldTime*1.05+s.id)*.009+abs(s.speed)*.0012,3.9,dt)
    const calm=s.mascot==='wilson'?.58:1
-   roll=damp(roll,s.heel*(.4+.6*calm)+calm*((right-left)*.46/k.B+.016*sin(t*1.47))+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),5.6,dt)
-   root.position.set(x,damp(root.position.y,(bow+stern+left+right)*.25+sin(t*1.87)*.031,5,dt),z)
+   roll=damp(roll,s.heel*(.4+.6*calm)+calm*((right-left)*.46/k.B+.016*sin(worldTime*1.47))+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),5.6,dt)
+   root.position.set(x,damp(root.position.y,(bow+stern+left+right)*.25+sin(worldTime*1.87)*.031,5,dt),z)
    since+=dt;const shove=since<2.4?blow*Math.exp(-since*2.4)*cos(since*7.5):0
    root.rotation.set(pitch,-yaw,roll+shove,'YXZ')
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
@@ -1242,7 +1242,7 @@ export function model(s,detail=true,lamps){
     g.obj.position.copy(g.base);g.obj.translateZ(g.kick*.44)
     g.kick=max(0,g.kick-dt*1.7)
    }
-   crew.update(s,t,dt,roll,helm,far>240,list)
+   crew.update(s,worldTime,dt,roll,helm,far>240,list)
    gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))
   },
   dispose(){

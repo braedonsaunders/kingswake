@@ -162,8 +162,10 @@ export async function crossing(g,view,api){
  }
  // Over a stall there is only the counter to read, and nobody's life story.
  async function realm(role,stall=false){
-  g.talking=stall?null:role
   const town=!stall&&role&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
+  const stop=i>=0&&g.w.province.justice?.stops?.[townKey(town.port.id,i)]
+  if(stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
+  g.talking=stall?null:role
   if(i>=0)g.parley.face(g.towns.person(town.port.id,i)?.actor)
   const need=new Set([town?.port?.id,g.p?.district,...Object.keys(g.p?.realm?.letters||{})].filter(k=>isPort(k)))
   await Promise.all([loadRealm(),...need].map(p=>typeof p==='string'?ensurePortText(p).catch(()=>{}):p))

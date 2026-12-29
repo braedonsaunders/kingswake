@@ -1,9 +1,8 @@
 import {muster,passengerAt,station} from '../shared/steamCrew.js'
 import {spot} from '../shared/steamFear.js'
-import {toWorld,unwalled} from '../shared/steamDeck.js'
+import {toWorld} from '../shared/steamDeck.js'
 import {roster,DAY} from '../shared/steamLife.js'
 import {hourOf} from '../shared/attend.js'
-import {armedTool} from '../shared/arms.js'
 import {alarm,poseOf} from './steamers.js'
 
 export function passengers(world,q){
@@ -19,7 +18,6 @@ export function passengers(world,q){
  for(const [i,m] of muster(id).entries()){
   if((m.role==='fiddler'||m.role==='player')&&(hour<430||hour>1560))continue
   const at=spot(station(id,m,b,time))
-  if(m.role==='captain'&&armedTool(q.tool)&&Math.hypot(at.x-q.deck.x,at.z-q.deck.z)<3&&unwalled(q.deck,at)){at.x+=.62;at.z+=.72}
   add(m.key,m.as,s.ship.n*61+11+i*17,at)
  }
  for(const p of roster(id,s,time,{loud}))add(p.i+'/'+p.key,p.as,p.seed,passengerAt(id,p,b,time))

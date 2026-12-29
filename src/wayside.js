@@ -1,3 +1,4 @@
+import {grazeAt} from '../shared/paddock.js'
 import {sides,iron} from './portsMason.js'
 import {hash} from './timbers.js'
 import {log,boulder,rubble,cabin,grey,peeled,sign} from './backwoods.js'
@@ -12,10 +13,10 @@ import {house,pot,posting} from '../shared/wayPlans.js'
 const {sin,cos,PI,min,max,abs,hypot,floor,round,atan2}=Math
 // Beasts that belong to a place. Each has a patch to walk about in: x,z,r.
 export function herd(kit,list){
- const all=(list||[]).map((o,i)=>{const q=makeBeast(o.kind,{scale:o.size||1,seed:hash(i,kit.site.index||1)}),v={o,q,x:o.x,z:o.z,a:o.a||0,gx:o.x,gz:o.z,wait:4+9*hash(i,2),go:0};if(o.coat&&o.coat!=='bay')q.mesh.material=v.skin=coated(q.mesh.material,o.coat);kit.root.add(q.group);return v})
- return {all,update({t,dt,d}){for(const [i,v] of all.entries()){const {o,q}=v;q.group.visible=d<150;if(d>=150)continue
-   v.wait-=dt;let speed=0
-   if(o.r&&v.wait<0){const x=v.gx-v.x,z=v.gz-v.z,L=hypot(x,z);if(!v.go||L<.3){v.go=1;const a=(hash(i,floor(t))*2-1)*PI,r=o.r*hash(i+3,floor(t));if(L<.3||v.go===0||!v.set){v.set=true;v.gx=o.x+r*sin(a);v.gz=o.z+r*cos(a)}if(L<.3){v.wait=6+14*hash(i,floor(t)+5);v.set=false}}else{speed=q.way.walk*.7;const want=atan2(-x,-z),off=atan2(sin(want-v.a),cos(want-v.a));v.a+=max(-dt*1.4,min(dt*1.4,off));if(abs(off)<.8){v.x-=sin(v.a)*speed*dt;v.z-=cos(v.a)*speed*dt}else speed*=.4}}
+ const all=(list||[]).map((o,i)=>{const q=makeBeast(o.kind,{scale:o.size||1,seed:hash(i,kit.site.index||1)}),v={o,q,x:o.x,z:o.z,a:o.a||0,seed:hash(i,kit.site.index||1)};if(o.coat&&o.coat!=='bay')q.mesh.material=v.skin=coated(q.mesh.material,o.coat);kit.root.add(q.group);return v})
+ return {all,update({t,dt,d,g}){t=g?.w?.time??t;for(const [i,v] of all.entries()){const {o,q}=v;q.group.visible=d<150;if(d>=150)continue
+   Object.assign(v,grazeAt(o,v.seed,t,q.way.walk*.7))
+   const speed=v.v
    const y=o.y??kit.ground(v.x,v.z);q.group.position.set(v.x,y,v.z);q.group.rotation.y=v.a;q.update(t+i*7,dt,speed,{graze:!speed&&o.graze!==false&&sin(t*.13+i*2.1)>-.2?1:0,look:.7*sin(t*.31+i*3)},d)}},
   dispose(){for(const v of all){v.q.dispose();v.skin?.dispose()}}}
 }

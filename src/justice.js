@@ -1,8 +1,8 @@
 import {blows as tells} from '../shared/combat.js'
 import {crowns} from '../shared/purse.js'
 import * as T from 'three'
-import {uniform,passBy} from './watchPath.js'
-import {tread} from './tread.js'
+import {uniform} from './watchPath.js'
+import {actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
@@ -157,7 +157,6 @@ export function makeJustice(scene,g){
    panel(g,status,voice,time,sea)
   }
   else status.hidden=voice.hidden=true
-  const shot=g.parley?.passage,town=shot&&g.townAt?.()
   visible.clear();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
@@ -171,18 +170,18 @@ export function makeJustice(scene,g){
     actors.set(e.id,a);scene.add(a.group)
    }
    const {group,tag}=a
-   const at=passBy(a,e,tread(a,e,g.w),shot,town,dt)
+   const at=actorStep(a,e,g.w)
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
-   a.update(g.clock,a.gait(group.position,dt),0,e.block,e,now)
+   a.update(now,a.gait(group.position,dt),0,e.block,e,now)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)
    // Do not float hostile bars over peaceful guards or bystanders.
    const striking=e.wind>now&&e.target===g.p.id
    const focused=e.target===g.p.id&&g.p.justice?.level
-   tag.hidden=!(foot&&focused&&r<14&&e.hp>0)
+   tag.hidden=!(foot&&(focused||e.hp<e.maxHp)&&r<14&&e.hp>0)
    if(tag.hidden)continue
    screen.copy(group.position);screen.y+=2.16;screen.project(camera)
    if(striking){
@@ -198,8 +197,8 @@ export function makeJustice(scene,g){
    tag.style.top=(50-screen.y*50)+'%'
    const parry=striking&&e.move!=='shot'&&e.wind-time<=parryWindow+.07&&g.p.tool==='sword'
    const line=e.move==='arrest'&&striking?'Arrest · Dodge':parry?'Parry':striking?(e.move==='shot'?'Shot · Dodge':tells[e.move]?.[4]||'Strike'):e.open>now?'Open':e.stun>now?'Staggered':e.block?'Braced':''
-   if(line!==tag.last){
-    tag.firstChild.textContent=line
+   if(line!==tag.last||tag.hp!==e.hp){
+    tag.hp=e.hp;tag.firstChild.textContent=(line?line+' · ':'')+e.hp+' / '+e.maxHp
     tag.classList.toggle('strike',striking)
     tag.classList.toggle('parry',parry)
     tag.last=line

@@ -4,8 +4,14 @@
 // moves on the water is drawn by this clock, not by when the news came in.
 const seconds=()=>performance.now()/1000
 export function makeLine(){
- let ahead=null,soft=0,heard=-1,at=0,still=false,asked=0,late=0
+ let ahead=null,soft=0,heard=-1,at=0,still=false,asked=0,late=0,transit=Infinity
  return {
+  // The minimum round trip excludes most frame and server stalls. Delay
+  // already accounted for by lag() is jitter above this floor.
+  echo(sent){
+   const rtt=performance.now()-sent
+   if(rtt>=0)transit=Math.min(transit,rtt/2000)
+  },
   hear(time){
    const now=seconds(),s=time-now
    still=time===heard
@@ -25,7 +31,7 @@ export function makeLine(){
   },
   // And what time it is out there now. Anything that walks, turns or flies goes
   // by this one, or it goes ten times a second.
-  now(at){return heard+this.lag(1.6,at)},
+  now(at){return heard+this.lag(1.6,at)+(still||!Number.isFinite(transit)?0:Math.min(.125,transit))},
   get late(){return late},
   get silent(){return ahead==null?0:seconds()-at}
  }

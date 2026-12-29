@@ -74,22 +74,24 @@ export function makeFolk(kit,list){
     const {o,group,b}=q,on=!o.when||o.when(g,night)
     const wx=eye.x,wz=eye.z
     const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
-    group.visible=on&&d<(o.far||95)&&(!g.w||!absent(g.w,q.key))
+    group.visible=on&&d<max(90,o.far||95)&&(!g.w||!absent(g.w,q.key))
     if(!group.visible)continue
     q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
     if(d>30&&t-q.last<.05)continue
     q.last=t
-    const k=t+i*2.7
+    const time=g.w?.time??t,wound=g.w?.province?.casualties?.[q.key]?.wound
+    const k=time+i*2.7
     q.update(k,o.speed||0,0,false,o.actor||{id:i+31},t)
-    // Those who are not busy turn to whoever walks up.
-    const talk=g.talking===kit.site.id+'.'+o.id,near=d<6&&(o.turns??o.pose===undefined)
-    const face=near?atan2(p.x-wx,p.z-wz)-(kit.site.yaw||0):(o.a||0)+PI
-    const off=atan2(sin(face-group.rotation.y),cos(face-group.rotation.y))
-    group.rotation.y+=off*min(1,.09)
-    q.talk=talk||near&&!!g.parley?.on
+    if(wound){
+     q.hit=t-(time-wound.time);q.wound=wound
+     if(o.speed&&wound.part==='leg'&&time-wound.time<9)b.hips.position.y-=.08*max(0,sin((time-wound.time)*6))
+    }
+    const talk=o.pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
+    group.rotation.y=(o.a||0)+PI
+    q.talk=talk
     if(!o.pose){
      if(!(o.speed>.05)){
-      const say=talk?1:near?.35:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
+      const say=talk?1:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
       b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
      }
      mind(q,t,eye);flinch(q,t);continue

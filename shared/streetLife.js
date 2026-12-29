@@ -318,8 +318,16 @@ export function whereabouts(q,time){
    return {x:x+ux*1.6,z:z+uz*1.6,a,clip:idle,run:s,thing:q.thing}
   }
   const run=min(l.r.length,(s-l.stay)*l.r.length/l.walk),p=along(l.r,run),fade=min(1,run/2,(l.r.length-run)/2)
-  // Keep to one side of the line, and swing wide of a stop.
-  return {x:p.x+cos(p.a)*q.side*(1+.6*(1-fade)),z:p.z-sin(p.a)*q.side*(1+.6*(1-fade)),a:p.a,clip:gait,run,thing,walking:true}
+  // Use a chord through the bend. A sudden change of segment heading
+  // would otherwise teleport the outside member of a pair across the path.
+  if(q.side){
+   const b=along(l.r,max(0,run-.65)),c=along(l.r,min(l.r.length,run+.65))
+   const stop=(run<l.r.length/2?l:q.legs[(i+1)%q.legs.length]).at
+   const len=max(.65,hypot(c.z-b.z,c.x-b.x))
+   p.x+=q.side*((b.z-c.z)/len*fade+cos(stop.a)*1.6*(1-fade))
+   p.z+=q.side*((c.x-b.x)/len*fade-sin(stop.a)*1.6*(1-fade))
+  }
+  return {x:p.x,z:p.z,a:p.a,clip:gait,run,thing,walking:true}
  }
  if(q.kind==='tag'&&hour>q.on&&hour<q.off){
   // Round and round, then all of them out of breath at once, then back the other way.

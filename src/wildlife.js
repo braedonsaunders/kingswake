@@ -1,3 +1,4 @@
+import {actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
 import {makeFisher} from './fishingBirds.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
@@ -38,13 +39,10 @@ export function makeWildlife(scene,chart,g,quality,palette){
  function tracked(a,e,clock,dt,q,camera){
   const {body,h,k}=a,G=body.group,move=attacks[e.move]
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
-  if(a.at&&hypot(a.at.x-e.x,a.at.z-e.z)<4){
-   a.x=a.at.x+(e.x-a.at.x)*lag
-   a.z=a.at.z+(e.z-a.at.z)*lag
-  }else{a.x=e.x;a.z=e.z}
-  const {x,z}=a,d=hypot(x-q.x,z-q.z),wet=floats(h.kind),aloft=e.phase==='fly'||e.phase==='land'
+  const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w):e
+  const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind),aloft=e.phase==='fly'||e.phase==='land'
   const level=e.flush||e.passage?e.y:wet?0:perchHeight(chart,h,x,z)
-  const wave=wet&&!aloft?g.seaWave?.(x,z,g.clock)||0:0
+  const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   const y=level+wave+(h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(e.phase!==a.phase&&wet){
    const landed=a.phase==='land'
@@ -65,7 +63,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    if(key&&(!wet||!e.flush))g.sound?.near(key,{x,y:y+.42,z},q,.78)
    a.call=clock+18+23*h.seed
   }
-  a.yaw=a.yaw===null?e.yaw:a.yaw+wrap(e.yaw-a.yaw)*(1-Math.exp(-dt*(aim?12:5)))
+  a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
   const slope=wet||aloft||h.log?0:atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)
   a.pitch+=(max(-.5,min(.5,slope))-a.pitch)*min(1,dt*8)
@@ -83,7 +81,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.visible=wet||aloft||roomForAnimal(builds,x,z)
   const hit=e.wound,jolt=flinch*(hit?.hard?.26:.13)
   a.y=a.y==null||abs(a.y-y)>4?y:a.y+(y-a.y)*lag
-  G.position.set(x+jolt*(hit?.x||0),a.y,z+jolt*(hit?.z||0))
+  G.position.set(x,a.y,z)
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,e.speed,{
@@ -117,9 +115,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   update(dt,camera){
    const w=g.w.time,{tracks={},taken={}}=g.w.province
-   // The world clock arrives ten times a second. Run between its ticks.
-   if(clock===null||abs(w-(clock+0))>.6)clock=w
-   clock+=dt;clock+=(w-clock)*min(1,dt*.8)
+   clock=w
    const q=camera.position,me=g.walker,far=me?230:430
    if(g.clock>nextScan||zoom!==!!g.scope?.on){
     zoom=!!g.scope?.on
@@ -187,7 +183,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
      const id=h.id+'/'+k;keep.add(id)
      if(!live.has(id)){const a=enter(h,k);if(a)live.set(id,a)}
     }
-    for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0)drop(id,a)
+    for(const [id,a] of live)if(!keep.has(id))drop(id,a)
    }
    prints(live,q,clock)
    for(const [id,a] of live){
@@ -204,64 +200,45 @@ export function makeWildlife(scene,chart,g,quality,palette){
     }
     if(!a.fowl&&!roomForAnimal(builds,p.x,p.z)){body.group.visible=false;a.at=null;continue}
     body.group.visible=true
-    let x=p.x+a.ox,z=p.z+a.oz,speed=p.speed,yaw=p.yaw
+    let x=p.x,z=p.z,speed=p.speed,yaw=p.yaw
     // How close is anybody?
     let foe=null,gap=1e9
     const look=o=>{if(!o)return;const d=hypot(o.x-x,o.z-z);if(d<gap){gap=d;foe=o}}
-    look(me);if(!me&&g.p.ship?.active)look(g.p.ship)
-    for(const o of g.players)if(o.id!==g.p.id)look(o.travel||(o.ship?.active&&o.ship))
-    const loud=me&&foe===me?.6+.5*(g.pace||0)+(g.swing>0?.6:0):1.25
+    let closest
+    for(const player of g.players){
+     const prev=foe
+     look(player.travel||(player.ship?.active&&player.ship))
+     if(foe!==prev)closest=player
+    }
+    const loud=1.25
     // The pebble hums to them. So does a lute, if it is not the reel.
     if(a.fowl){
      const e=a.fowl.tend(p,foe,gap,(kind.shy||12)*loud,clock,dt,q,ground);a.at=e
      if(!e.hidden)spot(h,e.x,e.y-.3,e.z,e.d,camera,dt)
      continue
     }
-    const near=me&&foe===me,shy=kind.shy*loud*(near&&g.p.keeps?.includes('chord')?.45:1)*(near&&g.p.tuneEnd>g.w.time&&g.p.tune!=='tune-reel'?.4:1)
+    const shy=kind.shy*loud*(closest?.keeps?.includes('chord')?.45:1)*(closest?.tuneEnd>g.w.time&&closest.tune!=='tune-reel'?.4:1)
     if(h.kind==='sheep'&&gap<58&&clock>=nextBleat){
      nextBleat=clock+12+13*((h.seed+k*.17)%1)
      g.sound?.near('baa',{x,y:ground(x,z)+.85,z},q)
     }
-    if(shy&&gap<shy&&a.scare<=0){
-     a.scare=5+3*h.seed;a.from={x:foe.x,z:foe.z}
+    // Sheep have no combat track. Yield from the shared grazing mark,
+    // so walking into the field late needs no accumulated flight timer.
+    a.scare=0
+    if(foe&&gap<shy){
+     const k=min(5,shy-gap)/max(.8,gap),dx=(x-foe.x)*k,dz=(z-foe.z)*k
+     if(habitat(chart,h,x+dx,z+dz)&&roomForAnimal(builds,x+dx,z+dz)){
+      x+=dx;z+=dz;yaw=atan2(dx,-dz);a.scare=1
+     }
     }
-    if(a.scare>0){
-     a.scare-=dt
-     const from=foe&&gap<70?foe:a.from,dx=x-from.x,dz=z-from.z,d=hypot(dx,dz)||1
-     speed=(body.way?.run||5)*.8
-     let ux=dx/d,uz=dz/d,clear=false
-     for(const t of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){const X=ux*cos(t)-uz*sin(t),Z=ux*sin(t)+uz*cos(t);const u=x+X*4,v=z+Z*4;if(habitat(chart,h,u,v)&&roomForAnimal(builds,u,v)){ux=X;uz=Z;clear=true;break}}
-     if(!clear)speed=0
-     a.vx+=(ux*speed-a.vx)*min(1,dt*3);a.vz+=(uz*speed-a.vz)*min(1,dt*3)
-     yaw=atan2(a.vx,-a.vz)
-    }else{
-     // Drift back to the trail once nobody is near.
-     const d=hypot(a.ox,a.oz)
-     if(d>.3&&gap>shy*1.5+8){const s=min(d,(body.way?.walk||1)*1.1);a.vx=-a.ox/d*s;a.vz=-a.oz/d*s;speed=s;yaw=atan2(a.vx,-a.vz)}
-     else{a.vx*=1-min(1,dt*4);a.vz*=1-min(1,dt*4);if(d>.3)speed=hypot(a.vx,a.vz)}
-    }
-    if(a.vx||a.vz){
-     const u=x+a.vx*dt,v=z+a.vz*dt
-     if(habitat(chart,h,u,v)&&roomForAnimal(builds,u,v)){a.ox+=a.vx*dt;a.oz+=a.vz*dt}
-     else a.vx=a.vz=0
-    }
-    x=p.x+a.ox;z=p.z+a.oz
     // Round the trees, not through them.
     if(!kind.wet&&hypot(x-q.x,z-q.z)<80){
      if(!a.trees||clock>a.look){a.look=clock+1.2+h.seed;a.trees=nearbyGrove(chart.source||chart,x,z,9).filter(n=>n.type==='tree'&&!g.w.province.felled?.[n.id])}
      let px=0,pz=0
      for(const n of a.trees){const dx=x-n.x,dz=z-n.z,d=hypot(dx,dz)||.01,r=(n.r||.45)+(h.kind==='moose'||h.kind==='bear'?.8:.42);if(d<r){px+=dx/d*(r-d);pz+=dz/d*(r-d)}}
-     a.px=(a.px||0)+(px-(a.px||0))*min(1,dt*7);a.pz=(a.pz||0)+(pz-(a.pz||0))*min(1,dt*7)
-     x+=a.px;z+=a.pz
+     if(habitat(chart,h,x+px,z+pz)&&roomForAnimal(builds,x+px,z+pz)){x+=px;z+=pz}
     }
-    // A fleeing animal can reach a yard, or the player can build
-    // across its old path. Never display it inside the new obstacle.
-    if(!habitat(chart,h,x,z)||!roomForAnimal(builds,x,z)){
-     a.vx=a.vz=0
-     if(a.at&&habitat(chart,h,a.at.x,a.at.z)&&roomForAnimal(builds,a.at.x,a.at.z)){
-      x=a.at.x;z=a.at.z;a.ox=x-p.x;a.oz=z-p.z
-     }else{a.ox=a.oz=0;body.group.visible=false;a.at=null;continue}
-    }
+    if(!habitat(chart,h,x,z)){body.group.visible=false;a.at=null;continue}
     if(a.at&&dt>.0001&&dt<.2){
      const dx=x-a.at.x,dz=z-a.at.z
      speed=min(body.way?.run||3,hypot(dx,dz)/(dt+(a.skip||0)))
@@ -297,9 +274,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
   if(town&&walled(town,camera.position,target))return
   // Members of the same flock count only once in a frame.
   const prev=seen.get(h.kind)
-  if(prev?.at===clock)return
-  const t=(prev&&clock-prev.at<.26&&clock>prev.at?prev.t:0)+dt
-  seen.set(h.kind,{t,at:clock})
+  if(prev?.at===g.clock)return
+  const t=(prev&&g.clock-prev.at<.26&&g.clock>prev.at?prev.t:0)+dt
+  seen.set(h.kind,{t,at:g.clock})
   if(t>.8&&t-dt<=.8)g.report?.('spot',{herd:h.id,scope});else if(t>3)seen.delete(h.kind)
  }
 }

@@ -1,3 +1,6 @@
+import {roadTargets} from './wayfarers.js'
+import {walkDog} from '../shared/dogWalk.js'
+import {dogs} from '../shared/dogs.js'
 import {openShop,shopPoint} from '../shared/shops.js'
 import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
@@ -71,17 +74,18 @@ function help(w,p,a){
 function greet(w,p,key){
  if(!active(w,p)||held(w,p)||typeof key!=='string')return
  const d=jurisdiction(w,p.travel),law=w.w.province.justice,now=w.w.time
- if(!d||law.flights?.[key])return
+ if(law.flights?.[key])return
  const prev=law.stops?.[key]
  if(prev?.until>now&&(prev.by!==p.id||prev.until>now+2))return
- const t=streetPeople(d,w.w,[],true).find(t=>t.key===key)
- if(!t||!t.walk&&!(t.index<d.npc.length+d.paths.length)||distance(t,p.travel)>4.2||abs(t.y-p.travel.y)>1.6)return
- const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+d.yaw
+ const t=(d?streetPeople(d,w.w,[],true):neighbours(w,p.travel)).find(t=>t.key===key)
+ if(!t||!(d?t.walk||t.index<d.npc.length+d.paths.length:t.walk&&!key.startsWith('worker.'))||distance(t,p.travel)>4.2||abs(t.y-p.travel.y)>1.6)return
+ const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+(d?.yaw||0)
  if(prev?.until>now){prev.until=now+5;return}
  const resume=streetTime(law,key,now)
  ;(law.stops??={})[key]={at:now,until:now+5,resume,by:p.id,a}
 }
 export function justiceAction(w,p,a){
+ if(a?.op==='clock'&&Number.isFinite(a.sent))return w.emit({type:'clock',only:p.id,sent:a.sent})
  if(a?.op==='greet')return greet(w,p,a.key)
  if(a?.op==='free'||a?.op==='cover')return help(w,p,a)
  if(!active(w,p)||!p.justice?.level||held(w,p)||!['pay','surrender'].includes(a?.op))return
@@ -753,6 +757,11 @@ export function prepareJustice(w){
  tickCitizens(w,clear,jurisdiction)
  const now=w.w.time,{posts,contacts}=w.watch,v=w.w.province
  contacts.clear()
+ // Keep contact history locally while a gun is out. A person can move
+ // several metres before the first attack creates a combat contact.
+ const poses=w.watch.poses??=new Map()
+ poses.clear()
+ const record=list=>{for(const t of list)poses.set(t.key??t.id,point(t))}
  for(const post of posts.values()){
   post.people.length=0
   for(const id of post.hunts.keys()){
@@ -790,14 +799,21 @@ export function prepareJustice(w){
    v.enemies.push({...point(t),deck:t.deck,boat:t.boat?.id,id,hp:1,contact:true,open:t.open})
   }
  }
- for(const p of w.active.values())if(p.travel&&fighting(p))register(null,neighbours(w,p.travel))
+ for(const p of w.active.values())if(p.travel&&(isGun(p.tool)||fighting(p))){
+  const list=neighbours(w,p.travel)
+  record(list)
+  if(w.traffic?.size)record(roadTargets(w,p.travel))
+  if(fighting(p))register(null,list)
+ }
  for(const [id,post] of posts){
   const {d,people,guards}=post
   if(!people.length)continue
+  if(dogs[id])walkDog(d,v.justice,now,people)
   const contact=shots.some(s=>!s.source.wild&&people.some(p=>p.id===s.source.id))||
    cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
   const list=post.targets=guards.filter(g=>g.hp>0)
-  if(contact||people.some(p=>p.aim))list.push(...streetPeople(d,w.w,people))
+  if(contact||people.some(p=>p.aim||isGun(p.tool)))list.push(...streetPeople(d,w.w,people))
+  record(list)
   for(const p of people){
    const j=p.justice
    if(held(w,p))continue
@@ -913,6 +929,7 @@ export function finishJustice(w){
  const now=w.w.time,{guards,alerts}=w.w.province.justice
  guards.length=alerts.length=0
  const law=w.w.province.justice,{flights}=law
+ for(const id in law.dogs)if(law.dogs[id].next+160<now)delete law.dogs[id]
  for(const key in law.stops){
   const o=law.stops[key]
   if(flights?.[key]||now>=o.until+(o.until-o.resume)/.32)delete law.stops[key]
@@ -944,6 +961,7 @@ export function finishJustice(w){
    post.help=null
   }
   if(post.alarm&&!(post.quietCrowd>now)){
+   if(dogs[post.d.port.id])walkDog(post.d,law,now,post.people,null,post.alarm.at)
    scatter(post,post.alarm.at,post.alarm.kind,now)
    post.quietCrowd=now+1.5
   }

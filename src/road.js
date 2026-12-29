@@ -3,7 +3,7 @@ import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
 import {impacts} from './impacts.js'
 import * as T from 'three'
-import {tread} from './tread.js'
+import {actorStep} from './tread.js'
 import {camps as marches} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
@@ -45,7 +45,7 @@ export function road(scene,chart,g){
  function sync(){
   lens.p={...g.p,...g.walker}
   lens.swim=g.walker?.swim
-  lens.w={enemies:[],...g.w.province,time:g.w.time,stamp:g.w.stamp}
+  lens.w={enemies:[],traffic:g.w.traffic,...g.w.province,time:g.w.time,stamp:g.w.stamp}
  }
  // Who is out there, for the blows to land on; and one taken off our hands.
  const live=[]
@@ -83,19 +83,20 @@ export function road(scene,chart,g){
     a.group.rotation.y=e.angle
    }
    a.armour?.(e,g.clock)
-   const last=a.group.rotation.y
-   const turn=e.angle-last
-   a.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-18*dt))
    if(e.deck){
+    a.group.rotation.y=e.angle
     // On a floor that moves, it is the place on the floor that is made smooth.
-    const d=tread(a.planks??={},e.deck,g.w)
+    const d=actorStep(a.planks??={},e.deck,g.w)
     g.steam.stand(e.deck,d.x,d.y,d.z,a.group.position)
-   }else a.group.position.copy(tread(a,e,g.w))
+   }else{
+    const at=actorStep(a,e,g.w)
+    a.group.position.copy(at);a.group.rotation.y=at.angle??e.angle
+   }
    // What somebody is making off with.
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
-   if(e.beast)a.update(g.clock,dt,e.walk*4,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.clock,e.walk||0,cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
+   if(e.beast)a.update(g.w.time,dt,e.walk*4,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
+   else a.update(g.w.time,e.walk||0,cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    if(a.torch)a.torch.parent.getWorldQuaternion(a.torch.quaternion).invert()
    live.push([e,a])

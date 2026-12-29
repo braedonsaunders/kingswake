@@ -37,6 +37,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  // ---- Talking ---------------------------------------------------------------
  function talk(who){
   if(who.q.kid){send('hold',{hold:who.hold,op:'tag',id:who.q.id});return}
+  if(who.q.held?.e>g.w.time&&who.q.held.by!==g.p.id)return note('Already speaking to somebody.')
   open=who.hold;picked=who.q.id;turnNo=0
   send('hold',{hold:open,op:'talk',id:picked});g.talking='hold.'+picked
   say('hello',who)

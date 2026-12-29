@@ -1,3 +1,4 @@
+import {walkDog} from '../shared/dogWalk.js'
 import {absent,townKey,vendorsOf} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {dogs,allDogs,gifts} from '../shared/dogs.js'
@@ -91,6 +92,7 @@ function tip(world,p,q){
 // A town's dog, and how many days running it has known somebody.
 function pet(world,p,q){
  const {w}=world,town=townAt(world.atlas,q.x,q.z),id=town?.port.id;if(!dogs[id])return
+ walkDog(town,w.province.justice,w.time,[],p)
  const known=p.dogs??={},today=floor(w.time/DAY),was=known[id];if(was&&was.d===today)return true
  const n=(was?.n||0)+1,kinds=Object.keys(gifts),gift=n%3===0?kinds[(n/3+id.charCodeAt(0))%kinds.length]:null;known[id]={n,d:today}
  if(gift==='crown')credit(p,{gold:1});if(gift==='bun')award(world,p,{food:1});if(gift==='stick')award(world,p,{wood:1});if(gift==='button')credit(p,{gold:3})

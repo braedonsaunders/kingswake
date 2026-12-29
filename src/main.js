@@ -163,7 +163,8 @@ g.holding=()=>keys.has('KeyE')||pad.down('interact')
 // A person at a landmark. Their page changes with what you have done and seen.
 let gone=new Set(),hub='',talkReq=0
 async function converse(site,mark,node){
- const req=++talkReq
+ const req=++talkReq,stop=g.w.province.justice?.stops?.[site.id+'.'+mark.id]
+ if(!node&&stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
  if(mark.talk?._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded){
   if(g.walker)g.parley.face(mark.face||dweller(site.id+'.'+mark.id))
   try{await ensureSiteText(site)}catch{return}
@@ -1435,6 +1436,7 @@ async function start(){
   Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool))&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
+  if(m.type==='clock'){g.line.echo(m.sent);return}
   if(m.type==='error'){serverError=m.text;note(m.text);return}
   if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m)}
   if(m.type==='state'){
@@ -1468,6 +1470,9 @@ async function start(){
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
    if(!curtain){landed?.();landed=null}
    g.settled=true
+   for(const ms of [0,650,1700,3200,5500])setTimeout(()=>{
+    if(socket===ws&&socket.readyState===1)send('justice',{op:'clock',sent:Math.round(performance.now())})
+   },ms)
    if(ws.readyState!==1)offline()
    return
   }

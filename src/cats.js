@@ -72,10 +72,10 @@ export function makeCats(g){
    let j=1;while(j<r.run.length-1&&r.run[j]<d)j++
    const [x,z]=r.points[j-1],[u,v]=r.points[j],f=(d-r.run[j-1])/max(.001,r.run[j]-r.run[j-1])
    c.x=x+(u-x)*f;c.z=z+(v-z)*f;c.y=town.level(c.x,c.z)
-   if(d===r.length&&!back&&t>duration+10&&c.far>3){c.time=0;c.back=true}
+   if(d===r.length)return 0
   }
   if(hypot(dx-c.x,dz-c.z)<.0001)return
-  c.a+=wrap(atan2(dx-c.x,dz-c.z)-c.a)*(1-exp(-dt*17))
+  c.a=atan2(dx-c.x,dz-c.z)
   return speed
  }
  function update(dt){
@@ -85,19 +85,25 @@ export function makeCats(g){
   const me=d.local(q.x,q.z),t=g.clock,dog=g.dogs?.state?.()
   for(const c of all){
    const x=c.x-me.x,z=c.z-me.z,last=c.far,far=c.far=hypot(x,z)
-   c.group.visible=far<50
+   c.group.visible=far<95
    if(pet===c&&(far>1.8||t-c.at>3.6||q.swim||g.mode!=='play'))pet=null
    if(!c.group.visible)continue
    if(far>12&&(c.lag=(c.lag||0)+dt)<.08)continue
    const step=far>12?c.lag:dt;c.lag=0
    const lean=pet===c?ease((t-c.at-.58)*3)*ease((3.3-t+c.at)*3):0
    const arch=dog&&!pet&&hypot(c.x-dog.x,c.z-dog.z)<2.3
-   if(!c.path&&pet!==c&&!arch&&(far<3.4&&far<last&&g.pace>.65||t>c.rest&&far>4))escape(c,me)
-   const speed=c.path&&pet!==c?move(c,step)||0:0
-   const w=d.world(c.x,c.z),u=t+c.phase,rest=u%41,sill=c.kind==='sill'&&!c.path
+   const u=g.w.time+c.phase,rest=u%41,cycle=c.kind==='sill'?210:90
+   const age=(u+cycle*.5)%cycle
+   if(!c.route){escape(c,{x:0,z:0});c.route=c.path}
+   const path=c.route,turn=path?path.length/1.78+11:0
+   c.back=age>turn;c.time=c.back?age-turn:age
+   c.path=path&&c.time<(c.back?path.length/.68+1:turn)?path:null
+   if(!c.path)Object.assign(c,c.home)
+   const speed=c.path?move(c,0)||0:0
+   const w=d.world(c.x,c.z),sill=c.kind==='sill'&&!c.path
    const sleep=!arch&&pet!==c&&!speed&&far>1.05&&(sill||rest<17)
    const face=arch?atan2(c.x-dog.x,c.z-dog.z):far<2.4&&!sleep?atan2(x,z):c.home.a+(sill?1.31:0)
-   if(!speed&&(!c.path||pet===c))c.a+=wrap(face-c.a)*(1-exp(-step*4))
+   if(!speed)c.a=c.home.a+(sill?1.31:0)
    const want={look:!sleep&&far<4?max(-.6,min(.6,wrap(face-c.a))):.16*sin(u*.8),lean,jump:c.jump}
    if(!speed){
     if(arch)want.arch=true

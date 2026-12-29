@@ -30,7 +30,7 @@ export function makeGreatHalls(scene,chart,g){
   const root=new T.Group();root.name=q.name;root.position.set(o.x,lot.y,o.z);root.rotation.y=turn;scene.add(root)
   const room={id:port.id,port,q,town,lot,root,o,at:(x,y,z)=>({...town.world(lot.x+x,lot.z+z),y:lot.y+y}),local:p=>{const k=town.local(p.x,p.z);return {x:k.x-lot.x,z:k.z-lot.z}},own:[],touches:touches[port.id]||[]}
   room.folk=makeFolk({root,site:{id:'great-'+port.id,yaw:turn},toWorld:(x,z)=>town.world(lot.x+x,lot.z+z)},(company[port.id]||[]).map(([id,name,as,dye,x,z,lx,lz,pose,lines,more={}],i)=>({
-   id,name,x,z,y:more.y||0,a:atan2(x-lx,z-lz)-PI,far:46,lines,pose:pose||undefined,turns:!pose||pose==='lean',size:more.size,...(more.guard?{kind:'guard',as:'guard',carries:'halberd'}:{as,dye}),
+   id,name,x,z,y:more.y||0,a:atan2(x-lx,z-lz)-PI,far:95,lines,pose:pose||undefined,turns:!pose||pose==='lean',size:more.size,...(more.guard?{kind:'guard',as:'guard',carries:'halberd'}:{as,dye}),
    ...(more.sits?{sits:more.sits}:{}),...(more.lute?{holds:lute}:{}),
    // By night only the ones who have nowhere better to be.
    when:(_,night)=>more.guard||i%2===0||night<.75})))
@@ -77,10 +77,10 @@ export function makeGreatHalls(scene,chart,g){
  function update(dt,camera,night=0){
   const t=g.clock,eye=camera.position
   if(t-look>.4){
-   look=t;let best=null,d=60
+   look=t;let best=null,d=100
    for(const s of places){if(hypot(s.x-eye.x,s.z-eye.z)>420)continue;const town=district(chart.source||chart,s.port),l=town.lots.find(l=>l.great);if(!l)continue;const p=town.world(l.x,l.z),e=hypot(p.x-eye.x,p.z-eye.z);if(e<d&&abs(eye.y-l.y)<30){d=e;best=s.port}}
-   if(on&&(!best||best.id!==on.id)&&(best||hypot(on.o.x-eye.x,on.o.z-eye.z)>72))close()
-   if(!on&&best&&d<46)on=open(best)
+   if(on&&(!best||best.id!==on.id)&&(best||hypot(on.o.x-eye.x,on.o.z-eye.z)>105))close()
+   if(!on&&best&&d<95)on=open(best)
   }
   if(!on)return
   on.folk.update({t,g,camera,night});on.drift?.(t)

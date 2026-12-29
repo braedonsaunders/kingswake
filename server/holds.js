@@ -847,6 +847,10 @@ export function holdAction(world,p,a){
  if(a.op==='talk'){
   if(!at||distance(whereIs(q,w.time),at)>5)return
   if(q.a==='skiff')return
+  if(q.held?.e>w.time){
+   if(q.held.by!==p.id)world.msg('Already speaking to somebody.','',p.id)
+   return
+  }
   const now=whereIs(q,w.time);q.held={at:w.time,e:w.time+90,x:r1(now.x),z:r1(now.z),f:round(atan2(-(at.x-now.x),-(at.z-now.z))*100)/100,by:p.id};c.dirty.add(q);return
  }
  if(a.op==='bye'){if(q.held&&q.held.by===p.id)q.held.e=w.time;return}
