@@ -116,7 +116,7 @@ export async function crossing(g,view,api){
  }
  function haul(){
   const q=g.walker
-  if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province))transfer('haul');else interact()
+  if(pierLanding(townAt(chart,q.x,q.z),q,g.w.province,chart))transfer('haul');else interact()
  }
  function position(m){
   if(m.refused){boarding=0;return}
@@ -463,6 +463,8 @@ export async function crossing(g,view,api){
   // first, and a heavy pack makes them slower and nothing else.
   // A tap that falls between two frames, or just before the feet touch down, still counts.
   const press=input.jump&&!wasJump||g.tapped>g.clock-.13;g.tapped=-9;wasJump=input.jump
+  // Jump at the edge of a dock and up you go.
+  if(press&&q.swim&&!g.haul&&pierLanding(townAt(chart,q.x,q.z),q,g.w.province,chart)){transfer('haul');return}
   if(rising&&!input.jump)rising=false
   if(posture(q)&&press&&roomToRise(chart,g.w.province,q,0)){q.posture=0;rising=true}
   else if(press&&!posture(q))spring=g.clock+.13
@@ -530,7 +532,7 @@ export async function crossing(g,view,api){
   const begin=(q.aboard||q.gang)&&g.first.guide()||g.boarders.guide()||g.steam.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&g.quests.guide(),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&g.town.guide(),story=begin||home||clue,person=!!seek
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
-  const grip=(q.swim||q.wade>.55)&&pierLanding(town,q,g.w.province)
+  const grip=(q.swim||q.wade>.55)&&pierLanding(town,q,g.w.province,chart)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
   write('quest',!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||plans[pin.kind].name} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?'Search the chest by the fire':'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)
@@ -578,7 +580,7 @@ export async function crossing(g,view,api){
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   document.getElementById('prompt').style.top=q.ride?'84%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');prompt=''}
-  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Pull up onto pier':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
+  write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
   write('swimkeys',swim.includes('<kbd>')&&!hints(g,'swim/'+!!g.swimmer?.submerged,[['swim',swim]]).length?'':swim)
   const mark=document.getElementById('marker')

@@ -84,7 +84,7 @@ function leave(world,p,v){
    const yaw=v.yaw+i*Math.PI/4
    const spot={...at,...ahead({...v,yaw},1.68),yaw}
    if(world.atlas.height(spot.x,spot.z)>-.26)continue
-   const to=pierLanding(town,spot,land)
+   const to=pierLanding(town,spot,land,world.atlas)
    if(to){Object.assign(at,to,{swim:false,yaw});break}
   }
   if(at.swim)for(const offset of [1.91,-1.91,1.55,-1.55]){

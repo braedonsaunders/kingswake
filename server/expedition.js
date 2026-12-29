@@ -203,7 +203,7 @@ export function expedition(world,p,a){
   // is put back.
   const at={...q}
   if([a.x,a.z,a.yaw].every(Number.isFinite)&&Math.hypot(a.x-q.x,a.z-q.z)<1.4&&(a.x===q.x&&a.z===q.z||walkable(chart,at,a.x,a.z,land)))at.yaw=a.yaw
-  const target=p.hp>0&&pierLanding(townAt(chart,at.x,at.z),at,land)
+  const target=p.hp>0&&pierLanding(townAt(chart,at.x,at.z),at,land,chart)
   if(!target)return world.emit({type:'expedition',only:p.id,refused:true})
   Object.assign(q,target,{depth:0,swim:false})
   return send(true)

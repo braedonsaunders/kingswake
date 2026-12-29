@@ -337,12 +337,12 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
 const low=q=>q.swim?!(q.depth>.08)&&q.y>=-.69:q.wade>.55
 // A swimmer can pull up on the open side of a low pier. Test the same
 // landing on both peers. Cargo, posts and rails require a clear approach.
-export function pierLanding(town,q,w){
+export function pierLanding(town,q,w,chart){
  if(!low(q))return null
  if(!town){
   if(!w)return null
   for(const b of w.builds)if(b.jetty&&Math.abs(b.x-q.x)<16+b.jetty&&Math.abs(b.z-q.z)<16+b.jetty){const to=climb(b,q);if(to)return to}
-  return null
+  return ledgeUp(chart,q,w)
  }
  // A post or a crate in the way is no reason to drown: along the edge there is
  // room for two hands within an arm's reach or two.
@@ -351,6 +351,26 @@ export function pierLanding(town,q,w){
   const e=town.world(at.x+u,at.z+v);if(d&&(town.blocked(e.x,e.z)||town.level(at.x+u,at.z+v)>-.4))continue
   const to=edgeUp(town,{...q,x:e.x,z:e.z},only);if(to)return to
  }
+ return ledgeUp(chart,q,w)
+}
+// Anything else that somebody has built out over the water: a deck, a floor, a
+// walkway. What two arms can manage is a good deal when one is cold.
+const reaches=[[.62,0],[.95,0],[.8,.55],[.8,-.55],[1.3,0],[1.2,.45],[1.2,-.45],[1.7,0]],arms=1.95
+function ledgeUp(chart,q,w){
+ if(!chart||!w)return null
+ const floor=(x,z)=>{const y=nearbyGround(chart,{...q,y:arms-.6,swim:false,lift:0},x,z,w);return y>.08&&y<=arms&&y>chart.height(x,z)+.3?y:null}
+ // From right underneath there is no way up through the planks.
+ if(floor(q.x,q.z)!==null)return null
+ const clear=(x,z,y)=>!w.builds.some(b=>b.done&&Math.abs(b.x-x)<9&&Math.abs(b.z-z)<9&&structureCollision(b,{x,z,y,posture:0},.2))
+ const stand=(d,a)=>{
+  const x=q.x+d*Math.sin(a),z=q.z-d*Math.cos(a),y=floor(x,z);if(y===null)return null
+  const at={x,z,y,yaw:q.yaw,swim:false,depth:0,posture:0}
+  if(!walkable(chart,at,x,z,w)||at.swim||Math.abs(at.y-y)>.04)return null
+  // A rail or a wall along the edge has to be gone round.
+  for(let i=1;i<=4;i++)if(!clear(q.x+(x-q.x)*i/4,q.z+(z-q.z)*i/4,y))return null
+  return {x,z,y}
+ }
+ for(const [d,t] of reaches){const to=stand(d,q.yaw+t);if(to){const on=stand(d+.4,q.yaw+t);return on&&Math.abs(on.y-to.y)<.04?on:to}}
  return null
 }
 const along=[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3,-3]
