@@ -67,9 +67,10 @@ function stopFrames(scene,chart,palette){
  // Hanging ship's lantern housing at the roadward tip of the arm.
  const lx=2.46,ly=3.44,s=.92
  proto.box('plain',iron,lx,ly-.08,0,.035,.14,.035)
- proto.round('brass',brass,lx,ly-.44*s,0,.12*s,.06*s,.11*s,8)
- proto.round('fire',0xffb759,lx,ly-.37*s,0,.07*s,.2*s,.08*s,8)
- proto.round('brass',brass,lx,ly-.17*s,0,.13*s,.1*s,.04*s,8)
+ const metal=palette.brass?'brass':'plain',glow=palette.fire?'fire':'plain'
+ proto.round(metal,brass,lx,ly-.44*s,0,.12*s,.06*s,.11*s,8)
+ proto.round(glow,0xffb759,lx,ly-.37*s,0,.07*s,.2*s,.08*s,8)
+ proto.round(metal,brass,lx,ly-.17*s,0,.13*s,.1*s,.04*s,8)
  for(let i=0;i<4;i++)proto.at(lx,ly,0,i*PI/2).box('plain',iron,0,-.39*s,.1*s,.012*s,.23*s,.012*s)
  const built=proto.finish(palette),group=new T.Group();group.name='Road stop frames'
  const dummy=new T.Object3D(),mats=roadStops.map(rs=>{dummy.position.set(rs.x,chart.height(rs.x,rs.z),rs.z);dummy.rotation.set(0,rs.a,0);dummy.updateMatrix();return dummy.matrix.clone()})
