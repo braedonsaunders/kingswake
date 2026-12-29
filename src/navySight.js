@@ -1,3 +1,4 @@
+import {gunAt,silent} from '../shared/harbourBattery.js'
 import {fort,emplacements,across,inland} from '../shared/islandFort.js'
 import {privateIce} from './iceHulls.js'
 import {dateOn} from './seasonView.js'
@@ -58,6 +59,13 @@ export function targetAt(camera,s,mouse,enemies,game){
   const d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
   const r=clamp(h.L*innerHeight/(range(q,s)+20)*.5,36,118)
   if(p.visible&&d<r&&d<best){pick=q;best=d}
+ }
+ if(game)for(const port of game.shore.ports){
+  if(range(port,s)>480||silent(game.w.fleet.batteries?.[port.id],game.w.time))continue
+  const q=gunAt(game.shore,port)
+  if(!q)continue
+  const p=xy(q,q.y+1.3,camera),d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
+  if(p.visible&&d<Math.max(10,2*innerHeight/range(s,q))&&d<best){pick=null;best=d;point.x=q.x;point.z=q.z}
  }
  // A sight on the parapet meets the water well beyond the island.
  if(game&&range(s,fort)<410&&!game.w.province.encounters?.[fort.id]?.cleared){

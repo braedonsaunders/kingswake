@@ -1,3 +1,5 @@
+import {strikeBattery,train} from './harbourBattery.js'
+import {silent} from '../shared/harbourBattery.js'
 import {holdAt,manages} from '../shared/stores.js'
 import {store} from './goods.js'
 import {spare} from '../shared/routes.js'
@@ -733,7 +735,7 @@ function ballistics(w,ships){
    const t=age/(b.life-.06)
    b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(!b.battery&&b.id>0&&fortHit(w,b)){fx(w,b,'impact',{material:'pier',hard:14});return false}
+   if(!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
    if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.battery&&b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
@@ -827,23 +829,27 @@ function harbourGuns(w,players){
     j.patrol=now+50
     if(chase(w,s))j.patrol=now+180
    }else if(port&&!port.own&&j.towns[port.id]?.fine&&!(j.battery>now)&&!s.pilotage){
+    const gun=train(w,port,s)
+    if(!gun)continue
     j.battery=now+6
-    const d=range(port,s),v=118,to=offset(s,Math.sin(f.seq*5.3)*3,s.speed*d/v)
+    const d=range(gun,s),v=118,to=offset(s,Math.sin(f.seq*5.3)*3,-s.speed*d/v)
     msg(w,s,port.name+' is firing on your ship. Leave the harbour or settle your fine.','toll')
-    f.shots.push({id:-1000000000,n:++f.seq,bank:'deck',i:0,kind:'round',x:port.x,z:port.z,y:5,
-     yaw:bearing(port,to),v,age:0,life:range(port,to)/v+.06,arc:loft('round',d),dmg:9})
+    f.shots.push({id:-1000000000,n:++f.seq,bank:'deck',i:0,kind:'round',...gun,
+     yaw:bearing(gun,to),v,age:0,life:range(gun,to)/v+.06,arc:loft('round',d),dmg:9})
    }
   }
-  if(!port)continue
+  if(!port||silent(f.batteries?.[port.id],now))continue
   const e=nearest(port,f.enemies.filter(e=>e.hp>0&&!e.struck&&!e.lock&&!boardable(e)&&(e.pie===undefined||e.roused)&&range(e,port)<620));if(!e)continue
   if(!e.shy)msg(w,s,(port.own?'Your tower':'The harbour guns of '+port.name)+' '+(port.own?'opens':'open')+' up  ·  '+e.name+' turns away','success')
   e.shy=now+16;e.from={x:port.x,z:port.z};e.aimAt=0
   if(now<(e.warned||0))continue
   e.warned=now+3.6
-  // From the end of the pier, near enough to be meant and seldom dead on.
-  const a=bearing(port,e),from={x:port.x+Math.sin(a)*6,z:port.z-Math.cos(a)*6},d=range(from,e),jitter=Math.sin(f.seq*5.3),v=118
-  const to=offset({x:e.x,z:e.z,yaw:e.yaw},jitter*15,e.speed*d/v)
-  f.shots.push({id:s.id,n:++f.seq,bank:'deck',i:0,kind:'round',...from,y:5,yaw:bearing(from,to),v,age:0,life:range(from,to)/v+.06,arc:loft('round',d),dmg:9})
+  const tower=port.own&&w.w.province.builds.find(b=>b.done&&b.kind==='watchtower'&&range(port,b)<170)
+  const from=tower?{x:tower.x,z:tower.z,y:w.atlas.height(tower.x,tower.z)+5,battery:true}:train(w,port,e)
+  if(!from)continue
+  const d=range(from,e),jitter=Math.sin(f.seq*5.3),v=118
+  const to=offset(e,jitter*15,-e.speed*d/v)
+  f.shots.push({id:s.id,n:++f.seq,bank:'deck',i:0,kind:'round',...from,yaw:bearing(from,to),v,age:0,life:range(from,to)/v+.06,arc:loft('round',d),dmg:9})
  }
 }
 function skipper(w,e,targets){

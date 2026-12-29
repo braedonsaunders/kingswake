@@ -1,3 +1,4 @@
+import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
 import {horizon} from '../shared/mattawa.js'
 import {leanIn} from './strikePoint.js'
@@ -107,7 +108,7 @@ export async function province(renderer,chart,g,api){
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
- const beacons=signals(scene,chart,g)
+ const beacons=signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
@@ -202,6 +203,7 @@ export async function province(renderer,chart,g,api){
   if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
   g.safe('outposts',()=>outposts.inspect(g,camera))
   g.safe('lookouts',()=>beacons(dt,camera))
+  g.safe('battery',()=>batteries(camera))
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('outposts',()=>outposts.update(g,camera))
   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
