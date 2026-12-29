@@ -1,3 +1,4 @@
+import {ours} from '../shared/clans.js'
 import {followRide} from './rideMotion.js'
 import {snowTracks} from './snowTracks.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
@@ -6,7 +7,7 @@ import {ridePanel} from './ridePanel.js'
 import {rideCamera} from './rideCamera.js'
 import {rideSound} from './rideSound.js'
 import {floatplane} from './floatplane.js'
-import {seats,spare,closeTo,stockAt,wrap} from '../shared/transport.js'
+import {seats,spare,driverOf,closeTo,stockAt,wrap} from '../shared/transport.js'
 import {country,driveStep,park,report} from '../shared/driving.js'
 import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
@@ -46,7 +47,7 @@ export function transport(g,{note,send}){
   if(!v)return
   const name=called(v),trunk=trunkHere(q,v)
   if(trunk)return {text:'Open '+trunk.name.toLowerCase(),go:()=>g.inventory.open(trunk)}
-  if(v.owner===g.p.id)return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:()=>take(v.id)}
+  if(ours(v.owner,g.p)&&!driverOf(v,g.players))return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:()=>take(v.id)}
   if(v.owner&&spare(v,g.players))return {vehicle:true,text:'Ride along · '+name,go:()=>send('transport',{op:'passenger',id:v.id})}
   if(v.owner)return {still:true,text:name+' · Privately owned',go:()=>{}}
   const line='Take '+name.replace(/^The /,'the ')
@@ -187,7 +188,7 @@ export function transport(g,{note,send}){
     m.led=null
    }
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock)
-   const a=m.at,see=m.see,player=own?g.p:g.players.find(p=>p.id===v.owner&&p.travel?.ride===v.id&&!p.travel.passenger)
+   const a=m.at,see=m.see,player=own?g.p:driverOf(v,g.players)||undefined
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
    // Something this quick has to have its shadow drawn anew in every frame.

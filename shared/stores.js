@@ -1,8 +1,11 @@
 // Read-only town and player balances. Kept independent of plan definitions
 // because plans also use these to check their material costs.
+import {ours} from './clans.js'
 export const reach=120
 export const holdAt=(v,x,z,pad=0)=>v.holds?.find(h=>Math.hypot(h.x-x,h.z-z)<reach+pad)
-export const manages=(h,p)=>!!h&&!!p&&(h.owner===p.id||!!h.with?.includes(p.name))
+export const manages=(h,p)=>!!h&&!!p&&(ours(h.owner,p)||!!h.with?.includes(p.name))
+// Inside a town its own people decide. Anywhere else it is whoever built it.
+export const mayBuild=(v,p,b)=>{const h=holdAt(v,b.x,b.z);return h?manages(h,p):ours(b.owner,p)}
 export const townHere=(w,p,at=p?.travel)=>at&&w.province&&holdAt(w.province,at.x,at.z)
 export const stockOf=(w,h)=>w.province?.hearths?.[h.id]?.stock||h.stock
 export const purse=(p,k)=>k==='gold'?p?.gold||0:p?.goods?.[k]||0

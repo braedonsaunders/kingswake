@@ -1,3 +1,4 @@
+import {ours} from '../shared/clans.js'
 import {hideouts} from '../shared/marches.js'
 import {sizes} from '../shared/outlaws.js'
 import {hunts,patrolAt} from '../shared/patrols.js'
@@ -481,7 +482,7 @@ export function mapTools(chart){
   const stables=dealers.filter(d=>!siteById.get(d.id).gone).map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car',hangar:'plane'}[d.kind]}))
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
-  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>v.owner===game.p.id&&v.id!==game.walker?.ride)
+  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
   for(const v of [...parked,...(scale>.22?stables:[])]){
    const x=sx(v.x),y=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
    if(x<edge+r||y<brow+r||x>width-r||y>height-r)continue

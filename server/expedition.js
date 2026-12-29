@@ -1,3 +1,4 @@
+import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
 import {reverse} from '../shared/swing.js'
 import {weatherAt} from '../shared/skies.js'
@@ -164,7 +165,7 @@ export function expedition(world,p,a){
   const refund=buildingReturn(b)
   const to=seat?p:materials(world.w,p,b)
   if(chestSize(b)){
-   if(b.locked&&b.owner!==p.id)return notify('Locked by '+b.by+'.')
+   if(b.locked&&!ours(b.owner,p))return notify('Locked by '+b.by+'.')
    const error=spillChest(world,p,b,to,refund)
    if(error)return notify(error)
   }else if(!give(to,refund))return notify('Make room for the building materials first.')
@@ -191,7 +192,7 @@ export function expedition(world,p,a){
   if(b.kind==='deck'&&a.grid===true)b.grid=true
   if(!tieFloor(b,land.builds,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
   delete b.grid
-  if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you.')
+  if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
   const error=outpostError(land,chart,b)
   if(error)return notify(error)
   if([...world.active.values()].some(u=>u.travel&&inside(b,u.travel,.4)))return notify('Leave space for your crew')

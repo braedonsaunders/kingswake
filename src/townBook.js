@@ -1,6 +1,7 @@
 // The pages of the town book: what is wanted, who lives here and why they feel
 // the way they do, who does what, what is in store, and everything that has
 // happened since the first fire.
+import {ours} from '../shared/clans.js'
 import {grades,traits,wants,jobs,goalsOf,DAY,span,partOf} from '../shared/holds.js'
 import {roleOf,betterment,gains,finer} from '../shared/works.js'
 import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,roomFor,storesOf,party,invite,dietOf,dayOf} from '../shared/townLife.js'
@@ -99,8 +100,8 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
  // ---- Stores ----------------------------------------------------------------
  function stores(h,d,t){
   const n=storesOf(g.w.province,h),fuel=fuelOf(t.done,d.folk),was=d.stood||{},sell=t.count('market')
-  const names=new Set([...h.with,...g.players.filter(p=>p.id!==g.p.id).map(p=>p.name)])
-  const share=h.owner!==g.p.id?'':`<section><h3>Share this town</h3><p>Shared players can build and take goods from the store.</p>${[...names].map(name=>h.with.includes(name)?b_('unshare/'+safe(name),'Stop sharing with '+safe(name)):b_('share/'+safe(name),'Share with '+safe(name))).join('')||'Other players appear here when they join.'}</section>`
+  const names=new Set([...h.with,...Object.entries(g.w.roll||{}).filter(([id])=>!ours(+id,g.p)).map(([,name])=>name)])
+  const share=h.owner!==g.p.id?'':`<section><h3>Share this town</h3><p>Your clan shares all your towns. Players you choose here can build and use the store in this town only.</p>${[...names].map(name=>h.with.includes(name)?b_('unshare/'+safe(name),'Stop sharing with '+safe(name)):b_('share/'+safe(name),'Share with '+safe(name))).join('')||'Nobody else to share with yet. Players appear here once they have joined this lake.'}</section>`
   return `${share}<div class="hb-stock">${Object.entries(h.stock).filter(([k,v])=>goods[k]||v>0&&(wares[k]||cargoNames[k])).map(([k,v])=>{
    const room=roomFor(k,n),full=v>=room-.5,change=was[k]===undefined?0:floor(v-was[k])
    return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]||wares[k]?.name||cargoNames[k]}</strong><b>${floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+Math.abs(change)+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(wares,k)?`<div class="hb-keep"><small>Keep at least</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>

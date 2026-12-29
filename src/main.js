@@ -17,6 +17,8 @@ import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
 import {threats} from '../shared/hunt.js'
 import {isGun,armedTool,bayonet} from '../shared/arms.js'
 import {carried,suppliesAt} from '../shared/goods.js'
+import {mayBuild} from '../shared/stores.js'
+import {makeClan} from './clan.js'
 import {makeLine} from './line.js'
 import {makeSoar} from './soar.js'
 import {makeLedger} from './ledger.js'
@@ -396,6 +398,7 @@ function watchStatus(){
 // Everybody else in this world, and the way to them.
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 g.transport=transport(g,{note,send})
+g.clan=makeClan(g,{modal,btn,send,note,escaped,began(){menuPage='clan'},open:()=>g.mode==='dialog'&&menuPage==='clan'})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
@@ -414,7 +417,8 @@ function crewList(){
   const j=o.justice,help=me?.foot&&at?.foot&&d<=4&&j?j.boards&&j.until>g.w.time?
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
-  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+help+bout+sign+share
+  const ask=g.clan.canAsk(o.id)?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
+  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+help+bout+sign+share+ask
  }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
@@ -431,11 +435,12 @@ function pause(){
  menuPage='pause'
  const sea=g.mode==='nav'||g.navPaused,fly=soar.on,two=(a,b)=>`<div class="pair">${a+b}</div>`
  if(sea)g.navPaused=true
+ const asked=g.clan.asks()[0],clan=btn(g.clan.clan?'Clan  ·  '+escaped(g.clan.clan.name):'Clan','clan')
  const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
- modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${crewList()}
+ modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
  ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')+btn('Map, quests & gear','ledger')+soar.ending()}
  ${fly?soar.choices():(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
- ${(sea||fly?btn('Settings','settings'):two(btn('How you look','mirror'),btn('Settings','settings')))+two(btn('Controls & guide','guide'),btn('Title screen','exit'))}
+ ${(sea||fly?two(clan,btn('Settings','settings')):two(btn('How you look','mirror'),clan)+two(btn('Settings','settings'),btn('Controls & guide','guide')))+(sea||fly?two(btn('Controls & guide','guide'),btn('Title screen','exit')):btn('Title screen','exit'))}
  <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
 }
@@ -523,7 +528,7 @@ function back(){
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
  else if(!view)home()
- else if(['settings','guide','share'].includes(menuPage))pause()
+ else if(['settings','guide','share','clan'].includes(menuPage))pause()
  else if(menuPage==='lost')location.reload()
  else resume()
 }
@@ -557,7 +562,7 @@ function shoreLedger(){
  const card=b=>{
   const pin=btn(g.shorePin===b.id?'Unpin':'Locate','locate-'+b.id,'small')
   const order=b.done?'':btn('Prioritize','priority-'+b.id,'small')
-  const remove=b.owner===p.id?btn(b.done?'Dismantle':'Withdraw',(b.done?'salvage-':'cancel-')+b.id,'small'):''
+  const remove=mayBuild(v,p,b)?btn(b.done?'Dismantle':'Withdraw',(b.done?'salvage-':'cancel-')+b.id,'small'):''
   return `<div class="card"><strong>${plans[b.kind].name} · ${b.done?'Complete':b.count+' / '+b.total}</strong><span class="desc">${far(b)}${b.posts?' · Trestles':''}${b.short&&!b.done?' · Needs '+goods[b.short]:''}</span><div class="row">${pin+order+remove}</div></div>`
  }
  const group=(name,note,rows,town='')=>{
@@ -829,6 +834,7 @@ function trigger(k){
  else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
  else if(k==='settings')options()
  else if(k==='guide'||k.startsWith('guide-'))guide(k.slice(6))
+ else if(k==='clan'||k.startsWith('clan-'))g.clan.press(k.slice(5))
  else if(k==='sources'){
   menuPage='sources'
   modal('The lake survey',`<p>Lake Nipissing · 833.65 km² · 1,037 island rings</p>
@@ -1340,7 +1346,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool))&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm});soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool))&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='error'){serverError=m.text;note(m.text);return}

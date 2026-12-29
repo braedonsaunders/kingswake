@@ -1,0 +1,10 @@
+.clan .cl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 0;border-top:1px solid #ffffff1c}
+.clan .cl-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clan .cl-row small{grid-row:2;opacity:.75}
+.clan .cl-row span{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.clan .cl-row button{margin:0;width:auto}
+.clan h3{margin:18px 0 6px}
+#clan-form{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;margin:14px 0 0}
+#clan-form label{grid-column:1/3;font-size:.85em;opacity:.75}
+#clan-form input{min-width:0}
+#clan-form button{margin:0;width:auto}

@@ -57,6 +57,7 @@ import {steamAction,tickSteamers} from './steamers.js'
 import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
 import {tickBody} from './body.js'
+import {clanAction,kinfolk,roll} from './clans.js'
 import {innAction} from './keepers.js'
 import {deckhand} from './stations.js'
 import {built} from './townLife.js'
@@ -98,6 +99,7 @@ export class World{
   initWorkshop(this)
   initRealm(this)
   this.earth=saved?.earth||[]
+  kinfolk(this)
   initNavy(this,realmLand(loadAtlas(),this.earth))
   this.deliveries=saved?.deliveries||{}
   for(const p of Object.values(this.people))register(this,p)
@@ -143,7 +145,7 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
-  const w={...this.w,province:{...v,holds,hearths:undefined,berths:berths(this)}}
+  const w={...this.w,roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
   const players=[...this.active.values()].map(({farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
@@ -156,6 +158,7 @@ export class World{
   if(a.type==='say')return sayAction(this,p,a)
   if(a.type==='point')return pointAction(this,p,a)
   if(a.type==='waypoint')return waypointAction(this,p,a)
+  if(a.type==='clan')return clanAction(this,p,a)
   if(a.type==='season')return seasonAction(this,p,a)
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')

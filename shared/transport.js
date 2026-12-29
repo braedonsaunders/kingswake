@@ -25,6 +25,8 @@ export const seats={
  carriage:[[-.3,2.01,-.72],[-.28,1.36,.75],[.28,1.36,.75]],
  car:[[.24,1.19,.28],[-.24,1.19,1.14],[.24,1.19,1.14]]
 }
+// Whoever holds the reins, which need not be whoever owns her.
+export const driverOf=(v,players)=>{for(const p of players)if(p.travel?.ride===v.id&&!p.travel.passenger)return p;return null}
 export function spare(v,players){
  if(!seats[v.kind]||v.air||Math.abs(v.v)>1.7)return 0
  const used=new Set()

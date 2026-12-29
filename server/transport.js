@@ -1,5 +1,6 @@
+import {ours} from '../shared/clans.js'
 import {moor,restFloats,tied,water} from '../shared/floatplane.js'
-import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,ahead,fitsOnLand} from '../shared/transport.js'
+import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,driverOf,ahead,fitsOnLand} from '../shared/transport.js'
 import {restockYards,clearWalkers} from './dealers.js'
 import {pay} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
@@ -93,7 +94,8 @@ export function transportAction(world,p,a){
    if(a.op==='stop'&&v)return leave(world,p,v)
    return
   }
-  if(!v||v.owner!==p.id)return
+  // Whoever has left the clan on the way can still climb down.
+  if(!v||a.op!=='stop'&&!ours(v.owner,p))return
   if(v.kind==='plane'&&a.op==='service'){
    if(!tied(v))return alert(world,p,'Land and stop first.')
    if(v.hp<100){
@@ -117,7 +119,7 @@ export function transportAction(world,p,a){
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
  if(a.op==='passenger'){
-  if(!v||wet||v.owner===p.id||!closeTo(q,v))return
+  if(!v||wet||ours(v.owner,p)&&!driverOf(v,world.active.values())||!closeTo(q,v))return
   const seat=spare(v,world.active.values())
   if(!seat)return alert(world,p,'No free seat or still moving.')
   holdTool(p,'hands');p.guard=p.aim=false
@@ -125,7 +127,7 @@ export function transportAction(world,p,a){
  }
  if(a.op!=='take')return
  if(v){
-  if(v.owner!==p.id||!closeTo(q,v)||(v.kind==='plane'?!tied(v):wet))return
+  if(!ours(v.owner,p)||driverOf(v,world.active.values())||!closeTo(q,v)||(v.kind==='plane'?!tied(v):wet))return
  }else{
   const item=stockAt(w,q,5.2).find(o=>o.id===a.id&&o.find)
   if(!item)return alert(world,p,'This one is no longer here.')
@@ -151,7 +153,7 @@ export function tickTransport(world){
  const land=world.w.province
  for(const p of world.active.values()){
   const v=land.vehicles?.[p.travel?.ride]
-  if(!v||v.owner!==p.id)continue
+  if(!v||driverOf(v,world.active.values())!==p)continue
   if((v.v||v.turn)&&!(world.w.time-(meters.get(p)?.tick??-9)<1.3))v.v=v.turn=0
  }
 }

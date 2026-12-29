@@ -1,3 +1,4 @@
+import {ours} from '../shared/clans.js'
 import {fallStep,headroom} from '../shared/deckJump.js'
 import {jump as leapUp} from '../shared/leap.js'
 import {rounds} from './firewood.js'
@@ -299,7 +300,7 @@ export async function crossing(g,view,api){
      if(at&&distance(q,at)<3.6)add(1.05,at,{ahead:true,text:'Open ship’s hold',go:open})
     }
    }
-   for(const b of g.w.province.builds)if(b.locked&&chestSize(b)&&b.owner!==g.p.id&&pileDistance(q,b)<=3){
+   for(const b of g.w.province.builds)if(b.locked&&chestSize(b)&&!ours(b.owner,g.p)&&pileDistance(q,b)<=3){
     const text='Locked by '+b.by+'.'
     add(2.4,b,{ahead:true,text,go:()=>note(text)})
    }

@@ -1,3 +1,4 @@
+import {ours} from './clans.js'
 // What a vehicle has room for besides whoever drives it. at: how far behind its
 // middle the lid is. What is in there is kept in province.trunks under the
 // vehicle's own number, so that driving about does not send it all again.
@@ -14,7 +15,7 @@ export const trunkOf=(land,v)=>land.trunks?.[v.id]
 // not from beside one that is driving off.
 export function trunkAccess(land,p,v){
  const q=p.travel
- if(!v||!trunks[v.kind]||!q||v.owner!==p.id&&trunkOf(land,v)?.locked!==false)return false
+ if(!v||!trunks[v.kind]||!q||!ours(v.owner,p)&&trunkOf(land,v)?.locked!==false)return false
  if(q.ride===v.id)return true
  if(q.deck||q.row||Math.abs(v.v)>.6||v.air)return false
  const lid=lidOf(v),reach=v.kind==='plane'?4.2:2.4

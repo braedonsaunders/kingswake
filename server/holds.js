@@ -759,7 +759,7 @@ function think(world,c){
 // ---- What a player asks for ------------------------------------------------
 export function holdAction(world,p,a){
  const {w}=world,v=w.province,h=v.holds?.find(h=>h.id===a.hold);if(!h)return
- if(!manages(h,p)&&!['talk','bye','shoo','tag','rest','up'].includes(a.op))return world.msg('The owner has not shared this town with you.','',p.id)
+ if(!manages(h,p)&&!['talk','bye','shoo','tag','rest','up'].includes(a.op))return world.msg('The owner has not shared this town with you. Ask for an invitation to their clan.','',p.id)
  const c=open(world,h),{d}=c,q=d.folk.find(q=>q.id===a.id),at=p.travel
  if(a.op==='rename'){const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26);if(name.length<2)return
   // The chronicle remembers what it was called on the day, not a minute before.

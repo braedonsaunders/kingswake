@@ -8,14 +8,15 @@ import {trunkAccess} from '../shared/trunks.js'
 import {roomFor,storesOf} from '../shared/townLife.js'
 import {district} from '../shared/streets.js'
 import {aboard} from '../shared/crewmates.js'
+import {ours} from '../shared/clans.js'
+import {mayBuild} from '../shared/stores.js'
 import {cleanName,keyOf} from './crew.js'
 import {stow,draw,racked,contents,stowable,gearOf} from '../shared/gear.js'
 import {newItem} from '../shared/kit.js'
 
 export const goodsVersion=3
 export function canBuild(w,p,b){
- const h=townHere(w,p,b)
- return h?manages(h,p):b.owner===p.id
+ return mayBuild(w.province,p,b)
 }
 export const emptyGoods=()=>Object.fromEntries(cargoKeys.map(k=>[k,0]))
 export const newStore=()=>({...emptyGoods(),gold:0})
@@ -269,7 +270,7 @@ function operate(world,p,a,fail){
  if(a.from==='loot'||a.at==='loot'){sync(p);return takeLoot(world,p,a,list,give,fail)}
  const at=kind=>endpoint(world,p,a,kind,list)
  const missing='That container is no longer available. Move closer and try again.'
- const refused='The owner has not shared this town with you.'
+ const refused='The owner has not shared this town with you. Ask for an invitation to their clan.'
  // Older clients still send these two verbs while a server is updating.
  if(a.op==='stow'||a.op==='draw'){
   const put=a.op==='stow'
@@ -282,7 +283,7 @@ function operate(world,p,a,fail){
   if(!chest)return fail(missing)
   if(a.op==='open'){world.openChests.set(p.id,found.id);return}
   const v=w.province.vehicles[found.id]
-  if((v||chest).owner!==p.id)return fail(v?'Only the owner of this vehicle can lock it.':'Only the player who placed this chest can lock it.')
+  if(!ours((v||chest).owner,p))return fail(v?'Only the owner of this vehicle and their clan can lock it.':'Only the player who placed this chest and their clan can lock it.')
   if(typeof a.locked==='boolean')chest.locked=a.locked
   return
  }

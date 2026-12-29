@@ -6,6 +6,7 @@ import {gunGoods} from './arms.js'
 import {medicineNames,medicineWeights} from './medicine.js'
 import {findNames,findWeights} from './materials.js'
 // Read-only views for prices, recipes and the inventory. Only the server moves goods.
+import {ours} from './clans.js'
 import {townHere,manages,stockOf,roomFor,storesOf} from './stores.js'
 export {manages,townHere,stockOf,purse,carried,suppliesAt} from './stores.js'
 import {carriedWeight,gearWeight,racked} from './equipment.js'
@@ -52,7 +53,8 @@ export function holdHere(w,p){
 // The server supplies the actual pier and market positions for this district.
 // Never accept a position, a reference to goods or a capacity from the client.
 export const chestSize=b=>works[b.kind]?.capacity||0
-export const chestOwner=(b,p)=>b.owner===p.id
+// Locked means closed to strangers. The clan has a key.
+export const chestOwner=(b,p)=>ours(b.owner,p)
 export function chestAccess(w,p,b){
  if(!b?.done||!chestSize(b)||!p.travel||!(pileDistance(b,p.travel)<=3))return false
  if(chestOwner(b,p))return true
@@ -79,7 +81,7 @@ export function nearby(w,p){
  // A trunk is a chest that goes about.
  for(const b of Object.values(v.vehicles||{}))if(trunkAccess(v,p,b)){
   const t=trunkOf(v,b)||{goods:{},lay:[]},{name,weight}=trunks[b.kind]
-  add('chest',name,t.goods,q.ride===b.id?0:Math.hypot(lidOf(b).x-q.x,lidOf(b).z-q.z),{id:b.id,vehicle:true,lay:t.lay,rack:t.rack,mine:b.owner===p.id,locked:t.locked!==false,weight,room:k=>fits(t,k,weight)})
+  add('chest',name,t.goods,q.ride===b.id?0:Math.hypot(lidOf(b).x-q.x,lidOf(b).z-q.z),{id:b.id,vehicle:true,lay:t.lay,rack:t.rack,mine:chestOwner(b,p),locked:t.locked!==false,weight,room:k=>fits(t,k,weight)})
  }
  if(q?.swim||q?.row||q?.deck)return here.sort((a,b)=>a.d-b.d)
  const {ship:s,goodsQuay:quay}=p

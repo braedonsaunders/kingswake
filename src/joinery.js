@@ -1,5 +1,6 @@
 import {seesDoor} from './fixtureSight.js'
-import {suppliesAt,manages,townHere} from '../shared/goods.js'
+import {suppliesAt,townHere} from '../shared/goods.js'
+import {mayBuild} from '../shared/stores.js'
 import {panelAim,ownedEdge} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import * as T from 'three'
@@ -310,7 +311,7 @@ function preview(g,h,target){
   s.error=change.error||''
   if(joinery){
     const town=townHere(g.w,g.p,b)
-    if(town?!manages(town,g.p):b.owner!==g.p.id)s.error='Only its builder can refit this piece'
+    if(!mayBuild(g.w.province,g.p,b))s.error=town?'This town is not shared with you':'Only its builder and their clan can refit this piece'
     else if(part?.kind==='stairs'&&slot==='loft'&&b.furniture?.some(f=>furniture[f.kind].h>0&&!furnishingClear(next,f.x,f.z,...extents(f))))s.error='Move furniture clear of the stairs'
     else if(Object.entries(cost).some(([k,n])=>suppliesAt(g.w,g.p,b)[k]<n))s.error='More materials needed'
     else if([g.walker,...g.players.filter(o=>o.id!==g.p.id).map(o=>o.travel)].some(p=>{
