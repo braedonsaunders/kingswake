@@ -1,3 +1,4 @@
+import {easternLimit} from '../shared/mattawa.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
 import {whereabouts} from '../shared/crewmates.js'
 import {whereBarge} from '../shared/barges.js'
@@ -21,7 +22,7 @@ export function waypointAction(world,p,a){
  if(a.op==='clear'){p.waypoint=null;return}
  const {minX,maxX,minZ,maxZ}=world.atlas.bounds
  const {x,z}=a
- if(a.op!=='set'||!Number.isFinite(x)||!Number.isFinite(z)||x<minX||x>maxX||z<minZ||z>maxZ)return
+ if(a.op!=='set'||!Number.isFinite(x)||!Number.isFinite(z)||x<minX||x>easternLimit(z,maxX)||z<minZ||z>maxZ)return
  const name=typeof a.name==='string'&&a.name.slice(0,56).replace(/[<>\x00-\x1f]/g,'').trim()
  const mark={x,z,name:name||'Waypoint'}
  if(a.track&&(Number.isSafeInteger(a.id)||typeof a.id==='string'&&a.id.length<=48)){

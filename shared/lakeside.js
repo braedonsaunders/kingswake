@@ -1,3 +1,4 @@
+import {easternLimit} from './mattawa.js'
 import {inReach,shelfHeight} from './chaudiere.js'
 import {iceHeight,bearingIce} from './ice.js'
 import {stature,posture} from './posture.js'
@@ -266,7 +267,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
 const round=[0,1,2,3,4,5,6,7].map(i=>[.42*Math.sin(i*Math.PI/4),.42*Math.cos(i*Math.PI/4)])
 const shy=(town,x,z,y)=>{for(const [a,b] of round)if(town.reserved(x+a,z+b)&&town.ground(x+a,z+b)>y)return true;return false}
 export function walkable(chart,p,x,z,w,checkGrove=true){
- if(Math.abs(x)>50000||Math.abs(z)>22000)return false
+ if(x< -50000||x>50000&&x>easternLimit(z,50000)||Math.abs(z)>22000)return false
  const town=townAt(chart,x,z)
  if(town?.blocked(x,z))return false
  if(town&&p.swim){

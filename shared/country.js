@@ -1,3 +1,4 @@
+import {addReaches,waterJoin} from './mattawa.js'
 // The country behind the shore: every pond and river above the lake, every
 // creek, and what grows on which ground. All of it is surveyed; the sources
 // are in docs/geography.md. Baked by tools/bake-land.py.
@@ -65,6 +66,7 @@ export function decodeCountry(buffer){
    }
   return map
  }
+ addReaches(waters)
  const ponds=index(waters),brooks=index(streams)
  const quiet=[]
  // Built ground keeps its own shape. No brook runs through a town square.
@@ -94,7 +96,7 @@ export function decodeCountry(buffer){
      if((az>cz)!==(bz>cz)&&cx<ax+(bx-ax)*(cz-az)/(bz-az))inside=!inside
      if(max(ax,bx)<x0-reach||min(ax,bx)>x1+reach||max(az,bz)<z0-reach||min(az,bz)>z1+reach)continue
      const dx=bx-ax,dz=bz-az
-     if(dx||dz)(c.edges??=[]).push({x:ax,z:az,dx,dz,inv:1/(dx*dx+dz*dz),a:L?L[a]:w.level,b:L?L[b]:w.level,w})
+     if(dx||dz)(c.edges??=[]).push({x:ax,z:az,dx,dz,inv:1/(dx*dx+dz*dz),a:L?L[a]:w.level,b:L?L[b]:w.level,w,join:waterJoin(ax,az,bx,bz)})
     }
    })
    if(inside)c.base=w
@@ -128,20 +130,24 @@ export function decodeCountry(buffer){
  const pond={w:null,level:0,edge:0},bed={level:0,half:0,edge:0,s:null,x:0,z:0,steep:0}
  const flips=new Map()
  function findPond(c,x,z){
-  let best=Infinity,near=null,t0=0
-  pond.w=c.base
+  let best=Infinity,near=null,t0=0,join=null
+  pond.w=c.base;pond.throat=Infinity
   if(c.edges){
    const dx=c.cx-x,dz=c.cz-z
    flips.clear()
    for(const e of c.edges){
     const u=x-e.x,v=z-e.z,t=min(1,max(0,(u*e.dx+v*e.dz)*e.inv)),d=(u-e.dx*t)**2+(v-e.dz*t)**2
-    if(d<best){best=d;near=e;t0=t}
+    if(e.join){
+     pond.throat=min(pond.throat,d)
+     if(d<1e-8)join=e.w
+    }else if(d<best){best=d;near=e;t0=t}
     // Does the line from here to the middle of the cell cross this bank?
     if((dx*-v-dz*-u>0)!==(dx*(e.dz-v)-dz*(e.dx-u)>0)&&(e.dx*v-e.dz*u>0)!==(e.dx*(c.cz-e.z)-e.dz*(c.cx-e.x)>0))flips.set(e.w,!flips.get(e.w))
    }
    if(flips.get(pond.w))pond.w=null
    if(!pond.w)for(const [w,odd] of flips)if(odd&&w!==c.base){pond.w=w;break}
   }
+  pond.w??=join
   pond.edge=near?sqrt(best):Infinity
   pond.level=near&&(!pond.w||pond.w===near.w)?near.a+(near.b-near.a)*t0:pond.w?pond.w.level:0
   return pond.w||pond.edge<36
@@ -210,7 +216,7 @@ export function decodeCountry(buffer){
   if(m[9]>.01&&h<0&&h>-4)h*=1-m[9]*.55*ease((4+h)/3)
   if((c.base||c.edges)&&findPond(c,x,z)){
    const L=pond.level
-   if(pond.w)h=L-.06-min(pond.w.deep,pond.edge*(pond.w.kind==='Bog pool'?.3:.17))
+   if(pond.w)h=L-.06-min(pond.w.deep,3.4+pond.throat*.004,pond.edge*(pond.w.kind==='Bog pool'?.3:.17))
    else{
     const s=ease(pond.edge/36)
     h=(1-s)*(L+pond.edge*.13)+s*max(h,L+.3)
@@ -290,6 +296,13 @@ export function decodeCountry(buffer){
   return ((g(k)*(1-a)+g(k+1)*a)*(1-b)+(g(k+w)*(1-a)+g(k+w+1)*a)*b)/15
  }
  function forest(x,z){
+  // Beyond the canopy raster borrow an inland strip of the same
+  // forest, with winding edges. Clamping repeats the last column.
+  if(x>hx-40&&z> -14000&&z<1050){
+   const dx=x-hx+40
+   x=hx-40-dx*(.7+.54*field(x*.00084,z*.00063))
+   z+=min(1,dx/860)*(field(z*.0016,x*.0017)-.5)*950
+  }
   const u=(x+hx)/80-.5,v=(z+hz)/80-.5
   wood.pine=layer(0,0,u,v);wood.jack=layer(0,1,u,v);wood.spruce=layer(1,0,u,v);wood.fir=layer(1,1,u,v);wood.larch=layer(2,0,u,v);wood.cedar=layer(2,1,u,v)
   wood.leaf=layer(3,0,u,v);wood.tall=30*layer(3,1,u,v);wood.shut=layer(4,0,u,v)

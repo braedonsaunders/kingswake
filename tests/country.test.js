@@ -1,3 +1,4 @@
+import {waypointAction} from '../server/waypoint.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
@@ -14,7 +15,7 @@ import {hoards} from '../shared/treasure.js'
 const atlas=loadAtlas(),land=atlas.country
 
 test('the real waters behind the shore stand at their own levels',()=>{
- assert.equal(land.waters.length,4284);assert.equal(land.streams.length,7383)
+ assert.equal(land.waters.length,4287);assert.equal(land.streams.length,7383)
  // Trout Lake stands a little above Nipissing, over a low divide.
  const trout=land.still(40300,-7600)
  assert.ok(trout>5&&trout<9)
@@ -107,4 +108,27 @@ test('chart fades at the clipped survey edges before Canoe Passage',()=>{
  }
  assert.deepEqual(surveyEnds,{west,south})
  assert.ok(places.find(p=>p.id==='canoepassage').z>south)
+})
+
+test('the Mattawa drains Trout Lake through both survey joins, below the surrounding hills',()=>{
+ const L=land.still(40300,-7600)
+ for(const [x,z,name] of [[49960,-8400,'Trout Lake'],[50600,-8140,'Mattawa River'],[53000,-7560,'Turtle Lake']]){
+  assert.equal(land.waterAt(x,z)?.name,name)
+  assert.equal(land.still(x,z),L)
+  assert.ok(atlas.fast(x,z)<L)
+ }
+ for(const [x,z] of [[50011.375,-8400.5],[52017.375,-7593.875]]){
+  for(let i=-3;i<=3;i+=.5){
+   assert.equal(land.still(x+i,z),L)
+   assert.ok(atlas.height(x+i,z)<L-.4,'no bar at '+x)
+  }
+ }
+ assert.ok(atlas.fast(53000,-9400)>60)
+ assert.ok(walkable(realmLand(atlas),{y:77},53000,-9400,{builds:[]},false))
+ assert.equal(walkable(realmLand(atlas),{y:77},53000,4500,{builds:[]},false),false)
+ const mark=places.find(p=>p.name==='Mattawa River'),p={}
+ waypointAction({atlas},p,{...mark,op:'set'})
+ assert.equal(p.waypoint.x,50600)
+ waypointAction({atlas},p,{op:'set',x:53000,z:5200})
+ assert.equal(p.waypoint.name,mark.name)
 })

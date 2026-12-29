@@ -1,3 +1,4 @@
+import {easternLimit} from '../shared/mattawa.js'
 import {district} from '../shared/streets.js'
 import {townAt} from '../shared/lakeside.js'
 import {leaveAngling} from './angling.js'
@@ -26,13 +27,13 @@ export function soarAction(world,p,a){
   if(steers)Object.assign(s,{sail:0,anchor:true,speed:0,pilot:false})
   return
  }
- if(a.op!=='land'||!p.soar||![a.x,a.z,a.yaw].every(Number.isFinite)||Math.abs(a.x)>48000||Math.abs(a.z)>21000)return
+ if(a.op!=='land'||!p.soar||![a.x,a.z,a.yaw].every(Number.isFinite)||a.x< -48000||a.x>easternLimit(a.z,48000)||Math.abs(a.z)>21000)return
  if(s?.bill&&!p.mate)return no('Deliver or release your cargo first')
  // The nearest dry footing to the spot that was pointed at.
  let spot
  const dry=(x,z)=>{
   const town=townAt(chart,x,z),y=town?.reserved(x,z)?town.ground(x,z):chart.height(x,z)
-  return y<.12||town?.blocked(x,z)||chart.solid(x,y+.8,z)||chart.solid(x,y+1.6,z)?undefined:{x,y,z}
+  return y<.12||x>easternLimit(z,50000)||chart.still(x,z)!=null||town?.blocked(x,z)||chart.solid(x,y+.8,z)||chart.solid(x,y+1.6,z)?undefined:{x,y,z}
  }
  for(let i=0;i<90&&!spot;i++){const r=1.1*Math.sqrt(i),b=i*2.39996;spot=dry(a.x+r*Math.sin(b),a.z+r*Math.cos(b))}
  // Over the water, it is the nearest shore, if there is one anywhere near.

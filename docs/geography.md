@@ -26,3 +26,9 @@ The authoring script checks the polygon area and topology. It also snaps the 18 
 Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
 The MRDEM uses Copernicus WorldDEM-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, supplied by the European Union and ESA under Copernicus. All rights reserved. Copernicus programme organisations accept no liability for use of the source elevation model. See the [source product description and notices](https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfe68cb98da).
+
+### East from Trout Lake
+
+The flying camera and walkers can follow the [Mattawa River](https://www.ontarioparks.ca/park/mattawariver) from Trout Lake through the narrows to the west end of Turtle Lake. The banks and islands use the Ontario Hydro Network polygons. Both narrows stay open across the boundaries between waterbodies. These linked waters share the measured Trout Lake surface in the game.
+
+Run `python3 tools/mattawa.py <cache-folder>` with the same Python environment to regenerate `shared/mattawaData.js`. An 80 m MRDEM grid continues the 20 m survey into the hills beyond the eastern edge. Heights blend across the overlap outside the buildable area. Beyond the canopy survey, the forest uses nearby stands sampled from the same valley. The construction boundary is unchanged.

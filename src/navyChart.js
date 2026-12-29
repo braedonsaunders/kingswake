@@ -1,3 +1,4 @@
+import {easternLimit} from '../shared/mattawa.js'
 import {margin,surveyEnds} from './chartMargin.js'
 import {manifest} from '../shared/market.js'
 import {trace} from './resourceChart.js'
@@ -665,7 +666,7 @@ export function mapTools(chart){
    map.x=(Math.max(...xs)+Math.min(...xs))/2;map.z=(Math.max(...zs)+Math.min(...zs))/2;map.zoom=clamp(.72*Math.min((maxX-minX)/w,(maxZ-minZ)/h),1,60)}
  }
  function pan(dx,dz){
-  map.x=clamp(map.x-dx/map.scale,Math.min(minX,surveyEnds.west),maxX);map.z=clamp(map.z-dz/map.scale,minZ,Math.max(maxZ,surveyEnds.south))
+  map.x=clamp(map.x-dx/map.scale,Math.min(minX,surveyEnds.west),easternLimit(-7600,maxX));map.z=clamp(map.z-dz/map.scale,minZ,Math.max(maxZ,surveyEnds.south))
  }
  function select(x,y){
   const p=point(map,x,y),port=nearest(p,chart.ports),pier=piers.find(q=>Math.hypot(q.landX-p.x,q.landZ-p.z)*map.scale<hand()||range(q,p)*map.scale<hand())
@@ -702,7 +703,7 @@ export function mapTools(chart){
   if(hit?.echo)return {x:hit.echo.sx,z:hit.echo.sz,name:hit.echo.name}
   const q=hit?.place||hit?.wonder||hit?.port||hit?.home
   if(q)return {name:q.name,x:q.x,z:q.z}
-  return {name:'Waypoint',x:clamp(raw.x,minX,maxX),z:clamp(raw.z,minZ,maxZ)}
+  return {name:'Waypoint',x:clamp(raw.x,minX,easternLimit(raw.z,maxX)),z:clamp(raw.z,minZ,maxZ)}
  }
  return {draw,survey,pan,zoom,hand,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
 }

@@ -109,6 +109,7 @@ const records=[
 ${out.join(',\n')},
  ["French River","stream",3,-12500,10500,1300,"The old road to the west. For two hundred years, whatever moved between Montreal and the prairies moved through here on somebody’s back."],
  ["Trout Lake","lake",2,40300,-7600,2600,"Clear, cold and frightfully deep. One low ridge of rock keeps it from being part of Nipissing."],
+ ["Mattawa River","stream",2,50600,-8140,990,"East to the Ottawa River. The channel winds through the hills to Turtle Lake."],
  ["Veuve River","stream",2,-14213,-16340,900,"The Widow. She winds through the best farmland on the lake and is in no hurry to leave it."],
  ["Bass Lake","lake",1,8700,13450,900],
  ["Sand Lake","lake",1,18000,15000,1500],

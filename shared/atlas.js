@@ -1,3 +1,4 @@
+import {valley} from './mattawa.js'
 import {ports} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
@@ -65,7 +66,7 @@ export function decodeAtlas(buffer,country=null){
   const u=fx|0,v=fz|0,i=u+v*nx,tx=fx-u,tz=fz-v
   return ((field[i]*(1-tx)+field[i+1]*tx)*(1-tz)+(field[i+nx]*(1-tx)+field[i+nx+1]*tx)*tz)*.25
  }
- const fast=(x,z)=>sample(clearance,x,z)
+ const fast=(x,z)=>x>50600?valley(x,z,sample(clearance,x,z)):sample(clearance,x,z)
  const sounding=bed?(x,z)=>sample(bed,x,z):(x,z)=>Math.max(0,-fast(x,z))
  // Cache the winding test over 64 × 48 m rectangles. An edge wholly
  // east of this rectangle changes ray parity only at its two endpoint
@@ -157,6 +158,6 @@ export function decodeAtlas(buffer,country=null){
  const shaped=country?(x,z)=>mould(x,z,country.shape(x,z,height(x,z))):(x,z)=>mould(x,z,height(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
- return {ports,coast,country,still,height:shaped,fast:(x,z)=>mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
+ return {ports,coast,country,still,height:shaped,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
   water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000}}
 }

@@ -1,3 +1,4 @@
+import {horizon} from '../shared/mattawa.js'
 import {leanIn} from './strikePoint.js'
 import {seasonView,scenic} from './seasonView.js'
 import {eyes} from '../shared/posture.js'
@@ -232,7 +233,7 @@ export async function province(renderer,chart,g,api){
   // The country ends somewhere, and from high up one can see that far. Let the
   // haze close before it does.
   const high=T.MathUtils.smoothstep(camera.position.y,150,600)
-  if(high)scene.fog.density=visibility.value=Math.max(visibility.value,high*1.95/Math.max(4000,Math.min(51200-Math.abs(camera.position.x),23040-Math.abs(camera.position.z))))
+  if(high)scene.fog.density=visibility.value=Math.max(visibility.value,high*1.95/Math.max(4000,Math.min(horizon(camera.position.x,camera.position.z),23040-Math.abs(camera.position.z))))
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
   coast(camera.position.x,camera.position.z,false,camera.position.y)
   g.safe('inland',()=>inland(camera))

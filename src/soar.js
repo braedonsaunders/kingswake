@@ -1,3 +1,4 @@
+import {easternLimit} from '../shared/mattawa.js'
 import {scenic} from './seasonView.js'
 import {dateLine} from '../shared/season.js'
 import {flightMark} from './waypoint.js'
@@ -79,8 +80,8 @@ export function makeSoar(g,h){
   const up=(held('Space')||input.jump?1:0)-(held('KeyC')||held('ControlLeft')||held('KeyX')||input.dive?1:0),n=max(1,hypot(input.fwd,input.right,up))
   const k=1-exp(-dt*5.5),w=[pace*(input.fwd*s*cp+input.right*c)/n,pace*(input.fwd*sp+up)/n,pace*(input.right*s-input.fwd*c*cp)/n]
   vx+=(w[0]-vx)*k;vy+=(w[1]-vy)*k;vz+=(w[2]-vz)*k
-  body.x=clamp(body.x+vx*dt,-47000,47000);body.z=clamp(body.z+vz*dt,-20500,20500)
-  const low=floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2);body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
+  body.z=clamp(body.z+vz*dt,-20500,20500);body.x=clamp(body.x+vx*dt,-47000,easternLimit(body.z,47000))
+  const low=max((chart().still(body.x,body.z)??0)-.8,floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2));body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
  }
  function press(k){
   if(k==='Escape')menu()
