@@ -13,7 +13,7 @@ import {about,homes,step} from '../shared/doors.js'
 
 // Business at the bar. What it costs is taken here, and nowhere else.
 const {hypot,min,max,floor,round}=Math,DAY=2400
-export const barOf=town=>{const l=town.lots.find(l=>l.room);if(!l)return null;const {x,z}=town.world(l.x+l.room.bar.x,l.z-1.243);return {x,z,y:l.y,lot:l}}
+export const barOf=town=>{const l=town.lots.find(l=>l.room);if(!l)return null;const {x,z}=town.world(l.x+l.room.host.x,l.z+l.room.host.z);return {x,z,y:l.y,lot:l}}
 export function innAction(world,p,a){
  const {w}=world,q=p.travel,fail=text=>{world.msg(text,'',p.id);return true}
  if(a.op==='up'){delete p.resting;if(world.rest)wake(world,true);return true}
@@ -25,7 +25,8 @@ export function innAction(world,p,a){
  const town=townAt(world.atlas,q.x,q.z),bar=town&&barOf(town),k=town&&keeperOf(town.port.id);if(!bar||!k)return
  if(absent(w,townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(s=>s.host))))return fail('The innkeeper is recovering. Come back tomorrow.')
  // Supper is carried to a table. Everything else is said across the counter.
- if(hypot(bar.x-q.x,bar.z-q.z)>(a.op==='meal'?15:6.5)||Math.abs(q.y-bar.y)>3)return fail('Come up to the bar')
+ const at=town.local(q.x,q.z),l=bar.lot
+ if(Math.abs(at.x-l.x)>l.w/2||Math.abs(at.z-l.z)>l.d/2+.3||hypot(bar.x-q.x,bar.z-q.z)>(a.op==='meal'?15:6.5)||Math.abs(q.y-bar.y)>3)return fail('Come up to the bar')
  if(p.justice?.level)return fail('“Not in here,” says '+k.name+'. “Settle it with the watch first.”')
  const today=floor(w.time/DAY),book=p.inns??={},me=book[k.id]??={n:0},say=(op,o={})=>{world.emit({type:'inn',only:p.id,op,id:k.id,...o});return true}
  const pay=n=>{if(p.gold<n){fail('That is '+n+' crowns, and there are '+floor(p.gold));return false}debit(p,{gold:n});return true}

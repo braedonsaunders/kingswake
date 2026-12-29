@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {district} from '../shared/streets.js'
 import {yearStartFor} from '../shared/season.js'
-const places=[]
+const places=[],inns=!!process.env.INNS
 const v=await voyage('wards',({p,w,world,ashore})=>{
  p.first={s:5};w.time=580;w.yearStart=yearStartFor(w.time,7,5)
  for(const port of world.atlas.ports){
@@ -16,7 +16,13 @@ const v=await voyage('wards',({p,w,world,ashore})=>{
   const pos=(x,z,y)=>{const q=d.world(x,z);return [q.x,y,q.z]}
   const air=[pos(-10,centre+46,h+d.top),pos(0,centre+3,d.court)]
   const eye=[pos(x,z,d.level(x,z)+1.63),pos(u,v,d.court+2.2)]
-  places.push({id,name,eye,air})
+  if(inns){
+   const l=d.lots.find(p=>p.room),{host,table}=l.room,f=Math.sign(host.x)
+   const at=(x,z,h)=>pos(l.x+x,l.z+z,l.y+h)
+   const counter=[at(-f*.62,2.34,1.65),at(host.x,host.z,1.4)]
+   const cards=[at(f*.5,2.2,1.54),at(table.x,table.z,1.17)]
+   places.push({id,name,eye:counter,air:cards})
+  }else places.push({id,name,eye,air})
  }
 },{headed:true,nativeFrames:true,framed:true,width:1280,height:800,quality:'high',options:{resolution:'full'}})
 const {frame,snap}=v
@@ -39,7 +45,7 @@ try{
  })
  for(const place of places){
   const {id,air,eye,name}=place
-  const stats=await frame.evaluate(async({eye,name})=>{
+  const stats=await frame.evaluate(async({eye,name,inns})=>{
    window.work=0;window.hour=580;window.cam=eye
    const start=performance.now(),next=()=>new Promise(requestAnimationFrame)
    let ready=false,group
@@ -50,6 +56,7 @@ try{
    }
    if(!ready)throw Error('Town did not load: '+name)
    const loading=performance.now()-start,cost=work
+   if(inns)return {ready,loading,cost}
    for(let i=0;i<80;i++)await next()
    const durations=[]
    window.work=0
@@ -59,12 +66,12 @@ try{
    }
    const mean=durations.reduce((s,n)=>s+n,0)/durations.length
    return {ready,loading,cost,mean,p95:durations.sort((a,b)=>a-b)[95],tick:work/101,day:kw.day}
-  },{eye,name})
+  },{eye,name,inns})
   console.log(JSON.stringify({id,...stats},(_,v)=>typeof v==='number'?+v.toFixed(3):v))
   assert.ok(stats.ready,id)
-  if(!process.env.MEASURE)for(const [label,cam,time] of [['eye',eye,580],['air',air,580],['moon',air,1580],['night',eye,1580]]){
+  if(!process.env.MEASURE)for(const [label,cam,time] of inns?[['bar',eye,580],['snug',air,1580]]:[['eye',eye,580],['air',air,580],['moon',air,1580],['night',eye,1580]]){
    await frame.evaluate(([c,t])=>{window.cam=c;window.hour=t},[cam,time])
-   await wait(label==='moon'?2100:880)
+   await wait(label==='moon'||label==='snug'?2100:880)
    await snap(id+'-'+label)
   }
   assert.deepEqual(v.errors,[])

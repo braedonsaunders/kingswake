@@ -13,9 +13,9 @@ const seen=(process.env.WATCH||'west:browse,3.4@day>5').split(';').map(line=>{
  const [port,rest]=line.split(':'),[a,b]=rest.split('@'),[act,far=3.4,which=0,hit='']=a.split(','),[time,times]=b.split('>'),d=district(c,c.ports.find(q=>q.id===port)),r=rounds(d)
  const from=time==='night'?1560:+time||300;let n=+which,found
  if(act==='keeper'){
-  const inn=d.lots.find(p=>p.room),x=inn.x+inn.room.bar.x,z=inn.z-1.753
+  const inn=d.lots.find(p=>p.room),{host}=inn.room,x=inn.x+host.x-.51*Math.sin(host.a),z=inn.z+host.z-.51*Math.cos(host.a)
   const index=d.npc.length+d.paths.length+Math.min(2,d.lots.filter(p=>p.type==='stall').length)+Number(d.piers.some(p=>p.x&&p.y===p.end))
-  return {name:port+'_keeper',port,act,index,clock:from,eye:{...d.world(x+Number(which),z+Number(far)),y:inn.y},look:d.world(x,z),hit,times:times.split(',').map(Number)}
+  return {name:port+'_keeper',port,act,index,clock:from,eye:{...d.world(x+Number(which)*Math.cos(host.a)+Number(far)*Math.sin(host.a),z+Number(far)*Math.cos(host.a)-Number(which)*Math.sin(host.a)),y:inn.y},look:d.world(x,z),hit,times:times.split(',').map(Number)}
  }
  for(let t=from;t<from+1500&&!found;t+=1)for(const q of r.who){const s=r.at(q.k,t);if(s&&q.kind!=='guard'&&(act==='walk'?s.walk===1&&s.left>30&&s.left<34:s.act===act&&s.since<1&&s.left>12)&&!n--){found={k:q.k,t};break}}
  if(!found)return null

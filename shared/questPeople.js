@@ -23,7 +23,8 @@ function floorNear(town,inn,x,z,shy){
 export function spot(town,by){
   if(by==='pier'){const s=town.local(town.spawn.x,town.spawn.z),p=town.world(s.x+1.5,s.z-1.4),q=town.world(s.x+1.5,s.z+4);return {...p,y:town.spawn.y,a:atan2(q.x-p.x,q.z-p.z)}}
   const inn=town.lots.find(l=>l.room);if(!inn)return null
-  const {hearth,bar,table}=inn.room,door={x:inn.x,z:inn.z+inn.d/2},want={hearth:[hearth.x+1.2,hearth.z+1.3],bar:[bar.x-.6,bar.z+1.2],floor:[bar.x+.4,1.2]}[by]
+  const {fireSeats,bar,table}=inn.room,door={x:inn.x,z:inn.z+inn.d/2}
+  const want={hearth:fireSeats[0],bar:[bar.x+1.2*Math.sin(bar.a)-.6*Math.cos(bar.a),bar.z+1.2*Math.cos(bar.a)],floor:[bar.x*.5,1.2]}[by]
   const l=floorNear(town,inn,inn.x+want[0],inn.z+want[1],[{...door,r:1.5},{x:inn.x+table.x,z:inn.z+table.z,r:1.2}]);if(!l)return null
   const p=town.world(l.x,l.z),q=town.world(inn.x+.3,inn.z+.6);return {...p,y:inn.y,a:atan2(q.x-p.x,q.z-p.z)}
  }

@@ -42,7 +42,7 @@ export function softShadows(root,d,actors){
  const inn=d.lots.find(p=>p.room)
  if(inn){
   const {bar,table}=inn.room
-  for(const a of [bar,table])sites.push({x:inn.x+a.x,y:inn.y,z:inn.z+a.z,w:a.w,d:a===table?2.13:.81,a:0})
+  for(const a of [bar,table])sites.push({x:inn.x+a.x,y:inn.y,z:inn.z+a.z,w:a.w,d:a===table?2.13:.81,a:a.a||0})
  }
  const hall=d.lots.find(p=>p.hall)
  if(hall)for(const q of hall.hall.solid)sites.push({x:hall.x+q.x,y:hall.y,z:hall.z+q.z,w:q.w,d:q.d,a:0})

@@ -18,8 +18,9 @@ export function makeDogs(g,{send,note}){
   const dog=makeDog(c),{map,ok}=rounds(t),rnd=seeded((t.seed^0x3c6ef372)>>>0),spots=ok.filter(p=>p.act!=='knock'),inn=t.lots.find(l=>l.room)
   const start=spots[floor(g.w.time/60*7)%spots.length]||{x:0,z:0}
   g.scenery.add(dog.group)
-  const house=inn&&{x:inn.x,z:inn.z,w:inn.w,d:inn.d,front:{x:inn.x,z:inn.z+inn.d/2+1.05},by:[[inn.x-.1,inn.z+inn.d/2-.5],[inn.x-.25,inn.z-.9]]}
-  return {t,c,dog,map,spots,rnd,x:start.x,z:start.z,y:t.level(start.x,start.z),a:rnd()*6,v:0,mode:'sit',until:0,path:null,run:0,joy:0,heel:-99,met:-99,bark:0,seen:false,inn:house,hearth:inn&&{x:inn.x+inn.room.hearth.x+.15,z:inn.z-.95}}
+  const {turn,fireSeats}=inn?.room||{}
+  const house=inn&&{x:inn.x,z:inn.z,w:inn.w,d:inn.d,front:{x:inn.x,z:inn.z+inn.d/2+1.05},by:[[inn.x-.1,inn.z+inn.d/2-.5],[inn.x+turn[0],inn.z+turn[1]]]}
+  return {t,c,dog,map,spots,rnd,x:start.x,z:start.z,y:t.level(start.x,start.z),a:rnd()*6,v:0,mode:'sit',until:0,path:null,run:0,joy:0,heel:-99,met:-99,bark:0,seen:false,inn:house,hearth:inn&&{x:inn.x+fireSeats[2][0],z:inn.z+fireSeats[2][1]}}
  }
  function leave(){if(!on)return;on.dog.group.removeFromParent();on.dog.dispose();on=null;petting=null}
  // Off to somewhere, along the streets.

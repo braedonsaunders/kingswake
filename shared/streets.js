@@ -1,3 +1,4 @@
+import {taproom} from './taproom.js'
 import {ward} from './wards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
 // footsteps, forest clearance and the three people a visitor can speak to.
@@ -46,7 +47,6 @@ const surveys={
 // How far along each side of a pier mooring posts stand. The corner where it
 // meets the quay stays clear, because that is where people walk.
 export const moorings=p=>{const n=Math.ceil(p.d/3.4),list=[];for(let j=0;j<n;j++){const t=.26+j*p.d/n;if(p.back>9||p.front-t>10.8)list.push(t)}return list}
-const turned=new Set(['veil','cairn','lamp','salt','rook','crown','tarn','ash','pine'])
 export function district(chart,port){
  chart=chart.source||chart
  let towns=cache.get(chart)
@@ -142,24 +142,21 @@ export function survey(chart,port,bare=false){
  function lot(type,x,z,y,w,d,a=0,options={},collision=true){
   const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
   if(type==='house'&&options.use==='inn'&&!a&&z>-5){
-   const X=w/2,Z=d/2,door=2.31,wing=X-door/2
-   // In half the towns the bar is on the other side.
-   const f=turned.has(port.id)?-1:1
-   const bar={x:f*(X/2+.361),z:-.89,w:X-1.719}
-   const table={x:f*(-X/2-.07),z:.48,w:X-2.36}
-   const hearth={x:f*(-X/2-.18),z:-2.29}
-   item.room={door,bar,table,hearth,ceiling:3.22+.44*streetRandom(item.seed)()}
+   const room=item.room=taproom(id,w,3.22+.44*streetRandom(item.seed)())
+   const {door,bar,shelf,table,hearth,screen}=room,X=w/2,Z=d/2,wing=X-door/2
    plot(x,z,w,d)
    plot(x,z-Z+.173,w,.346,true)
    for(const f of [-1,1]){
     plot(x+f*(X-.17),z,.34,d,true)
     plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)
-    if(w>11)plot(x+f*(X-1.068),z+1.91,.89,.89,true,null,0,true)
+    if(room.barrels.includes(f))plot(x+f*(X-1.068),z+1.91,.89,.89,true,null,0,true)
    }
-   plot(x+bar.x,z+bar.z,bar.w+.04,.81,true)
+   plot(x+bar.x,z+bar.z,bar.w+.04,.81,true,null,bar.a)
    plot(x+table.x,z+table.z,table.w,2.13,true)
-   plot(x+hearth.x,z+hearth.z,2.02,1.04,true)
-   plot(x+bar.x,z-2.57,bar.w,.44,true)
+   plot(x+hearth.x,z+hearth.z,2.02,1.04,true,null,hearth.a)
+   plot(x+shelf.x,z+shelf.z,bar.w,.44,true,null,shelf.a)
+   if(room.settle){const s=room.settle;plot(x+s.x,z+s.z,s.w,s.d,true)}
+   if(screen)plot(x+screen.x,z+screen.z,screen.w,screen.d,true)
   }else if(type==='house'&&options.use==='warehouse'&&!a){
    // Across from the inn: the room where the town makes what it is proud of.
    const X=w/2,Z=d/2,hall=item.hall=hallPlan(port.id,w,d),wing=X-hall.door/2

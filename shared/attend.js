@@ -30,8 +30,8 @@ function plan(d){
    const low=min(...deep.map(o=>o[1])),in_=deep.filter(o=>o[1]<low+.3);
    if(low>q.z-23&&in_.length){const x=in_[floor(in_.length/2)][0],z=low+.7;spots.wet={x,z,a:Math.PI,act:'gaze'}}
   }else if(inn){
-   const h=inn.room.hearth,f=n.role==='market'?1:-1,x=inn.x+h.x+(f>0?1.25:-1.1),z=inn.z-1.28
-   const front={x:inn.x,z:inn.z+inn.d/2+1.05},by=[[inn.x-.1,inn.z+inn.d/2-.5],[inn.x-.25,inn.z-.9]]
+   const {hearth:h,fireSeats,turn}=inn.room,[u,v]=fireSeats[n.role==='market'?0:1],x=inn.x+u,z=inn.z+v
+   const front={x:inn.x,z:inn.z+inn.d/2+1.05},by=[[inn.x-.1,inn.z+inn.d/2-.5],[inn.x+turn[0],inn.z+turn[1]]]
    spots.wet=spots.night={x,z,a:facing(x,z,inn.x+h.x,inn.z+h.z-.2),act:'warm',front,by}
   }
   return {q,spots,late:i*34,ways:new Map()}

@@ -13,7 +13,7 @@ const {cos,sin,PI,floor,max,min,abs,round}=Math,walnut=0x5b3a26
 
 // Four walls, a floor and a beamed ceiling behind an open door. The room on the
 // other side of the gate is built the same way.
-export function shell(b,l,{w,d,door,ceiling},look,stage){
+export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
  const base=-.12,X=w/2,Z=d/2,cap_=look.cap||oak
  if(stage===0){
   const wing=X-door*.5
@@ -69,6 +69,7 @@ export function shell(b,l,{w,d,door,ceiling},look,stage){
   panelling(b.at(f*(door/2+wing/2+.06),0,0,PI),wing-.1,-Z+.372)
   const side=b.at(f*(X-.356),0,0,-f*PI/2)
   panelling(side,inside,.012,undefined,true)
+  if(f===endWall)continue
   for(const s of sides){
    const x=1.33*s
    side.panel('oak',soot,x,.94,.02,1.3,1.62)
@@ -90,14 +91,18 @@ const cap=[[-.03,-.045],[.045,-.045],[.06,-.03],[.06,-.005],[.085,.012],[.085,.0
 export function taproom(b,p,l,stage){
  const ceiling=p.room.ceiling
  const {w,d,room}=p,X=w/2,Z=d/2
- const {door,bar,table,hearth}=room,look=lookOf(l.port.id)
- shell(b,l,{w,d,door,ceiling},look,stage)
+ const {door,table,hearth,screen,endWall}=room,look=lookOf(l.port.id)
+ // Build shelves, counter, rail and contents in the frame of the serving
+ // wall. The sign over the door and the furnishings stay in the room.
+ const a=room.bar.a,bar=a?{x:0,z:-.89,w:room.bar.w}:room.bar
+ const counter=a?b.at(room.bar.x+.89*sin(a),0,room.bar.z+.89*cos(a),a):b
+ shell(b,l,{w,d,door,ceiling,endWall},look,stage)
  if(!stage)return
  const near=stage===2
  if(!near){
   // The long oak counter and service shelves.
-  b.box('oak',walnut,bar.x,.02,bar.z,bar.w,1,.64)
-  const front=b.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.8)),bay=bar.w/bays
+  counter.box('oak',walnut,bar.x,.02,bar.z,bar.w,1,.64)
+  const front=counter.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.8)),bay=bar.w/bays
   for(let i=0;i<bays;i++)fielded(front,look.bar,(i+.5)*bay-bar.w/2-bay*.4,(i+.5)*bay-bar.w/2+bay*.4,.2,.86,.004,.07)
   for(let i=0;i<=bays;i++){
    const x=i*bay-bar.w/2
@@ -105,24 +110,28 @@ export function taproom(b,p,l,stage){
    lathe(front,'oak',honey,x,.88,.045,[[.03,0],[.05,.03],[.035,.06],[.06,.11],[.06,.14]],8)
   }
   moulding(front,'oak',oak,[[-bar.w/2,.09,0],[bar.w/2,.09,0]],[0,0,1],foot)
-  for(const f of sides){const end=b.at(bar.x+f*bar.w/2,0,bar.z,f*PI/2);fielded(end,look.bar,-.26,.26,.2,.86,.004,.07);moulding(end,'oak',oak,[[-.34,.09,0],[.34,.09,0]],[0,0,1],foot)}
+  for(const f of sides){const end=counter.at(bar.x+f*bar.w/2,0,bar.z,f*PI/2);fielded(end,look.bar,-.26,.26,.2,.86,.004,.07);moulding(end,'oak',oak,[[-.34,.09,0],[.34,.09,0]],[0,0,1],foot)}
   // A slab of elm for the top, its edge rubbed round by sleeves.
-  moulding(b,'oak',0xb8854f,[[bar.x-bar.w/2-.06,1.076,bar.z],[bar.x,1.073,bar.z],[bar.x+bar.w/2+.06,1.076,bar.z]],[0,0,1],[[-.4,-.05],[.36,-.05],[.4,-.03],[.425,0],[.415,.03],[.38,.055],[-.4,.055]])
+  moulding(counter,'oak',0xb8854f,[[bar.x-bar.w/2-.06,1.076,bar.z],[bar.x,1.073,bar.z],[bar.x+bar.w/2+.06,1.076,bar.z]],[0,0,1],[[-.4,-.05],[.36,-.05],[.4,-.03],[.425,0],[.415,.03],[.38,.055],[-.4,.055]])
   // Dresser behind it.
-  b.box('oak',walnut,bar.x,.48,-2.72,bar.w,2.38,.12,.9)
-  for(let i=0;i<round(bar.w/.2);i++)b.panel('oak',look.shelf,bar.x-bar.w/2+(i+.5)*bar.w/round(bar.w/.2),.5,-2.655,bar.w/round(bar.w/.2)-.008,2.34)
-  for(const y of [1.045,1.565,2.125])moulding(b,'oak',honey,[[bar.x-bar.w/2,y,-2.535],[bar.x+bar.w/2,y,-2.535]],[0,0,1],[[-.13,-.035],[.15,-.035],[.165,-.02],[.165,.01],[.18,.02],[.18,.036],[-.13,.036]])
-  moulding(b,'oak',oak,[[bar.x-bar.w/2-.1,2.82,-2.54],[bar.x+bar.w/2+.1,2.82,-2.54]],[0,0,1],[[-.14,-.1],[.15,-.1],[.17,-.06],[.17,-.02],[.24,.05],[.24,.09],[-.14,.09]])
-  for(let i=0;i<=2;i++)b.box('oak',oak,bar.x+(i-1)*(bar.w/2-.04),.5,-2.56,.075,2.24,.33)
-  b.box('oak',walnut,bar.x,.02,-2.56,bar.w,.98,.36)
-  for(let i=0;i<bays;i++)fielded(b,0x8a5c38,bar.x+(i+.5)*bay-bar.w/2-bay*.42,bar.x+(i+.5)*bay-bar.w/2+bay*.42,.14,.94,-2.378,.06)
+  counter.box('oak',walnut,bar.x,.48,-2.72,bar.w,2.38,.12,.9)
+  for(let i=0;i<round(bar.w/.2);i++)counter.panel('oak',look.shelf,bar.x-bar.w/2+(i+.5)*bar.w/round(bar.w/.2),.5,-2.655,bar.w/round(bar.w/.2)-.008,2.34)
+  for(const y of [1.045,1.565,2.125])moulding(counter,'oak',honey,[[bar.x-bar.w/2,y,-2.535],[bar.x+bar.w/2,y,-2.535]],[0,0,1],[[-.13,-.035],[.15,-.035],[.165,-.02],[.165,.01],[.18,.02],[.18,.036],[-.13,.036]])
+  moulding(counter,'oak',oak,[[bar.x-bar.w/2-.1,2.82,-2.54],[bar.x+bar.w/2+.1,2.82,-2.54]],[0,0,1],[[-.14,-.1],[.15,-.1],[.17,-.06],[.17,-.02],[.24,.05],[.24,.09],[-.14,.09]])
+  for(let i=0;i<=2;i++)counter.box('oak',oak,bar.x+(i-1)*(bar.w/2-.04),.5,-2.56,.075,2.24,.33)
+  counter.box('oak',walnut,bar.x,.02,-2.56,bar.w,.98,.36)
+  for(let i=0;i<bays;i++)fielded(counter,0x8a5c38,bar.x+(i+.5)*bay-bar.w/2-bay*.42,bar.x+(i+.5)*bay-bar.w/2+bay*.42,.14,.94,-2.378,.06)
+ }
+ if(!near){
   // The sign hangs in a carved frame.
   for(const [at,to]of[[[-.9,1.13],[.9,1.13]],[[.9,2.67],[-.9,2.67]],[[.9,1.13],[.9,2.67]],[[-.9,2.67],[-.9,1.13]]])
    moulding(b,'oak',0x7a5230,[[...at,-2.6],[...to,-2.6]],[0,0,1],[[-.03,-.06],[.02,-.075],[.06,-.05],[.045,-.01],[.03,.03],[-.03,.04]].map(([o,u])=>[o,-u]),{up:[to[1]-at[1],at[0]-to[0],0]})
  }
  const rng=streetRandom(p.seed)
  bench(b.at(table.x,0,table.z),table.w,near,l,rng)
- grate(b.at(hearth.x,0,hearth.z),near,l)
+ grate(b.at(hearth.x,0,hearth.z,hearth.a),near,l)
+ if(room.settle)settle(b,room.settle,l,near)
+ if(screen)partition(b.at(screen.x,0,screen.z),screen.d,ceiling,look,near)
  if(!near)return
  keepsakes(b,p,l)
  rug(b,['rug','kilim','faded'][p.seed%3],0,.014,.32,1.72,3.3)
@@ -131,33 +140,78 @@ export function taproom(b,p,l,stage){
   const n=floor((bar.w-.5)/.24)
   for(let i=0;i<n;i++){
    if(rng()<.21)continue
-   bottle(b,bar.x+(i-(n-1)*.5)*.24,y,-2.514,rng)
+   bottle(counter,bar.x+(i-(n-1)*.5)*.24,y,-2.514,rng)
   }
  }
- for(let i=0;i<5;i++)if(!clear[l.port.id]?.(i))cup(b,bar.x+(i-2)*.31,1.131,bar.z+.145,i)
- b.put('keg',bar.x-bar.w*.42,1.131,bar.z-.02,PI/2,.5)
+ for(let i=0;i<5;i++)if(!clear[l.port.id]?.(i))cup(counter,bar.x+(i-2)*.31,1.131,bar.z+.145,i)
+ counter.put('keg',bar.x-bar.w*.42,1.131,bar.z-.02,PI/2,.5)
  // A smoking rail over the counter with the week's meat and herbs on hooks.
  const rail=ceiling-.42,at=bar.z-.32
- for(const f of sides)b.tube('brass',wrought,[[bar.x+f*bar.w*.4,ceiling-.08,at],[bar.x+f*bar.w*.4,rail,at]],.009,6)
- b.tube('brass',wrought,[[bar.x-bar.w*.44,rail,at],[bar.x+bar.w*.44,rail,at]],.014,8)
- for(const [i,[name,s]]of[['ham',.85],['garlic',.9],['ham',.7],['herbs',.9],['garlic',.8],['herbs',.8]].entries())hung(b,name,bar.x+(i/5-.5)*bar.w*.74,rail,at,.1+.05*(i%3),i*1.3,s)
+ for(const f of sides)counter.tube('brass',wrought,[[bar.x+f*bar.w*.4,ceiling-.08,at],[bar.x+f*bar.w*.4,rail,at]],.009,6)
+ counter.tube('brass',wrought,[[bar.x-bar.w*.44,rail,at],[bar.x+bar.w*.44,rail,at]],.014,8)
+ for(const [i,[name,s]]of[['ham',.85],['garlic',.9],['ham',.7],['herbs',.9],['garlic',.8],['herbs',.8]].entries())hung(counter,name,bar.x+(i/5-.5)*bar.w*.74,rail,at,.1+.05*(i%3),i*1.3,s)
  // Whoever keeps the bar has to see what is in the bottles.
- for(const f of sides){b.cord([[bar.x+f*bar.w*.222,rail,at],[bar.x+f*bar.w*.222,rail-.12,at+.02]],.005,iron);b.lamp(bar.x+f*bar.w*.222,rail-.12,at+.02,.62,{a:f,glow:1.75})}
+ for(const f of sides){counter.cord([[bar.x+f*bar.w*.222,rail,at],[bar.x+f*bar.w*.222,rail-.12,at+.02]],.005,iron);counter.lamp(bar.x+f*bar.w*.222,rail-.12,at+.02,.62,{a:f,glow:1.75})}
  // Two charts and a hanging for the long wall.
  for(const f of sides){
+  if(f===endWall)continue
   const side=b.at(f*(X-.35),0,0,-f*PI/2),z=.03
   const c=kept[l.port.id];between(side,look,f,l,p.seed,z,c?.[0]===f?c[1]:0)
  }
- bottle(b,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
- if(!clear[l.port.id])bottle(b,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
- for(const f of sides){b.round('brass',0xb48a4c,bar.x+bar.w*.381*f,.27,bar.z+.53,.036,.06,.036);b.beam('brass',0xb48a4c,[bar.x+bar.w*.381*f,.3,bar.z+.53],[bar.x+bar.w*.381*f,.12,bar.z+.352],.03)}
- b.tube('brass',0xb48a4c,[[bar.x-bar.w*.425,.3,bar.z+.53],[bar.x,.3,bar.z+.53],[bar.x+bar.w*.425,.3,bar.z+.53]],.026,10)
- if(w>11){
-  for(const f of sides){
+ bottle(counter,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
+ if(!clear[l.port.id])bottle(counter,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
+ for(const f of sides){counter.round('brass',0xb48a4c,bar.x+bar.w*.381*f,.27,bar.z+.53,.036,.06,.036);counter.beam('brass',0xb48a4c,[bar.x+bar.w*.381*f,.3,bar.z+.53],[bar.x+bar.w*.381*f,.12,bar.z+.352],.03)}
+ counter.tube('brass',0xb48a4c,[[bar.x-bar.w*.425,.3,bar.z+.53],[bar.x,.3,bar.z+.53],[bar.x+bar.w*.425,.3,bar.z+.53]],.026,10)
+ if(room.barrels.length){
+  for(const f of room.barrels){
    const u=b.at(f*(X-1.068),0,1.91)
    u.put('barrel',0,0,0,f,1.14)
    u.put('candelabra',.05,.99,0,f,.62)
   }
+ }
+}
+// A window settle for the length of bare wall beside an end counter.
+function settle(b,s,l,near){
+ const m=b.at(s.x,0,s.z,PI),w=s.w
+ if(!near){
+  m.box('oak',walnut,0,.02,0,w,.41,.61)
+  m.box('oak',honey,0,.41,0,w+.06,.08,.64)
+  m.box('oak',walnut,0,.48,-.27,w,.66,.1)
+  m.seat(0,.51,.05,0,w-.2,'bench')
+  return
+ }
+ const n=round(w/.7)
+ for(let i=0;i<n;i++){
+  const x=(i+.5)*w/n-w/2
+  fielded(m,l.trim,x-w/n*.42,x+w/n*.42,.57,1.04,-.21,.043)
+  m.box('canvas',l.dye,x,.49,.05,w/n-.025,.075,.49)
+ }
+ for(const f of sides){
+  m.box('oak',oak,f*w/2,.46,0,.085,.34,.62)
+  m.box('oak',honey,f*w/2,.78,0,.145,.08,.69)
+ }
+ m.lamp(0,2.21,-.015,.64,{glow:1})
+ m.beam('oak',oak,[0,2.39,-.37],[0,2.39,0],.053)
+ m.beam('brass',worn,[0,2.21,0],[0,2.39,0],.02)
+ const k=b.at(s.x,0,-2.61)
+ banner(k,0,2.54,.08,1.26,1.42,l.dye,l.port.id)
+ k.box('brass',worn,0,2.56,.08,1.49,.046,.048)
+}
+// A half-panelled oak screen leaves the card table open to the fire.
+function partition(b,d,h,look,near){
+ if(!near){
+  b.box('oak',walnut,0,.015,0,.12,1.19,d)
+  for(const z of [-d/2,0,d/2]){
+   b.box('oak',look.beam,0,0,z,.174,h-.12,.16)
+   b.box('oak',honey,0,1.22,z,.21,.09,.19)
+  }
+  for(const y of [1.14,2.16,h-.21])b.box('oak',oak,0,y,0,.18,.116,d+.12)
+  for(let i=1;i<16;i++)if(i!==8)b.round('oak',honey,0,1.25,d*(i/16-.5),.026,.92,.026,6)
+  return
+ }
+ for(const f of sides){
+  const side=b.at(.065*f,0,0,f*PI/2)
+  for(const end of sides)fielded(side,look.bar,d*end*.25-d*.19,d*end*.25+d*.19,.17,.97,0,.06)
  }
 }
 function hung(b,name,x,y,z,drop,a,s){

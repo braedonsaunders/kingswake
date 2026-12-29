@@ -1,3 +1,4 @@
+import {vendorsOf} from '../shared/citizens.js'
 // Sample each port for one lake day, including the local people at counters.
 // STEP=.05 tests consecutive frames on the same walk. CROWD=1 includes
 // the independent stream of extras and weather-driven shelter.
@@ -10,15 +11,7 @@ import {makeBustle} from '../src/bustle.js'
 import {makeShelter} from '../src/shelter.js'
 const chart=loadAtlas(),step=+(process.env.STEP||1),end=+(process.env.END||2400),start=+(process.env.START||0)
 for(const id of (process.env.TOWNS||'west,cairn,bell').split(',')){
- const d=district(chart,chart.ports.find(p=>p.id===id)),people=[],vendors=d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local)).slice(0,2)
- const berth=d.piers.find(p=>p.x&&p.y===p.end)
- if(berth)vendors.unshift({angler:true,x:berth.x+.79*Math.sign(berth.x),z:berth.front-.58,y:berth.y,a:Math.PI})
- const inn=d.lots.find(p=>p.room)
- if(inn){
-  vendors.push({x:inn.x+inn.room.bar.x,y:inn.y,z:inn.z-1.243,a:0,host:true})
-  const {table}=inn.room
-  for(const s of table.w>2.81?[-1,1]:[-1])vendors.push({guest:true,x:inn.x+table.x+s*table.w*.16,z:inn.z+table.z+s*.904,y:inn.y,a:s<0?Math.PI:0})
- }
+ const d=district(chart,chart.ports.find(p=>p.id===id)),people=[],vendors=vendorsOf(d)
  const site={d,root:new T.Group(),l:{},people,vendors},base=d.npc.length+d.paths.length
  const palette=new Proxy({},{get:()=>new T.MeshStandardMaterial()})
  for(let i=0;i<base+vendors.length;i++){

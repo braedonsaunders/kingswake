@@ -424,7 +424,7 @@ export class Director{
   if(this.crowded?.town!==town){
    const list=town.lots.filter(q=>q.type==='stall').map(q=>({...town.world(q.x,q.z),y:q.y}))
    const inn=town.lots.find(q=>q.room)
-   if(inn)list.push({...town.world(inn.x+inn.room.bar.x,inn.z-1.2),y:inn.y})
+   if(inn)list.push({...town.world(inn.x+inn.room.host.x,inn.z+inn.room.host.z),y:inn.y})
    this.crowded={town,list}
   }
   return this.crowded.list

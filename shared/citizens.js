@@ -52,7 +52,7 @@ export function vendorsOf(d){
  if(berth)vendors.unshift({angler:true,x:berth.x+.79*Math.sign(berth.x),z:berth.front-.58,y:berth.y,a:Math.PI})
  const inn=d.lots.find(p=>p.room)
  if(inn){
-  vendors.push({x:inn.x+inn.room.bar.x,y:inn.y,z:inn.z-1.243,a:0,host:true})
+  vendors.push({x:inn.x+inn.room.host.x,y:inn.y,z:inn.z+inn.room.host.z,a:inn.room.host.a,host:true})
   const {table}=inn.room
   for(const side of table.w>2.81?[-1,1]:[-1]){
    vendors.push({guest:true,rival:side<0&&rivalAt(d.port.id),x:inn.x+table.x+side*table.w*.16,

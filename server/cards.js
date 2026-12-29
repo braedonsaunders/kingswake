@@ -86,7 +86,8 @@ export const atTable=(world,p)=>tables(world).get(p.id)
 function seatNear(world,p,id){
  const q=p.travel;if(!q||p.flight)return null
  const town=townAt(world.atlas,q.x,q.z);if(!town||town.port.id!==id)return null
- const s=seatOf(town),at=town.local(q.x,q.z)
+ const s=seatOf(town),at=town.local(q.x,q.z),l=town.lots.find(l=>l.room)
+ if(!l||Math.abs(at.x-l.x)>l.w/2||Math.abs(at.z-l.z)>l.d/2+.3)return null
  return s&&hypot(at.x-s.x,at.z-s.z)<3.4&&Math.abs(q.y-s.y)<2?s:null
 }
 function begin(world,t,decks){

@@ -112,7 +112,7 @@ function settlement(scene,chart,port,quality){
   lamps:d.lots.filter(p=>p.type==='fire'||p.type==='lamp'),
   vendors:vendorsOf(d)}
  const inn=d.lots.find(p=>p.room)
- if(inn)site.lamps.push({type:'hearth',x:inn.x,z:inn.z+.17,y:inn.y+.032})
+ if(inn)site.lamps.push({type:'hearth',x:inn.x+inn.room.hearth.x,z:inn.z+inn.room.hearth.z,y:inn.y+.032})
  const inner=d.lots.filter(p=>p.great)
  const parts=[...d.decks,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
  ward(site,parts,0,4800)
