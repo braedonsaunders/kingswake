@@ -9,7 +9,7 @@ import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
 import {roleOf,spotsOf,works,logsOf,logRing} from '../shared/works.js'
 import {seatsFrom} from './seats.js'
 import {homes} from '../shared/homes.js'
-import {distance,seeded,inside} from '../shared/rules.js'
+import {distance,seeded,inside,structureCollision} from '../shared/rules.js'
 import {enlist} from '../shared/traffic.js'
 import {vesselOf} from '../shared/barges.js'
 import {nearbyGround} from '../shared/lakeside.js'
@@ -211,7 +211,12 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
     if(g.walker)pass(g.walker.x,g.walker.z,1.05);for(const o of l.folk.values())if(o!==f&&o.seen&&abs(o.x-x)<2.4&&abs(o.z-z)<2.4)pass(o.x,o.z,.6)
     f.dodge+=(max(-1,min(1,push))-f.dodge)*(1-exp(-dt*5))
    }else f.dodge*=exp(-dt*4)
-   if(abs(f.dodge)>.01){x+=cos(a)*f.dodge;z-=sin(a)*f.dodge}
+   // Out of each other's way, but not into the wall beside them.
+   if(abs(f.dodge)>.01){
+    const free=k=>{const at={x:x+cos(a)*k,y:f.seen?f.y:chart.height(x,z),z:z-sin(a)*k};for(const b of l.builds)if(b.done&&b.kind!=='room'&&abs(b.x-x)<10&&abs(b.z-z)<10&&structureCollision(b,at,.2))return false;return true}
+    if(!free(f.dodge))f.dodge=free(f.dodge*.45)?f.dodge*.45:0
+    x+=cos(a)*f.dodge;z-=sin(a)*f.dodge
+   }
    if(abs(x-f.gx)+abs(z-f.gz)>.14||!f.seen||(f.stale=(f.stale||0)+1)>40){f.gy=near||!f.seen?nearbyGround(chart,{x,y:(f.seen?f.y:max(0,chart.height(x,z)))+.4,z},x,z,v):max(-.4,chart.height(x,z));f.gx=x;f.gz=z;f.stale=0}
    const [clip,prop]=held?['chat',null]:walking?looks[q.a]?.[0]&&['walk','run','crate','shoulder','sling','pail','barrow','haul'].includes(looks[q.a][0])?looks[q.a]:looks.walk:q.p?looks.idle:looks[q.a]||looks.idle
    f.y=f.seen?f.y+(f.gy-f.y)*(1-exp(-dt*12)):f.gy;f.a+=f.seen?wrap(a-f.a)*(1-exp(-dt*7)):wrap(a-f.a);f.x=x;f.z=z;f.seen=true;f.clip=clip

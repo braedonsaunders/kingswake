@@ -12,7 +12,8 @@ import {stationsOf,stepOf} from '../shared/rooms.js'
 import {plans,distance,inside,size} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {treeStrikes,rockStrikes} from '../shared/woods.js'
-import {doorway} from '../shared/foundation.js'
+import {doorway,at as placed} from '../shared/foundation.js'
+import {homes} from '../shared/homes.js'
 import {landings,linesOut,setRoute,cargoFor,canLoad,loadBarrow,castOff,tickLines} from './routes.js'
 import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../shared/routes.js'
 import {wareKeys} from '../shared/market.js'
@@ -84,11 +85,34 @@ function open(world,h){
  c.craft=q=>(traits[q.t].craft||1)*(.82+q.m/300)*edgeOf(d.edge??100)[2]*([1.35,1.15][h.grade]||1)*(1+.25*(q.j&&c.near().find(b=>b.id===q.j)?.level||0))
  c.count=k=>c.near().filter(b=>b.done&&(b.kind===k||b.as===k)).length
  const door=(b,gap)=>b.kind==='room'?stepOf(b)||b:doorway(b,gap)
+ // Just inside the door, for whoever lives or works there.
+ const hall=b=>b.kind==='room'?stepOf(b)?.in:homes[b.kind]?.door?placed(b,0,homes[b.kind].d/2-homes[b.kind].wall-.55):null
+ // Something new stands where they were going, or where they are.
+ c.reroute=changed=>{
+  for(const q of d.kids?.length?[...d.folk,...d.kids]:d.folk){
+   const m=c.minds.get(q);if(!m||q.held||q.a==='sleep'||q.a==='aboard')continue
+   const at=whereIs(q,now()),far=reach+30
+   if(at.walking){
+    let run=(now()-q.at)*q.v,x=at.x,z=at.z,ok=true;const p=q.p
+    for(let k=2;k<p.length&&ok;k+=2){run-=hypot(p[k]-p[k-2],p[k+1]-p[k-1]);if(run>0)continue;ok=c.feet.clear(x,z,p[k],p[k+1]);x=p[k];z=p[k+1]}
+    if(ok)continue
+    const way=hypot(at.x-h.x,at.z-h.z)<far&&c.feet.way(at,{x:q.x,z:q.z});if(way){c.set(q,{a:q.a,p:way,v:q.v,x:way.at(-2),z:way.at(-1)});m.e=now()+lengthOf(way)/q.v;continue}
+   }else if(!changed.some(b=>b.kind!=='room'&&inside(b,at,.4))||q.a!=='sit'&&c.feet.free(at.x,at.z))continue
+   const from={x:at.x,z:at.z};Object.assign(q,from);c.rouse(q,(function*(){yield* c.go(q,from)})())
+  }
+ }
  // Walks somewhere. Gives back whether they got there.
  c.go=function*(q,to,{short=0,as='walk',v:speed=1.32}={}){
   while(c.searches>1)yield now()+.1
   c.searches++
-  const way=c.feet.way(q,to,short);if(!way){yield now()+.6;return false}
+  const way=c.feet.way(q,to,short)
+  if(!way){
+   // Walled in on every side. Nobody is left to starve in there, but nobody is seen
+   // to walk through a wall either: it is put right while no one is looking.
+   if((q.shut=(q.shut||0)+1)>5&&![...world.active.values()].some(p=>p.travel&&distance(p.travel,q)<60)&&!c.feet.way(q,h,4)){const s=c.feet.stand(h.x+3,h.z+3,6);if(s)c.set(q,{a:'idle',x:s.x,z:s.z});q.shut=0}
+   yield now()+.6;return false
+  }
+  delete q.shut
   const L=lengthOf(way);if(L<.25){q.x=way.at(-2);q.z=way.at(-1);return true}
   const k=speed*c.pace(q)*(as==='walk'?1:.86)
   c.set(q,{a:as,p:way,v:r1(k*10)/10,x:way.at(-2),z:way.at(-1)});yield now()+L/q.v
@@ -120,13 +144,11 @@ function open(world,h){
   if(goods.food){(d.table??={})[as==='crop'?'crop':'fish']=round(now());fareOf(d).in+=goods.food}
   c.dirty.add(q);world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
  }
- // In by the door of a house somebody drew, along what there is to do, and out.
+ // In by the door of a house, along what there is to do, and out.
  c.indoors=function*(q,b,list){
-  const s=stepOf(b);if(!s||!(yield* c.go(q,s,{short:.7})))return false
-  const step=function*(p){const way=[q.x,q.z,...p].map(r1),L=lengthOf(way),k=r1(1.15*c.pace(q));if(L<.2)return;c.set(q,{a:'walk',p:way,v:k,x:way.at(-2),z:way.at(-1)});yield now()+L/k}
-  yield* step([s.x,s.z,s.in.x,s.in.z])
-  for(const [at,a,secs] of list){yield* step([at.x,at.z]);yield* c.act(q,a,secs,at.a)}
-  yield* step([s.in.x,s.in.z,s.x,s.z]);return true
+  const s=door(b,.75),within=hall(b);if(!within||!(yield* c.go(q,s))||!(yield* c.go(q,within,{v:1.15})))return false
+  for(const [at,a,secs] of list){if(yield* c.go(q,at,{v:1.15}))yield* c.act(q,a,secs,at.to||at.a)}
+  yield* c.go(q,s,{v:1.15});return true
  }
  // ---- Trades ----
  // The wood goes back from the houses for good. Further out it returns in two days.
@@ -206,6 +228,9 @@ function open(world,h){
   cook:(q,s)=>s.flatMap((p,i)=>[[p,i?'tend':'stir',i?10:17]]),smith:(q,s)=>[[any(s),'hammer',18],[any(s),'tend',7]],keeper:(q,s)=>[[any(s),'sweep',12],[any(s),'tend',9]],
   carpenter:(q,s)=>[[s[0],any(['saw','hammer']),17],[s[0],'tally',5]],fisher:(q,s)=>[[any(s),'mend',12]]
  }
+ // What there is to do in the plans that come whole: where to stand, at what.
+ const fixtures={smithy:[[-.4,1.15,-1.23,1.19,'hammer',18],[-.42,-.7,-1.7,-.8,'tend',7]],tavern:[[.3,.1,0,-2,'sweep',12],[1.3,-1.02,1.3,-1.65,'tend',10]],watchtower:[[.5,-.3,1.2,-.3,'tally',9]]}
+ const chores=b=>(fixtures[b.kind]||[]).map(([u,v_,x,z,a,secs])=>[{...placed(b,u,v_),to:placed(b,x,z)},a,secs])
  const trades={
   *herder(q,b){
    if(!b.herd){yield* helping(q);return}
@@ -244,7 +269,7 @@ function open(world,h){
   *fisher(q,b,k){
    // The first thing they do in a new place is lay two boards out over the reeds.
    if(b.kind==='fishery'&&b.stage===undefined){
-    const s=stageFor(b,chart,(x,z)=>c.feet.open(x,z)&&!c.near().some(o=>o!==b&&inside(o,{x,z},1)))
+    const s=stageFor(b,chart,(x,z)=>c.feet.open(x,z)&&!v.builds.some(o=>o!==b&&inside(o,{x,z},1)))
     // Not written down until it is built: whoever is called away begins again.
     if(!s)b.stage=null
     else{yield* c.go(q,{x:s[0]-.9*sin(s[2]),z:s[1]-.9*cos(s[2])});yield* c.act(q,'hammer',9,atan2(-sin(s[2]),-cos(s[2])));b.stage||=s;c.feet.forget(s[0]+sin(s[2])*s[3]/2,s[1]+cos(s[2])*s[3]/2,s[3]/2+3)}
@@ -315,8 +340,8 @@ function open(world,h){
    const k=any(s);if(yield* c.go(q,k))yield* c.act(q,k.act,15,k.a);else yield* c.rest(q,8)
   },
   *trader(q,b){const s=spotsOf(b)[0];yield* c.go(q,s);yield* c.act(q,'tally',24,s.a);if(random()<.35){const at=c.depot('stone');yield* c.go(q,at);yield* c.act(q,'tally',7,at.a);yield* c.go(q,s,{as:'stone'})}},
-  *keeper(q,b){(d.table??={}).ale=round(now());if(b.kind==='room')yield* c.indoors(q,b,inside_.keeper(q,stationsOf(b)));const s=door(b,1);yield* c.go(q,s);yield* c.act(q,'sweep',14,atan2(b.x-s.x,b.z-s.z));yield* c.rest(q,8)},
-  *smith(q,b){if(b.kind==='room')yield* c.indoors(q,b,inside_.smith(q,stationsOf(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
+  *keeper(q,b){(d.table??={}).ale=round(now());yield* c.indoors(q,b,b.kind==='room'?inside_.keeper(q,stationsOf(b)):chores(b));const s=door(b,1);yield* c.go(q,s);yield* c.act(q,'sweep',14,atan2(b.x-s.x,b.z-s.z));yield* c.rest(q,8)},
+  *smith(q,b){if(yield* c.indoors(q,b,b.kind==='room'?inside_.smith(q,stationsOf(b)):chores(b)));else{const s=doorway(b,.9);yield* c.go(q,s);yield* c.act(q,'hammer',18,b)}
    if(madeAt(b)==='tools'&&spare(d,'ore')&&spare(d,'wood')&&!c.full('tools')){
     yield* c.act(q,'hammer',10,b)
     if(spare(d,'wood')&&spare(d,'ore')&&exchange(store(w,h),{ore:1,wood:1},{tools:1})){
@@ -326,7 +351,7 @@ function open(world,h){
    // Edges first. What is left over is hinges, and hinges sell.
    if((d.edge??100)<88&&pay(store(w,h),{ore:1,wood:1})){d.edge=min(100,(d.edge??100)+14)}else if(d.stock.ore>keepOf(d,'ore')&&d.stock.wood>10&&random()<.4){exchange(store(w,h),{ore:1},{gold:2})}
    yield* c.rest(q,5)},
-  *guard(q,b,k){const a=random()*2*PI,r=18+random()*34,to={x:h.x+r*sin(a),z:h.z+r*cos(a)};if(yield* c.go(q,to,{short:2}))yield* c.act(q,'gaze',8,atan2(-(q.x-h.x),-(q.z-h.z)));if(random()<.4){yield* c.go(q,doorway(b,1.1));yield* c.act(q,'lean',9,b)}}
+  *guard(q,b,k){const a=random()*2*PI,r=18+random()*34,to={x:h.x+r*sin(a),z:h.z+r*cos(a)};if(yield* c.go(q,to,{short:2}))yield* c.act(q,'gaze',8,atan2(-(q.x-h.x),-(q.z-h.z)));if(random()<.4){if(random()<.5&&(yield* c.indoors(q,b,chores(b))))return;yield* c.go(q,doorway(b,1.1));yield* c.act(q,'lean',9,b)}}
  }
  // Whoever has no yard of their own lends a hand: first with what is being built.
  function* helping(q){
@@ -355,7 +380,8 @@ function open(world,h){
   if(!(yield* c.go(q,b,{short:hypot(sx,sz)/2+.45,as:'plank'}))){c.refused.add('b'+b.id);return}
   for(let i=0;i<7&&b.up;i++){yield* c.act(q,'hammer',1.5/c.craft(q),b);dress(world,c,b);if(i%2===0)sound(b,'wood')}
  }
- const circle=(q,r)=>{const i=max(0,d.folk.indexOf(q)),a=i*2.399+.5,R=r+floor(i/9)*1.15;return {x:h.x+R*sin(a),z:h.z+R*cos(a),a}}
+ // Round the fire, further out as there are more of them, and not in the tent.
+ const circle=(q,r)=>{const i=max(0,d.folk.indexOf(q)),R=r+floor(i/9)*1.15;let a=i*2.399+.5,x,z;for(let k=0;k<14;k++,a+=.45){x=h.x+R*sin(a);z=h.z+R*cos(a);if(c.feet.free(x,z))break}return {x,z,a}}
  // A place on one of the logs, for a tired pair of legs.
  const seat=q=>{const i=max(0,d.folk.indexOf(q)),log=logsOf(c.near().find(b=>b.id===h.id))[i%5],a=log+(floor(i/5)%3-1)*.17,R=logRing-.06;return {x:h.x+R*sin(a),z:h.z+R*cos(a),a:log}}
  function* sit(q,secs){const s=seat(q);if(!(yield* c.go(q,s,{short:.9})))return;q.x=r1(s.x);q.z=r1(s.z);yield* c.act(q,'sit',secs,s.a)}
@@ -372,7 +398,7 @@ function open(world,h){
    yield* c.go(q,s,{as:'walk'});yield* c.act(q,q.t==='singer'?'lute':two?any(['dance','dance','chat']):any(['dance','dance','clap','dance','clap']),16+random()*14,two?any([h,0]):h);return
   }
   const seats=c.near().filter(b=>b.done&&b.kind==='table').flatMap(spotsOf),i=d.folk.indexOf(q),inn=c.near().find(b=>b.done&&(b.kind==='tavern'||b.as==='tavern'))
-  if(inn&&i%3===1){yield* c.go(q,door(inn,.8));c.set(q,{a:'sleep',in:inn.id});yield now()+50;delete q.in;return}
+  if(inn&&i%3===1){yield* c.go(q,door(inn,.8));const in_=hall(inn);if(in_)yield* c.go(q,in_);c.set(q,{a:'sleep',in:inn.id});yield now()+50;delete q.in;return}
   if(i<seats.length&&random()<.55){const s=seats[i];if(yield* c.go(q,s,{short:.7})){q.x=s.x;q.z=s.z;yield* c.act(q,'sit',30+random()*20,s.a);return}}
   if(i<15&&random()<.55&&q.t!=='singer'){yield* sit(q,26+random()*22);return}
   const s=circle(q,1.8);yield* c.go(q,s)
@@ -381,7 +407,7 @@ function open(world,h){
  function* night(q){
   const bed=q.h&&c.near().find(b=>b.id===q.h&&b.done)
   if(q.j&&c.near().some(b=>b.id===q.j&&b.kind==='watchtower')&&(floor(now()/DAY)+q.id)%2){yield* trades.guard(q,c.near().find(b=>b.id===q.j));return}
-  if(bed){const s=door(bed,.75);if(!(yield* c.go(q,s,{as:'home',short:.6})))yield* c.go(q,bed,{short:4});if(random()<.4)c.cry(q,'goodnight');c.set(q,{a:'sleep',in:bed.id})}
+  if(bed){const s=door(bed,.75);if(!(yield* c.go(q,s,{as:'home',short:.6})))yield* c.go(q,bed,{short:4});if(random()<.4)c.cry(q,'goodnight');const in_=hall(bed);if(in_&&distance(q,s)<1.5)yield* c.go(q,in_,{as:'home'});c.set(q,{a:'sleep',in:bed.id})}
   else yield* sit(q,4)
   let left=hours.rise+(traits[q.t].up||0)-span(now());if(left<0)left+=DAY;yield now()+min(left,900)+random()*20;delete q.in
  }
@@ -522,6 +548,7 @@ export function tickHolds(world){
    if(stamp!==c.builds){
     const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
     if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
+    const old=new Set((c.last||[]).map(mark)),fresh=c.near().filter(b=>!old.has(mark(b)));if(c.builds&&fresh.length)c.reroute(fresh)
     c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c);landings(world,c)
     // A house that has just become one. Whoever drew it should hear about it.
     for(const b of c.last)if(b.kind==='room'){const sign=b.done?b.as+b.beds:'';if(c.houses.has(b.id)&&sign&&c.houses.get(b.id)!==sign)world.emit({type:'hold',op:'room',id:h.id,name:b.name,as:b.as,beds:b.beds,jobs:b.role.jobs,x:r1(b.x),z:r1(b.z)});c.houses.set(b.id,sign)}
