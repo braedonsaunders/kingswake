@@ -27,8 +27,10 @@ export function pace(x,y,z,dx,dy,dz,tall=1.9,wide=.55){
  const s=strides[pacing++];s.x=x;s.y=y;s.z=z;s.dx=dx;s.dy=dy;s.dz=dz;s.tall=tall;s.wide=wide
 }
 // Three walks every hidden branch during scene.updateMatrixWorld; skip them.
+const baseUpdateWorld=T.Object3D.prototype.updateMatrixWorld
 function updateVisibleWorld(obj,force){
  if(!obj.visible)return
+ if(obj.updateMatrixWorld!==baseUpdateWorld){obj.updateMatrixWorld(force);return}
  if(obj.matrixAutoUpdate)obj.updateMatrix()
  if(obj.matrixWorldNeedsUpdate||force){
   if(obj.parent===null)obj.matrixWorld.copy(obj.matrix)
