@@ -59,7 +59,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   else if(key==='who')text=traits[q.t].line
   spoken||=text
   if(key==='work'){
-   for(const s of slots(h))answers.push([`job/${s.b.id}`,`${jobs[s.job].name} <span class="lr-note">${called(s.b)} · ${s.has.length} of ${s.most}${s.has.includes(q)?' · theirs now':s.has.length>=s.most?' · takes the place of '+firstOf(s.has[0]):''}</span>`,s.has.includes(q)])
+   for(const s of slots(h))answers.push([`job/${s.b.id}`,`${jobs[s.job].name}${s.job==='militia'&&!q.militia?' · 6 crowns':''} <span class="lr-note">${called(s.b)} · ${s.has.length} of ${s.most}${s.has.includes(q)?' · theirs now':s.has.length>=s.most?' · takes the place of '+firstOf(s.has[0]):''}</span>`,s.has.includes(q)])
    answers.push(['job/0',`${helper.name} <span class="lr-note">Builds, carries, does whatever needs doing</span>`,!q.j]);answers.push(['hello','Never mind'])
   }else{
    if(key!=='wish')answers.push(['wish',q.g?'Are you glad you stayed?':'What would make you stay?'])

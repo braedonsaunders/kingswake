@@ -235,6 +235,27 @@ function rails(m,g,rnd,b){
 }
 
 const make={
+ shoreGun(m,g,rnd){
+  const y=max(g(0,0),g(0,1))+.09
+  for(let i=-6;i<=6;i++)m.at(0,y-.08,i*.31).box('oak',old,0,0,0,3.7,.15,.30,.8+rnd()*.2)
+  for(const s of sides){
+   for(let j=-2;j<3;j++)trunk(m,[s*1.95,g(s*1.95,j*.66)-.1,j*.66],[s*1.95,y+.32,j*.66],.31,rnd,{peeled:true})
+   const x=s*.42
+   m.beam('oak',0x923a27,[x,y+.46,-1.1],[x,y+.67,.65],.21,.56)
+   for(const z of [-.68,.42]){
+    const t=x*1.38
+    m.tube('oak',dark,[[t-.105,y+.27,z],[t+.105,y+.27,z]],.255,14)
+    m.tube('plain',iron,[[t-.125,y+.27,z],[t+.125,y+.27,z]],.093,10)
+   }
+  }
+  const pt=z=>[0,y+1+.11*z,z]
+  m.tube('plain',0x343436,[pt(-.92),pt(-.67),pt(.83),pt(1.78)],k=>.32-.112*k,20)
+  for(const z of [-.84,-.58,.17,.34,1.66])m.tube('plain',brass,[pt(z),pt(z+.065)],.34-.047*(z+.84),20)
+  m.tube('plain',0x090908,[pt(1.78),pt(1.79)],.145,18)
+  m.put('barrel',-1.84,g(-1.84,-1.65),-1.65,.2,.87)
+  for(let i=-1;i<=1;i++)for(let j=0;j<3;j++)m.round('plain',iron,1.15+i*.26,y+.14,-1.58+j*.27,.13,.13,.13,10)
+  m.put('coil',-1.36,y+.04,1.31,0,.74)
+ },
  henHouse:rails,pigsty:rails,sheepfold:rails,byre:rails,goat:rails,horse:rails,goose:rails,
  camp(m,g,rnd,b){
   const y=g(0,0)

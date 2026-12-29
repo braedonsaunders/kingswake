@@ -1,3 +1,4 @@
+import {enlist,fireBattery} from './shoreGun.js'
 import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resourcesAt,specialists} from '../shared/industry.js'
 import {reserveAt} from '../shared/reserves.js'
 import {again,seams,seamAt,yieldOf} from '../shared/materials.js'
@@ -436,6 +437,11 @@ function open(world,h){
    // Edges first. What is left over is hinges, and hinges sell.
    if((d.edge??100)<88&&pay(store(w,h),{ore:1,wood:1})){d.edge=min(100,(d.edge??100)+14)}else if(d.stock.ore>keepOf(d,'ore')&&d.stock.wood>10&&random()<.4){exchange(store(w,h),{ore:1},{gold:2})}
    yield* c.rest(q,5)},
+  *militia(q,b,k){
+   const at=spotsOf(b)[k%2]
+   if(yield* c.go(q,at))yield* c.act(q,'gaze',12,at.a)
+   else yield* c.rest(q,3)
+  },
   *guard(q,b,k){const a=random()*2*PI,r=18+random()*34,to={x:h.x+r*sin(a),z:h.z+r*cos(a)};if(yield* c.go(q,to,{short:2}))yield* c.act(q,'gaze',8,atan2(-(q.x-h.x),-(q.z-h.z)));if(random()<.4){if(random()<.5&&(yield* c.indoors(q,b,chores(b))))return;yield* c.go(q,doorway(b,1.1));yield* c.act(q,'lean',9,b)}}
  }
  // Whoever has no yard of their own lends a hand: first with what is being built.
@@ -508,6 +514,8 @@ function open(world,h){
    if(q.haul&&partOf(now())==='work'){yield* deliver(q);continue}
    if(q.order&&!q.haul){const o=q.order;delete q.order;const n=c.trees?.find(n=>n.id===o)||nearbyGrove(source,q.x,q.z,60).find(n=>n.id===o);if(n&&!v.felled[n.id]){yield* n.type==='tree'?c.fell(q,n):c.break(q,n);continue}}
    const part=partOf(now());delete q.in
+   const gun=q.militia&&q.j&&c.near().find(b=>b.id===q.j&&b.done&&b.kind==='shoreGun')
+   if(gun){yield* trades.militia(q,gun,q===d.folk.find(o=>o.j===gun.id)?0:1);continue}
    if(part==='night'){yield* night(q);continue}
    if(part==='evening'){yield* evening(q);continue}
    if(part==='morning'){yield* leisure(q);continue}
@@ -606,7 +614,7 @@ function settle(world,c){
  }
  for(const b of homes){let room=roleOf(b).beds-d.folk.filter(q=>q.h===b.id).length;for(const q of d.folk)if(room>0&&!q.h){q.h=b.id;room--;c.dirty.add(q)}}
  const slots=slotsOf(c.near(),d.folk),free=d.folk.filter(q=>!q.j&&!q.own)
- for(const s of slots)for(let i=s.has.length;i<s.most&&free.length>(d.folk.length>3?1:0);i++){
+ for(const s of slots)if(s.job!=='militia')for(let i=s.has.length;i<s.most&&free.length>(d.folk.length>3?1:0);i++){
   const fit={fisher:'angler',grower:'green',woodcutter:'strong',miner:'strong',mason:'strong',cook:'cheery',trader:'curious'}[s.job],k=max(0,free.findIndex(q=>q.t===fit)),[q]=free.splice(k,1);q.j=s.b.id;c.dirty.add(q)
  }
 }
@@ -646,7 +654,7 @@ export function tickHolds(world){
    if(world.earth.length!==c.earth){const e=world.earth.at(-1);if(c.earth!==undefined&&e&&hypot(e.x-h.x,e.z-h.z)<reach+20)c.feet.forget(e.x,e.z,4);c.earth=world.earth.length}
   }
   if(slow)for(const b of c.last||[])if(b.done&&b.herd)collect(w,h,b)
-  if(second)greet(world,c)
+  if(second){greet(world,c);fireBattery(world,c)}
   if(d.boat){
    if(!d.boat.ok&&now>=d.boat.in){d.boat.ok=1;ashore(world,c)}
    if(now>d.boat.in+d.boat.stay+(d.boat.in-d.boat.at)+2){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
@@ -734,7 +742,8 @@ export function holdAction(world,p,a){
  if(!q)return
  if(a.op==='assign'){
   const b=a.to?c.near().find(b=>b.id===a.to&&b.done&&roleOf(b)?.jobs):null;if(a.to&&!b)return
-  if(b){const has=d.folk.filter(o=>o.j===b.id&&o!==q);if(has.length>=roleOf(b).jobs){has[0].j=q.j;c.dirty.add(has[0])}}
+  if(!enlist(world,p,c,q,b))return
+  if(b){const has=d.folk.filter(o=>o.j===b.id&&o!==q);if(has.length>=roleOf(b).jobs){has[0].j=q.militia&&!has[0].militia&&c.near().some(u=>u.id===q.j&&u.kind==='shoreGun')?0:q.j;c.dirty.add(has[0])}}
   q.j=b?.id||0;q.own=b?0:1;c.dirty.add(q)
   // They finish what they are carrying and then go.
   world.emit({type:'hold',op:'given',id:h.id,q:q.id,only:p.id,job:b?roleOf(b).job:''});return

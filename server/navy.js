@@ -671,9 +671,9 @@ function ballistics(w,ships){
    const t=age/(b.life-.06)
    b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
    if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
+   if(!b.battery&&b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(w.atlas.height(b.x,b.z)>0){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
+   if(w.atlas.height(b.x,b.z)>(b.battery?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(b.kind!=='pot'){
     for(const v of ships){
      if(v.hp<=0||v.id*b.id>=0||range(v,b)>21)continue
@@ -687,7 +687,7 @@ function ballistics(w,ships){
     if(b.kind==='pot'){
      for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<14)hit(w,v,firer,b.dmg,'pot')
      fx(w,b,'burst')
-    }else{fx(w,b,'splash',{kindOf:b.kind});if(b.id>0)shotAt(w,firer,b.x,b.z)}
+    }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
     return false
    }
   }
@@ -1069,7 +1069,11 @@ export function tickNavy(world){
  tickMagpies(world,players)
  if(!players.length){
   if(going)return
-  if(f.enemies.length||f.events.length||f.shots.length){f.shots=[];f.enemies=[];f.events=[]}
+  if(f.enemies.length||f.events.length||f.shots.length){
+   f.enemies=[];f.shots=f.shots.filter(b=>b.battery)
+   f.events=f.events.filter(q=>q.t>now-.85&&q.id>1e9)
+   if(f.shots.length)ballistics(world,[])
+  }
   f.wrecks=f.wrecks.filter(q=>q.until>now)
   f.mines=[]
   return

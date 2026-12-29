@@ -8,6 +8,10 @@ import {pens} from './pens.js'
 const {abs,min,max,sin,cos}=Math
 export const works={
  ...pens,
+ shoreGun:{name:'Shore gun',group:'guard',w:5,d:5,cost:{wood:12,stone:8,ore:8},jobs:2,job:'militia',needs:'shore',grade:1,
+  desc:'Hire militia in the Town Book for 6 crowns each. Fires on raiders and hostile ships within 330 m. A second gunner reloads faster.',
+  solids:[[0,0,1.7,2.6,1.65],[-1.9,-1.65,.8,.8,.95],[1.9,-1.65,.8,.8,.95]],
+  spots:[[-1.29,-.25,1.57,'gaze'],[1.29,-.25,-1.57,'gaze']]},
  smallChest:{name:'Small chest',group:'work',w:1.2,d:.76,cost:{wood:8},capacity:400,
   desc:'A plank chest. Holds 400 weight. Lock it to keep the contents private.',
   solids:[[0,0,1.18,.74,.84]]},

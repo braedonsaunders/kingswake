@@ -69,7 +69,7 @@ const view=({h,d,call})=>({k:'raid',st:call.st,size:call.size,retire:call.retire
 // ---- What the town does about it -------------------------------------------
 const brave=q=>(q.t==='strong'?3:q.t==='quick'||q.t==='cheery'?2:q.t==='gloomy'||q.t==='old'?-2:0)+(q.id*7%10)/10
 function alarm(world,c){
- const {h,d,call}=c,free=d.folk.filter(q=>q.a!=='aboard'),up=new Set(manned(c).map(b=>b.id)),n=min(6,Math.ceil(free.length*.45))
+ const {h,d,call}=c,free=d.folk.filter(q=>q.a!=='aboard'&&!(q.militia&&c.near().some(b=>b.id===q.j&&b.kind==='shoreGun'))),up=new Set(manned(c).map(b=>b.id)),n=min(6,Math.ceil(free.length*.45))
  // Whoever has the tower goes up it. The ones with the stomach for it fetch a
  // pan. Everybody else has suddenly remembered something indoors.
  const guards=free.filter(q=>up.has(q.j)),rest=free.filter(q=>!up.has(q.j)).sort((a,b)=>brave(b)-brave(a))

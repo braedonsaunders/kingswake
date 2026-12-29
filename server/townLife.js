@@ -1,3 +1,4 @@
+import {enlist} from './shoreGun.js'
 import {store,give,pay,deliver} from './goods.js'
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
@@ -219,7 +220,7 @@ export function lifeAction(world,p,a,c){
   if(has.length>=roleOf(b).jobs)return true
   const fit={fisher:'angler',grower:'green',woodcutter:'strong',mason:'strong',cook:'cheery',trader:'curious'}[job],crowd=j=>j?d.folk.filter(q=>q.j===j).length:9
   const q=d.folk.filter(q=>q.j!==b.id).sort((a,b)=>(b.j?0:20)+crowd(b.j)+(b.t===fit?3:0)-(a.j?0:20)-crowd(a.j)-(a.t===fit?3:0))[0]
-  if(q){q.j=b.id;q.own=0;c.dirty.add(q);world.emit({type:'hold',op:'given',id:h.id,q:q.id,only:p.id,job})}
+  if(q&&enlist(world,p,c,q,b)){q.j=b.id;q.own=0;c.dirty.add(q);world.emit({type:'hold',op:'given',id:h.id,q:q.id,only:p.id,job})}
   return true
  }
  if(a.op==='settle'){
