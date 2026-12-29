@@ -1,3 +1,4 @@
+import {iceHeight,bearingIce} from './ice.js'
 import {stature,posture} from './posture.js'
 import {isPen} from './pens.js'
 import {inside,plans,size,structureCollision,distance} from './rules.js'
@@ -197,6 +198,7 @@ export const room=5000
 export function nearbyGround(chart,p,x,z,w){
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
+ if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
  y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))

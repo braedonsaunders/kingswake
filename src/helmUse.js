@@ -1,3 +1,4 @@
+import {iceLanding} from '../shared/navy.js'
 import {alongside} from '../shared/steamDeck.js'
 import {Vector3} from 'three'
 import {range,grapple,maxDock,beach} from '../shared/navy.js'
@@ -69,6 +70,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
    offer('echo',g.echoes.verb(old),point,look(point,helmRange.echo,old.sy||1),old.id,()=>g.echoes.use(old))
   }
   if(!options.length&&!s.fire&&!s.board){
+   if(danger>=300&&iceLanding(chart,s))return {op:'land',text:putting?'Stopping to lower the ladder':'Step onto the ice'}
    const d=shoreAhead(s,chart,yaw,look)
    if(d&&danger>=300)return {op:'land',text:labelled(putting?'Going ashore':'Go ashore',d)}
    if(d&&foe&&beach(chart,s))return {op:'chased',text:'Shake off '+foe.name.replace(/^The /,'the ')+' to go ashore',id:foe.id}

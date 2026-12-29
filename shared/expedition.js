@@ -1,5 +1,7 @@
+import {iceLanding} from './navy.js'
 import {townAt} from './lakeside.js'
 export function findBeach(chart,ship){
+ const landing=iceLanding(chart,ship);if(landing)return landing
  // Fan out from the bow first. A tender may cross shallow water but must
  // never put its passengers inside a building or on a sea stack.
  for(let d=3;d<=70;d+=1.5){

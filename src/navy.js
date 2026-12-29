@@ -1,3 +1,4 @@
+import {bearingIce} from '../shared/ice.js'
 import {helmPrompt,looking} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
@@ -738,6 +739,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    const to=drive(sim,h,sailing(sim,g.w.time,h),turning.helm,Math.min(dt,.1))
+   if(bearingIce(chart,to.x,to.z)||bearingIce(chart,q.x,q.z)){
+    to.x=mark.x;to.z=mark.z;sim.speed=sim.sway=sim.turn=0;sim.yaw=q.yaw
+   }
    for(const k in own)own[k]=sim[k]
    mark.x=to.x;mark.z=to.z
    const off=range(aim,mark),pull=1-Math.exp(-dt*(1.5+clamp((off-7)*.35,0,7))),trust=1-Math.exp(-dt*(Math.abs(q.speed-own.speed)>5?7:.8))

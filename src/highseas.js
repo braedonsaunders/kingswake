@@ -1,3 +1,4 @@
+import {iceMap,iceUniforms,iceVertex,iceSurface,iceColour} from './ice.js'
 // Native-scale water for the open chart. The waterline remains at y=0.
 // This scene never recursively renders terrain, ships or the local bay.
 import * as T from 'three'
@@ -17,15 +18,24 @@ import {chuteGLSL,chuteUniforms} from './whitewater.js'
 // The grid stretches smoothly away from the eye. The first ~15 m have
 // enough vertices for an actual curling bow wave. At long range the rough
 // surface becomes a filtered distribution of normals on a single plane.
-function surfaceGrid(quality){
- const half=quality==='low'?68:quality==='high'?144:108
+function surfaceGrid(quality,winter=false){
+ const dense=quality==='low'?68:quality==='high'?144:108
+ const half=dense+(winter?120:0)
  const n=half*2+1,mesh=new T.BufferGeometry()
  const Index=n*n>65535?Uint32Array:Uint16Array
  const p=new Float32Array(n*n*3),index=new Index((n-1)*(n-1)*6)
  // Separable spacing. Evaluate the stretch only once per row and
  // upload positions alone, since all normals and UVs are procedural.
  const line=Float32Array.from({length:n},(_,i)=>{
-  const a=(i-half)/half
+  // Keep the near wave mesh. A second band resolves cut channels far
+  // beyond the distance at which waves normally become a flat sheet.
+  const k=i-half
+  if(winter&&Math.abs(k)>dense*.76){
+   const edge=Math.floor(dense*.76)/dense,j=Math.abs(k)-Math.floor(dense*.76)
+   const start=edge*(24+21*edge**2+253*edge**10+18700*edge**38)
+   return Math.sign(k)*(start+5*j+.075*j*j+17000*(j/(half-Math.floor(dense*.76)))**25)
+  }
+  const a=k/dense
   return a*(24+21*a*a+253*a**10+18700*a**38)
  })
  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++){
@@ -41,7 +51,7 @@ function surfaceGrid(quality){
  return mesh
 }
 
-const shared=strikesGLSL+trailsGLSL+`
+const shared=iceUniforms+strikesGLSL+trailsGLSL+`
  #include <common>
  uniform float time,drive,energy;
  uniform vec2 wind,size,pattern,driftUV,gustDrift;
@@ -76,7 +86,7 @@ const shared=strikesGLSL+trailsGLSL+`
  }
 `
 
-const vertex=shared+`
+const vertex=shared+iceVertex+`
  #include <logdepthbuf_pars_vertex>
  #include <shadowmap_pars_vertex>
  uniform vec4 train[${waveCount}];
@@ -119,6 +129,7 @@ const vertex=shared+`
   crest=tip;
   swell=vec3(slope,h);
   relative=vec3(p.x,h+raised-cameraPosition.y,p.y);
+  ${iceSurface}
   // Keep the first few facets on the correct side of the near clip
   // plane as a swimmer crosses the surface, without flattening the lake.
   if(swimming>.5&&r<2.){
@@ -266,6 +277,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
    exposed-=smoothstep(.1,.59,edit.b*48.)*blend;
   }
   float depth=bedDepth.x,shore=bedDepth.y;
+  ${iceColour}
   vec2 local=localHull(p);
   float hull=hullDistance(local);
   vec2 bow=bowAt(local);
@@ -534,13 +546,18 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.ZeroFactor,
   side:T.DoubleSide,forceSinglePass:true
  })
+ const frost=iceMap(material,chart,scene)
  const surface=new T.Mesh(surfaceGrid(quality),material)
  surface.name='Lake Nipissing'
  surface.frustumCulled=false
  surface.receiveShadow=true
  surface.renderOrder=-10
  scene.add(surface)
+ const openLake=surface.geometry
+ let winterLake
  function update(dt,camera,g,helm){
+  if(frost(g.w,camera))surface.geometry=winterLake??=surfaceGrid(quality,true)
+  else surface.geometry=openLake
   const t=g.clock
   u.time.value=t%256
   const {x,y,z}=camera.position

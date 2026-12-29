@@ -1,3 +1,4 @@
+import {bearingIce} from '../shared/ice.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {register,commissionError,commission,prizeHull,vacant,westSlip} from './flotilla.js'
 import {seaShot,tickWrecks} from './marine.js'
@@ -887,6 +888,14 @@ function step(w,s,h,helm){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/1.8))
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
+  if(bearingIce(chart,q.x,q.z)||bearingIce(chart,s.x,s.z)){
+   if(!ai&&(!s.anchor||s.sail||s.oars)&&(s.iceNotice||0)<now){
+    msg(w,s,'Ice ahead. Stay in a cut channel, or recall the ship from shore.')
+    s.iceNotice=now+35
+   }
+   hold(s);s.yaw=priorYaw;s.speed=s.turn=s.sway=0
+   return
+  }
   // Recheck the actual track too, including old courses, bearings,
   // drift, and a ship that moved while the chart was open.
   if(s.pilot&&(chart.height(q.x,q.z)>-draught(h)||grounded(chart,q,h,s.yaw))){

@@ -1,3 +1,4 @@
+import {bearingIce,iceHeight,iceState} from './ice.js'
 import {convoyStep} from './realm.js'
 
 // Dimensions are metres at the waterline, speeds m/s, bearings clockwise from north.
@@ -364,9 +365,19 @@ function search(chart,start,end,hop,need,fine){
  return []
 }
 
+// Lower the ladder to ice alongside, including a ship caught offshore
+// while her captain was logged out. Don't cross a lead to get to it.
+export function iceLanding(chart,s){
+ if(!iceState(chart))return
+ const gap=specs(s).B*.5+1.2
+ for(const a of [gap,-gap]){
+  const p=offset(s,a,0)
+  if(bearingIce(chart,p.x,p.z))return {...p,y:iceHeight,yaw:s.yaw+Math.sign(a)*pi/2}
+ }
+}
 export function beach(chart,s){
  if(!s.active||!s.anchor||Math.abs(s.speed)>.65||s.fire||s.board)return false
- return shoreBy(chart,s,pi)
+ return !!iceLanding(chart,s)||shoreBy(chart,s,pi)
 }
 // Land close enough to row to, within so many radians of the bow.
 export function shoreBy(chart,s,arc=pi){

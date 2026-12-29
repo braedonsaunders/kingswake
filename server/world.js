@@ -1,3 +1,4 @@
+import {checkIce,safeThaw} from './ice.js'
 import {yearStartFor} from '../shared/season.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
 import {resettle} from './resettle.js'
@@ -97,6 +98,7 @@ export class World{
   this.steamTracks=saved?.steamTracks||{}
   initMarches(this)
   resettle(this,saved)
+  this.checkThaw=true;checkIce(this)
   initAngling(this)
   initPlaces(this)
   initRaces(this,saved?.ghosts);initArchery(this);initThieves(this)
@@ -124,9 +126,10 @@ export class World{
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
   ashore(this,p)
+  safeThaw(this,p,true)
   return p
  }
- remove(p){parkRide(this,p);pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){parkRide(this,p);safeThaw(this,p);pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -270,6 +273,7 @@ export class World{
    if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return syncStorage(this)
   }
   w.time=Math.round((w.time+stepTime)*10)/10
+  checkIce(this)
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const part of [tickSoar,tickTransport,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickSkiffs,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
