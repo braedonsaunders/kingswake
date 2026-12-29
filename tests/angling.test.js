@@ -101,7 +101,7 @@ test('daily light, variable depth, cover and lure change the feeding profile',()
   if(specimen(s,i%4,false,rng).trophy)rushed++
   assert.ok(f.g>0&&f.cm<=species[f.id].max)
  }
- assert.equal(ids.size,Object.keys(species).length)
+ assert.deepEqual([...ids].sort(),Object.keys(species).filter(k=>!species[k].inland).sort())
  assert.ok(careful>rushed*2)
 })
 test('server rejects fabricated catches, reel results, locked lures, overlong charge and dry casts',()=>{
@@ -241,4 +241,24 @@ test('a sturgeon goes back, whatever anybody would rather',()=>{
  assert.equal(p.angling.catch,null);assert.equal(p.angling.xp,xp+10);assert.equal(p.angling.released,1)
  const rate=(x,z)=>{const list=feeding({x,z,depth:7,light:'Dusk'},0),all=list.reduce((n,o)=>n+o.weight,0);return list.find(o=>o.id==='sturgeon').weight/all}
  assert.ok(rate(1300,1100)>rate(20000,1100)*1.8)
+})
+
+test('the big lake has no trout in it, and a creek has what was found in it',()=>{
+ const mix=(a,lure)=>{const l=feeding(a,lure),all=l.reduce((n,o)=>n+o.weight,0);return Object.fromEntries(l.map(o=>[o.id,o.weight/all]))}
+ for(const depth of [1,3,6])for(const light of ['Dawn','Day','Night']){const m=mix({x:40,z:9,depth,light},0);assert.equal(m.brook,0);assert.equal(m.laker,0)}
+ const creek={x:9000,z:-20000,depth:.8,light:'Dawn',level:31}
+ assert.ok(mix({...creek,fish:'Blacknose Dace,Brook Trout,Slimy Sculpin'},0).brook>.95)
+ assert.ok(mix({...creek,depth:6,fish:'Lake Trout,Cisco,Burbot'},2).laker>.8)
+ // Listed under one name or the other.
+ assert.ok(mix({...creek,fish:'Walleye'},1).walleye>.9);assert.ok(mix({...creek,fish:'Burbot',light:'Night'},3).burbot>.9)
+ const none=mix({...creek,fish:''},0);assert.ok(none.brook>.2);for(const k of ['sturgeon','muskie','gar','whitefish'])assert.equal(none[k],0)
+})
+test('fish run to the lengths and weights they really run to here',()=>{
+ const grams=(id,cm)=>species[id].body*cm**3/100
+ // Netted at 20 and 30 cm: 93 and 347 grams of perch. A keeper pickerel, a
+ // 50 inch muskie of 30 pounds and more, and the 16 kilo sturgeon of the survey.
+ for(const [id,cm,lo,hi] of [['perch',20,80,115],['perch',30,300,390],['walleye',45,750,1000],['pike',62,1300,1900],['bass',45.5,1361,1650],['muskie',127,13600,18500],['sturgeon',137,14500,19000],['gar',80,1100,1500]])assert.ok(grams(id,cm)>lo&&grams(id,cm)<hi,id+' '+cm+' '+grams(id,cm))
+ const rng=seeded(5),mean=id=>{let n=0,t=0;for(let i=0;i<40000&&n<250;i++){const f=specimen({x:22,z:14+i%90,depth:species[id].depth,light:species[id].light==='night'?'Night':'Dusk'},species[id].bait.indexOf(1),false,rng);if(f.id===id){n++;t+=f.cm}}return t/n}
+ for(const [id,lo,hi] of [['perch',19,26],['walleye',38,50],['cisco',27,36],['bass',29,40]]){const m=mean(id);assert.ok(m>lo&&m<hi,id+' averages '+m)}
+ for(const s of Object.values(species))assert.ok(s.latin&&s.min<s.max&&s.bait.length===4&&Math.max(...s.bait)===1,s.name)
 })

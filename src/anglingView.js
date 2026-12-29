@@ -113,8 +113,8 @@ function rig(parent,own){
    fish.position.y+=leap+(net?.084:fight&&surge?.026:-.058)+.045*sin(t*6)
    fish.rotation.set(.31*sin(t*12),-Math.atan2(position.x-q.x,q.z-position.z)+(turn>0?PI:0)+.23*sin(t*4),turn*(leap*1.4*sin(a*8.7)-.12),'YXZ')
    end.copy(fish.position)
-   end.x-=cos(fish.rotation.y)*length*.37
-   end.z+=sin(fish.rotation.y)*length*.37
+   end.x-=cos(fish.rotation.y)*length*.48
+   end.z+=sin(fish.rotation.y)*length*.48
    end.y+=.025
   }
   if(rod){

@@ -44,6 +44,9 @@ function meter(m){
  if(phase==='lift')return [species[m.bookData.catch.id].name,'In the net','']
  return ['Fish away',m.reason||'Hold to cast again','']
 }
+const latin=s=>'<div class="fish-latin">'+(s.also?s.also+' &nbsp;·&nbsp; ':'')+'<i>'+s.latin+'</i></div>'
+// When it feeds, how far down, what it takes, and how long it grows here.
+const habits=s=>({low:'Dawn and dusk',day:'Daylight',night:'After dark'})[s.light]+' &nbsp;·&nbsp; about '+(s.depth<2?s.depth.toFixed(1):Math.round(s.depth))+' m down &nbsp;·&nbsp; '+lures.filter((l,i)=>s.bait[i]>=.55).map(l=>l.name.toLowerCase()).join(', ')+'<br>'+s.min+' to '+s.max+' cm'+(s.inland?' &nbsp;·&nbsp; creeks and inland lakes, not the big water':'')
 function ranking(board,score){
  return board.length?board.map((f,i)=>'<li><em>'+(i+1)+'</em><div>'+pretty(f.name)+'<small>'+species[f.id].name+' · '+f.place+'</small></div><strong>'+(score?f.points+' pts':kg(f.g))+'</strong></li>').join(''):'<li class="fish-empty">Land the first fish to claim a place.</li>'
 }
@@ -56,7 +59,7 @@ function journal(m,w){
  if(page===1){
   const [id,s]=Object.entries(species)[m.selected],best=b.best[id],record=records[id]
   body='<section class="fish-species">'+Object.entries(species).map(([k,x],i)=>'<div class="'+(i===m.selected?'chosen':'')+'">'+x.name+'<strong>'+(b.best[k]?kg(b.best[k].g):'—')+'</strong></div>').join('')+'</section>'+
-   '<section><div class="fish-label">Folio '+(m.selected+1)+' / '+Object.keys(species).length+' · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3><div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p><p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
+   '<section><div class="fish-label">Folio '+(m.selected+1)+' / '+Object.keys(species).length+' · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3>'+latin(s)+'<div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p><p class="fish-habits">'+habits(s)+'</p><p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
  }
  if(page===2)body='<section><div class="fish-label">Personal craft · '+b.xp+' skill</div><ol>'+ranks.map((r,i)=>'<li><div>'+r.name+'<small>'+r.benefit+'</small></div><strong>'+(i===m.level?'Rigged':i<m.level?'Learned':r.xp+' skill')+'</strong></li>').join('')+'</ol><p>Land fish to train. A clean strike, a personal best, or releasing a fish earns extra skill.</p></section>'+
   '<section><div class="fish-label">Your tackle box</div><ol>'+lures.map((l,i)=>'<li>'+tackle[i]+'<div>'+l.name+'<small>'+l.hint+'</small></div><strong>'+(l.xp<=b.xp?'Ready':l.xp+' skill')+'</strong></li>').join('')+'</ol></section>'
@@ -66,7 +69,7 @@ function journal(m,w){
 function caught(m){
  const f=m.bookData.catch,v=yieldFor(f)
  return '<div class="fish-label">'+(f.trophy?'Trophy specimen · ':'')+(f.champion?'New lake record':f.personal?'Personal best':'In the net')+'</div>'+
-  '<h2>'+species[f.id].name+'</h2><div class="fish-measure">'+kg(f.g)+' <i>◆</i> '+f.cm.toFixed(1)+' cm</div>'+
+  '<h2>'+species[f.id].name+'</h2>'+latin(species[f.id])+'<div class="fish-measure">'+kg(f.g)+' <i>◆</i> '+f.cm.toFixed(1)+' cm</div>'+
   '<div class="fish-plate" data-fish="'+f.id+'"></div>'+
   '<div class="fish-caption">'+f.place+' &nbsp; · &nbsp; '+lures[f.lure].name+' &nbsp; · &nbsp; +'+f.xp+' skill &nbsp; · &nbsp; '+f.points+' pts</div>'+rule+
   '<footer>'+(kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+' & lunch</small>')+key(m.pad?'X':'2','Sell <small>+'+v.gold+(v.gold===1?' crown':' crowns')+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'

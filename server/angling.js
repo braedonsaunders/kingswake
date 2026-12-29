@@ -122,6 +122,8 @@ function approach(f,line,p){
  const affinity=species[fish.id].bait[f.lure]
  line.bite=line.first+1.18+line.rng()*1.28+.76*(1-affinity)
  if(fish.trophy)line.strike-=.18
+ // A hook has very little to hold on to in a beak.
+ if(species[fish.id].bony)line.strike*=.8
 }
 function hook(world,p,line){
  const f=p.fishing,now=world.w.time

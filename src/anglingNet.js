@@ -25,22 +25,27 @@ function basket(){
  }
  hoop(1,0,.0145,wood)
  hoop(.993,.014,.0024,inlay)
- const lines=[],links=[]
+ const links=[]
  for(let i=0;i<50;i++){
   const a=i*tau/50
   links.push(...knot(a,1.035,.002),...knot(a,.97,.013))
-  for(let j=0;j<10;j++){
-   const depth=j/10,next=(j+1)/10
-   const point=(t,s)=>knot(a+s*t*.79,(1-t**2)**.56,-.24*t)
-   for(const s of [-1,1])lines.push(...point(depth,s),...point(next,s))
-  }
  }
  function cord(points,color,opacity){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
   group.add(new T.LineSegments(geo,new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false})))
  }
- cord(lines,0xc4bb96,.64);cord(links,0xffce85,1)
+ cord(links,0xffce85,1)
+ // The bag itself: knotted twine, thick enough to see from the pier.
+ const weave=document.createElement('canvas');weave.width=weave.height=64
+ const c=weave.getContext('2d');c.lineCap='round'
+ for(const [w,tint] of [[7,'#5d5336'],[4,'#c9bd93']]){c.strokeStyle=tint;c.lineWidth=w;c.beginPath();for(const k of [-64,0,64]){c.moveTo(k,0);c.lineTo(k+64,64);c.moveTo(k+64,0);c.lineTo(k,64)}c.stroke()}
+ c.fillStyle='#e2d8b0';for(const [x,y] of [[32,32],[0,0],[64,0],[0,64],[64,64]]){c.beginPath();c.arc(x,y,6,0,7);c.fill()}
+ const map=new T.CanvasTexture(weave);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(34,7);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ const pos=[],uv=[],ix=[],A=72,D=12
+ for(let i=0;i<=D;i++)for(let j=0;j<=A;j++){const t=i/D,a=j*tau/A;pos.push(...knot(a,Math.max(.02,(1-t**2)**.56),-.24*t));uv.push(j/A,t);if(i&&j){const n=pos.length/3-1,k=n-A-1;ix.push(n,n-1,k,k,n-1,k-1)}}
+ const bag=new T.BufferGeometry();bag.setAttribute('position',new T.Float32BufferAttribute(pos,3));bag.setAttribute('uv',new T.Float32BufferAttribute(uv,2));bag.setIndex(ix);bag.computeVertexNormals()
+ mesh(group,bag,new T.MeshStandardMaterial({map,transparent:true,alphaTest:.12,side:T.DoubleSide,roughness:.9,depthWrite:false})).renderOrder=-1
  const handle=new T.Group()
  group.add(handle)
  handle.rotation.z=-.52
@@ -75,7 +80,7 @@ export function makeNet(){
   const beat=sin(t*15.3)*Math.exp(-t*.93)
   const twitch=.18*beat
   const fit=clamp(aspect/1.28,.54,1)
-  model.scale.setScalar(.44+.42*clamp((fish.cm-16)/74))
+  model.scale.setScalar(.38+.46*clamp((fish.cm-10)/80)+.2*clamp((fish.cm-90)/110))
   model.position.set(.024*sin(t*10),.017+.06*beat,.026+.03*beat)
   model.rotation.set(.12+twitch,-.32*beat+.085,.045+.13*beat)
   model.userData.beat.value=t*14

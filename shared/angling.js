@@ -11,27 +11,39 @@ export const ranks=[
 ]
 export const rank=xp=>ranks.findLastIndex(r=>xp>=r.xp)
 export const lures=[
- {name:'Earthworm',hint:'Perch & sunfish',xp:0,action:'Lift the worm',sink:.31},
- {name:'Tin minnow',hint:'Bass & walleye',xp:0,action:'Twitch the minnow',sink:.13},
+ {name:'Earthworm',hint:'Perch, sunfish & bullhead',xp:0,action:'Lift the worm',sink:.31},
+ {name:'Tin minnow',hint:'Bass & pickerel',xp:0,action:'Twitch the minnow',sink:.13},
  {name:'Copper spoon',hint:'Pike & muskie',xp:12,action:'Flash the spoon',sink:.21},
  {name:'Glow jig',hint:'Deep & night fish',xp:36,action:'Bounce the jig',sink:.46}
 ]
-// Species profiles are gameplay tuning. In order, the coefficients describe
-// lure affinity, depth preference, feeding light, length and body condition.
+// The fish of Lake Nipissing, from the province's netting and creel surveys and
+// its list of what lives here: how common, how long and how heavy they really
+// run. In order, bait is worm, minnow, spoon and jig. body is Fulton's
+// condition: grams, times 100, over centimetres cubed. An inland fish is not in
+// the big lake at all, but it is in the creeks and small lakes that list it.
 export const species={
- perch:{name:'Yellow perch',weight:28,bait:[1,.46,.04,.3],depth:1.7,light:'day',min:17,max:41,body:1.28,power:.74,style:'dart',hint:'On the shelf, a worm at first light.'},
- sunfish:{name:'Pumpkinseed',weight:16,bait:[1,.15,.02,.15],depth:.9,light:'day',min:12,max:26,body:2,power:.57,style:'dart',hint:'A worm in sunlit shallows.'},
- bass:{name:'Smallmouth bass',weight:20,bait:[.4,1,.5,.35],depth:2.6,light:'day',min:24,max:57,body:1.55,power:1.02,style:'jump',hint:'Work a minnow down a rocky ledge.'},
- large:{name:'Largemouth bass',weight:12,bait:[.5,.9,.59,.2],depth:1.4,light:'low',min:23,max:59,body:1.63,power:1.08,style:'jump',hint:'Minnows along the weed line at dusk.'},
- walleye:{name:'Walleye',weight:24,bait:[.28,1,.41,.75],depth:3.6,light:'low',min:32,max:85,body:.98,power:1.14,style:'dive',hint:'A minnow over the drop at twilight.'},
- pike:{name:'Northern pike',weight:13,bait:[.035,.61,1,.1],depth:2,light:'day',min:42,max:112,body:.66,power:1.27,style:'run',hint:'Flash copper across a shallow bay.'},
- whitefish:{name:'Lake whitefish',weight:13,bait:[.36,.1,.07,1],depth:5.7,light:'low',min:29,max:68,body:1.03,power:1,style:'dive',hint:'Let a jig sink into cold water.'},
- burbot:{name:'Burbot',weight:14,bait:[.3,.4,.02,1],depth:4.8,light:'night',min:31,max:88,body:.67,power:1.23,style:'dive',hint:'Fish the bottom after dark.'},
- rockbass:{name:'Rock bass',weight:15,bait:[.95,.5,.06,.4],depth:1.3,light:'low',min:13,max:31,body:1.9,power:.7,style:'dart',hint:'Any pile of rocks has one, and he has red eyes and a low opinion of you.'},
- cisco:{name:'Cisco',weight:13,bait:[.25,.45,.1,.95],depth:5.2,light:'day',min:19,max:46,body:.98,power:.79,style:'jump',hint:'Lake herring. They school over the deep water; let a jig down to them.'},
- sturgeon:{name:'Lake sturgeon',weight:1.9,bait:[1,.05,.02,.45],depth:6.4,light:'low',min:84,max:183,body:.79,power:1.72,style:'dive',keep:false,hint:'A worm on the bottom of the deepest water there is. She may be older than the town. She goes back.'},
- muskie:{name:'Muskellunge',weight:1.65,bait:[0,.18,1,0],depth:3.4,light:'low',min:74,max:139,body:.68,power:1.58,style:'run',hint:'Copper over a ledge as the sun sets.'}
+ perch:{name:'Yellow perch',latin:'Perca flavescens',weight:30,bait:[1,.7,.06,.6],depth:2.6,light:'day',min:14,max:39,body:1.24,power:.74,style:'dart',hint:'Where there is one there are forty. A worm or a minnow, off the edge of the shelf, in daylight.'},
+ walleye:{name:'Pickerel',also:'Walleye',latin:'Sander vitreus',weight:26,bait:[.6,1,.4,.9],depth:3.6,light:'low',min:26,max:78,body:.97,power:1.14,style:'dive',hint:'The fish everybody came for. Those eyes are made for bad light: a minnow over the drop as the sun goes down.'},
+ bass:{name:'Smallmouth bass',latin:'Micropterus dolomieu',weight:18,bait:[.6,1,.5,.6],depth:2.6,light:'day',min:21,max:53,body:1.55,power:1.05,style:'jump',hint:'Rocks. Any rocks. It will jump, and it will do it twice.'},
+ rockbass:{name:'Rock bass',also:'Red-eye',latin:'Ambloplites rupestris',weight:14,bait:[1,.6,.08,.45],depth:1.4,light:'low',min:11,max:28,body:2.05,power:.7,style:'dart',hint:'Any pile of rocks has one, and he has red eyes and a low opinion of you.'},
+ sunfish:{name:'Pumpkinseed',also:'Sunfish',latin:'Lepomis gibbosus',weight:14,bait:[1,.12,.02,.15],depth:.9,light:'day',min:9,max:23,body:2.1,power:.57,style:'dart',hint:'A worm in sunlit shallows, over weeds. Everybody’s first fish.'},
+ cisco:{name:'Lake herring',also:'Cisco',latin:'Coregonus artedi',weight:14,bait:[.25,.35,.15,1],depth:5.2,light:'day',min:21,max:46,body:1,power:.79,style:'jump',hint:'They school over the deep water, and everything else in the lake follows them. Let a jig down.'},
+ pike:{name:'Northern pike',also:'Jackfish',latin:'Esox lucius',weight:13,bait:[.05,.65,1,.15],depth:1.9,light:'day',min:38,max:112,body:.67,power:1.27,style:'run',hint:'Lies in the weeds like a dropped oar. Flash copper across a shallow bay.'},
+ burbot:{name:'Ling',also:'Burbot',latin:'Lota lota',weight:12,bait:[.45,.7,.04,1],depth:4.8,light:'night',min:31,max:86,body:.74,power:1.1,style:'dive',hint:'A cod that never went to sea. On the bottom, in the dark. It will wrap itself around your arm.'},
+ whitefish:{name:'Lake whitefish',latin:'Coregonus clupeaformis',weight:11,bait:[.4,.12,.1,1],depth:5.7,light:'low',min:29,max:66,body:1.08,power:1,style:'dive',hint:'A small mouth and a soft one. Let a jig sink into cold water, and do not haul.'},
+ sucker:{name:'White sucker',latin:'Catostomus commersonii',weight:11,bait:[1,.03,.01,.12],depth:2.4,light:'low',min:24,max:56,body:1.07,power:.9,style:'run',hint:'A worm, lying quite still on the bottom. It hoovers.'},
+ bullhead:{name:'Brown bullhead',also:'Barbotte',latin:'Ameiurus nebulosus',weight:9,bait:[1,.15,0,.2],depth:1.5,light:'night',min:16,max:38,body:1.35,power:.82,style:'dive',hint:'A worm on a mud bottom after dark. Mind the three spines when you pick it up.'},
+ large:{name:'Largemouth bass',latin:'Micropterus salmoides',weight:8,bait:[.5,1,.6,.25],depth:1.3,light:'low',min:22,max:52,body:1.6,power:1.08,style:'jump',hint:'The weediest corner of the quietest bay, at dusk. Minnows.'},
+ drum:{name:'Freshwater drum',also:'Sheephead',latin:'Aplodinotus grunniens',weight:5,bait:[1,.45,.15,.7],depth:3.4,light:'day',min:24,max:64,body:1.2,power:1.12,style:'dive',hint:'It grunts when you lift it out. There is a lucky stone in each side of its head.'},
+ sturgeon:{name:'Lake sturgeon',latin:'Acipenser fulvescens',weight:1.2,bait:[1,.05,.01,.3],depth:6.4,light:'low',min:88,max:215,body:.68,power:1.72,style:'dive',keep:false,hint:'A worm on the bottom of the deepest water there is. She may be older than the town. She goes back.'},
+ muskie:{name:'Muskellunge',also:'Muskie',latin:'Esox masquinongy',weight:1.65,bait:[0,.22,1,.02],depth:3.2,light:'low',min:80,max:147,body:.74,power:1.58,style:'run',hint:'The fish of ten thousand casts. Copper over a ledge as the sun sets, and then again tomorrow.'},
+ gar:{name:'Longnose gar',also:'Garpike',latin:'Lepisosteus osseus',weight:1.5,bait:[.05,1,.35,.02],depth:1.1,light:'day',min:52,max:112,body:.255,power:1.05,style:'jump',bony:true,hint:'Lies at the top of warm, still water like a stick with teeth. Its mouth is all bone: strike quick, or not at all.'},
+ bowfin:{name:'Bowfin',also:'Dogfish',latin:'Amia calva',weight:1.3,bait:[.7,1,.4,.2],depth:1.1,light:'night',min:38,max:74,body:.98,power:1.35,style:'run',hint:'Older than the hills, and it breathes air. In the weeds at the back of a bay, and never pleased to see you.'},
+ brook:{name:'Speckled trout',also:'Brook trout',latin:'Salvelinus fontinalis',weight:16,bait:[1,.5,.55,.3],depth:.9,light:'low',min:11,max:44,body:1.08,power:.86,style:'dart',inland:true,hint:'Not in the big lake. Up the cold creeks, under the bank, with a worm and no shadow.'},
+ laker:{name:'Lake trout',also:'Laker',latin:'Salvelinus namaycush',weight:9,bait:[.1,.5,1,.9],depth:6,light:'low',min:34,max:92,body:.98,power:1.2,style:'dive',inland:true,hint:'Nipissing is too shallow and too warm for it. The deep cold lakes back in the hills are not.'}
 }
+// What turns up in water nobody has ever put a net in.
+const small={brook:1,perch:.8,sunfish:.8,sucker:.6,bullhead:.6,rockbass:.4,large:.3,pike:.25}
 export const kg=g=>g<1000?g+' g':(g/1000).toFixed(3)+' kg'
 export function sunlight(time){
  const t=(time+110)%2400
@@ -110,11 +122,11 @@ export function habitat(a){
 export function feeding(a,lure){
  const cover=habitat(a),day=a.light==='Day',night=a.light==='Night'
  return Object.entries(species).map(([id,s])=>{
-  const light=s.light==='night'?(night?2:day?.012:.22):s.light==='day'?(night?.11:day?1:.78):night?.75:day?.45:1.33
+  const light=s.light==='night'?(night?2.5:day?.012:.25):s.light==='day'?(night?.11:day?1:.78):night?.68:day?.45:1.4
   const depth=Math.exp(-Math.abs(Math.log((a.depth+.15)/(s.depth+.15)))*2.3)
-  const structure=['large','pike','sunfish'].includes(id)?.34+1.48*cover:['bass','walleye','muskie'].includes(id)?1.82-1.48*cover:1
+  const structure=['large','pike','sunfish','bullhead','gar','bowfin'].includes(id)?.34+1.48*cover:['bass','walleye','muskie'].includes(id)?1.82-1.48*cover:1
   // Every inland water holds the fish the biologists found in it.
-  const here=a.fish?a.fish.toLowerCase().includes(s.name.toLowerCase())?1.6:.004:1
+  const list=a.fish?.toLowerCase(),here=list?[s.name,s.also].some(k=>k&&list.includes(k.toLowerCase()))?1.6:s.inland?0:.004:a.level!==undefined?small[id]||0:s.inland?0:1
   // What sturgeon there are keep to the water off Sandy Island, as they always did.
   const home=id==='sturgeon'&&Math.hypot(a.x-1300,a.z-1100)<5200?2.8:1
   return {id,weight:s.weight*s.bait[lure]*depth*light*structure*here*home}

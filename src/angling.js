@@ -1,9 +1,10 @@
 import {armedTool} from '../shared/arms.js'
 import {pad} from './pad.js'
 import './angling.css'
-import {castLane,findLane,charge,seam,spot,lures,rank,clamp,species} from '../shared/angling.js'
+import {castLane,findLane,charge,seam,spot,feeding,lures,rank,clamp,species} from '../shared/angling.js'
 import {townAt} from '../shared/lakeside.js'
 import {makeFisheryUI} from './anglingUI.js'
+import {warmFish} from './anglingArt.js'
 
 const kinds=Object.keys(species).length,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const lost={
@@ -259,6 +260,8 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    const sound={wait:'plop',nibble:'plop',bite:'strike',fight:'splash',net:'haul',lift:'landed',lost:f?.reason==='snap'?'snap':'plop'}[phase]
    if(phase==='bite')pad.rumble(.8,.9,260)
    if(phase==='nibble')pad.rumble(.1,.4,90)
+   // The likeliest two are painted while nothing is happening.
+   if(phase==='wait'&&f)for(const o of feeding(f,f.lure).slice(0,2))(window.requestIdleCallback||setTimeout)(()=>warmFish(o.id))
    if(sound)play(sound,phase==='nibble'?.27:.81)
    prior=phase
    model.transition=now
