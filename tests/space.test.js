@@ -17,7 +17,7 @@ test('a walker, visitor, ferry passenger, and two people trying to stand in the 
     space.neighbours(0,1,0);space.place(h,0,0,Math.PI,.05)
     const {dx:x,dz:z}=h
     assert.ok(!d.blocked(x+50,z))
-    for(const [u,v] of used)assert.ok(Math.hypot(x-u,z-v)>.45)
+    for(const [u,v] of used)assert.ok(Math.hypot(x-u,z-v)>.57)
     if(h.seen)assert.ok(Math.hypot(x-h.x,z-h.z)<.1)
     Object.assign(h,{seen:true,x,z});used.push([x,z]);space.add(x,1,z)
    }

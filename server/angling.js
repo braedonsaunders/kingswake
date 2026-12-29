@@ -58,7 +58,8 @@ function land(world,p,line){
  const {records,hall,cup}=w.fishery
  const record={...fish,who:p.id,name:p.name,place:f.place,lure:f.lure,at:w.time}
  const personal=fish.g>(book.best[fish.id]?.g||0)
- const champion=fish.g>(records[fish.id]?.g||0)
+ // The first of its kind is written down, but nothing has been beaten yet.
+ const best=records[fish.id]?.g||0,first=!best,champion=fish.g>best
  const old=rank(book.xp)
  if(personal)book.best[fish.id]={cm:fish.cm,g:fish.g,trophy:fish.trophy}
  if(champion)records[fish.id]=record
@@ -67,10 +68,10 @@ function land(world,p,line){
  book.landed++;granted(world,p,fish.id)
  const xp=3+(personal?2:0)+(fish.trophy?4:0)+(f.precise?1:0)+(f.worked?1:0)
  book.xp+=xp
- book.catch={...fish,place:f.place,lure:f.lure,personal,champion,xp,at:w.time,worked:f.worked,precise:f.precise}
+ book.catch={...fish,place:f.place,lure:f.lure,personal,champion:champion&&!first,first,xp,at:w.time,worked:f.worked,precise:f.precise}
  leaveAngling(world,p)
- if(champion||fish.trophy){
-  world.msg(p.name+' landed '+(fish.trophy?'a trophy ':'a ')+species[fish.id].name+' · '+kg(fish.g)+(champion?' · Lake record':''),'',0)
+ if(champion&&!first||fish.trophy){
+  world.msg(p.name+' landed '+(fish.trophy?'a trophy ':'a ')+species[fish.id].name+' · '+kg(fish.g)+(champion&&!first?' · Lake record':''),'',0)
  }
  if(old!==rank(book.xp))world.msg(ranks[rank(book.xp)].name+' unlocked','success',p.id)
 }

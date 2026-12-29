@@ -1,5 +1,6 @@
 import {makeSoundCaptions} from './soundCaptions.js'
 import {feel} from './pad.js'
+import {seasonAt} from '../shared/season.js'
 import {bank,captions,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
 import {Score} from './audioScore.js'
 import {Director} from './audioDirector.js'
@@ -14,9 +15,10 @@ const softRate=32000
 //   air ───────── valley ───────┼─ world ─ waterFilter ─┐
 //   beds ─ hush ────────────────┤                       ├─ master ─ compressor
 //   music ─ duck ───────────────┘       speech, ui ─────┘
-// A line with the time of day in it, and whether it is that time of day.
-export const inSeason=(text,time)=>{
+// A line with the time of day in it, or the time of year, and whether it is that time.
+export const inSeason=(text,time,w)=>{
  if(time===undefined||!text)return true
+ if(w&&/\bsnow\b|half frozen/i.test(text)&&seasonAt(w).cold<.2)return false
  const h=(time/100+6.2)%24,said=/^(?:\[[^\]]*\] *)?(?:Good )?(Morning|Afternoon|Evening)\b/i.exec(text)?.[1]?.toLowerCase()
  if(/before tonight/.test(text))return h>5&&h<20
  return !said||(said==='morning'?h>=4.5&&h<12:said==='afternoon'?h>=12&&h<18:h>=17||h<1)
@@ -300,7 +302,7 @@ export class Sound{
   if(now<(this.rests[every]||0)||now<(this.rests[own]||0)||this.talking&&rank<3)return false
   let line=set[take===undefined?this.turns.next(who+event,set.length):take%set.length]
   // Nobody says good afternoon by lantern light.
-  if(!inSeason(line[2],this.game?.w?.time)){const rest=set.filter(l=>inSeason(l[2],this.game?.w?.time));if(!rest.length)return false;line=rest[this.turns.next(who+event+'?',rest.length)]}
+  if(!inSeason(line[2],this.game?.w?.time,this.game?.w)){const rest=set.filter(l=>inSeason(l[2],this.game?.w?.time,this.game?.w));if(!rest.length)return false;line=rest[this.turns.next(who+event+'?',rest.length)]}
   const [file,seconds,text]=line
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false

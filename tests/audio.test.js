@@ -197,3 +197,9 @@ test('a line that names the time of day is only said at that time',()=>{
   for(const h of no)assert.ok(!inSeason(text,at(h)),text+' at '+h)
  }
 })
+
+test('nobody smells snow in July',()=>{
+ const july={time:3000},january={time:3000+6*12*2400}
+ for(const text of ['[softly] There’s a ring round the moon. Snow, my mother would say.','Hello there. You look half frozen.']){assert.ok(!inSeason(text,july.time,july),text);assert.ok(inSeason(text,january.time,january),text)}
+ assert.ok(inSeason('Mind the rope there.',july.time,july))
+})

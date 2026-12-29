@@ -8,7 +8,7 @@ import {outfit} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {women} from './throng.js'
 import {gestures} from './greetings.js'
-import {streetSpace} from './streetSpace.js'
+import {streetSpace,bulk} from './streetSpace.js'
 import {makeShelter} from './shelter.js'
 import {stewpot,kindled} from './stewpot.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
@@ -73,16 +73,21 @@ export function makeBustle(site,throng,share=1){
    else if(h.seen){const X=h.px-x,Z=h.pz-z,j=hypot(X,Z);if(j>.05+dt*6&&j<2.6){h.ox+=X;h.oz+=Z}const k=Math.exp(-dt*3.4);h.ox*=k;h.oz*=k}else h.ox=h.oz=0
    h.px=x;h.pz=z;x+=h.ox;z+=h.oz
    const far=hypot(x-eye.x,z-eye.z);if(far>130){h.who.hide();h.seen=false;continue}
-   const neighbours=space.neighbours(x,d.level(x,z),z)
+   const neighbours=space.neighbours(x,d.level(x,z),z),shape=bulk(p.clip,p.thing),long=p.thing==='log'||p.thing==='plank'?.45:shape.length>1?.15:0
    if(p.walking&&far<26){
     // Round whoever is standing in the way, a player first of all.
     let push=0;const c=cos(a),s=sin(a),pass=(X,Z,r)=>{const u=x-X,v=z-Z,ahead=u*s+v*c,side=u*c-v*s;if(ahead<-.4||ahead>2.3||abs(side)>r)return;const k=(1-max(0,ahead-.8)/1.5);push+=(side+h.dodge*.6<0?-1:1)*(r-abs(side))*max(0,k)}
-    pass(eye.x,eye.z,1.05);for(const o of neighbours)pass(o.x,o.z,.62)
+    pass(eye.x,eye.z,1.05+long);for(const o of neighbours)pass(o.x,o.z,.33+o.r+long)
     h.dodge+=(max(-1.1,min(1.1,push))-h.dodge)*(1-Math.exp(-dt*5));const X=x+c*h.dodge,Z=z-s*h.dodge,w=d.world(X,Z);if(!d.blocked(w.x,w.z)&&abs(d.level(X,Z)-d.level(x,z))<.3){x=X;z=Z}
    }else h.dodge=0
-   space.place(h,x,z,a,dt,p.rise);x+=h.dx;z+=h.dz
+   // Whoever stands about and is asked to make room does it on their feet.
+   const still=!p.walking&&!h.held&&!rooted.has(p.clip)&&!p.quick
+   space.place(h,x,z,a,dt,p.rise,shape,still?1.1:2.8);x+=h.dx;z+=h.dz
    h.vx=h.seen?x-h.x:0;h.vz=h.seen?z-h.z:0
-   const y=d.level(x,z)+(p.rise||0);space.add(x,y,z);h.a+=h.seen?wrap(a-h.a)*(1-Math.exp(-dt*7)):wrap(a-h.a);h.x=x;h.z=z;h.y=y;h.seen=true
+   const moved=hypot(h.vx,h.vz);if(still&&h.seen&&dt&&moved>dt*.4)h.aside=.3;else h.aside=max(0,(h.aside||0)-dt)
+   h.steps=(h.steps||0)+moved
+   if(still&&h.aside&&bulk(p.clip).length===1)p={...p,clip:'walk',walking:true,run:h.steps}
+   const y=d.level(x,z)+(p.rise||0);space.add(x,y,z,a,shape);h.a+=h.seen?wrap(a-h.a)*(1-Math.exp(-dt*7)):wrap(a-h.a);h.x=x;h.z=z;h.y=y;h.seen=true
    const w=d.world(x,z);h.who.put(w.x,y,w.z,h.a-d.yaw,p.clip,p.walking?p.run/h.q.size:p.run,p.thing??null)
    if(far<6)bodies.push({x:w.x,z:w.z,y,r:.3,who:h})
   }
