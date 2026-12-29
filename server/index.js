@@ -1,5 +1,5 @@
 import {pace,local} from './pace.js'
-import {prepare} from './prepare.js'
+import {prepare,paths} from './prepare.js'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
 import {resolve,extname,sep} from 'node:path'
@@ -196,7 +196,7 @@ function load(){
  // A ship that is only there while somebody sails cannot be put into a save.
  // The browser tests send it over once they are aboard.
  if(dev&&process.send)process.on('message',m=>{if(m?.enemy)world.w.fleet.enemies.push(m.enemy)})
- prepare(world)
+ prepare(world);world.paths=paths(world)
  world.safe=meter.guard(guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e)))
  return room={world,clients,broadcast,file,saves:0,tale:tidings()}
 }

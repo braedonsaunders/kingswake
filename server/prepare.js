@@ -26,3 +26,31 @@ export function preparePlace({atlas,w},q){
  herds(atlas,q.x,q.z,650)
  nearbyGrove(atlas.source,q.x,q.z,60)
 }
+
+// Townsfolk can wait for a path. A player at the helm cannot. Take a
+// millisecond at a time, yielding to the socket between searches too.
+export function paths(world){
+ const queue=[]
+ function next(){
+  const task=queue[0],until=performance.now()+1
+  try{
+   while(!task.cancel){
+    const step=task.run.next()
+    if(step.done){task.done=true;task.way=step.value;break}
+    if(performance.now()>=until)return setImmediate(next)
+   }
+  }catch(e){task.done=true;task.error=e}
+  queue.shift()
+  if(queue.length)setImmediate(next)
+ }
+ return function*(feet,q,to,short){
+  for(;;){
+   const task={run:feet.plan(q,to,short),revision:feet.revision}
+   if(queue.push(task)===1)setImmediate(next)
+   try{while(!task.done)yield world.w.time+.1}
+   finally{task.cancel=true}
+   if(task.error)throw task.error
+   if(task.revision===feet.revision)return task.way
+  }
+ }
+}

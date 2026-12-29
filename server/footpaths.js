@@ -10,12 +10,16 @@ import {feet,lengthOf} from '../shared/holds.js'
 const {hypot,abs,round,max,min}=Math
 const {R,W}=feet,N=W*W
 const steps=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]]
-// Shared between all towns: only one search ever runs at a time.
+// One ordinary search and one resumable search can be in flight. A new
+// wall can force a synchronous reroute while the second one is suspended.
+function workspace(){
 const g=new Float32Array(N),from=new Int32Array(N),seen=new Uint32Array(N),shut=new Uint32Array(N)
-let turn=0
 const heap={k:new Float32Array(N),i:new Int32Array(N),n:0,
  push(key,id){let c=this.n++;const {k,i}=this;while(c){const p=(c-1)>>1;if(k[p]<=key)break;k[c]=k[p];i[c]=i[p];c=p}k[c]=key;i[c]=id},
  pop(){const {k,i}=this,top=i[0],key=k[--this.n],id=i[this.n];let c=0;for(;;){let a=2*c+1;if(a>=this.n)break;if(a+1<this.n&&k[a+1]<k[a])a++;if(k[a]>=key)break;k[c]=k[a];i[c]=i[a];c=a}k[c]=key;i[c]=id;return top}}
+return {g,from,seen,shut,heap,turn:0}
+}
+const direct=workspace(),background=workspace()
 // Close to walls a square metre is too coarse. The last few steps to a place, the
 // way in by a door and the way out again are looked for a hand's breadth at a time.
 const F=.25,span=9.5,body=.24
@@ -23,11 +27,21 @@ export function footpaths(chart,v,home){
  const state=new Uint8Array(N),level=new Float32Array(N),dear=new Float32Array(N),tight=new Uint8Array(N),source=chart.source||chart
  const X=i=>home.x+i-R,Z=j=>home.z+j-R,ci=x=>round(x-home.x)+R,cj=z=>round(z-home.z)+R
  const wear=home.wear??={}
- let near=null,fine=new Map()
- const around=()=>near??=v.builds.filter(b=>hypot(b.x-home.x,b.z-home.z)<R+12)
+ let near=null,revision=0
+ const fine=new Map(),tiles=new Map()
+ function around(x,z){
+  const i=Math.floor(x/8),j=Math.floor(z/8),key=i*32768+j
+  let list=tiles.get(key)
+  if(!list){
+   near??=v.builds.filter(b=>hypot(b.x-home.x,b.z-home.z)<R+12)
+   list=near.filter(b=>b.stage||isPier(b.kind)||abs(b.x-i*8-4)<=18&&abs(b.z-j*8-4)<=18)
+   tiles.set(key,list)
+  }
+  return list
+ }
  function look(id){
   const i=id%W,j=(id-i)/W,x=X(i),z=Z(j);let y=chart.height(x,z),extra=0,ok=true,deck=false,close=0
-  for(const b of around()){
+  for(const b of around(x,z)){
    if(!close&&(b.jetty||b.stage?abs(b.x-x)<16+(b.jetty||15)&&abs(b.z-z)<16+(b.jetty||15):inside(b,{x,z},1.8)))close=1
    if(b.kind==='deck'&&b.done&&inside(b,{x,z},.05)){
     // Four walls are gone round, not through. Whoever has business inside uses the door.
@@ -61,7 +75,7 @@ export function footpaths(chart,v,home){
  const ajar=b=>{if(!b.joinery)return b;let o=null;for(const k in b.joinery)if(b.joinery[k]?.kind==='door'&&!b.joinery[k].open)(o??={...b.joinery})[k]={...b.joinery[k],open:true};return o?{...b,joinery:o}:b}
  function floor(x,z){
   let y=chart.height(x,z),hit=false,deck=false
-  for(const b of around()){
+  for(const b of around(x,z)){
    const far=13+(b.jetty||0)+(b.stage?30:0);if(abs(b.x-x)>far||abs(b.z-z)>far)continue
    if(!b.done){if(b.kind!=='garden'&&b.kind!=='deck'&&inside(b,{x,z},.2))hit=true;continue}
    const h=max(floorAt(b,x,z,b.y+.1),approachFloor(b,x,z));if(h>y){y=h;deck=true}
@@ -72,7 +86,7 @@ export function footpaths(chart,v,home){
  function room(i,j){
   const key=cell(i,j);let o=fine.get(key);if(o)return o
   const x=home.x+i*F,z=home.z+j*F,{y,hit,deck}=floor(x,z);let ok=!hit
-  if(ok)for(const b of around())if(b.done&&abs(b.x-x)<12+(b.jetty||0)&&abs(b.z-z)<12+(b.jetty||0)&&(homes[b.kind]||isWork(b.kind)?structureCollision(b,{x,y,z},body):quarter(ajar(b),x,z))){ok=false;break}
+  if(ok)for(const b of around(x,z))if(b.done&&abs(b.x-x)<12+(b.jetty||0)&&abs(b.z-z)<12+(b.jetty||0)&&(homes[b.kind]||isWork(b.kind)?structureCollision(b,{x,y,z},body):quarter(ajar(b),x,z))){ok=false;break}
   if(ok&&!deck){
    if(y<-.42&&chart.water(x,z))ok=false
    const pool=chart.still?.(x,z);if(pool!=null&&y<pool-.75)ok=false
@@ -96,10 +110,11 @@ export function footpaths(chart,v,home){
  }
  // The way out from a point to where the coarse squares begin, or to `to`.
  // Whoever has had something built over them gets out by the nearest side.
- function squeeze(x,z,to,over,skip){
+ function* squeeze(x,z,to,over,skip){
   const ci0=round((x-home.x)/F),cj0=round((z-home.z)/F),cost=new Map([[cell(ci0,cj0),0]]),back=new Map(),queue=[[0,ci0,cj0]],shut_=new Set(),max_=span/F
   const goal=to&&[round((to.x-home.x)/F),round((to.z-home.z)/F)]
   for(let n=0;queue.length&&n<7000;n++){
+   if(n%24===0)yield
    let b=0;for(let k=1;k<queue.length;k++)if(queue[k][0]<queue[b][0])b=k
    const [,i,j]=queue[b];queue[b]=queue.at(-1);queue.pop();const key=cell(i,j);if(shut_.has(key))continue;shut_.add(key)
    const o=room(i,j),X=home.x+i*F,Z=home.z+j*F
@@ -149,7 +164,8 @@ export function footpaths(chart,v,home){
   for(const id of list){if(list.length>most)return null;const i=id%W,j=(id-i)/W;for(const [dx,dz] of steps.slice(0,4)){const n=i+dx+(j+dz)*W;if(inside_(i+dx,j+dz)&&!has.has(n)&&open(n)&&!steep(id,n,1)){has.add(n);list.push(n)}}}
   return has
  }
- function way(p,q,short=0,shy=null){
+ function* search(space,p,q,short=0,shy=null){
+  const {heap,seen,shut,g,from}=space
   if(!inside_(ci(p.x),cj(p.z))||!inside_(ci(q.x),cj(q.z)))return null
   // The place itself may be taken up by something. Next to it will do.
   let head=[[p.x,p.z]],tail=[],e=-1
@@ -157,19 +173,20 @@ export function footpaths(chart,v,home){
    const f=footing(q.x,q.z);if(!f)return null
    q=f;const d=hypot(q.x-p.x,q.z-p.z)
    if(d<4&&clear(p.x,p.z,q.x,q.z))return plain([[p.x,p.z],[q.x,q.z]])
-   if(d<7){const way=squeeze(p.x,p.z,q);if(way&&lengthOf(way.flat())<d*1.6+3)return plain(straighten([[p.x,p.z],...way.slice(1,-1),[q.x,q.z]]))}
+   if(d<7){const way=yield* squeeze(p.x,p.z,q);if(way&&lengthOf(way.flat())<d*1.6+3)return plain(straighten([[p.x,p.z],...way.slice(1,-1),[q.x,q.z]]))}
    tail=[[q.x,q.z]];e=stand(q.x,q.z,2)
-   if(e<0||shy?.b||!clear(X(e%W),Z((e-e%W)/W),q.x,q.z)){const way=squeeze(q.x,q.z,null,false,shy?.b);if(!way)return null;const [x,z]=way.at(-1);e=ci(x)+cj(z)*W;tail=[...way.slice(1).reverse(),[q.x,q.z]]}
+   if(e<0||shy?.b||!clear(X(e%W),Z((e-e%W)/W),q.x,q.z)){const way=yield* squeeze(q.x,q.z,null,false,shy?.b);if(!way)return null;const [x,z]=way.at(-1);e=ci(x)+cj(z)*W;tail=[...way.slice(1).reverse(),[q.x,q.z]]}
   }
   let s=stand(p.x,p.z)
-  if(s<0||shy?.a||!clear(p.x,p.z,X(s%W),Z((s-s%W)/W))){const way=squeeze(p.x,p.z,null,false,shy?.a)||!at(p.x,p.z).ok&&squeeze(p.x,p.z,null,true,shy?.a);if(!way)return null;const [x,z]=way.at(-1);s=ci(x)+cj(z)*W;head.push(...way.slice(1))}
+  if(s<0||shy?.a||!clear(p.x,p.z,X(s%W),Z((s-s%W)/W))){const way=(yield* squeeze(p.x,p.z,null,false,shy?.a))||!at(p.x,p.z).ok&&(yield* squeeze(p.x,p.z,null,true,shy?.a));if(!way)return null;const [x,z]=way.at(-1);s=ci(x)+cj(z)*W;head.push(...way.slice(1))}
   const ti=short?q.x-home.x+R:e%W,tj=short?q.z-home.z+R:(e-e%W)/W,h=id=>{const i=id%W;return hypot(i-ti,(id-i)/W-tj)*.72}
-  turn++;heap.n=0;g[s]=0;from[s]=-1;seen[s]=turn;heap.push(h(s),s);let found=-1,spent=0
+  const turn=++space.turn;heap.n=0;g[s]=0;from[s]=-1;seen[s]=turn;heap.push(h(s),s);let found=-1,spent=0
   while(heap.n){
    const id=heap.pop();if(shut[id]===turn)continue;shut[id]=turn
    const i=id%W,j=(id-i)/W
    if(short?hypot(i-ti,j-tj)<=short:id===e){found=id;break}
    if(++spent>15000)break
+   if(spent%24===0)yield
    for(const [dx,dz,d] of steps){
     const a=i+dx,b=j+dz;if(!inside_(a,b))continue;const n=a+b*W;if(shut[n]===turn||!open(n))continue
     if(dx&&dz&&(!open(i+dx+j*W)||!open(i+(j+dz)*W)))continue
@@ -179,12 +196,13 @@ export function footpaths(chart,v,home){
    }
   }
   // A yard with only narrow gaps out of it: look for the gap.
-  if(found<0){if(shy)return null;const a=yard(s),b=short?null:yard(e);return a||b?way(p,q,short,{a,b}):null}
+  if(found<0){if(shy)return null;const a=yard(s),b=short?null:yard(e);return a||b?yield* search(space,p,q,short,{a,b}):null}
+  yield
   const cells=[];for(let id=found;id>=0;id=from[id])cells.push(id)
   cells.reverse()
   // Everybody who passes wears the ground a little.
   for(const id of cells)if((wear[id]||0)<60)wear[id]=(wear[id]||0)+1
-  const keep=[cells[0]];for(let k=0;k<cells.length-1;){let far=k+1;for(let m=min(cells.length-1,k+26);m>k+1;m--)if(sees(cells[k],cells[m])){far=m;break}keep.push(cells[far]);k=far}
+  const keep=[cells[0]];for(let k=0;k<cells.length-1;){yield;let far=k+1;for(let m=min(cells.length-1,k+26);m>k+1;m--)if(sees(cells[k],cells[m])){far=m;break}keep.push(cells[far]);k=far}
   const mid=keep.map(id=>[X(id%W),Z((id-id%W)/W)])
   // Both ends are walked as straight as the walls allow.
   const first=straighten([...head,...mid.slice(0,2)]),rest=mid.slice(2)
@@ -197,6 +215,15 @@ export function footpaths(chart,v,home){
   if(out.length===2)out.push(out[0],out[1])
   return out
  }
- function forget(x,z,r=4){near=null;fine.clear();const a=ci(x),b=cj(z),k=Math.ceil(r);for(let i=max(0,a-k);i<=min(W-1,a+k);i++)for(let j=max(0,b-k);j<=min(W-1,b+k);j++)state[i+j*W]=0}
- return {way,forget,footing,clear,free:(x,z)=>at(x,z).ok,stand:(x,z,r)=>{const id=stand(x,z,r);return id<0?null:{x:X(id%W),z:Z((id-id%W)/W),y:level[id]}},open:(x,z)=>open(ci(x)+cj(z)*W),wear,width:W,radius:R}
+ function forget(x,z,r=4){revision++;near=null;tiles.clear();fine.clear();const a=ci(x),b=cj(z),k=Math.ceil(r);for(let i=max(0,a-k);i<=min(W-1,a+k);i++)for(let j=max(0,b-k);j<=min(W-1,b+k);j++)state[i+j*W]=0}
+ function way(...args){
+  const run=search(direct,...args)
+  for(;;){const next=run.next();if(next.done)return next.value}
+ }
+ function* plan(...args){
+  const at=revision,run=search(background,...args)
+  while(at===revision){const next=run.next();if(next.done)return next.value;yield}
+  // Undefined asks the queue to try again against the new layout.
+ }
+ return {way,plan,forget,get revision(){return revision},footing,clear,free:(x,z)=>at(x,z).ok,stand:(x,z,r)=>{const id=stand(x,z,r);return id<0?null:{x:X(id%W),z:Z((id-id%W)/W),y:level[id]}},open:(x,z)=>open(ci(x)+cj(z)*W),wear,width:W,radius:R}
 }

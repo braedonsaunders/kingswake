@@ -115,11 +115,11 @@ function open(world,h){
  c.go=function*(q,to,{short=0,as='walk',v:speed=1.32}={}){
   while(c.searches>1)yield now()+.1
   c.searches++
-  const way=c.feet.way(q,to,short)
+  const way=world.paths?yield* world.paths(c.feet,q,to,short):c.feet.way(q,to,short)
   if(!way){
    // Walled in on every side. Nobody is left to starve in there, but nobody is seen
    // to walk through a wall either: it is put right while no one is looking.
-   if((q.shut=(q.shut||0)+1)>5&&![...world.active.values()].some(p=>p.travel&&distance(p.travel,q)<60)&&!c.feet.way(q,h,4)){const s=c.feet.stand(h.x+3,h.z+3,6);if(s)c.set(q,{a:'idle',x:s.x,z:s.z});q.shut=0}
+   if((q.shut=(q.shut||0)+1)>5&&![...world.active.values()].some(p=>p.travel&&distance(p.travel,q)<60)&&!(world.paths?yield* world.paths(c.feet,q,h,4):c.feet.way(q,h,4))){const s=c.feet.stand(h.x+3,h.z+3,6);if(s)c.set(q,{a:'idle',x:s.x,z:s.z});q.shut=0}
    yield now()+.6;return false
   }
   delete q.shut
