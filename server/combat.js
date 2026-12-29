@@ -79,7 +79,7 @@ function stance(game,p){
   else state.aimAt??=now
   return state
 }
-const solid=(game,q)=>game.w.builds.some(b=>b.done&&(b.jetty||b.stage||abs(q.x-b.x)<20&&abs(q.z-b.z)<20)&&structureCollision(b,q,.09))
+const solid=(game,q)=>(game.buildsAt?.(q.x,q.z)||game.w.builds).some(b=>b.done&&(b.jetty||b.stage||abs(q.x-b.x)<20&&abs(q.z-b.z)<20)&&structureCollision(b,q,.09))
 function bodyBlocked(game,q){
   return solid(game,q)||game.nodes.some(n=>abs(n.x-q.x)<1.45&&abs(n.y-q.y)<1.5&&
     !game.w.felled[n.id]&&distance(q,n)<(n.type==='pine'?.45:.88)*n.s)
@@ -538,7 +538,7 @@ function encountersTick(game,players){
     // A settlement built over an outpost takes precedence over its scenery
     // and cannot leave invulnerable fighters trapped inside a hearth hall.
     if(state.retired)continue
-    if(w.builds.some(b=>b.done&&abs(c.x-b.x)<20&&abs(c.z-b.z)<20&&inside(b,c,2.5))){
+    if((game.buildsAt?.(c.x,c.z)||w.builds).some(b=>b.done&&abs(c.x-b.x)<20&&abs(c.z-b.z)<20&&inside(b,c,2.5))){
       state.retired=true
       w.enemies=w.enemies.filter(e=>e.group!==c.id)
       continue

@@ -12,7 +12,8 @@ export function obstacle(game,a,b,nodesAt=game.nodes){
   const camps=game.t.camps.filter(c=>across(c,campReach(c)))
   // Test the whole segment against a generous box once. Long landings
   // and staging extend beyond the footprint, even over open water.
-  const builds=game.w.builds?.filter(o=>o.done&&across(o,20+(o.jetty||(o.stage?30:0))))
+  const all=len<=16&&game.buildsAt?.(a.x,a.z)||game.w.builds
+  const builds=all?.filter(o=>o.done&&across(o,20+(o.jetty||(o.stage?30:0))))
   for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
     const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
     if(builds?.some(b=>structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true,camps)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&

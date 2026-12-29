@@ -93,13 +93,13 @@ export function survey(game,players){
   const id=h.id+'/'+k
   if(hunt.animals[id]||w.taken[id]>now)continue
   const home=roam(t,h,k,now),at=crossing&&passage(t,h,k,home,game.world.w,w.taken[id])||home
-  if(!(waterside(h.kind)?watching:walking).some(p=>distance(p,at)<reach(p))||!at.passage&&!habitat(t,h,at.x,at.z)||!h.fishing&&!roomForAnimal(w.builds,at.x,at.z))continue
+  if(!(waterside(h.kind)?watching:walking).some(p=>distance(p,at)<reach(p))||!at.passage&&!habitat(t,h,at.x,at.z)||!h.fishing&&!roomForAnimal(game.buildsAt?.(at.x,at.z)||w.builds,at.x,at.z))continue
   hunt.herds.set(id,h)
   hunt.animals[id]={id,group:h.id,index:k,beast:true,kind:h.kind,name:creatures[h.kind].name,
    hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:at.y??(floats(h.kind)?0:t.height(at.x,at.z)),beat:at.beat||0,next:0}
  }
 }
-const clear=(game,h,x,z,job)=>job?(floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.w.builds,x,z)
+const clear=(game,h,x,z,job)=>job?(floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
 function stride(game,e,yaw,amount,straight=false){
  const {t,w,nodes}=game,h=game.hunt.herds.get(e.id),r=quarry[e.kind].body[0]*e.scale
  const side=e.index%2?1:-1
@@ -212,7 +212,7 @@ function startled(game,e,h,players){
   const a=heading(e,at)
   for(const turn of [0,.6,-.6,1.2,-1.2,1.6,-1.6]){
    const u=e.x+.086*sin(a+turn),v=e.z-.086*cos(a+turn)
-   if(t.height(u,v)<-.13&&roomForAnimal(w.builds,u,v)){e.x=u;e.z=v;e.speed=.86;e.yaw=a+turn;break}
+   if(t.height(u,v)<-.13&&roomForAnimal(game.buildsAt?.(u,v)||w.builds,u,v)){e.x=u;e.z=v;e.speed=.86;e.yaw=a+turn;break}
   }
   e.y=0;w.tracks[e.id]=e
  }else{

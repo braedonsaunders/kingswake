@@ -142,6 +142,24 @@ export function marchAction(world,p,a){
   }
  }
 }
+// One broad phase for all the animal steps, camp sites and short
+// sight lines in this turn. Rebuild after construction, even if only
+// one piece changed, so nothing can walk through a newly raised wall.
+function neighbourhood(builds){
+ if(builds.length<60)return
+ const cells=new Map(),empty=[]
+ for(const b of builds){
+  const r=36+(b.jetty||0)+(b.stage?40:0)
+  for(let x=Math.floor((b.x-r)/128);x<=Math.floor((b.x+r)/128);x++)
+   for(let z=Math.floor((b.z-r)/128);z<=Math.floor((b.z+r)/128);z++){
+    const k=x*1024+z
+    let list=cells.get(k)
+    if(!list)cells.set(k,list=[])
+    list.push(b)
+   }
+ }
+ return (x,z)=>cells.get(Math.floor(x/128)*1024+Math.floor(z/128))||empty
+}
 export function tickMarches(world){
  tickLoot(world)
  const area=world.marches,{w}=area
@@ -176,7 +194,9 @@ export function tickMarches(world){
   for(const {nodes:list} of cells.values())for(const n of list)nodes.set(n.id,n)
   area.nodes=[...nodes.values()]
  }
+ area.buildsAt=neighbourhood(w.builds)
  try{tickCombat(area)}finally{
+  area.buildsAt=null
   w.enemies=w.enemies.filter(e=>!e.contact&&e.hp>0)
  }
  finishJustice(world)
