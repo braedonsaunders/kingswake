@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {hold} from '../shared/fallen.js'
+import {makeWounds} from '../src/wounds.js'
 
 const site={x:-17290,z:-2500}
-function lake({away=0}={}){
+function lake({away=0}={}) {
  const events=[],world=new World(undefined,m=>events.push(m)),a=world.add('a','Ann'),b=world.add('b','Bo')
  for(const [p,x] of [[a,0],[b,1.4+away]]){p.travel={x:site.x+x,z:site.z,y:world.atlas.height(site.x+x,site.z),yaw:0,pitch:0,steps:0};p.district='';p.ship.active=false}
  const run=n=>{for(let i=0;i<n*10;i++)world.tick()}
@@ -40,4 +41,26 @@ test('a helper who walks off has let go, a blow sets them back, and giving up is
 
 test('nothing of it is kept in a save',()=>{
  const {world,b,fell}=lake();fell();const w=new World(JSON.parse(JSON.stringify(world.save())),()=>{}),q=w.add('b','Bo');assert.ok(!q.down);assert.ok(q.hp>0)
+})
+
+test('death text fits how you went down and never says A long way down on flat ground',()=>{
+ const els=[]
+ const origDoc=globalThis.document
+ globalThis.document={
+  createElement:()=>{const e={id:'',innerHTML:'',hidden:false,style:{setProperty(){}},setAttribute(){}};els.push(e);return e},
+  body:{append(){},classList:{add(){},remove(){}}}
+ }
+ try{
+  const w=makeWounds({})
+  for(let i=0;i<24;i++){
+   w.begin({fell:'West Reach',cause:'fight'},()=>{})
+   assert.ok(!els[1].innerHTML.includes('A long way down'),'fight death should never say A long way down')
+  }
+  w.begin({fell:'West Reach',cause:'shot'},()=>{})
+  assert.match(els[1].innerHTML,/lead|fire|shot|smoke/i)
+  w.begin({fell:'West Reach',cause:'beast'},()=>{})
+  assert.match(els[1].innerHTML,/beast|maul|teeth|claws/i)
+  w.begin({fell:'West Reach',cause:'fall'},()=>{})
+  assert.match(els[1].innerHTML,/A long way down/)
+ }finally{globalThis.document=origDoc}
 })

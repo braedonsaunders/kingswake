@@ -24,7 +24,7 @@ import {onJobClearKill} from './jobs.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
-const linked=['id','look','name','hp','guard','aim','tool','gear','condition','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','cutSide','fakeAt','replyAt','dodgeAt','chain','workshop','loaded','reload','gunAt','shot','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down']
+const linked=['id','look','name','hp','guard','aim','tool','gear','condition','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','cutSide','fakeAt','replyAt','dodgeAt','chain','workshop','loaded','reload','gunAt','shot','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down','fellBy']
 function avatar(p){
  const q=p.travel
  if(!Object.hasOwn(q,'skills')){
@@ -95,7 +95,8 @@ export function carry(world,p){
  Object.assign(q,point,{pitch:0,swim:false,depth:0,steps:0})
  p.hp=75;p.food=70;holdTool(p,'hands');p.safe=world.w.time+8
  p.district=townAt(atlas,point.x,point.z)?.port.id||''
- world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name})
+ const cause=p.fellBy||'fight';p.fellBy=null
+ world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name,cause})
 }
 // In a town of one's own there are people to do the carrying: in by the door of
 // whichever house is furthest from the trouble.
@@ -109,7 +110,8 @@ function ownBed(world,q){
 function comeRound(world,p,at){
  const q=p.travel;resetCombat(world.marches,p)
  Object.assign(q,{x:at.x,y:at.y,z:at.z,yaw:at.yaw,pitch:0,swim:false,depth:0,steps:0});p.hp=60;p.food=Math.max(p.food,50);p.safe=q.safe=world.w.time+5;p.district='';holdTool(p,'hands')
- world.emit({type:'expedition',only:p.id,travel:q,district:'',atYard:false,fell:at.name})
+ const cause=p.fellBy||'fight';p.fellBy=null
+ world.emit({type:'expedition',only:p.id,travel:q,district:'',atYard:false,fell:at.name,cause})
 }
 export function leaveRoad(world,p){
  const area=world.marches

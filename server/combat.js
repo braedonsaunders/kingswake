@@ -493,6 +493,7 @@ function defend(game,p,e,damage,move,from=e){
   const wound=reaction(p,from,at,n,move,now,move==='shot')
   interrupt(game,p,wound)
   p.hp-=n
+  p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.
   if(!block&&move==='arrow'&&e.kind==='archer'&&!e.sailor&&e.id%5===2)afflict(game,p,'poison',34)
