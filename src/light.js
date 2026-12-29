@@ -319,6 +319,8 @@ chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
    // so that a face against the sun can still be read.
    irradiance*=1.22;
    irradiance+=(kwHorizon*.42+kwBounce*.5)*mix(.35+kwPane,1.,kwSky)*pow(saturate(dot(geometryNormal,geometryViewDir)),1.4);
+   // Out of doors at night the sky draws a thin line round them, black coat or not.
+   reflectedLight.indirectSpecular+=(kwHorizon*1.1+vec3(.012,.017,.026))*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),2.6)*(1.-smoothstep(.05,.45,kwDay))*kwSky*(.35+.65*saturate(N.y*.6+.6));
   #endif
   #if defined( RE_IndirectSpecular ) && defined( STANDARD )
    vec3 R=reflect(-geometryViewDir,geometryNormal)*mat3(viewMatrix);
