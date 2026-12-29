@@ -3951,4 +3951,592 @@ const camps=[
  }
 ]
 
-export default [...villages,...clusters,...camps]
+const stops=[
+ {
+  id:'stop-baron-signpost',size:'stop',kind:'Paymaster’s milepost',on:'road',
+  name:'The Baron’s Milepost',x:20775,z:8575,yaw:2.55,r:8,
+  text:'A leaning cedar milepost left by Baron McAllister’s fleeing paymaster in 1883, its hollow tin cap rattled loose by autumn wind.',
+  props:[
+   {type:'sign',x:0,z:0,a:.1},
+   {type:'stones',x:-2,z:1,a:.4},
+   {type:'stump',x:3,z:-1,a:0}
+  ],
+  finds:[
+   {id:'baron-clue-1',x:0,z:1,label:'Lift the hollow milepost cap',text:'Tucked inside the tin cap sits a waxed paymaster’s note: "Three miles west to the twin-blazed hemlock ridge at 16825, 8685; count seven paces off the mossy boulder." Beside it rattle three silver coins and an ink vial.',give:{gold:3,ink:1}}
+  ]
+ },
+ {
+  id:'stop-blazed-hemlock',size:'stop',kind:'Blazed bush clue',on:'bush',
+  name:'Twin-Blazed Hemlock',x:16825,z:8685,yaw:-2.54,r:8,
+  text:'Two deep axe-blazes shaped like ledger brackets scar a weathered hemlock stump beside a mossy granite boulder and a rusted tin box.',
+  props:[
+   {type:'stump',x:0,z:0,a:.2},
+   {type:'stones',x:-3,z:2,a:.6},
+   {type:'crates',x:2,z:1,a:-.3}
+  ],
+  finds:[
+   {id:'baron-clue-2',x:2,z:1,label:'Open the rusted ledger tin',text:'Inside lies a pencil scrap from the Baron’s clerk: "Too many timber cruisers on this ridge. Carried the heavy iron box north to the grey ballast cairn by the water at 15940, 4350." An iron wedge and four coins lie beneath.',give:{gold:4,wedge:1}}
+  ]
+ },
+ {
+  id:'stop-ballast-cairn',size:'stop',kind:'Shoreline ballast cairn',on:'shore',
+  name:'Paymaster’s Ballast Cairn',x:15940,z:4350,yaw:2.88,r:8,
+  text:'A neat pyramid of lake-worn ballast stones piled beside two rotted cedar boat-rollers just above the lapping shingle.',
+  props:[
+   {type:'stones',x:0,z:0,a:0},
+   {type:'woodpile',x:-3,z:2,a:.4},
+   {type:'barrels',x:3,z:-1,a:.1}
+  ],
+  finds:[
+   {id:'baron-clue-3',x:0,z:1,label:'Shift the cairn capstone',text:'Under the flat capstone sits an oilcloth dispatch: "Steamer spotted my smoke! Rowed straight north across the narrows to the low cedar shore of Goose Island at 13860, -1900. Hid the payroll box under flat slabs." A flask of oil and rye remain.',give:{oil:1,spirit:1}}
+  ]
+ },
+ {
+  id:'stop-goose-strongbox',size:'stop',kind:'Hidden payroll cache',on:'island',
+  name:'Goose Island Strongbox',x:13860,z:-1900,yaw:0,r:8,
+  text:'Half-buried beneath low cedar roots between two flat granite slabs rests an iron-banded paymaster’s strongbox, its brass lock rusted clean off.',
+  props:[
+   {type:'crates',x:0,z:0,a:.2},
+   {type:'stones',x:-2,z:-1,a:.5},
+   {type:'canoe',x:3,z:3,a:-.4}
+  ],
+  finds:[
+   {id:'baron-payroll',x:0,z:1,label:'Pry open the iron strongbox',text:'Inside the Baron’s lost strongbox gleam thirty-eight silver coins, two sealed bottles of cordial, an iron bar, and a crisp receipt proving Claybank’s cheese debt was paid twice over!',give:{gold:38,cordial:2,bar:1}}
+  ]
+ },
+ {
+  id:'stop-north-benchmark',size:'stop',kind:'Crown survey benchmark',on:'bush',
+  name:'Crown North Benchmark',x:23500,z:-16190,yaw:-3.12,r:8,
+  text:'A copper Crown survey bolt hammered flush into a high granite whaleback, ringed by three witness cairns and a weathered signal flag.',
+  props:[
+   {type:'stones',x:0,z:0,a:0},
+   {type:'flag',x:2,z:-2,a:0},
+   {type:'crates',x:-2,z:2,a:.3}
+  ],
+  finds:[
+   {id:'survey-clue-1',x:0,z:1,label:'Unscrew the copper message tube',text:'A damp parchment reads: "Meridian Station 14. Left the brass transit box west along the north road at the clay witness post (16605, -14425) during the September squall." Two brass tally-pins and charcoal sit inside.',give:{peg:2,charcoal:1}}
+  ]
+ },
+ {
+  id:'stop-clay-witness-post',size:'stop',kind:'Survey witness post',on:'road',
+  name:'Clay Witness Post',x:16605,z:-14425,yaw:3.09,r:8,
+  text:'A whitewashed cedar witness post deeply carved with Roman numeral XIV beside a sunken roadside boulder cairn.',
+  props:[
+   {type:'sign',x:0,z:0,a:-.1},
+   {type:'stones',x:2,z:1,a:.3},
+   {type:'stump',x:-3,z:1,a:0}
+  ],
+  finds:[
+   {id:'survey-clue-2',x:0,z:1,label:'Read the wired copper tag',text:'Scratched on a copper tag behind the post: "Creek washed over the road. Stashed the transit case two miles northwest under the dry spruce ledge above the bog at 13000, -16525." Spare tools and ink lie tucked at the base.',give:{tools:1,ink:1}}
+  ]
+ },
+ {
+  id:'stop-bog-transit-case',size:'stop',kind:'Lost survey cache',on:'bush',
+  name:'Lost Transit Case',x:13000,z:-16525,yaw:2.59,r:8,
+  text:'A leather-strapped mahogany instrument crate wedged bone-dry beneath a mossy boulder ledge overlooking the tamarack bog.',
+  props:[
+   {type:'crates',x:0,z:0,a:.15},
+   {type:'telescope',x:2,z:1,a:-.4},
+   {type:'stones',x:-2,z:-2,a:.2}
+  ],
+  finds:[
+   {id:'survey-cache',x:0,z:1,label:'Unbuckle the mahogany transit case',text:'Inside the velvet-lined case rest fine steel tools, a billet of nickel-steel, two brass survey pins, and a crisp Crown bounty voucher worth twenty-eight silver coins.',give:{gold:28,tools:1,nsteel:1,peg:2}}
+  ]
+ },
+ {
+  id:'stop-jam-pole-rack',size:'stop',kind:'River-drivers’ pole rack',on:'road',
+  name:'Red-Notch Pole Rack',x:25400,z:12720,yaw:2.47,r:8,
+  text:'A weathered cedar rack of snapped peavey handles and iron-shod jam-poles beside the river tote road, bearing a carved birch wager paddle.',
+  props:[
+   {type:'woodpile',x:0,z:0,a:.2},
+   {type:'sawhorse',x:3,z:1,a:-.2},
+   {type:'sign',x:-2,z:2,a:.1}
+  ],
+  finds:[
+   {id:'wager-clue-1',x:-2,z:2,label:'Read the carved wager paddle',text:'Benoit’s 1884 spring drive challenge reads: "No man dares cache a keg where the chute boils. Follow the shore northwest to Whirlpool Point (24510, 11410) and haul the tethered float." Good billets and a wedge sit below.',give:{wood:3,wedge:1}}
+  ]
+ },
+ {
+  id:'stop-whirlpool-keg',size:'stop',kind:'River-drivers’ marker keg',on:'shore',
+  name:'Whirlpool Marker Keg',x:24510,z:11410,yaw:2.09,r:8,
+  text:'A tarred oak keg chained fast to a bleached pine root just above the boiling eddy where the South River meets the bay.',
+  props:[
+   {type:'barrels',x:0,z:0,a:.1},
+   {type:'stump',x:-2,z:-1,a:0},
+   {type:'raft',x:3,z:3,a:-.3}
+  ],
+  finds:[
+   {id:'wager-clue-2',x:0,z:1,label:'Pull the waxed bung from the keg',text:'Inside the dry float sits a note wrapped in oiled canvas: "Too easy! Hauled the real pot inland up the birch crest to the double-notched wager stump at 20235, 12485. First man up takes the silver!" Two jugs of spruce beer and tallow remain.',give:{sprucebeer:2,cloth:1,grease:1}}
+  ]
+ },
+ {
+  id:'stop-wager-stump',size:'stop',kind:'River-drivers’ prize cache',on:'bush',
+  name:'The Wager Stump',x:20235,z:12485,yaw:-2.88,r:8,
+  text:'A colossal hollow white-pine stump cut with two deep vermilion axe-notches on a windy birch crest overlooking the river valley.',
+  props:[
+   {type:'stump',x:0,z:0,a:0},
+   {type:'barrels',x:2,z:2,a:.3},
+   {type:'crates',x:-2,z:1,a:-.2}
+  ],
+  finds:[
+   {id:'wager-pot',x:0,z:1,label:'Reach inside the hollow stump',text:'Wrapped in a river-driver’s red sash lie thirty-two silver coins from the untouched 1884 bet, two flasks of aged rye spirit, and a balanced throwing knife.',give:{gold:32,spirit:2,throwknife:1}}
+  ]
+ },
+ {
+  id:'stop-easel-rocks',size:'stop',kind:'Painter’s shore rocks',on:'shore',
+  name:'Vermilion Sketch Rocks',x:18625,z:5815,yaw:1.31,r:8,
+  text:'Flat red-granite ledges dotted with dried teardrops of cobalt blue and ochre where Julian Vance pitched his first easel before the crows found him.',
+  props:[
+   {type:'stones',x:0,z:0,a:.2},
+   {type:'bench',x:-2,z:1,a:.3},
+   {type:'crates',x:2,z:-1,a:-.1}
+  ],
+  finds:[
+   {id:'painter-clue-1',x:0,z:1,label:'Lift the weighted sketchbook page',text:'A torn page reads: "Curse that one-eyed crow! Watched him fly straight northeast across the open water toward the outer islet driftwood frame at 25690, -4080 with my silver palette knife!" Ink and linseed oil remain.',give:{ink:1,oil:1}}
+  ]
+ },
+ {
+  id:'stop-driftwood-frame',size:'stop',kind:'Driftwood stretcher islet',on:'island',
+  name:'Driftwood Stretcher Frame',x:25690,z:-4080,yaw:1.83,r:8,
+  text:'A bleached cedar canvas-stretcher washed high on the outer Manitou shingle beside a neat circle of bright pebbles and a chewed vermilion paint cap.',
+  props:[
+   {type:'woodpile',x:0,z:0,a:.4},
+   {type:'stones',x:2,z:2,a:0},
+   {type:'canoe',x:-3,z:2,a:-.2}
+  ],
+  finds:[
+   {id:'painter-clue-2',x:1,z:1,label:'Examine the chewed paint cap',text:'A bright trail of red vermilion smudges points off the driftwood straight back southwest toward the rocky cedar point east of Durrell at 20020, 7095! Clean primed canvas and a garnet pebble sit beside it.',give:{cloth:2,garnet:1}}
+  ]
+ },
+ {
+  id:'stop-crows-hoard',size:'stop',kind:'Crow’s shiny hoard',on:'shore',
+  name:'The Crow’s Hoard',x:20020,z:7095,yaw:0.79,r:8,
+  text:'A storm-split hollow cedar stub glittering with brass buttons, tin bottle caps, and every shiny trifle pilfered from the eastern shore camps.',
+  props:[
+   {type:'stump',x:0,z:0,a:.1},
+   {type:'stones',x:-2,z:2,a:.3},
+   {type:'lantern',x:2,z:1,a:0}
+  ],
+  finds:[
+   {id:'crows-stash',x:0,z:1,label:'Empty the crow’s glittering hollow',text:'Tangled in cedar bark and black feathers sit twenty-six pilfered coins, two stoppered vials of pigment ink, fresh linseed oil, and an unopened tonic bottle.',give:{gold:26,ink:2,oil:2,tonic:1}}
+  ]
+ },
+ {
+  id:'stop-steamer-boiler',size:'stop',kind:'Beached boiler hulk',on:'shore',
+  name:'Beached Steamer Boiler',x:10595,z:5180,yaw:3.67,r:8,
+  text:'The riveted iron drum of the old tug Nipissing Queen, dragged onto the sand after blowing a flue in 1881 and now used by passing boatmen as a windproof fire-box.',
+  props:[
+   {type:'kettle',x:0,z:0,a:0},
+   {type:'fire',x:1,z:2,a:0},
+   {type:'woodpile',x:-3,z:1,a:.3}
+  ],
+  finds:[
+   {id:'boiler-iron',x:0,z:1,label:'Salvage iron flue bars',text:'Stacked inside the dry ash-box sit two straight wrought-iron grate bars and two sacks of clean charcoal left by passing boatmen.',give:{bar:2,charcoal:2}}
+  ]
+ },
+ {
+  id:'stop-capstan-point',size:'stop',kind:'Timber warping capstan',on:'shore',
+  name:'Warping Capstan Point',x:22620,z:9555,yaw:4.19,r:8,
+  text:'A heavy oak capstan bolted straight into lakeshore granite where log-raft crews once walked horse teams in circles to haul stranded booms off the lee reef.',
+  props:[
+   {type:'stump',x:0,z:0,a:0},
+   {type:'woodpile',x:-3,z:-1,a:.2},
+   {type:'barrels',x:3,z:2,a:-.3}
+  ],
+  finds:[
+   {id:'capstan-grease',x:2,z:2,label:'Check the capstan grease bucket',text:'Beside four dry seasoned oak capstan bars sits a lidded bucket of axle grease used on the iron spindle.',give:{wood:4,grease:1}}
+  ]
+ },
+ {
+  id:'stop-smoked-bell',size:'stop',kind:'Reef fog-bell post',on:'island',
+  name:'The Fog-Bell Rock',x:8238,z:2810,yaw:0.79,r:8,
+  text:'A low granite reef off Frank’s Bay topped by a soot-blackened signal post, an iron fire-basket, and stacked pitchwood faggots kept for lost night skiffs.',
+  props:[
+   {type:'lantern',x:0,z:0,a:0},
+   {type:'fire',x:2,z:1,a:0},
+   {type:'woodpile',x:-3,z:1,a:.2}
+  ],
+  finds:[
+   {id:'fog-oil',x:-1,z:1,label:'Open the waterproof lamp chest',text:'Kept dry beneath a cedar shingle lid are two tins of clean lamp oil and two bags of dry signal charcoal.',give:{oil:2,charcoal:2}}
+  ]
+ },
+ {
+  id:'stop-ballast-beach',size:'stop',kind:'Jettisoned limestone spit',on:'island',
+  name:'Limestone Ballast Spit',x:13205,z:-5555,yaw:1.31,r:8,
+  text:'A crescent island shingle paved bright white with squared limestone blocks jettisoned by a listing Manitou scow during the October gale of 1883.',
+  props:[
+   {type:'stones',x:0,z:0,a:.2},
+   {type:'stones',x:3,z:2,a:-.4},
+   {type:'barrels',x:-3,z:1,a:0}
+  ],
+  finds:[
+   {id:'ballast-blocks',x:1,z:1,label:'Gather squared limestone blocks',text:'Four clean hand-sized quarry blocks and two iron deck-pins lie piled high above the spray line.',give:{stone:4,peg:2}}
+  ]
+ },
+ {
+  id:'stop-manitou-kiln-rim',size:'stop',kind:'Ruined trial lime-pit',on:'island',
+  name:'Collapsed Lime Pit',x:25315,z:-4045,yaw:4.19,r:8,
+  text:'The overgrown stone ring of an earlier 1870s trial lime-kiln on Manitou’s eastern shoulder, sweet with wild white clover and old forged iron pokers.',
+  props:[
+   {type:'stones',x:0,z:0,a:0},
+   {type:'woodpile',x:3,z:-1,a:.3},
+   {type:'crates',x:-3,z:2,a:.1}
+  ],
+  finds:[
+   {id:'kiln-poker',x:-2,z:2,label:'Pull iron bar from the ash rim',text:'Wedged between collapsed quarry stones are three dressed limestone slabs and a straight wrought-iron kiln poker.',give:{stone:3,bar:1}}
+  ]
+ },
+ {
+  id:'stop-canoe-rollers',size:'stop',kind:'Portage landing rollers',on:'shore',
+  name:'Cedar Canoe Rollers',x:17465,z:4675,yaw:2.88,r:8,
+  text:'Six bark-peeled cedar logs pegged parallel up a clean sand landing so freight canoes can be rolled out of the chop without bruising their birchbark.',
+  props:[
+   {type:'woodpile',x:0,z:0,a:.1},
+   {type:'canoe',x:3,z:2,a:-.2},
+   {type:'fire',x:-3,z:1,a:0}
+  ],
+  finds:[
+   {id:'pitch-pots',x:2,z:1,label:'Collect spare canoe pitch',text:'Left on a flat stone beside the rollers sit two cakes of strained spruce-gum canoe pitch and three dry cedar repair slats.',give:{gum:2,wood:3}}
+  ]
+ },
+ {
+  id:'stop-buoy-graveyard',size:'stop',kind:'Storm-washed spar buoys',on:'shore',
+  name:'The Buoy Graveyard',x:15595,z:4110,yaw:1.05,r:8,
+  text:'A crooked heap of storm-broken cedar channel buoys, faded red marker flags, and rusted anchor links tossed high above the autumn wrack line.',
+  props:[
+   {type:'flag',x:0,z:0,a:.2},
+   {type:'woodpile',x:-3,z:1,a:-.3},
+   {type:'barrels',x:3,z:1,a:.4}
+  ],
+  finds:[
+   {id:'buoy-canvas',x:0,z:1,label:'Salvage canvas flags and iron',text:'Cut free from the broken spars are two sturdy lengths of red signal cloth, an iron counterweight bar, and sound dry cedar.',give:{cloth:2,bar:1,wood:2}}
+  ]
+ },
+ {
+  id:'stop-alligator-winch',size:'stop',kind:'Steam alligator haul-out',on:'shore',
+  name:'Alligator Winch Landing',x:25575,z:12650,yaw:2.36,r:8,
+  text:'Deep twin wire-cable grooves polished into lakeside granite where a steam alligator boat winched itself overland between timber bays.',
+  props:[
+   {type:'stump',x:0,z:0,a:0},
+   {type:'crates',x:3,z:1,a:-.2},
+   {type:'barrels',x:-3,z:1,a:.2}
+  ],
+  finds:[
+   {id:'winch-box',x:3,z:1,label:'Open the deckhand’s wrench box',text:'Tucked behind the anchor stump sits a wooden box holding two tins of heavy cable grease and a forged iron wrench set.',give:{grease:2,tools:1}}
+  ]
+ },
+ {
+  id:'stop-picnic-island',size:'stop',kind:'Shaded picnic islet',on:'island',
+  name:'Sunday Picnic Point',x:13565,z:4270,yaw:0.79,r:8,
+  text:'A mossy cedar islet near Callander Bay with a weathered plank table, a blackened tin tea-kettle, and lovers’ initials carved into the bench.',
+  props:[
+   {type:'table',x:0,z:0,a:.1},
+   {type:'bench',x:0,z:2,a:.1},
+   {type:'fire',x:-3,z:1,a:0}
+  ],
+  finds:[
+   {id:'picnic-basket',x:0,z:1,label:'Peek inside the wicker hamper',text:'Left snug beneath an oilcloth cover on the table are two sweet bannocks, a punnet of wild berries, and a cool bottle of spruce beer.',give:{bannock:2,berries:2,sprucebeer:1}}
+  ]
+ },
+ {
+  id:'stop-fish-weigh-beam',size:'stop',kind:'Lakeshore weigh-beam',on:'shore',
+  name:'Sturgeon Weigh-Beam',x:11100,z:4880,yaw:5.5,r:8,
+  text:'A stout cedar balance beam rigged with notched iron counterweight stones where lake buyers weigh hundred-pound sturgeon straight off the pointer-boats.',
+  props:[
+   {type:'fishrack',x:0,z:0,a:0},
+   {type:'barrels',x:3,z:1,a:.2},
+   {type:'stones',x:-3,z:1,a:-.3}
+  ],
+  finds:[
+   {id:'weigh-catch',x:0,z:1,label:'Check the cold ice-barrel',text:'Packed in damp cedar shavings inside the side barrel lie three firm lake fish and a strip of alder-smoked sturgeon.',give:{fish:3,spitfish:1}}
+  ]
+ },
+ {
+  id:'stop-net-barking-kettle',size:'stop',kind:'Net-tanning cauldron',on:'shore',
+  name:'Net-Barking Kettle',x:11880,z:4855,yaw:2.09,r:8,
+  text:'A massive cast-iron cauldron set on fieldstones, stained deep mahogany from boiling hemlock-bark tan-liquor to keep cotton gill-nets from rotting.',
+  props:[
+   {type:'kettle',x:0,z:0,a:0},
+   {type:'nets',x:3,z:2,a:-.3},
+   {type:'woodpile',x:-3,z:1,a:.2}
+  ],
+  finds:[
+   {id:'tan-bark',x:-2,z:1,label:'Gather peeled hemlock bark',text:'Neatly bundled beside the cold cauldron are two dry stacks of hemlock bark and two rolls of sturdy cotton mending twine.',give:{hemlock:2,cloth:2}}
+  ]
+ },
+ {
+  id:'stop-skiff-ribs',size:'stop',kind:'Half-built skiff stocks',on:'island',
+  name:'Cedar Skiff Ribs',x:9180,z:4820,yaw:3.4,r:8,
+  text:'The graceful white-cedar skeleton of an unfinished eighteen-foot skiff perched high on wooden stocks atop a breezy island knoll, smelling faintly of resin.',
+  props:[
+   {type:'rowboat',x:0,z:0,a:.2},
+   {type:'sawhorse',x:-3,z:2,a:.4},
+   {type:'woodpile',x:3,z:-1,a:-.2}
+  ],
+  finds:[
+   {id:'skiff-pegs',x:-2,z:2,label:'Collect boatbuilder’s trimmings',text:'Left in a canvas apron over the sawhorse are two cakes of spruce gum, two copper-tipped cedar pegs, and three straight planking strips.',give:{wood:3,gum:2,peg:2}}
+  ]
+ },
+ {
+  id:'stop-clay-drain-tile',size:'stop',kind:'Ditcher’s tile stack',on:'bush',
+  name:'Stacked Drain Tiles',x:9425,z:-15330,yaw:-1.71,r:8,
+  text:'Four neat rows of red Claybank terracotta drain tiles hauled to the edge of a cedar swale and abandoned when the ditcher snapped his spade.',
+  props:[
+   {type:'crates',x:0,z:0,a:.1},
+   {type:'stones',x:3,z:1,a:-.2},
+   {type:'cart',x:-3,z:2,a:.3}
+  ],
+  finds:[
+   {id:'ditcher-tools',x:-2,z:2,label:'Check the abandoned handcart',text:'Under the burlap cover on the handcart sit three dressed tiles of kiln-fired stone and a serviceable iron ditching tool.',give:{stone:3,tools:1}}
+  ]
+ },
+ {
+  id:'stop-bear-clawed-cedar',size:'stop',kind:'Bear-clawed honey tree',on:'bush',
+  name:'Bear-Clawed Cedar',x:11660,z:7390,yaw:1.52,r:8,
+  text:'A towering hollow red cedar raked eight feet up with fresh black-bear claw marks above a torn wild honey cavity still humming with stray bees.',
+  props:[
+   {type:'stump',x:0,z:0,a:0},
+   {type:'stones',x:2,z:2,a:.4},
+   {type:'woodpile',x:-3,z:1,a:-.2}
+  ],
+  finds:[
+   {id:'wild-comb',x:0,z:1,label:'Scoop untouched honeycomb',text:'Deep inside the narrow upper crack sit two clean cakes of wild sugar comb, bright bush berries, and a lump of clear cedar gum.',give:{berries:2,sugar:2,gum:1}}
+  ]
+ },
+ {
+  id:'stop-sleigh-runners',size:'stop',kind:'Parked timber sleigh',on:'bush',
+  name:'Winter Sleigh Runners',x:18965,z:-16025,yaw:2.92,r:8,
+  text:'A pair of nine-foot iron-shod winter logging runners propped off the damp moss on birch skids, oiled and waiting patiently for December snow.',
+  props:[
+   {type:'sledge',x:0,z:0,a:.1},
+   {type:'woodpile',x:3,z:2,a:-.2},
+   {type:'barrels',x:-3,z:1,a:.3}
+  ],
+  finds:[
+   {id:'sleigh-shoe',x:-2,z:1,label:'Inspect the runner grease tub',text:'Beside the propped sledge sit a spare iron shoe bar, a pot of runner grease, and three seasoned ash cross-bars.',give:{wood:3,bar:1,grease:1}}
+  ]
+ },
+ {
+  id:'stop-charcoal-mound',size:'stop',kind:'Hardwood charcoal pit',on:'bush',
+  name:'Smouldering Charcoal Pit',x:15640,z:11615,yaw:-1.73,r:8,
+  text:'A turf-capped hardwood charcoal burner’s mound still breathing thin blue wisps of sweet maple smoke for the smithies down by the bay.',
+  props:[
+   {type:'fire',x:0,z:0,a:0},
+   {type:'woodpile',x:-3,z:2,a:.2},
+   {type:'barrels',x:3,z:-1,a:-.1}
+  ],
+  finds:[
+   {id:'charcoal-sacks',x:3,z:0,label:'Take cooled charcoal sacks',text:'Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.',give:{charcoal:4,wood:2}}
+  ]
+ },
+ {
+  id:'stop-abandoned-bee-yard',size:'stop',kind:'Woodland apiary',on:'bush',
+  name:'Cedar Bee-Yard',x:11790,z:-15395,yaw:-0.25,r:8,
+  text:'Three weathered whitewashed beehives set in a sunny raspberry clearing where wild clover blooms knee-high beside an old cedar windbreak.',
+  props:[
+   {type:'beehives',x:0,z:0,a:0},
+   {type:'fence',x:-3,z:-2,a:.2},
+   {type:'bench',x:3,z:2,a:-.3}
+  ],
+  finds:[
+   {id:'apiary-wax',x:0,z:1,label:'Lift the spare honey super',text:'Inside the clean top super sit three jars of golden clover honey-sugar and a tin of beeswax healing salve.',give:{sugar:3,salve:1}}
+  ]
+ },
+ {
+  id:'stop-wolf-snare-post',size:'stop',kind:'Bounty trapper’s post',on:'bush',
+  name:'Bounty Snare Post',x:11765,z:11190,yaw:-1.43,r:8,
+  text:'A notched tamarack trail post hung with coiled wire snares and a rain-faded tin notice advertising the five-dollar Ontario wolf bounty.',
+  props:[
+   {type:'sign',x:0,z:0,a:0},
+   {type:'trap',x:2,z:2,a:.4},
+   {type:'hides',x:-3,z:1,a:-.2}
+  ],
+  finds:[
+   {id:'bounty-snares',x:2,z:1,label:'Untie spare snare coils',text:'Hanging dry beneath the bounty notice are two coiled steel wire snares and a cured brush-wolf pelt.',give:{snare:2,pelt:1}}
+  ]
+ },
+ {
+  id:'stop-corduroy-sink',size:'stop',kind:'Sunken muskeg corduroy',on:'bush',
+  name:'Sunken Corduroy Causeway',x:15200,z:14910,yaw:2.16,r:8,
+  text:'An old logging-road corduroy of peeled cedar poles half-swallowed by black tamarack bog, with a lashed supply box resting high on a dry stump.',
+  props:[
+   {type:'woodpile',x:0,z:0,a:.1},
+   {type:'stump',x:3,z:1,a:0},
+   {type:'crates',x:3,z:2,a:-.2}
+  ],
+  finds:[
+   {id:'bog-supply',x:3,z:2,label:'Unlash the stump supply box',text:'Kept well clear of the muskeg sit two waxed twists of beef pemmican, a tin of lamp oil, and a hardwood wedge.',give:{pemmican:2,oil:1,wedge:1}}
+  ]
+ },
+ {
+  id:'stop-sawyers-lunch-rock',size:'stop',kind:'Loggers’ noon rock',on:'bush',
+  name:'Sawyers’ Tea Rock',x:15200,z:-16825,yaw:-2.45,r:8,
+  text:'A flat sun-warmed granite boulder ringed by three sawn pine stools and a soot-blackened tin tea-pail hung from an iron branch hook.',
+  props:[
+   {type:'stones',x:0,z:0,a:0},
+   {type:'fire',x:2,z:2,a:0},
+   {type:'kettle',x:2,z:1,a:0}
+  ],
+  finds:[
+   {id:'lunch-tin',x:0,z:1,label:'Check the tin lunch-box',text:'Weighted down with a pebble against camp-robber jays are two fresh bannocks, two bundles of willow tea, and an oatcake.',give:{bannock:2,willowtea:2,oatcakes:1}}
+  ]
+ },
+ {
+  id:'stop-split-rail-corner',size:'stop',kind:'Old claim fence corner',on:'bush',
+  name:'Boundary Rail Corner',x:24415,z:-11700,yaw:3.09,r:8,
+  text:'A lonely zig-zag corner of hand-split cedar rails marking a forgotten 1879 homestead claim, now waist-high in chokecherry and blooming yarrow.',
+  props:[
+   {type:'fence',x:0,z:0,a:.2},
+   {type:'fence',x:2,z:2,a:1.7},
+   {type:'stump',x:-3,z:1,a:0}
+  ],
+  finds:[
+   {id:'fence-herbs',x:0,z:1,label:'Gather berries and yarrow',text:'Growing thick in the sunny fence angle are ripe wild berries, two bunches of flowering yarrow, and sound cedar rails.',give:{berries:2,yarrow:2,wood:2}}
+  ]
+ },
+ {
+  id:'stop-herbalist-rack',size:'stop',kind:'Root-digger’s drying rack',on:'bush',
+  name:'Root-Digger’s Drying Rack',x:9845,z:13025,yaw:3.02,r:8,
+  text:'A tidy lashed spruce frame tucked in a dry pine draw, hung with fragrant bunches of wild yarrow, juniper tips, and stripped willow bark.',
+  props:[
+   {type:'fishrack',x:0,z:0,a:0},
+   {type:'crates',x:-3,z:1,a:.3},
+   {type:'fire',x:3,z:2,a:0}
+  ],
+  finds:[
+   {id:'dried-herbs',x:0,z:1,label:'Take cured herb bundles',text:'Tied neatly with cedar bast are two bundles each of dried yarrow, bitter willow bark, and crushed juniper berries.',give:{yarrow:2,willow:2,juniper:2}}
+  ]
+ },
+ {
+  id:'stop-deadfall-trigger',size:'stop',kind:'Unset marten deadfall',on:'bush',
+  name:'Old Marten Deadfall',x:13225,z:13520,yaw:-0.21,r:8,
+  text:'A clever figure-four cedar-log deadfall trap propped safely under a low spruce bough, left unbaited for the summer with spare snare twine.',
+  props:[
+   {type:'trap',x:0,z:0,a:.2},
+   {type:'woodpile',x:-3,z:1,a:.4},
+   {type:'stump',x:3,z:-1,a:0}
+  ],
+  finds:[
+   {id:'trap-kit',x:0,z:1,label:'Collect spare trap triggers',text:'Carved and waxed in a bark pouch beside the log are a ready deadfall trigger set, a snare wire, and dried venison bait.',give:{deadfall:1,snare:1,meat:1}}
+  ]
+ },
+ {
+  id:'stop-granite-lookout',size:'stop',kind:'Fire-rangers’ summit knob',on:'bush',
+  name:'Fire-Rangers’ Granite Knob',x:24060,z:-15190,yaw:1.52,r:8,
+  text:'A bare granite summit ninety metres above Lake Nipissing with a bolted sighting tripod, a weathered spyglass stand, and a tin fire-log box.',
+  props:[
+   {type:'telescope',x:0,z:0,a:.3},
+   {type:'stones',x:-2,z:2,a:0},
+   {type:'flag',x:3,z:-1,a:0}
+  ],
+  finds:[
+   {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
+  ]
+ },
+ {
+  id:'stop-cordwood-tally',size:'stop',kind:'Roadside cordwood stack',on:'road',
+  name:'Cordwood Tally Post',x:8353,z:-14325,yaw:0,r:8,
+  text:'Two squared four-foot cordwood stacks beside the Salt-Rook bush road, chalked with a homesteader’s tally marks and an honest-man’s tin box.',
+  props:[
+   {type:'woodpile',x:-2,z:0,a:0},
+   {type:'woodpile',x:2,z:0,a:0},
+   {type:'sign',x:0,z:2,a:0}
+  ],
+  finds:[
+   {id:'cordwood-box',x:0,z:2,label:'Check the tally post box',text:'Beside four split seasoned hardwood billets sit four stray silver coins left by an honest teamster for extra kindling.',give:{wood:4,gold:4}}
+  ]
+ },
+ {
+  id:'stop-cheese-box-stack',size:'stop',kind:'Creamery roadside stand',on:'road',
+  name:'Cheese-Box Drop',x:12800,z:-14215,yaw:0,r:8,
+  text:'A roadside staging platform of empty bent-elm cheese boxes waiting for the Claybank creamery dray, smelling warmly of cheddar and clean oat straw.',
+  props:[
+   {type:'crates',x:0,z:0,a:.1},
+   {type:'barrels',x:3,z:1,a:-.2},
+   {type:'bench',x:-3,z:1,a:.1}
+  ],
+  finds:[
+   {id:'dray-parcel',x:0,z:1,label:'Inspect the wrapped dray parcel',text:'Tucked inside a spare cheese hoop are two crisp oatcakes, a small bannock, and a clean yard of unbleached cheesecloth.',give:{oatcakes:2,bannock:1,cloth:1}}
+  ]
+ },
+ {
+  id:'stop-mileage-stone',size:'stop',kind:'Chiseled granite milepost',on:'road',
+  name:'Callander Road Milepost',x:22500,z:10200,yaw:-0.66,r:8,
+  text:'A chiseled grey granite milepost reading BOOMHEAD 4 M / CALLANDER 9 M, paired with a cedar bench where winter mail-carriers unstrap their packs.',
+  props:[
+   {type:'stones',x:0,z:0,a:0},
+   {type:'bench',x:3,z:1,a:-.2},
+   {type:'sign',x:-2,z:1,a:.1}
+  ],
+  finds:[
+   {id:'carrier-pouch',x:3,z:1,label:'Check beneath the cedar bench',text:'Left behind by a hurried mail courier sit a packet of willow tea, a stick of trail pemmican, and a half-bottle of lantern oil.',give:{willowtea:1,pemmican:1,oil:1}}
+  ]
+ },
+ {
+  id:'stop-cedar-salt-lick',size:'stop',kind:'Roadside ox salt-lick',on:'road',
+  name:'Cedar Salt-Lick Box',x:14750,z:5240,yaw:0,r:8,
+  text:'A shingled cedar salt-lick box nailed between two road-edge birches for passing oxen and deer, licked smooth as polished marble over twenty summers.',
+  props:[
+   {type:'trough',x:0,z:0,a:0},
+   {type:'hitch',x:3,z:1,a:0},
+   {type:'stones',x:-3,z:1,a:.3}
+  ],
+  finds:[
+   {id:'lick-bundle',x:2,z:1,label:'Check the teamster’s hitch-bag',text:'Hanging from the hitch-post peg is a dry canvas nosebag holding salted game meat, a folded deer hide, and a soothing poultice.',give:{meat:1,hide:1,poultice:1}}
+  ]
+ },
+ {
+  id:'stop-mail-box-tree',size:'stop',kind:'Roadside post-box pine',on:'road',
+  name:'The Mail-Box Pine',x:25050,z:-13425,yaw:-0.5,r:8,
+  text:'A weathered tin post-box bolted five feet up a towering roadside red pine where north-shore trappers drop stamped letters for the passing rail courier.',
+  props:[
+   {type:'sign',x:0,z:0,a:.1},
+   {type:'stump',x:2,z:2,a:0},
+   {type:'crates',x:-2,z:1,a:-.2}
+  ],
+  finds:[
+   {id:'post-box',x:0,z:1,label:'Open the tin mail-box',text:'Inside sits a small inkwell for trappers without pens, a clean cloth envelope wrap, and five coins left to cover postage east.',give:{ink:1,cloth:1,gold:5}}
+  ]
+ },
+ {
+  id:'stop-broken-hayrake',size:'stop',kind:'Abandoned roadside hayrake',on:'road',
+  name:'Broken Wooden Hayrake',x:11325,z:-13955,yaw:2.85,r:8,
+  text:'An upturned horse-drawn dump-rake resting on the grassy verge after snapping three iron teeth, its wooden seat box still latched tight.',
+  props:[
+   {type:'cart',x:0,z:0,a:.3},
+   {type:'woodpile',x:3,z:1,a:-.2},
+   {type:'fence',x:-3,z:1,a:.1}
+  ],
+  finds:[
+   {id:'rake-seat',x:0,z:1,label:'Open the hayrake seat box',text:'Inside the seat box sit two tins of harness grease, a spare wrought-iron tine bar, and a roll of tough harness leather.',give:{bar:1,grease:2,leather:1}}
+  ]
+ },
+ {
+  id:'stop-log-scale-stump',size:'stop',kind:'Timber scaler’s test stump',on:'road',
+  name:'The Scaler’s Stump',x:19300,z:7425,yaw:-0.59,r:8,
+  text:'A broad flat white-pine stump painted with concentric board-foot rings where timber scalers check their brass measuring rules before walking into the bush.',
+  props:[
+   {type:'stump',x:0,z:0,a:0},
+   {type:'sawhorse',x:3,z:1,a:-.3},
+   {type:'woodpile',x:-3,z:1,a:.2}
+  ],
+  finds:[
+   {id:'scaler-pegs',x:0,z:1,label:'Gather brass tally pegs',text:'Driven loosely into the sapwood ring are two brass tally pegs alongside a seasoned ironwood wedge and dry pine blocks.',give:{wood:2,peg:2,wedge:1}}
+  ]
+ },
+ {
+  id:'stop-ferry-bell-post',size:'stop',kind:'Shore-turnoff signal bell',on:'road',
+  name:'Goose-Bay Bell Post',x:17120,z:5375,yaw:-1.1,r:8,
+  text:'A white-painted cedar post at the lake turnoff hung with an iron triangle and striker, rung by travellers wanting a skiff rowed over from the cove camps.',
+  props:[
+   {type:'sign',x:0,z:0,a:0},
+   {type:'lantern',x:2,z:1,a:0},
+   {type:'bench',x:-2,z:1,a:.2}
+  ],
+  finds:[
+   {id:'bell-post-tin',x:2,z:1,label:'Check the signal lantern tin',text:'Tucked beneath the signal lantern sit a spare oil flask, a pocket dram of warming spirit, and three coins left for the boatman.',give:{oil:1,spirit:1,gold:3}}
+  ]
+ }
+]
+
+export default [...villages,...clusters,...camps,...stops]
