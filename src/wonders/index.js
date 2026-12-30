@@ -46,6 +46,28 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
+// Leave room to walk between the four voices. The first, third, fifth
+// and last boxes stand at the four taps marked out by the beekeeper.
+registerProp('tuned-hives',({site:s,b,ground},pr)=>{
+ const rows=s.settle.props.filter(p=>p.custom==='tuned-hives'),i=rows.indexOf(pr)
+ const paint=[0x935330,0x59745f,0x315675,0x96392a][i]
+ const next=rows[i+1]||pr,n=[2,2,6,1][i]
+ for(let j=0;j<n;j++){
+  const x=pr.x+(next.x-pr.x)*j/n,z=pr.z+(next.z-pr.z)*j/n
+  const m=b.at(x,ground(x,z),z,pr.a)
+  for(const u of [-.25,.25])m.box('plain',0x604531,u,-.16,0,.09,.46,.5)
+  m.box('plain',paint,0,.24,.06,.76,.07,.84)
+  for(let k=0;k<3;k++){
+   const y=.31+k*.25
+   m.box('plain',0xf3ecd0,0,y,0,.68,.246,.68)
+   m.box('plain',0x7c5732,0,y+.15,.34,.17,.033,.03)
+  }
+  m.box('plain',0x2e211d,0,.31,.342,.44,.045,.02)
+  m.box('plain',paint,0,1.05,0,.8,.075,.8)
+  m.box('plain',0xf5ebcd,0,1.125,0,.73,.038,.73)
+  if(!j)m.round('brass',0xeeb651,0,1.16,0,.095,.085,.052)
+ }
+})
 registerProp('lifting-bar',(kit,pr)=>{
  const {b,site:s,ground}=kit,[end,z]=pr.to,w=end-pr.x,y=ground(pr.x,z)+1.1
  const cedar=0x914827,cream=0xffe1a4,iron=0x323337

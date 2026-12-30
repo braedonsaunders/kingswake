@@ -239,6 +239,7 @@ export function planWonders(s){
  const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
+  if(s.id==='the-tuned-hives'&&pr.type==='beehives'&&!pr.custom)pr.custom='tuned-hives'
   if(pr.custom==='doors')for(const [i,o] of doors.entries()){
    const p={...from(pr,o.x,o.z),a:(pr.a||0)+o.a}
    s.solids.push({...p,w:1.38,d:.2,y:0,top:2.5,_prop:pr})
