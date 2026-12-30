@@ -45,29 +45,37 @@ function drift(name,fly,colour,cells,diameter,coverage){
 }
 
 export function bowMist(u){
- const {airflow,plumes,jets,breaks,pointScale,radiance,day,storm}=inputs(u,'airflow plumes jets breaks pointScale radiance day storm')
+ const {airflow,plumes,jets,breaks,pointScale,radiance,day,storm,turbulence}=inputs(u,'airflow plumes jets breaks pointScale radiance day storm turbulence')
  const opacity=varyingProperty('float')
  const seed=attribute('seed','vec3'),jet=attribute('jet','vec2'),shine=varyingProperty('float')
+ const fleck=varyingProperty('vec3')
  const id=instanceIndex.div(u.plumeSize).toUint()
  const fly=time=>{
   const ship=plumes.element(id),size=jets.element(id),impact=breaks.element(id)
   const slam=impact.z,head=slam.mul(impact.w)
   const side=step(.5,seed.x).mul(2).sub(1).toVar()
-  const mist=step(.827,jet.x).toVar()
+  const mist=step(.78,jet.x).toVar()
+  const fan=mist.mul(smoothstep(.14,.75,slam)).toVar()
+  fleck.assign(vec3(seed.xy,fan))
+  const scale=smoothstep(.7,4.5,size.y)
   const power=size.z.mul(.74).add(slam.mul(.93)).toVar()
   // Keep the frequency fixed for each droplet. Changing its frequency
   // with every impact would also change its age by time * deltaRate.
-  const v=add(1.04,mul(2.75,seed.z)).add(mist.mul(.41),step(.55,jet.y).mul(3.45)).toVar()
+  const spray=seed.z.mul(2.2).add(2.55,scale.mul(4.7))
+  const v=mix(add(1.04,mul(2.75,seed.z),step(.55,jet.y).mul(3.45)),spray,mist).toVar()
   const rate=ceil(div(256 * 4.905,v)).div(256).toVar()
   const t=fract(seed.y.add(time.mul(rate))).toVar()
   const age=t.div(rate).toVar()
-  const high=step(.55,jet.y)
+  const high=max(mist,step(.55,jet.y))
   const h=v.mul(age).sub(mul(4.905,age).mul(age)).mul(add(.44,mul(.41,power))).toVar()
-  const aft=add(.057,mul(.34,jet.y)).toVar()
+  // A stem first sends a fan sideways. If it drifts aft at hull
+  // speed from the start it is already behind the oars at its peak.
+  const aft=mix(add(.057,mul(.34,jet.y)),jet.y.mul(.16).add(.035),mist).toVar()
   const normal=vec2(ship.w.negate(),ship.z).mul(side).toVar()
   const width=size.y.mul(add(.074,mul(1.1,sqrt(aft))).add(mul(.43,aft))).toVar()
-  const back=size.w.min(17).mul(.68).add(1,head.mul(3.6)),out=jet.x.mul(3.72).add(.72).mul(power)
-  const bend=high.mul(head,rate,1.28),gust=airflow.xy.mul(airflow.z,add(.43,mul(1.54,mist)))
+  const back=mix(size.w.min(17).mul(.68).add(1,head.mul(3.6)),size.w.mul(.18).add(.35),mist)
+  const out=mix(jet.x.mul(3.72).add(.72),seed.z.mul(1.24).add(.61,scale.mul(2.4)),mist).mul(power)
+  const bend=high.mul(head,rate,1.28,mist.oneMinus()),gust=airflow.xy.mul(airflow.z,add(.43,mul(.36,mist)))
   const xz=ship.xy.add(ship.zw.mul(size.x.mul(aft.oneMinus()).sub(age.mul(back)))).toVar()
   xz.addAssign(normal.mul(width.add(age.mul(out)),bend.mul(age).oneMinus()))
   xz.addAssign(gust.mul(age,age))
@@ -81,18 +89,26 @@ export function bowMist(u){
   const view=mat3(cameraViewMatrix).mul(vec3(speed.x,up,speed.y))
   const depth=max(.5,eye.z.negate()),line=view.xy.add(eye.xy.mul(view.z.div(depth)))
   const along=normalize(line.add(vec2(.0001))),across=vec2(along.y.negate(),along.x)
-  const thin=clamp(seed.z.mul(4).add(2).div(depth),.88,1.8).mul(pointScale)
+  // Project a tuft in metres, so it remains readable from the side.
+  // Keep individual drops clear and narrow as they reach the eye.
+  const tuft=screenSize.y.mul(cameraProjectionMatrix[1][1],scale.mul(.37).add(.105),seed.y.mul(.83).add(.55)).div(depth)
+  const widthPx=tuft.min(32).mul(fan)
+  const thin=clamp(seed.z.mul(4).add(2).div(depth),.88,1.8).mul(pointScale).add(widthPx.mul(.48))
   const reach=clamp(length(line).mul(4).div(depth),1,13).mul(pointScale)
-  const streak=across.mul(positionGeometry.x,thin).add(along.mul(positionGeometry.y,thin.add(reach)))
+  const streak=across.mul(positionGeometry.x,thin).add(along.mul(positionGeometry.y,thin.add(reach,widthPx.mul(.85))))
   eye.xy.addAssign(streak.mul(depth,2).div(screenSize.y.mul(cameraProjectionMatrix[1][1])))
-  opacity.assign(sin(mul(3.14159,t)).mul(power,mix(1,slam,high),mix(add(.12,mul(.13,jet.x)),.065,mist),smoothstep(.32,1.3,depth)).min(.28))
+  opacity.assign(sin(mul(3.14159,t)).mul(power,mix(1,slam,high),mix(add(.12,mul(.13,jet.x)),.34,mist),smoothstep(.32,1.3,depth)).min(.44))
   shine.assign(mist.oneMinus().mul(seed.z,seed.z))
   return eye
  }
  const paint=Fn(()=>{
   const uv=corner.sub(.5).mul(vec2(1,.88)).toVar()
   const fade=sub(1,smoothstep(0,.236,dot(uv,uv))).toVar()
-  const c=vec3(.55,.81,.83).mul(add(.12,mul(.88,day))).mul(sub(1,mul(.44,storm))).add(radiance.mul(add(.32,shine.mul(.54)))).toVar()
+  If(fleck.z.greaterThan(.01),()=>{
+   const grain=turbulence.sample(fleck.xy.add(uv.mul(vec2(.17,.09)))).level(0)
+   fade.mulAssign(smoothstep(.29,.71,grain.r.mul(.7).add(grain.b.mul(.3))).mul(1.36))
+  })
+  const c=vec3(.69,.73,.75).mul(add(.12,mul(.88,day))).mul(sub(1,mul(.44,storm))).add(radiance.mul(add(.32,shine.mul(.54)))).toVar()
   return vec4(c,opacity.mul(fade))
  })
  return drift('Windblown spray',fly,paint(),[u.time],null,opacity)
