@@ -12,9 +12,12 @@ let gpu
 export const bringCloth=renderer=>{gpu=renderer}
 const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather','mail','quilt','fur']
 // How the plain ones fall, which nobody has painted: 1 gathered linen, 2 a laced bodice, 3 a skirt, 4 an apron out of the press, 5 trousers.
-const falls={shirt:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
+// The jersey sheet paints the same broad rings over the torso and
+// the sleeves. Work its fine chest stripes into plain cloth instead.
+const layerOf=n=>n==='stripes'?null:garments[n]?.layer
+const falls={shirt:1,stripes:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
 // For each garment: where its picture is, how it is woven, how many metres go into the picture, and how it falls.
-const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(w.layer??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
+const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(layerOf(n)??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
 const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
 export const cloths=[stack(),stack()];cloths[0].colorSpace=T.SRGBColorSpace
 const clothsHi=[stack(),stack()];clothsHi[0].colorSpace=T.SRGBColorSpace
@@ -50,7 +53,7 @@ function layArr(arr,targets,k,layer,real,maxW=0){
 export function fetchCloth(list){
  if(!gpu)return
  for(const n of list){
-  if(asked.has(n))continue;asked.add(n);const skin=n==='m'||n==='w',layer=skin?(n==='m'?0:1):garments[n]?.layer;if(layer==null)continue
+  if(asked.has(n))continue;asked.add(n);const skin=n==='m'||n==='w',layer=skin?(n==='m'?0:1):layerOf(n);if(layer==null)continue
   const u=skin?'/folk/skin-'+n:'/folk/wear/'+n,k=transcoder(gpu)
   const defer=!skin&&isCurtain()
   const opts={priorityLow:PRI.FIRST,priorityFull:skin?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}

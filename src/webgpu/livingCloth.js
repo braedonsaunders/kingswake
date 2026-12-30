@@ -19,6 +19,7 @@ function tint(u,part,fine,row){
   slot.lessThan(3.5).select(dye(d.z,vec4(.1,.07,.042,1)),
   slot.lessThan(5.5).select(vec4(1,1,1,0),vec4(.64,.58,.44,1))))))
 }
+const jersey=Object.keys(garments).indexOf('stripes')+2
 function body(s,u,{part,p,uv,dx,dy,vat},fine){
  const {rgb,skin,gloss,steel,nap,tilt}=s
  const of=u.cloths.element(int(part.x.add(.5))),layer=int(of.x.add(.5)),slot=part.y
@@ -38,14 +39,26 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
  }).Else(()=>{
   const w=of.y,base=tex.rgb.mul(vat.rgb),l=tex.rgb.dot(vec3(.33))
   rgb.assign(mix(base,base.div(.22),tex.a.mul(1.03).min(1)))
+  If(part.x.equal(jersey),()=>{
+   // Two narrow rows of contrast yarn across the upper chest.
+   const chest=step(.172,.144,p.x.abs()).mul(step(-.025,-.067,p.z))
+   const hem=p.y.add(p.x.mul(p.x,.39)).sub(.355).abs()
+   const stripe=step(.0045,.002,hem.sub(.011).abs()).mul(chest)
+   rgb.mulAssign(stripe.mul(.27).add(.79))
+  })
   nap.assign(w.equal(2).select(1,w.equal(5).select(.9,w.equal(6).or(w.equal(7)).select(0,w.equal(9).select(2.6,.4)))))
   gloss.assign(w.equal(6).select(1,w.equal(7).select(1.5,0)))
   steel.assign(w.equal(7).select(1,0))
   If(w.equal(6).and(slot.greaterThan(4.5)),()=>{rgb.assign(mix(rgb,vec3(.11,.068,.04),step(.22,.46,l)))})
   If(slot.greaterThan(4.5).and(slot.lessThan(5.5)).and(vat.a.greaterThan(.5)),()=>{rgb.assign(vat.rgb.mul(l.div(.07).clamp(.25,2.2)))})
   if(fine){
-   If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
-   detail(s,p,uv,of,part.w.div(255))
+   // The crowd uses the same cloth without the raised seams. Let them
+   // come into view inside the range of even the low detail figures.
+   const close=step(6.5,3.5,positionView.length()),plain=rgb.toVar()
+   If(close.greaterThan(0),()=>{
+    If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
+    detail(s,p,uv,of,part.w.div(255))
+   })
    // The turned inside of a collar gets diffuse light reflected by
    // the neck. Its painted underside can be black on the cloth sheet.
    if(u.eye)If(p.y.greaterThan(u.beardAt.y.sub(.19)).and(faceDirection.lessThan(0)),()=>{
@@ -102,6 +115,9 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
     s.rise.addAssign(button.mul(.002,holes.mul(.55).oneMinus()))
     gloss.addAssign(button.mul(.65))
    })
+   rgb.assign(mix(plain,rgb,close))
+   tilt.mulAssign(close)
+   s.rise.mulAssign(close)
    const napSide=normalWorldGeometry.y.saturate(),snow=uniform(exposure().value).z
    If(wetness.greaterThan(.01).or(snow.greaterThan(.01)),()=>{
     const tuft=mottle(p.mul(135)),ridge=step(.38,.88,napSide.add(tuft.sub(.5).mul(.31)))
@@ -168,7 +184,7 @@ function bump({uv},s,u){
  const sx=world(positionView.dFdx()),sy=world(positionView.dFdy()),r1=sy.cross(normal),r2=normal.cross(sx),det=sx.dot(r1).mul(faceDirection)
  const g=r1.mul(s.rise.dFdx()).add(r2.mul(s.rise.dFdy())).mul(det.sign()),lim=det.abs().mul(.95)
  const n=s.rise.notEqual(0).and(det.notEqual(0)).select(normal.mul(det.abs()).sub(g.mul(lim.div(g.length().max(1e-20)).min(1))).normalize(),normal)
- const part=attribute('part','vec4'),bump=texture(u.faceBump,uv),faceTilt=(u.layer?bump.depth(u.layer):bump).ra.mul(2).sub(1).mul(.9,s.bare.oneMinus())
+ const part=attribute('part','vec4'),bump=texture(u.faceBump,uv),faceTilt=(u.layer?bump.depth(u.layer):bump).ra.mul(2).sub(1).mul(.9,s.bare.oneMinus(),u.detail??1)
  const tilt=part.x.greaterThan(254.5).select(part.w.lessThan(3.5).select(faceTilt,vec2(0)),s.tilt).clamp(-.95,.95)
  const a=sy.cross(n),b=n.cross(sx),dx=uv.dFdx(),dy=uv.dFdy(),t=a.mul(dx.x).add(b.mul(dy.x)),v=a.mul(dx.y).add(b.mul(dy.y))
  const k=max(t.dot(t),v.dot(v)).max(1e-30).inverseSqrt().mul(faceDirection)
@@ -203,7 +219,7 @@ function finish({reflectedLight:l,at,normal},s){
 }
 
 export const wardrobe=['sun','mane','hairMane','hairCut','beardAt','singe','glove']
-export function complexion(own,headData=null,row=null,maps=null){
+export function complexion(own,headData=null,row=null,maps=null,sheet=null){
  const fine=!!own.vats,u={}
  for(const [key,item] of Object.entries(own)){
   const v=item.value
@@ -218,6 +234,11 @@ export function complexion(own,headData=null,row=null,maps=null){
   const hair=row(30)
   u.vats={element:i=>i===4?hair:row(int(i).add(int(26)))}
   for(let i=0;i<wardrobe.length;i++)u[wardrobe[i]]=row(33+i)
+  // The portrait and the crowd have the same UVs. Start with the
+  // actual tile seen across the street, then bring out the detail.
+  u.sheet=sheet
+  u.tile=vec2(row(15).y.mod(8),row(15).y.div(8).floor())
+  u.detail=step(10,7,positionView.length())
   u.eye=row(14);u.age=row(15).x;u.gaze=row(10)
   const detail=row(40)
   u.skinUV=detail.xy;u.layer=int(detail.z.add(.5))
@@ -264,9 +285,10 @@ export function complexion(own,headData=null,row=null,maps=null){
        const fold=p.x.mul(114).add(p.y.mul(7)).sin().mul(.06)
        const linen=vec3(.43,.36,.26).mul(fold.add(.80,weave.mul(.15),stand.mul(.16),band.mul(.09)).sub(welt.mul(.19)))
        const shaded=linen.mul(mix(.62,1,step(.021,.062,h))).mul(mix(.84,1,step(.18,.06,x)))
-       s.rgb.assign(mix(shaded,vec3(.17,.094,.041),button))
-       s.skin.assign(0);s.nap.assign(.5);s.gloss.assign(button.mul(.44))
-       s.rise.assign(weave.mul(.00019).add(welt.mul(.00063),button.mul(.0011)))
+       const close=step(6.5,3.5,positionView.length())
+       s.rgb.assign(mix(s.rgb,mix(shaded,vec3(.17,.094,.041),button),close))
+       s.skin.assign(close.oneMinus());s.nap.assign(close.mul(.5));s.gloss.assign(button.mul(.44,close))
+       s.rise.assign(weave.mul(.00019).add(welt.mul(.00063),button.mul(.0011)).mul(close))
       })
      })
     })

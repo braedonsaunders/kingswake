@@ -1306,7 +1306,7 @@ export function makePerson(kind, as, aboard, carries) {
     jolt.hx=THREE.MathUtils.damp(jolt.hx,jolt.x,15,dt);jolt.hz=THREE.MathUtils.damp(jolt.hz,jolt.z,15,dt);
     jolt.ache=max(0,jolt.ache-dt*1.35);
   }
-  let held,lastTime=0,blendWalk=0,blendGuard=0,cycle=phase,measured=false,draw=0,lastAngle,initialized=false;
+  let held,lastTime=0,blendWalk=0,blendGuard=0,cycle=phase,lead=0,measured=false,draw=0,lastAngle,initialized=false;
   // The network root is 59 cm below the surface. Rotate about the neck
   // so the head stays out of the water as the legs lift into the glide.
   function swimPose(depth,pace){
@@ -1368,7 +1368,7 @@ export function makePerson(kind, as, aboard, carries) {
       hips.position.copy(jolt.still);hips.position.x+=shake;hips.position.z+=shake*.6;
       return true;
     }
-    if(actor.id&&!initialized){cycle+=actor.id*2.04;initialized=true;}
+    if(actor.id&&!initialized){if(!measured)cycle+=actor.id*2.04;initialized=true;}
     if(now!==lastServer){lastServer=now;timeAtSnapshot=time;}
     now+=min(.1,time-timeAtSnapshot);
     const hostile=o.raider||o.captain||o.vanguard;
@@ -1469,6 +1469,11 @@ export function makePerson(kind, as, aboard, carries) {
     blendGuard=THREE.MathUtils.damp(blendGuard,guard?1:0,16,dt);
     walk=blendWalk;
     const target=group.rotation.y;
+    if(figure&&!hostile&&!o.player&&lastAngle!=null&&dt){
+      const delta=target-lastAngle
+      lead=THREE.MathUtils.damp(lead,0,6,dt)+THREE.MathUtils.clamp(Math.atan2(sin(delta),cos(delta)),-.34,.34)
+      lead=THREE.MathUtils.clamp(lead,-.54,.54)
+    }
     if(lastAngle!=null&&hostile){
       const delta=target-lastAngle;
       group.rotation.y=lastAngle+Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-dt*(4.5+11.5*alert)));
@@ -1504,9 +1509,19 @@ export function makePerson(kind, as, aboard, carries) {
       const stride=actor.stride||0;
       across=THREE.MathUtils.damp(across,sin(stride),18,dt);
       along=THREE.MathUtils.damp(along,cos(stride),18,dt);
+    }else if(actor.paces&&!measured){
+      // The route supplies metres. Match them to the half stride of
+      // the planted sole, even when the walker has been scaled down.
+      const {x,z}=group.position
+      if(paceX!=null&&walk>.02){
+        const distance=Math.hypot(x-paceX,z-paceZ)/group.scale.y
+        if(distance<.64)cycle+=distance*PI/(.612*max(.35,walk))
+      }
+      paceX=x;paceZ=z
     }else if(!measured)cycle+=dt*(4.65+5.1*walk);
     measured=false
     const step=cycle,stride=cos(step),swing=sin(step);
+    if(figure)mesh.userData.hem=walk*(stride*.82+swing*.36)
 
     const breath = sin(time*2.28+phase), look = sin(time*1.12+phase);
     const wind = smoothstep(attack,0,.29) * (1-smoothstep(attack,.30,.59));
@@ -1559,6 +1574,10 @@ export function makePerson(kind, as, aboard, carries) {
     head.rotation.set(-lean*.76+.026*sin(time*1.64+phase)+.22*pain-.35*stagger+aim,-.84*turn+.085*walk*stride+
       (.115*look+.058*sin(time*.47))*(1-busy-block),-.022*look-.027*walk*swing,'YXZ');
 
+    if(lead){
+      head.rotation.y+=lead
+      chest.rotation.y+=lead*.27
+    }
     if(jolt.x||jolt.z){
       hips.position.x+=.12*jolt.x;hips.position.z+=.15*jolt.z;
       hips.position.y-=.05*min(1,Math.hypot(jolt.x,jolt.z));
