@@ -16,7 +16,8 @@ function rig(u){
   const spec=hulls[s?.hull]
   u.rigCount.value=0
   spar.w=spec?.H??1.6
-  if(!spec||!s.fit)return
+  // For a steamer canvas is the throttle. Her yards stay bare.
+  if(!spec||spec.steam||!s.fit)return
   const late=s.fit.rig==='lateen'
   const yard=h.yard||s.yard
   const trim=yard?-.92:visualTrim(s,sailing(s,u.drift.value,spec))
@@ -79,10 +80,11 @@ export function sternWake(u,trails){
   size.set((h.length||11)*.5*up,(h.beam||3.15)*.5*up)
   // Past a brisk sail the lake is no longer parted but thrown.
   const v=Math.abs(h.speed??0)
-  u.drive.value=h.yard?0:(smoothstep(v,.35,7.5)*.86+.8*smoothstep(v,10,29))*(h.oars?.5:1)
+  const brisk=h.oars?7.5:Math.sqrt(9.81*(h.length||11))*.73
+  u.drive.value=h.yard?0:(smoothstep(v,.35,brisk)*.86+.8*smoothstep(v,10,29))*(h.oars?.5:1)
   if(!h.yard&&up>.5){
    const id=h.oars?'oars':'s'+(vessel?.id??0)
-   trails.pass(id,h.x,h.z,h.yaw,v,size.x*2,size.y*2)
+   trails.pass(id,h.x,h.z,h.yaw,v,h.length||11,h.beam||3.15)
   }
  }
 }
