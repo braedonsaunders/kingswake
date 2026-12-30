@@ -556,21 +556,21 @@ const villages=[
     trade:{sells:{grain:18,food:20,oatcakes:68,peasoup:56},buys:{wood:22,furs:65,hide:160}},
     lines:{
      hello:[
-      'Two tons of timothy and forty bushels of oats, weighed dry. No wet bales on my ticket.',
-      'Every shanty camp on the north shore eats what this clay grows. Pity the clerks forget that come spring.',
-      'If you’re hauling south, I’ve got grain sacks priced to move.'
+      'Two tons of timothy and forty bushels of oats, weighed bone-dry! No wet bales on my scale ticket, pas question!',
+      'Every shanty camp on the north shore eats what this clay grows, câlisse! Pity the clerks forget come April.',
+      'Hauling south, mon vieux? I’ve got clean grain sacks priced to move right now.'
      ],
      again:[
-      'Prices haven’t dropped since Tuesday, and neither has the mud.',
-      'Heard the navvies east of here are hungry for oats. Good news for my third notebook.'
+      'Prices didn’t drop since Tuesday, mon ami. And the mud on the north road, tabarnac, she didn’t either!',
+      'Heard the navvies east of here are hungry for oats. Good news for my third ledger book, eh!'
      ],
-     evening:['Done with tallying for today. Even a broker needs a bowl of pea soup.'],
-     rain:['Tarps over the hay stacks! Rain in a fresh bale will heat up and burn a barn down.'],
-     winter:['Winter is payday on the sled roads. Six teams a day past my gate.'],
+     evening:['Done tallying for today, close the light. Even a hay broker deserves a hot bowl of pea soup.'],
+     rain:['Tarps over the hay stacks, vite! Rain inside a fresh bale heats up and burns a whole barn down, ostie!'],
+     winter:['Winter is payday on the sled roads when it makes cold! Six teams a day right past my gate!'],
      known:['You’ve got a straight back and honest weights. I’ll give you my best grain quote.'],
      trouble:[
-      'Keep your hands off my scale and your iron in your coat.',
-      'Try robbing a hay broker and see how fast the teamsters lock the gate.'
+      'Keep your hands off my scale and your iron in your coat, crisse!',
+      'Try robbing a hay broker, tabarnac, and see how fast the teamsters lock the gate!'
      ],
      about:[
       'Dugald rings that bell loud enough to curdle milk, but it does make the contractors nervous.',
@@ -732,8 +732,8 @@ const villages=[
     home:'house3',
     lines:{
      hello:[
-      'If Gordy told you I bent his plough on purpose, ask him why he bought iron soft as cheese!',
-      'Northern Ontario grows two crops without planting: mosquitoes and granite rocks.',
+      'If Gordy told you I bent his plough on purpose, ask him why he bought iron soft as cheese, le niaiseux!',
+      'Northern Ontario grows two crops without planting: maudits mosquitoes and maudites rocks.',
       'Lovely flat country up here, eh? Just don’t drop your watch in the ditch.'
      ],
      again:[
@@ -2672,7 +2672,7 @@ const camps=[
     trade:{sells:{furs:50,pelt:32,snare:16},buys:{powder:28,bannock:10,spirit:34}},
     lines:{
      hello:[
-      'Careful where you step, friend. We set a blind deadfall for the devil that’s been robbing our cache.',
+      'Careful where you step, friend. We set a blind deadfall for the p’tit crisse that’s been robbing our cache.',
       'Thirty winters on Nipissing creeks and never once did a carcajou untie my rawhide lashings until this week.',
       'You smell cedar smoke and burnt lard? That means Remy let the kettle boil dry again.'
      ],
@@ -2701,7 +2701,7 @@ const camps=[
     home:'shelter',
     lines:{
      hello:[
-      'Cross yourself before you laugh, stranger. No ordinary wolverine stacks four empty tins in a neat triangle.',
+      'Cross yourself before you laugh, ostie. No ordinary wolverine stacks four empty tins in a neat triangle.',
       'Alcide swears it’s just an old boar carcajou, but I heard it chuckling behind the birchfall last night.',
       'Have you got any salt? Even the pork barrel smells nervous out here.'
      ],
@@ -3056,7 +3056,7 @@ const camps=[
     home:'bigtent',
     lines:{
      hello:[
-      'Ha! A visitor who doesn’t owe me tobacco! Come warm your hands before the Finns scare you into silence.',
+      'Tabarnac! A visitor who doesn’t owe me tobacco! Come warm your hands before the Finns scare you into silence.',
       'A good notchman puts a hundred-foot pine right between two saplings without bruising a twig.',
       'You smell that spruce pitch? Better than any cologne sold on Sparks Street.'
      ],
@@ -3337,7 +3337,7 @@ const camps=[
     home:'shelter',
     lines:{
      hello:[
-      'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island!',
+      'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island, câlisse!',
       'Pointer-boat handles Nipissing chop better than any fancy skiff, long as you keep the bow into the swell.',
       'Need a crossing? Can’t leave the nets today, though I’ll show you where the hidden sandbars lie.'
      ],
@@ -4083,7 +4083,7 @@ const stops=[
    {type:'crates',x:2,z:1,a:-.3},
    {type:'flag',x:-2,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,1.3]],
+  paths:[[0,0,0,6,1.3]],
   finds:[
    {id:'baron-clue-2',x:2,z:1,label:'Open the rusted ledger tin',text:'Inside lies a pencil scrap from the Baron’s clerk: "Too many timber cruisers on this ridge. Carried the heavy iron box two and three-quarter miles north-northwest down to the grey ballast cairn on the south shore, just east of the piled buoys, where I stuck a pole rag in the stones." An iron wedge and four coins lie beneath.',give:{gold:4,wedge:1}}
   ]
@@ -4501,7 +4501,7 @@ const stops=[
    {type:'woodpile',x:-3,z:-1,a:.2},
    {type:'barrels',x:3,z:2,a:-.3}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'capstan-grease',x:2,z:2,label:'Check the capstan grease bucket',text:'Beside four dry seasoned oak capstan bars sits a lidded bucket of axle grease used on the iron spindle.',give:{wood:4,grease:1}}
   ]
@@ -4853,7 +4853,7 @@ const stops=[
    {type:'nets',x:3,z:2,a:-.3},
    {type:'woodpile',x:-3,z:1,a:.2}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'tan-bark',x:-2,z:1,label:'Gather peeled hemlock bark',text:'Neatly bundled beside the cold cauldron are two dry stacks of hemlock bark and two rolls of sturdy cotton mending twine.',give:{hemlock:2,cloth:2}}
   ]
@@ -4881,7 +4881,7 @@ const stops=[
    {type:'stones',x:3,z:1,a:-.2},
    {type:'cart',x:-3,z:2,a:.3}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'ditcher-tools',x:-2,z:2,label:'Check the abandoned handcart',text:'Under the burlap cover on the handcart sit three dressed tiles of kiln-fired stone and a serviceable iron ditching tool.',give:{stone:3,tools:1}}
   ]
@@ -5179,7 +5179,7 @@ const stops=[
    {type:'stones',x:-2,z:2,a:0},
    {type:'flag',x:3,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
   ]

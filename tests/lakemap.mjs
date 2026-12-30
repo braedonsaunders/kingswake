@@ -27,9 +27,10 @@ try{
   // Every town on the chart opens its card where it can be read.
   const spot=await page.evaluate(()=>{const b=document.getElementById('lb-map').getBoundingClientRect();return {w:b.width,h:b.height}});assert.equal(spot.w,1280)
   // The map now shares the ledger's exit button and top rail.
-  const exit=await box('#ledger [data-exit]')
-  assert.equal(exit.y,0);assert.equal(exit.height,(await box('#ledger')).height)
-  assert.equal(await q('#ledger').evaluate(el=>el.offsetHeight),56)
+  const exit=await box('#ledger [data-exit]'),rail=await box('#ledger')
+  // At 720p the rail is 7vh, including its one-pixel bottom rule.
+  assert.ok(Math.abs(rail.height-page.viewportSize().height*.07)<1/64)
+  assert.equal(exit.y,0);assert.equal(exit.height,rail.height-1)
   assert(exit.width>0&&exit.x+exit.width<=spot.w)
   await page.mouse.click(1130,470);await wait(500);await inside('#lb-card');await snap('small-town')
   // A town says which steamers are due.

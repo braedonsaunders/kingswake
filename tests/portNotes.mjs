@@ -32,8 +32,8 @@ try{
   window.fixture=setInterval(()=>{
    const h=kw.w.province.holds??=[]
    kw.w.province.builds??=[]
-   if(!h.length)h.push({id:172,name:'Mill',x:x-600,z:z+70})
-   ;(kw.hearths??={})[172]={lines:{1:trip}}
+   if(!h.length)h.push({id:172,name:'Mill',x:x-600,z:z+70,grade:1,with:[],stock:{wood:0,stone:0,ore:0,food:0}})
+   ;(kw.hearths??={})[172]={lines:{1:trip},folk:[],board:{},wear:{},kept:{}}
   },35)
  })
  await v.page.mouse.move(rect.x+rect.width*.5,rect.y+rect.height*.5)

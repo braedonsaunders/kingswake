@@ -9,6 +9,7 @@ import {weatherAt} from '../skies.js'
 import {isNight} from '../talk.js'
 import {streetTime,stopped} from '../rounds.js'
 import {placesIn,cramped,seatsAt} from './interiors.js'
+import {applySiteReach} from '../stopReach.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -1322,7 +1323,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const f of finds){
   marks.push({
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
-   reach:2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
+   reach:f.reach||2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
   })
  }
  // Expand beasts into individual entries for rendering.
@@ -1369,15 +1370,21 @@ export function planPlace(rawPlace,{register=false}={}) {
  }
  // People marks: dynamic position from personAt(site, person, time).
  for(const p of people){
-  const mid=personAt(site,p,600)
+  // Computing a day's walks also samples a day's weather. Before the
+  // survey arrives this plan would be thrown away on the first seating.
+  let mid
+  const position=()=>mid??=personAt(site,p,600)
   const talk=buildTalk(place,p)
   marks.push({
-   id:p.id,personId:p.id,x:mid.x,z:mid.z,y:mid.y||0,reach:3.2,
+   id:p.id,personId:p.id,reach:3.2,
+   get x(){return position().x},get z(){return position().z},get y(){return position().y||0},
+   seat(){mid=personAt(site,p,600)},
    label:'Talk to '+p.name,talk,
    at(time,w){return personAt(site,p,time,undefined,w)},
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
   })
  }
+ applySiteReach(site,buildingSpec)
  if(register)seatedSites.push(site)
  return site
 }
@@ -1445,14 +1452,15 @@ export function seatSite(s,baseHeight){
     return abs(ca*dx-sa*dz)<sp.w/2&&abs(sa*dx+ca*dz)<sp.d/2
    })
    m.y=(host?(host._y||0)+.08:s._ground(m.x,m.z))+(m._y0||0)
-  }else if(m.personId){
-   const p=(s.settle.people||[]).find(o=>o.id===m.personId)
-   if(p){const at=personAt(s,p,600);m.x=at.x;m.z=at.z;m.y=at.y}
-  }
+  }else if(m.personId)m.seat()
  }
 }
 
-export function seatSettle(baseHeight){
+export function* seatSteps(baseHeight,changed){
  baseGround=baseHeight
- for(const s of seatedSites)seatSite(s,baseHeight)
+ for(const s of seatedSites)if(!changed||changed(s)){seatSite(s,baseHeight);yield}
+}
+export function seatSettle(baseHeight,changed){
+ const steps=seatSteps(baseHeight,changed)
+ while(!steps.next().done){}
 }

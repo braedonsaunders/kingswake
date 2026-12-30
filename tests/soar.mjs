@@ -13,7 +13,7 @@ try{
  for(const from of only){
   const context=await browser.newContext({viewport:{width:1440,height:860}}),page=await context.newPage()
   page.on('pageerror',e=>/WebSocket/.test(e.message)||errors.push(from+' '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/WebSocket|websocket/.test(m.text()))errors.push(from+' '+m.text().slice(0,300))})
-  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=>page.screenshot({path:`${out}/${from}_${n}.jpg`,type:'jpeg',quality:88}),mode=k=>page.waitForFunction(k=>JSON.parse(window.render_game_to_text()).mode===k,k,{timeout:60000})
+  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=>page.screenshot({path:`${out}/${from}_${n}.jpg`,type:'jpeg',quality:88}),mode=k=>page.waitForFunction(k=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).mode===k,k,{timeout:60000})
   await page.addInitScript(()=>{localStorage.kwOptions??=JSON.stringify({quality:'low',mute:true,flying:true})});await page.goto(url);await wait(900);await page.fill('#name','Soar'+Date.now()%1e6);await page.fill('#pass','red canoe');await page.click('#start-btn')
   await mode('play');await wait(1500)
   if(from==='yard'){await sale(page,true);await mode('nav')}else await skipOpening(page)

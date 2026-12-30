@@ -17,7 +17,8 @@ import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
 
 import {from} from './plan.js'
-import {hourOf,routePoints,samplePolyline} from './settle/kit.js'
+import {hourOf,routePoints,samplePolyline,buildingSpec} from './settle/kit.js'
+import {applySiteReach} from './stopReach.js'
 import {weatherAt} from './skies.js'
 import {dayOfYear,lakeDay,yearDays,yearStartFor} from './season.js'
 
@@ -401,8 +402,10 @@ export function planWonders(s){
  for(const d of built.values()){
   // On the oars the bow reaches the jetty well before the rower.
   const afloat=d.to&&['race','tow','row'].includes(d.do)
-  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),...(d.level!=null?{y:d.level-s.y}:{}),
+  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
+  // The site learns its own height later, so this one is worked out when asked.
+  if(d.level!=null)Object.defineProperty(mark,'y',{get:()=>d.level-s.y,enumerable:true})
   s.marks.push(mark)
   // A pole across a path uses the ordinary fence footprint until lifted.
   if(d.do==='turn'&&d.id==='lift-bar'){
@@ -420,6 +423,7 @@ export function planWonders(s){
   if(d.first)s.knocker=mark
  }
  if(s.settle.on==='water')waterPlan(s)
+ applySiteReach(s,buildingSpec)
 }
 
 for(const s of settleSites)planWonders(s)

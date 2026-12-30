@@ -195,13 +195,12 @@ export async function crossing(g,view,api){
   if(m.refused){boarding=0;return}
   if(m.travel&&chart.hasAt&&!chart.hasAt(m.travel.x,m.travel.z,200)){
    const seq=++posSeq
-   chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)applyPosition(m)},()=>{if(seq===posSeq)applyPosition(m)})
-   return
+   return chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)return applyPosition(m)},()=>{if(seq===posSeq)return applyPosition(m)})
   }
   posSeq++
-  applyPosition(m)
+  return applyPosition(m)
  }
- function applyPosition(m){
+ async function applyPosition(m){
   if(m.placed)g.placed=m.placed
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
@@ -230,8 +229,9 @@ export async function crossing(g,view,api){
     }
     nextStep=g.walker.steps+1.45
     g.helm=null
-    if(g.mode==='loading')view.renderer.late.all=true
-    env.onFoot(.016,g.walker,true)
+    if(g.mode==='loading')view.renderer.late.people=view.renderer.late.all=true
+    const landing=env.onFoot(.016,g.walker,true)
+    if(landing)await landing
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }
@@ -263,20 +263,23 @@ export async function crossing(g,view,api){
   return null
  }
  function talk(){
+  if(view.renderer.late.people||g.opening.active)return
   const q=g.walker,town=townAt(chart,q.x,q.z)
   if(!town)return
-  let best,range=5
+  let best,speaker,range=5
   for(const [i,n] of town.npc.entries()){
    if(absent(g.w,townKey(town.port.id,i)))continue
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
    if(d>.9&&walled(town,q,n))continue
-   range=d;best=n
+   const actor=g.towns.person(town.port.id,i)?.actor
+   if(!actor?.ready())continue
+   range=d;best=n;speaker=actor
   }
   if(best){
    const c=g.w.province.casualties?.[townKey(town.port.id,town.npc.indexOf(best))]
-   return {...best,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
+   return {...best,speaker,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
   }
  }
  // A thing at a landmark is read where it stands. Anything that moves or can
@@ -324,8 +327,15 @@ export async function crossing(g,view,api){
   if(!q||g.odd.busy)return null
   if(p.doing?.track)return {text:'Step off',go:()=>send('doing')}
   syncCart(q)
+  const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
-  if(ride)return ride
+  if(ride){
+   if(q.ride&&!danger&&g.transport.canReach?.(q)){
+    const spot=g.sites.at()
+    if(spot)return {saddle:true,focus:true,text:siteLabel(spot),go:()=>handle(spot)}
+   }
+   return ride
+  }
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
@@ -352,7 +362,7 @@ export async function crossing(g,view,api){
    const aboard=hulls.beside(q)
    if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()
-   if(wonder?.mark.doing)return {text:wonder.mark.label,go:()=>handle(wonder)}
+   if(wonder)return {text:siteLabel(wonder),go:()=>handle(wonder)}
    const out=g.skiffs.offer(q);if(out&&!out.soft)return out
    if(aboard)return boardingOffer('')
    const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out
@@ -426,7 +436,7 @@ export async function crossing(g,view,api){
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()
-  if(spot)add(.95,spot.at,{focus:true,text:(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label)+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
+  if(spot)add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:siteLabel(spot),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
@@ -781,16 +791,17 @@ export async function crossing(g,view,api){
   if(site&&v.encounters?.[site.id]?.cleared)prompt=site.chest?'Recover the chest in the strongroom':'Recover the chest by the fire'
   if(danger)prompt=armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger);g.offered=!!now?.go
+  g.speaker=now?.who?.speaker
   // The ownership message already says where to find Osric.
   document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':'<kbd>E</kbd> ')+now.text
 
-  if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
+  if(!document.pointerLockElement&&!g.pace&&!pad.on&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   document.getElementById('prompt').style.top=q.ride?'84%':''
-  if(q.ride){write('bar','');write('keys','');write('tool','');prompt=''}
+  if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
   write('swimkeys',swim.includes('<kbd>')&&!hints(g,'swim/'+!!g.swimmer?.submerged,[['swim',swim]]).length?'':swim)

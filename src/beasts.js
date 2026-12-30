@@ -1,7 +1,7 @@
 import {keepModel,modelIndex} from './modelCache.js'
 import {exposure} from './seasonView.js'
 import {followActor,markings} from './webgpu/livingBatches.js'
-import {mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
+import {Fn,If,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import book from './wildCast.js'
@@ -56,8 +56,23 @@ const winter={
  hare:[.89,.9,.87,1],wolf:[.57,.59,.56,.25],fox:[.91,.66,.48,.16],
  buck:[.54,.46,.37,.25],doe:[.54,.46,.37,.25],moose:[.39,.32,.26,.14]
 }
+// The pale hide gathers dirt low on the flanks. A bare nose is
+// charcoal round the nostrils, with pink left along the bottom lip.
+function dairy(p,c,l){
+ const x=p.x.abs(),y=p.y,z=p.z
+ const nap=p.x.mul(432).add(y.mul(419),z.mul(163),z.mul(102).sin().mul(3)).sin()
+ const mud=smoothstep(.1,.97,y.add(nap.mul(.021),z.mul(13).sin().mul(.056)))
+ const white=smoothstep(.04,.42,l)
+ const hide=c.mul(blendCoat(vec3(.63,.52,.43),vec3(.93,.94,.92),mud),nap.mul(.045).add(1))
+ const dark=vec3(.018,.012,.009).mul(mud.add(.3),white.oneMinus())
+ const muzzle=smoothstep(1.12,1.22,z.negate().add(nap.mul(.004))).mul(smoothstep(.94,1.14,y))
+ const skin=c.mul(vec3(.17,.31,.34)).add(vec3(.021,.018,.016).mul(smoothstep(.016,.16,l)))
+ const bag=smoothstep(.33,.52,z).mul(smoothstep(.81,.92,z).oneMinus(),smoothstep(.55,.74,y).oneMinus(),smoothstep(.114,.186,x).oneMinus())
+ const body=blendCoat(hide.add(dark),hide.mul(vec3(.91,1.04,1.12)),bag)
+ return blendCoat(body,skin,muzzle)
+}
 function fur(kind){
- const dye=uniform(new T.Vector4(...(winter[kind]||[0,0,0,0])))
+ const dye=uniform(new T.Vector4(...(winter[kind]||[0,0,0,kind==='cow'?-1:0])))
  const frost=uniform(exposure().value)
  return {key:'fur',markings:markings(dye),rough:({rough})=>rough.max(.75),colour:({colour:c})=>{
   const p=varying(positionGeometry),l=c.dot(vec3(.299,.587,.114))
@@ -65,7 +80,12 @@ function fur(kind){
   const coat=white.select(l.mul(2.7).add(.47).min(1),l.mul(3.1).add(.066))
   const tips=white.select(smoothstep(.405,.437,p.y).oneMinus(),1)
   const amount=frost.z.mul(dye.w,tips,smoothstep(.006,.036,l))
-  return blendCoat(c,dye.rgb.mul(coat),amount)
+  // A uniform branch keeps the cow in the common warm coat batch.
+  return Fn(()=>{
+   const out=c.toVar()
+   If(dye.w.lessThan(0),()=>{out.assign(dairy(p,c,l))}).Else(()=>{out.assign(blendCoat(c,dye.rgb.mul(coat),amount))})
+   return out
+  })()
  }}
 }
 // Prepare the coats for the loading screen without fetching animal models.
@@ -93,6 +113,19 @@ export function beast(kind){
  if(gpu)load(kind,p,material.map,material.normalMap).catch(e=>console.warn('No '+kind,e.message))
  return p
 }
+// The dairy cow has a heavier belly than the ox. Let it fall
+// behind the ribs and ease the udder back between the hocks.
+function milker(g){
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const belly=soft((z+.19)/.38)*soft((.87-z)/.36)*soft((y-.46)/.21)*soft((1.24-y)/.52)
+  const bag=soft((z-.35)/.17)*soft((.9-z)/.15)*soft((.75-y)/.19)*soft((.19-abs(x))/.08)
+  const horn=soft((y-1.49)/.14)*soft((-z-.74)/.12)
+  const chin=soft((-z-1.06)/.14)*soft((1.24-y)/.14)
+  p.setXYZ(i,x*(1+.06*belly+.1*bag-.07*chin),y-.052*belly-.03*bag+.026*chin-.043*horn,z+.042*bag-.033*chin+.037*horn)
+ }
+}
 async function load(kind,p,colour,normal){
  const [raw,c,n]=await enqueue({
   key:'beast:'+kind,priority:kind==='wolf'?PRI.NEAR:PRI.TOWN,afterCurtain:true,track:false,
@@ -105,6 +138,7 @@ async function load(kind,p,colour,normal){
  })
  queueUpload(()=>{adopt(colour,c);adopt(normal,n)})
  unpack(raw,book[kind],p.levels)
+ if(kind==='cow')for(const g of p.levels)milker(g)
  if(detail&&(kind==='hare'||kind==='fox'))p.levels[0]=guardHairs(kind,p.levels[0])
  keepModel(p)
  const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()
@@ -126,7 +160,7 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={
- cow:{walk:.92,run:4,swing:.39,roll:.042,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
+ cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
  bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
@@ -180,7 +214,7 @@ function gaze(kind){
  }
  return new T.Mesh(sockets.get(kind),glass)
 }
-export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,close=detail}={}) {
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,close=detail}={}) {
  if(kind==='eagle'||kind==='heron'){
   const bird=makeBird(kind,{scale})
   return {...bird,update(t,dt,speed,want,d){bird.draw(dt,d)}}
@@ -191,7 +225,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,close=detail
   return {...bird,update(){bird.update(0,2)}}
  }
  if(!known(kind))return little(kind,scale,index,close)
- const p=beast(kind),{joints}=book[kind],way=manners[kind]||manners.fox
+ const p=beast(kind),{joints}=book[kind],way=pace||manners[kind]||manners.fox
  const group=new T.Group(),mesh=new T.SkinnedMesh(p.levels[1],p.material),bones={}
  followActor(mesh,5)
  group.name=kind;mesh.castShadow=mesh.receiveShadow=true;mesh.isGoods=true;mesh.matrixAutoUpdate=false
@@ -300,6 +334,11 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,close=detail
    bones.chest.rotation.set(run*(way.hop?.36:way.arch?.6:.24)*cw*go+.012*breath,-.08*sw*go,-way.roll*sw*go*.6)
    bones.neck.rotation.set(-.03*breath-.05*s2w*go-run*.18-mood.graze*(bow[kind]??.62),mood.look*.45+.06*sin(t*.4+seed*5)*still,0)
    bones.head.rotation.set(.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4,mood.look*.5+.05*sin(t*.63+seed*3)*still,0)
+   }
+   if(kind==='cow'){
+    const nod=go*sin(w)
+    bones.neck.rotation.x-=.12+.034*nod
+    bones.head.rotation.x-=.055-.041*nod
    }
    const alarm=deer?max(run,want.run||0):run
    if(flag){

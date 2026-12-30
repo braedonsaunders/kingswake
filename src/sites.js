@@ -10,6 +10,7 @@ import {distant} from './land.js'
 import {buildersFor} from './wonders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
+import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
 import {roofsOf} from '../shared/settle/kit.js'
@@ -28,7 +29,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    entry.inside?.pick(visit)
   }
  }
- const live=new Map(),voicePrefetched=new Set(),{palette,clock}=pigments()
+ const live=new Map(),voicePrefetched=new Set(),doneMarks=new Set(),{palette,clock}=pigments()
  palette.lit=glazing({name:'Site · lit',color:0x6a675c})
  warmWonders(stage,palette)
  // Three real lights follow the player from flame to flame. One that is no
@@ -75,7 +76,8 @@ export function makeSites(scene,chart,g,quality,renderer){
   entry.root.removeFromParent();live.delete(s)
  }
  const state=()=>g.w?.province?.sites||{found:{},open:{},state:{}}
- function update(dt,camera){
+ const update=(dt,camera)=>landing(dt,camera,false).next().value
+ function* landing(dt,camera,slice=true){
   const {x,z}=camera.position,start=performance.now()
   clock.value=g.clock%3600
   beacons(dt,camera.position)
@@ -125,6 +127,7 @@ export function makeSites(scene,chart,g,quality,renderer){
      if(stage)entry.outside=s.drift?movingParts(stage,[entry.far]):batch(entry.far)
     }
     entry.job=raise(s,entry,builders[name])
+    if(slice)yield
    }
    if(s.drift){
     entry.root.position.set(here.x,s.y,here.z)
@@ -136,7 +139,10 @@ export function makeSites(scene,chart,g,quality,renderer){
    const nearR=s.settle?s.r+75:72
    if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&d>nearR)continue
-   while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
+   while(entry.job&&(first&&d<500||performance.now()-start<1.6)){
+    if(entry.job.next().done)entry.job=null
+    if(slice)yield
+   }
    if(entry.job)continue
    if(entry.far){
     entry.far.visible=d>nearR
@@ -177,25 +183,26 @@ export function makeSites(scene,chart,g,quality,renderer){
  function at(){
   const q=g.walker
   if(!q)return
-  const time=g.w?.time??g.clock,deep=q.swim&&q.depth>.3,night=isNight(time)
-  let best,score=9
+  const time=g.w?.time??g.clock,deep=q.swim&&q.depth>.3,night=isNight(time),st=state()
+  const yaw=q.ride?(g.transport?.aim?.()??q.yaw):q.yaw,list=[]
   for(const s of sites){
-   if(s.gone||!s.drift&&(Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4))continue
+   if(s.gone||!s.drift&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
    for(const m of s.marks){
-    if(absent(g.w,s.id+'.'+m.id))continue
+    const key=s.id+'.'+m.id
+    if(absent(g.w,key)||!canOfferInMode(q,m))continue
     if(!!m.deep!==!!deep||!reachMark(q,s,m,undefined,time,g.w))continue
-    if(m.once==='player'?!m.empty&&g.p?.tales?.includes('find.'+s.id+'.'+m.id):m.once&&!m.empty&&state().found[s.id+'.'+m.id])continue
-    if(m.when&&!m.when(state(),night,g.w)||s.build==='balloon'&&g.balloons.away(s.id))continue
-    const p=markAt(s,m,time,g.w),d=Math.hypot(p.x-q.x,p.z-q.z)
-    const turn=Math.abs(Math.atan2(Math.sin(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw),Math.cos(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw)))
-    const v=d+turn*1.1
-    if(d>.8&&turn>1.25||v>score)continue
-    score=v;best={site:s,mark:m,at:p}
+    const found=!!(m.once==='player'?g.p?.tales?.includes('find.'+key):m.once&&st.found[key])
+    if(m.once&&!m.empty&&found)continue
+    if(m.when&&!m.when(st,night,g.w)||s.build==='balloon'&&g.balloons.away(s.id))continue
+    const p=markAt(s,m,time,g.w),d=Math.hypot(p.x-q.x,p.z-q.z),turn=lookTurn(q,p,yaw)
+    const done=doneMarks.has(key)||!!(m.doing?.flag&&g.p?.tales?.includes(m.doing.flag))||(g.p?.wonders?.[key]>0)
+    list.push({site:s,mark:m,at:p,d,turn,done,found})
    }
   }
-  return best
+  return pickSiteMark(q,list)
  }
  function event(m){
+  if(m.id===g.p?.id&&m.site&&m.mark)doneMarks.add(m.site+'.'+m.mark)
   const s=sites.find(o=>o.id===m.site)
   live.get(s)?.moves?.event?.(m,g)
  }
@@ -211,5 +218,5 @@ export function makeSites(scene,chart,g,quality,renderer){
   out.push(...near.sort((a,b)=>a.off-b.off).slice(0,3))
   return out
  }
- return {update,at,event,rooms,palette,live,pick,root:s=>live.get(s)?.root}
+ return {update,landing,at,event,rooms,palette,live,pick,root:s=>live.get(s)?.root}
 }

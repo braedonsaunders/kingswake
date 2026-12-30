@@ -135,6 +135,10 @@ def main():
     script = json.loads(subprocess.run(['node', str(GAME / 'tools/audio/script.mjs'), '--json'], capture_output=True, text=True, check=True).stdout)
     jobs = [(c, False) for l in script['lines'] for c in l['clips']] + [(c, True) for c in script['barks']]
     jobs = list({c['file']: (c, s) for c, s in jobs}.values())  # some takes are used by several people
+    # --only <file>: one speaker a line, recorded in that order. Everybody else keeps the take they have.
+    if '--only' in sys.argv:
+        turn = {n: i for i, n in enumerate(open(sys.argv[sys.argv.index('--only') + 1]).read().splitlines())}
+        jobs = sorted((j for j in jobs if j[0]['who'] in turn), key=lambda j: turn[j[0]['who']])
     again = set(sys.argv[sys.argv.index('--again') + 1:]) if '--again' in sys.argv else set()
     if '--check' in sys.argv:
         for clip, shout in jobs:
