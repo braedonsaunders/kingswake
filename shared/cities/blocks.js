@@ -96,8 +96,8 @@ function plan(def){
   const plot=footprint(x+u,z+v,hypot(w,d)/2+4)
   const shed=gardens.length%2===0
   plot.clear.push({x:0,z:0,w:w+2,d:d+2})
-  plot.shape.push({x:0,z:0,w,d,fall:.95})
-  plot.floors.push({x:0,z:0,w,d,y:0})
+  plot.shape.push({x:0,z:0,w:w-.4,d:d-1.6,fall:.82})
+  plot.floors.push({x:0,z:-.47,w,d:d+.94,y:0})
   if(shed)plot.solids.push({x:-w*.29,z:0,w:5,d:4,y:0,top:3.9})
   gardens.push({id:id+'.garden'+gardens.length,plot,x:u,z:v,w,d,shed})
   plots.push(plot)

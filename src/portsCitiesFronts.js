@@ -179,7 +179,7 @@ export function shell(m,b){
   m.round('plain',lime,0,h,0,4.38,7,4.38,12)
   for(let j=0;j<12;j++){
    const f=m.at(0,h,0,j*PI/6)
-   f.panel('lit',cream,0,1.31,4.28,1.23,4.54)
+   f.panel('lit',cream,0,1.31,4.42,1.23,4.54)
    for(const s of sides)f.box('plain',0xd5c2a4,s*.83,.7,4.25,.22,5.86,.29)
   }
   m.round('plain',lime,0,h+6.49,0,4.78,.52,4.87,24)
@@ -215,7 +215,12 @@ export function facade(m,b,near){
   const n=b.landmark?Math.floor(width/3.48):i%2?2:seed%3===0?4:3
   for(let j=1;j<floors;j++)for(let q=0;q<n;q++){
    const x=((q+.5)/n-.5)*width
-   if(!near||!i||j<2)window(f,x,4.45+(j-1)*3.1,z,n===4?1.17:1.48,1.98,(seed+q+3*j+i)%5<2,near)
+   const y=4.45+(j-1)*3.1,u=n===4?1.17:1.48
+   if(!near||!i||j<2)window(f,x,y,z,u,1.98,(seed+q+3*j+i)%5<2,near)
+   if(!near&&!i){
+    f.panel('plain',0xdac9ac,x,y,z+.044,.082,1.98)
+    f.panel('plain',0xdac9ac,x,y+1.16,z+.044,u,.09)
+   }
   }
   if(!near&&i)for(const s of sides)window(f,s*width*.27,.95,z+(use?.15:0),1.37,1.83,false,false)
  }
@@ -233,6 +238,22 @@ export function facade(m,b,near){
   return
  }
  const z=D+(use?.18:.032)
+ if(!near&&use){
+  m.box('oak',c,0,2.83,z+.2,w-.4,.74,.16)
+  if(b.sign){
+   const [u,v]=b.sign,X=W-.38
+   m.face('letters',0xffffff,[-X,2.84,z+.29],[X,2.84,z+.29],[X,3.55,z+.29],[-X,3.55,z+.29],1,[0,u,1,u,1,v,0,v])
+  }
+  if(seed%3||use==='baker'){
+   const n=seed%2?15:11,p=(w-.6)/n
+   for(let i=0;i<n;i++){
+    const x=-W+.3+p*i,t=i%2?c:cream
+    m.face('canvas',t,[x,2.46,z+1.48],[x+p,2.46,z+1.48],[x+p,2.81,z+.1],[x,2.81,z+.1])
+    m.panel('canvas',t,x+p/2,2.29,z+1.48,p,.18)
+   }
+   for(const s of sides)m.beam('plain',iron,[s*(W-.4),1.97,z+.2],[s*(W-.4),2.46,z+1.48],.047)
+  }
+ }
  if(!near){
   if(!use){
    m.panel('plain',c,0,0,z,w,3.71)
@@ -240,7 +261,12 @@ export function facade(m,b,near){
   }
   m.box('plain',0xceae84,0,3.78,0,w+.36,.21,d+.45)
   if(use)for(const s of sides)m.box('plain',c,s*(W+1)/2,0,z+.02,W-1,3.55,.04)
-  for(const s of sides)window(m,s*(W+1.12)/2,.62,z+.09,W-1.85,1.94,seed%2,false)
+  for(const s of sides){
+   const x=s*(W+1.12)/2
+   window(m,x,.62,z+.09,W-1.85,1.94,use||seed%2,false)
+   m.panel('plain',0xd6bb94,x,.62,z+.14,.095,1.94)
+   m.panel('plain',0xd6bb94,x,1.98,z+.14,W-1.85,.09)
+  }
   return
  }
  m.panel(seed%3?'brick':'lime',wall(b),0,3.98,D+.014,w,h-3.98)
@@ -288,20 +314,7 @@ export function facade(m,b,near){
   }
   return
  }
- m.box('oak',c,0,2.83,z+.2,w-.4,.74,.16)
- if(b.sign){
-  const [u,v]=b.sign,X=W-.38
-  m.face('letters',0xffffff,[-X,2.84,z+.29],[X,2.84,z+.29],[X,3.55,z+.29],[-X,3.55,z+.29],1,[0,u,1,u,1,v,0,v])
- }
- if(seed%3||use==='baker'){
-  const n=seed%2?15:11,p=(w-.6)/n
-  for(let i=0;i<n;i++){
-   const x=-W+.3+p*i,t=i%2?c:cream
-   m.face('canvas',t,[x,2.46,z+1.48],[x+p,2.46,z+1.48],[x+p,2.81,z+.1],[x,2.81,z+.1])
-   m.panel('canvas',t,x+p/2,2.29,z+1.48,p,.18)
-  }
-  for(const s of sides)m.beam('plain',iron,[s*(W-.4),1.97,z+.2],[s*(W-.4),2.46,z+1.48],.047)
- }
+
 }
 
 export function inside(m,b){

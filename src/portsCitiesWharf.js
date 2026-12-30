@@ -120,7 +120,7 @@ export function berth(m,l){
    const z=j*.63-1.41
    b.cord([[-1.77,1.23,z],[-1.59,2.53,z],[1.59,2.53,z],[1.77,1.23,z]],.034)
   }
-  for(let i=0;i<8;i++)b.put('crate',i%3-1,1.32+Math.floor(i/6),1.37+(i%6>2?1.15:0),i*.021,.95)
+  for(let i=0;i<6;i++)b.put('crate',i%3-1,1.32,1.37+(i>2?1.15:0),i*.021,.95)
   for(const s of sides)m.cord([[s*6,1.06,5.6],[s*6.7,.84,4],[s*7.9,1.63,2.59]],.049)
   return
  }
@@ -166,6 +166,17 @@ export function garden(m,t,i){
  const {w,d,shed}=t
  m.box('stone',0x908574,0,-8,0,w,7.94,d)
  m.box('plain',0x686737,0,-.06,0,w,.06,d)
+ // The survey triangles outside the plot slope away under this apron.
+ // Project the ashlar beyond them, all the way down to the lower quay.
+ const z=-d/2
+ m.box('stone',0x9d8d78,0,-8,z-.38,w+.28,8,1.12)
+ m.box('stone',lime,0,-.12,z-.51,w+.47,.21,1.19)
+ for(let x=.65-w/2;x<w/2;x+=4.2){
+  m.box('stone',0xbaa58d,x,-7,z-1,.57,6.88,.45)
+  m.box('stone',lime,x,-.51,z-1,.74,.24,.61)
+  m.put('planterbox',x,-.1,z-.65,0,.94)
+  m.put('flowers',x,.11,z-.65,0,1.07)
+ }
  for(const s of sides){
   m.box('stone',lime,0,-.14,s*(d/2-.18),w+.15,.24,.44)
   for(let x=-w/2+.4;x<w/2;x+=2.13)m.box('oak',oak,x,0,s*(d/2-.16),.12,.83,.12)
@@ -176,8 +187,9 @@ export function garden(m,t,i){
   m.box('plain',0x513827,x,0,0,.87,.17,4.48)
   for(let k=0;k<7;k++)m.put('cabbage',x,.17,(k-3)*.59,j+k,1.46)
  }
- for(const s of sides)m.round('oak',oak,w*.27+s*3.5,0,0,.065,2.91,.065,6)
- washing(m.at(w*.27,2.9,0))
+ const line=Math.min(w*.27,w/2-3.65)
+ for(const s of sides)m.round('oak',oak,line+s*3.5,0,0,.065,2.91,.065,6)
+ washing(m.at(line,2.9,0))
  crown(m.at(w*.33,0,-d*.32),seeded(i+684),12,4.6,.13)
  if(!shed){
   crown(m.at(-w*.28,0,0),seeded(i+224),12,6.1,.17)

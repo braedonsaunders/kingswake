@@ -68,6 +68,7 @@ function district(s,scene,chart,palette,stage,quality){
    else bell(f)
   }else if(row.ground)yield* streets(m,s,chart)
   else{
+   if(row.front&&!materials.letters){materials.letters=signSheet(s);yield}
    if(row.near){
     materials.boards??=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
     materials.letters??=signSheet(s)
