@@ -134,7 +134,7 @@ export function makeShops(g,{send,modal,note,page,active}){
   const hadIdx=hadKey?rowsBefore.findIndex(r=>r.dataset.shelf===hadKey):-1
   const saved=lastPos.get(posKey())
   const scroll=restoreFocus?(saved?.scroll??0):root.scrollTop
-  root.innerHTML=html
+  root.firstElementChild.innerHTML=html
   if(s.kind==='cloth'){
    paintCards(root,clothesOf(p))
    const pilot=root.querySelector('[data-shelf^="lined."]')
@@ -210,12 +210,18 @@ export function makeShops(g,{send,modal,note,page,active}){
   lastGlass=''
   page()
   latest=''
-  const goods='<div class="shop-list"></div>'
+  const goods='<div class="shop-list"><div class="shop-shelves"></div></div>'
   const shelves=s.kind==='cloth'?'<div class="shop-fitting"><div class="shop-glass"><b>Mirror</b></div>'+goods+'</div>':goods
   const tabs=secs.length>1?`<nav class="shop-tabs" role="tablist">${secs.map((x,i)=>`<button type="button" role="tab" class="${i===secIdx?'active':''}" aria-selected="${i===secIdx?'true':'false'}" data-sec="${i}">${x.label}<span class="shop-total"></span></button>`).join('')}</nav>`:''
   modal(s.name,`<div class="shop-head"><span class="shop-said">${clerk.keeper.name}</span><b class="shop-money"></b></div>${tabs}${shelves}`,sign[s.kind]+'   ·   '+hours,true)
-  draw(true)
   const root=document.querySelector('.shop-list')
+  // The grid fits its longest description. Measure after fonts and wrapping
+  // settle so a price is never stranded below the last visible shelf.
+  new ResizeObserver(([entry])=>{
+   const rows=entry.target.childElementCount
+   if(rows&&entry.contentRect.height)root.style.setProperty('--shelf',entry.contentRect.height/rows+'px')
+  }).observe(root.firstElementChild)
+  draw(true)
   if(s.kind==='cloth'){
    const firstRow=root.querySelector('.shop-row')?.dataset.shelf
    mirror(firstRow?s.list.find(o=>o.k===firstRow):null)

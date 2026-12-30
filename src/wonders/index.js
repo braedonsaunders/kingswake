@@ -37,7 +37,8 @@ import {laVaseDivideStone,laVaseStreetWear} from './divideCairn.js'
 import {yellekWaterTower,yellekTurntable,yellekSidingTrack} from './yellekRail.js'
 import {vernerCheeseGallows,vernerFailedPlans,vernerYardQueue,vernerVatHall} from './vernerCheese.js'
 import {escarpmentTower,escarpmentYard} from './escarpmentTower.js'
-import {snowPloughBarn,snowPloughYard} from './snowPloughDepot.js'
+import {snowPloughBarn,snowPloughYard,depotWarmingOffice} from './snowPloughDepot.js'
+import {mileZeroQuarryDerrick,mileZeroQuarryShed,mileZeroQuarryYard,distantMileZeroQuarry} from './mileZeroQuarry.js'
 import {registerBuilding,registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
@@ -506,7 +507,11 @@ registerProp('verner-vat-hall',vernerVatHall)
 registerBuilding('escarpment-tower',escarpmentTower)
 registerProp('escarpment-yard',escarpmentYard)
 registerBuilding('snow-plough-barn',snowPloughBarn)
+registerBuilding('depot-warming-office',depotWarmingOffice)
 registerProp('snow-plough-yard',snowPloughYard)
+registerBuilding('mile-zero-quarry-derrick',mileZeroQuarryDerrick)
+registerBuilding('quarry-tool-shed',mileZeroQuarryShed)
+registerProp('mile-zero-quarry-yard',mileZeroQuarryYard)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
@@ -532,6 +537,7 @@ function model(b,s,pr,far,kit){
 }
 for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))
 export function distantWonders(b,s){
+ distantMileZeroQuarry(b,s)
  for(const pr of s.settle.props||[]){
   if(pr.days)continue
   if(pr.custom==='doors')field(b,s,pr,true)
