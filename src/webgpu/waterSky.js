@@ -311,41 +311,73 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
   })
   return vec4(result,1)
  }
- const skyColour=Fn(([d])=>{
-  const up=max(0,d.y).toVar()
-  const uv=cloudPoint(d).toVar(),p=uv.add(clouds).toVar()
-  const shapes=turbulence.sample(p.mul(2).add(shear)).toVar()
-  // The outer edge is visible beyond the open water before the rain
-  // reaches the eye. Look along the front to see the break behind it.
+ function bankAt(d,up){
   const az=d.xz.div(max(length(d.xz),.001)).toVar()
   const approaching=weatherAt(az.mul(1.39)).toVar()
-  const front=smoothstep(.45,.96,approaching)
-  const bank=max(ceiling,front.mul(smoothstep(.055,.43,up).oneMinus())).toVar()
-  const upper=vec4(0).toVar()
-  // The low deck hides the sun, stars and high clouds completely.
-  If(bank.lessThan(1),()=>{upper.assign(upperSky(d,up,uv,p,shapes,ceiling))})
-  const fall=az.mul(.38).add(clouds,vec2(.083,-.06).mul(up)).toVar()
-  const sheet=turbulence.sample(fall).level(1.6).toVar()
-  // The green channel erodes the tops of sunlit clouds. Under the
-  // deck those tiny holes flicker like grit. Warp the larger billows
-  // by a slow layer and filter out windswept detail at the horizon.
-  const curl=turbulence.sample(p.mul(1.7).add(shear,vec2(shapes.b,sheet.b).mul(.044))).level(2.35).toVar()
-  // Rags on the lip travel with the low cloud. Light under the edge
-  // picks out individual curtains of rain against the distant shore.
-  const shelf=up.add(sheet.r.sub(.5).mul(.11),curl.b.sub(.5).mul(.051),curl.r.sub(.5).mul(.075))
-  const lid=smoothstep(.035,.18,shelf).toVar()
-  const folds=curl.r.mul(.73).add(curl.b.mul(.27)).toVar()
-  const baseLight=vec3(.085,.109,.144).mul(day.mul(.88).add(.12),folds.mul(1.45).add(.14),rain.mul(-.41).add(1))
-  const shaft=smoothstep(.25,.77,sheet.r.add(sheet.b.sub(.5).mul(.14)))
-  const streaks=shaft.mul(smoothstep(.016,.18,up).oneMinus(),approaching).toVar()
-  const gap=air.mul(mix(vec3(.8,.83,.92),vec3(1.04,1.01,.94),ceiling),streaks.mul(-.54).add(1))
-  const shelfLight=mix(gap,baseLight,lid).add(vec3(.25,.33,.57).mul(flash))
-  const result=mix(upper.rgb,shelfLight,bank).toVar()
-  If(bow.greaterThan(.004),()=>{
-   result.addAssign(rainbow(d).mul(radiance.mul(.2).add(air.mul(.16))).mul(bow).mul(add(.5,mul(.7,sheet.r))))
+  return max(ceiling,smoothstep(.45,.96,approaching).mul(smoothstep(.055,.43,up).oneMinus()))
+ }
+ // The lower cloud tears across the brighter banks beyond it. Shade its
+ // underside and lip at the eye's resolution, even over a smaller sky map.
+ const squall=Fn(([d,up,p,sheet])=>{
+  const billow=turbulence.sample(p.mul(2).add(shear)).level(.65).toVar()
+  const q=p.mul(5).add(billow.rb.mul(.13),shear).toVar()
+  const roll=turbulence.sample(q).level(.8).toVar()
+  const wisp=turbulence.sample(p.mul(12).add(roll.br.mul(.079))).level(1.1).toVar()
+  const fold=billow.r.sub(.5).mul(.95).add(roll.r.sub(.5).mul(.54),wisp.r.sub(.5).mul(.29)).toVar()
+  const height=sheet.b.sub(.5).mul(.1).add(fold.mul(.246),wisp.g.sub(.5).mul(.023))
+  const lip=up.sub(.151).add(height.mul(ceiling.mul(.37).add(.63))).toVar()
+  const mass=smoothstep(-.028,.028,lip).toVar()
+  const under=turbulence.sample(q.add(vec2(.023,-.035))).level(.8).r
+  const light=add(.51,mul(1.48,roll.r.sub(under))).sub(fold.mul(1.55)).add(wisp.b.sub(.5).mul(.41)).clamp()
+  const base=vec3(.097,.128,.182).mul(day.mul(.9).add(.1),rain.mul(-.28).add(1),light.mul(.82).add(.29)).toVar()
+  If(lip.lessThan(.087),()=>{
+   // A little light under the lip catches the broken cloud across the lake.
+   const opening=smoothstep(.016,.21,up).mul(billow.b.mul(.55).add(.45))
+   const gap=air.mul(mix(vec3(.93,.96,1.02),vec3(.32,.55,.88),opening)).toVar()
+   const transmission=float(1).toVar()
+   gap.assign(cloudBank(gap,d,up,.18,.39,1,transmission))
+   const torn=turbulence.sample(p.mul(vec2(5,10)).add(shear.mul(2),billow.rb.mul(.068))).level(.8).toVar()
+   const scud=smoothstep(.505,.645,torn.r.add(wisp.r.sub(.5).mul(.37),roll.b.sub(.5).mul(.23)))
+   const skirt=smoothstep(-.113,-.025,lip.add(torn.b.sub(.5).mul(.08)))
+   gap.assign(mix(gap,base.mul(1.22),scud.mul(skirt,.92)))
+   // Gravity stretches the same wet cells down to the water. Wind
+   // shears the fine streaks a little further than the rain core.
+   const line=d.xz.normalize().add(vec2(.23,.11).mul(up)).toVar()
+   const streak=turbulence.sample(line.mul(1.9).add(clouds.mul(4),shear)).level(.9).toVar()
+   const wet=sheet.r.add(sheet.b.sub(.5).mul(.28),streak.r.sub(.5).mul(.33),streak.g.sub(.5).mul(.09))
+   const shaft=smoothstep(.30,.69,wet).mul(rain.mul(.29).add(.49))
+   gap.assign(mix(gap,vec3(.069,.093,.132).mul(day.mul(.9).add(.1)),shaft))
+   base.addAssign(air.mul(.21,smoothstep(.087,-.014,lip),light))
+   base.assign(mix(gap,base,mass))
   })
-  If(flash.greaterThan(.0004),()=>{
-   result.addAssign(lightning(d,sheet.g).mul(smoothstep(0,.035,up)))
+  return base.add(vec3(.25,.33,.57).mul(flash))
+ })
+ const skyColour=Fn(([d])=>{
+  const up=max(0,d.y).toVar()
+  // An opaque front hides the high clouds and stars. On large screens
+  // keep the sky behind the advancing edge intact for interpolation.
+  const bank=diffuse?float(0):bankAt(d,up).toVar()
+  const upper=vec4(0).toVar()
+  if(map)upper.assign(map)
+  else If(bank.lessThan(1),()=>{
+   const uv=cloudPoint(d).toVar(),p=uv.add(clouds).toVar()
+   const shapes=turbulence.sample(p.mul(2).add(shear)).toVar()
+   upper.assign(upperSky(d,up,uv,p,shapes,ceiling))
+  })
+  if(diffuse)return upper
+  const result=upper.rgb.toVar()
+  If(bank.greaterThan(0).or(bow.greaterThan(.004)).or(flash.greaterThan(.0004)),()=>{
+   const az=d.xz.div(max(length(d.xz),.001))
+   const sheet=turbulence.sample(az.mul(.49).add(clouds,vec2(.086,.045).mul(up))).level(.85).toVar()
+   If(bank.greaterThan(0),()=>{
+    result.assign(mix(result,squall(d,up,cloudPoint(d).add(clouds),sheet),bank))
+   })
+   If(bow.greaterThan(.004),()=>{
+    result.addAssign(rainbow(d).mul(radiance.mul(.2).add(air.mul(.16))).mul(bow).mul(add(.5,mul(.7,sheet.r))))
+   })
+   If(flash.greaterThan(.0004),()=>{
+    result.addAssign(lightning(d,sheet.g).mul(smoothstep(0,.035,up)))
+   })
   })
   return vec4(result,upper.a.mul(bank.oneMinus()))
  })
@@ -360,7 +392,7 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
   const dip=cameraPosition.y.sub(30).max(0).div(34000).min(.3)
   If(d.y.lessThan(.6),()=>{d.assign(normalize(vec3(d.x,d.y.add(dip).mul(.6).div(dip.add(.6)),d.z)))})
   const colour=vec4(air,0).toVar()
-  If(submerged.lessThanEqual(.5).and(d.y.greaterThanEqual(-.007)),()=>{colour.assign(map||skyColour(d))})
+  If(submerged.lessThanEqual(.5).and(d.y.greaterThanEqual(-.007)),()=>{colour.assign(skyColour(d))})
   return diffuse?colour:details(d,colour)
  })()
  return m
