@@ -42,7 +42,7 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
  const heading=vec2(Math.sin(sea.direction),-Math.cos(sea.direction))
  const power=uniform(Math.min(1,sea.speed/17)),at=varyingProperty('vec3'),slope=varyingProperty('vec2')
  const height=varyingProperty('float'),sound=varyingProperty('vec2'),tip=varyingProperty('float')
- const axes=bands.slice(0,fft.count).map(({span,turn})=>{
+ const axes=bands.slice(0,fft.count).map(({span,turn=0})=>{
   const x=vec2(Math.cos(turn),Math.sin(turn)),z=vec2(-Math.sin(turn),Math.cos(turn))
   const local=p=>vec2(dot(p,x),dot(p,z)).div(span)
   const world=q=>x.mul(q.x).add(z.mul(q.y))
@@ -102,9 +102,9 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
   for(let i=0;i<axes.length;i++){
    const {local,world}=axes[i],lod=footprint.mul(fft.texture.image.width*.73/bands[i].span).log2().max(0)
    const q=field.sample(local(p)).depth(i*2+1).level(lod)
-   const far=smoothstep(85,820,r.mul([1,4,16][i])).oneMinus()
+   const far=smoothstep(85,820,r.mul(4**i)).oneMinus()
    gradient.addAssign(world(q.xy).mul(far,chop))
-   foam.addAssign(q.z.mul(far,[1,.62,.2][i]))
+   foam.addAssign(q.z.mul(far,[1,.62,.2,.05][i]))
    variance.addAssign(q.w.sub(dot(q.xy,q.xy).mul(far,far)).max(0))
   }
   // Where a mesh triangle covers many waves, bring back the long slopes

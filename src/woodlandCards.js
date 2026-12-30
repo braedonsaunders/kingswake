@@ -66,7 +66,11 @@ export function cards(stage,capacity){
   const stem=plants.element(i).toVar(),spray=plants.element(i.add(1)).toVar()
   // Positions are planted in world space. Return a point relative to the
   // patch so the stage can use the same transform in both passes.
-  const local=p=>lane.lessThan(batch.y).select(matrix?p.sub(matrix.element(3).xyz).div(matrix.element(0).x):p,vec3(0))
+  const local=(p,offset)=>{
+   let v=matrix?p.sub(matrix.element(3).xyz):p
+   if(offset)v=v.add(offset)
+   return lane.lessThan(batch.y).select(matrix?v.div(matrix.element(0).x):v,vec3(0))
+  }
   return {stem,spray,local}
  }
  function warm(geometry,material){

@@ -35,14 +35,26 @@ export function pool(size,name){
 // Coalesce runs of edits, including a crowd moving one person at a time.
 function table(array,stride){
  const runs=[]
+ let ordered=true
  return {array,stride,
   dirty(i,n){
    const last=runs.at(-1)
    if(last&&last.end>=i&&i>=last.start)last.end=Math.max(last.end,i+n)
-   else runs.push({start:i,end:i+n})
+   else{
+    if(last&&i<last.start)ordered=false
+    runs.push({start:i,end:i+n})
+   }
   },
   flush(write){
-   for(const {start,end} of runs)write(this.array,start*stride,(end-start)*stride)
+   // Visibility changes and moves can reach neighbouring slots in
+   // distance order. Only the final rows matter when we submit them.
+   if(!ordered){runs.sort((a,b)=>a.start-b.start);ordered=true}
+   for(let i=0;i<runs.length;i++){
+    const {start}=runs[i]
+    let end=runs[i].end
+    while(i+1<runs.length&&runs[i+1].start<=end)end=Math.max(end,runs[++i].end)
+    write(this.array,start*stride,(end-start)*stride)
+   }
    runs.length=0
   }
  }
@@ -268,7 +280,17 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    const packed=ArrayBuffer.isView(values),length=packed?values.length/16:values.length
    range(offset,length)
    if(packed)poses.array.set(values,(at+offset)*16)
-   else for(let i=0;i<length;i++)values[i].toArray(poses.array,(at+offset+i)*16)
+   else for(let i=0;i<length;i++){
+    const p=poses.array,j=(at+offset+i)*16,m=values[i].elements
+    values[i].toArray(p,j)
+    // The bottom row of an affine pose is unused. Save the fraction
+    // of a moving cart or ship that the float translation leaves out.
+    if(live){
+     p[j+3]=m[12]-p[j+12]
+     p[j+7]=m[13]-p[j+13]
+     p[j+11]=m[14]-p[j+14]
+    }
+   }
    poses.dirty(at+offset,length)
   }
   function field(name,values,offset=0){

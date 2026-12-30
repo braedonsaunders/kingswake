@@ -2,17 +2,12 @@
 // hand work and held tools, sheltering in storms/night, greetings, villager
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals, night lamps, a running village child, and ambient village sounds.
-import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
-import {toLocal,toWorld,siteFloor} from '../../shared/sites.js'
-import {waltzPose} from '../wonders/motion.js'
-import {cecilTubPos,handcarRiderLocal,sawRiderLocal,diveRiderLocal} from '../../shared/pair.js'
+import {roleOf,hourOf,siteShaken} from '../../shared/settle/kit.js'
 import {lockedDoor} from '../../shared/swing.js'
-import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
 import {seasonAt} from '../../shared/season.js'
 import {weatherAt} from '../../shared/skies.js'
-import {makeFolk} from '../folk.js'
-import {given} from '../throng.js'
+import {women} from '../../shared/citizens.js'
 import {mannerOf} from '../greetings.js'
 import {turnOf} from '../sameEar.js'
 import {herd} from '../wayside.js'
@@ -34,68 +29,15 @@ export function* makeSettleLife(kit,boats=[]){
  const {site:s,ground,lights,root,doors=[],chimneys=[]}=kit
  const dim=dimmed(lights)
  const place=s.settle
- const day=settlePeople(s,ground,600)
- const roster=(place.people||[]).map(p=>{
-  const init=day.find(o=>o.id===p.id)
-  if(init)return {...init,tool:null}
-  const mid=personAt(s,p,1200)
-  return {id:p.id,name:p.name,x:mid.x,z:mid.z,y:mid.y||0,a:mid.a||0,as:roleOf(p),turns:true,person:p,far:95,walk:true,saved:true,tool:null}
- })
- // Build villagers incrementally (one per yield) to keep approach frames smooth.
- const folkUnits=[],allFolk=[]
- for(const entry of roster){
-  const u=makeFolk(kit,[entry])
-  folkUnits.push(u)
-  allFolk.push(...u.all)
-  yield
- }
- // Add one playful village child driven purely by lake time in shared/villager.js.
- const kidSpec=villageChildSpec(s)
- let child=null,childUnit=null
- if(kidSpec){
-  const init=villageChildAt(s,{time:600})
-  const childEntry={
-   id:kidSpec.id,name:kidSpec.name,kid:true,
-   x:init.x,z:init.z,y:ground(init.x,init.z),a:init.a,
-   as:kidSpec.as,size:kidSpec.size,dye:kidSpec.dye,
-   turns:false,far:90,walk:true
-  }
-  childUnit=makeFolk(kit,[childEntry])
-  child={spec:kidSpec,q:childUnit.all[0]}
-  yield
- }
- const folk={
-  all:allFolk,
-  update(env){for(const u of folkUnits)u.update(env);childUnit?.update(env)},
-  dispose(){for(const u of folkUnits)u.dispose();childUnit?.dispose()}
- }
- for(const [i,q] of folk.all.entries()){
-  q.voice=(q.voice>=3?3:0)+i%3
-  q.tools=new Map()
-  q.toolNow=null
-  q.greetAt=4+(i*3)%11
- }
-
- // Swap held tool meshes lazily on a villager without reallocating per frame.
- function setTool(q,name){
-  const want=name||null
-  if(q.toolNow===want)return
-  if(q.toolNow&&q.tools.has(q.toolNow))q.tools.get(q.toolNow).visible=false
-  if(q.bow)q.bow.visible=want==='fiddle'
-  if(want==='fiddle'&&!q.bow)q.bow=given(q.group,'fiddlebow')
-  q.toolNow=want
-  q.o.tool=want
-  if(!want)return
-  let m=q.tools.get(want)
-  if(!m){
-   m=given(q.group,want)
-   if(m)q.tools.set(want,m)
-  }
-  if(m)m.visible=true
- }
+ // Keep sound and doorway triggers tied to the people actually on screen.
+ const folk={all:(place.people||[]).map((person,i)=>{
+  const as=roleOf(person)
+  return {key:s.id+'.'+person.id,o:{as,id:person.id,person},group:{visible:false},
+   voice:(women.has(as)?3:0)+i%3,greetAt:4+(i*3)%11}
+ })}
 
  // Batch settlement chimney smoke plumes into one draw call, toggled by occupancy.
- const plumeMesh=chimneys.length?burning(chimneys.map(ch=>['smoke',ch.x,ch.y,ch.z,ch.r||.38,0])):null
+ const plumeMesh=chimneys.length?burning(chimneys.map(ch=>['smoke',ch.x,ch.y,ch.z,ch.r||.38,ch.stoked?.06:0])):null
  if(plumeMesh){plumeMesh.visible=false;root.add(plumeMesh)}
  yield
 
@@ -193,131 +135,32 @@ export function* makeSettleLife(kit,boats=[]){
    const alarmOn=time-shot<26,wary=siteShaken(s.id,g.w)
    if(shot>lastServerShot&&alarmOn){lastServerShot=shot;triggerAlarm(t,0,0,g)}
 
-   const poses=villagePoses(s,g.w||{time})
-   const everyone=[g.p,...(g.players||[])]
-   const soloTrack=everyone.find(pl=>pl?.doing?.track?.site===s.id&&pl.doing.track.solo)?.doing.track
-   const soloMark=soloTrack&&s.marks.find(m=>m.id===soloTrack.mark)
-   const regattaHeat=s.id==='bathtub-regatta'?siteState?.['bathtub-regatta.heat']:null
-   const regattaWait=s.id==='bathtub-regatta'&&everyone.some(pl=>pl?.pair?.s===s.id&&pl.pair.u>time)
-   const regattaTo=s.id==='bathtub-regatta'?s.marks.find(m=>m.doing?.do==='race')?.doing?.to:null
-   const tubPos=s.id==='bathtub-regatta'?cecilTubPos(regattaHeat,time,regattaTo):null
-   const heatAge=regattaHeat?time-regattaHeat.start:-1
-   const cecilRacing=!!tubPos?.racing
-   const winnieStarting=regattaWait||(heatAge>=0&&heatAge<5)
    const occupied=new Set()
    let bestWorker=null,bestWorkDist=42
    for(const [i,q] of folk.all.entries()){
-    const p=q.o.person
-    if(!p)continue
-    if(g.talking===q.key&&g.mode==='dialog'&&!(q.called>time)){
-     g.report('justice',{op:'greet',key:q.key});q.called=time+3.5
-    }
-    const at=poses.get(p.id),{held,panic,chat,first}=at
-    if(at.building&&(at.indoors||at.hidden))occupied.add(at.building)
-    const dancing=soloTrack?.solo===p.id&&soloMark?.doing?.do==='dance'?soloMark.doing:null
-    const witnessing=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='witness'
-    const duetting=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='duet'
-    const signalling=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='signal'
-    const handcarRide=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='handcar'
-    const sawing=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='saw'
-    const diving=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='dive'
-    const paceBoat=(cecilRacing||regattaWait)&&p.id==='cecil'
-    const wavingStart=winnieStarting&&p.id==='winnie'
-    q.o.when=()=>dancing||witnessing||duetting||signalling||handcarRide||sawing||diving||paceBoat||wavingStart||!at.hidden
-    if(dancing){
-     const w=waltzPose(s,dancing,soloTrack,time,1),loc=toLocal(s,w.x,w.z)
-     const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
-     const k=w.k
-     q.o.x=baseX+(loc.x-baseX)*k;q.o.z=baseZ+(loc.z-baseZ)*k;q.o.y=baseY+((w.y-s.y)-baseY)*k
-     q.o.a=PI-w.yaw-(s.yaw||0);q.o.pose='waltz';q.o.role=1;q.o.time=time;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(witnessing){
-     q.o.x=-2.2;q.o.z=2.1;q.o.y=ground(-2.2,2.1)
-     q.o.a=Math.atan2(2.2,-1.3);q.o.pose='witness';q.o.role=1;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(duetting){
-     q.o.x=4.2;q.o.z=2.0;q.o.y=ground(4.2,2.0)
-     q.o.a=Math.atan2(-4.2,-1.4);q.o.pose='duet';q.o.role=1;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(signalling){
-     q.o.x=3.4;q.o.z=6.2;q.o.y=ground(3.4,6.2)
-     q.o.a=Math.atan2(0,1);q.o.pose='signal';q.o.role=1;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(handcarRide){
-     const hc=handcarRiderLocal(siteState?.[s.id+'.car'],time,1)
-     q.o.x=hc.x;q.o.z=hc.z;q.o.y=ground(0,0)+hc.y
-     q.o.a=PI;q.o.pose='handcar';q.o.role=1;q.o.beam=hc.beam;q.o.brake=hc.brake;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(sawing){
-     const sw=sawRiderLocal(siteState?.[s.id+'.saw'],time,1)
-     q.o.x=sw.x;q.o.z=sw.z;q.o.y=ground(sw.x,sw.z)
-     q.o.a=-PI/2;q.o.pose='saw';q.o.role=1;q.o.sawX=sw.sawX;q.o.cut=sw.cut;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(diving){
-     const dv=diveRiderLocal(siteState?.[s.id+'.dive'],time,1)
-     q.o.x=dv.x;q.o.z=dv.z;q.o.y=ground(dv.x,dv.z)
-     q.o.a=PI;q.o.pose='work';q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(paceBoat){
-     q.o.x=tubPos.x;q.o.z=tubPos.z;q.o.y=-s.y-.14+.05*sin(time*2.4)
-     // Oarsmen sit facing the stern so the rower sees Cecil’s face, cap, and bailer.
-     q.o.a=tubPos.yaw+PI;q.o.pose=cecilRacing?'bail':'sit';q.o.sits=.44;q.o.bailing=tubPos.bailing;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(wavingStart){
-     const wj=toWorld(s,0,21.2),wy=siteFloor(wj.x,wj.z,s.y+6)
-     q.o.x=0;q.o.z=21.2;q.o.y=wy>-1e8?wy-s.y:ground(0,21.2)
-     q.o.a=.65;q.o.pose='cheer';q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
-     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
-     continue
-    }
-    if(at.hidden){
-     q.o.speed=0;setTool(q,null)
-     continue
-    }
-
-    const tx=at.x,tz=at.z,moving=at.moving
-    const ta=at.a||0,pose=moving?undefined:at.pose,tool=at.tool
-    const speed=moving?panic?1.4:.74:0
-
+    const live=g.population?.live.get(q.key)
+    q.group.visible=!!live
+    if(!live)continue
+    const at=live.at,{held,panic,chat,first,moving,x:tx,z:tz}=at
+    const pose=live.clip
+    if(at.indoors&&at.building)occupied.add(at.building)
+    if(g.talking===q.key&&g.mode==='dialog')g.population.hold(q.key,g.walker)
     if(chat&&first&&eye&&t<chatting&&g.mode!=='dialog'&&hypot(tx-eye.x,tz-eye.z)<11){
      chatting=0
      const wp=kit.toWorld(tx,tz)
      g.sound?.bark('folk','talk',{id:q.voice,at:{x:wp.x,y:s.y+(at.y??ground(tx,tz))+1.5,z:wp.z},rank:1,chance:.55,rest:20,turn:chatTurn})
     }
 
-    const ty=at.elevated?(at.y??ground(tx,tz)):ground(tx,tz)
-    q.o.x=tx;q.o.z=tz;q.o.y=ty
-    q.o.a=ta;q.o.pose=pose;q.o.act=moving||panic||chat||held?null:at.act||null;q.o.speed=speed;q.o.first=!!first;q.o.indoors=at.indoors
-    q.o.sits=at.seated?.5:0
-    q.o.turns=!moving&&!panic&&!chat
+    q.o.x=tx;q.o.z=tz;q.o.y=live.y-s.y;q.o.indoors=at.indoors
     const pd=eye?hypot(q.o.x-eye.x,q.o.z-eye.z):99
     if(eye&&pd<1.15&&!q.bumped&&moved){q.bumped=true;qcShoutFrom(g,s,kit,q,'bump')}
     else if(pd>1.45)q.bumped=false
-    setTool(q,pd<34?tool:null)
-    q.free=tool||pose==='fiddle'||pose==='lute'||pose==='accordion'?0:pose?1:2
-    q.group.position.set(q.o.x,q.o.y,q.o.z)
-
+    if(g.w.province?.casualties?.[q.key]?.alarm>time)continue
     // Greet approaching player when calm (wave/hat-touch/nod + occasional voice bark).
     if(eye&&!wary&&!moving&&!panic&&!held&&!chat&&g.mode!=='dialog'){
      if(pd<8&&pd>1.6&&t>q.greetAt){
       q.greetAt=t+42+(i*5)%17
-      q.hail(2.4,eye,{manner:mannerOf({as:q.o.as}),off:pd})
+      live.hand.greet({secs:2.4,manner:mannerOf({as:q.o.as}),off:pd})
       if(pd<5.5&&t>nextGreetSound){
        nextGreetSound=t+16
        const wp=kit.toWorld(q.o.x,q.o.z)
@@ -337,21 +180,6 @@ export function* makeSettleLife(kit,boats=[]){
     }
    }
 
-   // Running village child from shared/villager.js (pure lake time + shared shot state).
-   if(child){
-    const ca=villageChildAt(s,g.w||{time})
-    const cq=child.q
-    cq.o.when=()=>!!ca&&!ca.hidden
-    if(ca&&!ca.hidden){
-     cq.o.x=ca.x;cq.o.z=ca.z;cq.o.y=ground(ca.x,ca.z)
-     cq.o.a=ca.a;cq.o.speed=ca.speed;cq.o.pose=ca.pose;cq.o.turns=false
-     cq.group.position.set(cq.o.x,cq.o.y,cq.o.z)
-    }
-    if(ca?.building&&ca.hidden)occupied.add(ca.building)
-   }
-
-   folk.update(env)
-
    if(bestWorker&&t>nextWorkSound&&g.mode!=='dialog'){
     nextWorkSound=t+3.8+((s.seed+Math.floor(t))%24)*.1
     const wp=kit.toWorld(bestWorker.q.o.x,bestWorker.q.o.z)
@@ -361,7 +189,7 @@ export function* makeSettleLife(kit,boats=[]){
    // Chimney smoke active when someone is home/working (or cold season in an inhabited place).
    if(plumeMesh){
     const cold=g.w?seasonAt(g.w).cold>.4:false
-    const anyLit=chimneys.some(ch=>(ch.always&&hour>=6&&hour<=20)||occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId)))
+    const anyLit=chimneys.some(ch=>ch.stoked||(ch.always&&hour>=6&&hour<=20)||occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId)))
     plumeMesh.visible=d<220&&anyLit
    }
 
@@ -424,11 +252,7 @@ export function* makeSettleLife(kit,boats=[]){
   },
   dispose(){
    dropQc()
-   for(const q of folk.all){
-    q.bow?.removeFromParent()
-    if(q.tools)for(const m of q.tools.values())m.removeFromParent()
-   }
-   folk.dispose();flocks.dispose()
+   flocks.dispose()
    henPen?.dispose?.();duckPen?.dispose?.()
    for(const dg of dogList){dg.q.dispose();dg.q.group.removeFromParent()}
    for(const c of catList)c?.removeFromParent()

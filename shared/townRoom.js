@@ -7,11 +7,11 @@ const {abs,max,hypot,ceil}=Math
 
 // Let a walker go round somebody at work without changing the path they
 // were sent along. The next snapshot needs only the original path and time.
-export function townPlaces(h,d,w,chart){
+export function townPlaces(h,d,w,chart,players=[]){
  const spots=new Map(),v=w.province,t=w.time
  const guests=d.call?.k==='thieves'?d.call.who:[]
  for(const q of [...d.folk,...d.kids||[],...guests||[]]){
-  if(q.st==='boat'||q.a==='sleep'||q.a==='aboard'||q.a==='skiff'||absent(w,workerKey(h.id,q.id)))continue
+  if(q.st==='boat'||q.st==='fallen'||q.a==='sleep'||q.a==='aboard'||q.a==='skiff'||absent(w,workerKey(h.id,q.id)))continue
   const p=whereIs(q,t)
   p.rank=q.held?.e>t||q.dazed?0:q.a==='sit'?1:p.walking?3:2
   spots.set(q,p)
@@ -39,6 +39,9 @@ export function townPlaces(h,d,w,chart){
   }
   return true
  })
+ for(const {travel:p} of players)if(p&&!p.ride&&!p.swim&&hypot(p.x-h.x,p.z-h.z)<180&&abs(p.y-chart.height(p.x,p.z))<2)room.visitor(p.x,p.z)
+ // A charging settler must see the same gap between raiders as the sword does.
+ for(const e of v.enemies||[])if(e.hp>0&&e.group==='raid:'+h.id)room.reserve(e.x,e.z)
  for(const p of [...spots.values()].sort((a,b)=>a.rank-b.rank)){
   const {x,z}=p
   room.place(p,p.walking,p.rank===1)

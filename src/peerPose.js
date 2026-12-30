@@ -1,5 +1,14 @@
 const {min,max,sin}=Math
 const step=(t,a,b)=>{const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+// One slow frame can consume several reports, or most of a take-off.
+// Catch up to the latest point without queuing stale steps behind it.
+export function approachFriend(at,q,lift=0,limit=.29){
+ const x=q.x-at.x,y=q.y+lift-at.y,z=q.z-at.z,d=Math.hypot(x,y,z)
+ if(d<=limit||d>8){at.set(q.x,q.y+lift,q.z);return false}
+ const k=limit/d
+ at.set(at.x+x*k,at.y+y*k,at.z+z*k)
+ return true
+}
 // The body already supplies both hands for these activities.
 export const pairedHands=d=>!!d&&(d.k==='dance'||d.k==='handcar'||d.k==='saw')&&(d.track?.pair!=null||!!d.track?.solo)
 export const handles=o=>o.b??={hips:o.bones.hips,chest:o.bones.chest,head:o.bones.head,armR:o.bones['arm-1'],elbR:o.bones['elbow-1'],handR:o.bones['hand-1'],armL:o.bones.arm1,elbL:o.bones.elbow1,handL:o.bones.hand1,

@@ -7,9 +7,9 @@ export function makeLedger(g,h){
  let list=[],now='',sign='',last='quests'
  const all={
   map:['Map',()=>h.map()],quests:['Quests',()=>g.quests.open()],gear:['Inventory',()=>h.pack()],crafting:['Crafting',()=>h.journal('Crafting')],skills:['Skills',()=>h.journal('Skills')],
-  holdings:['Outposts',()=>h.journal('Settlement')],bounties:['Bounties',()=>h.journal('Bounties')],realm:['Realm',()=>h.realm()]
+  holdings:['Outposts',()=>h.journal('Settlement')],bounties:['Bounties',()=>h.journal('Bounties')],realm:['Realm',()=>h.realm()],testing:['Testing',()=>h.testing()]
  }
- const where=()=>Object.keys(all)
+ const where=()=>Object.keys(all).filter(k=>k!=='testing'||g.p?.god)
  // Which leaf is the page that is open now, if it is one of these at all.
  function leaf(){
   if(g.mode!=='dialog')return ''
@@ -17,9 +17,10 @@ export function makeLedger(g,h){
   if(p==='journal')return {Crafting:'crafting',Skills:'skills',Settlement:'holdings',Bounties:'bounties'}[h.tab()]||''
   if(p==='lakebook')return 'map'
   if(p==='realm')return g.talking?'':'realm'
-  return {quests:'quests',pack:'gear'}[p]||''
+  return {quests:'quests',pack:'gear',testing:'testing'}[p]||''
  }
  function update(){
+  if(leaf()==='testing'&&!g.p?.god)h.resume()
   now=leaf();const s=now+'|'+(now?where().join():'')+pad.on
   if(s===sign)return
   sign=s;bar.hidden=!now;document.body.dataset.leaf=now;document.body.classList.toggle('ledger-on',!!now)
@@ -30,11 +31,11 @@ export function makeLedger(g,h){
   const k=(p,t)=>'<span class="turn">'+(pad.on?cap(p):'<kbd>'+t+'</kbd>')+'</span>'
   bar.innerHTML=k('LB','Q')+list.map(id=>`<button data-leaf="${id}" aria-current="${id===now?'page':'false'}" class="${id===now?'active':''}">${all[id][0]}</button>`).join('')+k('RB','E')+`<button data-exit aria-label="Close" title="Close">${pad.on?cap('B'):'×'}</button>`
  }
- const go=id=>{all[id][1]();g.sound.play('page',.6);update()}
+ const go=id=>{if(!where().includes(id))return;all[id][1]();g.sound.play('page',.6);update()}
  bar.addEventListener('click',e=>{if(e.target.closest('[data-exit]'))return h.resume();const b=e.target.closest('[data-leaf]');if(b)go(b.dataset.leaf)})
  const turn=way=>{if(!now||list.length<2)return false;go(list[(list.indexOf(now)+way+list.length)%list.length]);return true}
  const letters={KeyM:'map',KeyJ:'map',KeyL:'quests',KeyI:'gear',KeyC:'crafting',KeyG:'realm'}
- return {update,turn,get lastPage(){return all[last][0]},get on(){return !!now},open(id=last){go(where().includes(id)?id:'map')},
+ return {update,turn,get lastPage(){return all[where().includes(last)?last:'gear'][0]},get on(){return !!now},open(id=last){go(where().includes(id)?id:'gear')},
   key(k){
    if(!now)return false
    if(k==='KeyQ')return turn(-1)

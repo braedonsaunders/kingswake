@@ -4,7 +4,7 @@ const {abs,sin,cos,hypot}=Math
 
 // Keep the same order on the quay and in the server's census. Positions
 // here are local to the harbour, including the paving on the piers.
-export function quayRoom(d,w,shops){
+export function quayRoom(d,w,shops,players=[]){
  const room=footRoom((x,z,u,v)=>{
   const y=d.level(x,z),paved=d.paved(x,z),n=Math.ceil(hypot(x-u,z-v)/.24)
   for(let i=n;i;i--){
@@ -19,6 +19,10 @@ export function quayRoom(d,w,shops){
   }
   return true
  })
+ for(const {travel:p} of players)if(p&&!p.ride&&!p.swim&&hypot(p.x-d.port.landX,p.z-d.port.landZ)<470){
+  const at=d.local(p.x,p.z)
+  if(abs(d.level(at.x,at.z)-p.y)<1.3)room.visitor(at.x,at.z)
+ }
  for(const s of shops)if(atPost(s,w.time)&&!(s.shop&&w.shops?.[s.shop]?.until>w.time)){
   const shift=s.reach??(s.guest||s.angler?0:.51)
   room.reserve(s.x-shift*sin(s.a),s.z-shift*cos(s.a))

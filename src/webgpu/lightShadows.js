@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
- screenCoordinate,screenSize,uv,materialReference,positionWorld} from 'three/tsl'
+ screenCoordinate,screenSize,uv,materialReference,positionLocal,positionView,cameraViewMatrix,mat3} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
 import {place} from './lightSurface.js'
 import {shadowCache} from './lightShadowCache.js'
@@ -50,7 +50,9 @@ function filter({near,far,matrix,settings},at,normal){
   const sum=float(0).toVar(),n=float(0).toVar()
   Loop(4,({i})=>{
    const a=turn.add(float(i).mul(1.5708))
-   const uv=p.xy.add(circle(a).mul(row(12).z,float(i).mul(.2).add(.35)))
+   // Start on the light ray. A ring alone misses a rail or a rope
+   // even at the centre of its shadow, depending on the rotation.
+   const uv=p.xy.add(circle(a).mul(row(12).z,float(i).pow2().div(9)))
    // The same depth attachment serves both raw and comparison reads.
    const depth=textureLoad(near.depthTexture,ivec2(flip(uv).mul(size).clamp(0,size-1)))
    If(depth.lessThan(z),()=>{sum.addAssign(depth);n.addAssign(1)})
@@ -80,6 +82,7 @@ class Caster extends T.NodeMaterial{
   this.side=sideOf(source)
   this.fog=this.colorWrite=false
   this.sunClip=clip
+  this.localClip=uniform(new T.Matrix4()).onObjectUpdate(({object},self)=>self.value.multiplyMatrices(this.sunClip.value,object.matrixWorld))
   this.kw=source.kw
   this.alphaTest=source.alphaTest
   this.map=source.map
@@ -99,7 +102,7 @@ class Caster extends T.NodeMaterial{
   })()
  }
  setupModelViewProjection(){
-  return this.sunClip.mul(vec4(positionWorld,1))
+  return this.localClip.mul(vec4(positionLocal,1))
  }
  setupPosition(builder){
   place(this.kw)
@@ -145,6 +148,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  const local=projection(),remote=projection()
  const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
  const matrix=uniform(new T.Matrix4()).setGroup(renderGroup)
+ // Apply the shadow transform to metres from the eye. A world
+ // position interpolated across a nearby wall loses the contact edge.
+ const receiver=uniform(new T.Matrix4()).setGroup(renderGroup).onRenderUpdate(({camera},self)=>self.value.multiplyMatrices(matrix.value,camera.matrixWorld))
  const settings=uniform(new T.Vector3()).setGroup(renderGroup)
  const inverse=new T.Matrix4(),relative=new T.Matrix4(),drawnWide=new T.Matrix4()
  const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
@@ -197,6 +203,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   }
   ready=true
  }
+ function casts(object,camera){
+  return object.castShadow||object.isStageBatch||camera===wide.shadow.camera&&extra.has(object)
+ }
  function pass(scene,eye,light,target){
   const shadow=light.shadow
   shadow.camera.layers.mask=eye.layers.mask
@@ -208,7 +217,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
    renderer.autoClear=clear
    renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
     if(!object.isStageBatch){
-     if(!object.castShadow&&!(light===wide&&extra.has(object)))return
+     if(!casts(object,cam))return
      if(!accept(object,geometry,source))return
     }
     renderer.renderObject(object,scene,cam,geometry,caster(view,source),group,lights,clip)
@@ -224,6 +233,13 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   const redraw=first||nearDue&&!deferred,redrawWide=first||due&&!redraw
   if(!redraw&&!redrawWide)return
   const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
+  // A sail may cast even if its parent does not. Reject the mesh before
+  // projecting and sorting it, but let Three visit all its children.
+  const pipeline=renderer.drawingPipeline,cull=pipeline?.isCulled
+  if(cull)pipeline.isCulled=function(object,camera){
+   if((camera===key.shadow.camera||camera===wide.shadow.camera)&&!casts(object,camera))return true
+   return cull.call(this,object,camera)
+  }
   try{
    if(redraw){
     pass(scene,eye,key,near)
@@ -241,12 +257,15 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
    lightData.set(relative.elements,32)
    deferred=due
    first=false
-  }finally{T.RendererUtils.restoreRendererAndSceneState(renderer,scene,saved)}
+  }finally{
+   if(cull)pipeline.isCulled=cull
+   T.RendererUtils.restoreRendererAndSceneState(renderer,scene,saved)
+  }
  }
  return {key,wide,maps:{near,far},matrix,settings,extra,follow,draw,
   far(mesh){extra.add(mesh);return mesh},
   refresh(){due=true},
-  sample:(at,normal)=>filter({near,far,matrix,settings},at,normal),
+  sample:(at,normal)=>filter({near,far,matrix:receiver,settings},positionView,mat3(cameraViewMatrix).mul(normal)),
   dispose(){
    for(const view of [local,remote])for(const m of view.opaque.values())m.dispose()
    close.dispose();distant.dispose();near.dispose();far.dispose();extra.clear()

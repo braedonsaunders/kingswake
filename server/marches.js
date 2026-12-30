@@ -1,3 +1,4 @@
+import {strikePassenger,dishonour} from './getaway.js'
 import {initFactions,muster,factionEvent} from './factions.js'
 import {caveById,caveMouthSpot} from '../shared/caves/index.js'
 import {leaveLoot,tickLoot} from './loot.js'
@@ -61,12 +62,14 @@ export function initMarches(world){
    for(const hero of area.active.values())world.msg(text,sound,hero.id)
   },
   strike(e,q,n){
-   if(e.contact||e.hp<=0||e.yield)return
+   if(e.contact||e.hp<=0||!(n>0))return
+   if(e.passenger)return strikePassenger(world,q,e,n)
+   if(e.yield||e.surrendered)dishonour(world,q,e)
    if(e.working){delete e.working;e.spent=true}
    if(e.faction&&!q.ally&&q.id&&!e.group?.startsWith?.('raid:'))factionEvent(world,q,e.faction,'strike')
    e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)
    // Some of them know when they have had enough.
-   if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}
+   if(e.boss&&!e.yield&&!e.leaving&&e.hp<=0){e.hp=1;e.yield=true;e.guard=false;e.wind=0;e.act='surrender'}
    if(e.hp<=0){
     leaveLoot(world,e)
     if(!q.ally)for(const id of new Set([q.id,...hitBy(e)])){const o=world.active.get(id);if(o)o.skills.fighting++}

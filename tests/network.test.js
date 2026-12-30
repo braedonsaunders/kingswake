@@ -115,6 +115,28 @@ const at=(x,z,more)=>({district:'',atYard:false,travel:{x,z,y:atlas.height(x,z),
 const move=(me,tool,more)=>({op:'move',x:me.travel.x,z:me.travel.z,yaw:0,pitch:0,tool,...more})
 const mine=m=>m.players.find(p=>p.id===m.id)
 
+test('a broken socket rejoins a moving crew without another invitation',async t=>{
+ const server=await lake(t)
+ const first=await server.enter('Pine'),ship=mine(first.welcome).ship
+ await server.enter('Ash')
+ Object.assign(ship,{active:true,x:-17000,z:1500,yaw:1,speed:5,sail:2,anchor:false,grace:1e9,ambush:1e9})
+ await server.settle({Pine:{ship,first:{s:9},travel:null,atYard:false},Ash:{first:{s:9}}})
+ const a=await server.enter('Pine'),b=await server.enter('Ash'),id=a.welcome.id
+ b.send('mate',{op:'join',id})
+ await b.wait('rejoin',m=>m.where==='sea')
+ b.send('navy',{op:'station',job:'right'})
+ const before=await a.wait('state',m=>m.players.some(p=>p.ship?.stations?.right===b.welcome.id))
+ const x=before.players.find(p=>p.id===id).ship.x
+ await b.close(true)
+ await a.wait('state',m=>m.players.length===1&&m.players[0].ship.x>x+1)
+ const again=await server.enter('Ash'),p=mine(again.welcome)
+ assert.equal(p.mate,id)
+ assert.equal(p.ship.id,id)
+ assert.equal(p.ship.stations.right,p.id)
+ assert.ok(p.ship.x>x+1&&p.deckhand&&!p.travel)
+ await a.wait('state',m=>m.players.some(q=>q.id===p.id&&q.mate===id&&q.ship.stations?.right===p.id))
+})
+
 test('two peers transfer harvests, plans and cuts, then reconnect independently after a restart',async t=>{
   const server=await lake(t)
   assert.equal(await server.health(),'Kingswake')

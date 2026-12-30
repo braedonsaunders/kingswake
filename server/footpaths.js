@@ -47,7 +47,7 @@ export function footpaths(chart,v,home){
    if(!close&&(b.jetty||b.stage?abs(b.x-x)<16+(b.jetty||15)&&abs(b.z-z)<16+(b.jetty||15):inside(b,{x,z},1.8)))close=1
    // A built wall reaches beyond the planks. A blocked corner on the
    // fine grid must not be a turning point on the metre grid.
-   if(b.kind==='deck'&&b.done&&b.joinery&&inside(b,{x,z},.8)&&quarter(ajar(b),x,z))ok=false
+   if(b.kind==='deck'&&b.done&&(b.joinery||b.furniture?.length)&&inside(b,{x,z},.8)&&quarter(ajar(b),x,z))ok=false
    if(b.kind==='deck'&&b.done&&inside(b,{x,z},.05)){
     // Four walls are gone round, not through. Whoever has business inside uses the door.
     if(b.joinery&&(b.joinery.roof||[0,1,2,3].some(r=>['wall','window','door'].includes(b.joinery['e0'+r]?.kind)))&&inside(b,{x,z},-.05))ok=false
@@ -61,7 +61,7 @@ export function footpaths(chart,v,home){
     if(b.done?onWharf(b,x,z,-.12):inside(b,{x,z},.2)){if(!b.done||workCollision(b,x,b.y+.2,z,.34))ok=false;else{y=b.y;deck=true}}else if(b.done)y=max(y,wharfFloor(b,x,z));continue}
    if(b.stage&&onStaging(b.stage,x,z,.12)){y=b.stage[4];deck=true;continue}
    if(abs(b.x-x)>10||abs(b.z-z)>10)continue
-   if(isWork(b.kind)&&!works[b.kind].floor){if(b.kind==='garden'){if(inside(b,{x,z},0))extra+=2}else if(workCollision(b,x,b.y+.2,z,.36)||!b.done&&inside(b,{x,z},.2))ok=false}
+   if(isWork(b.kind)&&!works[b.kind].floor){if(b.kind==='garden'){if(inside(b,{x,z},0))extra+=12}else if(workCollision(b,x,b.y+.2,z,.36)||!b.done&&inside(b,{x,z},.2))ok=false}
    else if(b.kind!=='deck'&&b.kind!=='arch'&&inside(b,{x,z},.42))ok=false
   }
   if(ok&&!deck){
@@ -105,7 +105,7 @@ export function footpaths(chart,v,home){
  // Whether one can walk straight from here to there. Only looks where there is
  // something built, so that most of the lake is free.
  function clear(ax,az,bx,bz){
-  const d=hypot(bx-ax,bz-az),n=Math.ceil(d/.2);let was=null
+  const d=hypot(bx-ax,bz-az),n=max(1,Math.ceil(d/.2));let was=null
   for(let k=0;k<=n;k++){
    const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n,i=ci(x),j=cj(z);if(!inside_(i,j))return false
    const id=i+j*W;if(!state[id])look(id);if(!tight[id]){was=null;continue}
@@ -195,7 +195,9 @@ export function footpaths(chart,v,home){
    for(const [dx,dz,d] of steps){
     const a=i+dx,b=j+dz;if(!inside_(a,b))continue;const n=a+b*W;if(shut[n]===turn||!open(n))continue
     if(dx&&dz&&(!open(i+dx+j*W)||!open(i+(j+dz)*W)))continue
-    if(steep(id,n,d))continue
+    // A thin post, fence or piece of furniture may fit between two
+    // clear metre squares. Check the edge even when we keep every turn.
+    if(steep(id,n,d)||(tight[id]||tight[n])&&!clear(X(i),Z(j),X(a),Z(b)))continue
     const c=g[id]+d*dear[n]*(1+1.6*abs(level[id]-level[n])/d)
     if(seen[n]!==turn||c<g[n]-1e-4){seen[n]=turn;g[n]=c;from[n]=id;heap.push(c+h(n),n)}
    }
@@ -230,5 +232,5 @@ export function footpaths(chart,v,home){
   while(at===revision){const next=run.next();if(next.done)return next.value;yield}
   // Undefined asks the queue to try again against the new layout.
  }
- return {way,plan,forget,get revision(){return revision},footing,clear,free:(x,z)=>at(x,z).ok,stand:(x,z,r)=>{const id=stand(x,z,r);return id<0?null:{x:X(id%W),z:Z((id-id%W)/W),y:level[id]}},open:(x,z)=>open(ci(x)+cj(z)*W),wear,width:W,radius:R}
+ return {way,plan,forget,at,get revision(){return revision},footing,clear,free:(x,z)=>at(x,z).ok,stand:(x,z,r)=>{const id=stand(x,z,r);return id<0?null:{x:X(id%W),z:Z((id-id%W)/W),y:level[id]}},open:(x,z)=>open(ci(x)+cj(z)*W),wear,width:W,radius:R}
 }

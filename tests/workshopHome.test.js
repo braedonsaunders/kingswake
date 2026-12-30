@@ -91,7 +91,7 @@ test('Every trade reachable from raw goods on one small deck, including master t
  const {g,w,p,act,b,ws,place,peer}=start('deck')
  // Start with the bulk ingredients in the same town store that production uses.
  p.gold=100
- const stock={...p.goods,wood:110,food:70,stone:30,ore:70,furs:30,sugar:4,grain:4,gold:0}
+ const stock={...p.goods,wood:160,food:80,stone:30,ore:90,furs:55,sugar:4,grain:4,gold:0}
  ;(w.province.holds??=[]).push({id:b.id,x:b.x,z:b.z,owner:p.id,grade:1})
  ;(w.province.hearths??={})[b.id]={stock,folk:[]}
  Object.assign(p.travel,at(b,0,.83));Object.assign(peer.travel,p.travel)
@@ -110,7 +110,7 @@ test('Every trade reachable from raw goods on one small deck, including master t
  }
  make('pins',24)
  for(const k of ['fire','salt','join','fibre','herb','hides'])act('study',k)
- make('cast',30);make('spin',12);make('extract',6);make('tan',14)
+ make('cast',40);make('spin',15);make('extract',6);make('tan',21)
  for(const k of ['traps','feasts'])act('study',k)
  for(const k of ['forge','arms','letters','tonic','flight'])act('study',k)
  make('ink',3);make('maps')
@@ -121,7 +121,13 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.equal(p.workshop.tools,735)
  assert.equal(peer.workshop,undefined)
  for(const id of ['bow','sword','borer','wraps','preserve','fuel','treaty'])make(id)
- for(const id in armoury){make(id);assert.equal(p.gear[id],1,id)}
+ for(const id in armoury){
+  if(['lakeguard','storm'].includes(armour[id].make)){
+   act('craft',id,{id:station.id});assert.ok(!p.gear[id],'the uniform must first be found or bought')
+   continue
+  }
+  make(id);assert.equal(p.gear[id],1,id)
+ }
  make('coat');assert.equal(p.gear.coat,1,'a fine one takes garnet')
  p.goods.garnet=2;make('coat');assert.equal(p.gear.coat,2);assert.equal(p.goods.garnet,0)
  // The first thing made for a place is put on, and nothing after it is.

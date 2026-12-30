@@ -44,16 +44,16 @@ export function turntable(){
     reset();card=next;canvas.style.cssText=next
    }
    if(kind==='me'){
-    if(!who||!same(who,p,first)){who=dressed(p,first);who.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});who.group.scale.setScalar(1.06);who.group.position.y=-.97}
+    if(!who||!same(who,p,first)){who=dressed(p,first);who.studio=true;who.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});who.group.scale.setScalar(who.group.children[0].fitPlate ? .9 : 1.06);who.group.position.y=-.97}
     self=p;turn.rotation.set(0,0,0);pivot.clear();pivot.add(who.group);host.append(canvas)
     return canvas
    }
    self=null
    if(isArmour(kind)){
-    const key=kind+(p?.look?.sex||'m');turn.rotation.set(armour[kind].at==='head'?.16:.05,0,0);pivot.clear();host.append(canvas)
+    const key=kind+(p?.look?.sex||'m')+(gear[kind]||1);turn.rotation.set(armour[kind].at==='head'?.16:.05,0,0);pivot.clear();host.append(canvas)
     let m=models.get(key)
     if(!m){
-     m=new T.Group();m.done=false;models.set(key,m);const o=garment(kind,p?.look?.sex)
+     m=new T.Group();m.done=false;models.set(key,m);const o=garment(kind,p?.look?.sex,null,gear[kind]||1)
      o.ready.then(()=>{const box=around(o),size=box.getSize(new T.Vector3()),k=1.72/Math.max(size.x*.96,size.y,size.z*.8,.05);o.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-k);o.scale.setScalar(k);const back=new T.Group();back.rotation.y=Math.PI+.42;back.add(o);m.add(back);m.done=true})
     }
     pivot.add(m);return canvas
@@ -75,7 +75,7 @@ export function turntable(){
    host.append(canvas)
    return canvas
   },
-  render(time){
+  render(time,done){
    if(!canvas.isConnected)return
    if(self){
     who.update(time,0,0,false,{...self,shown:true},0);who.group.position.y=-.97
@@ -86,7 +86,7 @@ export function turntable(){
    if(pivot.children[0]?.done===false)return
    pivot.rotation.y=angle+Math.sin(time*.86)*.28
    turn.position.y=Math.sin(time*1.47)*.022
-   paint(camera,574,550)
+   paint(camera,574,550,done)
   }
  }
 }
@@ -95,10 +95,10 @@ function kitImage(k,gear){
  return asset(`/art/gear/${key}.webp`)
 }
 export const kitIcon=(k,p)=>`<img alt="" class="gear-picture" draggable="false" src="${kitImage(k,p.gear)}">`
-export function beltSlots(p,edit=false){
+export function beltSlots(p,edit=false,kit=false){
  return p.belt.map((k,i)=>{
   const tag=edit?'button':'div'
-  return `<${tag} class="slot ${k===p.tool?'selected':''} ${k?'':'blank'}" data-slot="${i}" title="${k?title(p,k):'Empty'}" ${edit?'aria-label="Assign to slot '+(i+1)+'"':''}><b>${i+1}</b>${k?kitIcon(k,p):edit?'＋':''}${p.goods?.[k]?`<em>${p.goods[k]}</em>`:''}</${tag}>`
+  return `<${tag} class="slot ${!kit&&k===p.tool?'selected':''} ${k?'':'blank'}" data-slot="${i}" title="${k?title(p,k):'Empty'}" ${edit?'aria-label="Assign to slot '+(i+1)+'"':''}><b>${i+1}</b>${k?kitIcon(k,p):edit?'＋':''}${p.goods?.[k]?`<em>${p.goods[k]}</em>`:''}</${tag}>`
  }).join('')
 }
 

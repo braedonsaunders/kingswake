@@ -1,4 +1,5 @@
 import {companyVoice,factions} from '../shared/factions.js'
+import {crewKey} from '../shared/crewCalls.js'
 import {lot,turnOf,whose} from './sameEar.js'
 import {caveById,caveNear} from '../shared/caves/index.js'
 import {caveDeep} from '../shared/caves/ground.js'
@@ -250,6 +251,8 @@ export class Director{
   }
   const heard=!submerged?hearPlaces(p,g,{put,night,storm,open,land}):null
   if(heard&&!inInn)band=heard
+  // Close to a band the ear follows the band, and the rain falls back behind it.
+  if(heard?.near>.4)for(const k of ['rain','rain-water','squall','canopy'])if(plan[k])plan[k]*=1-.75*min(1,(heard.near-.4)*2.5)
   // Things that are only there some nights bring their own noise with them.
   if(!submerged){for(const [k,v,at] of g.haunts||[])put(k,v,at);g.steam?.noises(put);const tune=g.steam?.band();if(tune)band=tune}
   const fogged=g.fog?.inside||0
@@ -271,6 +274,7 @@ export class Director{
    else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
   }
   if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
+  if(!ship&&own.worn?.head==='stoveHead'&&g.pace>.75&&!g.swim&&this.due('stove',now,2,3.6))s.emit('hiss',{v:.16})
   if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
   if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})
   const drawn=!ship&&g.aim&&own.tool==='bow'
@@ -392,13 +396,20 @@ export class Director{
   if(ship.yard){this.sighted=0;this.fleet.clear();return null}
   let near=1e9,boss=false
   for(const e of foes){
-   if(e.merchant||e.raidFit&&e.quiet||e.tactic==='Turning away')continue
-   const d=away(e,ship),id=abs(e.id),at=e
+   if(e.merchant||e.raidFit&&e.quiet)continue
+   const d=away(e,ship),id=abs(e.id),at=e,old=this.fleet.get(e.id)
+   // A passing smuggler gets the lookout's "Sail in sight!" alone.
+   // A fight with another boat is no reason to call our hands to quarters.
+   if(e.smuggler&&e.chasing!==q.id){
+    if(d<620&&!old)s.bark('topman',crewKey('enemy',0),{rank:2,v:.58,at:{x:ship.x,z:ship.z,y:13}})
+    if(d<620||old)this.fleet.set(e.id,{passing:!old?.hailed,hailed:old?.hailed,x:e.x,z:e.z,y:4,company:e.company})
+    continue
+   }
+   if(e.tactic==='Turning away')continue
    near=min(near,d)
    if(d<340&&(e.hull==='crown'||e.hull==='brig'||foes.length>2))boss=true
    // Roaming captains speak for their whole squadron.
    if(e.raidFit)continue
-   const old=this.fleet.get(e.id)
    this.fleet.set(e.id,{hp:e.hp,hailed:old?.hailed,tactic:e.tactic,x:e.x,z:e.z,y:4,company:e.company})
    if(!old&&d<620)s.bark('topman','enemy',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
    if(d<430&&!old?.hailed){
@@ -410,7 +421,7 @@ export class Director{
   }
   for(const [id,e] of this.fleet)if(!foes.some(q=>q.id===id)){
    this.fleet.delete(id)
-   if(!foes.length&&!this.sunk&&!(f?.events||[]).some(e=>e.id===id&&(e.kind==='sink'||e.kind==='prize')))s.bark('topman','fled',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
+   if(!e.passing&&!foes.length&&!this.sunk&&!(f?.events||[]).some(e=>e.id===id&&(e.kind==='sink'||e.kind==='prize')))s.bark('topman','fled',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
   }
   this.sighted=foes.length&&near<700?near:0
   if(this.sighted)s.warm('sea')
@@ -594,10 +605,16 @@ export class Director{
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }
-  if(own&&m.head&&m.gun&&!m.told?.head)s.emit('gun-case-land',{rate:1.65,v:1.35})
   // One's own ball is heard to land before the server has said what it did. The
   // cry of whoever it hit comes with the answer.
-  const thud=()=>{put('thump',1.25);put('flesh',1.35,{delay:.024})}
+  const thud=()=>{
+   if(!m.wound?.ball){put('thump',1.25);put('flesh',1.35,{delay:.024});return}
+   const {ball,hard,part}=m.wound
+   // Close and dry for the shooter, at the target for everybody else.
+   const place=own?{at:undefined}:{}
+   put('cloth',1.7,{...place,rate:1.65})
+   if(hard)put('thud',.62+.7*ball,{...place,rate:part==='head'?1.52:1.25-.22*ball,delay:.036})
+  }
   if(m.early){if(k==='deflect')put('parry',.85);else thud();return true}
   const voice=m.wound?.voice
   if(voice){
@@ -620,12 +637,21 @@ export class Director{
   if(k==='hurt'){
    if(m.move!=='shot')put(m.move==='arrow'?'arrow-flesh':heavy?'thump':'flesh',own?1.15:.9)
    if(own&&g.p.armor)put('armor',.6)
+   if(own&&g.p.worn?.head==='stoveHead')put('hiss',.26)
    return true
   }
   if(k==='ram'){put('thump',1.35);put('ride-bump',1);if(m.fatal)put('collapse',.9,{delay:.55});return true}
   // The rest are the player's own blows.
   if(k==='pierce'||k==='head'){if(!m.gun)put('arrow-flesh',k==='head'?1.2:1)}
   else if(k==='break'){put('thump',1.1);put('clash',.6,{delay:.04})}
+  else if(own&&(g.p.tool==='axe'||g.p.tool==='boardingaxe')){
+   put('thump',heavy?1.48:1.19,{rate:.82})
+   put('cloth',1.5,{rate:1.36,delay:.016})
+   if(guard||foe?.plate)put('armor',.76,{delay:.031})
+  }else if(own&&g.p.tool==='knife'){
+   put('cloth',1.45,{rate:1.7})
+   put('thud',.66,{rate:1.55,delay:.012})
+  }
   else{
    put('flesh',heavy?1.2:1)
    // Steel only rings on steel. Somebody in a shirt does not.

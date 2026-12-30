@@ -57,6 +57,21 @@ export function makeSites(scene,chart,g,quality,renderer){
  let first=true,portScan=0
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
+ // Keep the survey order and a margin for both the eye and a predicted
+ // landing. A live site must still get its turn to leave the scene.
+ let nearX,nearZ,landX,landZ,nearby
+ function candidates(x,z,approach){
+  const tx=approach?.x??x,tz=approach?.z??z
+  if(nearby&&Math.max(Math.abs(x-nearX),Math.abs(z-nearZ),Math.abs(tx-landX),Math.abs(tz-landZ))<=128)return nearby
+  nearX=x;nearZ=z;landX=tx;landZ=tz
+  nearby=sites.filter(s=>{
+   if(s.drift||s.crawler||live.has(s))return true
+   const reach=Math.max(420,range(s)+200)+128
+   return Math.abs(s.x-x)<=reach&&Math.abs(s.z-z)<=reach||
+    Math.abs(s.x-tx)<=reach&&Math.abs(s.z-tz)<=reach
+  })
+  return nearby
+ }
  const freeze=g=>{g.updateWorldMatrix(true,true);g.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
  function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
@@ -100,11 +115,10 @@ export function makeSites(scene,chart,g,quality,renderer){
  function* landing(dt,camera,slice=true){
   const {x,z,y}=camera.position,start=performance.now(),approach=g.soar?.approach,flying=g.soar?.on
   clock.value=g.clock%3600
-  beacons(dt,camera.position)
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
   const lit=[]
   if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
-  for(const s of sites){
+  for(const s of candidates(x,z,approach)){
    if(s.gone||s.city)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
    if(!s.drift&&!s.crawler&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?Math.max(800,s.view||800):600)&&!live.has(s))continue
@@ -203,6 +217,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(k>.01)lit.push({l,s,k,v:k*(l.power||9)/(gap*gap+9)})
    }
   }
+  beacons(dt,camera.position)
   first=false
   lit.sort((a,b)=>b.v-a.v);lit.length=Math.min(lit.length,3)
   for(const q of lamps){

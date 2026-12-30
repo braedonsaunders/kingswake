@@ -118,6 +118,8 @@ function carryBody(world,b){
  if(s)Object.assign(b,toWorld(s,d.x,d.z))
  else{delete b.deck;b.y=0;b.wet=true}
 }
+// Seconds of the lake, which are seconds for whoever is on it.
+const LIE=900
 const nearby=(world,b)=>{
  for(const p of world.active.values()){
   const q=p.travel||p.ship
@@ -139,13 +141,24 @@ export function tickLoot(world){
  const unsearched=new Map(bags.map(b=>[b.id,b]))
  for(let i=0;i<bodies.length;){
   const b=bodies[i]
+  // A replacement must never arrive on top of their predecessor, even
+  // when a night's rest or a clock jump crosses the whole absence at once.
+  if(!world.alone&&typeof b.actor==='string'&&b.kind==='settler'&&w.time-b.at>=2*DAY){
+   const bag=unsearched.get(b.id)
+   if(bag)bags.splice(bags.indexOf(bag),1)
+   bodies.splice(i,1);continue
+  }
+  if(b.carryAt<=w.time){bodies.splice(i,1);continue}
   carryBody(world,b)
   if(world.alone)b.at+=.1
   const bag=unsearched.get(b.id)
-  // Keep all unsearched bodies in ordinary play. In a very crowded lake,
-  // retire the oldest distant ones to a bag. Never remove someone's loot.
-  if(w.time-b.at>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
-   if(bag){delete bag.body;delete bag.beast;bag.until=w.time+DAY}
+  // A searched body goes once nobody is near. Nobody lies for longer than a
+  // quarter of an hour, whoever is about, and what they carried goes with them.
+  const lain=w.time-b.at
+  if(lain>=LIE||lain>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
+   // A crowded lake gives up the body early, never what it carried.
+   if(bag&&lain<LIE){delete bag.body;delete bag.beast;bag.until=b.at+LIE}
+   else if(bag)bags.splice(bags.indexOf(bag),1)
    bodies.splice(i,1)
   }else i++
  }

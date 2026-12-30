@@ -160,3 +160,54 @@ test('the second street honours existing claims and leaves the first street alon
   assert.deepEqual(w,copy)
  }finally{leavePlots([])}
 })
+
+test('the chapel road and school hill carry a cart between the highway and the back lane',async()=>{
+ const {roadAt}=await import('../shared/roads.js')
+ const {siteCleared}=await import('../shared/sites.js')
+ const w=new World(),a=w.atlas
+ for(const b of s.extension.plots){
+  if(b.kind==='lane'){
+   const p=from(b,0,-b.d/2),n=Math.ceil(b.d*5)
+   p.y=a.height(p.x,p.z)
+   for(let j=0;j<=n;j++){
+    const z=b.d*(j/n-.5),q=from(b,0,z)
+    assert.ok(walkable(a,p,q.x,q.z,w.w.province),b.id)
+    for(const u of [-2.5,0,2.5]){
+     const {x,z:v}=from(b,u,z)
+     assert.ok(siteCleared(x,v)&&!siteBlocked(x,a.height(x,v),v),b.id)
+    }
+   }
+   continue
+  }
+  for(const u of [-b.w/2,0,b.w/2])for(const v of [-b.d/2,0,b.d/2]){
+   const {x,z}=from(b,u,v)
+   assert.ok(!roadAt(x,z,4)&&!reserveAt(x,z),b.id)
+  }
+  if(b.kind==='playground'){
+   assert.equal(siteFloor(b.x,b.z,b.y),b.y)
+   continue
+  }
+  if(!b.plot.floors.length)continue
+  const {x,z}=from(b,0,b.d/2+1.42)
+  assert.ok(siteBlocked(b.x,b.y,b.z)&&!siteBlocked(x,b.y,z),b.id)
+  assert.equal(siteFloor(x,z,b.y),b.y+.36)
+ }
+})
+
+test('a claim on school hill spares the adjoining cottages and survives a second load',()=>{
+ const {school,chapel}=s.extension
+ const cottage=s.extension.plots.find(b=>b.kind==='home')
+ const buildings=[{x:school.x,z:school.z,w:4,d:4}]
+ const land={cityPlan:7,vehicles:{},builds:structuredClone(buildings),wayGone:[works.id]}
+ const w={w:{province:land},earth:[{x:chapel.x,z:chapel.z,r:2}],people:{}}
+ try{
+  settleCities(w,true)
+  assert.ok(school.plot.gone&&chapel.plot.gone&&works.plot.gone)
+  assert.ok(s.extension.plots.find(b=>b.kind==='playground').plot.gone)
+  assert.ok(!cottage.plot.gone&&!siteBlocked(school.x,school.y,school.z))
+  assert.deepEqual(land.builds,buildings)
+  const copy=structuredClone(w)
+  settleCities(w,true)
+  assert.deepEqual(w,copy)
+ }finally{leavePlots([])}
+})

@@ -1,27 +1,34 @@
+import {bodyRadius,closeBodies,slide} from './bodySpace.js'
 import {child} from '../shared/citizens.js'
 // People are solid. Whoever you walk into, you walk into: you slide round them,
 // they give a little, and some of them have something to say about it.
 import {gossip,local,parts} from '../shared/gossip.js'
 import {ports} from '../shared/harbors.js'
 const {hypot,abs,min,max,sin,cos}=Math
-const folk=new Set()
+const folk=new Set(),residents=new Map()
+export function resident(key,actor){
+ residents.set(key,actor)
+ return ()=>residents.delete(key)
+}
 // Those who live at the landmarks sign on here when they are made.
 export const enrol=q=>(folk.add(q),()=>folk.delete(q))
 export function visitors(visit){
  for(const q of folk)if(q.group.visible&&!q.ghost)visit(q.at())
 }
-export const folkNear=(x,z,r)=>[...folk].filter(q=>{if(!q.group.visible||q.ghost)return false;const p=q.at();return hypot(p.x-x,p.z-z)<r})
-export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
+export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q;return residents.get(key)?.()}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
  // People can leave mid-conversation. Keeping them for the next line
  // or bump would also keep their town and all its streets alive.
- const list=[],near_=[],met=new WeakMap(),jam={x:0,z:0,at:0,t:0,free:0,s:0,soft:false};let looked=-1
- const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<2.6&&abs(z-q.z)<2.6&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
+ const list=[],near_=[],met=new WeakMap(),jam={s:0,soft:false};let looked=-1
+ const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<4&&abs(z-q.z)<4&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
  function gather(){
   list.length=0;const v=g.w.province
   for(const b of g.towns?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
-  g.towns?.cityBodies?.(add)
+  for(const h of g.towns?.throng?.closePeople||[])if(h.shown&&!h.flat)add(h.x,h.y,h.z,.3,h)
+  // Include deck hands, mounted people and seated passengers. A prone
+  // body under our feet is safe to step over.
+  for(const b of closeBodies())if(b.head.y>g.walker.y+.55&&b.chest.y<g.walker.y+2.15)add(b.x,g.walker.y,b.z,.3,b)
   for(const b of g.holds?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
   near_.length=0;g.farms?.bodies?.(g.walker.x,g.walker.z,3,near_);for(const b of near_)add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
   for(const q of folk)if(q.group.visible&&!q.ghost){const p=q.at();add(p.x,p.y,p.z,.3,q,q.voice)}
@@ -53,23 +60,15 @@ export function makeCrowd(g){
  }
  return {
   // Takes a walking speed and gives back what is left of it.
-  step(vx,vz){
-   if(!g.walker||g.walker.swim)return [vx,vz]
-   let px=0,pz=0
-   // Somebody caught between a wall, a bench and a stout sailor gets to squeeze past.
-   const q=g.walker,now=g.clock,want=hypot(vx,vz),dt=min(.1,max(0,now-jam.at)),went=hypot(q.x-jam.x,q.z-jam.z)
-   jam.t=want>1&&jam.touch&&went<want*dt*.22?jam.t+dt:max(0,jam.t-dt*.4)
-   Object.assign(jam,{at:now,x:q.x,z:q.z,touch:false})
+  step(vx,vz,dt=1/60){
+   if(!g.walker)return [vx,vz]
+   const q=g.walker,want=hypot(vx,vz)
    jam.s=jam.soft?jam.s+dt:max(0,jam.s-dt*2);jam.soft=false
-   if(jam.t>.9||jam.s>1.8){jam.t=jam.s=0;jam.free=now+1.5}
-   const free=jam.free>now
    for(const b of gather()){
-    // You can squeeze past people, but not through somebody who is talking to you.
-    if(free&&!b.who.held)continue
-    const dx=g.walker.x-b.x,dz=g.walker.z-b.z,d=hypot(dx,dz)||.01,R=b.r+.3
+    const dx=q.x-b.x,dz=q.z-b.z,d=hypot(dx,dz)||.01,R=max(bodyRadius,b.r+.3)
     // Nobody talks to anybody with their noses touching. Straight at a person is
     // as far as an arm's length; past them there is as much room as ever.
-    if(d>=R){
+    if(d>=R-.00001){
      if(b.voice!=null&&d<R+.3&&want>.1){
       const to=-(vx*dx+vz*dz)/d
       if(to>.8*want){
@@ -80,24 +79,28 @@ export function makeCrowd(g){
      }
      continue
     }
-    jam.touch=true
     const nx=dx/d,nz=dz/d,into=-(vx*nx+vz*nz),side=dz*vx-dx*vz<0?-1:1
     // Full tilt into somebody's chest and you come off round one side of them.
     if(into>0){vx+=nx*into;vz+=nz*into;if(into>.5*want){vx+=nz*side*want*.7;vz-=nx*side*want*.7}
      if(into>2.4&&b.voice!=null&&!(met.get(b.who)>g.clock)){
       met.set(b.who,g.clock+9)
       g.sound.bark('folk','bump',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,chance:.75});b.who.nudge?.(g.clock)}}
-    const push=min(2.2,(R-d)*9);px+=nx*push;pz+=nz*push
    }
-   return [vx+px,vz+pz]
+   for(const b of list){
+    const r=max(bodyRadius,b.r+.3)
+    if(abs(b.x-q.x)>r+abs(vx)*dt||abs(b.z-q.z)>r+abs(vz)*dt)continue
+    ;[vx,vz]=slide(q,vx,vz,dt,b,r)
+   }
+   return [vx,vz]
   },
   // Word from the server that somebody who lives here was hit.
   struck(m){
+   if(m.wound?.ball)return
    if(m.impact)g.sound.clash({...m,kind:'smash',id:m.by,at:{...m.at,y:m.at.y+1.28}})
    const r=m.index!=null&&g.towns?.struck(m)
    if(!r){
     if(!m.key)return
-    dweller(m.key)?.strike(g.clock,m.wound);return
+    dweller(m.key)?.strike?.(g.clock,m.wound);return
    }
    const at={x:r.x,y:r.y+1.3,z:r.z},who=r.actor
    if(r.done==='down')g.sound.emit('collapse',{at,delay:.5})

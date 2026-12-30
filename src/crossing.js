@@ -1,3 +1,6 @@
+import {actorTime} from './remoteMotion.js'
+import {settlementBearings,skyline} from './chartSettlements.js'
+import {kitSlot} from './earthTools.js'
 import {bringRides} from './rides.js'
 import {footfall} from './footsteps.js'
 import {railway} from '../shared/cities/blocks.js'
@@ -30,7 +33,7 @@ import {buildingNeeds} from '../shared/checklists.js'
 import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
 import {shore as empty} from '../shared/firstLight.js'
-import {behind as hidden,walled} from './sightline.js'
+import {behind as hidden,walled,screened} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap,buttonNames,stickName} from './pad.js'
 import {quickFood} from '../shared/consume.js'
@@ -63,15 +66,15 @@ import {sites} from '../shared/sites.js'
 import {buildersFor} from './wonders.js'
 import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
-import {distance,inside,plans,strokes,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
+import {distance,inside,plans,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
 import {worked} from '../shared/earthArchive.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
-import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
+import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
-import {mineNext,measureMine,lakeDepth,cartWork} from './mineGuide.js'
-import {looseRoof,airLimit} from '../shared/mineWorks.js'
+import {measureMine,cartWork} from './mineGuide.js'
+import {looseRoof,airLimit,packableMine} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -81,7 +84,7 @@ import {hints,footHints} from './controlHints.js'
 import {beltSlots,toolLine} from './pack.js'
 import {title} from '../shared/kit.js'
 import {icon} from './icons.js'
-const hasRealmBusiness=(g,role)=>{const r=g.w.realm,a=g.p.realm,id=g.p.district;return !!(r&&a&&(realmIds.some(k=>realmStories[k].to===id&&realmStories[k].role===role&&a.letters[k]===1&&r.tales[k]?.choice==null)||role==='market'&&a.bale?.to===id))}
+
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 import {crewBearings} from './crewTags.js'
@@ -168,6 +171,7 @@ export async function crossing(g,view,api){
  view.mount()
  g.scenery=env.scene
  g.tender=tender(g,env,chart)
+ g.people.realm=realm
  g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
@@ -271,7 +275,13 @@ export async function crossing(g,view,api){
   if(m.travel){
    const entering=!g.walker||g.mode==='nav'||g.navPaused
    g.navPaused=false
-   if(entering){if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()};const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
+   if(entering){
+    if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
+    const over=m.boarders?.op==='over'
+    if(over)g.boarders.leap(m,env.camera)
+    navy?.close(over?g.boarders.keep:m.travel.fall?env.keepHull:null)
+    env.camera.clearViewOffset()
+   }
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0
     g.swimmer.vertical=0
@@ -298,8 +308,12 @@ export async function crossing(g,view,api){
     nextStep=g.walker.steps+1.45
     g.helm=null
     if(g.mode==='loading')view.renderer.late.people=view.renderer.late.all=true
-    const landing=env.onFoot(.016,g.walker,true)
-    if(landing)await landing
+    // A jump continues in the next frame. Drawing in this socket callback
+    // would compile the first water-level view synchronously, then draw twice.
+    if(!f||g.mode==='loading'){
+     const landing=env.onFoot(.016,g.walker,true)
+     if(landing)await landing
+    }
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }
@@ -330,26 +344,6 @@ export async function crossing(g,view,api){
   }
   return null
  }
- function talk(){
-  if(view.renderer.late.people||g.opening.active)return
-  const q=g.walker,town=townAt(chart,q.x,q.z)
-  if(!town)return
-  let best,speaker,range=5
-  for(const [i,n] of town.npc.entries()){
-   if(absent(g.w,townKey(town.port.id,i))||g.first.seeingOff(n))continue
-   const d=distance(q,n)
-   if(d>range||Math.abs(q.y-n.y)>3)continue
-   if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
-   if(d>.9&&walled(town,q,n))continue
-   const actor=g.towns.person(town.port.id,i)?.actor
-   if(!actor?.ready())continue
-   range=d;best=n;speaker=actor
-  }
-  if(best){
-   const c=g.w.province.casualties?.[townKey(town.port.id,town.npc.indexOf(best))]
-   return {...best,speaker,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
-  }
- }
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
  async function handle({site,mark}){
@@ -362,7 +356,7 @@ export async function crossing(g,view,api){
   if(mark.hear){
    const book=g.w.province.sites,[title,text,after]=mark.hear,still=after&&(mark.hush?silenced(book,mark.hush):hushed(book)),said=still?after:text
    // Longer ones turn a page.
-   const parts=said.split('<br><br>'),cut=said.length>260?Math.ceil(parts.length/2):parts.length,card=(l,now)=>{const text=l.join('<span class="gap"></span>');if(text)g.places.say(title,text,{kind:site.name,time:3.2+text.length*.038,now})}
+   const parts=said.split('<br><br>'),cut=said.length>260?Math.ceil(parts.length/2):parts.length,card=(l,now)=>{const text=l.join('<span class="gap"></span>');if(text)g.places.say(title,text,{kind:site.name,time:3.2+text.length*.038,reading:true,now})}
    card(parts.slice(0,cut),true);card(parts.slice(cut),false)
    if(!still&&mark.id==='caller')setTimeout(()=>g.isle.say('“'+String(g.p.name).replace(/[<>&]/g,'')+'.”'),4200)
    return send('site',{site:site.id,mark:mark.id})
@@ -438,10 +432,11 @@ export async function crossing(g,view,api){
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
    const pos=shipLocal(p.ship,q),cabin=pos&&cabinOffer(g,{...pos,pitch:q.pitch,posture:q.posture});if(cabin)return cabin
-   if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return null
+   if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return g.people.offer(pos,p.ship.id)
    const dock=g.dock()
    if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
    if(dock&&g.p.ship.waiting&&distance(q,dock.deck)<1.8)return {text:'Climb down to the water',go:()=>transfer('downLadder')}
+   const hand=g.people.offer(pos,p.ship.id);if(hand)return hand
    if(dock?.distant)return {soft:distance(q,dock.deck)>1.8,text:'Row back to the pier',go:()=>transfer('returnPier')}
    return null
   }
@@ -547,7 +542,7 @@ export async function crossing(g,view,api){
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at(),spotCfg=spot&&pairConfig(spot.site,spot.mark)
-  if(spot&&!(spotCfg&&pairBarOpen(spot.site,spotCfg,g.w)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
+  if(spot&&(!spot.mark.talk||!screened(q,spot.at,g.w.province.sites))&&!(spotCfg&&pairBarOpen(spot.site,spotCfg,g.w)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
@@ -556,7 +551,7 @@ export async function crossing(g,view,api){
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
   // Two newcomers start on the same plank. Trading with the person
   // standing inside you would take the button away from Osric.
-  const who=talk(),first=who&&g.first.meets(who)
+  const person=!danger&&dry&&g.people.offer(q),who=person?.who,first=person?.first
   if(!danger&&!q.swim&&!q.row&&g.barter){
    const pending=g.barter.pending()
    for(const o of g.players||[]){
@@ -571,14 +566,11 @@ export async function crossing(g,view,api){
     else if(!first&&d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
   }
-  if(who){
-   const tale=!first&&told(who.role)
-   add(1.05,who,{who,focus:true,text:first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>{if(who.memory)g.note('“I remember that blow. Keep your hands to yourself this time.”');return first?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)}})
-  }
+  if(person?.priority>=1)add(person.priority,person.at,person)
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()){
+  if(dry&&g.moored()&&!(person?.aim>.95)){
    const dock=g.dock()
    add(g.first.step===1&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
@@ -627,21 +619,16 @@ export async function crossing(g,view,api){
   if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})
   const packet=g.ferry.near()
   if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
-  const settler=g.holds.at()
-  if(settler)add(1.2,settler.f,{focus:true,text:settler.q.n.split(' ')[0]+'  ·  '+g.holds.titleOf(settler.q),go:()=>g.town.talk(settler)})
   const counter=who?null:stand(town,q)
   if(counter)add(1.3,counter,{ahead:true,text:'Buy or sell goods  ·  '+town.port.name+' market',go:()=>realm('market',true)})
-  const stall=g.town.stall()
-  if(stall)add(settler?1.5:1.1,stall,{text:'Buy or sell goods  ·  '+stall.name,go:()=>g.town.counter(stall.hold)})
+  const stall=g.town.stall(),resident=person?.person?.hold!=null&&person.at
+  if(stall)add(resident?1.5:1.1,stall,{text:'Buy or sell goods  ·  '+stall.name,go:()=>g.town.counter(stall.hold)})
   const kid=g.youngsters.at()
   if(kid)add(.85,kid,{focus:true,text:g.youngsters.label(kid),go:()=>g.youngsters.talk(kid)})
   const bed=g.town.bunk()
   // Whoever is being looked in the face is spoken to first, however late it is.
-  const met=[settler?.f,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
+  const met=[resident,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
   if(bed)add(met?1.7:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
-  const one=asker(),host=barkeep(one)
-  if(one)add(1.3,g.questFolk.of(one).at,{focus:true,text:g.questFolk.of(one).thing?'<em class="tale">'+one.page.task+'</em>':g.questFolk.of(one).name+'  ·  <em class="tale">'+one.story.title+'</em>',go:()=>g.quests.talk(one)})
-  if(host)add(1.25,host.bar,{focus:true,text:g.keeper.prompt(host),go:()=>g.keeper.talk(host)})
   const foe=g.cards.near(town)
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
   const fan=g.fans.near()
@@ -657,12 +644,11 @@ export async function crossing(g,view,api){
   if(cat)add(.74,cat,{focus:true,text:'Pet the cat',go:()=>g.cats.use(cat)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
-  const some=g.strangers.near()
-  if(some)add(.1,some,{focus:true,text:g.strangers.verb(some),go:()=>g.strangers.use(some)})
   // What somebody has set out to do here comes before their own boat, which will wait.
   const due=g.quests.ready();if(due?.record&&!g.questFolk?.of(due))add(2.55,null,{text:due.page.task,go:()=>g.quests.talk(due)})
   const seat=g.seats.near()
   if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.5,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
+  if(person&&person.priority<1&&(!best||best.soft)&&!g.doorstep.near())return person
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}
@@ -686,16 +672,10 @@ export async function crossing(g,view,api){
   }
   const o=offer(roadThreat(g.w,g.walker));if(o?.cook)g.cook.hold(o);else o?.go?.()
  }
- // Two people on the same stretch of floor: the one looked at is the one meant.
- const barkeep=one=>{const k=g.keeper.near(),q=g.walker,f=k&&one&&g.questFolk?.of(one)?.at;if(!f)return k;const dx=f.x-q.x,dz=f.z-q.z;return k.aim>(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/Math.hypot(dx,dz)?k:null}
- const asker=()=>{const t=g.quests.ready();return t&&g.questFolk?.faced(t)?t:null}
- // A mystery somebody has begun comes before the day's business. One they have
- // never heard of waits until the parcels are handed over.
- function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!hasRealmBusiness(g,role))?t:null}
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,y,yaw,pitch,depth,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:rungAt(g.walker),...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,y,yaw,pitch,depth,seen:Math.round(actorTime(g.w)*1000)/1000,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:rungAt(g.walker),...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
@@ -866,6 +846,7 @@ export async function crossing(g,view,api){
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
   if(q.floatPost){
+   ;[vx,vz]=crowd.step(vx,vz,dt)
    const deck=postDecks.get(q.floatPost),now=g.w.time
    if(!floatingStep(deck,q,x+vx*dt,z+vz*dt,now)){
     floatingStep(deck,q,x+vx*dt,z,now)
@@ -880,7 +861,7 @@ export async function crossing(g,view,api){
    return
   }
   if(q.deck){
-   const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
+   const [u,w]=crowd.step(...env.battle.step(vx,vz),dt),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
    q.velocity=[u*Math.cos(a)+w*Math.sin(a),w*Math.cos(a)-u*Math.sin(a)]
    q.lift=Math.min(q.lift,headroom(q.deck.hull,q.deck))
    leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
@@ -890,7 +871,7 @@ export async function crossing(g,view,api){
   }
   chart.prefetchNear?.(q.x,q.z,3600)
   const motion=env.battle.step(vx,vz)
-  const [dx,dz]=q.aboard||q.gang?motion:crowd.step(...motion)
+  const [dx,dz]=crowd.step(...motion,dt)
   if(chart.hasAt&&!chart.hasAt(q.x+dx*dt,q.z+dz*dt,80)){
    chart.ensureAt(q.x+dx*dt,q.z+dz*dt,1500).catch(()=>{})
    vx=vz=0;g.pace=0;return
@@ -921,7 +902,7 @@ export async function crossing(g,view,api){
  }
  function hud(){
   const {p,walker:q,w}=g,v=w.province
-  const deck=q.deck,who=deck?null:talk(),town=deck?null:townAt(chart,q.x,q.z)
+  const deck=q.deck,town=deck?null:townAt(chart,q.x,q.z)
   g.market=town?.emissary
   q.underground=chart.height(q.x,q.z)>q.y+2.1
   const goal=realmObjective(w,p,town)
@@ -953,7 +934,8 @@ export async function crossing(g,view,api){
   const coords=chart.lonlat(q.x,q.z)
   write('quest',g.mode==='survey'?'':(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
   const home_=g.holds.here()
-  write('bar',beltSlots(p))
+  const kit=p.tool==='shovel'&&g.earthTools.kit
+  write('bar',beltSlots(p,false,kit)+(owns(p,'shovel')?kitSlot(kit):''))
   write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
   const wrong=matter(p);if(wrong.length!==ailing)document.body.style.setProperty('--ills',ailing=wrong.length)
   write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry'+(quickFood(p)?' '+(pad.on?cap(buttonNames[pad.map.food]):'<kbd>Q</kbd>'):''):Math.ceil(p.food)}</div>`)
@@ -963,7 +945,7 @@ export async function crossing(g,view,api){
   const keys=aloft?[aloft.t>6&&aloft.left>40&&['E','Sleep · '+Math.ceil(aloft.left/60)+' min to '+aloft.name]].filter(Boolean):
     boating?hints(g,'skiff',boating):pad.on?[]:footHints(g)
   write('keys',keys.map(l=>'<span>'+l.slice(0,-1).map(k=>k[0]==='<'?k:'<kbd>'+k+'</kbd>').join(' ')+' '+l.at(-1)+'</span>').join(''))
-  write('tool',toolLine(p))
+  write('tool',kit?'Miner’s kit':toolLine(p))
   const node=boating?null:aimGrove(chart.source,q,v.felled)
   const called=n=>{const k=n.type==='rock'&&seamAt(v,n,w.time);return k?seams[k].name:n.name}
   let prompt=''
@@ -980,41 +962,25 @@ export async function crossing(g,view,api){
    const far=p.tool==='axe'&&aimLog(v,q,chart,1.9),beyond=far?null:aimGrove(chart.source,q,v.felled,1.3)
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
-  let shortcut='',minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
+  let minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
   g.digBlocked=false;g.digAt=null
   if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
    const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
-   const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
-   const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
-   const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
-   let d=p.tool==='shovel'&&(brush.water||brush.fit)?{ok:true}:ask(false)
-   // Below the grade it is a fill that is wanted, and over a hole there may be
-   // no ground within reach at all.
-   if(grade&&(d.reason==='grade'||!d.hit)){const up=ask(true);if(up.ok||!d.hit)d=up}
+   const spade=p.tool==='shovel',level=spade&&brush.level?g.gradeAt():undefined
+   const fill=spade&&g.earthTools.id==='fill'
+   const d=spade&&(brush.water||brush.fit)?{ok:true}:digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
    g.digAt=d.hit
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
-   prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
-   const spade=p.tool==='shovel',cover=chart.source.height(q.x,q.z)-q.y
-   minePrompt||=cover>2.4||spade&&!!brush.hint
-   if(spade&&!q.rung){
-    if(brush.shaft&&d.ok)prompt='Shaft · '+lakeDepth(q.y)+' · '+d.rock+' · ↓ 2 m'
-    if(grade&&cover>2.4&&level===undefined&&(!d.hit||d.ok&&!d.hit.fill)){
-     prompt='Level tunnel · '+(brush.r*2).toFixed(2)+' m wide · '+lakeDepth(q.y)
-     if(chart.source.water(q.x,q.z))prompt+=' · Under lake bed by '+Math.floor(cover)+' m'
-    }
-    if(brush.fit==='track'||brush.fit==='ladder')prompt=brush.name+' · '+measure(v,q,brush.fit,g.clock)
-    if(minePrompt&&(brush.shaft||brush.fit||grade)){
-     shortcut=' &nbsp; '+(pad.on?'Hold '+cap(buttonNames[pad.map.food]):'<kbd>Shift</kbd> <kbd>R</kbd>')+' '+strokes[mineNext(brush)].name
-     prompt+=shortcut
-    }
+   if(!spade){
+    const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
+    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
+   }else if(!q.rung){
+    minePrompt=true
+    const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
+    const info=brush.fit==='track'||brush.fit==='ladder'?measure(v,q,brush.fit,g.clock):g.earthTools.detail(d)
+    prompt=action+' '+g.earthTools.name+(info?' &nbsp;·&nbsp; '+info:'')
+    if(packableMine(v,q,brush.fit,p.id))prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
    }
-  }
-  if(!boating&&p.tool==='shovel'&&['track','prop'].includes(strokes[g.stroke].fit))prompt+=' · '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
-  if(!boating&&p.tool==='shovel'&&strokes[g.stroke].level){
-   const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
-   if(minePrompt&&at===undefined)prompt+=' &nbsp; '+set+' Set height'
-   else prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
-    :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
   }
   if(!boating&&chart.map.size&&g.clock>=(g.roofCheck||0)){
    g.roofCheck=g.clock+1.2
@@ -1048,7 +1014,7 @@ export async function crossing(g,view,api){
   const climbing=q.swim&&now?.climb&&!grip
   document.getElementById('quest').hidden=!!(climbing&&story?.swim)||!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
-  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text+(now.shaft?shortcut:'')
+  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
   if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
@@ -1062,10 +1028,10 @@ export async function crossing(g,view,api){
   const mark=document.getElementById('marker')
   mark.hidden=true
   const range=target?distance(q,target):Infinity
-  if(!danger&&!climbing&&range>3.3&&range<350&&!(who&&who.role===target.role)){
+  if(!danger&&!climbing&&range>3.3&&range<350&&(!now?.who||now.who.role!==target.role)){
    const height=target.y??chart.height(target.x,target.z)
    const pos=targetPoint.set(target.x,height+(target.role?2.36:pin?.port?1.35:2.1),target.z).project(env.camera)
-   if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)&&!(pos.y>.2&&Math.abs(pos.x)<.42&&document.body.classList.contains('titled'))){
+   if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)){
     mark.hidden=false
     mark.style.left=((1+pos.x)*50)+'%'
     mark.style.top=((1-pos.y)*50)+'%'
@@ -1082,6 +1048,10 @@ export async function crossing(g,view,api){
    const d=wrap(i*Math.PI/12-yaw)*180/Math.PI
    if(Math.abs(d)<68)html+='<span style="left:'+(50+d*.79)+'%">'+(i%3?'·':['N','NE','E','SE','S','SW','W','NW'][i/3])+'</span>'
   }
+  settlementBearings(q,yaw,(a,rank)=>{
+   const size=6+rank*2
+   html+='<b style="top:16px;left:'+(50+a*180/Math.PI*.79)+'%"><svg width="'+size+'" height="'+size+'" viewBox="-16 -16 32 32"><path fill="currentColor" fill-rule="evenodd" d="'+skyline(rank)+'"/></svg></b>'
+  })
   if(target){
    const d=wrap(Math.atan2(target.x-q.x,q.z-target.z)-yaw)*180/Math.PI
    html+='<b '+(person?'class="person" ':'')+'style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">'+(person?'●':'◆')+'</b>'
@@ -1114,7 +1084,7 @@ export async function crossing(g,view,api){
    g.safe('navy',()=>navy.update(dt,env.camera))
    return
   }
-  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.towns?.throng,g.sound)
+  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){

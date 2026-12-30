@@ -1,5 +1,6 @@
+import {earthGuide} from './earthGuide.js'
 import * as T from 'three/webgpu'
-import {brushAt,heading} from '../shared/rules.js'
+import {heading} from '../shared/rules.js'
 import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,undergroundStream,seep,wetLine,castIron} from './webgpu/mineRock.js'
@@ -124,8 +125,9 @@ export function mineView(chart){
 }
 
 // Fit the cutting guide to the local tangent, even on a wall or the
-// ceiling of an excavated room. Grade shows the final target plane.
+// ceiling of an excavated room. The spade has a full surface of its own.
 export function gauge(scene,t){
+ const preview=earthGuide(scene,t)
  const group=new T.Group()
  group.userData.mineKeep=true
  const ring=new T.Mesh(new T.RingGeometry(.984,1,72),new T.MeshBasicMaterial({color:0xf6d897,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide}))
@@ -137,43 +139,23 @@ export function gauge(scene,t){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(ticks,3))
  const arms=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xffeac2,transparent:true,opacity:.75,depthWrite:false}))
- const square=new T.Line(new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([x,y])=>new T.Vector3(x,y,0))),arms.material)
- group.add(ring,arms,square)
- // From the ground to the height it is to have.
- const drop=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,1,0)]),new T.LineBasicMaterial({color:0x76ebe7,transparent:true,opacity:.7,depthTest:false}))
- drop.userData.mineKeep=true
- drop.visible=false;scene.add(drop)
+ group.add(ring,arms)
  const normal=new T.Vector3(),unit=new T.Vector3(0,0,1)
  scene.add(group)
  return game=>{
   const {p}=game
-  group.visible=drop.visible=false
-  if(game.clean||p.rung||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'&&p.tool!=='pick'||game.swim)return
-  if(game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>Math.abs(game.digAt.y-t.y)<2&&trackDistance(t,game.digAt.x,game.digAt.z)<game.digAt.r+.65))return
-  const brush=brushAt(game.stroke,game.width)
-  if(p.tool==='shovel'&&(brush.water||brush.fit))return
-  const grade=p.tool==='shovel'&&brush.level,shape=p.tool==='shovel'&&(brush.steps||brush.ramp||brush.shaft)
-  if(p.tool==='pick'&&!game.digAt)return
-  const hit=grade||shape?game.digAt:t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
+  const covered=game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>Math.abs(game.digAt.y-t.y)<2&&trackDistance(t,game.digAt.x,game.digAt.z)<game.digAt.r+.65)
+  preview(game,covered)
+  group.visible=false
+  if(covered||game.clean||p.rung||game.mode!=='play'||p.tool!=='drill'&&p.tool!=='pick'||game.swim||!game.digAt)return
+  const hit=t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
   if(!hit)return
   const {x,y,z}=hit,d=.18
   normal.set(t.density(x+d,y,z)-t.density(x-d,y,z),t.density(x,y+d,z)-t.density(x,y-d,z),t.density(x,y,z+d)-t.density(x,y,z-d)).normalize()
-  group.position.set(x,y,z)
-  square.visible=!!hit.box
-  ring.visible=arms.visible=!hit.box
-  if(grade||shape){
-   const at=grade?game.gradeAt?.()??p.y:hit.box?p.y:hit.y
-   normal.set(-(hit.dx||0),1,-(hit.dz||0)).normalize();group.position.y=at
-   if(Math.abs(at-y)>.06){drop.position.set(x,y,z);drop.scale.y=at-y;drop.visible=true}
-  }
-  group.position.addScaledVector(normal,.095)
+  group.position.set(x,y,z).addScaledVector(normal,.095)
   group.quaternion.setFromUnitVectors(unit,normal)
-  group.scale.setScalar(hit.box||game.digAt?.r||brush.r)
-  ring.material.color.setHex(game.digBlocked?0xff6e56:grade||shape?0x76ebe7:0xffda8d)
-  if(hit.box)arms.material.color.copy(ring.material.color)
-  else arms.material.color.setHex(0xffeac2)
-  // A height below the ground is seen through it.
-  ring.material.depthTest=arms.material.depthTest=!(grade||shape)
+  group.scale.setScalar(game.digAt.r)
+  ring.material.color.setHex(game.digBlocked?0xff6e56:0xffda8d)
   group.visible=true
  }
 }
@@ -507,12 +489,15 @@ export function shaftWorks(scene){
 // Keep the cart separate so moving it does not rebuild a metre of track.
 function pitGear(scene,palette){
  const root=new T.Group(),stock=new Map(),iron=0x393737,steel=0x887d70,oak=0x595149
+ const head=castIron(palette.plain)
+ head.name='Rail head';head.metalness=.58;head.roughness=.32
+ palette.rail=head
  root.userData.mineKeep=true;scene.add(root)
- function place(name,build,x,y,z,yaw=0,height=1){
+ function place(name,build,x,y,z,yaw=0,height=1,variant=0){
   let set=stock.get(name)
   if(!set){
    const m=new Mason()
-   build(m)
+   build(m,variant)
    stock.set(name,set={model:m.finish(palette),parts:[],used:0})
   }
   if(!set.parts[set.used]){const p=set.model.clone();root.add(p);set.parts.push(p)}
@@ -520,15 +505,38 @@ function pitGear(scene,palette){
   p.visible=true;p.position.set(x,y,z);p.rotation.y=-yaw;p.scale.y=height
  }
  const sides=[-1,1]
- function rails(m){
+ // Hand-broken stone wedged under the ends of the sleepers. Sink
+ // the wide edge into the floor so the chips never balance on a point.
+ function chip(m,x,z,r,h,i){
+  const b=m.at(x,0,z,i*2.4),c=[0x495770,0x39475b,0x475364,0x596774][i%4]
+  const p=[-r*.23,h,r*.08]
+  const edge=j=>{
+   const a=j*tau/5,d=r*(.68+.5*hash(i,j))
+   return [Math.sin(a)*d,-.012,Math.cos(a)*d*.74]
+  }
+  for(let j=0;j<5;j++){
+   const a=edge(j),d=edge((j+1)%5)
+   const u=[a[0]*.69,h*.53,a[2]*.69],v=[d[0]*.69,h*.53,d[2]*.69]
+   b.face('rock',c,a,d,v,u,.51)
+   b.face('rock',c,u,v,p)
+  }
+ }
+ function rails(m,i){
   for(const s of sides){
-   m.box('oak',oak,0,-.055,s*.25,1.05,.14,.17)
+   const t=hash(i,s)
+   m.box('oak',t>.4?0x4b443e:0x37302c,t*.05-.025,-.055,s*.25,.98+t*.14,.14,.17)
    for(const a of sides){
-    m.box('plain',iron,a*.33,.085,s*.25,.18,.023,.12)
-    for(const k of sides)m.round('plain',steel,a*.33+k*.067,.108,s*.25,.015,.02,.014,6)
+    m.box('plain',0x332823,a*.33,.085,s*.25,.18,.023,.12)
+    for(const k of sides)m.round('plain',iron,a*.33+k*.067,.108,s*.25,.019,.024,.017,6)
    }
-   m.box('plain',iron,s*.33,.108,0,.035,.065,1)
-   m.box('plain',steel,s*.33,.17,0,.063,.025,1)
+   m.box('plain',0x2a2220,s*.33,.108,0,.086,.014,1)
+   m.box('plain',iron,s*.33,.122,0,.025,.051,1)
+   m.box('rail',0x6f7074,s*.33,.17,0,.063,.025,1)
+   for(let j=0;j<24;j++){
+    const k=50*i+j+(s>0?25:0),r=.024+.079*hash(k,7)**2
+    const x=j<6?hash(k,4)*.45:.48+hash(k,8)**2*(.19+t*.32)
+    chip(m,s*x,hash(k,3)-.5,r,r*(.37+.49*hash(k,5)),k)
+   }
   }
  }
  function load(m){
@@ -573,6 +581,10 @@ function pitGear(scene,palette){
   m.round('oak',0x362f28,0,0,0,.138,.13,.136,9)
   m.round('oak',oak,0,.13,0,.136,.87,.119,9)
   for(const s of sides){
+   for(let j=0;j<10;j++){
+    const i=j+(s>0?10:0),r=.035+.064*hash(i,71)
+    chip(m,hash(i,3)*.7-.35,s*(.15+hash(i,9)*.11),r,.28*r,i)
+   }
    m.box('oak',s>0?0x655d50:0x39322c,0,s>0?.944:0,0,s>0?1.6:.51,.056,.31)
    m.beam('oak',oak,[s*.091,.717,0],[s*.61,.95,0],.104,.11)
    for(const h of [.12,.85]){
@@ -593,7 +605,7 @@ function pitGear(scene,palette){
    const yaw=Math.atan2(t.dx,-t.dz)
    for(let i=0;i<=t.length;i++){
     const x=t.x+i*t.dx,z=t.z+i*t.dz
-    if(near(x,t.y,z))place('rails',rails,x,t.y,z,yaw)
+    if(near(x,t.y,z))place('rails'+i%5,rails,x,t.y,z,yaw,1,i%5)
    }
    const d=rider?.rung?.id===t.id?rider.rung.at:freightAt(t,g.w.time)
    const x=t.x+d*t.dx,z=t.z+d*t.dz

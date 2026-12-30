@@ -255,7 +255,8 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
    for(const f of [-1,1]){
     for(const k of [-1,1])a.box('oak',oak,2.32*f,-.52,.74*k,.35,4.74,.34)
     a.beam('oak',0x905936,[2.3*f,2.44,.72],[1.1*f,3.79,.72],.24,.25)
-    const door=a.at(f*2.25,0,-.34,f*-.92).at(-f*1.12,0,0)
+    // Fold the outer gates back against the stockade to clear the brass gun.
+    const door=a.at(f*2.25,0,-.34,f*(c.kind==='depot'&&v>0?-2.74:-.92)).at(-f*1.12,0,0)
     for(let j=0;j<9;j++)door.box('oak',j%2?0x804c30:0x865537,.248*j-.99,0,0,.241,3.08,.22)
     for(const h of [.36,1.7,2.7])door.box('brass',0x362b22,0,h,.14,2.28,.164,.09)
     door.beam('oak',oak,[-f,2.65,.14],[f,.45,.14],.15,.15)

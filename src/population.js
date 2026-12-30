@@ -1,0 +1,73 @@
+import {sundayBest} from './portsCitiesRush.js'
+import {likeness} from './visages.js'
+import {present} from './figures.js'
+import {women,child} from '../shared/citizens.js'
+import {resident} from './crowd.js'
+import {wearTownKit} from './kitOutWear.js'
+import {castsNear,worldPose} from '../shared/population.js'
+import {bindStations,stationHand} from './stationHand.js'
+import {seeded} from '../shared/rules.js'
+import {outfit} from './wardrobe.js'
+import {strideOf} from './throng.js'
+
+export function population(throng){
+ const live=new Map(),players=[],pose={}
+ let frame=0,game
+ function hold(key,point){
+  const q=live.get(key)
+  if(!q||!point)return
+  if(game?.report&&!(q.asked>game.w.time)){game.report('justice',{op:'greet',key});q.asked=game.w.time+3.5}
+  if(!q.held||q.held<frame)q.stop={x:q.x,y:q.y,z:q.z}
+  q.held=frame+1;q.face=point
+ }
+ // Keep special rigs (reins, instruments, scripted work) in the same index.
+ function track(key,person,group,x,y,z,a,clip){
+  let q=live.get(key)
+  if(!q||q.group!==group){
+   q?.release?.();q?.hand?.leave()
+   q={key,person,group,cast:{id:key.split('.')[0]}}
+   live.set(key,q)
+  }
+  q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.frame=frame+1
+ }
+ function update(g,eye){
+  if(!g.w||!g.shore)return
+  bindStations(throng,g);game=g;frame++
+  players.length=0
+  for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
+  for(const c of castsNear(g.shore,eye,140,g.w)){
+   const plan=c.prepare?.(g.w,g.shore,players)
+   for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality)??c.people){
+    const key=p.key
+    let q=live.get(key)
+    if(q?.station||q?.group)q=null
+    const o=worldPose(c,p,g.w,g.shore,q||pose,players,plan)
+    if(!o)continue
+    if(!q){
+     const r=seeded(p.seed),kind=present(p.as,women.has(p.as))
+     if(p.packet){r();r()}else if(c.deck)r()
+     const look=p.name?likeness(p.name,kind,p.dye,p.family):{...outfit(p.as,r),...p.look}
+     if(p.sunday)sundayBest(p.as,look,p.talk.seed,p.work)
+     if(p.role==='police'){look.top=0x253442;look.bottom=0x222936}
+     if(p.role==='speech'){look.style=1;look.second=0x63352e}
+     const hand=stationHand(throng,{as:p.as,look,size:p.size,hat:p.hat,detail:p.detail},null)
+     hand.populationKey=key;hand.shotId=child(p)?false:key;hand.offset=p.offset??(p.pair!=null?0:r()*6)
+     q={...o,person:p,cast:c,hand}
+     live.set(key,q)
+     if(c.village)q.release=resident(key,()=>throng.actor(hand))
+    }
+    if(p.talk)q.hand.talk=p.talk
+    q.person=p;q.frame=frame
+    wearTownKit(q.hand,g.w.province?.outfits?.[key]||p)
+    if(q.held>=frame&&!(g.w.province?.casualties?.[key]?.alarm>g.w.time)){
+     Object.assign(q,q.stop);q.a=Math.atan2(q.x-q.face.x,q.z-q.face.z);q.clip='chat';q.run=g.w.time
+    }
+    q.hand.put(q.x,q.y,q.z,q.a,q.clip,strideOf(q.hand,q.clip,q.run),q.prop)
+   }
+  }
+  for(const [k,q] of live)if(q.group){
+   if(q.frame<frame||!q.group.visible||!q.group.parent)live.delete(k)
+  }else if(!q.station&&q.frame!==frame){q.release?.();q.hand.shown=false;q.hand.leave();live.delete(k)}
+ }
+ return {live,hold,track,update,wearTownKit,get frame(){return frame}}
+}

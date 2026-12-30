@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {suits} from '../shared/armourRack.js'
 import {Scene} from 'three'
 import {World} from '../server/world.js'
 import {townAt,pierLanding,walkable} from '../shared/lakeside.js'
@@ -18,6 +19,7 @@ function claim(game,p,id=first.id){
 
 test('every find lies within reach of a diver and outside town structures',()=>{
  const game=new World(),p=game.add('one','Gannet'),t=game.atlas
+ p.gear.stormHead=3
  let gold=0
  for(const site of portFinds){
   const q=swim(t,site),town=townAt(t,q.x,q.z)
@@ -32,6 +34,7 @@ test('every find lies within reach of a diver and outside town structures',()=>{
   assert.equal(p.gold,gold)
   assert.equal(diveFind(game.w,p,t),null)
  }
+ for(const k of suits.storm)assert.equal(p.gear[k],k==='stormHead'?3:1)
 })
 
 test('an authoritative dive pose beats a forged claim and only one crew member can recover a find',()=>{

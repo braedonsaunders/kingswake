@@ -1,3 +1,6 @@
+import {reactionAt,absent} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
+import {wearShipKit} from './kitOutWear.js'
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
@@ -12,7 +15,7 @@ import {present,dressed as clothe} from './figures.js'
 import {outfit} from './wardrobe.js'
 import {fits} from './hats.js'
 import {angleRod} from './rodGrip.js'
-import {airborne,overRail} from './peerPose.js'
+import {airborne,overRail,approachFriend} from './peerPose.js'
 import {makePerson} from './people.js'
 import {dressed,same,eldest} from './dress.js'
 
@@ -92,7 +95,7 @@ export function company(root,s,k,deck,detail,wheel){
     o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t,null,path)
     if(o.climb)overRail(o,v.y,1-smoothstep(age,.92,1.35))
     else if(q.lift)airborne(o,q.lift)
-    if(p.fishing)angleRod(o,p.fishing,t)
+    if(p.fishing)angleRod(o,p.fishing,t,list.lake?.time)
     return
    }
    o.onDeck=false
@@ -110,10 +113,10 @@ export function company(root,s,k,deck,detail,wheel){
   const added=!hide&&s.crew>0&&folk.length<count
   if(added)muster()
   if(!helmsman)return
-  const who=list?.steer;party(s,list,t,roll,first,partyHide,dt)
+  const who=list?.steer||list?.angler;party(s,list,t,roll,first,partyHide,dt)
   if(who&&!partyHide&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false)}
   helmsman.who=who?.id
-  const hHide=who?partyHide:hide
+  const hHide=list?.away||(who?partyHide:hide)
   helmsman.group.visible=helmsman.group.matrixWorldAutoUpdate=s.wheel!==-1&&!hHide&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
   if(hide){
    division?.hide()
@@ -126,9 +129,18 @@ export function company(root,s,k,deck,detail,wheel){
   if(rate>0&&!added&&crewStep<rate)return
   const stepDt=rate?crewStep:dt;crewStep=0
   if(!hHide&&!first){
-   helmsman.group.rotation.z=0
-   helmsman.update(t,0,0,false,{tool:'hands'},t)
-   for(const e of sides){
+   const rail=list?.angler?.fishing.rail,g=helmsman.group
+   let walking=false
+   if(rail||helmsman.atRail){
+    const to=rail||palm.set(wheel[0],floorY+.02,wheel[2]+.49)
+    walking=approachFriend(g.position,to,0,min(.28,stepDt*4.8))
+    helmsman.atRail=!!rail||walking
+    g.rotation.y=walking?Math.atan2(g.position.x-to.x,g.position.z-to.z):-(rail?.yaw||0)
+   }
+   g.rotation.z=0
+   helmsman.update(t,walking?1:0,0,false,{tool:'hands'},t)
+   if(rail)angleRod(helmsman,who.fishing,t,list.lake?.time)
+   else if(!walking)for(const e of sides){
     // Hands stay on the rim as it turns, and shift their grip when it goes far.
     const a=clamp(-s.rudder*1.07,-.72,.72)+(e>0?.58:pi-.58),size=helmsman.size||1
     const x=cos(a)*.365,y=wheel[1]-floorY-.02+sin(a)*.365
@@ -137,6 +149,7 @@ export function company(root,s,k,deck,detail,wheel){
    }
   }
   if(hide)return
+  if(list?.people&&list.viewer?.ship?.id===s.id&&list.people.crew?.folk!==folk)list.people.crew={id:s.id,folk,division:!!division}
   const players=[]
   for(const o of list?.others||[])players.push(o.deckhand||friends.get(o.id).group.position)
   // At a pier the captain is still a walker on shore, in lake coordinates.
@@ -215,7 +228,9 @@ export function company(root,s,k,deck,detail,wheel){
      if(gun.runIn!==offset){gun.runIn=offset;gun.moving=true}
     }
    }
-   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(!q.cabin||far<=half+12)&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
+   const key='crew.'+s.id+'.'+i,fear=!foe&&list?.lake&&reactionAt(list.lake,key)
+   if(!foe)g.shotId=key
+   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(foe||!list?.lake||!absent(list.lake,key))&&(!q.cabin||far<=half+12)&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
    if(!g.visible)return
    const near=previous&&far<40&&stepDt<.4
    if(near&&previous.job!==q.job)takePose(p)
@@ -227,12 +242,14 @@ export function company(root,s,k,deck,detail,wheel){
    const step=gap>stride+.005&&(gap<1.75||gap<5&&q.lower&&previous.lower&&q.down!=null)
    if(step)v.lerp(q,stride/gap)
    else v.set(q.x,q.y,q.z)
-   const yaw=!previous?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
+   const yaw=fear?fear.a+s.yaw:!previous?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
    g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
    p.path.x=v.x;p.path.z=v.z;p.path.yaw=-yaw
    p.actor.act=(q.job==='nap'||q.job==='doze')?'sleep':null
    p.update(t,step?.61:q.walk,0,false,p.actor,t,null,p.path)
-   if(far<40&&(p.wet!==q.wet||p.cabin!==!!q.cabin))dressForDeck(p,q.wet,foe,!!q.cabin)
+   const change=far<40&&(p.wet!==q.wet||p.cabin!==!!q.cabin)
+   if(change)dressForDeck(p,q.wet,foe,!!q.cabin)
+   wearShipKit(p,s,i,change)
    // The head already casts the cap's shadow. Tiny fittings should
    // not cost another set of shadow draws for a whole harbour.
    const hat=p.cap?.children[0]
@@ -242,6 +259,7 @@ export function company(root,s,k,deck,detail,wheel){
    }
    if(p.scarf)p.scarf.visible=p.scarf.matrixWorldAutoUpdate=far<40
    work(p,q,t+i*2.3,far)
+   if(fear)reactFigure(p,fear)
    const glance=smoothstep(sin(t*.71+2.7*i),.86,.995)
    if(q.job!=='pipe'&&q.job!=='nap'&&!q.shock&&glance){
     p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,.41,glance)
@@ -261,6 +279,13 @@ export function company(root,s,k,deck,detail,wheel){
     }
    }
    if(p.ease)blendPose(p,stepDt)
+   if(p.hello){
+    const h=p.hello,k=smoothstep(h.secs,0,.45)
+    const turn=wrap(Math.atan2(v.x-h.x,v.z-h.z)-yaw)
+    p.bones.head.rotation.y=lerp(p.bones.head.rotation.y,clamp(turn,-1.1,1.1),k)
+    p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,-.22*sin(h.secs*7),k)
+    if((h.secs-=stepDt)<=0)p.hello=null
+   }
   })
  }}
 }
@@ -388,9 +413,12 @@ function batteries(root,ship){
     post.lastX=q.x
    }
    const hand=post.hand??=throng.add(enrol(j,post))
+   const talk=hand.talk||={ship:s.id,kind:hand.kind,activity:post.role,seed:j}
+   talk.x=q.x;talk.y=q.y;talk.z=q.z
    hand.offset=j*1.93%7
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
+   wearShipKit(hand,s,6+j)
    hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
    hand.onPose=null
    if(o.fight&&far<60&&post.gun)serve(throng,hand,q,hand.a+s.yaw,post.gun)
@@ -439,7 +467,7 @@ function dressForDeck(p,wet,foe,cabin=false){
  p.cap=clothe(p.group,kind,l)
 }
 
-const smoke=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.24,depthWrite:false})
+export const pipeSmoke=new T.MeshBasicMaterial({name:'Pipe smoke',vertexColors:true,transparent:true,opacity:.24,depthWrite:false})
 const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
 function tool(name){
  if(!tools.has(name)){
@@ -594,7 +622,7 @@ function tool(name){
     b.tube('plain',j%2?0xe9d9ae:0xb4ad96,[[.04*x,.1,.04*z],[.065*x,.03,.065*z],[r*x,.01,r*z]],.02,5)
    }
   }
-  const model=b.finish({...pigments().palette,mist:smoke})
+  const model=b.finish({...pigments().palette,mist:pipeSmoke})
   for(const m of model.children){m.geometry.userData.shared=true;m.castShadow=false}
   tools.set(name,model)
  }

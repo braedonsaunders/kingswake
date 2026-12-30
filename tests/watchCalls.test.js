@@ -5,7 +5,7 @@ import {callWatch} from '../server/justice.js'
 import {pending} from '../tools/audio/watch.mjs'
 import {cast} from '../tools/audio/script.mjs'
 import {watchVoice,lineKey} from '../src/soundbank.js'
-import {crowdVoice} from '../src/bustle.js'
+import {makePeople} from '../src/peopleRegistry.js'
 
 test('every cue has twelve distinct takes for each watch and an exact recording key',()=>{
  const list=pending(),keys=new Set(list.map(o=>o.key))
@@ -34,8 +34,8 @@ test('two pursuers share the silence and exhaust a cue before repeating',()=>{
 })
 test('recorded screams are staggered, then quieter words and a remembered face',()=>{
  const cries=[],lines=[],g={sound:{emit:k=>cries.push(k),words:t=>lines.push(t)},p:{justice:{towns:{west:{murder:7200}}}}}
- const f={at:30,until:160}
- for(const t of [30,30.1,30.7,31,152,220,7300])crowdVoice(g,'west',t>200?null:f,t,1,2,3,t<30.5)
+ const {alarm}=makePeople(g),f={at:30,until:160}
+ for(const t of [30,30.1,30.7,31,152,220,7300])alarm('west',t>200?null:f,t,1,2,3,t<30.5)
  assert.deepEqual(cries,['scream-her','scream-him'])
  assert.ok(streetCalls.men.includes(lines[0])&&streetCalls.whispersMen.includes(lines[1])&&streetCalls.memory.includes(lines[2]))
  assert.equal(lines.length,3)

@@ -1,3 +1,5 @@
+import {smoothHeight} from './earthBrush.js'
+import {earthTools} from './earthTools.js'
 import {mineNext} from './mineGuide.js'
 import {caveEvent} from './caves/play.js'
 import {shopClock} from '../shared/shops.js'
@@ -27,6 +29,8 @@ import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
+import {makeMotion} from './remoteMotion.js'
+import {openTesting} from './testing.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
 import './style.css'
@@ -87,14 +91,15 @@ import {makeFirst} from './firstLight.js'
 import {makeKeeper} from './keeper.js'
 import {makeShops} from './shopBook.js'
 import {makeDoors} from './doorstep.js'
-import {makeStrangers} from './strangers.js'
-import {makeAudience} from './audience.js'
+import {makePeople} from './peopleRegistry.js'
 import {makeSeats} from './seats.js'
 import {makeCats} from './cats.js'
 import {makeDogs} from './dogs.js'
 import {innNames} from './portsCivic.js'
 import {dweller} from './crowd.js'
 import {makeAnnouncer} from './placesUI.js'
+import './places.css'
+import {makeEquipment} from './kitOut.js'
 import {makeHoldBook} from './holdBook.js'
 import {makeNight} from './nightfall.js'
 import {makeHail} from './hail.js'
@@ -129,7 +134,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const earlyFront=globalThis.__kwFront||null
 const settings=earlyFront?.settings||loadOptions()
 const sound=new Sound(settings)
-const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
+const g={safe:sentry(),line:makeLine(),motion:makeMotion(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
 g.tags=crewTags(g)
 if(import.meta.env?.VITE_DIAG){window.kw=g;Object.defineProperty(window,'KWR',{get:()=>view?.renderer,configurable:true});window.kwSend=(type,o)=>send(type,o)}
@@ -235,7 +240,8 @@ async function converse(site,mark,node,opts={}){
  talkNow={site,mark,node:at}
  menuPage='talk'
  g.talking=site.id+'.'+mark.id
- const near=g.walker&&g.parley.face(mark.face||dweller(g.talking))
+ const actor=g.people.extend(g.talking,list)
+ const near=g.walker&&g.parley.face(mark.face||actor||dweller(g.talking))
  modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary${c.step?' step':''}" ${c.step?'title="Goes on with the quest"':''} data-say="${c.i}" ${c.op?`data-to="${c.op}"`:''} ${affords(c,g.p)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,carried(g.p),true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x" data-to="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
  $('dialog').classList.toggle('parley',!!near);if(!node)$('dialog').classList.add('fresh')
  $('dialog').firstChild.classList.add('talk-panel')
@@ -252,6 +258,7 @@ async function converse(site,mark,node,opts={}){
   const b=e.target.closest('[data-say]')
   if(!b)return
   if(b.dataset.say==='x'){resume();mark.leave?.();return}
+  if(b.dataset.say.startsWith('extra/'))return list.find(c=>c.i===b.dataset.say)?.runAction()
   const c=t.nodes[from].choices[+b.dataset.say]
   if(from===hub&&!c.act)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
@@ -266,8 +273,10 @@ async function converse(site,mark,node,opts={}){
 }
 g.converse=converse
 g.opening=makeOpening(g)
+g.equipment=makeEquipment(g,{modal,send,note,began(){if(g.mode==='nav')g.navPaused=true;menuPage='kitOut'}})
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
+g.earthTools=earthTools(g,{lamp:()=>survey(true,'choose-lamp')})
 g.quick=makeQuickArms(g,{send,select,note,pose})
 g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
 g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})),
@@ -292,7 +301,8 @@ function showNotices(name,{trade,steamer,jobs,bills=[],mail=[]}){
  const head=(post||pinned)&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
  modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+post+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
-g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
+g.people=makePeople(g,{send,note})
+g.equipment.register()
 g.seats=makeSeats(g,{send,note})
 g.dogs=makeDogs(g,{send,note});g.cats=makeCats(g)
 g.magpies=makeMagpies(g,{note})
@@ -327,10 +337,10 @@ function note(text){
 }
 // On a large screen the page is in a frame, and it is the window that is made full.
 const whole=inside?parent.document:document
-function fullLabel(){return whole.fullscreenElement||whole.webkitFullscreenElement?'Exit fullscreen':'Fullscreen'}
+function fullLabel(){return whole.fullscreenElement||whole.webkitFullscreenElement?'Leave full screen':'Full screen'}
 function syncFullscreen(){
  for(const button of document.querySelectorAll('[data-do="fullscreen"]')){
-  button.textContent=fullLabel()
+  (button.querySelector('b')||button).textContent=fullLabel()
   button.title='Alt + Enter'
  }
 }
@@ -339,7 +349,11 @@ async function fullscreen(){
  try{
   if(whole.fullscreenElement||whole.webkitFullscreenElement)
    await (whole.exitFullscreen||whole.webkitExitFullscreen).call(whole)
-  else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+  else{
+   await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+   // Escape opens the menu and leaves the picture full. Held down, it still lets go.
+   await (inside?parent:window).navigator.keyboard?.lock?.(['Escape']).catch(()=>{})
+  }
  }catch{note(pad.on?'Press Alt + Enter on the keyboard for fullscreen':'Fullscreen unavailable here. Open the game in a browser tab.')}
  syncFullscreen()
 }
@@ -482,8 +496,11 @@ async function charted(){
 }
 // The name over the crossing is where it ends.
 function bound(destination){
- const p=g.p
- $('loading').querySelector('h2').textContent=destination==='restore'&&p.travel?whereAt(p.travel,p.district):(ports.find(o=>o.id===p.ship?.port)||harbour(g.w.province,p.ship?.port))?.name||'Lake Nipissing'
+ const {travel,district,ship}=g.p
+ // Under way, the port on the ship is the one she left.
+ const place=destination==='restore'&&travel?whereAt(travel,district):ship?.active?ship.name:
+  (ports.find(o=>o.id===ship?.port)||harbour(g.w.province,ship?.port))?.name
+ $('loading').querySelector('h2').textContent=place||'Lake Nipissing'
 }
 // What somebody standing there would call the place.
 function whereAt(q,town){
@@ -568,13 +585,24 @@ function pause(){
  menuPage='pause'
  const sea=g.mode==='nav'||g.navPaused,fly=soar.on,two=(a,b)=>`<div class="pair">${a+b}</div>`
  if(sea)g.navPaused=true
- const asked=g.clan.asks()[0],clan=btn(g.clan.clan?'Clan  ·  '+escaped(g.clan.clan.name):'Clan','clan')
- const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
- modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
- ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')+two(btn('Map  ·  M','site-map'),btn('Journal  ·  '+ledger.lastPage,'ledger'))+soar.ending()}
- ${fly?soar.choices():(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
- ${(sea||fly?two(clan,btn('Settings','settings')):two(btn('How you look','mirror'),clan)+two(btn('Settings','settings'),btn('Controls & guide','guide')))+(sea||fly?two(btn('Controls & guide','guide'),btn('Title screen','exit')):btn('Title screen','exit'))}
- <div class="hint">${sea&&g.players.length<2?'Game paused. If someone joins, your crew drops anchor and play resumes.':g.players.length>1?'The game pauses when everyone has a page open.':'Game paused.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
+ const asked=g.clan.asks()[0],month=soar.preview()
+ // One thing to press, a few places to go, switches, and the rest small at the foot.
+ const tile=([name,action,sign,key])=>`<button class="pm-tile" data-do="${action}">${icon(sign)}<b>${name}</b>${key?`<kbd class="hk">${key}</kbd>`:''}</button>`
+ const flip=([name,action,on])=>`<button class="pm-flip" role="switch" aria-checked="${!!on}" data-do="${action}"><i></i>${name}</button>`
+ const link=([name,action])=>`<button class="pm-link" data-do="${action}">${name}</button>`
+ const go=[['Map','site-map','maps','M'],['Journal','ledger','cards','J']]
+ if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
+ else{
+  if(!sea)go.push(['Your ships','ship','ship','N'],['Workshop','workshop','tools','O'])
+  if(settings.flying||g.p.god)go.push(['Fly over the lake','soar','wings','F4'])
+ }
+ const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
+ const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
+ modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
+ <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
+ <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
+ <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
+ $('dialog').firstChild.classList.add('pm')
  $('dialog').firstChild.classList.add('start')
 }
 // The same pages for somebody with a controller in their hands.
@@ -585,7 +613,7 @@ const thumbs=[
  ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, and down copies the piece. In either view, press D-pad up to remove a blueprint. Hold it to remove a building or panel. B finishes.'],
  ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
- ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
+ ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. Spade or miner’s kit in hand, tap D-pad up to choose a shape or fitting. Hold RT to work. With the spade, left and right change size, or height after you set it with the right stick.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. A warrant follows you across the lake.'],
@@ -605,7 +633,7 @@ const lessons={
    ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
-  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to fill a hole or build a bank. It costs nothing. To level ground, press R for Grade. It levels to your feet, or press X to set the height you are looking at and the bracket keys to change it.'],
+  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. Press R for shapes. Scroll to change size. Hold the mouse button to work, or right click to fill. In Level, X takes a height from the ground. [ and ] lower and raise it. Press X again to follow your feet. Press 9 for the miner’s kit and R for fittings.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
@@ -673,6 +701,7 @@ function back(){
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
  if(menuPage==='barter'){g.barter.cancel();return}
+ if(menuPage==='kitOut'&&g.equipment.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -833,18 +862,21 @@ function select(k){
  if(g.waking)return
  if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
+ const kit=k==='miner'
+ if(kit)k='shovel'
  if(g.p.farm?.carry&&!g.fight)return note('Your arms are full')
  if(!owns(g.p,k))return note('Make this item first')
  // Oil burns away in three minutes, so nobody lights it by leaning on a key.
  if(k==='oil'&&!(performance.now()-oiled<4000)){oiled=performance.now();return note('Beacon oil makes your lantern brighter for three minutes. Press again to use it')}
  if(supplies[k]){oiled=-1e9;send('use',{kind:k});return}
  if(g.p.tool!==k)sound.play(k==='sword'?'sheathe':'tools',.56)
+ if(k==='shovel')g.earthTools.equip(kit)
  holdTool(g.p,k)
  g.aim=false
 }
 function stow(toggle=true){
  const p=g.p
- if(toggle&&p.tool==='hands')select(owns(p,p.stowed)?p.stowed:'axe')
+ if(toggle&&p.tool==='hands')select(!owns(p,p.stowed)?'axe':p.stowed==='shovel'&&g.earthTools.kit?'miner':p.stowed)
  else if(p.tool!=='hands'){
   sound.play(p.tool==='sword'?'sheathe':'tools',.45)
   holdTool(p,'hands')
@@ -854,8 +886,9 @@ function stow(toggle=true){
 }
 function cycle(dir){
  const available=g.p.belt.filter(k=>tools.includes(k)&&owns(g.p,k))
+ if(owns(g.p,'shovel'))available.push('miner')
  if(!available.length)return pack()
- const i=available.indexOf(g.p.tool)
+ const i=available.indexOf(g.p.tool==='shovel'&&g.earthTools.kit?'miner':g.p.tool)
  select(available[((i<0&&dir<0?0:i)+dir+available.length)%available.length])
 }
 // The watch wants to see it put away: then that is what R does.
@@ -885,7 +918,18 @@ function attack(fill=false,special=false,load=false){
  if(g.waking)return
  if(g.p.stagger>g.w.time)return
  if(g.steam?.steering())return g.steam.whistle()
- if(g.quick.active)return
+ if(g.quick.active||g.earthTools.active)return
+ if(g.p.tool==='shovel'){
+  const brush=strokes[g.stroke]
+  if(fill&&g.earthTools.kit&&!['track','prop'].includes(brush.fit))return
+  const q=g.walker
+  if(q&&!brush.fit&&!brush.water&&!brush.level&&(fill||!brush.steps&&!brush.ramp&&!brush.shaft)){
+   const reach=fill||g.earthTools.id==='fill'?6.5:5.7
+   if(!g.shore.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),reach))return
+  }
+  // A level sheet on finished ground is a reference, not another blow.
+  if(brush.level&&g.digAt?.level!=null&&g.digAt.hi==null)return
+ }
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
  // Nobody stands there with empty hands while somebody swings at them.
  if(g.p.tool==='hands'){
@@ -923,7 +967,9 @@ function attack(fill=false,special=false,load=false){
  }
  g.swing=.001
  if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
- ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level:grading()?g.gradeAt():undefined,at:g.sight?g.butts.now:undefined})
+ const level=g.p.tool==='shovel'&&strokes[g.stroke].level?g.gradeAt():undefined
+ if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
+ ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
 }
 function rivals(){
@@ -1166,39 +1212,37 @@ document.addEventListener('pointermove',e=>{
  if((g.mode==='play'&&!g.night.on||g.mode==='fly'||aiming())&&(document.pointerLockElement||grab))turn(e.movementX*.000021*settings.sensitivity,-e.movementY*.000021*settings.sensitivity)
  if(g.mode==='survey'&&!g.survey.first&&!g.survey.due&&e.target===view?.canvas&&(!pad.on||e.isTrusted)){g.survey.startAim=false;g.survey.mx=e.clientX;g.survey.my=e.clientY}
 })
-let strokeNotice
 function changeStroke(quick){
- g.width=undefined
- g.stroke=quick?mineNext(strokes[g.stroke]):(g.stroke+1)%strokes.length
- const brush=strokes[g.stroke]
- // Keep ore finds and danger notices when passing through several tools.
- if(strokeNotice)for(const el of $('notices').children)if(el.kw===strokeNotice)el.remove()
- strokeNotice=brush.hint?brush.name+' · '+brush.hint:brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide'
- note(strokeNotice)
+ if(quick)g.earthTools.shortcut(mineNext(strokes[g.stroke]))
+ else g.earthTools.open()
 }
 g.mineStroke=()=>changeStroke(true)
 function adjustBlade(dir){
  if(strokes[g.stroke].hint)return
- const base=g.width??Math.round(strokes[g.stroke].r*40)*5
+ const brush=strokes[g.stroke],r=g.earthTools.id==='fill'?brush.fill:brush.r
+ const base=g.width??Math.round(r*40)*5
  g.width=clamp(base+dir*5,70,320)
 }
 // The height the Grade cuts and fills to: one that was set, or that of their feet.
 // A height set for one place is of no use a long way off.
-g.gradeAt=()=>{const l=g.level,q=g.walker;if(l&&q&&Math.hypot(q.x-l.x,q.z-l.z)>200)g.level=null;return g.level?.y}
-const grading=g.grading=()=>g.p?.tool==='shovel'&&!!strokes[g.stroke].level&&!g.swim
+g.gradeAt=()=>{
+ if(g.earthTools.id==='tunnel')return undefined
+ if(g.earthTools.id==='smooth')return smoothHeight(g)
+ const l=g.level,q=g.walker;if(l&&q&&Math.hypot(q.x-l.x,q.z-l.z)>200)g.level=null;return g.level?.y}
+const grading=g.grading=()=>g.p?.tool==='shovel'&&g.earthTools.id==='level'&&!g.swim
 g.setGrade=()=>{
  if(!grading()||!g.walker)return false
- if(g.gradeAt()!==undefined){g.level=null;note('Height follows your feet');return true}
- const q=g.walker,hit=ocean?.chart.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),6.5),y=Math.round((hit?.y??q.y)*100)/100
- g.level={x:q.x,z:q.z,y};note('Height set at '+Math.abs(y).toFixed(1)+' m '+(y<0?'below':'above')+' the lake');return true
+ if(g.gradeAt()!==undefined){g.level=null;return true}
+ const q=g.walker,hit=ocean?.chart.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),12),y=Math.round((hit?.y??q.y)*100)/100
+ g.level={x:q.x,z:q.z,y};return true
 }
 // By ten centimetres. False when there is no height to change.
 g.nudgeGrade=dir=>{if(!grading()||g.gradeAt()===undefined)return false;g.level.y=Math.round(clamp(g.level.y+dir*.1,BEDROCK,250)*100)/100;return true}
 const wheelStep=makeWheel()
 document.addEventListener('wheel',e=>{
  const step=wheelStep(e,g.mode+(g.mode==='survey'&&g.survey.palette?'+':''))
- if(g.mode==='play'&&g.p.tool==='shovel'&&e.shiftKey){
-  adjustBlade(-Math.sign(e.deltaY||e.deltaX))
+ if(g.mode==='play'&&g.p.tool==='shovel'&&!g.swim&&!g.earthTools.kit){
+  if(step)adjustBlade(-step)
   return
  }
  if(g.mode==='fly')return soar.wheel(e)
@@ -1295,10 +1339,11 @@ function press(k){
  if(k==='Digit0'||k==='Numpad0')return stow(false)
  if(k==='KeyR'&&isGun(g.p.tool)&&!putAway())return attack(false,true,true)
  if(k==='KeyY'||k==='KeyR'&&g.p.tool!=='shovel')return stow(!putAway())
+ if(k==='Digit9'&&owns(g.p,'shovel'))return g.p.tool==='shovel'&&g.earthTools.kit?stow(false):select('miner')
  if(/^Digit[1-8]$/.test(k)){
   const at=g.p.belt[+k.at(-1)-1]
   // The same number again puts it away.
-  return at&&at===g.p.tool&&!supplies[at]?stow(false):select(at)
+  return at&&at===g.p.tool&&!(at==='shovel'&&g.earthTools.kit)&&!supplies[at]?stow(false):select(at)
  }
  if(k==='KeyE'){
   pose()
@@ -1337,6 +1382,7 @@ window.addEventListener('keydown',e=>{
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
  if(g.mode==='nav'||g.mode==='workshop')return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
+ if(g.earthTools.key(e.code)){e.preventDefault();return}
  if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
@@ -1358,9 +1404,9 @@ const removeAimed=demolition(g,send,keys)
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
+const ledger=makeLedger(g,{testing(){menuPage='testing';openTesting(g,{modal,send,resume})},page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
@@ -1427,7 +1473,7 @@ function hud(){
  }
 }
 function releaseFight(){
- keys.clear();pad.clear();g.quick.cancel();g.scope.set(false)
+ keys.clear();pad.clear();g.quick.cancel();g.earthTools.close();g.scope.set(false)
  g.aim=mouseDown=guard=laying=g.dodgeKey=g.p.guard=false
  g.swing=nextHit=0;g.cut=g.lunge=g.bite=g.gun.load=null
  holdTool(g.p,'hands')
@@ -1453,7 +1499,7 @@ function tick(dt){
  }
  if(g.angling.update(dt))return
  if(g.mode==='nav'||g.mode==='loading')return
- if(g.quick.active){mouseDown=guard=g.aim=false;return}
+ if(g.quick.active||g.earthTools.active){mouseDown=guard=g.aim=false;return}
  const c=pads.out
  if(!view)return
  const held=k=>keys.has(k)?1:0
@@ -1530,7 +1576,7 @@ function paintIt(dt){
  if(ocean&&(g.walker||g.mode==='nav'))ocean.render(dt)
 }
 // A page that goes on below its frame says so by fading at the foot.
-let lastFold=0
+let lastFold=0,lastAside=0,asideTime=0
 // The charts keep extra paper outside the window for panning. Only
 // their lists scroll. Measuring the paper masks the whole chart.
 const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
@@ -1561,6 +1607,7 @@ function frame(ms){
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
  safe('pad',()=>pads.update(dt))
  safe('opening',()=>g.opening.update())
+ if(g.talking&&g.walker&&g.mode==='dialog')g.population?.hold(g.talking,g.walker)
  if(g.tender?.active)safe('skiff',()=>g.tender.update())
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
@@ -1577,19 +1624,27 @@ function frame(ms){
    else g.woke=true
   }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
+  if(g.mode==='dialog'&&menuPage==='kitOut')safe('fitting',()=>g.equipment.render(g.clock))
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
- if(view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(dt);g.cats.update(dt)})
+ // While the chart is moving, sample the covered notices and nearby
+ // scenery together. Keep every tick, input, sound and server update.
+ const moving=start<g.chartHand&&(g.mode==='nav'&&g.charted?.()||g.mode==='dialog'&&menuPage==='lakebook')
+ const refresh=!moving||ms-lastAside>=80
+ asideTime+=dt
+ if(refresh)lastAside=ms
+ if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(asideTime));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('people',()=>g.people.update());safe('magpies',()=>g.magpies.update())}
+ if(refresh&&view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(asideTime);g.cats.update(asideTime)})
+ if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
  const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
- if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
- safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
+ if(!moving&&ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
+ safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());if(refresh)safe('purse',()=>view&&g.purse.look())
  safe('mouths',()=>{g.mouths=sound.mouths();g.parley.tick(g.mouths)})
  // Whoever calls out in the street opens their mouth to do it.
  for(const m of g.mouths||[])if(m.at&&g.folk){let near,d=1.4;for(const b of g.folk){const r=Math.hypot(b.x-m.at.x,b.z-m.at.z);if(r<d){d=r;near=b}}if(near?.who.speak)near.who.speak(m.v);else sayAt(m.at,m.v)}
@@ -1630,7 +1685,7 @@ async function start(){
  let heard=null,invitation
  function told(){
   const {w}=heard;g.w={...w,province:{...w.province},stamp:w.time};g.players=heard.players.map(p=>({...p}))
-  g.line.hear(w.time)
+  g.line.hear(w.time);g.motion(g.w,g.line.transit)
   shopClock(g.w)
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
@@ -1643,7 +1698,7 @@ async function start(){
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}
   if(m.type==='error'){serverError=m.text;note(m.text);return}
-  if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m)}
+  if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m);g.places.remember(m.lore?.places)}
   if(m.type==='state'){
    const now=heed(heard,m)
    // It should not be possible to have missed something. Ask for all of it.
@@ -1746,6 +1801,7 @@ async function start(){
   if(m.type==='butts')g.butts?.event(m)
   if(m.type==='sky')g.skies?.event(m)
   if(m.type==='echo')g.echoes?.event(m)
+  if(m.type==='kitOut')g.equipment.event(m)
   if(m.type==='hold'){g.holds?.event(m);g.town.event(m)}
   if(m.type==='rest')g.night.event(m)
   if(m.type==='skiff')g.skiffs?.event(m)
@@ -1827,10 +1883,11 @@ async function welcomeBack(m){
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
- Object.assign(g.p,q);initKit(g.p);g.w=m.w;g.players=m.players;g.hearths=m.hearths||{}
+ Object.assign(g.p,q);initKit(g.p);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
+ g.line.hear(m.w.time);g.motion(g.w,g.line.transit)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
- g.placed=0;menuPage='';mode('loading')
+ g.placed=0;menuPage='';bound('restore');mode('loading')
  if(t){
   g.walker=null;ocean.position(g.p)
   if(plain(was)&&plain(t)&&away<60&&!q.down&&Math.hypot(was.x-t.x,was.z-t.z)<8+away*10)Object.assign(g.walker,{x:was.x,y:was.y,z:was.z,swim:was.swim,depth:was.depth,yaw:was.yaw,pitch:was.pitch,posture:was.posture})

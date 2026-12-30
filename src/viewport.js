@@ -62,8 +62,24 @@ export async function viewport(game,lost){
  const stage=holdStage(),aim=new T.Vector3()
  // What the player is holding this frame, ready to draw into the world's
  // own picture. It stands in front of the eye, turned with it.
- function hold(dt,eye,u){
+ function hold(dt,eye,u,warm=false){
   if(game.clean)return null
+  // Joining at sea skips the first walk. Make the hands and wet sleeves
+  // on separate hidden frames, with the same lighting as a jump off deck.
+  if(warm){
+   const aspect=innerWidth/innerHeight
+   if(!hands){
+    hands=makeHands()
+    hands.update(dt,game.clock,game.p.tool,0,0,aspect,game)
+    return stage(hands,eye,u)
+   }
+   if(!swimming){
+    swimming=makeSwimHands(hands.swimArm)
+    swimming.update(dt,{p:game.p,day:game.day,clock:game.clock,swimmer:{phase:0,pace:0,depth:0}},aspect)
+    return stage(swimming,eye,u)
+   }
+   return null
+  }
   let own,stroke
   if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
   else{
@@ -85,7 +101,8 @@ export async function viewport(game,lost){
    }else{
     own=hands
     game.strike=inHand(aim,game,game.walker,eye,hands.camera)
-    hands.update(dt,game.clock,game.halls?.free?'hands':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
+    const kit=game.p.tool==='shovel'&&game.earthTools?.kit
+    hands.update(dt,game.clock,game.halls?.free?'hands':kit?'hammer':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
     if(game.gun)hands.guns.tip(hands.camera,game.gun.tip)
    }
   }

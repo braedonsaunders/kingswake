@@ -7,7 +7,7 @@ import {Fn,uniform,uniformArray,varyingProperty,positionGeometry,positionWorld,c
 import {field,groveCell,pineCover,reserved,seedAt,spacing} from '../shared/grove.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
 import {standAt} from '../shared/forestStand.js'
-import {sunDir,haze,cloudShade,noise} from './webgpu/lightField.js'
+import {sunDir,haze,cloudShade,cloudLight,day,noise} from './webgpu/lightField.js'
 import {streetRandom} from '../shared/streets.js'
 import {crownLean} from './crowns.js'
 
@@ -73,8 +73,8 @@ function material(map,distances,air,group,clock,patches){
   const lift=rise.mul(lie.pow2().mul(.72).oneMinus().sqrt())
   const world=stand.xyz.add(right.mul(sx,portrait.y))
   const normal=vec3(0,.78,0).add(right.mul(sx,portrait.y.sign(),1.37)).sub(delta.normalize().mul(.48)).normalize()
-  const sun=group?sunlight.mul(cloudShade(stand.xz)):sunlight
-  const light=fill(.79).mul(1.17).add(sun.mul(normal.dot(sunDir).max(0).mul(.73).add(.16)))
+  const sun=sunlight.mul(group?cloudShade(stand.xz):cloudLight(stand.xz))
+  const light=fill(.79).mul(mix(1.17,.97,day)).add(sun.mul(normal.dot(sunDir).max(0).mul(.67).add(.11)))
   const dye=treeDye(form,angle,portrait.w.abs()),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
   const kind=group?islet.select(form,leaders.element(int(id.min(7)))):form
   const face=mix(y,.76,top),species=kind.mod(4),hard=species.equal(1).or(species.equal(2)).and(kind.notEqual(13))
@@ -123,7 +123,8 @@ function material(map,distances,air,group,clock,patches){
   }
   texel.a.mul(lod.mul(.2).add(1)).lessThan(.42).or(stipple(seed).greaterThanEqual(coverage)).discard()
   const leaf=distantLeaf(texel.rgb,frost)
-  return haze(leaf.mul(pigment),positionWorld)
+  const colour=leaf.mul(pigment)
+  return haze(mix(colour,vec3(colour.dot(vec3(.39,.52,.09))),day.mul(.19)),positionWorld)
  })()
  m.kw={key:m.name,order:group?10:8,place,output}
  return m

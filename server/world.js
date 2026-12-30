@@ -1,3 +1,4 @@
+import {testingAction} from './testing.js'
 import {railAction} from './cities.js'
 import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
@@ -44,10 +45,12 @@ import {doingAction,tickDoing} from './doing.js'
 import {leavePair} from './pair.js'
 import {sayAction,pointAction,signAction,tickCompany} from './company.js'
 import {initBarter,barterAction,leaveBarter,tickBarter} from './barter.js'
+import {splitBoots,wardrobe} from './armourRack.js'
 import {tidyLook} from '../shared/looks.js'
 import {fallenAction,tickFallen,helpless} from './fallen.js'
 import {expedition,workOutposts,shelterCrew,ashore} from './expedition.js'
 import {resetCombat} from './combat.js'
+import {kitOut} from './kitOut.js'
 import {kitAction} from './kit.js'
 import {diveAction} from './dives.js'
 import {questAction} from './quests.js'
@@ -114,6 +117,7 @@ export class World{
   this.w.province.piles??=[]
   shopClock(this.w)
   this.w.province.vehicles??={}
+  if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
   if(saved)fillBalances(this.people,this.w.province)
   refit(this.w.province.builds)
   initWorkshop(this)
@@ -145,7 +149,7 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return {...this.retained.length?{oldGround:this.retained}:{},version:goodsVersion,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
+  return {...this.retained.length?{oldGround:this.retained}:{},version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
  }
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
@@ -161,7 +165,7 @@ export class World{
   joinNavy(this,p)
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p);joinManitou(p)
-  p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.course;delete p.pair;delete p._pairHp;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
+  p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.course;delete p.pair;delete p._pairHp;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
@@ -179,7 +183,7 @@ export class World{
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p){leavePair(this,p,'disconnect');leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);leaveWaterMeetings(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p,lost=false){leavePair(this,p,'disconnect');leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p,lost);leaveWaterMeetings(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -197,6 +201,7 @@ export class World{
  act(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
   const {w}=this,fail=text=>this.msg(text,'',p.id)
+  if(a.type==='testing')return testingAction(this,p,a)
   if(a.type==='say')return sayAction(this,p,a)
   if(a.type==='point')return pointAction(this,p,a)
   if(a.type==='waypoint')return waypointAction(this,p,a)
@@ -208,6 +213,7 @@ export class World{
    if(typeof a.refillBuy==='boolean'){p.refillBuy=a.refillBuy;if(p.refillBuy)p.autoRefill=true;if(p.ship&&!p.mate)p.ship.refill=p.refillBuy}
    return
   }
+  if(a.type==='wardrobe')return wardrobe(p,a)
   if(p.soar&&a.type==='soar')return soarAction(this,p,a)
   if(p.soar&&!['still','sign','look'].includes(a.type))return
   // The people with names are wherever the hour and the weather have sent them.
@@ -268,6 +274,7 @@ export class World{
   if(a.type==='tune')return tuneAction(this,p)
   if(a.type==='market')return marketAction(this,p,a)
   if(a.type==='livestock')return livestockAction(this,p,a)
+  if(a.type==='kitOut')return kitOut(this,p,a)
   if(a.type==='goods')return goodsAction(this,p,a)
   if(a.type==='first')return firstAction(this,p,a)
   if(a.type==='workshop')return workshopAction(this,p,a)

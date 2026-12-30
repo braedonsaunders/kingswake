@@ -1072,7 +1072,7 @@ function errandsNear(site,person,leg,rnd){
   for(let k=0;k<4;k++){
    const back=atan2(spot.x-pr.x,spot.z-pr.z)+(k?(k%2?1:-1)*(.6+.5*k):(rnd()-.5)*.6),x=pr.x+sin(back)*c[0],z=pr.z+cos(back)*c[0]
    if(!standable(site,x,z,y0))continue
-   out.push({x,z,y:site._ground?.(x,z)??y0,a:back+PI,indoors:false,hidden:false,pose:c[1],tool:toolOf('',c[1]),act:c[2],work:true});break
+   out.push({x,z,y:site._ground?.(x,z)??y0,a:back+PI,indoors:false,hidden:false,pose:c[1],tool:toolOf('',c[1]),act:c[2],work:true,pile:pr.type==='woodpile'?pr:null});break
   }
  }
  for(let k=0;k<7&&out.length<9;k++){
@@ -1095,6 +1095,19 @@ function roundOf(site,person,leg){
   if(stops.every(o=>hypot(o.x-q.x,o.z-q.z)>.9))stops.push(q)
  }
  if(!stops.length)return null
+ // Pick an end before plotting the walk. Each long side of the pile
+ // has room for two axes. Try the nearer side first.
+ for(const q of stops)if(q.pile){
+  const p=q.pile,a=p.a||0,c=cos(a),n=sin(a),side=(q.z-p.z)*c+(q.x-p.x)*n<0?-1:1
+  const end=site.settle.people.indexOf(person)%4<2?-1:1
+  for(let k=0;k<4;k++){
+   const u=(k%2?-end:end)*1.05,v=(k<2?side:-side)*1.15
+   const x=p.x+c*u+n*v,z=p.z-n*u+c*v
+   if(!standable(site,x,z,q.y))continue
+   q.x=x;q.z=z;q.y=site._ground?.(x,z)??q.y;q.a=a+(v>0?PI:0);break
+  }
+  delete q.pile
+ }
  const out=[{t:leg.arrive,arrive:leg.arrive,q:spot,way:null}]
  let at=spot,t=leg.arrive+stay()*(.4+.6*rnd()),i=0,out_=0
  // Back before the bell, so that the next walk starts from somewhere sensible.
@@ -1171,28 +1184,25 @@ function clearStep(s,q,x,z){
  }
  return !bumps(s,x,z,.19)
 }
-// Leave a full swing for an axe. Two hands working at the same pile
-// face the wood, even when one has to move round to the other end.
 const chopping=q=>!q.moving&&q.pose==='chop'
-const roomFor=(q,r)=>chopping(q)||chopping(r)?1.85:.81
 function giveRoom(s,spots){
  const placed=[]
  for(const q of spots.filter(q=>!q.hidden).sort((a,b)=>priority(a)-priority(b))){
   const sitting=seated(q)
-  const other=placed.find(r=>tooNear(q,r,sitting?.6:roomFor(q,r)))
+  const other=placed.find(r=>tooNear(q,r,sitting?.6:.81))
   if(other){
    const angle=q.moving?(q.a||0)+PI/2:atan2(q.x-other.x,q.z-other.z)
    const d=hypot(q.x-other.x,q.z-other.z)
    // Walk round a neighbour on an arc. Just moving away along the
    // line between them would swap sides as their paths cross.
+   // On the same line the projection is zero apart from rounding.
+   // Keep to one side instead of swapping on every sample.
    const side=(q.x-other.x)*sin(angle)+(q.z-other.z)*cos(angle)
-   const gap=roomFor(q,other)+.01
-   const start=q.moving?Math.sqrt(max(0,gap*gap-d*d+side*side))-abs(side):gap-d
+   const start=q.moving?Math.sqrt(max(0,.82*.82-d*d+side*side))-abs(side):.82-d
    search:for(let step=max(.05,start);step<2.4;step+=.14){
     for(let i=0;i<16;i++){
-     const a=angle+(q.moving&&side<0?PI:0)+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=q.x+step*sin(a),z=q.z+step*cos(a)
-     if(placed.some(r=>tooNear({x,z,y:q.y},r,roomFor(q,r)))||!clearStep(s,q,x,z))continue
-     if(chopping(q))q.a=atan2(q.x+1.15*sin(q.a)-x,q.z+1.15*cos(q.a)-z)
+     const a=angle+(q.moving&&side<-.0001?PI:0)+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=q.x+step*sin(a),z=q.z+step*cos(a)
+     if(placed.some(r=>tooNear({x,z,y:q.y},r,.81))||!clearStep(s,q,x,z))continue
      q.x=x;q.z=z
      if(!q.elevated&&!q.jetty&&!q.indoors&&s._ground)q.y=s._ground(x,z)
      if(sitting){q.seated=false;q.pose='gaze'}
@@ -1204,6 +1214,11 @@ function giveRoom(s,spots){
    }
   }
   placed.push(q)
+ }
+ // When a neighbour crosses the block, pause the axe. Sending the
+ // walker around it at the last moment can send them through a wall.
+ for(const q of placed)if(chopping(q)&&placed.some(r=>r!==q&&tooNear(q,r,1.85))){
+  q.pose='gaze';q.tool=null
  }
 }
 
@@ -1443,13 +1458,17 @@ export function planPlace(rawPlace,{register=false}={}) {
    solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }
  }
- // Walkable floating decks & optional rail coamings for moored open-water settlements.
- if(place.floating){
-  for(const dk of place.decks||[])floors.push({x:dk.x||0,z:dk.z||0,a:dk.a||0,...(dk.r?{r:dk.r}:{w:dk.w,d:dk.d}),y:dk.y||0,_float:true})
-  for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:true})
+ // Walkable decks (floating barges or fixed water-crib piers, including sloped floors & spiral stairs) and rail coamings.
+ if(place.floating||place.decks?.length||place.rails?.length){
+  for(const dk of place.decks||[]){
+   const f={x:dk.x||0,z:dk.z||0,a:dk.a||0,...(dk.r?{r:dk.r}:{w:dk.w,d:dk.d}),y:dk.y||0,_float:!!place.floating}
+   for(const k of ["to","turns","rise","from","hand","hole","arc"])if(dk[k]!==undefined)f[k]=dk[k]
+   floors.push(f)
+  }
+  for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:!!place.floating})
  }
  // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
- if(!place.floating)planYards(place,clear,dirt,solids)
+ if(!place.floating&&!(place.decks&&place.decks.length))planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
  if(place.size==='village'||people.length>=5){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
@@ -1544,6 +1563,29 @@ export function seatSite(s,baseHeight){
  if(s.settle.floating){
   s.y=s.settle.y??.45
   s._ground=()=>0
+  for(const b of s.settle.buildings||[]){b._y=b.y??0;if(b._src)b._src._y=b._y}
+ }else if(s.settle.on==="water"&&s.settle.decks?.length){
+  // Fixed open-water crib/shoal piers stay anchored at lake level; residents and
+  // marks follow the primary deck plane (including tilted floors).
+  s.y=s.settle.y??0
+  s._ground=(x,z)=>{
+   let best=-Infinity
+   for(const f of s.floors){
+    if(f.turns||f.y>4.5)continue
+    if(f.r){
+     const d=hypot(x-f.x,z-f.z)
+     if(d<=f.r&&d>=(f.hole||0)&&f.y>best)best=f.y
+    }else{
+     const cf=f.a?cos(f.a):1,sf=f.a?sin(f.a):0,dx=x-f.x,dz=z-f.z
+     const u=cf*dx-sf*dz,v=sf*dx+cf*dz
+     if(abs(u)<=f.w/2&&abs(v)<=f.d/2){
+      const h=f.to===undefined?f.y:f.y+(f.to-f.y)*(v/f.d+.5)
+      if(h>best)best=h
+     }
+    }
+   }
+   return best>-Infinity?best:0
+  }
   for(const b of s.settle.buildings||[]){b._y=b.y??0;if(b._src)b._src._y=b._y}
  }else{
   if(s.settle.y==null)s.y=baseHeight(s.x,s.z)

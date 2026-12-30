@@ -1,4 +1,3 @@
-import {rush} from './portsCitiesRush.js'
 import {streetGround} from './portsCitiesYard.js'
 import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
 import * as T from 'three'
@@ -511,53 +510,4 @@ export function* glassRoof(m,s,row,chart){
   yield* streetGround(m,s,chart)
  }
 }
-export function platformShift(s,night,time,place,state,dining){
- if(s.ledge.plot.gone)return
- if(!s.track[0].plot.gone){
-  const car=railPosition(s.rails.tram,time,state)
-  const a=-car.yaw
-  const ride=(x,z)=>from({...car,a},x,z*cos(car.pitch),car.y+.7-z*sin(car.pitch))
-  place(601,ride(0,-2.28),a+PI,'clerk','tally',null)
-  for(const side of sides)place(605+side,ride(.87*side,side>0?1.66:2.3),a+side*PI/2,side>0?'maid':'captain','sit',null)
- }
- const express=railPosition(s.rails.train,time,state)
- const near=hypot(express.x-s.x,express.z-s.z)
- const crowd=night?2:6+Math.max(0,15-Math.floor(near/4))
- for(let i=0;i<crowd;i++){
-  const t=(time*(.96+.041*(i%5))+i*8.37)%36
-  const spread=Math.max(0,Math.min(1,(Math.min(t,36-t)-9)*.14))
-  const x=(i%2?1:-1)*(.52+i%4*.38+spread*(1.33+1.48*sin(i*7.5)))
-  place(100+i,from(s,x,t<18?29+t:65-t,s.y),s.a+(t<18?PI:0),['maid','sailor','merchant','docker'][i%4],'walk',i%2?'handbasket':'books')
- }
- for(const [i,b] of s.counters){
-  if(b.plot.gone)continue
-  if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
-  // Do not seat people in thin air on a chart jump.
-  if(b.trade&&(!dining||dining.get(b)?.made?.visible)){
-   const at=(x,z)=>from(b,x,z-b.walk/2,b.y)
-   if(b.trade==='cafe')for(const side of [-1,1])for(const chair of [-1,1]){
-    if(night&&side>0)continue
-    place(2000+side*3+chair,at(side*3.12,3.72+chair),b.a+(chair<0?PI:0),side*chair>0?'sailor':'goodwife',chair>0?'sit':'dine',null)
-   }
-   if(b.trade==='shop'&&!night){
-    place(2020,at(-1.56,1.53),b.a,'merchant','tally','books')
-    place(2021,at(2.34,1.23),b.a-PI/2,'lad','browse',null)
-   }
-   if(b.trade==='hotel'){
-    place(2030,at(-2.04,1.51),b.a,'captain','chat',null)
-    place(2031,at(3.36,2.86),b.a+PI/2,'maid','hear','handbasket')
-    place(2032,at(2.56,2.63),b.a-PI/2,'sailor','chat','sack')
-   }
-  }
-  if(b.kiosk)place(150+i,from(b.kiosk,0,-.18,b.y),b.kiosk.a+PI,'merchant','chat','tankard')
-  if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket')
-  if(b.kind==='cab')place(150+i,from(b,1.44,1,b.y),b.a+PI/2,'sailor','chat',null)
- }
- rush(s,night,time,place)
- for(const x of [-10,10])place(20+x,from(s,x,24.68,s.y),s.a+PI,'clerk','tally','books')
- for(let i=0;i<(night?5:19);i++){
-  const t=(time*(.96+.047*(i%6))+i*7.5)%136
-  const side=i%2?1:-1,x=(t<68?t:136-t)-42,z=side*(t<68?12.02:14.33)
-  place(50+i,from(s,x,z,s.y),s.a+(t<68?-1:1)*PI/2,['goodwife','maid','captain','merchant','deckhand'][i%5],i%3?'walk':'pail',i%3?i%2?'books':'handbasket':'bucket')
- }
-}
+export {platformShift} from '../shared/cityPopulation.js'

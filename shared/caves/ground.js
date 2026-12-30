@@ -1,6 +1,6 @@
 import {caveNear,caveById,caveMouthSpot} from './index.js'
 import {survey,mouthBasis} from './stone.js'
-import {liftY} from './rails.js'
+import {liftY,cartPose,cartDepth} from './rails.js'
 import {stature} from '../posture.js'
 const {abs,hypot,max,min}=Math
 
@@ -103,6 +103,12 @@ export function caveStep(p,x,z,s,w){
  const y=swim?water-.59-depth:lo,h=swim?1.02:stature(p)
  if(y>p.y+(p.swim?1.24:.65)&&!swim||y+h>hi)return false
  if(caveDoorSolid(c,x,y+h*.5,z,w))return false
+ if(!p.cart&&c.rails)for(const rail of c.rails){
+  if(!rail.cart)continue
+  const pose=cartPose(c,rail,w?.caves?.[c.id]),depth=cartDepth(pose,x,y,z)
+  // An old save may start under the tub. Let it step out.
+  if(depth>0&&depth>=cartDepth(pose,p.x,p.y,p.z))return false
+ }
  const open=nearOpenMouth(c,x,z)
  const lowBank=swim&&air(x,water+1.05,z)>.25&&air(x,water+1.6,z)>.45
  const clearance=p.posture||swim?.14:.2
@@ -118,6 +124,16 @@ export function caveStep(p,x,z,s,w){
  else delete p.wade
  return true
 }
+// Leave a disconnected rider on the same landing as a normal dismount.
+export function besideCart(q,pose,w){
+ const {tx,tz}=pose
+ for(const [dx,dz] of [[tz,-tx],[-tz,tx],[-tx*1.45,-tz*1.45],[tx*1.45,tz*1.45]]){
+  const x=pose.x+dx*1.15,z=pose.z+dz*1.15,s=hollow(x,pose.y+.4,z,1)
+  const out={...q,x:pose.x,y:pose.y+.1,z:pose.z,swim:false,depth:0}
+  delete out.cart
+  if(s&&cartDepth(pose,x,s.lo,z)<=0&&caveStep(out,x,z,s,w))return out
+ }
+}
 // Validate a saved/rejoining underground position; never strand anyone on the hilltop.
 export function caveSafeSpot(chart,q,w){
  if(!q?.cave)return null
@@ -128,6 +144,13 @@ export function caveSafeSpot(chart,q,w){
   const probe={...q}
   delete probe.cart
   if(caveStep(probe,q.x,q.z,s,w))return probe
+  for(const rail of c.rails||[])if(rail.cart){
+   const pose=cartPose(c,rail,w?.caves?.[c.id])
+   if(cartDepth(pose,q.x,q.y,q.z)>0){
+    const spot=besideCart(q,pose,w)
+    if(spot)return spot
+   }
+  }
  }
  const out=caveMouthSpot(c,chart)
  return {...q,x:out.x,y:out.y,z:out.z,yaw:out.yaw,pitch:0,swim:false,pool:0,depth:0,cave:'',cart:null}

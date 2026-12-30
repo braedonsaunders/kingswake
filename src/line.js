@@ -42,14 +42,18 @@ export function makeLine(){
   now(at=seconds()){
    const goal=heard+this.lag(1.6,at)+(still||!Number.isFinite(transit)?0:Math.min(.125,transit))
    if(ahead==null)return heard
-   if(shown==null||Math.abs(goal-shown)>4){shown=goal;seen=at;return shown}
-   const dt=Math.max(0,at-seen);seen=Math.max(seen,at)
+   const dt=Math.max(0,at-seen)
+   // After loading or a broken line even the last confirmed tick can
+   // be seconds ahead. Each second costs twenty to catch up at 1.049.
+   if(shown==null||Math.abs(goal-shown)>4||heard-shown-dt>.4){shown=goal;seen=at;return shown}
+   seen=Math.max(seen,at)
    const rate=1+(goal-shown-dt)*1.5
    // A shorter trip for the next packet must not speed up every
    // ripple. Still let a paused or disconnected lake come to rest.
    const low=still||this.silent>1.6?0:.951
    return shown+=dt*Math.min(1.049,Math.max(low,rate))
   },
+  get transit(){return Number.isFinite(transit)?Math.min(.125,transit):0},
   get late(){return late},
   get silent(){return ahead==null?0:seconds()-at}
  }

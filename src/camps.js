@@ -1,3 +1,4 @@
+import {campPoint} from '../shared/combat.js'
 import {stencil,hex} from './bandColours.js'
 import {factions} from '../shared/factions.js'
 import {warmLayout} from './webgpu/warmLayout.js'
@@ -11,10 +12,6 @@ import {blaze,burning} from './flames.js'
 import {yard} from './shipwright.js'
 import {has} from './props.js'
 import {box,lid,hoard,chest} from './relics.js'
-import {campPoint} from '../shared/combat.js'
-import {makePerson} from './people.js'
-import {wear} from './figures.js'
-import {errand} from './errands.js'
 import {distance,inside,seeded} from '../shared/rules.js'
 
 // Outlaw camps. A ridge tent pitched to the lie of the ground, a kettle over
@@ -165,6 +162,40 @@ export function makeCamp(scene,game,c){
  return step
 }
 
+// A domed wren’s nest, with its little side entrance facing down the road.
+function wren(palette,u,y,v){
+ const b=new Mason(),cup=b.at(u,y+1.04,v+1.32)
+ cup.round('plain',0x42301c,0,-.09,0,.072,.16,.084,10)
+ for(let i=0;i<22;i++){
+  const a=tau*i/22,r=.092+.016*sin(7*a)
+  const reach=.14+.092*cos(i*17)
+  cup.tube('oak',[0x75512b,0xbd914c,0x937033][i%3],
+   [[.073*sin(a),.073*cos(a),-.08],[r*sin(a),r*cos(a),.04],[1.34*r*sin(a+.42),r*cos(a+.42)-.04,reach]],.006,5)
+ }
+ for(let j=0;j<10;j++){
+  const r=.098-.006*j
+  cup.cord(Array.from({length:19},(_,i)=>{
+   const a=tau*i/18+j*.07
+   return [r*sin(a),r*cos(a)+j*.002,j*.013+.007*cos(a*5+j)]
+  }),.011,j%2?0xbf9a5a:0x886736)
+ }
+ // A cocked tail, chestnut back and pale eyebrow.
+ const bird=cup.at(.028,.125,-.06,-.88)
+ for(const side of sides){
+  bird.tube('plain',0x714026,[[side*.013,-.014,0],[side*.014,.02,.006]],.003)
+  bird.tube('plain',0x683820,[[0,.042,-.02],[side*.011,.097,-.065]],.009)
+ }
+ bird.tube('plain',0xa85a24,[[0,.048,-.041],[0,.042,-.018],[0,.042,.012],[0,.052,.032],[0,.071,.042],[0,.078,.06]],t=>.006+.026*sin(t*PI),12)
+ bird.tube('plain',0xe3ae72,[[0,.036,.011],[0,.029,.029],[0,.05,.046],[0,.068,.054]],.014)
+ for(const side of sides){
+  bird.tube('plain',0x76401d,[[side*.014,.05,-.041],[side*.026,.04,.003],[side*.021,.045,.019]],.011)
+  bird.tube('plain',0xffdfa1,[[side*.015,.082,.029],[side*.017,.082,.056]],.003)
+  bird.round('plain',0x160f0a,side*.018,.071,.05,.004,.008)
+ }
+ bird.tube('plain',0x3a2918,[[0,.072,.055],[0,.071,.086]],t=>.006*(1-t))
+ return b.finish(palette)
+}
+
 function* pitch(scene,game,c){
  const garrison=game.w.encounters?.[c.id]?.garrison
  if(garrison)c={...c,faction:garrison}
@@ -242,19 +273,13 @@ function* pitch(scene,game,c){
  yield
  const cord=c.bell&&line?.finish(palette)
  if(cord)root.add(cord)
- let captive,capLug,freedLocal=null
  const bound=c.prisoner||c.bellCaptive
  if(bound){
   const [bx,bz]=bound,by=ground(bx,bz)
   b.tube('bark',0x6e523a,[[bx,by-.2,bz],[bx,by+1.55,bz]],.085,8)
   for(let k=0;k<4;k++)b.cord([[bx-.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz+.1],[bx+.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz-.1],[bx-.1,by+.55+k*.08,bz]],.016,0xd8be8b)
-  const seed=c.id.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),7)
-  captive=wear(makePerson('settler'),seed)
-  captive.group.position.set(bx,by,bz+.32);captive.group.rotation.y=0
-  capLug=errand(captive.group)
-  root.add(captive.group)
  }
- let kegs,chuteLogs,chuteFallen,gunSpike
+ let kegs,chuteLogs,chuteFallen,gunSpike,nest
  const powder=c.objects?.find(o=>o[0]==='powder'||o[0]==='boiler')
  if(powder){
   const [kind,u,v]=powder,rack=new Mason()
@@ -322,28 +347,13 @@ function* pitch(scene,game,c){
   if(chuteLogs)chuteLogs.visible=!state.chuteTripped
   if(chuteFallen)chuteFallen.visible=!!state.chuteTripped
   if(gunSpike)gunSpike.visible=!!state.gunSpiked
-  flames.visible=!state.cleared
-  if(captive){
-   if(!state.freed&&!(c.bellCaptive&&state.cleared)){
-    freedLocal=null;captive.group.visible=true
-    const [bx,bz]=bound
-    captive.group.position.set(bx,ground(bx,bz),bz+.32)
-    captive.update(w.time,0,0,false,{act:'bound'},w.time)
-    capLug.do('crouch',1,clock,{since:clock})
-   }else{
-    freedLocal??=seen?clock:-99
-    const gone=clock-freedLocal
-    captive.group.visible=gone>=0&&gone<6
-    if(captive.group.visible){
-     const [bx,bz]=bound,nx=bx+gone*.6,nz=bz+.32+gone*1.45
-     captive.group.position.set(nx,ground(nx,nz),nz);captive.group.rotation.y=.38
-     captive.update(w.time,1,0,false,{},w.time)
-    }
-   }
+  if(state.nest&&gun&&!nest){
+   nest=wren(palette,gun[1],ground(gun[1],gun[2]),gun[2])
+   root.add(nest)
   }
+  flames.visible=!state.cleared
  }
  run.dispose=()=>{
-  captive?.dispose?.()
   scene.remove(root)
   root.traverse(o=>{
    if(o.userData.goods)o.release()

@@ -14,6 +14,7 @@ import {swell,windWaves} from './webgpu/lakeWaves.js'
 import {inputs} from './webgpu/water.js'
 import {wrack,driftAngle} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
+import {landingSoil} from './ground.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
 import {graniteMasonry} from './webgpu/stonework.js'
@@ -50,6 +51,10 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const drift=stem.x.mul(.21).add(stem.z.mul(.17).sin().mul(2)).sin().mul(.5).add(.5)
   const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
   let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
+  // Reflected skylight on the ledge otherwise bleaches all three heaths
+  // to the same sage green. Juniper stays blue, blueberry warmer.
+  const heath=k.equal(23).select(vec3(.65,.71,.63),k.equal(22).select(vec3(.98,.88,.51),vec3(.73,.79,.54)))
+  dye=spray.w.lessThan(0).select(heath,dye)
   for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
@@ -63,7 +68,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const straw=wheat.select(mix(vec3(.43,.86,.38),vec3(1.04,1.06,.83),cut.select(1,ripe)),vec3(.51,.89,.59))
   tint.mulAssign(rank.select(straw,vec3(1)))
   return moving(clock.time,breeze=>{
-   const transformed=stem.xyz.toVar()
+   const transformed=vec3(0).toVar()
    const side=spray.xy.toVar()
    // Crops seen from afar stand aside for the finer rows around your feet.
 
@@ -127,8 +132,13 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     const away_=vec2(cosNode(a),sinNode(a)).mul(sub(1,mid)).toVar()
     axis.assign(vec2(sinNode(a).negate(),cosNode(a)))
     const reach=driftSeed.mul(.77).add(.32)
-    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(mix(reach,own.mul(.44).add(.66),mid)),axis.y.mul(u).mul(.69)))
-    shift.assign(away_.mul(reach,mul(.22,position.y).add(.1)))
+    // Let one side of a trailing shrub grow out past the centre.
+    const tip=mix(reach,own.mul(.62).add(.43),mid)
+    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(tip),axis.y.mul(u).mul(.69)))
+    // Look down at the near side of the shrub and the splayed
+    // branches can line up edge-on. Stand them up underfoot.
+    const down=ramp(.18,.63,eye.y.sub(stem.y).div(range.max(.1))).mul(ramp(3,7,range).oneMinus())
+    shift.assign(away_.mul(reach,mix(.3,.05,down).mul(position.y).add(.1)))
    }).Else(()=>{
     If(petal.greaterThan(sides.sub(.5)),()=>{
      growth.assign(0)
@@ -225,9 +235,9 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     transformed.xz.addAssign(lay.div(maxNode(1,length(lay))).mul(tip).mul(tip).mul(stood).mul(laid).mul(.55))
    })
    If(h.lessThanEqual(0).or(growth.lessThanEqual(0)),()=>{
-    transformed.assign(stem.xyz.sub(vec3(0,.3,0)))
+    transformed.assign(vec3(0,-.3,0))
    })
-   return local(transformed)
+   return local(stem.xyz,transformed)
   })
  })()
  const row=texture(stalks()),plants=texture(map)
@@ -241,7 +251,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const straw=ramp(.78,1.02,scan.r.div(scan.g.max(.001)))
   const leaf=scan.rgb.mul(tint,hashed?mix(vec3(1),vec3(.83,.79,1.08),straw):vec3(1))
   const light=scan.rgb.dot(vec3(.28,.63,.09))
-  return mix(leaf,vec3(.69,1,.41).mul(light.mul(1.12).add(.066),tint),rock.mul(.83))
+  return mix(leaf,vec3(.69,1,.41).mul(light.mul(1.12).add(.045),tint),rock.mul(.49))
  }
  const cut=()=>Fn(builder=>{
   stipple(seed).greaterThanEqual(keep).discard()
@@ -460,6 +470,11 @@ export function understory(chart,quality,clock,copse,patches){
      // surface, most are visible only through the moving water.
      const s=.057+.219*pick**2+(scale>.93?.19:0)
      shingle.push(x,y,z,a,s,pool)
+    }else if(shield&&dry>-.17&&dry<.43&&pool===null){
+     // Shingle catches against the roots below the landing. Leave
+     // open runs of wave-polished granite between these little fans.
+     const bank=1-country.wild(x,z)
+     if(bank>0&&scale<bank*landingSoil(x,z)*.87&&!sheer(x,y,z))stones.push(x,y,z,a,.083+.56*pick**2)
     }else if(!shield&&scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
     if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)

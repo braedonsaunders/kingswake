@@ -2,6 +2,7 @@ import {warmLayout} from './webgpu/warmLayout.js'
 import {actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
+import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
@@ -68,6 +69,7 @@ function followers(root,g,chart,country){
   // Approach from astern. On losing the wake, fall back out of sight.
   if(!ship?.active||hypot(ship.x-q.x,ship.z-q.z)>130)behind=95
   else behind=min(95,max(24,behind+dt*(moving?-8:6)))
+  gulls.mesh.living.warm=!!ship?.active
   gulls.mesh.visible=behind<95
   if(!gulls.mesh.visible)return
   if(behind>92)heading=ship.yaw
@@ -144,7 +146,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=beastScale(h,k)
   body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
-  body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}
+  if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
   root.add(body.group)
   return {body,h,k,scale:body.group.scale.x,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,y:null}
  }
@@ -162,7 +164,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  function tracked(a,e,clock,dt,q,camera,snow){
   const {body,h,k}=a,G=body.group,move=attacks[e.move]
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
-  const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w):e
+  const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind),aloft=e.phase==='fly'||e.phase==='land'
   const level=e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
@@ -207,7 +209,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.position.set(x,a.y,z)
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
-  body.update(clock+k*3,dt,e.speed,{
+  body.update(clock+k*3,dt,at.speed??e.speed,{
    rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
@@ -232,6 +234,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
   if(e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
  }
+ const supper=packetThieves(g,enter)
  let clock=null
  return {live,
   // Prime one herd cell at a time before the first scan, the same as
@@ -249,6 +252,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   update(dt,camera){
    const w=g.w.time,{tracks={},taken={}}=g.w.province,season=seasonAt(g.w),snow=season.snow
    clock=w
+   supper(w,dt)
    const q=camera.position,me=g.walker,far=me?230:430
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    birdsAtWork?.(dt,q,scan,season)

@@ -90,7 +90,7 @@ export function* gullrock(kit){
  for(let i=0;i<14;i++){const a=i*2.4;b.put('gull',...(i<5?spot(a,2.5,G+6.0-.35).map((v,k)=>k===1?G+4.5:v):[6.5*sin(a),3.2,5.6*cos(a)]),a,1)}
  const folk=makeFolk(kit,sitePeople('gullrock',kit.ground))
  return {
-  update(o){flow(o.t);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night});turn.rotation.y=o.t*.33+PI/2;boat.bob(o.t);lamp.material.color.setRGB(1.2+6*o.night,.9+4*o.night,.6+2*o.night)},
+  update(o){flow(o.t);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night});turn.rotation.y=o.t*.33+PI/2;boat.bob(o.t);lamp.material.color.setRGB(.19+4*o.night,.26+2.4*o.night,.27+.9*o.night)},
   dispose(){folk.dispose();for(const m of [glass,lamp])m.material.dispose()}
  }
 }

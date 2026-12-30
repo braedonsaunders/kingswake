@@ -1,3 +1,4 @@
+import {boatTargets,crewAfloat} from '../server/getaway.js'
 // The nights of a town: a bear that can be talked out of it, and two thieves
 // who can be run down before they reach their boat.
 import test from 'node:test'
@@ -127,4 +128,23 @@ test('one early bang pauses the bear on its path, out of reach of the store',()=
  assert.equal(e.st,'come')
  assert.ok(hypot(at(t,e).x-b.x,at(t,e).z-b.z)<8)
  assert.ok(t.run(120,()=>t.call()?.who[0].st==='eat'))
+})
+test('both Magpies can be struck in every part of a theft and stay down',()=>{
+ const t=town(),{world,p}=t
+ t.night('thieves');assert.ok(t.run(200,()=>t.d.boat?.k==='thief'))
+ Object.assign(p.travel,{x:X-80,z:Z-30})
+ assert.ok(t.run(240,()=>t.call()?.who.length===2))
+ const party=crewAfloat(world,t).foot
+ assert.equal(party.length,2)
+ for(const m of party){
+  for(const state of ['sneak','take','carry','run','down','free']){
+   m.s_=state
+   const e=boatTargets(world,p.travel).find(o=>o.id===m.actor),hp=m.hp
+   world.marches.strike(e,p,2);assert.equal(m.hp,hp-2,state)
+  }
+  world.marches.strike(boatTargets(world,p.travel).find(o=>o.id===m.actor),p,90)
+  assert.equal(m.s_,'fallen')
+ }
+ assert.ok(p.justice.renown<0)
+ assert.ok(t.run(2,()=>!t.call()));assert.ok(!crewAfloat(world,t).men.length)
 })

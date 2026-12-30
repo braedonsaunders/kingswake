@@ -3,6 +3,7 @@ import {wolseleyTimberSlide} from './wolseleyTimberSlide.js'
 import {casimirSawCamp} from './casimirSawCamp.js'
 import {scollardTollSmithy} from './scollardTollSmithy.js'
 import {veuveScalingYard} from './veuveScalingYard.js'
+import {wolseleyBushLookout} from './wolseleyBushLookout.js'
 import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,westArmFerryStatus} from '../westArmFerry.js'
 // Highways 535 & 64 and the French River country (south-west Nipissing).
 // Walkable settlements and substantial roadside/river places, kept clear of
@@ -417,7 +418,7 @@ const noelvilleFairground={
  id:'noelville-fairground',size:'village',kind:'Travelling fair & carousel ground',on:'road',
  name:'Noelville Travelling Fair',x:-40180,z:8340,yaw:1.58,r:60,
  text:'A bustling Highway 535 parish fairground spread across trodden earth and patchy golden straw: a ten-metre rideable carousel with bobbing carved animals, sagging cloth game tents with guy ropes, ring toss, a towering high-striker bell, a blue-ribbon pie table, Barnabé the rosette prize hog, small cider and pinwheel carts, three silly midway scenes, and a lantern-lit fiddle stage for evening square-dancing.',
- band:{x:0,y:2.8,z:-17.0,r:145,v:1.05,night:['nipissing','lanterns','alehouse'],day:['fair']},
+ band:{x:0,y:2.8,z:-17.0,r:145,v:1.5,night:['tune-reel','nipissing','lanterns','alehouse'],day:['fair','tune-reel','tune-road'],canvas:true},
  sight:[
   [0,34,16],[30,34,14],[-30,34,14],[0,23.0,12],[0,-2.5,18],[0,-17.6,14]
  ],
@@ -1212,5 +1213,6 @@ export default [
  wolseleyTimberSlide,
  casimirSawCamp,
  scollardTollSmithy,
- veuveScalingYard
+ veuveScalingYard,
+ wolseleyBushLookout
 ]

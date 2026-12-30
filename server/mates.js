@@ -70,7 +70,9 @@ function enlist(world,p,lead){
  if(p.mate)signOff(world,p)
  for(const q of hands(world,own))if(q!==p)signOff(world,q)
  const out=own.active
- if(!unsold(p))pullUp(world,own,nearest(world,lead.travel||s))
+ // Joining at sea must not put a spare boat across the captain's
+ // approach, or count the destination as already visited.
+ if(out&&!unsold(p))pullUp(world,own,portOf(world,own.port)||nearest(world,own))
  if(out&&!own.active)no(own.name+' is moored at '+(portOf(world,own.port)?.name||'the nearest pier'))
  if(waiting(p))p.first.visit=true
  Object.assign(p,{own,ship:s,mate:lead.id})

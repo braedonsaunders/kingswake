@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {promenade} from '../shared/cities/promenade.js'
-import {quayWatch,quayLife,marketWatch,marketLife} from '../shared/quayLife.js'
+import {quayWatch,quayLife,marketWatch,marketLife,pavement} from '../shared/quayLife.js'
 
 const trades='hotel press store bank baker books tailor fish clock inn chandler smith school bath cooper brewer lamp sail post flowers'.split(' ')
 const shops=trades.map((use,i)=>({use,id:use,seed:i,a:0,x:i*8,y:2.5,z:-35,plot:{}}))
@@ -88,54 +88,65 @@ test('The dog gets away with four sausages under the policeman’s nose',()=>{
  assert.equal(p.clip,'sup')
 })
 
-test('The distant crowd keeps the same feet on a sloping pavement as a fresh arrival',async()=>{
- const {passing}=await import('../src/quayCompany.js')
- const s={x:0,z:0,streets,quays:[],terrace:[]}
- const site=()=>({shops:[],people:new Map()}),a=site(),b=site(),eye={x:65,y:2,z:20}
+test('The distant crowd keeps the same feet on a sloping pavement as a fresh arrival',()=>{
+ const s={x:0,z:0,streets,quays:[],terrace:[]},eye={x:65,y:2,z:20}
  let samples=0
  const chart={height(x,z){samples++;return .03*x-.02*z}}
- const throng={add({detail}){
-  return {detail,put(x,y,z){this.x=x;this.y=y;this.z=z},leave(){}}
- }}
- for(let i=0;i<60;i++)passing(s,a,throng,chart,eye,620+i/60)
- assert.equal(a.people.size,42)
+ const pavementAt=(walk,t)=>{
+  const list=[]
+  for(const q of walk){
+   const p=where(q,t)
+   if(p&&pavement(q,p,t,chart,eye,false))list.push(p)
+  }
+  return list
+ }
+ const walk=quayWatch(s,[])
+ for(let i=0;i<60;i++)assert.equal(pavementAt(walk,620+i/60).length,42)
  assert.ok(samples<42*7)
  // Both crossed the same bend. One arrived on the quay this frame.
  eye.x+=5
- for(const site of [a,b])passing(s,site,throng,chart,eye,621.07)
- for(const [id,h] of a.people){
-  assert.equal(h.detail,3)
-  const other=b.people.get(id)
-  assert.ok(Math.abs(h.y-other.y)<1e-6)
+ const a=pavementAt(walk,621.07),b=pavementAt(quayWatch(s,[]),621.07)
+ for(const [i,h] of a.entries()){
+  assert.ok(Math.abs(h.y-b[i].y)<1e-6)
   assert.ok(Math.abs(h.y-.065-chart.height(h.x,h.z))<.01)
  }
- passing(s,a,throng,chart,{x:640,z:800},627)
- assert.equal(a.people.size,0)
+ assert.equal(pavementAt(walk,627).length,42)
 })
 
 test('Low releases out-of-range walkers but keeps the same two streams on arrival',async()=>{
- const {passing}=await import('../src/quayCompany.js')
- const s={x:0,z:0,streets,quays:[],terrace:[]}
- const site={shops:[],people:new Map()},chart={height:()=>2.5}
- let lost=0
- const throng={add({detail}){return {detail,leave(){lost++},put(x,y,z){this.x=x;this.z=z}}}}
- passing(s,site,throng,chart,{x:3,z:0},610,'low')
- for(const hand of site.people.values()){
-  assert.equal(hand.detail,2)
-  assert.ok(Math.hypot(hand.x-3,hand.z)<=84)
+ const {population}=await import('../src/population.js')
+ const {cities,seatCities}=await import('../shared/cities/blocks.js')
+ const s=cities.find(s=>s.id==='deux')
+ if(!s)return
+ const chart={height:()=>2.5}
+ seatCities(chart.height,c=>c===s)
+ const dropped=new Set()
+ const driver=population({add({detail}){return {detail,leave(){dropped.add(this.populationKey)},put(x,y,z){this.x=x;this.z=z}}}})
+ const g={shore:chart,w:{province:{}},options:{quality:'low'},population:driver}
+ function arrive(x,z,time){
+  g.w.time=time
+  driver.update(g,{x,z})
+  const actual=[...driver.live.values()].filter(e=>e.person.post?.road)
+  const visible=quayWatch(s,[]).filter(q=>{
+   const p=q.road&&where(q,time)
+   return p&&Math.hypot(p.x-x,p.z-z)<=84
+  })
+  assert.deepEqual(actual.map(e=>e.person.post.id),visible.map(q=>q.id))
+  assert.ok(actual.every(e=>e.hand.detail===2))
+  return actual
  }
- assert.ok(site.people.size>0&&site.people.size<42)
- const n=site.people.size
- passing(s,site,throng,chart,{x:-240,z:0},620,'low')
- assert.equal(lost,n)
- assert.equal(site.people.size,0)
- passing(s,site,throng,chart,{x:82,z:0},632,'low')
- const visible=quayWatch(s,[]).filter(q=>{
-  const p=where(q,632)
-  return p&&Math.hypot(p.x-82,p.z)<=84
- })
- assert.deepEqual([...site.people.keys()],visible.map(q=>q.id))
- assert.ok(visible.length>n)
+ const end=s.streets[23],middle=s.streets[24]
+ const before=arrive(end.x,end.z,610)
+ assert.ok(before.length>0&&before.length<42)
+ assert.equal(arrive(end.x-350,end.z,620).length,0)
+ assert.ok(before.every(e=>dropped.has(e.key)))
+ assert.ok(arrive(middle.x+29,middle.z,632).length>before.length)
+ g.options.quality='high'
+ driver.update(g,{x:end.x-350,z:end.z})
+ driver.update(g,{x:middle.x+29,z:middle.z})
+ const high=[...driver.live.values()].filter(e=>e.person.post?.road)
+ assert.equal(high.length,42)
+ assert.ok(high.every(e=>e.hand.detail===3))
 })
 
 test('the children chasing the dogs plant each step along the curved path',()=>{

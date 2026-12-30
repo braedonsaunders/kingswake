@@ -2,11 +2,33 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {hulls,sinkingTime} from '../shared/navy.js'
 import {form} from '../shared/hullDeck.js'
-import {Scene,Vector4} from 'three'
+import {Scene,PerspectiveCamera,Vector4} from 'three'
 import {makeIceHulls} from '../src/iceHulls.js'
-import {sinkingHulls,wreckField} from '../src/navyEffects.js'
+import {yard} from '../src/shipwright.js'
+import {sinkingHulls,wreckField,lakeBattle,fromShore} from '../src/navyEffects.js'
 import {makeTrails} from '../src/trails.js'
 import {bowStrike,greenWater} from '../src/webgpu/lakeWake.js'
+
+test('A shore observer sees and hears the volley just once, even when boarding',t=>{
+ // Build ship materials headlessly. Only the smoke needs a canvas.
+ yard()
+ const paper={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}}
+ globalThis.document={createElement:()=>({getContext:()=>paper})}
+ t.after(()=>{delete globalThis.document})
+ const scene=new Scene(),camera=new PerspectiveCamera(),ear={x:0,z:0,yaw:0},heard=[]
+ const gun={kind:'gun',n:17,x:550,y:2,z:0,id:8,yaw:1,bank:'right'}
+ const g={p:{},clock:5,w:{time:600,fleet:{shots:[],events:[gun]}},sound:{sea:k=>heard.push(k)}}
+ const look=()=>fromShore(scene,g,ear,.016,camera)
+ look()
+ assert.equal(scene.children.length,0)
+ gun.x=140
+ look();look()
+ const fx=lakeBattle(scene,g)
+ assert.ok(fx.busy&&fx.group.visible)
+ fx.update(.016,camera,ear,g.clock,[])
+ assert.deepEqual(heard,['cannon'])
+ fx.dispose()
+})
 
 test('A new observer sees the hull once until the same end of the plunge',()=>{
  const here={x:20,z:8},lost={...here,id:7,hull:'swift',lost:40}

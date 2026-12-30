@@ -1,5 +1,6 @@
 import {DoubleSide,FrontSide,Frustum,Matrix4,Mesh,Group,Sphere,Vector3} from 'three/webgpu'
 import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,uniformTexture,normalMap,cameraViewMatrix,int,vec2,vec3,vec4} from 'three/tsl'
+import {eyeOrigin,writeLocal} from './eyeSpace.js'
 import {lightData} from './lightField.js'
 import {heads,headNo,faceOf} from '../kinds.js'
 import {complexion,dye,wardrobe} from './livingCloth.js'
@@ -78,7 +79,7 @@ export function livingBatches(scene,renderer,book){
  const root=new Group(),batches=new Map(),hidden=[],groups=[],figures=new Map()
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
  const coats=new Map()
- const clock={frame:0},bodies=[]
+ const clock={frame:0},bodies=[],origin=new Vector3(),joint=new Matrix4()
  let wind
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
@@ -149,7 +150,7 @@ export function livingBatches(scene,renderer,book){
   let record=records.get(key)
   if(!record){record={tick:-2,data:new Float32Array(28)};records.set(key,record)}
   const prev=record.data,live=record.tick===frame-1
-  world.toArray(actors,off+8)
+  writeLocal(actors,off+8,world,origin)
   if(mode<=3){
    const a=dyn.array,k=i*dyn.stride
    copy(actors,off+40,a,k,8)
@@ -170,19 +171,22 @@ export function livingBatches(scene,renderer,book){
     if(o.instanceColor)copy(actors,off+72,o.instanceColor.array,i*3,3)
    }
   }else if(mode<=5){
-   const skeleton=o.skeleton,m=skeleton.boneMatrices,size=skeleton.bones.length*16
+   const skeleton=o.skeleton,size=skeleton.bones.length*16
    actors[off+77]=joints
    // Three can replace the array with a larger, square bone texture.
    // Never record the padding, only the joints of the current skeleton.
    const same=live&&record.bones?.length===size
    if(record.bones?.length!==size)record.bones=new Float32Array(size)
-   skeleton.update()
-   for(let k=0;k<size;k+=16){
-    copy(bones,joints*32,m,k,16)
-    copy(bones,joints*32+16,same?record.bones:m,k,16)
-    joints++
+   // skeleton.update() rounds the absolute bone translations before
+   // compute can blend them. Pack the same joints around the eye.
+   for(let i=0;i<skeleton.bones.length;i++){
+    const start=joints++*32
+    joint.multiplyMatrices(skeleton.bones[i].matrixWorld,skeleton.boneInverses[i])
+    writeLocal(bones,start,joint,origin)
+    if(same)copy(bones,start+16,record.bones,i*16,16)
+    else copy(bones,start+16,bones,start,16)
+    copy(record.bones,i*16,bones,start,16)
    }
-   copy(record.bones,0,m,0,size)
    if(mode===5)actors[off+92]=o.morphTargetInfluences?.[0]||0
    if(mode===4){
     const u=o.material.userData.uniforms,s=skeleton.bones[20]?.scale
@@ -252,13 +256,18 @@ export function livingBatches(scene,renderer,book){
   let b
   for(let i=0;i<instances;i++){
    if(o.isInstancedMesh){
-    o.getMatrixAt(i,local);world.multiplyMatrices(o.matrixWorld,local)
+    o.getMatrixAt(i,local)
+    // The crowd still knows the exact footfall before the float32
+    // instance attribute rounded it. It can be local to a moving deck.
+    const q=o.living.members?.[i]
+    if(q)local.setPosition(q.x,q.y,q.z)
+    world.multiplyMatrices(o.matrixWorld,local)
     bounds.center.set(0,1,0);bounds.radius=mode===2||mode===3?3.5:2.5
    }else{
     world.copy(o.matrixWorld);bounds.copy(o.boundingSphere)
    }
    bounds.applyMatrix4(world)
-   const seen=!!o.living.speaking||view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||wide.intersectsSphere(bounds))
+   const seen=!!o.living.speaking||view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||firstShadow&&wide.intersectsSphere(bounds))
    if(!seen&&!shade)continue
    const entry=store.source(g,head,head&&g.attributes.who.getX(i))
    if(!entry||points+entry.n>store.capacity||indices+entry.count>store.indexLimit){
@@ -280,25 +289,29 @@ export function livingBatches(scene,renderer,book){
   const cast=!!camera.sunEye
   wind=eye.userData.hairWind
   cameraAt.setFromMatrixPosition(eye.matrixWorld)
+  eyeOrigin(origin,eye)
   project(view,eye)
   if(cast){
    project(shadow,camera)
    // Only the first shadow refresh draws both maps.
    if(firstShadow)project(wide,book.wide()||camera)
-   else wide.copy(shadow)
-   firstShadow=false
   }
   for(const ref of tracked){
    const o=ref.deref()
    if(!o){tracked.delete(ref);continue}
+   // The birds following the ship start behind the camera. Prepare
+   // their empty draw with the rest of the crew before they catch up.
+   if(renderer.late?.all&&o.living.warm&&present(o.parent,scene))batch(o)
    if(present(o,scene))collect(o,eye,cast)
   }
+  if(cast)firstShadow=false
   let at=0
   for(const [key,b] of batches){
    if(!b.lists.some(list=>list.length)){
     if(frame-b.used>300&&!warm.includes(b.mesh)){release(b);batches.delete(key)}
     continue
    }
+   b.mesh.matrixWorld.setPosition(origin)
    b.used=frame;groups.push(b)
    b.start=at
    for(let k=0;k<3;k++){

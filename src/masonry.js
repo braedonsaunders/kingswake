@@ -5,11 +5,8 @@ import {tau,sides} from './portsMason.js'
 // from +Z towards +X, the same way the plans in shared/sites.js measure it.
 const {sin,cos,PI,min,max,abs,ceil,round,hypot}=Math
 // A smooth line through a few points.
-export function curve(points,n=6){
- const out=[],at=i=>points[max(0,min(points.length-1,i))]
- for(let i=0;i<points.length-1;i++){const [a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)];for(let j=0;j<n;j++){const t=j/n,u=t*t,v=u*t;out.push(b.map((_,k)=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*u+(3*b[k]-a[k]-3*c[k]+d[k])*v)))}}
- out.push(points.at(-1));return out
-}
+import {curve} from '../shared/airPeople.js'
+export {curve}
 export const spot=(a,r,y=0)=>[r*sin(a),y,r*cos(a)]
 export const arcs=(from,length,n)=>Array.from({length:n+1},(_,i)=>from+length*i/n)
 const wrap=a=>((a+PI)%tau+tau)%tau-PI

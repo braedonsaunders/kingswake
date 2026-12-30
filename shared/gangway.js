@@ -2,7 +2,7 @@
 // the short steps inside the rail, are in the ship's frame.
 import {paceCabin,inRoom} from './cabins.js'
 import {offset,specs} from './navy.js'
-import {hullPlan,form,wayOut} from './hullDeck.js'
+import {hullPlan,form,wayOut,plankFoot} from './hullDeck.js'
 import {crewDeck,inReach} from './crewDeck.js'
 import {pierside,harbour,leadAt} from './harbours.js'
 import {district} from './streets.js'
@@ -28,7 +28,11 @@ export function gangway(chart,v,s){
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.
  const cost=q=>hypot(q.x-side*rail,q.z-z)
- const inside=plan.spots.filter(q=>q.l===0&&q.x*side>0).reduce((a,b)=>cost(a)<cost(b)?a:b)
+ const spot=plan.spots.filter(q=>q.l===0&&q.x*side>0).reduce((a,b)=>cost(a)<cost(b)?a:b)
+ // The grid samples are a stride apart. Square the foot of the stair
+ // with the plank so a walker coming along the rail can turn straight out.
+ const x=side*plankFoot(plan,z),floor=plan.free(x,z,spot.y)
+ const inside=floor?.[1]===0&&cost(spot)<1?{x,y:floor[0],z,l:0}:spot
  const deck={...offset(s,inside.x,inside.z),y:inside.y}
  const wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
  const helm={...offset(s,wheel.x,wheel.z),y:wheel.at.y+1}
@@ -92,12 +96,14 @@ export function dockStep(g,q,x,z,locked,flight){
   Object.assign(q,offset(g,side*u,v),{y,swim:false,depth:0,pool:0,gang:!aboard,aboard})
   return true
  }
- if(g.foot&&u>lip+1e-6&&(!q.aboard||u>last&&last<=lip+.1&&abs(a.z-inside.z)<.68)){
+ // A sailor walking along the bulwark can already be outside the
+ // first tread. A glancing step beyond the post is still on deck.
+ const outward=q.aboard&&u>last&&last<=rail&&abs(a.z-inside.z)<.68
+ if(g.foot&&u>lip+1e-6&&(!q.aboard||outward)&&(q.gang||abs(b.z-centre(u))<=.68)){
   if(u>outer){
    if(q.gang){delete q.gang;delete q.aboard}
    return false
   }
-  if(!q.gang&&abs(b.z-centre(u))>.68)return false
   if(!near&&last<outer-1.45)return false
   const r=locked?max(u,rail+.2):u
   const v=centre(r)+max(-.57,min(.57,b.z-centre(r)))

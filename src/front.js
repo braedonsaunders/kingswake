@@ -12,7 +12,7 @@ const soundIcon=muted=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"
 const settings=loadOptions()
 const save=()=>saveOptions(settings)
 const whole=inside?parent.document:document
-const fullLabel=()=>whole.fullscreenElement||whole.webkitFullscreenElement?'Exit fullscreen':'Fullscreen'
+const fullLabel=()=>whole.fullscreenElement||whole.webkitFullscreenElement?'Leave full screen':'Full screen'
 const syncFullscreen=()=>{for(const b of document.querySelectorAll('[data-do="fullscreen"]')){b.textContent=fullLabel();b.title='Alt + Enter'}}
 async function fullscreen(){
  const root=whole.documentElement

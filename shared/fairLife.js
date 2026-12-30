@@ -2,9 +2,10 @@
 // Uses the same shared throng architecture as shared/quayLife.js so 50-64
 // fairgoers walk, queue, play games, admire Barnabe the prize pig, populate
 // three silly vignettes, and fill the lantern-lit evening square-dance floor.
+import {route,orbit,dancePair} from './populationMoves.js'
 import { hourOf } from './settle/kit.js'
 
-const { PI, sin, cos, atan2, hypot } = Math
+const { PI, sin, cos, atan2 } = Math
 
 const CAST = [
   'citizen', 'goodwife', 'artisan', 'maid', 'merchant', 'labourer',
@@ -24,59 +25,10 @@ const OUTER_LOOP = [
   [6.0, 9.5], [4.4, 18.0], [1.8, 25.5]
 ]
 
-function loopLen(pts) {
-  let L = 0
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], b = pts[(i + 1) % pts.length]
-    L += hypot(b[0] - a[0], b[1] - a[1])
-  }
-  return L
-}
-
-const INNER_LEN = loopLen(INNER_LOOP)
-const OUTER_LEN = loopLen(OUTER_LOOP)
-
-function sampleLoop(pts, totalLen, dist, out) {
-  let d = ((dist % totalLen) + totalLen) % totalLen
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], b = pts[(i + 1) % pts.length]
-    const seg = hypot(b[0] - a[0], b[1] - a[1])
-    if (d <= seg || i === pts.length - 1) {
-      const u = seg > 1e-4 ? d / seg : 0
-      out.x = a[0] + (b[0] - a[0]) * u
-      out.z = a[1] + (b[1] - a[1]) * u
-      out.a = atan2(b[0] - a[0], b[1] - a[1])
-      return
-    }
-    d -= seg
-  }
-}
-
-// Keep walkers, dancers, and midway spectators at least minDist (~1.35 m) clear
-// of a standing player so nobody steps into the player's face.
-export function avoidPlayer(out, playerLocal, seed = 1, minDist = 1.55) {
-  if (!playerLocal) return
-  const dx = out.x - playerLocal.x
-  const dz = out.z - playerLocal.z
-  const d = hypot(dx, dz)
-  if (d >= minDist) return
-  let ux, uz
-  if (d > 0.04) {
-    ux = dx / d
-    uz = dz / d
-  } else {
-    const a = ((seed * 2.39996) % (PI * 2) + PI * 2) % (PI * 2)
-    ux = cos(a)
-    uz = sin(a)
-  }
-  out.x = playerLocal.x + ux * minDist
-  out.z = playerLocal.z + uz * minDist
-}
-
 export function fairWatch() {
   const folk = []
   let id = 0
-  const add = spec => folk.push({ id: id++, pose: { x: 0, z: 0, a: 0, clip: 'idle', run: 0, prop: null, yOff: 0, cycles: 0 }, ...spec })
+  const add = spec => folk.push({ id: id++, ...spec })
 
   // 1. 18 Strolling Midway Fairgoers (promenade inner & outer loops; 14 become paired evening dancers!)
   for (let i = 0; i < 18; i++) {
@@ -87,8 +39,7 @@ export function fairWatch() {
       as: CAST[(i * 5 + 1) % CAST.length],
       seed: 101 + i * 37,
       loop: outer ? OUTER_LOOP : INNER_LOOP,
-      loopLen: outer ? OUTER_LEN : INNER_LEN,
-      phase: (i / 18) * (outer ? OUTER_LEN : INNER_LEN),
+      fraction: i / 18,
       speed: 1.02 + (i % 5) * 0.10,
       dir: i % 2 === 0 ? 1 : -1,
       pair: pairIdx,
@@ -256,19 +207,24 @@ export function fairWatch() {
     a: 2.65
   })
 
+  for(const p of folk){
+    if(p.job==='stroll'||p.eveningRole==='lantern-walk'){
+      p.walk=route(p.loop||INNER_LOOP,p.speed||.95,p.dir||1)
+      p.phase=p.loop?p.fraction*p.walk.distance:p.seed%40
+    }
+    if(p.eveningRole==='dance'){
+      p.cx=(p.pair%3-1)*3.1;p.cz=-10.3-Math.floor(p.pair/3)*1.95
+      p.spd=.92;p.ph=p.pair*1.05+(p.danceIdx&1)*PI;p.r=.66
+    }
+  }
   return folk
 }
 
 // Compute live local pose for one fairground person.
-// Optional playerLocal ({x, z} in fair-local coords) keeps walkers, dancers,
-// queues, kids, and spectators >= 1.35 m clear of a standing player.
-// Returns true if active, false when off-duty (caller invokes hand.hide()).
-export function fairLife(q, worldTime, out, motionT = worldTime, playerLocal = null) {
-  const wT = Number(worldTime) || 0
-  const t = Number(motionT) || 0
-  const h = hourOf(wT)
+export function fairLife(q, t, out) {
+  const h = hourOf(t)
   const evening = h >= 17.5 || h < 5.5
-  out.yOff = q.yOff || 0
+  out.rise = (q.yOff || 0) + .055
   out.prop = null
   out.cycles = 0
 
@@ -316,36 +272,7 @@ export function fairLife(q, worldTime, out, motionT = worldTime, playerLocal = n
     if (q.eveningRole === 'off-duty') return false
 
     if (q.eveningRole === 'dance' && q.danceIdx >= 0) {
-      // 9 pairs = 18 square-dancers in 3x3 ring grid right in front of the footlit stage!
-      const pair = q.danceIdx >> 1
-      const partner = q.danceIdx & 1
-      const col = (pair % 3) - 1
-      const row = Math.floor(pair / 3)
-      let cx = col * 3.1
-      let cz = -10.3 - row * 1.95
-      // If a standing player steps near a couple's ring, gently yield the whole couple's centre
-      // so both partners stay face-to-face AND >= 1.35 m clear of the player!
-      if (playerLocal) {
-        const cdx = cx - playerLocal.x, cdz = cz - playerLocal.z
-        const cd = hypot(cdx, cdz)
-        const minRing = 2.22 // 1.35 m player clearance + 0.67 m dance orbit radius
-        if (cd < minRing) {
-          const ux = cd > 0.04 ? cdx / cd : cos(pair * 1.7)
-          const uz = cd > 0.04 ? cdz / cd : sin(pair * 1.7)
-          cx = playerLocal.x + ux * minRing
-          cz = playerLocal.z + uz * minRing
-        }
-      }
-      const orbitAngle = t * 0.92 + pair * 1.05 + partner * PI
-      const r = 0.66
-      out.x = cx + sin(orbitAngle) * r
-      out.z = cz + cos(orbitAngle) * r
-      out.a = atan2(cx - out.x, cz - out.z)
-      out.clip = 'dance'
-      out.cycles = t * 0.36
-      out.run = t
-      avoidPlayer(out, playerLocal, q.seed, 1.55)
-      return true
+      return dancePair(q,t,out)
     }
 
     if (q.eveningRole === 'watch-dance') {
@@ -359,17 +286,11 @@ export function fairLife(q, worldTime, out, motionT = worldTime, playerLocal = n
       out.a = atan2(-out.x, -16.8 - out.z)
       out.clip = (k % 3 === 0) ? 'clap' : (k % 3 === 1) ? 'cheer' : 'gaze'
       out.run = t
-      avoidPlayer(out, playerLocal, q.seed, 1.55)
       return true
     }
 
     if (q.eveningRole === 'lantern-walk') {
-      const dist = (q.phase || (q.seed % 40)) + t * (q.speed || 0.95) * (q.dir || 1)
-      sampleLoop(q.loop || INNER_LOOP, q.loopLen || INNER_LEN, dist, out)
-      out.clip = 'walk'
-      out.run = dist
-      avoidPlayer(out, playerLocal, q.seed, 1.55)
-      return true
+      return q.walk(q,t,out)
     }
 
     // Barkers stay behind lit striped booths
@@ -383,41 +304,26 @@ export function fairLife(q, worldTime, out, motionT = worldTime, playerLocal = n
 
   // MIDDAY / AFTERNOON: bustling promenaders, booth barkers, 4 active queues, 9 lively kids!
   if (q.job === 'stroll') {
-    const dist = q.phase + t * q.speed * q.dir
-    sampleLoop(q.loop, q.loopLen, dist, out)
-    out.clip = 'walk'
-    out.run = dist
-    avoidPlayer(out, playerLocal, q.seed, 1.55)
-    return true
+      return q.walk(q,t,out)
   }
 
   if (q.job === 'kid') {
     if (q.mode === 'orbit') {
-      const a = q.ph + t * q.spd
-      out.x = q.cx + sin(a) * q.r
-      out.z = q.cz + cos(a) * q.r
-      const sgn = q.spd >= 0 ? 1 : -1
-      out.a = atan2(cos(a) * sgn, -sin(a) * sgn)
-      out.clip = 'run'
-      out.run = Math.abs(t * q.spd * q.r)
-      avoidPlayer(out, playerLocal, q.seed, 1.55)
-      return true
+      return orbit(q,t,out)
     }
     out.x = q.x
     out.z = q.z
     out.a = q.a + sin(t * 1.1 + q.seed) * 0.18
     out.clip = q.clip
     out.run = t
-    avoidPlayer(out, playerLocal, q.seed, 1.55)
     return true
   }
 
-  // Barkers stay behind booth counters; queues & spectators yield politely to a standing player
+  // Barkers stay behind booth counters.
   out.x = q.x
   out.z = q.z
   out.a = q.a + sin(t * 0.65 + q.seed) * 0.14
   out.clip = q.clip || 'chat'
   out.run = t
-  if (q.job !== 'barker') avoidPlayer(out, playerLocal, q.seed, 1.55)
   return true
 }

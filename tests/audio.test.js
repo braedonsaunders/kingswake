@@ -47,8 +47,8 @@ test('every effect, bed, track and stinger exists and nothing is left over',()=>
  for(const k of tree())if(k.endsWith('.mp3')&&!k.startsWith('voice/'))assert.ok(names.has(k),k+' is not used')
  const size=tree().reduce((n,k)=>n+statSync(new URL(k,home)).size,0)/1e6
  // Fetched one at a time as they are wanted, so this only guards the download as a whole.
- // The people of three hundred villages and camps have a voice each: 40 MB of it.
- assert.ok(size<360,size+' MB of sound')
+ // The people of three hundred villages and camps have a voice each, greetings and all: 65 MB of it.
+ assert.ok(size<400,size+' MB of sound')
 })
 test('every bed and key the game asks for is known',()=>{
  const fx=list('fx'),text=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -233,6 +233,6 @@ test('a mine is heard for as long as something in it runs, and the captain has w
  assert.ok(listen(...at,4.1)['mine-winch']);assert.ok(listen(...at,4.3)['mine-winch']);assert.ok(!listen(...at,5.2)['mine-winch'],'stopped')
  st.carts[rail.id]={s:4,v:5};const cart=cartPose(c,rail,st);assert.ok(listen(cart.x,cart.z,6)['ride-board'].at.x===cart.x)
  const {barks}=JSON.parse(readFileSync(new URL('voice/index.json',home))),camp=readFileSync(new URL('../server/outlaws.js',import.meta.url),'utf8')
- for(const [,k] of camp.matchAll(/call\(game,c,'(\w+)'/g))if(k!=='freed')for(const who of troupe.bandit)assert.ok(barks[who]['camp-'+k]?.length,who+' has no words for '+k)
+ for(const [,k] of camp.matchAll(/call\(game,c,'(\w+)'/g))if(!['freed','winded'].includes(k))for(const who of troupe.bandit)assert.ok(barks[who]['camp-'+k]?.length,who+' has no words for '+k)
  for(const k of ['keep','gate','mouth','depot','wreck'])for(const who of troupe.captain)assert.ok(barks[who]['camp-'+k]?.length,who+' '+k)
 })

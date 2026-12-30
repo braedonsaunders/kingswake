@@ -211,12 +211,45 @@ export function* marketGoods(m,q,chart){
  }
 }
 
+// Bent beech chairs leave a sightline across the outdoor tables.
+function chair(g){
+ const beech=0x78472a
+ g.round('plain',beech,0,.425,0,.241,.057,.237,16)
+ g.round('plain',0xc09355,0,.48,0,.21,.009,.21,16)
+ for(const side of sides){
+  for(const end of sides)g.beam('plain',beech,[side*.19,0,end*.185],[side*.142,.44,end*.14],.037)
+  g.beam('plain',beech,[side*.17,.18,-.17],[side*.17,.18,.17],.03)
+ }
+ const arc=(width,h)=>Array.from({length:11},(_,i)=>{
+  const a=i*PI/10
+  return [width*cos(a),h+.139*sin(a),.206+.054*sin(a)]
+ })
+ g.tube('plain',beech,[[.184,.425,.134],...arc(.184,.78),[-.184,.425,.134]],.024,7)
+ g.tube('plain',beech,[[.107,.48,.19],...arc(.107,.666),[-.107,.48,.19]],.015,6)
+}
+
+// The trees carry two strings of oil lamps. Hang them low enough to
+// light faces on both sides of the band and between the market awnings.
+function festoon(g,q,chart,z){
+ const height=x=>chart.height(q.x+x,q.z+z)
+ const left=height(-19)+5.3,right=height(19)+5.3
+ const at=i=>{
+  const t=i/8
+  return [38*t-19,left+(right-left)*t-4.6*t*(1-t),z]
+ }
+ for(let i=1;i<=8;i++){
+  const p=at(i)
+  g.beam('plain',iron,at(i-1),p,.034)
+  if(i%2)g.lamp(...p,1.72,{glow:5.5})
+ }
+}
+
 export function* streets(m,s,chart){
  for(const t of s.terrace)if(!t.plot.gone){
   const g=m.at(t.x,0,0)
   for(const [i,k] of t.plot.floors.entries()){
    const last=i===t.plot.floors.length-1
-   g.box(last||!i?'pave':'stone',last?0x9e8d7e:cap,0,-.5,k.z,t.w,k.y+.5+(last?.012:0),k.d)
+   g.box(last||!i?'pave':'granite',last?0x9e8d7e:cap,0,-.5,k.z,t.w,k.y+.5+(last?.012:0),k.d)
   }
   const row=s.streets.slice(23,26).find(r=>r.u>s.x+t.x)
   const A=x=>{
@@ -240,7 +273,7 @@ export function* streets(m,s,chart){
   const m0=m.at(t.x,0,t.plot.z-s.z)
   const steps=t.plot.floors
   for(const [j,k] of steps.entries()){
-   m0.box('stone',stone,0,k.y-1.42,k.z,k.w,1.32,k.d)
+   m0.box('granite',stone,0,k.y-1.42,k.z,k.w,1.32,k.d)
    m0.box('pave',cap,0,k.y-.1,k.z,k.w,.1,k.d)
    for(const side of sides)m0.box('stone',cap,(k.w/2-.085)*side,k.y-.33,k.z,.27,.53,k.d)
    if(j%7===0)yield
@@ -268,7 +301,7 @@ export function* streets(m,s,chart){
     if(j%9===0)yield
    }
    const mid=steps[steps.length>>1],x=(t.w/2+1.85)*side
-   m0.box('stone',stone,x,mid.y-2.3,mid.z,3.33,2.62,3.36)
+   m0.box('granite',stone,x,mid.y-2.3,mid.z,3.33,2.62,3.36)
    m0.box('stone',cap,x,mid.y+.32,mid.z,3.53,.18,3.53)
    tree(m0.at(x,mid.y+.5,mid.z),i+(side>0?1:0))
    const q=steps[1]
@@ -293,7 +326,7 @@ export function* streets(m,s,chart){
  const {x,north,south,steps}=s.city.bridge
  const f=m.at(x,0,(north+south)/2)
  for(const t of steps){
-  f.box('stone',stone,0,-.3,t.z,t.w,t.y+.3,t.d)
+  f.box('granite',0xb9aca1,0,-.3,t.z,t.w,t.y+.3,t.d)
   f.box('stone',cap,0,t.y-.22,t.z,t.w+.06,.22,t.d+.009)
  }
  for(const side of sides)for(const dir of sides){
@@ -319,7 +352,21 @@ export function* streets(m,s,chart){
    lamp(g,x,y,z)
    g.put('bench',x-side*2,y,z,-side*PI/2)
   }
+  if(!park)for(const side of sides){
+   festoon(g,q,chart,side*6)
+   yield
+  }
   if(q.ward===0){
+   for(const x of [-9.5,-5.8,5.8,9.5]){
+    const z=-12,y=chart.height(q.x+x,q.z+z)+.065
+    g.put('roundtable',x,y,z,0,1.02)
+    g.put('jug',x,y+.98,z)
+    for(const side of sides){
+     chair(g.at(x,y,z+side,side>0?0:PI))
+     g.put('goblet',x,y+.99,z+.37*side)
+    }
+   }
+   yield
    const centre=g.at(0,chart.height(q.x,q.z),0)
    for(let i=0;i<4;i++)centre.round('stone',cap,0,i*.22-.45,0,2.22-i*.26,.67,2.22-i*.26,12)
    centre.round('marble',lime,0,.88,0,1.22,1.68,.86,12)

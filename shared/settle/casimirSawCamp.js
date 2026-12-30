@@ -1,9 +1,10 @@
 // Casimir Saw-Camp & Misery-Whip Yard ("Camp de Scie Casimir")
 // Highway 535 North-Mid at (-40495, -5797) between St-Charles and West Arm:
 // interactive 2-player misery-whip crosscut sawbuck (playable solo with Hector or paired),
-// enterable cedar Cook-Shanty with hanging iron dinner-triangle, enterable Saw-Filer's Shed
-// with clamped crosscut vise, tiered white-pine log skidway, stone-ringed outdoor cook-fire
-// with hanging bean-kettle, and 3 voiced residents.
+// low moss-chinked log Cook-Shanty with side lean-to & hanging iron dinner-triangle,
+// tall north-light Saw-Filer's Workshop with clamped crosscut vise, tiered 22-log white-pine
+// skidway, ankle-deep bark/sawdust yard with standing felled stumps, stone-ringed outdoor
+// cook-fire with hanging bean-kettle, and 3 voiced residents.
 
 export const CASIMIR_ID='casimir-saw-camp'
 export const CASIMIR_X=-40495
@@ -61,7 +62,7 @@ export function createMiseryWhipSession(){
 export const casimirSawCamp={
  id:CASIMIR_ID,size:'cluster',kind:'White-pine saw-camp & misery-whip yard',on:'road',
  name:'Casimir Saw-Camp',x:CASIMIR_X,z:CASIMIR_Z,yaw:0,r:44,view:420,
- text:'A roadside white-pine logging camp on Highway 535 between St-Charles and the West Arm. A six-foot misery-whip crosscut saw bites steadily through a peeled butt-log on notched cedar sawbucks between a cedar cook-shanty with a hanging iron dinner-triangle, a saw-filer’s workshop, stacked white-pine skidways, and a steaming iron bean-kettle over a stone-ringed cook-fire.',
+ text:'A roadside white-pine logging camp on Highway 535 between St-Charles and the West Arm, ankle deep in shredded pine bark, golden sawdust, and felled stumps. A six-foot misery-whip crosscut saw bites steadily through a white-pine butt-log between a low moss-chinked log cook-shanty with a firewood lean-to, a tall north-light saw-filer’s workshop, stacked white-pine skidways, and a steaming iron bean-kettle over a stone-ringed cook-fire.',
  sight:[
   [-12,0,15],[0,0,14],[11,5,11],[11,-8,11],[-6,-10,12],[-3,7,11]
  ],
@@ -102,10 +103,10 @@ export const casimirSawCamp={
    evening:'Lantern light runs down the polished steel blade as fresh pine shavings shower into the warm orange pool around the sawbucks.',
    rain:'Rain wets the kerf and cools the steel; resin and wet cedar smell sharp enough to clear a winter cold.'},
   {id:'ring-dinner-triangle',do:'work',x:7.8,z:5.5,reach:3.4,sound:'bell',shared:true,flag:'casimir-rang-triangle',
-   label:'Strike the iron dinner-triangle on the cook-shanty porch',
+   label:'Strike the iron dinner-triangle under the cook-shanty lean-to',
    lines:[
     'You catch the suspended iron rod and rattle three brisk loops inside the forged triangle. A bright, ringing clang rolls clean down Highway 535 and brings every teamster’s head up.',
-    'Odette laughs through the shanty window that nobody in Casimir ever misses pea soup once that iron starts singing. Calls rung {all}.'
+    'Odette laughs through the low shanty window that nobody in Casimir ever misses soupe aux pois once that iron starts singing. Calls rung {all}.'
    ],
    evening:'The clear iron note carries half a mile across the dark pine barrens while sparks drift from the cook-fire kettle.'},
   {id:'hone-saw-teeth',do:'work',x:7.8,z:-7.8,reach:3.4,sound:'clang',shared:true,flag:'casimir-honed-saw',
@@ -120,10 +121,10 @@ export const casimirSawCamp={
     'You lift a pocket-sized brass raker gauge stamped CASIMIR 1906 off Wilfrid’s filing shelf and slip it into your coat.',
     'Wilfrid taps his spectacle rim and says any hand who files his rakers one sixty-fourth below the cutters will never stall in green pine.'
    ],
-   again:['The spare gauges hang neatly on brass nails above Wilfrid’s clamp, oiled and ready for the autumn cutting gang.']}
+   again:['The spare gauges hang neatly on brass nails beside Wilfrid’s clamp, oiled and ready for the autumn cutting gang.']}
  ],
  finds:[
-  {id:'shanty-tin',x:9.4,z:7.2,y:.9,label:'Lift the bread-tin beside the cook-shanty porch',text:'Two warm molasses oatcakes and a small bottle of spruce beer wrapped in brown paper.',give:{oatcakes:2,sprucebeer:1}},
+  {id:'shanty-tin',x:9.4,z:7.2,y:.9,label:'Lift the bread-tin under the cook-shanty lean-to',text:'Two warm molasses oatcakes and a small bottle of spruce beer wrapped in brown paper.',give:{oatcakes:2,sprucebeer:1}},
   {id:'filer-box',x:9.6,z:-9.4,y:.9,label:'Check the oiled cedar drawer under Wilfrid’s vise',text:'Two steel felling wedges, an ash file-handle peg, and a tin of tallow blade-grease.',give:{wedge:2,peg:2,grease:1}},
   {id:'skid-stump',x:-8.8,z:-7.8,y:.7,label:'Peek inside the hollow cedar chock by the log skidway',text:'Four silver coins and a folded linen rag left by a winter teamster.',give:{gold:4,cloth:1}}
  ],
@@ -133,21 +134,21 @@ export const casimirSawCamp={
    day:[[6,[0,-1.8],'bucks white pine at the misery-whip sawbuck'],[10,[-5.4,-7.2],'rolls fresh pine sawlogs down the skidway'],[14,[1.6,-1.6],'saws three-foot pine blocks at the sawbuck'],[19,[-1.2,4.8],'chops birch splits beside the evening cook-fire']],
    lines:{
     hello:[
-     'Grab the far maple handle if your shoulders are warm! A six-foot misery-whip never liked working for one man alone.',
-     'Rule number one on a Casimir crosscut: pull straight, never push, and let Wilfrid’s raker teeth clear the ribbon out of the cut.',
-     'All this white pine comes off the Casimir ridges north of Highway five-thirty-five and rolls straight down toward the West Arm booms.'
+     'Allons-y, mon ami! Grab the far maple handle if your shoulders are warm. A six-foot misery-whip never liked working for one man alone.',
+     'Rule number one on a Casimir crosscut: tire droit, jamais pousser! Pull straight, never push, and let Wilfrid’s raker teeth clear the ribbon out of the cut.',
+     'All this pin blanc comes off the Casimir ridges north of Highway five-thirty-five and rolls straight down toward the West Arm booms.'
     ],
     again:[
-     'Hear that sweet ringing hum in the blade? That means you are pulling level instead of riding the kerf.',
-     'Ring Odette’s iron triangle on the cook-shanty porch if you want to see six grown sawyers sprint faster than sled dogs.'
+     'Écoute ça! Hear that sweet ringing hum in the blade? Ça scie comme du beurre when you pull level instead of riding the kerf.',
+     'Ring Odette’s iron triangle under the cook-shanty lean-to if you want to see six grown bûcherons sprint faster than sled dogs.'
     ],
-    evening:['Best hour in a logging camp is dusk, when the misery-whip hangs oiled on its pegs and Odette’s pea soup starts steaming over the birch coals.'],
+    evening:['Best hour in a chantier is dusk, mon vieux, when the misery-whip hangs oiled on its pegs and Odette’s soupe aux pois starts steaming over the birch coals.'],
     rain:['A drop of rain keeps pine pitch from gumming the steel, though I still carry a rag of kerosene in my hip pocket.'],
-    winter:['In January we skid forty-foot sticks over iced corduroy before sunrise and eat buckwheat cakes by lantern light.'],
-    known:['You pull a truer handle than half the winter gang from Sturgeon Falls! Anytime you need a pair of arms on a big stick, stop by Casimir.'],
-    trouble:['Keep your boots clear of the skidway chocks, friend! A four-foot pine butt does not stop for polite company.'],
+    winter:['In January we skid forty-foot sticks over iced corduroy avant le jour and eat crêpes au sarrasin by lantern light.'],
+    known:['Bravo, camarade! You pull a truer handle than half the winter gang from Sturgeon Falls. Anytime you want a pair of arms on a big stick, stop by Casimir.'],
+    trouble:['Attention aux bottes, friend! Keep clear of the skidway chocks; a four-foot pine butt does not stop for polite company.'],
     about:[
-     'Odette Gagnon runs the finest cook-shanty between St-Charles and Noelville. Speak while she is ladling soup and she hands you the wash-tub.',
+     'Odette Gagnon runs the finest cookerie between St-Charles and Noelville. Speak while she is ladling soup and she hands you the wash-tub.',
      'Wilfrid Leduc can hear a dull raker tooth from fifty paces off Highway five-thirty-five.'
     ]
    }},
@@ -157,21 +158,21 @@ export const casimirSawCamp={
    trade:{sells:{peasoup:3,bannock:3,oatcakes:4,sprucebeer:4,willowtea:3},buys:{wood:4,grain:5,meat:6}},
    lines:{
     hello:[
-     'Step up to the cook-shanty bench and thaw your mittens! Yellow-pea soup and hot molasses bannock come off the kettle every noon sharp.',
-     'My rule at Casimir table is plain: eat all you can lift, keep your elbows off your neighbour’s plate, and never talk politics near my stove.',
-     'Need trail bannock, oatcakes, tea, or cold spruce beer for the road down to the West Arm? I keep fresh parcels wrapped in brown paper.'
+     'Bonjour, mon cher! Step up to the bench and thaw your mittens. Une bonne soupe aux pois and hot molasses bannock come off the kettle every noon sharp.',
+     'My rule at Casimir table is plain: mange à ta faim, keep your elbows off your neighbour’s plate, and never talk politics near my stove.',
+     'Need trail bannock, galettes d’avoine, tea, or cold bière d’épinette for the road down to the West Arm? I keep fresh parcels wrapped in brown paper.'
     ],
     again:[
-     'Hector swears my pea soup adds two cords a week to the sawbuck tally, though mostly it just keeps him from grumbling.',
-     'Give that hanging iron triangle a good rattle on the porch whenever the crew forgets what hour it is.'
+     'Hector swears my soupe aux pois adds two cords a week to the sawbuck tally, though mostly it just keeps him from grumbling.',
+     'Give that hanging iron triangle a good rattle under the lean-to whenever les gars forget what hour it is.'
     ],
     evening:['Once the stars come out over Highway five-thirty-five, my birch cook-fire lights the whole yard warm enough to read a newspaper by.'],
-    rain:['Wet weather is honest soup weather. Pull a stool under the cook-shanty roof and let the shingle eaves catch the rain.'],
-    winter:['I wake at four in the dark to fire the cast-iron range, and by five the whole bunkhouse smells of salt pork and maple syrup.'],
-    known:['Good honest appetite and clean hands at the sawbuck! There is always a warm bowl with your name on it in Casimir.'],
-    trouble:['Out of my kitchen with muddy boots and wild talk, unless you mean to peel a bushel of turnips!'],
+    rain:['Wet weather is honest soup weather, mon ami. Duck under the lean-to eaves and let the cedar slabs catch the rain.'],
+    winter:['I wake at four in the dark to fire the cast-iron range, and by five the whole chantier smells of lard salé and sirop d’érable.'],
+    known:['Bon appétit et bonnes mains at the sawbuck! There is always a warm bowl with your name on it in Casimir.'],
+    trouble:['Dehors! Out of my cookerie with muddy boots and wild talk, unless you mean to peel a bushel of navets!'],
     about:[
-     'Hector Belanger would saw firewood in his sleep if anybody left a maple handle beside his bunk.',
+     'Hector Bélanger would saw firewood in his sleep if anybody left a maple handle beside his bunk.',
      'Wilfrid Leduc drinks four cups of black tea a morning and never shakes a hair while filing sixty saw teeth.'
     ]
    }},
@@ -181,37 +182,37 @@ export const casimirSawCamp={
    trade:{sells:{wedge:3,peg:3,oil:4,grease:3,tools:6},buys:{bar:5,wood:4,charcoal:4}},
    lines:{
     hello:[
-     'Mind your knuckles around that clamped blade! Sixty-eight newly filed lance teeth will shave a coat sleeve clean off before you feel it.',
-     'A logging camp runs on two things: Odette’s stove and my mill-files. Let a raker sit high by half a hair and two strong men will sweat all afternoon for nothing.',
+     'Doucement, attention aux doigts! Mind your knuckles around that clamped blade. Sixty-eight newly filed lance teeth will shave a coat sleeve clean off before you feel it.',
+     'A chantier runs on two things: Odette’s stove and my lime plate under the north light. Let a raker sit high by half a hair and two strong men sweat all afternoon pour rien.',
      'Take one of my spare brass raker gauges off the shelf if you carry a saw in your pack, or trade for wedges, oil, and blade grease.'
     ],
     again:[
-     'Bring a splash of light oil whenever you pass through; green white-pine pitch clogs even the cleanest gullet by noon.',
+     'Bring a splash of light oil whenever you pass through; green white-pine pitch clogs even the cleanest gullet by midi.',
      'Step up to the cedar vise and draw three strokes across the blade yourself if you want to hear true Swedish steel sing.'
     ],
-    evening:['I lock the filing shed at dusk with every crosscut wiped in tallow and hung clear of damp air.'],
-    rain:['Damp air rusts bare saw steel overnight. Best sound on a rainy evening is an oiled blade sliding safe into its pine scabbard.'],
-    winter:['Frost makes white-pine knots hard as flint. I keep a double rack of spare lance-tooth blades ready before December.'],
-    known:['Clean bevels and steady oil on the teeth! Hector’s misery-whip cuts straight as a chalk line now.'],
-    trouble:['Hands off my fine Swiss files if you mean to knock iron nails with them!'],
+    evening:['I latch the filing shed at dusk with every crosscut wiped in tallow and hung clear of damp air.'],
+    rain:['L’humidité rusts bare saw steel overnight. Best sound on a rainy evening is an oiled blade sliding safe into its pine scabbard.'],
+    winter:['Frost makes white-pine knots hard as flint. I keep a double rack of spare lance-tooth blades ready before décembre.'],
+    known:['Beau travail! Clean bevels and steady oil on the teeth; Hector’s misery-whip cuts straight as a chalk line now.'],
+    trouble:['Touche pas! Hands off my fine Swiss files if you mean to knock iron nails with them!'],
     about:[
-     'Hector Belanger is strong as a yoke of oxen and gentle as a watchmaker once a good saw is in his hands.',
+     'Hector Bélanger is strong as a yoke of oxen and gentle as an horloger once a good saw is in his hands.',
      'Odette Gagnon keeps the whole camp fed on half the flour of a company clerk and twice the heart.'
     ]
    }}
  ],
  jobs:[
-  {id:'casimir-saw-camp.fresh-saw-oil',giver:'wilfrid',title:'Pitch Oil for the Misery-Whip',kind:'build',
-   offer:'Green white-pine resin off the Casimir ridges is gumming up Hector’s six-foot misery-whip faster than my kerosene rag can cut it. Bring me a bottle of oil and help hone and test the big blade on the sawbuck, and I will pay fair silver plus Odette’s best trail bannock.',
-   ask:'Bring oil to Wilfrid Leduc and test the Casimir misery-whip',
+  {id:'casimir-saw-camp.saw-oil',giver:'wilfrid',title:'Oil & Cedar Pegs for the Misery-Whip',kind:'build',
+   offer:'Hector’s crew cut forty butt-logs since Monday and burned through my last jug of lamp oil and my spare handle wedges. Bring me a bottle of oil and a wooden peg for the cedar filing clamp, and I will pay fair gold plus warm pea soup and oatcakes.',
+   ask:'Bring lamp oil and a wooden peg to Wilfrid Leduc at Casimir Saw-Camp',
    steps:[
     {do:'bring',good:'oil',n:1,to:'casimir-saw-camp.wilfrid',
-     text:'Wilfrid uncorks the bottle, wets a clean wool rag, and nods toward the clamped crosscut blade under the porch eaves.',
-     log:'Brought pitch-cutting oil to Wilfrid Leduc at Casimir Saw-Camp.'},
-    {do:'mend',good:{grease:1},at:'casimir-saw-camp',x:0,z:1.2,label:'Swab the misery-whip blade with pitch oil and buck a pine log',
-     text:'You wipe clean oil down both flanks of the six-foot steel blade and draw it smooth and singing through a fresh white-pine butt-log. Golden chips fly clear on every pull.',
-     log:'Oiled and ran the Casimir misery-whip crosscut saw through white pine.'}
+     text:'Wilfrid tilts the bottle up to the north window light and nods. “Bon, de la bonne huile claire. Pour a drop along the gullets and drive a tight peg into the filing vise.”',
+     log:'Brought lamp oil to Wilfrid Leduc at Casimir Saw-Camp.'},
+    {do:'mend',good:{peg:1},at:'casimir-saw-camp',x:8.2,z:-7.4,label:'Tighten Wilfrid’s saw-filing clamp with a fresh peg and oil the blade',
+     text:'You tap the turned wooden wedge snug into the cedar clamp and draw an oiled rag down six feet of shining lance-tooth steel until the whole blade rings clear.',
+     log:'Oiled the misery-whip blade and pegged Wilfrid’s filing clamp.'}
    ],
-   reward:{gold:24,bannock:2,sprucebeer:2},after:'Clean teeth, slick steel, and fresh pine blocks stacked chest-high beside Highway 535.'}
+   reward:{gold:28,peasoup:2,oatcakes:2},after:'Six feet of razor-sharp white-pine crosscut humming smoothly down Highway 535.'}
  ]
 }

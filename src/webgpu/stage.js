@@ -195,6 +195,7 @@ export function gpuStage(gpu,light,limits={}){
   sync(pass==='shadow')
   if(camera.coordinateSystem!==T.WebGPUCoordinateSystem){camera.coordinateSystem=T.WebGPUCoordinateSystem;camera.updateProjectionMatrix()}
   camera.updateMatrixWorld()
+  live?.anchor(camera)
   const target=renderer.getRenderTarget()
   depth=depth?.value||depth||target?.depthTexture
   const width=depth?.width||target?.width||renderer.domElement.width,height=depth?.height||target?.height||renderer.domElement.height

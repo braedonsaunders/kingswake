@@ -1,13 +1,11 @@
+import {nextTask} from './landing.js'
 import {shunter} from './portsCitiesEdge.js'
-import {forkSigns,forkStreet,atMarket} from './portsCitiesFork.js'
-import {chase,sundayBest} from './portsCitiesRush.js'
-import {towerHands,glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
-import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
+import {forkSigns,forkStreet} from './portsCitiesFork.js'
+import {chase} from './portsCitiesRush.js'
+import {towerHands,glassRoof,railwaySigns,rollingStock} from './portsCitiesStation.js'
+import {dockSigns,harbourWorks} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
 import {dressHorse} from './rides.js'
-import {promenade} from '../shared/cities/promenade.js'
-import {evening} from '../shared/cities/evening.js'
-import {strideOf} from './throng.js'
 import {makeCat} from './cat.js'
 import {passing,marketCompany} from './quayCompany.js'
 import {skin} from './surfaces.js'
@@ -16,10 +14,8 @@ import {publicInside,civicTrim} from './portsCitiesCivic.js'
 import * as T from 'three'
 import {cities} from '../shared/cities/blocks.js'
 import {from} from '../shared/plan.js'
-import {seeded} from '../shared/rules.js'
 import {isNight} from '../shared/talk.js'
 import {hourOf} from '../shared/attend.js'
-import {outfit} from './wardrobe.js'
 import {atmosphere} from './portsAir.js'
 import {Mason} from './portsMason.js'
 import {solid,stageSet} from './webgpu/stageGoods.js'
@@ -55,7 +51,7 @@ function blocks(){
 }
 
 function district(s,scene,chart,palette,stage,quality){
- const root=new T.Group(),materials={...palette},people=new Map(),square=new Map(),market=new Map()
+ const root=new T.Group(),materials={...palette},people=new Map(),market=new Map()
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const highStreet=s.rails||s.fork
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
@@ -153,10 +149,6 @@ function district(s,scene,chart,palette,stage,quality){
   }else{
    if(row.front&&!materials.letters){materials.letters=signSheet(s);yield}
    if(row.near){
-    if(!materials.boards){
-     materials.boards=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
-     yield
-    }
     if(!materials.letters){materials.letters=signSheet(s);yield}
     if(!materials.gilt){materials.gilt=gilt();yield}
    }
@@ -218,19 +210,21 @@ function district(s,scene,chart,palette,stage,quality){
  }
  // A quick Continue can interrupt any slice. Keep the iterator on
  // the row so the landing can finish the same buildings and uploads.
- function* prepare(){
-  const row=rows[0]
-  if(row.made&&!row.job)return
-  row.job??=raise(row)
+ const wanted=(row,d,rung)=>d<row.range&&(!row.clapper||rung)
+ function* prepare(eye,rung){
   let until=performance.now()+1
-  while(!row.job.next().done){
-   if(performance.now()<until)continue
-   yield
-   until=performance.now()+1
+  for(const row of rows){
+   if(row.made&&!row.job||!wanted(row,range(row.at,eye),rung))continue
+   row.job??=raise(row)
+   while(!row.job.next().done){
+    if(performance.now()<until)continue
+    yield
+    until=performance.now()+1
+   }
+   row.job=null
   }
-  row.job=null
  }
- return {root,pursuit,dining,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
+ return {root,pursuit,dining,people,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -239,7 +233,7 @@ function district(s,scene,chart,palette,stage,quality){
     if(row.job||row.made)release(row)
     continue
    }
-   row.wanted=d<row.range&&(!row.clapper||rung)
+   row.wanted=wanted(row,d,rung)
    if(row.job||!row.made){
     // A chart jump gives us just a few seconds. Fit out the destination
     // shop before the opposite bank, even across a cell boundary.
@@ -332,7 +326,6 @@ function district(s,scene,chart,palette,stage,quality){
  },dispose(){
   for(const row of rows)release(row)
   for(const q of people.values())q.leave()
-  for(const q of square.values())q.leave()
   for(const q of market.values())q.leave()
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
@@ -344,7 +337,6 @@ function district(s,scene,chart,palette,stage,quality){
   materials.leadlight?.map.dispose()
   materials.leadlight?.dispose()
   materials.sunpatch?.dispose()
-  materials.boards?.dispose()
   materials.gilt?.map.dispose()
   materials.gilt?.dispose()
   materials.letters?.map.dispose()
@@ -352,89 +344,22 @@ function district(s,scene,chart,palette,stage,quality){
  }}
 }
 
-// Council and market keep different hours from the quay. The actor
-// handles go back to the same pool as the people in the harbour towns.
-function assembly(s,site,throng,chart,eye,time,steam,rail){
- const highStreet=s.rails||s.fork
- const hour=hourOf(time),night=highStreet?isNight(time):hour>1480||hour<0,used=new Set()
- let arrivals=0
- const place=(i,p,a,as,clip,held,activity,group,run)=>{
-  if(range(eye,p)>66)return
-  let person=site.square.get(i)
-  if(person&&person.talk.kind!==as){person.leave();site.square.delete(i);person=null}
-  if(!person){
-   // Two platform loads can arrive together. Spread their first costumes
-   // over the walk in, keeping the same handles for everybody already here.
-   if((highStreet||activity)&&++arrivals>4)return
-   const look=outfit(as,seeded(427+i))
-   if(highStreet||activity)sundayBest(as,look,i,s.fork)
-   person=throng.add({as,size:as==='lad'?.79:1,detail:activity||s.rails&&i>=700?2:site.detail,look})
-   person.talk={place:s.id,kind:as,activity:activity||clip,seed:i,group}
-   site.square.set(i,person)
-  }
-  used.add(i)
-  person.talk.activity=activity||clip
-  if(p.y==null){
-   if(person.pavedX===undefined||Math.abs(p.x-person.pavedX)+Math.abs(p.z-person.pavedZ)>.25){
-    p.y=chart.height(p.x,p.z)+.065
-    person.pavedX=p.x;person.pavedZ=p.z
-   }else p.y=person.y
-  }
-  person.put(p.x,p.y,p.z,a,clip,run===undefined||clip!=='walk'?time+i*.63:strideOf(person,clip,run),held)
- }
- if(s.rails){
-  platformShift(s,night,time,place,rail,site.dining)
-  if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
- }
- if(s.fork&&site.rows[1].made?.visible)atMarket(s,night,time,place,site.dining,chart)
- if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
- for(const b of site.civic)if(range(eye,b)<48){
-  const k=b.landmark
-  if(night&&k!=='hotel'&&k!=='theatre')continue
-  const host=k==='hotel'||k==='theatre'?'maid':k==='market'?'goodwife':'captain'
-  const [act,held]=k==='church'?['read','books']:k==='market'?['browse','basket']:k==='theatre'?['chat',null]:['tally','books']
-  place(b.seed,from(b,-.41,b.civic.z-1,b.y),b.a+PI,host,act,held)
-  if(k==='market')for(let j=0;j<6;j++){
-   const x=(j<3?-1:1)*(b.w/2-2.71-(j%3)*3.58)
-   place(901+j,from(b,x,-4.8,b.y),b.a+PI,j%2?'sailor':'goodwife','chat',null)
-  }
- }
- for(const [i,t] of s.walks.entries())if(!t.plot.gone&&!t.q.plot.gone&&range(t.plot,eye)<80){
-  const n=t.plot.floors.length,N=night?1:4
-  for(let j=0;j<N;j++){
-   const v=((time*(1.2+j*.066)/t.d+i*.42+j*.5)%2+2)%2,u=v<1?v:2-v
-   const p=from(t.plot,(v<1?-1:1)*.54,(u-.5)*t.d,t.plot.floors[min(n-1,Math.floor(n*u))].y)
-   place(10051+i*5+j,p,v<1?PI:0,['captain','goodwife','sailor','maid'][j],'walk',night?'lantern':j%2?'handbasket':'bucket')
-  }
- }
- if(!night)for(const [i,t] of s.gardens.entries()){
-  if(t.plot.gone||range(t.plot,eye)>79)continue
-  const p=from(t.plot,-t.w*.16,-t.d*.22,t.plot.y)
-  place(10100+i,p,-PI/2,'goodwife','browse','basket')
-  if(t.d>10){
-   const q=from(t.plot,t.w*.18,1.71,t.plot.y)
-   place(10120+i,q,PI/2,'sailor','browse','handbasket')
-  }
- }
- for(const q of s.squares)if(!q.plot.gone&&range(q,eye)<92&&q.ward!==3){
-  promenade(q,time,night,(id,p,a,as,held)=>{
-   if(range(eye,p)>66)return
-   // The paving changes slowly. Follow the walker every frame, but
-   // sample the grade again only after another quarter metre.
-   const hand=site.square.get(id)
-   if(hand?.pavedX===undefined||Math.abs(p.x-hand.pavedX)+Math.abs(p.z-hand.pavedZ)>.25){
-    p.y=chart.height(p.x,p.z)+.06
-    if(hand){hand.pavedX=p.x;hand.pavedZ=p.z}
-   }else p.y=hand.y
-   place(id,p,a,as,'walk',held)
-  })
- }
- if(site.rows[1].made?.visible)evening(s,eye,time,place)
- for(const [id,p] of site.square)if(!used.has(id)){p.leave();site.square.delete(id)}
-}
 
 export function makeCities(scene,chart,palette,throng,stage,quality){
  const live=new Map(),jobs=[]
+ // All the shop fronts use the same painted timber. Give the first
+ // hidden draw a piece of it with the real mason's vertex layout.
+ if(cities.length){
+  const boards=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
+  palette={...palette,boards}
+  if(stage){
+   const b=new Mason()
+   b.box('boards',0xffffff,0,0,0,1,1,1)
+   const {geometry}=b.finish(palette).children[0]
+   stage.warm(geometry,boards)
+   geometry.dispose()
+  }
+ }
  let heard
  function visit(s){
   let site=live.get(s)
@@ -443,11 +368,53 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
  }
  // Deux is visible across the lake from the starting pier. Its skyline
  // belongs to the first picture even when the shops are kilometres away.
- function* prepare(eye){
-  for(const s of cities)if(range(eye,s)<skyline)yield* visit(s).prepare()
+ function* prepare(eye,rung=false){
+  for(const s of cities){
+   // The title has no save. A player's older claim can leave a gap
+   // in a block we already built, even in the distant skyline.
+   const site=live.get(s)
+   if(site?.vacant&&s.plots.some(p=>!!p.gone!==site.vacant.has(p))){
+    site.dispose()
+    live.delete(s)
+   }
+   if(range(eye,s)>=skyline)continue
+   const here=visit(s)
+   here.vacant??=new Set(s.plots.filter(p=>p.gone))
+   yield* here.prepare(eye,rung)
+  }
+ }
+ // A jump to a friend's side skips the entire approach. Give the
+ // visible streets short turns between frames until the uploads catch
+ // up. Each turn reads the current jobs so a second jump cancels the old.
+ let lastX,lastZ,arriving=false,scheduled=false
+ function build(ms,visible){
+  const stop=performance.now()+ms
+  for(const row of jobs){
+   if(!row.job||visible&&!row.wanted)continue
+   while(!row.job.next().done)if(performance.now()>=stop)return
+   row.job=null
+   if(performance.now()>=stop)return
+  }
+ }
+ function hurry(){
+  if(scheduled||!arriving||globalThis.document?.hidden)return
+  const work=jobs.some(row=>row.wanted&&row.job)
+  if(!work&&!stage?.pending)return
+  scheduled=true
+  nextTask().then(()=>{
+   scheduled=false
+   if(!arriving||globalThis.document?.hidden)return
+   if(stage?.pending)stage.flush()
+   else build(2,true)
+   hurry()
+  })
  }
  function update(eye,g,target){
+  population=g.population
   if(!cities.length)return
+  if(g.soar?.on)arriving=false
+  else if(hypot(eye.x-lastX,eye.z-lastZ)>120)arriving=true
+  lastX=eye.x;lastZ=eye.z
   jobs.length=0
   const owner=g.w?.province?.sites?.open?.['deux.cloche']
   if(heard===false&&owner){
@@ -464,18 +431,18 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    }
    const site=visit(s)
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock,g)
-   if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam,g.w?.province?.rail)
+   if(visible&&site.pursuit&&!s.ledge.plot.gone)site.pursuit.update(eye,g.w.time,isNight(g.w.time))
    if(s.house||s.rails||s.fork)continue
-   if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
+   if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w.time,quality,g.population)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }
-  if(!jobs.length)return
-  jobs.sort((a,b)=>b.priority-a.priority)
-  const stop=performance.now()+.65
-  for(const row of jobs){
-   while(!row.job.next().done)if(performance.now()>=stop)return
-   row.job=null
-   if(performance.now()>=stop)return
+  if(jobs.length){
+   jobs.sort((a,b)=>b.priority-a.priority)
+   build(.65,false)
+  }
+  if(arriving){
+   arriving=pending()
+   hurry()
   }
  }
  function rooms(eye,out){
@@ -499,12 +466,10 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(range(p,eye)<b.d/2+.35)return {...p,y:b.y+2.39,shop:true}
   }
  }
- // These crowds stand in world coordinates. Leave the rope rig in the
- // painters' gang out, along with anyone who has gone off shift.
+ let population
  function cityBodies(add){
-  for(const site of live.values())if(site.root.visible){
-   for(const group of [site.square,site.people,site.market])for(const q of group.values())if(q.shown)add(q.x,q.y,q.z,.3,q)
-  }
+  if(!population)return
+  for(const q of population.live.values())if(q.person.talk&&q.hand.shown)add(q.x,q.y,q.z,.3,q.hand)
  }
  return {prepare,update,rooms,pending,lantern,cityBodies}
 }

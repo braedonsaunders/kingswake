@@ -2,12 +2,52 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {siteById,siteLawn,toWorld} from '../shared/sites.js'
+import {at} from '../shared/field.js'
 import {dressPoint} from '../src/ground.js'
 import {herbNames,plant,undergrowth} from '../src/undergrowth.js'
 import {yardApron,yardPool} from '../src/settle/yard.js'
 import {roadMap} from '../src/roads.js'
 import {Mason} from '../src/portsMason.js'
 import {deck} from '../src/portsQuay.js'
+import {walkway} from '../src/portsFronts.js'
+import {district} from '../shared/streets.js'
+
+test('the broken granite at the quay foot stays between the fenders and clear of the gangway',()=>{
+ const b=new Mason().at(0,2,0)
+ deck(b,{type:'quay',x:0,y:2,end:2,w:40,d:13,bottom:-4},1,{port:{id:'west'},seed:37,piers:[{x:0,w:7.6}]})
+ const g=b.batches.dressed.geometry(),p=g.attributes.position
+ const heights=new Set()
+ let high=-1,low=1
+ for(let i=0;i<p.count;i++){
+  assert.ok(Math.abs(p.getX(i))>3.8)
+  assert.ok(p.getZ(i)<7.1)
+  const y=p.getY(i)
+  if(y>0)heights.add(Math.round(y*10))
+  low=Math.min(low,y)
+  high=Math.max(high,y)
+ }
+ assert.ok(low<-.4&&high>.32&&heights.size>=4)
+ g.dispose()
+})
+
+test('the granite footing meets the sloped brick wall above the wash at Red Kilns',()=>{
+ const chart=loadAtlas(),d=district(chart,chart.ports.find(p=>p.id==='kiln'))
+ const p=d.decks.find(p=>p.kind==='brick')
+ const b=new Mason().at(0,p.y,0)
+ walkway(b,p,0,d,{port:d.port})
+ const wall=b.batches.brick,base=b.batches.granite
+ assert.ok(wall.minY>.5&&base.minY<0)
+ assert.equal(wall.minY,base.maxY)
+ const g=base.geometry(),a=g.attributes.position
+ const h=wall.geometry(),c=h.attributes.position
+ for(let i=0;i<a.count;i++)if(Math.abs(a.getY(i)-base.maxY)<.001){
+  let found=false
+  for(let j=0;j<c.count;j++)if(a.getX(i)===c.getX(j)&&a.getY(i)===c.getY(j)&&a.getZ(i)===c.getZ(j))found=true
+  assert.ok(found)
+ }
+ g.dispose()
+ h.dispose()
+})
 
 test('the wash reaches granite beside landings without covering named beaches or marsh',()=>{
  const chart=loadAtlas(),a=new Uint8Array(4),b=new Uint8Array(4)
@@ -30,11 +70,68 @@ test('the wash reaches granite beside landings without covering named beaches or
 
 test('the meadow above the reeds continues into pockets of soil on the rocky bank',()=>{
  const chart=loadAtlas(),c=chart.country
- for(const [x,z] of [[-19701,-736],[-19703,-737],[-19704,-737]]){
+ for(const [x,z] of [[-19701,-736],[-19703,-737],[-19704,-737],[-19704.61,-737.67]]){
   const y=chart.height(x,z)
   assert.ok(undergrowth(c,x,z,y,false,.36,.5,.25))
   assert.ok(['bent','sedge','bluejoint'].includes(herbNames[plant.kind]))
  }
+})
+
+test('low shrubs take root in a joint and leave the adjacent polished rock bare',()=>{
+ const chart=loadAtlas(),c=chart.country,z=2623
+ const bush=x=>undergrowth(c,x,z,chart.height(x,z),true,.1,.7,.42)
+ assert.ok(bush(-30861.5))
+ assert.equal(herbNames[plant.kind],'juniper')
+ assert.ok(plant.high<.55)
+ assert.ok(!bush(-30862.5)&&!bush(-30860.5))
+})
+
+test('the shrubs by both landings vary in height and leave open ground',()=>{
+ const chart=loadAtlas(),c=chart.country
+ for(const [u,v] of [[-25295,2736],[-26329,1875]]){
+  const kinds=new Set()
+  let low=0,tall=0,open=0
+  for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
+   const x=u+i,z=v+j,y=chart.height(x,z)
+   if(y<.1||y>1.5||c.lakeEdge(x,z)>8)continue
+   if(!undergrowth(c,x,z,y,true,at(i,j),at(i+51,j),at(i,j+177))){open++;continue}
+   const kind=herbNames[plant.kind]
+   if(!['juniper','blueberry','sweet gale'].includes(kind))continue
+   kinds.add(kind)
+   if(plant.high<.52)low++
+   if(plant.high>.74)tall++
+  }
+  assert.ok(kinds.size===3&&low&&tall&&open,[u,v,...kinds,low,tall,open])
+ }
+})
+
+test('low plants at Pitch-Kettle Cove favour soil over the adjoining granite',()=>{
+ const chart=loadAtlas(),c=chart.country,a=new Uint8Array(4),b=new Uint8Array(4)
+ const bare=[0,0],soil=[0,0]
+ for(let i=-26;i<=26;i++)for(let j=-26;j<=26;j++){
+  const x=-35004+i*.5,z=-3024+j*.5,y=chart.height(x,z)
+  if(y<.21||y>.84||c.lakeEdge(x,z)>6)continue
+  dressPoint(a,b,0,x,z,y,c)
+  const rock=128-b[3]
+  if(rock>12&&rock<70)continue
+  const band=rock>=70?bare:soil
+  band[0]++
+  if(undergrowth(c,x,z,y,false,at(i+83,j),at(i,j+47),at(i+4,j+24)))band[1]++
+ }
+ assert.ok(bare[0]>20&&soil[0]>20,JSON.stringify([bare,soil]))
+ assert.ok(soil[1]/soil[0]>bare[1]/bare[0]+.22,JSON.stringify([bare,soil]))
+})
+
+test('the rice bed has tall heads, short rushes and gaps at the same stage of growth',()=>{
+ const chart=loadAtlas(),c=chart.country,z=1503
+ let rice=0,rush=0,open=0
+ for(let x=-27475.5;x<=-27466;x+=.5){
+  const y=chart.height(x,z)
+  if(!undergrowth(c,x,z,y,false,.2,.5,.5))open++
+  else if(herbNames[plant.kind]==='wild rice'&&plant.high+y>.9)rice++
+  else if(herbNames[plant.kind]==='bulrush'&&plant.high+y<.7)rush++
+ }
+ assert.ok(rice>=4&&rush>=4&&open>=2)
 })
 
 test('the grain and its furrows end inland of the Veuve River',()=>{

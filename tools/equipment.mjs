@@ -25,7 +25,13 @@ try{
   // Once over to call for every picture, then again when they have come.
   for(const pass of [0,1]){if(pass)await new Promise(r=>setTimeout(r,7000));for(const kind of keys){
    const canvas=stage.attach(document.body,kind==='steel'?'sword':kind==='oak'?'axe':kind,{steel:kind==='steel',axe:kind==='oak'},{look:{sex:'m'}})
-   stage.render(.28)
+   // WebGPU finishes its readback asynchronously. The previous item
+   // may still be on the canvas until the new picture is delivered.
+   if(pass)await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('Missing picture for '+kind)),8000)
+    stage.render(.28,image=>{clearTimeout(timer);if(image)resolve();else reject(Error('Could not render '+kind))})
+   })
+   else{canvas.remove();continue}
    g.clearRect(0,0,size,size)
    g.imageSmoothingQuality='high'
    g.filter='brightness(1.12) saturate(1.08)'

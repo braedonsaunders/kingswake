@@ -177,7 +177,7 @@ ws.on('connection',c=>{
     // dropped before we noticed. The newest one is where they are now.
     for(const x of [...room.clients])if(x.key===key){send(x,{type:'moved'});x.why='opened again';leave(x,true);x.close(1000)}
     if(room.clients.size+joining.size>=6)throw Error('The server is full. Six people are playing already.')
-    const previous=world.people[key]&&{...world.people[key]}
+    const previous=world.people[key]&&{...world.people[key]},place=world.returning.get(previous?.id)
     const player=world.add(key,name)
     // Reserve the berth but keep the player out of fights and snapshots
     // until the save is durable. A second tab waits for this one.
@@ -187,12 +187,13 @@ ws.on('connection',c=>{
     const ok=await saved
     joining.delete(key)
     if(!ok){
-     world.remove(player)
+     world.remove(player,!!place)
+     if(place)world.returning.set(player.id,place)
      if(previous)world.people[key]=previous
      else{delete world.people[key];if(world.w.serial===player.id)world.w.serial--}
      throw Error('Unable to save the game. Try again shortly.')
     }
-    if(c.readyState!==1||ending){world.remove(player);return}
+    if(c.readyState!==1||ending){world.remove(player,true);return}
     world.active.set(player.id,player);c.joining=false
     const news=homecoming(world,player);farewell(world,player)
     c.key=key;c.room=room;c.p=player
@@ -202,7 +203,8 @@ ws.on('connection',c=>{
     c.ground=room.watch()
     room.clients.add(c)
     send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
-    room.broadcast({type:'notice',text:name+' came ashore'})
+    const aboard=player.travel?.aboard||!player.travel&&player.ship?.active
+    room.broadcast({type:'notice',text:name+(aboard?' returned aboard '+player.ship.name:' came ashore')})
    }else if(!elsewhere(c,a)){
     c.room.world.action(c.p,a)
    }
@@ -222,7 +224,7 @@ ws.on('connection',c=>{
 function leave(c,back=false){
  if(!c.room)return
  c.room=null
- room.world.safe('leave',()=>room.world.remove(c.p));room.world.active.delete(c.p.id);room.clients.delete(c)
+ room.world.safe('leave',()=>room.world.remove(c.p,true));room.world.active.delete(c.p.id);room.clients.delete(c)
  if(back)return
  room.broadcast({type:'notice',text:c.p.name+' departed'})
  room.save()

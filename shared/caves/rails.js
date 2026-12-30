@@ -65,6 +65,13 @@ export function cartPose(c,rail,st){
  }
 }
 
+// The flared lip is 1.24 by 2.26 m. Allow a shoulder beside it, even on a bend.
+export function cartDepth(pose,x,y,z){
+ if(Math.abs(y-pose.y)>1.35)return -1
+ const dx=x-pose.x,dz=z-pose.z,len=hypot(pose.tx,pose.tz)||1
+ return min(.86-Math.abs(dx*pose.tz-dz*pose.tx)/len,1.37-Math.abs(dx*pose.tx+dz*pose.tz)/len)
+}
+
 export function liftLevels(lift){
  const list=[lift.y0,...(lift.stops||[]),lift.y1]
  return [...new Set(list)].sort((a,b)=>a-b)

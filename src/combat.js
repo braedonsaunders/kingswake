@@ -1,3 +1,4 @@
+import {hitPerson} from './humanImpact.js'
 import {activeBell,drawBell} from './bell.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {barrel,obstacle,shotResult} from '../shared/cover.js'
@@ -10,6 +11,8 @@ import {attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
 import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {guns,isGun,rounds,spare} from '../shared/arms.js'
+import {edgeContact} from './edgeFeel.js'
+import {kicks} from './gunPlay.js'
 import {gunEffects} from './gunEffects.js'
 import * as T from 'three'
 import {makeCamp} from './camps.js'
@@ -93,7 +96,12 @@ function foley(game) {
       source.start(now);source.stop(now+duration+.01)
       source.onended=()=>{source.disconnect();node.disconnect();env.disconnect()}
     }
-    if(m.kind==='arrow'){
+    if(m.wound?.ball){
+      // The crack of a seam above the report. No pitch cue or echo.
+      const k=m.wound.ball
+      pulse(2600+1100*k,810,.052,.23+.16*k,true)
+      if(m.wound.hard)pulse(640,130,.088,.22+.24*k,true)
+    }else if(m.kind==='arrow'){
       pulse(310,124,.14,.19);pulse(1200,4360,.166,.21,true)
     }else if(['parry','block','break','deflect','riposte'].includes(m.kind)){
       const pitch=m.kind==='parry'?1.19:.86
@@ -132,7 +140,7 @@ function course(game,m){
 function fallen(game){
  let slow=-9
  return {event(m){
-  if(!m.fatal||game.reduceCombat||m.id!==game.p.id)return
+  if(!m.fatal||m.gun||game.reduceCombat||m.id!==game.p.id)return
   const e=game.w.enemies.find(o=>o.id===m.enemy)
   if(e?.group&&!game.w.enemies.some(o=>o!==e&&o.hp>0&&o.group===e.group))slow=game.clock
  },slow:()=>game.clock-slow}
@@ -270,6 +278,21 @@ function effects(scene,game) {
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x,.4,way.z],[.67,.42,.2],.2,.28,{alpha:.45,grow:1.6})
       }else if(blow?.clash){
         shower(origin,way,heavy?38:24,heavy?7:5.4);flash(origin,heavy?1.25:.8)
+      }else if(m.wound?.ball){
+        // Fibres kick out towards the eye. A few darker flecks carry
+        // through the coat in the direction the ball was travelling.
+        const k=m.wound.ball,r=min(1.54,1+distance(game.p,origin)*.009)
+        const speed=1.1+2*k,at=origin.addScaledVector(V(way.x,0,way.z),-.07)
+        for(let i=-1;i<=1;i++){
+          const across=i*speed*.55
+          puff(SMOKE,at.x,at.y,at.z,[-way.x+way.z*across,.44+rnd(),-way.z-way.x*across],
+            i?[.47,.36,.25]:[.8,.73,.58],(.063+.071*k)*r,.14+.07*k,{alpha:i?.24:.42,grow:1.48,drag:5})
+        }
+        for(let i=0;i<3+5*k&&drops.length<86;i++){
+          const v=V(rnd()*3-way.x,.32+Math.random(),rnd()*3-way.z).multiplyScalar(.7+k)
+          drops.push({p:at.clone(),v,life:.17+.08*Math.random(),size:.009*r,aspect:2,flat:.32,tint:i%2?0x594333:0xbeac8c})
+        }
+        if(m.wound.hard)bleed(at,way,Math.round(2+3*k),speed*.68)
       }else{
         if(!blow?.blunt)bleed(origin,way,m.fatal?20:heavy?15:9,heavy?3.4:2.6)
         if(foe&&mailed.test(foe.kind||''))shower(origin,way,heavy?16:9,4.6)
@@ -371,7 +394,8 @@ function effects(scene,game) {
     n=0
     for(const p of dust){
       if((p.age+=dt)>=p.time)continue
-      const k=Math.exp(-dt*p.drag);p.vx*=k;p.vy*=k;p.vz*=k
+      const k=Math.exp(-dt*p.drag)
+      p.vx=p.vx*k+(p.wx||0)*(1-k);p.vz=p.vz*k+(p.wz||0)*(1-k);p.vy*=k
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
       dust[n++]=p
     }
@@ -425,7 +449,7 @@ function wounded(scene,w,p,near){
   const c=keys.get(id)
   if(!c)return
   const e=m.elements,x=e[12],z=e[14]
-  if(Math.hypot(p.x-x,p.z-z)<18)near.push({id,x,y:e[13],z,hp:c.hp,full:c.full||70,name:c.name||'',civilian:true})
+  if(Math.hypot(p.x-x,p.z-z)<18)near.push({id,x,y:e[13],z,hp:c.hp,full:c.full||57,name:c.name||'',civilian:true})
   keys.delete(id)
  }
  scene.traverseVisible(o=>{
@@ -565,7 +589,8 @@ function combatHUD(game,scene) {
       const alarm=w.encounters?.[e.group]
       const runner=alarm?.runner===e.id&&!alarm.rang&&!alarm.silent&&alarm.hunt>t
       const label=runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name
-      text((label||'')+(e.hp<maxHP?'  '+e.hp+' / '+maxHP:''),x,y-7,runner?hazard:ivory,15)
+      // Leave the names over the watch and their opponent's captain.
+      if(e.boss||!e.group?.startsWith?.('raid:'))text((label||'')+(e.hp<maxHP?'  '+e.hp+' / '+maxHP:''),x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)
@@ -755,12 +780,12 @@ export function makeCombat(scene,game) {
       who.struck(x/l,z/l,blow.power,m.kind==='parry'?.12:.05)
     }else if(m.kind!=='crack'){
       const way=course(game,m)
-      who.struck(way.x,way.z,m.wound?.hard?1.38:blow.power,m.wound?0:blow.stop)
+      who.struck(way.x,way.z,m.wound?.hard?1.38:blow.power,m.wound?0:blow.stop,m.wound)
     }
   }
   // Where one's own barrel ends, as it stands on the screen, out in the world.
-  let lastCamera,drawn
-  if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k)
+  let lastCamera,drawn,drawnActor
+  if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k,drawnActor)
   const reach={pistol:.8,scatter:1.15,repeater:1.2,rifle:1.35,musket:1.45}
   function muzzle(camera,k){
     const at=game.gun?.tip
@@ -793,10 +818,11 @@ export function makeCombat(scene,game) {
     }
     const local=m.id===game.p.id,told=local&&!m.early&&own.shown(m)||null
     if(told)m={...m,told}
-    if(!game.reduceCombat&&!told)answer(m)
+    if(!told&&m.wound?.ball&&!game.actorOf?.(m.enemy)&&!game.w.justice?.guards?.some(e=>e.id===m.enemy))hitPerson(scene,m,game.w.time,game.w.traffic)
+    else if(!game.reduceCombat&&!told)answer(m)
     bodies.event(m)
     const voiced=game.sound?.clash?.(m)
-    if(!voiced&&!told)ring(m)
+    if(!told&&(!voiced||local&&m.wound?.ball))ring(m)
     const play=(k,v)=>voiced||game.sound?.play(k,v)
     if(m.kind==='dodge'||m.kind==='bash'){
       if(local){
@@ -825,17 +851,20 @@ export function makeCombat(scene,game) {
         const strength=m.kind==='hurt'||m.kind==='parry'||m.kind==='heavy'?1:m.kind==='pierce'||m.kind==='head'?.18:.64
         const direction=m.from?atan2(m.from.x-game.p.x,game.p.z-m.from.z):null
         const blow=blows[m.kind]
-        if(!game.reduceCombat&&blow&&!told)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
+        const weapon=!m.gun&&game.swing?game.p.tool:null,edge=edgeContact(weapon,m.kind)
+        const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop*(m.kind==='heavy'?1.24:m.kind==='deflect'?.64:1):blow?.stop||.04
+        // Wounds already sends the blade's stop to the controller.
+        if(!game.reduceCombat&&blow&&!told&&!edge)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
         if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
         if(m.kind==='crack')game.replyUntil=0
         const c=game.cut
         if(c&&!c.hit&&!c.cancel&&game.p.tool==='sword'&&game.swing&&['cut','heavy','counter','break','deflect'].includes(m.kind)){
-          c.hit=game.clock;c.stop=game.reduceCombat?0:blow?.stop||.04;c.turned=m.kind==='deflect'
+          c.hit=game.clock;c.stop=stop;c.turned=m.kind==='deflect'
           if(!c.turned&&m.n&&m.kind!=='break')c.blood=true
         }
         // Shown when it was fired. A kill, or a head nobody saw, is marked again.
         if(told&&game.feedback?.shot===told)game.feedback={...game.feedback,kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,stop:0,mark:m.fatal||m.head&&!told.head?game.clock:game.feedback.mark}
-        else game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop:game.reduceCombat||m.kind==='hurt'?0:blow?.stop||.04,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
+        else game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop,weapon:edge?weapon:null,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
         if(m.n&&m.kind!=='hurt'&&m.kind!=='crack'){
           tally.push({n:m.n,at:{x:m.at.x,y:m.at.y+.35,z:m.at.z},big:blow?.power>1.4||m.fatal||m.head,fatal:m.fatal,time:game.clock,lean:Math.random()-.5})
           if(tally.length>8)tally.shift()
@@ -859,14 +888,14 @@ export function makeCombat(scene,game) {
       }
     }
     if(heard.size>128)for(const [id,end] of heard)if(now>end)heard.delete(id)
-    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.time
+    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.time;drawnActor=game.actorTime
     gun?.update(dt)
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing
     const aiming=aim&&(p.tool==='bow'||armed)&&game.mode==='play'
     held=aiming?min(1,held+dt/(isGun(p.tool)?.32:focusTime)):0
     game.drawWeight=damp(game.drawWeight||0,smoothstep(held,0,.87),17,dt)
-    zoom=damp(zoom,aiming?1:0,armed?guns[p.tool].scope?11:16:12,dt)
+    zoom=damp(zoom,aiming?1:0,armed?kicks[p.tool].aim:12,dt)
     // Through the telescope one sees four times as far. The gun itself is out of sight then.
     const glass=armed&&guns[p.tool].scope&&game.mode==='play'
     if(gun)gun.scoped=glass?zoom:0
