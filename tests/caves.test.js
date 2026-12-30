@@ -335,6 +335,8 @@ test('West Bay guards can pass the cart on either leg and it stops for foot traf
  tickCaves({w:{time:1,province:w},active:new Map()})
  assert.equal(rec.s,2)
  assert.equal(rec.v,0)
+ const saved=caveSafeSpot(null,{...pose.seats[0],cave:c.id,cart:{id:rail.id}},w)
+ assert.ok(saved.cave===c.id&&!saved.cart&&cartDepth(pose,saved.x,saved.y,saved.z)<=0)
  const p={x:pose.x,y:pose.y,z:pose.z-1.5}
  assert.equal(caveStep(p,p.x,p.z+.25,hollow(p.x,p.y,p.z+.25),w),false)
 })

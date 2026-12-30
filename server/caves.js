@@ -1,5 +1,5 @@
 import {caves,caveById} from '../shared/caves/index.js'
-import {hollow,caveStep,caveDoorSolid} from '../shared/caves/ground.js'
+import {hollow,caveStep,caveDoorSolid,besideCart} from '../shared/caves/ground.js'
 import {railCurve,cartPose,cartDepth,liftLevels,liftY} from '../shared/caves/rails.js'
 import {armCaptain,heavy} from '../shared/heavy.js'
 import {fighters} from '../shared/combat.js'
@@ -46,20 +46,8 @@ function dismountCart(world,p,c,rail,st){
   if(!rec.riders[0]){rec.fwd=0;rec.brake=true}
  }
  if(q){
-  const pose=cartPose(c,rail,st)
-  // Step cleanly beside or behind the cart onto solid mine floor.
-  const opts=[[pose.tz,-pose.tx],[-pose.tz,pose.tx],[-pose.tx*1.45,-pose.tz*1.45],[pose.tx*1.45,pose.tz*1.45]]
-  for(const [ox,oz] of opts){
-   const tx=pose.x+ox*1.15,tz=pose.z+oz*1.15
-   const s=hollow(tx,pose.y+.4,tz,1.0)
-   if(s){
-    const probe={...q,x:pose.x,y:pose.y+.1,z:pose.z,cart:null}
-    if(caveStep(probe,tx,tz,s,world.w.province)){
-     Object.assign(q,{x:probe.x,y:probe.y,z:probe.z,cave:c.id,cart:null,swim:false,pool:0,depth:0})
-     return
-    }
-   }
-  }
+  const spot=besideCart(q,cartPose(c,rail,st),world.w.province)
+  if(spot)Object.assign(q,spot)
   q.cart=null
  }
 }
