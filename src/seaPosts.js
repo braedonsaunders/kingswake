@@ -167,8 +167,10 @@ function jail(b,open){
    w.box('oak',tar,x,3.28,-.57,2.54,1.34,1.54)
    w.panel('fire',0x613917,x,1.03,-1.12,1.37,1.13)
    for(const j of [-1,0,1])w.box('plain',iron,x+j*.39,1,-1.09,.08,1.22,.05)
-   if(!open)for(let j=-4;j<=4;j++)w.round('plain',iron,x+j*.23,.53,.21,.056,3.25)
-   w.box('brass',brass,x,1.63,.19,2.35,.09,.09)
+   if(!open){
+    for(let j=-4;j<=4;j++)w.round('plain',iron,x+j*.23,0,.21,.056,3.42)
+    for(const y of [.06,1.63,3.23])w.box('brass',y===1.63?brass:iron,x,y,.19,2.35,.1,.14)
+   }
   }
   for(const z of [-10,10]){
    b.box('oak',0x37405b,0,6.64,z,4.6,3.55,4)
