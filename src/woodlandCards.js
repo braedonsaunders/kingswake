@@ -38,17 +38,20 @@ export function cards(stage,capacity){
   const local=p=>lane.lessThan(batch.y).select(matrix?p.sub(matrix.element(3).xyz).div(matrix.element(0).x):p,vec3(0))
   return {stem,spray,local}
  }
+ function warm(geometry,material){
+  const key=geometry.attributes.position
+  if(!templates.has(key))templates.set(key,patch(geometry))
+  stage.warm(templates.get(key),material,{kind:'moves'})
+ }
  function add(mesh){
   const {geometry:g,material}=mesh,{attributes:a,boundingSphere:s}=g
   const root=a.stem||a.stand,detail=a.spray||a.portrait
-  const key=material.id+'/'+a.position.count
-  if(!templates.has(key))templates.set(key,patch(g))
-  const shape=templates.get(key),n=Math.ceil(root.count/size),first=slots.take(n)
+  const shape=templates.get(a.position),n=Math.ceil(root.count/size),first=slots.take(n)
   let levels
   if(mesh.boughs){
    const {geometry:g,material:m}=mesh.boughs
-   if(!templates.has(m.id))templates.set(m.id,patch(g))
-   levels=[{object:[{geometry:shape,material},{geometry:templates.get(m.id),material:m}]}]
+   const branches=templates.get(g.attributes.position)
+   levels=[{object:[{geometry:shape,material},{geometry:branches,material:m}]}]
   }
   const matrices=new Float32Array(n*16),stem=new Float32Array(n*4)
   const pose=new T.Matrix4().makeScale(s.radius,s.radius,s.radius).setPosition(s.center)
@@ -124,5 +127,5 @@ export function cards(stage,capacity){
    g.instanceCount=n
   }
  }
- return {read,add,shadows,dispose(){buffer.dispose()}}
+ return {read,warm,add,shadows,dispose(){buffer.dispose()}}
 }

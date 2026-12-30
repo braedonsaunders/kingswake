@@ -520,6 +520,10 @@ export function lakeMaterial(u,quality,cast){
    // a steep shore there is no beach to break on.
    const froth=sub(1,smoothstep(0,.159,tide)).mul(smoothstep(-.5,-.12,tide)).toVar()
    froth.addAssign(mul(.65,sub(1,smoothstep(0,.068,abs(tide.sub(.215))))))
+   // A steep wave leaves a broken wash as it runs back down the beach.
+   const reach=heightAt.mul(.73).clamp(.09,.58)
+   const run=smoothstep(-.09,.035,tide).mul(smoothstep(.04,reach,tide).oneMinus(),smoothstep(.09,.41,heightAt))
+   froth.addAssign(run.mul(eddy.g.mul(.89).add(.28),smoothstep(14,32,r).oneMinus()))
    // A lap against the stones is not seen from across the bay.
    froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(calm.oneMinus()))
    // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
@@ -537,8 +541,9 @@ export function lakeMaterial(u,quality,cast){
    const rows=chop.rows
    const line=turbulence.sample(rows.mul(vec2(3/256,46/256)).sub(vec2(time.mul(3/256),0))).r
    const cluster=smoothstep(.26,.71,gust.r.add(line.sub(.5).mul(.51)))
+   const patch=mix(1,smoothstep(.38,.63,gust.r.add(gust.b.sub(.5).mul(.4))).mul(1.37),smoothstep(65,245,range))
    const wash=chop.foam.mul(1.51).add(breaker.mul(.72),line.sub(.5).mul(.72))
-   const white=wash.mul(cluster.mul(.94).add(.48),seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).toVar()
+   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).toVar()
    const net=foamMap.sample(rows.mul(vec2(78/256,151/256)).sub(vec2(time.mul(10/256),0))).rgb.toVar()
    const thickness=white.saturate()
    const web=mix(max(net.r.mul(.83),net.g),max(net.b,net.r.mul(.72)),thickness)
@@ -569,7 +574,7 @@ export function lakeMaterial(u,quality,cast){
    // Creeks and river mouths are not in the soundings at all. Their bed is
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
-   alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(storm.mul(.74)).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
+   alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(storm.mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
    result.assign(vec4(colour,alpha))
   })
   return result

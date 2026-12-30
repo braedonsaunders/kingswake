@@ -113,7 +113,7 @@ export async function province(renderer,chart,g,api){
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
  // Keep Three's light count fixed before late.prepare so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
- const forests=woodland(scene,chart,quality,renderer),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
+ const forests=woodland(scene,chart,quality,renderer,sea.uniforms),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)

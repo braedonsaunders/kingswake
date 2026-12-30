@@ -128,10 +128,11 @@ export function sunShadow(renderer,key,options){
   schedule.enabled=false
   try{
    const shadows=scenes.get(scene)
-   if(shadows)lampScene(scene)?.draw(renderer,camera.position)
    if(enabled&&shadows?.key.castShadow&&camera!==shadows.key.shadow.camera&&camera!==shadows.wide.shadow.camera){
     shadows.draw(scene,camera,schedule.needsUpdate)
     schedule.needsUpdate=false
+    // A nested sun pass would move the lamp cache to the sun and back.
+    lampScene(scene)?.draw(renderer,camera.position,shadows)
    }
    return draw.call(this,scene,camera,...rest)
   }finally{schedule.enabled=enabled}
