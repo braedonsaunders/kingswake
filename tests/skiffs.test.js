@@ -216,3 +216,12 @@ test('forty crews share the survey over two seconds even if they all set out tog
   assert.equal(Object.values(skiffs).filter(s=>s.sea>0).length,2*(i+1))
  }
 })
+
+test('the seaward end of a pier takes a head sea while the inside slip stays quiet',()=>{
+ const pier=[{x:0,z:0,dx:100,dz:0,inv:.0001}],land={fast:()=>-8}
+ assert.ok(underBank(land,pier,15,0,-1,0)<.1)
+ assert.ok(underBank(land,pier,56,0,-1,0)>.8)
+ assert.ok(underBank(land,pier,56,0,1,0)<.1)
+ assert.ok(underBank(land,pier,56,7,0,-1)>.8)
+ assert.ok(underBank(land,pier,56,-7,0,-1)<.1)
+})
