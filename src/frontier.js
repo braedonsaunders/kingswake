@@ -1,5 +1,6 @@
 import { blaze, burning } from './flames.js';
-import * as T from 'three';
+import * as T from 'three/webgpu'
+import {Fn,vec3,attribute,reference,uniform,varying,diffuseColor,positionPrevious,positionGeometry} from 'three/tsl'
 import { skin } from './surfaces.js';
 import { has, high, piece } from './props.js';
 const real = typeof document !== 'undefined';
@@ -79,7 +80,32 @@ function stoneTexture(blocks) {
 // Local light is baked into a single scalar per vertex. A shared flicker
 // animates coals, wicks and reflected light without adding per-house lights
 // to the whole lake (including its reflection and blueprint passes).
-const clock = { value: 0 };
+const clock=uniform(new T.Vector2()).onFrameUpdate((frame,node)=>{
+ const t=performance.now()*.001%3600
+ return node.value.set(t,node.value.x||t)
+})
+function warmth(type){
+ const heat=attribute('warmth','float'),wind=attribute('wind','float')
+ const t=clock.x,flame=type==='fire',cloth=type==='cloth'
+ const fire=varying(heat.mul(t.mul(8).sin().mul(.068).add(1,t.mul(14.1).sin().mul(.048),t.mul(19.5).sin().mul(.032))))
+ function bend(p,time){
+  if(cloth){
+   const sway=time.mul(4.15).sub(wind.mul(8)).add(p.y.mul(.25))
+   return p.add(vec3(0,sway.mul(.815).cos().mul(.044),sway.sin().mul(.157)).mul(wind))
+  }
+  const phase=time.mul(11).add(p.x.mul(17),p.z.mul(13))
+  return p.add(vec3(phase.mul(.68).sin().mul(.104),phase.sin().mul(.189).add(time.mul(16).cos().mul(.056)),phase.mul(.91).cos().mul(.073)).mul(heat))
+ }
+ return {
+  key:flame?'frontier fire':cloth?'frontier cloth':'frontier',
+  place:cloth||flame?({position})=>Fn(builder=>{
+   if(builder.needsPreviousData())positionPrevious.assign(bend(positionGeometry,clock.y))
+   return bend(position,clock.x)
+  })():null,
+  output:({colour})=>flame?colour.mul(fire.add(2.1),reference('value','float',lamplit).mul(.88).add(.12)):
+   colour.add(diffuseColor.rgb.mul(vec3(1,.363,.089),fire))
+ }
+}
 let plasterMap;
 const materials = new Map();
 function finishMaterial(type) {
@@ -116,36 +142,7 @@ function finishMaterial(type) {
     m.bumpScale = type === 'ashlar' ? .028 : .006;
   }
   m.name = 'Frontier ' + type;
-  m.onBeforeRender = () => { clock.value = performance.now() * .001 % 3600; };
-  // The oak pass has a separate response curve, even when its other
-  // material flags happen to match those of the stone and slate batches.
-  const baseCompile = m.onBeforeCompile;
-  m.customProgramCacheKey = () => 'frontier-' + type;
-  m.onBeforeCompile = shader => {
-    baseCompile.call(m,shader);
-    shader.uniforms.emberTime = clock;
-    if (emissive) shader.uniforms.lamplit = lamplit;
-    const pennant = type === 'cloth';
-    shader.vertexShader = (pennant ? 'attribute float wind;' : '') +
-      'attribute float warmth; uniform float emberTime; varying float vFire;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', `
-        #include <begin_vertex>
-        float t = emberTime;
-        vFire = warmth * (1.0 + .068*sin(t*8.0) + .048*sin(t*14.1) + .032*sin(t*19.5));
-        ${pennant ? `float sway = t*4.15 - wind*8.0 + position.y*.25;
-        transformed.z += wind*.157*sin(sway);
-        transformed.y += wind*.044*cos(sway*.815);` : ''}
-        ${emissive ? `float phase = t*11.0 + position.x*17.0 + position.z*13.0;
-        transformed.y += warmth*(.189*sin(phase) + .056*cos(t*16.));
-        transformed.x += warmth*.104*sin(phase*.68);
-        transformed.z += warmth*.073*cos(phase*.91);` : ''}
-      `);
-    shader.fragmentShader = (emissive ? 'uniform float lamplit;' : '') + 'varying float vFire;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
-      ${emissive ? 'outgoingLight *= (2.1 + vFire) * (.12 + .88*lamplit);' :
-        'outgoingLight += diffuseColor.rgb * vec3(1., .363, .089) * vFire;'}
-      #include <opaque_fragment>
-    `);
-  };
+  m.kw=warmth(type)
   materials.set(type, m);
   return m;
 }
@@ -162,10 +159,8 @@ class HomeMesh extends T.Mesh {
     const distance = d2/(camera.zoom*camera.zoom*scale*scale);
     geometry.drawRange.count = distance>52**2 ? far : distance>23**2 ? middle : Infinity;
   }
-  onBeforeRender(renderer,scene,camera,geometry) { this.select(camera,geometry); }
+  onBeforeRender(renderer,scene,camera,geometry) { this.select(camera.sunEye||camera,geometry); }
   onAfterRender() { this.geometry.drawRange.count=Infinity; }
-  onBeforeShadow(renderer,object,camera,shadowCamera,geometry) { this.select(camera,geometry); }
-  onAfterShadow() { this.geometry.drawRange.count=Infinity; }
 }
 
 const unit = new T.BoxGeometry(), axisY = new T.Vector3(0,1,0);
