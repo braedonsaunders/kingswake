@@ -14,7 +14,7 @@ const add=(group,op,key,name,art,options={})=>{
  testingItems.set(id,{id,group,op,key,name,art,...options})
 }
 for(const [k,m] of Object.entries(machines))add('Vehicles','vehicle',k,m.name,k,{hint:k==='plane'?'On clear water':'On clear ground'})
-add('Ammunition','goods','ammo','Ammo','shot',{stack:true,hint:'One round per shot for any gun'})
+add('Ammunition','goods','ammo','Ammo','ammo',{stack:true,hint:'One round per shot for any gun'})
 for(const k of equipmentKeys){
  if(isArmour(k))continue
  const gun=isGun(k),graded=gun||isWeapon(k)
