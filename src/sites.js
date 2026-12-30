@@ -6,8 +6,7 @@ import {Mason,pigments} from './portsMason.js'
 import {glazing} from './glazing.js'
 import {atmosphere} from './portsAir.js'
 import {distant} from './land.js'
-import {distantSettle} from './settle/index.js'
-import {builders} from './wonders.js'
+import {buildersFor} from './wonders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
@@ -36,13 +35,13 @@ export function makeSites(scene,chart,g,quality,renderer){
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
  const freeze=g=>{g.updateWorldMatrix(true,true);g.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
- function* raise(s,entry){
+ function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
   const ground=(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
   const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
-  entry.moves=yield* builders[s.build||s.id](kit)
+  entry.moves=yield* build(kit)
   yield
   const walls=b.finish(palette)
   root.add(walls)
@@ -91,25 +90,26 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(lines.length)g.sound?.prefetchNearby?.({lines})
    }
    let entry=live.get(s)
+   const name=s.build||s.id,builders=!entry&&d<far+200?buildersFor(name):null
    if(d>far){
     if(entry){entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
     continue
    }
    if(!entry){
-    if(!first&&performance.now()-start>=1.6)continue
+    if(!builders||!first&&performance.now()-start>=1.6)continue
     const root=new T.Group()
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0;root.updateMatrix();root.matrixAutoUpdate=false
     scene.add(root);root.updateMatrixWorld(true)
     entry={root,lights:[]};live.set(s,entry)
     if(s.land?.big||s.settle){
      const m=new Mason()
-     if(s.settle)distantSettle(m,s);else distant(m,s)
+     if(s.settle)builders.distantSettle(m,s);else distant(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);freeze(entry.far)
      if(stage&&s.settle)entry.outside=batch(entry.far)
     }
-    entry.job=raise(s,entry)
+    entry.job=raise(s,entry,builders[name])
    }
    entry.root.visible=true
    const nearR=s.settle?s.r+75:72

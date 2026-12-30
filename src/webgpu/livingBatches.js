@@ -18,20 +18,21 @@ function present(o,scene){
  return false
 }
 const place=()=>{
- positionPrevious.assign(attribute('atLast','vec3'))
+ positionPrevious.assign(attribute('atNow','vec3').add(attribute('motion','vec4').xyz))
  return attribute('atNow','vec3')
 }
-function materialFor(o){
+function materialFor(o,store){
  const source=o.material,{mode,head}=o.living
  // A figure's userData includes the tailor's meshes, which must not be cloned.
  const m=new source.constructor().copy(Object.assign(Object.create(source),{userData:{}}))
  m.defines={...source.defines}
  let kw=source.kw
  if(head){
-  const id=int(attribute('who','vec3').x.add(.5)),d=attribute('dyeing','vec4')
+  const row=store.row(),id=int(row(19).x.add(.5)),d=row(18)
   kw=complexion({face:{value:head.sheet}},{p:varying(positionGeometry),part:attribute('part','vec4'),uv:uv(),
    hair:varying(uniformArray(head.manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))})
  }
+ if(mode===0)kw=source.userData.posedCloth(store.row())
  if(mode===2||mode===3)m.vertexColors=true
  m.kw={...kw,key:'posed '+(kw?.key||'plain'),place}
  return m
@@ -53,7 +54,7 @@ export function livingBatches(scene,renderer,book){
   const key=mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
   let b=batches.get(key)
   if(!b){
-   const mesh=new Mesh(store.geometry(),materialFor(o))
+   const mesh=new Mesh(store.geometry(),materialFor(o,store))
    mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
    mesh.crowdType=type;mesh.name='Posed · '+type;mesh.receiveShadow=true;mesh.castShadow=true
    root.add(mesh)
@@ -195,7 +196,7 @@ export function livingBatches(scene,renderer,book){
    }
    b.last=at
   }
-  store.skin(count,joints,work)
+  store.skin(count,joints,work,points,indices)
  }
  function release(b){
   const {geometry,material}=b.mesh
