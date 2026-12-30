@@ -4,6 +4,7 @@ import {strips,tube} from './woodlandTrees.js'
 import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
 import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
+import {bankStone} from './webgpu/landGround.js'
 import {weathered} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
 import {skin,scale} from './surfaces.js'
@@ -203,7 +204,9 @@ export function forestFeatures(stage,chart,quality,stone){
  const roots=group('Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,true)
  // The same stone as every other boulder, which grows moss wherever rain can lie.
  const boulders=group('Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,true)
- const beds=breaks.map((_,k)=>group('Granite ledges '+k,ledgeGeometry(k),stone,quality==='low'?90:300,true))
+ const granite=bankStone()
+ snowOn(granite,false,'stone')
+ const beds=breaks.map((_,k)=>group('Granite ledges '+k,ledgeGeometry(k),granite,quality==='low'?90:300,true))
  const stumps=group('Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,true)
  const snapped=group('Broken stumps',brokenStump(),bark,96,true)
 
@@ -390,7 +393,7 @@ export function forestFeatures(stage,chart,quality,stone){
    if(excluded&&excluded(t))return
    const c=cos(t.ang),s=sin(t.ang)
    plate.set(c*t.sx,0,s*t.sz,t.x,t.dip*t.sx,t.sy,0,t.y,-s*t.sx,0,c*t.sz,t.z,0,0,0,1)
-   beds[t.variant](plate,1.32,1.29,1.38)
+   beds[t.variant](plate)
   })
   end()
   if(cache.size>360){
