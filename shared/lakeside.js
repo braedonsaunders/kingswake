@@ -34,9 +34,13 @@ export const strokeLow=e=>e.lo??e.y-e.r
 export const strokeHigh=e=>e.hi??e.y+e.r
 // Beyond this from its rim a stroke no longer counts.
 export const HALO=1.35
+// Floors need the full column. A point query only needs the strokes
+// in its eight metres of rock, in the original order, with a halo.
+export const bandHeight=8
+const layer=(key,i)=>key+i*4294967296
 const patch=(x,z)=>Math.floor(x/2)+Math.floor(z/2)*131072
 export function realmLand(chart,history=[]){
- const map=new Map(),flooded=new Map(),local=new Map()
+ const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
  let version=0
  function apply(e){
   const r=e.r+2
@@ -48,10 +52,14 @@ export function realmLand(chart,history=[]){
    }
   // Once more in squares of 2 m, for whoever asks about a single point: ground
   // that was worked for an hour has hundreds of strokes and a dozen in one place.
-  const s=e.r+HALO
+  const s=e.r+HALO,lo=Math.floor((strokeLow(e)-HALO)/bandHeight),hi=Math.floor((strokeHigh(e)+HALO)/bandHeight)
   for(let i=Math.floor((e.x-s)/2);i<=Math.floor((e.x+s)/2);i++)for(let j=Math.floor((e.z-s)/2);j<=Math.floor((e.z+s)/2);j++){
    const key=i+j*131072,list=local.get(key)
    if(list)list.push(e);else local.set(key,[e])
+   for(let b=lo;b<=hi;b++){
+    const id=layer(key,b),slice=bands.get(id)
+    if(slice)slice.push(e);else bands.set(id,[e])
+   }
   }
   if(strokeLow(e)<=0&&strokeHigh(e)>=0)flooded.clear()
   version++
@@ -102,7 +110,7 @@ export function realmLand(chart,history=[]){
  }
  function density(x,y,z,base=chart.height(x,z)){
   let phi=Math.max(y-base,air(x,y,z))
-  const edits=local.get(patch(x,z))
+  const edits=bands.get(layer(patch(x,z),Math.floor(y/bandHeight)))
   if(edits)for(const e of edits){
    let d=e.hi===undefined?e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2):Math.min(e.r-Math.sqrt((x-e.x)**2+(z-e.z)**2),y-e.lo,e.hi-y)
    if(d< -HALO)continue

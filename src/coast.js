@@ -6,7 +6,7 @@ import * as T from 'three/webgpu'
 import {frontFacing,vec3} from 'three/tsl'
 import {bankGround,bankOrigin} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
-import {square} from '../shared/lakeside.js'
+import {square,bandHeight} from '../shared/lakeside.js'
 import {landTiles} from './webgpu/landTiles.js'
 import {shoreMaterial} from './webgpu/landGround.js'
 
@@ -151,7 +151,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  // diver's camera layer. Only these need individual draws.
  const attach=m=>{
   m.visible=false
-  if(!m.geometry)return
+  if(!m.isObject3D)return
   root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
  }
  const place=m=>{m.updateMatrix();m.matrixWorldAutoUpdate=true;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}
@@ -200,15 +200,15 @@ export function coasts(scene,chart,quality,sky,renderer){
   const stamp=edits&&edits.length*16+(chart.map.has(square(x+16,z))?1:0)+(chart.map.has(square(x-16,z))?2:0)+(chart.map.has(square(x,z-16))?4:0)+(chart.map.has(square(x,z+16))?8:0)
   // Ground that has been dug since. What was there stays in sight until the new
   // shape is ready, and what lies underfoot does not wait for its turn.
-  if(edits&&(!tile||stamp!==tile.revision)){
+  if(edits&&(!tile||stamp!==tile.revision||tile.layer!==layer||tile.below!==below)){
    if(performance.now()>(dist<900?strokes:budget)){
     pending=true;if(dist<14400)urgent=true
     if(!tile?.mesh)return false
    }else{
-    const bank=tile?.bank||bankGround(chart,dug,x,z,origin),mesh=bank.update(edits)
+    const bank=tile?.bank||bankGround(chart,dug,x,z,origin),mesh=bank.update(edits,layer,below)
     if(!tile?.bank&&tile?.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
     if(tile?.bank)place(mesh);else attach(mesh)
-    tile={bank,mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
+    tile={bank,mesh,layer,below,canCast:true,revision:stamp,last:revision};store.set(key,tile)
    }
   }
   if(tile?.job){
@@ -263,7 +263,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  }
  // Parents and their siblings can still be in flight after a landing.
  // Never depend on the surface quadtree for the walls around the eye.
- let below=false,origin=bankOrigin(0,0)
+ let below=false,layer=0,origin=bankOrigin(0,0)
  function banks(x,z,radius){
   const X=Math.floor(x/16)*16,Z=Math.floor(z/16)*16
   for(let r=0;r<=Math.ceil(radius/16);r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
@@ -288,7 +288,8 @@ export function coasts(scene,chart,quality,sky,renderer){
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
   const tx=approach?.x??x,tz=approach?.z??z
   const height=approach?0:Math.max(0,up-chart.fast(x,z)-30)
-  if(mine!==below){pending=true;below=mine}
+  const next=chart.map?.size?Math.floor(up/bandHeight):0
+  if(mine!==below||layer!==next){pending=true;below=mine;layer=next}
   if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(tx-cx)+Math.abs(tz-cz)+Math.abs(height-altitude)+Math.abs(x-eyeX)+Math.abs(z-eyeZ)<7)return
   if(chart.version!==lastVersion)rush=performance.now()+900
   spade=digging
@@ -312,7 +313,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   if(chart.map?.size&&Math.max(Math.abs(cx-origin.x),Math.abs(cz-origin.z))>1152){
    origin=bankOrigin(cx,cz)
    for(const [key,tile] of store)if(tile.bank){
-    root.remove(tile.mesh);tile.mesh.geometry.dispose();store.delete(key)
+    root.remove(tile.mesh);tile.bank.dispose();store.delete(key)
    }
   }
   if(chart.map?.has(square(x,z))&&up<chart.source.height(x,z)+.3){
@@ -326,7 +327,7 @@ export function coasts(scene,chart,quality,sky,renderer){
    for(const mesh of draw)mesh.visible=true
    // A long passage may cross hundreds of banks without a surface refresh.
    for(const [key,tile] of store)if(tile.bank&&tile.last<revision-7){
-    root.remove(tile.mesh);tile.mesh.geometry.dispose();store.delete(key)
+    root.remove(tile.mesh);tile.bank.dispose();store.delete(key)
    }
    return
   }
@@ -375,7 +376,8 @@ export function coasts(scene,chart,quality,sky,renderer){
     if(key.endsWith(':'+span))continue
     // A turn can leave an unfinished branch far behind the new one.
     if(tile.last>=cut&&(!tile.job||tile.last===revision))continue
-    if(tile.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
+    if(tile.bank){root.remove(tile.mesh);tile.bank.dispose()}
+    else if(tile.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
     store.delete(key)
    }
   }
