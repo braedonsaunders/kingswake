@@ -213,9 +213,9 @@ export default [
     give:{oil:1}}
   ],
   people:[
-   {id:'beatrice',name:'Beatrice Cowl',sex:'f',age:54,trade:'dance mistress',nightOnly:true,
+   {id:'beatrice',name:'Beatrice Cowl',sex:'f',age:54,trade:'dance mistress',nightOnly:'clear',arrive:[-15,-9],
     looks:'pressed dark wool skirt, white gloves, hair pinned high with cedar combs',temper:'formal',
-    day:[[6,'shed','keeps floor'],[19,'piano','tunes keys'],[20,[6.8,-1.2],'calls sets'],[23,[6.8,1.6],'calls sets']],
+    day:[[20,[6.8,-1.2],'calls sets'],[23,[6.8,1.6],'calls sets']],
     home:'shed',
     lines:{
      hello:[
@@ -246,9 +246,9 @@ export default [
       'Three summers later somebody rigged the brass chandelier from the four pines. Nobody claimed it, and everybody brings candles.'
      ]
     }},
-   {id:'malcolm',name:'Malcolm Finlay',sex:'m',age:58,trade:'fiddler',nightOnly:true,
+   {id:'malcolm',name:'Malcolm Finlay',sex:'m',age:58,trade:'fiddler',nightOnly:'clear',arrive:[15,-9],
     looks:'rosin dust on his lapel, spectacles mended with wire, polished Sunday boots',temper:'cheerful',
-    day:[[6,'shed','rests'],[19,'coat-bench','rosins bow'],[20,[-6.8,-1.2],'fiddles'],[23,[-6.8,1.6],'fiddles']],
+    day:[[20,[-6.8,-1.2],'fiddles'],[23,[-6.8,1.6],'fiddles']],
     home:'shed',
     lines:{
      hello:[
@@ -348,12 +348,19 @@ export default [
     }}
   ],
   doings:[
-   {id:'shout-cliff',do:'shout',x:0,z:0,label:'Shout at the cliff',
-    words:'Yesterday’s shout comes cleanly off the granite: “HALLOO FROM THE SOUTH RIDGE.”',
-    lines:['Nothing answers. Then, out of the grey rock, comes yesterday’s voice: “HAS ANYBODY SEEN A COW SWIMMING EAST?”'],
-    again:['Your voice goes into the granite and stays there. Amos checks his watch and looks up at the ledge.'],
-    rain:['The rock waits a breath longer in the wet, then hands back a distant piano chord in G.'],
-    flag:'echo-shouted'},
+   {id:'shout-cow',do:'shout',x:-3.2,z:1.2,words:'Has anybody seen a swimming cow?',
+     lines:'Your call climbs the granite and stops dead. Amos checks his watch.',
+     rain:'Wet stone takes the words without a ripple. Come back tomorrow.',
+     flag:'echo-shouted'},
+    {id:'shout-kettle',do:'shout',x:0,z:0,words:'Put the kettle on!',
+     lines:'The cliff keeps every syllable. Amos tilts one ear toward the ledge.',
+     flag:'echo-shouted'},
+    {id:'shout-amory',do:'shout',x:3.2,z:1.2,words:'Mr. Amory is asleep again!',
+     lines:'Nothing answers off the grey wall. A crow lifts off the pine above the lip.',
+     flag:'echo-shouted',heard:'mr-amory'},
+    {id:'shout-waltz',do:'shout',x:1.6,z:3.6,words:'B-flat is still sticking!',
+     lines:'The sheer rock swallows it clean. Return at this hour tomorrow.',
+     flag:'echo-shouted',heard:'pine-ballroom'},
    {id:'mark-slate',do:'sign-on',x:3.4,z:-2.2,y:.85,label:'Chalk your time on the stone',
     needs:'echo-shouted',shut:'Nothing to time yet. Shout at the face first.',
     lines:['You scratch the hour beneath the last line. Amos compares it with his watch and nods.'],
@@ -1019,6 +1026,224 @@ export default [
     label:'Wait beside the reeds',
     lines:['A slow V cuts cleanly across the water, then a flat tail slap breaks the glass and leaves only rings.'],
     again:['Two dark eyes watch from the reed line for ten seconds before slipping under without a sound.']}
+  ]
+ },
+
+ {id:'lending-raft',size:'stop',kind:'Floating library',on:'water',
+  name:'The Lending Raft',x:9000,z:-3500,yaw:0,r:20,
+  waypoints:[[0,0],[110,30],[180,150],[40,190]],period:1800,
+  text:'A plank raft under a red-and-cream awning drifts slowly across the open water, five shelves deep in cloth-bound books.',
+  props:[
+   {id:'raft',type:'sign',custom:'lending-raft',x:0,z:0,a:0}
+  ],
+  doings:[
+   {id:'board',
+    lines:[
+     'Five shelves of dry books smell of cedar and glue. A brass stamp sits beside an open ledger: Due back in fourteen days, wherever the wind has put us.',
+     'You slide out a pocket atlas of the Ottawa Valley. Somebody pressed a dried cedar sprig at page forty-two.',
+     'The awning snaps gently overhead while the raft turns three degrees east. Every shelf has a brass wire to keep the volumes from sliding in a swell.'
+    ],
+    again:'Your previous entry is still crisp in violet ink. The quill waits dry in the brass holder.',
+    rain:'Rain drums steadily on the striped awning. Every book on the oak shelves stays bone dry.',
+    flag:'raft-borrowed'},
+   {id:'stamp-return',do:'return',x:0,z:-1.2,level:0,reach:5,
+    needs:'raft-borrowed',shut:'Row alongside and borrow a volume first. Nobody returns a book they have not taken.',
+    label:'Stamp a returned book in the ledger',
+    lines:['The rubber stamp comes down with a quiet thud: RETURNED AFLOAT. Total volumes returned on the lake: {all}.'],
+    again:['You slide the book cleanly back behind the brass wire and mark the margin.']}
+  ]
+ },
+
+ {id:'mr-amory',size:'stop',kind:'Drifting skiff',on:'water',
+  name:'Mr. Amory, Asleep',x:-2000,z:-4000,yaw:0,r:20,
+  waypoints:[[0,0],[120,-40],[190,90],[50,150]],period:1800,
+  text:'A green skiff drifts with both oars shipped and a straw hat tipped neatly over its passenger’s nose.',
+  props:[
+   {id:'skiff',type:'sign',custom:'sleeper',x:0,z:0,a:0}
+  ],
+  doings:[
+   {id:'tow',
+    lines:'You make the bow painter fast. Mr. Amory shifts an inch, pulls his wool coat up over one ear, and does not open an eye.',
+    finish:'Mrs. Amory steps out onto the landing with a teapot and does not look up from pouring. “Just tie him to the cedar ring, thank you.”',
+    flag:'amory-towed'},
+   {id:'board',
+    lines:'The skiff rocks gently under your knee. Under the straw hat, Mr. Amory breathes slow and even as a church clock.',
+    again:'He turns his shoulder slightly out of the breeze without waking.'},
+   {id:'chalk-oar',do:'sign-on',x:0,z:-1.4,level:0,reach:4.5,
+    needs:'amory-towed',shut:'Tow him back to the mooring first. Leave him loose and he will be off past the Manitous by supper.',
+    label:'Chalk a note on his oar blade',
+    lines:['You chalk the hour and the bearing on the dry ash blade. He has now been brought home {all} times.'],
+    again:['A fresh chalk tally goes beneath the last one. The straw hat rises and falls.']}
+  ]
+ },
+
+ {id:'tide-table',size:'cluster',kind:'Freshwater tide station',on:'island',
+  name:'The Tide Table',x:-9040,z:-8200,yaw:4.71,r:36,
+  sight:[[0,24,14],[0,-16,10]],
+  text:'A narrow white office sits above a painted tide stick in the shallows. A chalkboard lists four daily floods for a freshwater lake.',
+  buildings:[
+   {id:'office',type:'cabin',x:-7.8,z:-7.2,a:.15,name:'Tide Office',paint:0xd9d4c7,seed:111,open:true}
+  ],
+  props:[
+   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
+   {id:'tide-lamp',type:'lantern',x:3.2,z:6.4,a:0},
+   {id:'flag',type:'flag',x:-5.2,z:5.6,a:0,colour:0x2c4d69},
+   {id:'board-table',type:'table',x:5.6,z:-1.5,a:-.25},
+   {id:'bench',type:'bench',x:-4.8,z:2.0,a:.35},
+   {id:'wood',type:'woodpile',x:8.2,z:-5.2,a:1.4},
+   {id:'sign',type:'sign',x:-4.2,z:8.0,a:.1,text:'LAKE NIPISSING TIDES\nHIGH WATER 4:12 PM'}
+  ],
+  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,0,5.6,-1.5,1.2]],
+  finds:[
+   {id:'almanac',x:-7.8,z:-7.2,y:.85,label:'Read the printed tide sheet',
+    text:'Printed on stiff blue card in tidy columns. First flood: 4:12 am, plus one and a quarter inches. Ebb: 10:28 am, minus three-quarters of an inch. Footnote: West wind accounts for ninety-nine percent of variance, ignored for clarity. A copper coin holds the corner down.',
+    give:{gold:1}}
+  ],
+  people:[
+   {id:'beulah',name:'Beulah Baines',sex:'f',age:58,trade:'tide clerk',
+    looks:'high navy collar, brass dividers clipped to her lapel, chalk dust on both cuffs',temper:'stubborn',
+    day:[[6,'jetty','reads gauge'],[10,'board-table','sets tables'],[15,'jetty','times flood'],[19,'tide-lamp','trims lamp'],[22,'office','calculates moon']],
+    home:'office',
+    lines:{
+     hello:[
+      'Watch your boots on the lower rung, the afternoon flood is already coming in. Three quarters of an inch above datum since two o’clock.',
+      'Do not start telling me freshwater lakes have no tide. The moon does not inspect the salt content before pulling.'
+     ],
+     again:[
+      'Right on the half-ebb! Look down at the painted stick beside the pier and tell me that wet ring is only wind.',
+      'Once you have logged a reading at the pier stick, you may move the wooden arrow on my table for the evening sheet.'
+     ],
+     evening:[
+      'Full moon on Thursday means a spring tide of nearly two inches. I have already warned the boatmen to double their stern lines.'
+     ],
+     rain:[
+      'Rain confuses amateurs into thinking the lake rose by itself. I subtract rainfall to the eighth of an inch before entering the true lunar figure.'
+     ],
+     winter:[
+      'Ice only hides the rise from lazy observers. Put your ear to the shore crack at four in the afternoon and hear the moon lift the whole sheet.'
+     ],
+     known:[
+      'Your sighting at the stick matched my pocket tables within a sixteenth. Step up to the board and set the evening arrow.'
+     ],
+     trouble:[
+      'A schoolmaster from North Bay sat on my bench for two hours drawing circles in the sand to prove the water only sloshes in a west gale, and missed the afternoon ebb completely.'
+     ],
+     about:[
+      'My father kept the harbour tables in Halifax for thirty years, and I brought his brass dividers straight west when I married.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'read-gauge',do:'measure',x:0,z:18,label:'Read the painted tide stick',
+    lines:['A gentle ripple laps three quarters of an inch above the red noon mark. A warm west breeze pushes steadily past the island.'],
+    again:['The water stands dead level with the four-o’clock line. Beulah nods briskly from the shore.'],
+    flag:'tide-logged',heard:'singing-bar'},
+   {id:'set-tide-board',do:'turn',x:5.6,z:-1.5,y:.9,
+    needs:'tide-logged',shut:'Read the pier stick first. Beulah refuses to move the tide arrow on guesswork.',
+    label:'Set the wooden tide arrow',
+    lines:['You slide the painted oak arrow onto HIGH WATER. Beulah enters your reading in blue pencil with great satisfaction.'],
+    again:['You shift the arrow smoothly toward the evening ebb. Total tide readings entered: {all}.']}
+  ]
+ },
+
+ {id:'singing-bar',size:'stop',kind:'Singing sandbar',on:'shore',
+  name:'The Bar That Sings',x:-1640,z:4600,yaw:.79,r:34,
+  sight:[[0,24,14],[0,-16,10]],
+  text:'A pale sand spit stretches into the south bay. Three tuned cedar stakes stand along the edge where the west wind hums across the wet sand.',
+  buildings:[
+   {id:'lean',type:'leanto',x:-7.8,z:-6.5,a:.25,name:'Sandbar Shelter',paint:0x6b5c49,seed:121}
+  ],
+  props:[
+   {id:'jetty',type:'jetty',x:0,z:8,to:[0,19],w:1.6},
+   {id:'bar-lamp',type:'lantern',x:3.2,z:5.8,a:0},
+   {id:'flag',type:'flag',x:-4.8,z:5.4,a:0,colour:0xc7a354},
+   {id:'bench',type:'bench',x:-4.5,z:1.5,a:.35},
+   {id:'bar-stones',type:'stones',x:5.2,z:2.5,a:.4},
+   {id:'sign',type:'sign',x:-4.0,z:-7.2,a:.1,text:'THE SINGING BAR\nTOUCH LOW TO HIGH'}
+  ],
+  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,1,-4.5,1.5,1.1]],
+  finds:[
+   {id:'reed-notes',x:-4.5,z:1.5,y:.65,label:'Read the cedar tuning card',
+    text:'Three pencilled staves on birchbark. West stake, low D. Middle stake, A. East stake, high D. Beneath them: Play them in order while the breeze is up and hear the shoal join in. Two sticks of dry cedar kindling lie under the bench.',
+    give:{wood:2}}
+  ],
+  people:[
+   {id:'alvin',name:'Alvin Truelove',sex:'m',age:39,trade:'sandbar listener',
+    looks:'sun-faded linen shirt, bare ankles above rolled wool trousers, cedar whistle on a leather string',temper:'peaceful',
+    day:[[6,'jetty','listens to wind'],[11,'bench','carves reeds'],[16,'bar-stones','tunes stakes'],[19,'bar-lamp','lights shore'],[22,'lean','sleeps']],
+    home:'lean',
+    lines:{
+     hello:[
+      'Sit right down and take your boots off if you feel like it. The wet sand is warm today and the wind is sitting nicely in the west.',
+      'Hear that low hum under the water? When the breeze crosses the shoal at the right angle, the whole point sings like a cellar glass.'
+     ],
+     again:[
+      'Good to see you back down by the spit. The water is clearer this afternoon than it has been all week.',
+      'Try the three cedar stakes from west to east when you have a minute. They match the shoal’s own chord.'
+     ],
+     evening:[
+      'Best hour of the twenty-four right here. When the sun drops behind the west islands, the sandbar keeps humming after the breeze settles.'
+     ],
+     rain:[
+      'Warm summer rain makes the wet sand ring a whole tone lower. Come sit under the bark roof and listen with me.'
+     ],
+     winter:[
+      'Even under January snow the wind across the point makes a clean soft whistle through the dry sedge.'
+     ],
+     known:[
+      'You caught the whole chord cleanly! Walk out to the end of the planks now and hear the bay carry it back.'
+     ],
+     trouble:[
+      'Nothing to complain about at all. The gulls borrowed half my lunch bread yesterday, and they looked hungry enough to need it.'
+     ],
+     about:[
+      'I came out here five summers back to mend a gill net, sat down to hear the wind on the sand, and saw no good reason to pack up.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'stake-low',do:'play',x:-3.2,z:7.2,note:2,order:1,label:'Tap the west cedar stake (low)',
+    lines:['A warm low tone rises off the damp sand and hangs over the shallow water.']},
+   {id:'stake-mid',do:'play',x:0,z:7.2,note:5,order:2,label:'Tap the middle cedar stake',
+    lines:['A clear fifth rings out along the spit, lifting right into the west breeze.']},
+   {id:'stake-high',do:'play',x:3.2,z:7.2,note:7,order:3,label:'Tap the east cedar stake (high)',
+    lines:['The bright upper note carries over the bay.'],
+    finish:'All three notes meet the low hum of the wet sandbar and swell together into one clear chord across the water.',
+    flag:'bar-tuned'},
+   {id:'listen-bar',do:'listen',x:0,z:18,
+    needs:'bar-tuned',shut:'Sound the three cedar stakes in order from west to east first to wake the bar.',
+    label:'Listen at the end of the spit',
+    lines:['Under your boots the whole sandbank hums steady and warm, carrying out toward the open islands.'],
+    night:['Stars double in the calm wash while the shoal holds one long golden note.'],
+    again:['The west breeze strokes the wet sand and answers with the same gentle hum.']}
+  ]
+ },
+
+ {id:'reed-mirror',size:'stop',kind:'Sheltered bay',on:'shore',wild:true,
+  name:'Reed Mirror',x:-10200,z:15200,yaw:0,r:28,
+  sight:[[0,16,14],[0,-12,5]],
+  text:'Wide still water tucked deep in the southwest bush. A single cedar bench faces the open channel.',
+  buildings:[],
+  props:[
+   {id:'seat',type:'bench',x:0,z:4.5,a:0},
+   {id:'shore-rock',type:'stones',x:-4.8,z:3.5,a:.3}
+  ],
+  paths:[[0,-14,0,4.5,1.0]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'sit-mirror',do:'sit',x:0,z:4.5,y:.48,a:0,label:'Sit beside the mirror water',
+    lines:['Every cloud lies upside down on the still bay. Not a single boat wake crosses the channel.'],
+    night:['Pale water holds the whole sky between two dark lines of spruce.'],
+    rain:['Soft silver rings spread across the channel from reed to reed.'],
+    winter:['Flat white ice runs unbroken toward the far pines.'],
+    again:['A single cedar waxwing tilts on a reed stem ten feet from the bench.'],
+    flag:'mirror-sat'},
+   {id:'watch-reeds',do:'listen',x:2.2,z:7.5,
+    needs:'mirror-sat',shut:'Sit on the bench a moment first and let the bank grow quiet.',
+    label:'Watch the reed line',
+    lines:['A painted turtle slides silently off a submerged log and leaves three widening rings.'],
+    again:['Two dragonflies hover blue and still above the shallow gravel.']}
   ]
  }
 
