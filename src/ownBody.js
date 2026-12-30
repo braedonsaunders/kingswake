@@ -10,7 +10,7 @@ import {moving} from './wonders/motion.js'
 function fit(me,p){
  const mesh=me.group.children[0],cut=mesh.userData.cut
  if(!cut)return
- if(me.fitted!==cut)me.cloth=sleeveOf(p)?.kind
+ if(me.fitted!==cut)me.cloth=mesh.fitPlate?null:sleeveOf(p)?.kind
  if(!me.cloth){me.fitted=cut;return}
  const rig=mesh.skeleton
  for(const side of [-1,1]){

@@ -1,3 +1,5 @@
+import {stationHand} from './stationHand.js'
+import {reactFigure} from './reactFigure.js'
 import {wearTownKit} from './kitOutWear.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {companies,factions} from '../shared/factions.js'
@@ -218,7 +220,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   let f=l.folk.get(q.id)
   if(!f){
    const lady=women.has(q.k),r=seeded(q.s||q.id);r()
-   f={who:throng.add({as:q.k,look:q.st?gang(q.id):q.grubb?looksLike:outfit(q.k,r),size:q.kid?small(q.k)*(.94+r()*.12):lady?.95+r()*.05:.98+r()*.06}),x:0,y:0,z:0,a:0,seen:false,dodge:0,gx:1e9,gz:1e9,gy:0,women:lady,voice:voiceNumber(q)}
+   f={who:stationHand(throng,{kid:q.kid,as:q.k,look:q.st?gang(q.id):q.grubb?looksLike:outfit(q.k,r),size:q.kid?small(q.k)*(.94+r()*.12):lady?.95+r()*.05:.98+r()*.06}),x:0,y:0,z:0,a:0,seen:false,dodge:0,gx:1e9,gz:1e9,gy:0,women:lady,voice:voiceNumber(q)}
    f.who.resident=true;f.group={visible:true,position:f};l.folk.set(q.id,f)
   }
   f.q=q;return f
@@ -279,6 +281,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
    seen.add(q.id);const f=person(l,q);wearTownKit(f.who,q)
    const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
+   if(!q.st)f.who.shotId=key
    const below=q.j&&v.mineRails?.some(t=>t.crew?.h===h.id&&t.crew.q===q.id&&time<=t.crew.start+t.crew.duration+.6)
    if(absent(g.w,key)||q.st==='boat'||q.st==='fallen'||below){f.who.hide();f.seen=false;continue}
    if(q.dazed&&q.a==='dazed'){laid(f,q,eye);continue}
@@ -291,13 +294,12 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    if(hypot(x-eye.x,z-eye.z)>far){f.who.hide();f.seen=false;continue}
    if(q.a==='skiff'&&q.cast){rowing(l,f,q,time,dt);l.skiffs.get(q.cast.stage).userData.trip=q.cast;continue}
    const near=hypot(x-eye.x,z-eye.z)<26,held=q.held&&time<q.held.e
-   f.who.shotId=key
    if(abs(x-f.gx)+abs(z-f.gz)>.14||!f.seen||(f.stale=(f.stale||0)+1)>40){f.gy=near||!f.seen?nearbyGround(chart,{x,y:(f.seen?f.y:max(0,chart.height(x,z)))+.4,z},x,z,v):max(-.4,chart.height(x,z));f.gx=x;f.gz=z;f.stale=0}
    const [clip,prop]=held?['chat',null]:walking?looks[q.a]?.[0]&&['walk','run','crate','shoulder','sling','pail','barrow','haul'].includes(looks[q.a][0])?looks[q.a]:looks.walk:q.p||pos.stand?looks.idle:looks[q.a]||looks.idle
    f.y=f.seen?f.y+(f.gy-f.y)*(1-exp(-dt*12)):f.gy;f.a=a;f.x=x;f.z=z;f.seen=true;f.clip=clip
-   const aiming=f.who.drawn&&q.a==='gaze'&&!walking
+   const aiming=f.who.weaponSlot&&q.a==='gaze'&&!walking
    const pose=panic?.clip||(aiming?'idle':clip)||'idle'
-   f.who.put(x,f.y,z,f.a,pose,strideOf(f.who,pose,run),panic||aiming||f.who.drawn&&prop==='pan'?null:prop)
+   f.who.put(x,f.y,z,f.a,pose,strideOf(f.who,pose,run),panic||aiming||f.who.weaponSlot&&prop==='pan'?null:prop)
    if(!panic&&near&&!q.kid&&g.walker&&!held)g.people?.welcome(f,q,h,time)
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
@@ -383,7 +385,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  // ---- Every frame -----------------------------------------------------------
  const stockyards=g.stockyards=makeLivestock(scene,chart,g,throng)
  let slow=0,tick=0,wornKey='',wornAt=-99
- function archer(l,aid,time){
+ function archer(l,aid,time,key){
+  if(aid&&absent(g.w,key))aid=null
   if(l.archer&&l.archer.faction!==aid?.faction){
    const a=l.archer
    a.group.removeFromParent();a.dispose?.();l.archer=null
@@ -394,9 +397,11 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    l.archer.faction=aid.faction;scene.add(l.archer.group)
   }
   const a=l.archer
+  a.group.shotId=key
   a.group.position.set(aid.x,aid.y,aid.z);a.group.rotation.y=aid.angle
   const swing=(time-(aid.shot-4))/.52
   a.update(time,0,swing>0&&swing<1?swing:0,false,aid,time,chart)
+  if(!swing||swing>1)reactFigure(a,reactionAt(g.w,key))
  }
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
@@ -413,7 +418,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    }
    if(l?.adrift){drop(h.id);l=null}
    if(!l)live.set(h.id,l={folk:new Map(),crops:new Map(),fresh:true})
-   archer(l,dist<far&&['line','talk','war'].includes(d.call?.st)?d.call.aid:null,time)
+   archer(l,dist<far&&['line','talk','war'].includes(d.call?.st)?d.call.aid:null,time,'aid.'+h.id)
    const fire=d.call?.fire
    if(fire?.until>time&&d.call.st==='war'){
     if(!l.smoulder){

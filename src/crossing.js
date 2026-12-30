@@ -32,7 +32,7 @@ import {buildingNeeds} from '../shared/checklists.js'
 import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
 import {shore as empty} from '../shared/firstLight.js'
-import {behind as hidden,walled} from './sightline.js'
+import {behind as hidden,walled,screened} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap,buttonNames,stickName} from './pad.js'
 import {quickFood} from '../shared/consume.js'
@@ -73,7 +73,7 @@ import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
 import {measureMine,cartWork} from './mineGuide.js'
-import {looseRoof,airLimit} from '../shared/mineWorks.js'
+import {looseRoof,airLimit,packableMine} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -345,7 +345,7 @@ export async function crossing(g,view,api){
   if(mark.hear){
    const book=g.w.province.sites,[title,text,after]=mark.hear,still=after&&(mark.hush?silenced(book,mark.hush):hushed(book)),said=still?after:text
    // Longer ones turn a page.
-   const parts=said.split('<br><br>'),cut=said.length>260?Math.ceil(parts.length/2):parts.length,card=(l,now)=>{const text=l.join('<span class="gap"></span>');if(text)g.places.say(title,text,{kind:site.name,time:3.2+text.length*.038,now})}
+   const parts=said.split('<br><br>'),cut=said.length>260?Math.ceil(parts.length/2):parts.length,card=(l,now)=>{const text=l.join('<span class="gap"></span>');if(text)g.places.say(title,text,{kind:site.name,time:3.2+text.length*.038,reading:true,now})}
    card(parts.slice(0,cut),true);card(parts.slice(cut),false)
    if(!still&&mark.id==='caller')setTimeout(()=>g.isle.say('“'+String(g.p.name).replace(/[<>&]/g,'')+'.”'),4200)
    return send('site',{site:site.id,mark:mark.id})
@@ -531,7 +531,7 @@ export async function crossing(g,view,api){
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at(),spotCfg=spot&&pairConfig(spot.site,spot.mark)
-  if(spot&&!(spotCfg&&pairBarOpen(spot.site,spotCfg,g.w)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
+  if(spot&&(!spot.mark.talk||!screened(q,spot.at,g.w.province.sites))&&!(spotCfg&&pairBarOpen(spot.site,spotCfg,g.w)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
@@ -559,7 +559,7 @@ export async function crossing(g,view,api){
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()){
+  if(dry&&g.moored()&&!(person?.aim>.95)){
    const dock=g.dock()
    add(g.first.step===1&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
@@ -967,7 +967,7 @@ export async function crossing(g,view,api){
     const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
     const info=brush.fit==='track'||brush.fit==='ladder'?measure(v,q,brush.fit,g.clock):g.earthTools.detail(d)
     prompt=action+' '+g.earthTools.name+(info?' &nbsp;·&nbsp; '+info:'')
-    if(brush.fit==='track'||brush.fit==='prop')prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
+    if(packableMine(v,q,brush.fit,p.id))prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
    }
   }
   if(!boating&&chart.map.size&&g.clock>=(g.roofCheck||0)){
@@ -1019,7 +1019,7 @@ export async function crossing(g,view,api){
   if(!danger&&!climbing&&range>3.3&&range<350&&(!now?.who||now.who.role!==target.role)){
    const height=target.y??chart.height(target.x,target.z)
    const pos=targetPoint.set(target.x,height+(target.role?2.36:pin?.port?1.35:2.1),target.z).project(env.camera)
-   if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)&&!(pos.y>.2&&Math.abs(pos.x)<.42&&document.body.classList.contains('titled'))){
+   if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)){
     mark.hidden=false
     mark.style.left=((1+pos.x)*50)+'%'
     mark.style.top=((1-pos.y)*50)+'%'
@@ -1072,7 +1072,7 @@ export async function crossing(g,view,api){
    g.safe('navy',()=>navy.update(dt,env.camera))
    return
   }
-  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.towns?.throng,g.sound)
+  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){

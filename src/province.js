@@ -411,8 +411,12 @@ export async function province(renderer,chart,g,api,ready){
    if(way)other.group.position.y+=way.lift
    if(!air&&p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
-    if(stride>.1&&!(p.travel.depth>.2)&&g.clock>(other.stroke||0)){
-     g.ripple(q.x,q.z,.57,{wet:.16});other.stroke=g.clock+.62
+    if(!(p.travel.depth>.2)){
+     const {x,z}=other.group.position
+     sea.trails.swim(p.id,x,z,now)
+     if(stride>.1&&g.clock>(other.stroke||0)){
+      g.ripple(x,z,.57,{wet:.16});other.stroke=g.clock+.62
+     }
     }
    }
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-(way?.yaw??q.yaw),0)
@@ -848,7 +852,7 @@ export async function province(renderer,chart,g,api,ready){
   if(late?.people){
    if(late.nextGroup){late.nextGroup();return}
    const waiting=performance.now()-(landingAt||=performance.now())<12000
-   if((deepNow||towns.arrived(q,camera,waiting))&&(!late.pending||!waiting)){
+   if((deepNow||towns.arrived(q,camera,waiting)&&!coast.waitingForBanks)&&(!late.pending||!waiting)){
     late.people=false
     landingAt=0
    }

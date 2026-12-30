@@ -29,6 +29,7 @@ import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
+import {openTesting} from './testing.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
 import './style.css'
@@ -96,6 +97,7 @@ import {makeDogs} from './dogs.js'
 import {innNames} from './portsCivic.js'
 import {dweller} from './crowd.js'
 import {makeAnnouncer} from './placesUI.js'
+import './places.css'
 import {makeEquipment} from './kitOut.js'
 import {makeHoldBook} from './holdBook.js'
 import {makeNight} from './nightfall.js'
@@ -334,10 +336,10 @@ function note(text){
 }
 // On a large screen the page is in a frame, and it is the window that is made full.
 const whole=inside?parent.document:document
-function fullLabel(){return whole.fullscreenElement||whole.webkitFullscreenElement?'Exit fullscreen':'Fullscreen'}
+function fullLabel(){return whole.fullscreenElement||whole.webkitFullscreenElement?'Leave full screen':'Full screen'}
 function syncFullscreen(){
  for(const button of document.querySelectorAll('[data-do="fullscreen"]')){
-  button.textContent=fullLabel()
+  (button.querySelector('b')||button).textContent=fullLabel()
   button.title='Alt + Enter'
  }
 }
@@ -346,7 +348,11 @@ async function fullscreen(){
  try{
   if(whole.fullscreenElement||whole.webkitFullscreenElement)
    await (whole.exitFullscreen||whole.webkitExitFullscreen).call(whole)
-  else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+  else{
+   await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+   // Escape opens the menu and leaves the picture full. Held down, it still lets go.
+   await (inside?parent:window).navigator.keyboard?.lock?.(['Escape']).catch(()=>{})
+  }
  }catch{note(pad.on?'Press Alt + Enter on the keyboard for fullscreen':'Fullscreen unavailable here. Open the game in a browser tab.')}
  syncFullscreen()
 }
@@ -589,7 +595,7 @@ function pause(){
  const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
  const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
- ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}
+ <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
  <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
  $('dialog').firstChild.classList.add('pm')
@@ -691,6 +697,7 @@ function back(){
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
  if(menuPage==='barter'){g.barter.cancel();return}
+ if(menuPage==='kitOut'&&g.equipment.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -1393,7 +1400,7 @@ const removeAimed=demolition(g,send,keys)
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
+const ledger=makeLedger(g,{testing(){menuPage='testing';openTesting(g,{modal,send,resume})},page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
@@ -1613,6 +1620,7 @@ function frame(ms){
    else g.woke=true
   }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
+  if(g.mode==='dialog'&&menuPage==='kitOut')safe('fitting',()=>g.equipment.render(g.clock))
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
@@ -1686,7 +1694,7 @@ async function start(){
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}
   if(m.type==='error'){serverError=m.text;note(m.text);return}
-  if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m)}
+  if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m);g.places.remember(m.lore?.places)}
   if(m.type==='state'){
    const now=heed(heard,m)
    // It should not be possible to have missed something. Ask for all of it.

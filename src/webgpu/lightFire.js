@@ -68,8 +68,10 @@ function rise(t,range,look,dye){
    const delta=modelWorldMatrix.mul(vec4(p,1)).xyz.sub(cameraPosition)
    const through=delta.normalize().dot(sunDir).max(0)
    const clear=delta.length().mul(breeze.w).pow2().negate().exp()
-   fade.assign(clear.mul(smoothstep(.1,1,a).oneMinus()).div(a.mul(3).add(1)))
-   const soot=smoothstep(0,.52,a).mul(.69).add(.24)
+   // Soot stays suspended longer above a mill stack or a forge.
+   const stack=smoothstep(.56,1,site.w)
+   fade.assign(clear.mul(smoothstep(.1,1,a).oneMinus(),1.08).div(a.mul(stack.negate().add(2.35)).add(1)))
+   const soot=smoothstep(0,.68,a).mul(.58).add(.22).mul(stack.mul(.62).oneMinus())
    dye.assign(zenith.mul(.27).add(horizon.mul(.34),radiance.mul(through.pow4().mul(.22).add(.095))).mul(soot).add(
     vec3(1.4,.42,.08).mul(habit.w,a.mul(-11).exp())))
   }
@@ -93,6 +95,11 @@ function rise(t,range,look,dye){
   }).ElseIf(kind.lessThan(3.5),()=>{
    const r=seed.mul(6.28).add(a.mul(4),t.mul(.36))
    q.assign(vec2(r.cos().mul(quad.x).sub(r.sin().mul(quad.y)),r.sin().mul(quad.x).add(r.cos().mul(quad.y))))
+   if(now){
+    // The bright edge follows the sun as the smoke curls.
+    const sun=cameraViewMatrix.mul(vec4(sunDir,0)).xy
+    dye.mulAssign(q.dot(sun).mul(day,1.25).add(1))
+   }
   }).Else(()=>{w.mulAssign(t.mul(8.3).sin().mul(.035).add(.97,t.mul(13.1).sin().mul(.03)))})
   offset.assign(vec3(q.mul(w),0))
   If(kind.greaterThan(3.5),()=>{
@@ -146,7 +153,7 @@ function fireColour(sheet,look,dye,power){
   const q=radial.add(curl.sub(.5).mul(.56))
   const fine=noise.sample(flow.mul(1.9).add(q.mul(.32))).level(0).g
   const density=age.mul(1.4).add(.64).mul(fine.sub(.5)).add(curl.r).clamp()
-  const f=q.dot(q).mul(-3.5).exp().mul(smoothstep(.28,1,d).oneMinus(),density,.84)
+  const f=q.dot(q).mul(-3.05).exp().mul(smoothstep(.28,1,d).oneMinus(),density,.84)
   c.assign(vec4(dye.mul(f),f))
  }).Else(()=>{
   c.assign(vec4(vec3(1,.32,.034).mul(float(.055).div(d.add(.055)).sub(.052).max(0),day.mul(-.56).add(.69)),0))

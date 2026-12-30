@@ -4,14 +4,17 @@ import {child} from '../shared/citizens.js'
 import {gossip,local,parts} from '../shared/gossip.js'
 import {ports} from '../shared/harbors.js'
 const {hypot,abs,min,max,sin,cos}=Math
-const folk=new Set()
+const folk=new Set(),residents=new Map()
+export function resident(key,actor){
+ residents.set(key,actor)
+ return ()=>residents.delete(key)
+}
 // Those who live at the landmarks sign on here when they are made.
 export const enrol=q=>(folk.add(q),()=>folk.delete(q))
 export function visitors(visit){
  for(const q of folk)if(q.group.visible&&!q.ghost)visit(q.at())
 }
-export const folkNear=(x,z,r)=>[...folk].filter(q=>{if(!q.group.visible||q.ghost)return false;const p=q.at();return hypot(p.x-x,p.z-z)<r})
-export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
+export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q;return residents.get(key)?.()}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
  // People can leave mid-conversation. Keeping them for the next line
@@ -97,7 +100,7 @@ export function makeCrowd(g){
    const r=m.index!=null&&g.towns?.struck(m)
    if(!r){
     if(!m.key)return
-    dweller(m.key)?.strike(g.clock,m.wound);return
+    dweller(m.key)?.strike?.(g.clock,m.wound);return
    }
    const at={x:r.x,y:r.y+1.3,z:r.z},who=r.actor
    if(r.done==='down')g.sound.emit('collapse',{at,delay:.5})

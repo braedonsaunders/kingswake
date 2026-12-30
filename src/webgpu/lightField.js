@@ -149,8 +149,10 @@ export const dome=Fn(([d,r])=>{
  const soft=r.mul(r,.6).add(.035),up=d.y.max(0)
  const sky=mix(zenith,horizon,up.negate().mul(mix(6.5,1.7,r)).exp())
  const face=d.dot(sunDir).max(0).pow(mix(24,3,r))
- const glow=radiance.mul(gold.mul(.17).add(.05),face,mix(1,.35,r))
- return mix(bounce.mul(.42).add(air.mul(.045)),sky.add(glow),smoothstep(float(.02).sub(soft),soft.add(.1),d.y))
+ // Reflect the bright strip of sky around the sun on polished metal.
+ const gloss=day.mul(smoothstep(.25,.72,r).oneMinus())
+ const glow=radiance.mul(gold.mul(.17).add(.05,gloss.mul(.18)),face,mix(1,.35,r))
+ return mix(bounce.mul(.42).add(air.mul(.045)),sky.mul(gloss.mul(.36).add(1)).add(glow),smoothstep(float(.02).sub(soft),soft.add(.1),d.y))
 })
 
 // Map changes must be invisible. Choose the scale by distance from the eye,
@@ -247,7 +249,8 @@ export const cloudSun=Fn(([p,range,strength])=>{
   const cloud=cloudMap.sample(uv).level(clear.mul(2)).r
   const away=mix(farther,max(cloudBand.w,smoothstep(8,106,range)),clear)
   const cover=smoothstep(cloudBand.x,cloudBand.x.add(mix(.15,.172,clear)),cloud)
-  sun.assign(mix(cloudBand.z.reciprocal(),strength.mul(cover).oneMinus(),away))
+  const loss=strength.add(clear.mul(.21,smoothstep(.31,.66,sunDir.y)))
+  sun.assign(mix(cloudBand.z.reciprocal(),loss.mul(cover).oneMinus(),away))
  })
  return sun
 })
@@ -255,6 +258,10 @@ export const cloudShade=Fn(([xz])=>{
  const p=xz.sub(cameraPosition.xz)
  return cloudSun(p,p.length(),cloudAt.z).mul(cloudBand.z)
 })
+
+// Low takes the light at the eye for the whole scene. Other presets
+// follow the same travelling patch across a roof and its nearby trees.
+export const cloudLight=Fn(([xz],{renderer})=>renderer.gpu?.quality==='low'?float(1):mix(1,cloudShade(xz),cloudBand.y))
 
 const fogNodes=new WeakMap()
 export const haze=Fn(([colour,at],{scene})=>{

@@ -8,6 +8,7 @@ import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
 import {siteLawn} from '../shared/sites.js'
 import {track} from '../shared/roads.js'
 import {standAt} from '../shared/forestStand.js'
+import {landingSoil} from './ground.js'
 
 // Which plant grows on which ground, by what really grows there: cattail and
 // wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
@@ -148,6 +149,18 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  const tile=c.crowns?.(x,z)
  const granite=tile&&margin===0&&kind!==5&&kind!==10&&c.nearWater(x,z)>2
  const back=granite?bareBank(tile,x,z,y,edgeM):0
+ if(margin===0&&kind!==5&&edgeM<10&&y<1.54&&c.wild){
+  const bank=(1-c.wild(x,z))*ease(y,.05,.19)*(1-ease(y,1,1.54))*(1-ease(edgeM,7,10))
+  if(bank>0){
+   const pocket=landingSoil(x,z)
+   if(bush&&pick>1-.88*(1-pocket)*bank)return false
+   if(!bush&&pick<bank*pocket*.79){
+    if(y<.42||roll<.51)return say(sedge,.17+.37*scale,.42+.52*patch,.68+.31*tint)
+    if(roll<.83)return say(bent,.12+.21*scale,.57+.36*scale,.76+.23*damp)
+    return say(tint<.46?juniper:blueberry,.19+.26*scale,.66+.61*pocket,.67+.21*patch)
+   }
+  }
+ }
  // A cell of rocky soil can end halfway up a grassy bank. Carry the
  // sedge and sweet gale across that boundary wherever soil remains.
  if(granite&&y>.1&&m[6]>.04){

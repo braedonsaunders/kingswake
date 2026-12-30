@@ -269,7 +269,7 @@ test('two-panel controller bindings: A whole stack, X half (and 1 if 1), Y use, 
  assert.equal(inv.padDo('Menu',foodCell),true)
  assert.ok(dialogPanel.querySelector('.iv-pop'),'Menu opens popover')
  assert.equal(inv.padBack(),true)
- // LB/RB jumps between the two panels.
+ // The left stick pressed in jumps between the two panels.
  assert.equal(inv.padSide(),true)
  assert.match(activeEl.dataset.cell,/^pack\//)
  assert.equal(inv.padSide(),true)

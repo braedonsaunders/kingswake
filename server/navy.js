@@ -26,7 +26,7 @@ import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
 import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
-import {steerTraffic} from './rightOfWay.js'
+import {steerTraffic,pilotCourse} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
@@ -1447,7 +1447,7 @@ function step(w,s,h,helm){
   s.aground=false
  }
  const flow=sailing(s,now,h)
- let error=0
+ let error=0,yieldTo
  if(s.pilot&&s.route.length){
   while(s.route.length){
    const next=s.route[0],last=s.route.length===1,d=range(s,next)
@@ -1474,7 +1474,12 @@ function step(w,s,h,helm){
    const ahead=clamp(25+Math.abs(s.speed)*6,25,155)
    const k=clamp(((s.x-leg.x)*(dest.x-leg.x)+(s.z-leg.z)*(dest.z-leg.z))/(d*d)+ahead/d,0,1)
    const look={x:leg.x+(dest.x-leg.x)*k,z:leg.z+(dest.z-leg.z)*k}
-   error=wrap(bearing(s,look)-s.yaw-drift)
+   const course=bearing(s,look)
+   // Read the last collision sweep. Looking up traffic here as well
+   // would cache its position before the other helmsmen had moved.
+   const watch=tracks.get(s)
+   if(watch?.traffic&&now-watch.at<dt*1.5)yieldTo=pilotCourse(chart,s,h,course,watch.traffic,draught(h))
+   error=wrap(course+(yieldTo?.turn||0)-s.yaw-drift)
    helm=clamp(error*2.35-.62*s.turn,-1,1)
   }
  }
@@ -1523,7 +1528,7 @@ function step(w,s,h,helm){
   const pace=Math.min(1,Math.max(0,1.15-angle*(tight?7:1.5)),d/55+.16)
   // Handing over at speed cannot erase the ship's momentum. Brake into
   // a turn, using the previous tick so full sail cannot fight the brake.
-  const limit=Math.min(flow.top*pace,s.route.length===1?2+.16*Math.max(0,d-32):Infinity)
+  const limit=Math.min(flow.top*pace,yieldTo?.limit??Infinity,s.route.length===1?2+.16*Math.max(0,d-32):Infinity)
   s.speed=Math.min(s.speed,Math.max(limit,priorSpeed-dt*(3+.6*Math.max(0,priorSpeed-limit))))
   Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
  }
@@ -1869,10 +1874,10 @@ export function tickNavy(world){
   }
   if(s.id>0&&!s.board&&!s.tow&&(!s.anchor||Math.abs(s.speed)>.1)&&world.w.province&&world.atlas.source){
    const from=before.get(s)||s,reach=range(from,s)+60
-   const list=trafficNear(world,s).filter(b=>b.type!=='moored'&&range(s,b)<reach&&world.w.province.damageAtSea?.[b.key]?.sunk==null)
+   const traffic=trafficNear(world,s),list=traffic.filter(b=>b.type!=='moored'&&range(s,b)<reach&&world.w.province.damageAtSea?.[b.key]?.sunk==null)
    for(const q of f.wrecks)if(range(s,q)<reach)list.push({...q,key:'wreck'+q.id,type:'wreck',L:5,B:3,yaw:0,speed:0})
    const last=tracks.get(s),poses=new Map()
-   tracks.set(s,{at:now,poses})
+   tracks.set(s,{at:now,poses,traffic:s.pilot?traffic:null})
    for(const b of list){
     poses.set(b.key,poseBefore(b))
     const old=last&&now-last.at<dt*1.5&&last.poses.get(b.key)

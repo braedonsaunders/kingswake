@@ -413,6 +413,18 @@ function landmark(s,pr,built){
   climb('ascend','Climb to the lantern',[0,3.88,0],[0,2.4,20])
   climb('descend','Go down the tower',[0,2.4,20],[0,3.88,0])
   break
+ case 'wolseley-lookout-tower':
+  s.tall=14
+  floor(0,0,5.20,5.20,10.09)
+  for(const f of [-1,1]){
+   wall(f*2.54,0,.12,5.20,11.20,10.09)
+   wall(0,f*2.54,5.20,.12,11.20,10.09)
+  }
+  wall(0,0,3.02,3.02,12.6,10.09)
+  for(const sx of [-2.45,2.45])for(const sz of [-2.45,2.45])post(sx,sz,.40,3.2)
+  climb('climb-tower','Climb the lookout tower stairs to the heliograph catwalk',[0,2.85,0],[0,2.02,10.09,-1.47])
+  climb('descend-tower','Climb down the lookout tower stairs',[0,2.02,10.09],[0,2.95,0])
+  break
  case 'mary-bright':
   s.tall=12
   wall(0,-.25,4.5,12,2.75)
@@ -599,7 +611,7 @@ export function planWonders(s){
   }
   if(d.first)s.knocker=mark
  }
- if(s.settle.on==='water'&&!s.settle.floating)waterPlan(s)
+ if(s.settle.on==='water'&&!s.settle.floating&&!s.settle.decks?.length)waterPlan(s)
  applySiteReach(s,buildingSpec)
 }
 
@@ -669,6 +681,14 @@ lone-apple|leaves|One apple tree. No house.
 beaver-dusk|water|A wake went upstream in the dusk.
 lending-raft|pages|The library went downwind.
 mr-amory|sleep|Mr. Amory was not available.
+highway-69-toll-arch|gate|The toll-arch still stands. The bridge moved ten miles south in 1904.
+hwy17-moose-mirror|wind|A moose checked his antlers by Highway 17.
+hwy17-pothole-monument|drip|The puddle has velvet ropes and a miniature rowboat.
+hwy17-honesty-pie-box|tin|A bear paid for a blueberry pie with a pinecone.
+hwy17-wrong-way-signpost|wood|Every arrow pointed somewhere worse.
+hwy17-tin-telephone-booth|wires|Two feet of wire and an instruction to shout east.
+hwy17-tall-mailbox|wood|Rural Route 3, mounted four metres above bear reach.
+hwy534-shortcut-gate|gate|Two granite pillars, one white gate, and zero fence.
 tide-table|water|Four tides a day. I saw one of them.
 singing-bar|water|The wet granite held a single note.
 reed-mirror|leaves|Only the tips of the reeds moved.

@@ -32,6 +32,7 @@ function spent(k,name){
  for(let i=0;i<ix.count;i+=3){const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);if(p.getZ(a)+p.getZ(b)+p.getZ(c)>cut*3)keep.push(a,b,c)}
  g=new T.BufferGeometry();for(const n in whole.attributes)g.setAttribute(n,whole.attributes[n]);g.setIndex(keep);g.userData.shared=true;cases.set(k+name,g);return g
 }
+const seats=new Set(['gun-ram','gun-shut','gun-block-close','gun-shell','gun-drum-in'])
 const between={repeater:[[.1,'gun-lever-open',1],[.2,'gun-case-out',1],[.4,'gun-lever-close',1]],pistol:[[.14,'gun-hammer',1]]}
 export function makeGunView(scene,pool,arms,reach){
  const mount=new T.Group(),held=new Map(),hands=[]
@@ -52,11 +53,11 @@ export function makeGunView(scene,pool,arms,reach){
  const base={p:V(),q:new T.Quaternion()},stage={p:V(),q:new T.Quaternion()},a={p:V(),q:new T.Quaternion()},b={p:V(),q:new T.Quaternion()},was={p:V(),q:new T.Quaternion()}
  const v=V(),u=V(),e=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),heel=V(),side=V(),none={visible:false}
  const move={},blank=()=>({x:0,y:0,z:0,turn:0,turnY:0,spin:0,push:0})
- let k=null,gun=null,act=null,work=0,open=0,focus=0,run=0,last=-1,shots=-1,ejected=true,spin=0,spun=0,cocked=1,seat=0,flashed=-9,round=-1
+ let seated=-1,k=null,gun=null,act=null,work=0,open=0,focus=0,run=0,last=-1,shots=-1,ejected=true,spin=0,spun=0,cocked=1,seat=0,flashed=-9,round=-1
  function take(kind){
   if(k===kind)return
   if(gun)mount.remove(gun.group)
-  k=kind;act=null;work=open=0;last=-1
+  k=kind;act=null;work=open=0;last=round=seated=-1
   if(!held.has(k)){const g=firearm(k);g.group.scale.setScalar(unit);held.set(k,g)
    if(k==='musket'){const q=g.parts.grasp=new T.Group();q.userData.home=g.parts.rod.userData.home}}
   gun=held.get(k);mount.add(gun.group)
@@ -106,7 +107,7 @@ export function makeGunView(scene,pool,arms,reach){
   else if(work>0){const quick=age<.35;work=max(0,work-dt*(quick?14:kind==='repeater'?4.2:kind==='scatter'?9:7))}
   if(work<=0)act=null
   const each=kind==='repeater',t=act?each&&!act.i?act.t-opening:act.t:0,w=soft(work,0,1)
-  focus=damp(focus,aim&&!load&&!running?1:0,o.quick?40:15,dt);run=damp(run,running?1:0,9,dt)
+  focus=damp(focus,aim&&!load&&!running?1:0,o.quick?40:kick.aim,dt);run=damp(run,running?1:0,9,dt)
   const f=focus*focus*(3-2*focus)
   // --- the pieces
   for(const n in gun.parts){const q=move[n];q.x=q.y=q.z=q.turn=q.turnY=q.spin=q.push=0}
@@ -142,9 +143,15 @@ export function makeGunView(scene,pool,arms,reach){
   mount.position.copy(base.p);mount.quaternion.copy(base.q)
   // The lever is worked with a small dip of the whole gun.
   if(lever>0){mount.position.y-=.16*lever*(1-.6*f);turn.setFromEuler(e.set(.06*lever,-.02*lever,.12*lever*(1-.7*f)));mount.quaternion.multiply(turn)}
-  const punch=play.gun.x,calm=o.calm?.25:1
-  mount.position.z+=kick.back*punch*calm*(1-.35*f);mount.position.y+=.12*kick.up*punch*(1-f)
-  turn.setFromEuler(e.set(kick.up*punch*calm*(1-.45*f),play.lean*.3*kick.up*punch*calm,kick.roll*punch*calm));mount.quaternion.multiply(turn)
+  const punch=play.gun.x,rise=play.rise?.x??punch,calm=o.calm?.25:1
+  mount.position.z+=kick.back*punch*calm*(1-.35*f);mount.position.y+=.12*kick.up*rise*calm*(1-f)
+  turn.setFromEuler(e.set(kick.up*rise*calm*(1-.45*f),play.lean*.3*kick.up*rise*calm,kick.roll*rise*calm));mount.quaternion.multiply(turn)
+  // Let a seated round or a closing breech reach the wrist.
+  if(load&&seated>=0){
+   const u=max(0,t-seated)*33,press=u*Math.exp(1-u)*calm
+   mount.position.y-=.047*press
+   turn.setFromEuler(e.set(-.018*press,0,.014*press));mount.quaternion.multiply(turn)
+  }
   if(lower>0){mount.position.y-=5.6*lower;mount.position.z+=.5*lower;turn.setFromEuler(e.set(-.75*lower,.2*lower,.2*lower));mount.quaternion.multiply(turn)}
   if(gun.parts.blade){
    const fixed=!!bayonet(p);gun.parts.blade.visible=fixed
@@ -170,16 +177,23 @@ export function makeGunView(scene,pool,arms,reach){
   }
   if(kind==='scatter')for(const n of pair)if(act&&load&&load.want<2&&n==='shellr')gun.parts[n].visible=false
   // --- what falls out and what is heard
-  if(load&&g.sound){
-   const now=t;if(round!==load.i){round=load.i;last=-1}
-   for(const [when,what,vol] of A.say)if(when>(round===load.i&&last<=now?last:-1)&&when<=now)g.sound.emit?.(what,{v:vol??1})
+  if(load){
+   const now=t;if(round!==load.i){round=load.i;last=seated=-1}
+   // A server correction can put the hands a little earlier in the
+   // same stroke. It must not seat the same round twice.
+   for(const [when,what,vol] of A.say)if(when>last&&when<=now){
+    if(kind==='scatter'&&what==='gun-shell'&&load.want===1&&when>1.1)continue
+    if(seats.has(what))seated=when
+    const rate=what==='gun-ram'&&when>1.4?.86:what==='gun-shell'&&kind==='repeater'?1.18:1
+    g.sound?.emit?.(what,{v:vol??1,rate})
+   }
    if(A.drop&&last<A.drop&&now>=A.drop){
-    g.sound.emit?.('gun-case-out')
+    g.sound?.emit?.('gun-case-out')
     if(kind==='scatter'){for(const n of pair)if(n==='shelll'||load.want>1)eject(n,v.set(n==='shelll'?-.016:.016,.07,-.09),[(n==='shelll'?-4:4)+2*Math.random(),7+3*Math.random(),5])}
     else if(kind==='rifle')eject('round',v.set(.01,.07,-.07),[9,9,3])
    }
-   last=now
-  }else{last=-1;round=-1}
+   last=max(last,now)
+  }else{seated=last=round=-1}
   for(const q of brass){
    if(!q.m.visible)continue
    if(q.t<.72&&q.t+dt>=.72)g.sound?.emit?.('gun-case-land')

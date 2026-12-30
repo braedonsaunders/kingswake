@@ -18,9 +18,7 @@ import {
   sharedTimberMaterial, sharedPaintedWoodMaterial, sharedMetalMaterial
 } from '../wonders/stopArt.js'
 import { burning } from '../flames.js'
-import { seeded } from '../../shared/rules.js'
 import { hourOf } from '../../shared/settle/kit.js'
-import { outfit } from '../wardrobe.js'
 
 const { PI, sin, cos, abs, min, max, hypot, atan2, floor } = Math
 
@@ -1158,48 +1156,6 @@ export function buildCreameryStoneHouse(kit, bldg, by) {
 // 3. CREAMERY YARD GROUND APRON, DRY-STONE PIERS, MILK-CAN RACK & PARISH CROWD
 //    Registered as custom prop 'creamery-yard-life'
 // ---------------------------------------------------------------------------
-function makeCreameryCompany() {
-  const specs = [
-    // Right in the MIDDLE of the sunlit courtyard around the Curd Press & cheese-cart tracks!
-    { id: 'cr-mid-1', role: 'docker', x: 2.35, z: 9.2, a: -1.45, clip: 'chat', mode: 'day' },
-    { id: 'cr-mid-2', role: 'goodwife', x: 3.45, z: 8.6, a: 1.75, clip: 'chat', mode: 'day' },
-    { id: 'cr-mid-3', role: 'farmer', x: -2.45, z: 10.6, a: 0.55, clip: 'bear', prop: 'crate', mode: 'day' },
-    { id: 'cr-mid-4', role: 'maid', x: -1.15, z: 12.2, a: -2.45, clip: 'chat', mode: 'day' },
-    { id: 'cr-mid-5', role: 'elder', x: 0.85, z: 13.4, a: -0.45, clip: 'gaze', mode: 'day' },
-    // Buyers gathered right at the top of the granite cellar stairs!
-    { id: 'cr-buyer-1', role: 'goodwife', x: 2.25, z: 4.1, a: -0.75, clip: 'chat', prop: 'handbasket', mode: 'day' },
-    { id: 'cr-buyer-2', role: 'elder', x: 3.45, z: 3.5, a: -2.35, clip: 'chat', mode: 'day' },
-    // Farmers unloading & weighing cans at the Highway 535 milk-stand
-    { id: 'cr-hauler-1', role: 'docker', x: -2.2, z: 16.0, a: -0.95, clip: 'idle', prop: 'bucket', mode: 'day' },
-    { id: 'cr-hauler-2', role: 'farmer', x: -5.4, z: 15.2, a: 0.72, clip: 'chat', mode: 'day' },
-    // Comic Verner visitor outside the stone cellar air-vent catching the cheese whiff!
-    { id: 'cr-vent-sniffer', role: 'merchant', x: -3.55, z: 0.35, a: PI, clip: 'gaze', mode: 'all' },
-    // Active midday walkers crossing right through the heart of the yard!
-    { id: 'cr-walk-1', role: 'farmer', loop: [[1.8, 15.2], [2.8, 7.6], [-2.8, 5.4], [-3.8, 12.8]], spd: 0.98, mode: 'day' },
-    { id: 'cr-walk-2', role: 'maid', loop: [[-5.6, 8.8], [-0.8, 5.2], [4.8, 6.2], [4.6, 11.8], [-1.8, 13.2]], spd: 0.94, mode: 'all' },
-    { id: 'cr-walk-3', role: 'docker', loop: [[6.8, 8.4], [2.2, 10.6], [-1.6, 15.4], [3.6, 15.0]], spd: 1.02, mode: 'day' },
-    { id: 'cr-walk-4', role: 'goodwife', loop: [[-3.2, 14.4], [0.9, 11.4], [4.2, 4.8], [-1.8, 4.6]], spd: 0.90, mode: 'day' },
-    // Hands near the cooling windmill & tinsmith shop
-    { id: 'cr-smith-pal', role: 'smith', x: 9.6, z: 5.8, a: 1.25, clip: 'gaze', mode: 'day' },
-    { id: 'cr-dairy-hand', role: 'rover', x: 6.4, z: 10.4, a: -0.95, clip: 'lean', mode: 'all' },
-    // Evening lantern visitors outside Céleste's Auberge porch & cellar arch
-    { id: 'cr-eve-1', role: 'clerk', x: -8.8, z: 9.6, a: -1.25, clip: 'chat', prop: 'lantern', mode: 'eve' },
-    { id: 'cr-eve-2', role: 'goodwife', x: -7.6, z: 10.1, a: 1.85, clip: 'chat', mode: 'eve' }
-  ]
-  return specs.map((sp, i) => {
-    const seed = 9301 + i * 73
-    const r = seeded(seed)
-    return {
-      ...sp,
-      seed,
-      phase: r() * 6.28,
-      hand: null,
-      _lx: 1e9,
-      _lz: 1e9,
-      _wy: 0
-    }
-  })
-}
 
 export function buildCreameryYardAndCrowd(kit) {
   const { root, site: s, ground, lights } = kit
@@ -1363,57 +1319,6 @@ export function buildCreameryYardAndCrowd(kit) {
   freezeStatic(poolMesh)
   host.add(poolMesh)
 
-  // E. 12-person lively parish creamery crowd via shared g.towns.throng
-  const company = makeCreameryCompany()
-  const activeHands = new Map()
-  const yawSite = s.yaw || 0
-  const siteCos = cos(yawSite), siteSin = sin(yawSite)
-
-  const clearCrowd = () => {
-    for (const h of activeHands.values()) h.leave()
-    activeHands.clear()
-    for (const q of company) q.hand = null
-  }
-
-  const spawnHand = (q, throng) => {
-    // Share just 2 lightweight archetypes ('goodwife' & 'citizen') to keep CPU minimal!
-    const isWoman = q.role === 'goodwife' || q.role === 'maid'
-    const sharedAs = isWoman ? 'goodwife' : 'citizen'
-    const r = seeded(q.seed)
-    const look = { ...outfit(sharedAs, r), style: 0 }
-    const hat = !isWoman && (q.role === 'docker' || q.role === 'farmer' || q.role === 'merchant')
-      ? { name: 'tuque', tint: q.seed % 3 === 0 ? 0x8f3327 : q.seed % 3 === 1 ? 0x2b4560 : 0x453528 }
-      : null
-    const h = throng.add({
-      as: sharedAs,
-      look,
-      size: 0.94 + r() * 0.12,
-      hat,
-      detail: 2.0
-    })
-    h.offset = r() * 6.0
-    return h
-  }
-
-  const sampleLoop = (loop, dist) => {
-    let total = 0
-    for (let i = 0; i < loop.length; i++) {
-      const a = loop[i], b = loop[(i + 1) % loop.length]
-      total += hypot(b[0] - a[0], b[1] - a[1])
-    }
-    let d = ((dist % total) + total) % total
-    for (let i = 0; i < loop.length; i++) {
-      const a = loop[i], b = loop[(i + 1) % loop.length]
-      const seg = hypot(b[0] - a[0], b[1] - a[1]) || 1
-      if (d <= seg) {
-        const u = d / seg
-        return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, a: atan2(b[0] - a[0], b[1] - a[1]) }
-      }
-      d -= seg
-    }
-    return { x: loop[0][0], z: loop[0][1], a: 0 }
-  }
-
   const prevTurn = kit.turn
   kit.turn = env => {
     prevTurn?.(env)
@@ -1427,63 +1332,9 @@ export function buildCreameryYardAndCrowd(kit) {
     poolMat.opacity = 0.44 * glow
     poolMesh.visible = glow > 0.02
 
-    const throng = g?.towns?.throng
-    const chart = g?.shore
-    if (!throng) return
-    if (d > 130) {
-      if (activeHands.size) clearCrowd()
-      return
-    }
-
-    // Player local position for 1.2 m personal-space courtesy!
-    let plx = 1e9, plz = 1e9
-    if (g?.walker && Number.isFinite(g.walker.x) && Number.isFinite(g.walker.z)) {
-      const wdx = g.walker.x - s.x, wdz = g.walker.z - s.z
-      plx = wdx * siteCos - wdz * siteSin
-      plz = wdx * siteSin + wdz * siteCos
-    }
-
-    for (let i = 0; i < company.length; i++) {
-      const q = company[i]
-      const onDuty = q.mode === 'all' || (q.mode === 'eve' ? evening : !evening)
-      if (!q.hand) {
-        if (!onDuty) continue
-        q.hand = spawnHand(q, throng)
-        activeHands.set(q.id, q.hand)
-        q._lx = 1e9; q._lz = 1e9
-      }
-      if (!onDuty) {
-        q.hand.hide()
-        continue
-      }
-      let lx, lz, la, clip, run
-      if (q.loop) {
-        const dist = (t + q.phase * 7) * q.spd
-        const p = sampleLoop(q.loop, dist)
-        lx = p.x; lz = p.z; la = p.a; clip = 'walk'; run = dist
-      } else {
-        lx = q.x; lz = q.z; la = q.a; clip = q.clip; run = t + q.phase
-      }
-      // Keep >= 1.25 m clear of a standing player!
-      const pdx = lx - plx, pdz = lz - plz, pd = hypot(pdx, pdz)
-      if (pd < 1.25) {
-        const push = 1.28 / (pd || 0.01)
-        lx = plx + (pd > 0.01 ? pdx * push : 1.28)
-        lz = plz + (pd > 0.01 ? pdz * push : 0)
-        la = atan2(plx - lx, plz - lz)
-      }
-      const wx = s.x + lx * siteCos + lz * siteSin
-      const wz = s.z - lx * siteSin + lz * siteCos
-      if (abs(wx - q._lx) > 0.03 || abs(wz - q._lz) > 0.03) {
-        q._lx = wx; q._lz = wz
-        q._wy = (chart ? chart.height(wx, wz) : s.y + ground(lx, lz)) + 0.04
-      }
-      q.hand.put(wx, q._wy, wz, yawSite + la, clip, run, q.prop || null)
-    }
   }
 
   onKitClose(kit, () => {
-    clearCrowd()
     host.removeFromParent()
     for (const d of disposables) d.dispose()
   })

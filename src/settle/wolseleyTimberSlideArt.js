@@ -11,8 +11,6 @@ import {SLIDE_ID,wolseleySlideState} from '../../shared/settle/wolseleyTimberSli
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
 import {whitePineLogMaterials,addPineLog} from './pineLogs.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
 
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math
 
@@ -645,134 +643,7 @@ function drawTallyShed(kit,bldg,y){
  })
 }
 
-// ── Throng Company: 16 Midday Shanty-Men & Boom-Hands + 8 Evening Watch ─────
 // 100% real src/propGrips.js held props, ZERO gaze / empty-arm gestures!
-function makeSlideCompany(kit,wharfDeckWorldY){
- const s=kit.site
- const ground=kit.ground
- const slots=[]
- let built=false,released=false
- const specs=[
-  // Wharf & boom-pond crew (standing on timber boat wharf & shore edge!)
-  {id:'ws-wharf-1',role:'citizen',x:-14.6,z:11.6,a:-2.2,clip:'hammer',prop:'hammer',mode:'day',wharf:true},
-  {id:'ws-wharf-2',role:'citizen',x:-19.8,z:12.6,a:-1.55,clip:'idle',prop:'bucket',mode:'all',wharf:true},
-  {id:'ws-wharf-3',role:'citizen',path:[[-9.2,12.2],[-16.5,12.4],[-22.5,12.4],[-14.0,12.2]],speed:.84,clip:'walk',prop:'books',mode:'day',wharf:true},
-  // Tar-kettle caulking & hearth crew (-3.2, 5.2)
-  {id:'ws-caulk-1',role:'citizen',x:-4.6,z:5.0,a:1.25,clip:'caulk',prop:'mallet',mode:'day'},
-  {id:'ws-tar-1',role:'citizen',x:-2.1,z:6.4,a:-2.4,clip:'dig',prop:'spade',mode:'all'},
-  {id:'ws-log-1',role:'citizen',path:[[5.8,-7.0],[1.2,-2.5],[-1.8,4.2],[2.4,-2.0]],speed:.78,clip:'shoulder',prop:'log',mode:'all'},
-  // Lower timber-slide lever & chute-foot tenders
-  {id:'ws-lever-1',role:'citizen',x:-6.2,z:-3.4,a:-.85,clip:'idle',prop:'axe',mode:'all'},
-  {id:'ws-chop-1',role:'citizen',x:5.2,z:-6.8,a:2.1,clip:'chop',prop:'axe',mode:'day'},
-  {id:'ws-saw-1',role:'citizen',x:-5.6,z:-7.8,a:-1.1,clip:'saw',prop:'saw',mode:'day'},
-  // Scalers' tally yard & south shanty path
-  {id:'ws-tally-1',role:'goodwife',x:-0.6,z:8.6,a:-.35,clip:'tally',prop:'books',mode:'day'},
-  {id:'ws-crate-1',role:'citizen',path:[[-7.5,9.5],[-2.0,8.2],[2.8,9.0],[-2.5,8.6]],speed:.76,clip:'crate',prop:'crate',mode:'day'},
-  {id:'ws-pail-1',role:'goodwife',path:[[-3.2,7.5],[-7.2,6.4],[-6.8,-5.2],[-2.6,-6.2]],speed:.86,clip:'pail',prop:'bucket',mode:'day'},
-  {id:'ws-basket-1',role:'goodwife',x:3.2,z:-8.6,a:-2.4,clip:'idle',prop:'handbasket',mode:'day'},
-  {id:'ws-barrel-1',role:'citizen',path:[[2.4,7.4],[-3.8,9.4],[-8.4,11.2],[-3.2,9.2]],speed:.70,clip:'walk',prop:'barrel',mode:'day'},
-  // Upper rollway & bluff timber crew
-  {id:'ws-upper-1',role:'citizen',x:22.4,z:-4.8,a:2.8,clip:'chop',prop:'axe',mode:'day'},
-  {id:'ws-upper-2',role:'citizen',path:[[23.5,-6.2],[17.5,-5.8],[12.5,-5.4],[18.5,-5.8]],speed:.76,clip:'shoulder',prop:'plank',mode:'day'},
-  // Evening lantern watch along wharf, tar-kettle & chute yard!
-  {id:'ws-eve-1',role:'citizen',x:-11.8,z:12.2,a:-1.8,clip:'idle',prop:'lantern',mode:'eve',wharf:true},
-  {id:'ws-eve-2',role:'citizen',path:[[-7.2,8.4],[-2.8,6.2],[-3.4,-4.2],[-2.8,6.2]],speed:.74,clip:'walk',prop:'lantern',mode:'eve'},
-  {id:'ws-eve-3',role:'goodwife',x:0.4,z:9.2,a:-.4,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'ws-eve-4',role:'citizen',x:-1.8,z:-8.8,a:.35,clip:'idle',prop:'lantern',mode:'eve'}
- ]
- function ensure(throng){
-  if(built||released||!throng)return
-  built=true
-  for(let i=0;i<specs.length;i++){
-   const sp=specs[i]
-   const seedNum=9620+i*47
-   const r=seeded(seedNum)
-   const as=sp.role==='goodwife'?'goodwife':'citizen'
-   const look=outfit(as,r)
-   const hatPick=r()
-   const hat=as==='citizen'&&hatPick<.52
-    ?{name:'tuque',tint:[0x942c24,0x2b4866,0x496136,0x735234][i%4]}
-    :(as==='citizen'&&hatPick<.70?{name:'peaked',tint:0x323840}:null)
-   const hand=throng.add({as,look,size:.96+r()*.10,hat})
-   hand.offset=(seedNum%997)/997
-   let totalLen=0
-   if(sp.path&&sp.path.length>=2){
-    for(let k=0;k<sp.path.length;k++){
-     const a=sp.path[k],b=sp.path[(k+1)%sp.path.length]
-     totalLen+=hypot(b[0]-a[0],b[1]-a[1])
-    }
-   }
-   const slot={...sp,hand,seedNum,totalLen,hidden:false}
-   if(!sp.path){
-    const w=kit.toWorld(sp.x,sp.z)
-    slot._wx=w.x;slot._wz=w.z
-    slot._wy=sp.wharf?wharfDeckWorldY:(s.y+ground(sp.x,sp.z))
-   }
-   slots.push(slot)
-  }
- }
- function sampleLoop(path,totalLen,dist){
-  let d=((dist%totalLen)+totalLen)%totalLen
-  for(let k=0;k<path.length;k++){
-   const a=path[k],b=path[(k+1)%path.length]
-   const seg=hypot(b[0]-a[0],b[1]-a[1])
-   if(d<=seg||k===path.length-1){
-    const u=seg>1e-4?d/seg:0
-    return {x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:atan2(b[0]-a[0],b[1]-a[1])}
-   }
-   d-=seg
-  }
-  return {x:path[0][0],z:path[0][1],yaw:0}
- }
- return {
-  update(env){
-   if(released)return
-   const g=env?.g
-   const throng=g?.towns?.throng
-   if(!throng)return
-   ensure(throng)
-   const wTime=g?.w?.time??env?.t??0
-   const isEve=(env?.night??0)>.25||(env?.day??1)<.52
-   const px=g?.me?.x??g?.p?.x??1e9,pz=g?.me?.z??g?.p?.z??1e9
-   for(const slot of slots){
-    const active=slot.mode==='all'||(slot.mode==='day'?!isEve:isEve)
-    if(!active){
-     if(!slot.hidden){slot.hand.hide();slot.hidden=true}
-     continue
-    }
-    slot.hidden=false
-    let wx,wy,wz,yaw,clip=slot.clip||'idle',run=wTime
-    if(slot.path){
-     const dist=wTime*(slot.speed||.8)+(slot.seedNum%19)
-     const pt=sampleLoop(slot.path,slot.totalLen,dist)
-     const wp=kit.toWorld(pt.x,pt.z)
-     wx=wp.x;wz=wp.z
-     wy=slot.wharf?wharfDeckWorldY:(s.y+ground(pt.x,pt.z))
-     yaw=pt.yaw
-     run=dist
-    }else{
-     wx=slot._wx;wy=slot._wy;wz=slot._wz;yaw=slot.a||0
-     run=wTime
-    }
-    const dx=wx-px,dz=wz-pz,dp=hypot(dx,dz)
-    if(dp<1.25&&dp>1e-3){
-     const push=(1.25-dp)/dp
-     wx+=dx*push;wz+=dz*push
-    }
-    const held=(slot.id==='ws-tar-1'||slot.id==='ws-log-1'||slot.id==='ws-lever-1'||slot.id==='ws-wharf-2')&&isEve?'lantern':(slot.prop||null)
-    if(held==='lantern'&&(clip==='dig'||clip==='chop'))clip='idle'
-    if(held==='lantern'&&clip==='shoulder')clip='walk'
-    slot.hand.put(wx,wy,wz,yaw,clip,run,held)
-   }
-  },
-  dispose(){
-   if(released)return
-   released=true
-   for(const slot of slots)slot.hand.leave()
-   slots.length=0
-  }
- }
-}
 
 // ── Main Hero Prop: 46 m Timber-Slide Chute, Live Sawlogs, Boom Pond,
 //    Timber Boat Wharf, Steaming Pine-Tar Kettle & Evening Amber Glow! ──────
@@ -910,7 +781,6 @@ function drawWolseleyTimberSlide(kit){
  // 3. Walkable Timber Boat Wharf ("Quai de la Glissoire") at lz = +12.5, lx = -8.5..-25.5!
  //    Built in waterHost (exact waterline y = 0!) so deck sits cleanly at +1.15 m above water!
  const wharfDeckY=1.15
- const wharfDeckWorldY=wharfDeckY
  {
   const wX0=-8.0,wX1=-25.5,wZ=12.5,wW=4.2
   // Stone-filled timber crib piers anchoring the wharf into deep navigable water
@@ -1221,7 +1091,6 @@ function drawWolseleyTimberSlide(kit){
  }
 
  // 11. Live Throng Shanty-Men & Boom-Hands (16 midday, 8 evening, 100% real held props!)
- const company=makeSlideCompany(kit,wharfDeckWorldY)
  const dummy=new T.Object3D()
 
  onKitTurn(kit,env=>{
@@ -1319,11 +1188,9 @@ function drawWolseleyTimberSlide(kit){
   wharfPoolMesh.visible=eveGlow>.04
   haloMesh.visible=eveGlow>.05||tarBoost>.05
 
-  company.update(env)
  })
 
  onKitClose(kit,()=>{
-  company.dispose()
   host.removeFromParent()
   kettleFire.geometry.dispose()
   for(const d of disposables)d?.dispose?.()

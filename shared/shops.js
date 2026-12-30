@@ -1,5 +1,5 @@
 import {lookOf,tidyLook,wardrobe,hats,kindOf,slotOf} from './looks.js'
-import {armour,isArmour,piecePower} from './armour.js'
+import {armour,isArmour,piecePower,makes} from './armour.js'
 import {medicines,herbs} from './medicine.js'
 import {dishes,benefits} from './meals.js'
 import {finds} from './materials.js'
@@ -112,10 +112,12 @@ function clothes(s,port){
  }
  for(const [i,hat] of hats.entries())list.push({k:'hat.'+hat,hat,name:hatNames[i],base:3+(i%4),desc:'Wear it in place of your hat.'})
  for(const [k,a] of Object.entries(armour)){
+  const set=makes[a.make]
+  if(set?.port&&set.port!==port.id)continue
   if(a.free||!s.large&&(a.make==='mail'||k==='heater'))continue
   const {guard,shot,warm,breath}=piecePower(k)
   const desc=a.at==='shield'?'Spend '+Math.round(100-100*breath)+'% less stamina to block.':'Stop '+guard+'% of cuts and '+shot+'% of shots and add '+warm+' warmth.'
-  list.push({k,base:({quilt:7,hide:10,fur:13,mail:19})[a.make]*(a.at==='body'?2:1)|| (k==='targe'?14:25),desc})
+  list.push({k,base:(set?.price||({quilt:7,hide:10,fur:13,mail:19})[a.make])*(a.at==='body'?2:1)||(k==='targe'?14:25),desc:set?.source?a.desc+' '+desc:desc})
  }
  return list
 }
@@ -142,6 +144,7 @@ export function tryOn(p,o){
  if(!look?.wear.includes(o.wear))return
  if(slot==='feet')delete worn.feet
  else if(slot!=='legs')delete worn.body
+ if(slot==='legs'||slot==='whole')delete worn.legs
  return {look,worn}
 }
 export function cost(s,item){

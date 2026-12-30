@@ -8,8 +8,6 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
 import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
-import {women} from '../throng.js'
 
 const {abs,sin,cos,atan2,max,min,PI}=Math
 
@@ -1119,33 +1117,6 @@ function buildIceHutHamlet(kit){
   gulls.push({g,wL,wR,r:10.5+i*3.2,h:11.5+i*1.8,spd:.24+i*.06,ph:i*2.1})
  }
 
- // ── 10. SHARED CROWD (g.towns.throng): 2 JIGGING AT THE ICE-HOLE, 2 PLAYING CARDS BY THE STOVE, 1 RAIL WATCHER ──
- let crowdList=null
- const crowdSpot=new T.Vector3(),crowdDir=new T.Vector3()
- function initHamletCrowd(throng){
-  const list=[]
-  const addGuest=(spec,seed)=>{
-   const r=seeded(seed%99991+1);r()
-   const who=throng.add({
-    as:spec.as,look:outfit(spec.as,r),
-    size:women.has(spec.as)?.95+r()*.04:.99+r()*.05,
-    thing:spec.prop||null
-   })
-   who.offset=0
-   who.shotId=false
-   list.push({...spec,who,seed})
-  }
-  // Two anglers actively jigging right over the open central floor-hole using the built-in angling clip!
-  addGuest({kind:'jigger',as:'sailor',x:.84,z:.92,tx:.45,tz:-.15,clip:'angle'},24101)
-  addGuest({kind:'jigger',as:'rover',x:-.64,z:-.58,tx:.35,tz:-.20,clip:'angle'},24137)
-  // Two cronies playing cards across the waist-high bait-crate table right by Nora's glowing stove!
-  addGuest({kind:'cards',as:'merchant',x:1.65,z:-6.56,tx:1.65,tz:-7.35,clip:'tally',alt:'chat'},24179)
-  addGuest({kind:'cards',as:'clerk',x:1.65,z:-8.14,tx:1.65,tz:-7.35,clip:'chat',alt:'clap'},24211)
-  // One bundled winter-stubborn angler leaning over the west catwalk rail watching the yellow barrels
-  addGuest({kind:'watcher',as:'deckhand',x:-4.95,z:1.38,tx:-5.2,tz:4.2,clip:'lean'},24253)
-  return list
- }
-
  // Warm dusk/night point lights illuminating stove veranda, card table, central ice-hole & mast!
  if(kit.lights){
   kit.lights.push(
@@ -1240,28 +1211,6 @@ function buildIceHutHamlet(kit){
    h.mat.opacity=.08+dusk*.34+sin(t*3.1)*.02*dusk
   }
 
-  // Shared GPU crowd placed in exact absolute floating-deck coordinates!
-  const throng=g?.towns?.throng
-  if(throng){
-   if(!crowdList)crowdList=initHamletCrowd(throng)
-   const deckMat=(kit.root.parent&&kit.root.parent!==kit.scene?kit.root.parent:kit.root).matrix
-   const placeGuest=(who,lx,ly,lz,localYaw,clip,runT,prop)=>{
-    crowdSpot.set(lx,ly,lz).applyMatrix4(deckMat)
-    crowdDir.set(-sin(localYaw),0,-cos(localYaw)).transformDirection(deckMat)
-    who.put(crowdSpot.x,crowdSpot.y,crowdSpot.z,atan2(-crowdDir.x,-crowdDir.z),clip,runT,prop)
-   }
-   for(const e of crowdList){
-    const yaw=atan2(-(e.tx-e.x),-(e.tz-e.z))
-    let clip=e.clip
-    if(e.kind==='cards'){
-     // Alternate playing/tallying a card and reacting across the crate table!
-     const turn=((Math.floor(wTime*.22)+e.seed)%3)
-     clip=turn===0?e.alt:e.clip
-    }
-    placeGuest(e.who,e.x,0,e.z,yaw,clip,wTime+e.seed*.07,e.prop||null)
-   }
-  }
-
   // Wheeling gulls overhead
   for(const gu of gulls){
    const a=t*gu.spd+gu.ph
@@ -1273,7 +1222,6 @@ function buildIceHutHamlet(kit){
  }
 
  onKitClose(kit,()=>{
-  if(crowdList){for(const e of crowdList)e.who.leave();crowdList=null}
   host.removeFromParent()
   for(const d of disposables)d.dispose()
  })

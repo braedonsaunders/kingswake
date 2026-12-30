@@ -151,7 +151,7 @@ export function* crossing(kit,o){
 }
 export function warmBridges(stage,palette){
  const b=new Mason()
- for(const key of ['plain','fire','boardwood','stone','rock','oak'])b.box(key,0xffffff,0,0,0,1,1,1)
+ for(const key of ['plain','fire','boardwood','stone','rock','dressed','oak'])b.box(key,0xffffff,0,0,0,1,1,1)
  for(const m of b.finish(palette).children){
   stage.warm(m.geometry,m.material)
   if(m.material===palette.plain||m.material===palette.boardwood)stage.warm(m.geometry,m.material,{kind:'moves'})
@@ -307,7 +307,7 @@ function bearing(b,o,d,f){
   const y=-height-2+i*h,k=i%2?5:4
   for(let j=0;j<k;j++){
    const u=(j+.5)*2*r/k-r
-   m.box('rock',grey[(i*3+j*2)%5],u,y,0,2*r/k+.01,h+.006,1.52+.05*((i*7+j*3)%4))
+   m.box('dressed',grey[(i*3+j*2)%5],u,y,0,2*r/k+.01,h+.006,1.52+.05*((i*7+j*3)%4))
   }
  }
  m.box('stone',0xb9aca1,0,-o.depth-.25,0,2*r+.3,.26,1.94)

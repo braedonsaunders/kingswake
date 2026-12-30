@@ -1,0 +1,72 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Matrix4} from 'three/webgpu'
+import {uniformOf as uniform} from '../shared/armourRack.js'
+import {armour} from '../shared/armour.js'
+import {rigOf} from '../src/tailorShop.js'
+import {clad,dressArmour} from '../src/dress.js'
+import {makePerson} from '../src/people.js'
+import {forged,ownCuff} from '../src/webgpu/armour.js'
+
+test('one indexed skinned shell, complete finite attributes in every grade, near and far',()=>{
+ for(const sex of ['m','w']){
+  const rig=rigOf(sex),rest=Object.fromEntries(Object.keys(rig).map(k=>[k,new Matrix4().toArray()]))
+  const cut={sex,rest,key:'dummy-'+sex},kind=sex==='m'?'rover':'captain'
+  for(const make of ['lakeguard','stove'])for(const grade of [1,2,3]){
+   const l=clad({sex,wear:['gown','skirt','clogs']},uniform(make,grade))
+   assert.deepEqual(l.wear,['gansey','breeches','riding'])
+   for(const far of [false,true]){
+    const g=forged(cut,kind,l,far).levels[0]
+    assert.ok(g.index.count>0&&(!far||g.index.count<6000))
+    for(const [k,a]of Object.entries(g.attributes)){
+     assert.equal(a.count,g.attributes.position.count,k)
+     assert.ok(a.array.every(Number.isFinite),make+' '+k)
+    }
+    assert.ok(g.attributes.skinIndex.array.every(i=>i<Object.keys(rig).length))
+    assert.equal(forged(cut,kind,l,far).levels[0],g)
+   }
+   const cuff=ownCuff(make,grade)
+   assert.equal(cuff.geometry,ownCuff(make,grade).geometry)
+  }
+ }
+})
+test('dressing an existing actor is idempotent and reversible',()=>{
+ const who=makePerson('settler','rover'),body=who.group.children[0],before=body.material,p=uniform('stove',3)
+ dressArmour(who,p)
+ const fit=who.armourFit;assert.ok(body.fitPlate)
+ dressArmour(who,p);assert.equal(who.armourFit,fit)
+ dressArmour(who,null);assert.equal(body.material,before);assert.ok(!body.fitPlate)
+})
+test('a change of grade replaces the shell even when the cloth is identical',()=>{
+ const who=makePerson('settler','rover'),body=who.group.children[0]
+ const p=uniform('lakeguard',1)
+ dressArmour(who,p)
+ const first=body.fitPlate
+ p.gear.lakeguardHead=3
+ dressArmour(who,p)
+ assert.notEqual(body.fitPlate,first)
+ assert.ok(who.armourFit.sig.includes('lakeguardHead3'))
+ dressArmour(who,null)
+ assert.equal(body.plateRoom,0)
+})
+test('mixed pieces keep their own dyes, grade, helmet block and visible layer',()=>{
+ const p=uniform('lakeguard',3)
+ p.worn.legs='mailLegs';p.gear.mailLegs=2
+ p.worn.hands='stoveHands';p.gear.stoveHands=1
+ const l=clad({sex:'w',wear:['blouse','skirt','clogs']},p)
+ assert.equal(l.forgedHat,true)
+ assert.equal(l.glove,armour.stoveHands.show.glove)
+ assert.equal(l.bottom,armour.mailLegs.show.dye)
+ assert.deepEqual(Object.fromEntries(l.plates),{lakeguardBody:3,lakeguardHead:3,stoveHands:1,mailLegs:2,lakeguardFeet:3})
+})
+test('watch officers of both builds can wear the local outfit without changing their shield rig',()=>{
+ for(const [kind,make] of [['captain','lakeguard'],['guard','stove']]){
+  const person=makePerson('vanguard',kind),shield=person.bones.shield
+  const {worn}=uniform(make,2)
+  dressArmour(person,{worn})
+  person.update(1,.35,0,false,{id:42},1)
+  assert.equal(person.bones.shield,shield)
+  assert.ok(person.armourFit.sig.includes(make+'Legs1'))
+  assert.ok(person.group.children[0].fitPlate)
+ }
+})

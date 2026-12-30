@@ -28,10 +28,14 @@ const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
 let gpu,reader
 export function bringRides(renderer,mail=false){
  gpu=renderer
- if(mail){
-  level('plane',2)
-  bump('ride:plane:2',PRI.FIRST)
- }
+ if(mail)requestRide('plane')
+}
+// When someone asks for a vehicle, get its outline on the ground before
+// the other distant details. Its close model follows by the usual route.
+export function requestRide(kind){
+ if(!fits[kind])return
+ level(kind,2)
+ bump('ride:'+kind+':2',PRI.FIRST)
 }
 const loader=()=>reader??=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]).then(([{GLTFLoader},{MeshoptDecoder}])=>(()=>{const m=new T.LoadingManager();m.setURLModifier(asset);return new GLTFLoader(m).setKTX2Loader(transcoder(gpu)).setMeshoptDecoder(MeshoptDecoder)})())
 // The shafts belong to the front axle and turn with it. They are the pieces of

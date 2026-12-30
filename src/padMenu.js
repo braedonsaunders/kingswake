@@ -58,7 +58,7 @@ export function letters(input){
  const box=document.createElement('div');box.id='pad-keys';const secret=input.type==='password',plain=input.id==='code'||input.name==='password'||input.id==='word';let caps=!input.value&&!plain
  const draw=()=>{box.innerHTML=`<div><output>${(secret?input.value.replace(/.(?=.)/g,'•'):input.value).replace(/[<&]/g,'')||'&nbsp;'}</output>${rows.map(r=>'<p>'+[...r].map(c=>`<button data-c="${c}">${caps?c.toUpperCase():c}</button>`).join('')+'</p>').join('')}<p><button data-c="up" class="w">Shift</button><button data-c=" " class="s">Space</button><button data-c="back" class="w">Delete</button><button data-c="done" class="w action">Done</button></p><small>${cap('X')} Delete ${cap('Y')} Space ${cap('Menu')} Done</small></div>`}
  const type=c=>{
-  if(c==='done'){box.remove();keysUp=null;input.dispatchEvent(new Event('change',{bubbles:true}));page=null;focus(input);return}
+  if(c==='done'){box.remove();keysUp=null;input.dispatchEvent(new Event('change',{bubbles:true}));page=null;focus(input.closest('#testing')?.querySelector('[data-give]')||input);return}
   if(c==='up')caps=!caps
   else{input.value=c==='back'?input.value.slice(0,-1):input.value.length<(input.maxLength>0?input.maxLength:120)?input.value+(caps?c.toUpperCase():c):input.value;if(c!=='back'&&c!==' ')caps=false;if(!input.value&&!plain)caps=true;input.dispatchEvent(new Event('input',{bubbles:true}))}
   const was=document.activeElement?.dataset?.c;draw();focus(box.querySelector(`[data-c="${CSS.escape(was||'q')}"]`))
@@ -70,19 +70,28 @@ export function leaveMenu(){if(page){page=null;last=null;free=false;dot.hidden=t
 // One turn of it. root is the page on top, back is what B does there.
 export function driveMenu(root,dt,{back,skip={},move}={}) {
  if(!dot.parentNode)document.body.append(dot)
- if(keysUp)root=keysUp.box
  const time=performance.now()
- const chart=root.querySelector('#lb-map,#nv-map')
- const strip=root.id==='dialog'&&document.querySelector('#ledger:not([hidden])')
- // hit consumes the edge. Route it before either map focus mode or a text field
- // gets a chance to claim it. An open collection has its own bumper choices.
- if(strip&&!chart?.drawer){
+ const chart=!keysUp&&root.querySelector('#lb-map,#nv-map')
+ const strip=root.closest?.('#dialog')&&document.querySelector('#ledger:not([hidden])')
+ // The bumpers turn the page and View closes the book, whatever is open on it:
+ // a trunk, a hold, a collection, a small choice. Nothing on a page takes them.
+ if(strip){
   const dir=Number(pad.hit(5))-Number(pad.hit(4))
   if(dir){
    const l=[...strip.querySelectorAll('[data-leaf]')]
-   leaveMenu();going='';l[(current(l)+dir+l.length)%l.length]?.click();pad.rumble(0,.2,40);return
+   keysUp?.type('done');leaveMenu();going='';l[(current(l)+dir+l.length)%l.length]?.click();pad.rumble(0,.2,40);return
   }
-  if(pad.hit('book')){leaveMenu();return strip.querySelector('[data-exit]')?.click()}
+  if(pad.hit('book')){keysUp?.type('done');leaveMenu();return strip.querySelector('[data-exit]')?.click()}
+ }
+ if(keysUp)root=keysUp.box
+ else if(strip&&document.body.dataset.leaf==='testing'){
+  if(pad.hit(3))return letters(root.querySelector('#testing input'))
+  if(pad.hit(2)){
+   const row=document.activeElement?.closest('[data-test-row]')
+   row?.querySelector('[data-test-action=amount],[data-test-action=grade]')?.click()
+   row?.querySelector('[data-give]')?.focus()
+   return
+  }
  }
  let list=all(root);if(!list.length&&!root.querySelector('canvas')){if(pad.hit('menu')||pad.hit(1))back?.();return}
  let at=list.find(o=>o.el===document.activeElement)
@@ -148,7 +157,7 @@ export function driveMenu(root,dt,{back,skip={},move}={}) {
   if(pad.hit(3))return keysUp.type(' ')
   if(pad.hit(9)||pad.hit(1))return keysUp.type('done')
  }
- const l=chart?.drawer||strip?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
+ const l=strip?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
  pages=!!l||!!strip;looking=!!canvas&&!skip.look&&!chart
  if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();if(root.id==='planner')last=null;pad.rumble(0,.2,40)}
  const cols=!l&&!strip&&root.querySelector('.settings-grid')

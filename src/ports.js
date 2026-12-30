@@ -457,7 +457,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   // Coloured glass is only ever as bright as the day behind it.
   const sky=day.value*(1-.45*(g.weather?.storm||0)),bright=.035+1.5*sky**1.4;palette.stained.color.setRGB(bright,bright*.985,bright*.95);palette.shaft.color.setScalar(max(0,sky-.12)*1.15*(1-.6*(g.weather?.rain||0)))
   candles(day.value,t)
-  if(slice)yield* cityView.prepare(camera.position)
+  if(slice)yield* cityView.prepare(camera.position,!!g.w?.province?.sites?.open?.['deux.cloche'])
   cityView.update(camera.position,g,approach)
   const start=performance.now()
   let lightTarget=cityView.lantern(camera.position),lightRange=lightTarget?0:14
@@ -571,12 +571,16 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     for(let i=0;i<people.length;i++){
      const key=townKey(port.id,i),c=g.w?.province?.casualties?.[key],next=g.w?.province?.successors?.[key]||0
      let person=people[i]
-     if(c&&absent(g.w,key)&&(!c.saved||g.w.time>c.at+3.5)){person.group.visible=false;person.group.matrixWorldAutoUpdate=false;continue}
+     if(c&&absent(g.w,key)){person.group.visible=false;person.group.matrixWorldAutoUpdate=false;continue}
      if(person.successor!==next){
       person.group.removeFromParent();person.dispose()
       person=people[i]=actor(site,i,palette,next)
      }
      person.animate(t,seen,talking,g)
+     if(person.group.visible){
+      const p=person.group.position,w=d.world(p.x,p.z)
+      g.population?.track(key,person.profile,person.group,w.x,p.y,w.z,person.group.rotation.y-d.yaw)
+     }
     }
     if(g.w&&distance<165){
      site.shops??=d.shops.map(l=>storefront(site,l,palette))
@@ -596,7 +600,6 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(d.spring)site.well??=waterWell(site,palette)
      site.bustle??=makeBustle(site,throng)
      site.bustle.update(dt,g.w?.time??t,seen,first,g)
-     for(const h of site.bustle.here)h.who.shotId=h.key
     }
     site.shadow??=softShadows(site.root,d,count+100)
     if(site.bustle){
