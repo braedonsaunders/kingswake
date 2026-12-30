@@ -3256,7 +3256,7 @@ const clusters=[
      }
     },
     {
-     id:'verner',name:'Quiet Watcher (Inspector Verner)',sex:'m',age:47,craft:'uninvited customs watcher',
+     id:'verner',name:'Man in the Navy Coat',sex:'m',age:47,craft:'quiet buyer',
      looks:'long dark-navy greatcoat with collar turned high, unlit black gig moored behind him, leather pocket ledger tucked beneath his cuff',temper:'guarded',
      day:[[0,[-3.6,-.2],'counts hulls beside the unlit black gig'],[12,[-3.5,.4],'jots boat lengths in a hidden notebook']],
      deals:[

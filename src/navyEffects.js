@@ -245,7 +245,7 @@ export function battleEffects(scene,g,marks){
  }
  const kegs=[]
  let seen=0,dust=[],chips=[],scraps=[],labels=[],shake=0,narrow=1,last=0,lastSfx=0,snapshot,lag=0,trail=0
- const white=[1,.98,.94],powder=[.93,.89,.82],soot=[.13,.12,.115],grey=[.5,.48,.45],spray=[1,1,1],ember=[2.6,.8,.12]
+ const white=[1,.98,.94],powder=[.93,.89,.82],charcoal=[.225,.215,.205],soot=[.13,.12,.115],grey=[.5,.48,.45],spray=[1,1,1],ember=[2.6,.8,.12]
  const puff=(kind,x,y,z,vx,vy,vz,color,size,time,{alpha=1,heat=0,grow=1.6,drag=2.1,tall=1,fall=0,lift=0}={})=>
   dust.push({kind,x,y,z,vx,vy,vz,color,size,time,age:0,seed:random(),alpha,heat,grow,drag,tall,fall,lift})
  const debris=(x,y,z,n,force=1)=>{
@@ -356,8 +356,8 @@ export function battleEffects(scene,g,marks){
    // Let the dense billows lift clear of the surface. A ragged fringe of
    // smaller wisps drifts out below them instead of a wall cut by the water.
    for(let i=0;i<34;i++){
-    const low=i%3===0,a=random()*tau,v=low?6:3,r=random()*v,k=low?.8+random():1.9+random()*2
-    puff(SMOKE,x+r*cos(a),k*(.74+random()*.48),z+r*sin(a),v*cos(a),low?.35:1+random()*1.8,v*sin(a),powder,k,low?4+random()*3:8+random()*4,{alpha:low?.32:.74,grow:1.55,lift:low?.36:1.25})
+    const low=i%3===0,a=random()*tau,v=low?6:3,r=random()*v,k=low?.8+random():2.8+random()*2.6
+    puff(SMOKE,x+r*cos(a),k*(.74+random()*.48),z+r*sin(a),v*cos(a),low?.35:1+random()*1.8,v*sin(a),low?powder:i%2?grey:charcoal,k,low?4+random()*3:8+random()*2,{alpha:low?.32:1,grow:1.9,lift:low?.36:1.5})
    }
   }else if(kind==='claw'){
    play('grapple')
@@ -377,9 +377,9 @@ export function battleEffects(scene,g,marks){
    // The jet out of the barrel, still burning, then the bank it leaves behind.
    for(let i=0;i<7;i++){
     const power=5+i*3.6
-    puff(SMOKE,x+dx*i*.22,e.y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,powder,.55+i*.1,3+random()*2.4,{heat:(.95-i*.09)*(.3+.7*at),grow:3.1,drag:2.5,alpha:.95*(.35+.65*at),lift:.35})
+    puff(SMOKE,x+dx*i*.22,e.y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,i%2?grey:powder,.76+i*.14,3+random()*2.4,{heat:(.95-i*.09)*(.3+.7*at),grow:3.1,drag:2.5,alpha:.95*(.35+.65*at),lift:.35})
    }
-   for(let i=0;i<5;i++)puff(SMOKE,x+dx*(1+i*.5)+rnd()*.7,e.y+rnd()*.5,z+dz*(1+i*.5)+rnd()*.7,dx*3+rnd()*2.2,.5+random()*.7,dz*3+rnd()*2.2,powder,1+random()*.6,4.4+random()*2.8,{grow:2.7,alpha:.8,lift:.3})
+   for(let i=0;i<5;i++)puff(SMOKE,x+dx*(1+i*.5)+rnd()*.7,e.y+rnd()*.5,z+dz*(1+i*.5)+rnd()*.7,dx*3+rnd()*2.2,.5+random()*.7,dz*3+rnd()*2.2,i%2?charcoal:grey,1.4+random()*.75,6+random()*4,{grow:2.7,alpha:.94*(.42+.58*at),lift:.64})
    for(let i=0;i<5;i++)puff(GLOW,x+dx,e.y,z+dz,dx*(12+random()*14)+rnd()*7,random()*4,dz*(12+random()*14)+rnd()*7,ember,.13,.5+random()*.5,{fall:9,grow:.4,drag:1.4,alpha:3})
   }else if(kind==='hit'||kind==='burst'||kind==='sink'){
    const blast=kind!=='hit',wreck=marks.get(e.id)
@@ -493,7 +493,17 @@ export function battleEffects(scene,g,marks){
   shake*=exp(-dt*9);light.intensity*=exp(-dt*13)
   if(light.intensity>.1){const {x,y,z}=light.position;g.lamps?.move(x,y,z,light.intensity,1)}
   labels=labels.filter(l=>(l.age+=dt)<1.36)
-  dust=dust.filter(p=>(p.age+=dt)<p.time).slice(-most)
+  dust=dust.filter(p=>(p.age+=dt)<p.time)
+  // The previous frame is sorted farthest first. Cutting off its front
+  // would clear the enemy’s smoke as soon as our own guns answered.
+  if(dust.length>most){
+   let excess=dust.length-most
+   dust=dust.filter(p=>{
+    if(!excess||p.kind===FLASH||p.kind===SMOKE&&p.time>=6)return true
+    excess--
+    return false
+   }).slice(-most)
+  }
   const eye=camera.position
   for(const p of dust){
    const u=p.age/p.time,k=exp(-dt*p.drag),blow=p.kind===SMOKE?min(1,p.age*.8)*wind.speed*.2:0
