@@ -606,7 +606,7 @@ const make={
   trunk(m,[-3.75,gy+2.6,1.9],[.35,gy+2.6,1.9],.105,rnd,{peeled:true});for(const f of sides)brace(m,[-1.7+f*1.45,gy+2.0,1.9],[-1.7+f*.95,gy+2.52,1.9])
   m.lamp(-1.7,gy+2.46,1.9,1.05,{glow:5})
   m.at(-.2,gy+1.25,2.02).box('oak',ash,0,0,0,.62,.46,.04,.9);for(let i=0;i<14;i++)m.at(-.2,gy+1.33,2.043).box('plain',0x2b2119,-.24+(i%7)*.075,floor(i/7)*.19,0,.012,.13,.004,1)
-  m.put('wheelbarrow',.65,g(.65,.9),1.2,2.5,1);m.put('coil',-2.9,g(-2.9,.6)+.02,1.0,.5,.7);m.put('scale',1.9,cy+.98,1.35,.4,.9)
+  m.put('wheelbarrow',-2.88,g(-2.88,.73),.73,0,.9);m.put('coil',-.35,g(-.35,.6)+.02,1.0,.5,.7);m.put('scale',1.9,cy+.98,1.35,.4,.9)
  },
  woodyard(m,g,rnd){
   const [x0,x1,z0,z1]=[-2.4,-.4,-1.8,-.4],base=max(g(x0,z0),g(x1,z0),g(x0,z1),g(x1,z1)),low=1.85,high=2.3
