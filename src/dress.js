@@ -25,7 +25,10 @@ export function clad(l,p){
 const seen=(p,first)=>clad(lookOf(p,first),p)
 // A player as others see them: a body and what it has on.
 export function dressed(p,first){
- const l=seen(p,first),o=makePerson('player',bodyOf(l));paint(o,l);return o
+ const l=seen(p,first),o=makePerson('player',bodyOf(l))
+ const body=o.group.children[0]
+ if(body.living)body.living.friend=true
+ paint(o,l);return o
 }
 export const bodyOf=l=>l.sex==='w'?'captain':'rover'
 export function paint(o,l){
