@@ -288,3 +288,78 @@ export function chainStriderBuoys(){
  }
  return list
 }
+
+// Pass 3: Nine distinct bottom snags hauled up out of 14.5 m lake mud along the 3.2 km chain!
+// Includes three silly finds (boot, mustache cup, floating spectacles) and one cross-lake story starter
+// (snag-anchor-tube -> unlocks the hidden hollow spar-buoy cache at stop-buoy-graveyard 1 km south!).
+export const STRIDER_SNAGS=[
+ {
+  id:'snag-boot',kind:'boot',silly:true,
+  label:'Inspect the waterlogged logging boot on the snag-davit',
+  text:'A size-fourteen hobnailed lumberman’s left boot packed tight with Nipissing silt. Inside sits a grumpy red crayfish clutching a silver thimble and a soggy slip reading: IF FOUND, KEEP THE BOOT, RETURN THE SOCK.',
+  give:{gold:3,fish:1},keep:'strider-left-boot'
+ },
+ {
+  id:'snag-teacup',kind:'teacup',silly:true,
+  label:'Lift the porcelain mustache cup off the davit hook',
+  text:'A gilt-rimmed bone-china mustache cup from the saloon of the paddle-steamer Northern Belle, somehow unbroken after twelve years in forty feet of mud. Painted across the porcelain lip guard: KEEP YOUR WHISKERS DRY, CAPTAIN.',
+  give:{gold:4},keep:'strider-mustache-cup'
+ },
+ {
+  id:'snag-eyeglasses',kind:'eyeglasses',silly:true,
+  label:'Untangle the cork-floated brass spectacles from the chain weed',
+  text:'A pair of thick brass pince-nez spectacles lashed with waxed twine to a bright red cork fishing bobber that clearly failed to keep them afloat. Scratched on the temple: BEATRICE PLUMB, YEAR THREE. Beatrice insists she never wore lenses that thick.',
+  give:{gold:3,ink:1}
+ },
+ {
+  id:'snag-lantern',kind:'lantern',
+  label:'Salvage the verdigris schooner masthead lantern',
+  text:'A heavy green-patinated copper masthead lamp hauled clean off a timber barge’s broken spar. The thick Fresnel lens is whole and the brass reservoir still holds two clean flasks of pale lamp oil.',
+  give:{oil:2,gold:4}
+ },
+ {
+  id:'snag-grapnel',kind:'grapnel',
+  label:'Unhook the four-fluke forged iron grapnel',
+  text:'A hand-forged four-fluke iron boat grapnel draped in river-moss with three fathoms of tarred hemp still knotted tight to its ring. Gideon remarks that it looks better than half the anchors in Callander.',
+  give:{bar:1,wedge:1,gold:3}
+ },
+ {
+  id:'snag-jug',kind:'jug',
+  label:'Claim the wax-sealed stoneware cider jug',
+  text:'A two-gallon glazed stoneware demijohn sealed thick with beeswax and pine tar, chilled to cellar perfection in fourteen metres of cold lake water. The wax still carries the stamp of a Mattawa orchard.',
+  give:{spirit:2,gold:3}
+ },
+ {
+  id:'snag-compass',kind:'compass',
+  label:'Examine the wrecked tug’s brass binnacle compass',
+  text:'A gleaming brass gimbal ring and dry compass bowl pried off a winter-crushed steam tug, its card still swinging briskly north once you shake the mud clear. Captain Calk immediately offers three days of back pay for it, which Beatrice vetoes.',
+  give:{gold:7,peg:2}
+ },
+ {
+  id:'snag-pike-lure',kind:'lure',
+  label:'Unwind the giant copper muskie spoon and pocket-watch',
+  text:'A hand-hammered copper muskie spoon big as a shoe-horn, tangled together with a stopped silver pocket-watch whose crystal froze at quarter past Tuesday. Whatever snapped that line is still swimming out here.',
+  give:{gold:6,fish:2}
+ },
+ {
+  id:'snag-anchor-tube',kind:'tube',story:true,
+  label:'Open the weed-wrapped Commission copper dispatch tube',
+  text:'A sealed copper tube stamped PROVINCIAL CHANNEL COMMISSION, ARCH NO. 4, wired to Brass Key No. 4. Inside is a greased confession from the original chain-layer, Ezra Hobb: "South winch snapped a tooth before shore. Bolted the reversing dogs onto the deep-water spar buoy instead and hid the true shore-anchor shackle and eleven-year pay chest inside the hollow red channel-buoy piled ashore a kilometre due south at The Buoy Graveyard."',
+  give:{gold:5},keep:'chain-strider-key',flag:'chain-strider-story',heard:'stop-buoy-graveyard'
+ }
+]
+
+// Deterministic active bottom snag on Gideon’s snag-davit: cycles naturally every 100 m of
+// lakebed travel along the 3.2 km chain, and advances immediately when players heave do.winch-snag!
+export function chainStriderSnagAt(time,state){
+ const t=Number.isFinite(time)?time:0
+ const pose=chainStriderPose(t,state)
+ const cranks=Number(state?.['chain-strider.do.winch-snag'])||0
+ const travelSlot=Math.floor(pose.signedTravel/100)
+ const n=STRIDER_SNAGS.length
+ const index=((travelSlot+cranks)%n+n)%n
+ const lastHaul=Number(state?.['chain-strider.winch-snag.at'])
+ const haulAge=Number.isFinite(lastHaul)?max(0,t-lastHaul):999
+ const lift=min(1,haulAge/2.6)
+ return {index,id:STRIDER_SNAGS[index].id,snag:STRIDER_SNAGS[index],lift,haulAge,cranks}
+}

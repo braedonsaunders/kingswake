@@ -3,7 +3,7 @@
 // Historical references in comments where real facts from docs/history.md are used.
 
 import {mistHookCycle,mistHookHintText,MIST_X,MIST_Z} from '../mistHook.js'
-import {STRIDER_ID,STRIDER_X,STRIDER_Z_MID,STRIDER_DECK_Y,STRIDER_CROWN_Y,chainStriderPose} from '../chainStrider.js'
+import {STRIDER_ID,STRIDER_X,STRIDER_Z_MID,STRIDER_DECK_Y,STRIDER_CROWN_Y,STRIDER_SNAGS,chainStriderPose,chainStriderSnagAt} from '../chainStrider.js'
 
 const villages=[
  {
@@ -3354,6 +3354,15 @@ const clusters=[
      ]
     },
     {
+     id:'winch-snag',do:'work',x:3.62,z:6.25,y:STRIDER_DECK_Y,reach:3.4,fixed:true,shared:true,sound:'creak',
+     label:'Crank Gideon’s snag-davit to haul the next bottom find',
+     lines:[
+      'The iron pawl clanks round the drum and wet hemp tightens straight into the canal. Something heavy and weed-wrapped breaks the surface onto the catch-tray.',
+      'Lake mud sluices down the iron boom as another snag swings clear of the rising chain and drips onto the planks.',
+      'Gideon grins over his grease bucket as the davit hook hauls a fresh piece of lakebed history up out of fourteen metres of water.'
+     ]
+    },
+    {
      id:'check-board',do:'read',x:-4.25,z:7.35,y:STRIDER_DECK_Y,reach:3.4,fixed:true,
      label:'Read the ARRIVING TUESDAY signboard',
      lines:[
@@ -3505,7 +3514,13 @@ const clusters=[
      }
     }
    ],
-   finds:[]
+   finds:STRIDER_SNAGS.map(sn=>({
+    id:sn.id,x:3.45,z:5.35,y:STRIDER_DECK_Y,reach:3.4,
+    label:sn.label,text:sn.text,
+    ...(sn.give?{give:sn.give}:{}),...(sn.keep?{keep:sn.keep}:{}),
+    ...(sn.flag?{flag:sn.flag}:{}),...(sn.heard?{heard:sn.heard}:{}),
+    when:(_st,_n,w)=>chainStriderSnagAt(w?.time??0,w?.province?.sites?.state).id===sn.id
+   }))
   }
  ]
 
@@ -5518,7 +5533,8 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'buoy-canvas',x:0,z:1,label:'Salvage canvas flags and iron',text:'Cut free from the broken spars are two sturdy lengths of red signal cloth, an iron counterweight bar, and sound dry cedar.',give:{cloth:2,bar:1,wood:2}}
+   {id:'buoy-canvas',x:0,z:1,label:'Salvage canvas flags and iron',text:'Cut free from the broken spars are two sturdy lengths of red signal cloth, an iron counterweight bar, and sound dry cedar.',give:{cloth:2,bar:1,wood:2}},
+   {id:'arch-anchor-cache',x:3,z:1,reach:3.2,label:'Unlock the hollow red spar buoy with Brass Key No. 4',needs:'chain-strider-story',shut:'A stout brass padlock stamped ARCH NO. 4 seals the hollow end of this red spar buoy. The key must still be out on the lake along the chain.',take:'chain-strider-key',keep:'chain-strider-deed',flag:'chain-strider-buoy-solved',text:'Brass Key No. 4 clicks clean in the salt-caked padlock. Inside the hollow cedar spar sit Ezra Hobb’s forged shore-anchor shackle, the Provincial Commission’s eleven-year back-pay tin, and a Pre-Signed Commission Delivery Receipt stamped DELIVERED TUESDAY eleven years ago.',give:{gold:24,oil:2,spirit:1}}
   ]
  },
  {
