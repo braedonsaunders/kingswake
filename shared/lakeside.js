@@ -378,7 +378,7 @@ export function nearbyGround(chart,p,x,z,w){
  }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time,w?.province?.sites?.state),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
  if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))

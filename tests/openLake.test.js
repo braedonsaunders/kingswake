@@ -15,12 +15,18 @@ import {tickDoing} from '../server/doing.js'
 import {diveInput} from '../server/pair.js'
 import {divePos,diveRiderLocal,DIVE_SECS,DIVE_MAX_DEPTH,pairOfferFor} from '../shared/pair.js'
 import {moving,waltzPose,WALTZ_SPAN} from '../src/wonders/motion.js'
+import {
+ MIST_X,MIST_Z,MIST_PERIOD,MIST_OFFSET,MIST_GATHER_SECS,MIST_PEAK_SECS,
+ MIST_DISPERSE_SECS,MIST_HORN_EXTEND,MIST_BOATS,
+ mistHookCycle,mistHookFogAt,mistHookBoatPose,mistHookHintText
+} from '../shared/mistHook.js'
+import {available} from '../shared/wonders.js'
 
 const atlas=loadAtlas()
 const chart=realmLand(atlas)
 const OPEN_LAKE_IDS=['wanigan-village','survey-barge','floating-pavilion']
 
-for(const id of OPEN_LAKE_IDS){
+for(const id of [...OPEN_LAKE_IDS,'mist-hook']){
  const s=siteById.get(id)
  if(s)seatSite(s,atlas.height)
 }
@@ -122,13 +128,13 @@ test('Floating decks support dry walking, open interiors, and skiff boarding fro
  assert.ok(qc.y>=pav.y-.02&&!qc.swim,'floating-pavilion dance floor dry above water')
 })
 
-test('All open-lake residents are text-only, stay dry on deck all day, and carry multi-visit dialogue without em dashes',()=>{
+test('All open-lake residents have a voice, stay dry on deck all day, and carry multi-visit dialogue without em dashes',()=>{
  const hours=[100,400,650,950,1250] // 07:12, 10:12, 12:42, 15:42, 18:42
  for(const id of OPEN_LAKE_IDS){
   const s=siteById.get(id)
   assert.ok(s.settle.people.length>=2,id+' has residents')
   for(const p of s.settle.people){
-   assert.equal(p.voiceAfter,'2027-01-28',`${id}.${p.id} text-only via voiceAfter`)
+   assert.ok(!p.voiceAfter,`${id}.${p.id} has a voice`)
    const mark=s.marks.find(m=>m.personId===p.id)
    assert.ok(mark?.talk?.nodes?.first,'has first greeting')
    assert.ok(mark?.talk?.nodes?.again,'has return greeting')
@@ -321,4 +327,129 @@ test('Solo and two-player cooperative doings work on all three floating settleme
   assert.equal(world.w.province.sites.state['floating-pavilion.'+markId.slice(3)+'.at'],world.w.time,`${markId} records animation timestamp`)
  }
  tickDoing(world)
+})
+
+test('The Mist-Hook Fog Rendezvous: uncharted, fog-only every ~3 hours, boat-by-boat gathering, 20+ folk, intruder, clear-air relic, and twin fog-horn result',()=>{
+ const s=siteById.get('mist-hook')
+ assert.ok(s,'mist-hook site exists')
+ assert.equal(s.uncharted,true,'mist-hook never appears on charts')
+ assert.equal(s.secret,true,'mist-hook is secret')
+ assert.equal(s.fogOnly,true,'mist-hook is fogOnly')
+ assert.ok(!s.beacon||s.beacon.length===0,'mist-hook carries zero clear-air beacons')
+ assert.equal(s.shape.length,0,'mist-hook creates zero terrain mounds')
+ assert.equal(atlas.water(MIST_X,MIST_Z),true,'mist-hook sits on open water')
+ assert.ok(atlas.height(MIST_X,MIST_Z)<-10,`mist-hook sits in deep water (${atlas.height(MIST_X,MIST_Z).toFixed(1)} m)`)
+ assert.ok(!reserveAt(MIST_X,MIST_Z),'mist-hook clear of reserves')
+ for(const post of seaPosts)assert.ok(Math.hypot(MIST_X-post.x,MIST_Z-post.z)>1500,`mist-hook > 1.5 km from ${post.id}`)
+
+ // 1. 3-real-hour cadence (10,800 s), pre-warning smell, and local fog bank.
+ assert.equal(MIST_PERIOD,10800,'repeats once every 3 real hours (10,800 s)')
+ const tClear=600
+ const cClear=mistHookCycle(tClear)
+ assert.equal(cClear.active,false,'inactive in clear air before first fog window')
+ assert.equal(mistHookFogAt(tClear,MIST_X,MIST_Z),0,'zero local fog in clear air')
+
+ const tSmell=MIST_OFFSET-420 // 7 minutes before fog rolls in
+ const cSmell=mistHookCycle(tSmell)
+ assert.equal(cSmell.active,false,'not yet gathered during smell lead')
+ assert.ok(cSmell.smell>.4,`pre-warning smell rises before fog (${cSmell.smell.toFixed(2)})`)
+
+ const tGatherMid=MIST_OFFSET+75
+ const cGather=mistHookCycle(tGatherMid)
+ assert.equal(cGather.phase,'gathering','gathering phase active')
+ assert.ok(mistHookFogAt(tGatherMid,MIST_X,MIST_Z)>.8,'dense local whiteout at rendezvous')
+ assert.equal(mistHookFogAt(tGatherMid,MIST_X+700,MIST_Z),0,'fog bank tapers cleanly to clear air outside 560 m')
+
+ // 2. Boat-by-boat gathering & dispersal across 10 regular distinct boats (8-12) + 11th horn-only boat + intruder + 20+ folk!
+ const regularBoats=MIST_BOATS.filter(b=>!b.hornOnly)
+ const hornBoats=MIST_BOATS.filter(b=>b.hornOnly)
+ assert.ok(regularBoats.length>=8&&regularBoats.length<=12,`regular boat count in 8-12 range (${regularBoats.length})`)
+ assert.equal(hornBoats.length,1,'11th boat (The Blind Heron) reserved for two-player horn call')
+ const intruder=regularBoats.find(b=>b.intruder)
+ assert.ok(intruder&&intruder.lantern===0,'has unlit black intruder gig that should not be there')
+ const regularCrew=regularBoats.reduce((n,b)=>n+b.crew.length,0)
+ const totalPeople=regularCrew+s.settle.people.length
+ assert.ok(totalPeople>=20,`at least 20 people present in gathered ring (got ${totalPeople})`)
+ for(const b of MIST_BOATS)assert.ok(b.reason&&b.reason.length>20,`${b.id} has a concrete reason to be there`)
+
+ // Boat-by-boat arrival: early in gathering, early boats are visible while late boats have not emerged yet!
+ const earlyVis=regularBoats.map((_,i)=>mistHookBoatPose(i,MIST_OFFSET+20).visible).filter(Boolean).length
+ const midVis=regularBoats.map((_,i)=>mistHookBoatPose(i,MIST_OFFSET+95).visible).filter(Boolean).length
+ const peakT=MIST_OFFSET+MIST_GATHER_SECS+60
+ const peakLashed=regularBoats.map((_,i)=>mistHookBoatPose(i,peakT).lashed).filter(Boolean).length
+ assert.ok(earlyVis>=1&&earlyVis<midVis&&midVis<regularBoats.length,`boats arrive gradually (${earlyVis} -> ${midVis} -> ${regularBoats.length})`)
+ assert.equal(peakLashed,regularBoats.length,'all 10 regular boats lashed in ring at peak')
+ assert.equal(mistHookBoatPose(10,peakT).visible,false,'The Blind Heron stays hidden without twin horn call')
+
+ // Dispersal: boats cast off one by one and vanish in clear air!
+ const dispMid=MIST_OFFSET+MIST_GATHER_SECS+MIST_PEAK_SECS+90
+ assert.equal(mistHookCycle(dispMid).phase,'dispersing','dispersing phase active')
+ assert.equal(mistHookBoatPose(9,dispMid).visible,false,'intruder black gig is first to flee on dismissal bell')
+ assert.equal(mistHookBoatPose(0,dispMid).visible,true,'bell-keeper tally-skiff stays latest during dispersal')
+ const tAfter=MIST_OFFSET+MIST_GATHER_SECS+MIST_PEAK_SECS+MIST_DISPERSE_SECS+30
+ assert.equal(mistHookCycle(tAfter).active,false,'completely dispersed once air clears')
+ for(let i=0;i<MIST_BOATS.length;i++)assert.equal(mistHookBoatPose(i,tAfter).visible,false,`boat ${i} gone in clear air`)
+
+ // 3. Clear-air vs Fog collision, residents, doings, and floating cork-float relic!
+ const centerW=toWorld(s,0,0)
+ assert.equal(siteFloor(centerW.x,centerW.z,s.y,.62,tClear),-Infinity,'zero phantom deck floor in clear air')
+ assert.ok(Math.abs(siteFloor(centerW.x,centerW.z,s.y,.62,peakT)-(s.y+floatHeightAt(s,0,0,peakT)))<.02,'solid wave-heaved deck floor in fog')
+ for(const p of s.settle.people){
+  assert.ok(!p.voiceAfter,`mist-hook.${p.id} has a voice`)
+  assert.equal(personAt(s,p,tClear,{rain:0,storm:0}).hidden,true,`mist-hook.${p.id} hidden in clear air`)
+  assert.equal(personAt(s,p,peakT,{rain:0,storm:0}).hidden,false,`mist-hook.${p.id} visible in fog`)
+  for(const arr of Object.values(p.lines||{})){
+   for(const line of Array.isArray(arr)?arr:[arr])assert.ok(!line.includes('\u2014'),`no em dash in mist-hook.${p.id}`)
+  }
+ }
+ const clearW={time:tClear,province:{sites:{found:{},open:{},state:{}}}}
+ const peakW={time:peakT,province:{sites:{found:{},open:{},state:{}}}}
+ const hornMark=s.marks.find(m=>m.id==='do.horn-call')
+ const corkMark=s.marks.find(m=>m.id==='find.cork-float')
+ const heronMark=s.marks.find(m=>m.id==='find.heron-lot')
+ assert.equal(available(hornMark.doing,s,clearW),false,'fog doings unavailable in clear air')
+ assert.equal(available(hornMark.doing,s,peakW),true,'fog doings available during fog')
+ assert.equal(corkMark.when(clearW.province.sites,0,clearW),true,'cork-float relic left behind in clear air')
+ assert.equal(corkMark.when(peakW.province.sites,0,peakW),false,'cork-float hidden while full ring is assembled')
+ assert.equal(heronMark.when(peakW.province.sites,0,peakW),false,'Blind Heron crate locked before twin horn call')
+
+ // 4. Two-player twin fog-horn call extends fog by +120 s, brings Boat 10 (The Blind Heron), and unlocks heron-lot!
+ const world=new World(atlas)
+ world.w.time=peakT
+ const makePlayer=(id,name,lx,lz)=>{
+  const wp=toWorld(s,lx,lz)
+  const p=world.add(id,name)
+  p.first={s:9};p.gold=100;p.goods={}
+  p.travel={x:wp.x,z:wp.z,y:s.y,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+  return p
+ }
+ const p1=makePlayer(11,'Maude',-.4,-1.9)
+ const p2=makePlayer(12,'Benoit',.4,-1.9)
+ siteAction(world,p1,{site:'mist-hook',mark:'do.horn-call'})
+ assert.ok(p1.pair,'first horn blower waits for second hand on starboard bellows')
+ siteAction(world,p2,{site:'mist-hook',mark:'do.horn-call'})
+ const st=world.w.province.sites.state
+ assert.equal(st['mist-hook.horn']?.paired,true,'paired twin fog-horn state recorded')
+ assert.ok(p1.tales.includes('mist-hook-horn-call')&&p2.tales.includes('mist-hook-horn-call'),'both players record mist-hook-horn-call tale')
+
+ // Verify extended fog window (+120 s) AND Boat 10 (The Blind Heron) gliding in & unlocking heron-lot!
+ const tExtend=MIST_OFFSET+MIST_GATHER_SECS+MIST_PEAK_SECS+60
+ assert.equal(mistHookCycle(tExtend,null).phase,'dispersing','without horn call, fog would already be dispersing')
+ assert.equal(mistHookCycle(tExtend,st).phase,'gathered','two-player horn call extends full fog window by +120 s')
+ assert.equal(mistHookBoatPose(10,peakT+22,st).lashed,true,'The Blind Heron docks at north catwalk after twin horn call')
+ assert.equal(heronMark.when(world.w.province.sites,0,{...world.w,time:peakT+22}),true,'heron-lot unlocked by twin horn call')
+
+ // 5. Ways to find out when: Keeper's Mist Log on Survey Barge + Rumour on Céleste Moreau + live hint text (zero em dashes)!
+ const barge=siteById.get('survey-barge')
+ const mistLog=barge.marks.find(m=>m.id==='find.keeper-mist-log')
+ assert.ok(mistLog&&typeof mistLog.read==='function','Survey Barge holds live Keeper Mist Log')
+ const [logTitle,logBody]=mistLog.read(clearW)
+ assert.ok(logTitle.includes('Mist Log')&&logBody.includes('southeast of Gull Rock')&&!logBody.includes('\u2014'),'Keeper Mist Log readable without em dashes')
+ const pav=siteById.get('floating-pavilion')
+ const celeste=pav.settle.people.find(p=>p.id==='celeste')
+ assert.ok(celeste.deals?.some(d=>d.say.toLowerCase().includes('fog')),'Céleste Moreau offers rumour about the fog gathering')
+ for(const t of [tClear,tSmell,tGatherMid,peakT,dispMid]){
+  const hint=mistHookHintText(t,null)
+  assert.ok(hint.length>30&&!hint.includes('\u2014'),`mistHookHintText clean at t=${t}`)
+ }
 })

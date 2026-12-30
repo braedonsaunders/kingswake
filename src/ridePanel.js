@@ -43,7 +43,7 @@ export function ridePanel(g,{skip}={}){
  function names(cam,chart,active){
   const picked=[]
   if(active){
-   landmarks??=[...chart.ports.map(o=>({x:o.landX,z:o.landZ,name:o.name,town:true})),...sites.filter(o=>!o.small),...places.filter(o=>o.weight>=2)]
+   landmarks??=[...chart.ports.map(o=>({x:o.landX,z:o.landZ,name:o.name,town:true})),...sites.filter(o=>!o.small&&!o.uncharted),...places.filter(o=>o.weight>=2)]
    const q=cam.position,seen=[]
    cam.updateMatrixWorld()
    for(const o of [...(g.w.province.holds||[]),...landmarks]){

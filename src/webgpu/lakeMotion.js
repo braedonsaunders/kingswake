@@ -12,17 +12,20 @@ export function lakeMotion(chart,quality,u,fft){
  const grid=origins(quality),field=seaField(),axes=bands.map(()=>new T.Vector2()),hull=probes(fft.layers)
  Object.assign(u,{
   seaMap:{value:field.map},seaWindow:{value:field.window},rings:{value:grid.rings},sweep:{value:0},
-  spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},sets:{value:0},swash:{value:new T.Vector4()}
+  spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},whiteWind:{value:0},sets:{value:0},swash:{value:new T.Vector4()}
  })
  let clock,phase,sets,lastX,lastZ
  function update(camera,t,world,first=false){
   const {x,z}=camera.position,wind=weather(world)
   field.update(x,z,Math.floor(world*2)/2,undefined,first)
-  const sea=field.sample(x,z)
+  const sea=field.sample(x,z,true)
   u.wind.value.set(sin(wind.yaw),-cos(wind.yaw))
   const steep=.64*sea.height/max(1,sea.period)**2
   const spill=smoothstep(steep,.027,.062)*smoothstep(sea.height,.13,.46)*u.storm.value
   u.seaPower.value=max(min(1,significant(sea.height)/1.15),spill)
+  // Use the wind over the fetch here. The sailing wind stays above
+  // twelve knots even on mornings when the lake is like glass.
+  u.whiteWind.value=smoothstep(sea.speed,5.7,6.8)
   for(let i=0;i<axes.length;i++){
    const span=bands[i].span
    axes[i].set((x%span)/span,(z%span)/span)
@@ -42,7 +45,7 @@ export function lakeMotion(chart,quality,u,fft){
   fft.update(world,clock==null?0:t-clock,undefined,wind)
   hull.update(world,wind)
   clock=t
-  return wind
+  return {...wind,speed:sea.speed}
  }
  function sample(x,z,t,shore){
   if(clock==null)return 0

@@ -116,6 +116,7 @@ export function deposit(earth,x,y,z,depth){
  for(;paid.at<earth.length;paid.at++){
   const key=earth[paid.at]?.pocket
   if(key)paid.ids.add(key)
+  for(const claim of earth[paid.at]?.worked||[])paid.ids.add(claim)
  }
  // An old save records the original three-metre sample, including
  // any seam already worked before the larger lenses were surveyed.
@@ -123,4 +124,13 @@ export function deposit(earth,x,y,z,depth){
  if(paid.ids.has(cell(3)))return
  const pocket='lode:'+band+':'+cell(band?18:12)
  if(!paid.ids.has(pocket))return {pocket,ore}
+}
+
+// The stone is already exposed. Record a settler's claim on the cut
+// that revealed it, without making a second cut or changing its shape.
+export function claimWall(earth,{cut,pocket,x,y,z,depth}){
+ if(deposit(earth,x,y,z,depth)?.pocket!==pocket)return false
+ ;(cut.worked??=[]).push(pocket)
+ claims.get(earth).ids.add(pocket)
+ return true
 }

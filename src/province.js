@@ -1,3 +1,5 @@
+import {railway} from '../shared/cities/blocks.js'
+import {railCompanion} from '../shared/cities/station.js'
 import {rounds} from '../shared/steamers.js'
 import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
@@ -61,6 +63,7 @@ import {makeSteamships} from './steamships.js'
 import {buildSteamer,fleetSamples} from './steamship.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
+import {mistHookFogAt,mistHookCycle,MIST_X,MIST_Z} from '../shared/mistHook.js'
 import {highSeas} from './highseas.js'
 import {distantShore} from './webgpu/waterSky.js'
 import {coasts} from './coast.js'
@@ -75,6 +78,7 @@ import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
 import {model} from './shipwright.js'
+import {wreckField,sinkingHulls} from './navyEffects.js'
 import {fitKey,windAt,specs} from '../shared/navy.js'
 import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
@@ -229,7 +233,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
 
 export async function province(renderer,chart,g,api,ready){
  const scene=ready?.scene||new T.Scene(),culled=new Map()
- let cavern,loadingCave
+ let cavern,loadingCave,lastMistSmell=-999
  let deepNow=false
  const camera=ready?.camera||landingCamera()
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
@@ -301,6 +305,7 @@ export async function province(renderer,chart,g,api,ready){
  const lamps=g.lamps=makeLampfield(g)
  let anglingLoad
  const models=new Map(),crew=new Map()
+ const flotsam=wreckField(scene,sea.wave,id=>g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship)
  g.drawnHull=id=>{
   const s=g.players.find(o=>o.ship?.id===id)?.ship
   return g.hullOf?.(id)||s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
@@ -330,7 +335,12 @@ export async function province(renderer,chart,g,api,ready){
   // another ship casts off, avoiding two hulls flickering in place.
   if(!mine)fast.begin()
   const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
-  if(!mine&&helm.ashore)for(const ship of g.w.fleet.enemies)if((ship.haven||ship.hunt)&&ship.hp>0)crewAtPier.push({ship,berthed:true})
+  const now=g.w.time+(g.line?.lag?.()||0),fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
+  flotsam(fleet,helm,now,g.clock)
+  if(fleet&&helm.ashore){
+   for(const ship of fleet.enemies)if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
+   if(fleet.foundering?.length)sinkingHulls(fleet,helm,now,crewAtPier.map(p=>p.ship).filter(s=>s?.active),ship=>crewAtPier.push({ship,berthed:true}))
+  }
   if(!mine)for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
   for(const p of crewAtPier){
    if(mine&&(!inDig(chart,p.travel)||Math.hypot(p.travel.x-helm.x,p.travel.y-camera.position.y,p.travel.z-helm.z)>36))continue
@@ -339,7 +349,9 @@ export async function province(renderer,chart,g,api,ready){
    if(s?.active&&s.id!==g.p.ship?.id&&privateIce(g))continue
    if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
     if(!s.active)moored.add(berthKey(s))
-    const id=s.id+fitKey(s)+(s.mascot||'')
+    // An early rescue can put her back at her berth while the old hull is still going down.
+    const rescued=s.lost&&p.berthed&&crewAtPier.some(o=>o.ship?.id===s.id&&!o.ship.active)
+    const id=s.id+fitKey(s)+(s.mascot||'')+(rescued?' wreck':'')
     const drawn=active.has(id)
     active.add(id)
     if(!models.has(id)){
@@ -347,7 +359,13 @@ export async function province(renderer,chart,g,api,ready){
      if(quality==='low')m.root.cullRadius=56
      scene.add(m.root);models.set(id,m)
     }
-    if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
+    if(!drawn){
+     const q=s.lost?s:glide(models.get(id),s,dt)
+     models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,s.lost||s.mastAt!=null?now:g.w.time,shipCompany(g,s))
+     if(!s.lost&&helm.ashore&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){
+      const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)
+     }
+    }
     if(!drawn&&!s.active){
      const hull=models.get(id).root,d=g.w.province.damageAtSea?.['m'+s.id]
      flood(hull,d,g.w.time,10)
@@ -360,7 +378,8 @@ export async function province(renderer,chart,g,api,ready){
    const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   const trackAt=!air&&!aboard&&moving(p,g.w.time,g.w)
+   const rail=here.rail&&railway&&railCompanion(here,railway[here.rail.id],g.w)
+   const trackAt=rail||!air&&!aboard&&moving(p,g.w.time,g.w)
    let q=air||aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
@@ -396,9 +415,9 @@ export async function province(renderer,chart,g,api,ready){
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
-   const busy=air||p.doing||p.down||p.lifting||aboard
+   const busy=air||rail||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
-   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   const actor=rail?{...p,travel:q,tool:'hands',doing:{k:'sit',y:here.y+.67}}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief,g.w)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
@@ -533,10 +552,10 @@ export async function province(renderer,chart,g,api,ready){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
-  const underground=helm.mine?coast.light(lamp,g.w.province.builds,camera.position,g.clock):0
+  const wick=(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.roofDust||ladders)&&(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
+  const underground=helm.mine?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick):0
   sea.uniforms.underground=underground
   sea.uniforms.beltLight=underground&&lamp.intensity>0
-  if(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.roofDust||ladders)(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
   if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
@@ -549,9 +568,15 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))
   const fog=g.fog=fogAt(g.w?.time||0,camera.position.x,camera.position.z)
-  sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
-  // The islands have some of their own.
-  if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
+  const localMist=Math.max(isle.mist,mistHookFogAt(g.w?.time||0,camera.position.x,camera.position.z,g.w?.province?.sites?.state))
+  sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(localMist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
+  // The islands and Mist-Hook fog rendezvous have mist of their own.
+  if(localMist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,localMist);sea.uniforms.wander.value=0}
+  const mistNow=g.w?.time||0,mistDist=Math.hypot(camera.position.x-MIST_X,camera.position.z-MIST_Z)
+  if(mistDist<4600&&mistNow-lastMistSmell>90){
+   const mc=mistHookCycle(mistNow,g.w?.province?.sites?.state)
+   if(mc.smell>.18&&!mc.active){lastMistSmell=mistNow;g.sound?.captions?.cue('A cold drift of pine-pitch, wet wool, and burnt lamp-oil blows in from southeast of Gull Rock.',{x:MIST_X,y:2,z:MIST_Z},{secs:5.2})}
+  }
   if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
   // The camera can be below the lake and still have a dry roof.
@@ -566,7 +591,7 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&covered()))
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms
-  if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
+  if(localMist>.01)scene.fog.density=visibility.value+=.014*localMist
    // Subtle stand-specific light and damp mist when walking through the bush.
    // A skiff still uses the walking camera. The forest survey extends
    // out into the lake, but its swamp mist must stop at the bank.
@@ -621,7 +646,9 @@ export async function province(renderer,chart,g,api,ready){
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
   const moved0=shadowFrom.distanceToSquared(camera.position)
-  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
+  const gap=sailing?(dt>.024?2:1):renderer.gpu.detailStep>=1?6:dt>.024?4:1
+  const needsSun=(moved,frames)=>moved>64||frames>=gap&&(sailing||g.clock>=shadowAt||moved>16)
+  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&needsSun(moved0,shadowGap+1)
   if(!isDeep){
    if(landing)yield
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill',g.soar?.approach))
@@ -694,7 +721,7 @@ export async function province(renderer,chart,g,api,ready){
   shadowGap++
   const moved=shadowFrom.distanceToSquared(camera.position)
   // Under load, skip a frame or three so shadow passes cannot lock in a slow-frame spiral.
-  const wantShadow=moved>64||(sailing?shadowGap>=(dt>.024?2:1):shadowGap>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved>16))
+  const wantShadow=needsSun(moved,shadowGap)
   g.shadowRan=renderer.shadowMap.enabled&&wantShadow
   if(g.shadowRan){
    renderer.shadowMap.needsUpdate=true

@@ -3,9 +3,11 @@ import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
 import {quests,readQuest} from '../shared/quests.js'
 import {camps as allCamps,hideouts} from '../shared/marches.js'
+import {companies,factions} from '../shared/factions.js'
 import {campStrength} from '../shared/campLife.js'
 import {sizes} from '../shared/outlaws.js'
-import {hunts,patrolAt} from '../shared/patrols.js'
+import {captains,courseOf} from '../shared/patrols.js'
+import {seaPosts} from '../shared/rovers.js'
 import {coves,captainAt} from '../shared/anchorages.js'
 import {privateIce} from './iceHulls.js'
 import {easternLimit} from '../shared/mattawa.js'
@@ -119,6 +121,56 @@ export function pinCourse(chart,s,pin){
  }
  while(c.path.length>1&&range(s,c.path[0])<45&&channel(chart,s,c.path[1],need))c.path=c.path.slice(1)
  return c.path
+}
+const colour=n=>'#'+n.toString(16).padStart(6,'0')
+// Each headquarters owns the ground nearer to it than to any of its
+// rivals. Clip the paper at each halfway line, just once for the lake.
+function districtOf(f){
+ let ring=[[-100000,-100000],[100000,-100000],[100000,100000],[-100000,100000]]
+ for(const q of companies){
+  if(q===f)continue
+  const side=([x,z])=>(2*x-f.x-q.x)*(q.x-f.x)+(2*z-f.z-q.z)*(q.z-f.z)
+  const cut=[]
+  let a=ring.at(-1),da=side(a)
+  for(const b of ring){
+   const db=side(b)
+   if((da>0)!==(db>0)){
+    const t=da/(da-db)
+    cut.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])
+   }
+   if(db<=0)cut.push(b)
+   a=b;da=db
+  }
+  ring=cut
+ }
+ return {f,ring}
+}
+const districts=companies.map(districtOf)
+function territories(c,w,sx,sz,zoom){
+ if(zoom>9)return
+ c.save()
+ c.setLineDash([7,5])
+ for(const {f,ring} of districts){
+  if(w.factions?.[f.id]?.gone)continue
+  c.save()
+  c.beginPath()
+  for(const [x,z] of ring)c.lineTo(sx(x),sz(z))
+  c.closePath();c.clip()
+  // Leave the depth colours alone. Each district has a strip of its
+  // own colour on its own side of the boundary.
+  c.strokeStyle=colour(f.colour);c.lineWidth=10;c.globalAlpha=.58;c.stroke()
+  c.strokeStyle=colour(f.trim);c.lineWidth=2;c.globalAlpha=.8;c.stroke()
+  c.restore()
+ }
+ c.restore()
+}
+function companyFlags(w){
+ let flags=''
+ for(const f of companies){
+  const state=w.factions?.[f.id]
+  flags+=state?.inroad||(state?.gone?'x':'-')
+ }
+ return flags
 }
 export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
@@ -294,11 +346,27 @@ export function mapTools(chart){
   const detail=clamp((view.zoom-1.25)/1.15,0,1)
   buoyed(c,view,width,height,sx,sz,text)
   const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
+  for(const post of seaPosts){
+   const x=sx(post.x),y=sz(post.z)
+   if(x<edge||x>width||y<brow||y>height)continue
+   const r=view.zoom>2?11:8
+   c.save();c.translate(x,y);c.scale(r/10,r/10)
+   c.fillStyle='#402c38';c.strokeStyle='#efc897';c.lineWidth=1.8
+   c.beginPath();c.moveTo(0,-11);c.lineTo(10,-5);c.lineTo(10,5);c.lineTo(0,11);c.lineTo(-10,5);c.lineTo(-10,-5);c.closePath();c.fill();c.stroke()
+   c.beginPath();c.moveTo(-2,6);c.lineTo(-2,-6);c.lineTo(6,-4);c.lineTo(-2,-1);c.stroke();c.restore()
+   rects.push({x,y:y+5,w:r+3,post})
+   if(view.zoom<2)continue
+   const font='600 17px "Barlow Condensed"'
+   c.font=font
+   const w=c.measureText(post.name).width/2+3,dy=[26,-16,45].find(d=>room(x,y+d,w))
+   if(dy!=null){text(post.name,x,y+dy,'#ffdda4',font);rects.push({x,y:y+dy,w,post})}
+  }
   for(const {t,x,y,s,fort,mid} of pins){
+   const company=!s?.cleared&&factions[s?.garrison||t.faction]
    const ink=s?.cleared?'#91cabb':fort?'#ff4f3a':mid?'#ff7853':'#e8944a'
    const label=t.name+' · '+campStrength(t)+(s?.cleared?' · Taken':'')
    c.save();c.translate(x,y);c.scale(grow,grow)
-   c.strokeStyle=fort&&!s?.cleared?'#ffd98f':'#211108';c.lineWidth=fort?2.2:1.8;c.fillStyle=ink;c.beginPath()
+   c.strokeStyle=company?colour(company.trim):'#211108';c.lineWidth=fort?2.2:1.8;c.fillStyle=company?colour(company.colour):ink;c.beginPath()
    if(fort){
     c.moveTo(-10,8);c.lineTo(-10,-8);c.lineTo(-6,-8);c.lineTo(-6,-4);c.lineTo(-2,-4);c.lineTo(-2,-9);c.lineTo(2,-9);c.lineTo(2,-4);c.lineTo(6,-4);c.lineTo(6,-8);c.lineTo(10,-8);c.lineTo(10,8)
    }else if(mid){
@@ -321,7 +389,7 @@ export function mapTools(chart){
   }
   const dense=view.scale*1000
   for(const s of wonders){
-   if(s.drift||!all&&oddThings.has(s.id)&&!found(p,s))continue
+   if(s.uncharted||s.drift||!all&&oddThings.has(s.id)&&!found(p,s))continue
    const active=story.has('site.'+s.id)
    if(!detail&&!active)continue
    if(s.small){
@@ -464,7 +532,7 @@ export function mapTools(chart){
    // The server holds lake time while everyone reads. At other times
    // keep moving ships on the chart at the rate of the lake reports.
    const time=Math.floor(game.w.time*10),pin=game.p.waypoint||game.lakePin
-   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,document.fonts.status,layered].join('/')
+   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,layered].join('/')
    const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
    const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
    canvas.viewKey=key;canvas.hover=hover
@@ -589,6 +657,7 @@ export function mapTools(chart){
   }
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
+  if(!mini)territories(c,game.w,sx,sz,view.zoom)
   const route=preview?.length?preview:s.route
   const course=preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
   if(course.length){
@@ -873,9 +942,9 @@ export function mapTools(chart){
      }
     }
    }
-   if(!mini)for(const r of hunts)if(game.p.hunts?.[r.id]){
-    const off=game.w.fleet.hunts?.[r.id]?.lost[0],live=game.w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
-    const q=live||patrolAt(r,game.w.time),x=sx(q.x),y=sz(q.z)
+   if(!mini)for(const r of captains)if(game.p.hunts?.[r.id]){
+    const off=game.w.fleet.hunts?.[r.id]?.lost?.[0],live=game.w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
+    const q=live||courseOf(game.w.fleet,r,game.w.time),x=sx(q.x),y=sz(q.z)
     const name=r.name+' · '+(off?'Defeated':live?.iced?'Frozen in':live?'In sight':q.speed?'Expected course':'At anchor')
     if(!live&&!off)vessel(x,y,q.yaw,1.5*grow,red)
     if(x>0&&y>0&&x<width&&y<height)text(name,x,y-16,cream,'600 16px "Barlow Condensed"')
@@ -935,8 +1004,8 @@ export function mapTools(chart){
   const p=point(map,x,y),port=nearest(p,chart.ports),pier=piers.find(q=>Math.hypot(q.landX-p.x,q.landZ-p.z)*map.scale<hand()||range(q,p)*map.scale<hand())
   if(pier)return pier
   const label=labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<12+(r.h||0))
-  if(label?.place||label?.wonder||label?.cave){
-   const q=label.place||label.wonder||label.cave
+  if(label?.post||label?.place||label?.wonder||label?.cave){
+   const q=label.post||label.place||label.wonder||label.cave
    return chart.water(q.x,q.z)?{x:q.x,z:q.z,name:q.name}:{x:p.x,z:p.z,name:q.name,land:q}
   }
   const site=sites.find(q=>Math.hypot(x-q.x,y-q.y)<hand())?.site||label?.site
@@ -958,7 +1027,10 @@ export function mapTools(chart){
   const raw=point(map,x,y),hit=named(x,y)
   // A harbour badge is painted above the ships, including steamers at
   // the same coordinates. Hit-test it in that same order.
-  if(hit?.port)return {x:hit.port.x,z:hit.port.z,name:hit.port.name}
+  if(hit?.port||hit?.post){
+   const {x,z,name}=hit.port||hit.post
+   return {x,z,name}
+  }
   const ship=contacts.findLast(o=>Math.hypot(x-o.x,y-o.y)<15*grow)
   if(ship)return ship.target
   const foundSite=sites.find(o=>Math.hypot(o.x-x,o.y-y)<hand()),site=hit?.site||foundSite?.site

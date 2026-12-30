@@ -1,20 +1,21 @@
 // Wasi Crossing custom WebGPU landmarks:
 // 1. wasi-mill-gorge: craggy Canadian Shield granite waterfall cliff & boulder-lined
-//    gorge, mossy timber headrace flume feeding a turning 3.4 m oak waterwheel right
-//    beside the saw mill, dark rushing whitewater stream, and timber king-post gorge
-//    bridge in clear sight from the village yard.
+//    gorge (using the exact weathered shore-rock granite), mossy timber headrace flume
+//    feeding a turning 3.4 m oak waterwheel right beside the saw mill, dark rushing
+//    whitewater stream, and timber king-post gorge bridge in clear sight from the yard.
 // 2. wasi-weigh-wagon: timber-and-iron freight weighbridge with brass steelyard post
 //    and an unhitched loaded hay-and-oat freight wagon resting its shafts on a timber
 //    weigh-jack while Orville, Hilaire Mercier and Marcel Brisson argue beside it.
 import * as T from 'three'
 import {
- addPart,mergeParts,beamGeo,onKitClose,
+ addPart,mergeParts,beamGeo,onKitClose,makeGraniteInstanced,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
+import {rockMaterial} from '../wildRocks.js'
 
 const {PI,sin,cos,abs,min,max}=Math
 
-let _waterTex=null,_foamTex=null,_graniteTex=null,_hayTex=null
+let _waterTex=null,_foamTex=null,_hayTex=null
 
 function hash2(x,y){
  const n=sin(x*127.1+y*311.7)*43758.5453
@@ -76,32 +77,6 @@ function getCascadeFoamTexture(){
  return _foamTex
 }
 
-// Organic mottled Canadian Shield pink-grey granite gneiss with lichen & fissures
-function getGraniteTexture(){
- if(_graniteTex)return _graniteTex
- const S=256
- const c=document.createElement('canvas');c.width=S;c.height=S
- const g=c.getContext('2d')
- g.fillStyle='#b3aaa0';g.fillRect(0,0,S,S)
- for(let i=0;i<420;i++){
-  const x=hash2(i,21)*S,y=hash2(i,22)*S
-  const rx=4+hash2(i,23)*18,ry=3+hash2(i,24)*10
-  const k=hash2(i,25)
-  g.fillStyle=k<.32?'rgba(182,163,150,0.48)':k<.64?'rgba(138,136,132,0.46)':k<.84?'rgba(98,104,88,0.34)':'rgba(208,202,194,0.36)'
-  g.beginPath();g.ellipse(x,y,rx,ry,hash2(i,26)*PI,0,PI*2);g.fill()
- }
- for(let i=0;i<26;i++){
-  g.strokeStyle='rgba(74,69,64,0.36)';g.lineWidth=1.2+hash2(i,27)
-  const y=hash2(i,29)*S
-  g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(S*.5,y+(hash2(i,30)-.5)*24,S,y+(hash2(i,31)-.5)*18);g.stroke()
- }
- _graniteTex=new T.CanvasTexture(c)
- _graniteTex.wrapS=_graniteTex.wrapT=T.RepeatWrapping
- _graniteTex.colorSpace=T.SRGBColorSpace
- _graniteTex.repeat.set(2,2)
- return _graniteTex
-}
-
 // Fibrous dried straw-hay texture (natural muted golden-tan, never bright yellow!)
 function getHayTexture(){
  if(_hayTex)return _hayTex
@@ -136,7 +111,7 @@ function chainTurn(kit,fn){
 //    Local z = -9.5..-5.0 (west/forest side behind mill): craggy 2.4 m granite waterfall cliff
 //    Local z = -5.0..-0.2 (beside mill north gable): mossy timber flume & 3.4 m overshot waterwheel
 //    Local z = +3.6 (yard side): timber king-post gorge bridge clearly visible from the yard
-//    Local z = +6.5..+9.5: rushing stream narrows between mossy boulders & ferns into a rocky outflow
+//    Local z = +6.5..+9.5: rushing stream narrows between mossy shore-granite boulders into a rocky outflow
 export function wasiMillGorge(kit,pr){
  const baseY=kit.ground?kit.ground(pr.x,pr.z):0
  const host=new T.Group()
@@ -148,12 +123,8 @@ export function wasiMillGorge(kit,pr){
  const disposables=[]
  const timberMat=sharedTimberMaterial({roughness:.84,name:'wasi-gorge-timber'})
  const metalMat=sharedMetalMaterial({metalness:.68,roughness:.40,name:'wasi-gorge-iron'})
- const rockMat=new T.MeshStandardMaterial({
-  map:getGraniteTexture(),vertexColors:true,roughness:.92,metalness:.02,name:'wasi-gorge-rock'
- })
- const mossMat=new T.MeshStandardMaterial({
-  vertexColors:true,roughness:.92,metalness:0,name:'wasi-gorge-foliage'
- })
+ // Exact Lake Nipissing shore-rock granite material for dressed masonry piers/abutments too
+ const rockMat=rockMaterial(0)
  const waterTex=getRushWaterTexture().clone()
  waterTex.needsUpdate=true
  const waterMat=new T.MeshStandardMaterial({
@@ -167,93 +138,61 @@ export function wasiMillGorge(kit,pr){
  const sprayMat=new T.MeshStandardMaterial({
   color:0xe8f3f7,roughness:.78,metalness:0,transparent:true,opacity:.72,name:'wasi-gorge-spray'
  })
- disposables.push(rockMat,mossMat,waterTex,waterMat,foamTex,foamMat,sprayMat)
+ disposables.push(rockMat,waterTex,waterMat,foamTex,foamMat,sprayMat)
 
- const rockParts=[],woodParts=[],ironParts=[],fernParts=[]
-
- // Organic craggy Canadian Shield boulder / outcrop helper (never boxy rectangles!)
- const addBoulder=(x,y,z,rx,ry,rz,rotY,col,flatTop=.72)=>{
-  const g=new T.DodecahedronGeometry(1,1)
-  const p=g.attributes.position
-  for(let i=0;i<p.count;i++){
-   let vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i)
-   const n=1+.18*sin(vx*4.2+x*1.7+vz*3.1)+.14*cos(vy*5.1-z*1.3+vx*2.7)
-   if(vy>.25)vy=.25+(vy-.25)*flatTop
-   p.setXYZ(i,vx*rx*n,vy*ry*n,vz*rz*n)
-  }
-  g.rotateY(rotY)
-  g.translate(x,y,z)
-  g.computeVertexNormals()
-  addPart(rockParts,g,col)
+ const rockParts=[],woodParts=[],ironParts=[]
+ // Three distinct weathered shore-granite rock buckets so adjacent gorge boulders never repeat!
+ const graniteBuckets=[[],[],[]]
+ let bIdx=0
+ const addGranite=(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0)=>{
+  graniteBuckets[bIdx++%3].push({x,y,z,sx,sy,sz,rx,ry,rz})
  }
 
- // Riverside mossy fern/alder tuft tucked into granite cracks
- const addTuft=(x,y,z,sc,col)=>{
-  for(let i=0;i<5;i++){
-   const a=i*1.25+x*.7
-   const g=new T.ConeGeometry(.24*sc,.55*sc,5)
-   g.rotateZ(.52+(i%2)*.18)
-   g.rotateY(a)
-   g.translate(x+cos(a)*.12*sc,y+.18*sc,z+sin(a)*.12*sc)
-   addPart(fernParts,g,col)
-  }
- }
-
- // A. Craggy 2.4 m granite waterfall cliff & gorge headwall (west/back end, z = -10.2 .. -5.6)
+ // A. Craggy 2.4 m granite waterfall cliff & gorge headwall (west/back end, z = -10.2 .. -5.0)
  const cliffBoulders=[
   // Upper cliff crest flanking the foaming falls
-  [-2.8,1.55,-8.6,2.1,1.75,1.8,.3,0xc8beb2,.65],
-  [2.7,1.65,-8.5,2.2,1.85,1.9,-.4,0xc2b8ac,.65],
-  [-4.1,1.25,-7.1,1.8,1.45,1.7,.6,0xbcb4aa,.70],
-  [4.0,1.35,-7.0,1.9,1.55,1.8,-.5,0xc6bcb0,.70],
-  [0.0,1.85,-9.8,3.6,1.65,1.6,.1,0xb7afa5,.55],
-  // Wet dark stepped waterfall lip boulders right in the plunging cascade
-  [-1.3,1.25,-7.2,1.25,.85,1.05,.2,0x8f8a83,.60],
-  [1.2,1.32,-7.1,1.30,.90,1.10,-.3,0x959088,.60],
-  [-.2,.82,-6.1,1.65,.62,.95,.1,0x86837c,.55],
-  [-1.6,.35,-5.1,1.10,.48,.95,.4,0x8d8982,.65],
-  [1.5,.38,-5.0,1.15,.50,.90,-.4,0x928d85,.65]
+  [-2.8,1.55,-8.6,2.15,1.72,1.85,.35,.06,-.05],
+  [2.7,1.65,-8.5,2.25,1.82,1.95,-.42,-.05,.07],
+  [-4.1,1.22,-7.1,1.85,1.42,1.75,.62,.04,.06],
+  [4.0,1.32,-7.0,1.95,1.52,1.85,-.54,-.06,-.04],
+  [0.0,1.80,-9.8,3.65,1.58,1.65,.12,.03,-.03],
+  // Wet stepped waterfall lip boulders right in the plunging cascade
+  [-1.3,1.20,-7.2,1.28,.82,1.08,.22,.05,-.04],
+  [1.2,1.28,-7.1,1.32,.86,1.12,-.31,-.04,.05],
+  [-.2,.78,-6.1,1.68,.60,.98,.14,.04,.02],
+  [-1.6,.34,-5.1,1.14,.48,.96,.42,-.03,.04],
+  [1.5,.36,-5.0,1.18,.50,.92,-.44,.04,-.05]
  ]
- for(const b of cliffBoulders)addBoulder(...b)
+ for(const b of cliffBoulders)addGranite(...b)
 
- // B. Natural boulder-lined gorge banks on both sides (z = -5.5 .. +9.2), hiding every water edge!
+ // B. Natural boulder-lined gorge banks on both sides (z = -5.5 .. +9.6), exact shore granite
  const bankBoulders=[
-  // Mill side (x < 0, tucked neatly along mill wall & under bridge abutment)
-  [-3.2,.42,-4.2,1.45,.85,1.55,.2,0xc0b7ab,.65],
-  [-3.1,.32,-2.2,1.35,.72,1.45,-.3,0xb9b0a4,.68],
-  [-3.3,.26,-.2,1.40,.65,1.40,.4,0xc2b9ad,.65],
-  [-3.2,.24,1.8,1.35,.60,1.45,-.2,0xbab2a7,.68],
-  [-3.5,.22,5.6,1.50,.62,1.50,.5,0xc4bbb0,.65],
-  [-2.8,.18,7.3,1.35,.55,1.35,-.3,0xb5aea4,.68],
-  [-1.9,.15,8.6,1.20,.48,1.15,.6,0xa8a399,.70],
+  // Mill side (x < 0, tucked cleanly along mill wall & under bridge abutment)
+  [-3.2,.44,-4.2,1.48,.84,1.58,.24,.04,-.03],
+  [-3.1,.34,-2.2,1.38,.72,1.48,-.35,-.04,.05],
+  [-3.3,.28,-.2,1.42,.66,1.42,.44,.03,.04],
+  [-3.2,.24,1.8,1.36,.60,1.46,-.22,-.03,-.04],
+  [-3.5,.24,5.6,1.52,.62,1.52,.52,.05,-.02],
+  [-2.8,.20,7.3,1.36,.55,1.36,-.32,-.04,.04],
+  [-1.9,.16,8.6,1.22,.48,1.18,.64,.03,.03],
   // Yard side (x > 0, kept low & natural so the gorge & waterfall stay wide open from the yard!)
-  [3.2,.55,-4.4,1.55,.92,1.60,-.3,0xc5bcb0,.65],
-  [3.1,.40,-2.3,1.45,.75,1.50,.2,0xbcb3a7,.68],
-  [3.2,.28,-.1,1.40,.62,1.45,-.4,0xc0b7ac,.68],
-  [3.1,.24,1.9,1.35,.58,1.40,.3,0xb8b0a5,.68],
-  [3.4,.22,5.7,1.45,.58,1.50,-.2,0xc2b9ae,.65],
-  [2.6,.18,7.4,1.35,.52,1.35,.4,0xb4ada3,.68],
-  [1.7,.15,8.7,1.20,.46,1.15,-.5,0xa7a198,.70],
+  [3.2,.56,-4.4,1.58,.90,1.62,-.33,-.05,.04],
+  [3.1,.42,-2.3,1.48,.76,1.52,.25,.04,-.04],
+  [3.2,.30,-.1,1.42,.64,1.46,-.44,.02,.05],
+  [3.1,.25,1.9,1.36,.58,1.42,.34,-.04,-.03],
+  [3.4,.24,5.7,1.46,.58,1.52,-.24,.03,.04],
+  [2.6,.20,7.4,1.36,.52,1.36,.44,-.03,-.05],
+  [1.7,.16,8.7,1.22,.46,1.18,-.52,.04,.03],
   // Rocky boulder weir / culvert closure at the yard end (z = +9.4) so the stream disappears naturally under stones
-  [0.0,.28,9.6,2.15,.55,1.25,.1,0xb0a99f,.60],
-  [-.9,.12,9.0,.95,.36,.90,.5,0x8d8981,.65],
-  [.9,.12,9.1,.95,.36,.85,-.4,0x908c84,.65],
-  // Wet dark mid-stream cobbles & stepping rocks
-  [.9,.08,-1.8,.78,.30,.72,.6,0x85827b,.60],
-  [-.7,.06,1.2,.72,.28,.68,-.5,0x8a867e,.60],
-  [.6,.06,6.4,.75,.28,.70,.3,0x86827b,.60]
+  [0.0,.28,9.6,2.18,.54,1.28,.12,.03,-.02],
+  [-.9,.14,9.0,.96,.38,.92,.54,-.04,.04],
+  [.9,.14,9.1,.96,.38,.88,-.42,.04,-.03],
+  // Wet mid-stream cobbles & stepping rocks
+  [.9,.08,-1.8,.78,.32,.74,.62,.05,-.04],
+  [-.7,.06,1.2,.74,.30,.70,-.52,-.04,.05],
+  [.6,.06,6.4,.76,.30,.72,.32,.03,.04]
  ]
- for(const b of bankBoulders)addBoulder(...b)
-
- // Mossy fern clusters in crevices along the granite gorge
- const tufts=[
-  [-3.8,1.6,-8.2,1.2,0x436034],[3.7,1.7,-8.1,1.15,0x4b6939],
-  [-3.6,.72,-3.8,1.0,0x3f5b31],[3.6,.82,-4.0,1.05,0x486637],
-  [3.4,.54,0.8,.95,0x456335],[-3.4,.52,6.2,.95,0x415d32],
-  [3.2,.50,6.6,.90,0x4a6838],[-1.8,.42,9.2,1.05,0x3e5a30],
-  [1.9,.42,9.1,1.0,0x466436],[0.1,.52,9.9,1.1,0x425e33]
- ]
- // mossy boulders frame the banks naturally without blocky cone tufts
+ for(const b of bankBoulders)addGranite(...b)
 
  // C. Running water: high rock-shelf pool, dramatic 2.2 m foaming waterfall drop, and tapered rushing gorge stream
  const upperPool=new T.PlaneGeometry(3.8,2.6,6,4)
@@ -276,7 +215,7 @@ export function wasiMillGorge(kit,pr){
  const fallMesh=new T.Mesh(fallGeo,foamMat)
  host.add(fallMesh)
 
- // Tapered organic gorge stream (narrowing naturally at z = +9.2 under the mossy culvert rocks - NEVER a flat square!)
+ // Tapered organic gorge stream (narrowing naturally at z = +9.2 under the culvert stones)
  const streamGeo=new T.PlaneGeometry(4.6,14.6,10,18)
  streamGeo.rotateX(-PI/2)
  const sp=streamGeo.attributes.position
@@ -381,19 +320,19 @@ export function wasiMillGorge(kit,pr){
  wwMesh.castShadow=wwMesh.receiveShadow=true
  wheelGroup.add(wwMesh,wiMesh)
 
- // Stacked stone wheel-axle pier
+ // Stacked granite wheel-axle pier
  const pier=new T.BoxGeometry(.68,1.88,.88)
  pier.translate(-.85,.88,-.25)
- addPart(rockParts,pier,0xb5ada3)
+ addPart(rockParts,pier,0xc8c4be)
 
  // F. Timber King-Post Gorge Bridge spanning the rushing stream cleanly on stone abutments (z = +3.8)
  const bz=3.8,by=1.02,span=7.0,bw=2.85
  for(const sx of [-3.55,3.55]){
   const ab=new T.BoxGeometry(1.15,1.45,bw+.45)
   ab.translate(sx,.36,bz)
-  addPart(rockParts,ab,0xb2aaa0)
-  addBoulder(sx*1.06,.30,bz+1.45,.85,.55,.85,sx>0?.3:-.3,0xb9b0a6,.6)
-  addBoulder(sx*1.06,.30,bz-1.45,.85,.55,.85,sx>0?-.2:.2,0xb3aba1,.6)
+  addPart(rockParts,ab,0xc4c0ba)
+  addGranite(sx*1.06,.30,bz+1.45,.88,.56,.88,sx>0?.34:-.34,.04,-.03)
+  addGranite(sx*1.06,.30,bz-1.45,.88,.56,.88,sx>0?-.26:.26,-.03,.04)
  }
  for(const dz of [-1.12,0,1.12]){
   const str=new T.BoxGeometry(span+.3,.22,.18)
@@ -437,6 +376,16 @@ export function wasiMillGorge(kit,pr){
   const rod=new T.CylinderGeometry(.022,.022,2.00,6)
   rod.translate(0,by+.98,z)
   addPart(ironParts,rod,0x353a40)
+ }
+
+ // Instantiate the 3 weathered shore-rock granite meshes (same geometry & shader as Lake Nipissing shores!)
+ const seeds=[419,431,443]
+ for(let bi=0;bi<graniteBuckets.length;bi++){
+  const list=graniteBuckets[bi]
+  if(!list.length)continue
+  const gMesh=makeGraniteInstanced(list,{seed:seeds[bi],detail:3,castShadow:true,name:`wasi-gorge-granite-${bi}`})
+  host.add(gMesh)
+  disposables.push(gMesh)
  }
 
  const rockGeo=mergeParts(rockParts),woodGeo=mergeParts(woodParts),ironGeo=mergeParts(ironParts)

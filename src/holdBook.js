@@ -1,4 +1,4 @@
-import {chapter,destination,nearReeds} from '../shared/reeds.js'
+import {destination,nearReeds,chapter,travelNote,connection,bond,hire,freight} from '../shared/reeds.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
@@ -91,7 +91,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  // Somebody in particular, wherever they have got to.
  let looking=null
  const trade=makeRouteBook({g,send,chart})
- const pages=makeTownBook({g,send,slots,called,jobName,arrivals:(h,d,t)=>arrivals(h,d,t,g.w.time),trade,seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
+ const pages=makeTownBook({g,chart,send,slots,called,jobName,arrivals:(h,d,t)=>arrivals(h,d,t,g.w.time),trade,seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
  function sought(){
   if(!looking)return null
   const d=data(looking.hold),q=d&&[...d.folk,...d.kids||[]].find(q=>q.id===looking.id),f=g.holds.live.get(looking.hold)?.folk.get(looking.id);if(!q||!g.walker||g.clock-looking.at>240)return looking=null
@@ -185,7 +185,20 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  function reeds(q){
   for(const h of g.w.province.holds||[]){
    const r=data(h.id)?.reeds
-   if(!r||!nearReeds(r,q)||!manages(h,g.p))continue
+   if(!r||!manages(h,g.p))continue
+   if(r.step===2&&!r.pony&&!q.swim){
+    const gate=connection(r,chart())
+    if(gate&&distance(q,gate)<4&&Math.abs(q.y-gate.y)<2)return {text:'Hire Sorrel · '+(hire+bond)+' crowns · '+bond+' back at the hives',go:()=>send('hold',{hold:h.id,op:'hire-pony'})}
+   }
+   if(r.step>=4&&r.pony&&distance(q,r.hives)<9){
+    const v=g.w.province.vehicles?.[r.pony]
+    if(v?.owner===g.p.id&&distance(v,q)<8)return {text:'Return Sorrel · +'+bond+' crowns',go:()=>send('hold',{hold:h.id,op:'return-pony'})}
+   }
+   if(r.step===4&&!r.bill&&!q.swim&&!q.deck&&!q.aboard){
+    const b=freight(r,chart())
+    if(b&&distance(b,q)<6)return {text:'Find the school boat in the freight book',go:()=>send('hold',{hold:h.id,op:'reeds',step:4,freight:true})}
+   }
+   if(!nearReeds(r,q))continue
    const {action,at}=chapter(r),step=r.step
    return {text:action,go:()=>at==='fire'?book(h.id,'town'):send('hold',{hold:h.id,op:'reeds',step})}
   }
@@ -219,14 +232,18 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    return
   }
   if(m.op==='dawn'){dawned=m;if(!g.resting&&close)say('Day '+m.day+' in '+m.name,m.news[0]||(m.cold?'It was a cold night. The woodpile is empty.':m.hungry?'There is nothing for breakfast.':''),{kind:'Morning',note:[m.asks?m.asks+(m.asks===1?' thing':' things')+' asked for today':'',bookKey()].filter(Boolean).join('  ·  '),time:6.5});return}
+  if(m.op==='saddled'&&h){
+   const pin=data(h.id)?.reeds?.school
+   if(pin)send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
+  }
   if(m.op==='reeds'&&(close||m.by===g.p.id)){
    const r=data(h.id)?.reeds
    if(m.by===g.p.id&&r){
     const pin=destination(r)
-    if(pin&&(!g.p.waypoint||['boat','school','hives','quay','fire'].some(k=>distance(g.p.waypoint,r[k])<1)))send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
+    if(pin&&(!g.p.waypoint||g.p.waypoint.name==='Thornweir freight book'||['boat','school','hives','quay','fire'].some(k=>distance(g.p.waypoint,r[k])<1)))send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
     else if(!pin&&g.p.waypoint&&distance(g.p.waypoint,h)<1)send('waypoint',{op:'clear'})
    }
-   say(m.title,m.text,{kind:safe(h.name),note:chapter(r)?.hint,time:11,now:m.by===g.p.id})
+   say(m.title,m.text,{kind:safe(h.name),note:travelNote(r,chart(),g.w),time:11,now:m.by===g.p.id})
    g.sound?.play('page',.7)
   }
   if(!close&&!['grade','left','wed','matter'].includes(m.op))return

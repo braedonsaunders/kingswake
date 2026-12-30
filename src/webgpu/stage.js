@@ -102,7 +102,8 @@ export function gpuStage(gpu,light,limits={}){
  }
  const uniform=buffer(320,usage.UNIFORM|usage.COPY_DST)
  const stats=buffer(16,usage.STORAGE|usage.COPY_SRC|usage.COPY_DST)
- const readbacks=Array.from({length:6},()=>buffer(16,usage.COPY_DST|usage.MAP_READ))
+ const count=!limits.live||!!limits.stats
+ const readbacks=Array.from({length:count?6:0},()=>buffer(16,usage.COPY_DST|usage.MAP_READ))
  const bindings=[uniform,backend.get(buffers.pose).buffer,table(store.objects),table(store.lod),backend.get(buffers.spans).buffer,
   backend.get(args).buffer,backend.get(buffers.list).buffer,buffer(store.instances*4,usage.STORAGE),stats]
  const bind=(pipeline,entries)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries})
@@ -207,9 +208,10 @@ export function gpuStage(gpu,light,limits={}){
   frustum.planes.forEach((plane,i)=>{plane.normal.toArray(params,48+4*i);params[51+4*i]=plane.constant})
   words.set([store.end,store.commands,depth&&h.before?1:0,active.shadow?1:0],72)
   words[77]=camera.stageShadow==='static'?1:camera.stageShadow==='dynamic'?2:0
+  words[78]=count?1:0
   measure('cull',()=>{
    const encoder=device.createCommandEncoder()
-   encoder.clearBuffer(stats)
+   if(count)encoder.clearBuffer(stats)
    const work=begin(encoder,cull)
    dispatch(work,h,false)
    work.end()
@@ -252,7 +254,7 @@ export function gpuStage(gpu,light,limits={}){
    if(h.before&&!replay?.())measure('reveal',()=>renderer.render(scene,camera))
    h.before=params.slice(0,24);h.next=1-h.next
   }else h.before=null
-  if(!live||limits.stats)read(pass)
+  if(count)read(pass)
  }
  function dispose(){
   for(const h of histories.values())h.dispose()

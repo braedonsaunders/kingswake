@@ -1,6 +1,7 @@
-import {chapter,destination,nearReeds,ends,letter} from '../shared/reeds.js'
 import {assaults,scoutNote} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
+import {rationsLeft} from './townSteps.js'
+import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
 // The pages of the town book: what is wanted, who lives here and why they feel
@@ -9,10 +10,10 @@ import {crest} from './bandColours.js'
 import {ours} from '../shared/clans.js'
 import {grades,traits,wants,jobs,goalsOf,DAY,span,partOf} from '../shared/holds.js'
 import {roleOf,betterment,gains,finer} from '../shared/works.js'
-import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,roomFor,storesOf,party,invite,dietOf,dayOf} from '../shared/townLife.js'
+import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,roomFor,storesOf,party,invite,dayOf} from '../shared/townLife.js'
 import {plans,goods,distance} from '../shared/rules.js'
 import {placeById} from '../shared/gazetteer.js'
-import {cargoNames,suppliesAt} from '../shared/goods.js'
+import {nearby,cargoNames,suppliesAt} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {ownId} from '../shared/harbours.js'
 import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
@@ -26,7 +27,7 @@ const cost=o=>Object.entries(o).map(([k,n])=>`${n}${icon(k)}`).join(' ')
 const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
 const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`
 
-export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
+export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,chart}){
  let open=0,sendWord='',sure='',wanted=false,goalActions=new Map(),siteActions=new Map()
  const stateOf=(d,t,h)=>{const now=g.w.time,comfort=min(26,t.done.reduce((s,b)=>s+(roleOf(b)?.comfort||0),0)),cheer=max(-8,min(8,d.folk.reduce((s,q)=>s+(traits[q.t].mood||0),0)));return {hungry:d.hungry,cold:d.cold,variety:tableOf(d,now).length,comfort,cheer,grade:h.grade}}
  const can=(h,o)=>Object.entries(o).every(([k,n])=>h.stock[k]>=n)
@@ -34,11 +35,13 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
  // ---- The town --------------------------------------------------------------
  function reeds(h,d){
   const r=d.reeds,page=chapter(r)
+  if(r?.end!=null)return `<div class="hb-matter"><small>Claire Roy · The boat in the reeds</small><h3>${r.end?'Free passage':'Evening school'}</h3><p>${ends[r.end].text}</p></div>`
   if(!page)return ''
   const q=destination(r),here=nearReeds(r,g.walker),read=page.at==='fire'
-  const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))
+  const gate=connection(r,chart())||freight(r,chart())
+  const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))+(gate?b_('reeds/gate','Mark '+gate.name):'')
   const note=here&&read?letter:r.text
-  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':page.hint}</p><div>${act}</div></div>`
+  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':travelNote(r,chart(),g.w)}</p><div>${act}</div></div>`
  }
  function matter(h,d){
   const m=d.matter&&matterById.get(d.matter.id),A=m&&d.folk.find(q=>q.id===d.matter.a),B=m&&d.folk.find(q=>q.id===d.matter.b);if(!m||!A||!B)return ''
@@ -58,10 +61,11 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
  }
  function how(h,d,t){
   const n=d.folk.length,s=h.stock,row=(k,name,v,tone='')=>`<div class="hb-how ${tone}"><i>${icon(k)}</i><span>${name}<small>${v}</small></span></div>`;if(!n)return ''
-  const eat=dietOf(n+(d.kids?.length||0)*.5,h.grade,t.count('kitchen')&&d.table?.bread>g.w.time-DAY),fare=d.fare,days=s.food/eat,fuel=fuelOf(t.done,d.folk),burn=fuel.reduce((a,f)=>a+f.n,0),nights=s.wood/max(1,burn),[,edge]=edgeOf(d.edge??100),on=tableOf(d,g.w.time),mean=round(d.folk.reduce((a,q)=>a+q.m,0)/n)
+  const {daily:eat,days}=rationsLeft(h,d,g.w.time,t.count('kitchen')),fare=d.fare,fuel=fuelOf(t.done,d.folk),burn=fuel.reduce((a,f)=>a+f.n,0),nights=s.wood/max(1,burn),[,edge]=edgeOf(d.edge??100),on=tableOf(d,g.w.time),mean=round(d.folk.reduce((a,q)=>a+q.m,0)/n)
+  const take=s.food>=1&&nearby(g.w,g.p).some(o=>o.at==='store'&&o.hold===h.id&&o.mayTake)
   const span_=(x,one,many)=>x<.75?'less than a '+one:x<1.5?'about a '+one:x>30?'a long time':'about '+round(x)+' '+many
   return row('people',mean>81?'They would not live anywhere else':mean>63?'People are content':mean>45?'Getting by':mean>25?'People are restless':'They are thinking of leaving',t.beds<n?`${n} people and ${t.beds} ${t.beds===1?'bed':'beds'}`:`${n} ${n===1?'person':'people'}, a bed for everybody`,mean<46?'bad':'')+
-   row('food',d.hungry?'Nothing to eat':'Food for '+span_(days,'day','days'),`They eat about ${round(eat)} rations a day.${fare?.was?` Yesterday ${round(fare.was[0])} came in and ${round(fare.was[1])} were eaten.`:''}${fare?` Today so far: ${round(fare.in)} in, ${round(fare.out)} eaten.`:' A day is forty minutes.'}`,d.hungry||days<.75?'bad':'')+
+   row('food',(d.hungry&&!s.food?'Nothing to eat':'Food for '+span_(days,'day','days'))+(take?' '+b_('ration','Take one','in'):''),`They eat about ${round(eat)} rations a day.${fare?.was?` Yesterday ${round(fare.was[0])} came in and ${round(fare.was[1])} were eaten.`:''}${fare?` Today so far: ${round(fare.in)} in, ${round(fare.out)} eaten.`:' A day is forty minutes.'}`,d.hungry||days<.75?'bad':'')+
    row('wood',d.cold?'The fires went out last night':'Wood for '+span_(nights,'day','days'),fuel.length?`The fires take ${round(burn)} timber a day`:'',d.cold||nights<.75?'bad':'')+
    row('ore','Tools: '+edge.toLowerCase(),(d.edge??100)<66?t.count('smithy')?'The forge sees to them, if there is iron':`They blunt with use. ${b_('hone','Sharpen them '+cost({ore:hone.ore,wood:hone.wood}),'in',can(h,{ore:hone.ore,wood:hone.wood})?'':'disabled')}`:'Work goes at full speed',(d.edge??100)<14?'bad':'')+
    row('compass','On the table: '+(on.length?list(on.map(k=>meals[k].toLowerCase())):'whatever there is'),on.length<2?'A second kind of food would cheer everybody up':on.length<4?'Something different would still be welcome':'Nobody can think of anything to complain about')
@@ -224,12 +228,14 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   if(op==='assign'){say('assign',{id:+a,to:+b});return false}
   if(op==='more'||op==='less'){say('staff',{to:+a,n:op==='more'?1:-1});return false}
   if(op==='reeds'&&chapter(d.reeds)){
-   const q=destination(d.reeds)
-   if(a==='pin')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
-   else say('reeds',{step:d.reeds.step,end:+a})
+   const q=a==='gate'?connection(d.reeds,chart())||freight(d.reeds,chart()):destination(d.reeds)
+   if(!q)return false
+   if(a==='pin'||a==='gate')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
+   else{say('reeds',{step:d.reeds.step,end:+a});return false}
    return 'leave'
   }
   if(op==='settle'){say('settle',{n:+a});g.sound?.play('stamp',.7);return false}
+  if(op==='ration'){send('goods',{op:'move',from:'store',to:'pack',hold:h.id,key:'food',n:1});return false}
   if(op==='give'){say('give',{ask:+a});return false}
   if(op==='hone'||op==='feast'){say(op);return false}
   if(op==='wanted'){wanted=!wanted;return true}

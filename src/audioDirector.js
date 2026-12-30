@@ -119,6 +119,16 @@ export class Director{
    else if(g.pace>.1&&p.rung&&province.shafts?.some(l=>l.hoist&&l.id===p.rung.id))plan['mine-winch']=.39
    else if((g.pace>.45||g.swing>0)&&this.due('miner-breath',now,5,10))
     s.emit(own?.look?.sex==='w'?'winded-her':'winded-him',{v:.105,rate:.93})
+   if(province.mine)for(const pool of province.mine.pools){
+    if(!pool.sump||pool.level<=pool.floor+.02)continue
+    const e=g.earth?.[pool.runs[0]]
+    if(e?.discovery!=='river')continue
+    const d=hypot(e.x-p.x,e.lo-p.y,e.z-p.z)
+    if(d>17)continue
+    plan['cave-falls']=.57*(1-d/18)
+    spots['cave-falls']={x:e.x,y:pool.level,z:e.z-1.47,r:18}
+    break
+   }
    for(const l of province.mine?.leaks||[]){
     if(l.sealed||l.closed||hypot(l.x-p.x,l.y-p.y,l.z-p.z)>19)continue
     plan['cave-falls']=l.wait>0?.24:.66

@@ -7,7 +7,7 @@ import {makeDog} from './dog.js'
 const {abs,min}=Math
 const plans=new WeakMap()
 
-function join(q,site,throng){
+function join(q,site,throng,detail){
  if(q.as==='dog'){
   const dog=makeDog({name:'Wharf dog',coat:0xb06834,collar:0x983928,seed:7,size:.88})
   site.root.add(dog.group)
@@ -21,7 +21,7 @@ function join(q,site,throng){
  if(q.job==='police')hat={name:'peaked',tint:0x202b3d}
  else if(q.job==='speech')hat={name:'topper',tint:0x34251c}
  else if(as==='docker'&&q.seed%3)hat={name:'tuque',tint:q.seed%2?0x953b29:0x2e3946}
- const hand=throng.add({as,look,size,hat})
+ const hand=throng.add({as,look,size,hat,detail})
  hand.offset=rnd()*6
  return hand
 }
@@ -58,7 +58,32 @@ function painters(site,lines){
  }}
 }
 
-export function passing(s,site,throng,chart,eye,time){
+// Beyond eight metres, sample the pavement every quarter second of
+// the walk. The phase keeps both clients on the same slope and spreads
+// height queries across frames even when the walkers arrive together.
+function roadHeight(q,chart,d,t){
+ const p=q.pose
+ if(d<64)return chart.height(p.x,p.z)+.065
+ if(!(t>=q.start&&t<q.end)){
+  const phase=q.seed%13/13,start=(Math.floor(t*4+phase)-phase)/4
+  const point=q.point??={}
+  q.y0=start===q.end?q.y1:quayLife(q,start,point)?chart.height(point.x,point.z):chart.height(p.x,p.z)
+  q.start=start;q.end=start+.25
+  q.y1=quayLife(q,q.end,point)?chart.height(point.x,point.z):q.y0
+ }
+ return q.y0+(q.y1-q.y0)*(t-q.start)*4+.065
+}
+
+// Throng stops drawing Low crowds at 84 m. Keep the routes on the
+// same clock, but stop asking for their clothes and feet past that.
+function period(d,low,hand){
+ if(hand?.far>145&&hand.shown)return .18
+ if(low)return d<49?0:d<484?1/24:d<1600?1/15:1/8
+ return d<144?0:d<900?1/30:d<3600?1/18:1/10
+}
+
+export function passing(s,site,throng,chart,eye,time,quality){
+ const low=quality==='low',reach=low?84:145
  let plan=plans.get(site)
  if(!plan){
   plan=quayWatch(s,site.shops)
@@ -73,14 +98,15 @@ export function passing(s,site,throng,chart,eye,time){
   if(dt>=0&&dt<q.period&&abs(eye.x-q.ex)+abs(eye.z-q.ez)<4)continue
   const visible=quayLife(q,time,p),dx=p.x-eye.x,dz=p.z-eye.z,d=dx*dx+dz*dz
   q.ex=eye.x;q.ez=eye.z;q.last=time
-  q.period=d<900?0:d<3600?1/24:1/12
-  if(!visible||d>(q.job==='clerk'?42**2:145**2)){
+  q.period=period(d,low,q.hand)
+  if(!visible||d>(q.job==='clerk'?42**2:reach*reach)){
    if(q.hand){q.hand.leave();site.people.delete(q.id);q.hand=null}
    q.period=.24+q.seed%11*.007
    continue
   }
   if(!q.hand){
-   q.hand=join(q,site,throng)
+   // Keep the instanced figure until the player can see the face.
+   q.hand=join(q,site,throng,low?2:3)
    site.people.set(q.id,q.hand)
   }
   const {dog}=q.hand
@@ -89,8 +115,8 @@ export function passing(s,site,throng,chart,eye,time){
    dog.group.rotation.y=p.a
    dog.update(time,min(.1,abs(dt)||.016),p.speed,{joy:1},Math.sqrt(d))
   }else{
-   const y=q.road?chart.height(p.x,p.z)+.065:p.y
-   q.hand.put(p.x,y,p.z,p.a,p.clip,p.run,p.prop)
+   if(q.road)p.y=roadHeight(q,chart,d,time)
+   q.hand.put(p.x,p.y,p.z,p.a,p.clip,p.run,p.prop)
   }
  }
  if(plan.lines.some(q=>q.hand)){
@@ -136,7 +162,8 @@ function thief(site){
  }}
 }
 
-export function marketCompany(s,site,throng,chart,eye,time){
+export function marketCompany(s,site,throng,chart,eye,time,quality){
+ const low=quality==='low'
  const square=s.squares.find(q=>q.ward===4)
  if(!square)return
  let watch=markets.get(site)
@@ -160,9 +187,9 @@ export function marketCompany(s,site,throng,chart,eye,time){
    continue
   }
   const x=square.x+p.x,z=square.z+p.z,d=(p.x-dx)**2+(p.z-dz)**2
-  q.period=d<28**2?0:d<54**2?1/24:1/12
+  q.period=period(d,low,q.hand)
   if(!q.hand){
-   q.hand=q.as==='dog'?thief(site):join(q,site,throng)
+   q.hand=q.as==='dog'?thief(site):join(q,site,throng,low?2:3)
    site.market.set(q.id,q.hand)
   }
   if(!q.y||x!==q.lastX||z!==q.lastZ){

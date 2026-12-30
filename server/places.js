@@ -1,3 +1,4 @@
+import {offRail,tickRails,rideRail} from './cities.js'
 import {meetOddities,listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
 import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
@@ -32,7 +33,7 @@ export function initPlaces(world){
 // There is one of a thing, and one of them has it. What it says, everybody who
 // was standing there has read.
 const share=(world,p,{flag,heard,maps})=>{if(flag||heard||maps)for(const o of beside(world,p,45)){reward(world,o,{flag,heard,maps});tell(world,o)}}
-export const joinPlaces=p=>{for(const k of loreKeys)p[k]??=[]}
+export const joinPlaces=p=>{offRail(p.travel);for(const k of loreKeys)p[k]??=[]}
 // Only the owner reads these, and only when a line has been added.
 export const tell=(world,p)=>world.emit({type:'lore',only:p.id,lore:lore(p)})
 function reward(world,p,o){
@@ -81,6 +82,7 @@ function forceDoor(world,p,site,mark){
  world.msg('The door is broken open.','',p.id);wanted(world,p,1,'burglary')
 }
 export function tickPlaces(world){
+ tickRails(world)
  const {w}=world
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
  lockUp(world)
@@ -172,6 +174,7 @@ export function siteAction(world,p,a){
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
  if(mark.when&&!mark.when(book,isNight(w.time),w))return
  if((mark.force||mark.go)&&(q.ride||q.row))return fail(q.ride?'Dismount first.':'Set foot on shore first.')
+ if(mark.line&&site.id==='glasshouse')return rideRail(world,p,mark)
  if(mark.force)return forceDoor(world,p,site,mark)
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')

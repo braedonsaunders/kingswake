@@ -49,5 +49,5 @@ export function ship(g,s){
  const all=(g.players||[]).filter(p=>p.ship?.id===s.id&&aboard(p)&&!p.soar)
  const at=helmOf(g.players,s),steer=all.find(p=>p.id===at&&!p.fishing?.rail)||null
  const others=all.filter(p=>p!==steer).map(p=>p.fishing?.rail?{...p,deckhand:p.fishing.rail}:p)
- return {steer,others,me:g.p.id,all:g.players,fleet,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
+ return {steer,others,me:g.p.id,all:g.players,fleet,events:g.w?.fleet?.events,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
 }

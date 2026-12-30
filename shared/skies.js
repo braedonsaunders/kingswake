@@ -1,4 +1,4 @@
-import {fogPower,bank} from './fog.js'
+import {fogAt,fogPower,bank} from './fog.js'
 const {cos,sin,floor,max,min,exp}=Math
 const ramp=(v,a,b)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 export const DAY=2400
@@ -21,9 +21,14 @@ export function auroraPower(time){
 }
 export const meteorPower=time=>{const s=time%DAY;return nightOf(time)%3===0?0:ramp(s,1520,1600)*(1-ramp(s,2260,2340))}
 // A bow stands opposite the sun, in rain that has somewhere to be.
-export function bowPower(time,x,z,sunY){
- const {front}=frontAt(time,x,z)
- return ramp(front,.02,.3)*(1-ramp(front,.75,1.15))*ramp(sunY,.03,.12)*(1-ramp(sunY,.5,.64))
+export function bowPower(time,x,z,sunY,rain=weatherAt(time,x,z).rain){
+ const light=ramp(sunY,.03,.12)*(1-ramp(sunY,.5,.64))
+ if(!light)return 0
+ // The edges of the local bank can catch low sun. Fog elsewhere on
+ // the lake, or a front that has yet to shed a drop, cannot.
+ const mist=fogAt(time,x,z).inside
+ const wet=max(ramp(rain,0,.18),.6*ramp(mist,.05,.23))
+ return light*wet*(1-ramp(rain,.53,1))*(1-ramp(mist,.3,.8))
 }
 
 // Some things on this lake cannot be sailed to. You have to be out there.

@@ -122,12 +122,13 @@ export function weather(scene,quality,renderer){
   // A travelling front with trailing showers. Phase is a function of server
   // time and surveyed position, so two ships meet the same bank of weather.
   const {cycle,front:weather}=frontAt(world,x,z),front=lerp(weather,0,clear)
-  u.front.value=front;u.aurora.value=auroraPower(world);u.meteors.value=meteorPower(world);u.bow.value=bowPower(world,x,z,sun.y)
+  u.front.value=front;u.aurora.value=auroraPower(world);u.meteors.value=meteorPower(world)
   const storm=u.storm.value=smoothstep(front,.04,.87)
   // A front at the horizon can raise a sea long before the sun goes
   // behind it. A first sprinkle still leaves large gaps overhead.
   const ceiling=u.ceiling.value=smoothstep(storm,.42,.85)
   const rain=u.rain.value=smoothstep(front,.41,1.1)
+  u.bow.value=bowPower(world,x,z,sun.y,rain)*(1-clear)
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
   const fog=u.haze.value=.52*rain+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
   // Keep the eye open under a roof, underground and in heavy air.

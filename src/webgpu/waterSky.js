@@ -197,11 +197,12 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
  })
  const rainbow=Fn(([d])=>{
   const at=degrees(acos(clamp(dot(d,sunDir.negate()),-1,1))).toVar()
-  // The angular offsets change sign across each arc. Square them by
-  // multiplication since a negative base is outside the domain of pow.
-  const one=exp(at.sub(vec3(42.3,41.35,40.45)).div(vec3(.62,.6,.66)).pow2().negate()).toVar()
-  const two=exp(at.sub(vec3(50.4,51.6,52.9)).div(1.1).pow2().negate()).toVar()
-  const inner=smoothstep(42.6,39,at).mul(sub(1,smoothstep(39,20,at).mul(.75))).toVar()
+  // The inner half of each band has negative offsets. WGSL pow
+  // does not accept them even when the exponent is two.
+  const band=v=>exp(v.mul(v).negate()).toVar()
+  const one=band(at.sub(vec3(42.3,41.35,40.45)).div(vec3(.62,.6,.66)))
+  const two=band(at.sub(vec3(50.4,51.6,52.9)).div(1.1))
+  const inner=smoothstep(39,42.6,at).oneMinus().mul(smoothstep(20,39,at).mul(.75).add(.25)).toVar()
   return one.mul(vec3(1,.82,.95)).add(two.mul(.2)).add(inner.mul(.085)).mul(smoothstep(-.02,.06,d.y))
  })
  // Stack two broken banks at different distances below the high deck.
@@ -421,7 +422,7 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
    If(bank.greaterThan(0),()=>{
     result.assign(mix(result,squall(d,up,cloudPoint(d).add(clouds),sheet),bank))
    })
-   If(bow.greaterThan(.004),()=>{
+   If(bow.greaterThan(.004).and(dot(d,sunDir).lessThan(0)),()=>{
     result.addAssign(rainbow(d).mul(radiance.mul(.2).add(air.mul(.16))).mul(bow).mul(add(.5,mul(.7,sheet.r))))
    })
    If(flash.greaterThan(.0004),()=>{

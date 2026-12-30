@@ -1,6 +1,6 @@
 // Highways 535 & 64 and the French River country (south-west Nipissing).
 // Walkable settlements and substantial roadside/river places, kept clear of
-// Dokis 9, French River 13, and the new city sites. Text-only residents (voiceAfter).
+// Dokis 9, French River 13, and the new city sites. Residents marked voiceAfter are not recorded yet.
 
 const daoustRidgeWaystation={
  id:'daoust-ridge-waystation',size:'village',kind:'Highway waystation & rooms',on:'road',
@@ -152,7 +152,7 @@ const daoustRidgeWaystation={
    give:{oil:1,oatcakes:2}}
  ],
  people:[
-  {id:'aurore',name:'Aurore Bérubé',sex:'f',age:52,craft:'innkeeper',voiceAfter:'2027-01-28',
+  {id:'aurore',name:'Aurore Bérubé',sex:'f',age:52,craft:'innkeeper',
    looks:'blue gingham apron dusted with flour, brass room-keys pinned to her waist, sharp warm eyes',temper:'warm',
    day:[[6,'inn','stokes kitchen range'],[9,'yard-table','airs bed-linens'],[12,'inn','ladles pea soup'],[15,'hitch-front','greets passing teams'],[18,'inn','sets supper lamps'],[22,'inn']],
    home:'inn',
@@ -187,7 +187,7 @@ const daoustRidgeWaystation={
      'Duncan McAllister retired from the forestry towers ten years ago, and still climbs that cedar ladder faster than boys half his age.'
     ]
    }},
-  {id:'alcide',name:'Alcide Lavoie',sex:'m',age:61,craft:'wheelwright',voiceAfter:'2027-01-28',
+  {id:'alcide',name:'Alcide Lavoie',sex:'m',age:61,craft:'wheelwright',
    looks:'heavy scorched leather apron, iron calipers hooked in his belt, grey moustache singed on one corner',temper:'dry',
    day:[[6,'smithy','lights coal forge'],[9,'freight-cart','checks iron tires'],[12,'yard-table','eats soup'],[14,'forge-grind','trues axle bolts'],[18,'smithy','banks hearth'],[21,'house']],
    home:'house',
@@ -222,7 +222,7 @@ const daoustRidgeWaystation={
      'My wife Thérèse runs the cedar shingle mill up on the east shelf and can spot a crooked saw-cut from forty yards.'
     ]
    }},
-  {id:'duncan',name:'Duncan McAllister',sex:'m',age:68,trade:'retired fire-ranger',voiceAfter:'2027-01-28',
+  {id:'duncan',name:'Duncan McAllister',sex:'m',age:68,trade:'retired fire-ranger',
    looks:'faded green forestry wool jacket, brass pocket compass on a leather thong, squinting bright eyes',temper:'wry',
    day:[[6,'tower-post','polishes brass mirror'],[10,'vane-bench','checks granite sightline'],[12,'inn','takes noon soup'],[14,'tower-post','watches south pines'],[18,'cookfire','smokes pipe'],[21,'cabin']],
    home:'cabin',
@@ -256,7 +256,7 @@ const daoustRidgeWaystation={
      'Aurore pretends she hates my "P for pea-soup" signal, yet she always puts an extra pot on when the mirror blinks.'
     ]
    }},
-  {id:'nadine',name:'Nadine Bérubé',sex:'f',age:24,craft:'freight clerk',voiceAfter:'2027-01-28',
+  {id:'nadine',name:'Nadine Bérubé',sex:'f',age:24,craft:'freight clerk',
    looks:'ink-smudged cuffs, green wool shawl pinned with a brass clip, cedar clipboard tucked under one arm',temper:'brisk',
    day:[[7,'store','opens freight shutters'],[10,'gate-lantern','logs passing wagons'],[13,'store','tallies provision bins'],[16,'store-barrels','weighs cedar sacks'],[19,'inn','suppers with mother'],[21,'store']],
    home:'store',
@@ -291,7 +291,7 @@ const daoustRidgeWaystation={
      'Édouard runs the stage depot beside the inn and always leaves his mail pouch three minutes before the rain starts.'
     ]
    }},
-  {id:'edouard',name:'Édouard Paquette',sex:'m',age:47,craft:'stage driver',voiceAfter:'2027-01-28',
+  {id:'edouard',name:'Édouard Paquette',sex:'m',age:47,craft:'stage driver',
    looks:'oiled canvas duster, brass bugle looped to his shoulder strap, gloved hands worn shiny from leather reins',temper:'steady',
    day:[[6,'depot','sorts mail pouches'],[9,'depot-hitch','harnesses lead team'],[12,'inn','takes noon bread'],[14,'depot','stamps stage tickets'],[17,'depot-bench','greases whiffletrees'],[21,'bunkhouse']],
    home:'bunkhouse',
@@ -326,7 +326,7 @@ const daoustRidgeWaystation={
      'Alcide forged every king-bolt on my three coaches and not one has ever sheared.'
     ]
    }},
-  {id:'therese',name:'Thérèse Lavoie',sex:'f',age:54,craft:'shingle sawyer',voiceAfter:'2027-01-28',
+  {id:'therese',name:'Thérèse Lavoie',sex:'f',age:54,craft:'shingle sawyer',
    looks:'sawdust-speckled wool vest, leather wrist-guards, cedar pencil tucked behind one ear',temper:'keen',
    day:[[7,'mill-sawhorse','grades white cedar bolts'],[10,'mill-wood','bundles roof shakes'],[13,'yard-table','shares noon tea'],[15,'mill-sawhorse','files circular teeth'],[18,'house','suppers with Alcide'],[21,'house']],
    home:'house',

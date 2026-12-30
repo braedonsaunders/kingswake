@@ -1,7 +1,8 @@
 // What to do next in a town, as a list with ticks. The first one says it a step at
 // a time, for somebody who has never done it: what to build, what to press, and who
 // is still waiting for work. Later on it is what the place needs to grow.
-import {goalsOf,grades,nextSettlers,slotsOf,isKind} from '../shared/holds.js'
+import {dietOf} from '../shared/townLife.js'
+import {DAY,goalsOf,grades,nextSettlers,slotsOf,isKind} from '../shared/holds.js'
 import {roleOf,groups} from '../shared/works.js'
 import {plans} from '../shared/rules.js'
 import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
@@ -67,3 +68,12 @@ export function townSteps(h,d,t,stock=null,time=0){
  return {title:`${h.name}  ·  ${next.name==='Landing'?'First steps':'To become a '+next.name.toLowerCase()}`,list,now,hint:how?.hint||'',at:how?.at||null,boat:!!how?.boat,left:list.filter(o=>!o.done).length,action}
 }
 export const stepsHTML=(s,note='')=>`<ol class="steps">${s.list.map((o,i)=>`<li class="${o.done?'done':i===s.now?'now':''}">${o.text}${i===s.now&&s.hint?`<small>${s.hint}</small>`:''}</li>`).join('')}</ol>${note?`<small>${note}</small>`:''}`
+
+// The stewards count children at half a ration. Use the same estimate
+// at the sending end of a route as in the receiving town.
+export function rationsLeft(h,d,now,kitchen){
+ const food=Math.floor(h.stock.food),n=d.folk.length+(d.kids?.length||0)*.5
+ const daily=dietOf(n,h.grade,kitchen&&d.table?.bread>now-DAY),days=daily?food/daily:Infinity
+ const time=!n?'':days<1?'under a day':days<2?'1 day':Math.floor(days)+' days'
+ return {daily,days,line:food+(food===1?' ration':' rations')+(time?' · '+time:'')}
+}

@@ -17,7 +17,7 @@ function sinking(more=()=>{}){
  p.travel=null;p.atYard=false
  Object.assign(s,{active:true,anchor:false,sail:0,canvas:0,x:-14000,z:-2200,speed:0,grace:1e9,ambush:1e9,hp:0});p.gold=60
  more(p,s,w)
- for(let i=0;i<120&&!news.some(e=>e.type==='foundered');i++){w.w.time+=.1;tickNavy(w)}
+ for(let i=0;i<400&&!news.some(e=>e.type==='foundered');i++){w.w.time+=.1;tickNavy(w)}
  return {w,p,s,news,card:news.find(e=>e.type==='foundered')}
 }
 test('a ship that goes down is explained to the people who were in her',()=>{
@@ -78,7 +78,7 @@ test('a passenger aboard goes through the same rescue as the captain and is not 
  // Passenger returned from boarding or cast off (atYard=false) and opened a page (paused=true).
  b.atYard=false;w.helms.get(b.id).paused=true
  s.hp=0
- for(let i=0;i<120&&s.active;i++){w.w.time+=.1;tickNavy(w)}
+ for(let i=0;i<400&&s.active;i++){w.w.time+=.1;tickNavy(w)}
  const cards=news.filter(e=>e.type==='foundered').map(e=>e.only).sort()
  assert.deepEqual(cards,[a.id,b.id])
  assert.equal(a.atYard,true);assert.equal(b.atYard,true)

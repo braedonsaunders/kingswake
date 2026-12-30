@@ -117,11 +117,25 @@ test('hull probes read the rendered sea even when the texture moves across a cel
  const still=map.version
  update(x+30,z,time+3,breeze)
  assert.equal(map.version,still)
+ assert.equal(sample(x,z,true).speed,6)
  assert.ok(Math.abs(sample(x,z).direction-breeze.yaw)<.0001)
  breeze.speed=0
  update(x,z,time,breeze)
  assert.equal(sample(x,z).height,0)
+ assert.equal(sample(x,z,true).speed,0)
  update(x,z,time)
  assert.deepEqual(sample(x,z),before)
+ map.dispose()
+})
+
+test('the water sees a calm morning before the gale even while the sails can draw',()=>{
+ const {map,update,sample}=seaField()
+ const speed=time=>{
+  update(...east,time)
+  return sample(...east,true).speed
+ }
+ assert.ok(speed(210)<1)
+ assert.ok(speed(270)>12*knot)
+ assert.ok(speed(375)>gale)
  map.dispose()
 })
