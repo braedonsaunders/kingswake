@@ -1,3 +1,4 @@
+import {rush} from './portsCitiesRush.js'
 import {streetGround} from './portsCitiesYard.js'
 import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
 import * as T from 'three'
@@ -490,18 +491,7 @@ export function platformShift(s,night,time,place,state){
   if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket')
   if(b.kind==='cab')place(150+i,from(b,1.44,1,b.y),b.a+PI/2,'sailor','chat',null)
  }
- // Follow the graded slabs on the two pavements. Keep to the shop side
- // of the lamp posts. A saved gap has no paving and no pedestrians.
- const route=s.route
- for(let i=0;i<(night?12:47);i++){
-  const t=(time*(.27+.012*(i%4))+i*16.71)%(route.length*2)
-  const u=t<route.length?t:route.length*2-t
-  const part=route[Math.min(route.length-1,Math.floor(u))]
-  if(!part||part.plot.gone)continue
-  const {start,end,slab}=part,k=u%1
-  const p=from({x:start.x+k*(end.x-start.x),z:start.z+k*(end.z-start.z),a:slab.a},(i%2?1:-1)*(4.36+i%3*.29),0,slab.y+k*(slab.to-slab.y)+.098)
-  place(500+i,p,slab.a+(t<route.length?PI:0),['clerk','goodwife','sailor','maid','docker'][i%5],'walk',night?'lantern':i%3?'handbasket':'books')
- }
+ rush(s,night,time,place)
  for(const x of [-10,10])place(20+x,from(s,x,24.68,s.y),s.a+PI,'clerk','tally','books')
  for(let i=0;i<(night?5:19);i++){
   const t=(time*(.96+.047*(i%6))+i*7.5)%136

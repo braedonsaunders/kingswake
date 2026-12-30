@@ -1,3 +1,4 @@
+import {chase} from './portsCitiesRush.js'
 import {glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
 import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
@@ -64,6 +65,7 @@ function district(s,scene,chart,palette,stage,quality){
  }
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
+ const pursuit=s.rails&&chase(s,root)
  const teams=new Map()
  const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
@@ -188,7 +190,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.parts=row.made=row.job=null
   row.ready=false
  }
- return {root,people,square,market,shops,rooms,civic,rows,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
+ return {root,pursuit,people,square,market,shops,rooms,civic,rows,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -252,6 +254,7 @@ function district(s,scene,chart,palette,stage,quality){
   for(const q of market.values())q.leave()
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
+  pursuit?.dispose()
   rolling?.dispose()
   hands?.dispose()
   materials.leadlight?.map.dispose()
@@ -277,13 +280,16 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
    // Two platform loads can arrive together. Spread their first costumes
    // over the walk in, keeping the same handles for everybody already here.
    if(s.rails&&++arrivals>3)return
-   person=throng.add({as,detail:site.detail,look:outfit(as,seeded(427+i))})
+   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look:outfit(as,seeded(427+i))})
    site.square.set(i,person)
   }
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
- if(s.rails)platformShift(s,night,time,place,rail)
+ if(s.rails){
+  platformShift(s,night,time,place,rail)
+  if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
+ }
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
