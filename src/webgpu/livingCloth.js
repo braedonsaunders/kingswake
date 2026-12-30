@@ -68,7 +68,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
     const tab=step(.12,.07,p.y)
     const path=p.z.lessThan(0).select(p.y.mul(.072).add(.085),p.y.sub(.28).abs().mul(.43))
     const d=p.x.abs().sub(path).abs()
-    const tape=step(.018,.015,d.add(tab.mul(.007)))
+    const tape=step(.018,.015,d.add(tab.mul(.007))).mul(step(.6,.548,p.y))
     const stripe=step(.0016,.0004,d.sub(.011).abs()).mul(tab.oneMinus())
     const buckle=step(.004,.002,p.y.sub(.143).abs())
     const band=mix(vec3(.075,.045,.024),vec3(.26,.18,.09),stripe.add(buckle))

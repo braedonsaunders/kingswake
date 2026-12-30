@@ -322,6 +322,17 @@ export class Tailor{
    // Smooth the neckline before calculating normals. Move only the boundary
    // of the opening, leaving the points of the lapel and folds intact.
    if(!crowd){
+    // Keep the edge clear of the shoulder as the head turns. Use the
+    // interpolated body normal so both sides of a folded collar move together.
+    if(['top','gown','coat'].includes(g.meta?.kind))for(let i=0;i<m;i++){
+     const h=ss(throat-.12,throat+.015,P[i*3+1])*ss(.21,.13,abs(P[i*3]))
+     if(!h)continue
+     const lift=h*(g.meta.kind==='gown'?.006:.0035)
+     for(let j=0;j<3;j++){
+      const v=q.on[i*3+j]*3,k=lift*q.w[i*3+j]*g.span.w/32767
+      for(let d=0;d<3;d++)P[i*3+d]+=N[v+d]*k
+     }
+    }
     const ends=new Map()
     for(let i=0;i<t.length;i+=3)for(let j=0;j<3;j++){
      const x=t[i+j],y=t[i+(j+1)%3]
