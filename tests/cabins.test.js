@@ -5,6 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickNavy} from '../server/navy.js'
+import {tickCards} from '../server/cards.js'
 import {strideDeck} from '../shared/deckJump.js'
 import {crewDeck,facingPost} from '../shared/crewDeck.js'
 import {deckhand,pace} from '../server/stations.js'
@@ -205,8 +206,16 @@ test('The crew can play, cook and sleep below while a friend keeps steering',()=
  const t=g.tables.get(p.id)
  assert.equal(t.stake,0)
  assert.equal(t.m.seats[1].name,'Deckhand')
- g.action(p,{type:'cards',op:'leave'})
+ const beat=[...p.beat]
+ for(let i=0;i<80&&!t.m.over;i++){
+  if(t.m.turn===0)g.action(p,{type:'cards',op:'enough'})
+  g.w.time+=8
+  tickCards(g)
+ }
+ assert.ok(t.m.over&&!t.m.over.left)
  assert.equal(g.tables.size,0)
+ assert.equal(q.place,undefined)
+ assert.deepEqual(p.beat,beat)
  assert.equal(p.gold,gold)
  p.goods.food=6
  const before=p.goods.stew||0
