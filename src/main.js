@@ -762,7 +762,7 @@ function survey(first=true,pick=null){
  const foundFirst=!hasTown&&!g.town.near()&&!nearDeck&&!nearPort&&g.survey.kind==='camp'
  mode('survey')
  // In a cabin there is nothing to build but what goes in it.
- trigger(q.aboard?'page-rooms':pick||lastPlan||(foundFirst?'choose-camp':'house'))
+ trigger(q.aboard?pick?.startsWith('room-')?pick:'page-rooms':pick||lastPlan||(foundFirst?'choose-camp':'house'))
  if(first)lock()
 }
 function buildView(first,palette=false){
