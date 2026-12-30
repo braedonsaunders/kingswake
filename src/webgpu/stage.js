@@ -107,7 +107,7 @@ export function gpuStage(gpu,light,limits={}){
  const clip=new T.Matrix4(),frustum=new T.Frustum(),params=new Float32Array(80),words=new Uint32Array(params.buffer)
  let revision=-1,active
  const latest={},empty={seen:0,triangles:0,draws:0,recovered:0}
- function sync(){
+ function sync(shadow=false){
   if(live&&revision!==store.revision){
    live.update()
    revision=store.revision
@@ -135,7 +135,7 @@ export function gpuStage(gpu,light,limits={}){
    }
    revision=store.revision
   }
-  live?.refresh()
+  live?.refresh(shadow)
   for(const [t,b] of uploads)t.flush((a,start,n)=>queue.writeBuffer(b,start*a.BYTES_PER_ELEMENT,a,start,n))
  }
  function history(camera,width,height){
@@ -177,7 +177,7 @@ export function gpuStage(gpu,light,limits={}){
   compute(encoder,cull,h.pyramids[h.next].group,Math.ceil(store.end/64))
  }
  function select({camera,depth,pass='colour'}){
-  sync()
+  sync(pass==='shadow')
   if(camera.coordinateSystem!==T.WebGPUCoordinateSystem){camera.coordinateSystem=T.WebGPUCoordinateSystem;camera.updateProjectionMatrix()}
   camera.updateMatrixWorld()
   const target=renderer.getRenderTarget()
@@ -249,8 +249,8 @@ export function gpuStage(gpu,light,limits={}){
  let edits=0,hidden=false
  return {scene:scenes[0],changed:g=>{edits++;live?.changed(g)},
   get hidden(){return hidden},set hidden(value){if(value!==hidden){hidden=value;edits++}},
-  get shadowRevision(){return store.shadowRevision+edits},get movingShadows(){return !hidden&&store.movingShadows},
-  get size(){return store.count},add:store.add,crowd:store.crowd,cull:select,draw,dispose,flush:sync,
+  get shadowRevision(){return store.shadowRevision+edits+(live?.revision||0)},get movingShadows(){return !hidden&&store.movingShadows},
+  get pending(){return !!live?.pending},get size(){return store.count},add:store.add,crowd:store.crowd,cull:select,draw,dispose,flush:sync,
   counts:(pass='colour')=>({...latest[pass]||empty,instances:store.count,bytes,
    encoded:[...batches.values()].reduce((n,b)=>n+b.geometry.indirectOffset.length,0),batches:batches.size})}
 }
