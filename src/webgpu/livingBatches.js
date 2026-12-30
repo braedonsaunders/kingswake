@@ -249,9 +249,9 @@ export function livingBatches(scene,renderer,book){
  }
  warm.push(batch({living:{mode:0},material:book.crowdCloth('town')}).mesh)
  warm.push(batch({living:{mode:1,head:book.headSheet()},material:book.crowdCloth('heads')}).mesh)
- const late=renderer.late,prepareLake=late.prepare
- late.prepare=(world,camera)=>{
-  if(world!==scene)return prepareLake(world,camera)
+ // Zero-index draws build the colour and shadow variants with exactly
+ // the targets and lighting that will be used after the curtain lifts.
+ function warmPass(){
   if(!fur)for(const ref of tracked){
    const o=ref.deref()
    if(o?.living.mode===5&&o.material.kw?.key==='fur'){
@@ -259,9 +259,10 @@ export function livingBatches(scene,renderer,book){
     break
    }
   }
-  root.visible=true
-  for(const mesh of warm)mesh.visible=true
-  try{return prepareLake(world,camera)}finally{root.visible=false}
+  for(const mesh of warm)if(!mesh.visible){
+   mesh.geometry.setDrawRange(0,0)
+   mesh.visible=true
+  }
  }
  const before=scene.onBeforeRender,after=scene.onAfterRender
  scene.onBeforeRender=function(r,s,c,...rest){
@@ -275,6 +276,7 @@ export function livingBatches(scene,renderer,book){
    b.mesh.visible=end>start
    b.mesh.geometry.setDrawRange(start,end-start)
   }
+  if(r.late?.all)warmPass()
   root.visible=true
  }
  scene.onAfterRender=function(r,...args){
@@ -282,7 +284,6 @@ export function livingBatches(scene,renderer,book){
   after.call(this,r,...args)
  }
  return {step(){frame++},dispose(){
-  late.prepare=prepareLake
   scene.onBeforeRender=before;scene.onAfterRender=after
   root.removeFromParent()
   restore()
