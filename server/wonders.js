@@ -54,7 +54,8 @@ export function listenForEcho(world,p,s){
  world.emit({type:'site',only:p.id,id:p.id,site:s.id,mark:call.id,line:words(s,call),sound:'gust'})
 }
 
-const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top'])
+const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top',
+  'crank-reels','pump-churn','dip-wick'])
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
  const key='knock.'+s.id
@@ -112,6 +113,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  if(timed.has(d.id))state[s.id+'.'+d.id+'.at']=w.time
  if(d.id==='ring-six'||d.id==='hear-tail')state[s.id+'.stir']=w.time
  if(d.id==='light-lily')state[s.id+'.lit']=w.time
+ if(s.id==='half-bridge'&&d.id==='fund-half'){const b=state['half-bridge.planks']??={by:[]};if(!b.by.includes(p.id))b.by.push(p.id)}
  if(d.do==='shout'&&typeof d.words==='string'){
   const history=calls(s,w),last=history.findLast(c=>w.time-c.at>=2400&&words(s,c))
   if(last)line=words(s,last)

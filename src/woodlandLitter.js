@@ -205,12 +205,51 @@ function chanterelle(){
  g.computeVertexNormals()
  return g
 }
+// Three broad leaves below the bloom, three cupped petals above it.
+// Like the mushrooms these grow in small colonies in the duff.
+function trillium(){
+ const g=new T.BufferGeometry(),pos=[],color=[],index=[]
+ function blade(a,y,l,w,h,rgb){
+  const leaf=h<.01
+  for(let n=0;n<=6;n++){
+   const u=n/6,spread=sin(u*Math.PI)**(leaf?.84:.56)
+   const i=pos.length/3
+   for(const side of [-1,0,1]){
+    const v=side*w*spread*(leaf?1.23-.59*u:.76+.42*u)
+    const t=u*h+spread*((leaf?.015:-.007)+abs(side)*.009)
+    pos.push(u*l*cos(a)-v*sin(a),y+t,u*l*sin(a)+v*cos(a))
+    const k=(.61+.46*u+.2*spread)*(side?(side<0?.91:.82):1.03)
+    color.push(rgb[0]*k,rgb[1]*k,rgb[2]*k)
+   }
+   if(n)for(const k of [i,i+1])index.push(k-3,k-2,k,k,k-2,k+1)
+  }
+ }
+ for(let j=0;j<3;j++){
+  const a=j*tau/3,i=pos.length/3
+  for(const k of [a,a+tau/3]){
+   for(const y of [-.045,.325]){
+    pos.push(.005*cos(k),y,.005*sin(k));color.push(.046,.098,.021)
+   }
+  }
+  index.push(i,i+1,i+2,i+2,i+1,i+3)
+  blade(a,.228,.154,.056,-.036+.039*sin(a),[.062,.154,.032])
+  blade(a+.84,.32,.054,.024,.021+.009*sin(a),[1,.97,.87])
+  blade(a,.324,.015,.006,.018,[1,.54,.04])
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.setIndex(index);g.computeVertexNormals()
+ return g
+}
+
 export function lowGrowth(group,clock,quality,chart){
  if(quality==='low')return ()=>{}
  const mat=windy(leafy(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})),clock)
  snowOn(mat,true)
  const kinds=[1,2,3].map(i=>group('Fescue • blades '+i,sward(i,quality==='high'?58:42,{width:.0135,reach:.62,wild:1.25}),mat,900))
- const gold=group('Forest chanterelles',chanterelle(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),110,true)
+ const fruit=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const gold=group('Forest chanterelles',chanterelle(),fruit,110,true)
+ const flower=group('White trilliums',trillium(),fruit,170,true)
  const p=new T.Object3D(),land=(chart.source||chart).country
  return function tuft(x,y,z,h,d,k,angle,excluded){
   if(h===0)return
@@ -224,7 +263,9 @@ export function lowGrowth(group,clock,quality,chart){
    if(k===1||k===2)grass(p.matrix,s*1.85,s*1.28,s*.95)
    else grass(p.matrix,s*1.2,s*1.3,s*1.2)
   }
-  if(weathering.snow>.15||d>64||y<1||cos(angle*37)<.984||sin(angle)<.5||land&&land.kind(x,z)!==0)return
+  if(weathering.snow>.15||d>64||y<1)return
+  const bloom=smoothstep(weathering.spring,.13,.47)
+  if(cos(angle*37)<.984-.089*bloom||sin(angle)<.5||land&&land.kind(x,z)!==0)return
   for(let j=0;j<4;j++){
    const a=angle+j*2.399
    const size=(.54+.43*abs(sin(7*a)))*(1-T.MathUtils.smoothstep(d,36,64))
@@ -234,14 +275,15 @@ export function lowGrowth(group,clock,quality,chart){
    if(abs(y-level)>.14)continue
    p.position.set(u,level,v)
    p.rotation.set(.24*sin(2*a),a,.26*cos(a))
-   p.scale.setScalar(size)
+   p.scale.setScalar(size*(bloom?1.17*bloom:1))
    p.updateMatrix()
-   gold(p.matrix,.81+.18*sin(2*a))
+   if(bloom)flower(p.matrix,1+.14*sin(2*a))
+   else gold(p.matrix,.81+.18*sin(2*a))
   }
  }
 }
 
 export function mapleLitter({leaves,bare},hue,light=1){
- const red=leaves*(1-bare),dry=bare*.31
- return [light*(.19+dry+.77*red),light*(.34+.2*hue-.09*red),light*(.09+.04*hue-.06*red)]
+ const red=leaves*(1-bare*.55),dry=bare*.31
+ return [light*(.19+dry+.6*red),light*(.34+.2*hue+(.34*hue-.245)*red),light*(.09+.04*hue-.04*red)]
 }

@@ -3,7 +3,7 @@ import {cards} from './woodlandCards.js'
 import {exposure,meadow} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,attribute,uniformArray,uniform,varyingProperty,positionPrevious,positionGeometry,positionView,positionWorld,cameraPosition,cameraViewMatrix,vec2,vec3,vec4,float,int,mix,smoothstep,step,texture} from 'three/tsl'
-import {treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
+import {treeDye,distantDye,winterDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveCell,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
 import {plate,grassDye} from './foliage.js'
@@ -106,13 +106,10 @@ function picture(air,light,shadow,count,cast,patches){
    // Unresolved holes in small crowns catch too much light. As
    // crowns merge, let them take the shade of the stand behind.
    const distance=smoothstep(aloft.y.mul(.4),aloft.y,range)
-   tint.assign(treeDye(form,turn).mul(kind.z,1.4,distance.mul(-.34).add(1)))
-   const tree=form.mod(4)
-   If(tree.equal(1).or(tree.equal(2)),()=>{
-    coverage.mulAssign(frost.y.mul(.96).oneMinus())
-    tint.mulAssign(mix(vec3(1),tree.equal(1).select(vec3(4.3,1.15,.31),vec3(4.7,.47,.38)),frost.x))
-    tint.mulAssign(vec3(.24,.4,0).mul(frost.w).add(1))
-   })
+   const tree=form.mod(4),hard=tree.equal(1).or(tree.equal(2)).and(form.notEqual(13)),tone=kind.z.mul(1.4)
+   const dye=treeDye(form,turn,tone).mul(distantDye(form,hard,frost,tone))
+   tint.assign(winterDye(dye,hard,frost).mul(tone,distance.mul(-.34).add(1)))
+   coverage.mulAssign(hard.select(frost.y.mul(.84).oneMinus(),1))
   }
   const p=local(coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition)))
   if(builder.needsPreviousData())positionPrevious.assign(p)

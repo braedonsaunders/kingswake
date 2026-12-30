@@ -336,6 +336,17 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soilC.mulAssign(exp(min(drowned,4).negate().mul(vec3(.5,.62,1.25))))
   const drift=clamp(add(.42,needles.r.mul(.31)).add(mid.g.mul(.37)).sub(way.mul(.13)).sub(rut.mul(.38)),.0,1).toVar()
   const snowCover=smoothstep(.33,.82,landN.y).mul(smoothstep(-.02,.075,p.y)).mul(smoothstep(.01,.74,frost.z.mul(drift))).toVar()
+  // A north-facing hollow holds the last snow after the paths thaw.
+  // The same ground stays wet under the returning leaves.
+  const shade=forest.mul(woods,landN.y.clamp()).toVar()
+  If(frost.w.greaterThan(0),()=>{
+   const pocket=shade.add(landN.z.mul(-.46),mid.r.mul(.68),needles.g.mul(.3))
+   const bank=smoothstep(1.46,1.67,pocket).mul(smoothstep(0,.066,frost.z),uncut)
+   snowCover.assign(max(snowCover,bank))
+   damp.assign(max(damp,frost.w.mul(mid.b.mul(.42).add(.32),landN.y.clamp(),uncut)))
+  })
+  const leafyShade=shade.mul(frost.y.oneMinus(),away.oneMinus())
+  soilC.mulAssign(leafyShade.mul(-.16).add(1))
   soilC.mulAssign(mix(vec3(1),vec3(1.16,.86,.64),max(frost.x,frost.y)))
   soilC.mulAssign(mix(vec3(1),vec3(.93,1.25,.76),frost.w))
   const heel=packedSnow(near.xz,origin.xz)

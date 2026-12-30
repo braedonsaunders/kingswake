@@ -1,7 +1,8 @@
+import {markings} from './webgpu/livingBatches.js'
 import {uniform,vec3,mix,smoothstep as ramp,varying,positionGeometry} from 'three/tsl'
 import * as T from 'three'
 import book from './wildCast.js'
-import {beast,another,makeBeast,manners} from './beasts.js'
+import {coatOf,beast,another,makeBeast,manners} from './beasts.js'
 // A dog. Somewhere back along the line there was a wolf, and it is still in
 // there: the same bones and the same fur, with a shorter nose, ears that have
 // given up, a tail that never has, and a coat of its own.
@@ -55,16 +56,16 @@ function kennel(flop){
  return p
 }
 // A coat: the main colour, the white of it and where that is, and a third for the points.
-function coat(c){
- const m=another(beast('wolf')),base=uniform(new T.Color(c.coat)),white=uniform(new T.Color(c.white??0xf0e9dc)),points=uniform(new T.Color(c.points??c.coat))
+export function dogCoat(c){
+ const source=coatOf('wolf'),m=another({material:source}),base=uniform(new T.Color(c.coat)),white=uniform(new T.Color(c.white??0xf0e9dc)),points=uniform(new T.Color(c.points??c.coat))
  const k=uniform(new T.Vector4(c.chest??.6,c.socks??.6,c.patch??0,c.seed??1)),f=uniform(new T.Vector3(c.face??.5,c.tip??1,c.saddle??0))
- m.name='Dog · '+c.name;m.map=beast('wolf').material.map;m.normalMap=beast('wolf').material.normalMap
+ m.name='Dog · '+c.name;m.map=source.map;m.normalMap=source.normalMap
  const noise=p=>{
   const a=p.x.mul(17).add(k.w.mul(3.1),p.z.mul(9).add(k.w).sin()).sin()
   const b=p.z.mul(13).add(k.w.mul(1.7),p.y.mul(11).sin()).sin()
   return a.mul(b,.5).add(p.y.mul(15).add(p.z.mul(7),k.w.mul(5)).sin().mul(.25))
  }
- m.kw={key:'dog',colour:({colour})=>{
+ m.kw={key:'dog',markings:markings(base,white,points,k,f),colour:({colour})=>{
   const p=varying(positionGeometry),x=p.x.abs(),y=p.y,z=p.z.negate(),lum=colour.dot(vec3(.3,.55,.15))
   const fur=lum.div(.16).clamp(.02,4).sqrt(),wob=noise(p).mul(.045),head=ramp(.4,.48,z).mul(ramp(.62,.7,y))
   const chest=ramp(.1,.24,z.add(wob)).mul(ramp(.6,.72,y.add(wob.mul(2)).sub(z.sub(.3).max(0).mul(.35))).oneMinus(),ramp(.055,.115,x.add(wob)).oneMinus())
@@ -86,7 +87,7 @@ const leather=new T.MeshStandardMaterial({name:'Dog · collar',roughness:.7}),br
 const ball=new T.SphereGeometry(1,14,10),wet=new T.MeshStandardMaterial({name:'Dog · eye',color:0x1c0e06,roughness:.08,metalness:0})
 const strap=c=>{let m=dyes.get(c);if(!m){m=leather.clone();m.color.set(c);dyes.set(c,m)}return m}
 export function makeDog(c){
- const flop=c.ears!=='up',p=kennel(flop),b=makeBeast('wolf',{scale:(c.size||1)*.74,seed:c.seed||0}),{bones,mesh,group}=b,material=coat(c)
+ const flop=c.ears!=='up',p=kennel(flop),b=makeBeast('wolf',{scale:(c.size||1)*.74,seed:c.seed||0}),{bones,mesh,group}=b,material=dogCoat(c)
  mesh.material=material;group.name='Dog · '+c.name;b.way=manners.dog
  const ring=new T.Mesh(new T.TorusGeometry(1,.062,7,30),strap(c.collar??0x9a2f26)),tag=new T.Mesh(new T.CylinderGeometry(.018,.018,.004,12),brass),band=new T.Group(),J=book.wolf.joints
  band.position.set(0,site[1]-J.neck[2],site[2]-J.neck[3]);band.rotation.x=slope-PI/2+PI/2;ring.castShadow=true;band.add(ring,tag);bones.neck.add(band)

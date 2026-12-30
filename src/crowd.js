@@ -14,7 +14,9 @@ export const folkNear=(x,z,r)=>[...folk].filter(q=>{if(!q.group.visible||q.ghost
 export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
- const list=[],near_=[],met=new Map(),jam={x:0,z:0,at:0,t:0,free:0,s:0,soft:false};let looked=-1
+ // People can leave mid-conversation. Keeping them for the next line
+ // or bump would also keep their town and all its streets alive.
+ const list=[],near_=[],met=new WeakMap(),jam={x:0,z:0,at:0,t:0,free:0,s:0,soft:false};let looked=-1
  const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<2.6&&abs(z-q.z)<2.6&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
  function gather(){
   list.length=0;const v=g.w.province
@@ -31,7 +33,7 @@ export function makeCrowd(g){
  // A conversation in the street, line by line, as each of them raises a hand.
  // Which one, and how far they have got with it, is a matter of whose turn it is
  // and nothing else, so that two people walking past hear the same words.
- const turns=new Map(),round=10
+ const turns=new WeakMap(),round=10
  // Every other time it is about somebody who lives here.
  function topic(turn){
   const town=ports.reduce((b,o)=>hypot(o.x-g.walker.x,o.z-g.walker.z)<hypot(b.x-g.walker.x,b.z-g.walker.z)?o:b),own=local[town.id],n=turn
@@ -82,7 +84,7 @@ export function makeCrowd(g){
     // Full tilt into somebody's chest and you come off round one side of them.
     if(into>0){vx+=nx*into;vz+=nz*into;if(into>.5*want){vx+=nz*side*want*.7;vz-=nx*side*want*.7}
      if(into>2.4&&b.voice!=null&&!(met.get(b.who)>g.clock)){
-      met.set(b.who,g.clock+9);if(met.size>60)met.clear()
+      met.set(b.who,g.clock+9)
       g.sound.bark('folk','bump',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,chance:.75});b.who.nudge?.(g.clock)}}
     const push=min(2.2,(R-d)*9);px+=nx*push;pz+=nz*push
    }
