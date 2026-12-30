@@ -116,7 +116,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   nextHud=0
  }
  function show(mode){
-  keys.clear();drag=null;burst=false;lower();page=mode;confirm=false;g.desk=menu(mode)
+  keys.clear();drag=chartMove=null;burst=false;lower();page=mode;confirm=false;g.desk=menu(mode)
   paint()
   if(mode==='helm')grip()
   else if(document.pointerLockElement){calm=performance.now()+500;document.exitPointerLock()}
@@ -470,6 +470,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(page==='helm'&&(e.button!==0||aim))return
   const plotting=e.target===get('map')
   if(plotting||page==='yard'||page==='helm'){
+   chartMove=null
    drag={...mouse,plotting,moved:0,button:e.button}
    if(page==='helm'){
     e.preventDefault()
@@ -478,7 +479,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
  }
  // The first click after coming back only takes hold of the mouse.
- let deaf=0
+ let deaf=0,chartMove
  function move(e){
   if(g.angling.rail)return
   const last=mouse
@@ -494,8 +495,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   if(page==='map'){
-   const p=get('map').getBoundingClientRect()
-   hover={x:e.clientX-p.left,y:e.clientY-p.top}
+   chartMove=mouse;return
   }
   if(page==='helm'&&!drag&&e.pointerType===undefined){
    if(g.scope.on||!mx&&!my)return
@@ -506,8 +506,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!drag)return
   const dx=mouse.x-drag.x,dy=mouse.y-drag.y
   drag.moved+=Math.hypot(dx,dy)
-  if(drag.plotting)map.pan(dx,dy)
-  else{
+  if(!drag.plotting){
    const scale=.005*sensitivity
    wantedAngle+=dx*scale*(page==='yard'?-1:1)
    wantedTilt=clamp(wantedTilt+dy*scale*flip,travel===1?-.5:.035,1.31)
@@ -515,7 +514,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   Object.assign(drag,mouse)
  }
+ function trackChart(){
+  if(!chartMove)return
+  hover=chartMove;chartMove=null
+  if(!drag?.plotting)return
+  const dx=hover.x-drag.x,dy=hover.y-drag.y
+  drag.moved+=Math.hypot(dx,dy);map.pan(dx,dy);Object.assign(drag,hover)
+ }
  function endDrag(e){
+  if(page==='map')trackChart()
   if(e.button===2&&aim?.source==='mouse')lower()
   if(e.button===0)holdFire=false
   if(!drag||drag.button!==e.button)return
@@ -535,8 +542,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(e.target.closest('aside,.nv-guide,.nv-wheel'))return
   if(page==='map'){
-   const p=get('map').getBoundingClientRect()
-   map.zoom(e.clientX-p.left,e.clientY-p.top,Math.exp(-clamp(e.deltaY,-300,300)*.002))
+   trackChart()
+   map.zoom(e.clientX,e.clientY,Math.exp(-clamp(e.deltaY,-300,300)*.002))
   }else if(!menu(page)){
    wantedZoom=clamp(wantedZoom*Math.exp(e.deltaY*.001),page==='yard'?.38:.49,2.48)
   }
@@ -738,8 +745,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   return out
  }
  // The fine helm model uses different materials than a ship seen from shore.
- // Prepare it behind the initial curtain, keeping the same instance for sea.
- function preload(renderer,camera){
+ // Build it at idle. Three skips hidden roots during compileAsync, but
+ // even an empty compile replaces the Low world pass's depth attachment
+ // with that of the temporary target, which is disposed before idle draws.
+ function preload(){
   const s=ship()
   if(marks.has(s.id))return
   const start=performance.now(),m=model(s,true,g.lamps)
@@ -747,14 +756,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   scene.add(m.root)
   marks.set(s.id,{model:m,key:fitKey(s)+(s.mascot||'')+'*',x:s.x,z:s.z,yaw:s.yaw})
   performance.measure('ship.model',{start})
-  const before=performance.now()
-  // Match the half-float scene pass. Compiling against the default
-  // framebuffer would prepare a different set of materials.
-  const was=renderer.getRenderTarget(),target=new T.RenderTarget(1,1,{type:T.HalfFloatType})
-  renderer.setRenderTarget(target)
-  try{
-   renderer.compileAsync(m.root,camera,scene).then(()=>performance.measure('ship.shaders',{start:before})).catch(e=>console.warn('Ship shaders',e))
-  }finally{renderer.setRenderTarget(was);target.dispose()}
   if(!window.requestIdleCallback)map.survey()
  }
  function position(q,dt,main=false){
@@ -1150,6 +1151,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     }
    }else if(page==='board'){wantedTilt=.24;show('helm')}
   }
+  // A boarding or sinking can still close the chart. While it covers
+  // the glass there is no call to pose the crew, guns, sails or camera.
+  if(page==='map'){
+   trackChart()
+   const canvas=get('map')
+   canvas.frame={left:76,top:0,bottom:18}
+   if(map.draw(canvas,s,g,false,selected,routePreview,hover))chartCard(canvas)
+   return
+  }
   const was=deck.pos,face=deck.sync(s.active&&!mine()&&!s.board&&!losing)
   if(!!was!==!!deck.pos&&local&&!s.board&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
    bridge={t:clock,at:cam.position.clone(),rot:cam.quaternion.clone(),fov:cam.fov}
@@ -1247,7 +1257,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(page==='helm'&&!g.angling.rail)hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
-  else if(page==='map'){const canvas=get('map');canvas.frame={left:76,top:0,bottom:18};map.draw(canvas,s,g,false,selected,routePreview,hover);chartCard(canvas)}
   snap=false
   return {vessel:local,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)-3.4)/3.4,0,1),
    ships:ships.map(q=>{

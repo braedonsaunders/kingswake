@@ -447,7 +447,8 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
-   const both=quality!=='low'||!helm.ashore||helm.firstLanding||g.fight||renderer.late?.all||
+   const alternate=(g.view.budget||quality)==='low'
+   const both=!alternate||!helm.ashore||helm.firstLanding||g.fight||renderer.late?.all||
     lastPlace.distanceToSquared(camera.position)>1||Math.abs(lastLook.dot(camera.quaternion))<.999
    placeTime+=dt;wildTime+=dt
    if(both||nextPlace){
@@ -476,7 +477,7 @@ export async function province(renderer,chart,g,api,ready){
    }
    if(landing)yield
    g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
-   if(quality==='low'){
+   if(alternate){
     nextPlace=!nextPlace
     lastPlace.copy(camera.position);lastLook.copy(camera.quaternion)
    }
@@ -547,41 +548,35 @@ export async function province(renderer,chart,g,api,ready){
   // And for whoever is drawing a town: a plan is read on a clear day.
   plain=T.MathUtils.damp(plain,g.mode==='survey'?1:g.night?.aloft?.8:0,7,dt);const clear=Math.max(dusk.value,plain)
   if(clear>.01){const q=1-.8*clear;scene.fog.density=visibility.value*=q;sea.uniforms.inside.value*=1-clear;sea.uniforms.wall.value.w*=1-clear}
-  // Beyond the last terrain tile a single texel covers about 55 m.
-  // Trace the survey once, only if the player actually takes to the air.
-  if(camera.position.y>60&&!sea.distance){
-   const canvas=document.createElement('canvas')
-   canvas.width=2048;canvas.height=832
-   const c=canvas.getContext('2d')
-   c.scale(canvas.width/113600,canvas.height/46080)
-   c.translate(51200,23040)
-   c.fillStyle=c.strokeStyle='#fff'
-   c.beginPath()
-   for(const ring of chart.coast){
-    c.moveTo(ring[0][0],ring[0][1])
-    for(let i=1;i<ring.length;i++)c.lineTo(ring[i][0],ring[i][1])
-    c.closePath()
-   }
-   c.fill('evenodd')
-   for(const w of chart.country?.waters||[]){
-    if(w.gone||w.area<10000)continue
-    c.beginPath()
-    for(const r of w.rings){
-     c.moveTo(r[0],r[1])
-     for(let i=2;i<r.length;i+=2)c.lineTo(r[i],r[i+1])
-     c.closePath()
-    }
-    c.fill('evenodd')
-   }
-   const map=new T.CanvasTexture(canvas)
+  // Prepare the aerial view during landing. Send compact rings, not a
+  // separate structured clone of every point of the shore.
+  if(!sea.distance){
+   const worker=new Worker(new URL('./airSurveyWorker.js',import.meta.url),{type:'module'})
+   const {cover,canopy,waters}=chart.country.snapshot()
+   const ponds=waters.filter(w=>!w.gone&&w.area>=10000).map(w=>w.rings)
+   const coast=chart.coast.map(r=>{
+    const line=new Float32Array(r.length*2)
+    for(let i=0;i<r.length;i++){line[i*2]=r[i][0];line[i*2+1]=r[i][1]}
+    return line
+   })
+   const map=new T.Texture()
    map.flipY=false
    const band=sea.distance=new T.Mesh(new T.CylinderGeometry(1,1,1,80,1,true),distantShore(sea.uniforms,map))
    band.name='Distant shores'
    band.frustumCulled=false
    band.renderOrder=1
    scene.add(band)
+   worker.onmessage=({data})=>{
+    worker.terminate()
+    map.image=data;map.needsUpdate=true
+    band.ready=true
+    renderer.initTexture(map)
+   }
+   worker.onerror=()=>worker.terminate()
+   map.addEventListener('dispose',()=>{worker.terminate();map.image?.close()})
+   worker.postMessage({cover,canopy,ponds,coast},coast.map(r=>r.buffer))
   }
-  if(sea.distance)sea.distance.visible=camera.position.y>60
+  sea.distance.visible=camera.position.y>60&&!!sea.distance.ready
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
   // Predict whether this frame will refresh the near shadow map so traffic, towns
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.

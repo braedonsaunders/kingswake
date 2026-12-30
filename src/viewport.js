@@ -8,7 +8,7 @@ import {holdStage} from './hold.js'
 import {lend} from './easel.js'
 import {gameRenderer} from './webgpu/game.js'
 import {zoom} from './zoom.js'
-import {graphics,firstQuality} from './gpu.js'
+import {graphics,firstQuality,watchPace,saveOptions} from './gpu.js'
 import {inHand} from './strikePoint.js'
 import {pictureSize,strongChip} from './pictureSize.js'
 
@@ -106,18 +106,28 @@ export async function viewport(game,lost){
   if(!canvas.isConnected)document.querySelector('#game').replaceChildren(canvas)
  }
  const native=()=>innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
- return {renderer,canvas,hold,mount,strong,chosen,refit:resize,finer(){if(chosen()||options.quality==='low'||pixels>=full||native()<=pixels*1.02)return false;pixels=full;resize();return true}}
+ // The live scene can change its resolution and update cadence. Materials
+ // and models made for one preset switch on the next visit to the lake.
+ const pace=watchPace(options)
+ function lower(dt){
+  const next=pace(dt)
+  if(!next)return
+  options.quality=next
+  saveOptions(options)
+  return next
+ }
+ return {renderer,canvas,hold,mount,strong,chosen,lower,budget:options.quality,refit:resize,finer(){if(chosen()||options.quality==='low'||pixels>=full||native()<=pixels*1.02)return false;pixels=full;resize();return true}}
 }
 
 // How finely the world itself is drawn. The resolve, the sight and the text keep
 // the sharpness of the screen. See pictureSize.js for how it is settled.
 export function frameScale(quality,view){
- const size=()=>view.canvas.width*view.canvas.height,modest=!view.strong&&quality==='balanced'
+ const size=()=>view.canvas.width*view.canvas.height
  // At 4K spend the spare samples on reconstruction. A fixed resolution
  // selected in Settings always wins, including Native.
  const maximum=have=>quality==='high'?Math.min(1,Math.sqrt(2560*1440/have)):1
  let have=size(),cap=maximum(have),native=innerWidth*innerHeight
- const scale=from=>pictureSize({have:have*cap*cap,quality,modest,strong:view.strong,from})
+ const scale=from=>pictureSize({have:have*cap*cap,quality,modest:!view.strong&&quality==='balanced',strong:view.strong,from})
  let pick=scale(0)
  return (dt,mode)=>{
   if(import.meta.env?.VITE_DIAG&&globalThis.kwScale)return globalThis.kwScale
@@ -126,6 +136,12 @@ export function frameScale(quality,view){
   if(view.chosen())return view.chosen()
   if(have!==size()){have=size();cap=maximum(have);const seen=innerWidth*innerHeight;pick=scale(seen===native?pick.pixels:0);native=seen}
   if(mode!=='play'&&mode!=='nav'&&mode!=='fly'||dt>.15||dt<.002||document.hidden)return cap*pick.scale
+  const lower=view.lower?.(dt)
+  if(lower){
+   quality=view.budget=lower
+   cap=maximum(have)
+   pick=scale(Math.min(pick.pixels,lower==='low'?640000:1350000))
+  }
   const now=pick.step(dt)
   // Everything it was allowed, and still not working hard: the screen can have all its points.
   if(pick.easy&&view.finer())have=0

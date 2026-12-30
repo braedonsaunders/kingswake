@@ -1,3 +1,4 @@
+import {monitor} from './gpuMemory.mjs'
 // One player, one tab, twelve minutes on High. SHORT=1 checks the route only.
 // OUT=output/longPlay node tests/longPlay.mjs
 import {appendFileSync,writeFileSync} from 'node:fs'
@@ -12,57 +13,6 @@ process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
 const short=process.env.SHORT==='1',minute=short?18000:60000
 const mb=n=>Math.round(n/104857.6)/10
-
-// Count live WebGPU allocations, not the driver's private caches. A resource
-// can leave either by destroy() or by losing its last JS reference.
-function monitor(){
- let buffers=0,textures=0,bytes=0,peak=0,last=0,frames=0,worst=0
- const refs=new WeakMap()
- function free(r){
-  if(!r.live)return
-  r.live=false;bytes-=r.size
-  if(r.texture)textures--
-  else buffers--
- }
- const garbage=new FinalizationRegistry(free)
- function size(t){
-  const f=t.format,bc=/^bc/.test(f),block=bc?4:1
-  const texel=bc?(/^bc[14]/.test(f)?8:16):/^(rgba32)/.test(f)?16:/^(rgba16|rg32|depth32float-stencil8)/.test(f)?8:/^(r8|stencil8)/.test(f)?1:/^(r16|rg8|depth16)/.test(f)?2:4
-  let n=0
-  for(let i=0;i<t.mipLevelCount;i++){
-   const blocks=d=>Math.ceil(Math.max(1,d>>i)/block)
-   n+=blocks(t.width)*blocks(t.height)*Math.max(1,t.depthOrArrayLayers>>(t.dimension==='3d'?i:0))
-  }
-  return n*t.sampleCount*texel
- }
- for(const [key,proto,texture] of [['createBuffer',GPUBuffer.prototype,false],['createTexture',GPUTexture.prototype,true]]){
-  const dev=GPUDevice.prototype,create=dev[key],destroy=proto.destroy
-  dev[key]=function(...args){
-   const o=create.apply(this,args),r={texture,live:true,size:texture?size(o):o.size}
-   refs.set(o,r);garbage.register(o,r,r)
-   if(texture)textures++
-   else buffers++
-   bytes+=r.size;peak=Math.max(bytes,peak)
-   return o
-  }
-  proto.destroy=function(){
-   const r=refs.get(this)
-   if(r?.live){garbage.unregister(r);free(r)}
-   return destroy.call(this)
-  }
- }
- function frame(){
-  const now=performance.now()
-  if(last)worst=Math.max(worst,now-last)
-  last=now;frames++;requestAnimationFrame(frame)
- }
- requestAnimationFrame(frame)
- window.minuteStats=()=>{
-  const s={frames,worstMs:+worst.toFixed(1),buffers,textures,bytes,peak,quality:window.kw?.options.quality,mode:window.kw?.mode}
-  frames=worst=0;peak=bytes
-  return s
- }
-}
 
 let berth,slip
 const v=await voyage('longPlay',({world,p,w})=>{
