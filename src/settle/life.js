@@ -5,6 +5,7 @@
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
 import {toLocal,toWorld,siteFloor} from '../../shared/sites.js'
 import {waltzPose} from '../wonders/motion.js'
+import {cecilTubPos} from '../../shared/pair.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
@@ -196,8 +197,10 @@ export function* makeSettleLife(kit,boats=[]){
    const soloMark=soloTrack&&s.marks.find(m=>m.id===soloTrack.mark)
    const regattaHeat=s.id==='bathtub-regatta'?siteState?.['bathtub-regatta.heat']:null
    const regattaWait=s.id==='bathtub-regatta'&&everyone.some(pl=>pl?.pair?.s===s.id&&pl.pair.u>time)
+   const regattaTo=s.id==='bathtub-regatta'?s.marks.find(m=>m.doing?.do==='race')?.doing?.to:null
+   const tubPos=s.id==='bathtub-regatta'?cecilTubPos(regattaHeat,time,regattaTo):null
    const heatAge=regattaHeat?time-regattaHeat.start:-1
-   const cecilRacing=regattaHeat?.solo==='cecil'&&heatAge>=0&&heatAge<=(regattaHeat.beat||18)+6
+   const cecilRacing=!!tubPos?.racing
    const winnieStarting=regattaWait||(heatAge>=0&&heatAge<5)
    const occupied=new Set()
    let bestWorker=null,bestWorkDist=42
@@ -211,9 +214,11 @@ export function* makeSettleLife(kit,boats=[]){
     if(at.building&&(at.indoors||at.hidden))occupied.add(at.building)
     const dancing=soloTrack?.solo===p.id&&soloMark?.doing?.do==='dance'?soloMark.doing:null
     const witnessing=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='witness'
-    const paceBoat=cecilRacing&&p.id==='cecil'
+    const duetting=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='duet'
+    const signalling=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='signal'
+    const paceBoat=(cecilRacing||regattaWait)&&p.id==='cecil'
     const wavingStart=winnieStarting&&p.id==='winnie'
-    q.o.when=()=>dancing||witnessing||paceBoat||wavingStart||!at.hidden
+    q.o.when=()=>dancing||witnessing||duetting||signalling||paceBoat||wavingStart||!at.hidden
     if(dancing){
      const w=waltzPose(s,dancing,soloTrack,time,1),loc=toLocal(s,w.x,w.z)
      const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
@@ -229,10 +234,22 @@ export function* makeSettleLife(kit,boats=[]){
      setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
      continue
     }
+    if(duetting){
+     q.o.x=4.2;q.o.z=2.0;q.o.y=ground(4.2,2.0)
+     q.o.a=Math.atan2(-4.2,-1.4);q.o.pose='duet';q.o.role=1;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
+    if(signalling){
+     q.o.x=3.4;q.o.z=6.2;q.o.y=ground(3.4,6.2)
+     q.o.a=Math.atan2(0,1);q.o.pose='signal';q.o.role=1;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
     if(paceBoat){
-     const beat=regattaHeat.beat||18,u=min(1,max(0,heatAge/beat))
-     q.o.x=6.2+(-2-6.2)*u;q.o.z=25+(85-25)*u;q.o.y=-s.y-.24+.05*sin(time*2.4)
-     q.o.a=Math.atan2(-8.2,60);q.o.pose='sit';q.o.sits=.34;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     q.o.x=tubPos.x;q.o.z=tubPos.z;q.o.y=-s.y-.14+.05*sin(time*2.4)
+     // Oarsmen sit facing the stern so the rower sees Cecil’s face, cap, and bailer.
+     q.o.a=tubPos.yaw+PI;q.o.pose=cecilRacing?'bail':'sit';q.o.sits=.44;q.o.bailing=tubPos.bailing;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
      setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
      continue
     }

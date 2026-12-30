@@ -4,8 +4,34 @@
 import {siteById,markAt} from './sites.js'
 import {available} from './wonders.js'
 
-const {hypot,ceil,max,min}=Math
+const {hypot,ceil,max,min,sin,atan2,floor,PI}=Math
 export const MAX_PAIR_WAIT=10
+
+// Shared trajectory for Cecil Armitage's tin washtub in a solo Regatta heat.
+// Starts abreast of the rower, pulls slightly ahead for the first third, then
+// slows on each tin-bailer cycle so a steady rower pulls past to the buoy.
+export function cecilTubPos(heat,time,to){
+ const tx=(to?.x??-2)+3,tz=to?.z??85
+ const sx=heat?.sx??5.6,sz=heat?.sz??23.8
+ const beat=heat?.beat||18
+ const dt=heat?.solo==='cecil'?time-heat.start:-1
+ if(dt<0||dt>beat+6){
+  return {racing:false,x:5.6,z:23.8,yaw:atan2(tx-5.6,tz-23.8),u:0,bailing:0,beatIdx:-1}
+ }
+ const p=min(1,max(0,dt/beat))
+ const u=min(1,p+.16*sin(PI*p)*Math.pow(1-p,.65))
+ const cyc=(dt%3)/3
+ const bailing=u<1&&dt>.6&&cyc>=.62&&cyc<=.96?(cyc-.62)/.34:0
+ return {
+  racing:true,
+  x:sx+(tx-sx)*u,
+  z:sz+(tz-sz)*u,
+  yaw:atan2(tx-sx,tz-sz),
+  u,
+  bailing,
+  beatIdx:floor(dt/3)
+ }
+}
 
 export function pairConfig(site,mark){
  const p=mark?.doing?.pair
