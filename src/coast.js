@@ -223,18 +223,21 @@ export function coasts(scene,chart,quality,sky,renderer){
   // or when somebody stands there with a spade: then it is ready before they dig.
   const hasEdit=size===32&&chart.map&&(chart.map.has(square(x,z))||chart.map.has(square(x+16,z))||chart.map.has(square(x,z+16))||chart.map.has(square(x+16,z+16)))||size===32&&spade&&dist<64
   if(size>32&&dist+altitude*altitude<size*size*lod*lod||hasEdit&&dist<3600){
-   const s=size/2,first=draw.length
-   // The ground underfoot comes first.
+   const s=size/2
    const u=cx<x+s?0:s,v=cz<z+s?0:s
-   // Queue siblings together while the worker dresses the first.
-   let ready=visit(x+u,z+v,s)
-   ready=visit(x+s-u,z+v,s)&&ready
-   ready=visit(x+u,z+s-v,s)&&ready
-   ready=visit(x+s-u,z+s-v,s)&&ready
-   // A partially streamed set would fight its parent for depth. Only
-   // swap in the children as a complete set, retaining the cached work.
-   if(!ready)draw.length=first
-   show=!ready
+   // A deeper subtree cannot draw until its three neighbours exist.
+   // Complete that level before spending any more of the frame on it.
+   let ready=visit(x+u,z+v,s,true)
+   ready=visit(x+s-u,z+v,s,true)&&ready
+   ready=visit(x+u,z+s-v,s,true)&&ready
+   ready=visit(x+s-u,z+s-v,s,true)&&ready
+   if(ready){
+    visit(x+u,z+v,s)
+    visit(x+s-u,z+v,s)
+    visit(x+u,z+s-v,s)
+    visit(x+s-u,z+s-v,s)
+    show=false
+   }
   }
   if(show&&tile.mesh){
    tile.mesh.castShadow=tile.canCast&&dist<25600
@@ -284,7 +287,14 @@ export function coasts(scene,chart,quality,sky,renderer){
   for(const p of visible)p.ready=visit(p.u,p.v,span,true)
   // Don't wait for the worker to finish each parent before sending
   // the next child. All eight requests can serve the same landing.
-  if(approach)for(let s=span/2;s>=32;s/=2)visit(Math.floor(cx/s)*s,Math.floor(cz/s)*s,s,true)
+  if(approach){
+   for(let s=span/2;s>=32;s/=2)visit(Math.floor(cx/s)*s,Math.floor(cz/s)*s,s,true)
+   for(let s=span/2;s>=32;s/=2){
+    const u=Math.floor(cx/(2*s))*2*s,v=Math.floor(cz/(2*s))*2*s
+    visit(u,v,s,true);visit(u+s,v,s,true)
+    visit(u,v+s,s,true);visit(u+s,v+s,s,true)
+   }
+  }
   for(const {u,v,ready} of visible){
    if(ready){
     relief.delete(u+':'+v)
