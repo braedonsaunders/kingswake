@@ -12,6 +12,7 @@ import {ringTossThrow,ringTossPrize,strikerHit,strikerPrize,wrongFortune} from '
 import {scollardTollDecision,scollardForgeOutcome,scollardCounterweightSabotage} from '../shared/settle/scollardTollSmithy.js'
 import {wolseleyHeliographReply} from '../shared/settle/wolseleyBushLookout.js'
 import {veuveHoistSabotage,veuveWeighOutcome,veuveBrandOutcome} from '../shared/settle/veuveScalingYard.js'
+import {wolseleyTarSabotage,wolseleySluiceOutcome,wolseleyTarOutcome} from '../shared/settle/wolseleyTimberSlide.js'
 
 const floats=wonders.filter(s=>s.drift)
 const beaten=new WeakMap()
@@ -631,6 +632,52 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   }
   state[s.id+'.brandBurstAt']=w.time
   state[s.id+'.brandOutcome']=res.kind
+  state[s.id+'.'+d.id+'.at']=w.time
+  if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
+  return say({sound:res.sound,outcome:res.kind,n,keep:res.rewardKeep||null,line:res.line})
+ }
+ if(d.do==='wolseley-gag'){
+  const active=(state[s.id+'.gagChaosAt']??-999)+28>w.time
+  const level=active?Math.min(3,(state[s.id+'.gagLevel']||0)+1):1
+  const res=wolseleyTarSabotage(level)
+  state[s.id+'.gagChaosAt']=w.time
+  state[s.id+'.gagLevel']=level
+  state[s.id+'.'+d.id+'.at']=w.time
+  if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
+  return say({sound:res.sound,level,line:res.line})
+ }
+ if(d.do==='wolseley-sluice'){
+  const n=own[key]=(own[key]||0)+1
+  const res=wolseleySluiceOutcome(n,{
+   hasCaulkedBoot:!!p.keeps?.includes('wolseley-caulked-boot')
+  })
+  if(res.rewardKeep){
+   p.keeps??=[]
+   if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
+  }
+  if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
+  state[s.id+'.sluiceRushAt']=w.time
+  state[s.id+'.sluiceOutcome']=res.kind
+  state[s.id+'.'+d.id+'.at']=w.time
+  if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
+  return say({sound:res.sound,outcome:res.kind,n,keep:res.rewardKeep||null,line:res.line})
+ }
+ if(d.do==='wolseley-tar'){
+  const n=own[key]=(own[key]||0)+1
+  const res=wolseleyTarOutcome(n,{
+   hasTarLadle:!!p.keeps?.includes('wolseley-tar-ladle'),
+   gotSmokePot:!!own[s.id+'.gotSmokePot']
+  })
+  if(res.rewardKeep){
+   p.keeps??=[]
+   if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
+  }
+  if(res.rewardGoods){
+   if(res.rewardGoods.smokepot)own[s.id+'.gotSmokePot']=1
+   give(p,res.rewardGoods);tell(world,p)
+  }
+  state[s.id+'.tarBurstAt']=w.time
+  state[s.id+'.tarOutcome']=res.kind
   state[s.id+'.'+d.id+'.at']=w.time
   if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
   return say({sound:res.sound,outcome:res.kind,n,keep:res.rewardKeep||null,line:res.line})
