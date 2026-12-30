@@ -123,10 +123,6 @@ function district(s,scene,chart,palette,stage,quality){
   }else{
    if(row.front&&!materials.letters){materials.letters=signSheet(s);yield}
    if(row.near){
-    if(!materials.boards){
-     materials.boards=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
-     yield
-    }
     if(!materials.letters){materials.letters=signSheet(s);yield}
     if(!materials.gilt){materials.gilt=gilt();yield}
    }
@@ -246,7 +242,6 @@ function district(s,scene,chart,palette,stage,quality){
   materials.leadlight?.map.dispose()
   materials.leadlight?.dispose()
   materials.sunpatch?.dispose()
-  materials.boards?.dispose()
   materials.gilt?.map.dispose()
   materials.gilt?.dispose()
   materials.letters?.map.dispose()
@@ -316,6 +311,19 @@ function assembly(s,site,throng,chart,eye,time,steam){
 
 export function makeCities(scene,chart,palette,throng,stage,quality){
  const live=new Map(),jobs=[]
+ // All the shop fronts use the same painted timber. Give the first
+ // hidden draw a piece of it with the real mason's vertex layout.
+ if(cities.length){
+  const boards=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
+  palette={...palette,boards}
+  if(stage){
+   const b=new Mason()
+   b.box('boards',0xffffff,0,0,0,1,1,1)
+   const {geometry}=b.finish(palette).children[0]
+   stage.warm(geometry,boards)
+   geometry.dispose()
+  }
+ }
  let heard
  function update(eye,g,target){
   if(!cities.length)return
