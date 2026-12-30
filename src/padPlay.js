@@ -48,7 +48,8 @@ export function makePad(g,h){
  const ashore=()=>[
   key('Ship','ship','KeyN','Shipyard and boarding'),key('Recall ship','orders','fleet','Choose a ship to sail here'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
   ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Inventory','gear','KeyI'),
-  ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[])]
+  ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[]),
+  ...(g.town.near()&&!g.walker.deck&&!g.balloons?.riding?[key('Town book','book','KeyG','People, work and stores')]:[])]
  const aboard=()=>[
   g.p.deckhand?key('Interact','ship','KeyF','Dock, board or go ashore'):key('Leave helm','ship','KeyE','Walk about the deck'),
   ...(ownsRail(g.p)?[key('Fish','fish','KeyK','Fish over the rail')]:[]),
