@@ -410,6 +410,7 @@ function keepsakes(m,c){
   m.put('gull',box.x,floor+.618,box.z,2.84,.794)
  }
  if(trophy==='catch')display(['fishbasket',0.49],['perch',0.91],['tankard',0.82])
+ if(trophy==='dispatch')display(['scrolls',0.68],['ledger',0.55],['hat_peaked',0.83])
  // Keepsakes from her last passage.
 }
 
