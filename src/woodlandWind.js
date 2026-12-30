@@ -5,7 +5,8 @@ import {Fn,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoot
 import {prune} from './canopy.js'
 import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
-import {noise,sunDir} from './webgpu/lightField.js'
+import {fill,sunlight} from './woodlandColour.js'
+import {noise,sunDir,haze,bounce,horizon} from './webgpu/lightField.js'
 import {gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
 
 // Sun gets through a wood in flecks. Cut gaps along the sun's ray so
@@ -32,7 +33,9 @@ const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.3},birch:{tone:[.46,.42,.36]
 // tuck: between how far and how far it folds into the plainer model, dim: how dark
 // its leaves are by then, cast: where its shade gives out, gone: where it does.
 export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,distant=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
- const base=leaves?new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42}):
+ const small=leaves&&distant<1
+ const Leaf=small?T.MeshBasicMaterial:T.MeshLambertMaterial
+ const base=leaves?new Leaf({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42,fog:!small}):
   skin(new T.MeshStandardMaterial({vertexColors:true}),map,{unit:[scale(map)[0]*(map==='pine'?2:1),4],...barks[map]})
  base.userData.prune=true
  if(leaves)leafy(base).defines.SPRAYS=1
@@ -78,7 +81,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  const d2=positionView.dot(positionView)
  function spray(uv,c,alpha=false){
   const fan=texture(needles(),uv.mul(4).fract())
-  return uv.x.lessThan(.25).and(uv.y.lessThan(.5)).select(mix(alpha?fan.a:fan.rgb,c,smoothstep(9,100,d2)),c)
+  return d2.lessThan(100).and(uv.x.lessThan(.25)).and(uv.y.lessThan(.5)).select(mix(alpha?fan.a:fan.rgb,c,smoothstep(9,100,d2)),c)
  }
  const cut=({alpha,uv})=>Fn(builder=>{
   stipple(seed).lessThan(thinning).discard()
@@ -97,12 +100,15 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   // of the sheet. Taper those corners before they read as rectangles.
   const q=uv.mul(4).fract().sub(.5)
   const corners=smoothstep(.11,.32,q.dot(q).add(whim(q.mul(23).floor()).sub(.5).mul(.12))).mul(smoothstep(144,900,d2))
-  return spray(uv,alpha,true).mul(smoothstep(.16,2.56,d2),slim.oneMinus(),corners.oneMinus())
+  if(small)return alpha.mul(corners.oneMinus())
+  const close=spray(uv,alpha,true).mul(smoothstep(.16,2.56,d2),slim.oneMinus())
+  return d2.lessThan(784).select(close,alpha).mul(corners.oneMinus())
  })()
  const colour=({colour,uv,at,normal})=>{
   if(!leaves)return moss({colour,at,normal},tint)
   const turning=colour.r.sub(colour.g.mul(.69)).max(0)
-  return spray(uv,colour.add(vec3(-.88,.63,0).mul(turning))).mul(tint)
+  const dye=colour.add(vec3(-.88,.63,0).mul(turning))
+  return (small?dye:spray(uv,dye)).mul(tint)
  }
  const season=({colour:c})=>{
   const light=c.dot(vec3(.39,.52,.09))
@@ -120,5 +126,16 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  // Behind the solid trunks and hills, draw the nearest cutouts first.
  const order=leaves?(distant<1?5:dim<1?4:2):0
  base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,finish:leaves?finish:undefined,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ // Outside the shadow cascades a leaf fits in a couple of pixels.
+ // Keep the same wrap and skylight, without the local lamps and probes.
+ if(small)base.kw.output=({normal:n,at,colour,uv})=>{
+  const nl=n.dot(sunDir),back=at.sub(cameraPosition).normalize().dot(sunDir).clamp()
+  const k=uv.x.mul(4).floor(),broad=k.equal(1).or(k.equal(2))
+  const through=nl.mul(-.5).add(.62).clamp().mul(back.pow2().mul(.85).add(.22),broad.select(1,.34))
+  const sun=vec3(1.3,1.22,.42).mul(through).add(nl.mul(.8).add(.2).clamp())
+  const sky=fill(n.y.mul(.5).add(.5)).add(bounce.mul(n.y.oneMinus().pow2().mul(.21).add(.16)),
+   horizon.mul(.3,n.y.abs().oneMinus(),n.xz.dot(sunDir.xz).mul(.4).add(.6)))
+  return haze(colour.mul(sky.add(sunlight.mul(sun)),1/Math.PI),at)
+ }
  return base
 }

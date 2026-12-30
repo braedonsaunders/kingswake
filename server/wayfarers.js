@@ -1,3 +1,5 @@
+import {drawbridge} from '../shared/roads.js'
+import {opening,liftRoom} from '../shared/bridgePlan.js'
 import {reportCrime} from './reputation.js'
 import {leaveLoot} from './loot.js'
 import {armed} from '../shared/justice.js'
@@ -36,6 +38,7 @@ function scout(world,eyes,vehicles){
   if(b?.gone)delete w.roadBook[j.id]
   const delay=w.roadTime?.[j.id]||0
   const a=start(j,w.time,delay),v=a.v
+  if(road===drawbridge?.road&&Math.abs(v.at-drawbridge.at-drawbridge.long/2)<23&&opening(w.time).blocked)continue
   if(!eyes.some(p=>near(v,p,270)))continue
   const side=w.roadSide?.[j.id]
   if(side){
@@ -67,6 +70,7 @@ export function advance(a,others,feet,w,dt){
  let speed=j.speed*min((v.bridge||ahead.bridge)?.68:1,.29+v.end*.08,1/(1+1.9*abs(wrap(ahead.yaw-v.yaw))))
  if(a.run>w.time||v.need&&j.role==='bolted')speed=min(v.kind==='walk'?3.6:16,speed*2.1)
  let clear=true,slower=false,room=Infinity,shy=false
+ if(j.road===drawbridge?.road)room=liftRoom(drawbridge,v.at-drawbridge.at,v.dir,w.time)-spec.front-1
  for(const o of others){
   if(o===v||!near(v,o,78)||abs(o.y-v.y)>7)continue
   const dx=o.x-v.x,dz=o.z-v.z,f=dx*s-dz*c,r=dx*c+dz*s

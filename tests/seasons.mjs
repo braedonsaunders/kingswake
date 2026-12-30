@@ -43,7 +43,7 @@ try{
     if(i===299)measure=true
     if(measure){
      if(i>=300)samples.push(t-last)
-     seen.programs.add(KWR.info.programs.length)
+     seen.programs.add(KWR._pipelines.caches.size)
      seen.edges.add(edge?.geometry.id)
      seen.maps.add(sea.material.uniforms.iceTiles?.value?.version)
     }

@@ -3,7 +3,8 @@ import {attribute,int,storage,vec3} from 'three/tsl'
 import {pool} from './webgpu/stageStore.js'
 
 // A patch carries just one transform and one culling sphere for 32 plants.
-// Keep the original shuffle so a new meadow fills in all over at once.
+// The stage tests each patch against both depth pyramids. Neighbours
+// stay together in the upload so a small ridge can hide a whole patch.
 const size=32
 function patch(source,g=new T.BufferGeometry()){
  const n=source.attributes.position.count
@@ -24,6 +25,36 @@ function patch(source,g=new T.BufferGeometry()){
  const r=1/Math.sqrt(3)
  g.boundingBox=new T.Box3(new T.Vector3(-r,-r,-r),new T.Vector3(r,r,r))
  return g
+}
+
+// Sort only the upload. Ground edits, regrowth and the axe keep their
+// original indices. Air tiles also keep their prefix of low plants.
+function cells(root,detail,s,trees){
+ const order=new Uint32Array(root.count),p=root.array
+ const spread=x=>(x&1)|((x&2)<<1)|((x&4)<<2)|((x&8)<<3)|((x&16)<<4)
+ const bin=(x,centre)=>Math.min(31,Math.max(0,16+(x-centre)*16/s.radius))
+ for(let i=0;i<order.length;i++){
+  const x=spread(bin(p[i*4],s.center.x)),z=spread(bin(p[i*4+2],s.center.z))
+  order[i]=((x+2*z)<<16)+i
+ }
+ order.sort()
+ const matrix=new T.Matrix4(),matrices=new Float32Array(Math.ceil(order.length/size)*16)
+ for(let a=0;a<order.length;a+=size){
+  let west=Infinity,east=-Infinity,top=-Infinity,bottom=Infinity,north=Infinity,south=-Infinity
+  for(let j=a;j<Math.min(order.length,a+size);j++){
+   const k=(order[j]&65535)*4,x=p[k],y=p[k+1],z=p[k+2],h=p[k+3],v=detail.array
+   // Allow for a swaying crown, a frond leaning away from a boot,
+   // and the portrait leaning back as the eye rises.
+   const w=trees?Math.abs(v[k+1])*.64+h+1.4:Math.hypot(v[k],v[k+1])+h*1.22+.54
+   west=Math.min(west,x-w);east=Math.max(east,x+w)
+   north=Math.min(north,z-w);south=Math.max(south,z+w)
+   bottom=Math.min(bottom,y-(trees?h*.12+1.4:.52));top=Math.max(top,y+1.22*h)
+  }
+  const r=Math.hypot(east-west,top-bottom,south-north)*.5
+  matrix.makeScale(r,r,r).setPosition((west+east)*.5,(top+bottom)*.5,(north+south)*.5)
+  matrix.toArray(matrices,a/size*16)
+ }
+ return {order,matrices}
 }
 
 export function cards(stage,capacity){
@@ -53,10 +84,11 @@ export function cards(stage,capacity){
    const branches=templates.get(g.attributes.position)
    levels=[{object:[{geometry:shape,material},{geometry:branches,material:m}]}]
   }
-  const matrices=new Float32Array(n*16),stem=new Float32Array(n*4)
+  const clumps=a.stem||mesh.boughs?cells(root,detail,s,!!mesh.boughs):null
+  const matrices=clumps?.matrices??new Float32Array(n*16),stem=new Float32Array(n*4)
   const pose=new T.Matrix4().makeScale(s.radius,s.radius,s.radius).setPosition(s.center)
   for(let j=0;j<n;j++){
-   pose.toArray(matrices,j*16)
+   if(!clumps)pose.toArray(matrices,j*16)
    stem[4*j]=(first+j)*size
    stem[4*j+1]=size
   }
@@ -64,7 +96,8 @@ export function cards(stage,capacity){
   function sync(visible){
    if(version!==root.version){
     const start=first*size*8,v=buffer.array
-    for(let i=0,j=start;i<root.array.length;i+=4,j+=8){
+    for(let k=0,j=start;k<root.count;k++,j+=8){
+     const i=clumps?(clumps.order[k]&65535)*4:k*4
      v[j]=root.array[i];v[j+1]=root.array[i+1];v[j+2]=root.array[i+2];v[j+3]=root.array[i+3]
      v[j+4]=detail.array[i];v[j+5]=detail.array[i+1];v[j+6]=detail.array[i+2];v[j+7]=detail.array[i+3]
     }
@@ -81,6 +114,17 @@ export function cards(stage,capacity){
    }
    const count=visible&&mesh.visible?g.instanceCount:0
    if(active===count)return
+   // Bring up one stem in each clump before the next, so a streamed
+   // meadow still fills in all over rather than sweeping across a tile.
+   if(a.stem&&count){
+    const last=Math.min(root.count-(n-1)*size,Math.floor(count/n))
+    stem[(n-1)*4+1]=last
+    for(let i=0;i<n-1;i++)stem[i*4+1]=Math.ceil((count-last-i)/(n-1))
+    handle.field('stem',stem)
+    handle.count(n)
+    active=count
+    return
+   }
    // Only the last patch in a growing tile can be partly visible.
    const end=Math.ceil(count/size)
    if(end){

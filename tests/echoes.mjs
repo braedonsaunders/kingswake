@@ -6,13 +6,28 @@ import {voyage,wait} from './harness.mjs'
 import {awake,echoById} from '../shared/echoes.js'
 process.env.VITE_DIAG='1'
 const {sin,cos,atan2,hypot}=Math,walk=process.env.WALK,only=(process.env.ONLY||'').split(',').filter(Boolean),[from,to]=(process.env.PART||'0/1').split('/').map(Number)
+// The lake keeps the vision clock private. Expose it only on the test page.
+const before=page=>page.route('**/src/echoes.js*',async r=>{
+ const response=await r.fetch(),src=await response.text()
+ const body=src.replace('return {update,at,verb,use,begin,',`return {
+  shows,state:()=>({playing:playing?.e.id,s:playing?.q.s,dream}),
+  async stage(id){
+   stage??=await import('./echoStage.js')
+   const q=show(echoById.get(id))
+   if(!q?.v)throw Error('Cannot stage '+id)
+   return q.cost
+  },
+  stop(){if(playing)finish(true);for(const q of shows.values())clear(q)},
+  update,at,verb,use,begin,`)
+ await r.fulfill({response,body})
+})
 // Dry land first: a camera that starts out swimming keeps to the water.
 const list=awake.filter((e,i)=>only.length?only.includes(e.id):i%to===from).sort((a,b)=>(a.stand==='water')-(b.stand==='water')),first=echoById.get(walk)||list[0],times=(process.env.AT||'12').split(',').map(Number)
 const v=await voyage('echoes',({world,w,p,ashore})=>{
  w.time=+(process.env.HOUR||300);const e=first,s=sin(e.yaw),c=cos(e.yaw)
  if(e.stand==='water'&&walk){const d=150,deep=a=>{let m=-99;for(let r=20;r<=d+60;r+=10)m=Math.max(m,world.atlas.height(e.sx+r*sin(a),e.sz+r*cos(a)));return m},a=[...Array(16)].map((_,i)=>e.yaw+i*Math.PI/8).sort((a,b)=>deep(a)-deep(b))[0];p.travel=null;p.atYard=false;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.7,x:e.sx+sin(a)*d-cos(a)*14,z:e.sz+cos(a)*d+sin(a)*14,yaw:-a,speed:6,grace:1e9,ambush:1e9,total:0})}
  else if(e.stand==='water')ashore(e.sx,e.sz,2.2);else{const x=e.sx+s*(walk?16:2.6),z=e.sz+c*(walk?16:2.6);ashore(x,z,world.atlas.height(x,z),-e.yaw)}
-},{width:1440,height:810,quality:process.env.QUALITY||'balanced',dpr:+(process.env.DPR||1),options:{god:true}})
+},{before,source:true,width:1440,height:810,quality:process.env.QUALITY||'balanced',dpr:+(process.env.DPR||1),options:{god:true}})
 const {page,snap,errors}=v,state=()=>page.evaluate(()=>window.kw.echoes?.state())
 // TIME=1 with WALK: frame time before the vision, in it and after it.
 const pace=async what=>{if(process.env.TIME)console.log('frame',what,await page.evaluate(async()=>{const a=[];let l=performance.now();for(let i=0;i<90;i++){await new Promise(requestAnimationFrame);const n=performance.now();a.push(n-l);l=n}a.sort((x,y)=>x-y);return a[45].toFixed(1)+' ms, slowest '+a[88].toFixed(1)}))}
@@ -27,10 +42,10 @@ try{
   for(const e of list){
    const h=e.stand==='water'?2.6:1.75,back=e.stand==='water'?6:2.6,x=e.sx+sin(e.yaw)*back,z=e.sz+cos(e.yaw)*back
    await page.evaluate(([x,y,z,yaw,pitch,h])=>{const k=window.kw;Object.assign(k.walker,{x,y:Math.max(y-1.67,k.shore.height(x,z)+h-1.67),z,yaw,pitch})},[x,(e.stand==='water'?0:e.sy)+h,z,-e.yaw,+(process.env.PITCH||.03),h])
-   await wait(1900);
-   const cost=await page.evaluate(async id=>{const k=window.kw;k.echoes.stage(id);for(let i=0;i<50&&!k.echoes.shows.get(id)?.v;i++)await new Promise(f=>setTimeout(f,80));return k.echoes.shows.get(id)?.cost},e.id)
+   await wait(1900)
+   const cost=await page.evaluate(id=>kw.echoes.stage(id),e.id)
    for(const t of times){await page.evaluate(([id,t])=>{const q=window.kw.echoes.shows.get(id);q.s=t;q.k=1},[e.id,t]);await wait(1300);await snap(e.id+(times.length>1?'-'+t:''))}
-   const r=await page.evaluate(()=>[window.kw.renderer?.info?.render?.calls,window.kw.renderer?.info?.render?.triangles]);console.log(e.id,'built in',Math.round(cost||-1),'ms',r.join(' '))
+   const r=await page.evaluate(()=>[KWR.info.render.drawCalls,KWR.info.render.triangles]);console.log(e.id,'built in',Math.round(cost||-1),'ms',r.join(' '))
    await page.evaluate(()=>window.kw.echoes.stop())
   }
  }

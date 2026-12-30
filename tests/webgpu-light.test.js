@@ -295,3 +295,23 @@ test('Moving one solid reuses the stationary faces even when the first item goes
  assert.deepEqual(faces.vertices.slice(0,108),row)
  assert.equal(faces.vertices[108],row[0]+5)
 })
+
+test('The first midnight is full and moonlight fades to starlight half a cycle later',()=>{
+ const month=29.53059*2400
+ for(const [part,lit] of [[0,1],[.25,.5],[.5,0],[.75,.5],[1,1]]){
+  assert.ok(Math.abs(gpu.moonPhase(1780+part*month)-lit)<1e-6)
+ }
+ function sky(time,day){
+  const u={day:{value:day},rain:{value:0},submerged:{value:0},gold:{value:0},drift:{value:time},
+   lightDir:{value:new T.Vector3(0,1,0)},moonDir:{value:new T.Vector3(0,1,0)},
+   keyLight:new T.DirectionalLight(),fillLight:new T.HemisphereLight()}
+  for(const name of ['zenith','horizon','air','radiance'])u[name]={value:new T.Color(1,1,1)}
+  gpu.daylight(u,0,time)
+  return [u.keyLight.intensity,u.fillLight.intensity,gpu.lightData[4]]
+ }
+ const full=sky(1780,0),dark=sky(1780+month*.5,0)
+ assert.equal(dark[0],0)
+ assert.ok(dark[1]>0&&dark[1]<full[1])
+ assert.ok(full[0]>1&&Math.abs(full[0]-full[2])<1e-6)
+ assert.deepEqual(sky(1780+month*.5,1),[1,1,1])
+})
