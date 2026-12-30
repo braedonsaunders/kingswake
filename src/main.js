@@ -1824,7 +1824,8 @@ async function welcomeBack(m){
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
- Object.assign(g.p,q);initKit(g.p);g.w=m.w;g.players=m.players;g.hearths=m.hearths||{}
+ Object.assign(g.p,q);initKit(g.p);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
+ g.line.hear(m.w.time)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
  g.placed=0;menuPage='';mode('loading')
