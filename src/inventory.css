@@ -38,6 +38,12 @@
 .iv-cell.dim{opacity:.2}.iv-cell.short img{opacity:.5}.iv-cell.held{background:radial-gradient(ellipse at bottom,#91613c,#37271eef)}
 .iv-right{max-height:min(530px,calc(100dvh - 200px));overflow-y:auto;overflow-x:hidden;padding-right:4px;scrollbar-width:thin;scrollbar-color:#a08250 #0b171a}.iv-right:has(.iv-grid){overflow:visible;max-height:none}
 .iv-wear{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.iv-place{height:82px;cursor:pointer}.iv-bare{border-style:dashed}.iv-bare span{padding-bottom:32px!important;background:none!important;color:#9fae9f!important}
+.iv-rack .iv-suit{font:600 16px/1.05 var(--small);color:var(--lit);background:#23393a;border:1px solid #9c7843;padding:4px;overflow-wrap:anywhere}
+.iv-rack .iv-suit:hover,.iv-rack .iv-suit:focus-visible{background:#475450;border-color:var(--lit)}
+.iv-rack .iv-suit small{display:block;margin-top:5px;color:var(--gold)}
+.iv-rack h4{grid-column:1/-1;align-self:end}
+.iv-grid.iv-rack{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;touch-action:pan-y}
+.iv-rack .iv-cell{height:clamp(68px,10vh,86px)}
 .iv-cell .icon{position:absolute;inset:14% 20% 26%;width:60%;height:60%;color:var(--gold)}.iv-cell:not([data-cell]) b{color:#ffd98a;font-size:12px;letter-spacing:-.05em}
 .iv-kit .iv-cell.held,.iv-grid .iv-cell.held{border-color:#d9b17b}
 .iv-big{width:84px;height:84px;margin:-6px 0;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}.iv-detail:has(.iv-big){grid-template-columns:auto minmax(0,1fr) auto}
@@ -148,9 +154,3 @@
 
 /* With two sides open the bumpers change sides, so the pages above do not claim them. */
 body.pad:has(#dialog:not([hidden]) [data-grid=side]) #ledger .turn{visibility:hidden}
-.iv-rack .iv-suit{font:600 16px/1.05 var(--small);color:var(--lit);background:#23393a;border:1px solid #9c7843;padding:4px;overflow-wrap:anywhere}
-.iv-rack .iv-suit:hover,.iv-rack .iv-suit:focus-visible{background:#475450;border-color:var(--lit)}
-.iv-rack .iv-suit small{display:block;margin-top:5px;color:var(--gold)}
-.iv-rack h4{grid-column:1/-1;align-self:end}
-.iv-grid.iv-rack{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;touch-action:pan-y}
-.iv-rack .iv-cell{height:clamp(68px,10vh,86px)}
