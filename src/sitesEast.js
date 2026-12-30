@@ -1,3 +1,4 @@
+import {singingSeam} from './webgpu/placesEffects.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
@@ -239,16 +240,7 @@ export function* sisters(kit){
  dock(b,[0,7],[0,21],2.6,.95,G,{cribs:6,seed:6})
  log(b,[1.6,-1,20.6],[1.6,3,20.6],.08,{tint:grey[1]});b.lamp(1.6,2.95,20.3,.8);lights.push({x:1.4,y:2.6,z:20,power:9})
  // Seams that take the light while they sing.
- const seam=new T.ShaderMaterial({name:'Singing seam',transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{power:{value:0},t:{value:0}},
-  vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float power,t;varying vec3 p;
-   float h(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
-   float n(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-   void main(){vec3 q=p*vec3(.7,.34,.7);float a=abs(n(q)+.5*n(q*2.3)-.75),b=abs(n(q*1.7+9.)-.5);float line=smoothstep(.028,.0,a)+.5*smoothstep(.02,.0,b);float glow=smoothstep(.2,.0,a)*.12;
-    float run=.55+.45*sin(p.y*.9-t*1.6+p.x);float f=(line*(.4+run)+glow)*power*smoothstep(.6,2.4,p.y);if(f<.004)discard;gl_FragColor=vec4(vec3(.42,.82,1.)*f*1.8,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   }`})
+ const seam=singingSeam()
  const seams=new T.Mesh(crack.batches.plain.geometry(),seam);seams.name='Singing seams';seams.renderOrder=3;root.add(seams)
  let on=0
  return {update(o){on=T.MathUtils.damp(on,o.open('chord')?1:0,1.2,o.dt);seam.uniforms.t.value=o.t;seam.uniforms.power.value=(.05+on*(1+.2*sin(o.t*1.3)))*(.3+.9*o.night)},dispose(){seam.dispose()}}

@@ -37,7 +37,10 @@ export function pool(root,quality){
   batches.push(mesh)
   // Some are only here for the shade they throw. They come after the others.
   const unseen=mesh.userData.unseen=[]
-  mesh.onBeforeShadow=()=>{mesh.count=mesh.userData.all};mesh.onAfterShadow=()=>{mesh.count=mesh.userData.seen}
+  if(mesh.castShadow){
+   mesh.onBeforeRender=(_,scene,camera)=>{mesh.count=camera.sunEye?mesh.userData.all:mesh.userData.seen}
+   mesh.onAfterRender=()=>{mesh.count=mesh.userData.seen}
+  }
   const room=material.userData.prune?canopyBuffer(geometry,capacity):null
   const put=(matrix,r=1,g=r,b=r,prune)=>{
    if(room&&mesh.count<capacity)trimTree(room,mesh.count,prune)

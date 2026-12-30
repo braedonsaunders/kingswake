@@ -7,5 +7,3 @@ export const lightUniforms=()=>({kw:{value:lightData},kwGrain:{value:grainMap},k
 export const echoUniforms=()=>({
  echo:{value:null},echoDepth:{value:null},echoFrom:{value:new Matrix4()},echoClip:{value:new Vector2()},echoReady:{value:0}
 })
-// Still imported by the water stand-ins during the move.
-export const echoGLSL=''
