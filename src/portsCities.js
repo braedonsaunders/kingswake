@@ -16,14 +16,20 @@ function district(s,scene,chart,palette,stage,quality){
  const root=new T.Group(),materials={...palette},people=new Map()
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
+ const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
  const rows=[{at:s,range:10500},{at:s,range:s.r+1100,ground:true}]
+ if(tower)rows.push({at:tower,range:630,clapper:true})
  if(shops.length){
   const at=shops[shops.length>>1]
   rows.push({at,range:740,front:true},{at,range:185,near:true})
  }
  function* raise(row){
   const m=new Mason()
-  if(row.ground)yield* streets(m,s,chart)
+  if(row.clapper){
+   const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a)
+   f.round('plain',0x503c2b,0,1.8,8,.075,2,.075,8)
+   f.round('plain',0x8c6335,0,1.67,8,.22,.37,.19,10)
+  }else if(row.ground)yield* streets(m,s,chart)
   else{
    if(row.near){
     materials.letters??=signSheet(s)
@@ -59,7 +65,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.made?.removeFromParent()
   row.handles=row.made=row.job=null
  }
- return {people,shops,rows,update(eye,target,jobs){
+ return {root,people,shops,rows,update(eye,target,jobs,rung){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -68,7 +74,7 @@ function district(s,scene,chart,palette,stage,quality){
     if(row.job||row.made)release(row)
     continue
    }
-   row.wanted=d<row.range
+   row.wanted=d<row.range&&(!row.clapper||rung)
    if(!row.made){
     row.job??=raise(row)
     jobs.push(row)
@@ -142,8 +148,15 @@ function passing(s,site,throng,chart,eye,time){
 
 export function makeCities(scene,chart,palette,throng,stage,quality){
  const live=new Map(),jobs=[]
+ let heard
  function update(eye,g,target){
   jobs.length=0
+  const owner=g.w?.province?.sites?.open?.['deux.cloche']
+  if(heard===false&&owner){
+   const s=cities[0],b=s.lots.find(l=>l.tower),at=from(b,0,8,b.y+b.h+17)
+   if(!b.plot.gone&&range(eye,s)<s.r+40)for(let i=0;i<3;i++)g.sound?.emit('bell',{at,r:950,delay:1.76*i,v:.86})
+  }
+  if(g.w?.province?.sites)heard=!!owner
   for(const s of cities){
    const d=range(eye,s)
    let site=live.get(s)
@@ -152,7 +165,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
     continue
    }
    if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
-   const visible=site.update(eye,target,jobs)
+   const visible=site.update(eye,target,jobs,!!owner)
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
   }
   if(!jobs.length)return

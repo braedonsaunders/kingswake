@@ -1,3 +1,4 @@
+import {World} from '../server/world.js'
 import {realmLand} from '../shared/lakeside.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -32,7 +33,7 @@ test('the eight districts stand on rock with room for both squares and the stree
 })
 
 test('a visitor can walk from the north pavement to every counter',()=>{
- assert.equal(city.marks.length,12)
+ assert.equal(city.lots.filter(b=>b.mark).length,12)
  for(const b of city.lots)if(b.mark){
   const at=markAt(city.site,b.mark)
   assert.ok(Math.hypot(at.x-b.x,at.z-b.z)<.001)
@@ -81,4 +82,80 @@ test('old claims, tied ships and empty slips leave gaps permanently, and a displ
   load(saved,p)
   assert.deepEqual(saved,copy)
  }finally{leavePlots([])}
+})
+
+test('the north quay sells goods, repairs one pocket and tells time by two clocks',()=>{
+ const w=new World(),p=w.add('reader','Reader')
+ w.w.time=395;p.gold=100
+ const visit=(kind,choice)=>{
+  const b=city.lots.find(b=>b.use===kind)
+  p.travel={...from(b,0,1),y:b.y,yaw:b.a,pitch:0,steps:0}
+  w.action(p,{type:'site',site:city.id,mark:b.mark.id,node:'first',choice})
+  w.w.time++
+ }
+ for(const shop of ['store','baker','fish','smith'])visit(shop,0)
+ assert.equal(p.gold,84)
+ visit('tailor',0);visit('tailor',0)
+ assert.equal(p.gold,85)
+ assert.ok(p.tales.includes('deux-pocket'))
+ const pier=city.marks.find(m=>m.id==='southbound')
+ const cross=()=>{
+  p.travel={...markAt(city.site,pier),pitch:0,yaw:Math.PI,steps:0}
+  w.action(p,{type:'site',site:city.id,mark:pier.id})
+  w.w.time++
+  return p.travel.z
+ }
+ visit('clock',0)
+ assert.ok(p.tales.includes('deux-late'))
+ assert.equal(cross(),markAt(city.site,pier).z)
+ visit('clock',1)
+ assert.ok(p.tales.includes('deux-early'))
+ assert.equal(cross(),markAt(city.site,pier.go).z)
+ assert.equal(siteFloor(p.travel.x,p.travel.z,p.travel.y),p.travel.y)
+ assert.ok(!siteBlocked(p.travel.x,p.travel.y,p.travel.z))
+ const landing=city.quays.find(q=>q.ferry&&q.z>0)
+ try{
+  leavePlots([landing.id])
+  assert.equal(cross(),markAt(city.site,pier).z)
+ }finally{leavePlots([])}
+})
+
+test('a hotel receipt, both editions and a fixed loop restore one bell for the whole lake',()=>{
+ const w=new World(),p=w.add('reader','Reader'),q=w.add('rival','Rival')
+ w.w.time=395
+ const {bell,up,down}=city.lots.find(l=>l.tower).tower
+ const action=(p,m,choice=0,node='first')=>{
+  w.action(p,{type:'site',site:city.id,mark:m.id,node,choice})
+  w.w.time++
+ }
+ const stand=(p,m)=>p.travel={...markAt(city.site,m),yaw:0,pitch:0,steps:0}
+ const visit=(kind,choice,node)=>{
+  const b=city.lots.find(b=>b.use===kind)
+  p.travel={...from(b,0,1),y:b.y,yaw:b.a,pitch:0,steps:0}
+  action(p,b.mark,choice,node)
+ }
+ visit('hotel',1);visit('press',0);visit('press',0,'receipt')
+ assert.ok(!p.tales.includes('deux-sling'))
+ visit('press',0,'north');visit('press',0,'receipt')
+ assert.ok(p.tales.includes('deux-sling'))
+ visit('chandler',0);visit('chandler',2)
+ assert.ok(!p.tales.includes('deux-iron'))
+ visit('chandler',0,'slip');visit('chandler',0,'hold')
+ assert.ok(p.tales.includes('deux-iron'))
+ const book=w.w.province.sites.open
+ action(p,bell)
+ stand(q,up);action(q,up);action(q,bell)
+ assert.equal(book['deux.cloche'],undefined)
+ stand(p,up);action(p,up)
+ const {x,y,z}=p.travel
+ assert.equal(y,bell.y)
+ assert.equal(siteFloor(x,z,y),y)
+ assert.ok(!siteBlocked(x,y,z))
+ action(p,bell)
+ q.tales.push('deux-iron')
+ action(q,bell)
+ assert.equal(book['deux.cloche'],p.name)
+ stand(p,down);action(p,down)
+ assert.equal(p.travel.y,up.y)
+ assert.ok(!siteBlocked(p.travel.x,p.travel.y,p.travel.z))
 })

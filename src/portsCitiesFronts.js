@@ -69,10 +69,44 @@ export function shell(m,b){
   }
  }
  const tower=(z,H,radius,spire)=>{
-  m.box('plain',c,0,h,z,radius*2,H,radius*2)
+  if(b.tower){
+   m.box('plain',c,0,h,z,7,15,7)
+   m.box('plain',r,0,h+22.51,z,7.6,.49,7.6)
+   for(const i of sides)for(const j of sides)m.box('plain',c,i*3.16,h+15,z+j*3.16,.69,7.6,.69)
+   const f=m.at(0,h+15,z)
+   for(let j=0;j<4;j++){
+    const rail=f.at(0,0,0,j*PI/2)
+    rail.box('plain',iron,0,1.12,3.39,6.4,.09,.13)
+    for(let i=-8;i<=8;i++)rail.box('plain',iron,i*.36,0,3.39,.051,1.12,.05)
+    rail.box('plain',iron,0,.21,3.39,6.4,.07,.12)
+   }
+   f.box('plain',oak,0,4.35,0,6.5,.56,.6)
+   f.round('plain',0x715233,0,2.13,0,1.34,.72,.82,24,false)
+   f.round('plain',0x93734d,0,2.85,0,.82,1.29,.63,24)
+   f.round('plain',brass,0,2.13,0,1.37,.1,1.36,24,false)
+   f.round('plain',0x543c27,0,2.85,0,.68,-.72,1.2,24,false)
+   f.round('plain',brass,0,2.13,0,1.2,-.002,1.37,24,false)
+   f.round('plain',0x705639,0,4.11,0,.38,.25,.38,12)
+   for(const y of [2.83,3.07,3.83])f.round('plain',brass,0,y,0,.87-(y-2.83)*.14,.055,.86-(y-2.83)*.14,24,false)
+   f.box('plain',oak,-2.32,.03,2.21,1.17,.06,1.51)
+   m.box('oak',0x4e3225,0,-.26,D+.1,3.22,4.26,.26)
+   m.box('stone',lime,0,-.33,D+.43,4.25,.35,1.35)
+   for(const side of sides){
+    const x=side*.801
+    for(let j=0;j<6;j++)m.box('oak',oak,x+(j-2.5)*.26,0,D+.25,.247,4,.04)
+    for(const y of [.49,3.42]){
+     m.box('plain',iron,x+side*.22,y,D+.3,1.13,.095,.07)
+     for(const a of [-.44,0,.44])m.box('plain',brass,x+side*.22+a,y+.024,D+.34,.05,.05,.03)
+    }
+    m.box('plain',iron,side*.2,1.02,D+.32,.23,.46,.08)
+    m.box('plain',brass,side*.2,1.12,D+.41,.09,.26,.12)
+   }
+   for(const i of sides)m.box('plain',lime,i*1.8,0,D+.21,.33,4.3,.42)
+   m.box('plain',lime,0,4,D+.21,4,.4,.56)
+  }else m.box('plain',c,0,h,z,radius*2,H,radius*2)
   m.round('plain',r,0,h+H,z,radius*1.6,spire,.075,6)
   m.round('plain',brass,0,h+H+spire,z,.11,1.8,.05,5)
-  for(let i=0;i<4;i++)m.at(0,0,z,i*PI/2).panel('lit',cream,0,h+H-4,radius+.02,1.6,3)
+  if(!b.tower)for(let i=0;i<4;i++)m.at(0,0,z,i*PI/2).panel('lit',cream,0,h+H-4,radius+.02,1.6,3)
  }
  if(landmark==='church'){
   tower(8,23,3.5,25)
@@ -107,16 +141,12 @@ export function facade(m,b,near){
    const x=((q+.5)/n-.5)*width
    if(!near||!i||j<2)window(f,x,4.45+(j-1)*3.1,z,n===4?1.17:1.48,1.98,(seed+q+3*j+i)%5<2,near)
   }
-  if(!near&&i)for(const s of sides)window(f,s*width*.27,.95,z+(use?.15:0),1.37,1.83,false,false)
+  if(!near&&i)for(const s of sides)window(f,s*width*.27,.95,z+.15,1.37,1.83,false,false)
  }
- const z=D+(use?.18:.03)
+ const z=D+.18
  if(!near){
   m.box('plain',0xceae84,0,3.78,0,w+.36,.21,d+.45)
-  if(!use)m.box('plain',c,0,0,z,w,3.57,.01)
-  if(use){
-   // Leave the doorway clear.
-   for(const s of sides)m.box('plain',c,s*(W+1)/2,0,z+.02,W-1,3.55,.04)
-  }else m.panel('plain',ink,0,0,z+.03,1.65,2.65)
+  for(const s of sides)m.box('plain',c,s*(W+1)/2,0,z+.02,W-1,3.55,.04)
   for(const s of sides)window(m,s*(W+1.12)/2,.62,z+.09,W-1.85,1.94,seed%2,false)
   return
  }
@@ -145,14 +175,6 @@ export function facade(m,b,near){
   const x=side*(W+1.12)/2
   window(m,x,.62,z+.09,W-1.85,1.94,false,true)
   for(const y of [.12,.43])m.box('oak',c,x,y,z+.12,W-1.76,.21,.11)
- }
- if(!use){
-  m.box('oak',c,0,0,z+.07,1.57,2.59,.09)
-  for(const s of sides){
-   m.panel('plain',0x374147,s*.36,1.15,z+.13,.56,1.2)
-   m.box('oak',oak,s*.36,.21,z+.125,.55,.77,.035)
-  }
-  m.round('brass',brass,.54,.92,z+.22,.067,.22,.067,7)
  }
  m.box('oak',c,0,2.83,z+.2,w-.4,.74,.16)
  if(b.sign){
@@ -259,7 +281,7 @@ export function inside(m,b){
   m.put('anvil',1.1,0,-D+1.5)
   m.put('grindstone',-1,0,-D+1.5)
  }else if(use==='books'||use==='clock'){
-  for(const side of sides)m.put(use==='clock'?'clock':'bookshelf',side*.98,0,-D+.7,0,1,use==='clock'&&side===1?0xef5641:null)
+  for(const side of sides)m.put(use==='clock'?'clock':'bookshelf',side*.98,0,-D+.7,0,1,use==='clock'&&side===-1?0xef5641:null)
  }else if(use==='inn'||use==='baker'){
   if(use==='baker')for(let j=0;j<3;j++){
    m.box('oak',oak,0,1.16+j*.48,-back+.25,3,.09,.52)

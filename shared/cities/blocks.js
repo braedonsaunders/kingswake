@@ -1,3 +1,4 @@
+import {belfry,ferry} from './clapper.js'
 import {roadHeight,northQuay} from './waterfront.js'
 import {layout,deux} from './plan.js'
 import {from,block,room} from '../plan.js'
@@ -12,7 +13,7 @@ function footprint(x,z,r){
 }
 function plan(def){
  const {id,name,x,z}=def,{streets,lots,squares}=layout(def)
- const plots=[],marks=[],rooms=[],dirt=[]
+ const plots=[],marks=[],dirt=[]
  const quays=def.quays||[]
  // Put the map pin on the market, clear of the through road.
  const pin=squares[0]
@@ -32,6 +33,7 @@ function plan(def){
   if(!q.timber)p.shape.push({x:-q.dx*3,z:-q.dz*3,a:q.a,w:q.w,d:1.4,turn:[cos(q.a),sin(q.a)],fall:4.8,y:q.y-.055})
   plots.push(p)
  }
+ if(id==='deux')ferry(quays,pin,marks)
  if(def.bridge){
   const {x:u,north,south,deck}=def.bridge
   const p=footprint(x+u,z+(north+south)/2,(south-north)/2+20)
@@ -78,10 +80,10 @@ function plan(def){
    plot.solids.push(...walls.solids,block(o,0,0,b.w*.53,.85,1.05))
    plot.floors.push(walls.floor)
    b.room={...walls.dark,x:b.x-x,z:b.z-z}
-   rooms.push(b.room)
    b.mark={id:b.street+'-'+b.k,x:b.x-pin.x,z:b.z-pin.z,talk:desk,label:desk.name,reach:2.2,when:()=>!plot.gone}
    marks.push(b.mark)
   }else plot.solids.push(block(o,0,0,b.w,b.d,b.h+1,-1))
+  if(b.landmark==='church'&&id==='deux')belfry(b,pin,marks)
   plots.push(plot)
   r=max(r,hypot(b.x-x,b.z-z)+16)
  }
@@ -106,7 +108,7 @@ function plan(def){
   }
  }
  const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:max(...marks.map(m=>hypot(m.x,m.z)))+5,far:'A city on two banks',city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
- return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,terrace,plots,rooms,marks}
+ return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,terrace,plots,marks}
 }
 export const cities=[deux].map(plan)
 export function seatCities(ground,changed){
@@ -114,6 +116,11 @@ export function seatCities(ground,changed){
   const y=b.mark&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1
   b.y=b.plot.y=y
   b.plot.shape[0].y=y-.095
+  if(b.tower){
+   const {up,down,bell,top,bottom}=b.tower
+   up.y=bottom.y=y
+   down.y=bell.y=top.y=y+b.h+15
+  }
   if(b.mark){
    b.mark.y=y
    b.room.y0=y-.15;b.room.y1=y+3.65

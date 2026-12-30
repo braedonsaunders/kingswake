@@ -44,6 +44,17 @@ function quay(m,q){
   f.box('plain',iron,x,y+.32,d/2-.2,.47,.1,.16)
  }
  if(q.w>24)lamp(f,-w*.33,y,d/2-.94)
+ if(q.ferry){
+  m.round('oak',0x9c3127,0,y,0,.17,3.2,.16,10)
+  for(const h of [.5,1.31,2.12,2.93])m.round('plain',lime,0,y+h,0,.176,.22,.171,10)
+  m.round('plain',brass,0,y+3.2,0,.26,.28,.06,10)
+  for(const s of sides){
+   const sign=m.at(0,y+2.46,0,s>0?0:PI)
+   sign.box('oak',0x933224,0,0,.2,1.18,.52,.11)
+   sign.panel('plain',lime,0,.12,.265,.77,.11)
+   sign.face('plain',lime,[-.3,.23,.265],[.3,.23,.265],[.19,.44,.265],[-.16,.44,.265])
+  }
+ }
  if(q.boat){
   moored(f,q)
   f.put('bench',w*.2,y,-1.6)
