@@ -134,19 +134,28 @@ function wagon(palette){
  }
  for(let i=0;i<12;i++)b.face('canvas',linen,[0,.77,-2],hoop(i+1,-2),hoop(i,-2))
  for(const x of [-.86,.76])b.box('oak',oak,x,.02,.66,.5,.72,1)
+ // Brass buckles and leather straps on the mailbag beside the driver.
+ const sack=new Mason()
+ sack.box('canvas',0x834323,.76,.74,.8,.56,.52,.38)
+ for(const x of [.58,.94]){
+  sack.box('plain',tar,x,.73,.8,.065,.56,.4)
+  sack.box('brass',honey,x,1,1.01,.095,.093,.031)
+ }
+ const mail=sack.finish(palette)
  // The scarf is tied to the end of the rear axle.
  pennant(b.at(1.56,-.38,1.47),0,0,1.27,.34)
  body.add(b.finish(palette))
  const flap=new Mason()
  for(let i=0;i<12;i++)flap.face('canvas',linen,[0,.77,2],hoop(i,2),hoop(i+1,2))
  const door=flap.finish(palette)
- body.add(door)
+ body.add(door,mail)
  const person=makePerson('settler','merchant',true)
  person.group.position.set(0,.02,1.4)
+ person.group.rotation.y=PI
  const wave=errand(person.group)
  body.add(person.group)
  root.add(body)
- return {root,body,door,person,wave,actor:{id:47,tool:'hands'},dispose:()=>dispose(root)}
+ return {root,body,door,mail,person,wave,actor:{id:47,tool:'hands'},dispose:()=>dispose(root)}
 }
 function rightWagon(e,t,y,g){
  const {m,vis}=e,up=m.state==='safe',turn=m.lift==null?0:Math.min(1,Math.max(0,(t-m.lift)/3.2))
@@ -155,6 +164,7 @@ function rightWagon(e,t,y,g){
  vis.body.rotation.z=PI*(1-k)+.14*sin(t*1.76)
  vis.body.position.y=.28+.31*sin(k*PI)
  vis.door.visible=!up
+ vis.mail.visible=!m.soaked
  vis.person.group.visible=up
  if(up){
   vis.person.update(t,0,0,false,vis.actor,t)

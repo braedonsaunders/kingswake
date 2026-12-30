@@ -8,7 +8,7 @@ import {buildMailboxVisual,buildSofaVisual,updateMailboxVisual,updateSofaVisual}
 import {buildHatVisual,buildMistVisual,updateHatVisual,updateMistVisual} from './waterMeetingsPair3.js'
 import {buildBeaverVisual,buildKiteVisual,buildLanternsVisual,buildTeaRaftVisual,updateBeaverVisual,updateKiteVisual,updateLanternsVisual,updateTeaRaftVisual} from './waterMeetingsPair45.js'
 import {
- MEETING_KINDS,MEETING_RADIUS,canMeetAction,meetingAt,meetingPrompt
+ MEETING_KINDS,MEETING_RADIUS,compassOf,canMeetAction,meetingAt,meetingPrompt
 } from '../shared/waterMeetings.js'
 
 const {sin,cos,atan2,hypot,abs,max,min,sqrt,floor,PI}=Math
@@ -783,7 +783,8 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   const viewer=viewerPose(camera)
   if(hazards[m.kind]){
    if(m.state==='safe')return
-   const text=hazards[m.kind].warn
+   const where=viewer?compassOf(at.x-viewer.x,at.z-viewer.z)+' · ':''
+   const text=where+hazards[m.kind].warn
    g.note?.(text)
    g.sound?.spelled?.cue(text,at,{viewer,secs:6})
    g.sound?.emit('creak',{at:{x:at.x,y:.6,z:at.z},v:1,r:540})
