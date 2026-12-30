@@ -1,6 +1,7 @@
 // Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
+import {crewShouts} from './crew.mjs'
 import {stolen} from '../../shared/magpies.js'
 import {racers,rematch,tips} from '../../shared/youngsters.js'
 import {readFileSync} from 'node:fs'
@@ -191,6 +192,7 @@ export function shouts(){
   // Both sides of every conversation in the street, each by a man and by a woman.
   .concat([...gossip.entries(),...Object.entries(local).flatMap(([town,l])=>l.map((talk,n)=>[town+n,talk]))].flatMap(([n,talk])=>talk.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
   .concat(campShouts())
+  .concat(crewShouts())
   // What is shouted from one boat to another.
   .concat(boatCalls().map(({who,event,text,how})=>({who,event,file:'bark/'+who+'/'+event,text,direct:how+text})))
   .concat(['folk-1','folk-3','folk-5','folk-6'].flatMap(who=>Object.entries(holdCalls).flatMap(([event,texts])=>texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text})))))
