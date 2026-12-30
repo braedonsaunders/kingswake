@@ -77,7 +77,7 @@ registerProp('lifting-bar',(kit,pr)=>{
   b.box('plain',cream,x,y+.2,z,.34,.13,.34)
   b.box('plain',iron,x,y-.26,z,.32,.08,.32)
  }
- const arm=kit.part(m=>{
+ const arm=(kit.moving||kit.part)(m=>{
   m.box('plain',cedar,w/2-.49,-.09,0,w+1.18,.18,.15)
   for(let i=0;i<5;i++)m.box('plain',cream,(i+.5)*w/5,-.094,0,w/10,.188,.16)
   m.box('plain',iron,-.86,-.22,0,.43,.44,.32)
@@ -112,12 +112,12 @@ export function wonderLife(kit,life){
    if(seat[5]==='log'&&s.settle.props?.some(p=>p.type==='bench'&&hypot(p.x-x,p.z-z)<.1))seat[5]='bench'
   }
  }
- const spar=channelMark(kit),glass=lamps(kit)
+ const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit)
  if(!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
   dispose(){glass?.dispose();kit.close?.();life.dispose?.()},
   update(env){
-   life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env)
+   life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env)
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
@@ -134,6 +134,10 @@ export function wonderLife(kit,life){
    }
    // The mounting step is at our feet. Look up between the ears
    // once aboard, then leave the rider free to look round again.
+   if(me&&d.id==='light-lily'){
+    q.yaw=PI-s.yaw
+    q.pitch=-.24
+   }
    if(me&&d.do==='ride')q.pitch=0
    if(me&&d.do==='slide')q.pitch=-.43
    if(me&&(d.do==='board'||d.do==='climb'))q.pitch=-.1
@@ -142,6 +146,43 @@ export function wonderLife(kit,life){
    if(e.line&&(d.do!=='shout'||me))g.places.say(s.name,e.line,{time:4,now:true})
    for(let i=0;i<e.answer;i++)echo.push({at,t:g.clock+.58+i*.26})
   }
+ }
+}
+
+// Six candles turn with the eddy. The seventh starts at the water's
+// edge when somebody strikes a match, even across a late arrival.
+function lilies(kit){
+ const s=kit.site
+ if(!s.marks.some(m=>m.doing?.id==='light-lily'))return
+ const part=kit.moving||kit.part
+ const cup=(b,x,z)=>{
+  b.round('plain',0xa84c1d,x,.02,z,.21,.12,.25,9)
+  b.round('lit',0xffcc60,x,.14,z,.19,.29,.21,9)
+  b.round('plain',0xb46426,x,.43,z,.22,.025,.22,9)
+  b.round('lit',0xffee85,x,.45,z,.065,.14,.008,6)
+ }
+ const leaves=part(b=>{
+  for(let i=0;i<54;i++){
+   const a=2.4*i,r=1.6+3.8*Math.sqrt(i/54)
+   const m=b.at(r*Math.sin(a),0,r*Math.cos(a),a)
+   m.round('plain',i%2?0x498142:0x789342,0,0,0,.27+.09*Math.cos(i),.038,undefined,9)
+   if(i%7===1)for(let j=0;j<6;j++)m.at(0,0,0,j*PI/3).round('plain',0xffe8c3,0,.04,.058,.056,.085,.017,5)
+  }
+ },0,-s.y,18.6)
+ const six=part(b=>{
+  for(let i=0;i<6;i++){
+   const a=i*PI/3,r=i%2?3.8:2.7
+   cup(b,r*Math.sin(a),r*Math.cos(a))
+  }
+ },0,-s.y,18.6)
+ const last=part(b=>cup(b,0,0))
+ return ({g,state,night})=>{
+  const t=g.w.time,u=t-(state.state[s.id+'.lit']??-100),y=.09-s.y+.043*Math.sin(t*1.6)
+  leaves.position.y=six.position.y=y
+  six.visible=night>.15
+  six.rotation.y=t*.044
+  last.visible=u>=0&&u<95
+  if(last.visible)last.position.set(-.55+1.65*Math.sin(u*.087),y-Math.max(0,u-93)*.35,12.5+4.8*(1-Math.exp(-u*.14)))
  }
 }
 
