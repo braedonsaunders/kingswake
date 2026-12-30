@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {bands,gains,modes,probes,rate,rebuild,weather} from '../src/webgpu/lakeModes.js'
+import {makeLine} from '../src/line.js'
+import {seeded} from '../shared/rules.js'
 import {waveTrain} from '../src/highseasFields.js'
 import {shelter} from '../src/webgpu/lakeShelter.js'
 import {origins,radius} from '../src/webgpu/lakeGrid.js'
@@ -138,4 +140,34 @@ test('outer vertices join the parent on whole cells through negative and positiv
    }
   }
  }
+})
+
+test('all four phases keep their pace through a minute of 100 ms jitter',()=>{
+ const random=seeded(201905),line=makeLine(),layers=modes()
+ // Begin on the slow link, then recover. Packets stay in order.
+ const news=Array.from({length:610},(_,i)=>100*i+20+(i<15?100:random()*100))
+ const real=performance.now,previous=[]
+ let next=0,epoch,ms
+ performance.now=()=>ms
+ try{
+  for(let frame=0;frame<=3600;frame++){
+   const at=1000+frame*1000/60
+   while(news[next]<=at){
+    ms=news[next]
+    line.hear(502+next++/10)
+   }
+   ms=at
+   const t=line.now(),wind=weather(t)
+   if(epoch!==wind.start){rebuild(layers,wind);epoch=wind.start}
+   // Phase as stored in the FFT, including its eight-second rebases.
+   for(const [i,[w]] of layers.entries()){
+    const phase=Math.fround(w.offset)-Math.fround(w.omega)*Math.fround(t-epoch)
+    if(frame){
+     const d=previous[i]-phase,pace=Math.atan2(Math.sin(d),Math.cos(d))*60/w.omega
+     assert.ok(Math.abs(1-pace)<=.05,'band '+i+', frame '+frame+', speed '+pace)
+    }
+    previous[i]=phase
+   }
+  }
+ }finally{performance.now=real}
 })
