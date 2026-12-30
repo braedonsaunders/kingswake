@@ -1,7 +1,8 @@
 import {uniform,vec3,mix,smoothstep} from 'three/tsl'
 // Talking to whoever sells horses, motors and the flying boat: what stands in
 // the yard, what one's own would fetch, and having it brought here.
-import {Color} from 'three'
+import {Color,BufferGeometry} from 'three'
+import {ride} from './rides.js'
 import {dealerById,vacant,offer,coats,paints,bayById,dealerSays as say} from '../shared/dealers.js'
 import {repairCost,rebuildCost} from '../shared/floatplane.js'
 import {lessonReward,lessonSteps} from '../shared/planeLesson.js'
@@ -177,9 +178,10 @@ export function paintPlane(root,paint){
  if(!paint||paint==='cream'||paints[paint]===undefined)return
  root.traverse(o=>{
   if(!o.isMesh||o.material.name!=='body')return
-  const key='plane:'+o.material.uuid+paint
+  const key='plane:'+o.material.uuid
+  o.planeColour=new Color(paints[paint])
   if(!painted.has(key)){
-   const m=o.material.clone(),colour=uniform(new Color(paints[paint]))
+   const m=o.material.clone(),colour=uniform(o.planeColour).onObjectUpdate(({object})=>object.planeColour)
    m.defines={...o.material.defines}
    m.kw={...o.material.kw,key:'plane paint',colour:({colour:c})=>{
     const l=c.dot(vec3(.3,.59,.11))
@@ -189,4 +191,28 @@ export function paintPlane(root,paint){
   }
   o.material=painted.get(key)
  })
+}
+
+// The mail can appear anywhere. Use the distant model's own materials and
+// attribute layouts, including both passes of its double-sided glass.
+export function warmPlane(root){
+ const model=ride('plane',copy=>{
+  paintPlane(copy,'green')
+  const seen=new Set()
+  copy.traverse(o=>{
+   if(!o.isMesh)return
+   if(seen.has(o.material)){o.visible=false;return}
+   seen.add(o.material)
+   const g=new BufferGeometry()
+   for(const [name,a] of Object.entries(o.geometry.attributes))g.setAttribute(name,a)
+   g.setIndex(o.geometry.index);g.setDrawRange(0,0)
+   o.geometry=g;o.frustumCulled=false
+   o.onAfterRender=(r,s,c)=>{if(!c.sunEye&&!r._compilationPromises)o.visible=false}
+  })
+ })
+ return ()=>{
+  if(!model.near(100))return false
+  root.add(model.root)
+  return true
+ }
 }
