@@ -285,7 +285,7 @@ export function lowerDeck(hull){
  const places=[],add=(place,x,z,yaw,kind,up=0)=>places.push({place,x,y:y+up,z,yaw,kind})
  add('landing',x,foot+dir*.58,dir===1?Math.PI:0,'stand')
  add('hammock',-side,fore+1.13,0,'sleep',.77)
- if(aft-fore>6.35)add('hammock2',-side,fore+3.35,0,'sleep',.77)
+ if(aft-fore>6.35&&hull!=='crown')add('hammock2',-side,fore+3.35,0,'sleep',.77)
  if(w>1.23)add('mess',side,fore+1.14,-Math.PI/2,'sit',.45)
  if(aft-fore>4.7)add('galley',-lane+.13,aft-1,-Math.PI/2,hulls[hull].steam?'stoke':'cook')
  const screens=[]
@@ -309,6 +309,7 @@ export function lowerDeck(hull){
  }
  const clear=(u,v)=>{
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
+  if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
   if(slings.some(p=>abs(u-p.x)<.89&&abs(v-p.z)<1.34))return false
   for(const {x,z,e} of rooms){
    const across=(v-z)*e

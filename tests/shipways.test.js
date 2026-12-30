@@ -117,3 +117,18 @@ test('A chart table gives way to the owner’s own workshop',()=>{
  assert.equal(chartTable(c,cabinBase(ship).furniture),undefined)
  assert.equal(refitCabin(ship),ship)
 })
+
+test('An owner can take up the state room platform for a workshop',()=>{
+ const hull='crown',s={hull},c=cabinOf(hull)
+ const q={x:c.x,z:c.z-.69,y:c.sill}
+ paceCabin(hull,q,0,c.end-2.31-q.z,true,s)
+ assert.ok(abs(q.y-c.floor-.18)<.001)
+ paceCabin(hull,q,0,c.z-.65-q.z,true,s)
+ assert.ok(q.z<c.z-.5)
+ const b=cabinBase(s)
+ s.furniture=[{...firstSpace(b,'bench',[]),id:63,rev:2}]
+ assert.equal(placementError(b,s.furniture[0]),'')
+ paceCabin(hull,q,0,c.end-2.31-q.z,true,s)
+ assert.equal(q.y,c.floor)
+ assert.equal(refitCabin(s),s)
+})

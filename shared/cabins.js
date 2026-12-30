@@ -11,7 +11,7 @@ const galleries={
  schooner:{trophy:'regatta',paint:0x1d383b,cloth:0x297c74,lining:0xe2eee0,strake:0xc9a868,panes:4,table:[.793,2.07,.807,1.72],lights:[.704,.829,.869,.94]},
  liner:{steel:true,trophy:'supper',paint:0x245848,cloth:0x8c3939,lining:0xffedd5,strake:0xfff2d3,panes:8,table:[1.55,3.35,1.51,2.63],lights:[.658,.73,.749,.826,.841,.93]},
  brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[.94,1.89,1,1.4],lights:[.684,.78,.812,.923]},
- crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[1.46,2.29,1.91,1.65],lights:[.646,.729,.76,.837,.869,.956]},
+ crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[0,1.65,1.76,1.76],lights:[.646,.729,.76,.837,.869,.956]},
  swift:{paint:0x375e61,cloth:0x476c74,panes:3},
  frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[0,3.19,1.61,2.54],lights:[.67,.78,.85,.946]}
 }
@@ -24,8 +24,9 @@ export function cabinOf(hull){
  const bed={x:-wide+.46,z:end-1.05},box={x:wide-.51,z:end-.37}
  const span=Math.floor(20*min(wide-.28,(end-z-1.21)*.5,2.5))/20
  const centre=z+.27+span
- const fitted=span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
- if(span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
+ const workshop=!['crown','liner','packet'].includes(hull)
+ const fitted=workshop&&span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
+ if(workshop&&span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65
  const glass=galleries[hull]
  const lights=[]
@@ -101,10 +102,15 @@ export function chartTable(c,list){
  }))return
  return {x,z,w,d,chairs}
 }
+// The removable platform is taken up for an owner's fittings.
+export function stateStep(c,list,z){
+ return c.glass?.arch&&z>c.end-3&&!list.length?.18:0
+}
 function occupied(c,ship,x,z){
  if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return true
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
+ if(c.glass?.arch&&!ship.furniture?.length&&abs(abs(x)-1.766)<.272&&abs(z-c.end+3.147)<.274)return true
  if(ship.hull==='frigate'&&abs(x-c.box.x+.788)<.51&&abs(z-c.end+.912)<.46)return true
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
@@ -132,7 +138,7 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
    const shaft=abs(x-c.x)<c.w-.13
    if(z<c.z+.23&&(!shaft||!clear(x)))continue
    if(z<c.z+c.run-.18&&!shaft&&c.low&&abs(x-c.x)<c.w+.12)continue
-   const y=shaft?c.height(z):c.floor
+   const y=(shaft?c.height(z):c.floor)+stateStep(c,ship?.furniture||c.fitted,z)
    if(abs(q.y-y)>.45||abs(x)>c.f.width(z/c.f.half)-.38)continue
    if(shaft&&z<c.z+c.run-.15&&q.z>c.z+c.run-.15&&abs(q.x-c.x)>c.w)continue
    if(occupied(c,ship,x,z))continue
@@ -238,7 +244,7 @@ export function safeAboard(s,q){
    if(abs(x)>c.f.width(z/d.half)-.38||z<c.z+.23||z>c.end-.16)return
    const shaft=abs(x-c.x)<c.w-.13
    if(z<c.z+c.run-.18&&!shaft&&abs(x-c.x)<c.w+.12)return
-   const y=shaft?c.height(z):c.floor
+   const y=(shaft?c.height(z):c.floor)+stateStep(c,s.furniture||c.fitted,z)
    if(!occupied(c,s,x,z))consider(x,y,z)
   }
   inside(q.x,q.z)
