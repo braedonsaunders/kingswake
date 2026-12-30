@@ -2836,7 +2836,7 @@ const alligatorBoiler = {
  ],
  paths:[[-2.6,-6.0,-.4,-.6,.55]],
  doings:[
-  {id:'clang-firebox',do:'knock',x:.35,z:2.65,reach:2.8,answer:1,shared:true,flag:'boiler-clanged',
+  {id:'clang-firebox',do:'knock',x:.35,z:2.65,reach:2.8,shared:true,flag:'boiler-clanged',
    label:'Clang the heavy iron firebox door',
    lines:[
     'A deep iron boom rolls straight out across the bay; two mergansers kick off the shoal and leave bright V-wakes.',

@@ -2515,7 +2515,7 @@ export default [
   ],
   paths:[[0,1.8,0,17,.75]],
   doings:[
-   {id:'pull-mudhen',do:'ring',x:0,z:1.5,reach:2.6,shared:true,flag:'mudhen-rung',sound:'bell',
+   {id:'pull-mudhen',do:'ring',x:0,z:1.5,reach:2.6,shared:true,flag:'mudhen-rung',
     label:'Pull the hemp fog-bell rope',
     lines:[
      'The cracked bronze throws a flat, crooked clang across the channel; two cormorants drop off the outer reef.',
@@ -2894,8 +2894,8 @@ export default [
     lines:['Dry cedar rings clean as a chapel bell across the verge.']},
    {id:'pipe-high',do:'play',x:2.6,z:12.2,note:7,order:3,sound:'note',
     label:'Strike the fifth pipe',
-    lines:['A bright woody third lifts clear over the road.']},
-   {id:'pipe-top',do:'play',x:4.2,z:13.5,note:10,order:4,sound:'note',flag:'stump-chord',shared:true,
+    lines:['A bright woody fifth lifts clear over the road.']},
+   {id:'pipe-top',do:'play',x:4.2,z:13.5,note:12,order:4,sound:'note',flag:'stump-chord',shared:true,
     label:'Strike the slender treble stump',
     lines:['A crisp high octave answers from the narrowest hollow trunk.'],
     finish:'All six cedar hollows hum together down the road. On chord {all} a jay answers back from the spruce on the exact fifth.'}
