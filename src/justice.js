@@ -18,7 +18,9 @@ export function justiceKey(g,key,send){
  if(!g.walker||!g.p?.justice?.level||g.mode!=='play')return false
  if(key!=='KeyY'&&key!=='KeyP'||key==='KeyY'&&!g.p.justice.pursuit)return false
  const j=g.p.justice,pay=key==='KeyP'
- if(armed(g.p)&&(!pay||j.pursuit&&g.p.gold>=j.fine))g.stowTool?.()
+ // The same button puts a weapon away. That is not giving oneself up.
+ if(!pay&&armed(g.p)){g.stowTool?.();return true}
+ if(armed(g.p)&&j.pursuit&&g.p.gold>=j.fine)g.stowTool?.()
  send('justice',{op:pay?'pay':'surrender'})
  return true
 }
