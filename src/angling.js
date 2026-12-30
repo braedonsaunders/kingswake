@@ -46,7 +46,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    const side=sea&&Math.sin(viewYaw-s.yaw)<0?-1:1
    for(const sign of [side,-side]){
     a=railSpot(p,sign,p.deckhand)
-    if(!a)return note('Stand by the side rail to fish.')
+    if(!a)return note(p.mate||!s.anchor?'Stand at the stern window.':'Stand by the side rail to fish.')
     near=findLane(chart(),a,rank(book.xp),nearbySteam(chart(),g.w,a))
     if(near||p.deckhand||!sea)break
    }
@@ -242,8 +242,10 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    const s=p.ship
    if(model.sea&&origin.walking){
     const rail=railSpot(p,a.side,p.deckhand)
-    if(!rail){exit();return false}
-    Object.assign(a,rail)
+    if(!rail||rail.side!==a.side){exit();return false}
+    const turn=wrap(rail.out-a.out)
+    heading+=turn
+    Object.assign(a,rail,{yaw:a.yaw+turn,pitch:a.pitch})
    }
    if(!railReady(p)||s.rev!==origin.rev||s.hull!==origin.hull||!!p.deckhand!==origin.walking||
     !!s.active!==model.sea||newBoarder(g.players,p,origin.crew)){

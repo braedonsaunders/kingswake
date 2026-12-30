@@ -1,4 +1,4 @@
-import {walkable,nearbyGround} from './lakeside.js'
+import {walkable,nearbyGround,townAt} from './lakeside.js'
 import {nearbyGrove,bulk,field} from './grove.js'
 import {bushNear} from './forestThings.js'
 import {farmBlocked} from './farms.js'
@@ -153,6 +153,8 @@ export function driveStep(world,s,c,dt){
   for(const wheel of s.wheels)wheel.g=s.y
   return
  }
+ // The school horse walks through crowded streets, even on a loose rein.
+ if(world.land?.vehicles?.[s.id]?.schoolHorse&&townAt(world.chart,s.x,s.z))c={...c,slow:true}
  const grove=world.near(s.x,s.z,7),big=[],stones=[]
  for(const o of grove)(o.type==='rock'&&o.height<=(m.stone??1.15)?stones:big).push(o)
  const last={x:s.x,z:s.z,yaw:s.yaw}
