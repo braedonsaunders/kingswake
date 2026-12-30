@@ -31,6 +31,7 @@ import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
 import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen} from '../shared/pair.js'
+import {siteById} from '../shared/sites.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
@@ -352,7 +353,11 @@ export async function crossing(g,view,api){
  function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
-  if(p.doing?.track)return {text:['witness','duet','signal'].includes(p.doing.k)?'Step away':'Step off',go:()=>send('doing')}
+  if(p.doing?.track){
+   if(p.doing.k==='handcar')return {text:'Step off <span class="hint">W / Space pump · S brake</span>',go:()=>send('doing')}
+   if(p.doing.k==='saw')return {text:'Step away <span class="hint">W / Space pull</span>',go:()=>send('doing')}
+   return {text:['witness','duet','signal'].includes(p.doing.k)?'Step away':'Step off',go:()=>send('doing')}
+  }
   syncCart(q)
   const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
@@ -612,7 +617,7 @@ export async function crossing(g,view,api){
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
  // with no way out of it they squeeze past, an arm's length or two and no more.
- let shove=0,gone=0,slip=null,stepOff=0
+ let shove=0,gone=0,slip=null,stepOff=0,wasPump=false,pumpHold=0,wasBrake=false,hcStart=-1
  function budge(input,step,dt){
   if(Math.hypot(input.fwd,input.right)<.3||g.walker.swim){shove=gone=0;return}
   shove+=dt;gone+=step
@@ -660,10 +665,40 @@ export async function crossing(g,view,api){
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
   if(g.p.doing?.track){
    const tr=g.p.doing.track
+   if(g.p.doing.k==='saw'){
+    if(tr.start!==hcStart){
+     hcStart=tr.start;wasPump=false;pumpHold=0;wasBrake=false
+     const st=siteById.get(tr.site)
+     if(st){q.yaw=tr.role?-Math.PI/2-(st.yaw||0):Math.PI/2-(st.yaw||0);q.pitch=-.14}
+    }
+    const pullHeld=!!(input.jump||input.fwd>.45)
+    if(pullHeld&&!wasPump){send('doing',{k:'pull'});pumpHold=0}
+    else if(pullHeld){pumpHold+=dt;if(pumpHold>=.72){pumpHold=0;send('doing',{k:'pull'})}}
+    else pumpHold=0
+    wasPump=pullHeld
+    if(Math.abs(input.right)>.6||input.fwd<-.6){stepOff+=dt;if(stepOff>.42){stepOff=0;send('doing')}}else stepOff=0
+    vx=vz=jump=0;g.pace=0;q.lift=0;return
+   }
+      if(g.p.doing.k==='handcar'){
+    if(tr.start!==hcStart){
+     hcStart=tr.start;wasPump=false;pumpHold=0;wasBrake=false
+     const st=siteById.get(tr.site)
+     if(st){q.yaw=tr.role?-(st.yaw||0):-(st.yaw||0)-Math.PI;q.pitch=-.07}
+    }
+    const pumpHeld=!!(input.jump||input.fwd>.45)
+    if(pumpHeld&&!wasPump){send('doing',{k:'pump'});pumpHold=0}
+    else if(pumpHeld){pumpHold+=dt;if(pumpHold>=.64){pumpHold=0;send('doing',{k:'pump'})}}
+    else pumpHold=0
+    wasPump=pumpHeld
+    const brakeHeld=input.fwd<-.45
+    if(brakeHeld!==wasBrake){wasBrake=brakeHeld;send('doing',{k:'brake',on:brakeHeld?1:0})}
+    if(Math.abs(input.right)>.6){stepOff+=dt;if(stepOff>.42){stepOff=0;send('doing')}}else stepOff=0
+    vx=vz=jump=0;g.pace=0;q.lift=0;return
+   }
    if((tr.pair!=null||tr.solo)&&Math.hypot(input.fwd,input.right)>.5){stepOff+=dt;if(stepOff>.35){stepOff=0;send('doing')}}else stepOff=0
    vx=vz=jump=0;g.pace=0;q.lift=0;return
   }
-  stepOff=0
+  stepOff=0;wasPump=false;pumpHold=0;wasBrake=false;hcStart=-1
   if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
   if(g.haul){
    const h=g.haul
@@ -846,7 +881,8 @@ export async function crossing(g,view,api){
   if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
-  document.getElementById('prompt').style.top=q.ride?'84%':''
+  // At this distance the ordinary prompt covers the dancer's mouth.
+  document.getElementById('prompt').style.top=q.ride?'84%':p.doing?.k==='dance'?'71%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''

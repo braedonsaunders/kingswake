@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vessel,hulls,loadTime} from '../shared/navy.js'
 import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
-import {shipLife,watches,orders,makeRoom,companyLife} from '../shared/shipLife.js'
+import {shipLife,watches,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
 
 const ship=(hull,id=7)=>vessel(id,{x:-17000,z:1500},hull)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -162,5 +162,67 @@ test('Goshawk crews face the slung tables and Northern Star uses her passenger b
    assert.ok(q,a.place)
    assert.equal(q.hammock,a.place.startsWith('hammock'))
   }
+ }
+})
+
+test('The six cabin watches follow the ship clock and make room for a refit',()=>{
+ const expected={frigate:['reckon','apple','log'],crown:['feed','petition','tally'],liner:['flowers','greet','tally'],schooner:['wind','pennants','nap'],brig:['muster','prize','study'],packet:['letters','doze','tally']}
+ for(const [hull,duties] of Object.entries(expected)){
+  const s=ship(hull,1)
+  for(const [i,t] of [90,hull==='packet'?864:hull==='crown'?745:1220,1750].entries()){
+   const o=orders(s,t),at=()=>{
+    const watch=Array.from({length:5},(_,j)=>shipLife(s,t,j,o))
+    const piano=cabinWatch(s,t,watch,o,[])
+    return {watch,piano}
+   }
+   s.cabinOpen=false
+   assert.equal(at().watch[4].hidden,true,hull)
+   s.cabinOpen=true
+   const {watch,piano}=at()
+   assert.equal(watch[4].job,duties[i],hull)
+   assert.equal(watch[4].hidden,false)
+   assert.equal(!!piano,hull==='liner'&&i===1)
+   assert.equal(!!watch[4].goose,hull==='crown')
+   assert.deepEqual(at().watch[4],watch[4])
+   s.furniture=[{id:5,kind:'bench',x:0,z:watch[4].z}]
+   assert.ok(!at().watch[4].cabin)
+   delete s.furniture
+  }
+ }
+})
+
+test('The watch goes below by the companion and comes back by the same flight',()=>{
+ for(const hull of ['swift','brig','frigate','packet','liner']){
+  const s=ship(hull,3),d=lowerDeck(hull),n=Math.min(9,Math.floor(hulls[hull].hands/2))
+  for(const bell of [240,1510]){
+   let last,steps=0
+   for(let t=bell-36;t<=bell+36;t+=.125){
+    const o=orders(s,t),watch=Array.from({length:n},(_,i)=>shipLife(s,t,i,o))
+    changeWatch(s,t,watch,o)
+    const q=watch[n-(o.steam?2:1)]
+    if(o.steam)assert.ok(watch[n-1].below||Math.abs(t-bell)>18)
+    if(last)assert.ok(distance(last,q)<.29,hull+' '+t+' '+distance(last,q))
+    if(q.job==='walk'&&q.lower&&q.y>d.y+.01&&q.y<d.lip-.01&&Math.abs(q.x-d.x)<.01){
+     assert.ok(Math.abs(d.height(q.z)-q.y)<.01)
+     assert.ok(watch.every(r=>q===r||r.hidden||distance(r,q)>.6),hull+' '+t)
+     steps++
+    }
+    last=q
+   }
+   assert.ok(steps>6,hull)
+  }
+ }
+})
+
+test('A mate standing on the landing keeps the cask runner at the foot of the stair',()=>{
+ const s=ship('swift',1),path=watches('swift')[2].path,landing=path.find(p=>p.l===1)
+ let last
+ for(let t=640;t<673;t+=.04){
+  const watch=[0,1,2,3].map(i=>shipLife(s,t,i))
+  makeRoom(s.hull,watch,[landing])
+  const q=watch[2]
+  assert.ok(distance(q,landing)>1)
+  if(last)assert.ok(distance(last,q)<.12)
+  last=q
  }
 })
