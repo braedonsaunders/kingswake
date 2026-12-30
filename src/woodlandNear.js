@@ -209,7 +209,7 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
     const h=stem.getW(o.i),X=stem.getX(o.i),Z=stem.getZ(o.i),d=(X-x)**2+(Z-z)**2;if(h<=0||d>(copse+1.2)**2)continue
     if(!o.pose){const s=h/14.2;temp.position.set(X,stem.getY(o.i)-.04,Z);temp.rotation.set(0,o.angle,0);temp.scale.setScalar(s);temp.updateMatrix();o.pose=temp.matrix.clone()}
     const put=young[o.kind],k=o.tone
-    if(put(o.pose,k)!==undefined)put.crown(o.pose,k*(o.kind?1.7:2.05),k*(o.kind?1.68:2.2),k*(o.kind?1.2:1.3))
+    if(put(o.pose,k)!==undefined)put.crown(o.pose,k*(o.kind?1.46:1.77),k*(o.kind?1.21:1.73),k*(o.kind?1.09:1.25))
    }
   }
  }

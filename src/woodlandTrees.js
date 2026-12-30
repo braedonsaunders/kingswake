@@ -132,7 +132,7 @@ const kinds={
 // as the others, and planted a sixth of the size.
 Object.assign(kinds,{
  16:{like:3,sheet:3,radius:.2,count:46,low:.55,high:13.4,r:4.1,spread:f=>.5+4.3*(1-f)**.85,rise:(f,r)=>.5+1.1*f+.6*(r()-.5),bow:-.3,size:1.0,fine:.55},
- 17:{like:3,sheet:0,radius:.2,count:40,low:1.1,high:12.8,r:4.5,spread:f=>1.1+4*(1-f)**.8,rise:(f,r)=>1.6+1.5*f+.8*(r()-.5),bow:-.2,size:1.12,fine:.6}
+ 17:{like:3,sheet:0,radius:.2,count:40,low:1.1,high:12.8,r:4.5,spread:f=>1.1+4*(1-f)**.8,rise:(f,r)=>.45+1.8*f+1.62*(r()-.5),bow:-.13,size:.87,fine:.6}
 })
 // close is 2 right in front of you, 1 across a clearing and 0 across a bay.
 export function shape(form,level){

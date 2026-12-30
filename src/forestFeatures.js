@@ -110,39 +110,22 @@ function makeStumpGeo(){
  return g
 }
 
-function makePool(parent,name,geo,mat,cap,quality){
- const mesh=new T.InstancedMesh(geo,mat,cap)
- mesh.name=name
- mesh.visible=false
- mesh.frustumCulled=false
- mesh.matrixAutoUpdate=false
- mesh.castShadow=false
- mesh.receiveShadow=quality!=='low'
- mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
- const col=new T.Color()
- mesh.setColorAt(0,col)
- mesh.instanceColor.setUsage(T.DynamicDrawUsage)
- parent.add(mesh)
- return {
-  mesh,cap,
-  begin(){mesh.count=0},
-  put(m,r=1,g=r,b=r){
-   if(mesh.count>=cap)return
-   mesh.setMatrixAt(mesh.count,m)
-   mesh.setColorAt(mesh.count,col.setRGB(r,g,b))
-   mesh.count++
-  },
-  end(){
-   mesh.visible=mesh.count>0
-   if(!mesh.visible)return
-   for(const a of [mesh.instanceMatrix,mesh.instanceColor]){
-    a.clearUpdateRanges()
-    a.addUpdateRange(0,mesh.count*a.itemSize)
-    a.needsUpdate=true
-   }
-  },
-  dispose(){parent.remove(mesh);geo.dispose();mat.dispose()}
+// Where a hardwood snapped, the high slivers surround a hollow of
+// darker heartwood. Leave enough of the flare for a broad foot.
+function brokenStump(){
+ const g=new T.CylinderGeometry(.7,1,1,13,3)
+ const {position:p,normal:n}=g.attributes,c=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i),a=Math.atan2(x,z),y=p.getY(i)+.5
+  const flare=1+(.23-.14*y)*sin(a*5+y),end=n.getY(i)>.9
+  const chip=.18*sin(5*a)+.094*cos(7*a)-.11
+  p.setXYZ(i,x*flare,y+y**4*(hypot(x,z)>.1?chip:-.34),z*flare)
+  const light=.44+.42*y+.14*cos(3*a)
+  c[3*i]=end?1.52:light;c[3*i+1]=end?1.22:light;c[3*i+2]=end?.86:light
  }
+ g.setAttribute('color',new T.BufferAttribute(c,3))
+ g.computeVertexNormals()
+ return g
 }
 
 // Keep boardwalks and windthrow clear of standing trunks so no stem pierces a log.
@@ -157,12 +140,10 @@ function clearOfSegment(nodes,x0,z0,x1,z1,pad,stones=false){
  return true
 }
 
-export function forestFeatures(root,chart,quality,stone){
+export function forestFeatures(stage,chart,quality,stone){
  const source=chart.source||chart,country=source.country
- if(!country)return {update(){},dispose(){}}
- const group=new T.Group()
- group.name='Forest stand features'
- root.add(group)
+ if(!country)return ()=>{}
+ const {group,begin,end}=stage.pool()
  const barkMat=(name,surf,tone,bump=1.2)=>{
   const m=skin(new T.MeshStandardMaterial({name,vertexColors:true}),surf,{unit:[scale(surf)[0]*2,4],tone,own:.65,bump})
   if(surf==='pine')m.kw={key:'nurse log',colour:args=>moss(args)}
@@ -170,15 +151,15 @@ export function forestFeatures(root,chart,quality,stone){
   return m
  }
  const detail=quality==='high'?9:quality==='low'?4:6
- const poles=makePool(group,'Cedar boardwalk logs',makeCedarPoleGeo(),barkMat('Boardwalk cedar','bark',[.36,.31,.24],1.25),quality==='low'?160:320,quality)
- const fallen=makePool(group,'Windthrown trunks',makeLogGeo(detail),barkMat('Windthrow bark','pine',[.3,.24,.18],1.35),quality==='low'?120:260,quality)
- const charred=makePool(group,'Charred burn logs',makeLogGeo(detail),barkMat('Charred timber','bark',[.11,.1,.095],1.4),quality==='low'?80:160,quality)
- const roots=makePool(group,'Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,quality)
+ const bark=barkMat('Windthrow bark','pine',[.3,.24,.18],1.35)
+ const poles=group('Cedar boardwalk logs',makeCedarPoleGeo(),barkMat('Boardwalk cedar','bark',[.36,.31,.24],1.25),quality==='low'?160:320,true)
+ const fallen=group('Windthrown trunks',makeLogGeo(detail),bark,quality==='low'?120:260,true)
+ const charred=group('Charred burn logs',makeLogGeo(detail),barkMat('Charred timber','bark',[.11,.1,.095],1.4),quality==='low'?80:160,true)
+ const roots=group('Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,true)
  // The same stone as every other boulder, which grows moss wherever rain can lie.
- const boulders=makePool(group,'Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,quality)
- boulders.mesh.castShadow=quality!=='low'
- const stumps=makePool(group,'Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,quality)
- const pools=[poles,fallen,charred,roots,boulders,stumps]
+ const boulders=group('Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,true)
+ const stumps=group('Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,true)
+ const snapped=group('Broken stumps',brokenStump(),bark,96,true)
 
  const reach=quality==='low'?44:quality==='high'?72:58
  const cache=new Map()
@@ -194,7 +175,7 @@ export function forestFeatures(root,chart,quality,stone){
   obj.quaternion.copy(quat)
   obj.scale.set(r,len,r)
   obj.updateMatrix()
-  pool.put(obj.matrix,cr,cg,cb)
+  pool(obj.matrix,cr,cg,cb)
  }
 
  function buildCell(ci,cj){
@@ -290,7 +271,7 @@ export function forestFeatures(root,chart,quality,stone){
      if(!clearOfSegment(nodes,x,z,x1,z1,.36,true))continue
      const y1=chart.height(x1,z1)
      if(abs(y1-y)>len*.25||abs(chart.height((x+x1)*.5,(z+z1)*.5)-(y+y1)*.5)>r)continue
-     list.push({t:'stump',x,y:y-.06,z,ang:turn,r:r*1.85,h:.31+.09*r3})
+     list.push({t:'stump',snapped:true,x,y:y-.06,z,ang:turn,r:r*1.85,h:.31+.09*r3})
      list.push({t:'log',x0:x+dx*.33,y0:y-.02,z0:z+dz*.33,x1,y1:y1-.03,z1,r,cr:.88,cg:.84,cb:.71})
      break
     }
@@ -310,7 +291,7 @@ export function forestFeatures(root,chart,quality,stone){
   const {x,z}=camera.position
   if((x-lx)**2+(z-lz)**2<25&&revision===lastRev)return
   lx=x;lz=z;lastRev=revision
-  for(const p of pools)p.begin()
+  begin()
   const r2=reach*reach
   const i0=floor((x-reach)/SPAN),i1=floor((x+reach)/SPAN)
   const j0=floor((z-reach)/SPAN),j1=floor((z+reach)/SPAN)
@@ -336,23 +317,24 @@ export function forestFeatures(root,chart,quality,stone){
      obj.quaternion.copy(quat).multiply(q2)
      obj.scale.set(it.s,it.s*.92,it.s)
      obj.updateMatrix()
-     roots.put(obj.matrix,1,1,1)
+     roots(obj.matrix,1,1,1)
     }else if(it.t==='rock'){
      obj.position.set(it.x,it.y,it.z)
      obj.rotation.set(.08*sin(it.ang),it.ang,.1*cos(it.ang))
      obj.scale.set(it.sx,it.sy,it.sz)
      obj.updateMatrix()
-     boulders.put(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
+     boulders(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
     }else if(it.t==='stump'){
      obj.position.set(it.x,it.y,it.z)
      obj.rotation.set(0,it.ang,0)
      obj.scale.set(it.r,it.h,it.r)
      obj.updateMatrix()
-     stumps.put(obj.matrix,1,1,1)
+     if(it.snapped)snapped(obj.matrix)
+     else stumps(obj.matrix)
     }
    }
   }
-  for(const p of pools)p.end()
+  end()
   if(cache.size>360){
    const keep=(reach+40)**2
    for(const key of cache.keys()){
@@ -362,11 +344,5 @@ export function forestFeatures(root,chart,quality,stone){
   }
  }
 
- function dispose(){
-  for(const p of pools)p.dispose()
-  root.remove(group)
-  cache.clear()
- }
-
- return {update,dispose}
+ return update
 }

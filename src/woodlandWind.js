@@ -22,8 +22,8 @@ export function moss({colour,at,normal},height){
  const stain=noise.sample(q)
  const wet=normal.z.negate().mul(.27).add(normal.y.mul(.21),stain.r,stain.g.mul(.48))
  const cover=smoothstep(.86,1.13,wet).mul(height?smoothstep(.18,2.26,height).oneMinus():1)
- const green=vec3(.65,1.26,.39).mul(colour.dot(vec3(.36,.51,.13)),stain.g.mul(.86).add(.59))
- return mix(colour,green,cover.mul(.89))
+ const green=vec3(.94,1.14,.36).mul(colour.dot(vec3(.36,.51,.13)),stain.g.mul(.86).add(.59))
+ return mix(colour,green,cover.mul(.8))
 }
 
 // Scanned bark for boles and limbs, whose uv runs once around and .25 a metre
