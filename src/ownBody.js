@@ -1,6 +1,33 @@
-import {Quaternion,Vector3} from 'three'
+import {Group,Matrix4,Quaternion,Vector3} from 'three'
 import {dressed,same,eldest} from './dress.js'
+import {cutSleeve,sleeveOf} from './ownSleeves.js'
 import {posture} from './posture.js'
+// In the boat the eye can get within a hand's breadth of the sleeve.
+// Take in the lining beneath the close cloth on this skeleton alone. Moving
+// the joint itself would also flatten the fist and pull it off the handle.
+function fit(me,p){
+ const mesh=me.group.children[0],cut=mesh.userData.cut
+ if(!cut)return
+ if(me.fitted!==cut)me.cloth=!!sleeveOf(p)
+ if(!me.cloth){me.fitted=cut;return}
+ const rig=mesh.skeleton
+ for(const side of [-1,1]){
+  const elbow=me.bones['elbow'+side],hand=me.bones['hand'+side]
+  if(me.fitted!==cut){
+   for(const [joint,r] of [[elbow,.59],[me.bones['arm'+side],.82]]){
+    const i=rig.bones.indexOf(joint)
+    rig.boneInverses[i]=new Matrix4().makeScale(r,1,r).multiply(cut.inverses[i])
+   }
+   const cuff=me['cuff'+side]??=new Group()
+   cutSleeve(cuff,null,p)
+   elbow.add(cuff)
+  }
+  const cuff=me['cuff'+side]
+  cuff.position.copy(hand.position)
+  cuff.scale.set(.059*side,-hand.position.y/6.6,.059)
+ }
+ me.fitted=cut
+}
 // One's own body, for wherever one sits still and can look round: the same person
 // everybody else sees there, without the head, because that is where the eye is.
 export function makeOwnBody(scene,g){
@@ -11,13 +38,15 @@ export function makeOwnBody(scene,g){
  function update(seat){
   const p=g.p;if(!seat||!p||p.down||g.clean&&!g.showBody){if(me)me.group.visible=false;return null}
   const first=eldest(g.players,p);if(me&&!same(me,p,first))drop()
-  if(!me){me=dressed(p,first);me.lengthen(1.42);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});me.group.userData.caveKeep=true;scene.add(me.group)}
+  if(!me){me=dressed(p,first);me.lengthen(2.05);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});me.group.userData.caveKeep=true;scene.add(me.group)}
   me.group.visible=true;me.group.position.set(seat.x,seat.y,seat.z);me.group.quaternion.copy(seat.q)
   me.aboard=seat.strum||seat.sit?null:seat;me.time=g.w.time;me.update(g.clock,0,0,false,p,g.w.time)
   // Hung from the eye by the neck, and then the arms again, because the oars
   // have stayed where they were.
   const pose=()=>posture(me,{...p,doing:seat.sit||null,lifting:0,justice:null,tuneEnd:seat.strum?p.tuneEnd:0,sign:null},g.clock,g.walker,g.thief)
-  pose();me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck);me.group.position.add(want.sub(neck));pose()
+  pose();me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck)
+  me.group.position.add(want.sub(neck));pose()
+  fit(me,p)
   // Somebody with a rod in their hands is drawn holding it, on the stage in front.
   const fishing=!!g.angling?.active;for(const s of [-1,1])me.bones['arm'+s].scale.setScalar(fishing?.001:1)
   if(seat.sit)g.seats?.eat(me)

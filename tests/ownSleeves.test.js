@@ -2,7 +2,9 @@ import {makeEating} from '../src/eating.js'
 import {makeArmful} from '../src/armful.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Vector3,PerspectiveCamera} from 'three'
+import {makeSkiff} from '../src/boats.js'
+import {makeOwnBody} from '../src/ownBody.js'
+import {Group,Vector3,PerspectiveCamera} from 'three'
 import {makeHands} from '../src/hands.js'
 import {makePetHand} from '../src/petHand.js'
 import {makeSwimHands} from '../src/swimHands.js'
@@ -69,6 +71,24 @@ test('the helmsman can reach both grips at full lock on every hull',async()=>{
   for(const side of [-1,1])for(let i=-100;i<=100;i++){
    wheelGrip(glove,wrist,shoulder,side,i/100,wheel,eye)
    assert.ok(shoulder.distanceTo(wrist)<.66,id)
+  }
+ }
+})
+
+test('both palms close on the oars throughout a stroke under way',()=>{
+ const root=makeSkiff(),p={id:1},game={p,players:[p],w:{time:45}},own=makeOwnBody(new Group(),game)
+ for(const [l,r] of [[1,1],[-1,-1],[1,-1],[0,1]]){
+  for(let i=0;i<60;i++){
+   const beat=i*Math.PI/30,reach=Math.sin(beat)*(l+r<0?-1:1)
+   root.oars(l,r,beat,1,5);root.updateMatrixWorld(true)
+   const neck=new Vector3(0,.99-.045*Math.abs(reach),.7-.11*reach)
+   game.clock=beat
+   const o=own.update({x:0,y:-.09,z:.55,neck,q:root.quaternion,oars:{root,l,r,beat}})
+   for(const side of [-1,1]){
+    const v=root.grips[side<0?0:1].getWorldPosition(new Vector3())
+    const palm=o.bones['hand'+side].localToWorld(new Vector3(-side*.024,-.07,0))
+    assert.ok(palm.distanceTo(v)<.005,[i,l,r,side,palm.distanceTo(v)].join(','))
+   }
   }
  }
 })
