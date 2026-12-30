@@ -47,7 +47,7 @@ def pack(dtm, dsm, x, z, level):
     rock = bare * np.clip((grade - .06) / .23, 0, 1)
     # A crown overhanging a steep bank must not paint soil on the
     # rock below. This is common on the small islands in the channel.
-    face = np.clip((grade - .29) / .35, 0, 1) * np.clip((5 - h) / 2, 0, 1)
+    face = np.clip((grade - .36) / .45, 0, 1) * np.clip((3.2 - h) / 2, 0, 1)
     rock = np.maximum(rock, face)
     pad = np.pad(rock, 1, mode='edge')
     rock = sum(pad[j:j+len(h), i:i+h.shape[1]] for j in range(3) for i in range(3)) / 9
