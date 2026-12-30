@@ -381,3 +381,13 @@ test('a wounded defender retreats with their weapon before another hit can put t
  assert.equal(q.fighting,undefined)
  assert.ok(d.rack.sword)
 })
+
+test('a tower gunner shoots the issued round from above, then comes down with the sword',()=>{
+ const u=town({souls:6,tower:true}),q=u.d.folk[3],b=u.v.builds.find(b=>b.kind==='watchtower')
+ q.kit={hand:{key:'musket',grade:1,condition:100,loaded:1},second:{key:'sword',grade:1,condition:100}}
+ u.stock.shot=0
+ u.talk();u.say('fight')
+ assert.ok(u.run(12,()=>u.heard.some(m=>m.type==='combat'&&m.kind==='report'&&m.gun==='musket'&&m.at.y>b.y+8)))
+ assert.equal(q.kit.hand.loaded,0)
+ assert.ok(u.run(20,()=>q.fighting==='sword'&&!q.in&&u.call().militia.includes(q.id)))
+})
