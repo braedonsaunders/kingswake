@@ -20,7 +20,7 @@ import {heliotropeTower,heliotropeVane,waystationSign} from './swPropsA.js'
 import {fairgroundCapstan,fairgroundBellStriker,fairgroundGate} from './swPropsB.js'
 import {creameryWindmill,creameryCheesePress,creameryMilkStand} from './swPropsC.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
-import {apple,woodland} from './woodland.js'
+import {shirts,apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
 import {steeple} from './steeple.js'
 import {hill} from './ice.js'
@@ -37,6 +37,9 @@ import {laVaseDivideStone,laVaseStreetWear} from './divideCairn.js'
 import {yellekWaterTower,yellekTurntable,yellekSidingTrack} from './yellekRail.js'
 import {vernerCheeseGallows,vernerFailedPlans,vernerYardQueue,vernerVatHall} from './vernerCheese.js'
 import {escarpmentTower,escarpmentYard} from './escarpmentTower.js'
+import {snowPloughBarn,snowPloughYard,depotWarmingOffice} from './snowPloughDepot.js'
+import {mileZeroQuarryDerrick,mileZeroQuarryShed,mileZeroQuarryYard,distantMileZeroQuarry} from './mileZeroQuarry.js'
+import {veuveTrestleAbutment,veuveFlagmanBox,veuveTrestleYard,distantVeuveTrestle} from './veuveTrestle.js'
 import {registerBuilding,registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
@@ -198,6 +201,7 @@ function buildDoors(kit,pr){
   for(const d of disposables)d.dispose()
  })
 }
+registerProp('bee-shirts',shirts)
 registerProp('doors',(kit,pr)=>buildDoors(kit,pr))
 // Leave room to walk between the four voices. The first, third, fifth
 // and last boxes stand at the four taps marked out by the beekeeper.
@@ -503,6 +507,15 @@ registerProp('verner-yard-queue',vernerYardQueue)
 registerProp('verner-vat-hall',vernerVatHall)
 registerBuilding('escarpment-tower',escarpmentTower)
 registerProp('escarpment-yard',escarpmentYard)
+registerBuilding('snow-plough-barn',snowPloughBarn)
+registerBuilding('depot-warming-office',depotWarmingOffice)
+registerProp('snow-plough-yard',snowPloughYard)
+registerBuilding('mile-zero-quarry-derrick',mileZeroQuarryDerrick)
+registerBuilding('quarry-tool-shed',mileZeroQuarryShed)
+registerProp('mile-zero-quarry-yard',mileZeroQuarryYard)
+registerBuilding('veuve-trestle-abutment',veuveTrestleAbutment)
+registerBuilding('veuve-flagman-box',veuveFlagmanBox)
+registerProp('veuve-trestle-yard',veuveTrestleYard)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
@@ -528,6 +541,8 @@ function model(b,s,pr,far,kit){
 }
 for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))
 export function distantWonders(b,s){
+ distantMileZeroQuarry(b,s)
+ distantVeuveTrestle(b,s)
  for(const pr of s.settle.props||[]){
   if(pr.days)continue
   if(pr.custom==='doors')field(b,s,pr,true)

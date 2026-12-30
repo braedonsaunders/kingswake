@@ -1,6 +1,8 @@
 import {nextTask} from './landing.js'
-import {chase} from './portsCitiesRush.js'
-import {glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
+import {shunter} from './portsCitiesEdge.js'
+import {forkSigns,forkStreet,atMarket} from './portsCitiesFork.js'
+import {chase,sundayBest} from './portsCitiesRush.js'
+import {towerHands,glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
 import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
 import {dressHorse} from './rides.js'
@@ -53,6 +55,7 @@ function blocks(){
 function district(s,scene,chart,palette,stage,quality){
  const root=new T.Group(),materials={...palette},people=new Map(),square=new Map(),market=new Map()
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
+ const highStreet=s.rails||s.fork
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
  const rows=[{at:s,range:skyline,sky:true},{at:s,range:s.r+1100,ground:true}]
@@ -66,19 +69,22 @@ function district(s,scene,chart,palette,stage,quality){
  if(s.rails&&!s.ledge.plot.gone){
   rows.push({at:s.office,range:3500,front:true},{at:s.court,range:360,stock:true},{at:s.office,range:87,inside:true})
  }
+ if(s.fork){
+  rows.push({at:s,range:2800,front:true},{at:s.market,range:295,stock:true})
+ }
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
  const pursuit=s.rails&&chase(s,root)
  const teams=new Map()
  const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
- let hands,rolling
+ let hands,rolling,plateGlass,lastBlow
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
  // Window glass reads all the way across the channel. Millwork and
  // counters arrive a few doors at a time, before the next street corner.
  const front=s.lots.filter(b=>!b.plot.gone&&!b.civic)
- if(!s.house&&!s.rails)rows.push({at:s,range:1280,front:true,lots:front})
- const bands=new Map()
+ if(!s.house&&!highStreet)rows.push({at:s,range:1280,front:true,lots:front})
+ const bands=new Map(),dining=new Map()
  let clockRow
  for(const b of front){
   if(!b.bay&&(b.landmark||!b.mark&&b.ward!==1&&b.ward!==4&&b.ward!==0))continue
@@ -89,6 +95,7 @@ function district(s,scene,chart,palette,stage,quality){
    bands.set(key,row);rows.push(row)
   }
   row.lots.push(b)
+  if(b.trade)dining.set(b,row)
   if(b===clock)clockRow=row
  }
  // Give the boat time to warm the joinery before the shops come into view.
@@ -97,12 +104,19 @@ function district(s,scene,chart,palette,stage,quality){
   row.start=Math.max(row.range*1.24,row.near?340:row.inside||row.stock?260:0)
   // On the railway approach the old town and the trees below it are
   // arriving at 400 m. Have the signs and joinery uploaded before then.
-  if(s.rails&&row.stock)row.start=1100
-  if(s.rails&&row.near)row.start=650
+  if(highStreet&&row.stock)row.start=1100
+  if(highStreet&&row.near)row.start=650
  }
  function* raise(row){
-  const split=row.sky||row.ground||row.front||s.rails&&row.stock,m=split?blocks():new Mason()
-  if(s.rails){
+  const split=row.sky||row.ground||row.front||highStreet&&row.stock,m=split?blocks():new Mason()
+  if(s.fork){
+   if(!row.sky&&!row.ground&&!materials.letters){materials.letters=forkSigns();yield}
+   yield* forkStreet(m,s,row,chart)
+   if(row.stock&&!s.outer.siding.plot.gone&&!rolling){
+    yield
+    rolling=shunter(root,s,materials)
+   }
+  }else if(s.rails){
    materials.letters??=railwaySigns()
    yield
    yield* glassRoof(m,s,row,chart)
@@ -156,7 +170,14 @@ function district(s,scene,chart,palette,stage,quality){
    }
   }
   yield
-  const made=split?yield* m.finish(materials):m.finish(materials)
+  // A flat shop pane catches the sky twice through the two-sided glass.
+  // Keep the tint of the curved station vault off the goods behind it.
+  let finish=materials
+  if(row.near&&m.batches.glass){
+   plateGlass??=Object.assign(materials.glass.clone(),{side:T.FrontSide,opacity:.14})
+   finish={...materials,glass:plateGlass}
+  }
+  const made=split?yield* m.finish(finish):m.finish(finish)
   row.made=made;made.visible=false
   yield
   for(const air of atmosphere(m.fx))made.add(air)
@@ -171,7 +192,7 @@ function district(s,scene,chart,palette,stage,quality){
    // Stage a few meshes per turn. Keep the whole row hidden until the
    // last parcel has uploaded, even when arriving straight from a save.
    row.parts=[]
-   const batch=s.rails?2:6
+   const batch=highStreet?2:6
    for(let i=0;i<still.length;i+=batch){
     yield
     const part=stageSet(stage,quality,still.slice(i,i+batch),[])
@@ -209,7 +230,7 @@ function district(s,scene,chart,palette,stage,quality){
    row.job=null
   }
  }
- return {root,pursuit,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
+ return {root,pursuit,dining,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -224,8 +245,9 @@ function district(s,scene,chart,palette,stage,quality){
     // shop before the opposite bank, even across a cell boundary.
     row.priority=row.wanted?1:0
     if(row.sky)row.priority=3
-    else if(!s.rails&&row.near&&min(d,ahead)<50){
-     for(const b of row.lots)if(b.mark){
+    else if(highStreet&&row.front)row.priority=2.75
+    else if(row.near&&min(d,ahead)<51){
+     for(const b of row.lots)if(b.mark||b.trade){
       const distance=min(range(b,eye),target?range(b,target):Infinity)
       if(distance<16)row.priority=Math.max(row.priority,2.5-distance/32)
      }
@@ -270,6 +292,18 @@ function district(s,scene,chart,palette,stage,quality){
    if(show&&!rolling)rolling=rollingStock(root,s,materials)
    rolling?.update(time,g.w?.province?.rail,show,g.sound,eye)
   }
+  if(s.fork&&!s.works.plot.gone){
+   const b=s.works,show=connected&&range(eye,b)<1100
+   if(show&&!hands){
+    const p=from(b,0,10)
+    hands=towerHands(root,p.x-s.x,b.y+7,p.z-s.z,b.a)
+   }
+   hands?.update(time,show)
+   const beat=Math.floor((time+1.26)/.92)
+   if(show&&beat!==lastBlow&&!isNight(time)&&range(eye,b.anvil)<39&&beat%7<4)g.sound?.emit('hammer',{at:b.anvil,r:39,v:.56})
+   lastBlow=beat
+   rolling?.update(time,show&&rows[1].made?.visible&&range(eye,s.outer.siding)<580)
+  }
   if(clock){
    const show=range(clock,eye)<24&&clockRow.made?.visible
    if(show&&!hands)hands=clockwork(root,clock)
@@ -286,6 +320,7 @@ function district(s,scene,chart,palette,stage,quality){
   pursuit?.dispose()
   rolling?.dispose()
   hands?.dispose()
+  plateGlass?.dispose()
   materials.leadlight?.map.dispose()
   materials.leadlight?.dispose()
   materials.sunpatch?.dispose()
@@ -300,7 +335,8 @@ function district(s,scene,chart,palette,stage,quality){
 // Council and market keep different hours from the quay. The actor
 // handles go back to the same pool as the people in the harbour towns.
 function assembly(s,site,throng,chart,eye,time,steam,rail){
- const hour=hourOf(time),night=s.rails?isNight(time):hour>1480||hour<0,used=new Set()
+ const highStreet=s.rails||s.fork
+ const hour=hourOf(time),night=highStreet?isNight(time):hour>1480||hour<0,used=new Set()
  let arrivals=0
  const place=(i,p,a,as,clip,held)=>{
   if(range(eye,p)>66)return
@@ -308,17 +344,20 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
   if(!person){
    // Two platform loads can arrive together. Spread their first costumes
    // over the walk in, keeping the same handles for everybody already here.
-   if(s.rails&&++arrivals>3)return
-   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look:outfit(as,seeded(427+i))})
+   if(highStreet&&++arrivals>3)return
+   const look=outfit(as,seeded(427+i))
+   if(highStreet)sundayBest(as,look,i,s.fork)
+   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look})
    site.square.set(i,person)
   }
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
  if(s.rails){
-  platformShift(s,night,time,place,rail)
+  platformShift(s,night,time,place,rail,site.dining)
   if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
  }
+ if(s.fork&&site.rows[1].made?.visible)atMarket(s,night,time,place,site.dining,chart)
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
@@ -437,7 +476,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    const site=visit(s)
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock,g)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam,g.w?.province?.rail)
-   if(s.house||s.rails)continue
+   if(s.house||s.rails||s.fork)continue
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }

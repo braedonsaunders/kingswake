@@ -1,8 +1,8 @@
 import {listed} from '../shared/getaway.js'
 import {assaults,scoutNote,within} from '../shared/raids.js'
-import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
+import {allegiance,companies,lastFlags,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
 import {rationsLeft,foodOutlook} from './townSteps.js'
-import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
+import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight,wayside} from '../shared/reeds.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
 // The pages of the town book: what is wanted, who lives here and why they feel
@@ -22,6 +22,12 @@ import {icon} from './icons.js'
 const {max,min,round,floor,ceil}=Math
 export const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 export const firstOf=q=>q.n.split(' ')[0]
+const grievances={
+ payroll:'They blame you for the missing payroll.',
+ rescue:'They want their prisoner back.',
+ strike:'They remember the attack on their crew.',
+ win:'They mean to settle the last fight.'
+}
 const moods=[[82,'Would not live anywhere else'],[64,'Content'],[46,'Getting by'],[26,'Restless'],[0,'Thinking of leaving']]
 export const moodOf=m=>moods.find(([n])=>m>=n)[1]
 const cost=o=>Object.entries(o).map(([k,n])=>`${n}${icon(k)}`).join(' ')
@@ -45,8 +51,10 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const q=destination(r),here=nearReeds(r,g.walker),read=page.at==='fire'
   const gate=connection(r,chart())||freight(r,chart())
   const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))+(gate?b_('reeds/gate','Mark '+gate.name):'')
+  const halt=wayside(r,g.walker)
+  const stop=halt?b_('reeds/stop','On the way · '+safe(halt.name)):''
   const note=here&&read?letter:r.text,horse=looseHorse(r)?b_('reeds/horse','Mark Sorrel'):''
-  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':travelNote(r,chart(),g.w,g.p)}</p><div>${act}${horse}</div></div>`
+  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':travelNote(r,chart(),g.w,g.p)}</p><div>${act}${stop}${horse}</div></div>`
  }
  function matter(h,d){
   const m=d.matter&&matterById.get(d.matter.id),A=m&&d.folk.find(q=>q.id===d.matter.a),B=m&&d.folk.find(q=>q.id===d.matter.b);if(!m||!A||!B)return ''
@@ -179,7 +187,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const ally=o.friend&&w.factions[o.friend].ties[allegiance(w,{id:h.owner})]?.ally&&!w.factions[o.friend].gone&&factions[o.friend]
   const night=span(w.time)>=1390&&span(w.time)<=2290
   return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${due}</small>
-   <h3>${a.name}</h3><p>${a.sign} at the town board. ${o.first?'Talk for peace or make the captain yield.':scoutNote(o)||a.hint}</p>
+   <h3>${a.name}</h3><p>${grievances[o.cause]||a.sign+' at the town board.'} ${o.first?'Talk for peace or make the captain yield.':o.tactic?'From the '+scoutNote(o)+'.':a.hint}</p>
    <p class="hb-note">Talk costs nothing and gives a day of peace. Paying improves relations but raises the next demand.${o.id==='gull'||o.id==='cinder'?' This company comes back sooner if paid.':''}</p>
    ${ally?'<p>'+ally.name+(o.doubt?' · Black ribbon. No reply to our signal.':' · An archer will defend the fire unless you send them to intercept.')+'</p>':''}
    <div class="hb-chips">${ask('talk','Talk · a day of peace')}${ask('pay','Pay '+cost({gold:o.price}),h.stock.gold<o.price)}
@@ -187,19 +195,25 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    ${o.camp?b_('siege','Mark siege camp','chip')+ask('burn','Burn supplies',!night||!q||distance(q,o.camp)>4):''}
    </div><p class="hb-note">You can leave. They wait for a defender on foot within ${within} m of the fire. The clock pauses when everyone who runs the town is offline.</p></div>`
  }
- function companyPage(h,d){
+ function companyPage(h,d,t){
   const {w,p}=g,key=allegiance(w,p),all=w.factions
   if(!all)return ''
   const live=companies.filter(f=>!all[f.id].gone),ties=f=>all[f.id].ties[key]||{}
   const client=live.find(f=>ties(f).job?.until>w.time)
   const job=client&&ties(client).job
   const work=j=>(j.op==='rescue'?'Free the captive at ':'Take the payroll at ')+byRoad.get(j.camp).name
+  const risk=j=>{
+   const f=factions[j.against],r=ties(f)
+   return r.ally?'This breaks your alliance with '+f.name+'.':r.truce>w.time?'This ends your peace with '+f.name+'.':f.leader+' will remember.'
+  }
   const contract=job?`<div class="hb-matter"><small>${client.name} · ${ceil((job.until-w.time)/60)} min left</small>
-   <p>${work(job)} · ${cost({gold:terms.fee})}. ${factions[job.against].leader} will remember.</p>
+   <p>${work(job)} · ${cost({gold:terms.fee})}. ${risk(job)}</p>
    <div class="hb-chips">${b_('camp/'+job.camp,'Mark camp','chip')}${b_('company/'+client.id+'/drop','Give up contract','chip')}</div></div>`:''
   const paid=live.filter(f=>ties(f).season>w.time)
   const season=paid.length?`<p>Paid peace · ${ceil((ties(paid[0]).season-w.time)/DAY)} days left with ${list(paid.map(f=>f.name))}.</p>`:
    live.length&&key===allegiance(w,{id:h.owner})?b_('company/'+live[0].id+'/season','Peace with all companies · '+terms.days+' days · '+cost({gold:terms.season}),'chip',h.stock.gold<terms.season||d.call?.k==='raid'?'disabled':''):''
+  const food=floor(h.stock.food)-terms.trade
+  const after=food>=0&&rationsLeft({...h,stock:{food}},d,w.time,t.count('kitchen')).line
   const entries=companies.map(f=>{
    const s=all[f.id],r=ties(f)
    const list=camps.filter(c=>c.faction===f.id),state=c=>w.province.encounters[c.id]||{}
@@ -207,7 +221,10 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const posts=camps.filter(c=>state(c).garrison===f.id&&!state(c).cleared&&!state(c).retired)
    const button=(op,label,off=false)=>b_('company/'+f.id+'/'+op,label,'chip',off?'disabled':'')
    const head=crest(f)+' '+f.name
-   if(s.gone)return `<section><h3>${head}</h3><p>Day ${s.fell} · ${safe(w.roll?.[s.by]||'A traveller')} took the last flag. The roads are quiet.</p></section>`
+   if(s.gone){
+    const last=byRoad.get(s.last)
+    return `<section><h3>${head}</h3><p>Day ${s.fell} · ${safe(w.roll?.[s.by]||'A traveller')} took the last flag${last?' at '+safe(last.name):''}.</p><p>${lastFlags[f.id]}</p></section>`
+   }
    const task=!client&&commission(w,f,camps)
    const foes=live.filter(o=>o!==f),plot=sendWord===f.id
    const sendTo=o=>{
@@ -217,13 +234,14 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const cooldown=ceil(((r.next||0)-w.time)/5)*5
    return `<section><h3>${head} · ${disposition(r)} ${r.mood||0}</h3>
     <p>${f.leader} · ${s.beaten?'Defeated':f.temper} · Fears ${f.fear}<br>“${f.quip}”</p>
-    <p>${s.held} camps held · ${s.men} hands · ${s.stores} stores · Strength ${might(s)}<br>${f.tactic} ${r.ally?'Your clan can pass freely.':r.truce>w.time?'Peace for '+ceil((r.truce-w.time)/60)+' min.':r.grudge?'Scouts saw them gathering for revenge.':''}</p>
+    <p>${s.held} camps held · ${s.men} hands · ${s.stores} stores · Strength ${might(s)}<br>${f.tactic} ${r.ally?'Your clan can pass freely.':r.season>w.time?'Covered by the paid peace.':r.truce>w.time?'Peace for '+ceil((r.truce-w.time)/60)+' min.':r.grudge?grievances[r.cause]||'Scouts saw them gathering for revenge.':''}</p>
+    ${f.want==='food'&&after&&cooldown<=0?'<p class="hb-note">After a sale · '+after+'</p>':''}
     ${cooldown>0?`<p class="hb-note">Messenger back in ${cooldown} s</p>`:`<div class="hb-chips">
     ${button('trade','Sell '+cost({[f.want]:terms.trade})+' for '+cost({gold:6}),h.stock[f.want]<terms.trade)}
     ${r.ally?'':(r.truce>w.time?'':button('bribe','Buy a day '+cost({gold:terms.bribe}),h.stock.gold<terms.bribe))+button('ally','Ally at +'+terms.pact,!(r.mood>=terms.pact))}
     ${foes.length?b_('word/'+f.id,plot?'Close':'Tip off…','chip'):''}</div>
     ${plot?'<p>Choose a pay cart. Its owners will blame you.</p><div class="hb-chips">'+foes.map(sendTo).join('')+'</div>':''}`}
-    ${task?`<p>${work(task)} in three days. ${factions[task.against].leader} will remember.</p>${button('job/'+task.camp,'Take job · '+cost({gold:terms.fee}))}`:''}
+    ${task?`<p>${work(task)} in three days. ${risk(task)}</p>${button('job/'+task.camp,'Take job · '+cost({gold:terms.fee}))}`:''}
     ${posts.length?'<p>New outposts</p>'+posts.map(c=>b_('camp/'+c.id,c.name,'chip')).join(''):''}
     <p class="hb-note">Mark a camp · ${left.length} left to break</p>
     <div class="hb-chips">${left.map(c=>b_('camp/'+c.id,(c.id===f.seat?'★ ':'')+c.name,'chip')).join('')}</div></section>`
@@ -251,9 +269,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   if(op==='assign'){say('assign',{id:+a,to:+b});return false}
   if(op==='more'||op==='less'){say('staff',{to:+a,n:op==='more'?1:-1});return false}
   if(op==='reeds'&&chapter(d.reeds)){
-   const q=a==='horse'?looseHorse(d.reeds):a==='gate'?connection(d.reeds,chart())||freight(d.reeds,chart()):destination(d.reeds)
+   const q=a==='stop'?wayside(d.reeds,g.walker):a==='horse'?looseHorse(d.reeds):a==='gate'?connection(d.reeds,chart())||freight(d.reeds,chart()):destination(d.reeds)
    if(!q)return false
-   if(a==='pin'||a==='gate'||a==='horse')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
+   if(['pin','gate','horse','stop'].includes(a))send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
    else{say('reeds',{step:d.reeds.step,end:+a});return false}
    return 'leave'
   }

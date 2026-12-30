@@ -13,6 +13,14 @@ export const factions={
  gull:{id:'gull',name:'The Laughing Gulls',leader:'Kit Squall',colour:0x562f72,trim:0xffc9bf,mark:'wing',rival:'chain',seat:'den-wreck',x:14900,z:-1200,
   hair:0xe9c076,skin:1,role:'marksman',want:'food',fear:'close quarters',temper:'Fickle',tactic:'Keep moving until the smoke clears. Rush the guns.',quip:'I’ll swear on any book you like. I can’t read.'}
 }
+// The same account goes into the book and round the taverns.
+export const lastFlags={
+ grubb:'The last receipt came to one flag, paid in full. Grubb signed twice, once for the lake.',
+ pines:'Somebody rang Nan’s shift bell. For the first time the whole crew walked out into the sun.',
+ chain:'Lockjaw’s toll chain went for scrap. The first boat through was a boy in a washtub.',
+ cinder:'Old Kiln’s brass gun still points down the road. A wren has filled it with twigs.',
+ gull:'Kit’s flag came down at noon. By supper it was the sail on a very small fishing boat.'
+}
 export const companies=Object.values(factions)
 export function factionAt(x,z){
  let d=Infinity,id

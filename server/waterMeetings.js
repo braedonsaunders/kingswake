@@ -1,4 +1,6 @@
-import {oddities} from '../shared/lakeOddities.js'
+import {oddities,kettleAt} from '../shared/lakeOddities.js'
+import {around,boatById,whereAt} from '../shared/traffic.js'
+import {wreck} from '../shared/marine.js'
 import {DAY} from '../shared/skies.js'
 import {hazards} from '../shared/lakeHazards.js'
 import {inSeason,roomFor,brushTimber,tendNet,help} from './lakeHazards.js'
@@ -281,6 +283,7 @@ export function spawnWaterMeeting(world,boatOrPlayer,kind,opts={}){
  const st=ensure(world),t=world.w.time
  const def=MEETING_KINDS[kind]
  if(!def)return null
+ if(kind==='breakfast'&&!opts.cook)return null
  const boat=boatOrPlayer?.x!==undefined?boatOrPlayer:playerWaterPos(world,boatOrPlayer)
  if(!boat)return null
  let placed=opts.x0!==undefined?opts:null
@@ -328,6 +331,7 @@ export function spawnWaterMeeting(world,boatOrPlayer,kind,opts={}){
   m.stage=0;m.pushed=0;m.hailed=false
   st.meta.set(id,{tickAt:t,pushAt:0,dirtyAt:t})
  }
+ if(opts.cook)Object.assign(m,followRaft(opts.cook.id,opts.cook.raft,t))
  st.live.set(id,m)
  st.dirty=true
  return m
@@ -589,6 +593,30 @@ function stepMooseSpace(world,st,t){
  }
 }
 
+// Only a working timber raft can tow breakfast. Keep the meeting on her
+// actual stern even if the helmsman gives way to another ship.
+function timberRaft(world,o){
+ if(o?.k!=='raft'||o.own)return
+ const v=world.w.province,d=wreck(v,'t'+o.id)
+ if(d&&(d.sunk!=null||d.seized||d.plundered||world.w.time-d.hit<80))return
+ const q=Object.assign(whereAt(o,world.w.time),v.yielding?.[o.id])
+ if(!q.laid&&!q.gone)return q
+}
+function breakfast(world,x,z,t){
+ let best,near=165
+ for(const o of around(world.atlas,t,x,z,220)){
+  const raft=timberRaft(world,o)
+  if(!raft)continue
+  const at=kettleAt(raft),d=hypot(x-at.x,z-at.z)
+  if(d<near){near=d;best={...at,id:o.id,raft}}
+ }
+ return best
+}
+function followRaft(id,q,t){
+ const {x,z,yaw,speed}=q
+ return {raft:id,x0:x,z0:z,yaw,pt:t,vx:sin(yaw)*speed,vz:-cos(yaw)*speed}
+}
+
 // Put a sight just off the approaching bow, once per crossing per lake day.
 const sights=Object.values(oddities)
 function passingSight(world,st,boat,t){
@@ -599,14 +627,16 @@ function passingSight(world,st,boat,t){
   const across=max(0,abs(q.x-x)-(q.span||0))
   if(across**2+(q.z-z)**2>290**2)continue
   const offset=boat.isShip?17:6
-  const x0=x-dz*offset,z0=z+dx*offset
+  const cook=q.id==='breakfast'?breakfast(world,x,z,t):null
+  if(q.id==='breakfast'&&!cook)continue
+  const x0=cook?.x??x-dz*offset,z0=cook?.z??z+dx*offset
   if(nearStatic(st.grid,x0,z0)||!openWaterSpot(world,x0,z0)||!roomFor(world,x0,z0,openWaterSpot))continue
   if(world.w.fleet.enemies.some(e=>e.hp>0&&(e.x-x0)**2+(e.z-z0)**2<CLEAR_RADIUS**2))continue
   for(const m of st.live.values()){
    const a=meetingAt(m,t)
    if((a.x-x0)**2+(a.z-z0)**2<650**2)return
   }
-  spawnWaterMeeting(world,boat,q.id,{x0,z0,yaw:boat.yaw,seed:0})
+  spawnWaterMeeting(world,boat,q.id,{x0,z0,yaw:boat.yaw,seed:0,cook})
   st.sights??={}
   st.sights[q.id]=t+DAY
   return
@@ -633,6 +663,13 @@ export function tickWaterMeetings(world){
 
  // Expire finished meetings cleanly.
  for(const [id,m] of st.live){
+  if(m.kind==='breakfast'&&t<m.t0+m.ttl){
+   const q=timberRaft(world,boatById(world.atlas,m.raft))
+   if(q)st.live.set(id,{...m,...followRaft(m.raft,q,t)})
+   else st.live.delete(id)
+   st.dirty=true
+   continue
+  }
   if(t>=m.t0+m.ttl){st.live.delete(id);st.meta.delete(id);st.dirty=true}
  }
 
@@ -817,7 +854,10 @@ export function meetingAction(world,p,a){
  const cur=meetingAt(m,t)
  const sight=oddities[m.kind]
  if(sight){
-  st.live.set(m.id,{...m,state:'acted',actAt:t,ttl:t-m.t0+40})
+  if(m.kind==='breakfast'&&!timberRaft(world,boatById(world.atlas,m.raft)))return
+  // A late tug must not pay the whole line back out again.
+  const ttl=t-m.t0+40
+  st.live.set(m.id,{...m,state:'acted',actAt:t,ttl:m.kind==='breakfast'?min(m.ttl,ttl):ttl})
   st.dirty=true
   notifyNear(world,cur.x,cur.z,{type:'meeting',id:m.id,kind:m.kind,op:'acted',by:p.id,
    text:sight.reply,sound:sight.sound,x:cur.x,z:cur.z},140)

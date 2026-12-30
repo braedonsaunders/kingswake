@@ -5,6 +5,7 @@ import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
 import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
 import {siteLawn} from '../shared/sites.js'
+import {track} from '../shared/roads.js'
 import {standAt} from '../shared/forestStand.js'
 
 // Which plant grows on which ground, by what really grows there: cattail and
@@ -90,8 +91,8 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    const {lee,flow}=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
    if(roll<.96*ease(flow,.07,.78))return false
    const bed=ease(.48*damp+.34*patch+.18*colony,.33,.64)*bank
-   if(!bush&&flow<.13&&depth>.32&&depth<1.16&&pick<.18*bed*bed){
-    plant.pad=.55+.61*scale
+   if(!bush&&flow<.13&&depth>.32&&depth<1.16&&pick<.28*bed*bed*ease(patch,.18,.65)){
+    plant.pad=.5+.74*scale
     return false
    }
    // Wild rice needs the margins, but leave quieter openings
@@ -117,15 +118,33 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(depth<1.15&&near>.4&&colony>.5)return say(rice,depth+1.1+.5*scale,1.5+.5*scale,light*1.08)
   return false
  }
- if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
+ // The cut ends in uneven bites where a rake or wheel turns.
+ // Keep the sightline, collision and planting exclusions unchanged.
+ const cut=1.85*damp+1.28*patch+.74*roll
+ if(siteLawn(x,z,undefined,cut-1.64)||track(x,z,.61*cut)){
+  return !bush&&pick<.28+.44*patch&&say(pick<.35?grass:fescue,.06+(.075+.16*damp)*scale,.42+.36*scale,.79+.26*patch)
+ }
  // Keep the smooth backs clear. Low juniper and blueberry follow the
  // edge of the exposed rock, with sweet gale at the water.
  const tile=c.crowns?.(x,z)
  const granite=tile&&margin===0&&kind!==5&&kind!==10&&c.nearWater(x,z)>2
  const back=granite?bareBank(tile,x,z,y,edgeM):0
- if(tile&&lake&&kind!==5&&kind!==10){
+ if(tile&&lake&&kind!==5&&kind!==10&&!(margin===3&&kind===6)){
   const stone=granite?back:measured(tile,x,z,true)
   if(stone>.58)return false
+  if(granite&&bush&&edgeM<9&&y<5){
+   // Low thickets lean out over the lake. Leave the high backs of
+   // rock open and put young pines in deeper pockets among the shrubs.
+   const soil=1-ease(stone,.17,.56)
+   if(pick<soil*(.56+.42*damp)*ease(y,.07,.34)){
+    plant.shield=true
+    if(y>.47&&roll<.24*soil){
+     const h=1.38+scale*3.23
+     return say(pine,h,h*(.96+.35*damp),.87+.28*patch)
+    }
+    return say(tint<.48?juniper:blueberry,.57+1.18*scale,1.95+2.2*damp,.76+.25*patch)
+   }
+  }
   if(stone>.19){
    plant.shield=true
    if(pick>(.58-stone)*(granite?(bush?1.48:.54):(bush?.81:.29)))return false
@@ -148,10 +167,13 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   // A lower tier of young trees and sprawling juniper closes the
   // spaces below the old pines. Let the bare points interrupt it.
   if(bush){
-   if(pick>cover*(.54+.38*damp))return false
+   if(pick>cover*(.26+.63*ease(damp,.29,.72)))return false
    // The lowest cracks carry trailing juniper. A spruce needs
    // shelter above the reach of the spring wash.
-   if(y<1.65&&edgeM<8)return say(juniper,.29+.52*scale,1.43+1.8*damp,.81+.26*patch)
+   if(y<1.65&&edgeM<8){
+    if(tint>.57)return say(y<.55?gale:blueberry,.35+.66*scale,1.3+1.15*patch,.66+.27*patch)
+    return say(juniper,.2+.42*scale,1.34+1.97*damp,.65+.3*patch)
+   }
    if(earth>.35&&pick<.36&&y>.23){
     const h=1.2+3.6*scale
     return say(tint<.37?spruce:pine,h,h*(.81+.56*damp),.58+.27*patch)
@@ -159,7 +181,11 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    if(tint<.62)return say(juniper,.55+.86*scale,2.4+1.86*scale,.55+.29*tint)
    return say(blueberry,.43+.66*scale,1.48+1.05*scale,.62+.31*patch)
   }
-  if(pick>cover*.14*ease(.58*damp+.42*patch,.31,.64))return false
+  // Bind the duff under the pines with bent grass. Small heaths
+  // sprawl in groups around a damp crack, leaving bare rock between.
+  if(earth>.68&&damp>.31&&pick<.28*cover)
+   return say(pick<.09?fescue:bent,.1+.25*scale,.54+.43*scale,.77+.26*patch)
+  if(pick>cover*.18*ease(.58*damp+.42*patch,.31,.64))return false
   if(tint>.61)return say(blueberry,.28+.42*scale,.85+.55*scale,.75+.34*patch)
   return say(tint<.33?fescue:bent,.14+.25*scale,.51+.34*scale,.83+.21*patch)
  }
@@ -167,9 +193,19 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  // The sickle turns well short of a soft bank. Thin stalks among
  // low, spreading grass mark the irregular edge of the crop.
  let verge=1
- if(nearWater<3){
-  const brook=c.brookNear(x,z)
-  if(kind===5&&brook){
+ if(kind===5&&min(nearWater,edgeM)<5){
+  const brook=nearWater<5&&c.brookNear(x,z)
+  if(!brook||nearWater+.1<brook.d){
+   // The binder turns inland before the wheels sink in soft clay.
+   const d=min(nearWater,edgeM),edge=1.6+1.64*damp+1.17*patch+.51*roll
+   verge=.42+.58*ease(d,edge-.1,edge+.87)
+   if(d<edge){
+    if(bush)return d>.75&&tint>.57&&pick<.21&&say(dogwood,.71+.64*scale,1.13+.65*damp,.74+.18*tint)
+    if(pick>.88)return false
+    const low=d<.63+.84*damp
+    return say(low?sedge:pick<.14?joepye:pick<.47?bent:grass,(low?.28:.14)+(.24+.28*damp)*scale,.63+.61*patch,.76+.27*patch)
+   }
+  }else{
    const edge=.93+1.11*patch+.51*damp+.52*roll
    const rise=ease(brook.d,edge-.96,edge)
    verge=.36+.64*ease(brook.d,edge-.1,edge+.74)
@@ -179,7 +215,8 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
     return say(pick<.31?fescue:pick<.62?grass:bent,high,.71+.49*scale,.72+.36*patch+.17*rise)
    }
   }
-  if(brook?.d<1.15&&roll<(bush?.84:.52))return false
+ }else if(nearWater<3&&c.brookNear(x,z)?.d<1.15&&roll<(bush?.84:.52)){
+  return false
  }
  // Along a brook, whatever the country is.
  if(nearWater<4.5&&pick<.5&&kind!==5){

@@ -46,7 +46,14 @@ export const keeps={
  'fair-crown':{name:'A gilded paper crown',text:'Three straight ringers at the Noelville Ring Toss. Slightly crooked, held together with flour paste and parish pride.'},
  'fair-egg':{name:'A jar of pickled fairground eggs',text:'Consolation prize from the Noelville High-Striker. Hector swears they are from last August; the brine glows faintly amber by lantern light.'},
  'fair-rosette':{name:'A ridiculous blue rosette',text:'As wide as a dinner plate, trailing three feet of silk ribbon stamped CHAMPION OF THE HWY 535 MALLET.'},
- 'fair-pin':{name:'A crooked top-hat tin pin',text:'Rang Hector Gagnon’s sawmill-gong crown bell clean out to Highway 535. Bent slightly from the concussion.'}
+ 'fair-pin':{name:'A crooked top-hat tin pin',text:'Rang Hector Gagnon’s sawmill-gong crown bell clean out to Highway 535. Bent slightly from the concussion.'},
+ 'ice-hut-lodestone':{name:'Iron Island Pocket Lodestone',text:'A fist-sized lump of dark Nipissing magnetite hauled straight through Clovis Gauthier’s summer ice-hole. It pulls every brass compass needle within three metres east toward Iron Island, and already has two bent fishhooks and a trouser button stuck fast to its belly.'},
+ 'lavigne-sleigh-stone':{name:'A warm granite sleigh-stone',text:'Lifted off Gervais Richer’s Lavigne beehive lime kiln hearth ledge and wrapped in grey flannel. Still holds the dry cedar warmth of a four-day burn.'},
+ 'mill-race-key':{name:'The Drowned Miller’s Brass Sluice-Key',text:'A heavy cast-brass gate key stamped 1864, hauled out of the sunken French River mill-race by two pairs of hands on Bea Corbeau’s glass-well grapple. Still smells faintly of wet pine resin and misplaced optimism.'},
+ 'wolseley-scaling-stamp':{name:'A Wolseley timber-scaling hammer-stamp',text:'Forged iron cut with a crisp W-crown mark off Delphine Chouinard’s tally bench at the Wolseley Timber-Slide. Smells faintly of hot pine-tar and wet white pine.'},
+ 'monarch-bell-clapper':{name:'The S.S. Monarch Bronze Bell-Test Striker',text:'A thumb-worn cast-bronze tuning striker from Gilles Pelletier’s floating foundry on the Lower French River, stamped MONARCH TRY NO. 7 - STILL FLAT along the handle. Tap it on any rail and it rings a clear, stubborn D-flat.'},
+ 'casimir-raker-gauge':{name:'A stamped brass Casimir raker-tooth gauge',text:'Pocket-sized filed brass gauge stamped CASIMIR 1906 off Wilfrid Leduc’s saw-filing shelf on Highway 535. Keeps crosscut raker teeth one sixty-fourth below the cutters.'},
+ 'scollard-mail-horseshoe':{name:'A stamped Royal Mail winter horseshoe',text:'Half-pound forged iron winter shoe stamped SCOLLARD R.M. with brass-headed frost calks, taken off Gaston Deschamps’ cooling rack on Highway 64.'}
 }
 // The three things anybody can play on a lute with one honest string.
 export const tunes=[{id:'tune-road',name:'The Voyageur Channel',t:46},{id:'tune-lake',name:'Calm as Glass',t:51},{id:'tune-reel',name:'Six Foot Swells',t:44}]

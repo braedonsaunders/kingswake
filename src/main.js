@@ -527,14 +527,18 @@ g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
  const offer=g.p.rumour,track=g.p.quests?.track
- if(!list.length&&!offer)return ''
+ const visiting=g.p.first?.visit
+ const ashore=g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard
+ const back=visiting&&ashore&&g.p.district!=='west'?btn('Return to Osric Grey<span class="desc">West Reach pier'+(g.p.mate?' · leave the crew':'')+'</span>','mate-osric'):''
+ if(!list.length&&!offer)return back
  const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
- return '<div class="crewmates">'+accept+list.map(o=>{
+ return '<div class="crewmates">'+back+accept+list.map(o=>{
   const at=whereabouts(o),d=me&&at?Math.hypot(at.x-me.x,at.z-me.z):Infinity
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
   const here=o.air?escaped(o.name)+' · '+g.clan.location(o.id):by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
   // One ship for the two of you, if they are anywhere near the water.
-  const sign=!same&&lead&&!lead.soar&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">one ship, two pairs of hands · ${escaped(lead.ship.name)}</span>`,'mate-'+lead.id):''
+  const asCrew=g.first.locked&&at?.ship
+  const sign=!same&&lead&&!lead.soar&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">${lead.travel?'Meet ashore as crew of':'Join the crew aboard'} ${escaped(lead.ship.name)}${asCrew?' · no boat needed':''}</span>`,'mate-'+lead.id):''
   const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or crowns over and agree on the same terms.</span>','barter-'+o.id):''
   const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
    btn((g.p.challenge?.id===o.id?'Accept sparring invitation from ':'Invite to spar · ')+escaped(o.name)+'<span class="desc">No injuries. First to 100 damage wins.</span>','spar-'+o.id):''
@@ -545,8 +549,8 @@ function crewList(){
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)&&!g.clan.asks().some(c=>c.with.includes(o.id))?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
-  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
- }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
+  return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
+ }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(ashore?'Stay here · Daybreak is at West Reach':'Return to West Reach')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
  // Nobody stands on a deck before the ship under it is theirs.
@@ -1033,7 +1037,7 @@ function trigger(k){
  }else if(k==='barter-cancel'){g.barter.cancel()
  }else if(k.startsWith('barter-')){const id=+k.slice(7);resume();if(g.barter.incomingFrom(id))g.barter.accept();else g.barter.open(id)
  }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
- }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'?{op:'leave'}:{op:'join',id:+to});resume()
+ }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'||to==='osric'?{op:to}:{op:'join',id:+to});resume()
  }else if(k==='back-now')comeBack()
  else if(k==='chip'){sessionStorage.kwChip=1;$('chip')?.remove()
  }else if(k==='redraw'){save();sessionStorage.kwBack=1;location.reload()
@@ -1512,9 +1516,11 @@ function tick(dt){
   if(g.swing>=1)g.swing=g.p.tool==='sword'&&g.cut?.held&&g.clock-g.cut.start<.61?.999:0
  }
 }
+// Keep the last picture under the menus. At low frame rates the usual
+// 85 ms interval can otherwise draw the town on every settings frame.
+const stillPages=new Set(['lakebook','pack','pause','settings','guide','bind'])
 function paintWorld(dt){
- // The workshop has its own preview. Keep the blurred scene behind it still.
- if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&(menuPage==='lakebook'||menuPage==='pack')))return
+ if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&stillPages.has(menuPage)))return
  const late=view.renderer?.late
  if(late)late.on=true
  try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}
@@ -1525,7 +1531,9 @@ function paintIt(dt){
 }
 // A page that goes on below its frame says so by fading at the foot.
 let lastFold=0
-const fold=()=>{for(const e of document.querySelectorAll('.panel,.lb-list,.nv-overlay>div,.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
+// The charts keep extra paper outside the window for panning. Only
+// their lists scroll. Measuring the paper masks the whole chart.
+const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
 const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // Rejoining the same account restores the server's current position, even
@@ -1696,6 +1704,8 @@ async function start(){
    }
    if(m.soared)soar.leave();if(m.ferried)g.ferry.arrived(m)
    // Off a steamer and back to one's own helm, without a yard in between.
+   // Out of the air and onto one's own deck.
+   if(m.soared&&!m.travel){Object.assign(g.p,{travel:null,district:'',atYard:false});await ocean?.open(false);return}
    if(m.sailed){Object.assign(g.p,{travel:null,district:'',atYard:false,ship:m.sailed});ocean?.open(false)}
    else if(m.boarders&&!m.travel){const home=async()=>{g.boarders.moved(m);if(g.p.travel&&!g.p.travel.deck?.hull)return;Object.assign(g.p,{travel:null,district:'',atYard:!!m.atYard});if(ocean)await ocean.open(!!m.atYard)};if(m.boarders.op==='thrown'&&g.walker&&g.mode==='play')g.wounds.begin(m,home);else await home()}
    else if(m.steam?.op==='sail'){Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()}

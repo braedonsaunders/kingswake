@@ -9,7 +9,7 @@ import {pad,cap} from './pad.js'
 import {hints} from './controlHints.js'
 import {places} from '../shared/gazetteer.js'
 import {sites} from '../shared/sites.js'
-import {townAt} from '../shared/lakeside.js'
+import {townAt,nearbyGround} from '../shared/lakeside.js'
 import {zoom} from './zoom.js'
 // The whole lake from above, at any speed, through anything. The body stays
 // where it was left, and comes back to itself or is set down somewhere else.
@@ -41,6 +41,8 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
  async function start(){
   if(on||busy||['menu','loading'].includes(g.mode)||!g.p)return
   if(g.p.flight)return h.note('Not from up here')
+  if(g.walker?.ride&&g.w.province.vehicles?.[g.walker.ride]?.kind==='plane')return h.note('Step out before flying')
+  if(g.walker?.rail)return h.note('Get off the railway first')
   if(g.p.justice?.until>g.w.time)return h.note('Not from in here')
   if(g.angling.active)return h.note('Reel in first')
   if(!g.walker&&g.p.ship?.active){if(g.p.ship.board)return h.note('Not with hooks across');if(g.p.ship.hp<=0)return}
@@ -75,11 +77,11 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   }finally{busy=false}
  }
  // Down at once, whatever the line is doing. A word that got lost is said again.
- const ask=()=>h.send('soar',{op:'land',x:body.x,z:body.z,yaw:body.yaw})
+ const ask=()=>h.send('soar',{op:'land',x:body.x,y:clamp(down?.from??body.y,0,3600),z:body.z,yaw:body.yaw})
  const land=()=>{
   if(!on||down)return
   approach={x:body.x,z:body.z}
-  down={at:performance.now(),n:1,waitingTile:false};halt();h.sound('gust')
+  down={at:performance.now(),n:1,waitingTile:false,from:body.y};halt();h.sound('gust')
   const c=chart()
   if(c.hasAt&&!c.hasAt(body.x,body.z,200)){
    down.waitingTile=true
@@ -99,7 +101,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
  function step(input,dt,held){
   if(!on)return
   if(down){
-   const g0=max(chart().still(body.x,body.z)??0,floor(body.x,body.z));body.y=max(g0,body.y-(body.y-g0)*(1-exp(-dt*3.2))-dt*3)
+   const g0=down.waitingTile?floor(body.x,body.z):down.floor??=max(chart().still(body.x,body.z)??0,nearbyGround(chart(),{x:body.x,y:max(down.from,floor(body.x,body.z)+.5),z:body.z},body.x,body.z,g.w.province));body.y=max(g0,body.y-(body.y-g0)*(1-exp(-dt*3.2))-dt*3)
    if(!down.waitingTile&&performance.now()-down.at>1500*down.n){if(down.n++<4)ask();else{down=null;h.note('The server has not answered. Try setting down again.')}}
    return
   }

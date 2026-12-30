@@ -50,7 +50,7 @@ import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckSteamer} from './steamers.js'
 import {struckRaid} from './raids.js'
 import {open as openChest} from './boarders.js'
-import {hands,aboard,helmsman,give,wheel,signOff,leaveDeck,allAboard,mayTake,takeOut} from './mates.js'
+import {hands,aboard,canTakeHelm,helmsman,give,wheel,signOff,leaveDeck,allAboard,mayTake,takeOut} from './mates.js'
 
 const dt=.1
 export const portOf=(world,id)=>world.atlas.ports.find(p=>p.id===id)||harbour(world.w.province,id)
@@ -113,7 +113,7 @@ export function joinNavy(world,p){
 }
 function still(s){
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
- delete s.approach;delete s.pilotage
+ delete s.approach;delete s.pilotage;delete s.departureWatch
  Object.assign(s,{aground:false,poled:0,passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
 }
 export function leaveNavy(world,p){
@@ -145,8 +145,8 @@ function onDeck(world,s,receipt,crew){
  }
  return true
 }
-const coming=o=>(o.ship?'The '+o.ship.name:'The packet boat')+' is in the way. Try again in a moment.'
-const giving=o=>o.ship?'The '+o.ship.name+' is making way for you':'Waiting for the packet boat to pass'
+const coming=o=>(o.ship?'The '+o.ship.name:'Another boat')+' is in the way. Try again in a moment.'
+const giving=o=>o.ship?'The '+o.ship.name+' is making way for you':'Waiting for another boat to pass'
 // Her own hands take her off a pier and bring her back to one. While they are at
 // it she is where the plan says she is, and nobody else steers.
 function piloted(world,s,time=world.w.time){
@@ -157,6 +157,8 @@ function piloted(world,s,time=world.w.time){
  delete s.pilotage
  if(plan.kind==='off'){
   s.sail=plan.still?0:2;s.anchor=false;s.turn=0
+  // Another captain may change course after the hands let go.
+  if(!plan.still)s.departureWatch=world.w.time+120
   // Plot from the actual end of the cast-off, after clearing the pier.
   const dest=s.bill&&portOf(world,s.bill.to)
   if(dest&&!s.route.length){
@@ -540,7 +542,7 @@ export function navyAction(world,p,a){
  if(a.op==='pause'){
   c.paused=!!(s.active&&a.value===true)
   // Whoever stops to read leaves the wheel to whoever is still on deck.
-  const relief=c.paused&&helmsman(world,s)===p.id&&hands(world,s).find(q=>q!==p&&aboard(q)&&!world.helms.get(q.id)?.paused)
+  const relief=c.paused&&helmsman(world,s)===p.id&&hands(world,s).find(q=>q!==p&&canTakeHelm(q)&&!world.helms.get(q.id)?.paused)
   if(relief)give(world,s,relief)
   else if(c.paused){c.helm=0;s.oars=0;c.burst=false}
   return
@@ -1427,7 +1429,8 @@ function step(w,s,h,helm){
   s.speed=Math.min(s.speed,Math.max(limit,priorSpeed-dt*(3+.6*Math.max(0,priorSpeed-limit))))
   Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
  }
- if(!ai&&s.wheel===-1&&!s.anchor){
+ if(s.departureWatch&&(s.departureWatch<=now||Math.abs(helm)>.08||s.oars||s.anchor||s.pilot||s.passage||s.sail!==2))delete s.departureWatch
+ if(!ai&&(s.wheel===-1||s.departureWatch)&&!s.anchor){
   lookout(w,s,h)
   Object.assign(next,offset(s,s.sway*dt,-s.speed*dt))
  }

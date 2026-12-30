@@ -206,3 +206,23 @@ test('the same letter is waiting after a night offline with a visitor in town',(
  for(let i=0;i<300;i++)tick()
  assert.equal(hearths(lake)[home.id].call?.k,'raid')
 })
+
+test('an overdue reprisal gives the whole scouting interval at daybreak',()=>{
+ const t=town({raid:{n:1,won:1}}),w=t.world.w
+ w.time+=DAY-span(w.time)+60
+ assert.ok(t.run(8,()=>t.h.warning))
+ assert.equal(t.h.warning.at-w.time,150)
+ assert.ok(!t.run(145,()=>t.call()))
+ assert.ok(t.run(8,()=>t.call()?.st==='sail'))
+})
+
+test('a warning late in the day names the next morning as the departure',()=>{
+ const t=town({raid:{n:2,won:1}}),w=t.world.w
+ w.time+=1000-span(w.time)
+ t.d.raidAt=w.time+150
+ assert.ok(t.run(8,()=>t.h.warning))
+ assert.equal(t.h.warning.at,w.time-span(w.time)+DAY+60)
+ w.time=t.h.warning.at-4
+ assert.ok(!t.run(3,()=>t.call()))
+ assert.ok(t.run(6,()=>t.call()?.st==='sail'))
+})

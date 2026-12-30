@@ -1,6 +1,55 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {schedule,layout,frameGraph} from '../src/webgpu/graph.js'
+import {reflectionWeight} from '../src/webgpu/engineOptics.js'
+import * as T from 'three/webgpu'
+import {weather} from '../src/highseasSky.js'
+import {stillWater} from '../src/stillwater.js'
+
+test('a pond restores screen reflections before any of its water comes within 240 m',()=>{
+ const pond={box:[0,0,100,100],level:10,area:10000,rings:[[0,0,100,0,100,100,0,100]]}
+ const chart={country:{waters:[pond],streams:[]}}
+ for(const quality of ['high','balanced','low']){
+  const scene=new T.Scene(),uniforms=new Proxy({},{get:(t,k)=>t[k]??={value:0}})
+  const draw=stillWater(scene,chart,uniforms,quality)
+  const water=scene.getObjectByName('Inland waters')
+  const visit=x=>{
+   draw({position:{x,z:50}})
+   return water.children[0].material===draw.material
+  }
+  assert.equal(visit(50),true)
+  assert.equal(visit(450),quality==='low')
+  assert.equal(visit(400),quality==='low')
+  assert.equal(visit(320),true)
+ }
+})
+
+test('a High sky keeps its prepared material when the world shrinks past 1920',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:2560,height:1440}})
+ const {dome,uniforms:u}=weather(new T.Scene(),'high',renderer)
+ const widths=[],eye=new T.PerspectiveCamera()
+ renderer.render=()=>widths.push(renderer.getRenderTarget().width)
+ const draw=w=>u.drawClouds(renderer,eye,w,1080)
+ draw(1983)
+ const sky=dome.material
+ draw(1745)
+ assert.equal(dome.material,sky)
+ u.ceiling.value=1
+ draw(1745)
+ assert.equal(dome.material,sky)
+ u.ceiling.value=0
+ draw(1983)
+ assert.deepEqual(widths,[661,582,661])
+ assert.equal(renderer.getRenderTarget(),null)
+})
+
+test('turns, hard stops and steady flight keep the reflected shore until a camera cut',()=>{
+ assert.equal(reflectionWeight(5.92,5.92),1)
+ assert.equal(reflectionWeight(0,24),1)
+ assert.equal(reflectionWeight(24,.02),1)
+ assert.equal(reflectionWeight(16,16),.5)
+ assert.equal(reflectionWeight(24,24),0)
+})
 
 test('only work reaching the screen runs, in dependency order',()=>{
  const passes=[

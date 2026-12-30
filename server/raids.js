@@ -45,7 +45,10 @@ function choose(world,c){
  for(const f of companies){
   const id=f.id,s=w.factions[id],r=council(w,h,id),grudge=r?.grudge||0
   if(s.gone||s.beaten||r?.ally||r?.truce>w.time||s.men<2||s.stores<3||d.raid?.over&&(id==='grubb'||!grudge))continue
-  const score=id==='grubb'&&d.raid?.won>=beaten?300:grudge*20+(id==='grubb'&&!d.raid?.n?12:0)+(r?.step||0)*16+
+  // A crew looking for its missing wages gets the next boat before
+  // a company returning for another try, even after a long siege.
+  const debt=grudge?100+grudge*20:0
+  const score=id==='grubb'&&d.raid?.won>=beaten?400:debt+(id==='grubb'&&!d.raid?.n?12:0)+(r?.step||0)*16+
    (id===local&&(rich||!manned(c).length)?6:0)+(id==='grubb'?1:0)
   if(score<=best)continue
   best=score
@@ -112,7 +115,8 @@ function warn(world,c,plan){
   plan.friend=ally.id
   plan.doubt=!r.failed&&(r.mood<40||w.factions[ally.id].stores<8||between(w,ally.id,plan.id).truce>now)
  }
- h.warning={...plan,at:d.raidAt}
+ const cause=plan.grudge&&council(w,h,plan.id)?.cause
+ h.warning={...plan,at:d.raidAt,...cause?{cause}:{}}
  d.soon=1;event(world,c,'soon',{faction:plan.id,stage:plan.stage,first:plan.first,side:plan.side,tactic:plan.tactic})
 }
 export function parley(world,p,c,a){
@@ -168,7 +172,11 @@ export function expect(world,c){
   const plan=choose(world,c)
   if(!plan){d.raidAt=now+120;return false}
   if(far>within*1.6)return false
-  d.raidAt=max(now+35,d.raidAt)
+  // A raid coming due overnight or during a trade still needs time
+  // for somebody to walk to the board and send an answer.
+  d.raidAt=max(now+150,d.raidAt)
+  // Do not promise a boat at supper if it cannot sail until morning.
+  if(span(d.raidAt)>until)d.raidAt=now+DAY-s+from
   warn(world,c,plan)
  }
  // Honour a pending first letter from a lake saved before the longer notice.
@@ -201,13 +209,18 @@ export function raid(world,c,far=0){
  const limit=first?(defenders>1?3:2):7
  const size=retire?1:min(limit,s.men,max(stage?min(7,stage+3):2,handsOf(souls,faction==='grubb'?r.n:stage,defenders)))
  const crew=stage?assaults[stage].crew.slice(0,size):crewOf(size)
+ // Keep the carrier, surgeon and bugler at their posts. The first
+ // visit still belongs to the captain and a pair of willing hands.
+ const shield=crew.indexOf('vanguard',2)
+ const escort=!stage||size<4?0:shield>0?shield:stage===5?3:2
+ if(escort)crew[escort]='vanguard'
  if(!retire){s.stores=max(0,s.stores-3);ties.grudge=0}
  // Whoever is a long way off is given the time to come home.
  const wait=far>within?max(0,far/8.5-L/rowing):0,warned=manned(c).length||c.near().some(b=>b.done&&b.kind==='arch')
  d.boat={k:'raid',faction,stage,p:way.p,at:r1(now+wait),v:rowing,in:r1(now+wait+L/rowing),stay:900,n:size};world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
  const {tactic='line',target}=plan
  r.last={side:bearing(h,way.shore),tactic}
- const call=c.call={k:'raid',st:'sail',size,retire,faction,stage,crew,ties,tactic,target,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
+ const call=c.call={k:'raid',st:'sail',size,retire,faction,stage,crew,escort,ties,tactic,target,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
   ring:warned||far>within?now+2:max(now+2,d.boat.in-34),militia:[],view:()=>view(c),step:step}
  if(plan.friend&&!retire&&council(w,h,plan.friend)?.ally&&!w.factions[plan.friend].gone){
   if(plan.doubt){
@@ -229,7 +242,7 @@ function turnedBack(world,c,why){
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
 const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,fire:call.fire,aid:call.aid,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
- price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
+ escort:call.men[0]?.e.escort,rally:call.rally,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
 
 // ---- What the town does about it -------------------------------------------
 const brave=q=>(q.t==='strong'?3:q.t==='quick'||q.t==='cheery'?2:q.t==='gloomy'||q.t==='old'?-2:0)+(q.id*7%10)/10
@@ -332,7 +345,13 @@ export function landed(world,c){
   if(i===2&&call.stage===5){e.special='medic';e.name='Field surgeon'}
   if(i===3&&call.stage===6){e.special='bugler';e.name='Bugler'}
   e.full??=e.hp
-  const row=floor((i-1)/3),side=((i-1)%3-1)*1.7,ux=sin(a),uz=cos(a),spot=i?c.feet.stand(mid.x+ux*(2.6+row*1.8)+uz*side,mid.z+uz*(2.6+row*1.8)-ux*side,3)||mid:mid
+  const shield=i&&i===call.escort&&call.men[0]?.e.boss,ux=sin(a),uz=cos(a)
+  const side=shield?.55:((i-1)%3-1)*1.7,back=shield?-1.1:2.6+floor((i-1)/3)*1.8
+  const spot=i?c.feet.stand(mid.x+ux*back+uz*side,mid.z+uz*back-ux*side,3)||mid:mid
+  if(shield){
+   e.name='Envoy’s guard'
+   call.men[0].e.escort=e.id
+  }
   v.enemies.push(e);call.men.push({e,hp:e.hp,spot:{x:spot.x,z:spot.z},kind})
  })
  call.st='line';call.since=w.time;if(!call.rung)ring(world,c)
@@ -439,14 +458,16 @@ function diversion(c){
   boss.via=c.feet.stand(gate.x,gate.z,4)
  }
 }
+const attacked=call=>call.men.some(m=>m.e.hp<m.hp||m.e.yield||m.e.braced)
 function war(world,c,why='fight'){
  const {w}=world,{h,call}=c,now=w.time;if(call.st==='war')return
  if(call.retire)return leave(world,c,'no')
+ if(call.st==='talk'&&attacked(call)&&call.stage)call.broken=true
  call.st='war';call.began=now;call.lifted={};call.had={};const s=c.d.stock;for(const k in goods)call.had[k]=k==='gold'?s[k]*.8:s[k]
  const kinds=Object.keys(goods).filter(k=>call.had[k]*share>=1).sort((a,b)=>min(armful,call.had[b]*share)*(b==='gold'?2:1)-min(armful,call.had[a]*share)*(a==='gold'?2:1))
  let i=0;for(const m of call.men){const e=m.e;e.calm=false;e.next=now+.9+random();e.alert=0;if(m!==call.men[0]&&!['vanguard','archer','musketeer'].includes(m.kind)&&!['bugler','medic'].includes(e.special)&&kinds.length){m.want=kinds[i++%kinds.length];const t=c.depot(m.want==='gold'?'ore':m.want);m.goal={x:t.x+(i%3-1)*.6,z:t.z+.35*(i%2)}}}
  wallRun(c);diversion(c)
- event(world,c,'war',{why});tell(world,c)
+ event(world,c,'war',{why,broken:call.broken});tell(world,c)
 }
 // Back to the boat, with whatever they are holding or without it.
 function leave(world,c,why){
@@ -459,6 +480,8 @@ function leave(world,c,why){
 function aboard(world,c,m){m.aboard=true;c.call.home++;const l=world.w.province;l.enemies=l.enemies.filter(e=>e!==m.e)}
 function step(world,c,now){
  const {w}=world,{h,d,call}=c,area=world.marches
+ // News from the last camp can reach a boat already on its way.
+ if(w.factions[call.faction].gone&&call.st!=='over')return standDown(world,c)
  if(call.ring&&now>=call.ring){call.ring=0;if(!call.rung)ring(world,c)}
  if(call.tryLand&&now>=call.tryLand&&call.st==='sail')return landed(world,c)
  if(['sail','over','away'].includes(call.st))return void(call.st==='over'&&(!d.boat||d.raid.over)&&end(world,c))
@@ -466,14 +489,28 @@ function step(world,c,now){
  for(const m of call.men)if(!m.fell&&!m.aboard&&m.e.hp<=0){m.fell=true;call.down++;drop(world,c,m);w.province.enemies=w.province.enemies.filter(e=>e!==m.e);tell(world,c)}
  // Somebody would not wait to be spoken to.
  if(call.st==='line'||call.st==='talk'){
-  if(call.men.some(m=>m.e.hp<m.hp||m.e.yield)){for(const m of call.men)if(!m.e.yield)m.e.calm=false;return boss.e.yield?leave(world,c,call.retire?'no':'yield'):war(world,c,'struck')}
-  let there=0;for(const m of call.men){const e=m.e;e.walk=0;if(walk(world,c,m,m.spot,m===boss?1.75:1.9)!==false){there++;e.angle=facing(e,m===boss&&near.length?near.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b):h)}}
+  if(attacked(call))return war(world,c,'struck')
+  let there=0;for(const m of call.men){const e=m.e;e.walk=0;e.guard=e.id===boss.e.escort;if(walk(world,c,m,m.spot,m===boss?1.75:1.9)!==false){there++;e.angle=facing(e,m===boss&&near.length?near.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b):h)}}
   if(call.st==='line'&&(there===call.men.length||now-call.since>30)){call.st='talk';call.until=now+patience*(call.retire?2.2:1);event(world,c,call.retire?'retire':'land',{men:call.size});tell(world,c)}
   if(call.st==='talk'&&now>call.until){if(call.retire)leave(world,c,'later');else war(world,c,'impatient')}
   return
  }
  if(call.st==='war'){
-  if(boss.e.yield){event(world,c,'yield');return leave(world,c,'yield')}
+  const guard=boss.e.escort&&call.men.find(m=>m.e.id===boss.e.escort&&ashore(m))
+  if(!guard&&boss.e.escort){delete boss.e.escort;tell(world,c)}
+  if(boss.e.yield){
+   // A fresh shield can hold the crew together. A stagger is enough
+   // to break the line, even if the guard could still take another hit.
+   if(!guard||guard.e.hp<=guard.e.full*.5||guard.e.stun>now){
+    event(world,c,'yield')
+    return leave(world,c,'yield')
+   }
+   if(!call.rally){
+    call.rally=true
+    Object.assign(boss.e,{calm:true,guard:false,wind:0,target:0,walk:0})
+    event(world,c,'rally');tell(world,c)
+   }
+  }
   if(call.men.every(m=>m.fell||m.aboard))return leave(world,c,'full')
   if(now-call.began>enough||!call.men.some(m=>ashore(m)&&m.want&&!m.done))return leave(world,c,'full')
   const busy=new Map();for(const m of call.men)if(ashore(m)&&m.on)busy.set(m.on,(busy.get(m.on)||0)+1)
@@ -495,11 +532,18 @@ function step(world,c,now){
    if(b){call.shot=now+3.3;const a=atan2(m.e.x-b.x,m.e.z-b.z);cover(area,{id:0,ally:true},{x:b.x+3.4*sin(a),y:b.y+8.4,z:b.z+3.4*cos(a)},{x:m.e.x+(random()-.5)*.5,y:m.e.y+1.1,z:m.e.z+(random()-.5)*.5},15)}
   }
   for(const m of call.men){
-   if(!ashore(m)||m.e.stun>now)continue
+   if(!ashore(m)||m.e.yield||m.e.stun>now)continue
    const e=m.e;if(m.load&&e.hp<m.hp-14){drop(world,c,m);m.done=false}
    m.hp=e.hp
    if(m.cross){climb(world,m,now);continue}
    if(m.wall&&crossWall(world,c,m,now))continue
+   // Let the shield take the first rush. A defender can draw the guard
+   // away or stun him and get a clear cut before the envoy joins in.
+   if(m===boss&&guard&&now-call.began<5&&!e.wind){
+    e.target=0;e.walk=0;e.guard=false
+    if(near.length)e.angle=facing(e,near[0])
+    continue
+   }
    if(m.via){
     if(!(e.sore>now)&&walk(world,c,m,m.via,3.1)===false)continue
     delete m.via;m.way=null
@@ -580,9 +624,9 @@ function finish(world,c){
    ties.truce=max(ties.truce||0,now+DAY*6);ties.step=0;s.beaten=true
    world.msg(factions[call.faction].leader+' surrendered at '+h.name+'. The camps have lost their reinforcements.','victory')
   }
-  flag(d);gold=ev==='bluff'?6:8+4*call.size;give(store(w,c.h),{gold});all(ev==='bluff'?10:15,'We saw off the raiders')}
+  flag(d);gold=call.broken?0:ev==='bluff'?6:8+4*call.size;if(gold)give(store(w,c.h),{gold});all(ev==='bluff'?10:15,'We saw off the raiders')}
  if(won&&lost){d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k]}
- if(ev==='won')log(world,c,company+' came for the store and went home without it.'+(call.down?' '+(call.down===1?'One of them':call.down+' of them')+' went home lying down.':'')+' They left the flag.','flag')
+ if(ev==='won')log(world,c,company+' came for the store and went home without it.'+(call.down?' '+(call.down===1?'One of them':call.down+' of them')+' went home lying down.':'')+(call.broken?' We broke parley. They kept the purse.':' They left the flag.'),'flag')
  if(ev==='bluff')log(world,c,company+' came for the store, counted us, and went home. They left the flag.','flag')
  if(ev==='sunk')log(world,c,company+' got as far as the bar. Their boat is still down there. Somebody swam out for the flag.','flag')
  if(ev==='spilt')log(world,c,company+' got as far as open water with our things, and no further.','flag')
@@ -597,7 +641,7 @@ function finish(world,c){
  // He stays, and the borrowed boat is somebody else’s trouble.
  if(ev==='took')leaveBoat(world,c)
  if(!r.over||!grubb)later(d,now,ev==='paid'&&greedy(call.faction)?.55:ev==='later'?.3:won&&call.stage<6?.65:1)
- event(world,c,ev,{took:lost?listed(call.got):'',down:call.down,men:call.size,gold,won:r.won,flags:d.flags||0});tellState(world,c);tell(world,c)
+ event(world,c,ev,{took:lost?listed(call.got):'',down:call.down,men:call.size,gold,broken:call.broken,won:r.won,flags:d.flags||0});tellState(world,c);tell(world,c)
 }
 function end(world,c){c.call=null;tell(world,c)}
 // Everybody who could have done anything about it has gone home. So does he, and
@@ -627,6 +671,7 @@ export function struckRaid(world,firer,ball){
 export function raidAction(world,p,c,a){
  const {w}=world,{h,d,call}=c,now=w.time,q=p.travel,boss=call?.men?.[0]?.e;if(call?.k!=='raid'||call.st!=='talk'||!q||!boss||distance(q,boss)>7)return
  const say=(ev,o={})=>event(world,c,ev,{by:p.id,only:p.id,...o})
+ if(attacked(call))return war(world,c,'struck')
  if(a.say==='hear'){call.until=max(call.until,now+50);return}
  if(call.retire){
   if(a.say==='no'){leave(world,c,'no')}

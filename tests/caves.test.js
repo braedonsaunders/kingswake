@@ -1,6 +1,7 @@
+import {shoreGrid} from '../src/shoreGrid.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {caves,caveById,caveMouthSpot} from '../shared/caves/index.js'
+import {caves,caveById,caveMouthSpot,caveClear} from '../shared/caves/index.js'
 import {survey} from '../shared/caves/stone.js'
 import {mesh as buildMesh} from '../shared/caves/mesh.js'
 import {hollow,caveStep,caveSafeSpot,caveRay,caveDoorSolid,caveLiftAt} from '../shared/caves/ground.js'
@@ -296,4 +297,21 @@ test('cave metadata obeys world rules (no reserves, starter lantern, no em dashe
   const blob=JSON.stringify({name:c.name,kind:c.kind,text:c.text,things:c.things,texts:c.texts,people:c.people,doors:c.doors,pumps:c.pumps})
   assert.ok(!blob.includes('—'),`${c.id} must not contain em dashes in game text`)
  }
+})
+
+test('the skirt of a terrain tile stops above the pay room and still covers ordinary seams',()=>{
+ const n=64,x=-28992,z=2432,size=32,row=n+1,edge=[58*row],samples=new Float32Array((n+3)**2).fill(4.15)
+ const roof=hollow(x,.45,z+29).hi
+ const lower=x=>{
+  const {packed}=shoreGrid(null,n,edge,{samples,x,z,size})()
+  return new Float32Array(packed.buffer)[row*row*4]
+ }
+ assert.ok(lower(x)>roof)
+ assert.ok(lower(x+320)<roof)
+})
+
+test('the turn below the mine gate is clear without clearing the woods beside it',()=>{
+ const c=caveById.get('secondShaft'),[dx,dz]=c.mouths[0].dir
+ assert.ok(caveClear(c.x-21*dx,c.z-21*dz,2))
+ assert.ok(!caveClear(c.x-21*dx-8*dz,c.z-21*dz+8*dx,2))
 })

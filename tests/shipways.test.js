@@ -86,7 +86,7 @@ test('A lower companion can be walked down, turned on and climbed back up',()=>{
  for(const hull of Object.keys(hulls)){
   const a=lowerDeck(hull)
   if(!a)continue
-  assert.ok(hulls[hull].H-.065-a.y>=1.9,hull)
+  assert.ok(a.beam-a.y>=1.9,hull)
   for(const [l,r,u,v] of hullPlan(hull).solid[0]){
    if(u===a.z-a.run&&v===a.z&&l===a.x-.56)continue
    assert.ok(l>=a.x+.605||r<=a.x-.605||u>=a.z+.06||v<=a.z-a.run-.06,hull+' hatch obstructed')
@@ -95,9 +95,36 @@ test('A lower companion can be walked down, turned on and climbed back up',()=>{
   assert.ok(hullPlan(hull).free(q.x,q.z,q.y),hull)
   paceCabin(hull,q,0,a.dir*(a.run+1.13))
   assert.equal(q.y,a.y,hull)
-  assert.ok(q.y+headroom(hull,q)+1.78<=hulls[hull].H-.064,hull)
+  assert.ok(q.y+headroom(hull,q)+1.78<=a.beam+.001,hull)
   paceCabin(hull,q,0,-a.dir*(a.run+1.13))
   assert.ok(Math.abs(q.z-z)<.01&&q.level===0,hull)
+ }
+})
+
+test('The after signal mast leaves a full stride above Northern Star’s hatch',()=>{
+ const a=lowerDeck('liner'),d=hullPlan('liner')
+ for(let v=.36;v<=1.74;v+=.06)for(const u of [-.23,0,.23])assert.ok(d.free(a.x+u,a.top-a.dir*v,a.lip))
+})
+
+test('A shoulder against either jamb guides a forward stride onto the lower stair',()=>{
+ for(const hull of Object.keys(hulls)){
+  const a=lowerDeck(hull)
+  if(!a)continue
+  for(const e of [-1,1])for(const dt of [1/20,1/60,1/144]){
+   const x=a.x+e*.44,z=a.top-a.dir*.55
+   const q={x,y:a.lip,z},step=3.45*dt
+   const walk=dir=>{
+    for(let i=0;i*step<a.run+1.16;i++)paceCabin(hull,q,0,step*dir,false,{hull})
+   }
+   walk(a.dir)
+   assert.equal(q.y,a.y,hull+' down')
+   if(Math.abs(x)<a.lane)q.x=x
+   walk(-a.dir)
+   assert.equal(q.level,0,hull+' up')
+   const past={x,y:a.lip,z}
+   paceCabin(hull,past,-.88*e,0,false,{hull})
+   assert.ok(Math.abs(past.y-a.lip)<.1,hull+' across')
+  }
  }
 })
 

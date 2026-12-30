@@ -1152,7 +1152,13 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    if(!cued.has(m.id)&&d<(hazards[m.kind]?390:260)&&!at.hidden)fireStartCue(e,at,t,camera)
    if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
    if(hazards[m.kind])updateHazard(e,at,t,dt,wave,g)
-   else if(oddities[m.kind])updateOddity(e,at,t,wave)
+   else if(oddities[m.kind]){
+    updateOddity(e,at,t,wave,g)
+    if(m.kind==='breakfast'&&m.state==='idle'&&d<145&&!e.called){
+     e.called=true
+     g.note?.('Raft cook · “Has the tea gone by yet?”')
+    }
+   }
    else if(m.kind==='moose')updateMoose(e,at,t,dt,d,wave)
    else if(m.kind==='loon')updateLoon(e,at,t,dt,d,wave)
    else if(m.kind==='sofa'){

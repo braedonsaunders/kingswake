@@ -115,3 +115,27 @@ test('the laser survey keeps the real leaders including pairs in one cell',()=>{
  assert.ok(rust>pine*.004&&rust<pine*.012)
  assert.ok(hardwood>leaders*.06&&hardwood<leaders*.12)
 })
+
+test('mixed woods below the signal tower leave a clear view over the crowns',()=>{
+ const chart=loadAtlas()
+ for(const d of [50,150,250,350]){
+  const x=32930-.45*d,z=-9150+d
+  let trees=0,leaf=0
+  const crowns=new Set()
+  for(let i=Math.floor((x-108)/spacing);i*spacing<x+108;i++)for(let j=Math.floor((z-58)/spacing);j*spacing<z+58;j++){
+   for(let n=groveCell(chart,i,j);n;n=n.next){
+    if(n.type!=='tree')continue
+    assert.ok(n.y+n.height<45.5)
+    const r=.8*crownWidth[n.form]*n.s
+    if(n.form%4===1||n.form%4===2)leaf++
+    trees++
+    for(let u=Math.ceil(n.x-r);u<=n.x+r;u++)for(let v=Math.ceil(n.z-r);v<=n.z+r;v++){
+     if(Math.abs(u-x)<100&&Math.abs(v-z)<50&&(u-n.x)**2+(v-n.z)**2<r*r)crowns.add(u+65536*v)
+    }
+   }
+  }
+  const cover=crowns.size/200
+  assert.ok(cover>50&&cover<90,'cover at '+d+' m is '+cover+'%')
+  assert.ok(leaf>trees*.5&&leaf<trees*.95)
+ }
+})

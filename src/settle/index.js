@@ -13,9 +13,16 @@ import './east.js'
 import {distantOpenLake} from './openLake.js'
 import {distantMistHook} from './mistHookArt.js'
 import {distantChainStrider} from './chainStriderArt.js'
+import {distantIceHutHamlet} from './iceHutHamletArt.js'
+import {distantGlassWellScow} from './glassWellScowArt.js'
+import {distantMonarchDrydock} from './monarchDrydockArt.js'
 import {distantNoelvilleFair} from './noelvilleFair.js'
 import {distantStCharlesCreamery} from './stCharlesCreamery.js'
 import {distantWestArmFerry} from './westArmFerryArt.js'
+import {distantLavigneLimeWorks} from './lavigneLimeWorksArt.js'
+import {distantWolseleyTimberSlide} from './wolseleyTimberSlideArt.js'
+import {distantCasimirSawCamp} from './casimirSawCampArt.js'
+import {distantScollardTollSmithy} from './scollardTollSmithyArt.js'
 import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
@@ -35,9 +42,16 @@ export function distantSettle(b,s){
  distantOpenLake(b,s)
  distantMistHook(b,s)
  distantChainStrider(b,s)
+ distantIceHutHamlet(b,s)
+ distantGlassWellScow(b,s)
+ distantMonarchDrydock(b,s)
  distantNoelvilleFair(b,s)
  distantStCharlesCreamery(b,s)
  distantWestArmFerry(b,s)
+ distantLavigneLimeWorks(b,s)
+ distantWolseleyTimberSlide(b,s)
+ distantCasimirSawCamp(b,s)
+ distantScollardTollSmithy(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
   distantBuilding(b,bldg,bldg._y??bldg.y??0,place)

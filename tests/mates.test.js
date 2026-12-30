@@ -62,6 +62,25 @@ test('one steers, the other shoots, and the wheel is asked for and handed over',
  // An empty deck does not have to be asked.
  a.travel={x:s.x,y:1,z:s.z,yaw:0,pitch:0,steps:0};b.ship.wheel=0;nav(b,'wheel');assert.equal(helmsman(world,s),b.id)
 })
+test('a flyer keeps a place aboard but cannot be given the helm until returning',()=>{
+ const {world,a,b,land,join,out,nav}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
+ const s=a.ship
+ nav(b,'wheel')
+ assert.equal(s.asked,b.id)
+ world.action(b,{type:'soar',op:'up',x:s.x,y:20,z:s.z,yaw:0,pitch:0,speed:0})
+ assert.ok(b.soar&&aboard(b))
+ nav(a,'wheel')
+ assert.equal(helmsman(world,s),a.id)
+ nav(a,'pause',{value:true})
+ assert.equal(helmsman(world,s),a.id)
+ nav(a,'pause',{value:false})
+ world.action(b,{type:'soar',op:'down'})
+ nav(a,'wheel')
+ assert.equal(helmsman(world,s),b.id)
+ world.action(b,{type:'soar',op:'up',x:s.x,y:20,z:s.z,yaw:0,pitch:0,speed:0})
+ nav(a,'wheel')
+ assert.equal(helmsman(world,s),a.id)
+})
 test('stopping to read leaves the wheel to whoever is still on deck',()=>{
  const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
  nav(a,'pause',{value:true});assert.equal(helmsman(world,a.ship),b.id);ticks(5);assert.ok(!a.ship.anchor)
@@ -140,6 +159,8 @@ test('one optional job per shipmate, both gun banks, sail trim, pumping and repa
  }
  s.hp-=60;s.fire=9;s.flood=5;const hp=s.hp
  job('bail');ticks(10);assert.ok(s.fire<7&&s.hp>=hp-.001&&s.flood<4)
+ ticks(24);assert.equal(s.flood,0)
+ const dry=s.hp;ticks(10);assert.equal(s.hp,dry)
  job('mend');nav(b,'repair');ticks(36);assert.equal(s.repair,0)
  job('watch');ticks(2);assert.ok(s.spotted)
  nav(a,'wheel');ticks(1);assert.equal(helmsman(world,s),b.id);assert.ok(!s.stations&&!s.spotted)
@@ -176,4 +197,32 @@ test('every kind of hull has walkable positions and a physical prompt for each s
    assert.ok(plan.spots.some(q=>Array.from({length:16},(_,i)=>i*Math.PI/8).some(yaw=>facingPost(d,q,yaw)?.job===job)),h+' cannot use '+job)
   }
  }
+})
+
+test('a penniless guest can go back for the button after joining an established crew',()=>{
+ const {world,a,b,land,join}=crew()
+ b.first={s:0};b.gold=0
+ land(a,'thorn')
+ const back=()=>world.action(b,{type:'mate',op:'osric'})
+ join(b,a)
+ assert.ok(b.first.visit&&b.mate)
+ const ship=a.ship
+ ship.board={};back();assert.equal(b.mate,a.id);delete ship.board
+ back()
+ assert.equal(b.district,'west');assert.ok(!b.first.visit&&!b.mate)
+ assert.equal(b.first.s,0);assert.equal(b.gold,0);assert.equal(a.ship,ship)
+ assert.equal(a.district,'thorn')
+ land(b,'elm');back();assert.equal(b.district,'elm')
+})
+test('a first visit to a captain brings neither bounty circulars nor a fictitious boat',()=>{
+ const {world,a,b,land,join,ticks,said}=crew()
+ b.first={s:0};land(a,'thorn');land(b,'west')
+ ticks(40);join(b,a);ticks(50)
+ assert.ok(!b.lastNotice&&!b.huntNotice)
+ assert.ok(a.lastNotice||a.huntNotice)
+ world.action(b,{type:'mate',op:'leave'})
+ assert.equal(b.district,'thorn')
+ assert.match(said.filter(m=>m.only===b.id&&m.type==='notice').at(-1).text,/West Reach/)
+ world.action(b,{type:'mate',op:'osric'})
+ assert.equal(b.district,'west')
 })

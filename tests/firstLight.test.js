@@ -234,3 +234,14 @@ test('a town remembers arrival stories through a save',async()=>{
  assert.equal(new Set(stories).size,4)
  assert.equal(arrival(JSON.parse(JSON.stringify(d)),'child',set),stories[0])
 })
+test('the clan town gets the corner while a newcomer is there to help',()=>{
+ const h={id:4,owner:7},g={p:{id:8,kin:[7],first:{s:0,visit:true}},walker:{},town:{near:()=>h},hearths:{4:{}},lakePin:{name:shore.name}}
+ const first=makeFirst(g,{chart:()=>null})
+ assert.equal(first.guide(),null)
+ assert.equal(g.lakePin,null)
+ g.p.first.s=1;g.lakePin={name:'My own pin'}
+ assert.equal(first.guide(),null)
+ assert.equal(g.lakePin.name,'My own pin')
+ g.p.first.s=0;g.town.near=()=>null
+ assert.match(first.guide().text,/Return to Osric/)
+})

@@ -13,8 +13,10 @@ const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','
 // Three two-colour handbills share the station sheet. Allow for the
 // long, narrow strip they occupy on the painted sign canvas.
 export function railwaySigns(){
- const sheet=dockSigns(names,.5),ctx=sheet.map.image.getContext('2d')
- const bills=[['TWO PIES','FOR TWO','NO SHARING'],['LOST','A GOOD HAT','STILL MOVING'],['FIDDLE','TONIGHT','AT THE PINT']]
+ return handbills(names,[['TWO PIES','FOR TWO','NO SHARING'],['LOST','A GOOD HAT','STILL MOVING'],['FIDDLE','TONIGHT','AT THE PINT']])
+}
+export function handbills(words,bills){
+ const sheet=dockSigns(words,.5),ctx=sheet.map.image.getContext('2d')
  for(const [i,lines] of bills.entries()){
   ctx.save()
   ctx.translate(0,162*(51+i))
@@ -42,6 +44,15 @@ function globe(f,x,h,z){
  f.effect('halo',x,h+.28,z,2.4)
 }
 
+export function clockFace(g){
+ for(let j=0;j<48;j++){
+  const a=j*PI/24,b=(j+1)*PI/24
+  const pt=(v,r,z)=>[sin(v)*r,16.22+cos(v)*r,z]
+  g.face('fire',0x988564,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
+  g.beam('brass',brass,pt(a,2.88,4.08),pt(b,2.88,4.08),.135,.13)
+  if(j%4===0)g.beam('plain',black,pt(a,2.23,4.11),pt(a,2.71,4.11),.145,.08)
+ }
+}
 function depot(f){
  f.box('pave',0xb3a99b,0,-.77,0,40,.77,12)
  for(const s of sides){
@@ -96,13 +107,7 @@ function depot(f){
    g.panel('lit',lime,x,8,4.1,1.2,3.71)
    for(let j=0;j<4;j++)g.box('plain',green,x,8.43+j*.88,4.15,1.38,.085,.11)
   }
-  for(let j=0;j<48;j++){
-   const a=j*PI/24,b=(j+1)*PI/24
-   const pt=(v,r,z)=>[sin(v)*r,16.22+cos(v)*r,z]
-   g.face('fire',0x988564,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
-   g.beam('brass',brass,pt(a,2.88,4.08),pt(b,2.88,4.08),.135,.13)
-   if(j%4===0)g.beam('plain',black,pt(a,2.23,4.11),pt(a,2.71,4.11),.145,.08)
-  }
+  clockFace(g)
   g.face('plain',verdigris,[-4.48,20.4,4.48],[4.48,20.4,4.48],[0,27.25,0])
   g.beam('brass',brass,[-4.48,20.38,4.48],[0,27.33,0],.16)
  }
@@ -240,7 +245,7 @@ function platforms(f,s){
   for(let j=0;j<8;j++)g.put(j%3?'crate':'barrel',side*(13+j%3),0,Math.floor(j/3),.03*j)
  }
 }
-function bed(m,d,y=0,to=0,tram=false){
+export function bed(m,d,y=0,to=0,tram=false){
  const w=tram?8:4.31
  const beam=(c,x,h,b,k)=>m.beam('plain',c,[x,y+h,-d/2],[x,to+h,d/2],b,k)
  m.beam(tram?'pave':'stone',tram?0xb3a88e:0x61594f,[0,y-.29,-d/2],[0,to-.29,d/2],w,.53)
@@ -349,12 +354,14 @@ function coach(f,tram){
   f.box('plain',green,.22,1.78,-1.71,.19,.14,.053)
  }
 }
-function locomotive(f){
+export function locomotive(f,unfinished=false){
  f.box('plain',black,0,.81,0,3,.34,11.59)
- f.box('plain',green,0,1.14,3.62,2.97,1.3,4.04)
- f.box('plain',black,0,3.91,3.62,3.36,.24,4.38)
+ if(!unfinished){
+  f.box('plain',green,0,1.14,3.62,2.97,1.3,4.04)
+  f.box('plain',black,0,3.91,3.62,3.36,.24,4.38)
+ }
  for(const side of sides){
-  for(const z of [1.66,3.52,5.59])f.box('plain',green,side*1.38,2.41,z,.16,1.51,.16)
+  if(!unfinished)for(const z of [1.66,3.52,5.59])f.box('plain',green,side*1.38,2.41,z,.16,1.51,.16)
   for(const z of [-4.42,-2.65,-.88,.89,3,4.47])wheel(f,side*.76,.88,z,.74)
   f.box('plain',red,side*.91,.49,-1.7,.14,.15,5.79)
  }
@@ -364,6 +371,13 @@ function locomotive(f){
   f.face('plain',black,[0,2.19,-5.65],pt(i*PI/10),pt((i+1)*PI/10))
  }
  for(const z of [-5.61,-4.32,-2.1,.3,1.53])f.tube('brass',brass,[[0,2.19,z],[0,2.19,z+.085]],1.114,20)
+ if(unfinished){
+  for(const t of sides)for(const z of [-3.8,.89,4.42]){
+   f.box('oak',oak,1.24*t,.08,z,.37,.72,.54)
+   f.box('plain',red,1.24*t,.71,z,.51,.1,.58)
+  }
+  return
+ }
  f.round('plain',black,0,3.14,-4.46,.39,1.47,.61)
  f.round('brass',brass,0,3.11,-.84,.58,.77,.38)
  for(let i=0;i<20;i++){
@@ -417,13 +431,8 @@ export function rollingStock(root,s,materials){
   root.add(model)
   cars.push({line,model})
  }
- const dial=new T.Group(),hand=new T.Object3D()
  const tram=cars.find(c=>c.line===s.rails.tram)
- const hands=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:black}),tram?9:8)
- hands.frustumCulled=false
- dial.position.set(s.office.x-s.x,s.y+16.22,s.office.z-s.z)
- dial.rotation.y=s.a
- root.add(hands)
+ const clock=towerHands(root,s.office.x-s.x,s.y,s.office.z-s.z,s.a,tram)
  return {update(time,state,show,sound,eye){
   for(const {line,model} of cars){
    model.visible=show
@@ -437,11 +446,30 @@ export function rollingStock(root,s,materials){
     model.rang=time+4
    }
   }
+  clock.update(time,show)
+ },dispose(){
+  clock.dispose()
+  for(const {model:o} of cars){
+   o.removeFromParent()
+   o.traverse(m=>m.geometry?.dispose())
+  }
+ }}
+}
+
+// Both public clocks keep lake time. On the tram the ticket punch
+// rides the same instance buffer as the eight clock hands.
+export function towerHands(root,x,y,z,yaw,tram){
+ const dial=new T.Group(),hand=new T.Object3D()
+ const hands=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:black}),tram?9:8)
+ hands.frustumCulled=false
+ dial.position.set(x,y+16.22,z)
+ root.add(hands)
+ return {update(time,show){
   hands.visible=show
   if(show){
    for(let i=0;i<8;i++){
     const a=-(time+620)*2*PI/(i%2?100:1200),len=i%2?2.49:1.68
-    dial.rotation.y=s.a+(i>>1)*PI/2
+    dial.rotation.y=yaw+(i>>1)*PI/2
     dial.updateMatrix()
     hand.rotation.z=a
     hand.scale.set(.146,len,.076)
@@ -463,10 +491,6 @@ export function rollingStock(root,s,materials){
   }
  },dispose(){
   hands.geometry.dispose();hands.material.dispose();hands.dispose();hands.removeFromParent()
-  for(const {model:o} of cars){
-   o.removeFromParent()
-   o.traverse(m=>m.geometry?.dispose())
-  }
  }}
 }
 
@@ -487,7 +511,7 @@ export function* glassRoof(m,s,row,chart){
   yield* streetGround(m,s,chart)
  }
 }
-export function platformShift(s,night,time,place,state){
+export function platformShift(s,night,time,place,state,dining){
  if(s.ledge.plot.gone)return
  if(!s.track[0].plot.gone){
   const car=railPosition(s.rails.tram,time,state)
@@ -508,7 +532,8 @@ export function platformShift(s,night,time,place,state){
  for(const [i,b] of s.counters){
   if(b.plot.gone)continue
   if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
-  if(b.trade){
+  // Do not seat people in thin air on a chart jump.
+  if(b.trade&&(!dining||dining.get(b)?.made?.visible)){
    const at=(x,z)=>from(b,x,z-b.walk/2,b.y)
    if(b.trade==='cafe')for(const side of [-1,1])for(const chair of [-1,1]){
     if(night&&side>0)continue

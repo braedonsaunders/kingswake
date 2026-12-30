@@ -3,7 +3,7 @@ import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js'
 import book from './materials.js'
 import {asset} from './asset.js'
 import {loadKtx2Progressive} from './ktxStream.js'
-import {PRI,delayDetail,isCurtain} from './streamQueue.js'
+import {PRI,bump,delayDetail,isCurtain} from './streamQueue.js'
 import {atTitle,nextTask} from './landing.js'
 
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
@@ -155,6 +155,18 @@ const NEAR_SURFACES=new Set([
 // Surfaces not seen on the West Reach pier wait until the curtain lifts.
 const LATE_SURFACES=new Set(['brick','leather'])
 
+// A return to a workshop needs the brick before the first visible draw.
+// A warm cache queues the transcode instead of the first network request.
+export function needSurface(name){
+ const s=set(name)
+ if(s.real)return
+ s.near=true
+ for(const k of ['c','n']){
+  const path='/materials/'+name+'.'+k+'.ktx2'
+  if(!bump('ktx-lo:'+path,PRI.FIRST)&&!bump('ktx-full:'+path,PRI.FIRST))bump('ktx-hi:'+path,PRI.FIRST)
+ }
+}
+
 let loader,ready
 export function transcoder(renderer){
  if(!loader){
@@ -167,8 +179,8 @@ export function transcoder(renderer){
  return loader
 }
 function applySurface(name,real,isFull){
+ const s=set(name)
  queueUpload(()=>{
-  const s=set(name)
   if(s.full&&!isFull)return
   if(gpu){
    for(const t of real){
@@ -182,7 +194,7 @@ function applySurface(name,real,isFull){
   const cbs=waiting.get(name)?.slice()
   if(isFull)waiting.delete(name)
   if(cbs?.length)queueMicrotask(()=>{for(const f of cbs)f(real,isFull)})
- },'surf:'+name,{urgent:!isFull,heavy:isFull})
+ },'surf:'+name,{urgent:!isFull||s.near&&!s.real,heavy:isFull})
 }
 export function loadSurfaces(renderer){
  if(typeof document==='undefined')return
@@ -199,7 +211,7 @@ export function loadSurfaces(renderer){
  }
  async function load(name){
   try{
-   const late=LATE_SURFACES.has(name)
+   const late=LATE_SURFACES.has(name)&&!set(name).near
    const priFull=NEAR_SURFACES.has(name)?PRI.NEAR:PRI.TOWN
    const [rc,rn]=await Promise.all(['c','n'].map(k=>loadKtx2Progressive(loader,'/materials/'+name+'.'+k+'.ktx2',{
     priorityLow:late?PRI.TOWN:PRI.NEAR,priorityFull:priFull,afterCurtainLow:late,afterCurtainFull:true

@@ -1,3 +1,7 @@
+import {lavigneLimeWorks} from './lavigneLimeWorks.js'
+import {wolseleyTimberSlide} from './wolseleyTimberSlide.js'
+import {casimirSawCamp} from './casimirSawCamp.js'
+import {scollardTollSmithy} from './scollardTollSmithy.js'
 import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,westArmFerryStatus} from '../westArmFerry.js'
 // Highways 535 & 64 and the French River country (south-west Nipissing).
 // Walkable settlements and substantial roadside/river places, kept clear of
@@ -1113,7 +1117,7 @@ const westArmFerry={
  people:[
   {id:'gedeon',name:'Gédéon Charest',sex:'m',age:56,craft:'ferrymaster',
    looks:'peaked navy river cap, red flannel overshirt, brass toll-whistle on a braided lanyard, river-tanned hands',temper:'dry',
-   day:[[6,'toll-office','opens the toll window'],[9,[5.4,2.4],'watches La Traversière dock'],[14,'freight-cart','tallies westbound freight'],[19,'toll-office','lights the slipway lanterns']],
+   day:[[6,'toll-office','tallies the dawn toll ledger'],[9,[5.4,2.4],'tallies the morning ferry fares'],[14,'freight-cart','tallies westbound freight'],[19,'toll-office','reads the evening toll book']],
    lines:{
     hello:[
      'Step straight down the timber slipway when the west drop-ramp lays flat! La Traversière crosses every ninety seconds, fair chop or flat glass.',
@@ -1159,7 +1163,7 @@ const westArmFerry={
    }},
   {id:'eero',name:'Eero Koskinen',sex:'m',age:41,craft:'winch & cable smith',
    looks:'heavy canvas greasing apron, rolled flannel sleeves, iron wrench tucked in belt, calm Nordic eyes',temper:'steady',
-   day:[[6,'boathouse','checks spare oak planks'],[9,[9.4,-2.4],'greases the West Winch drum'],[14,'repair-sawhorse','planes fresh drop-ramp timbers'],[18,'ferry-cabin','stows his tallow kettle']],
+   day:[[6,'boathouse','saws spare oak planks'],[9,[9.4,-2.4],'hammers tight the West Winch bolts'],[14,'repair-sawhorse','saws fresh drop-ramp timbers'],[18,'ferry-cabin','stirs his tallow kettle']],
    lines:{
     hello:[
      'Ninety-five metres of braided crucible-steel wire stretched tight between two timber A-frames, and not a single kink in six summers.',
@@ -1202,5 +1206,9 @@ export default [
  daoustRidgeWaystation,
  noelvilleFairground,
  stCharlesCreamery,
- westArmFerry
+ westArmFerry,
+ lavigneLimeWorks,
+ wolseleyTimberSlide,
+ casimirSawCamp,
+ scollardTollSmithy
 ]

@@ -1,10 +1,44 @@
 import {from} from '../shared/plan.js'
 import {makeDog} from './dog.js'
 import {single} from './props.js'
+import {fits} from './hats.js'
+import {facesFor} from './kinds.js'
 
 const {sin,cos,PI,abs,hypot,min,floor}=Math
 const walkers=['clerk','goodwife','sailor','maid','docker','captain','merchant','crone']
 const loads=['handbasket',null,'books','basket',null,'sack',null]
+// Keep each trade to a couple of cuts. The crowd can share the same
+// mesh for a dozen waistcoats while each tailor picks a different dye.
+const tailoring={
+ merchant:[2,1],clerk:[0,2],docker:[1,2],goodwife:[0,1],maid:[0,3],
+ crone:[2],captain:[1,2],sailor:[1,3],lad:[0,1]
+}
+const workwear={merchant:[2],clerk:[0],goodwife:[0,2]}
+const linen=[0xe8d6ae,0xe0dfcb,0x93b3b4,0xc69979,0xc7c6ad]
+const wool=[0x3e526b,0x894431,0x7b3d52,0x37615b,0x695829,0x594264,0x453d39]
+const caps=new Map()
+export function sundayBest(as,look,i,work=false){
+ const styles=(work?workwear:tailoring)[as]
+ if(!styles)return look
+ const k=floor(i/3)+i*17
+ look.style=styles[k%styles.length]
+ look.top=linen[k%linen.length]
+ look.bottom=wool[(k+2)%wool.length]
+ look.second=wool[k%wool.length]
+ if(as==='goodwife'&&look.style!==1||as==='crone'){
+  look.second=look.top
+  look.top=wool[k%wool.length]
+ }
+ if(as==='clerk'&&!look.style||as==='merchant'&&look.style===2)look.top=wool[k%wool.length]
+ // Leave big hair loose. For a hat choose a head on which the brim fits.
+ if(i%5&&!fits(as,look)){
+  if(!caps.has(as))caps.set(as,facesFor(as).filter(face=>fits(as,{face})))
+  const list=caps.get(as)
+  if(list.length)look.face=list[k%list.length]
+ }
+ return look
+}
+
 const foot=(s,u,side)=>{
  const i=min(s.route.length-1,floor(u)),b=s.route[i]
  if(!b||b.plot.gone)return

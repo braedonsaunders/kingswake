@@ -11,6 +11,8 @@ try{
  await snap('helm')
  console.log(await page.locator('#nv-use').innerText())
  if(!before){
+  // The ship must show even while the shores are being traced.
+  assert.ok(await page.locator('#nv-dial').evaluate(c=>c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]))
   const dial=await page.locator('#nv-dial').boundingBox(),label=await page.locator('#nv-mapbox span').boundingBox()
   assert.ok(label.y>dial.y+dial.height&&Math.abs(dial.height-dial.width)<2)
   assert.ok(await page.locator('.nv-nav').evaluate(el=>el.getBoundingClientRect().left>innerWidth*.618+12))

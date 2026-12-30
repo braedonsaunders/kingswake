@@ -6,7 +6,7 @@ import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
 import {pullUp,layBy,haven,portOf} from './navy.js'
 import {beside} from './rejoin.js'
-import {aboard,friendly,wayUp} from '../shared/crewmates.js'
+import {aboard,canTakeHelm,friendly,wayUp} from '../shared/crewmates.js'
 import {gangway,boardPoint,pierPoint} from '../shared/gangway.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {shipLocal} from '../shared/cabins.js'
@@ -19,7 +19,7 @@ import {leaveSkiff} from './skiffs.js'
 // guns, and the wheel changes hands as often as they like.
 const {hypot}=Math
 export const hands=(world,s)=>[...world.active.values()].filter(p=>p.ship===s)
-export {aboard}
+export {aboard,canTakeHelm}
 const nearest=(world,q)=>haven(world,q)
 export const tell=(world,s,text,sound='')=>{for(const p of hands(world,s))world.msg(text,sound,p.id)}
 export function helmsman(world,s){
@@ -37,8 +37,8 @@ export function give(world,s,q){
 // One key: whoever has the wheel hands it over, whoever wants it asks. Nobody
 // has to ask an empty deck.
 export function wheel(world,p){
- const s=p.ship,at=helmsman(world,s),crew=hands(world,s).filter(q=>q!==p&&aboard(q))
- if(!s.active||!aboard(p))return
+ const s=p.ship,at=helmsman(world,s),crew=hands(world,s).filter(q=>q!==p&&canTakeHelm(q))
+ if(!s.active||!canTakeHelm(p))return
  if(s.wheel===-1){
   const pos=world.helms.get(p.id)?.deck
   if(!pos||!inReach(pos,crewDeck(s.hull).posts.find(o=>o.job==='wheel')))return world.msg('Walk to the wheel first.','',p.id)
@@ -48,7 +48,7 @@ export function wheel(world,p){
   return q?give(world,s,q):world.msg('Nobody else is aboard to take her','',p.id)
  }
  const q=world.active.get(at)
- if(!q||!aboard(q)||world.helms.get(at)?.paused)return give(world,s,p)
+ if(!q||!canTakeHelm(q)||world.helms.get(at)?.paused)return give(world,s,p)
  if(s.asked===p.id)return
  s.asked=p.id
  world.msg(p.name+' asks for the helm','bell',q.id);world.msg('You ask '+q.name+' for the helm','',p.id)
@@ -72,6 +72,7 @@ function enlist(world,p,lead){
  const out=own.active
  if(!unsold(p))pullUp(world,own,nearest(world,lead.travel||s))
  if(out&&!own.active)no(own.name+' is moored at '+(portOf(world,own.port)?.name||'the nearest pier'))
+ if(waiting(p))p.first.visit=true
  Object.assign(p,{own,ship:s,mate:lead.id})
  tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
  return true
@@ -137,13 +138,35 @@ export function signOff(world,p){
  if(p.travel)pullUp(world,own,nearest(world,p.travel))
  else if(!s.active||!layBy(world,own,s))pullUp(world,own,s.active?nearest(world,s):portOf(world,s.port)||nearest(world,s))
 }
+// Before the auction a visitor has no boat and may not even have the
+// fare back. Joining a friend should never cost them their first voyage.
+function backToPier(world,p){
+ const q=p.travel,s=p.ship,now=world.w.time
+ if(!waiting(p)||!p.first.visit||p.hp<=0||p.down||p.flight||p.soar||p.doing||p.race||p.resting||p.justice?.level||s.bill||p.own?.bill)return
+ if(s.board||s.hitAt&&now-s.hitAt<20||q&&roadThreat(world.w,q))return world.msg('Not in the middle of a fight','',p.id)
+ if(q&&(q.ride||q.deck||q.swim||q.row||q.fall||q.rung))return world.msg('Step ashore first.','',p.id)
+ delete p.first.visit
+ leaveAngling(world,p)
+ delete p.yardFrom
+ if(p.mate)signOff(world,p)
+ if(p.district==='west'&&p.travel)return
+ pullUp(world,p.ship,portOf(world,'west'))
+ p.travel=null;p.atYard=false
+ world.action(p,{type:'expedition',op:'land'})
+}
 export function mateAction(world,p,a){
+ if(a.op==='osric')return backToPier(world,p)
  if(a.op==='join')return signOn(world,p,a)
  if(a.op==='aboard')return climbAboard(world,p,a)
  if(a.op!=='leave'||!p.mate)return
  if(p.ship.board)return world.msg('Not in the middle of a fight','',p.id)
  const s=p.ship,lead=world.active.get(p.mate)
  signOff(world,p)
+ if(waiting(p)){
+  world.msg('You left the crew. Daybreak is still at West Reach.'+(p.district!=='west'?' Open the menu to return to Osric Grey.':''),'',p.id)
+  if(lead)world.msg(p.name+' left the crew','',lead.id)
+  return
+ }
  world.msg('You have your own ship again  ·  '+p.ship.name,'canvas',p.id)
  if(lead)world.msg(p.name+' has gone back to their own ship','',lead.id)
 }

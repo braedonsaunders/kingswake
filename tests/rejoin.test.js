@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {whereabouts} from '../shared/crewmates.js'
+import {whereabouts,crewDistance} from '../shared/crewmates.js'
 const pair=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
  a.first={s:3};b.first={s:3}
@@ -10,6 +10,16 @@ const pair=()=>{
  return {world,a,b,said,sail,land,port,join:(p,o)=>{world.rejoined?.clear();said.length=0;world.action(p,{type:'rejoin',id:o.id});return said.find(m=>m.type==='rejoin')}}
 }
 const gap=(a,b)=>{const p=whereabouts(a),q=whereabouts(b);return Math.hypot(p.x-q.x,p.z-q.z)}
+test('friend labels agree at sea, in the saddle and above the ship',()=>{
+ const a={ship:{x:100,z:0,active:true}},b={ship:{x:343,z:39,active:true}}
+ assert.equal(Math.round(crewDistance(a,b)),246)
+ assert.equal(crewDistance(b,a),crewDistance(a,b))
+ b.travel={ride:5,x:103,z:4,y:12}
+ assert.equal(crewDistance(b,a),13)
+ b.air={x:100,z:0,y:70}
+ assert.equal(crewDistance(a,b),70)
+ assert.equal(crewDistance(b,a),70)
+})
 test('a friend forty kilometres off can be joined on foot',()=>{
  const {a,b,land,join}=pair();land(a,'west');land(b,'bell')
  assert.ok(gap(a,b)>40000)
@@ -35,4 +45,13 @@ test('nobody can run from a fight this way, or carry freight',()=>{
  b.ship.bill=null;assert.equal(join(b,a).where,'foot')
  world.action(b,{type:'rejoin',id:a.id});assert.ok(!b.dead)
  world.action(b,{type:'rejoin',id:999});world.action(b,{type:'rejoin',id:b.id});world.action(b,{type:'rejoin'})
+})
+test('a visitor on foot can get back for the auction after their friend goes offline',()=>{
+ const {world,a,b,land,join}=pair()
+ land(a,'bell');land(b,'west');b.first={s:0,page:'button'}
+ join(b,a);world.remove(a)
+ assert.equal(b.district,'bell')
+ world.action(b,{type:'mate',op:'osric'})
+ assert.equal(b.district,'west')
+ assert.deepEqual(b.first,{s:0,page:'button'})
 })

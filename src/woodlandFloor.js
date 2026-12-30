@@ -52,7 +52,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
-  tint.assign(tone.mul(dye,spray.w.lessThan(0).select(1.14,spray.w),drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
+  tint.assign(tone.mul(dye,spray.w.lessThan(0).select(.96,spray.w),drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
   const trampled=float(0).toVar()
   If(rank.and(distance(eye.xz,stem.xz).lessThan(10)),()=>{
    trampled.assign(clock.swath.sample(stem.xz))
@@ -120,13 +120,13 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    // Heath and juniper grow as cushions: petals leaning out around a middle.
    const cushion=k.greaterThan(20.5).and(k.lessThan(24.5)).or(k.equal(10)).toVar()
    If(cushion,()=>{
-    const a=petal.mul(1.2566).toVar()
+    const a=petal.mul(1.2566).add(driftSeed.mul(.73)).toVar()
     const mid=step(4.5,petal).toVar()
     const u=coords.x.sub(.5).toVar()
     const away_=vec2(cosNode(a),sinNode(a)).mul(sub(1,mid)).toVar()
     axis.assign(vec2(sinNode(a).negate(),cosNode(a)))
-    const reach=driftSeed.mul(.54).add(.5)
-    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(mix(reach,.84,mid)),axis.y.mul(u).mul(.69)))
+    const reach=driftSeed.mul(.77).add(.32)
+    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(mix(reach,own.mul(.44).add(.66),mid)),axis.y.mul(u).mul(.69)))
     shift.assign(away_.mul(reach,mul(.22,position.y).add(.1)))
    }).Else(()=>{
     If(petal.greaterThan(sides.sub(.5)),()=>{
@@ -250,7 +250,11 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const size=grain.greaterThan(.5).select(vec2(384,512),vec2(2048,4096))
   const fx=tile.dFdx().mul(size),fy=tile.dFdy().mul(size)
   const x=fx.dot(fx),y=fy.dot(fy),footprint=x.min(y).max(x.max(y).div(64))
-  const a=scan.a.mul(footprint.max(1).log2().mul(.12).add(1))
+  // The outermost texels of a frond meet bare rock. Lose the square
+  // edge first, especially where two leaves cross in silhouette.
+  const rim=tile.mul(vec2(4,8)).fract().sub(.5).abs()
+  const margin=ramp(.415,.497,rim.x.max(rim.y)).mul(rock)
+  const a=scan.a.mul(margin.oneMinus(),footprint.max(1).log2().mul(.12).add(1))
   if(!hashed)return a.mul(ramp(12,43,d2.sqrt()).mul(.81).add(1))
   const chance=screenCoordinate.dot(vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
   const mip=ramp(.4,1.9,x.max(y).max(1).log2().mul(.5))
@@ -259,7 +263,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  // Scattered skylight reaches the shaded leaves above pale granite.
  const finish=({reflectedLight})=>{
   reflectedLight.indirectDiffuse.mulAssign(vec3(1.46,1.18,.72).mul(rock).add(1))
-  reflectedLight.directDiffuse.mulAssign(rock.mul(-.32).add(1))
+  reflectedLight.directDiffuse.mulAssign(rock.mul(-.44).add(1))
  }
  base.kw={key:hashed?'meadow':'herbs',order:from?6:end>60?4:3,place,colour,cut,finish,bump:({normal})=>mix(normal.mul(faceDirection),vec3(0,1,0),rock.mul(.77)).normalize()}
  snowOn(base,true)
@@ -544,13 +548,15 @@ function lilies(bloom){
  const g=new T.BufferGeometry(),position=[],color=[],coords=[],index=[]
  const rnd=streetRandom(bloom?90210:451)
  for(let k=0;k<6;k++){
-  const a=k*2.399+rnd(),r=k?.2+.13*k:.02,x=cos(a)*r,z=sin(a)*r,s=.106+.08*rnd(),turn=rnd()*6.28,at=position.length/3,red=rnd()<.18
-  const c=red?[.124,.078,.049]:[.061+.04*rnd(),.131+.039*rnd(),.057]
+  // New pads open close to the flower. Older ones spread further,
+  // with a curled lip and a deep notch where the stalk joins.
+  const a=k*2.399+rnd(),r=k?.14+.097*k:.02,x=cos(a)*r,z=sin(a)*r,s=.071+.015*k+.047*rnd(),turn=a+Math.PI+(rnd()-.5)*2,at=position.length/3
+  const c=k&&k<3?[.132,.094,.046]:[.052+.065*rnd(),.101+.079*rnd(),.039+.018*rnd()]
   position.push(x,.009+.001*k,z);coords.push(.5,.5);color.push(c[0]*.73,c[1]*.72,c[2]*.76)
   for(let j=0;j<=17;j++){
-   const b=turn+.12+j/17*6.04,u=cos(b),v=sin(b),light=1+.17*cos(3*b)+.07*sin(8*b)
-   const width=s*(1-.07*cos(b-turn)+.027*sin(b*5))
-   position.push(x+u*width,.016+.001*k+.006*sin(3*b),z+v*width)
+   const b=turn+.21+j/17*5.86,u=cos(b),v=sin(b),light=1+.19*cos(3*b)+.08*sin(8*b)
+   const width=s*(1-.16*cos(b-turn)+.044*sin(b*5)-.23*(j===0||j===17))
+   position.push(x+u*width,.016+.001*k+.008*sin(3*b)+.014*max(0,cos(b-turn)),z+v*width)
    coords.push(.5+u*.47,.5+v*.47)
    color.push(c[0]*light,c[1]*light,c[2]*light)
    if(j)index.push(at,at+j+1,at+j)

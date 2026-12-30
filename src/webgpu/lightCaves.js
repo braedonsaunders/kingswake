@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,vec2,vec3,vec4,float,uniform,uniformArray,varying,uv,positionGeometry,positionWorld,positionView,normalGeometry,
- normalViewGeometry,mix,max,smoothstep} from 'three/tsl'
+ normalViewGeometry,diffuseColor,mix,max,smoothstep} from 'three/tsl'
 import {lampScene} from './lightLamps.js'
 import {mineRock} from './mineRock.js'
 
@@ -50,6 +50,26 @@ function eachLight({lamps,lampCols},fn){
   If(lamp.w.greaterThan(0),()=>{fn(lamp,lampCols.element(i))})
  })
 }
+// The cave lamps live in the rock material. Share their actual positions
+// and switches with the fittings, including the lantern in the player's hand.
+export function lightFittings(c,rock,...groups){
+ const u=rock.uniforms
+ const light={key:'mine fittings '+rock.id,shared:true,finish({reflectedLight,at,normal}){
+  const p=at.sub(vec3(c.x,c.y,c.z)),glow=vec3(0).toVar()
+  function lamp(d,tint,strength){
+   const r=d.dot(d).add(.15)
+   const face=normal.dot(d).div(r.sqrt()).mul(.64).add(.36).max(.085)
+   glow.addAssign(tint.mul(face,strength).div(r.mul(.29).add(1.7)))
+  }
+  lamp(u.eye.add(u.eyeOff).sub(p),vec3(1,.71,.46),u.torch)
+  eachLight(u,(l,col)=>lamp(l.xyz.sub(p),col,l.w))
+  reflectedLight.indirectDiffuse.addAssign(diffuseColor.rgb.mul(glow))
+ }}
+ for(const group of groups)group?.traverse(o=>{
+  const m=o.material
+  if(m?.isMeshStandardMaterial&&!m.kw)m.kw=light
+ })
+}
 export function cavePool(p,lamps,cols){
  const centre=uniform(new T.Vector3(p.x,p.y,p.z).multiplyScalar(100).round().multiplyScalar(.01))
  return material('Cave pool',lights(lamps,cols),u=>{
@@ -83,12 +103,21 @@ export function cavePool(p,lamps,cols){
 // Use the same cliff scan and fractured grain as the player's cuttings.
 // These workings are in bedrock even where the turf overhead is thin.
 // The lanterns, skylights and pools all use the cave's own coordinates.
-function cavern(u,local,mined){
+function cavern(u,local,mined,lake){
  const {eye,eyeOff,torch,day,time,exterior,poolY,mouths,skySpot:spot}=u
  const p=positionGeometry,land=normalGeometry.normalize().toVar(),V=eye.sub(p).normalize()
  const N=vec3(land).toVar()
  const depth=p.y.negate().add(6).max(4)
- const base=mined(vec3(0),N,p,land,vec2(depth,0),vec4(0)).toVar()
+ // Across a lake the small cliff scan would repeat along a whole
+ // wall. Bend its bedding and lose the fine grain in the distance.
+ const grid=lake?p.add(p.yzx.mul(.29).add(p.zxy.mul(.18)).sin().mul(.63)):p
+ const base=mined(vec3(0),N,grid,land,vec2(depth,0),vec4(0)).toVar()
+ if(lake){
+  const far=smoothstep(14,55,eye.sub(p).length())
+  const bed=p.y.mul(.76).add(grid.x.mul(.32),grid.z.mul(.2)).sin()
+  base.assign(mix(base,vec3(.105,.098,.09).mul(bed.mul(.14).add(1)),far.mul(.64)))
+  N.assign(mix(N,land,far.mul(.66)).normalize())
+ }
  // Water lies in shallow hollows and climbs the foot of the wall at a pool.
  const floor=smoothstep(.67,.94,land.y).mul(exterior.oneMinus())
  const patch=p.x.mul(1.6).add(p.z.mul(.75)).sin().add(p.z.mul(2.3).sin(),base.r.mul(5)).toVar()
@@ -114,7 +143,8 @@ function cavern(u,local,mined){
  const allow=ext.select(smoothstep(.42,.76,land.y),max(island,smoothstep(.45,.78,land.y).mul(smoothstep(.35,.82,reach))))
  const moss=allow.mul(smoothstep(.75,1.9,patch))
  base.assign(mix(base,base.mul(vec3(.52,.89,.34)),moss.mul(.85)))
- const gloss=wet.mul(.072).add(.0025)
+ if(lake)base.mulAssign(mix(vec3(1),vec3(.32,.89,.23),island.mul(smoothstep(-.1,1.5,patch))))
+ const gloss=wet.mul(lake?.125:.072).add(.0025)
  const power=mix(22,66,wet)
  const spec=L=>N.dot(L.add(V).normalize()).max(0).pow(power).mul(gloss)
  function point(d){
@@ -139,17 +169,25 @@ function cavern(u,local,mined){
  const flick=time.mul(11.3).sin().mul(.04).add(1,time.mul(26.7).sin().mul(.025))
  if(local)col.addAssign(base.mul(local.probes.sample(positionWorld,N),.45))
  const carried=local?local.shadows.carried(positionWorld,N):1
- col.addAssign(point(eye.add(eyeOff).sub(p)).mul(vec3(1,.71,.46),torch,flick,carried))
+ const flame=lake?vec3(.78,.36,.12):vec3(1,.71,.46)
+ col.addAssign(point(eye.add(eyeOff).sub(p)).mul(flame,torch,flick,carried))
  eachLight(u,(lamp,tint)=>{
-  col.addAssign(point(lamp.xyz.sub(p)).mul(tint,lamp.w,tint.r.greaterThan(.8).select(flick,1)))
+  const warm=tint.r.greaterThan(.8)
+  col.addAssign(point(lamp.xyz.sub(p)).mul(lake?warm.select(flame,tint):tint,lamp.w,warm.select(flick,1)))
  })
+ // Above the water the lantern cannot throw a hard shadow all the
+ // way across the lake bed. Keep the shallows and the diving view.
+ if(lake){
+  const below=smoothstep(0,1.15,poolY.sub(p.y)).mul(smoothstep(0,.5,eye.y.sub(poolY)))
+  col.assign(mix(col,vec3(.002,.005,.009),below))
+ }
  const fog=eye.sub(p).length().mul(ext.select(-.0012,-.016)).exp().oneMinus().mul(top.mul(.9).oneMinus())
  const mist=mix(vec3(.006,.011,.02),vec3(.06,.095,.14).mul(sky),lit.mul(.55))
  return vec4(mix(col,mist,fog),1)
 }
 
-export function caveStone(lamps,cols,mouths,poolY,exterior){
+export function caveStone(lamps,cols,mouths,poolY,exterior,lake){
  const {mined}=mineRock(null,lamps).kw
  return material('Gneiss',{...lights(lamps,cols),mouths:uniformArray(mouths,'vec4'),poolY:uniform(poolY),exterior:uniform(exterior?1:0),
-  eyeOff:uniform(new T.Vector3(.26,-.24,-.06)),torch:uniform(0)},(u,local)=>cavern(u,local,mined))
+  eyeOff:uniform(new T.Vector3(.26,-.24,-.06)),torch:uniform(0)},(u,local)=>cavern(u,local,mined,lake))
 }

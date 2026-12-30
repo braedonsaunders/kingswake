@@ -2,7 +2,7 @@ import {warmLayout} from './webgpu/warmLayout.js'
 import * as T from 'three'
 import {transcoder} from './surfaces.js'
 import {asset} from './asset.js'
-import {enqueue,PRI} from './streamQueue.js'
+import {bump,enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {burning} from './flames.js'
 // The car, the carts and the floatplane as they were built. The models are made
@@ -26,7 +26,13 @@ export const fits={
 }
 const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
 let gpu,reader
-export const bringRides=renderer=>{gpu=renderer}
+export function bringRides(renderer,mail=false){
+ gpu=renderer
+ if(mail){
+  level('plane',2)
+  bump('ride:plane:2',PRI.FIRST)
+ }
+}
 const loader=()=>reader??=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]).then(([{GLTFLoader},{MeshoptDecoder}])=>(()=>{const m=new T.LoadingManager();m.setURLModifier(asset);return new GLTFLoader(m).setKTX2Loader(transcoder(gpu)).setMeshoptDecoder(MeshoptDecoder)})())
 // The shafts belong to the front axle and turn with it. They are the pieces of
 // the body that lie wholly ahead of a line.
@@ -73,7 +79,8 @@ async function open(kind,i){
 // near enough to need it, and the next best stands in for it meanwhile.
 function level(kind,i){
  const key=kind+i;let s=shelves.get(key)
- if(!s){s={scene:null};shelves.set(key,s);if(gpu)open(kind,i).then(o=>s.scene=o,e=>console.warn('No '+kind,e.message))}
+ if(!s&&!gpu)return null
+ if(!s){s={scene:null};shelves.set(key,s);open(kind,i).then(o=>s.scene=o,e=>console.warn('No '+kind,e.message))}
  return s.scene
 }
 const ready=(kind,i)=>shelves.get(kind+i)?.scene
@@ -178,7 +185,20 @@ export function dressHorse(animal,ridden){
    return true
   }
  })
- return d=>{let changed=false;for(const show of pieces)if(show(d))changed=true;return changed}
+ // A nearby rider can be on screen long before the town has finished
+ // loading. Bring the horse and the first set of tack up with them.
+ let close=false
+ return d=>{
+  if(!close&&d<20){
+   close=true
+   bump('beast:horse',PRI.FIRST)
+   bump('ride:bridle:2',PRI.FIRST)
+   bump(ridden?'ride:saddle:2':'ride:harness:2',PRI.FIRST)
+  }
+  let changed=false
+  for(const show of pieces)if(show(d))changed=true
+  return changed
+ }
 }
 // Glass stays bright even when the camera is inside the halo. All lenses
 // on one vehicle share a draw. They never enter either sun shadow pass.

@@ -11,7 +11,7 @@ import {place,outlawOps} from './combat.js'
 import {checkMorale} from './outlaws.js'
 import {reward,prize} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
-import {unsold} from '../shared/firstLight.js'
+import {unsold,waiting} from '../shared/firstLight.js'
 
 for(const c of coves)byRoad.set(c.id,c)
 const mouthCamp=hideouts.find(c=>c.kind==='mouth')
@@ -178,7 +178,7 @@ export function tickCoves(world){
  // A harbour notice names one captain and marks the way to the nearest unvisited cove.
  for(const p of people){
   const q=coast(p)
-  if(unsold(p)||p.lastNotice>w.time||!atlas.ports.some(o=>range(q,o)<175))continue
+  if(waiting(p)||p.lastNotice>w.time||!atlas.ports.some(o=>range(q,o)<175))continue
   const c=nearest(q,coves.filter(o=>!p.havens?.[o.id]))
   if(!c)continue
   ;(p.havens??={})[c.id]=true;p.lastNotice=w.time+day

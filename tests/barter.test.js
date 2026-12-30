@@ -2,6 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {barterView} from '../server/barter.js'
+import {bundleSummary} from '../shared/barter.js'
+
+test('the trade receipt counts single rations and crowns',()=>{
+ assert.equal(bundleSummary({food:1,gold:1}),'1 ration, 1 crown')
+ assert.equal(bundleSummary({wood:2,food:2,gold:3}),'2 timber, 2 rations, 3 crowns')
+})
 
 function setup(){
  const events=[]

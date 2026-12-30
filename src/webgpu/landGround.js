@@ -5,7 +5,7 @@ import {MeshStandardMaterial} from 'three/webgpu'
 import {cuts,cutDirs} from '../caves/cut.js'
 import {skyLight} from './waterSky.js'
 import {runoff} from './lakeRock.js'
-import {cloudBand,cloudShade,sunDir} from './lightField.js'
+import {cloudBand,cloudShade,radiance,sunDir} from './lightField.js'
 import {exposure,meadow} from '../seasonView.js'
 import {roadAt} from '../roads.js'
 import {soilStart,earthMaps,period} from '../earth.js'
@@ -59,7 +59,9 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  // parts of a joint are still visible there after the ice has passed.
  const back=smoothstep(.39,.84,landN.y).toVar()
  const cut=mix(1,smoothstep(.39,.71,vein.r.mul(.55).add(cloud.r.mul(.45))),back).toVar()
- const gap=max(line(left,.038).mul(open),line(right,.049).mul(open.oneMinus().add(.25).min(1))).mul(cut).toVar()
+ // The shorter splits peter out against the long fault.
+ const branch=open.mul(mix(1,smoothstep(.28,2.35,right.abs().add(chip.mul(5))),back)).toVar()
+ const gap=max(line(left,.038).mul(branch),line(right,.049).mul(open.oneMinus().add(.25).min(1))).mul(cut).toVar()
  const lip=line(sheet.sub(.134),.089).mul(peel,cloud.r,shade.oneMinus()).toVar()
  // At an overhang the underside opens just below the surveyed bed.
  const wall=smoothstep(.36,.76,landN.y).oneMinus().mul(smoothstep(2,3.5,h)).toVar()
@@ -70,15 +72,15 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const under=max(recess,line(sheet.add(.097),.105).mul(peel,shade)).toVar()
  const split=max(seam,gap).toVar()
  const tilt=axis[0].mul(lip.mul(.48).sub(seam.mul(.32),under.mul(.46))).toVar()
- tilt.subAssign(axis[1].mul(line(left,.125),open,left.sign(),.44).add(axis[2].mul(line(right,.145),right.sign(),.33,open.oneMinus())).mul(cut))
+ tilt.subAssign(axis[1].mul(line(left,.125),branch,left.sign(),.44).add(axis[2].mul(line(right,.145),right.sign(),.33,open.oneMinus())).mul(cut))
  // Only broken ends beneath a step and pockets at the foot collect rubble.
  const foot=smoothstep(.49,1.46,h.add(vein.r.sub(.5).mul(1.36))).oneMinus()
  const broken=max(foot,line(sheet.add(.34),.32).mul(peel)).mul(smoothstep(.31,.61,cloud.r.mul(.58).add(mid.g.mul(.42))),smoothstep(75,250,range).oneMinus()).toVar()
  If(broken.greaterThan(.02),()=>{
-  const d=wrap(left,planes[1].spacing/4).add(chip.mul(1.34)).toVar()
-  const e=wrap(right,planes[2].spacing/11).add(vein.g.mul(.24)).toVar()
+  const d=wrap(left,planes[1].spacing/4).add(chip.mul(.38)).toVar()
+  const e=wrap(right,planes[2].spacing/11).add(vein.g.mul(.13)).toVar()
   const end=wrap(left,planes[1].spacing/15).add(cloud.g.mul(.16))
-  const flake=line(e,.036).mul(smoothstep(.24,.65,grain.r)).max(line(d,.043)).max(line(end,.023).mul(smoothstep(.57,.8,vein.g))).mul(broken)
+  const flake=line(e,.021).mul(smoothstep(.24,.65,grain.r)).max(line(d,.024)).max(line(end,.016).mul(smoothstep(.57,.8,vein.g))).mul(broken)
   split.assign(split.max(flake))
   tilt.subAssign(axis[1].mul(d.sign(),line(d,.18),broken,.76).add(axis[2].mul(e.sign(),line(e,.13),broken,.58)))
  })
@@ -98,9 +100,13 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  rock.assign(mix(rock,vec3(.318,.196,.136),smoothstep(.6,.745,iron)))
  rock.assign(mix(rock,mix(vec3(.476,.45,.41),vec3(.615,.506,.423),smoothstep(.37,.69,iron)),polish))
  const cap=smoothstep(.55,.76,mass.g.mul(.31).add(mass.r.mul(.36),cloud.r.mul(.2),grain.g.mul(.13)))
- const dry=smoothstep(.76,1.7,h.add(chip.mul(4),vein.r.sub(.5).mul(.48))).toVar()
+ // A few open backs are scrubbed pale. Between them, umber shelves
+ // and pockets of damp moss run down to the high-water mark.
+ const dry=smoothstep(.56,1.98,h.add(chip.mul(4),vein.r.sub(.5).mul(1.26),cloud.r.sub(.5).mul(1.93))).toVar()
+ const scrub=smoothstep(.42,.68,scour.mul(.26).add(broad.g.mul(.37),vein.r.mul(.37))).mul(sub(1,shadeBelow??0)).toVar()
+ const ledge=mix(vec3(.147,.115,.091),vec3(.468,.426,.381),scrub)
  rock.assign(mix(rock,vec3(.122,.117,.091),cap.mul(back,dry,.67)))
- rock.assign(mix(rock,vec3(.559,.504,.448),dry.oneMinus().mul(.55)))
+ rock.assign(mix(rock,ledge,dry.oneMinus().mul(.84)))
  rock.mulAssign(mix(.76,1.05,smoothstep(-.98,-.46,fold)).mul(add(.44,grain.b.mul(.39),grain.a.mul(.18),vein.a.mul(.29),cloud.g.mul(.29))))
  rock.mulAssign(mix(1,ice.a.mul(.39).add(.805),back))
  const run=sample(vec3(.68,0,.74),vec3(-.74,.129,.68),.095)
@@ -108,21 +114,38 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const rain=smoothstep(.51,.736,run.g.mul(.52).add(run.r.mul(.36),grain.g.mul(.12),below.mul(.13)))
  rock.mulAssign(sub(1,rain.mul(.76,dry,max(below,smoothstep(.29,.74,cloud.r)),back.mul(-.76).add(1))).mul(sub(1,below.mul(.61))))
  const lace=smoothstep(.59,.74,grain.g.mul(.19).add(vein.r.mul(.33),cloud.g.mul(.33),mass.g.mul(.15))).mul(dry)
- rock.assign(mix(rock,mix(vec3(.24,.233,.169),vec3(.56,.218,.039),smoothstep(.51,.69,broad.g)),lace))
+ rock.assign(mix(rock,mix(vec3(.24,.233,.169),vec3(.386,.223,.116),smoothstep(.51,.73,broad.g)),lace))
  const quartz=distance(vec3(.55,-.48,.89),15.6,1.2).add(chip.mul(.81),cloud.r.mul(.147))
  const thin=quartz.div(mix(.46,1.77,smoothstep(.24,.75,vein.r)))
  rock.addAssign(vec3(.38,.35,.32).mul(line(thin,.029),smoothstep(.472,.673,cloud.r.mul(.59).add(vein.r.mul(.26),grain.r.mul(.15)))))
+ // Where the two sides of a long joint have weathered unevenly,
+ // project the shadow of the higher side along the plane of the rock.
+ const rise=mix(-1,1,step(.5,v.mul(.618034).fract()))
+ const edge=right.mul(rise).toVar(),across=axis[2].mul(rise)
+ // The raised edge wears away first at a crossing.
+ const intact=smoothstep(.18,1.62,left.abs().add(chip.mul(5))).mul(back,smoothstep(.06,.77,h))
+ const relief=smoothstep(.29,.63,mass.r.mul(.39).add(vein.r.mul(.25),cloud.r.mul(.36))).mul(intact).toVar()
+ const sun=sunDir.dot(landN).toVar()
+ const reach=sunDir.sub(landN.mul(sun)).dot(across).max(0).mul(.26,relief).div(sun.max(.22)).min(.82)
+ const blur=width.add(.037)
+ const cast=smoothstep(blur.negate(),blur,edge.add(reach)).sub(smoothstep(blur.negate(),blur,edge)).mul(smoothstep(.04,.26,sun),smoothstep(.36,1.63,radiance.g))
+ const notch=line(edge.add(.073),.135).mul(relief)
+ split.assign(split.max(line(edge,.052).mul(relief)))
+ tilt.subAssign(across.mul(notch,.8))
+ rock.mulAssign(sub(1,max(cast.mul(.63),notch.mul(.44))))
  rock.mulAssign(add(1,lip.mul(.33),max(split.mul(.87),under.mul(.72)).negate()))
  // Only the recessed side holds soil and needles after a rain.
- const hollow=max(line(sheet.add(.085),.171).mul(peel),max(line(left,.153),line(right,.129)).mul(open,cut)).toVar()
+ const hollow=max(line(sheet.add(.085),.171).mul(peel),max(line(left,.153).mul(branch),line(right,.129).mul(open)).mul(cut)).toVar()
  const mat=hollow.mul(dry,smoothstep(.36,.67,grain.r.mul(.63).add(grain.g.mul(.37))),smoothstep(.18,.78,landN.y))
  rock.assign(mix(rock,mix(vec3(.122,.065,.024),vec3(.066,.096,.029),mid.g),mat))
  if(shadeBelow){
   // Carry tongues of moss out from the first trees, leaving the
   // high polished ridges between them bare right up to the roots.
-  const roots=shadeBelow.mul(.37).add(scour.oneMinus().mul(.26),cloud.r.mul(.39),grain.r.mul(.13),hollow.mul(.11))
-  const moss=smoothstep(.45,.64,roots).mul(back,dry)
-  rock.assign(mix(rock,mix(vec3(.071,.069,.031),vec3(.235,.248,.095),mid.g),moss))
+  const roots=shadeBelow.mul(.37).add(scour.oneMinus().mul(.26),cloud.r.mul(.39),grain.r.mul(.13),hollow.mul(.11),grain.g.sub(.5).mul(.095))
+  const fringe=smoothstep(.21,.61,h).mul(smoothstep(.12,.61,shadeBelow))
+  const moss=smoothstep(.45,.64,roots).mul(back,max(dry,fringe))
+  const tuft=mix(vec3(.071,.069,.031),vec3(.235,.248,.095),mid.g).mul(grain.b.mul(.61).add(.695))
+  rock.assign(mix(rock,tuft,moss))
  }
  tilt.addAssign(grain.rgb.sub(.5).mul(.29).add(cloud.rgb.sub(.5).mul(.26)))
  soilN.assign(mix(soilN,tilt.sub(landN.mul(tilt.dot(landN))),weight))
@@ -132,10 +155,9 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
 // One high-water mark crosses the face, the projecting beds and the
 // blocks that have fallen into the shallows.
 function waterMark(at,normal,mid,needles){
- const height=at.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06),mid.r.sub(.5).mul(.29)).toVar()
- const stain=smoothstep(.4,.6,height).oneMinus()
- const rim=smoothstep(.045,.23,height.sub(.75).abs()).oneMinus()
- return runoff(at,normal,mid,needles,stain.mul(-.92).add(rim.mul(.075)))
+ const height=at.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06),mid.r.sub(.5).mul(.55)).toVar()
+ const stain=smoothstep(.36,.63,height).oneMinus()
+ return runoff(at,normal,mid,needles,stain.mul(-.92))
 }
 
 // The indirect draw batches ledges and loose stones by material identity.
@@ -257,7 +279,11 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
   const cart=cartTrack.toVar()
-  const way=smoothstep(.16,.8,cart.x.add(mul(.42,mid.r.sub(.5))).add(mul(.3,needles.r.sub(.5)))).mul(uncut).toVar()
+  // Wear back the shoulders in patches. Both ends of the blend
+  // stay fixed so no gravel leaks into an untouched clearing.
+  const wear=mid.r.sub(.5).mul(.94).add(needles.r.sub(.5).mul(.56),mid.g.sub(.5).mul(.46))
+  const fringe=cart.x.mul(cart.x.oneMinus(),3.6)
+  const way=smoothstep(.045,.94,cart.x.add(wear.mul(fringe))).mul(uncut).toVar()
   const type=cart.y.mul(255).sub(127).toVar()
   const gravel=type.greaterThan(0).toVar()
   const off=sub(5,abs(type).div(25.4)).toVar()
@@ -267,8 +293,9 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const crown=float(0).toVar()
   If(way.greaterThan(.01),()=>{
    const worked=smoothstep(.3,.7,mid.b.mul(.5).add(broad.g.mul(.5))).toVar()
-   rut.assign(sub(1,smoothstep(.1,.36,abs(off.sub(.79).add(mul(.14,needles.g.sub(.5)))))).mul(way).mul(mix(.5,1,worked)))
-   crown.assign(sub(1,smoothstep(.2,.62,off.add(mul(.5,needles.r.sub(.5))))).mul(step(off,.98)).mul(smoothstep(.36,.6,broad.r.mul(.55).add(mid.g.mul(.45)).add(.12))).mul(way))
+   const wheel=off.add(mid.g.sub(.5).mul(.32),needles.g.sub(.5).mul(.21)).toVar()
+   rut.assign(sub(1,smoothstep(.085,.42,abs(wheel.sub(.79)))).mul(way,mix(.22,.91,worked)))
+   crown.assign(sub(1,smoothstep(.09,.65,wheel)).mul(smoothstep(.35,.68,broad.r.mul(.35).add(mid.g.mul(.48),needles.r.mul(.17)))).mul(way))
    If(gravel,()=>{
     crown.assign(0)
     rut.mulAssign(.33)

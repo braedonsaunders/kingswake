@@ -1,3 +1,4 @@
+import {schoolPath,honeyPath} from './settle/reedPath.js'
 import {rounds,callsAt,stay,fare,shipOf} from './steamers.js'
 import {district} from './streets.js'
 import {worth} from './transport.js'
@@ -74,6 +75,14 @@ export function ponyReturn(r,chart,q){
  if(r.step>=4&&near(r.hives))return 'The beekeeper'
  const gate=schoolGate(chart)
  if(near(gate)&&Math.abs(q.y-gate.y)<3)return 'The groom'
+}
+// Offer only the next halt still ahead. Nobody has to visit either of them.
+export function wayside(r,q){
+ const stops=r?.step===2?schoolPath:r?.step===3?honeyPath:null
+ if(!stops||!q||q.deck)return
+ const b=destination(r),dist=a=>Math.hypot(a.x-b.x,a.z-b.z)
+ const left=dist(q)
+ return stops.find(a=>dist(a)+40<left&&Math.hypot(q.x-a.x,q.z-a.z)<6500)
 }
 const minutes=seconds=>Math.max(1,Math.ceil(seconds/60))+' min'
 const leg=(a,b)=>(Math.hypot(a.x-b.x,a.z-b.z)/1000).toFixed(1)+' km'

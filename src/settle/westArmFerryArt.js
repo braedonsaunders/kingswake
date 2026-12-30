@@ -4,6 +4,7 @@
 // Ferrymaster's stone-base toll office, layered waterfront gravel/rut yard apron,
 // animated wake foam, evening lanterns (soft native burning halos), and throng folk.
 import * as T from 'three'
+import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
  FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,FERRY_DECK_Y,
@@ -305,19 +306,19 @@ function sharedFerryYardMaterial(){
   // Twin curved wagon wheel tracks sweeping from the freight store & tea-shed straight onto the slipway!
   ctx.lineCap='round';ctx.lineJoin='round'
   for(const off of [-.78,.78]){
-   ctx.strokeStyle='rgba(64,52,40,0.52)'
+   ctx.strokeStyle='rgba(64,52,40,0.32)'
    ctx.lineWidth=11
    ctx.beginPath()
    ctx.moveTo(px(-22),py(-1+off))
    ctx.bezierCurveTo(px(-14),py(-1.2+off),px(-5),py(.2+off),px(6),py(off))
-   ctx.stroke()
+   wheelRut(ctx,off)
 
-   ctx.strokeStyle='rgba(54,44,34,0.38)'
+   ctx.strokeStyle='rgba(54,44,34,0.25)'
    ctx.lineWidth=8
    ctx.beginPath()
    ctx.moveTo(px(-11+off),py(10))
    ctx.bezierCurveTo(px(-6+off),py(6),px(-1),py(1.5+off),px(5.5),py(off))
-   ctx.stroke()
+   wheelRut(ctx,off)
   }
 
   // Coarse gravel & shore pebbles
@@ -327,11 +328,9 @@ function sharedFerryYardMaterial(){
    ctx.fillRect(x,y,r,r)
   }
  })
- _yardMat=new T.MeshStandardMaterial({
+ _yardMat=yardMaterial({
   name:'West Arm Ferry landing yard',
   map,
-  transparent:true,
-  alphaTest:.03,
   roughness:.94,
   metalness:.02,
   polygonOffset:true,
@@ -557,24 +556,24 @@ export function buildFerryTollOffice(kit,bldg,y){
 function makeHamletCompany(){
  const specs=[
   // Travellers & deckhands right on the West Bank landing & slipway apron
-  {id:'wf-wait-1',role:'goodwife',x:3.2,z:2.1,a:1.35,clip:'chat',prop:'handbasket',mode:'day'},
-  {id:'wf-wait-2',role:'merchant',x:4.4,z:1.5,a:-1.75,clip:'chat',mode:'day'},
-  {id:'wf-wait-3',role:'citizen',x:9.2,z:-1.9,a:1.55,clip:'gaze',mode:'all'},
+  {id:'wf-wait-1',role:'goodwife',x:3.2,z:2.1,a:1.35,clip:'idle',prop:'handbasket',mode:'day'},
+  {id:'wf-wait-2',role:'merchant',x:4.4,z:1.5,a:-1.75,clip:'tally',prop:'books',mode:'day'},
+  {id:'wf-wait-3',role:'citizen',x:9.2,z:-1.9,a:1.55,clip:'idle',mode:'all'},
   {id:'wf-deck-1',role:'docker',x:12.6,z:2.4,a:-.85,clip:'idle',prop:'bucket',mode:'all'},
   // Freight & tea-shed folk in the sunlit gravel turnaround yard
   {id:'wf-yard-1',role:'docker',x:-7.8,z:2.6,a:.45,clip:'bear',prop:'crate',mode:'day'},
-  {id:'wf-yard-2',role:'goodwife',x:-6.2,z:6.8,a:-1.25,clip:'chat',mode:'day'},
-  {id:'wf-yard-3',role:'citizen',x:-4.9,z:6.3,a:1.85,clip:'chat',mode:'day'},
-  {id:'wf-yard-4',role:'elder',x:-1.8,z:-5.2,a:.72,clip:'gaze',mode:'day'},
+  {id:'wf-yard-2',role:'goodwife',x:-6.2,z:6.8,a:-1.25,clip:'idle',prop:'handbasket',mode:'day'},
+  {id:'wf-yard-3',role:'citizen',x:-4.9,z:6.3,a:1.85,clip:'idle',mode:'day'},
+  {id:'wf-yard-4',role:'elder',x:-1.8,z:-5.2,a:.72,clip:'idle',mode:'day'},
   // Strollers walking between the tea-shed, toll office, and slipway!
   {id:'wf-walk-1',role:'citizen',loop:[[-10.5,3.4],[-2.2,2.2],[7.5,1.2],[-1.5,-3.6]],spd:.94,mode:'day'},
   {id:'wf-walk-2',role:'goodwife',loop:[[-7.4,8.6],[2.4,3.8],[1.2,-4.6],[-9.2,-3.2]],spd:.90,mode:'all'},
   {id:'wf-walk-3',role:'docker',loop:[[-12.0,-1.8],[-3.5,-1.5],[6.8,-1.2],[-4.2,3.4]],spd:.98,mode:'day'},
   // Two waiting travellers across the narrows on the East Bank landing!
-  {id:'wf-east-1',role:'citizen',x:119.5,z:1.8,a:-1.55,clip:'gaze',mode:'all'},
-  {id:'wf-east-2',role:'goodwife',x:120.4,z:2.9,a:-1.85,clip:'chat',prop:'handbasket',mode:'day'},
+  {id:'wf-east-1',role:'citizen',x:119.5,z:1.8,a:-1.55,clip:'idle',mode:'all'},
+  {id:'wf-east-2',role:'goodwife',x:120.4,z:2.9,a:-1.85,clip:'idle',prop:'handbasket',mode:'day'},
   // Evening lantern strollers outside the toll office & tea-shed
-  {id:'wf-eve-1',role:'citizen',x:-4.2,z:-4.8,a:1.15,clip:'chat',prop:'lantern',mode:'eve'}
+  {id:'wf-eve-1',role:'citizen',x:-4.2,z:-4.8,a:1.15,clip:'idle',prop:'lantern',mode:'eve'}
  ]
  return specs.map((sp,i)=>{
   const seed=8421+i*67
@@ -605,18 +604,7 @@ export function buildWestArmFerrySystem(kit){
  // -------------------------------------------------------------------------
  // A. LAYERED GRAVEL / WHEEL-RUT / CLOVER LANDING YARD APRON (West Bank)
  // -------------------------------------------------------------------------
- const baseY=ground(0,0)
- const apronGeo=new T.PlaneGeometry(38,48,20,24)
- apronGeo.rotateX(-PI/2)
- const pa=apronGeo.attributes.position
- for(let i=0;i<pa.count;i++){
-  const lx=pa.getX(i)-7.0 // covers lx in [-26, +12]
-  const lz=pa.getZ(i)     // covers lz in [-24, +24]
-  pa.setX(i,lx)
-  const gy=ground(lx,lz)
-  pa.setY(i,s.y+gy+.035)
- }
- apronGeo.computeVertexNormals()
+ const apronGeo=yardApron(ground,38,48,-7,0,s.y)
  const apron=new T.Mesh(apronGeo,sharedFerryYardMaterial())
  apron.receiveShadow=true
  freezeStatic(apron)
@@ -624,14 +612,13 @@ export function buildWestArmFerrySystem(kit){
  disposables.push(apronGeo)
 
  // Glossy rainwater puddle in the gravel turnaround rut (1 draw!)
- const pudGeo=new T.CircleGeometry(1.15,16)
- pudGeo.scale(1.45,.88,1);pudGeo.rotateX(-PI/2);pudGeo.rotateY(.18)
- pudGeo.translate(-3.4,s.y+ground(-3.4,1.6)+.048,1.6)
+ const pudGeo=yardPool(ground,-3.4,1.6,3,1.83,.18,s.y)
  const pudMat=new T.MeshStandardMaterial({
   name:'West Arm landing puddle',
-  color:0x3a4a56,roughness:.07,metalness:.24,transparent:true,opacity:.78
+  color:0x3a4a56,roughness:.07,metalness:.24,vertexColors:true,transparent:true,depthWrite:false,opacity:.68
  })
  const pudMesh=new T.Mesh(pudGeo,pudMat)
+ pudMesh.renderOrder=1
  pudMesh.receiveShadow=true
  freezeStatic(pudMesh)
  waterHost.add(pudMesh)

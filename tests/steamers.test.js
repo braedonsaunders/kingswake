@@ -278,3 +278,27 @@ test('After a robbery the captain takes every size of tow to the next landing ev
   }
  }
 })
+
+test('the two parcels have to change hands aboard the right steamer',()=>{
+ const g=deck(),{p,act,world}=g
+ g.board()
+ const d=p.travel.deck,id=d.id,ask=role=>act({type:'steam',op:'lunch',role})
+ const stand=(x,z)=>Object.assign(d,{x,z,y:Y1})
+ ask('aunt')
+ assert.ok(!p.line.lunch)
+ stand(3.7,-3.1);ask('aunt')
+ assert.ok(!p.line.lunch,'through the saloon wall')
+ stand(1.6,-3.1);ask('fiddler')
+ assert.ok(!p.line.lunch)
+ p.line.paid='philomena';ask('aunt')
+ assert.ok(!p.line.lunch)
+ p.line.paid=id;ask('aunt');ask('aunt');ask('fiddler')
+ assert.equal(p.line.lunch[id],1)
+ stand(.8,15.6);ask('fiddler')
+ assert.equal(p.line.lunch[id],2)
+ stand(1.6,-3.1);ask('aunt')
+ assert.equal(p.line.lunch[id],3)
+ assert.ok(p.fed>world.w.time&&p.food===100)
+ p.food=50;ask('aunt')
+ assert.equal(p.food,50)
+})

@@ -4,6 +4,7 @@ import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
 import {windAt} from '../shared/navy.js'
 import * as T from 'three'
 import {makeWildlife} from '../src/wildlife.js'
+import {trackInReach} from '../src/wildSigns.js'
 import {survey,tickHunt,leaveHunt,hitAnimal} from '../server/hunt.js'
 import {flight,flush,passage} from '../shared/flush.js'
 import {quarry} from '../shared/hunt.js'
@@ -18,6 +19,16 @@ import {siteCleared} from '../shared/sites.js'
 import {realmLand} from '../shared/lakeside.js'
 import banks from '../shared/pastures.js'
 import {makeBeast} from '../src/beasts.js'
+
+test('a walker can examine prints in the bush but not through a deck',()=>{
+ const deck={kind:'deck',x:0,y:1,z:0,done:true,r:0}
+ const q={x:0,y:1,z:0},t={x:2,y:.9,z:0}
+ assert.ok(!trackInReach([deck],q,t))
+ assert.ok(!trackInReach([deck],t,q))
+ assert.ok(trackInReach([{...deck,y:-8}],q,t))
+ assert.ok(trackInReach([],q,t))
+ assert.ok(!trackInReach([],{...q,y:-3},t))
+})
 const a=loadAtlas()
 test('all surveys still stand on the right side of the shoreline and clear of every street, yard and pier',()=>{
  assert.equal(Object.keys(creatures).length,26)

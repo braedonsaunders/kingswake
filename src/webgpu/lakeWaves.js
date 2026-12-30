@@ -70,7 +70,7 @@ export function swell(u){
 export function windWaves(u){
  const {sweep,wind,aloft}=inputs(u,'sweep wind aloft')
  const tile=address(u),n=u.spectrum.value.image.width
- function textureAt(p,facePoint,elevation,power,gust,ice,river){
+ function textureAt(p,facePoint,elevation,power,gust,ice,river,broad,narrow){
   // A pixel integrates a patch on the water and travels during the
   // exposure. Add the variances of those three intervals. A sinusoid
   // of wavenumber k retains exp(-variance*k*k/2) of its amplitude.
@@ -100,7 +100,9 @@ export function windWaves(u){
    const level=width.mul(n/band.span).max(1).log2()
    // The small ripples form on the moving surface. Their spacing
    // stays in metres even where the long train compresses the mesh.
-   const at=i<2?p:mix(p,facePoint,i===2?.62:.91)
+   // Offset only the short normals. A small phase difference between
+   // neighbouring tiles hides the repeat without moving a hull or crest.
+   const at=i<2?p:mix(p,facePoint,i===2?.62:.91).add((i===2?broad:narrow).sub(.5).mul(i===2?4:1))
    const q=tile(at,i,i*2+1,level).toVar()
    const mean=q.xy.mul(retain).toVar()
    // The short waves still stipple the sky in sheltered water. Use
