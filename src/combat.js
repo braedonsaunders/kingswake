@@ -851,10 +851,8 @@ export function makeCombat(scene,game) {
         const blow=blows[m.kind]
         const weapon=!m.gun&&game.swing?game.p.tool:null,edge=edgeContact(weapon,m.kind)
         const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop*(m.kind==='heavy'?1.24:m.kind==='deflect'?.64:1):blow?.stop||.04
-        if(!game.reduceCombat&&blow&&!told){
-          if(edge)pad.rumble(edge.low,m.kind==='deflect'?.95:edge.high,edge.ms)
-          else pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
-        }
+        // Wounds already sends the blade's stop to the controller.
+        if(!game.reduceCombat&&blow&&!told&&!edge)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
         if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
         if(m.kind==='crack')game.replyUntil=0
         const c=game.cut

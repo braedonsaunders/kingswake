@@ -436,7 +436,7 @@ export function makeHands() {
   let shieldName;
   scene.add(grip,arm,support,left,pluck,shieldGrip);
   let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,reading=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
-  const kickTurn=new THREE.Quaternion(),kickAxis=new THREE.Vector3(.67,.41,.61).normalize()
+  const kickTurn=new THREE.Quaternion(),kickAxis=new THREE.Vector3(.67,.41,.61).normalize(),upAxis=new THREE.Vector3(0,1,0)
   let yawLag=0,pitchLag=0,stop=0,contactTime=-10;
   // A wrist only bends so far. Where the elbow would ask for more, given the
   // way the glove's cuff points, the forearm follows the hand instead.
@@ -772,6 +772,14 @@ export function makeHands() {
       }
     }
     if(!isGun(equipped))followThrough(model,equipped,grip,left,game,s);
+    // Keep the short blade in sight beside the knuckles. Turn about
+    // the point so it still lands where the player aimed.
+    if(equipped==='knife'&&s>0){
+      const angle=.46*smooth(s,.13,.34)*(1-smooth(s,.61,.88))
+      pivot.copy(workingEnd(model,equipped)).applyQuaternion(grip.quaternion)
+      grip.position.add(pivot).sub(pivot.applyAxisAngle(upAxis,angle))
+      grip.rotateOnWorldAxis(upAxis,angle)
+    }
     // A parry knocks the wrist aside. A clean cut checks it briefly,
     // with the supporting hand still on the same part of the haft.
     if(edge&&!game.reduceCombat&&ageAtEdge>=0&&ageAtEdge<.23){
