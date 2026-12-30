@@ -403,6 +403,15 @@ export function shoreMaterial(pit,roads,sky,tiles){
    })
    soilC.assign(mix(soilC,slab,back))
    soilN.assign(mix(soilN,vec3(needles.r.sub(.5),0,needles.g.sub(.5)).mul(.21),back))
+   // Higher up the bank whole sheets survive. Their long seams reach
+   // the treeline while small broken blocks collect by the water.
+   If(dome.greaterThan(.04).and(range.lessThan(510)),()=>{
+    const plane=texture(joints,uv(.054).add(mid.ra.mul(.049),height.mul(vec2(.014,-.029)))).toVar()
+    const exposed=dome.mul(back,smoothstep(230,510,range).oneMinus())
+    const gap=smoothstep(.19,.51,plane.g).oneMinus()
+    soilC.mulAssign(sub(1,exposed.mul(gap,.82)))
+    soilN.addAssign(vec3(sub(.502,plane.r),0,sub(.502,plane.b)).mul(exposed,1.3))
+   })
   })
   // The same stain and chalky high mark cross both projections.
   const wash=max(ledge,steep.mul(uncut,smoothstep(.01,.15,sunk).oneMinus())).toVar()
