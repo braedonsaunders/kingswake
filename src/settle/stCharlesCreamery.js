@@ -94,12 +94,13 @@ function sharedRubbleStoneMaterial() {
       const sh = rowH * (0.76 + rng() * 0.34)
       const jitterY = (rng() - 0.5) * 7
       const palette = [
-        [136, 131, 122], [122, 117, 108], [148, 138, 126],
-        [114, 112, 107], [142, 127, 116], [105, 103, 98],
-        [130, 124, 112], [154, 146, 134]
+        [192, 194, 190], [176, 180, 178], // Light Shield silver-grey granite
+        [208, 166, 152], [198, 154, 140], // Classic Nipissing pink/rose gneiss
+        [198, 140, 102], [184, 126, 88],  // Iron-stained rust & warm ochre fieldstone
+        [212, 198, 174], [166, 162, 154]  // Pale feldspar buff & medium granite
       ]
       const base = palette[floor(rng() * palette.length)]
-      const shade = 0.88 + rng() * 0.24
+      const shade = 0.92 + rng() * 0.16
       stones.push({
         x, y: rowY + jitterY, w: sw - 5, h: sh - 4,
         r: min(255, floor(base[0] * shade)),
@@ -135,7 +136,7 @@ function sharedRubbleStoneMaterial() {
 
   const map = makeCanvasTex(W, H, ctx => {
     // Recessed lime-sand mortar bed
-    ctx.fillStyle = '#b4ab98'
+    ctx.fillStyle = '#dfd8c6'
     ctx.fillRect(0, 0, W, H)
     for (let i = 0; i < 420; i++) {
       ctx.fillStyle = i % 2 ? 'rgba(92,86,74,0.16)' : 'rgba(218,210,192,0.15)'
@@ -146,13 +147,13 @@ function sharedRubbleStoneMaterial() {
         for (const oy of [0, -H, H]) {
           if (s.x + ox + s.w < -8 || s.x + ox > W + 8 || s.y + oy + s.h < -8 || s.y + oy > H + 8) continue
           // Dark shadow rim in mortar groove
-          ctx.fillStyle = 'rgba(42,38,33,0.48)'
+          ctx.fillStyle = 'rgba(72,64,56,0.34)'
           drawStoneShape(ctx, { ...s, w: s.w + 3, h: s.h + 3 }, ox + 1.5, oy + 2.0)
           // Stone face
           ctx.fillStyle = `rgb(${s.r},${s.g},${s.b})`
           drawStoneShape(ctx, s, ox, oy)
           // Top bevel highlight
-          ctx.fillStyle = 'rgba(235,228,212,0.14)'
+          ctx.fillStyle = 'rgba(250,245,232,0.22)'
           drawStoneShape(ctx, { ...s, w: s.w * 0.78, h: s.h * 0.42 }, ox + s.w * 0.08, oy + s.h * 0.08)
           if (s.moss) {
             ctx.fillStyle = 'rgba(84,104,64,0.22)'
@@ -362,24 +363,24 @@ function sharedCreameryGroundMaterial() {
   const ryS = m => (m / 40) * H
 
   const map = makeCanvasTex(W, H, ctx => {
-    // Organic feathered gravel & trodden yard lobes
+    // A. Feathered irregular crushed-gravel & dark-earth yard footprint
     const lobes = [
-      [0, 10.5, 16.5, 11.5, 0.94],   // Main creamery courtyard
-      [0, 19.5, 9.5, 6.2, 0.90],     // Highway 535 turn-in apron
-      [-11.5, 7.5, 9.0, 8.2, 0.84],  // Auberge St-Charles porch yard
-      [11.5, 6.2, 9.2, 8.4, 0.86],   // Tinsmith & windmill yard
-      [0, 1.8, 7.2, 4.6, 0.90]       // Cellar stair forecourt
+      [0, 10.5, 16.5, 11.5, 0.96],
+      [0, 19.5, 9.8, 6.2, 0.92],
+      [-11.5, 7.5, 9.0, 8.2, 0.86],
+      [11.5, 6.2, 9.2, 8.4, 0.88],
+      [0, 1.8, 7.4, 4.6, 0.92]
     ]
     for (const [bx, bz, rx, rz, alpha] of lobes) {
       const cx = px(bx), cy = py(bz), rad = max(rxS(rx), ryS(rz))
       ctx.save()
       ctx.translate(cx, cy)
       ctx.scale(rxS(rx) / rad, ryS(rz) / rad)
-      const g = ctx.createRadialGradient(0, 0, rad * 0.42, 0, 0, rad)
-      g.addColorStop(0, `rgba(126,114,96,${alpha})`)
-      g.addColorStop(0.72, `rgba(116,105,88,${(alpha * 0.84).toFixed(2)})`)
-      g.addColorStop(0.92, `rgba(98,95,74,${(alpha * 0.34).toFixed(2)})`)
-      g.addColorStop(1, 'rgba(92,92,68,0)')
+      const g = ctx.createRadialGradient(0, 0, rad * 0.40, 0, 0, rad)
+      g.addColorStop(0, `rgba(134,126,114,${alpha})`)
+      g.addColorStop(0.72, `rgba(120,112,98,${(alpha * 0.86).toFixed(2)})`)
+      g.addColorStop(0.92, `rgba(94,98,66,${(alpha * 0.42).toFixed(2)})`)
+      g.addColorStop(1, 'rgba(84,94,58,0)')
       ctx.fillStyle = g
       ctx.beginPath(); ctx.arc(0, 0, rad, 0, PI * 2); ctx.fill()
       ctx.restore()
@@ -387,60 +388,135 @@ function sharedCreameryGroundMaterial() {
 
     ctx.globalCompositeOperation = 'source-atop'
 
-    // Soft multi-scale crushed-granite gravel & loam washes (radial gradients, zero hard circles!)
-    for (let i = 0; i < 240; i++) {
-      const x = rng() * W, y = rng() * H, rad = 22 + rng() * 74
+    // B. Strong multi-scale crushed Nipissing gravel, dark damp loam & Shield pink-grit beds
+    for (let i = 0; i < 340; i++) {
+      const x = rng() * W, y = rng() * H, rad = 18 + rng() * 68
       const p = rng()
-      const rgb = p < 0.36 ? '86,78,66' : p < 0.74 ? '156,144,124' : '82,94,60'
+      const rgb = p < 0.32
+        ? '76,62,48'     // dark damp clay-loam
+        : p < 0.62
+          ? '158,154,148' // crushed grey granite gravel
+          : p < 0.84
+            ? '168,140,126' // pink Shield grit
+            : '112,94,72'   // trodden ochre dirt
       const rg = ctx.createRadialGradient(x, y, 0, x, y, rad)
-      rg.addColorStop(0, 'rgba(' + rgb + ',0.14)')
-      rg.addColorStop(0.6, 'rgba(' + rgb + ',0.06)')
+      rg.addColorStop(0, 'rgba(' + rgb + ',0.32)')
+      rg.addColorStop(0.65, 'rgba(' + rgb + ',0.14)')
       rg.addColorStop(1, 'rgba(' + rgb + ',0)')
       ctx.fillStyle = rg
       ctx.beginPath(); ctx.arc(x, y, rad, 0, PI * 2); ctx.fill()
     }
 
-    // Twin milk-wagon wheel ruts curving in from Highway 535 to the weigh-stand & press
-    ctx.strokeStyle = 'rgba(72,58,44,0.48)'
+    // C. Trampled green weed & clover islands breaking up the open yard!
+    const weedIslands = [
+      [-5.6, 12.2, 2.4, 1.8], [-7.2, 4.4, 2.8, 2.2], [5.8, 13.8, 2.6, 2.1],
+      [7.4, 1.8, 2.5, 1.9], [-2.8, 4.8, 1.8, 1.4], [3.6, 5.4, 1.9, 1.5],
+      [-4.2, 18.2, 2.4, 1.6], [4.6, 18.0, 2.5, 1.7], [8.8, 11.4, 2.8, 2.2],
+      [-10.2, 12.6, 2.6, 2.0], [11.2, 7.4, 2.3, 1.9], [1.6, 15.6, 1.6, 1.3]
+    ]
+    for (const [wx, wz, wrx, wrz] of weedIslands) {
+      const cx = px(wx), cy = py(wz), rad = max(rxS(wrx), ryS(wrz))
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.scale(rxS(wrx) / rad, ryS(wrz) / rad)
+      const wg = ctx.createRadialGradient(0, 0, rad * 0.12, 0, 0, rad)
+      wg.addColorStop(0, 'rgba(68,94,42,0.78)')
+      wg.addColorStop(0.58, 'rgba(84,104,50,0.52)')
+      wg.addColorStop(1, 'rgba(94,104,56,0)')
+      ctx.fillStyle = wg
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, PI * 2); ctx.fill()
+      ctx.restore()
+      // Individual grass blades & clover specks inside each weed island
+      for (let k = 0; k < 28; k++) {
+        const a = rng() * PI * 2, d = rng() * 0.85
+        const gx = px(wx + cos(a) * wrx * d), gy = py(wz + sin(a) * wrz * d)
+        ctx.fillStyle = k % 5 === 0 ? 'rgba(182,188,128,0.55)' : 'rgba(54,82,32,0.68)'
+        ctx.fillRect(gx, gy, 2.2, 3.8)
+      }
+    }
+
+    // D. Deep dark muddy milk-wagon wheel ruts from Hwy 535 -> weigh-stand -> Curd Press -> tinsmith!
     ctx.lineCap = 'round'
-    for (const off of [-0.72, 0.72]) {
-      ctx.lineWidth = rxS(0.38)
+    for (const off of [-0.74, 0.74]) {
+      // Soft outer mud shoulder
+      ctx.strokeStyle = 'rgba(72,56,40,0.42)'
+      ctx.lineWidth = rxS(0.62)
       ctx.beginPath()
       ctx.moveTo(px(off), py(23.5))
-      ctx.quadraticCurveTo(px(-1.4 + off), py(15.5), px(0.4 + off), py(9.2))
-      ctx.quadraticCurveTo(px(5.2 + off), py(6.8), px(10.8 + off), py(5.2))
+      ctx.quadraticCurveTo(px(-1.3 + off), py(15.6), px(0.6 + off), py(10.6))
+      ctx.quadraticCurveTo(px(5.2 + off), py(7.8), px(11.4 + off), py(5.4))
+      ctx.stroke()
+      // Deep dark wheel groove core
+      ctx.strokeStyle = 'rgba(46,36,26,0.66)'
+      ctx.lineWidth = rxS(0.26)
+      ctx.beginPath()
+      ctx.moveTo(px(off), py(23.5))
+      ctx.quadraticCurveTo(px(-1.3 + off), py(15.6), px(0.6 + off), py(10.6))
+      ctx.quadraticCurveTo(px(5.2 + off), py(7.8), px(11.4 + off), py(5.4))
       ctx.stroke()
     }
 
-    // Worn pale flagstone-and-grit walking line from press straight to cellar stairs
-    ctx.strokeStyle = 'rgba(164,154,136,0.52)'
-    ctx.lineWidth = rxS(2.1)
-    ctx.beginPath()
-    ctx.moveTo(px(0), py(8.8))
-    ctx.lineTo(px(0), py(2.0))
-    ctx.stroke()
-
-    // Stepping flagstones along the cellar forecourt
-    for (let k = 0; k < 14; k++) {
-      const fx = px((k % 2 ? 0.55 : -0.55) + (rng() - 0.5) * 0.25)
-      const fy = py(3.2 + k * 0.42)
-      ctx.fillStyle = k % 2 ? 'rgba(152,146,134,0.68)' : 'rgba(136,130,118,0.64)'
+    // E. Narrow twin cheese-cart wheel tracks swinging from cellar stairs -> Curd Press -> weigh-stand!
+    for (const off of [-0.46, 0.46]) {
+      ctx.strokeStyle = 'rgba(54,44,34,0.56)'
+      ctx.lineWidth = rxS(0.18)
       ctx.beginPath()
-      ctx.ellipse(fx, fy, rxS(0.42 + rng() * 0.14), ryS(0.28 + rng() * 0.10), (rng() - 0.5) * 0.3, 0, PI * 2)
+      ctx.moveTo(px(off), py(3.1))
+      ctx.quadraticCurveTo(px(-2.4 + off), py(6.8), px(-2.8 + off), py(11.5))
+      ctx.quadraticCurveTo(px(-3.1 + off), py(14.8), px(-3.6 + off), py(17.2))
+      ctx.stroke()
+      // Second cart arc swinging right around the Curd Press to the milk-cart
+      ctx.strokeStyle = 'rgba(58,46,34,0.46)'
+      ctx.lineWidth = rxS(0.16)
+      ctx.beginPath()
+      ctx.moveTo(px(off), py(3.4))
+      ctx.quadraticCurveTo(px(3.2 + off), py(6.2), px(6.8 + off), py(6.0))
+      ctx.stroke()
+    }
+
+    // F. Dark wet mud rings underneath the two glossy yard rainwater puddles!
+    for (const [pux, puz, prx, prz] of [[2.2, 12.8, 1.85, 2.35], [-2.9, 11.2, 1.45, 1.95]]) {
+      const cx = px(pux), cy = py(puz), rad = max(rxS(prx), ryS(prz))
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.scale(rxS(prx) / rad, ryS(prz) / rad)
+      const pg = ctx.createRadialGradient(0, 0, rad * 0.25, 0, 0, rad)
+      pg.addColorStop(0, 'rgba(34,28,22,0.82)')
+      pg.addColorStop(0.65, 'rgba(52,42,32,0.55)')
+      pg.addColorStop(1, 'rgba(62,50,38,0)')
+      ctx.fillStyle = pg
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, PI * 2); ctx.fill()
+      ctx.restore()
+    }
+
+    // G. Pale granite stepping flagstones leading down to the cellar stairs & around the press
+    for (let k = 0; k < 16; k++) {
+      const fx = px((k % 2 ? 0.56 : -0.56) + (rng() - 0.5) * 0.28)
+      const fy = py(3.0 + k * 0.36)
+      ctx.fillStyle = k % 2 ? 'rgba(176,170,158,0.78)' : 'rgba(154,148,138,0.72)'
+      ctx.beginPath()
+      ctx.ellipse(fx, fy, rxS(0.42 + rng() * 0.14), ryS(0.28 + rng() * 0.10), (rng() - 0.5) * 0.35, 0, PI * 2)
       ctx.fill()
     }
 
-    // Darker charcoal-soot & metal grit outside Ovide's tinsmith shop (+14, +4)
+    // H. Charcoal-soot & metal grit outside Ovide's tinsmith shop (+12.2, +4.6)
     const sg = ctx.createRadialGradient(px(12.2), py(4.6), 4, px(12.2), py(4.6), rxS(4.6))
-    sg.addColorStop(0, 'rgba(54,50,46,0.44)')
-    sg.addColorStop(1, 'rgba(54,50,46,0)')
+    sg.addColorStop(0, 'rgba(46,42,38,0.54)')
+    sg.addColorStop(1, 'rgba(46,42,38,0)')
     ctx.fillStyle = sg
     ctx.beginPath(); ctx.arc(px(12.2), py(4.6), rxS(4.6), 0, PI * 2); ctx.fill()
 
-    // Fine crushed-stone & mica grit speckles
-    for (let i = 0; i < 6500; i++) {
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(212,204,188,0.26)' : 'rgba(58,52,44,0.24)'
-      ctx.fillRect(rng() * W, rng() * H, 1 + rng() * 1.4, 1 + rng() * 1.4)
+    // I. Dense multi-tone crushed granite gravel grit (grey, pink, white quartz & dark mica)
+    for (let i = 0; i < 9500; i++) {
+      const rPick = rng()
+      ctx.fillStyle = rPick < 0.28
+        ? 'rgba(218,214,206,0.40)'
+        : rPick < 0.52
+          ? 'rgba(186,148,134,0.34)'
+          : rPick < 0.78
+            ? 'rgba(54,48,40,0.34)'
+            : 'rgba(142,138,132,0.32)'
+      ctx.fillRect(rng() * W, rng() * H, 1 + rng() * 1.6, 1 + rng() * 1.6)
     }
   })
 
@@ -448,7 +524,7 @@ function sharedCreameryGroundMaterial() {
     name: 'St-Charles layered gravel yard ground',
     map,
     transparent: true,
-    roughness: 0.96,
+    roughness: 0.94,
     metalness: 0.0,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -490,10 +566,10 @@ export function buildCreameryStoneHouse(kit, bldg, by) {
   const rng = makeRng(1898)
 
   // Stone colour palette (cellar walls darker/damper, upper stone warmer/drier)
-  const cellarStone = 0x8e877c
-  const upperStone = 0xb5ada0
+  const cellarStone = 0xd6cfc3
+  const upperStone = 0xf4efe6
   const dampFloor = 0x625f58
-  const trimGranite = 0xc5bdb0
+  const trimGranite = 0xe8e2d6
   const darkOak = 0x4f3b28
   const cedar = 0x866748
   const paleCedar = 0x9b7a57
@@ -1074,34 +1150,45 @@ export function buildCreameryStoneHouse(kit, bldg, by) {
 // ---------------------------------------------------------------------------
 function makeCreameryCompany() {
   const specs = [
-    // Farmers unloading & chatting near Highway 535 weigh-stand
-    { id: 'cr-hauler-1', role: 'docker', x: -2.2, z: 16.4, a: -0.95, clip: 'tend', mode: 'day' },
-    { id: 'cr-hauler-2', role: 'farmer', x: -5.8, z: 15.6, a: 0.72, clip: 'chat', mode: 'day' },
-    // Comic Verner visitor holding/waving at the pungent cheese smell outside cellar vent!
-    { id: 'cr-vent-sniffer', role: 'merchant', x: -3.55, z: -0.15, a: PI, clip: 'gaze', mode: 'all' },
-    // Cheese buyers inspecting the cellar stairway & press yard
-    { id: 'cr-buyer-1', role: 'goodwife', x: 2.35, z: 3.15, a: -0.65, clip: 'chat', mode: 'day' },
-    { id: 'cr-buyer-2', role: 'elder', x: 3.55, z: 2.65, a: -2.35, clip: 'chat', mode: 'day' },
-    // Walkers strolling between the weigh-stand, Curd Press, and Auberge porch
-    { id: 'cr-walk-1', role: 'farmer', loop: [[2.4, 14.5], [2.6, 5.2], [-6.8, 6.8], [-5.2, 13.8]], spd: 1.02, mode: 'day' },
-    { id: 'cr-walk-2', role: 'maid', loop: [[-8.2, 9.2], [-2.5, 4.4], [5.8, 5.4], [6.4, 11.2], [-2.4, 12.6]], spd: 0.96, mode: 'all' },
-    { id: 'cr-walk-3', role: 'docker', loop: [[8.8, 8.2], [3.6, 9.6], [-2.4, 15.2], [4.2, 14.8]], spd: 1.05, mode: 'day' },
-    // Hands watching the cooling windmill & tinsmith shop
-    { id: 'cr-smith-pal', role: 'smith', x: 10.6, z: 5.6, a: 1.25, clip: 'gaze', mode: 'day' },
-    { id: 'cr-dairy-hand', role: 'rover', x: 7.4, z: 10.8, a: 0.85, clip: 'lean', mode: 'all' },
-    // Evening lantern visitors outside Céleste's Auberge St-Charles porch
-    { id: 'cr-eve-1', role: 'clerk', x: -9.8, z: 9.8, a: -1.25, clip: 'chat', mode: 'eve' },
-    { id: 'cr-eve-2', role: 'goodwife', x: -8.6, z: 10.3, a: 1.85, clip: 'chat', mode: 'eve' }
+    // Right in the MIDDLE of the sunlit courtyard around the Curd Press & cheese-cart tracks!
+    { id: 'cr-mid-1', role: 'docker', x: 2.35, z: 9.2, a: -1.45, clip: 'chat', mode: 'day' },
+    { id: 'cr-mid-2', role: 'goodwife', x: 3.45, z: 8.6, a: 1.75, clip: 'chat', mode: 'day' },
+    { id: 'cr-mid-3', role: 'farmer', x: -2.45, z: 10.6, a: 0.55, clip: 'tend', mode: 'day' },
+    { id: 'cr-mid-4', role: 'maid', x: -1.15, z: 12.2, a: -2.45, clip: 'chat', mode: 'day' },
+    { id: 'cr-mid-5', role: 'elder', x: 0.85, z: 13.4, a: -0.45, clip: 'gaze', mode: 'day' },
+    // Buyers gathered right at the top of the granite cellar stairs!
+    { id: 'cr-buyer-1', role: 'goodwife', x: 2.25, z: 4.1, a: -0.75, clip: 'chat', mode: 'day' },
+    { id: 'cr-buyer-2', role: 'elder', x: 3.45, z: 3.5, a: -2.35, clip: 'chat', mode: 'day' },
+    // Farmers unloading & weighing cans at the Highway 535 milk-stand
+    { id: 'cr-hauler-1', role: 'docker', x: -2.2, z: 16.0, a: -0.95, clip: 'tend', mode: 'day' },
+    { id: 'cr-hauler-2', role: 'farmer', x: -5.4, z: 15.2, a: 0.72, clip: 'chat', mode: 'day' },
+    // Comic Verner visitor outside the stone cellar air-vent catching the cheese whiff!
+    { id: 'cr-vent-sniffer', role: 'merchant', x: -3.55, z: 0.35, a: PI, clip: 'gaze', mode: 'all' },
+    // Active midday walkers crossing right through the heart of the yard!
+    { id: 'cr-walk-1', role: 'farmer', loop: [[1.8, 15.2], [2.8, 7.6], [-2.8, 5.4], [-3.8, 12.8]], spd: 0.98, mode: 'day' },
+    { id: 'cr-walk-2', role: 'maid', loop: [[-5.6, 8.8], [-0.8, 5.2], [4.8, 6.2], [4.6, 11.8], [-1.8, 13.2]], spd: 0.94, mode: 'all' },
+    { id: 'cr-walk-3', role: 'docker', loop: [[6.8, 8.4], [2.2, 10.6], [-1.6, 15.4], [3.6, 15.0]], spd: 1.02, mode: 'day' },
+    { id: 'cr-walk-4', role: 'goodwife', loop: [[-3.2, 14.4], [0.9, 11.4], [4.2, 4.8], [-1.8, 4.6]], spd: 0.90, mode: 'day' },
+    // Hands near the cooling windmill & tinsmith shop
+    { id: 'cr-smith-pal', role: 'smith', x: 9.6, z: 5.8, a: 1.25, clip: 'gaze', mode: 'day' },
+    { id: 'cr-dairy-hand', role: 'rover', x: 6.4, z: 10.4, a: -0.95, clip: 'lean', mode: 'all' },
+    // Evening lantern visitors outside Céleste's Auberge porch & cellar arch
+    { id: 'cr-eve-1', role: 'clerk', x: -8.8, z: 9.6, a: -1.25, clip: 'chat', mode: 'eve' },
+    { id: 'cr-eve-2', role: 'goodwife', x: -7.6, z: 10.1, a: 1.85, clip: 'chat', mode: 'eve' }
   ]
-  return specs.map((sp, i) => ({
-    ...sp,
-    seed: 9301 + i * 73,
-    phase: seeded(9301 + i * 73, 1) * 6.28,
-    hand: null,
-    _lx: 1e9,
-    _lz: 1e9,
-    _wy: 0
-  }))
+  return specs.map((sp, i) => {
+    const seed = 9301 + i * 73
+    const r = seeded(seed)
+    return {
+      ...sp,
+      seed,
+      phase: r() * 6.28,
+      hand: null,
+      _lx: 1e9,
+      _lz: 1e9,
+      _wy: 0
+    }
+  })
 }
 
 export function buildCreameryYardAndCrowd(kit) {
@@ -1136,6 +1223,62 @@ export function buildCreameryYardAndCrowd(kit) {
   host.add(apron)
   disposables.push(apronGeo)
 
+  // Two glossy wagon-rut rainwater puddles merged into 1 single reflective draw!
+  const pudGeos = []
+  for (const [pux, puz, sx, sz, rot] of [[2.2, 12.8, 1.55, 2.05, 0.24], [-2.9, 11.2, 1.25, 1.65, -0.22]]) {
+    const pg = new T.CircleGeometry(0.5, 16)
+    pg.scale(sx, sz, 1)
+    pg.rotateX(-PI / 2)
+    pg.rotateY(rot)
+    pg.translate(pux, ground(pux, puz) - baseY + 0.048, puz)
+    pudGeos.push(pg)
+  }
+  const pudGeo = mergeParts(pudGeos)
+  const pudMat = new T.MeshStandardMaterial({
+    name: 'St-Charles yard rainwater puddles',
+    color: 0x3b4852,
+    roughness: 0.07,
+    metalness: 0.22,
+    transparent: true,
+    opacity: 0.78
+  })
+  disposables.push(pudGeo, pudMat)
+  const pudMesh = new T.Mesh(pudGeo, pudMat)
+  pudMesh.receiveShadow = true
+  freezeStatic(pudMesh)
+  host.add(pudMesh)
+
+  // Tight low splayed weed & clover rosettes tucked right against piers, cheek walls & edges (1 draw!)
+  const weedParts = []
+  const wRng = makeRng(3317)
+  for (const [tx, tz, nBlades] of [
+    [-4.6, 17.35, 10], [3.3, 17.45, 10], [-6.6, 17.15, 8], [5.8, 17.25, 8],
+    [-2.1, 3.3, 9], [2.1, 3.3, 9], [-5.6, 12.0, 9], [5.8, 13.6, 9],
+    [7.2, 1.9, 8], [-7.0, 4.5, 8], [8.8, 11.4, 8], [-3.2, 5.2, 7]
+  ]) {
+    const gy = ground(tx, tz) - baseY
+    for (let k = 0; k < nBlades; k++) {
+      const ang = (k / nBlades) * PI * 2 + (wRng() - 0.5) * 0.45
+      const rad = 0.06 + wRng() * 0.26
+      const bx = tx + cos(ang) * rad
+      const bz = tz + sin(ang) * rad
+      const bh = 0.10 + wRng() * 0.13
+      const col = k % 4 === 0 ? 0x5e7d34 : k % 2 === 0 ? 0x466628 : 0x6d873c
+      const blade = new T.ConeGeometry(0.026, bh, 3)
+      blade.translate(0, bh * 0.45, 0)
+      blade.rotateZ(0.42 + wRng() * 0.38)
+      blade.rotateY(ang)
+      blade.translate(bx, gy - 0.01, bz)
+      addPart(weedParts, blade, col)
+    }
+  }
+  const weedGeo = mergeParts(weedParts)
+  disposables.push(weedGeo)
+  const weedMesh = new T.Mesh(weedGeo, sharedPaintedWoodMaterial())
+  weedMesh.receiveShadow = true
+  freezeStatic(weedMesh)
+  host.add(weedMesh)
+
   // B. Dry-stone Highway 535 entrance gate piers & low roadside stone walls!
   const yAt = (lx, lz) => ground(lx, lz) - baseY
   for (const [px, pz, wLen, ang] of [
@@ -1143,14 +1286,14 @@ export function buildCreameryYardAndCrowd(kit) {
     [6.6, 17.8, 5.8, -0.06]
   ]) {
     const gy = yAt(px, pz)
-    addBox(rubbleParts, wLen, 0.88, 0.56, px, gy - 0.14, pz, 0x9b9386, ang)
-    addBox(graniteParts, wLen + 0.12, 0.12, 0.66, px, gy + 0.74, pz, 0xc2bab0, ang)
+    addBox(rubbleParts, wLen, 0.88, 0.56, px, gy - 0.14, pz, 0xe2dcd0, ang)
+    addBox(graniteParts, wLen + 0.12, 0.12, 0.66, px, gy + 0.74, pz, 0xe5dfd2, ang)
   }
   // Pair of stout rubble-stone entrance piers flanking the gravel turn-in
   for (const [px, pz] of [[-5.0, 17.8], [3.6, 17.9]]) {
     const gy = yAt(px, pz)
-    addBox(rubbleParts, 0.82, 1.56, 0.82, px, gy - 0.16, pz, 0xa8a093)
-    addBox(graniteParts, 0.96, 0.16, 0.96, px, gy + 1.40, pz, 0xcac2b4)
+    addBox(rubbleParts, 0.82, 1.56, 0.82, px, gy - 0.16, pz, 0xebe5da)
+    addBox(graniteParts, 0.96, 0.16, 0.96, px, gy + 1.40, pz, 0xede7da)
   }
 
   // C. Cedar milk-can drying rack with 6 gleaming upturned 8-gallon tin cans!
@@ -1236,18 +1379,22 @@ export function buildCreameryYardAndCrowd(kit) {
   }
 
   const spawnHand = (q, throng) => {
-    // Share just 2 lightweight archetypes to keep CPU draw cost minimal!
-    const sharedAs = (q.role === 'goodwife' || q.role === 'maid') ? 'goodwife' : 'farmer'
-    const look = outfit(sharedAs, makeRng(q.seed))
+    // Share just 2 lightweight archetypes ('goodwife' & 'citizen') to keep CPU minimal!
+    const isWoman = q.role === 'goodwife' || q.role === 'maid'
+    const sharedAs = isWoman ? 'goodwife' : 'citizen'
+    const r = seeded(q.seed)
+    const look = { ...outfit(sharedAs, r), style: 0 }
+    const hat = !isWoman && (q.role === 'docker' || q.role === 'farmer' || q.role === 'merchant')
+      ? { name: 'tuque', tint: q.seed % 3 === 0 ? 0x8f3327 : q.seed % 3 === 1 ? 0x2b4560 : 0x453528 }
+      : null
     const h = throng.add({
       as: sharedAs,
       look,
-      size: 0.94 + seeded(q.seed, 2) * 0.14,
-      hat: q.role === 'docker' || q.role === 'farmer' || q.role === 'merchant',
-      style: 0,
+      size: 0.94 + r() * 0.12,
+      hat,
       detail: 2.0
     })
-    h.offset = seeded(q.seed, 4) * 5.0
+    h.offset = r() * 6.0
     return h
   }
 
