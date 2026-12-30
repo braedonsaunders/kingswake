@@ -120,10 +120,11 @@ export function optics(renderer,camera,weather,quality){
 
  const depth=pass(`void main(){gl_FragColor=vec4(viewZ(texture2D(zbuffer,st).r));}`)
 
- // Horizon search along two slices of the hemisphere. Reading the half-size
+ // Horizon search along slices of the hemisphere. Reading the half-size
  // linear depth keeps the footprint coherent. Noise turns with the frame and
  // the temporal resolve averages it away.
  const contact=pass(`
+  uniform mat3 viewTo;
   vec3 at(vec2 uv,float hand){
    float z=texture2D(lin,uv).r;
    if(z*hand<0.)z=hand*1e4;
@@ -138,8 +139,12 @@ export function optics(renderer,camera,weather,quality){
    vec3 r=at(st+e,hand)-p,l=p-at(st-e,hand),t=at(st+f,hand)-p,b=p-at(st-f,hand);
    vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
    vec3 v=normalize(-p);
-   p+=n*.004*abs(z);
+   // At our feet the first few centimetres matter most. Keep the narrower
+   // search on the ground so a passing figure doesn't get a dark rim.
+   float ground=z>0.?clearDay*smoothstep(.32,.84,(viewTo*n).y)*(1.-smoothstep(5.,17.,z)):0.;
+   p+=n*mix(.004,.0026,ground)*abs(z);
    float radius=hand<0.?.11:mix(.55,2.4,smoothstep(2.,40.,z));
+   radius=mix(radius,.38,ground);
    vec2 reach=radius/(abs(z)*2.*(hand<0.?handInverse:inverse));
    reach*=min(1.,.24/max(reach.x,reach.y));
    float turn=kwDither(gl_FragCoord.xy),push=fract(turn*7.77+.37);
@@ -166,7 +171,10 @@ export function optics(renderer,camera,weather,quality){
     open+=len*.25*((cosN+2.*g0*s1-cos(2.*g0-tilt))+(cosN+2.*g1*s1-cos(2.*g1-tilt)));
    }
    open=clamp(open/float(SLICES),0.,1.);
-   gl_FragColor=vec4(mix(pow(open,1.35),1.,smoothstep(60.,110.,z)));
+   // Give partial cover more weight without crushing a deep crease.
+   open=pow(open,1.35);
+   open-=ground*.92*open*open*(1.-open);
+   gl_FragColor=vec4(mix(open,1.,smoothstep(60.,110.,z)));
   }`,{SLICES:high?3:2,STEPS:high?5:4})
 
  // One wide, depth-aware blur hides the slice pattern.
