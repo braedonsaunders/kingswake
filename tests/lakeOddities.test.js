@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {initWaterMeetings,tickWaterMeetings,waterMeetings,meetingAction} from '../server/waterMeetings.js'
-import {oddities} from '../shared/lakeOddities.js'
+import {oddities,kettleAt} from '../shared/lakeOddities.js'
+import {boatById,whereAt} from '../shared/traffic.js'
 import {ACTIVE_MEETING_KINDS,meetingAt,meetingPrompt} from '../shared/waterMeetings.js'
 
 function pass(q){
@@ -10,6 +11,7 @@ function pass(q){
  w.w.time=1500
  initWaterMeetings(w)
  w.waterMeetings.newUntil.clear()
+ if(q.id==='breakfast')q=kettleAt(whereAt(boatById(w.atlas,999508),w.w.time+21))
  for(const p of [a,b]){
   p.travel=null
   Object.assign(p.ship,{x:q.x,z:q.z+(p===a?265:340),yaw:0,speed:14,active:true,anchor:false})
@@ -44,4 +46,35 @@ test('A fight keeps even the small meetings off the course',()=>{
  w.w.fleet.enemies.push({x:a.ship.x,z:a.ship.z,hp:50})
  advance(70)
  assert.equal(waterMeetings(w).length,0)
+})
+
+test('Breakfast follows the working raft and goes away if she sinks',()=>{
+ const {w,advance}=pass(oddities.breakfast)
+ advance(36)
+ const [m]=waterMeetings(w)
+ assert.equal(m?.raft,999508)
+ const at=meetingAt(m,w.w.time),q=kettleAt(whereAt(boatById(w.atlas,m.raft),w.w.time))
+ assert.ok(Math.hypot(at.x-q.x,at.z-q.z)<.01)
+ const v=w.w.province
+ ;(v.damageAtSea??={})['t'+m.raft]={sunk:w.w.time}
+ advance(1)
+ assert.equal(waterMeetings(w).length,0)
+})
+
+test('A late tug cannot pay the kettle line back out',()=>{
+ const {w,a,advance,events}=pass(oddities.breakfast)
+ advance(21)
+ const [start]=waterMeetings(w)
+ assert.equal(meetingAt(start,w.w.time).tow,20)
+ advance(144)
+ const [end]=waterMeetings(w)
+ const at=meetingAt(end,w.w.time)
+ assert.ok(at.tow<12)
+ Object.assign(a.ship,{x:at.x,z:at.z})
+ meetingAction(w,a,{id:start.id})
+ assert.equal(meetingAt(waterMeetings(w)[0],w.w.time).tow,at.tow)
+ advance(7)
+ meetingAction(w,a,{id:start.id})
+ assert.equal(waterMeetings(w).length,0)
+ assert.equal(events.filter(e=>e.only===a.id&&e.text===oddities.breakfast.reply).length,1)
 })
