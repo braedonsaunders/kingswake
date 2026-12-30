@@ -23,7 +23,10 @@ export function gangway(chart,v,s){
  const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
  if(!port)return null
  const at=!s.waiting&&!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
- const own=!s.waiting&&port.own,foot=own?{...jettyEnd(own,(own.way<0?-1:1)*max(-far(own),min(far(own),leadAt(own,specs(s))-wayOut(s.hull))),1.5),y:own.y}:at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
+ const own=!s.waiting&&port.own
+ // Big ships rig an accommodation stair right across the pier head.
+ const back=own?max(1.5,min(sizeOf(own).deep+(own.finger?own.jetty||0:0)-.46,(f.sheer(0)+f.wall(0)-own.y)*.86)):0
+ const foot=own?{...jettyEnd(own,(own.way<0?-1:1)*max(-far(own),min(far(own),leadAt(own,specs(s))-wayOut(s.hull))),back),y:own.y}:at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
  const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.

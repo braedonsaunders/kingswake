@@ -83,7 +83,9 @@ test('Turn straight onto the plank from either edge of the opening and back agai
    const s=vessel(1,port,hull),{x,z,yaw}=mooring(port,s,w.atlas)
    Object.assign(s,{x,z,yaw,active:false,port:port.id})
    const d=gangway(w.atlas,v,s),{plan,inside,along,side}=d
-   for(const v of [-.26,0,.26]){
+   if(port.own)assert.ok(d.high-d.low<(d.outer-d.rail)*1.4,hull+' steep stair')
+   const shoulder=port.own&&hull==='frigate'?.41:.26
+   for(const v of [-shoulder,0,shoulder]){
     const at=hull+' at '+port.id+' offset '+v
     const run=along+v,edge=plan.width(run/plan.half)-.621
     const point=u=>offset(s,side*u,run)

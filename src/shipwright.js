@@ -1005,7 +1005,7 @@ function armament(root,b,s,k){
   broad.setMatrixAt(idx,gunMat)
   parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
   b.tube('hemp',cream,rope,.02,7)
-  for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),z+e*.5+.05*cos(j*tau/10)]),.009,6)
+  for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),rope[e<0?0:6][2]+.05*cos(j*tau/10)]),.009,6)
  }
  // Lower ports are recessed into the black strake. Run the barrels,
  // rims and raised lids into the hull mesh, with no extra draw per gun.
