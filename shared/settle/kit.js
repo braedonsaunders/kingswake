@@ -1376,7 +1376,7 @@ export function planPlace(rawPlace,{register=false}={}) {
   id:place.id,settle:place,seed,build:'settle',way:true,small:true,
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
-  shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,
+  shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,...(place.band?{band:place.band}:{}),
   beacon:place.beacons?.length?place.beacons.map(o=>({...o})):(place.size==='village'||place.size==='cluster'?[(()=>{
    const lm=props.find(pr=>pr.type==='fire'||pr.type==='lantern')||buildings.find(b=>b.type==='inn'||b.type==='store'||b.type==='chapel')||buildings[0]
    return {x:lm?.x||0,z:lm?.z||0,y:lm?.type==='fire'?1.2:2.8,colour:0xffaa55,size:place.size==='village'?2.8:2.0,night:true,far:true}

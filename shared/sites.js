@@ -198,7 +198,7 @@ function floatDeck(s){
  let d=s._floatDeck
  if(!d||d.x!==s.x||d.z!==s.z||d.yaw!==-(s.yaw||0)){
   const main=s.settle?.decks?.[0]
-  d=s._floatDeck={id:s.id,x:s.x,z:s.z,yaw:-(s.yaw||0),L:main?.d||20,B:main?.w||14,floor:0}
+  d=s._floatDeck={id:s.id,x:s.x,z:s.z,yaw:-(s.yaw||0),L:main?.d||(main?.r?main.r*2:20),B:main?.w||(main?.r?main.r*2:14),floor:0}
  }
  return d
 }

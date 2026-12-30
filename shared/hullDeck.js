@@ -114,6 +114,14 @@ export function windlass(hull){
  if(h.open||h.steam||hull==='swift')return
  return [z,z-.95,z+.95].find(q=>h.masts.every(([m])=>abs(q-m*h.L)>1.08)&&q>-.395*h.L+1.15&&(!h.house||q<(h.house.at-h.house.d)*h.L-.42))
 }
+// Fixed stores on the after deck. Coordinates and half extents are
+// shared by the modeller, the watch and the boarding party.
+export const quarterStores={
+ frigate:[['coop',2.34,12.07,.42,.68],['light',-2.47,12.95,.52,.81],['spars',2.21,15.77,.37,1.83]],
+ crown:[['light',2.04,11.04,.52,.81],['coop',-1.99,14.16,.42,.68]],
+ twodeck:[['boat',3.57,20.47,.73,2.35],['light',-3.18,16.94,.52,.81],['spars',-3.29,22.95,.37,2.22],['coop',2.19,24.16,.42,.68]],
+ dreadnought:[['boat',4.86,21.11,.73,2.35],['light',-3.73,19.41,.52,.81],['light',3.21,19.41,.52,.81],['coop',-5.5,19.25,.42,.68],['spars',-4.79,26.96,.37,2.19],['spars',4.79,26.96,.37,2.19]]
+}
 const R=.26,plans=new Map()
 export function hullPlan(hull){
  if(plans.has(hull))return plans.get(hull)
@@ -131,8 +139,8 @@ export function hullPlan(hull){
  }
  if(hull==='frigate'){
   solid[0].push([-.71,.71,-7.08,-2.38],post(1.39,-1.31,.36),post(.64,brk-.39,.19),post(2.4,brk-.39,.19))
-  solid[1].push([1.92,2.76,11.39,12.75],[-2.98,-1.96,12.16,13.74])
  }
+ for(const [,x,z,w,d] of quarterStores[hull]||[])solid[1].push([x-w,x+w,z-d,z+d])
  const wind=windlass(hull)
  if(wind)solid[0].push([-.88*cw,.88*cw,wind-.57*cw,wind+.18*cw])
  // An open hold is not for walking over, and neither is a boiler.

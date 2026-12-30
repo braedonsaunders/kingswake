@@ -58,12 +58,13 @@ import {buildersFor} from './wonders.js'
 import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,inside,plans,strokes,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
+import {worked} from '../shared/earthArchive.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
-import {looseRoof} from '../shared/mineWorks.js'
+import {looseRoof,airLimit} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -914,7 +915,7 @@ export async function crossing(g,view,api){
    const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
    const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
    const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
-   const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
+   const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
    let d=p.tool==='shovel'&&(brush.water||brush.fit)?{ok:true}:ask(false)
    // Below the grade it is a fill that is wanted, and over a hole there may be
    // no ground within reach at all.
@@ -937,7 +938,8 @@ export async function crossing(g,view,api){
     g.sound.play('creak',.5)
    }
   }
-  if(g.roofDust&&g.clock-g.roofDust.at<3)prompt+='<br>Wide roof · Fit a timber prop'
+  if(g.roofDust&&g.clock-g.roofDust.at<3)prompt+='<br>Roof creaking · Fit a timber prop'
+  if(p.mineAir)prompt+='<br>Flame guttering · Bad air · Get clear in '+(airLimit-p.mineAir)+' s'
   if(v.mine)for(const leak of v.mine.leaks){
    if(leak.closed||leak.sealed||Math.hypot(q.x-leak.x,q.y+1-leak.y,q.z-leak.z)>12)continue
    prompt+='<br>'+(leak.wait>0?'Seeping · '+Math.ceil(leak.wait)+' s to flood':'Flooding')+' · Fit a plank dam or get out'

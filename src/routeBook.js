@@ -84,7 +84,7 @@ export function makeRouteBook({g,send,chart}){
   const offer=!draft&&ports.map(o=>({...reckon(w,d,{to:o.to,send:'best',bring:'gold'},d.folk.length),o})).sort((a,b)=>b.gold-a.gold)[0]
   const sends=[...sendable].sort((a,b)=>Number(!!wares[a])-Number(!!wares[b])||spare(d,b,d.folk.length)-spare(d,a,d.folk.length)).map(k=>chip('send',k,k==='best'?free?'Whatever they need':'Whatever pays best':k==='none'?'Nothing':wares[k].name,plan.send===k,wares[k]?spare(d,k,d.folk.length):'')).join('')
   const brings=!to?'':[chip('bring','gold',free?'Nothing':'Crowns',plan.bring==='gold'),...to.town?[]:[chip('bring','folk','New people',plan.bring==='folk')],
-   ...wareKeys.filter(k=>to.town?free||forSale(other,k,other.folk.length)>0||plan.bring===k:fetchable(to.to).includes(k)).map(k=>chip('bring',k,wares[k].name,plan.bring===k,to.town?free?spare(other,k,other.folk.length):priceOf(other,k).sell+' for 100':costs(w,to.to,k,100)+' for 100'))].join('')
+   ...fetchable(to.to).filter(k=>!to.town||free||forSale(other,k,other.folk.length)>0||plan.bring===k).map(k=>chip('bring',k,wares[k].name,plan.bring===k,to.town?free?spare(other,k,other.folk.length):priceOf(other,k).sell+' for 100':costs(w,to.to,k,100)+' for 100'))].join('')
   const same=plan.to===now.to&&plan.send===now.send&&plan.bring===now.bring,empty=plan.send==='none'&&plan.bring==='gold'
   const crew=d.folk.filter(q=>q.j===b.id).length
   return `<div class="rt"><section class="rt-boats"><h3>${lands.length>1?'Barges':'Barge'}</h3>${lands.map(card).join('')}
@@ -123,7 +123,7 @@ export function makeRouteBook({g,send,chart}){
    const out=forSale(d,k,folk),wish=wantedNow(d,k,roomFor(k,storesOf(g.w.province,h))-d.stock[k])
    return `<div class="rt-ware"><span class="rt-good">${icon(k)}<span><b>${name}</b><small>usual price ${wares[k].base}</small></span></span><span class="rt-have"><b>${floor(d.stock[k]||0)}</b></span>
     ${step(kept(below(amounts,keep)),keep,kept(above(amounts,keep)),'Keep '+name)}
-    <span>${step(at('sell',lower),sell||'<u>Off</u>',at('sell',sell?higher:max(wares[k].base,above(l,buy)||0)),'Selling price of '+name)}<small>${sell?out?out+' for sale':'none to spare':'not for sale'}</small></span>
+    <span>${wares[k].depth?'':step(at('sell',lower),sell||'<u>Off</u>',at('sell',sell?higher:max(wares[k].base,above(l,buy)||0)),'Selling price of '+name)}<small>${sell?out?out+' for sale':'none to spare':'not for sale'}</small></span>
     <span>${step(buy?at('buy',below(l,buy)??0):'',buy||'<u>Off</u>',buy?room?at('buy',dearer):'':at('buy',start(l,k,sell)),'Buying price of '+name)}<small>${buy?wish?'wants '+wish:d.stock.gold<=purseLeft?'no crowns to spend':'has enough':'not buying'}</small></span>
     ${buy?`<span>${step(at('to',below(amounts,to)),to,at('to',above(amounts,to)),'Buy '+name+' until')}</span>`:'<span></span>'}</div>`
   }

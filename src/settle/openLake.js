@@ -853,31 +853,51 @@ function makeAgedBrassTex(){
  return tex
 }
 
-// Brass depth & air-pressure dial mounted inside the dry diving bell beside the front porthole.
-function makeDepthGaugeTex(){
- const c=document.createElement('canvas');c.width=256;c.height=256
- const g=c.getContext('2d')
- g.fillStyle='#241a10';g.fillRect(0,0,256,256)
- const face=g.createRadialGradient(128,128,14,128,128,116)
- face.addColorStop(0,'#e8dcb8');face.addColorStop(.78,'#c6b488');face.addColorStop(1,'#7d6b48')
- g.fillStyle=face;g.beginPath();g.arc(128,128,114,0,PI*2);g.fill()
- g.strokeStyle='#2c2116';g.lineWidth=5;g.beginPath();g.arc(128,128,108,0,PI*2);g.stroke()
+// Live hydrostatic brass depth dial (0-48 FT) mounted inside the diving bell beside the front porthole.
+function makeDepthGauge(){
+ const base=document.createElement('canvas');base.width=256;base.height=256
+ const bg=base.getContext('2d')
+ bg.fillStyle='#241a10';bg.fillRect(0,0,256,256)
+ const face=bg.createRadialGradient(128,128,14,128,128,116)
+ face.addColorStop(0,'#eadfc0');face.addColorStop(.78,'#c8b68c');face.addColorStop(1,'#7d6b48')
+ bg.fillStyle=face;bg.beginPath();bg.arc(128,128,114,0,PI*2);bg.fill()
+ bg.strokeStyle='#2c2116';bg.lineWidth=5;bg.beginPath();bg.arc(128,128,108,0,PI*2);bg.stroke()
+ bg.textAlign='center';bg.textBaseline='middle'
  for(let i=0;i<=16;i++){
   const a=PI*.78+i*(PI*1.44/16),maj=i%4===0
-  g.strokeStyle=i>=13?'#7e2118':'#241c13';g.lineWidth=maj?4:2
-  g.beginPath()
-  g.moveTo(128+cos(a)*(maj?78:88),128+sin(a)*(maj?78:88))
-  g.lineTo(128+cos(a)*103,128+sin(a)*103);g.stroke()
+  bg.strokeStyle=i>=12?'#882218':'#241c13';bg.lineWidth=maj?4:2
+  bg.beginPath()
+  bg.moveTo(128+cos(a)*(maj?80:90),128+sin(a)*(maj?80:90))
+  bg.lineTo(128+cos(a)*103,128+sin(a)*103);bg.stroke()
+  if(maj){
+   bg.fillStyle=i>=12?'#7c1e15':'#221a12'
+   bg.font='bold 16px Georgia, serif'
+   bg.fillText(String(i*3),128+cos(a)*68,128+sin(a)*68)
+  }
  }
- g.fillStyle='#221a12';g.textAlign='center';g.font='bold 22px Georgia, serif'
- g.fillText('DEPTH',128,88)
- g.font='bold 16px Georgia, serif';g.fillText('42 FT · AIR',128,176)
- g.strokeStyle='#7a1e16';g.lineWidth=5
- g.beginPath();g.moveTo(128,128);g.lineTo(186,86);g.stroke()
- g.fillStyle='#8c6930';g.beginPath();g.arc(128,128,11,0,PI*2);g.fill()
+ bg.fillStyle='#221a12';bg.font='bold 20px Georgia, serif'
+ bg.fillText('DEPTH',128,92)
+ // Recessed brass readout window below center hub for live feet counter
+ bg.fillStyle='#2a2016';bg.fillRect(92,168,72,28)
+ bg.strokeStyle='#8e6c32';bg.lineWidth=2.5;bg.strokeRect(92,168,72,28)
+
+ const c=document.createElement('canvas');c.width=256;c.height=256
+ const g=c.getContext('2d')
  const tex=new T.CanvasTexture(c)
  tex.colorSpace=T.SRGBColorSpace
- return tex
+ let lastFt=-1
+ function setFeet(ft){
+  const n=max(0,min(48,Math.round(ft)))
+  if(n===lastFt)return
+  lastFt=n
+  g.drawImage(base,0,0)
+  g.fillStyle='#f4e6be';g.textAlign='center';g.textBaseline='middle'
+  g.font='bold 19px Georgia, serif'
+  g.fillText(n+' FT',128,183)
+  tex.needsUpdate=true
+ }
+ setFeet(0)
+ return {tex,setFeet}
 }
 
 // Soft striated volumetric underwater light-shaft texture (pure CanvasTexture, 100% WebGPU).
@@ -1526,10 +1546,13 @@ function buildSurveyBarge(kit){
   new T.Mesh(bellIntGeo,bellIntMat),new T.Mesh(bellMaskGeo,bellIntMaskMat),new T.Mesh(bellIntTrimGeo,bellIntTrimMat)
  )
 
- // Interior brass Depth / Air Pressure Gauge Dial mounted cleanly on port-forward pier
- const gaugeTex=makeDepthGaugeTex()
+ // Live Interior Brass Depth Gauge Dial + Sweeping 3D Needle mounted on port-forward pier
+ const depthGauge=makeDepthGauge()
  const gaugeMat=new T.MeshStandardMaterial({
-  map:gaugeTex,roughness:.36,metalness:.10,fog:false,emissive:0x281e0c,emissiveIntensity:.22
+  map:depthGauge.tex,roughness:.36,metalness:.10,fog:false,emissive:0x281e0c,emissiveIntensity:.24
+ })
+ const gaugeNeedleMat=new T.MeshStandardMaterial({
+  color:0x8e1e16,roughness:.38,metalness:.28,fog:false,emissive:0x2a0804,emissiveIntensity:.22
  })
  const gaugeGroup=new T.Group()
  gaugeGroup.position.set(.47,.97,.54)
@@ -1537,9 +1560,17 @@ function buildSurveyBarge(kit){
  const gCase=new T.Mesh(new T.CylinderGeometry(.104,.108,.044,18).rotateX(PI/2),bellBrassSolidMat)
  const gFace=new T.Mesh(new T.CircleGeometry(.090,18),gaugeMat)
  gFace.position.z=.024
- gaugeGroup.add(gCase,gFace)
+ const gaugeNeedle=new T.Group()
+ gaugeNeedle.position.z=.028
+ const gPtrGeo=new T.BoxGeometry(.078,.0065,.003);gPtrGeo.translate(.028,0,0)
+ const gPtr=new T.Mesh(gPtrGeo,gaugeNeedleMat)
+ const gCapGeo=new T.CylinderGeometry(.011,.012,.007,12).rotateX(PI/2)
+ const gCap=new T.Mesh(gCapGeo,bellBrassSolidMat);gCap.position.z=.002
+ gaugeNeedle.add(gPtr,gCap)
+ gaugeNeedle.rotation.z=-PI*.78
+ gaugeGroup.add(gCase,gFace,gaugeNeedle)
  divingBell.add(gaugeGroup)
- disposables.push(gaugeTex,gaugeMat,gCase.geometry,gFace.geometry)
+ disposables.push(depthGauge.tex,gaugeMat,gaugeNeedleMat,gCase.geometry,gFace.geometry,gPtrGeo,gCapGeo)
 
  // Subtle thick observation glass band (fog:false)
  const portPaneGeo=new T.CylinderGeometry(.785,.785,.68,24,1,true)
@@ -1673,6 +1704,10 @@ function buildSurveyBarge(kit){
   divingBell.position.set(dx,bellY,tipZ)
   divingBell.rotation.z=.022*sin(t*1.3)*(1-min(1,dp.drop*.2))
   if(dp.active)flywheels.rotation.x=dp.flywheel
+  // Live hydrostatic brass depth gauge: 3D needle sweeps smoothly & dial readout counts real depth in feet!
+  const depthFt=max(0,min(48,(dp.drop||0)*3.28084))
+  depthGauge.setFeet(depthFt)
+  gaugeNeedle.rotation.z=-(PI*.78+(depthFt/48)*(PI*1.44)+(dp.active?.008*sin(t*7.2):0))
 
   // Warm moody oil-lamp cabin glow (antique brass interior, never blown-out yellow!)
   const lampPow=dp.active?1.65:.55+1.0*night
@@ -1776,6 +1811,621 @@ function buildSurveyBarge(kit){
  })
 }
 
+// ── 3. THE CEDAR-CASK PAVILION (`floating-pavilion`) ──
+// Octagonal open-colonnade Victorian dance pavilion riding on 24 pitched cedar barrels,
+// sweeping bell-cast pagoda roof, glowing glazed cupola, brass barrel-organ, lantern garlands,
+// daytime rehearsal & sleeping bandstand bench, and two-player waltz on the waves!
+
+function makePavilionFloorTex(){
+ const c=document.createElement('canvas');c.width=512;c.height=512
+ const g=c.getContext('2d'),cx=256,cy=256
+ // Outer weathered cedar promenade rim
+ g.fillStyle='#726656';g.fillRect(0,0,512,512)
+ // Concentric octagonal parquet dance floor in warm varnished honey-maple & amber oak
+ const rings=[
+  {r:244,col:'#7c6b54'},{r:226,col:'#a67d4c'},{r:204,col:'#b78d56'},
+  {r:176,col:'#9d7443'},{r:148,col:'#be955c'},{r:120,col:'#a47a48'},
+  {r:92,col:'#c49c64'},{r:64,col:'#6c4b2b'}
+ ]
+ const octPath=(rad)=>{
+  g.beginPath()
+  for(let i=0;i<8;i++){
+   const a=i*PI/4+PI/8
+   const x=cx+cos(a)*rad,y=cy+sin(a)*rad
+   if(i===0)g.moveTo(x,y);else g.lineTo(x,y)
+  }
+  g.closePath()
+ }
+ for(const rg of rings){
+  octPath(rg.r);g.fillStyle=rg.col;g.fill()
+  g.strokeStyle='rgba(44,28,14,.42)';g.lineWidth=2.5;g.stroke()
+ }
+ // Radial parquet plank seams & subtle plank tone variation across all 8 wedges
+ const rng=makeRng(1894)
+ for(let w=0;w<8;w++){
+  const a0=w*PI/4+PI/8,a1=(w+1)*PI/4+PI/8,am=(a0+a1)*.5
+  g.save();g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+cos(a0)*244,cy+sin(a0)*244);g.lineTo(cx+cos(a1)*244,cy+sin(a1)*244);g.closePath();g.clip()
+  const dx=cos(am),dy=sin(am),tx=-dy,ty=dx
+  for(let r=66;r<240;r+=9){
+   g.strokeStyle=rng()>.5?'rgba(62,38,18,.28)':'rgba(255,226,174,.14)'
+   g.lineWidth=2.2
+   g.beginPath()
+   g.moveTo(cx+dx*r-tx*160,cy+dy*r-ty*160)
+   g.lineTo(cx+dx*r+tx*160,cy+dy*r+ty*160)
+   g.stroke()
+  }
+  g.restore()
+  // Dark walnut spoke inlay dividers
+  g.strokeStyle='rgba(58,36,18,.68)';g.lineWidth=3.5
+  g.beginPath();g.moveTo(cx+cos(a0)*64,cy+sin(a0)*64);g.lineTo(cx+cos(a0)*226,cy+sin(a0)*226);g.stroke()
+ }
+ // Central inlaid brass & walnut 8-point compass rose medallion
+ g.fillStyle='#4a301a';g.beginPath();g.arc(cx,cy,62,0,PI*2);g.fill()
+ g.strokeStyle='#d4aa52';g.lineWidth=5;g.beginPath();g.arc(cx,cy,56,0,PI*2);g.stroke()
+ g.strokeStyle='#b68c3a';g.lineWidth=2;g.beginPath();g.arc(cx,cy,48,0,PI*2);g.stroke()
+ for(let i=0;i<8;i++){
+  const a=i*PI/4,maj=i%2===0,len=maj?50:34
+  g.fillStyle=maj?'#e2be68':'#b89042'
+  g.beginPath();g.moveTo(cx,cy)
+  g.lineTo(cx+cos(a-.18)*13,cy+sin(a-.18)*13)
+  g.lineTo(cx+cos(a)*len,cy+sin(a)*len)
+  g.lineTo(cx+cos(a+.18)*13,cy+sin(a+.18)*13)
+  g.closePath();g.fill()
+ }
+ g.fillStyle='#f0d080';g.beginPath();g.arc(cx,cy,9,0,PI*2);g.fill()
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ return tex
+}
+
+function makePavilionBannerTex(){
+ const c=document.createElement('canvas');c.width=512;c.height=128
+ const g=c.getContext('2d')
+ const bg=g.createLinearGradient(0,0,0,128)
+ bg.addColorStop(0,'#4f1d18');bg.addColorStop(.5,'#64241e');bg.addColorStop(1,'#3e1511')
+ g.fillStyle=bg;g.fillRect(0,0,512,128)
+ g.strokeStyle='#e0b962';g.lineWidth=5;g.strokeRect(8,8,496,112)
+ g.strokeStyle='rgba(224,185,98,.48)';g.lineWidth=1.8;g.strokeRect(16,16,480,96)
+ g.textAlign='center';g.textBaseline='middle'
+ g.font='bold 29px Georgia, serif'
+ g.fillStyle='rgba(20,8,6,.85)';g.fillText('THE CEDAR-CASK PAVILION',258,52)
+ g.fillStyle='#f6e6bc';g.fillText('THE CEDAR-CASK PAVILION',256,50)
+ g.font='bold 18px Georgia, serif'
+ g.fillStyle='#dfc07c';g.fillText('LAKE NIPISSING · EST. 1894',256,92)
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ return tex
+}
+
+function makeSheetMusicTex(){
+ const c=document.createElement('canvas');c.width=128;c.height=160
+ const g=c.getContext('2d')
+ g.fillStyle='#efe6cd';g.fillRect(0,0,128,160)
+ g.strokeStyle='#9b8c6e';g.lineWidth=2;g.strokeRect(5,5,118,150)
+ g.fillStyle='#2b2218';g.textAlign='center';g.font='bold 12px Georgia, serif'
+ g.fillText('NIPISSING WALTZ',64,22)
+ for(let st=0;st<4;st++){
+  const y0=38+st*28
+  g.strokeStyle='rgba(44,34,24,.55)';g.lineWidth=1
+  for(let l=0;l<5;l++){g.beginPath();g.moveTo(14,y0+l*3.5);g.lineTo(114,y0+l*3.5);g.stroke()}
+  g.fillStyle='#241c14'
+  for(let n=0;n<7;n++){
+   const nx=22+n*13,ny=y0+((n*3+st*2)%5)*3.5
+   g.beginPath();g.ellipse(nx,ny,2.6,1.9,-.3,0,PI*2);g.fill()
+   g.fillRect(nx+2,ny-10,1.2,10)
+  }
+ }
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+ return tex
+}
+
+// Bulged pitched cedar barrel geometry along X axis (length 1.12 m, bilge r = 0.43 m) with 4 iron hoops!
+function addCedarBarrel(wParts,mParts,cx,cy,cz,rotY,wet,{len=1.12,rEnd=.33,rMid=.43,col=0x7c5838}={}){
+ const prof=[
+  new T.Vector2(.01,-len*.5),new T.Vector2(rEnd,-len*.5),new T.Vector2(rEnd+.055,-len*.32),
+  new T.Vector2(rMid,0),new T.Vector2(rEnd+.055,len*.32),new T.Vector2(rEnd,len*.5),new T.Vector2(.01,len*.5)
+ ]
+ const bg=new T.LatheGeometry(prof,14)
+ bg.rotateZ(PI/2)
+ if(rotY)bg.rotateY(rotY)
+ bg.translate(cx,cy,cz)
+ addPart(wParts,bg,col,wet)
+ for(const [off,hr] of [[-len*.42,rEnd+.022],[-len*.19,rMid-.012],[len*.19,rMid-.012],[len*.42,rEnd+.022]]){
+  const hg=new T.CylinderGeometry(hr+.012,hr+.012,.048,14,1,true)
+  hg.rotateZ(PI/2)
+  hg.translate(off,0,0)
+  if(rotY)hg.rotateY(rotY)
+  hg.translate(cx,cy,cz)
+  addPart(mParts,hg,0x27292e)
+ }
+}
+
+function buildFloatingPavilion(kit){
+ const host=new T.Group()
+ kit.root.add(host)
+ const disposables=[]
+ const timberMat=sharedTimberMaterial(),paintMat=sharedPaintedWoodMaterial(),metalMat=sharedMetalMaterial()
+ const wParts=[],pParts=[],mParts=[]
+ const s=kit.site
+ const wet=wetShade(-.48)
+ const R=makeRng(1894)
+
+ // 1. TWENTY-FOUR PITCHED HOOPED CEDAR BARRELS AT THE WATERLINE (signature "dance hall on barrels"!)
+ // Outer ring of 16 cedar puncheons (r = 8.42 m, tangent to octagon -> unmistakable round barrels!)
+ const barrelCols=[0x7d5836,0x6e4c2e,0x86603c,0x735032]
+ for(let i=0;i<16;i++){
+  const a=i*PI/8+PI/16
+  const bx=sin(a)*8.42,bz=cos(a)*8.42
+  addCedarBarrel(wParts,mParts,bx,-.38,bz,a,wet,{len:1.22,rEnd:.35,rMid:.45,col:barrelCols[i%4]})
+  // Timber saddle chocks & cross-stringer tying each barrel to the octagonal sub-frame
+  addBox(wParts,.24,.22,1.15,sin(a)*7.9,-.26,cos(a)*7.9,0x58402a,wet,a)
+ }
+ // Inner support ring of 8 barrels (r = 4.6 m) + 4 smaller puncheons supporting the south skiff landing finger!
+ for(let i=0;i<8;i++){
+  const a=i*PI/4+PI/8
+  addCedarBarrel(wParts,mParts,sin(a)*4.65,-.50,cos(a)*4.65,a,wet,{len:1.14,rEnd:.30,rMid:.38,col:barrelCols[(i+1)%4]})
+ }
+ for(const [lx,lz] of [[-1.65,9.1],[1.65,9.1],[-1.65,11.1],[1.65,11.1]]){
+  addCedarBarrel(wParts,mParts,lx,-.48,lz,PI/2,wet,{len:1.05,rEnd:.28,rMid:.35,col:0x765334})
+ }
+
+ // Heavy octagonal cedar sub-frame ring beams & radial floor joists resting directly atop the barrel saddles
+ const octPts=(rad)=>Array.from({length:8},(_,i)=>{const a=i*PI/4+PI/8;return [sin(a)*rad,cos(a)*rad]})
+ const outerPts=octPts(8.55),colPts=octPts(7.72),railPts=octPts(8.22)
+ for(let i=0;i<8;i++){
+  const [x0,z0]=outerPts[i],[x1,z1]=outerPts[(i+1)%8]
+  addPart(wParts,beamGeo([x0,-.18,z0],[x1,-.18,z1],.22,.22,6),0x5a422b,wet)
+  addPart(wParts,beamGeo([0,-.18,0],[x0,-.18,z0],.16,.16,6),0x4e3824,wet)
+  // Painted oxblood-vermilion perimeter rub-fascia skirting the octagon edge
+  addPart(pParts,beamGeo([x0,-.06,z0],[x1,-.06,z1],.14,.20,6),0x7d2d24)
+ }
+ // South skiff landing finger (x:0, z:10.0, w:3.8, d:4.8) with patched weathered deck planks + mooring cleats!
+ buildPatchedDeck(wParts,mParts,{x:0,z:10.0,w:3.8,d:4.8,seed:94,patchCount:2})
+ for(const sx of [-1.82,1.82]){
+  addPart(wParts,beamGeo([sx,-.16,7.7],[sx,-.16,12.3],.16,.16,6),0x5a422b,wet)
+  addBox(mParts,.28,.08,.12,sx*.82,.02,10.9,0x2b2e33)
+  addBox(wParts,.18,.18,.18,sx*.92,.02,11.9,0x6e5138)
+ }
+
+ // 2. POLISHED OCTAGONAL MAPLE PARQUET DANCE FLOOR WITH INLAID BRASS COMPASS ROSE!
+ const floorTex=makePavilionFloorTex()
+ const floorMat=new T.MeshStandardMaterial({map:floorTex,roughness:.42,metalness:.08})
+ const floorGeo=new T.CylinderGeometry(8.52,8.52,.10,8)
+ floorGeo.rotateY(PI/8)
+ floorGeo.translate(0,-.05,0)
+ const floorMesh=new T.Mesh(floorGeo,floorMat)
+ floorMesh.receiveShadow=true
+ host.add(floorMesh)
+ disposables.push(floorTex,floorMat,floorGeo)
+
+ // 3. OPEN 8-POST VICTORIAN COLONNADE, GINGERBREAD FRETWORK ARCHES & TURNED BALUSTRADE!
+ // (ZERO box sheds! Wide airy colonnade lets light, lake view & dancers shine through from every side!)
+ const colH=3.95
+ for(let i=0;i<8;i++){
+  const [cx,cz]=colPts[i],[nx,nz]=colPts[(i+1)%8]
+  const [rx0,rz0]=railPts[i],[rx1,rz1]=railPts[(i+1)%8]
+  // Turned cream column on deep-vermilion octagonal plinth + moulded capital
+  addCyl(pParts,.22,.25,.58,8,cx,0,cz,0x7d2d24)
+  addCyl(pParts,.24,.24,.09,8,cx,.56,cz,0xe8dec6)
+  addCyl(pParts,.14,.16,colH-.86,10,cx,.64,cz,0xefe7d4)
+  addCyl(pParts,.23,.15,.22,8,cx,colH-.24,cz,0xe5d8bc)
+  addBox(pParts,.50,.12,.50,cx,colH-.04,cz,0x7d2d24)
+  // Upper open ring fascia beam & double trim moulding between columns
+  addPart(pParts,beamGeo([cx,colH-.08,cz],[nx,colH-.08,nz],.16,.24,6),0xefe7d4)
+  addPart(pParts,beamGeo([cx,colH-.26,cz],[nx,colH-.26,nz],.07,.07,6),0x7d2d24)
+  // Delicate scalloped Victorian gingerbread spandrel arches & fretwork lattice under each bay!
+  const steps=8
+  for(let k=0;k<steps;k++){
+   const u0=k/steps,u1=(k+1)/steps,um=(u0+u1)*.5
+   const archH=(u)=>colH-.18-.82*Math.pow(1-sin(u*PI),1.65)
+   const ax0=cx+(nx-cx)*u0,az0=cz+(nz-cz)*u0
+   const ax1=cx+(nx-cx)*u1,az1=cz+(nz-cz)*u1
+   addPart(pParts,beamGeo([ax0,archH(u0),az0],[ax1,archH(u1),az1],.045,.045,6),0xf2ead8)
+   const amx=cx+(nx-cx)*um,amz=cz+(nz-cz)*um
+   const ay=archH(um)
+   if(colH-.24-ay>.12){
+    addPart(pParts,beamGeo([amx,ay,amz],[amx,colH-.22,amz],.024,.024,5),0xe6dcc4)
+   }
+  }
+  // Turned Victorian spindle balustrade on 6 of 8 sides (keep South landing i===7 and East mooring i===1 open!)
+  const midZ=(rz0+rz1)*.5,midX=(rx0+rx1)*.5
+  const isSouthOpen=midZ>6.5,isEastGap=midX>6.5&&abs(midZ)<2.5
+  if(!isSouthOpen&&!isEastGap){
+   addPart(pParts,beamGeo([rx0,.92,rz0],[rx1,.92,rz1],.075,.065,6),0x7d2d24)
+   addPart(pParts,beamGeo([rx0,.14,rz0],[rx1,.14,rz1],.06,.05,6),0xe8dec6)
+   const spN=12
+   for(let j=1;j<spN;j++){
+    const u=j/spN
+    addCyl(pParts,.028,.032,.76,6,rx0+(rx1-rx0)*u,.16,rz0+(rz1-rz0)*u,0xefe7d4)
+   }
+  }else if(isSouthOpen){
+   // Flanked decorative landing entrance newel posts with gilded brass ball finials!
+   for(const [px2,pz2] of [[-1.95,8.05],[1.95,8.05]]){
+    addBox(pParts,.28,1.18,.28,px2,0,pz2,0x7d2d24)
+    addBox(pParts,.34,.08,.34,px2,1.16,pz2,0xefe7d4)
+    const fin=new T.SphereGeometry(.10,8,8);fin.translate(px2,1.32,pz2)
+    addPart(mParts,fin,0xd4aa4e)
+   }
+  }
+ }
+
+ // 4. SWEEPING BELL-CAST OCTAGONAL PAGODA ROOF + VAULTED HONEY-CEDAR CEILING + GLAZED LANTERN CUPOLA!
+ // Exterior concave flared octagonal roof (LatheGeometry with 8 sides -> unmistakable sweeping curves!)
+ const roofProf=[
+  new T.Vector2(9.15,3.78),new T.Vector2(8.55,4.15),new T.Vector2(7.20,4.85),
+  new T.Vector2(5.45,5.68),new T.Vector2(3.65,6.52),new T.Vector2(2.15,7.18)
+ ]
+ const roofOut=new T.LatheGeometry(roofProf,8)
+ roofOut.rotateY(PI/8)
+ const roofGeo=roofOut.toNonIndexed()
+ roofGeo.computeVertexNormals()
+ // Painted slate-teal Victorian tin-shingle roof with warm weathered ridge patina
+ addPart(pParts,roofGeo,0x3d5c62,(_x,y)=>y>6.5?1.08:y<4.3?.86:1.0)
+ // Warm honey-cedar vaulted interior ceiling underside + 8 exposed radial hip rafters!
+ const ceilProf=[
+  new T.Vector2(2.05,7.06),new T.Vector2(3.65,6.38),new T.Vector2(5.45,5.54),
+  new T.Vector2(7.20,4.72),new T.Vector2(8.42,4.04),new T.Vector2(8.98,3.76)
+ ]
+ const ceilGeo=new T.LatheGeometry(ceilProf,8)
+ ceilGeo.rotateY(PI/8)
+ addPart(wParts,ceilGeo,0x946b42)
+ for(let i=0;i<8;i++){
+  const a=i*PI/4+PI/8
+  // Exterior gilded hip ridge ribs
+  addPart(mParts,beamGeo([sin(a)*9.15,3.82,cos(a)*9.15],[sin(a)*2.15,7.22,cos(a)*2.15],.055,.045,6),0xc89f48)
+  // Interior exposed cedar hip rafters
+  addPart(wParts,beamGeo([sin(a)*8.20,3.96,cos(a)*8.20],[sin(a)*2.05,7.02,cos(a)*2.05],.095,.085,6),0x6e4a2b)
+  // Scalloped cream eave cornice trim
+  const a2=(i+1)*PI/4+PI/8
+  addPart(pParts,beamGeo([sin(a)*9.12,3.76,cos(a)*9.12],[sin(a2)*9.12,3.76,cos(a2)*9.12],.09,.12,6),0xefe7d4)
+ }
+
+ // OCTAGONAL GLAZED LANTERN CUPOLA (y = 7.12 -> 9.40 m, glowing amber across 1.6 km at dusk/night!)
+ const cupR=2.08
+ for(let i=0;i<8;i++){
+  const a=i*PI/4+PI/8,a2=(i+1)*PI/4+PI/8
+  addPart(pParts,beamGeo([sin(a)*cupR,7.08,cos(a)*cupR],[sin(a)*cupR,9.38,cos(a)*cupR],.09,.09,6),0xefe7d4)
+  addPart(pParts,beamGeo([sin(a)*cupR,7.14,cos(a)*cupR],[sin(a2)*cupR,7.14,cos(a2)*cupR],.10,.12,6),0x7d2d24)
+  addPart(pParts,beamGeo([sin(a)*cupR,9.36,cos(a)*cupR],[sin(a2)*cupR,9.36,cos(a2)*cupR],.11,.14,6),0xefe7d4)
+  // Delicate gothic-diamond transom cross-mullion on each cupola window
+  const mx=(sin(a)+sin(a2))*cupR*.5,mz=(cos(a)+cos(a2))*cupR*.5
+  addPart(pParts,beamGeo([mx,7.18,mz],[mx,9.32,mz],.028,.028,5),0xe6dcc4)
+  addPart(pParts,beamGeo([sin(a)*cupR,8.25,cos(a)*cupR],[sin(a2)*cupR,8.25,cos(a2)*cupR],.028,.028,5),0xe6dcc4)
+ }
+ // Glowing leaded amber cupola window glass cylinder (bright warm lighthouse glow at dusk & night!)
+ const cupGlassGeo=new T.CylinderGeometry(cupR-.06,cupR-.06,2.14,8,1,true)
+ cupGlassGeo.rotateY(PI/8);cupGlassGeo.translate(0,8.25,0)
+ const cupGlassMat=new T.MeshStandardMaterial({
+  color:0xffe49c,emissive:0xffa838,emissiveIntensity:.45,roughness:.24,metalness:.06,
+  transparent:true,opacity:.88,side:T.DoubleSide
+ })
+ host.add(new T.Mesh(cupGlassGeo,cupGlassMat))
+ disposables.push(cupGlassGeo,cupGlassMat)
+
+ // Steep ogee verdigris-copper cupola dome (y = 9.36 -> 11.45 m) + tall gilded finial spire to 13.85 m!
+ const domeProf=[
+  new T.Vector2(2.45,9.36),new T.Vector2(2.22,9.62),new T.Vector2(1.58,10.05),
+  new T.Vector2(.88,10.62),new T.Vector2(.36,11.15),new T.Vector2(.04,11.48)
+ ]
+ const domeGeo=new T.LatheGeometry(domeProf,8).toNonIndexed()
+ domeGeo.rotateY(PI/8);domeGeo.computeVertexNormals()
+ addPart(mParts,domeGeo,0x497366) // verdigris patinated copper cupola dome!
+ // Gilded finial orb & tall spire pole rising to 13.85 m
+ const orb=new T.SphereGeometry(.24,10,8);orb.translate(0,11.58,0)
+ addPart(mParts,orb,0xdfb24c)
+ addCyl(mParts,.04,.065,2.25,8,0,11.62,0,0xd4a442)
+
+ // 5. CURVED NORTH ACOUSTIC BANDSTAND SHELL + FAIRGROUND BRASS BARREL-ORGAN + DAYTIME REHEARSAL PROPS!
+ const bsZ=-4.2
+ // Curved 5-panel acoustic cedar sounding-board shell behind the bandstand (radius 3.45 m)
+ for(let i=0;i<5;i++){
+  const a0=PI-.78+(i/5)*1.56,a1=PI-.78+((i+1)/5)*1.56
+  const x0=sin(a0)*3.45,z0=bsZ+2.1+cos(a0)*2.55
+  const x1=sin(a1)*3.45,z1=bsZ+2.1+cos(a1)*2.55
+  const mx=(x0+x1)*.5,mz=(z0+z1)*.5,len=hypot(x1-x0,z1-z0),ang=atan2(x1-x0,z1-z0)
+  addBox(pParts,.12,3.15,len+.05,mx,0,mz,0xf0e6cf,null,ang)
+  addBox(pParts,.16,.52,len+.06,mx,0,mz,0x7d2d24,null,ang)
+  addBox(pParts,.16,.28,len+.06,mx,2.92,mz,0x7d2d24,null,ang)
+ }
+ // Raised varnished bandstand dais platform (semicircular 14 cm step)
+ addCyl(wParts,3.15,3.25,.14,12,0,0,bsZ+.2,0x6e4a2b)
+ // Crisp gilded banner board mounted atop the bandstand shell: "THE CEDAR-CASK PAVILION · 1894"
+ const banTex=makePavilionBannerTex()
+ const banMat=new T.MeshStandardMaterial({map:banTex,roughness:.45,metalness:.10})
+ const banBack=new T.Mesh(new T.BoxGeometry(3.45,.78,.10),paintMat)
+ banBack.position.set(0,3.55,bsZ-.26)
+ const banFace=new T.Mesh(new T.PlaneGeometry(3.36,.70),banMat)
+ banFace.position.set(0,3.55,bsZ-.20)
+ host.add(banBack,banFace)
+ disposables.push(banTex,banMat,banBack.geometry,banFace.geometry)
+
+ // SCULPTED MAHOGANY & BRASS FAIRGROUND BARREL-ORGAN (x:0, z:-4.68) with 11 brass pipes!
+ const ox=0,oz=-4.68
+ addBox(wParts,1.64,1.18,.86,ox,.14,oz,0x582c1e)
+ addBox(wParts,1.74,.10,.94,ox,1.30,oz,0x703926)
+ addBox(mParts,1.52,.07,.06,ox,1.22,oz+.44,0xd4a846)
+ addBox(mParts,1.52,.07,.06,ox,.28,oz+.44,0xd4a846)
+ // Cathedral arch of 11 gleaming graduated brass organ flue pipes!
+ for(let i=-5;i<=5;i++){
+  const ph=1.18-abs(i)*.12
+  addCyl(mParts,.044,.044,ph,10,ox+i*.125,1.38,oz+.16,i%2?0xdcb252:0xc69b3e)
+  addCyl(mParts,.052,.052,.04,10,ox+i*.125,1.38+ph-.06,oz+.16,0x7d2d24)
+ }
+ // Organ pediment crest frame around pipes
+ addPart(wParts,beamGeo([ox-.78,1.36,oz+.12],[ox-.78,2.24,oz+.12],.07,.07,6),0x582c1e)
+ addPart(wParts,beamGeo([ox+.78,1.36,oz+.12],[ox+.78,2.24,oz+.12],.07,.07,6),0x582c1e)
+ addPart(wParts,beamGeo([ox-.82,2.24,oz+.12],[ox,2.68,oz+.12],.08,.07,6),0x703926)
+ addPart(wParts,beamGeo([ox+.82,2.24,oz+.12],[ox,2.68,oz+.12],.08,.07,6),0x703926)
+ // Cooper's mending mallet & brass tuning fork resting on organ top corner
+ addBox(wParts,.24,.10,.10,ox-.66,1.40,oz+.28,0x8b6743,null,.35)
+ addCyl(wParts,.02,.02,.28,6,ox-.56,1.40,oz+.28,0x9e7c54)
+
+ // Daytime rehearsal props: 3 music stands with readable sheet music + upright bass + snare drum!
+ const sheetTex=makeSheetMusicTex()
+ const sheetMat=new T.MeshStandardMaterial({map:sheetTex,roughness:.75,side:T.DoubleSide})
+ disposables.push(sheetTex,sheetMat)
+ for(const [mx,mz,ma] of [[-2.35,-3.25,.35],[-1.15,-3.65,.12],[1.45,-3.55,-.25]]){
+  addCyl(mParts,.025,.035,1.08,7,mx,.14,mz,0x2e3136)
+  for(let k=0;k<3;k++){
+   const la=k*PI*2/3
+   addPart(mParts,beamGeo([mx,.32,mz],[mx+sin(la)*.24,.14,mz+cos(la)*.24],.018,.016,5),0x2e3136)
+  }
+  const desk=new T.Mesh(new T.BoxGeometry(.44,.32,.02),timberMat)
+  desk.position.set(mx,1.22,mz);desk.rotation.set(-.42,ma,0)
+  const page=new T.Mesh(new T.PlaneGeometry(.38,.28),sheetMat)
+  page.position.set(mx+sin(ma)*.02,1.23,mz+cos(ma)*.02);page.rotation.set(-.42,ma,0)
+  host.add(desk,page);disposables.push(desk.geometry,page.geometry)
+ }
+ // Leaning varnished upright bass fiddle on stand (left bandstand) + brass-rimmed snare drum!
+ const ubx=-2.02,ubz=-3.82
+ addCyl(mParts,.012,.012,.30,6,ubx,.14,ubz,0xc8ccd0)
+ addHorizCyl(wParts,.24,.24,.17,14,ubx,.64,ubz,0x8a4220,null,PI/2,0,.18)
+ addHorizCyl(wParts,.19,.19,.16,14,ubx+.02,1.00,ubz,0x8a4220,null,PI/2,0,.18)
+ addBox(wParts,.22,.22,.15,ubx+.01,.72,ubz,0x7a381a,null,.18)
+ addBox(wParts,.06,.04,.02,ubx+.02,.68,ubz+.10,0xd6c49a,null,.18)
+ addPart(wParts,beamGeo([ubx+.02,1.14,ubz+.04],[ubx+.06,1.98,ubz-.04],.038,.030,6),0x2d1c12)
+ addBox(wParts,.07,.16,.07,ubx+.06,1.96,ubz-.04,0x6e3418,null,.18)
+ addCyl(pParts,.26,.26,.24,14,-1.55,.76,-4.05,0xefe7d4)
+ addCyl(mParts,.27,.27,.035,14,-1.55,.98,-4.05,0xd4a846)
+ addCyl(mParts,.27,.27,.035,14,-1.55,.76,-4.05,0xd4a846)
+ addCyl(mParts,.02,.025,.64,6,-1.55,.14,-4.05,0x2e3136)
+
+ // East bandstand bench dressing for sleeping Gaspard (folded crimson blanket cushion + brass cornet + tilted straw boater!)
+ addBox(pParts,1.05,.07,.42,2.52,.47,-3.68,0x8b2922,null,-.42) // crimson cushion on bench
+ const cornetGroup=new T.Group()
+ cornetGroup.position.set(2.78,.56,-3.52);cornetGroup.rotation.set(.08,.95,.18)
+ const cParts=[]
+ addHorizCyl(cParts,.022,.085,.34,10,0,0,0,0xdeb54e,null,0,0,PI/2)
+ addHorizCyl(cParts,.016,.016,.24,8,-.02,.05,0,0xcda23f,null,0,0,PI/2)
+ const cGeo=mergeParts(cParts);disposables.push(cGeo)
+ cornetGroup.add(new T.Mesh(cGeo,metalMat))
+ host.add(cornetGroup)
+ // Daytime tilted woven straw boater resting on bandstand bench corner (lifts away when Gaspard plays at dusk!)
+ const napHat=new T.Group()
+ napHat.position.set(3.04,.58,-3.44);napHat.rotation.set(.22,.42,-.24)
+ const hBrim=new T.Mesh(new T.CylinderGeometry(.21,.21,.018,16),new T.MeshStandardMaterial({color:0xe0c98e,roughness:.82}))
+ const hCrown=new T.Mesh(new T.CylinderGeometry(.125,.13,.10,16),hBrim.material)
+ hCrown.position.y=.055
+ const hRib=new T.Mesh(new T.CylinderGeometry(.133,.133,.032,16),new T.MeshStandardMaterial({color:0x7d231e,roughness:.75}))
+ hRib.position.y=.026
+ napHat.add(hBrim,hCrown,hRib)
+ host.add(napHat)
+ disposables.push(hBrim.geometry,hBrim.material,hCrown.geometry,hRib.geometry,hRib.material)
+
+ // West refreshment table dressing (glass cider punch bowl, brass ladle & 4 tin tumblers!)
+ addCyl(mParts,.28,.16,.24,14,-5.40,.78,1.60,0xc8dce2)
+ addCyl(mParts,.06,.06,.13,8,-5.02,.78,1.35,0xb8bec2)
+ addCyl(mParts,.06,.06,.13,8,-5.12,.78,1.82,0xb8bec2)
+ addCyl(mParts,.06,.06,.13,8,-5.68,.78,1.42,0xb8bec2)
+ addCyl(mParts,.06,.06,.13,8,-5.72,.78,1.76,0xb8bec2)
+
+ // Assemble static merged meshes
+ const woodGeo=mergeParts(wParts),paintGeo=mergeParts(pParts),metalGeo=mergeParts(mParts)
+ disposables.push(woodGeo,paintGeo,metalGeo)
+ const woodMesh=new T.Mesh(woodGeo,timberMat);woodMesh.castShadow=true;woodMesh.receiveShadow=true
+ const paintMesh=new T.Mesh(paintGeo,paintMat);paintMesh.castShadow=true;paintMesh.receiveShadow=true
+ const metalMesh=new T.Mesh(metalGeo,metalMat);metalMesh.castShadow=true;metalMesh.receiveShadow=true
+ host.add(woodMesh,paintMesh,metalMesh)
+
+ // ── ANIMATED SUB-ASSEMBLIES ──
+ // A. Spinning Brass Barrel-Organ Flywheel, Pinned Music Cylinder & Pumping Leather Bellows!
+ const organFlywheel=new T.Group()
+ organFlywheel.position.set(ox+.86,.82,oz+.04)
+ const ofParts=[]
+ const fRim=new T.TorusGeometry(.30,.028,7,18);fRim.rotateY(PI/2)
+ addPart(ofParts,fRim,0xd8ae4a)
+ for(let i=0;i<6;i++){
+  const a=i*PI/3
+  addPart(ofParts,beamGeo([0,0,0],[0,sin(a)*.29,cos(a)*.29],.018,.018,6),0xc29638)
+ }
+ addHorizCyl(ofParts,.022,.022,.16,7,.09,.24,0,0x6e4a2b,null,0,0,PI/2)
+ const ofGeo=mergeParts(ofParts);disposables.push(ofGeo)
+ organFlywheel.add(new T.Mesh(ofGeo,metalMat))
+ host.add(organFlywheel)
+
+ const organBarrel=new T.Group()
+ organBarrel.position.set(ox,.96,oz+.34)
+ const obParts=[]
+ addHorizCyl(obParts,.14,.14,1.16,12,0,0,0,0x8b643b,null,0,0,PI/2)
+ for(let i=0;i<24;i++){
+  const a=i*2.399,px2=-.50+(i/23)*1.0
+  addBox(obParts,.022,.022,.022,px2,sin(a)*.145,cos(a)*.145,0xe6be5a)
+ }
+ const obGeo=mergeParts(obParts);disposables.push(obGeo)
+ organBarrel.add(new T.Mesh(obGeo,metalMat))
+ host.add(organBarrel)
+
+ const organBellows=new T.Group()
+ organBellows.position.set(ox-.84,.48,oz+.05)
+ const blParts=[]
+ addBox(blParts,.34,.22,.56,-.16,0,0,0x4c2d1e)
+ addBox(blParts,.36,.05,.58,-.16,.22,0,0x7d4c2c)
+ const blGeo=mergeParts(blParts);disposables.push(blGeo)
+ organBellows.add(new T.Mesh(blGeo,timberMat))
+ host.add(organBellows)
+
+ // B. Central Swinging Wrought-Iron & Frosted-Glass Chandelier (hangs from vaulted cupola well!)
+ const chandelier=new T.Group()
+ chandelier.position.set(0,6.85,0)
+ const chParts=[]
+ addCyl(chParts,.032,.032,2.45,8,0,-2.45,0,0x2a2d32)
+ const chRing=new T.TorusGeometry(1.18,.045,8,24);chRing.rotateX(PI/2);chRing.translate(0,-2.45,0)
+ addPart(chParts,chRing,0x2c2f34)
+ for(let i=0;i<8;i++){
+  const a=i*PI/4
+  addPart(chParts,beamGeo([0,-1.55,0],[sin(a)*1.16,-2.45,cos(a)*1.16],.018,.018,5),0x36383d)
+ }
+ const chGeo=mergeParts(chParts);disposables.push(chGeo)
+ chandelier.add(new T.Mesh(chGeo,metalMat))
+ const chanGlobes=[]
+ const chanGlobeGeo=new T.SphereGeometry(.14,9,8)
+ const chanGlobeMat=new T.MeshStandardMaterial({
+  color:0xfff0c4,emissive:0xffb244,emissiveIntensity:.65,roughness:.22,metalness:.05
+ })
+ disposables.push(chanGlobeGeo,chanGlobeMat)
+ for(let i=0;i<8;i++){
+  const a=i*PI/4
+  const gl=new T.Mesh(chanGlobeGeo,chanGlobeMat)
+  gl.position.set(sin(a)*1.18,-2.28,cos(a)*1.18)
+  chandelier.add(gl);chanGlobes.push(gl)
+ }
+ host.add(chandelier)
+
+ // C. 32 WARM CARNIVAL LANTERN GARLANDS draped between all 8 colonnade bays & sweeping from the cupola eaves!
+ const festParts=[]
+ const lanternGeo=new T.SphereGeometry(.145,9,8)
+ lanternGeo.scale(1.0,1.22,1.0)
+ const lanternColors=[0xffb848,0xff6e40,0xffe07c,0xff9438]
+ const lanternMats=lanternColors.map(c=>new T.MeshStandardMaterial({
+  color:c,emissive:c,emissiveIntensity:.45,roughness:.28,metalness:.05
+ }))
+ disposables.push(lanternGeo,...lanternMats)
+ const lanternCount=[]
+ for(let i=0;i<8;i++){
+  const [x0,z0]=colPts[i],[x1,z1]=colPts[(i+1)%8]
+  // Catenary garland draped between outer posts (3 lanterns per bay = 24 outer lanterns)
+  for(let k=0;k<6;k++){
+   const u0=k/6,u1=(k+1)/6
+   const sag=u=>.62*sin(u*PI)
+   addPart(festParts,beamGeo(
+    [x0+(x1-x0)*u0,3.62-sag(u0),z0+(z1-z0)*u0],
+    [x0+(x1-x0)*u1,3.62-sag(u1),z0+(z1-z0)*u1],.012,.012,4),0x28292d)
+  }
+  for(let l=1;l<=3;l++){
+   const u=l/4,ly=3.62-.62*sin(u*PI)-.15
+   const lm=new T.Mesh(lanternGeo,lanternMats[(i+l)%4])
+   lm.position.set(x0+(x1-x0)*u,ly,z0+(z1-z0)*u)
+   host.add(lm);lanternCount.push(lm)
+  }
+  // Upper radial festoon swag sweeping down from cupola cornice to outer corner (8 upper lanterns = 32 total!)
+  const a=i*PI/4+PI/8
+  const ux0=sin(a)*2.25,uz0=cos(a)*2.25,ux1=sin(a)*8.95,uz1=cos(a)*8.95
+  addPart(festParts,beamGeo([ux0,6.55,uz0],[ux1,3.62,uz1],.012,.012,4),0x2a2b30)
+  const lm2=new T.Mesh(lanternGeo,lanternMats[(i*2)%4])
+  lm2.position.set((ux0+ux1)*.5,4.82,(uz0+uz1)*.5)
+  host.add(lm2);lanternCount.push(lm2)
+ }
+ const festGeo=mergeParts(festParts);disposables.push(festGeo)
+ host.add(new T.Mesh(festGeo,metalMat))
+
+ // D. Gilded Wind-Turning Weathervane & Twin Fluttering Crimson-Gold Festival Pennants at 13.5 m!
+ const vaneGroup=new T.Group()
+ vaneGroup.position.set(0,13.45,0)
+ const vParts=[]
+ addPart(vParts,beamGeo([-.85,0,0],[.95,0,0],.03,.03,6),0xe4ba52)
+ addBox(vParts,.34,.22,.03,-.72,-.11,0,0xe4ba52)
+ const tip=new T.ConeGeometry(.10,.26,6);tip.rotateZ(-PI/2);tip.translate(1.02,0,0)
+ addPart(vParts,tip,0xf0ca64)
+ const vGeo=mergeParts(vParts);disposables.push(vGeo)
+ vaneGroup.add(new T.Mesh(vGeo,metalMat))
+ const penGeo=new T.PlaneGeometry(2.6,.56,8,1);penGeo.translate(1.3,0,0)
+ const penMat=new T.MeshStandardMaterial({color:0xa82a22,roughness:.82,side:T.DoubleSide})
+ const penTrimGeo=new T.PlaneGeometry(2.5,.14,8,1);penTrimGeo.translate(1.25,0,.01)
+ const penTrimMat=new T.MeshStandardMaterial({color:0xe8c468,roughness:.75,side:T.DoubleSide})
+ const penMesh=new T.Mesh(penGeo,penMat),penTrim=new T.Mesh(penTrimGeo,penTrimMat)
+ penMesh.position.y=-.52;penTrim.position.y=-.52
+ vaneGroup.add(penMesh,penTrim)
+ host.add(vaneGroup)
+ disposables.push(penGeo,penMat,penTrimGeo,penTrimMat)
+
+ // E. Daytime Circling Lake Gulls + Working Barrel Waterline Rig (Fenders, Foam & Anchor Chains)!
+ const tickGulls=buildCirclingGulls(host,disposables,{count:6,cx:0,cz:0,rMin:9,rMax:17,yMin:12.5,yMax:18.5,seed:1894})
+ const fenders=[],foamPts=[],chains=[]
+ for(let i=0;i<8;i++){
+  const a=i*PI/4+PI/8
+  fenders.push([sin(a)*8.72,cos(a)*8.72,a])
+  foamPts.push([sin(a)*8.92,cos(a)*8.92,a])
+  if(i%2===0)chains.push([sin(a)*8.2,-.1,cos(a)*8.2,sin(a)*12.2,-4.2,cos(a)*12.2])
+ }
+ for(const [fx,fz] of [[-1.95,9.6],[1.95,9.6],[-1.95,11.6],[1.95,11.6]])foamPts.push([fx,fz,PI/2])
+ const tickWaterRig=buildWaterlineRig(host,disposables,timberMat,metalMat,{fenders,foamPts,chains})
+
+ // Warm evening/dusk lights illuminating the maple dance floor, bandstand & cupola!
+ if(kit.lights){
+  kit.lights.push(
+   {x:0,y:4.3,z:0,r:28,color:0xffbe5c,on:g=>1-(g.day??1)*.78},
+   {x:0,y:8.3,z:0,r:34,color:0xffc664,on:g=>1-(g.day??1)*.85},
+   {x:0,y:2.8,z:-4.2,r:18,color:0xffae4a,on:g=>1-(g.day??1)*.75}
+  )
+ }
+
+ const prevTurn=kit.turn
+ kit.turn=env=>{
+  prevTurn?.(env)
+  const {t,g,state,night}=env
+  const wTime=g?.w?.time??t
+  const fp=floatPose(s,wTime)
+  const wind=windAt(wTime)
+  const wRel=(wind.yaw||0)-(s.yaw||0)
+  const wx=sin(wRel),wz=cos(wRel)
+
+  // Wind-turning cupola weathervane & fluttering silk festival pennant!
+  vaneGroup.rotation.y=atan2(-wz,wx)+.12*sin(t*3.2)
+
+  // Swinging wrought-iron chandelier subtly counter-sways against the barrel deck roll!
+  chandelier.rotation.z=-fp.roll*.85+.035*sin(t*1.35)
+  chandelier.rotation.x=-fp.pitch*.85+.025*cos(t*1.15)
+
+  // Dusk & night lantern garlands, chandelier & glowing cupola ramp warmly across the water!
+  const glow=max(0,min(1,(night||0)*1.35))
+  const lampBoost=.32+2.35*glow
+  chanGlobeMat.emissiveIntensity=.45+2.15*glow
+  cupGlassMat.emissiveIntensity=.35+2.65*glow
+  for(let i=0;i<lanternMats.length;i++){
+   lanternMats[i].emissiveIntensity=lampBoost*(.92+.08*sin(t*3.2+i*1.7))
+  }
+
+  // Brass barrel-organ spins & pumps bellows continuously at dusk/night OR for 16 s after mending/cranking by day!
+  const mAt=state?.state?.[s.id+'.mend-organ.at']??-999
+  const mAge=wTime-mAt
+  const mending=mAge>=0&&mAge<16
+  const rAt=state?.state?.[s.id+'.rehearse.at']??-999
+  const rAge=wTime-rAt
+  const rehearsing=rAge>=0&&rAge<14
+  const playing=glow>.35||mending||rehearsing
+  if(playing){
+   const spd=mending?3.4:2.2
+   organFlywheel.rotation.x=t*spd
+   organBarrel.rotation.x=t*spd*.42
+   organBellows.rotation.z=.18*sin(t*spd*1.4)
+  }else{
+   organBellows.rotation.z=.02*sin(t*.7)
+  }
+
+  // Daytime napping hat & resting cornet on bandstand bench (visible while Gaspard sleeps by day, tucked away at dusk!)
+  const napping=glow<.32
+  napHat.visible=napping
+  cornetGroup.visible=napping
+  if(napping)napHat.rotation.x=.24+.04*sin(t*1.1)
+
+  tickGulls(t)
+  tickWaterRig(t,fp.y)
+ }
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
+}
+
 // Tall unmistakable horizon silhouettes for distantSettle (visible from 220 m to 1,500 m across open lake!).
 export function distantOpenLake(b,s){
  const id=s.settle?.id
@@ -1802,8 +2452,22 @@ export function distantOpenLake(b,s){
   b.round('plain',0xebe4d2,8.6,.8,10.4,.90,2.8,.62,8)
   b.round('plain',0xb23228,8.6,3.6,10.4,.62,3.1,.42,8)
   b.round('lit',0xffcf6a,8.6,6.8,10.4,.44,.75,.38,8)
+ }else if(id==='floating-pavilion'){
+  // Unmistakable circular/octagonal barrel-moored Victorian pagoda pavilion + glowing lantern cupola + 13.8 m spire!
+  b.round('oak',0x765334,0,-.46,0,8.7,.48,8.7,12)
+  b.round('plain',0x7d2d24,0,-.04,0,8.6,.22,8.6,8)
+  for(let i=0;i<8;i++){
+   const a=i*PI/4+PI/8
+   b.round('plain',0xefe7d4,sin(a)*7.7,0,cos(a)*7.7,.18,3.95,.16,6)
+  }
+  b.round('plain',0x3d5c62,0,3.85,0,9.1,3.35,2.2,8)
+  b.round('lit',0xffc864,0,7.15,0,2.05,2.25,2.05,8)
+  b.round('brass',0x497366,0,9.40,0,2.35,2.10,.15,8)
+  b.round('brass',0xd4a442,0,11.50,0,.08,2.35,.04,6)
+  b.box('plain',0xa82a22,1.3,12.85,0,2.6,.56,.10)
  }
 }
 
 registerProp('wanigan-raft',buildWanigan)
 registerProp('survey-barge',buildSurveyBarge)
+registerProp('floating-pavilion',buildFloatingPavilion)

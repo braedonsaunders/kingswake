@@ -59,7 +59,7 @@ import {role as portRole} from '../shared/market.js'
 import {buildingNeeds} from '../shared/checklists.js'
 import {survey as resourceSurvey} from './resourceChart.js'
 import {placeAt} from '../shared/gazetteer.js'
-import {receiveEarth} from '../shared/earthArchive.js'
+import {receiveEarth,receiveStroke} from '../shared/earthArchive.js'
 import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
@@ -139,8 +139,8 @@ let hear=null
 // mended behind it, and an old page cannot read a new lake.
 for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
-watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)})
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
+watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)},()=>g.mending||menuPage==='lost')
 const save=()=>saveOptions(settings)
 // Flying is for looking round and for building. It is not part of the voyage, so
 // nobody meets it who has not asked for it.
@@ -1735,7 +1735,7 @@ async function start(){
   if(m.type==='adrift'||m.type==='fished'||m.type==='map'||m.type==='hoard')g.drift?.event(m)
   if(m.type==='earthPage')receiveEarth(g.earth,m,g.shore)
   if(m.type==='earth'&&m.index>g.earth.length){
-   g.earth[m.index-1]=m.e;g.shore?.apply(m.e,m.index-1)
+   receiveStroke(g.earth,m,g.shore)
    if(g.walker&&m.id!==g.p.id)sound.near(m.e.fill?'bank':'dig',m.e,g.walker)
   }
   if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock

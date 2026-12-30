@@ -18,7 +18,7 @@ export function swell(u){
  return (_train,p,r,shore,age,_z,cell=float(.25),previous=false)=>{
   const sea=seaMap.sample(p.mul(seaWindow.zw).add(seaWindow.xy)).level(0).xy.toVar()
   const gain=min(1.85,sea.x.mul(smoothstep(.54,1.48,sea.x).mul(.28).add(1))).toVar()
-  const mid=min(.56,gain.mul(smoothstep(1.7,4.6,sea.y).mul(-.76).add(.96))).toVar()
+  const mid=min(.56,gain.mul(smoothstep(1.7,4.6,sea.y).mul(-.76).add(.96,smoothstep(1,1.65,gain).mul(.11)))).toVar()
   const near=smoothstep(24,38,r).oneMinus(),shoal=smoothstep(.02,2.85,shore).oneMinus().mul(near)
   const at=p.add(wind.mul(shoal.pow2(),2.4)).toVar()
   const slope=vec2(0).toVar(),h=float(0).toVar(),tip=float(0).toVar(),shift=vec2(0).toVar()

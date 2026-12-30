@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {bandHeight,square,strokeLow,strokeHigh,HALO} from '../shared/lakeside.js'
-import {deepVein} from '../shared/resources.js'
+import {deepVein,richVein} from '../shared/resources.js'
 import {dressPoint} from './ground.js'
 
 // A dug bank, in tiles of 16 m. Only sections touched by a tool need 3D
@@ -121,11 +121,13 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
   // offset, or projecting from two origins, can separate identical rim
   // vertices by a fraction of a pixel and let the sky through.
   for(let i=0;i<v.length;i+=PARTS){
-   const ore=deepVein(x+v[i]*scale,level+v[i+1]*scale,z+v[i+2]*scale,v[i+6]*scale)
+   const u=x+v[i]*scale,h=level+v[i+1]*scale,w=z+v[i+2]*scale,depth=v[i+6]*scale
+   const rich=richVein(u,h,w,depth),ore=rich||deepVein(u,h,w,depth)
    // At depth there is no leaf cover or pond water. The four channels
    // can carry mineral colours without another WebGPU interpolator.
    if(v[i+6]*scale>=7)b.fill(0,i/2,i/2+4)
    if(ore>=0)b[i/2+ore]=255
+   if(rich)b[i/2]=128
    v[i]=Math.round((v[i]+(x-origin.x)/scale)*4096)/4096
    v[i+1]=Math.round((v[i+1]+level/scale)*4096)/4096
    v[i+2]=Math.round((v[i+2]+(z-origin.z)/scale)*4096)/4096

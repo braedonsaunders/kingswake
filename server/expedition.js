@@ -1,5 +1,5 @@
 import {postAction} from './seaPosts.js'
-import {fitMine,packMine} from '../shared/mineWorks.js'
+import {fitMine,packMine,looseRoof,staleAir,airLimit} from '../shared/mineWorks.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
@@ -35,8 +35,10 @@ import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
 import {inside,distance,plans,goods,reach,spoilFor,strokes,miningGrade,structureCollision,underMallet} from '../shared/rules.js'
 import {beside} from './rejoin.js'
-import {deepVein,mineralsBelow,layerAt} from '../shared/resources.js'
-import {digCheck,checkStroke} from '../shared/digging.js'
+import {deepVein,mineralsBelow,layerAt,deepFinds,deposit,seamDelay} from '../shared/resources.js'
+import {probe} from '../shared/mineChambers.js'
+import {worked,opening} from '../shared/earthArchive.js'
+import {digCheck,checkStroke,ARCHIVE_LIMIT} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
 import {partOf,holdAt,whereIs} from '../shared/holds.js'
@@ -49,7 +51,7 @@ import {leaveSkiff,rideSkiff} from './skiffs.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {clearSpot} from '../shared/unstuck.js'
 
-const atlasFull=(chart,e)=>chart.map.get(Math.floor(e.x/16)+Math.floor(e.z/16)*16384)?.length>440
+const atlasFull=(chart,e)=>chart.map.get(Math.floor(e.x/16)+Math.floor(e.z/16)*16384)?.filter(o=>!o.chamber).length>440
 const hinted=new WeakMap()
 // Fill a row across the pier before putting anybody behind another person.
 function pierSpace(world,p,town,at){
@@ -261,11 +263,11 @@ export function expedition(world,p,a){
   if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
   if(site.cut){
    const cuts=grading(b,site,chart)
-   if(world.earth.length+cuts.length>32768||cuts.some(e=>atlasFull(chart,e)))return notify('This ground has been dug over too often. Build a little to one side.')
+   if(worked(world.earth)+cuts.length>ARCHIVE_LIMIT||cuts.some(e=>atlasFull(chart,e)))return notify('This ground has been dug over too often. Build a little to one side.')
    for(const e of cuts){
     stampGround(chart,e)
     chart.apply(e);world.earth.push(e)
-    world.emit({type:'earth',e,index:world.earth.length,id:p.id})
+    world.emit({type:'earth',e,index:world.earth.length,worked:worked(world.earth),id:p.id})
    }
    delete site.cut
   }
@@ -411,10 +413,11 @@ function workShore(world,p,a,notify){
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.abs(a.level-q.y)<40?Math.round(a.level*100)/100:undefined
   const skill=p.skills.mining
-  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:world.earth.length,people:[...world.active.values()],me:p.id})
+  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
   if(!check.ok)return void(check.notice&&notify(check.notice))
   const {hit}=check
   if(fill)return cutEarth(world,p,hit)
+  if(q.y< -8&&looseRoof(atlas,v,q))return notify('Roof creaking · Fit a timber prop before digging here')
   if(strokes[stroke].blast){
    if(v.fuses?.some(f=>f.id===p.id))return
    if(!(p.goods.powder>0))return notify('Carry one powder to blast')
@@ -492,15 +495,18 @@ function workShore(world,p,a,notify){
 // What it is good for, once, the first time somebody has one in their hands.
 export function learn(world,p,k){
  if(p.seen?.[k])return
- (p.seen??={})[k]=1;world.msg(finds[k].name+' · '+lessons[k],'page',p.id)
+ (p.seen??={})[k]=1;world.msg((finds[k]||deepFinds[k]).name+' · '+lessons[k],'page',p.id)
 }
 function cutEarth(world,p,hit){
  const {atlas,earth}=world
+ const v=world.w.province,start=earth.length,room=probe(atlas,v,hit)
  const add=e=>{
   stampGround(atlas,e)
   atlas.apply(e);earth.push(e)
-  if(floodCut(atlas,earth,world.w.province,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
-  world.emit({type:'earth',e,index:earth.length,id:p.id})
+  if(!room?.cuts){
+   if(floodCut(atlas,earth,v,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
+   world.emit({type:'earth',e,index:earth.length,worked:worked(earth),id:p.id})
+  }
  }
  if(hit.fill)return add(hit)
  const {x,z}=hit,y=strokeLow(hit),depth=atlas.source.height(x,z)-y
@@ -508,28 +514,39 @@ function cutEarth(world,p,hit){
   p.mineLightShown=true
   world.msg('Keep a lantern on your belt to dig by its light. Build a lamp post with 1 timber and 1 iron.','',p.id)
  }
- const key=[x,y,z].map(a=>Math.floor(a/3)).join(',')
- const changes=atlas.map.get(square(x,z))
- // An ore pocket is paid once, even after backfilling it.
- const ore=mineralsBelow[deepVein(x,y,z,depth)]
- if(ore&&!changes?.some(e=>e.pocket===key)){
-  hit.pocket=key
-  world.emit({type:'shoreHit',at:{x,y,z},sound:'metal',only:p.id})
-  reward(world,p,{[ore]:depth>140?2:1})
-  if(ore!=='ore')learn(world,p,ore)
-  world.msg('Found '+(findNames[ore]||'iron ore'),'success',p.id)
+ // At depth even a rich seam gives a single piece. Take time to
+ // free it, and leave it there if the pack is full.
+ const deep=y< -60,key=[x,y,z].map(a=>Math.floor(a/3)).join(',')
+ const lode=deposit(earth,x,y,z,depth)
+ const ore=deep?lode?.ore:mineralsBelow[deepVein(x,y,z,depth)]
+ if(ore&&(deep?gather(world,p,{[ore]:1}):!atlas.map.get(square(x,z))?.some(e=>e.pocket===key))){
+  hit.pocket=lode?.pocket||key
+  if(deep)world.cool.set(p.id,Math.max(world.w.time,world.cool.get(p.id)||0)+seamDelay)
+  else reward(world,p,{[ore]:depth>140?2:1})
+  const sound=ore==='mouldstone'?'stone':ore==='wheelstone'?'shatter':'metal'
+  world.emit({type:'shoreHit',at:{x,y,z},sound,only:p.id})
+  if(ore!=='ore'&&!p.seen?.[ore])learn(world,p,ore)
+  else world.msg('Found '+(findNames[ore]||'iron ore'),'success',p.id)
  }
  p.skills.mining++
  add(hit)
  if(depth<8)digHoard(world,p,hit)
- // A few folds in deep rock open into small, dry pockets. The shaft
- // bottom stays level and the same protections apply to the whole void.
- if(depth<28||hit.box||hit.hi!==undefined||Math.sin(x*.53+z*.49+y*.17)<.997)return
- const pocket={x:x+1.5,y:hit.y+.9,z:z-.7,r:2.15}
- if(!atlas.solid(pocket.x,pocket.y,pocket.z))return
- if(!checkStroke({atlas,v:world.w.province,hit:pocket,earthCount:earth.length,people:[...world.active.values()]}).ok)return
- add(pocket)
- world.msg('A hollow in the rock','',p.id)
+ if(room?.hint){
+  world.msg(room.hint,'knock',p.id)
+ }else if(room?.cuts){
+  for(const e of room.cuts)add(e)
+  const mine=v.mine??={leaks:[],pools:[],pumps:[]}
+  if(room.district)(mine.books??={})[room.district]=true
+  // Water already in a sump sits below its lip. Do not pour a whole
+  // lake into a lower gallery on a first encounter.
+  floodCut(atlas,earth,v,hit,p.id)
+  if(room.water!==null)mine.pools.push({sump:true,runs:[start+1,earth.length-1],floor:Math.min(...room.cuts.map(strokeLow)),level:room.water})
+  world.emit(opening(earth,start))
+  for(const u of world.active.values()){
+   const q=u.travel
+   if(q&&Math.hypot(q.x-room.x,q.y-room.y,q.z-room.z)<14)world.msg(room.notice,'page',u.id)
+  }
+ }
 }
 
 const nearBlast=(p,h,r)=>p.travel&&Math.hypot(p.travel.x-h.x,p.travel.y+1-h.y,p.travel.z-h.z)<r
@@ -540,7 +557,7 @@ function fuses(world,v){
   if(p&&world.w.time<at)continue
   v.fuses.splice(i,1)
   if(!p)continue
-  const check=checkStroke({atlas,v,hit,earthCount:earth.length,people})
+  const check=checkStroke({atlas,v,hit,earthCount:worked(earth),people})
   if(!check.ok||people.some(u=>nearBlast(u,hit,6))||!pay(p,{powder:1})){
    world.msg(check.notice||'Fuse out · Keep everyone 6 m clear and carry powder','',id)
    continue
@@ -552,27 +569,38 @@ function fuses(world,v){
 }
 // No elapsed wall time. A crew returning after a long absence gets
 // exactly the warning and water level it had when it left.
-function mineWater(world,v){
+function mineSafety(world,v){
  const {atlas,active}=world
  advanceWater(v.mine,active,.1)
  for(const p of active.values()){
   const q=p.travel
+  // Count only seconds actually spent breathing this air. A full day
+  // away from the game cannot consume even one second of warning.
+  if(Math.floor(world.w.time)!==Math.floor(world.w.time-.1)){
+   if(staleAir(atlas,v,q)){
+    p.mineAir=(p.mineAir||0)+1
+    if(p.mineAir===1)world.msg('The flame gutters · Bad air. Step back into the tunnel.','isle-breath',p.id)
+    if(p.mineAir===airLimit-12)world.msg('Bad air · Leave now or be hauled out in 12 seconds.','isle-breath',p.id)
+   }else if(p.mineAir)delete p.mineAir
+  }
   if(!q||q.cave||q.y>=0||q.deck||q.aboard||q.row)continue
   const pool=poolAt(atlas,v.mine,q.x,q.y+.25,q.z)
-  if(!pool||pool.level<q.y+1.12)continue
+  const water=pool&&pool.level>=q.y+1.12
+  if(!water&&!(p.mineAir>=airLimit))continue
+  delete p.mineAir
   const to=surfaceExit(atlas,q,v)
   delete q.rung;delete q.wade;delete q.pool
   Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0})
   p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=3
   p.district=townAt(atlas,q.x,q.z)?.port.id||''
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
-  world.msg('Rising water · Hauled out with your gear','',p.id)
+  world.msg((water?'Rising water':'Bad air')+' · Hauled out with your gear','',p.id)
  }
 }
 export function workOutposts(world){
  const v=world.w.province
  if(v.fuses)fuses(world,v)
- if(v.mine)mineWater(world,v)
+ if(v.mine)mineSafety(world,v)
  guardDoors(world)
  const night=['night','morning'].includes(partOf(world.w.time))
  const folk=[]

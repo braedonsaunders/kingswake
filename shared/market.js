@@ -3,6 +3,7 @@ import {ingredients} from './meals.js'
 import {expendables} from './weapons.js'
 import {herbs} from './medicine.js'
 import {finds} from './materials.js'
+import {deepFinds} from './resources.js'
 // What the eighteen harbours make, what they want, and what they pay. Prices are
 // crowns for a hundred, which is one crate. A load moves the price a little and it
 // settles again within a day or so, so a second route is worth having.
@@ -25,7 +26,7 @@ export const wares={
  shot:{name:'Shot',base:75,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
- ...ingredients,...herbs,...finds,...refined
+ ...ingredients,...herbs,...finds,...refined,...deepFinds
 }
 export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
@@ -63,9 +64,13 @@ for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs,...finds}
  specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
 }
 for(const [k,[supply,demand]] of Object.entries(localTrade))specialist[k]=[...supply,...demand]
+// Mine samples go after all older quotes, which are positional in saves.
+// Workshops buy them, but no harbour produces them for resale.
+const buyers={mouldstone:['kiln','west','crown'],wheelstone:['thorn','lamp','saint'],concentrate:['oak','rook','white']}
 export const role=(id,k)=>{
  const t=trades[id]
  if(!t||!Object.hasOwn(wares,k))return null
+ if(wares[k].depth)return buyers[k].includes(id)?'wants':'takes'
  const i=specialist[k]?.indexOf(id)??-1
  return i>=0?(i<(localTrade[k]?.[0].length??2)?'makes':'wants'):t[0].includes(k)?'makes':t[1].includes(k)?'wants':'takes'
 }
