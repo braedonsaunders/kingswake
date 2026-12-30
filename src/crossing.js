@@ -489,6 +489,9 @@ export async function crossing(g,view,api){
     if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
+    // A friend on the other side of a door should not take the handle
+    // away from you. The same goes for a bed or chest under the sight.
+    if(fixture)continue
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
     else if(!first&&d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
