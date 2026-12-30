@@ -26,9 +26,9 @@ function moor(chart,h,way){
  }
 }
 // A second town can hear a different argument. There was only one boat.
-export function claimed(world,h){
+export function claimed(world,h,offers=false){
  const v=world.w.province
- return v.holds.some(o=>o.owner===h.owner&&v.hearths[o.id]?.reeds)
+ return v.holds.some(o=>o.owner===h.owner&&(v.hearths[o.id]?.reeds||offers&&v.hearths[o.id]?.matter?.id==='wreck'))
 }
 export function startReeds(world,c,choice){
  const {h,d}=c,chart=world.atlas,port=nearest(h,chart.ports||[])

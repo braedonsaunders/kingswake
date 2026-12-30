@@ -318,3 +318,16 @@ test('the school horse costs two crowns after an empty saddle comes back',async(
  t.act({op:'return-pony'});t.act({op:'return-pony'})
  assert.equal(t.p.gold,7);assert.ok(!t.v.vehicles[v.id])
 })
+
+test('a skiff is offered at one fire and a lapsed question gets a night off',async()=>{
+ const {claimed}=await import('../server/reeds.js')
+ const t=town(JSON.parse(JSON.stringify(s.world.save()))),e=t.v.hearths[h.id],home=t.v.holds[0]
+ delete e.reeds
+ e.matter={id:'wreck',at:t.w.time-2*DAY}
+ assert.ok(claimed(t.world,{owner:home.owner},true))
+ assert.ok(!claimed(t.world,home))
+ e.bear={n:2};e.later=null;e.court=null
+ t.at(300);t.at(hours.rest+1)
+ assert.equal(e.matter,null)
+ assert.ok(!claimed(t.world,home,true))
+})
