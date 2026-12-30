@@ -2,15 +2,18 @@
 // ("Poste de Guet de Wolseley") on French River SW ridge (-42850, 14700):
 // - Lofty 13.2 m braced-tamarack Ontario Forestry fire-lookout tower with
 //   glass-walled forest-green & cream alidade cupola, animated turning brass
-//   heliograph mirror, swinging wind-vane pennant & evening beacon halo
-// - Enterable hand-notched silvery saddle-log Cruiser's Shelter with mossy
-//   cedar-shake roof & wide front veranda ("Abri des Forestiers")
-// - Elevated bear-proof stilt Provision Cache with bright tin bear-collars
-//   and leaning wooden ladder ("Dépôt de Ravitaillement")
+//   heliograph mirror, visible distant Daoust Ridge Morse reply-flash across
+//   the eastern pines, swinging wind-vane pennant & evening beacon halo
+// - Enterable low mossy saddle-notched white-pine log Cruiser's Shelter with
+//   cantilevered overhanging gable purlin eave (zero porch posts, zero roof
+//   signboard, real pineLogs.js furrowed bark & ringed sawn log ends)
+// - Elevated bear-proof stilt Provision Cache with furrowed pine stilts,
+//   flared tin bear-collars & leaning wooden ladder ("Dépôt de Ravitaillement")
 // - Waxed-canvas bush-surveyor's wall tent with map table & brass transit tripod
 // - Cedar portage canoe rack cradling two upturned painted bush canoes
-// - Stone-ringed birch campfire with live 5-arg burning(blaze) fire & hanging
-//   spruce-tea billy-pot + shared yard.js pine-duff ground & merged yardPools
+// - Stone-ringed graniteMasonry birch campfire with live 5-arg burning(blaze)
+//   fire & hanging spruce-tea billy-pot + shared yard.js pine-duff ground
+// - Bare forestry survey blaze-post with small brass W-10 marker (zero long-text boards)
 // - 12-worker midday / 6-worker evening throng using 100% real propGrips props.
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -18,6 +21,8 @@ import {LOOKOUT_ID,wolseleyLookoutState} from '../../shared/settle/wolseleyBushL
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
 import {yardApron,yardMaterial,yardPool} from './yard.js'
+import {whitePineLogMaterials,addPineLog} from './pineLogs.js'
+import {graniteMasonry} from '../webgpu/stonework.js'
 import {seeded} from '../../shared/rules.js'
 import {outfit} from '../wardrobe.js'
 
@@ -141,15 +146,16 @@ function addGableTriangles(list,W,D,roofH,cx,baseY,cz,hex,alongZ=false){
  }
 }
 
-function addGableRoof(list,W,D,roofH,cx,baseY,cz,hex,overhang=.46){
+function addGableRoof(list,W,D,roofH,cx,baseY,cz,hex,overhang=.46,frontExtra=0){
  const hw=W/2+overhang
  const slopeLen=hypot(hw,roofH)+.12
  const angle=atan2(roofH,hw)
  const midX=hw/2,midY=baseY+roofH/2+.05
- const fullD=D+overhang*2
- addBox(list,slopeLen,.14,fullD,cx-midX,midY,cz,hex,0,0,angle,2.2)
- addBox(list,slopeLen,.14,fullD,cx+midX,midY,cz,hex,0,0,-angle,2.2)
- addBox(list,.22,.18,fullD+.12,cx,baseY+roofH+.08,cz,0x3c4438,0,0,0,2.2)
+ const fullD=D+overhang*2+frontExtra
+ const zShift=cz+frontExtra/2
+ addBox(list,slopeLen,.14,fullD,cx-midX,midY,zShift,hex,0,0,angle,2.2)
+ addBox(list,slopeLen,.14,fullD,cx+midX,midY,zShift,hex,0,0,-angle,2.2)
+ addBox(list,.22,.18,fullD+.12,cx,baseY+roofH+.08,zShift,0x3c4438,0,0,0,2.2)
 }
 
 function mergeParts(list){
@@ -170,28 +176,28 @@ function onKitClose(kit,fn){
  kit.close=prev?()=>{prev();fn()}:fn
 }
 
-// ── Distinct Bush-Lookout Materials (saddle-notched logs, mossy shakes,
-//    waxed canvas tent, dressed dark granite footings; ZERO pebble wallpaper!) ─
+// Distinct Bush-Lookout Materials (moss-chinked logs, mossy cedar shakes,
+// waxed canvas tent; shared whitePineLogMaterials + graniteMasonry!)
 let _saddleLogMat=null
 function sharedSaddleLogMat(){
  if(_saddleLogMat)return _saddleLogMat
  const rng=makeRng(9501)
- // Weathered silvery-brown horizontal cedar logs with pale lime chinking lines
+ // Weathered grey-brown horizontal cedar logs with pale moss-and-lime chinking
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#8c8276'
+  ctx.fillStyle='#7e7468'
   ctx.fillRect(0,0,W,H)
   const courses=8,ch=H/courses
   for(let r=0;r<courses;r++){
    const y=r*ch
    const g=ctx.createLinearGradient(0,y,0,y+ch)
-   g.addColorStop(0,'rgba(225,218,206,0.22)')
-   g.addColorStop(.45,'rgba(138,128,116,0.06)')
-   g.addColorStop(.86,'rgba(44,39,34,0.34)')
-   g.addColorStop(1,'rgba(208,200,184,0.72)') // pale lime-and-moss chinking seam!
+   g.addColorStop(0,'rgba(210,202,190,0.20)')
+   g.addColorStop(.45,'rgba(126,116,104,0.06)')
+   g.addColorStop(.84,'rgba(40,36,30,0.38)')
+   g.addColorStop(1,'rgba(154,162,130,0.72)') // mossy-lime bush chinking seam
    ctx.fillStyle=g
    ctx.fillRect(0,y,W,ch)
    for(let k=0;k<36;k++){
-    ctx.fillStyle=rng()<.5?'rgba(48,43,38,0.22)':'rgba(202,194,182,0.16)'
+    ctx.fillStyle=rng()<.5?'rgba(44,39,34,0.24)':'rgba(192,184,170,0.16)'
     ctx.fillRect(rng()*W,y+3+rng()*(ch-10),28+rng()*110,1.5+rng()*1.8)
    }
   }
@@ -206,23 +212,23 @@ function sharedMossyShakeMat(){
  const rng=makeRng(9521)
  // Weathered cedar roof shakes mottled with Shield forest-green moss & lichen
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#5c5a52'
+  ctx.fillStyle='#56584e'
   ctx.fillRect(0,0,W,H)
   const rows=14,rh=H/rows
   for(let r=0;r<rows;r++){
    let x=(r%2)*18
    while(x<W){
     const sw=26+rng()*20
-    const moss=rng()<.28
+    const moss=rng()<.34
     if(moss){
-     const v=78+((rng()*28)|0)
-     ctx.fillStyle=`rgb(${v-14},${v+10},${v-22})`
+     const v=74+((rng()*28)|0)
+     ctx.fillStyle=`rgb(${v-16},${v+14},${v-22})`
     }else{
-     const v=78+((rng()*28)|0)
+     const v=76+((rng()*28)|0)
      ctx.fillStyle=`rgb(${v+4},${v},${v-6})`
     }
     ctx.fillRect(x,r*rh,sw-2,rh-2)
-    ctx.fillStyle='rgba(20,22,18,0.40)'
+    ctx.fillStyle='rgba(20,22,18,0.42)'
     ctx.fillRect(x,(r+1)*rh-3,sw,3)
     x+=sw
    }
@@ -274,23 +280,6 @@ function sharedCanvasTentMat(){
  return _canvasMat
 }
 
-let _graniteMat=null
-function sharedGraniteBlockMat(){
- if(_graniteMat)return _graniteMat
- const rng=makeRng(9581)
- const tex=makeCanvasTex(256,256,(ctx,W,H)=>{
-  ctx.fillStyle='#6c7074'
-  ctx.fillRect(0,0,W,H)
-  for(let i=0;i<2200;i++){
-   const pick=rng()
-   ctx.fillStyle=pick<.35?'rgba(42,44,48,0.26)':pick<.70?'rgba(176,178,182,0.20)':'rgba(128,116,112,0.18)'
-   ctx.fillRect(rng()*W,rng()*H,2+rng()*3,2+rng()*3)
-  }
- },[1,1])
- _graniteMat=new T.MeshStandardMaterial({map:tex,roughness:.90,metalness:.04,vertexColors:true})
- return _graniteMat
-}
-
 let _paintMat=null
 function sharedPaintedWoodMat(){
  if(_paintMat)return _paintMat
@@ -329,8 +318,34 @@ function makeSoftSmokeTex(r=234,g=232,b=228){
  })
 }
 
-// ── Shared yard.js Ground Blending (pine-needle duff, crushed ridge-gravel
-//    footpaths, campfire charcoal ring & merged rainwater yardPools!) ────────
+// Golden 4-ray sunburst star texture for the heliograph mirror glint & distant Daoust Ridge Morse reply
+function makeHelioStarTex(){
+ return makeCanvasTex(128,128,(ctx,W,H)=>{
+  const cx=W/2,cy=H/2
+  const grad=ctx.createRadialGradient(cx,cy,2,cx,cy,W*.48)
+  grad.addColorStop(0,'rgba(255,252,226,1)')
+  grad.addColorStop(.22,'rgba(255,222,118,0.88)')
+  grad.addColorStop(.55,'rgba(255,180,64,0.30)')
+  grad.addColorStop(1,'rgba(255,160,40,0)')
+  ctx.fillStyle=grad
+  ctx.fillRect(0,0,W,H)
+  ctx.strokeStyle='rgba(255,248,208,0.92)'
+  ctx.lineWidth=3.5
+  ctx.beginPath()
+  ctx.moveTo(cx,6);ctx.lineTo(cx,H-6)
+  ctx.moveTo(6,cy);ctx.lineTo(W-6,cy)
+  ctx.stroke()
+  ctx.strokeStyle='rgba(255,236,164,0.55)'
+  ctx.lineWidth=2
+  ctx.beginPath()
+  ctx.moveTo(22,22);ctx.lineTo(W-22,H-22)
+  ctx.moveTo(W-22,22);ctx.lineTo(22,H-22)
+  ctx.stroke()
+ })
+}
+
+// Shared yard.js Ground Blending (pine-needle duff, crushed ridge-gravel
+// footpaths, campfire charcoal ring & merged rainwater yardPools!)
 function buildLookoutClearing(host,ground,disposables){
  const rng=makeRng(9601)
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
@@ -386,113 +401,122 @@ function buildLookoutClearing(host,ground,disposables){
  disposables.push(mergedPools,poolMat)
 }
 
-// ── Custom Enterable Building 1: Abri des Forestiers (Mossy Saddle-Log Cabin) ─
+// Custom Enterable Building 1: Abri des Forestiers
+// Low mossy saddle-notched white-pine log bush shelter with cantilevered
+// overhanging gable purlin eave (ZERO porch posts, ZERO roof-edge signboard,
+// real whitePineLogMaterials furrowed bark & ringed sawn log ends!)
 function drawCruiserShelter(kit,bldg,y){
  bldg._yard=null
- const W=7.8,D=5.6,hw=W/2,hd=D/2,wallH=2.85,roofH=2.10,plinthH=.16
+ const W=7.2,D=5.4,hw=W/2,hd=D/2,wallH=2.34,roofH=2.08,plinthH=.18
+ const frontOverhang=1.42
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
- const logParts=[],woodParts=[],roofParts=[],ironParts=[],paintParts=[],glowParts=[],brassParts=[]
+ const logParts=[],pineBark=[],pineEnd=[],woodParts=[],roofParts=[],ironParts=[],paintParts=[],glowParts=[],brassParts=[],graniteParts=[]
 
- const doorW=1.24,doorH=2.10
- // Ground-level timber floor & covered front veranda deck (+Z facing clearing!)
- addBox(woodParts,W+.12,.16,D+.12,0,plinthH-.03,0,0x827462)
- addBox(woodParts,W+.22,.16,2.25,0,plinthH-.03,hd+1.12,0x8a7c68)
+ const doorX=-.48,doorW=1.18,doorH=1.96
+ // Low fieldstone corner footings & ground-level timber floor + flat granite stoop
+ for(const sx of [-hw+.28,hw-.28]){
+  for(const sz of [-hd+.28,hd-.28]){
+   addBox(graniteParts,.78,.32,.78,sx,plinthH-.06,sz,0x787068,0,0,0,1.2)
+  }
+ }
+ addBox(graniteParts,1.65,.14,1.05,doorX,.07,hd+.42,0x827970,0,0,0,1.2)
+ addBox(woodParts,W+.08,.16,D+.08,0,plinthH-.02,0,0x7c6e5c)
 
- // Hand-notched saddle-log walls (main courses + overhanging notched log ends!)
- addBox(logParts,W,wallH,.34,0,plinthH+wallH/2,-hd+.17,0xeee8de,0,0,0,2.2)
- addBox(logParts,.34,wallH,D,-hw+.17,plinthH+wallH/2,0,0xe8e2d8,0,0,0,2.2)
- addBox(logParts,.34,wallH,D,hw-.17,plinthH+wallH/2,0,0xe8e2d8,0,0,0,2.2)
- const sideW=(W-doorW)/2
- addBox(logParts,sideW,wallH,.34,-hw+sideW/2,plinthH+wallH/2,hd-.17,0xf0eae0,0,0,0,2.2)
- addBox(logParts,sideW,wallH,.34,hw-sideW/2,plinthH+wallH/2,hd-.17,0xf0eae0,0,0,0,2.2)
- addBox(logParts,doorW+.24,wallH-doorH,.34,0,plinthH+doorH+(wallH-doorH)/2,hd-.17,0xeee8de,0,0,0,2.2)
- // Real protruding saddle-notched cedar log corners on all 4 corners!
- for(let c=0;c<8;c++){
-  const ly=plinthH+.22+c*.35
-  const col=c%2?0x8e8376:0x7e7468
+ // Moss-chinked log core walls (off-centre open doorway on +Z front)
+ addBox(logParts,W,wallH,.34,0,plinthH+wallH/2,-hd+.17,0xebe5db,0,0,0,2.2)
+ addBox(logParts,.34,wallH,D,-hw+.17,plinthH+wallH/2,0,0xe4ded4,0,0,0,2.2)
+ addBox(logParts,.34,wallH,D,hw-.17,plinthH+wallH/2,0,0xe4ded4,0,0,0,2.2)
+ const leftW=(doorX-doorW/2)-(-hw)
+ const rightW=hw-(doorX+doorW/2)
+ addBox(logParts,leftW,wallH,.34,-hw+leftW/2,plinthH+wallH/2,hd-.17,0xeee8de,0,0,0,2.2)
+ addBox(logParts,rightW,wallH,.34,hw-rightW/2,plinthH+wallH/2,hd-.17,0xeee8de,0,0,0,2.2)
+ addBox(logParts,doorW+.22,wallH-doorH,.34,doorX,plinthH+doorH+(wallH-doorH)/2,hd-.17,0xebe5db,0,0,0,2.2)
+
+ // Real protruding saddle-notched white-pine logs with furrowed bark & ringed ends!
+ for(let c=0;c<7;c++){
+  const ly=plinthH+.20+c*.33
+  const bTint=c%2?0xe2dcd2:0xd4cec4
   // Back wall full-width saddle-notched log
-  addCyl(woodParts,.15,.16,W+.88,0,ly,-hd+.17,col,7,0,0,PI/2,2.4)
-  // Front wall log: split cleanly on either side of the open doorway below lintel!
+  addPineLog(pineBark,pineEnd,{len:W+.96,r0:.15,r1:.14,x:0,y:ly,z:-hd+.17,rz:PI/2,seg:9,barkTint:bTint,seed:5410+c})
+  // Front wall log: split cleanly on either side of off-centre open doorway below lintel
   if(ly<plinthH+doorH-.04){
-   const segLen=(W+.88-doorW-.16)/2
-   const segCx=(doorW+.16)/2+segLen/2
-   addCyl(woodParts,.15,.16,segLen,-segCx,ly,hd-.17,col,7,0,0,PI/2,2.4)
-   addCyl(woodParts,.15,.16,segLen,segCx,ly,hd-.17,col,7,0,0,PI/2,2.4)
+   const segL=leftW+.42
+   const segR=rightW+.42
+   addPineLog(pineBark,pineEnd,{len:segL,r0:.15,r1:.14,x:-hw-.42+segL/2,y:ly,z:hd-.17,rz:PI/2,seg:9,barkTint:bTint,seed:5420+c})
+   addPineLog(pineBark,pineEnd,{len:segR,r0:.15,r1:.14,x:hw+.42-segR/2,y:ly,z:hd-.17,rz:PI/2,seg:9,barkTint:bTint,seed:5430+c})
   }else{
-   addCyl(woodParts,.15,.16,W+.88,0,ly,hd-.17,col,7,0,0,PI/2,2.4)
+   addPineLog(pineBark,pineEnd,{len:W+.96,r0:.15,r1:.14,x:0,y:ly,z:hd-.17,rz:PI/2,seg:9,barkTint:bTint,seed:5440+c})
   }
   for(const sx of [-hw+.17,hw-.17]){
-   addCyl(woodParts,.15,.16,D+.86,sx,ly+.14,0,col,7,PI/2,0,0,2.4)
+   addPineLog(pineBark,pineEnd,{len:D+.92,r0:.15,r1:.14,x:sx,y:ly+.13,z:0,rx:PI/2,seg:9,barkTint:bTint,seed:5450+c+(sx>0?11:0)})
   }
  }
 
- // Forest-green timber door trim, swung door & peeled cedar veranda posts
- addBox(paintParts,.14,doorH,.38,-doorW/2-.05,plinthH+doorH/2,hd-.16,0x375240)
- addBox(paintParts,.14,doorH,.38,doorW/2+.05,plinthH+doorH/2,hd-.16,0x375240)
- addBox(paintParts,doorW+.28,.14,.38,0,plinthH+doorH+.06,hd-.16,0x375240)
- addBox(paintParts,doorW-.06,doorH-.06,.08,doorW/2-.16,plinthH+doorH/2,hd-.68,0x3e5c48,.92)
- for(const px of [-hw+.30,-1.35,1.35,hw-.30]){
-  addCyl(woodParts,.11,.12,wallH,px,plinthH+wallH/2,hd+2.08,0x7c6e5c,8)
+ // Cantilevered overhanging white-pine ridge & eave roof purlins (ZERO porch posts!)
+ const purlinLen=D+frontOverhang+1.05
+ const purlinZ=frontOverhang/2
+ addPineLog(pineBark,pineEnd,{len:purlinLen,r0:.15,r1:.14,x:0,y:plinthH+wallH+roofH-.06,z:purlinZ,rx:PI/2,seg:9,barkTint:0xdcd5ca,seed:5471})
+ for(const sx of [-hw+.22,hw-.22]){
+  addPineLog(pineBark,pineEnd,{len:purlinLen,r0:.14,r1:.13,x:sx,y:plinthH+wallH+.02,z:purlinZ,rx:PI/2,seg:9,barkTint:0xd6cfc4,seed:5472+(sx>0?5:0)})
+  // Diagonal timber knee-brace supporting overhanging purlin from front log wall
+  addPart(woodParts,beamGeo([sx,plinthH+wallH-.86,hd-.02],[sx,plinthH+wallH-.04,hd+1.08],.085,.085,7),0x726454)
  }
- addBox(woodParts,W+.40,.18,.20,0,plinthH+wallH-.04,hd+2.08,0x726452)
- // Veranda shelf displaying spare brass forestry sighting compasses!
- addBox(woodParts,1.4,.09,.34,2.2,plinthH+.95,hd+1.72,0x8e7c64)
- addCyl(brassParts,.09,.09,.04,2.1,plinthH+1.02,hd+1.72,0xd8b252,10)
- addCyl(brassParts,.09,.09,.04,2.42,plinthH+1.02,hd+1.72,0xd8b252,10)
-
- // Mossy cedar-shake porch awning + double-sided log gable + main roof + stovepipe
- addBox(roofParts,W+.82,.13,2.62,0,plinthH+wallH+.14,hd+1.22,0x8c9684,0,.18,0,2.1)
- addGableTriangles(logParts,W,D,roofH,0,plinthH+wallH,0,0xe4ded4)
- addGableRoof(roofParts,W,D,roofH,0,plinthH+wallH,0,0x929c88,.48)
- addCyl(ironParts,.14,.15,2.45,-1.85,plinthH+wallH+roofH+.38,-.35,0x2a2c30,10)
- addCyl(ironParts,.25,.14,.15,-1.85,plinthH+wallH+roofH+1.64,-.35,0x24262a,10)
-
- // Interior cruiser's bunk, iron box-stove & wall map table
- addBox(woodParts,2.1,.52,.98,1.85,plinthH+.26,-.85,0x7e6d5a)
- addBox(paintParts,1.98,.16,.88,1.85,plinthH+.58,-.85,0x4a5e4c) // green wool blanket
- addBox(ironParts,.82,.74,.68,-1.85,plinthH+.37,-.35,0x282a2e)
-
- // Mullioned glowing windows with forest-green frames
- for(const wx of [-2.25,2.25]){
-  addBox(paintParts,1.12,1.12,.14,wx,plinthH+1.58,hd-.02,0x375240)
-  addBox(glowParts,.92,.92,.06,wx,plinthH+1.58,hd+.04,0xffd686)
-  addBox(paintParts,.05,.94,.08,wx,plinthH+1.58,hd+.06,0x2e4636)
-  addBox(paintParts,.94,.05,.08,wx,plinthH+1.58,hd+.06,0x2e4636)
- }
- for(const sx of [-hw-.02,hw+.02]){
-  addBox(paintParts,.14,1.06,1.06,sx,plinthH+1.58,.1,0x375240)
-  addBox(glowParts,.06,.86,.86,sx+(sx>0?.05:-.05),plinthH+1.58,.1,0xffd686)
+ for(const sx of [-hw*.52,hw*.52]){
+  addPineLog(pineBark,pineEnd,{len:purlinLen,r0:.12,r1:.11,x:sx,y:plinthH+wallH+roofH*.50,z:purlinZ,rx:PI/2,seg:8,barkTint:0xdad3c8,seed:5479+(sx>0?5:0)})
  }
 
- // Forest-green & cream bilingual fascia signboard
- const signTex=makeCanvasTex(512,112,(ctx,SW,SH)=>{
-  ctx.fillStyle='#efe9d8';ctx.fillRect(0,0,SW,SH)
-  ctx.strokeStyle='#2c4635';ctx.lineWidth=7;ctx.strokeRect(5,5,SW-10,SH-10)
-  ctx.fillStyle='#1f3528';ctx.font='bold 31px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('ABRI DES FORESTIERS',SW/2,52)
-  ctx.font='19px Georgia,serif';ctx.fillStyle='#3d5c48'
-  ctx.fillText('WOLSELEY BUSH-CRUISER SHELTER',SW/2,88)
- })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.82})
- const signGeo=new T.BoxGeometry(4.4,.76,.09)
- const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(0,plinthH+wallH+.60,hd+2.02)
- g.add(signMesh)
+ // Hewn cedar door frame, plank door swung open inward & compact cedar compass ledge under eave
+ addBox(paintParts,.13,doorH,.38,doorX-doorW/2-.05,plinthH+doorH/2,hd-.16,0x375240)
+ addBox(paintParts,.13,doorH,.38,doorX+doorW/2+.05,plinthH+doorH/2,hd-.16,0x375240)
+ addBox(paintParts,doorW+.26,.14,.38,doorX,plinthH+doorH+.06,hd-.16,0x375240)
+ addBox(paintParts,doorW-.06,doorH-.06,.08,doorX+doorW/2-.16,plinthH+doorH/2,hd-.68,0x3e5c48,.92)
+ // Wall-mounted cedar shelf right under the overhanging eave holding spare brass compasses
+ addBox(woodParts,1.18,.08,.30,1.52,plinthH+.88,hd+.18,0x86745c)
+ addPart(woodParts,beamGeo([1.05,plinthH+.58,hd+.02],[1.05,plinthH+.86,hd+.28],.04,.04,6),0x72624c)
+ addPart(woodParts,beamGeo([1.98,plinthH+.58,hd+.02],[1.98,plinthH+.86,hd+.28],.04,.04,6),0x72624c)
+ addCyl(brassParts,.09,.09,.04,1.35,plinthH+.94,hd+.18,0xd8b252,10)
+ addCyl(brassParts,.09,.09,.04,1.68,plinthH+.94,hd+.18,0xd8b252,10)
 
+ // Steep mossy shake gable roof extending smoothly over the cantilevered front purlins
+ addGableTriangles(logParts,W,D,roofH,0,plinthH+wallH,0,0xe0dad0)
+ addGableRoof(roofParts,W,D,roofH,0,plinthH+wallH,0,0x8c9880,.52,frontOverhang)
+ addCyl(ironParts,.14,.15,2.35,-1.75,plinthH+wallH+roofH+.34,-.35,0x2a2c30,10)
+ addCyl(ironParts,.25,.14,.15,-1.75,plinthH+wallH+roofH+1.54,-.35,0x24262a,10)
+
+ // Interior cruiser's bunk, iron box-stove & wall shelf
+ addBox(woodParts,2.0,.48,.96,1.72,plinthH+.24,-.82,0x7e6d5a)
+ addBox(paintParts,1.88,.16,.86,1.72,plinthH+.54,-.82,0x4a5e4c)
+ addBox(ironParts,.82,.72,.68,-1.75,plinthH+.36,-.35,0x282a2e)
+
+ // Asymmetric small 4-pane bush windows (one right front, one east side; zero twin facade!)
+ addBox(paintParts,.90,.82,.14,1.72,plinthH+1.52,hd-.02,0x375240)
+ addBox(glowParts,.72,.64,.06,1.72,plinthH+1.52,hd+.04,0xffd686)
+ addBox(paintParts,.045,.66,.08,1.72,plinthH+1.52,hd+.06,0x2e4636)
+ addBox(paintParts,.74,.045,.08,1.72,plinthH+1.52,hd+.06,0x2e4636)
+
+ addBox(paintParts,.14,.92,.96,hw+.02,plinthH+1.38,-.25,0x375240)
+ addBox(glowParts,.06,.74,.78,hw+.07,plinthH+1.38,-.25,0xffd686)
+ addBox(paintParts,.08,.76,.045,hw+.08,plinthH+1.38,-.25,0x2e4636)
+ addBox(paintParts,.08,.045,.80,hw+.08,plinthH+1.38,-.25,0x2e4636)
+
+ const pineMats=whitePineLogMaterials()
  const glowMat=new T.MeshStandardMaterial({
   color:0xffe4a4,emissive:0xffad42,emissiveIntensity:.34,roughness:.35,vertexColors:true
  })
  const logMesh=new T.Mesh(mergeParts(logParts),sharedSaddleLogMat())
+ const barkMesh=new T.Mesh(mergeParts(pineBark),pineMats.bark)
+ const endMesh=new T.Mesh(mergeParts(pineEnd),pineMats.end)
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedTamarackMat())
  const roofMesh=new T.Mesh(mergeParts(roofParts),sharedMossyShakeMat())
  const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedWoodMat())
+ const graniteMesh=new T.Mesh(mergeParts(graniteParts),graniteMasonry({coursed:false,vertexColors:true}))
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
  const brassMesh=new T.Mesh(mergeParts(brassParts),sharedBrassMat())
  const glowMesh=new T.Mesh(mergeParts(glowParts),glowMat)
- for(const m of [logMesh,woodMesh,roofMesh,paintMesh])m.castShadow=m.receiveShadow=true
- g.add(logMesh,woodMesh,roofMesh,paintMesh,ironMesh,brassMesh,glowMesh)
+ for(const m of [logMesh,barkMesh,endMesh,woodMesh,roofMesh,paintMesh,graniteMesh])m.castShadow=m.receiveShadow=true
+ g.add(logMesh,barkMesh,endMesh,woodMesh,roofMesh,paintMesh,graniteMesh,ironMesh,brassMesh,glowMesh)
  kit.root.add(g)
 
  const smokeTex=makeSoftSmokeTex(232,228,224)
@@ -510,7 +534,7 @@ function drawCruiserShelter(kit,bldg,y){
   glowMat.emissiveIntensity=.30+night*1.25
   for(const p of pipePuffs){
    const u=(wTime*.11+p.phase)%1
-   p.sp.position.set(-1.85+u*1.5,plinthH+wallH+roofH+1.82+u*3.2,-.35+u*.6)
+   p.sp.position.set(-1.75+u*1.5,plinthH+wallH+roofH+1.72+u*3.2,-.35+u*.6)
    const sc=.55+u*1.45
    p.sp.scale.set(sc,sc,1)
    p.sm.opacity=sin(u*PI)*.25*(1-night*.22)
@@ -518,28 +542,28 @@ function drawCruiserShelter(kit,bldg,y){
  })
 
  onKitClose(kit,()=>{
-  logMesh.geometry.dispose();woodMesh.geometry.dispose();roofMesh.geometry.dispose()
+  logMesh.geometry.dispose();barkMesh.geometry.dispose();endMesh.geometry.dispose()
+  woodMesh.geometry.dispose();roofMesh.geometry.dispose();graniteMesh.geometry.dispose()
   paintMesh.geometry.dispose();ironMesh.geometry.dispose();brassMesh.geometry.dispose()
-  glowMesh.geometry.dispose();glowMat.dispose()
-  signGeo.dispose();signMat.dispose();signTex.dispose();smokeTex.dispose()
+  glowMesh.geometry.dispose();glowMat.dispose();smokeTex.dispose()
   for(const p of pipePuffs)p.sm.dispose()
  })
 }
 
-// ── Custom Building 2: Dépôt de Ravitaillement (Elevated Bear-Proof Cache!) ──
+// Custom Building 2: Dépôt de Ravitaillement (Elevated Bear-Proof Stilt Cache!)
 function drawProvisionCache(kit,bldg,y){
  bldg._yard=null
  const W=3.6,D=3.2,hw=W/2,hd=D/2,stiltH=1.95,wallH=2.15,roofH=1.45
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
- const woodParts=[],tinParts=[],paintParts=[],roofParts=[]
+ const woodParts=[],pineBark=[],pineEnd=[],tinParts=[],paintParts=[],roofParts=[]
 
- // Four tall smooth cedar stilts with weathered zinc galvanized anti-bear collars!
+ // Four tall furrowed white-pine stilts with flared galvanized tin anti-bear collars!
+ let idx=0
  for(const sx of [-hw+.35,hw-.35]){
   for(const sz of [-hd+.35,hd-.35]){
-   addCyl(woodParts,.13,.15,stiltH+.20,sx,stiltH/2-.06,sz,0x988a76,8)
-   // Conical/flared weathered galvanized tin bear-collar halfway up each post!
+   addPineLog(pineBark,pineEnd,{len:stiltH+.20,r0:.15,r1:.13,x:sx,y:stiltH/2-.06,z:sz,seg:9,barkTint:0xdcd4c8,seed:5510+(idx++),caps:'top'})
    addCyl(tinParts,.16,.38,.36,sx,stiltH*.58,sz,0xb4bac0,12)
   }
  }
@@ -559,7 +583,7 @@ function drawProvisionCache(kit,bldg,y){
  addGableTriangles(woodParts,W,D,roofH,0,stiltH+wallH,0,0xcebfa8)
  addGableRoof(roofParts,W,D+1.05,roofH,0,stiltH+wallH,.32,0x929c88,.38)
 
- // Removable wooden access ladder leaning neatly against the elevated front porch!
+ // Removable wooden access ladder leaning neatly against the elevated front platform
  for(const lx of [-.34,.34]){
   addPart(woodParts,beamGeo([lx,0,hd+1.78],[lx,stiltH+.12,hd+.90],.042,.042,6),0x9c8668)
  }
@@ -568,22 +592,25 @@ function drawProvisionCache(kit,bldg,y){
   addBox(woodParts,.72,.05,.06,0,u*(stiltH+.06),hd+1.78-u*.88,0xa69072)
  }
 
+ const pineMats=whitePineLogMaterials()
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedTamarackMat())
+ const barkMesh=new T.Mesh(mergeParts(pineBark),pineMats.bark)
+ const endMesh=new T.Mesh(mergeParts(pineEnd),pineMats.end)
  const tinMesh=new T.Mesh(mergeParts(tinParts),sharedGalvTinMat())
  const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedWoodMat())
  const roofMesh=new T.Mesh(mergeParts(roofParts),sharedMossyShakeMat())
- for(const m of [woodMesh,tinMesh,paintMesh,roofMesh])m.castShadow=m.receiveShadow=true
- g.add(woodMesh,tinMesh,paintMesh,roofMesh)
+ for(const m of [woodMesh,barkMesh,endMesh,tinMesh,paintMesh,roofMesh])m.castShadow=m.receiveShadow=true
+ g.add(woodMesh,barkMesh,endMesh,tinMesh,paintMesh,roofMesh)
  kit.root.add(g)
 
  onKitClose(kit,()=>{
-  woodMesh.geometry.dispose();tinMesh.geometry.dispose()
-  paintMesh.geometry.dispose();roofMesh.geometry.dispose()
+  woodMesh.geometry.dispose();barkMesh.geometry.dispose();endMesh.geometry.dispose()
+  tinMesh.geometry.dispose();paintMesh.geometry.dispose();roofMesh.geometry.dispose()
  })
 }
 
-// ── Throng Company: 12 midday bush-cruisers & rangers + 6 evening watch,
-//    using g.towns.throng + .put()/.hide()/.leave(), 100% real propGrips! ────
+// Throng Company: 12 midday bush-cruisers & rangers + 6 evening watch,
+// using g.towns.throng + .put()/.hide()/.leave(), 100% real propGrips!
 function makeLookoutCompany(kit){
  const s=kit.site
  const ground=kit.ground
@@ -591,7 +618,7 @@ function makeLookoutCompany(kit){
  let built=false,released=false
  const specs=[
   // Midday fire-rangers, timber surveyors & portage canoe hands (all clear of tower/tent/fire/rack!)
-  {id:'wl-axe-1',role:'citizen',x:-1.4,z:9.6,a:-.95,clip:'chop',prop:'axe',mode:'day'},
+  {id:'wl-axe-1',role:'citizen',x:-5.4,z:12.4,a:-1.15,clip:'chop',prop:'axe',mode:'day'},
   {id:'wl-tally-1',role:'citizen',x:-5.6,z:-4.8,a:-1.15,clip:'tally',prop:'books',mode:'day'},
   {id:'wl-hammer-1',role:'citizen',x:7.8,z:2.8,a:1.35,clip:'hammer',prop:'hammer',mode:'day'},
   {id:'wl-log-1',role:'citizen',path:[[-2.2,7.8],[0.4,5.4],[4.2,3.6],[0.4,5.4]],speed:.76,clip:'shoulder',prop:'log',mode:'all'},
@@ -700,8 +727,8 @@ function makeLookoutCompany(kit){
  }
 }
 
-// ── Hero Prop: 13.2 m Braced-Tamarack Fire-Lookout Tower, Heliograph Cupola,
-//    Waxed-Canvas Survey Tent, Canoe Rack & Stone-Ringed Campfire ────────────
+// Hero Prop: 13.2 m Braced-Tamarack Fire-Lookout Tower, Answering Heliograph Cupola,
+// Waxed-Canvas Survey Tent, Canoe Rack & Stone-Ringed Campfire
 function drawWolseleyLookoutTower(kit){
  const ground=kit.ground
  const host=new T.Group()
@@ -712,7 +739,7 @@ function drawWolseleyLookoutTower(kit){
  // 1. Shared yard.js pine-needle clearing & merged granite rainwater puddles!
  buildLookoutClearing(host,ground,disposables)
 
- const woodParts=[],graniteParts=[],paintParts=[],roofParts=[],ironParts=[],brassParts=[],glowParts=[],canvasParts=[]
+ const woodParts=[],pineBark=[],pineEnd=[],graniteParts=[],paintParts=[],roofParts=[],ironParts=[],brassParts=[],glowParts=[]
 
  // 2. Lofty 13.2 m Ontario Forestry Braced-Tamarack Fire-Lookout Tower at (0, 0)!
  const baseY=ground(0,0)
@@ -721,12 +748,12 @@ function drawWolseleyLookoutTower(kit){
   const r=rBot+(rTop-rBot)*u
   return [sx*r,baseY+u*H_DECK,sz*r]
  }
- // Four dressed dark-granite footing piers + massive battered tamarack corner legs!
+ // Four dressed graniteMasonry footing piers + massive battered tamarack corner legs!
  const dirs=[[-1,-1],[1,-1],[1,1],[-1,1]]
  for(const [sx,sz] of dirs){
   const p0=corner(sx,sz,0),p1=corner(sx,sz,1)
   const gy=ground(p0[0],p0[2])
-  addBox(graniteParts,.92,.58,.92,p0[0],gy+.22,p0[2],0xc4cad0,0,0,0,1.4)
+  addBox(graniteParts,.96,.62,.96,p0[0],gy+.22,p0[2],0x7e766e,0,0,0,1.4)
   addPart(woodParts,beamGeo([p0[0],gy+.38,p0[2]],p1,.17,.13,8),0x8a7964)
   // Diagonal steel lightning-rod guy-wire anchoring each tower foot
   addPart(ironParts,beamGeo([p0[0]*1.32,gy+.05,p0[2]*1.32],corner(sx,sz,.45),.018,.018,5),0x363a40)
@@ -757,6 +784,10 @@ function drawWolseleyLookoutTower(kit){
   }
   if(f<2)addBox(woodParts,2.8,.12,1.15,0,y1,side>0?1.15:-1.15,0x867560)
  }
+ // Braided heliograph pull-lanyard with brass toggle hanging down SE tower leg (at 2.2, 2.2)
+ const se0=corner(1,1,0),se1=corner(1,1,1)
+ addPart(ironParts,beamGeo([se0[0]+.18,ground(se0[0],se0[2])+1.18,se0[2]+.18],[se1[0]+.16,baseY+H_DECK+1.35,se1[2]+.16],.012,.012,5),0xb89c68)
+ addCyl(brassParts,.055,.045,.18,se0[0]+.18,ground(se0[0],se0[2])+1.14,se0[2]+.18,0xdab24e,8)
 
  // Overhanging Catwalk Balcony Deck & Railings at y = 10.0 m!
  const cy=baseY+H_DECK
@@ -770,11 +801,9 @@ function drawWolseleyLookoutTower(kit){
 
  // Forest-Green & Cream Glass-Walled Observatory Cupola (y = 10.0..12.6 m)!
  const cupW=3.15,cupH=2.45
- // Lower wainscoted forest-green timber walls (1.05 m) + 360-deg glowing glass sash!
  addBox(paintParts,cupW,1.08,cupW,0,cy+.58,0,0x375240)
  addBox(paintParts,cupW+.12,.14,cupW+.12,0,cy+1.14,0,0xe8e0ca) // cream window sill
  addBox(paintParts,cupW+.12,.22,cupW+.12,0,cy+cupH,0,0x375240)  // upper eaves fascia
- // Corner & mid mullions framing the 360-deg glowing glass cupola!
  for(const sx of [-cupW/2,0,cupW/2]){
   for(const sz of [-cupW/2,cupW/2]){
    addBox(paintParts,.12,1.28,.12,sx,cy+1.78,sz,0xe8e0ca)
@@ -793,9 +822,9 @@ function drawWolseleyLookoutTower(kit){
  pyrGeo.rotateY(PI/4)
  pyrGeo.translate(0,cy+cupH+.82,0)
  addPart(roofParts,pyrGeo,0x8e9884)
- addCyl(brassParts,.035,.045,1.35,0,cy+cupH+2.10,0,0xd8a648,8) // lightning spire
+ addCyl(brassParts,.035,.045,1.35,0,cy+cupH+2.10,0,0xd8a648,8)
 
- // Animated Turning Brass Heliograph Signal Mirror + Wind-Vane Pennant atop Cupola!
+ // Animated Turning Brass Heliograph Signal Mirror + Sunburst Glint + Distant Daoust Ridge Reply!
  const helioPivot=new T.Group()
  helioPivot.position.set(1.65,cy+1.38,1.65)
  host.add(helioPivot)
@@ -808,13 +837,32 @@ function drawWolseleyLookoutTower(kit){
  helioPivot.add(helioMesh)
  disposables.push(helioFrameGeo,helioMat)
 
+ const starTex=makeHelioStarTex()
+ const towerGlintMat=new T.SpriteMaterial({
+  map:starTex,color:0xfff2b8,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending
+ })
+ const towerGlint=new T.Sprite(towerGlintMat)
+ towerGlint.position.set(1.65,cy+1.38,1.65)
+ towerGlint.scale.set(2.4,2.4,1)
+ host.add(towerGlint)
+
+ // Distant Octave heliograph answer-back blinking across the eastern pines (bearing 074 deg)!
+ const replyMat=new T.SpriteMaterial({
+  map:starTex,color:0xffe48a,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending
+ })
+ const replySprite=new T.Sprite(replyMat)
+ replySprite.position.set(122,cy+1.4,-32)
+ replySprite.scale.set(9.5,9.5,1)
+ host.add(replySprite)
+ disposables.push(starTex,towerGlintMat,replyMat)
+
  const vanePivot=new T.Group()
  vanePivot.position.set(0,cy+cupH+2.52,0)
  host.add(vanePivot)
  const vaneParts=[]
  addBox(vaneParts,.04,.06,1.25,0,0,.22,0x2e3238)
- addBox(vaneParts,.03,.32,.68,0,.04,-.42,0xb4382c) // bright red wind-vane tail pennant
- addBox(vaneParts,.03,.12,.38,0,.04,-.42,0xf0ead8) // crisp white centre stripe
+ addBox(vaneParts,.03,.32,.68,0,.04,-.42,0xb4382c)
+ addBox(vaneParts,.03,.12,.38,0,.04,-.42,0xf0ead8)
  const vaneMesh=new T.Mesh(mergeParts(vaneParts),sharedPaintedWoodMat())
  vanePivot.add(vaneMesh)
  disposables.push(vaneMesh.geometry)
@@ -823,9 +871,12 @@ function drawWolseleyLookoutTower(kit){
  const fx=4.2,fz=-6.2,fy=ground(fx,fz)
  for(let i=0;i<11;i++){
   const a=(i/11)*PI*2,r=.96+(i%2)*.10
-  addBox(graniteParts,.42,.30,.36,fx+cos(a)*r,fy+.14,fz+sin(a)*r,0xbec4ca,a,.1,.1,1.2)
+  const tint=i%2?0x766e66:0x867d74
+  const rock=new T.DodecahedronGeometry(.24+(i%3)*.03,0)
+  rock.scale(1.12,.72,.96);rock.rotateY(a);rock.translate(fx+cos(a)*r,fy+.13,fz+sin(a)*r)
+  addPart(graniteParts,rock,tint)
  }
- // Charred white-birch campfire logs + forked cedar tripod suspending black iron billy-pot!
+ // Charred campfire logs + forked cedar tripod suspending black iron billy-pot!
  for(let i=0;i<4;i++){
   const a=i*.78+.2
   addCyl(woodParts,.07,.08,.92,fx+cos(a)*.12,fy+.14,fz+sin(a)*.12,0x342c26,7,PI/2-.22,a)
@@ -835,10 +886,10 @@ function drawWolseleyLookoutTower(kit){
   addPart(woodParts,beamGeo([fx+cos(a)*1.12,fy,fz+sin(a)*1.12],[fx,fy+1.92,fz],.045,.035,6),0x7a6a58)
  }
  addPart(ironParts,beamGeo([fx,fy+1.88,fz],[fx,fy+1.14,fz],.016,.016,5),0x282a2e)
- addCyl(ironParts,.26,.22,.34,fx,fy+.96,fz,0x24262a,10) // blackened tea billy-pot
- // Two hewn cedar campfire sitting logs nearby
- addCyl(woodParts,.22,.24,2.2,fx-1.95,fy+.22,fz-1.35,0x8a7c6a,8,0,.62,PI/2)
- addCyl(woodParts,.22,.24,2.2,fx+2.15,fy+.22,fz+.65,0x867866,8,0,-.48,PI/2)
+ addCyl(ironParts,.26,.22,.34,fx,fy+.96,fz,0x24262a,10)
+ // Two real furrowed white-pine campfire sitting logs with ringed sawn ends!
+ addPineLog(pineBark,pineEnd,{len:2.25,r0:.23,r1:.21,x:fx-1.95,y:fy+.22,z:fz-1.35,ry:.62,rz:PI/2,seg:10,barkTint:0xdcd4c8,seed:5601})
+ addPineLog(pineBark,pineEnd,{len:2.25,r0:.23,r1:.21,x:fx+2.15,y:fy+.22,z:fz+.65,ry:-.48,rz:PI/2,seg:10,barkTint:0xd4ccc0,seed:5602})
 
  // Glowing bed of cherry-red birch coals + REAL 5-arg burning(blaze(...)) campfire!
  const coalMat=new T.MeshStandardMaterial({color:0x3c160c,emissive:0xff5014,emissiveIntensity:.85,roughness:.85})
@@ -869,7 +920,6 @@ function drawWolseleyLookoutTower(kit){
  tentG.position.set(tx,ty,tz)
  tentG.rotation.y=tRot
  const tentCanvas=[],tentWood=[],tentBrass=[]
- // Canvas side walls, back wall & pitched ridge roof (open front +Z facing tower!)
  addBox(tentCanvas,.05,tWall,td,-tw/2,tWall/2,0,0xf0eadc)
  addBox(tentCanvas,.05,tWall,td,tw/2,tWall/2,0,0xf0eadc)
  addBox(tentCanvas,tw,tWall,.05,0,tWall/2,-td/2,0xeae4d6)
@@ -878,13 +928,12 @@ function drawWolseleyLookoutTower(kit){
  addBox(tentCanvas,slopeL,.05,td+.30,-tw/4,(tWall+tPeak)/2,0,0xf4eee0,0,0,slopeAng)
  addBox(tentCanvas,slopeL,.05,td+.30,tw/4,(tWall+tPeak)/2,0,0xf4eee0,0,0,-slopeAng)
  addGableTriangles(tentCanvas,tw,td,tPeak-tWall,0,tWall,0,0xebe5d7)
- // Timber ridge-pole, front/back upright poles & interior map-drafting table!
  addCyl(tentWood,.045,.045,td+.55,0,tPeak+.02,0,0x8a765c,7,PI/2)
  addCyl(tentWood,.045,.045,tPeak+.12,0,tPeak/2,td/2+.04,0x8a765c,7)
  addCyl(tentWood,.045,.045,tPeak+.12,0,tPeak/2,-td/2-.04,0x8a765c,7)
- addBox(tentWood,1.65,.80,.92,-.55,.40,-.35,0x947e62) // map table
- addBox(tentCanvas,1.25,.03,.74,-.55,.82,-.35,0xf8f3e4) // spread township survey map
- // Brass surveyor's transit mounted on 3-legged wooden tripod right outside tent!
+ addBox(tentWood,1.65,.80,.92,-.55,.40,-.35,0x947e62)
+ addBox(tentCanvas,1.25,.03,.74,-.55,.82,-.35,0xf8f3e4)
+ // Brass surveyor's transit mounted on 3-legged wooden tripod right outside tent
  const trX=1.55,trZ=td/2+.95
  for(let i=0;i<3;i++){
   const a=(i/3)*PI*2+.3
@@ -907,14 +956,12 @@ function drawWolseleyLookoutTower(kit){
   addCyl(woodParts,.09,.10,1.55,cx+1.35,cy0+.76,cz+dz,0x786a58,8)
   addBox(woodParts,2.95,.12,.14,cx,cy0+1.18,cz+dz,0x827460)
  }
- // Two 4.8 m sculpted upturned cedar-and-canvas Ontario bush canoes resting on the rack!
  for(let k=0;k<2;k++){
   const ox=cx+(k===0?-.68:.68),col=k===0?0x395844:0xc84c32
   const hull=new T.SphereGeometry(1,16,10,0,PI*2,0,PI/2)
   const pos=hull.attributes.position
   for(let i=0;i<pos.count;i++){
    const ux=pos.getX(i),uy=pos.getY(i),uz=pos.getZ(i)
-   // Smooth classic pointed-bow/stern canoe sheer & beam profile
    const zLen=uz*2.42
    const beam=Math.max(0,1-uz*uz*.92)
    const sheer=.08*(uz*uz)
@@ -923,56 +970,41 @@ function drawWolseleyLookoutTower(kit){
   hull.computeVertexNormals()
   hull.translate(ox,cy0+1.24,cz)
   addPart(paintParts,hull,col)
-  // Cedar gunwale edge rails & bottom keel strip along upturned hull
   addBox(woodParts,.05,.04,4.2,ox-.36,cy0+1.25,cz,0x9a7e5c)
   addBox(woodParts,.05,.04,4.2,ox+.36,cy0+1.25,cz,0x9a7e5c)
   addBox(woodParts,.05,.04,4.1,ox,cy0+1.62,cz,0x9a7e5c)
  }
- // Two varnished ash canoe paddles leaning neatly against the rack post
  addPart(woodParts,beamGeo([cx-1.58,cy0,cz-2.15],[cx-1.36,cy0+1.52,cz-1.85],.024,.024,6),0xa28862)
  addBox(woodParts,.18,.52,.03,cx-1.56,cy0+.28,cz-2.12,0xa88e66,0,.18)
 
- // 6. Trailhead Ranger Signboard beside Tower Base at (3.2, 5.2)!
+ // 6. Bare Cedar Forestry Blaze-Post & Small Brass Survey Marker at (3.2, 5.2)
+ // (Zero long-text signboard, zero concrete plinth!)
  const sx=3.2,sz=5.2,sy=ground(sx,sz)
- addBox(woodParts,.14,2.10,.14,sx-1.05,sy+1.05,sz,0x5a4e40)
- addBox(woodParts,.14,2.10,.14,sx+1.05,sy+1.05,sz,0x5a4e40)
- addBox(paintParts,2.46,.14,.24,sx,sy+2.14,sz,0x375240)
- const signTex=makeCanvasTex(512,256,(ctx,BW,BH)=>{
-  ctx.fillStyle='#f2ece0';ctx.fillRect(0,0,BW,BH)
-  ctx.strokeStyle='#2c4635';ctx.lineWidth=8;ctx.strokeRect(8,8,BW-16,BH-16)
-  ctx.fillStyle='#1f3528';ctx.font='bold 29px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('POSTE DE GUET WOLSELEY',BW/2,52)
-  ctx.font='bold 20px Georgia,serif';ctx.fillStyle='#3b5a46'
-  ctx.fillText('ONTARIO FORESTRY FIRE-LOOKOUT',BW/2,88)
-  ctx.fillStyle='#2e2a24';ctx.font='19px Georgia,serif'
-  ctx.fillText('ELEVATION 22 M · TOWER 13 M',BW/2,142)
-  ctx.fillText('HELIOGRAPH LINK TO DAOUST RIDGE',BW/2,178)
-  ctx.fillStyle='#564e44';ctx.font='italic 17px Georgia,serif'
-  ctx.fillText('Keep campfires inside granite ring & food in cache',BW/2,220)
- })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.84})
- const signGeo=new T.BoxGeometry(2.08,1.06,.08)
- const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(sx,sy+1.46,sz)
- host.add(signMesh)
- disposables.push(signTex,signMat,signGeo)
+ addPineLog(pineBark,pineEnd,{len:1.72,r0:.11,r1:.10,x:sx,y:sy+.82,z:sz,seg:8,barkTint:0xd8d0c4,seed:5633,caps:'top'})
+ const markerGeo=new T.CylinderGeometry(.18,.18,.025,3)
+ markerGeo.rotateX(PI/2)
+ markerGeo.translate(sx,sy+1.36,sz+.11)
+ addPart(brassParts,markerGeo,0xd6ae4e)
 
+ const pineMats=whitePineLogMaterials()
  const cupDayCol=new T.Color(0x98b4c4),cupEveCol=new T.Color(0xffe6a8)
  const cupGlowMat=new T.MeshStandardMaterial({
   color:cupDayCol.clone(),emissive:0xffad42,emissiveIntensity:.05,roughness:.18,metalness:.20,vertexColors:true
  })
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedTamarackMat())
- const graniteMesh=new T.Mesh(mergeParts(graniteParts),sharedGraniteBlockMat())
+ const barkMesh=new T.Mesh(mergeParts(pineBark),pineMats.bark)
+ const endMesh=new T.Mesh(mergeParts(pineEnd),pineMats.end)
+ const graniteMesh=new T.Mesh(mergeParts(graniteParts),graniteMasonry({coursed:false,vertexColors:true}))
  const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedWoodMat())
  const roofMesh=new T.Mesh(mergeParts(roofParts),sharedMossyShakeMat())
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
  const brassMesh=new T.Mesh(mergeParts(brassParts),sharedBrassMat())
  const glowMesh=new T.Mesh(mergeParts(glowParts),cupGlowMat)
- for(const m of [woodMesh,graniteMesh,paintMesh,roofMesh])m.castShadow=m.receiveShadow=true
- host.add(woodMesh,graniteMesh,paintMesh,roofMesh,ironMesh,brassMesh,glowMesh)
+ for(const m of [woodMesh,barkMesh,endMesh,graniteMesh,paintMesh,roofMesh])m.castShadow=m.receiveShadow=true
+ host.add(woodMesh,barkMesh,endMesh,graniteMesh,paintMesh,roofMesh,ironMesh,brassMesh,glowMesh)
  disposables.push(
-  woodMesh.geometry,graniteMesh.geometry,paintMesh.geometry,roofMesh.geometry,
-  ironMesh.geometry,brassMesh.geometry,glowMesh.geometry,cupGlowMat
+  woodMesh.geometry,barkMesh.geometry,endMesh.geometry,graniteMesh.geometry,
+  paintMesh.geometry,roofMesh.geometry,ironMesh.geometry,brassMesh.geometry,glowMesh.geometry,cupGlowMat
  )
 
  // 7. Warm Evening Ground Glow Pools & Soft burning() Beacon/Lantern Halos!
@@ -988,10 +1020,10 @@ function drawWolseleyLookoutTower(kit){
  })
  const glowPoolGeos=[]
  for(const [px,pz,pw,pd] of [
-  [fx,fz,12.0,12.0],    // Birch campfire warm amber clearing pool!
-  [3.4,3.2,9.5,9.5],    // Tower base lantern pool
-  [-6.2,3.8,9.5,9.5],   // Cruiser's Shelter veranda lantern
-  [-8.5,-5.5,8.5,8.5]   // Survey tent glow
+  [fx,fz,12.0,12.0],
+  [3.4,3.2,9.5,9.5],
+  [-6.2,3.8,9.5,9.5],
+  [-8.5,-5.5,8.5,8.5]
  ]){
   const pg=new T.PlaneGeometry(pw,pd,6,6)
   pg.rotateX(-PI/2)
@@ -1009,7 +1041,7 @@ function drawWolseleyLookoutTower(kit){
  disposables.push(glowPoolTex,glowPoolMat,yardGlowMesh.geometry)
 
  const haloMesh=burning([
-  ['halo',0,cy+1.82,0,3.2,1.6], // High cupola evening beacon visible across French River pines!
+  ['halo',0,cy+1.82,0,3.2,1.6],
   ['halo',3.4,ground(3.4,3.2)+2.95,3.2,1.25,.85],
   ['wick',3.4,ground(3.4,3.2)+2.93,3.2,.11,.17],
   ['halo',-6.2,ground(-6.2,3.8)+2.95,3.8,1.25,.85],
@@ -1023,7 +1055,7 @@ function drawWolseleyLookoutTower(kit){
  const campLight={x:-4.5,y:ground(-4.5,2.5)+3.2,z:2.5,colour:0xffb858,power:16,reach:22,on:g2=>(g2?.day??1)<.74?1:0}
  kit.lights.push(fireLight,cupLight,campLight)
 
- let flashUntil=0
+ let flashUntil=0,lastServerReplyAt=-1
  if(kit.onEvent){
   kit.onEvent(ev=>{
    const id=ev?.id||ev?.doing||''
@@ -1036,13 +1068,31 @@ function drawWolseleyLookoutTower(kit){
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const now=performance.now()*.001
+  const srvReplyAt=env?.g?.w?.province?.sites?.state?.[LOOKOUT_ID+'.helioReplyAt']
+  if(Number.isFinite(srvReplyAt)&&srvReplyAt!==lastServerReplyAt){
+   lastServerReplyAt=srvReplyAt
+   if(wTime-srvReplyAt<20)flashUntil=max(flashUntil,now+18)
+  }
   const fBoost=max(0,min(1,(flashUntil-now)/18))
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   const st=wolseleyLookoutState(wTime,fBoost)
 
-  // Turn brass heliograph mirror & swing red-and-white wind-vane pennant atop cupola!
+  // Turn brass heliograph mirror, flare sunburst glint, & blink Octave's Morse reply on Daoust Ridge!
   helioPivot.rotation.y=st.mirrorYaw
   helioMat.emissiveIntensity=.45+st.mirrorGlint*1.65
+  const glintAlpha=fBoost>.05?(st.mirrorGlint*.92):(st.mirrorGlint>.76?(st.mirrorGlint-.76)*2.4:0)
+  towerGlintMat.opacity=min(1,glintAlpha)
+  const gSc=1.5+glintAlpha*2.2
+  towerGlint.scale.set(gSc,gSc,1)
+  towerGlint.visible=glintAlpha>.03
+
+  const idleBlink=(wTime%14)<1.6&&sin(wTime*11)>0.35?.45:0
+  const replyAlpha=st.replyBlink?1:idleBlink
+  replyMat.opacity=replyAlpha
+  const rSc=6.5+replyAlpha*6.5
+  replySprite.scale.set(rSc,rSc,1)
+  replySprite.visible=replyAlpha>.03
+
   vanePivot.rotation.y=st.vaneYaw
 
   // Breathe campfire coals, cupola glass lamp & spruce-tea billy steam
