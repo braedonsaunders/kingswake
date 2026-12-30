@@ -1,14 +1,15 @@
 import test,{after} from 'node:test'
 import assert from 'node:assert/strict'
 // Just enough of a browser for a controller to be plugged into.
-let held=[],axes=[0,0,0,0],plugged=true,mapping='standard',clock=1000,classes=new Set()
+let held=[],axes=[0,0,0,0],plugged=true,mapping='standard',clock=1000,classes=new Set(),felt=[]
 const root={dataset:{},classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k)},querySelectorAll:()=>[]}
 const css=new Map()
 globalThis.document={hidden:false,body:root,documentElement:{style:{setProperty:(k,v)=>css.set(k,v)}},querySelectorAll:()=>[]}
-Object.defineProperty(globalThis,'navigator',{configurable:true,value:{getGamepads:()=>plugged?[{index:0,connected:true,mapping,axes,buttons:Array.from({length:17},(_,i)=>({pressed:held.includes(i),value:+held.includes(i)}))}]:[null]}})
+const actuator={playEffect:(_,o)=>{felt.push([Math.round(o.strongMagnitude*100),Math.round(o.weakMagnitude*100),o.duration]);return Promise.resolve('complete')}}
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{getGamepads:()=>plugged?[{index:0,connected:true,mapping,axes,vibrationActuator:actuator,buttons:Array.from({length:17},(_,i)=>({pressed:held.includes(i),value:+held.includes(i)}))}]:[null]}})
 Object.defineProperty(performance,'now',{configurable:true,value:()=>clock})
 const {pad,words,layout}=await import('../src/pad.js')
-let page='foot';pad.where(()=>page);pad.setup({buttons:{}})
+let page='foot';pad.where(()=>page);pad.setup({buttons:{},vibration:true})
 const step=(ms=16,down=held)=>{clock+=ms;held=down;pad.poll()}
 after(()=>{plugged=false;pad.poll()})
 test('a controller says hello with its first press and only answers the next one',()=>{
@@ -44,5 +45,14 @@ test('written hints name the buttons, and leave other words alone',()=>{
  assert.equal(words('A Boat for the Goose'),'A Boat for the Goose');assert.equal(words('Rookhaven  ·  A letter'),'Rookhaven  ·  A letter')
  assert.equal(words('1 of 127 waters named'),'1 of 127 waters named')
  page='helm';step();assert.equal(words('Shoals ahead  ·  Space to anchor'),'Shoals ahead  ·  A to anchor')
+})
+test('rumble respects vibration setting and wake activates a connected pad',()=>{
+ felt.length=0;clock+=500;pad.setup({buttons:{},vibration:true})
+ pad.rumble(.6,.4,150);assert.deepEqual(felt,[[60,40,150]])
+ felt.length=0;clock+=500;pad.setup({buttons:{},vibration:false})
+ pad.rumble(.9,.8,200);assert.deepEqual(felt,[])
+ pad.setup({buttons:{},vibration:true})
+ plugged=false;step();assert.equal(pad.on,false)
+ plugged=true;pad.wake();assert.equal(pad.on,true);assert.ok(classes.has('pad'))
 })
 test('every action has a button of its own',()=>{const n=Object.values(layout);assert.equal(new Set(n).size,n.length);assert.equal(n.length,16)})

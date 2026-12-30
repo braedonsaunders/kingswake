@@ -141,6 +141,41 @@ const runs={
    await press('View');await wait(200);await reach('house');await press('A');await wait(700);await v.snap('house');await press('View');await wait(200);await press('RB');await wait(400);await v.snap('house-wall')
    await press('B');await v.until(s=>s.mode==='play');const s=await v.state();console.log('plans',JSON.stringify(s.outposts).slice(0,200));assert.deepEqual(v.errors,[])
   }catch(e){await v.snap('failed');throw e}finally{await v.close()}
+ },
+ async menus(){
+  const {v,down,press,push,reach}=await begin('menus',({p})=>{p.first={s:9}},{width:1920,height:1080})
+  try{
+   await wait(1200)
+   await press('Left');await wait(400)
+   assert.ok(await v.page.evaluate(()=>!!document.getElementById('lb-map')&&document.getElementById('padhelp').hidden))
+   await down('RT');await wait(250);await down('RT',0)
+   await press('Y');await wait(250);await press('RB');await wait(200)
+   await press('B');await wait(200);await press('B');await v.until(s=>s.mode==='play')
+   await press('Menu');await wait(300)
+   assert.ok(await v.page.evaluate(()=>![...document.querySelectorAll('#dialog button')].some(b=>/F4/.test(b.innerText))))
+   await reach('settings');await press('A');await wait(250)
+   await press('Up');await press('RB');await reach('vibration')
+   await v.page.evaluate(()=>{window.__felt.length=0})
+   await press('A');await wait(150);await press('Down');await press('Up')
+   assert.equal(await v.page.evaluate(()=>window.__felt.length),0,'vibration off must stay silent')
+   await press('A');await wait(200)
+   assert.ok(await v.page.evaluate(()=>window.__felt.length>0),'vibration on confirms with rumble')
+   await reach('guide');await press('A');await wait(250)
+   assert.equal(await v.page.evaluate(()=>document.querySelectorAll('#dialog .keylist').length),0)
+   await v.page.keyboard.press('Shift');await wait(120)
+   assert.ok(await v.page.evaluate(()=>!document.body.classList.contains('pad')&&document.querySelectorAll('#dialog .keylist').length===1))
+   await press('Down',80);await wait(120)
+   assert.ok(await v.page.evaluate(()=>document.body.classList.contains('pad')&&document.querySelectorAll('#dialog .keylist').length===0))
+   await v.page.mouse.move(400,400);await wait(30);await v.page.mouse.move(560,500,{steps:5});await wait(120)
+   assert.equal(await v.page.evaluate(()=>document.body.classList.contains('pad')),false)
+   await press('B');await wait(200);await press('B');await wait(250)
+   await reach('mirror');await press('A');await wait(500)
+   assert.ok(await v.page.evaluate(()=>document.getElementById('dialog').classList.contains('mirror')&&document.querySelector('.mr .hint').hidden))
+   await press('RB');await wait(200)
+   assert.equal(await v.page.evaluate(()=>document.querySelector('.mr-tabs .active')?.textContent),'Face')
+   await push('R',.9,0,300);await down('RT');await wait(250);await down('RT',0)
+   await press('B');await v.until(s=>s.mode==='play');assert.deepEqual(v.errors,[])
+  }catch(e){await v.snap('failed');throw e}finally{await v.close()}
  }
 }
 for(const k of only.length?only:Object.keys(runs)){console.log('---',k);try{await runs[k]();console.log(k,'ok')}catch(e){console.log(e.stack.slice(0,700));process.exitCode=1}}
