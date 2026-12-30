@@ -2,21 +2,24 @@
 // landing to landing: the Rosseau and Nipissing road reached the south shore in
 // the 1870s, the Pembroke and Mattawan came in from the east, and the lines the
 // Anishinaabe had always walked lie under most of them. The roads below join the
-// towns of the game over the real ground. They keep off the three reserves, off
-// everybody's yard and away from whatever a player has founded.
+// towns of the game over the real ground. Highway 17 crosses Nipissing 10 on
+// its surveyed line. Keep clear of yards and player claims.
 // https://www.ontarioplaques.ca/Plaques/Plaque_Parry10
 // https://northbay.ca/our-community/about-north-bay/
-// Usage: node tools/roads.mjs [save.json]   A save only lends the places to avoid.
+// Usage: node tools/roads.mjs --north survey.json original.js [save.json]
+// A save only lends the places to avoid. See docs/roads.md for the base survey.
 import {writeFileSync,readFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
-import {planner,ease,widen,even,thin,radius,openBend,cellOf,midOf,G} from './lib/roadPlan.mjs'
-import {roadLines as before} from '../shared/roads.js'
+import {station,follow,planner,ease,widen,even,thin,radius,openBend,cellOf} from './lib/roadPlan.mjs'
+import {roadLines as before,unpack,isRoad} from '../shared/roads.js'
 import {dealers} from '../shared/dealers.js'
-import {siteById} from '../shared/sites.js'
+import {sites,siteById} from '../shared/sites.js'
 import {reserveAt} from '../shared/reserves.js'
 const {hypot,abs,min,max,round,floor,ceil}=Math
 const atlas=loadAtlas(),a={...atlas,height:atlas.raw}
-const save=process.argv[2]&&JSON.parse(readFileSync(process.argv[2])),land=save&&(save.w?.province||save.province)
+const survey=process.argv[2]==='--north',privateFile=process.argv[survey?5:2]
+if(!survey&&before.length>52&&!process.env.DRY)throw Error('Use --north to keep the surveyed roads, or DRY=1 to preview the terrain search')
+const save=privateFile&&JSON.parse(readFileSync(privateFile)),land=save&&(save.w?.province||save.province)
 const holds=land?[...(land.holds||[]).map(h=>({x:h.x,z:h.z,r:190})),...land.builds.map(b=>({x:b.x,z:b.z,r:60}))]:[]
 // The gates of the towns and the paths to the camps beside them stay as they were surveyed.
 const gates=before.filter(r=>r[1]==='gate').map(r=>r.slice(0,4)),camps=before.filter(r=>r[1]==='camp').map(r=>r.slice(0,4))
@@ -46,7 +49,7 @@ const plan=[
  ['tarn','brigade',4.4],
  ['','ferrymen',2.4],['','music',2.4],['','fleche',2.4],['','lavase',2.4],['','duchesnay',2.4],['','wasi',2.4]
 ]
-const only=process.env.ONLY?.split(','),roads=[],joins=[],step=4
+const only=process.env.ONLY?.split(','),roads=[],step=4
 const cum=p=>{const s=[0];for(let i=1;i<p.length;i++)s.push(s[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return s}
 // The nearest spot on what has been laid already.
 function onto(x,z,skip){
@@ -110,40 +113,117 @@ function lay(from,to,w){
  for(const [x,z] of p){const k=cellOf(x,z);for(const d of [0,1,-1,5400,-5400])P.used[k+d]=1}
 }
 const reserved=(x,z)=>!!reserveAt(x,z)
-for(const [from,to,w] of plan)if(!only||only.includes((from||'')+'-'+to))lay(from,to,w)
+// Reuse the last survey of the old roads. In particular, never run the
+// terrain search again under an occupied stop or change a saved road number.
+function north(file,base){
+ const {north,east}=JSON.parse(readFileSync(file)),main=even(north.p,4),south=even(east.p,4)
+ const rows=JSON.parse(readFileSync(base,'utf8').split('export const rows=')[1].split('// Finger posts')[0])
+ const old=unpack(rows).filter(isRoad)
+ if(rows.length!==52)throw Error('Use the 52 original lines as the base survey')
+ const keep=[...holds,...dealers.map(d=>({x:d.x,z:d.z,r:d.r+4})),
+  ...sites.map(s=>({x:s.x,z:s.z,r:s.way&&!s.settle?14:min(s.r,80)}))]
+ for(const [from,to,w,line,y,spans] of old){
+  const p=y.map((h,i)=>[line[i*2],line[i*2+1],h])
+  roads.push({from,to,w,p,bridges:spans.map(([s,e,level])=>({s,e,level})),original:true})
+ }
+ const route=n=>roads[n-gates.length-camps.length],peg=(n,i)=>route(n).p[i]
+ const join=(n,x,z)=>station(route(n).p,[x,z]).p
+ const cut=(line,x,X)=>line.filter(q=>q[0]>x&&q[0]<X)
+ // The old entrances must still meet the road from the same side. Ease
+ // back onto their short straights where the two surveys run together.
+ function common(n,from,to,way,ends){
+  const r=route(n),original=r.p
+  const doors=sites.filter(s=>s.way||s.settle).map(s=>station(original,[s.x,s.z])).filter(o=>o.d<85)
+  for(let i=1;i<way.length-1;i++){
+   const q=station(original,way[i])
+   const gap=min(...doors.map(g=>abs(g.s-q.s)))
+   const t=max(0,min(1,(185-gap)/115))
+   way[i]=way[i].map((v,k)=>v+(q.p[k]-v)*t)
+  }
+  const part=follow(a,[original[from],...way,original[to]],[],holds)
+  for(const b of r.bridges)if(b.e>=from)throw Error('Recheck the old bridge stations')
+  r.p=[...original.slice(0,from),...part.p,...original.slice(to+1)]
+  r.original=false;r.w=3.6;r.changed=[from,from+part.p.length-1]
+  r.wide=ends.map(q=>station(r.p,q).i)
+  r.bridges.push(...part.bridges.map(b=>({...b,s:b.s+from,e:b.e+from})))
+  return r.wide.map(i=>r.p[i])
+ }
+ // On the three stretches within 60 m, one bed carries both roads.
+ const [fork,part]=common(41,62,218,[[54,-13174],[110,-13235],...cut(main,130,4300),[4370,-13400],[4460,-13477]],[[110,-13235],[4370,-13400]])
+ // The old bend already skirts the timber skid.
+ const oldHill=route(42)
+ oldHill.w=3.6;oldHill.wide=[881,894]
+ const [skid,rise]=oldHill.wide.map(i=>oldHill.p[i])
+ const [bay,river]=common(43,95,257,[[36632,-7157],[36712,-7118],...south.slice(85,1225),[39265,-3312]],[[36712,-7118],[39265,-3312]])
+ const rook=peg(42,0),west=peg(40,588),cross=join(40,-1773,-13280),falls=join(51,31365,-10242)
+ const bell=join(43,41416,914)
+ function add(from,to,line,spans=[]){
+  const r=follow(a,line,spans,keep)
+  roads.push({from,to,w:4.9,through:true,...r})
+ }
+ add('lamp','salt',[west,[-2820,-13500],[-2780,-13376],[-2700,-13288],...cut(main,-2660,cross[0]-5),cross],north.bridges)
+ // Pass south of the old well and school.
+ add('salt','rook',[cross,...cut(main,-1750,-1580),[-1450,-13233],[-1390,-13236],...cut(main,-1250,65),fork])
+ add('salt','rook',[part,...cut(main,part[0]+65,11940),rook])
+ add('rook','crown',[rook,...cut(main,11954,falls[0]-40),falls],north.bridges)
+ add('rook','crown',[falls,...cut(main,falls[0]+40,31470),skid])
+ add('crown','bell',[rise,[32035,-10153],...cut(main,32140,36576),...south.slice(1,43),bay])
+ add('crown','bell',[river,[39352,-3266],...south.slice(1305,2650),[43220,835],[42920,930],[42200,925],bell],east.bridges)
+ // Link both ends before calculating the distances on the finger posts.
+ for(const r of roads)for(const [key,i] of [['start',0],['end',-1]]){
+  const q=onto(...r.p.at(i).slice(0,2),r)
+  if(q.d<1&&!Object.values(anchor).some(([x,z])=>hypot(x-r.p.at(i)[0],z-r.p.at(i)[1])<1))r[key]=q
+ }
+}
+if(survey)north(process.argv[3],process.argv[4])
+else for(const [from,to,w] of plan)if(!only||only.includes((from||'')+'-'+to))lay(from,to,w)
 // --- finger posts, wherever one road leaves another or comes in to a place
 const total=roads.map(r=>cum(r.p)),nodes=[],links=[]
 const node=(x,z,o={})=>{let n=nodes.find(n=>hypot(n.x-x,n.z-z)<14);if(!n){n={x,z,links:[],names:[]};nodes.push(n)}if(o.name)n.names.push(o.name);return n}
 const title=id=>atlas.ports.find(p=>p.id===id)?.name||siteById.get(id)?.name
 const stops=roads.map((r,k)=>{const S=total[k],list=[{s:0,n:node(r.p[0][0],r.p[0][1],{name:r.start?null:title(r.from)})},{s:S.at(-1),n:node(r.p.at(-1)[0],r.p.at(-1)[1],{name:r.end?null:title(r.to)})}];return list})
-roads.forEach((r,k)=>{for(const [q,p] of [[r.start,r.p[0]],[r.end,r.p.at(-1)]])if(q){const o=roads.indexOf(q.r),A=q.r.p[q.i-1],s=total[o][q.i-1]+hypot(p[0]-A[0],p[1]-A[1]);stops[o].push({s,n:node(p[0],p[1])})}})
+if(survey){
+ // A crossroads can have two ends on the same through road.
+ for(const n of nodes)roads.forEach((r,k)=>{
+  const q=station(r.p,[n.x,n.z])
+  if(q.d<1&&q.s>1&&q.s<total[k].at(-1)-1)stops[k].push({s:q.s,n})
+ })
+}else roads.forEach((r,k)=>{for(const [q,p] of [[r.start,r.p[0]],[r.end,r.p.at(-1)]])if(q){const o=roads.indexOf(q.r),A=q.r.p[q.i-1],s=total[o][q.i-1]+hypot(p[0]-A[0],p[1]-A[1]);stops[o].push({s,n:node(p[0],p[1])})}})
 {const s=siteById.get('wasi'),q=onto(s.x,s.z);if(q.d<140){const o=roads.indexOf(q.r),n=node(q.x,q.z);n.aside={name:s.name,d:q.d,x:s.x,z:s.z};stops[o].push({s:total[o][q.i-1],n})}}
 stops.forEach((list,k)=>{list.sort((a,b)=>a.s-b.s);for(let i=1;i<list.length;i++){const A=list[i-1],B=list[i];if(A.n===B.n)continue;const l={a:A.n,b:B.n,l:B.s-A.s,k,sa:A.s,sb:B.s};A.n.links.push(l);B.n.links.push(l)}})
 const at=(k,s)=>{const S=total[k],p=roads[k].p;let i=1;while(i<S.length-1&&S[i]<s)i++;const t=(s-S[i-1])/(S[i]-S[i-1]);return [p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])]}
 const posts=[]
 for(const n of nodes){
- if(n.links.length<3&&!n.aside)continue
+ if(n.links.length<3&&!n.aside||reserveAt(n.x,n.z))continue
  const arms=n.links.map(l=>{
   const out=l.a===n,far=at(l.k,out?min(l.sb,l.sa+26):max(l.sa,l.sb-26)),D=new Map([[n,0],[out?l.b:l.a,l.l]]),todo=[out?l.b:l.a],found=[]
   while(todo.length){todo.sort((p,q)=>D.get(p)-D.get(q));const q=todo.shift();for(const name of q.names)if(name&&!found.some(f=>f[0]===name))found.push([name,round(D.get(q)/100)/10]);for(const m of q.links){const o=m.a===q?m.b:m.a,d=D.get(q)+m.l;if(!D.has(o)||D.get(o)>d){D.set(o,d);if(!todo.includes(o))todo.push(o)}}}
-  return {yaw:Math.atan2(far[0]-n.x,n.z-far[1]),names:found.filter(f=>f[1]<60).slice(0,2),far,w:roads[l.k].w}
+  return {yaw:Math.atan2(far[0]-n.x,n.z-far[1]),names:found.filter(f=>f[1]<60),far,w:roads[l.k].w}
  })
  // Each arm says what is nearest that way and is not nearer another way.
- for(const q of arms)q.names=q.names.filter(([name,d])=>!arms.some(o=>o!==q&&o.names.some(([m,e])=>m===name&&e<d)))
+ const lists=arms.map(q=>q.names.filter(([name,d])=>!arms.some(o=>o!==q&&o.names.some(([m,e])=>m===name&&e<d))).slice(0,2))
+ arms.forEach((q,i)=>q.names=lists[i])
  if(n.aside)arms.push({yaw:Math.atan2(n.aside.x-n.x,n.z-n.aside.z),names:[[n.aside.name,round(n.aside.d/100)/10]]})
  // In the widest gap between two arms, clear of the wheels.
  const yaws=arms.map(q=>q.yaw).sort((p,q)=>p-q);let best={g:0}
  yaws.forEach((y,i)=>{const e=i+1<yaws.length?yaws[i+1]:yaws[0]+2*Math.PI;for(const r of [5.2,6.5,8])for(const t of [.5,.35,.65]){const b=y+(e-y)*t,x=n.x+r*Math.sin(b),z=n.z-r*Math.cos(b),far=onto(x,z).d;if(far<3.6||water(x,z)!==null||P.shut(x,z))continue;const g=min(e-y,2.4)-abs(r-5.2)*.1;if(g>best.g)best={g,x,z}}})
  if(!best.g){console.log('no room for a post at',round(n.x),round(n.z));continue}
+ if(arms.filter(q=>q.names.length).length<2)continue
  posts.push([round(best.x*10)/10,round(best.z*10)/10,arms.filter(q=>q.names.length).map(q=>[round(q.yaw*100)/100,...q.names.map(([m,d])=>[m,d])])])
 }
 // --- and the book of it
 const dm=v=>round(v*10),deltas=(list,f)=>{const out=[];let was=null;for(const q of list){const v=f(q);out.push(...v.map((n,i)=>was?n-was[i]:n));was=v}return out}
 const out=roads.map(r=>{
- const marks=new Set(r.bridges.flatMap(b=>[b.s,b.e])),cuts=[0,...[...marks].sort((p,q)=>p-q),r.p.length-1].filter((v,i,l)=>!i||v!==l[i-1]);let p=[],where=new Map()
- for(let i=1;i<cuts.length;i++){const part=thin(r.p.slice(cuts[i-1],cuts[i]+1));if(p.length)p.pop();where.set(cuts[i-1],p.length);p.push(...part);where.set(cuts[i],p.length-1)}
+ const marks=new Set([...r.bridges.flatMap(b=>[b.s,b.e]),...(r.wide||[]),...(r.changed||[])])
+ const cuts=[0,...[...marks].sort((p,q)=>p-q),r.p.length-1].filter((v,i,l)=>!i||v!==l[i-1]);let p=[],where=new Map()
+ for(let i=1;i<cuts.length;i++){
+  const slice=r.p.slice(cuts[i-1],cuts[i]+1)
+  const keep=r.original||r.changed&&(cuts[i]<=r.changed[0]||cuts[i-1]>=r.changed[1])
+  if(p.length)p.pop()
+  where.set(cuts[i-1],p.length);p.push(...(keep?slice:thin(slice)));where.set(cuts[i],p.length-1)
+ }
  openBend(r.from,r.to,p)
- return [r.from||'',r.to,r.w,deltas(p,q=>[dm(q[0]),dm(q[1])]),deltas(p,q=>[round(q[2]*100)]),r.bridges.map(b=>[where.get(b.s),where.get(b.e),round(b.level*100)/100]),r.end?'':'open']
+ return [r.from||'',r.to,r.w,deltas(p,q=>[dm(q[0]),dm(q[1])]),deltas(p,q=>[round(q[2]*100)]),r.bridges.map(b=>[where.get(b.s),where.get(b.e),round(b.level*100)/100]),r.through?'join':r.end?'':'open',...(r.wide?[r.wide.map(i=>where.get(i))]:[])]
 })
 console.log('points',out.reduce((n,r)=>n+r[4].length,0),'km',round(total.reduce((n,S)=>n+S.at(-1),0)/1000),'posts',posts.length)
 if(process.env.DRAFT){const old=JSON.parse(readFileSync(process.env.DRAFT+'/before.json'));old.roads=roads.map(r=>[r.from||'·',r.to,r.w,r.p.flatMap(q=>[q[0],q[1]])]);writeFileSync(process.env.DRAFT+'/draft.json',JSON.stringify(old))}

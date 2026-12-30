@@ -4,8 +4,13 @@
 import {rows,posts as rawPosts} from './roadLines.js'
 const {hypot,min,max,abs,floor,exp}=Math
 const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
-// [from, to, width, centres, heights, bridges as [first, last, water level]]
-export const roadLines=rows.map(([from,to,width,line,y,bridges])=>y?[from,to,width,runs(line,2),runs(y,1),bridges||[]]:[from,to,width,line])
+// The optional last pair marks the stretch of an old road shared with a highway.
+export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
+ const r=y?[from,to,width,runs(line,2),runs(y,1),bridges||[]]:[from,to,width,line]
+ if(wide)r.wide=wide
+ return r
+})
+export const roadLines=unpack(rows)
 export const posts=[...rawPosts,
  [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
  [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]]]
@@ -15,15 +20,17 @@ const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,sm
 const REACH=9.4,SHOULDER=.9,put=(map,k,s)=>{const l=map.get(k);l?l.push(s):map.set(k,[s])}
 export const bridges=[]
 for(const [n,r] of roadLines.entries()){
- const [from,to,width,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
+ const [from,to,base,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
  for(let i=1;i<N;i++)S[i]=S[i-1]+hypot(line[2*i]-line[2*i-2],line[2*i+1]-line[2*i-1])
  r.S=S;r.length_=S[N-1]
+ const widthAt=i=>r.wide&&i>=r.wide[0]&&i<r.wide[1]?4.9:base
  const over=i=>spans?.find(b=>i>=b[0]&&i<b[1])
  // A road takes hold of the ground a little way outside the town gate.
- const ease=i=>!y?0:min(from?S[i]/30:1,r[6]==='open'?(S[N-1]-S[i])/30:1,1)
+ const ease=i=>!y?0:from&&rows[n][6]!=='join'?min(S[i]/30,1):1
  for(let i=1;i<N;i++){
   const u=line[2*i-2],v=line[2*i-1],dx=line[2*i]-u,dz=line[2*i+1]-v,rr=dx*dx+dz*dz
   if(!rr)continue
+  const width=widthAt(i-1)
   const b=over(i-1),span={u,v,dx,dz,rr,r:width*.5,road:n,at:S[i-1],long:S[i]-S[i-1],y0:y?.[i-1],y1:y?.[i],f0:0,f1:0,bridge:b||null,on:!!y}
   for(let c=cell(min(u,u+dx)-9);c<=cell(max(u,u+dx)+9);c++)for(let d=cell(min(v,v+dz)-9);d<=cell(max(v,v+dz)+9);d++)put(index,key(c,d),span)
   if(!y)continue
@@ -31,7 +38,7 @@ for(const [n,r] of roadLines.entries()){
   const R=width*.5+SHOULDER+REACH
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
- for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);bridges.push({id:'bridge'+n+'.'+s,road:n,w:width+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s]})}
+ for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);bridges.push({id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s]})}
 }
 export function track(x,z,pad=0){
  const list=index.get(key(cell(x),cell(z)))
@@ -106,6 +113,38 @@ export function roadBlocked(x,z,y,pad=.12){
 // The nearest point of any wagon road within R metres of here.
 export function toRoad(x,z,R=90){
  let best=null
- for(const s of spans(x,z,R))if(s.on&&!s.bridge){const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz);if(d<R&&(!best||d<best.d)){const L=hypot(s.dx,s.dz)||1;best={d,x:s.u+t*s.dx,z:s.v+t*s.dz,tx:s.dx/L,tz:s.dz/L,r:s.r,road:s.road}}}
+ for(const s of spans(x,z,R))if(s.on&&!s.bridge){const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz);if(d<R&&(!best||d<best.d)){const L=hypot(s.dx,s.dz)||1;best={d,x:s.u+t*s.dx,z:s.v+t*s.dz,tx:s.dx/L,tz:s.dz/L,r:s.r,road:s.road,at:s.at+t*s.long}}}
  return best
+}
+
+// Wagon distances are measured from door to verge, along the network and
+// back to the other door. A fork may meet the middle of a long segment.
+// Build the small table of junction distances only when first needed.
+let network
+function junctions(){
+ const stops=roadLines.map(()=>[]),nodes=[]
+ for(const r of roadLines)if(isRoad(r))for(const i of [0,r[3].length-2]){
+  const x=r[3][i],z=r[3][i+1]
+  if(nodes.some(q=>hypot(x-q.x,z-q.z)<1))continue
+  const n=nodes.length
+  nodes.push({x,z})
+  const joins=new Map()
+  for(const s of spans(x,z,1))if(s.on){
+   const a=x-s.u,b=z-s.v,t=max(0,min(1,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz)
+   if(d<1&&d<(joins.get(s.road)?.d??Infinity))joins.set(s.road,{n,d,at:s.at+t*s.long})
+  }
+  for(const [road,q] of joins)stops[road].push(q)
+ }
+ const dist=nodes.map((_,i)=>nodes.map((_,j)=>i===j?0:Infinity))
+ for(const line of stops)for(const a of line)for(const b of line)dist[a.n][b.n]=min(dist[a.n][b.n],abs(a.at-b.at))
+ for(const k of dist.keys())for(const a of dist)for(const j of dist.keys())a[j]=min(a[j],a[k]+dist[k][j])
+ return {stops,dist}
+}
+export function wagonDistance(from,to){
+ const a=toRoad(from.x,from.z,200),b=toRoad(to.x,to.z,200)
+ if(!a||!b)return Infinity
+ const {stops,dist}=network??=junctions()
+ let d=a.road===b.road?abs(a.at-b.at):Infinity
+ for(const u of stops[a.road])for(const v of stops[b.road])d=min(d,abs(a.at-u.at)+dist[u.n][v.n]+abs(b.at-v.at))
+ return d+a.d+b.d
 }

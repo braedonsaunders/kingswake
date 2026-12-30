@@ -144,3 +144,111 @@ export function openBend(from,to,line){
   for(let j=1;j<path.length-1;j++)line[i+j]=[...path[j],line[i+j][2]]
  }
 }
+
+// Nearest station on a survey, in metres from the first peg.
+export function station(p,[x,z]){
+ let s=0,best={d:Infinity}
+ for(let i=1;i<p.length;i++){
+  const [u,v,y]=p[i-1],dx=p[i][0]-u,dz=p[i][1]-v,l=hypot(dx,dz)
+  if(!l)continue
+  const t=max(0,min(1,((x-u)*dx+(z-v)*dz)/(l*l))),d=hypot(x-u-t*dx,z-v-t*dz)
+  if(d<best.d)best={d,s:s+l*t,i,p:[u+dx*t,v+dz*t,y+t*(p[i][2]-y)]}
+  s+=l
+ }
+ return best
+}
+// Follow a survey between fixed junctions. Each bank and each end of a
+// surveyed span is a peg in its own right, even between four metre samples.
+export function follow(a,path,decks=[],keep=[]){
+ // Swing out over a gradual approach on the side already nearest the road.
+ // Only the finished line is published. No plot or save is written to it.
+ let way=even(path,4)
+ for(const {x,z,r} of keep){
+  const q=station(way,[x,z])
+  if(q.d>=r)continue
+  const dx=q.p[0]-x,dz=q.p[1]-z,scale=(r+4-q.d)/(q.d||1),run=max(80,r*2)
+  for(let i=1;i<way.length-1;i++){
+   const w=scale*Math.exp(-(((4*i-q.s)/run)**2))
+   way[i][0]+=dx*w;way[i][1]+=dz*w
+  }
+ }
+ const first=path[0],last=path.at(-1),line=ease(way,{step:4,sigma:23,passes:2})
+ for(const o of keep)if(station(line,[o.x,o.z]).d<o.r)throw Error('Survey conflicts with a protected plot')
+ const total=station(line,last).s,spans=[]
+ for(const {p} of decks){
+  const l=station(line,p[0]),r=station(line,p.at(-1))
+  if(max(l.d,r.d)>8)continue
+  const half=hypot(p.at(-1)[0]-p[0][0],p.at(-1)[1]-p[0][1])/2,mid=(l.s+r.s)/2
+  spans.push({s:mid-half,e:mid+half,measured:true})
+ }
+ // The NRN marks bridges but not culverts. Measure these from the game
+ // banks. Sample more closely than the narrowest stream.
+ const samples=even(line,.5)
+ let crossing
+ for(let i=0;i<samples.length;i++){
+  const [x,z]=samples[i],s=i*.5,L=a.still(x,z)??(a.height(x,z)<0?0:null)
+  if(L===null)continue
+  const deck=spans.find(b=>b.measured&&s>=b.s-3&&s<=b.e+3)
+  if(deck){deck.level=max(deck.level??0,L);continue}
+  if(!crossing||s>crossing.e+7){
+   crossing={s:s-3,e:s+3,level:L};spans.push(crossing)
+  }else{crossing.e=s+3;crossing.level=max(crossing.level,L)}
+ }
+ const banks=spans.flatMap(b=>[b.s,b.e]),marks=banks.slice()
+ for(let d=4;d<total-2;d+=4)if(banks.every(m=>abs(d-m)>=2))marks.push(d)
+ const S=[0,...marks.sort((a,b)=>a-b),total]
+ let j=1,at=0
+ const p=S.map(d=>{
+  while(j<line.length-1&&at+4<d){at+=4;j++}
+  const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z,t=min(1,(d-at)/hypot(dx,dz))
+  return [x+t*dx,z+t*dz]
+ })
+ const nat=p.map(([x,z])=>a.height(x,z))
+ // Fit a continuous grade between the two envelopes reachable from every
+ // peg at 9.4%. Leave room for rounding the final table to centimetres.
+ const low=nat.map(()=>.85),target=nat.slice(),fixed=new Map([[0,first[2]],[p.length-1,last[2]]])
+ const bridges=spans.sort((a,b)=>a.s-b.s).map(b=>{
+  const s=S.indexOf(b.s),e=S.indexOf(b.e),level=b.level??0
+  // At Sturgeon Falls the atlas fades both high banks to lake level.
+  // Carry the approach across the missing bank instead of diving into it.
+  const y=max(level+(b.measured?4.6:1.8),(nat[s]+nat[e])/2,b.measured&&level===0?8:0)
+  for(let i=s;i<=e;i++){target[i]=y;low[i]=y}
+  return {s,e,level}
+ })
+ const y=target.map((v,i)=>{
+  let w=0,t=0
+  for(let k=max(0,i-14);k<=min(p.length-1,i+14);k++){
+   const f=Math.exp(-((S[k]-S[i])**2)/800)
+   t+=f*target[k];w+=f
+  }
+  return t/w
+ })
+ const high=y.map(()=>Infinity)
+ for(const [i,h] of fixed)low[i]=high[i]=h
+ for(const sign of [1,-1])for(let i=sign===1?1:p.length-2;i>=0&&i<p.length;i+=sign){
+  const k=i-sign,g=.094*abs(S[k]-S[i])
+  low[i]=max(low[i],low[k]-g);high[i]=min(high[i],high[k]+g)
+ }
+ for(let i=0;i<p.length;i++){
+  if(low[i]>high[i]+.001)throw Error('Impossible approach at '+p[i])
+  y[i]=min(high[i],max(low[i],y[i]))
+ }
+ for(let k=0;k<80;k++){
+  let error=0
+  for(let i=1;i<p.length;i++){
+   const d=y[i]-y[i-1],over=abs(d)-.094*(S[i]-S[i-1])
+   if(over<=0)continue
+   error=max(error,over)
+   const v=Math.sign(d)*over/2
+   y[i-1]=min(high[i-1],max(low[i-1],y[i-1]+v))
+   y[i]=min(high[i],max(low[i],y[i]-v))
+  }
+  if(error<.0001)break
+ }
+ // Project any residual error onto the feasible interval at each peg.
+ for(let i=1;i<p.length;i++){
+  const g=.094*(S[i]-S[i-1])
+  y[i]=max(low[i],y[i-1]-g,min(y[i],high[i],y[i-1]+g))
+ }
+ return {p:p.map(([x,z],i)=>[x,z,y[i]]),bridges}
+}

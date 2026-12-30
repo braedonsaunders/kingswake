@@ -118,7 +118,11 @@ export function mapTools(chart){
    path.closePath()
    return {path,x0,x1,z0,z1}
   })
-  roads=roadLines.map(([,,wide,path])=>{
+  roads=roadLines.flatMap(r=>{
+   if(!r.wide)return [r]
+   const [a,b]=r.wide,p=r[3]
+   return [[,,r[2],p.slice(0,a*2+2)],[,,4.9,p.slice(a*2,b*2+2)],[,,r[2],p.slice(b*2)]]
+  }).map(([,,wide,path])=>{
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for(let i=0;i<path.length;i+=2){const x=path[i],z=path[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
    return {wide,path,x0,x1,z0,z1}
@@ -417,8 +421,8 @@ export function mapTools(chart){
     ctx.beginPath()
     for(let i=0;i<r.path.length;i+=2)ctx.lineTo(fx(r.path[i]),fz(r.path[i+1]))
     ctx.setLineDash(r.wide<3?[3,4]:[])
-    ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:3.4;ctx.stroke()
-    ctx.strokeStyle=r.wide<3?'#d8c6a4':'#efbf83';ctx.lineWidth=r.wide<3?1:1.55;ctx.stroke()
+    ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:r.wide===3.6?2.4:3.4;ctx.stroke()
+    ctx.strokeStyle=r.wide<3?'#d8c6a4':'#efbf83';ctx.lineWidth=r.wide<3?1:r.wide===3.6?1.05:1.55;ctx.stroke()
    }
    ctx.restore()
    margin(ctx,w,h,fx,fz,scale)
