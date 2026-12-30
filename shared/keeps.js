@@ -31,7 +31,11 @@ export const keeps={
  yellow:{name:'A warm stone',hex:true,text:'Yellow, and a good deal heavier than it looks. It is always a little warm. You have stopped keeping it under your pillow.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
  knob:{name:'The knob of Lot Twelve',hex:true,text:'Solid brass. Now and then, in the night, it turns.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
  holed:{name:'A stone with a hole in it',text:'It came up out of the fifth hole. If you look through it everything is exactly the same, which Dr. Larch says is the whole point.',use:'Nothing goes wrong for you on the Manitou Islands any more'},
- star:{name:'Nobody’s star',text:'A silver pin from a place that is not there. It is always a little warm.',use:'Your lantern burns brighter, and never needs oil'}
+ star:{name:'Nobody’s star',text:'A silver pin from a place that is not there. It is always a little warm.',use:'Your lantern burns brighter, and never needs oil'},
+ 'mist-hook-heron-seal':{name:'Lead Heron Seal',text:'A thumb-sized stamped lead cargo seal off The Blind Heron, slid onto the north catwalk only for crews who sounded both brass horns together.'},
+ 'mist-hook-blind-chart':{name:'Blind-Channel Soundings',text:'Twelve private lead-line depths through the east shoals pencilled on greased sailcloth. No harbour master has ever seen a copy.'},
+ 'mist-hook-cipher-slip':{name:'Unsigned Debt Receipt',text:'No surname, no wax crest, only a chalked figure fourteen and the damp smell of birchbark and pine-pitch.'},
+ 'mist-hook-customs-pass':{name:'Customs Amnesty Chit',text:'A folded Crown Excise slip signed in dark ink by Inspector Verner. It waives wharf inspection once, provided nobody asks about a black gig in the fog.'}
 }
 // The three things anybody can play on a lute with one honest string.
 export const tunes=[{id:'tune-road',name:'The Voyageur Channel',t:46},{id:'tune-lake',name:'Calm as Glass',t:51},{id:'tune-reel',name:'Six Foot Swells',t:44}]

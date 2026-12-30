@@ -2,6 +2,8 @@
 // South River driving depot, Goose & Manitou islands, bush camps and trail stops.
 // Historical references in comments where real facts from docs/history.md are used.
 
+import {mistHookCycle,mistHookHintText,MIST_X,MIST_Z} from '../mistHook.js'
+
 const villages=[
  {
   id:'cedar-slip',size:'village',kind:'Boatyard village',on:'shore',
@@ -2716,7 +2718,7 @@ const clusters=[
   ],
   people:[
    {
-    id:'odilon',name:'Odilon Bélanger',sex:'m',age:56,craft:'camp cook',voiceAfter:'2027-01-28',
+    id:'odilon',name:'Odilon Bélanger',sex:'m',age:56,craft:'camp cook',
     looks:'flour-dusted apron tied over wool trousers, iron ladle tucked in his belt',temper:'proud',
     day:[[5,'cookhouse','stirs pea soup'],[11,'triangle-post','watches the water'],[12,'cookhouse','cooks dinner'],[18,'deck-bench','drinks tea'],[22,'cookhouse']],
     home:'cookhouse',
@@ -2746,7 +2748,7 @@ const clusters=[
     }
    },
    {
-    id:'callie',name:'Callie MacLeod',sex:'f',age:38,role:'boom boss',voiceAfter:'2027-01-28',
+    id:'callie',name:'Callie MacLeod',sex:'f',age:38,role:'boom boss',
     looks:'rolled flannel sleeves, brass tally rule on a lanyard, corked boots left by the shanty door',temper:'dry',
     day:[[6,[2.8,7.8],'checks the boom chains'],[12,'cookhouse','eats dinner'],[14,[2.4,6.6],'tends the windlass'],[19,'bunkhouse','keeps tally'],[22,'bunkhouse']],
     home:'bunkhouse',
@@ -2775,7 +2777,7 @@ const clusters=[
     }
    },
    {
-    id:'toby',name:'Toby Marsh',sex:'m',age:44,craft:'river smith',voiceAfter:'2027-01-28',
+    id:'toby',name:'Toby Marsh',sex:'m',age:44,craft:'river smith',
     looks:'soot-dark leather apron, scarred knuckles, wool cap pulled low over his ears',temper:'quiet',
     day:[[6,[-10.2,1.6],'hammers boom chains'],[12,'cookhouse','eats dinner'],[13,[-10.2,1.6],'forges iron dogs'],[18,'pier-lantern-w','trims the wicks'],[21,'bunkhouse']],
     home:'bunkhouse',
@@ -2877,7 +2879,7 @@ const clusters=[
   ],
   people:[
    {
-    id:'arthur',name:'Arthur Bell',sex:'m',age:63,role:'salvage diver',voiceAfter:'2027-01-28',
+    id:'arthur',name:'Arthur Bell',sex:'m',age:63,role:'salvage diver',
     looks:'heavy knit wool jersey, white side-whiskers, brass pocket barometer on a leather strap',temper:'measured',
     day:[[6,[1.2,6.4],'checks the diving rig'],[11,'chart-cabin','reads the charts'],[14,[-2.6,7.0],'watches the clear water'],[18,'deck-bench','rests his knees'],[21,'chart-cabin']],
     home:'chart-cabin',
@@ -2906,7 +2908,7 @@ const clusters=[
     }
    },
    {
-    id:'maren',name:'Maren Lindqvist',sex:'f',age:34,craft:'marine clerk',voiceAfter:'2027-01-28',
+    id:'maren',name:'Maren Lindqvist',sex:'f',age:34,craft:'marine clerk',
     looks:'navy oilskin coat, brass dividers tucked in her breast pocket, ink-stained cuffs',temper:'crisp',
     day:[[6,'chart-cabin','keeps the sounding ledger'],[10,[5.8,2.0],'watches the channel buoy'],[14,'chart-cabin','draws reef bearings'],[18,'buoy-post','checks the lantern'],[22,'chart-cabin']],
     home:'chart-cabin',
@@ -2942,7 +2944,16 @@ const clusters=[
     label:'Read the 1894 channel sounding ledger',
     text:'Department of Marine sounding sheets for the Goose-to-Manitou steamer track: bare granite reefs marked in fathoms, compass bearings to the November Light kept on the Goose Islands to the west after the loss of the John B. Fraser on 7 November 1893, and neat ink drawings of the sunken timber-tug Wahnapitae resting thirteen metres beneath this barge. Inside the folio sit a bottle of waterproof ink, a flask of lamp oil, and six crowns.',
     give:{ink:1,oil:1,gold:6}
-    }
+    },
+   {
+    id:'keeper-mist-log',x:-2.4,z:3.2,y:.95,reach:3.0,once:false,
+    label:'Read the Fog-Bell Keeper’s Mist Log',
+    text:'A salt-stiff oilskin notebook logging the three-hour Mist-Hook fog rendezvous southeast of Gull Rock.',
+    read:w=>[
+     'Fog-Bell Keeper’s Mist Log (Manitou Shoal)',
+     'A salt-stiff oilskin notebook tied to the Survey Barge rail with brass wire. Entries in cramped pencil note an uncharted fog rendezvous: "Two miles southeast of Gull Rock, halfway between this barge and Sunset Point Pavilion. Never ink it on a Crown chart. Every three hours a cold white wall settles for fifteen minutes; listen for a slow bronze bell, dipped oars, and a voice calling lot numbers. Ten boats lash in a ring, and one black gig keeps no bow lamp. Two hands on the twin brass horns bring an eleventh hull out of the north." Live watch note: '+mistHookHintText(w?.time??0,w?.province?.sites?.state)
+    ]
+   }
    ]
   },
   {
@@ -3021,7 +3032,7 @@ const clusters=[
    ],
    people:[
     {
-     id:'hector',name:'Hector Beaulieu',sex:'m',age:59,craft:'cooper & bandmaster',voiceAfter:'2027-01-28',
+     id:'hector',name:'Hector Beaulieu',sex:'m',age:59,craft:'cooper & bandmaster',
      looks:'rolled linen shirtsleeves, leather cooper apron over Sunday waistcoat, brass tuning fork in his pocket',temper:'warm',
      day:[[6,[.6,-3.6],'mends the barrel-organ'],[11,[4.8,2.4],'checks the barrel lashings'],[14,[-1.8,-2.8],'runs afternoon rehearsal'],[18,[0,-3.4],'conducts the dusk waltz'],[22,[.2,-3.4],'cranks the lantern waltz']],
      trade:{sells:{oil:36,sugar:28,cloth:46},buys:{fish:24,peg:28,wood:20}},
@@ -3050,7 +3061,14 @@ const clusters=[
      }
     },
     {
-     id:'celeste',name:'Céleste Moreau',sex:'f',age:31,craft:'dance mistress',voiceAfter:'2027-01-28',
+     id:'celeste',name:'Céleste Moreau',sex:'f',age:31,craft:'dance mistress',
+     deals:[
+      {
+       say:'Have you heard rumours of a fog rendezvous out on the reach?',
+       sound:'page',
+       reply:'Keep your voice down by the rail. About once every three hours a thick white wall settles two miles southeast of Gull Rock, halfway between here and the Survey Barge. Fifteen minutes before it gathers you can smell cold pine-pitch, wet wool, and burnt lamp-oil drifting on the water. Then a bronze bell tolls, oars knock in the white, and ten boats lash in a ring where nobody asks names. They say the Survey Barge keeps a pencil log of the hours, and watch out for an unlit black gig that has no business being there.'
+      }
+     ],
      looks:'cream cotton blouse, pleated crimson skirt, fiddle tucked under one arm, ribbons pinned in her dark hair',temper:'lively',
      day:[[6,[2.2,1.8],'rehearses waltz steps'],[10,[-4.6,1.4],'rosins her bow'],[14,[-2.0,-2.8],'calls daytime rehearsal'],[18,[.4,5.4],'greets evening boats'],[22,[2.0,1.6],'leads the night waltz']],
      lines:{
@@ -3078,7 +3096,7 @@ const clusters=[
      }
     },
     {
-     id:'gaspard',name:'Gaspard Leduc',sex:'m',age:44,craft:'cornetist',voiceAfter:'2027-01-28',
+     id:'gaspard',name:'Gaspard Leduc',sex:'m',age:44,craft:'cornetist',
      looks:'tilted woven straw boater, unbuttoned navy band jacket, polished brass cornet slung on a cord',temper:'easygoing',
      day:[[6,'band-bench','asleep in the bandstand'],[17,[2.0,-3.2],'polishes his brass cornet'],[19,[2.2,-3.4],'plays cornet for the waltz'],[2,'band-bench','dozes after the last set']],
      lines:{
@@ -3112,6 +3130,189 @@ const clusters=[
      label:'Read Hector’s 1894 barrel-organ tune roll',
      text:'A pinned cedar-and-brass music roll inked in Hector Beaulieu’s careful hand: "Built June 1894 on twenty-four pitched cedar puncheons out past the east shoals, where no landlord can hush a fiddle. Rehearsals at two, organ-mending at noon, Gaspard asleep till five, lanterns lit at sundown." Tucked beside the brass tuning key are a flask of lamp oil, a parcel of maple sugar, and eight crowns.',
      give:{oil:1,sugar:1,gold:8}
+    }
+   ]
+  },
+  {
+   id:'mist-hook',size:'cluster',kind:'Fog-only open-water rendezvous',on:'water',floating:true,uncharted:true,fogOnly:true,noBeacon:true,
+   name:'The Mist-Hook Fog Rendezvous',x:MIST_X,z:MIST_Z,y:.42,yaw:.20,r:34,view:640,
+   text:'An uncharted ring of ten lashed boats and a weathered cedar bell-float that only gathers out of empty open water when dense lake fog settles, about once every three hours. You hear the slow bronze bell, dipped oars, and a low voice calling lot numbers long before the first hooded lantern shows in the white.',
+   decks:[
+    {x:0,z:0,r:4.8,y:0},
+    {x:0,z:6.3,w:2.2,d:3.6,y:0},
+    {x:0,z:-6.3,w:2.2,d:3.6,y:0},
+    {x:-6.3,z:0,w:3.6,d:2.2,y:0},
+    {x:6.3,z:0,w:3.6,d:2.2,y:0}
+   ],
+   buildings:[],
+   props:[
+    {id:'mist-hook',type:'raft',custom:'mist-hook',x:0,z:0,a:0,fixed:true}
+   ],
+   paths:[
+    [0,6.8,0,-6.8,1.5],
+    [-6.8,0,6.8,0,1.5]
+   ],
+   doings:[
+    {
+     id:'horn-call',do:'work',x:0,z:-1.9,reach:3.4,fixed:true,sound:'foghorn',
+     label:'Sound the twin brass fog-horns into the white',
+     pair:{
+      kind:'work',stateKey:'horn',wait:10,reach:10,leave:8,
+      resident:'barnaby',residentName:'Barnaby Rook',
+      verb:'Sound the twin fog-horns with',solo:'Blow a single fog-horn with Barnaby Rook',
+      secs:14,sound:'foghorn',tale:'mist-hook-horn-call',good:'oil',
+      waitMsg:'Pumping the port copper bellows. Waiting up to {wait} s for a second hand on the starboard reed, or press again to {solo}.',
+      hostMsg:'You and {partner} lean into both copper bellows together. A deep twin-reed brass chord rolls across the whiteout, holding the mist steady as the eleventh boat, The Blind Heron, glides out of the northern fog to the north catwalk!',
+      guestMsg:'You catch {partner}’s rhythm on the starboard brass reed. Twin low notes carry half a mile into the white, and an eleventh hull with twin emerald-and-amber lamps slips up to the north catwalk!',
+      bonusLine:'Barnaby Rook slips you a flask of clean lamp oil for bringing the Heron home.',
+      soloMsg:'Barnaby Rook helps pump one bellows while you sound a single reed. A lone bell answers deep in the northern fog, too far to make the ring; Rook mutters that it takes two live hands on both horns to guide The Blind Heron in.'
+     },
+     lines:[
+      'Two copper bellows wheeze and a low brass foghorn chord shivers across the whiteout.',
+      'Out in the blind northern mist an emerald bow lamp blinks twice and oars begin to pull closer.'
+     ]
+    },
+    {
+     id:'ring-bell',do:'ring',x:0,z:1.5,reach:2.8,fixed:true,sound:'bell',
+     label:'Toll the bronze Mist-Hook fog-bell',
+     lines:[
+      'You haul the tarred lanyard once; a deep bronze note rolls out through the white wall and ten unseen boats tap their gunwales in answer.',
+      'One slow stroke hangs in the damp air. From somewhere off the starboard quarter a quiet voice calls back: "Fourteen on the bell, all oars in."'
+     ]
+    }
+   ],
+   people:[
+    {
+     id:'barnaby',name:'Barnaby Rook',sex:'m',age:56,craft:'fog-bell keeper',
+     looks:'dripping yellow oilskin coat, knitted wool watch cap, brass lanyard wrapped round one gloved fist',temper:'watchful',
+     day:[[0,[.8,1.8],'tends the bronze fog-bell'],[12,[-.8,1.6],'chalks the blind-lot board']],
+     lines:{
+      hello:[
+       'Keep your lantern shuttered half-down and step light on the cedar. Barnaby Rook. If you heard the bell before you saw the beams, you found us the right way.',
+       'Ten hulls lashed round the float while the white sits heavy, and not one name written down. When the sun eats the fog we cast off one by one and leave only a cork float adrift.',
+       'Got a friend with you? Take both copper bellows on the twin brass horns to the north and we can call The Blind Heron in out of the deep mist.'
+      ],
+      again:[
+       'Still thick enough to slice with an oar blade. Trade fast with Mireille before the wind backs west.',
+       'Count ten lanterns on the ring, friend, and notice how the long black gig on the west catwalk carries none at all.'
+      ],
+      evening:['Night fog holds longest. Keep your voice low; water carries a whisper twice as far as a shout.'],
+      rain:['Drizzle melts a fog bank fast, so Mireille runs the blind lots double-quick when drops hit the oilskins.'],
+      winter:['Before the ice locks Nipissing we haul the bell-float into a hidden creek and grease the bronze clapper till May.'],
+      known:['You know the bell count and you keep your shutters low. Welcome back to the white.'],
+      trouble:[
+       'Put that iron away at once! One spark or shout brings every Revenue cutter from North Bay down on us.',
+       'No weapons on the bell-float, or I ring three quick strokes and this whole ring vanishes under your boots.'
+      ],
+      about:[
+       'Every three hours or so, cold water off the deep shelf makes a wall of white right here two miles southeast of Gull Rock. Fifteen minutes before it closes in, the air smells of pine-pitch, wet wool, and lamp oil.',
+       'Ten boats come in from ten bearings: brandy bateaux, whitefish dories, a birch mail canoe, sounding launches, and one dark gig on the west rail that nobody invited.'
+      ]
+     }
+    },
+    {
+     id:'mireille',name:'Mireille Vasseur',sex:'f',age:42,craft:'blind-lot broker',
+     looks:'heavy charcoal wool shawl, fingerless mittens, chalk stub behind one ear, hooded tin bullseye lantern at her belt',temper:'sharp',
+     day:[[0,[2.2,-.4],'calls blind lots from the east catwalk'],[12,[2.0,.6],'weighs unbranded kegs by hand']],
+     deals:[
+      {
+       say:'Buy a Blind-Lot Unbranded Oak Keg (18 crowns)',
+       cost:{gold:18},give:{oil:2,sugar:2,tools:1},sound:'coin',
+       reply:'No brand on the stave and no receipt in your pocket. Knock once on the oak and stow it before the mist thins: lamp oil, maple sugar, and good Sheffield tools by weight.'
+      },
+      {
+       say:'Buy Wool-Muffled Rowlocks & Blind-Channel Bearings (14 crowns)',
+       cost:{gold:14},give:{cloth:2,oil:2},keep:'mist-hook-blind-chart',once:true,sound:'coin',
+       reply:'Thick grey wool strips so your oars never knock in fog, plus twelve private lead-line soundings through the east shoals that no Crown chart will ever print.'
+      },
+      {
+       say:'Pass an Unsigned Debt Envelope into the White (8 crowns)',
+       cost:{gold:8},give:{furs:2,gold:12},keep:'mist-hook-cipher-slip',once:true,sound:'page',
+       reply:'No wax crest, no surname. The birch mail-canoe takes your slip and hands back two prime beaver pelts and twelve crowns owed from last autumn, settled with nobody the wiser.'
+      }
+     ],
+     lines:{
+      hello:[
+       'Lot fourteen, unbranded oak, no names asked! Mireille Vasseur. Everything traded on this ring only makes sense while neither of us can read the other’s sail number.',
+       'Step close to the chalkboard. Blind-lot kegs sold by knock, wool-muffled rowlocks for quiet nights, and unsigned envelopes passed straight into the birch canoe.',
+       'If you and a partner sound the twin brass horns at the north rail, The Blind Heron slips in from the deep fog with cargo none of the harbour masters know exists.'
+      ],
+      again:[
+       'Quick hands, friend. Once the wind lifts the ceiling we cast off in three minutes flat.',
+       'Did you look twice at the tall quiet fellow by the west black gig? Claims he is deaf and buying shingles, yet his oars are wrapped in fresh excise wool.'
+      ],
+      evening:['Best business happens when the mist glows amber around the belfry and you cannot see six boat-lengths ahead.'],
+      rain:['Keep the chalk dry under the oilskin flap; a washed tally is nobody’s debt.'],
+      winter:['All winter the debts wait in memory until the first spring fog bank rolls southeast of Gull Rock.'],
+      known:['Fair coin and quiet oars. You always get first knock on the blind lots.'],
+      trouble:[
+       'Keep steel out of sight! Business here runs on quiet hands and short memories.',
+       'Draw that again and the boats slip their painters before you finish a breath.'
+      ],
+      about:[
+       'Half the lake trades here not because they are rogues, though plenty are, but because a harbour wharf has twenty pairs of eyes and a tax collector on every bollard.',
+       'When the air clears we leave one corked float adrift with the last lot number. Anyone who finds it knows we were here, and nothing else.'
+      ]
+     }
+    },
+    {
+     id:'verner',name:'Quiet Watcher (Inspector Verner)',sex:'m',age:47,craft:'uninvited customs watcher',
+     looks:'long dark-navy greatcoat with collar turned high, unlit black gig moored behind him, leather pocket ledger tucked beneath his cuff',temper:'guarded',
+     day:[[0,[-3.6,-.2],'counts hulls beside the unlit black gig'],[12,[-3.5,.4],'jots boat lengths in a hidden notebook']],
+     deals:[
+      {
+       say:'Mention his wool-wrapped oars and quietly warn Barnaby Rook (+15 crowns, 2 oil)',
+       give:{gold:15,oil:2},flag:'mist-hook-warned',once:true,sound:'bell-ship',
+       reply:'Verner stiffens and snaps the leather ledger shut. Across the planks Barnaby Rook catches your nod, taps the bronze bell twice, and slides fifteen crowns and two flasks of oil into your hand while the dark gig’s rower nervously reaches for the painter.'
+      },
+      {
+       say:'Keep his Revenue badge quiet in exchange for a Customs Amnesty Chit (+20 crowns)',
+       give:{gold:20},keep:'mist-hook-customs-pass',flag:'mist-hook-hush',once:true,sound:'coin',
+       reply:'He lowers his collar just enough for the dull brass Excise pin to glint in the mist. "Sensible sailor. I am only logging hull lengths tonight. Take twenty crowns and a signed wharf pass, and forget you saw a black gig on the west line."'
+      }
+     ],
+     lines:{
+      hello:[
+       'Eh? Speak slower, friend, the damp gets in my ears. Just an ordinary buyer looking for bundled cedar shingles off the marsh punt.',
+       'My boat? Oh, the bow lantern wick drowned half a mile back. Nothing unusual about a dark hull on a foggy night.',
+       'Move along and let a deaf man count his shingle bundles in peace.'
+      ],
+      again:[
+       'Still watching me? Look at the brandy bateau or the brass horns instead of my pocketbook.',
+       'When the bell rings three quick strokes I will be the first oar back into the white.'
+      ],
+      evening:['Keep your lantern out of my face, sailor. Spoils a man’s night vision.'],
+      rain:['Even wool-wrapped oars drip in weather like this. Leave me to my notes.'],
+      winter:['Revenue work never stops for ice, though do not quote me on that.'],
+      known:['We understand each other, sailor. Quiet tongues keep both our boats afloat.'],
+      trouble:[
+       'Careful! Laying hands on a Crown officer in the fog is a hanging ledger entry.',
+       'Back off from the west catwalk before my rower slips the painter.'
+      ],
+      about:[
+       'Everybody on this ring thinks the fog makes them invisible. Nobody checks whether the tenth boat came in without a bow lamp.',
+       'Fourteen paces of cedar raft, nine trading hulls, and two brass horns pointed north. Quite a tidy little operation when nobody is looking.'
+      ]
+     }
+    }
+   ],
+   finds:[
+    {
+     id:'heron-lot',x:0,z:-7.4,y:.45,reach:3.6,
+     when:(book,_n,w)=>mistHookCycle(w?.time??0,book?.state).hornCalled,
+     label:'Claim the Blind Heron’s unmanifested fog crate',
+     text:'Lashed to the north catwalk just off the Blind Heron’s emerald-lit bow sits a waxed-canvas crate slid aboard only for crews who answered the twin brass horns: prime north-shore pelts, three flasks of clean beacon oil, heavy iron tools, thirty-two crowns, and a stamped lead Heron seal.',
+     give:{gold:32,furs:3,oil:3,tools:2},keep:'mist-hook-heron-seal'
+    },
+    {
+     id:'cork-float',x:0,z:0,y:0,reach:5.5,once:false,
+     when:(book,_n,w)=>!mistHookCycle(w?.time??0,book?.state).active,
+     label:'Inspect the floating Mist-Hook cork canister',
+     text:'A carved cedar net-float, pale soaked rag, and corked copper tally canister left floating after the fog lifts.',
+     read:w=>[
+      'The Mist-Hook Cork-Float (Left Behind in Clear Water)',
+      'Empty open water stretches in every direction, except for a single carved cedar net-float wrapped with a pale soaked rag and a corked copper canister bobbing quietly on the swell. It still smells faintly of pine-pitch and burnt lamp-oil. Inside lies a chalk-smudged tally slip stamped "LOT 14, TEN BOATS, ONE UNLIT GIG". '+mistHookHintText(w?.time??0,w?.province?.sites?.state)
+     ]
     }
    ]
   }
@@ -5669,7 +5870,7 @@ const stops=[
    {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
   ],
   people:[
-   {id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'picnic accordionist',days:[85,92],voiceAfter:'2027-01-28',
+   {id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'picnic accordionist',days:[85,92],
     looks:'purple berry stains on his thumbs, button accordion strapped across his chest, wide August grin',temper:'warm',
     day:[[7,'picnic-bench','plays summit tunes'],[12,'picnic-fire','stirs berry kettle'],[16,'picnic-bench','plays tarantella'],[20,'picnic-fire','rests by embers']],
     lines:{
@@ -5682,7 +5883,7 @@ const stops=[
      trouble:['Easy up here on the granite, friend! Mind the jam kettle!'],
      about:['My brother Bruno stayed down at the rock cut guarding the powder kegs, so I promised him two jars of summit jam.']
     }},
-   {id:'cyril',name:'Cyril Hawkes',sex:'m',age:22,trade:'survey rodman & weighmaster',days:[85,92],voiceAfter:'2027-01-28',
+   {id:'cyril',name:'Cyril Hawkes',sex:'m',age:22,trade:'survey rodman & weighmaster',days:[85,92],
     looks:'sunburned cheeks, survey notebook tucked in his belt, tin lard pail hanging from his wrist',temper:'earnest',
     day:[[7,'berry-board','checks steelyard'],[11,[0,-6.5],'scouts north ledge'],[15,'berry-board','tallies pails'],[19,'picnic-fire','tastes compote']],
     lines:{

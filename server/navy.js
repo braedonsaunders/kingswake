@@ -501,10 +501,16 @@ function towPrize(world,s,h){
   hitsPier(world.atlas,o,to,g,yaw,o.yaw,land.builds,moored(world,o,true)))return letGo(world,s)
  Object.assign(o,to)
 }
-function loot(world,s){
+function loot(world,s,id){
  const f=world.w.fleet,q=nearest(s,f.wrecks)
- if(!q||range(s,q)>42)return msg(world,s,'Bring the wreck within 42 m')
+ if(!q||id!=null&&id!==q.id||range(s,q)>42)return msg(world,s,'Bring the wreck within 42 m')
  f.wrecks.splice(f.wrecks.indexOf(q),1)
+ // The cask and crate come in on the same hook for everyone watching.
+ // The splinters and upturned boat keep drifting after the claim.
+ const drift=f.foundering?.find(p=>p.id===q.id&&p.x===q.x&&p.z===q.z)
+ const hook={ship:s.id,at:world.w.time,x:s.x,y:specs(s).H,z:s.z}
+ if(drift)drift.hook=hook
+ else (f.hauls??=[]).push({id:q.id,x:q.x,z:q.z,sunk:q.sunk,hook})
  award(world,captain(world,s),{gold:q.pay,wood:4,ore:2});s.kits=Math.min(5,s.kits+1)
  const shot=q.shot&&stow(s,{[q.shot]:3})
  msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit'+(shot?'  ·  '+shot:''),'coin')
@@ -650,7 +656,7 @@ export function navyAction(world,p,a){
    return msg(world,s,'Toll paid. Five minutes to get through.','toll')
   }
   case 'board':return board(world,s,a.id!=null&&world.w.fleet.enemies.find(e=>e.id===a.id&&e.hp>0&&boardable(e)))
-  case 'loot':return loot(world,s)
+  case 'loot':return loot(world,s,a.id)
   case 'challenge':
    if(now<(s.challenge||0)||danger(world,s,550))return msg(world,s,'Finish the current hunt first')
    if(!sheltered(world,s)&&spawn(world,s,true))s.challenge=now+25
@@ -801,7 +807,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.hunt)huntPrize(w,e,killer,divide,crew)
  if(e.haven)taken(w,e,killer)
  if(e.fat)spill(w,e,killer,prize)
- if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
+ if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,sunk:w.w.time,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
@@ -1592,8 +1598,12 @@ export function tickNavy(world){
  tickWrecks(world)
  for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
  const f=world.w.fleet,now=world.w.time
+ if(f.hauls?.length&&now-f.hauls[0].hook.at>=2){
+  f.hauls=f.hauls.filter(q=>now-q.hook.at<2)
+  if(!f.hauls.length)delete f.hauls
+ }
  if(f.foundering?.length&&now-f.foundering[0].lost>goingDown+48){
-  f.foundering=f.foundering.filter(q=>now-q.lost<=goingDown+48)
+  f.foundering=f.foundering.filter(q=>now-q.lost<=goingDown+48||q.hook&&now-q.hook.at<2)
   if(!f.foundering.length)delete f.foundering
  }
  const going=founder(world,now),players=combatants(world)

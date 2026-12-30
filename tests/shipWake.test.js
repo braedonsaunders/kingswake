@@ -1,0 +1,89 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {hulls,sinkingTime} from '../shared/navy.js'
+import {form} from '../shared/hullDeck.js'
+import {Scene} from 'three'
+import {sinkingHulls,wreckField} from '../src/navyEffects.js'
+import {bowStrike,greenWater} from '../src/webgpu/lakeWake.js'
+
+test('A new observer sees the hull once until the same end of the plunge',()=>{
+ const here={x:20,z:8},lost={...here,id:7,hull:'swift',lost:40}
+ const fleet={foundering:[lost,{...lost,x:1050,id:8}]},ships=[]
+ const see=t=>sinkingHulls(fleet,here,t,ships,s=>ships.push(s))
+ see(42);see(49)
+ assert.equal(ships.length,1)
+ assert.equal(ships[0].lost,lost.lost)
+ assert.equal(ships[0].hp,0)
+ assert.equal(ships[0].crew,0)
+ assert.equal(ships[0].active,true)
+ ships.length=0
+ see(lost.lost+sinkingTime)
+ assert.equal(ships.length,0)
+})
+
+test('Only the rising face breaks over the rail and the scuppers run on after the wave',()=>{
+ const wave=(x,z,t)=>t-z*.2
+ assert.equal(bowStrike(wave,0,0,0,0,16,1),0)
+ assert.equal(bowStrike(wave,0,0,Math.PI,8,16,1),0)
+ assert.equal(bowStrike(wave,0,0,0,8,16,1),1)
+ for(const name of Object.getOwnPropertyNames(hulls)){
+  const f=form(name)
+  const wash=greenWater({...f,outer:(side,t,y,pad)=>[side*(f.width(t)-f.inward(y)+pad),f.sheer(t)+y,t*f.half]})
+  const {mesh,update}=wash,{site,seed}=mesh.geometry.attributes
+  let rails=0,drains=0
+  for(let i=0;i<site.count;i++){
+   const t=site.getZ(i)/f.half
+   assert.ok(t>-1&&t<0,name)
+   if(seed.getW(i)){
+    drains++
+    assert.ok(Math.abs(site.getX(i))>f.width(t),name)
+   }else{
+    rails++
+    assert.ok(Math.abs(site.getY(i)-f.sheer(t)-f.wall(t))<.001,name)
+   }
+  }
+  assert.ok(rails&&drains)
+  update(1,.1,1,.1,1,true)
+  update(2,1,0,.1,1,true)
+  assert.equal(mesh.visible,true)
+  update(2,.01,0,.1,1,false)
+  assert.equal(mesh.visible,false)
+  update(9,7,0,.1,1,true)
+  assert.equal(mesh.visible,false)
+  mesh.geometry.dispose();mesh.material.dispose()
+ }
+})
+
+test('A second observer sees the same debris and a moving ship retrieves only the cargo',()=>{
+ const q={id:-8,x:4,z:10,hull:'frigate',lost:1},ship={id:1,x:19,z:8,active:true}
+ const loot={id:q.id,x:q.x,z:q.z,sunk:q.lost},fleet={foundering:[q],wrecks:[loot]}
+ function observer(){
+  const scene=new Scene(),draw=wreckField(scene,()=>0,()=>ship)
+  return {scene,at:t=>draw(fleet,ship,t,t)}
+ }
+ const a=observer(),b=observer()
+ a.at(40);a.at(41);b.at(41)
+ const positions=o=>o.scene.children[0].children.filter(c=>c.visible).map(c=>c.position.toArray())
+ assert.deepEqual(positions(a),positions(b))
+ const count=positions(a).length
+ assert.ok(count>=9)
+ fleet.wrecks=[]
+ q.hook={ship:1,x:ship.x,y:2,z:ship.z,at:41}
+ ship.x+=10
+ a.at(42.96)
+ const cargo=a.scene.children[0].children.filter(c=>c.userData.drift?.cargo)
+ assert.equal(cargo.length,2)
+ for(const c of cargo){
+  assert.ok(Math.abs(q.x+c.position.x-ship.x)<.1)
+  assert.ok(c.position.y>q.hook.y+1,'both slings clear the rail')
+ }
+ a.at(43.1);b.at(43.1)
+ assert.equal(positions(a).length,count-2)
+ assert.deepEqual(positions(a),positions(b))
+ fleet.foundering=[];a.at(78);b.at(78)
+ assert.equal(a.scene.children.length,0)
+ fleet.wrecks=[loot,{...loot,id:-9,x:9,sunk:undefined}]
+ a.at(80)
+ for(const group of a.scene.children)assert.equal(group.children.length,2)
+ fleet.wrecks=[];a.at(81)
+})

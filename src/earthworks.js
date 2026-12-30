@@ -3,7 +3,8 @@ import {brushAt,heading} from '../shared/rules.js'
 import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,seep,wetLine,castIron} from './webgpu/mineRock.js'
-import {trackDistance} from '../shared/mineWorks.js'
+import {trackDistance,freightAt} from '../shared/mineWorks.js'
+import {mineCrew} from './mineCrew.js'
 import {chambers} from './mineChambers.js'
 import {inPool} from '../shared/mineWater.js'
 import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
@@ -265,7 +266,7 @@ function pumpModel(steam){
 // The lake surface stays above the roof. Only cuts intersecting a
 // connected pool get a patch of water, clipped by the rock itself.
 export function mineWorks(scene,chart){
- const group=new T.Group(),mat=mineSurface(),rooms=chambers(scene,chart)
+ const group=new T.Group(),mat=mineSurface(),rooms=chambers(scene,chart,mat.kw.lamp)
  group.userData.mineKeep=true
  scene.add(group)
  const pools=new T.InstancedMesh(new T.CircleGeometry(1,28).rotateX(-Math.PI/2),mat,512)
@@ -291,13 +292,13 @@ export function mineWorks(scene,chart){
  return (mine,eye,time,light)=>{
   group.visible=false
   seep.value.w=wetLine.value.w=0
+  mat.kw.lamp.value.set(light.position.x,light.position.y,light.position.z,light.intensity)
   rooms(eye)
   if(!mine||eye.y>14)return
   const near=o=>Math.hypot(o.x-eye.x,o.y-eye.y,o.z-eye.z)<16
   for(const mesh of shapes)mesh.count=0
   mat.kw.clock.value=time
   mat.kw.spring.value.w=0
-  mat.kw.lamp.value.set(light.position.x,light.position.y,light.position.z,light.intensity)
   const walls=[]
   const seen=new Set()
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -308,14 +309,16 @@ export function mineWorks(scene,chart){
     seen.add(e)
     for(const pool of mine.pools){
      const y=pool.level
-     if((e.discovery==='pool'||e.discovery==='river')&&Math.abs(y-eye.y)<8&&inPool(pool,chart.cutId(e)))mat.kw.spring.value.set(e.x,y,e.z,e.discovery==='river'?2:1)
-     if(y<=pool.floor+.005||y<=strokeLow(e)||y>=strokeHigh(e)||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
-     if(e.discovery==='river'){
-      for(let j=0;j<36;j++){
-       const dz=(time*1.1+hash(j)*8)%8-4,dx=.63*Math.sin(dz/1.74)+1.3*(hash(17,j)-.5)
-       put(spray,e.x+dx,y+.004,e.z+dz,.012,.006,.024+hash(j,4)*.054)
+     if(y<=pool.floor+.005||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
+     // The anchor is above the water. Its deeper lobes carry the surface.
+     if(e.discovery==='pool'||e.discovery==='river')mat.kw.spring.value.set(e.x,y,e.z,e.discovery==='river'?2:1)
+     if(e.discovery==='river'&&y>e.lo-.25&&light.intensity>0){
+      for(let j=0;j<112;j++){
+       const t=(time*1.13+hash(j))%1,dz=-1.68+t*.74,dx=2.31*hash(j,4)-1.71
+       put(spray,e.x+dx,y+.006+.043*Math.sin(t*3.14),e.z+dz,.037*(1-t),.015,.094*(1-t))
       }
      }
+     if(y<=strokeLow(e)||y>=strokeHigh(e))continue
      const r=e.box|| (e.hi===undefined?Math.sqrt(Math.max(0,e.r**2-(y-e.y)**2)):e.r)
      const d=Math.hypot(e.x-eye.x,e.z-eye.z,y-eye.y)
      walls.push({x:e.x,z:e.z,y,hi:strokeHigh(e),r,d})
@@ -412,7 +415,7 @@ export function shaftWorks(scene){
  const section=timber.finish(palette)
  const copies=[],gear=pitGear(scene,palette)
  return (v,eye,g)=>{
-  gear(v,eye,g)
+  const light=gear(v,eye,g)
   let used=0
   for(const l of v.shafts||[]){
    if(Math.hypot(l.x-eye.x,l.z-eye.z)>25||l.y0>eye.y+24||l.y1<eye.y-24)continue
@@ -430,6 +433,7 @@ export function shaftWorks(scene){
   }
   for(let i=used;i<copies.length;i++)copies[i].visible=false
   group.visible=used>0
+  return light
  }
 }
 
@@ -459,6 +463,12 @@ function pitGear(scene,palette){
    }
    m.box('plain',iron,s*.33,.108,0,.035,.065,1)
    m.box('plain',steel,s*.33,.17,0,.063,.025,1)
+  }
+ }
+ function load(m){
+  for(let i=0;i<21;i++){
+   const x=(hash(i)-.5)*.57,z=(hash(i,4)-.5)*.61
+   m.at(x,0,z,i).round('plain',i%4?0x514842:0x756650,0,.07-.32*Math.hypot(x,z),0,.091,.19,.07,5)
   }
  }
  function wagon(m){
@@ -506,7 +516,7 @@ function pitGear(scene,palette){
   }
  }
  const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0xb39773}),52)
- const pose=new T.Object3D()
+ const pose=new T.Object3D(),crew=mineCrew(root)
  dust.frustumCulled=false;root.add(dust)
  return (v,eye,g)=>{
   for(const set of stock.values())set.used=0
@@ -519,13 +529,19 @@ function pitGear(scene,palette){
     const x=t.x+i*t.dx,z=t.z+i*t.dz
     if(near(x,t.y,z))place('rails',rails,x,t.y,z,yaw)
    }
-   const d=rider?.rung?.id===t.id?rider.rung.at:t.at
+   const d=rider?.rung?.id===t.id?rider.rung.at:freightAt(t,g.w.time)
    const x=t.x+d*t.dx,z=t.z+d*t.dz
-   if(near(x,t.y,z))place('wagon',wagon,x,t.y,z,yaw)
+   if(near(x,t.y,z)){
+    place('wagon',wagon,x,t.y,z,yaw)
+    if(t.freight?.loaded&&g.w.time<=t.freight.start+t.freight.duration)place('ore',load,x,t.y+.77,z,yaw)
+   }
   }
   for(const l of v.shafts||[])if(l.hoist){
-   const y=rider?.rung?.id===l.id?rider.y:l.at
-   if(near(l.x,y,l.z))place('platform',platform,l.x,y,l.z,l.yaw)
+   const y=rider?.rung?.id===l.id?rider.y:freightAt(l,g.w.time)
+   if(near(l.x,y,l.z)){
+    place('platform',platform,l.x,y,l.z,l.yaw)
+    if(l.freight?.loaded&&g.w.time<=l.freight.start+l.freight.duration)place('ore',load,l.x,y+.05,l.z,l.yaw)
+   }
    const x=l.x-.24*Math.sin(l.yaw),z=l.z+.24*Math.cos(l.yaw)
    if(Math.hypot(x-eye.x,z-eye.z)>26)continue
    for(const s of sides){
@@ -554,5 +570,6 @@ function pitGear(scene,palette){
    dust.instanceMatrix.needsUpdate=true
   }
   dust.visible=dust.count>0
+  return crew(v,eye,g)
  }
 }

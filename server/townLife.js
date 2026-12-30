@@ -1,4 +1,4 @@
-import {claimed,startReeds,advanceReeds,eveningReeds} from './reeds.js'
+import {schoolHorse,claimed,startReeds,advanceReeds,eveningReeds} from './reeds.js'
 import {occasion} from './weddings.js'
 import {enlist} from './shoreGun.js'
 import {store,give,pay,deliver} from './goods.js'
@@ -233,6 +233,10 @@ export function lifeAction(world,p,a,c){
   const fit={fisher:'angler',grower:'green',woodcutter:'strong',mason:'strong',cook:'cheery',trader:'curious'}[job],crowd=j=>j?d.folk.filter(q=>q.j===j).length:9
   const q=d.folk.filter(q=>q.j!==b.id).sort((a,b)=>(b.j?0:20)+crowd(b.j)+(b.t===fit?3:0)-(a.j?0:20)-crowd(a.j)-(a.t===fit?3:0))[0]
   if(q&&enlist(world,p,c,q,b)){q.j=b.id;q.own=0;c.dirty.add(q);world.emit({type:'hold',op:'given',id:h.id,q:q.id,only:p.id,job})}
+  return true
+ }
+ if(a.op==='hire-pony'||a.op==='return-pony'){
+  if(schoolHorse(world,c,p,a.op))tellState(world,c)
   return true
  }
  if(a.op==='reeds'){

@@ -25,13 +25,16 @@ check(){
  print "testing $(git -C $tree log -1 --format='%h %s')"
  cd $tree
  local s n f
- for s in 1 2 3 4 5 6; do nice -n 10 node --test --test-concurrency=2 --test-shard=$s/6 tests/*.test.js > $log/unit$s.log 2>&1 & done
+ # The six-player load test measures the clock, so it runs once the rest is done.
+ local -a tests=(tests/*.test.js); tests=(${tests:#tests/load.test.js})
+ for s in 1 2 3 4 5 6; do nice -n 10 node --test --test-concurrency=2 --test-shard=$s/6 $tests > $log/unit$s.log 2>&1 & done
  (nice -n 10 npx vite build --outDir $dir/dist --emptyOutDir > $log/build.log 2>&1; print "exit $?" >> $log/build.log) &
  (VITE_DIAG=1 nice -n 10 npx vite build --outDir $dir/diag --emptyOutDir > $log/diag.log 2>&1; print "exit $?" >> $log/diag.log) &
  wait
+ node --test tests/load.test.js > $log/unit7.log 2>&1
  n=$(grep -hE '^ℹ fail' $log/unit?.log | awk '{s+=$3;n++}END{print n":"s}')
  print "pass $(grep -hE '^ℹ pass' $log/unit?.log | awk '{s+=$3}END{print s}'), shards:fail $n"
- [[ $n == 6:0 ]] || { grep -hE '^\s*✖' $log/unit?.log | sort -u; stop 'unit tests' }
+ [[ $n == 7:0 ]] || { grep -hE '^\s*✖' $log/unit?.log | sort -u; stop 'unit tests' }
  for f in build diag; do grep -q '^exit 0' $log/$f.log || { tail -5 $log/$f.log; stop $f }; done
  # The browser tests need the page's test hooks, which the released build leaves out.
  ln -sfn $dir/diag $tree/dist

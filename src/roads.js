@@ -15,8 +15,9 @@ export function roadMap(){
  const centre=new T.Vector4(1e8,1e8,1e8,1e8)
  let nearEmpty=false,farEmpty=false
  // One stroke of the brush, u,v to u+dx,v+dz.
+ // mark: 0 = plain trodden earth, 1 = numbered gravel highway, -1 = cart street (ruts + grassy middle + puddles)
  function stroke(base,size,x,z,u,v,dx,dz,edge,blur,mark){
-  const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(mark?5:edge+blur)*k+1,rr=dx*dx+dz*dz||1,invK=1/k,invB=255/blur,reach=edge+blur*.5
+  const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(mark?max(5,edge+blur):edge+blur)*k+1,rr=dx*dx+dz*dz||1,invK=1/k,invB=255/blur,reach=edge+blur*.5
   const i0=max(0,floor(X+min(0,dx*k)-R)),i1=min(n,X+max(0,dx*k)+R),j0=max(0,floor(Z+min(0,dz*k)-R)),j1=min(n,Z+max(0,dz*k)+R)
   for(let j=j0;j<j1;j++){
    const b=(j+.5-Z)*invK,row=base+j*n*2
@@ -27,7 +28,7 @@ export function roadMap(){
     // five metres both meet at neutral, leaving room for the wet ditch.
     if(mark){
      const value=127-d*25.4
-     if(value>abs(buf[q+1]-127))buf[q+1]=127+(edge>2.4?value:-value)
+     if(value>abs(buf[q+1]-127))buf[q+1]=127+(mark>0?value:-value)
     }
    }
   }
@@ -38,16 +39,17 @@ export function roadMap(){
   x=Math.round(x);z=Math.round(z);centre.x=x;centre.y=z
   let dirty=false,drewNear=false
   const clearNear=()=>{if(!nearEmpty){buf16.fill(blank,0,n*n);dirty=true}}
-  for(const s of spans(x,z,NEAR/2))if(!s.bridge){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,.9,s.r>1.4)}
-  for(const [u,v,dx,dz,r] of trodden(x,z,NEAR/2)){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,u,v,dx,dz,r,1.6,false)}
+  for(const s of spans(x,z,NEAR/2))if(!s.bridge){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,.9,s.r>2.4?1:(s.r>1.4?-1:0))}
+  // Give long wide village streets (>= 18 m long, >= 2.8 m half-width) cart-track ruts, grassy middle crown & puddles!
+  for(const [u,v,dx,dz,r] of trodden(x,z,NEAR/2)){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,u,v,dx,dz,r,1.6,r>=2.8&&dx*dx+dz*dz>=324?-1:0)}
   if(drewNear){nearEmpty=false;dirty=true}
   else if(!nearEmpty){buf16.fill(blank,0,n*n);nearEmpty=true;dirty=true}
   if(max(abs(x-centre.z),abs(z-centre.w))>240){
    centre.z=x;centre.w=z;const o=n*n*2
    let drewFar=false
    const clearFar=()=>{if(!farEmpty){buf.fill(0,o);dirty=true}}
-   for(const s of spans(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,s.r,5,false)}
-   for(const [u,v,dx,dz,r] of trodden(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,u,v,dx,dz,r,5,false)}
+   for(const s of spans(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,s.r,5,0)}
+   for(const [u,v,dx,dz,r] of trodden(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,u,v,dx,dz,r,5,0)}
    if(drewFar){farEmpty=false;dirty=true}
    else if(!farEmpty){buf.fill(0,o);farEmpty=true;dirty=true}
   }

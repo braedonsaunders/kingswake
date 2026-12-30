@@ -276,3 +276,28 @@ test('retiring an unfinished draw leaves the visible draw its shared uniform buf
  bindings.deleteForRender(visible)
  assert.equal(allocated.size,0)
 })
+
+test('a turn can use a shader surveyed behind the starting camera',()=>{
+ const eye={},sun={},calls=[],late={pending:0}
+ const lightsNode={getLights:()=>[],setLights(){}}
+ const cull=()=>true,object={geometry:Object.assign(new EventTarget(),{drawRange:{count:3}})},material=new EventTarget()
+ const renderer={late,drawingPipeline:{isCulled:cull},shadowMap:{enabled:false},
+  _renderObjectDirect(){calls.push('draw')},
+  _createObjectPipeline(object,material,scene,camera){
+   this._compilationPromises.push({object,material,lightsNode,camera,precompilationState:{}})
+  },
+  _beginPreCompile(){},_finishPreCompile(){},
+  _nodes:{},_objects:{get:()=>({getBindings(){calls.push('build')}})}
+ }
+ const survey=()=>{
+  assert.equal(renderer.drawingPipeline.isCulled(object,sun),true)
+  assert.equal(renderer.drawingPipeline.isCulled(object,eye),false)
+  renderer._renderObjectDirect(object,material,null,eye)
+ }
+ assert.deepEqual([...landingDraws(renderer,survey,eye)],[undefined,separate])
+ assert.equal(renderer.drawingPipeline.isCulled,cull)
+ assert.deepEqual(calls,['build'])
+ late.nextGroup();late.nextGroup()
+ renderer._renderObjectDirect(object,material,null,eye)
+ assert.deepEqual(calls,['build','draw'])
+})

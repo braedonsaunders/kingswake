@@ -1,3 +1,4 @@
+import {glasshouse,seatStation} from './station.js'
 import {governmentDock,seatDock} from './corvenne.js'
 import {publicRoom} from './civic.js'
 import {belfry,ferry} from './clapper.js'
@@ -178,9 +179,11 @@ function plan(def){
  const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:max(...marks.map(m=>hypot(m.x,m.z)))+5,far:'A city on two banks',city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
  return {id,name,x,z,r,revision:1,city:def,site,streets,lots,squares,quays,terrace,walks,gardens,plots,marks}
 }
-export const cities=cityPreview?[plan(deux),governmentDock(footprint)]:[]
+export const cities=cityPreview?[plan(deux),governmentDock(footprint),glasshouse(footprint)]:[]
+export const railway=cities.find(c=>c.rails)?.rails
 export function seatCities(ground,changed){
  for(const city of cities)if(!changed||changed(city)){
+  if(city.rails){seatStation(city,ground);continue}
   if(city.house){seatDock(city,ground);continue}
   for(const {plot:p,d} of city.gardens){
    p.y=max(1.78,ground(p.x,p.z+d*.38))

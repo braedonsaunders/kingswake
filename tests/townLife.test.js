@@ -272,3 +272,35 @@ test('a search after dark cannot lock people inside their own cabin',async()=>{
  assert.ok(f.way(door,inside))
  assert.equal(b.entry.open,false)
 })
+
+test('the school horse costs two crowns after an empty saddle comes back',async()=>{
+ const {connection,crossings,travelNote,freight}=await import('../shared/reeds.js')
+ const t=town(JSON.parse(JSON.stringify(s.world.save()))),d=t.v.hearths[h.id],[A,B]=d.folk
+ d.matter={id:'wreck',a:A.id,b:B.id,at:t.w.time}
+ t.act({op:'settle',n:1})
+ const r=d.reeds
+ r.step=2
+ const gate=connection(r,t.world.atlas)
+ assert.match(travelNote(r,t.world.atlas,t.w),/Thornweir/)
+ assert.deepEqual(crossings('west','thorn').map(o=>o.via),['oak'])
+ assert.equal(crossings('bell','thorn').at(-1).to,'thorn')
+ t.p.gold=9;t.act({op:'hire-pony'});assert.ok(!r.pony)
+ Object.assign(t.p.travel,gate)
+ t.p.gold=8;t.act({op:'hire-pony'});assert.ok(!r.pony)
+ t.p.gold=9;t.act({op:'hire-pony'});assert.ok(r.pony)
+ assert.equal(t.p.travel.ride,r.pony);assert.equal(t.p.gold,0)
+ const v=t.v.vehicles[r.pony]
+ r.step=4
+ t.act({op:'reeds',step:4,freight:true});assert.ok(!r.bill)
+ t.p.travel={...freight(r,t.world.atlas),y:1}
+ t.act({op:'reeds',step:4,freight:true})
+ assert.match(r.text,/small dog/);assert.equal(r.step,4);assert.ok(!freight(r,t.world.atlas))
+ t.p.travel={...r.hives,y:10}
+ t.act({op:'return-pony'});assert.equal(t.p.gold,0)
+ Object.assign(v,r.hives)
+ t.v.trunks={[v.id]:{goods:{wood:2}}}
+ t.act({op:'return-pony'});assert.equal(t.p.gold,0)
+ delete t.v.trunks[v.id]
+ t.act({op:'return-pony'});t.act({op:'return-pony'})
+ assert.equal(t.p.gold,7);assert.ok(!t.v.vehicles[v.id])
+})

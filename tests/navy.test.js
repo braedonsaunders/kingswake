@@ -282,6 +282,33 @@ test('deck gun arcs, fire, repair teams and wreck salvage have real costs and re
  assert.ok(s.hp>90&&s.rig>45)
 })
 
+test('a hook retrieves the marked cargo once and leaves the boat afloat',()=>{
+ const t=fixture(),{w,s,f,act,p}=t
+ launch(t);advance(w,1)
+ const e=enemy(f,62)
+ defeat(w,e,s)
+ const gold=p.gold
+ act('loot',{id:e.id})
+ assert.equal(f.wrecks.length,1)
+ s.x=40
+ act('loot',{id:e.id-1})
+ assert.equal(p.gold,gold)
+ act('loot',{id:e.id})
+ const [drift]=f.foundering
+ assert.deepEqual(drift.hook,{ship:s.id,x:s.x,z:s.z,y:specs(s).H,at:w.w.time})
+ assert.equal(f.wrecks.length,0)
+ const paid=p.gold
+ act('loot',{id:e.id})
+ assert.ok(paid>gold);assert.equal(p.gold,paid)
+ advance(w,40);assert.equal(f.foundering[0],drift)
+ // Loose cargo and old wrecks are still hookable after the hull has gone.
+ f.wrecks.push({id:271,x:s.x,z:s.z,pay:5,until:w.w.time+20})
+ act('loot',{id:271})
+ assert.equal(f.hauls[0].hook.ship,s.id)
+ assert.equal(f.wrecks.length,0)
+ advance(w,21);assert.equal(f.hauls,undefined)
+})
+
 test('boarding needs a disabled enemy, excludes a second boarding crew and releases the prize',()=>{
  const t=fixture(),{act:say,s,w,f}=t
  launch(t);const e=enemy(f,23);e.lock=0

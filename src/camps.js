@@ -169,7 +169,7 @@ function* pitch(scene,game,c){
  const b=new Mason(),kind=c.seed!=null?c.seed%6:c.rank%6
  const f=factions[c.faction],cloth=f?.colour||[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
  const line=c.bell&&new Mason()
- if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent,base)
+ if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent,base,root)
  if(!c.open&&!c.fort)yield* ridgeTent(b,ground,cloth,0,0,0)
  yield
  // --- the fire, and a kettle on its crane of three poles

@@ -92,6 +92,7 @@ export function nearestLadder(w,chart,q){
 export const progress=q=>q.rung.at??q.y
 export const ridePace=l=>l.e==='track'?7:l.hoist?5:0
 export function mount(q,l){
+ if(l.b?.freight)delete l.b.freight
  if(l.e==='track'){
   const {id,dx,dz,x,y,z,length}=l.b,at=l.down?length:0
   Object.assign(q,{x:x+at*dx,z:z+at*dz,y,swim:false,depth:0,rung:{id,e:l.e,at,x,z,dx,dz,y0:0,y1:length}})

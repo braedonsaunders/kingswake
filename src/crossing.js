@@ -1,3 +1,5 @@
+import {railway} from '../shared/cities/blocks.js'
+import {railPosition,seatPassenger} from '../shared/cities/station.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
 import {floatingStep} from '../shared/floatingDeck.js'
 import {seaView,leanAtPost} from './seaPosts.js'
@@ -340,7 +342,7 @@ export async function crossing(g,view,api){
    if(!still&&mark.id==='caller')setTimeout(()=>g.isle.say('“'+String(g.p.name).replace(/[<>&]/g,'')+'.”'),4200)
    return send('site',{site:site.id,mark:mark.id})
   }
-  if(mark.read)api.letter(...mark.read,site.name)
+  if(mark.read)api.letter(...(typeof mark.read==='function'?mark.read(g.w):mark.read),site.name)
   if(!mark.read||mark.once||mark.returns)send('site',{site:site.id,mark:mark.id})
   else g.sound.play('page',.8)
  }
@@ -358,7 +360,9 @@ export async function crossing(g,view,api){
  }
  // A show on the road or the water can be hailed from a long way off, so it has
  // to wait for whatever is at hand: a wheel, a door, somebody being looked at.
+ const leaveCar=()=>send('site',{site:'glasshouse',mark:'step-off'})
  function offer(danger){
+  if(g.walker?.rail)return {text:'Step off at the trackside',go:leaveCar}
   const own=atHand(danger),q=g.walker
   if(own&&!own.soft||!q||g.odd.busy||danger||q.ride||g.p.doing)return own
   return pairOfferFor(g,q,send)||g.shows?.offer(q,send)||own
@@ -690,6 +694,14 @@ export async function crossing(g,view,api){
   const q=g.walker
   syncCart(q)
   g.lean=input
+  if(q.rail){
+   const line=railway?.[q.rail.id]
+   if(line)seatPassenger(q,railPosition(line,g.w.time,g.w.province.rail))
+   if(input.jump&&!wasJump)leaveCar()
+   wasJump=input.jump;vx=vz=jump=g.pace=q.lift=0
+   if(g.clock-last>.1)pose()
+   return
+  }
   if(q.fall){fallStep(q,dt);q.y=Math.max(-.59,q.y);return}
   if(q.ride){vx=vz=jump=0;return}
   if(slip){
@@ -938,8 +950,10 @@ export async function crossing(g,view,api){
     g.sound.play('creak',.5)
    }
   }
-  if(g.roofDust&&g.clock-g.roofDust.at<3)prompt+='<br>Roof creaking · Fit a timber prop'
-  if(p.mineAir)prompt+='<br>Flame guttering · Bad air · Get clear in '+(airLimit-p.mineAir)+' s'
+  const roofWarning=g.roofDust&&g.clock-g.roofDust.at<3
+  const warning=roofWarning&&(!p.mineAir||p.mineAir<airLimit-10)?'Roof creaking · Fit a timber prop':
+   p.mineAir?'Flame guttering · Bad air · Get clear in '+(airLimit-p.mineAir)+' s':''
+  if(warning)prompt=warning
   if(v.mine)for(const leak of v.mine.leaks){
    if(leak.closed||leak.sealed||Math.hypot(q.x-leak.x,q.y+1-leak.y,q.z-leak.z)>12)continue
    prompt+='<br>'+(leak.wait>0?'Seeping · '+Math.ceil(leak.wait)+' s to flood':'Flooding')+' · Fit a plank dam or get out'
@@ -966,7 +980,7 @@ export async function crossing(g,view,api){
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   // At this distance the ordinary prompt covers the dancer's mouth.
-  document.getElementById('prompt').style.top=q.ride?'84%':p.doing?.k==='dance'?'71%':''
+  document.getElementById('prompt').style.top=q.ride?'84%':warning?'72%':p.doing?.k==='dance'?'71%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
