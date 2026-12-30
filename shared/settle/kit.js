@@ -1364,10 +1364,15 @@ export function planPlace(rawPlace,{register=false}={}) {
  }
  // People marks: dynamic position from personAt(site, person, time).
  for(const p of people){
-  const mid=personAt(site,p,600)
+  // Computing a day's walks also samples a day's weather. Before the
+  // survey arrives this plan would be thrown away on the first seating.
+  let mid
+  const position=()=>mid??=personAt(site,p,600)
   const talk=buildTalk(place,p)
   marks.push({
-   id:p.id,personId:p.id,x:mid.x,z:mid.z,y:mid.y||0,reach:3.2,
+   id:p.id,personId:p.id,reach:3.2,
+   get x(){return position().x},get z(){return position().z},get y(){return position().y||0},
+   seat(){mid=personAt(site,p,600)},
    label:'Talk to '+p.name,talk,
    at(time,w){return personAt(site,p,time,undefined,w)},
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
@@ -1440,10 +1445,7 @@ export function seatSite(s,baseHeight){
     return abs(ca*dx-sa*dz)<sp.w/2&&abs(sa*dx+ca*dz)<sp.d/2
    })
    m.y=(host?(host._y||0)+.08:s._ground(m.x,m.z))+(m._y0||0)
-  }else if(m.personId){
-   const p=(s.settle.people||[]).find(o=>o.id===m.personId)
-   if(p){const at=personAt(s,p,600);m.x=at.x;m.z=at.z;m.y=at.y}
-  }
+  }else if(m.personId)m.seat()
  }
 }
 
