@@ -1060,8 +1060,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const flow=sailing(s,g.w.time,h),aground=s.aground
   const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
+  const uncharted=(g.p.waypoint||g.lakePin)&&!s.pilot&&!focus.course.length
   const alert=s.pilotage?'':s.turnIn?'Waiting for a clear berth':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':s.pilot?'Pilot steering  ·  P to cancel':'')
+   fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
