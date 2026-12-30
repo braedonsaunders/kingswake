@@ -1,3 +1,4 @@
+import {bySettlement,towns,skyline} from './chartSettlements.js'
 import {caveById} from '../shared/caves/index.js'
 import {placeKinds,badgeSign} from './placeIcons.js'
 import {frenchDams} from './frenchDams.js'
@@ -120,7 +121,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(!known&&!(p.heard||[]).includes('fleche'))return ''
   return `<h3>The Long Shoot${mine?' · '+mine.won+(mine.won===1?' win':' wins'):''}</h3>`+row({name:'The Long Shoot',key:'s.fleche'},!!mine,mine?'Best '+mine.best+' of '+most:known?'Lafleche Point':'Rumour')+best.slice(0,4).map((q,i)=>`<div class="lb-row time"><b style="font-weight:400">${i+1}. ${say(q.name)}</b><span>${q.n}</span></div>`).join('')
  }
- const findRow=o=>row({key:o.key,name:say(o.name)+'<small>'+o.detail+'</small>'},true,far(o))
+ const knownPlace=item=>!item||(item.port?g.p.ship?.known?.includes(item.q.id):visited(g.p,item.q))
+ const findRow=o=>row({key:o.key,name:say(o.name)+'<small>'+o.detail+'</small>'},knownPlace(bySettlement.get(o.key)),far(o))
  const friendRow=o=>findRow({...o,detail:o.kindName})
  function list(){
   const p=g.p,known=p.places||[],seen=p.sights||[],heard=p.heard||[]
@@ -136,7 +138,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    }
    const groups=new Map(regions.map(([k])=>[k,[]]))
    for(const q of places)groups.get(region(q)).push(q)
-   return [...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
+   const main=towns.filter(t=>t.rank>=4)
+   const townList=[5,4].map(rank=>'<h3>'+(rank===5?'Cities':'Towns')+'</h3>'+main.filter(t=>t.rank===rank).map(t=>row({name:t.q.name,key:t.key},knownPlace(t),far(t.q))).join('')).join('')
+   return townList+[...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
   }
   if(tab==='wonders'){
    const met=sites.filter(s=>!s.small&&!s.uncharted&&seen.includes(s.id)),told=sites.filter(s=>(!s.small||s.land||oddThings.has(s.id))&&!s.gone&&!s.uncharted&&!found(p,s)&&heard.includes(s.id)),small=sites.filter(s=>s.small&&!s.way&&!s.uncharted),road=sites.filter(s=>s.way&&!s.gone&&!s.uncharted),odd=small.filter(s=>p.odd?.includes(s.id))
@@ -206,10 +210,18 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   return '<h3>You and your marks</h3>'+sign('<path d="M0 -11L7 8 0 5 -7 8Z" fill="#85f4e3" stroke="#0d1718" stroke-width="2"/>','You')+
    sign('<path d="M0 12L-8 -2A8 8 0 1 1 8 -2Z" fill="#ffd18a" stroke="#201509" stroke-width="2"/><circle cy="-5" r="3" fill="#483219"/>','Waypoint','Also shown in the world')+
    sign('<path d="M-13 6L0 -4 13 2" fill="none" stroke="#ffd18a" stroke-width="2" stroke-dasharray="5 4"/>','Your course')+sign(dot(5,'#85f4e3','#08201f'),'Another player')+
-   '<h3>Towns</h3>'+sign(anchor('#f2e6cc','#fff7e2','#1d2a2a'),'Town','You have been here')+sign(anchor('#1b2f30','#c49c6d','#e2c08c'),'Town','Not visited yet')+sign(anchor('#85f4e3','#fff7e2','#1d2a2a'),'Town','Your cargo is for here')+
+   '<h3>Dangers</h3>'+
+   sign('<path d="M-7 7L0 -8 7 7Z" fill="#e8944a" stroke="#211108" stroke-width="2"/>','Bandit camp','Company colours')+
+   sign('<path d="M-6 9V-11L10 -8 -3 0V9Z" fill="#ff7853" stroke="#211108" stroke-width="2"/>','Hideout')+
+   sign('<path d="M-10 8V-8H-6V-4H-2V-9H2V-4H6V-8H10V8Z" fill="#ff4f3a" stroke="#211108" stroke-width="2"/>','Stronghold')+
+   sign(dot(10,'#1a100c','#ff7654')+'<path d="M0 -6V6M-5 -2H5M-5 2Q0 9 5 2" fill="none" stroke="#ff7654" stroke-width="2"/>','Pirate anchorage','Teal when empty')+
+   sign('<path d="M-12 -9H12V9H-12Z" fill="#68a89a"/>','Shallow water','Depth in metres')+
+   sign('<path d="M0 -12Q7.500 -1.500 5 10.500H-5Q-7.500 -1.500 0 -12Z" fill="#ff7654" stroke="#071b20" stroke-width="1.5"/>','Hostile ship')+
+   '<h3>Settlements</h3>'+[5,4,3,2].map(rank=>sign('<path fill-rule="evenodd" fill="#ffd18a" d="'+skyline(rank)+'"/>',['','','Hamlet or camp','Village','Town','City'][rank])).join('')+
+   '<h3>Ports</h3>'+sign(anchor('#f2e6cc','#fff7e2','#1d2a2a'),'Town','You have been here')+sign(anchor('#1b2f30','#c49c6d','#e2c08c'),'Town','Not visited yet')+sign(anchor('#85f4e3','#fff7e2','#1d2a2a'),'Town','Your cargo is for here')+
    sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+sign('<circle r="11" fill="#ffd18a" stroke="#201914" stroke-width="2"/><circle r="9" fill="#2c2619"/><path d="M-4 -5C-8 7 8 7 4 -5" fill="none" stroke="#ffd18a" stroke-width="2"/>','Livery stable','Horses and carriages for sale')+
    '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Steamer',r.name.replace(/^The /,''))).join('')+
-   sign('<path d="M0 -12Q7.500 -1.500 5 10.500H-5Q-7.500 -1.500 0 -12Z" fill="#ff7654" stroke="#071b20" stroke-width="1.5"/>','Hostile ship')+sign('<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#1d1206" stroke-width="6"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ffd18a" stroke-width="3"/>','Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
+   sign('<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#1d1206" stroke-width="6"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ffd18a" stroke-width="3"/>','Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
    sign('<path d="M-5 11V-10" stroke="#1b1108" stroke-width="3"/><path d="M-4 -10h12v9h-12z" fill="#fff3dc" stroke="#1b1108"/><path d="M-4 -10h4v4.500h-4zM4 -10h4v4.500h-4zM0 -5.500h4v4.500h-4z" fill="#1b1108"/>','Start of a race')+
    sign('<path d="M0 -11L10 -5V5L0 11 -10 5V-5Z" fill="#402c38" stroke="#efc897" stroke-width="1.8"/><path d="M-2 6V-6L6 -4 -2 -1" fill="none" stroke="#efc897" stroke-width="1.8"/>','Floating post')+
    '<h3>Companies</h3>'+companies.map(f=>sign(dot(9,hex(f.colour),hex(f.trim)),f.name,g.w.factions?.[f.id]?.gone?'Disbanded':'Bandit camps')).join('')+
@@ -365,7 +377,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(hit?.wonder)return read('s.'+hit.wonder.id)
   if(hit?.cave)return read('c.'+hit.cave.id)
   if(hit?.echo)return read('e.'+hit.echo.id)
-  if(port||hit?.port)return read('h.'+(port||hit.port).id)
+  if(port||hit?.port)return read('h.'+(hit?.port||port).id)
   if(hit?.post){
    const {name,x,z,story,kind}=hit.post
    return {name,x,z,text:story,kindName:'Floating '+kind}
@@ -393,7 +405,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(kind==='a'&&byRoad.has(id))return camp(byRoad.get(id))
   if(kind==='f')return crew(g).find(o=>o.key===key)
   if(kind==='u')chosen={...survey.find(q=>q.key===key),resource:true}
-  if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:'Town'}}
+  if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:bySettlement.get(key)?.kind||'Town'}}
   if(kind==='p'){const q=placeById.get(id);if(q)chosen=placeCard(q)}
   if(kind==='c'){const q=caveById.get(id);if(q)chosen={id,name:q.name,x:q.x,z:q.z,kindName:q.kind,text:q.text}}
   if(kind==='s'){
@@ -401,8 +413,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(s.drift||oddThings.has(id)&&!met&&!g.reveal){const n=wildNoticeById.get(id);return {key,name:met?s.name:n?.head||s.talk||'A story',text:met?oddThings.get(id)?.line:n?say(n.note):s.hint||'Only heard about.'}}
    const been=g.reveal||met||s.land&&g.p.heard?.includes(s.id)
    // Where it stands is on the chart. What it is called you learn by going there.
-   const named=been||s.settle?.size==='village'
-   chosen={...s,x:s.x,z:s.z,name:named?s.name:s.kind,site:true,faint:!been,kindName:named?s.kind:'Not visited yet'}
+   const settlement=bySettlement.get(key),named=been||settlement
+   chosen={...s,x:s.x,z:s.z,name:named?s.name:s.kind,site:true,faint:!named,kindName:settlement?.kind||(named?s.kind:'Not visited yet')}
   }
   if(kind==='e'){
    const e=echoById.get(id),been=e.kept||g.p.echoes?.includes(id),told=g.reveal||g.p.heard?.includes('~'+id),q=e.kept?null:been||told?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)

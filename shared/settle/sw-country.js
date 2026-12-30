@@ -3,6 +3,7 @@ import {wolseleyTimberSlide} from './wolseleyTimberSlide.js'
 import {casimirSawCamp} from './casimirSawCamp.js'
 import {scollardTollSmithy} from './scollardTollSmithy.js'
 import {veuveScalingYard} from './veuveScalingYard.js'
+import {wolseleyBushLookout} from './wolseleyBushLookout.js'
 import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,westArmFerryStatus} from '../westArmFerry.js'
 // Highways 535 & 64 and the French River country (south-west Nipissing).
 // Walkable settlements and substantial roadside/river places, kept clear of
@@ -1212,5 +1213,6 @@ export default [
  wolseleyTimberSlide,
  casimirSawCamp,
  scollardTollSmithy,
- veuveScalingYard
+ veuveScalingYard,
+ wolseleyBushLookout
 ]

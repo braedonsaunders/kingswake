@@ -105,6 +105,32 @@ test('Rewinding the clock in a different port does not strand its lamp map',()=>
  move(3200)
 })
 
+test('The sun sorts only casters and keeps distant extras out of the near map',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
+ const scene=new T.Scene(),eye=new T.PerspectiveCamera(),shadow=gpu.sharedLight(renderer).shadows
+ const hull=new T.Mesh(),sail=new T.Mesh(),ridge=shadow.far(new T.Mesh()),batch=new T.Mesh()
+ hull.add(sail);sail.castShadow=true;batch.isStageBatch=true
+ for(const m of [hull,sail,ridge,batch])m.frustumCulled=false
+ scene.add(hull,ridge,batch)
+ const pipe=renderer.drawingPipeline,cull=pipe.isCulled,lists=[]
+ renderer.copyTextureToTexture=()=>{}
+ renderer.render=(world,camera)=>{
+  const drawn=[]
+  pipe.begin(camera,{})
+  pipe.project(world,camera,0,{push:o=>drawn.push(o)},null)
+  lists.push(drawn)
+  assert.equal(pipe.isCulled(hull,eye),false)
+ }
+ shadow.follow(new T.Vector3(),new T.Vector3(1,2,3).normalize())
+ shadow.draw(scene,eye)
+ assert.deepEqual(lists,[[sail,batch],[sail,ridge,batch]])
+ assert.equal(pipe.isCulled,cull)
+ renderer.render=()=>{throw Error('interrupted')}
+ assert.throws(()=>shadow.draw(scene,eye),/interrupted/)
+ assert.equal(pipe.isCulled,cull)
+ shadow.dispose()
+})
+
 test('Each cascade restores its own still depth and redraws only moving casters',()=>{
  const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(),shadow=gpu.sharedLight(renderer).shadows

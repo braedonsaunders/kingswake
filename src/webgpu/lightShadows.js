@@ -197,6 +197,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   }
   ready=true
  }
+ function casts(object,camera){
+  return object.castShadow||object.isStageBatch||camera===wide.shadow.camera&&extra.has(object)
+ }
  function pass(scene,eye,light,target){
   const shadow=light.shadow
   shadow.camera.layers.mask=eye.layers.mask
@@ -208,7 +211,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
    renderer.autoClear=clear
    renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
     if(!object.isStageBatch){
-     if(!object.castShadow&&!(light===wide&&extra.has(object)))return
+     if(!casts(object,cam))return
      if(!accept(object,geometry,source))return
     }
     renderer.renderObject(object,scene,cam,geometry,caster(view,source),group,lights,clip)
@@ -224,6 +227,13 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   const redraw=first||nearDue&&!deferred,redrawWide=first||due&&!redraw
   if(!redraw&&!redrawWide)return
   const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
+  // A sail may cast even if its parent does not. Reject the mesh before
+  // projecting and sorting it, but let Three visit all its children.
+  const pipeline=renderer.drawingPipeline,cull=pipeline?.isCulled
+  if(cull)pipeline.isCulled=function(object,camera){
+   if((camera===key.shadow.camera||camera===wide.shadow.camera)&&!casts(object,camera))return true
+   return cull.call(this,object,camera)
+  }
   try{
    if(redraw){
     pass(scene,eye,key,near)
@@ -241,7 +251,10 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
    lightData.set(relative.elements,32)
    deferred=due
    first=false
-  }finally{T.RendererUtils.restoreRendererAndSceneState(renderer,scene,saved)}
+  }finally{
+   if(cull)pipeline.isCulled=cull
+   T.RendererUtils.restoreRendererAndSceneState(renderer,scene,saved)
+  }
  }
  return {key,wide,maps:{near,far},matrix,settings,extra,follow,draw,
   far(mesh){extra.add(mesh);return mesh},

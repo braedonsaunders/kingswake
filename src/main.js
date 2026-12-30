@@ -568,13 +568,24 @@ function pause(){
  menuPage='pause'
  const sea=g.mode==='nav'||g.navPaused,fly=soar.on,two=(a,b)=>`<div class="pair">${a+b}</div>`
  if(sea)g.navPaused=true
- const asked=g.clan.asks()[0],clan=btn(g.clan.clan?'Clan  ·  '+escaped(g.clan.clan.name):'Clan','clan')
- const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
- modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
- ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')+two(btn('Map  ·  M','site-map'),btn('Journal  ·  '+ledger.lastPage,'ledger'))+soar.ending()}
- ${fly?soar.choices():(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
- ${(sea||fly?two(clan,btn('Settings','settings')):two(btn('How you look','mirror'),clan)+two(btn('Settings','settings'),btn('Controls & guide','guide')))+(sea||fly?two(btn('Controls & guide','guide'),btn('Title screen','exit')):btn('Title screen','exit'))}
- <div class="hint">${sea&&g.players.length<2?'Game paused. If someone joins, your crew drops anchor and play resumes.':g.players.length>1?'The game pauses when everyone has a page open.':'Game paused.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
+ const asked=g.clan.asks()[0],month=soar.preview()
+ // One thing to press, a few places to go, switches, and the rest small at the foot.
+ const tile=([name,action,sign,key])=>`<button class="pm-tile" data-do="${action}">${icon(sign)}<b>${name}</b>${key?`<kbd class="hk">${key}</kbd>`:''}</button>`
+ const flip=([name,action,on])=>`<button class="pm-flip" role="switch" aria-checked="${!!on}" data-do="${action}"><i></i>${name}</button>`
+ const link=([name,action])=>`<button class="pm-link" data-do="${action}">${name}</button>`
+ const go=[['Map','site-map','maps','M'],['Journal','ledger','cards','J']]
+ if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
+ else{
+  if(!sea)go.push(['Your ships','ship','ship','N'],['Workshop','workshop','tools','O'])
+  if(settings.flying||g.p.god)go.push(['Fly over the lake','soar','wings','F4'])
+ }
+ const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
+ const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
+ modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
+ ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}
+ <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
+ <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
+ $('dialog').firstChild.classList.add('pm')
  $('dialog').firstChild.classList.add('start')
 }
 // The same pages for somebody with a controller in their hands.
@@ -1360,7 +1371,7 @@ const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
@@ -1530,7 +1541,7 @@ function paintIt(dt){
  if(ocean&&(g.walker||g.mode==='nav'))ocean.render(dt)
 }
 // A page that goes on below its frame says so by fading at the foot.
-let lastFold=0
+let lastFold=0,lastAside=0,asideTime=0
 // The charts keep extra paper outside the window for panning. Only
 // their lists scroll. Measuring the paper masks the whole chart.
 const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
@@ -1580,16 +1591,23 @@ function frame(ms){
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
- if(view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(dt);g.cats.update(dt)})
+ // While the chart is moving, sample the covered notices and nearby
+ // scenery together. Keep every tick, input, sound and server update.
+ const moving=start<g.chartHand&&(g.mode==='nav'&&g.charted?.()||g.mode==='dialog'&&menuPage==='lakebook')
+ const refresh=!moving||ms-lastAside>=80
+ asideTime+=dt
+ if(refresh)lastAside=ms
+ if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(asideTime));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
+ if(refresh&&view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(asideTime);g.cats.update(asideTime)})
+ if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
  const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
- if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
- safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
+ if(!moving&&ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
+ safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());if(refresh)safe('purse',()=>view&&g.purse.look())
  safe('mouths',()=>{g.mouths=sound.mouths();g.parley.tick(g.mouths)})
  // Whoever calls out in the street opens their mouth to do it.
  for(const m of g.mouths||[])if(m.at&&g.folk){let near,d=1.4;for(const b of g.folk){const r=Math.hypot(b.x-m.at.x,b.z-m.at.z);if(r<d){d=r;near=b}}if(near?.who.speak)near.who.speak(m.v);else sayAt(m.at,m.v)}
