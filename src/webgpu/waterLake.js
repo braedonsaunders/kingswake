@@ -415,7 +415,10 @@ export function lakeMaterial(u,quality,cast){
   const strip=mix(turbulence.sample(at.mul(width.yx)).level(1).b,turbulence.sample(at.mul(width)).level(1).b,way.x.pow2().div(way.xz.lengthSq().max(.001)))
   const gap=smoothstep(.39,.71,strip.add(facet.mul(.018)))
   const trees=smoothstep(.11,3.37,shade).mul(echoReady)
-  return mix(bottom.z.mul(.93),1,trees).mul(gap.mul(.57).oneMinus())
+  // At the foot of a continuous wall of pines the next tree fills
+  // most gaps. Leave the long streaks of open sky at the fringe.
+  const cover=mix(bottom.z.mul(.93),1,trees).toVar()
+  return cover.mul(gap.mul(mix(.57,.14,cover.pow2())).oneMinus())
  })
  // How much of a shore this ray meets, for the near bank and the one behind it.
  const profile=(i,j)=>banks.sample(ivec2(i,j)).setSampler(false).rgb.toVar()
@@ -442,7 +445,7 @@ export function lakeMaterial(u,quality,cast){
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
    const facet=fleck.sub(.5).mul(6)
    shade.assign(canopy(relative,d,facet).mul(aerial,smoothstep(.06,.13,d.y),smoothstep(260,550,range).oneMinus()))
-   colour.assign(mix(colour,vec3(.016,.05,.023),shade))
+   colour.assign(mix(colour,vec3(.04,.047,.022),shade))
   })
   If(d.y.mul(range.mul(bankBound.y).oneMinus()).lessThanEqual(bankBound.x).or(harbourFade.greaterThan(0)),()=>{
    // Trace the bank in the reflected bearing. A slope disturbance moves
@@ -723,7 +726,7 @@ export function lakeMaterial(u,quality,cast){
     const clear=ground.mul(through).add(vec3(.0038,.0051,.009).mul(through.oneMinus())).add(vec3(.012,.009,.004).mul(exp(under.negate().mul(.3))).mul(through.oneMinus())).toVar()
     // Under the forest little skylight reaches the bottom. What
     // comes back through the tannins has lost most of its blue.
-    const shaded=mix(clear,vec3(.003,.011,.004),reflectedLight.a)
+    const shaded=mix(clear,vec3(.008,.011,.004),reflectedLight.a)
     body.assign(mix(body,shaded.mul(add(1,mul(2.2,dot(slope,lightDir.xz)))),aloft))
    })
    // Under a frozen lake it is dark: what little is seen of it is black slate.
@@ -749,6 +752,14 @@ export function lakeMaterial(u,quality,cast){
    const line=cells.r.add(turbulence.sample(drift).r).mul(.5).toVar()
    const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower),aloft.oneMinus()).add(1)
    const colour=mix(body,mirror.mul(silver),fresnel).toVar()
+   // From above, gaps in the reflected canopy show tea-dark water.
+   // Only a clear line to the open sky returns the blue of the channel.
+   const cover=smoothstep(0,.71,reflectedLight.a)
+   // A grazing ray sees the dark reflection itself, with very
+   // little of the brown water behind it.
+   const down=smoothstep(.19,.46,incidence).toVar()
+   const loss=mix(vec3(.5,.52,.59),vec3(0,.22,.64),down)
+   colour.mulAssign(vec3(1,1,aerial.mul(.12,down).oneMinus()).sub(loss.mul(cover)))
    // Look down the same moving front as the sky. The leading gusts
    // roughen a strip of water before the rain reaches this boat.
    const arrival=front.add(dot(p,frontAxis).mul(.001),gust.r.sub(.5).mul(.15))
