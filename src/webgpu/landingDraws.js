@@ -1,9 +1,24 @@
 import {atTitle,nextTask,separate} from '../landing.js'
 
+// In r188, getBindings() can see a shared group before getForRender()
+// counts this draw as one of its users. A streamed object may disappear
+// between those two steps. Only give back a reference we actually took.
+const guarded=new WeakSet()
+function guardBindings(bindings){
+ if(!bindings?.deleteForRender||guarded.has(bindings))return
+ guarded.add(bindings)
+ const release=bindings.deleteForRender
+ bindings.deleteForRender=function(work){
+  if(this.get(work).initialized!==true)return this.delete(work)
+  return release.call(this,work)
+ }
+}
+
 // Replay the first hidden view as three's r188 compileAsync work items.
 // A separate scene compile would miss the stage, both sun views and the
 // actual attachments used by the scaled picture. Never yield inside a pass.
 export function* landingDraws(renderer,draw,eye,preview=false){
+ guardBindings(renderer._bindings)
  const items=[],direct=renderer._renderObjectDirect,late=renderer.late
  function collect(...args){
   const previous=this._compilationPromises

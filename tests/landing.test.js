@@ -253,3 +253,26 @@ test('clicking Play between title passes leaves the renderer free for the real l
  assert.equal(renderer._compilationPromises,null)
  assert.deepEqual(late,{pending:0})
 })
+
+test('retiring an unfinished draw leaves the visible draw its shared uniform buffer',async()=>{
+ const {default:Bindings}=await import('three/src/renderers/common/Bindings.js')
+ const allocated=new Set()
+ const backend={
+  createUniformBuffer:b=>allocated.add(b),destroyUniformBuffer:b=>allocated.delete(b),
+  createBindings(){},deleteBindGroupData(){},
+  updateBinding:b=>assert.ok(allocated.has(b),'write to an unallocated GPU buffer')
+ }
+ const bindings=new Bindings(backend,{updateGroup:()=>true},{},{},{},{createUniformBuffer(){},destroyUniformBuffer(){}})
+ const renderer={late:{pending:0},_bindings:bindings}
+ for(const step of landingDraws(renderer,()=>{}))assert.equal(step,undefined)
+ const group={bindings:[{isUniformBuffer:true,update:()=>true,release(){}}]}
+ const draw=()=>({getBindings:()=>[group]})
+ const visible=draw(),warming=draw()
+ bindings.updateForRender(visible)
+ // A streamed tile leaves between graph creation and its first upload.
+ warming.getBindings()
+ bindings.deleteForRender(warming)
+ bindings.updateForRender(visible)
+ bindings.deleteForRender(visible)
+ assert.equal(allocated.size,0)
+})
