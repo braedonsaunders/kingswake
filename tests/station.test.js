@@ -126,3 +126,15 @@ test('a build on the East Yard approach keeps all trains and the station off the
   assert.deepEqual(v.wayGone,['crown.station'])
  }finally{leavePlots([])}
 })
+test('from the forecourt a passenger reaches both boarding marks on foot',()=>{
+ const w=new World(),p=from(s,0,48,s.y)
+ const walk=q=>{
+  const start={...p},n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.16)
+  for(let i=1;i<=n;i++)assert.ok(walkable(w.atlas,p,start.x+(q.x-start.x)*i/n,start.z+(q.z-start.z)*i/n,w.w.province))
+ }
+ const mark=id=>markAt(s.site,s.marks.find(m=>m.id===id))
+ walk(mark('train0'))
+ for(const [x,z] of [[0,15],[43.5,15],[43.5,-15],[-18,-15],[-18,-30]])walk(from(s,x,z))
+ walk(mark('tram0'))
+ assert.ok(Math.abs(p.y-mark('tram0').y)<.18)
+})
