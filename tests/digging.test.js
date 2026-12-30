@@ -157,3 +157,28 @@ test('a high bank comes down to the height in one stroke, and a cliff is opened 
  assert.ok(Math.abs(ask(5).height(0,-.4)-2)<.02)
  const t=ask(12);assert.equal(t.height(0,-.4),12);assert.ok(Math.abs(t.floor(0,2,-.4)-2)<.02);assert.ok(!t.solid(0,2+1.75,-.4))
 })
+
+test('earlier strokes keep both floors, the dam and the open pit through save and rejoin',()=>{
+ const x=-20992,z=384
+ const old=[
+  {x,y:-5,z,r:1.5},
+  {x,y:.8,z,r:1.25,level:-.6,lo:-.6,hi:1.5},
+  {x,y:-.3,z,r:.6,fill:true,level:-.3,lo:-1,hi:-.3},
+  {x:x+6,y:4,z,r:1.2,level:2,lo:2,hi:6}
+ ]
+ const save=new World().save()
+ save.earth=old
+ const read=save=>new World(JSON.parse(JSON.stringify(save)))
+ const first=read(save)
+ for(const game of [first,read(first.save())]){
+  assert.deepEqual(game.earth,old)
+  const t=game.atlas
+  assert.equal(t.floor(x,-6,z),-6.5)
+  assert.equal(t.floor(x,0,z),-.3)
+  assert.equal(t.floor(x+.9,0,z),-.6)
+  assert.equal(t.height(x+6,z),2)
+  assert.equal(t.height(x,z),atlas.height(x,z))
+  assert.ok(t.solid(x,-2,z)&&!t.solid(x,-4,z)&&t.solid(x,-.5,z)&&!t.solid(x,1,z))
+  assert.equal(t.water(x,z),false)
+ }
+})
