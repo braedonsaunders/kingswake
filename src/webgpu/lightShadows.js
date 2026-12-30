@@ -1,0 +1,178 @@
+import * as T from 'three/webgpu'
+import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
+ screenCoordinate,screenSize,uv,materialReference} from 'three/tsl'
+import {row,lightData,dither,rim} from './lightField.js'
+import {place} from './lightSurface.js'
+
+const size=2048
+function target(){
+ const depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+ depthTexture.compareFunction=T.LessEqualCompare
+ depthTexture.magFilter=depthTexture.minFilter=T.LinearFilter
+ return new T.RenderTarget(size,size,{depthTexture,format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+}
+
+// Keep the projections in the same coordinates as the lake's other passes.
+// Only the final lookup counts down from the top of the image.
+const flip=p=>vec2(p.x,p.y.oneMinus())
+const circle=a=>vec2(a.cos(),a.sin())
+function spiral(depth,p,z,radius,turn){
+ const sum=float(0).toVar()
+ Loop(8,({i})=>{
+  const f=float(i).add(.5).div(8),a=turn.add(float(i).mul(2.39996))
+  const uv=p.add(circle(a).mul(radius,f.sqrt()))
+  sum.addAssign(texture(depth,flip(uv)).compare(z))
+ })
+ return sum.mul(.125)
+}
+
+function filter({near,far,matrix,settings},at,normal){
+ const p=matrix.mul(vec4(at.add(normal.mul(settings.y)),1)).xyz
+ const edge=rim(p.xy.sub(.5)),lit=float(1).toVar()
+ const turn=dither(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))).mul(6.2831853)
+ If(edge.lessThan(.497).and(p.z.lessThan(1)),()=>{
+  const z=p.z.add(settings.x),sum=float(0).toVar(),n=float(0).toVar()
+  Loop(4,({i})=>{
+   const a=turn.add(float(i).mul(1.5708))
+   const uv=p.xy.add(circle(a).mul(row(12).z,float(i).mul(.2).add(.35)))
+   // The same depth attachment serves both raw and comparison reads.
+   const depth=textureLoad(near.depthTexture,ivec2(flip(uv).mul(size).clamp(0,size-1)))
+   If(depth.lessThan(z),()=>{sum.addAssign(depth);n.addAssign(1)})
+  })
+  If(n.greaterThan(0),()=>{
+   const gap=z.sub(sum.div(n)).max(0).mul(row(12).x)
+   lit.assign(spiral(near.depthTexture,p.xy,z,gap.mul(row(12).y).clamp(.75/size,row(12).z),turn))
+  })
+ })
+ If(edge.greaterThan(.44),()=>{
+  const q=mat4(row(8),row(9),row(10),row(11)).mul(vec4(p,1))
+  const e=rim(q.xy.sub(.5)),wide=float(1).toVar()
+  If(e.lessThan(.495).and(q.z.lessThan(1)),()=>{
+   wide.assign(spiral(far.depthTexture,q.xy,q.z.sub(.0011),1.6/size,turn))
+  })
+  lit.assign(mix(lit,mix(wide,1,smoothstep(.42,.495,e)),smoothstep(.44,.495,edge)))
+ })
+ return mix(1,lit,settings.z)
+}
+
+class Caster extends T.NodeMaterial{
+ constructor(source){
+  super()
+  this.side=source.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][source.side]
+  this.fog=this.colorWrite=false
+  this.kw=source.kw
+  this.alphaTest=source.alphaTest
+  this.map=source.map
+  this.alphaMap=source.alphaMap
+  this.positionNode=source.positionNode??null
+  this.displacementMap=source.displacementMap
+  this.displacementScale=source.displacementScale
+  this.displacementBias=source.displacementBias
+  this.fragmentNode=Fn(()=>{
+   if(this.alphaTest>0){
+    let a=this.map&&!source.defines?.KW_PACKED?materialReference('map','texture').a:float(1)
+    if(this.kw?.cut)a=this.kw.cut({alpha:a,uv:uv()})
+    if(this.alphaMap)a=a.mul(materialReference('alphaMap','texture').g)
+    a.lessThan(materialReference('alphaTest','float')).discard()
+   }
+   return vec4(1)
+  })()
+ }
+ setupPosition(builder){
+  place(this.kw)
+  return super.setupPosition(builder)
+ }
+}
+
+function camera(light,half,depth){
+ const c=light.shadow.camera
+ c.coordinateSystem=T.WebGPUCoordinateSystem
+ Object.assign(c,{left:-half,right:half,top:half,bottom:-half,near:1,far:depth})
+ c.updateProjectionMatrix()
+ light.shadow.mapSize.set(size,size)
+}
+
+export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=128,depth=222}={}){
+ const near=target(),far=target(),wide=new T.DirectionalLight(),extra=new Set(),casters=new WeakMap()
+ const matrix=uniform(new T.Matrix4()).setGroup(renderGroup)
+ const settings=uniform(new T.Vector3()).setGroup(renderGroup)
+ const inverse=new T.Matrix4(),relative=new T.Matrix4(),drawnWide=new T.Matrix4()
+ const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
+ const at=new T.Vector3(1e6,0,0),dir=new T.Vector3()
+ let due=true,first=true,deferred=false,ready=false
+ camera(key,span,depth)
+ camera(wide,reach,640)
+ function snap(light,focus,sun,half,back){
+  const cell=half*2/size
+  stone.set(Math.round(focus.x/96)*96,0,Math.round(focus.z/96)*96)
+  centre.copy(focus)
+  for(const axis of [xAxis,yAxis]){
+   const d=axis.dot(centre)-axis.dot(stone)
+   centre.addScaledVector(axis,Math.round(d/cell)*cell-d)
+  }
+  light.target.position.copy(centre)
+  light.position.copy(centre).addScaledVector(sun,back)
+  light.updateMatrixWorld();light.target.updateMatrixWorld()
+  light.shadow.updateMatrices(light)
+ }
+ function follow(focus,sun,half=span){
+  if(half!==key.shadow.camera.right)camera(key,half,depth)
+  xAxis.crossVectors(up,sun).normalize()
+  yAxis.crossVectors(sun,xAxis)
+  snap(key,focus,sun,half,depth/2)
+  if(at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
+   at.copy(focus);dir.copy(sun)
+   snap(wide,focus,sun,reach,320)
+   due=true
+  }
+  ready=true
+ }
+ function pass(scene,eye,light,target){
+  const shadow=light.shadow
+  shadow.camera.layers.mask=eye.layers.mask
+  renderer.setRenderTarget(target)
+  renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
+   if(!object.castShadow&&!(light===wide&&extra.has(object)))return
+   let m=casters.get(source)
+   if(!m||m.sourceVersion!==source.version){
+    if(m)m.dispose()
+    m=new Caster(source);m.sourceVersion=source.version
+    casters.set(source,m)
+   }
+   m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest
+   renderer.renderObject(object,scene,cam,geometry,m,group,lights,clip)
+  })
+  renderer.render(scene,shadow.camera)
+ }
+ // A frame graph can skip the near pass when the eye and casters stand
+ // still. If both keep moving, give a deferred far pass the next frame.
+ function draw(scene,eye,nearDue=true){
+  if(!ready)return
+  const redraw=first||nearDue&&!deferred,redrawWide=first||due&&!redraw
+  if(!redraw&&!redrawWide)return
+  const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
+  try{
+   if(redraw){
+    pass(scene,eye,key,near)
+    matrix.value.copy(key.shadow.matrix)
+    const half=key.shadow.camera.right
+    lightData.set([depth,.026/(2*half),.62/(2*half),half],48)
+    settings.value.set(key.shadow.bias,key.shadow.normalBias,key.shadow.intensity)
+   }
+   if(redrawWide){
+    pass(scene,eye,wide,far)
+    drawnWide.copy(wide.shadow.matrix)
+    due=false
+   }
+   relative.multiplyMatrices(drawnWide,inverse.copy(matrix.value).invert())
+   lightData.set(relative.elements,32)
+   deferred=due
+   first=false
+  }finally{T.RendererUtils.restoreRendererAndSceneState(renderer,scene,saved)}
+ }
+ return {key,wide,maps:{near,far},matrix,settings,extra,follow,draw,
+  far(mesh){extra.add(mesh);return mesh},
+  refresh(){due=true},
+  sample:(at,normal)=>filter({near,far,matrix,settings},at,normal),
+  dispose(){near.dispose();far.dispose();extra.clear()}}
+}
