@@ -304,6 +304,18 @@ test('all seven stages of a raid and the watch get through a furnished yard',t=>
    if(!moving)return
    marched++;if(still)total++
    worst=Math.max(worst,stuck)
+   if(stuck===11){
+    const m=call.men.find(o=>o.e===who),leg=m?.leg
+    const goal=m?.aside||m?.way&&{x:m.way[leg],z:m.way[leg+1]}
+    const a=goal?Math.atan2(at.x-goal.x,at.z-goal.z):at.a??at.angle
+    const pos={x:at.x-.3*sin(a),z:at.z-.3*cos(a),y:at.y??world.atlas.height(at.x,at.z)}
+    const blocks=o=>o&&hypot(o.x-pos.x,o.z-pos.z)<.77&&hypot(o.x-pos.x,o.z-pos.z)<hypot(o.x-at.x,o.z-at.z)
+    const mate=call.men.find(o=>o.e!==who&&!o.aboard&&o.e.hp>0&&blocks(o.e))
+    const folk=d.folk.find(q=>q!==who&&!q.in&&blocks(call.places?.get(q)||whereIs(q,world.w.time)))
+    const wall=u.v.builds.find(b=>structureCollision(b,pos,.24))
+    const stop=mate?(m?'friend ':'foe ')+mate.e.name:folk?(m?'foe ':'friend ')+folk.n:blocks(p.travel)?(m?'foe':'friend')+' player':wall?'furniture '+wall.kind:'nobody'
+    t.diagnostic('stage '+stage+' · '+call.st+' · '+(who.name||who.n)+' against '+stop+' at '+world.w.time)
+   }
    if(clutter.some(b=>structureCollision(b,{...at,y:at.y??world.atlas.height(at.x,at.z)},0)))inside++
   }
   const done=u.run(600,()=>{
@@ -314,7 +326,7 @@ test('all seven stages of a raid and the watch get through a furnished yard',t=>
    }
    for(const m of call.men){
     const e=m.e
-    check(e,e,e.hp>0&&!m.aboard&&!e.wind&&!e.working&&!m.cross&&!(e.stun>world.w.time)&&(e.walk>0||m.lastStep===world.w.time))
+    check(e,e,e.hp>0&&!m.aboard&&(!e.yield||e.leaving)&&!e.wind&&!e.working&&!m.cross&&!(e.stun>world.w.time)&&(e.walk>0||m.lastStep===world.w.time))
    }
    for(const q of d.folk){
     const at=whereIs(q,world.w.time);check(q,at,at.walking)
