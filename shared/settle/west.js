@@ -3992,6 +3992,7 @@ export default [
       'Signed cleanly at the bottom: FLAGMAN ON DUTY: Z. PLOUFFE.'
      ]}
    ],
+   beasts:[{kind:'dog',x:-2.6,z:16.4,n:1}],
    finds:[
     {id:'flagman-whistle',x:-8.80,z:7.63,y:.94,label:'Open Zotique’s brass signal tin on the telegraph desk',
      text:'Inside a wool-lined railway tin rest a pea-less brass conductor’s whistle, two flasks of brass-lantern beacon oil, and three silver crowns saved from Ottawa’s 1891 bridge-inspection petty cash.',
@@ -4207,6 +4208,48 @@ export default [
      ]
     }
    }
+  ]
+ },
+ {id:'hwy17-moose-mirror',size:'stop',kind:'Roadside curiosity',on:'road',
+  name:'The Moose Vanity Mirror',x:-12059,z:-17711,yaw:0.012,r:16,
+  text:'A full-length gilded saloon mirror stands bolted between two cedar posts facing the Highway 17 ditch, complete with a cedar comb shelf and a polite warning not to honk.',
+  props:[
+   {id:'mirror',type:'sign',custom:'moose-vanity-mirror',x:0,z:0,a:0}
+  ],
+  paths:[[0,5,0,1.2,1.5]],
+  finds:[
+   {id:'moose-comb-shelf',x:0,z:.3,y:.5,label:'Check the cedar shelf beneath the saloon mirror',
+    text:'Between two dry moose-whiskers on the little cedar shelf lie a silver-backed pocket comb, a strip of soft polishing cloth, and two bright coins.',
+    give:{gold:2,cloth:1}}
+  ],
+  doings:[
+   {id:'check-moose-mirror',do:'read',x:0,z:1.2,reach:3.2,sound:'wood',
+    label:'Wipe the moose nose-prints off the saloon glass',
+    lines:[
+     'Two damp muzzle prints sit squarely at seven-foot height on the silvered glass. The notice beside it urges: SLOW: MOOSE ADMIRING HIMSELF. DO NOT HONK, IT RUINS HIS CONFIDENCE.',
+     'Your own reflection looks considerably shorter and slightly less dignified than the regular customer.'
+    ]}
+  ]
+ },
+ {id:'hwy17-pothole-monument',size:'stop',kind:'Roadside curiosity',on:'road',
+  name:'The Great Pothole of ’98',x:-11359,z:-17720,yaw:0.012,r:16,
+  text:'A dignified coursed granite curb and red velvet museum ropes surround a rainwater puddle on the Highway 17 verge where a miniature painted rowboat and red buoy bob gently.',
+  props:[
+   {id:'pothole',type:'sign',custom:'great-pothole-monument',x:0,z:0,a:0}
+  ],
+  paths:[[0,5,0,1.8,1.5]],
+  finds:[
+   {id:'pothole-linchpin',x:0.8,z:0.8,y:.25,label:'Fish beneath the granite curb of the puddle',
+    text:'Snagged against the granite curbing sit a forged wagon linchpin, three tarnished silver crowns dropped for luck, and a tiny wooden oar.',
+    give:{gold:3,peg:1}}
+  ],
+  doings:[
+   {id:'sound-pothole',do:'measure',x:0,z:1.8,reach:3.4,sound:'water',
+    label:'Drop a sounding line into the Great Pothole',
+    lines:[
+     'The brass plummet splashes politely and hits gravel at four inches. The miniature red rowboat bobs indignantly past its tiny lighthouse buoy.',
+     'According to the bronze lectern, spring thaw 1898 recorded four feet and swallowed a mail clerk’s spare galosh.'
+    ]}
   ]
  }
 ]

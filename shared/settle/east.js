@@ -3538,8 +3538,6 @@ const clusters=[
     {id:'bench',type:'bench',x:7.4,z:1.8,a:-.45},
     {type:'grindstone',x:-6.8,z:2.4,a:.25},
     {type:'woodpile',x:-13.2,z:-3.8,a:.32},
-    {type:'barrels',x:6.8,z:-2.4,a:.15},
-    {type:'crates',x:6.4,z:-5.2,a:-.22},
     {type:'lantern',x:4.4,z:5.6,a:0},
     {type:'lantern',x:-4.6,z:5.2,a:0},
     {type:'hitch',x:-4.2,z:15.0,a:.10}
@@ -3579,6 +3577,7 @@ const clusters=[
       'A hand-painted cedar arrow right beside it reads: "ACTUAL MILE ZERO -> 40 FEET EAST (IN THE DITCH) · DO NOT MOVE THIS BRASS DISK AGAIN."'
      ]}
    ],
+   beasts:[{kind:'horse',x:7.8,z:6.2,n:1}],
    finds:[
     {id:'quarry-square',x:-10.02,z:-2.17,y:.92,label:'Pick up Gédéon’s brass stonecutter square inside the Shed',
      text:'Beside a carefully chalked practice block spelling M-I-L-E Z-E-R-O rest a heavy oiled brass try-square, two forged iron splitting wedges, and three silver crowns wrapped in a railway voucher.',
@@ -3608,6 +3607,170 @@ const clusters=[
        'My shed has eighteen tempered chisels, a hanging brass stone-scale, and a wall chart written so plain even a railway inspector could follow it.'
       ]
      }}
+   ]
+  },
+  {
+   id:'listing-range-light',size:'cluster',kind:'Granite-crib range light & herring smokehouse',on:'water',
+   name:'The Listing Range Light',x:24566,z:8646,y:0,yaw:0,r:36,view:1850,
+   text:'An octagonal red-and-white banded range lighthouse anchored onto a real submerged granite shoal in empty Lower South Bay, leaning six honest degrees to starboard because the keeper packed the starboard cellar with salted herring casks. Every floor inside and out truly tilts under your boots while loose kegs and oil tins roll downhill, a giant brass plumb-bob hangs half a metre off the tower wall above a sign reading TOWER IS PLUMB / CHECK YOUR KEEL, and alder smoke rises from the twin smokehouse stacks.',
+   // Six-degree starboard lean (tan 6 deg = 0.1051042): every crib deck, cellar bay,
+   // keeper room floor and lantern gallery truly slopes under the player's feet.
+   decks:[
+    {x:1.5,z:10.6,w:10.6,d:4.8,y:0.56},
+    {x:1.6,z:7.5,w:2.6,d:2.4,a:0,y:1.51,to:0.56},
+    {x:-2.0,z:-0.3,a:1.5707963,w:13.8,d:10.4,y:2.437,to:1.344},
+    {x:5.2,z:4.0,a:1.5707963,w:5.2,d:4.0,y:1.344,to:0.923},
+    {x:5.2,z:-6.2,a:1.5707963,w:2.0,d:4.0,y:1.344,to:0.923},
+    {x:5.0,z:-2.4,a:1.5707963,w:5.6,d:3.6,y:0.660,to:0.281},
+    {x:5.1,z:0.9,w:3.8,d:1.6,a:0,y:0.46,to:1.18},
+    {x:0.0,z:0.0,a:1.5707963,w:5.0,d:5.0,y:2.084,to:1.558},
+    {x:0.82,z:-0.82,r:1.30,hole:0.26,y:1.85,rise:3.65,turns:2.5,from:0.4,hand:1},
+    {x:1.0,z:0.0,a:1.5707963,w:5.3,d:5.3,y:11.305,to:10.748}
+   ],
+   beacons:[
+    {x:1.17,y:12.80,z:0,colour:0xffdea2,size:16,sweep:.32,reach:2000}
+   ],
+   paths:[
+    [-4.6,-1.6,-4.6,3.8,1.2],
+    [-4.6,3.8,0.0,3.8,1.2],
+    [0.0,3.8,4.4,3.8,1.2],
+    [0.0,3.8,0.0,0.4,1.2],
+    [4.4,3.8,4.4,0.8,1.2],
+    [4.4,0.8,4.4,-2.2,1.2]
+   ],
+   props:[
+    {id:'rlight-core',type:'sign',custom:'listing-range-light',x:0,z:0,a:0}
+   ],
+   doings:[
+    {
+     id:'rlight-winch',do:'work',x:4.8,z:-2.4,level:0.49,reach:2.8,sound:'chain',
+     label:'Wind the cellar clockwork counterweight drum',
+     pair:{
+      kind:'work',stateKey:'rangeSweep',wait:10,reach:20,leave:22,
+      resident:'morag',residentName:'Morag MacNab',
+      verb:'wind the cellar clockwork counterweight and trip the Fresnel brake with',
+      solo:'wind the cellar counterweight drum with Morag MacNab',
+      secs:22,soloSecs:8,sound:'horn',
+      tale:'south-bay-range-sweep',keep:'true-spirit-level',good:'oil',
+      waitMsg:'Heaving the brass clockwork drum tight in the tilted herring cellar. Waiting up to {wait} s for a second hand on the lantern gallery brake, or press again to {solo}.',
+      hostMsg:'You crank the cellar counterweight dead tight just as {partner} trips the brass Fresnel brake overhead! The red-and-white range beam roars across South Bay while the reed horn blasts, and Murdoch grudgingly parts with his "True" Spirit Level.',
+      guestMsg:'You throw the brass Fresnel brake right as {partner} winds the cellar counterweight drum! Crimson and white range beams sweep clean across South Bay while the reed horn bellows, earning you Murdoch’s "True" Spirit Level.',
+      bonusLine:'Fernand tosses a pint tin of coal oil up from the smokehouse doorway and shouts in French that the vibration just rolled three more kegs to starboard.',
+      soloMsg:'You and Morag crank the cellar counterweight taut and give the reed horn a brief test blast across South Bay. Morag wipes brass grease from her cuff: sweeping the full crimson-and-white sector takes one hand winding the cellar drum while a second hand holds the Fresnel brake open up on the gallery.'
+     },
+     lines:[
+      'The heavy brass clockwork drum groans up the tilted cellar wall, lifting three hundred pounds of cast iron past Fernand’s salted herring casks.'
+     ]
+    },
+    {
+     id:'rlight-brake',do:'work',x:1.0,z:2.0,level:11.03,reach:2.8,sound:'horn',
+     label:'Release the Fresnel prism brake & pump the reed foghorn',
+     pair:{
+      kind:'work',stateKey:'rangeSweep',wait:10,reach:20,leave:22,
+      resident:'morag',residentName:'Morag MacNab',
+      verb:'hold the Fresnel brake open and wind the cellar counterweight with',
+      solo:'pump the reed foghorn and test the brake with Morag MacNab',
+      secs:22,soloSecs:8,sound:'horn',
+      tale:'south-bay-range-sweep',keep:'true-spirit-level',good:'oil',
+      waitMsg:'Pumping the reed foghorn bellows and holding the brass prism lever open on the leaning gallery. Waiting up to {wait} s for a second hand on the cellar counterweight drum, or press again to {solo}.',
+      hostMsg:'You throw the Fresnel brake and pump the reed foghorn just as {partner} winds the cellar counterweight taut! The red-and-white range beam sweeps clear across South Bay, shaking loose a stray herring keg below, and Morag hands you Murdoch’s "True" Spirit Level.',
+      guestMsg:'You heave the cellar counterweight tight right as {partner} trips the prism brake overhead! Twin red-and-white fans flare out across South Bay to a blast of the reed horn, and you win Murdoch’s "True" Spirit Level.',
+      bonusLine:'Fernand leans out of the smokehouse with a fresh pint of coal oil and calls up that every gull in Callander Bay just sat down.',
+      soloMsg:'You and Morag trip the brass prism brake and pump a proud, indignantly level blast out of the reed horn. Morag nods toward the stairwell: locking the full crimson-and-white sweep takes a second pair of hands winding the cellar counterweight drum at the same moment.'
+     },
+     lines:[
+      'The brass reed foghorn lets out a deep, indignantly level blast while the Fresnel lens rings spin past the leaning window mullions.'
+     ]
+    },
+    {
+     id:'rlight-keg',do:'work',x:-1.8,z:3.6,level:1.87,reach:2.6,sound:'wood',
+     label:'Shove Fernand’s runaway herring keg uphill',
+     lines:[
+      'You heave the wet oak herring keg six feet up the tilted crib planks. It pauses one hopeful second near the port rail, thinks better of it, and thunders straight back down against the starboard coaming.'
+     ]
+    }
+   ],
+   finds:[
+    {id:'rlight-smokehouse-tin',x:-4.4,z:-2.0,y:2.14,label:'Lift the tin box beside the alder smokehouse',text:'Packed dry beside Fernand’s alder chips are two fillets of warm smoked Nipissing herring, a pint tin of coal oil, and four hand-whittled cedar table shims.',give:{food:2,oil:1,gold:4}}
+   ],
+   people:[
+    {
+     id:'murdoch',name:'Murdoch MacNab',sex:'m',age:61,craft:'range-light keeper',
+     looks:'peaked keeper’s cap worn slightly crooked to match the floor, brass spyglass, pocket spirit level with a suspicious red dot',temper:'stubborn',
+     day:[[6,[-2.6,4.2],'inspects his plumb-bob'],[11,[-0.8,0.6],'checks the shimmed table inside'],[15,[1.4,4.4],'scans South Bay'],[19,[-0.8,0.6],'trims the wicks'],[22,[-0.8,-0.8]]],
+     trade:{sells:{oil:26,food:18,cloth:24},buys:{wood:18,tools:38,charcoal:22}},
+     lines:{
+      hello:[
+       'Mind your boots coming up the gangplank, and do not start telling me the tower leans. This crib is dead plumb to the hair; it is the whole east side of Lake Nipissing that has settled since eighty-eight.',
+       'Look at my brass spirit level on the table inside if you doubt me. Bubble sits square on the centre mark every hour of the day, rain or gale.',
+       'Fernand insists on stacking forty salted herring casks down the starboard cellar, yet I promise you granite does not budge for a few fish.'
+      ],
+      again:[
+       'That brass plumb-bob on the gallery rail swings east because of the South Bay magnetic anomaly. Nothing whatever to do with the masonry.',
+       'Wind the cellar clockwork drum while somebody trips the Fresnel brake upstairs if you want to see our full red-and-white range beam sweep the bay.'
+      ],
+      evening:['Dusk is when South Bay earns her keep. Nobody misses a red-and-white range sector from three miles out, even if their own keel is six degrees off.'],
+      rain:['Rain runs clean off the starboard coping at twice the ordinary speed. Best drainage in the Dominion Lighthouse Service, if you ask me.'],
+      winter:['Come January the lake freezes dead flat right up to my starboard rail, which only proves the ice is crooked too.'],
+      known:['Still checking my horizon? Keep that spirit level dry and never rub the glass with turpentine, or you will spoil the calibration.'],
+      trouble:['Leave those cedar shims under my table legs alone! Took Morag twenty minutes to get the teapot level!','Watch that runaway herring keg before it takes your ankles!'],
+      about:[
+       'My brother-in-law Fernand smokes the finest alder herring on Nipissing, though I wish he would stack his casks on the port side for once.',
+       'Morag keeps the foghorn ledger neat as print. Only soul on this shoal who never spills her soup.'
+      ]
+     }
+    },
+    {
+     id:'fernand',name:'Fernand Guérin',sex:'m',age:49,craft:'herring-smoker & cooper',
+     looks:'alder-smoked canvas apron, rolled flannel sleeves, oak bung-mallet tucked in his belt',temper:'merry',
+     day:[[6,[-4.6,-1.6],'feeds alder chips to the smokehouse'],[11,[4.2,-2.2],'rolls another herring cask to starboard'],[15,[-4.2,-1.4],'hangs fresh herring on the cedar racks'],[19,[3.8,2.6],'chases a runaway keg'],[22,[-0.6,0.4]]],
+     trade:{sells:{food:16,fish:18,wood:14},buys:{charcoal:20,oil:24}},
+     lines:{
+      hello:[
+       'Bienvenue sur le quai qui penche! Watch the loose barrel on the deck, mon ami, elle roule plus vite que mon beau-frère ne veut l’avouer!',
+       'Je fume le hareng au bois d’aulne depuis le matin. Murdoch says put the heavy casks on the high side, mais les barils descendent tout seuls vers tribord!',
+       'Goûte à mon poisson fumé avant de grimper dans la tour. C’est meilleur que de discuter du niveau à bulle avec Murdoch!'
+      ],
+      again:[
+       'Encore un tonneau qui a glissé jusqu’à la lisse! Give that keg a shove uphill if you like, tu vas voir, she comes straight back down like a dog.',
+       'Si tu veux allumer le grand phare rouge et blanc, tourne le treuil dans la cave pendant que quelqu’un lâche le frein là-haut.'
+      ],
+      evening:['La fumée d’aulne sent bon sur l’eau le soir. Even the gulls over Callander Bay turn their heads toward our stacks.'],
+      rain:['Il pleut, tant mieux pour le feu d’aulne! Slow smoke makes the herring shine like copper.'],
+      winter:['En hiver, mes tonneaux de hareng font de très bons traîneaux jusqu’à la glace.'],
+      known:['Ah, te voilà revenu! Murdoch still swears the lake is crooked, et moi je garde mes barils bien calés.'],
+      trouble:['Attention au tonneau, sacrebleu!','Ne touche pas au feu d’aulne avec des bottes mouillées!'],
+      about:[
+       'Murdoch est un bon gars, mais il a peint un petit point rouge sur son niveau à bulle pour avoir toujours raison.',
+       'Morag et moi on cache des cales de cèdre sous la table chaque matin avant qu’il ne verse son thé.'
+      ]
+     }
+    },
+    {
+     id:'morag',name:'Morag MacNab',sex:'f',age:27,craft:'signal-hand & ledger-keeper',
+     looks:'navy wool jumper, brass foghorn ledger under one arm, pocketful of whittled cedar wedges',temper:'dry',
+     day:[[6,[1.0,1.8,11.03],'checks the Fresnel lens on the gallery'],[11,[0.8,0.8],'shins cedar wedges under the table'],[15,[1.0,1.8,11.03],'keeps the South Bay signal watch'],[19,[0.8,0.8],'entries in the foghorn ledger'],[22,[0.4,-0.8]]],
+     lines:{
+      hello:[
+       'Six degrees and two minutes of starboard list, measured honestly from the window sill, though you did not hear that from me. Uncle Murdoch thinks the east shore dropped.',
+       'Step inside the keeper’s room and mind the brass oil tin on the floorboards. If you bump it uphill it rolls straight back to the wainscoting every single time.',
+       'I whittle three new cedar wedges a week so our soup stays in the tureen. Uncle Murdoch credits his own steady hand.'
+      ],
+      again:[
+       'Climb the spiral stairs up to the lantern gallery if you want the full view of South Bay. You can feel all six degrees in your calves eleven metres up.',
+       'Wind the counterweight down in the herring cellar and trip the prism brake up on my gallery; the red sector lights up the whole bay.'
+      ],
+      evening:['Once the dusk mist gathers over South Bay, our sweeping beam reaches clear past Boomhead and the south ferry.'],
+      rain:['Keep a hand on the spiral rail climbing up in wet weather; the inner wall leans toward your left shoulder all the way round.'],
+      winter:['In January I slide the coal scuttle across the keeper’s room floor with one toe and it parks itself beside the stove.'],
+      known:['Glad you got the red sector sweeping! Uncle Murdoch has been beaming since the horn blew, and he still has not noticed his painted spirit level is gone.'],
+      trouble:['Steady on the gallery rail, it is a clear eleven metres down to the shoal!','Watch your footing on the tilted boards!'],
+      about:[
+       'Uncle Murdoch painted that red dot on the spirit-level vial with red-lead lantern paint three summers ago and swore himself into believing it.',
+       'Uncle Fernand stacks every single fresh herring keg on the low starboard side because rolling them uphill makes his back ache.'
+      ]
+     }
+    }
    ]
   }
  ]

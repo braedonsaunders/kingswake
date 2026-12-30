@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {vehicle} from '../shared/transport.js'
+// At the helm the same walk is tests/boatmenu.mjs.
 const at={x:-15192,z:1912}
 const v=await voyage('one-menu',({world,p,w})=>{
  const y=world.atlas.height(at.x,at.z);w.time=700
@@ -43,6 +44,6 @@ try{
  await press('X');await till(()=>page.evaluate(()=>!!window.kw.walker?.ride),'in the car');await wait(500)
  await round('car','play',true)
  await down('RT',1);await wait(900);await round('car-moving','play',true);await down('RT',0)
- for(const [name,op] of [['air','fly'],]){await page.evaluate(()=>window.kw.trigger?.('soar'));if(await v.until(s=>s.mode===op,5000).catch(()=>0)){await round(name,op,false)}else console.log('air not reached')}
+ await page.evaluate(()=>window.kw.soar.start());await v.until(s=>s.mode==='fly',8000);await wait(600);await round('air','fly',false)
  assert.deepEqual(v.errors,[]);assert(order.length)
 }finally{await v.close()}
