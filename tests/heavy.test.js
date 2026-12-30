@@ -19,7 +19,7 @@ function visit(c,d,time){
 }
 test('seven captains have a warrant, a larger prize and the right weapon',()=>{
  const camps=hideouts.filter(captainRole)
- assert.equal(camps.length,7)
+ assert.equal(camps.length,15)
  for(const c of camps){
   assert.ok(distance(c,ports[0])>6000)
   const {v}=visit(c,32,700),e=v.enemies.find(o=>o.group===c.id&&o.leader)

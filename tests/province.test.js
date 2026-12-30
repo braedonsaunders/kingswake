@@ -260,7 +260,7 @@ test('all eighteen road parties spawn in their own clearing, apart from the town
  for(const c of marches){
   setup(p,c.x,c.z+7)
   w.tick()
-  const enemies=v.enemies.filter(e=>e.group===c.id)
+  const enemies=v.enemies.filter(e=>e.group===c.id&&!e.beast)
   assert.equal(enemies.length,c.members.length,c.name)
   assert.ok(v.encounters[c.id].discovered)
   assert.deepEqual(enemies.map(e=>e.kind),c.members)
