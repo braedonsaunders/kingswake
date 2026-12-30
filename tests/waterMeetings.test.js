@@ -6,16 +6,26 @@ import {
  CLEAR_RADIUS,COOL_MIN,HAT_OWNER_DELAY,LOON_RACE_DIST,LOON_RACE_TIME,MAX_STORM_WAVE,MAX_WAVE,
  NEW_PLAYER_SECONDS,QUIET_SECONDS,TEARAFT_SOLO_DELAY,canMeetAction,isMeetingNight,meetingAt,meetingPrompt,meetingSea
 } from '../shared/waterMeetings.js'
-import {meetingAction,spawnWaterMeeting,tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
+import {initWaterMeetings,meetingAction,spawnWaterMeeting,tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
 
 // Open deep water in central Lake Nipissing well clear (>1.5 km) of any site, port, or reserve.
 const OPEN_X=4200,OPEN_Z=-2600
 
-function openWorld(){
+function makeRng(seed=1337){
+ let a=seed>>>0
+ return ()=>{
+  a=(a+0x6d2b79f5)>>>0
+  let t=Math.imul(a^(a>>>15),1|a)
+  t=(t+Math.imul(t^(t>>>7),61|t))^t
+  return ((t^(t>>>14))>>>0)/4294967296
+ }
+}
+
+function openWorld(seed=1337){
  const events=[]
  const world=new World(null,m=>events.push(m))
- // Keep calm weather deterministic by default so test timing does not depend on storm cycle.
- world.waterMeetings.sea=()=>0.45
+ // Keep weather and RNG fully deterministic so tests never depend on chance.
+ initWaterMeetings(world,{rng:makeRng(seed),sea:()=>0.45})
  return {world,events}
 }
 
@@ -145,21 +155,46 @@ test('guards: storm > 1.2 m, race, fight, and port within 400 m block spawning',
 })
 
 test('cooldown (4-6 min) and never same meeting kind twice in a row',()=>{
- const {world}=openWorld()
+ const {world}=openWorld(4242)
  const p=putRower(world,'a','Alice',OPEN_X,OPEN_Z,0,4.0)
  world.waterMeetings.newUntil.clear()
  advance(world,QUIET_SECONDS+2)
  assert.equal(waterMeetings(world).length,1)
- const firstKind=waterMeetings(world)[0].kind
+ let prevKind=waterMeetings(world)[0].kind
  // Expire first meeting and verify cooldown blocks immediate respawn.
  world.waterMeetings.live.clear();world.waterMeetings.dirty=true
  advance(world,COOL_MIN-30)
  assert.equal(waterMeetings(world).length,0,'cooldown must block early respawn')
- // Advance past max cooldown + quiet window until second meeting spawns.
- for(let s=0;s<220&&!waterMeetings(world).length;s++)advance(world,1)
- assert.equal(waterMeetings(world).length,1)
- const secondKind=waterMeetings(world)[0].kind
- assert.notEqual(secondKind,firstKind,'must never spawn the same kind twice in a row')
+ // Advance past max cooldown + quiet window across 25 consecutive spawns (including boat swaps & group expiry).
+ for(let round=0;round<25;round++){
+  for(let s=0;s<400&&!waterMeetings(world).length;s++)advance(world,1)
+  assert.equal(waterMeetings(world).length,1,'expected spawn on round '+round)
+  const kind=waterMeetings(world)[0].kind
+  assert.notEqual(kind,prevKind,'must never spawn the same kind twice in a row (round '+round+')')
+  prevKind=kind
+  world.waterMeetings.live.clear();world.waterMeetings.dirty=true
+  if(round===10){
+   // Simulate switching skiffs and expiring group record: playerLastKind still prevents a repeat!
+   const newSk='sk:swap'
+   world.w.province.skiffs[newSk]={x:OPEN_X,z:OPEN_Z,yaw:0,y:0,v:4.0,l:0,r:0,at:world.w.time}
+   p.travel.row=newSk
+   world.waterMeetings.groups.clear()
+   world.waterMeetings.boatGroup.clear()
+  }
+ }
+ // Prolonged storm (>1.2 m where only kite is stormSafe): spawns kite once and never repeats it twice in a row.
+ {
+  const {world:sw}=openWorld(777)
+  sw.waterMeetings.sea=()=>1.5
+  putRower(sw,'s','Stormy',OPEN_X,OPEN_Z,0,4.0)
+  sw.waterMeetings.newUntil.clear()
+  advance(sw,QUIET_SECONDS+2)
+  assert.equal(waterMeetings(sw).length,1)
+  assert.equal(waterMeetings(sw)[0].kind,'kite')
+  sw.waterMeetings.live.clear();sw.waterMeetings.dirty=true
+  advance(sw,420)
+  assert.equal(waterMeetings(sw).length,0,'storm-only kite must not repeat twice in a row')
+ }
 })
 
 test('moose cannot be hurried and loon race awards win/loss cleanly',()=>{

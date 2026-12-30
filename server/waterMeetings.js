@@ -10,7 +10,7 @@ import {
  canMeetAction,compassOf,meetingAt,meetingLine,meetingSea
 } from '../shared/waterMeetings.js'
 
-const {sin,cos,atan2,hypot,abs,floor,max,min,random,PI}=Math
+const {sin,cos,atan2,hypot,abs,floor,max,min,PI}=Math
 const GRID_CELL=400
 const GRID_KEY=(cx,cz)=>cx+','+cz
 const wrap=a=>atan2(sin(a),cos(a))
@@ -53,19 +53,26 @@ function ensure(world){
    groups:new Map(),
    boatGroup:new Map(),
    newUntil:new Map(),
+   playerLastKind:new Map(),
    lastSweep:-1,
    grid:buildStaticGrid(world.atlas),
    snap:[],
    dirty:false,
-   sea:meetingSea
+   sea:meetingSea,
+   rng:Math.random
   }
   world.waterMeetings=st
  }
+ if(!st.playerLastKind)st.playerLastKind=new Map()
+ if(typeof st.rng!=='function')st.rng=Math.random
  return st
 }
 
-export function initWaterMeetings(world){
- ensure(world)
+export function initWaterMeetings(world,opts={}){
+ const st=ensure(world)
+ if(typeof opts.rng==='function')st.rng=opts.rng
+ if(typeof opts.sea==='function')st.sea=opts.sea
+ return st
 }
 
 export function markNewPlayer(world,p){
@@ -78,6 +85,7 @@ export function leaveWaterMeetings(world,p){
  const st=world.waterMeetings
  if(!st||!p)return
  st.newUntil.delete(p.id)
+ st.playerLastKind?.delete(p.id)
 }
 
 export function waterMeetings(world){
@@ -184,8 +192,8 @@ function pickPlacement(world,st,boat,kind){
  const boatShore=kind==='sofa'?findNearestShore(world,boat.x,boat.z,440):null
  if(kind==='sofa'&&!boatShore)return null
  for(let attempt=0;attempt<10;attempt++){
-  const dist=70+random()*50
-  const spread=(random()-.5)*.52
+  const dist=70+st.rng()*50
+  const spread=(st.rng()-.5)*.52
   const cs=cos(spread),sn=sin(spread)
   const fx=hx*cs-hz*sn,fz=hx*sn+hz*cs
   const x0=boat.x+fx*dist,z0=boat.z+fz*dist
@@ -194,14 +202,14 @@ function pickPlacement(world,st,boat,kind){
   const seaH=st.sea(world.w,x0,z0)
   if(seaH>MAX_WAVE&&!def.stormSafe)continue
 
-  let vx=0,vz=0,yaw=boat.yaw,side=random()<.5?1:-1
+  let vx=0,vz=0,yaw=boat.yaw,side=st.rng()<.5?1:-1
   if(kind==='moose'||kind==='beaver'){
    // Cross cleanly across the boat's bow from port or starboard at unhurried pace.
    const crossSide=side
-   const startOff=18+random()*16
+   const startOff=18+st.rng()*16
    const sx=x0-rightX*crossSide*startOff,sz=z0-rightZ*crossSide*startOff
    if(!openWaterSpot(world,sx,sz))continue
-   const driftAng=(random()-.5)*.32
+   const driftAng=(st.rng()-.5)*.32
    const vx0=rightX*crossSide*cos(driftAng)+hx*sin(driftAng)
    const vz0=rightZ*crossSide*cos(driftAng)+hz*sin(driftAng)
    vx=vx0*def.speed;vz=vz0*def.speed
@@ -213,7 +221,7 @@ function pickPlacement(world,st,boat,kind){
 
   if(kind==='loon'){
    // Runs roughly along the boat's course ahead, offset slightly to one bow, glancing back.
-   const angleOff=(random()-.5)*.36
+   const angleOff=(st.rng()-.5)*.36
    const ca=cos(angleOff),sa=sin(angleOff)
    const dx=hx*ca-hz*sa,dz=hx*sa+hz*ca
    vx=dx*def.speed;vz=dz*def.speed
@@ -226,9 +234,9 @@ function pickPlacement(world,st,boat,kind){
    const distToShore=hypot(boatShore.x-x0,boatShore.z-z0)
    if(distToShore<80||distToShore>400)continue
    const shoreAng=atan2(boatShore.x-x0,-(boatShore.z-z0))
-   const driftYaw=shoreAng+PI*(.5+(random()-.5)*.45)*side
+   const driftYaw=shoreAng+PI*(.5+(st.rng()-.5)*.45)*side
    vx=sin(driftYaw)*def.speed;vz=-cos(driftYaw)*def.speed
-   yaw=boat.yaw+(random()-.5)*1.6
+   yaw=boat.yaw+(st.rng()-.5)*1.6
    return {
     x0:+x0.toFixed(1),z0:+z0.toFixed(1),
     vx:+vx.toFixed(3),vz:+vz.toFixed(3),
@@ -239,7 +247,7 @@ function pickPlacement(world,st,boat,kind){
 
   if(kind==='mailbox'||kind==='hat'||kind==='kite'){
    // Gently drifts across the bow so the red flag or feathered hat catches the eye.
-   const driftAng=(random()-.5)*.55
+   const driftAng=(st.rng()-.5)*.55
    const dx=rightX*side*cos(driftAng)+hx*sin(driftAng)
    const dz=rightZ*side*cos(driftAng)+hz*sin(driftAng)
    vx=dx*def.speed;vz=dz*def.speed
@@ -250,7 +258,7 @@ function pickPlacement(world,st,boat,kind){
 
   if(kind==='mist'||kind==='lanterns'||kind==='tearaft'){
    // A slow drifting ring of silvery mist on open water.
-   const driftAng=random()*PI*2
+   const driftAng=st.rng()*PI*2
    vx=sin(driftAng)*def.speed;vz=-cos(driftAng)*def.speed
    yaw=boat.yaw
    if(!openWaterSpot(world,x0+10,z0)||!openWaterSpot(world,x0-10,z0)||!openWaterSpot(world,x0,z0+10)||!openWaterSpot(world,x0,z0-10))continue
@@ -286,7 +294,7 @@ export function spawnWaterMeeting(world,boatOrPlayer,kind,opts={}){
   }
  }
  const id='wm'+(++st.seq)
- const seed=opts.seed??floor(random()*1000)
+ const seed=opts.seed??floor(st.rng()*1000)
  const m={
   id,kind,
   x:placed.x0,z:placed.z0,
@@ -706,13 +714,28 @@ export function tickWaterMeetings(world){
    return true
   })
   if(!kinds.length)continue
-  if(kinds.length>1&&rec.lastKind)kinds=kinds.filter(k=>k!==rec.lastKind)
+  // Never spawn the same kind twice in a row for this group OR any player in it
+  // (even across skiff/ship swaps, group expiry after shore stops, or prolonged storms).
+  const avoid=new Set()
+  if(rec.lastKind)avoid.add(rec.lastKind)
+  for(const v of groupVessels)for(const p of v.members){
+   const pk=st.playerLastKind.get(p.id)
+   if(pk)avoid.add(pk)
+  }
+  let filtered=kinds.filter(k=>!avoid.has(k))
+  // If a large group's members collectively saw every eligible kind, at minimum avoid rec.lastKind & lead's lastKind.
+  if(!filtered.length&&groupVessels.length>1){
+   const leadLast=lead.members[0]?st.playerLastKind.get(lead.members[0].id):''
+   filtered=kinds.filter(k=>k!==rec.lastKind&&k!==leadLast)
+  }
+  if(!filtered.length)continue
+  kinds=filtered
 
   // Try randomly chosen kind first; if placement requires shore (sofa) and we are mid-lake, fall back cleanly.
   let chosenKind='',placed=null
   const pool=kinds.slice()
   while(pool.length&&!placed){
-   const idx=floor(random()*pool.length)
+   const idx=floor(st.rng()*pool.length)
    chosenKind=pool.splice(idx,1)[0]
    placed=pickPlacement(world,st,lead,chosenKind)
   }
@@ -722,8 +745,9 @@ export function tickWaterMeetings(world){
   if(m){
    livePos.push(meetingAt(m,t))
    rec.quiet=0
-   rec.coolUntil=t+COOL_MIN+random()*(COOL_MAX-COOL_MIN)
+   rec.coolUntil=t+COOL_MIN+st.rng()*(COOL_MAX-COOL_MIN)
    rec.lastKind=chosenKind
+   for(const v of groupVessels)for(const p of v.members)st.playerLastKind.set(p.id,chosenKind)
   }
  }
 
