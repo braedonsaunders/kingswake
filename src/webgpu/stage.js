@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {Fn,Discard,attribute,cameraProjectionMatrix,cameraViewMatrix,float,fract,instanceIndex,positionGeometry,screenCoordinate,storage,texture,transformNormal,uint,unpackHalf2x16,varyingProperty,vec2,vec3,vec4} from 'three/tsl'
 import {liveBatches} from './stageLive.js'
+import {compactUniforms} from './stageBindings.js'
 import {stageStore} from './stageStore.js'
 import {culling,reduceDepth} from './stageCull.js'
 
@@ -277,6 +278,7 @@ export function sceneStage(scene,renderer){
  // avoids visiting every material again and storing and loading the MRT
  // just to draw a handful of newly uncovered objects.
  const {backend}=renderer,begin=backend.beginRender
+ const restoreUniforms=compactUniforms(backend)
  let recorded,pending
  opaque.onBeforeRender=()=>{recorded=backend.get(renderer._currentRenderContext)}
  function replay(){
@@ -311,6 +313,7 @@ export function sceneStage(scene,renderer){
   after.apply(this,arguments)
  }
  stage.dispose=()=>{
+  restoreUniforms()
   backend.beginRender=begin
   scene.onBeforeRender=before;scene.onAfterRender=after
   worlds.delete(scene);dispose()

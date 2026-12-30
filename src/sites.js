@@ -46,7 +46,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   const walls=b.finish(palette)
   root.add(walls)
   freeze(walls)
-  if(stage&&s.settle){entry.inside=batch(walls);entry.inside.show(root.visible)}
+  if(stage){entry.inside=batch(walls);entry.inside.show(root.visible)}
   if(Object.keys(b.fx).length){
    yield
    for(const air of atmosphere(b.fx))root.add(air)
@@ -107,11 +107,12 @@ export function makeSites(scene,chart,g,quality,renderer){
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);freeze(entry.far)
-     if(stage&&s.settle)entry.outside=batch(entry.far)
+     if(stage)entry.outside=batch(entry.far)
     }
     entry.job=raise(s,entry,builders[name])
    }
    entry.root.visible=true
+   if(!entry.far)entry.inside?.show(true)
    const nearR=s.settle?s.r+75:72
    if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&d>nearR)continue
