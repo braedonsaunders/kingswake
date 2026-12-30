@@ -13,7 +13,7 @@ function tracked(world,mark){
   case 'steamer':return w.province.damageAtSea?.['s'+id]?.sunk==null&&shipOf.has(id)&&steamAt(world.atlas,shipOf.get(id),w.time,w.province.steam?.[id])
   case 'hunt':return huntById.has(id)&&!w.fleet.hunts?.[id]?.lost[0]&&courseOf(w.fleet,huntById.get(id),w.time)
   case 'enemy':return w.fleet.enemies.find(e=>e.id===id)
-  case 'mate':{const o=world.active.get(id);return o&&whereabouts(o)}
+  case 'mate':{const o=world.active.get(id);return o&&(o.soar?.air||whereabouts(o))}
   case 'barge':{
    const l=w.province.hearths?.[mark.town]?.lines?.[id]
    return l?.go&&whereBarge(l,l.at&&bySleigh(world.atlas,l,w.time)?l.at-1:w.time,{})
@@ -45,7 +45,7 @@ export function tickWaypoints(world){
    if(q){m.x=q.x;m.z=q.z}
    else{delete m.track;delete m.id;delete m.town}
   }
-  // Free flight is a local camera. Only its owner can clear the mark there.
+  // During free flight only its owner can clear the mark there.
   const at=!p.soar&&whereabouts(p)
   if(at&&Math.hypot(at.x-m.x,at.z-m.z)<(at.ship?35:14))p.waypoint=null
  }
