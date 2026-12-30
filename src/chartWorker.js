@@ -56,8 +56,8 @@ self.onmessage=async({data})=>{
  try{
   if(data.base)chart=decodeTiledAtlas(data.base)
   else{
-   const [shore,land]=await Promise.all(data.files.map(read))
-   chart=decodeAtlas(shore,decodeCountry(land))
+   const [shore,land,laser]=await Promise.all(data.files.map(read))
+   chart=decodeAtlas(shore,decodeCountry(land,null,laser))
   }
   tiles=chartTiles(chart)
   const job=traceGround(chart)

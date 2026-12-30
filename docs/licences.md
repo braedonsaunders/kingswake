@@ -21,6 +21,8 @@ Contains information licensed under the [Open Government Licence – Ontario](ht
 
 Ontario Hydro Network waterbodies and Ontario bathymetry lines supply shores and contours. Natural Resources Canada’s CanElevation MRDEM supplies heights. The [geography notices](geography.md#credits) include the Copernicus WorldDEM credits and terms. Statistics Canada’s [National Road Network, Ontario 18.0](https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip) supplies the highway lines and crossing spans. [Roads](roads.md) describes the edits to fit the playable landscape. These data are adapted for a game and are unsuitable for navigation.
 
+The West Arm narrows use the 2020 West Nipissing ground and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
 ## Models and pictures
 
 The individual works, authors, changes and licences are listed for [people and clothes](../public/folk/CREDITS.md), [weapons](../public/guns/CREDITS.md) and [vehicles and horses](../public/rides/CREDITS.md). Many ground and wall textures use [Poly Haven](https://polyhaven.com/license) material under CC0. See the [game credits](../README.md#credits) for audio and other artwork.

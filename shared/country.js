@@ -2,6 +2,7 @@ import {addReaches,waterJoin} from './mattawa.js'
 // The country behind the shore: every pond and river above the lake, every
 // creek, and what grows on which ground. All of it is surveyed; the sources
 // are in docs/geography.md. Baked by tools/bake-land.py.
+import {readRelief} from './lidar.js'
 import {field} from './field.js'
 
 export const covers=['forest','marsh','swamp','fen','bog','field','meadow','thicket','rock','beach','road']
@@ -13,7 +14,7 @@ const plane=(nx>>2)*(nz>>2)
 const cell=96,coarse=960,reach=40
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
-export function decodeCountry(buffer,tiled=null){
+export function decodeCountry(buffer,tiled=null,laser=null){
  let head,block,cover,canopy
  if(tiled){
   ({head,block,cover,canopy}=tiled)
@@ -63,12 +64,15 @@ export function decodeCountry(buffer,tiled=null){
   streams.push({id:i,name:called[i]?head.names[called[i]-1]:'',points:p,levels,half:widths[i]/40,box:box([p])})
  })
  addReaches(waters)
- return surveyCountry({waters,streams,cover,canopy,quiet:[]})
+ return surveyCountry({waters,streams,cover,canopy,quiet:[],relief:laser?readRelief(laser):null})
 }
 
 // The coast worker needs the survey and the town clearings, but has
 // its own moving cache of nearby brooks and pond edges.
-export function surveyCountry({waters,streams,cover,canopy,quiet}){
+export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null}){
+ function crowns(x,z){
+  return relief&&x>=relief.x&&z>=relief.z&&x<relief.x+relief.width&&z<relief.z+relief.height?relief:null
+ }
  function index(list){
   const map=new Map()
   for(const w of list)for(let i=floor((w.box[0]-reach)/coarse);i<=floor((w.box[2]+reach)/coarse);i++)
@@ -318,7 +322,8 @@ export function surveyCountry({waters,streams,cover,canopy,quiet}){
   wood.leaf=layer(3,0,u,v);wood.tall=30*layer(3,1,u,v);wood.shut=layer(4,0,u,v)
   return wood
  }
- function stampTile(tx,ty,tw,th,tCov,tCan){
+ function stampTile(tx,ty,tw,th,tCov,tCan,tile){
+  if(tile)relief=tile
   const x0=tx*tw,y0=ty*th
   for(let y=0;y<th;y++)cover.set(tCov.subarray(y*tw,(y+1)*tw),(y0+y)*nx+x0)
   const cnx=nx>>2,ctw=tw>>2,cth=th>>2,ctPlane=ctw*cth,cx0=x0>>2,cy0=y0>>2
@@ -327,10 +332,10 @@ export function surveyCountry({waters,streams,cover,canopy,quiet}){
   }
   sx=NaN
   land.stamp++
-  land.onStamp?.(tx,ty,tw,th,tCov,tCan)
+  land.onStamp?.(tx,ty,tw,th,tCov,tCan,tile)
  }
  const land={coarse:false,stamp:0,wild:(x,z)=>hush(at_(x,z),x,z),waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
-  snapshot:()=>({waters,streams,cover,canopy,quiet}),
+  crowns,snapshot:()=>({waters,streams,cover,canopy,quiet,relief}),
   // The bare survey, square edges and all, for drawing charts from.
   survey:(x,z)=>code(x,z)&15,
   cover:(x,z)=>covers[spot(x,z)&15],kind:(x,z)=>spot(x,z)&15,soil:(x,z)=>soils[spot(x,z)>>4]}

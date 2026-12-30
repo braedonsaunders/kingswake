@@ -1,3 +1,4 @@
+import {measured} from '../shared/lidar.js'
 import {shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
@@ -92,6 +93,19 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   return false
  }
  if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
+ // Keep the smooth backs clear. Low juniper and blueberry follow the
+ // edge of the exposed rock, with sweet gale at the water.
+ const tile=c.crowns?.(x,z)
+ if(tile&&lake&&kind!==5&&kind!==10){
+  const stone=measured(tile,x,z,true)
+  if(stone>.58)return false
+  if(stone>.19){
+   plant.shield=true
+   if(pick>(.58-stone)*(bush?.81:.29))return false
+   if(y<.56)return say(gale,.38+.58*scale,.72+1.2*damp,.7+.22*patch)
+   return say(tint<.46?juniper:blueberry,.19+.37*scale,.8+1.54*damp,.57+.27*patch)
+  }
+ }
  if(margin===3&&y<.57){
   if(y<.25&&bush)return say(reeds,1.1+.9*scale,1+scale,.83+.24*patch)
   return pick<.79&&say(sedge,.4+.44*scale,.74+.5*scale,.78+.27*patch)
