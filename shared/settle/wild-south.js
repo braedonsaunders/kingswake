@@ -723,5 +723,303 @@ export default [
     again:['The pond goes back to glass before your fingers are dry.']}
   ]
  }
+,
+
+ {id:'half-bridge',size:'stop',kind:'Unfinished bridge',on:'shore',
+  name:'The Half-Bridge',x:-16780,z:11440,yaw:1.57,r:36,
+  sight:[[0,24,14],[0,-16,10]],
+  text:'A stout timber bridge walks cleanly out over the French River and stops halfway across.',
+  buildings:[
+   {id:'tool-shed',type:'hut',x:-7.8,z:-6.5,a:.2,name:'Bridge Works',paint:0x6d5846,seed:81}
+  ],
+  props:[
+   {id:'span',type:'footbridge',x:0,z:6,to:[0,21],w:2.2},
+   {id:'end-lamp',type:'lantern',x:2.2,z:6.2,a:0},
+   {id:'flag',type:'flag',x:-5.0,z:5.2,a:0,colour:0xb87a2e},
+   {id:'wood',type:'woodpile',x:7.8,z:-4.2,a:1.4},
+   {id:'sawhorse',type:'sawhorse',x:6.2,z:1.2,a:.4},
+   {id:'bench',type:'bench',x:-5.5,z:1.5,a:.3},
+   {id:'sign',type:'sign',x:4.5,z:-7.2,a:.1,text:'TOWNSHIP BRIDGE NO. 4\nSECOND HALF PENDING'}
+  ],
+  paths:[[0,-16,0,6,1.6],[0,0,-7.8,-3.5,1.2],[0,1,-5.5,1.5,1.1]],
+  finds:[
+   {id:'minutes',x:-5.5,z:1.5,y:.65,label:'Read the council minutes',
+    text:'Council minutes from October 1892, folded inside an oilskin pouch. Moved and carried: that work cease at pier two until the far township agrees to meet us in the middle. Two cedar planks lean beneath the bench.',
+    give:{wood:2}}
+  ],
+  people:[
+   {id:'lottie',name:'Lottie Spicer',sex:'f',age:51,trade:'bridge clerk',
+    looks:'canvas carpenter apron, red pencil behind her ear, brass tape coiled on her belt',temper:'stubborn',
+    day:[[6,'tool-shed','counts spikes'],[10,'sawhorse','checks beams'],[15,'bench','keeps subscription book'],[19,'end-lamp','lights bridge'],[22,'tool-shed','sleeps']],
+    home:'tool-shed',
+    lines:{
+     hello:[
+      'Walk right out to the end and test the stringers with your boot. Best cedar joinery on the French River, and do not let anybody tell you we mismeasured.',
+      'The far bank sat ten yards closer in ninety-one before the spring ice shoved it back, which is the only reason pier two looks lonely.'
+     ],
+     again:[
+      'Good morning! Still waiting on the council across the channel to match our timber, though I have four fresh crowns in the subscription box already.',
+      'Walked the planks yourself yet? Once you have inspected the joinery you are welcome to sign the pier-three fund.'
+     ],
+     evening:[
+      'I hang the lantern at dusk so canoeists do not bump our cribbing. Nobody has ever dented our cedar yet.'
+     ],
+     rain:[
+      'Wet cedar grips better than dry oak. Step straight out and look at how true those deck bolts still sit.'
+     ],
+     winter:[
+      'In February you can walk straight off the end onto the ice and cross the rest of the way, which proves the line is completely sound.'
+     ],
+     known:[
+      'Your name is in the subscription book under Pier Three. When the far township finally turns up, we are putting you first across.'
+     ],
+     trouble:[
+      'The ferryman upstream keeps telling travellers this bridge goes nowhere, which is only half true.'
+     ],
+     about:[
+      'My father laid the cribs out of white pine from the north bay. Two men with cant hooks and one mule built every foot of it.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'walk-span',do:'listen',x:0,z:20,y:.5,label:'Look over the unfinished end',
+    lines:['The planks stop clean above the dark current. On the far shore, somebody has stacked three stones as if they meant to start too.'],
+    night:['Water mutters round the cedar cribbing underneath while the shore lantern reflects behind you.'],
+    flag:'bridge-inspected'},
+   {id:'fund-half',do:'donate',x:0,z:5.2,cost:{gold:1},
+    needs:'bridge-inspected',shut:'Walk out to the end of the planks first so Lottie knows you saw the joinery.',
+    short:'Lottie lowers the tin box. “One crown gets us two spikes closer to the far bank.”',
+    label:'Put a crown in the bridge box (1 crown)',
+    lines:['The coin clinks onto four others. Lottie enters your name in her pocket book under Subscribers to Pier Three.'],
+    again:['Another crown for the far span. Total subscribed: {all} entries, still short of cedar.']}
+  ]
+ },
+
+ {id:'foghorn-point',size:'cluster',kind:'Signal headland',on:'shore',
+  name:'Foghorn Point',x:4790,z:4900,yaw:2.36,r:36,
+  sight:[[0,24,14],[0,-16,10]],
+  text:'A weathered signal cabin looks out over the south shoals. A brass crank-horn stands beside the pier lamp.',
+  buildings:[
+   {id:'horn-shed',type:'cabin',x:-7.8,z:-7.2,a:.15,name:'Signal Point',paint:0xc8bda8,seed:91,open:true}
+  ],
+  props:[
+   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
+   {id:'horn-post',type:'lantern',x:3.2,z:6.4,a:0},
+   {id:'flag',type:'flag',x:-5.2,z:5.8,a:0,colour:0x2b5e73},
+   {id:'telescope',type:'telescope',x:4.8,z:2.2,a:0},
+   {id:'barrels',type:'barrels',x:7.8,z:-3.5,a:.2},
+   {id:'bench',type:'bench',x:-4.8,z:2.2,a:.35},
+   {id:'sign',type:'sign',x:5.2,z:-6.5,a:-.1,text:'FOGHORN POINT\nTWO BLASTS FOR CLEAR'}
+  ],
+  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,2,4.8,2.2,1.1]],
+  finds:[
+   {id:'barometer',x:-7.8,z:-7.2,y:.85,label:'Read the barometer card',
+    text:'A brass aneroid barometer tapped so often the glass is polished smooth in the middle. Beneath it, a card: One blast, haze. Two blasts, clear sky, do not get complacent. A bottle of machine oil sits on the sill.',
+    give:{oil:1}}
+  ],
+  people:[
+   {id:'elsie',name:'Elsie Naylor',sex:'f',age:57,trade:'signal keeper',
+    looks:'heavy knitted cardigan, brass whistle on a cord, woollen cap pulled low over her ears',temper:'worried',
+    day:[[6,'horn-shed','taps barometer'],[9,'telescope','watches shoals'],[14,'horn-post','oils crank'],[18,'jetty','checks mist'],[21,'horn-shed','keeps ear out']],
+    home:'horn-shed',
+    lines:{
+     hello:[
+      'Did the glass look steady to you on the way down? It dropped a hair before breakfast and nobody on this lake pays attention to a falling glass until the whitecaps are over their gunwales.',
+      'Give the brass crank a turn if you have a strong wrist. I like to test the reed at noon so I know it will not stick if fog comes down off the west bay.'
+     ],
+     again:[
+      'Still clear out past the reefs, thank goodness, though there is a grey band behind the islands that I do not care for at all.',
+      'If you have tested the horn, look through my brass glass on the point. Tell me if that dark speck to the north is a log boom or a squall line.'
+     ],
+     evening:[
+      'Lamp is lit and trimmed. I keep the shutters wide all night in case a timber barge drifts too far south of the narrows.'
+     ],
+     rain:[
+      'Just the weather I was dreading all morning. Two blasts every five minutes until we can see the far pines again.'
+     ],
+     winter:[
+      'Frozen reed is my chief worry in January. I keep the brass bellows indoors beside the stove until the wind turns east.'
+     ],
+     known:[
+      'You have a steady hand on the crank. Feel free to use the brass telescope whenever you stop by.'
+     ],
+     trouble:[
+      'Half the boats passing this point are listening for that humming sandbar east of here instead of a proper horn.'
+     ],
+     about:[
+      'My late husband dragged the bellows up from North Bay on a hand-sledge in eighty-six. It has never missed a foggy morning since.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'crank-horn',do:'call',x:3.2,z:6.4,sound:'bell-ship',label:'Crank the brass foghorn',
+    lines:['A low woollen groan rolls out over the open water. Three gulls lift off the rocks and settle back down.'],
+    rain:['The horn carries heavy through the mist. Far out in the grey, a steamer answers with two short toots.'],
+    again:['Two crisp blasts roll across the shoals. Elsie glances at the horizon and breathes easier.'],
+    flag:'horn-cranked'},
+   {id:'check-glass',do:'measure',x:4.8,z:2.2,
+    needs:'horn-cranked',shut:'Give the foghorn a test turn first so Elsie knows the reed is clear.',
+    label:'Sight the horizon through the glass',
+    lines:['Clear water all the way to the north shore, with one small white sail tacking east of the shoals.'],
+    night:['Three yellow riding lights rock gently on the dark bay, and far inland to the southeast a warm beam sweeps above the pines.'],
+    heard:'inland-light'}
+  ]
+ },
+
+ {id:'ice-out-post',size:'stop',kind:'Breakup post',on:'island',
+  name:'The Ice-Out Post',x:-3140,z:4520,yaw:.79,r:34,
+  sight:[[0,24,14],[0,-16,10]],
+  text:'A painted yellow flag flies above a small shore office. A copper wire runs from a stake down into the bay.',
+  buildings:[
+   {id:'book-hut',type:'hut',x:-7.8,z:-6.8,a:.25,name:'Breakup Office',paint:0x4b5c6e,seed:101}
+  ],
+  props:[
+   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
+   {id:'tripod-lamp',type:'lantern',x:3.6,z:6.5,a:0},
+   {id:'flag',type:'flag',x:-5.4,z:5.8,a:0,colour:0xd19a3a},
+   {id:'board-table',type:'table',x:5.8,z:-1.5,a:-.2},
+   {id:'bench',type:'bench',x:-4.8,z:2.0,a:.35},
+   {id:'wood',type:'woodpile',x:8.5,z:-5.5,a:1.4},
+   {id:'sign',type:'sign',x:-4.2,z:8.2,a:.1,text:'ICE-OUT WAGER POST\nAPRIL GUESSES ONLY'}
+  ],
+  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,0,5.8,-1.5,1.2]],
+  finds:[
+   {id:'almanac',x:5.8,z:-1.5,y:.9,label:'Read the breakup almanac',
+    text:'Ten years of breakup dates in blue pencil. 1889, April 22, 4:10 pm. 1892, May 1, 7:45 am. 1895, April 26, 2:18 pm, won by Mrs. Pelletier of Sturgeon Falls. A stray silver crown sits in the ink tray.',
+    give:{gold:1}}
+  ],
+  people:[
+   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,trade:'wager keeper',
+    looks:'checked wool vest, spectacles on a silver chain, ink-stained fingers',temper:'cheerful',
+    day:[[6,'book-hut','checks clock'],[10,'board-table','takes entries'],[15,'jetty','checks shore stake'],[19,'tripod-lamp','lights post'],[22,'book-hut','sleeps']],
+    home:'book-hut',
+    lines:{
+     hello:[
+      'Welcome ashore! Never too early to put your minute down for next April. Every crown goes straight into the pot and the clock indoors is checked by telegraph twice a month.',
+      'People love arguing about whether a wet autumn makes an early spring. Sit down and look at the ten-year book if you want to study the dates!'
+     ],
+     again:[
+      'Good to see you back on the island! Did you want to add a second April guess, or check the copper wire down at the stake?'
+     ],
+     evening:[
+      'Pretty evening across the bay. Hard to picture three feet of blue ice sitting out there in February, is it not?'
+     ],
+     rain:[
+      'Warm rain is what melts the snowpack in April. Step under the eaves if you want to keep your ink dry.'
+     ],
+     winter:[
+      'The tripod is painted bright red and standing sixty yards out on the bay ice! Pull the wire tight and wait for spring!'
+     ],
+     known:[
+      'Your minute is cleanly written in the April ledger. Step down to the shore stake anytime and sight the tripod line.'
+     ],
+     trouble:[
+      'Once a pair of boys tried to saw round the tripod in March to win the pot early, and both fell in up to their knees while everybody watched from the pier.'
+     ],
+     about:[
+      'We started the pool in eighty-five to give the whole lake something cheerful to look forward to in March. Every settlement sends a page of guesses by snowshoe.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'place-guess',do:'donate',x:5.8,z:-1.5,y:.9,cost:{gold:1},
+    short:'Simeon smiles and taps the tin box. “One crown buys your minute on the April sheet, friend.”',
+    label:'Enter an April ice-out guess (1 crown)',
+    lines:['Simeon dips his nib, writes April 24 at 3:15 pm beside your name, and blots it carefully with dry cedar sawdust.'],
+    again:['He opens a fresh line for your second guess. The April pot now stands at {all} entries.'],
+    flag:'ice-out-entered'},
+   {id:'sight-tripod',do:'measure',x:3.6,z:6.5,
+    needs:'ice-out-entered',shut:'Enter your minute in Simeon’s book first, then he lets you sight the tripod line.',
+    label:'Sight the breakup marker line',
+    lines:['A taut copper wire runs from the shore stake down to the water’s edge. When the winter tripod goes through the ice, it pulls the brass bell indoors.'],
+    winter:['Out on the grey bay ice, the painted red tripod leans slightly east in the wind, holding the copper wire tight.']}
+  ]
+ },
+
+ {id:'cinder-tarn',size:'stop',kind:'Old burn',on:'shore',wild:true,
+  name:'Cinder Tarn',x:1000,z:18220,yaw:5.5,r:28,
+  sight:[[0,16,14],[0,-12,5]],
+  text:'Tall magenta fireweed and silver snags rise beside a dark highland tarn. A weathered bench faces the water.',
+  buildings:[],
+  props:[
+   {id:'seat',type:'bench',x:0,z:4.5,a:0},
+   {id:'burn-stones',type:'stones',x:-4.8,z:3.5,a:.4}
+  ],
+  paths:[[0,-14,0,4.5,1.0]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'sit-burn',do:'sit',x:0,z:4.5,y:.48,a:0,label:'Sit among the fireweed',
+    lines:['Bright purple stalks stand waist-high around the silver deadwood. Bees work steadily along the bank.'],
+    night:['Pale dead pines stand clear against the stars above the black pond.'],
+    rain:['Wet petals bow heavy over the charred logs.'],
+    winter:['Dry hollow stalks rattle softly above the snow crust.'],
+    again:['The breeze turns the whole hillside purple and grey.'],
+    flag:'burn-sat'},
+   {id:'brush-down',do:'wave',x:2.2,z:7.5,
+    needs:'burn-sat',shut:'Sit a moment first and watch the wind cross the stems.',
+    label:'Brush the fireweed seed down',
+    lines:['White silk lifts off the tall stalks and drifts slowly out across the dark tarn.'],
+    again:['A handful of pale fluff catches the draft and rises past the silver snags.']}
+  ]
+ },
+
+ {id:'lone-apple',size:'stop',kind:'Old orchard tree',on:'shore',wild:true,
+  name:'The Lone Apple',x:-5500,z:16800,yaw:3.93,r:28,
+  sight:[[0,14,12],[0,-12,5]],
+  text:'A quiet clearing beside a small bush pond, miles from any farm. A low cedar bench sits facing the water.',
+  buildings:[],
+  props:[
+   {id:'seat',type:'bench',x:0,z:2.2,a:0},
+   {id:'old-wall',type:'stones',x:-4.5,z:1.0,a:.2},
+   {id:'windfall-stump',type:'stump',x:3.8,z:1.5,a:0}
+  ],
+  paths:[[0,-14,0,2.2,1.0]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'sit-apple',do:'sit',x:0,z:2.2,y:.48,a:0,label:'Sit in the old clearing',
+    lines:['Tall grass bends toward the small pond. An old stone heap marks where a chimney might have stood once.'],
+    night:['Crickets fill the whole clearing while mist lifts off the pond.'],
+    rain:['Soft drops patter into the lily pads along the edge.'],
+    winter:['Deer tracks cross the clearing straight toward the mossy stones.'],
+    again:['Quiet enough to hear a single leaf turn in the grass.'],
+    flag:'apple-sat'},
+   {id:'pick-windfall',do:'feed',x:3.8,z:1.5,
+    needs:'apple-sat',shut:'Rest on the bench a moment first.',
+    label:'Take a small green windfall',
+    lines:['Green-skinned and sharp enough to make your jaw jump. Whoever planted this clearing left no fence behind.'],
+    again:['Another small tart apple, bruised on one cheek where it hit the moss.']}
+  ]
+ },
+
+ {id:'beaver-dusk',size:'stop',kind:'Beaver backwater',on:'shore',wild:true,
+  name:'Beaver Backwater',x:-15520,z:14000,yaw:0,r:28,
+  sight:[[0,16,14],[0,-12,5]],
+  text:'Still dark water in a deep west bend of the river. Gnawed alder stumps sit beside a cedar bench.',
+  buildings:[],
+  props:[
+   {id:'seat',type:'bench',x:0,z:4.5,a:0},
+   {id:'shore-canoe',type:'canoe',x:-5.8,z:7.5,a:.55},
+   {id:'gnawed-stump',type:'stump',x:4.4,z:3.8,a:0}
+  ],
+  paths:[[0,-14,0,4.5,1.0]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'sit-beaver',do:'sit',x:0,z:4.5,y:.48,a:0,label:'Sit by the backwater',
+    lines:['Fresh woodchips lie bright against the dark mud. The water holds every cedar branch upside down.'],
+    night:['Slow ripples widen from the far reeds without a single bird calling.'],
+    rain:['The backwater turns pewter grey under a steady drizzle.'],
+    winter:['A mound of snow-capped sticks sits quiet near the far bank.'],
+    again:['Only the faint rustle of alder leaves behind the bench.'],
+    flag:'beaver-sat'},
+   {id:'hear-tail',do:'listen',x:1.5,z:8.5,sound:'plunge',
+    needs:'beaver-sat',shut:'Sit still on the bench first. A beaver will not show itself to moving boots.',
+    label:'Wait beside the reeds',
+    lines:['A slow V cuts cleanly across the water, then a flat tail slap breaks the glass and leaves only rings.'],
+    again:['Two dark eyes watch from the reed line for ten seconds before slipping under without a sound.']}
+  ]
+ }
 
 ]
