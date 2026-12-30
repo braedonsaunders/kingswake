@@ -10,6 +10,7 @@ import {eyes} from '../shared/posture.js'
 import {berthKey} from '../shared/flotilla.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
+import {airborne,flying} from './air.js'
 import {tread} from './tread.js'
 import {makeLampfield} from './lampfield.js'
 import {burnLamps} from './lamplit.js'
@@ -146,6 +147,7 @@ export async function province(renderer,chart,g,api){
   else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
   return {...s,...at,steady:!s.active&&!s.eta}
  }
+ const paths=new Map()
  function moorings(dt,helm){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
@@ -174,7 +176,7 @@ export async function province(renderer,chart,g,api){
      if(d?.sunk==null&&!s.eta)fast.tie(id,s,hull)
     }
    }
-   const air=p.air,here=air||p.travel
+   const air=paths.get(p.id),here=air||p.travel
    if(p.id===g.p.id||!here||here.ride||p.flight||Math.hypot(helm.x-here.x,helm.z-here.z,air?camera.position.y-here.y:0)>(air?300:150))continue
    visible.add(p.id)
    const deck=here.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
@@ -186,7 +188,7 @@ export async function province(renderer,chart,g,api){
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=deck||aboard||trackAt?null:tread(other,q,g.w,air?Infinity:3)
+   const way=air||deck||aboard||trackAt?null:tread(other,q,g.w)
    other.spot=deck?other.spot||{x:deck.x,z:deck.z}:null
    other.pace=(other.pace||0)+(Math.min(1,(way||other.spot?.tread||{v:0}).v*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
    const stride=other.pace<.02?0:other.pace;if(!way)other.tread=null
@@ -197,7 +199,14 @@ export async function province(renderer,chart,g,api){
    other.group.visible=!p.resting&&(g.mode==='survey'||!meAt||Math.abs(q.y-meAt.y)>1.75||
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
-   other.time=g.w.time;other.update(g.clock,air||p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,air?{...p,travel:air,tool:'hands'}:p,g.w.time);posture(other,p,g.clock,here,g.thief)
+   other.time=g.w.time
+   if(air){
+    const actor={...p,travel:air,tool:'hands',doing:null,tuneEnd:0}
+    other.update(g.clock,0,0,false,actor,g.w.time);posture(other,actor,g.clock,air,g.thief)
+    flying(other,air,g.clock,p.sign)
+   }else{
+    other.update(g.clock,p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
+   }
   }
   // Anybody just leaving or just coming in, and what is still between her and the pier.
   const leaving=new Set([helm.ashore?null:g.p.ship,...crewAtPier.map(p=>p.ship)])
@@ -253,7 +262,9 @@ export async function province(renderer,chart,g,api){
   }
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
-  g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
+  for(const id of paths.keys())if(!g.players.some(o=>o.id===id))paths.delete(id)
+  for(const o of g.players)if(o.id!==g.p.id)airborne(paths,o,g.w,dt)
+  g.safe('tags',()=>g.tags?.update(dt,camera,paths));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
   watchFrom(camera)
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))

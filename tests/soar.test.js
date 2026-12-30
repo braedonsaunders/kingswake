@@ -60,3 +60,52 @@ test('a report cannot move the ground position, enter a save or outrun the contr
  world.remove(b);const back=world.add('swift','Swift')
  assert.equal(back.soar,false);assert.deepEqual(back.travel,start)
 })
+
+test('a flyer can send a wave, speech and a ping but is out of the fight',()=>{
+ const {world,b,send,tell,watch}=together(),start={...b.travel},events=[]
+ world.emit=m=>events.push(m)
+ world.tick();assert.ok(world.marches.active.has(b.id))
+ send(b,'up',pose)
+ world.action(b,{type:'say',text:'Over here'})
+ world.action(b,{type:'point',x:pose.x,z:pose.z})
+ world.action(b,{type:'sign',k:'wave'})
+ world.action(b,{type:'expedition',op:'move',x:pose.x+2,y:pose.y,z:pose.z,yaw:0,pitch:0})
+ send(b,'view',{...pose,x:pose.x+1})
+ world.tick();tell()
+ const {other}=watch()
+ assert.ok(events.some(m=>m.type==='say'&&m.text==='Over here'))
+ assert.equal(other.ping.x,pose.x);assert.equal(other.sign.k,'wave')
+ assert.ok(!world.marches.active.has(b.id));assert.equal(b.travel.x,start.x)
+ const {hp,food}=b
+ b.hp-=10;b.food-=5
+ world.tick()
+ assert.equal(b.hp,hp);assert.equal(b.food,food)
+ send(b,'land',pose);world.tick();tell()
+ assert.equal(watch().other.air,undefined);assert.ok(world.marches.active.has(b.id))
+})
+
+test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn across the yaw wrap',async()=>{
+ const {airborne}=await import('../src/air.js')
+ const paths=new Map(),p={id:1},w={}
+ let last
+ for(let frame=0;frame<90;frame++){
+  w.time=frame/60
+  const packet=Math.floor((w.time-.15)*10+1e-8)
+  if(packet<0)continue
+  w.stamp=packet/10
+  p.air={...pose,x:packet*1000,yaw:packet%2?Math.PI-.03:-Math.PI+.03,speed:10000}
+  const q=airborne(paths,p,w,1/60)
+  if(w.time>.26){
+   assert.ok(Math.abs(q.x-last-10000/60)<.001)
+   assert.ok(Math.abs(Math.cos(q.yaw)+1)<.001)
+  }
+  last=q.x
+ }
+ p.travel={...pose,x:last+1,y:1};delete p.air
+ assert.equal(airborne(paths,p,w,1/60).x,last)
+ w.time+=.22
+ const midway=airborne(paths,p,w,1/60)
+ assert.ok(midway.y<pose.y&&midway.y>1&&midway.pitch<0)
+ w.time+=1
+ assert.equal(airborne(paths,p,w,1/60),undefined)
+})

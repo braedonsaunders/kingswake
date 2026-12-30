@@ -34,32 +34,35 @@ export function crewTags(g){
  const box=document.createElement('div'),tags=new Map(),v=new Vector3(),look=new Vector3();box.id='crew-tags';document.querySelector('#hud').before(box)
  let bandAt=-1,band=[56,664]
  // place: where somebody is in the world now being drawn, or nothing.
- function update(dt,camera,place=whereabouts){
+ function update(dt,camera,paths){
   const show=['play','nav','fly'].includes(g.mode)&&!g.clean&&!(g.scope?.k>.05),keep=new Set(),edge={left:[],right:[]}
   box.hidden=!show
   if(show){
    camera.getWorldDirection(look)
    for(const o of mates(g)){
-    const at=place(o);if(!at)continue
+    const air=paths?.get(o.id),at=air||whereabouts(o);if(!at)continue
     // On the same deck the name hangs over their head, close to.
     let deck=null;if(at.ship&&o.ship.id===g.p.ship?.id&&aboard(g.p)){deck=g.deckSpot?.(o.id);if(!deck)continue}
     keep.add(o.id)
     let t=tags.get(o.id)
     if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:'',h:0})}
-    const to=deck||at,jump=deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
-    const d=hypot(t.x-camera.position.x,t.z-camera.position.z,o.air||g.p.soar?t.y-camera.position.y:0)
-    v.set(t.x,t.y+(deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
+    const to=deck||at,jump=air||deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
+    const d=hypot(t.x-camera.position.x,t.z-camera.position.z,air||g.p.soar?t.y-camera.position.y:0)
+    v.set(t.x,t.y+(air?2.16:deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
     // Out of the picture, the name waits at the edge they are beyond.
-    const seen=v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<1.02
+    const inFront=air?look.x*(t.x-camera.position.x)+look.y*(t.y-camera.position.y)+look.z*(t.z-camera.position.z)>0:v.z<1
+    const seen=inFront&&Math.abs(v.x)<.97&&Math.abs(v.y)<1.02
     const side=seen?0:look.x*(t.z-camera.position.z)-look.z*(t.x-camera.position.x)>0?1:-1
-    const cls=(seen?'':side>0?'right':'left')+(o.down?' down':'')
+    const cls=(seen?'':side>0?'right':'left')+(o.down?' down':'')+(air&&seen?(d>300?' high distant':' high'):'')
     if(t.el.className!==cls){t.el.className=cls;t.h=0}
     const op=deck?(seen&&d>1.1?.9:0):seen&&d<2||!seen&&d<4?0:d<400?1:.82
     t.el.style.opacity=op
-    const far=o.air?Math.round(t.y)+' m up'+(d<14?'':' · '+apart(d)):o.down?(d<14?'Down':'Down · '+apart(d))+' · '+Math.max(0,Math.ceil(o.down.until-g.w.time))+' s':d<14||deck?'':apart(d),said=o.name+'|'+far
+    const far=air?Math.round(t.y)+' m up'+(d<14?'':' · '+apart(d)):o.down?(d<14?'Down':'Down · '+apart(d))+' · '+Math.max(0,Math.ceil(o.down.until-g.w.time))+' s':d<14||deck?'':apart(d),said=o.name+'|'+far
     if(said!==t.said){t.said=said;t.name.textContent=o.name;t.far.textContent=far;t.h=0}
     if(seen){
-     t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.7,min(.86,v.y)))*50).toFixed(3)}vh) translate(-50%,-100%)`
+     const top=air&&v.y>.60&&Math.abs(v.x)<.32
+     const x=top?(v.x<0?-105:5):-50,y=top?min(.73,v.y):min(.86,v.y)
+     t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.7,y))*50).toFixed(3)}vh) translate(${x}%,-100%)`
     }else if(op>0){
      edge[side>0?'right':'left'].push({t,side,down:!!o.down,h:t.h||(t.h=t.el.offsetHeight)||(far?40:24)})
     }
