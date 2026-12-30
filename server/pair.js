@@ -243,6 +243,35 @@ function startHeliotrope(world,host,guest,site,mark,cfg,tell){
  return true
 }
 
+
+function startCapstan(world,host,guest,site,mark,cfg,tell){
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.signal']={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'signal',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  const hb=grantOnce(world,host,site.id+'-capstan-won','maple',tell)
+  const gb=grantOnce(world,guest,site.id+'-capstan-won','maple',tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:true,partner:host.id})
+  world.msg('You and '+guest.name+' lean into opposite ash bars. The iron pawls clack fast, the striped centre-pole snaps taut, and the fairground bell rings twice'+(hb?'; '+cfg.residentName+' hands you a tin of fairground maple sugar.':'.'),'',host.id)
+  world.msg('You match '+host.name+'’s stride on the opposite capstan bar. The hemp hawser sings tight and the ridge bell rings twice across Highway 535'+(gb?'; '+cfg.residentName+' hands you a tin of fairground maple sugar.':'.'),'',guest.id)
+  return true
+ }
+ host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:false})
+ world.msg(cfg.residentName+' throws her shoulder onto the opposite ash bar beside you. The pawls bite three clean notches and the bunting snaps in the breeze, though she grins that two travellers together can haul it all the way to the ridge bell.','',host.id)
+ return true
+}
+
 const handcarMeta=new WeakMap()
 const roundN=(v,n)=>Math.round(v*n)/n
 
@@ -568,6 +597,7 @@ function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='duet')return startDuet(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='signal')return startSignal(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='heliotrope')return startHeliotrope(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='capstan')return startCapstan(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='handcar')return startHandcar(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='saw')return startSaw(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
@@ -628,6 +658,7 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='duet'?'Holding the bass hive. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='signal'?'Hand on the brass shutter. Waiting up to '+wait+' s for a lookout, or press again to '+soloText+'.'
   :cfg.kind==='heliotrope'?'Hand on the brass heliotrope mirror. Waiting up to '+wait+' s for a sight-vane partner, or press again to '+soloText+'.'
+   :cfg.kind==='capstan'?'Shoulder against the ash capstan bar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='handcar'?'Hand on the pump crossbar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
