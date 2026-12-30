@@ -203,18 +203,17 @@ export function decodeTiledAtlas(baseBuf){
  const cox=ox>>2,coz=oz>>2,coPlane=cox*coz
  const ocan=new Uint8Array(baseBuf,at,5*coPlane);at+=pad4(5*coPlane)
 
- const clearance=new Int16Array(nx*nz)
- const bed=hasBed?new Int16Array(nx*nz):null
- const cover=new Uint8Array(nx*nz)
- for(let y=0;y<nz;y++){
-  const oy=Math.min(oz-1,Math.floor(y/CO))*ox,row=y*nx
-  for(let x=0;x<nx;x++){
-   const si=oy+Math.min(ox-1,Math.floor(x/CO))
-   clearance[row+x]=oc[si]
-   if(bed)bed[row+x]=ob[si]
-   cover[row+x]=ocov[si]
+ // Each overview cell fills a square. Expand one row per strip and
+ // copy it for the other seven, including across all five canopy planes.
+ function expand(source,width){
+  const out=new source.constructor(source.length*CO*CO)
+  for(let row=0,i=0;row<out.length;row+=width*CO){
+   for(let j=row;j<row+width;j+=CO)out.fill(source[i++],j,j+CO)
+   for(let y=1;y<CO;y++)out.copyWithin(row+y*width,row,row+width)
   }
+  return out
  }
+ const clearance=expand(oc,nx),bed=hasBed?expand(ob,nx):null,cover=expand(ocov,nx)
  // Stamp exact high-res patches around all 18 ports so district(), headOf(),
  // and berthOf() match the server atlas before distant tiles arrive.
  if(portPatches){
@@ -233,14 +232,7 @@ export function decodeTiledAtlas(baseBuf){
    }
   }
  }
- const cnx=nx>>2,cnz=nz>>2,cPlane=cnx*cnz
- const canopy=new Uint8Array(5*cPlane)
- for(let p=0;p<5;p++){
-  for(let y=0;y<cnz;y++){
-   const oy=Math.min(coz-1,Math.floor(y/CO))*cox,row=p*cPlane+y*cnx
-   for(let x=0;x<cnx;x++)canopy[row+x]=ocan[p*coPlane+oy+Math.min(cox-1,Math.floor(x/CO))]
-  }
- }
+ const canopy=expand(ocan,nx>>2)
 
  const country=decodeCountry(baseBuf,{head:landHead,block,cover,canopy})
  const chart=decodeAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
