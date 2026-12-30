@@ -34,15 +34,20 @@ function shadeAt(u,{x:px,y:pz}){
 function cloudLayer(u,dome,quality){
  const direct=dome.material
  const scene=new T.Scene()
- let target,detail,cloud
+ let layered,target,detail,cloud
  direct.addEventListener('dispose',()=>{
   target?.dispose()
   cloud?.dispose()
   detail?.dispose()
  })
  return (renderer,eye,w,h)=>{
-  dome.material=direct
-  if(w<=1920||!dome.visible||u.submerged.value||u.ceiling.value===1)return
+  // Keep the sky pipeline prepared at landing. Crossing 1920 on
+  // a busy frame must not build the other graph in the middle of it.
+  layered??=w>1920
+  if(!layered||!dome.visible)return
+  // The storm bank covers the whole background at full strength.
+  // Keep its texture bound but skip painting until it can show again.
+  if(target&&(u.submerged.value||u.ceiling.value===1))return
   if(!target){
    target=new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
    target.texture.name='Light through the clouds'

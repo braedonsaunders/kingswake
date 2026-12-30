@@ -2,6 +2,27 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {schedule,layout,frameGraph} from '../src/webgpu/graph.js'
 import {reflectionWeight} from '../src/webgpu/engineOptics.js'
+import * as T from 'three/webgpu'
+import {weather} from '../src/highseasSky.js'
+
+test('a High sky keeps its prepared material when the world shrinks past 1920',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:2560,height:1440}})
+ const {dome,uniforms:u}=weather(new T.Scene(),'high',renderer)
+ const widths=[],eye=new T.PerspectiveCamera()
+ renderer.render=()=>widths.push(renderer.getRenderTarget().width)
+ const draw=w=>u.drawClouds(renderer,eye,w,1080)
+ draw(1983)
+ const sky=dome.material
+ draw(1745)
+ assert.equal(dome.material,sky)
+ u.ceiling.value=1
+ draw(1745)
+ assert.equal(dome.material,sky)
+ u.ceiling.value=0
+ draw(1983)
+ assert.deepEqual(widths,[661,582,661])
+ assert.equal(renderer.getRenderTarget(),null)
+})
 
 test('turns, hard stops and steady flight keep the reflected shore until a camera cut',()=>{
  assert.equal(reflectionWeight(5.92,5.92),1)
