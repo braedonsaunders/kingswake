@@ -331,3 +331,18 @@ test('a skiff is offered at one fire and a lapsed question gets a night off',asy
  assert.equal(e.matter,null)
  assert.ok(!claimed(t.world,home,true))
 })
+
+test('three wishes for a bell earn three shares of the reward with one thank you',()=>{
+ const t=town(JSON.parse(JSON.stringify(s.world.save()))),e=t.v.hearths[h.id]
+ const people=e.folk.slice(0,3)
+ for(const f of e.folk)f.g=1
+ for(const f of people)Object.assign(f,{g:0,c:t.w.time-90,w:'bell'})
+ t.finish(t.place('arch'))
+ const before=e.stock.gold
+ assert.ok(t.run(15,()=>t.of('wish').length))
+ const [m]=t.of('wish')
+ assert.equal(m.n,3)
+ assert.equal(e.stock.gold,before+15)
+ assert.equal(t.of('wish').length,1)
+ for(const f of people)assert.ok(f.g&&m.name.includes(f.n))
+})

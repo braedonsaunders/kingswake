@@ -261,8 +261,8 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(m.op==='full'&&m.k)note('No room for more '+(wares[m.k]?.name||goods[m.k]||m.k).toLowerCase()+'. Another storeyard would help.')
   if(m.op==='boat'&&m.boat&&!m.boat.ok){note(m.boat.k==='trade'?'A trader is coming in to buy':'A sail. Somebody is coming in.');g.sound?.play('gull',.5)}
   if(m.op==='came'){const who=m.who.map(n=>n.split(' ')[0]);say(list(m.who),m.first?'The first two. They have brought an axe, a pot and very little else.':'Come to live in '+m.name+'.',{kind:'Come ashore',time:6});g.sound?.play('success',.8)}
-  if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.name+' is staying for good',note:'+5 crowns',time:7});g.sound?.play('success',.7)}
-  if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+m.gold+' crowns · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
+  if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.n>2?m.n+' people are staying for good':m.name+(m.n>1?' are':' is')+' staying for good',note:'+'+5*(m.n||1)+' crowns to the town store',time:7});g.sound?.play('success',.7)}
+  if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+m.gold+' crowns to the town store · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
   if(m.op==='pier'){say(m.name+' has a harbour','There is a pier, and there is deep water at the end of it. Bring your ship in, whenever you like. She will be expected.',{big:true,kind:'A port of your own',note:'Dock, refit and set sail from here',time:9});g.sound?.play('bell-ship',.8)}
   if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+m.gold+' crowns');g.sound?.play('coin',.6)}
   if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+(wares[k]?.name||goods[k]||k).toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}
