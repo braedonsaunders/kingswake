@@ -5,6 +5,7 @@ import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
 import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
 import {siteLawn} from '../shared/sites.js'
+import {track} from '../shared/roads.js'
 import {standAt} from '../shared/forestStand.js'
 
 // Which plant grows on which ground, by what really grows there: cattail and
@@ -117,7 +118,12 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(depth<1.15&&near>.4&&colony>.5)return say(rice,depth+1.1+.5*scale,1.5+.5*scale,light*1.08)
   return false
  }
- if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
+ // The cut ends in uneven bites where a rake or wheel turns.
+ // Keep the sightline, collision and planting exclusions unchanged.
+ const cut=1.85*damp+1.28*patch+.74*roll
+ if(siteLawn(x,z,undefined,cut-1.64)||track(x,z,.61*cut)){
+  return !bush&&pick<.28+.44*patch&&say(pick<.35?grass:fescue,.06+(.075+.16*damp)*scale,.42+.36*scale,.79+.26*patch)
+ }
  // Keep the smooth backs clear. Low juniper and blueberry follow the
  // edge of the exposed rock, with sweet gale at the water.
  const tile=c.crowns?.(x,z)
