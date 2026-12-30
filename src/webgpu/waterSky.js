@@ -4,7 +4,8 @@ import {inputs,painted} from './water.js'
 import {projectCloud as cloudPoint} from '../cloudShade.js'
 
 // The reflection and the sky see the same cloud deck, sun and advancing front.
-export function skyLight(u){
+export function skyLight(u,auroraSteps=5){
+ const {drift,turbulence,aurora}=inputs(u,'drift turbulence aurora')
  const {sunDir,moonDir,horizon,zenith,gold,day,storm,dusk,flash,strike,front,frontAxis,cloudiness}=inputs(u,'sunDir moonDir horizon zenith gold day storm dusk flash strike front frontAxis cloudiness')
  const vault=Fn(([d])=>{
   const up=max(0,d.y).toVar(),solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
@@ -40,31 +41,6 @@ export function skyLight(u){
   const r=dot(miss,miss).toVar()
   return vec3(.47,.675,1).mul(flash).mul(exp(float(-3.7).mul(r)).add(mul(1.43,exp(float(-43).mul(r)))))
  })
- return {vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}
-}
-
-export function skyMaterial(u,quality){
- const steps=quality==='low'?4:quality==='high'?8:6,auroraSteps=quality==='low'?7:quality==='high'?22:15
- const {vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}=skyLight(u)
- const {sunDir,moonDir,lightDir,day,gold,storm,flash,strike,cloudiness,turbulence,aurora,drift,meteors,bankDrift,shear,haze,air,clouds,radiance,rain,bow,submerged}=inputs(u,'sunDir moonDir lightDir day gold storm flash strike cloudiness turbulence aurora drift meteors bankDrift shear haze air clouds radiance rain bow submerged')
- const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
- const sunOffset=varyingProperty('vec3'),ray=varying(positionGeometry)
- const skyVertex=Fn(()=>{
-  const eye=mat3(cameraViewMatrix).mul(positionGeometry).toVar()
-  // Undo the depression of the horizon before projecting the centre.
-  const dip=min(.3,max(0,cameraPosition.y.sub(30)).div(34000)).toVar()
-  const sun=sunDir.toVar()
-  If(sun.y.lessThan(.6),()=>{
-   const y=sun.y.mul(add(.6,dip)).div(.6).toVar()
-   const A=sub(1,sun.y.mul(sun.y)).add(y.mul(y)).toVar()
-   const k=dip.mul(y).add(sqrt(max(0,dip.mul(dip,y).mul(y).add(A.mul(sub(1,dip.mul(dip))))))).div(A).toVar()
-   sun.assign(vec3(k.mul(sun.x),k.mul(y).sub(dip),k.mul(sun.z)))
-  })
-  const centre=mat3(cameraViewMatrix).mul(sun).toVar()
-  sunOffset.assign(vec3(eye.xy.mul(centre.z).sub(centre.xy.mul(eye.z)),eye.z.mul(centre.z)))
-  const clip=cameraProjectionMatrix.mul(vec4(eye,1)).toVar()
-  return clip.xyww
- })
  // The lights. Folded curtains stood on end, looked at from underneath: each
  // step up the ray is the same folds a little higher and a little redder.
  const boreal=Fn(([d,jitter])=>{
@@ -87,6 +63,31 @@ export function skyMaterial(u,quality){
   })
   const north=add(.3,mul(.7,smoothstep(.55,-.5,d.z))).toVar()
   return sum.mul(div(7.4,float(auroraSteps))).mul(beat,north).mul(aurora).mul(smoothstep(.01,.2,d.y))
+ })
+ return {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}
+}
+
+export function skyMaterial(u,quality){
+ const steps=quality==='low'?4:quality==='high'?8:6,auroraSteps=quality==='low'?7:quality==='high'?22:15
+ const {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}=skyLight(u,auroraSteps)
+ const {sunDir,moonDir,lightDir,day,gold,storm,flash,strike,cloudiness,turbulence,aurora,drift,meteors,bankDrift,shear,haze,air,clouds,radiance,rain,bow,submerged}=inputs(u,'sunDir moonDir lightDir day gold storm flash strike cloudiness turbulence aurora drift meteors bankDrift shear haze air clouds radiance rain bow submerged')
+ const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
+ const sunOffset=varyingProperty('vec3'),ray=varying(positionGeometry)
+ const skyVertex=Fn(()=>{
+  const eye=mat3(cameraViewMatrix).mul(positionGeometry).toVar()
+  // Undo the depression of the horizon before projecting the centre.
+  const dip=min(.3,max(0,cameraPosition.y.sub(30)).div(34000)).toVar()
+  const sun=sunDir.toVar()
+  If(sun.y.lessThan(.6),()=>{
+   const y=sun.y.mul(add(.6,dip)).div(.6).toVar()
+   const A=sub(1,sun.y.mul(sun.y)).add(y.mul(y)).toVar()
+   const k=dip.mul(y).add(sqrt(max(0,dip.mul(dip,y).mul(y).add(A.mul(sub(1,dip.mul(dip))))))).div(A).toVar()
+   sun.assign(vec3(k.mul(sun.x),k.mul(y).sub(dip),k.mul(sun.z)))
+  })
+  const centre=mat3(cameraViewMatrix).mul(sun).toVar()
+  sunOffset.assign(vec3(eye.xy.mul(centre.z).sub(centre.xy.mul(eye.z)),eye.z.mul(centre.z)))
+  const clip=cameraProjectionMatrix.mul(vec4(eye,1)).toVar()
+  return clip.xyww
  })
  const borealis=Fn(([d])=>{
   const st=d.xz.div(add(1,d.y)).toVar()

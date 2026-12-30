@@ -2,7 +2,7 @@
 // than a metre are relative to the eye. Phases cross grid and UTM boundaries
 // in double precision on the CPU, including when the wind changes heading.
 import {swellAt} from '../shared/ice.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {square} from '../shared/lakeside.js'
 import {seeded} from '../shared/rules.js'
 

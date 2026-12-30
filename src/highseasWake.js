@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {hulls,liveries,sailing,wrap} from '../shared/navy.js'
 import {visualTrim} from './navyLoft.js'
 const {sin,cos,hypot}=Math
@@ -39,57 +39,6 @@ function rig(u){
   }
  }
 }
-
-export const rigGLSL=`
- uniform vec4 canvas[3],spar;
- uniform vec3 cloth;
- uniform int rigCount;
-
- // Intersect a reflected ray with the braced yards, accounting for heel.
- // The broad lobe keeps the reflected silhouette soft as the ray grazes
- // a bulging sail. At low quality only the hull and lanterns are traced.
- float reflectBoat(inout vec3 mirror,vec2 local,vec2 dir,float rise,float grain){
-  if(dot(local,local)>14400.)return 0.;
-  vec2 scaled=local/size.yx,ray=dir/size.yx;
-  float inv=1./max(.0001,dot(ray,ray));
-  float nearest=max(.0,-dot(scaled,ray)*inv);
-  vec2 point=scaled+nearest*ray;
-  float d2=dot(point,point);
-  float entry=max(.0,nearest-sqrt(max(.0,(1.-d2)*inv)));
-  float y=entry*abs(rise)+swell.z;
-  float stern=1.-smoothstep(-.89,-.45,point.y);
-  float rail=spar.w*(1.+.31*point.y*point.y)+.59+stern*.98;
-  float hull=(1.-smoothstep(.76,1.14,d2))*(1.-smoothstep(rail-.61,rail+.27,y));
-  float occlusion=hull;
-  #ifndef ECONOMY
-   if(rigCount>0&&rise>.018&&hull<.98){
-    vec2 direct=dir+vec2(spar.z*rise,.0);
-    vec2 normal=vec2(-spar.y,spar.x);
-    float denom=dot(normal,direct);
-    float factor=sign(denom)/max(.01,abs(denom));
-    float hit=.0;
-    for(int i=0;i<3;i++){
-     if(i>=rigCount)break;
-     vec4 panel=canvas[i];
-     vec2 rel=local-vec2(.0,panel.x)-normal*(panel.y*.19);
-     float t=-dot(rel,normal)*factor;
-     float across=abs(dot(rel+direct*t,spar.xy));
-     float h=rise*t+swell.z;
-     float edge=min(panel.y-across,min(h-panel.z,panel.w-h));
-     hit=max(hit,smoothstep(-.47,.45,edge)*step(.0,t));
-    }
-    hit*=smoothstep(.02,.21,abs(denom));
-    vec3 linen=cloth*(.071+.43*day)*(1.-.62*storm)*(.64+.72*grain);
-    mirror=mix(mirror,linen,hit*.88);
-    occlusion=max(hull,hit);
-   }
-  #endif
-  float gilding=1.-smoothstep(.0,.12,abs(y-.54*spar.w));
-  vec3 timber=vec3(.047,.029,.019)+vec3(.38,.19,.024)*gilding;
-  mirror=mix(mirror,timber*(.23+.77*day)*(.61+.63*grain),.96*hull);
-  return occlusion;
- }
-`
 
 // Deposit a ribbon at the stern in world space. Every station remembers
 // the normal to the hull when it passed. The two arms keep propagating

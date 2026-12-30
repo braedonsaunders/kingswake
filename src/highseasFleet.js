@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 
 // Where a ball or a ship has gone down, the rings go on opening for a while
 // after the plume has fallen.
@@ -32,22 +32,3 @@ export function strikes(u){
   u.impactCount.value=hits.length
  }
 }
-
-export const strikesGLSL=`
- uniform vec4 impacts[6];
- uniform int impactCount;
- vec2 cannonWash(vec2 p){
-  vec2 result=vec2(0.);
-  for(int i=0;i<6;i++){
-   if(i>=impactCount)break;
-   vec4 hit=impacts[i];
-   float t=hit.z;
-   float r=length(p-hit.xy)/hit.w;
-   float x=r-3.88*t;
-   float weight=(1.-smoothstep(.19,3.5,t))*(1.-smoothstep(.0,1.44,abs(x+.39)));
-   float ridge=cos(6.*x);
-   result+=weight*vec2((.82+.34*ridge),.159*ridge*hit.w);
-  }
-  return result;
- }
-`

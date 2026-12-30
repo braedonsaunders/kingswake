@@ -1,4 +1,4 @@
-import {MeshBasicNodeMaterial} from 'three/webgpu'
+import {DataTexture,MeshBasicNodeMaterial} from 'three/webgpu'
 import {uniform,uniformTexture,uniformArray} from 'three/tsl'
 
 // The simulation shares the same cells between sky, waves, spray and ice.
@@ -6,8 +6,9 @@ import {uniform,uniformTexture,uniformArray} from 'three/tsl'
 const bindings=new WeakMap()
 export function read(cell){
  if(bindings.has(cell))return bindings.get(cell)
- const v=cell.value
- const node=v?.isTexture?uniformTexture(v).onRenderUpdate(()=>cell.value):
+ const v=cell.value??new DataTexture(new Uint8Array(4),1,1)
+ if(!cell.value&&v.isTexture)v.needsUpdate=true
+ const node=v?.isTexture?uniformTexture(v).onRenderUpdate(()=>cell.value??v):
   Array.isArray(v)?uniformArray(v):uniform(v).onRenderUpdate(()=>cell.value)
  bindings.set(cell,node)
  return node

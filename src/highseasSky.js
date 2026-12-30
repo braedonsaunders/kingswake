@@ -2,93 +2,17 @@ import {weathering} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {windAt} from '../shared/navy.js'
 import {skyMaterial} from './webgpu/waterSky.js'
-import {airShader} from './atmosphere.js'
 import {vapour} from './highseasFields.js'
 import {echoUniforms,sunShadow} from './light.js'
-import {castClouds,cloudProjection,cloudUniforms} from './cloudShade.js'
+import {castClouds,cloudUniforms} from './cloudShade.js'
 import {frontAt,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
 
 const {sin,cos,PI,exp}=Math
 const {smoothstep,lerp}=T.MathUtils
 const tau=PI*2
 
-export const vaultGLSL=`
- vec3 vault(vec3 d){
-  float up=max(.0,d.y),solar=distance(d,sunDir),lunar=distance(d,moonDir);
-  float face=dot(d,sunDir);
-  float glow=exp(-solar*3.9)*smoothstep(-.23,.14,sunDir.y);
-  float warm=gold*(.26+.74*max(.0,face));
-  vec3 rim=mix(horizon,vec3(1.7,.61,.16),warm*.72);
-  vec3 sky=mix(zenith,rim,exp(-up*(7.65-warm*1.72)));
-  vec3 flame=mix(vec3(1.,.87,.67),vec3(1.,.35,.09),gold);
-  sky+=glow*flame*(.22+gold*.81+.84*exp(-solar*6.))*(1.-.91*storm);
-  sky+=vec3(.08,.155,.31)*(1.-day)*exp(-lunar*4.);
-  return sky;
- }
-`
+export const vaultGLSL=''
 
-// The sky and its broken reflection share projection, horizon radiance,
-// prevailing wind and the leading edge of the rain. No cubemap refresh.
-export const weatherGLSL=airShader+`
- uniform float storm,rain,flash,haze,visibility,front,lightLeak,aloft,aurora,meteors,bow;
- uniform vec2 clouds,shear,frontAxis,bankDrift;
- uniform vec3 strike;
-
- ${cloudProjection}
- float weatherAt(vec2 uv){
-  return smoothstep(.04,.87,front+dot(uv,frontAxis));
- }
- float densityFloor(float weather){
-  return .613-.149*cloudiness-.154*weather;
- }
- // The lights. Folded curtains stood on end, looked at from underneath: each
- // step up the ray is the same folds a little higher and a little redder.
- #ifndef AURORA
-  #define AURORA 5
- #endif
- vec3 boreal(vec3 d,float jitter){
-  if(aurora<.01||d.y<.01)return vec3(0.);
-  vec3 sum=vec3(0.);
-  float mean=0.,slow=drift*.0021,beat=.72+.28*sin(drift*.21+d.x*3.);
-  for(int i=0;i<AURORA;i++){
-   float f=(float(i)+jitter)/float(AURORA),h=(.82+.62*f)/(d.y*1.7+.23);
-   vec2 p=vec2(d.x,d.z*1.25)*h;
-   vec4 bend=textureLod(turbulence,p*.045+vec2(slow,-slow*.6),0.);
-   vec2 q=p*.083+.17*(bend.rb-.5)+vec2(-slow*.8,slow*.5);
-   float n=textureLod(turbulence,q,0.).r;
-   float fold=pow(max(0.,1.-abs(2.*n-1.)*1.25),7.);
-   float reeds=textureLod(turbulence,q*7.3+vec2(drift*.0062,0.),0.).g;
-   float now=fold*(.3+1.5*reeds*reeds)*smoothstep(.45,.7,bend.g+.12);
-   mean=mix(mean,now,.62);
-   vec3 c=mix(vec3(.07,.95,.42),vec3(.05,.55,.62),smoothstep(.12,.45,f));
-   c=mix(c,vec3(.52,.13,.86),smoothstep(.4,.95,f));
-   c+=vec3(.8,.12,.3)*(1.-smoothstep(0.,.09,f));
-   sum+=c*mean*exp(-f*2.1)*smoothstep(-.02,.05,f);
-  }
-  float north=.3+.7*smoothstep(.55,-.5,d.z);
-  return sum*(7.4/float(AURORA))*beat*north*aurora*smoothstep(.01,.2,d.y);
- }
- ${vaultGLSL}
- vec3 cloudLight(float heat){
-  vec3 edge=mix(vec3(.09,.155,.265),vec3(1.32,1.29,1.22),day);
-  edge=mix(edge,vec3(1.87,.82,.29),heat);
-  return mix(edge,vec3(1.36,.29,.162),dusk*.76);
- }
- vec3 cloudShade(){
-  vec3 shade=mix(vec3(.008,.018,.046),vec3(.17,.224,.32),day);
-  return mix(shade,vec3(.19,.061,.116),dusk*.79);
- }
- // A broad cool reflection beneath the same patch of luminous cloud.
- vec3 stormLight(vec3 d){
-  vec3 ray=vec3(strike.x,.156,strike.y);
-  vec3 miss=d-ray;
-  float r=dot(miss,miss);
-  return vec3(.47,.675,1.)*flash*(exp(-3.7*r)+1.43*exp(-43.*r));
- }
-`
-
-// Fraction of the key obscured by the same cloud that's crossing its disc.
-// Bilinear penumbra sampling also smooths lighting on steps of the world clock.
 function shadeAt(u,{x:px,y:pz}){
  const {data,width:n}=u.turbulence.value.image
  const sun=u.sunDir.value,advect=u.clouds.value
