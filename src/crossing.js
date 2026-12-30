@@ -117,7 +117,8 @@ export async function prepareLanding(renderer,g,point){
 }
 
 export function survey(p){
- const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
+ // At sea the port on the ship is where she left, often several tiles away.
+ const port=!p?.ship?.active&&p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
  const x=p?.travel?.x??port?.landX??p?.ship?.x,z=p?.travel?.z??port?.landZ??p?.ship?.z
  const atlas=loadAtlas(x,z).then(async chart=>{
   if(x!=null&&z!=null)await chart.ensureAt(x,z,2000)
@@ -490,13 +491,15 @@ export async function crossing(g,view,api){
    if(!best||v>best.v)best={...o,v}
   }
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
+  const fixture=g.door()||g.workshop.interact()
   if(dry&&!q.deck){
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
    if(!danger)g.herbs?.offer(q,add,send)
    // A print at the lip of the hole must not hide the blade or
    // follow the digger down the shaft.
-   if(!danger)g.wild?.offer?.(q,(score,sign,action)=>{
+   // A track under the floor cannot take precedence over a station in sight.
+   if(!danger&&!fixture)g.wild?.offer?.(q,(score,sign,action)=>{
     if(Math.abs(sign.y-q.y)<=2.1)add(score,sign,p.tool==='shovel'?{...action,soft:true}:action)
    })
    const list=nearby(g.w,{...g.p,travel:q})
@@ -523,7 +526,6 @@ export async function crossing(g,view,api){
     add(2.4,b,{ahead:true,text,go:()=>note(text)})
    }
   }
-  const fixture=g.door()||g.workshop.interact()
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
   const caveItem=caveOffer(g,send)
   if(caveItem)add(1.5,caveItem,{focus:true,text:caveItem.text,go:caveItem.go})

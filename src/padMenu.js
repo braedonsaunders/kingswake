@@ -39,7 +39,7 @@ function toward(list,from,dx,dy){
 }
 // The main button, unless getting to it would scroll the page out from under you.
 const showing=(root,o)=>{const p=o.el.closest('.panel');return !p||o.r.bottom<=p.getBoundingClientRect().bottom+2}
-const first=(root,list)=>(root.id==='pad-keys'&&list.find(o=>o.el.dataset.c==='q'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell]:not(.iv-empty)'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell],.q-row[aria-pressed=true],.lr-sel,.shop-list [data-counter]'))||(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
+const first=(root,list)=>(root.id==='pad-keys'&&list.find(o=>o.el.dataset.c==='q'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell]:not(.iv-empty)'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell],.q-row[aria-pressed=true],.lr-sel,.shop-list [data-counter],.settings-grid #quality,.mr-two button.on,.hb-goal button,.guide-tabs .active'))||(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
 const tabs=root=>{
  const strip=document.getElementById('ledger');if(strip&&!strip.hidden)return [...strip.querySelectorAll('[data-leaf]')].filter(seen)
  for(const n of root.querySelectorAll('[role=tablist],.tabs,nav:not(#menu)')){const l=[...n.querySelectorAll('button')].filter(seen);if(l.length>1)return l}

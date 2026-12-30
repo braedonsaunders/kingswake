@@ -108,6 +108,25 @@ test('a batched bay can be cut away, edited and removed without a duplicate',()=
  mat.dispose()
 })
 
+test('batched houses block sun and rain without drawing a second house in colour',()=>{
+ const scene=new T.Scene(),field=panelField(scene),eye=new T.Camera()
+ const geometry=new T.BoxGeometry(),mat=new T.MeshBasicMaterial(),root=new T.Group()
+ geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count*3),3))
+ const roof=new T.Mesh(geometry,mat)
+ roof.castShadow=true;roof.userData.band=2;root.add(roof)
+ field.add(1,root,0);field.update(eye,2000);field.cut(1)
+ const shade=scene.getObjectByName('House · shade')
+ const depth=new T.MeshBasicMaterial({colorWrite:false})
+ for(const material of [shade.material,depth,shade.material]){
+  shade.onBeforeRender(null,scene,eye,shade.geometry,material)
+  assert.equal(shade.geometry.drawRange.count,material===depth?geometry.index.count:0)
+  shade.onAfterRender(null,scene,eye,shade.geometry,material)
+  assert.equal(shade.geometry.drawRange.count,0)
+ }
+ field.remove(1,2100);field.update(eye,4000)
+ geometry.dispose();mat.dispose();depth.dispose()
+})
+
 test('the panel hidden by a preview still wins the sight over a piece behind it',()=>{
  const b=deck(1,{e02:door,e00:wall}),model=new T.Group(),camera=new T.PerspectiveCamera()
  const geom=new T.BoxGeometry(3,2.7,.1),mat=new T.MeshBasicMaterial()

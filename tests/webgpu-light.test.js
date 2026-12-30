@@ -448,3 +448,34 @@ test('House paint can be fetched without a filtering sampler',async()=>{
   assert.equal(samples.some(n=>n.biasNode),filter===T.LinearFilter)
  }
 })
+
+test('compiling during the crossing or at the helm never lowers resolution or the preset',async()=>{
+ const {frameScale}=await import('../src/viewport.js'),{patience}=await import('../src/late.js')
+ const renderer={backend:{createRenderPipeline(_,list){list.push(Promise.resolve())}},debug:{}}
+ const late=patience(renderer)
+ let sampled=0
+ const view={renderer,canvas:{width:3840,height:2160},chosen:()=>0,finer:()=>false,lower:()=>{sampled++}}
+ Object.assign(globalThis,{innerWidth:3840,innerHeight:2160,document:{hidden:false}})
+ try{
+  const step=frameScale('high',view),play=()=>step(.08,'nav')
+  late.all=true
+  for(let i=0;i<80;i++)assert.equal(play(),2/3)
+  late.all=false
+  for(let i=0;i<80;i++){
+   renderer.debug.onNodeBuilderCreated()
+   assert.equal(play(),2/3)
+   assert.equal(play(),2/3)
+   renderer.backend.createRenderPipeline({})
+   await Promise.resolve()
+   assert.equal(play(),2/3)
+  }
+  assert.equal(sampled,0)
+  for(let i=0;i<60;i++)play()
+  assert.ok(play()<2/3)
+  assert.ok(sampled>0)
+ }finally{
+  delete globalThis.innerWidth
+  delete globalThis.innerHeight
+  delete globalThis.document
+ }
+})

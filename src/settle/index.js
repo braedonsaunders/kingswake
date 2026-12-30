@@ -15,6 +15,7 @@ import {distantMistHook} from './mistHookArt.js'
 import {distantChainStrider} from './chainStriderArt.js'
 import {distantNoelvilleFair} from './noelvilleFair.js'
 import {distantStCharlesCreamery} from './stCharlesCreamery.js'
+import {distantWestArmFerry} from './westArmFerryArt.js'
 import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
@@ -36,6 +37,7 @@ export function distantSettle(b,s){
  distantChainStrider(b,s)
  distantNoelvilleFair(b,s)
  distantStCharlesCreamery(b,s)
+ distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
   distantBuilding(b,bldg,bldg._y??bldg.y??0,place)

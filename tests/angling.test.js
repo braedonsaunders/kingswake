@@ -1,3 +1,4 @@
+import {cabinOf} from '../shared/cabins.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {railSpot} from '../shared/railFishing.js'
@@ -388,4 +389,29 @@ test('a steamer across the head of the pier stops a cast, and a turn finds a cle
  const horizontal={x:0,z:0,yaw:0}
  assert.ok(castRoom({x:-10,z:0},1,0,25,[horizontal])<3,'paddles count even if the far end is open')
  assert.equal(castRoom({x:-10,z:25},1,0,25,[horizontal]),25)
+})
+test('A passenger can trail a line out of the moving stern but not cast across the deck',()=>{
+ const {world,p,ship,input,tick,join}=anchored('frigate')
+ const other=join(2)
+ Object.assign(other,{travel:null,ship,mate:p.id})
+ Object.assign(ship,{anchor:false,speed:2,wheel:other.id})
+ const c=cabinOf(ship.hull)
+ const deck={ship:p.id,hull:ship.hull,x:0,y:c.floor,z:c.end-1,yaw:Math.PI}
+ world.helms=new Map([[p.id,{deck}]])
+ input('wind',{lure:0,side:1});tick(8)
+ input('cast',{held:.8,yaw:ship.yaw+Math.PI})
+ assert.equal(p.fishing?.phase,'flight')
+ const f=p.fishing,range=()=>Math.hypot(f.x-ship.x,f.z-ship.z),before=range()
+ for(let i=0;i<22;i++){ship.z-=.16;ship.x+=.07;ship.yaw+=.012;tick()}
+ assert.ok(p.fishing)
+ assert.ok(Math.abs(before-range())<.01)
+ ship.speed=4
+ tick();assert.equal(p.fishing,null)
+ ship.speed=2;ship.wheel=0
+ world.helms.set(other.id,{deck:{...deck}})
+ const act=()=>anglingAction(world,other,{op:'wind',lure:0,side:1})
+ act();assert.equal(other.fishing?.rail.z,deck.z)
+ world.helms.get(other.id).deck.z=c.z
+ tick();assert.equal(other.fishing,null)
+ act();assert.equal(other.fishing,null)
 })

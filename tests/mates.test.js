@@ -3,7 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
-import {settle} from '../server/navy.js'
+import {settle,pullUp} from '../server/navy.js'
+import {deckhand} from '../server/stations.js'
+import {offset,vessel} from '../shared/navy.js'
+import {shipLocal,cabinOf} from '../shared/cabins.js'
+import {lowerDeck} from '../shared/hullDeck.js'
 const crew=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
  a.first={s:3};b.first={s:3}
@@ -22,6 +26,29 @@ test('a friend signs on in port, and is taken along when she casts off',()=>{
  assert.equal(said.find(m=>m.type==='rejoin'&&m.only===b.id).where,'sea')
  assert.ok(aboard(b)&&b.ship.active&&!own.active);assert.equal(own.port,'west')
  ticks(30);assert.ok(a.ship.speed>0);assert.ok(Math.hypot(a.ship.x-port('west').x,a.ship.z-port('west').z)>3)
+})
+test('casting off and tying up leave the other sailor in the cabin or hold',()=>{
+ const {world,a,b,land,join,out,nav,port}=crew()
+ land(a,'west');land(b,'west')
+ const s=a.ship,c=cabinOf('frigate')
+ Object.assign(s,vessel(a.id,port('west'),'frigate'))
+ pullUp(world,s,port('west'));join(b,a)
+ for(const [pilot,guest,x,y,z] of [[b,a,0,lowerDeck('frigate').y,-3],[a,b,c.x,c.floor,c.centre]]){
+  const check=q=>{
+   assert.ok(q&&Math.hypot(q.x-x,q.y-y,q.z-z)<.001)
+   assert.ok(Math.abs(q.yaw-.7)<.001)
+  }
+  guest.travel={...offset(s,x,z),y,aboard:true,yaw:s.yaw+.7,pitch:0,steps:0}
+  out(pilot,s.port)
+  assert.ok(s.active)
+  assert.equal(helmsman(world,s),pilot.id)
+  check(deckhand(world,guest))
+  const dest=pilot===b?'elm':'west'
+  Object.assign(s,{x:port(dest).x+20,z:port(dest).z,speed:1})
+  for(let i=0;i<40&&s.active;i++){nav(pilot,'dock');if(s.active)world.w.time+=20}
+  assert.ok(!s.active&&pilot.travel.aboard)
+  check(shipLocal(s,guest.travel))
+ }
 })
 test('one steers, the other shoots, and the wheel is asked for and handed over',()=>{
  const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm')

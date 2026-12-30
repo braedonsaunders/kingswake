@@ -5,12 +5,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickNavy} from '../server/navy.js'
+import {tickCards} from '../server/cards.js'
 import {strideDeck} from '../shared/deckJump.js'
 import {crewDeck,facingPost} from '../shared/crewDeck.js'
 import {deckhand,pace} from '../server/stations.js'
 import {hulls,vessel} from '../shared/navy.js'
-import {hullPlan} from '../shared/hullDeck.js'
-import {cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
+import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
+import {cabinOffer} from '../src/cabinUse.js'
+import {belowActivities,keepsake,safeAboard,stateStep,cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
 import {firstSpace,placementError} from '../shared/workshop.js'
 import {nearby} from '../shared/goods.js'
 
@@ -147,5 +149,120 @@ test('leaving the helm faces the wheel even when there is a repair chest beside 
  for(const hull in hulls){
   const {q}=sailing(hull)
   assert.equal(facingPost(crewDeck(hull),q,q.yaw)?.job,'wheel',hull)
+ }
+})
+
+test('Every captain has a different working keepsake with room to stand and use it',()=>{
+ const labels=new Set()
+ const {g,p,s,use}=sailing()
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  s.hull=hull
+  delete s.keepsakeAt
+  const q=deckhand(g,p),c=cabinOf(hull),a=keepsake(s)
+  assert.ok(!labels.has(a.text),hull)
+  labels.add(a.text)
+  use('keepsake')
+  assert.equal(s.keepsakeAt,undefined)
+  let found
+  for(let i=0;i<32&&!found;i++){
+   const angle=i*Math.PI/16
+   for(const r of [1,.8,1.3,1.7,2]){
+    const x=a.x-Math.sin(angle)*r,z=a.z+Math.cos(angle)*r
+    if(z<c.z+c.run||z>c.end-.5||Math.abs(x)>c.wide)continue
+    const y=c.floor+stateStep(c,c.fitted,z)
+    const at={x,y,z,yaw:angle,pitch:Math.atan2(a.y+a.h/2-y-1.67,r)}
+    if(safeAboard(s,at)!==at)continue
+    const offer=cabinOffer({p,report:(type,data)=>g.action(p,{type,...data})},at)
+    if(offer?.text!==a.text)continue
+    Object.assign(q,at)
+    found=offer;break
+   }
+  }
+  assert.ok(found,hull)
+  found.go()
+  const at=s.keepsakeAt
+  assert.ok(at>0,hull)
+  assert.equal(g.snap().players.find(v=>v.id===p.id).ship.keepsakeAt,at,hull)
+  found.go()
+  assert.equal(s.keepsakeAt,at,hull)
+ }
+})
+test('The crew can play, cook and sleep below while a friend keeps steering',()=>{
+ const {g,p,s,q}=sailing('frigate'),friend=g.add('b','B')
+ Object.assign(friend,{ship:s,mate:p.id,travel:null,atYard:false})
+ s.wheel=friend.id
+ const a=lowerDeck(s.hull)
+ const go=(place,op)=>{
+  const t=a.places.find(h=>h.place===place)
+  Object.assign(q,{x:0,y:a.y,z:t.z,yaw:Math.sign(t.x)*Math.PI/2,level:3})
+  if(place==='mess')q.x=a.mess.x-.92
+  if(place==='galley')q.x=-a.w+1.38
+  if(place==='hammock')q.x=t.x+1.12
+  g.action(p,{type:'cabin',place,op})
+ }
+ const gold=p.gold
+ go('mess','deal')
+ assert.equal(q.place,'mess')
+ const t=g.tables.get(p.id)
+ assert.equal(t.stake,0)
+ assert.equal(t.m.seats[1].name,'Deckhand')
+ const beat=[...p.beat]
+ for(let i=0;i<80&&!t.m.over;i++){
+  if(t.m.turn===0)g.action(p,{type:'cards',op:'enough'})
+  g.w.time+=8
+  tickCards(g)
+ }
+ assert.ok(t.m.over&&!t.m.over.left)
+ assert.equal(g.tables.size,0)
+ assert.equal(q.place,undefined)
+ assert.deepEqual(p.beat,beat)
+ assert.equal(p.gold,gold)
+ p.goods.food=6
+ const before=p.goods.stew||0
+ go('galley','stew')
+ assert.equal(q.place,'galley')
+ assert.equal(p.goods.food,3)
+ assert.equal(p.goods.stew,before+2)
+ go('galley','stew')
+ assert.equal(p.goods.food,3)
+ g.w.time+=4
+ assert.equal(deckhand(g,p).place,undefined)
+ go('hammock','sleep')
+ assert.equal(p.resting,'ship:'+s.id)
+ assert.equal(q.place,'hammock')
+ assert.equal(s.wheel,friend.id)
+ assert.ok(!s.anchor&&s.speed>0&&!g.rest)
+ delete p.resting
+ assert.equal(deckhand(g,p).place,undefined)
+})
+
+test('Each berth, stove and card table has a prompt from the passage and every stern can be fished',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const ship=vessel(1,{id:'west',x:0,z:0,yaw:0},hull)
+  Object.assign(ship,{active:true,wheel:2,speed:2,anchor:false})
+  const g={p:{id:1,ship}},a=lowerDeck(hull),c=cabinOf(hull)
+  let stern=false
+  for(let x=-c.wide+.26;x<c.wide&&!stern;x+=.21){
+   const z=c.end-.91,q={x,z,y:c.floor+stateStep(c,c.fitted,z),yaw:Math.PI,pitch:-.105}
+   if(cabinOffer(g,q)?.text==='Fish from the stern'&&safeAboard(ship,q)===q)stern=true
+  }
+  assert.ok(stern,hull)
+  if(!a)continue
+  const missing=new Set(a.places.filter(t=>t.kind!=='stand').map(t=>t.place))
+  for(let z=a.fore;z<a.aft&&missing.size;z+=.23)for(let x=-a.lane+.015;x<a.lane;x+=.29){
+   if(!a.clear(x,z))continue
+   for(const yaw of [-Math.PI/2,Math.PI/2,0,Math.PI]){
+    const q={x,z,y:a.y,yaw}
+    for(const o of belowActivities(ship,q)){
+     if(!missing.has(o.place))continue
+     q.yaw=Math.atan2(o.x-x,z-o.z)
+     q.pitch=Math.atan2(o.y+o.h/2-a.y-1.67,o.d)
+     let place
+     cabinOffer({...g,report:(_,a)=>{place=a.place}},q)?.go()
+     if(place===o.place)missing.delete(place)
+    }
+   }
+  }
+  assert.equal(missing.size,0,hull+' '+[...missing])
  }
 })

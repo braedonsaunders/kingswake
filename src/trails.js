@@ -25,10 +25,10 @@ export function makeTrails(renderer,quality,u,wave){
  const low=quality==='low',n=low?512:quality==='high'?1024:768,most=low?14:quality==='high'?44:32
  const film=new T.RenderTarget(n,n*2,{type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false})
  film.texture.name='Wakes'
- const count=most*rows*2,A=new T.BufferAttribute(new Float32Array(count*4),4),B=new T.BufferAttribute(new Float32Array(count*4),4),C=new T.BufferAttribute(new Float32Array(count*4),4),g=new T.InstancedBufferGeometry(),index=[]
+ const count=most*rows*2,A=new T.BufferAttribute(new Float32Array(count*4),4),B=new T.BufferAttribute(new Float32Array(count*4),4),C=new T.BufferAttribute(new Float32Array(count*4),4),g=new T.InstancedBufferGeometry()
  const side=new T.BufferAttribute(new Float32Array(count),1),attributes=[A,B,C,side]
+ const index=new T.BufferAttribute(new Uint16Array(most*(rows-1)*6),1).setUsage(T.DynamicDrawUsage)
  for(const q of attributes)q.setUsage(T.DynamicDrawUsage)
- for(let s=0;s<most;s++)for(let i=0;i<rows-1;i++){const a=(s*rows+i)*2;index.push(a,a+2,a+1,a+1,a+2,a+3)}
  g.instanceCount=2
  g.setAttribute('track',A);g.setAttribute('b',B);g.setAttribute('c',C);g.setIndex(index);g.setDrawRange(0,0)
  g.setAttribute('halfWidth',side)
@@ -80,30 +80,36 @@ export function makeTrails(renderer,quality,u,wave){
   const boil=wrecks?.flush(ox,oz)
   u.trailCount.value=list.length+(boil?1:0)
   if(!u.trailCount.value){if(wiped)return list;wiped=true}else wiped=false
-  list.forEach((q,s)=>{
+  // Pack just the strips in the water. A moored fleet used to send
+  // 33 extra rows per hull, folded onto the last one at the rudder.
+  let o=0,count=0
+  for(const q of list){
    const hit=q.d<125?bowStrike(wave,q.x,q.z,q.yaw,q.v,q.length,t):0
    q.slam=max(hit,(q.slam||0)*Math.exp(-dt*4))
    // A boat coming into sight can have only a few seconds of track.
    // Fade to the oldest position we have, or the wash ends square.
    q.duration=q.list.length?min(q.life,max(.001,t-q.list[0].t)):q.life
-   let o=s*rows*2,k=0;const bx=q.x+q.dx*q.length*.5-ox,bz=q.z+q.dz*q.length*.5-oz,nx=cos(q.yaw),nz=sin(q.yaw)
-   for(let i=0;i<hullRows;i++,k++){const d=q.length*stations[i];row(o,bx-q.dx*d,bz-q.dz*d,nx,nz,breadth(d,q.v,q),d,0,q.v,q,i);o+=2}
-   for(let i=q.list.length-1;i>=0&&k<rows;i--){const l=q.list[i],d=q.length+q.s-l.s;if(q.s-l.s<.02)continue;row(o,l.x-ox,l.z-oz,l.nx,l.nz,breadth(d,l.v,q),d,t-l.t,l.v,q);o+=2;k++}
-   // The rest of her row lies folded up on the last of it.
-   for(;k<rows;k++){for(const a of attributes)for(let e=0;e<2;e++)for(let c=0;c<a.itemSize;c++)a.array[(o+e)*a.itemSize+c]=a.array[(o-2+e)*a.itemSize+c];o+=2}
-  })
-  for(const a of attributes){a.clearUpdateRanges();a.addUpdateRange(0,list.length*rows*2*a.itemSize);a.needsUpdate=true}
-  g.setDrawRange(0,list.length*(rows-1)*6)
+   const start=o,bx=q.x+q.dx*q.length*.5-ox,bz=q.z+q.dz*q.length*.5-oz,nx=cos(q.yaw),nz=sin(q.yaw)
+   for(let i=0;i<hullRows;i++){const d=q.length*stations[i];row(o,bx-q.dx*d,bz-q.dz*d,nx,nz,breadth(d,q.v,q),d,0,q.v,q,i);o+=2}
+   for(let i=q.list.length-1;i>=0;i--){const l=q.list[i],d=q.length+q.s-l.s;if(q.s-l.s<.02)continue;row(o,l.x-ox,l.z-oz,l.nx,l.nz,breadth(d,l.v,q),d,t-l.t,l.v,q);o+=2}
+   for(let a=start;a<o-2;a+=2){
+    index.setXYZ(count,a,a+2,a+1)
+    index.setXYZ(count+3,a+1,a+2,a+3)
+    count+=6
+   }
+  }
+  for(const a of attributes){a.clearUpdateRanges();a.addUpdateRange(0,o*a.itemSize);a.needsUpdate=true}
+  index.clearUpdateRanges();index.addUpdateRange(0,count);index.needsUpdate=true
+  g.setDrawRange(0,count)
   const was=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),auto=renderer.autoClear;renderer.getClearColor(kept)
-  // Both scales share a pass. Clearing a WebGPU attachment also clears
-  // the half outside the scissor rectangle.
-  renderer.autoClear=false;renderer.setClearColor(0,0)
-  renderer.setRenderTarget(film);renderer.clear(true,false,false)
+  // Clear on load so the two maps need just one render pass.
+  renderer.autoClear=true;renderer.setClearColor(0,0)
+  renderer.setRenderTarget(film)
   if(u.trailCount.value){
    for(let i=0;i<2;i++)m.uniforms.frame.array[i].set(centre[i].x-ox,centre[i].y-oz,1/spans[i],spans[i]/n)
    m.uniforms.grain.value.set((ox%512+512)%512,(oz%512+512)%512)
    renderer.render(scene,camera)
-  }
+  }else renderer.clear(true,false,false)
   renderer.setRenderTarget(was);renderer.setClearColor(kept,alpha);renderer.autoClear=auto
   return list
  }

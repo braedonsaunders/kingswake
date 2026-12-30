@@ -1,3 +1,4 @@
+import {rush} from './portsCitiesRush.js'
 import {streetGround} from './portsCitiesYard.js'
 import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
 import * as T from 'three'
@@ -8,8 +9,29 @@ import {dockSigns,notice} from './portsCitiesDock.js'
 
 const {PI,cos,sin,hypot}=Math
 const green=0x184d48,black=0x1e2931,buff=0xeabb83,trim=0xf8e2b5,red=0x8b3428,verdigris=0x49786b
-const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS']
-export const railwaySigns=()=>dockSigns(names,.5)
+const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS','Pies','Hat','Music']
+// Three two-colour handbills share the station sheet. Allow for the
+// long, narrow strip they occupy on the painted sign canvas.
+export function railwaySigns(){
+ const sheet=dockSigns(names,.5),ctx=sheet.map.image.getContext('2d')
+ const bills=[['TWO PIES','FOR TWO','NO SHARING'],['LOST','A GOOD HAT','STILL MOVING'],['FIDDLE','TONIGHT','AT THE PINT']]
+ for(const [i,lines] of bills.entries()){
+  ctx.save()
+  ctx.translate(0,162*(51+i))
+  ctx.scale(9,1)
+  ctx.fillStyle='#f6dfae';ctx.fillRect(0,0,114,162)
+  ctx.strokeStyle='#35231e';ctx.lineWidth=2;ctx.strokeRect(5,5,104,152)
+  for(const [j,text] of lines.entries()){
+   ctx.font='bold '+[36,23,14][j]+'px Georgia'
+   ctx.fillStyle=j?'#332d22':'#963623'
+   ctx.fillText(text,57,[35,74,135][j],95)
+  }
+  ctx.fillRect(21,94,72,2)
+  ctx.fillRect(38,103,38,4)
+  ctx.restore()
+ }
+ return sheet
+}
 const sign=(f,i,x,y,z,w,h)=>notice(f,i,x,y,z,w,h,names)
 function globe(f,x,h,z){
  f.round('plain',green,x,0,z,.16,.48,.14,9)
@@ -486,22 +508,27 @@ export function platformShift(s,night,time,place,state){
  for(const [i,b] of s.counters){
   if(b.plot.gone)continue
   if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
+  if(b.trade){
+   const at=(x,z)=>from(b,x,z-b.walk/2,b.y)
+   if(b.trade==='cafe')for(const side of [-1,1])for(const chair of [-1,1]){
+    if(night&&side>0)continue
+    place(2000+side*3+chair,at(side*3.12,3.72+chair),b.a+(chair<0?PI:0),side*chair>0?'sailor':'goodwife',chair>0?'sit':'dine',null)
+   }
+   if(b.trade==='shop'&&!night){
+    place(2020,at(-1.56,1.53),b.a,'merchant','tally','books')
+    place(2021,at(2.34,1.23),b.a-PI/2,'lad','browse',null)
+   }
+   if(b.trade==='hotel'){
+    place(2030,at(-2.04,1.51),b.a,'captain','chat',null)
+    place(2031,at(3.36,2.86),b.a+PI/2,'maid','hear','handbasket')
+    place(2032,at(2.56,2.63),b.a-PI/2,'sailor','chat','sack')
+   }
+  }
   if(b.kiosk)place(150+i,from(b.kiosk,0,-.18,b.y),b.kiosk.a+PI,'merchant','chat','tankard')
   if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket')
   if(b.kind==='cab')place(150+i,from(b,1.44,1,b.y),b.a+PI/2,'sailor','chat',null)
  }
- // Follow the graded slabs on the two pavements. Keep to the shop side
- // of the lamp posts. A saved gap has no paving and no pedestrians.
- const route=s.route
- for(let i=0;i<(night?12:47);i++){
-  const t=(time*(.27+.012*(i%4))+i*16.71)%(route.length*2)
-  const u=t<route.length?t:route.length*2-t
-  const part=route[Math.min(route.length-1,Math.floor(u))]
-  if(!part||part.plot.gone)continue
-  const {start,end,slab}=part,k=u%1
-  const p=from({x:start.x+k*(end.x-start.x),z:start.z+k*(end.z-start.z),a:slab.a},(i%2?1:-1)*(4.36+i%3*.29),0,slab.y+k*(slab.to-slab.y)+.098)
-  place(500+i,p,slab.a+(t<route.length?PI:0),['clerk','goodwife','sailor','maid','docker'][i%5],'walk',night?'lantern':i%3?'handbasket':'books')
- }
+ rush(s,night,time,place)
  for(const x of [-10,10])place(20+x,from(s,x,24.68,s.y),s.a+PI,'clerk','tally','books')
  for(let i=0;i<(night?5:19);i++){
   const t=(time*(.96+.047*(i%6))+i*7.5)%136

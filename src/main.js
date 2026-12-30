@@ -309,7 +309,7 @@ g.parley=makeParley(g)
 g.rooms=roomBuilder(g,{send,pose:()=>pose()})
 g.fit=cabinFit(g,{trigger:k=>trigger(k),write:(id,html)=>write(id,html),stock,pad})
 g.furnish=(kind,sea)=>sea?(returnToHelm(),g.fit.begin(kind)):survey(true,kind?'room-'+kind:'page-rooms')
-g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
+g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck:()=>survey(true,'choose-deck'),dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
 g.door=()=>houseDoor(g,send)
 g.diveFind=()=>g.swimmer?.submerged&&diveFind(g.w,{...g.p,travel:g.walker},ocean.chart)
 const detained=()=>g.walker&&g.p.justice?.until>g.w.time
@@ -570,10 +570,10 @@ function pause(){
  const asked=g.clan.asks()[0],clan=btn(g.clan.clan?'Clan  ·  '+escaped(g.clan.clan.name):'Clan','clan')
  const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
- ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')+btn('Map, quests & gear','ledger')+soar.ending()}
+ ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')+two(btn('Map  ·  M','site-map'),btn('Journal  ·  '+ledger.lastPage,'ledger'))+soar.ending()}
  ${fly?soar.choices():(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
  ${(sea||fly?two(clan,btn('Settings','settings')):two(btn('How you look','mirror'),clan)+two(btn('Settings','settings'),btn('Controls & guide','guide')))+(sea||fly?two(btn('Controls & guide','guide'),btn('Title screen','exit')):btn('Title screen','exit'))}
- <div class="hint">${sea&&g.players.length<2?'You are alone on the lake, so it waits here. If a friend joins, the crew drops anchor and it comes to life.':g.players.length>1?'The lake waits once everybody has a page open.':'The lake waits while you read.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
+ <div class="hint">${sea&&g.players.length<2?'Game paused. If someone joins, your crew drops anchor and play resumes.':g.players.length>1?'The game pauses when everyone has a page open.':'Game paused.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
  $('dialog').firstChild.classList.add('start')
 }
 // The same pages for somebody with a controller in their hands.
@@ -588,7 +588,10 @@ const thumbs=[
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. A warrant follows you across the lake.'],
- ['Combat','Hold LB for the quick arms wheel to switch weapons, arrows and throws. With a sword, hold LT to guard and strike with RT. Tap B to dodge, hold to crouch, hold longer to lie down, tap again to stand. Press RS for a heavy attack, a bayonet thrust, or to switch bow arrows; with bare hands or a tool it raises the spyglass. Turn as you strike to choose a side. Raise LT early in a swing to feint. Strike while guarding to shove, or just after a parry to riposte. With a gun, hold LT to aim down the sights or scope and pull RT to fire. Press X to reload when nothing is in front of you; guns also reload when empty, and you can fire a lever rifle while loading. With a bow or throwing weapon, hold LT to aim and pull RT to loose or throw.']]
+ ['Combat','Hold LB to switch weapons, arrows and throws. Tap B to dodge. Hold B to crouch or keep holding to lie down. Tap B again to stand.'],
+ ['Sword','Hold LT to guard and press RT to strike. Turn as you strike to choose a side. Raise your guard early in a swing to feint. Strike while guarding to shove, or just after a parry to riposte.'],
+ ['Weapons','Hold LT to aim. Press RT to shoot or throw. Press X to reload when nothing is in front of you. Guns reload when empty. You can fire a lever rifle while loading.'],
+ ['Right stick','Press the right stick for a heavy attack or bayonet thrust. With a bow, it switches arrows. With bare hands or a tool, it raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake. Shift Enter while flying'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
@@ -613,11 +616,11 @@ function guide(which){
  if(menuPage!=='guide'&&menuPage!=='bind')guideFrom=menuPage
  menuPage='guide'
  if(lessons[which])lesson=which
- const {keys:list,text}=lessons[lesson],pages=pad.on?thumbs.filter(([k])=>(text.some(([n])=>n===k)&&!(lesson==='Building'&&k==='On foot'))||lesson==='Building'&&k==='Build on foot'||lesson==='Water'&&['Water','Sailing','Fishing'].includes(k)):text
- modal('Controls & guide',`<div class="tabs">${Object.keys(lessons).map(k=>btn(k,'guide-'+k,k===lesson?'active':'')).join('')}${btn('Controller','bind','')}</div>
+ const {keys:list,text}=lessons[lesson],pages=pad.on?thumbs.filter(([k])=>(text.some(([n])=>n===k)&&!(lesson==='Building'&&k==='On foot'))||lesson==='Building'&&k==='Build on foot'||lesson==='Water'&&['Water','Sailing','Fishing'].includes(k)||lesson==='Fighting'&&['Sword','Right stick'].includes(k)):text
+ modal('Controls & guide',`<div class="tabs guide-tabs">${Object.keys(lessons).map(k=>btn(k,'guide-'+k,k===lesson?'active':'')).join('')}${btn('Controller','bind','')}</div>
  ${pad.on?'':'<div class="keylist">'+list.map(([k,t])=>'<div>'+k.split(' ').map(q=>['–','click'].includes(q)?q:'<kbd>'+q+'</kbd>').join(' ')+'<span>'+t+'</span></div>').join('')+'</div>'}
  ${pages.map(([k,t])=>`<h3>${k}</h3><p class="desc">${t}</p>`).join('')}
- <hr>${btn('Back','back','action')+btn('About the lake','sources')}`,pad.on?'Kingswake':'Alt + Enter fullscreen   ·   F2 clean view   ·   F3 frame timing',true)
+ <hr><div class="pair">${btn('Back','back','action')+btn('About the lake','sources')}</div>`,pad.on?'Kingswake':'Alt + Enter fullscreen   ·   F2 clean view   ·   F3 frame timing',true)
 }
 function options(){
  menuPage='settings'
@@ -1363,8 +1366,8 @@ function preloadDeferred(){
  if(g.p?.god||g.p?.preview)soar.fetch().catch(()=>{})
  if(g.w?.province?.builds?.some(b=>b.furniture?.length))g.workshop.fetch().catch(()=>{})
  // The workshop and card table contribute prompts while walking.
- // Book, fishing, mirror and flight already wait for their first open.
- const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch]
+ // Start the pack before the first item is needed, outside the landing frame.
+ const steps=[g.inventory.fetch,()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch,g.mirror.fetch]
  const next=i=>{
   if(i>=steps.length)return
   const run=()=>{Promise.resolve().then(steps[i]).catch(()=>{}).finally(()=>setTimeout(()=>next(i+1),600))}
@@ -1513,7 +1516,8 @@ function tick(dt){
  }
 }
 function paintWorld(dt){
- if(!veiled&&(g.navPaused||g.mode==='dialog'&&menuPage==='lakebook'))return
+ // The workshop has its own preview. Keep the blurred scene behind it still.
+ if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&(menuPage==='lakebook'||menuPage==='pack')))return
  const late=view.renderer?.late
  if(late)late.on=true
  try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}

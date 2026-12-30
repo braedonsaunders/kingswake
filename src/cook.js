@@ -1,7 +1,7 @@
 import {cookFire,cookPantry} from '../shared/cookFire.js'
 import {benefits,dishes,browned,roastTime,cookable} from '../shared/meals.js'
 import {cargoNames} from '../shared/goods.js'
-import {pad,buttonNames,stickName} from './pad.js'
+import {pad,buttonNames,stickName,cap} from './pad.js'
 import {pan} from './meals.js'
 import {guardNames} from '../shared/medicine.js'
 import './cook.css'
@@ -131,8 +131,9 @@ export function cook(g,send,{modal,dialog,resume,page}={}){
   if(!list.length)return
   near=g.clock;spot={fire,list,goods,chests,fromChest}
   const best=list[0],d=dishes[best]
-  const keyName=pad.on?stickName(buttonNames[pad.map.interact]):'E'
-  const altBtn=pad.on?stickName(buttonNames[pad.map.guard]):'right-click'
+  // Plain "Hold X" is read as the keyboard attack key and relabelled RT.
+  const keyName=pad.on?cap(buttonNames[pad.map.interact]):'E'
+  const altBtn=pad.on?cap(buttonNames[pad.map.guard]):'right-click'
   const more=list.length>1?' · Hold '+keyName+' or '+altBtn+' to choose':fire.kind==='pot'?' · Hold '+keyName+' or '+altBtn+' for choices':''
   add(2.45,fire,{ahead:true,cook:true,text:'Cook '+d.name+more,go:()=>start(best),choose:openChoice})
  }
