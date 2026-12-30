@@ -56,7 +56,7 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
   }
   for(const m of s.marks){
    gives(m,s.id+'.'+m.id)
-   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl','hear','opens','lost','force'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
+   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl','hear','opens','lost','force','doing'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
    for(const [id,n] of Object.entries(m.talk?.nodes||{})){
     const at=s.id+'.'+m.id+'/'+id
     assert.ok(n.text,at)

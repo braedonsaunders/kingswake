@@ -2137,35 +2137,35 @@ export default [
    {id:'sparedcomb',x:0,z:0,y:.6,label:'Lift the untouched lower frame',text:'Still sealed in golden wax and sticky as summer: two pounds of wild clover sweetness, a clean smokers’ tin of pine gum, and a jar of honeyed tonic.',give:{sugar:2,gum:2,tonic:1}}
   ]
  },
- {id:'maple-spile-grove',size:'stop',kind:'Forgotten sugarbush',on:'bush',name:'Maple-Spile Grove',x:-5910,z:4900,yaw:0,r:15,
-  text:'A stand of old rock maples still wearing tilted birch-bark sap buckets months past thaw, with a cast boiling kettle half buried in fern.',
+ {id:'maple-spile-grove',size:'stop',kind:'Forgotten sugarbush',on:'bush',name:'Maple-Spile Grove',x:-6300,z:12200,yaw:0,r:15,
+  text:'A southwest ridge of rock maples still wearing tilted birch-bark sap buckets months past thaw, with a cast boiling kettle half buried in bracken far from any road.',
   props:[
    {type:'kettle',x:0,z:0,a:.2},{type:'barrels',x:-2,z:1,a:.5},{type:'woodpile',x:3,z:-1,a:-.1},{type:'stump',x:2,z:2,a:0}
   ],
   paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'brassspile',x:-2,z:1,y:.7,label:'Search the upturned sap cask',text:'Dry under the stave bottom sit three cakes of dark maple sugar, a bright brass spile worth a dollar at any hardware counter, and a folded cedar tapping mallet.',give:{maple:3,gold:2,tools:1}}
+   {id:'brassspile',x:-2,z:1,y:.7,label:'Search the upturned sap cask',text:'Dry under the stave bottom sit three cakes of dark maple sugar, a bright brass spile left by a bush sugarer, and a folded cedar tapping mallet.',give:{maple:3,gold:2,tools:1}}
   ]
  },
- {id:'birch-hearth-ring',size:'stop',kind:'Collier’s hearth ring',on:'bush',name:'Charcoal-Pit Ring',x:3280,z:7520,yaw:0,r:15,
-  text:'A wide black circle of packed turf and birch-ash where a bush collier slow-burned forty cords of maple for the lake smithies.',
+ {id:'birch-hearth-ring',size:'stop',kind:'Collier’s hearth ring',on:'bush',name:'Charcoal-Pit Ring',x:7200,z:12200,yaw:0,r:15,
+  text:'A wide black circle of packed turf and birch-ash on the southeast upland where a bush collier slow-burned forty cords of hardwood miles off the timber tracks.',
   props:[
    {type:'fire',x:0,z:0,a:0},{type:'woodpile',x:-3,z:-2,a:.4},{type:'barrels',x:3,z:1,a:-.3},{type:'stones',x:-2,z:2,a:.1}
   ],
   paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'colliercache',x:3,z:1,y:.7,label:'Open the collier’s ash-proof barrel',text:'Packed tight with high-grade smithing charcoal, a dry flint-and-steel pouch, and two stout iron wedges left beside the raking pole.',give:{charcoal:4,wedge:2}}
+   {id:'colliercache',x:3,z:1,y:.7,label:'Open the collier’s ash-proof barrel',text:'Packed tight with hard smithing charcoal, a dry flint-and-steel pouch, and two stout iron wedges left beside the raking pole.',give:{charcoal:4,wedge:2}}
   ]
  },
- {id:'surveyors-stone-pile',size:'stop',kind:'Granite survey cairn',on:'bush',name:'Surveyor’s Stone Pile',x:-600,z:12960,yaw:0,r:15,
-  text:'A crisp four-sided pyramid of split granite stacked beneath a stripped birch tripod where a township meridian meets a concession line.',
+ {id:'surveyors-stone-pile',size:'stop',kind:'Granite survey cairn',on:'bush',name:'Surveyor’s Stone Pile',x:-10900,z:8200,yaw:0,r:15,
+  text:'A crisp four-sided pyramid of split granite stacked beneath a stripped birch tripod in the deep southwest bush where a meridian line ended in spruce.',
   props:[
    {type:'stones',x:0,z:0,a:0},{type:'telescope',x:2,z:1,a:-.5},{type:'stump',x:-3,z:-1,a:0},
    {type:'sign',x:0,z:3,a:0,text:'CONCESSION IV\nDO NOT MOVE ROCKS'}
   ],
   paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'plumbtin',x:0,z:0,y:.7,label:'Unscrew the brass tube at the cairn’s foot',text:'Contains a stamped copper township washer, a stick of red survey chalk, and five silver coins sealed inside for the next chainman who checks the post.',give:{gold:5,ink:1,peg:2}}
+   {id:'plumbtin',x:0,z:0,y:.7,label:'Unscrew the brass tube at the cairn’s foot',text:'Contains a stamped copper township washer, a stick of red survey chalk, and five silver coins sealed inside for the next chainman who checks the blazed line.',give:{gold:5,ink:1,peg:2}}
   ]
  },
  {id:'abandoned-sleigh-runners',size:'stop',kind:'Stranded logging sleigh',on:'bush',name:'Abandoned Sleigh Runners',x:-400,z:-14620,yaw:0,r:15,
@@ -2178,24 +2178,24 @@ export default [
    {id:'sleighbox',x:1,z:2,y:.6,label:'Lift the lid of the teamster’s chest',text:'Still dry inside the sleigh box: a heavy iron chain bar, a bottle of pine-tar hoof dressing, and a roll of oiled woollen cloth.',give:{bar:1,dressing:2,cloth:1}}
   ]
  },
- {id:'wolfer-deadfall-row',size:'stop',kind:'Sprung deadfalls',on:'bush',name:'Wolfer’s Deadfall Row',x:-10400,z:4200,yaw:0,r:15,
-  text:'Three heavy log deadfalls lined along a deer runway, every single trigger neatly sprung with a dry white-pine cone by someone who plainly preferred the wolves.',
+ {id:'wolfer-deadfall-row',size:'stop',kind:'Sprung deadfalls',on:'bush',name:'Wolfer’s Deadfall Row',x:-8100,z:14900,yaw:0,r:15,
+  text:'Three heavy log deadfalls set along a far southwest deer runway, every single trigger neatly sprung with a dry white-pine cone by someone who plainly preferred the wolves.',
   props:[
    {type:'trap',x:0,z:0,a:.2},{type:'trap',x:3,z:-1,a:-.4},{type:'woodpile',x:-3,z:1,a:.5},{type:'stump',x:-1,z:-2,a:0}
   ],
   paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'trapperpack',x:-1,z:-2,y:.7,label:'Check the canvas bag hung out of reach',text:'Left behind when the wolfer gave up in disgust: two unused steel snares, a cured pelt, and a note pinned to a cone reading "Try farming."',give:{snare:2,pelt:1,gold:2}}
+   {id:'trapperpack',x:-1,z:-2,y:.7,label:'Check the canvas bag hung out of reach',text:'Left behind when the wolfer packed out for good: two unused steel snares, a cured pelt, and a note pinned to a cone reading "Try farming."',give:{snare:2,pelt:1,gold:2}}
   ]
  },
- {id:'piano-in-the-alders',size:'stop',kind:'Stranded parlour piano',on:'bush',name:'Piano in the Alders',x:920,z:14000,yaw:0,r:15,
-  text:'A walnut upright piano standing squarely on cedar skids in the middle of an alder swamp, abandoned when an early thaw took out a winter sleigh road. Middle C and G still ring clear.',
+ {id:'piano-in-the-alders',size:'stop',kind:'Stranded parlour piano',on:'bush',name:'Piano in the Alders',x:5400,z:14000,yaw:0,r:15,
+  text:'A walnut upright piano standing squarely on cedar skids in an eastern alder swale, abandoned when an early thaw broke up a winter tote road. Middle C and G still ring clear.',
   props:[
    {type:'piano',x:0,z:0,a:.3},{type:'bench',x:0,z:2,a:.3},{type:'crates',x:-3,z:-1,a:-.2},{type:'lantern',x:2,z:0,a:0}
   ],
   paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'pianobench',x:0,z:2,y:.6,label:'Lift the hinged piano stool',text:'Dry under a sheet of green baize are a set of Scots reels, a tuning wrench, a bottle of cordial for the parlour, and six silver coins tucked inside a hymnal.',give:{gold:6,cordial:1,tools:1}}
+   {id:'pianobench',x:0,z:2,y:.6,label:'Lift the hinged piano stool',text:'Dry under a sheet of green baize sit a book of Scots reels, a tuning wrench, a small bottle of cordial, and six silver coins tucked inside a hymnal.',give:{gold:6,cordial:1,tools:1}}
   ]
  },
  {id:'kettle-on-a-tripod',size:'stop',kind:'Walnut-dye kettle',on:'bush',name:'Kettle on a Tripod',x:-10540,z:-12940,yaw:0,r:15,
@@ -2208,56 +2208,56 @@ export default [
    {id:'dyebundle',x:3,z:1,y:.7,label:'Check the dry cloth cask',text:'Inside are two bolts of homespun dyed clean walnut brown, a pinch of yarrow for fixing colour, and a stoneware vial of dark ink.',give:{cloth:2,yarrow:2,ink:1}}
   ]
  },
- {id:'split-cedar-maze',size:'stop',kind:'Enclosed boulder',on:'bush',name:'Split-Cedar Maze',x:-5880,z:12240,yaw:0,r:15,
-  text:'An absurdly neat snake-rail cedar fence laid twelve panels around in a tight spiral, enclosing nothing whatsoever except one stubborn pink granite boulder.',
+ {id:'split-cedar-maze',size:'stop',kind:'Enclosed boulder',on:'bush',name:'Split-Cedar Maze',x:0,z:11300,yaw:0,r:15,
+  text:'An absurdly neat snake-rail cedar fence laid twelve panels around in a tight spiral on a south pine flat, enclosing nothing whatsoever except one stubborn pink granite boulder.',
   props:[
    {type:'stones',x:0,z:0,a:0},{type:'fence',x:0,z:3,a:0},{type:'fence',x:3,z:0,a:1.57},{type:'fence',x:-3,z:0,a:1.57},
    {type:'sign',x:2,z:3,a:-.2,text:'IF IT WON’T LEAVE\nFENCE IT IN'}
   ],
   paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'rockprize',x:0,z:0,y:.8,label:'Check the tin wired to the boulder’s crown',text:'A dry biscuit tin holds a folded poem cursing Ontario glacial stone, four silver coins, and a fine soapstone carving of a very small cow.',give:{gold:4,soapstone:1}}
+   {id:'rockprize',x:0,z:0,y:.8,label:'Check the tin wired to the boulder’s crown',text:'A dry biscuit tin holds a folded poem cursing Ontario glacial stone, four silver coins, and a small soapstone carving of a cow.',give:{gold:4,soapstone:1}}
   ]
  },
- {id:'tamarack-whistle-bench',size:'stop',kind:'Echo bench',on:'bush',name:'Tamarack Whistle Bench',x:5200,z:7520,yaw:0,r:15,
-  text:'A hand-adzed tamarack bench set squarely toward a sheer rock bluff across the ravine, with a big wooden foghorn chained to the armrest.',
+ {id:'tamarack-whistle-bench',size:'stop',kind:'Echo bench',on:'bush',name:'Tamarack Whistle Bench',x:3600,z:13100,yaw:0,r:15,
+  text:'A hand-adzed tamarack bench set on a south-central ridge above a quiet timber draw, with a big wooden horn chained to the armrest.',
   props:[
    {type:'bench',x:0,z:0,a:0},{type:'stump',x:-2,z:1,a:0},{type:'sign',x:2,z:1,a:-.2,text:'BLOW ONCE · WAIT 3 SEC\nHEAR YOURSELF BACK'},
    {type:'lantern',x:-2,z:-1,a:0}
   ],
   paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'hornbox',x:-2,z:1,y:.7,label:'Open the weatherbox beneath the bench',text:'A notebook tallies echo times in rain, frost, and fog, alongside a spruce-beer bottle, a hand-carved whistle, and two coins for maintenance.',give:{gold:2,sprucebeer:1,gum:1}}
+   {id:'hornbox',x:-2,z:1,y:.7,label:'Open the weatherbox beneath the bench',text:'A notebook tallies echo times in rain, frost, and fog, alongside a spruce-beer bottle, a hand-carved whistle, and two coins for upkeep.',give:{gold:2,sprucebeer:1,gum:1}}
   ]
  },
 
  // 11 Other Shore & Island Stops
- {id:'sandy-drift-arch',size:'stop',kind:'Driftwood beach arch',on:'island',name:'Sandy Drift Arch',x:1030,z:450,yaw:3.14,r:15,
-  text:'Two bleached red-pine root knees arched clean over the white sand of Sandy Island’s north beach, stacked high with lake cobbles by passing crews.',
+ {id:'sandy-drift-arch',size:'stop',kind:'Pine-root arch',on:'bush',name:'Sandy Drift Arch',x:3450,z:9000,yaw:2.618,r:15,
+  text:'Two bleached red-pine root knees propped into a clean arch across a dry sandy knoll in the south bush, stacked around the base with smooth river cobbles by passing cruisers.',
   props:[
    {type:'woodpile',x:0,z:0,a:.4},{type:'stones',x:-2,z:1,a:.2},{type:'fire',x:2,z:2,a:0},{type:'bench',x:-3,z:-1,a:.5}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'berrytin',x:-2,z:1,y:.6,label:'Lift the blue enamel tin in the root hollow',text:'Packed dry out of the spray: a pail of sweet island blueberries, two bannocks wrapped in wax paper, and a polished garnet pebble.',give:{berries:3,bannock:2,garnet:1}}
+   {id:'berrytin',x:-2,z:1,y:.6,label:'Lift the blue enamel tin in the root hollow',text:'Packed dry under the curved roots: a pail of sweet ridge blueberries, two bannocks wrapped in wax paper, and a polished garnet pebble.',give:{berries:3,bannock:2,garnet:1}}
   ]
  },
- {id:'ice-saw-trestle',size:'stop',kind:'Ice-cutting trestle',on:'island',name:'Ice-Saw Trestle',x:4150,z:1160,yaw:2.88,r:15,
-  text:'A heavy timber sawhorse bolted to Sandy Island’s east spit, racked with a six-foot toothed steel ice-saw and a pair of forged lifting tongs.',
+ {id:'ice-saw-trestle',size:'stop',kind:'Winter saw trestle',on:'bush',name:'Ice-Saw Trestle',x:5700,z:9000,yaw:0.524,r:15,
+  text:'A heavy timber sawhorse bolted onto a flat granite shelf in the south pine country, racked with a six-foot toothed steel ice-saw hauled up from the winter ponds.',
   props:[
    {type:'sawhorse',x:0,z:0,a:0},{type:'crates',x:-2,z:-1,a:.3},{type:'barrels',x:3,z:1,a:-.2},{type:'woodpile',x:2,z:-2,a:.5}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'icegear',x:-2,z:-1,y:.7,label:'Open the winter ice-crew locker',text:'Wrapped in greased flannel against rust are a sharp iron bar, two wooden wedges, and a tin of stout winter salve for cracked hands.',give:{bar:1,wedge:2,salve:1}}
+   {id:'icegear',x:-2,z:-1,y:.7,label:'Open the winter crew locker',text:'Wrapped in greased flannel against rust sit a sharp iron bar, two wooden wedges, and a tin of stout winter salve for cracked hands.',give:{bar:1,wedge:2,salve:1}}
   ]
  },
- {id:'iron-cairn-vane',size:'stop',kind:'Sheet-iron wind vane',on:'island',name:'Iron Cairn Vane',x:1690,z:-2570,yaw:4.71,r:15,
-  text:'A rusted sheet-iron pike cut as a weathervane and bolted into Iron Island’s southwest granite, spinning with a high shriek whenever the lake turns choppy.',
+ {id:'iron-cairn-vane',size:'stop',kind:'Sheet-iron wind vane',on:'bush',name:'Iron Cairn Vane',x:300,z:9000,yaw:0,r:15,
+  text:'A rusted sheet-iron pike cut as a weathervane and bolted into a bare crown of south-country granite, spinning with a high shriek whenever a west breeze crosses the ridge.',
   props:[
    {type:'flag',x:0,z:0,a:0},{type:'stones',x:0,z:1,a:.3},{type:'bench',x:-3,z:0,a:.4},{type:'lantern',x:2,z:-1,a:0}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
    {id:'vanetin',x:0,z:1,y:.7,label:'Reach into the stone collar under the vane',text:'A grease-proof tobacco tin holds two lumps of native iron ore, a brass fishhook kit, and a slip reading "Grease the spindle if you value your ears."',give:{ore:2,grease:1,gold:2}}
   ]
@@ -2292,54 +2292,54 @@ export default [
    {id:'capstantin',x:2,z:2,y:.7,label:'Check the river-driver’s grease cask',text:'Wedged above the tar bucket are a heavy iron peavey spike, four cedar pegs, and a dry tin of pemmican left for the rear-guard sweep boat.',give:{spikes:2,peg:4,pemmican:1}}
   ]
  },
- {id:'lonely-bay-boathook',size:'stop',kind:'Cleft pike-pole',on:'shore',name:'Lonely Bay Boathook',x:-4300,z:8850,yaw:1.05,r:15,
-  text:'A twelve-foot ash pike-pole jammed upright in a narrow cleft of south-bay granite like a mast, its iron hook hung with a tarnished brass ship’s ring.',
+ {id:'lonely-bay-boathook',size:'stop',kind:'Cleft pike-pole',on:'bush',name:'Lonely Bay Boathook',x:-10050,z:9350,yaw:0,r:15,
+  text:'A twelve-foot ash pike-pole jammed upright in a narrow cleft of upland granite like a mast, left far south of the lake with a tarnished brass ring still hung on its iron hook.',
   props:[
    {type:'stones',x:0,z:0,a:.2},{type:'flag',x:0,z:-1,a:0},{type:'fire',x:2,z:2,a:0},{type:'woodpile',x:-3,z:1,a:.6}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'cleftpouch',x:0,z:0,y:.8,label:'Pull the oiled pouch out of the rock cleft',text:'A waterlogged pilot’s logbook is mostly pulp, but its brass clasp, three silver coins, and a dry bottle of juniper tonic survived intact.',give:{gold:3,tonic:1,juniper:2}}
+   {id:'cleftpouch',x:0,z:0,y:.8,label:'Pull the oiled pouch out of the rock cleft',text:'A weathered logbook is mostly pulp, but its brass clasp, three silver coins, and a dry bottle of juniper tonic survived intact.',give:{gold:3,tonic:1,juniper:2}}
   ]
  },
- {id:'channel-skiff-ribs',size:'stop',kind:'Unfinished skiff ribs',on:'island',name:'Channel Skiff Ribs',x:2280,z:4440,yaw:3.4,r:15,
-  text:'Fourteen steam-bent white-oak skiff ribs laid out in exact order on a sun-warmed granite shelf, weighted down with beach stones waiting for a builder who never returned.',
+ {id:'channel-skiff-ribs',size:'stop',kind:'Bush skiff ribs',on:'bush',name:'Channel Skiff Ribs',x:-1500,z:9000,yaw:0,r:15,
+  text:'Fourteen steam-bent white-oak skiff ribs laid out in exact order on a sun-warmed granite shelf deep in the south bush, built over a winter for a haul to the French River that never happened.',
   props:[
    {type:'rowboat',x:0,z:0,a:.4},{type:'sawhorse',x:-3,z:-1,a:.2},{type:'woodpile',x:3,z:-1,a:-.3},{type:'crates',x:2,z:2,a:.1}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
    {id:'boatbuilderbox',x:2,z:2,y:.7,label:'Open the shipwright’s tool box',text:'Dry oak trunnels, a sharp block plane, two tins of boat pitch, and a pencil drawing of a sixteen-foot Nipissing skiff.',give:{peg:5,gum:2,tools:1}}
   ]
  },
- {id:'granite-bake-oven',size:'stop',kind:'Island bake oven',on:'island',name:'Granite Bake Oven',x:-1640,z:7280,yaw:3.14,r:15,
-  text:'A low domed clay-and-granite bread oven built by summer pound-net crews on a flat channel island, its iron door propped ajar with a cedar billet.',
+ {id:'granite-bake-oven',size:'stop',kind:'Shanty bake oven',on:'bush',name:'Granite Bake Oven',x:-5950,z:8550,yaw:0,r:15,
+  text:'A low domed clay-and-granite bread oven built by winter timber shanty crews on a dry south granite ridge, its iron door propped ajar with a cedar billet.',
   props:[
    {type:'stones',x:0,z:0,a:0},{type:'fire',x:0,z:2,a:0},{type:'woodpile',x:-3,z:0,a:.3},{type:'table',x:3,z:1,a:-.2}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
    {id:'ovencrock',x:3,z:1,y:.8,label:'Check the stoneware crock under the table',text:'Sealed tight with beeswax: a sack of clean grain, two dry oatcakes, a chunk of maple sugar, and a cast-iron bread peel.',give:{grain:2,oatcakes:2,maple:1}}
   ]
  },
- {id:'whitefish-salt-barrel',size:'stop',kind:'Stencilled salt barrel',on:'shore',name:'Whitefish Salt Barrel',x:6840,z:3800,yaw:0.26,r:15,
-  text:'A cedar fish cask wedged firmly between two shore boulders above the wave line, stencilled in faded lampblack: "FIRST CATCH OF ’89. NOT FOR THE INSPECTOR."',
+ {id:'whitefish-salt-barrel',size:'stop',kind:'Stencilled bush barrel',on:'bush',name:'Whitefish Salt Barrel',x:-2860,z:9850,yaw:0,r:15,
+  text:'A cedar fish cask wedged firmly between two mossy boulders deep in the south bush, stencilled in faded lampblack: "FIRST CATCH OF ’89. NOT FOR THE INSPECTOR."',
   props:[
    {type:'barrels',x:0,z:0,a:.2},{type:'stones',x:-2,z:0,a:.4},{type:'stones',x:2,z:-1,a:-.3},{type:'crates',x:1,z:2,a:.1}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
    {id:'falsehead',x:0,z:0,y:.8,label:'Tap out the barrel’s false head',text:'No fish left after all these seasons, only a stoneware bottle of contraband spirits, two tins of spiced fish chowder, and five silver dollars.',give:{spirit:1,chowder:2,gold:5}}
   ]
  },
- {id:'lantern-perch-point',size:'stop',kind:'Channel beacon pole',on:'island',name:'Lantern-Perch Point',x:220,z:7040,yaw:3.67,r:15,
-  text:'A tall peeled spruce spar guyed to three iron eye-bolts on a dark channel rock, rigged with a creaking pulley rope and an iron storm-lantern basket.',
+ {id:'lantern-perch-point',size:'stop',kind:'Ridge beacon pole',on:'bush',name:'Lantern-Perch Point',x:7050,z:9700,yaw:2.094,r:15,
+  text:'A tall peeled spruce spar guyed to three iron eye-bolts on a dark highland rock, rigged with a creaking pulley rope and an iron storm-lantern basket above the south pines.',
   props:[
    {type:'lantern',x:0,z:0,a:0},{type:'flag',x:0,z:-1,a:0},{type:'crates',x:2,z:1,a:.3},{type:'woodpile',x:-2,z:1,a:-.2}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,-4,0,6,.9]],
   finds:[
-   {id:'pulleybox',x:2,z:1,y:.7,label:'Unlock the tender’s oil chest',text:'Stocked for a week of autumn fog: two full cans of lamp oil, a spare hurricane wick, a bottle of warming nightdrops, and three coins left by passing tug skippers.',give:{oil:2,nightdrops:1,gold:3}}
+   {id:'pulleybox',x:2,z:1,y:.7,label:'Unlock the tender’s oil chest',text:'Stocked for a week of autumn fog: two full cans of lamp oil, a spare hurricane wick, a bottle of warming nightdrops, and three coins left by passing cruisers.',give:{oil:2,nightdrops:1,gold:3}}
   ]
  }
 ]
