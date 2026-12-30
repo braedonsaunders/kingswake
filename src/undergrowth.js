@@ -64,9 +64,11 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   // Cut short, and gone over by the gleaners.
   return !bush&&pick<.8&&say(wheat,.13+.08*scale,.34+.2*scale,1.02+.25*patch)
  }
+ let w
  // Distinct bush stand undergrowth so you read where you are at a glance.
  if(kind===0||kind===2||kind===6||kind===7||kind===8){
-  const w=c.forest(x,z),st=standAt(c,x,z,y,{kind,w,near:nearWater})
+  w=c.forest(x,z)
+  const st=standAt(c,x,z,y,{kind,w,near:nearWater})
   if(st.strength>.38){
    const k=st.kind,s=st.strength,l=.64+.36*patch
    if(k==='burn'){
@@ -82,17 +84,24 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
     if(pick<.68)return say(bracken,.48+.36*scale,.72+.38*scale,.76+.25*patch)
     return say(bent,.26+.28*scale,.75+.35*scale,.72+.25*patch)
    }
-   if(k==='sugar_bush'){
-    // Clean open maple floor: leaf-carpeted with only sparse woodland ferns.
-    if(bush)return pick<.08&&say(ferns,.68+.3*scale,1.05+.4*scale,.82+.25*patch)
-    if(pick>.24*(1-.55*s)+.09)return false
-    return pick<.72?say(ferns,.34+.28*scale,.62+.34*scale,.82+.28*patch):say(brown,.32+.24*scale,.56+.32*scale,.78+.22*patch)
-   }
-   if(k==='hemlock_dark'){
-    // Hushed deep evergreen gloom: bare dark needle duff and rare shade ferns.
-    if(bush)return pick<.09&&(pick<.04?say(spruce,.9+1.4*scale,.85+1.2*scale,.52):say(ferns,.62+.32*scale,.95+.4*scale,.56+.24*patch))
-    if(pick>.18*(1-.5*s)+.06)return false
-    return say(ferns,.3+.26*scale,.58+.32*scale,.55+.26*patch)
+   if(k==='sugar_bush'||k==='hemlock_dark'){
+    // A gap in the roof gives a whole bank of fronds a start. Between
+    // those banks leave room to see last year's leaves and the roots.
+    const dark=k==='hemlock_dark',sun=ease(.62*patch+.38*tint-.24*w.shut,.2,.59)
+    const colony=ease(.54*patch+.46*damp,.34,.7)
+    const cover=(.035+.21*colony+.27*sun*colony)*(1.18-.32*s)*(dark?.55:1)
+    const chance=bush?cover*.32:cover
+    if(pick>=chance)return false
+    // Pick within the surviving fraction, so a sparse stand still has
+    // several species. Fronds spread further on damp ground.
+    const v=pick/chance,h=(bush?1.47:1)*(.16+.39*scale*scale+.14*colony)
+    const wide=(bush?1.28:1)*(.36+.52*scale+.24*damp)
+    const light=(dark?.56:.7)+.24*sun+.16*scale
+    if(bush&&dark&&v<.32)return say(spruce,.74+1.25*scale,.67+1.06*scale,light)
+    if(v<.12+.14*sun)return say(fescue,h*.71,wide,light)
+    if(v<.39)return say(damp<.52?brown:bracken,h*1.12,wide*1.08,light*.94)
+    if(v>.9&&sun>.5)return say(tint>.58?aster:honeysuckle,h*1.25,wide*.82,light)
+    return say(damp>.64&&v>.76?sedge:ferns,h,wide,light)
    }
    if(k==='cedar_swamp'){
     // Lush cool swamp ferns, sedge tussocks and dogwood under cedar boughs.
@@ -148,8 +157,10 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
      if(pick>.38)return false
      return pick<.22?say(ferns,.78+.38*scale,1.15+.45*scale,.72+.28*patch):say(bracken,.7+.32*scale,1.02+.4*scale,.72+.26*patch)
     }
-    if(pick>.54)return false
-    return pick<.56?say(ferns,.46+.36*scale,.76+.4*scale,.68+.3*patch):pick<.8?say(bracken,.44+.3*scale,.68+.36*scale,.68+.26*patch):say(blueberry,.28+.2*scale,.54+.3*scale,.76)
+    const cover=.16+.61*ease(.62*patch+.38*damp,.25,.73)
+    if(pick>=cover)return false
+    const v=pick/cover
+    return v<.56?say(ferns,.26+.55*scale,.58+.56*scale,.68+.3*patch):v<.83?say(bracken,.28+.46*scale,.61+.42*scale,.68+.26*patch):say(blueberry,.21+.24*scale,.5+.36*scale,.76)
    }
   }
  }
@@ -198,11 +209,13 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  }
  // The woods. Grass gives way to ferns and seedlings under a closed roof;
  // pines have blueberries at their feet, and maples keep a bare brown floor.
- const w=c.forest(x,z),leaf=w.leaf/(w.leaf+w.pine+w.jack+w.spruce+w.fir+w.cedar+w.larch+.05),shut=w.shut,open=1-ease(shut,.45,.95),pines=w.pine+w.jack
- const density=.68*patch+.32*damp
+ w??=c.forest(x,z)
+ const leaf=w.leaf/(w.leaf+w.pine+w.jack+w.spruce+w.fir+w.cedar+w.larch+.05),shut=w.shut,open=1-ease(shut,.45,.95),pines=w.pine+w.jack
+ const shade=(w.spruce+w.fir+w.cedar)*shut
+ const density=.68*patch+.32*damp+.1*(open-.5)-.26*shade
  if(bush){
   const growth=field(x*.063-11,z*.071)
-  if(pick>.1+ease(growth,.3,.9)*(.34+.3*open))return false
+  if(pick>.07+ease(growth,.3,.9)*(.34+.34*open-.18*shade))return false
   const light=.5+.38*growth
   if(pick<.03+.09*(1-leaf))return w.spruce+w.fir+w.cedar>pines*(.4+tint)?say(spruce,1.1+2*scale,(1.1+2*scale)*.92,light):say(pine,.8+.9*scale,(.8+.9*scale)*.95,light)
   if(damp>.62)return pick<.3?say(ferns,.8+.4*scale,1.2+.6*scale,light*1.15):say(bracken,.7+.35*scale,1.1+.5*scale,light*1.1)

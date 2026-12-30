@@ -63,3 +63,13 @@ The colour score is the mean Euclidean distance in OKLab multiplied by 100. The 
 | ship | 0.00000 | 0.00000 | 1.00000 |
 | stars | 0.00000 | 0.00000 | 1.00000 |
 | waves | 0.00000 | 0.00000 | 1.00000 |
+
+For the one-minute checks on foot, on horseback and in the air, use the optional horse route on the same road as the car. It leaves the eight standard trips unchanged.
+
+```sh
+NATIVE=1 CPU=1 QUALITY=high SECS=60 TRIPS=deep-forest,horse-road,fly-low OUT_JSON=output/pace.json ~/.scratch/kingswake-crew/browser node tools/frames.mjs
+```
+
+The file updates after each trip. Each entry in `slowFrames` pairs an interval over 25 ms with the callback that began it. Times are in milliseconds from the start of the trip. On WebGPU, `buildMs` measures node shader generation on the main thread, `pipelines` lists pipeline requests and `shMs` measures the CPU time spent submitting them. Compilation finishes asynchronously. The byte counts `texB` and `bufB` cover queue writes during the callback. A transfer or pipeline request on a slow frame does not establish its cause.
+
+The rendering times overlap. For example, `compose` includes `render.scene`, which includes scene preparation and nested stage draws. GPU samples come from `renderer.drainFrameTimes()` and can arrive several frames late. Use their distribution for the trip. A long interval with a short callback can include other browser work, GPU back pressure or scheduling delays.

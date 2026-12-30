@@ -1,4 +1,5 @@
-import {treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
+import {middleTrees} from './woodlandBoughs.js'
+import {distantDye,distantLeaf,treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -45,7 +46,7 @@ function material(map,distances,air,group,clock,patches){
    overhead.assign(vec4(vec2(sx.add(.5),y).add(vec2(clump.mod(2),clump.mul(.5).floor())).mul(.5),top,id))
    lightAxis.assign(vec2(sunDir.dot(right),sunDir.xz.dot(radial)))
   }else{
-   const inner=smoothstep(limits.x.sub(8),limits.x.sub(3),range.add(angle.mul(2).sin().mul(3)))
+   const inner=smoothstep(limits.x.sub(19),limits.x,range.add(angle.mul(2).sin().mul(3)))
    const outer=smoothstep(-16,0,range.sub(limits.y.mul(mix(.7,1,seed)))).oneMinus()
    life=inner.mul(outer,aloft.x.oneMinus(),surveyCut(stand.xz,survey,eye).mul(smoothstep(.02,.21,y)).oneMinus())
    leafUV.assign(single)
@@ -61,8 +62,7 @@ function material(map,distances,air,group,clock,patches){
   const light=fill(.79).add(sunlight.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
   const dye=treeDye(form,angle),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
   const face=mix(y,.76,top),species=id.mod(4),hard=species.equal(1).or(species.equal(2))
-  const autumn=mix(vec3(1),species.equal(1).select(vec3(4.3,1.15,.31),vec3(4.7,.47,.38)),frost.x)
-  const season=hard.select(autumn.mul(vec3(.24,.4,0).mul(frost.w).add(1)),vec3(.5,.17,.72).mul(frost.z).add(1))
+  const season=distantDye(species,hard,frost)
   pigment.assign(light.mul(.3183,portrait.w,base,mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face),season))
   coverage.assign(life.mul(hard.select(frost.y.mul(.98).oneMinus(),1)))
   return moving(clock.time,time=>{
@@ -89,10 +89,7 @@ function material(map,distances,air,group,clock,patches){
    texel=mix(scan,vec4(hue.mul(tone),crown.a),overhead.z)
   }
   texel.a.mul(lod.mul(.2).add(1)).lessThan(.42).or(stipple(seed).greaterThanEqual(coverage)).discard()
-  const c=texel.rgb.add(vec3(-.88,.63,0).mul(texel.r.sub(texel.g.mul(.69)).max(0)))
-  const light=c.dot(vec3(.38,.51,.11))
-  const leaf=mix(mix(c,vec3(.84,1.48,.36).mul(light),frost.w.mul(2.7).min(1)),
-   vec3(.64,1.08,.88).mul(light).add(smoothstep(.095,.32,light).mul(.24)),frost.z)
+  const leaf=distantLeaf(texel.rgb,frost)
   return haze(leaf.mul(pigment),positionWorld)
  })()
  m.kw={key:m.name,order:group?10:8,place,output}
@@ -174,8 +171,10 @@ function mark(n,values,props,offshore=false){
 export function horizon(chart,map,detail,quality,clock,patches){
  const low=quality==='low',high=quality==='high'
  const far=high?5600:low?4230:4930,mid=high?530:low?355:462
- const limits=new T.Vector3(detail,mid,far),aloft=new T.Vector3(0,mid,0)
+ const end=high?320:low?104:228
+ const limits=new T.Vector3(end,mid,far),aloft=new T.Vector3(0,mid,0)
  const masses=material(map,limits,aloft,true,clock,patches),singles=material(map,limits,aloft,false,clock,patches)
+ const boughs=middleTrees(clock,patches,detail,end,aloft,high?28:low?14:21)
  const cell=low?45:38
  const grid=28
  const islets=isletIndex(chart,cell*grid)
@@ -241,7 +240,9 @@ export function horizon(chart,map,detail,quality,clock,patches){
    if(i%2===0)yield
   }
   tile.nodes=nodes
-  return batch(tile,singles,values,props,bottom,top,11)
+  const mesh=batch(tile,singles,values,props,bottom,top,11)
+  if(mesh)mesh.boughs=boughs
+  return mesh
  }
  return {skyline,woodlot,aloft,mid,range:mid+14,far,midSpan:grid*spacing,farSpan:grid*cell}
 }

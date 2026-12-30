@@ -1,4 +1,4 @@
-import {If,attribute,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
+import {If,attribute,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformTexture,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
 import {sunDir} from './lightField.js'
 import {mottle,detail} from './livingWeave.js'
 import {face,facePlace} from './livingFace.js'
@@ -90,7 +90,11 @@ export function complexion(own,headData=null,row=null,maps=null){
   u[key]=v.isTexture?v:Array.isArray(v)?uniformArray(v):uniform(v).onObjectUpdate(()=>item.value)
  }
  if(maps){
-  u.face=maps[0];u.faceBump=maps[1]
+  // One node graph per culling mode. Changing the portrait page must
+  // only change a texture binding, even for someone newly in sight.
+  u.face=uniformTexture(maps[0]).onObjectUpdate(({object})=>object.portrait[0])
+  u.faceBump=uniformTexture(maps[1]).onObjectUpdate(({object})=>object.portrait[1])
+  u.hairMap=uniformTexture(u.hairMap).onObjectUpdate(({object})=>object.locks)
   const hair=row(30)
   u.vats={element:i=>i===4?hair:row(int(i).add(int(26)))}
   for(let i=0;i<wardrobe.length;i++)u[wardrobe[i]]=row(33+i)

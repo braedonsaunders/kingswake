@@ -14,8 +14,8 @@ import {wicker} from './wicker.js'
 import * as T from 'three'
 import {kinds as cast,styleOf,together,headNo,faceOf,figured} from './kinds.js'
 import {tailored} from './tailorShop.js'
-import {crowdCloth,fetchCloth} from './cloth.js'
-import {askHeads,headsReady,crowdHeads} from './heads.js'
+import {crowdCloth,fetchCloth,fabric} from './cloth.js'
+import {headSheet,askHeads,headsReady,crowdHeads} from './heads.js'
 import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
@@ -218,7 +218,7 @@ export function sayAt(at,v,r=1.5){
  return !!best
 }
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6,renderer=null}={}){
- const skin=livingBatches(scene,renderer,{get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
+ const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
