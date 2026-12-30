@@ -78,7 +78,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;console.log(e.stack.slice(0,900));errors.push(e.message)})
  page.context().on('console',m=>{
   const text=m.text()
-  if(/WebGPU:|GPUValidationError|GPUOutOfMemoryError|GPUInternalError|Uncaptured WebGPU/.test(text)){
+  if(/WebGPU:|GPUValidationError|GPUOutOfMemoryError|GPUInternalError|Uncaptured WebGPU|Async (?:render|compute) pipeline creation failed/.test(text)){
    process.exitCode=1
    const reason=text.slice(0,900)
    if(!faults.has(reason)){faults.add(reason);errors.push(reason);console.error(reason)}
