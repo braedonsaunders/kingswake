@@ -36,15 +36,19 @@ test('the butt reaches the shoulder before the muzzle rises, even with a slow di
 test('powder follows the wind outdoors and hangs in the room indoors',()=>{
  const g={w:{time:380}},wind=windAt(g.w.time),cloud=[]
  const gun=gunEffects(new Scene(),g,{puff:(...a)=>cloud.push(a),bits(){},drops:[]})
- function blast(k){
+ function blast(k,near=.35){
   cloud.length=0
-  gun.blast(k,new Vector3(),new Vector3(0,0,-1),.35)
+  gun.blast(k,new Vector3(),new Vector3(0,0,-1),near)
   return cloud.at(-1)
  }
  const a=blast('musket'),b=blast('pistol')
  assert.ok(a.at(-2)>b.at(-2))
  const {wx,wz}=a.at(-1)
  assert.ok(wx*Math.sin(wind.yaw)-wz*Math.cos(wind.yaw)>1)
+ blast('rifle',1)
+ const thin=cloud.length
+ blast('musket',1)
+ assert.ok(cloud.length>thin)
  g.roofed=true
  const c=blast('rifle').at(-1)
  assert.equal(Math.hypot(c.wx,c.wz),0)
