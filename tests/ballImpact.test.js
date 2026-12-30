@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {Scene,Vector3} from 'three'
 import {World} from '../server/world.js'
 import {ballImpact} from '../shared/ballImpact.js'
+import {camps} from '../shared/marches.js'
+import {campPoint} from '../shared/combat.js'
 import {Y1,stairs} from '../shared/steamDeck.js'
 import {furniture} from '../shared/workshop.js'
 import {makePerson} from '../src/people.js'
@@ -118,4 +120,14 @@ test('the shooter hears the contact once, even beyond the reach of a voice',()=>
  calls.length=0
  director.blow({...hit,early:true,wound:strike('arm',6)})
  assert.deepEqual(calls.map(c=>c.key),['cloth'])
+})
+
+test('the rotated card table in camp supports the body until the camp goes away',()=>{
+ const {b,g}=hillside(),c=camps.find(c=>c.objects?.some(o=>o[0]==='cards'))
+ const [,u,v]=c.objects.find(o=>o[0]==='cards')
+ Object.assign(b,campPoint(c,u,v))
+ g.shore.height=g.shore.floor=()=>14
+ close(restingFloor(b,g)(0,0),1.071)
+ g.w.province.encounters={[c.id]:{retired:true}}
+ close(restingFloor(b,g)(0,0),0)
 })

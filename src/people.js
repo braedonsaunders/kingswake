@@ -1407,7 +1407,7 @@ export function makePerson(kind, as, aboard, carries) {
     if(previous&&time-bullet.at>.45)previous=null
     if(bullet&&time-bullet.at>1)bullet=null
     const flinch=bullet&&bullet.hard&&time-bullet.at<.32||previous&&previous.hard&&time-previous.at<.32
-    const gun=sleeping||quietAct?null:o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&((actor.danger==='marksman'||actor.leader&&actor.kind==='musketeer')&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61||longarm&&(bullet||actor.stun>now&&actor.wound?.ball)))?actor.gun:null;
+    const gun=sleeping||quietAct?null:o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&((actor.danger==='marksman'||actor.leader&&actor.kind==='musketeer')&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61||longarm&&(bullet||actor.wound?.ball)))?actor.gun:null;
     if(gun&&longarm?.group.name!==gun){
       longarm?.group.removeFromParent();
       longarm=firearm(gun,{far:true});

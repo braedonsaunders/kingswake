@@ -9,7 +9,8 @@ import {wear,nearness,ready} from './figures.js'
 import {ragdoll} from './ragdoll.js'
 import {flight} from '../shared/fling.js'
 import {nearbyGround} from '../shared/lakeside.js'
-import {marches} from '../shared/marches.js'
+import {camps} from '../shared/marches.js'
+import {campPoint,campReach} from '../shared/combat.js'
 import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
 import {standing,tables,Y1} from '../shared/steamDeck.js'
 import {cabinBase} from '../shared/cabins.js'
@@ -41,11 +42,26 @@ export function restingFloor(b,g){
   if(abs(build.x-b.x)>6||abs(build.z-b.z)>6||!build.done||!anyFurniture(build))continue
   for(const room of storeysOf(build))furnish(room)
  }
- const chests=[]
- if(!deck)for(const c of marches){
-  if(c.chest||c.fort||abs(c.x-b.x)>4||abs(c.z-b.z)>4||land.encounters?.[c.id]?.retired)continue
-  const h=chart.height(c.x,c.z)
-  if(h>.15&&abs(h-b.y)<.6)chests.push([c.x,c.z,cos(c.facing),sin(c.facing),h+.73-b.y])
+ // The low cover and the card table can take the weight of a fall.
+ // The awning is open underneath and the powder may already have gone.
+ if(!deck)for(const c of camps){
+  const reach=campReach(c)+3
+  if(abs(c.x-b.x)>reach||abs(c.z-b.z)>reach)continue
+  const state=land.encounters?.[c.id]
+  if(state?.retired)continue
+  const ca=cos(c.facing),sa=sin(c.facing)
+  const support=(u,v,w,d,h,y)=>{
+   const {x,z}=campPoint(c,u,v)
+   if(abs(x-b.x)>3+w/2||abs(z-b.z)>3+d/2)return
+   y??=chart.height(x,z)
+   if(y>.15&&abs(y-b.y)<.65)tops.push([x,z,w/2,d/2,y+h-b.y,ca,sa])
+  }
+  if(!c.chest&&!c.fort)support(-.94,.28,1.04,.66,.73,chart.height(c.x,c.z))
+  for(const [kind,u,v,w,d,h] of c.objects||[]){
+   if(!w||h>1.35||kind==='awning'||kind==='powder'&&state?.blown)continue
+   if(kind==='cards')support(u,v,1.65,1.04,1.071)
+   else support(u,v,w,d,h)
+  }
  }
  const cache=new Map()
  function sample(i,j){
@@ -62,10 +78,9 @@ export function restingFloor(b,g){
   const i=Math.floor(x*6),j=Math.floor(z*6),u=x*6-i,v=z*6-j
   const a=sample(i,j)*(1-u)+sample(i+1,j)*u,c=sample(i,j+1)*(1-u)+sample(i+1,j+1)*u
   let y=a*(1-v)+c*v
-  for(const [X,Z,w,d,h] of tops)if(abs(base.x+x-X)<w&&abs(base.z+z-Z)<d)y=max(y,h)
-  for(const [X,Z,c,s,h] of chests){
-   const dx=b.x+x-X,dz=b.z+z-Z
-   if(abs(dx*c-dz*s+.94)<.52&&abs(dx*s+dz*c-.28)<.33)y=max(y,h)
+  for(const [X,Z,w,d,h,c=1,s=0] of tops){
+   const dx=base.x+x-X,dz=base.z+z-Z
+   if(abs(dx*c-dz*s)<w&&abs(dx*s+dz*c)<d)y=max(y,h)
   }
   return y
  }
