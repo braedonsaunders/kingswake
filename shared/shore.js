@@ -71,7 +71,18 @@ export function shield(country,fast){
   // on either side and cut a dark cleft between them.
   const seam=Math.abs(Math.sin(v*.72+.06*u+field(x*.12,z*.12)))
   const crack=(1-smooth(seam/.31))*smooth(edge)*(.15+.38*tall)
-  const wall=smooth((edge-.3-2.3*swell)/2.6)*Math.min(15,rise*.86)
+  let wall=0
+  if(tall){
+   // Long faces break into slabs. Some run to the top, others end on
+   // a shelf with the next course set back above them.
+   const joint=field(u*.084+31,v*.123)
+   const cleft=1-smooth(Math.abs(Math.sin(u*.39-v*.17+joint))/.46)
+   const foot=edge-.25-1.6*swell-joint-cleft
+   const split=.26+.38*joint,bench=smooth((swell-.22)/.58)*1.8
+   const lower=smooth(foot/(1.2+joint))
+   const upper=smooth((foot-1-bench)/(1.3+1.35*swell))
+   wall=(lower*split+upper*(1-split))*Math.min(15,rise*(.73+.24*joint)-.8*cleft)
+  }
   // On low shores keep the old landing grade at the water. A pier must
   // still meet the bank, and a shelf there should be no higher than a step.
   const low=h+Math.min(.16*(1-smooth((h-.9)/.4)),Math.max(-.16,lip-h))*smooth((edge-2)/6)
