@@ -98,7 +98,7 @@ export function makeFirst(g,{converse,send,note,chart}){
    if(s===0){
     const port=chart()?.ports?.find(p=>p.id==='west'),o=spot()
     const act=firstLightAction({step:0,west:west(),osric:o||port})
-    if(!west()||q.row||q.swim)return {title:'A boat for a button',text:'Return to Osric Grey on the West Reach pier to finish the deal.',action:act}
+    if(!west()||q.row||q.swim)return {title:'A boat for a button',text:g.p.first.visit?'Open the menu and choose Return to Osric Grey when you want your boat.':'Return to Osric Grey on the West Reach pier to finish the deal.',action:act}
     if(!o)return null
     if(g.opening?.quiet){called=1;return null}
     since??=g.clock

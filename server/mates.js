@@ -72,6 +72,7 @@ function enlist(world,p,lead){
  const out=own.active
  if(!unsold(p))pullUp(world,own,nearest(world,lead.travel||s))
  if(out&&!own.active)no(own.name+' is moored at '+(portOf(world,own.port)?.name||'the nearest pier'))
+ if(waiting(p))p.first.visit=true
  Object.assign(p,{own,ship:s,mate:lead.id})
  tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
  return true
@@ -137,7 +138,24 @@ export function signOff(world,p){
  if(p.travel)pullUp(world,own,nearest(world,p.travel))
  else if(!s.active||!layBy(world,own,s))pullUp(world,own,s.active?nearest(world,s):portOf(world,s.port)||nearest(world,s))
 }
+// Before the auction a visitor has no boat and may not even have the
+// fare back. Joining a friend should never cost them their first voyage.
+function backToPier(world,p){
+ const q=p.travel,s=p.ship,now=world.w.time
+ if(!waiting(p)||!p.first.visit||p.hp<=0||p.down||p.flight||p.soar||p.doing||p.race||p.resting||p.justice?.level||s.bill||p.own?.bill)return
+ if(s.board||s.hitAt&&now-s.hitAt<20||q&&roadThreat(world.w,q))return world.msg('Not in the middle of a fight','',p.id)
+ if(q&&(q.ride||q.deck||q.swim||q.row||q.fall||q.rung))return world.msg('Step ashore first.','',p.id)
+ delete p.first.visit
+ leaveAngling(world,p)
+ delete p.yardFrom
+ if(p.mate)signOff(world,p)
+ if(p.district==='west'&&p.travel)return
+ pullUp(world,p.ship,portOf(world,'west'))
+ p.travel=null;p.atYard=false
+ world.action(p,{type:'expedition',op:'land'})
+}
 export function mateAction(world,p,a){
+ if(a.op==='osric')return backToPier(world,p)
  if(a.op==='join')return signOn(world,p,a)
  if(a.op==='aboard')return climbAboard(world,p,a)
  if(a.op!=='leave'||!p.mate)return

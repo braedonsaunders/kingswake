@@ -150,3 +150,19 @@ test('every kind of hull has walkable positions and a physical prompt for each s
   }
  }
 })
+
+test('a penniless guest can go back for the button after joining an established crew',()=>{
+ const {world,a,b,land,join}=crew()
+ b.first={s:0};b.gold=0
+ land(a,'thorn')
+ const back=()=>world.action(b,{type:'mate',op:'osric'})
+ join(b,a)
+ assert.ok(b.first.visit&&b.mate)
+ const ship=a.ship
+ ship.board={};back();assert.equal(b.mate,a.id);delete ship.board
+ back()
+ assert.equal(b.district,'west');assert.ok(!b.first.visit&&!b.mate)
+ assert.equal(b.first.s,0);assert.equal(b.gold,0);assert.equal(a.ship,ship)
+ assert.equal(a.district,'thorn')
+ land(b,'elm');back();assert.equal(b.district,'elm')
+})

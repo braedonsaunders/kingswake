@@ -527,9 +527,10 @@ g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
  const offer=g.p.rumour,track=g.p.quests?.track
- if(!list.length&&!offer)return ''
+ const back=g.p.first?.visit&&(g.p.district!=='west'||g.p.mate)?btn('Return to Osric Grey<span class="desc">West Reach pier'+(g.p.mate?' · leave the crew':'')+'</span>','mate-osric'):''
+ if(!list.length&&!offer)return back
  const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
- return '<div class="crewmates">'+accept+list.map(o=>{
+ return '<div class="crewmates">'+back+accept+list.map(o=>{
   const at=whereabouts(o),d=me&&at?Math.hypot(at.x-me.x,at.z-me.z):Infinity
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
   const here=o.air?escaped(o.name)+' · '+g.clan.location(o.id):by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
@@ -1030,7 +1031,7 @@ function trigger(k){
  }else if(k==='barter-cancel'){g.barter.cancel()
  }else if(k.startsWith('barter-')){const id=+k.slice(7);resume();if(g.barter.incomingFrom(id))g.barter.accept();else g.barter.open(id)
  }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
- }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'?{op:'leave'}:{op:'join',id:+to});resume()
+ }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'||to==='osric'?{op:to}:{op:'join',id:+to});resume()
  }else if(k==='back-now')comeBack()
  else if(k==='chip'){sessionStorage.kwChip=1;$('chip')?.remove()
  }else if(k==='redraw'){save();sessionStorage.kwBack=1;location.reload()
