@@ -138,9 +138,8 @@ export function probeGrid(g,faces,quality){
    const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint}})
    const entries=items.flatMap((item,binding)=>item?[{binding,resource:item.createView?item.createView({mipLevelCount:1}):{buffer:item}}]:[])
    const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries})
-   return (encoder,x,y=1)=>{
-    const pass=encoder.beginComputePass({label:entryPoint})
-    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y);pass.end()
+   return (pass,x,y=1)=>{
+    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y)
    }
   }
   Promise.all([build('walls',[params,voxels,gpu.positions,gpu.colours]),
@@ -195,13 +194,16 @@ export function probeGrid(g,faces,quality){
   }
   device.queue.writeBuffer(terrain,z*width*4,land,z*width,width)
   const encoder=device.createCommandEncoder()
-  if(moved||old!==faces.revision){
+  const rebuild=moved||old!==faces.revision
+  if(rebuild){
    old=faces.revision
    faces.upload(device)
    encoder.clearBuffer(voxels)
-   if(faces.count)walls(encoder,Math.ceil(faces.count/192))
   }
-  gather(encoder,width/8,height/4)
+  const pass=encoder.beginComputePass({label:'Bounced light'})
+  if(rebuild&&faces.count)walls(pass,Math.ceil(faces.count/192))
+  gather(pass,width/8,height/4)
+  pass.end()
   device.queue.submit([encoder.finish()])
   slice=(slice+1)%width
  }

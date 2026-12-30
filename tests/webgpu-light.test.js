@@ -248,9 +248,9 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
  const device={
   queue:{submit(){},writeBuffer(dst){if(dst===target)calls.push('reset')}},
   createBuffer:()=>({destroy(){}}),createShaderModule(){},createBindGroup(){},
-  createComputePipelineAsync:async()=>({getBindGroupLayout(){}}),
-  createCommandEncoder:()=>({clearBuffer(){},finish(){},beginComputePass:({label})=>({
-   setPipeline(){},setBindGroup(){},end(){},dispatchWorkgroups(x,y){calls.push([label,x,y])}
+  createComputePipelineAsync:async({compute})=>({name:compute.entryPoint,getBindGroupLayout(){}}),
+  createCommandEncoder:()=>({clearBuffer(){},finish(){},beginComputePass:()=>({
+   setPipeline(p){this.name=p.name},setBindGroup(){},end(){calls.push('end')},dispatchWorkgroups(x,y){calls.push([this.name,x,y])}
   })})
  }
  const renderer={backend:{device,createStorageAttribute(){},get:()=>({buffer:target,texture:{createView(){}}})}}
@@ -262,13 +262,13 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
   await new Promise(done=>setImmediate(done))
   const walls=['walls',1,1],slice=['gather',width/8,width/8]
   draw();draw()
-  assert.deepEqual(calls.splice(0),['reset',walls,slice,slice])
+  assert.deepEqual(calls.splice(0),['reset',walls,slice,'end',slice,'end'])
   faces.revision++
   draw()
-  assert.deepEqual(calls.splice(0),[walls,slice])
+  assert.deepEqual(calls.splice(0),[walls,slice,'end'])
   eye.z+=100
   draw()
-  assert.deepEqual(calls.splice(0),['reset',walls,slice])
+  assert.deepEqual(calls.splice(0),['reset',walls,slice,'end'])
   probes.dispose()
  }
 })
