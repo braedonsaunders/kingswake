@@ -33,7 +33,9 @@ for(const skiff of [false,true]){
   const prompt=skiff?/Ask to hear the bass horn/:/Cast off Daybreak/
   await until(s=>prompt.test(s.prompt),8000)
   const {travel:q,time}=await state(),band=companyAt('band',{time})
-  assert.ok(canHelpCompany(q,band))
+  // Only the skiff can hail a show. At the wheel it is still in range.
+  assert.equal(canHelpCompany(q,band),skiff)
+  assert.ok(band.playing)
   assert.ok(Math.hypot(q.x-band.x,q.z-band.z)<17)
   assert.ok(Math.cos(q.yaw-bearing(q,band))>.96,'facing the band')
   if(skiff)assert.equal(q.row,'west')
