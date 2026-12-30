@@ -531,32 +531,46 @@ export function fallenPineSaw(m,far,kit){
  dustR.position.set(.58,baseY+.005,0)
  host.add(dustL,dustR)
 
- // 5. Six-foot Two-Handled Steel Crosscut "Misery Whip" Saw riding live in the kerf!
+ // 5. Sleek Two-Man 2.2 m Steel Crosscut "Misery Whip" Saw (thin curved belly, upright handle at each end)
  const sawGroup=new T.Group()
  sawGroup.position.set(0,baseY+.98,0)
  host.add(sawGroup)
  const bladeParts=[],handleParts=[],paintParts=[]
- const blade=new T.BoxGeometry(2.04,.13,.014)
- blade.translate(0,.02,0)
- addPart(bladeParts,blade,0xb6bfc7)
- for(let i=-12;i<=12;i++){
-  const tooth=new T.ConeGeometry(.024,.045,3)
-  tooth.rotateX(PI);tooth.translate(i*.078,-.062,0)
-  addPart(bladeParts,tooth,0xd0d8e0)
+ // Thin crescent-bellied flexible steel blade (2.16 m tip-to-tip, 0.005 m thin gauge, tapering toward each handle)
+ const bladeSegs=18,halfSpan=1.08
+ for(let i=0;i<bladeSegs;i++){
+  const t0=(i/bladeSegs)*2-1,t1=((i+1)/bladeSegs)*2-1,tm=(t0+t1)*.5
+  const segW=(2*halfSpan)/bladeSegs+.004
+  // Sleek tapered back + gently curved belly (0.092 m center, 0.048 m at handles)
+  const hMid=.048+.044*(1-tm*tm)
+  const yCenter=.022-.018*(1-tm*tm)
+  const seg=new T.BoxGeometry(segW,hMid,.0055)
+  seg.translate(tm*halfSpan,yCenter,0)
+  addPart(bladeParts,seg,0xb8c2ca)
  }
+ // Fine lance-and-raker crosscut teeth following the curved lower belly edge
+ for(let i=-16;i<=16;i++){
+  const u=i/16,tx=u*.96
+  const yBot=(.022-.018*(1-u*u))-(.048+.044*(1-u*u))*.5
+  const isRaker=(i%4===0)
+  const tooth=new T.ConeGeometry(isRaker?.011:.014,isRaker?.026:.034,3)
+  tooth.rotateX(PI);tooth.translate(tx,yBot-(isRaker?.011:.015),0)
+  addPart(bladeParts,tooth,0xd2dae2)
+ }
+ // Compact iron loop-clamps + slender turned beechwood upright handles at each extreme end (x = +-1.08 m)
  for(const fx of [-1,1]){
-  const hx=fx*1.02
-  const ferrule=new T.CylinderGeometry(.026,.028,.09,8)
-  ferrule.translate(hx,.06,0)
-  addPart(bladeParts,ferrule,0x3c4147)
-  const collar=new T.BoxGeometry(.09,.06,.038)
-  collar.translate(hx,.02,0)
-  addPart(bladeParts,collar,0x494f56)
-  const grip=new T.CylinderGeometry(.024,.028,.34,10)
-  grip.translate(hx,.25,0)
+  const hx=fx*1.08
+  const clamp=new T.BoxGeometry(.055,.042,.020)
+  clamp.translate(hx,.022,0)
+  addPart(bladeParts,clamp,0x3a4046)
+  const ferrule=new T.CylinderGeometry(.016,.019,.055,8)
+  ferrule.translate(hx,.060,0)
+  addPart(bladeParts,ferrule,0x454b52)
+  const grip=new T.CylinderGeometry(.017,.021,.28,10)
+  grip.translate(hx,.22,0)
   addPart(handleParts,grip,0xc69458)
-  const knob=new T.SphereGeometry(.032,8,6)
-  knob.translate(hx,.42,0)
+  const knob=new T.SphereGeometry(.023,8,6)
+  knob.translate(hx,.365,0)
   addPart(paintParts,knob,0x8f2e22)
  }
  const bladeGeo=mergeParts(bladeParts),handleGeo=mergeParts(handleParts),sPaintGeo=mergeParts(paintParts)

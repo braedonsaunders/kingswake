@@ -370,6 +370,13 @@ export async function crossing(g,view,api){
   if(p.doing?.track){
    if(p.doing.k==='handcar')return {text:'Step off <span class="hint">W / Space pump · S brake</span>',go:()=>send('doing')}
    if(p.doing.k==='saw')return {text:'Step away <span class="hint">W / Space pull</span>',go:()=>send('doing')}
+   if(p.doing.k==='dive'){
+    const st=g.w?.province?.sites?.state?.[p.doing.track.site+'.dive'],dp=divePos(st,g.w?.time??0)
+    const stat=Math.round(dp.drop)+' m · air '+Math.round(dp.air*100)+'% · '+dp.remaining+' s'
+    return p.doing.track.role
+     ?{text:'Leave air pump <span class="hint">W/Space pump · S haul · '+stat+'</span>',go:()=>send('doing')}
+     :{text:'Surface early <span class="hint">Look out portholes · W/Space signal · '+stat+'</span>',go:()=>send('doing')}
+   }
    return {text:['witness','duet','signal'].includes(p.doing.k)?'Step away':'Step off',go:()=>send('doing')}
   }
   syncCart(q)

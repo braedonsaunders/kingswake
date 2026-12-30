@@ -24,7 +24,7 @@ import {camps} from './marches.js'
 import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
-import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
+import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared,rideFloatingSite} from './sites.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
 import {roadFloor,roadBlocked,rideBridge} from './roads.js'
@@ -261,6 +261,7 @@ export function realmLand(base,history=[],boxes){
  }
  return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
+export const belowRock=(chart,q)=>!!(chart?.map?.has(square(q.x,q.z))&&!q.cave&&q.y+1.9<chart.source.height(q.x,q.z)&&q.y+1.9<chart.height(q.x,q.z))
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
  const radius=port.kind==='capital'?470:235
@@ -361,7 +362,7 @@ export function nearbyGround(chart,p,x,z,w){
  }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
  if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
@@ -402,6 +403,7 @@ export function dryshod(chart,q,dx,dz,dt,w,strict){
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const x=q.x,z=q.z,clock=bridgeTime(w)
  if(rideBridge(q,clock))return
+ rideFloatingSite(q,w?.time??clock?.time)
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
  if(w?.builds?.length>24){
   const reach=Math.max(2,Math.hypot(dx,dz)*dt+2),near=[]

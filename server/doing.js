@@ -1,11 +1,13 @@
 // Whatever a person is at when they are not on their feet, so that whoever is
 // with them sees it too. A place on a bench takes one.
 import {untie,crossLine} from './wonders.js'
-import {leavePair,tickPair,handcarInput,sawInput} from './pair.js'
+import {leavePair,tickPair,handcarInput,sawInput,diveInput} from './pair.js'
 import {tell} from './places.js'
 const {hypot}=Math,kinds=new Set(['sit'])
 export function doingAction(world,p,a){
  if(!a.k){leavePair(world,p,'step');untie(world,p);delete p.doing;return}
+ if(a.k==='pump'&&p.doing?.k==='dive'){diveInput(world,p,'pump');return}
+ if(a.k==='haul'&&p.doing?.k==='dive'){diveInput(world,p,'haul');return}
  if(a.k==='pump'||a.k==='brake'){handcarInput(world,p,a.k,a.on);return}
  if(a.k==='pull'){sawInput(world,p,tell);return}
  if(!kinds.has(a.k)||![a.x,a.y,a.z,a.yaw].every(Number.isFinite)||!p.travel||p.down||p.hp<=0||p.flight)return
