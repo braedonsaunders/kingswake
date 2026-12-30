@@ -1,3 +1,5 @@
+import {roadCompany,riderAt} from '../shared/roadPeople.js'
+import {absent} from '../shared/citizens.js'
 import {crossings,clearSpan,roadAt} from '../shared/roads.js'
 import {around,whereAt,craft} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
@@ -369,12 +371,16 @@ function abandon(world,a,b,owner){
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
  }
 }
-export function roadTargets(world,p){
+export function roadTargets(world,p,part='drivers'){
  const out=[]
  for(const {j,v} of world?.traffic?.values()||[]){
   if(!near(v,p,240))continue
-  const rise=({horse:1.03,buggy:.82,carriage:1.42,car:.62})[v.kind]||0
-  out.push({id:j.id,roadParty:true,foot:v.kind==='walk',hp:world.w.roadBook?.[j.id]?.hp??70,kind:'settler',x:v.x,y:v.y+rise,z:v.z,angle:-v.yaw})
+  for(const [i,o] of roadCompany(j).entries()){
+   if(absent(world.w,o.key))continue
+   if(i||o.kid){
+    if(part!=='drivers')out.push(riderAt(v,o))
+   }else if(part!=='company')out.push({...riderAt(v,o),id:j.id,roadParty:true,hp:world.w.roadBook?.[j.id]?.hp??70,kind:'settler'})
+  }
  }
  return out
 }

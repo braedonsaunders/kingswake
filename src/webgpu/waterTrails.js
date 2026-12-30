@@ -28,7 +28,9 @@ export function wakeMaterial(){
  })
  const paint=Fn(()=>{
   abs(row).greaterThan(.5).discard()
-  const x=abs(k.x).toVar(),d=k.y.toVar(),age=k.z.toVar(),drive=k.w.toVar(),v=max(q.x,.3).toVar(),hb=q.y.toVar(),L=q.z.toVar(),wheels=q.w.toVar(),life=w.toVar()
+  // The neighbouring pixels used for the slope can lie just ahead
+  // of the first row. Their extrapolated age must also have a square root.
+  const x=abs(k.x).toVar(),d=k.y.toVar(),age=max(k.z,0).toVar(),drive=max(k.w,0).toVar(),v=max(q.x,.3).toVar(),hb=q.y.toVar(),L=q.z.toVar(),wheels=q.w.toVar(),life=w.toVar()
   const end=sub(1,smoothstep(.5,1,age.div(life))).toVar(),reach=L.mul(4.5).add(10).toVar()
   // Her own shape, bow to stern.
   const ship=smoothstep(4.55,9,L).toVar(),along=d.div(L).toVar()
@@ -68,7 +70,15 @@ export function wakeMaterial(){
   const path=side.add(max(0,d.sub(L)).mul(.14,ship.oneMinus()))
   const skirt=bell(x.sub(path).div(ship.mul(.21).add(.14))).mul(smoothstep(0,.08,along),
    smoothstep(.84,ship.mul(-1.35).add(2.4),along).oneMinus(),fine.mul(.7).add(.33))
-  const froth=foamy.mul(churn.add(curl)).add(bow,skirt.mul(foamy.mul(.45).add(ship.mul(.14)))).toVar()
+  // At speed, broken water from the shoulders spills out to
+  // either side. Leave clear gaps between it and the stern wash.
+  const rush=smoothstep(.19,.94,drive).toVar()
+  const rim=hb.mul(.86).add(d.mul(.25),eddy.mul(hb,.68))
+  const spread=hb.mul(rush.mul(.28).add(.17)).add(d.mul(.025))
+  const spill=bell(x.sub(rim).div(spread)).mul(ship,rush,smoothstep(.15,.57,along),
+   smoothstep(.71,2.38,along).oneMinus(),smoothstep(.29,.75,lump),fine.mul(.88).add(.57))
+  const froth=foamy.mul(churn.mul(rush.mul(.21).add(.6)).add(curl)).add(spill,bow,
+   skirt.mul(foamy.mul(rush.mul(.23).add(.22)).add(ship.mul(.14)))).toVar()
   If(wheels.greaterThan(.5),()=>{
    const after=max(0,d.sub(L.mul(.5))).toVar(),t=after.div(v).toVar()
    const track=hb.mul(select(halfWidth.greaterThan(0),1.19,.86)).add(t.mul(.12),eddy.mul(.88))
@@ -80,10 +90,23 @@ export function wakeMaterial(){
   // Feather the stern shadow. A hard end to the last strip used to
   // print a rectangle even under a stationary paddle boat.
   const shade=sub(1,smoothstep(.78,1,d.div(L))).mul(sub(1,smoothstep(side.mul(.55),side.add(.95),x))).mul(smoothstep(0,.16,d.div(L))).toVar()
+  // A swimmer leaves a small pressure wave at the shoulders and
+  // broken bubbles at the kick. The two feet share one narrow trail.
+  If(wheels.lessThan(0),()=>{
+   const fast=smoothstep(.54,3.95,v),behind=smoothstep(.52,1.12,along)
+   const tail=age.mul(-1.15).exp().mul(smoothstep(1.4,8,d).oneMinus())
+   const width=age.sqrt().mul(.2).add(.19)
+   const kick=bell(k.x.add(eddy.mul(.4)).div(width)).mul(behind,tail)
+   const stroke=smoothstep(.31,.68,fine.mul(.67).add(lump.mul(.44)))
+   froth.assign(kick.mul(stroke,fast.mul(.71).add(.08)))
+   const arms=bell(x.sub(d.mul(.31).add(.16)).div(.19)).mul(smoothstep(.01,.42,d),tail)
+   h.assign(arms.mul(feather,.047).add(kick.mul(fine.sub(.46),.13)).mul(drive))
+   shade.assign(0);V.assign(0)
+  })
   // A wake should only tilt a facet by a few degrees. In a turn the
   // strip folds over itself and screen derivatives can grow unbounded.
   const slope=vec2(dFdx(h.mul(end)),dFdy(h.mul(end))).div(texel).toVar()
-  slope.mulAssign(mul(.29,add(.42,mul(.82,lump))).div(add(1,length(slope).mul(2))))
+  slope.mulAssign(mul(.47,add(.42,mul(.82,lump))).div(add(1,length(slope).mul(2))))
   // Away from the hull, negative alpha carries the height of
   // the Kelvin arms. Only the bow and the stirred centre turn white.
   return vec4(min(froth.mul(end),1.4),slope,shade.sub(V.mul(end,.23)))

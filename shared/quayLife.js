@@ -116,6 +116,23 @@ export function quayWatch(s,shops){
 
 // Each trip has a pause to take the load, a loaded outward leg, a
 // pause to lower it and an empty walk back. Nobody runs a local timer.
+// Only the picture needs this. Sample the distant pavement four times a
+// second on the lake clock, so two arrivals see the same step on a slope.
+export function pavement(q,p,t,chart,eye,low){
+ const d=(p.x-eye.x)**2+(p.z-eye.z)**2
+ if(d>(low?84:145)**2)return false
+ if(d<64){p.y=undefined;return true}
+ const phase=q.seed%13/13,start=(Math.floor(t*4+phase)-phase)/4
+ if(q.chart!==chart||q.start!==start){
+  const at=q.point??={}
+  q.y0=q.chart===chart&&start===q.end?q.y1:quayLife(q,start,at)?chart.height(at.x,at.z):chart.height(p.x,p.z)
+  q.chart=chart;q.start=start;q.end=start+.25
+  q.y1=quayLife(q,q.end,at)?chart.height(at.x,at.z):q.y0
+ }
+ p.y=q.y0+(q.y1-q.y0)*(t-start)*4+.065
+ return true
+}
+
 export function quayLife(q,time,out){
  const h=hourOf(time),dark=h<0||h>1570
  if(q.plot?.gone||q.shift!=='inside'&&(dark!==(q.shift==='night')||q.shift==='rush'&&h>=240&&(h<=975||h>=1280)))return false

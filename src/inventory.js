@@ -1,3 +1,4 @@
+import {wardrobe} from './armourRack.js'
 import {guided,materialGuide} from './materialGuide.js'
 import './inventory.css'
 import {consumeLabel,consumeEffects} from '../shared/consume.js'
@@ -30,6 +31,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 export function makeInventory(g,{modal,send,select,resume,note,began}){
  const guide=[]
+ let rack=false,grade=1
  let origin=null
  let root=null,want=null,sel=null,focused=null,look=null,more=false,carry=null,amount=0,find='',ghost=null,held=null,early=null,drawn='',dial=null,over=null
  // ---- What there is ----------------------------------------------------------
@@ -268,7 +270,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   g.sound?.play(from==='pack'?'set':'lift',.8)
  }
  // ---- Drawing ----------------------------------------------------------------
- const stamp=()=>{const c=other();return JSON.stringify([pad.on,!!carry,g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.issued,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.crowns,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.w.workshop?.known])}
+ const stamp=()=>{const c=other();return JSON.stringify([pad.on,!!carry,g.p.god,g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.issued,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.crowns,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.w.workshop?.known])}
  const cell=(at,s,i,c)=>{
   const mine=(more||!other())&&sel?.at===at&&sel.i===i||carry?.at===at&&carry.i===i
   if(!s)return `<button class="iv-cell iv-empty${mine?' on':''}" data-cell="${at}/${i}" aria-label="Empty square"></button>`
@@ -378,6 +380,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
    if(k)return `<div class="iv-what"><b>${armour[k].name}</b><p>${armour[k].desc}</p></div><div class="iv-do"><span>${armour[k].free?'':pad.on?padWay('A','Take off'):way('Click','Take off')}</span></div>`
    return `<div class="iv-what"><b>${bodyParts[thing.place]}</b><p>${armourKeys.some(k=>armour[k].at===thing.place&&hasArmour(p,k)&&!armour[k].free)?'Choose a piece in your inventory to put it on.':'Nothing to put on yet. Make some at a loom, a tanner’s frame or a weapons bench.'}</p></div>`
   }
+  if(rack)return '<div class="iv-what"><b>Free in God mode</b><p>Choose a grade, then wear a set or pick one piece. Scroll down for weapons and ammunition.</p></div>'
   const ref=activeRef(),s=ref&&side(ref.at)?.lay[ref.i]
   if(!s){
    if(pad.on)return `<div class="iv-what iv-help"><p>Move to a stack to see what it is and what you can do with it.</p></div>`
@@ -528,6 +531,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
    if(box&&focus)placeFocus(root.querySelector(`[data-iv="${focus}"]`))
    drawn=stamp();return
   }
+  if(!g.p.god)rack=false
   const c=other();if(want&&!c){want=null;sel=null;more=false;if(focused?.at==='side')focused=null}
   if(carry&&!side(carry.at)?.lay[carry.i])carry=null
   if(more&&!side(sel?.at)?.lay[sel?.i])more=false
@@ -538,9 +542,9 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   const exactSel=from&&`[data-${from}="${CSS.escape(on.dataset[from])}"]`
   const right=root.querySelector('.iv-right'),down=right?.querySelector('.iv-you')&&!c?right.scrollTop:0
   const typing=document.activeElement?.matches?.('.iv-find input')
-  root.innerHTML=`<section class="iv-side"><header><h3>Inventory</h3><span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
+  root.innerHTML=`<section class="iv-side">${rack?wardrobe(g.p,grade):`<header><h3>Inventory</h3>${g.p.god?'<div class="iv-tabs"><button class="on" data-iv="wardrobe">Wardrobe</button></div>':''}<span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
 <div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${c||pad.on?'':tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c||c.at==='loot')}</div>
-${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
+${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>${popover()}`
   for(const [k,y] of keep){const e=root.querySelector(`[data-grid="${k}"]`);if(e)e.scrollTop=y}
   if(more)placePopover()
@@ -645,6 +649,9 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   if(op==='armoury'){const q=g.equipment.armoury(other()?.hold);if(q)g.equipment.open(q);return}
   if(op==='more-open'){if(ref)openMore(ref.at,ref.i);return}
   if(op==='more-close'){padBack();return}
+  if(op==='wardrobe'&&g.p.god){rack=!rack;want=sel=look=focused=carry=null;more=false;return paint()}
+  if(op==='grade'&&rack){grade=+a;return paint()}
+  if(op==='fit'&&rack){look=sel=null;send('wardrobe',{kind:a,grade});return}
   if(op==='guide'){
    const i=guide.indexOf(a)
    if(i>=0)guide.length=i
@@ -715,7 +722,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  function show_(target){
   // The press that opens the screen must never also act on the first square.
   pad.clear()
-  guide.length=0;origin=null;hover=null;walking=false;want=target||null;sel=null;focused=null;look=null;more=false;carry=null;amount=0;find='';early=null;began()
+  rack=false;guide.length=0;origin=null;hover=null;walking=false;want=target||null;sel=null;focused=null;look=null;more=false;carry=null;amount=0;find='';early=null;began()
   // Preview an actual stack without selecting it for a drop or a quick slot.
   // Making the full character here can stall the first opening.
   if(!target&&!pad.on){
@@ -807,6 +814,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  function padBack(){
   if(!open())return false
   if(guide.length)return guideBack()
+  if(rack){press('wardrobe');return true}
   if(carry){const q=carry;carry=null;paint(q);return true}
   if(more){const q=sel;more=false;sel=null;amount=0;paint(q);if(q)placeFocus(nearestCell(q.at,q.i));return true}
   return false

@@ -720,7 +720,7 @@ function open(world,h){
   if(!way&&!landing)way=c.way??=seaway(chart,h)
   return way&&iced(chart,way.p)?null:way
  }
- c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
+ c.start=q=>{delete q.fighting;q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
  c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h)
  // A raid cut short by a restart is over. The next one is as far off as after any other.
  if(d.sacks){returnSacks(w,h,d.sacks);delete d.sacks}
