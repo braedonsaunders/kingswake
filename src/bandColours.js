@@ -175,18 +175,11 @@ export function wrap(a,e,hat){
 }
 
 // The pack and horn go on the same bone as the captain’s cuirass.
-const kits=new Map()
 export function kit(a,e){
  const chest=a.group.getObjectByName('chest')
  if(!chest||!e.special)return
- let model=kits.get(e.special)
- if(!model){
-  model=new T.Group()
-  const put=(geo,color,x,y,z)=>{
-   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}))
-   m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;model.add(m)
-   return m
-  }
+ const gear=stitch(chest,'kit-'+e.special,worn,add=>{
+  const put=(geo,color,x,y,z,rx=0,rz=0)=>add(geo.rotateX(rx).rotateZ(rz).translate(x,y,z),color)
   const box=(c,x,y,z,w,h,d)=>put(new T.BoxGeometry(w,h,d),c,x,y,z)
   if(e.special==='medic'){
    box(0xeddbb6,0,.26,.22,.43,.43,.19)
@@ -201,8 +194,8 @@ export function kit(a,e){
    for(const x of [-.22,.22])box(0x9a6332,x,.46,.26,.05,2.25,.05)
    for(let i=0;i<7;i++)box(0xc89657,0,-.49+i*.31,.26,.46,.055,.055)
   }else if(e.special==='ram'){
-   put(new T.CylinderGeometry(.145,.145,2.25,10),0x744829,.32,.06,-.48).rotation.x=Math.PI/2
-   for(const z of [-1.53,-1.3,.48])put(new T.CylinderGeometry(.16,.16,.14,10),0x333130,.32,.06,z).rotation.x=Math.PI/2
+   put(new T.CylinderGeometry(.145,.145,2.25,10),0x744829,.32,.06,-.48,Math.PI/2)
+   for(const z of [-1.53,-1.3,.48])put(new T.CylinderGeometry(.16,.16,.14,10),0x333130,.32,.06,z,Math.PI/2)
    for(const z of [-.86,.16])box(0x563421,.32,.08,z,.69,.064,.075)
   }else if(e.special==='sapper'){
    put(new T.CylinderGeometry(.21,.21,.5,12),0xc1381c,0,.28,.25)
@@ -210,13 +203,11 @@ export function kit(a,e){
    box(0xffc353,0,.6,.25,.04,.16,.04)
   }else if(e.special==='bugler'){
    put(new T.TorusGeometry(.16,.032,8,18),0xe6ae4d,.03,.27,.22)
-   put(new T.CylinderGeometry(.15,.028,.52,14),0xe6ae4d,.21,.49,.21).rotation.z=-.44
-   put(new T.CylinderGeometry(.125,.125,.01,14),0x4a321d,.322,.728,.21).rotation.z=-.44
+   put(new T.CylinderGeometry(.15,.028,.52,14),0xe6ae4d,.21,.49,.21,0,-.44)
+   put(new T.CylinderGeometry(.125,.125,.01,14),0x4a321d,.322,.728,.21,0,-.44)
   }
-  kits.set(e.special,model)
- }
- const gear=model.clone()
- chest.add(gear)
+ })
+ gear.castShadow=true
  a.signal=(actor,time)=>{
   gear.visible=!actor.spent
   if(e.special==='ram'){
