@@ -8,7 +8,7 @@ const samples=new WeakMap()
 export function floatingPose(deck,time){
  let saved=samples.get(deck)
  if(saved?.time===time&&saved.x===deck.x&&saved.z===deck.z&&saved.yaw===(deck.yaw||0))return saved
- const {x,z,L=20,B=8,yaw=0}=deck,at=floor(time/10)*10
+ const {x,z,L=deck.length||20,B=deck.beam||14,heave=1,tilt=1,yaw=0}=deck,at=floor(time/10)*10
  const X=Math.round(x/50)*50,Z=Math.round(z/50)*50
  if(!saved||saved.at!==at||X!==saved.X||Z!==saved.Z){
   const a=saved?.at===at-10&&saved.X===X&&saved.Z===Z?saved.b:seaAt(X,Z,at).height
@@ -18,10 +18,16 @@ export function floatingPose(deck,time){
  const sea=min(2,saved.a+(saved.b-saved.a)*(time-at)/10)
  const k=deck.fixed?0:(.038+sea*.26)*min(1,24/L)
  const p=x*.042-z*.023-time*1.12,q=x*.019+z*.053-time*1.61
- const y=deck.fixed?0:k*(.7*sin(p)+.35*sin(q))
- const pitch=k*(.63*cos(p)-.31*cos(q))*min(.13,1.7/L)
- const roll=k*(.85*cos(q)+.21*cos(p))*min(.21,1.7/B)
- return Object.assign(saved,{time,x,y,z,yaw,pitch,roll})
+ const y=!k||!heave?0:k*heave*(.7*sin(p)+.35*sin(q))
+ const pitch=k*tilt*(.63*cos(p)-.31*cos(q))*min(.13,1.7/L)
+ const roll=k*tilt*(.85*cos(q)+.21*cos(p))*min(.21,1.7/B)
+ return Object.assign(saved,{time,x,y,z,yaw,pitch,roll,sea})
+}
+// Displacement at a point in the plane through the pivot. A site that
+// already knows the height of its floor only needs this much.
+export function floatingHeightAt(deck,u,v,time){
+ const p=floatingPose(deck,time)
+ return p.y+u*sin(p.roll)*cos(p.pitch)-v*sin(p.pitch)
 }
 export function floatingLocal(deck,x,z){
  const a=deck.yaw||0,c=cos(a),s=sin(a),dx=x-deck.x,dz=z-deck.z
