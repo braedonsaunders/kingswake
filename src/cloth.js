@@ -22,11 +22,11 @@ const targets=[null,null],targetsHi=[null,null],asked=new Set(),there=new Uint8A
 const has=new T.DataTexture(there,LAYERS,1,T.RedFormat,T.UnsignedByteType);has.minFilter=has.magFilter=T.NearestFilter;has.needsUpdate=true
 const hasHi=new T.DataTexture(thereHi,LAYERS,1,T.RedFormat,T.UnsignedByteType);hasHi.minFilter=hasHi.magFilter=T.NearestFilter;hasHi.needsUpdate=true
 // Only takes the room; the pictures come one at a time, when somebody wears them.
-function roomArr(arr,targets,k,like,mips){
+function roomArr(arr,targets,k,like,mips,depth=LAYERS){
  const t=arr[k]
  t.dispose()
  t.mipmaps=mips.map(m=>({data:null,width:m.width,height:m.height}))
- t.image={width:mips[0].width,height:mips[0].height,depth:LAYERS}
+ t.image={width:mips[0].width,height:mips[0].height,depth}
  t.format=like.format;t.type=like.type;t.source.dataReady=false;t.needsUpdate=true
  gpu._textures.updateTexture(t)
  targets[k]=gpu.backend.get(t).texture
@@ -80,11 +80,39 @@ export function fetchCloth(list){
 }
 const blankOf=srgb=>{const t=new T.CompressedTexture([{data:new Uint8Array(srgb?[150,118,100,255]:[128,128,128,128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
 export const nobody=[blankOf(true),blankOf(false)]
-const faces=new Map()
+const faces=new Map(),pages=new Map()
+// Pack portraits as they arrive. A low-resolution face can be drawn while
+// the full picture is still travelling, on a page of its own resolution.
+function portrait(f,c,n){
+ adopt(f.map,c);adopt(f.normal,n);f.ready=true
+ f.page=null
+ if(f.side!=null)seat(f,f.side)
+}
+function seat(f,side){
+ if(f.page)return
+ f.side=side
+ const {map:c,normal:n}=f
+ if(!f.ready||!gpu?.backend?.device)return
+ const key=[side,c.image.width,n.image.width,c.format,n.format].join('/'),depth=8
+ let page=pages.get(key)
+ if(!page||page.used===depth){
+  const maps=[stack(),stack()],targets=[]
+  maps[0].colorSpace=T.SRGBColorSpace
+  for(const [i,t] of [c,n].entries()){
+   maps[i].wrapS=maps[i].wrapT=T.ClampToEdgeWrapping
+   roomArr(maps,targets,i,t,t.mipmaps,depth)
+  }
+  page={maps,targets,used:0};pages.set(key,page)
+ }
+ const layer=page.used++
+ layArr(page.maps,page.targets,0,layer,c)
+ layArr(page.maps,page.targets,1,layer,n)
+ f.page=page;f.layer=layer
+}
 let facesAsked=0
 export function faceMaps(id){
  let f=faces.get(id);if(f)return f
- f={map:blankOf(true),normal:blankOf(false),ready:false};faces.set(id,f);if(!gpu)return f
+ f={map:blankOf(true),normal:blankOf(false),ready:false,seat(side){seat(this,side)}};faces.set(id,f);if(!gpu)return f
  // Most townspeople stay in the crowd atlas. Beyond the first few
  // faces, wait until the close-up material actually needs this head.
  const n=++facesAsked
@@ -96,10 +124,10 @@ function loadFace(id,f,n){
  const u='/folk/heads/'+id,k=transcoder(gpu),defer=isCurtain()&&n>4
  const opts={priorityLow:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
  Promise.all([loadKtx2Progressive(k,u+'.c.ktx2',opts),loadKtx2Progressive(k,u+'.n.ktx2',opts)]).then(([rc,rn])=>{
-  queueUpload(()=>{adopt(f.map,rc.tex);adopt(f.normal,rn.tex);f.ready=true},'face-lo:'+id,{urgent:true})
+  queueUpload(()=>{portrait(f,rc.tex,rn.tex)},'face-lo:'+id,{urgent:true})
   if(!rc.full||!rn.full){
    Promise.all([rc.upgrade,rn.upgrade]).then(([hc,hn])=>{
-    queueUpload(()=>{adopt(f.map,hc);adopt(f.normal,hn);f.ready=true},'face-hi:'+id,{heavy:true})
+    queueUpload(()=>{portrait(f,hc,hn)},'face-hi:'+id,{heavy:true})
    })
   }
  }).catch(e=>console.warn('No face '+id,e.message))
@@ -124,6 +152,7 @@ export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,si
  const bNo=beardNo[beard]||0,swap=hairStyle&&hairStyle!==face?1:0,skinLayer=(sex?sex==='w':face?.startsWith('w'))?1:0
  const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},hairMap:{value:hf?hf.map:nobody[0]},skinUV:{value:new T.Vector2(.25,.26)},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},hairMane:{value:new T.Vector4(...(hMane||[.1,.1,.1]),hMane?1:0)},hairCut:{value:new T.Vector4(h?.marks?.eyes?.[0]?.[1]||.82,h?.marks?.mid?.[2]||-.13,swap,bNo)},beardAt:{value:new T.Vector4(...(h?.marks?.mouth||[0,.75,-.15]),skinLayer)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},glove:{value:new T.Vector4(...(glove==null?[0,0,0]:lin(glove).toArray()),glove==null?0:1)},grinAt:{value:new T.Vector3(0,-9,0)},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
  m.defines={...m.defines,KW_FIGURE:1};m.userData.uniforms=own;m.userData.vats=vats
+ m.userData.portrait=f
  m.kw=complexion(own)
  return m
 }

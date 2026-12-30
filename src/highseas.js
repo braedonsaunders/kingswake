@@ -7,6 +7,7 @@ import {windAt} from '../shared/navy.js'
 import * as T from 'three/webgpu'
 import {waveTrain,excavations} from './highseasFields.js'
 import {weather} from './highseasSky.js'
+import {ripples} from './webgpu/lakeSpectrum.js'
 import {lakeMaterial} from './webgpu/waterLake.js'
 import {floodMask} from './flood.js'
 import {strikes} from './highseasFleet.js'
@@ -71,7 +72,7 @@ function quiet(land,chart){
  }
 }
 
-export function highSeas(scene,chart,quality='balanced',renderer){
+export async function highSeas(scene,chart,quality='balanced',renderer){
  const sky=weather(scene,quality,renderer)
  const u=sky.uniforms
  u.time={value:0}
@@ -82,7 +83,10 @@ export function highSeas(scene,chart,quality='balanced',renderer){
  const land=(chart.source||chart).country
  const still_=land?quiet(land,chart):()=>0
  u.foamMap={value:plate('foam')}
- const field=waveTrain(chart,quality,u)
+ // The short tail is common to the lake. Local wave age and depth
+ // determine the long band, direction and gain in lakeMotion.
+ const fft=await ripples(renderer.gpu,{height:1.2,period:3.9,direction:0,depth:6,speed:16},quality)
+ const field=waveTrain(chart,quality,u,fft)
  const banks=floodMask(chart,u)
  const cuts=excavations(chart,u)
  const landing=harbour(scene,chart,u,quality)
@@ -106,10 +110,10 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   who=helm;hulls??=makeIceHulls(g)
   rafts(camera,ice.update(dt,g.w,camera,windAt(g.w?.time??0),lie))
   const t=g.clock
-  material.remember(camera.position)
+  material.remember(camera.position,dt)
   u.time.value=t%256
   const {x,y,z}=camera.position
-  const wet=helm.ashore&&y<0&&(g.swimmer?.submerged||chart.water(x,z))
+  const wet=helm.ashore&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
   u.submerged.value=wet?1:0
   u.swimming.value=helm.ashore&&(wet||g.swim)?1:0
   mist.visible=!wet
@@ -117,9 +121,9 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   else camera.layers.disable(1)
   const energy=sky.update(dt,camera,g.w?.time??t,helm,g.roofed||g.walker?.cave)
   shoals(camera.position,t)
-  field.update(dt,camera,t,helm,energy)
-  banks(camera)
   u.calm.value=still_(camera.position)
+  field.update(dt,camera,t,helm,energy,g.w?.time??t)
+  banks(camera)
   cuts(camera)
   landing(camera)
   hits(t,camera,g,helm)

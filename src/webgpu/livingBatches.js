@@ -1,6 +1,6 @@
 import {Frustum,Matrix4,Mesh,Group,Sphere} from 'three/webgpu'
 import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,int,vec4} from 'three/tsl'
-import {complexion,dye} from './livingCloth.js'
+import {complexion,dye,wardrobe} from './livingCloth.js'
 import {livingStore,stride} from './livingStore.js'
 
 // The original meshes still carry the hit tests, bones and attachments.
@@ -32,6 +32,8 @@ function materialFor(o,store){
   kw=complexion({face:{value:head.sheet}},{p:varying(positionGeometry),part:attribute('part','vec4'),uv:uv(),
    hair:varying(uniformArray(head.manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))})
  }
+ const page=source.userData.portrait?.page
+ if(mode===4&&page)kw=complexion(source.userData.uniforms,null,store.row(),page.maps)
  if(mode===0)kw=source.userData.posedCloth(store.row())
  if(mode===2||mode===3)m.vertexColors=true
  m.kw={...kw,key:'posed '+(kw?.key||'plain'),place}
@@ -51,7 +53,9 @@ export function livingBatches(scene,renderer,book){
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
-  const key=mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
+  if(mode===4)m.userData.portrait?.seat?.(m.side)
+  const page=mode===4&&m.userData.portrait?.page
+  const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
   let b=batches.get(key)
   if(!b){
    const mesh=new Mesh(store.geometry(),materialFor(o,store))
@@ -113,6 +117,13 @@ export function livingBatches(scene,renderer,book){
     const u=o.material.userData.uniforms,s=skeleton.bones[20]?.scale
     if(s)for(let j=0;j<3;j++)actors[off+92+j]=Math.min(1,Math.max(0,s.getComponent(j)-1))
     u.grinAt.value.toArray(actors,off+100)
+    if(o.material.userData.portrait?.page){
+     let at=off+104
+     for(const vat of u.vats.value){vat.toArray(actors,at);at+=4}
+     for(const key of wardrobe){u[key].value.toArray(actors,at);at+=4}
+     u.skinUV.value.toArray(actors,at)
+     actors[at+2]=o.material.userData.portrait.layer
+    }
     if(u.capTop.value<90){
      u.capAt.value.toArray(actors,off+80);u.capRoom.value.toArray(actors,off+84);actors[off+91]=u.capLow.value
     }

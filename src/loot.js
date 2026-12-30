@@ -44,7 +44,7 @@ export function lootOffer(g,chart,q){
  })
  if(!c)return
  const action=c.bag.beast?'Dress':'Search'
- return {focus:true,text:'Take all · Hold <kbd>E</kbd> to '+action.toLowerCase()+' '+c.bag.by,go:()=>g.inventory.loot(c)}
+ return {focus:true,text:'Take all · Hold <kbd>E</kbd> to '+action.toLowerCase()+' '+c.bag.by,go:()=>g.inventory.loot(c,performance.now())}
 }
 export function lootModels(g,scene){
  const models=new Map(),bodies=remains(scene,g)
