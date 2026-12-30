@@ -102,8 +102,11 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount=0,people=[
  }
  const depth=Math.max(0,hit.y-BEDROCK),cutsLeft=PATCH_LIMIT-count
  const cover=(atlas.source||atlas).height(hit.x,hit.z)-low
- if(cover>3||hit.box||hit.dx!==undefined||column)return {ok:true,reason:'',hit,depth,
-  prompt:rockName(cover,low)+' · '+Math.abs(low).toFixed(1)+' m '+(low<0?'below':'above')+' lake',notice:''}
+ if(cover>3||hit.box||hit.dx!==undefined||column){
+  const rock=rockName(cover,low)
+  return {ok:true,reason:'',hit,depth,rock,
+   prompt:rock+' · '+Math.abs(low).toFixed(1)+' m '+(low<0?'below':'above')+' lake',notice:''}
+ }
  const parts=['bedrock −'+Math.abs(BEDROCK)+' m below lake']
  if(hit.y>.15)parts.push('floods below '+hit.y.toFixed(1)+' m')
  if(cutsLeft<=90)parts.push(cutsLeft+' cuts left in patch')
