@@ -3521,6 +3521,94 @@ const clusters=[
     ...(sn.flag?{flag:sn.flag}:{}),...(sn.heard?{heard:sn.heard}:{}),
     when:(_st,_n,w)=>chainStriderSnagAt(w?.time??0,w?.province?.sites?.state).id===sn.id
    }))
+  },
+  {
+   id:'mile-zero-quarry',size:'cluster',kind:'Granite quarry and derrick yard',on:'road',
+   name:'Mile-Zero Quarry Yard',x:8330,z:-14325,yaw:0,r:34,
+   text:'A fourteen-metre stiff-leg timber derrick towers above a stepped pink-granite quarry bench beside the North Shore highway, holding a four-ton dressed obelisk carved MILE ZREO over a stone flatcar while three earlier botched milestones lean in disgrace along the drive.',
+   sight:[[0,34,26],[-18,28,20],[18,28,20]],
+   beacons:[{x:0,z:-2,y:15.2,colour:0xffbe54,size:2.4,night:true,far:true}],
+   buildings:[
+    {id:'derrick',type:'depot',custom:'mile-zero-quarry-derrick',x:0,z:-2.0,a:0,w:6.4,d:6.4,h:14.0,name:'Mile-Zero Stiff-Leg Derrick',paint:0x7d5c3c,seed:171,open:false,yard:false},
+    {id:'shed',type:'hut',custom:'quarry-tool-shed',x:-10.0,z:-.6,a:.34,w:5.0,d:4.2,h:2.5,name:'Stonecutter’s Shed & Scale-House',paint:0x5e686b,seed:174,open:true}
+   ],
+   props:[
+    {id:'yard',type:'table',custom:'mile-zero-quarry-yard',x:0,z:0,a:0,fixed:true},
+    {id:'fire',type:'fire',x:-7.2,z:4.4,a:0},
+    {id:'bench',type:'bench',x:7.4,z:1.8,a:-.45},
+    {type:'grindstone',x:-6.8,z:2.4,a:.25},
+    {type:'woodpile',x:-13.2,z:-3.8,a:.32},
+    {type:'barrels',x:6.8,z:-2.4,a:.15},
+    {type:'crates',x:6.4,z:-5.2,a:-.22},
+    {type:'lantern',x:4.4,z:5.6,a:0},
+    {type:'lantern',x:-4.6,z:5.2,a:0},
+    {type:'hitch',x:-4.2,z:15.0,a:.10}
+   ],
+   paths:[
+    [0,27,0,10.5,2.2],
+    [0,10.5,-5.8,8.4,1.5],
+    [-5.8,8.4,-8.4,2.2,1.3],
+    [0,10.5,4.8,8.4,1.5],
+    [4.8,8.4,4.4,3.2,1.3]
+   ],
+   doings:[
+    {id:'crank-derrick',do:'signal',x:3.1,z:2.4,reach:3.2,sound:'wood',shared:true,flag:'mile-zero-quarry.crank',
+     label:'Crank the brass bull-gear on the Mile-Zero Derrick',
+     lines:[
+      'Iron gears clatter as the twelve-metre boom groans round above the rails, hoisting the four-ton MILE ZREO obelisk into a slow dignified pendulum sway over the stone flatcar.',
+      'Gédéon squints up from under his cap: "Maybe if we turn her twenty degrees west the sun catches the E before the R, eh?"'
+     ],
+     rain:'Wet hemp groans over the iron sheaves while the four-ton typo swings slick and bright in the rain.',
+     winter:'Frozen grease pops in the bull-gear and frost cascades off the iron chains as MILE ZREO swings clear of the rails.'},
+    {id:'blast-horn',do:'ring',x:5.2,z:6.8,reach:2.8,sound:'horn',shared:true,flag:'mile-zero-quarry.blast',
+     label:'Blow the brass quarry blasting horn',
+     lines:[
+      'A deep brass blast rolls across the highway, the red warning flag zips up the quarry pole, and a brisk puff of pink granite dust jumps cleanly out of the upper splitting seam!',
+      'Gédéon waves his red chalk stub at the settling rock-dust: "Clean split! Now somebody check the spelling before we touch it with a point chisel!"'
+     ]},
+    {id:'read-botched',do:'read',x:-4.2,z:10.8,reach:3.2,
+     label:'Inspect the Hall of Botched Milestones',
+     lines:[
+      'Three granite failures stand lined up along the drive in chronological disgrace: MLIE ZERO (cracked cleanly in half), MILE 00 (crossed out in red chalk: ONE TOO MANY), and a knee-high stub reading MILE Z... (BUDGET RAN OUT).',
+      'Hanging beside the fourth stone on the derrick is a slate reading DAYS SINCE LAST SPELLING MISTAKE: 0 (PREVIOUS RECORD: 3 DAYS).'
+     ]},
+    {id:'read-benchmark',do:'read',x:6.4,z:11.4,reach:3.0,
+     label:'Inspect the Dominion Survey brass benchmark',
+     lines:[
+      'A gleaming oiled naval-brass Dominion Survey disk sits bolted dead level into the bare Shield granite outcrop, stamped NORTH SHORE BENCHMARK NO. 1.',
+      'A hand-painted cedar arrow right beside it reads: "ACTUAL MILE ZERO -> 40 FEET EAST (IN THE DITCH) · DO NOT MOVE THIS BRASS DISK AGAIN."'
+     ]}
+   ],
+   finds:[
+    {id:'quarry-square',x:-10.02,z:-2.17,y:.92,label:'Pick up Gédéon’s brass stonecutter square inside the Shed',
+     text:'Beside a carefully chalked practice block spelling M-I-L-E Z-E-R-O rest a heavy oiled brass try-square, two forged iron splitting wedges, and three silver crowns wrapped in a railway voucher.',
+     give:{gold:3,wedge:2}}
+   ],
+   people:[
+    {id:'gedeon',name:'Gédéon Brassard',sex:'m',age:58,craft:'master quarryman',
+     looks:'white granite dust in his eyebrows, leather knee-pads, stub of red chalk behind one ear',temper:'gruff',
+     day:[[6,[3.8,4.2],'oils derrick windlass gears'],[10,[-4.2,8.6],'chalks spelling guidelines on granite'],[14,[5.2,8.8],'checks brass survey benchmark'],[18,'bench','sharpens point chisels'],[21,'home']],
+     home:'shed',
+     lines:{
+      hello:[
+       'Mind your hat under the boom! That is four tons of pink Shield granite hanging up there, and yes, I already know the E and the R swapped seats!',
+       'Go ahead and crank the brass windlass if you want to swing Mile Zreo over the flatcar. Three stones in the ditch and the fourth one still mocks me from the highway.'
+      ],
+      again:[
+       'Back to check if we learned how to spell zero? Step inside the shed; I nailed a chart on the wall in letters six inches tall so nobody blames the chisel again.',
+       'Sound the brass blasting horn if you want to see the upper granite seam breathe. Just keep clear of the ditch forty feet east where actual Mile Zero sits.'
+      ],
+      evening:['Dusk hides a bad letter better than limewash. Still, I leave the lantern lit so no teamster backs a wagon into Mile Double-Zero.'],
+      rain:['Rain washes off my red chalk lines in two minutes flat, which is how we ended up with Mlie Zero in the first place.'],
+      winter:['Freeze a drop of water in a drill row and January splits Shield granite cleaner than black powder. Saves me half a keg every winter.'],
+      known:['Steady hand on that bull-gear! If you can spell four letters straight without blinking, I have a mallet with your name on it.'],
+      trouble:['Put that iron down before you chip dressed granite!','Step away from the powder kegs and the derrick cables!'],
+      about:[
+       'The Dominion surveyor bolted his little brass disk forty feet east in an alder ditch and told me to dress a monument beside the road. Still waiting on the spelling committee.',
+       'My shed has eighteen tempered chisels, a hanging brass stone-scale, and a wall chart written so plain even a railway inspector could follow it.'
+      ]
+     }}
+   ]
   }
  ]
 
