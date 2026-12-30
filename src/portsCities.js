@@ -184,15 +184,29 @@ function assembly(s,site,throng,chart,eye,time){
    place(10051+i*5+j,p,v<1?PI:0,['captain','goodwife','sailor','maid'][j],'walk',night?'lantern':j%2?'handbasket':'bucket')
   }
  }
+ if(!night)for(const [i,t] of s.gardens.entries()){
+  if(t.plot.gone||range(t.plot,eye)>79)continue
+  const p=from(t.plot,-t.w*.16,-t.d*.22,t.plot.y)
+  place(10100+i,p,-PI/2,'goodwife','browse','basket')
+  if(t.d>10){
+   const q=from(t.plot,t.w*.18,1.71,t.plot.y)
+   place(10120+i,q,PI/2,'sailor','browse','handbasket')
+  }
+ }
  for(const q of s.squares)if(!q.plot.gone&&range(q,eye)<92&&q.ward!==3){
-  const market=q.ward===4,n=night?3:market?21:15
-  for(let i=0;i<n;i++){
-   const u=i*71+q.ward*675,t=time*(1.05+i%4*.12)+u,d=(t%64+64)%64
-   const x=(d<32?d:64-d)-16,line=i*7%17
-   const z=market?[-15,-13.6,-5.4,-4.1,4.3,5.9,13,15.1][line%8]:(line<8?line-10:line-6)*1.57
-   const p=from(q,x,z)
-   p.y=chart.height(p.x,p.z)+.06
-   place(u+3000,p,d<32?-PI/2:PI/2,['sailor','goodwife','maid','captain'][i%4],'walk',night?'lantern':i%3?null:market?'handbasket':'books')
+  const market=q.ward===4
+  // Families keep the same pace. Leave a clear lane past the awnings
+  // and a little room for the last person to turn round.
+  for(let i=0;i<(night?1:market?8:6);i++){
+   const u=i*71+q.ward*675,t=time*(1.08+i%4*.097)+u,d=(t%60+60)%60
+   const x=(d<30?d:60-d)-15
+   const line=market?[-15,-12.71,-5.36,-3.84,3.94,5.41,12.91,15][i]:[-15,-9,-4,4,9,15][i]
+   for(let j=0;j<(i%2?2:3);j++){
+    const p=from(q,x+(j===2?-1.14:j*.22),line+(j===2?.1:j-.46))
+    p.y=chart.height(p.x,p.z)+.06
+    const goods=market?['handbasket','bucket','sack']:['books','handbasket','bucket']
+    place(u+3000+j,p,d<30?-PI/2:PI/2,['sailor','goodwife','maid','captain'][(i+j)%4],'walk',night?'lantern':goods[j])
+   }
   }
  }
  for(const [id,p] of site.square)if(!used.has(id)){p.leave();site.square.delete(id)}

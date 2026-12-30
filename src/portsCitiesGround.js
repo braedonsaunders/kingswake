@@ -1,3 +1,4 @@
+import {high} from './props.js'
 import {poster} from './portsCitiesVote.js'
 import {moored,dressing,tree,berth,garden,omnibus} from './portsCitiesWharf.js'
 import {from} from '../shared/plan.js'
@@ -148,6 +149,13 @@ export function* streets(m,s,chart){
    if(j%7===0)yield
   }
   for(const side of sides){
+   const rim=side*(t.w/2-.08)
+   for(const [j,k] of steps.entries()){
+    const v=steps[j+1]
+    m0.box('moss',0x998f80,rim+side*.38,k.y-4,k.z,.69,4.07,k.d)
+    if(j===1||j%2===0||!v)m0.box('plain',iron,rim,k.y,k.z,.067,1.04,.067)
+    if(v)m0.beam('oak',wood,[rim,k.y+1.04,k.z],[rim,v.y+1.04,v.z],.104)
+   }
    const mid=steps[steps.length>>1],x=(t.w/2+1.85)*side
    m0.box('stone',stone,x,mid.y-2.3,mid.z,3.33,2.62,3.36)
    m0.box('stone',cap,x,mid.y+.32,mid.z,3.53,.18,3.53)
@@ -159,12 +167,12 @@ export function* streets(m,s,chart){
   m0.put('bench',.32*t.w,q.y,q.z,-PI/2)
   if(i===2||i===1){
    m0.put('wagon',1.11,steps[1].y,steps[1].z,0,.72)
-   for(let j=0;j<3;j++)m0.put('crate',-.27*t.w,steps[1].y+.59*j,steps[1].z,j*.07,.67)
+   for(let j=0;j<3;j++)m0.put('crate',-.27*t.w,steps[1].y+high('crate')*.67*j,steps[1].z,j*.07,.67)
   }
   yield
  }
  for(const [i,t] of s.gardens.entries())if(!t.plot.gone){
-  garden(m.at(t.x,t.plot.y,t.z),t,i)
+  yield* garden(m.at(t.x,t.plot.y,t.z),t,i)
   yield
  }
  for(const q of s.quays)if(!q.plot.gone){

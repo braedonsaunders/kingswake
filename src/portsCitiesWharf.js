@@ -1,8 +1,9 @@
 import {destination,poster} from './portsCitiesVote.js'
+import {high} from './props.js'
 import {seeded} from '../shared/rules.js'
 import {brass,iron,honey,oak,lime,sides} from './portsMason.js'
 import {boat,oar} from './portsGreatWork.js'
-import {crown} from './portsGreens.js'
+import {crown,plant} from './portsGreens.js'
 
 const {sin,cos,PI}=Math
 export function moored(m,x){
@@ -106,7 +107,7 @@ export function dressing(m,t){
  if(i===4||i===9)barrow(m.at(0,1,-19.18),i===4)
  if(i===2||i===7||i===12)tree(m.at(0,1,-19.22),i)
  if(i===3||i===10)m.put('wagon',0,1,-20.1,PI/2,.74)
- if(i===0||i===5||i===8)for(let j=0;j<6;j++)m.put('crate',j%3-1,.81*(j/3|0),-14.61,j*.02,.8)
+ if(i===0||i===5||i===8)for(let j=0;j<6;j++)m.put('crate',j%3-1,high('crate')*.8*(j/3|0),-14.61,j*.02,.8)
  if(i===4||i===9)washing(m.at(i===4?-3:-5,6.6,-33.1,PI*.04))
 }
 
@@ -163,15 +164,51 @@ export function berth(m,l){
  }
 }
 
-export function garden(m,t,i){
+function orchard(m,i){
+ const rnd=seeded(4758+i)
+ crown(m,rnd,13,4.14,.127)
+ for(let k=0;k<27;k++){
+  const a=k*2.4,y=rnd()*.92
+  m.put(i%2?'pear':'apple',1.07*cos(a),2.1+y,1.07*sin(a),a,1.62)
+ }
+ m.put('basket',.53,0,.37,.66)
+}
+
+function henhouse(m){
+ for(const side of sides){
+  const f=m.at(0,0,0,side<0?PI:0)
+  for(let j=-8;j<=8;j++)f.box('oak',honey,j*.25,0,1.64,.074,.87,.072)
+  for(let j=-6;j<=6;j++)f.box('oak',honey,2.05,0,j*.25,.072,.87,.074)
+  for(const h of [.22,.69]){
+   f.box('oak',oak,0,h,1.64,4.22,.11,.06)
+   f.box('oak',oak,2.05,h,0,.06,.11,3.38)
+  }
+ }
+ m.box('oak',0x984233,-1.17,.31,.61,1.38,1.16,1.46)
+ m.box('slate',0x473f36,-1.17,1.47,.61,1.57,.16,1.7)
+ m.panel('plain',0x26180f,-1.17,.39,1.35,.56,.62)
+ m.beam('oak',honey,[-.9,.05,-1.41],[-.9,.57,-.13],.52,.085)
+ for(let j=0;j<6;j++)m.put('hen',.63+.92*cos(j*2.4),0,.94*sin(j*2.4),j*2.4,1.14)
+}
+
+export function* garden(m,t,i){
  const {w,d,shed}=t
  m.box('stone',0x908574,0,-8,0,w,7.94,d)
- m.box('plain',0x686737,0,-.06,0,w,.06,d)
+ m.box('moss',0x918848,0,-.06,0,w,.06,d)
+ for(const side of sides){
+  const x=side*w/2
+  m.box('stone',0x897f73,x,-7,0,1.08,7,d+.65)
+  m.box('moss',0x978d78,x,-.15,0,1.13,.23,d+.85)
+ }
  // The survey triangles outside the plot slope away under this apron.
  // Project the ashlar beyond them, all the way down to the lower quay.
  const z=-d/2
  m.box('stone',0x9d8d78,0,-8,z-.38,w+.28,8,1.12)
- m.box('stone',lime,0,-.12,z-.51,w+.47,.21,1.19)
+ m.box('moss',0xbeaf93,0,-.12,z-.51,w+1.14,.21,1.19)
+ for(let j=0;j<w;j+=.63){
+  const u=j-w/2+.15
+  plant(m,6,u,-.4-.24*sin(j*7.71),z-.99,.45+.24*sin(j*7.71),.81,j)
+ }
  for(let x=.65-w/2;x<w/2;x+=4.2){
   m.box('stone',0xbaa58d,x,-7,z-1,.57,6.88,.45)
   m.box('stone',lime,x,-.51,z-1,.74,.24,.61)
@@ -183,17 +220,33 @@ export function garden(m,t,i){
   for(let x=-w/2+.4;x<w/2;x+=2.13)m.box('oak',oak,x,0,s*(d/2-.16),.12,.83,.12)
   for(const y of [.26,.66])m.box('oak',honey,0,y,s*(d/2-.16),w,.1,.08)
  }
- for(let j=0;j<3;j++){
-  const x=(j-1)*1.04
-  m.box('plain',0x513827,x,0,0,.87,.17,4.48)
-  for(let k=0;k<7;k++)m.put('cabbage',x,.17,(k-3)*.59,j+k,1.46)
+ const n=Math.floor(w*.26),length=d-2.13,rows=Math.floor(length/.62)
+ for(let j=0;j<n;j++){
+  const x=(j-(n-1)/2)*1.03
+  m.box('plain',0x503622,x,.01,0,.92,.17,length)
+  for(const side of sides)m.box('oak',oak,x+side*.44,.02,0,.052,.21,length)
+  for(let k=0;k<rows;k++){
+   const z=(k+.5-rows/2)*.62
+   if((i+j)%3===0)m.put('cabbage',x,.18,z,k,1.61)
+   else for(const side of sides)plant(m,(i+j)%3===1?10:2,x+side*.172,.18,z,.53,.63,k*1.68)
+  }
+  if(j%3===0)yield
  }
+ if(w>15){
+  orchard(m.at(-w*.31,0,d*.34),i)
+  m.put('bench',w*.31,0,d*.32,PI)
+ }
+ if(d>=13){
+  henhouse(m.at(w*.31,0,-d*.2))
+  orchard(m.at(-w*.31,0,-d*.33),i+78)
+ }
+ yield
  const line=Math.min(w*.27,w/2-3.65)
  for(const s of sides)m.round('oak',oak,line+s*3.5,0,0,.065,2.91,.065,6)
  washing(m.at(line,2.9,0))
- crown(m.at(w*.33,0,-d*.32),seeded(i+684),12,4.6,.13)
+ orchard(m.at(w*.33,0,-d*.33-(d>=13?.68:0)),i+36)
  if(!shed){
-  crown(m.at(-w*.28,0,0),seeded(i+224),12,6.1,.17)
+  orchard(m.at(-w*.28,0,0),i+12)
   m.put('bench',-w*.28,0,-1.55,PI)
   return
  }
@@ -201,12 +254,19 @@ export function garden(m,t,i){
  g.box('oak',i===2?0x833b2b:0x4d6964,0,0,0,5,2.71,4)
  for(const s of sides){
   const f=g.at(0,0,0,s>0?0:PI)
+  for(const v of sides)f.box('oak',honey,v*2.42,0,2.03,.15,2.76,.16)
+  f.box('oak',honey,0,2.58,2,5.11,.14,.22)
   f.face('oak',oak,[-2.5,2.7,2],[2.5,2.7,2],[0,3.9,2])
   f.face('slate',0x635852,[0,3.93,2.2],[2.77,2.61,2.2],[2.77,2.61,-2.2],[0,3.93,-2.2])
   g.box('oak',honey,s*.63,0,2.04,1.21,2.43,.08)
   g.beam('oak',oak,[s*.12,.12,2.13],[s*1.14,2.27,2.13],.12)
   g.box('oak',lime,s*2.4,0,2,.12,2.79,.15)
  }
+ const back=g.at(0,0,0,PI)
+ back.box('oak',honey,0,.96,2.05,2.1,1.32,.11)
+ back.panel('pane',lime,0,1.03,2.12,1.93,1.16)
+ for(const x of [-.45,0,.45])back.box('oak',lime,x,1,2.14,.057,1.21,.064)
+ back.box('oak',lime,0,1.57,2.14,1.93,.071,.064)
  g.put('barrel',1.91,0,2.55)
 }
 

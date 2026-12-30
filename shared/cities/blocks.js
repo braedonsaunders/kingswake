@@ -76,8 +76,7 @@ function plan(def){
   p.floors.push({x:0,z:(t.end+t.z)/2,w:t.w,d:t.end-t.z,y:1.5})
   plots.push(p)
  }
- // Broad steps between the lower landing and the shops. The bare ribs
- // of the slope remain between them and the ferry keeps a clear exit.
+ // Broad steps keep a clear exit for the ferry between the walled gardens.
  const walks=[]
  if(id==='deux')for(const u of [-166,-131,-85,-32,36,88]){
   const q=quays.find(q=>q.dz<0&&Math.abs(q.x-u)<=cos(q.a)*q.w/2)
@@ -96,8 +95,9 @@ function plan(def){
   const plot=footprint(x+u,z+v,hypot(w,d)/2+4)
   const shed=gardens.length%2===0
   plot.clear.push({x:0,z:0,w:w+2,d:d+2})
-  plot.shape.push({x:0,z:0,w:w-.4,d:d-1.6,fall:.82})
+  plot.shape.push({x:0,z:0,w:w-.6,d:d-1.6,fall:.7})
   plot.floors.push({x:0,z:-.47,w,d:d+.94,y:0})
+  if(d>=13)plot.solids.push({x:w*.31,z:-d*.2,w:4.21,d:3.36,y:0,top:1.17})
   if(shed)plot.solids.push({x:-w*.29,z:0,w:5,d:4,y:0,top:3.9})
   gardens.push({id:id+'.garden'+gardens.length,plot,x:u,z:v,w,d,shed})
   plots.push(plot)
