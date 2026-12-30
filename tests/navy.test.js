@@ -702,6 +702,27 @@ test('a pursuit follows the chosen ship and clears when the hunter turns away',(
  assert.equal(pursuer(s,f.enemies),null)
 })
 
+test('Two packets rubbing on the quarter keep making way without either helm reversing',()=>{
+ const t=fixture(),{s,w,act}=t
+ launch(t)
+ const p=join(w,2),b=p.ship
+ for(const q of [s,b]){
+  Object.assign(q,{hull:'packet',active:true,anchor:false,grace:1e8,hp:459,rating:459})
+  q.fit.frame='iron'
+ }
+ // The keels touch to within a rounding error on the eastern crossing.
+ Object.assign(s,{x:27072.270576161773,z:910.8922015398202,yaw:-1.631267338948767,speed:17.417,sway:-.642,turn:.018,rudder:.1,sail:3,canvas:1})
+ Object.assign(b,{x:27066.610209094837,z:893.6205439131213,yaw:-2.7489646839165367,speed:.834,sway:.29,turn:-.225,rudder:-1,sail:1,canvas:1/3})
+ const x=s.x
+ for(let i=0;i<30;i++){
+  act('helm',{helm:.1,oars:0})
+  navyAction(w,p,{op:'helm',rev:b.rev,helm:-1,oars:0})
+  advance(w,1)
+ }
+ assert.ok(x-s.x>10)
+ assert.ok(range(s,b)>30)
+})
+
 test('A raider gaining on two ships gives up after four minutes without a hit',()=>{
  const t=fixture(),{s,w,f}=t
  launch(t)
@@ -786,4 +807,17 @@ test('after a bow strike the raider backs clear and comes round for another broa
   if(clear&&e.tactic==='Turning guns'&&e.aimAt>w.w.time)returned=true
  }
  assert.ok(backed&&clear&&returned)
+})
+
+test('passage leaves the anchor down until the neighbouring ship clears',()=>{
+ const t=fixture(),{w,s,act}=t,other=join(w,2).ship
+ launch(t)
+ Object.assign(s,{anchor:true,sail:0})
+ Object.assign(other,{active:true,x:s.x+100,z:s.z})
+ act('passage')
+ assert.ok(s.anchor&&!s.passage)
+ assert.match(w.log.at(-1),/160 m/)
+ other.x+=100
+ act('passage')
+ assert.ok(s.passage&&!s.anchor)
 })

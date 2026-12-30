@@ -32,7 +32,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  const frost=uniform(exposure().value)
  const panel=attribute('panel','vec4'),petal=attribute('petal','float')
  const keep=varyingProperty('float'),seed=varyingProperty('float'),coords=uv()
- const grain=varyingProperty('float'),standing=live(standingGrain)
+ const rock=varyingProperty('float'),grain=varyingProperty('float'),standing=live(standingGrain)
  const tile=varyingProperty('vec2'),tint=varyingProperty('vec3')
  const place=args=>Fn(()=>{
   const {position}=args,{stem,spray,local}=patches.read(args),k=spray.z.mod(32)
@@ -40,6 +40,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const cut=wheat.and(stem.w.lessThan(.29).or(standing.lessThan(.32)))
   const tuft=coords.clamp(.006,.994).add(vec2(spray.z.mod(4),k.mul(.25).floor())).mul(vec2(.25,.125))
   const driftSeed=fract(stem.x.mul(.573).add(stem.z.mul(.433),petal.mul(.38197)))
+  rock.assign(spray.w.lessThan(0).select(1,0))
   grain.assign(rank.select(1,0))
   const u=mix(coords.x,coords.x.oneMinus(),step(.5,driftSeed)).mul(.72).add(fract(driftSeed.mul(4)).mul(.28))
   const v=cut.select(coords.y.mul(.221),coords.y.mul(.747).add(.251))
@@ -51,7 +52,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
-  tint.assign(tone.mul(dye,spray.w,drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
+  tint.assign(tone.mul(dye,spray.w.lessThan(0).select(1.14,spray.w),drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
   const trampled=float(0).toVar()
   If(rank.and(distance(eye.xz,stem.xz).lessThan(10)),()=>{
    trampled.assign(clock.swath.sample(stem.xz))
@@ -124,8 +125,9 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     const u=coords.x.sub(.5).toVar()
     const away_=vec2(cosNode(a),sinNode(a)).mul(sub(1,mid)).toVar()
     axis.assign(vec2(sinNode(a).negate(),cosNode(a)))
-    card.assign(vec3(axis.x.mul(u).mul(.74),position.y.mul(mix(.66,1,mid)),axis.y.mul(u).mul(.74)))
-    shift.assign(away_.mul(sub(.22,mul(.14,position.y))))
+    const reach=driftSeed.mul(.54).add(.5)
+    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(mix(reach,.84,mid)),axis.y.mul(u).mul(.69)))
+    shift.assign(away_.mul(reach,mul(.22,position.y).add(.1)))
    }).Else(()=>{
     If(petal.greaterThan(sides.sub(.5)),()=>{
      growth.assign(0)
@@ -184,7 +186,18 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    const rise=eye.y.sub(stem.y).add(.058).add(mul(.045,h)).div(maxNode(.05,mul(1.045,h))).toVar()
    const facing=absNode(along.x.mul(away.y).sub(along.y.mul(away.x)).sub(foot.add(lean.mul(rise)).mul(span).mul(span))).div(maxNode(.05,length(away).mul(span))).toVar()
    const fold=mix(1,ramp(.04,.21,facing),ramp(.4,1.2,range).mul(select(cushion.or(cut),0,1))).toVar()
+   // Viewed along the branch, a flat spray would leave a black line.
+   // Fold its width away before the eye reaches that angle.
+   If(spray.w.lessThan(0),()=>{
+    const cross=along.x.mul(away.y).sub(along.y.mul(away.x)).abs()
+    fold.mulAssign(mix(1,ramp(.025,.23,cross.div(maxNode(.01,length(away).mul(span)))),ramp(2,8,range).oneMinus()))
+   })
    dx.assign(dx.add(shift.x.mul(side).add(shift.y.mul(across)).mul(growth)).mul(fold))
+   // The first axis points uphill on sloping shelves. Keep each
+   // frond close to the stone even where its tip trails downhill.
+   If(spray.w.lessThan(0),()=>{
+    transformed.y.addAssign(dx.dot(side).mul(spray.w.negate()).div(span.max(.01)),.055)
+   })
    const phase=stem.xz.mul(.53).toVar()
    const wave=gust(stem.xz,breeze).mul(.88).add(.12).toVar()
    const ripple=sinNode(mul(3.21,phase.x).add(phase.y).sub(breeze.mul(3.25))).toVar()
@@ -225,7 +238,9 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  })().toVar()
  const colour=()=>{
   const straw=ramp(.78,1.02,scan.r.div(scan.g.max(.001)))
-  return hashed?scan.rgb.mul(tint,mix(vec3(1),vec3(.83,.79,1.08),straw)):scan.rgb.mul(tint)
+  const leaf=scan.rgb.mul(tint,hashed?mix(vec3(1),vec3(.83,.79,1.08),straw):vec3(1))
+  const light=scan.rgb.dot(vec3(.28,.63,.09))
+  return mix(leaf,vec3(.69,1,.41).mul(light.mul(1.12).add(.066),tint),rock.mul(.83))
  }
  const cut=()=>Fn(builder=>{
   stipple(seed).greaterThanEqual(keep).discard()
@@ -241,7 +256,12 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const mip=ramp(.4,1.9,x.max(y).max(1).log2().mul(.5))
   return mix(a,scan.a.mul(1.35).add(.33).sub(chance.mul(.95)),mip)
  })()
- base.kw={key:hashed?'meadow':'herbs',order:from?6:end>60?4:3,place,colour,cut,bump:({normal})=>normal.mul(faceDirection)}
+ // Scattered skylight reaches the shaded leaves above pale granite.
+ const finish=({reflectedLight})=>{
+  reflectedLight.indirectDiffuse.mulAssign(vec3(1.46,1.18,.72).mul(rock).add(1))
+  reflectedLight.directDiffuse.mulAssign(rock.mul(-.32).add(1))
+ }
+ base.kw={key:hashed?'meadow':'herbs',order:from?6:end>60?4:3,place,colour,cut,finish,bump:({normal})=>mix(normal.mul(faceDirection),vec3(0,1,0),rock.mul(.77)).normalize()}
  snowOn(base,true)
  return base
 }
@@ -319,6 +339,18 @@ export function understory(chart,quality,clock,copse,patches){
   const geo=tuftGeometry(stems,sprays,tile,lo,hi,small);tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
   const m=new T.Mesh(geo,far);m.name='Meadow across the way';m.receiveShadow=!low;return m
  }
+ // A negative fourth component on a shield shrub holds the slope
+ // along its first axis. The other plants keep their usual light.
+ function foliage(sprays,x,z,a,crop=false){
+  const k=plant.kind
+  if(plant.shield&&(k===22||k===23||k===24||k===31)){
+   const dx=native.height(x+.32,z)-native.height(x-.32,z)
+   const dz=native.height(x,z+.32)-native.height(x,z-.32)
+   const slope=Math.hypot(dx,dz),width=min(plant.wide,plant.high*3.1)
+   const angle=slope<.035?a:Math.atan2(dz,dx)
+   sprays.push(width*cos(angle),width*sin(angle),k,-max(.001,min(.89,slope/.64)))
+  }else sprays.push(plant.wide*cos(a),plant.wide*sin(a),k+(crop?32:plant.fire?64:0),plant.light)
+ }
  function* thickets(tile){
   const stems=[],sprays=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j+17))
@@ -337,7 +369,7 @@ export function understory(chart,quality,clock,copse,patches){
     const crop=plant.kind===26||plant.kind===27||plant.kind===2&&field_
     if(field_&&!crop&&rnd()>.36)continue
     stems.push(x,y,z,plant.high)
-    sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind+(crop?32:plant.fire?64:0),plant.light)
+    foliage(sprays,x,z,a,crop)
     lo=min(lo,y);hi=max(hi,y+plant.high)
     continue
    }
@@ -429,7 +461,7 @@ export function understory(chart,quality,clock,copse,patches){
     if(!shield&&dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
     if(!grown||wall(x,z,y))continue
     const angle=plant.kind===26&&farm?(farm.across?Math.PI/2:0)+.14*sin(a):a
-    stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(angle),plant.wide*sin(angle),plant.kind+(plant.fire?64:0),plant.light)
+    stems.push(x,y,z,plant.high);foliage(sprays,x,z,angle)
     lo=min(lo,y);hi=max(hi,y+plant.high)
     continue
    }

@@ -34,9 +34,18 @@ export function shadowCache(target,movers){
   }
   return false
  }
- function draw(renderer,scene,light,pass){
+ function draw(renderer,scene,light,pass,near=false){
   const {camera,matrix}=light.shadow,mask=camera.layers.mask,version=shadowRevision(scene)
   const staged=hasMovingShadows(scene)
+  // A moving stage already visits every instance in the small sun box.
+  // Include the walls in that visit. Saving their depth would cost a
+  // second walk and another bundle whenever the near projection moves.
+  if(near&&staged){
+   world=null
+   still.clear()
+   pass('all',true,()=>true)
+   return
+  }
   if(world===scene&&layers===mask&&!dirty(scene,renderer)&&projection.equals(matrix)){
    // Restore clean depth before any animated draw, including the frame
    // after the last moving caster disappeared.

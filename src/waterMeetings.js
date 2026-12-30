@@ -1,3 +1,5 @@
+import {hazards,hazardPoint} from '../shared/lakeHazards.js'
+import {buildHazard,updateHazard} from './lakeHazards.js'
 import * as T from 'three'
 import {another,beast,makeBeast} from './beasts.js'
 import {flock} from './gulls.js'
@@ -6,7 +8,7 @@ import {buildMailboxVisual,buildSofaVisual,updateMailboxVisual,updateSofaVisual}
 import {buildHatVisual,buildMistVisual,updateHatVisual,updateMistVisual} from './waterMeetingsPair3.js'
 import {buildBeaverVisual,buildKiteVisual,buildLanternsVisual,buildTeaRaftVisual,updateBeaverVisual,updateKiteVisual,updateLanternsVisual,updateTeaRaftVisual} from './waterMeetingsPair45.js'
 import {
- MEETING_KINDS,MEETING_RADIUS,canMeetAction,meetingAt,meetingPrompt
+ MEETING_KINDS,MEETING_RADIUS,compassOf,canMeetAction,meetingAt,meetingPrompt
 } from '../shared/waterMeetings.js'
 
 const {sin,cos,atan2,hypot,abs,max,min,sqrt,floor,PI}=Math
@@ -779,7 +781,15 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   const {m}=e
   cued.add(m.id)
   const viewer=viewerPose(camera)
-  if(m.kind==='loon'){
+  if(hazards[m.kind]){
+   if(m.state==='safe')return
+   const where=viewer?compassOf(at.x-viewer.x,at.z-viewer.z)+' · ':''
+   const text=where+hazards[m.kind].warn
+   g.note?.(text)
+   g.sound?.spelled?.cue(text,at,{viewer,secs:6})
+   g.sound?.emit('creak',{at:{x:at.x,y:.6,z:at.z},v:1,r:540})
+   e.snortCueAt=t+.6
+  }else if(m.kind==='loon'){
    // Real loon wail from its direction, TWICE (first now, second ~3.3 s later).
    g.sound?.spelled?.cue('A loon calls across the water',at,{viewer,suppress:['loon'],secs:5.2})
    g.sound?.emit('loon',{at:{x:at.x,y:.6,z:at.z},v:.95,r:600})
@@ -832,7 +842,8 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function createEntry(m){
-  const vis=m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
+  const vis=hazards[m.kind]?buildHazard(m,palette)
+   :m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
    :m.kind==='sofa'?buildSofaVisual(m.seed,buildWakeRibbon)
    :m.kind==='mailbox'?buildMailboxVisual(m.seed)
    :m.kind==='hat'?buildHatVisual(m.seed,gullClock,buildWakeRibbon)
@@ -1130,9 +1141,10 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    let e=live.get(m.id)
    if(!e)e=createEntry(m)
    else e.m=m
-   if(!cued.has(m.id)&&d<260&&!at.hidden)fireStartCue(e,at,t,camera)
+   if(!cued.has(m.id)&&d<(hazards[m.kind]?390:260)&&!at.hidden)fireStartCue(e,at,t,camera)
    if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
-   if(m.kind==='moose')updateMoose(e,at,t,dt,d,wave)
+   if(hazards[m.kind])updateHazard(e,at,t,dt,wave,g)
+   else if(m.kind==='moose')updateMoose(e,at,t,dt,d,wave)
    else if(m.kind==='loon')updateLoon(e,at,t,dt,d,wave)
    else if(m.kind==='sofa'){
     if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('huff',{at:{x:at.x,y:1.0,z:at.z},v:.72,rate:.74,r:200})}
@@ -1184,7 +1196,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    if(d<bestD){bestD=d;best=m}
   }
   if(!best)return null
-  const text=meetingPrompt(best,false)
+  const text=meetingPrompt(best,false,g.p?.id,t)
   return text?{text,go:()=>(send||g.send)?.('meeting',{id:best.id})}:null
  }
 
@@ -1198,13 +1210,13 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   for(let i=0;i<list.length;i++){
    const m=list[i]
    if(!canMeetAction(m,s,t,true))continue
-   const curAt=meetingAt(m,t)
+   const curAt=hazards[m.kind]?hazardPoint(m,s,t):meetingAt(m,t)
    const d=hypot(s.x-curAt.x,s.z-curAt.z)
    if(d<bestD){bestD=d;best=m;bestAt=curAt}
   }
   if(!best)return null
   const def=MEETING_KINDS[best.kind]
-  const text=meetingPrompt(best,true)
+  const text=meetingPrompt(best,true,g.p?.id,t)
   const y=best.kind==='moose'?1.2
    :best.kind==='mailbox'?1.5
    :best.kind==='sofa'?1.1

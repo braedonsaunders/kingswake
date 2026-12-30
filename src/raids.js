@@ -1,9 +1,9 @@
-import {factions} from '../shared/factions.js'
+import {factions,companyVoice} from '../shared/factions.js'
 // Grubb & Company, as they look from the shore: who is coming and how far off
 // they are, what he says when he is spoken to, and what is hung up afterwards.
 import {whereIs} from '../shared/holds.js'
 import {boatAt,gone,listed} from '../shared/getaway.js'
-import {assaults,captain,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
+import {scoutNote,assaults,captain,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
 const {sin,cos,atan2,hypot,round,max,min,abs}=Math
 const winds=['north','north-east','east','south-east','south','south-west','west','north-west']
 const far=d=>d<950?round(d/50)*50+' m':(d/1000).toFixed(1)+' km'
@@ -89,12 +89,19 @@ export function makeRaids(g){
   const o={t:h.name,m:inWords(m.men||0),n:m.took&&upper(m.took),l:m.took?' '+upper(m.took)+' went along with them, in the confusion.':'',k:m.ev==='some'?m.down===1?'is one of them':'are '+inWords(m.down).toLowerCase()+' of them':k,f:upper(far(d))+' '+winds[round(atan2(q.x-h.x,h.z-q.z)/(Math.PI/4)+8)%8]}
   const say=(key,x={})=>g.places.say(word(cards[key][0],o),word(cards[key][1],o),{kind:h.name,time:7,now:true,...x})
   const f=factions[m.faction]
+  if(m.ev==='land'&&f&&d<90){
+   const crew=men(call(h)||{men:[]}),hand=crew.find(e=>!e.boss)||crew[0]
+   if(hand){
+    const {who,event}=companyVoice(f.id,'bargain',hand.id)
+    g.sound?.bark?.(who,event,{by:f.name,id:hand.id,at:hand,rank:3,r:90})
+   }
+  }
   if(m.ev==='soon'){
    const a=assaults[m.stage]
    g.sound?.play(['gull','bell-alarm','wood','horn','bell-alarm','horn','victory'][m.stage],.8)
-   return g.places.say(a.sign,f.name+' · '+(m.first?'Tomorrow. Talk for peace or make the captain yield.':a.hint),{kind:h.name,note:'Town book · Factions',time:8,now:true})
+   return g.places.say(a.sign,f.name+' · '+(m.first?'Tomorrow. Talk for peace or make the captain yield.':scoutNote(m)||a.hint),{kind:h.name,note:'Town book · Factions',time:8,now:true})
   }
-  if(m.ev==='wall')return g.places.say(m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
+  if(m.ev==='wall')return g.places.say(m.torch?'A torch at the wall':m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
   if(m.ev==='blast'||m.ev==='burn'){g.sound?.play(m.ram?'wood':'horn',.8);return g.note?.(m.ev==='burn'?'Their supplies have burned.':'They are through the wall!')}
   if(m.ev==='peace')return g.note?.('A day of peace with '+f.name)
   if(f&&f.id!=='grubb'){

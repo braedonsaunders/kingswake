@@ -323,6 +323,7 @@ function note(text){
  el.kw=text;el.textContent=words(text);$('notices').append(el)
  if($('notices').children.length>4)$('notices').firstChild.remove()
  setTimeout(()=>el.remove(),3200)
+ return el
 }
 // On a large screen the page is in a frame, and it is the window that is made full.
 const whole=inside?parent.document:document
@@ -380,6 +381,8 @@ function unveil(ms){
  setTimeout(()=>{
   el.classList.remove('lifting');if(g.mode==='loading'||veiled)return
   el.hidden=true;curtain=false;document.body.classList.remove('veiled')
+  // Only consecutive failed reloads should send a player back to the menu.
+  if(ws?.readyState===1){delete sessionStorage.kwTries;delete sessionStorage.kwLost}
   sliceUploads(true);setCurtain(false);preloadDeferred()
   const pos=g.walker||g.p?.travel||g.p?.ship
   if(pos&&ocean?.chart?.streamAround)ocean.chart.streamAround(pos.x??-22152,pos.z??-445)
@@ -1332,7 +1335,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
-warmStone()
+warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
 // the lake connection and supplies the current people and earth edits.
 sliceUploads(true)
@@ -1611,13 +1614,14 @@ async function start(){
  const pending=[]
  // Everything the lake has said about itself so far. It is only ever added to
  // from there: what is handed round is a copy of the outside of it.
- let heard=null
+ let heard=null,invitation
  function told(){
   const {w}=heard;g.w={...w,province:{...w.province},stamp:w.time};g.players=heard.players.map(p=>({...p}))
   g.line.hear(w.time)
   shopClock(g.w)
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
+  if(invitation&&p.pair?.u!==invitation.until){invitation.el.remove();invitation=null}
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
@@ -1750,7 +1754,8 @@ async function start(){
   if(m.type==='notice'){g.ferry.refused();
    if((m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')&&(mouseDown||keys.has('KeyX'))&&g.clock-(g.lastHint||0)<3)return
    if(m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')g.lastHint=g.clock
-   note(m.text);sound.play(m.sound)
+   const el=note(m.text);sound.play(m.sound)
+   if(m.pairUntil)invitation={el,until:m.pairUntil}
   }
   if(m.type==='barter')g.barter.event(m)
   if(m.type==='meeting')g.meetings?.event(m)

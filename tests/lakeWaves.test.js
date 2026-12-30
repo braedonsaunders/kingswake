@@ -1,6 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {bands,gains,modes,probes,rate,rebuild,weather} from '../src/webgpu/lakeModes.js'
+import {makeLine} from '../src/line.js'
+import {seeded} from '../shared/rules.js'
+import {Scene} from 'three/webgpu'
+import {makeSplashes} from '../src/splashes.js'
 import {waveTrain} from '../src/highseasFields.js'
 import {shelter} from '../src/webgpu/lakeShelter.js'
 import {origins,radius} from '../src/webgpu/lakeGrid.js'
@@ -138,4 +142,105 @@ test('outer vertices join the parent on whole cells through negative and positiv
    }
   }
  }
+})
+
+test('all four phases keep their pace through a minute of 100 ms jitter',()=>{
+ const random=seeded(201905),line=makeLine(),layers=modes()
+ // Begin on the slow link, then recover. Packets stay in order.
+ const news=Array.from({length:610},(_,i)=>100*i+20+(i<15?100:random()*100))
+ const real=performance.now,previous=[]
+ let next=0,epoch,ms
+ performance.now=()=>ms
+ try{
+  for(let frame=0;frame<=3600;frame++){
+   const at=1000+frame*1000/60
+   while(news[next]<=at){
+    ms=news[next]
+    line.hear(502+next++/10)
+   }
+   ms=at
+   const t=line.now(),wind=weather(t)
+   if(epoch!==wind.start){rebuild(layers,wind);epoch=wind.start}
+   // Phase as stored in the FFT, including its eight-second rebases.
+   for(const [i,[w]] of layers.entries()){
+    const phase=Math.fround(w.offset)-Math.fround(w.omega)*Math.fround(t-epoch)
+    if(frame){
+     const d=previous[i]-phase,pace=Math.atan2(Math.sin(d),Math.cos(d))*60/w.omega
+     assert.ok(Math.abs(1-pace)<=.05,'band '+i+', frame '+frame+', speed '+pace)
+    }
+    previous[i]=phase
+   }
+  }
+ }finally{performance.now=real}
+})
+
+test('hulls and wakes ask for the same instant across a ripple wrap and a stalled frame',()=>{
+ const u={storm:{value:0},calm:{value:1}},chart={ports:[],fast:()=>-.32,height:()=>-.32}
+ const train=waveTrain(chart,'high',u)
+ const camera={position:{x:30400,z:-2800}}
+ for(const [local,world] of [[3,511.96],[3.1,512.23],[3.2,512.23]]){
+  train.update(.1,camera,local,{},1,world)
+  for(const lead of [0,.18]){
+   const hull=train.wave(30401,-2800,local+lead)
+   const wake=train.worldWave(30401,-2800,world+lead)
+   assert.ok(Number.isFinite(hull)&&Math.abs(hull-wake)<1e-9)
+  }
+ }
+})
+
+test('a shore reflection never displays a partial survey while sailing',()=>{
+ const u={},bank=x=>x>65?6:-5
+ const train=waveTrain({ports:[],fast:bank,height:bank},'high',u)
+ const step=(x,t)=>train.update(1/60,{position:{x,z:0}},t,{},1)
+ step(0,0)
+ const map=u.banks.value,initial=map.image.data.slice(),version=map.version
+ assert.equal(u.bankBound.value.z,1)
+ for(let i=1;i<8;i++){
+  step(14,i/60)
+  assert.equal(map.version,version)
+  assert.deepEqual(map.image.data,initial)
+ }
+ step(14,8/60)
+ const half=initial.length/2
+ assert.notDeepEqual(map.image.data.slice(0,half),initial.slice(0,half))
+ assert.deepEqual(map.image.data.slice(half),initial.slice(0,half))
+ assert.equal(u.bankBound.value.z,0)
+ step(14,12/60)
+ assert.ok(u.bankBound.value.z>0&&u.bankBound.value.z<1)
+ step(14,18/60)
+ assert.equal(u.bankBound.value.z,1)
+})
+
+test('a turning wind cannot sweep river wave phase around the survey origin',()=>{
+ const u={storm:{value:0},calm:{value:1}},layers=modes()
+ const fft={layers,update(t,dt,timing,w){rebuild(layers,w)}}
+ const train=waveTrain({ports:[],fast:()=>-8,height:()=>-8},'high',u,fft)
+ const camera={position:{x:-30778,z:2634}}
+ for(const world of [375,580,900]){
+  train.update(0,camera,21,{},1,world)
+  const old=u.river.value.map(q=>q.clone())
+  train.update(1/60,camera,21+1/60,{},1,world+1/60)
+  for(const [i,q] of u.river.value.entries()){
+   const diff=old[i].z-q.z,omega=rate(Math.hypot(q.x,q.y))
+   const pace=60*Math.atan2(Math.sin(diff),Math.cos(diff))/omega
+   assert.ok(Math.abs(1-pace)<.00001,world+' band '+i+' at '+pace)
+  }
+ }
+})
+
+test('the first oar stroke uses the warmed layouts and rests on a paused lake',()=>{
+ const scene=new Scene(),drops=makeSplashes(scene)
+ const live=scene.children.filter(m=>m.geometry.drawRange.count!==0)
+ assert.equal(live.length,2)
+ for(const m of live){
+  const sample=scene.children.find(q=>q!==m&&q.material===m.material)
+  assert.equal(sample.geometry.drawRange.count,0)
+  assert.notEqual(sample.geometry,m.geometry)
+ }
+ drops.update(25630)
+ drops.at(0,0)
+ for(let i=0;i<120;i++)drops.update(25630)
+ assert.ok(live.every(m=>m.visible))
+ drops.update(25632)
+ assert.ok(live.every(m=>!m.visible))
 })

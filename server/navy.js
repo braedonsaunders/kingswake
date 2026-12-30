@@ -62,6 +62,12 @@ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000
 // A ship whose people have all gone up to look at the lake is left alone.
 // A ship whose captain has gone over the enemy's rail is still in the fight.
 const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||(p.travel.swim||p.travel.fall)&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
+// Look before taking the order as well as before each long stride.
+function passageBlock(w,s){
+ if(nearPost(s,210))return 'Get 210 m clear of the floating stop.'
+ for(const o of w.active.values())if(o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)return 'Leave 160 m between ships.'
+ if(w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))return 'Leave 150 m to passing boats.'
+}
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
 function fx(world,s,kind,data={}){
@@ -319,10 +325,10 @@ function yard(world,p,a){
 // In to the pier. If another boat is in the way she lies still where she is and
 // goes in by herself when the water is clear: nobody has to ask twice.
 function bringIn(world,s,port,again=false){
- const now=world.w.time,{plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
+ const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
  if(!plan){
   if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
-  hold(s);s.turnIn={port:port.id,next:now+2,until:again?s.turnIn.until:now+240}
+  hold(s);s.turnIn={port:port.id,next:now+2,clearAt:again?s.turnIn.clearAt:clearAt,until:again?s.turnIn.until:now+240}
   if(!again)msg(world,s,(first.ship?'The '+first.ship.name:'The packet boat')+' is in the way. Your ship waits here and docks by itself when the way is clear.','bell-ship')
   return
  }
@@ -594,6 +600,10 @@ export function navyAction(world,p,a){
   case 'passage':
    if(s.hawser)return msg(world,s,'Release your tow before fast passage.')
    if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
+   if(!s.passage){
+    const why=passageBlock(world,s)
+    if(why)return msg(world,s,why)
+   }
    s.passage=!s.passage
    if(s.passage){s.anchor=false;s.sail=3}
    msg(world,s,s.passage?'Fast passage  ·  Watch the shoals':'Normal time','canvas')
@@ -1360,10 +1370,10 @@ function step(w,s,h,helm){
  }
  const warp=s.passage?warpMax:1
  let limit=warp
- if(s.passage&&(nearPost(s,210)||[...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
-    w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))){
+ const blocked=s.passage&&passageBlock(w,s)
+ if(blocked){
   s.passage=false;s.warp=limit=1
-  msg(w,s,'Fast passage ended. Ship nearby.')
+  msg(w,s,'Fast passage ended. '+blocked)
  }
  if(s.passage){
   // Compress distance only. Steering, weapons and the rest of the world stay
@@ -1544,7 +1554,14 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  const h=specs(s),g=civil?civilian(v):specs(v)
  const c=swept(s,h,v,g,from,was)
  if(!c)return
+ let along=0,otherAlong=0
  if(c.t<1){
+  // Stop at the first touch, but let the hulls slide along the tangent.
+  // Rewinding that part too pins a fast ship against a slower bow.
+  if(!civil){
+   along=(s.x-c.p.x)*c.nz-(s.z-c.p.z)*c.nx
+   otherAlong=(v.x-c.q.x)*c.nz-(v.z-c.q.z)*c.nx
+  }
   Object.assign(s,poseBefore(c.p))
   if(!civil)Object.assign(v,poseBefore(c.q))
  }
@@ -1557,8 +1574,14 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  const react=(q,r,m,wall)=>{
   const breaks=civil&&g.mass<m.mass*.5&&c.b.damage>=18+v.L*3.8&&v.type!=='wreck'
   const scale=wall&&!breaks?1+m.mass/(q===s?g:h).mass:1
-  const d=clamp(r.shift*scale,-1.65,1.65)
-  const to={x:q.x+c.nx*d,z:q.z+c.nz*d}
+  // Leave a millimetre of daylight. Rounding two touching keels back
+  // into each other can rewind both ships to the start of every tick.
+  const d=clamp(r.shift*scale+Math.sign(r.shift)*.001,-1.65,1.65)
+  const to={x:q.x+c.nx*d,z:q.z+c.nz*d},slide=q===s?along:otherAlong
+  if(slide&&Math.abs(slide)<3){
+   const end={x:to.x+c.nz*slide,z:to.z-c.nx*slide}
+   if(!grounded(w.atlas,end,m,q.yaw)&&!stoppedByChain(w.w.province,q,end,m))Object.assign(to,end)
+  }
   if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
   q.speed+=r.dv*scale
   q.sway+=r.drift*scale

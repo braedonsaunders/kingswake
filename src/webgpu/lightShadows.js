@@ -214,7 +214,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
     renderer.renderObject(object,scene,cam,geometry,caster(view,source),group,lights,clip)
    })
    renderer.render(scene,shadow.camera)
-  })
+  },light===key&&renderer.gpu?.quality==='high')
  }
  // A frame graph can skip the near pass when the eye and casters stand
  // still. If both keep moving, give a deferred far pass the next frame.

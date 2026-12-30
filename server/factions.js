@@ -1,5 +1,6 @@
-import {factions,companies,allegiance,terms} from '../shared/factions.js'
+import {factions,companies,allegiance,terms,between,commission} from '../shared/factions.js'
 import {camps} from '../shared/marches.js'
+import {toRoad} from '../shared/roads.js'
 import {DAY} from '../shared/holds.js'
 import {store,exchange,pay} from './goods.js'
 
@@ -9,16 +10,23 @@ const relation=(w,p,s)=>s.ties[allegiance(w,p)]??={mood:0,step:0}
 const bound=n=>min(100,max(0,n))
 export function standing(world,p,id){
  const {w}=world,s=w.factions[id],r=p&&s?.ties?.[allegiance(w,p)]
- return {mood:r?.mood||0,ally:!!r?.ally,gone:!!s?.gone}
+ return {mood:r?.mood||0,ally:!!r?.ally,gone:!!s?.gone,truce:r?.truce||0,grudge:r?.grudge||0,job:r?.job?.until>w.time?r.job:undefined}
 }
 export function initFactions(world){
  const {w}=world
  world.factions=factions
  world.factionStanding=(p,id)=>standing(world,p,id)
- world.factionEvent=(p,id,op)=>factionEvent(world,p,id,op)
+ world.factionEvent=(p,id,op,camp)=>factionEvent(world,p,id,op,camp)
  w.factions??={}
+ w.rumours??=[]
+ world.musterDay=floor(w.time/DAY)
+ world.companyStanding=(a,b)=>between(w,a,b)
+ world.companyEvent=(a,b,op)=>companyEvent(w,a,b,op)
+ world.rumour=text=>rumour(w,text)
+ world.readRumour=(p,text)=>readRumour(w,p,text)
  for(const f of companies){
   const s=w.factions[f.id]??={men:36,stores:48,ties:{},day:floor(w.time/DAY)}
+  s.day=world.musterDay
   s.held=camps.filter(c=>{
    const e=w.province.encounters[c.id]
    if((e.garrison||c.faction)!==f.id)return false
@@ -35,63 +43,178 @@ export function initFactions(world){
   if(c?.faction&&!e.faction)enlist(world,c,e)
  }
 }
-// The stores pay for fresh hands. A broken headquarters ends recruitment.
-// Never replay years of missed days on the first tick of an old lake.
+// A first hand account goes to every inn. Only the listener turns the page.
+function rumour(w,text){
+ if(!text||w.rumours.some(o=>o.text===text))return
+ w.rumours.unshift({n:(w.rumours[0]?.n||0)+1,day:floor(w.time/DAY)+1,text})
+ w.rumours.length=min(w.rumours.length,8)
+}
+function readRumour(w,p,text){
+ const line=w.rumours.find(o=>(!text||o.text===text)&&!p.newsHeard?.includes(o.n))
+ if(!line)return ''
+ p.newsHeard=[line.n,...(p.newsHeard||[]).filter(n=>n>=w.rumours.at(-1).n)]
+ return line.text
+}
+function companyEvent(w,a,b,op){
+ if(a===b||!Object.hasOwn(factions,a)||!Object.hasOwn(factions,b)||w.factions[a].gone||w.factions[b].gone)return
+ if(a>b)[a,b]=[b,a]
+ const debts=w.factions[a].debts??={},r=debts[b]??=between(w,a,b)
+ if(op==='fight'){r.grudge=min(6,r.grudge+1);r.truce=0}
+ if(op==='trade')r.grudge=max(0,r.grudge-1)
+ if(op==='peace'){r.truce=w.time+2*DAY;r.grudge=max(0,r.grudge-2)}
+}
+
+// The lake remembers one incident a day. A single clock also keeps the
+// five companies from all claiming the same empty post before breakfast.
 export function muster(world){
  const {w}=world,day=floor(w.time/DAY)
- if(day===world.musterDay||!world.active.size)return
+ if(day===world.musterDay)return
  world.musterDay=day
+ if(!world.active.size)return
+ const active=[],fallen=[]
  for(const f of companies){
   const s=w.factions[f.id]
   if(s.day>=day)continue
   s.day=day
   if(s.gone){
-   if(!s.inroad&&day+1>=s.fell+3)inroad(world,f,s)
+   if(!s.inroad&&day+1>=s.fell+3)fallen.push(f)
    continue
   }
-  s.stores=bound(s.stores+s.held)
-  if(!s.beaten&&s.stores>=4&&s.men<4+s.held*5){s.men+=2;s.stores-=4}
-  for(const r of Object.values(s.ties))if(!r.ally&&r.mood)r.mood-=Math.sign(r.mood)
+  s.stores=bound(s.stores+Math.ceil(s.held*.8)-Math.ceil(s.men/9))
+  if(!s.beaten&&s.stores>=9&&s.men<4+s.held*5){s.men+=2;s.stores-=4}
+  if(!s.beaten&&s.held)active.push(f)
+  for(const r of Object.values(s.ties)){
+   if(!r.ally&&r.mood)r.mood-=Math.sign(r.mood)
+   if(r.job?.until<=w.time)delete r.job
+  }
  }
+ delete w.quarrel
+ for(const f of fallen){
+  const rival=active.find(o=>o.rival===f.id&&canMarch(w.factions[o.id]))
+  if(rival&&takePost(world,rival,f,true))return
+ }
+ if(active.length<2)return
+ const state=f=>w.factions[f.id],short=f=>state(f).stores<12
+ const restless=f=>short(f)||state(f).losses>=3
+ const order=active.slice(day%active.length).concat(active.slice(0,day%active.length))
+ const a=order.find(f=>restless(f)&&!(state(f).split>day))||order[0],s=state(a)
+ const debt=b=>between(w,a.id,b.id)
+ const others=order.filter(b=>b!==a).sort((b,c)=>debt(c).grudge-debt(b).grudge)
+ const enemy=others.find(b=>debt(b).truce<=w.time&&(debt(b).grudge||b.id===a.rival))
+ // Keep a travelling reserve. No quartermaster trades away the last boat load.
+ const buyer=others.find(b=>state(b).stores>=16)
+ if(enemy&&canMarch(s)&&takePost(world,a,enemy))return
+ // An unpaid or defeated watch changes sides, taking its captain's best kettle.
+ if((s.stores<5||s.losses>=3)&&s.men>=6&&buyer&&!(s.split>day)){
+  const count=min(5,s.men-3,100-state(buyer).men)
+  if(count>0){
+   const reason=s.stores<5?'unpaid hands':'hands tired of losing'
+   s.men-=count;state(buyer).men+=count;s.split=day+5;s.losses=0
+   companyEvent(w,a.id,buyer.id,'fight')
+   return report(world,'split',a,buyer,post(w,a,day),count+' '+reason+' left '+a.leader+' for '+buyer.name+'. They took the cook. And the stove.')
+  }
+ }
+ if(enemy&&(s.men<10||debt(enemy).grudge>=5)){
+  companyEvent(w,a.id,enemy.id,'peace')
+  const term=['Both signed the back of the same apology.','Nobody is to sing the third verse.','The stove goes back on Sunday.'][day%3]
+  return report(world,'peace',a,enemy,null,a.leader+' offered '+enemy.leader+' two days of peace. '+term)
+ }
+ if(buyer&&(!enemy||short(a)||day%3===0)){
+  const t=state(buyer),load=min(9,t.stores-12,100-s.stores)
+  if(load>0){
+   t.stores-=load;s.stores+=load
+   companyEvent(w,a.id,buyer.id,'trade')
+   const wares=['a stolen anchor','a brass bed','a stolen church bell','a very familiar safe'][day%4]
+   return report(world,'trade',a,buyer,null,a.leader+' sold '+buyer.leader+' '+wares+' at the Rag Fair for '+load+' stores. It still bore the buyer’s initials.')
+  }
+ }
+ if(!enemy)return
+ const t=state(enemy),place=post(w,enemy,day,true)||post(w,a,day,true)
+ if(!place)return
+ const win=s.men+s.stores/3+debt(enemy).grudge>t.men+t.stores/3
+ const winner=win?s:t,loser=win?t:s,loot=min(8,max(0,loser.stores-3),100-winner.stores)
+ winner.losses=0;loser.losses=(loser.losses||0)+1
+ winner.men=max(0,winner.men-1);loser.men=max(0,loser.men-4)
+ winner.stores+=loot;loser.stores-=loot
+ companyEvent(w,a.id,enemy.id,'fight')
+ const cause=['a stolen stove','a song about the cook','a disputed barrel of nails','a counterfeit moustache'][day%4]
+ report(world,'fight',a,enemy,place,a.leader+' and '+enemy.leader+' fought over '+cause+' at the landing by '+place.name+'. '+(win?a.leader:enemy.leader)+' kept the landing.')
 }
-// Three quiet days. A rival may then send one crew to a plundered
-// outlying hideout. Never reclaim the road, a town or the old headquarters.
-function inroad(world,f,s){
- const {w}=world,v=w.province
- const rival=companies.find(o=>{
-  const r=w.factions[o.id]
-  return o.rival===f.id&&!r.gone&&!r.beaten&&r.men>=8&&r.stores>=12
+// These camps have a navigable shore within two hundred metres.
+const landings=new Set(['cards','farm','toll','still','mine','post','birch','ashpit','driftwood','mouth','wreck'])
+function post(w,f,day,shore=false){
+ const sites=districts.get(f.id).filter(c=>{
+  const e=w.province.encounters[c.id]
+  return c.radius&&(!shore||landings.has(c.kind))&&!e.retired&&!e.cleared&&!e.garrison
  })
- if(!rival)return
- for(const c of districts.get(f.id)){
+ return sites.length?sites[day%sites.length]:null
+}
+function report(world,kind,a,b,c,text){
+ const {w}=world
+ w.quarrel={kind,a:a.id,b:b.id,camp:c?.id,until:(floor(w.time/DAY)+1)*DAY,text}
+ if(c){
+  const at=toRoad(c.x,c.z,150)
+  if(at)w.quarrel.verge={x:at.x-at.tz*at.r*.87,z:at.z+at.tx*at.r*.87,yaw:Math.atan2(at.tz,-at.tx)}
+ }
+ world.rumour(text)
+}
+const canMarch=s=>s.men>=8&&s.stores>=12
+// No flag changes while a traveller can see it. Keep the roads, the
+// strongholds and every unopened chest out of the bargain.
+function takePost(world,a,b,fallen=false){
+ const {w}=world,v=w.province
+ for(const c of districts.get(b.id)){
   const e=v.encounters[c.id]
-  if(!c.radius||f.seat===c.id||c.size===2||!e.looted||e.retired||c.prisoner&&!e.freed)continue
+  if(!c.radius||b.seat===c.id||c.size===2||!e.cleared||!e.looted||e.retired||e.garrison||c.prisoner&&!e.freed)continue
   const near=q=>q&&Math.hypot(c.x-q.x,c.z-q.z)<340
-  if([...world.active.values()].some(p=>near(p.travel||p.ship))||v.builds.some(b=>Math.hypot(c.x-b.x,c.z-b.z)<c.radius+12))continue
-  const r=w.factions[rival.id]
-  r.men-=6;r.stores-=12;r.held++;s.inroad=c.id
-  v.encounters[c.id]={discovered:true,broken:true,round:(e.round||0)+1,freed:e.freed,garrison:rival.id}
-  world.msg(rival.name+' have moved into '+c.name+'.','toll')
-  break
+  if([...world.active.values()].some(p=>near(p.travel||p.ship))||v.builds.some(o=>Math.hypot(c.x-o.x,c.z-o.z)<c.radius+12)||v.holds?.some(near))continue
+  const s=w.factions[a.id]
+  s.men-=6;s.stores-=12;s.held++
+  if(fallen)w.factions[b.id].inroad=c.id
+  v.enemies=v.enemies.filter(o=>o.group!==c.id)
+  v.encounters[c.id]={discovered:true,broken:true,round:(e.round||0)+1,freed:e.freed,garrison:a.id}
+  report(world,'claim',a,b,c,a.name+' raised their flag over '+c.name+'. '+b.name+' left the key under the mat.')
+  return true
  }
 }
 const effects={
  strike:[-12,-2,-2],payroll:[-18,0,-18],rescue:[-8,-1,-4],win:[-16,-5,-6],
  pay:[12,0,8],trade:[10,0,6],aid:[16,0,4]
 }
-export function factionEvent(world,p,id,op){
+export function passage(world,p,id){
+ const r=world?.factionStanding?.(p,id)
+ return r&&(r.ally||r.truce>world.w.time)
+}
+function settle(world,p,id,op,camp){
+ const {w}=world,key=allegiance(w,p)
+ for(const f of companies){
+  const s=w.factions[f.id],r=s.ties[key],j=r?.job
+  if(!j||j.against!==id||j.camp!==camp||j.op!==op||j.until<=w.time||s.gone)continue
+  const worker=world.active.get(p.id)
+  if(!worker)return
+  delete r.job
+  worker.gold+=terms.fee
+  factionEvent(world,p,f.id,'aid')
+  companyEvent(w,f.id,id,'fight')
+  world.msg(f.name+' paid '+terms.fee+' crowns. '+factions[id].leader+' knows who did it.','success',p.id)
+  return
+ }
+}
+export function factionEvent(world,p,id,op,camp){
  const w=world?.w,s=w?.factions?.[id]
- if(!s||s.gone||!p?.id||!Object.hasOwn(effects,op))return
+ if(!s||!p?.id||!Object.hasOwn(effects,op))return
+ if(camp)settle(world,p,id,op,camp)
+ if(s.gone)return
  const [mood,hands,stores]=effects[op],r=relation(w,p,s)
  // Count a skirmish once, even with several targets or a scattergun.
  if(op==='strike'){
-  if(!r.ally&&r.struck>w.time)return
+  if(!r.ally&&!(r.truce>w.time)&&r.struck>w.time)return
   r.struck=Math.ceil(w.time+150)
  }
  r.mood=min(100,max(-100,r.mood+mood))
  s.men=bound(s.men+hands);s.stores=bound(s.stores+stores)
  if(mood>=0)return
- delete r.ally
+ delete r.ally;delete r.truce;delete r.season;delete r.job
  r.grudge=min(6,(r.grudge||0)+(op==='payroll'||op==='win'?2:1))
  // Move the next visit forward. The watch still waits for daylight and
  // somebody at home, and a letter already on the board keeps its terms.
@@ -141,7 +264,7 @@ export function taken(game,c,p){
 function disband(world,f,p){
  const {w}=world,v=w.province,s=w.factions[f.id]
  s.gone=true;s.held=s.men=s.stores=0;s.fell=floor(w.time/DAY)+1
- const held=districts.get(f.id).concat(camps.filter(o=>v.encounters[o.id].garrison===f.id))
+ const held=camps.filter(o=>(v.encounters[o.id].garrison||o.faction)===f.id)
  for(const o of held){
   const e=v.encounters[o.id]
   // Leave unopened chests and bound prisoners in place.
@@ -172,13 +295,36 @@ export function bargain(world,p,c,a){
  if(typeof id!=='string'||!Object.hasOwn(factions,id))return
  const f=factions[id],s=w.factions[id],account=store(w,c.h)
  if(s.gone)return
- const r=relation(w,p,s),rival=w.factions[f.rival]
+ const key=allegiance(w,p),r=relation(w,p,s),rival=w.factions[f.rival]
  const say=t=>world.msg(t,'page',p.id)
+ if(a.say==='season'){
+  if(key!==allegiance(w,{id:c.h.owner}))return say('Only the founding clan can sign for the town.')
+  const live=Object.values(w.factions).filter(o=>!o.gone)
+  if(c.call?.k==='raid')return say('The boat is already out. Settle this raid first.')
+  if(live.some(o=>o.ties[key]?.season>w.time))return say('Your season is already paid for.')
+  if(!pay(account,{gold:terms.season}))return say('The store is short.')
+  const season=w.time+terms.days*DAY
+  for(const other of live)Object.assign(relation(w,p,other),{season,truce:season,grudge:0})
+  for(const h of w.province.holds||[])if(h.warning&&allegiance(w,{id:h.owner})===key){
+   delete h.warning
+   delete w.province.hearths[h.id].soon
+  }
+  return say('The companies signed for '+terms.days+' days. Strike one and you lose its word.')
+ }
+ if(a.say==='drop'){delete r.job;return}
+ if(a.say==='job'){
+  if(companies.some(o=>w.factions[o.id].ties[key]?.job?.until>w.time&&!w.factions[o.id].gone))return say('Finish the other contract first.')
+  const task=commission(w,f,camps)
+  if(!task||task.camp!==a.target)return say('The offer has changed.')
+  r.job={...task,until:w.time+3*DAY}
+  return say(f.leader+' gives you three days.')
+ }
  if(r.next>w.time)return say('Your messenger is still on the road.')
  if(a.say==='trade'){
   if(!exchange(account,{[f.want]:terms.trade},{gold:6}))return say('The store is short.')
   factionEvent(world,p,id,'trade')
  }else if(a.say==='bribe'){
+  if(r.truce>w.time||r.ally)return
   if(!pay(account,{gold:terms.bribe}))return say('The store is short.')
   factionEvent(world,p,id,'pay');r.grudge=0;r.truce=w.time+DAY
  }else if(a.say==='ally'){
@@ -186,11 +332,14 @@ export function bargain(world,p,c,a){
   r.ally=true;r.grudge=0
   delete rival.ties[allegiance(w,p)]?.ally
  }else if(a.say==='tip'){
-  if(rival.gone||s.men<5||s.stores<4)return
+  const foe=a.target??f.rival
+  if(typeof foe!=='string'||!Object.hasOwn(factions,foe)||foe===id||w.factions[foe].gone||s.men<5||s.stores<4)return
+  if(between(w,id,foe).truce>w.time)return say('They signed a truce.')
   s.men-=3;s.stores-=4
-  factionEvent(world,p,f.rival,'payroll')
+  companyEvent(w,id,foe,'fight')
+  factionEvent(world,p,foe,'payroll')
   factionEvent(world,p,id,'aid')
-  say(f.name+' ambushed the pay cart. '+factions[f.rival].name+' know who told them.')
+  say(f.name+' ambushed the pay cart. '+factions[foe].name+' know who told them.')
  }else return
  r.next=Math.ceil(w.time+90)
 }

@@ -121,7 +121,7 @@ export function distantShore(u,chart){
 
 // On large displays the diffuse layers go to a smaller target. Its
 // alpha carries the visible fraction of the sky behind the clouds.
-export function skyMaterial(u,quality,{diffuse=false,behind}={}){
+export function skyMaterial(u,quality,{diffuse=false,behind,mirror=false}={}){
  const steps=quality==='low'?4:quality==='high'?8:6,auroraSteps=quality==='low'?7:quality==='high'?22:15
  const {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}=skyLight(u,auroraSteps)
  const {sunDir,moonDir,lightDir,day,gold,ceiling,flash,strike,cloudiness,turbulence,aurora,drift,meteors,bankDrift,shear,haze,air,clouds,radiance,rain,bow,submerged}=inputs(u,'sunDir moonDir lightDir day gold ceiling flash strike cloudiness turbulence aurora drift meteors bankDrift shear haze air clouds radiance rain bow submerged')
@@ -322,7 +322,7 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
   const sunup=smoothstep(-.069,.061,sunDir.y).toVar()
   // An angular disc projects to an ellipse near the edge of a wide
   // lens. Use distance on the image plane for the disc and inner glow.
-  If(sunOffset.z.greaterThan(.001).and(solar.lessThan(.55)),()=>{
+  if(!mirror)If(sunOffset.z.greaterThan(.001).and(solar.lessThan(.55)),()=>{
    const radius=length(sunOffset.xy).div(sunOffset.z).toVar()
    solar.assign(mix(radius,solar,smoothstep(.13,.55,solar)))
   })
@@ -433,6 +433,17 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
  })
 
  const map=behind?texture(behind,screenUV):null
+ if(mirror){
+  // Unfold the four upper faces of an octahedron onto a square.
+  // Direct sun and moon glints are drawn on the lake itself.
+  const m=painted('Sky over the lake',{depthTest:false,depthWrite:false})
+  m.outputNode=Fn(()=>{
+   const q=screenUV.mul(2).sub(1)
+   const d=normalize(vec3(q.x.add(q.y),max(abs(q.x),abs(q.y)).oneMinus().mul(2),q.x.sub(q.y)))
+   return skyColour(d)
+  })()
+  return m
+ }
  const m=painted(map?'Sun, moon and stars':'Nipissing • lake effect sky',{side:BackSide,depthWrite:false})
  m.uniforms=u
  m.vertexNode=skyVertex()

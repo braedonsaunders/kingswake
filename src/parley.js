@@ -145,6 +145,7 @@ export function makeParley(g){
   }
  }
  addEventListener('pointermove',e=>{if(e.movementX||e.movementY)document.getElementById('dialog').classList.remove('fresh')})
+ aside.with=q=>q===who?.q
  aside.test=(x,z,q)=>self.on&&!(q&&q===who?.q)&&self.apart(x,z)
  return self
 }

@@ -91,6 +91,7 @@ test('waiting for the Augusta at West Reach lets her clear the berth',()=>{
  lake.w.time=6378.3
  lake.action(captain,{type:'navy',op:'dock',port:'west',rev:ship.rev})
  assert.ok(ship.turnIn)
+ assert.ok(ship.turnIn.clearAt>lake.w.time&&ship.turnIn.clearAt<=ship.turnIn.until)
  const until=lake.w.province.steam.augusta.until
  for(let i=0;i<1600&&!ship.pilotage;i++){
   lake.w.time+=.1;tickNavy(lake)

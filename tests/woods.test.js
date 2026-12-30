@@ -65,3 +65,12 @@ test('the eye can part the twigs without losing the trunk, the stump or the root
   for(let i=0;i<a.length;i+=3)assert.ok(fades(a[i])===fades(a[i+1])&&fades(a[i])===fades(a[i+2]))
  }
 })
+
+test('a measured pine fits its fifteen metre model up to the last needles',()=>{
+ for(const form of [0,4,12]){
+  const models=shape(form,2)
+  for(const g of models)g.computeBoundingBox()
+  const tip=max(...models.map(g=>g.boundingBox.max.y))
+  assert.ok(Math.abs(tip-15)<.05,treeNames[form]+' reaches '+tip)
+ }
+})

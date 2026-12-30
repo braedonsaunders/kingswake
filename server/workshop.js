@@ -60,10 +60,14 @@ export function workshopAction(world,p,a){
  if(p.hp<=0||p.fishing||(!ship&&!p.travel))return fail('Stand near the station first.')
  const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
  const q=ship?local(p):p.travel
- if(ship&&(!inRoom(s,q)||s.board||s.lost||cabinBase(s).id!==a.base))return fail('Go inside your ship’s cabin first.')
- const [id,level]=ship?[]:baseOf(a.base),bay=!ship&&w.province.builds.find(j=>j.id===id),b=ship?cabinBase(s):bay&&storeyOf(bay,level)
+ const room=ship&&inRoom(s,q)&&cabinBase(s,q)
+ if(ship&&(!room||s.board||s.lost||room.id!==a.base))return fail('Stand on the same deck as the station.')
+ const [id,level]=ship?[]:baseOf(a.base),bay=!ship&&w.province.builds.find(j=>j.id===id),b=ship?room:bay&&storeyOf(bay,level)
  if(!b)return fail('Stand near a completed hall or deck')
- if(ship&&!s.furniture&&s.id===p.id)b.furniture=s.furniture=b.furniture.map(f=>({...f}))
+ if(ship&&s.id===p.id){
+  const key=b.runBelow?'lowerFurniture':'furniture'
+  if(!s[key])b.furniture=s[key]=b.furniture.map(f=>({...f}))
+ }
  if(!(['place','move','store'].includes(a.op)?within:reach)(b,q))return fail('Stand near a completed hall or deck')
  const item=b.furniture?.find(f=>f.id===a.id)
  const k=a.kind

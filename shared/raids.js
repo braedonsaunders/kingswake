@@ -104,3 +104,17 @@ export const assaults=[
  {name:'The siege',sign:'A strip of scorched tent cloth',hint:'Burn their camp after dark or stop the ram at the wall.',crew:['vanguard','bandit','mauler','bandit','musketeer','duelist','bandit']},
  {name:'The last word',sign:'The captain’s own colours',hint:'Defeat the leader to end the siege. The camps will still stand.',crew:['captain','bandit','mauler','musketeer','vanguard','duelist','bandit']}
 ]
+
+// The tier determines the crew. Their scouts decide where to put them.
+export const approaches=['north','north-east','east','south-east','south','south-west','west','north-west']
+export const bearing=(h,p)=>round(Math.atan2(p.x-h.x,h.z-p.z)*4/Math.PI+8)%8
+export const counters={
+ line:'Hold the store',
+ flank:'Watch the far bank',
+ gate:'Ignore the decoy',
+ climb:'Hit the climber',
+ torch:'Hit the torch bearer',
+ powder:'Hit the sapper',
+ ram:'Hit the ram bearer'
+}
+export const scoutNote=o=>o?.tactic?(approaches[o.side]?approaches[o.side]+' · ':'')+counters[o.tactic]:''

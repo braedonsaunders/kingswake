@@ -18,6 +18,8 @@ export function tickMagpies(world,players){
  const q=flightAt(world.atlas,now)
  // Last flight's ships go home when no one is looking.
  f.enemies=f.enemies.filter(e=>!isPie(e)||e.struck||e.pie===q.k&&q.on||players.some(p=>range(p,e)<560))
+ // Even a ship which was spared can have been seen by the lookout.
+ for(const e of f.enemies)if(isPie(e)&&e.roused&&!players.some(s=>range(s,e)<=760))e.roused=false
  if(!q.on||f.pies===q.k||f.enemies.some(isPie))return
  const near=players.filter(s=>s.active&&!s.passage&&range(s,q)<sight&&!(world.active.get(s.id)?.first?.s<2))
  if(near.length)launch(world,q,Math.max(...near.map(s=>s.victories)))
@@ -37,14 +39,17 @@ function launch(world,q,skill){
 }
 // They let a fast passage go by. Nobody is worth stopping for until they come close, or start it.
 export function minded(world,e,s){
- if(!e.roused){
-  const f=world.w.fleet.enemies.filter(o=>o.pie===e.pie)
-  if(s&&!s.passage&&range(s,e)<330||f.some(o=>o.roused||o.hitAt>world.w.time-4)){
-   for(const o of f)o.roused=true
-   world.msg('The Magpies have seen you','toll',s?.id)
-  }
- }else if(!s||range(s,e)>760)e.roused=false
- return e.roused
+ // A lookout out of range cannot be woken again by the next lookout
+ // dropping out of the same chase.
+ if(!s||range(s,e)>760)return e.roused=false
+ if(e.roused)return true
+ const flight=world.w.fleet.enemies.filter(o=>o.pie===e.pie&&o.hp>0&&!o.struck)
+ if(flight.some(o=>o.roused))return e.roused=true
+ if(!s.passage&&range(s,e)<330||flight.some(o=>o.hitAt>world.w.time-4)){
+  for(const o of flight)if(range(s,o)<=760)o.roused=true
+  world.msg('The Magpies have seen you','toll',s.id)
+ }
+ return !!e.roused
 }
 // Each keeps her own place in the flight. Returns what the helm should do.
 export function keepStation(world,e){

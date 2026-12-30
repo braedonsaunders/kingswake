@@ -1,21 +1,58 @@
 // Wasi Crossing custom WebGPU landmarks:
 // 1. wasi-mill-gorge: craggy Canadian Shield granite waterfall cliff & boulder-lined
-//    gorge (using the exact weathered shore-rock granite), mossy timber headrace flume
-//    feeding a turning 3.4 m oak waterwheel right beside the saw mill, dark rushing
-//    whitewater stream, and timber king-post gorge bridge in clear sight from the yard.
+//    gorge (using shared grey-pink Shield bankStone granite with moss only in hollows),
+//    mossy timber headrace flume feeding a turning 3.4 m oak waterwheel right beside
+//    the saw mill, dark rushing whitewater stream, and timber king-post gorge bridge.
 // 2. wasi-weigh-wagon: timber-and-iron freight weighbridge with brass steelyard post
 //    and an unhitched loaded hay-and-oat freight wagon resting its shafts on a timber
 //    weigh-jack while Orville, Hilaire Mercier and Marcel Brisson argue beside it.
 import * as T from 'three'
 import {
- addPart,mergeParts,beamGeo,onKitClose,makeGraniteInstanced,
+ addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
-import {rockMaterial} from '../wildRocks.js'
+import {weathered} from '../wildRocks.js'
+import {bankStone} from '../webgpu/landGround.js'
+import {snowOn} from '../seasonView.js'
 
 const {PI,sin,cos,abs,min,max}=Math
 
-let _waterTex=null,_foamTex=null,_hayTex=null
+let _waterTex=null,_foamTex=null,_hayTex=null,_graniteMat=null
+const _rockGeos=new Map()
+
+function sharedWasiGranite(){
+ if(!_graniteMat){
+  _graniteMat=bankStone()
+  snowOn(_graniteMat,false,'stone')
+  _graniteMat.userData.shared=true
+ }
+ return _graniteMat
+}
+function wasiGraniteInstanced(instances,seed,name){
+ let geo=_rockGeos.get(seed)
+ if(!geo){
+  geo=weathered(seed,false,3)
+  geo.userData.shared=true
+  _rockGeos.set(seed,geo)
+ }
+ const mesh=new T.InstancedMesh(geo,sharedWasiGranite(),instances.length)
+ mesh.name=name
+ mesh.castShadow=true
+ mesh.receiveShadow=true
+ const mat=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler()
+ const p=new T.Vector3(),s=new T.Vector3()
+ for(let i=0;i<instances.length;i++){
+  const o=instances[i]
+  p.set(o.x,o.y,o.z)
+  e.set(o.rx||0,o.ry||0,o.rz||0)
+  q.setFromEuler(e)
+  s.set(o.sx??1,o.sy??1,o.sz??1)
+  mat.compose(p,q,s)
+  mesh.setMatrixAt(i,mat)
+ }
+ mesh.instanceMatrix.needsUpdate=true
+ return mesh
+}
 
 function hash2(x,y){
  const n=sin(x*127.1+y*311.7)*43758.5453
@@ -111,7 +148,7 @@ function chainTurn(kit,fn){
 //    Local z = -9.5..-5.0 (west/forest side behind mill): craggy 2.4 m granite waterfall cliff
 //    Local z = -5.0..-0.2 (beside mill north gable): mossy timber flume & 3.4 m overshot waterwheel
 //    Local z = +3.6 (yard side): timber king-post gorge bridge clearly visible from the yard
-//    Local z = +6.5..+9.5: rushing stream narrows between mossy shore-granite boulders into a rocky outflow
+//    Local z = +6.5..+9.5: rushing stream narrows between grey-pink Shield granite boulders
 export function wasiMillGorge(kit,pr){
  const baseY=kit.ground?kit.ground(pr.x,pr.z):0
  const host=new T.Group()
@@ -123,8 +160,8 @@ export function wasiMillGorge(kit,pr){
  const disposables=[]
  const timberMat=sharedTimberMaterial({roughness:.84,name:'wasi-gorge-timber'})
  const metalMat=sharedMetalMaterial({metalness:.68,roughness:.40,name:'wasi-gorge-iron'})
- // Exact Lake Nipissing shore-rock granite material for dressed masonry piers/abutments too
- const rockMat=rockMaterial(0)
+ // Shared grey-pink Canadian Shield granite (bankStone, moss only in shaded hollows)
+ const rockMat=sharedWasiGranite()
  const waterTex=getRushWaterTexture().clone()
  waterTex.needsUpdate=true
  const waterMat=new T.MeshStandardMaterial({
@@ -138,7 +175,7 @@ export function wasiMillGorge(kit,pr){
  const sprayMat=new T.MeshStandardMaterial({
   color:0xe8f3f7,roughness:.78,metalness:0,transparent:true,opacity:.72,name:'wasi-gorge-spray'
  })
- disposables.push(rockMat,waterTex,waterMat,foamTex,foamMat,sprayMat)
+ disposables.push(waterTex,waterMat,foamTex,foamMat,sprayMat)
 
  const rockParts=[],woodParts=[],ironParts=[]
  // Three distinct weathered shore-granite rock buckets so adjacent gorge boulders never repeat!
@@ -165,7 +202,7 @@ export function wasiMillGorge(kit,pr){
  ]
  for(const b of cliffBoulders)addGranite(...b)
 
- // B. Natural boulder-lined gorge banks on both sides (z = -5.5 .. +9.6), exact shore granite
+ // B. Natural boulder-lined gorge banks on both sides (z = -5.5 .. +9.6), shared bankStone granite
  const bankBoulders=[
   // Mill side (x < 0, tucked cleanly along mill wall & under bridge abutment)
   [-3.2,.44,-4.2,1.48,.84,1.58,.24,.04,-.03],
@@ -323,14 +360,14 @@ export function wasiMillGorge(kit,pr){
  // Stacked granite wheel-axle pier
  const pier=new T.BoxGeometry(.68,1.88,.88)
  pier.translate(-.85,.88,-.25)
- addPart(rockParts,pier,0xc8c4be)
+ addPart(rockParts,pier,0xd0cac4)
 
  // F. Timber King-Post Gorge Bridge spanning the rushing stream cleanly on stone abutments (z = +3.8)
  const bz=3.8,by=1.02,span=7.0,bw=2.85
  for(const sx of [-3.55,3.55]){
   const ab=new T.BoxGeometry(1.15,1.45,bw+.45)
   ab.translate(sx,.36,bz)
-  addPart(rockParts,ab,0xc4c0ba)
+  addPart(rockParts,ab,0xccc6c0)
   addGranite(sx*1.06,.30,bz+1.45,.88,.56,.88,sx>0?.34:-.34,.04,-.03)
   addGranite(sx*1.06,.30,bz-1.45,.88,.56,.88,sx>0?-.26:.26,-.03,.04)
  }
@@ -378,12 +415,12 @@ export function wasiMillGorge(kit,pr){
   addPart(ironParts,rod,0x353a40)
  }
 
- // Instantiate the 3 weathered shore-rock granite meshes (same geometry & shader as Lake Nipissing shores!)
+ // Instantiate the 3 shared grey-pink Shield granite boulder meshes (bankStone, moss only in hollows!)
  const seeds=[419,431,443]
  for(let bi=0;bi<graniteBuckets.length;bi++){
   const list=graniteBuckets[bi]
   if(!list.length)continue
-  const gMesh=makeGraniteInstanced(list,{seed:seeds[bi],detail:3,castShadow:true,name:`wasi-gorge-granite-${bi}`})
+  const gMesh=wasiGraniteInstanced(list,seeds[bi],`wasi-gorge-granite-${bi}`)
   host.add(gMesh)
   disposables.push(gMesh)
  }

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
 import {groveCell,spacing,nearbyGrove} from '../shared/grove.js'
-import {rockPlanes} from '../shared/rockPlanes.js'
-import {bushNear,eachShelf,heelDepth} from '../shared/forestThings.js'
+import {rockPlanes,toJoint} from '../shared/rockPlanes.js'
+import {breaks,bushNear,eachShelf,heelDepth} from '../shared/forestThings.js'
 import {walkable,realmLand} from '../shared/lakeside.js'
 import {undergrowth,plant} from '../src/undergrowth.js'
 
@@ -113,6 +113,8 @@ test('the high ledges join the measured face and stop a walker at either end',()
    assert.ok(o.y-o.sy-Math.abs(o.sx*o.dip)>=3-1e-6)
    assert.ok(o.sz>0&&o.sz<=1.5)
    const dx=Math.cos(o.ang),dz=-Math.sin(o.ang)
+   const split=breaks[o.variant]*o.sx
+   assert.ok(rockPlanes().slice(1).some(plane=>Math.abs(toJoint(plane,o.x+dx*split,o.y+o.dip*split,o.z+dz*split))<1e-6))
    for(const u of [-.8*o.sx,0,.8*o.sx]){
     const X=o.x+dx*u,Z=o.z+dz*u,y=o.y+u*o.dip
     const bed=(X*p.x+y*p.y+Z*p.z+p.offset)/p.spacing

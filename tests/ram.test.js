@@ -79,7 +79,7 @@ test('At 50 knots the packet sinks a rowing boat, loses speed and can come back 
 test('Two equal ships stop each other. A slow touch makes sound without damage',()=>{
  for(const speed of [.45,30]){
   const w=new World(),p=w.add('captain','Captain'),s=p.ship
-  Object.assign(s,boat(p.id,'packet',15,0,speed))
+  Object.assign(s,boat(p.id,'packet',15,0,speed),{victories:2})
   const b=boat(-5,'packet',-15,Math.PI,speed)
   contact(w,s,b)
   assert.ok(s.speed<=0&&b.speed<=0)

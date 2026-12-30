@@ -16,7 +16,7 @@ await page.route('**/bake.html',r=>r.fulfill({contentType:'text/html',body:'<bod
 await page.goto(url+'bake.html')
 const data=await page.evaluate(async({angles,width,mid,lean})=>{
  const {T,preview}=await import('/tools/preview.js')
- const {shape}=await import('/src/woodlandTrees.js')
+ const {shape,branchCard}=await import('/src/woodlandTrees.js')
  const {transcoder}=await import('/src/surfaces.js')
  const renderer=await preview(true)
  renderer.outputColorSpace=T.SRGBColorSpace
@@ -29,8 +29,24 @@ const data=await page.evaluate(async({angles,width,mid,lean})=>{
   t.wrapS=t.wrapT=T.RepeatWrapping
  }
  const {portrait}=await import('/tools/forest/portraits.js')
+ // Resolve the sprays into twigs for the photograph alone. A single
+ // branch card can span forty pixels on the bank across a narrow bay.
+ const {streetRandom}=await import('/shared/streets.js')
+ const random=streetRandom(127)
+ function shoots(g,from,to,across,out,w,bow,form,shade,steps,crown,clump,sag){
+  if(form%4!==0)return branchCard(g,from,to,across,out,w,bow,form,shade,steps,crown,clump,sag)
+  const rise=new T.Vector3(0,1,0)
+  for(let i=0;i<12;i++){
+   const side=i%2?1:-1,t=(i+random())*.061,end=Math.min(1,t+.23+.15*random())
+   const root=from.clone().lerp(to,t).addScaledVector(rise,4*bow*t*(1-t))
+   const tip=from.clone().lerp(to,end).addScaledVector(rise,4*bow*end*(1-end)+w*(random()-.38)*.16)
+   tip.addScaledVector(across,side*w*(.15+.26*random())*(1-.34*t))
+   const axis=across.clone().addScaledVector(out,-side*.42).addScaledVector(rise,random()-.5).normalize()
+   branchCard(g,root,tip,axis,out,w*(.24+.16*random()),bow*.2,form,shade*(.71+.58*random()),1,crown,tip)
+  }
+ }
  const spread=[]
- const forms=Array.from({length:16},(_,form)=>shape(form,2).map((geometry,i)=>{
+ const forms=Array.from({length:16},(_,form)=>shape(form,2,null,shoots).map((geometry,i)=>{
   const g=geometry.clone(),p=g.attributes.position,rs=[]
   for(let k=0;k<p.count;k++){p.setX(k,p.getX(k)-lean[form]*p.getY(k)/15);if(i)rs.push(Math.hypot(p.getX(k),p.getZ(k)))}
   if(i)spread.push(rs.sort((a,b)=>a-b)[Math.floor(rs.length*.985)].toFixed(2))
