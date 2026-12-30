@@ -7,7 +7,7 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 // Each ship has her own break of deck. Height of the castle, centre of
 // the port stair, centre of the companion and boarding station along the rail.
 const breaks={
- swift:[1.04,-.69,.66,.65],mackinaw:[.94,-.86,.62,-1.12],
+ swift:[1.04,-.69,.66,.08],mackinaw:[.94,-.86,.62,-1.12],
  heron:[1.03,-.72,.71,-.3],schooner:[1.07,-.78,.78,1.23],
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
  barge:[.76,-.88,1.44,0],longbarge:[.81,-1.83,1.79,0],
@@ -34,7 +34,7 @@ export function form(hull){
 export function companion(hull){
  const f=form(hull),z=f.half*f.quarter,sill=f.sheer(f.quarter)+.035
  const x=f.door,w=f.beam<2.5?.51:f.tall?.64:.56,top=sill+2.07
- const floor=max(.04,min(sill-.42,f.floorY-2.12)),run=max(.82,(sill-floor)*1.15)
+ const floor=max(.04,min(sill-.42,f.floorY-2.12)),run=max(.79,(sill-floor)*1.15)
  const end=f.half-.26,low=f.floorY<top+.13
  return {f,x,w,z,sill,top,floor,run,end,low}
 }
@@ -50,7 +50,7 @@ export function gunMount(hull,side,i,battery){
  const h=hulls[hull]
  const [u,y,z]=muzzle(h,side<0?'left':'right',i)
  const [sx,sz]=battery==='drake'?[1.34,.82]:battery==='basilisk'?[.96,1.26]:[1,1]
- const scale=h.lower?1:h.B<4.5?.63:h.B<7?.79:.95
+ const scale=h.lower?1:h.plant==='liner'?.64:h.B<4.5?.63:h.B<7?.79:.95
  const x=u-side*(h.lower?.94:1.226*scale),inner=x-side*(.721*sz*scale+.025)
  const wall=side*(form(hull).width(z*2/h.L)-.17)
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v])
@@ -92,7 +92,7 @@ export function machinery(h){
 }
 export function windlass(hull){
  const h=hulls[hull],z=-.27*h.L
- if(h.open||h.steam)return
+ if(h.open||h.steam||hull==='swift')return
  return [z,z-.95,z+.95].find(q=>h.masts.every(([m])=>abs(q-m*h.L)>1.08)&&q>-.395*h.L+1.15&&(!h.house||q<(h.house.at-h.house.d)*h.L-.42))
 }
 const R=.26,plans=new Map()
@@ -243,7 +243,7 @@ export function shipHullHit(a,b,s,pad=0){
 // Sole above the keel, half breadth inside the frames, forward and aft
 // bulkheads, then the uppermost tread and the run towards the bow.
 const lower={
- swift:[-.77,.92,-3.15,3.3,0,1.08,1.56],
+ swift:[-.77,.92,-3.46,3.3,0,-1.7,1.56],
  heron:[-.66,1.09,-4.75,4.8,0,-.29,1.8],
  schooner:[-.66,1.43,-6.25,6.5,0,1.04,2],
  scow:[-.71,1.38,-5.15,4.6,.12,-2.94,1.47],
@@ -264,7 +264,7 @@ export function lowerDeck(hull){
  if(!a)return null
  if(holds.has(hull))return holds.get(hull)
  const [y,w,start,end,x,z,run]=a,f=form(hull)
- const dir=hulls[hull].open||hull==='tug'||hull==='packet'?1:-1
+ const dir=hull==='swift'||hulls[hull].open||hull==='tug'||hull==='packet'?1:-1
  const top=dir===1?z-run:z,foot=top+dir*run,lip=f.sheer(top/f.half)+.05
  const fore=dir===1?foot+.21:start,aft=dir===1?end:foot-.21
  const height=v=>lip+(y-lip)*max(0,min(1,(v-top)*dir/run))
