@@ -9,7 +9,7 @@ import {atmosphere} from './portsAir.js'
 import {distant} from './land.js'
 import {buildersFor} from './wonders.js'
 import {makeBeacons} from './beacons.js'
-import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
+import {sites,toLocal,toWorld,markAt,reachMark,floatPose} from '../shared/sites.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
@@ -59,7 +59,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  const freeze=g=>{g.updateWorldMatrix(true,true);g.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
  function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
-  const ground=(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
+  const ground=s.settle?.floating?()=>0:(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
   const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
@@ -69,9 +69,10 @@ export function makeSites(scene,chart,g,quality,renderer){
   yield
   const walls=b.finish(palette)
   root.add(walls)
-  if(!s.drift)freeze(walls)
+  const mobile=!!(s.drift||s.settle?.floating)
+  if(!mobile)freeze(walls)
   if(stage){
-   entry.inside=s.drift?movingParts(stage,[walls]):batch(walls)
+   entry.inside=mobile?movingParts(stage,[walls]):batch(walls)
    entry.inside.show(root.visible)
    if(hinges.length){entry.parts=movingParts(stage,hinges);entry.parts.show(false)}
   }
@@ -105,7 +106,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   for(const s of sites){
    if(s.gone||s.city)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
-   if(!s.drift&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?800:600)&&!live.has(s))continue
+   if(!s.drift&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?Math.max(800,s.view||800):600)&&!live.has(s))continue
    const here=s.drift?.(g.w?.time??0,g.w)||s,far=range(s)
    // Flying over a roof must not request the voices in its rooms.
    const d=Math.hypot(here.x-x,here.z-z,flying?y-s.y:0)
@@ -148,8 +149,9 @@ export function makeSites(scene,chart,g,quality,renderer){
      else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
-     root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!s.drift)freeze(entry.far)
-     if(stage)entry.outside=s.drift?movingParts(stage,[entry.far]):batch(entry.far)
+     const mobile=!!(s.drift||s.settle?.floating)
+     root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!mobile)freeze(entry.far)
+     if(stage)entry.outside=mobile?movingParts(stage,[entry.far]):batch(entry.far)
     }
     entry.job=raise(s,entry,builders[name])
     if(slice)yield
@@ -158,10 +160,16 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry.root.position.set(here.x,s.y,here.z)
     entry.root.rotation.y=here.yaw
     entry.root.updateMatrix()
+   }else if(s.settle?.floating){
+    const fp=floatPose(s,g.w?.time??g.clock)
+    entry.root.position.set(fp.x,s.y+fp.y,fp.z)
+    entry.root.rotation.set(fp.pitch,-fp.yaw,fp.roll,'YXZ')
+    entry.root.updateMatrix()
+    entry.root.updateMatrixWorld(true)
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
-   const nearR=s.settle?s.r+75:s.land?72:far
+   const nearR=s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:s.land?72:far
    if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&rangeHere>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6)){

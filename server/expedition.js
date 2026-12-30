@@ -1,5 +1,5 @@
 import {postAction} from './seaPosts.js'
-import {fitShaft} from '../shared/mineWorks.js'
+import {fitMine,packMine} from '../shared/mineWorks.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
@@ -313,7 +313,13 @@ export function expedition(world,p,a){
  if(a.op==='free')return stepClear(world,p,a,notify,send)
  if(a.op==='climb'){
   const l=p.hp>0&&!p.down&&nearestLadder(land,chart,q)
-  if(l){q.posture=0;mount(q,l);p.guard=p.aim=false}
+  if(l){
+   if(l.hoist||l.e==='track'){
+    if([...world.active.values()].some(u=>u.travel?.rung?.id===l.b.id))return notify('Wait for the other rider')
+    l.b.at=l.down?l.y1:l.y0
+   }
+   q.posture=0;mount(q,l);p.guard=p.aim=false
+  }
   return send()
  }
  if(a.op==='attack')return workShore(world,p,a,notify)
@@ -374,7 +380,11 @@ function workShore(world,p,a,notify){
   const stroke=k==='shovel'&&Number.isInteger(a.stroke)&&strokes[a.stroke]?a.stroke:2
   if(strokes[stroke].fit){
    if(!inDig(atlas,q))return notify('Stand inside a dug shaft')
-   return notify(fitShaft(atlas,v,q,p.id,cost=>pay(p,cost)))
+   if(!canBuild(w,p,{x:q.x,z:q.z,owner:p.id}))return notify('Ask the owner before building here')
+   const mode=strokes[stroke].fit
+   if(a.fill===true&&(mode==='track'||mode==='prop'))return notify(packMine(v,q,mode,p.id,Object.values(world.people),goods=>give(p,goods)))
+   const occupied=(x,y,z)=>Object.values(world.people).some(u=>u.travel&&Math.hypot(u.travel.x-x,u.travel.y-y,u.travel.z-z)<.7)
+   return notify(fitMine(atlas,v,q,mode,p.id,cost=>pay(p,cost),occupied))
   }
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
@@ -473,12 +483,17 @@ function cutEarth(world,p,hit){
  }
  if(hit.fill)return add(hit)
  const {x,z}=hit,y=strokeLow(hit),depth=atlas.source.height(x,z)-y
+ if(!p.mineLightShown&&depth>3){
+  p.mineLightShown=true
+  world.msg('Keep a lantern on your belt to dig by its light. Build a lamp post with 1 timber and 1 iron.','',p.id)
+ }
  const key=[x,y,z].map(a=>Math.floor(a/3)).join(',')
  const changes=atlas.map.get(square(x,z))
  // An ore pocket is paid once, even after backfilling it.
  const ore=mineralsBelow[deepVein(x,y,z,depth)]
  if(ore&&!changes?.some(e=>e.pocket===key)){
   hit.pocket=key
+  world.emit({type:'shoreHit',at:{x,y,z},sound:'metal',only:p.id})
   reward(world,p,{[ore]:depth>140?2:1})
   if(ore!=='ore')learn(world,p,ore)
   world.msg('Found '+(findNames[ore]||'iron ore'),'success',p.id)
@@ -543,7 +558,7 @@ export function workOutposts(world){
  for(const d of Object.values(v.hearths||{}))for(const q of d.folk||[])if(q.a!=='sleep'&&q.a!=='aboard'&&q.a!=='skiff')folk.push(whereIs(q,world.w.time))
  for(const b of v.builds){
   if(!b.done)continue
-  if(b.kind==='deck'&&b.joinery&&folk.length){
+  if(!Number.isFinite(b.mine)&&b.kind==='deck'&&b.joinery&&folk.length){
    for(let r=0;r<4;r++){
     const part=b.joinery['e0'+r];if(part?.kind!=='door')continue
     const d=placed({...b,r:(b.r+r)&3},0,1.5)

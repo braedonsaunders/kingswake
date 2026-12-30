@@ -530,8 +530,8 @@ export async function province(renderer,chart,g,api,ready){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
-  if(helm.mine)coast.light(lamp,g.w.province.builds)
-  if(g.w.province.shafts||ladders)(ladders??=shaftWorks(scene))(g.w.province,camera.position)
+  if(helm.mine)coast.light(lamp,g.w.province.builds,camera.position,g.clock)
+  if(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.roofDust||ladders)(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
   if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
