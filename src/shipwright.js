@@ -10,18 +10,15 @@ import {glazing} from './glazing.js'
 import {single,instanced,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
-import {angleRod} from './rodGrip.js'
-import {airborne,overRail} from './peerPose.js'
-import {makePerson} from './people.js'
-import {dressed,same,eldest} from './dress.js'
-import {away,present,wear} from './figures.js'
+import {company} from './shipCompany.js'
+export {berth} from './shipCompany.js'
+import {away} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
 import {shipCabin} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {form,stowage} from '../shared/hullDeck.js'
-import {blocksSight} from '../shared/crewDeck.js'
+import {form,stowage,gunMount,shrouds,windlass} from '../shared/hullDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -251,7 +248,7 @@ function planking(b,s,k){
 }
 
 function decks(b,s,k,ports){
- const {L,H,half,width,sheer,castle,floorY,quarter,beam,tall,rise,steps,run:flight,stairs,flank}=k
+ const {L,H,half,width,sheer,castle,floorY,quarter,beam,steps,run:flight,stairs}=k
  // Straight planks fore and aft, cut off along the waterway.
  const board=(x0,x1,z0,z1,y,edge,n)=>{
   const row=floor(hash(x0*7,z0)*13),slide=hash(x0*3,z1)
@@ -293,10 +290,10 @@ function decks(b,s,k,ports){
   const run=Array.from({length:22},(_,i)=>-.95+(quarter+.95)*i/21)
   moulding(b,'oak',dark,run.map(t=>[side*(width(t)-.13),sheer(t)+.02,half*t]),[side,0,0],[[-.12,-.03],[.06,-.03],[.06,.1],[-.03,.1],[-.12,.02]])
  }
- const z=half*quarter,W=width(quarter)-.12,footY=k.lower?sheer((z-flight)/half):H
+ const z=half*quarter,W=width(quarter)-.12,footY=sheer((z-flight)/half)
  // The stairs: treads housed in two strings, with rails.
  for(const {x:cx,w:stair} of stairs){
-  for(let i=0;i<steps;i++)b.box('oak',honey,cx,footY+.03+(k.lower?floorY-footY:rise)*(i+1)/steps-.045,z-flight+(i+.5)*.235,stair*2-.04,.045,.265)
+  for(let i=0;i<steps;i++)b.box('oak',honey,cx,footY+.03+(floorY-footY)*(i+1)/steps-.045,z-flight+(i+.5)*flight/steps,stair*2-.04,.045,flight/steps+.025)
   for(const e of sides){
    const x=cx+e*stair,a=[x,footY+.06,z-flight-.02],c=[x,floorY-.03,z-.02]
    b.beam('oak',dark,a,c,.07,.26)
@@ -306,9 +303,12 @@ function decks(b,s,k,ports){
   }
  }
  // Balustrade along the break, open at the head of every flight.
- const gaps=[-W-.02,...stairs.flatMap(o=>[o.x-o.w,o.x+o.w]),W+.02]
+ const gaps=[-W-.02,...stairs.flatMap(o=>[o.x-o.w,o.x+o.w])]
+ if(c.low)gaps.push(c.x-c.w-.09,c.x+c.w+.09)
+ gaps.push(W+.02)
  for(let g=0;g<gaps.length;g+=2){
   const from=gaps[g]+.04,to=gaps[g+1]-.04,posts=max(3,round((to-from)/.24))
+  if(to-from<.15)continue
   for(let i=0;i<=posts;i++){
    const thick=i===0||i===posts
    lathe(b,'oak',thick?dark:oiled,from+(to-from)*i/posts,floorY+.02,z+.05,thick?[[.055,0],[.055,.8],[.07,.82],[.07,.86],[.04,.9]]:[[.036,0],[.036,.07],[.02,.1],[.034,.2],[.04,.27],[.026,.42],[.018,.55],[.034,.62],[.034,.72]],thick?14:10)
@@ -316,13 +316,16 @@ function decks(b,s,k,ports){
   moulding(b,'oak',oiled,[[from-.06,floorY+.76,z+.05],[to+.06,floorY+.76,z+.05]],[0,0,1],scale(rail,.72,.9))
  }
  // Main hatch: coaming, grating, and the dark below it.
- const {w,d,hole,drum,open}=stowage(s.hull),hz=L*hole,hy=deck(0,0)-.005
- for(const e of sides){b.box('oak',dark,e*w,hy,hz,.12,.2,d*2+.12);b.box('oak',dark,0,hy,hz+e*d,w*2-.12,.2,.12)}
- b.face('plain',0x090706,[-w,hy+.05,hz+d],[w,hy+.05,hz+d],[w,hy+.05,hz-d],[-w,hy+.05,hz-d])
- const nx=open?0:round(w*2/.135),nz=open?0:round(d*2/.135)
- for(let i=1;i<nx;i++)b.box('oak',oiled,-w+w*2*i/nx,hy+.115,hz,.05,.05,d*2-.1)
- for(let i=1;i<nz;i++)b.box('oak',oiled,0,hy+.125,hz-d+d*2*i/nz,w*2-.1,.05,.05)
- return {deck,drum,stair:flank,quarterZ:z,run:flight,hold:open?{w,d,z:hz,y:hy}:null}
+ const {w,d,hole,x=0,open,flush}=stowage(s.hull),hz=L*hole,hy=deck(0,hz/half)-.005
+ const m=b.at(x,hy,hz),lip=flush?.02:.15
+ if(!open){
+  for(const e of sides){m.box('oak',dark,e*w,0,0,.1,lip,d*2+.1);m.box('oak',dark,0,0,e*d,w*2-.1,lip,.1)}
+  m.face('plain',0x090706,[-w,lip*.3,d],[w,lip*.3,d],[w,lip*.3,-d],[-w,lip*.3,-d])
+  const nx=round(w*2/.135),nz=round(d*2/.135)
+  for(let i=1;i<nx;i++)m.box('oak',oiled,-w+w*2*i/nx,lip*.65,0,.05,.04,d*2-.1)
+  for(let i=1;i<nz;i++)m.box('oak',oiled,0,lip*.7,-d+d*2*i/nz,w*2-.1,.04,.05)
+ }
+ return {deck,quarterZ:z,run:flight,hold:open?{w,d,z:hz,y:hy}:null}
 }
 
 function bow(b,s,k){
@@ -389,10 +392,11 @@ function standing(b,fine,s,k){
  let prev
  for(const [position,height] of masts){
   const z=L*position,t=position*2,r=.05+height*.0074,foot=t>quarter?floorY:H,neck=[0,height*.72,z],top=[0,height,z]
+  const stays=shrouds(s.hull,[position,height])
   if(k.h.plant){
    b.tube('oak',honey,[[0,foot-.12,z],neck,top],f=>r*(1.08-.58*f),14)
    for(const a of [foot,foot+.25,height-.14])b.round('brass',brass,0,a,z,r*1.21,.085,r*1.21,12)
-   for(const e of sides)b.cord([[e*(width(t)-.15),sheer(t)+wall(t)-.22,z+.12],neck],.016,tarred,6)
+   for(const line of stays)b.cord(line,.016,tarred,6)
    made.push({z,height,r,foot,neck,top})
    continue
   }
@@ -418,7 +422,7 @@ function standing(b,fine,s,k){
   // Shrouds from the channels to the hounds, with ratlines between.
   const n=height>17?5:4,span=min(.34*n,L*.1)
   for(const side of sides){
-   const at=i=>{const zz=z+.12+span*(i/(n-1)-.25),q=zz/half;return [side*(width(q)-k.inward(.6)+.17),sheer(q)+wall(q)-.28,zz]}
+   const at=i=>stays[i+(side>0?n:0)][0]
    const a=at(0),c=at(n-1),ys=min(a[1],c[1])-.02
    slab(b,'oak',dark,[[a[0]+side*.06,ys,c[2]+.22],[a[0]+side*.06,ys,a[2]-.22],[a[0]-side*.24,ys,a[2]-.22],[a[0]-side*.24,ys,c[2]+.22]][side>0?'slice':'reverse'](),.07)
    const lines=[]
@@ -426,7 +430,7 @@ function standing(b,fine,s,k){
     const p=at(i),d=norm(add(neck,p,-1)),e=add(p,d,.45)
     b.put('deadeye',...p,0,.92,null,Math.asin(d[2]),-side*Math.asin(abs(d[0])))
     fine.tube('plain',iron,[add(p,[-side*.02,-.02,0]),add(p,[-side*.13,-.75,0])],.014,5)
-    const head=[side*r*.7,neck[1]-.05-i*.05,z+r*(i-1.5)*.3]
+    const head=stays[i+(side>0?n:0)][1]
     b.cord([e,head],.021,tarred,6)
     lines.push([e,head])
    }
@@ -438,7 +442,7 @@ function standing(b,fine,s,k){
     fine.cord(p.map((q,j)=>add(q,[side*.012,-.012*(j%2),0])),.0085,cream,4)
    }
    // Pin rail with the falls made fast to it.
-   const rz=z+.12,ry=sheer(rz/half)+.66,rx=width(rz/half)-.24
+   const rz=a[2]+span*.3,ry=sheer(rz/half)+.86,rx=width(rz/half)-.14
    b.box('oak',dark,side*rx,ry,rz+span*.2,.12,.055,span+.4)
    for(let i=0;i<5;i++){
     const pz=rz-span*.3+i*(span+.2)/5
@@ -452,11 +456,11 @@ function standing(b,fine,s,k){
     if(i%2===0)b.cord([[side*rx,ry+.12,pz],[side*r*1.3,height*(.64+.02*i),z-.1+.05*i]],.0125,cream,4)
    }
    // Backstay.
-   const bz=z+span+.75,q=min(.97,bz/half),back=[side*(width(q)-.02),sheer(q)+wall(q)+.02,min(bz,half*.97)]
+   const bz=min(half*quarter-2.36,c[2]+.34),q=min(.97,bz/half),back=[side*(width(q)-.02),sheer(q)+wall(q)+.02,min(bz,half*.97)]
    b.cord([back,top],.019,tarred,5)
    b.put('block',...add(back,norm(add(top,back,-1)),.05),0,.8,null,0,side*.14)
   }
-  if(prev){b.cord([prev,neck],.024,tarred,6);b.cord([[0,prev[1]*.74,prev[2]],[0,H+1.1,z-r*1.6]],.022,tarred,6)}
+  if(prev){b.cord([prev,neck],.024,tarred,6);b.cord([[0,prev[1]*.74,prev[2]],[0,H+2.5,z-r*1.6]],.022,tarred,6)}
   else{
    b.cord([[0,height*.97,z-r*1.4],[0,H+2.68,-L*.727]],.024,tarred,6)
    b.cord([neck,[0,H+wall(-1)*.8,-half*1.03]],.03,tarred,7)
@@ -714,16 +718,16 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie){
    // Sheets from both clews to the rail, or to the yard below.
    const ropes=[],anchor=[]
    if(tier===0){
-    if(late)ropes.push(tie(.016)),anchor.push([0,H+wall(0)*.9,clamp(z+W*.45,-half*.8,half*.93)])
+    if(late){const t=clamp((z+W*.45)/half,-.8,.6-2.2/half);ropes.push(tie(.016));anchor.push([width(t)-.07,sheer(t)+wall(t),half*t])}
     else for(const side of sides){
-     const t=clamp((z+W*.34)/half,-.8,.95)
+     const t=clamp((z+W*.34)/half,-.8,.6-2.2/half)
      ropes.push(tie(.017));anchor.push([side*(width(t)-.1),sheer(t)+wall(t)+.03,half*t])
-     const f=clamp((z-W*.3)/half,-.86,.9)
+     const f=clamp((z-W*.3)/half,-.86,.6-2.2/half)
      ropes.push(tie(.013));anchor.push([side*(width(f)-.1),sheer(f)+wall(f)+.03,half*f])
     }
     // Braces from the yardarms aft.
     if(!late)for(const side of sides){
-     const t=clamp((z+W*.75)/half,-.6,.95)
+     const t=clamp((z+W*.75)/half,-.6,.6-2.2/half)
      ropes.push(tie(.012));anchor.push([side*(width(t)-.12),sheer(t)+wall(t)+.02,half*t])
     }
    }
@@ -784,7 +788,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie){
 // --- Fighting and working gear --------------------------------------------------
 const gunMat=new T.Matrix4(),gunPos=new T.Vector3(),gunQuat=new T.Quaternion(),gunScale=new T.Vector3(),gunAxis=new T.Vector3(0,1,0)
 function armament(root,b,s,k){
- const parts=[],kit={saker:[1,1,1],drake:[1.34,1.06,.82],basilisk:[.96,1,1.26]}[s.fit.battery]
+ const parts=[]
  // Batch broadside guns into one instanced mesh so idle batteries cost one draw.
  const broad=k.guns>0?instanced('navalgun',k.guns*2):null
  if(broad){broad.matrixAutoUpdate=false;root.add(broad)}
@@ -798,17 +802,13 @@ function armament(root,b,s,k){
  }
  let idx=0
  for(const bank of ['left','right'])for(let i=0;i<k.guns;i++){
-  const [x,y,z]=muzzle(k.h,bank,i),side=Math.sign(x),deck=k.sheer(z/k.half)+.035,axis=.66*kit[1]
-  const bx=side*(abs(x)-(k.lower?.94:1.23)),sy=kit[1]*(y-deck)/axis,rotY=bank==='left'?pi/2:-pi/2
-  gunMat.compose(gunPos.set(bx,deck,z),gunQuat.setFromAxisAngle(gunAxis,rotY),gunScale.set(kit[0],sy,kit[2]))
+  const side=bank==='left'?-1:1,{x:bx,y,z,sx,sz,wall,rope}=gunMount(s.hull,side,i,s.fit.battery)
+  const deck=k.sheer(z/k.half)+.03,sy=(y-deck)/.66,rotY=-side*pi/2
+  gunMat.compose(gunPos.set(bx,deck,z),gunQuat.setFromAxisAngle(gunAxis,rotY),gunScale.set(sx,sy,sz))
   broad.setMatrixAt(idx,gunMat)
-  parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx:kit[0],sy,sz:kit[2],moving:false})
-  // Breeching: a heavy rope from ring to ring behind the gun.
-  const wall=side*(k.width(z/k.half)-.17),inner=side*(abs(x)-1.23-.72*kit[2])
-  b.tube('hemp',cream,[[wall,y-.12,z-.5],[side*(abs(x)-1.0),y-.22,z-.36],[inner+side*.12,y-.1,z-.2],[inner,y-.02,z],[inner+side*.12,y-.1,z+.2],[side*(abs(x)-1.0),y-.22,z+.36],[wall,y-.12,z+.5]],.02,7)
+  parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
+  b.tube('hemp',cream,rope,.02,7)
   for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),z+e*.5+.05*cos(j*tau/10)]),.009,6)
-  // Shot in its garland, a bucket and a rammer against the side.
-  if(i%2===0)for(let j=0;j<5;j++)lathe(b,'plain',0x2c2a29,wall-side*.06,deck+.02,z+.62+j*.115,[[0,0],[.035,.014],[.05,.05],[.035,.086],[0,.1]],10)
  }
  // Lower ports are recessed into the black strake. Run the barrels,
  // rims and raised lids into the hull mesh, with no extra draw per gun.
@@ -876,16 +876,15 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  lantern.position.y=-.525;lantern.scale.setScalar(1.05);swing.add(lantern)
  const wick=burning([['wick',0,-.42,0,.052,.105],['halo',0,-.26,0,3]])
  swing.add(wick)
- lamp(-deck.stair-.35,floorY-.04+(tall?0:.86),deck.quarterZ-.14,.85)
+ lamp(k.door-.78,floorY-.05+(tall?0:.8),deck.quarterZ-.14,.72)
  // Ship's bell in its belfry on the break of the quarterdeck.
- const bz=deck.quarterZ+.05,bxx=deck.stair+.42
- for(const e of sides)b.tube('oak',dark,[[bxx+e*.2,floorY+.76,bz],[bxx+e*.2,floorY+1.3,bz]],.03,8)
- b.tube('oak',dark,[[bxx-.24,floorY+1.31,bz],[bxx,floorY+1.36,bz],[bxx+.24,floorY+1.31,bz]],.04,8)
- b.put('bell',bxx,floorY+.93,bz,0,.95)
- // Windlass abaft the bow gun, capstan amidships on the bigger ships.
- const cz=-L*.27,cw=min(1,width(-.54)*.8)
- b.put('windlass',0,y(0,cz),cz,pi,cw)
- if(L>20&&deck.drum!=null)b.put('capstan',0,y(0,deck.drum),deck.drum,.3,.95)
+ const bz=deck.quarterZ+.05,bxx=k.beam<2.55?k.door:width(.6)-.54,by=max(floorY,cabinOf(s.hull).top-.53)
+ for(const e of sides)b.tube('oak',dark,[[bxx+e*.2,by+.76,bz],[bxx+e*.2,by+1.3,bz]],.03,8)
+ b.tube('oak',dark,[[bxx-.24,by+1.31,bz],[bxx,by+1.36,bz],[bxx+.24,by+1.31,bz]],.04,8)
+ b.put('bell',bxx,by+.93,bz,0,.95)
+ // Windlass abaft the bow gun, clear of the foremast.
+ const cz=windlass(s.hull),cw=min(1,width(-.54)*.8)
+ if(cz)b.put('windlass',0,y(0,cz),cz,pi,cw)
  // Catheads and the anchor.
  const az=-L*.39,ax=max(width(az/half)+.5,B*.34),ay=sheer(az/half)+wall(az/half)
  for(const e of sides){
@@ -898,26 +897,7 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  b.put('anchor',-ax+.02,ay-.32-1.7*.82*f,az,pi/2,.82*f)
  const cable=tie(.032),stowed=ay-.32-1.7*.82*f
  hook.position.set(ax-.02,stowed,az)
- // Cordage, buckets and stores wherever they are out of the way.
- const place=(name,x,z,a=0,q=1,up=0)=>b.put(name,x,y(x,z)+up,z,a,q)
- for(const e of sides){
-  const cx=e*(width(-.3)-.62);place('coil',cx,-half*.3+.2,e*1.3,.92)
-  place('bucket',e*(width(.44)-.5),half*.44,e,.62);
-  place('coil',e*(width(.5)-.6),half*.52,2.1*e,.8)
-  b.put('coil',e*(width(.8)-.62),floorY,half*.84,e*2,.8)
- }
- const store=(name,e,z,o=.62,...a)=>place(name,e*(width(z/half)-o),z,...a)
- if(s.fit.hold==='racks'){
-  for(const e of sides)for(let i=0;i<3;i++){
-   const z=(i-1)*.95+L*.03
-   if(abs(e*B*.27)>.9){place(i%2?'crate':'chest',e*B*.27,z,i%2?0:pi/2,.86);if(i<2)place('crate',e*B*.27,z+.2,.06*e,.78,i%2?.4:.54)}
-   else place('crate',e*B*.24,z+1.9,.05*i,.7)
-  }
- }else{
-  store('barrel',1,L*.2,.56,.4,.86);store('barrel',-1,L*.2,.56,2,.86);store('keg',-1,L*.2-.72,.52,1,.7)
-  if(s.fit.hold==='locker')for(const e of sides)for(let i=0;i<2;i++)store('keg',e,L*.2+.62+i*.44,.44,i,.62)
-  if(s.fit.hold==='shop'){place('chest',B*.16,L*.2,pi/2+.1,.8);place('sack',-B*.2,-L*.17,1,.75)}
- }
+ // Leave the companion clear. The spare line hangs from the belaying pins.
  // Rolled hammocks along the rail keep out musket shot.
  if(s.fit.hold==='hammocks')for(const e of sides)for(let i=0;i<floor(L*.46/1.24);i++)for(const [o,u,q] of [[-.13,0,0],[.12,.01,.4],[0,.2,.2]]){
   const from=-L*.24+i*1.24+q,at=j=>{const z=from+j,t=z/half;return [e*(width(t)-k.inward(.9)-.05+o),sheer(t)+wall(t)+.14+u,z]}
@@ -1003,166 +983,6 @@ function nameboard(root,b,s,k,back){
 }
 
 // --- People -------------------------------------------------------------------
-const palm=new T.Vector3(),along=new T.Vector3()
-function company(root,s,k,deck,detail,wheel){
- const {B,H,L,hands,half,width,floorY,guns}=k,foe=s.id<0,folk=[]
- const own=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'],their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
- const count=min(detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
- const y=(x,z)=>deck.deck(x,z/half)
- // Somebody stands at the wheel, then the stations are filled in order of
- // need. They come up on deck one at a time, once anybody can see them.
- let helmsman
- const gunZ=i=>gunAt(k.h,i),spots=[]
- const main=k.masts.reduce((a,b)=>a[1]>b[1]?a:b)[0]*L
- const at=(task,x,z,yaw)=>spots.push({task,x,z,yaw})
- const gunner=(side,i,e)=>at('gun',side*(B*.48+.65-1.23-.86),gunZ(i)+e*.42,-side*pi/2)
- const hauler=(side,z)=>{const q=z/half;at('haul',side*(width(q)-.72),z,-side*pi/2)}
- hauler(1,main+.3);gunner(-1,0,1);at('watch',-.42,-L*.33,.2);at('walk',k.h.open||k.h.house?width(0)-.75:B*.17,-L*.1,0);gunner(1,guns-1,-1);hauler(-1,main+.35)
- if(guns>2)gunner(-1,guns-1,1);else hauler(1,main-.7)
- gunner(1,0,1);at('guard',-width(.75)+.9,half*.7,pi*.7)
- let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
- const setCast=(g,v)=>g.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=v}})
- function muster(){
-  if(!helmsman){
-   helmsman=makePerson(foe?'settler':'player',foe?'raider':undefined,true)
-   helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false);root.add(helmsman.group)
-   return
-  }
-  const i=folk.length,a=spots[i%spots.length],as=(foe?their:own)[i],woman=as==='deckhand'
-  const armed=a.task==='guard'
-  const p=makePerson(foe&&armed?'raider':armed?'guard':'settler',present(armed&&!foe?'guard':as,woman),true)
-  p.group.position.set(a.x,a.task==='guard'?floorY+.02:y(a.x,a.z),a.z);p.group.rotation.y=a.yaw;p.group.scale.setScalar(woman?.95:.97+.05*hash(i,3))
-  if(!armed)wear(p,`${count}:${i}`)
-  if(!crewCast)setCast(p.group,false)
-  root.add(p.group);folk.push({...a,...p,i})
- }
- const hold=(p,side,x,y,z,dx,dy,dz,w=1)=>p.hold(side,palm.set(x,y,z),along.set(dx,dy,dz),w)
- // Real people: whoever has the wheel, and friends standing by it.
- const friends=new Map()
- function person(p,all,was){
-  const first=eldest(all,p);if(was&&same(was,p,first))return was
-  if(was){was.group.removeFromParent();was.group.children[0]?.skeleton?.dispose()}
-  const o=dressed(p,first);root.add(o.group);return o
- }
- // Only show a climb when we saw the same sailor alongside a moment
- // ago. A new arrival on the lake starts already on deck.
- let alongside
- function party(s,list,t,roll,first,far,dt){
-  const keep=new Set()
-  if(list&&!far)list.others.forEach((p,i)=>{
-   keep.add(p.id);const o=person(p,list.all,friends.get(p.id));friends.set(p.id,o)
-   const q=p.deckhand
-   if(q){
-    const g=o.group,v=g.position,far=!o.onDeck||Math.hypot(q.x-v.x,q.z-v.z)>2.5
-    if(!o.onDeck&&p.id!==list.me){
-     const from=alongside?.find(a=>a.id===p.id)?.travel
-     if(from?.swim||from?.row){
-      const x=(from.x-s.x)*cos(s.yaw)+(from.z-s.z)*sin(s.yaw)
-      const z=(from.z-s.z)*cos(s.yaw)-(from.x-s.x)*sin(s.yaw)
-      if(abs(x)<B/2+4&&abs(z)<half+3)o.climb={at:t,side:x<0?-1:1,y:from.y}
-     }
-    }
-    const gap=far?0:Math.hypot(q.x-v.x,q.z-v.z),f=far?1:Math.min(1,dt*6/(gap||.001)),ease=far?1:1-Math.exp(-dt*16)
-    v.set(v.x+(q.x-v.x)*f,v.y+(q.y+(q.lift||0)-v.y)*ease,v.z+(q.z-v.z)*f)
-    g.rotation.set(0,g.rotation.y+wrap(-q.yaw-g.rotation.y)*ease,-roll*.35)
-    o.speed=damp(o.speed||0,Math.min(1,gap*2.8),12,dt);o.onDeck=true
-    g.visible=g.matrixWorldAutoUpdate=!(first&&p.id===list.me)
-    const climb=o.climb,age=climb?t-climb.at:2
-    if(climb&&age<1.35){
-     const inboard=smoothstep(age,.77,1.35),rim=width(clamp(q.z/half,-1,1))+.26
-     v.x=lerp(climb.side*rim,q.x,inboard)
-     v.y=lerp(climb.y,q.y+.99,smoothstep(age,0,1))-smoothstep(age,1,1.35)*.99
-     g.rotation.y=climb.side*pi/2+wrap(-q.yaw-climb.side*pi/2)*inboard
-     o.speed=0
-    }else o.climb=null
-    const path=o.path??={}
-    path.x=v.x;path.z=v.z;path.yaw=-g.rotation.y
-    o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t,null,path)
-    if(o.climb)overRail(o,v.y,1-smoothstep(age,.92,1.35))
-    else if(q.lift)airborne(o,q.lift)
-    if(p.fishing)angleRod(o,p.fishing,t)
-    return
-   }
-   o.onDeck=false
-   const [x,z]=berth(i,half,width);o.group.position.set(x,floorY+.02,wheel[2]+z);o.group.rotation.set(0,0,-roll*.35);o.group.visible=o.group.matrixWorldAutoUpdate=!(first&&p.id===list.me)
-   o.update(t,0,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t);const h=smoothstep(sin(t*.31+p.id),.3,.7);if(h)o.hold(1,palm.set(.05,1.66,-.2),along.set(-.5,.3,-.6),h)
-  })
-  alongside=list?.all
-  for(const [id,o] of friends)if(!keep.has(id)){o.group.removeFromParent();o.group.children[0]?.skeleton?.dispose();friends.delete(id)}
- }
- const spot=id=>id===helmsman?.who?helmsman.group:friends.get(id)?.group||null
- return {spot,stand:id=>friends.get(id)?.group.position||null,resetCast(){crewCast=null},update(s,t,dt,roll,first,far,list,shipCast){
-  const hide=far>170,partyHide=far>240
-  const wantCast=shipCast&&far<65
-  if(wantCast!==crewCast){crewCast=wantCast;if(helmsman)setCast(helmsman.group,crewCast);for(const p of folk)setCast(p.group,crewCast)}
-  const added=!hide&&s.crew>0&&folk.length<count
-  if(added)muster()
-  if(!helmsman)return
-  const who=list?.steer;party(s,list,t,roll,first,partyHide,dt)
-  if(who&&!partyHide&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false)}
-  helmsman.who=who?.id
-  const hHide=who?partyHide:hide
-  helmsman.group.visible=helmsman.group.matrixWorldAutoUpdate=s.wheel!==-1&&!hHide&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
-  if(hide){
-   if(!wasHide){for(const p of folk)p.group.visible=p.group.matrixWorldAutoUpdate=false;wasHide=true}
-   if(!helmsman.group.visible)return
-  }else wasHide=false
-  // Distant ships throttle skinned crew animation and IK to 15Hz / 10Hz.
-  const rate=first||list?.others?.length||far<=40?0:far>95?.1:.066
-  crewStep+=dt
-  if(rate>0&&!added&&crewStep<rate)return
-  const stepDt=rate?crewStep:dt;crewStep=0
-  if(!hHide&&!first){
-   helmsman.group.rotation.z=0
-   helmsman.update(t,0,0,false,{tool:'hands'},t)
-   for(const e of sides){
-    // Hands stay on the rim as it turns, and shift their grip when it goes far.
-    const a=clamp(-s.rudder*1.07,-.72,.72)+(e>0?.58:pi-.58),size=helmsman.size||1
-    const x=cos(a)*.365,y=wheel[1]-floorY-.02+sin(a)*.365
-    hold(helmsman,e,x/size,y/size,-.48/size,-sin(a),cos(a),0)
-    helmsman.grasp(e,1)
-   }
-  }
-  if(hide)return
-  const st=s.stations,sight=list?.sight
-  const yielded=p=>!!st&&((p.task==='gun'||p.task==='haul')&&(p.x<0?!!st.left:!!st.right)||p.task==='watch'&&!!st.deck)
-  folk.forEach((p,i)=>{
-   const g=p.group
-   let walking=0,back=false
-   if(p.task==='walk'){
-    // Up and down the lee side, with a pause at either end to look about.
-    const run=L*.3,time=run/1.05,rest=3.4,q=(t+i*7)%(2*(time+rest)),u=min(1,(q>time+rest?q-time-rest:q)/time),z=-L*.12+(q>time+rest?1-u:u)*run*.8
-    back=q>time+rest;walking=u<1?smoothstep(u,0,.04)*(1-smoothstep(u,.96,1)):0
-    g.position.z=z;g.position.y=y(g.position.x,z)
-   }
-   const shown=s.hp>0&&i<s.crew&&!yielded(p)&&!blocksSight(sight,g.position.x,g.position.z)&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
-   g.visible=g.matrixWorldAutoUpdate=shown
-   if(!shown)return
-   const id=i*2.3+1,busy=s.repair>0&&p.task!=='gun'||s.board||s.lock
-   g.rotation.z=-roll*.4*cos(g.rotation.y);g.rotation.x=roll*.4*sin(g.rotation.y)
-   if(p.task==='walk'){
-    const want=walking>.05?(back?0:pi):(back?0:pi)+1.3*sin(t*.4)
-    g.rotation.y+=wrap(want-g.rotation.y)*(1-Math.exp(-stepDt*5))
-    p.update(t,.55*walking,busy?.5+.5*sin(t*5):0,false,{id:i+1},t)
-    return
-   }
-   p.update(t,0,busy&&p.task!=='watch'?(t*1.1+i*.37)%1:0,p.task==='guard'&&!!s.board,{id:i+1},t)
-   if(p.task==='haul'){
-    // Hand over hand on a fall, harder while the yards are being worked.
-    const work=.35+.65*clamp(abs(s.turn||0)*4,0,1),c=t*1.9*(.4+work*.6)+id
-    for(const e of sides){const q=.5+.5*sin(c+(e>0?0:pi));hold(p,e,e*.03,1.12+.42*q*(.3+.7*work)+(e>0?.12:0),-.42+.05*q,0,-1,-.25)}
-   }else if(p.task==='gun'){
-    const work=s.order==='gun'?1:.25,c=t*2.1+id,q=sin(c)*work
-    hold(p,-1,-.14,.98+.03*q,-.44-.1*q,.25,-.3,-1);hold(p,1,.2,.94,-.42-.1*q,-.3,-.35,-1)
-   }else if(p.task==='watch'){
-    const lift=smoothstep(sin(t*.23+id),.35,.6)
-    if(lift>0)hold(p,-1,-.06,1.62,-.2,.9,.25,-.35,lift)
-   }
-  })
- }}
-}
-// Where a friend stands who is not steering: to one side of the wheel, and then the other.
-export const berth=(i,half,width)=>[(i%2?-1:1)*min(1.45,width(.72)-.55),.95-(i>>1)*1.1]
 // Where the captain's eye is, standing behind the wheel.
 export const lookout=(h,hull)=>[0,form(hull).floorY+1.66,h.L*.38+.56]
 // The player's own gloves on the rim, for the view from behind the wheel, and
@@ -1339,7 +1159,7 @@ export function model(s,detail=true,lamps){
     g.kick=max(0,g.kick-dt*1.7)
    }
    if(broadDirty)guns.broad.commit()
-   crew.update(s,worldTime,dt,root.rotation.z,helm,far,list,cast)
+   crew.update(s,worldTime,dt,root.rotation.z,helm,far,list,cast,day,guns,room.belowVisible)
    gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))
   },
   dispose(){
