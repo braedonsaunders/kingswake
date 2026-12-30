@@ -716,6 +716,16 @@ function keepsakes(m,c,list){
   tray.put('spoon',-.134,0,.128,1.31,.79)
   tray.put('lemon',.337,0,-.095,.31,.88)
  }
+ if(trophy==='logging'){
+  display(['woodpile',.49],['hat_souwester',.71],['bottle',.86])
+  const rack=m.at(-.14,floor+.546,end-.11,Math.PI)
+  rack.box('oak',walnut,0,0,0,1.03,.416,.06)
+  for(const e of [-1,1]){
+   rack.put('axe',e*.333,.001,.059,Math.PI/2,.908,null,0,e*1.012)
+   rack.box('brass',gilt,e*.322,.024,.079,.105,.064,.076)
+  }
+  rack.put('hat_fur',0,.429,.017,.43,1)
+ }
 }
 
 
