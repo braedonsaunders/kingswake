@@ -952,15 +952,23 @@ function wetSpells(site,start){
 // go there on foot. Everybody works it out from the lake's clock alone, so it
 // comes out the same for whoever is looking.
 const dawn=300-620
-function dayOf(site,person,n,weather){
+function dayOf(site,person,n,weather,slice=false){
  const start=n*2400+dawn,given=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
  const book=site._days&&site._days.ground===site._ground?site._days:site._days={ground:site._ground,plans:new Map(),wet:new Map()}
  const key=person.id+'|'+n+(weather?given?'|w':'|d':'')
  const kept=book.plans.get(key)
- if(kept)return kept
+ if(kept)return slice?NONE:kept
+ const steps=planDay(site,person,n,weather,start,given,book,key)
+ if(slice)return steps
+ let next=steps.next()
+ while(!next.done)next=steps.next()
+ return next.value
+}
+function* planDay(site,person,n,weather,start,given,book,key){
  if(book.plans.size>240){book.plans.clear();book.wet.clear()}
  if(!weather&&!book.wet.has(n))book.wet.set(n,wetSpells(site,start))
  const spells=weather?[[start,given]]:book.wet.get(n),wetAt=t=>{let w=spells[0][1];for(const [at,v] of spells)if(at<=t+.001)w=v;return w}
+ yield
  const turns=new Set([5.5,7,19,21]);for(let h=4;h<27;h+=2)turns.add(h%24)
  for(const o of site.settle?.people||[])for(const d of o.day||[])turns.add(d[0])
  const times=[...[...turns].map(h=>start+((h-3+24)%24)*100),...spells.map(o=>o[0])].filter(t=>t>start).sort((a,b)=>a-b)
@@ -971,6 +979,7 @@ function dayOf(site,person,n,weather){
  for(const t of times){
   const next=mean(t),m=sign(next)
   if(m===mark)continue
+  yield
   // The hour strikes for all of them, but one still has a button to do up and
   // another a word to finish. Rain hurries them.
   const last=legs[legs.length-1],go=max(last.t+.5,t+seedOf(person.id+'|'+Math.round(t-start))%(sudden.has(t)?6:64))
@@ -1392,7 +1401,11 @@ export function planPlace(rawPlace,{register=false}={}) {
   marks.push({
    id:p.id,personId:p.id,reach:3.2,
    get x(){return position().x},get z(){return position().z},get y(){return position().y||0},
-   seat(){mid=undefined},plan:position,
+   seat(){mid=undefined},
+   *plan(){
+    if(!p.days&&!p.nightOnly)yield* dayOf(site,p,0,undefined,true)
+    position()
+   },
    label:'Talk to '+p.name,talk,
    at(time,w){return personAt(site,p,time,undefined,w)},
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
@@ -1480,11 +1493,11 @@ export function* seatSteps(baseHeight,changed){
  baseGround=baseHeight
  for(const s of seatedSites)if(!changed||changed(s)){
   // Move the whole village in one turn. A day's walk can take longer
-  // than all the houses, so prepare the new routes one person at a time.
+  // than all the houses, so give the survey queue each leg separately.
   // Until then the position getters can plan a walk on first use.
   seatSite(s,baseHeight)
   yield
-  for(const m of s.marks)if(m.personId){m.plan();yield}
+  for(const m of s.marks)if(m.personId){yield* m.plan();yield}
  }
 }
 export function seatSettle(baseHeight,changed){

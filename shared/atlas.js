@@ -221,6 +221,23 @@ function* readAtlas(buffer,country,tiled){
   }
   return bank(tile,x,z,d,near,coverage(tile,x,z))
  }
+ // A stop's grade fades over a further 32 metres beyond its plots.
+ // At the edge of a lookup square include the stops across the line,
+ // or that fade ends in a vertical step, even on identical samples.
+ const margins=new Map()
+ function bankSites(x,z){
+  const i=Math.floor(x/256),j=Math.floor(z/256),key=i+j*4096
+  let list=margins.get(key)
+  if(list)return list
+  list=[]
+  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const s of sitesNear(u*256,v*256)){
+   const r=(s.reach??s.r)+32
+   if(s.x+r<i*256||s.x-r>=(i+1)*256||s.z+r<j*256||s.z-r>=(j+1)*256||list.includes(s))continue
+   list.push(s)
+  }
+  margins.set(key,list)
+  return list
+ }
  function bank(tile,x,z,d,near,extent){
   // A pond bank behind a point must not raise the front of the
   // point across the waterline. Keep actual pond and creek beds.
@@ -235,7 +252,8 @@ function* readAtlas(buffer,country,tiled){
   }
   // A landing or a wilderness stop may extend beyond the clearing.
   // Keep its grade, including the walk from the water.
-  if(tile.cells)for(const s of sitesNear(x,z)){
+  if(tile.cells)for(const s of bankSites(x,z)){
+   if(s.gone)continue
    const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
    if(a<=0)return original(x,z)
    if(a<1)weight*=a*a*(3-2*a)

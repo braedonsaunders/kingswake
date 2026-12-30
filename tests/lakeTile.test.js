@@ -214,6 +214,21 @@ test('West Arm sheets stream only on approach and both sides of a join match the
  assert.ok(seams>20)
 })
 
+test('a brook bank stops at the lake even in ankle deep water',()=>{
+ const chart=loadAtlas()
+ for(const z of [-13312.01,-13311.99]){
+  assert.ok(chart.water(-14096.5,z))
+  assert.ok(chart.height(-14096.5,z)<0)
+ }
+})
+
+test('the approaches to lakeside stops keep their grade across the lookup grid',()=>{
+ const chart=loadAtlas()
+ for(const [x,z,dx,dz] of [[2304,-1861.5,.01,0],[-33686.5,2304,0,.01]]){
+  assert.ok(Math.abs(chart.height(x-dx,z-dz)-chart.height(x+dx,z+dz))<.03)
+ }
+})
+
 test('the survey preserves high cliffs and every shared bank sample fits the adjacent sheet',()=>{
  const east=loadAtlas().country.crowns(11031.5,5100.5)
  // Over seventeen metres of relief in a single eight metre square.
