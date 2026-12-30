@@ -63,7 +63,8 @@ import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
-import {nearestLadder,rungOf,climb,dismount,pace as climbing} from '../shared/ladders.js'
+import {looseRoof} from '../shared/mineWorks.js'
+import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
 import {aimLog,settleTime,treeStrikes,rockStrikes} from '../shared/woods.js'
@@ -422,9 +423,10 @@ export async function crossing(g,view,api){
   const rogue=g.thief.near()
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
   if(q.cart)return {text:q.cart.seat===0?'Step out of cart &nbsp;·&nbsp; <kbd>W</kbd> Push &nbsp;·&nbsp; <kbd>S</kbd>/<kbd>Space</kbd> Brake':'Step out of cart',go:()=>send('cave',{op:'cart',cave:q.cart.cave,id:q.cart.id})}
+  if(q.rung?.e==='track')return {still:true,text:pad.on?'Left stick forward or back':'<kbd>W</kbd> Forward &nbsp; <kbd>S</kbd> Back',go:()=>{}}
   if(q.rung)return {still:true,text:pad.on?'Left stick up or down to climb':'<kbd>W</kbd> Climb up &nbsp; <kbd>S</kbd> Climb down',go:()=>{}}
   const ladder=nearestLadder(g.w.province,chart,q)
-  if(ladder)return {text:ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
+  if(ladder)return {text:ladder.e==='track'?'Ride the cart':ladder.hoist?'Ride the lift':ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
   const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
   const job=g.handiwork.near();if(job?.busy||job?.v>=3)return job.busy?null:{...job,text:job.text+(job.hint?' <span class="hint">'+job.hint+'</span>':'')}
   const hall=g.halls.near();if(hall?.busy||hall?.v>=3)return hall.busy?null:hall
@@ -630,7 +632,7 @@ export async function crossing(g,view,api){
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,y,yaw,pitch,depth,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:g.walker.y,...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,y,yaw,pitch,depth,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:rungAt(g.walker),...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
@@ -655,13 +657,13 @@ export async function crossing(g,view,api){
   const t=grip?g.clock-grip.at:9
   if(grip&&t<grip.secs){const k=1-Math.exp(-9*dt);q.yaw+=wrap(l.yaw-q.yaw)*k;q.pitch+=((q.y>l.y1-1?-.42:.24)-q.pitch)*k}
   // The key that brought them here does not carry them straight off again.
-  let want=Math.max(-1,Math.min(1,input.fwd));if(grip?.held){if(Math.abs(want)<.2)grip.held=false;else if(want>0===q.y>(l.y0+l.y1)/2)want=0;else grip.held=false}
+  let want=Math.max(-1,Math.min(1,input.fwd));if(grip?.held){if(Math.abs(want)<.2)grip.held=false;else if(want>0===rungAt(q)>(l.y0+l.y1)/2)want=0;else grip.held=false}
   if(t>.3&&Math.abs(want)>.15){
-   const y=q.y,end=climb(q,want*(input.run?climbing.run:climbing.walk)*dt),d=Math.abs(q.y-y);q.steps+=d;g.pace=Math.min(1,d/dt/3)
-   if((rungs+=d)>.6){rungs=0;g.sound.play('wood',.34)}
+   const y=rungAt(q),end=climb(q,want*(ridePace(l)||(input.run?climbing.run:climbing.walk))*dt),d=Math.abs(rungAt(q)-y);q.steps+=d;g.pace=Math.min(1,d/dt/3)
+   if((rungs+=d)>.6){rungs=0;g.sound.play(ridePace(l)?'metal':'wood',.34)}
    if(end){
     pose(end);dismount(chart,g.w.province,q,l,end)
-    if(end==='top')g.grip={from:env.camera.position.clone(),at:g.clock,secs:.55}
+    if(end==='top'&&l.e!=='track')g.grip={from:env.camera.position.clone(),at:g.clock,secs:.55}
     nextStep=q.steps+1.2;g.sound.play('wood',.55);return
    }
   }
@@ -889,11 +891,21 @@ export async function crossing(g,view,api){
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
   }
+  if(!boating&&p.tool==='shovel'&&['track','prop'].includes(strokes[g.stroke].fit))prompt+=' · '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
   if(!boating&&p.tool==='shovel'&&strokes[g.stroke].level){
    const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
    prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
     :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
   }
+  if(!boating&&chart.map.size&&g.clock>=(g.roofCheck||0)){
+   g.roofCheck=g.clock+1.2
+   const roof=looseRoof(chart,v,q)
+   if(roof&&g.clock>=(g.roofDust?.at??-10)+9){
+    g.roofDust={...roof,at:g.clock}
+    g.sound.play('creak',.5)
+   }
+  }
+  if(g.roofDust&&g.clock-g.roofDust.at<3)prompt+='<br>Wide roof · Fit a timber prop'
   if(v.mine)for(const leak of v.mine.leaks){
    if(leak.closed||leak.sealed||Math.hypot(q.x-leak.x,q.y+1-leak.y,q.z-leak.z)>12)continue
    prompt+='<br>'+(leak.wait>0?'Seeping · '+Math.ceil(leak.wait)+' s to flood':'Flooding')+' · Fit a plank dam or get out'

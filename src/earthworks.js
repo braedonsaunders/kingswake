@@ -399,8 +399,9 @@ export function shaftWorks(scene){
   timber.tube('oak',0xbc8951,[[-.347,h,.012],[.347,h,.012]],.035,12)
  }
  const section=timber.finish(palette)
- const copies=[]
- return (v,eye)=>{
+ const copies=[],gear=pitGear(scene,palette)
+ return (v,eye,g)=>{
+  gear(v,eye,g)
   let used=0
   for(const l of v.shafts||[]){
    if(Math.hypot(l.x-eye.x,l.z-eye.z)>25||l.y0>eye.y+24||l.y1<eye.y-24)continue
@@ -418,5 +419,128 @@ export function shaftWorks(scene){
   }
   for(let i=used;i<copies.length;i++)copies[i].visible=false
   group.visible=used>0
+ }
+}
+
+// A straight run shares all of its sleepers, rails and fastening plates.
+// Keep the cart separate so moving it does not rebuild a metre of track.
+function pitGear(scene,palette){
+ const root=new T.Group(),stock=new Map(),iron=0x393737,steel=0x887d70,oak=0x79472a
+ root.userData.mineKeep=true;scene.add(root)
+ function place(name,build,x,y,z,yaw=0,height=1){
+  let set=stock.get(name)
+  if(!set){
+   const m=new Mason()
+   build(m)
+   stock.set(name,set={model:m.finish(palette),parts:[],used:0})
+  }
+  if(!set.parts[set.used]){const p=set.model.clone();root.add(p);set.parts.push(p)}
+  const p=set.parts[set.used++]
+  p.visible=true;p.position.set(x,y,z);p.rotation.y=-yaw;p.scale.y=height
+ }
+ const sides=[-1,1]
+ function rails(m){
+  for(const s of sides){
+   m.box('oak',oak,0,-.055,s*.25,1.05,.14,.17)
+   for(const a of sides){
+    m.box('plain',iron,a*.33,.085,s*.25,.18,.023,.12)
+    for(const k of sides)m.round('plain',steel,a*.33+k*.067,.108,s*.25,.015,.02,.014,6)
+   }
+   m.box('plain',iron,s*.33,.108,0,.035,.065,1)
+   m.box('plain',steel,s*.33,.17,0,.063,.025,1)
+  }
+ }
+ function wagon(m){
+  for(let j=-2;j<=2;j++)m.box('oak',oak,j*.146,.47,0,.143,.073,1.16)
+  for(const s of sides){
+   m.box('oak',0x52301d,s*.22,.34,0,.105,.14,1.32)
+   const z=s*.394
+   m.tube('plain',iron,[[-.4,.341,z],[.4,.341,z]],.041)
+   for(const a of sides){
+    const wheel=(x,r,w,c)=>m.tube('plain',c,[[a*x,.341,z],[a*(x+w),.341,z]],r,20)
+    wheel(.28,.164,.023,iron);wheel(.305,.146,.059,steel);wheel(.365,.112,.026,iron);wheel(.388,.049,.026,steel)
+    m.box('plain',iron,s*.371,.46,a*.41,.032,.56,.054)
+    for(const h of [.58,.91])m.tube('plain',steel,[[s*.37,h,a*.41],[s*.404,h,a*.41]],.018,6)
+   }
+   for(let i=0;i<4;i++){
+    m.box('oak',i%2?0x8c522c:oak,s*.329,.541+i*.11,0,.066,.106,1.14)
+    m.box('oak',oak,0,.541+i*.11,s*.535,.596,.106,.063)
+   }
+   m.box('plain',iron,s*.337,.982,0,.088,.033,1.17)
+   m.box('plain',iron,0,.982,s*.54,.61,.033,.09)
+  }
+ }
+ function platform(m){
+  for(let i=0;i<7;i++)m.box('oak',oak,0,-.058,i*.12-.17,1,.085,.117)
+  for(const s of sides){
+   m.box('plain',iron,s*.46,-.133,.18,.078,.077,.95)
+   m.box('oak',oak,s*.46,0,.24,.08,1.82,.085)
+   m.box('plain',iron,s*.46,1.66,.24,.094,.16,.102)
+   m.tube('plain',steel,[[s*.46,1.77,.19],[s*.46,1.77,.307]],.021,6)
+   m.box('oak',oak,s*.46,.88,.19,.081,.075,.85)
+   m.beam('plain',iron,[s*.46,0,.61],[s*.46,.9,.24],.04,.04)
+  }
+  m.box('oak',oak,0,1.82,.24,1.02,.14,.12)
+ }
+ function prop(m){
+  m.round('oak',oak,0,0,0,.138,1,.119,9)
+  for(const s of sides){
+   m.box('oak',0x98633d,0,s>0?.944:0,0,s>0?1.6:.51,.056,.31)
+   m.beam('oak',oak,[s*.091,.717,0],[s*.61,.95,0],.104,.11)
+   for(const h of [.12,.85]){
+    m.round('plain',iron,0,h,0,.146,.023,.146,12)
+    m.tube('plain',steel,[[0,h+.012,s*.12],[0,h+.012,s*.154]],.018,6)
+   }
+  }
+ }
+ const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0xb39773}),52)
+ const pose=new T.Object3D()
+ dust.frustumCulled=false;root.add(dust)
+ return (v,eye,g)=>{
+  for(const set of stock.values())set.used=0
+  const near=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)<26
+  for(const p of v.mineProps||[])if(near(p.x,p.y,p.z))place('prop',prop,p.x,p.y,p.z,0,p.h)
+  const rider=g.walker
+  for(const t of v.mineRails||[]){
+   const yaw=Math.atan2(t.dx,-t.dz)
+   for(let i=0;i<=t.length;i++){
+    const x=t.x+i*t.dx,z=t.z+i*t.dz
+    if(near(x,t.y,z))place('rails',rails,x,t.y,z,yaw)
+   }
+   const d=rider?.rung?.id===t.id?rider.rung.at:t.at
+   const x=t.x+d*t.dx,z=t.z+d*t.dz
+   if(near(x,t.y,z))place('wagon',wagon,x,t.y,z,yaw)
+  }
+  for(const l of v.shafts||[])if(l.hoist){
+   const y=rider?.rung?.id===l.id?rider.y:l.at
+   if(near(l.x,y,l.z))place('platform',platform,l.x,y,l.z,l.yaw)
+   const x=l.x-.24*Math.sin(l.yaw),z=l.z+.24*Math.cos(l.yaw)
+   if(Math.hypot(x-eye.x,z-eye.z)>26)continue
+   for(const s of sides){
+    const a=x+s*.46*Math.cos(l.yaw),b=z+s*.46*Math.sin(l.yaw)
+    place('rope',m=>m.tube('hemp',0xad8559,[[0,0,0],[0,1,0]],.021),a,y+1.92,b,0,l.y1-y+.58)
+    if(near(a,l.y1,b))place('head',m=>{
+     m.box('oak',oak,0,-.28,-.91,.14,2.96,.14)
+     m.box('oak',oak,0,2.55,-.46,.16,.17,1.46)
+     m.beam('oak',oak,[0,1.64,-.91],[0,2.55,.05],.1,.1)
+     m.tube('plain',iron,[[-.078,2.43,0],[.078,2.43,0]],.16,20)
+     m.tube('plain',steel,[[-.1,2.43,0],[.1,2.43,0]],.057,10)
+    },a,l.y1,b,l.yaw)
+   }
+  }
+  for(const set of stock.values())for(let i=set.used;i<set.parts.length;i++)set.parts[i].visible=false
+  dust.count=0
+  const roof=g.roofDust
+  if(roof&&g.clock-roof.at<2.6){
+   for(let i=0;i<52;i++){
+    const t=g.clock-roof.at-i*.017
+    if(t<0||t>1.65)continue
+    pose.position.set(roof.x+Math.sin(i*5)*(.8+t*.23),roof.y-t*t*2.8,roof.z+Math.cos(i*7)*.73)
+    pose.scale.setScalar((.004+.002*(i%6))*Math.min(1,2-t));pose.updateMatrix()
+    dust.setMatrixAt(dust.count++,pose.matrix)
+   }
+   dust.instanceMatrix.needsUpdate=true
+  }
+  dust.visible=dust.count>0
  }
 }
