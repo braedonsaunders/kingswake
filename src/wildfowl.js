@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {positionPrevious,uniform,smoothstep,step,vec2,vec3} from 'three/tsl'
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
 import {beastScale} from '../shared/hunt.js'
@@ -75,14 +76,11 @@ export function warmBirds(root){
  g.setAttribute('position',new T.Float32BufferAttribute([0,0,0],3))
  g.setAttribute('normal',new T.Int8BufferAttribute([0,127,0,0],4,true))
  g.setAttribute('uv',new T.Uint16BufferAttribute([0,0],2,true))
- g.setIndex([0]);g.setDrawRange(0,0)
+ g.setIndex([0])
  const up=standing(forms.heron,g).o,air=flying(forms.heron,g).o
  up.castShadow=true
- for(const mesh of [up,air]){
-  mesh.frustumCulled=false
-  mesh.onAfterRender=(r,s,c)=>{if(!c.sunEye&&!r._compilationPromises&&!r.late?.all)mesh.visible=false}
-  root.add(mesh)
- }
+ warmLayout(root,up)
+ warmLayout(root,air)
 }
 export function makeBird(kind,{scale=1}={}){
  const w=forms[kind],group=new T.Group(),up=standing(w),air=flying(w)

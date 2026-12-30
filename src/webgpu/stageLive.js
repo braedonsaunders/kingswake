@@ -125,8 +125,10 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
  let first=0,budget=0
  function refresh(shadow){
   if(first<jobs.length){
-   const start=performance.now()
-   while(first<jobs.length&&performance.now()-start+budget<1.7){
+   // While hidden, leave half a 50 ms tick for the scene, sound and
+   // loading picture. The shadow and colour passes share this allowance.
+   const start=performance.now(),limit=renderer.late?.all?24:1.7
+   while(first<jobs.length&&performance.now()-start+budget<limit){
     const {row,entries,steps}=jobs[first]
     if(entries.get(row.d)===row){
      if(!steps.next().done)continue

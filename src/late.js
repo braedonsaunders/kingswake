@@ -20,13 +20,6 @@ export function patience(renderer){
  backend.compute=function(group,node,bindings,pipeline,size){
   if(this.get(pipeline).pipeline)compute.call(this,group,node,bindings,pipeline,size)
  }
- late.prepare=(scene,camera)=>{
-  const target=renderer.getRenderTarget(),mrt=renderer.getMRT()
-  try{
-   if(late.world){renderer.setRenderTarget(late.world);renderer.setMRT(late.buffers)}
-   renderer.compileAsync(scene,camera).catch(e=>console.warn('Preparing the scene',e))
-  }finally{renderer.setMRT(mrt);renderer.setRenderTarget(target)}
- }
  return late
 }
 

@@ -22,6 +22,7 @@ test('texture swaps wait for a complete replacement frame and its queue fence',a
  }
  swap({texture:t('default')},true)
  swap({texture:t('external'),externalTexture:true})
+ swap({texture:{...t('placeholder'),width:1,height:1,depthOrArrayLayers:28}})
  const sample=t('samples')
  swap({texture:t('sheet'),msaaTexture:sample,msaaTextures:[sample,t('layer')]})
  late.submitted();late.submitted()

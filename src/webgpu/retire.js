@@ -9,7 +9,16 @@ export function retireQueue(queue){
   previous=recording
   recording=new Set()
   if(!batch.size)return
-  const release=()=>{for(const t of batch)t.destroy()}
+  const release=()=>{
+   for(const t of batch){
+    // A cached draw in a different camera can still name a one-pixel
+    // placeholder on its next visit. Drop our reference at the fence and
+    // let WebGPU release those few bytes with the last bind group.
+    if(t.width===1&&t.height===1)continue
+    t.destroy()
+   }
+   batch.clear()
+  }
   queue.onSubmittedWorkDone().then(release,release)
  }
  return {keep:t=>recording.add(t),submitted}
