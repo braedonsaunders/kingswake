@@ -54,14 +54,24 @@ export function* streetGround(m,s,chart){
    g.put('wagon',0,0,0,0,.92)
    for(const x of [-.34,.34])g.put(x<0?'crate':'sack',x,.71,.31,.02)
   }
+  for(const {p,shed} of b.sheds||[]){
+   const g=m.at(p.x-s.x,shed.y+.7,p.z-s.z,p.a)
+   g.box('oak',p.a>0?green:board,0,-.71,0,7,3.56,4.6)
+   g.box('slate',slate,0,2.85,0,7.47,.24,5)
+   for(const x of [-1.68,1.68]){
+    g.box('oak',oak,x,0,2.32,2.84,2.67,.14)
+    g.beam('plain',coal,[x-1.32,.13,2.45],[x+1.32,2.54,2.45],.11)
+   }
+   for(let j=-4;j<=4;j++)plant(g,10,j*.76,-.1,-2.61,.51,.91,j)
+  }
   for(const {step,p} of b.steps||[]){
    const g=m.at(p.x-s.x,step.y,p.z-s.z,p.a)
    g.box('stone',curb,0,-1.66,0,step.w,1.66,.38)
   }
   const row=i=>Array.from({length:w+1},(_,j)=>{
-   const x=b.w*(j/w-.5)
-   let z=b.d*(i/d-.5)
-   const X=b.u+j*b.w/w
+   let x=b.w*(j/w-.5),z=b.d*(i/d-.5)
+   const X=b.u+j*b.w/w,Z=b.v+i*b.d/d
+   if(b.u===165&&Z>44)x-=Math.min(10,(Z-44)*.32)*j/w
    if(b.v===-46)z+=(1-i/d)*(.052*(X-58)+.87*sin(X*.24)+.47*sin(X*.91))
    if(b.v===-40)z+=(1-i/d)*(-.041*(X+121)+.6*sin(X*.31))
    const p=from(b,x,z)
@@ -149,6 +159,7 @@ export function yardBlock(f,b,roof,sign){
  if(kind==='garden')return garden(f,b)
  if(kind==='square')return kiosk(f,b,sign)
  if(kind==='coal'){
+  sign(f.at(0,0,0,PI),42,0,1,5.28,8.54,1.23)
   for(const x of [-11,0,11]){
    for(const side of sides)f.box('oak',board,x+side*5.3,-.8,1,.32,3.7,12)
    f.box('oak',board,x,-.8,-5,10.7,3.7,.34)

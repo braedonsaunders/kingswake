@@ -320,11 +320,11 @@ function coach(f,tram){
   for(const side of sides)f.beam('plain',black,[0,3.62,side*1.77],[0,5.69,0],.083)
   f.box('plain',black,0,5.63,0,1.33,.11,.13)
   // A pedestal punch in the aisle. The handle shares the moving clock batch.
-  f.box('plain',green,-.25,.7,-1.57,.12,.98,.12)
-  f.box('brass',brass,-.25,1.67,-1.57,.23,.11,.29)
-  f.box('plain',trim,-.25,1.78,-1.54,.14,.014,.31)
-  f.box('plain',red,-.25,1.794,-1.46,.13,.005,.043)
-  f.box('plain',green,-.25,1.78,-1.71,.19,.14,.053)
+  f.box('plain',green,.22,.7,-1.57,.12,.98,.12)
+  f.box('brass',brass,.22,1.67,-1.57,.23,.11,.29)
+  f.box('plain',trim,.22,1.78,-1.54,.14,.014,.31)
+  f.box('plain',red,.22,1.794,-1.46,.13,.005,.043)
+  f.box('plain',green,.22,1.78,-1.71,.19,.14,.053)
  }
 }
 function locomotive(f){
@@ -431,9 +431,9 @@ export function rollingStock(root,s,materials){
     const beat=(time+601*.63)*1.35%1
     const press=sin(PI*Math.min(beat*1.6,1))
     tram.model.updateMatrix()
-    hand.rotation.set(-.43+.38*press,0,0)
+    hand.rotation.set(-.36+.32*press,0,0)
     hand.scale.set(.061,.05,.34)
-    hand.position.set(-.25,1.951-.084*press,-1.57)
+    hand.position.set(.22,1.904-.068*press,-1.57)
     hand.updateMatrix()
     hands.setMatrixAt(8,hand.matrix.premultiply(tram.model.matrix))
    }

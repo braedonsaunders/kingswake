@@ -200,9 +200,16 @@ export function stationStreet(origin,part,ledge,track,path){
   b.cart=cart
   b.plot.solids.push({x:cart.x-b.x,z:cart.z-b.z,a:cart.a,w:1.5,d:3.4,y:-1,top:1.64})
  }
- for(const [side,z] of [[-1,54],[1,54]]){
+ for(const [x,z,a] of [[151,54,.27],[134,70,-.31],[154,63,.16]]){
+  const b=tiles.find(b=>x>=b.u&&x<b.u+b.w&&z>=b.v&&z<b.v+b.d)
+  const p=at(x,z,a)
+  const shed={x:p.x-b.x,z:p.z-b.z,a:p.a,w:7,d:4.6,y:0,top:3.5}
+  b.plot.solids.push(shed)
+  ;(b.sheds??=[]).push({p,shed})
+ }
+ for(const side of [-1,1]){
   for(const [offset,w] of [[23.5,5],[32.25,12.5]]){
-   const x=side*offset,b=tiles.find(b=>x>=b.u&&x<b.u+b.w&&z>=b.v&&z<b.v+b.d)
+   const z=54,x=side*offset,b=tiles.find(b=>x>=b.u&&x<b.u+b.w&&z>=b.v&&z<b.v+b.d)
    for(let i=0;i<8;i++){
     const p=at(x,z+(i+.5)*.38)
     const step={x:p.x-b.x,z:p.z-b.z,a:p.a,w,d:.381,y:0}
@@ -236,6 +243,10 @@ export function stationStreet(origin,part,ledge,track,path){
 export function seatStreet(s,ground){
  for(const b of s.street){
   if(b.kind==='paving'){
+   for(const {p,shed} of b.sheds||[]){
+    const y=ground(p.x,p.z)
+    shed.y=y-.6;shed.top=y+3.52
+   }
    for(const {step,p,i} of b.steps||[]){
     const foot=from(p,0,(8-i)*.38)
     step.y=s.y+(ground(foot.x,foot.z)+.12-s.y)*i/8

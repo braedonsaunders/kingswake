@@ -11,9 +11,9 @@ export const streetSigns=[
  'IRONMONGER','THE BRASS KEY','BOOTS','RAILWAY DINING','TACK & SADDLES','TELEGRAPH','EARLY BIRD CAFÉ',
  'BOOKBINDERS','NIGHT MAIL','CARRIAGE HIRE','DRUGGIST','THE DAILY BELL','ICE & SALT','LUGGAGE',
  'BAKEHOUSE','MILL STORES','TEA ROOMS','PRINT WORKS','KITE HILL','CANVAS & TWINE','CLOCK REPAIRS',
- 'PICKLED EGGS','LAKE FOG   •   1','NEWS','FLOWERS','GOODS IN','LOST PROPERTY','MIND THE HILL'
+ 'COAL  •  COKE','LAKE FOG   •   1','NEWS','FLOWERS','GOODS IN','LOST PROPERTY','MIND THE HILL'
 ]
-const name=b=>13+(b.bay<=28?b.bay:1+(b.bay*5%14)*2%28)
+const name=b=>13+(b.bay<=28?b.bay:1+(b.bay*5%14)*2)
 
 // The long view needs a ridge, a cornice and dark chimney pots against the sky.
 function roof(f,w,d,h,type,colour=slate){
@@ -291,7 +291,7 @@ function interior(f,b,sign){
   g.put('hammer',.98,1.14,.12,.22,1.16,null,0,-PI/2)
   g.put('compass',.46,1.13,.21,.6,1.39)
   for(let j=-2;j<=2;j++){
-   g.box('oak',oak,0,.54+j*.45+1,-3.35,5.9,.085,.71)
+   g.box('oak',oak,0,1.54+j*.45,-3.35,5.9,.085,.71)
    for(let i=-3;i<=3;i++)g.put(j%2?'books':i%2?'hat_felt':'hat_tricorne',.74*i,1.63+j*.45,-3.31,.23*i,.85)
   }
  }else for(let i=-L/2+.5;i<L/2;i++){
@@ -306,8 +306,6 @@ function interior(f,b,sign){
    g.put('candlestick',1.82*t,1.13,.1)
    g.put('urnflowers',3.54*t,1.13,0)
   }
- }
- if(hotel){
   g.box('plain',green,0,0,-3.24,8.51,3.78,.27)
   sign(g,17,0,2.58,-3.04,6.54,.89)
   for(let i=-6;i<=6;i++)for(let j=0;j<3;j++){
@@ -317,7 +315,8 @@ function interior(f,b,sign){
   }
   g.box('canvas',0x8d302a,0,0,5.55,3.23,.022,9.51)
   for(const t of sides)box(g,brass,t*1.41,.022,5.55,.043,.009,9.51)
- }else sign(g,name(b),0,2.45,-d+.46,5.82,.83)
+ }else if(cafe)sign(g,name(b),0,2.45,-d+.46,5.82,.83)
+ else sign(g,name(b),0,2.91,-2.91,5.82,.66)
  g.lamp(0,3.64,1.16,1.6)
 }
 
