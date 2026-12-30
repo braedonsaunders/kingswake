@@ -106,7 +106,6 @@ test('A captain can add a weapons bench and keep an old locker when its wall mov
  assert.ok(hullPlan(ship.hull).free(q.x,q.z,q.y))
 })
 
-
 test('A chart table gives way to the owner’s own workshop',()=>{
  const ship={hull:'frigate'},b=cabinBase(ship),c=cabinOf(ship.hull)
  const t=chartTable(c,b.furniture)
@@ -141,5 +140,20 @@ test('The saloon steps lead up to the piano and down to the door again',()=>{
  for(const [back,rise] of [[2.65,.15],[1.31,.295],[3.75,0]]){
   paceCabin(hull,q,0,c.end-back-q.z,true,s)
   assert.ok(abs(q.y-c.floor-rise)<.001)
+ }
+})
+
+test('The fleet flagship has stern windows too, although she is never sold',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls))assert.ok(cabinOf(hull).glass?.panes>=2,hull)
+})
+
+test('The new fittings leave the same nine hulls available as weapons workshops',()=>{
+ for(const hull of ['scow','trader','barge','longbarge','brig','crown','frigate','liner','packet']){
+  for(const kind of ['bench','gunsmith']){
+   const b=cabinBase({hull}),f={...firstSpace(b,kind,[]),id:148,rev:3}
+   assert.equal(placementError(b,f),'',hull)
+   const saved={hull,furniture:[...b.furniture,f]}
+   assert.equal(refitCabin(saved),saved)
+  }
  }
 })
