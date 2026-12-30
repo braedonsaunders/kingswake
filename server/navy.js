@@ -20,7 +20,7 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
-import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,lookOver,giveUp,turnAway,landed} from './rovers.js'
+import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
@@ -759,7 +759,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
  if(challenge)callOut(world,s,challenge,target)
- if(!npc&&(smallFry(s)||s.outsailed)){
+ if(!npc){
   const e=nearest(aim.mid,f.enemies)
   if(e&&range(e,aim.mid)<42)provoke(world,e,s)
  }
@@ -1050,7 +1050,7 @@ export function roomy(chart,q,s){
 }
 export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
 function spawn(w,s,force=false,who){
- if(!force&&s.outsailed?.next>w.w.time)return false
+ if(!force&&(s.outsailed?.next>w.w.time||who===undefined&&s.pursuit?.next>w.w.time))return false
  const f=w.w.fleet
  // Nobody goes hunting on a frozen lake.
  if(f.enemies.filter(e=>!e.haven&&!e.hunt).length>=9||seenBy(w,w.active.get(helmsman(w,s)),()=>iceState(w.atlas)?.level>.3))return
@@ -1059,7 +1059,8 @@ function spawn(w,s,force=false,who){
   const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
   const q=offset({...s,yaw},0,force?-210:-340)
   if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
-  const classIndex=Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
+  const smuggler=!force&&who===undefined&&s.hull==='swift'
+  const classIndex=smuggler?0:Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
   const e=vessel(-serial,q,[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
   // Never the one that was sunk a minute ago.
   e.company=who??serial%rogues;if(who===undefined&&companies[e.company].name===f.last)e.company=(e.company+1)%rogues
@@ -1072,7 +1073,14 @@ function spawn(w,s,force=false,who){
   e.hp=Math.round(e.hp*.85)
   f.enemies.push(e)
   if(force||who!==undefined)provoke(w,e,s)
-  else if(smallFry(s)){e.quiet=true;return true}
+  else if(smallFry(s)){
+   e.quiet=true
+   if(smuggler){
+    e.name='The Tea Thief';e.smuggler=true
+    msg(w,s,'The Tea Thief · Smuggler ahead. Fire to fight or sail past.','bell')
+   }
+   return true
+  }
   msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A cutter in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }
@@ -1151,6 +1159,10 @@ function standOff(w,e,s,d,rel,h,shoal){
 function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
+ for(const s of targets){
+  const q=s.pursuit,t=w.w.time
+  if(q?.id===e.id&&q.start+120<=t&&q.last+45>=t&&!(q.fighting>t-30)&&!boardable(e))return breakOff(w,e,s,step)
+ }
  if(!e.haven&&!e.fat&&!e.lock&&!e.iced){
   const key=e.hunt||e.name,time=w.w.time
   if(targets.some(s=>s.outsailed?.[key]>time)&&!boardable(e)){
@@ -1162,11 +1174,16 @@ function skipper(w,e,targets){
    }
    // A patrol turns clear, then resumes its route. A lone raider
    // keeps sailing away until she is over the horizon.
-   const clear=gone.outsailed[key]>time+450&&range(e,gone)<460
+   const clear=gone.outsailed[key]>time+690&&range(e,gone)<460
    if((clear||!e.hunt&&e.pie===undefined)&&!targets.some(s=>range(e,s)<720))return turnAway(w,e,gone,step)
   }
  }
- if(targets.some(s=>smallFry(s))&&!boardable(e)){
+ if(targets.some(s=>resting(w,e,s))){
+  const willing=targets.filter(s=>!resting(w,e,s))
+  if(!e.hunt&&!e.haven&&e.pie===undefined&&!willing.some(s=>range(e,s)<720))return turnAway(w,e,nearest(e,targets),step)
+  targets=willing
+ }
+ if((e.smuggler||targets.some(s=>smallFry(s)))&&!boardable(e)){
   let passing,near=720
   const willing=targets.filter(s=>{
    if(!spared(w,e,s))return true
@@ -1211,7 +1228,7 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
- if(!e.fat&&!e.haven&&!e.raidFit&&!(e.shy>now)){
+ if(!e.fat&&!e.raidFit&&!(e.shy>now)){
   if(giveUp(w,e,s,d,step))return
   e.quiet=false
  }
