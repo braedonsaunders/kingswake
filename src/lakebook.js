@@ -14,6 +14,8 @@ import {racers,marbleRanks} from '../shared/youngsters.js'
 import {races,raceById,cupNames,clock} from '../shared/races.js'
 import {places,ranks,nextRank} from '../shared/places.js'
 import {kinds} from '../shared/gazetteer.js'
+import {oddPage,found} from './wonders/book.js'
+import {oddThings} from '../shared/wonders.js'
 import {sites,visited} from '../shared/sites.js'
 import {creatures} from '../shared/wildlife.js'
 import {skies,skyIds,forecast} from '../shared/skies.js'
@@ -73,7 +75,7 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0')
 export function makeLakebook(g,{modal,resume,note,chart}){
  let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
- const stamp=()=>JSON.stringify([tab,drawer,pad.on,chosen?.quay||chosen?.track?Math.floor((g.w?.time||0)/5):0,g.p.places?.length,g.p.sights?.length,g.p.odd?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length,g.p.waypoint?.x,chosen?.name,chosen?.key])
+ const stamp=()=>JSON.stringify([tab,drawer,pad.on,chosen?.quay||chosen?.track?Math.floor((g.w?.time||0)/5):0,g.p.places?.length,g.p.sights?.length,g.p.odd?.length,g.p.oddDays?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length,g.p.waypoint?.x,chosen?.name,chosen?.key])
  let last=''
  const el=k=>document.getElementById('lb-'+k)
  // What has no place on the lake opens out where it stands in the list.
@@ -90,6 +92,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  }
  function list(){
   const p=g.p,known=p.places||[],seen=p.sights||[],heard=p.heard||[]
+  if(tab==='oddities')return oddPage(p,g.w)
   if(tab==='legend')return legend()
   if(tab==='resources')return Object.entries(resources).map(([k,[name,tint]])=>
    '<h3><span style="color:'+tint+'">◆</span> '+name+'</h3>'+survey.filter(q=>q.k===k).map(q=>
@@ -146,6 +149,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   return {
    places:[known,places.length,'waters named',prev?prev.title:'New to the lake','Sail to a water and its name is yours.',next&&next.n-known+' more to '+next.title],
    echoes:[n,awake.length,'echoes heard',ear?ear.title:'The Other Lake','Look for a split stone with light in it, or a lamp on open water. Everything in this part of the book really happened there.',heard&&heard.n-n+' more to '+heard.title],
+   oddities:[0,0,'','Odd things seen',''],
    wonders:[(p.sights||[]).filter(id=>sites.find(s=>s.id===id&&!s.small&&!s.secret)).length,sites.filter(s=>!s.small&&!s.secret).length,'wonders seen','Wonders','Rumours in the inns point at the stretch of shore. The rest is walking.'],
    beasts:[(p.beasts||[]).length,Object.keys(creatures).length,'creatures seen','Creatures','Get close enough for a good look and stand still. The spyglass counts from much further off.'],
    keeps:[(p.keeps||[]).length,Object.keys(keeps).length,'keepsakes','Keepsakes','What people gave you, and what you should perhaps have left where it was.'],
@@ -158,7 +162,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    legend:[0,0,'','Map symbols','What everything on this map stands for.']
   }[k]
  }
- const tally=k=>{const [n,all]=part(k);return k==='legend'||k==='resources'?'':all?n+'/'+all:'0'}
+ const tally=k=>{const [n,all]=part(k);return k==='legend'||k==='resources'||k==='oddities'?'':all?n+'/'+all:'0'}
  const sign=(svg,name,what='')=>`<div class="lb-sign"><svg viewBox="-14 -14 28 28" aria-hidden="true">${svg}</svg><b>${name}</b><span>${what}</span></div>`
  function legend(){
   const dot=(r,f,s='#1a1816',w=2)=>`<circle r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,anchor=(f,ring,ink)=>`<circle r="12.5" fill="${f}" stroke="${ring}" stroke-width="1.8"/><g transform="scale(.76)" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"><circle cy="-7.6" r="2.2"/><path d="M0 -5.2V8.400M-4.400 -2.200H4.400M-7.600 1.800Q-6.400 8.200 0 8.800 6.400 8.200 7.600 1.800"/></g>`,house=(f,s)=>`<path d="M-7 6V-2L0 -9 7 -2V6Z" fill="${f}" stroke="${s}" stroke-width="1.6"/>`
@@ -181,7 +185,12 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const p=g.p,known=p.places||[],out=[],put=(o,been,vague,tint)=>o&&out.push({x:o.x,z:o.z,key:o.key,been,vague,tint})
   if(tab==='resources')for(const q of survey)out.push({...q,been:true,resource:true})
   if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
-  if(tab==='wonders')for(const s of sites){const met=visited(p,s);if(!s.gone&&(met||(!s.small||s.land)&&p.heard?.includes(s.id)))put({...s,key:'s.'+s.id},met)}
+  if(tab==='wonders'||tab==='oddities')for(const s of sites){
+   if(s.gone||s.drift)continue
+   const odd=oddThings.has(s.id),met=found(p,s)
+   if(tab==='oddities'&&!odd)continue
+   if(met||!odd&&(!s.small||s.land)&&p.heard?.includes(s.id))put({...s,key:'s.'+s.id},met)
+  }
   if(tab==='echoes')for(const e of awake){const met=p.echoes?.includes(e.id),sure=met||p.heard?.includes('~'+e.id);put({...(sure?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)),key:'e.'+e.id},met,!sure,hex(eras[e.era].tint))}
   if(tab==='races')for(const r of races)put({x:r.gates[0][0],z:r.gates[0][1],key:'r.'+r.id},!!p.cups?.[r.id])
   if(tab==='friends')for(const k in dogs)put({...chart().ports.find(q=>q.id===k),key:'d.'+k},!!p.dogs?.[k])
@@ -286,7 +295,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(kind==='p'){const q=places.find(q=>q.id===id);chosen={...q,place:true,kindName:kinds[q.kind]}}
   if(kind==='c'){const q=caveById.get(id);if(q)chosen={id,name:q.name,x:q.x,z:q.z,kindName:q.kind,text:q.text}}
   if(kind==='s'){
-   const s=sites.find(s=>s.id===id),been=g.reveal||visited(g.p,s)||s.land&&g.p.heard?.includes(s.id)
+   const s=sites.find(s=>s.id===id),met=found(g.p,s)
+   if(s.drift||oddThings.has(id)&&!met&&!g.reveal)return {key,name:met?s.name:s.talk||'A story',text:met?oddThings.get(id)?.line:s.hint||'Only heard about.'}
+   const been=g.reveal||met||s.land&&g.p.heard?.includes(s.id)
    // Where it stands is on the chart. What it is called you learn by going there.
    const named=been||s.settle?.size==='village'
    chosen={...s,x:s.x,z:s.z,name:named?s.name:s.kind,site:true,faint:!been,kindName:named?s.kind:'Not visited yet'}

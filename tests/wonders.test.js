@@ -1,8 +1,10 @@
-import {planWonders} from '../shared/wonders.js'
+import {planWonders,dairy} from '../shared/wonders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
-import {siteById,markAt} from '../shared/sites.js'
+import {siteById,markAt,reachMark} from '../shared/sites.js'
+import {loadAtlas} from '../server/atlas.js'
+import {afloat} from './walks.js'
 import {siteAction} from '../server/places.js'
 import {moving} from '../src/wonders/motion.js'
 import {doingAction,tickDoing} from '../server/doing.js'
@@ -230,4 +232,252 @@ test('A bystander hears the words after one full day without having to shout',t=
  assert.equal(events.length,1)
  listenForEcho(world,first,s)
  assert.equal(events.length,2)
+})
+
+test('Guests cross the floor for their later calls, even after midnight',()=>{
+ const p={id:'caller',nightOnly:true,arrive:[0,20],day:[[20,[0,0]],[23,[0,6]],[2,[0,12]]]}
+ const s=planPlace({id:'calls',x:400,z:60,size:'stop',people:[p],paths:[[0,0,0,20,2]]})
+ planWonders(s)
+ const at=t=>personAt(s,p,t)
+ assert.equal(at(1550).z,0)
+ assert.ok(at(1682).moving&&at(1682).z>0&&at(1682).z<6)
+ assert.equal(at(1820).z,6)
+ assert.equal(at(2100).z,12)
+ assert.ok(at(2278).moving&&at(2278).z>12)
+})
+
+import {companyAt,canHelpCompany} from '../shared/wayfarers.js'
+import {helpCompany} from '../server/wonders.js'
+import {reserveAt} from '../shared/reserves.js'
+
+function encounter(id,time){
+ const w={time,province:{sites:{state:{}}}},p={id:1,travel:companyAt(id,w)},heard=[]
+ const world={w,active:new Map([[1,p],[2,{id:2,travel:p.travel}]]),msg:(line,sound,to)=>heard.push(to)}
+ return {w,world,p,heard}
+}
+test('The five wagons keep a different pitch each night, clear of reserves and bridges',()=>{
+ let prev
+ for(let i=0;i<=12;i++){
+  const c=companyAt('circus',{time:1200+2400*i})
+  assert.equal(c.v,0)
+  if(prev)assert.ok(Math.hypot(c.x-prev.x,c.z-prev.z)>700)
+  for(const j of [-2,-1,0,1,2]){
+   const p=c.part(j)
+   assert.ok(!p.bridge&&!reserveAt(p.x,p.z))
+  }
+  prev=c
+ }
+ const {w,world,p,heard}=encounter('circus',1200)
+ helpCompany(world,p,'circus')
+ helpCompany(world,p,'circus')
+ assert.deepEqual(heard,[1,2])
+ w.time+=5
+ assert.equal(companyAt('circus',w).act,5)
+})
+test('A roller adds six metres to the shared journey without a jump',()=>{
+ const {w,world,p,heard}=encounter('house',500)
+ helpCompany(world,p,'circus')
+ helpCompany(world,p,'constructor')
+ assert.equal(heard.length,0)
+ helpCompany(world,p,'house')
+ assert.equal(companyAt('house',w).phase,p.travel.phase)
+ assert.equal(canHelpCompany(p.travel,companyAt('house',w)),false)
+ w.time+=2400
+ assert.equal(companyAt('house',w).phase-companyAt('house',{time:w.time}).phase,6)
+})
+
+test('The concert visits every harbour and makes room for a solo',()=>{
+ const ports=new Set()
+ for(let i=0;i<19;i++){
+  const {w,world,p,heard}=encounter('band',1300+i*2400)
+  const c=p.travel
+  assert.equal(c.playing,true)
+  assert.ok(!reserveAt(c.x,c.z))
+  ports.add(c.port)
+  helpCompany(world,p,'band')
+  assert.equal(companyAt('band',w).solo,true)
+  assert.deepEqual(heard,[1,2])
+ }
+ assert.equal(ports.size,18)
+})
+test('A willow branch clears the road and a call puts the mule ahead',()=>{
+ const {w,world,p}=encounter('moose',140)
+ assert.equal(p.travel.wait,true)
+ helpCompany(world,p,'moose')
+ w.time+=4
+ const q=companyAt('moose',w)
+ assert.ok(!q.wait&&Math.hypot(q.x-p.travel.x,q.z-p.travel.z)>2.5)
+ const race=encounter('race',535)
+ helpCompany(race.world,race.p,'race')
+ race.w.time+=4
+ assert.ok(companyAt('race',race.w).lead>6)
+})
+test('The letter carrier takes the same turn for everybody',()=>{
+ const {world,w,p}=encounter('postman',535)
+ helpCompany(world,p,'postman')
+ const turn=companyAt('postman',w)
+ assert.equal(turn.phase,p.travel.phase)
+ assert.equal(turn.x,p.travel.x)
+ assert.equal(turn.z,p.travel.z)
+ assert.equal(turn.dir,-p.travel.dir)
+ w.time+=6
+ assert.ok(companyAt('postman',w).phase<turn.phase)
+})
+test('Going round again never sends a wagon or a racer across country',()=>{
+ for(const id of ['circus','race']){
+  let prev=companyAt(id,{time:0})
+  for(let t=1;t<=33000;t++){
+   const q=companyAt(id,{time:t})
+   assert.ok(Math.hypot(q.x-prev.x,q.z-prev.z)<9)
+   if(reserveAt(q.x,q.z))assert.equal(canHelpCompany(q,q),false)
+   prev=q
+  }
+ }
+})
+
+import {start,tickTraffic} from '../server/wayfarers.js'
+import {roadLines} from '../shared/roads.js'
+test('A driver waits at the moose and goes on when she steps away',()=>{
+ const {w,world,p}=encounter('moose',140),here=p.travel
+ const car=start({id:-42,kind:'car',role:'proud',road:64,length:roadLines[64].length_-42,speed:4,phase:here.at-21-10},0)
+ world.traffic=new Map([[car.j.id,car]])
+ world.beats=1
+ world.active.delete(2)
+ p.travel={x:here.x+5,y:here.y,z:here.z}
+ const run=n=>{for(let i=0;i<n;i++){w.time+=.1;tickTraffic(world)}}
+ run(40)
+ assert.equal(car.v.v,0)
+ assert.ok(car.v.at<here.at)
+ helpCompany(world,p,'moose')
+ run(70)
+ assert.ok(car.v.at>here.at)
+})
+
+import {oddThings} from '../shared/wonders.js'
+import {roll,stakeRate} from '../src/wonders/voices.js'
+import {cover} from '../src/wonders/sound.js'
+
+test('Even two rolls together leave the town bell the loudest sound',()=>{
+ const voices=new Set([...oddThings.values()].map(o=>o.voice).concat('solo','camp'))
+ for(const key of voices){
+  const pcm=roll(key)
+  let peak=0,power=0
+  for(const x of pcm){peak=Math.max(peak,Math.abs(x));power+=x*x}
+  assert.ok(peak>.01&&2*peak<.21,key)
+  assert.ok(2*Math.sqrt(power/pcm.length)<.022,key)
+ }
+})
+test('A wood muffles a bell across it, but not above it or across open water',()=>{
+ const chart={fast:()=>3,country:{forest:()=>({shut:.9,tall:14})}}
+ const a={x:0,z:0,y:4},b={x:200,z:0,y:4}
+ assert.equal(cover(chart,a,b,200),1)
+ assert.equal(cover(chart,{...a,y:30},{...b,y:30},200),0)
+ chart.fast=()=>-3
+ assert.equal(cover(chart,a,b,200),0)
+})
+
+import {meetOddities} from '../server/wonders.js'
+import {oddPage,found} from '../src/wonders/book.js'
+import {lore} from '../shared/talk.js'
+
+test('The first meeting keeps its own date, and a story leaves the line blank',()=>{
+ const {w,p}=encounter('circus',1200)
+ const site=siteById.get('nightglass')
+ p.heard=[site.id]
+ const blank=oddPage(p,w)
+ assert.equal(blank.replace(/<[^>]*>|&nbsp;/g,''),'')
+ assert.ok(!found(p,site))
+ p.flight=true
+ assert.equal(meetOddities(p,w,p.travel),false)
+ delete p.flight
+ assert.ok(meetOddities(p,w,p.travel))
+ assert.deepEqual(lore(p).oddDays,[['road.circus',1200]])
+ w.time+=7
+ assert.equal(meetOddities(p,w,p.travel),false)
+ assert.ok(meetOddities(p,w,site,site))
+ assert.ok(found(p,site))
+ w.time+=2400
+ const page=oddPage(p,w)
+ assert.ok(page.includes(oddThings.get('road.circus').line))
+ assert.ok(page.includes('1 July'))
+ assert.ok(page.includes('see/s.nightglass'))
+ assert.ok(!page.includes('see/s.road.'))
+ assert.ok(!page.includes('2 July'))
+ assert.ok(!page.includes(oddThings.get('road.house').line))
+})
+test('An earlier visit has no invented date and an old rumour has no mark',()=>{
+ const p={sights:['nightglass'],heard:['camp']}
+ assert.ok(oddPage(p,{time:100}).includes('Earlier'))
+ assert.ok(!found(p,siteById.get('camp')))
+ assert.ok(found(p,siteById.get('nightglass')))
+})
+
+test('Every place adrift keeps to deep water, and a rower alongside reaches all of it',()=>{
+ const atlas=loadAtlas()
+ assert.ok(afloat.length)
+ for(const s of afloat){
+  const book={province:{sites:{state:{}}}},period=s.settle.period||2400
+  for(let t=0;t<period;t+=5){
+   const at=s.drift(t,book)
+   for(let a=0;a<8;a++){
+    const x=at.x+Math.sin(a*Math.PI/4)*7,z=at.z+Math.cos(a*Math.PI/4)*7
+    assert.ok(atlas.height(x,z)<-1.2,`${s.id} runs aground after ${t} s`)
+   }
+  }
+  assert.ok(s.marks.length,s.id)
+  for(let t=0;t<period;t+=60){
+   const at=s.drift(t,book)
+   for(const m of s.marks){
+    // A skiff lies about four metres from the middle of what it calls on.
+    const near=Array.from({length:24},(_,a)=>({x:at.x+Math.sin(a*Math.PI/12)*4,z:at.z+Math.cos(a*Math.PI/12)*4,y:0}))
+    assert.ok(near.some(q=>reachMark(q,s,m,undefined,t,book)),s.id+'.'+m.id+' is out of reach from a boat')
+   }
+  }
+ }
+})
+
+test('The farthest tow has clear water all the way to the steps on shore',()=>{
+ const a=loadAtlas(),s=siteById.get('mr-amory'),j=s.landing
+ assert.ok(a.height(s.x+j.x,s.z+j.z)>0)
+ assert.ok(Math.abs(j._y+s.y-.45)<.1)
+ for(let t=0;t<s.settle.period;t+=30){
+  const p=s.drift(t),d=Math.hypot(p.x-s.x,p.z-s.z)
+  assert.ok(d<900)
+  for(let k=0;k<d;k+=5)assert.ok(a.height(p.x+(s.x-p.x)*k/d,p.z+(s.z-p.z)*k/d)<-1.2)
+ }
+})
+
+test('The tuning card and the horn agree with what a rower hears',()=>{
+ const notes=siteById.get('singing-bar').marks.filter(m=>m.doing?.order).map(m=>Math.round(222*stakeRate(m.doing.note)))
+ assert.deepEqual(notes,[147,220,294])
+ assert.equal(siteById.get('foghorn-point').marks.find(m=>m.doing?.id==='crank-horn').doing.sound,'foghorn')
+})
+
+test('Two visitors see the same dive or flight',()=>{
+ for(const id of ['heron-island','the-beaver-pond','beaver-dusk','beaver-pond']){
+  const {w,p}=encounter('circus',1200)
+  const s=siteById.get(id),q=markAt(s,s.settle.wildlife)
+  meetOddities(p,w,q,s)
+  w.time+=3
+  meetOddities({...p,oddDays:[]},w,q,s)
+  assert.equal(w.province.sites.state[id+'.stir'],1200)
+ }
+})
+
+test('Daisy is in deep water at both sixes, facing home at the second',()=>{
+ const a=loadAtlas(),s=siteById.get('six-oclock-cow')
+ for(const [t,sign] of [[2380,1],[1180,-1]]){
+  const at=dairy(t,300),p=markAt(s,at)
+  assert.ok(a.height(p.x,p.z)<-1)
+  assert.equal(Math.sign(dairy(t+1,301).z-at.z),sign)
+ }
+})
+
+test('The handcar, bell, wick and vane take their time from the lake',t=>{
+ const keys=['pump','ring-reef','trim-wick','spin-vane']
+ const {use,guest,world,s}=visit(t,null,keys.map(id=>({id,do:id==='ring-reef'?'ring':id==='trim-wick'?'light':'turn',x:0,z:1})))
+ for(const id of keys){
+  use(guest(1,id),id)
+  assert.equal(world.w.province.sites.state[s.id+'.'+id+'.at'],world.w.time)
+ }
 })

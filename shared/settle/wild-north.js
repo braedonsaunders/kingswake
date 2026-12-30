@@ -89,8 +89,8 @@ export default [
  },
  {
   id:'the-magistrate',size:'stop',kind:'Disputed road',on:'road',
-  name:'The Magistrate',x:40588,z:-1355,yaw:.32,r:28,
-  text:'A timber bar stands across the east road with a brass county seal nailed to it. A grey goose sits on the deed box, and court is in session.',
+  name:'The Magistrate',x:40574,z:-1351,yaw:.32,r:28,
+  text:'A timber bar stands across an old loop of the east road with a brass county seal nailed to it. Every wagon goes round by the new road. A grey goose sits on the deed box, and court is in session.',
   sight:[[0,24,10],[0,-24,10]],
   buildings:[
    {id:'booth',type:'leanto',x:-12,z:-1.5,a:1.57,name:'Clerk’s Shelter',paint:0x5c5346,seed:51,open:true}
@@ -368,7 +368,7 @@ export default [
   id:'windmill-carousel',size:'cluster',kind:'Wind carousel',on:'bush',wild:true,
   name:'The Windmill Carousel',x:42880,z:-15280,yaw:0,r:32,
   text:'A wooden carousel turns slowly among the highland pines, twelve painted mounts rising and dipping beneath faded bunting, with one striped zebra facing south.',
-  sight:[[0,22,12],[-10,18,10]],
+  sight:[[0,22,12],[-27,61,7]],
   buildings:[],
   props:[
    {id:'merry',type:'sign',custom:'carousel',x:0,z:0,a:0},
@@ -664,6 +664,7 @@ export default [
  },
  {
   id:'beaver-pond',size:'stop',kind:'Woodland pond',on:'shore',wild:true,
+  wildlife:{kind:'beaver',x:0,z:20,lodge:[4,21],reach:15},
   name:'Beaver Pond',x:1500,z:-15980,yaw:3.14,r:22,
   text:'A quiet woodland pond lies tucked beneath tall spruce and birch, with a low bench set on the grassy bank.',
   sight:[[0,24,14]],

@@ -3,9 +3,10 @@ import {pay} from './goods.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
 import {calendar} from '../shared/season.js'
-import {markAt,reachMark,siteById} from '../shared/sites.js'
+import {markAt,reachMark,siteById,siteAt} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
-import {wonders,spin,wonderHeight} from '../shared/wonders.js'
+import {reserveAt} from '../shared/reserves.js'
+import {wonders,spin,wonderHeight,oddThings} from '../shared/wonders.js'
 
 const floats=wonders.filter(s=>s.drift)
 export function waterStop(q,w){
@@ -95,26 +96,36 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  if(secs&&slot==null)return fail('There is no room just now.')
  if(d.needs&&!p.tales.includes(d.needs))return fail(d.shut||'Something is missing.')
  const gate=d.do==='bribe'&&s.settle.props?.some(o=>o.custom==='goose')
- if(gate&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
+ if((gate||m===s.bar)&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
  if(d.cost&&!pay(p,d.cost))return fail(d.short||'You have not brought enough.')
  const own=p.wonders??={},state=w.province.sites.state
- if(gate)state[s.id+'.bar']=w.time
+ if(m===s.bar){
+  const book=w.province.sites,k=s.id+'.'+d.id
+  book.open[k]=true
+  ;(book.motion??={})[k]={from:0,at:Date.now(),ms:950}
+ }
+ if(gate||m===s.bar)state[s.id+'.bar']=w.time
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines
+ if(['pump','spin-vane','ring-reef','trim-wick'].includes(d.id))state[s.id+'.'+d.id+'.at']=w.time
+ if(d.id==='ring-six'||d.id==='hear-tail')state[s.id+'.stir']=w.time
+ if(d.id==='light-lily')state[s.id+'.lit']=w.time
  if(d.do==='shout'&&typeof d.words==='string'){
   const history=calls(s,w),last=history.findLast(c=>w.time-c.at>=2400&&words(s,c))
   if(last)line=words(s,last)
   state[s.id+'.echo']=[...history.slice(-31),{at:w.time,id:m.id}]
   say({call:d.words})
  }
+ let inOrder=true
  if(d.order){
   const k=s.id+'.tune'
   own[k]=(own[k]||0)+1===d.order?d.order:+(d.order===1)
-  if(own[k]===d.order&&d.finish){line=d.finish;own[k]=0}
+  inOrder=own[k]===d.order
+  if(inOrder&&d.finish){line=d.finish;own[k]=0}
  }
- if(!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
- if(d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
+ if(inOrder&&!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
+ if(inOrder&&d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){
   const k=d.do==='dance'?'dance':'sit'
@@ -133,7 +144,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
  }
  const feet=(d.feet??12)+(d.shared?all:n)-1
- say({sound:d.do==='play'&&d.note!=null?'':d.sound||sounds[d.do]||'wood',answer:d.answer,n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
+ say({sound:d.do==='play'&&d.note!=null?'':d.sound||sounds[d.do]||'wood',answer:d.answer,chord:!!(d.order&&d.finish&&inOrder),n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
 }
 
 // A crossing is finished in the same skiff. Nobody gets a free trip overland.
@@ -158,4 +169,57 @@ export function crossLine(world,p,tell){
  if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
  const stamp=d.do==='race'?' '+(world.w.time-c.start).toFixed(1)+' seconds.':''
  world.msg((d.finish||'You are across.')+stamp,'bell-ship',p.id)
+}
+
+import {roadThreat} from '../shared/marches.js'
+import {companies,companyAt,canHelpCompany} from '../shared/wayfarers.js'
+export function helpCompany(world,p,id){
+ if(!companies.includes(id)||p.doing||p.travel?.ride)return
+ const {w}=world,o=companyAt(id,w)
+ if(!canHelpCompany(p.travel,o)||roadThreat(w,p.travel))return
+ const state=w.province.sites.state,key='road.'+id,entry={at:w.time}
+ if(id==='house')entry.gain=(state[key]?.gain||0)+6
+ if(id==='postman')Object.assign(entry,{dir:-o.dir,phase:o.phase})
+ state[key]=entry
+ for(const q of world.active.values()){
+  const v=q.travel
+  if(v&&Math.hypot(v.x-o.x,v.z-o.z)<32)world.msg(o.answer,o.sound,q.id)
+ }
+}
+
+// A day in the book belongs to the person who was there. It is neither
+// announced nor given to the rest of their party.
+const passing=new WeakMap()
+export function meetOddities(p,w,q,site){
+ if(p.flight||p.soar||q.cave||reserveAt(q.x,q.z))return false
+ const days=p.oddDays??=[],before=days.length
+ function remember(id){
+  if(!days.some(d=>d[0]===id))days.push([id,w.time])
+ }
+ // The ordinary ship lookout skips small sites. A sailor can still
+ // pass through the church window without tying up.
+ if(!p.travel&&!site?.drift)site=siteAt(q.x,q.z)||site
+ const animal=site?.settle?.wildlife
+ if(animal?.reach){
+  const at=markAt(site,animal),state=w.province.sites.state,key=site.id+'.stir'
+  if(Math.hypot(at.x-q.x,at.z-q.z)<animal.reach&&w.time-(state[key]??-100)>60)state[key]=w.time
+ }
+ if(site?.bar){
+  const book=w.province.sites,k=site.id+'.'+site.bar.doing.id
+  if(book.open[k]&&w.time-book.state[site.id+'.bar']>16){
+   delete book.open[k]
+   delete book.motion?.[k]
+  }
+ }
+ if(site&&!site.gone&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
+ let road=passing.get(w)
+ if(road?.time!==w.time){
+  road={time:w.time,all:companies.map(id=>companyAt(id,w))}
+  passing.set(w,road)
+ }
+ for(const o of road.all){
+  if(o.packet||Math.abs(q.y-o.y)>14||Math.hypot(o.x-q.x,o.z-q.z)>(o.id==='house'||o.id==='circus'?36:24))continue
+  if(!reserveAt(o.x,o.z))remember('road.'+o.id)
+ }
+ return days.length>before
 }

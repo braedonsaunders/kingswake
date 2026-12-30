@@ -9,6 +9,7 @@ import {gangway} from '../shared/gangway.js'
 import {whereIs} from '../shared/skiffs.js'
 import {steamAt,shipOf} from '../shared/steamers.js'
 import {struckSteamer} from '../server/steamers.js'
+import {district} from '../shared/streets.js'
 
 const lake=()=>{const g=new World(),p=g.add('a','Alice');g.w.time=660;return {g,p,w:g.w,v:g.w.province}}
 test('every class has a finite hull and a shot over the rail misses',()=>{
@@ -33,6 +34,25 @@ test('a shot, fire, panic, shared salvage once, and eventually a replacement wit
  assert.ok(founder(d,w.time+8).drop>founder(d,w.time+1).drop)
  const save=JSON.parse(JSON.stringify(g.save())),again=new World(save);assert.equal(again.w.province.damageAtSea[s.key].sunk,w.time)
  w.time+=day*2+1;tickWrecks(g);assert.equal(v.damageAtSea[s.key],undefined)
+})
+test('a pistol fired from the West Reach pier can sink the ferry',()=>{
+ const {g,p,v}=lake(),q=p.travel,s=trafficNear(g,q).find(o=>o.key==='pwest.0')
+ const town=district(g.atlas,g.atlas.ports.find(o=>o.id==='west'))
+ Object.assign(q,town.world(-3.38,town.boats[0].z))
+ q.y=town.ground(q.x,q.z)
+ q.yaw=Math.atan2(s.x-q.x,q.z-s.z)
+ q.pitch=Math.atan2(.68-q.y-1.61,Math.hypot(s.x-q.x,s.z-q.z))
+ damageBoat(g,p,{s,x:s.x,z:s.z},38)
+ delete p.justice
+ p.first={s:3};p.tool='pistol';p.gear.pistol=true;p.loaded={pistol:6};p.aim=true
+ assert.equal(q.deck,undefined)
+ assert.equal(s.id,undefined)
+ assert.ok(!v.damageAtSea[s.key].sunk)
+ g.action(p,{type:'combat',move:'attack',shot:1,seed:10})
+ g.tick()
+ assert.equal(p.loaded.pistol,5)
+ assert.ok(v.damageAtSea[s.key].sunk)
+ assert.equal(p.justice.level,3)
 })
 test('the skiff and moored ship cannot be boarded while sunk, cargo and people are safe',()=>{
  const {g,p,v,w}=lake(),q=p.travel,all=trafficNear(g,q)
