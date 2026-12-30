@@ -673,6 +673,34 @@ function keepsakes(m,c,list){
   crate.put('cabbage',0,.144,0,-.41,1.3)
   m.put('cabbage',box.x-.31,floor+.606,box.z,.29,.69)
  }
+ if(trophy==='lumber'){
+  display(['tomes',.94],['hatchet',.86],['hat_tuque',.94])
+  // A log driver is making a model of his first raft.
+  const t=chartTable(c,list)
+  if(t){
+   const work=m.at(t.x,floor,t.z)
+   for(const e of [-1,1]){
+    work.box('oak',walnut,e*.696,0,0,.092,.76,1.06)
+    work.box('oak',maple,e*.696,0,0,.26,.112,1.16)
+   }
+   work.box('oak',oak,0,.73,0,t.w,.116,t.d)
+   work.put('plane',.51,.846,-.375,.41,.9)
+   work.put('vice',-.64,.846,-.551,.01,.88)
+   work.put('shiplamp',.652,.846,.35,0,1)
+   const raft=work.at(-.131,.846,.097,.33)
+   for(let j=-4;j<=4;j++)raft.tube('oak',j%2?maple:oak,[[-.49,.036,j*.071],[.51,.036,j*.071]],.036,8)
+   for(const e of [-1,1]){
+    raft.box('oak',walnut,e*.346,.072,0,.059,.049,.671)
+    raft.cord([[e*.431,.074,0],[0,.775,0]],.007,cream,5)
+   }
+   raft.round('oak',maple,0,.05,0,.023,.862,.017,8)
+   raft.face('canvas',cream,[.024,.785,0],[.033,.165,0],[.322,.165,0])
+   raft.face('canvas',cream,[.322,.165,0],[.033,.165,0],[.024,.785,0])
+   raft.face('canvas',paint,[0,.906,0],[0,.79,0],[-.227,.879,0])
+   raft.face('canvas',paint,[-.227,.879,0],[0,.79,0],[0,.906,0])
+  }
+  rug(m,'faded',-.514,floor,c.centre+.213,1.4,4.51)
+ }
 }
 
 
