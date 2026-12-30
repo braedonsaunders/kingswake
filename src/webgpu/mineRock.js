@@ -1,5 +1,5 @@
-import {float,uniform,uniformArray,cameraPosition,positionWorld,vec2,int,vec3,mix,smoothstep,texture,frontFacing,property,attribute,varying,normalGeometry,positionGeometry} from 'three/tsl'
-import {BackSide,DoubleSide,MeshBasicMaterial,Vector4} from 'three/webgpu'
+import {Fn,Discard,vec4,float,uniform,uniformArray,cameraPosition,positionWorld,vec2,int,vec3,mix,smoothstep,texture,frontFacing,property,attribute,varying,normalGeometry,positionGeometry} from 'three/tsl'
+import {BackSide,DoubleSide,MeshBasicMaterial,MeshBasicNodeMaterial,Vector4} from 'three/webgpu'
 import {day,zenith,noise} from './lightField.js'
 import {earthMaps} from '../earth.js'
 import {horizons} from '../../shared/resources.js'
@@ -190,9 +190,9 @@ export function shaftSky(){
 // pass. A falling drop tips the normal outwards in a travelling ring.
 export function mineSurface(){
  const mat=new MeshBasicMaterial({side:DoubleSide,fog:false})
- const clock=uniform(0),lamp=uniform(new Vector4()),spring=uniform(new Vector4()),[scan,relief]=earthMaps()
+ const clock=uniform(0),lamp=uniform(new Vector4()),[scan,relief]=earthMaps()
  const cuts=Array.from({length:12},()=>new Vector4()),walls=uniformArray(cuts)
- mat.kw={key:'mine surface',clock,lamp,spring,cuts,colour:()=>{
+ mat.kw={key:'mine surface',clock,lamp,cuts,colour:()=>{
   const p=positionWorld,ray=p.sub(cameraPosition).normalize().toVar()
   const ripple=vec2(0).toVar()
   for(let i=0;i<3;i++){
@@ -202,17 +202,7 @@ export function mineSurface(){
    ripple.addAssign(v.div(d).mul(pulse,.049))
   }
   const film=texture(relief,p.xz.mul(.55).add(clock.mul(.024))).depth(int(8)).ra.sub(.5)
-  // A still hollow catches drops from the roof. The river stretches
-  // their reflections out in the direction of the current.
-  const local=p.xz.sub(spring.xz),flow=smoothstep(1,2,spring.w)
-  const wet=spring.w.clamp().mul(smoothstep(3.6,5.3,local.length()).oneMinus())
-  const current=local.mul(vec2(.41,.29)).sub(vec2(0,clock.mul(.085)))
-  const edge=local.add(vec2(.39,.21)),radius=clock.mul(.64).fract()
-  const ring=edge.length().sub(radius.mul(1.43))
-  const crest=ring.mul(82).cos().mul(smoothstep(.02,.18,ring.abs()).oneMinus(),radius.oneMinus())
-  const eddy=noise.sample(current).r.add(noise.sample(current.mul(1.63).add(film.mul(.12))).g).sub(1)
-  const surface=mix(crest,eddy,flow).mul(wet)
-  const slope=ripple.add(film.mul(.034),vec2(film.x,surface).mul(wet,.105))
+  const slope=ripple.add(film.mul(.034))
   const n=vec3(slope.x,1,slope.y).normalize()
   const dir=ray.sub(n.mul(ray.dot(n),2)).toVar()
   const length=dir.xz.dot(dir.xz).max(.00001),end=float(0).toVar()
@@ -231,23 +221,45 @@ export function mineSurface(){
   const reach=lamp.xyz.sub(hit),light=lamp.w.div(reach.dot(reach).add(2))
   const glaze=ray.y.abs().oneMinus().pow(4).mul(.63).add(.093)
   const shine=dir.dot(lamp.xyz.sub(p).normalize()).clamp().pow(70)
-  const rings=ripple.length().mul(.047).add(surface.abs().pow(6).mul(.003))
-  const reflected=rock.mul(glaze,light,vec3(.8,.63,.49)).add(vec3(1,.76,.42).mul(shine.mul(.15).add(rings),lamp.w))
-  // In a natural basin the shelf rises through the water along the
-  // banks. Refraction reveals it up close, a low angle shows the roof.
-  const across=mix(local.length(),local.x.sub(local.y.div(1.74).sin().mul(.63)).abs(),flow)
-  const shelf=smoothstep(.61,1.94,across.add(eddy.mul(.18)))
-  const below=local.add(slope.mul(.32),ray.xz.mul(shelf.oneMinus(),.31))
-  const bed=grain(below.mul(.89)).mul(grain(below.mul(3.53)).r.mul(3).add(.54))
-  const through=bed.mul(vec3(.35,.87,1.4),shelf.mul(.071).add(.009),ray.y.abs().sqrt())
-  const delta=lamp.xyz.sub(p),power=lamp.w.div(delta.dot(delta).add(2))
-  const gleam=dir.dot(delta.normalize()).clamp().pow(9)
-  const glints=smoothstep(.22,.52,eddy.add(film.r.mul(.63))).pow(4)
-  const path=local.x.add(.22).add(eddy.mul(.82)).mul(2.6)
-  const streak=path.mul(path).add(1).reciprocal().mul(glints.add(.009),.49)
-  return reflected.add(through.add(vec3(1,.76,.47).mul(streak.add(gleam.mul(.079)))).mul(power,wet),
-   rock.mul(wet,light,vec3(.079,.068,.059)))
+  const rings=ripple.length().mul(.047)
+  return rock.mul(glaze,light,vec3(.8,.63,.49)).add(vec3(1,.76,.42).mul(shine.mul(.15).add(rings),lamp.w))
  }}
+ return mat
+}
+
+// The actual rock floor shows through half a metre of water. Deeper
+// water returns only the lamp and the outline of the banks above it.
+export function undergroundStream({clock,lamp},river){
+ const mat=new MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:DoubleSide,fog:false})
+ mat.forceSinglePass=true
+ mat.colorNode=Fn(()=>{
+  const depth=positionWorld.y.sub(attribute('bed','float'))
+  Discard(depth.lessThan(.002))
+  const p=varying(positionGeometry).xz
+  const flow=river?p.sub(vec2(0,clock.mul(.56))):p
+  const n=noise.sample(flow.mul(vec2(.77,.34))).rg.sub(.5)
+  const fleck=noise.sample(flow.mul(vec2(2.21,.98)).add(n.mul(.19))).rg.sub(.5)
+  const r=clock.mul(.55).fract(),front=p.add(vec2(.37,.39)).length().sub(r.mul(1.36))
+  const ripple=front.mul(74).cos().mul(smoothstep(.02,.22,front.abs()).oneMinus(),r.oneMinus())
+  const surface=river?n.mul(.31).add(fleck.mul(.15)):n.mul(.053).add(fleck.mul(.027),ripple.mul(.062))
+  const normal=vec3(surface.x,1,surface.y).normalize(),delta=lamp.xyz.sub(positionWorld)
+  const eye=cameraPosition.sub(positionWorld).normalize(),half=eye.add(delta.normalize()).normalize()
+  const facing=normal.dot(eye).abs().clamp(),edge=facing.oneMinus().pow(4)
+  const shine=normal.dot(half).clamp().pow(55)
+  const sparkle=smoothstep(.15,.43,fleck.r.add(n.g.mul(.78))).pow(3)
+  const strand=flow.x.add(n.y.mul(.76)).mul(1.7)
+  const trace=sparkle.div(strand.mul(strand).add(1)).mul(river?1.1:.42)
+  const glint=shine.mul(.76).add(trace,ripple.abs().mul(river?0:.056))
+  const power=lamp.w.div(delta.dot(delta).add(3.4)).mul(.32)
+  const lost=positionWorld.y.sub(attribute('shelf','float')).add(n.x.mul(.13))
+  const dark=smoothstep(.08,1.19,lost)
+  const foam=river?smoothstep(.21,.49,n.x.add(fleck.r)).mul(smoothstep(.04,.49,p.y.add(1.43).abs()).oneMinus()):float(0)
+  const tint=mix(vec3(.029,.044,.039),vec3(.005,.011,.013),dark)
+  const light=tint.add(vec3(.096,.091,.079).mul(edge),vec3(1,.73,.39).mul(glint),foam.mul(.39))
+  const trail=river?smoothstep(.27,.51,n.x.add(fleck.r.mul(.51),n.y.mul(.31))).mul(.095):float(0)
+  const alpha=dark.mul(.76).add(.16,edge.mul(.68),glint.mul(3),foam).clamp()
+  return vec4(light.add(trail).mul(power),alpha)
+ })()
  return mat
 }
 
