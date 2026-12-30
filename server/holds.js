@@ -33,7 +33,7 @@ import {homes} from '../shared/homes.js'
 import {landings,linesOut,setRoute,cargoFor,canLoad,loadBarrow,castOff,tickLines} from './routes.js'
 import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../shared/routes.js'
 import {wares,wareKeys} from '../shared/market.js'
-import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
+import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot,watchFishing} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
 import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
@@ -622,7 +622,11 @@ function open(world,h){
  function* sit(q,secs){const s=seat(q);if(!(yield* c.go(q,s,{short:.9})))return;q.x=r1(s.x);q.z=r1(s.z);yield* c.act(q,'sit',secs,s.a)}
  function* leisure(q){
   const t=random(),well=c.near().find(b=>b.done&&b.kind==='well')
-  if(t<.3){const out=c.near().find(b=>b.stage),s=out&&q.id%4<2?stagingSpot(out.stage,q.id%4):c.bank(h,q.id%4);if(s&&(yield* c.go(q,s))){yield* c.act(q,'gaze',14,s.a);return}}
+  if(t<.3){
+   const out=q.id%4<2&&c.near().find(b=>b.stage)
+   const s=(out&&watchFishing(out.stage,d.folk))||c.bank(h,q.id%4)
+   if(s&&(yield* c.go(q,s))){yield* c.act(q,'gaze',14,s.a);return}
+  }
   if(t<.5&&well){const s=any(spotsOf(well));yield* c.go(q,s);yield* c.act(q,s.act==='chat'?any(['chat','hear']):s.act,12,s.a);return}
   const s=circle(q,1.75);yield* c.go(q,s);yield* c.act(q,any(['warm','chat','hear','idle']),13,h)
  }

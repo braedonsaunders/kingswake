@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {watchFishing,onStaging,stagingSpot} from '../shared/works.js'
 import {townPlaces} from '../shared/townRoom.js'
 
 test('hands share the street for four days without shifting a chair or a conversation',()=>{
@@ -23,4 +24,20 @@ test('the second fisher can come up the bank from ankle deep water',()=>{
  const w={time:300,province:{builds:[{kind:'fishery',done:true,x:0,z:0,r:0,y:.18}]}}
  const [a,b]=townPlaces({id:1,x:20,z:10},d,w,{height:(x,z)=>-.2-(x-2)*.07-(z-1.45)*.18}).values()
  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=.8)
+})
+
+test('two visitors with the same errand leave the end of the fishing stage to the fishers',()=>{
+ const stage=[-19710.71,-732.17,.39,6.4,.61],folk=[0,1].map(k=>({...stagingSpot(stage,k),a:'angle',id:k+1}))
+ for(const id of [121,125]){
+  const p=watchFishing(stage,folk)
+  assert.ok(onStaging(stage,p.x,p.z,-.2))
+  for(const q of folk)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>1)
+  folk.push({...p,a:'gaze',id})
+ }
+ const w={province:{builds:[{kind:'fishery',stage,x:-19712,z:-737,r:0,y:2.65,done:true}]},time:24480}
+ const all=[...townPlaces({id:2,x:-19704,z:-751},{folk},w,{height:()=>-.8}).values()]
+ for(const a of all){
+  assert.ok(onStaging(stage,a.x,a.z))
+  for(const b of all)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=.8)
+ }
 })
