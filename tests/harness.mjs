@@ -145,8 +145,8 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   async snap(n){await page.screenshot({path:out+'/'+n+'.jpg',quality:92})},
   async key(k,ms=60){await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)},
   // The game reads mouse travel: turn by exactly the angle still to go.
-  async look(yaw,pitch=-.05){
-   for(let i=0;i<3;i++){
+  async look(yaw,pitch=-.05,steps=3){
+   for(let i=0;i<steps;i++){
     await page.evaluate(([a,b])=>{
      const s=JSON.parse(window.render_game_to_text()),q=s.travel||s.player,k=.000021*(s.sensitivity||100)
      const turn=Math.atan2(Math.sin(a-q.yaw),Math.cos(a-q.yaw))
@@ -160,6 +160,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   async walk(x,z,{near=.7,t=30000,run=false}={}){
    const end=Date.now()+t
    let q=(await state()).travel
+   if(Math.hypot(x-q.x,z-q.z)<near)return q
    await v.face(Math.atan2(x-q.x,q.z-z))
    if(run)await page.keyboard.down('ShiftLeft')
    await page.keyboard.down('KeyW')
@@ -167,7 +168,14 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
     while(Date.now()<end){
      q=(await state()).travel
      if(Math.hypot(x-q.x,z-q.z)<near)return q
-     await v.look(Math.atan2(x-q.x,q.z-z))
+     // Recheck distance every step. Turn in place if we passed a
+     // narrow target during a long frame, or we can circle it forever.
+     const yaw=Math.atan2(x-q.x,q.z-z)
+     if(Math.cos(yaw-q.yaw)<.7){
+      await page.keyboard.up('KeyW')
+      await v.face(yaw)
+      await page.keyboard.down('KeyW')
+     }else await v.look(yaw,-.05,1)
     }
     throw Error('Never reached '+[x,z].map(Math.round)+' stopped at '+JSON.stringify(q))
    }finally{await page.keyboard.up('KeyW');if(run)await page.keyboard.up('ShiftLeft');await wait(120)}
