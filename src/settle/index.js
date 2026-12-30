@@ -13,6 +13,7 @@ import './east.js'
 import {distantOpenLake} from './openLake.js'
 import {distantMistHook} from './mistHookArt.js'
 import {distantNoelvilleFair} from './noelvilleFair.js'
+import {distantStCharlesCreamery} from './stCharlesCreamery.js'
 import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
@@ -32,6 +33,7 @@ export function distantSettle(b,s){
  distantOpenLake(b,s)
  distantMistHook(b,s)
  distantNoelvilleFair(b,s)
+ distantStCharlesCreamery(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
   distantBuilding(b,bldg,bldg._y??bldg.y??0,place)

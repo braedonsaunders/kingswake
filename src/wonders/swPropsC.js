@@ -56,7 +56,7 @@ function sharedPressPlaqueMaterial(){
   ctx.fillStyle='#e2c37c';ctx.font='bold 22px Georgia, serif'
   ctx.fillText('TWO HANDS ON THE SCREW-BARS',w*0.5,146)
   ctx.fillStyle='rgba(246,230,188,0.88)';ctx.font='italic 19px Georgia, serif'
-  ctx.fillText('Turn level together to press the 80-lb cheddar',w*0.5,198)
+  ctx.fillText('Turn level together for the dark cellar rounds',w*0.5,198)
  })
  pressPlaqueMat=new T.MeshStandardMaterial({
   name:'Shared creamery press brass plaque',
@@ -359,7 +359,7 @@ export function creameryCheesePress(m,far,kit){
    addPart(timberParts,beamGeo([sx,0.12,sz],[sx,1.32,sz],0.036,0.034,6),0x7c5f44)
   }
  }
- for(const [sy,col,wax] of [[0.46,0xe3b648,0xa62e24],[0.88,0xdfae3e,0xa62e24],[1.26,0xebca68,0xd49d35]]){
+ for(const [sy,col,wax] of [[0.46,0xd97d32,0xa64e1c],[0.88,0xcbd0c8,0x7e8f94],[1.26,0xe6d6b0,0xb69554]]){
   addBox(timberParts,0.72,0.048,0.62,rx,sy-0.03,0,0x8c6d4e)
   const wheel=new T.CylinderGeometry(0.24,0.24,0.22,16)
   wheel.translate(rx,sy+0.11,0)
