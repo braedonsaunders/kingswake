@@ -66,8 +66,8 @@ test('An opening in the cloud lets the full noon beam back onto the deck',()=>{
   const {keyLight,fillLight,turbulence,lightLeak}=sky.uniforms
   const data=new Uint8Array(8*8*4).fill(128)
   turbulence.value=new DataTexture(data,8,8)
-  const beam=density=>{
-   for(let i=0;i<data.length;i+=4)data[i]=density
+  const beam=(density,detail=128)=>{
+   for(let i=0;i<data.length;i+=4){data[i]=density;data[i+1]=detail}
    sky.update(.016,camera,630,{x:0,z:0})
    return lightLeak.value
   }
@@ -75,7 +75,9 @@ test('An opening in the cloud lets the full noon beam back onto the deck',()=>{
   const ratio=keyLight.intensity/fillLight.intensity
   assert.ok(ratio>=5&&ratio<=8)
   assert.ok(beam(255)<.22)
-  assert.ok(beam(0)>.99)
+  // A gap in the fine cloud must be visible through the same broad bank.
+  assert.ok(beam(140,255)<.24)
+  assert.ok(beam(140,0)>.99)
   sky.cast.dispose()
  }
 })
