@@ -20,8 +20,8 @@ export function settleCities(world,saved){
    owned.push({...q,radius:45},{x:(b.x+q.x)/2,z:(b.z+q.z)/2,radius:hypot(q.x-b.x,q.z-b.z)/2+10})
   }
   for(const [,s] of shipsOf(world))owned.push({x:s.x,z:s.z,radius:45})
-  for(const city of cities)for(const b of [...city.lots,...city.quays]){
-   const r=hypot(b.w,b.d)/2+3
+  for(const city of cities)for(const b of [...city.lots,...city.quays,...city.terrace]){
+   const r=b.d?hypot(b.w,b.d)/2+5:b.plot.r
    if(owned.some(o=>hypot(o.x-b.plot.x,o.z-b.plot.z)<r+(o.radius??hypot(o.w||8,o.d||8))))free.add(b.id)
   }
  }

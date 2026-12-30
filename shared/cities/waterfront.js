@@ -25,3 +25,18 @@ export function waterfront(){
   {x:166,z:-49,w:35,d:4,a:0,dx:0,dz:1,y:1.32,timber:true})
  return pieces
 }
+
+// Twelve metres of frontage at a time. The upper terrace runs level
+// above five steps. The lower one meets each bend in the granite wall.
+export const roadHeight=x=>2.56-.0018*(x+30)
+export function northQuay(){
+ const edge=x=>{
+  const i=north.findIndex(p=>p[0]>x)
+  const [u,h]=north[i-1],[v,k]=north[i]
+  return h+(k-h)*(x-u)/(v-u)-2
+ }
+ return Array.from({length:13},(_,i)=>{
+  const x=-174+12*i
+  return {x,w:12,z:-16,end:Math.min(edge(x-6),edge(x),edge(x+6)),index:i}
+ })
+}

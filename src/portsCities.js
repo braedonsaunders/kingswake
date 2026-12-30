@@ -1,0 +1,183 @@
+import * as T from 'three'
+import {cities} from '../shared/cities/blocks.js'
+import {from} from '../shared/plan.js'
+import {seeded} from '../shared/rules.js'
+import {hourOf} from '../shared/attend.js'
+import {outfit} from './wardrobe.js'
+import {atmosphere} from './portsAir.js'
+import {Mason} from './portsMason.js'
+import {solid,stageSet} from './webgpu/stageGoods.js'
+import {shell,facade,inside,signSheet} from './portsCitiesFronts.js'
+import {streets} from './portsCitiesGround.js'
+
+const {hypot,min,PI}=Math
+const range=(p,q)=>hypot(p.x-q.x,p.z-q.z)
+function district(s,scene,chart,palette,stage,quality){
+ const root=new T.Group(),materials={...palette},people=new Map()
+ root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
+ const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
+ const rows=[{at:s,range:10500},{at:s,range:s.r+1100,ground:true}]
+ if(shops.length){
+  const at=shops[shops.length>>1]
+  rows.push({at,range:740,front:true},{at,range:185,near:true})
+ }
+ function* raise(row){
+  const m=new Mason()
+  if(row.ground)yield* streets(m,s,chart)
+  else{
+   if(row.near){
+    materials.letters??=signSheet(s)
+    yield
+   }
+   for(const b of row.front||row.near?shops:s.lots){
+    if(b.plot.gone)continue
+    const f=m.at(b.x-s.x,b.y,b.z-s.z,b.a)
+    if(row.near){facade(f,b,true);inside(f,b)}
+    else if(row.front)facade(f,b,false)
+    else shell(f,b)
+    yield
+   }
+  }
+  const made=m.finish(materials)
+  for(const air of atmosphere(m.fx))made.add(air)
+  root.add(made)
+  made.updateWorldMatrix(true,true)
+  row.made=made;made.visible=false
+  if(stage){
+   const still=[],shelves=[]
+   made.traverse(m=>{
+    if(m.userData.goods)shelves.push(m)
+    else if(solid(m))still.push(m)
+   })
+   row.handles=stageSet(stage,quality,still,shelves)
+   row.handles.show(false)
+  }
+ }
+ function release(row){
+  row.handles?.remove()
+  row.made?.traverse(o=>{if(o.release)o.release();else if(!o.isGoods)o.geometry?.dispose()})
+  row.made?.removeFromParent()
+  row.handles=row.made=row.job=null
+ }
+ return {people,shops,rows,update(eye,target,jobs){
+  let connected=true
+  for(const row of rows){
+   const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
+   if(min(d,ahead)>row.range*1.35){
+    row.wanted=false
+    if(row.job||row.made)release(row)
+    continue
+   }
+   row.wanted=d<row.range
+   if(!row.made){
+    row.job??=raise(row)
+    jobs.push(row)
+   }
+   const ready=!!row.made&&row.handles?.ready!==false
+   const show=ready&&connected&&row.wanted
+   if(row.made)row.made.visible=show
+   row.handles?.show(show)
+   if(row===rows[0])connected=show
+  }
+  return connected
+ },dispose(){
+  for(const row of rows)release(row)
+  for(const q of people.values())q.leave()
+  root.removeFromParent()
+  materials.letters?.map.dispose()
+  materials.letters?.dispose()
+ }}
+}
+
+// The two shifts pass each other on the quay. Use lake time so a late
+// arrival sees the same people walking in the same direction.
+function passing(s,site,throng,chart,eye,time){
+ const hour=hourOf(time),used=new Set()
+ const show=(id,i,x,y,z,a,clip,t,prop=null)=>{
+  let q=site.people.get(id)
+  if(!q){
+   const as=['goodwife','sailor','maid','deckhand','captain'][i%5]
+   q=throng.add({as,look:outfit(as,seeded(i+514))})
+   site.people.set(id,q)
+  }
+  used.add(id)
+  q.put(x,y,z,a,clip,t,prop)
+ }
+ const night=hour>1570||hour<0
+ const count=night?3:hour<240||hour>975&&hour<1280?17:14
+ for(const r of s.streets){
+  if(r.index<23||r.index>25||range(r.path,eye)>r.length*.5+105)continue
+  for(let j=0;j<count;j++){
+   const i=r.index*53+j+(night?700:0),t=time*(1.12+j%4*.085),d=(t+r.length*2*(j+.11)/count)%(r.length*2),forward=d<r.length
+   const p=from(r,forward?d:2*r.length-d,(forward?1:-1)*(.92+j%4*.53))
+   if(range(p,eye)>105)continue
+   const prop=night?j?'lantern':null:[null,'handbasket',null,'bucket','books',null,'sack'][j%7]
+   show(i,i,p.x,chart.height(p.x,p.z)+.065,p.z,r.a+(forward?-PI/2:PI/2),'walk',t,prop)
+  }
+ }
+ for(const t of s.terrace)if(!t.plot.gone&&range(t.plot,eye)<110){
+  const x=t.plot.x,i=t.index,z=s.z
+  if(night){
+   if(i%3===1)show('watch'+i,i+45,x+2,1.5,z-14,PI,'gaze',time+i,'lantern')
+   continue
+  }
+  const worker=(j,u,v,a,clip,prop)=>show('quay'+i+'.'+j,i*7+j,x+u,v<-18?2.5:1.5,z+v,a,clip,time+i+j*.76,prop)
+  if(i===4||i===9){
+   worker(0,-.67,-18.31,0,'chat',i===4?'trout':null)
+   worker(1,.13,-20.6,PI,'browse','handbasket')
+   worker(2,-1.27,-20.51,PI+.19,'hear')
+  }else{
+   worker(0,-2.89,-14.52,PI+.4,i%2?'idle':'chat',i%2?'crate':'fishbasket')
+   worker(1,-1.78,-13.34,-.64,'hear')
+  }
+  worker(3,3.45,-19.46,-1.47,i%3?'chat':'sweep',i%3?null:'broom')
+  if(i%3)worker(4,4.72,-19.15,1.36,'hear',i%2?'tankard':null)
+ }
+ for(const b of site.shops)if(range(b,eye)<37){
+  const p=from(b,0,-1)
+  show(b.id,b.seed,p.x,b.y,p.z,b.a+PI,'idle',time+b.seed)
+ }
+ for(const [id,q] of site.people)if(!used.has(id)){q.leave();site.people.delete(id)}
+}
+
+export function makeCities(scene,chart,palette,throng,stage,quality){
+ const live=new Map(),jobs=[]
+ function update(eye,g,target){
+  jobs.length=0
+  for(const s of cities){
+   const d=range(eye,s)
+   let site=live.get(s)
+   if(d>11800&&(!target||range(s,target)>11800)){
+    if(site){site.dispose();live.delete(s)}
+    continue
+   }
+   if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
+   const visible=site.update(eye,target,jobs)
+   if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
+  }
+  if(!jobs.length)return
+  const stop=performance.now()+.8
+  for(const row of jobs){
+   while(!row.job.next().done)if(performance.now()>=stop)return
+   row.job=null
+   if(performance.now()>=stop)return
+  }
+ }
+ function rooms(eye,out){
+  for(const site of live.values())for(const b of site.shops)if(range(b,eye)<60){
+   out.push({x:b.x,z:b.z,a:b.a,w:b.w/2,d:b.d/2,y0:b.room.y0,y1:b.room.y1})
+  }
+ }
+ function pending(){
+  for(const site of live.values())if(site.rows.some(r=>r.wanted&&!r.made?.visible))return true
+  return false
+ }
+ function lantern(eye){
+  for(const site of live.values())for(const b of site.shops){
+   if(range(b,eye)>b.d||Math.abs(eye.y-b.y)>4)continue
+   const p=from(b,0,1.1)
+   if(range(p,eye)<b.d/2+.35)return {...p,y:b.y+2.39,shop:true}
+  }
+ }
+ return {update,rooms,pending,lantern}
+}

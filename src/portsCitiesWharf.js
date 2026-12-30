@@ -1,0 +1,96 @@
+import {seeded} from '../shared/rules.js'
+import {iron,honey,oak,lime,sides} from './portsMason.js'
+import {boat,oar} from './portsGreatWork.js'
+import {crown} from './portsGreens.js'
+
+const {sin,cos,PI}=Math
+export function moored(m,q){
+ const x=q.w*.19
+ const skiff=boat(m,x,-.3,4.46,6.7,2.08,.91,[0x413e35,0x234547,0x426462,0xe0be88,0x893922],{a:PI/2})
+ oar(skiff,[-.66,.4,-2.1],[.38,.65,1.47])
+ skiff.put('coil',0,.32,-1.59)
+ for(const side of sides)m.cord([[x+side*2.92,.81,4.46],[x+side*3.8,.69,3.65],[x+side*4.7,1.68,2.84]],.032)
+}
+
+function crane(m){
+ m.round('stone',0x93877b,0,0,0,.98,.47,.88,8)
+ m.round('plain',iron,0,.47,0,.82,.28,.73,10)
+ m.box('oak',oak,0,.75,0,.44,5.36,.44)
+ m.beam('oak',honey,[0,3.48,-1.75],[0,5.37,5.46],.32)
+ for(const i of sides){
+  m.beam('oak',oak,[i*.64,.71,0],[i*.17,2.84,0],.19)
+  m.cord([[i*.24,6,0],[i*.17,5.62,2.66],[i*.12,5.54,5.27]],.036)
+ }
+ for(const y of [.82,2.52,3.76,5.8])m.box('plain',iron,0,y,0,.49,.16,.49)
+ m.beam('oak',oak,[0,1.96,0],[0,4.59,3.12],.24)
+ m.tube('plain',iron,[[-.85,1.54,-.5],[.85,1.54,-.5]],.14,8)
+ for(let j=0;j<8;j++){
+  const a=PI*j/4
+  m.beam('oak',honey,[.81,1.54,-.5],[.81,1.54+.71*sin(a),-.5+.71*cos(a)],.062)
+ }
+ m.cord([[0,1.54,-.58],[0,3.77,-1.51],[0,5.65,5.25],[0,2.66,5.25]],.034)
+ m.put('block',0,2.3,5.25,PI/2,1.5)
+ m.put('coil',1.28,0,0)
+}
+
+function drying(m){
+ for(const x of [-2,2])m.round('oak',oak,x,0,0,.085,2.46,.06,6)
+ for(let i=-12;i<=12;i++){
+  const x=i*.16,h=2.05+.085*x*x
+  m.cord([[x,h,0],[x,.52+.07*x*x,.19]],.009,0x907c62,4)
+ }
+ for(let j=0;j<11;j++){
+  const line=[]
+  for(let i=-6;i<=6;i++)line.push([i/3,2.05+.085*(i/3)**2-j*.15,j*.019])
+  m.cord(line,j?.009:.022,0x907c62,4)
+ }
+ for(let i=-4;i<=4;i++)m.round('oak',honey,i*.44,2.01+.085*(i*.44)**2,0,.063,.12,.056,6)
+ m.put('netheap',1.6,0,.45)
+ m.put('fishbasket',-1.61,0,.44)
+}
+
+function tree(m,i){
+ m.box('stone',0x514031,0,-.06,0,1.49,.095,1.49)
+ for(let j=-7;j<=7;j++)if(Math.abs(j)>1)m.box('plain',iron,j*.1,.036,0,.05,.039,1.45)
+ for(const s of sides)m.box('plain',iron,0,.034,.7*s,1.5,.051,.095)
+ crown(m,seeded(831+i),12,5.3+i%3*.45,.145)
+}
+
+function barrow(m,fish){
+ for(const x of [-1.68,1.68])for(const z of [-.51,.51])m.box('oak',oak,x,0,z,.1,2.47,.1)
+ m.box('oak',oak,0,.7,0,3.52,.16,1.32)
+ for(let j=0;j<11;j++){
+  const x=(j-5)*.356,t=j%2?lime:fish?0x365f77:0x527040
+  m.beam('canvas',t,[x,2.12,-1.16],[x,2.66,1],.36,.066)
+  m.box('canvas',t,x,1.94,-1.13,.36,.23,.038)
+ }
+ for(let i=0;i<5;i++){
+  const x=(i-2)*.65
+  m.box('oak',honey,x,.86,0,.61,.085,1.21)
+  if(fish)for(let j=-2;j<=2;j++)m.put(i%2?'perch':'trout',x,1,.21*j,0,1,null,PI/2)
+  else m.put(['apples','onions','carrots','cabbage','garlic'][i],x,.95,0,i,.97)
+ }
+ m.put('scale',1.22,.96,-.43)
+ m.put('basket',-2,0,.1)
+}
+
+function washing(m){
+ m.cord([[-3.5,0,0],[0,-.45,0],[3.5,0,0]],.016)
+ for(let i=-3;i<=3;i++){
+  const x=i*.88,y=-.45+.11*Math.abs(i),h=.71+(i*i%3)*.22
+  m.box('washing',[lime,0xc68f72,0x738da1,0xefe7d3][(i+3)&3],x,y-h,0,.68,h,.035)
+  for(const s of sides)m.box('oak',honey,x+s*.26,y-.065,0,.032,.12,.06)
+ }
+}
+
+export function dressing(m,t){
+ const i=t.index
+ if(i===1||i===6)crane(m.at(0,0,t.end-2))
+ if(i===3||i===11)drying(m.at(0,0,-12.44))
+ if(i===4||i===9)barrow(m.at(0,1,-19.18),i===4)
+ if(i===2||i===7||i===12)tree(m.at(0,1,-19.22),i)
+ if(i===3||i===10)m.put('wagon',0,1,-20.1,PI/2,.74)
+ if(i===5)m.put('dog',1,1,-19.56,-1.2)
+ if(i===0||i===5||i===8)for(let j=0;j<6;j++)m.put('crate',j%3-1,.81*(j/3|0),-14.61,j*.02,.8)
+ if(i===4||i===9)washing(m.at(i===4?-3:-5,6.6,-33.1,PI*.04))
+}

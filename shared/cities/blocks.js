@@ -1,3 +1,4 @@
+import {roadHeight,northQuay} from './waterfront.js'
 import {layout,deux} from './plan.js'
 import {from,block,room} from '../plan.js'
 import {counter} from './counters.js'
@@ -22,6 +23,13 @@ function plan(def){
   q.wall={x:p.x,z:p.z,a:-q.a,w:q.w/2,d:q.d/2,material:'pier'}
   p.clear.push({x:-q.dx*16,z:-q.dz*16,a:q.a,w:q.w+12,d:53})
   p.floors.push({x:0,z:0,a:q.a,w:q.w,d:q.d,y:q.y})
+  if(q.x>-181&&q.x<-20&&q.z<0&&!q.timber){
+   const at=from(q,q.w*.19,4.46)
+   q.boat={x:x+at.x,z:z+at.z,w:3.35,d:1.04,a:-q.a,material:'pier'}
+  }
+  // Bring the back of the quay up to the walk. End the fill inside the
+  // stone face, before it could change a sounding in the channel.
+  if(!q.timber)p.shape.push({x:-q.dx*3,z:-q.dz*3,a:q.a,w:q.w,d:1.4,turn:[cos(q.a),sin(q.a)],fall:4.8,y:q.y-.055})
   plots.push(p)
  }
  if(def.bridge){
@@ -31,9 +39,30 @@ function plan(def){
   for(const side of [-1,1]){
    const at=side*(south-north)/2
    const n=side<0?32:18
-   for(let i=0;i<n;i++)p.floors.push({x:0,z:at+side*(i+.5)*.36,w:3.4,d:.36,y:deck-i*.18})
+   let z=at
+   for(let i=0;i<n;i++){
+    const d=i===n/2?2.28:.39
+    p.floors.push({x:0,z:z+side*d/2,w:3.4,d,y:deck-i*.18})
+    z+=side*d
+   }
   }
+  for(const step of p.floors)p.solids.push({...step,y:-.3,top:step.y})
   def.bridge.steps=p.floors
+  plots.push(p)
+ }
+ // The rock rises five metres under the cloth shop. Cut back the hump
+ // and let the walk fall gently towards the coping between shop doors.
+ const terrace=id==='deux'?northQuay():[]
+ for(const t of terrace){
+  const p=footprint(x+t.x,z,48)
+  t.plot=p;t.id=id+'.walk'+t.index
+  p.clear.push({x:0,z:-20,w:t.w,d:29})
+  p.shape.push({x:0,z:-25.4,w:t.w,d:13.4,fall:2.6,y:roadHeight(t.x)-.05})
+  p.shape.push({x:0,z:-20.6,w:t.w+.15,d:6,fall:2.2,y:2.31})
+  p.shape.push({x:0,z:(t.end-17.4)/2,w:t.w+.15,d:17.4+t.end,fall:1.1,y:1.29})
+  p.floors.push({x:0,z:-19,w:t.w,d:2,y:2.5})
+  for(let j=0;j<5;j++)p.floors.push({x:0,z:-18+(j+.5)*.4,w:t.w,d:.4,y:2.5-.2*j})
+  p.floors.push({x:0,z:(t.end+t.z)/2,w:t.w,d:t.end-t.z,y:1.5})
   plots.push(p)
  }
  let r=0
@@ -76,13 +105,13 @@ function plan(def){
    plots.push(plot)
   }
  }
- const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:r+hypot(pin.x-x,pin.z-z),city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
- return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,plots,rooms,marks}
+ const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:max(...marks.map(m=>hypot(m.x,m.z)))+5,far:'A city on two banks',city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
+ return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,terrace,plots,rooms,marks}
 }
 export const cities=[deux].map(plan)
 export function seatCities(ground,changed){
  for(const city of cities)if(!changed||changed(city))for(const b of city.lots){
-  const y=ground(b.f.x,b.f.z)+.1
+  const y=b.mark&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1
   b.y=b.plot.y=y
   b.plot.shape[0].y=y-.095
   if(b.mark){
@@ -94,5 +123,5 @@ export function seatCities(ground,changed){
 // The lake book remembers an old claim even after its owner takes it down.
 export function leavePlots(ids){
  const leave=new Set(ids)
- for(const s of cities)for(const b of [...s.lots,...s.quays])b.plot.gone=leave.has(b.id)
+ for(const s of cities)for(const b of [...s.lots,...s.quays,...s.terrace])b.plot.gone=leave.has(b.id)
 }

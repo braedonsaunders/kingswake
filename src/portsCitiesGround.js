@@ -1,0 +1,147 @@
+import {moored,dressing} from './portsCitiesWharf.js'
+import {from} from '../shared/plan.js'
+import {iron,brass,oak,lime,sides} from './portsMason.js'
+
+const {PI,ceil,sin,cos}=Math
+const stone=0x93877b,cap=0xc5b8a3,wood=0x684638
+function lamp(m,x,y,z){
+ const h=3.18
+ m.effect('halo',x,y+h+.3,z,3.75)
+ m.round('plain',iron,x,y,z,.19,.25,.14,8)
+ m.round('plain',0x34443e,x,y+.24,z,.098,h-.24,.052,7)
+ m.round('plain',brass,x,y+h-.15,z,.09,.12,.09,7)
+ m.round('plain',iron,x,y+h-.03,z,.07,.14,.22,6)
+ m.round('lit',0xffdfad,x,y+h+.11,z,.174,.48,.215,6)
+ for(let j=0;j<6;j++){
+  const a=j*PI/3
+  m.beam('plain',iron,[x+.18*sin(a),y+h+.11,z+.18*cos(a)],[x+.22*sin(a),y+h+.59,z+.22*cos(a)],.027)
+ }
+ m.round('plain',iron,x,y+h+.59,z,.31,.25,.045,6)
+ m.round('plain',brass,x,y+h+.84,z,.041,.12,.011,6)
+}
+function quay(m,q){
+ const {w,d,y,timber}=q
+ if(timber){
+  m.box('oak',oak,0,y-.31,0,w,.31,d)
+  const f=w>d?m:m.at(0,0,0,PI/2)
+  for(let x=-Math.max(w,d)/2+.4;x<Math.max(w,d)/2;x+=4.1)for(const side of sides){
+   f.round('oak',wood,x,-5,side*1.9,.21,6.77,.21,8)
+   f.round('plain',iron,x,1.58,side*1.9,.225,.115,.225,8)
+  }
+  return
+ }
+ m.box('stone',stone,0,-5,0,w,5+y-.18,d)
+ m.box('pave',cap,0,y-.18,0,w,.18,d)
+ const f=cos(q.a)*q.dz+sin(q.a)*q.dx>0?m:m.at(0,0,0,PI)
+ f.box('stone',cap,0,y-.28,d/2-.16,w+.24,.32,.62)
+ f.box('stone',0x534f41,0,-1,d/2,.02+w,1.36,.14)
+ const n=ceil(w/7)
+ for(let i=0;i<n;i++){
+  const x=w*((i+.5)/n-.5)
+  f.box('oak',wood,x,-1.4,d/2+.08,.25,2.68,.23)
+  for(const y of [.44,1.09])f.box('plain',iron,x,y,d/2+.08,.29,.085,.25)
+  f.round('plain',iron,x,y+.04,d/2-.2,.125,.32,.1,7)
+  f.box('plain',iron,x,y+.32,d/2-.2,.47,.1,.16)
+ }
+ if(q.w>24)lamp(f,-w*.33,y,d/2-.94)
+ if(q.boat){
+  moored(f,q)
+  f.put('bench',w*.2,y,-1.6)
+  f.put('coil',-w*.3,y,1.55)
+  f.put('barrel',-w*.2,y,-1.71)
+  f.put('crate',-w*.2+1.12,y,-1.55,PI*.08)
+ }
+}
+
+// Use the same heights as a footstep. The boulevard itself takes its
+// surface from the road survey. No flat paving passes through its crown.
+function* pave(m,chart,o,walk=false){
+ const n=ceil(o.w/(walk?.88:2)),k=ceil(o.d/(walk?.85:2))
+ const row=i=>Array.from({length:k+1},(_,j)=>{
+  const x=o.w*(i/n-.5),z=o.d*(j/k-.5),p=from(o,x,z)
+  return [x,chart.height(p.x,p.z)+.065,z]
+ })
+ let a=row(0)
+ for(let i=1;i<=n;i++){
+  const b=row(i)
+  for(let j=1;j<=k;j++){
+   const rim=j===1||j===k||!walk&&(i===1||i===n)
+   m.face('pave',rim?cap:walk?0x948776:0xad9280,a[j],b[j],b[j-1],a[j-1])
+  }
+  a=b
+  if(i%5===0)yield
+ }
+}
+
+function market(f){
+ for(const x of [-1.94,1.94])for(const z of [-1.1,1.1])f.box('oak',wood,x,-.8,z,.13,3.11,.13)
+ f.box('oak',oak,0,.7,0,4.1,.18,2.2)
+ for(const s of sides){
+  const g=f.at(0,0,0,s<0?PI:0)
+  for(let j=0;j<9;j++){
+   const x=(j-4.5)*.52,c=j%2?lime:0x985039
+   g.face('canvas',c,[x,2.16,1.55],[x+.52,2.16,1.55],[x+.52,2.94,0],[x,2.94,0])
+   g.panel('canvas',c,x+.26,1.96,1.55,.52,.2)
+  }
+ }
+ for(let j=0;j<4;j++)f.put(['apples','basket','loaf','cabbage'][j],j-.5*3,.89,.38)
+}
+
+export function* streets(m,s,chart){
+ for(const t of s.terrace)if(!t.plot.gone){
+  const g=m.at(t.x,0,0)
+  for(const [i,k] of t.plot.floors.entries()){
+   const last=i===t.plot.floors.length-1
+   g.box(last||!i?'pave':'stone',last?0x9e8d7e:cap,0,-.5,k.z,t.w,k.y+.5+(last?.012:0),k.d)
+  }
+  const row=s.streets.slice(23,26).find(r=>r.u>s.x+t.x)
+  const A=x=>{
+   const z=row.z-s.z-Math.tan(row.a)*(x+t.x+s.x-row.x)+row.width-.68
+   return [x,chart.height(s.x+t.x+x,s.z+z)+.118,z]
+  }
+  for(let x=-6;x<6;x++){
+   const l=A(x),r=A(x+1)
+   g.face('pave',0xb09b86,[x,2.5,-19.98],[x+1,2.5,-19.98],r,l)
+   g.beam('stone',cap,l,r,.14,.23)
+  }
+  dressing(m.at(t.x,1.5,0),t)
+  yield
+ }
+ for(const q of s.quays)if(!q.plot.gone){
+  quay(m.at(q.x,0,q.z,q.a),q)
+  yield
+ }
+ const {x,north,south,steps}=s.city.bridge
+ const f=m.at(x,0,(north+south)/2)
+ for(const t of steps){
+  f.box('stone',stone,0,-.3,t.z,t.w,t.y+.3,t.d)
+  f.box('stone',cap,0,t.y-.22,t.z,t.w+.06,.22,t.d+.009)
+ }
+ for(const side of sides)for(const dir of sides){
+  const flight=steps.filter(t=>dir*t.z>0)
+  for(const [i,t] of flight.entries()){
+   if(i%4===0||i===flight.length-1)f.box('plain',iron,side*1.6,t.y,t.z,.08,1,.08)
+  }
+  const mid=flight.find(t=>t.d>1),a=dir*mid.d/2
+  const points=[flight[0],{...mid,z:mid.z-a},{...mid,z:mid.z+a},flight.at(-1)].map(t=>[side*1.6,t.y+1,t.z])
+  for(let i=1;i<points.length;i++)f.beam('oak',wood,points[i-1],points[i],.115)
+ }
+ for(const r of s.streets){
+  const p=r.path,g=m.at(p.x-s.x,0,p.z-s.z,r.a)
+  if(r.walk)g.box('oak',oak,0,1.22,0,r.walk.w,.32,r.walk.d)
+  else if(r.index>=23&&r.index<=25)yield* pave(g,chart,p,true)
+ }
+ for(const q of s.squares){
+  const g=m.at(q.x-s.x,0,q.z-s.z),park=q.ward===3
+  if(!park)yield* pave(g,chart,q)
+  for(const side of sides)for(const t of sides){
+   const x=side*(q.w/2-3),z=t*(q.d/2-3),y=chart.height(q.x+x,q.z+z)
+   lamp(g,x,y,z)
+   g.put('bench',x-side*2,y,z,-side*PI/2)
+  }
+  if(q.ward===4)for(const x of [-13,13])for(const z of [-10,0,10]){
+   market(g.at(x,chart.height(q.x+x,q.z+z),z,PI/2))
+   yield
+  }
+ }
+}
