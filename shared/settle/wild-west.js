@@ -1193,7 +1193,7 @@ export default [
       'No, please, put that away. One stray spark in dry straw and twenty years of procedure go up in smoke.'
      ],
      about:[
-      'Down east on the river bank there is a single apple tree with a bench facing the water. I go there when the committee gets too loud in my head.',
+      'Down east on the river bank there is a quiet bench in the red sumac facing the water. I go there when the committee gets too loud in my head.',
       'Nobody remembers who called the first sitting, only that nine coats were nailed up and somebody had to keep track.'
      ]
     }}
@@ -1475,23 +1475,23 @@ export default [
   jobs:[]
  },
 
- {id:'the-lone-apple-tree',size:'stop',kind:'River bank',on:'shore',
-  name:'The Lone Apple Tree',x:-16580,z:14300,yaw:-1.57,r:28,wild:true,
-  text:'A mossy bank above the slow French River channel. One weathered bench faces west across dark water toward the pine shore.',
+ {id:'the-sumac-bank',size:'stop',kind:'River bank',on:'shore',
+  name:'The Sumac Bank',x:-16580,z:14300,yaw:-1.57,r:28,wild:true,
+  text:'A ferny granite bank bright with red sumac above the wide French River reach. One weathered bench faces west over the evening water.',
   sight:[[0,26,14]],
   buildings:[],
   props:[
-   {id:'apple-bench',type:'bench',x:0,z:2.5,a:0},
+   {id:'sumac-bench',type:'bench',x:0,z:2.5,a:0},
    {type:'stones',x:-4.5,z:1.2,a:.4}
   ],
   paths:[
    [0,-14,0,3.5,1.1]
   ],
   doings:[
-   {id:'apple-seat',do:'sit',x:2.2,z:5.2,a:0,y:.22,label:'Sit by the bank',
+   {id:'sumac-seat',do:'sit',x:2.2,z:5.2,a:0,y:.22,label:'Sit in the sumac',
     lines:[
-     'Slow river water slides dark past the granite bank toward the western pines.',
-     'Sweet grass and wild clover warm in the late sun behind your shoulders.'
+     'Slow river water catches the late light past the dark pine points to the west.',
+     'Warm bracken and red sumac rustle softly behind your shoulders.'
     ],
     night:'White starlight trembles in the slow current across the narrows.'}
   ],
