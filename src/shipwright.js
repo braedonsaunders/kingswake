@@ -486,15 +486,22 @@ function standing(b,fine,s,k,made){
   }
   // Shrouds from the channels to the hounds, with ratlines between.
   const n=height>17?5:4,span=min(.34*n,L*.1)
+  const ports=Array.from({length:k.guns},(_,j)=>gunAt(k.h,j)),jamb=k.lower?.64:.4
   for(const side of sides){
    const at=i=>stays[i+(side>0?n:0)][0]
    const a=at(0),c=at(n-1),ys=min(a[1],c[1])-.02
-   slab(b,'oak',dark,[[a[0]+side*.06,ys,c[2]+.22],[a[0]+side*.06,ys,a[2]-.22],[a[0]-side*.24,ys,a[2]-.22],[a[0]-side*.24,ys,c[2]+.22]][side>0?'slice':'reverse'](),.07)
+   const edge=(z,u)=>[side*(width(z/half)+u),ys,z]
+   slab(b,'oak',dark,[edge(c[2]+.22,.2),edge(a[2]-.22,.2),edge(a[2]-.22,-.1),edge(c[2]+.22,-.1)][side>0?'slice':'reverse'](),.07)
    const lines=[]
    for(let i=0;i<n;i++){
     const p=at(i),d=norm(add(neck,p,-1)),e=add(p,d,.45)
     b.put('deadeye',...p,0,.92,null,Math.asin(d[2]),-side*Math.asin(abs(d[0])))
-    fine.tube('plain',iron,[add(p,[-side*.02,-.02,0]),add(p,[-side*.13,-.75,0])],.014,5)
+    const port=ports.find(v=>abs(p[2]-v)<jamb)
+    const u=port==null?p[2]:port+(p[2]<port?-jamb:jamb),t=u/half
+    // Fasten the straps beside the jambs, leaving the lid free to swing.
+    const eye=[side*(width(t)+.076),ys-.045,u]
+    b.beam('plain',iron,add(p,[0,-.016,0]),eye,.044,.034)
+    b.beam('plain',iron,eye,[side*(width(t)-.031),sheer(t)+.18,u],.047,.035)
     const head=stays[i+(side>0?n:0)][1]
     // A short lanyard carries the shroud all the way to its chainplate.
     b.cord([p,e,head],gauge,tarred,6)
@@ -508,12 +515,14 @@ function standing(b,fine,s,k,made){
     fine.cord(p.map((q,j)=>add(q,[side*.012,-.012*(j%2),0])),.0085,cream,4)
    }
    // Pin rail with the falls made fast to it.
-   const rz=a[2]+span*.3,ry=sheer(rz/half)+.86,rx=width(rz/half)-.14
-   b.box('oak',dark,side*rx,ry,rz+span*.2,.12,.055,span+.4)
+   const ry=max(sheer((a[2]+span*.3)/half)+.86,ys-.09)
+   const pin=(z,u)=>[side*(width(z/half)-u),ry+.055,z]
+   slab(b,'oak',dark,[pin(c[2]+.2,.08),pin(a[2]-.2,.08),pin(a[2]-.2,.2),pin(c[2]+.2,.2)][side>0?'slice':'reverse'](),.055)
    for(let i=0;i<5;i++){
-    const pz=rz-span*.3+i*(span+.2)/5
+    const pz=a[2]+i*(span+.2)/5,rx=width(pz/half)-.14
     lathe(fine,'oak',oiled,side*rx,ry-.17,pz,[[.008,0],[.014,.03],[.014,.2],[.022,.225],[.017,.27],[.024,.33],[.0,.35]],8)
     const y=ry-.03
+    if(ports.some(v=>abs(v-pz)<jamb))continue
     for(let q=0;q<3;q++){
      const w=.055+.018*q,h=.34+.07*q+.05*hash(i,q)
      fine.cord(Array.from({length:13},(_,j)=>{const a=j/12*tau;return [side*(rx-.045-.018*q)+.01*sin(a*3),y-h/2+h/2*cos(a),pz+w*sin(a)]}),.0125,cream,5)
@@ -855,7 +864,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
   const stays=shrouds(s.hull,[z/L,height]),first=stays[0][0][2],last=stays[stays.length/2-1][0][2]
   const belay=(side,f)=>{
    const u=lerp(first,last,f),t=u/half
-   return new T.Vector3(side*(width(t)-.14),sheer(t)+.98,u)
+   return new T.Vector3(side*(width(t)-.14),max(sheer(t)+.98,stays[0][0][1]+.01),u)
   }
   const tiers=rig==='square'?[[.67,.4,1],[.923,.243,.77]]:rig==='lateen'?[[.94,.68,1.12]]:[[.9,.619,1]]
   tiers.forEach(([level,size,w],tier)=>{

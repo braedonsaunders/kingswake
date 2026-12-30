@@ -286,3 +286,20 @@ test('Both front wheels of a run-out gun stay on the deck and the bore clears th
   }
  }
 })
+
+test('The channels clear the gunport lids when the ship runs out her guns',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const h=hulls[hull],f=form(hull)
+  if(h.steam)continue
+  for(const mast of h.masts){
+   const port=shrouds(hull,mast).filter(([p])=>p[0]<0)
+   const a=port[0][0],b=port.at(-1)[0],bottom=min(a[1],b[1])-.09
+   for(let i=0;i<h.guns;i++){
+    const z=gunAt(h,i),reach=.22+(h.lower?.53:.28)
+    if(z<a[2]-reach||z>b[2]+reach)continue
+    const lid=f.sheer(z/f.half)+(h.lower?1.07:.89)+.07+.24
+    assert.ok(bottom>lid+.05,hull+' port '+i)
+   }
+  }
+ }
+})

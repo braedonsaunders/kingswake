@@ -94,9 +94,16 @@ export function shrouds(hull,[m,height]){
  // Lead both stays forward, clear of the gun and of a face coming
  // over the rail. The paddle guards are too far aft for the job.
  const pole=hull==='alligator'?z-1.13:z,lines=[]
+ // Where a channel passes a gunport, carry it above the raised lid.
+ // The plate below the deadeye can then lead to either jamb.
+ let shelf=0
+ if(!h.steam)for(let i=0;i<h.guns;i++){
+  const gun=gunAt(h,i)
+  if(abs(gun-at)<span*.5+(h.lower?.75:.5))shelf=max(shelf,f.sheer(gun/f.half)+(h.lower?1.56:1.38))
+ }
  for(const side of [-1,1])for(let i=0;i<n;i++){
   const zz=n===1?pole:at+span*(i/(n-1)-.5),t=zz/f.half
-  const p=[side*(f.width(t)+.14),f.sheer(t)+f.wall(t)-.28,zz]
+  const p=[side*(f.width(t)+.14),max(shelf,f.sheer(t)+f.wall(t)-.28),zz]
   lines.push([p,[side*r*.7,height*.72-.05-i*.05,z+r*(i-1.5)*.3]])
  }
  return lines
