@@ -238,16 +238,14 @@ export function mapTools(chart){
    }
   }
  }
- function name(c,view,width,height,sx,sz,rects,game,text,edge=0,brow=0){
-  const p=game.p
-  const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
-  const detail=clamp((view.zoom-1.25)/1.15,0,1),story=new Set()
+ // Put the fixed camp pins down before choosing which side of each
+ // harbour to write on. Camp names take the remaining gaps.
+ function campPins(game,view,width,height,sx,sz,rects){
+  const p=game.p,story=new Set(),pins=[]
   for(const id in p?.quests?.open)if(quests[id]&&!p.quests.done[id]){
    const at=readQuest(id,p.quests).page?.at
    if(at)story.add(at)
   }
-  buoyed(c,view,width,height,sx,sz,text)
-  const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
   for(const t of allCamps){
    const s=game.w.province?.encounters?.[t.id]
    if(s?.retired)continue
@@ -255,6 +253,18 @@ export function mapTools(chart){
    if(x<10||x>width-10||y<24||y>height-10)continue
    const fort=t.size===2,mid=t.size===1
    if(!fort&&game.hunt!==t.id&&!story.has(t.id.replace('road-','')+'.road')&&view.zoom<1.65)continue
+   rects.push({x,y:y+3,w:(fort?12:mid?9:8)*grow,h:fort?6:4,outlaw:t})
+   pins.push({t,x,y,s,fort,mid})
+  }
+  return {story,pins}
+ }
+ function name(c,view,width,height,sx,sz,rects,game,text,{story,pins},edge=0,brow=0){
+  const p=game.p
+  const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
+  const detail=clamp((view.zoom-1.25)/1.15,0,1)
+  buoyed(c,view,width,height,sx,sz,text)
+  const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
+  for(const {t,x,y,s,fort,mid} of pins){
    const ink=s?.cleared?'#91cabb':fort?'#ff4f3a':mid?'#ff7853':'#e8944a'
    const label=t.name+' · '+campStrength(t)+(s?.cleared?' · Taken':'')
    c.save();c.translate(x,y);c.scale(grow,grow)
@@ -267,7 +277,6 @@ export function mapTools(chart){
     c.moveTo(-7,6);c.lineTo(0,-8);c.lineTo(7,6)
    }
    c.closePath();c.fill();c.stroke();c.restore()
-   rects.push({x,y:y+3,w:(fort?12:mid?9:8)*grow,h:fort?6:4,outlaw:t})
    if(fort||mid&&view.zoom>1.8||view.zoom>2.8||game.hunt===t.id){
     const font=(fort?'600 18px':'600 16px')+' "Barlow Condensed"';c.font=font
     const w=c.measureText(label).width/2
@@ -418,8 +427,7 @@ export function mapTools(chart){
   let lay
   const layered=!mini&&paper?.ready
   if(!mini){
-   if(layered)paper.show(canvas,view,ratio)
-   else if(canvas.letters){
+   if(!layered&&canvas.letters){
     canvas.letters.remove();canvas.letters=null
     canvas.sheet.canvas.remove();canvas.detail?.canvas.remove()
    }
@@ -445,6 +453,7 @@ export function mapTools(chart){
    const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading
    if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
    if(sailing){canvas.boatX=s.x;canvas.boatZ=s.z;canvas.heading=s.yaw}
+   if(layered)paper.show(canvas,view,ratio)
    if(layered&&same&&canvas.letters.reuse(view,now)){
     if(sailing)canvas.letters.sail(view,s)
     return moved||pointed||sailing
@@ -584,6 +593,7 @@ export function mapTools(chart){
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
   const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
+  const camps=!mini&&campPins(game,view,width,height,sx,sz,rects)
   // A tankard over the inn of whichever town one is in, a horseshoe at each
   // livery, a wheel at each motor works and the player's own parked vehicles.
   const active=dealers.filter(d=>!siteById.get(d.id).gone)
@@ -651,7 +661,7 @@ export function mapTools(chart){
    text(port.name,tx,ty,open?col:'#e2c08c',font)
    rects.push({x:tx,y:ty,w,port})
   }
-  if(!mini)name(c,{...view,width,height},width,height,sx,sz,rects,game,text,edge,brow)
+  if(!mini)name(c,{...view,width,height},width,height,sx,sz,rects,game,text,camps,edge,brow)
   if(!mini)marks(c,canvas,scale,width,height,sx,sz,text)
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
   const homes=game.w.province?.holds||[];if(!mini)piers=harbours(game.w.province)
