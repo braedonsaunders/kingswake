@@ -1,3 +1,4 @@
+import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
@@ -112,12 +113,12 @@ export function wonderLife(kit,life){
    if(seat[5]==='log'&&s.settle.props?.some(p=>p.type==='bench'&&hypot(p.x-x,p.z-z)<.1))seat[5]='bench'
   }
  }
- const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit)
+ const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit),tools=instruments(kit)
  if(!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
   dispose(){glass?.dispose();kit.close?.();life.dispose?.()},
   update(env){
-   life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env)
+   life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
@@ -128,6 +129,7 @@ export function wonderLife(kit,life){
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
+   tools?.strike(m)
    if(d.do==='play'&&d.note!=null){
     const notes=e.chord?s.marks.filter(o=>o.doing?.order).map(o=>o.doing.note):[d.note]
     for(const n of notes)g.sound?.emit('note0',{at,tune:true,rate:2**(n/12),v:.24/notes.length})
