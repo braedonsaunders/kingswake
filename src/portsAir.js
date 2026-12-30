@@ -1,4 +1,4 @@
-import {NodeMaterial} from 'three/webgpu'
+import {MeshBasicNodeMaterial} from 'three/webgpu'
 import {Fn,attribute,positionLocal,uv,vec4,varying} from 'three/tsl'
 import * as T from 'three'
 import {burning} from './flames.js'
@@ -21,12 +21,12 @@ export function atmosphere(fx){
 export function softShadows(root,d,actors){
  const geo=new T.PlaneGeometry(1,1)
  geo.rotateX(-Math.PI/2)
- const mat=new NodeMaterial()
+ const mat=new MeshBasicNodeMaterial()
  mat.name='Ground occlusion'
  mat.depthWrite=false;mat.transparent=true;mat.fog=false
  const edge=attribute('rim','vec4'),on=positionLocal.xz
  const off=varying(vec4(on.sub(edge.xy),edge.zw.sub(on)))
- mat.fragmentNode=Fn(()=>{
+ mat.outputNode=Fn(()=>{
   off.x.min(off.y).min(off.z).min(off.w).lessThan(0).discard()
   const st=uv().mul(2).sub(1),a=st.dot(st).oneMinus().max(0)
   return vec4(.025,.012,.006,a.mul(a,.56))
