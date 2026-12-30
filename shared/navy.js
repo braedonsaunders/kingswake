@@ -276,7 +276,7 @@ export function drive(s,h,flow,helm,dt){
  const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*astern(h,k))
  // Stopping is a matter of anchors and oars. Getting going is a matter of
  // weight: canvas can only pull so hard, however much of it there is.
- const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:clamp(.34*k+.16,.39,.57)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
+ const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:anchorDrag(k)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  const to=damp(v,anchor?0:push*drag,accel,dt)
  s.speed=v>=0&&to>v?Math.min(to,v+(s.burst?2.4:1.3)*k*dt*(h.plant==='tug'?1.65:1)):to
@@ -313,6 +313,16 @@ export function volley(s,bank,point,h=specs(s)){
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}
  })
  return {...aim,guns,mid}
+}
+
+const anchorDrag=k=>clamp(.34*k+.16,.39,.57)
+// Allow two seconds to reach the anchor. At full speed drag is weakest,
+// so using it for the whole stop leaves a little water beyond the bow.
+export function brakeCue(chart,s,h,goal){
+ if(s.anchor||s.aground||s.pilotage||s.speed<=2)return ''
+ const stop=s.speed*(2*(s.warp||1)+1/anchorDrag(Math.sqrt(22/h.mass)))+h.L/2
+ if(!channel(chart,s,offset(s,0,-stop),draught(h)+.25))return 'Shoals ahead'
+ return goal&&range(s,goal)<=stop?'Destination close':''
 }
 
 export const draught=h=>h.draft??.7+h.L*.055

@@ -17,7 +17,7 @@ import * as T from 'three'
 import './navy.css'
 import {realmTarget} from '../shared/realm.js'
 import {
- ammo,hulls,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ ammo,hulls,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -1056,9 +1056,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   interact=op
   const close=foe&&range(s,foe)<320
   const flow=sailing(s,g.w.time,h),aground=s.aground
-  const heading=offset(s,0,-Math.max(48,s.speed*5))
+  const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin)
   prudence(s,chart)
-  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
+  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={

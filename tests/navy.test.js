@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {pursuer,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
+import {pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
 import {shore} from '../shared/firstLight.js'
 import {approach,pinCourse,depthAt} from '../src/navyChart.js'
 
@@ -654,4 +654,14 @@ test('the first bearing clears the headland and advances without setting the pil
  assert.deepEqual(pinCourse(chart,s,path[1]).at(-1),path[1])
  assert.deepEqual(pinCourse(chart,s,null),[])
  assert.deepEqual(s.route,[])
+})
+
+test('the anchor cue catches a narrow shoal and a pin at speed but rests at anchor',()=>{
+ const s={x:0,z:0,yaw:0,speed:14},h=hulls.swift,pin={x:0,z:-45}
+ const reef={height:(x,z)=>Math.abs(z+36)<2?-draught(h)+.1:-10}
+ assert.equal(brakeCue(reef,s,h),'Shoals ahead')
+ assert.equal(brakeCue(blue,s,h,pin),'Destination close')
+ assert.equal(brakeCue(blue,s,h,{...pin,z:-150}),'')
+ assert.equal(brakeCue(reef,{...s,speed:3},h,pin),'')
+ assert.equal(brakeCue(reef,{...s,anchor:true},h,pin),'')
 })
