@@ -107,6 +107,11 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const ledge=mix(vec3(.147,.115,.091),vec3(.468,.426,.381),scrub)
  rock.assign(mix(rock,vec3(.122,.117,.091),cap.mul(back,dry,.67)))
  rock.assign(mix(rock,ledge,dry.oneMinus().mul(.84)))
+ // On low shelves spring floods leave grey silt and brown streaks
+ // on the polished side. High backs keep their pale feldspar.
+ const shelf=smoothstep(1.61,3.14,h.add(vein.r.sub(.5).mul(1.74))).oneMinus().mul(back,smoothstep(.43,.92,h))
+ const silt=smoothstep(.29,.43,rock.g).mul(shelf,mix(.3,.94,smoothstep(.24,.59,cloud.g.mul(.61).add(grain.r.mul(.39)))))
+ rock.assign(mix(rock,vec3(.158,.135,.115),silt))
  rock.mulAssign(mix(.76,1.05,smoothstep(-.98,-.46,fold)).mul(add(.44,grain.b.mul(.39),grain.a.mul(.18),vein.a.mul(.29),cloud.g.mul(.29))))
  rock.mulAssign(mix(1,ice.a.mul(.39).add(.805),back))
  const run=sample(vec3(.68,0,.74),vec3(-.74,.129,.68),.095)
@@ -157,7 +162,10 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
 function waterMark(at,normal,mid,needles){
  const height=at.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06),mid.r.sub(.5).mul(.55)).toVar()
  const stain=smoothstep(.36,.63,height).oneMinus()
- return runoff(at,normal,mid,needles,stain.mul(-.92))
+ // On a low shelf the wash spreads across the whole landing. Keep
+ // the black band on the wall and let the grain show on its back.
+ const face=smoothstep(.72,.98,normal.y)
+ return runoff(at,normal,mid,needles,stain.mul(face.mul(.39).sub(.92)))
 }
 
 // The indirect draw batches ledges and loose stones by material identity.

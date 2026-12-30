@@ -131,7 +131,11 @@ export function sheetMaterial(u,own){
   const snow=smoothstep(sub(.375,soft),add(.375,soft),lay.sub(mul(.12,iceThaw)).sub(mul(.1,sub(1,smoothstep(.2,.75,iceLevel))))).toVar()
   const grey=smoothstep(.3,.385,lay.add(mul(.12,t2.b.sub(.5)))).toVar()
   const white=vec3(.86,.89,.93).mul(add(.93,sub(.24,mul(.16,smoothstep(3,9,px))).mul(t1.r.sub(.5))).add(mul(.2,t0.g.sub(.5))).add(mul(.16,t2.r.sub(.5)))).toVar()
-  const clear=mix(vec3(.052,.092,.112),vec3(.19,.25,.295),grey).mul(add(.8,mul(.5,t2.b))).toVar()
+  // Scoured ice still has cloudy seams and long drifts of frost.
+  // Leave the deep blue reflection to open water between the floes.
+  const clear=mix(vec3(.178,.235,.268),vec3(.35,.415,.46),grey).mul(add(.8,mul(.5,t2.b))).toVar()
+  const frost=smoothstep(.49,.68,t2.g.mul(.68).add(t2.r.mul(.32)))
+  clear.assign(mix(clear,white,frost.mul(.29)))
   // From high up a bare patch is mostly the thin streaks of snow that lie on it.
   clear.assign(mix(clear,white.mul(.72),mul(.55,smoothstep(1.5,9,px))))
   If(snow.lessThan(.99).and(px.lessThan(1.1)),()=>{
@@ -149,7 +153,7 @@ export function sheetMaterial(u,own){
   })
   const heel=packedSnow(rel,cameraPosition.xz)
   const skin=mix(clear,white.mul(heel.mul(vec3(.53,.44,.34)).oneMinus()),snow).toVar()
-  const rough=mix(mix(.16,.5,grey),.97,snow).toVar()
+  const rough=mix(mix(.46,.66,grey),.97,snow).toVar()
   // Hard ridges the wind has carved, and the long low swells beyond them.
   const low=sub(1,smoothstep(1.2,6,px)).toVar(),fine=sub(1,smoothstep(.05,.42,px)).toVar()
   const tilt=vec2(0).toVar()
@@ -163,6 +167,8 @@ export function sheetMaterial(u,own){
    const ridge=smoothstep(.43,.57,h.x).mul(snow).toVar()
    tilt.addAssign(h.yz.mul(.17,fine).mul(add(.12,mul(.88,snow),ridge.mul(ridge.oneMinus(),6))))
    skin.mulAssign(add(1,h.x.sub(.5).mul(.18,fine).mul(snow)))
+   const rime=smoothstep(.53,.69,h.x.add(t2.b.sub(.5).mul(.22)))
+   skin.assign(mix(skin,white,rime.mul(fine,snow.oneMinus(),.52)))
   })
   // At one's feet: crusts broken off at the lee side, and the grain of the snow.
   const feet=sub(1,smoothstep(.006,.05,px)).toVar()
@@ -171,6 +177,9 @@ export function sheetMaterial(u,own){
    const flake=vec2(14400/2769,14400/6857),grainSize=vec2(14400/17349,14400/20282)
    const h=iceLumps(grain(flake).add(vec2(1,4)).add(t2.rb.sub(.5).mul(2)),flake,max(.02,px),vec4(.45,0,.55,0)).toVar(),k=iceLumps(grain(grainSize),grainSize,max(.004,px),vec4(0,.5,0,.5)).toVar()
    const crust=smoothstep(.46,.54,h.x).toVar()
+   // Air caught under the clear skin shows in tiny white clusters.
+   const bubbles=smoothstep(.61,.73,k.x.add(h.x.sub(.5).mul(.38)))
+   skin.assign(mix(skin,white,bubbles.mul(feet,snow.oneMinus(),.58)))
    tilt.addAssign(h.yz.mul(.09).mul(add(.4,mul(1.6,crust).mul(crust.oneMinus()).mul(4))).add(k.yz.mul(.0045)).mul(feet).mul(add(.1,mul(.9,snow))))
    skin.mulAssign(add(1,crust.sub(.5).mul(.1).add(k.x.sub(.5).mul(.16)).mul(feet).mul(add(.25,mul(.75,snow)))))
   })

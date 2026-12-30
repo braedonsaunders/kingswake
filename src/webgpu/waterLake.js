@@ -58,10 +58,10 @@ export function lakeMaterial(u,quality,cast){
  const {river,seaPower,sweep,mirrorMap,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
- const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec3')
+ const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec4'),bottom=varyingProperty('vec3')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
- const {zenith,horizon}=inputs(u,'zenith horizon')
+ const {zenith,horizon,clearDay}=inputs(u,'zenith horizon clearDay')
  const aerial=smoothstep(6,37,cameraPosition.y).mul(day)
  const {whiteWind,front,frontAxis}=inputs(u,'whiteWind front frontAxis')
  const {whitewater,suds}=frothAt(u)
@@ -167,7 +167,7 @@ export function lakeMaterial(u,quality,cast){
     const high=smoothstep(-2.4,2.2,bank(19)).oneMinus()
     bottom.z.assign(low.mul(.46).add(high.mul(.2)))
    })
-   surf.assign(vec3(w.spill,w.tilt,w.spent.mul(w.open)).mul(inRiver.oneMinus()))
+   surf.assign(vec4(vec3(w.spill,w.tilt,w.spent.mul(w.open)).mul(inRiver.oneMinus()),w.exposure))
    If(w.run.greaterThan(0),()=>{slope.subAssign(bankSlope(p).mul(w.tilt))})
   }
   If(inRiver.greaterThan(0),()=>{
@@ -430,8 +430,11 @@ export function lakeMaterial(u,quality,cast){
   const grazing=exp(eye.y.abs().mul(-5))
   // The silver band seen from a high survey belongs beyond the
   // islands. From a ship the same angle can be a hundred metres off.
-  const silver=smoothstep(34,66,cameraPosition.y)
-  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1,silver).add(1)).toVar()
+  const survey=smoothstep(34,66,cameraPosition.y)
+  // Only clear sunlight gives the far water a silver sheen. Let the
+  // same haze that hides the sun bring it back to the colour of the sky.
+  const silver=survey.mul(clearDay,smoothstep(.15,.55,sunDir.y))
+  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(1.45,silver).add(1)).toVar()
   const colour=mix(sky,vec3(sky.g),.1).toVar(),shade=float(0).toVar()
   If(aerial.lessThan(1),()=>{
    const uv=vec2(d.x.add(d.z),d.x.sub(d.z)).mul(.5).div(abs(d.x).add(d.y,abs(d.z)).max(.001)).add(.5)
@@ -447,7 +450,7 @@ export function lakeMaterial(u,quality,cast){
   })
   // At a grazing angle the far slopes hide one another. Average
   // in the bluer upper sky instead of reflecting only the white rim.
-  const slopes=grazing.mul(aerial,silver.oneMinus(),storm.oneMinus())
+  const slopes=grazing.mul(aerial,survey.oneMinus(),storm.oneMinus())
   colour.assign(mix(colour,zenith,slopes.mul(.69)))
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
    const facet=fleck.sub(.5).mul(6)
@@ -486,7 +489,11 @@ export function lakeMaterial(u,quality,cast){
    const local=smoothstep(2,9,across).oneMinus().mul(smoothstep(.16,.47,d.y))
    colour.assign(mix(colour,woods,treeline.mul(.95,shade.oneMinus(),local.oneMinus())))
    if(detailed){
-    const still=smoothstep(.09,.48,seaPower).oneMinus().mul(smoothstep(25,74,range).oneMinus(),smoothstep(.08,.3,sweep).oneMinus())
+    // A calm reach can show the opposite wood far beyond the near
+    // ledges. Follow that narrow silhouette out to the far bank, so
+    // the chart's flat shade never replaces the reflected trunks.
+    const farBank=treeline.mul(smoothstep(150,365,range).oneMinus(),smoothstep(8,25,cameraPosition.y).oneMinus())
+    const still=smoothstep(.09,.48,seaPower).oneMinus().mul(max(smoothstep(25,74,range).oneMinus(),farBank),smoothstep(.08,.3,sweep).oneMinus())
     If(still.greaterThan(.01).and(d.y.greaterThan(.004)),()=>{
      const distance=sill.pow2().mul(5000)
      // Over the ledge the first dry chart cell jumps from a nearby
@@ -833,7 +840,7 @@ export function lakeMaterial(u,quality,cast){
     // One line over the shoal, then the remnants of another at the foot.
     froth.addAssign(surf.x.mul(eddy.b.mul(.65).add(.57),cells.r.mul(.65).add(.64)))
     froth.assign(mix(froth,min(1.02,froth.mul(.79)),beach))
-    const quiet=smoothstep(.076,.43,heightAt).oneMinus().mul(beach)
+    const quiet=smoothstep(.076,.43,heightAt).mul(surf.w).oneMinus().mul(beach)
     const lip=smoothstep(.009,.068,abs(tide.sub(.095))).oneMinus()
     froth.assign(mix(froth,lip.mul(.72),quiet))
     froth.addAssign(surf.z.mul(.77,eddy.g.mul(.72).add(.51)))
@@ -885,7 +892,7 @@ export function lakeMaterial(u,quality,cast){
    // An occasional feather also lifts on a sunny sand bar. Keep
    // the water clear between these short patches of spent bubbles.
    const feather=shoal.mul(sand,smoothstep(.52,.76,eddy.g),smoothstep(.54,.73,cells.r),smoothstep(.14,.58,energy),clearSky,.44)
-   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2()).add(tips.mul(1.34)).mul(inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake,feather).toVar()
+   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2()).add(tips.mul(1.34)).mul(inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3),surf.w).add(wake,feather).toVar()
    const net=foamMap.sample(rows.mul(112/256)).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.

@@ -499,5 +499,12 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(range(p,eye)<b.d/2+.35)return {...p,y:b.y+2.39,shop:true}
   }
  }
- return {prepare,update,rooms,pending,lantern}
+ // These crowds stand in world coordinates. Leave the rope rig in the
+ // painters' gang out, along with anyone who has gone off shift.
+ function cityBodies(add){
+  for(const site of live.values())if(site.root.visible){
+   for(const group of [site.square,site.people,site.market])for(const q of group.values())if(q.shown)add(q.x,q.y,q.z,.3,q)
+  }
+ }
+ return {prepare,update,rooms,pending,lantern,cityBodies}
 }

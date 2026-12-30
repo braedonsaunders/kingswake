@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {falling} from '../server/decks.js'
+import {fallMove,falling} from '../server/decks.js'
 import {walkTo} from '../server/footsteps.js'
 import {hulls,offset,vessel} from '../shared/navy.js'
 import {gangway} from '../shared/gangway.js'
@@ -12,6 +12,7 @@ import {onWharf} from '../shared/works.js'
 import {footsteps} from '../src/footsteps.js'
 import {jump} from '../shared/leap.js'
 import {landFall} from '../shared/deckLanding.js'
+import {steerFall} from '../shared/deckJump.js'
 
 test('Every rail clears the gap to a player pier at five heights on a slow or a fast display',()=>{
  const world=new World(),p=world.add('a','A'),v=world.w.province
@@ -38,6 +39,7 @@ test('Every rail clears the gap to a player pier at five heights on a slow or a 
    }
    const sent=!!p.travel.fall
    if(q.fall)for(let i=0;i<fps*2;i++)if(landFall(q,dt,world.atlas,world.w,[p]))break
+   world.w.time++ // the page has gone quiet, the lake carries on alone
    for(let i=0;i<20&&p.travel.fall;i++)falling(world,p)
    if(!sent||p.travel.fall||[q,p.travel].some(t=>t.swim||t.y!==y||!onWharf(b,t.x,t.z)))miss.push([hull,fps,y,sent,q.y,p.travel.y])
   }
@@ -57,4 +59,55 @@ test('A fast descending step meets the bridge, town pier, rock or bay before the
   assert.ok(landFall(q,.05,chart,world.w,[]),name)
   assert.ok(Math.abs(q.y-y)<.001&&!q.swim,name+' '+q.y+' instead of '+y)
  }
+})
+
+// Play a leap off a moored ship the way the page does: feet, stick and eyes on
+// this side, twelve letters a second to the lake.
+function leap({hold=9,turn=0,claim,hull='swift'}){
+ const world=new World(),p=world.add('a','A'),v=world.w.province,said=[]
+ const b={id:640,kind:'harbour',x:0,z:0,y:1.15,r:0,jetty:28,way:1,done:true}
+ v.builds.push(b);v.holds=[{x:0,z:0,id:1,name:'Bay'}]
+ const home=harbour(v,ownId(b)),s=p.ship=vessel(p.id,home,hull)
+ Object.assign(s,mooring(home,s),{active:false,port:home.id})
+ const d=gangway(world.atlas,v,s)
+ const a=d.plan.spots.filter(o=>o.l===0&&Math.abs(o.z-d.along)>1.1&&Math.abs(o.z)<10&&o.x*d.side>0).sort((l,r)=>d.side*(r.x-l.x))[0]
+ const q={...offset(s,a.x,a.z),y:a.y,aboard:true,steps:0,depth:0,yaw:0,pitch:0},dt=1/60
+ const f=footsteps({p,dock:()=>d,first:{},walker:q,clock:0})
+ p.travel={...q};world.emit=m=>said.push(m)
+ const send=()=>{const m={op:'move',x:q.x,y:q.y,z:q.z,yaw:q.yaw,pitch:0,...f.packet(q)};q.fall?.air&&m.offRail?walkTo(world,p,m,false):fallMove(world,p,m)}
+ let from,air=0
+ for(let i=0;i<60&&!q.fall;i++){
+  jump(q,dt,i===0);f.advance(world.atlas,q,0,-4.8,dt,v,{leap:!!q.lift});f.mark(q);world.w.time+=dt
+  if(q.fall)send();else if(i%5===0)walkTo(world,p,{x:q.x,y:q.y,z:q.z,yaw:0,pitch:0,...f.packet(q)},false)
+ }
+ from={x:q.x,z:q.z};said.length=0
+ for(let i=0;i<180;i++){
+  air+=dt;q.yaw+=turn*dt;world.w.time+=dt
+  steerFall(q.fall,0,air<hold?-4.8:0,dt)
+  const hit=landFall(q,dt,world.atlas,world.w,[p])
+  if(claim&&i===3)fallMove(world,p,{x:q.x+60,y:q.y,z:q.z,yaw:0,pitch:0,fell:[0,0,0]})
+  if(hit)q.fall.landed=true
+  if(hit||i%5===0)send()
+  if(i%6===0&&p.travel.fall)falling(world,p)
+  if(hit)break
+ }
+ return {world,p,q,b,said,from,far:Math.hypot(q.x-from.x,q.z-from.z)}
+}
+test('A leap from the rail keeps its own eyes and feet: the lake follows and says nothing',()=>{
+ const {p,q,b,said}=leap({turn:1.5})
+ assert.ok(!p.travel.fall&&onWharf(b,q.x,q.z)&&q.yaw>.4)
+ assert.ok(Math.hypot(p.travel.x-q.x,p.travel.z-q.z,p.travel.y-q.y)<.02&&Math.abs(p.travel.yaw-q.yaw)<1e-9)
+ assert.deepEqual(said,[])
+})
+test('Letting go of the stick in the air ends the leap short, as on land',()=>{
+ const held=leap({}),short=leap({hold:0})
+ assert.ok(short.far<.6&&held.far>1.5*short.far,held.far+' '+short.far)
+ assert.ok(short.p.travel.swim&&!short.p.travel.fall)
+})
+test('A page cannot leap sixty metres, and nobody steers back through the side of the ship',()=>{
+ const {p,q}=leap({claim:true});assert.ok(Math.hypot(p.travel.x-q.x,p.travel.z-q.z)<.1)
+ const f={vx:3,vz:0,vy:2};for(let i=0;i<60;i++)steerFall(f,-5,1,1/60)
+ assert.ok(f.vx>=-1e-9&&f.vz>.9)
+ const g={vx:9,vz:0,vy:2,carry:[6,0]};for(let i=0;i<60;i++)steerFall(g,0,0,1/60)
+ assert.ok(Math.abs(g.vx-6)<.01)
 })

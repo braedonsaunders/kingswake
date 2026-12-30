@@ -337,7 +337,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  const tiles=new Map(),pending=[]
  patches.warm(new T.BufferGeometry().setIndex([0,1,2,2,1,3]).setAttribute('position',corners),crowns)
  patches.shadows(root,tiles,picture(aloft,sunAt,shade,0,true,patches),corners)
- let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts='',plots=null
+ let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts=null,plots=null
  const gone=new Set()
  function* plant(tile){
   const stand=[],kind=[],cell=[],widths=[]
@@ -382,11 +382,10 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
   for(const [key,t] of tiles)if(Math.hypot(t.x-x,t.z-z)>limit+span)drop(key,t)
  }
  // Felled trees and other people's houses leave the gaps they leave below.
- function tidy(cut,built,excluded,until){
-  const felled=Object.keys(cut).join('/')
+ function tidy(felled,built,excluded,until){
   if(felled!==cuts||built!==plots){
    cuts=felled;plots=built;gone.clear()
-   for(const id of Object.keys(cut)){gone.add(parseInt(id,36))}
+   for(const id of felled)gone.add(parseInt(id,36))
    for(const t of tiles.values())t.stale=true
   }
   let refreshed=false
@@ -408,7 +407,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  // pictures below: 0 on the ground, 1 well above the tree tops.
  const q={air:0,reach:0,root,parts:{corners,sunAt,shade}}
  q.dispose=()=>{for(const [key,t] of tiles)drop(key,t);patches.dispose()}
- q.update=(dt,camera,cut,built,excluded,early,flying)=>{
+ q.update=(dt,camera,felled,built,excluded,early,flying)=>{
   const {x,y,z}=camera.position,up=y-Math.max(0,chart.fast(x,z)),now=(x-px)**2+(z-pz)**2>200*200
   px=x;pz=z
   if(up>17||early){idle=0;scan(x,z)}
@@ -426,7 +425,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
     const t=pending[pending.length-1]
     if(t.work.next().done){t.work=null;pending.pop()}
    }
-   tidy(cut,built,excluded,until)
+   tidy(felled,built,excluded,until)
   }
   const whole=!tiles.size?0:pending.length?Math.max(0,Math.min(full,pending[pending.length-1].d-span*.72)):full
   ready=now?whole:whole<ready?whole:Math.min(whole,ready+dt*420)
