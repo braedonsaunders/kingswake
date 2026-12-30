@@ -164,7 +164,7 @@ export async function crossing(g,view,api){
   for(const o of g.players||[]){
    if(!friendly(o,g.p))continue
    const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
-   return {text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
+   return {climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
   }
   return null
  }
@@ -801,8 +801,9 @@ export async function crossing(g,view,api){
   if(danger)prompt=armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger);g.offered=!!now?.go
   g.speaker=now?.who?.speaker
-  // The ownership message already says where to find Osric.
-  document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason
+  // At a friend's ladder, stop pointing the swimmer back at the pier.
+  const climbing=q.swim&&now?.climb&&!grip
+  document.getElementById('quest').hidden=!!(climbing&&story?.swim)||!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
@@ -817,7 +818,7 @@ export async function crossing(g,view,api){
   const mark=document.getElementById('marker')
   mark.hidden=true
   const range=target?distance(q,target):Infinity
-  if(!danger&&range>3.3&&range<350&&!(who&&who.role===target.role)){
+  if(!danger&&!climbing&&range>3.3&&range<350&&!(who&&who.role===target.role)){
    const height=target.y??chart.height(target.x,target.z)
    const pos=targetPoint.set(target.x,height+(target.role?2.36:pin?.port?1.35:2.1),target.z).project(env.camera)
    if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)&&!(pos.y>.2&&Math.abs(pos.x)<.42&&document.body.classList.contains('titled'))){
