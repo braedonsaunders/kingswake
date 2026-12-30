@@ -51,7 +51,7 @@ function fracture(q,way,w,range,soilN,soilC,mineral){
  const tilt=vec3(0,a.y,a.x).mul(f.x).add(vec3(b.xy,0).mul(f.y))
  soilN.assign(mix(soilN,tilt.mul(.36).add(soilN.mul(.16)),near))
  const pink=f.dot(vec2(a.z,b.z)),stain=f.dot(vec2(a.w,b.w))
- const stone=mix(vec3(.135,.149,.172),vec3(.287,.218,.195),pink)
+ const stone=mix(vec3(.184,.185,.192),vec3(.351,.272,.231),pink)
  soilC.assign(mix(soilC,mix(stone,soilC,.28).mul(stain.oneMinus()),near))
 }
 
@@ -121,7 +121,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const seep=wetBank.max(0).toVar()
   // The survey already includes the named beaches. Low ground elsewhere
   // is usually the same shield above and below the water.
-  const shelf=wetBank.negate().clamp().mul(smoothstep(2.45,5.64,p.y.add(mid.r.sub(.5).mul(1.85),broad.g.sub(.5).mul(1.8))).oneMinus()).toVar()
+  const shelf=wetBank.negate().clamp().mul(max(dome,smoothstep(2.45,5.64,p.y.add(mid.r.sub(.5).mul(1.85),broad.g.sub(.5).mul(1.8))).oneMinus())).toVar()
   const ash=sub(1,smoothstep(.41,1.46,length(lane.sub(vec2(.45,.84))).add(scuff.mul(.42)))).toVar()
   const {soil,face,soilC,soilN,soilR,soilFar,soilEnd}=soilStart(grid.xz,range)
   const left=float(1).toVar()
@@ -387,15 +387,19 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const fold=strike.add(mid.r.sub(.5).mul(.53),needles.g.sub(.5).mul(.11)).toVar()
    const band=sin(fold.add(sin(wave(vec2(.12,.43))),broad.r.mul(4))).mul(.5).add(.5).toVar()
    const pink=smoothstep(.22,.71,broad.g.mul(.47).add(mid.b.mul(.33),band.mul(.2)))
-   const slab=mix(vec3(.164,.169,.181),vec3(.349,.268,.245),pink).mul(mid.a.mul(.65).add(.675)).toVar()
+   const slab=mix(vec3(.206,.207,.211),vec3(.395,.309,.286),pink).mul(mid.a.mul(.65).add(.675)).toVar()
    slab.mulAssign(mix(.63,1,smoothstep(.04,.47,band)))
    // Broad patches of black crust stay visible from across the bay.
    const crust=smoothstep(.54,.674,mid.g.mul(.74).add(mid.a.mul(.26))).mul(smoothstep(.32,1.04,height))
-   slab.mulAssign(crust.mul(-.76).add(1))
+   slab.mulAssign(crust.mul(-.54).add(1))
    If(range.lessThan(94),()=>{
-    const line=sin(fold).toVar()
+    // Broad bedding planes and a second set of steep joints.
+    // Let them run out into moss instead of crossing every slab.
+    const cut=wave(vec2(.36,.085)).add(p.y.mul(.29),broad.r.mul(3.7),mid.a.mul(.21))
+    const line=sin(fold.add(p.y.mul(.48))).toVar()
+    const joint=smoothstep(.003,.036,sin(cut).abs()).oneMinus().mul(smoothstep(.26,.55,mid.r))
     const exposed=sub(1,smoothstep(48,94,range)).mul(smoothstep(-.48,.04,height)).toVar()
-    const split=smoothstep(.009,.066,line.abs()).oneMinus().mul(exposed,smoothstep(.31,.62,mid.b))
+    const split=max(joint,smoothstep(.009,.066,line.abs()).oneMinus().mul(smoothstep(.31,.62,mid.b))).mul(exposed)
     const quartz=smoothstep(.012,.072,line.sub(.15).abs()).oneMinus().mul(exposed,needles.g,smoothstep(.39,.63,mid.r))
     const iron=smoothstep(.062,.39,line.add(.08).abs()).oneMinus().mul(exposed,mid.a,mid.b)
     const lace=smoothstep(.485,.637,mid.g.mul(.55).add(needles.a.mul(.45))).mul(smoothstep(.36,1.3,height),exposed)

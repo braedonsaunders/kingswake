@@ -229,20 +229,20 @@ export function shape(form,level,twigs){
   const a=j*2.399+.68*r(),out=V(cos(a),0,sin(a)),side=V(-sin(a),0,cos(a))
   // Prevailing wind leaves an old white pine with outstretched, layered
   // boughs. Balsam fir sweeps up from well below the spruce's crown.
-  const whorl=large&&pine?.49*sin(f*32.2):0
+  const whorl=pine&&!own?.31*sin(f*38+.35*sin(f*17)):0
   const y=own?own.low+(own.high-own.low)*f:hardwood?2.95+10.27*f:pine?(large?6.38:5.45)+(large?8.24:9.19)*f+whorl:fir?1.75+12.91*f:3.28+11.38*f
-  const from=spine(y+(r()-.5)*.65)
+  const from=spine(y+(r()-.5)*(pine?.36:.65))
   const spread=own?own.spread(f,r):pine?4.21-2.88*f**2:fir?3.64-3.02*f:spruce?2.71-2.14*f:birch?3.1-1.91*f*f:4.01-2.19*f*f
   const exposure=large&&pine?.89+.39*cos(a):1
   // Nothing at the very top is old enough to be long. One flat bough up there
   // sits on the tree like a hat.
   const crest=hardwood||dead?0:max(0,(f-.72)/.28)
   const radius=spread*exposure*(.58+.56*r())*(1-.5*crest)
-  const rise=own?own.rise(f,r):hardwood?(2.47+r()*2.4)*(1-.48*f):pine?-.23+f+.81*(r()-.5):fir?.07+.75*f+.63*(r()-.5):-.98+1.79*f+.6*(r()-.5)
-  const curve=(r()-.5)*radius*.49,bow=own?own.bow*(1-f*.6):hardwood?.42:(fir?-.27:-.49)*(1-f)
+  const rise=own?own.rise(f,r):hardwood?(2.47+r()*2.4)*(1-.48*f):pine?.04+.82*f+.57*(r()-.5):fir?.07+.75*f+.63*(r()-.5):-.98+1.79*f+.6*(r()-.5)
+  const curve=(r()-.5)*radius*.49,bow=own?own.bow*(1-f*.6):hardwood?.42:(pine?-.66:fir?-.27:-.49)*(1-f)
   const at=vase?t=>from.clone().addScaledVector(out,radius*t**1.75).addScaledVector(side,curve*t*t).addScaledVector(up,rise*(t-.18*t*t*t)):
    t=>from.clone().addScaledVector(out,radius*t).addScaledVector(side,curve*t*t).addScaledVector(up,rise*t+4*bow*t*(1-t))
-  const tilt=(r()-.5)*1.49,light=(.69+.54*r())*(.69+.47*f)*(dead?1.1:1)
+  const tilt=(r()-.5)*(pine?1.06:1.49),light=(.69+.54*r())*(.69+.47*f)*(dead?1.1:1)
   // The heart of this bough's own tuft of leaves.
   const clump=at(hardwood?.72:.6);clump.y-=hardwood?.35:.5
   const thick=(vase?.21:hardwood?.149:.096)*(1-.68*f)*(own?.fine??1)

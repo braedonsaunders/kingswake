@@ -10,6 +10,12 @@ The [Ontario Hydro Network waterbody layer](https://services.arcgis.com/wjcPoefz
 
 [Ontario bathymetry lines](https://data.ontario.ca/dataset/bathymetry-lines) provide 2,688 historic contours intersecting the lake. Their clipped samples and the natural shoreline constrain a triangulated depth field. Between 900 and 1,750 metres from the nearest contour, that field fades into a depth estimate based on distance from land. Shallow channels include an allowance for game vessels. The pilot uses a separate island clearance model to plan turns. Treat all depths and bearings as game information only. Never use the game for real navigation.
 
+## Highway 64 narrows
+
+The West Arm crossing uses the July 2020 West Nipissing bare-earth and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM), project `ON-SPL_ON_West_Nipissing_UTM17_2020-1m`. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
+Run `python3 tools/lidar.py` with NumPy and rasterio to rebuild `public/lake/narrows.bin`. It reads just the 1,400 m square centred at game coordinates (−31,029, 2,604) in NAD83 / UTM 17N, with 195.32 m as the channel surface. The original lake polygon, soundings, road grades and settlement clearings remain in use. Heights have 5 cm increments and 1 m spacing on the banks and bare outcrops, 4 m under woodland. The difference between the two grids supplies tree heights and an estimate of exposed rock. No building models are taken from the surface grid.
+
 ## Rebuilding the atlas
 
 The included binary runs offline. No external service is needed during play. To refresh it, use a Python environment with NumPy, SciPy, pyproj, rasterio and Shapely 2.1 or newer, and an empty cache folder.
