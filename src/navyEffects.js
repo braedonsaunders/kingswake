@@ -213,6 +213,28 @@ export function wreckField(scene,wave,shipAt,wash){
  }
 }
 
+// The same guns are visible from the beach and the deck. Share the
+// particles and the last event heard, so boarding never fires a gun twice.
+const battles=new WeakMap()
+export function lakeBattle(scene,g){
+ let fx=battles.get(scene)
+ if(!fx){
+  fx=battleEffects(scene,g,new Map())
+  battles.set(scene,fx)
+ }
+ return fx
+}
+export function fromShore(scene,g,eye,dt,camera){
+ let fx=battles.get(scene)
+ const f=g.w.fleet,near=o=>range(o,eye)<500
+ if(!fx?.busy&&!f.shots.some(near)&&!f.events.some(near)){
+  if(fx)fx.group.visible=false
+  return
+ }
+ fx??=lakeBattle(scene,g)
+ fx.group.visible=true
+ fx.update(dt,camera,eye,g.clock,[])
+}
 export function battleEffects(scene,g,marks){
  const group=new T.Group(),most=760,splinters=340,rags=150
  scene.add(group)
@@ -326,7 +348,7 @@ export function battleEffects(scene,g,marks){
   const dx=q?e.x-q.x:0,dz=q?e.z-q.z:0,across=q?dx*cos(yaw)+dz*sin(yaw):1,along=clamp(q?-dx*sin(yaw)+dz*cos(yaw):0,-h.L*.44,h.L*.44),side=across<0?-1:1
   const ox=side*cos(yaw),oz=side*sin(yaw),tint=q?liveries[q.fit?.paint]?.[1]:null
   const low=.25+h.H*(.15+.95*random()),y=kind==='chain'?h.H+4+random()*Math.max(3,h.L*.28):clamp(e.y??b?.y??low,.15,h.H+1.2)
-  const p=q&&kind!=='ram'?offset(q,side*h.B*(kind==='chain'?.1:.5),along):e,{x,z}=p,home=mark===marks.get(g.p?.ship?.id)
+  const p=q&&kind!=='ram'?offset(q,side*h.B*(kind==='chain'?.1:.5),along):e,{x,z}=p,home=mark&&mark===marks.get(g.p?.ship?.id)
   const weight=kind==='bolt'?.12:kind==='grape'?.4:kind==='chain'?.55:kind==='ram'||kind==='rock'?clamp(e.damage/35,.15,1.4):clamp((e.damage||20)/20,.6,1.7)
   shake=max(shake,(home?.3:.12)*weight*near**4)
   mark?.model.struck?.(side,weight)
@@ -605,7 +627,8 @@ export function battleEffects(scene,g,marks){
   if(k)chipsMesh.instanceColor.needsUpdate=true
   return {labels,shake}
  }
- return {update,group,dispose(){
+ return {update,group,marks,get busy(){return dust.length||chips.length||scraps.length||rushed>.01},dispose(){
+  battles.delete(scene)
   flying.dispose();cloth.material.dispose()
   for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}
   air.dispose();group.removeFromParent()
