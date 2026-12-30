@@ -14,8 +14,10 @@ const v=await voyage('daybreak',({world,p,w})=>{
  osric=D.npc.find(n=>n.role==='market')
 },{init:fakePad,network:SLOW&&{latency:60,downloadThroughput:2500000,uploadThroughput:2500000}})
 const {page,key,until,state,snap}=v,pad=thumbs(page,snap)
+// The plank moves with the berth. Jump clear of the ship on its outer side.
+const foot=dock.at.foot,beyond=foot+4
 const aim=async to=>{const q=(await state()).travel;await v.face(Math.atan2(to.x-q.x,q.z-to.z),-.12);await wait(220)}
-const walk=async (to,near=.34)=>v.walk(to.x,to.z,{near,t:3800})
+const walk=async (to,near=.34)=>v.walk(to.x,to.z,{near,t:9000})
 const report=async label=>{
  const s=await state(),q=s.travel,o=q&&D.local(q.x,q.z)
  console.log(label,s.mode,q&&[o.x,o.z,q.y].map(x=>x.toFixed(2)),s.prompt,await page.textContent('#quest'))
@@ -28,28 +30,29 @@ try{
  await aim(osric);await report('osric');await key('KeyE')
  await choose(1);await choose('x');await lock()
  assert.match(await page.textContent('#quest'),/waiting/)
- await walk(D.world(0,31.6))
+ await walk(D.world(0,foot))
  await aim(dock.deck)
- await key('KeyW',1200)
+ await page.keyboard.down('KeyW')
+ try{await until(s=>s.travel.gang,4500)}finally{await page.keyboard.up('KeyW')}
  const plank=await report('plank')
  assert.ok(plank.travel.gang&&!plank.travel.swim&&!plank.travel.aboard)
  assert.match(plank.prompt,/belongs to Osric/);assert.doesNotMatch(plank.prompt,/aboard|board Daybreak/)
  assert.ok(await page.locator('#quest').isHidden())
  await snap('plank');await key('KeyE');await key('KeyN')
- await walk(D.world(1,31.6));await walk(D.world(.1,35.5))
- await aim(D.world(7,35.5))
+ await walk(D.world(1,foot));await walk(D.world(.1,beyond))
+ await aim(D.world(7,beyond))
  await page.keyboard.down('KeyW');await wait(480);await key('Space',500);await page.keyboard.up('KeyW')
- await wait(520);await aim(D.world(7,35.5));const wet=await report('water')
+ await wait(520);await aim(D.world(7,beyond));const wet=await report('water')
  assert.ok(wet.travel.swim);assert.match(wet.prompt,/belongs to Osric/)
  await key('KeyE');await wait(400);await snap('water')
  assert.equal((await state()).mode,'play');assert.equal((await state()).player.first.s,0)
- await aim(D.world(0,35.5));await key('KeyW',290);await wait(200);await report('pier');await key('KeyE')
+ await aim(D.world(0,beyond));await key('KeyW',290);await wait(200);await report('pier');await key('KeyE')
  await until(s=>!s.travel.swim,2500);await wait(1100)
  await aim(osric);await report('back');await key('KeyE');await wait(480)
  assert.match(await page.locator('#dialog .talk').textContent({timeout:3000}),/Going twice/)
  await choose(0);await choose(1);await choose(0);await lock()
  assert.equal((await state()).player.first.s,1)
- await walk(D.world(0,35.6));await walk(D.world(0,31.6))
+ await walk(D.world(0,beyond));await walk(D.world(0,foot))
  // Approach the foot of the plank facing the deck. Stop at the prompt
  // instead of steering in a circle if one frame carries us past the mark.
  await aim(dock.deck);await page.keyboard.down('KeyW')
