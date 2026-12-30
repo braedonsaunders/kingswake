@@ -23,6 +23,7 @@ export function rejoin(world,p,a){
  const no=text=>world.msg(text,'',p.id)
  if(!o||o===p||p.hp<=0)return
  if(p.flight)return no('Wait until the balloon is down')
+ if(o.soar)return no(o.name+' is flying. Wait until they land')
  if(o.flight)return no(o.name+' is up in a balloon. Wait until they are down')
  if(p.ship.board||p.ship.hitAt&&now-p.ship.hitAt<20||p.travel&&roadThreat(world.w,p.travel))return no('Not in the middle of a fight')
  if((world.rejoined??=new Map()).get(p.id)>now)return no('You have only just arrived')

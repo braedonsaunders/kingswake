@@ -1560,7 +1560,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}
