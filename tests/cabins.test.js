@@ -11,7 +11,7 @@ import {deckhand,pace} from '../server/stations.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
 import {cabinOffer} from '../src/cabinUse.js'
-import {keepsake,safeAboard,stateStep,cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
+import {belowActivities,keepsake,safeAboard,stateStep,cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
 import {firstSpace,placementError} from '../shared/workshop.js'
 import {nearby} from '../shared/goods.js'
 
@@ -225,4 +225,35 @@ test('The crew can play, cook and sleep below while a friend keeps steering',()=
  assert.ok(!s.anchor&&s.speed>0&&!g.rest)
  delete p.resting
  assert.equal(deckhand(g,p).place,undefined)
+})
+
+test('Each berth, stove and card table has a prompt from the passage and every stern can be fished',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const ship=vessel(1,{id:'west',x:0,z:0,yaw:0},hull)
+  Object.assign(ship,{active:true,wheel:2,speed:2,anchor:false})
+  const g={p:{id:1,ship}},a=lowerDeck(hull),c=cabinOf(hull)
+  let stern=false
+  for(let x=-c.wide+.26;x<c.wide&&!stern;x+=.21){
+   const z=c.end-.91,q={x,z,y:c.floor+stateStep(c,c.fitted,z),yaw:Math.PI,pitch:-.105}
+   if(cabinOffer(g,q)?.text==='Fish from the stern'&&safeAboard(ship,q)===q)stern=true
+  }
+  assert.ok(stern,hull)
+  if(!a)continue
+  const missing=new Set(a.places.filter(t=>t.kind!=='stand').map(t=>t.place))
+  for(let z=a.fore;z<a.aft&&missing.size;z+=.23)for(let x=-a.lane+.015;x<a.lane;x+=.29){
+   if(!a.clear(x,z))continue
+   for(const yaw of [-Math.PI/2,Math.PI/2,0,Math.PI]){
+    const q={x,z,y:a.y,yaw}
+    for(const o of belowActivities(ship,q)){
+     if(!missing.has(o.place))continue
+     q.yaw=Math.atan2(o.x-x,z-o.z)
+     q.pitch=Math.atan2(o.y+o.h/2-a.y-1.67,o.d)
+     let place
+     cabinOffer({...g,report:(_,a)=>{place=a.place}},q)?.go()
+     if(place===o.place)missing.delete(place)
+    }
+   }
+  }
+  assert.equal(missing.size,0,hull+' '+[...missing])
+ }
 })
