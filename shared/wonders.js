@@ -271,7 +271,7 @@ for(const s of settleSites)planWonders(s)
 
 // Each line is the whole entry. Leave an unvisited line entirely blank.
 export const oddThings=new Map(`the-pickerel|tin|The sign gives the length of the other fish.
-after-you|wheels|Both drivers have taken the horses out.
+after-you|wheels|Both drivers are still giving way.
 the-doors|knock|One of the doors had been expecting me.
 miss-pells-school|school|The pupil took his hat off to the teacher.
 the-warm-rock|water|The stone kept the afternoon.
@@ -279,13 +279,13 @@ the-steeple|steeple|The front pews are under water.
 pike-museum|wood|The boot has its own place in the catalogue.
 the-tuned-hives|hives|Eleven hives. All in tune.
 the-gate|gate|There is a charge for going round.
-the-hermits|knock|All twelve live alone.
+the-hermits|knock|The two hermits share a clothesline.
 cedar-point-ledge|wind|The cedars lean out over the drop.
 the-dogs-ferry|water|The dog knows both landings.
 the-scarecrow-conference|cloth|There was a motion to adjourn.
 the-waiting-room|clock|There is a place to sit while one waits.
 the-lost-mile|wood|The mile has been put aside for its owner.
-the-porch|wood|The porch has a very good view.
+the-porch|wood|The kettle was already on.
 the-lone-apple-tree|leaves|One apple tree in all that wood.
 the-beaver-pond|water|The dam held.
 the-fireweed-burn|leaves|The wind ran down the cattails.
@@ -308,32 +308,32 @@ lost-milestone|wood|The stone has lost its road.
 sun-shelf|water|The last of the sun was on the shelf.
 spruce-mirror|leaves|The spruce went down as far as it went up.
 quiet-choir|cord|I stood at the back and listened.
-lone-apple-tree|leaves|The tree has a little clearing to itself.
-birch-cathedral|wind|White trunks all the way up the hill.
+lone-apple-tree|leaves|The mist came up level with the ferns.
+birch-cathedral|wind|The bench faces the first light.
 inland-light|fog|No ship has ever struck the tower.
 mary-bright|steam|The watch was kept in the woods.
 pine-ballroom|piano|They were one partner short.
 slow-echo|echo|Yesterday’s voice was quite clear.
-black-pool|falls|The pool was black under the white water.
+black-pool|water|A cedar dipped its tip in the pool.
 portage-constable|pipe|The constable had the traffic well in hand.
 six-oclock-cow|cow|The cow goes by water.
-lantern-lilies|water|Each leaf had its own light.
+lantern-lilies|water|One little light went round and round.
 bathtub-regatta|pipe|It takes longer to read the rules.
 heron-island|water|A heron lifted its feet out of the shallows.
 birch-tarn|wind|There were birches on both sides of the water.
 half-bridge|wood|I went to the end of the bridge.
 foghorn-point|fog|The point made itself known.
-ice-out-post|tin|The post remembers the height of the ice.
+ice-out-post|tin|A man takes bets on the spring.
 cinder-tarn|water|Dark stone under clear water.
 lone-apple|leaves|An apple tree, well away from any house.
-beaver-dusk|water|The first wake of the evening went upstream.
+beaver-dusk|water|A wake went upstream in the dusk.
 lending-raft|pages|The library has moved since the book went out.
 mr-amory|sleep|Mr. Amory was not available.
-tide-table|water|The table was laid for the lake.
+tide-table|water|Four tides a day. I saw one of them.
 singing-bar|wires|The wind brought a note out of the sand.
 reed-mirror|leaves|Only the tips of the reeds moved.
 nightglass|wind|The tower keeps its light out.
-ferrymen|water|The two keepers stood on either side.
+ferrymen|water|The keepers are taller than the trees.
 camp|wood|A little smoke above Round Bay.
 music|piano|The sound carried across the bay.
 haven|water|Nothing stirred at Black Rock.
@@ -356,8 +356,8 @@ grand|water|I passed the islands before dark.
 voices|echo|The rock spoke.
 crater|drip|The shaft is still shut.
 lots|wood|There are twenty-nine cottages.
-road.circus|circus|The man walked from one end of the air to the other.
-road.house|house|The house was making good time. The washing was out.
+road.circus|circus|Five wagons and a road for one man overhead.
+road.house|house|The washing was out on a moving house.
 road.band|band|The bass horn travels with a case to stand on.
 road.moose|moose|The road was in use.
 road.race|race|Daisy has the inside of the turn.

@@ -79,3 +79,11 @@ The travellers have no fixed map pin. Use `companyAt(id,w)` in `shared/wayfarers
 | moose | Highway 535 | The moose steps to the willow and the drivers follow their road again. |
 | race | East on 17, down 11 and 654, back by packet from Tarn | Daisy takes the lead. |
 | postman | Highway 534 | Point back the way he came. He turns and carries the letter that way until another traveller offers directions. |
+
+## Odd things seen
+
+Put one row in `oddThings` in `shared/wonders.js` for each wonder. Use `site-id|voice|One short line.` with the actual site ID, or `road.<id>` for a travelling company. Keep the line true for someone who passed by without stopping to talk. Give away nothing about how to solve the place.
+
+The server keeps the first meeting in the visitor’s private `oddDays` as an ID and lake time. Previous visits in older saves read “Earlier” until the next visit. Only a fixed place can leave a mark on the chart. Hearing a rumour leaves the line blank.
+
+Choose an existing voice from `src/wonders/voices.js` or add a roll there. A worker cuts the samples on approach. Two can play at once through the usual effects bus. The stereo position follows the speaker, and canopy between the speaker and the listener takes off the treble. Keep the level check in `tests/wonders.test.js` against the quieter town bell take.

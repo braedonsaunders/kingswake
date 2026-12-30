@@ -3,9 +3,10 @@ import {pay} from './goods.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
 import {calendar} from '../shared/season.js'
-import {markAt,reachMark,siteById} from '../shared/sites.js'
+import {markAt,reachMark,siteById,siteAt} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
-import {wonders,spin,wonderHeight} from '../shared/wonders.js'
+import {reserveAt} from '../shared/reserves.js'
+import {wonders,spin,wonderHeight,oddThings} from '../shared/wonders.js'
 
 const floats=wonders.filter(s=>s.drift)
 export function waterStop(q,w){
@@ -174,4 +175,29 @@ export function helpCompany(world,p,id){
   const v=q.travel
   if(v&&Math.hypot(v.x-o.x,v.z-o.z)<32)world.msg(o.answer,o.sound,q.id)
  }
+}
+
+// A day in the book belongs to the person who was there. It is neither
+// announced nor given to the rest of their party.
+const passing=new WeakMap()
+export function meetOddities(p,w,q,site){
+ if(p.flight||p.soar||q.cave||reserveAt(q.x,q.z))return false
+ const days=p.oddDays??=[],before=days.length
+ function remember(id){
+  if(!days.some(d=>d[0]===id))days.push([id,w.time])
+ }
+ // The ordinary ship lookout skips small sites. A sailor can still
+ // pass through the church window without tying up.
+ if(!p.travel&&!site?.drift)site=siteAt(q.x,q.z)||site
+ if(site&&!site.gone&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
+ let road=passing.get(w)
+ if(road?.time!==w.time){
+  road={time:w.time,all:companies.map(id=>companyAt(id,w))}
+  passing.set(w,road)
+ }
+ for(const o of road.all){
+  if(o.packet||Math.abs(q.y-o.y)>14||Math.hypot(o.x-q.x,o.z-q.z)>(o.id==='house'||o.id==='circus'?36:24))continue
+  if(!reserveAt(o.x,o.z))remember('road.'+o.id)
+ }
+ return days.length>before
 }
