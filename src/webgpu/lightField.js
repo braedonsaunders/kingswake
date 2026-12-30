@@ -148,10 +148,26 @@ export const shelter=Fn(([p])=>{
 
 export const cloudAt=uniform(new T.Vector4(0,0,0,1)).setGroup(renderGroup)
 export const cloudMap=uniformTexture(grainMap)
+export const cloudBand=uniform(new T.Vector4(.54,0,1,0)).setGroup(renderGroup)
+// Sunlight at the eye is already in the key light. Trees and shore take
+// just the difference from there, water takes the actual fraction.
+export const cloudSun=Fn(([p,range,strength])=>{
+ const uv=p.mul(vec2(.000164,.000215)).add(cloudAt.xy)
+ const clear=cloudBand.y,farther=smoothstep(50,390,range)
+ const sun=float(1).toVar()
+ If(clear.equal(0),()=>{
+  sun.subAssign(strength.mul(farther,smoothstep(.54,.69,cloudMap.sample(uv).r)))
+ }).Else(()=>{
+  const cloud=cloudMap.sample(uv).level(clear.mul(2)).r
+  const away=mix(farther,max(cloudBand.w,smoothstep(8,106,range)),clear)
+  const cover=smoothstep(cloudBand.x,cloudBand.x.add(mix(.15,.172,clear)),cloud)
+  sun.assign(mix(cloudBand.z.reciprocal(),strength.mul(cover).oneMinus(),away))
+ })
+ return sun
+})
 export const cloudShade=Fn(([xz])=>{
  const p=xz.sub(cameraPosition.xz)
- const cloud=cloudMap.sample(p.mul(vec2(.000164,.000215)).add(cloudAt.xy)).r
- return cloudAt.z.mul(smoothstep(50,390,p.length()),smoothstep(.54,.69,cloud)).oneMinus()
+ return cloudSun(p,p.length(),cloudAt.z).mul(cloudBand.z)
 })
 
 export const haze=Fn(([colour,at],{scene})=>{
