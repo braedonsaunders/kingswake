@@ -57,7 +57,7 @@ export function drawProp(kit,pr,boats){
   case 'footbridge':{
    if(!Array.isArray(pr.to))break
    const [x1,z1]=pr.to,by=pr._y??(max(ground(pr.x,pr.z),ground(x1,z1))+.15),w=pr.w||1.6
-   dock(b,[pr.x,pr.z],[x1,z1],w,by,ground,{posts:2.4,rail:1,seed:abs(seed)+3,worn:peeled})
+   dock(b,[pr.x,pr.z],[x1,z1],w,by,ground,{posts:2.4,rail:1,seed:abs(seed)+3,worn:peeled,skip:kit.site.id==='half-bridge'&&pr.id==='span'?40:-1})
    break
   }
   case 'fire':{

@@ -4178,18 +4178,102 @@ const stops=[
   ]
  },
  {
-  id:'stop-whirlpool-keg',size:'stop',kind:'River-drivers’ marker keg',on:'shore',
-  name:'Whirlpool Marker Keg',x:24510,z:11410,yaw:2.09,r:15,
-  text:'A tarred oak keg chained fast to a bleached pine root just above the boiling eddy where the South River meets the bay.',
-  props:[
-   {type:'barrels',x:0,z:0,a:.1},
-   {type:'stump',x:-2,z:-1,a:0},
-   {type:'raft',x:3,z:3,a:-.3},
-   {type:'flag',x:1,z:-2,a:0}
+  id: "stop-whirlpool-keg",
+  size: "stop",
+  kind: "River-drivers’ marker keg",
+  on: "shore",
+  name: "Whirlpool Marker Keg",
+  x: 24614,
+  z: 11508,
+  yaw: 2.36,
+  r: 15,
+  text: "A cedar log raft and a tarred oak keg chained to a bleached pine root sit right above the eddy where the South River meets the bay.",
+  sight: [
+   [
+    0,
+    22,
+    14
+   ],
+   [
+    0,
+    -18,
+    12
+   ]
   ],
-  paths:[[0,-4,0,6,1.3]],
-  finds:[
-   {id:'wager-clue-2',x:0,z:1,label:'Pull the waxed bung from the keg',text:'Inside the dry float sits a note wrapped in oiled canvas: "Too easy! Hauled the real pot two and three-quarter miles west-southwest inland from Whirlpool Point up the birch crest to the double-notched wager stump, flying my red driver’s sash on a pole. First man up takes the silver!" Two jugs of spruce beer and tallow remain.',give:{sprucebeer:2,cloth:1,grease:1}}
+  props: [
+   {
+    id: "raft",
+    type: "raft",
+    x: 0.6,
+    z: 2.2,
+    a: 1.35
+   },
+   {
+    id: "keg",
+    type: "barrels",
+    x: -1.8,
+    z: -0.4,
+    a: 0.1
+   },
+   {
+    id: "stump",
+    type: "stump",
+    x: -3.2,
+    z: -1.4,
+    a: 0
+   }
+  ],
+  paths: [
+   [
+    0,
+    -4,
+    0,
+    6,
+    1.2
+   ]
+  ],
+  doings: [
+   {
+    id: "pull-chain",
+    do: "turn",
+    x: -1.8,
+    z: 0.4,
+    y: 0.7,
+    shared: true,
+    label: "Haul the iron chain slack on the marker keg",
+    flag: "hauled-keg",
+    lines: [
+     "The rusted links rattle tight over the root; {all} river hands have tested this anchor before you.",
+     "The tarred barrel rocks once and settles heavy against the shore gravel."
+    ]
+   },
+   {
+    id: "toss-chip",
+    do: "throw",
+    x: 0.6,
+    z: 3,
+    label: "Toss a peeled cedar chip into the eddy",
+    needs: "hauled-keg",
+    shut: "Check the marker keg chain first before testing the current.",
+    lines: [
+     "The white chip wheels three full turns in the dark back-water before the river spits it out toward the lake.",
+     "Small bubbles rise where the cold river water dives under the warmer bay."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "wager-clue-2",
+    x: -1.8,
+    z: 0.5,
+    label: "Pull the waxed bung from the keg",
+    text: "Inside the dry float sits a note wrapped in oiled canvas: \"Too easy! Hauled the real pot two and three-quarter miles west-southwest inland from Whirlpool Point up the birch crest to the double-notched wager stump, flying my red driver’s sash on a pole. First man up takes the silver!\" Two jugs of spruce beer and tallow remain.",
+    give: {
+     sprucebeer: 2,
+     cloth: 1,
+     grease: 1
+    }
+   }
   ]
  },
  {
@@ -4208,17 +4292,162 @@ const stops=[
   ]
  },
  {
-  id:'stop-easel-rocks',size:'stop',kind:'Painter’s shore rocks',on:'shore',
-  name:'Vermilion Sketch Rocks',x:18625,z:5815,yaw:1.31,r:15,
-  text:'Flat red-granite ledges dotted with dried teardrops of cobalt blue and ochre where Julian Vance pitched his first easel before the crows found him.',
-  props:[
-   {type:'stones',x:0,z:0,a:.2},
-   {type:'bench',x:-2,z:1,a:.3},
-   {type:'crates',x:2,z:-1,a:-.1}
+  id: "stop-easel-rocks",
+  size: "stop",
+  kind: "Painter’s shore rocks",
+  on: "shore",
+  name: "Vermilion Sketch Rocks",
+  x: 18687,
+  z: 5931,
+  yaw: 2.62,
+  r: 15,
+  text: "A painter’s oak easel stands braced on flat shore granite looking straight across the bay, its canvas still wet with cobalt water.",
+  sight: [
+   [
+    0,
+    22,
+    14
+   ],
+   [
+    0,
+    -18,
+    12
+   ]
   ],
-  paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'painter-clue-1',x:0,z:1,label:'Lift the weighted sketchbook page',text:'A torn page reads: "Curse that one-eyed crow! Watched him fly seven and a half miles northeast across the open water toward the driftwood stack and red canoe on the western shore of Great Manitou Island with my silver palette knife!" Ink and linseed oil remain.',give:{ink:1,oil:1}}
+  props: [
+   {
+    id: "easel",
+    type: "easel",
+    x: 0,
+    z: 0.6,
+    a: -0.45
+   },
+   {
+    id: "stones",
+    type: "stones",
+    x: -2.6,
+    z: -0.6,
+    a: 0.4
+   },
+   {
+    id: "bench",
+    type: "bench",
+    x: 2.6,
+    z: -0.4,
+    a: -0.3
+   }
+  ],
+  paths: [
+   [
+    0,
+    -4,
+    0,
+    6,
+    1.1
+   ]
+  ],
+  doings: [
+   {
+    id: "sit-sketch",
+    do: "sit",
+    x: 2.6,
+    z: -0.4,
+    a: 0.3,
+    y: 0.48,
+    label: "Sit on the sketch bench and watch the bay",
+    flag: "sat-easel-rocks",
+    lines: [
+     "Red rock, bright water, and long spruce shadows line up cleanly across the eastern horizon.",
+     "A faint smudge of cobalt blue still clings to the corner of the cedar plank."
+    ]
+   },
+   {
+    id: "wave-boats",
+    do: "wave",
+    x: 0,
+    z: 1.2,
+    label: "Wave to a skiff crossing the bay",
+    needs: "sat-easel-rocks",
+    shut: "Sit on the painter’s bench first so you see the exact line of the islands.",
+    lines: [
+     "Far out past the shoal, an oar lifts briefly in answer before dipping back into the glare.",
+     "Percy holds up his thumb to measure the skiff against the horizon line."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "painter-clue-1",
+    x: 0,
+    z: 1,
+    label: "Lift the weighted sketchbook page",
+    text: "A torn page reads: \"Curse that one-eyed crow! Watched him fly seven and a half miles northeast across the open water toward the driftwood stack and red canoe on the western shore of Great Manitou Island with my silver palette knife!\" Ink and linseed oil remain.",
+    give: {
+     ink: 1,
+     oil: 1
+    }
+   }
+  ],
+  people: [
+   {
+    id: "blenkhorn",
+    name: "Percy Blenkhorn",
+    sex: "m",
+    age: 52,
+    craft: "landscape painter",
+    looks: "smock spotted with ochre, charcoal tucked behind one ear, squinting at clouds",
+    temper: "rambling",
+    day: [
+     [
+      6,
+      "stones",
+      "mixes pigment"
+     ],
+     [
+      11,
+      "easel",
+      "sketches bay"
+     ],
+     [
+      16,
+      "easel",
+      "cleans brushes"
+     ],
+     [
+      19,
+      "bench",
+      "watches sunset"
+     ]
+    ],
+    lines: {
+     hello: [
+      "Hold still a second! That grey cloud above the far point has the exact violet edge I tried to mix in Kingston in eighty-six, except the druggist sold me Prussian blue instead of cobalt and the whole canal came out looking like boiled cabbage, which reminds me, have you seen a silver knife?",
+      "Warm granite reflects right up under the spruce boughs after two o’clock."
+     ],
+     again: [
+      "Oh, back on the ledges! I was just telling myself the water goes pewter right before a breeze, same as Lake Ontario when my aunt dropped her parasol off the pier at Cobourg, though hers had green fringe.",
+      "Do sit on the bench if you like; you improve the foreground."
+     ],
+     evening: [
+      "Ten minutes before dark the whole eastern shore turns copper, and my brushes are never clean in time."
+     ],
+     rain: [
+      "Rain washes the dust off the granite and brings the pink veins straight up. Best weather for watercolours if your paper stays under your hat."
+     ],
+     winter: [
+      "Winter shadows on snow are pure ultramarine, never grey. Took me three winters and frostbitten thumbs to learn that."
+     ],
+     known: [
+      "Nice wave to that boatman. Gave the bay a bit of scale."
+     ],
+     trouble: [
+      "Steady on! One jolt and my linseed bottle goes straight into the cracks."
+     ],
+     about: [
+      "Everybody paints the big cliffs, and they miss how clean a single flat red rock looks when the lake lies still."
+     ]
+    }
+   }
   ]
  },
  {
@@ -4278,17 +4507,97 @@ const stops=[
   ]
  },
  {
-  id:'stop-smoked-bell',size:'stop',kind:'Reef fog-bell post',on:'island',
-  name:'The Fog-Bell Rock',x:8238,z:2810,yaw:0.79,r:15,
-  text:'A low granite reef off Frank’s Bay topped by a soot-blackened signal post, an iron fire-basket, and stacked pitchwood faggots kept for lost night skiffs.',
-  props:[
-   {type:'lantern',x:0,z:0,a:0},
-   {type:'fire',x:2,z:1,a:0},
-   {type:'woodpile',x:-3,z:1,a:.2}
+  id: "stop-smoked-bell",
+  size: "stop",
+  kind: "Reef fog-bell post",
+  on: "island",
+  name: "The Fog-Bell Rock",
+  x: 8240,
+  z: 2602,
+  yaw: 1.83,
+  r: 15,
+  text: "A soot-blackened fog-bell post and reef lantern stand bare on the granite point right above the chop off Frank’s Bay.",
+  sight: [
+   [
+    0,
+    20,
+    8
+   ],
+   [
+    0,
+    -18,
+    8
+   ]
   ],
-  paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'fog-oil',x:-1,z:1,label:'Open the waterproof lamp chest',text:'Kept dry beneath a cedar shingle lid are two tins of clean lamp oil and two bags of dry signal charcoal.',give:{oil:2,charcoal:2}}
+  props: [
+   {
+    id: "bell",
+    type: "sign",
+    custom: "reef-bell",
+    x: 0,
+    z: 0,
+    a: 0
+   },
+   {
+    id: "stones",
+    type: "stones",
+    x: -2.2,
+    z: -0.4,
+    a: 0.3
+   }
+  ],
+  paths: [
+   [
+    0,
+    -4,
+    0,
+    6,
+    0.8
+   ]
+  ],
+  doings: [
+   {
+    id: "ring-reef",
+    do: "ring",
+    x: 0,
+    z: 1.3,
+    y: 1.1,
+    shared: true,
+    label: "Strike the fog-warning iron on the post",
+    flag: "rang-fog-rock",
+    lines: [
+     "A clear iron toll carries out across the chop off Frank’s Bay. Sounded {all} times by passing skiffs.",
+     "The ringing fades into the lap of water along the wet granite ledges."
+    ],
+    night: "The iron bell answers the dark water cleanly while the lantern throws a gold path west."
+   },
+   {
+    id: "trim-wick",
+    do: "light",
+    x: 0.6,
+    z: 1.1,
+    y: 1.2,
+    label: "Trim the reef lantern wick and top the oil",
+    needs: "rang-fog-rock",
+    shut: "Sound the warning iron first before tending the reef lamp.",
+    lines: [
+     "The fresh brass flame catches steady behind clean glass, throwing warm light onto the wet reef stone.",
+     "You latch the lantern door against the spray off Frank’s Bay."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "fog-oil",
+    x: -1.6,
+    z: 0.6,
+    label: "Open the waterproof lamp chest",
+    text: "Kept dry beneath a cedar shingle lid are two tins of clean lamp oil and two bags of dry signal charcoal.",
+    give: {
+     oil: 2,
+     charcoal: 2
+    }
+   }
   ]
  },
  {
@@ -4376,17 +4685,163 @@ const stops=[
   ]
  },
  {
-  id:'stop-fish-weigh-beam',size:'stop',kind:'Lakeshore weigh-beam',on:'shore',
-  name:'Sturgeon Weigh-Beam',x:11100,z:4880,yaw:5.5,r:15,
-  text:'A stout cedar balance beam rigged with notched iron counterweight stones where lake buyers weigh hundred-pound sturgeon straight off the pointer-boats.',
-  props:[
-   {type:'fishrack',x:0,z:0,a:0},
-   {type:'barrels',x:3,z:1,a:.2},
-   {type:'stones',x:-3,z:1,a:-.3}
+  id: "stop-fish-weigh-beam",
+  size: "stop",
+  kind: "Lakeshore weigh-beam",
+  on: "shore",
+  name: "Sturgeon Weigh-Beam",
+  x: 11102,
+  z: 4720,
+  yaw: 1.83,
+  r: 15,
+  text: "A forked cedar fish-rack and notched stone counterweights stand right above the water where lake buyers weigh sturgeon off the pointer-boats.",
+  sight: [
+   [
+    0,
+    22,
+    14
+   ],
+   [
+    0,
+    -16,
+    12
+   ]
   ],
-  paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'weigh-catch',x:0,z:1,label:'Check the cold ice-barrel',text:'Packed in damp cedar shavings inside the side barrel lie three firm lake fish and a strip of alder-smoked sturgeon.',give:{fish:3,spitfish:1}}
+  props: [
+   {
+    id: "rack",
+    type: "fishrack",
+    x: 0,
+    z: 0.2,
+    a: 0.1
+   },
+   {
+    id: "barrels",
+    type: "barrels",
+    x: 2.8,
+    z: 0.8,
+    a: 0.2
+   },
+   {
+    id: "stones",
+    type: "stones",
+    x: -2.8,
+    z: 0.6,
+    a: -0.3
+   }
+  ],
+  paths: [
+   [
+    0,
+    -4,
+    0,
+    6,
+    1.1
+   ]
+  ],
+  doings: [
+   {
+    id: "weigh-stone",
+    do: "measure",
+    x: 0,
+    z: 1.1,
+    y: 1,
+    shared: true,
+    label: "Hang the forty-pound counterweight stone on the rack",
+    flag: "weighed-beam",
+    lines: [
+     "The cedar cross-pole bows an inch and holds true. Checked by {all} buyers along the south shore.",
+     "Drying herring turn slowly in the breeze off the water."
+    ]
+   },
+   {
+    id: "chalk-tally",
+    do: "vote",
+    x: 2.8,
+    z: 0.8,
+    y: 0.8,
+    label: "Chalk a catch weight on the ice-barrel rim",
+    needs: "weighed-beam",
+    shut: "Test the balance beam with the counterweight first before marking the barrel.",
+    lines: [
+     "You chalk an honest tally beside six bold claims that grow ten pounds heavier every July.",
+     "Rupert squints at your figures and nods once."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "weigh-catch",
+    x: 2.8,
+    z: 1.2,
+    label: "Check the cold ice-barrel",
+    text: "Packed in damp cedar shavings inside the side barrel lie three firm lake fish and a strip of alder-smoked sturgeon.",
+    give: {
+     fish: 3,
+     spitfish: 1
+    }
+   }
+  ],
+  people: [
+   {
+    id: "gendron",
+    name: "Rupert Gendron",
+    sex: "m",
+    age: 69,
+    craft: "retired river-driver",
+    looks: "calico shirt, brass watch chain, bright darting eyes",
+    temper: "rambling",
+    day: [
+     [
+      6,
+      "rack",
+      "checks hooks"
+     ],
+     [
+      11,
+      "stones",
+      "watches water"
+     ],
+     [
+      16,
+      "barrels",
+      "packs ice"
+     ],
+     [
+      19,
+      "stones",
+      "packs pipe"
+     ]
+    ],
+    lines: {
+     hello: [
+      "Mind the stone weights there! In eighty-seven we hauled a hundred-and-twelve-pound sturgeon onto this very cedar pole, though the boat belonged to my brother-in-law who later bought a cheese factory near Verner and lost his hat in the vat, which reminds me, are the boats out past the point?",
+      "Good dry cedar holds twice what green pine will."
+     ],
+     again: [
+      "Back down at the weigh-rack! I was just telling a mink about the spring of ninety-one when the ice went out overnight and we lived on smoked whitefish for four days, or maybe it was five.",
+      "Give the cross-pole a pull if you want to see it balanced."
+     ],
+     evening: [
+      "Lake goes glassy right at six. You can hear an oarlock half a mile off the point."
+     ],
+     rain: [
+      "Rain never bothered a lake buyer. You were wet to the elbows by seven in the morning anyway."
+     ],
+     winter: [
+      "Ice locks the shoal tight in January. Good spearing out past the drop-off if you carry a spud."
+     ],
+     known: [
+      "Saw you chalking the ice-barrel. Honest weight too, for once."
+     ],
+     trouble: [
+      "Steady now. Put that away before you slip on wet fish scales."
+     ],
+     about: [
+      "Everybody talks about steam tugs, only a pointer-boat still brings the cleanest sturgeon right up to the gravel."
+     ]
+    }
+   }
   ]
  },
  {
@@ -4460,17 +4915,158 @@ const stops=[
   ]
  },
  {
-  id:'stop-charcoal-stack',size:'stop',kind:'Hardwood charcoal pit',on:'bush',
-  name:'Smouldering Charcoal Pit',x:15640,z:11615,yaw:-1.73,r:15,
-  text:'A turf-capped hardwood charcoal burner’s mound still breathing thin blue wisps of sweet maple smoke for the smithies down by the bay.',
-  props:[
-   {type:'fire',x:0,z:0,a:0},
-   {type:'woodpile',x:-3,z:2,a:.2},
-   {type:'barrels',x:3,z:-1,a:-.1}
+  id: "stop-charcoal-stack",
+  size: "stop",
+  kind: "Hardwood charcoal pit",
+  on: "bush",
+  name: "Smouldering Charcoal Pit",
+  x: 15640,
+  z: 11615,
+  yaw: -1.73,
+  r: 15,
+  text: "A turf-capped hardwood charcoal mound breathes thin blue wisps of sweet maple smoke into the clearing.",
+  sight: [
+   [
+    0,
+    22,
+    14
+   ]
   ],
-  paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'charcoal-sacks',x:3,z:0,label:'Take cooled charcoal sacks',text:'Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.',give:{charcoal:4,wood:2}}
+  props: [
+   {
+    id: "mound",
+    type: "fire",
+    x: 0,
+    z: 0,
+    a: 0,
+    scale: 1.3
+   },
+   {
+    id: "wood",
+    type: "woodpile",
+    x: -3,
+    z: -0.8,
+    a: 0.25
+   },
+   {
+    id: "barrels",
+    type: "barrels",
+    x: 3,
+    z: -0.8,
+    a: -0.15
+   }
+  ],
+  paths: [
+   [
+    0,
+    -2,
+    0,
+    10,
+    1.2
+   ]
+  ],
+  doings: [
+   {
+    id: "hear-coal",
+    do: "listen",
+    x: 0,
+    z: 1.2,
+    y: 0.6,
+    label: "Listen for maple snapping under the turf cap",
+    flag: "heard-charcoal",
+    lines: [
+     "A soft steady tick-tick rises through the warm sod. Slow, even heat without a single open flame.",
+     "Sweet blue maple smoke curls past your sleeve and smells like an autumn bakehouse."
+    ]
+   },
+   {
+    id: "turn-plug",
+    do: "turn",
+    x: -2.2,
+    z: 1.6,
+    y: 0.6,
+    label: "Ease the lower wooden draft plug a finger-width",
+    needs: "heard-charcoal",
+    shut: "Listen to the mound first; Ephraim never touches a vent blind.",
+    lines: [
+     "The thin blue plume steadies straight up through the birch. Ephraim lets out a long breath.",
+     "Warm ash settles inside the vent with a dry hiss."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "charcoal-sacks",
+    x: 3,
+    z: 0,
+    label: "Take cooled charcoal sacks",
+    text: "Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.",
+    give: {
+     charcoal: 4,
+     wood: 2
+    }
+   }
+  ],
+  people: [
+   {
+    id: "keddy",
+    name: "Ephraim Keddy",
+    sex: "m",
+    age: 58,
+    craft: "charcoal burner",
+    looks: "soot-streaked cheekbones, scorched wool vest, anxious eyes on the smoke",
+    temper: "worried",
+    day: [
+     [
+      6,
+      "mound",
+      "checks vents"
+     ],
+     [
+      11,
+      "wood",
+      "stacks maple"
+     ],
+     [
+      16,
+      "mound",
+      "pats turf"
+     ],
+     [
+      19,
+      "barrels",
+      "tests sacks"
+     ]
+    ],
+    lines: {
+     hello: [
+      "Watch your step near the skirt! One hole in the sod lets in a gust of west air, and six cords of good hard maple turn to white ash before supper.",
+      "Blue smoke means sweet coal. Yellow smoke means trouble. Right now it looks a hair too pale to me."
+     ],
+     again: [
+      "Oh, thank heavens, only a traveller. I thought the wind had shifted round south and opened the lower draft.",
+      "Four days into a seven-day burn and I have not slept two straight hours since Monday."
+     ],
+     evening: [
+      "Night air cools the crust and makes cracks show up by firelight. Hardest watch of all."
+     ],
+     rain: [
+      "A gentle drizzle helps seal the turf, though a cloudburst washes my clay patches right off."
+     ],
+     winter: [
+      "Winter burns run cleaner in still frost, only my feet freeze waiting on the vents."
+     ],
+     known: [
+      "You have a gentle hand with that draft plug. Smoke went straight back to clean blue."
+     ],
+     trouble: [
+      "Keep that back from the mound! Last thing I need is a kicked clod."
+     ],
+     about: [
+      "Blacksmiths in Callander complain if one billet comes out half-charred, yet none of them will sit up four nights watching sod."
+     ]
+    }
+   }
   ]
  },
  {
@@ -4631,17 +5227,108 @@ const stops=[
   ]
  },
  {
-  id:'stop-cedar-salt-lick',size:'stop',kind:'Roadside ox salt-lick',on:'road',
-  name:'Cedar Salt-Lick Box',x:14750,z:5240,yaw:0,r:15,
-  text:'A shingled cedar salt-lick box nailed between two road-edge birches for passing oxen and deer, licked smooth as polished marble over twenty summers.',
-  props:[
-   {type:'trough',x:0,z:0,a:0},
-   {type:'hitch',x:3,z:1,a:0},
-   {type:'stones',x:-3,z:1,a:.3}
+  id: "stop-cedar-salt-lick",
+  size: "stop",
+  kind: "Roadside ox salt-lick",
+  on: "road",
+  name: "Cedar Salt-Lick Box",
+  x: 14750,
+  z: 5256,
+  yaw: 0,
+  r: 15,
+  text: "A shingled cedar salt-box sits licked smooth as marble between two birches, guarded by a bold white goat.",
+  sight: [
+   [
+    0,
+    20,
+    12
+   ]
   ],
-  paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'lick-bundle',x:2,z:1,label:'Check the teamster’s hitch-bag',text:'Hanging from the hitch-post peg is a dry canvas nosebag holding salted game meat, a folded deer hide, and a soothing poultice.',give:{meat:1,hide:1,poultice:1}}
+  props: [
+   {
+    id: "box",
+    type: "trough",
+    x: 0,
+    z: 0,
+    a: 0.15
+   },
+   {
+    id: "hitch",
+    type: "hitch",
+    x: -2.8,
+    z: -0.8,
+    a: 0.15
+   },
+   {
+    id: "stones",
+    type: "stones",
+    x: 2.8,
+    z: -0.8,
+    a: 0.3
+   }
+  ],
+  beasts: [
+   {
+    kind: "goat",
+    x: 2.4,
+    z: 0.9,
+    a: -1.1,
+    r: 0.7,
+    n: 1,
+    coat: "cream",
+    size: 1.2
+   }
+  ],
+  paths: [
+   [
+    0,
+    -1,
+    0,
+    12,
+    0.8
+   ]
+  ],
+  doings: [
+   {
+    id: "scatter-salt",
+    do: "feed",
+    x: 0,
+    z: 0.9,
+    y: 0.6,
+    label: "Brush loose salt into the cedar trough",
+    flag: "fed-salt-lick",
+    lines: [
+     "The white goat trots straight over, sniffs your knuckles, and licks the corner dry in three swipes.",
+     "Coarse grey salt crystals crunch under the goat’s chin while birch leaves rustle overhead."
+    ]
+   },
+   {
+    id: "listen-birch",
+    do: "listen",
+    x: -2.5,
+    z: 1.2,
+    label: "Stand still and listen to the birch edge",
+    needs: "fed-salt-lick",
+    shut: "Refresh the salt trough first before waiting for the bush to settle.",
+    lines: [
+     "Soft hooves pause just behind the second alder screen, waiting for you to walk on.",
+     "Only wind in the white bark and the goat contentedly chewing a wild aster."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "lick-bundle",
+    x: -2.4,
+    z: -0.4,
+    label: "Check the teamster’s hitch-bag",
+    text: "Hanging from the hitch-post peg is a dry canvas nosebag holding salted game meat, a folded deer hide, and a soothing poultice.",
+    give: {
+     meat: 1,
+     hide: 1,
+     poultice: 1
+    }
+   }
   ]
  },
  {

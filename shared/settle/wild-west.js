@@ -234,7 +234,22 @@ export default [
      ]
     }}
   ],
-  jobs:[]
+  jobs:[
+   {id:'after-you.walter-letter',giver:'walter',title:'Three Paces Across the Planks',kind:'delivery',
+    offer:'Since you have already crossed the sixth plank, would you carry a formal letter to Mr. Morissette at the south end? I am offering to back my team two inches if he rolls up his parlour rug, and I will not shout it across a public creek.',
+    ask:'Carry Walter Finch’s letter across the bridge to Eugène Morissette',
+    steps:[
+     {do:'carry',parcel:'Walter Finch’s sealed bridge letter',to:'after-you.eugene',
+      text:'Eugène puts on his spectacles, reads every word twice, and scribbles a reply on the back. “Tell Walter Finch I will fold one corner of the rug if he chocks his wheel and brings the kettle halfway.”',
+      log:'Carried Walter Finch’s formal letter across the planks to Eugène Morissette.'},
+     {do:'ask',who:'after-you.walter',
+      text:'Walter breaks the wax, studies the reply, and gives a single satisfied nod. “Two inches and a tea kettle on the sixth plank. That is how civilised men settle a road.”',
+      log:'Brought Eugène Morissette’s reply back to Walter Finch.'}
+    ],
+    reward:{gold:8,bannock:1},
+    after:'A cedar wheel-chock sits behind Walter’s hub and a shared tea kettle rests squarely on the sixth plank. Neither wagon has moved an inch, of course.',
+    changes:{prop:'after-you-kettle'}}
+  ]
  },
 
  {id:'the-doors',size:'stop',kind:'Meadow of doors',on:'bush',
@@ -471,7 +486,22 @@ export default [
      ]
     }}
   ],
-  jobs:[]
+  jobs:[
+   {id:'miss-pells-school.anselme-letter',giver:'anselme',title:'A Letter Without a Q',kind:'delivery',
+    offer:'I wrote my first whole letter by myself this morning, straight to my cousin Émile Turcotte down at the tuned beehives. Not a single Q in the whole sheet, though Miss Pell is watching. Would you carry it south and bring back his word?',
+    ask:'Carry Anselme Roy’s letter south to Émile Turcotte at the Tuned Hives',
+    steps:[
+     {do:'carry',parcel:'Anselme Roy’s first handwritten letter',to:'the-tuned-hives.emile',
+      text:'Émile holds the page up to the sunlight and beams. “Every stroke straight as a cedar rail! Tell Anselme his basswood honey is waiting, and I drew him one big friendly Q on the back so it stops scaring him.”',
+      log:'Delivered Anselme Roy’s handwritten letter to his cousin Émile Turcotte.'},
+     {do:'ask',who:'miss-pells-school.anselme',
+      text:'Anselme turns the card over, laughs out loud, and fetches a piece of chalk. “Look at the tail on that Q. I am putting one on a slate right on the porch so Miss Pell sees it when she comes out.”',
+      log:'Returned Émile Turcotte’s card to Anselme Roy at Miss Pell’s School.'}
+    ],
+    reward:{gold:14,sugar:2},
+    after:'A framed practice slate hangs on the schoolhouse porch with one proud, slightly crooked chalk Q right in the middle.',
+    changes:{prop:'school-q-slate'}}
+  ]
  },
 
  {id:'the-warm-rock',size:'stop',kind:'Granite islet',on:'island',
@@ -987,7 +1017,22 @@ export default [
      ]
     }}
   ],
-  jobs:[]
+  jobs:[
+   {id:'the-hermits.owen-letter',giver:'owen',title:'Thirty Paces, Strictly By Post',kind:'delivery',
+    offer:'I do not speak to Rémi Rochon, as you can see by the way our chimneys face, so I cannot thank him for pinning my good wool socks back on the line. Slip this note across to his porch and tell him the third wooden peg is cracked.',
+    ask:'Carry Owen Kavanagh’s note thirty paces to Rémi Rochon',
+    steps:[
+     {do:'carry',parcel:'Owen Kavanagh’s stiffly folded note',to:'the-hermits.remi',
+      text:'Rémi reads the note without lifting his eyes from the spruce and folds a crisp answer in return. “Tell Owen Kavanagh the peg was cracked in eighty-eight, and I am hanging a red flannel shirt and a brass bell in the middle so nobody miscounts sides.”',
+      log:'Delivered Owen Kavanagh’s note across the clearing to Rémi Rochon.'},
+     {do:'ask',who:'the-hermits.owen',
+      text:'Owen reads Rémi’s slip, grunts once, and tucks it into his waistcoat. “A brass bell on the line. Sensible enough, for a neighbour I do not have.”',
+      log:'Brought Rémi Rochon’s reply back to Owen Kavanagh.'}
+    ],
+    reward:{gold:8,oatcakes:1},
+    after:'A bright red flannel shirt and a tiny brass bell now hang squarely at the midpoint of the shared clothesline.',
+    changes:{prop:'hermits-shirt-bell'}}
+  ]
  },
 
  {id:'cedar-point-ledge',size:'stop',kind:'Cedar point',on:'shore',

@@ -3,6 +3,9 @@
 // same, and the clock alone decides them, so the server and every player agree
 // on where a person stands without a word being sent about it.
 import {streetRandom as seeded} from './streets.js'
+import {weatherAt} from './skies.js'
+import {calendar} from './season.js'
+import {spot} from './questPeople.js'
 const {hypot,sin,cos,atan2,abs,min,max,floor,ceil,round,PI}=Math
 const cell=.75,slot=43,errands=12
 // What is worth doing after dark, and what is only worth doing then.
@@ -112,6 +115,67 @@ function reasons(d,map){
  }
  return {list,mid}
 }
+// The doorway, the middle of the bar and the places reserved for a story
+// must stay clear. Spread the first few out, then fill the gaps on busy days.
+function standingRoom(d,map,inn){
+ const {bar,table,fireSeats}=inn.room,s=sin(bar.a),c=cos(bar.a),places=[],floor=[]
+ const keep=[...fireSeats,[bar.x+1.36*s,bar.z+1.36*c]]
+ // Fen stands on the floor at West Reach and the censor at Cairn's bar.
+ const by=d.port.id==='west'?'floor':d.port.id==='cairn'?'bar':null
+ if(by){
+  const p=spot(d,by)
+  if(p){const q=d.local(p.x,p.z);keep.push([q.x-inn.x,q.z-inn.z])}
+ }
+ for(let u=-inn.w/2+.6;u<inn.w/2-.5;u+=.4)for(let v=-inn.d/2+.6;v<inn.d/2-.5;v+=.4){
+  const x=inn.x+u,z=inn.z+v,across=(u-bar.x)*c-(v-bar.z)*s,front=(u-bar.x)*s+(v-bar.z)*c
+  if(abs(u)<.86&&v>-.2||abs(u-table.x)<table.w/2+.28&&abs(v-table.z)<1.43)continue
+  if(abs(across)<bar.w/2+.32&&front<.88||keep.some(([a,b])=>hypot(u-a,v-b)<.82))continue
+  const near=map.near(x,z,1)
+  if(!near||near.n>.6)continue
+  if([[.35,0],[-.35,0],[0,.35],[0,-.35]].some(([a,b])=>{const p=d.world(x+a,z+b);return d.blocked(p.x,p.z)}))continue
+  floor.push({x,z,bar:front<1.6&&abs(across)<bar.w/2,gap:1.6})
+ }
+ const door={x:inn.x,z:inn.z+inn.d/2+1}
+ while(places.length<10&&floor.length){
+  floor.sort((a,b)=>b.gap-a.gap||b.bar-a.bar)
+  const p=floor.shift()
+  if(p.gap<.79)break
+  if(!way(map,door,p))continue
+  places.push(p)
+  for(const q of floor)q.gap=min(q.gap,hypot(p.x-q.x,p.z-q.z))
+ }
+ return places
+}
+
+// Only daytime errands draw from this list. Families, the night watch,
+// shopkeepers and named appointments keep their own timetables.
+function company(d,who,places,evening,yearStart){
+ const {landX,landZ}=d.port,storm=weatherAt(evening*2400+1330,landX,landZ).storm
+ // A weekly market staggered by port and a feast every three lake months.
+ const {month,day}=calendar({time:evening*2400+1330,yearStart})
+ const busy=(evening+d.seed)%7===0||day===1&&month%3===0
+ const rnd=seeded((d.seed^Math.imul(evening+1,0x9e3779b1))>>>0)
+ const count=min(places.length,busy?10:7+floor(rnd()*2))-(storm>.65?3:0)
+ const list=who.filter(w=>w.home&&w.kind!=='guard').map(w=>{
+  const regular=seeded((d.seed^Math.imul(w.index+1,0x85ebca6b))>>>0)()<.24
+  return {w,rank:regular?-1:rnd()}
+ }).sort((a,b)=>a.rank-b.rank).slice(0,max(0,count))
+ const visits=new Map(),free=places.slice(0,list.length)
+ for(let i=0;i<list.length;i+=2){
+  const p=free.shift(),gap=q=>hypot(p.x-q.x,p.z-q.z)
+  free.sort((a,b)=>gap(a)-gap(b))
+  const q=free.shift(),turn=evening*10+i
+  function invite(j,here,there){
+   const a=atan2(here.x-there.x,here.z-there.z)
+   const pair=q&&{turn,mate:list[j^1].w.k,first:j===i}
+   visits.set(list[j].w.k,{p:here,a,pair,start:1280+(j+rnd())*98/list.length,stay:j===list.length-1?200:80+rnd()*120})
+  }
+  invite(i,p,q||places[0])
+  if(q)invite(i+1,q,p)
+ }
+ return visits
+}
+
 export function rounds(d){
  let r=known.get(d);if(r)return r
  const map=ground(d),{list,mid}=reasons(d,map),who=[],plans=new Map()
@@ -179,9 +243,27 @@ export function rounds(d){
    const f=(run-at[i-1])/max(.001,at[i]-at[i-1]),[ax,az]=points[i-1],[bx,bz]=points[i]
    return {x:ax+(bx-ax)*f,z:az+(bz-az)*f,a:atan2(ax-bx,az-bz),nx:(bx-ax)/max(.001,at[i]-at[i-1]),nz:(bz-az)/max(.001,at[i]-at[i-1]),walk:min(1,.25+s),act:'',errand:l.to,left:slot-s,n}
  }
- const doors=ok.filter(p=>p.act==='knock')
+ const inn=d.lots.find(l=>l.room),doors=ok.filter(p=>p.act==='knock')
+ let places,visits,night,year
+ // A straight last step from the street to a spot by the front wall
+ // can cut through the jamb. Turn only after clearing the doorway.
+ const inside=inn&&{x:inn.x,z:inn.z+inn.d/2-1.35}
+ function viaDoor(a,b){
+  const first=way(map,a,inside),last=way(map,inside,b)
+  if(!first||!last)return null
+  const points=first.points.concat(last.points.slice(1)),run=first.run.concat(last.run.slice(1).map(n=>n+first.length))
+  return {points,run,length:run.at(-1)}
+ }
+ function homeward(a,route=(a,b)=>way(map,a,b)){
+  const gap=b=>hypot(b.x-a.x,b.z-a.z)
+  for(const q of [...doors].sort((p,q)=>gap(p)-gap(q)).slice(0,6)){
+   if(inn&&hypot(q.x-inn.x,q.z-inn.z-inn.d/2)<1.7)continue
+   const r=route(a,q)
+   if(r?.length)return r
+  }
+ }
  r={who,ok,talk,map,slot,lap:slot*(errands+1),
-  at(k,now,shops){
+  at(k,now,shops,yearStart){
    const w=who[k];if(!w?.home)return null
    const hour=((now+155)%2400+2400)%2400-155,off=1240+k*47%145
    if(w.kind==='guard'){
@@ -190,22 +272,40 @@ export function rounds(d){
     return p
    }
    if(hour<=off)return errand(k,now,shops)
-   if(hour>1550)return null
-   // Walk from the actual end of the shift, even when it ends halfway
-   // along a leg. Reuse the path on every subsequent frame that night.
+   if(hour>=1700)return null
    const evening=floor((now+155)/2400)
-   if(w.evening!==evening){
-    const a=errand(k,evening*2400+off,shops),gap=b=>hypot(b.x-a.x,b.z-a.z)
-    w.back=null;for(const q of [...doors].sort((p,q)=>gap(p)-gap(q)).slice(0,6)){const r=way(map,a,q);if(r?.length){w.back=r;break}}
-    w.stop=a;w.evening=evening
+   if(night!==evening||year!==yearStart){
+    places??=inn?standingRoom(d,map,inn):[]
+    visits=company(d,who,places,evening,yearStart)
+    night=evening;year=yearStart
    }
-   const run=(hour-off)*1.32,r=w.back
-   // No door to go to: out in the street until everybody else has gone.
-   if(!r)return {...w.stop,walk:0,act:w.stop.act||'gaze',left:9}
+   // Finish the shift even if friends got there early. Cache both walks,
+   // starting at the actual end of the shift, possibly halfway along a leg.
+   const visit=visits.get(k),start=visit?max(off,visit.start):off
+   if(hour<=start)return errand(k,now,shops)
+   if(w.evening!==evening||w.visit!==visit){
+    const a=errand(k,evening*2400+start,shops)
+    w.out=visit&&viaDoor(a,visit.p)
+    w.back=w.out&&homeward(visit.p,viaDoor)
+    if(w.back){
+     w.arrive=max(1290,min(1420,start+w.out.length/1.32))
+     w.leave=min(1600,max(1421,w.arrive+visit.stay),1699-w.back.length/1.32)
+     w.stop={x:visit.p.x,z:visit.p.z,a:visit.a,walk:0,act:visit.pair?'chat':'gaze',errand:visit.pair,n:k,indoors:true}
+    }else{
+     w.out=null;w.leave=start;w.stop=a;w.back=homeward(a)
+    }
+    w.visit=visit;w.evening=evening
+   }
+   let run=(hour-w.leave)*1.32,r=w.back
+   if(w.out&&hour<w.leave){
+    if(hour>=w.arrive)return {...w.stop,since:hour-1290,left:w.leave-hour}
+    run=w.out.length*(hour-start)/(w.arrive-start);r=w.out
+   }
+   if(!r)return hour>1550?null:{...w.stop,walk:0,act:w.stop.act||'gaze',left:9}
    if(run>=r.length)return null
    let i=1;while(i<r.run.length-1&&r.run[i]<run)i++
    const [x,z]=r.points[i-1],[X,Z]=r.points[i],span=max(.001,r.run[i]-r.run[i-1]),nx=(X-x)/span,nz=(Z-z)/span
-   return {x:x+nx*(run-r.run[i-1]),z:z+nz*(run-r.run[i-1]),nx,nz,a:atan2(-nx,-nz),walk:1,act:'',n:0,left:r.length-run}
+   return {x:x+nx*(run-r.run[i-1]),z:z+nz*(run-r.run[i-1]),nx,nz,a:atan2(-nx,-nz),walk:1,act:'',n:0,left:r.length-run,supper:!!w.out}
   }}
  known.set(d,r);return r
 }

@@ -296,18 +296,18 @@ export default [
 
  {id:'slow-echo',size:'stop',kind:'Echoing cliff',on:'bush',wild:true,
   name:'The Slow Echo',x:8847,z:16633,yaw:-.78,r:34,
-  sight:[[14,-5,8],[0,16,18]],
+  sight:[[-14,-1,10],[0,18,18],[14,16,14]],
   text:'A sheer rock wall rises straight out of the brush. A painted post stands at the foot, facing the stone.',
   buildings:[
    {id:'shelter',type:'leanto',x:8.5,z:-3.2,a:-1.5,name:'Listening Shelter',paint:0x665442,seed:41}
   ],
   props:[
-   {id:'echo-post',type:'sign',x:0,z:0,a:3.14,text:'SHOUT HERE\nRETURN TOMORROW'},
+   {id:'echo-post',type:'sign',x:0,z:0,a:1.25,text:'SHOUT HERE\nRETURN TOMORROW'},
    {id:'horn-rock',type:'stones',x:3.4,z:-2.2,a:0},
    {id:'wait-bench',type:'bench',x:-3.8,z:-1.8,a:.35},
    {id:'cairn-lantern',type:'lantern',x:-4.5,z:.8,a:0}
   ],
-  paths:[[16,-5,0,0,1.4],[0,0,-3.8,-1.8,1.1],[0,0,6.5,-3.0,1.1]],
+  paths:[[-14,-1,-6.5,-.4,1.4],[-6.5,-.4,0,0,1.4],[0,0,-3.8,-1.8,1.1],[0,0,6.5,-3.0,1.1]],
   finds:[
    {id:'slate',x:3.4,z:-2.2,y:.85,label:'Read the chalked times',
     text:'A flat stone scratched with hours. 8:10, Halloo. 11:40, Where is the kettle. 3:15, Tell Mrs. Amory he is asleep again. A silver crown sits weighted under a pebble.',
@@ -662,7 +662,7 @@ export default [
     }}
   ],
   doings:[
-   {id:'regatta-heat',do:'race',x:0,z:21,level:0,to:{x:0,z:82},
+   {id:'regatta-heat',do:'race',x:4,z:25,level:0,to:{x:-2,z:85},
     label:'Start the buoy run (in a skiff)',
     lines:['Winnie drops her red handkerchief and clicks her stopwatch. Pull straight out across the open water!'],
     finish:'Winnie rings the dishpan from the jetty! You cleared the channel mark in',
@@ -678,14 +678,14 @@ export default [
  {id:'heron-island',size:'stop',kind:'Granite point',on:'island',wild:true,
   wildlife:{kind:'heron',x:2,z:13.5,reach:9},
   name:'Heron Point',x:-6640,z:-7800,yaw:4.71,r:28,
-  sight:[[0,16,14],[0,-10,5]],
+  sight:[[0,16,14],[0,-12,7]],
   text:'Pale granite sloping into clear water. A cedar bench faces the open lake.',
   buildings:[],
   props:[
    {id:'seat',type:'bench',x:0,z:5,a:0},
    {id:'shore-stone',type:'stones',x:-5,z:4,a:.3}
   ],
-  paths:[[0,-12,0,5,1.0]],
+  paths:[[0,-12,0,2.4,1.4],[0,2.4,0,6.0,2.6]],
   people:[],
   finds:[],
   doings:[
@@ -735,19 +735,19 @@ export default [
 
  {id:'half-bridge',size:'stop',kind:'Unfinished bridge',on:'shore',wild:true,
   name:'The Half-Bridge',x:-16780,z:11440,yaw:1.57,r:36,
-  sight:[[0,24,14],[-14,2,10]],
+  sight:[[0,26,14],[-3.5,-15,10]],
   text:'A stout timber bridge walks cleanly out over the French River from a stack of cedar cribbing and stops halfway across.',
   buildings:[],
   props:[
    {id:'span',type:'footbridge',x:0,z:6,to:[0,21],w:2.2},
    {id:'end-lamp',type:'lantern',x:1.8,z:6.4,a:0},
-   {id:'wood',type:'woodpile',x:-9.5,z:.2,a:1.2},
-   {id:'sawhorse',type:'sawhorse',x:-5.8,z:2.2,a:.35},
-   {id:'crates',type:'crates',x:-8.0,z:4.4,a:.2},
+   {id:'wood',type:'woodpile',x:-8.5,z:1.0,a:1.2},
+   {id:'sawhorse',type:'sawhorse',x:-6.4,z:2.6,a:.35},
+   {id:'crates',type:'crates',x:-8.2,z:4.6,a:.2},
    {id:'bench',type:'bench',x:5.2,z:2.8,a:-.45},
    {id:'sign',type:'sign',x:-3.8,z:5.8,a:.2,text:'TOWNSHIP BRIDGE NO. 4\nSECOND HALF PENDING'}
   ],
-  paths:[[-16,0,-5.5,3.8,1.6],[-5.5,3.8,0,6,1.8],[0,5,5.2,2.8,1.1]],
+  paths:[[-3.5,-15,-1.2,-2.5,1.5],[-1.2,-2.5,0,6,1.8],[0,4.5,5.2,2.8,1.1],[-1.2,-2.5,-6.2,1.8,1.1]],
   finds:[
    {id:'minutes',x:5.2,z:2.8,y:.65,label:'Read the council minutes',
     text:'Council minutes from October 1892, folded inside an oilskin pouch. Moved and carried: that work cease at pier two until the far township agrees to meet us in the middle. Two cedar planks lean beneath the bench.',
@@ -802,7 +802,7 @@ export default [
 
  {id:'foghorn-point',size:'cluster',kind:'Signal headland',on:'shore',
   name:'Foghorn Point',x:4790,z:4900,yaw:2.36,r:36,
-  sight:[[0,24,14],[11,-12,10]],
+  sight:[[0,24,14],[-3.5,-16,10]],
   text:'A weathered signal cabin sits high on the east rock above the south shoals. A brass crank-horn stands out on the bare point.',
   buildings:[
    {id:'horn-shed',type:'cabin',x:8.5,z:-5.2,a:-1.05,name:'Signal Point',paint:0xc8bda8,seed:91,open:true}
@@ -815,7 +815,7 @@ export default [
    {id:'bench',type:'bench',x:-5.8,z:1.2,a:.75},
    {id:'skiff',type:'rowboat',x:-7.2,z:7.6,a:.55}
   ],
-  paths:[[13,-14,6.5,-9.5,1.2],[6.5,-9.5,1.0,-2.5,1.2],[1.0,-2.5,-2.2,6.2,1.2],[1.0,-2.5,5.5,-3.8,1.1]],
+  paths:[[-3.5,-16,-2.5,-5.5,1.3],[-2.5,-5.5,-2.2,5.6,1.3],[-2.5,-5.5,4.2,-3.2,1.2],[-2.2,4.8,2.8,5.4,1.1]],
   finds:[
    {id:'barometer',x:8.5,z:-5.2,y:.85,label:'Read the barometer card',
     text:'A brass aneroid barometer tapped so often the glass is polished smooth in the middle. Beneath it, a card: One blast, haze. Two blasts, clear sky, do not get complacent. A bottle of machine oil sits on the sill.',
