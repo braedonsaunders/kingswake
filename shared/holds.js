@@ -168,8 +168,8 @@ const drawn=new WeakMap()
 export function buildsOf(v,hold,chart){
  const list=v.builds.filter(b=>distance(b,hold)<reach+8)
  let key='';for(const b of list)if(b.kind==='deck'&&b.done)key+=b.id+'.'+(b.joinRev||0)+'.'+(b.furniture?.map(f=>f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')+(b.upper?Object.values(b.upper).flat().map(f=>'^'+f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join(''):'')+' '
- let mine=drawn.get(chart);if(!mine)drawn.set(chart,mine=new Map())
- let o=mine.get(hold.id);if(!o||o.key!==key)mine.set(hold.id,o={key,list:key?rooms(list,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):[]})
+ let mine=drawn.get(chart);if(!mine)drawn.set(chart,mine=new WeakMap())
+ let o=mine.get(hold);if(!o||o.key!==key)mine.set(hold,o={key,list:key?rooms(list,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):[]})
  return o.list.length?[...list,...o.list]:list
 }
 // A hand-built home can be L-shaped and can have a workshop too.
