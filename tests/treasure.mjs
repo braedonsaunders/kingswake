@@ -30,10 +30,11 @@ const h=hoards.oak,only=process.argv.slice(2),runs={
  async adrift(){
   for(const [k,time] of [['bottle',900],['crate',900],['stray',900],['lantern',1700]]){
    const v=await voyage('adrift',({p,w})=>{
-    const s=p.ship;p.travel=null;Object.assign(s,{active:true,anchor:true,sail:0,x:-9000,z:-3000,yaw:1.57,speed:0,mascot:{bottle:'wilson',crate:'prudence',stray:'dominic'}[k],driftAt:1e9})
+    const s=p.ship;p.first={s:9};p.travel=null;p.atYard=false;Object.assign(s,{active:true,anchor:true,sail:0,x:-9000,z:-3000,yaw:1.57,speed:0,mascot:{bottle:'wilson',crate:'prudence',stray:'dominic'}[k],driftAt:1e9})
     w.time=time;w.province.drift=[{id:'1',k,x:-9000+27,z:-3000-5,a:.7,t:1e9}]
    })
    try{
+    await v.until(s=>s.nav?.page==='helm'&&s.player.ship.active,6000)
     await wait(3500);await v.key('KeyV');await wait(900);await v.snap(k)
     assert.deepEqual(v.errors,[])
    }catch(e){await v.snap('failed-'+k);throw e}finally{await v.close()}
