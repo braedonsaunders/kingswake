@@ -16,7 +16,7 @@ import {manifest} from '../shared/market.js'
 import {trace} from './resourceChart.js'
 import {dealers} from '../shared/dealers.js'
 import {townAt} from '../shared/lakeside.js'
-import {lettering} from './chartPaper.js'
+import {lettering,chartRatio} from './chartPaper.js'
 import {pauseUploads} from './surfaces.js'
 import {traceGround} from './chartGround.js'
 import {machines} from '../shared/transport.js'
@@ -162,7 +162,7 @@ export function mapTools(chart){
   names=[...best.values()].filter(q=>!places.some(p=>p.name===q.name&&Math.hypot(p.x-q.x,p.z-q.z)<Math.max(4000,q.size*1.5))).sort((a,b)=>b.size-a.size)
  }
  let job=traceChart()
- function survey(ms=Infinity){
+ function survey(ms=2){
   if(!job)return
   const start=performance.now()
   do{
@@ -479,11 +479,14 @@ export function mapTools(chart){
   }
  }
  function draw(canvas,s,game,mini=false,chosen,preview,hover){
-  survey()
   const view=mini?dial:map
   let width=canvas.clientWidth,height=canvas.clientHeight,mx=0,my=0
-  const ratio=Math.min(2*enlarged(),devicePixelRatio)
+  const ratio=mini?Math.min(2*enlarged(),devicePixelRatio):chartRatio(width,game.options?.quality==='low',devicePixelRatio)
   if(!width||!height)return
+  if(job&&(mini||!paper||paper.failed)){
+   survey()
+   if(job)return
+  }
   const scale=mini?width/(s.passage?3800:940):.94*view.zoom*Math.min(width/(maxX-minX),height/(maxZ-minZ))
   if(mini){view.x=s.x;view.z=s.z}
   Object.assign(view,{width,height,scale})
@@ -518,7 +521,7 @@ export function mapTools(chart){
   }
   const key=[width,height,ratio,scale,a.x,a.z,canvas.frame?.left,canvas.frame?.brief].join('/'),now=performance.now()
   let lay,read
-  const layered=!mini&&paper?.ready
+  const layered=!mini&&paper&&!paper.failed
   function reading(){
    if(!read)return
    const {width,height}=view
@@ -542,23 +545,30 @@ export function mapTools(chart){
   if(!mini){
    if(!layered&&canvas.letters){
     canvas.letters.remove();canvas.letters=null
-    canvas.sheet.canvas.remove();canvas.detail?.canvas.remove()
+    canvas.sheet?.canvas.remove();canvas.detail?.canvas.remove()
    }
    // The server holds lake time while everyone reads. At other times
    // keep moving ships on the chart at the rate of the lake reports.
+   if(job&&!idle)survey()
    const time=Math.floor(game.w.time*10),pin=game.p.waypoint||game.lakePin
-   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,layered].join('/')
+   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,!!job,layered].join('/')
    const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
    const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
    if(moved&&canvas.viewKey)pauseUploads()
    canvas.viewKey=key;canvas.hover=hover
-   read=moved||pointed||!same
+   const reuse=layered&&canvas.letters?.reuse(view,now)
+   const moving=layered&&canvas.letters?.moving(now)
+   if(layered)paper.show(canvas,view,ratio,!reuse||!same,moving)
+   if(moving){
+    canvas.settling=true
+    return moved||pointed
+   }
+   read=moved||pointed||!same||canvas.settling
+   canvas.settling=false
    const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading
    if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
    if(sailing){canvas.boatX=s.x;canvas.boatZ=s.z;canvas.heading=s.yaw}
-   const reuse=layered&&same&&canvas.letters.reuse(view,now)
-   if(layered)paper.show(canvas,view,ratio,!reuse)
-   if(reuse){
+   if(same&&reuse){
     reading()
     if(sailing)canvas.letters.sail(view,s)
     return moved||pointed||sailing
@@ -567,8 +577,7 @@ export function mapTools(chart){
    canvas.stamp=stamp;canvas.entries=canvas.marks;canvas.preview=preview
    ease=layered||same&&!moved||now-clock>400?1:1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);clock=now;beat++
    if(!layered&&(cache?.key!==key||!cache.still)){
-    if(paper&&!paper.failed)lay=()=>{}
-    else{tiles.work(4);lay=tiles.plan(a,b,scale)}
+    tiles.work(4);lay=tiles.plan(a,b,scale)
    }
   }
   function coastMini(){

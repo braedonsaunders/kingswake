@@ -1,6 +1,7 @@
 // A little more room to travel across the lake than up it. Keep the
 // terrain and the ink on the same size sheet, even after a resize.
-const margin=(width,height)=>[Math.ceil(width*.3),Math.ceil(height*.2)]
+export const chartRatio=(width,low,dpr)=>Math.min(low?1:1.5,dpr,2560/width)
+const margin=(width,height,ratio)=>[Math.min(Math.ceil(width*.3),Math.max(0,Math.floor((2560/ratio-width)/2))),Math.ceil(height*.2)]
 
 // The compass needs its own small sheet. Both full-screen charts share
 // the large one, including the last view on leaving one for the other.
@@ -8,7 +9,7 @@ export function chartPaper(survey){
  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||!OffscreenCanvas.prototype.transferToImageBitmap)return
  let worker
  try{worker=new Worker(new URL('./chartWorker.js',import.meta.url),{type:'module'})}catch{return}
- let whole,near,asked,waiting,failed=false,zoomed=0
+ let whole,near,asked,waiting,failed=false
  const stop=()=>{failed=true;worker.terminate();waiting?.image.close();whole=near=waiting=null}
  worker.onerror=stop
  function mount(canvas,{image,view}){
@@ -36,7 +37,7 @@ export function chartPaper(survey){
   tile(tile){if(!failed)worker.postMessage({tile},[tile])},
   get failed(){return failed},
   get ready(){return !!whole},
-  show(canvas,view,ratio,inking){
+  show(canvas,view,ratio,inking,moving=false){
    const {width,height,x,z,scale}=view
    const place=({canvas:c,view:q})=>{
     const k=scale/q.scale,u=width/2+(q.x-x)*scale-q.width*k/2,v=height/2+(q.z-z)*scale-q.height*k/2
@@ -49,22 +50,21 @@ export function chartPaper(survey){
    }
    // Never present a large new bitmap on the frame that repaints the
    // labels. Keep the same canvas attached throughout the drag.
-   if(waiting&&!inking){
+   if(waiting&&!moving&&!inking){
     near=mount(near?.canvas||document.createElement('canvas'),waiting)
     waiting=null
    }
    if(near&&near.canvas.parentNode!==canvas.parentNode)whole.canvas.after(near.canvas)
    canvas.detail=near
-   // The continuous wheel can report hundreds of slightly different
-   // scales. Finish useful intermediate sheets and always do the last one.
-   const now=performance.now()
-   if(canvas.lastScale!==scale)zoomed=now
-   const [mx,my]=margin(width,height)
-   if(!asked||asked.width!==width||asked.height!==height||asked.ratio!==ratio||
-    Math.abs(asked.x-x)*scale>mx*.9||Math.abs(asked.z-z)*scale>my*.9||
-    asked.scale!==scale&&(now-zoomed>90||Math.abs(Math.log(scale/asked.scale))>.26)){
-    asked={width,height,x,z,scale,ratio}
-    worker.postMessage({view:{...asked,width:width+mx*2,height:height+my*2}})
+   // During a gesture even a completed bitmap waits. The overview
+   // underneath covers the water beyond the edge of the last sheet.
+   if(!moving){
+    const [mx,my]=margin(width,height,ratio)
+    if(!asked||asked.width!==width||asked.height!==height||asked.ratio!==ratio||asked.scale!==scale||
+     Math.abs(asked.x-x)*scale>mx*.9||Math.abs(asked.z-z)*scale>my*.9){
+     asked={width,height,x,z,scale,ratio}
+     worker.postMessage({view:{...asked,width:width+mx*2,height:height+my*2}})
+    }
    }
    if(canvas.lastX!==x||canvas.lastZ!==z||canvas.lastScale!==scale||canvas.lastWidth!==width||canvas.lastHeight!==height||canvas.placed!==near){
     canvas.lastX=x;canvas.lastZ=z;canvas.lastScale=scale;canvas.lastWidth=width;canvas.lastHeight=height;canvas.placed=near
@@ -83,7 +83,7 @@ export function lettering(canvas){
  const ships=document.createElement('canvas')
  ships.className='chart-layer'
  canvas.after(ships,page)
- let at,boxes=[],contacts=[],draw,moved=0
+ let at,boxes=[],contacts=[],draw,moved=-Infinity
  function locate(list){
   for(const r of list){r.u=r.x;r.v=r.y;r.span=r.w}
  }
@@ -101,34 +101,29 @@ export function lettering(canvas){
   for(const list of [boxes,contacts])for(const r of list){r.x=x+r.u*k;r.y=y+r.v*k;if(r.span)r.w=r.span*k}
  }
  return {
-  // The last small shift or turn of the wheel is always inked at
-  // the exact screen resolution once the hand comes to rest.
+  // Never repaint midway through a gesture, even when zooming across
+  // several levels. Hit boxes follow the same transform as the ink.
   reuse(view,now){
    if(!at)return false
-   const k=view.scale/at.scale,dx=Math.abs(view.x-at.x)*view.scale,dy=Math.abs(view.z-at.z)*view.scale
-   if(k===1&&!dx&&!dy){
-    if(moved){
-     move(view)
-     at.lastX=view.x;at.lastZ=view.z;at.lastScale=view.scale;moved=0
-    }
-    return true
-   }
    if(view.x!==at.lastX||view.z!==at.lastZ||view.scale!==at.lastScale){
     moved=now
     at.lastX=view.x;at.lastZ=view.z;at.lastScale=view.scale
     move(view)
    }
-   return now-moved<125&&k>.72&&k<1.48&&dx<at.mx&&dy<at.my
+   return now-moved<120||view.scale===at.scale&&view.x===at.x&&view.z===at.z
   },
+  moving(now){return now-moved<120},
   start(view,ratio){
-   const [mx,my]=margin(view.width,view.height),width=view.width+mx*2,height=view.height+my*2
-   at={...view,width,height,ratio,mx,my};moved=0
+   const [mx,my]=margin(view.width,view.height,ratio),width=view.width+mx*2,height=view.height+my*2
+   at={...view,width,height,ratio,lastX:view.x,lastZ:view.z,lastScale:view.scale};moved=-Infinity
    const w=Math.round(width*ratio),h=Math.round(height*ratio)
    if(w!==page.width||h!==page.height){
     for(const target of [page,ships]){
      target.width=w;target.height=h
-     target.style.width=width+'px';target.style.height=height+'px'
     }
+   }
+   for(const target of [page,ships]){
+    target.style.width=width+'px';target.style.height=height+'px'
    }
    const c=page.getContext('2d')
    c.setTransform(ratio,0,0,ratio,0,0)
