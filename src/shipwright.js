@@ -18,7 +18,7 @@ import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {form,stowage,lowerDeck,gunMount,bowsprit,shrouds,windlass,partners} from '../shared/hullDeck.js'
+import {quarterStores,form,stowage,lowerDeck,gunMount,bowsprit,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {sinkingTime,pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -932,10 +932,14 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
   }
  })
  // The ensign on its staff over the stern, batched with the hull.
- const y=k.floorY+.9,z0=half+.12,tip=[0,y+3.5,half+1.15]
- b.tube('oak',paint,[[0,y-.7,z0],mix([0,y-.7,z0],tip,.5),tip],t=>.05*(1-.45*t),10)
+ // In a lull the fly drops farther than the hoist. Keep it above
+ // the heads of the signal party even with the wind over the stern.
+ const hoist=min(k.lower?2.77:2.11,B*(coloursOfWar?.47:.31)),staff=max(4.2,2.08+hoist*1.71)
+ const y=k.floorY+.2,z0=half+.12,tip=[0,y+staff,half+1.15]
+ b.tube('oak',paint,[[0,y,z0],mix([0,y,z0],tip,.5),tip],t=>staff*.012*(1-.45*t),10)
  lathe(b,'gilt',trim,tip[0],tip[1]-.02,tip[2],[[.02,0],[.055,.03],[.055,.07],[.02,.1],[.0,.16]],10)
- flag([0,tip[1]-.08,tip[2]],badge,B*(coloursOfWar?.822:.55),B*(coloursOfWar?.47:.31));const colours=flags.at(-1).flag
+ flag([0,tip[1]-.08,tip[2]],badge,hoist*1.76,hoist)
+ const colours=flags.at(-1).flag
  let open=1,heading
  return Object.assign((t,s,docked,helm,dt,worldTime)=>{
   const f=sailing(s,worldTime),side=clamp(sin(f.rel)*5,-1,1),air=apparentWind(s,f.wind)
@@ -948,7 +952,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
   open=k.h.steam?.02:docked?damp(open,s.examine?.095:1,5.75,dt):.073+(helm?.6:.927)*s.canvas
   const trimmed=docked?-.92:visualTrim(s,f)
   for(const run of parts)run(t,open,clamp(f.top/12,0,1),trimmed,side,dt)
- },{fore,lower:k=>{colours.position.y=tip[1]-.08-k*2.75;colours.position.z=tip[2]-k*.8;colours.visible=colours.matrixWorldAutoUpdate=k<.985}})
+ },{fore,lower:k=>{colours.position.y=tip[1]-.08-k*(staff-1.45);colours.position.z=tip[2]-k*(staff-1.45)*1.03/staff;colours.visible=colours.matrixWorldAutoUpdate=k<.985}})
 }
 
 // --- Fighting and working gear --------------------------------------------------
@@ -1157,8 +1161,7 @@ function raider(b,s,k,deck,lights){
 
 // Goshawk carries the jolly boat right over the keel, on two fitted chocks.
 // An oar, a patch of canvas and its needle case lie across the thwarts.
-function jollyBoat(b,k,deck,x,z){
- const boat=b.at(x,deck.deck(x,z/k.half),z)
+function jollyBoat(boat){
  const outline=(e,t,r)=>{
   const u=Math.sin(Math.PI*t)**.67
   return [e*(.025+.65*u)*(.5+r*.5),.215+.56*r+.206*(1-u),4.62*(t-.5)]
@@ -1195,15 +1198,15 @@ function jollyBoat(b,k,deck,x,z){
  for(let i=0;i<10;i++)boat.box('canvas',i%3?cream:0xc9af81,.28,.673+.022*Math.cos(i),.1+i*.092,.55,.069,.121)
  boat.put('case',.2,.768,.53,.91,.38)
 }
-function quarterGear(b,k){
- const box=b.at(2.34,k.floorY+.02,12.07)
+function henCoop(box){
  for(const h of [0,.66])box.box('oak',oiled,0,h,0,.84,.06,1.36)
  for(const side of sides){
   for(let j=-5;j<=5;j++)box.box('oak',honey,side*.364,.06,j*.124,.029,.6,.03)
   for(let j=-3;j<=3;j++)box.box('oak',honey,j*.119,.06,side*.627,.03,.6,.029)
   box.put('hen',0,.062,side*.306,side*1.4,1.05)
  }
- const sky=b.at(-2.47,k.floorY+.016,12.95)
+}
+function skylight(sky){
  sky.box('oak',dark,0,0,0,1.02,.16,1.58)
  for(const e of sides){
   sky.face('cabin',0xe4e3bf,[0,.41,-.77],[e*.5,.16,-.77],[e*.5,.16,.77],[0,.41,.77])
@@ -1211,6 +1214,77 @@ function quarterGear(b,k){
   for(let j=-3;j<=3;j++)sky.beam('oak',oiled,[0,.41,j*.256],[e*.5,.16,j*.256],.05)
  }
  sky.box('brass',brass,0,.413,0,.054,.022,1.62)
+}
+
+function sparRack(m,d){
+ for(const e of sides){
+  const z=e*d*.66
+  m.box('oak',dark,0,0,z,.72,.13,.15)
+  for(const j of sides)m.box('oak',oiled,j*.31,.09,z,.072,.29,.15)
+  m.cord([[-.32,.12,z],[-.27,.36,z],[-.11,.525,z],[.11,.525,z],[.27,.36,z],[.32,.12,z]],.023,cream,6)
+ }
+ for(const [x,y] of [[-.128,.246],[.128,.246],[0,.425]]){
+  m.tube('oak',x?oiled:honey,[[x,y,-d],[x,y,0],[x,y,d]],t=>.119-.033*abs(2*t-1),9)
+  for(const e of sides)m.tube('plain',iron,[[x,y,e*(d-.22)],[x,y,e*(d-.15)]],.098,9)
+ }
+}
+// Under the weather cloth each rolled hammock is lashed into its own
+// pocket. The net hangs outboard so it never narrows a gangway.
+function hammockRails(b,k){
+ for(const e of sides){
+  const n=floor(k.L*.135),dz=k.L*.152/n
+  const at=(i,y=0,x=0)=>{
+   const t=.653+i*dz/k.half
+   return k.outer(e,t,k.wall(t)+y,x-.043)
+  }
+  for(let i=0;i<=n;i++){
+   b.beam('plain',iron,at(i,-.085),at(i,.415),.036)
+   if(i===n)continue
+   const cloth=[0xe7d6aa,0xbda576,0xd5c59e][i%3]
+   const p=j=>at(i+j,.195)
+   b.tube('canvas',cloth,[.02,.08,.37,.72,.92,.98].map(p),t=>.162-.066*abs(2*t-1)**4,8)
+   for(let j=0;j<4;j++){
+    const t=i+j*.25
+    b.cord([at(t,.4,.08),at(t+.137,.22,.19),at(t+.25,.01,.132)],.012,tarred,4)
+    b.cord([at(t,.01,.132),at(t+.126,.22,.19),at(t+.25,.4,.08)],.012,tarred,4)
+   }
+   b.cord([at(i,.383),at(i+.5,.364),at(i+1,.383)],.029,tarred,5)
+   for(const q of [.24,.76])b.cord(ringed(p(q),[0,0,1],.169,.016,1),.015,cream,5)
+  }
+ }
+}
+function quarterGear(b,k,hull){
+ const stores=quarterStores[hull]
+ if(!stores)return
+ for(const [kind,x,z,,d] of stores){
+  const m=b.at(x,k.floorY+.016,z)
+  if(kind==='boat')jollyBoat(m)
+  if(kind==='spars')sparRack(m,d)
+  if(kind==='light')skylight(m)
+  if(kind==='coop')henCoop(m)
+ }
+ hammockRails(b,k)
+ // A flush grating over each vent, laid level with the surrounding planks.
+ for(const e of sides){
+  const z=k.L*.426,x=e*(k.lower?1.69:1.05)
+  const m=b.at(x,k.floorY+.032,z)
+  m.box('plain',0x201812,0,0,0,.8,.018,1.21)
+  for(let i=-4;i<=4;i++)m.box('oak',dark,i*.095,.016,0,.039,.029,1.25)
+  for(let i=-6;i<=6;i++)m.box('oak',oiled,0,.018,i*.099,.815,.031,.036)
+  for(const f of sides){
+   m.box('oak',dark,f*.429,0,0,.068,.059,1.35)
+   m.box('oak',dark,0,0,f*.635,.815,.059,.07)
+  }
+ }
+ // Coils either side of the flagstaff. Leave room to strike the colours.
+ for(const e of sides){
+  const x=e*k.width(1)*.51,z=k.half-.73
+  const t=b.at(x,k.floorY+.053,z)
+  for(let i=0;i<2;i++)t.cord(turns(0,i*.049,0,.294-i*.052,.025,1,0,19),.026,cream,5)
+  t.cord([[.28,.058,.06],[.39,.043,.29],[.329,.225,.438],[.31,.478,.553]],.024,cream,5)
+  t.box('oak',dark,.31,0,.539,.126,.55,.121)
+  t.box('brass',brass,.31,.477,.532,.32,.056,.055)
+ }
 }
 
 function fitout(root,b,fine,s,k,deck,lights,tie){
@@ -1261,9 +1335,9 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  b.tube('oak',dark,[[bxx-.24,by+1.31,bz],[bxx,by+1.36,bz],[bxx+.24,by+1.31,bz]],.04,8)
  b.put('bell',bxx,by+.93,bz,0,.95)
  // Windlass abaft the bow gun, clear of the foremast.
+ quarterGear(b,k,s.hull)
  if(s.hull==='frigate'){
-  jollyBoat(b,k,deck,0,-4.74)
-  quarterGear(b,k)
+  jollyBoat(b.at(0,y(0,-4.74),-4.74))
   b.put('barrel',1.39,y(1.39,-1.31),-1.31,.1,.94)
   b.put('mug',1.45,y(1.39,-1.31)+.82,-1.3,.8,1.1)
  }
@@ -1272,7 +1346,7 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
   // the space between the boats and the battery open to the watch.
   for(const v of [5.37,7.03])b.box('oak',dark,0,y(0,v),v,3.57,.145,.187)
   for(const e of sides){
-   jollyBoat(b,k,deck,e*.89,6.2)
+   jollyBoat(b.at(e*.89,y(e*.89,6.2),6.2))
    const u=e*1.661
    b.box('oak',oiled,u,y(u,6.2),6.2,.137,1.18,.149)
    b.box('brass',brass,u,y(u,6.2)+1.16,6.2,.148,.084,.157)
