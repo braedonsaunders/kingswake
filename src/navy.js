@@ -162,6 +162,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function reset(){
   const s=ship();own=null
+  // A new connection can start on the same deck with the same step
+  // number. Take the view and the first step from where we rejoined.
+  deck.sync(false);bridge=null
   active=s.active;owner=s.id;version=s.rev;opened=clock;snap=true;mouse=centre();selected=null
   anchorDown=s.anchor;checkAt=-10
   travel=0;manual=0;locked=0;volley=null;focus=null;interact=null;helmOffer=null;staged=null;pins=false
@@ -1314,7 +1317,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   const was=deck.pos,face=deck.sync(s.active&&!mine()&&!s.board&&!losing)
-  if(!!was!==!!deck.pos&&local&&!s.board&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if(!!was!==!!deck.pos&&local&&!snap&&!s.board&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
    bridge={t:clock,at:cam.position.clone(),rot:cam.quaternion.clone(),fov:cam.fov}
   if(face!=null){
    if(aim)lower()
