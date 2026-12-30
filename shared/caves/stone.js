@@ -7,6 +7,17 @@ export function mouthBasis(m){
  const [ax,az]=m.dir||[0,-1],len=hypot(ax,az)||1
  return [ax/len,az/len]
 }
+// Broken slabs over the lake. The small ridges used in a narrow passage
+// read as parallel waves when the whole cathedral roof is in sight.
+function slab(x,z){
+ const i=floor(x),j=floor(z),u=x-i,v=z-j
+ const corner=(a,b)=>{
+  let n=Math.imul(a,374761393)+Math.imul(b,668265263)
+  n=Math.imul(n^n>>>13,1274126177)
+  return n/2147483648
+ }
+ return (1-v)*((1-u)*corner(i,j)+u*corner(i+1,j))+v*((1-u)*corner(i,j+1)+u*corner(i+1,j+1))
+}
 export function survey(c){
  if(cache.has(c))return cache.get(c)
  const [x0,y0,z0,x1,y1,z1]=c.bounds,W=(x1-x0)*2+1,H=(y1-y0)*2+1,D=(z1-z0)*2+1
@@ -42,16 +53,18 @@ export function survey(c){
   function cut(edge,y,h,scale,shape='natural'){
    if(edge< -2.2*scale-.5)return
    out??=new Int16Array(H).fill(-2048)
-   const mine=shape==='mine'
+   const mine=shape==='mine',hall=c.id==='tally'&&(shape==='vault'||shape==='dome')
    const lo=y+(mine?.02:.05)*grit+(mine?.04:.12)*strata
-   const hi=y+h+scale*(strata*(mine?.35:.95)+.16*sin(z*2.1+x*.9))
+   const block=hall?.55*slab(x*.32+z*.09,z*.28-x*.17)+.19*slab(x*.91,z*.82):0
+   const hi=y+h+scale*(hall?block:strata*(mine?.35:.95)+.16*sin(z*2.1+x*.9))
    const first=max(0,floor((lo-y0-1)*2)),end=min(H,floor((hi-y0+1.5)*2)+1)
    const crown=mine?.06:.14,foot=mine?.08:.24
    for(let k=first;k<end;k++){
     const Y=y0+.5*k
     // Canadian Shield fracture: inclined bedding + vertical joint steps.
     const bed=sin(Y*1.85+x*.38-z*.27)*.18+sin(Y*.68-x*.44+z*.51)*.28+cos(Y*3.4-z*1.6+x*.8)*.09
-    const side=edge+scale*(strata*.85+bed)
+    const upper=hall?min(1,max(0,(Y-y-5)*.25)):0
+    const side=edge+scale*(upper?(1-upper)*(strata*.85+bed)+upper*(block+.38*slab(x*.48+Y*.31,z*.36-Y*.24)):strata*.85+bed)
     const f=min(Y-lo,hi-Y,side,(hi-Y+side)*.707-h*crown,(Y-lo+side)*.707-foot)
     out[k]=max(out[k],pack(f))
    }
@@ -61,7 +74,7 @@ export function survey(c){
    if(t>1.45)continue
    const rad=min(r.rx,r.rz),scale=min(2.6,rad*.22)*r.rough
    const arch=r.shape==='stope'?1-.14*min(1,t)**2:r.shape==='vault'?1-.26*min(1,t)**2:1-.36*min(1,t)**2
-   cut((1-t)*rad,r.y,r.h*arch,scale,r.shape==='stope'?'mine':'natural')
+   cut((1-t)*rad,r.y,r.h*arch,scale,r.shape==='stope'?'mine':r.shape)
   }
   for(const p of passages){
    if(x<p.bx0||x>p.bx1||z<p.bz0||z>p.bz1)continue
