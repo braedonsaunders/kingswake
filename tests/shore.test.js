@@ -40,7 +40,11 @@ test('the lake edge stays put, the shelf rolls up and the high bank stands above
  assert.ok(c.lastEdge>4&&c.lastEdge<8)
  const high=a.height(-12660,14137)
  assert.ok(high>8&&high<16)
- assert.ok(bench>3&&bench<high-2)
+ // The laser puts the lower shelf at 2.58 m. Saved places keep the
+ // former higher bench, and both profiles must rise into the cliff.
+ assert.ok(bench>2.45&&bench<2.7&&bench<high-2)
+ const old=a.heightBeforeSurvey(-12660,14134),top=a.heightBeforeSurvey(-12660,14137)
+ assert.ok(old>3&&old<top-2)
  assert.ok(a.height(-12660,14124)<0)
  const low=a.height(28310,6652)
  assert.ok(low>1&&low<5)
