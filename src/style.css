@@ -258,7 +258,7 @@ body.titled #notices{top:36%}
 #wounds{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse 74% 70% at 50% 50%,transparent 46%,#6d0a0670 78%,#3b0403d9 108%)}
 #beaten{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;pointer-events:none;background:rgb(5 4 4/calc(var(--k,0)*1))}
 #exchange,.recap{white-space:pre-line;font:500 16px/1.45 var(--small);color:#ffe6ba}
-#exchange:not(:empty){left:2vw;bottom:max(30%,calc(222px + var(--party,0px)));padding:5px 10px;background:#160f09be;border-left:2px solid #c5764a}
+#exchange:not(:empty){left:2vw;bottom:max(30%,calc(var(--party-base,212px) + var(--party,0px) + 14px));padding:5px 10px;background:#160f09be;border-left:2px solid #c5764a}
 .recap{margin-top:20px;font-size:20px}
 #beaten[hidden]{display:none}
 #beaten h2{font:500 46px/1.1 var(--title);color:#ecdcb8;letter-spacing:.04em;margin:0 0 14px}

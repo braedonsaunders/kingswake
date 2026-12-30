@@ -194,7 +194,7 @@ export function* makeSettleLife(kit,boats=[]){
      const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
      const k=w.k
      q.o.x=baseX+(loc.x-baseX)*k;q.o.z=baseZ+(loc.z-baseZ)*k;q.o.y=baseY+((w.y-s.y)-baseY)*k
-     q.o.a=PI-w.yaw-(s.yaw||0);q.o.pose='waltz';q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     q.o.a=PI-w.yaw-(s.yaw||0);q.o.pose='waltz';q.o.role=1;q.o.time=time;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
      setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
      continue
     }

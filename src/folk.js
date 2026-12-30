@@ -10,6 +10,7 @@ import {put,errand,acts} from './errands.js'
 import {given} from './throng.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {likeness} from './visages.js'
+import {WALTZ_SPAN,WALTZ_BEAT,waltzRise} from './wonders/motion.js'
 const {sin,cos,PI,atan2,hypot,min,max,exp,sqrt}=Math,spot=new T.Vector3(),turned=new T.Quaternion()
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 const walkParam=v=>v>.04?min(1.35,(-4.65+sqrt(21.6225+104.72*v))/10.2):0
@@ -125,6 +126,7 @@ export function makeFolk(kit,list){
      }
      mind(q,t,eye);flinch(q,t);continue
     }
+    if(o.pose==='waltz')o.time=time
     if(poses[o.pose])poses[o.pose](b,k,q,o);else if(acts[o.pose])(q.work??=errand(group)).do(o.pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
     if(o.tool)q.grasp(1,.85)
     mind(q,t,eye);flinch(q,t)
@@ -183,14 +185,34 @@ export const poses={
   b.chest.rotation.z=.12*c;b.head.rotation.z=-.1*c
   q.group.rotation.y+=.5*sin(t*.5)*.02
  },
- // Open waltz frame: arms held out at shoulder/waist height so partners meet eye to eye.
- waltz(b,t){
-  const s=sin(t*3.2),c=cos(t*3.2),h=Math.abs(s)
-  b.hips.position.y+=.035*h;b.hips.rotation.y=.12*s
-  b.armR.rotation.set(.96+.08*s,0,-.34);b.elbR.rotation.set(.54,-.22,0)
-  b.armL.rotation.set(1.12-.08*s,0,.44);b.elbL.rotation.set(.64,.22,0)
-  b.legs[0][0].rotation.x=max(0,s)*.42;b.legs[0][1].rotation.x=-max(0,s)*.65;b.legs[1][0].rotation.x=max(0,-s)*.42;b.legs[1][1].rotation.x=-max(0,-s)*.65
-  b.chest.rotation.z=.06*c;b.head.rotation.set(.04,.06*s,-.05*c)
+ // Closed waltz hold at 0.75 m: leader's left and follower's right hand joined
+ // at shoulder height to the side, closed-side hand on the partner's upper arm
+ // or shoulder blade, elbows bent, feet stepping in three with rise and fall.
+ waltz(b,t,q,o){
+  const role=o?.role?1:0,wt=o?.time??q?.time??t,scale=o?.scale||q?.scale||1,inv=1/scale
+  const w3=((wt*WALTZ_BEAT)%3+3)%3,m6=((wt*WALTZ_BEAT)%6+6)%6
+  const rise=waltzRise(wt),sway=sin(PI*m6/3),dir=(m6<3?1:-1)*(role?-1:1)
+  const step1=sin(PI*min(1,w3))*.28*dir,step2=sin(PI*max(0,min(1,w3-1)))*.11*dir,knee=.13*(1-rise)
+  b.hips.position.y-=.028*(1-rise)
+  b.hips.rotation.set(0,.06*sway*(role?-1:1),0)
+  b.chest.rotation.set(-.06,0,.045*sway*(role?-1:1))
+  b.head.rotation.set(.02,role?.09:-.09,-.025*sway*(role?-1:1))
+  // 1-2-3 box step: stride on beat 1, gather through beat 2, close high on beat 3.
+  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
+  tr.rotation.set(step1+knee,0,-step2);cr.rotation.x=-max(0,step1*.65)-knee*1.4;fr.rotation.x=-.09*rise
+  tl.rotation.set(-step1+knee,0,step2);cl.rotation.x=-max(0,-step1*.65)-knee*1.4;fl.rotation.x=-.09*rise
+  const at=(x,y,z)=>[x*inv,y*inv,z*inv],jy=1.38+.02*rise,D=WALTZ_SPAN
+  if(!role){
+   // Leader (role 0): left hand (armR, s=-1) joins partner's right hand; right hand (armL, s=1) on partner's left upper arm / shoulder blade.
+   put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.35,jy,-D/2),{on:null,way:[-.18,.68,-.71],palm:[.15,.35,-.92],elbow:[-.75,-.85,.15]})
+   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.21,1.28+.015*rise,-D+.16),{on:null,way:[-.35,.08,-.93],palm:[-.88,.05,-.48],elbow:[.88,-.65,.12]})
+   q?.grasp?.(-1,.52);q?.grasp?.(1,.28)
+  }else{
+   // Follower (role 1): right hand (armL, s=1) joins partner's left hand; left hand (armR, s=-1) rests on partner's right upper arm / shoulder.
+   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.35,jy,-D/2),{on:null,way:[.18,.62,-.76],palm:[-.15,-.35,-.92],elbow:[.75,-.85,.15]})
+   put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.22,1.35+.015*rise,-D+.18),{on:null,way:[.22,-.12,-.97],palm:[.2,-.88,-.42],elbow:[-.85,-.65,.15]})
+   q?.grasp?.(1,.52);q?.grasp?.(-1,.28)
+  }
  },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
  cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},

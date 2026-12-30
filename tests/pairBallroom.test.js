@@ -7,7 +7,7 @@ import {leavePair} from '../server/pair.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {pairOfferFor,pairSpotLabel,MAX_PAIR_WAIT} from '../shared/pair.js'
 import {tidings} from '../shared/tidings.js'
-import {moving,waltzPose} from '../src/wonders/motion.js'
+import {moving,waltzPose,WALTZ_SPAN} from '../src/wonders/motion.js'
 import {weatherAt} from '../shared/skies.js'
 
 const ballroom=siteById.get('pine-ballroom')
@@ -75,11 +75,11 @@ test('two unrelated players pair at the Ballroom without a clan and dance face t
  assert.ok(a.tales.includes('ballroom-eighth'))
  assert.ok(b.tales.includes('ballroom-eighth'))
 
- // Mid-waltz: both stay 1.56 m apart, face to face, inside the maple floor.
+ // Mid-waltz: both stay in closed waltz hold (0.75-0.90 m apart), face to face, inside the maple floor.
  const tMid=a.doing.track.start+3.5
  const pa=moving(a,tMid),pb=moving(b,tMid)
  const dist=Math.hypot(pb.x-pa.x,pb.z-pa.z)
- assert.ok(Math.abs(dist-1.56)<.02,'partner span '+dist)
+ assert.ok(dist>=.749&&dist<=.9&&Math.abs(dist-WALTZ_SPAN)<1e-6,'partner span '+dist)
  const toB=[(pb.x-pa.x)/dist,(pb.z-pa.z)/dist]
  const fwdA=[Math.sin(pa.yaw),-Math.cos(pa.yaw)]
  const fwdB=[Math.sin(pb.yaw),-Math.cos(pb.yaw)]
@@ -101,7 +101,7 @@ test('solo fallback with Beatrice Cowl works alone, on second E press, and after
   const pa=moving(a,tMid)
   const beatrice=waltzPose(ballroom,danceMark.doing,a.doing.track,tMid,1)
   const d=Math.hypot(beatrice.x-pa.x,beatrice.z-pa.z)
-  assert.ok(Math.abs(d-1.56)<.02,'Beatrice waltzes face to face')
+  assert.ok(d>=.749&&d<=.9&&Math.abs(d-WALTZ_SPAN)<1e-6,'Beatrice waltzes in closed hold: '+d)
  }
 
  // 2. Another player nearby, waiter presses E a second time -> immediate solo fallback.
@@ -132,6 +132,59 @@ test('solo fallback with Beatrice Cowl works alone, on second E press, and after
   assert.equal(a.pair,undefined,'never waits longer than 10 s')
   assert.equal(a.doing?.track?.solo,'beatrice')
  }
+})
+
+test('full floor clears pair offers and _pairHp on wait expiry and guest accept without spamming',()=>{
+ const {world,at,events}=makeRoom(false)
+ // Fill all four pair slots (slots 0, 2, 4, 6).
+ const addHere=(id,name,dx=0,dz=0)=>{
+  const p=world.add(id,name)
+  p.first={s:9};p.travel={x:at.x+dx,y:at.y,z:at.z+dz,yaw:0,pitch:0,steps:0}
+  return p
+ }
+ // Occupy all 4 pair slots with four solo dancers.
+ const dancers=[]
+ for(let i=0;i<4;i++){
+  const d=addHere('d'+i,'Dancer'+i,-1+i*.4,.5)
+  pressDance(world,d)
+  if(d.pair){world.w.time+=.5;pressDance(world,d)} // immediate solo fallback when others are nearby
+  assert.equal(d.doing?.k,'dance','slot '+i+' occupied')
+  dancers.push(d)
+ }
+
+ // 1. Waiter whose 10 s wait expires on a full floor gets one notice, cleared offer, zero spam.
+ const waiter=addHere('w1','Waiter',1.2,1.2)
+ const bystander=addHere('b1','Bystander',4.2,2.2)
+ pressDance(world,waiter)
+ assert.ok(waiter.pair,'waiter holds offer while bystander is nearby')
+ events.length=0
+ world.w.time=waiter.pair.u+.1
+ tickDoing(world)
+ assert.equal(waiter.pair,undefined,'waiter pair cleared on full floor')
+ assert.equal(waiter._pairHp,undefined,'waiter _pairHp cleared on full floor')
+ assert.equal(waiter.doing,undefined)
+ const fullMsgs1=events.filter(e=>e.type==='notice'&&e.text==='There is no room on the floor just now.')
+ assert.equal(fullMsgs1.length,1,'full-floor notice sent once on wait expiry')
+ for(let i=0;i<10;i++){world.w.time+=.2;tickDoing(world)}
+ const fullMsgsAfter=events.filter(e=>e.type==='notice'&&e.text==='There is no room on the floor just now.')
+ assert.equal(fullMsgsAfter.length,1,'no repeated full-floor spam on later ticks')
+
+ // 2. Guest pressing E to join a waiting host on a full floor clears both offers cleanly.
+ const host=addHere('h2','Host',1.4,1.0)
+ pressDance(world,host)
+ assert.ok(host.pair,'host opens offer')
+ events.length=0
+ pressDance(world,bystander)
+ assert.equal(host.pair,undefined,'host pair cleared on full floor')
+ assert.equal(host._pairHp,undefined,'host _pairHp cleared on full floor')
+ assert.equal(bystander.pair,undefined,'guest pair cleared on full floor')
+ assert.equal(bystander._pairHp,undefined,'guest _pairHp cleared on full floor')
+ assert.equal(host.doing,undefined)
+ assert.equal(bystander.doing,undefined)
+ const fullMsgs2=events.filter(e=>e.type==='notice'&&e.text==='There is no room on the floor just now.')
+ assert.equal(fullMsgs2.length,2,'both host and guest told once')
+ for(let i=0;i<10;i++){world.w.time+=.2;tickDoing(world)}
+ assert.equal(events.filter(e=>e.type==='notice'&&e.text==='There is no room on the floor just now.').length,2,'no spam after guest full-floor attempt')
 })
 
 test('walking away, stepping off, disconnecting and being attacked free both players at once',()=>{

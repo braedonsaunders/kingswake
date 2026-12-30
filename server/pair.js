@@ -9,6 +9,12 @@ import {pairConfig,pairTarget,MAX_PAIR_WAIT} from '../shared/pair.js'
 
 const {hypot,min,floor}=Math
 
+function clearOffer(p){
+ if(!p)return
+ delete p.pair
+ delete p._pairHp
+}
+
 function eligible(world,p,site,mark,cfg,limit){
  const q=p?.travel,w=world.w
  if(!q||p.hp<=0||p.down||p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard||q.ride)return false
@@ -42,6 +48,8 @@ function recordVisit(world,p,site,mark,tell){
 function startDance(world,host,guest,site,mark,cfg,tell){
  const slot=pairSlot(world,site,mark)
  if(slot==null){
+  clearOffer(host)
+  clearOffer(guest)
   world.msg('There is no room on the floor just now.','',host.id)
   if(guest)world.msg('There is no room on the floor just now.','',guest.id)
   return false
@@ -85,12 +93,12 @@ export function pairAction(world,p,site,mark,{fail,tell}){
  const cfg=pairConfig(site,mark)
  if(!cfg)return false
  const d=mark.doing,w=world.w,q=p.travel
- if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard||q.ride)return true
- if(cfg.water?!q.row||q.seat:q.swim||q.row){fail(cfg.water?'Take the oars first.':'Set foot on shore first.');return true}
- if(d.needs&&!p.tales.includes(d.needs)){fail(d.shut||'Something is missing.');return true}
+ if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard||q.ride){clearOffer(p);return true}
+ if(cfg.water?!q.row||q.seat:q.swim||q.row){clearOffer(p);fail(cfg.water?'Take the oars first.':'Set foot on shore first.');return true}
+ if(d.needs&&!p.tales.includes(d.needs)){clearOffer(p);fail(d.shut||'Something is missing.');return true}
  // Already waiting on this mark -> start right away with the resident fallback.
  if(p.pair?.s===site.id&&p.pair.m===mark.id&&p.pair.u>w.time){
-  if(!eligible(world,p,site,mark,cfg,cfg.leave+.5)){delete p.pair;delete p._pairHp;return true}
+  if(!eligible(world,p,site,mark,cfg,cfg.leave+.5)){clearOffer(p);return true}
   startDance(world,p,null,site,mark,cfg,tell)
   return true
  }
@@ -103,11 +111,11 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   if(dist<bestDist){bestDist=dist;host=o}
  }
  if(host){
-  if(!eligible(world,p,site,mark,cfg,cfg.reach+1))return true
+  if(!eligible(world,p,site,mark,cfg,cfg.reach+1)){clearOffer(p);return true}
   startDance(world,host,p,site,mark,cfg,tell)
   return true
  }
- if(!eligible(world,p,site,mark,cfg,(mark.reach||2.4)+.5))return true
+ if(!eligible(world,p,site,mark,cfg,(mark.reach||2.4)+.5)){clearOffer(p);return true}
  // If nobody else is nearby at all, go straight into the dance with the resident.
  if(!nearbyCandidate(world,p,site,mark)){
   startDance(world,p,null,site,mark,cfg,tell)
@@ -151,9 +159,10 @@ export function tickPair(world,tell){
    const hit=pairTarget(p.pair)
    const injured=p._pairHp!=null&&p.hp<p._pairHp
    if(!hit||injured||!eligible(world,p,hit.site,hit.mark,hit.cfg,hit.cfg.leave)){
-    delete p.pair;delete p._pairHp
+    clearOffer(p)
    }else if(now>=p.pair.u){
-    // Never wait longer than 10 s: fall back cleanly to the resident partner.
+    // Never wait longer than 10 s: fall back cleanly to the resident partner
+    // (or clear the offer if the floor is full so the notice fires once).
     startDance(world,p,null,hit.site,hit.mark,hit.cfg,tell)
    }
   }
