@@ -1,5 +1,5 @@
 import {cascade} from './chaudiere.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {rapids} from '../shared/rapids.js'
 import {streetRandom} from '../shared/streets.js'
 import {seedAt} from '../shared/grove.js'
@@ -7,18 +7,6 @@ import {weathered,rockMaterial} from './wildRocks.js'
 
 // Surveyed rapids. The eight nearest marks churn whatever water lies there,
 // lake level or river, and boulders break it. Positions are from the eye.
-export const chuteGLSL=/* glsl */`
- uniform vec4 chutes[8];
- float whitewater(vec2 p){
-  float f=0.;
-  for(int i=0;i<8;i++){
-   vec4 c=chutes[i];
-   if(c.w<=0.)break;
-   f=max(f,c.w*(1.-smoothstep(c.z*.3,c.z,length(p-c.xy))));
-  }
-  return f;
- }
-`
 export const chuteUniforms={chutes:{value:Array.from({length:8},()=>new T.Vector4())}}
 const marks=rapids.filter(r=>!r.section).flatMap(r=>r.points.map(([x,z])=>({x,z,r:r.fall?15:20,force:r.fall?1:.82})))
 

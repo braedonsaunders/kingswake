@@ -1,0 +1,241 @@
+import * as T from 'three/webgpu'
+import {positionGeometry,cameraPosition,cameraViewMatrix,cameraWorldMatrix,cameraProjectionMatrix,positionPrevious,positionLocal,screenSize,instanceIndex,modelViewMatrix,varying,vec2,uniform,Fn,vec4,varyingProperty,property,attribute,step,add,mul,ceil,div,fract,sqrt,mix,mat3,vec3,clamp,max,sin,sub,smoothstep,dot,select,length,abs,float,If,normalize,floor,Loop,pow,mod} from 'three/tsl'
+import {waveCount} from '../highseasFields.js'
+import {frames} from './land.js'
+import {inputs,painted,read} from './water.js'
+
+// WebGPU has one-pixel points. A quad per drop keeps the former
+// screen-space diameter at every distance and resolution.
+export function cloud(count){
+ const geo=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1))
+ geo.instanceCount=count
+ return geo
+}
+const corner=varying(positionGeometry.xy.mul(vec2(1,-1)).add(.5))
+
+// Sample the very same path twice for velocity. Write the varyings for
+// the current frame last, leaving them in place for the colour pass.
+function drift(name,fly,colour,cells,diameter){
+ const m=painted(name,{transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
+ const past=cells.map(cell=>{
+  if(typeof cell.value==='number')return frames(cell).y
+  const saved=cell.value.clone()
+  return uniform(saved.clone()).onFrameUpdate(({},{value})=>{
+   value.copy(saved)
+   saved.copy(cell.value)
+  })
+ })
+ const now=cells.map(read)
+ m.vertexNode=Fn(builder=>{
+  if(builder.needsPreviousData())positionPrevious.assign(cameraWorldMatrix.mul(vec4(fly(...past),1)).xyz)
+  const eye=fly(...now)
+  positionLocal.assign(cameraWorldMatrix.mul(vec4(eye,1)).xyz)
+  const clip=cameraProjectionMatrix.mul(vec4(eye,1)).toVar()
+  if(diameter)clip.xy.addAssign(positionGeometry.xy.mul(2,diameter,clip.w).div(screenSize))
+  return clip
+ })()
+ m.outputNode=colour
+ return m
+}
+
+export function bowMist(u){
+ const {energy,wind,drive,size,impact,pointScale,radiance,day,storm}=inputs(u,'energy wind drive size impact pointScale radiance day storm')
+ const opacity=varyingProperty('float'),diameter=property('float')
+ const seed=attribute('seed','vec3'),jet=attribute('jet','vec2'),shine=varyingProperty('float')
+ const fly=(time,ship)=>{
+  const side=step(.5,seed.x).mul(2).sub(1).toVar()
+  const mist=step(.827,jet.x).toVar()
+  const power=add(.76,mul(.24,impact.z)).mul(drive).toVar()
+  // Keep the frequency fixed for each droplet. Changing its frequency
+  // with every impact would also change its age by time * deltaRate.
+  const v=add(1.04,mul(2.75,seed.z)).add(mist.mul(.41)).toVar()
+  const rate=ceil(div(256 * 4.905,v)).div(256).toVar()
+  const t=fract(seed.y.add(time.mul(rate))).toVar()
+  const age=t.div(rate).toVar()
+  const h=v.mul(age).sub(mul(4.905,age).mul(age)).mul(add(.36,mul(.75,power))).toVar()
+  const aft=add(.057,mul(.34,jet.y)).toVar()
+  const normal=vec2(ship.w.negate(),ship.z).mul(side).toVar()
+  const width=size.y.mul(add(.074,mul(1.1,sqrt(aft))).add(mul(.43,aft))).toVar()
+  const xz=ship.xy.add(ship.zw.mul(size.x.mul(aft.oneMinus()).sub(age.mul(add(1.5,mul(4.4,power)))))).toVar()
+  xz.addAssign(normal.mul(width.add(age.mul(add(.72,jet.x.mul(3.72))).mul(power))))
+  xz.addAssign(wind.mul(age,age).mul(energy).mul(add(.43,mul(1.54,mist))))
+  const y=mix(impact.x,impact.y,step(0,side)).add(mul(.11,power)).add(h).toVar()
+  const eye=mat3(cameraViewMatrix).mul(vec3(xz.x,y.sub(cameraPosition.y),xz.y)).toVar()
+  diameter.assign(clamp(pointScale.mul(add(7,mul(15,seed.z)).add(mist.mul(add(73,mul(163,t))))).div(max(1,eye.z.negate())),1,pointScale.mul(mix(8,46,mist))))
+  opacity.assign(sin(mul(3.14159,t)).mul(power).mul(mix(add(.32,mul(.5,jet.x)),.056,mist)))
+  shine.assign(mist.oneMinus().mul(seed.z,seed.z))
+  return eye
+ }
+ const paint=Fn(()=>{
+  const uv=corner.sub(.5).mul(vec2(1,.88)).toVar()
+  const fade=sub(1,smoothstep(0,.236,dot(uv,uv))).toVar()
+  const c=vec3(.55,.81,.83).mul(add(.12,mul(.88,day))).mul(sub(1,mul(.44,storm))).add(radiance.mul(add(.32,shine.mul(.54)))).toVar()
+  return vec4(c,opacity.mul(fade))
+ })
+ return drift('Windblown spray',fly,paint(),[u.time,u.ship],diameter)
+}
+
+export function fallingRain(u){
+ const {wind,energy,rain,canal,canalUV,quay,pierBasis,harbourFade,overhead,overheadAt,day,flash}=inputs(u,'wind energy rain canal canalUV quay pierBasis harbourFade overhead overheadAt day flash')
+ const opacity=varyingProperty('float')
+ const drop=attribute('seed','vec4'),seed=positionGeometry,st=varyingProperty('vec2')
+ const overheadOf=Fn(([p])=>{
+  const uv=p.sub(overheadAt.xy).div(overheadAt.z.max(.001))
+  const d=overhead.sample(uv.mul(.5).add(.5)).level(0).r
+  return select(overheadAt.z.greaterThan(0).and(uv.abs().x.max(uv.abs().y).lessThanEqual(.99)).and(d.lessThan(1)),overheadAt.w.sub(.5).sub(d.mul(75.5)),-1e4)
+ })
+ const fly=(rainOffset)=>{
+  // Retain positions across turns. The soft edge of the moving volume
+  // hides re-entry on the opposite face, including during fast travel.
+  const p=fract(drop.xyz.add(rainOffset)).sub(.5).mul(vec3(34,24,34)).toVar()
+  const edge=smoothstep(0,2,sub(17,length(p.xz))).mul(smoothstep(0,2,sub(12,abs(p.y)))).toVar()
+  // Keep rainfall above tunnel roofs and solid buildings. Test each
+  // drop individually so rain still falls outside an open entrance.
+  const roof=float(0).toVar()
+  If(canalUV.z.greaterThan(0),()=>{
+   roof.assign(canal.sample(p.xz.add(canalUV.xy).mul(canalUV.z).add(.5)).b.mul(48))
+  })
+  If(harbourFade.greaterThan(0),()=>{
+   const q=p.xz.add(pierBasis.xy).toVar()
+   const uv=vec2(dot(q,pierBasis.zw),dot(q,vec2(pierBasis.w.negate(),pierBasis.z))).toVar()
+   roof.assign(max(roof,quay.sample(uv.div(120).add(.5)).b.mul(255 / 9)))
+  })
+  roof.assign(max(roof,overheadOf(p.xz)))
+  edge.mulAssign(smoothstep(-.09,.17,p.y.add(cameraPosition.y).sub(roof)))
+  const dist=length(p).toVar()
+  const velocity=vec3(wind.x.mul(energy,.34),-1,wind.y.mul(energy,.34)).toVar()
+  const view=mat3(cameraViewMatrix).mul(p).toVar()
+  const line=mat3(cameraViewMatrix).mul(velocity).toVar()
+  const perpendicular=normalize(vec2(line.y.negate(),line.x).add(vec2(.00001))).toVar()
+  view.addAssign(line.mul(seed.y.sub(.5)).mul(add(.15,mul(.45,drop.w))))
+  view.xy.addAssign(seed.x.mul(perpendicular).mul(add(.004,mul(.001,dist))))
+  opacity.assign(smoothstep(.7,5,dist).mul(edge,rain).mul(add(.16,mul(.3,drop.w))))
+  st.assign(seed.xy)
+  return view
+ }
+ const paint=Fn(()=>{
+  const fade=max(0,sub(1,abs(st.x))).mul(sin(mul(3.14159,clamp(st.y,0,1)))).toVar()
+  const c=vec3(.49,.626,.764).mul(add(.2,mul(.8,day)).add(flash)).toVar()
+  return vec4(c,opacity.mul(fade))
+ })
+ return drift('Driving rain',fly,paint(),[u.rainOffset])
+}
+
+export function spindrift(u){
+ const {train,detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'train detailWindow coast pointScale energy wind turbulence day flash')
+ const opacity=varyingProperty('float'),diameter=property('float')
+ const seed=attribute('seed','vec3'),life=attribute('life','float'),across=varyingProperty('vec2'),patchUV=varyingProperty('vec2')
+ const fly=(time,pattern)=>{
+  const p=fract(seed.xy.sub(pattern.div(64))).sub(.5).mul(64).toVar()
+  const dist=length(p).toVar()
+  const rate=floor(add(256,mul(145,life))).div(256).toVar()
+  const age=fract(seed.z.add(time.mul(rate))).toVar()
+  const t=age.div(rate).toVar()
+  const h=float(0).toVar(),tip=float(0).toVar()
+  Loop(waveCount,({i})=>{
+   const q=train.element(i).toVar()
+   const k=length(q.xy).toVar()
+   const s=sin(dot(p,q.xy).add(q.z).add(t.mul(sqrt(mul(9.81,k))))).toVar()
+   h.addAssign(q.w.mul(s.add(mul(.09,mul(2,s).mul(s).sub(1)))))
+   tip.addAssign(q.w.mul(k,s))
+  })
+  const depth=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).r.mul(255).sub(84).mul(detailWindow.w).toVar()
+  const radius=smoothstep(3,8,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
+  const exposed=smoothstep(.136,.309,tip).mul(smoothstep(1.2,4,depth)).toVar()
+  const blow=smoothstep(1.19,1.83,energy).mul(exposed,radius).toVar()
+  p.addAssign(wind.mul(energy,t).mul(add(1.02,mul(2.9,life))))
+  h.addAssign(add(.11,age.mul(age.oneMinus()).mul(add(1.08,mul(1.53,life)))))
+  const view=mat3(cameraViewMatrix).mul(vec3(p.x,h.sub(cameraPosition.y),p.y)).toVar()
+  const drift=mat3(cameraViewMatrix).mul(vec3(wind.x,.39,wind.y)).toVar()
+  across.assign(normalize(vec2(drift.x,drift.y.negate()).add(vec2(.0001))))
+  patchUV.assign(seed.xy.add(vec2(float(-.09).mul(age),0)))
+  opacity.assign(sin(mul(3.14159,age)).mul(blow).mul(sub(.27,mul(.1,age))))
+  diameter.assign(select(opacity.greaterThan(.001),clamp(pointScale.mul(add(168,mul(667,age))).div(max(1,view.z.negate())),2,145),1))
+  return view
+ }
+ const paint=Fn(()=>{
+  const p=corner.sub(.5).toVar()
+  const st=vec2(dot(across,p),dot(vec2(across.y.negate(),across.x),p).mul(1.91)).toVar()
+  const wisp=turbulence.sample(patchUV.add(st.mul(vec2(.17,.11)))).toVar()
+  const edge=max(0,sub(1,mul(4,dot(st,st)))).toVar()
+  const alpha=opacity.mul(edge,edge).mul(smoothstep(.21,.76,wisp.r.add(mul(.32,wisp.g.sub(.5))))).toVar()
+  return vec4(vec3(.52,.72,.82).mul(add(.14,mul(.86,day)).add(flash)),alpha)
+ })
+ return drift('Spindrift',fly,paint(),[u.time,u.pattern],diameter)
+}
+
+export function steam(u){
+ const {gold,haze,storm,lightDir,turbulence,clouds,shear,air,radiance}=inputs(u,'gold haze storm lightDir turbulence clouds shear air radiance')
+ const opacity=varyingProperty('float')
+ const patch=attribute('seed','vec4'),seed=positionGeometry,st=varyingProperty('vec2'),scatter=varyingProperty('float')
+ const fly=(vapourOffset)=>{
+  const nearLayer=step(.59,patch.w).toVar()
+  const span=mix(1280,320,nearLayer).toVar()
+  const centre=fract(patch.xy.add(vapourOffset.div(span))).sub(.5).mul(span).toVar()
+  const dist=length(centre).toVar()
+  const direction=centre.div(max(.01,dist)).toVar()
+  const width=span.mul(add(.074,mul(.093,patch.z))).toVar()
+  const h=span.mul(add(.004,mul(.015,patch.z))).toVar()
+  const p=centre.add(vec2(direction.y.negate(),direction.x).mul(seed.x,width)).toVar()
+  const point=vec3(p.x,seed.y.sub(.159).mul(h).sub(cameraPosition.y),p.y).toVar()
+  st.assign(seed.xy)
+  st.y.addAssign(patch.x.mul(.03))
+  opacity.assign(smoothstep(width.mul(.71),width.mul(1.65),dist).mul(sub(1,smoothstep(.32,.5,dist.div(span)))))
+  opacity.mulAssign(add(.065,mul(.15,gold)).add(mul(.44,haze)).add(mul(.12,storm)))
+  opacity.mulAssign(sub(1,nearLayer.mul(.49)))
+  scatter.assign(pow(max(0,dot(lightDir.xz,direction)),7))
+  return mat3(cameraViewMatrix).mul(point)
+ }
+ const paint=Fn(()=>{
+  const uv=st.mul(vec2(.53,.16)).toVar()
+  const smoke=turbulence.sample(uv.add(clouds)).toVar()
+  const lace=turbulence.sample(mul(2,uv).add(shear).add(mul(.033,smoke.bg))).toVar()
+  const y=st.y.add(smoke.b.sub(.5).mul(.36)).toVar()
+  const mask=max(0,sub(1,st.x.mul(st.x)).sub(mul(2.4,y.sub(.28)).mul(y.sub(.28)))).toVar()
+  const density=smoothstep(.28,.78,mul(.71,smoke.r).add(mul(.29,lace.g))).toVar()
+  const alpha=opacity.mul(mask,mask).mul(density).mul(sub(1,smoothstep(.76,1,st.y))).toVar()
+  const colour=air.mul(add(.91,mul(.27,smoke.g))).add(radiance.mul(add(.025,scatter.mul(.22)))).toVar()
+  return vec4(colour,alpha)
+ })
+ return drift('Lake steam',fly,paint(),[u.vapourOffset])
+}
+
+export function silt(u){
+ const {day}=inputs(u,'day')
+ const opacity=varyingProperty('float'),diameter=property('float')
+ const seed=attribute('seed','vec3'),intensity=opacity
+ const fly=(time)=>{
+  const drift=vec3(mul(.18,time),mul(.072,time).add(mul(.07,sin(seed.x.add(time)))),mul(.06,time)).toVar()
+  const rel=mod(seed.add(drift).sub(cameraPosition),11).sub(5.5).toVar()
+  const dist=length(rel).toVar()
+  diameter.assign(clamp(add(2,seed.z.mul(.73)).div(max(.5,dist)),1,6))
+  intensity.assign(sub(1,smoothstep(2,5,dist)).mul(smoothstep(.23,.85,dist)))
+  return mat3(cameraViewMatrix).mul(rel)
+ }
+ const paint=Fn(()=>{
+  const weight=sub(1,smoothstep(0,.48,length(corner.sub(.5)))).toVar()
+  return vec4(.29,.71,.57,weight.mul(intensity).mul(add(.12,mul(.41,day))))
+ })
+ return drift('Silt',fly,paint(),[u.time],diameter)
+}
+
+export function bubbles(){
+ const m=painted('Air bubbles',{transparent:true,depthWrite:false})
+ const centre=attribute('centre','vec3')
+ m.vertexNode=Fn(()=>{
+  const eye=modelViewMatrix.mul(vec4(centre,1))
+  const diameter=float(instanceIndex).mul(4.3).sin().mul(12).add(23).div(eye.z.negate().max(.2)).clamp(1,36)
+  const clip=cameraProjectionMatrix.mul(eye).toVar()
+  clip.xy.addAssign(positionGeometry.xy.mul(2,diameter,clip.w).div(screenSize))
+  positionLocal.assign(centre)
+  positionPrevious.assign(attribute('before','vec3'))
+  return clip
+ })()
+ m.outputNode=Fn(()=>{
+  const p=corner.mul(2).sub(1),r=p.length()
+  const rim=smoothstep(.48,.91,r).mul(smoothstep(.91,1,r).oneMinus())
+  const shine=smoothstep(.04,.27,p.distance(vec2(-.38,-.48))).oneMinus()
+  return vec4(.78,.96,1,rim.mul(.43).add(shine.mul(.85)))
+ })()
+ return m
+}

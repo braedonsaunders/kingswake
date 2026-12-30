@@ -1,0 +1,606 @@
+import * as T from 'three/webgpu'
+import {cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenCoordinate,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,fwidth,log2,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniformArray,uniform,mat3} from 'three/tsl'
+import {cloudSun,cloudBand,dither} from '../light.js'
+import {waveCount} from '../highseasFields.js'
+import {projectCloud as cloudPoint} from '../cloudShade.js'
+import {inputs,painted} from './water.js'
+import {iceField} from './waterIce.js'
+import {skyLight} from './waterSky.js'
+import {frothAt,reflections} from './waterFoam.js'
+
+// At water level a single filtered depth comparison is enough. Only
+// the near shadow reaches the lake, fading out over its last few metres.
+function shadow(cast,relative){
+ return Fn(()=>{
+  const {maps,matrix,settings}=cast
+  const p=matrix.mul(vec4(cameraPosition.add(relative),1)).xyz
+  const rim=p.xy.sub(.5).abs(),edge=rim.x.max(rim.y)
+  const lit=float(1).toVar()
+  If(edge.lessThan(.495).and(p.z.greaterThanEqual(0)).and(p.z.lessThanEqual(1)),()=>{
+   const sample=texture(maps.near.depthTexture,vec2(p.x,p.y.oneMinus())).compare(p.z.add(settings.x))
+   lit.assign(mix(1,sample,settings.z.mul(smoothstep(.42,.495,edge).oneMinus())))
+  })
+  return lit
+ })
+}
+
+export function lakeMaterial(u,quality,cast){
+ const detailed=quality!=='low'
+ const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,coast,bed,wake,wakeWindow,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow coast bed wake wakeWindow train swimming')
+ const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
+ const {visibility,storm,lightDir,air,rain,day,turbulence,haze,clouds,gold,shear,flash,aloft,radiance,submerged,aurora,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence haze clouds gold shear flash aloft radiance submerged aurora iceLevel')
+ const {iceBelow,iceStill}=iceField(u)
+ const {vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight,boreal}=skyLight(u,5)
+ const {whitewater,suds}=frothAt(u)
+ const echoTrace=reflections(u,quality==='high'?22:detailed?14:0)
+ const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
+ const relative=varyingProperty('vec3'),slopeHeight=varyingProperty('vec3'),rise=varyingProperty('float'),frozen=varyingProperty('float')
+ const lakeShadow=detailed?shadow(cast,relative):()=>float(1)
+ // Carried lanterns and cannon flashes also light the water below a roof.
+ const lamps=Fn(([ray,normal,foam,deep],builder)=>{
+  const light=vec3(0).toVar()
+  for(const node of builder.lightsNode.getLightNodes(builder)){
+   if(!node.light?.isPointLight)continue
+   const colour=node.colorNode,cutoffDistance=node.cutoffDistanceNode,decayExponent=node.decayExponentNode
+   const delta=lightPosition(node.light).sub(cameraPosition).sub(relative),d2=delta.dot(delta)
+   If(colour.r.greaterThanEqual(.004).and(cutoffDistance.lessThanEqual(0).or(d2.lessThanEqual(cutoffDistance.pow2()))),()=>{
+    const distance=d2.max(.001).sqrt(),dir=delta.div(distance)
+    const flux=getDistanceAttenuation({lightDistance:distance.max(1.1),cutoffDistance,decayExponent})
+    const glint=ray.dot(dir).max(0).pow(96)
+    const lit=normal.dot(dir).max(0).mul(foam.mul(.124).add(.018,deep.oneMinus().mul(.021)))
+    light.addAssign(colour.mul(flux,lit.add(glint.mul(.56))))
+   })
+  }
+  return light
+ })
+ const depthAt=Fn(([p,r])=>{
+  const wide=bed.sample(p.mul(surveyWindow.z).add(surveyWindow.xy)).rg.mul(255).sub(84).mul(surveyWindow.w).toVar()
+  const fine=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
+  return mix(mix(fine,wide,smoothstep(24,38,r)),vec2(14),smoothstep(1100,1530,r))
+ })
+ const washAt=Fn(([p])=>{
+  const uv=p.mul(wakeWindow.z).add(wakeWindow.xy).toVar()
+  const d=abs(uv.sub(.5)).toVar()
+  return wake.sample(uv).rg.mul(sub(1,smoothstep(.38,.5,max(d.x,d.y))))
+ })
+ const localHull=Fn(([p])=>{
+  const s=p.sub(ship.xy).toVar()
+  return vec2(dot(s,vec2(ship.w.negate(),ship.z)),dot(s,ship.zw))
+ })
+ // A bow crest continues out into the outer pair of stern waves.
+ const bowAt=Fn(([local])=>{
+  const aft=sub(1,local.y.div(size.x)).toVar()
+  const spread=add(.085,mul(1.12,sqrt(max(0,aft)))).add(mul(.525,aft)).mul(size.y).toVar()
+  const front=abs(local.x).sub(spread).toVar()
+  const ridge=sub(1,smoothstep(0,add(.45,mul(.48,max(0,aft))),abs(front))).toVar()
+  const breaker=smoothstep(-.06,.124,aft).mul(sub(1,smoothstep(.38,2.1,aft))).toVar()
+  return vec2(ridge,front).mul(drive,breaker)
+ })
+ const cannonWash=Fn(([p])=>{
+  const result=vec2(0).toVar()
+  Loop(6,({i})=>{
+   If(i.greaterThanEqual(impactCount),()=>{
+    Break()
+   })
+   const hit=impacts.element(i).toVar()
+   const t=hit.z.toVar()
+   const r=length(p.sub(hit.xy)).div(hit.w).toVar()
+   const x=r.sub(mul(3.88,t)).toVar()
+   const weight=sub(1,smoothstep(.19,3.5,t)).mul(sub(1,smoothstep(0,1.44,abs(x.add(.39))))).toVar()
+   const ridge=cos(mul(6,x)).toVar()
+   result.addAssign(weight.mul(vec2(add(.82,mul(.34,ridge)),mul(.159,ridge).mul(hit.w))))
+  })
+  return result
+ })
+ const trailsAt=Fn(([p])=>{
+  const c=vec4(0).toVar()
+  If(trailCount.greaterThanEqual(1),()=>{
+   const a=p.mul(trailNear.z).add(trailNear.xy).toVar(),m=abs(a.sub(.5)).toVar()
+   const far=smoothstep(.43,.49,max(m.x,m.y)).toVar()
+   If(far.lessThan(1),()=>{
+    c.assign(trailMap.sample(vec2(a.x,sub(1,clamp(a.y,.001,.999).mul(.5)))).level(0).mul(far.oneMinus()))
+   })
+   If(far.greaterThan(0),()=>{
+    a.assign(p.mul(trailFar.z).add(trailFar.xy))
+    m.assign(abs(a.sub(.5)))
+    c.addAssign(trailMap.sample(vec2(a.x,sub(1,clamp(a.y,.001,.999).mul(.5)).sub(.5))).level(0).mul(far).mul(sub(1,smoothstep(.44,.49,max(m.x,m.y)))))
+   })
+  })
+  return c
+ })
+ const waves=(train,time,current)=>{
+  const chill=float(0).toVar()
+  const p=positionGeometry.xz.toVar()
+  const r=length(p).toVar()
+  const soundings=depthAt(p,r).toVar()
+  const depth=soundings.x.toVar(),shore=soundings.y.toVar()
+  const gain=add(.1,mul(.9,smoothstep(-.03,4.2,depth))).toVar()
+  const slope=vec2(0).toVar()
+  const h=float(0).toVar(),tip=float(0).toVar()
+  Loop(waveCount,({i})=>{
+   const q=train.element(i).toVar()
+   const k=length(q.xy).toVar()
+   const phase=dot(q.xy,p).add(q.z).toVar()
+   const s=sin(phase).toVar()
+   const band=sub(1,smoothstep(36,111,r.mul(k))).toVar()
+   const a=q.w.mul(gain).toVar()
+   h.addAssign(a.mul(band).mul(s.add(mul(.09,mul(2,s).mul(s).sub(1)))))
+   slope.subAssign(a.mul(cos(phase)).mul(add(1,mul(.36,s))).mul(q.xy,band))
+   tip.addAssign(s.mul(band,k).mul(q.w))
+  })
+  // Shoaling wavelets turn parallel to the real beach. Their vertical
+  // travel makes the waterline advance across the sloping ground.
+  If(r.lessThan(38).and(abs(shore).lessThan(1.43)),()=>{
+   const phase=mul(7,shore).add(time.mul(PI2,102 / 256)).toVar()
+   const a=mul(.054,energy).mul(sub(1,smoothstep(.14,1.43,abs(shore)))).mul(sub(1,smoothstep(24,38,r))).toVar()
+   h.subAssign(a.mul(sin(phase)))
+   const uv=p.mul(detailWindow.z).add(detailWindow.xy).toVar()
+   const pixel=vec2(div(1,float(coast.size().x)),0).toVar()
+   const sides=vec2(coast.sample(uv.add(pixel.xy)).g.sub(coast.sample(uv.sub(pixel.xy)).g),coast.sample(uv.add(pixel.yx)).g.sub(coast.sample(uv.sub(pixel.yx)).g)).toVar()
+   const gradient=clamp(sides.mul(255,detailWindow.w).mul(detailWindow.z).div(mul(2,pixel.x)),-.45,.45).toVar()
+   slope.addAssign(mul(7,a).mul(cos(phase)).mul(gradient))
+  })
+  const trail=washAt(p).toVar()
+  const bow=bowAt(localHull(p)).toVar()
+  const raised=mul(.27,min(1,size.y.mul(.64))).mul(bow.x).add(mul(.124,trail.g)).add(cannonWash(p).g).toVar()
+  const crest=tip.toVar()
+  const swell=vec3(slope,h).toVar()
+  const relative=vec3(p.x,h.add(raised).sub(cameraPosition.y),p.y).toVar()
+  // No swell runs far under a frozen lake, and there it stands a hand lower.
+  If(iceLevel.greaterThan(.05),()=>{
+   const still=select(r.lessThan(8000),iceStill(iceBelow(p)),.94).toVar()
+   swell.mulAssign(still.oneMinus())
+   crest.mulAssign(still.oneMinus())
+   relative.y.assign(mix(relative.y.add(cameraPosition.y),float(-.13).sub(mul(.0002,r)),still).sub(cameraPosition.y))
+   chill.assign(still)
+  })
+  // Keep the first few facets on the correct side of the near clip
+  // plane as a swimmer crosses the surface, without flattening the lake.
+  If(swimming.greaterThan(.5).and(r.lessThan(2)),()=>{
+   const y=cameraPosition.y.toVar()
+   const gap=select(y.lessThan(0),1,-1).mul(max(.075,abs(y))).toVar()
+   relative.y.assign(mix(gap,relative.y,max(smoothstep(.3,2,r),smoothstep(.08,.61,abs(y)))))
+  })
+  if(current){rise.assign(crest);slopeHeight.assign(swell);frozen.assign(chill)}
+  return relative
+ }
+ const portDirection=Fn(([p])=>{
+  return vec2(dot(p,pierBasis.zw),dot(p,vec2(pierBasis.w.negate(),pierBasis.z)))
+ })
+ const quayAt=Fn(([p])=>{
+  return quay.sample(p.div(120).add(.5))
+ })
+ const buildings=Fn(([mirror,az,r,rise,grain])=>{
+  const roof=roofs.sample(vec2(az,.5)).toVar()
+  const h=mul(85,roof.r).toVar(),dist=roof.g.mul(255 / .29).toVar()
+  const height=rise.mul(max(0,dist.sub(r))).toVar()
+  const side=smoothstep(0,4.2,h.sub(height)).mul(sub(1,smoothstep(dist.sub(7),dist.add(4),r))).toVar()
+  const fog=dist.mul(visibility).toVar()
+  const wall=mix(vec3(.106,.054,.021),vec3(.211,.176,.114),roof.b).toVar()
+  const slate=smoothstep(.71,.89,height.div(max(1,h))).toVar()
+  const colour=mix(wall,vec3(.028,.047,.089),slate).mul(add(.5,mul(.65,grain))).mul(add(.067,mul(.933,day))).toVar()
+  const lamp=smoothstep(.48,.68,grain).mul(slate.oneMinus()).mul(smoothstep(0,3,height)).toVar()
+  colour.addAssign(vec3(.65,.221,.035).mul(lamp).mul(sub(1,mul(.93,day))))
+  return mix(mirror,colour,roof.a.mul(side).mul(exp(fog.negate().mul(fog))).mul(harbourFade,.86))
+ })
+ // Stationary lamp seen in a moving facet, with a much broader vertical
+ // lobe. Even the bright reflections break up into individual wavelets.
+ const lampLight=Fn(([d,xy,h])=>{
+  const delta=vec3(xy.x,h,xy.y).toVar()
+  const ray=delta.div(max(length(delta),.001)).toVar()
+  const miss=d.sub(ray).toVar()
+  const radius=dot(miss.xz,miss.xz).mul(390).add(miss.y.mul(miss.y,53)).toVar()
+  return exp(radius.negate()).div(add(1,mul(.00039,dot(delta,delta))))
+ })
+ const waterfront=Fn(([mirror,local,d,grain])=>{
+  const dir=portDirection(d.xz).toVar()
+  const ray=dir.div(add(.19,abs(d.y))).toVar()
+  const block=float(0).toVar(),glow=float(0).toVar()
+  Loop(6,({i})=>{
+   const h=mul(.65,exp2(float(i))).toVar()
+   const edifice=quayAt(local.add(ray.mul(h))).toVar()
+   const y=abs(d.y).mul(h).div(add(.19,abs(d.y))).toVar()
+   const hit=smoothstep(0,.91,edifice.b.mul(255 / 9).sub(y)).toVar()
+   block.assign(max(block,hit))
+   glow.assign(max(glow,hit.mul(edifice.a)))
+  })
+  const shine=float(0).toVar()
+  const r=vec3(dir.x,d.y,dir.y).toVar()
+  Loop(5,({i})=>{
+   const lamp=lanterns.element(i).toVar()
+   shine.addAssign(lamp.w.mul(lampLight(r,lamp.xy.sub(local),lamp.z)))
+  })
+  const wood=vec3(.097,.062,.041).mul(add(.24,mul(.76,day))).mul(add(.66,mul(.64,grain))).toVar()
+  const colour=mix(mirror,wood,mul(.91,block)).toVar()
+  const light=add(.23,mul(.77,day.oneMinus())).toVar()
+  const window=smoothstep(.49,.79,grain).mul(glow,.21).toVar()
+  colour.addAssign(vec3(1,.416,.089).mul(window.add(shine.mul(1.65))).mul(light))
+  return mix(mirror,colour,harbourFade)
+ })
+ // Intersect a reflected ray with the braced yards, accounting for heel.
+ // The broad lobe keeps the reflected silhouette soft as the ray grazes
+ // a bulging sail. At low quality only the hull and lanterns are traced.
+ const reflectBoat=Fn(([mirror,local,dir,rise,grain])=>{
+  const occlusion=float(0).toVar()
+  If(dot(local,local).lessThanEqual(14400),()=>{
+   const scaled=local.div(size.yx).toVar(),ray=dir.div(size.yx).toVar()
+   const inv=div(1,max(.0001,dot(ray,ray))).toVar()
+   const nearest=max(0,dot(scaled,ray).negate().mul(inv)).toVar()
+   const point=scaled.add(nearest.mul(ray)).toVar()
+   const d2=dot(point,point).toVar()
+   const entry=max(0,nearest.sub(sqrt(max(0,d2.oneMinus().mul(inv))))).toVar()
+   const y=entry.mul(abs(rise)).add(slopeHeight.z).toVar()
+   const stern=sub(1,smoothstep(-.89,-.45,point.y)).toVar()
+   const rail=spar.w.mul(add(1,mul(.31,point.y).mul(point.y))).add(.59).add(stern.mul(.98)).toVar()
+   const hull=sub(1,smoothstep(.76,1.14,d2)).mul(sub(1,smoothstep(rail.sub(.61),rail.add(.27),y))).toVar()
+   occlusion.assign(hull)
+   if(detailed){
+    If(rigCount.greaterThan(0).and(rise.greaterThan(.018)).and(hull.lessThan(.98)),()=>{
+     const direct=dir.add(vec2(spar.z.mul(rise),0)).toVar()
+     const normal=vec2(spar.y.negate(),spar.x).toVar()
+     const denom=dot(normal,direct).toVar()
+     const factor=sign(denom).div(max(.01,abs(denom))).toVar()
+     const hit=float(0).toVar()
+     Loop(3,({i})=>{
+      If(i.greaterThanEqual(rigCount),()=>{
+       Break()
+      })
+      const panel=canvas.element(i).toVar()
+      const rel=local.sub(vec2(0,panel.x)).sub(normal.mul(panel.y.mul(.19))).toVar()
+      const t=dot(rel,normal).negate().mul(factor).toVar()
+      const across=abs(dot(rel.add(direct.mul(t)),spar.xy)).toVar()
+      const h=rise.mul(t).add(slopeHeight.z).toVar()
+      const edge=min(panel.y.sub(across),min(h.sub(panel.z),panel.w.sub(h))).toVar()
+      hit.assign(max(hit,smoothstep(-.47,.45,edge).mul(step(0,t))))
+     })
+     hit.mulAssign(smoothstep(.02,.21,abs(denom)))
+     const linen=cloth.mul(add(.071,mul(.43,day))).mul(sub(1,mul(.62,storm))).mul(add(.64,mul(.72,grain))).toVar()
+     mirror.assign(mix(mirror,linen,hit.mul(.88)))
+     occlusion.assign(max(hull,hit))
+    })
+   }
+   const gilding=sub(1,smoothstep(0,.12,abs(y.sub(mul(.54,spar.w))))).toVar()
+   const timber=vec3(.047,.029,.019).add(vec3(.38,.19,.024).mul(gilding)).toVar()
+   mirror.assign(mix(mirror,timber.mul(add(.23,mul(.77,day))).mul(add(.61,mul(.63,grain))),mul(.96,hull)))
+  })
+  return occlusion
+ })
+ const capillary=Fn(([p,rough])=>{
+  const crosswind=vec2(wind.y.negate(),wind.x).toVar()
+  const uv=vec2(dot(p,crosswind),dot(p,wind)).add(driftUV).toVar()
+  const a=ripples.sample(uv.div(32).sub(vec2(.00390625,.07421875).mul(time))).rg.toVar()
+  const b=ripples.sample(uv.div(16).add(vec2(.02734375,-.08984375).mul(time))).ba.toVar()
+  const c=ripples.sample(uv.div(8).sub(vec2(.01953125,.12890625).mul(time))).rg.toVar()
+  const s=a.sub(.502).mul(.313).add(b.sub(.502).mul(.216)).add(c.sub(.502).mul(.143)).toVar()
+  if(detailed){
+   const d=ripples.sample(uv.div(2).sub(vec2(.03125,.22265625).mul(time))).ba.toVar()
+   s.addAssign(d.sub(.502).mul(.102))
+  }
+  return s.x.mul(crosswind).add(s.y.mul(wind)).mul(rough)
+ })
+ // Depressions at impact, followed by two fading capillary rings.
+ const rainRipple=Fn(([uv])=>{
+  const grid=uv.mul(2).toVar()
+  const seed=turbulence.sample(floor(grid).add(.5).div(256)).level(0).toVar()
+  const d=fract(grid).sub(add(.27,mul(.46,seed.gb))).toVar()
+  const r=length(d).toVar()
+  const t=fract(time.mul(1.75).add(seed.a)).toVar()
+  const wave=r.sub(mul(.36,t)).toVar()
+  const ring=sin(mul(93,wave)).mul(exp(float(-676).mul(wave,wave))).toVar()
+  return d.div(max(r,.001)).mul(ring).mul(t.oneMinus()).mul(smoothstep(0,.154,t))
+ })
+ // How much of a shore this ray meets, for the near bank and the one behind it.
+ const woodsAt=Fn(([at,rise,range,fleck])=>{
+  const profile=banks.sample(at).setSampler(false).rg.toVar()
+  const dist=profile.g.mul(profile.g,5000).toVar()
+  const height=profile.r.mul(profile.r,dist).toVar()
+  const hit=height.mul(add(.94,mul(.23,fleck.sub(.5)))).sub(rise.mul(max(0,dist.sub(range)))).toVar()
+  const blur=min(add(2.7,dist.mul(.042)),add(1.5,height.mul(.7))).toVar()
+  const fog=dist.mul(visibility).toVar()
+  return smoothstep(blur.negate(),blur,hit).mul(smoothstep(.2,2,height)).mul(exp(fog.negate().mul(fog))).mul(sub(1,smoothstep(dist,dist.add(25),range)))
+ })
+ const reflection=Fn(([ray,eye,range,fleck])=>{
+  const d=vec3(ray).toVar()
+  d.y.assign(sqrt(add(.00091,d.y.mul(d.y))))
+  const colour=vault(d).toVar()
+  If(aurora.greaterThanEqual(.01).and(d.y.greaterThanEqual(.01)),()=>{
+   colour.addAssign(boreal(d,.5).mul(day.oneMinus()))
+  })
+  const uv=cloudPoint(d).toVar()
+  const p=uv.add(clouds).toVar()
+  const weather=weatherAt(uv).toVar()
+  const footprint=fwidth(p).toVar()
+  const mip=clamp(log2(add(1,mul(118,max(footprint.x,footprint.y)))),1.3,5).toVar()
+  const field=turbulence.sample(p).level(mip).toVar()
+  const broken=turbulence.sample(p.mul(2).add(shear)).level(mip.add(.75)).toVar()
+  const mass=field.r.add(mul(.19,field.g.sub(.5))).add(mul(.27,broken.r.sub(.5))).sub(densityFloor(weather)).toVar()
+  const cover=smoothstep(-.13,.24,mass).toVar()
+  const rim=sub(1,smoothstep(-.161,.271,mass)).toVar()
+  const tint=mix(cloudShade(),cloudLight(gold.mul(.79)),rim.mul(rim)).mul(sub(.91,mul(.63,weather))).toVar()
+  colour.assign(mix(colour,tint,cover.mul(.71).mul(smoothstep(.04,.238,d.y))))
+  colour.assign(mix(colour,air,haze.mul(.54)))
+  colour.mulAssign(sub(1,storm.mul(.37).mul(smoothstep(.017,.28,d.y))))
+  If(flash.greaterThan(.0004),()=>{
+   colour.addAssign(stormLight(d))
+  })
+  // Trace the bank in the reflected bearing. A slope disturbance moves
+  // the point of reflection, but only distance beyond the water counts.
+  const bearing=d.xz.mul(max(1,range.mul(.24))).sub(eye.xz.mul(range)).toVar()
+  const az=atan(bearing.y,bearing.x).div(6.2831853).toVar()
+  // Halfway between an island and the mainland there is no third shore, so
+  // it is the two pictures that are mixed and not the distances.
+  const columns=int(banks.size().x)
+  const column=fract(az).mul(float(columns)).sub(.5).toVar(),between=smoothstep(0,1,fract(column)).toVar()
+  const one=int(floor(column)).add(columns).mod(columns).toVar(),two=one.add(1).mod(columns).toVar()
+  const treeline=max(mix(woodsAt(ivec2(one,0),d.y,range,fleck),woodsAt(ivec2(two,0),d.y,range,fleck),between),mix(woodsAt(ivec2(one,1),d.y,range,fleck),woodsAt(ivec2(two,1),d.y,range,fleck),between)).mul(sub(1,smoothstep(25,90,range.mul(eye.y)))).toVar()
+  const woods=vec3(.031,.059,.047).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
+  colour.assign(mix(colour,woods,treeline.mul(.86)))
+  If(harbourFade.greaterThan(0),()=>{
+   colour.assign(buildings(colour,az,range,d.y,fleck))
+  })
+  return colour
+ })
+ const hullDistance=Fn(([local])=>{
+  const t=clamp(abs(local.y).div(size.x),0,1).toVar()
+  const width=size.y.mul(.8).mul(select(local.y.greaterThan(0),pow(sub(1,pow(t,2.6)),.79),sub(1,mul(.39,t).mul(t)))).toVar()
+  return max(abs(local.x).sub(width),abs(local.y).sub(size.x))
+ })
+ const lake=Fn(()=>{
+  const result=vec4(0).toVar()
+  const p=relative.xz.toVar()
+  // An open boat is dry inside.
+  If(hollow.greaterThan(.5),()=>{
+   const q=localHull(p).toVar()
+   If(abs(q.y).lessThan(size.x.mul(.74)).and(hullDistance(q).lessThan(-.21)),()=>{
+    Discard()
+   })
+  })
+  If(bankUV.z.greaterThan(0),()=>{
+   const maskUv=p.add(bankUV.xy).mul(bankUV.z).add(.5).toVar()
+   If(max(abs(maskUv.x.sub(.5)),abs(maskUv.y.sub(.5))).lessThan(.5).and(bankMask.sample(maskUv).r.lessThan(.5)),()=>{
+    Discard()
+   })
+  })
+  const range=length(relative).toVar()
+  const eye=relative.negate().div(max(range,.001)).toVar()
+  const r=length(p).toVar()
+  const bedDepth=depthAt(p,r).toVar()
+  // Under a hill, or under the floor of a pond, there is no lake.
+  If(bedDepth.y.lessThan(-4.6),()=>{
+   Discard()
+  })
+  const exposed=float(1).toVar()
+  If(canalUV.z.greaterThan(0),()=>{
+   const edit=canal.sample(p.add(canalUV.xy).mul(canalUV.z).add(.5)).toVar()
+   const blend=edit.r.mul(sub(1,smoothstep(12,18,r))).toVar()
+   bedDepth.assign(mix(bedDepth,edit.ga.mul(255).div(max(.001,edit.r)).sub(84).div(16),blend))
+   exposed.subAssign(smoothstep(.1,.59,edit.b.mul(48)).mul(blend))
+  })
+  const depth=bedDepth.x.toVar(),shore=bedDepth.y.toVar()
+  const local=localHull(p).toVar()
+  const hull=hullDistance(local).toVar()
+  const bow=bowAt(local).toVar()
+  const uv=p.add(pattern).toVar()
+  const gust=turbulence.sample(uv.div(512).sub(gustDrift)).toVar()
+  const cells=turbulence.sample(uv.div(8).sub(time.mul(vec2(.01171875,-.0078125)))).toVar()
+  const eddy=turbulence.sample(uv.div(32).add(time.mul(vec2(-.00390625,.0078125)))).toVar()
+  const twist=eddy.gb.sub(.5).mul(1.87).add(cells.rg.sub(.5).mul(.82)).toVar()
+  const trail=washAt(p.add(twist)).toVar()
+  const fleet=trailsAt(p.add(twist.mul(.3))).toVar()
+  const blast=cannonWash(p.add(mul(.19,twist))).toVar()
+  trail.r.assign(max(trail.r,fleet.r))
+  const fetch=smoothstep(0,3.8,depth).toVar()
+  const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
+  rough.mulAssign(sub(1,mul(.62,frozen)))
+  const shortWaves=capillary(p,rough).toVar()
+  // Move the unresolved short swells into a filtered slope field, before
+  // the underlying triangles become too large to carry them.
+  const transverse=vec2(wind.y.negate(),wind.x).toVar()
+  const stretched=vec2(dot(p,transverse),dot(p,wind)).add(driftUV).toVar()
+  const farSlope=ripples.sample(stretched.div(128).sub(time.mul(vec2(.00390625,.0390625)))).bias(-1.1).rg.sub(.502).toVar()
+  const beyond=ripples.sample(stretched.div(256).sub(time.mul(vec2(-.0078125,.02734375)))).bias(-1.4).ba.sub(.502).toVar()
+  farSlope.assign(farSlope.mul(.39).add(beyond.mul(.29)))
+  const sea=smoothstep(18,91,r).mul(sub(1,smoothstep(400,2300,r))).toVar()
+  const slope=slopeHeight.xy.add(shortWaves).add(sea.mul(farSlope.x.mul(transverse).add(farSlope.y.mul(wind))).mul(rough)).toVar()
+  If(rain.greaterThan(.001).and(r.lessThan(31)),()=>{
+   slope.addAssign(rainRipple(uv).mul(rain,.204).mul(exposed).mul(sub(1,smoothstep(6,31,r))))
+  })
+  const fine=turbulence.sample(uv.div(2).add(slope.mul(.126)).add(time.mul(vec2(.01953125,-.015625)))).toVar()
+  const blow=trail.r.add(trail.g.mul(.49)).add(bow.x).add(blast.x).toVar()
+  const landing=portDirection(p.add(pierBasis.xy)).toVar()
+  const quayMask=vec4(0).toVar()
+  If(harbourFade.greaterThan(0),()=>{
+   quayMask.assign(quayAt(landing).mul(harbourFade))
+  })
+  const obstacle=min(hull,sub(.757,quayMask.r).mul(1.154)).toVar()
+  const contact=sub(1,smoothstep(-.04,.76,obstacle)).toVar()
+  const flicker=sin(mul(17,obstacle).sub(PI2.mul(163 / 256,time)).add(cells.g.mul(2))).toVar()
+  slope.subAssign(fleet.yz.div(add(1,mul(6,length(fleet.yz)))).mul(sub(1,smoothstep(500,1200,r))))
+  slope.addAssign(mul(.44,blow).add(mul(.13,contact)).mul(cells.gb.sub(.5)))
+  slope.addAssign(vec2(ship.w.negate(),ship.z).mul(sign(local.x)).mul(mul(.45,bow.y).mul(bow.x).add(mul(.067,contact).mul(flicker))))
+  // At grazing incidence a back-facing facet reflects the adjacent
+  // water, never a copy of the sky below the horizon.
+  const normal=normalize(vec3(slope.x,1,slope.y)).toVar()
+  If(submerged.greaterThan(.5),()=>{
+   // The critical angle of fresh water bounds the sky. Wave slopes
+   // break up the rim and spread the refracted sun into gold glints.
+   const bent=refract(eye.negate(),normal.negate(),1.333).toVar()
+   const window=smoothstep(.643,.693,dot(eye.negate(),normal)).toVar()
+   const light=max(0,dot(bent,lightDir)).toVar()
+   const sky=vault(bent).mul(vec3(.43,.81,.77)).toVar()
+   sky.assign(mix(sky,vec3(.19,.57,.58).mul(add(.16,mul(.84,day))),.47))
+   sky.mulAssign(add(.78,mul(.43,cells.g)))
+   sky.addAssign(radiance.mul(mul(.49,pow(light,17)).add(mul(3.9,pow(light,455)))))
+   const mirror=vec3(.009,.111,.112).mul(add(.2,mul(.8,day))).mul(add(.49,mul(.76,eddy.r)).add(mul(.29,cells.g))).toVar()
+   mirror.mulAssign(add(.46,mul(.59,smoothstep(-.14,.08,dot(slope,lightDir.xz)))))
+   const through=exposed.mul(lakeShadow()).mul(sub(1,mul(.69,storm))).toVar()
+   const c=mix(mirror,sky,window.mul(through)).toVar()
+   c.addAssign(vec3(.29,.53,.47).mul(day).mul(saturate(blow)).mul(fine.g))
+   result.assign(mix(vec4(air,1),vec4(c,1),exp(range.negate().mul(range,visibility).mul(visibility))))
+  }).Else(()=>{
+   const facing=saturate(dot(eye,normal)).toVar()
+   const reflected=reflect(eye.negate(),normal).toVar()
+   const mirror=reflection(reflected,eye,range,cells.g).toVar()
+   If(harbourFade.greaterThan(0),()=>{
+    mirror.assign(waterfront(mirror,landing,reflected,cells.g))
+   })
+   const sunlit=float(1).toVar()
+   If(r.lessThan(86),()=>{
+    sunlit.assign(mix(lakeShadow(),1,smoothstep(66,86,r)))
+   })
+   sunlit.mulAssign(exposed)
+   sunlit.mulAssign(cloudSun(p,range,.62))
+   // The hull cuts a broad, broken patch out of the reflected sky.
+   const reflectedDir=vec2(dot(reflected.xz,vec2(ship.w.negate(),ship.z)),dot(reflected.xz,ship.zw)).toVar()
+   const occlusion=reflectBoat(mirror,local,reflectedDir,reflected.y,cells.g).toVar()
+   if(detailed){
+    // Real ships, piles and people, traced in the last picture. The sky and
+    // the far shore above still answer wherever the picture has nothing.
+    // From the air the last picture has only the tops of things in it.
+    If(range.lessThan(420).and(relative.y.greaterThan(-60)),()=>{
+     const smoothNormal=normalize(vec3(slope.x.mul(.7),1,slope.y.mul(.7))).toVar(),way=reflect(eye.negate(),smoothNormal).toVar()
+     way.y.assign(abs(way.y).add(.004))
+     const seen=echoTrace(relative,way,dither(pixel)).toVar()
+     mirror.assign(mix(mirror,seen.rgb,seen.a.mul(sub(1,smoothstep(260,420,range))).mul(smoothstep(-60,-25,relative.y))))
+    })
+   }
+   // Schlick, eased off where unresolved waves turn facets towards the eye.
+   const fresnel=add(.02,mul(.98,pow(facing.oneMinus(),5)).div(add(1,mul(.55,smoothstep(8,240,range)).mul(rough)))).toVar()
+   // From above, the far side of every wavelet still carries some sky.
+   fresnel.addAssign(aloft.mul(add(.012,mul(.05,gust.g).mul(fetch))).mul(smoothstep(30,120,range)))
+   const deep=smoothstep(.12,6.9,depth.add(mul(.87,gust.r.sub(.5)))).toVar()
+   // A northern lake: bottle green over sand, close to black slate beyond it.
+   const shallow=vec3(.062,.098,.052).toVar()
+   const body=mix(shallow,vec3(.0045,.0215,.0275),deep).toVar()
+   If(aloft.greaterThan(0),()=>{
+    // Looking down, tea-coloured water over sand, stones and beds of weed,
+    // each lost at its own depth.
+    const a=turbulence.sample(uv.div(256).add(.37)).toVar(),b=turbulence.sample(uv.div(64).add(.11)).toVar(),c=turbulence.sample(uv.div(16)).toVar()
+    // The old soundings missed the rivers. Trust the shape of the bed there.
+    const under=max(max(0,depth),min(shore.mul(.42),2.8).mul(sub(1,smoothstep(1,1.7,depth)))).add(mul(.9,b.r.sub(.5)).mul(smoothstep(.2,1.5,depth))).toVar()
+    under.assign(max(0,under))
+    const weed=smoothstep(.5,.6,a.g.mul(.5).add(b.g.mul(.36)).add(c.r.mul(.14))).mul(smoothstep(.35,1.4,depth)).toVar()
+    const stones=smoothstep(.53,.62,a.b.mul(.42).add(b.b.mul(.3)).add(c.b.mul(.28))).toVar()
+    const ground=mix(vec3(.31,.228,.112).mul(add(.72,mul(.56,c.g))),vec3(.105,.088,.06).mul(add(.45,mul(1.1,c.b))),stones.mul(.85)).toVar()
+    ground.assign(mix(ground,vec3(.026,.034,.009).mul(add(.6,mul(.8,c.a))),weed.mul(.88)))
+    const through=exp(under.negate().mul(vec3(1.4,1.25,2.3))).toVar()
+    const clear=ground.mul(through).add(vec3(.0042,.0165,.0235).mul(through.oneMinus())).add(vec3(.013,.03,.012).mul(exp(under.negate().mul(.3))).mul(through.oneMinus())).toVar()
+    body.assign(mix(body,clear.mul(add(1,mul(2.2,dot(slope,lightDir.xz)))),aloft))
+   })
+   // Under a frozen lake it is dark: what little is seen of it is black slate.
+   body.assign(mix(body,vec3(.006,.0145,.0175).add(body.mul(.035)),frozen))
+   body.mulAssign(mix(vec3(.084,.183,.291),vec3(1),day))
+   body.mulAssign(add(.41,mul(.59,sunlit)).mul(add(.83,mul(.34,gust.g))).mul(sub(1,mul(.56,storm))))
+   body.mulAssign(add(.83,mul(.37,smoothstep(-.09,.11,dot(slope,lightDir.xz)))))
+   const vein=abs(vec2(cells.r.add(fine.r.mul(.16)),cells.b.sub(.04)).sub(.53)).toVar()
+   const caustic=exp(min(vein.x,vein.y).negate().mul(66)).toVar()
+   body.addAssign(frozen.oneMinus().mul(shallow).mul(deep.oneMinus()).mul(sunlit,day).mul(mul(.25,caustic).add(mul(.12,cells.g))))
+   // Thin, backlit crests scatter more green than deep troughs.
+   const scatter=smoothstep(-.06,.32,slopeHeight.z).mul(pow(max(0,dot(eye.negate(),lightDir)),2)).toVar()
+   body.addAssign(vec3(.012,.071,.058).mul(scatter.add(.05)).mul(sunlit).mul(add(.08,mul(.92,day))).mul(sub(1,mul(.71,storm))))
+   const colour=mix(body,mirror.mul(vec3(.93,.97,1)),fresnel).toVar()
+   const halfRay=normalize(eye.add(lightDir)).toVar()
+   const gloss=saturate(dot(normal,halfRay)).toVar()
+   const blur=smoothstep(12,160,range).toVar()
+   const glitter=pow(gloss,mix(1970,253,blur)).mul(mix(4.8,.64,blur)).add(pow(gloss,108).mul(.162)).toVar()
+   sunlit.mulAssign(cloudBand.z)
+   glitter.mulAssign(sunlit.mul(occlusion.oneMinus()))
+   colour.addAssign(radiance.mul(glitter))
+   colour.mulAssign(sub(1,mul(.54,contact)))
+   colour.mulAssign(sub(1,mul(.56,quayMask.g)))
+   colour.mulAssign(sub(1,mul(.78,min(1,fleet.a))))
+   const lamp=lampLight(vec3(reflectedDir.x,reflected.y,reflectedDir.y),local.negate().sub(vec2(0,size.x)),size.y.mul(1.24)).toVar()
+   colour.addAssign(vec3(.92,.37,.067).mul(lamp).mul(day.oneMinus()).mul(add(.61,mul(.61,cells.g))))
+   // White water survives in the trough after a rise passes. Open water
+   // breakers form preferentially in the gusts and shorten in the lee.
+   // The leeward face spills first. A thin bright edge trails off into
+   // patchy foam rather than filling every windward slope with white.
+   const lee=dot(slopeHeight.xy,wind).toVar()
+   const breaking=rise.add(mul(.19,eddy.r.sub(.5))).add(mul(.16,cells.g.sub(.5))).toVar()
+   const breaker=smoothstep(.148,.32,breaking.add(mul(.27,lee))).toVar()
+   breaker.mulAssign(add(.41,mul(.77,sub(1,smoothstep(.025,.156,abs(lee.sub(.074).add(mul(.11,fine.r.sub(.5)))))))))
+   const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
+   const tide=shore.add(clamp(slopeHeight.z,-.17,.17)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
+   // The far soundings are coarse. Where they put land under open water beside
+   // a steep shore there is no beach to break on.
+   const froth=sub(1,smoothstep(0,.159,tide)).mul(smoothstep(-.5,-.12,tide)).toVar()
+   froth.addAssign(mul(.65,sub(1,smoothstep(0,.068,abs(tide.sub(.215))))))
+   // A lap against the stones is not seen from across the bay.
+   froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(calm.oneMinus()))
+   // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
+   froth.mulAssign(sub(1,smoothstep(26,54,r).mul(clamp(sub(.85,mul(.5,energy)),.2,.85))))
+   froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r))))
+   // Rapids stand still while the water runs through them.
+   const torn=whitewater(relative.xz).toVar()
+   If(torn.greaterThan(.01),()=>{
+    froth.addAssign(torn.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
+   })
+   froth.addAssign(blast.x.add(breaker.mul(.2)).add(trail.r.mul(.98)).add(trail.g.mul(.73)).add(bow.x.mul(1.18)))
+   const foam=suds(uv.add(slope.mul(.5)),time.mul(vec2(.00390625,-.0078125)),froth.mul(add(.52,mul(.3,eddy.b)).add(mul(.26,cells.r)))).mul(add(.44,mul(.56,smoothstep(.15,.85,froth)))).mul(sub(1,mul(.86,frozen))).toVar()
+   // A breaker is dense where it spills and has worn to lace by the time the
+   // rise has gone on. What it stirred up stays green under the froth.
+   const worn=smoothstep(-.03,.24,breaking.sub(mul(.2,lee))).mul(smoothstep(.2,.55,energy.add(mul(.35,rise)))).mul(breaker.oneMinus()).toVar()
+   const spill=breaker.mul(add(.3,mul(.42,cells.r)).add(mul(.5,fine.r.sub(.5))).add(mul(.14,eddy.b))).toVar(),veil=worn.mul(add(.27,mul(.3,eddy.b)).add(mul(.16,fine.g))).toVar()
+   const cap=suds(uv.mul(1.63).add(slope.mul(.7)),time.mul(vec2(-.0039,.0059)),max(spill,veil)).toVar()
+   cap.mulAssign(mix(.34,.96,smoothstep(.12,.42,spill)).mul(add(.8,mul(.36,fine.b))))
+   foam.assign(max(foam,cap))
+   colour.assign(mix(colour,vec3(.04,.118,.118).mul(add(.16,mul(.84,day))).mul(sub(1,mul(.74,storm))).add(colour.mul(.45)),mul(.58,smoothstep(.05,.75,breaker.add(mul(.22,worn)))).mul(sub(1,smoothstep(90,420,range)))))
+   // Broken bubbles keep the water behind a hull milky for a while.
+   foam.assign(max(foam,mul(.2,trail.r).mul(add(.56,mul(.8,fine.r))).mul(sub(1,mul(.9,frozen)))))
+   const bubbles=vec3(.47,.55,.56).mul(add(.135,mul(.865,day))).mul(sub(1,mul(.42,storm))).add(radiance.mul(sunlit,.196)).toVar()
+   colour.assign(mix(colour,vec3(.06,.15,.14).mul(add(.21,mul(.79,day))).mul(sub(1,mul(.6,storm))),trail.r.mul(.45).mul(sub(1,mul(.9,frozen)))))
+   // A heap of froth is never a sheet: it opens in holes and stands in little ridges.
+   const heap=smoothstep(.52,.95,foam).mul(sub(1,smoothstep(120,420,range))).toVar(),lace=fine.r.mul(.6).add(cells.r.mul(.4)).toVar()
+   foam.mulAssign(sub(1,heap.mul(.62).mul(smoothstep(.62,.3,lace))))
+   bubbles.mulAssign(sub(1,heap.mul(sub(.3,mul(.52,fine.g.mul(.65).add(cells.g.mul(.35)))))))
+   // Thin froth lets the water through and is greyer than a heap of it.
+   bubbles.mulAssign(add(.62,mul(.46,smoothstep(.12,.82,foam)).mul(add(.72,mul(.42,fine.g)))))
+   colour.assign(mix(colour,bubbles,saturate(foam)))
+   colour.assign(mix(vec3(.004,.026,.031).add(colour.mul(.077)),colour,exposed))
+   If(r.lessThan(110),()=>{
+    colour.addAssign(lamps(reflected,normal,foam,deep))
+   })
+   const fog=range.mul(visibility).toVar()
+   colour.assign(mix(colour,air,sub(1,exp(fog.negate().mul(fog)))))
+   // Blend against the actual bottom only where the light path is short.
+   // No floor is drawn under four metres, so by then nothing may show through,
+   // whatever the old soundings said about the depth there.
+   const seen=max(depth,shore.mul(smoothstep(2.3,3.7,shore))).toVar()
+   const alpha=add(.17,mul(.83,smoothstep(0,2.68,max(0,seen).div(max(.16,facing))))).toVar()
+   // Creeks and river mouths are not in the soundings at all. Their bed is
+   // drawn, so look through at that from the air instead of guessing.
+   const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
+   alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(foam).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
+   result.assign(vec4(colour,alpha))
+  })
+  return result
+ })
+
+ const m=painted('Nipissing • open water',{transparent:true,
+  // Water leaves the alpha of the picture empty, so that whoever puts the
+  // frames together knows which part of it never holds still.
+  blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.ZeroFactor,
+  side:T.DoubleSide,forceSinglePass:true
+ })
+ m.uniforms=u
+ const before=uniformArray(u.train.value.map(q=>q.clone())),last=uniform(0)
+ // The grid follows the eye. Carry the old phase forward to the new
+ // grid origin, so moving the eye alone does not move the waves.
+ let x=0,z=0
+ m.remember=eye=>{
+  for(let i=0;i<waveCount;i++){
+   const q=before.array[i].copy(u.train.value[i])
+   q.z+=q.x*(eye.x-x)+q.y*(eye.z-z)
+  }
+  x=eye.x;z=eye.z
+  last.value=u.time.value
+ }
+ m.vertexNode=Fn(()=>{
+  relative.assign(waves(train,time,true))
+  positionLocal.assign(relative.add(cameraPosition))
+  if(detailed)positionPrevious.assign(waves(before,last,false).add(cameraPosition))
+  return cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(relative),1))
+ })()
+ m.outputNode=lake()
+ return m
+}

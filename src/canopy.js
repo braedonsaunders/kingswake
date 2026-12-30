@@ -1,3 +1,4 @@
+import {attribute,mix,step,vec2} from 'three/tsl'
 import * as T from 'three'
 import {size} from '../shared/rules.js'
 
@@ -35,12 +36,8 @@ export function trimTree(a,index,v){
 
 // Compress the tips progressively rather than shearing off a flat face.
 // Run after wind displacement in both the colour and shadow passes.
-export const pruning=/* glsl */`
- attribute vec4 branchRoom;
- vec2 prune(vec2 offset){
-  if(branchRoom.x==0.)return vec2(0.);
-  vec2 room=mix(branchRoom.zw,branchRoom.xy,step(vec2(0.),offset));
-  vec2 excess=max(abs(offset)-.48*room,0.);
-  return -sign(offset)*excess*excess/(.52*room+excess);
- }
-`
+export function prune(offset){
+ const b=attribute('branchRoom','vec4'),room=mix(b.zw,b.xy,step(vec2(0),offset))
+ const excess=offset.abs().sub(room.mul(.48)).max(0)
+ return b.x.equal(0).select(vec2(0),offset.sign().negate().mul(excess,excess).div(room.mul(.52).add(excess).max(.0001)))
+}

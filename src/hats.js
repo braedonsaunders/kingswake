@@ -2,7 +2,6 @@ import {hatCut} from './hatCut.js'
 import * as T from 'three'
 import {heads,headNo,faceOf,kinds} from './kinds.js'
 import {piece,stock} from './props.js'
-import {pressing} from './cloth.js'
 import {rigOf} from './tailorShop.js'
 import {BUILD} from './rig.js'
 
@@ -90,12 +89,8 @@ export function hatFor(kind,look){
 const usual={}
 export const usualMarks=sex=>usual[sex]??=(l=>({...l[0].marks,wide:l.reduce((n,h)=>n+h.marks.wide,0)/l.length,front:l.reduce((n,h)=>n+h.marks.front,0)/l.length,back:l.reduce((n,h)=>n+h.marks.back,0)/l.length}))(heads.filter(h=>h.sex===sex))
 export function capAll(){
- const list=['m','w','c'].flatMap(s=>rack.map(name=>press(usualMarks(s),name))),n=list.length
- return {
-  uniforms:{capAts:{value:list.map(u=>u?u.at:new T.Vector4(0,9,0,0))},capRooms:{value:list.map(u=>u?u.room:new T.Vector4(1,1,1,0))},capLows:{value:list.map(u=>u?u.low:.01)}},
-  head:`uniform vec4 capAts[${n}],capRooms[${n}];uniform float capLows[${n}];`,
-  main:`if(who.z>.5){int hatNo=int(who.z-.5);vec4 capAt=capAts[hatNo],capRoom=capRooms[hatNo];float capLow=capLows[hatNo];${pressing}}`
- }
+ const list=['m','w','c'].flatMap(s=>rack.map(name=>press(usualMarks(s),name)))
+ return {at:list.map(u=>u?u.at:new T.Vector4(0,9,0,0)),room:list.map(u=>u?u.room:new T.Vector4(1,1,1,0)),low:list.map(u=>u?u.low:.01)}
 }
 export const capNo=(sex,name)=>'mwc'.indexOf(sex)*rack.length+rack.indexOf(name)+1
 // Where any hat goes on this head, against the tailor's own measure of it; and

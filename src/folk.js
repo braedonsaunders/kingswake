@@ -1,3 +1,4 @@
+import {normalViewGeometry,positionView,positionLocal,varying,vec3,mix,smoothstep,reference,diffuseColor} from 'three/tsl'
 import {absent,child} from '../shared/citizens.js'
 import {hasRound,siteFolkAt} from '../shared/siteRounds.js'
 import * as T from 'three'
@@ -19,18 +20,22 @@ const young=new Set(['lad','cub','lass'])
 let own
 // Somebody who is only partly here. The edges hold longest and the feet not at all.
 function shade(from,u){
- const m=from.userData.remake(),before=m.onBeforeCompile;Object.assign(m,{transparent:true,opacity:.9,name:'Shade'});
- m.onBeforeCompile=s=>{
-  before.call(m,s)
-  if(u)Object.assign(s.uniforms,{vK:u.k,vPower:u.power,vHue:u.tint})
-  s.vertexShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFoot=transformed.y;vEye=mvPosition.xyz;vN=normalize(transformedNormal);')
-  s.fragmentShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`float rim=1.-abs(dot(normalize(vN),normalize(vEye)));outgoingLight=vec3(dot(outgoingLight,vec3(.33)))*vec3(.62,.85,1.12)+vec3(.05,.12,.2)*diffuseColor.rgb*3.;outgoingLight=outgoingLight*(.9+2.6*rim*rim)+vec3(.03,.08,.15);diffuseColor.a*=(.42+.7*rim)*smoothstep(.02,.75,vFoot);\n#include <opaque_fragment>`)
-  // One who belongs to a vision comes and goes with it.
-  if(u)s.fragmentShader='uniform float vK,vPower;uniform vec3 vHue;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vHue*dot(gl_FragColor.rgb,vec3(.4)),.55)*vPower*1.5;gl_FragColor.a*=smoothstep(.3,.9,vK);\n#include <tonemapping_fragment>')
- }
- m.userData.own=true;m.customProgramCacheKey=()=>'shade'+(u?' of a vision':'');return m
+ const m=from.userData.remake()
+ Object.assign(m,{transparent:true,opacity:.9,name:'Shade'})
+ const rim=normalViewGeometry.dot(positionView.normalize()).abs().oneMinus()
+ m.kw={...m.kw,key:u?'vision':'shade',
+  cut:({alpha})=>{
+   const a=alpha.mul(rim.mul(.7).add(.42),smoothstep(.02,.75,varying(positionLocal.y)))
+   return u?a.mul(smoothstep(.3,.9,reference('value','float',u.k))):a
+  },
+  output:({colour})=>{
+   const c=colour.dot(vec3(.33)).mul(vec3(.62,.85,1.12)).add(vec3(.05,.12,.2).mul(diffuseColor.rgb,3))
+   const light=c.mul(rim.mul(rim,2.6).add(.9)).add(vec3(.03,.08,.15))
+   return u?mix(light,reference('value','vec3',u.tint).mul(light.dot(vec3(.4))),.55).mul(reference('value','float',u.power),1.5):light
+  }}
+ m.userData.own=true
+ return m
 }
-
 // People who live at the landmarks and along the roads. Those with rounds walk
 // their daily path by lake time; fixed actors keep to their spot and habit.
 // a faces along the plan's own angles. pose: stand, sit, lute, fiddle, drum,

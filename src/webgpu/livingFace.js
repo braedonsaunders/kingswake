@@ -1,0 +1,137 @@
+import {Vector3} from 'three'
+import {If,vec2,vec3,vec4,float,attribute,positionPrevious,uniform,smoothstep as step,mix,max,min,atan,texture} from 'three/tsl'
+import {grit,mottle} from './livingWeave.js'
+
+// Press hair down inside the crown, allowing for the slope of the brim.
+export function press(p,at,room,low){
+ const c=at.w.cos(),s=at.w.sin(),a=p.sub(at.xyz)
+ const q=vec3(a.x,c.mul(a.y).add(s.mul(a.z)),c.mul(a.z).sub(s.mul(a.y))).toVar()
+ If(q.y.greaterThan(-.08),()=>{
+  const r=q.xz.div(room.xy).length().toVar(),slope=room.w.greaterThan(0).select(room.w,room.w.negate().mul(q.z.div(.07).saturate().mul(.7).add(.3)))
+  If(r.greaterThan(1).and(slope.greaterThan(0)),()=>{
+   const under=slope.negate().mul(q.xz.length(),r.reciprocal().oneMinus()).sub(.005)
+   q.y.assign(mix(q.y,min(q.y,under),step(.012,.03,q.y).oneMinus()))
+  })
+  const inside=step(low.negate(),low.mul(-.75).add(.02),q.y).toVar()
+  q.xz.assign(q.xz.mul(mix(1,r.max(.001).reciprocal().min(1),inside)))
+  const lid=room.z.mul(q.xz.div(room.xy).length().min(1).pow(2).mul(.7).oneMinus().max(0).sqrt())
+  q.y.assign(mix(q.y,min(q.y,lid),inside))
+  p.assign(vec3(q.x,c.mul(q.y).sub(s.mul(q.z)),s.mul(q.y).add(c.mul(q.z))).add(at.xyz))
+ })
+}
+
+// The lids carry the three expression weights. Keep the last pose per skeleton,
+// including when several people wear the same material or cast several shadows.
+const poses=new WeakMap(),still=new Vector3(1,1,1)
+function expression(previous){
+ return uniform(new Vector3()).onObjectUpdate(({object,frameId})=>{
+  const live=object.skeleton?.bones[20]?.scale||still
+  let p=poses.get(object)
+  if(!p)poses.set(object,p={now:live.clone(),last:live.clone()})
+  if(p.frame!==frameId){p.last.copy(p.now);p.now.copy(live);p.frame=frameId}
+  return previous?p.last:p.now
+ }).sub(1).saturate()
+}
+export function facePlace(u){
+ const now=expression(false),last=expression(true)
+ return ({position})=>{
+  const part=attribute('part','vec4'),blink=attribute('blink','vec4').xyz,open=attribute('agape','vec4').xyz
+  const head=part.x.greaterThan(254.5),m=position.sub(u.grinAt),x=m.x.abs()
+  const far=q=>q.dot(q).negate().exp()
+  const a=far(vec3(x.sub(.026),m.y,m.z.sub(.012)).div(vec3(.013,.015,.032)))
+  const b=far(vec3(x.sub(.037),m.y.sub(.029),m.z.sub(.02)).div(vec3(.018,.018,.034)))
+  const grin=vec3(m.x.sign().mul(a.mul(.0052).add(b.mul(.0015))),a.mul(.0074).add(b.mul(.0034)),a.mul(.0035).sub(b.mul(.0026))).add(blink.mul(.008))
+  const pose=live=>{
+   const p=position.add(blink.mul(.05,live.x),open.mul(.05,live.y)).toVar()
+   If(head.and(live.z.greaterThan(.001)),()=>{p.addAssign(grin.mul(live.z))})
+   If(head.and(part.w.greaterThan(1.5)).and(part.w.lessThan(5.5)).and(u.capTop.lessThan(90)),()=>{
+    const fit=part.w.greaterThan(3.5).select(u.capRoom.mul(vec4(.93,.93,.92,1)),u.capRoom)
+    press(p,u.capAt,fit,u.capLow)
+   })
+   return p
+  }
+  positionPrevious.assign(pose(last))
+  return pose(now)
+ }
+}
+
+function beardMask(p,m,eye,style){
+ const d=p.sub(m),x=d.x.abs(),y=d.y,z=d.z
+ const lip=step(.028,.016,x).mul(step(.0105,.0035,y.abs()),step(.032,.014,z)).oneMinus()
+ const arch=y.add(x.mul(x,16)),h=x.div(.034).min(1).pow(2).mul(-.48).add(1).mul(.0082),lo=float(.013).sub(h),hi=h.add(.013)
+ const stache=step(.036,.014,x).mul(step(lo,lo.add(.005),arch),step(hi,hi.sub(.005),arch),step(.04,.02,z))
+ const chin=step(.033,.014,x).mul(step(-.058,-.036,y),step(-.004,-.014,y),step(.06,.032,z))
+ const join=step(.034,.025,x).mul(step(.014,.021,x),step(-.024,-.011,y),step(.013,.003,y),step(.044,.022,z))
+ const top=step(.032,.07,x).mul(eye.sub(m.y,.026)).add(.004),neck=step(.08,.046,z.sub(y.add(.038).mul(-1.55).max(0)))
+ const jaw=step(.084,.06,x).mul(step(top.add(.012),top.sub(.01),y),step(-.062,-.038,y),step(.1,.072,z),neck)
+ return max(stache,style.equal(2).select(0,style.equal(3).select(max(chin,join.mul(.8)),jaw))).mul(lip)
+}
+const lum=c=>c.dot(vec3(.2126,.7152,.0722))
+const dyed=(c,hue,hair)=>hue.rgb.mul(lum(c).div(lum(hair.rgb).max(.004)).pow(.62).clamp(.18,2.6)).min(.8)
+function beardColour(u){
+ const hair=u.hairMane.a.greaterThan(.5).select(u.hairMane.rgb,u.mane.a.greaterThan(.5).select(u.mane.rgb,vec3(.042,.026,.016)))
+ const dye=u.vats.element(4)
+ return dye.a.greaterThan(.5).select(dye.rgb,hair.mul(2.1).add(vec3(.005,.0035,.0025)).min(.55))
+}
+function beard({rgb,nap,mane},u,p,uv){
+ const ang=atan(p.x,u.beardAt.z.add(.08).sub(p.z)),lip=step(.002,.014,p.y.sub(u.beardAt.y)).mul(step(.038,.016,p.x.abs()))
+ const q=mix(vec2(ang.mul(44),p.y.mul(68)),vec2(p.x.mul(95).add(p.x.sign().mul(p.y,25)),p.y.mul(120)),lip)
+ const a=grit(q.add(vec2(grit(q.mul(.25)).mul(2.2),0))),b=grit(q.mul(2.4).add(vec2(3.7,1.9)))
+ const strand=step(.15,.85,a.mul(.62).add(b.mul(.38)))
+ step(.04,.58,uv.x).mul(strand.mul(.84).add(.44)).sub(uv.y.sub(.16).mul(.54)).lessThan(.18).discard()
+ rgb.assign(beardColour(u).mul(mix(.56,1.22,strand),mix(.78,1.06,uv.y)).min(.78))
+ nap.assign(.32);mane.assign(1)
+}
+export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
+ const {rgb,skin,mane,nap,wet,bare,deep,rise}=s,w=part.w
+ const tex=texture(u.face,uv).grad(dx,dy).toVar()
+ const locks=(sample,cov,dye,threshold)=>{
+  cov.lessThan(threshold).discard()
+  rgb.assign(mix(sample.rgb,dyed(sample.rgb,vat,dye),vat.a.mul(dye.a)))
+  nap.assign(.25);mane.assign(1)
+ }
+ const base=()=>{If(w.lessThan(1.5),()=>{
+  rgb.assign(tex.rgb);wet.assign(1)
+ }).ElseIf(w.lessThan(2.5),()=>locks(tex,tex.a,hair,.42)).Else(()=>{
+  rgb.assign(fine?tex.rgb.mul(vat.rgb):tex.rgb)
+  const fuzz=tex.a.oneMinus(),hue=fine?u.vats.element(4):vat
+  let keep=fuzz
+  if(fine){
+   const cut=u.hairCut,shave=cut.z.greaterThan(.5).select(max(step(.014,.026,p.y.sub(cut.x)),step(.02,.045,p.z.sub(cut.y))),0)
+   If(shave.greaterThan(.01).and(fuzz.greaterThan(.002)),()=>{
+    const c=texture(u.face,u.skinUV).level(3).rgb.mul(vat.rgb,mottle(p.mul(32)).mul(.07).add(.95))
+    bare.assign(shave.mul(step(.002,.055,fuzz)));rgb.assign(mix(rgb,c,bare))
+   })
+   keep=fuzz.mul(shave.oneMinus())
+  }
+  If(keep.greaterThan(.02),()=>{rgb.assign(mix(rgb,dyed(tex.rgb,hue,hair),hue.a.mul(hair.a,keep)))})
+  If(keep.greaterThan(.45),()=>{nap.assign(.25);mane.assign(1)}).Else(()=>{skin.assign(1)})
+  if(fine)If(u.hairCut.w.greaterThan(.5),()=>{
+   const mask=beardMask(p,u.beardAt.xyz,u.hairCut.x,u.hairCut.w)
+   If(mask.greaterThan(.01),()=>{
+    const stubble=u.hairCut.w.lessThan(1.5),g=mottle(p.mul(460)).mul(.6).add(mottle(p.mul(920)).mul(.4))
+    const amount=stubble.select(mask.mul(step(.3,.72,g),.68),mask.mul(mask,.48))
+    rgb.assign(mix(rgb,beardColour(u).mul(stubble.select(.9,.75)),amount))
+    skin.mulAssign(amount.mul(stubble.select(.55,1)).oneMinus())
+   })
+  })
+ })}
+ if(fine)If(w.greaterThan(5.5),()=>beard(s,u,p,uv)).ElseIf(w.greaterThan(3.5),()=>{
+  const sample=texture(u.hairMap,uv).grad(dx,dy)
+  locks(sample,w.greaterThan(4.5).select(sample.a.oneMinus(),sample.a),u.hairMane,.38)
+ }).Else(base)
+ else base()
+ if(!fine)return
+ // Only the light that fits through the lips reaches the teeth.
+ const light=part.z.div(255)
+ If(light.lessThan(.97),()=>{
+  skin.assign(0)
+  const tooth=step(.03,.11,lum(tex.rgb)).mul(step(.16,.36,light)),x=p.x.abs(),corner=step(.024,.003,x)
+  const gap=x.div(.0065).add(step(.0065,.018,x).mul(.18)).mul(3.14159).sin().abs()
+  const gum=step(.01,.018,p.y.sub(u.beardAt.y)).mul(.36).oneMinus()
+  const cavity=tex.rgb.mul(1.15).add(vec3(.052,.012,.01)),ivory=tex.rgb.mul(1.25).add(vec3(.07,.058,.042)).mul(vec3(1,.95,.86),gap.pow(.36).mul(.54).add(.46),corner.mul(.42).add(.58),gum)
+  rgb.assign(mix(cavity,ivory,tooth))
+  deep.assign(mix(light.sqrt().mul(.32).add(.26),light.sqrt().mul(.46,corner.mul(.45).add(.55)).add(.32),tooth))
+  rise.addAssign(gap.sqrt().mul(.0011).sub(.00055).mul(tooth))
+ }).Else(()=>{rgb.mulAssign(mix(.34,1,light))})
+}

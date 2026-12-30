@@ -1,4 +1,5 @@
-import * as T from 'three'
+import {cloud,bubbles as airBubbles} from './webgpu/waterSpray.js'
+import * as T from 'three/webgpu'
 import {portFinds,diveBed} from '../shared/dives.js'
 import {seeded} from '../shared/rules.js'
 import {has,single} from './props.js'
@@ -126,25 +127,9 @@ function seal(b){
 const cast=draw=>{const b=new Mason();draw(b);return b.finish(yard())}
 
 function bubbles(){
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.BufferAttribute(new Float32Array(16*3),3).setUsage(T.DynamicDrawUsage))
- const plume=new T.Points(geo,new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
-  vertexShader:`
-   void main(){
-    vec4 eye=modelViewMatrix*vec4(position,1.);
-    gl_PointSize=clamp((23.+12.*sin(float(gl_VertexID)*4.3))/max(.2,-eye.z),1.,36.);
-    gl_Position=projectionMatrix*eye;
-   }`,
-  fragmentShader:`
-   void main(){
-    vec2 p=gl_PointCoord*2.-1.;
-    float r=length(p);
-    float rim=smoothstep(.48,.91,r)*(1.-smoothstep(.91,1.,r));
-    float shine=1.-smoothstep(.04,.27,distance(p,vec2(-.38,-.48)));
-    gl_FragColor=vec4(.78,.96,1.,rim*.43+shine*.85);
-   }`
- }))
+ const geo=cloud(16)
+ for(const name of ['centre','before'])geo.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(16*3),3).setUsage(T.DynamicDrawUsage))
+ const plume=new T.Mesh(geo,airBubbles())
  plume.frustumCulled=false
  return plume
 }
@@ -213,7 +198,8 @@ export function diveSites(scene,terrain){
    cork.position.set(.48+.072*sin(time*1.6),.028*sin(time*4.2),.14)
    cork.rotation.set(.14*cos(2*time),time*.42,.17*sin(2.7*time))
    if(!plume.visible)continue
-   const p=plume.geometry.attributes.position
+   const {centre:p,before}=plume.geometry.attributes
+   before.array.set(p.array);before.needsUpdate=true
    for(let i=0;i<p.count;i++){
     const age=(time*.76/(-y)+i*.38197)
     const f=age-Math.floor(age)

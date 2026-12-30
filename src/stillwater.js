@@ -1,114 +1,106 @@
-import * as T from 'three'
-import {weatherGLSL} from './highseasSky.js'
-import {echoGLSL} from './light.js'
-import {cloudGLSL,cloudUniforms} from './cloudShade.js'
-import {foamGLSL} from './foliage.js'
-import {chuteGLSL,chuteUniforms} from './whitewater.js'
+import * as T from 'three/webgpu'
+import {cameraPosition,positionGeometry,cameraProjectionMatrix,cameraViewMatrix,modelWorldMatrix,screenCoordinate,screenSize,uniform,varying,attribute,varyingProperty,vec2,Fn,vec4,mat3,If,length,step,max,smoothstep,add,mul,sub,dot,fract,abs,mix,normalize,vec3,reflect,saturate,pow,sin,clamp,select,exp} from 'three/tsl'
+import {cloudSun,cloudBand,cloudAt} from './light.js'
+import {projectCloud as cloudPoint} from './cloudShade.js'
+import {inputs,painted} from './webgpu/water.js'
+import {frothAt,reflections} from './webgpu/waterFoam.js'
+import {skyLight} from './webgpu/waterSky.js'
 
 // Water that is not the lake: ponds and lakes among the hills, rivers on
 // their way down, and brooks. The bed is the ground itself, stained darker
 // the deeper it lies, so this surface only has to be a mirror with a skin of
 // foam where it runs fast.
-const vertex=/* glsl */`
- #include <common>
- #include <logdepthbuf_pars_vertex>
- attribute vec4 flow;
- varying vec3 relative;
- varying vec4 run;
- void main(){
-  vec4 world=modelMatrix*vec4(position,1.);
-  relative=world.xyz-cameraPosition;
-  run=flow;
-  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*relative,1.);
-  #include <logdepthbuf_vertex>
-  // Far hills are drawn with fewer corners than the shore has. Water wins
-  // against the bump in front of it, never against a hill.
-  float w=gl_Position.w,near=w-min(46.,max(0.,w-50.)*.022);
-  if(w>1.)gl_Position.z=(projectionMatrix[3][2]/near-projectionMatrix[2][2])*w;
- }`
-const fragment=/* glsl */`
- #include <common>
- uniform float time,energy,brookReach;
- uniform vec2 wind,pattern,driftUV;
- uniform sampler2D ripples;
- ${weatherGLSL}${echoGLSL}${cloudGLSL}${foamGLSL}${chuteGLSL}
- #include <logdepthbuf_pars_fragment>
- varying vec3 relative;
- varying vec4 run;
- void main(){
-  #include <logdepthbuf_fragment>
-  vec2 p=relative.xz,uv=p+pattern;
-  float range=length(relative),wide=run.w,brook=step(wide,14.);
-  vec3 eye=-relative/max(range,.001);
+function pondMaterial(u,quality){
+ const detailed=quality!=='low'
+ const {time,energy,wind,pattern,driftUV,ripples,turbulence,clouds,gold,storm,day,lightDir,radiance,visibility,air}=inputs(u,'time energy wind pattern driftUV ripples turbulence clouds gold storm day lightDir radiance visibility air')
+ const brookReach=uniform(quality==='low'?480:quality==='high'?1050:760)
+ const {whitewater,suds}=frothAt(u)
+ const {vault,weatherAt,densityFloor,cloudShade,cloudLight}=skyLight(u)
+ const echoTrace=reflections(u,quality==='high'?18:detailed?12:0)
+ const run=varying(attribute('flow','vec4')),relative=varyingProperty('vec3')
+ const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
+ const m=painted('Ponds and brooks',{transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
+ m.vertexNode=Fn(()=>{
+  relative.assign(modelWorldMatrix.mul(vec4(positionGeometry,1)).xyz.sub(cameraPosition))
+  const clip=cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(relative),1)).toVar()
+  // Bring the river in front of the coarser distant bank, never over a hill.
+  const w=clip.w,near=w.sub(w.sub(50).max(0).mul(.022).min(46))
+  If(w.greaterThan(1),()=>{clip.z.assign(cameraProjectionMatrix[3][2].div(near).sub(cameraProjectionMatrix[2][2]).mul(w))})
+  return clip
+ })()
+ const brook=Fn(()=>{
+  const p=relative.xz.toVar(),uv=p.add(pattern).toVar()
+  const range=length(relative).toVar(),wide=run.w.toVar(),brook=step(wide,14).toVar()
+  const eye=relative.negate().div(max(range,.001)).toVar()
   // A pond among trees hardly feels the wind. A big one does.
-  float open=smoothstep(90.,900.,wide),rough=(.1+.42*open)*(.45+.55*energy)*(1.-brook*.6);
-  vec2 cross_=vec2(-wind.y,wind.x),q=vec2(dot(p,cross_),dot(p,wind))+driftUV;
-  vec2 a=texture2D(ripples,q/16.-vec2(.00390625,.07421875)*time).rg-.502,b=texture2D(ripples,q/8.+vec2(.02734375,-.08984375)*time).ba-.502;
-  vec2 s=(a*.34+b*.2)*rough;
-  vec4 patches=texture2D(turbulence,uv/64.);
-  s*=.35+1.3*smoothstep(.35,.7,patches.r);
-  vec2 slope=s.x*cross_+s.y*wind;
-  float torn=whitewater(p),steep=max(run.z,torn*.1),quick=length(run.xy);
-  if(quick>.01){
+  const open=smoothstep(90,900,wide).toVar(),rough=add(.1,mul(.42,open)).mul(add(.45,mul(.55,energy))).mul(sub(1,brook.mul(.6))).toVar()
+  const cross_=vec2(wind.y.negate(),wind.x).toVar(),q=vec2(dot(p,cross_),dot(p,wind)).add(driftUV).toVar()
+  const a=ripples.sample(q.div(16).sub(vec2(.00390625,.07421875).mul(time))).rg.sub(.502).toVar(),b=ripples.sample(q.div(8).add(vec2(.02734375,-.08984375).mul(time))).ba.sub(.502).toVar()
+  const s=a.mul(.34).add(b.mul(.2)).mul(rough).toVar()
+  const patches=turbulence.sample(uv.div(64)).toVar()
+  s.mulAssign(add(.35,mul(1.3,smoothstep(.35,.7,patches.r))))
+  const slope=s.x.mul(cross_).add(s.y.mul(wind)).toVar()
+  const torn=whitewater(p).toVar(),steep=max(run.z,torn.mul(.1)).toVar(),quick=length(run.xy).toVar()
+  If(quick.greaterThan(.01),()=>{
    // Carry the ripples downstream, fading between two copies of them.
-   vec2 way=run.xy*(1.1+5.*steep);
-   float t0=fract(time*.5),t1=fract(time*.5+.5),k=abs(1.-2.*t0);
-   vec2 c=texture2D(ripples,(uv-way*t0)*.31).rg-.502,d=texture2D(ripples,(uv-way*t1)*.31+.37).rg-.502;
-   slope+=mix(c,d,k)*(.13+1.1*steep)*(1.-smoothstep(40.,140.,range));
-  }
-  vec3 n=normalize(vec3(slope.x,1.,slope.y)),way=reflect(-eye,n);
-  way.y=abs(way.y)+.004;
-  float facing=saturate(dot(eye,n)),fresnel=.02+.98*pow(1.-facing,5.);
-  vec3 mirror=vault(way);
-  vec2 heaven=cloudPoint(way);
-  float weather=weatherAt(heaven),mass=textureLod(turbulence,heaven+clouds,1.6).r-densityFloor(weather);
-  mirror=mix(mirror,mix(cloudShade(),cloudLight(gold*.79),.7)*(.91-.63*weather),smoothstep(-.13,.24,mass)*.7*smoothstep(.04,.238,way.y));
-  mirror*=1.-storm*.35;
+   const way=run.xy.mul(add(1.1,mul(5,steep))).toVar()
+   const t0=fract(time.mul(.5)).toVar(),t1=fract(time.mul(.5).add(.5)).toVar(),k=abs(sub(1,mul(2,t0))).toVar()
+   const c=ripples.sample(uv.sub(way.mul(t0)).mul(.31)).rg.sub(.502).toVar(),d=ripples.sample(uv.sub(way.mul(t1)).mul(.31).add(.37)).rg.sub(.502).toVar()
+   slope.addAssign(mix(c,d,k).mul(add(.13,mul(1.1,steep))).mul(sub(1,smoothstep(40,140,range))))
+  })
+  const n=normalize(vec3(slope.x,1,slope.y)).toVar(),way=reflect(eye.negate(),n).toVar()
+  way.y.assign(abs(way.y).add(.004))
+  const facing=saturate(dot(eye,n)).toVar(),fresnel=add(.02,mul(.98,pow(facing.oneMinus(),5))).toVar()
+  const mirror=vault(way).toVar()
+  const heaven=cloudPoint(way).toVar()
+  const weather=weatherAt(heaven).toVar(),mass=turbulence.sample(heaven.add(clouds)).level(1.6).r.sub(densityFloor(weather)).toVar()
+  mirror.assign(mix(mirror,mix(cloudShade(),cloudLight(gold.mul(.79)),.7).mul(sub(.91,mul(.63,weather))),smoothstep(-.13,.24,mass).mul(.7).mul(smoothstep(.04,.238,way.y))))
+  mirror.mulAssign(sub(1,storm.mul(.35)))
   // The wood on the far bank, upside down.
-  vec2 bearing=normalize(way.xz+vec2(1e-4));
-  float spires=texture2D(turbulence,bearing*2.3+.1).r*.6+texture2D(turbulence,bearing*9.).g*.4;
-  float height=(7.+13.*spires)/max(10.,wide*.42),lift=way.y/length(way.xz);
-  float wood=1.-smoothstep(height*.82,height*1.06+.02,lift);
-  mirror=mix(mirror,mix(vec3(.034,.058,.03),vec3(.1,.07,.022),smoothstep(.45,.62,spires))*(.2+.8*day),wood*.9);
-  #ifdef ECHO_STEPS
-   if(range<240.){
-    vec4 seen=echoTrace(relative,way,fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453));
-    mirror=mix(mirror,seen.rgb,seen.a*(1.-smoothstep(150.,240.,range)));
-   }
-  #endif
-  float sun=cloudSun(cloudMap,p,length(p),cloudAt.z)*mix(1.,.35,brook)*(1.-.7*storm);
+  const bearing=normalize(way.xz.add(vec2(.0001))).toVar()
+  const spires=turbulence.sample(bearing.mul(2.3).add(.1)).r.mul(.6).add(turbulence.sample(bearing.mul(9)).g.mul(.4)).toVar()
+  const height=add(7,mul(13,spires)).div(max(10,wide.mul(.42))).toVar(),lift=way.y.div(length(way.xz)).toVar()
+  const wood=sub(1,smoothstep(height.mul(.82),height.mul(1.06).add(.02),lift)).toVar()
+  mirror.assign(mix(mirror,mix(vec3(.034,.058,.03),vec3(.1,.07,.022),smoothstep(.45,.62,spires)).mul(add(.2,mul(.8,day))),wood.mul(.9)))
+  if(detailed){
+   If(range.lessThan(240),()=>{
+    const seen=echoTrace(relative,way,fract(sin(dot(pixel,vec2(12.9898,78.233))).mul(43758.5453))).toVar()
+    mirror.assign(mix(mirror,seen.rgb,seen.a.mul(sub(1,smoothstep(150,240,range)))))
+   })
+  }
+  const sun=cloudSun(p,length(p),cloudAt.z).mul(mix(1,.35,brook)).mul(sub(1,mul(.7,storm))).toVar()
   // Tea-coloured with bark and peat, clearer and bluer where it is wide.
   // Looking straight down there is still a whole sky in every ripple.
-  fresnel+=.055*smoothstep(40.,260.,-relative.y);
-  vec3 body=mix(vec3(.027,.0185,.0078),vec3(.0052,.0205,.0245),smoothstep(160.,1500.,wide));
-  body*=mix(vec3(.084,.183,.291),vec3(1.),day)*(.5+.6*sun);
-  float far=max(smoothstep(34.,190.,range),smoothstep(30.,120.,-relative.y)*.92);
-  float alpha=mix(clamp(fresnel*1.02+.16,0.,1.),1.,far);
-  vec3 colour=(mirror*vec3(.93,.96,1.)*fresnel+body*max(0.,alpha-fresnel))/alpha;
-  float gloss=saturate(dot(n,normalize(eye+lightDir))),blur=smoothstep(12.,160.,range);
-  sun*=cloudBand.z;
-  colour+=radiance*(pow(gloss,mix(1970.,253.,blur))*mix(4.,.5,blur)+pow(gloss,108.)*.1)*sun;
-  if(steep>.004){
+  fresnel.addAssign(mul(.055,smoothstep(40,260,relative.y.negate())))
+  const body=mix(vec3(.027,.0185,.0078),vec3(.0052,.0205,.0245),smoothstep(160,1500,wide)).toVar()
+  body.mulAssign(mix(vec3(.084,.183,.291),vec3(1),day).mul(add(.5,mul(.6,sun))))
+  const far=max(smoothstep(34,190,range),smoothstep(30,120,relative.y.negate()).mul(.92)).toVar()
+  const alpha=mix(clamp(fresnel.mul(1.02).add(.16),0,1),1,far).toVar()
+  const colour=mirror.mul(vec3(.93,.96,1)).mul(fresnel).add(body.mul(max(0,alpha.sub(fresnel)))).div(alpha).toVar()
+  const gloss=saturate(dot(n,normalize(eye.add(lightDir)))).toVar(),blur=smoothstep(12,160,range).toVar()
+  sun.mulAssign(cloudBand.z)
+  colour.addAssign(radiance.mul(pow(gloss,mix(1970,253,blur)).mul(mix(4,.5,blur)).add(pow(gloss,108).mul(.1))).mul(sun))
+  If(steep.greaterThan(.004),()=>{
    // Two copies of the same foam slide downstream, each fading out before it
    // has gone far enough to smear. Dark water shows between the tongues.
-   vec2 way=quick>.01?run.xy/quick:wind;
-   float t0=fract(time*.5),t1=fract(time*.5+.5),k=abs(1.-2.*t0);
-   vec4 lace=texture2D(turbulence,uv/9.),fine=texture2D(turbulence,uv/2.7-way*fract(time*.125)*4.);
-   float froth=smoothstep(.012,.1,steep)*smoothstep(.27,.6,lace.r*.55+fine.g*.45)*(1.-.45*smoothstep(120.,500.,range));
-   float foam=mix(suds(uv*1.5-way*t0*2.6,vec2(0.),froth*.92),suds(uv*1.5-way*t1*2.6+.41,vec2(0.),froth*.92),k);
-   foam*=.35+.65*fine.r;
-   colour=mix(colour,vec3(.36,.42,.41)*(.135+.865*day)+radiance*sun*.12,saturate(foam));
-   alpha=max(alpha,saturate(foam)*.9);
-  }
+   const way=select(quick.greaterThan(.01),run.xy.div(quick),wind).toVar()
+   const t0=fract(time.mul(.5)).toVar(),t1=fract(time.mul(.5).add(.5)).toVar(),k=abs(sub(1,mul(2,t0))).toVar()
+   const lace=turbulence.sample(uv.div(9)).toVar(),fine=turbulence.sample(uv.div(2.7).sub(way.mul(fract(time.mul(.125))).mul(4))).toVar()
+   const froth=smoothstep(.012,.1,steep).mul(smoothstep(.27,.6,lace.r.mul(.55).add(fine.g.mul(.45)))).mul(sub(1,mul(.45,smoothstep(120,500,range)))).toVar()
+   const foam=mix(suds(uv.mul(1.5).sub(way.mul(t0,2.6)),vec2(0),froth.mul(.92)),suds(uv.mul(1.5).sub(way.mul(t1,2.6)).add(.41),vec2(0),froth.mul(.92)),k).toVar()
+   foam.mulAssign(add(.35,mul(.65,fine.r)))
+   colour.assign(mix(colour,vec3(.36,.42,.41).mul(add(.135,mul(.865,day))).add(radiance.mul(sun,.12)),saturate(foam)))
+   alpha.assign(max(alpha,saturate(foam).mul(.9)))
+  })
   // A brook is lost among its own alders long before the hills are.
-  alpha*=1.-brook*smoothstep(brookReach*.45,brookReach,range);
-  float fog=range*visibility;
-  colour=mix(colour,air,1.-exp(-fog*fog));
-  gl_FragColor=vec4(colour,alpha);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
- }`
-
+  alpha.mulAssign(sub(1,brook.mul(smoothstep(brookReach.mul(.45),brookReach,range))))
+  const fog=range.mul(visibility).toVar()
+  colour.assign(mix(colour,air,sub(1,exp(fog.negate().mul(fog)))))
+  return vec4(colour,alpha)
+ })
+ m.outputNode=brook()
+ return m
+}
 function mesh(geometry,material,x,z){
  const m=new T.Mesh(geometry,material)
  m.position.set(x,0,z);m.updateMatrix();m.matrixAutoUpdate=false
@@ -127,9 +119,7 @@ function pack(points,flow,index){
 export function stillWater(scene,chart,uniforms,quality='balanced'){
  const country=(chart.source||chart).country
  if(!country)return Object.assign(()=>{},{stats:()=>({})})
- const material=new T.ShaderMaterial({name:'Ponds and brooks',uniforms:{...uniforms,...cloudUniforms,...chuteUniforms,brookReach:{value:quality==='low'?480:quality==='high'?1050:760}},
-  defines:quality==='low'?{}:{ECHO_STEPS:quality==='high'?18:12},vertexShader:vertex,fragmentShader:fragment,
-  transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
+ const material=pondMaterial(uniforms,quality)
  const root=new T.Group();root.name='Inland waters';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false;scene.add(root);root.updateMatrixWorld(true)
  const span=3072,reach=quality==='low'?5200:quality==='high'?11000:8000,near=quality==='low'?520:quality==='high'?1100:800
  const tiles=new Map(),big=[]
