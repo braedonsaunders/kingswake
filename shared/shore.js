@@ -37,6 +37,19 @@ export function shoreKind(country,x,z){
  return 0
 }
 
+// Where a long back of rock crosses a break in the trees, ice has
+// polished it bare. Use the same rise for the ground and its cover.
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+export function outcrop(x,z,cover=field(x*.049,z*.049),swell=field((.9*x+.44*z)*.027,(.9*z-.44*x)*.077)){
+ return smooth((.46*swell+.54*(1-cover)-.375)/.32)
+}
+export function shelfSoil(x,z,h,edge,rock=outcrop(x,z)){
+ // Brush comes right to the water between the domes. Even a low
+ // island can hold soil on the inland side of a shoulder.
+ const inland=smooth((edge-11*rock+1)/6)
+ return Math.max(inland,1-rock)*smooth((h+.24)/.51)
+}
+
 // Blend neighbouring survey cells so neither the lip nor a cliff ends at
 // a square edge. Reuse this weight for the four corners of every query.
 export function shield(country,fast){
@@ -44,7 +57,6 @@ export function shield(country,fast){
   const kind=shoreKind(country,x,z)
   return kind===0?1:kind===1?.4:0
  }
- const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
  let i,j,a,b,c,d,stamp
  function weight(x,z){
   const u=Math.floor(x/20)*20,v=Math.floor(z/20)*20
@@ -87,7 +99,11 @@ export function shield(country,fast){
   // still meet the bank, and a shelf there should be no higher than a step.
   const low=h+Math.min(.16*(1-smooth((h-.9)/.4)),Math.max(-.16,lip-h))*smooth((edge-2)/6)
   const back=low+(lip-low)*smooth((rise-3.5)/2.5)
-  const shelf=back+(wall-.8*back)*tall-crack*smooth((edge-2)/3)
+  // Keep the landing grade at the toe. Round over the inland side
+  // before meeting the surveyed hills, leaving the tall faces alone.
+  const dome=tall<1&&edge>4&&edge<23?outcrop(x,z,undefined,swell)*
+   smooth((edge-4)/5)*(1-smooth((edge-10)/13))*(.95+1.05*swell):0
+  const shelf=back+(wall-.8*back)*tall+dome*(1-tall)-crack*smooth((edge-2)/3)
   return h+(Math.max(.04*edge,shelf)-h)*w*(1-smooth((edge-6)/30))
  }
 }

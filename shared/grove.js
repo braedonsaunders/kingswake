@@ -1,6 +1,6 @@
 import {outcrops} from './resources.js'
 import {ports} from './harbors.js'
-import {shoreKind} from './shore.js'
+import {shoreKind,outcrop,shelfSoil} from './shore.js'
 import {at,field,seedAt} from './field.js'
 export {field,seedAt}
 import {caveClear} from './caves/index.js'
@@ -116,7 +116,7 @@ function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
  // margin where shares fall short, then gather western pines onto rock.
  const p=w.pine+w.jack,d=w.spruce+w.cedar+w.fir+w.larch,gap=max(0,1-p-d-w.leaf)
  let pine=p+.04*gap,dark=d*(nearLake?.9:1)+.02*gap
- if(thin){pine=.8;dark=.07}
+ if(thin){pine=.77;dark=.07}
  else{
   if(rim)pine*=.43
   else if(!nearLake)pine+=.025*w.leaf
@@ -214,21 +214,28 @@ export function groveCell(chart,i,j,within){
   const edgeM=pool===null&&y<6&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
   const shore=edgeM<19?shoreKind(c,x,z):null
   const ledge=shore!==null&&shore<2
-  if(ledge){
+  // Leave the supply of stone around a working forge open to miners.
+  const bare=ledge&&!workings(x,z)
+  const coverAtEdge=bare?shelfSoil(x,z,y,edgeM,outcrop(x,z,local)):0
+  if(bare){
    bank=max(bank,min(1,(y-.17)*2.1))
    // The first rank follows folds in the stone. Fewer saplings
    // survive the spray on the lower ledges.
-   const wood=min(1,max(0,(edgeM+17*local-9)*.14))
-   const crowns=(kind===8?.13:.24)+.57*wood+.39*(v-.5)+.31*(cover-.4)
-   p=max(p,crowns*min(1,.4+.3*y))
+   const wood=max(coverAtEdge,min(1,max(0,(edgeM+17*local-9)*.14)))
+   const crowns=(kind===8?.13+.55*wood:.24+.64*wood)+.39*(v-.5)+.31*(cover-.4)
+   p=max(p,crowns*min(1,.4+.3*y+.44*coverAtEdge))
+   p*=1-.53*(1-coverAtEdge)*min(1,(19-edgeM)/8)
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
-   if((nearSite||edgeM<9||y>=6&&y<17&&c.lakeEdge?.(x,z)<9)&&lean(chart,x,z)>1.9)return null
+   if((nearSite||edgeM<9||y>=6&&y<17&&c.lakeEdge?.(x,z)<9)&&lean(chart,x,z)>(nearSite?1.9:1))return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
    const roll=at(i+78,j-98)
    const edgeTree=ledge&&at(i+33,j-7)<min(.94,(19-edgeM)*.095)*(stand==='pine_rock'?1:1-str*.85)
-   const form=drowned?13:choose(c,x,z,kind,near,hill,roll,stand,str,edgeM)
+   let form=drowned?13:choose(c,x,z,kind,near,hill,roll,stand,str,edgeM)
+   // In a damp seam it is often cedar that fills the dark conifer
+   // share of the survey, with spruce and fir on the higher ground.
+   if((form===3||form===7)&&edgeM<9&&coverAtEdge>.55&&local>.5&&stand!=='burn')form=11
    const growth=.35+.65*min(1,v*1.16)
    // On a narrow island the height survey averages crowns with open
    // water. A pine that found soil above the wash can still grow tall.
@@ -252,7 +259,6 @@ export function groveCell(chart,i,j,within){
   else if(stand==='pine_rock')stony+=.75*str
   else if(stand==='sugar_bush'||stand==='beaver_meadow'||stand==='cedar_swamp')stony*=1-.45*str
   if(at(i-19,j)<(.18+shelf*.44)*min(stand==='boulder_field'?2.2:1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
-   const bare=ledge&&!workings(x,z)
    if((bare&&v<(shore===0?.62:.36))||lean(chart,x,z)>1)return null
    // Keep the large blocks in the cliff mesh. A loose stone should
    // fit between trunks and leave the approaches to camps open.

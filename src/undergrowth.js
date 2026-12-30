@@ -1,5 +1,4 @@
-import {shoreKind} from '../shared/shore.js'
-import {shelfSoil} from './ground.js'
+import {shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
@@ -102,11 +101,20 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  if(plant.shield&&kind!==5&&kind!==10){
   const split=abs(Math.sin(.6744*z-.2628*x+field(x*.12,z*.12)))
   const seam=1-ease(split,.075,.26),earth=shelfSoil(x,z,y,edgeM)
-  const cover=ease(y,.53,1.7)*max(seam,earth)*ease(.58*damp+.42*patch,.31,.64)
-  if(pick>cover*(bush?.31:.26))return false
-  if(bush&&earth>.28&&tint>.48&&pick<.19)return say(pine,.81+2.17*scale,1.18+scale,.69+.26*patch)
-  if(bush&&tint<.54)return say(juniper,.36+.54*scale,1.5+1.2*scale,.76+.28*tint)
-  if(bush||tint>.61)return say(blueberry,.28+.42*scale,.85+.55*scale,.75+.34*patch)
+  const cover=max(seam*ease(y,.52,1.38),earth*ease(y,.07,.4))
+  // A lower tier of young trees and sprawling juniper closes the
+  // spaces below the old pines. Let the bare points interrupt it.
+  if(bush){
+   if(pick>cover*(.54+.38*damp))return false
+   if(earth>.35&&pick<.36&&y>.23){
+    const h=1.45+3.46*scale
+    return say(tint<.37?spruce:pine,h,h*.77,.52+.27*patch)
+   }
+   if(tint<.62)return say(juniper,.55+.86*scale,2.4+1.86*scale,.55+.29*tint)
+   return say(blueberry,.43+.66*scale,1.48+1.05*scale,.62+.31*patch)
+  }
+  if(pick>cover*.14*ease(.58*damp+.42*patch,.31,.64))return false
+  if(tint>.61)return say(blueberry,.28+.42*scale,.85+.55*scale,.75+.34*patch)
   return say(tint<.33?fescue:bent,.14+.25*scale,.51+.34*scale,.83+.21*patch)
  }
  const nearWater=kind===5||depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
