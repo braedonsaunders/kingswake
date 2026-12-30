@@ -708,6 +708,14 @@ function keepsakes(m,c,list){
   sight.put('navalgun',.11,.101,0,Math.PI/2,.359)
   for(let j=-2;j<=2;j++)sight.round('brass',gilt,j*.117,.078,.207,.024,.043,.024,9)
  }
+ if(trophy==='tea'){
+  display(['pitcher',1.13],['plates',.74],['pie',.84])
+  const tray=m.at(box.x,floor+.621,box.z,Math.PI)
+  tray.put('mug',.234,0,.084,-.15,1.11)
+  tray.put('mug',-.257,0,-.056,1.44,1.11)
+  tray.put('spoon',-.134,0,.128,1.31,.79)
+  tray.put('lemon',.337,0,-.095,.31,.88)
+ }
 }
 
 
