@@ -23,7 +23,7 @@ import {weatherAt} from '../../shared/skies.js'
 
 const {PI,sin,cos,abs,min,max}=Math
 
-let _waxTex=null,_curdTex=null,_strawTex=null,_bannerTex=null,_plaqueTex=null,_doorBoardTex=null,_rampSignTex=null,_tapeTex=null,_stoneMat=null
+let _waxTex=null,_curdTex=null,_strawTex=null,_bannerTex=null,_plaqueTex=null,_doorBoardTex=null,_rampSignTex=null,_tapeTex=null,_stoneMat=null,_tallyTex=null,_steamTex=null
 let _vernerArrivals=0
 
 function sharedVernerStone(){
@@ -70,39 +70,113 @@ function getWaxTex(){
  return _waxTex
 }
 
-// Inner radial cut face: u = 0 is the cheese center core, u = 1 is the outer golden-wax rind!
+// Inner radial cut face: u = 0 is the cheese center core, u = 1 is the outer golden-wax rind.
+// Crisp pale ivory-cream crumbly aged Ontario cheddar curd (matte dairy cream, angular curd facets,
+// tiny dry mechanical fractures, thin golden-amber beeswax rind ONLY along the outer cut edge).
 function getCurdTex(){
  if(_curdTex)return _curdTex
- const S=256
+ const S=512
  const c=document.createElement('canvas');c.width=S;c.height=S
  const g=c.getContext('2d')
+ // Warm pale ivory-cream cheddar base (zero olive or greenish tones)
  const grad=g.createLinearGradient(0,0,S,0)
- grad.addColorStop(0,'#e8cd6e')
- grad.addColorStop(0.5,'#f4df89')
- grad.addColorStop(0.92,'#edd272')
- grad.addColorStop(1,'#c6821e')
+ grad.addColorStop(0,'#f2e5be')
+ grad.addColorStop(0.28,'#f8eed0')
+ grad.addColorStop(0.88,'#f6e9c4')
+ grad.addColorStop(0.975,'#ecd69c')
+ grad.addColorStop(1,'#c98524')
  g.fillStyle=grad;g.fillRect(0,0,S,S)
- // Crumbly aged cheddar curds & small mechanical crevices
- for(let i=0;i<850;i++){
-  const x=hash2(i,11)*S,y=hash2(i,12)*S
-  const rx=2+hash2(i,13)*8.5,ry=1.5+hash2(i,14)*5.5
+ // Subtle crumbly curd-facet polygons (bright cream & pale butter-buff plates where wire fractured the curd)
+ for(let i=0;i<420;i++){
+  const cx=hash2(i,11)*S,cy=hash2(i,12)*S
+  const r=7+hash2(i,13)*18
+  const sides=4+Math.floor(hash2(i,14)*3)
   const k=hash2(i,15)
-  g.fillStyle=k<.35?'#faeba8':k<.70?'#e6c862':'#cca53e'
-  g.beginPath();g.ellipse(x,y,rx,ry,hash2(i,16)*PI,0,PI*2);g.fill()
+  g.fillStyle=k<.42?'rgba(255,250,234,0.44)':k<.78?'rgba(242,226,180,0.34)':'rgba(229,206,148,0.24)'
+  g.beginPath()
+  for(let v=0;v<sides;v++){
+   const ang=v/sides*PI*2+hash2(i*7+v,16)*.7
+   const rad=r*(.62+.45*hash2(i*11+v,17))
+   const px=cx+cos(ang)*rad,py=cy+sin(ang)*rad
+   if(v===0)g.moveTo(px,py);else g.lineTo(px,py)
+  }
+  g.closePath();g.fill()
  }
- // Subtle inner core shadow along u = 0 so the V-notch reads with deep 3D volume
- const coreSh=g.createLinearGradient(0,0,S*.32,0)
- coreSh.addColorStop(0,'rgba(110,74,22,0.34)')
- coreSh.addColorStop(1,'rgba(110,74,22,0)')
- g.fillStyle=coreSh;g.fillRect(0,0,S*.32,S)
- // Thin golden wax rind border ONLY along top, bottom, and outer circumference (u = 1)
- g.fillStyle='#c47f1c'
- g.fillRect(0,0,S,10)
- g.fillRect(0,S-10,S,10)
- g.fillRect(S-12,0,12,S)
+ // Fine dry crumbly cheddar fracture hairlines & tiny pin-prick curd pockets
+ g.lineCap='round'
+ for(let i=0;i<260;i++){
+  const x=hash2(i,31)*(S-18),y=14+hash2(i,32)*(S-28)
+  const len=5+hash2(i,33)*16,ang=hash2(i,34)*PI
+  g.strokeStyle=hash2(i,35)>.45?'rgba(182,150,96,0.30)':'rgba(255,252,240,0.46)'
+  g.lineWidth=1+hash2(i,36)*1.2
+  g.beginPath()
+  g.moveTo(x,y)
+  g.lineTo(x+cos(ang)*len*.55,y+sin(ang)*len*.55)
+  g.lineTo(x+cos(ang+.35)*len,y+sin(ang+.35)*len)
+  g.stroke()
+ }
+ for(let i=0;i<320;i++){
+  const x=hash2(i,41)*(S-16),y=12+hash2(i,42)*(S-24)
+  const rx=1.2+hash2(i,43)*2.6,ry=1.0+hash2(i,44)*1.9
+  g.fillStyle=hash2(i,45)>.35?'rgba(186,154,100,0.26)':'rgba(255,252,242,0.52)'
+  g.beginPath();g.ellipse(x,y,rx,ry,hash2(i,46)*PI,0,PI*2);g.fill()
+ }
+ // Gentle warm inner-corner AO near the V-notch spine (u = 0)
+ const coreSh=g.createLinearGradient(0,0,S*.22,0)
+ coreSh.addColorStop(0,'rgba(148,118,68,0.22)')
+ coreSh.addColorStop(1,'rgba(148,118,68,0)')
+ g.fillStyle=coreSh;g.fillRect(0,0,S*.22,S)
+ // Crisp thin golden-amber beeswax rind ONLY along top, bottom, and outer circumference (u = 1)
+ g.fillStyle='#c88422'
+ g.fillRect(0,0,S,11);g.fillRect(0,S-11,S,11);g.fillRect(S-13,0,13,S)
+ g.fillStyle='#9f6214'
+ g.fillRect(0,0,S,4);g.fillRect(0,S-4,S,4);g.fillRect(S-5,0,5,S)
  _curdTex=new T.CanvasTexture(c)
  _curdTex.colorSpace=T.SRGBColorSpace
  return _curdTex
+}
+
+function getTallyBoardTex(){
+ if(_tallyTex)return _tallyTex
+ const W=512,H=256
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#2a3034';g.fillRect(0,0,W,H)
+ g.strokeStyle='#7b5c3e';g.lineWidth=14
+ g.strokeRect(7,7,W-14,H-14)
+ g.strokeStyle='rgba(230,224,205,0.28)';g.lineWidth=2
+ g.beginPath();g.moveTo(28,68);g.lineTo(W-28,68);g.stroke()
+ g.textAlign='center'
+ g.fillStyle='#f3ead2'
+ g.font='bold 24px Georgia, serif'
+ g.fillText('VERNER CREAMERY · VAT TALLY',W/2,50)
+ g.textAlign='left'
+ g.fillStyle='#e8dfca'
+ g.font='21px Georgia, serif'
+ g.fillText('VAT 1 (MORNING):   420 GAL  ·  98°F',38,108)
+ g.fillText('VAT 2 (NOON):        390 GAL  ·  CURD SET',38,144)
+ g.fillText('PRESSES:  12 ROUNDS  ·  CURING LOFT FULL',38,180)
+ g.fillStyle='#e8ba5a'
+ g.font='italic 20px Georgia, serif'
+ g.fillText('EXHIBITION WHEEL: STILL 4 FT TOO WIDE',38,220)
+ _tallyTex=new T.CanvasTexture(c)
+ _tallyTex.colorSpace=T.SRGBColorSpace
+ return _tallyTex
+}
+
+function getSteamTex(){
+ if(_steamTex)return _steamTex
+ const S=128
+ const c=document.createElement('canvas');c.width=S;c.height=S
+ const g=c.getContext('2d')
+ const rad=g.createRadialGradient(S*.5,S*.5,S*.06,S*.5,S*.5,S*.48)
+ rad.addColorStop(0,'rgba(255,254,248,0.62)')
+ rad.addColorStop(0.45,'rgba(246,248,252,0.34)')
+ rad.addColorStop(1,'rgba(240,244,248,0)')
+ g.fillStyle=rad;g.fillRect(0,0,S,S)
+ _steamTex=new T.CanvasTexture(c)
+ _steamTex.colorSpace=T.SRGBColorSpace
+ return _steamTex
 }
 
 function getStrawTex(){
@@ -293,7 +367,7 @@ function buildCheeseWheel({waxMat,curdMat,timberMat,metalMat,cutRad=0,disposable
   cutGeo.setIndex(idx)
   cutGeo.computeVertexNormals()
   const cutM=new T.Mesh(cutGeo,curdMat)
-  cutM.castShadow=cutM.receiveShadow=true
+  cutM.castShadow=false;cutM.receiveShadow=true
   grp.add(cutM)
   disposables.push(cutGeo)
  }
@@ -963,6 +1037,303 @@ export function vernerYardQueue(kit,pr){
  const wM=new T.Mesh(woodGeo,timberMat),pM=new T.Mesh(paintGeo,paintMat),tM=new T.Mesh(tinGeo,tinMat),cM=new T.Mesh(curdGeo,curdMat)
  wM.castShadow=wM.receiveShadow=pM.castShadow=pM.receiveShadow=tM.castShadow=tM.receiveShadow=cM.castShadow=true
  host.add(wM,pM,tM,cM)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
+}
+
+
+// 4. Inside The Great Verner Creamery & Vat Hall (w = 15.6, d = 10.4, floor y = +0.08, door at +z):
+//    Four steam-jacketed copper & wood-staved curd vats, two long slatted curd-draining tables piled
+//    with fresh pale curds, four cast-iron & oak gang screw cheese presses, rear & loft curing shelves
+//    full of waxed 40-lb cheddar rounds, overhead copper steam piping, dairy wall wainscot & timber
+//    framing bays, slate daily vat tally board, and animated rising vat steam plumes.
+export function vernerVatHall(kit,pr){
+ const bldg=kit.site?.settle?.buildings?.find(b=>b.id==='creamery')
+ const baseY=(bldg?._y??(kit.ground?kit.ground(pr.x,pr.z):0))+.08
+ const host=new T.Group()
+ host.name='Verner Creamery Vat Hall Interior'
+ host.position.set(pr.x,baseY,pr.z)
+ host.rotation.y=pr.a||0
+ kit.root.add(host)
+
+ const disposables=[]
+ const timberMat=sharedTimberMaterial({roughness:.84,name:'verner-vat-timber'})
+ const paintMat=sharedPaintedWoodMaterial({roughness:.78,name:'verner-vat-paint'})
+ const metalMat=sharedMetalMaterial({metalness:.76,roughness:.30,name:'verner-vat-metal'})
+ const copperMat=sharedMetalMaterial({metalness:.86,roughness:.24,name:'verner-vat-copper'})
+ const curdMat=new T.MeshStandardMaterial({color:0xf7efd2,roughness:.88,metalness:.01,name:'verner-vat-curd'})
+ const waxWheelMat=new T.MeshStandardMaterial({map:getWaxTex(),roughness:.44,metalness:.04,name:'verner-vat-wax'})
+ const tallyMat=new T.MeshStandardMaterial({map:getTallyBoardTex(),roughness:.72,metalness:.04,name:'verner-vat-tally'})
+ const steamMat=new T.MeshBasicMaterial({map:getSteamTex(),transparent:true,depthWrite:false,opacity:.46,side:T.DoubleSide,name:'verner-vat-steam'})
+ disposables.push(curdMat,waxWheelMat,tallyMat,steamMat)
+
+ const wood=[],paint=[],metal=[],copper=[],curd=[],wheels=[]
+ const addBox=(arr,w,h,d,x,y,z,col,ry=0)=>{
+  const g=new T.BoxGeometry(w,h,d)
+  if(ry)g.rotateY(ry)
+  g.translate(x,y+h*.5,z)
+  addPart(arr,g,col)
+ }
+ const addCyl=(arr,rt,rb,h,x,y,z,col,segs=14,rx=0,rz=0)=>{
+  const g=new T.CylinderGeometry(rt,rb,h,segs)
+  if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz)
+  g.translate(x,y,z)
+  addPart(arr,g,col)
+ }
+
+ // --- A. Interior Wall Wear, Timber Framing Bays & Weathered Limewashed Dairy Wainscot ---
+ // Breaks up the 15.6 m wide horizontal walls cleanly with dark posts, braces, & damp-splashed dado
+ const W=15.05,D=9.85,hx=W*.5,hz=D*.5
+ // Lower limewashed dado panels along back wall (-z) and side walls (±x), plus darker wet splash base
+ for(let i=0;i<5;i++){
+  const sx=-hx+1.5+i*3.0,c=i%2?0xdcd4c2:0xd2c9b6
+  addBox(paint,2.94,1.18,.07,sx,0,-hz+.08,c)
+  addBox(paint,2.94,.26,.08,sx,0,-hz+.09,0xa9a18f) // damp mop-splash base wear
+ }
+ for(const fx of [-1,1]){
+  for(let i=0;i<3;i++){
+   const sz=-hz+1.65+i*3.25,c=(i+(fx>0?1:0))%2?0xd8d0be:0xcec5b2
+   addBox(paint,.07,1.18,3.18,fx*(hx-.08),0,sz,c)
+   addBox(paint,.08,.26,3.18,fx*(hx-.09),0,sz,0xa59d8b)
+  }
+  // Chair rail cap along side dado
+  addBox(wood,.11,.08,D-.1,fx*(hx-.09),1.16,0,0x644a32)
+ }
+ // Chair rail along rear dado
+ addBox(wood,W-.1,.08,.11,0,1.16,-hz+.09,0x644a32)
+
+ // Exposed interior heavy timber wall posts & upper knee-braces every ~3 m
+ for(const px of [-hx+.14,-4.4,-1.7,1.7,4.4,hx-.14]){
+  addBox(wood,.20,4.30,.20,px,0,-hz+.14,0x4e3927)
+  if(abs(px)<hx-.5){
+   const br=beamGeo([px,3.25,-hz+.18],[px,4.15,-hz+1.05],.13,.13,6)
+   if(br)addPart(wood,br,0x5a422d)
+  }
+ }
+ for(const fx of [-1,1])for(const pz of [-hz+.14,-1.6,1.6,hz-.14]){
+  addBox(wood,.20,4.30,.20,fx*(hx-.14),0,pz,0x4e3927)
+  if(abs(pz)<hz-.5){
+   const br=beamGeo([fx*(hx-.18),3.35,pz],[fx*(hx-1.08),4.22,pz],.13,.13,6)
+   if(br)addPart(wood,br,0x5a422d)
+  }
+ }
+
+ // Slate Batch Tally Board mounted center-back wall (well above stand slot 4)
+ const tallyM=new T.Mesh(new T.PlaneGeometry(2.55,1.28),tallyMat)
+ tallyM.position.set(0,2.55,-hz+.18)
+ host.add(tallyM)
+ disposables.push(tallyM.geometry)
+
+ // Wall-hung spare bent white-oak cheese hoops on the left/right timber posts
+ for(const [hx2,hz2] of [[-hx+.22,-1.6],[-hx+.22,1.6],[hx-.22,-1.6],[hx-.22,1.6]]){
+  const hp=new T.TorusGeometry(.44,.035,7,18)
+  hp.rotateY(PI/2);hp.translate(hx2,2.15,hz2)
+  addPart(wood,hp,0x987549)
+ }
+
+ // --- B. Four Giant Steam-Jacketed Copper & Wood-Staved Curd Vats ---
+ const steamSources=[]
+ const addVat=(vx,vz,vw,vd,orientZ=false)=>{
+  const Lx=orientZ?vd:vw,Lz=orientZ?vw:vd
+  // Heavy timber cradle legs & steam box under-pan
+  for(const sx of [-Lx*.42,0,Lx*.42])for(const sz of [-Lz*.40,Lz*.40]){
+   addBox(wood,.14,.30,.14,vx+sx,0,vz+sz,0x59422e)
+  }
+  // Staved painted dairy-blue & oak outer steam jacket
+  addBox(paint,Lx,.64,Lz,vx,.28,vz,0x5e7584)
+  // Vertical oak staves & twin dark iron tension bands around the vat exterior
+  for(const hy of [.40,.78]){
+   addBox(metal,Lx+.05,.05,Lz+.05,vx,hy,vz,0x2e333a)
+  }
+  // Gleaming rolled copper top rim & recessed copper liner walls
+  addBox(copper,Lx+.08,.07,.11,vx,.90,vz-Lz*.5,0xb86d3b)
+  addBox(copper,Lx+.08,.07,.11,vx,.90,vz+Lz*.5,0xb86d3b)
+  addBox(copper,.11,.07,Lz+.08,vx-Lx*.5,.90,vz,0xb86d3b)
+  addBox(copper,.11,.07,Lz+.08,vx+Lx*.5,.90,vz,0xb86d3b)
+  // Warm milky-cream milk & floating curd surface inside vat
+  addBox(curd,Lx-.18,.08,Lz-.18,vx,.82,vz,0xf7f0d4)
+  // Floating pale golden curd ribbons / islands across the warm milk
+  for(let k=0;k<7;k++){
+   const fx=vx+(hash2(k,vx*7)-.5)*(Lx-.55),fz=vz+(hash2(k,vz*11)-.5)*(Lz-.55)
+   addCyl(curd,.18+hash2(k,19)*.14,.18+hash2(k,19)*.14,.04,fx,.91,fz,k%2?0xfaf4de:0xf1e1a8,8)
+  }
+  // Brass whey drain spigot & catch-pail at the aisle-facing end
+  const spX=orientZ?(vx>0?vx-Lx*.5-.12:vx+Lx*.5+.12):vx
+  const spZ=orientZ?vz:vz+Lz*.5+.12
+  addCyl(copper,.045,.045,.18,spX,.42,spZ,0xc89a42,8,orientZ?0:PI/2,orientZ?PI/2:0)
+  addCyl(metal,.20,.16,.32,spX,.16,spZ,0x9fa8b0,12)
+  // Long wooden curd-rake & brass-wire curd-harp resting across the vat rim
+  const rk=beamGeo([vx-Lx*.42,.98,vz-Lz*.22],[vx+Lx*.42,.98,vz+Lz*.22],.035,.035,6)
+  if(rk)addPart(wood,rk,0xa88656)
+  addBox(wood,.08,.04,.46,vx+Lx*.25,.97,vz+.10,0x8b6a42,orientZ?PI/2:0)
+  // Vertical copper steam-supply pipe descending from overhead steam header into the vat jacket
+  const pipeX=orientZ?vx:vx-Lx*.38,pipeZ=orientZ?vz-Lz*.38:vz
+  addCyl(copper,.042,.042,3.15,pipeX,2.45,pipeZ,0xb46838,8)
+  addCyl(copper,.085,.085,.05,pipeX,1.55,pipeZ,0xd09b3e,10) // brass steam valve wheel
+  steamSources.push([vx,1.02,vz,Lx*.34,Lz*.34])
+ }
+ // Two central steaming milk vats flanking the entry aisle (leaves x in [-1.15, 1.15] wide open!)
+ addVat(-2.40,-.85,2.30,1.46,false)
+ addVat( 2.40,-.85,2.30,1.46,false)
+ // Two side steaming vats positioned right in front of indoor worker stand slots (±4.98, -2.88)!
+ addVat(-6.35,-2.55,2.75,1.38,true)
+ addVat( 6.35,-2.55,2.75,1.38,true)
+
+ // Overhead copper steam-header manifold pipe running across the vat hall at y = 3.95 m
+ addCyl(copper,.065,.065,13.0,0,3.95,-2.10,0xb46838,10,0,PI/2)
+ addCyl(copper,.055,.055,2.20,-2.40,3.95,-1.45,0xb46838,8,PI/2,0)
+ addCyl(copper,.055,.055,2.20, 2.40,3.95,-1.45,0xb46838,8,PI/2,0)
+
+ // --- C. Two Long Slatted Oak Curd-Draining & Salting Tables (z = +2.30) ---
+ const addCurdTable=(tx,tz)=>{
+  for(const lx of [-1.25,0,1.25])for(const lz of [-.46,.46]){
+   addBox(wood,.11,.82,.11,tx+lx,0,tz+lz,0x634a34)
+  }
+  // Slatted oak table bed + raised side rails
+  addBox(wood,2.76,.08,1.10,tx,.82,tz,0x91704c)
+  addBox(wood,2.78,.14,.07,tx,.86,tz-.54,0x7d5e3d)
+  addBox(wood,2.78,.14,.07,tx,.86,tz+.54,0x7d5e3d)
+  // Draped pale linen cheesecloth & heaped mounds of fresh pale crumbly curds!
+  addBox(paint,2.45,.04,.94,tx,.90,tz,0xf3eee0)
+  for(let k=0;k<22;k++){
+   const mx=tx-1.05+(k/21)*2.10+(hash2(k,tx+1)-.5)*.14
+   const mz=tz+(hash2(k,tx+3)-.5)*.64
+   const r=.065+hash2(k,tx+5)*.042
+   const lump=new T.DodecahedronGeometry(r,0)
+   lump.rotateX(hash2(k,17)*3.1);lump.rotateY(hash2(k,23)*3.1)
+   lump.scale(1.15,.72,1.05);lump.translate(mx,.94+r*.55,mz)
+   addPart(curd,lump,k%3===0?0xfaf4de:k%3===1?0xf4e8c0:0xede0b4)
+  }
+  // Wooden curd-scoop / paddle resting diagonally on the drained curds
+  const pad=beamGeo([tx-.45,1.04,tz-.22],[tx+.42,1.06,tz+.24],.024,.024,5)
+  if(pad)addPart(wood,pad,0xa58354)
+  addBox(wood,.22,.03,.15,tx+.46,1.03,tz+.26,0x99774b,.45)
+  // Wooden salt tub & gleaming tinned milk churns tucked beside the curd table
+  addCyl(wood,.22,.19,.34,tx+(tx<0?-1.1:1.1),1.08,tz-.28,0x856442,12)
+  addCyl(paint,.19,.19,.04,tx+(tx<0?-1.1:1.1),1.24,tz-.28,0xf6f5ef,10)
+  for(const off of [-.35,.22]){
+   const cx=tx+(tx<0?-1.68:1.68),cz=tz+off
+   addCyl(metal,.19,.19,.52,cx,.26,cz,0xb2bac2,12)
+   addCyl(metal,.11,.18,.14,cx,.59,cz,0xc2cad2,12)
+   addCyl(metal,.13,.13,.07,cx,.69,cz,0x9fa8b0,12)
+  }
+ }
+ addCurdTable(-3.15,2.30)
+ addCurdTable( 3.15,2.30)
+
+ // --- D. Four Heavy Cast-Iron & Oak Gang Screw Cheese-Presses ---
+ const addGangPress=(px,pz,orientZ=false)=>{
+  const Lx=orientZ?.86:2.45,Lz=orientZ?2.45:.86
+  // Heavy timber press bench frame & cast-iron end uprights
+  for(const sx of [-Lx*.44,Lx*.44])for(const sz of [-Lz*.42,Lz*.42]){
+   addBox(wood,.14,.84,.14,px+sx,0,pz+sz,0x58402c)
+  }
+  addBox(wood,Lx,.12,Lz,px,.76,pz,0x7d5e3d)
+  // Vertical cast-iron press uprights & top tie-rod
+  const u0x=orientZ?px:px-Lx*.45,u0z=orientZ?pz-Lz*.45:pz
+  const u1x=orientZ?px:px+Lx*.45,u1z=orientZ?pz+Lz*.45:pz
+  addBox(metal,.14,.92,.14,u0x,.82,u0z,0x2f353c)
+  addBox(metal,.14,.92,.14,u1x,.82,u1z,0x2f353c)
+  const rod=beamGeo([u0x,1.52,u0z],[u1x,1.52,u1z],.055,.055,8)
+  if(rod)addPart(metal,rod,0x3c434c)
+  // Row of 3 hooped cheddar cheese drums being squeezed tightly inside the gang press!
+  for(let k=-1;k<=1;k++){
+   const dx=orientZ?px:px+k*.58,dz=orientZ?pz+k*.58:pz
+   addCyl(wood,.26,.26,.44,dx,1.14,dz,0x9b794d,14,orientZ?PI/2:0,orientZ?0:PI/2)
+   // Twin dark iron hoops around each pressing drum
+   for(const hOff of [-.14,.14]){
+    addCyl(metal,.275,.275,.04,orientZ?dx:dx+hOff,1.14,orientZ?dz+hOff:dz,0x2b3037,14,orientZ?PI/2:0,orientZ?0:PI/2)
+   }
+  }
+  // Threaded iron press screw & big spoked cast-iron handwheel at the drive end
+  const wx=orientZ?px:px+Lx*.56,wz=orientZ?pz+Lz*.56:pz
+  addCyl(metal,.045,.045,.62,orientZ?px:px+Lx*.38,1.14,orientZ?pz+Lz*.38:pz,0x555d66,10,orientZ?PI/2:0,orientZ?0:PI/2)
+  const wheel=new T.TorusGeometry(.30,.032,7,18)
+  if(!orientZ)wheel.rotateY(PI/2)
+  wheel.translate(wx,1.14,wz)
+  addPart(metal,wheel,0x282d34)
+ }
+ // Rear-hall presses + side-bay presses (clear of worker slots ±4.98,-2.88 and ±5.03,+0.55!)
+ addGangPress(-2.75,-3.65,false)
+ addGangPress( 2.75,-3.65,false)
+ addGangPress(-6.50, 1.35,true)
+ addGangPress( 6.50, 1.35,true)
+
+ // --- E. Tiered Pine Cheese-Curing Racks & Loft Gallery Cheddar Wheels ---
+ const addWheel=(wx,wy,wz,r=.24,h=.20)=>{
+  const g=new T.CylinderGeometry(r,r,h,16)
+  g.translate(wx,wy+h*.5,wz)
+  addPart(wheels,g,0xffffff)
+ }
+ const addCuringRack=(rx,rz,rw)=>{
+  for(const fx of [-rw*.48,0,rw*.48])for(const fz of [-.28,.28]){
+   addBox(wood,.09,2.85,.09,rx+fx,0,rz+fz,0x664c34)
+  }
+  for(let lv=0;lv<4;lv++){
+   const sy=.42+lv*.68
+   addBox(wood,rw,.06,.64,rx,sy,rz,0x8c6d48)
+   const cnt=Math.max(3,Math.floor(rw/.56))
+   for(let i=0;i<cnt;i++){
+    const wx=rx-rw*.40+(i/(cnt-1))*rw*.80
+    addWheel(wx,sy+.06,rz,.21,.19)
+   }
+  }
+ }
+ addCuringRack(-5.25,-4.52,2.20)
+ addCuringRack( 5.25,-4.52,2.20)
+ // Stack golden aging cheddar rounds & shipping boxes up along the rear loft gallery (y = 4.22, z = -3.72)!
+ for(let i=0;i<14;i++){
+  const wx=-5.2+i*.80
+  addWheel(wx,4.18,-3.65,.24,.22)
+  if(i%2===0)addWheel(wx,4.40,-3.65,.23,.21)
+ }
+
+ // Merge static interior batches
+ const woodGeo=mergeParts(wood),paintGeo=mergeParts(paint),metalGeo=mergeParts(metal),copperGeo=mergeParts(copper),curdGeo=mergeParts(curd),wheelGeo=mergeParts(wheels)
+ disposables.push(woodGeo,paintGeo,metalGeo,copperGeo,curdGeo,wheelGeo)
+ const wM=new T.Mesh(woodGeo,timberMat),pM=new T.Mesh(paintGeo,paintMat),mM=new T.Mesh(metalGeo,metalMat),coM=new T.Mesh(copperGeo,copperMat),cuM=new T.Mesh(curdGeo,curdMat),whM=new T.Mesh(wheelGeo,waxWheelMat)
+ wM.castShadow=wM.receiveShadow=pM.castShadow=pM.receiveShadow=mM.castShadow=coM.castShadow=cuM.receiveShadow=whM.castShadow=true
+ host.add(wM,pM,mM,coM,cuM,whM)
+
+ // --- F. Animated Rising White Steam Plumes above all 4 Hot Milk Vats ---
+ const puffGeo=new T.PlaneGeometry(1.15,1.15)
+ disposables.push(puffGeo)
+ const puffs=[]
+ for(let sIdx=0;sIdx<steamSources.length;sIdx++){
+  const [sx,sy,sz,rx,rz]=steamSources[sIdx]
+  for(let k=0;k<4;k++){
+   // Crossed vertical planes so steam reads cleanly from every viewing angle in WebGPU!
+   const g=new T.Group()
+   const p1=new T.Mesh(puffGeo,steamMat),p2=new T.Mesh(puffGeo,steamMat)
+   p2.rotation.y=PI/2
+   g.add(p1,p2)
+   const phase=(sIdx*.27+k*.25)%1
+   const ox=(hash2(sIdx*7+k,51)-.5)*rx*1.4
+   const oz=(hash2(sIdx*7+k,52)-.5)*rz*1.4
+   g.position.set(sx+ox,sy+.35+phase*1.75,sz+oz)
+   const sc=.65+phase*.95
+   g.scale.set(sc,sc,sc)
+   host.add(g)
+   puffs.push({g,sx:sx+ox,sy,sz:sz+oz,phase,speed:.16+hash2(sIdx*5+k,53)*.07})
+  }
+ }
+ chainTurn(kit,({g})=>{
+  const t=g?.w?.time||0
+  for(const pf of puffs){
+   const u=(pf.phase+t*pf.speed)%1
+   pf.g.position.set(
+    pf.sx+sin(t*.7+pf.phase*12)*.14*u,
+    pf.sy+.25+u*2.15,
+    pf.sz+cos(t*.6+pf.phase*9)*.14*u
+   )
+   const sc=(.55+u*1.05)*sin(u*PI)
+   pf.g.scale.setScalar(Math.max(.01,sc))
+   pf.g.rotation.y=t*.22+pf.phase*6
+  }
+ })
 
  onKitClose(kit,()=>{
   host.removeFromParent()

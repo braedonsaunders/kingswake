@@ -651,8 +651,9 @@ export function navyAction(world,p,a){
     }
    }
    if(!s.kits)return msg(world,s,'No repair kits left  ·  Dock for a fresh set, or salvage a beaten ship')
-   s.kits--;s.repair=7;s.fire=0
-   msg(world,s,'Carpenters at work  ·  Fire out','build')
+   s.kits--;s.repair=7
+   msg(world,s,'Carpenters at work'+(s.fire>0?'  ·  Fire out':'')+'  ·  '+s.kits+(s.kits===1?' kit left':' kits left'),'build')
+   s.fire=0
    break
   case 'brace':
    if(!s.brace)s.brace=9

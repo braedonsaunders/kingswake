@@ -1,12 +1,14 @@
+import {kitAction} from './kit.js'
+import {dealBelow,atTable} from './cards.js'
 import {guardDoor} from './doorways.js'
-import {reverse} from '../shared/swing.js'
+import {reverse,doorTime} from '../shared/swing.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {crewDeck} from '../shared/crewDeck.js'
-import {cabinOf,cabinUse,shipLocal,ladderSide} from '../shared/cabins.js'
+import {belowActivities,cabinOf,cabinUse,nearKeepsake,shipLocal,ladderSide} from '../shared/cabins.js'
 import {deckhand} from './stations.js'
 import {helmsman,hands} from './mates.js'
 
-export function cabinAction(world,p,{op}){
+export function cabinAction(world,p,{op,place}){
  const s=p.ship,{w}=world,no=text=>world.msg(text,'',p.id)
  if(!s||s.lost||s.board||p.hp<=0||p.fishing||p.resting||s.eta||s.pilotage)return
  if(op==='walk'){
@@ -30,7 +32,28 @@ export function cabinAction(world,p,{op}){
  }
  const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
  const q=local(p)
- if(!q||op!==cabinUse(s,q))return no('Move closer and face it.')
+ if(op==='keepsake'){
+  const now=doorTime()
+  if(nearKeepsake(s,q)&&!(now-s.keepsakeAt<3600))s.keepsakeAt=now
+  return
+ }
+ if(!q)return
+ if(op==='sleep'||op==='deal'||op==='stew'){
+  if(!belowActivities(s,q).some(o=>o.op===op&&o.place===place))return no('Move closer and face it.')
+  if(atTable(world,p))return
+  if(hands(world,s).some(o=>o!==p&&local(o)?.place===place))return no('Someone is using that.')
+  if(op==='deal'){
+   q.place=place
+   return dealBelow(world,p,q)
+  }
+  if(op==='stew'){
+   if(q.serving>w.time)return
+   const n=p.goods.stew||0
+   kitAction(world,p,{type:'pack',kind:'stew'})
+   if(p.goods.stew>n){q.place=place;q.serving=w.time+3}
+   return
+  }
+ }else if(op!==cabinUse(s,q))return no('Move closer and face it.')
  if(op==='open'||op==='close'){
   const c=cabinOf(s.hull)
   const occupied=()=>hands(world,s).some(o=>{
@@ -49,11 +72,12 @@ export function cabinAction(world,p,{op}){
   }
   world.msg(s.cabinOpen?'Cabin open':'Cabin closed','',p.id)
  }
- if(op!=='bunk')return
+ if(op!=='bunk'&&op!=='sleep')return
  if(s.active&&!s.anchor&&helmsman(world,s)==null)Object.assign(s,{anchor:true,sail:0,speed:0,sway:0,turn:0})
  if(s.fire||w.fleet.enemies.some(e=>e.hp>0&&Math.hypot(e.x-s.x,e.z-s.z)<420))return no('Wait until the ship is safe.')
  const left=((34-w.time)%2400+2400)%2400
  if(left<120)return no('It is nearly morning.')
+ if(op==='sleep')q.place=place
  const id='ship:'+s.id;p.resting=id
  const awake=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
  if(awake.length)return world.msg(p.name+' is asleep aboard '+s.name+'. Time will advance when everyone sleeps.','')

@@ -11,6 +11,7 @@ import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {mistHookCycle} from './mistHook.js'
 import {STRIDER_ID,chainStriderPose,chainStriderWaveAt,chainStriderFloor,chainStriderOver,carryOnStrider} from './chainStrider.js'
+import {westArmFerryFloor,carryOnWestArmFerry} from './westArmFerry.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -217,6 +218,7 @@ const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle
 export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
  if(carryOnStrider(q,time,state))return true
+ if(carryOnWestArmFerry(q,time))return true
  for(const s of sitesNear(q.x,q.z)){
   if(!s.settle?.floating||s.crawler||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
   const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
@@ -230,7 +232,7 @@ export function rideFloatingSite(q,time,state){
  return false
 }
 export function siteFloor(x,z,y,step=.62,time,state){
- let best=chainStriderFloor(x,z,y,step,time,state)
+ let best=max(chainStriderFloor(x,z,y,step,time,state),westArmFerryFloor(x,z,y,step,time))
  for(const s of groundSites(x,z)){
   if(s.gone||s.crawler||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue

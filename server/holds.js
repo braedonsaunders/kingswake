@@ -33,7 +33,7 @@ import {homes} from '../shared/homes.js'
 import {landings,linesOut,setRoute,cargoFor,canLoad,loadBarrow,castOff,tickLines} from './routes.js'
 import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../shared/routes.js'
 import {wares,wareKeys} from '../shared/market.js'
-import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
+import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot,watchFishing} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
 import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
@@ -622,7 +622,11 @@ function open(world,h){
  function* sit(q,secs){const s=seat(q);if(!(yield* c.go(q,s,{short:.9})))return;q.x=r1(s.x);q.z=r1(s.z);yield* c.act(q,'sit',secs,s.a)}
  function* leisure(q){
   const t=random(),well=c.near().find(b=>b.done&&b.kind==='well')
-  if(t<.3){const out=c.near().find(b=>b.stage),s=out&&q.id%4<2?stagingSpot(out.stage,q.id%4):c.bank(h,q.id%4);if(s&&(yield* c.go(q,s))){yield* c.act(q,'gaze',14,s.a);return}}
+  if(t<.3){
+   const out=q.id%4<2&&c.near().find(b=>b.stage)
+   const s=(out&&watchFishing(out.stage,d.folk))||c.bank(h,q.id%4)
+   if(s&&(yield* c.go(q,s))){yield* c.act(q,'gaze',14,s.a);return}
+  }
   if(t<.5&&well){const s=any(spotsOf(well));yield* c.go(q,s);yield* c.act(q,s.act==='chat'?any(['chat','hear']):s.act,12,s.a);return}
   const s=circle(q,1.75);yield* c.go(q,s);yield* c.act(q,any(['warm','chat','hear','idle']),13,h)
  }
@@ -830,16 +834,22 @@ function settle(world,c){
   const fit={fisher:'angler',grower:'green',woodcutter:'strong',miner:'strong',mason:'strong',cook:'cheery',trader:'curious'}[s.job],k=max(0,free.findIndex(q=>q.t===fit)),[q]=free.splice(k,1);q.j=s.b.id;c.dirty.add(q)
  }
 }
-function grant(world,c,q){
- const {w}=world;q.g=1;q.m=min(100,q.m+22);log(world,c,q.n+' is staying for good. “'+wants[q.w].thanks+'”','wish');give(store(w,c.h),{gold:5});c.dirty.add(q)
- world.emit({type:'hold',op:'wish',id:c.h.id,q:q.id,name:q.n,text:wants[q.w].thanks,town:c.h.name})
+function grant(world,c,people){
+ const q=people[0],n=people.length,text=wants[q.w].thanks
+ for(const f of people){
+  f.g=1;f.m=min(100,f.m+22);c.dirty.add(f)
+ }
+ const names=people.map(f=>f.n),name=n===1?q.n:names.slice(0,-1).join(', ')+' and '+names.at(-1)
+ log(world,c,name+(n===1?' is':' are')+' staying for good. “'+text+'”','wish')
+ give(store(world.w,c.h),{gold:5*n})
+ world.emit({type:'hold',op:'wish',id:c.h.id,q:q.id,n,name,text,town:c.h.name})
 }
 const known=(world,h)=>mindOf(world).get(h)
 export const cardWon=(world,p)=>townEvent(world,p,'cards',undefined,known)
 export function granted(world,p,event){
  // A pike on the table, for whoever has been dreaming of one.
  townEvent(world,p,'fish',event,known)
- for(const h of world.w.province?.holds||[]){const c=mindOf(world).get(h);if(!c)continue;for(const q of c.d.folk)if(!q.g&&wants[q.w].fish===event)return grant(world,c,q)}
+ for(const h of world.w.province?.holds||[]){const c=mindOf(world).get(h);if(!c)continue;for(const q of c.d.folk)if(!q.g&&wants[q.w].fish===event)return grant(world,c,[q])}
 }
 
 // Somebody with a mallet lends a hand.
@@ -923,12 +933,19 @@ function greet(world,c){
 function think(world,c){
  const {w}=world,{h,d}=c,now=w.time,t=c.census(),n=d.folk.length
  needs(world,c,t)
+ // A bell can grant three wishes, but we only hear the same thanks once.
+ const met=new Map()
+ const mark=q=>{
+  if(!met.has(q.w))met.set(q.w,[])
+  met.get(q.w).push(q)
+ }
  for(const q of d.folk){
   if(q.g||now-(q.c||0)<75)continue
   const wish=wants[q.w],home=q.h&&t.done.find(b=>b.id===q.h)
-  if(wish.test?.(t,q,home))grant(world,c,q)
-  else if(wish.evening&&partOf(now)==='evening'){const near=[...world.active.values()].some(p=>p.travel&&distance(p.travel,h)<6.5);q.sat=near&&distance(q,h)<7?(q.sat||0)+1:0;if(q.sat>=2){delete q.sat;grant(world,c,q)}}
+  if(wish.test?.(t,q,home))mark(q)
+  else if(wish.evening&&partOf(now)==='evening'){const near=[...world.active.values()].some(p=>p.travel&&distance(p.travel,h)<6.5);q.sat=near&&distance(q,h)<7?(q.sat||0)+1:0;if(q.sat>=2){delete q.sat;mark(q)}}
  }
+ for(const people of met.values())grant(world,c,people)
  // It is made more of when somebody is there to hear it.
  if(n&&!world.alone){
   const goals=goalsOf(t,h.grade)

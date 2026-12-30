@@ -29,11 +29,11 @@ export function giveCard(world,p,id,quiet=false){
  return true
 }
 const player=(world,id)=>world.active.get(id)
-const name=(world,t,side)=>t.ids[side]===null?rivalAt(t.rival).name:player(world,t.ids[side])?.name||'Somebody'
+const name=(world,t,side)=>t.ids[side]===null?t.mess?'Deckhand':rivalAt(t.rival).name:player(world,t.ids[side])?.name||'Somebody'
 function show(world,t,extra){
  for(const side of [0,1]){
   const id=t.ids[side];if(id===null)continue
-  world.emit({type:'cards',only:id,t:{...seen(t.m,side),rival:t.rival,stake:t.stake,say:t.say,...(extra?.[side]&&{end:extra[side]})}})
+  world.emit({type:'cards',only:id,t:{...seen(t.m,side),rival:t.rival,mess:t.mess,stake:t.stake,say:t.say,...(extra?.[side]&&{end:extra[side]})}})
  }
 }
 function speak(t,kind,chance=1){
@@ -46,6 +46,10 @@ function finish(world,t){
  for(const side of [0,1]){
   const id=t.ids[side],p=id!==null&&player(world,id)
   if(!p)continue
+  if(t.mess){
+   const q=world.helms.get(id)?.deck
+   if(q?.place===t.mess)delete q.place
+  }
   const won=over.who===side,end=ends[side]={won,draw:over.who===2,left:!!over.left,prize:[],gold:0}
   if(!t.rival)continue
   const r=rivalAt(t.rival)
@@ -96,6 +100,11 @@ function begin(world,t,decks){
  for(const id of t.ids)if(id!==null)tables(world).set(id,t)
  speak(t,'start');show(world,t)
 }
+// Shipboard play has no stakes, town rivals, new cards or standings.
+export function dealBelow(world,p,q){
+ ownCards(p)
+ begin(world,{ids:[p.id,null],mess:q.place,stake:0},[p.deck,starter])
+}
 export function cardAction(world,p,a){
  const {w}=world,t=atTable(world,p),fail=text=>world.msg(text,'',p.id)
  ownCards(p);settle(world,p)
@@ -137,10 +146,10 @@ export function tickCards(world){
  if(!world.tables?.size)return
  for(const t of new Set(world.tables.values())){
   // Nobody is held to a game that they have had to run away from.
-  const gone=t.ids.findIndex(id=>id!==null&&(!player(world,id)||player(world,id).hp<=0||t.rival&&!seatNear(world,player(world,id),t.rival)))
+  const gone=t.ids.findIndex(id=>id!==null&&(!player(world,id)||player(world,id).hp<=0||t.mess&&world.helms.get(id)?.deck?.place!==t.mess||t.rival&&!seatNear(world,player(world,id),t.rival)))
   if(gone>=0){concede(t.m,gone);finish(world,t);continue}
-  if(!t.rival||t.m.turn!==1||world.w.time<t.next)continue
-  const a=think(t.m,1,rivalAt(t.rival).nerve)
+  if(!t.rival&&!t.mess||t.m.turn!==1||world.w.time<t.next)continue
+  const a=think(t.m,1,t.mess?.41:rivalAt(t.rival).nerve)
   if(a?play(t.m,1,a.u,a.w):enough(t.m,1))moved(world,t,1)
   else{enough(t.m,1);moved(world,t,1)}
  }

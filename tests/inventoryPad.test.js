@@ -328,6 +328,16 @@ test('solo inventory controller rules: A main action, X split, Y drop, no amount
  assert.equal(sent.at(-1)[1].op,'drop')
 })
 
+test('the first preview in the pack does not arm a drop or a quick slot',()=>{
+ plugged=false;step(16,[])
+ const {inv,p,sent}=makeGame('chest')
+ p.goods.food=6
+ inv.open(null)
+ assert.match(dialogPanel.querySelector('.iv-detail').textContent,/Point to an item/)
+ for(const key of ['Enter','KeyG','Digit1'])assert.equal(inv.key(key),false)
+ assert.equal(sent.length,0)
+})
+
 test('keyboard arrows navigate across panels and Enter/F send stack across',()=>{
  plugged=false;step(16,[])
  assert.equal(pad.on,false)
