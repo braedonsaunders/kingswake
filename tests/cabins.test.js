@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickNavy} from '../server/navy.js'
 import {strideDeck} from '../shared/deckJump.js'
+import {crewDeck,facingPost} from '../shared/crewDeck.js'
 import {deckhand,pace} from '../server/stations.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan} from '../shared/hullDeck.js'
@@ -140,4 +141,11 @@ test('A jump onto a passing packet follows her deck through the next turn',()=>{
  tickBoarders(g)
  const q=toShip(s,guest.travel.x,guest.travel.z)
  assert.ok(Math.hypot(q.x-at.x,q.z-at.z)<1e-8)
+})
+
+test('leaving the helm faces the wheel even when there is a repair chest beside it',()=>{
+ for(const hull in hulls){
+  const {q}=sailing(hull)
+  assert.equal(facingPost(crewDeck(hull),q,q.yaw)?.job,'wheel',hull)
+ }
 })

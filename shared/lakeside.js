@@ -1,3 +1,4 @@
+import {poolAt} from './mineWater.js'
 import {hulls} from './navy.js'
 import {vergeBlocked} from './roadVerge.js'
 import {bridgeTime,bridgeClock} from './bridgePlan.js'
@@ -126,8 +127,10 @@ export function retainedGround(base,boxes){
 export function realmLand(base,history=[],boxes){
  const chart=retainedGround(base,boxes)
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
+ const numbers=new WeakMap()
  let version=0
  function apply(e){
+  numbers.set(e,version)
   const r=e.r+2
   for(let i=Math.floor((e.x-r)/16);i<=Math.floor((e.x+r)/16);i++)
    for(let j=Math.floor((e.z-r)/16);j<=Math.floor((e.z+r)/16);j++){
@@ -254,7 +257,7 @@ export function realmLand(base,history=[],boxes){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps:camps.concat(coves),source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
@@ -324,6 +327,7 @@ export function outpostError(w,chart,b){
 }
 // How many buildings there can be on the whole lake, whoever put them there.
 export const room=5000
+const sluice=camps.find(c=>c.kind==='mouth')
 const ridge=camps.find(c=>c.kind==='crag')
 export function ropeWalk(chart,w,x,z,y){
  return ridge&&!w?.encounters?.[ridge.id]?.retired?bridgeFloor(chart,ridge,x,z,y):-Infinity
@@ -334,6 +338,11 @@ export function nearbyGround(chart,p,x,z,w){
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
  y=Math.max(y,ropeWalk(chart,w,x,z,p.y))
+ // The jetty at Red Sluice is low enough for a swimmer to climb out.
+ if(Math.abs(x-sluice.x)<38&&Math.abs(z-sluice.z)<38&&p.y>=-.69&&!w?.encounters?.[sluice.id]?.retired){
+  const dx=x-sluice.x,dz=z-sluice.z,a=Math.cos(sluice.facing),b=Math.sin(sluice.facing),u=a*dx-b*dz
+  if(u>=16.2&&u<=36.3&&Math.abs(b*dx+a*dz)<1.65)y=Math.max(y,.44)
+ }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
  y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
@@ -450,7 +459,13 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  // A pond, or a river above the lake, has a level of its own.
  // A gallery beneath an intact lake bed has a floor of its own.
  const covered=chart.map.size&&editsAt(chart.map,x,z)&&chart.height(x,z)>y+.62
- const lake=!covered&&y<-.01&&chart.water(x,z),pool=lake||covered?null:chart.still?.(x,z)??null
+ const sump=w?.mine&&poolAt(chart,w.mine,x,y+.25,z)
+ // A roof above zero still leaves a flooded passage. Only a solid
+ // layer between the floor and the waterline keeps the lower cut dry.
+ const lake=!sump&&y<-.01&&chart.water(x,z)&&(!covered||chart.floor(x,0,z)<=y+.01)
+ const pool=sump?sump.level:lake||covered?null:chart.still?.(x,z)??null
+ // Never put a swimmer on the far side of the roof of a drowned gallery.
+ if(sump&&pool>y+1&&chart.ray({x,y:y+.35,z},{x:0,y:1,z:0},Math.min(3,pool-y+.15)))return false
  const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.8),z))
  // Where the roof is too low to stand up under, one goes on swimming.
  const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))

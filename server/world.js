@@ -163,7 +163,7 @@ export class World{
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
   if(p.travel?.cave){const safe=caveSafeSpot(this.atlas,p.travel,this.w.province);if(safe)p.travel=safe}
-  ashore(this,p)
+  ashore(this,p,true)
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }

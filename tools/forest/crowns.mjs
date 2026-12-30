@@ -16,22 +16,25 @@ await page.route('**/bake.html',r=>r.fulfill({contentType:'text/html',body:'<bod
 await page.goto(url+'bake.html')
 const data=await page.evaluate(async({angles,width,mid,lean})=>{
  const {T,preview}=await import('/tools/preview.js')
- const {treeModels}=await import('/src/woodlandTrees.js')
- const {plate,loadPlants}=await import('/src/foliage.js')
- const {loadSurfaces,whenLoaded}=await import('/src/surfaces.js')
+ const {shape}=await import('/src/woodlandTrees.js')
+ const {transcoder}=await import('/src/surfaces.js')
  const renderer=await preview(true)
  renderer.outputColorSpace=T.SRGBColorSpace
- loadSurfaces(renderer)
- await Promise.all([loadPlants(renderer),new Promise(r=>whenLoaded('pine',r))])
- const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3()},heading:{value:new T.Vector2(1,0)},survey:{value:new T.Vector3()}}
+ // The game streams progressively. A still needs the full sheets
+ // before the first render, without waiting for an animation tick.
+ const ktx=transcoder(renderer)
+ const [sprays,pine,birch]=await Promise.all(['/forest/sprays.ktx2','/materials/pine.c.ktx2','/materials/birch.c.ktx2'].map(path=>ktx.loadAsync(path)))
+ for(const t of [sprays,pine,birch]){
+  t.colorSpace=T.SRGBColorSpace
+  t.wrapS=t.wrapT=T.RepeatWrapping
+ }
  const {portrait}=await import('/tools/forest/portraits.js')
- const {trees}=treeModels(plate('sprays'),clock,()=>{},40,(_name,_g,_m,_n,_shadow,levels)=>levels[0].object)
  const spread=[]
- const forms=trees.map(([bole,crown],form)=>[bole,crown].map((part,i)=>{
-  const g=part.geometry.clone(),p=g.attributes.position,rs=[]
+ const forms=Array.from({length:16},(_,form)=>shape(form,2).map((geometry,i)=>{
+  const g=geometry.clone(),p=g.attributes.position,rs=[]
   for(let k=0;k<p.count;k++){p.setX(k,p.getX(k)-lean[form]*p.getY(k)/15);if(i)rs.push(Math.hypot(p.getX(k),p.getZ(k)))}
   if(i)spread.push(rs.sort((a,b)=>a-b)[Math.floor(rs.length*.985)].toFixed(2))
-  const map=i?plate('sprays'):part.material.map
+  const map=i?sprays:form%4===1?birch:pine
   return {g,m:[portrait(map,i,'crown'),portrait(map,i,'normal')]}
  }))
  console.log('crown radius '+spread.join(' '))

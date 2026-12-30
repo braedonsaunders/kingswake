@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {vessel,specs,offset} from '../shared/navy.js'
 import {craft} from '../shared/traffic.js'
 import {survivors} from '../shared/marine.js'
-import {tickWrecks} from '../server/marine.js'
+import {tickWrecks,damageBoat} from '../server/marine.js'
 import {collision,swept} from '../shared/ram.js'
 import {contact,tickNavy} from '../server/navy.js'
 import {World} from '../server/world.js'
@@ -96,4 +96,55 @@ test('The fleet tick catches a crossing skiff from a packet at 30 m/s',()=>{
  for(let i=0;i<12;i++){w.w.time+=1/30;tickNavy(w)}
  assert.ok(w.w.province.damageAtSea?.rtest?.sunk!=null)
  assert.ok(s.hp<s.rating&&s.speed>0)
+})
+
+test('a scrape on a civilian boat costs no standing and cannot hide a shot',()=>{
+ for(const type of ['canoe','trader','yawl','punt','harbour','moored']){
+  const notes=[],w=new World(undefined,m=>notes.push(m)),p=w.add('captain','Captain'),s=p.ship
+  const b={...(craft[type]||craft.yawl),type,key:'test',x:0,z:0,yaw:Math.PI/2,speed:0}
+  const bump=speed=>{
+   Object.assign(s,boat(p.id,'packet',14+b.B/2,0,speed))
+   contact(w,s,b,true,{...s,z:s.z+3})
+  }
+  p.travel=null
+  for(const speed of [.7,15]){
+   w.w.time+=10;bump(speed)
+   assert.ok(!p.justice?.level&&!p.justice?.fine&&!p.justice?.pursuit,type)
+   assert.equal(notes.at(-1)?.text,'Mind your bow!',type)
+   assert.equal(notes.at(-1).sound,'')
+  }
+  assert.ok(!w.w.province.damageAtSea?.test)
+  damageBoat(w,p,{s:b,x:b.x,z:b.z},3)
+  assert.equal(p.justice.charge,'piracy',type)
+ }
+})
+test('three separate damaging hits in a minute on the same boat count as ramming',()=>{
+ const w=new World(),p=w.add('captain','Captain'),s=p.ship
+ const bump=(time,key)=>{
+  w.w.time=time
+  const b={...craft.trader,type:'trader',key,x:0,z:0,yaw:Math.PI/2,speed:0}
+  Object.assign(s,boat(p.id,'packet',14+b.B/2,0,7))
+  contact(w,s,b,true,{...s,z:s.z+3})
+ }
+ p.first={s:3};p.travel=null
+ bump(10,'a');bump(18,'b');bump(36,'a');bump(37,'a');bump(71,'a')
+ assert.ok(!p.justice?.level)
+ bump(85,'a')
+ assert.equal(p.justice.charge,'piracy')
+})
+test('a Tern leaving West Reach can scrape a canoe without drawing guns or a cutter',()=>{
+ const w=new World(),p=w.add('first','First'),s=p.ship
+ p.travel=null;p.first={s:1}
+ const west=w.atlas.ports.find(o=>o.id==='west')
+ Object.assign(s,{active:true,anchor:false,speed:13,ambush:1e8})
+ const b={...craft.canoe,...offset(s,0,-specs(s).L/2),type:'canoe',key:'test',yaw:s.yaw+Math.PI/2,speed:0}
+ contact(w,s,b,true,{...s,...offset(s,0,2)})
+ assert.ok(w.w.fleet.events.some(e=>e.kind==='impact'&&e.material==='canoe'))
+ assert.ok(Math.hypot(s.x-west.x,s.z-west.z)<330)
+ w.w.time+=5;tickNavy(w)
+ assert.ok(!w.w.fleet.shots.some(b=>b.id===-1000000000))
+ Object.assign(s,{x:-17000,z:1500,speed:0,anchor:true})
+ w.w.time+=90;tickNavy(w)
+ assert.ok(!w.w.fleet.enemies.some(e=>e.name==='The Long Account'))
+ assert.ok(!p.justice?.level&&!p.justice?.patrol&&!p.justice?.battery)
 })

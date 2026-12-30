@@ -1,8 +1,9 @@
+import {factions} from '../shared/factions.js'
 import {bridgeRise} from '../shared/outlaws.js'
 import {oak} from './portsMason.js'
 const {sin,cos}=Math
 // A pollarded tree marks the alarm. The rope and the runner meet here.
-export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
+export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base=0){
  const wood=(a,d,r)=>b.tube('bark',0x72543b,[a,d],r,8)
  if(c.bell){
   const [x,z]=c.bell,h=ground(x,z)
@@ -35,7 +36,7 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(const f of [-1,1])for(const k of [-1,1])a.box('oak',oak,f*w*.48,-.28,k*d*.48,.125,2.17,.125)
    a.box('oak',oak,0,2.28,0,w,.16,.17)
    for(const f of [-1,1]){
-    a.beam('canvas',0x99432e,[0,2.5,0],[0,1.86,f*(d*.5+.22)],w+.28,.05)
+    a.beam('canvas',c.faction?cloth:0x99432e,[0,2.5,0],[0,1.86,f*(d*.5+.22)],w+.28,.05)
     a.box('oak',oak,0,1.79,f*d*.48,w+.12,.14,.12)
    }
    a.put('barrel',-w*.31,0,0,0,1.27)
@@ -248,10 +249,14 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(let j=-9;j<=9;j++)a.round('bark',0x95623c,.3*j,4.2,.52,.165,.66,.016,6)
    if(c.kind==='gate')a.put('shield',0,3.52,1.11,0,.78,0xb34531)
    else{
-    a.box('oak',0x223c40,0,3.86,1.09,4.05,.69,.13)
+    const f=factions[c.faction]
+    a.box('oak',f?.colour||0x223c40,0,3.86,1.09,4.05,.69,.13)
     for(const k of [-1,1]){
-     a.box('brass',0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
-     a.beam('brass',0xd5ac55,[-.59*k,3.94,1.19],[.59*k,4.46,1.19],.083,.055)
+     a.box('brass',f?.trim||0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
+     if(f?.mark==='wing')a.beam('oak',f.trim,[0,3.96,1.24],[.68*k,4.39,1.24],.12,.06)
+     else if(f?.mark==='ring'){
+      if(k===1)a.tube('oak',f.trim,Array.from({length:17},(_,i)=>[.24*cos(i*Math.PI/8),4.2+.24*sin(i*Math.PI/8),1.24]),.059,6)
+     }else a.beam('brass',f?.trim||0xd5ac55,[-.59*k,3.94,1.24],[.59*k,4.46,1.24],.083,.055)
     }
    }
   }
@@ -260,7 +265,7 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(const f of [-1,1])a.box('oak',oak,w>.5?f*w*.45:0,-.38,w>.5?0:f*d*.45,.52,4.74,.52)
   }
   if(kind==='jetty'){
-   const top=.45
+   const top=.28-y-base
    for(let i=-3;i<=5;i++){
     const px=i*2.4,gy=Math.min(ground(u+px,v-1.5),ground(u+px,v+1.5))-y
     const bot=Math.min(gy-.6,top-2.8)

@@ -1,3 +1,4 @@
+import {manages} from '../shared/stores.js'
 import {store,give,pay,deliver} from './goods.js'
 // The nights a town remembers. A bear that knows where the food is, and two of
 // the Magpies in a boat without a lamp. Neither comes when nobody is at home to
@@ -7,8 +8,8 @@ import {earshot,arm,catchAt,upright,nerve,most,dusk,dawn,bearOf,thieves,stealth}
 import {distance} from '../shared/rules.js'
 import {doorway} from '../shared/foundation.js'
 import {log,lift} from './townLife.js'
-import {expect,cardLeft,landed as raiders} from './raids.js'
-import {manBoat,crewAfloat,pushOff,sum} from './getaway.js'
+import {standDown,expect,cardLeft,landed as raiders} from './raids.js'
+import {giveBack,manBoat,crewAfloat,pushOff,sum} from './getaway.js'
 import {listed} from '../shared/getaway.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,PI,random}=Math,tough=45
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
@@ -24,10 +25,27 @@ const seen=({k,n,tame,bell,who})=>({k,n,tame,bell,who:who.map(({x,z,p,at,v,a,f,i
 export const callOf=c=>c?.call?out(c.call):null
 
 // ---- Whether it is that sort of night --------------------------------------
+const present=(world,h)=>{for(const p of world.active.values())if(manages(h,p))return true;return false}
+// A visitor or a player on the other side of the lake cannot keep a raid
+// alive. Check before the boat moves or any hand can take the last sack.
+export function guardTown(world,c){
+ const {h,d,call}=c
+ if(call?.k==='raid'&&world.w.factions[call.faction]?.gone)return standDown(world,c)
+ if(present(world,h))return
+ if(h.warning){delete h.warning;delete d.soon;d.raidAt=world.w.time+180}
+ if(!call)return
+ if(call.k==='raid')return standDown(world,c)
+ if(call.away)giveBack(world,c)
+ else if(d.sacks)deliver(world.w,h,d.sacks)
+ delete d.sacks
+ if(d.boat?.k==='thief'){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
+ close(world,c)
+}
 export function consider(world,c,t){
+ if(!present(world,c.h))return
  const {w}=world,{h,d}=c,now=w.time
  if(expect(world,c))return
- if(c.call||h.grade<1||d.folk.length<3)return
+ if(c.call||h.warning||h.grade<1||d.folk.length<3)return
  d.callAt??=round(now+DAY*(.3+random()*.5))
  const s=span(now);if(now<d.callAt||s<dusk||s>dawn||d.feast>now||d.boat)return
  if(!about(world,h).length)return
@@ -40,7 +58,7 @@ export function consider(world,c,t){
 // Nobody was there. It happened all the same.
 export function overnight(world,c){
  const {w}=world,{h,d}=c,now=w.time,card=!c.call&&h.grade&&cardLeft(world,c);if(card)return card
- if(c.call||h.grade<1||d.folk.length<3||now<(d.callAt??Infinity)||about(world,h).length)return ''
+ if(!present(world,h)||c.call||h.warning||h.grade<1||d.folk.length<3||now<(d.callAt??Infinity)||about(world,h).length)return ''
  later(c,now);const g=guards(c)[0],name=bearOf(h)
  if(g)return any([g.n.split(' ')[0]+' rang the bell at two in the morning, and whoever it was went away again.','A boat came in without a lamp. '+g.n.split(' ')[0]+' said good evening to it from the tower, and it went out again.'])
  if(d.bear?.pact==='fish'){pay(store(w,c.h),{food:min(2,c.d.stock.food)});return name+' came for the plate. The plate has been washed. It was not washed by us.'}
@@ -175,7 +193,7 @@ function* chase(world,c,q){
 }
 function caught(world,c,e,by){
  const {w}=world,{h}=c,call=c.call,now=w.time,at=whereIs(e,now);call.caught++
- if(e.load){for(const k in e.load){deliver(w,c.h,{[k]:e.load[k]});call.back[k]=(call.back[k]||0)+e.load[k]}world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:e.load,x:r1(at.x),z:r1(at.z)});e.load=null}
+ if(e.load){for(const k in e.load){deliver(w,c.h,{[k]:e.load[k]});call.back[k]=(call.back[k]||0)+e.load[k]}world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:e.load,x:r1(at.x),z:r1(at.z)});e.load=null;c.d.sacks=sum(call.who)}
  e.s_='down';stay(c,e,'sorry',facing(at,world.active.get(by)?.travel||h),3.2)
  world.emit({type:'hold',op:'nabbed',id:h.id,q:e.id,by,x:r1(at.x),z:r1(at.z)});tell(world,c)
 }
@@ -194,7 +212,7 @@ function stepRob(world,c,now){
   if(e.s_==='run'||e.s_==='free'||e.s_==='carry'){if(now>=e.e){e.s_='boat';moved=true;continue}}
   else if(e.s_==='sneak'&&now>=e.e){e.s_='take';stay(c,e,'lift',e.f??facing(at,c.depot(e.want)),6.5);if(!call.bell)alarm();moved=true}
   else if(e.s_==='take'&&now>=e.e){
-   const n=min(floor(c.d.stock[e.want]),e.want==='gold'?max(3,floor(c.d.stock.gold*.2)):e.want==='ore'?5:10,14);if(n>0){pay(store(w,c.h),{[e.want]:n});e.load={[e.want]:n};world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{[e.want]:-n},x:r1(at.x),z:r1(at.z)})}
+   const n=min(floor(c.d.stock[e.want]),e.want==='gold'?max(3,floor(c.d.stock.gold*.2)):e.want==='ore'?5:10,14);if(n>0&&pay(store(w,c.h),{[e.want]:n})){e.load={[e.want]:n};d.sacks=sum(call.who);world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{[e.want]:-n},x:r1(at.x),z:r1(at.z)})}
    e.s_='carry';if(!walkTo(c,e,call.shore,2.5,'loot'))e.s_='boat';moved=true;alarm()
   }
   if(e.s_==='free')continue
@@ -211,7 +229,7 @@ function stepRob(world,c,now){
 function finish(world,c){
  const {h,d}=c,call=c.call,men=call.who.map(e=>({i:thieves.findIndex(t=>t.id===e.id),hp:tough,load:e.load||null})),got=sum(men),rich=Object.keys(got).length>0
  if(d.boat?.k!=='thief'||!men.length)return settled(world,c)
- call.away=true
+ delete d.sacks;call.away=true
  pushOff(world,c,men,(why,left)=>{if(c.call!==call)return;call.got=left;call.caught+=men.filter(m=>m.fell).length;settled(world,c)})
  if(!rich)return settled(world,c)
  world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:'away',took:listed(got)});tell(world,c)

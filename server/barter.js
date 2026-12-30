@@ -3,11 +3,10 @@
 // terms revision, then move in a single atomic settle() call. Dropping a
 // connection, walking away, or cancelling mid-trade never loses or duplicates anything.
 import {distance} from '../shared/rules.js'
-import {barterRange,barterBreakRange,validKey,cleanBundle,bundleEmpty,bundleSummary} from '../shared/barter.js'
+import {canTrade,barterRange,barterBreakRange,validKey,cleanBundle,bundleEmpty,bundleSummary} from '../shared/barter.js'
 import {barter,pack,have} from './goods.js'
 import {newItem,supplies} from '../shared/kit.js'
 
-const alive=p=>!!p&&p.hp>0&&!p.down&&!p.flight&&!p.soar&&!(p.justice?.until>0&&p.justice.boards)
 const spot=p=>p?.travel||p?.ship
 
 function apart(a,b){
@@ -78,7 +77,7 @@ export function tickBarter(world){
  for(const s of [...world.barters.values()]){
   const pa=world.active.get(s.a),pb=world.active.get(s.b)
   if(!pa||!pb){closeSession(world,s,'Connection lost');continue}
-  if(!alive(pa)||!alive(pb)){closeSession(world,s,'Trade interrupted');continue}
+  if(!canTrade(pa)||!canTrade(pb)){closeSession(world,s,'Trade interrupted');continue}
   if(apart(pa,pb)>barterBreakRange){closeSession(world,s,'Too far apart to trade');continue}
  }
 }
@@ -97,7 +96,7 @@ export function barterAction(world,p,a){
   if(cur){
    if(cur.joined[p.id]){push(world,cur);return}
    const other=world.active.get(cur.a===p.id?cur.b:cur.a)
-   if(!other||!alive(p)||!alive(other)||apart(p,other)>barterRange){
+   if(!other||!canTrade(p)||!canTrade(other)||apart(p,other)>barterRange){
     closeSession(world,cur,'Too far apart to trade');return
    }
    cur.joined[p.id]=true;cur.rev++;cur.note=''
@@ -108,7 +107,7 @@ export function barterAction(world,p,a){
   if(!Number.isSafeInteger(toId)||toId===p.id)return
   const other=world.active.get(toId)
   if(!other)return fail('That player is not here.')
-  if(!alive(p)||!alive(other))return fail('Cannot trade right now.')
+  if(!canTrade(p)||!canTrade(other))return fail('Cannot trade right now.')
   if(apart(p,other)>barterRange)return fail('Move closer to trade with '+other.name+'.')
   const busy=sessionOf(world,other.id)
   if(busy){
@@ -148,7 +147,7 @@ export function barterAction(world,p,a){
   return
  }
 
- if(!other||!alive(p)||!alive(other)||apart(p,other)>barterBreakRange){
+ if(!other||!canTrade(p)||!canTrade(other)||apart(p,other)>barterBreakRange){
   closeSession(world,s,'Trade interrupted')
   return
  }
@@ -201,7 +200,7 @@ export function barterAction(world,p,a){
    return
   }
   const pA=world.active.get(s.a),pB=world.active.get(s.b)
-  if(!pA||!pB||!alive(pA)||!alive(pB)||apart(pA,pB)>barterBreakRange){
+  if(!pA||!pB||!canTrade(pA)||!canTrade(pB)||apart(pA,pB)>barterBreakRange){
    closeSession(world,s,'Trade interrupted')
    return
   }
