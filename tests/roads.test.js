@@ -232,3 +232,15 @@ test('a protected claim on the centre line diverts the survey without moving eit
  assert.deepEqual([p[0],p.at(-1)],ends)
  assert.ok(station(p,[0,0]).d>190)
 })
+
+test('a new load follows the wagon road but a saved load keeps its quoted price',async()=>{
+ const {offerAt,endById,haulHere,freight}=await import('../shared/haulage.js')
+ const chart=loadAtlas(),from=endById.get('verret-mill'),p={id:1}
+ const o=offerAt(chart,700,p,from.id,'buggy'),to=endById.get(o.to),d=wagonDistance(from,to)
+ assert.equal(o.km,Math.round(d/100)/10)
+ assert.equal(o.seconds,Math.round(d/7.14))
+ assert.equal(o.pay,Math.round(4+.0052*o.n*freight[o.k].weight*d/1000))
+ p.haul={from:o.from,to:o.to,k:o.k,n:o.n,ride:1,pay:31}
+ const w={province:{vehicles:{1:{...to,v:0}}}}
+ assert.equal(haulHere(chart,w,p,to).haul.pay,31)
+})

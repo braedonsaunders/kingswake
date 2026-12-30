@@ -64,7 +64,7 @@ The old roads keep their numbers. On three stretches where the two lines were wi
 
 The National Road Network gives four water crossings on this leg. From west to east they are the Sturgeon (57 m), Little Sturgeon (72 m), Laronde (15 m) and La Vase (81 m, averaged between the carriageways). The last structure also crosses the railway. The survey gives no deck elevations. We leave at least 4.5 m above the game water to the road surface, including an allowance for the beams. The other 33 small crossings use the banks and levels of streams in the atlas. Their spans are estimates. All use the existing timber bridge until the new bridge art is ready.
 
-The shortest route between two doors, including the approaches, is `wagonDistance(a,b)` in `shared/roads.js`, in metres. It includes the five paths off the main roads. The fourteen towns already connected by wagon remain connected. The four ports without an intertown road still need water access. Journey clocks read the length of each road. Freight offers still use an estimate in `shared/haulage.js`.
+The shortest route between two doors, including the approaches, is `wagonDistance(a,b)` in `shared/roads.js`, in metres. It includes the five paths off the main roads. The fourteen towns already connected by wagon remain connected. The four ports without an intertown road still need water access. Journey clocks read the length of each road. New freight offers use the road distance for pay and estimated driving seconds. Disconnected doors keep the old estimate. Accepted loads retain the quoted price.
 
 ## Rebuilding the northern roads
 
