@@ -112,7 +112,8 @@ function warn(world,c,plan){
   plan.friend=ally.id
   plan.doubt=!r.failed&&(r.mood<40||w.factions[ally.id].stores<8||between(w,ally.id,plan.id).truce>now)
  }
- h.warning={...plan,at:d.raidAt}
+ const cause=plan.grudge&&council(w,h,plan.id)?.cause
+ h.warning={...plan,at:d.raidAt,...cause?{cause}:{}}
  d.soon=1;event(world,c,'soon',{faction:plan.id,stage:plan.stage,first:plan.first,side:plan.side,tactic:plan.tactic})
 }
 export function parley(world,p,c,a){

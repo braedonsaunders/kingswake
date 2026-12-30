@@ -110,6 +110,9 @@ test('a new fire stays quiet, a reprisal waits for an answer and a visitor canno
  assert.ok(!h.warning&&!call())
  h.grade=1;step(6)
  assert.equal(h.warning.id,'chain')
+ assert.equal(h.warning.cause,'payroll')
+ world.factionEvent(p,'chain','strike')
+ assert.equal(h.warning.cause,'payroll')
  const q=world.add('q','Visitor'),reply={type:'hold',hold:h.id,op:'parley',company:'chain',say:'talk'}
  world.action(q,reply)
  assert.ok(h.warning)
