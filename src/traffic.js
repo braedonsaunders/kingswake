@@ -1,3 +1,5 @@
+import {distantBoats} from './webgpu/placesShips.js'
+import {lanternLight} from './webgpu/placesEffects.js'
 import {deckLoad} from '../shared/barges.js'
 import {absent} from '../shared/citizens.js'
 import {founder,escapeTime} from '../shared/marine.js'
@@ -27,34 +29,15 @@ const heights={yawl:8.6,skiff:2.1,punt:2.4,canoe:2.2,barge:9.8,raft:8.2,racer:8.
 
 function farMaterial(){
  const m=new T.MeshStandardMaterial({name:'Distant boats',vertexColors:true,roughness:.86,side:T.DoubleSide})
- m.onBeforeCompile=s=>{
-  s.vertexShader='attribute float cloth;attribute vec3 dye;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=mix(vec3(1.),abs(dye),cloth);').replace('#include <begin_vertex>','#include <begin_vertex>\n if(dye.x<0.&&cloth>.5)transformed=vec3(0.);')
-  // Sun through the sails.
-  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(mix(normal,vec3(0.,.35,.6),.18));').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=1.25;')
- }
- m.customProgramCacheKey=()=>'far boats';return m
+ m.kw=distantBoats()
+ return m
 }
 // A lamp a mile off is a point with a glow round it, and under it a broken
 // yellow road across the water towards whoever is looking.
 function lanterns(u){
  const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.attributes={...q.attributes};const site=new T.InstancedBufferAttribute(new Float32Array(cap*2*4),4).setUsage(T.DynamicDrawUsage),kind=new T.InstancedBufferAttribute(new Float32Array(cap*2),1);for(let i=0;i<cap*2;i++)kind.setX(i,i%2)
  g.setAttribute('site',site);g.setAttribute('kind',kind);g.instanceCount=0
- const m=new T.ShaderMaterial({name:'Boat lanterns',transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:u.time,power:{value:0},density:{value:0}},
-  vertexShader:`attribute vec4 site;attribute float kind;varying vec2 q;varying vec2 k;varying float far,by;uniform float time;
-   void main(){q=uv*2.-1.;k=vec2(kind,site.w);by=1.;vec3 p=site.xyz;float D=distance(p,cameraPosition);far=D;
-    if(kind<.5){vec4 e=viewMatrix*vec4(p,1.);float s=(.34+D*.0062)*(.92+.1*sin(time*9.+site.w*40.));e.xy+=position.xy*s*2.;e.z+=.4;gl_Position=projectionMatrix*e;}
-    else{vec2 to=cameraPosition.xz-p.xz;float L=length(to);to/=max(L,.01);float c=max(.5,cameraPosition.y),at=L*p.y/(p.y+c),len=min(L*.8,3.+p.y*3.+L*.22),w=.22+L*.0042;
-     vec3 o=vec3(p.x,.09,p.z)+vec3(to.x,0.,to.y)*(at+position.y*len+len*.2)+vec3(-to.y,0.,to.x)*position.x*w*2.;
-     // Somebody in the water has it at eye level, and it would fill the lake.
-     by=smoothstep(.35,1.3,cameraPosition.y)*smoothstep(1.,7.,distance(o,cameraPosition));
-     vec4 e=viewMatrix*vec4(o,1.);e.xyz*=1.-min(.5,1.8/max(1.,length(e.xyz)));gl_Position=projectionMatrix*e;}}`,
-  fragmentShader:`uniform float time,power,density;varying vec2 q;varying vec2 k;varying float far,by;
-   void main(){float a;if(k.x<.5){float r=dot(q,q);a=max(0.,.05/(r+.05)-.048)*1.25;}
-    else{float b=sin(q.y*21.+time*2.1+k.y*30.)*.5+sin(q.y*47.-time*3.3)*.3+.35;a=exp(-q.x*q.x*3.5)*(1.-q.y*q.y)*clamp(b,0.,1.)*.42;}
-    a*=by*power*exp(-pow(density*far*.62,2.));if(a<.003)discard;gl_FragColor=vec4(vec3(1.,.56,.2)*a*1.9,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`})
+ const m=lanternLight(u.time)
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;mesh.renderOrder=6;mesh.name='Boat lanterns';return {mesh,site,material:m}
 }
 // Laid up for the winter: nobody aboard, no lamp, and the ice holds her still.
@@ -63,7 +46,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  const low=quality==='low',high=quality==='high',reach=low?1500:high?3000:2300,fine=low?90:high?190:140,folk=low?12:high?46:30,close=low?3:high?9:6
  const root=new T.Group();root.name='Traffic';scene.add(root)
  const cloths=new Map(),far=new Map(),stuff=farMaterial(),lamps=lanterns(u),live=new Map();root.add(lamps.mesh)
- const tinted=i=>{let m=cloths.get(i);if(!m){const c=model('yawl',0).root.children.find(o=>o.userData.canvas).material;m=c.clone();m.defines={...c.defines};m.onBeforeCompile=c.onBeforeCompile;m.customProgramCacheKey=c.customProgramCacheKey;m.color.multiply(dyes[i]);cloths.set(i,m)}return m}
+ const tinted=i=>{let m=cloths.get(i);if(!m){const c=model('yawl',0).root.children.find(o=>o.userData.canvas).material;m=c.clone();m.defines={...c.defines};m.kw=c.kw;m.color.multiply(dyes[i]);cloths.set(i,m)}return m}
  // The oars and paddles that are really in somebody's hands.
  const shaft=(L,o,flip)=>{const b=new Mason();oar(b,[0,0,0],[0,0,L],o);return b.batches.oak.geometry()}
  const blades={pair:[shaft(2.75,{r:.021,wide:.075}),2.75],paddle:[shaft(1.62,{r:.017,wide:.1}),1.62],sweep:[shaft(6.4,{r:.04,wide:.17}),6.4]},held={}

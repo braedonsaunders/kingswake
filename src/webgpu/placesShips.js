@@ -1,0 +1,125 @@
+import {Fn,If,Loop,varying,cameraViewMatrix,uniform,uniformArray,positionGeometry,positionPrevious,attribute,screenCoordinate,screenSize,
+ vec2,vec3,vec4,float,mix,smoothstep,positionViewDirection,normalView,diffuseColor,materialEmissive} from 'three/tsl'
+
+const screenDoor=offset=>vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)).add(offset).dot(vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
+const halfWave=q=>q.sin().mul(.5).add(.5)
+const cubic=f=>f.mul(f,vec3(3).sub(f.mul(2)))
+const char3=Fn(([p])=>{
+ const i=p.floor(),f=cubic(p.fract())
+ const h=i.dot(vec3(7.1,157.3,113.7)).add(vec4(0,157.3,113.7,271))
+ const roll=x=>x.sin().mul(43758.5).fract()
+ const c=mix(roll(h),roll(h.add(7.1)),f.x)
+ return mix(mix(c.x,c.y,f.y),mix(c.z,c.w,f.y),f.z)
+})
+
+export function scars(hurt,holed,shots){
+ const h=uniform(0).onFrameUpdate(()=>hurt.value),hits=holed?uniformArray(shots.value):null
+ return {key:holed?'shot holes':'scorched',colour:({colour})=>Fn(()=>{
+  const p=positionGeometry,c=colour.toVar()
+  If(h.greaterThan(.01),()=>{
+   const soot=char3(p.mul(.7)).mul(.6).add(char3(p.mul(2.3).add(4)).mul(.28),char3(p.mul(9)).mul(.12))
+   c.mulAssign(mix(1,.1,smoothstep(.86,1.02,soot.add(h.mul(.5)))).mul(h.mul(.25).oneMinus()))
+   if(!holed)return
+   const k=vec3(1.05,1.25,.82),cell=p.mul(k).floor()
+   const r=cell.dot(vec3(12.9,78.2,37.7)).add(vec4(0,11.3,47.1,83.9)).sin().mul(43758.5).fract()
+   If(r.x.lessThan(h.mul(h,.62)),()=>{
+    const o=cell.add(.32,r.yzw.mul(.36)).div(k).sub(p).mul(vec3(.5,1,.72))
+    const jag=char3(p.mul(vec3(9,17,5))).sub(.5),d=o.length().add(jag.mul(.13)),w=r.y.mul(.13).add(.09)
+    const raw=vec3(.62,.43,.25).mul(char3(p.mul(vec3(7,46,3))).mul(.75).add(.55))
+    c.assign(mix(raw,c,smoothstep(w.mul(1.25),w.mul(2.1),d.add(o.y.abs().mul(.5)))))
+    c.assign(mix(vec3(.006,.005,.005),c,smoothstep(w.mul(.86),w.mul(1.08),d)))
+   })
+  })
+  // Recent hits stay exactly where the ball entered, even on a listing hull.
+  if(holed)Loop(10,({i})=>{
+   const q=hits.element(i),delta=q.xyz.sub(p)
+   If(q.w.notEqual(0).and(delta.y.abs().lessThanEqual(1.5)).and(delta.z.abs().lessThanEqual(1.5)).and(q.x.mul(p.x).greaterThanEqual(0)),()=>{
+    const o=delta.mul(vec3(0,1,.8)),w=q.w.abs()
+    const jag=char3(p.mul(vec3(8,15,6)).add(q.w.mul(9))).sub(.5)
+    const raw=vec3(.66,.46,.27).mul(char3(p.mul(vec3(7,46,3))).mul(.8).add(.5))
+    c.mulAssign(smoothstep(w.mul(1.6),w.mul(5),o.length()).mul(.6).add(.4))
+    const torn=o.mul(vec3(1,1.35,.62)).length().add(jag.mul(1.5,w))
+    c.assign(mix(raw,c,smoothstep(w.mul(1.5),w.mul(2.5),torn)))
+    c.assign(mix(vec3(.005,.004,.004),c,smoothstep(w.mul(.88),w.mul(1.12),o.length().add(jag.mul(w)))))
+   })
+  })
+  return c
+ })()}
+}
+
+export function sail(veil){
+ const amount=uniform(0).onFrameUpdate(()=>veil.value)
+ return {key:'canvas',
+  place:({position})=>{positionPrevious.assign(attribute('lastSail','vec3'));return position},
+  // Thinning the cloth to see past it must leave its shadow intact.
+  colour:({colour})=>Fn(()=>{screenDoor(0).lessThan(amount).discard();return colour})()
+ }
+}
+
+const oilH=Fn(([q])=>{
+ const p=q.mul(.1031).fract(),v=p.add(p.dot(p.zyx.add(31.32)))
+ return v.x.add(v.y).mul(v.z).fract()
+})
+export function grain3(p,hash){
+ const i=p.floor(),f=cubic(p.fract())
+ const row=(y,z)=>mix(hash(i.add(vec3(0,y,z))),hash(i.add(vec3(1,y,z))),f.x)
+ const layer=z=>mix(row(0,z),row(1,z),f.y)
+ return mix(layer(0),layer(1),f.z)
+}
+const oil=Fn(([p])=>grain3(p,oilH))
+export function varnish(boarded){
+ const p=positionGeometry
+ return {key:boarded?'clapboards':'gloss',
+  rough:({rough})=>rough.add(oil(p.mul(vec3(2.3,2.9,2.3))).sub(.5).mul(.16)),
+  colour:({colour,uv})=>{
+   const big=oil(p.mul(vec3(.9,1.7,.9))),fine=oil(p.mul(vec3(7,9,7)))
+   const c=colour.mul(big.mul(.1).add(.93).sub(fine.mul(.04)),mix(vec3(1),vec3(.97,.95,.88),smoothstep(.55,.9,big).mul(.6)))
+   if(!boarded)return c
+   const k=uv.y.mul(11),f=k.fract(),w=k.fwidth(),show=smoothstep(.22,.7,w).oneMinus()
+   const under=smoothstep(0,w.add(.16),f).oneMinus().mul(.42).sub(smoothstep(.9,1,f).mul(.05))
+   const row=k.floor(),u=uv.x.mul(.42).add(oilH(vec3(row,3.1,7.7)).mul(5))
+   const joint=smoothstep(0,u.fwidth().add(.0016),float(.5).sub(u.fract().sub(.5).abs())).oneMinus().mul(.3)
+   return c.mul(show.mul(.05,oilH(vec3(row,u.floor(),1.7)).sub(.5)).oneMinus(),show.mul(under.add(joint)).oneMinus())
+  }}
+}
+
+export function ghost(power,window){
+ const {k,fire,rim,lamps,clock:t}=power,p=positionGeometry
+ return {key:window?'steamer windows':'steamer paint',
+  colour:({colour})=>Fn(()=>{
+   const fleck=p.mul(5).floor().dot(vec3(12.9,78.2,37.7)).sin().mul(437.58).fract()
+   mix(screenDoor(t.mul(7.3).fract().mul(61)),fleck,.35).greaterThan(k.mul(1.02)).discard()
+   return colour.mul(window?.1:fire.mul(.8).oneMinus())
+  })(),
+  glow:()=>{
+   if(window){
+    const lamp=lamps.mul(halfWave(t.mul(3.1).add(p.z.mul(2.3))).mul(.28).add(.72))
+    const flame=fire.mul(t.mul(11).add(p.z.mul(3.1)).sin().mul(1.9,t.mul(7.3).add(p.z).sin()).add(3.2))
+    return diffuseColor.rgb.mul(10,lamp.add(flame),vec3(1,.5,.19))
+   }
+   const lick=t.mul(8.7).add(p.z.mul(1.3),t.mul(5.1).add(p.y.mul(2)).sin()).sin().mul(.45,t.mul(6.1).sub(p.z.mul(.7)).sin()).add(.55)
+   const blaze=vec3(1,.27,.045).mul(fire,lick,smoothstep(1.2,5,p.y).mul(.55,smoothstep(6,12.5,p.y).oneMinus()).add(.16))
+   let near=float(0)
+   for(const z of [-7,-2.6,5.6,10.4]){
+    const q=vec3(p.x.abs(),p.yz).sub(vec3(3.3,3.9,z))
+    near=near.add(q.dot(q).add(.5).reciprocal())
+   }
+   near=near.add(float(1.2).div(p.sub(vec3(0,9.4,-11)).length().pow2().mul(.6).add(.6)))
+   const glow=diffuseColor.rgb.mul(vec3(1,.52,.2),near,lamps,fire.oneMinus(),.55)
+   const edge=normalView.normalize().dot(positionViewDirection).abs().oneMinus().max(0).pow(2.4)
+   return materialEmissive.add(blaze,glow,vec3(.2,.34,.42).mul(rim,edge,.2))
+  }}
+}
+
+export function distantBoats(){
+ const dye=attribute('dye','vec3'),cloth=attribute('cloth','float')
+ return {key:'far boats',
+  place:({position})=>{
+   const sail=dye.x.lessThan(0).and(cloth.greaterThan(.5)).select(vec3(0),position)
+   positionPrevious.assign(sail)
+   return sail
+  },
+  colour:({colour})=>colour.mul(varying(mix(vec3(1),dye.abs(),cloth)),1.25),
+  bump:({normal})=>mix(normal,vec4(0,.35,.6,0).mul(cameraViewMatrix).xyz,.18).normalize()
+ }
+}

@@ -1,3 +1,4 @@
+import {burner} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {glowball} from './beacons.js'
@@ -133,19 +134,7 @@ function basketShell(){
 }
 // What comes out of the burner. Blue where it starts and gold where it ends.
 function flameMesh(){
- const m=new T.ShaderMaterial({name:'Burner',transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{power:{value:0},time:{value:0}},
-  vertexShader:`uniform float power;varying vec2 q;void main(){q=vec2(position.x*2.,position.y);vec3 o=(modelMatrix*vec4(0.,0.,0.,1.)).xyz,e=o-cameraPosition;vec3 r=normalize(cross(vec3(0.,1.,0.),vec3(e.x,.001,e.z)));vec3 p=o+vec3(0.,position.y*(1.1+2.3*power),0.)+r*position.x*1.15;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform float power,time;varying vec2 q;
-   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-    #define H(a) fract(sin(dot(a,vec2(127.1,311.7)))*43758.5)
-    return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y);}
-   void main(){float y=q.y,w=.42*pow(y+.02,.35)*(1.-y*.62),k=n(vec2(q.x*3.,y*4.-time*9.))*.6+n(vec2(q.x*7.,y*9.-time*17.))*.4;
-    float d=abs(q.x+.16*(k-.5)*y)/max(w,.01),a=smoothstep(1.,.2,d+(k-.42)*1.5*y)*smoothstep(1.,.45,y+(k-.5)*.6);
-    vec3 c=mix(vec3(.25,.55,1.9),vec3(3.4,1.65,.42),smoothstep(.02,.24,y+.1*(1.-d)));c+=vec3(1.6,1.3,.8)*smoothstep(.6,0.,d)*(1.-y);
-    gl_FragColor=vec4(c*a*power*1.25,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`})
+ const m=burner()
  const o=new T.Mesh(new T.PlaneGeometry(1,1,1,1).translate(0,.5,0),m);o.frustumCulled=false;o.renderOrder=7;return o
 }
 export const burnerY=2.5

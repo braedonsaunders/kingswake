@@ -1,3 +1,4 @@
+import {varnish} from './webgpu/placesShips.js'
 import * as T from 'three'
 import {Mason,brass,soot} from './portsMason.js'
 import {yard} from './shipwright.js'
@@ -20,26 +21,15 @@ let paints
 // boards with a shadow under each; the sun finds the brush marks.
 function gloss(name,boarded,o={}){
  const m=new T.MeshStandardMaterial({name:'Steamer · '+name,vertexColors:true,roughness:.46,...o})
- m.onBeforeCompile=s=>{
-  s.vertexShader='varying vec2 vBoard;varying vec3 vOil;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBoard=uv;vOil=position;')
-  s.fragmentShader=`varying vec2 vBoard;varying vec3 vOil;
-   float oilH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-   float oil(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(oilH(i),oilH(i+vec3(1,0,0)),f.x),mix(oilH(i+vec3(0,1,0)),oilH(i+vec3(1,1,0)),f.x),f.y),mix(mix(oilH(i+vec3(0,0,1)),oilH(i+vec3(1,0,1)),f.x),mix(oilH(i+vec3(0,1,1)),oilH(i+vec3(1,1,1)),f.x),f.y),f.z);}
-   `+s.fragmentShader.replace('#include <map_fragment>',`
-    {float big=oil(vOil*vec3(.9,1.7,.9)),fine=oil(vOil*vec3(7.,9.,7.));diffuseColor.rgb*=.93+.1*big-.04*fine;diffuseColor.rgb*=mix(vec3(1.),vec3(.97,.95,.88),smoothstep(.55,.9,big)*.6);
-    ${boarded?`float k=vBoard.y*11.,w=fwidth(k),f=fract(k),show=1.-smoothstep(.22,.7,w);
-     float under=smoothstep(.16+w,.0,f)*.42+smoothstep(.9,1.,f)*-.05,joint=0.;{float row=floor(k),u=vBoard.x*.42+oilH(vec3(row,3.1,7.7))*5.,e=abs(fract(u)-.5);joint=smoothstep(.0016+fwidth(u),.0,.5-e)*.3;diffuseColor.rgb*=1.-show*.05*(oilH(vec3(row,floor(u),1.7))-.5);}
-     diffuseColor.rgb*=1.-show*(under+joint);`:''}}`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness+.16*(oil(vOil*vec3(2.3,2.9,2.3))-.5);')
- }
- m.customProgramCacheKey=()=>'gloss'+boarded;return m
+ m.kw=varnish(boarded)
+ return m
 }
 export function palette(){
  if(paints)return paints
  const y=yard(),wood=(name,o,k)=>skin(new T.MeshStandardMaterial({vertexColors:true,roughness:.62,name:'Steamer · '+name,...k}),'planks',{unit:[1.8,1.8],...o})
  return paints={...y,white:gloss('paint',false),clap:gloss('boards',true),sash:gloss('sash',false,{roughness:.38}),lead:wood('roof',{tone:[.8,.8,.78],own:.12,bump:.6})}
 }
-const copies=new Map(),dyed=(k,c,f=1)=>{const key=k+c;let m=copies.get(key);if(!m){const o=palette()[k];m=o.clone();if(o.defines)m.defines={...o.defines};m.onBeforeCompile=o.onBeforeCompile;m.customProgramCacheKey=o.customProgramCacheKey;m.color=o.color.clone().multiply(new T.Color(c)).multiplyScalar(f);copies.set(key,m)}return m}
+const copies=new Map(),dyed=(k,c,f=1)=>{const key=k+c;let m=copies.get(key);if(!m){const o=palette()[k];m=o.clone();if(o.defines)m.defines={...o.defines};m.kw=o.kw;m.color=o.color.clone().multiply(new T.Color(c)).multiplyScalar(f);copies.set(key,m)}return m}
 
 // --- Joinery ------------------------------------------------------------------
 const flat=(b,m,c,x0,x1,z0,z1,y,f=1,s=1)=>{const q=[[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0]],u=[z1/1.8,x0/1.8,z1/1.8,x1/1.8,z0/1.8,x1/1.8,z0/1.8,x0/1.8];if(f>0)b.face(m,c,...q,s,u);else b.face(m,c,q[3],q[2],q[1],q[0],s,[...u.slice(6),...u.slice(4,6),...u.slice(2,4),...u.slice(0,2)])}
