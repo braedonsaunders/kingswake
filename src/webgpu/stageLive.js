@@ -81,6 +81,9 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
   function dispose(){
    material.removeEventListener('dispose',dispose)
    mesh.removeFromParent()
+   // Each sun camera draws this mesh with its own material. Retire
+   // those draws too, but leave temporarily parked batches warm.
+   mesh.dispatchEvent({type:'dispose'})
    data.dispose()
    mesh.material.dispose()
    idle.delete(key);batches.delete(key)
