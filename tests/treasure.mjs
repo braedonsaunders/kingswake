@@ -5,7 +5,7 @@ import {hoards} from '../shared/treasure.js'
 const h=hoards.oak,only=process.argv.slice(2),runs={
  async dig(){
   const v=await voyage('treasure',({ashore,p,w,world})=>{
-   ashore(h.x,h.z+9,undefined,0);w.time=900;p.maps=['oak','stormy','ferris'];p.keeps=['lute','wisp','lodestone','spade'];p.gear.shovel=true;p.belt=['hands','shovel','axe','pick','hammer','bow','sword','lantern']
+   ashore(h.x,h.z+9,undefined,0);w.time=900;p.maps=['oak','stormy','ferris'];p.keeps=['lute','wisp','lodestone','spade'];p.gear.shovel=true
   })
   const {page,snap,state,key,until}=v
   try{
@@ -13,11 +13,11 @@ const h=hoards.oak,only=process.argv.slice(2),runs={
    await key('KeyJ');await page.click('[data-lb="tab/maps"]');await wait(300)
    for(const id of ['oak','stormy','ferris']){await page.click('[data-lb="see/m.'+id+'"]');await wait(500);await snap('2-map-'+id)}
    await key('KeyJ');await wait(400)
-   await v.walk(h.x,h.z+1.7,{near:.35});await key('Digit2');await v.face(0,-.75)
+   await v.walk(h.x,h.z+1.7,{near:.35});await key('Digit3');await until(s=>s.player.tool==='shovel');await v.face(0,-.75)
    await snap('3-mark')
    await page.mouse.down();await wait(1600);await page.mouse.up()
    await wait(500);await snap('4-dug')
-   await key('Digit1');await page.keyboard.down('KeyS');await wait(420);await page.keyboard.up('KeyS');await v.face(0,-.5);await wait(9000);await snap('5-chest')
+   await key('Digit0');await until(s=>s.player.tool==='hands');await page.keyboard.down('KeyS');await wait(420);await page.keyboard.up('KeyS');await v.face(0,-.5);await wait(9000);await snap('5-chest')
    assert.equal((await state()).mode,'play')
    await key('KeyU');await wait(900);await snap('6-lute')
    assert.deepEqual(v.errors,[])
