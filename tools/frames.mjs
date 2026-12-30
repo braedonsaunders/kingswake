@@ -252,7 +252,7 @@ const instrInit=()=>{
   }
   if(counters){
    counters.fCompiles=counters.fCompileMs=counters.fTexUp=counters.fTexBytes=counters.fBufUp=counters.fBufBytes=0
-   counters.labels=[]
+   counters.labels=[];counters.builds=[]
   }
   rec.partFrame={};rec.stack.length=0
   rec.renderShadowMs=rec.renderSceneMs=rec.renderPostMs=0
@@ -302,7 +302,7 @@ const instrInit=()=>{
     calls,tris,
     sCalls:rec.shadowCalls,wCalls:rec.sceneCalls,pCalls:rec.postCalls,
     heap,
-    pipelines:counters?.labels,buildMs:+(rec.partFrame['render.shaders']||0).toFixed(2),
+    pipelines:counters?.labels?.slice(),builds:counters?.builds?.slice(),buildMs:+(rec.partFrame['render.shaders']||0).toFixed(2),
     sh:counters?.fCompiles||0,shMs:+(counters?.fCompileMs||0).toFixed(2),
     texUp:counters?.fTexUp||0,texB:counters?.fTexBytes||0,
     bufUp:counters?.fBufUp||0,bufB:counters?.fBufBytes||0,
@@ -354,6 +354,7 @@ async function hookApp(page){
      const t=performance.now()
      try{return build.apply(this,args)}finally{
       const ms=performance.now()-t
+      if(ms>=1)web.builds.push([this.material?.kw?.key||this.material?.name||this.object?.name||'unnamed',+ms.toFixed(2)])
       rec.partFrame['render.shaders']=(rec.partFrame['render.shaders']||0)+ms
      }
     }
@@ -361,8 +362,9 @@ async function hookApp(page){
    }
    const prepare=g.scene.onBeforeRender
    g.scene.onBeforeRender=function(...args){
+    const stage=rec.partFrame['render.stage']||0
     const t=performance.now(),result=prepare.apply(this,args)
-    if(rec.on)rec.partFrame['render.prepare']=(rec.partFrame['render.prepare']||0)+performance.now()-t
+    if(rec.on)rec.partFrame['render.prepare']=(rec.partFrame['render.prepare']||0)+performance.now()-t-((rec.partFrame['render.stage']||0)-stage)
     return result
    }
    // Count pipeline requests and CPU submission time. Completion is asynchronous.
@@ -395,7 +397,8 @@ async function hookApp(page){
     const c=r.info.render.drawCalls,t=performance.now()
     const result=render.call(this,scene,camera,...rest)
     const ms=performance.now()-t,draws=r.info.render.drawCalls-c
-    if(camera.sunEye){rec.renderShadowMs+=ms;rec.shadowCalls+=draws}
+    if(scene.name==='Stage')rec.partFrame['render.stage']=(rec.partFrame['render.stage']||0)+ms
+    else if(camera.sunEye){rec.renderShadowMs+=ms;rec.shadowCalls+=draws}
     else if(scene===g.scene){rec.renderSceneMs+=ms;rec.sceneCalls+=draws}
     else{rec.renderPostMs+=ms;rec.postCalls+=draws}
     return result
@@ -441,7 +444,7 @@ async function startRec(page){
   }
   rec.startPrograms=r?.info?.programs?.length||0
   rec.startMissed=r?.late?.missed||0
-  if(rec.web)Object.assign(rec.web,{fCompiles:0,fCompileMs:0,labels:[]})
+  if(rec.web)Object.assign(rec.web,{fCompiles:0,fCompileMs:0,labels:[],builds:[]})
   rec.startTime=performance.now()
   rec.on=true
  })
@@ -498,7 +501,7 @@ async function stopRec(page){
    memInfo:{...(r?.info?.memory||{})},
    compiles:st?st.compiles-rec.startCompiles:rec.frames.reduce((n,f)=>n+f.sh,0),
    links:st?st.links-rec.startLinks:0,
-   compileMs:st?+(st.compileMs-rec.startCompileMs).toFixed(1):rec.frames.reduce((n,f)=>n+f.shMs,0),
+   compileMs:+(st?st.compileMs-rec.startCompileMs:rec.frames.reduce((n,f)=>n+f.shMs,0)).toFixed(2),
    programsStart:rec.startPrograms,
    programsEnd:r?.info?.programs?.length||0,
    lateMissed:(r?.late?.missed||0)-rec.startMissed,
