@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
 const timeout=setTimeout(()=>process.emit('SIGALRM'),160000)
-const v=await voyage('rail-jump',({p,world})=>{p.first={s:5};p.travel=null;Object.assign(p.ship,{active:true,x:19150,z:-3300,yaw:.4,speed:0,sail:0,anchor:true,wheel:-1});p.district='';world.w.time=900},{width:1280,height:720})
+const v=await voyage('rail-jump',({p,world})=>{p.first={s:5};p.travel=null;Object.assign(p.ship,{active:true,x:19150,z:-3300,yaw:.4,speed:0,sail:0,anchor:true,wheel:-1});p.district='';world.w.time=900},{width:1280,height:720,nativeFrames:true})
 const {page}=v
 try{
  await page.waitForFunction(()=>window.kw?.mode==='nav',null,{timeout:40000}).catch(()=>{});console.log(await page.evaluate(()=>JSON.stringify({m:window.kw?.mode,d:window.kw?.p?.deckhand,w:window.kw?.p?.ship?.wheel,t:!!window.kw?.walker})));await wait(800);await page.evaluate(()=>window.kwSend('cabin',{op:'walk'}));await wait(2200);console.log(await page.evaluate(()=>JSON.stringify({d:window.kw.p.deckhand,w:window.kw.p.ship.wheel})))
