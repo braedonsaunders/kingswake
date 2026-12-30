@@ -584,10 +584,9 @@ function carry(b,name,joint,x,y,z,tilt=0,turn=0,roll=0,size=1){
  return grip
 }
 const carried={
- fish:['rod','hand1',0,-.22,0,-2.1],
- hammer:['hammer','hand1',0,-.07,0,-1.75,pi/2],read:['ledger','hand1',-.036,-.08,-.012,.1],
- eat:['spoon','hand1',0,0,-.1,pi,0,pi/2],cook:['pan','hand1',0,-.02,.17,1.05]
+ fish:['rod','hand1',0,-.22,0,-2.1],eat:['spoon','hand1',0,0,-.1,pi,0,pi/2]
 }
+const sharedTool={tune:'lute',cook:'pan',read:'books',hammer:'hammer'}
 const actions={duck:'crouch',rescue:'shout',fish:'angle',wait:'watch'}
 const handTools=new Set(['paint','stone','wash','splice','canvas','stoke','meal','sponge','load','cards','deal'])
 function crouch(b,drop){
@@ -645,16 +644,19 @@ function work(p,q,t,far){
   }else if(show==='eat'){
    p.gear=carry(b,...carried.eat)
    g.add(p.other=single('bowl'));p.other.position.set(-.062,.73,-.39)
-  }else if(show==='cook'){
-   p.gear=carry(b,...carried.cook);p.other=carry(b,'spoon','hand-1',0,0,-.12,pi,0,pi/2)
+  }else if(sharedTool[show]){
+   const name=sharedTool[show]
+   p.gear=single(name==='books'?'ledger':name)
+   p.gear.matrixAutoUpdate=false;p.gear.matrix.copy(grasped(name))
+   const joint=show==='tune'?b.chest:b.hand1
+   joint.add(p.gear)
+   if(show==='cook')p.other=carry(b,'spoon','hand-1',0,0,-.12,pi,0,pi/2)
   }else if(show==='powder'||show==='pump'||show==='relay'||show==='douse'||show==='lamp'){
    g.add(p.gear=single(show==='powder'?'keg':show==='lamp'?'shiplamp':'bucket'))
    p.gear.scale.setScalar(show==='powder'?.4:.88)
    if(show==='lamp')p.gear.add(tool('wick'))
   }else if(show==='caulk'){
    p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
-  }else if(show==='tune'){
-   b.chest.add(p.gear=single('lute'));p.gear.matrixAutoUpdate=false;p.gear.matrix.copy(grasped('lute'))
   }else if(carried[show])p.gear=carry(b,...carried[show])
   if(show!=='cards'&&show!=='cask'){
    p.gear?.traverse(noShadow);p.other?.traverse(noShadow)
@@ -794,12 +796,19 @@ function work(p,q,t,far){
  }else if(job==='pump'||job==='douse'){
   const tip=.5+.5*sin(t*(job==='pump'?2.41:3.12)),y=.16+.65*tip
   crouch(b,.31*(1-tip));b.chest.rotation.x-=.6-.53*tip;b.head.rotation.x=-.3
-  p.gear.position.set(.16,y,-.45);p.gear.rotation.x=-1.4*tip
-  for(const e of sides)grip(e,.16+.085*e,y+.45*cos(1.4*tip),-.45-.45*sin(1.4*tip),1,0,0)
+  // Tip the pail about the two hands on the rim. At full reach the
+  // shoulders decide how far over the side the crew can throw the water.
+  const a=1.4*tip
+  for(const e of sides)grip(e,.064+.146*e,y+.24+.062*tip,-.485-.084*tip,0,0,1)
+  const m=p.gear
+  m.rotation.x=-a
+  m.position.copy(fist(b,1)).add(fist(b,-1)).multiplyScalar(.5)
+  m.position.y-=.24*cos(a);m.position.z+=.24*sin(a)
  }else if(job==='lamp'){
   const search=smoothstep(sin(t*.83),.26,.93),y=.72+.52*search,z=-.24-.23*search
-  p.gear.position.set(.27,y,z);grip(1,.27,y+.43,z,1,0,0)
   b.head.rotation.y=.61*sin(t*.55);b.chest.rotation.y=.24*sin(t*.55)
+  grip(1,.27,y+.43,z,1,0,0)
+  p.gear.position.copy(fist(b,1));p.gear.position.y-=.43
   if(search)grip(-1,-.16,1.09+.63*search,-.26,1,0,0)
  }else if(job==='haul'||job==='weigh'||job==='moor'||job==='lash'){
   const u=.5+.5*sin(q.pull??q.time*3.4),y=.9+.32*u,z=-.33-.12*u
@@ -875,7 +884,7 @@ function work(p,q,t,far){
    const laugh=smoothstep(q.since,4,5)*(1-smoothstep(q.since,5,6))
    b.chest.rotation.x+=.13*laugh*sin(t*13);b.head.rotation.x+=.26*laugh
    if(b.jaw)b.jaw.rotation.x-=.16*laugh
-  }else if(job==='caulk'||carried[job]){
+  }else if(job==='caulk'||carried[job]||sharedTool[job]){
    p.grasp(1,.95);p.grasp(-1,.85)
   }
  }
@@ -960,7 +969,7 @@ function cabinPose(p,q,t,grip){
  }else if(job==='study'){
   b.head.rotation.x=-.31;b.chest.rotation.x=-.18
   for(const e of sides)point(e,.118*e,.91,-.33)
-  m.rotation.set(0,pi/2,.17);m.position.set(0,.81,-.34);m.scale.setScalar(.78)
+  m.rotation.set(-.71,pi/2,0);m.position.set(0,.824,-.267);m.scale.setScalar(.78)
  }else if(job==='apple'||job==='log'||job==='chart'||job==='prize'||job==='course'||job==='reckon'){
   const check=habit*(job==='prize'||job==='apple'?1:0),z=job==='course'?-.52:-.441
   b.chest.rotation.x=(sit?-.32:-.77)+.17*check

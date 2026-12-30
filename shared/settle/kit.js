@@ -165,6 +165,7 @@ export function poseOf(act=''){
  if(/well|water|bucket|pump|wash|draw/.test(s))return 'draw'
  if(/fish|angle|cast|rod/.test(s))return 'angle'
  if(/peg|laundry|washing|hang/.test(s))return 'peg'
+ if(/accordion|concertina|squeezebox/.test(s))return 'accordion'
  if(/fiddle|violin/.test(s))return 'fiddle'
  if(/lute|guitar|banjo/.test(s))return 'lute'
  if(/sing|hymn|choir/.test(s))return 'sing'
@@ -195,9 +196,10 @@ export function toolOf(act='',pose){
  if(p==='angle')return 'rod'
  if(p==='read')return 'books'
  if(p==='sup')return 'tankard'
+ if(p==='accordion')return 'accordion'
  if(p==='fiddle')return 'fiddle'
  if(p==='lute')return 'lute'
- if(p==='peg')return 'handbasket'
+ // Both hands put up the washing. The basket stays at the line.
  return null
 }
 
@@ -931,7 +933,7 @@ function intention(site,person,hour,wet){
  const baseAct=streetPick?streetPick.act:(shelter?'shelters from the storm':act)
  let pose=streetPick?streetPick.pose:(shelter?'sit':poseOf(baseAct))
  // On a seat one sits, and nobody sits where there is none.
- if(!streetPick&&spot.seated)pose=spot.table&&/eat|meal|supper|dinner|breakfast|drink|ale\b|tea\b|coffee|soup/.test(baseAct.toLowerCase())?'dine':'sit'
+ if(!streetPick&&spot.seated&&!['fiddle','accordion','lute'].includes(pose))pose=spot.table&&/eat|meal|supper|dinner|breakfast|drink|ale\b|tea\b|coffee|soup/.test(baseAct.toLowerCase())?'dine':'sit'
  else if(!streetPick&&spot.indoors&&pose==='sit')pose=undefined
  const tool=streetPick?toolOf(baseAct,pose):(shelter?null:toolOf(baseAct,pose))
  return {spot,act:baseAct,pose,tool,shelter}
@@ -1073,7 +1075,7 @@ function roundOf(site,person,leg){
  const rnd=()=>(seed=(seed*48271)%2147483647)/2147483647
  for(let i=0;i<4;i++)rnd()
  // Working hands stay at it longer than idle ones, and whoever sits, longest.
- const settled=spot.seated||['sit','dine','fiddle','lute','sing','angle','read','mend'].includes(pose),stay=()=>settled?34+44*rnd():pose?18+20*rnd():9+11*rnd()
+ const settled=spot.seated||['sit','dine','fiddle','accordion','lute','sing','angle','read','mend'].includes(pose),stay=()=>settled?34+44*rnd():pose?18+20*rnd():9+11*rnd()
  const list=errandsNear(site,person,leg,rnd),stops=[]
  while(list.length&&stops.length<5){
   const i=floor(rnd()*list.length*(list.some(q=>q.work)?.75:1)),[q]=list.splice(min(i,list.length-1),1)

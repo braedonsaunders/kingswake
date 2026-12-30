@@ -9,7 +9,6 @@ import {curve} from './masonry.js'
 import {makeFolk} from './folk.js'
 import {has} from './props.js'
 import {glowball} from './beacons.js'
-import {bowstick,fiddle} from './siteMusic.js'
 import {cave as C,heart as H,signs,wheels} from '../shared/sitesDeep.js'
 const {sin,cos,PI,abs,min,max,round,floor,sqrt,hypot}=Math
 
@@ -128,9 +127,9 @@ export function* brigade(kit){
  yield
  // --- three more on the water, going round while they wait
  const boats=[0,1,2].map(i=>{const o=part(m=>{canoe(m,{L:10.6,B:1.7,D:.68,end:[0x8f3a2b,0x2f5661,0xc79a3f][i]});for(let k=0;k<5;k++)bale(m,.02*(k%2),.1,-1.7+k*.78,PI/2,[0xb9a47c,0xa8906a,0xc9b48c][k%3]);log(m,[0,.5,4.5],[0,1.9,4.7],.02,{tint:peeled[0],sides:6});m.lamp(0,1.9,4.9,.8,{glow:3})});o.userData.moves=true;return {o,p:i*.13}})
- const blade=part(m=>paddle(m)),wood=()=>{const o=blade.clone();return o};blade.visible=false
- const crew=boats.flatMap((_,i)=>[3.1,1.75,-2.1,-3.4].map((z,k)=>({id:'p'+i+k,x:0,z:0,boat:i,seat:[(k%2?.36:-.36)*(k<3?1:0),.02,z],y:0,a:0,as:['sailor','docker','merchant','deckhand','rover','settler'][(i*4+k)%6],dye:[0x8f2f25,0x3f5a6b,0x6b6236,0x9a7a3f][(i+k)%4],pose:'paddle',side:k%2?1:-1,turns:false,far:260,holds:[[k%2?-1:1,wood(),.02,-.12,0,0,0,0,1]]})))
- const folk=makeFolk(kit,sitePeople('brigade',kit.ground,{crew,music:()=>[[1,fiddle(palette),.02,-.07,.0,PI*.5,0,0,1],[-1,bowstick(palette),0,-.08,0,0,0,0,1]]}))
+ const blade=part(m=>paddle(m)),wood=()=>{const o=blade.clone();o.visible=true;return o};blade.visible=false
+ const crew=boats.flatMap((_,i)=>[3.1,1.75,-2.1,-3.4].map((z,k)=>({id:'p'+i+k,x:0,z:0,boat:i,seat:[(k%2?.36:-.36)*(k<3?1:0),.02,z],y:0,a:0,as:['sailor','docker','merchant','deckhand','rover','settler'][(i*4+k)%6],dye:[0x8f2f25,0x3f5a6b,0x6b6236,0x9a7a3f][(i+k)%4],pose:'paddle',side:k%2?1:-1,turns:false,far:260,paddle:wood()})))
+ const folk=makeFolk(kit,sitePeople('brigade',kit.ground,{crew}))
  for(const q of folk.all)if(q.o.boat!==undefined){boats[q.o.boat].o.add(q.group);q.group.position.set(...q.o.seat)}
  return {update(o){
    for(const [i,q] of boats.entries()){const t=o.t*.0115-q.p,[x,z]=loop(t),[u,v]=loop(t+.01);q.o.position.set(x,-.14+.05*sin(o.t*1.1+i*2),z);q.o.rotation.set(.012*sin(o.t*1.3+i),Math.atan2(u-x,v-z),.03*sin(o.t*.9+i*1.7));for(const k of folk.all)if(k.o.boat===i){k.o.x=x;k.o.z=z}}
