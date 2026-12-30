@@ -87,8 +87,7 @@ import {makeFirst} from './firstLight.js'
 import {makeKeeper} from './keeper.js'
 import {makeShops} from './shopBook.js'
 import {makeDoors} from './doorstep.js'
-import {makeStrangers} from './strangers.js'
-import {makeAudience} from './audience.js'
+import {makePeople} from './peopleRegistry.js'
 import {makeSeats} from './seats.js'
 import {makeCats} from './cats.js'
 import {makeDogs} from './dogs.js'
@@ -292,7 +291,7 @@ function showNotices(name,{trade,steamer,jobs,bills=[],mail=[]}){
  const head=(post||pinned)&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
  modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+post+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
-g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
+g.people=makePeople(g,{send,note})
 g.seats=makeSeats(g,{send,note})
 g.dogs=makeDogs(g,{send,note});g.cats=makeCats(g)
 g.magpies=makeMagpies(g,{note})
@@ -1580,7 +1579,7 @@ function frame(ms){
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
+ if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('people',()=>g.people.update());safe('magpies',()=>g.magpies.update())}
  if(view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(dt);g.cats.update(dt)})
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.

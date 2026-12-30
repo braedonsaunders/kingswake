@@ -10,7 +10,7 @@ import {makeLivestock} from './livestock.js'
 // everything there that is not a building: what is in store, what is growing,
 // the smoke, and the board with the name on it.
 import * as T from 'three'
-import {DAY,buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper,lengthOf} from '../shared/holds.js'
+import {buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper,lengthOf} from '../shared/holds.js'
 import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
 import {roleOf,spotsOf,works,logsOf,logRing} from '../shared/works.js'
 import {seatsFrom} from './seats.js'
@@ -35,7 +35,6 @@ import {makeRaids,trophies} from './raids.js'
 import {looksLike,scoutNote} from '../shared/raids.js'
 import {boatAt,seats} from '../shared/getaway.js'
 import {small,voiceOf} from '../shared/kids.js'
-import {greet} from '../shared/strangers.js'
 import {garland,bunting,throne,paints} from './holdDress.js'
 const {sin,cos,atan2,hypot,min,max,floor,ceil,round,abs,PI,exp}=Math
 const wrap=a=>atan2(sin(a),cos(a)),tau=PI*2
@@ -219,7 +218,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(!f){
    const lady=women.has(q.k),r=seeded(q.s||q.id);r()
    f={who:throng.add({as:q.k,look:q.st?gang(q.id):q.grubb?looksLike:outfit(q.k,r),size:q.kid?small(q.k)*(.94+r()*.12):lady?.95+r()*.05:.98+r()*.06}),x:0,y:0,z:0,a:0,seen:false,dodge:0,gx:1e9,gz:1e9,gy:0,women:lady,voice:voiceNumber(q)}
-   f.group={visible:true,position:f};l.folk.set(q.id,f)
+   f.who.resident=true;f.group={visible:true,position:f};l.folk.set(q.id,f)
   }
   f.q=q;return f
  }
@@ -227,17 +226,6 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  function laid(f,q,eye){
   if(hypot(q.x-eye.x,q.z-eye.z)>far){f.who.hide();f.seen=false;return}
   const a=q.f||0,y=max(0,chart.height(q.x,q.z));f.tall??=f.who.size;f.who.flat=true;f.who.put(q.x+.8*sin(a),y+.13,q.z+.8*cos(a),a+PI,'idle',g.w.time,null);f.seen=true;f.x=q.x;f.y=y;f.z=q.z;f.gx=1e9
- }
- // Whoever has just come says so, and after that it is good day once a day.
- const met=new Map(),told=new Set();let greeted=-9
- function hello(f,q,h,time){
-  const p=g.walker,d=hypot(f.x-p.x,f.z-p.z);if(d>7.5||d<.8||g.clock-greeted<4.5||g.mode!=='play'||g.sound?.talking||abs(f.y-(p.y||0))>2)return
-  const key=h.id+':'+q.id,day=floor(time/DAY),was=met.get(key);if(was===day)return
-  const fresh=was===undefined&&time-(q.c??-1e9)<1200;if(!fresh&&((p.x-f.x)*sin(f.a)+(p.z-f.z)*cos(f.a)>0&&d>3))return
-  met.set(key,day);greeted=g.clock;const at={x:f.x,y:f.y+1.5,z:f.z},voice=holdVoice(q)
-  f.who.greet({secs:3.2,manner:women.has(q.k)?'lady':'plain',smile:.9,gesture:fresh?'wave':undefined})
-  if(fresh)g.sound?.bark(voice,'hello',{id:q.id,at,r:34,rank:2,wait:2,rest:.5})
-  else{const line=greet({voice,town:'home',part:'day'},Math.random(),told);told.add(line.text);g.sound?.say(line.text,{voice,at,r:26,rank:2,wait:1,by:q.n.split(' ')[0]})}
  }
  // Keep the same hull tied at the stage between catches. The tholes
  // are fixed. Aim each moving handle into its rower's actual palm.
@@ -308,7 +296,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    f.y=f.seen?f.y+(f.gy-f.y)*(1-exp(-dt*12)):f.gy;f.a=a;f.x=x;f.z=z;f.seen=true;f.clip=clip
    const pose=panic?.clip||clip||'idle'
    f.who.put(x,f.y,z,f.a,pose,strideOf(f.who,pose,run),panic?null:prop)
-   if(!panic&&near&&!q.kid&&g.walker&&!held)hello(f,q,h,time)
+   if(!panic&&near&&!q.kid&&g.walker&&!held)g.people?.welcome(f,q,h,time)
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
  }
@@ -468,20 +456,6 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   }
   return out
  })
- // Somebody in front of you, near enough to be spoken to.
- function at(){
-  const q=g.walker;if(!q||q.swim)return null
-  // The one looked at is the one meant, though somebody else sits nearer.
-  let best=null,least=1e9
-  for(const [id,l] of live)for(const f of l.folk.values()){
-   if(!f.seen||f.who.flat||f.q.st||f.q.a==='skiff'||abs(f.y-q.y)>1.6)continue
-   const dx=f.x-q.x,dz=f.z-q.z,r=hypot(dx,dz);if(r>3.1)continue
-   const aim=r>.05?(dx*sin(q.yaw)-dz*cos(q.yaw))/r:1;if(r>1&&aim<.72)continue
-   const v=r+(1-aim)*7;if(v>least)continue
-   least=v;best={hold:id,q:f.q,f}
-  }
-  return best
- }
  let notice
  function reading(){
   const q=g.walker
@@ -519,5 +493,5 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  const actor=f=>throng.actor(f.who)
  const titleOf=q=>{if(q.kid)return q.tag?'Run!':'Play tag'
   const h=q.j&&g.w.province.holds?.find(h=>g.hearths[h.id]?.folk.includes(q)),b=h&&buildsOf(g.w.province,h,chart).find(b=>b.id===q.j);return b?jobs[roleOf(b).job].name:helper.name}
- return {update,near,at,here,reading,event,actor,titleOf,live,count:()=>{let n=0;for(const l of live.values())for(const f of l.folk.values())if(f.seen)n++;return n}}
+ return {update,near,here,reading,event,actor,titleOf,live,count:()=>{let n=0;for(const l of live.values())for(const f of l.folk.values())if(f.seen)n++;return n}}
 }

@@ -68,7 +68,7 @@ import {worked} from '../shared/earthArchive.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
-import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
+import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
 import {mineNext,measureMine,lakeDepth,cartWork} from './mineGuide.js'
 import {looseRoof,airLimit} from '../shared/mineWorks.js'
@@ -81,7 +81,7 @@ import {hints,footHints} from './controlHints.js'
 import {beltSlots,toolLine} from './pack.js'
 import {title} from '../shared/kit.js'
 import {icon} from './icons.js'
-const hasRealmBusiness=(g,role)=>{const r=g.w.realm,a=g.p.realm,id=g.p.district;return !!(r&&a&&(realmIds.some(k=>realmStories[k].to===id&&realmStories[k].role===role&&a.letters[k]===1&&r.tales[k]?.choice==null)||role==='market'&&a.bale?.to===id))}
+
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 import {crewBearings} from './crewTags.js'
@@ -168,6 +168,7 @@ export async function crossing(g,view,api){
  view.mount()
  g.scenery=env.scene
  g.tender=tender(g,env,chart)
+ g.people.realm=realm
  g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
@@ -330,26 +331,6 @@ export async function crossing(g,view,api){
   }
   return null
  }
- function talk(){
-  if(view.renderer.late.people||g.opening.active)return
-  const q=g.walker,town=townAt(chart,q.x,q.z)
-  if(!town)return
-  let best,speaker,range=5
-  for(const [i,n] of town.npc.entries()){
-   if(absent(g.w,townKey(town.port.id,i))||g.first.seeingOff(n))continue
-   const d=distance(q,n)
-   if(d>range||Math.abs(q.y-n.y)>3)continue
-   if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
-   if(d>.9&&walled(town,q,n))continue
-   const actor=g.towns.person(town.port.id,i)?.actor
-   if(!actor?.ready())continue
-   range=d;best=n;speaker=actor
-  }
-  if(best){
-   const c=g.w.province.casualties?.[townKey(town.port.id,town.npc.indexOf(best))]
-   return {...best,speaker,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
-  }
- }
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
  async function handle({site,mark}){
@@ -438,10 +419,11 @@ export async function crossing(g,view,api){
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
    const pos=shipLocal(p.ship,q),cabin=pos&&cabinOffer(g,{...pos,pitch:q.pitch,posture:q.posture});if(cabin)return cabin
-   if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return null
+   if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return g.people.offer(pos,p.ship.id)
    const dock=g.dock()
    if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
    if(dock&&g.p.ship.waiting&&distance(q,dock.deck)<1.8)return {text:'Climb down to the water',go:()=>transfer('downLadder')}
+   const hand=g.people.offer(pos,p.ship.id);if(hand)return hand
    if(dock?.distant)return {soft:distance(q,dock.deck)>1.8,text:'Row back to the pier',go:()=>transfer('returnPier')}
    return null
   }
@@ -556,7 +538,7 @@ export async function crossing(g,view,api){
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
   // Two newcomers start on the same plank. Trading with the person
   // standing inside you would take the button away from Osric.
-  const who=talk(),first=who&&g.first.meets(who)
+  const person=!danger&&dry&&g.people.offer(q),who=person?.who,first=person?.first
   if(!danger&&!q.swim&&!q.row&&g.barter){
    const pending=g.barter.pending()
    for(const o of g.players||[]){
@@ -571,10 +553,7 @@ export async function crossing(g,view,api){
     else if(!first&&d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
   }
-  if(who){
-   const tale=!first&&told(who.role)
-   add(1.05,who,{who,focus:true,text:first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>{if(who.memory)g.note('“I remember that blow. Keep your hands to yourself this time.”');return first?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)}})
-  }
+  if(person?.priority>=1)add(person.priority,person.at,person)
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
@@ -627,21 +606,16 @@ export async function crossing(g,view,api){
   if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})
   const packet=g.ferry.near()
   if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
-  const settler=g.holds.at()
-  if(settler)add(1.2,settler.f,{focus:true,text:settler.q.n.split(' ')[0]+'  ·  '+g.holds.titleOf(settler.q),go:()=>g.town.talk(settler)})
   const counter=who?null:stand(town,q)
   if(counter)add(1.3,counter,{ahead:true,text:'Buy or sell goods  ·  '+town.port.name+' market',go:()=>realm('market',true)})
-  const stall=g.town.stall()
-  if(stall)add(settler?1.5:1.1,stall,{text:'Buy or sell goods  ·  '+stall.name,go:()=>g.town.counter(stall.hold)})
+  const stall=g.town.stall(),resident=person?.person?.hold!=null&&person.at
+  if(stall)add(resident?1.5:1.1,stall,{text:'Buy or sell goods  ·  '+stall.name,go:()=>g.town.counter(stall.hold)})
   const kid=g.youngsters.at()
   if(kid)add(.85,kid,{focus:true,text:g.youngsters.label(kid),go:()=>g.youngsters.talk(kid)})
   const bed=g.town.bunk()
   // Whoever is being looked in the face is spoken to first, however late it is.
-  const met=[settler?.f,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
+  const met=[resident,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
   if(bed)add(met?1.7:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
-  const one=asker(),host=barkeep(one)
-  if(one)add(1.3,g.questFolk.of(one).at,{focus:true,text:g.questFolk.of(one).thing?'<em class="tale">'+one.page.task+'</em>':g.questFolk.of(one).name+'  ·  <em class="tale">'+one.story.title+'</em>',go:()=>g.quests.talk(one)})
-  if(host)add(1.25,host.bar,{focus:true,text:g.keeper.prompt(host),go:()=>g.keeper.talk(host)})
   const foe=g.cards.near(town)
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
   const fan=g.fans.near()
@@ -657,12 +631,11 @@ export async function crossing(g,view,api){
   if(cat)add(.74,cat,{focus:true,text:'Pet the cat',go:()=>g.cats.use(cat)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
-  const some=g.strangers.near()
-  if(some)add(.1,some,{focus:true,text:g.strangers.verb(some),go:()=>g.strangers.use(some)})
   // What somebody has set out to do here comes before their own boat, which will wait.
   const due=g.quests.ready();if(due?.record&&!g.questFolk?.of(due))add(2.55,null,{text:due.page.task,go:()=>g.quests.talk(due)})
   const seat=g.seats.near()
   if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.5,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
+  if(person&&person.priority<1&&(!best||best.soft)&&!g.doorstep.near())return person
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}
@@ -686,12 +659,6 @@ export async function crossing(g,view,api){
   }
   const o=offer(roadThreat(g.w,g.walker));if(o?.cook)g.cook.hold(o);else o?.go?.()
  }
- // Two people on the same stretch of floor: the one looked at is the one meant.
- const barkeep=one=>{const k=g.keeper.near(),q=g.walker,f=k&&one&&g.questFolk?.of(one)?.at;if(!f)return k;const dx=f.x-q.x,dz=f.z-q.z;return k.aim>(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/Math.hypot(dx,dz)?k:null}
- const asker=()=>{const t=g.quests.ready();return t&&g.questFolk?.faced(t)?t:null}
- // A mystery somebody has begun comes before the day's business. One they have
- // never heard of waits until the parcels are handed over.
- function told(role){const t=g.quests.ready(role);return t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!hasRealmBusiness(g,role))?t:null}
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
@@ -921,7 +888,7 @@ export async function crossing(g,view,api){
  }
  function hud(){
   const {p,walker:q,w}=g,v=w.province
-  const deck=q.deck,who=deck?null:talk(),town=deck?null:townAt(chart,q.x,q.z)
+  const deck=q.deck,town=deck?null:townAt(chart,q.x,q.z)
   g.market=town?.emissary
   q.underground=chart.height(q.x,q.z)>q.y+2.1
   const goal=realmObjective(w,p,town)
@@ -1062,7 +1029,7 @@ export async function crossing(g,view,api){
   const mark=document.getElementById('marker')
   mark.hidden=true
   const range=target?distance(q,target):Infinity
-  if(!danger&&!climbing&&range>3.3&&range<350&&!(who&&who.role===target.role)){
+  if(!danger&&!climbing&&range>3.3&&range<350&&(!now?.who||now.who.role!==target.role)){
    const height=target.y??chart.height(target.x,target.z)
    const pos=targetPoint.set(target.x,height+(target.role?2.36:pin?.port?1.35:2.1),target.z).project(env.camera)
    if(pos.z>0&&pos.z<1&&Math.abs(pos.x)<.92&&pos.y<.77&&pos.y>-.58&&!(pos.x< -.38&&pos.y>.6)&&!(pos.y>.2&&Math.abs(pos.x)<.42&&document.body.classList.contains('titled'))){

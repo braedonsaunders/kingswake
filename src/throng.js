@@ -283,7 +283,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  for(const g of [bodyRoot,crownRoot,thingRoot,doubleRoot]){g.matrixAutoUpdate=false;root.add(g);g.updateWorldMatrix(true,false)}
  bodyRoot.matrixWorldAutoUpdate=crownRoot.matrixWorldAutoUpdate=thingRoot.matrixWorldAutoUpdate=false
  const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:26,shadow=low?0:quality==='high'?34:24
- const people=new Set(),bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
+ const people=new Set(),closePeople=[],bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count,holder=root){
   const m=make(count);m.frustumCulled=true;m.boundingSphere=new T.Sphere();m.matrixAutoUpdate=false;m.count=0
   const u=m.userData;u.room=count;u.canCast=m.castShadow;u.near=false;u.inView=false;u.pad=holder===thingRoot?3.5:2.5
@@ -594,7 +594,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const m of crowns)if(m)reset(m)
   for(const q of things.values())if(q.mesh)reset(q.mesh)
   const weather=hatWeather(lightData[11])
-  near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
+  near.length=0;closePeople.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
    if(q.reply>0)q.reply-=dt
    q.speaking=speaking(q)
@@ -604,6 +604,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    if(q.taper)q.taper.visible=false
    q.far=q.speaking?0:q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
+   if(q.far<13)closePeople.push(q)
    // Outside the view a quay hand can still cast a shadow or carry
    // a light. Past both ranges there is no pose or tool to prepare.
    if(q.detail<close&&q.far<=reach&&q.far>max(shadow,12)&&q.prop!=='lantern'){
@@ -747,6 +748,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function prepareFlight(q){
   learn(q.kind,'run');learn(q.kind,'crouch');learn(q.kind,'surrender');learn(q.kind,'huddle')
  }
- const self={root,add,update,pose:skin?.step,prepareFlight,prepareWalk,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
+ const self={root,add,update,pose:skin?.step,prepareFlight,prepareWalk,people,closePeople,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
  crowds.add(self);return self
 }
