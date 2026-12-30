@@ -7,7 +7,7 @@ import {writeFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
 import {held as before} from './held.mjs'
 const env=process.env,atlas=loadAtlas(),[X,Z,yaw]=(env.AT||'4080,-10752,.7').split(',').map(Number)
-const v=await voyage('saplings',({p,w})=>{w.time=+env.CLOCK||700;p.god=true;p.first={s:9};p.travel={x:X,z:Z,y:atlas.height(X,Z),yaw,pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced',before})
+const v=await voyage('saplings',({p,w})=>{w.time=+env.CLOCK||700;p.god=true;p.first={s:9};p.travel={x:X,z:Z,y:atlas.height(X,Z),yaw,pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced',before,source:true})
 try{
  await wait(4500)
  const out=await v.page.evaluate(async({X,Z,far})=>{

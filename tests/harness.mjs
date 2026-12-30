@@ -21,7 +21,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,network,preload,headed=false,nativeFrames=false}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,source=false,network,preload,headed=false,nativeFrames=false}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -42,10 +42,11 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
  // The built server serves the release unchanged. Give its private
  // process the same enemy placement and optional preload as a dev voyage.
- const built=process.env.BUILT,args=preload?['--import',preload]:[]
+ // Tools which patch a source module before loading need Vite.
+ const built=!source&&process.env.BUILT,args=preload?['--import',preload]:[]
  if(built)args.push('--import',new URL('./fleetFixture.mjs',import.meta.url).href,built+'/server/index.js')
  else args.push('server/index.js','--dev')
- const server=spawn(process.execPath,args,{env:{...process.env,...(built?{KINGSWAKE_BUILD:built+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit','ipc']})
+ const server=spawn(process.execPath,args,{env:{VITE_DIAG:'1',...process.env,KINGSWAKE_BUILD:built?built+'/dist':undefined,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit','ipc']})
  // A run that is cut short must not leave its server behind.
  for(const sig of ['SIGTERM','SIGINT','SIGALRM'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
  process.once('exit',()=>server.kill())
