@@ -194,17 +194,19 @@ function district(s,scene,chart,palette,stage,quality){
  }
  // A quick Continue can interrupt any slice. Keep the iterator on
  // the row so the landing can finish the same buildings and uploads.
- function* prepare(){
-  const row=rows[0]
-  if(row.made&&!row.job)return
-  row.job??=raise(row)
+ const wanted=(row,d,rung)=>d<row.range&&(!row.clapper||rung)
+ function* prepare(eye,rung){
   let until=performance.now()+1
-  while(!row.job.next().done){
-   if(performance.now()<until)continue
-   yield
-   until=performance.now()+1
+  for(const row of rows){
+   if(row.made&&!row.job||!wanted(row,range(row.at,eye),rung))continue
+   row.job??=raise(row)
+   while(!row.job.next().done){
+    if(performance.now()<until)continue
+    yield
+    until=performance.now()+1
+   }
+   row.job=null
   }
-  row.job=null
  }
  return {root,pursuit,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
@@ -215,7 +217,7 @@ function district(s,scene,chart,palette,stage,quality){
     if(row.job||row.made)release(row)
     continue
    }
-   row.wanted=d<row.range&&(!row.clapper||rung)
+   row.wanted=wanted(row,d,rung)
    if(row.job||!row.made){
     // A chart jump gives us just a few seconds. Fit out the destination
     // shop before the opposite bank, even across a cell boundary.
@@ -371,8 +373,20 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
  }
  // Deux is visible across the lake from the starting pier. Its skyline
  // belongs to the first picture even when the shops are kilometres away.
- function* prepare(eye){
-  for(const s of cities)if(range(eye,s)<skyline)yield* visit(s).prepare()
+ function* prepare(eye,rung=false){
+  for(const s of cities){
+   // The title has no save. A player's older claim can leave a gap
+   // in a block we already built, even in the distant skyline.
+   const site=live.get(s)
+   if(site?.vacant&&s.plots.some(p=>!!p.gone!==site.vacant.has(p))){
+    site.dispose()
+    live.delete(s)
+   }
+   if(range(eye,s)>=skyline)continue
+   const here=visit(s)
+   here.vacant??=new Set(s.plots.filter(p=>p.gone))
+   yield* here.prepare(eye,rung)
+  }
  }
  function update(eye,g,target){
   if(!cities.length)return

@@ -56,3 +56,28 @@ test('Continue finishes the title skyline once and only shows the complete city'
  assert.equal(city.prepare(eye).next().done,true)
  assert.equal(root.children.length,1)
 })
+
+test('Continue prepares the streets in range and honours old claims received after the title',async t=>{
+ const {cities}=await import('../shared/cities/blocks.js')
+ const {makeCities}=await import('../src/portsCities.js')
+ const {Mason}=await import('../src/portsMason.js')
+ const s=cities[0],eye={x:s.x+1400,z:s.z},scene=new Scene()
+ const plot=s.lots[0].plot,was=plot.gone
+ t.mock.method(Mason.prototype,'finish',()=>new Group())
+ const pen=new Proxy({},{get:()=>()=>{}})
+ globalThis.document={createElement:()=>({getContext:()=>pen})}
+ t.after(()=>{delete globalThis.document;plot.gone=was})
+ const city=makeCities(scene,{height:()=>1},{},null,null,'high')
+ const prepare=()=>{const job=city.prepare(eye);while(!job.next().done){}}
+ prepare()
+ const root=scene.children[0]
+ assert.equal(root.children.length,2)
+ assert.ok(root.children.every(o=>!o.visible))
+ plot.gone=true
+ prepare()
+ assert.equal(root.parent,null)
+ assert.equal(scene.children.length,1)
+ city.update(eye,{clock:110})
+ assert.equal(city.pending(),false)
+ assert.equal(scene.children[0].children.filter(o=>o.visible).length,2)
+})
