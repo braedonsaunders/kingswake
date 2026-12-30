@@ -29,7 +29,7 @@ export function lakeMotion(chart,quality,u,fft){
    sea.depth=max(1.25,chart.sounding?.(x,z)||-chart.height(x,z))
    // In a developed sea the most energetic crests are further apart
    // than the mean crossing period. Keep short, steep chop in the bays.
-   sea.period*=1+.18*smoothstep(sea.height,.69,1.6)
+   sea.period*=1+.115*smoothstep(sea.height,.69,1.6)
    // Normalize to a metre. Each vertex and each hull sample supplies
    // its own significant height, including in the lee of an island.
    const short=min(.44,fft.shortHeight/max(.001,sea.height))
@@ -76,6 +76,10 @@ export function lakeMotion(chart,quality,u,fft){
    const s=sin(q.x*u0+q.y*v0+q.z-omega*(t-clock))
    y+=gain*q.w*(1-smoothstep(r*k,64,235))*(s+(.09+.16*shoal)*(2*s*s-1))
   }
+  // The bound second harmonic steepens a group where its crests
+  // coincide. Remove the mean set-up and keep the forecast variance.
+  const bend=.39*smoothstep(gain,.52,1.52)
+  y=(y+bend*(y*y/gain-gain/16))*(1-bend*bend/16)
   if(!near||shore>=1.94)return y
   const along=x*.13+z*.21
   const angle=phase+(t-clock)*u.swash.value.y+shore*5.4+1.1*(1-exp(-2*max(0,shore)))+along+.47*sin(2.4*along)+.31*sin(x*.72-z*.46)

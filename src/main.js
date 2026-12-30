@@ -113,7 +113,7 @@ import {inside} from './zoom.js'
 import {watchVersion} from './asset.js'
 import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
 import {sliceUploads} from './surfaces.js'
-import {setCurtain} from './streamQueue.js'
+import {setCurtain,finishStreamFrame} from './streamQueue.js'
 setCurtain(true)
 import {later} from './later.js'
 const meter=frameMeter()
@@ -1502,7 +1502,7 @@ function frame(ms){
  // The next one is asked for first, so that nothing which goes wrong in this one
  // can be the last thing that ever happens.
  requestAnimationFrame(frame)
- const start=meter.active?performance.now():0,safe=g.safe
+ const start=performance.now(),safe=g.safe
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
@@ -1540,12 +1540,16 @@ function frame(ms){
  for(const m of g.mouths||[])if(m.at&&!g.folk)sayAt(m.at,m.v)
  if(ms-mixTime>180){safe('mix',()=>sound.mix(view?g:null,ocean));mixTime=ms}
  if(meter.active&&view)meter.sample(g,view,ms,start)
+ finishStreamFrame(performance.now()-start)
 }
 requestAnimationFrame(frame)
 window.advanceTime=ms=>{
  const n=Math.max(1,Math.ceil(ms/(1000/60)))
  for(let i=0;i<n;i++)tick(ms/n/1000)
  if(view){paintWorld(.016);hud()}
+ // A frozen view drives the world by hand, with no animation callback
+ // to release the next detail downloads or wake the upload queue.
+ finishStreamFrame(0)
 }
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})

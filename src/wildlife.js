@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
@@ -31,10 +32,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const sample=baskingLog(root,{x:0,z:0,log:{kind:'moss',y:0,yaw:0}},palette)
  for(const mesh of sample.children){
   mesh.geometry=mesh.geometry.clone()
-  mesh.geometry.setDrawRange(0,0)
-  mesh.frustumCulled=false
-  // Disposing this last user would also drop Three's cached graph.
-  mesh.onAfterRender=(r,s,c)=>{if(!c.sunEye&&!r._compilationPromises&&!r.late?.all)mesh.visible=false}
+  warmLayout(sample,mesh)
  }
  // A first scan of a new row can settle four patches at once. Look
  // ahead along the direction of travel, one patch per idle callback.

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene} from 'three'
+import {CanvasTexture,Scene} from 'three'
 import {warmHarness} from '../src/rides.js'
 import {warmStandard} from '../src/camps.js'
 import {warmBirds} from '../src/wildfowl.js'
@@ -10,7 +10,9 @@ import {signs} from '../src/animalTracks.js'
 test('travel layouts draw no indices and stay until the first ordinary colour pass',()=>{
  const scene=new Scene(),r={late:{all:false,on:false}}
  warmHarness(scene)
- warmStandard(scene)
+ globalThis.document={createElement:()=>({})}
+ try{warmStandard(scene)}finally{delete globalThis.document}
+ assert.ok(scene.children.some(m=>m.material.map instanceof CanvasTexture))
  warmBirds(scene)
  signs(scene,{})
  const dust=rideDust(scene)
