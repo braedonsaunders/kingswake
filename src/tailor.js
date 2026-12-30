@@ -479,10 +479,10 @@ export class Tailor{
      front=pos[j+2];lip=pos[j+1]
     }
     if(front<1)for(let j=-4;j<4;j++){
-     const x=(j+.5)*.0063,h=.0031-abs(x)*.046,start=next
+     const x=(j+.5)*.005,h=.0028-abs(x)*.068,start=next
      for(const up of [1,0])for(const side of [-1,1]){
-      const a=x+side*.00315
-      point(a,lip+(up?.002:-h)+a*a*.8,front+.0024+a*a*17,a*23,0,-.85,(side+1)*.5,1-up,8)
+      const a=x+side*.0025
+      point(a,lip+(up?.002:-h)+a*a*.8,front+.0031+a*a*24,a*23,0,-.85,(side+1)*.5,1-up,8)
      }
      trim.push(start,start+1,start+2,start+1,start+3,start+2)
     }
@@ -490,9 +490,9 @@ export class Tailor{
     // Carry it down with the jaw, leaving the tip a little higher.
     if(front<1){
      for(let j=0;j<3;j++)for(let i=-4;i<=4;i++){
-      const u=i/4,v=j/2,x=u*.021
-      const k=point(x,lip-.0021-v*.005-u*u*.002,front+.005-v*.002+u*u*.008,u*.46,.66-v*.63,-.84,(u+1)*.5,v,10)
-      open[k*4+1]=-round(21+v*17)
+      const u=i/4,v=j/2,x=u*.015
+      const k=point(x,lip-.0019-v*.004+u*u*.001,front+.006-v*.001+u*u*.011,u*.46,.66-v*.63,-.84,(u+1)*.5,v,10)
+      open[k*4+1]=-round(19+v*15)
       if(i>-4&&j)trim.push(k-10,k-9,k,k-10,k,k-1)
      }
     }
