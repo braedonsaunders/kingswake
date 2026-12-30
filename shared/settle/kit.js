@@ -249,7 +249,8 @@ const LANDMARKS={
  'cinder-boiler':{solids:[[0,0,4.4,1.8,1.9]]},
  'milk-trough':{solids:[[0,0,3.85,1.55,.75]]},
  'net-wheel':{solids:[[0,0,3.6,2.9,3]]},
- 'sawdust-mountain':{solids:[[0,0,{r:4.3},0,2.4],[-3.2,2,{r:2.2},0,1.3],[2.9,1.9,{r:2},0,1.2],[-2.4,-2.6,{r:2},0,1.1],[2.6,-2.2,{r:1.7},0,1]]}
+ 'sawdust-mountain':{solids:[[0,0,{r:4.3},0,2.4],[-3.2,2,{r:2.2},0,1.3],[2.9,1.9,{r:2},0,1.2],[-2.4,-2.6,{r:2},0,1.1],[2.6,-2.2,{r:1.7},0,1]]},
+ 'creamery-cellar-stairs':{solids:[[-1.52,0,.52,4.6,1.35],[1.52,0,.52,4.6,1.35]],floors:[{x:0,z:0,w:2.48,d:4.45,y:-.82,to:-.24}]}
 }
 // The same landmarks as things to walk round.
 const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d])=>{

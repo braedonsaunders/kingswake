@@ -719,72 +719,82 @@ const noelvilleFairground={
 
 
 const stCharlesCreamery={
- id:'st-charles-creamery',size:'village',kind:'Stone creamery & cheese-house',on:'road',
- name:'St-Charles Stone Creamery',x:-39098,z:-17413,yaw:-1.56,r:50,
- text:'A bustling northern Highway 535 dairy and parish cheese-house: an eight-metre cedar cooling windmill turning above the pines, a twin-screw oak curd press ringed with waxed cheddar wheels, a roadside milk-can weigh-stand, and a warm stone-toned inn.',
+ id:'st-charles-creamery',size:'village',kind:'Stone creamery & cheese cellar',on:'road',
+ name:'St-Charles Stone Creamery',x:-39053,z:-18931,yaw:-1.67,r:52,
+ text:'A two-storey rubble-stone cheese-house built straight into a Highway 535 hillside bank: dressed granite steps descend into a dark, cool stone-vaulted cellar stacked with small, fiercely ripe cheeses, while an eight-metre cedar cooling windmill and twin-screw oak curd press work the gravel yard outside.',
  sight:[
-  [0,31,14],[28,31,12],[-28,31,12],[-4.2,21.8,10],[0,4.5,14],[11.8,12.2,10]
+  [0,24,14],[22,22,12],[-22,22,12],[-4.2,16.5,10],[0,8.8,12],[0,-5.8,14],[11.5,10.5,10]
  ],
  buildings:[
-  {id:'inn',type:'inn',x:-13.5,z:9.0,a:.45,name:'Auberge St-Charles & Dairy Parlour',paint:0x9b8e78,seed:81,open:true},
-  {id:'store',type:'store',x:-14.0,z:-7.5,a:1.08,name:'Cheesemaker’s Counter & Butter Depot',paint:0x2e4d5c,seed:82,open:true},
-  {id:'smithy',type:'smithy',x:2.0,z:-16.0,a:.04,name:'Tinsmith & Milk-Can Cooperage',paint:0x4b4640,seed:83,open:true},
-  {id:'barn',type:'barn',x:16.0,z:-7.5,a:-.98,name:'Ayrshire Milking Barn & Hayloft',paint:0x862d26,seed:84,open:true},
-  {id:'bunkhouse',type:'bunkhouse',x:-16.5,z:-21.0,a:.38,name:'Creamery Hands’ Bunkhouse',paint:0x4d5d47,seed:85,open:true},
-  {id:'icehouse',type:'icehouse',x:-23.5,z:-1.0,a:.62,name:'Granite Curd & Ice Vault',paint:0x6a645c,seed:86},
-  {id:'privy',type:'privy',x:-24.5,z:-14.0,a:.4,paint:0x5c5042,seed:87}
+  {id:'creamery-house',type:'mill',custom:'creamery-stone-house',x:0,z:-5.8,y:-.95,a:0,w:11.4,d:8.6,h:5.7,ridge:2.8,door:2.0,porch:0,name:'St-Charles Stone Creamery & Cheese Cellar',seed:82,open:true},
+  {id:'inn',type:'inn',x:-15.5,z:7.5,a:.42,name:'Auberge St-Charles & Dairy Parlour',paint:0xe6dcc8,seed:81,open:true},
+  {id:'smithy',type:'smithy',x:15.0,z:4.0,a:-.68,name:'Tinsmith & Milk-Can Cooperage',paint:0x625a50,seed:83,open:true},
+  {id:'barn',type:'barn',x:18.5,z:-9.5,a:-1.12,name:'Ayrshire Cow Byre',paint:0x862d26,seed:84,open:false}
  ],
  props:[
-  {id:'creamery-milk-stand',type:'sign',custom:'creamery-milk-stand',x:-4.2,z:21.8,a:.06,text:'ST-CHARLES CREAMERY · HWY 535'},
-  {id:'creamery-cheese-press',type:'stones',custom:'creamery-cheese-press',x:0,z:4.5,a:0},
-  {id:'creamery-windmill',type:'sign',custom:'creamery-windmill',x:11.8,z:12.2,a:-.58},
-  {id:'dairy-bench',type:'bench',x:-4.4,z:5.2,a:.75},
-  {id:'windmill-bench',type:'bench',x:8.2,z:13.8,a:-.55},
-  {id:'drive-lantern',type:'lantern',x:4.6,z:21.2,a:0},
-  {id:'cookfire',type:'fire',x:-4.8,z:-2.2,a:0},
-  {id:'yard-table',type:'table',x:-6.8,z:9.6,a:.22},
-  {id:'hitch-dairy',type:'hitch',x:8.6,z:18.6,a:-.15},
-  {id:'milk-trough',type:'trough',x:11.8,z:18.4,a:-.12},
-  {id:'milk-cart',type:'cart',x:7.8,z:-4.8,a:-.45},
-  {id:'tin-grind',type:'grindstone',x:6.8,z:-12.8,a:.25},
-  {id:'salt-crates',type:'crates',x:-3.8,z:-14.6,a:.18},
-  {id:'butter-barrels',type:'barrels',x:-8.2,z:-6.4,a:.25},
-  {id:'pump',type:'pump',x:4.8,z:-2.8,a:0},
-  {id:'wood-stack',type:'woodpile',x:-2.2,z:-21.4,a:.12},
-  {id:'washing',type:'washing',x:-20.5,z:-9.0,a:.68},
-  {type:'lantern',x:-6.5,z:11.8,a:0},
-  {type:'lantern',x:2.6,z:-10.8,a:0},
-  {type:'lantern',x:10.5,z:-3.2,a:0}
+  {id:'creamery-yard-life',type:'sign',custom:'creamery-yard-life',x:0,z:0,a:0},
+  {id:'creamery-cellar-stairs',type:'sign',custom:'creamery-cellar-stairs',x:0,z:0.7,a:0},
+  {id:'creamery-milk-stand',type:'sign',custom:'creamery-milk-stand',x:-4.2,z:16.5,a:.06,text:'ST-CHARLES CREAMERY · HWY 535'},
+  {id:'creamery-cheese-press',type:'stones',custom:'creamery-cheese-press',x:0,z:8.8,a:0},
+  {id:'creamery-windmill',type:'sign',custom:'creamery-windmill',x:11.5,z:10.5,a:-.58},
+  {id:'dairy-bench',type:'bench',x:-4.8,z:7.2,a:.75},
+  {id:'windmill-bench',type:'bench',x:8.2,z:12.6,a:-.55},
+  {id:'drive-lantern',type:'lantern',x:4.4,z:16.2,a:0},
+  {id:'cookfire',type:'fire',x:-8.4,z:11.4,a:0},
+  {id:'yard-table',type:'table',x:-8.2,z:7.6,a:.28},
+  {id:'hitch-dairy',type:'hitch',x:8.4,z:15.8,a:-.15},
+  {id:'milk-trough',type:'trough',x:11.2,z:15.4,a:-.12},
+  {id:'milk-cart',type:'cart',x:7.8,z:5.6,a:-.45},
+  {id:'tin-grind',type:'grindstone',x:10.6,z:2.2,a:.25},
+  {id:'salt-crates',type:'crates',x:6.4,z:-1.6,a:.18},
+  {id:'butter-barrels',type:'barrels',x:-6.2,z:2.6,a:.25},
+  {id:'pump',type:'pump',x:4.6,z:4.4,a:0},
+  {id:'wood-stack',type:'woodpile',x:-10.8,z:1.2,a:.12},
+  {type:'lantern',x:-9.6,z:9.6,a:0},
+  {type:'lantern',x:10.4,z:6.2,a:0}
  ],
  paths:[
-  [0,29,0,21.8,2.8],
-  [0,21.8,0,8.5,2.6],
-  [0,21.8,-4.2,20.2,1.9],
-  [0,8.5,-8.5,9.0,2.0],
-  [0,8.5,9.2,12.2,1.9],
-  [0,8.5,-4.8,-2.2,1.8],
-  [-4.8,-2.2,-9.0,-6.8,1.7],
-  [-4.8,-2.2,2.0,-11.5,1.8],
-  [4.2,4.5,11.5,-5.8,1.9],
-  [-9.0,-6.8,-13.5,-18.0,1.6]
+  [0,21.5,0,16.5,2.8],
+  [0,16.5,0,8.8,2.6],
+  [0,8.8,0,2.8,2.4],
+  [0,2.8,0,-1.6,2.0],
+  [0,16.5,-4.2,15.5,1.9],
+  [0,8.8,-9.5,7.8,2.0],
+  [0,8.8,9.2,10.5,1.9],
+  [0,8.8,10.8,4.6,1.9],
+  [10.8,4.6,14.5,-6.5,1.8]
  ],
  beasts:[
-  {kind:'cow',x:14.2,z:0.5,n:3,a:-1.2},
-  {kind:'dog',x:-6.2,z:11.4,n:1,a:.5},
-  {kind:'hen',x:-12.2,z:-16.2,n:4}
+  {kind:'cow',x:15.5,z:-2.5,n:3,a:-1.2},
+  {kind:'dog',x:-7.8,z:9.2,n:1,a:.5},
+  {kind:'hen',x:-12.4,z:1.8,n:4}
  ],
  doings:[
-  {id:'press-turn',do:'signal',x:0,z:6.0,reach:2.8,flag:'st-charles-press-turned',
+  {id:'press-turn',do:'signal',x:0,z:10.3,reach:2.8,flag:'st-charles-press-turned',
    label:'Turn the twin-screw curd press bar',
    pair:{kind:'press',wait:10,reach:14,leave:14,resident:'remi',residentName:'Rémi Charbonneau',
-    verb:'Turn the far oak screw-bar with',solo:'Press the 80-lb cheddar with Rémi',secs:16},
+    verb:'Turn the far oak screw-bar with',solo:'Press the cellar rounds with Rémi',secs:16},
    lines:[
-    'You lean into the smooth ash bar while the twin iron screws bite down in unison. Golden whey streams across the hammered copper trough and the cedar curd-hoop locks solid.',
-    'The sharp smell of fresh salted cheddar rises across the creamery yard while the wooden windmill turns overhead.'
+    'You lean into the smooth ash bar while the twin iron screws bite down in unison. Warm golden whey streams across the hammered copper trough and the cedar hoop locks tight.',
+    'The sharp smell of fresh salted curd rises across the stone yard, bound straight down the granite steps for fourteen weeks in Germaine’s dark cellar.'
    ],
-   rain:'Rain drums along the copper cupola while warm whey steams off the oak press platen.',
+   rain:'Rain drums along the verdigris cupola while warm whey steams off the oak press platen.',
    winter:'Cold maple and greased iron turn crisp in the frost; fresh whey sends a white plume straight across the snow.'},
-  {id:'creamery-v1-can',do:'look',x:-3.5,z:20.4,reach:2.8,flag:'st-charles-v1-can',
+  {id:'cellar-racks',do:'look',x:0,z:-7.2,y:-.87,reach:3.2,flag:'st-charles-cellar-visited',
+   label:'Inspect & turn the ripe cellar cheeses',
+   lines:[
+    'Cool, damp air off the Shield rock bank hits your face along with a wallop of ripe washed-rind cheese. Ninety small amber and dusty-blue rounds line the wet cedar shelves, glowing in the tallow lantern light.',
+    'You turn a sticky three-pound washed-rind wheel on its cedar slat and catch a whiff potent enough to wake every teamster on Highway 535.'
+   ],
+   evening:'Tallow lanterns flicker across the damp fieldstone vault while small amber rounds glisten along every cedar rack.',
+   winter:'Even with snow banked deep outside, the stone cellar holds a steady cool breath and a fierce ripe tang.'},
+  {id:'cellar-verner-note',do:'read',x:2.0,z:-7.0,y:-.87,reach:3.0,flag:'st-charles-verner-note',
+   label:'Read Germaine’s cellar tally on Verner Siding',
+   lines:[
+    'Chalked in crisp white letters on the rear oak cellar pillar: "CAVE D’AFFINAGE ST-CHARLES · WASHED-RIND ROUNDS: 14 WEEKS · SMALL, RIPE & HONEST."',
+    'Underlined twice at the bottom: "VERNER SIDING 3-TON CHEDDAR: AN OAK-HOOPED BARN ORNAMENT NOBODY CAN MOVE OR CHEW. FITS THROUGH NO DOOR AND TASTES OF BEESWAX, NOT MILK!"'
+   ]},
+  {id:'creamery-v1-can',do:'look',x:-3.5,z:15.2,reach:2.8,flag:'st-charles-v1-can',
    label:'Inspect Can #4 on the roadside weigh-stand',
    lines:[
     'Beneath the red-banded 8-gallon milk can sit grains of wet red creek-clay and a notched willow depth-stick shoved behind the chime ring.',
@@ -792,76 +802,76 @@ const stCharlesCreamery={
    ],
    rain:'Rain washes fresh red creek-clay out from beneath the rolled rim of Can #4.',
    winter:'Frost rings the red parish band around Can #4 while the notched willow stick lies tucked in the snow.'},
-  {id:'creamery-v2-lactometer',do:'read',x:-11.8,z:-6.6,reach:2.8,needs:'st-charles-v1-can',
-   shut:'Germaine’s glass lactometer tubes and butterfat ledger sit neat behind the counter. Nothing looks suspicious until you know which roadside can ran heavy with creek water.',
+  {id:'creamery-v2-lactometer',do:'read',x:-2.6,z:-7.4,y:-.87,reach:3.0,needs:'st-charles-v1-can',
+   shut:'Germaine’s glass lactometer tubes and butterfat ledger sit neat on the cellar turning bench. Nothing looks suspicious until you know which roadside can ran heavy with creek water.',
    flag:'st-charles-v2-lactometer',
-   label:'Check Germaine’s butterfat ledger behind the counter',
+   label:'Check Germaine’s butterfat ledger in the stone cellar',
    lines:[
     'Three mornings running, Can #4 weighed eighty-four pounds on the steelyard yet floated the glass lactometer straight into the red "WATERED" line.',
     'Margin note in Germaine’s brisk ink: "South Concession sleigh, Hagar hay-contractor. Two vats spoiled. Check solder seam with Ovide."'
    ],
    winter:'Even in January the butterfat column drops flat beside Can #4, ringed twice in red pencil.'},
-  {id:'creamery-v3-wheel',do:'signal',x:-1.4,z:5.6,reach:2.8,needs:'st-charles-v2-lactometer',
-   shut:'Three waxed yellow cheddar wheels cure quietly on the cedar rack beside the press. Finish tracing the watered milk-can before calling the parish stamp.',
+  {id:'creamery-v3-wheel',do:'signal',x:-1.4,z:9.8,reach:2.8,needs:'st-charles-v2-lactometer',
+   shut:'Three small ripe rounds rest on the cedar rack beside the press. Finish tracing the watered milk-can before calling the parish stamp.',
    flag:'st-charles-v3-wheel',
-   label:'Stamp the 80-lb prize cheddar with the brass parish die',
+   label:'Stamp the ripe cellar round with the brass parish die',
    lines:[
-    'You press the warmed brass "ST-CHARLES 1898" die dead-centre into the crimson wax crown of the new 80-pound wheel. Clean milk, true weight, and honest butterfat!',
-    'Germaine applauds from the butter-depot steps and Rémi swings an extra jug of cold sweet cream onto the porch rail.'
+    'You press the warmed brass "ST-CHARLES 1898" die dead-centre into the fresh-washed rind of the new cellar round. Clean milk, true weight, and honest butterfat!',
+    'Germaine applauds from the granite cellar steps and Rémi swings an extra jug of cold sweet cream onto the porch rail.'
    ],
-   winter:'Warm brass hisses cleanly into the cold crimson wax, leaving "ST-CHARLES 1898" crisp for the winter sleigh-freight.'},
-  {id:'creamery-notice',do:'read',x:-2.4,z:22.4,reach:2.8,flag:'st-charles-notice-read',
-   label:'Read the Highway 535 butterfat & room board',
+   winter:'Warm brass hisses cleanly into the cold rind, leaving "ST-CHARLES 1898" crisp before the round heads down into the vault.'},
+  {id:'creamery-notice',do:'read',x:-2.4,z:17.2,reach:2.8,flag:'st-charles-notice-read',
+   label:'Read the Highway 535 creamery & cellar board',
    lines:[
-    'Pinned beside the brass steelyard is a neat cedar tally board: "ST-CHARLES STONE CREAMERY · EIGHT-GALLON CANS WEIGHED AT DAWN · PRIZE CHEDDAR & SALT BUTTER · ROOMS AT AUBERGE ST-CHARLES."',
-    'Chalked across the bottom slat: "TWO HANDS ON THE CURD PRESS AT NOON. FRESH CHEDDAR BANNOCK FOR A LEVEL TURN."'
+    'Pinned beside the brass steelyard is a neat cedar tally board: "FROMAGERIE ST-CHARLES · EIGHT-GALLON CANS WEIGHED AT DAWN · RIPE STONE-CELLAR CHEESES & SALT BUTTER · ROOMS AT AUBERGE ST-CHARLES."',
+    'Chalked across the bottom slat: "WALK DOWN THE GRANITE STEPS FOR THE CELLAR ROUNDS. TWO HANDS ON THE CURD PRESS AT NOON."'
    ],
    rain:'Rain darkens the cedar slat while the white chalk invitation still gleams under the canopy.',
    winter:'Icicles hang from the canopy eaves above the chalked Highway 535 creamery tally.'},
-  {id:'creamery-bench',do:'sit',x:-4.4,z:5.2,y:.44,a:.75,
-   label:'Sit by the creamery curing yard',
+  {id:'creamery-bench',do:'sit',x:-4.8,z:7.2,y:.44,a:.75,
+   label:'Sit by the stone creamery yard',
    lines:[
-    'The eight-blade cedar windmill creaks gently against the Nipissing breeze while chilled well-water splashes into the pump tub.',
-    'From the bench you smell curing cheddar, coal-heated solder from Ovide’s shop, and warm pea soup drifting off Céleste’s parlour stove.'
+    'The eight-blade cedar windmill creaks gently against the Nipissing breeze while cool cellar air drifts up the dressed granite steps.',
+    'From the bench you smell intensely ripe cellar cheese, coal-heated solder from Ovide’s shop, and warm pea soup drifting off Céleste’s parlour stove.'
    ],
-   evening:'The roadside amber lantern comes on over the five tinned milk cans as dusk settles across Highway 535.',
-   winter:'Snow caps the verdigris copper cupola while woodsmoke curls steady from the granite dairy chimneys.'}
+   evening:'Amber lanterns light the stone cellar archway and roadside milk-stand as dusk settles across Highway 535.',
+   winter:'Snow caps the verdigris copper cupola while woodsmoke curls steady from the tall fieldstone chimney.'}
  ],
  finds:[
-  {id:'creamery-butter-crock',x:-10.8,z:9.6,y:.82,label:'Open Céleste’s porch butter crock',
+  {id:'creamery-butter-crock',x:-11.8,z:8.4,y:.82,label:'Open Céleste’s porch butter crock',
    text:'Under a clean linen cloth on the inn porch sits a glazed stoneware crock left for road travellers: two warm bannocks, a slab of maple sugar, and three crowns.',
    give:{bannock:2,maple:1,gold:3}},
-  {id:'tinsmith-solder-box',x:4.4,z:-13.2,y:.74,label:'Check Ovide’s tin-mending chest',
+  {id:'tinsmith-solder-box',x:11.6,z:3.6,y:.74,label:'Check Ovide’s tin-mending chest',
    text:'Inside Ovide’s cedar mending box sit two oak wedges, a tin of wheel grease, and two crowns.',
    give:{wedge:2,grease:1,gold:2}},
-  {id:'cheese-salt-keg',x:-10.4,z:-8.2,y:.74,label:'Lift the dairy salt-keg lid',
-   text:'Tucked on a dry pine shelf beside the dairy salt keg sit two wrapped oatcakes, a bottle of spruce beer, and a pot of black ink.',
+  {id:'cheese-salt-keg',x:-3.2,z:-3.6,y:-.15,label:'Lift the cellar brine-crock lid',
+   text:'Tucked on a dry cedar plank beside Germaine’s stoneware brine crocks sit two wrapped oatcakes, a bottle of spruce beer, and a pot of black ink.',
    give:{oatcakes:2,sprucebeer:1,ink:1}}
  ],
  people:[
-  {id:'germaine',name:'Germaine Lefebvre',sex:'f',age:54,craft:'head cheesemaker',voiceAfter:'2027-01-28',
+  {id:'germaine',name:'Germaine Lefebvre',sex:'f',age:54,craft:'head cheesemaker',
    looks:'crisp white linen dairy cap, blue wool apron dusted with coarse cheese salt, brass lactometer case at her belt',temper:'sharp',
-   day:[[6,'store','tests morning milk cans'],[9,'butter-barrels','salts fresh curd hoops'],[12,'inn','takes noon soup'],[15,'dairy-bench','checks curing cheddar rinds'],[18,'store','tallies butterfat ledger'],[21,'store']],
-   home:'store',
+   day:[[6,'creamery-house','turns ripe cellar cheeses'],[9,'butter-barrels','salts fresh curd hoops'],[12,'inn','takes noon soup'],[15,'creamery-house','checks washed-rind cellar wheels'],[18,'dairy-bench','tallies butterfat ledger'],[21,'creamery-house']],
+   home:'creamery-house',
    trade:{sells:{food:3,oatcakes:2,sugar:3,maple:3,oil:2,cloth:3},buys:{berries:5,wood:5,maple:4,furs:6}},
    lines:{
     hello:[
-     'St-Charles Stone Creamery! Every eighty-pound cheddar wheel on these racks goes to North Bay and Sudbury with my parish stamp on the wax.',
-     'Good cheese takes three honest things: cold granite well-water from our windmill tank, level pressure on both oak screws, and farmers who leave the creek out of their milk cans.',
-     'Stock up on trail provisions, butter, maple sugar, or clean linen cloth before you head down Highway 535.'
+     'St-Charles Stone Creamery! Step right down the granite stairs into our bank cellar if your nose is brave enough for real cave-ripened cheese.',
+     'Down in Verner Siding, Armand Pelletier built a three-ton cheddar that fits through no door and tastes of beeswax, not milk. An oak-hooped barn ornament nobody can move or chew!',
+     'We make small, honest, fiercely smelly cellar rounds that cure cool in the Shield stone. Stock up on trail provisions, butter, or clean linen cloth before you head down Highway 535.'
     ],
     again:[
-     'The morning curd is set and waiting in the cedar hoop. Take a turn on the twin oak screws if you have strong shoulders.',
+     'Verner Siding calls our wheels pocket-sized cellar socks you smell from the gravel, and I take that as high praise. At least ours fits through a doorway and tastes of milk!',
      'Still sorting out who slipped creek water into Can #4 on the weigh-stand. My glass lactometer never tells a lie.'
     ],
     evening:[
-     'At six o’clock I lock the granite vault so the curing wheels stay cool through the summer night.'
+     'By evening the stone cellar holds the cool of the hillside while the tallow lanterns shine across ninety ripe rounds.'
     ],
     rain:[
-     'A cool summer rain keeps the curing room sweet. Step inside the butter depot out of the drizzle.'
+     'A damp summer rain is a blessing for the washed-rind crusts downstairs. Step down under the stone arch out of the drizzle.'
     ],
     winter:[
-     'Winter milk runs richer in cream than July pasture. We press smaller forty-pound wheels that ride neat on sleighs.'
+     'Winter milk runs richer in cream than July pasture. Built into the bank like this, my stone cellar never freezes a single wheel.'
     ],
     known:[
      'Honest butterfat on every single Highway 535 can again! You earned your name in the St-Charles creamery book.'
@@ -870,24 +880,25 @@ const stCharlesCreamery={
      'Somebody topped off Can #4 with creek water and tricked my roadside steelyard. Inspect Can #4 out by the Highway 535 stand and show Ovide what you find.'
     ],
     about:[
+     'Armand Pelletier over at Verner Siding thinks bigger means better, so he hooped a three-ton barn ornament in oak and beeswax. Wait until he opens a double-wrapped cloth parcel of my fourteen-week cellar cheese!',
      'Ovide Desjardins has soldered every tin milk can between Hagar and Noelville since ninety-two.',
-     'Céleste Gagné bakes the finest cheddar bannock on Highway 535, though she pretends the secret is her oven.'
+     'Céleste Gagné bakes the finest cheese bannock on Highway 535, though she pretends the secret is her oven.'
     ]
    }},
-  {id:'ovide',name:'Ovide Desjardins',sex:'m',age:62,craft:'tinsmith',voiceAfter:'2027-01-28',
+  {id:'ovide',name:'Ovide Desjardins',sex:'m',age:62,craft:'tinsmith',
    looks:'leather tinsmith’s apron with brass shears tucked in the pocket, bright spectacles pushed up onto his forehead',temper:'dry',
-   day:[[6,'smithy','heats soldering irons'],[9,'milk-cart','checks eight-gallon cans'],[12,'yard-table','eats bread and cheese'],[14,'tin-grind','trues windmill brake rods'],[18,'smithy','banks charcoal brazier'],[21,'bunkhouse']],
-   home:'bunkhouse',
+   day:[[6,'smithy','heats soldering irons'],[9,'milk-cart','checks eight-gallon cans'],[12,'yard-table','eats bread and cheese'],[14,'tin-grind','trues windmill brake rods'],[18,'smithy','banks charcoal brazier'],[21,'smithy']],
+   home:'smithy',
    trade:{sells:{bar:4,wedge:3,peg:3,tools:6,grease:2},buys:{ore:5,wood:5,charcoal:4}},
    lines:{
     hello:[
      'Watch the hot solder-pot by the bench. Looks dull grey right up until it blisters your thumb.',
-     'Milk cans, copper whey troughs, iron windmill rods: if a parish creamery holds water or turns in the wind, it passes through my shop first.',
+     'Milk cans, copper curd vats, iron windmill rods: if a parish creamery holds water or turns in the wind, it passes through my shop first.',
      'Need steel bar, oak wedges, pegs, or axle grease for Highway 535? Lay your coin on the pine board.'
     ],
     again:[
      'That northwest gale bent the iron furling rod on our cooling windmill. Bring me two steel bars if you have a mind to help mend it.',
-     'Every tin can that rolls onto our roadside stand wears my solder mark along the breast seam.'
+     'Heard Armand Pelletier over in Verner Siding had to hoop his three-ton cheddar like a steam boiler. Give me Germaine’s small stone-cellar rounds any day, though you do smell them from the ditch.'
     ],
     evening:[
      'Best light for spotting a pinhole leak in a milk can is dusk, when a candle flame inside shines right through bad tin.'
@@ -905,33 +916,33 @@ const stCharlesCreamery={
      'Bring me whatever you spot under Can #4 on the weigh-stand. Something rang hollow inside that tin when Rémi lifted it.'
     ],
     about:[
-     'Germaine can judge butterfat to half a point just by watching cream cling to a wooden ladle.',
+     'Germaine built that stone house straight into the granite bank so her little cellar rounds stay cool and fierce all summer.',
      'Rémi hauls ten full milk cans before breakfast without spilling a spoonful.'
     ]
    }},
-  {id:'celeste',name:'Céleste Gagné',sex:'f',age:45,craft:'innkeeper',voiceAfter:'2027-01-28',
+  {id:'celeste',name:'Céleste Gagné',sex:'f',age:45,craft:'innkeeper',
    looks:'warm cream wool shawl over a navy gingham dress, bunch of polished brass room keys pinned at her waist',temper:'warm',
-   day:[[6,'inn','bakes cheddar bannock'],[9,'yard-table','sets morning cream pitchers'],[12,'inn','serves noon soup'],[15,'windmill-bench','airs linen and greets drivers'],[18,'inn','lights parlour lamps'],[22,'inn']],
+   day:[[6,'inn','bakes cheese bannock'],[9,'yard-table','sets morning cream pitchers'],[12,'inn','serves noon soup'],[15,'windmill-bench','airs linen and greets drivers'],[18,'inn','lights parlour lamps'],[22,'inn']],
    home:'inn',
    trade:{sells:{peasoup:3,bannock:2,sprucebeer:3,food:3,maple:3,oil:2},buys:{berries:5,whitefish:5,wood:5,furs:6}},
    lines:{
     hello:[
-     'Welcome to Auberge St-Charles! Hot pea soup, sharp aged cheddar on warm bannock, and quiet rooms upstairs off Highway 535.',
-     'Teamsters coming up from Noelville and rail-hands coming south from Hagar all stop here before the pines close in.',
+     'Welcome to Auberge St-Charles! Hot pea soup, sharp ripe cellar cheese on warm bannock, and quiet rooms upstairs off Highway 535.',
+     'Travellers coming off Highway 17 laugh about Verner Siding’s vulgar three-ton cheddar, then eat two plates of Germaine’s smelly cellar rounds before their coats dry.',
      'Take a room until morning whenever your boots need rest. There is fresh well-water in every pitcher.'
     ],
     again:[
-     'Back at the creamery already? The hearth is warm and Germaine just cut a fresh wheel of autumn cheddar.',
+     'Back at the stone creamery already? The hearth is warm and Germaine just brought up a fourteen-week washed-rind wheel from the cellar.',
      'You can hear our cedar windmill turning softly right through the upstairs sashes.'
     ],
     evening:[
-     'Once Rémi lights the lantern over the milk-stand, travellers spot St-Charles a good half-mile up the gravel.'
+     'Once Rémi lights the lantern over the stone cellar arch and the milk-stand, travellers spot St-Charles a good half-mile up the gravel.'
     ],
     rain:[
-     'A wet afternoon on Highway 535 calls for hot soup and thick slices of salt butter. Come straight inside.'
+     'A wet afternoon on Highway 535 calls for hot soup and thick slices of ripe cellar cheese. Come straight inside.'
     ],
     winter:[
-     'In January we bank snow against the stone cellar and keep extra wool blankets warmed over the chimney grate.'
+     'In January we bank snow against the stone cellar wall and keep extra wool blankets warmed over the chimney grate.'
     ],
     known:[
      'Not a drop of creek water in the morning cans since you exposed that Hagar hay-contractor. Supper is on me anytime you pass.'
@@ -940,29 +951,29 @@ const stCharlesCreamery={
      'A loud Hagar hay-contractor bragged at my Tuesday supper table about beating the creamery scales. Check with Germaine and Ovide.'
     ],
     about:[
-     'Germaine built this cheese-house out of Shield stone and honest stubbornness ten summers back.',
+     'Germaine built this two-storey rubble-stone house into the bank ten summers back. Verner Siding calls our rounds cellar socks, yet every teamster begs for a wedge.',
      'Ovide pretends to grumble over every dented milk can, yet he fixes widows’ buckets for nothing.'
     ]
    }},
-  {id:'remi',name:'Rémi Charbonneau',sex:'m',age:27,craft:'milk-hauler',voiceAfter:'2027-01-28',
+  {id:'remi',name:'Rémi Charbonneau',sex:'m',age:27,craft:'milk-hauler',
    looks:'rolled flannel sleeves, stout canvas milking apron, wide straw hat pushed back on a leather cord',temper:'cheerful',
-   day:[[6,'barn','milks Ayrshire cows'],[9,'drive-lantern','weighs roadside milk cans'],[12,'inn','takes noon bread'],[14,'dairy-bench','turns curd press screws'],[18,'cookfire','feeds barn stock'],[21,'bunkhouse']],
-   home:'bunkhouse',
+   day:[[6,'barn','milks Ayrshire cows'],[9,'drive-lantern','weighs roadside milk cans'],[12,'inn','takes noon bread'],[14,'dairy-bench','turns curd press screws'],[18,'cookfire','feeds barn stock'],[21,'inn']],
+   home:'inn',
    lines:{
     hello:[
-     'Morning milk is on the stand and the Ayrshires are sleek from clover! Ever help turn a twin-screw parish cheese press?',
-     'Grab the opposite oak bar with me anytime, or bring a second traveller and turn both iron screws dead level to press a full eighty-pound wheel.',
-     'Mind the red-banded Can #4 out by Highway 535. Felt heavy as granite when I swung it off the morning wagon.'
+     'Morning milk is on the stand and the Ayrshires are sleek from clover! Ever help turn a twin-screw parish curd press?',
+     'Grab the opposite oak bar with me anytime, or bring a second traveller and turn both iron screws dead level to press fresh rounds for the dark cellar.',
+     'You can smell Germaine’s stone cheese cellar clear out by the Highway 535 weigh-stand on a warm afternoon. Verner Siding builds cheese to stare at; St-Charles builds cheese you actually eat!'
     ],
     again:[
      'Windmill tank is brim-full of cold Shield well-water and the curd hoop is packed tight. Ready for a turn on the press?',
-     'Our three Ayrshire cows know the sound of Highway 535 sleigh bells before the dog does.'
+     'Watch that fellow snooping by the stone cellar vent grating. One whiff of a fourteen-week washed-rind wheel nearly knocked his hat off.'
     ],
     evening:[
-     'Nothing beats watching the cedar wind-wheel catch the last orange sun over the spruce line.'
+     'Nothing beats watching the cedar wind-wheel and copper cupola catch the last orange sun over the spruce line.'
     ],
     rain:[
-     'Cows love a soft July rain, and it washes the gravel dust straight off the milking-barn porch.'
+     'Cows love a soft July rain, and it washes the gravel dust straight off the stone yard.'
     ],
     winter:[
      'In winter I hitch the milk-sled before sunrise while frost snaps off the iron can handles.'
@@ -974,17 +985,17 @@ const stCharlesCreamery={
      'Can #4 out on the Highway 535 stand rattled odd when I hoisted it this morning. Take a close look under the chime ring.'
     ],
     about:[
-     'Céleste always keeps an extra cheddar bannock warm on the hob for whoever helps press the noon curd.',
+     'Céleste always keeps an extra cheese bannock warm on the hob for whoever helps press the noon curd.',
      'Ovide built our windmill brake lever out of an old logging-sleigh tongue and forged iron.'
     ]
    }}
  ],
  jobs:[
   {id:'st-charles-creamery.watered-milk',giver:'germaine',title:'The Watered Milk-Can',kind:'mystery',
-   offer:'Three mornings running, an 8-gallon can marked South Concession weighed full on our Highway 535 steelyard yet tested thin as creek water on my glass lactometer, spoiling two vats of prize cheddar. Inspect Can #4 on the roadside weigh-stand, ask Ovide at the tinsmith shop to check the solder seam, then ask Céleste inside the inn who bragged at Tuesday supper.',
+   offer:'Three mornings running, an 8-gallon can marked South Concession weighed full on our Highway 535 steelyard yet tested thin as creek water on my glass lactometer, spoiling two vats of cellar curd. Inspect Can #4 on the roadside weigh-stand, ask Ovide at the tinsmith shop to check the solder seam, then ask Céleste inside the inn who bragged at Tuesday supper.',
    ask:'Trace the watered milk-can',
    steps:[
-    {do:'find',at:'st-charles-creamery',x:-3.5,z:20.4,label:'Inspect Can #4 on the Highway 535 weigh-stand',
+    {do:'find',at:'st-charles-creamery',x:-3.5,z:15.2,label:'Inspect Can #4 on the Highway 535 weigh-stand',
      text:'Stuck to the rolled base of Can #4 sit flecks of red creek-clay and a notched willow stick. Tilting the tin produces a heavy metallic clunk inside the false floor.',
      log:'Found red creek-clay and a hollow rattle inside Can #4 on the roadside weigh-stand.'},
     {do:'ask',who:'st-charles-creamery.ovide',
@@ -1001,7 +1012,7 @@ const stCharlesCreamery={
         log:'Logged the rigged milk-can proof with Head Cheesemaker Germaine Lefebvre.'}
       ]},
       {say:'Oil the roadside steelyard and expose the rigged ring to the morning haulers',end:'can-exposed',then:[
-       {do:'mend',good:{oil:1},at:'st-charles-creamery',x:-3.5,z:20.4,label:'Oil the brass steelyard and hang the rigged ring on the hook',
+       {do:'mend',good:{oil:1},at:'st-charles-creamery',x:-3.5,z:15.2,label:'Oil the brass steelyard and hang the rigged ring on the hook',
         text:'You oil the brass pivot crisp and hang the copper false-bottom ring straight from the steelyard hook beneath Can #4. When the Hagar contractor rolls up Highway 535 and sees six grinning dairy haulers pointing at the scale, he whips his team north without stopping.',
         log:'Exposed the copper false-bottom ring on the Highway 535 steelyard.'}
       ]}
@@ -1015,7 +1026,7 @@ const stCharlesCreamery={
     {do:'bring',good:'bar',n:2,to:'st-charles-creamery.ovide',
      text:'Ovide rings both steel bars against his stake anvil and nods. “Clean malleable iron. Meet me under the cooling tank.”',
      log:'Delivered two steel bars to Ovide Desjardins.'},
-    {do:'mend',good:{wood:3,peg:2},at:'st-charles-creamery',x:10.6,z:13.2,label:'Fit the forged furling rod and oak brake collar on the windmill',
+    {do:'mend',good:{wood:3,peg:2},at:'st-charles-creamery',x:10.4,z:11.6,label:'Fit the forged furling rod and oak brake collar on the windmill',
      text:'You pin the fresh oak collar tight around the riser pipe and test the red-handled brake quadrant. The eight wooden blades feather smoothly out of the wind and lock dead still.',
      log:'Fitted the forged brake-iron and oak furling collar on the St-Charles cooling windmill.'}
    ],
@@ -1023,10 +1034,9 @@ const stCharlesCreamery={
  ]
 }
 
-const envOn=key=>(typeof process!=='undefined'&&process.env?.[key]==='1')||(typeof import.meta!=='undefined'&&import.meta.env?.['VITE_'+key]==='1')
-export const ST_CHARLES_CREAMERY_ON=envOn('KW_ST_CHARLES_CREAMERY')
+export const ST_CHARLES_CREAMERY_ON=true
 export default [
  daoustRidgeWaystation,
  noelvilleFairground,
- ...(ST_CHARLES_CREAMERY_ON?[stCharlesCreamery]:[])
+ stCharlesCreamery
 ]
