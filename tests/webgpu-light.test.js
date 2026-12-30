@@ -269,6 +269,13 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
   eye.z+=100
   draw()
   assert.deepEqual(calls.splice(0),['reset',walls,slice,'end'])
+  for(let i=1;i<width;i++)draw()
+  assert.equal(calls.splice(0).length,2*(width-1))
+  draw()
+  assert.deepEqual(calls,[])
+  g.shore.version=width
+  draw()
+  assert.deepEqual(calls.splice(0),[slice,'end'])
   probes.dispose()
  }
 })
