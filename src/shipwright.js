@@ -215,7 +215,7 @@ function planking(b,s,k){
  moulding(b,gilt,trim,across(counter+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
  if(glass?.table){
   for(const e of sides){
-   for(const h of [floorY+.18,sheer(1)-.12]){
+   for(const h of [floorY+.18,counter-.12]){
     const wave=Array.from({length:41},(_,i)=>{
      const x=i/40*W*.81+W*.13,y=h+.073*sin(i*pi/5)
      return [e*x,y,back(y)+.077]
@@ -342,7 +342,8 @@ function bow(b,s,k){
  moulding(b,'oak',dark,stem,X,[[-.1,-.2],[.1,-.2],[.1,.1],[.05,.17],[-.05,.17],[-.1,.1]],{up:[0,0,-1]})
  if(s.figurehead==='eagle'||s.raidFit==='dread'){
   const scale=s.raidFit==='dread'?3.52:f*.96
-  const y=sheer(-1)-.21*scale
+  const spar=H+.5+2.22*(.3*half+.59*scale)/(.77*half)
+  const y=min(sheer(-1)-.21*scale,spar-1.19*scale-.19)
   b.beam('oak',dark,[0,y-.55*scale,-half+.15],[0,y,-half-.61*scale],.188*scale,.273*scale)
   b.round('brass',brass,0,y-.063*scale,-half-.59*scale,.281*scale,.112*scale,.329*scale,14)
   b.put('eagle',0,y+.048*scale,-half-.59*scale,pi,scale)
@@ -931,7 +932,7 @@ function raider(b,s,k,deck,lights){
   b.tube('brass',bronze,[p(0),p(.48),p(1)],t=>.33-.259*t,10)
   b.beam('brass',bronze,[0,.689,-half-2.824],[0,-.15,-half-2.115],.129)
  }
- if(role==='mortar'||role==='fire'){
+ if(deck.hold&&(role==='mortar'||role==='fire')){
   const {w,d,z,y}=deck.hold
   const bed=b.at(0,y+.61,z)
   for(const e of sides){
@@ -964,7 +965,7 @@ function raider(b,s,k,deck,lights){
    }
    for(const v of [-1.56,0,1.56]){
     bed.put('keg',0,.927,v,0,.941)
-    for(const e of sides)bed.put('hay',e*.781,.94,v,pi/2,.84)
+    for(const e of sides)bed.put('hay',e*.663,.925,v,pi/2,.84)
     bed.put('embers',.24,.929,v+.461,.28,.56)
     lights.push(['halo',.24,y+1.67,z+v+.461,2.4])
    }
@@ -972,7 +973,7 @@ function raider(b,s,k,deck,lights){
  }
  if(role==='boarders'||role==='pack'||role==='cutter'){
   for(const e of sides){
-   const z=half*(role==='boarders'?-.67:-.52),t=z/half,x=e*(width(t)+.056)
+   const z=half*(role==='boarders'?-.67:role==='pack'?-.813:-.52),t=z/half,x=e*(width(t)+.056)
    const y=sheer(t)+wall(t)
    if(role==='boarders'){
     const rail=b.at(x,y,z,e*pi/2)
@@ -1053,8 +1054,8 @@ function raider(b,s,k,deck,lights){
 
 // Goshawk carries the jolly boat right over the keel, on two fitted chocks.
 // An oar, a patch of canvas and its needle case lie across the thwarts.
-function jollyBoat(b,k,deck){
- const boat=b.at(0,deck.deck(0,-4.74/k.half),-4.74)
+function jollyBoat(b,k,deck,x,z){
+ const boat=b.at(x,deck.deck(x,z/k.half),z)
  const outline=(e,t,r)=>{
   const u=Math.sin(Math.PI*t)**.67
   return [e*(.025+.65*u)*(.5+r*.5),.215+.56*r+.206*(1-u),4.62*(t-.5)]
@@ -1158,10 +1159,34 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  b.put('bell',bxx,by+.93,bz,0,.95)
  // Windlass abaft the bow gun, clear of the foremast.
  if(s.hull==='frigate'){
-  jollyBoat(b,k,deck)
+  jollyBoat(b,k,deck,0,-4.74)
   quarterGear(b,k)
   b.put('barrel',1.39,y(1.39,-1.31),-1.31,.1,.94)
   b.put('mug',1.45,y(1.39,-1.31)+.82,-1.3,.8,1.1)
+ }
+ if(s.hull==='dreadnought'){
+  // A pair of cutters on one set of skids. Leave both gangways and
+  // the space between the boats and the battery open to the watch.
+  for(const v of [5.37,7.03])b.box('oak',dark,0,y(0,v),v,3.57,.145,.187)
+  for(const e of sides){
+   jollyBoat(b,k,deck,e*.89,6.2)
+   const u=e*1.661
+   b.box('oak',oiled,u,y(u,6.2),6.2,.137,1.18,.149)
+   b.box('brass',brass,u,y(u,6.2)+1.16,6.2,.148,.084,.157)
+   if(e>0)b.cord([[u,y(u,6.2)+1.097,6.2],[0,y(0,6.2)+1.201,6.2],[-u,y(u,6.2)+1.096,6.2]],.028,cream,6)
+  }
+  b.put('capstan',0,y(0,-10.8),-10.8,.24,1.232)
+  for(const v of [-3.43,11.75]){
+   const rack=b.at(0,y(0,v),v)
+   for(const e of sides){
+    rack.box('oak',dark,0,0,e*.44,2.531,.356,.094)
+    rack.box('brass',brass,e*1.22,0,0,.084,.368,.964)
+   }
+   for(let j=-1;j<=1;j++){
+    rack.put('barrel',j*.789,0,0,.11*j,1.012)
+    rack.cord([[j*.789,.242,-.447],[j*.789,.91,-.27],[j*.789,.91,.27],[j*.789,.242,.447]],.023,cream,6)
+   }
+  }
  }
  const cz=windlass(s.hull),cw=min(1,width(-.54)*.8)
  if(cz)b.put('windlass',0,y(0,cz),cz,pi,cw)
