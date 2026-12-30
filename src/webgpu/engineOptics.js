@@ -1,10 +1,10 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
- pow,smoothstep,exp,log,sqrt,textureSize,textureLoad,ivec2} from 'three/tsl'
+ pow,smoothstep,exp,log,sqrt,ivec2,textureSize,textureLoad} from 'three/tsl'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
 import {trackMotion,retrace} from './imageMotion.js'
-import {dither as grain} from './lightField.js'
+import {dither as grain,worldBias} from './lightField.js'
 import {sharedLight} from './light.js'
 import {frameGraph} from './graph.js'
 
@@ -76,7 +76,7 @@ function eye(q,z,u){
  const inv=z.lessThan(0).select(u.handInverse,u.inverse)
  return vec3(q.mul(2).sub(1).mul(inv,vec2(1,-1)),-1).mul(abs(z))
 }
-function combine(image,lin,shade,z,raw,u,air,quality){
+function combine(image,lin,shade,z,raw,u,air,quality,motion,meter){
  const seen=sample(image),c=seen.rgb.toVar(),px=pixel(lin)
  if(shade)If(z.lessThan(110).and(raw.lessThan(1)),()=>{
   const grid=st.div(px).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(px)
@@ -90,17 +90,32 @@ function combine(image,lin,shade,z,raw,u,air,quality){
   c.mulAssign(mix(many,vec3(1),smoothstep(.5,2.6,l).mul(.55)))
  })
  if(air)atmosphere(c,eye(st,z,u),z,raw,lin,air,u,quality)
- return vec4(max(c,0),seen.a)
+ if(!motion)return vec4(max(c,0),seen.a)
+ // Convert once per world pixel. At Quality, doing this in the resolve
+ // would repeat the square root and colour transform about twenty times.
+ const mask=seen.a.lessThanEqual(.3).select(-1,sample(motion).z)
+ return vec4(pack(max(c,0).mul(exposure(meter))),mask)
 }
 
+// Measure neighbourhoods in a bounded, perceptual YCoCg. Use the
+// same exposure for both frames, even across a change of the meter.
+const exposure=meter=>max(.75,sample(meter,vec2(.5)).r)
 function pack(colour){
- const c=colour.div(peak(colour).add(1))
+ const c=sqrt(max(colour,0).div(peak(colour).add(1)))
  return vec3(dot(c,vec3(.25,.5,.25)),c.r.sub(c.b).mul(.5),dot(c,vec3(-.25,.5,-.25)))
 }
 function unpack(y){
- const c=clamp(vec3(y.x.add(y.y).sub(y.z),y.x.add(y.z),y.x.sub(y.y).sub(y.z)),0,.998)
+ const c=clamp(vec3(y.x.add(y.y).sub(y.z),y.x.add(y.z),y.x.sub(y.y).sub(y.z)),0,.999).pow2()
  return c.div(peak(c).oneMinus())
 }
+
+// Transparency and cutouts can change independently of the surface
+// that supplied their depth. Carry coverage beside the motion vector.
+const reaction=Fn(({material:m})=>{
+ if(m.defines?.KW_LEAF||m.alphaTest>0)return float(.32)
+ if(m.transparent)return m.blending===T.AdditiveBlending?float(1):output.a.clamp(.12,.82)
+ return float(0)
+})
 
 // Five-tap Catmull-Rom keeps detail in motion without a full 4 by 4 filter.
 function before(t,q){
@@ -108,54 +123,74 @@ function before(t,q){
  const w0=f.mul(f.mul(f.mul(-.5).add(1)).sub(.5)),w1=f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1)
  const w2=f.mul(f.mul(f.mul(-1.5).add(2)).add(.5)),w3=f.mul(f).mul(f.mul(.5).sub(.5))
  const w=w1.add(w2),mid=c.add(w2.div(w)).div(screenSize),a=c.sub(1).div(screenSize),b=c.add(2).div(screenSize)
- const tap=(uv,k)=>vec4(sample(t,uv).rgb,1).mul(k)
- const s=tap(vec2(mid.x,a.y),w.x.mul(w0.y)).add(tap(vec2(a.x,mid.y),w0.x.mul(w.y))).add(tap(mid,w.x.mul(w.y)))
+ const centre=sample(t,mid).toVar(),tap=(uv,k)=>vec4(sample(t,uv).rgb,1).mul(k)
+ const s=tap(vec2(mid.x,a.y),w.x.mul(w0.y)).add(tap(vec2(a.x,mid.y),w0.x.mul(w.y))).add(vec4(centre.rgb,1).mul(w.x,w.y))
   .add(tap(vec2(b.x,mid.y),w3.x.mul(w.y))).add(tap(vec2(mid.x,b.y),w.x.mul(w3.y)))
- return max(s.rgb.div(s.a),0)
+ return {colour:max(s.rgb.div(s.a),0),detail:max(0,centre.a.negate())}
 }
 
-function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ){
- const melted=float(0).toVar(),crisp=float(1).toVar(),loose=float(0).toVar()
- const texel=pixel(image),at=st.div(texel).add(u.jitter),base=floor(at)
+function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter){
+ const gain=exposure(meter).toVar()
+ const size=vec2(textureSize(image)).toVar(),texel=size.reciprocal()
+ const at=st.mul(size).add(u.jitter).toVar(),base=floor(at).toVar()
  const mean=vec3(0).toVar(),square=vec3(0).toVar(),lo=vec3(9).toVar(),hi=vec3(-9).toVar()
- const sum=vec3(0).toVar(),wash=vec3(0).toVar(),votes=float(0).toVar(),wide=float(0).toVar()
- const best=float(0).toVar(),near=float(1).toVar(),pick=st.toVar(),lake=float(0).toVar()
+ const sum=vec3(0).toVar(),votes=float(0).toVar(),wide=float(0).toVar(),wash=vec3(0).toVar()
+ const best=float(0).toVar(),near=float(1).toVar(),pick=st.toVar(),lake=float(0).toVar(),cover=float(0).toVar()
+ const melted=float(0).toVar(),crisp=float(1).toVar(),loose=float(0).toVar()
  Loop(9,({i})=>{
-  const q=base.add(vec2(i.mod(3),i.div(3))).sub(.5),uv=q.mul(texel)
-  const raw=sample(image,uv),c=pack(raw.rgb),z=sample(depth,uv).r
-  lake.addAssign(raw.a.lessThanEqual(.3).select(1,0))
-  If(z.lessThan(near),()=>{near.assign(z);pick.assign(uv)})
-  const d=q.sub(at),w=exp(dot(d,d).mul(-2.4)),s=exp(dot(d,d).mul(-.95))
+  const q=base.add(vec2(i.mod(3),i.div(3))).sub(.5),index=ivec2(clamp(q,0,size.sub(1)))
+  const raw=image.load(index),c=raw.rgb,z=depth.load(index).r
+  lake.addAssign(min(raw.a,0).negate())
+  If(z.lessThan(near),()=>{near.assign(z);pick.assign(q.mul(texel))})
+  // A narrow reconstruction with one negative lobe, and a positive
+  // footprint for moving highlights and out-of-focus samples.
+  const d=q.sub(at),r=dot(d,d),k=r.mul(-1/3).add(1).max(0)
+  const w=k.pow3().mul(r.oneMinus()),s=k.pow2()
   sum.addAssign(c.mul(w));votes.addAssign(w);best.assign(max(best,w))
-  wash.addAssign(c.mul(s));wide.addAssign(s)
+  wash.addAssign(c.mul(s));wide.addAssign(s);cover.assign(max(cover,raw.a.mul(k)))
   If(u.lens.w.greaterThan(0),()=>{
    const blur=z.lessThan(HAND).select(0,smoothstep(u.lens.x,u.lens.y,viewZ(z)))
-   melted.addAssign(blur.mul(w));crisp.assign(min(crisp,blur));loose.assign(max(loose,blur))
+   melted.addAssign(blur.mul(s));crisp.assign(min(crisp,blur));loose.assign(max(loose,blur))
   })
   mean.addAssign(c);square.addAssign(c.mul(c));lo.assign(min(lo,c));hi.assign(max(hi,c))
  })
  mean.divAssign(9);wash.divAssign(wide)
- const now=sum.div(votes),dev=sqrt(max(vec3(0),square.div(9).sub(mean.mul(mean))))
- const {uv,strider,trodden,uncovered}=retrace(u,near,pick,lake,motion,walked,lastDepth,viewZ,HAND)
- const speed=length(uv.sub(st).mul(screenSize))
- const room=near.lessThan(HAND).select(.9,trodden.and(strider.not()).select(.8,mix(1.5,.95,smoothstep(.2,8,speed))))
- const lower=max(lo,mean.sub(dev.mul(room))),upper=min(hi,mean.add(dev.mul(room)))
- const mid=lower.add(upper).mul(.5),off=uncovered.select(mean,pack(before(history,uv))).sub(mid)
- const over=peak(abs(off.div(upper.sub(lower).mul(.5).add(.0001)))),old=mid.add(off.div(max(1,over)))
- const weight=mix(.055,.13,smoothstep(0,14,speed)).mul(mix(.45,1.3,best))
- const blend=clamp(max(weight,trodden.select(strider.select(.12,.16),0)).add(smoothstep(1,4,over).mul(.12)),.03,1)
- // The velocity of the mesh follows the swell. A breaking cap tears
- // across it much faster, so old bubbles trail down the face if held.
- const small=smoothstep(1.04,1.45,texel.x.mul(screenSize.x)),water=near.lessThan(HAND).select(0,smoothstep(.5,.9,lake.div(9)))
- const close=water.mul(smoothstep(11,23,viewZ(near)).oneMinus())
- const fresh=mix(now,wash,water.mul(small,.85)),k=max(mix(blend,max(blend,.55),water.mul(small)),close.mul(.84))
- const a=k.div(fresh.x.add(1)),b=k.oneMinus().div(old.x.add(1))
- const result=fresh.mul(a).add(old.mul(b)).div(a.add(b))
- const edge=near.lessThan(HAND).select(0,small.mul(.85).mul(max(smoothstep(1.15,2.6,over),trodden.select(.8,0))))
+ const now=clamp(sum.div(max(votes,.01)),lo,hi),dev=sqrt(max(vec3(0),square.div(9).sub(mean.mul(mean))))
+ const {uv,strider,trodden,uncovered}=retrace(u,near,pick,lake,motion,walked,lastDepth,viewZ,HAND,texel)
+ const speed=length(uv.sub(st).mul(screenSize)),travel=smoothstep(.25,7,speed)
  const lost=u.fresh.greaterThan(.5).or(max(abs(uv.x.sub(.5)),abs(uv.y.sub(.5))).greaterThan(.5))
- const soft=melted.div(votes),alpha=float(0).toVar()
- If(u.lens.w.greaterThan(0),()=>{alpha.assign(lost.select(soft,mix(clamp(sample(history,uv).a,crisp,loose),soft,k)))})
- return vec4(unpack(lost.select(now,mix(result,wash,edge))),alpha)
+ const {colour,detail}=before(history,uv),past=pack(colour.mul(gain)).toVar()
+ const water=near.lessThan(HAND).select(0,smoothstep(2,7,lake))
+ // The swell carries its own velocity. Give it time to settle and
+ // use the change in brightness below to release a breaking crest.
+ const mask=max(water.mul(.52),cover)
+ const changed=smoothstep(.035,.16,abs(past.x.sub(mean.x)).sub(dev.x.mul(1.9)))
+ const reactive=max(changed,mask.mul(mix(.36,1,travel)))
+ // A fine spar may miss the pixel on half the jitter phases. Keep its
+ // full local range while it stays still. Release it on a depth change.
+ const thin=smoothstep(.045,.23,hi.x.sub(lo.x)).mul(reactive.oneMinus())
+ const bound=mix(1.6,1,max(travel,reactive)).add(thin.mul(1.25))
+ const lower=max(lo,mean.sub(dev.mul(bound))),upper=min(hi,mean.add(dev.mul(bound)))
+ const mid=lower.add(upper).mul(.5),off=past.sub(mid)
+ const over=peak(abs(off.div(upper.sub(lower).mul(.5).add(.0001)))),old=mid.add(off.div(max(1,over)))
+ // A jittered sample close to the output centre carries more detail
+ // than one falling halfway between pixels, especially at reduced scale.
+ const weight=mix(.16,.32,travel).mul(mix(.09,1,best.pow3()))
+ const blend=max(weight,trodden.select(strider.select(.16,.27),0))
+ const k=max(blend,max(reactive.mul(.8),smoothstep(1.2,4,over).mul(.36)))
+ const fresh=mix(now,wash,water.mul(.4))
+ const reset=lost.or(uncovered.and(speed.greaterThan(.5).or(trodden)))
+ // A thread can vanish from all nine taps for a jitter phase. Mark
+ // contrast in spare negative alpha for at most two missed frames.
+ // Motion or a change of lens gives the pixel back immediately.
+ const steady=reset.or(trodden).or(near.lessThan(HAND)).or(u.lens.w.greaterThan(0)).select(0,
+  smoothstep(.04,.6,speed).oneMinus().mul(max(water,cover).oneMinus()))
+ const keep=detail.mul(steady).toVar()
+ const hold=keep.mul(.72,smoothstep(.01,.065,hi.x.sub(lo.x)).oneMinus())
+ const result=reset.select(mix(fresh,wash,.42),mix(mix(old,fresh,k),past,hold))
+ const soft=melted.div(wide),alpha=max(thin.mul(steady),keep.sub(.5)).negate().toVar()
+ If(u.lens.w.greaterThan(0),()=>{alpha.assign(reset.select(soft,mix(clamp(sample(history,uv).a,crisp,loose),soft,k)))})
+ return vec4(unpack(result).div(gain),alpha)
 }
 
 // A sharp thing in front of a face never bleeds into the soft discs behind it.
@@ -237,7 +272,7 @@ function shower(u){
  })()
 }
 
-function grade(t,bloom,meter,levels,u,low,portrait){
+function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  const px=pixel(t),tap=(x,y)=>sample(t,st.add(vec2(x,y).mul(px))).rgb
  const c=tap(0,0).toVar(),n=tap(0,-1),s=tap(0,1),r=tap(1,0),l=tap(-1,0)
  if(low){
@@ -246,7 +281,7 @@ function grade(t,bloom,meter,levels,u,low,portrait){
  }else{
   const [centre,a,b,d,e]=[c,n,s,r,l].map(x=>x.div(x.add(1)))
   const lo=min(centre,min(min(a,b),min(d,e))),hi=max(centre,max(max(a,b),max(d,e)))
-  const w=sqrt(clamp(min(lo,hi.oneMinus()).div(max(hi,.0001)),0,1)).mul(-.155)
+  const w=sqrt(clamp(min(lo,hi.oneMinus()).div(max(hi,.0001)),0,1)).mul(worldBias.mul(.043).sub(.155))
   const sharp=clamp(centre.add(a.add(b).add(d).add(e).mul(w)).div(w.mul(4).add(1)),0,.997)
   c.assign(sharp.div(sharp.oneMinus()))
   If(u.lens.w.greaterThan(0),()=>{c.assign(mix(c,sample(portrait).rgb,smoothstep(0,.85,sample(t).a).mul(u.lens.w)))})
@@ -257,8 +292,18 @@ function grade(t,bloom,meter,levels,u,low,portrait){
   const bent=sample(t,st.sub(q.mul(.013))).rgb.add(q.y.max(0).pow2().mul(.18))
   c.assign(mix(c,bent,bead))
  })
- const halo=sample(bloom).rgb.div(levels)
- c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)))
+ if(low){
+  // Put the fog and water on the filtered colour. There is no need to
+  // store an intermediate picture or a pyramid of its highlights.
+  if(depth){
+   const raw=sample(depth).r,z=viewZ(raw)
+   atmosphere(c,eye(st,z,u),z,raw,null,null,u,'low')
+  }
+  c.assign(max(c,0).mul(1.03))
+ }else{
+  const halo=sample(bloom).rgb.div(levels)
+  c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)))
+ }
  // Keep a flame and the bright wood around it warm. Only the dim end
  // of the curve gets the blue shift and the extra stop of adaptation.
  const warm=smoothstep(.05,.23,c.r.sub(c.b))
@@ -281,15 +326,15 @@ function grade(t,bloom,meter,levels,u,low,portrait){
 }
 
 export function engineOptics(gpu,camera,weather={},quality='balanced'){
- const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?3:6
+ const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  const u={outside:uniform(1),spray:uniform(new T.Vector3()),bead:varyingProperty('vec3'),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
- for(const k of ['clip','inverse','handClip','handInverse','jitter'])u[k]=uniform(new T.Vector2())
+ for(const k of ['clip','inverse','handClip','handInverse','jitter','oldJitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
  const shadows=air&&!low?sharedLight(renderer).shadows:null
- const buffers=mrt({output,velocity}).setClearColor('velocity',0,0)
+ const buffers=mrt({output,velocity:vec4(velocity,reaction(),1)}).setClearColor('velocity',0,0)
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
  const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
  const gone=new T.Vector3(),went=new T.Vector3()
@@ -317,10 +362,12 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   }
   renderer.setRenderTarget(write('output'))
   renderer.setMRT(low?null:buffers)
-  if(renderer.late){renderer.late.world=write('output');renderer.late.buffers=renderer.getMRT()}
   try{
-   renderer.clear()
-   draw(frame.scene,camera,false)
+   // Low has only one world pass. Clear as it opens so the GPU can
+   // keep the colour and depth on the tile until that pass ends.
+   if(low)renderer.autoClear=true
+   else renderer.clear()
+   try{draw(frame.scene,camera,false)}finally{if(low)renderer.autoClear=false}
    if(frame.hold)draw(frame.hold.scene,frame.hold.camera,true)
   }finally{renderer.setMRT(null);renderer.setRenderTarget(null)}
  }})
@@ -349,27 +396,26 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    }else quad.render(renderer)
   }})
  }
- const picture=low?'mixed':'picture'
- // At half size the centre lands between four texels. Rounding can
- // advance by one row then three, leaving stripes in contact shade.
- // Take the first texel of each pair, even at an odd-sized edge.
- pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(textureLoad(r('depth'),ivec2(screenCoordinate.xy).mul(2)).r)))
+ const picture=low?'output':'picture'
  if(!low){
+  // At half size the centre lands between four texels. Rounding can
+  // advance by one row then three, leaving stripes in contact shade.
+  // Take the first texel of each pair, even at an odd-sized edge.
+  pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(textureLoad(r('depth'),ivec2(screenCoordinate.xy).mul(2)).r)))
   pass('contact',['linear'],'shade',.6,r=>contact(r('linear'),u,quality==='high'))
   pass('soften',['linear','shade'],'soft',.15,r=>soften(r('linear'),r('shade')))
- }
- if(air){
-  pass('shafts',['linear'],'beams',.4,r=>shafts(r('linear'),u,shadows,quality==='high'))
-  pass('calm',['linear','beams'],'air',.1,r=>calm(r('linear'),r('beams')))
- }
- pass('combine',['output','linear','depth',...low?[]:['soft'],...air?['air']:[]],'mixed',.3,r=>{
-  const raw=sample(r('depth')).r
-  return combine(r('output'),r('linear'),!low&&r('soft'),viewZ(raw),raw,u,air&&r('air'),quality)
- })
- if(!low){
+  if(air){
+   pass('shafts',['linear'],'beams',.4,r=>shafts(r('linear'),u,shadows,quality==='high'))
+   pass('calm',['linear','beams'],'air',.1,r=>calm(r('linear'),r('beams')))
+  }
+  const meterWas={name:'meter',before:true}
+  pass('combine',['output','linear','depth','soft','velocity',meterWas,...air?['air']:[]],'mixed',.3,r=>{
+   const raw=sample(r('depth')).r
+   return combine(r('output'),r('linear'),r('soft'),viewZ(raw),raw,u,air&&r('air'),quality,r('velocity'),r('meter',{before:true}))
+  })
   graph.target('picture',{history:true})
-  pass('resolve',['mixed','depth','velocity','walked',{name:'picture',before:true},{name:'depth',before:true}],'picture',.8,r=>
-   resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u,r('walked'),r('depth',{before:true}),viewZ))
+  pass('resolve',['mixed','depth','velocity','walked',meterWas,{name:'picture',before:true},{name:'depth',before:true}],'picture',.8,r=>
+   resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u,r('walked'),r('depth',{before:true}),viewZ,r('meter',{before:true})))
   graph.target('portrait',{scale:.5})
   pass('melt',['picture','linear'],'portrait',.4,r=>melt(r('picture'),r('linear'),u.lens),()=>u.lens.value.w>0)
  }
@@ -380,7 +426,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   pass(name,[source],name,.08,r=>shrink(r(source),!i))
   from=name
  }
- const meter='glow'+Math.min(4,levels-1)
+ const meter=low?picture:'glow4'
  for(let i=levels-2;i>=0;i--){
   const name='bloom'+i,source=from,glow='glow'+i
   graph.target(name,{scale:2**(-1-i)})
@@ -389,23 +435,25 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  }
  graph.target('meter',{width:1,height:1,format:'r32float',history:true})
  pass('exposure',[meter,{name:'meter',before:true}],'meter',.05,r=>expose(r(meter),r('meter',{before:true}),u))
- pass('grade',[picture,from,'meter',...low?[]:['portrait']],null,.45,r=>grade(r(picture),r(from),r('meter'),levels,u,low,!low&&r('portrait')))
+ if(low)pass('grade',[picture,'meter','depth'],null,.45,r=>grade(r(picture),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ))
+ else pass('grade',[picture,from,'meter','portrait'],null,.45,r=>grade(r(picture),r(from),r('meter'),levels,u,false,r('portrait')))
  function develop(scene,scale=1,dt=.016,hold=null){
   renderer.getDrawingBufferSize(size)
   const x=Math.max(1,Math.round(size.x*scale)),y=Math.max(1,Math.round(size.y*scale))
+  worldBias.value=low?0:Math.max(-1,Math.log2(scale))
   const resize=x!==w||y!==h
   graph.resize(size.x,size.y)
   if(resize){
    w=x;h=y
    graph.target('output',{width:w,height:h,history:true})
    graph.target('depth',{width:w,height:h,depth:true,history:true})
-   const half={width:Math.ceil(w/2),height:Math.ceil(h/2)}
-   graph.target('linear',{...half,format:'r32float'})
-   if(air)for(const name of ['beams','air'])graph.target(name,{width:Math.ceil(w/4),height:Math.ceil(h/4)})
-   graph.target('mixed',{width:w,height:h})
    if(!low){
+    const half={width:Math.ceil(w/2),height:Math.ceil(h/2)}
+    graph.target('linear',{...half,format:'r32float'})
+    if(air)for(const name of ['beams','air'])graph.target(name,{width:Math.ceil(w/4),height:Math.ceil(h/4)})
+    graph.target('mixed',{width:w,height:h})
     graph.target('walked',{width:Math.ceil(w/4),height:Math.ceil(h/4),nearest:true})
-    graph.target('velocity',{width:w,height:h,format:'rg16float',nearest:true})
+    graph.target('velocity',{width:w,height:h,format:'rgba16float',nearest:true})
     for(const name of ['shade','soft'])graph.target(name,{...half,format:'r8unorm'})
    }
   }
@@ -440,7 +488,8 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   previous.copy(camera.position)
   u.under.value=under;u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
   u.owl.value=weather.owl?.value??0;u.dt.value=Math.min(.1,dt);u.frame.value=turn
-  turn=(turn+1)%(scale<.75?24:12)
+  u.oldJitter.value.set(u.jitter.value.x/w,u.jitter.value.y/h)
+  turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))
   u.jitter.value.set(low?0:.5-halton(turn+1,2),low?0:halton(turn+1,3)-.5)
   air?.(camera)
   try{graph.run({scene,hold})}finally{

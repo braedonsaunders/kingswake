@@ -23,7 +23,7 @@ export function loadOptions(raw=localStorage.kwOptions,chip=graphics()){
  const quality=String(settings.quality||'').toLowerCase()
  pending=!['medium','performance','high','balanced','low'].includes(quality)
  settings.quality=quality==='medium'?'balanced':quality==='performance'?'low':['high','balanced','low'].includes(quality)?quality:suits(chip)
- if(settings.resolution!=null)settings.resolution=['auto','full','75','50'].includes(String(settings.resolution))?String(settings.resolution):'auto'
+ if(settings.resolution!=null)settings.resolution=['auto','full','quality','balanced','performance','75','50'].includes(String(settings.resolution))?String(settings.resolution):'auto'
  return settings
 }
 export function saveOptions(settings,chosen=false){

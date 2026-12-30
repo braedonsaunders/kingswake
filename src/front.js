@@ -58,7 +58,11 @@ function showLoading(){
 }
 function bootMain(){
  clearTimeout(idleTimer)
- return booting??=import('./main.js')
+ if(!booting){
+  booting=import('./main.js')
+  import('./loading.js').then(m=>m.ahead()).catch(()=>{})
+ }
+ return booting
 }
 // A controller connected or pressed on the title screen shouldn't wait for idle preload.
 const onPadWake=()=>{if(!hooks)bootMain()}

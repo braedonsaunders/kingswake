@@ -75,7 +75,7 @@ fn express(v:Vertex,part:vec4f,live:vec3f,grin:vec3f,eye:vec4f,look:vec3f)->vec3
   let q=p-vec3f(side*eye.x,eye.yz);
   if(part.w==8.){
    // The front teeth clear the lip on open vowels only.
-   p.y+=.004*(1.-smoothstep(.16,.48,live.y));
+   p.y+=.0035*(1.-smoothstep(.08,.34,live.y));
   }else if(part.w==1.){
    // Turn the eyeball about its centre. A small convergence brings
    // both irises onto the person being addressed.

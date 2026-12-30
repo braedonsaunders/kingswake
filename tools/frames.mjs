@@ -2,6 +2,7 @@
 // Usage:
 //   node tools/frames.mjs
 //   CPU=1 QUALITY=high SECS=60 TRIPS=deep-forest,horse-road,fly-low OUT_JSON=output/pace.json node tools/frames.mjs
+// FAIL_ON_PIPELINE=1 fails the run if any trip requests a new pipeline during play.
 // JSON slowestCallbacks ranks the ten longest callbacks independently of pacing.
 // JSON slowFrames pairs each interval over 25 ms with the work at its start.
 //   TRIPS=village,own-town SECS=20 CPU=4 QUALITY=balanced OUT_JSON=output/base.json SNAP_DIR=output/snaps node tools/frames.mjs
@@ -189,8 +190,11 @@ async function hookApp(page){
      if(!rec.on)return create.apply(this,args)
      const start=performance.now(),o=args[0]
      try{return create.apply(this,args)}finally{
-      web.labels.push(o.material?.kw?.key||o.material?.name||o.object?.name||o.name||key)
-      web.fCompiles++;web.fCompileMs+=performance.now()-start
+      const label=o.material?.kw?.key||o.material?.name||o.object?.name||o.name||key,ms=performance.now()-start
+      web.labels.push(label)
+      web.fCompiles++;web.fCompileMs+=ms
+      // Async loads can also submit between animation callbacks.
+      rec.pipelines.push(label);rec.compileMs+=ms
      }
     }
    }
@@ -230,6 +234,7 @@ async function startRec(page){
   rec.readGPU()
   rec.gpuMs=[]
   rec.frames=[];rec.partTotals={};rec.partMax={};rec.partCounts={};rec.lastStart=0
+  rec.pipelines=[];rec.compileMs=0
   rec.startPrograms=r?._pipelines?.caches.size||0
   if(rec.web)Object.assign(rec.web,{fCompiles:0,fCompileMs:0,labels:[],builds:[]})
   rec.startTime=performance.now()
@@ -284,8 +289,7 @@ async function stopRec(page){
    partTotals:rec.partTotals,
    partMax:rec.partMax,
    memInfo:{...(r?.info?.memory||{})},
-   compiles:rec.frames.reduce((n,f)=>n+f.sh,0),
-   compileMs:+(rec.frames.reduce((n,f)=>n+f.shMs,0)).toFixed(2),
+   pipelines:rec.pipelines,compileMs:+rec.compileMs.toFixed(2),
    programsStart:rec.startPrograms,
    programsEnd:r?._pipelines?.caches.size||0,
    topScene,
@@ -639,7 +643,7 @@ async function runTrip(id){
    allocMBs:+(allocB/1048576/elapsed).toFixed(2),
    gcMBs:+(gcB/1048576/elapsed).toFixed(2),
    gcCount:gcN,heapEndMB,
-   shaderCompiles:data.compiles,compileMs:data.compileMs,
+   shaderCompiles:data.pipelines.length,pipelineNames:data.pipelines,compileMs:data.compileMs,
    programs:`${data.programsStart}->${data.programsEnd}`,
    scaleStart:frames[0]?.scale||1,scaleEnd:frames.at(-1)?.scale||1,
    parts:parts.slice(0,12),
@@ -658,6 +662,10 @@ console.log(`frames.mjs  size=${W}x${H}  quality=${QUALITY}  cpu=${CPU}x  secs=$
 for(const id of WANT){
  const r=await runTrip(id)
  results.push(r)
+ if(process.env.FAIL_ON_PIPELINE==='1'&&r.shaderCompiles){
+  console.error(`[${id}] New pipelines during play: ${r.pipelineNames.join(', ')}`)
+  process.exitCode=1
+ }
  if(OUT_JSON){
   mkdirSync(resolve(OUT_JSON,'..'),{recursive:true})
   writeFileSync(OUT_JSON,JSON.stringify(results,null,2))
