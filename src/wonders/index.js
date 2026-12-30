@@ -4,6 +4,7 @@ import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
+import {evaporator,skein} from './year.js'
 import {reels,churn,candles} from './shorework.js'
 import {boiler,cedarPipe} from './steam.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
@@ -96,6 +97,9 @@ registerProp('lifting-bar',(kit,pr)=>{
   arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
  }
 })
+// These live with the dated props, out of the year-round skyline.
+registerProp('maple-evaporator',evaporator)
+registerProp('goose-skein',skein)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
