@@ -128,7 +128,7 @@ export function granite(damage){
   const grad=r1.mul(relief.dFdx()).add(r2.mul(relief.dFdy())).mul(det.sign())
   const b=normal.sub(grad.div(det.abs().max(grad.length().mul(3.8)).max(.0000001))).normalize()
   slope.assign(b.add(soilN.mul(1.1)).normalize())
-  roughness.assign(mix(soilR.mul(1.15).clamp(.3,1),.29,damp))
+  roughness.assign(mix(soilR.mul(1.15).clamp(.3,1),mix(.29,.18,film),damp))
   return soilC.mul(damp.mul(.5).oneMinus())
  }
  return {key:'granite',colour,bump:()=>slope,rough:()=>roughness}

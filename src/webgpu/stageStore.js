@@ -42,7 +42,7 @@ function table(array,stride){
    else runs.push({start:i,end:i+n})
   },
   flush(write){
-   for(const {start,end} of runs)write(array,start*stride,(end-start)*stride)
+   for(const {start,end} of runs)write(this.array,start*stride,(end-start)*stride)
    runs.length=0
   }
  }
@@ -82,12 +82,23 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
   texel:table(new Uint32Array(vertices),1),
   batch:table(new Uint32Array(vertices),1)
  }
- const elements=table(new Uint32Array(live?0:indices),1),poses=table(new Float32Array(instances*16),16)
+ // The GPU needs stable offsets across all draws. Our upload rows can
+ // grow with the number of instances actually seen on this voyage.
+ let rows=live?Math.min(16384,instances):instances
+ const elements=table(new Uint32Array(live?0:indices),1),poses=table(new Float32Array(rows*16),16)
  const objects=table(new Uint32Array(instances*2),2),lod=table(new Float32Array(models*20),20)
  const spans=table(new Uint32Array(draws*8),8),bounds=new Float32Array(spans.array.buffer)
  // Two RGB choices and three spare vec4s. Keep the lanes together so
  // the vertex shader needs only one more storage binding.
- const fields=live?table(new Float32Array(instances*20),20):null
+ const fields=live?table(new Float32Array(rows*20),20):null
+ function grow(end){
+  rows=Math.min(instances,Math.max(rows*2,end))
+  for(const t of [poses,fields]){
+   const next=new Float32Array(rows*t.stride)
+   next.set(t.array)
+   t.array=next
+  }
+ }
  let count=0,revision=0,shadowRevision=0,movingShadows=0
  function pack(g,local,start,n,d,claim){
   const {position:p,normal,color,uv}=g.attributes,ids=new Map(),points=[]
@@ -217,6 +228,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    if(options[key]&&options[key].length!==size*n)throw RangeError('Wrong number of '+key)
   }
   const at=slot.take(n)
+  if(at+n>rows)grow(at+n)
   let m
   try{
    m=prepare(object,options,kind)

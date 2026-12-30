@@ -5,7 +5,7 @@ import {voyage,wait} from './harness.mjs'
 import {bearing,offset,range,wrap,vessel,specs} from '../shared/navy.js'
 const hull=process.env.HULL||'swift'
 const v=await voyage(process.env.NAME||'battle',({p,w,world})=>{
- const s=p.ship;p.travel=null;p.atYard=false;w.time=+process.env.CLOCK||820
+ const s=p.ship;p.first={s:9};p.travel=null;p.atYard=false;w.time=+process.env.CLOCK||820
  Object.assign(s,{hull,rev:1,active:true,anchor:false,sail:3,canvas:1,x:-14000,z:-2200,yaw:1.6,speed:12,grace:1e9,ambush:1e9,total:0,hp:specs({...s,hull}).hp,crew:specs({...s,hull}).hands,mag:{chain:4,grape:4,hot:3}})
 },{quality:process.env.QUALITY||'balanced',dpr:+process.env.DPR||1})
 const {page}=v,nav=async()=>(await v.state()).nav

@@ -5,7 +5,7 @@ import {once} from 'node:events'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {World} from '../server/world.js'
-import {siteById,toWorld,siteFloor} from '../shared/sites.js'
+import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 
 // Keep input tests ticking even with the Mac display asleep. Headless
 // Chrome can still batch callbacks. Measure pacing with nativeFrames in
@@ -32,9 +32,20 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   const s=siteById.get(id),q=toWorld(s,x,z)
   ashore(q.x,q.z,y===undefined?Math.max(world.atlas.height(q.x,q.z),siteFloor(q.x,q.z,s.y+6)):s.y+y,yaw)
  }
- await setup({world,p,w:world.w,ashore,at})
+ // A keeper can leave the counter during the day. Start beside them
+ // on their round and use the same clock when turning to speak.
+ const beside=(id,mark,dx,dz)=>{
+  const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),q=m.at?.(world.w.time,world.w)||m
+  at(id,q.x+dx,q.z+dz,q.y,Math.atan2(-dx,dz)+s.yaw)
+ }
+ await setup({world,p,w:world.w,ashore,at,beside})
  writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
- const server=spawn(process.execPath,process.env.BUILT?[process.env.BUILT+'/server/index.js']:[...(preload?['--import',preload]:[]),'server/index.js','--dev'],{env:{...process.env,...(process.env.BUILT?{KINGSWAKE_BUILD:process.env.BUILT+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit',...(process.env.BUILT?[]:['ipc'])]})
+ // The built server serves the release unchanged. Give its private
+ // process the same enemy placement and optional preload as a dev voyage.
+ const built=process.env.BUILT,args=preload?['--import',preload]:[]
+ if(built)args.push('--import',new URL('./fleetFixture.mjs',import.meta.url).href,built+'/server/index.js')
+ else args.push('server/index.js','--dev')
+ const server=spawn(process.execPath,args,{env:{...process.env,...(built?{KINGSWAKE_BUILD:built+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit','ipc']})
  // A run that is cut short must not leave its server behind.
  for(const sig of ['SIGTERM','SIGINT','SIGALRM'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
  process.once('exit',()=>server.kill())
@@ -120,7 +131,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   },
   // Turn to a thing at a landmark, then put a hand to it.
   async use(id,mark,times=1){
-   const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),to=toWorld(s,m.x,m.z),q=(await state()).travel
+   const {travel:q,time}=await state(),s=siteById.get(id),m=s.marks.find(m=>m.id===mark),to=markAt(s,m,time,world.w)
    await v.face(Math.atan2(to.x-q.x,q.z-to.z),-.3)
    for(let i=0;i<times;i++){await v.key('KeyE');await wait(420)}
    return state()
