@@ -502,11 +502,18 @@ export async function province(renderer,chart,g,api,ready){
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
-  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
+  // Clip the lantern to the belt to leave both hands free for a tool.
+  const working=helm.mine&&!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel'].includes(g.p.tool)
+  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
-  else if(diving){
+  else if(helm.mine&&held&&!diving){
+   lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
+   lamp.color.setHex(0xffd59f)
+   lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)
+   lamp.distance=18
+  }else if(diving){
    // The glass is close to the diver. Let the stonework and fish
    // catch its light and cast shadows just as they do on land.
    lamp.position.set(.4,-.17,-.34).applyQuaternion(camera.quaternion).add(camera.position)

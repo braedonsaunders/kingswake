@@ -456,7 +456,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
   slope.assign(mix(landN.add(soilN.mul(away.mul(-.8).add(1.05))),vec3(0,1,0),puddle).normalize())
   roughness.assign(mix(mix(soilR.mul(1.15).clamp(.3,1),.3,damp.mul(.8)),.39,rimMud))
   pool.assign(puddle)
-  return soilC.mul(damp.mul(.5).oneMinus(),strata.y,mid.g.mul(.42).add(.8))
+  const bankColour=soilC.mul(damp.mul(.5).oneMinus(),strata.y,mid.g.mul(.42).add(.8))
+  return mat.kw.mined?mat.kw.mined(bankColour,slope,grid,landN,strata,landB):bankColour
  }
  mat.kw={key:'shore',colour,bump:()=>slope,rough:()=>roughness,
   finish:({reflectedLight,at})=>{

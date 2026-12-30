@@ -3,7 +3,7 @@ import {uploadedVertices} from './webgpu/staticBuffers.js'
 import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
 import * as T from 'three/webgpu'
-import {frontFacing,vec3} from 'three/tsl'
+import {mineRock} from './webgpu/mineRock.js'
 import {bankGround,bankOrigin} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
 import {square,bandHeight} from '../shared/lakeside.js'
@@ -139,12 +139,14 @@ export function coasts(scene,chart,quality,sky,renderer){
  const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  // A reverse face is the inside of solid rock. Keep it opaque even
  // while the next stroke or a change of stance moves the eye.
- const dug=shoreMaterial(firepit,roads,sky),finish=dug.kw.output
- dug.side=T.DoubleSide
- dug.kw.output=state=>frontFacing.select(finish(state),vec3(.002,.0015,.001))
+ const dug=mineRock(shoreMaterial(firepit,roads,sky)),rock=mineRock()
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
  root.userData.mineKeep=true
+ // Where the loaded stone ends, a long dark shaft must disappear
+ // into shadow before it can reach the clear colour of the sky.
+ const dark=new T.Mesh(new T.SphereGeometry(39,16,12),new T.MeshBasicMaterial({color:0x030202,side:T.BackSide,fog:false}))
+ dark.visible=false;root.add(dark)
  root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
  scene.add(root);root.updateMatrixWorld(true)
  // Dug banks have their own topology. The deep floor follows the
@@ -205,7 +207,7 @@ export function coasts(scene,chart,quality,sky,renderer){
     pending=true;if(dist<14400)urgent=true
     if(!tile?.mesh)return false
    }else{
-    const bank=tile?.bank||bankGround(chart,dug,x,z,origin),mesh=bank.update(edits,layer,below)
+    const bank=tile?.bank||bankGround(chart,dug,x,z,origin,rock),mesh=bank.update(edits,layer,below)
     if(!tile?.bank&&tile?.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
     if(tile?.bank)place(mesh);else attach(mesh)
     tile={bank,mesh,layer,below,canCast:true,revision:stamp,last:revision};store.set(key,tile)
@@ -322,7 +324,9 @@ export function coasts(scene,chart,quality,sky,renderer){
    banks(x,z,7)
    strokes=deadline
   }
+  dark.visible=mine
   if(mine){
+   dark.position.set(x,up,z)
    banks(x,z,64)
    for(const mesh of draw)mesh.visible=true
    // A long passage may cross hundreds of banks without a surface refresh.

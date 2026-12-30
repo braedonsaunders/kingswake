@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {bandHeight,square,strokeLow,strokeHigh,HALO} from '../shared/lakeside.js'
+import {deepVein} from '../shared/resources.js'
 import {dressPoint} from './ground.js'
 
 // A dug bank, in tiles of 16 m. Only sections touched by a tool need 3D
@@ -107,6 +108,11 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
   // offset, or projecting from two origins, can separate identical rim
   // vertices by a fraction of a pixel and let the sky through.
   for(let i=0;i<v.length;i+=PARTS){
+   const ore=deepVein(x+v[i]*scale,level+v[i+1]*scale,z+v[i+2]*scale,v[i+6]*scale)
+   // At depth there is no leaf cover or pond water. The four channels
+   // can carry mineral colours without another WebGPU interpolator.
+   if(v[i+6]*scale>=7)b.fill(0,i/2,i/2+4)
+   if(ore>=0)b[i/2+ore]=255
    v[i]=Math.round((v[i]+(x-origin.x)/scale)*4096)/4096
    v[i+1]=Math.round((v[i+1]+level/scale)*4096)/4096
    v[i+2]=Math.round((v[i+2]+(z-origin.z)/scale)*4096)/4096
@@ -194,7 +200,7 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
 // Keep the survey and the rim in common. A stroke in the bottom of a
 // shaft only changes the bands it touches. Rows at a join belong to the
 // upper band, exactly as the west and north edges belong to one tile.
-export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z)){
+export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z),rock=mat){
  const mesh=new T.Group(),ground=new Float32Array(SIZE*SIZE)
  const bands=new Map(),shown=new Map()
  let low=Infinity,high=-Infinity,done=0
@@ -223,7 +229,8 @@ export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z)){
     continue
    }
    if(!slice){
-    slice=bankSlice(chart,mat,x,z,origin,level,ground,level+bandHeight+2<low)
+    const deep=level+bandHeight+2<low
+    slice=bankSlice(chart,deep?rock:mat,x,z,origin,level,ground,deep)
     shown.set(i,slice);mesh.add(slice.mesh)
    }
    slice.update(list)
