@@ -1,10 +1,12 @@
 import {companies,companyAt} from '../../shared/wayfarers.js'
-import {sites} from '../../shared/sites.js'
+import {sites,toWorld} from '../../shared/sites.js'
 import {oddThings,available} from '../../shared/wonders.js'
 import {rate} from './voices.js'
 
 const {hypot,min,max,ceil}=Math
-const places=sites.filter(s=>oddThings.has(s.id))
+const places=sites.filter(s=>oddThings.has(s.id)).map(s=>({
+ s,prop:s.settle?.props?.find(p=>p.custom),dance:s.marks.find(o=>o.doing?.do==='dance')?.doing
+}))
 const carry=new Set(['steeple','fog','steam','organ','band','solo','circus','camp','house','race','post','moose'])
 // Count the metres of crown between the instrument and the listener.
 // Across a bay the same bell carries much further.
@@ -74,22 +76,22 @@ export function wonderSounds(g){
   if(!ear||!sound.master||c.state!=='running'||c.currentTime<next)return
   next=c.currentTime+.26
   const w=g.w,near=[]
-  function add(id,at,voice){
-   const r=carry.has(voice)?850:370,d=hypot(at.x-ear.x,at.z-ear.z)
+  function add(id,at,voice,view=390){
+   // Give the sound a head start on the silhouette. A few large
+   // islands have a second, very distant outline on the horizon.
+   const r=max(carry.has(voice)?1100:760,min(3000,view*1.9)),d=hypot(at.x-ear.x,at.z-ear.z)
    if(d>=r)return
    const phase=voice==='solo'?at.age:w.time
    near.push({id,voice,r,d,phase,at:{x:at.x,y:(at.y||0)+1.6,z:at.z}})
   }
   if(!sound.options.mute&&!g.walker?.cave){
-   for(const s of places){
+   for(const {s,prop,dance} of places){
     if(s.gone)continue
     let {voice}=oddThings.get(s.id)
-    if(voice==='goose'&&w.time-w.province.sites.state[s.id+'.bar']<15)continue
-    if(s.id==='pine-ballroom'){
-     const dance=s.marks.find(o=>o.doing?.do==='dance')?.doing
-     if(!dance||!available(dance,s,w))voice='wind'
-    }
-    add(s.id,s.drift?.(w.time,w)||s,voice)
+    if(voice==='goose'&&w.time-w.province?.sites?.state?.[s.id+'.bar']<15)continue
+    if(s.id==='pine-ballroom'&&(!dance||!available(dance,s,w)))voice='wind'
+    const at=s.drift?s.drift(w.time,w):prop?{...toWorld(s,prop.x,prop.z),y:voice==='steeple'?6:s.y}:s
+    add(s.id,at,voice,s.view)
    }
    for(const id of companies){
     const o=companyAt(id,w)
@@ -100,7 +102,7 @@ export function wonderSounds(g){
     add('road.'+id,o,voice)
    }
   }
-  near.sort((a,b)=>a.d/a.r-b.d/b.r)
+  near.sort((a,b)=>a.d/min(1100,a.r)-b.d/min(1100,b.r))
   const heard=near.slice(0,2)
   for(const [id,player] of live)if(!heard.some(v=>v.id===id&&v.voice===player.voice)){
    player.close()
