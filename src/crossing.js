@@ -8,7 +8,8 @@ import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
-import {fallStep,headroom} from '../shared/deckJump.js'
+import {landFall} from '../shared/deckLanding.js'
+import {headroom} from '../shared/deckJump.js'
 import {jump as leapUp} from '../shared/leap.js'
 import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
@@ -701,7 +702,11 @@ export async function crossing(g,view,api){
    if(g.clock-last>.1)pose()
    return
   }
-  if(q.fall){fallStep(q,dt);q.y=Math.max(-.59,q.y);return}
+  if(q.fall){
+   // Hold the predicted landing until the lake names the deck or shore.
+   if(!q.fall.landed&&landFall(q,dt,chart,g.w,g.players))q.fall.landed=true
+   return
+  }
   if(q.ride){vx=vz=jump=0;return}
   if(slip){
    const {to,from}=slip,t=Math.min(1,(g.clock-slip.at)/slip.secs),k=t*t*(3-2*t)
@@ -834,6 +839,7 @@ export async function crossing(g,view,api){
    vx=vz=0;g.pace=0;return
   }
   g.footsteps.advance(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
+  if(q.fall){g.footsteps.mark(q);pose();return}
   g.steam.gangway(q,x,z)
   if(q.swim){
    hulls.fend(q)
