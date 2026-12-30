@@ -2739,7 +2739,7 @@ const pianoCrateReef = {
  id:'piano-crate-reef',size:'stop',kind:'Stranded piano',on:'island',
  name:'Piano-Crate Reef',x:-40976,z:-449,yaw:3.53,r:16,
  text:'An upright parlour piano sits tilted beside its splintered shipping crate on the bare granite waterline of West Arm. Lake wind hums softly across the open strings.',
- sight:[[0,20,18],[0,-16,12]],
+ sight:[[0,20,18],[0,-38,9],[0,-16,12]],
  buildings:[],
  props:[
   {id:'reef-piano',type:'piano',x:0,z:0,a:0},
@@ -2828,7 +2828,7 @@ const alligatorBoiler = {
  id:'alligator-boiler',size:'stop',kind:'Steam-tug relic',on:'shore',
  name:'Stranded Alligator Boiler',x:-33229,z:-3003,yaw:0.39,r:16,
  text:'The riveted copper-and-iron boiler of an 1880s steam warping-tug lies half-cradled in bare granite right at the water’s edge like a stranded whale.',
- sight:[[0,20,18],[0,-16,14]],
+ sight:[[0,20,18],[0,-40,9],[0,-16,14]],
  buildings:[],
  props:[
   {id:'tug-boiler',type:'still',custom:'tug-boiler',x:0,z:.6,a:.18},
