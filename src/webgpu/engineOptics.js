@@ -3,6 +3,8 @@ import {Fn,Loop,If,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordi
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,textureSize} from 'three/tsl'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
+import {trackMotion,retrace} from './imageMotion.js'
+import {dither as grain} from './lightField.js'
 import {sharedLight} from './light.js'
 import {frameGraph} from './graph.js'
 
@@ -112,7 +114,8 @@ function before(t,q){
  return max(s.rgb.div(s.a),0)
 }
 
-function resolve(image,depth,motion,history,u){
+function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ){
+ const melted=float(0).toVar(),crisp=float(1).toVar(),loose=float(0).toVar()
  const texel=pixel(image),at=st.div(texel).add(u.jitter),base=floor(at)
  const mean=vec3(0).toVar(),square=vec3(0).toVar(),lo=vec3(9).toVar(),hi=vec3(-9).toVar()
  const sum=vec3(0).toVar(),wash=vec3(0).toVar(),votes=float(0).toVar(),wide=float(0).toVar()
@@ -125,25 +128,47 @@ function resolve(image,depth,motion,history,u){
   const d=q.sub(at),w=exp(dot(d,d).mul(-2.4)),s=exp(dot(d,d).mul(-.95))
   sum.addAssign(c.mul(w));votes.addAssign(w);best.assign(max(best,w))
   wash.addAssign(c.mul(s));wide.addAssign(s)
+  If(u.lens.w.greaterThan(0),()=>{
+   const blur=z.lessThan(HAND).select(0,smoothstep(u.lens.x,u.lens.y,viewZ(z)))
+   melted.addAssign(blur.mul(w));crisp.assign(min(crisp,blur));loose.assign(max(loose,blur))
+  })
   mean.addAssign(c);square.addAssign(c.mul(c));lo.assign(min(lo,c));hi.assign(max(hi,c))
  })
  mean.divAssign(9);wash.divAssign(wide)
  const now=sum.div(votes),dev=sqrt(max(vec3(0),square.div(9).sub(mean.mul(mean))))
- // Velocity comes from the unjittered projections of both frames in NDC.
- const uv=st.sub(sample(motion,pick).xy.mul(vec2(.5,-.5))),speed=length(uv.sub(st).mul(screenSize))
- const room=near.lessThan(HAND).select(.9,mix(1.5,.95,smoothstep(.2,8,speed)))
+ const {uv,strider,trodden,uncovered}=retrace(u,near,pick,lake,motion,walked,lastDepth,viewZ,HAND)
+ const speed=length(uv.sub(st).mul(screenSize))
+ const room=near.lessThan(HAND).select(.9,trodden.and(strider.not()).select(.8,mix(1.5,.95,smoothstep(.2,8,speed))))
  const lower=max(lo,mean.sub(dev.mul(room))),upper=min(hi,mean.add(dev.mul(room)))
- const mid=lower.add(upper).mul(.5),off=pack(before(history,uv)).sub(mid)
+ const mid=lower.add(upper).mul(.5),off=uncovered.select(mean,pack(before(history,uv))).sub(mid)
  const over=peak(abs(off.div(upper.sub(lower).mul(.5).add(.0001)))),old=mid.add(off.div(max(1,over)))
  const weight=mix(.055,.13,smoothstep(0,14,speed)).mul(mix(.45,1.3,best))
- const blend=clamp(weight.add(smoothstep(1,4,over).mul(.12)),.03,1)
+ const blend=clamp(max(weight,trodden.select(strider.select(.12,.16),0)).add(smoothstep(1,4,over).mul(.12)),.03,1)
  const small=smoothstep(1.04,1.45,texel.x.mul(screenSize.x)),water=near.lessThan(HAND).select(0,small.mul(smoothstep(.5,.9,lake.div(9))))
  const fresh=mix(now,wash,water.mul(.85)),k=mix(blend,max(blend,.55),water)
  const a=k.div(fresh.x.add(1)),b=k.oneMinus().div(old.x.add(1))
  const result=fresh.mul(a).add(old.mul(b)).div(a.add(b))
- const edge=near.lessThan(HAND).select(0,small.mul(.85).mul(smoothstep(1.15,2.6,over)))
+ const edge=near.lessThan(HAND).select(0,small.mul(.85).mul(max(smoothstep(1.15,2.6,over),trodden.select(.8,0))))
  const lost=u.fresh.greaterThan(.5).or(max(abs(uv.x.sub(.5)),abs(uv.y.sub(.5))).greaterThan(.5))
- return vec4(unpack(lost.select(now,mix(result,wash,edge))),1)
+ const soft=melted.div(votes),alpha=float(0).toVar()
+ If(u.lens.w.greaterThan(0),()=>{alpha.assign(lost.select(soft,mix(clamp(sample(history,uv).a,crisp,loose),soft,k)))})
+ return vec4(unpack(lost.select(now,mix(result,wash,edge))),alpha)
+}
+
+// A sharp thing in front of a face never bleeds into the soft discs behind it.
+function melt(t,lin,lens){
+ const own=sample(t),sum=min(own.rgb,9).toVar(),n=float(1).toVar()
+ const turn=grain(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))).mul(6.2832)
+ If(own.a.greaterThan(0),()=>{
+  Loop(30,({i})=>{
+   const f=float(i).add(.5).div(30).sqrt(),a=turn.add(float(i).mul(2.39996))
+   const at=st.add(vec2(cos(a),sin(a).negate()).mul(f,lens.z,pixel(t)))
+   const blur=smoothstep(lens.x,lens.y,sample(lin,at).r),q=min(sample(t,at).rgb,9)
+   const weight=smoothstep(f.sub(.25),f.add(.05),blur).mul(min(luma(q),5).mul(.7).add(1))
+   sum.addAssign(q.mul(weight));n.addAssign(weight)
+  })
+ })
+ return vec4(sum.div(n),own.a)
 }
 
 function shrink(t,hdr){
@@ -187,7 +212,7 @@ function curve(c){
  const v=into.mul(c)
  return clamp(back.mul(v.mul(v.add(.0245786)).sub(.000090537).div(v.mul(v.mul(.983729).add(.432951)).add(.238081))),0,1)
 }
-function grade(t,bloom,meter,levels,u,low){
+function grade(t,bloom,meter,levels,u,low,portrait){
  const px=pixel(t),tap=(x,y)=>sample(t,st.add(vec2(x,y).mul(px))).rgb
  const c=tap(0,0).toVar(),n=tap(0,-1),s=tap(0,1),r=tap(1,0),l=tap(-1,0)
  if(low){
@@ -199,6 +224,7 @@ function grade(t,bloom,meter,levels,u,low){
   const w=sqrt(clamp(min(lo,hi.oneMinus()).div(max(hi,.0001)),0,1)).mul(-.155)
   const sharp=clamp(centre.add(a.add(b).add(d).add(e).mul(w)).div(w.mul(4).add(1)),0,.997)
   c.assign(sharp.div(sharp.oneMinus()))
+  If(u.lens.w.greaterThan(0),()=>{c.assign(mix(c,sample(portrait).rgb,smoothstep(0,.85,sample(t).a).mul(u.lens.w)))})
  }
  const halo=sample(bloom).rgb.div(levels)
  c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)).mul(sample(meter,vec2(.5)).r.mul(1.06)))
@@ -221,7 +247,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?3:6
  // The grade writes sRGB itself, with grain measured in display values.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
- const u={viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
+ const u={lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
@@ -230,6 +256,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
  const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
  const gone=new T.Vector3(),went=new T.Vector3()
+ const track=trackMotion(graph,renderer,u,clipNow,clipWas,previous,low)
  let w,h,turn=0,wentIn=.016
  function draw(scene,eye,held){
   if(eye.coordinateSystem!==T.WebGPUCoordinateSystem){eye.coordinateSystem=T.WebGPUCoordinateSystem;eye.updateProjectionMatrix()}
@@ -264,9 +291,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const hand=d.lessThan(HAND),range=hand.select(u.handClip,u.clip),z=hand.select(d.div(HAND),d)
   return range.x.mul(range.y).div(range.y.sub(z.mul(range.y.sub(range.x)))).mul(hand.select(-1,1))
  }
- function pass(name,reads,target,budget,make){
+ function pass(name,reads,target,budget,make,enabled){
   let quad
   graph.pass(name,{reads,writes:target?[target]:[],budget,draw({read,write}){
+   if(enabled&&!enabled()){renderer.initRenderTarget(write(target));return}
    if(!quad){
     const material=new T.NodeMaterial()
     material.name=name;material.depthTest=material.depthWrite=material.toneMapped=false
@@ -293,7 +321,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  })
  if(!low){
   graph.target('picture',{history:true})
-  pass('resolve',['mixed','depth','velocity',{name:'picture',before:true}],'picture',.8,r=>resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u))
+  pass('resolve',['mixed','depth','velocity','walked',{name:'picture',before:true},{name:'depth',before:true}],'picture',.8,r=>
+   resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u,r('walked'),r('depth',{before:true}),viewZ))
+  graph.target('portrait',{scale:.5})
+  pass('melt',['picture','linear'],'portrait',.4,r=>melt(r('picture'),r('linear'),u.lens),()=>u.lens.value.w>0)
  }
  let from=picture
  for(let i=0;i<levels;i++){
@@ -311,7 +342,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  }
  graph.target('meter',{width:1,height:1,format:'r32float',history:true})
  pass('exposure',[meter,{name:'meter',before:true}],'meter',.05,r=>expose(r(meter),r('meter',{before:true}),u))
- pass('grade',[picture,from,'meter'],null,.45,r=>grade(r(picture),r(from),r('meter'),levels,u,low))
+ pass('grade',[picture,from,'meter',...low?[]:['portrait']],null,.45,r=>grade(r(picture),r(from),r('meter'),levels,u,low,!low&&r('portrait')))
  function develop(scene,scale=1,dt=.016,hold=null){
   renderer.getDrawingBufferSize(size)
   const x=Math.max(1,Math.round(size.x*scale)),y=Math.max(1,Math.round(size.y*scale))
@@ -326,6 +357,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    if(air)for(const name of ['beams','air'])graph.target(name,{width:Math.ceil(w/4),height:Math.ceil(h/4)})
    graph.target('mixed',{width:w,height:h})
    if(!low){
+    graph.target('walked',{width:Math.ceil(w/4),height:Math.ceil(h/4),nearest:true})
     graph.target('velocity',{width:w,height:h,format:'rg16float',nearest:true})
     for(const name of ['shade','soft'])graph.target(name,{...half,format:'r8unorm'})
    }
@@ -352,6 +384,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    weather.echoFrom.value.multiplyMatrices(clipWas,scratch.makeTranslation(gone.x,gone.y,gone.z))
    weather.echoReady.value=u.fresh.value?0:1
   }
+  const focus=develop.lens
+  if(!low&&focus?.k>0)u.lens.value.set(focus.from,focus.to,size.y*.0135*focus.k,focus.k)
+  else u.lens.value.w=0
+  track(camera.position,gone,hold)
   previous.copy(camera.position)
   u.under.value=under;u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
   u.owl.value=weather.owl?.value??0;u.dt.value=Math.min(.1,dt);u.frame.value=turn
