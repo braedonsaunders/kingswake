@@ -131,6 +131,8 @@ export function expect(world,c){
   d.raidAt=max(now+35,d.raidAt)
   warn(world,c,plan)
  }
+ // Honour a pending first letter from a lake saved before the longer notice.
+ if(!d.raid&&!h.warning.first)warn(world,c,{...h.warning,stage:0})
  const id=h.warning.id,state=w.factions[id],r=council(w,h,id)
  if(state.gone||state.beaten||state.men<2||r?.ally||r?.truce>now){clearSign(h);delete d.soon;later(d,now);return false}
  if(now<d.raidAt||!home(world,h).length)return false
@@ -153,13 +155,14 @@ export function raid(world,c,far=0){
  // A new landing gets a captain and one hand. A second defender may
  // draw a third. The envoy yields after three clean starter sword cuts.
  const first=plan.first&&souls<=6,defenders=home(world,h).length
- const size=retire?1:min(first?defenders>1?3:2:7,s.men,max(stage?min(7,stage+3):2,handsOf(souls,faction==='grubb'?r.n:stage,defenders)))
+ const limit=first?(defenders>1?3:2):7
+ const size=retire?1:min(limit,s.men,max(stage?min(7,stage+3):2,handsOf(souls,faction==='grubb'?r.n:stage,defenders)))
  const crew=stage?assaults[stage].crew.slice(0,size):crewOf(size)
  if(!retire){s.stores=max(0,s.stores-3);ties.grudge=0}
  // Whoever is a long way off is given the time to come home.
  const wait=far>within?max(0,far/8.5-L/rowing):0,warned=manned(c).length||c.near().some(b=>b.done&&b.kind==='arch')
  d.boat={k:'raid',faction,stage,p:way.p,at:r1(now+wait),v:rowing,in:r1(now+wait+L/rowing),stay:900,n:size};world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
- const call=c.call={k:'raid',st:'sail',size,first,retire,faction,stage,crew,ties,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
+ const call=c.call={k:'raid',st:'sail',size,retire,faction,stage,crew,ties,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
   ring:warned||far>within?now+2:max(now+2,d.boat.in-34),militia:[],view:()=>view(c),step:step}
  manBoat(world,c,crew.map((k,i)=>({i,hp:first&&!i?82:fighters[k].hp})),why=>turnedBack(world,c,why));world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c);return true
 }
