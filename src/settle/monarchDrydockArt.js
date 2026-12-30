@@ -17,8 +17,6 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
 import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
-import {women} from '../throng.js'
 
 const PI=Math.PI,sinM=Math.sin,cosM=Math.cos,atan2=Math.atan2,min=Math.min,maxM=Math.max
 
@@ -1546,39 +1544,6 @@ function buildMonarchDrydock(kit){
   })
  }
 
- // ── 8. SHARED GPU CROWD (g.towns.throng) - 7 LIVED-IN SHIPYARD HANDS (2 CLEARLY PRETENDING!) ──
- let crowdList=null
- const crowdSpot=new T.Vector3(),crowdDir=new T.Vector3()
- function initDrydockCrowd(throng){
-  const list=[]
-  const addWorker=(spec,seed)=>{
-   const r=seeded(seed%99991+1);r()
-   const who=throng.add({
-    as:spec.as,look:outfit(spec.as,r),
-    size:women.has(spec.as)?.95+r()*.04:.99+r()*.05,
-    thing:spec.prop||null
-   })
-   who.offset=0
-   who.shotId=false
-   list.push({...spec,who,seed})
-  }
-  // 1. Starboard bow riveter hammering bolted copper emergency hull patch from starboard gangplank
-  addWorker({as:'smith',x:3.95,y:.36,z:-7.6,tx:2.9,tz:-7.8,clip:'hammer',alt:'tend'},41101)
-  // 2. Foundry bellows hand pumping the forward cupola forge
-  addWorker({as:'deckhand',x:5.35,y:0,z:-8.55,tx:6.6,tz:-7.3,clip:'heave',alt:'tend'},41143)
-  // 3. Foundry mould skimmer tending the forward bow bell-mould pouring sprue
-  addWorker({as:'smith',x:5.45,y:0,z:-11.4,tx:6.45,tz:-11.4,clip:'tend',alt:'tally'},41167)
-  // 4. Port oakum caulker working along the riveted red-oxide hull below S.S. MONARCH
-  addWorker({as:'clerk',x:-5.65,y:0,z:-.25,tx:-3.5,tz:-.25,clip:'caulk',alt:'hammer'},41189)
-  // 5. Engine-room oiler inside the walkable midships engine room inspecting the steam cylinder & valve chest
-  addWorker({as:'deckhand',x:-1.55,y:.72,z:-1.35,tx:0,tz:-1.55,clip:'tend',alt:'mend'},41213)
-  // 6. PRETENDER #1: Bow angler fishing off the bow cross-bridge beside his untouched red paint pail!
-  addWorker({as:'merchant',x:-2.4,y:0,z:-16.95,tx:-2.4,tz:-20.0,clip:'angle',alt:'angle'},41251)
-  // 7. PRETENDER #2: Saloon shirker seated comfortably in the aft port velvet chair across from Trial Bell #4!
-  addWorker({as:'clerk',x:-.33,y:.72,z:7.30,tx:.55,tz:7.30,clip:'sit',alt:'sit'},41283)
-  return list
- }
-
  // Real WebGPU point lights (colour/power/reach schema!)
  let furnacePower=1.0
  if(kit.lights){
@@ -1746,27 +1711,9 @@ function buildMonarchDrydock(kit){
    }
   }
 
-  // Shared GPU crowd placed in exact absolute floating-deck coordinates!
-  const throng=g?.towns?.throng
-  if(throng){
-   if(!crowdList)crowdList=initDrydockCrowd(throng)
-   const deckMat=(kit.root.parent&&kit.root.parent!==kit.scene?kit.root.parent:kit.root).matrix
-   const placeWorker=(who,lx,ly,lz,localYaw,clip,runT,prop)=>{
-    crowdSpot.set(lx,ly,lz).applyMatrix4(deckMat)
-    crowdDir.set(-sinM(localYaw),0,-cosM(localYaw)).transformDirection(deckMat)
-    who.put(crowdSpot.x,crowdSpot.y,crowdSpot.z,atan2(-crowdDir.x,-crowdDir.z),clip,runT,prop)
-   }
-   for(const e of crowdList){
-    const yaw=atan2(-(e.tx-e.x),-(e.tz-e.z))
-    const turn=((Math.floor(wTime*.18)+e.seed)%3)
-    const clip=turn===0&&e.alt?e.alt:e.clip
-    placeWorker(e.who,e.x,e.y||0,e.z,yaw,clip,wTime+e.seed*.07,e.prop||null)
-   }
-  }
  }
 
  onKitClose(kit,()=>{
-  if(crowdList){for(const e of crowdList)e.who.leave();crowdList=null}
   host.removeFromParent()
   for(const d of disposables)d.dispose()
  })

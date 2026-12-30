@@ -17,8 +17,6 @@ import {VEUVE_YARD_ID,veuveHoistState} from '../../shared/settle/veuveScalingYar
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
 import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
 
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math
 
@@ -615,131 +613,6 @@ function drawVeuveScaleHouse(kit,bldg,y){
  })
 }
 
-// ── Throng Company: 16 midday hewers, scalers & teamsters + 8 evening watch,
-//    using g.towns.throng + .put()/.hide()/.leave(), 100% real propGrips! ────
-function makeVeuveCompany(kit){
- const s=kit.site
- const ground=kit.ground
- const slots=[]
- let built=false,released=false
- const specs=[
-  // Midday scaling rollway & waney-pine broadaxe crew
-  {id:'vv-axe-1',role:'citizen',x:6.7,z:-3.8,a:-1.55,clip:'chop',prop:'axe',mode:'day'},
-  {id:'vv-axe-2',role:'citizen',x:-0.6,z:-7.8,a:-.45,clip:'chop',prop:'axe',mode:'day'},
-  {id:'vv-tally-1',role:'citizen',x:6.8,z:1.8,a:-1.75,clip:'tally',prop:'books',mode:'day'},
-  {id:'vv-hammer-1',role:'citizen',x:0.4,z:2.4,a:-2.35,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'vv-log-1',role:'citizen',path:[[-5.2,-7.6],[-1.4,-4.2],[4.6,-6.2],[-1.4,-4.2]],speed:.75,clip:'shoulder',prop:'log',mode:'all'},
-  {id:'vv-barrow-1',role:'citizen',path:[[-4.8,6.8],[0.8,4.6],[6.4,2.8],[0.8,4.6]],speed:.84,clip:'barrow',prop:'wheelbarrow',mode:'day'},
-  // Highway 64 weigh-scale & roadside teamsters
-  {id:'vv-weigh-1',role:'citizen',x:10.6,z:0.8,a:.55,clip:'tally',prop:'books',mode:'day'},
-  {id:'vv-crate-1',role:'citizen',path:[[9.4,-5.6],[7.4,3.8],[-3.2,4.4],[7.4,3.8]],speed:.74,clip:'crate',prop:'crate',mode:'day'},
-  {id:'vv-trav-1',role:'goodwife',path:[[10.8,-5.8],[7.2,-1.6],[8.4,3.8],[7.2,-1.6]],speed:.88,clip:'walk',prop:'handbasket',mode:'day'},
-  {id:'vv-trav-2',role:'goodwife',x:-6.2,z:-6.2,a:.85,clip:'idle',prop:'handbasket',mode:'all'},
-  // Culler's Shanty & Scale House yard hands
-  {id:'vv-pail-1',role:'goodwife',path:[[-6.8,-1.8],[-2.2,-2.6],[1.2,-4.6],[-2.2,-2.6]],speed:.78,clip:'pail',prop:'bucket',mode:'day'},
-  {id:'vv-spade-1',role:'citizen',x:-4.4,z:-8.2,a:.95,clip:'dig',prop:'spade',mode:'day'},
-  {id:'vv-shed-1',role:'citizen',x:-4.6,z:9.4,a:-1.25,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'vv-shed-2',role:'citizen',x:-3.8,z:7.2,a:-2.15,clip:'idle',prop:'books',mode:'day'},
-  {id:'vv-barrel-1',role:'citizen',x:3.2,z:8.4,a:-.85,clip:'idle',prop:'barrel',mode:'day'},
-  {id:'vv-bucket-1',role:'citizen',x:7.8,z:-4.8,a:1.65,clip:'idle',prop:'bucket',mode:'all'},
-  // Evening lantern watch around weigh-scale, brazier & shanty
-  {id:'vv-eve-1',role:'citizen',x:9.6,z:-2.8,a:-1.35,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-2',role:'citizen',path:[[8.2,-5.6],[5.6,-6.2],[-5.8,-5.2],[5.6,-6.2]],speed:.72,clip:'walk',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-3',role:'goodwife',x:-6.4,z:-2.8,a:1.25,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-4',role:'citizen',x:1.4,z:-5.2,a:.45,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-5',role:'citizen',x:-3.8,z:6.4,a:.95,clip:'idle',prop:'lantern',mode:'eve'}
- ]
- function ensure(throng){
-  if(built||released||!throng)return
-  built=true
-  for(let i=0;i<specs.length;i++){
-   const sp=specs[i]
-   const seedNum=9940+i*59
-   const r=seeded(seedNum)
-   const as=sp.role==='goodwife'?'goodwife':'citizen'
-   const look=outfit(as,r)
-   const hatPick=r()
-   const hat=as==='citizen'&&hatPick<.45
-    ?{name:'tuque',tint:[0x314a66,0x7c342a,0x485e3e,0x5e4d3c][i%4]}
-    :(as==='citizen'&&hatPick<.72?{name:'peaked',tint:0x323a44}:null)
-   const hand=throng.add({as,look,size:.95+r()*.10,hat})
-   hand.offset=(seedNum%997)/997
-   let totalLen=0
-   if(sp.path&&sp.path.length>=2){
-    for(let k=0;k<sp.path.length;k++){
-     const a=sp.path[k],b=sp.path[(k+1)%sp.path.length]
-     totalLen+=hypot(b[0]-a[0],b[1]-a[1])
-    }
-   }
-   const slot={...sp,hand,seedNum,totalLen,hidden:false}
-   if(!sp.path){
-    const w=kit.toWorld(sp.x,sp.z)
-    slot._wx=w.x;slot._wz=w.z;slot._wy=s.y+ground(sp.x,sp.z)
-   }
-   slots.push(slot)
-  }
- }
- function sampleLoop(path,totalLen,dist){
-  let d=((dist%totalLen)+totalLen)%totalLen
-  for(let k=0;k<path.length;k++){
-   const a=path[k],b=path[(k+1)%path.length]
-   const seg=hypot(b[0]-a[0],b[1]-a[1])
-   if(d<=seg||k===path.length-1){
-    const u=seg>1e-4?d/seg:0
-    return {x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:atan2(b[0]-a[0],b[1]-a[1])}
-   }
-   d-=seg
-  }
-  return {x:path[0][0],z:path[0][1],yaw:0}
- }
- return {
-  update(env){
-   if(released)return
-   const g=env?.g
-   const throng=g?.towns?.throng
-   if(!throng)return
-   ensure(throng)
-   const wTime=g?.w?.time??env?.t??0
-   const isEve=(env?.night??0)>.22||(env?.day??1)<.52
-   const px=g?.me?.x??g?.p?.x??g?.walker?.x??1e9
-   const pz=g?.me?.z??g?.p?.z??g?.walker?.z??1e9
-   const MIN_CLEAR=1.35
-   for(const slot of slots){
-    const active=slot.mode==='all'||(slot.mode==='eve'?isEve:!isEve)
-    if(!active){
-     if(!slot.hidden){slot.hand.hide();slot.hidden=true}
-     continue
-    }
-    slot.hidden=false
-    let wx,wy,wz,yaw,clip=slot.clip||'idle',run=wTime
-    if(slot.path){
-     const dist=wTime*(slot.speed||.8)+(slot.seedNum%19)
-     const pt=sampleLoop(slot.path,slot.totalLen,dist)
-     const w=kit.toWorld(pt.x,pt.z)
-     wx=w.x;wz=w.z;wy=s.y+ground(pt.x,pt.z);yaw=pt.yaw;run=dist
-    }else{
-     wx=slot._wx;wy=slot._wy;wz=slot._wz;yaw=slot.a||0;run=wTime
-    }
-    const dx=wx-px,dz=wz-pz,dist=hypot(dx,dz)
-    if(dist<MIN_CLEAR&&dist>1e-3){
-     const push=(MIN_CLEAR-dist)/dist
-     wx+=dx*push;wz+=dz*push
-     if(slot.path)clip='idle'
-    }
-    const held=(slot.mode==='all'&&isEve)?'lantern':(slot.prop||null)
-    if(held==='lantern'&&clip==='shoulder')clip='walk'
-    slot.hand.put(wx,wy,wz,yaw,clip,run,held)
-   }
-  },
-  dispose(){
-   if(released)return
-   released=true
-   for(const slot of slots)slot.hand.leave()
-   slots.length=0
-  }
- }
-}
-
 // ── Hero Prop: 9.4 m Timber Boom-Crane Hoist, Squared Waney-Pine Rollway Deck,
 //    burning(blaze) Branding Brazier, Teamsters' Weigh-Scale & yard.js Ground ─
 function drawVeuveScalingHoist(kit){
@@ -997,8 +870,6 @@ function drawVeuveScalingHoist(kit){
   })
  }
 
- const company=makeVeuveCompany(kit)
-
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const now=performance.now()*.001
@@ -1024,11 +895,9 @@ function drawVeuveScalingHoist(kit){
   yardGlowMesh.visible=eveGlow>.04
   haloMesh.visible=eveGlow>.05
 
-  company.update(env)
  })
 
  onKitClose(kit,()=>{
-  company.dispose()
   brazierFire.geometry?.dispose?.();brazierFire.material?.dispose?.()
   haloMesh.geometry?.dispose?.();haloMesh.material?.dispose?.()
   for(const d of disposables)d.dispose?.()
