@@ -47,8 +47,10 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    // The crowd uses the same cloth without the raised seams. Let them
    // come into view inside the range of even the low detail figures.
    const close=step(6.5,3.5,positionView.length()),plain=rgb.toVar()
-   If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
-   detail(s,p,uv,of,part.w.div(255))
+   If(close.greaterThan(0),()=>{
+    If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
+    detail(s,p,uv,of,part.w.div(255))
+   })
    // The turned inside of a collar gets diffuse light reflected by
    // the neck. Its painted underside can be black on the cloth sheet.
    if(u.eye)If(p.y.greaterThan(u.beardAt.y.sub(.19)).and(faceDirection.lessThan(0)),()=>{
