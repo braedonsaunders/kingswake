@@ -152,7 +152,8 @@ export function watchPrompts(){
  // A hand back on the keyboard or the mouse, and the prompts follow it.
  addEventListener('keydown',e=>{if(e.isTrusted)swap(false)},true)
  addEventListener('mousedown',e=>{if(e.isTrusted)swap(false)},true)
- addEventListener('mousemove',e=>{if(!e.isTrusted||!pad.on)return;const t=performance.now();if(t-travelAt>350)travel=0;travelAt=t;travel+=abs(e.movementX)+abs(e.movementY);if(travel>60)swap(false)},true)
+ let lastX=null,lastY=null
+ addEventListener('mousemove',e=>{if(!e.isTrusted||!pad.on){lastX=e.clientX;lastY=e.clientY;return}const t=performance.now();if(t-travelAt>350)travel=0;travelAt=t;const dx=e.movementX||(lastX==null?0:e.clientX-lastX),dy=e.movementY||(lastY==null?0:e.clientY-lastY);lastX=e.clientX;lastY=e.clientY;travel+=abs(dx)+abs(dy);if(travel>60)swap(false)},true)
 }
 // The same key a player would have pressed, for everything that listens for one.
 export function strike(code,hold=60,extra={}){

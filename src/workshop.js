@@ -277,6 +277,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
    for(const s of ['.wk-grid','.wk-scroll','aside'])if($(s))$(s).scrollTop=0
   }
  }
+ pad.onchange(()=>{if(!root.hidden)render()})
  root.addEventListener('click',e=>{
   const key=e.target.closest('button')?.dataset.wk
   if(key)action(key)

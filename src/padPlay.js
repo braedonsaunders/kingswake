@@ -37,6 +37,7 @@ export function makePad(g,h){
  pad.onchange(on=>{
   if(on){
    if(!greeted){greeted=true;h.note('Controller ready')}
+   written=performance.now();hints(place())
   }else{
    wheel.shut();leaveMenu();running=panel=centring=false;point(0,0,false)
    if(!pad.live){greeted=false;h.note('Controller disconnected');if(g.mode==='play')h.press('Escape');else if(g.mode==='nav')strike('Escape')}
