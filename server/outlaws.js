@@ -338,6 +338,15 @@ export function occupy(game,c,players,ops){
  }
  if(!s.discovered&&range<54){s.discovered=true;game.msg(c.name+'  ·  '+sizes[c.size],'toll',q.id)}
  s.round??=0
+ if(c.prisoner&&!s.freed&&range<24){
+  const at=prisonerPoint(c)
+  for(const p of near)if(distance(p,at)<7&&Math.abs(p.y-game.t.height(at.x,at.z))<3){
+   const key='bound'+p.id+c.id
+   if(game.world.cool.get(key)>now)continue
+   game.world.cool.set(key,now+DAY)
+   game.msg(at.name+' · “Cut me loose. I can walk.”','',p.id)
+  }
+ }
  const role=captainRole(c)
  if(role&&!s.warned&&!s.cleared&&range<62){
   s.warned=true

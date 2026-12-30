@@ -306,3 +306,73 @@ test('a first reprisal saved under the old rules gets a day of notice and no sie
  assert.equal(d.raidAt,due)
  assert.ok(!call()&&!d.boat)
 })
+
+test('a quarrel at sea belongs to both companies, survives a save and buys two days of peace',()=>{
+ const world=new World(),pair=['chain','grubb']
+ assert.equal(world.companyStanding(...pair).grudge,2)
+ world.companyEvent(...pair,'fight')
+ assert.equal(world.companyStanding('grubb','chain').grudge,3)
+ world.companyEvent('grubb','chain','peace')
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.deepEqual(copy.companyStanding(...pair),{grudge:1,truce:world.w.time+2*DAY})
+ copy.companyEvent(...pair,'fight')
+ assert.equal(copy.companyStanding('grubb','chain').truce,0)
+ copy.companyEvent(...pair,'trade')
+ assert.equal(copy.companyStanding(...pair).grudge,1)
+})
+test('one day makes one story with no catch-up, no village losses and separate memories at the inn',()=>{
+ const {world,w,h,d,p}=town(),q=world.add('second','Second')
+ const saved=JSON.stringify([h,d])
+ w.time=DAY*6+100
+ muster(world)
+ const one=JSON.stringify(w.factions)
+ muster(world)
+ assert.equal(JSON.stringify(w.factions),one)
+ assert.equal(JSON.stringify([h,d]),saved)
+ assert.equal(w.rumours.length,1)
+ assert.equal(w.quarrel.kind,'trade')
+ const first=w.quarrel.text
+ world.rumour('A sail.');world.rumour('A sail.')
+ assert.equal(world.readRumour(p),'A sail.')
+ assert.equal(world.readRumour(q),'A sail.')
+ assert.equal(world.readRumour(p),first)
+ assert.equal(world.readRumour(p),'')
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(copy.readRumour(copy.add('a','One')),'')
+ assert.equal(copy.readRumour(copy.add('second','Second')),first)
+ const idle=new World()
+ idle.w.time=DAY*20;muster(idle)
+ idle.add('guest','Guest');muster(idle)
+ assert.equal(idle.w.rumours.length,0)
+ idle.w.time+=DAY;muster(idle)
+ assert.equal(idle.w.rumours.length,1)
+})
+test('an unpaid watch leaves with its cook and a fight leaves smoke over a real camp',()=>{
+ const world=new World(),{w}=world
+ world.add('a','One')
+ w.time=DAY+100;muster(world)
+ assert.equal(w.quarrel.kind,'fight')
+ assert.ok(byRoad.get(w.quarrel.camp))
+ const s=w.factions.grubb
+ s.stores=0;s.men=60
+ w.time=DAY*2+100;muster(world)
+ assert.equal(w.quarrel.kind,'split')
+ assert.equal(w.quarrel.a,'grubb')
+ assert.equal(s.men,55)
+ assert.ok(s.split>2)
+})
+test('a claim passes over an occupied site and keeps the defeated home district broken',()=>{
+ const world=new World(),{w}=world,p=world.add('a','One'),c=byRoad.get('den-timber')
+ const e=w.province.encounters[c.id]
+ e.cleared=e.looted=e.broken=true
+ w.factions.cinder.held--
+ p.travel={...campPoint(c,0,9),y:2}
+ w.time=DAY+100;muster(world)
+ assert.equal(e.garrison,undefined)
+ p.travel=null
+ w.time=6*DAY+100;muster(world)
+ const claimed=w.province.encounters[c.id]
+ assert.equal(claimed.garrison,'pines')
+ assert.ok(claimed.broken&&!claimed.cleared)
+ assert.equal(w.quarrel.kind,'claim')
+})

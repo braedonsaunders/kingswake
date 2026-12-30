@@ -182,7 +182,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
     <p class="hb-note">Mark a camp · ${left.length} left to break</p>
     <div class="hb-chips">${left.map(c=>b_('camp/'+c.id,(c.id===f.seat?'★ ':'')+c.name,'chip')).join('')}</div></section>`
   })
-  return warning(h)+`<p>Break each camp once, including the leader’s ★. Taking the headquarters stops recruitment. A deputy may return there once. Attacking an ally breaks your pact.</p><div class="hb-two">${entries.join('')}</div>`
+  const news=(w.rumours||[]).slice(0,3).map(o=>'<p>Day '+o.day+' · '+safe(o.text)+'</p>').join('')
+  const where=w.quarrel?.camp
+  return warning(h)+news+(where?b_('camp/'+where,'Mark '+byRoad.get(where).name,'chip'):'')+`<p>Break each camp once, including the leader’s ★. Taking the headquarters stops recruitment. A deputy may return there once. Attacking an ally breaks your pact.</p><div class="hb-two">${entries.join('')}</div>`
  }
  const pages={companies:companyPage,town,folk,work,stores,routes:trade.routes,market:trade.market,tale}
  const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],['companies','Factions',h.warning],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]

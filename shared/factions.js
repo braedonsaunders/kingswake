@@ -29,3 +29,11 @@ export const allegiance=(w,p)=>{
 export const might=s=>s.gone?0:Math.round(s.men+s.stores/3+s.held*3)
 export const disposition=r=>r?.ally?'Allies':r?.mood<=-40?'At war':r?.mood<0?'Hostile':r?.mood>=25?'Friendly':'Wary'
 export const terms={trade:8,bribe:20,pact:25}
+
+// There is only one account between two companies. Keep it with the first
+// name in the book so a shot fired at sea and one ashore settle the same debt.
+export function between(w,a,b){
+ if(a===b||!Object.hasOwn(factions,a)||!Object.hasOwn(factions,b))return {grudge:0,truce:0}
+ if(a>b)[a,b]=[b,a]
+ return w.factions[a].debts?.[b]||{grudge:factions[a].rival===b||factions[b].rival===a?2:0,truce:0}
+}

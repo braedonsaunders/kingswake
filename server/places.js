@@ -124,11 +124,24 @@ export function tickPlaces(world){
 function overhear(world,p,q){
  if(p.soar||p.resting)return
  const {w,atlas}=world,town=townAt(atlas,q.x,q.z)
+ const story=w.quarrel,atRoad=story?.verge
+ if(atRoad&&story.until>w.time&&!q.cave&&p.heardRoad!==story.until&&Math.hypot(q.x-atRoad.x,q.z-atRoad.z)<8){
+  p.heardRoad=story.until
+  const news=world.readRumour(p,story.text)
+  if(news)return world.emit({type:'rumour',only:p.id,news})
+ }
  if(!town){p.quay=null;return}
  const at=town.local(q.x,q.z),inn=town.lots.find(l=>l.room),inside=inn&&Math.abs(at.x-inn.x)<inn.w/2&&Math.abs(at.z-inn.z)<inn.d/2&&Math.abs(q.y-inn.y)<3
  const known=k=>p.heard.includes(k)||p.sights.includes(k),first=!p.heard.length&&!p.sights.length
  if(p.quay?.port!==town.port.id)p.quay={port:town.port.id,at:w.time}
  if(!inside&&!((first||p.heard.length<2&&!p.echoes.length)&&w.time-p.quay.at>25)||world.cool.get('talk'+p.id)>w.time)return
+ if(inside&&!first){
+  const news=world.readRumour?.(p)
+  if(news){
+   world.cool.set('talk'+p.id,w.time+90)
+   return world.emit({type:'rumour',only:p.id,news,inn:true})
+  }
+ }
  const near=sites.filter(s=>s.rumour&&!known(s.id)).map(s=>[Math.hypot(s.x-q.x,s.z-q.z),s]).sort((a,b)=>a[0]-b[0]),old=first?null:nextEcho(p,q,9000)
  // The other lake comes up as often as this one does, if any of it is close.
  if(old&&(!near[0]||p.heard.filter(k=>k[0]==='~').length*2<=p.heard.length||old[0]<near[0][0]*.5)){

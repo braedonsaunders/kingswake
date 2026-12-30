@@ -1071,7 +1071,7 @@ export function tickCombat(game){
     }
     if(!e.wild||e.post)continue
     const c=byRoad.get(e.group)||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
-    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!game.world?.factionStanding?.(p,c.faction)?.ally):players)
+    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!game.world?.factionStanding?.(p,e.faction||c.faction)?.ally):players)
   }
   remember(game)
 }

@@ -121,6 +121,7 @@ export function makeAnnouncer(g){
    g.sound?.play('chest',1);g.sound?.play('treasure',.8)
   }
   if(m.type==='rumour'){
+   if(m.news)return say(m.inn?'Overheard at the next table':'On the road with all they own','“'+m.news.replaceAll('&','&amp;').replaceAll('<','&lt;')+'”',{time:9,aside:true})
    if(m.id[0]==='~')return hearsaid(m.id,m.inn?'Overheard at the next table':'Overheard on the quay')
    const s=siteById.get(m.id)
    say(s.talk,'“'+s.rumour+'”',{kind:m.inn?'Overheard at the next table':'Overheard on the quay',note:'J · Lake Book',time:9,aside:true})
