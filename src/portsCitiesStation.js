@@ -50,6 +50,20 @@ function depot(f){
  // The clock is a landmark from both platforms and from the lake.
  f.box('brick',buff,0,6.68,0,7.94,13.4,7.94)
  for(const [y,w] of [[7,8.65],[12.57,8.37],[19.54,8.5],[20,8.9]])f.box('plain',green,0,y,0,w,.38,w)
+ for(const side of sides){
+  const g=f.at(0,0,0,side*PI/2)
+  for(const x of [-4.88,0,4.88]){
+   g.box('plain',green,x,0,20.22,.77,6.27,.71)
+   for(const y of [.66,5.29,5.79])g.box('stone',trim,x,y,20.22,.98,.19,.89)
+  }
+  for(const x of [-2.41,2.41]){
+   g.box('plain',green,x,1.36,20.23,3,3.57,.18)
+   g.panel('lit',lime,x,1.5,20.34,2.71,3.26)
+   for(const y of [2.42,3.22,4.04])g.box('plain',green,x,y,20.39,2.84,.065,.07)
+   g.box('plain',green,x,1.4,20.4,.087,3.42,.07)
+   g.box('stone',trim,x,1.19,20.29,3.27,.2,.58)
+  }
+ }
  for(let i=0;i<4;i++){
   const g=f.at(0,0,0,i*PI/2)
   for(const x of [-3.68,3.68])g.box('stone',trim,x,6.63,4,.41,13.1,.41)
@@ -61,7 +75,7 @@ function depot(f){
   for(let j=0;j<48;j++){
    const a=j*PI/24,b=(j+1)*PI/24
    const pt=(v,r,z)=>[sin(v)*r,16.22+cos(v)*r,z]
-   g.face('lit',trim,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
+   g.face('stained',trim,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
    g.beam('brass',brass,pt(a,2.88,4.08),pt(b,2.88,4.08),.135,.13)
    if(j%4===0)g.beam('plain',black,pt(a,2.23,4.11),pt(a,2.71,4.11),.145,.08)
   }
@@ -120,6 +134,10 @@ function* shed(f){
   for(let i=-6;i<=6;i++){
    const x=i*9.5
    for(const z of [side*9.5,...(side===1?[-9.5]:[])]){
+    if(!i&&side>0&&z>0){
+     for(const t of sides)g.beam('plain',green,[t*3.11,6.22,z-.03],[0,8.75,z],.24)
+     continue
+    }
     g.round('plain',green,x,0,z,.31,.86,.24,10)
     g.round('plain',green,x,.81,z,.19,7.81,.152,10)
     for(const y of [.85,7.87,8.49])g.round('brass',brass,x,y,z,.27,.13,.29,10)
@@ -145,6 +163,22 @@ function* shed(f){
 }
 
 function platforms(f,s){
+ const court=f.at(0,0,41)
+ court.box('pave',0xbfb092,0,-.68,0,44,.68,18)
+ for(const side of sides){
+  for(const x of [6,19])globe(court,x*side,3.92,4)
+  for(const z of [-2,3])court.put('bench',16*side,0,z,-side*PI/2,1.68)
+  for(const x of [8.2,21.85])court.box('stone',trim,x*side,-.12,0,.26,.132,18)
+  for(let i=0;i<5;i++)court.box('plain',brass,side*(6.1+2.7*i),.012,-7.19,2.39,.019,.044)
+  court.box('stone',0x827562,side*15,-.32,8.9,14,.38,.31)
+ }
+ if(!s.lane.plot.gone){
+  const h=s.lane.plot.floors[0].y-s.y
+  f.beam('pave',0xb9aea2,[-18,h-.23,-32],[-18,-.23,-20],5,.46)
+  for(const x of [-20.4,-15.6])f.beam('stone',trim,[x,h-.14,-32],[x,-.14,-20],.21,.32)
+ }
+ // Sweep the cinder bed right across the space beneath the vaults.
+ f.box('stone',0x665d51,0,-.36,0,114,.28,19)
  for(const side of sides){
   const z=side*14.75
   f.box('pave',0xc5bba4,0,-.76,z,114,.76,10.5)
@@ -261,7 +295,7 @@ function coach(f,tram){
   g.box('plain',oak,w*.72,.96,0,.52,.114,2*d-2.77)
   for(const t of sides){
    const z=t*(d-1.57)
-   wheel(g,w*.74,.38,z,.26)
+   wheel(g,.76,.401,z,.26)
    for(let j=0;j<2;j++)g.box('plain',black,w+.12+j*.11,.42-.21*j,t*(d-.57),.24,.12,.92)
    g.box('brass',brass,w,.57,t*(d-1.22),.052,2.58,.052)
   }
@@ -277,8 +311,8 @@ function locomotive(f){
  f.box('plain',black,0,3.91,3.62,3.36,.24,4.38)
  for(const side of sides){
   for(const z of [1.66,3.52,5.59])f.box('plain',green,side*1.38,2.41,z,.16,1.51,.16)
-  for(const z of [-4.42,-2.65,-.88,.89,3,4.47])wheel(f,side*1.34,.88,z,.74)
-  f.box('plain',red,side*1.44,.49,-1.7,.14,.15,5.79)
+  for(const z of [-4.42,-2.65,-.88,.89,3,4.47])wheel(f,side*.76,.88,z,.74)
+  f.box('plain',red,side*.91,.49,-1.7,.14,.15,5.79)
  }
  f.tube('plain',black,[[0,2.19,-5.64],[0,2.19,1.74]],1.09,20)
  for(let i=0;i<20;i++){
@@ -288,7 +322,21 @@ function locomotive(f){
  for(const z of [-5.61,-4.32,-2.1,.3,1.53])f.tube('brass',brass,[[0,2.19,z],[0,2.19,z+.085]],1.114,20)
  f.round('plain',black,0,3.14,-4.46,.39,1.47,.61)
  f.round('brass',brass,0,3.11,-.84,.58,.77,.38)
- f.box('lit',lime,0,2.41,-5.68,.47,.44,.14)
+ for(let i=0;i<20;i++){
+  const pt=(a,r)=>[sin(a)*r,2.19+cos(a)*r,-5.72]
+  f.beam('brass',brass,pt(i*PI/10,.82),pt((i+1)*PI/10,.82),.054)
+  if(i%2===0)f.box('plain',iron,...pt(i*PI/10,.69),.097,.081,.079)
+ }
+ f.box('brass',brass,0,1.98,-5.77,.32,.42,.13)
+ f.box('plain',black,0,3.12,-5.5,.72,.82,.91)
+ f.box('brass',brass,0,3.18,-5.99,.6,.64,.11)
+ f.box('stained',lime,0,3.24,-6.05,.47,.47,.11)
+ for(const side of sides){
+  f.beam('brass',brass,[side*1.16,1.23,-5.09],[side*1.16,1.23,1.45],.09)
+  f.box('plain',black,side*1.22,.48,-6.23,.34,.39,.57)
+  for(let j=0;j<4;j++)f.beam('plain',iron,[side*(.15+j*.34),.8,-6.05],[side*(.18+j*.36),.21,-6.48],.12)
+ }
+ f.box('plain',iron,0,.23,-6.51,2.91,.11,.096)
  f.box('plain',red,0,.77,-5.98,3.12,.42,.27)
 }
 
@@ -314,7 +362,7 @@ export function rollingStock(root,s,materials){
      const g=h.at(0,0,0,side*PI/2)
      sign(g,8,0,2.23,1.52,4.13,.77)
      for(const x of [-4.92,-2,2,4.92])g.box('plain',iron,x,.83,1.42,.12,2.97,.12)
-     for(const k of [-3.55,3.55])wheel(h,side*1.18,.49,k,.35)
+     for(const k of [-3.55,3.55])wheel(h,side*.76,.49,k,.35)
     }
    }
   }

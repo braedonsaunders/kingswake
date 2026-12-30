@@ -24,7 +24,7 @@ export function glasshouse(footprint){
  }
  for(const side of [-1,1]){
   ledge.plot.floors.push({...from(axis,0,side*14.75),a:origin.a,w:114,d:10.5,y:0})
-  for(let i=-6;i<=6;i++)ledge.plot.solids.push(block(axis,i*9.5,side*18.96,.37,.37,8))
+  for(let i=-6;i<=6;i++)if(side<0||i)ledge.plot.solids.push(block(axis,i*9.5,side*18.96,.37,.37,8))
  }
  for(let i=-6;i<=6;i++)ledge.plot.solids.push(block(axis,i*9.5,0,.37,.37,8))
  // A pedestrian bridge joins the two platforms without a level crossing.
@@ -37,6 +37,12 @@ export function glasshouse(footprint){
  }
  ledge.plot.floors.push({...from(axis,43.49,0),w:3.24,d:33,a:origin.a,y:bridge})
  const office=part(at(0,26),40,12)
+ const court=part(at(0,41),44,18)
+ court.plot.floors.push({x:0,z:0,a:origin.a,w:44,d:18,y:0})
+ for(const side of [-1,1]){
+  for(const x of [6,19])court.plot.solids.push(block(axis,side*x,4,.34,.34,4))
+  for(const z of [-2,3])court.plot.solids.push(block(axis,side*16,z,.91,3.4,1))
+ }
  const walls=room({...axis,w:40,d:12,top:6,doors:[{side:'f',at:0,w:5},{side:'b',at:0,w:5}]})
  office.plot.solids.push(...walls.solids,block(axis,-10,0,9,1.41,1.15),block(axis,10,0,9,1.41,1.15))
  office.plot.floors.push(walls.floor)
@@ -57,6 +63,9 @@ export function glasshouse(footprint){
   b.plot.floors.push({x:0,z:0,a,w:8,d:b.d,y:0})
   track.push(b)
  }
+ const lane=part(at(-18,-26),5,12,origin.a,true)
+ lane.q=ledge
+ lane.plot.floors.push({x:0,z:0,a:origin.a,w:5,d:12,y:0})
  const tram={id:'tram',run:48,pause:14,half:4.5,width:1.31,step:2.56}
  const train={id:'train',run:28,pause:19,half:19,width:1.68,step:4.8}
  const freight={id:'freight',run:33,pause:20,half:17,width:1.7}
@@ -67,7 +76,7 @@ export function glasshouse(footprint){
   marks.push(m)
  }
  const site={id:'glasshouse',name:'Glasshouse Station',x:origin.x,z:origin.z,y:0,yaw:0,r:360,far:'A railway under glass',city:true,pinOnly:true,marks,kind:'Station',way:true,small:true,line:'Trains on the south side. Over the bridge for Kite Hill.'}
- return {id:site.id,name:site.name,...origin,r:370,revision:3,rails,bridge,ledge,office,path,track,site,plots,marks,lots,quays:[],squares:[],gardens:[],walks:[],terrace:[]}
+ return {id:site.id,name:site.name,...origin,r:370,revision:3,rails,bridge,ledge,office,court,lane,path,track,site,plots,marks,lots,quays:[],squares:[],gardens:[],walks:[],terrace:[]}
 }
 
 export function seatStation(s,ground){
@@ -84,6 +93,9 @@ export function seatStation(s,ground){
   Object.assign(b.plot.floors[0],{y:h,to:k})
   Object.assign(b.plot.shape[0],{y:(h+k)*.5-.11,slope:(k-h)/b.d})
  }
+ const h=pts[0][1]+.045
+ Object.assign(s.lane.plot.floors[0],{y:h,to:y})
+ Object.assign(s.lane.plot.shape[0],{y:(h+y)/2-.17,slope:(y-h)/12})
  const pos=(x,z)=>{const p=at(x,z);return [p.x,y,p.z]}
  rails.tram.rail={id:'tram',path:pts}
  rails.train.rail={id:'train',path:[pos(0,7.15),pos(152,7.15)]}
