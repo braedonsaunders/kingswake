@@ -527,7 +527,8 @@ g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
  const offer=g.p.rumour,track=g.p.quests?.track
- const back=g.p.first?.visit&&(g.p.district!=='west'||g.p.mate)?btn('Return to Osric Grey<span class="desc">West Reach pier'+(g.p.mate?' · leave the crew':'')+'</span>','mate-osric'):''
+ const visiting=g.p.first?.visit
+ const back=visiting&&(g.p.district!=='west'||g.p.mate)?btn('Return to Osric Grey<span class="desc">West Reach pier'+(g.p.mate?' · leave the crew':'')+'</span>','mate-osric'):''
  if(!list.length&&!offer)return back
  const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
  return '<div class="crewmates">'+back+accept+list.map(o=>{
@@ -535,7 +536,8 @@ function crewList(){
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
   const here=o.air?escaped(o.name)+' · '+g.clan.location(o.id):by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
   // One ship for the two of you, if they are anywhere near the water.
-  const sign=!same&&lead&&!lead.soar&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">one ship, two pairs of hands · ${escaped(lead.ship.name)}</span>`,'mate-'+lead.id):''
+  const asCrew=g.first.locked&&at?.ship
+  const sign=!same&&lead&&!lead.soar&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">${lead.travel?'Meet ashore as crew of':'Join the crew aboard'} ${escaped(lead.ship.name)}${asCrew?' · no boat needed':''}</span>`,'mate-'+lead.id):''
   const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or crowns over and agree on the same terms.</span>','barter-'+o.id):''
   const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
    btn((g.p.challenge?.id===o.id?'Accept sparring invitation from ':'Invite to spar · ')+escaped(o.name)+'<span class="desc">No injuries. First to 100 damage wins.</span>','spar-'+o.id):''
@@ -546,8 +548,8 @@ function crewList(){
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)&&!g.clan.asks().some(c=>c.with.includes(o.id))?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
-  return (here?'<p class="with">'+here+'</p>':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
- }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
+  return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
+ }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard?'Stay here · Daybreak is at West Reach':'Return to West Reach')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
  // Nobody stands on a deck before the ship under it is theirs.

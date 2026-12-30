@@ -162,6 +162,11 @@ export function mateAction(world,p,a){
  if(p.ship.board)return world.msg('Not in the middle of a fight','',p.id)
  const s=p.ship,lead=world.active.get(p.mate)
  signOff(world,p)
+ if(waiting(p)){
+  world.msg('You left the crew. Daybreak is still at West Reach.'+(p.district!=='west'?' Open the menu to return to Osric Grey.':''),'',p.id)
+  if(lead)world.msg(p.name+' left the crew','',lead.id)
+  return
+ }
  world.msg('You have your own ship again  ·  '+p.ship.name,'canvas',p.id)
  if(lead)world.msg(p.name+' has gone back to their own ship','',lead.id)
 }
