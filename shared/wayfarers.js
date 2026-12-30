@@ -139,3 +139,42 @@ export function placement(j,time,delay=0){
  return station(j,progress(j,time,delay))
 }
 export const livery=j=>j.kind==='car'?{paint:['cream','plum','red','black','green','blue'][j.seed%6]}:{coat:['chestnut','black','dun','grey','bay','cream','roan','liver'][j.seed%8]}
+
+// A show moves between two pitches from eight until five. Distances here
+// run on past the turn, so the last horse comes round after the first.
+import {reserveAt} from './reserves.js'
+const trail=road=>({road,length:roadLines[road].length_-42})
+const show=trail(59),removal=trail(63)
+const clamp=x=>min(1,max(0,x))
+const ease=x=>{const k=clamp(x);return k*k*(3-2*k)}
+const pitches=[620,2880,5310,7650,9730,11940],back=[10870,8650,6200,4130,1605]
+const camp=i=>{
+ const n=pitches.length,k=mod(i,n+back.length)
+ return k<n?pitches[k]:show.length*2-back[k-n]
+}
+export const companies=['circus','house']
+export function companyAt(id,w){
+ const t=w.time,days=floor((t-180)/2400),hour=mod(t-180,2400)
+ const last=w.province?.sites?.state?.['road.'+id],age=t-(last?.at??-1e5)
+ if(id==='circus'){
+  const a=camp(days),b=a+mod(camp(days+1)-a,show.length*2),k=clamp(hour/900)
+  const phase=a+(b-a)*k,stopped=hour>=900||!hour
+  const rig=ease((hour-900)/9)*ease((2400-hour)/9)
+  const part=i=>station(show,phase+i*7.6,1.12+rig*.85)
+  const act=rig>.99?min(hour-909,age):0
+  return {...part(0),id,part,phase,rig,act,age,v:stopped?0:(b-a)/900,
+   ask:rig>.99?'Ring for the wire walker':'Ring the show bell',answer:rig>.99?'He takes his shoes off. His mother takes her glasses off.':'Five o’clock. Look up.',sound:'bell-ship'}
+ }
+ if(id==='house'){
+  // Each fresh roller earns six metres, including on tomorrow’s journey.
+  const extra=(last?.gain||0)-(last?6*(1-ease(age/12)):0)
+  const phase=2170+t*.089+extra,part=i=>station(removal,phase+i,1.32)
+  return {...part(0),id,phase,part,age,v:.089+(age<12?3*age/12*(1-age/12):0),
+   ask:'Put a fresh roller under the house',answer:'Easy at the back. There’s a cake in.',sound:'wood'}
+ }
+}
+export function canHelpCompany(q,o){
+ if(!q||!o||o.age<(o.id==='circus'?32:12)||Math.abs(q.y-o.y)>4||reserveAt(q.x,q.z)||reserveAt(o.x,o.z))return false
+ if(o.id==='circus')return [-2,-1,0,1,2].some(i=>{const p=o.part(i);return Math.hypot(q.x-p.x,q.z-p.z)<6})
+ return Math.hypot(q.x-o.x,q.z-o.z)<7
+}

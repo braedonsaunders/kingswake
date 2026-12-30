@@ -1,0 +1,222 @@
+import * as T from 'three'
+import {companies,companyAt,canHelpCompany} from '../../shared/wayfarers.js'
+import {makeBeast} from '../beasts.js'
+import {makePerson} from '../people.js'
+import {dressed} from '../figures.js'
+import {likeness} from '../visages.js'
+import {Mason,brass,iron,oak,lime,sides} from '../portsMason.js'
+
+const {PI,sin,cos,abs,hypot,min,max}=Math
+const red=0xb52e21,blue=0x1f5164,gold=0xffbc40,green=0x256158
+function place(group,p){
+ group.position.set(p.x,p.y+.036,p.z)
+ group.rotation.set(p.pitch||0,-p.yaw,0,'YXZ')
+}
+function company(scene,palette,build){
+ const root=new T.Group(),release=[]
+ scene.add(root)
+ function part(parent,draw,x=0,y=0,z=0){
+  const m=new Mason()
+  draw(m)
+  const g=m.finish(palette)
+  parent.add(g);g.position.set(x,y,z)
+  for(const mesh of g.children)release.push(()=>mesh.geometry.dispose())
+  return g
+ }
+ function beast(parent,kind,i,x,y,z,size=1){
+  const b=makeBeast(kind,{seed:.123*i,scale:size})
+  b.group.shotId=false
+  parent.add(b.group);b.group.position.set(x,y,z)
+  release.push(()=>b.dispose())
+  return b
+ }
+ function person(parent,as,tint,x,y,z){
+  const p=makePerson('settler',as),hat=dressed(p.group,as,likeness(as+tint,as,tint),as)
+  p.group.shotId=false
+  parent.add(p.group);p.group.position.set(x,y,z)
+  release.push(()=>{hat?.release?.();p.group.children[0]?.skeleton?.dispose()})
+  return p
+ }
+ const move=build({root,part,beast,person})
+ return {move,close(){root.removeFromParent();for(const free of release)free()}}
+}
+function wheel(m,r,n=12){
+ const rim=[]
+ for(let i=0;i<=n*2;i++){
+  const a=i*PI/n,p=[0,r*cos(a),r*sin(a)]
+  if(i%2)m.beam('plain',brass,[0,0,0],p,.021)
+  rim.push(p)
+ }
+ m.tube('plain',iron,rim,.037,6)
+ m.beam('plain',red,[-.1,0,0],[.1,0,0],.123)
+}
+function sash(m,x,y,w,h){
+ m.box('plain',lime,x,y,0,w+.12,h+.13,.076)
+ m.box('lit',0xffffda,x,y+.065,.046,w,h,.026)
+ m.box('plain',oak,x,y+.05,.066,.034,h+.03,.032)
+ m.box('plain',oak,x,y+h*.54,.066,w,.032,.032)
+ m.box('plain',oak,x,y,.043,w+.19,.067,.18)
+}
+function pennant(m,c,h){
+ m.round('plain',brass,0,0,0,.038,h)
+ const a=[0,h,0],b=[0,h-.72,0],d=[.37,h-.55,1.93]
+ m.face('plain',c,a,b,d);m.face('plain',c,d,b,a)
+}
+function caravan(m,c){
+ m.box('plain',oak,0,.74,0,2,.21,4.46)
+ m.box('plain',c,0,.94,.12,1.92,1.77,3.67)
+ for(const f of sides){
+  const b=m.at(f*.96,.98,.12,PI*f/2)
+  for(const x of [-1.15,0,1.15])sash(b,x,.49,.59,.72)
+  for(const y of [.06,.28,1.56])b.box('plain',gold,0,y,0,3.69,.061,.08)
+  for(let i=0;i<12;i++)b.facets('plain',gold,-1.65+i*.3,1.36,.039,.014,.18,.088,5)
+  m.beam('plain',oak,[f*.49,.8,-1.9],[f*.49,1.07,-4.52],.068)
+  m.box('plain',gold,f*.885,.95,1.956,.1,1.8,.12)
+ }
+ m.box('plain',green,0,1,1.968,.87,1.64,.07)
+ sash(m.at(0,0,2.01),0,1.77,.49,.55)
+ for(let i=0;i<10;i++){
+  const a=i*PI/10,b=a+PI/10
+  for(let k=0;k<12;k++){
+   const z=-2.07+k*.36
+   m.beam('plain',k%2?lime:red,[1.15*cos(a),2.72+.57*sin(a),z],[1.15*cos(b),2.72+.57*sin(b),z],.07,.36)
+  }
+ }
+ pennant(m.at(0,3.26,1.48),c===red?gold:c,1.53)
+}
+function circus({root,part,beast,person}){
+ const wagons=[red,blue,red,green,red].map((c,i)=>{
+  const g=part(root,m=>caravan(m,c))
+  const horse=beast(g,'horse',i,0,0,-4)
+  const wheels=part(g,m=>{for(const f of sides)wheel(m.at(f*1.026,0,0),.49)},0,.53,1.3)
+  const front=wheels.clone();front.position.z=-1.3;g.add(front)
+  const bell=part(g,m=>m.round('plain',brass,0,0,0,.16,.22,.066),0,1.43,2.18)
+  return {g,horse,wheels,front,bell}
+ })
+ const stage=wagons[2].g
+ const wire=part(stage,m=>{
+  for(const f of sides){
+   m.beam('plain',red,[0,2.61,f*1.75],[0,5.62,f*4.72],.114)
+   m.beam('plain',lime,[0,5.62,f*4.72],[0,3.28,0],.035)
+   m.box('plain',gold,0,5.51,f*4.72,.69,.11,.55)
+   pennant(m.at(.26,5.62,f*4.72),red,1.83)
+  }
+  m.beam('plain',iron,[0,5.59,-4.72],[0,5.59,4.72],.048)
+ })
+ const walker=person(wire,'sailor',red,0,5.62,0)
+ part(walker.group,m=>{
+  m.beam('plain',brass,[-2.63,0,0],[2.63,0,0],.045)
+  for(const f of sides)m.facets('plain',red,f*2.63,-.11,0,.125,.22,.116,8)
+ },0,1.08,-.28)
+ return (o,t,dt,d)=>{
+  for(const [i,{g,horse,wheels,front,bell}] of wagons.entries()){
+   place(g,o.part(i-2))
+   wheels.rotation.x=front.rotation.x=-o.phase/.53
+   bell.rotation.x=o.age<4?sin(o.age*11)*.81:0
+   horse.update(t+i,dt,o.v,{graze:o.rig},d)
+  }
+  wire.visible=o.rig>.01
+  wire.scale.y=max(.01,o.rig)
+  wire.position.y=3*(1-o.rig)
+  const phase=min(32,max(0,o.act))*PI/16,k=cos(phase)
+  walker.group.position.z=4.46*k
+  walker.group.rotation.y=PI*max(0,min(1,(phase-PI+.1)*5))
+  walker.group.rotation.z=sin(t*2.2)*.115
+  walker.beat(t*4.3)
+  walker.update(t,o.act<32?.48:0,0,false,{tool:'hands'})
+  for(const f of sides)walker.bones['arm'+f].rotation.x=.68
+ }
+}
+function cottage(m){
+ m.box('plain',oak,0,.41,0,3.42,.32,6.3)
+ m.box('plain',0xd3a24b,0,.73,-.52,3.28,2.66,4.97)
+ for(const f of sides){
+  const side=m.at(f*1.64,.77,-.52,f*PI/2)
+  for(let i=0;i<16;i++)side.box('plain',0xf1c36b,0,i*.16,0,4.94,.018,.04)
+  for(const x of [-1.43,0,1.43])sash(side,x,.75,.76,1.16)
+  const end=m.at(0,3.36,f>0?1.97:-3.01,f>0?0:PI)
+  end.face('plain',0xeeb555,[-1.68,0,0],[1.68,0,0],[0,1.28,0])
+  sash(end,0,.13,.55,.64)
+  m.beam('plain',blue,[f*1.94,3.21,-.14],[0,4.68,-.14],.17,6.34)
+  for(const z of [3.03,-3.31])m.beam('plain',lime,[f*1.94,3.21,z],[0,4.68,z],.17,.13)
+  for(const z of [-2.97,1.96,2.94])m.box('plain',lime,f*1.58,.7,z,.16,2.82,.16)
+  m.box('plain',green,f*1.17,1.47,3,.83,.087,.1)
+  for(let i=0;i<5;i++)m.box('plain',lime,f*(.78+.19*i),.71,3,.058,.78,.06)
+ }
+ m.box('plain',green,0,.73,1.98,.91,2.15,.11)
+ sash(m.at(0,1.78,2.04),0,0,.63,.85)
+ m.box('plain',0x873b2c,.86,3.63,.4,.55,1.63,.55)
+ m.box('plain',red,.86,5.26,.4,.65,.18,.65)
+ for(const f of sides)m.box('plain',oak,-1.88,.67,f*2.84,.055,2.45,.055)
+ m.beam('plain',iron,[-1.88,3,-2.84],[-1.88,3,2.84],.026)
+ m.beam('plain',oak,[0,.56,-3],[0,1,-5.42],.115)
+}
+function house({root,part,beast,person}){
+ const home=part(root,cottage)
+ const family=[person(home,'goodwife',green,-.94,.74,2.45),person(home,'lad',red,.75,.74,2.49)]
+ family[1].group.scale.setScalar(.73)
+ const rollers=Array.from({length:7},()=>part(home,m=>{
+  m.tube('plain',oak,[[-1.84,0,0],[1.84,0,0]],.21,12)
+  for(const f of sides)m.beam('plain',lime,[f*1.84,-.12,0],[f*1.84,.12,0],.028)
+ }))
+ const line=Array.from({length:6},(_,i)=>part(home,m=>{
+  const c=[lime,blue,lime,red,lime,gold][i]
+  m.box('plain',c,0,i%2?-.63:-1,0,.04,i%2?.63:1,.65)
+  if(i%2)m.box('plain',c,0,-.22,0,.06,.2,.91)
+  for(const f of sides)m.box('plain',oak,0,-.06,f*.24,.066,.13,.045)
+ },-1.88,3,(i-2.5)*.92))
+ const teams=Array.from({length:6},(_,i)=>{
+  const g=part(root,m=>{
+   m.box('plain',oak,0,1.28,-.44,i===5?1.03:2.32,.133,.18)
+   if(i<5)m.beam('plain',oak,[0,1,-.44],[0,1,-3.53],.087)
+  })
+  return {g,oxen:(i===5?[0]:sides).map(f=>beast(g,'ox',2*i+f+1,.61*f,0,0,.88))}
+ })
+ return (o,t,dt,d)=>{
+  place(home,o)
+  for(const [i,q] of family.entries()){
+   q.update(t+i,0,0,false,{tool:'hands'})
+   q.group.rotation.y=PI+sin(t*.54+i)*.59
+  }
+  for(const [i,s] of line.entries())s.rotation.z=-.22+.19*sin(t*2+i*.81)
+  for(const [i,r] of rollers.entries()){
+   r.position.set(0,.206,i-3.25+o.phase*.5%1)
+   r.rotation.x=-o.phase/.42
+  }
+  for(const [i,{g,oxen}] of teams.entries()){
+   place(g,o.part(5.1+3.09*i))
+   for(const b of oxen)b.update(t,dt,o.v,{look:.31*sin(i+t)},d)
+  }
+ }
+}
+const builders={circus,house}
+export function processions(g,scene,palette){
+ const live=new Map(),next=new Map()
+ return {
+  update(dt,camera){
+   const q=camera.position,t=g.w.time
+   for(const id of companies){
+    const last=next.get(id)
+    if(last&&abs(last.t-t)<.5&&abs(q.x-last.x)+abs(q.z-last.z)<60)continue
+    const o=companyAt(id,g.w),d=hypot(o.x-q.x,o.z-q.z)
+    if(d>480)next.set(id,{x:q.x,z:q.z,t})
+    else next.delete(id)
+    let c=live.get(id)
+    if(d>390){if(c){c.close();live.delete(id)}continue}
+    if(!c){c=company(scene,palette,builders[id]);live.set(id,c)}
+    c.o=o
+    c.move(o,t,dt,d,g)
+    const beat=Math.floor(t/13)
+    if(c.beat!==beat&&d<70&&g.walker){c.beat=beat;g.sound?.near(o.sound,o,g.walker)}
+   }
+  },
+  offer(q,send){
+   for(const {o} of live.values()){
+    if(!canHelpCompany(q,o))continue
+    const x=o.x-q.x,z=o.z-q.z
+    if(hypot(x,z)>1.6&&x*sin(q.yaw)-z*cos(q.yaw)<.37*hypot(x,z))continue
+    return {text:o.ask,go:()=>send('company',{id:o.id})}
+   }
+  }
+ }
+}
