@@ -6,6 +6,8 @@ import {field} from '../shared/grove.js'
 // The crown survey gives occupied diameter. Leave the transparent
 // outer quarter of the portrait free and share the scale across levels.
 export function spread(n){
+ // Young open-grown pines keep broad skirts almost to the ground.
+ if(n.young)return 1.65
  return n.diameter?Math.min(1.95,Math.max(.54,n.diameter/(1.5*crownWidth[n.form]*n.s))):1
 }
 
@@ -32,7 +34,7 @@ export function treeDye(form,angle,tone){
  // Use it to keep a few rusty crowns on the same pines at any distance.
  const pine=form.mod(4).equal(0)
  const live=dyes.element(int(form.clamp(0,15))).mul(vec3(.29,.11,-.21).mul(amber,pine.select(.38,1)).add(1))
- return pine.and(angle.lessThan(.148)).select(vec3(2.36,.63,.42),live)
+ return pine.and(angle.lessThan(.148)).select(vec3(1.89,.79,.54),live)
 }
 export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
 

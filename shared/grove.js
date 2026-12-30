@@ -247,7 +247,7 @@ export function groveCell(chart,i,j,within){
    const b=crownIndex(tile,spacing),k=i-b.i+(j-b.j)*b.stride
    if(!b.head[k]&&b.near[k]&&chance<min(.33,.09*b.near[k])&&lean(chart,x,z)<.85&&!mineralAt(x,z,0)){
     const form=at(i+18,j-27)<.77?0:11
-    const height=1.4+6.1*v*v,s=height/15
+    const height=1.4+6.1*v,s=height/15
     return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,radius:stout[form]*s,form,stand:'',young:true}
    }
   }
