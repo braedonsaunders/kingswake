@@ -59,7 +59,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  const freeze=g=>{g.updateWorldMatrix(true,true);g.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
  function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
-  const ground=(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
+  const ground=s.settle?.floating?()=>0:(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
   const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}

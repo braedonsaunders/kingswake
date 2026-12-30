@@ -47,7 +47,16 @@ export function pairConfig(site,mark){
   solo:p.solo||('Go with '+(p.residentName||'the keeper')),
   secs:p.secs??24,
   beat:p.beat||0,
-  water:!!p.water
+  water:!!p.water,
+  stateKey:p.stateKey||p.kind||'work',
+  sound:p.sound||'creak',
+  waitMsg:p.waitMsg||null,
+  hostMsg:p.hostMsg||null,
+  guestMsg:p.guestMsg||null,
+  soloMsg:p.soloMsg||null,
+  tale:p.tale||null,
+  good:p.good||null,
+  bonusLine:p.bonusLine||''
  }
 }
 

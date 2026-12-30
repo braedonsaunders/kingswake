@@ -595,7 +595,7 @@ export function planWonders(s){
   }
   if(d.first)s.knocker=mark
  }
- if(s.settle.on==='water')waterPlan(s)
+ if(s.settle.on==='water'&&!s.settle.floating)waterPlan(s)
  applySiteReach(s,buildingSpec)
 }
 

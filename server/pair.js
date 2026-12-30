@@ -215,11 +215,41 @@ function startSignal(world,host,guest,site,mark,cfg,tell){
  return true
 }
 
+function startWork(world,host,guest,site,mark,cfg,tell){
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel,skey=cfg.stateKey||'work'
+ state[site.id+'.'+skey]={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ const fmt=(s,other)=>String(s||'').replaceAll('{partner}',other||'').replaceAll('{resident}',cfg.residentName)
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'work',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,stateKey:skey,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'work',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,stateKey:skey,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  const hb=cfg.tale&&cfg.good?grantOnce(world,host,cfg.tale,cfg.good,tell):false
+  const gb=cfg.tale&&cfg.good?grantOnce(world,guest,cfg.tale,cfg.good,tell):false
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:cfg.sound,paired:true,partner:host.id})
+  world.msg(fmt(cfg.hostMsg,guest.name)+(hb&&cfg.bonusLine?' '+cfg.bonusLine:''),cfg.sound,host.id)
+  world.msg(fmt(cfg.guestMsg,host.name)+(gb&&cfg.bonusLine?' '+cfg.bonusLine:''),cfg.sound,guest.id)
+  return true
+ }
+ host.doing={k:'work',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,stateKey:skey,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:cfg.sound,paired:false})
+ world.msg(fmt(cfg.soloMsg),cfg.sound,host.id)
+ return true
+}
+
 function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='race')return startRace(world,host,guest,site,mark,cfg)
  if(cfg.kind==='witness')return startWitness(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='duet')return startDuet(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='signal')return startSignal(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='work')return startWork(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
 }
 
@@ -277,6 +307,7 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='race'?'Waiting up to '+wait+' s for a rival skiff, or press again to '+soloText+'.'
   :cfg.kind==='duet'?'Holding the bass hive. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='signal'?'Hand on the brass shutter. Waiting up to '+wait+' s for a lookout, or press again to '+soloText+'.'
+  :cfg.waitMsg?cfg.waitMsg.replaceAll('{wait}',String(wait)).replaceAll('{solo}',soloText)
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
  world.msg(waitMsg,'',p.id)
  return true
@@ -291,8 +322,8 @@ export function leavePair(world,p,reason=''){
  if(track?.pair!=null){
   const otherId=track.pair
   delete p.doing;delete p._pairHp
-  if(k==='duet'||k==='signal'){
-   const st=world.w?.province?.sites?.state?.[track.site+'.'+k]
+  if(k==='duet'||k==='signal'||k==='work'){
+   const st=world.w?.province?.sites?.state?.[track.site+'.'+(track.stateKey||k)]
    if(st&&st.until>world.w.time)st.until=world.w.time
   }
   const other=world.active.get(otherId)
@@ -310,6 +341,10 @@ export function leavePair(world,p,reason=''){
     if(reason==='disconnect')world.msg(p.name+' left the watch.','',other.id)
     else if(reason==='attack')world.msg('The signal watch breaks off.','',other.id)
     else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off watch.','',other.id)
+   }else if(k==='work'){
+    if(reason==='disconnect')world.msg(p.name+' let go of the rig.','',other.id)
+    else if(reason==='attack')world.msg('The heave breaks off.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped back from the rig.','',other.id)
    }else{
     if(reason==='disconnect')world.msg(p.name+' left the floor.','',other.id)
     else if(reason==='attack')world.msg('The dance breaks off.','',other.id)
@@ -319,8 +354,8 @@ export function leavePair(world,p,reason=''){
   return
  }
  if(track?.solo){
-  if(k==='duet'||k==='signal'){
-   const st=world.w?.province?.sites?.state?.[track.site+'.'+k]
+  if(k==='duet'||k==='signal'||k==='work'){
+   const st=world.w?.province?.sites?.state?.[track.site+'.'+(track.stateKey||k)]
    if(st&&st.until>world.w.time)st.until=world.w.time
   }
   delete p.doing;delete p._pairHp
