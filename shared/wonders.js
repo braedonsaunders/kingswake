@@ -286,7 +286,7 @@ the-scarecrow-conference|cloth|There was a motion to adjourn.
 the-waiting-room|clock|A waiting room. No railway.
 the-lost-mile|wood|Mile fifteen is missing.
 the-porch|wood|The kettle was already on.
-the-lone-apple-tree|leaves|One apple tree in all that wood.
+the-sumac-bank|leaves|Red sumac over the river.
 the-beaver-pond|water|The dam held.
 the-fireweed-burn|leaves|The wind ran down the cattails.
 still-bay-shelf|water|A ripple went the length of the bay.
