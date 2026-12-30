@@ -38,7 +38,11 @@ function ribbons(clock){
  const origin=matrix().element(3).xz
  mat.kw={key:'tape grass',place:({position:p})=>moving(clock,time=>{
   const phase=origin.dot(vec2(1.3,.57)).add(p.y.mul(3))
-  return p.add(vec3(time.mul(1.3).add(phase).sin().mul(.23),0,time.mul(.91).add(phase).cos().mul(.15)).mul(p.y.pow2()))
+  // The whole patch bows in the long surge. The tips trail a
+  // little behind the stems and flutter independently in its wake.
+  const surge=origin.dot(vec2(.26,.13)).add(time.mul(1.58)).sub(p.y.mul(.83)).sin()
+  const bend=surge.mul(.24).add(time.mul(2.3).add(phase).sin().mul(.088))
+  return p.add(vec3(bend,bend.pow2().mul(-.41),surge.mul(.13).add(time.mul(.91).add(phase).cos().mul(.11))).mul(p.y.pow2()))
  })}
  return new T.InstancedMesh(geo,mat,49*14)
 }
