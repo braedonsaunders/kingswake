@@ -203,6 +203,9 @@ export function coasts(scene,chart,quality,sky,renderer){
   const key=x+':'+z+':'+size
   let tile=store.get(key)
   const edits=size===16?chart.map?.get(square(x,z)):null
+  if(!edits&&tile?.bank){
+   root.remove(tile.mesh);tile.bank.dispose();store.delete(key);tile=null
+  }
   const stamp=edits&&edits.length*16+(chart.map.has(square(x+16,z))?1:0)+(chart.map.has(square(x-16,z))?2:0)+(chart.map.has(square(x,z-16))?4:0)+(chart.map.has(square(x,z+16))?8:0)
   // Ground that has been dug since. What was there stays in sight until the new
   // shape is ready, and what lies underfoot does not wait for its turn.

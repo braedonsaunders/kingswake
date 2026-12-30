@@ -139,7 +139,9 @@ export async function crossing(g,view,api){
   view.renderer.shadowMap.enabled=g.options.quality!=='low'
  }
  const chart=reuse?ready.chart:realmLand(base,[],boxes)
- for(const edit of g.earth)chart.apply(edit)
+ // Cuts can arrive while the province is still loading.
+ g.shore=chart
+ g.earth.forEach(chart.apply)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
  g.view=view
