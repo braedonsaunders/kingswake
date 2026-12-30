@@ -22,7 +22,7 @@ function dress({material:m,kind},buffers,light,depth){
   const entry=list.element(start.add(instanceIndex)).toVar()
   const matrix=pose.element(entry.bitAnd(uint(0xffffff))).toVar()
   const axis=attribute('axis','vec4').xyz
-  const local=m.kw?.place?.({position:positionGeometry,normal:axis})||positionGeometry
+  const local=m.kw?.place?.({position:positionGeometry,normal:axis,matrix})||positionGeometry
   const world=matrix.mul(vec4(local,1)).toVar()
   at.assign(world.xyz)
   normal.assign(transformNormal(axis,matrix))
@@ -89,7 +89,7 @@ export function gpuStage(gpu,light,limits={}){
  }
  const uniform=buffer(320,usage.UNIFORM|usage.COPY_DST)
  const stats=buffer(16,usage.STORAGE|usage.COPY_SRC|usage.COPY_DST)
- const readbacks=Array.from({length:3},()=>buffer(16,usage.COPY_DST|usage.MAP_READ))
+ const readbacks=Array.from({length:6},()=>buffer(16,usage.COPY_DST|usage.MAP_READ))
  const bindings=[uniform,backend.get(buffers.pose).buffer,table(store.objects),table(store.lod),backend.get(buffers.spans).buffer,
   backend.get(args).buffer,backend.get(buffers.list).buffer,buffer(store.instances*4,usage.STORAGE),stats]
  const bind=(pipeline,entries)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries})
@@ -101,7 +101,8 @@ export function gpuStage(gpu,light,limits={}){
  const reductions=[true,false].map(first=>compile(device.createShaderModule({code:reduceDepth(first)})))
  const histories=new Map(),scenes=[new T.Scene(),new T.Scene()],batches=new Map()
  const clip=new T.Matrix4(),frustum=new T.Frustum(),params=new Float32Array(80),words=new Uint32Array(params.buffer)
- let revision=-1,active,latest={seen:0,triangles:0,draws:0,recovered:0}
+ let revision=-1,active
+ const latest={},empty={seen:0,triangles:0,draws:0,recovered:0}
  function sync(){
   if(revision!==store.revision){
    for(const [key,b] of batches)if(!store.batches.has(key)){
@@ -189,7 +190,7 @@ export function gpuStage(gpu,light,limits={}){
    queue.submit([encoder.finish()])
   })
  }
- function read(){
+ function read(pass){
   const b=readbacks.find(b=>b.mapState==='unmapped')
   if(!b)return
   const encoder=device.createCommandEncoder()
@@ -197,7 +198,7 @@ export function gpuStage(gpu,light,limits={}){
   queue.submit([encoder.finish()])
   b.mapAsync(GPUMapMode.READ).then(()=>{
    const [seen,draws,triangles,recovered]=new Uint32Array(b.getMappedRange())
-   latest={seen,draws,triangles,recovered}
+   latest[pass]={seen,draws,triangles,recovered}
    b.unmap()
   },()=>{})
  }
@@ -222,7 +223,7 @@ export function gpuStage(gpu,light,limits={}){
    if(h.before)measure('reveal',()=>renderer.render(scene,camera))
    h.before=params.slice(0,24);h.next=1-h.next
   }else h.before=null
-  read()
+  read(pass)
  }
  function dispose(){
   for(const h of histories.values())h.dispose()
@@ -234,6 +235,7 @@ export function gpuStage(gpu,light,limits={}){
   for(const a of attributes){a.dispose();backend.get(a).buffer?.destroy()}
   for(const b of owned)b.destroy()
  }
- return {add:store.add,crowd:store.crowd,cull:select,draw,dispose,
-  counts:()=>({...latest,instances:store.count,bytes,encoded:store.commands,batches:batches.size})}
+ return {add:store.add,crowd:store.crowd,cull:select,draw,dispose,flush:sync,
+  counts:(pass='colour')=>({...latest[pass]||empty,instances:store.count,bytes,
+   encoded:[...batches.values()].reduce((n,b)=>n+b.geometry.indirectOffset.length,0),batches:batches.size})}
 }

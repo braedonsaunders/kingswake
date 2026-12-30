@@ -77,3 +77,16 @@ test('only changed runs are sent after the first upload',()=>{
  flush();flush()
  assert.deepEqual(runs,[[0,112],[16,32],[80,16]])
 })
+
+test('an exhausted list does not corrupt an existing draw or leak a slot',()=>{
+ const s=stageStore({...small,visible:3}),h=s.add(mesh,{kind:'blend'})
+ const b=s.add(mesh,{kind:'blend'}),c=s.add(mesh,{kind:'blend'})
+ assert.throws(()=>s.add(mesh,{kind:'blend'}),/visible entries/)
+ assert.equal(s.count,3)
+ assert.equal(s.end,3)
+ assert.equal(s.spans.array[7],0)
+ assert.equal(s.batches.get('blend/'+mesh.material.id).offsets.size,1)
+ b.remove();c.remove();h.remove()
+ assert.equal(s.count,0)
+ assert.equal(s.add(mesh).at,0)
+})
