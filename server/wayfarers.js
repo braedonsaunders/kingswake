@@ -5,7 +5,7 @@ import {leaveLoot} from './loot.js'
 import {armed} from '../shared/justice.js'
 import {give,exchange} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {travellers,wares,waiting,elapsed,byRoad,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
+import {companyAt,travellers,wares,waiting,elapsed,byRoad,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
 import {machines,wrap,travelSeat,vehicle} from '../shared/transport.js'
 import {overlap} from '../shared/bodies.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -85,13 +85,13 @@ export function advance(a,others,feet,w,dt){
    room=gap;slower=gap<21&&(o.v||0)<speed-.7&&cos(o.yaw-v.yaw)>.72
   }
  }
- if(!v.bridge&&!ahead.bridge&&j.road<47&&clear&&slower&&v.end>45)a.pass=w.time+5
+ if(!v.bridge&&!ahead.bridge&&(j.road<47||j.road>=52)&&clear&&slower&&v.end>45)a.pass=w.time+5
  if(!clear||v.bridge||ahead.bridge)a.pass=0
  const lane=a.pass>w.time?-1:shy?v.kind==='walk'?1.75:1.28:1
  for(const o of feet){
   if(!near(v,o,28)||abs(o.y-v.y)>3)continue
   const x=o.x-v.x,z=o.z-v.z,f=x*s-z*c
-  if(f>0&&abs(x*c+z*s)<spec.width+.53)room=min(room,f-spec.front-1.5)
+  if(f>0&&abs(x*c+z*s)<(o.id==='moose'?3:spec.width+.53))room=min(room,f-spec.front-1.5)
  }
  if(room<1.8){
   if(!v.call||w.time-v.call>14)v.call=w.time
@@ -117,6 +117,9 @@ export function tickTraffic(world){
   if(!p.travel.ride)feet.push(p.travel)
  }
  if(!live.size&&!eyes.length)return
+ // Drivers wait for the moose. Players still have the whole road.
+ const moose=companyAt('moose',w)
+ if(moose.wait)feet.push(moose)
  const vehicles=Object.values(w.province.vehicles||{})
  for(const [id,a] of live){
   if(!eyes.some(p=>near(a.v,p,300))){

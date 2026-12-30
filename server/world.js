@@ -1,5 +1,6 @@
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
+import {helpCompany} from './wonders.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
 import {tickAir} from './airmail.js'
 import {shopClock} from '../shared/shops.js'
@@ -192,6 +193,7 @@ export class World{
   if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
+  if(a.type==='company')return helpCompany(this,p,a.id)
   if(a.type==='wayfarer')return wayAction(this,p,a)
   if(a.type==='dealer')return dealerAction(this,p,a)
   if(a.type==='doing')return doingAction(this,p,a)
