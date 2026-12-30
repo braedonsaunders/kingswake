@@ -1,4 +1,5 @@
 import {OrthographicCamera} from 'three/webgpu'
+import {jerkinEdge} from './kitOutWear.js'
 import {easel} from './easel.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
@@ -29,6 +30,7 @@ export function kitMirror(){
    angle=.25
   }
   dressArmour(man,outfit)
+  jerkinEdge(man,outfit.worn.body==='jerkin')
   host.append(canvas)
  }
  function render(time){

@@ -3,14 +3,42 @@ import {arms} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
 import {dressArmour} from './dress.js'
 import {weaponHand} from './armsHands.js'
-import {firearm} from './firearms.js'
+import {firearm,gunReady,whenGun} from './firearms.js'
 import {fitting} from './people.js'
+import {Mason,pigments} from './portsMason.js'
+
+// A turned leather edge sits over the linen. Its back runs higher than the
+// front so the shoulder stays covered even as the wearer looks down.
+let collar
+export function jerkinEdge(man,on){
+ if(!on){man.jerkinEdge?.removeFromParent();man.jerkinEdge=null;return}
+ if(man.jerkinEdge)return
+ if(!collar){
+  const b=new Mason()
+  for(const [r,y,thick,dye] of [[.109,.438,.027,0x623f28],[.101,.456,.016,0x865738]]){
+   const edge=Array.from({length:25},(_,i)=>{
+    const a=i*Math.PI/12,z=Math.cos(a)
+    return [r*Math.sin(a),y-.041*z-.014*z*z,-(r+.014)*z]
+   })
+   b.tube('plain',dye,edge,thick,8)
+  }
+  collar=b.finish(pigments().palette)
+  collar.children[0].geometry.userData.shared=true
+ }
+ man.bones.chest.add(man.jerkinEdge=collar.clone())
+}
 
 const point=new Vector3(0,0,-1),trigger=new Vector3(.12,1.435,-.18)
 function sling(man,o,side,back,drawn){
  const k=o.key,gun=isGun(k),bow=k==='bow'
  const gunModel=gun&&firearm(k,{far:true})
  const m=gun?gunModel.group:arms[k]?weaponHand(k):fitting(k==='axe'&&!o.issued?'hardwood':k)
+ // A neighbour can own a gun the player has never seen. Bring the small
+ // model forward before its empty geometry can enter a draw list.
+ if(gun&&!gunReady(k)){
+  m.visible=false
+  whenGun(k,()=>{m.visible=true})
+ }
  if(drawn){
   if(gun||bow){
    man.group.add(m)
@@ -34,6 +62,7 @@ function sling(man,o,side,back,drawn){
  return m
 }
 function clear(man){
+ if(man.jerkinEdge)jerkinEdge(man,false)
  for(const m of man.slings||[])m.removeFromParent()
  man.slings=man.carrying=man.drawn=man.foreGrip=null
 }
@@ -43,6 +72,7 @@ function fit(man,kit,ready,drawn=null){
   clear(man)
   if(!kit)return
   man.carrying=kit;man.drawn=drawn
+  if(kit.body?.key==='jerkin')jerkinEdge(man,true)
   const list=man.slings=[]
   for(const at of ['hand','second']){
    const o=kit[at]

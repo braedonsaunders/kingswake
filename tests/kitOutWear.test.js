@@ -30,3 +30,16 @@ test('The watch grips both ends of a musket, draws a second weapon and returns t
   assert.ok(held.every(m=>!m.parent))
  }
 })
+
+test('Returning the leather coat clears the turned collar on the same borrowed figure',()=>{
+ const who={clip:'idle',setArmour(){}},man=makePerson('settler','sailor')
+ wearTownKit(who,{kit:{body:{key:'jerkin',grade:1}},kitRev:1})
+ who.fitKit(man)
+ const rim=man.jerkinEdge
+ assert.equal(rim.parent,man.bones.chest)
+ who.fitKit(man)
+ assert.equal(man.jerkinEdge,rim)
+ wearTownKit(who,{kit:{},kitRev:2})
+ who.fitKit(man)
+ assert.equal(rim.parent,null)
+})
