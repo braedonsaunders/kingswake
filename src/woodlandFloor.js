@@ -52,7 +52,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
   // Reflected skylight on the ledge otherwise bleaches all three heaths
   // to the same sage green. Juniper stays blue, blueberry warmer.
-  const heath=k.equal(23).select(vec3(.53,.71,.87),k.equal(22).select(vec3(.98,.88,.51),vec3(.73,.79,.54)))
+  const heath=k.equal(23).select(vec3(.65,.71,.63),k.equal(22).select(vec3(.98,.88,.51),vec3(.73,.79,.54)))
   dye=spray.w.lessThan(0).select(heath,dye)
   for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
@@ -134,7 +134,10 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     // Let one side of a trailing shrub grow out past the centre.
     const tip=mix(reach,own.mul(.62).add(.43),mid)
     card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(tip),axis.y.mul(u).mul(.69)))
-    shift.assign(away_.mul(reach,mul(.3,position.y).add(.1)))
+    // Look down at the near side of the shrub and the splayed
+    // branches can line up edge-on. Stand them up underfoot.
+    const down=ramp(.18,.63,eye.y.sub(stem.y).div(range.max(.1))).mul(ramp(3,7,range).oneMinus())
+    shift.assign(away_.mul(reach,mix(.3,.05,down).mul(position.y).add(.1)))
    }).Else(()=>{
     If(petal.greaterThan(sides.sub(.5)),()=>{
      growth.assign(0)

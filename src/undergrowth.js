@@ -154,12 +154,13 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   // A steep pitch alone can look like bare stone in the marsh.
   // Follow the measured cover where the grass continues up the bank.
   const exposed=min(back,measured(tile,x,z,true)*1.55)
-  const fringe=ease(m[6],.04,.23)*ease(y,.1,.42)*(1-ease(exposed,.24,.56))
+  const fringe=ease(m[6],.04,.16)*ease(y,.1,.42)*(1-ease(exposed,.24,.56))
   if(pick<fringe*(bush?.72:.91)){
    if(bush){
     if(y>1.25&&roll>.55)return say(goldenrod,.7+.56*scale,.69+.58*patch,.94)
     return say(y<.84?gale:blueberry,.34+.59*scale,.83+patch,.74+.24*patch)
    }
+   if(y>.75&&pick>.41)return say(roll<.74?reedgrass:goldenrod,.56+.61*scale,.83+.59*patch,.78+.26*patch)
    return say(y<.62?sedge:tint<.44||roll>.54?bent:bluejoint,.31+.48*scale,.75+.53*patch,.82+.23*patch)
   }
  }
