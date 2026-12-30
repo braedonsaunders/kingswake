@@ -29,7 +29,7 @@ import {steamworks,openHold} from './workboats.js'
 const {sin,cos,abs,min,max,hypot,round,ceil,floor,sqrt}=Math
 const {smoothstep,lerp}=T.MathUtils
 const freezeLocal=o=>{o.traverse(m=>{m.updateMatrix();m.matrixAutoUpdate=false});return o}
-export const oiled=0xa07853,dark=0x664632,pitch=0x2b221d,honey=0xcfae82,cream=0xe8d9b8,tarred=0x6a574a,red=0x7a3324
+export const oiled=0xa07853,dark=0x664632,pitch=0x2b221d,honey=0xcfae82,cream=0xe8d9b8,tarred=0x514841,red=0x7a3324
 export const grain=[0x9c7450,0x8f6847,0xa87f5a,0x896243,0x966e4c]
 // Materials are made once. Each ship only has its own timber, which carries
 // the marks of her battles, and her own canvas.
@@ -445,12 +445,12 @@ function standing(b,fine,s,k){
  let prev
  for(const [position,height] of masts){
   const z=L*position,t=position*2,r=.05+height*.0074,foot=t>quarter?floorY:H,neck=[0,height*.72,z],top=[0,height,z]
-  const stays=shrouds(s.hull,[position,height])
+  const stays=shrouds(s.hull,[position,height]),gauge=clamp(.006+height*.00067,.014,.025)
   if(k.h.plant){
    b.tube('oak',honey,[[0,foot-.12,z],neck,top],f=>r*(1.08-.58*f),14)
    for(const a of [foot,foot+.25,height-.14])b.round('brass',brass,0,a,z,r*1.21,.085,r*1.21,12)
    for(const line of stays)b.cord(line,.016,tarred,6)
-   made.push({z,height,r,foot,neck,top})
+   made.push({z,height,r})
    continue
   }
   b.tube('oak',oiled,[[0,foot-.1,z],[0,foot+(height*.72-foot)*.5,z],neck],f=>r*(1.45-.55*f*f),16)
@@ -485,7 +485,7 @@ function standing(b,fine,s,k){
     b.put('deadeye',...p,0,.92,null,Math.asin(d[2]),-side*Math.asin(abs(d[0])))
     fine.tube('plain',iron,[add(p,[-side*.02,-.02,0]),add(p,[-side*.13,-.75,0])],.014,5)
     const head=stays[i+(side>0?n:0)][1]
-    b.cord([e,head],.021,tarred,6)
+    b.cord([e,head],gauge,tarred,6)
     lines.push([e,head])
    }
    const rungs=floor((height*.7-a[1])/.38)
@@ -511,17 +511,18 @@ function standing(b,fine,s,k){
    }
    // Backstay.
    const bz=min(half*quarter-2.36,c[2]+.34),q=min(.97,bz/half),back=[side*(width(q)-.02),sheer(q)+wall(q)+.02,min(bz,half*.97)]
-   b.cord([back,top],.019,tarred,5)
+   b.cord([back,top],gauge*.85,tarred,5)
    b.put('block',...add(back,norm(add(top,back,-1)),.05),0,.8,null,0,side*.14)
   }
-  if(prev){b.cord([prev,neck],.024,tarred,6);b.cord([[0,prev[1]*.74,prev[2]],[0,H+2.5,z-r*1.6]],.022,tarred,6)}
+  const forestay=prev?null:[[0,height*.97,z-r*1.4],[0,H+2.68,-L*.727]]
+  if(prev){b.cord([prev,neck],gauge*1.07,tarred,6);b.cord([[0,prev[1]*.74,prev[2]],[0,H+2.5,z-r*1.6]],.022,tarred,6)}
   else{
-   b.cord([[0,height*.97,z-r*1.4],[0,H+2.68,-L*.727]],.024,tarred,6)
-   b.cord([neck,[0,H+wall(-1)*.8,-half*1.03]],.03,tarred,7)
+   b.cord(forestay,gauge*1.13,tarred,6)
+   b.cord([neck,[0,H+wall(-1)*.8,-half*1.03]],gauge*1.27,tarred,7)
    b.put('block',0,H+wall(-1)+.35,-half*1.0+.06,0,1.1,null,.5)
   }
   prev=top
-  made.push({z,height,r,foot,neck,top})
+  made.push({z,height,r,forestay})
  }
  const last=masts.at(-1),aft=L*last[0]+.8
  return {made}
@@ -647,8 +648,23 @@ function cloth(s,badge,size){
   q.addColorStop(0,low?`rgba(70,62,44,${a})`:`rgba(104,68,34,${a})`);q.addColorStop(1,'rgba(80,60,40,0)');g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2)
  }
  for(let i=0;i<8;i++){
-  g.fillStyle='rgba(60,38,20,.3)';g.fillRect(i*64+2.5,0,1.1,n);g.fillStyle='rgba(60,38,20,.14)';g.fillRect(i*64+8,0,.9,n)
-  g.fillStyle='rgba(255,248,226,.16)';g.fillRect(i*64+4,0,3,n)
+  // The double thickness of each lap stays dark in transmitted light.
+  const x=i*64
+  g.fillStyle='rgba(85,58,32,.18)';g.fillRect(x,0,7,n)
+  g.fillStyle='rgba(60,38,20,.36)';g.fillRect(x+.5,0,1.1,n);g.fillRect(x+6,0,.9,n)
+  const fold=g.createLinearGradient(x+7,0,x+64,0)
+  fold.addColorStop(0,'rgba(80,52,25,.11)');fold.addColorStop(.28,'rgba(255,249,230,.13)');fold.addColorStop(1,'rgba(80,52,25,.045)')
+  g.fillStyle=fold;g.fillRect(x+7,0,57,n)
+ }
+ // Extra layers carry the pull of the sheets into the clews.
+ for(const x of [0,n]){
+  g.save();g.translate(x,n);if(x)g.scale(-1,1)
+  g.lineWidth=1;g.strokeStyle='rgba(62,46,27,.55)';g.fillStyle='rgba(83,59,32,.18)'
+  g.setLineDash([2,1.5])
+  for(const d of [86,51]){
+   g.beginPath();g.moveTo(0,-d);g.lineTo(d*.49,-d*.61);g.lineTo(d*.83,0);g.lineTo(0,0);g.fill();g.stroke()
+  }
+  g.restore()
  }
  // Reef bands with their points, a doubled hem, and a patch or two.
  for(const y of [92,204]){
@@ -668,8 +684,8 @@ function cloth(s,badge,size){
 }
 export function canvasFor(s,badge,size){
  const normalMap=weaveMap()
- const m=new T.MeshLambertMaterial({name:'Ship · canvas',map:cloth(s,badge,size),normalMap,alphaTest:.47,side:T.DoubleSide,color:0xe9e6de})
- m.normalScale.setScalar(.8)
+ const m=new T.MeshLambertMaterial({name:'Ship · canvas',map:cloth(s,badge,size),normalMap,alphaTest:.47,side:T.DoubleSide,color:0xfff9ed})
+ m.normalScale.setScalar(.59)
  // Sun behind a sail shows through it.
  m.defines={...m.defines,KW_LEAF:1,KW_CLOTH:1}
  const veil=m.userData.veil={value:0}
@@ -715,7 +731,7 @@ export function sailcloth(parent,material,kind,width,height,detail){
   if(!mesh.visible)return
   for(let j=0;j<pos.count;j++){
    const u=uv.getX(j),v=1-uv.getY(j)
-   const rip=.016*sin(v*11+u*5-t*3.6)*v+.006*sin(33*u+2.5*t)
+   const rip=v*(.016*sin(v*11+u*5-t*3.6)+.006*sin(33*u+2.5*t))
    // Fullest a third of the way up from the foot, flat along the yard.
    const belly=sin(pi*u)**.8*sin(v*2.62)*(.17+.08*wave)*open
    let x,y,z
@@ -728,16 +744,17 @@ export function sailcloth(parent,material,kind,width,height,detail){
     const stay=.4+.6*v
     y=-stay*height
     z=width*(u*v*.48*open-stay)
-    x=width*side*v*(belly*.6+rip*open)
+    x=width*side*v*(belly*.6+u*rip*open)
    }else if(kind==='lateen'){
-    y=-height*(u*.48+v*(1-u)*open)
-    z=width*(u+v*(1-u)*open*.13-.69)
+    y=-height*(u*.49+v*(1-u)*open)
+    z=width*(u*1.04+v*(1-u)*open*.13-.71)
     x=side*width*(belly+rip*open*(1-u))
    }else{
     const tilt=kind==='lug'?.18:0,slack=.012*sin(u*pi*9+1)*sin(v*pi)*(1-min(1,wave*2+.3))
     x=(u-.5)*width*(.9+v*.1-.045*sin(pi*v))
-    y=-height*((1-u)*tilt+v*(1-tilt*(1-u))*open)+width*(.065*v*v*sin(u*pi)-.012*sin(u*pi)*(1-v))*open
-    z=-width*(belly+rip*open+slack+.02)
+    const fall=(.95-.9*u)*tilt
+    y=-height*(fall+v*(1-fall)*open)+width*.065*v*v*sin(u*pi)*open
+    z=-width*(belly+rip*open+slack)
    }
    pos.setXYZ(j,x,y,z)
   }
@@ -790,7 +807,7 @@ function tetherPool(parent){
 }
 
 function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
- const {L,H,B,half,width,sheer,wall}=k,rig=s.fit.rig,[,paint,trim]=liveries[s.fit.paint],parts=[],flags=[],palette=yard()
+ const {L,B,half,width,sheer,wall}=k,rig=s.fit.rig,[,paint,trim]=liveries[s.fit.paint],parts=[],flags=[],palette=yard()
  const tallest=max(...k.masts.map(m=>m[1]))
  const coloursOfWar=s.raidFit?ensign(s):null
  if(coloursOfWar)own.push(coloursOfWar.map,coloursOfWar)
@@ -799,7 +816,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
   flags.push({flag:g,cloth:sailcloth(g,coloursOfWar||material,'flag',w,h,detail)})
  }
  const v=new T.Vector3(),q=new T.Vector3(),corner=new T.Vector3()
- made.forEach(({z,height,r,top},index)=>{
+ made.forEach(({z,height,r,forestay})=>{
   const wide=min(height*.75,B*2.2)
   flag([0,height-.02,z-r*1.4],plain,wide*(coloursOfWar?.52:.38),height*(coloursOfWar?.087:.066))
   if(k.h.plant)return
@@ -856,7 +873,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
     group.rotation.z=damp(group.rotation.z,-root.rotation.z*(.075+.036*tier),3,dt)
     group.rotation.y+=wrap(target-group.rotation.y)*(1-Math.exp(-dt*5.3))
     sail.draw(t,o,g,side)
-    const fat=lerp(thick*1.7,thick*2.6,1-o)
+    const fat=lerp(thick*1.25,thick*1.93,1-o)
     bundle.scale.set(1,fat,fat);bundle.visible=bundle.matrixWorldAutoUpdate=o<.97
     bundle.position.set(middle[0],middle[1]-fat*.55*(1-o)-thick*.3,middle[2]-(late?0:thick*.6))
     if(!ropes.length)return
@@ -871,9 +888,10 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
     }
    })
   })
-  if(!index&&rig!=='lateen'){
-   const front=[0,H+2.68,-L*.727],jib=sailcloth(root,plain,'jib',z-front[2],height-front[1],detail)
-   jib.mesh.position.set(...top);jib.mesh.matrixAutoUpdate=false;jib.mesh.updateMatrix()
+  if(forestay&&rig!=='lateen'){
+   const [head,front]=forestay
+   const jib=sailcloth(root,plain,'jib',head[2]-front[2],head[1]-front[1],detail)
+   jib.mesh.position.set(...head);jib.mesh.matrixAutoUpdate=false;jib.mesh.updateMatrix()
    const sheets=sides.map(e=>[tie(.012),new T.Vector3(e*(width(-.35)-.1),sheer(-.35)+wall(-.35),-half*.35)])
    parts.push((t,o,g,a,side)=>{
     jib.draw(t,o,g,side)
