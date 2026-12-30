@@ -1,3 +1,4 @@
+import {stationBlocks} from './portsCitiesStreet.js'
 import * as T from 'three'
 import {from} from '../shared/plan.js'
 import {railPosition} from '../shared/cities/station.js'
@@ -414,7 +415,9 @@ export function rollingStock(root,s,materials){
 
 export function* glassRoof(m,s,row){
  if(s.ledge.plot.gone)return
- if(row.inside){
+ if(row.front||row.stock){
+  yield* stationBlocks(m,s,row)
+ }else if(row.inside){
   parcels(m.at(s.office.x-s.x,s.y,s.office.z-s.z,s.a))
  }else if(row.sky){
   depot(m.at(s.office.x-s.x,s.y,s.office.z-s.z,s.a))

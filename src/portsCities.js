@@ -59,7 +59,9 @@ function district(s,scene,chart,palette,stage,quality){
   if(!s.house.plot.gone)rows.push({at:s.house,range:84,inside:true})
   if(!s.end.plot.gone)rows.push({at:s.end,range:150,freight:true})
  }
- if(s.rails&&!s.ledge.plot.gone)rows.push({at:s.office,range:87,inside:true})
+ if(s.rails&&!s.ledge.plot.gone){
+  rows.push({at:s.office,range:3500,front:true},{at:s.court,range:178,stock:true},{at:s.office,range:87,inside:true})
+ }
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
  const teams=new Map()
