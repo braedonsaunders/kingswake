@@ -1,3 +1,5 @@
+import {hazards} from '../shared/lakeHazards.js'
+import {inSeason,roomFor,brushTimber,help} from './lakeHazards.js'
 import {sites} from '../shared/sites.js'
 import {helmOf} from '../shared/skiffs.js'
 import {bearingIce} from '../shared/ice.js'
@@ -192,12 +194,16 @@ function pickPlacement(world,st,boat,kind){
  const boatShore=kind==='sofa'?findNearestShore(world,boat.x,boat.z,440):null
  if(kind==='sofa'&&!boatShore)return null
  for(let attempt=0;attempt<10;attempt++){
-  const dist=70+st.rng()*50
-  const spread=(st.rng()-.5)*.52
+  const dist=hazards[kind]?300+st.rng()*55:70+st.rng()*50
+  const spread=(st.rng()-.5)*(hazards[kind]?.1:.52)
   const cs=cos(spread),sn=sin(spread)
   const fx=hx*cs-hz*sn,fz=hx*sn+hz*cs
   const x0=boat.x+fx*dist,z0=boat.z+fz*dist
   if(!openWaterSpot(world,x0,z0))continue
+  if(hazards[kind]){
+   if(nearStatic(st.grid,x0,z0,CLEAR_RADIUS)||!roomFor(world,x0,z0,openWaterSpot))continue
+   return {x0,z0,yaw:boat.yaw}
+  }
   if(nearStatic(st.grid,x0,z0,CLEAR_RADIUS*.75))continue
   const seaH=st.sea(world.w,x0,z0)
   if(seaH>MAX_WAVE&&!def.stormSafe)continue
@@ -589,6 +595,7 @@ export function tickWaterMeetings(world){
   stepSofaRafts(world,st,t)
   stepHatOwners(world,st,t)
   stepMooseSpace(world,st,t)
+  for(const m of st.live.values())if(m.kind==='boom')brushTimber(world,m,t)
  }
  const sec=floor(t)
  if(sec===st.lastSweep)return
@@ -711,6 +718,7 @@ export function tickWaterMeetings(world){
    const def=MEETING_KINDS[k]
    if(seaH>MAX_WAVE&&!def.stormSafe)return false
    if(def.nightOnly&&!night)return false
+   if(hazards[k]&&!inSeason(k,lead,t))return false
    return true
   })
   if(!kinds.length)continue
@@ -770,6 +778,7 @@ export function meetingAction(world,p,a){
  if(!pos)return
  const t=world.w.time
  if(!canMeetAction(m,pos,t,pos.isShip,p.id))return
+ if(hazards[m.kind])return help(world,p,pos,m,st,notifyNear)
 
  const cur=meetingAt(m,t)
  if(m.kind==='moose'){

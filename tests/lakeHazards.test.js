@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {meetingAction,spawnWaterMeeting,tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
+import {inSeason,roomFor} from '../server/lakeHazards.js'
+import {boomArm} from '../shared/lakeHazards.js'
+import {canMeetAction} from '../shared/waterMeetings.js'
+
+function pair(kind='boom'){
+ const events=[],w=new World(null,e=>events.push(e)),a=w.add('one','One'),b=w.add('two','Two')
+ w.w.time=730
+ for(const p of [a,b]){
+  p.travel=null
+  Object.assign(p.ship,{active:true,anchor:false,victories:2,x:12600,z:-3800,speed:10})
+ }
+ const m=spawnWaterMeeting(w,a.ship,kind,{x0:12600,z0:-4200,yaw:0,seed:4})
+ const act=p=>meetingAction(w,p,{id:m.id}),live=()=>waterMeetings(w)[0]
+ return {w,a,b,m,act,live,events}
+}
+const wood=p=>p.goods.wood+p.held.wood+p.ship.goods.wood
+test('Only a gale and a clear approach put a boom across the lane',()=>{
+ const {w,a,b,m}=pair()
+ assert.ok(inSeason(m.kind,{...a.ship,z:m.z0,isShip:true},730))
+ assert.ok(!inSeason(m.kind,{...a.ship,z:m.z0,isShip:false},730))
+ assert.ok(roomFor(w,m.x0,m.z0,()=>true))
+ Object.assign(b.ship,{x:m.x0+150,z:m.z0,anchor:true})
+ assert.ok(!roomFor(w,m.x0,m.z0,()=>true))
+ b.ship.active=false
+ w.w.time+=.1
+ assert.ok(!roomFor(w,m.x0,m.z0,()=>true))
+})
+test('Each flag takes one hook, and two boats split a single load',()=>{
+ const {w,a,b,m,act,live}=pair(),first=wood(a),second=wood(b)
+ act(a)
+ assert.equal(live().state,'idle')
+ Object.assign(a.ship,boomArm(m,-1,w.w.time))
+ act(a)
+ assert.equal(live().held,-1)
+ assert.ok(!canMeetAction(live(),a.ship,w.w.time,true))
+ Object.assign(b.ship,boomArm(m,1,w.w.time))
+ act(b);act(b)
+ assert.equal(live().state,'safe')
+ assert.equal(wood(a),first+4)
+ assert.equal(wood(b),second+4)
+})
+test('One captain can take both ends. A scrape costs speed once, never a hull or the helm',()=>{
+ const {w,a,b,m,act,live}=pair(),s=a.ship,hp=s.hp,first=wood(a)
+ w.w.time+=9
+ Object.assign(s,{x:m.x0,z:m.z0})
+ Object.assign(b.ship,{x:m.x0,z:m.z0,victories:0})
+ tickWaterMeetings(w)
+ assert.equal(s.speed,5.5)
+ assert.equal(b.ship.speed,10)
+ s.speed=10
+ tickWaterMeetings(w)
+ assert.equal(s.speed,10)
+ assert.ok(!s.fouled&&!s.anchor&&s.hp===hp)
+ for(const side of [1,-1]){
+  Object.assign(s,boomArm(live(),side,w.w.time))
+  act(a)
+ }
+ assert.equal(wood(a),first+8)
+})
+test('A gale after three clear minutes gives a fast packet over 300 metres of warning',()=>{
+ const {w,a,b}=pair()
+ const st=w.waterMeetings
+ st.live.clear();st.dirty=true;st.newUntil.clear()
+ st.rng=()=>.999;st.sea=()=>1.5
+ w.w.time=560
+ a.ship.z=-4200;b.ship.z=-4180
+ for(let i=0;i<184;i++){
+  w.w.time++
+  tickWaterMeetings(w)
+ }
+ const [m]=waterMeetings(w)
+ assert.equal(m?.kind,'boom')
+ assert.ok(Math.hypot(a.ship.x-m.x0,a.ship.z-m.z0)>=300)
+})
