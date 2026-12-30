@@ -123,6 +123,16 @@ function laundry(b,palette){
 
 function regatta(b,palette){
  const parts=[],halos=[]
+ // Let the lamps pick out the wood grain and the race colours at night.
+ // All three barrels share the same tint, without lighting the rest of the lake.
+ const lit={...palette},tints=[]
+ for(const [key,r,g,blue] of [['oak',5,3.4,2],['flag',5,3,1.6],['brass',2,1.5,.8],['plain',3,2.3,1.4]]){
+  const m=lit[key]=palette[key].clone()
+  m.defines={...palette[key].defines}
+  m.kw=palette[key].kw
+  const c=palette[key].color
+  tints.push({m,c,r,g,blue})
+ }
  for(let j=-1;j<=1;j++){
   const tub=new Mason(),paint=[blue,0x4b7a32,red][j+1]
   lathe(tub,'oak',honey,0,0,0,[[0,-.53],[.44,-.53],[.53,.1],[.48,.63],[.44,.71],[0,.71]],22)
@@ -136,7 +146,7 @@ function regatta(b,palette){
   }
   // Each racer carries her number in white bars.
   for(let k=0;k<j+2;k++)tub.box('plain',cream,.09*(k-(j+1)/2),.3,.532,.051,.165,.019)
-  const halo=lamp(tub,0,2.36,0),boat=tub.finish(palette)
+  const halo=lamp(tub,0,2.36,0),boat=tub.finish(lit)
   halo.material.uniforms.power.value=.48
   boat.add(halo);halos.push(halo);parts.push(boat)
  }
@@ -150,10 +160,14 @@ function regatta(b,palette){
  const bell=new Mason()
  lathe(bell,'brass',brass,0,0,0,[[.23,0],[.222,.045],[.154,.12],[.13,.31],[.07,.37],[0,.37]])
  bell.round('plain',iron,0,-.04,0,.051,.12)
- const cup=bell.finish(palette)
+ const cup=bell.finish(lit)
  cup.position.set(0,1.12,.24)
  parts[1].add(cup)
- return {parts,halos,move(age,t){
+ return {parts,halos,dispose(){
+  for(const {m} of tints)m.dispose()
+ },move(age,t,day){
+  const n=ease(1-day)
+  for(const {m,c,r,g,blue} of tints)m.color.setRGB(c.r*(1+r*n),c.g*(1+g*n),c.b*(1+blue*n))
   for(let j=-1;j<=1;j++){
    const part=parts[j+1]
    part.position.set(j*2.7,.053*sin(2*t+2*j),j?0:-.91-3.18*ease(age/2.8))
@@ -251,12 +265,13 @@ export function buildOddity(m,palette){
  root.add(...vis.parts)
  return {root,move:vis.move,dispose(){
   for(const halo of vis.halos||[])halo.material.dispose()
+  vis.dispose?.()
   dispose(root)
  }}
 }
-export function updateOddity(e,at,t,wave){
+export function updateOddity(e,at,t,wave,day=1){
  const {vis,m}=e,{root}=vis
  root.position.set(at.x,wave?.(at.x,at.z)??0,at.z)
  root.rotation.set(.052*cos(1.8*t),-at.yaw+.09*sin(t*.67),.068*sin(t*1.72),'YXZ')
- vis.move(m.state==='acted'?t-m.actAt:-1,t)
+ vis.move(m.state==='acted'?t-m.actAt:-1,t,day)
 }

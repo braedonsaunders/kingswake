@@ -115,7 +115,7 @@ test('Multi-tier stern skiff dock, oak steps, raised observation deck, glass flo
  assert.ok(!JSON.stringify(site.settle).includes('\u2014'),'site copy contains zero em dashes')
 })
 
-test('Two-player grapple haul awards The Drowned Miller Brass Sluice-Key keepsake; solo fallback & finds work',()=>{
+test('Copper drop-lantern reveal, two-player grapple haul, solo fallback, and finds work',()=>{
  assert.ok(keeps['mill-race-key'],'mill-race-key keepsake registered')
  const world=new World(atlas)
  world.w.time=400
@@ -128,6 +128,10 @@ test('Two-player grapple haul awards The Drowned Miller Brass Sluice-Key keepsak
   p.travel={x:wp.x,y:fy,z:wp.z,yaw:0,pitch:0,steps:0,swim:false,depth:0}
   return p
  }
+ const p0=makePlayer(10,'Watcher',-3.4,1.2)
+ siteAction(world,p0,{site:'glass-well-scow',mark:'do.copper-drop-lantern'})
+ assert.equal(world.w.province.sites.state['glass-well-scow.copper-drop-lantern.at'],400,'copper drop-lantern records reveal timestamp for all players')
+
  const p1=makePlayer(1,'Alice',3.55,-.2)
  const p2=makePlayer(2,'Bob',2.8,-.2)
 

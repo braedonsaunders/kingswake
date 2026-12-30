@@ -13,7 +13,23 @@ export function makeRaids(g){
  const men=c=>(g.w.province.enemies||[]).filter(e=>c.men.includes(e.id)),bossOf=c=>g.w.province.enemies?.find(e=>e.id===c.boss)
  const ask=(h,say)=>g.report?.('hold',{hold:h.id,op:'raid',say})
  // Whichever of them is nearest, of the towns that are being called upon.
- function under(){const q=me();let best=null,r=earshotOf;if(q)for(const h of holds()){const c=call(h);if(!c||c.st==='over')continue;const d=hypot(h.x-q.x,h.z-q.z);if(d<r){r=d;best={h,c,d}}}return best}
+ function under(chase=false){
+  const q=me()
+  if(!q)return null
+  let best=null,r=earshotOf
+  for(const h of holds()){
+   const d=g.hearths?.[h.id],c=d?.call,b=d?.boat
+   // A boat with our goods takes priority, even after the fight ends.
+   if(chase&&b?.out&&b.got&&!b.sunk){
+    const at=boatAt(b,g.w.time),range=hypot(at.x-q.x,at.z-q.z)
+    if(range<=gone+100)return {h,b,at,d:range}
+   }
+   if(c?.k!=='raid'||c.st==='over')continue
+   const dist=hypot(h.x-q.x,h.z-q.z)
+   if(dist<r){r=dist;best={h,c,d:dist}}
+  }
+  return best
+ }
 
  // ---- A word with the captain -----------------------------------------------
  function at(){
@@ -50,25 +66,24 @@ export function makeRaids(g){
   const c=call(h),q=me();if(!c||!q||c.st==='over')return null
   const company=factions[c.faction].name
   if(c.st==='sail'){if(!c.seen)return null;const b=g.holds?.live.get(h.id)?.boat;return {x:b?.x??h.x,z:b?.z??h.z,y:b?3:undefined,name:c.retire?'A borrowed boat':company,text:'They are rowing in. '+(c.retire?'There is only one of them.':'Meet them on the shore'+(g.p.ship?.active?', or stop them on the way':''))}}
-  const e=bossOf(c);if(c.st==='line'||c.st==='talk')return e&&{x:e.x,z:e.z,y:(e.y||0)+2,name:e.name,text:c.st==='line'?'They are lining up':c.retire?'He would like a word':'He would like a word. '+(c.until-g.w.time>0?'He will wait '+max(1,Math.ceil((c.until-g.w.time)/10)*10)+' s':'He has waited long enough')}
-  const list=men(c).filter(e=>!e.calm);if(!list.length)return c.st==='go'?{name:company,text:'They are going home'}:null
-  const best=list.map(e=>({e,v:hypot(e.x-q.x,e.z-q.z)-(e.load?24:0)-(e.boss?4:0)})).sort((a,b)=>a.v-b.v)[0].e
-  return {x:best.x,z:best.z,y:(best.y||0)+2,name:company+' · '+list.length+' left',text:best.load?'That one has a sack. Hit him and he drops it':'Keep them off the store. If their leader goes down, they all go home'}
- }
- // The boat, for as long as there is something in it that is not theirs.
- function chase(){
-  const q=me(),now=g.w.time;if(!q)return null
-  for(const h of holds()){
-   const b=g.hearths?.[h.id]?.boat;if(!b?.out||!b.got||b.sunk)continue
-   const at=boatAt(b,now),d=hypot(at.x-q.x,at.z-q.z);if(d>gone+100)continue
-   return {name:h.name,target:{x:at.x,z:at.z,y:2.4},title:b.k==='raid'?'The raiders’ boat':'The thieves’ boat',text:'They have '+listed(b.got)+'. Hit the rowers or sink the boat'+(d>90?'  ·  '+far(d):'')}
+  const e=bossOf(c);if(c.st==='line'||c.st==='talk')return e&&{x:e.x,z:e.z,y:(e.y||0)+2,name:e.name,text:c.st==='line'?'They are lining up':c.retire?'He would like a word':(c.until-g.w.time>0?'Hear their terms · '+max(1,Math.ceil((c.until-g.w.time)/10)*10)+' s left':'Time is up')}
+  let best,score=Infinity,left=0
+  for(const e of g.w.province.enemies||[]){
+   if(e.calm||!c.men.includes(e.id))continue
+   left++
+   const v=hypot(e.x-q.x,e.z-q.z)-(e.load?24:0)-(e.boss?4:0)
+   if(v<score){score=v;best=e}
   }
-  return null
+  if(!best)return c.st==='go'?{name:company,text:'They are going home'}:null
+  return {x:best.x,z:best.z,y:(best.y||0)+2,name:company+' · '+left+' left',text:best.load?'That one has a sack. Hit him and he drops it':'Keep them off the store. If their leader goes down, they all go home'}
  }
  // For the corner of the screen, at home and on the way there.
  function guide(){
-  const b=chase();if(b)return b
-  const u=under();if(!u)return null
+  const u=under(true);if(!u)return null
+  if(u.b){
+   const {h,b,at,d}=u
+   return {name:h.name,target:{x:at.x,z:at.z,y:2.4},title:b.k==='raid'?'The raiders’ boat':'The thieves’ boat',text:'They have '+listed(b.got)+'. Hit the rowers or sink the boat'+(d>90?'  ·  '+far(d):'')}
+  }
   if(u.d>150){if(!u.c.seen||u.c.st==='go')return null;return {name:u.h.name,target:{x:u.h.x,z:u.h.z},title:u.c.retire?'Somebody at '+u.h.name:'Raiders at '+u.h.name,text:far(u.d)+' from here'}}
   const p=pin(u.h);return p&&{name:u.h.name,target:p.x===undefined?null:p,title:p.name,text:p.text}
  }
