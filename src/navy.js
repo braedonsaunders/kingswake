@@ -815,7 +815,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(q.lost){if(main)own=null;return q}
   // Leaving a pier or coming in to one, she is wherever the plan says by now.
   if(q.pilotage){
-   const now=g.w.time+g.line.lag(),to=piloted(q.pilotage,now),near=range(mark,to)<6,k=near?1-Math.exp(-dt*9):1
+   const now=g.w.time,to=piloted(q.pilotage,now),near=range(mark,to)<6,k=near?1-Math.exp(-dt*9):1
    mark.x+=(to.x-mark.x)*k;mark.z+=(to.z-mark.z)*k;mark.yaw+=wrap(to.yaw-mark.yaw)*k
    Object.assign(mark,{rudder:clamp(to.turn*3,-1,1),canvas:canvasOf(q.pilotage,now,to),heel:0,turn:to.turn});if(main)own=null
    return {...q,x:mark.x,z:mark.z,yaw:mark.yaw,speed:to.speed,sway:to.sway,turn:to.turn,canvas:mark.canvas,rudder:mark.rudder,heel:0}
@@ -937,7 +937,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let watched=0,looked=0
  const smooth=(v,a,b)=>{const u=clamp((v-a)/Math.max(.01,b-a),0,1);return u*u*(3-2*u)}
  function attend(s,dt){
-  const p=s.pilotage,all=lasts(p),t=g.w.time+g.line.lag()-p.at,b=berthed(p)
+  const p=s.pilotage,all=lasts(p),t=g.w.time-p.at,b=berthed(p)
   if(watched!==p.at){watched=p.at;looked=viewYaw}
   if(!b.side){wantedAngle=.17;wantedTilt=.2;return}
   const beside=b.yaw-b.side*.95,after=piloted(p,p.at+all).yaw+.17
@@ -1098,7 +1098,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  let helmOffer
  function interaction(s,port){
-  if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
+  if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const post=mine()&&alongsidePost(s)
@@ -1307,7 +1307,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }
   }
   // A wreck still takes part in the scene, never in orders or targeting.
-  const afloat=ships.length,lakeTime=g.w.time+g.line.lag()
+  const afloat=ships.length,lakeTime=g.w.time
   if(!yard&&!winter)sinkingHulls(g.w.fleet,s,lakeTime,ships,q=>ships.push(position(q,dt)))
   for(const q of ships){
    const mark=marks.get(q.id)

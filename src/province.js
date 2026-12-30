@@ -315,7 +315,7 @@ export async function province(renderer,chart,g,api,ready){
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
   const plan=s.harbourPlan||s.pilotage
-  if(plan){const now=g.w.time+(g.line?.lag?.()||0),q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
+  if(plan){const now=g.w.time,q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
   const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=(s.active||s.eta)&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
   const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
   if(line){Object.assign(at,line);return {...s,...at}}
@@ -335,7 +335,7 @@ export async function province(renderer,chart,g,api,ready){
   // another ship casts off, avoiding two hulls flickering in place.
   if(!mine)fast.begin()
   const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
-  const now=g.w.time+(g.line?.lag?.()||0),fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
+  const now=g.w.time,fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
   flotsam(fleet,helm,now,g.clock)
   if(fleet&&helm.ashore){
    for(const ship of fleet.enemies)if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
@@ -435,7 +435,7 @@ export async function province(renderer,chart,g,api,ready){
   for(const s of leaving){
    const plan=s?.harbourPlan||s?.pilotage
    if(!plan||Math.hypot(helm.x-s.x,helm.z-s.z)>400)continue
-   const root=(!helm.ashore&&s.id===g.p.ship.id?g.hullOf?.(s.id):null)||models.get(s.id+fitKey(s)+(s.mascot||''))?.root,off=loose(plan,g.w.time+(g.line?.lag?.()||0)),at=berthed(plan)
+   const root=(!helm.ashore&&s.id===g.p.ship.id?g.hullOf?.(s.id):null)||models.get(s.id+fitKey(s)+(s.mascot||''))?.root,off=loose(plan,g.w.time),at=berthed(plan)
    if(root&&at.side&&off.lines<.999)fast.tie(s.id,{...s,active:false,x:at.x,z:at.z,yaw:at.yaw,port:plan.port||s.port},root,off)
   }
   fast.end()

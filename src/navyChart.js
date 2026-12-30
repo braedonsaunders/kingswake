@@ -123,47 +123,6 @@ export function pinCourse(chart,s,pin){
  return c.path
 }
 const colour=n=>'#'+n.toString(16).padStart(6,'0')
-// Each headquarters owns the ground nearer to it than to any of its
-// rivals. Clip the paper at each halfway line, just once for the lake.
-function districtOf(f){
- let ring=[[-100000,-100000],[100000,-100000],[100000,100000],[-100000,100000]]
- for(const q of companies){
-  if(q===f)continue
-  const side=([x,z])=>(2*x-f.x-q.x)*(q.x-f.x)+(2*z-f.z-q.z)*(q.z-f.z)
-  const cut=[]
-  let a=ring.at(-1),da=side(a)
-  for(const b of ring){
-   const db=side(b)
-   if((da>0)!==(db>0)){
-    const t=da/(da-db)
-    cut.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])
-   }
-   if(db<=0)cut.push(b)
-   a=b;da=db
-  }
-  ring=cut
- }
- return {f,ring}
-}
-const districts=companies.map(districtOf)
-function territories(c,w,sx,sz,zoom){
- if(zoom>9)return
- c.save()
- c.setLineDash([7,5])
- for(const {f,ring} of districts){
-  if(w.factions?.[f.id]?.gone)continue
-  c.save()
-  c.beginPath()
-  for(const [x,z] of ring)c.lineTo(sx(x),sz(z))
-  c.closePath();c.clip()
-  // Leave the depth colours alone. Each district has a strip of its
-  // own colour on its own side of the boundary.
-  c.strokeStyle=colour(f.colour);c.lineWidth=10;c.globalAlpha=.58;c.stroke()
-  c.strokeStyle=colour(f.trim);c.lineWidth=2;c.globalAlpha=.8;c.stroke()
-  c.restore()
- }
- c.restore()
-}
 function companyFlags(w){
  let flags=''
  for(const f of companies){
@@ -702,7 +661,6 @@ export function mapTools(chart){
   }
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
-  if(!mini)territories(c,game.w,sx,sz,view.zoom)
   const route=preview?.length?preview:s.route
   const course=preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
   if(course.length){
