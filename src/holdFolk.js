@@ -315,7 +315,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   for(let i=0;i<3;i++)tag.box('plain',0x553221,0,.004,i*.016-.016,.088-i*.013,.002,.005)
   packet=m.finish(holdPalette());packet.traverse(o=>{if(o.isMesh)o.userData.own=true})
   packet.rotation.y=-.55
-  packet.position.set(p.x,chart.height(p.x,p.z),p.z).translateZ(.32).translateX(-.22)
+  packet.position.set(p.x,chart.height(p.x,p.z),p.z);packet.translateZ(.32).translateX(-.22)
   scene.add(packet)
  }
  function schoolBoat(l,d,time,eye){
