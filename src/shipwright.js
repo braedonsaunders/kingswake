@@ -14,11 +14,11 @@ import {company} from './shipCompany.js'
 export {berth} from './shipCompany.js'
 import {away} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
-import {shipCabin} from './shipCabin.js'
+import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {form,stowage,gunMount,shrouds,windlass} from '../shared/hullDeck.js'
+import {form,stowage,lowerDeck,gunMount,shrouds,windlass} from '../shared/hullDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -146,7 +146,7 @@ function planking(b,s,k){
   // Timber heads inside, one between every pair of ports.
   for(let t=-.86;t<.98;t+=.88/half){
    if(ports.some(p=>abs(p-t)<wide+.1/half))continue
-   const y=wall(t)-.04,a=outer(side,t,-.02,-.15),c=outer(side,t,y,-.15)
+   const y=wall(t)-.04,a=outer(side,t,t>.6?floorY-sheer(t):-.02,-.15),c=outer(side,t,y,-.15)
    b.beam('oak',dark,a,c,.1,.12)
   }
   for(const p of ports){
@@ -182,13 +182,14 @@ function planking(b,s,k){
  b.face('hull',dark,[-.09,-H*.95,half+.03],[.09,-H*.95,half+.03],[.09,sheer(1),half+.05],[-.09,sheer(1),half+.05])
  for(const e of sides){const q=[[e*.09,-H*.95,half+.03],[e*.09,-H*.95,half*.9],[e*.09,sheer(1),half-.03],[e*.09,sheer(1),half+.05]];b.face('hull',dark,...(e>0?q:q.reverse()),.8)}
  const crown=x=>floorY+.98+(tall?.42:.3)*cos(pi*x/(W*2))**2,edge=y=>W-.03*(y-sheer(1))
- const full=ceil((crown(0)-sheer(1))/.19)
+ const glass=cabinOf(s.hull).glass,base=glass?floorY-.13:sheer(1)
+ const full=ceil((crown(0)-base)/.19)
  for(let j=0;j<full;j++)band(b,'hull',12,(i,e)=>{
-  const y=sheer(1)+(j+e)*.19,x=(i/6-1)*edge(y),Y=min(y,crown(x))
+  const y=base+(j+e)*.19,x=(i/6-1)*edge(y),Y=min(y,crown(x))
   return [[x,Y,back(Y)],norm([0,-.2,1]),x/1.8+hash(j,5),(j*7%13+.05+.9*(Y-sheer(1)-j*.19)/.19)/13,Y>floorY-.05||j<1?paint:0x9c6a44,.85+.2*hash(j,2)]
  })
  for(let j=0;j<full;j++)band(b,'hull',12,(i,e)=>{
-  const y=max(floorY,sheer(1)+(j+e)*.19),x=(i/6-1)*edge(y),Y=max(floorY-.02,min(y,crown(x)))
+  const y=max(floorY,base+(j+e)*.19),x=(i/6-1)*edge(y),Y=max(floorY-.02,min(y,crown(x)))
   return [[x,Y,back(Y)-.09],[0,.2,-1],x/1.8,(j*7%13+.1+.8*e)/13,0xb5835a,.8]
  })
  const across=(y,n=13,z=0)=>Array.from({length:n},(_,i)=>{const x=(i*2/(n-1)-1)*(W+.03),Y=typeof y==='function'?y(x):y;return [x,Y,back(Y)+z]})
@@ -197,7 +198,7 @@ function planking(b,s,k){
  moulding(b,gilt,trim,across(floorY+.02,3,.01),[0,0,1],scale(bead,1.2),{ends:false})
  moulding(b,'oak',dark,across(sheer(1)-.02,3,.02),[0,0,1],scale(wale,1.5))
  moulding(b,gilt,trim,across(sheer(1)+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
- if(plain)return {ports,back,crown,W}
+ if(plain||glass)return {ports,back,crown,W}
  // Great cabin windows, each in a carved frame with a round head.
  const count=k.lower?11:tall?7:5,cell=W*1.86/count,y0=sheer(1)+(tall?.42:.2),y1=floorY-(tall?.3:.12)
  for(let i=0;i<=count;i++){
@@ -257,7 +258,7 @@ function decks(b,s,k,ports){
    return [[x,y(x,z/half),z],[-.03*x/beam,1,0],z/1.8+slide,(row+.06+.88*e)/13,honey,.8+.3*hash(x0,z0*3)]
   })
  }
- const c=cabinOf(s.hull)
+ const c=cabinOf(s.hull),a=lowerDeck(s.hull),well=k.h.open
  const lie=(edge,y,from,to)=>{
   const plank=.19,n=ceil(beam/plank)
   for(let i=-n;i<n;i++){
@@ -268,11 +269,14 @@ function decks(b,s,k,ports){
    while(z<to-.01){
     const end=to-z<step*1.35?to:min(to,z+(z===from?step*hash(i,7)+.8:step))
     if(edge(z/half)>near||edge(end/half)>near){
-     const cut=c.z+c.run+.18
-     if(c.low&&from===c.z&&z<cut&&x0<c.x+c.w&&x1>c.x-c.w){
-      if(x0<c.x-c.w)board(x0,c.x-c.w,z,min(cut,end),y,edge,2)
-      if(x1>c.x+c.w)board(c.x+c.w,x1,z,min(cut,end),y,edge,2)
-      z=min(end,cut)
+     const holes=from===c.z?(c.low?[[c.x,c.w,c.z,c.z+c.run+.18]]:[]):[
+      ...a?[[a.x,.54,a.z-a.run,a.z]]:[],
+      ...well?[[0,well.w*k.B,(well.at-well.d)*L,(well.at+well.d)*L]]:[]]
+     for(const [x,w,u,v] of holes)if(z<v&&end>u&&x0<x+w&&x1>x-w){
+      if(z<u)board(x0,x1,z,u,y,edge,max(1,ceil((u-z)/1.1)))
+      if(x0<x-w)board(x0,x-w,max(u,z),min(v,end),y,edge,2)
+      if(x1>x+w)board(x+w,x1,max(u,z),min(v,end),y,edge,2)
+      z=min(end,v)
      }
      if(z<end)board(x0,x1,z,end,y,edge,max(1,ceil((end-z)/1.1)))
     }
@@ -284,7 +288,7 @@ function decks(b,s,k,ports){
  lie(t=>max(0,width(t)-.13),deck,-half*.985,half*quarter)
  lie(t=>width(t)-.1-k.inward(castle),(x,t)=>floorY+.03*(1-(x/beam)**2),half*quarter,half+.12)
  // Beams and shadow under the planks, so that no gap at the bow shows the lake.
- for(let i=0;i<26;i++){const t0=-.99+(quarter+.99)*i/26,t1=-.99+(quarter+.99)*(i+1)/26,a=max(.02,width(t0)-.06),c=max(.02,width(t1)-.06),y0=sheer(t0)-.05,y1=sheer(t1)-.05;b.face('oak',0x3a2a1e,[-a,y0,half*t0],[-c,y1,half*t1],[c,y1,half*t1],[a,y0,half*t0])}
+ for(let i=0;i<26;i++){const t0=-.99+(quarter+.99)*i/26,t1=-.99+(quarter+.99)*(i+1)/26,a=max(.02,width(t0)-.06),c=max(.02,width(t1)-.06),y0=sheer(t0)-.05,y1=sheer(t1)-.05;if(t1*half>-L*.32&&t0*half<L*.27)continue;b.face('oak',0x3a2a1e,[-a,y0,half*t0],[-c,y1,half*t1],[c,y1,half*t1],[a,y0,half*t0])}
  // Waterways along the sides.
  for(const side of sides){
   const run=Array.from({length:22},(_,i)=>-.95+(quarter+.95)*i/21)
@@ -318,7 +322,7 @@ function decks(b,s,k,ports){
  // Main hatch: coaming, grating, and the dark below it.
  const {w,d,hole,x=0,open,flush}=stowage(s.hull),hz=L*hole,hy=deck(0,hz/half)-.005
  const m=b.at(x,hy,hz),lip=flush?.02:.15
- if(!open){
+ if(!open&&!a){
   for(const e of sides){m.box('oak',dark,e*w,0,0,.1,lip,d*2+.1);m.box('oak',dark,0,0,e*d,w*2-.1,lip,.1)}
   m.face('plain',0x090706,[-w,lip*.3,d],[w,lip*.3,d],[w,lip*.3,-d],[-w,lip*.3,-d])
   const nx=round(w*2/.135),nz=round(d*2/.135)
@@ -878,7 +882,7 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  swing.add(wick)
  lamp(k.door-.78,floorY-.05+(tall?0:.8),deck.quarterZ-.14,.72)
  // Ship's bell in its belfry on the break of the quarterdeck.
- const bz=deck.quarterZ+.05,bxx=k.beam<2.55?k.door:width(.6)-.54,by=max(floorY,cabinOf(s.hull).top-.53)
+ const bz=deck.quarterZ+.05,bxx=k.beam<2.55?k.door:width(.6)-.54,by=k.beam<2.55?cabinOf(s.hull).top-.55:floorY
  for(const e of sides)b.tube('oak',dark,[[bxx+e*.2,by+.76,bz],[bxx+e*.2,by+1.3,bz]],.03,8)
  b.tube('oak',dark,[[bxx-.24,by+1.31,bz],[bxx,by+1.36,bz],[bxx+.24,by+1.31,bz]],.04,8)
  b.put('bell',bxx,by+.93,bz,0,.95)
@@ -1044,10 +1048,12 @@ export function model(s,detail=true,lamps){
  snowOn(palette.deck,false,'deck')
  // Candles behind the cabin glass once the light goes.
  const cabin=palette.cabin=glazing({name:'Ship · cabin',color:0x4a5658,emissive:0xff9a45,quarries:[3.3,2.9]})
- own.push(cabin)
+ const panes=palette.glass=palette.glass.clone()
+ panes.emissive.setHex(0xffa04e)
+ own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
  const {ports,back}=planking(b,s,k),deck=decks(b,s,k,ports),{sprit}=bow(b,s,k)
- const room=shipCabin(root,b,s,palette,lights)
+ const room=shipCabin(root,b,s,palette,lights),lower=companionway(root,b,s,palette,deck.deck)
  const {made}=standing(b,fine,s,k)
  const linesPool=tetherPool(root)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
@@ -1059,6 +1065,7 @@ export function model(s,detail=true,lamps){
  linesPool.finish()
  crewman(root,b,s,k)
  const hull=freezeLocal(b.finish(palette));root.add(hull)
+ if(lower)hull.children[0].onBeforeRender=(renderer,scene,camera)=>lower.observe(camera)
  const small=freezeLocal(fine.finish(palette));root.add(small)
  const fire=burning(lights);fire.matrixAutoUpdate=false;root.add(fire)
  const crew=company(root,s,k,deck,detail,gear.wheel),gloves=detail?gauntlets(root,gear.wheel,lookout(k,s.hull)):null
@@ -1096,7 +1103,7 @@ export function model(s,detail=true,lamps){
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
-   room.update(s,dt,far)
+   room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    const stage=clamp(floor((100-s.rig)/24),0,4)
    if(stage!==tears){
@@ -1104,6 +1111,7 @@ export function model(s,detail=true,lamps){
     tears=stage
    }
    hurt.value=1-clamp(s.hp/k.hp,0,1)
+   panes.emissiveIntensity=s.unlit?0:max(0,.64-day)*2.2
    cabin.emissiveIntensity=s.unlit?0:.12+1.5*(1-day)
    small.visible=small.matrixWorldAutoUpdate=far<110
    fire.visible=fire.matrixWorldAutoUpdate=!s.unlit&&day<.75
@@ -1145,7 +1153,7 @@ export function model(s,detail=true,lamps){
      const a=g.kick>0?g.aim:g.bank==='left'?-pi/2:pi/2
      const diff=wrap(-a-g.rotY)
      g.rotY+=diff*(g.kick>.8?1:1-Math.exp(-dt*13))
-     const off=g.kick*.44
+     const off=max(g.kick*.44,g.runIn||0)
      gunMat.compose(gunPos.set(g.bx+sin(g.rotY)*off,g.by,g.bz+cos(g.rotY)*off),gunQuat.setFromAxisAngle(gunAxis,g.rotY),gunScale.set(g.sx,g.sy,g.sz))
      guns.broad.setMatrixAt(g.idx,gunMat);broadDirty=true
      g.kick=max(0,g.kick-dt*1.7)
@@ -1159,7 +1167,7 @@ export function model(s,detail=true,lamps){
     g.kick=max(0,g.kick-dt*1.7)
    }
    if(broadDirty)guns.broad.commit()
-   crew.update(s,worldTime,dt,root.rotation.z,helm,far,list,cast,day,guns,room.belowVisible)
+   crew.update(s,worldTime,dt,root.rotation.z,helm,far,list,cast,day,guns,lower?.visible||false)
    gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))
   },
   dispose(){
