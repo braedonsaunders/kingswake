@@ -38,13 +38,14 @@ function makeRoom(two=true){
 const pressDance=(world,p)=>siteAction(world,p,{site:ballroom.id,mark:danceMark.id})
 
 test('two unrelated players pair at the Ballroom without a clan and dance face to face',()=>{
- const {world,a,b}=makeRoom(true)
+ const {world,a,b,events}=makeRoom(true)
  // No clan relationship between Alice and Ben.
  assert.ok(!a.kin?.includes(b.id)&&!b.kin?.includes(a.id))
 
  // Alice steps onto the floor and opens the handshake.
  pressDance(world,a)
  assert.ok(a.pair,'host enters waiting state')
+ assert.ok(events.some(m=>m.type==='notice'&&m.only===a.id&&m.pairUntil===a.pair.u))
  assert.equal(a.pair.s,ballroom.id)
  assert.equal(a.pair.m,danceMark.id)
  assert.ok(a.pair.u-world.w.time<=MAX_PAIR_WAIT,'wait never exceeds 10 s')

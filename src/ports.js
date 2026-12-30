@@ -1,3 +1,4 @@
+import {quayRoom} from '../shared/quayRoom.js'
 import {makeCities} from './portsCities.js'
 import {keepForPicking} from './webgpu/staticBuffers.js'
 import {solid,stageSet,warmGoods} from './webgpu/stageGoods.js'
@@ -557,6 +558,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
       site.listener=index;site.greet=now+3.5
      }
      attend(d,now,'',g.w.province?.justice)
+     site.room=quayRoom(d,g.w,site.vendors)
     }
     const seen=g.parley?.busy?d.local(g.parley.eyes.x,g.parley.eyes.z):eye,talking=spoken(g,port)
     for(let i=0;i<people.length;i++){

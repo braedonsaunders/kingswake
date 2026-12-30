@@ -31,8 +31,17 @@ const present=(world,h)=>{for(const p of world.active.values())if(manages(h,p))r
 export function guardTown(world,c){
  const {h,d,call}=c
  if(call?.k==='raid'&&world.w.factions[call.faction]?.gone)return standDown(world,c)
- if(present(world,h))return
- if(h.warning){delete h.warning;delete d.soon;d.raidAt=world.w.time+180}
+ const here=present(world,h)
+ // A letter already delivered keeps its terms and its time left, even
+ // when the lake runs for somebody else between logins.
+ if(h.warning){
+  if(!here)d.noticeLeft??=max(0,h.warning.at-world.w.time)
+  else if(d.noticeLeft!=null){
+   h.warning.at=d.raidAt=world.w.time+d.noticeLeft
+   delete d.noticeLeft
+  }
+ }
+ if(here)return
  if(!call)return
  if(call.k==='raid')return standDown(world,c)
  if(call.away)giveBack(world,c)
@@ -57,7 +66,7 @@ export function consider(world,c,t){
 }
 // Nobody was there. It happened all the same.
 export function overnight(world,c){
- const {w}=world,{h,d}=c,now=w.time,card=!c.call&&h.grade&&cardLeft(world,c);if(card)return card
+ const {w}=world,{h,d}=c,now=w.time,card=!h.warning&&!c.call&&h.grade&&cardLeft(world,c);if(card)return card
  if(!present(world,h)||c.call||h.warning||h.grade<1||d.folk.length<3||now<(d.callAt??Infinity)||about(world,h).length)return ''
  later(c,now);const g=guards(c)[0],name=bearOf(h)
  if(g)return any([g.n.split(' ')[0]+' rang the bell at two in the morning, and whoever it was went away again.','A boat came in without a lamp. '+g.n.split(' ')[0]+' said good evening to it from the tower, and it went out again.'])

@@ -182,3 +182,27 @@ test('the captain can be heard across the welcoming line at Button Bay',async()=
  walker.yaw=1.3734;e.x=8
  assert.equal(r.at(),null)
 })
+
+test('the same letter is waiting after a night offline with a visitor in town',()=>{
+ const t=town(),{world,h,d,p,run}=t
+ const visitor=world.add('visitor','Visitor')
+ visitor.travel={...p.travel}
+ const {id,at,price}=h.warning
+ world.w.time=at-22
+ world.remove(p)
+ run(2)
+ world.w.time+=DAY
+ run(2)
+ assert.ok(!t.call()&&!d.boat)
+ const lake=new World(JSON.parse(JSON.stringify(world.save())))
+ const back=lake.add('k','Tester')
+ back.travel={...visitor.travel}
+ const home=lake.w.province.holds[0]
+ const tick=()=>{lake.w.time=round((lake.w.time+.1)*10)/10;tickHolds(lake)}
+ tick()
+ assert.equal(home.warning.id,id)
+ assert.equal(home.warning.price,price)
+ assert.ok(Math.abs(home.warning.at-lake.w.time-22)<.2)
+ for(let i=0;i<300;i++)tick()
+ assert.equal(hearths(lake)[home.id].call?.k,'raid')
+})

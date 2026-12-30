@@ -1,3 +1,4 @@
+import {townPlaces} from '../shared/townRoom.js'
 import {mineRoute,minerAt} from '../shared/mineWorks.js'
 import {claimWall} from '../shared/resources.js'
 import {bargain} from './factions.js'
@@ -109,7 +110,7 @@ function open(world,h){
  const now=()=>w.time
  c.census=()=>census(v,h,d.folk,d.stock,chart)
  c.near=()=>buildsOf(v,h,chart)
- c.set=(q,o)=>{delete q.p;delete q.f;delete q.cast;Object.assign(q,o,{at:r1(now())});c.dirty.add(q)}
+ c.set=(q,o)=>{delete q.p;delete q.f;delete q.cast;delete q.rations;Object.assign(q,o,{at:r1(now())});c.dirty.add(q)}
  c.pace=q=>q.kid?1:(traits[q.t].pace||1)*(.86+q.m/360)
  c.craft=q=>(traits[q.t].craft||1)*(.82+q.m/300)*edgeOf(d.edge??100)[2]*([1.35,1.15][h.grade]||1)*(1+.25*(q.j&&c.near().find(b=>b.id===q.j)?.level||0))
  c.count=k=>c.near().filter(b=>b.done&&(b.kind===k||b.as===k)).length
@@ -127,13 +128,13 @@ function open(world,h){
     let run=(now()-q.at)*q.v,x=at.x,z=at.z,ok=true;const p=q.p
     for(let k=2;k<p.length&&ok;k+=2){run-=hypot(p[k]-p[k-2],p[k+1]-p[k-1]);if(run>0)continue;ok=c.feet.clear(x,z,p[k],p[k+1]);x=p[k];z=p[k+1]}
     if(ok)continue
-    const way=hypot(at.x-h.x,at.z-h.z)<far&&c.feet.way(at,{x:q.x,z:q.z});if(way){c.set(q,{a:q.a,p:way,v:q.v,x:way.at(-2),z:way.at(-1)});m.e=now()+lengthOf(way)/q.v;continue}
+    const way=hypot(at.x-h.x,at.z-h.z)<far&&c.feet.way(at,{x:q.x,z:q.z});if(way){c.set(q,{a:q.a,p:way,rations:q.rations,v:q.v,x:way.at(-2),z:way.at(-1)});m.e=now()+lengthOf(way)/q.v;continue}
    }else if(!changed.some(b=>b.kind!=='room'&&inside(b,at,.4))||q.a!=='sit'&&c.feet.free(at.x,at.z))continue
    const from={x:at.x,z:at.z};Object.assign(q,from);c.rouse(q,(function*(){yield* c.go(q,from)})())
   }
  }
  // Walks somewhere. Gives back whether they got there.
- c.go=function*(q,to,{short=0,as='walk',v:speed=1.32}={}){
+ c.go=function*(q,to,{short=0,as='walk',v:speed=1.32,rations}={}){
   while(c.searches>1)yield now()+.1
   c.searches++
   const way=world.paths?yield* world.paths(c.feet,q,to,short):c.feet.way(q,to,short)
@@ -146,7 +147,7 @@ function open(world,h){
   delete q.shut
   const L=lengthOf(way);if(L<.25){q.x=way.at(-2);q.z=way.at(-1);return true}
   const k=speed*c.pace(q)*(as==='walk'?1:.86)
-  c.set(q,{a:as,p:way,v:r1(k*10)/10,x:way.at(-2),z:way.at(-1)});yield now()+L/q.v
+  c.set(q,{a:as,p:way,rations,v:r1(k*10)/10,x:way.at(-2),z:way.at(-1)});yield now()+L/q.v
   return true
  }
  c.act=function*(q,a,secs,to){
@@ -167,7 +168,8 @@ function open(world,h){
  c.full=k=>d.stock[k]>=roomFor(k,storesOf(v,h))-.5
  const jitter=(p,r=.5)=>({x:p.x+(random()-.5)*r*2,z:p.z+(random()-.5)*r*2})
  c.bring=function*(q,as,k,goods){
-  const at=c.depot(k);if(!(yield* c.go(q,jitter(at,.45),{as})))yield* c.go(q,h,{as,short:3.5})
+  const at=c.depot(k),rations=goods.food
+  if(!(yield* c.go(q,jitter(at,.45),{as,rations})))yield* c.go(q,h,{as,rations,short:3.5})
   yield* c.act(q,'lift',1.1,at.a??at)
   // What there is no room for stays on the ground, and they say so.
   const stores=storesOf(v,h);let full='';for(const [g,n] of Object.entries(goods)){const room=roomFor(g,stores)-d.stock[g];if(room<n)full=g;const got=goods[g]=max(0,min(n,floor(room)));give(store(w,h),{[g]:got})}
@@ -199,6 +201,11 @@ function open(world,h){
   if(!(yield* c.go(q,jitter(at,.45),{as}))&&!(yield* c.go(q,h,{as,short:3.5})))return
   yield* c.act(q,'lift',1.1,at.a??at)
   if(q.pit&&!attended()||!give(store(w,h),goods))return
+  if(q.haulFrom!=null){
+   const mine=v.builds.find(b=>b.id===q.haulFrom&&b.kind==='mine')
+   if(mine)mine.lastLoad={at:round(now()),goods}
+   delete q.haulFrom
+  }
   delete q.pit;delete q.haul
   c.dirty.add(q)
   world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
@@ -282,7 +289,7 @@ function open(world,h){
    if(!(yield* haul(lift,lift.y1,5,true)))return
    if(!safe()||!claimWall(world.earth,sample))return
    q.haul={[sample.ore]:1}
-   q.pit=true
+   q.pit=true;q.haulFrom=b.id
   }finally{
    delete track.crew;delete track.freight;delete lift.freight;c.claimed.delete(lift.id);c.claimed.delete(track.id)
   }
@@ -360,6 +367,7 @@ function open(world,h){
    if(seam)(v.picked??={})['r'+n.id]=round(now()+again)
    delete v.damage[n.id];v.felled[n.id]=c.gone(n);c.feet.forget(n.x,n.z,3);sound(n,'shatter');blunt(c,1.1)
    q.haul=output
+   if(mine)q.haulFrom=mine.id
    yield* c.act(q,'lift',1.6,n)
    yield* deliver(q);return true
   }finally{c.claimed.delete(n.id)}
@@ -1002,13 +1010,14 @@ export function holdAction(world,p,a){
   world.emit({type:'hold',op:'given',id:h.id,q:q.id,only:p.id,job:b?roleOf(b).job:''});return
  }
  if(a.op==='talk'){
-  if(!at||distance(whereIs(q,w.time),at)>5)return
-  if(q.a==='skiff')return
+  if(!at||q.a==='skiff')return
+  const now=townPlaces(h,d,w,world.atlas).get(q)||whereIs(q,w.time)
+  if(distance(now,at)>5)return
   if(q.held?.e>w.time){
    if(q.held.by!==p.id)world.msg('Already speaking to somebody.','',p.id)
    return
   }
-  const now=whereIs(q,w.time);q.held={at:w.time,e:w.time+90,x:r1(now.x),z:r1(now.z),f:round(atan2(-(at.x-now.x),-(at.z-now.z))*100)/100,by:p.id};c.dirty.add(q);return
+  q.held={at:w.time,e:w.time+90,x:r1(now.x),z:r1(now.z),f:round(atan2(-(at.x-now.x),-(at.z-now.z))*100)/100,by:p.id};c.dirty.add(q);return
  }
  if(a.op==='bye'){if(q.held&&q.held.by===p.id)q.held.e=w.time;return}
  if(a.op==='send'){if(typeof a.at!=='string'||a.at.length>12)return;q.order=a.at;if(q.held)q.held.e=w.time;return}

@@ -33,6 +33,7 @@ test('a settler takes a finite wall sample by cart and lift to the store',()=>{
  assert.ok(run(world,400,()=>lift.freight))
  assert.ok(run(world,500,()=>d.stock[ore]>stock))
  assert.equal(d.stock[ore],stock+1)
+ assert.deepEqual(mine.lastLoad.goods,{[ore]:1})
  assert.equal(deposit(world.earth,x,y,z,100),undefined)
  const restored=new World(JSON.parse(JSON.stringify(world.save())))
  assert.equal(deposit(restored.earth,x,y,z,100),undefined)

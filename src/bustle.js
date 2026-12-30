@@ -174,6 +174,8 @@ export function makeBustle(site,throng,share=1){
    if(!run&&g?.walker&&p.walking&&p.clip==='walk'&&abs(p.x-eye.x)<4&&abs(p.z-eye.z)<4&&abs(d.level(p.x,p.z)-g.walker.y)<1.4){
     makeRoom(d,passing(site,g,eye),h,p,n)
    }
+   if(h.answer&&g.clock<h.answer.end)site.room?.reserve(p.x,p.z)
+   else if(site.room&&!site.room.place(p,p.walking,p.clip==='sit')){h.who.hide();h.seen=false;continue}
    let {x,z,a}=p
    if(run){
     const w=d.world(x,z),local=d.local(w.x+run.x,w.z+run.z)

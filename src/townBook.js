@@ -1,6 +1,7 @@
-import {assaults,scoutNote} from '../shared/raids.js'
+import {listed} from '../shared/getaway.js'
+import {assaults,scoutNote,within} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
-import {rationsLeft} from './townSteps.js'
+import {rationsLeft,foodOutlook} from './townSteps.js'
 import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
@@ -65,7 +66,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const take=s.food>=1&&nearby(g.w,g.p).some(o=>o.at==='store'&&o.hold===h.id&&o.mayTake)
   const span_=(x,one,many)=>x<.75?'less than a '+one:x<1.5?'about a '+one:x>30?'a long time':'about '+round(x)+' '+many
   return row('people',mean>81?'They would not live anywhere else':mean>63?'People are content':mean>45?'Getting by':mean>25?'People are restless':'They are thinking of leaving',t.beds<n?`${n} people and ${t.beds} ${t.beds===1?'bed':'beds'}`:`${n} ${n===1?'person':'people'}, a bed for everybody`,mean<46?'bad':'')+
-   row('food',(d.hungry&&!s.food?'Nothing to eat':'Food for '+span_(days,'day','days'))+(take?' '+b_('ration','Take one','in'):''),`They eat about ${round(eat)} rations a day.${fare?.was?` Yesterday ${round(fare.was[0])} came in and ${round(fare.was[1])} were eaten.`:''}${fare?` Today so far: ${round(fare.in)} in, ${round(fare.out)} eaten.`:' A day is forty minutes.'}`,d.hungry||days<.75?'bad':'')+
+   row('food',(d.hungry&&!s.food?'Nothing to eat':'Food for '+span_(days,'day','days'))+(take?' '+b_('ration','Take one','in'):''),`They eat about ${round(eat)} rations a day.${fare?.was?` Yesterday ${round(fare.was[0])} came in and ${round(fare.was[1])} were eaten.`:''}${fare?` Today so far: ${round(fare.in)} in, ${round(fare.out)} eaten.`:' A day is forty minutes.'}${days<1.5?' '+foodOutlook(slots(h),d.folk,g.w):''}`,d.hungry||days<.75?'bad':'')+
    row('wood',d.cold?'The fires went out last night':'Wood for '+span_(nights,'day','days'),fuel.length?`The fires take ${round(burn)} timber a day`:'',d.cold||nights<.75?'bad':'')+
    row('ore','Tools: '+edge.toLowerCase(),(d.edge??100)<66?t.count('smithy')?'The forge sees to them, if there is iron':`They blunt with use. ${b_('hone','Sharpen them '+cost({ore:hone.ore,wood:hone.wood}),'in',can(h,{ore:hone.ore,wood:hone.wood})?'':'disabled')}`:'Work goes at full speed',(d.edge??100)<14?'bad':'')+
    row('compass','On the table: '+(on.length?list(on.map(k=>meals[k].toLowerCase())):'whatever there is'),on.length<2?'A second kind of food would cheer everybody up':on.length<4?'Something different would still be welcome':'Nobody can think of anything to complain about')
@@ -85,7 +86,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   const onHand=suppliesAt(g.w,g.p,h)
   goalActions=new Map()
-  return `${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section><h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
+  const boat=d.boat
+  const chase=boat?.out&&boat.got&&!boat.sunk?`<div class="hb-matter"><h3>Leaving by boat</h3><p>Still aboard · ${safe(listed(boat.got))}. Stop the boat to get it back.</p></div>`:''
+  return `${chase}${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section><h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
    const act=!o.ok&&townGoalAction(o,h,d,t,onHand)
    const actBtn=act&&!(act.op==='book'&&act.tab==='town')?(goalActions.set(i,act),b_('go-goal/'+i,safe(act.label),'in')):''
    return `<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><div class="hb-goal-end">${o.of>1||!o.ok?`<b>${o.n} / ${o.of}</b>`:''}${actBtn}</div></div>`
@@ -153,16 +156,18 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const f=factions[o.id],a=assaults[o.stage],q=g.walker
   const ask=(op,label,off=false)=>b_('parley/'+o.id+'/'+op,label,'chip',off?'disabled':'')
   const time=max(0,ceil((o.at-w.time)/5)*5)
-  const due=time>90?ceil(time/60)+' min to launch':time?time+' s to launch':'Waiting for daylight, open water and someone home'
+  const boat=g.hearths?.[h.id]?.boat
+  const due=time>90?ceil(time/60)+' min to launch':time?time+' s to launch':boat?.k==='trade'?'Waiting for the trader to leave the landing':boat?'Waiting for the landing to clear':'Waiting for daylight, open water and someone home'
   const ally=o.friend&&w.factions[o.friend].ties[allegiance(w,{id:h.owner})]?.ally&&!w.factions[o.friend].gone&&factions[o.friend]
   const night=span(w.time)>=1390&&span(w.time)<=2290
   return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${due}</small>
    <h3>${a.name}</h3><p>${a.sign} at the town board. ${o.first?'Talk for peace or make the captain yield.':scoutNote(o)||a.hint}</p>
+   <p class="hb-note">Talk costs nothing and gives a day of peace. Paying improves relations but raises the next demand.${o.id==='gull'||o.id==='cinder'?' This company comes back sooner if paid.':''}</p>
    ${ally?'<p>'+ally.name+(o.doubt?' · Black ribbon. No reply to our signal.':' · An archer will defend the fire unless you send them to intercept.')+'</p>':''}
    <div class="hb-chips">${ask('talk','Talk · a day of peace')}${ask('pay','Pay '+cost({gold:o.price}),h.stock.gold<o.price)}
    ${ask('bluff',o.tried?'Bluff failed':'Bluff',o.tried)}${ally&&!o.doubt?ask('help','Intercept · '+ally.name):''}
    ${o.camp?b_('siege','Mark siege camp','chip')+ask('burn','Burn supplies',!night||!q||distance(q,o.camp)>4):''}
-   </div><p class="hb-note">Or wait for the boat. Ambush it on the water or meet them on shore.</p></div>`
+   </div><p class="hb-note">You can leave. They wait for a defender on foot within ${within} m of the fire. The clock pauses when everyone who runs the town is offline.</p></div>`
  }
  function companyPage(h,d){
   const {w,p}=g,key=allegiance(w,p),all=w.factions

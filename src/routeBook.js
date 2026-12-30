@@ -164,6 +164,10 @@ export function makeRouteBook({g,send,chart}){
    const keys=b.kind==='mine'?[...specialists.mine,'ore']:specialists.woodyard
    status='In reach · '+(keys.filter(k=>sites.all[k]).map(k=>(sites.ready[k]||0)+' '+word(k)).join(' · ')||'No special resources')
   }
+  if(b.kind==='mine'&&b.lastLoad){
+   const {at,goods}=b.lastLoad,age=g.w.time-at
+   status+=(status?' · ':'')+'Last delivery · '+Object.entries(goods).map(([k,n])=>n+' '+safe(word(k))).join(' and ')+' · '+(age<60?'just now':mins(age)+' ago')
+  }
   return `<div class="hb-chips rt-makes">${choices}${status?`<small>${status}</small>`:''}</div>`
  }
 

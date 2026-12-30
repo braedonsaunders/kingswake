@@ -547,6 +547,7 @@ function away(world,c){
   call.got=left;call.down+=men.filter(m=>m.fell).length;call.home=men.filter(m=>m.hp>0).length;call.why=why==='away'?'full':'spilt';finish(world,c)
  })
  if(!rich)return finish(world,c)
+ log(world,c,'The boat left with '+listed(got)+'. There was still time to catch it.','thieves')
  call.st='away';event(world,c,'away',{took:listed(got)});tell(world,c)
 }
 // A settler with a pan is in the way, and gets out of it sitting down.
