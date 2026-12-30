@@ -1,5 +1,5 @@
 import {hulls,clamp,bearing,loadTime} from './navy.js'
-import {form,hullPlan,gunMount,shrouds} from './hullDeck.js'
+import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
 import {weatherAt} from './skies.js'
 
 const {abs,sin,cos,hypot,atan2,floor,round,min,max,PI}=Math
@@ -51,16 +51,19 @@ export function watches(hull){
  function route(from,x,z,l){
   if(!from)return
   const stamp=++search,queue=[from]
-  from.mark=stamp;from.back=null
+  from.mark=stamp;from.back=null;from.depth=0
   let best,score=Infinity
   for(let i=0;i<queue.length;i++){
    const a=queue[i],k=cell(a.x,a.z)
+   // Once the destination is within reach, try the next two rows
+   // for better footing. A blocked rail need not cost a full deck search.
+   if(score<1.6&&a.depth>best.depth+2)break
    const n=hypot(x-a.x,z-a.z)+(a.l===l?0:5)
    if(a.l!==.5&&n<score&&distance(a,from)>.82){score=n;best=a;if(n<.21)break}
    for(const u of directions){
     const b=grid.get(k+u)
     if(!b||b.taken||b.mark===stamp||!clear(a,b))continue
-    b.mark=stamp;b.back=a;queue.push(b)
+    b.mark=stamp;b.back=a;b.depth=a.depth+1;queue.push(b)
    }
   }
   if(!best)return
@@ -68,7 +71,7 @@ export function watches(hull){
   for(let p=best;p;p=p.back)path.unshift({x:p.x,y:p.y,z:p.z,l:p.l})
   return path
  }
- const count=min(9,floor(h.hands/2)+4)
+ const count=min(9,floor(h.hands/2)+2)
  for(let i=0;i<count;i++){
   const side=i%2?-1:1,bank=side<0?'left':'right'
   // Start at the pair nearest the mainmast. The messenger comes
@@ -93,7 +96,11 @@ export function watches(hull){
   for(const [j,p] of path.entries()){
    if(j)long+=distance(p,path[j-1])
    p.at=long
-   for(const q of spots)if(abs(q.z-p.z)<.7&&distance(p,q)<.67)q.taken=true
+   const k=cell(p.x,p.z)
+   for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){
+    const q=grid.get(k+u*256+v)
+    if(q&&distance(p,q)<.89)q.taken=true
+   }
   }
   const start=path[0],end=path.at(-1)
   const gunner=abs(start.z-gz)<.85&&abs(start.x-x)<.9&&!tracks.some(o=>o.gunner&&o.bank===bank&&o.gun===gun)
@@ -118,7 +125,7 @@ export function orders(s,t,list,day){
  const {rain,storm}=weatherAt(t,s.x,s.z),wet=rain>.32
  const setting=s.sail>0&&abs(s.canvas-s.sail/3)>.06
  const underway=!s.anchor&&s.sail>0,steam=hulls[s.hull].steam
- const trim=!steam&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)
+ const trim=!steam&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)&&(t+abs(s.id)*7)%52<32
  const reload=max(s.ready?.left||0,s.ready?.right||0,s.ready?.deck||0)
  const hit=s.hitAt?t-s.hitAt:Infinity
  const fight=s.order==='gun'||s.board||s.lock||hit<6||reload>0&&reload+2>t
@@ -143,10 +150,10 @@ export function orders(s,t,list,day){
 }
 
 const tasks=[
- ['swab','caulk'],['coil','splice'],['pipe','lamp'],['tune','canvas'],
- ['wash','stone'],['paint','mend'],['stove','meal'],['read','cards'],['fish','nap']
+ ['swab','caulk'],['coil','splice'],['pipe','gaze'],['tune','canvas'],
+ ['wash','stone'],['paint','hammer'],['read','tally'],['mend','watch'],['net','nap']
 ]
-function duty(s,t,i,q,track,o,back,turn,age){
+function duty(s,t,i,q,track,o,back,turn){
  const {bank,side,rail,main,mz}=track
  q.yaw=side*2.45
  if(o.hit<.95)return 'duck'
@@ -154,7 +161,7 @@ function duty(s,t,i,q,track,o,back,turn,age){
  if((s.flood>0||s.order==='pump')&&i===2)return 'pump'
  if(o.fight){
   if(!track.gunner||s.stations?.[bank])return i%2?'powder':'brace'
-  q.yaw=-side*PI/2
+  q.yaw=atan2(q.x-track.gx,q.z-track.gz)
   const ready=s.ready?.[bank]||0
   q.progress=ready>0?clamp(1-(ready-t)/o.load,0,1):1
   return q.progress<.36?'sponge':q.progress<.74?'load':q.progress<.97?'run':'aim'
@@ -164,21 +171,17 @@ function duty(s,t,i,q,track,o,back,turn,age){
  if(o.won&&i<2)return 'cheer'
  if(o.ship!=null&&i===2){q.yaw=-o.ship;return 'wave'}
  if(s.pilotage&&i<2){q.yaw=-side*PI/2;return s.pilotage.kind==='off'?'weigh':'moor'}
- if(o.night&&i===2)return 'lamp'
+ if(o.night&&i===0)return 'lamp'
  if(i<2&&!o.steam&&(o.trim||o.underway&&!back)){
   q.yaw=-side*PI/2;q.pull=t*(o.trim?4.8:2.85)
   q.high=main[1]*.66-q.y;q.aft=side*(mz-q.z);q.beam=abs(q.x)
   return o.setting&&abs(s.speed)<2?'weigh':'haul'
  }
  if(o.storm>.67&&i>1)return i===2?'brace':i===3?'lash':'huddle'
- if(i===0&&o.steam)return 'stove'
+ if(i===0&&o.steam&&!lowerDeck(s.hull))return 'stoke'
  if(i===3&&rail&&!back&&o.underway){q.yaw=-side*PI/2;return 'sound'}
- if(i===3&&o.supper)return 'meal'
- if(i<2&&back&&age>6&&age<13&&turn%4===1){
-  q.yaw=side*PI/2;q.first=i===0;q.since=age-6-i*1.6
-  return 'chat'
- }
- if(i===2&&back&&!o.night)return turn%4===1?'story':'gaze'
+ if(i===2&&o.supper)return 'wave'
+ if(i===2&&back)return 'gaze'
  if(i===3&&!back&&rail&&turn%4===0){q.yaw=-side*PI/2;return 'fish'}
  if(i===2&&o.wet)return 'gaze'
  const job=tasks[i][+back]
@@ -191,7 +194,7 @@ function duty(s,t,i,q,track,o,back,turn,age){
 export function shipLife(s,t,i,o=orders(s,t),previous){
  const track=watches(s.hull)[i]
  if(!track)return null
- const {long,side,main}=track
+ const {long,main,stay}=track
  const speed=1.11+i%3*.12,span=i<2?max(16,5+long/speed,main[1]*1.15):10+i*.65+long/speed
  const clock=t+abs(s.id)%31*3.7+(i===1?1.6:i*6.7),turn=floor(clock/span),age=clock-turn*span
  const back=turn%2===1,walk=min(age*speed,long)
@@ -213,38 +216,154 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
  }
  const q=along(track,at,returning)
  q.at=at;q.time=t;q.wet=o.wet;q.track=track
- q.walk=moving?.64:0
- q.job=moving?o.fight?'powder':i===2&&!back?'cask':'walk':duty(s,t,i,q,track,o,back,turn,age)
+ q.walk=moving?.64:0;q.returning=returning
+ q.job=moving?o.fight?'powder':o.night&&i===0?'lamp':i===2&&!back?'cask':'walk':duty(s,t,i,q,track,o,back,turn)
+ // The climber must also come down when a squall or a shot
+ // interrupts the climb. Never jump straight back to the deck.
+ if(i===1&&!o.steam&&stay){
+  const climb=o.underway&&!o.fight&&!o.trim&&!o.night&&!s.fire&&!back&&turn%4===2&&at===long
+  const start=long/speed+.55,finish=span-.45
+  let reach=climb?max(0,min(age-start,finish-age)*1.12):0
+  if(previous?.height&&t-previous.time<.5)reach=max(reach,previous.height-1.9*max(0,t-previous.time))
+  if(reach>.01&&hypot(stay[0][0]-track.path.at(-1).x,stay[0][2]-track.path.at(-1).z)<1.6){
+   Object.assign(q,along(track,long,false));q.at=long
+   aloft(q,reach,track)
+  }
+ }
+ below(s,i,q,o)
  return q
 }
 
-// A person coming along the narrow side of the mast has priority. Try
-// the side first, then wait a few boards back, clear of the next hand.
+// A walker can wait one tread back where the deck narrows. Look
+// ahead far enough to leave room for a swinging elbow or a cask.
 export function makeRoom(hull,watch,players){
- if(!players.length)return
  const d=hullPlan(hull)
- for(const q of watch){
+ for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
-  const clear=a=>players.every(p=>distance(p,a)>.73)&&watch.every(p=>!p||p===q||p.hidden||distance(p,a)>.81)
+  if(q.lower||q.height){
+   if(players.some(p=>distance(q,p)<.55))q.hidden=true
+   continue
+  }
+  let blocker,gap=1.68
   for(const p of players){
-   const gap=distance(p,q)
-   if(gap>1.68)continue
-   q.look=atan2(q.x-p.x,q.z-p.z)
-   if(gap>1.18)continue
+   const r=distance(q,p)
+   if(r<gap){gap=r;blocker=p}
+  }
+  if(blocker)q.look=atan2(q.x-blocker.x,q.z-blocker.z)
+  if(gap>1.18){
+   if(!q.walk)continue
+   blocker=watch.find((p,j)=>p&&p!==q&&!p.hidden&&(!p.walk||j<i)&&
+    abs(p.z-q.z)<1&&distance(q,p)<.94)
+   if(!blocker)continue
+   gap=distance(q,blocker)
+  }
+  const clear=a=>players.every(p=>distance(p,a)>.73)&&watch.every(p=>!p||p===q||p.hidden||distance(p,a)>.81)
+  let step
+  if(q.walk){
+   for(const n of q.track.path){
+    const back=(q.at-n.at)*(q.returning?-1:1)
+    if(back>0&&back<1.35&&distance(n,blocker)>gap&&clear(n)&&(!step||distance(q,n)<distance(q,step)))step=n
+   }
+  }
+  if(!step&&players.includes(blocker)){
    const reach=min(.98,1.4-gap)
-   let step
    for(const a of [q.look,q.look+.8,q.look-.8,q.look+1.5,q.look-1.5]){
     const n={x:q.x,y:q.y,z:q.z}
     d.pacing(n,sin(a)*reach,cos(a)*reach)
-    if(clear(n)&&distance(n,p)>gap){step=n;break}
+    if(clear(n)&&distance(n,blocker)>gap){step=n;break}
    }
-   if(!step)for(const n of q.track.path){
-    if(clear(n)&&(!step||distance(q,n)<distance(q,step)))step=n
+   if(!step&&gap<.73)for(const n of q.track.path){
+    if(clear(n)&&distance(n,q)<1.4&&(!step||distance(q,n)<distance(q,step)))step=n
    }
-   if(step){
-    q.x=step.x;q.y=step.y;q.z=step.z;q.job='wait';q.walk=0
-   }else if(gap<.58)q.hidden=true
-   break
+   if(!step&&gap<.58)q.hidden=true
+  }
+  if(step){
+   q.x=step.x;q.y=step.y;q.z=step.z;q.job='wait';q.walk=0;q.progress=null
+  }
+ }
+}
+
+// The same two shrouds the shipwright has stretched from the channel
+// to the hounds. Leave room for a body on the outside of the ratlines.
+function aloft(q,reach,track){
+ const [[x,y,z],[X,Y,Z]]=track.stay,side=track.side
+ const aboard=min(1,reach/1.35),u=clamp((reach-1.35)/(Y-y),0,.77)
+ q.job='climb';q.walk=0;q.yaw=side*PI/2;q.height=reach
+ q.x+=(x+(X-x)*u+side*.26-q.x)*aboard
+ q.y+=(y+(Y-y)*u-q.y)*aboard
+ q.z+=(z+(Z-z)*u-q.z)*aboard
+}
+
+// Watches change at supper and at night. Only assign real berths and
+// leave the central lane clear for the person coming down the ladder.
+function below(s,i,q,o){
+ const d=lowerDeck(s.hull)
+ if(!d||o.fight||s.fire||o.hit<3||q.height)return
+ const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
+ let place
+ if(i>=hands)return
+ if(o.night&&i>=hands-floor(hands/2)){
+  place=d.places.filter(a=>a.kind==='sleep')[hands-i-1]
+  if(!place){q.hidden=true;q.below=true;return}
+ }else if(i===hands-1&&(o.supper||o.steam))place=d.places.find(a=>a.kind==='cook'||a.kind==='stoke')
+ else if(i===hands-2&&o.supper)place=d.places.find(a=>a.kind==='sit')
+ if(!place)return
+ q.x=place.x;q.z=place.z;q.y=place.kind==='sleep'?place.y:d.y
+ q.yaw=place.kind==='sit'?PI/2:-place.yaw;q.walk=0;q.below=true;q.lower=true;q.wet=false
+ q.job=place.kind==='sleep'?'nap':place.kind==='sit'?'eat':place.kind==='cook'?'cook':'stoke'
+ if(place.kind==='sleep'||place.kind==='sit')return
+ // A run from the galley to the companion with the mess trays, and
+ // back empty handed. Walk along the clear lane before taking the stair.
+ const z=d.foot+d.dir*.52,dx=d.x-place.x,dz=z-place.z
+ // Round the end of the galley before turning down the passage.
+ // A diagonal cuts through the screens on the barges.
+ const across=abs(dx),length=across+abs(dz),climb=hypot(d.run,d.lip-d.y),out=length+.52+climb
+ const clock=(q.time+abs(s.id)*2)%(44+2*out)-30
+ if(clock<=0||clock>out*2+5)return
+ const back=clock>out+5,at=back?2*out+5-clock:min(clock,out)
+ q.job=back?'walk':o.steam?'stoke':'meal'
+ q.walk=at<out?.62:0
+ if(at<across){
+  q.x+=dx*at/across;q.yaw=atan2(-dx,0)
+ }else if(at<length){
+  q.x=d.x;q.z+=Math.sign(dz)*(at-across);q.yaw=atan2(0,-dz)
+ }else{
+  q.x=d.x;q.z=z-d.dir*min(.52,at-length)
+  q.z-=d.dir*d.run*max(0,at-length-.52)/climb
+  q.y=d.height(q.z);q.yaw=d.dir<0?PI:0
+  q.below=q.y<d.lip-1.7
+ }
+ if(back)q.yaw+=PI
+}
+
+// People on opposite sides of the same stand can share a cask. In a
+// narrow boat there is only room for the conversation.
+export function companyLife(s,t,watch,o){
+ if(o.fight||o.repair||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null)return
+ const time=(t+abs(s.id)*3.7)%84,cards=time<24
+ if(!cards&&(time<40||time>51))return
+ const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
+ const resting=p=>p&&!p.walk&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
+ for(let i=0;i<watch.length;i++){
+  const a=watch[i]
+  if(!resting(a))continue
+  for(let j=i+1;j<watch.length;j++){
+   const b=watch[j]
+   if(!resting(b))continue
+   const gap=distance(a,b)
+   if(gap>(cards?1.95:3.2)||gap<1.22||abs(a.y-b.y)>.13)continue
+   const n={x:a.x,z:a.z,y:a.y}
+   deck.pacing(n,b.x-a.x,b.z-a.z)
+   if(distance(n,b)>.04)continue
+   face(a,b);face(b,a)
+   if(cards){
+    a.job='cards';b.job='deal';a.cask=gap/2
+   }else{
+    const c=watch.find(p=>p!==a&&p!==b&&resting(p)&&distance(a,p)<3.8)
+    a.job=b.job='chat';a.first=true;b.first=false;a.since=b.since=time-40
+    if(c){face(c,a);c.job='chat';c.first=false;c.since=time-40}
+   }
+   return
   }
  }
 }

@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {shipLife,orders,makeRoom} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife} from '../shared/shipLife.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
 import {Mason,pigments,sides} from './portsMason.js'
@@ -145,13 +145,14 @@ export function company(root,s,k,deck,detail,wheel){
   const o=orders(s,t,list,day)
   const watch=folk.map((p,i)=>s.hp>0&&i<s.crew&&shipLife(s,t,i,o,p.last))
   makeRoom(s.hull,watch,players)
+  companyLife(s,t,watch,o)
   folk.forEach((p,i)=>{
    const g=p.group,q=watch[i]
    p.last=q
-   if(guns&&q?.track?.gunner){
+   if(guns&&(p.gun||q?.track?.gunner)){
     const gun=p.gun??=guns.find(a=>a.bank===q.track.bank&&a.i===q.track.gun)
     if(gun){
-     const offset=q.progress!=null?.36*(1-smoothstep(q.progress,.74,.97)):0
+     const offset=q?.progress!=null?.36*(1-smoothstep(q.progress,.74,.97)):0
      if(gun.runIn!==offset){gun.runIn=offset;gun.moving=true}
     }
    }
@@ -206,6 +207,8 @@ function tool(name){
    b.round('plain',0x713719,0,-.014,0,.017,.048,.023,12)
    b.round('plain',0xc6924c,0,.02,0,.022,.004,.023,12)
    b.round('fire',0xff5418,0,.034,0,.015,.002,.015,10)
+  }else if(name==='wick'){
+   b.box('fire',0xffae57,0,.12,0,.096,.153,.096)
   }else if(name==='smoke'){
    b.tube('mist',0xeee9d8,Array.from({length:21},(_,j)=>[.011*sin(j*.56)+j*j*.00024,j*.016,.009*cos(j*.55)]),v=>.002+.004*sin(v*pi),5)
   }else if(name==='coil'){
@@ -231,6 +234,45 @@ function tool(name){
    const points=Array.from({length:9},(_,j)=>[0,j*.36,-.007*j*j])
    b.tube('plain',0xad8556,points,v=>.017-.014*v,7)
    b.tube('plain',0x4d382a,[[0,0,0],[0,.34,0]],.019,7)
+  }else if(name==='cards'||name==='deal'){
+   for(let j=0;j<4;j++){
+    const red=j%2?0x962621:0x352924
+    const a=b.at((j-1.5)*.033,.002*j,0,(j-1.5)*.26)
+    a.box('plain',0xf2e0b7,0,0,0,.067,.002,.102)
+    for(const e of sides)a.box('plain',red,e*.021,.003,e*.034,.009,.001,.012)
+    a.box('plain',red,0,.003,0,.012,.001,.016)
+   }
+  }else if(name==='stone'){
+   b.box('plain',0xb5a680,0,0,0,.24,.091,.13)
+   b.tube('plain',0x956336,[[0,.06,0],[0,1.41,0]],.017,7)
+  }else if(name==='stoke'){
+   for(const e of sides)b.tube('plain',e===1?0x6b4531:0x956239,[[e*.043,0,.14],[e*.043,0,-.33]],.056,7)
+  }else if(name==='wash'){
+   b.tube('plain',0xc3a274,[[-.84,1.83,-.46],[.84,1.83,-.46]],.007,6)
+   for(const e of sides){
+    b.tube('plain',0x977451,[[e*.84,0,-.46],[e*.84,1.89,-.46]],.016,6)
+    const a=b.at(e*.35,1.82,-.46,e*.04)
+    a.box('plain',e>0?0xddceb1:0x798692,0,-.54,0,.48,.54,.016)
+    for(const j of sides)a.box('plain',0x885834,j*.16,-.044,0,.026,.06,.04)
+   }
+  }else if(name==='paint'){
+   b.tube('plain',0xb68c57,[[0,0,.07],[0,0,-.16]],.015,7)
+   b.box('plain',0xa2a398,0,-.018,-.14,.088,.036,.066)
+   b.box('plain',0x8e3826,0,-.013,-.21,.084,.026,.08)
+  }else if(name==='canvas'){
+   for(let j=0;j<8;j++)b.box('plain',j%2?0xcab486:0xe2d1a6,(j-3.5)*.066,-.45,-.012*cos(j*2),.069,.46,.027)
+   for(let j=0;j<10;j++)b.box('plain',0x725639,j*.046-.21,-.019,.025,.021,.008,.006)
+  }else if(name==='splice'){
+   for(let j=-1;j<=1;j++){
+    const strand=Array.from({length:18},(_,i)=>[.014*sin(i+j*2)+.012*j,0,.01*cos(i+j*2)-i*.031])
+    b.tube('plain',j?0xc59e61:0x9f7944,strand,.01,6)
+   }
+  }else if(name==='meal'){
+   b.box('plain',0x885831,0,0,0,.51,.022,.34)
+   for(const e of sides){
+    b.round('plain',0xb9a781,e*.124,.02,0,.052,.075,.11)
+    b.round('plain',0xa95623,e*.124,.095,0,.094,.002)
+   }
   }else if(name==='sponge'){
    b.tube('plain',0xb28655,[[0,0,.34],[0,0,-.93]],.021,8)
    for(let i=0;i<7;i++)b.tube('plain',i%2?0x616050:0xa6997e,[[0,0,-.78-i*.027],[0,0,-.81-i*.027]],.068,9)
@@ -264,9 +306,10 @@ function carry(b,name,joint,x,y,z,tilt=0,turn=0,roll=0,size=1){
 const carried={
  fish:['rod','hand1',0,-.22,0,-2.1],tune:['lute','chest',.03,-.335,-.2,0,0,1.05,.95],
  hammer:['hammer','hand1',0,-.07,0,-1.75,pi/2],read:['ledger','hand1',-.036,-.08,-.012,.1],
- stove:['pan','hand1',0,-.02,.17,1.05]
+ eat:['spoon','hand1',0,0,-.1,pi,0,pi/2],cook:['pan','hand1',0,-.02,.17,1.05]
 }
-const actions={duck:'crouch',rescue:'shout',fish:'angle',splice:'net',stove:'stir',meal:'bring',wait:'watch',weigh:'heave',moor:'heave',lash:'heave',story:'shout'}
+const actions={duck:'crouch',rescue:'shout',fish:'angle',wait:'watch'}
+const handTools=new Set(['paint','stone','wash','splice','canvas','stoke','meal','sponge','load','cards','deal'])
 function crouch(b,drop){
  const k=Math.acos(1-drop/.86)
  b.hips.position.y-=drop
@@ -290,13 +333,26 @@ function work(p,q,t,far){
    g.add(p.gear=tool('coil'),p.other=tool('line'))
   }else if(show==='pipe'){
    g.add(p.gear=tool('pipe'),p.other=tool('smoke'))
-  }else if(show==='haul'||show==='sound'){
+  }else if(['haul','sound','weigh','moor','lash'].includes(show)){
    g.add(p.gear=tool('line'),p.other=tool(show==='sound'?'lead':'line'))
-  }else if(show==='sponge'||show==='load'){
+  }else if(handTools.has(show)){
    g.add(p.gear=tool(show))
+   if(show==='cards'){
+    g.add(p.other=single('barrel'));p.other.position.z=-q.cask/g.scale.x
+   }else if(show==='paint'){
+    g.add(p.other=single('bucket'));p.other.scale.setScalar(.63);p.other.position.set(-.36,0,-.2)
+   }
+  }else if(show==='nap'&&!q.below){
+   g.add(p.gear=single('coil'));p.gear.position.z=-.62
+  }else if(show==='eat'){
+   p.gear=carry(b,...carried.eat)
+   g.add(p.other=single('bowl'));p.other.position.set(-.062,.73,-.39)
+  }else if(show==='cook'){
+   p.gear=carry(b,...carried.cook);p.other=carry(b,'spoon','hand-1',0,0,-.12,pi,0,pi/2)
   }else if(show==='powder'||show==='pump'||show==='douse'||show==='lamp'){
    g.add(p.gear=single(show==='powder'?'keg':show==='lamp'?'shiplamp':'bucket'))
    p.gear.scale.setScalar(show==='powder'?.4:.88)
+   if(show==='lamp')p.gear.add(tool('wick'))
   }else if(show==='caulk'){
    p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
   }else if(carried[show])p.gear=carry(b,...carried[show])
@@ -319,6 +375,68 @@ function work(p,q,t,far){
    p.gear.position.set(0,y,z)
    for(const e of sides)grip(e,.069*e,y,z,0,1,0)
   }else for(const e of sides)grip(e,.175*e,y,z,0,1,0)
+ }else if(job==='climb'){
+  const step=q.height*pi/.38
+  b.chest.rotation.x=-.15;b.head.rotation.x=.34
+  for(const e of sides){
+   const bend=.5+.5*e*sin(step)
+   b['thigh'+e].rotation.x=.21+.75*bend
+   b['calf'+e].rotation.x=-.33-1.3*bend
+   grip(e,.17*e,1.26+.61*(1-bend),-.34,1,0,0)
+  }
+ }else if(job==='nap'){
+  // Lay the hips over the centre of the hammock, head to the bow.
+  b.hips.rotation.set(-pi/2,.06,.07);b.hips.position.set(0,q.below?.19:.145,.06)
+  b.chest.rotation.x=(q.below?.33:.08)+.017*sin(t*1.4);b.head.rotation.x=-.18
+  for(const e of sides){
+   b['arm'+e].rotation.set(.21,.18*e,e*.06)
+   b['elbow'+e].rotation.x=.89
+   b['thigh'+e].rotation.x=q.below?.49:.19;b['calf'+e].rotation.x=-.26
+  }
+ }else if(job==='cards'||job==='deal'){
+  const play=smoothstep(sin(q.time*1.34+(job==='deal'?pi:0)),.12,.92)
+  b.head.rotation.x=-.4;b.chest.rotation.x-=.21+.12*play
+  p.gear.position.set(.14-.1*play,1.16-.22*play,-.32-.28*play)
+  p.gear.rotation.x=-1.12*(1-play)
+  grip(1,p.gear.position.x,p.gear.position.y,p.gear.position.z,1,0,0)
+  grip(-1,-.16,1.08,-.32,-1,.4,0)
+ }else if(job==='paint'){
+  const f=sin(3.48*t)
+  b.chest.rotation.x=-.33;b.head.rotation.x=-.3
+  p.gear.position.set(.12+.24*f,.93+.08*cos(t*3.48),-.56)
+  p.gear.rotation.x=-.34
+  grip(1,p.gear.position.x,p.gear.position.y,-.56,0,0,-1)
+ }else if(job==='wash'){
+  p.act.do('peg',1,t);p.grasp(1,.72);p.grasp(-1,.72)
+ }else if(job==='stone'){
+  const push=.5+.5*sin(t*3.25)
+  b.head.rotation.x=-.35;b.chest.rotation.x=-.25-.21*push
+  const m=p.gear
+  m.position.set(.08,.005,-.45-.49*push)
+  end.set(-.08,1.24,-.32-m.position.z).normalize()
+  m.quaternion.setFromUnitVectors(up,end)
+  for(const e of sides){
+   palm.copy(m.position).addScaledVector(end,e>0?1.29:.98)
+   grip(e,palm.x,palm.y,palm.z,end.x,end.y,end.z)
+  }
+ }else if(job==='splice'||job==='canvas'){
+  const tuck=sin(t*3.38),x=-.11+.085*tuck
+  b.chest.rotation.x=-.16;b.head.rotation.x=-.36
+  p.gear.position.set(job==='splice'?-.26:0,1.16,-.38)
+  if(job==='splice')p.gear.rotation.y=-pi/2
+  grip(1,.18,1.17,-.38,1,0,0)
+  grip(-1,x,1.17+.053*cos(t*3.38),-.36+.076*tuck,.3,0,-1)
+ }else if(job==='stoke'||job==='meal'){
+  const toss=job==='stoke'?smoothstep(sin(t*1.6),.16,.89):0
+  b.chest.rotation.x=-.12-.3*toss;b.head.rotation.x=-.26
+  const y=1.05-.21*toss,z=-.38-.19*toss
+  if(q.below&&job==='stoke')crouch(b,.38*toss)
+  p.gear.position.set(0,y-(q.below?.38:0)*toss,z)
+  for(const e of sides)grip(e,e*(job==='meal'?.245:.094),p.gear.position.y,z,0,1,0)
+ }else if(job==='eat'){
+  p.act.do('dine',1,t);p.grasp(1,.85)
+ }else if(job==='cook'){
+  p.act.do('stir',1,t);p.grasp(1,.85);p.grasp(-1,.95)
  }else if(job==='powder'){
   p.gear.position.set(0,.915,-.335)
   for(const e of sides)grip(e,.147*e,1.06,-.36,0,1,0)
@@ -331,12 +449,12 @@ function work(p,q,t,far){
   const y=.85+.16*sin(t*.93)
   p.gear.position.set(.27,y,-.31);grip(1,.27,y+.43,-.31,1,0,0)
   b.head.rotation.y=.48*sin(t*.55)
- }else if(job==='haul'){
-  const u=.5+.5*sin(q.pull),y=.9+.32*u,z=-.33-.12*u
+ }else if(job==='haul'||job==='weigh'||job==='moor'||job==='lash'){
+  const u=.5+.5*sin(q.pull??q.time*3.4),y=.9+.32*u,z=-.33-.12*u
   b.chest.rotation.x+=.12-.29*u;b.hips.position.z+=.08*(1-u);b.head.rotation.x=.12+.21*u
   const m=p.gear
   m.position.set(0,y,z)
-  end.set(q.aft,q.high-y,q.beam-z)
+  end.set(q.aft??.1,(q.high??.78)-y,(q.beam??-1.4)-z)
   m.scale.set(1.6,end.length(),1.6);m.quaternion.setFromUnitVectors(up,end.normalize())
   for(const e of sides){
    const dy=e>0?.13:.4
