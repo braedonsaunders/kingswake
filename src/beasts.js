@@ -48,9 +48,10 @@ function unpack(raw,{low,high,lods},levels){
 }
 export const dressBeasts=renderer=>{gpu=renderer}
 export const known=kind=>Object.hasOwn(book,kind)
-export function beast(kind){
- let p=kinds.get(kind)
- if(p)return p
+// Prepare the coats for the loading screen without fetching animal models.
+const coats=new Map()
+export function coatOf(kind){
+ if(coats.has(kind))return coats.get(kind)
  const colour=blank(true),normal=blank(false),material=new T.MeshStandardMaterial({name:'Beast · '+kind,map:colour,normalMap:normal,metalness:0,roughness:1})
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
@@ -60,9 +61,16 @@ export function beast(kind){
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
+ coats.set(kind,material)
+ return material
+}
+export function beast(kind){
+ let p=kinds.get(kind)
+ if(p)return p
+ const material=coatOf(kind)
  p={material,ready:false,waiting:[],levels:book[kind].lods.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g})}
  kinds.set(kind,p)
- if(gpu)load(kind,p,colour,normal).catch(e=>console.warn('No '+kind,e.message))
+ if(gpu)load(kind,p,material.map,material.normalMap).catch(e=>console.warn('No '+kind,e.message))
  return p
 }
 async function load(kind,p,colour,normal){
