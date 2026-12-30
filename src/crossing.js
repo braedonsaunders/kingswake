@@ -195,13 +195,12 @@ export async function crossing(g,view,api){
   if(m.refused){boarding=0;return}
   if(m.travel&&chart.hasAt&&!chart.hasAt(m.travel.x,m.travel.z,200)){
    const seq=++posSeq
-   chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)applyPosition(m)},()=>{if(seq===posSeq)applyPosition(m)})
-   return
+   return chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)return applyPosition(m)},()=>{if(seq===posSeq)return applyPosition(m)})
   }
   posSeq++
-  applyPosition(m)
+  return applyPosition(m)
  }
- function applyPosition(m){
+ async function applyPosition(m){
   if(m.placed)g.placed=m.placed
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
@@ -231,7 +230,8 @@ export async function crossing(g,view,api){
     nextStep=g.walker.steps+1.45
     g.helm=null
     if(g.mode==='loading')view.renderer.late.people=view.renderer.late.all=true
-    env.onFoot(.016,g.walker,true)
+    const landing=env.onFoot(.016,g.walker,true)
+    if(landing)await landing
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }

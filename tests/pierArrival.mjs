@@ -35,7 +35,7 @@ function observe(){
   const near=g.towns.near(q.x,q.z,12).filter(o=>!o.still&&Math.hypot(o.x-q.x,o.z-q.z)<=12)
   frames.push({ms:Math.round(performance.now()),phase,prompt,people:near.length,prepared:near.filter(o=>(o.who.who||o.who).prepared?.()).length,
    visible:o?.visible,dist:o&&+Math.hypot(o.x-q.x,o.z-q.z).toFixed(2),pos:p?.toArray().map(x=>+x.toFixed(2)),
-   verts:b?.geometry.attributes.skinIndex?.count||0,ready:a?.ready?.(),pending:window.KWR?.late.pending,opening:g.opening.active})
+   verts:b?.geometry.attributes.skinIndex?.count||0,ready:a?.ready?.(),outfitted:phase==='fade'&&a?.outfitted?.(),pending:window.KWR?.late.pending,opening:g.opening.active})
  }
  function poll(){requestAnimationFrame(poll);queueMicrotask(capture)}
  requestAnimationFrame(poll)
@@ -87,6 +87,7 @@ async function visit(page,quality,first){
   console.log(tag,JSON.stringify({fade,firstPrompt:frames.find(f=>f.prompt),last:frames.at(-1),tasks:tasks.filter(t=>t[0]>=click&&t[0]<fade?.ms).map(t=>t[1]),errors:errors.slice(0,2)}))
   if(process.env.CHECK!=='0'){
    assert.equal(errors.length,0)
+   assert.ok(fade?.outfitted)
    assert.ok(fade?.people>0&&fade.prepared===fade.people)
    assert.ok(frames.some(f=>f.ready&&f.phase==='loading'))
    assert.ok(frames.some(f=>f.prompt&&f.phase==='open'))

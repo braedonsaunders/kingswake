@@ -1,3 +1,5 @@
+import {assemble,nextTask} from './landing.js'
+import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
 import {caveDeep} from '../shared/caves/ground.js'
@@ -95,12 +97,16 @@ export async function province(renderer,chart,g,api){
  const plantsReady=loadPlants(renderer)
  const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
  g.scene=scene
+ await nextTask()
  const sea=await highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+ await nextTask()
  const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
+ await nextTask()
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
+ await nextTask()
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer,quality);bringRides(renderer)
  warmHarness(scene);warmStandard(scene)
@@ -109,9 +115,11 @@ export async function province(renderer,chart,g,api){
  warmLayout(scene,glowball(0xffffff))
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
+ await nextTask()
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
  const fast=makeAlongside(scene,chart,g),self=makeOwnBody(scene,g)
  const herbs=g.herbs=makeHerbs(scene,chart,g,quality)
+ await nextTask()
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
@@ -124,15 +132,20 @@ export async function province(renderer,chart,g,api){
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
  // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
+ await nextTask()
  const forests=woodland(scene,chart,quality,renderer,sea.uniforms),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
+ await nextTask()
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
+ await nextTask()
  const beacons=signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
+ await nextTask()
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
+ await nextTask()
  const adapt=frameScale(quality,g.view)
  const compose=optics(renderer,camera,sea.uniforms,quality)
  const lamps=g.lamps=makeLampfield(g)
@@ -230,6 +243,14 @@ export async function province(renderer,chart,g,api){
  let placeTime=0,wildTime=0,nextPlace=true
  const hearWonders=wonderSounds(g)
  function render(dt,helm){
+  // Only the first landing has unfinished work between turns. During
+  // play the entire view stays in one call, including the sun and lake.
+  const landing=helm.firstLanding&&renderer.late?.people
+  const frame=picture(dt,helm,landing)
+  if(landing)return nextTask().then(()=>assemble(frame))
+  frame.next()
+ }
+ function* picture(dt,helm,landing){
   seasonView(g.w)
   renderer.info.reset()
   const under=caveDeep(g.walker),isDeep=!!under?.deep
@@ -245,7 +266,9 @@ export async function province(renderer,chart,g,api){
    camera.aspect=innerWidth/innerHeight
    camera.updateProjectionMatrix()
   }
+  if(landing)yield
   g.safe('battle',()=>battle.update(dt,camera))
+  if(landing)yield
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
   g.safe('splashes',()=>splashes.update(dt))
   g.safe('wonder sounds',hearWonders)
@@ -256,18 +279,24 @@ export async function province(renderer,chart,g,api){
    placeTime+=dt;wildTime+=dt
    if(both||nextPlace){
     const elapsed=placeTime;placeTime=0
+    if(landing)yield
     g.safe('outposts',()=>outposts.inspect(g,camera))
     g.safe('lookouts',()=>beacons(elapsed,camera))
     g.safe('battery',()=>batteries(camera))
     g.safe('outposts',()=>outposts.update(g,camera))
-    g.safe('sites',()=>sites.update(elapsed,camera));g.safe('way marks',()=>marks.update(camera.position,g.w));g.safe('farms',()=>farms.update(elapsed,camera));g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
+    if(landing)yield
+    g.safe('sites',()=>sites.update(elapsed,camera));g.safe('way marks',()=>marks.update(camera.position,g.w))
+    if(landing)yield
+    g.safe('farms',()=>farms.update(elapsed,camera));g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
    }
    if(both||!nextPlace){
     const elapsed=wildTime;wildTime=0
+    if(landing)yield
     if(!g.stilled)g.safe('wildlife',()=>wildlife.update(elapsed,camera))
     g.safe('herbs',()=>herbs.update(camera))
     g.safe('dragonflies',()=>flies.update(elapsed,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
    }
+   if(landing)yield
    g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
    if(quality==='low'){
     nextPlace=!nextPlace
@@ -289,6 +318,7 @@ export async function province(renderer,chart,g,api){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
+  if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
   g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
@@ -299,6 +329,7 @@ export async function province(renderer,chart,g,api){
   sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
   // The islands have some of their own.
   if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
+  if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
   g.day=sea.uniforms.day.value
   let inside=indoors(camera.position)
@@ -342,17 +373,23 @@ export async function province(renderer,chart,g,api){
   const moved0=shadowFrom.distanceToSquared(camera.position)
   const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
   if(!isDeep){
+   if(landing)yield
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill'))
    g.safe('inland',()=>inland(camera))
    g.safe('rapids',()=>rapids(camera))
+   if(landing)yield
    g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
    // Before the towns: the crowd they share is drawn at the end of theirs.
    dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
+   if(landing)yield
    g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
+   if(landing)yield
    g.safe('steamers',()=>line.update(dt,camera,helm))
    towns.defer=shadowDue
-   g.safe('towns',()=>towns(dt,camera,g,helm))
+   if(landing)yield* towns.landing(dt,camera,g,helm)
+   else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
+   if(landing)yield
    g.safe('moorings',()=>moorings(dt,helm))
   }
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
@@ -386,6 +423,7 @@ export async function province(renderer,chart,g,api){
    camera.updateMatrixWorld()
    inside=indoors(camera.position)
   }
+  if(landing)yield
   g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
@@ -403,11 +441,16 @@ export async function province(renderer,chart,g,api){
   g.renderScale=adapt(dt,g.mode)
   g.workshop?.draw(scene,camera)
   g.angling?.draw(scene,camera,sea.wave)
+  if(landing)yield
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
   compose.lens=g.parley?.lens
-  g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
+  const draw=()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  if(landing){
+   yield
+   yield* landingDraws(renderer,draw)
+  }else g.safe('compose',draw)
   g.scope.draw(camera)
  }
  let eye=-1000,landingAt=0
@@ -473,7 +516,8 @@ export async function province(renderer,chart,g,api){
   const late=renderer.late
   const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
   camera.updateProjectionMatrix()
-  render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  const starting=render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  if(starting)return starting
   if(late?.people){
    const waiting=performance.now()-(landingAt||=performance.now())<12000
    if((deepNow||towns.arrived(q,camera,waiting))&&(!late.pending||!waiting)){

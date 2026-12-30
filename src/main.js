@@ -492,7 +492,7 @@ async function embark(destination='yard'){
    ocean=await charted()
   }
   if(destination==='restore'&&g.p.travel){
-   ocean.position(g.p)
+   await ocean.position(g.p)
   }else if(destination==='land'){
    ocean.move('land',{port:g.p.ship.port})
   }else await ocean.open()
@@ -1523,6 +1523,7 @@ function frame(ms){
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
  if(view){
+  if(g.mode==='loading')return
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
