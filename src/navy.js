@@ -28,7 +28,7 @@ import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../sh
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
-import {battleEffects} from './navyEffects.js'
+import {battleEffects,sinkingHulls} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
 import {approach,pinCourse,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
@@ -268,7 +268,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
     else if(now.op==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
-    else if(now.op==='board')act('board',{id:now.id})
+    else if(now.op==='board'||now.op==='loot')act(now.op,{id:now.id})
     else if(now.op)act(now.op)
     return
    }
@@ -1282,10 +1282,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   // A wreck still takes part in the scene, never in orders or targeting.
   const afloat=ships.length,lakeTime=g.w.time+g.line.lag()
-  if(!yard&&!winter)for(const wreck of g.w.fleet.foundering||[]){
-   if(lakeTime-wreck.lost>=sinkingTime||range(s,wreck)>900||ships.some(q=>q.id===wreck.id))continue
-   ships.push(position({...wreck,hp:0,crew:0,speed:0,sway:0,heel:0,turn:0,rudder:0,oars:0,anchor:true,sail:0,warp:1},dt))
-  }
+  if(!yard&&!winter)sinkingHulls(g.w.fleet,s,lakeTime,ships,q=>ships.push(position(q,dt)))
   for(const q of ships){
    const mark=marks.get(q.id)
    const track=q===local&&aim&&focus?.bank==='deck'&&focus.target
