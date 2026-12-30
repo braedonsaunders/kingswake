@@ -437,7 +437,9 @@ export function changeWatch(s,t,watch,o){
 function clearPassage(hull,q,watch){
  const d=hullPlan(hull)
  for(const p of watch){
-  if(!p||p.hidden||p.cabin||p.lower||p.height||distance(q,p)>1)continue
+  // A hand waiting for the bell is still on the open deck. Leave
+  // the approach clear even if their next destination is below.
+  if(!p||p.hidden||p.cabin||p.lower&&(p.below||p.job!=='wait')||p.height||distance(q,p)>1)continue
   const side=(p.x-q.x)*cos(q.yaw)-(p.z-q.z)*sin(q.yaw)<0?-1:1
   let best,score=distance(q,p)
   for(const a of [0,-.75,.75,PI,-1.57,1.57,-2.37,2.37]){

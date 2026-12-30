@@ -226,3 +226,17 @@ test('A mate standing on the landing keeps the cask runner at the foot of the st
   last=q
  }
 })
+
+test('A hand waiting for the bell leaves a lane for the earlier watch',()=>{
+ for(const [hull,at,i,j] of [['frigate',1229.8,5,7],['scow',1518.5,2,3]]){
+  const s=ship(hull,1)
+  for(let t=at-.5;t<at+.5;t+=.04){
+   const o=orders(s,t),watch=Array.from({length:Math.min(9,hulls[hull].hands>>1)},(_,k)=>shipLife(s,t,k,o))
+   cabinWatch(s,t,watch,o,[])
+   changeWatch(s,t,watch,o)
+   makeRoom(hull,watch,[])
+   assert.equal(watch[j].job,'wait')
+   assert.ok(distance(watch[i],watch[j])>.7,hull+' '+t)
+  }
+ }
+})
