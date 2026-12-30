@@ -3,6 +3,14 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickWaypoints} from '../server/waypoint.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
+import {placeCard} from '../src/waypoint.js'
+import {places,kinds} from '../shared/gazetteer.js'
+
+test('the chart can point to a town label without opening a gazetteer entry',()=>{
+ const inn={name:'The inn',x:18,z:-3},bay=places[0]
+ assert.deepEqual(placeCard(inn),{...inn,kindName:'Waypoint'})
+ assert.deepEqual(placeCard(bay),{...bay,key:'p.'+bay.id,place:true,kindName:kinds[bay.kind]})
+})
 
 test('markers stay with a character, survive a restart and clear on arrival, even in a skiff',()=>{
  const world=new World(null,()=>{}),a=world.add('a','Ada'),b=world.add('b','Ben')
