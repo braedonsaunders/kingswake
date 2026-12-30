@@ -16,7 +16,8 @@ function rig(u){
   const spec=hulls[s?.hull]
   u.rigCount.value=0
   spar.w=spec?.H??1.6
-  if(!spec||!s.fit)return
+  // For a steamer canvas is the throttle. Her yards stay bare.
+  if(!spec||spec.steam||!s.fit)return
   const late=s.fit.rig==='lateen'
   const yard=h.yard||s.yard
   const trim=yard?-.92:visualTrim(s,sailing(s,u.drift.value,spec))
@@ -31,11 +32,13 @@ function rig(u){
   }
   open=yard?T.MathUtils.damp(open,s.examine?.095:1,5.75,dt):.073+.927*(s.canvas??0)
   if(open<.101||h.ashore&&u.ship.value.lengthSq()>160**2)return
-  u.rigCount.value=spec.masts.length
-  for(let i=0;i<spec.masts.length;i++){
+  // The foremast is first. Pack the surviving sails from slot zero.
+  const first=s.mastAt==null?0:1
+  u.rigCount.value=Math.max(0,spec.masts.length-first)
+  for(let i=first;i<spec.masts.length;i++){
    const [z,height]=spec.masts[i]
    const width=Math.min(height*.75,spec.B*2.2)
-   canvas[i].set(-z*spec.L,width*(late?.427:.481),height*(.9-.619*open),height*.9)
+   canvas[i-first].set(-z*spec.L,width*(late?.427:.481),height*(.9-.619*open),height*.9)
   }
  }
 }
@@ -48,6 +51,12 @@ export function sternWake(u,trails){
  const cut=new T.Vector3()
  Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},intoBoat:{value:into},deckCut:{value:cut}})
  return function update(t,camera,h,vessel){
+  if(vessel?.lost&&(h.ashore||!h.oars)){
+   u.hollow.value=u.rigCount.value=u.drive.value=0
+   hull.set(100000,100000,0,-1)
+   trails.tracks.delete('s'+vessel.id)
+   return
+  }
   const skiff=h.oars?.skiff,aboard=!h.ashore&&!h.oars&&!h.gone&&h.aboardRoot
   u.hollow.value=skiff&&!h.oars.floats?1:aboard?2:0
   if(aboard){
@@ -79,10 +88,11 @@ export function sternWake(u,trails){
   size.set((h.length||11)*.5*up,(h.beam||3.15)*.5*up)
   // Past a brisk sail the lake is no longer parted but thrown.
   const v=Math.abs(h.speed??0)
-  u.drive.value=h.yard?0:(smoothstep(v,.35,7.5)*.86+.8*smoothstep(v,10,29))*(h.oars?.5:1)
+  const brisk=h.oars?7.5:Math.sqrt(9.81*(h.length||11))*.73
+  u.drive.value=h.yard?0:(smoothstep(v,.35,brisk)*.86+.8*smoothstep(v,10,29))*(h.oars?.5:1)
   if(!h.yard&&up>.5){
    const id=h.oars?'oars':'s'+(vessel?.id??0)
-   trails.pass(id,h.x,h.z,h.yaw,v,size.x*2,size.y*2)
+   trails.pass(id,h.x,h.z,h.yaw,v,h.length||11,h.beam||3.15)
   }
  }
 }
