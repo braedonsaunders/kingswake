@@ -1,5 +1,5 @@
 import {dockStep,besidePier,gangway} from '../shared/gangway.js'
-import {stride} from '../shared/lakeside.js'
+import {stride,townAt} from '../shared/lakeside.js'
 
 // Send the small bends in a walk as well as the end point. A straight
 // walk on ordinary ground still costs a single position per update.
@@ -59,4 +59,16 @@ export function footsteps(g){
   if(t>=1)offset=null
  }
  return {advance,mark,packet,correct,ease}
+}
+
+// A dry sole can be well below the waterline. Decide on the planks
+// before asking about the lake, flooded ground or rock above the walker.
+export function footfall(g,q,chart,x,z,vx,vz){
+ if(q.gang||q.aboard||q.deck)return g.sound.play('wood',.87)
+ const wade=q.wade||0
+ if(wade>.1)g.ripple?.(q.x+vx*.05,q.z+vz*.05,.3+.5*Math.min(1,wade),{y:q.y+wade,wet:wade<.7?.8:.3})
+ if(!q.cave&&chart.source.height(q.x,q.z)>q.y+2.4)return g.sound.step('stone',.87)
+ const pool=chart.still(q.x,q.z)
+ const wet=q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04
+ g.sound.play(wet?'splash':townAt(chart,x,z)?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)
 }

@@ -10,7 +10,7 @@ import {World} from '../server/world.js'
 import {tickNavy,defeat,initNavy,goingDown} from '../server/navy.js'
 import {steamAt,shipOf} from '../shared/steamers.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
-import {exposed,spared} from '../server/rovers.js'
+import {exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
 import {offset,range,bearing,supply,specs,boardable,vessel} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -61,6 +61,28 @@ test('A passing crew gets time to turn back. A green crew beside it is safe from
  run(1)
  assert.equal(o.hp,o.rating)
 })
+test('A captain still landing hits runs out of patience at a steady range and calls off both wings',()=>{
+ const {g,s,e,run,fleet}=meet('tongs')
+ run(100)
+ assert.ok(exposed(g,e.hunt,s))
+ const steer=()=>{}
+ // Even several hits cannot buy another five minutes at the same range.
+ for(let i=0;i<10;i++){
+  assert.equal(giveUp(g,e,s,240,steer),false)
+  landed(e,s,g.w.time)
+  g.w.time+=30
+ }
+ assert.ok(giveUp(g,e,s,240,steer))
+ assert.ok(e.quiet&&!e.aimAt&&!exposed(g,e.hunt,s))
+ const saved=structuredClone(s)
+ g.w.time+=479
+ for(const q of fleet)assert.ok(spared(g,q,saved))
+ provoke(g,fleet[1],s)
+ assert.ok(!spared(g,e,s))
+ g.w.time++
+ assert.ok(!spared(g,e,saved))
+})
+
 test('Smoke breaks the cutter’s hooks and sends her home',()=>{
  const {g,p,s,e,run}=meet('needle')
  p.gold=100

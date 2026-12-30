@@ -94,3 +94,8 @@ test('Town needs checklist attaches direct build, material, map, and book action
  assert.equal(aFolk.op,'book')
  assert.equal(aFolk.tab,'stores')
 })
+test('See wishes opens an affordable wish before a move or an expensive build',()=>{
+ const d={folk:[{id:1,w:'quiet'},{id:2,w:'garden'},{id:3,w:'fence'}]}
+ const act=townGoalAction({id:'wishes5'},{id:7,grade:3},d,{}, {stone:3})
+ assert.equal(act.focus,3)
+})

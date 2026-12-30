@@ -1,3 +1,4 @@
+import {footfall} from './footsteps.js'
 import {railway} from '../shared/cities/blocks.js'
 import {railPosition,seatPassenger} from '../shared/cities/station.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
@@ -52,6 +53,7 @@ import {has,single,loadProps} from './props.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadPlants} from './foliage.js'
 import {dressFigures} from './figures.js'
+import {askHeads} from './heads.js'
 import {province,prepareScenery} from './province.js'
 import {atTitle,nextTask} from './landing.js'
 import {graphics,firstQuality} from './gpu.js'
@@ -94,7 +96,7 @@ export async function prepareLanding(renderer,g,point){
  graphics(renderer.gpu.chip)
  const {x,z}=point||knownPorts[0]
  async function dressing(){
-  for(const load of [loadPlants,loadSurfaces,loadProps,dressFigures]){
+  for(const load of [dressFigures,askHeads,loadPlants,loadSurfaces,loadProps]){
    await nextTask()
    if(!atTitle())return
    Promise.resolve(load(renderer)).catch(()=>{})
@@ -134,7 +136,11 @@ export async function crossing(g,view,api){
  g.postLean=(camera,q)=>{if(!g.options.steadyDeck&&!reduce.matches)leanAtPost(camera,q,g.w.time)}
  const targetPoint=new Vector3()
  const start=performance.now(),atlasP=survey(g.p)
- dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
+ // The first crowd cannot stand on the pier until the shared faces
+ // arrive. Start both parcels alongside the survey, before props and
+ // the ground sheets occupy the stream slots.
+ dressFigures(view.renderer);askHeads()
+ loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
  preparing=null
@@ -315,7 +321,7 @@ export async function crossing(g,view,api){
   if(!town)return
   let best,speaker,range=5
   for(const [i,n] of town.npc.entries()){
-   if(absent(g.w,townKey(town.port.id,i)))continue
+   if(absent(g.w,townKey(town.port.id,i))||g.first.seeingOff(n))continue
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
@@ -876,12 +882,8 @@ export async function crossing(g,view,api){
   g.steps+=step*.21
   g.pace=Math.min(1,step/(dt*5))
   if(q.steps>nextStep&&q.lift===0&&!q.swim){
-   const town=townAt(chart,x,z)
-   const pool=chart.still(q.x,q.z)
-   const wade=q.wade||0;if(wade>.1)g.ripple?.(q.x+vx*.05,q.z+vz*.05,.3+.5*Math.min(1,wade),{y:q.y+wade,wet:wade<.7?.8:.3})
-   if(!q.cave&&chart.source.height(q.x,q.z)>q.y+2.4)g.sound.step('stone',.87)
-   else g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)
-   g.isle?.step()
+   footfall(g,q,chart,x,z,vx,vz)
+   if(!q.aboard&&!q.gang)g.isle?.step()
    nextStep=q.steps+1.85
   }
   if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
@@ -918,7 +920,7 @@ export async function crossing(g,view,api){
   const grip=(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&pierLanding(town,q,g.w.province,chart)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
-  write('quest',(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
+  write('quest',g.mode==='survey'?'':(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
   const home_=g.holds.here()
   write('bar',beltSlots(p))
   write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
@@ -1091,7 +1093,7 @@ export async function crossing(g,view,api){
    if(mark?.vague){
     if(near<14&&!mark.here){mark.here=(g.p.echoes?.length||0)+1;note('Somewhere about here  ·  Look for it within a hundred metres')}
     else if(mark.here&&(near>260||(g.p.echoes?.length||0)>=mark.here))g.lakePin=null
-   }else if(near<14){note('Here it is  ·  '+mark.name);g.lakePin=null}
+   }else if(near<14){if(mark.name!==empty.name)note('Here it is  ·  '+mark.name);g.lakePin=null}
    g.safe('crowd',crowd.listen);env.onFoot(dt,g.walker);g.safe('names',()=>g.town.drift(env.camera,floating));g.safe('hail',g.hail.watch)
   }else if(navy&&g.mode==='nav'){
    const helm=g.helm=g.safe('navy',()=>navy.update(dt,env.camera))

@@ -87,7 +87,11 @@ export function dockStep(g,q,x,z,locked,flight){
  const a=local(g,q),b=local(g,{x,z}),{side,outer,rail,inside,high,low}=g
  const u=b.x*side,last=a.x*side,lip=inside.x*side
  const centre=r=>g.along+(inside.z-g.along)*max(0,min(1,(rail-r)/(rail-lip)))
- const put=(u,v,y,aboard)=>{Object.assign(q,offset(g,side*u,v),{y,swim:false,depth:0,gang:!aboard,aboard});return true}
+ const put=(u,v,y,aboard)=>{
+  delete q.wade
+  Object.assign(q,offset(g,side*u,v),{y,swim:false,depth:0,pool:0,gang:!aboard,aboard})
+  return true
+ }
  if(g.foot&&u>lip+1e-6&&(!q.aboard||u>last&&last<=lip+.1&&abs(a.z-inside.z)<.68)){
   if(u>outer){
    if(q.gang){delete q.gang;delete q.aboard}

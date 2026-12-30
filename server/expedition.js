@@ -15,13 +15,13 @@ import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {gangway,canBoard,boardPoint,pierPoint,atWheel} from '../shared/gangway.js'
-import {offset,specs,range} from '../shared/navy.js'
+import {offset,specs,range,beach} from '../shared/navy.js'
 import {walkTo} from './footsteps.js'
 import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,reward,emptyGoods,spillChest} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
-import {townAt,inDig,walkable,outpostError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
+import {townAt,inDig,walkable,placementError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor,grading,at as placed} from '../shared/foundation.js'
 import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
@@ -139,7 +139,12 @@ export function expedition(world,p,a){
   let point
   if(s.active){
    delete p.yardFrom
-   if(!fleet.canLand?.(world,p))return notify('Drop anchor clear of danger near a shore')
+   if(!fleet.canLand?.(world,p)){
+    if(!s.anchor)return notify('Drop anchor clear of danger near a shore')
+    if(s.fire||s.board)return notify('Make the ship safe before going ashore.')
+    if(Math.abs(s.speed)>.65)return notify('Wait for the ship to stop.')
+    return notify(beach(chart,s)?'Lose the pursuit before going ashore.':'Row closer to land.')
+   }
    point=findBeach(chart,s)
    if(!point)return notify('No sheltered landing here. Move within 60 m of shore.')
   }else{
@@ -256,11 +261,10 @@ export function expedition(world,p,a){
   delete b.grid;delete b.step
   restOn(b,level,chart)
   if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
-  const error=outpostError(land,chart,b)
+  const error=placementError(land,chart,b,q,world.active.values(),p.id,underground)
   if(error)return notify(error)
-  if([...world.active.values()].some(u=>u.travel&&(!underground||Math.abs(u.travel.y-q.y)<2.6)&&inside(b,u.travel,.4)))return notify('Leave space for your crew')
   const site=footing(b,chart,plans[b.kind])
-  if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
+  if(b.kind==='camp'&&!have(p,site.cost))return notify('Fell a tree for two timber')
   if(site.cut){
    const cuts=grading(b,site,chart)
    if(worked(world.earth)+cuts.length>ARCHIVE_LIMIT||cuts.some(e=>atlasFull(chart,e)))return notify('This ground has been dug over too often. Build a little to one side.')

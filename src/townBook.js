@@ -16,7 +16,7 @@ import {placeById} from '../shared/gazetteer.js'
 import {nearby,cargoNames,suppliesAt} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {ownId} from '../shared/harbours.js'
-import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
+import {buildingNeeds,townGoalAction,nextWish} from '../shared/checklists.js'
 import {icon} from './icons.js'
 const {max,min,round,floor,ceil}=Math
 export const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -54,9 +54,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   if(o.k==='visit'){const p=placeById.get(o.a);return p&&{name:p.name,x:p.x,z:p.z}}
   if(o.k==='greet'){const p=g.shore.ports.find(p=>p.id===o.a);return p&&{name:p.name,x:p.x,z:p.z}}
  }
- function wishes(h,d){
+ function requests(h,d){
   const l=d.asks||[]
-  return `<h3>Asked for today</h3>${l.map(o=>{const q=d.folk.find(q=>q.id===o.q);if(!q)return '';const take=asks[o.k].take,pin=pinOf(o)
+  return `<h3>Asked for today</h3><p>These favours earn crowns. They do not count towards staying for good. See People for wishes.</p>${l.map(o=>{const q=d.folk.find(q=>q.id===o.q);if(!q)return '';const take=asks[o.k].take,pin=pinOf(o)
    return `<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.seen?o.k==='tale'?'You have a story. Tell it at the fire in the evening':'Now go home and tell them':o.hint}${o.got?' · '+o.got+' of '+o.n:''}</small><span>${take?b_('give/'+o.id,'Give '+cost({[take]:o.n}),'',h.stock[take]>=o.n?'':'disabled'):pin?b_('pin/'+o.id,'Mark it'):''}<i>+${o.gold}${icon('gold')}</i></span></div>`}).join('')||`<p class="hb-note">${d.folk.length?'Nobody has asked for anything. They will think of something by morning.':'There is nobody here to ask for anything yet.'}</p>`}`
  }
  function how(h,d,t){
@@ -85,7 +85,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   const onHand=suppliesAt(g.w,g.p,h)
   goalActions=new Map()
-  return `${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section>${n?wishes(h,d):''}<h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
+  return `${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section><h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
    const act=!o.ok&&townGoalAction(o,h,d,t,onHand)
    const actBtn=act&&!(act.op==='book'&&act.tab==='town')?(goalActions.set(i,act),b_('go-goal/'+i,safe(act.label),'in')):''
    return `<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><div class="hb-goal-end">${o.of>1||!o.ok?`<b>${o.n} / ${o.of}</b>`:''}${actBtn}</div></div>`
@@ -96,8 +96,8 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
  // ---- People ----------------------------------------------------------------
  function folk(h,d,t){
   if(!d.folk.length)return '<p>Nobody lives here yet. A boat will turn in when somebody sees the smoke.</p>'
-  const s=stateOf(d,t,h),all=slots(h)
-  return `<div class="hb-folk">${[...d.folk].sort((a,b)=>a.m-b.m||a.id-b.id).map(q=>{
+  const s=stateOf(d,t,h),all=slots(h),first=nextWish(h,d.folk,suppliesAt(g.w,g.p,h))
+  return `<p class="hb-note">Grant a wish and they will stay for good. Daily requests are separate.</p><div class="hb-folk">${[...d.folk].sort((a,b)=>(b===first)-(a===first)||a.m-b.m||a.id-b.id).map(q=>{
    const on=open===q.id,wed=q.wed&&d.folk.find(o=>o.id===q.wed),job=jobName(q)
    return `<article class="${on?'on':''}"><div class="hb-name"><strong>${safe(q.n)}</strong><small>${traits[q.t].name}${wed?' · married to '+safe(firstOf(wed)):''}</small></div>
     <div class="hb-feel"><b style="--m:${q.m}%"></b><small>${moodOf(q.m)}</small></div>${b_('open/'+q.id,job.name+' <u>▾</u>','job','aria-expanded="'+on+'"')}${b_('find/'+q.id,'Find')}
@@ -188,8 +188,8 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   })
   return warning(h)+`<p>Break each camp once, including the leader’s ★. Taking the headquarters stops recruitment. A deputy may return there once. Attacking an ally breaks your pact.</p><div class="hb-two">${entries.join('')}</div>`
  }
- const pages={companies:companyPage,town,folk,work,stores,routes:trade.routes,market:trade.market,tale}
- const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],['companies','Factions',h.warning],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
+ const pages={companies:companyPage,town,folk,requests,work,stores,routes:trade.routes,market:trade.market,tale}
+ const tabs=(h,d,t)=>[['town','Town',d.matter],['folk','People'],['requests','Requests',d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['work','Work'],['stores','Stores'],['companies','Factions',h.warning],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
  // Everything a button can ask for. True when the page should be drawn again.
  function click(k,h,d){
   const [op,a,b]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})

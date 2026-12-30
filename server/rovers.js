@@ -128,6 +128,7 @@ function grievance(e,key){
  return 'fight.'+(e.hunt||'boat')+'.'+key.quarrel
 }
 export function provoke(w,e,s){
+ if(s.outsailed)delete s.outsailed[e.hunt||e.name]
  if(!smallFry(s)&&e.company!==5)return
  const key=company(w,e)
  let ids=quarrels.get(key)
@@ -151,6 +152,7 @@ export function provoke(w,e,s){
  }
 }
 export function spared(w,e,s){
+ if(s.outsailed?.[e.hunt||e.name]>w.w.time)return true
  if(!smallFry(s))return false
  const key=company(w,e)
  if(quarrels.get(key)?.has(s.id)||e.company===5&&!key.quarrel)return false
@@ -243,6 +245,49 @@ function steer(world,e,step,yaw,sail,tactic){
  e.sail=abs(rel)>1.4?1:sail;e.oars=0;e.anchor=false;e.tactic=tactic
  const turn=world.atlas.height(ahead.x,ahead.z)>-3?1:clamp(rel*2.5-e.turn*.7,-1,1)
  step(world,e,specs(e),turn)
+}
+// Changing targets in a convoy or losing sight for a puff of smoke
+// cannot start another four minutes. Only a new best range counts.
+const pursuits=new WeakMap()
+export function landed(e,s,time){
+ const leg=pursuits.get(e)
+ if(leg?.target===s.id)leg.hit=time
+}
+export function turnAway(world,e,s,step){
+ pursuits.delete(e)
+ e.quiet=true;e.burst=false
+ e.chasing=e.aimAt=e.hookAt=e.lowerAt=e.rush=0
+ if(e.hunt)e.free=true
+ // Get the bow clear before trying to turn across another hull.
+ if(range(e,s)<(hulls[e.hull].L+hulls[s.hull].L)*.5+6&&Math.cos(bearing(e,s)-e.yaw)>.3){
+  e.tactic='Backing clear';e.anchor=false;e.sail=0;e.oars=-1
+  return step(world,e,specs(e),0)
+ }
+ steer(world,e,step,bearing(s,e),3,'Breaking off')
+}
+export function giveUp(world,e,s,d,step){
+ const now=world.w.time
+ let leg=pursuits.get(e)
+ if(!leg||now-leg.last>45){
+  leg={hit:now,closed:now,best:d}
+  pursuits.set(e,leg)
+ }
+ leg.last=now;leg.target=s.id
+ if(d<leg.best-20){leg.best=d;leg.closed=now}
+ if(now-min(leg.hit,leg.closed)<(e.hunt||e.company===5?300:240))return false
+ // Record the captain on the boats, so leaving sight and mustering
+ // fresh escorts cannot undo a successful escape.
+ const key=e.hunt||e.name
+ for(const p of world.active.values()){
+  const q=p.ship
+  if(!q?.active||q.hp<=0||q!==s&&(p.travel||range(q,s)>400))continue
+  const book=q.outsailed??={}
+  book[key]=book.next=now+480
+  if(e.hunt)watches.get(q)?.delete(e.hunt)
+  world.msg(e.name+' · Let them go! Bring her round.','toll',p.id)
+ }
+ turnAway(world,e,s,step)
+ return true
 }
 function cutter(world,e,s,step,d){
  const now=world.w.time
@@ -384,6 +429,7 @@ export function roverOrders(world,e,targets,step,sheltered){
  if(s&&range(e,s)<(mortar?570:hunt?510:360)){
   e.free=true;e.quiet=e.anchor=false
   const d=range(s,e)
+  if(giveUp(world,e,s,d,step))return []
   if(!e.post){
    const watch=watches.get(s).get(r.id)
    if(!e.second&&e.hp<=e.rating*.53){
