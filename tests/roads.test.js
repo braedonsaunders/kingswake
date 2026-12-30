@@ -261,3 +261,11 @@ test('the highways join each other and the old roads to the landings',()=>{
  assert.equal(wagonDistance(at(68,-2),at(69)),0)
  assert.equal(wagonDistance(at(66,-2),at(70)),0)
 })
+
+test('Oakmere, Saint Orra, White Stair and Ashen Spit still rely on boats',()=>{
+ const a=loadAtlas(),[x,z]=roadLines[39][3]
+ for(const id of ['oak','saint','white','ash']){
+  const p=a.ports.find(q=>q.id===id)
+  assert.equal(wagonDistance({x:p.landX,z:p.landZ},{x,z}),Infinity,p.name)
+ }
+})

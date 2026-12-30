@@ -76,6 +76,17 @@ Highway 535 meets 64 at its southern end. Its northern end leaves the survey. Th
 
 The numbered routes are indexed in `shared/roads.js`. New links start at 52 for the north, 59 for the west and 64 for 535 and the east. For a new survey, check the centreline at four metre intervals against the finished beds and inspect all bridges. All eighteen surveyed water crossings retain their measured spans. At a brook shorter than 15 metres the atlas may show only two metres of open channel.
 
+## The four water approaches
+
+No surveyed road reaches any of the four remaining ports. The closest NRN segment to each landing, including local streets and tracks, is a local street. Distances are straight lines from the land side of the port to the nearest point on that segment. No causeway, bridge or connecting road was added.
+
+| Port | Nearest road |
+| --- | ---: |
+| Oakmere | 2,043 m |
+| Saint Orra | 1,714 m |
+| White Stair | 7,096 m |
+| Ashen Spit | 1,598 m |
+
 ## Rebuilding the roads
 
 Use Node with the built-in SQLite module and an empty scratch directory. The importer expects the English [Ontario NRN 18.0](https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip) GeoPackage. Extract just that member. A future release will need its segment identifiers checked again. The original surveyed roads are needed to preserve the approaches to existing properties.
