@@ -5,7 +5,7 @@ import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
 import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
 import {bankStone} from './webgpu/landGround.js'
-import {weathered} from './wildRocks.js'
+import {weathered,bankBlocks} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
 import {skin,scale} from './surfaces.js'
 
@@ -206,11 +206,12 @@ export function forestFeatures(stage,chart,quality,stone){
  const roots=group('Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,true)
  // The same stone as every other boulder, which grows moss wherever rain can lie.
  const boulders=group('Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,true)
- const granite=bankStone()
+ const granite=bankStone(stone)
  snowOn(granite,false,'stone')
  const beds=breaks.map((_,k)=>group('Granite ledges '+k,ledgeGeometry(k),granite,quality==='low'?90:300,true))
  const stumps=group('Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,true)
  const snapped=group('Broken stumps',brokenStump(),bark,96,true)
+ const shore=bankBlocks(group,granite)
 
  const reach=quality==='low'?44:quality==='high'?72:58
  const ledgeReach=quality==='low'?74:quality==='high'?238:148
@@ -374,12 +375,15 @@ export function forestFeatures(stage,chart,quality,stone){
      obj.updateMatrix()
      roots(obj.matrix,1,1,1)
     }else if(it.t==='rock'){
+     if(it.split){
+      shore(it.x,it.y,it.z,it.sx,it.sy,it.sz,it.ang,floor(abs(it.ang)*9)%3)
+      continue
+     }
      obj.position.set(it.x,it.y,it.z)
      obj.rotation.set(it.tilt??.08*sin(it.ang),it.ang,.1*cos(it.ang))
      obj.scale.set(it.sx,it.sy,it.sz)
      obj.updateMatrix()
-     if(it.split)boulders(obj.matrix,.79,.76,.88)
-     else boulders(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
+     boulders(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
     }else if(it.t==='stump'){
      obj.position.set(it.x,it.y,it.z)
      obj.rotation.set(0,it.ang,0)
