@@ -4,7 +4,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
 import {groveCell,spacing,nearbyGrove} from '../shared/grove.js'
 import {rockPlanes} from '../shared/rockPlanes.js'
-import {bushNear,eachShelf} from '../shared/forestThings.js'
+import {bushNear,eachShelf,heelDepth} from '../shared/forestThings.js'
 import {walkable,realmLand} from '../shared/lakeside.js'
 import {undergrowth,plant} from '../src/undergrowth.js'
 
@@ -106,18 +106,19 @@ test('what is drawn in a stand of bush stops a walker, and never beside a buildi
 })
 test('the high ledges join the measured face and stop a walker at either end',()=>{
  const chart=loadAtlas(),[p]=rockPlanes()
- for(const [x,z] of [[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699]]){
+ for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699]]){
   let count=0
   eachShelf(chart,x,z,45,o=>{
    count++
    assert.ok(o.y-o.sy-Math.abs(o.sx*o.dip)>=3-1e-6)
    assert.ok(o.sz>0&&o.sz<=1.5)
    const dx=Math.cos(o.ang),dz=-Math.sin(o.ang)
-   for(const u of [-.7*o.sx,0,.7*o.sx]){
+   for(const u of [-.8*o.sx,0,.8*o.sx]){
     const X=o.x+dx*u,Z=o.z+dz*u,y=o.y+u*o.dip
     const bed=(X*p.x+y*p.y+Z*p.z+p.offset)/p.spacing
     assert.ok(Math.abs(bed-Math.round(bed))<1e-6)
     assert.ok(chart.height(X-dz*2*o.sz,Z+dx*2*o.sz)>y-o.sy)
+    assert.ok(chart.height(X-dz*heelDepth*o.sz,Z+dx*heelDepth*o.sz)>y+.5*o.sy+.44)
     const match=v=>v.id==='ledge'&&Math.hypot(X-v.x,Z-v.z)<.01&&Math.abs(v.y-y)<.01
     assert.ok(bushNear(chart,X,Z,.5,[]).some(match))
     assert.ok(!bushNear(chart,X,Z,.5,[{x:X,z:Z}]).some(match))

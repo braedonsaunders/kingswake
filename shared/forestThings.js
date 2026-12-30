@@ -33,7 +33,7 @@ export function talus(chart,ci,cj,q){
  return out
 }
 const [bed,...splits]=rockPlanes()
-export const breaks=[-.56,.42,.14]
+export const breaks=[-.56,.42,.14],heelDepth=3.6
 function toJoint(p,x,y,z){
  const d=p.x*x+p.y*y+p.z*z+p.offset
  return Math.round(d/p.spacing)*p.spacing-d
@@ -90,13 +90,17 @@ function shelves(a,i,j,out){
   if(a.treeFree?.(X,Z)||reserved(a,X,Z,w))continue
   // Follow the measured section at either end. Sink a missing end in
   // the hill instead of projecting the middle of a cliff over a gully.
-  const fits=r=>a.height(X+nx*reach*2+nz*r,Z+nz*reach*2-nx*r)>h+dip*r-.3
+  const rock=(u,d)=>a.height(X+nx*d+nz*u,Z+nz*d-nx*u)-h-dip*u
+  const fits=u=>rock(u,reach*2)>-.3
   const half=r=>fits(r)?1:fits(r*.6)?.6:.28
   const left=w*half(-w),right=w*half(w)
   const shift=(right-left)*.5,sx=(left+right)*.5
   const sy=Math.min(h-3-Math.max(dip*left,-dip*right),rise+.7,drop,.7+2.38*phase)
-  if(!fits(shift-.7*sx)||!fits(shift+.7*sx)||!fits(shift))continue
   if(sy<.38)continue
+  // Both halves must be keyed into the hill. At the crest a section
+  // can be steep at the lip but fall away again immediately behind it.
+  const held=u=>fits(u)&&rock(u,heelDepth*reach)>sy*.5+.45
+  if(!held(shift)||!held(shift-.8*sx)||!held(shift+.8*sx))continue
   last=h+sy*.84
   const x=X+nz*shift,y0=h+shift*dip,z=Z-nx*shift
   const variant=fracture(x-nx*reach,y0,z-nz*reach,nx,nz,dip,sx)

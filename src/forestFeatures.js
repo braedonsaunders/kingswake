@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {strips,tube} from './woodlandTrees.js'
 import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
-import {SPAN,rng,plot,talus,fall,breaks,eachShelf,thrown,lies} from '../shared/forestThings.js'
+import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
 import {weathered} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
 import {skin,scale} from './surfaces.js'
@@ -152,7 +152,7 @@ function ledgeGeometry(variant){
   }
  }
  const seam=breaks[variant]
- const section=[[-1,2,.64],[-.96,.74,.62],[-.58,-.3,.83],[.12,-.61,.87],[.23,-.89,.63],[.37,-1,1.03],[.64,-.83,1.09],[.75,-.33,1.16],[1,1.3,1.07],[.93,2,.88]]
+ const section=[[-1,heelDepth,.64],[-.96,1.15,.62],[-.58,-.16,.83],[.12,-.56,.87],[.23,-.89,.63],[.37,-1,1.03],[.64,-.83,1.09],[.75,-.33,1.16],[1,1.3,1.07],[.44,heelDepth,.88]]
  for(const side of [-1,1]){
   let last
   const from=side<0?-1:seam,to=side<0?seam:1
