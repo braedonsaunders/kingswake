@@ -1,3 +1,4 @@
+import {bridgeTime} from './bridgePlan.js'
 import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
 import {caveNear,caveCutAt} from './caves/index.js'
 import {easternLimit} from './mattawa.js'
@@ -241,7 +242,7 @@ export function nearbyGround(chart,p,x,z,w){
  y=Math.max(y,ropeWalk(chart,w,x,z,p.y))
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62))
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
  if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
@@ -381,7 +382,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
   }
  }
  if(siteBlocked(x,lift?Math.max(y,p.y+lift):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
- if(roadBlocked(x,z,lift?Math.max(y,p.y+lift):y)&&!roadBlocked(p.x,p.z,p.y))return false
+ if(roadBlocked(x,z,lift?Math.max(y,p.y+lift):y,.12,bridgeTime(w))&&!roadBlocked(p.x,p.z,p.y,.12,bridgeTime(w)))return false
  if(w&&bodyBlocked(w,x,z,lift?Math.max(y,p.y+lift):y,p,p.ride?{ride:p.ride,over:true,pad:.12}:undefined))return false
  if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+lift):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
  if(p.cave)p.cave=''

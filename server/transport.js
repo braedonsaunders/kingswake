@@ -1,3 +1,4 @@
+import {crossesGate} from '../shared/roads.js'
 import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
 import {moor,restFloats,tied,water,boiler,perLog,lowSteam,steamLeft} from '../shared/floatplane.js'
@@ -38,6 +39,7 @@ function move(world,p,v,a){
  if(![a.x,a.y,a.z,a.yaw,a.v].every(Number.isFinite))return
  const m=ration(world,p,v),d=Math.hypot(a.x-v.x,a.z-v.z),chart=world.atlas
  if(d>m.left+.2)return put(world,p,v,'speed')
+ if(crossesGate(v,a,world.w.time))return put(world,p,v,'way')
  // Whoever is in the way steps aside. In a corner, where they cannot, she stops.
  if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw,air:v.kind==='plane'&&a.air===true}))return put(world,p,v,'way')
  m.spend(d)

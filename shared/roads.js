@@ -1,9 +1,9 @@
-import {bridgePlan} from './bridgePlan.js'
+import {bridgePlan,bridgePoint,opening,obstacles} from './bridgePlan.js'
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
 import {rows,posts as rawPosts} from './roadLines.js'
-const {hypot,min,max,abs,floor,exp}=Math
+const {hypot,min,max,abs,floor,exp,sin,cos}=Math
 const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
 // The optional last pair marks the stretch of an old road shared with a highway.
 export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
@@ -50,7 +50,39 @@ for(const [n,r] of roadLines.entries()){
   const R=width*.5+SHOULDER+span.reach
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
- for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
+ for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
+}
+export const drawbridge=bridges.find(o=>o.kind==='bascule')
+const marine=new Map()
+for(const o of bridges){
+ o.boxes=obstacles(o)
+ const R=o.long/2+12
+ for(let i=cell(o.x-R);i<=cell(o.x+R);i++)for(let j=cell(o.z-R);j<=cell(o.z+R);j++)put(marine,key(i,j),o)
+}
+export function bridgeBarriers(x,z,reach,time,visit){
+ const seen=new Set()
+ for(let i=cell(x-reach);i<=cell(x+reach);i++)for(let j=cell(z-reach);j<=cell(z+reach);j++){
+  const list=marine.get(key(i,j))
+  if(!list)continue
+  for(const o of list)if(!seen.has(o)){
+   seen.add(o)
+   const lift=o===drawbridge?opening(time).lift:0
+   for(const b of o.boxes)if(!b.leaf||b.leaf<=17*cos(lift*1.42))visit(b)
+  }
+ }
+}
+const gates=drawbridge?[drawbridge.piers[1]-5,drawbridge.piers[2]+5].map(d=>bridgePoint(drawbridge,d)):[]
+// A network report can cover the whole gate in a single step.
+export function crossesGate(p,q,time){
+ if(!drawbridge||!opening(time).blocked)return false
+ for(const g of gates){
+  const c=cos(g.a),s=sin(g.a),along=v=>(v.x-g.x)*s+(v.z-g.z)*c
+  const a=along(p),b=along(q)
+  if(a*b>0||a===b)continue
+  const k=a/(a-b),x=p.x+(q.x-p.x)*k,z=p.z+(q.z-p.z)*k
+  if(abs((x-g.x)*c-(z-g.z)*s)<drawbridge.w/2+.2&&abs(p.y+(q.y-p.y)*k-g.y)<2)return true
+ }
+ return false
 }
 export function track(x,z,pad=0){
  const list=index.get(key(cell(x),cell(z)))
@@ -116,17 +148,34 @@ export function grade(x,z,h){
  return h+(y-h)*F*bank
 }
 // What one stands on when a road goes over the water, and the rail beside it.
-export function roadFloor(x,z,y,step=.62){
+export function roadFloor(x,z,y,step=.62,time=0){
  const list=fine.get(key(small(x),small(z)))
  let top=-Infinity
  if(list)for(const s of list)if(s.bridge){
   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
   if((a-t*s.dx)**2+(b-t*s.dz)**2>(s.r+.25)**2)continue
+  if(drawbridge&&s.road===drawbridge.road&&abs(s.at+t*s.long-drawbridge.at-drawbridge.long/2)<17&&opening(time).lift>0)continue
   const h=s.y0+(s.y1-s.y0)*t;if(h<=y+step&&h>top)top=h
  }
  return top
 }
-export function roadBlocked(x,z,y,pad=.12){
+export function roadBlocked(x,z,y,pad=.12,time=0){
+ if(drawbridge&&abs(x-drawbridge.x)<36&&abs(z-drawbridge.z)<36&&opening(time).blocked){
+  for(const q of gates){
+   const a=x-q.x,b=z-q.z
+   if(abs(y-q.y)<1.7&&abs(a*cos(q.a)-b*sin(q.a))<drawbridge.w/2+pad&&abs(a*sin(q.a)+b*cos(q.a))<.48+pad)return true
+  }
+ }
+ const near=marine.get(key(cell(x),cell(z)))
+ if(near)for(const o of near)if(y<o.level+1.8||o===drawbridge){
+  for(const b of o.boxes){
+   if(b.clearance!==undefined)break
+   if(abs(x-b.x)>b.w+b.d+pad||abs(z-b.z)>b.w+b.d+pad)continue
+   if(y>o.level+1.8&&!b.cabin)continue
+   const dx=x-b.x,dz=z-b.z
+   if(abs(dx*cos(b.a)+dz*sin(b.a))<b.w+pad&&abs(dz*cos(b.a)-dx*sin(b.a))<b.d+pad)return true
+  }
+ }
  for(const p of posts)if(abs(p[0]-x)<.5&&abs(p[1]-z)<.5&&hypot(p[0]-x,p[1]-z)<.16+pad)return true
  const list=fine.get(key(small(x),small(z)))
  if(list)for(const s of list)if(s.bridge){

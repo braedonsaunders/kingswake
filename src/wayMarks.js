@@ -1,3 +1,4 @@
+import {opening,bridgeClock} from '../shared/bridgePlan.js'
 import {sceneStage} from './webgpu/stage.js'
 import {stageSet} from './webgpu/stageGoods.js'
 import {warmBridges,truss} from './webgpu/roadBridges.js'
@@ -98,23 +99,28 @@ export function makeWayMarks(scene,chart,palette,renderer){
  warmBridges(stage,palette)
  stopFrames(scene,chart,palette)
  const all=[
-  ...bridges.map(o=>({x:o.x,y:0,z:o.z,a:0,far:900+o.long/2,span:o,build:k=>o.kind==='through'?truss(k,o):bridge(k,o)})),
+  ...bridges.map(o=>({x:o.x,y:0,z:o.z,a:0,far:900+o.long/2,span:o,build:k=>o.kind==='timber'?bridge(k,o):truss(k,o)})),
   ...posts.map(p=>({x:p[0],z:p[1],y:null,a:0,far:260,build:k=>finger(k,p)})),
   ...roadStops.map(rs=>({x:rs.x,z:rs.z,y:null,a:rs.a,far:260,build:k=>stopSign(k,rs)}))
  ],live=new Map()
- function drop(o,e){e.batch?.remove();e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose();if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()});e.root.removeFromParent();live.delete(o)}
- return {live,update({x,z}){
+ function drop(o,e){for(const h of e.moves)h.remove();e.batch?.remove();e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose();if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()});e.root.removeFromParent();live.delete(o)}
+ return {live,update({x,z},w){
+  bridgeClock(w)
   const start=performance.now()
   for(const o of all){
    const d=hypot(o.x-x,o.z-z);let e=live.get(o)
    if(d>o.far){if(e&&d>o.far*1.2)drop(o,e);continue}
-   if(!e){const root=new T.Group(),b=new Mason({},{});o.y??=chart.height(o.x,o.z);root.name='Way mark';root.position.set(o.x,o.y,o.z);if(o.a)root.rotation.y=o.a;scene.add(root);live.set(o,e={root,b,job:o.build({b,root,palette,ground:(u,v)=>chart.height(u,v)})})}
+   if(!e){const root=new T.Group(),b=new Mason({},{});o.y??=chart.height(o.x,o.z);root.name='Way mark';root.position.set(o.x,o.y,o.z);if(o.a)root.rotation.y=o.a;scene.add(root);const moves=[];live.set(o,e={root,b,moves,job:o.build({b,root,palette,moves,stage,ground:(u,v)=>chart.height(u,v)})})}
    while(e.job&&performance.now()-start<1.2)if(e.job.next().done){
     const walls=e.b.finish(palette)
     e.root.add(walls)
     if(o.span)e.batch=stageSet(stage,null,[...walls.children],[])
     for(const air of atmosphere(e.b.fx))e.root.add(air)
     e.job=e.b=null
+   }
+   if(e.moves.length){
+    const state=opening(w.time)
+    for(const h of e.moves)h.update(state)
    }
   }
  }}

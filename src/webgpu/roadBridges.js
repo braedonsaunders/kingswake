@@ -1,3 +1,4 @@
+import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
 import {bridgePoint} from '../../shared/bridgePlan.js'
 import {reserveAt} from '../../shared/reserves.js'
@@ -102,7 +103,9 @@ function* through(b,o,start,end){
   yield
  }
 }
-export function* truss({b},o){
+export function* truss(kit,o){
+ if(o.kind==='bascule')return yield* bascule(kit,o)
+ const {b}=kit
  yield* floor(b,o,0,o.long)
  for(const d of o.piers)pier(b,o,d)
  yield* through(b,o,...o.piers)
@@ -110,5 +113,76 @@ export function* truss({b},o){
 export function warmBridges(stage,palette){
  const b=new Mason()
  for(const key of ['plain','fire','boardwood','stone'])b.box(key,0xffffff,0,0,0,1,1,1)
- for(const m of b.finish(palette).children)stage.warm(m.geometry,m.material)
+ for(const m of b.finish(palette).children){
+  stage.warm(m.geometry,m.material)
+  stage.warm(m.geometry,m.material,{kind:'moves'})
+ }
+}
+// The two leaves turn on separate trunnions. Build in bridge coordinates,
+// then rotate the stage instance about its hinge instead of rebuilding it.
+function moving(kit,o,b,d,u,h,axis,angle){
+ const {stage,palette,moves}=kit,q=bridgePoint(o,d,u,h)
+ const origin=new T.Vector3(q.x,q.y,q.z)
+ const dir=axis==='gate'?new T.Vector3(Math.sin(q.a),0,Math.cos(q.a)):new T.Vector3(Math.cos(q.a),0,-Math.sin(q.a))
+ const pivot=new T.Matrix4().makeTranslation(...origin.toArray()),rotation=new T.Matrix4(),pose=new T.Matrix4(),offset=new T.Matrix4().makeTranslation(o.x-q.x,-q.y,o.z-q.z)
+ const part=b.finish(palette)
+ const handle=stage.add(part,{kind:'moves',shadow:true})
+ let last
+ moves.push({
+  update(state){
+   const t=axis==='gate'?1-state.gate:state.lift
+   if(t===last)return
+   last=t
+   handle.move(pose.copy(pivot).multiply(rotation.makeRotationAxis(dir,t*angle)).multiply(offset))
+  },
+  remove(){handle.remove();for(const m of part.children)m.geometry.dispose()}
+ })
+}
+function keeper(m,x){
+ m.box('plain',joint,x,-.58,0,4.1,.48,4.6)
+ m.box('boardwood',0x873e29,x,-.1,0,3.6,2.96,4)
+ for(const f of sides){
+  m.box('plain',0xeddbb3,x,1.1,2*f,2.7,1.25,.09)
+  for(const g of sides)m.box('fire',0xf9b448,x+g*.64,1.19,2.06*f,1.18,1.06,.04)
+  m.box('boardwood',0xe6d6ac,x+1.78*f,.04,0,.13,2.86,.18)
+  m.beam('plain',joint,[x,3.85,0],[x+2.25*f,2.72,0],.19,4.7)
+  m.face('boardwood',0x873e29,[x-1.8*f,2.85,2*f],[x+1.8*f,2.85,2*f],[x,3.82,2*f])
+ }
+ m.box('plain',0x824022,x+1.34,3,1,.4,1.4,.48)
+ m.box('plain',joint,x+1.34,4.4,1,.55,.15,.61)
+}
+function* bascule(kit,o){
+ const {b}=kit,[a,l,r,z]=o.piers
+ for(const d of o.piers)pier(b,o,d)
+ yield* floor(b,o,0,l)
+ yield* floor(b,o,r,o.long)
+ yield* through(b,o,a,l-3)
+ yield* through(b,o,r+3,z)
+ for(const f of sides){
+  const d=f===1?l:r,m=frame(b,o,d),width=o.w/2
+  const leaf=new Mason(),end=o.long/2
+  yield* floor(leaf,o,min(d,end),max(d,end))
+  for(const g of sides){
+   const x=g*(width+.1)
+   m.box('plain',joint,x,-.8,0,.64,2.14,.84)
+   m.box('plain',ochre,x,.56,0,.68,.34,.87)
+   const at=t=>point(o,d+t*f,x,2.44-t*.101)
+   leaf.beam('plain',steel,at(0),at(17),.31,.28)
+   for(let i=0;i<8;i++){
+    const s=i*17/8
+    leaf.beam('plain',edge,at(s),point(o,d+f*(s+17/8),x,.18),.13)
+    leaf.beam('plain',steel,at(s),point(o,d+s*f,x,0),.14)
+   }
+   leaf.beam('plain',joint,at(0),point(o,d-2*f,x,0),.4)
+   lantern(m,x,1.34)
+  }
+  moving(kit,o,leaf,d,0,0,'lift',-f*1.42)
+  const gate=new Mason(),stop=d-f*5,post=frame(b,o,stop),arm=frame(gate,o,stop)
+  post.box('plain',joint,-width,0,0,.32,1.45,.37)
+  for(let i=0;i<12;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,-width+(i+.5)*o.w/12,1,0,o.w/12,.23,.12)
+  moving(kit,o,gate,stop,-width,1.12,'gate',Math.PI/2)
+ }
+ const q=frame(b,o,l-3)
+ keeper(q,o.w/2+2.1)
+ q.box('stone',0xab9e84,o.w/2+2.1,o.level-bridgePoint(o,l-3).y-5,0,2.7,bridgePoint(o,l-3).y-o.level+4.45,3.5)
 }

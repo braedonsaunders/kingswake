@@ -280,3 +280,51 @@ test('the Sturgeon banks slope down to a clear channel',()=>{
  }
  for(let x=b.x-13;x<=b.x+13;x++)assert.ok(a.height(x,b.z)<-.3)
 })
+
+test('the West Arm gates close before the leaves rise and release both lanes afterwards',async()=>{
+ const {drawbridge:b,crossesGate}=await import('../shared/roads.js')
+ const {bridgePoint,opening}=await import('../shared/bridgePlan.js')
+ const {advance}=await import('../server/wayfarers.js')
+ assert.equal(opening(115).lift,0)
+ assert.equal(opening(115).gate,1)
+ assert.equal(opening(190).lift,1)
+ assert.deepEqual(opening(190),opening(190+2400))
+ assert.equal(roadFloor(b.x,b.z,9,.62,190),-Infinity)
+ assert.ok(roadFloor(b.x,b.z,9,.62,260)>7)
+ const j=byRoad.get(b.road)[0],w=new World().w
+ for(const dir of [1,-1]){
+  const d=b.long/2-dir*22,q=bridgePoint(b,d)
+  assert.ok(roadBlocked(q.x,q.z,q.y,.12,190))
+  assert.ok(!roadBlocked(q.x,q.z,q.y,.12,260))
+  assert.ok(crossesGate(bridgePoint(b,d-4),bridgePoint(b,d+4),190))
+  const along=b.at+d-dir*8-21,phase=dir>0?along:2*j.length-along
+  const {station}=await import('../shared/wayfarers.js')
+  const a={j:{...j,period:0},phase,delay:0,lane:1,v:{...station(j,phase),kind:'car',v:5}}
+  w.time=190
+  for(let k=0;k<100;k++)advance(a,[],[],w,.1)
+  assert.ok(a.v.v<1e-7)
+  assert.ok((a.v.at-b.at-d)*dir<0)
+  w.time=260
+  for(let k=0;k<100;k++)advance(a,[],[],w,.1)
+  assert.ok((a.v.at-b.at-d)*dir>0)
+ }
+})
+
+test('a low launch clears the truss while a cutter waits for the bascule',async()=>{
+ const {drawbridge:b}=await import('../shared/roads.js')
+ const {bridgePoint}=await import('../shared/bridgePlan.js')
+ const {barriers,touching}=await import('../shared/fending.js')
+ const {hulls}=await import('../shared/navy.js')
+ const world=new World(),w=world.w
+ const hit=(o,d,time,h)=>{
+  w.time=time
+  const q=bridgePoint(o,d)
+  return touching(barriers(world.atlas,q,h.L,w.province.builds),q,h,Math.PI/2-q.a)
+ }
+ for(const o of [bridges.find(b=>b.road===52&&b.long>50),b]){
+  assert.equal(hit(o,o.long/2,0,hulls.launch),0)
+  assert.ok(hit(o,o.long/2,0,hulls.swift)>0)
+  assert.ok(hit(o,o.piers[0],190,hulls.launch)>0)
+ }
+ assert.equal(hit(b,b.long/2,190,hulls.swift),0)
+})
