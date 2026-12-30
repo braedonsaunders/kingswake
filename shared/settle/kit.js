@@ -1451,7 +1451,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
    reach:f.reach||2.3,label:f.label,once:f.once===false?false:'player',
    read:typeof f.read==='function'?f.read:[f.label,f.text],
-   ...(f.give?{give:f.give}:{}),...(f.keep?{keep:f.keep}:{}),...(f.when?{when:f.when}:{}),
+   ...(f.give?{give:f.give}:{}),...(f.keep?{keep:f.keep}:{}),...(f.when?{when:f.when}:{}),...(f.flag?{flag:f.flag}:{}),...(f.heard?{heard:f.heard}:{}),...(f.needs?{needs:f.needs}:{}),...(f.shut?{shut:f.shut}:{}),...(f.take?{take:f.take}:{}),
    empty:f.empty||'Already looked through.',...(place._h&&!place._loaded&&!f.text&&typeof f.read!=='function'?{_slim:true}:{})
   })
  }
