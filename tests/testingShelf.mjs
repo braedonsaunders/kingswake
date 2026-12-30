@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import {fakePad,thumbs} from './gamepad.mjs'
+process.env.VITE_DIAG='1'
+const {voyage,wait}=await import('./harness.mjs')
+const width=Number(process.env.WIDTH)||1280
+let v
+const timeout=setTimeout(()=>process.emit('SIGALRM'),180000).unref()
+try{
+ v=await voyage('testing-'+width,({p,w,ashore})=>{
+  ashore(-18390,2271);p.district='';p.god=true;p.first={s:9};p.tool='hands';w.time=700
+  p.gear.rifle=1;p.loaded={rifle:0};p.belt=['rifle','axe','pick','shovel','sword','hammer',null,'lantern']
+ },{width,height:width*9/16,framed:width>1600,quality:'low',init:fakePad})
+ const {frame:f,page,snap}=v,{press,down}=thumbs(f,snap)
+ const until=fn=>f.waitForFunction(fn,null,{timeout:7500})
+ const cars=()=>f.evaluate(()=>Object.values(kw.w.province.vehicles).filter(o=>o.kind==='car'&&o.owner===kw.p.id).length)
+ await v.key('Tab')
+ await f.click('[data-leaf=testing]',{timeout:7000})
+ await until(()=>document.activeElement===document.querySelector('#testing input'))
+ await page.keyboard.type('car')
+ await wait(400);await snap('car')
+ await page.keyboard.press('Enter')
+ await until(()=>Object.values(kw.w.province.vehicles).some(o=>o.kind==='car'&&o.owner===kw.p.id))
+ assert.equal(await cars(),1)
+ await f.click('[data-test-action=undo]')
+ await until(()=>!Object.values(kw.w.province.vehicles).some(o=>o.owner===kw.p.id))
+ await f.click('#ledger [data-exit]');await wait(400)
+ await down('A',0);await wait(300)
+ async function open(){
+  await press('View');await until(()=>document.body.dataset.leaf==='gear')
+  for(const leaf of ['quests','map','testing']){
+   await press('LB')
+   await f.waitForFunction(k=>document.body.dataset.leaf===k,leaf,{timeout:6000})
+  }
+  await wait(300)
+ }
+ await open()
+ await until(()=>document.activeElement?.dataset.give==='vehicle.car')
+ await snap('controller');await press('A');await wait(350);assert.equal(await cars(),1)
+ await press('View');await until(()=>kw.mode==='play')
+ await wait(550);await snap('drive');await press('X')
+ await until(()=>kw.walker?.ride)
+ await open()
+ for(let i=0;i<8&&!await f.evaluate(()=>document.activeElement?.dataset.give==='rounds.ammo');i++)await press('Down')
+ await until(()=>document.activeElement?.dataset.give==='rounds.ammo')
+ await press('X');await press('A')
+ await until(()=>kw.p.goods.shot===10&&kw.p.goods.powder===10)
+ await snap('ammo')
+ await press('Y');await until(()=>document.querySelector('#pad-keys'))
+ await press('RB');await until(()=>document.body.dataset.leaf==='map'&&!document.querySelector('#pad-keys'))
+ await press('View');await until(()=>kw.mode==='play')
+ await press('X');await until(()=>!kw.walker.ride)
+ await press('RB');await until(()=>kw.p.tool==='rifle')
+ await down('LT');await until(()=>kw.gun.scoped>.9)
+ await press('X');await until(()=>kw.gun.left()===1)
+ await press('RT');await until(()=>kw.gun.left()===0&&kw.p.goods.shot<10)
+ await down('LT',0)
+ assert.deepEqual(v.errors,[])
+ console.log('Testing shelf passed',width)
+}catch(e){
+ if(v){
+  console.log(await v.frame.evaluate(()=>[kw.mode,kw.p.god,document.body.dataset.leaf,document.activeElement?.outerHTML.slice(0,180),document.getElementById('prompt').innerText,document.getElementById('notices').innerText,kw.p.tool,kw.p.goods.shot,kw.walker?.ride]).catch(()=>''),v.errors)
+  await v.snap('failed')
+ }
+ throw e
+}finally{clearTimeout(timeout);await v?.close()}

@@ -29,6 +29,7 @@ import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
+import {openTesting} from './testing.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
 import './style.css'
@@ -1398,7 +1399,7 @@ const removeAimed=demolition(g,send,keys)
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
+const ledger=makeLedger(g,{testing(){menuPage='testing';openTesting(g,{modal,send,resume})},page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
