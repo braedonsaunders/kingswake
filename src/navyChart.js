@@ -248,15 +248,17 @@ export function mapTools(chart){
    for(let i=2;i<p.length;i+=2){
     const u=sx(p[i-2]),v=sz(p[i-1]),dx=sx(p[i])-u,dz=sz(p[i+1])-v,d=Math.hypot(dx,dz)
     for(;gap<d;gap+=26){
-     const x=u+dx*gap/d,y=v+dz*gap/d
-     if(x<edge+28||x>width-48||y<brow+20||y>height-56)continue
+     // Highway 535 runs just beside the book at whole-lake scale.
+     // Hang the shield inside the margin and lead back to the road.
+     const at=u+dx*gap/d,x=at<edge+28?edge+46:at,y=v+dz*gap/d
+     if(at<edge||x>width-48||y<brow+20||y>height-56)continue
      if(placed.some(o=>Math.hypot(x-o.x,y-o.y)<(o.number===r.number?Math.min(width*.43,380):75)))continue
      const off=[0,-23,23].find(t=>y+t>brow+16&&!rects.some(o=>Math.abs(o.x-x)<w+o.w+5&&Math.abs(o.y-y-t)<23+(o.h||0)))
      if(off===undefined)continue
      placed.push({x,y,number:r.number});rects.push({x,y:y+off+4,w,h:4,mark:true})
      c.save();c.translate(Math.round(x),Math.round(y+off))
      c.strokeStyle='#ffd18a';c.lineWidth=1.5
-     if(off){c.beginPath();c.moveTo(0,0);c.lineTo(0,-off);c.stroke()}
+     if(off||x!==at){c.beginPath();c.moveTo(0,0);c.lineTo(at-x,-off);c.stroke()}
      c.beginPath();c.moveTo(-w,-10);c.lineTo(w,-10);c.lineTo(w,1)
      c.quadraticCurveTo(w,10,0,13);c.quadraticCurveTo(-w,10,-w,1);c.closePath()
      c.fillStyle='#0a292c';c.strokeStyle='#101917';c.lineWidth=4;c.stroke();c.fill()
