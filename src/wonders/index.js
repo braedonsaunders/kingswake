@@ -142,7 +142,8 @@ export function wonderLife(kit,life){
     q.yaw=PI-s.yaw
     q.pitch=-.24
    }
-   if(me&&d.do==='ride')q.pitch=0
+   if(me&&d.do==='board'&&s.drift)q.yaw=(d.z<0?PI:0)-s.drift(g.w.time,g.w).yaw
+   if(me&&(d.do==='ride'||d.do==='dance'))q.pitch=0
    if(me&&d.do==='slide')q.pitch=-.43
    if(me&&(d.do==='board'||d.do==='climb'))q.pitch=-.1
    if(me&&d.do==='sit')g.odd.sit({...at,top:at.y,yaw:PI-(d.a||0)-s.yaw})
@@ -200,11 +201,12 @@ function channelMark(kit){
  const spar=(kit.moving||kit.part)(b=>{
   b.round('plain',red,0,-.41,0,.46,.88,.34,10)
   b.round('plain',white,0,.15,0,.4,.18,.38,10)
-  b.round('plain',0x563822,0,.45,0,.056,2.64,.04)
-  b.round('plain',white,0,1.48,0,.06,.37)
-  b.round('plain',red,0,2.34,0,.054,.78)
+  b.round('plain',0x563822,0,.45,0,.094,3.63,.065)
+  b.round('plain',white,0,1.42,0,.098,1.36)
+  b.round('plain',red,0,2.78,0,.091,1.34)
+  b.round('lit',white,0,4.12,0,.16,.33,.13,8)
   for(const f of [1,-1]){
-   const sail=[[0,3.02,0],[0,2.22,0],[1.45,2.51,.26]]
+   const sail=[[0,4.06,0],[0,2.78,0],[2.26,3.26,.26]]
    b.face('plain',red,...(f>0?sail:sail.reverse()))
   }
  },d.to.x,-s.y,d.to.z)
