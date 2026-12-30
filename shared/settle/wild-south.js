@@ -662,7 +662,8 @@ export default [
     }}
   ],
   doings:[
-   {id:'regatta-heat',do:'race',x:4,z:25,level:0,to:{x:-2,z:85},
+   {id:'regatta-heat',do:'race',x:4,z:25,level:0,reach:6,to:{x:-2,z:85},
+     pair:{kind:'race',wait:10,reach:20,leave:16,water:true,resident:'cecil',residentName:'Cecil Armitage',verb:'Race',solo:'Row against Cecil Armitage',secs:90,beat:18},
     label:'Start the buoy run (in a skiff)',
     lines:['Winnie drops her red handkerchief and clicks her stopwatch. Pull straight out across the open water!'],
     finish:'Winnie rings the dishpan from the jetty! You cleared the channel mark in',
@@ -893,7 +894,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',
+   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',days:[142,133],
     looks:'checked wool vest, spectacles on a silver chain, ink-stained fingers',temper:'cheerful',
     day:[[6,'wager-kettle','boils tea'],[10,'board-table','takes entries'],[15,'tripod-lamp','checks shore stake'],[19,'bench','tallies pot'],[22,'wager-kettle','watches embers']],
     lines:{
@@ -1241,5 +1242,123 @@ export default [
     again:['Two dragonflies hover blue and still above the shallow gravel.']}
   ]
  }
+,
 
+ {id:'chaudiere-gong',size:'stop',kind:'Headland fog gong',on:'shore',wild:true,
+  name:'The Camp-Cook’s Gong',x:-13692,z:-561,yaw:3.93,r:26,
+  sight:[[0,14,12],[0,-8,8]],
+  text:'A peeled-cedar tripod stands on the bare granite headland with a six-foot cast-iron frying pan chained beneath it like a fog bell.',
+  buildings:[],
+  props:[
+   {id:'gong',type:'sign',custom:'south-fog-gong',x:0,z:1.2,a:0},
+   {id:'board',type:'sign',x:-3.6,z:1.8,a:.3,text:'CHAUDIERE HEADLAND FOG GONG\nONE BANG FOR FOG · TWO FOR SUPPER'},
+   {id:'bench',type:'bench',x:3.6,z:-1.5,a:-.4},
+   {id:'rock',type:'stones',x:-4.2,z:-2.5,a:.3}
+  ],
+  paths:[[0,-10,0,2.2,1.4]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'bang-gong',do:'ring',x:0,z:2.2,y:1.4,sound:'pan',label:'Whack the cast-iron fog gong',
+    lines:['The six-foot skillet answers with a thunderous iron clang that lifts three mergansers off the reef and probably wakes somebody’s supper guests on the far island.'],
+    night:['A deep iron boom rolls across the dark bay. Half a mile out, a skiff lantern blinks twice as if asking what is in the pot.'],
+    rain:['Rain spits off the blackened bottom while the whole headland rings like a lumber-camp dinner bell.'],
+    winter:['Cold iron rings sharp and high across the blue ice, sending a dry rattle down the cedar tripod.'],
+    again:['Another hefty wallop sends the big pan swinging on its chain. Still no fog, and still no bacon.']}
+  ]
+ },
+
+ {id:'decoy-committee',size:'stop',kind:'Shoreline decoy board',on:'shore',wild:true,
+  name:'The Decoy Committee',x:37045,z:4966,yaw:3.93,r:26,
+  sight:[[0,14,12],[0,-8,8]],
+  text:'Seven oversized carved wooden ducks sit in a solemn semicircle around a cranked driftwood lectern on the empty Callander shore. The biggest wears a brass top hat.',
+  buildings:[],
+  props:[
+   {id:'board-stand',type:'sign',custom:'south-decoy-board',x:0,z:1.5,a:0},
+   {id:'sign',type:'sign',x:-3.8,z:2.0,a:.3,text:'CALLANDER BAY DECOY BOARD\nQUORUM: SEVEN WOODEN DUCKS'},
+   {id:'bench',type:'bench',x:3.8,z:-1.8,a:-.45}
+  ],
+  paths:[[0,-9,0,2.4,1.4]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'crank-ducks',do:'turn',x:0,z:2.4,y:1.0,sound:'creak',label:'Turn the decoy crank',
+    lines:['The wooden crank groans, the cedar cam turns, and all seven carved ducks dip their bills in solemn agreement. The big red one in the brass hat spins clean round and stares straight at you.'],
+    night:['By red lantern light the wooden committee nods gravely toward the dark bay, voting unanimously against whatever the real ducks are doing.'],
+    rain:['Rain beads off seven varnished backs while the chairman bows once and refuses to adjourn.'],
+    winter:['Snow caps seven painted bills. One stiff turn of the crank shakes the whole quorum clean.'],
+    again:['Another turn sets the whole board bobbing out of time. Somewhere out in the reeds a live loon laughs and swims off.']}
+  ]
+ },
+
+ {id:'net-float-chime',size:'stop',kind:'Glass-float arch',on:'shore',wild:true,
+  name:'The Net-Float Chime',x:6003,z:5425,yaw:3.93,r:26,
+  sight:[[0,14,12],[0,-8,8]],
+  text:'Two bleached white-pine roots arch high above the South Bay water, strung with eleven netted glass fishing floats in sea-green, amber and cobalt.',
+  buildings:[],
+  props:[
+   {id:'chime',type:'sign',custom:'south-float-chime',x:0,z:-.8,a:0},
+   {id:'seat',type:'bench',x:0,z:-4.2,a:0},
+   {id:'rock-w',type:'stones',x:-4.4,z:-2.0,a:.4},
+   {id:'rock-e',type:'stones',x:4.4,z:-2.0,a:-.3}
+  ],
+  paths:[[0,-10,0,.5,1.4]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'chime-floats',do:'play',x:0,z:.6,y:1.4,note:7,sound:'note',label:'Set the glass floats chiming',
+    lines:['A gentle push sends a ripple down the whole arch. Eleven netted glass spheres knock softly in green, amber and cobalt, ringing clear across the quiet water of South Bay.'],
+    night:['The hanging storm lantern turns every blown glass float into a pale green moon rocking over the black water.'],
+    rain:['Rain taps on the hollow glass globes, adding a soft bright patter to the wash on the gravel.'],
+    winter:['Rime frost coats the hemp netting. The cold glass spheres ring high and clear above the frozen bay.'],
+    again:['The netted floats swing slow and steady until the last amber globe settles back into the breeze.']}
+  ]
+ },
+
+ {id:'up-ended-skiff',size:'stop',kind:'Upright skiff sundial',on:'shore',wild:true,
+  name:'The Up-Ended Skiff',x:-10577,z:1111,yaw:3.34,r:26,
+  sight:[[0,14,12],[0,-8,8]],
+  text:'A red-and-white wooden skiff stands planted nose-up in a ring of twelve whitewashed boulders, with crossed ash oars bolted across her gunwales and a bell at her stem.',
+  buildings:[],
+  props:[
+   {id:'sundial',type:'sign',custom:'south-upright-skiff',x:0,z:3.2,a:0},
+   {id:'sign',type:'sign',x:-4.2,z:3.4,a:.3,text:'LAKE NIPISSING SUNDIAL\nIF SHADOW IS WET, PULL HARDER'},
+   {id:'bench',type:'bench',x:4.0,z:.2,a:-.4}
+  ],
+  paths:[[0,-9,0,4.4,1.4]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'ring-sundial',do:'ring',x:0,z:4.6,y:1.5,sound:'bell-ship',label:'Ring the stem bell and check the hour',
+    lines:['The stem bell clangs and both ash oars dip smartly in salute. By the boulder shadow it is somewhere between mid-morning and time to check the bilge.'],
+    night:['No sun at all, so the upright skiff points straight at the North Star and refuses to tell the hour.'],
+    rain:['Rain sheets down the varnished planking. According to the signboard, this means you should have rowed faster.'],
+    winter:['Drifted snow buries half the whitewashed dial stones while the crossed oars point stubbornly into the lake wind.'],
+    again:['Both oars swing up and drop with a crisp wooden clack. Still the only skiff on the lake that never takes on water.']}
+  ]
+ },
+
+ {id:'weather-stone',size:'stop',kind:'Roadside weather stone',on:'road',
+  name:'The Township Weather Stone',x:35821,z:18729,yaw:0.72,r:26,
+  sight:[[0,14,12],[0,-8,8]],
+  text:'A grand red-painted timber gallows with a shingled roof stands beside the lonely highway, holding up one ordinary grey granite boulder on a ship’s anchor chain.',
+  buildings:[],
+  props:[
+   {id:'gallows',type:'sign',custom:'south-weather-stone',x:0,z:0,a:0},
+   {id:'sign',type:'sign',x:-2.8,z:1.4,a:.25,text:'NIPISSING ROAD WEATHER STONE\nWET: RAIN · SWINGING: WIND · GONE: TORNADO'},
+   {id:'hitch',type:'hitch',x:3.6,z:2.2,a:-.3},
+   {id:'trough',type:'trough',x:4.0,z:.4,a:-.3}
+  ],
+  paths:[[0,11.2,0,2.0,1.6]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'shove-stone',do:'turn',x:0,z:2.2,y:1.1,sound:'stone',label:'Give the weather stone a shove',
+    lines:['You give the hanging boulder a hearty shove and set it penduluming on its chain. According to the painted board, the road is now experiencing a sudden local gale.'],
+    night:['In the ridge lantern’s glow the granite boulder swings dark and heavy. The painted board has no ruling for midnight, which seems fair.'],
+    rain:['The stone is thoroughly wet and swaying gently. The township board confirms, with complete scientific confidence, that it is raining.'],
+    winter:['A neat cap of snow sits on top of the dangling boulder. You nudge it anyway and a dry puff showers down off the chain.'],
+    again:['Another solid push sends the weather stone clanking on its iron links. Still present, so no tornado yet.']}
+  ]
+ }
 ]

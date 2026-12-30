@@ -101,7 +101,141 @@ export function smeltCatch(time){
  return {count,tier:'thin',density:w.density}
 }
 
+// Deterministic Portage Landing winter ice-harvest canal (days 10-19).
+// Cut ice blocks glide from the outer saw-pit (+8.5 m) past the iron grapple
+// tongs (0 m) toward the shore skid (-8.5 m). Client and server compute the
+// exact same blocks from world time so players can spot prime blue heart-ice
+// cakes and time their heave cleanly.
+export const ICE_SLOT_DT=3.8,ICE_SPEED=1.55
+export function iceSlot(k){
+ const n=Math.trunc(k||0)
+ const h=Math.imul(n^0x45d9f3b,2654435761)>>>0
+ const u=(h&1023)/1023,v=((h>>>10)&1023)/1023
+ const kind=u<.30?"prime":u<.72?"clear":u<.90?"slush":"gap"
+ const baseLb=kind==="prime"?310+((h>>>10)%46):kind==="clear"?185+((h>>>10)%46):kind==="slush"?55+((h>>>10)%31):0
+ const w=kind==="prime"?1.08:kind==="clear"?.86:.64
+ const d=kind==="prime"?.94:kind==="clear"?.78:.62
+ const th=kind==="prime"?.46:kind==="clear"?.34:.20
+ return {k:n,kind,baseLb,w,d,th,phase:v*6.28318,xOff:(v-.5)*.28}
+}
+export function iceChannel(time){
+ const t=Number(time)||0,center=Math.round(t/ICE_SLOT_DT),blocks=[]
+ for(let k=center-3;k<=center+3;k++){
+  const slot=iceSlot(k)
+  if(slot.kind==="gap")continue
+  const z=(k*ICE_SLOT_DT-t)*ICE_SPEED
+  if(z>=-9.2&&z<=9.2)blocks.push({...slot,z})
+ }
+ return blocks
+}
+export function iceCatch(time){
+ const t=Number(time)||0,k=Math.round(t/ICE_SLOT_DT),slot=iceSlot(k)
+ const dist=Math.abs((k*ICE_SLOT_DT-t)*ICE_SPEED)
+ if(slot.kind==="gap"||dist>1.25)return {lb:0,grade:"miss",kind:slot.kind,dist}
+ if(dist<=.62)return {lb:slot.baseLb,grade:slot.kind,kind:slot.kind,dist}
+ const lb=Math.max(40,Math.round(slot.baseLb*(.74-(dist-.62)*.26)))
+ return {lb,grade:"edge",kind:slot.kind,dist}
+}
+
+// Deterministic Granite Lookout lowbush blueberry flushes (days 85-92).
+// Four sunlit summit ledges ripen on staggered 26-35 s cycles; players walk
+// the granite knob and pick where the blue clusters hang heaviest into a
+// four-pick tin lard pail before weighing in at the rangers’ brass steelyard.
+export const BERRY_LEDGES=["North Ledge","East Crack","South Moss-Shelf","West Cairn"]
+const BERRY_PERIODS=[26,31,35,29],BERRY_PHASES=[.05,.38,.72,.21]
+export function berryFlush(time,patch=0){
+ const i=((Math.trunc(patch)||0)%4+4)%4,t=Number(time)||0
+ const raw=.5-.5*Math.cos(2*PI*(t/BERRY_PERIODS[i]+BERRY_PHASES[i]))
+ const ripeness=raw*raw*(3-2*raw)
+ const tier=ripeness>=.68?"heavy":ripeness>=.36?"fair":"thin"
+ return {patch:i,name:BERRY_LEDGES[i],ripeness,tier}
+}
+export function berryPick(time,patch=0){
+ const f=berryFlush(time,patch)
+ const qt=f.tier==="heavy"
+  ?Math.round((1.5+(f.ripeness-.68)/.32*.5)*10)/10
+  :f.tier==="fair"
+   ?Math.round((.9+(f.ripeness-.36)/.32*.5)*10)/10
+   :Math.round((.4+f.ripeness/.36*.3)*10)/10
+ return {...f,qt}
+}
+
+// Deterministic St. Roch's Clearing Parish Box Social auction (days 62-69).
+// Every 28 s a ribbon-tied supper hamper hangs from the brass spring-balance
+// gallows. Heavy feast baskets visibly sag the spring and sway slowly, while
+// Barnabe's hay-stuffed decoys ride high and light.
+export const BOX_LOT_DT=28
+export const BOX_RIBBONS=[
+ {id:'crimson',name:'Crimson Ribbon',hex:0xb82e2a},
+ {id:'cobalt',name:'Cobalt Ribbon',hex:0x2a5496},
+ {id:'amber',name:'Amber Ribbon',hex:0xc88a24},
+ {id:'emerald',name:'Emerald Ribbon',hex:0x2e7548}
+]
+const BOX_HEAVY=[
+ {contents:'hot pork tourtiere, maple cream pie and a stoneware jar of shrub',clue:'Heavy as a cast-iron skillet; warm pastry scent and a glass jar clinking inside.'},
+ {contents:'smoked whitefish loaf, wild plum preserves and buttered scones',clue:'Solid and dense on the hook, dragging the brass pointer clean past four pounds.'},
+ {contents:'roast grouse pie, spiced apples and two loaves of honey bannock',clue:'Steaming right through the linen napkin; the wicker handles creak under the weight.'},
+ {contents:'glazed ham, pickled beets and a thick wedge of cheddar',clue:'Sinks the spring deep with a slow, honest pendulum swing.'}
+]
+const BOX_FAIR=[
+ {contents:'warm oatcakes, blueberry jam and a flask of sweet buttermilk',clue:'Fair picnic weight; smells of toasted oats and summer berries.'},
+ {contents:'rhubarb custard tart and four brown-sugar crullers',clue:'Balanced and steady in the hand, neither a feast nor a trick.'},
+ {contents:'sourdough boule, herb butter and crisp garden radishes',clue:'Honest lunch weight with a crusty loaf knocking the lid.'}
+]
+const BOX_DECOY=[
+ {contents:'Barnabe Ouellet’s timothy hay wrapped round two raw turnips',clue:'Suspiciously light: rustles like dry timothy hay tucked under lace.'},
+ {contents:'a hollow meringue shell and three painted pine cones',clue:'Bobs like a cork on the brass hook; barely nudges the spring.'},
+ {contents:'folded choir bulletins weighted with one smooth creek pebble',clue:'Rattles hollow when you lift the rim. Somebody is grinning behind the porch.'}
+]
+export function boxLot(lotIndex){
+ const n=Math.trunc(lotIndex||0)
+ const h=Math.imul(n^0x517cc1b7,2654435761)>>>0
+ const ribbon=BOX_RIBBONS[h&3]
+ const u=((h>>>2)&1023)/1023,v=((h>>>12)&1023)/1023
+ const tier=u<.36?'heavy':u<.72?'fair':'decoy'
+ const lb=tier==='heavy'
+  ?Math.round((4.0+v*1.8)*10)/10
+  :tier==='fair'
+   ?Math.round((2.6+v*1.1)*10)/10
+   :Math.round((1.2+v*.7)*10)/10
+ const pool=tier==='heavy'?BOX_HEAVY:tier==='fair'?BOX_FAIR:BOX_DECOY
+ const pick=pool[(h>>>22)%pool.length]
+ const sag=.08+((lb-1.2)/4.6)*.34
+ return {lot:n,ribbon,tier,lb,sag,contents:pick.contents,clue:pick.clue}
+}
+export function boxAuction(time){
+ const t=Number(time)||0
+ const lot=Math.floor(t/BOX_LOT_DT)
+ const elapsed=((t%BOX_LOT_DT)+BOX_LOT_DT)%BOX_LOT_DT
+ const stage=elapsed<16?'once':elapsed<22?'twice':elapsed<26?'last':'sold'
+ return {...boxLot(lot),elapsed,frac:elapsed/BOX_LOT_DT,stage}
+}
+
+// Deterministic Harrow Cove First-Ice Lantern Promenade resonance (days 134-141).
+// Black ice flexes and sings on a 19 s harmonic swell: calm glass (2 pts),
+// golden singing swell (3 pts), and a 3 s booming settle that snuffs a rushed match.
+export const ICE_SING_PERIOD=19
+export const LANTERN_STATIONS=[
+ 'West Spruce Turn','Cove Point Glass','Singing-Ice Crown','East Reed Lantern','Jetty Lantern Post'
+]
+export function iceSing(time){
+ const t=Number(time)||0
+ const cycle=((t%ICE_SING_PERIOD)+ICE_SING_PERIOD)%ICE_SING_PERIOD
+ const phase=cycle/ICE_SING_PERIOD
+ if(phase<.42)return {phase,state:'calm',intensity:.35+.15*Math.sin(phase/.42*PI),pts:2}
+ if(phase<.84){
+  const s=Math.sin((phase-.42)/.42*PI)
+  return {phase,state:'singing',intensity:.6+.4*s,pts:3}
+ }
+ const b=Math.sin((phase-.84)/.16*PI)
+ return {phase,state:'booming',intensity:b,pts:0}
+}
+
 export const SEASONAL_BOOKS={
+ ice:{
+  site:"portage-landing",key:"portage-landing.ice",days:[10,19],title:"Portage Ice Tally Board",
+  fallback:{name:"Oskar Salo",bestLb:324,totalLb:2480}
+ },
  boil:{
   site:'sugar-camp',key:'sugar-camp.boil',days:[26,33],title:'The Charron Boil-Book',
   boasts:[
@@ -118,6 +252,14 @@ export const SEASONAL_BOOKS={
   site:'pike-rapids-mill',key:'pike-rapids-mill.smelt',days:[46,53],title:'Pike Rapids Smelt Board',
   fallback:{name:'Baptiste Larose',count:19}
  },
+ social:{
+  site:'st-rochs-folly',key:'st-rochs-folly.social',days:[62,69],title:'St. Roch’s Box Social Tally',
+  fallback:{name:'Marta McBride',bestLb:4.9,won:3,totalLb:13.4}
+ },
+ berry:{
+  site:"stop-granite-lookout",key:"stop-granite-lookout.berry",days:[85,92],title:"Summit Berry Tally",
+  fallback:{name:"Cyril Hawkes",bestQt:6.8,totalQt:19.4}
+ },
  cider:{
   site:'mclennan-clearing',key:'mclennan-clearing.cider',days:[98,105],title:'McLennan Cider Keg Tally',
   fallback:{name:'Caleb Braddock',jugs:6}
@@ -127,10 +269,24 @@ export const SEASONAL_BOOKS={
   min:1,max:999,start:50,
   target:yr=>gooseFlight(yr).total,
   fallback:{name:'Neil Carmichael',count:73}
+ },
+ lantern:{
+  site:'harrow-cove',key:'harrow-cove.lantern',days:[134,141],title:'Harrow Cove Lantern Roll',
+  fallback:{name:'Simeon Galt',rounds:2,bestScore:13}
  }
 }
 export function pickWinner(kind,entries,yr){
  if(!entries?.length)return null
+ if(kind==="ice"){
+  let best=entries[0],totalLb=0
+  for(const e of entries){totalLb+=e.totalLb||e.bestLb||0;if((e.bestLb||0)>(best.bestLb||0))best=e}
+  return {name:best.name,bestLb:best.bestLb||0,totalLb,year:yr}
+ }
+ if(kind==="berry"){
+  let best=entries[0],totalQt=0
+  for(const e of entries){totalQt=Math.round((totalQt+(e.totalQt||e.bestQt||0))*10)/10;if((e.bestQt||0)>(best.bestQt||0))best=e}
+  return {name:best.name,bestQt:best.bestQt||0,totalQt,year:yr}
+ }
  if(kind==='boil'){
   let best=entries[0]
   for(const e of entries)if(e.score>best.score)best=e
@@ -145,6 +301,23 @@ export function pickWinner(kind,entries,yr){
   let best=entries[0],totalJugs=0
   for(const e of entries){totalJugs+=e.jugs||0;if((e.jugs||0)>(best.jugs||0))best=e}
   return {name:best.name,jugs:best.jugs||0,totalJugs,year:yr}
+ }
+ if(kind==='social'){
+  let best=entries[0],totalLb=0,totalWon=0
+  for(const e of entries){
+   totalLb=Math.round((totalLb+(e.totalLb||e.bestLb||0))*10)/10
+   totalWon+=e.won||1
+   if((e.bestLb||0)>(best.bestLb||0))best=e
+  }
+  return {name:best.name,bestLb:best.bestLb||0,won:best.won||1,totalLb,totalWon,year:yr}
+ }
+ if(kind==='lantern'){
+  let best=entries[0],totalRounds=0
+  for(const e of entries){
+   totalRounds+=e.rounds||1
+   if((e.bestScore||0)>(best.bestScore||0)||((e.bestScore||0)===(best.bestScore||0)&&(e.rounds||0)>(best.rounds||0)))best=e
+  }
+  return {name:best.name,rounds:best.rounds||1,bestScore:best.bestScore||0,totalRounds,year:yr}
  }
  const want=SEASONAL_BOOKS.goose.target(yr)
  let best=entries[0],gap=Math.abs(entries[0].count-want)
@@ -491,6 +664,11 @@ mr-amory|sleep|Mr. Amory was not available.
 tide-table|water|Four tides a day. I saw one of them.
 singing-bar|sand|The sand held a single note.
 reed-mirror|leaves|Only the tips of the reeds moved.
+chaudiere-gong|tin|One bang for fog. No bacon came.
+decoy-committee|wood|All in favour nodded.
+net-float-chime|wind|Eleven floats, one slow chord.
+up-ended-skiff|water|It was exactly skiff o’clock.
+weather-stone|gate|Still there. No tornado.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.
 camp|wood|A little smoke above Round Bay.

@@ -58,15 +58,18 @@ export function snowOn(m,grass=false,kind=''){
  if(roof)dust=smoothstep(.055,.43,face.y).mul(smoothstep(.015,.52,frost.z))
  if(kind==='slate'){
   const cool=smoothstep(.54,1.2,coord.length().add(coord.y.mul(6).sin().mul(.12)))
-  // Snow slips down the steep hips in loose sheets. Use roof metres
-  // so the exposed streaks run from ridge to eave on either end.
+  // A thin dusting stays in the joints after a sheet slides off.
+  // Turn the larger patches across the courses of slate so the
+  // texture's grid doesn't draw vertical stripes down every hip.
   const slope=dust
   dust=Fn(()=>{
    const cover=slope.toVar()
    If(frost.z.greaterThan(.02).and(face.y.greaterThan(.01)).and(face.y.lessThan(.43)),()=>{
-    const bank=noise.sample(uv().mul(vec2(1.23,.32)).add(coord.yx.mul(.019))).level(1)
-    const sheet=bank.r.add(bank.g.sub(.5).mul(.44),face.y.mul(.29))
-    const hold=smoothstep(.36,.57,sheet).mul(smoothstep(.06,.88,frost.z),.91)
+    const p=uv().mul(vec2(.58,.43))
+    const q=vec2(p.x.mul(.8).add(p.y.mul(.6)),p.y.mul(.8).sub(p.x.mul(.6)))
+    const bank=noise.sample(q.add(coord.yx.mul(.037),positionWorld.y.mul(.021))).level(1)
+    const sheet=bank.r.mul(.6).add(bank.b.mul(.28),bank.g.mul(.12),face.y.mul(.24))
+    const hold=smoothstep(.26,.76,sheet).mul(.73).add(.095).mul(smoothstep(.06,.88,frost.z))
     cover.assign(cover.max(hold))
    })
    return ice.select(1,cover.mul(cool))

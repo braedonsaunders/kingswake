@@ -3162,7 +3162,7 @@ const camps=[
     }
    },
    {
-    id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'barrow-man and accordionist',
+    id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'barrow-man and accordionist',days:[93,84],
     looks:'dark curls, red wool vest, battered button accordion on lap',temper:'warm',
     day:[[6,'barrows','greases wheel axles'],[12,'fire','boils garlic broth'],[14,'barrows','hauls crushed gravel'],[20,'fire','plays evening tunes'],[22,'sleeptent']],
     home:'sleeptent',
@@ -5177,11 +5177,51 @@ const stops=[
   props:[
    {type:'telescope',x:0,z:0,a:.3},
    {type:'stones',x:-2,z:2,a:0},
-   {type:'flag',x:3,z:-1,a:0}
+   {type:'flag',x:3,z:-1,a:0},
+   {id:'berry-board',type:'sign',x:2.6,z:2.8,a:-.3,text:'SUMMIT BERRY TALLY\nAUGUST PICNIC'},
+   {id:'berry-picnic',type:'crates',custom:'berry-picnic',x:0,z:0,a:0,days:[85,92]},
+   {id:'picnic-fire',type:'fire',x:-2.4,z:-2.6,a:0,days:[85,92]},
+   {id:'picnic-bench',type:'bench',x:3.4,z:1.2,a:-.7,days:[85,92]}
   ],
-  paths:[[0,0,0,6,1.1]],
+  paths:[[0,-7,0,7,1.2],[-7,0,7,0,1.2]],
+  doings:[
+   {id:'berry-board',do:'ledger',book:'berry',x:2.6,z:2.8,label:'Read the Summit Berry Tally'},
+   {id:'pick-north',do:'berry',patch:0,x:0,z:-6.5,days:[85,92],label:'Pick the North Ledge blueberries'},
+   {id:'pick-east',do:'berry',patch:1,x:6.8,z:-.5,days:[85,92],label:'Pick the East Crack blueberries'},
+   {id:'pick-south',do:'berry',patch:2,x:-.8,z:6.2,days:[85,92],label:'Pick the South Moss-Shelf blueberries'},
+   {id:'pick-west',do:'berry',patch:3,x:-6.8,z:.5,days:[85,92],label:'Pick the West Cairn blueberries'},
+   {id:'weigh-pail',do:'weigh',x:1.4,z:-2.4,days:[85,92],label:'Weigh your lard pail on the brass steelyard'}
+  ],
   finds:[
    {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
+  ],
+  people:[
+   {id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'picnic accordionist',days:[85,92],voiceAfter:'2027-01-28',
+    looks:'purple berry stains on his thumbs, button accordion strapped across his chest, wide August grin',temper:'warm',
+    day:[[7,'picnic-bench','plays summit tunes'],[12,'picnic-fire','stirs berry kettle'],[16,'picnic-bench','plays tarantella'],[20,'picnic-fire','rests by embers']],
+    lines:{
+     hello:['Climb up off the gravel grade and smell that copper kettle! Watch the four granite ledges: whichever bush hangs fat and indigo gives you two quarts in one sweep.','Brought my accordion up from the railway camp for the August picnic. Even the fire-rangers tap their boots!'],
+     again:['Do not waste a pick on pale green twigs. Walk the dome until you spot a ledge loaded bright dusty blue, fill four picks, and hang your pail on Cyril’s steelyard.'],
+     evening:['Whole blue lake spread out ninety metres below while the blueberry compote bubbles over pine coals. Worth every blister from the grade.'],
+     rain:['Quick August shower washes the berries sweet and sends us under the tartan blanket.'],
+     winter:['Come winter nobody climbs this wind-scoured knob except crows.'],
+     known:['Bravissimo! That last pail made the brass steelyard sing!'],
+     trouble:['Easy up here on the granite, friend! Mind the jam kettle!'],
+     about:['My brother Bruno stayed down at the rock cut guarding the powder kegs, so I promised him two jars of summit jam.']
+    }},
+   {id:'cyril',name:'Cyril Hawkes',sex:'m',age:22,trade:'survey rodman & weighmaster',days:[85,92],voiceAfter:'2027-01-28',
+    looks:'sunburned cheeks, survey notebook tucked in his belt, tin lard pail hanging from his wrist',temper:'earnest',
+    day:[[7,'berry-board','checks steelyard'],[11,[0,-6.5],'scouts north ledge'],[15,'berry-board','tallies pails'],[19,'picnic-fire','tastes compote']],
+    lines:{
+     hello:['Calibrated the brass steelyard to the tenth of a quart! Four picks fill a lard pail, then tip it right into the picnic kettle.','Hiked over from Granite Baseline Camp with spare tin pails. Fergal said somebody had to keep an honest weight.'],
+     again:['Each of the four ledges flushes ripe on its own sun-warmed turn. Keep moving round the knob and you can top seven quarts easily.'],
+     evening:['From this summit you can count three bays and six islands before the stars come out.'],
+     rain:['Kept my tally notebook dry inside a lard pail while the squall passed.'],
+     winter:['In January snowdrifts bury every blueberry twig on the ridge.'],
+     known:['Fine heavy pail! Chalked straight onto the Summit Berry Tally.'],
+     trouble:['Mind the sighting tripod! Chief Alistair would have my hide if it got knocked out of plumb.'],
+     about:['Ottawa never had blueberries this sweet or a view ninety metres straight over an inland sea.']
+    }}
   ]
  },
  {

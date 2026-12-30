@@ -1,4 +1,4 @@
-import {planWonders,dairy,inDays,ledgerBook,available} from '../shared/wonders.js'
+import {planWonders,dairy,inDays,ledgerBook,available,boxLot,boxAuction,iceSing,BOX_LOT_DT,ICE_SING_PERIOD} from '../shared/wonders.js'
 import {lakeDay,yearDays,yearStartFor} from '../shared/season.js'
 import {gazette} from '../shared/gazette.js'
 import test from 'node:test'
@@ -617,7 +617,7 @@ test('Shared Boil-Book and Goose Tally record fixed choices, reject free text an
 })
 
 
-import {gooseFlight,smeltWave,smeltCatch,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
+import {gooseFlight,smeltWave,smeltCatch,ICE_SLOT_DT,iceSlot,iceChannel,iceCatch,berryFlush,berryPick,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
 import {yearTalk,yearBuilt,yearLine,greet,greetings,lines as strangerLines} from '../shared/strangers.js'
 import {script as audioScript} from '../tools/audio/script.mjs'
 
@@ -827,4 +827,298 @@ test('Three-Roof Cider Pressing (mclennan-clearing, days 98-105) turns shared sc
  assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('big cider press is turning')))
  const wAfter={...worldOnDay(106,12,0),province:w.province}
  assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('2 jugs')&&a.includes('Rowan')))
+})
+
+
+test('First Ice-Harvest Train (portage-landing, days 10-19) runs deterministic canal blocks, scores timed tongs heaves, moves neighbours, and prints Gazette notices',()=>{
+ const pl=siteById.get('portage-landing'),tn=siteById.get('trout-lake-netters')
+ assert.ok(pl&&tn)
+ assert.ok(yearBuilt.has('ice'))
+
+ // Find deterministic prime, clear, slush, and gap slots.
+ let kPrime=null,kClear=null,kSlush=null,kGap=null
+ for(let k=1;k<120;k++){
+  const sl=iceSlot(k)
+  if(sl.kind==='prime'&&kPrime===null)kPrime=k
+  if(sl.kind==='clear'&&kClear===null)kClear=k
+  if(sl.kind==='slush'&&kSlush===null)kSlush=k
+  if(sl.kind==='gap'&&kGap===null)kGap=k
+ }
+ assert.ok(kPrime!==null&&kClear!==null&&kSlush!==null&&kGap!==null)
+ const pHit=iceCatch(kPrime*ICE_SLOT_DT),cHit=iceCatch(kClear*ICE_SLOT_DT),sHit=iceCatch(kSlush*ICE_SLOT_DT),gHit=iceCatch(kGap*ICE_SLOT_DT)
+ assert.equal(pHit.grade,'prime');assert.ok(pHit.lb>=310&&pHit.lb<=355)
+ assert.equal(cHit.grade,'clear');assert.ok(cHit.lb>=185&&cHit.lb<=230)
+ assert.equal(sHit.grade,'slush');assert.ok(sHit.lb>=55&&sHit.lb<=85)
+ assert.equal(gHit.grade,'miss');assert.equal(gHit.lb,0)
+ // Between two slots (offset > 1.25 m) splashes empty.
+ const missHit=iceCatch((kPrime+.5)*ICE_SLOT_DT)
+ assert.equal(missHit.grade,'miss');assert.equal(missHit.lb,0)
+ // iceChannel includes the prime block centered at z=0 at its exact arrival time.
+ const visible=iceChannel(kPrime*ICE_SLOT_DT)
+ assert.ok(visible.some(b=>b.k===kPrime&&Math.abs(b.z)<.01&&b.kind==='prime'))
+
+ // Neighbours Oskar Salo & Niilo Koski walk over from trout-lake-netters during days 10-19.
+ const jan=worldOnDay(14,12,0),july=worldOnDay(72,12,0),clear={rain:0}
+ assert.equal(personAt(pl,pl.settle.people.find(p=>p.id==='oskar'),jan.time,clear,jan).hidden,false)
+ assert.equal(personAt(pl,pl.settle.people.find(p=>p.id==='niilo'),jan.time,clear,jan).hidden,false)
+ assert.equal(personAt(tn,tn.settle.people.find(p=>p.id==='oskar'),jan.time,clear,jan).hidden,true)
+ assert.equal(personAt(tn,tn.settle.people.find(p=>p.id==='niilo'),jan.time,clear,jan).hidden,true)
+ // Out of season (July): back home at trout-lake-netters, absent from portage-landing.
+ assert.equal(personAt(pl,pl.settle.people.find(p=>p.id==='oskar'),july.time,clear,july).hidden,true)
+ assert.equal(personAt(tn,tn.settle.people.find(p=>p.id==='oskar'),july.time,clear,july).hidden,false)
+
+ // Live tongs heave records heaviest cake & total cut, rejects manual ledger writes and off-season heaves.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(14,12,0),world=makeWorld(w)
+ // Align to a prime slot near w.time.
+ let kStart=Math.ceil(w.time/ICE_SLOT_DT)
+ while(iceSlot(kStart).kind!=='prime')kStart++
+ w.time=kStart*ICE_SLOT_DT
+ const p1=guest('p1','Rowan',pl,'haul-ice',w)
+ siteAction(world,p1,{site:pl.id,mark:'do.haul-ice'})
+ const entry=ledgerBook('ice',w).entries.find(e=>e.id==='p1')
+ assert.ok(entry&&entry.bestLb>=310&&entry.bestLb<=355)
+ assert.equal(entry.totalLb,entry.bestLb)
+ // Immediate re-heave blocked by cooldown.
+ siteAction(world,p1,{site:pl.id,mark:'do.haul-ice'})
+ assert.equal(ledgerBook('ice',w).entries.find(e=>e.id==='p1').cakes,1)
+ // Manual ledger write rejected.
+ siteAction(world,guest('p2','Cheat',pl,'ice-board',w),{site:pl.id,mark:'do.ice-board',count:999})
+ assert.equal(ledgerBook('ice',w).entries.length,1)
+ // Off-season heave rejected.
+ const wOff={...worldOnDay(72,12,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p2','Late',pl,'haul-ice',wOff),{site:pl.id,mark:'do.haul-ice'})
+ assert.equal(ledgerBook('ice',wOff).entries.length,1)
+ // Gazette: 2 days before (day 8), active (day 14), result after (day 20).
+ const gp={name:'Rowan',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(8,12,0)).adverts.some(a=>a.includes('Portage Landing opens the Trout Lake ice canal')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('winter ice-harvest is cutting')))
+ const wAfter={...worldOnDay(20,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Rowan')&&a.includes(entry.bestLb+' lb')))
+})
+
+test('Blueberry Fire-Tower Picnic (stop-granite-lookout, days 85-92) runs 4-ledge ripening, 4-pick lard pails, brass steelyard weigh-in, deferred voices, and Gazette notices',()=>{
+ const gl=siteById.get('stop-granite-lookout'),ng=siteById.get('navvies-grade-camp'),ef=siteById.get('escarpment-survey-fly')
+ assert.ok(gl&&ng&&ef)
+ assert.ok(yearBuilt.has('berry'))
+
+ // Deterministic 4-ledge berry flush reaches heavy (1.5-2.0 qt) and thin (0.4-0.7 qt).
+ let hiT=null,loT=null
+ for(let t=0;t<40;t+=.5){
+  const f=berryFlush(t,0)
+  if(f.tier==='heavy'&&hiT===null)hiT=t
+  if(f.tier==='thin'&&loT===null)loT=t
+ }
+ assert.ok(hiT!==null&&loT!==null)
+ const hi=berryPick(hiT,0),lo=berryPick(loT,0)
+ assert.equal(hi.tier,'heavy');assert.ok(hi.qt>=1.5&&hi.qt<=2.0)
+ assert.equal(lo.tier,'thin');assert.ok(lo.qt>=.4&&lo.qt<=.7)
+
+ // Visiting neighbours Aldo Marchetti & Cyril Hawkes walk over during days 85-92 and return off-season.
+ const aug=worldOnDay(88,14,0),may=worldOnDay(52,14,0),clear={rain:0}
+ assert.equal(personAt(gl,gl.settle.people.find(p=>p.id==='lorenzo'),aug.time,clear,aug).hidden,false)
+ assert.equal(personAt(gl,gl.settle.people.find(p=>p.id==='cyril'),aug.time,clear,aug).hidden,false)
+ assert.equal(personAt(ng,ng.settle.people.find(p=>p.id==='lorenzo'),aug.time,clear,aug).hidden,true)
+ assert.equal(personAt(ef,ef.settle.people.find(p=>p.id==='cyril'),aug.time,clear,aug).hidden,true)
+ assert.equal(personAt(gl,gl.settle.people.find(p=>p.id==='lorenzo'),may.time,clear,may).hidden,true)
+ assert.equal(personAt(ng,ng.settle.people.find(p=>p.id==='lorenzo'),may.time,clear,may).hidden,false)
+ assert.equal(personAt(ef,ef.settle.people.find(p=>p.id==='cyril'),may.time,clear,may).hidden,false)
+
+ // Deferred voices (voiceAfter: 2027-01-28) add zero new clips to tools/audio/script.mjs.
+ const clips=audioScript()
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.portage-landing.oskar.')))
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.portage-landing.niilo.')))
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.stop-granite-lookout.')))
+
+ // Pick across all 4 granite ledges -> cap at 4 picks -> weigh on brass steelyard -> log to Summit Berry Tally.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(88,14,0),world=makeWorld(w)
+ const p1={id:'p1',name:'Rowan',hp:100,tales:[],heard:[],travel:stand(gl,'weigh-pail',w)}
+ // Weighing an empty pail fails cleanly.
+ siteAction(world,p1,{site:gl.id,mark:'do.weigh-pail'})
+ assert.equal(ledgerBook('berry',w).entries.length,0)
+ // Pick from all 4 ledges in sequence.
+ const picks=['pick-north','pick-east','pick-south','pick-west']
+ for(const id of picks){
+  w.time+=2
+  p1.travel=stand(gl,id,w)
+  siteAction(world,p1,{site:gl.id,mark:'do.'+id})
+ }
+ const inHand=w.province.sites.state['stop-granite-lookout.pails'].by.p1
+ assert.equal(inHand.picks,4)
+ assert.ok(inHand.qt>=1.6&&inHand.qt<=8.0)
+ const expectedQt=inHand.qt
+ // 5th pick blocked until weighed.
+ w.time+=2;p1.travel=stand(gl,'pick-north',w)
+ siteAction(world,p1,{site:gl.id,mark:'do.pick-north'})
+ assert.equal(w.province.sites.state['stop-granite-lookout.pails'].by.p1.picks,4)
+ // Weigh on brass steelyard -> records entry and empties pail.
+ w.time+=1;p1.travel=stand(gl,'weigh-pail',w)
+ siteAction(world,p1,{site:gl.id,mark:'do.weigh-pail'})
+ assert.equal(w.province.sites.state['stop-granite-lookout.pails'].by.p1,undefined)
+ const rec=ledgerBook('berry',w).entries.find(e=>e.id==='p1')
+ assert.ok(rec&&Math.abs(rec.bestQt-expectedQt)<.01)
+ // Manual ledger write & off-season pick rejected.
+ siteAction(world,guest('p2','Cheat',gl,'berry-board',w),{site:gl.id,mark:'do.berry-board',count:99})
+ assert.equal(ledgerBook('berry',w).entries.length,1)
+ const wOff={...worldOnDay(52,14,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p2','Early',gl,'pick-north',wOff),{site:gl.id,mark:'do.pick-north'})
+ assert.equal(ledgerBook('berry',wOff).entries.length,1)
+ // Gazette: 2 days before (day 83), active (day 88), result after (day 93).
+ const gp={name:'Rowan',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(83,12,0)).adverts.some(a=>a.includes('Granite Knob in two days')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('Blueberry Fire-Tower Picnic is on')))
+ const wAfter={...worldOnDay(93,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Rowan')&&a.includes(expectedQt.toFixed(1)+' qt')))
+})
+
+
+test('Parish Box Social (st-rochs-folly, days 62-69) runs deterministic ribbon hampers, heft clues, live bids, visiting neighbours, deferred voices, and Gazette notices',async()=>{
+ const {script:audioScript}=await import('../tools/audio/script.mjs')
+ const {yearBuilt}=await import('../shared/strangers.js')
+ assert.ok(yearBuilt.has('social'))
+ const sr=siteById.get('st-rochs-folly'),wfc=siteById.get('wagon-family-camp'),qtr=siteById.get('quitting-time-rock')
+ assert.ok(sr&&wfc&&qtr)
+
+ // Deterministic lots cover heavy, fair, and decoy hampers, and heavy baskets visibly sag the brass spring further.
+ const lots=Array.from({length:40},(_,i)=>boxLot(i))
+ const heavy=lots.find(l=>l.tier==='heavy'),decoy=lots.find(l=>l.tier==='decoy')
+ assert.ok(heavy&&decoy)
+ assert.ok(heavy.lb>=4.0&&decoy.lb<=1.9)
+ assert.ok(heavy.sag>decoy.sag+.15)
+ const aOnce=boxAuction(heavy.lot*BOX_LOT_DT+4),aLast=boxAuction(heavy.lot*BOX_LOT_DT+24),aSold=boxAuction(heavy.lot*BOX_LOT_DT+27)
+ assert.equal(aOnce.stage,'once')
+ assert.equal(aLast.stage,'last')
+ assert.equal(aSold.stage,'sold')
+
+ // Visiting neighbours Marta McBride & Gilles Boudreau move cleanly for days 62-69.
+ const clear={rain:0,storm:0}
+ const jun=worldOnDay(65,12,0),oct=worldOnDay(110,12,0)
+ assert.equal(personAt(sr,sr.settle.people.find(p=>p.id==='marta'),jun.time,clear,jun).hidden,false)
+ assert.equal(personAt(sr,sr.settle.people.find(p=>p.id==='gilles'),jun.time,clear,jun).hidden,false)
+ assert.equal(personAt(wfc,wfc.settle.people.find(p=>p.id==='marta'),jun.time,clear,jun).hidden,true)
+ assert.equal(personAt(qtr,qtr.settle.people.find(p=>p.id==='gilles'),jun.time,clear,jun).hidden,true)
+ assert.equal(personAt(sr,sr.settle.people.find(p=>p.id==='marta'),oct.time,clear,oct).hidden,true)
+ assert.equal(personAt(wfc,wfc.settle.people.find(p=>p.id==='marta'),oct.time,clear,oct).hidden,false)
+ assert.equal(personAt(qtr,qtr.settle.people.find(p=>p.id==='gilles'),oct.time,clear,oct).hidden,false)
+
+ // Deferred voices add zero clips to tools/audio/script.mjs.
+ const clips=audioScript()
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.st-rochs-folly.marta.')))
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.st-rochs-folly.gilles.')))
+
+ // Live heft & bid flow on a heavy lot.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(65,12,0),world=makeWorld(w)
+ // Align time to a heavy lot in 'once' stage.
+ const baseLot=Math.floor(w.time/BOX_LOT_DT)
+ let targetLot=baseLot
+ while(boxLot(targetLot).tier!=='heavy')targetLot++
+ w.time=targetLot*BOX_LOT_DT+8
+ const wantLb=boxLot(targetLot).lb
+
+ const p1=guest('p1','Clara',sr,'heft-basket',w)
+ siteAction(world,p1,{site:sr.id,mark:'do.heft-basket'})
+ assert.ok(events.at(-1)?.line?.includes('brass spring'))
+
+ w.time+=1;p1.travel=stand(sr,'bid-basket',w)
+ siteAction(world,p1,{site:sr.id,mark:'do.bid-basket'})
+ const rec=ledgerBook('social',w).entries.find(e=>e.id==='p1')
+ assert.ok(rec&&Math.abs(rec.bestLb-wantLb)<.01&&rec.won===1)
+
+ // Winning the same lot twice is rejected.
+ w.time+=4
+ siteAction(world,p1,{site:sr.id,mark:'do.bid-basket'})
+ assert.equal(ledgerBook('social',w).entries.find(e=>e.id==='p1').won,1)
+
+ // Manual ledger write & off-season bid rejected.
+ siteAction(world,guest('p2','Cheat',sr,'social-board',w),{site:sr.id,mark:'do.social-board',count:99})
+ assert.equal(ledgerBook('social',w).entries.length,1)
+ const wOff={...worldOnDay(110,12,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p2','Late',sr,'bid-basket',wOff),{site:sr.id,mark:'do.bid-basket'})
+ assert.equal(ledgerBook('social',wOff).entries.length,1)
+
+ // Gazette notices: 2 days before (day 60), active (day 65), result after (day 70).
+ const gp={name:'Clara',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(60,12,0)).adverts.some(a=>a.includes('strings the bunting in two days')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('Parish Box Social is under way')))
+ const wAfter={...worldOnDay(70,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Clara')&&a.includes(wantLb.toFixed(1)+' lb')))
+})
+
+test('First-Ice Lantern Promenade (harrow-cove, days 134-141) runs singing-ice resonance, booming snuff, 5-station rounds, visiting neighbours, deferred voices, and Gazette notices',async()=>{
+ const {script:audioScript}=await import('../tools/audio/script.mjs')
+ const {yearBuilt,yearTalk}=await import('../shared/strangers.js')
+ assert.ok(yearBuilt.has('lantern'))
+ // All 8 yearly happenings are now built and active in yearBuilt!
+ for(const e of yearTalk)assert.ok(yearBuilt.has(e.id),e.id+' missing from yearBuilt')
+ const hc=siteById.get('harrow-cove'),sm=siteById.get('stump-movers'),iop=siteById.get('ice-out-post')
+ assert.ok(hc&&sm&&iop)
+
+ // Deterministic singing-ice resonance covers calm (2), singing (3), and booming (0).
+ assert.equal(iceSing(2).state,'calm')
+ assert.equal(iceSing(2).pts,2)
+ assert.equal(iceSing(12).state,'singing')
+ assert.equal(iceSing(12).pts,3)
+ assert.equal(iceSing(17.5).state,'booming')
+ assert.equal(iceSing(17.5).pts,0)
+
+ // Visiting neighbours Hannah Kell & Simeon Galt relocate cleanly for days 134-141.
+ const clear={rain:0,storm:0}
+ const dec=worldOnDay(137,15,0),jul=worldOnDay(75,15,0)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='hannah'),dec.time,clear,dec).hidden,false)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='simeon'),dec.time,clear,dec).hidden,false)
+ assert.equal(personAt(sm,sm.settle.people.find(p=>p.id==='hannah'),dec.time,clear,dec).hidden,true)
+ assert.equal(personAt(iop,iop.settle.people.find(p=>p.id==='simeon'),dec.time,clear,dec).hidden,true)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='hannah'),jul.time,clear,jul).hidden,true)
+ assert.equal(personAt(sm,sm.settle.people.find(p=>p.id==='hannah'),jul.time,clear,jul).hidden,false)
+ assert.equal(personAt(iop,iop.settle.people.find(p=>p.id==='simeon'),jul.time,clear,jul).hidden,false)
+
+ // Deferred voices add zero clips to tools/audio/script.mjs.
+ const clips=audioScript()
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.harrow-cove.hannah.')))
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.harrow-cove.simeon.')))
+
+ // Live promenade walk: booming snuffs match (0 progress); lighting all 5 during singing logs 15/15.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(137,16,0),world=makeWorld(w)
+ const baseCy=Math.floor(w.time/ICE_SING_PERIOD)*ICE_SING_PERIOD
+ // Try lighting during booming window -> match snuffed, 0 stations lit.
+ w.time=baseCy+17.5
+ const p1=guest('p1','Nora',hc,'lantern-0',w)
+ siteAction(world,p1,{site:hc.id,mark:'do.lantern-0'})
+ assert.equal(w.province.sites.state['harrow-cove.lanternRounds']?.by?.p1,undefined)
+ assert.ok(events.at(-1)?.snuffed===true)
+
+ // Now light all 5 stations during singing swells -> 15/15 logged on Harrow Cove Lantern Roll.
+ for(let i=0;i<5;i++){
+  w.time=baseCy+(i+1)*ICE_SING_PERIOD+11.5
+  p1.travel=stand(hc,'lantern-'+i,w)
+  siteAction(world,p1,{site:hc.id,mark:'do.lantern-'+i})
+ }
+ const rec=ledgerBook('lantern',w).entries.find(e=>e.id==='p1')
+ assert.ok(rec&&rec.rounds===1&&rec.bestScore===15)
+ assert.equal(w.province.sites.state['harrow-cove.lanternRounds'].by.p1,undefined)
+
+ // Manual ledger write & off-season rejected.
+ siteAction(world,guest('p2','Cheat',hc,'lantern-board',w),{site:hc.id,mark:'do.lantern-board',count:99})
+ assert.equal(ledgerBook('lantern',w).entries.length,1)
+ const wOff={...worldOnDay(75,16,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p2','Summer',hc,'lantern-0',wOff),{site:hc.id,mark:'do.lantern-0'})
+ assert.equal(ledgerBook('lantern',wOff).entries.length,1)
+
+ // Gazette notices: 2 days before (day 132), active (day 137), result after (day 142).
+ const gp={name:'Nora',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(132,12,0)).adverts.some(a=>a.includes('freezing bucket-shells')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('Lantern Promenade is lit')))
+ const wAfter={...worldOnDay(142,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Nora')&&a.includes('15/15 resonance')))
 })

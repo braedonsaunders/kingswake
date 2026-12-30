@@ -531,11 +531,13 @@ export function lakeMaterial(u,quality,cast){
    const fresnel=facing.oneMinus().pow(5).mul(blur.mul(-.32).add(.78)).add(.035).toVar()
    // From above, the far side of every wavelet still carries some sky.
    fresnel.addAssign(aloft.mul(add(.012,mul(.05,gust.g).mul(fetch))).mul(smoothstep(30,120,range)))
-   // On open water the old soundings sometimes put sand metres above the actual bed.
-   const seen=max(depth,shore.mul(smoothstep(2.3,3.7,shore))).toVar()
+   // The chart can put a sand bar a couple of metres above the
+   // coarse terrain. Keep those sunny shoals, never a deep lake bed.
+   const shoal=smoothstep(.35,.97,depth).mul(smoothstep(1.45,2.1,depth).oneMinus(),smoothstep(3.7,4.7,shore).oneMinus())
+   const seen=max(depth,shore.mul(smoothstep(2.3,3.7,shore),shoal.oneMinus())).toVar()
    const deep=smoothstep(.12,6.9,seen.add(mul(.87,gust.r.sub(.5)))).toVar()
    // A northern lake: bottle green over sand, close to black slate beyond it.
-   const shallow=vec3(.039,.058,.036).toVar()
+   const shallow=vec3(.048,.097,.078).toVar()
    const body=mix(shallow,vec3(.0045,.0215,.0275),deep).add(vec3(.009,.011,.001).mul(gust.r.add(.45))).toVar()
    If(aloft.greaterThan(0),()=>{
     // Looking down, tea-coloured water over sand, stones and beds of weed,
@@ -559,14 +561,23 @@ export function lakeMaterial(u,quality,cast){
    body.mulAssign(add(.83,mul(.37,smoothstep(-.09,.11,dot(slope,lightDir.xz)))))
    const vein=abs(vec2(cells.r.add(fine.r.mul(.16)),cells.b.sub(.04)).sub(.53)).toVar()
    const caustic=exp(min(vein.x,vein.y).negate().mul(66)).toVar()
-   const clearSun=storm.oneMinus().mul(rain.oneMinus(),sunlit,day,smoothstep(.08,.37,lightDir.y),frozen.oneMinus())
-   body.addAssign(shallow.mul(smoothstep(.55,2,seen).oneMinus(),clearSun,caustic,.25))
+   const clearSky=smoothstep(.42,.85,storm).oneMinus().mul(rain.oneMinus(),frozen.oneMinus())
+   const clearSun=clearSky.mul(sunlit,day,smoothstep(.08,.37,lightDir.y))
+   const sand=smoothstep(.12,.45,seen).mul(smoothstep(1.34,2.18,seen).oneMinus(),smoothstep(19,48,range).oneMinus())
+   const focus=smoothstep(.27,.62,eddy.b).mul(caustic)
+   body.addAssign(vec3(.064,.094,.062).mul(sand,clearSun,focus))
    const thin=smoothstep(.14,.89,rise.add(slopeHeight.z.mul(.62)))
    const back=max(0,dot(eye.negate(),lightDir)).pow(3)
    body.addAssign(vec3(.049,.101,.032).mul(thin,back.mul(.83).add(.12),radiance,sunlit,storm.oneMinus()))
    // The game meters the whole sky. Restore the lab's exposure on
    // daylight glints without raising the floor in the shadows or at night.
-   const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower)).add(1)
+   // Use the same rippled wind rows for sky reflections from a
+   // plane and for the thin streaks that break up older whitecaps.
+   const rows=chop.rows
+   const line=turbulence.sample(rows.mul(vec2(3/256,46/256)).sub(vec2(time.mul(3/256),0))).r.toVar()
+   const flash=aloft.mul(clearSun,smoothstep(52,148,range),smoothstep(900,2200,range).oneMinus())
+   const facet=smoothstep(.37,.68,line.add(gust.g.sub(.5).mul(.62)))
+   const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower)).add(1,flash.mul(facet.mul(.94).sub(.36)))
    const colour=mix(body,mirror.mul(silver),fresnel).toVar()
    const halfRay=normalize(eye.add(lightDir)).toVar()
    const gloss=saturate(dot(normal,halfRay)).toVar()
@@ -615,7 +626,9 @@ export function lakeMaterial(u,quality,cast){
     // One line over the shoal, then the remnants of another at the foot.
     froth.addAssign(surf.x.mul(eddy.b.mul(.65).add(.57),cells.r.mul(.65).add(.64)))
     froth.assign(mix(froth,min(1.02,froth.mul(.79)),beach))
-    froth.mulAssign(mix(1,smoothstep(.076,.43,heightAt).mul(.96).add(.04),beach))
+    const quiet=smoothstep(.076,.43,heightAt).oneMinus().mul(beach)
+    const lip=smoothstep(.009,.068,abs(tide.sub(.095))).oneMinus()
+    froth.assign(mix(froth,lip.mul(.72),quiet))
     froth.addAssign(surf.z.mul(.77,eddy.g.mul(.72).add(.51)))
     // A lap against the stones is not seen from across the bay.
     froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(inRiver.oneMinus()))
@@ -632,15 +645,16 @@ export function lakeMaterial(u,quality,cast){
    })
    // The bubbles stretch downwind. An old streak wears into holes
    // while the lip of the crest is still throwing up dense white foam.
-   const rows=chop.rows
-   const line=turbulence.sample(rows.mul(vec2(3/256,46/256)).sub(vec2(time.mul(3/256),0))).r
    const cluster=smoothstep(.26,.71,gust.r.add(line.sub(.5).mul(.51)))
    const patch=mix(1,smoothstep(.29,.72,gust.r.add(gust.b.sub(.5).mul(.26))).mul(1.52),smoothstep(65,245,range))
    const wash=chop.foam.mul(1.32,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
    // A bow wave breaks like any other crest. Use its coverage in the
    // same bubbles instead of drawing a second wash over the whole wake.
    const wake=churn.add(bow.x.mul(.78)).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())
-   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake).toVar()
+   // An occasional feather also lifts on a sunny sand bar. Keep
+   // the water clear between these short patches of spent bubbles.
+   const feather=shoal.mul(sand,smoothstep(.52,.76,eddy.g),smoothstep(.54,.73,cells.r),smoothstep(.14,.58,energy),clearSky,.44)
+   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake,feather).toVar()
    const net=foamMap.sample(rows.mul(vec2(78/256,151/256)).sub(vec2(time.mul(10/256),0))).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.
@@ -718,11 +732,14 @@ export function lakeMaterial(u,quality,cast){
    const fog=range.mul(visibility).toVar()
    colour.assign(mix(colour,air,sub(1,exp(fog.negate().mul(fog)))))
    // Blend against the actual bottom only where the light path is short.
-   const alpha=add(.17,mul(.83,smoothstep(0,2.68,max(0,seen).div(max(.16,facing))))).toVar()
+   // Refraction bends a grazing ray down into the water. Even at
+   // the horizon it travels less than twice the vertical depth.
+   const angle=add(.438,mul(.562,facing,facing)).sqrt()
+   const alpha=add(.17,mul(.83,smoothstep(0,2.84,max(0,seen).div(angle)))).toVar()
    // Creeks and river mouths are not in the soundings at all. Their bed is
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
-   alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(storm.mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
+   alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(clearSky.oneMinus().mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
    const wet=heightAt.mul(.68).clamp(.05,.62).add(fine.g.sub(.5).mul(.042))
    const film=beach.mul(smoothstep(0,.095,fringe).oneMinus(),smoothstep(-.008,.19,shore.add(wet)),exposed)
    const shine=saturate(fresnel.mul(.24).add(.032))

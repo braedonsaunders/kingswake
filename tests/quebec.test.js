@@ -4,7 +4,7 @@ import {cast,script,shouts} from '../tools/audio/script.mjs'
 import {settleSites} from '../shared/settle/index.js'
 import {journeys} from '../shared/wayfarers.js'
 import {isFrenchName,isPriest,qcBarkVoice} from '../shared/quebec.js'
-import {registerQcSite,qcShoutFrom,qcReact,qcCheckSound,resetQcLife} from '../src/quebecLife.js'
+import {registerQcSite,qcShoutFrom,qcReact,qcCheckSound,qcClearRain,inRealFight,resetQcLife} from '../src/quebecLife.js'
 
 const QC_IDS=new Set([
  'RBhYSNMNu6b2CGZ9Fn1M','SLhJQg3VdZI7WdEazpYM','4a0Khp1o5b79lIkuf4ia','SiR4zZ1flVz0NT6S7XGX',
@@ -27,6 +27,8 @@ test('All ten Quebecois voices are cast and every French adult gets one with acc
  for(const s of settleSites){
   const seenInPlace=new Set(),frenchHere=[]
   for(const p of s.settle.people||[]){
+   // Visitors for a week of the year brought their voice from home.
+   if(p.voiceAfter)continue
    const voice=cast[p.name]?.[0]
    if(!voice)continue
    if((p.age||30)<13){
@@ -144,6 +146,64 @@ test('qcReact and qcShoutFrom enforce 15 m range, 120 s cooldown, and serious-sc
  assert.equal(barks.at(-1).event,'shot')
  assert.equal(qcCheckSound(g,'snap',{x:100,y:0,z:100},800),true)
  assert.equal(barks.at(-1).event,'tool')
+ drop()
+ resetQcLife()
+})
+
+test('Live shouts stay silent during parley/talk, real fights, once per rain shower, never repeat bump takes, and allow low-hp bumps',()=>{
+ resetQcLife()
+ const barks=[]
+ const mkGame=(extra={})=>({
+  mode:'play',clock:50,fight:false,opening:{quiet:false},parley:{on:false,busy:false},talking:null,
+  p:{down:false,hp:100,justice:{level:0,pursuit:false}},
+  w:{time:1000,enemies:[],province:{enemies:[],sites:{state:{}},casualties:{}},fleet:{enemies:[]},justice:{guards:[]}},
+  walker:{x:100,y:0,z:100},
+  sound:{main:{on:[]},bark(voice,event,opts){barks.push({voice,event,opts});return true}},
+  ...extra
+ })
+ const kit={toWorld:(x,z)=>({x:100+x,z:100+z})}
+ const adult1={group:{visible:true},o:{id:'h1',x:5,y:0,z:0,indoors:false,person:{name:'Honoré Beauchamp',sex:'m',age:50,role:'blacksmith'}}}
+ const adult2={group:{visible:true},o:{id:'h2',x:6,y:0,z:0,indoors:false,person:{name:'Marcel Robitaille',sex:'m',age:52,role:'ferryman'}}}
+ const site={id:'test-place',y:0}
+ const drop=registerQcSite({site,folk:{all:[adult1,adult2]},kit})
+ const g=mkGame()
+
+ // Silent while a talk or parley transition is open
+ assert.equal(qcReact(mkGame({parley:{on:true}}),'dock',{x:100,y:0,z:100},100),false)
+ assert.equal(qcReact(mkGame({parley:{busy:true}}),'dock',{x:100,y:0,z:100},100),false)
+ assert.equal(qcReact(mkGame({talking:'test-place.h1'}),'dock',{x:100,y:0,z:100},100),false)
+
+ // Low HP alone (hungry/wet/fell off a step, nobody hostile near) still gets a bump shout
+ const lowHp=mkGame({p:{down:false,hp:60,justice:{level:0,pursuit:false}}})
+ assert.equal(inRealFight(lowHp,site,{x:100,y:0,z:100}),false)
+ assert.equal(qcShoutFrom(lowHp,site,kit,adult1,'bump',150),true)
+ assert.equal(barks.at(-1).event,'bump')
+
+ // Silent during a real fight (enemies near, recent hurt feedback, recent casualty, active fight)
+ const withEnemy=mkGame({w:{time:1000,enemies:[],province:{enemies:[{id:1,hp:40,x:112,z:100}],sites:{state:{}},casualties:{}},fleet:{enemies:[]}}})
+ assert.equal(inRealFight(withEnemy,site,{x:100,y:0,z:100}),true)
+ assert.equal(qcCheckSound(withEnemy,'rifle-fire',{x:100,y:0,z:100},300),false)
+ assert.equal(qcCheckSound(mkGame({feedback:{kind:'hurt',time:48}}),'rifle-fire',{x:100,y:0,z:100},300),false)
+ assert.equal(qcCheckSound(mkGame({fight:true}),'rifle-fire',{x:100,y:0,z:100},300),false)
+
+ // Rain: one shout per shower for the whole place until rain clears
+ assert.equal(qcShoutFrom(g,site,kit,adult1,'rain',300),true)
+ assert.equal(qcShoutFrom(g,site,kit,adult2,'rain',301),false)
+ assert.equal(qcReact(g,'rain',{x:100,y:0,z:100},450),false)
+ qcClearRain(site.id)
+ assert.equal(qcShoutFrom(g,site,kit,adult2,'rain',451),true)
+
+ // Bump cycles through all 5 takes without repeating twice running
+ const bumpTakes=[]
+ for(let i=0;i<25;i++){
+  assert.equal(qcShoutFrom(g,site,kit,adult1,'bump',1000+i*130),true)
+  bumpTakes.push(barks.at(-1).opts.take)
+ }
+ for(let i=1;i<bumpTakes.length;i++){
+  assert.notEqual(bumpTakes[i],bumpTakes[i-1])
+ }
+ assert.equal(new Set(bumpTakes).size,5)
+
  drop()
  resetQcLife()
 })

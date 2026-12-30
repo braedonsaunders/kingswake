@@ -1,3 +1,4 @@
+import {plumes} from './woodlandPorts.js'
 import {swath} from './wildPlants.js'
 import {trail} from './webgpu/landSnow.js'
 import {weathering} from './seasonView.js'
@@ -124,6 +125,8 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  clock.walk={value:new T.Vector2(0,-1)}
  clock.survey={value:new T.Vector3()};clock.hush={value:new T.Vector4()}
  const forest=horizon(source,map,reach,quality,clock,patches)
+ const smoke=quality!=='low'&&plumes(source,clock)
+ if(smoke)root.add(smoke)
  yield
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
@@ -415,6 +418,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  update.hush=clock.hush.value
  update.dispose=()=>{
   clock.swath.dispose()
+  if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke.material.dispose()}
   tracks.clear()
   for(const stream of rings)stream.dispose()
   above.dispose();scrub.dispose();patches.dispose();stage.dispose()

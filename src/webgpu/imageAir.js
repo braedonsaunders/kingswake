@@ -205,7 +205,7 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
   const path=u.viewTo.mul(p),ray=normalize(path),d=length(path),hit=u.waterEye.add(path),s=sun(u)
   const down=max(0,hit.y.negate()),deep=max(0,u.waterEye.y.negate())
   const day=u.day,clear=day.mul(min(1,u.radiance.r.mul(.76)))
-  const sunbeam=mix(vec3(1,.9,.51),vec3(1,.58,.24),u.gold).mul(clear)
+  const sunbeam=mix(vec3(.94,1,.84),vec3(1,.58,.24),u.gold).mul(clear)
   // Two moving sheets focus the light into narrow, broken folds.
   // Modulate the light on the bed, never the suspended sediment.
   If(d.lessThan(10).and(down.lessThan(6)).and(clear.greaterThan(.012)),()=>{
@@ -220,17 +220,23 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
   If(z.greaterThan(0),()=>{
    const up=smoothstep(-.62,.88,ray.y),face=max(0,dot(ray,s))
    // Looking up shortens the path through the tea-coloured water.
-   // The bottom goes softly into suspended gold and olive with distance.
-   const milk=mix(vec3(.026,.054,.041),vec3(.31,.376,.18),up).mul(day)
-   const scatter=milk.add(sunbeam.mul(.19,face.pow(5))).mul(deep.mul(-.19).exp()).add(vec3(.002,.004,.003))
+   // The first few metres return blue-green light. Only a long
+   // path through the suspended silt takes on the colour of tea.
+   const far=smoothstep(6,15,d)
+   const clearWater=mix(vec3(.006,.062,.076),vec3(.077,.43,.39),up)
+   const silt=mix(vec3(.012,.056,.049),vec3(.17,.345,.215),up)
+   const milk=mix(clearWater,silt,far).mul(day)
+   const scatter=milk.add(sunbeam.mul(.15,face.pow(5))).mul(deep.mul(-.19).exp()).add(vec3(.002,.004,.003))
    const murk=smoothstep(.4,8,down.add(deep).mul(.5)).mul(.62).add(.71)
    const optical=max(0,d.sub(.44)).mul(murk,smoothstep(.1,1.3,down).mul(.54).add(.46))
    // Keep the colour of nearby stone in the shade. Across the next
    // few metres suspended silt and the loss of blue take over.
-   const near=day.mul(smoothstep(3,9,d).oneMinus())
-   const loss=mix(vec3(-.257,-.242,-.42),vec3(-.17,-.157,-.201),near)
+   const near=day.mul(far.oneMinus())
+   const loss=mix(vec3(-.257,-.242,-.42),vec3(-.16,-.115,-.125),near)
    const trans=loss.mul(optical).exp()
-   c.mulAssign(vec3(1.17,1.06,.93).mul(vec3(-.076,-.061,-.122).mul(min(deep,down)).exp()))
+   const tint=mix(vec3(1.17,1.06,.93),vec3(.88,1.11,1.36),near)
+   const dim=mix(vec3(-.076,-.061,-.122),vec3(-.091,-.039,-.024),near)
+   c.mulAssign(tint.mul(dim.mul(min(deep,down)).exp()))
    c.assign(mix(scatter,c,trans))
    // The shafts are already filtered in the quarter-size pass.
    if(air)c.addAssign(sunbeam.mul(tap(air,st).a,.28,smoothstep(.16,2,d)))
