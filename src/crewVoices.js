@@ -2,6 +2,7 @@ import {crewCalls,crewCast,crewKey} from '../shared/crewCalls.js'
 import {hulls} from '../shared/navy.js'
 import {lineOf,turnOf} from './sameEar.js'
 
+const watches=new Set(['bosun','gunner','topman'])
 const talk=new Set(['chat','spoon','murmur','dry','rich'])
 const {min,floor,hypot,cos,sin}=Math
 
@@ -11,7 +12,7 @@ export class CrewVoices{
  constructor(sound){
   this.sound=sound
   this.heard=new Map()
-  this.spots=crewCast.map(()=>({}))
+  this.spots=crewCast.map(()=>({away:true}))
  }
  deck(s,watch,o,folk){
   if(this.ship?.id!==s.id)return
@@ -84,11 +85,28 @@ export class CrewVoices{
   this.rich=false
   for(const p of this.spots){p.away=true;p.speak=null;delete p.x}
  }
+ aboard(kind){return !!this.ship&&watches.has(kind)}
  // Old voice banks still have the single calls at the wheel.
  redirect(kind,event,opts){
-  if(!this.ship||!['bosun','gunner','topman'].includes(kind)||opts.single)return false
+  if(!this.aboard(kind)||opts.single)return false
   if(!Object.hasOwn(crewCalls,event))return false
   this.play(event,opts,()=>this.sound.bark(kind,event,{...opts,single:true}))
+  return true
+ }
+ // The lookout still has single recordings for fog and the northern
+ // lights. A repeated crossing of the fog bank is not a new audience.
+ single(item){
+  const c=item.clips[0],p=this.spots[crewCast.indexOf(c.who)]
+  c.at=p&&!p.away?p:item.at||this.ship
+  return this.offer(item,c.file)
+ }
+ offer(item,key){
+  if(this.heard.get(key)>performance.now()-1200000)return false
+  item.crew=true
+  item.done=()=>{if(this.item===item)this.item=null}
+  if(!this.sound.offer(this.sound.street,item))return false
+  this.item=item
+  this.heard.set(key,performance.now())
   return true
  }
  remark(line){
@@ -127,12 +145,8 @@ export class CrewVoices{
   }))
   if(q.id!==this.ship?.id||s.talking||chat&&this.busy||performance.now()-asked>1800)return
   if(clips.some(c=>!c)){fallback?.();return}
-  if(this.heard.get(key)>asked-1200000)return
-  const item={crew:true,chat,clips,asked,rank,delay:opts.delay,cry:true,keep:true,subtitle:true,wait:0,
+  const item={chat,clips,asked,rank,delay:opts.delay,cry:true,keep:true,subtitle:true,wait:0,
    v:chat?event==='murmur'?.69:.86:1.12+.28*this.storm,r:chat?23:115}
-  item.done=()=>{if(this.item===item)this.item=null}
-  if(!s.offer(s.street,item))return
-  this.item=item
-  this.heard.set(key,performance.now())
+  return this.offer(item,key)
  }
 }

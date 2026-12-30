@@ -117,3 +117,18 @@ test('The speaking hand moves their own mouth and a distant hand keeps small tal
  assert.deepEqual(heard,[[0,1],[1,1]])
  v.watch(g)
 })
+
+test('the old single lookout calls take the same floor and obey the same rest',async()=>{
+ const {s,v,log}=aboard()
+ s.voiceList={barks:{topman:{fog:[['fog',1,'Fog ahead.']]}}}
+ const call=()=>s.bark('topman','fog',{rank:2,take:0,rest:0})
+ assert.equal(call(),true)
+ assert.equal(log[0].clips[0].at,v.spots[3])
+ await v.play('chat')
+ assert.equal(log.length,1)
+ s.stop(log[0])
+ s.rests={}
+ assert.equal(call(),false)
+ v.heard.set('fog',performance.now()-1200001)
+ assert.equal(call(),true)
+})
