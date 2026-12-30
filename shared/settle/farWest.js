@@ -2831,12 +2831,12 @@ const alligatorBoiler = {
  sight:[[0,20,18],[0,-16,14]],
  buildings:[],
  props:[
-  {id:'tug-boiler',type:'still',x:0,z:.6,a:.18},
-  {type:'stones',x:-2.1,z:1.2,a:.4}
+  {id:'tug-boiler',type:'still',custom:'tug-boiler',x:0,z:.6,a:.18},
+  {type:'stones',x:-2.3,z:1.1,a:.4}
  ],
  paths:[[-2.6,-6.0,-.4,-.6,.55]],
  doings:[
-  {id:'clang-firebox',do:'knock',x:.6,z:1.9,answer:1,shared:true,flag:'boiler-clanged',
+  {id:'clang-firebox',do:'knock',x:.35,z:2.65,reach:2.8,answer:1,shared:true,flag:'boiler-clanged',
    label:'Clang the heavy iron firebox door',
    lines:[
     'A deep iron boom rolls straight out across the bay; two mergansers kick off the shoal and leave bright V-wakes.',
@@ -2847,7 +2847,7 @@ const alligatorBoiler = {
    winter:'Frozen iron rings bright as brass across the ice-rim, carrying clear to the opposite point.'}
  ],
  finds:[
-  {id:'boiler-fittings',x:1,z:1.2,y:.5,label:'Unbolt the loose fittings by the firebox door',text:'Salvaged from the ashpan sit two heavy wrought-iron bars and a clean boiler-wrench roll.',give:{bar:2,tools:1}}
+  {id:'boiler-fittings',x:1.3,z:1.9,y:.5,label:'Unbolt the loose fittings by the firebox door',text:'Salvaged from the ashpan sit two heavy wrought-iron bars and a clean boiler-wrench roll.',give:{bar:2,tools:1}}
  ]
 }
 

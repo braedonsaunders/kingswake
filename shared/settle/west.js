@@ -2505,17 +2505,28 @@ export default [
   ]},
 
  {id:'stop-mudhen-bell',size:'stop',kind:'Fog-bell cairn',on:'island',
-  name:'The Cracked Fog-Bell Islet',x:-14090,z:-6120,yaw:0,r:15,
-  text:'Two grey driftwood posts braced with fieldstone frame a verdigris-streaked tugboat bell looking out over the open channel, silent since its clapper snapped.',
+  name:'The Cracked Fog-Bell Islet',x:-14090,z:-6120,yaw:0,r:18,
+  text:'A heavy timber A-frame bolted to reef granite holds a cracked verdigris tugboat bell and a frayed hemp rope looking out over the open channel.',
+  sight:[[0,28,18],[0,-16,10]],
   buildings:[],
   props:[
-   {type:'sign',x:0,z:0,a:0},
-   {type:'fire',x:3,z:3,a:0},
-   {type:'stones',x:-3,z:2,a:.3}
+   {id:'mudhen-bell',type:'sign',custom:'mudhen-bell',x:0,z:0,a:0},
+   {type:'stones',x:-2.3,z:-1.0,a:.3}
   ],
-  paths:[[0,-2,0,28,1.1]],
+  paths:[[0,1.8,0,17,.75]],
+  doings:[
+   {id:'pull-mudhen',do:'ring',x:0,z:1.5,reach:2.6,shared:true,flag:'mudhen-rung',sound:'bell',
+    label:'Pull the hemp fog-bell rope',
+    lines:[
+     'The cracked bronze throws a flat, crooked clang across the channel; two cormorants drop off the outer reef.',
+     'Toll {all}: the timber A-frame groans in its iron bolts while the frayed rope jumps in your palm.',
+     'A slow dull note rolls south over open water and dies short where the jagged split cuts the skirt.'
+    ],
+    rain:'Rain runs green off the bronze rim; the wet hemp pulls heavy and the bell answers half a tone lower.',
+    winter:'Hoarfrost shakes off the crossbeam as the frozen clapper hits the cracked rim with a bright dry clack.'}
+  ],
   finds:[
-   {id:'mudhen-bell-note',x:0,z:0,y:1.2,label:'Inspect the scratches inside the bronze bell rim',text:'Chiseled carefully inside the bronze skirt with a file point: "PAYMASTER’S IRON BOX CACHED ON FLAT CEDAR ISLE TWO MILES EAST-SOUTHEAST, UNDER THE WHITE BROKEN OAR." A pouch of dry black powder rests in the cairn niche below.',give:{powder:2,shot:6}}
+   {id:'mudhen-bell-note',x:1.2,z:.6,y:.9,label:'Inspect the scratches inside the bronze bell rim',text:'Chiseled carefully inside the bronze skirt with a file point: "PAYMASTER’S IRON BOX CACHED ON FLAT CEDAR ISLE TWO MILES EAST-SOUTHEAST, UNDER THE WHITE BROKEN OAR." A pouch of dry black powder rests in the cairn niche below.',give:{powder:2,shot:6}}
   ]},
 
  {id:'stop-mudhen-strongbox',size:'stop',kind:'Sunken payroll cache',on:'island',
@@ -2863,34 +2874,34 @@ export default [
  {id:'stop-stump-organ',size:'stop',kind:'Musical folly',on:'road',
   name:'The Six-Stump Organ',x:-18835,z:3175,yaw:.17,r:20,
   text:'Six hollow cedar stumps stand sawn in an open arc right beside the road like organ pipes, two maple mallets resting across the bass rim.',
-  sight:[[4,26,18]],
+  sight:[[3,26,18]],
   buildings:[],
   props:[
-   {id:'pipe-1',type:'stump',x:-1.8,z:12.6,a:0},
-   {id:'pipe-2',type:'stump',x:-.4,z:11.3,a:.4},
-   {id:'pipe-3',type:'stump',x:1.1,z:10.7,a:.8},
-   {id:'pipe-4',type:'stump',x:2.6,z:10.7,a:1.2},
-   {id:'pipe-5',type:'stump',x:4.1,z:11.3,a:1.6},
-   {id:'pipe-6',type:'stump',x:5.5,z:12.6,a:2.0}
+   {id:'pipe-1',type:'stump',custom:'cedar-pipe',x:-.75,z:12.6,a:.35},
+   {id:'pipe-2',type:'stump',custom:'cedar-pipe',x:.25,z:11.6,a:.2},
+   {id:'pipe-3',type:'stump',custom:'cedar-pipe',x:1.3,z:11.1,a:.07},
+   {id:'pipe-4',type:'stump',custom:'cedar-pipe',x:2.4,z:11.1,a:-.07},
+   {id:'pipe-5',type:'stump',custom:'cedar-pipe',x:3.45,z:11.6,a:-.2},
+   {id:'pipe-6',type:'stump',custom:'cedar-pipe',x:4.45,z:12.6,a:-.35}
   ],
-  paths:[[1.8,12.6,3.0,20,.75]],
+  paths:[[1.85,12.8,2.4,20,.75]],
   doings:[
-   {id:'pipe-low',do:'play',x:-1.4,z:13.6,note:0,order:1,sound:'note',
+   {id:'pipe-low',do:'play',x:-.5,z:13.5,note:0,order:1,sound:'note',
     label:'Strike the wide bass stump',
     lines:['A warm hollow boom rolls straight down the ditch and makes the birch leaves shiver.']},
-   {id:'pipe-mid',do:'play',x:.8,z:12.2,note:4,order:2,sound:'note',
+   {id:'pipe-mid',do:'play',x:1.2,z:12.2,note:4,order:2,sound:'note',
     label:'Strike the middle cedar pipe',
     lines:['Dry cedar rings clean as a chapel bell across the verge.']},
-   {id:'pipe-high',do:'play',x:2.8,z:12.2,note:7,order:3,sound:'note',
+   {id:'pipe-high',do:'play',x:2.6,z:12.2,note:7,order:3,sound:'note',
     label:'Strike the fifth pipe',
     lines:['A bright woody third lifts clear over the road.']},
-   {id:'pipe-top',do:'play',x:5.0,z:13.6,note:10,order:4,sound:'note',flag:'stump-chord',shared:true,
+   {id:'pipe-top',do:'play',x:4.2,z:13.5,note:10,order:4,sound:'note',flag:'stump-chord',shared:true,
     label:'Strike the slender treble stump',
     lines:['A crisp high octave answers from the narrowest hollow trunk.'],
     finish:'All six cedar hollows hum together down the road. On chord {all} a jay answers back from the spruce on the exact fifth.'}
   ],
   finds:[
-   {id:'stump-organ-cache',x:3.8,z:12.0,y:.8,label:'Peer down the tallest hollow cedar pipe',text:'Someone dropped three shiny silver coins into the bass stump for luck, right on top of a folded packet of spruce-gum drops and a fine yarrow poultice.',give:{gold:3,gum:2,poultice:1}}
+   {id:'stump-organ-cache',x:-.2,z:12.8,y:.8,label:'Peer down the tallest hollow cedar pipe',text:'Someone dropped three shiny silver coins into the bass stump for luck, right on top of a folded packet of spruce-gum drops and a fine yarrow poultice.',give:{gold:3,gum:2,poultice:1}}
   ]},
 
  {id:'stop-hay-rack',size:'stop',kind:'Winter fodder crib',on:'road',
