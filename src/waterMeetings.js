@@ -1,3 +1,5 @@
+import {buildOddity,updateOddity} from './lakeOddities.js'
+import {oddities} from '../shared/lakeOddities.js'
 import {hazards,hazardPoint} from '../shared/lakeHazards.js'
 import {buildHazard,updateHazard} from './lakeHazards.js'
 import * as T from 'three'
@@ -781,7 +783,12 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   const {m}=e
   cued.add(m.id)
   const viewer=viewerPose(camera)
-  if(hazards[m.kind]){
+  if(oddities[m.kind]){
+   if(m.state!=='idle')return
+   const {cue,call}=oddities[m.kind]
+   g.sound?.spelled?.cue(cue,at,{viewer,suppress:[call],secs:5})
+   g.sound?.emit(call,{at:{x:at.x,y:2,z:at.z},v:.76,r:330})
+  }else if(hazards[m.kind]){
    if(m.state==='safe')return
    const where=viewer?compassOf(at.x-viewer.x,at.z-viewer.z)+' · ':''
    const text=where+hazards[m.kind].warn
@@ -843,6 +850,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
 
  function createEntry(m){
   const vis=hazards[m.kind]?buildHazard(m,palette)
+   :oddities[m.kind]?buildOddity(m,palette)
    :m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
    :m.kind==='sofa'?buildSofaVisual(m.seed,buildWakeRibbon)
    :m.kind==='mailbox'?buildMailboxVisual(m.seed)
@@ -1144,6 +1152,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    if(!cued.has(m.id)&&d<(hazards[m.kind]?390:260)&&!at.hidden)fireStartCue(e,at,t,camera)
    if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
    if(hazards[m.kind])updateHazard(e,at,t,dt,wave,g)
+   else if(oddities[m.kind])updateOddity(e,at,t,wave,g)
    else if(m.kind==='moose')updateMoose(e,at,t,dt,d,wave)
    else if(m.kind==='loon')updateLoon(e,at,t,dt,d,wave)
    else if(m.kind==='sofa'){

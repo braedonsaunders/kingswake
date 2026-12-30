@@ -48,10 +48,11 @@ export function meetsTimber(m,s,h,t){
 }
 
 // The short line joins two lights 32 metres apart across the course.
-export function crossesNet(m,s,h){
+export const netYaw=(m,t)=>m.yaw+.16*sin((t-m.t0)*.27+m.seed)
+export function crossesNet(m,s,h,t){
  const x=s.x-m.x0,z=s.z-m.z0
  if(x*x+z*z>52*52)return false
  const u=x+sin(s.yaw)*h.L*.43,v=z-cos(s.yaw)*h.L*.43
- const c=cos(m.yaw),a=sin(m.yaw)
+ const yaw=netYaw(m,t),c=cos(yaw),a=sin(yaw)
  return Math.abs(u*c+v*a)<16+h.B*.4&&Math.abs(v*c-u*a)<h.B*.5+1.4
 }
