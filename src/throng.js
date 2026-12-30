@@ -225,7 +225,7 @@ export function sayAt(at,v,r=1.5){
  if(best){best.say=v;best.sayAt=performance.now()}
  return !!best
 }
-export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6,renderer=null}={}){
+export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:9,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
  const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coatOf,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
  let aircraft=skin&&warmPlane(root)
@@ -233,7 +233,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
  for(const g of [bodyRoot,crownRoot,thingRoot,doubleRoot]){g.matrixAutoUpdate=false;root.add(g);g.updateWorldMatrix(true,false)}
  bodyRoot.matrixWorldAutoUpdate=crownRoot.matrixWorldAutoUpdate=thingRoot.matrixWorldAutoUpdate=false
- const low=quality==='low',reach=low?120:quality==='high'?260:190,fine=low?13:26,shadow=low?0:quality==='high'?34:24
+ const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:26,shadow=low?0:quality==='high'?34:24
  const people=new Set(),bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count,holder=root){
   const m=make(count);m.frustumCulled=true;m.boundingSphere=new T.Sphere();m.matrixAutoUpdate=false;m.count=0
@@ -518,7 +518,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.far>reach)continue
    if(chosen.has(q)){double(q,t,dt);shown++;q.drawn=true;continue}
    sphere.center.set(q.x,q.y+1,q.z);const inView=frustum.intersectsSphere(sphere)
-   if(!inView&&q.far>68)continue
+   if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)

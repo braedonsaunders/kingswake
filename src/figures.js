@@ -64,7 +64,8 @@ export function person(kind){
 }
 // Everybody in sight is measured from the camera that drew the last frame.
 const eye=new T.Vector3()
-export const watchFrom=camera=>{eye.setFromMatrixPosition(camera.matrixWorld);ageModels()}
+let low=false
+export const watchFrom=(camera,quality)=>{low=quality==='low';eye.setFromMatrixPosition(camera.matrixWorld);ageModels()}
 export const away=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)
 // The shape for somebody at this distance. Until a new coat is finished they
 // keep the old one on.
@@ -73,7 +74,7 @@ export function nearness(kind,mesh){
  if(cut?.ready&&u.cut!==cut){u.cut=cut;const s=mesh.skeleton;s.boneInverses=s.bones.map((b,i)=>cut.inverses[i]||s.boneInverses[i])}
  const c=u.cut;if(!c)return none
  touch(c);const m=mesh.matrixWorld.elements,d=Math.hypot(m[12]-eye.x,m[13]-eye.y,m[14]-eye.z)
- return c.levels[d<7?0:d<24?1:2]
+ return c.levels[d<(low?4:7)?0:d<(low?13:24)?1:2]
 }
 export const ready=mesh=>!!mesh.userData.cut
 export {faceOf,heads,headNo,packed,asLook}
