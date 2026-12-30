@@ -1,5 +1,4 @@
-import {fighters} from '../shared/combat.js'
-import {livery,kit} from './bandColours.js'
+import {livery,kit,wrap} from './bandColours.js'
 import {blaze,burning} from './flames.js'
 import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
@@ -13,7 +12,7 @@ import {makeCombat,dodgeStep} from './combat.js'
 import {outfitCaptain} from './heavy.js'
 import {heavy,signature} from '../shared/heavy.js'
 import {makePerson} from './people.js'
-import {wear,master} from './figures.js'
+import {wear,master,dressed} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
 
@@ -92,6 +91,20 @@ function applyCampAct(a,e,t){
  if(e.act==='bound'){a.lug.do('crouch',1,t,o);return}
 }
 
+export function roadFighter(e){
+ if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
+ if(e.sailor&&e.as&&!e.danger)return master(makePerson(e.kind,e.as),e.id)
+ const as=e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
+ const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
+ if(e.danger)outfitCaptain(a,e,as)
+ else if(e.faction){
+  const kind=a.group.children[0].material.userData.kind
+  wrap(a,e,dressed(a.group,kind,livery(e,kind)))
+ }else wear(a,e.id,colours[e.command]||e.boss&&looksLike)
+ if(e.special)kit(a,e)
+ return a
+}
+
 export function road(scene,chart,g){
  const actors=new Map(),debris=impacts(scene,g)
  const light=new T.PointLight(0xff943a,0,6,1.6)
@@ -135,9 +148,7 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger||e.leader?signature(e.kind,e.danger):undefined),e.id,livery(e,heavy[e.danger]?.as||fighters[e.kind]?.dress||'raider')||colours[e.command]||e.boss&&looksLike)
-    if(e.danger)outfitCaptain(a,e)
-    if(e.special)kit(a,e)
+    a=roadFighter(e)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle

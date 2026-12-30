@@ -221,8 +221,8 @@ function* pitch(scene,game,c){
  if(has('horns'))b.put('horns',px,py+4.45,pz,0,1)
  else for(const f of sides)b.tube('lime',0xe8dcc0,[[px,py+4.44,pz],[px+f*.12,py+4.5,pz],[px+f*.2,py+4.62,pz],[px+f*.19,py+4.76,pz]],w=>.026*(1-w)+.003,8)
  const bannerTex=device(kind,f),wind=windcloth(bannerTex),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
- // The foot is torn to ribbons.
- for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
+ // Hang the torn hem far enough forward to clear the pole at full slack.
+ for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setZ(i,.21*v);q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
  const banner=new T.Mesh(geo,wind.material);banner.position.set(px,py+3.13,pz+.09);banner.castShadow=banner.receiveShadow=true;root.add(banner)
  yield
  // --- the takings

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {factions} from '../shared/factions.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {facesFor} from './kinds.js'
 
 // One stencil on the standard, the warrant and the flags at home.
@@ -16,12 +17,69 @@ export function stencil(g,f){
  g.strokeStyle=hex(f.trim);g.lineWidth=33
  g.stroke(new Path2D(marks[f.mark]))
 }
+// Working clothes only. In particular, a duellist would otherwise go to
+// the tailor as a lord, complete with a clean shirt and cravat.
+const chiefs={
+ grubb:['m17','topper','stripes jacket breeches riding'],
+ pines:['w17','fur','blouse wintercoat breeches riding'],
+ chain:['m10','kettle','smock trousers boots'],
+ cinder:['m16','tuque','shirt apron workpants boots'],
+ gull:['m14','tricorne','stripes jacket breeches riding']
+}
+const cuts=['smock breeches furboots','gansey workpants boots','stripes jacket trousers boots','tunic breeches riding']
+const caps={grubb:'peaked',pines:'tuque',chain:'bonnet',cinder:'felt',gull:'souwester'}
 export function livery(e,kind){
  const f=factions[e.faction]
  if(!f)return
- const special=e.special==='medic',pool=facesFor(kind)
- return {top:special?0xe6dbc3:f.colour,second:special?0xe6dbc3:f.colour,bottom:0x42372f,
-  face:pool[(e.chief?f.x*f.x:e.id)%pool.length],...e.chief&&{hair:f.hair,skin:f.skin}}
+ const n=e.index??e.id,medic=e.special==='medic',pool=facesFor(kind)
+ const [face,name,cut]=chiefs[f.id]
+ const hat=e.chief?name:e.kind==='vanguard'?'kettle':n%3===0?'felt':caps[f.id]
+ const top=[0x675343,0x414342,0x8d785b,f.colour][n%4]
+ return {wear:(e.chief?cut:cuts[n%4]).split(' '),top:medic?0xc6b798:top,
+  second:e.chief&&f.id==='cinder'?0x512f20:f.colour,bottom:[0x463b30,0x2e3430,0x5c4b3e][n%3],
+  face:e.chief?face:pool[e.id%pool.length],hair:e.chief?f.hair:[0x241b17,0x623d23,0x493e32][n%3],
+  hat:{name:hat,tint:e.chief||n%2?f.colour:0x49382a,lean:(n%5-2)*.055}}
+}
+
+// Stitch the kerchief and the cartridge belt into one piece per company.
+// The two hems slope different ways and the buckle sits off centre.
+const wraps=new Map(),wool=new T.MeshStandardMaterial({vertexColors:true,roughness:.94})
+export function wrap(a,e,hat){
+ if(hat){
+  const dispose=a.dispose
+  a.dispose=()=>{hat.release();dispose?.()}
+ }
+ const f=factions[e.faction]
+ if(!f)return
+ let geo=wraps.get(f.id)
+ if(!geo){
+  const pieces=[]
+  function add(g,dye){
+   const p=g.attributes.position,colours=[],c=new T.Color(dye)
+   for(let i=0;i<p.count;i++){
+    const shade=.8+.2*Math.sin(11*p.getX(i)+6*p.getY(i)+19*p.getZ(i))
+    colours.push(c.r*shade,c.g*shade,c.b*shade)
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(colours,3));pieces.push(g)
+  }
+  function fold(y,r,h,tilt,colour){
+   const g=new T.CylinderGeometry(r*.89,r,h,18,1).scale(1,1,.84).rotateZ(tilt).translate(0,y,-.015)
+   add(g,colour)
+  }
+  fold(.398,.175,.094,-.13,f.colour)
+  fold(.433,.146,.051,.09,f.colour)
+  fold(.365,.176,.013,-.13,f.trim)
+  fold(.062,.209,.071,.08,0x38231b)
+  fold(.099,.207,.024,.08,f.colour)
+  add(new T.BoxGeometry(.072,.052,.019).translate(.044,.067,-.184),0xb68443)
+  add(new T.BoxGeometry(.089,.092,.048).rotateY(-.7).translate(-.135,.039,-.145),0x583720)
+  geo=mergeGeometries(pieces);wraps.set(f.id,geo)
+ }
+ const garment=new T.Mesh(geo,wool)
+ garment.scale.x=e.danger==='hammer'||e.danger==='axe'?1.19:1
+ garment.scale.z=e.danger?1.22:1
+ garment.receiveShadow=true
+ a.group.getObjectByName('chest').add(garment)
 }
 
 // The pack and horn go on the same bone as the captain’s cuirass.

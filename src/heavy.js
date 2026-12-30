@@ -1,4 +1,4 @@
-import {livery} from './bandColours.js'
+import {livery,wrap} from './bandColours.js'
 import * as T from 'three'
 import {dressed,dyed} from './figures.js'
 import {heavy} from '../shared/heavy.js'
@@ -24,10 +24,11 @@ function fix(bone,shape,cloth){
  bone.add(o)
  return o
 }
-export function outfitCaptain(a,e){
- const {as,scale,width}=heavy[e.danger],group=a.group,body=group.children[0]
- const [top,bottom,second,name]=dress[e.danger],look={top,bottom,second,style:e.danger==='marksman'?1:0,hair:0x39281e,skin:2,...livery(e,as)}
- const helmet=e.helm,hat=dressed(group,as,{...look,hat:{name,lean:0}})
+export function outfitCaptain(a,e,as=heavy[e.danger].as){
+ const {scale,width}=heavy[e.danger],group=a.group,body=group.children[0]
+ const [top,bottom,second,name]=dress[e.danger],look={top,bottom,second,style:e.danger==='marksman'?1:0,hair:0x39281e,skin:2,hat:{name,lean:0},...livery(e,as)}
+ const helmet=e.helm,hat=dressed(group,as,look)
+ wrap(a,e,hat)
  group.scale.set(scale*width,scale,scale*Math.sqrt(width))
  const trunk=group.getObjectByName('chest'),plate=fix(trunk,cuirass,iron)
  const girth=as==='brute'?1.19:1.05
@@ -48,7 +49,7 @@ export function outfitCaptain(a,e){
   plate.visible=actor.plate>0
   if(actor.helm||!hat||gone===false||!hat.visible)return
   if(gone===undefined){
-   body.material=dyed(as,look)
+   body.material=dyed(as,{...look,hat:null})
    if(!helmet){hat.visible=false;gone=false;return}
    group.attach(hat)
    gone={time,pos:hat.position.clone()}
