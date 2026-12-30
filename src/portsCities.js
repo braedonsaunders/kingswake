@@ -1,3 +1,4 @@
+import {nextTask} from './landing.js'
 import {chase} from './portsCitiesRush.js'
 import {glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
 import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
@@ -388,8 +389,37 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    yield* here.prepare(eye,rung)
   }
  }
+ // A jump to a friend's side skips the entire approach. Give the
+ // visible streets short turns between frames until the uploads catch
+ // up. Each turn reads the current jobs so a second jump cancels the old.
+ let lastX,lastZ,arriving=false,scheduled=false
+ function build(ms,visible){
+  const stop=performance.now()+ms
+  for(const row of jobs){
+   if(!row.job||visible&&!row.wanted)continue
+   while(!row.job.next().done)if(performance.now()>=stop)return
+   row.job=null
+   if(performance.now()>=stop)return
+  }
+ }
+ function hurry(){
+  if(scheduled||!arriving||globalThis.document?.hidden)return
+  const work=jobs.some(row=>row.wanted&&row.job)
+  if(!work&&!stage?.pending)return
+  scheduled=true
+  nextTask().then(()=>{
+   scheduled=false
+   if(!arriving||globalThis.document?.hidden)return
+   if(stage?.pending)stage.flush()
+   else build(2,true)
+   hurry()
+  })
+ }
  function update(eye,g,target){
   if(!cities.length)return
+  if(g.soar?.on)arriving=false
+  else if(hypot(eye.x-lastX,eye.z-lastZ)>120)arriving=true
+  lastX=eye.x;lastZ=eye.z
   jobs.length=0
   const owner=g.w?.province?.sites?.open?.['deux.cloche']
   if(heard===false&&owner){
@@ -411,13 +441,13 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }
-  if(!jobs.length)return
-  jobs.sort((a,b)=>b.priority-a.priority)
-  const stop=performance.now()+.65
-  for(const row of jobs){
-   while(!row.job.next().done)if(performance.now()>=stop)return
-   row.job=null
-   if(performance.now()>=stop)return
+  if(jobs.length){
+   jobs.sort((a,b)=>b.priority-a.priority)
+   build(.65,false)
+  }
+  if(arriving){
+   arriving=pending()
+   hurry()
   }
  }
  function rooms(eye,out){
