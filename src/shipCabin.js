@@ -847,7 +847,8 @@ export function shipCabin(root,b,s,palette,lights=[]){
   move(swing(ship.cabinOpen,ship.cabinMotion))
   if(far>f.half+12){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
   if(contents)contents.visible=contents.matrixWorldAutoUpdate=true
-  const list=cabinBase(ship).furniture,key=list.map(f=>f.id+'/'+f.rev).join(',')
+  const list=cabinBase(ship).furniture,prizes=ship.pennants
+  const key=list.map(f=>f.id+'/'+f.rev).join(',')+'|'+(prizes?.join(',')||'')
   if(pet&&far<10){
    pet.nap(t)
    cup.rotation.z=-root.rotation.z+.068*Math.sin(t*2.04)
@@ -877,6 +878,20 @@ export function shipCabin(root,b,s,palette,lights=[]){
   }
   if(s.hull==='frigate')chartRoom(m,c,list)
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
+  // Fly the last captures over the inside of the companion bulkhead.
+  if(prizes?.length){
+   const colours=prizes.slice(-8),left=-W+.19,right=L-.18
+   const gap=Math.min(.47,(right-left)/colours.length),v=z+.114
+   const row=colours.length*gap,u=(right+left-row)/2
+   const cord=i=>[u+i*gap,ceiling-.132-.094*Math.sin(i*Math.PI/colours.length),v]
+   m.cord(Array.from({length:colours.length+1},(_,i)=>cord(i)),.013,maple,6)
+   for(const i of [0,colours.length])m.beam('brass',gilt,cord(i),[cord(i)[0],ceiling-.132,z],.029)
+   colours.forEach((colour,i)=>{
+    const a=cord(i+.066),b=cord(i+.932),tip=[(a[0]+b[0])/2,b[1]-.375,v+.029]
+    m.face('canvas',colour,a,tip,b)
+    m.beam('brass',gilt,a,b,.017)
+   })
+  }
   contents=m.finish(palette)
   if(s.hull==='swift'){
    pet=tabby(c,palette)
