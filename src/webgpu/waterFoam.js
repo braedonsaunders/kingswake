@@ -1,12 +1,11 @@
 import {DepthTexture,FloatType,DataTexture} from 'three/webgpu'
-import {uniformTexture,Fn,float,Loop,If,Break,max,sub,smoothstep,length,vec4} from 'three/tsl'
-import {suds as bubbles} from '../foliage.js'
+import {uniformTexture,Fn,float,Loop,If,Break,max,sub,smoothstep,length,mix,mul,clamp,vec4} from 'three/tsl'
 import {echoTrace} from '../light.js'
 import {inputs} from './water.js'
 
 // Rapids and foam follow the same marks on a river as on the lake.
 export function frothAt(u){
- const {chutes}=inputs(u,'chutes')
+ const {chutes,foamMap}=inputs(u,'chutes foamMap')
  const whitewater=Fn(([p])=>{
   const f=float(0).toVar()
   Loop(8,({i})=>{
@@ -18,7 +17,14 @@ export function frothAt(u){
   })
   return f
  })
- const suds=(uv,drift,froth)=>bubbles(u.foamMap.value,uv,drift,froth)
+ const suds=Fn(([uv,drift,froth])=>{
+  const a=foamMap.sample(uv.div(4).add(drift)).rgb.toVar()
+  const b=foamMap.sample(uv.yx.div(8).sub(drift.yx.mul(.5))).rgb.toVar()
+  const thick=smoothstep(.35,1,froth).toVar()
+  const web=mix(max(a.r.mul(.8),b.g),max(max(a.b,b.b.mul(.9)),a.r.mul(.7)),thick).toVar()
+  const edge=sub(1.02,mul(1.12,clamp(froth,0,1))).toVar()
+  return smoothstep(edge,edge.add(.42),web.add(.08)).mul(smoothstep(0,.1,froth))
+ })
  return {whitewater,suds}
 }
 
