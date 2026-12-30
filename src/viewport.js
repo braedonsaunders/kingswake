@@ -137,6 +137,13 @@ export function frameScale(quality,view){
   if(view.chosen())return view.chosen()
   if(have!==size()){have=size();cap=maximum(have);const seen=innerWidth*innerHeight;pick=scale(seen===native?pick.pixels:0);native=seen}
   if(mode!=='play'&&mode!=='nav'&&mode!=='fly'||dt>.15||dt<.002||document.hidden)return cap*pick.scale
+  // A smaller picture won't help with the hidden warm-up or a new shader.
+  // Keep those intervals out of both the resolution and detail decisions.
+  const late=view.renderer?.late
+  if(late?.all||late?.pending||late?.settle){
+   if(late.settle)late.settle--
+   return cap*pick.scale
+  }
   const lower=view.lower?.(dt)
   if(lower){
    quality=view.budget=lower
