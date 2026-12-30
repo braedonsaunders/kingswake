@@ -15,6 +15,9 @@ const stands=uniformArray([
  [.99,.90,1.42],[1.10,.96,1.30],[1.10,.94,1.25],[.87,.85,1.42],
  [1.01,.92,1.29],[.97,.89,1.28],[1.03,.92,1.36],[1.07,.94,1.26]
 ].map(c=>new T.Vector3(...c)))
+// The eight group photographs are mixtures, not the first eight
+// individual trees. Use the dominant species of each for its season.
+const leaders=uniformArray([0,1,2,3,8,11,12,10])
 const leans=uniformArray(crownLean)
 // Fullest width and width at the leader, including a border for the
 // smaller mip levels. Forest skyline strips still use the whole quad.
@@ -72,9 +75,10 @@ function material(map,distances,air,group,clock,patches){
   const normal=vec3(0,.78,0).add(right.mul(sx,portrait.y.sign(),1.37)).sub(delta.normalize().mul(.48)).normalize()
   const sun=group?sunlight.mul(cloudShade(stand.xz)):sunlight
   const light=fill(.79).add(sun.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
-  const dye=treeDye(form,angle),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
-  const face=mix(y,.76,top),species=id.mod(4),hard=species.equal(1).or(species.equal(2)).and(form.notEqual(13))
-  const season=distantDye(species,hard,frost)
+  const dye=treeDye(form,angle,portrait.w.abs()),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
+  const kind=group?islet.select(form,leaders.element(int(id.min(7)))):form
+  const face=mix(y,.76,top),species=kind.mod(4),hard=species.equal(1).or(species.equal(2)).and(kind.notEqual(13))
+  const season=distantDye(kind,hard,frost,portrait.w.abs())
   // A negative shade marks a charred stand. The snags stay silver
   // through autumn, with rust showing in the brush underneath.
   const tone=group?portrait.w.lessThan(0).select(vec3(1.5,.82,.74),base):base

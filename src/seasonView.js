@@ -1,3 +1,4 @@
+import {autumn} from './woodlandColour.js'
 import {shelter,noise} from './webgpu/lightField.js'
 import {anchored,localDrift} from './webgpu/land.js'
 import {packedSnow} from './webgpu/landSnow.js'
@@ -135,12 +136,16 @@ export const naked=n=>weathering.bare>0&&hardwood(n)&&weathering.bare>=Math.abs(
 export function foliage(crown,n,k,amber){
  const {leaves,bare,spring,snow}=weathering
  // The portraits use the same variation in treeDye.
- const r=1+.21*amber,g=1+.12*amber,b=1-.1*amber
+ const r=1+.29*amber,g=1+.11*amber,b=1-.21*amber
  if(hardwood(n)){
   if(naked(n))return
-  const red=n.form===6||n.form===2&&amber>-.45
+  const [red,green,blue]=autumn[n.form]
+  const orange=n.form===2?(k-.93)*1.92:0
   const early=leaves<.58&&!bare?Math.min(1,Math.max(0,(leaves-.37*(Math.abs(n.angle*1.73)%1)-(n.form===6?0:.18))*3)):1
   const a=Math.min(1,early*leaves+bare*.86*(1-Math.min(1,spring*4)))
-  crown(n.pose,k*(r*(1-a)+a*(red?4.7:4.3)+.24*spring),k*(g*(1-a)+a*(red?.32:.99)+.38*spring),k*(b*(1-a)+a*.28),n.prune)
+  crown(n.pose,k*r*(1+(red-1)*a)*(1+.33*spring),k*g*(1+(green+orange-1)*a)*(1+.45*spring),k*b*(1+(blue-1)*a)*(1+.08*spring),n.prune)
+ }else if(n.form===15&&leaves>.74){
+  const [red,green,blue]=autumn[15],t=(leaves-.74)/.26,a=t*t*(3-2*t)
+  crown(n.pose,k*r*(1+a*(red-1)),k*g*(1+a*(green-1)),k*b*(1+a*(blue-1)),n.prune)
  }else crown(n.pose,k*r*(1+snow*.38),k*g,k*b*(1+snow*.68),n.prune)
 }
