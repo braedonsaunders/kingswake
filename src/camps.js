@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {wind,standard} from './webgpu/places.js'
 import {furnish} from './outlawCamp.js'
 import * as T from 'three'
@@ -27,6 +28,13 @@ function windcloth(map){
  const cloth=new T.MeshStandardMaterial({name:'Standard',map,side:T.DoubleSide,roughness:.86}),clock={value:0}
  cloth.kw=wind('camp standard',clock,standard)
  return {material:cloth,clock}
+}
+export function warmStandard(scene){
+ const map=new T.DataTexture(new Uint8Array(4),1,1)
+ map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+ const flag=new T.Mesh(new T.PlaneGeometry(),windcloth(map).material)
+ flag.castShadow=flag.receiveShadow=true
+ warmLayout(scene,flag)
 }
 function device(kind){
  const c=document.createElement('canvas');c.width=384;c.height=640

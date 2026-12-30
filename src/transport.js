@@ -95,7 +95,7 @@ export function transport(g,{note,send}){
   const tone=material==='water'||material==='ice'?wet:material==='rock'?snowy:dirt
   for(let i=0;i<18*k;i++){
    const r=Math.random()*6.28
-   ;(dust??=rideDust(scenery)).puff(s.x+sin(s.yaw)*1.4,s.y+.45,s.z-cos(s.yaw)*1.4,cos(r)*3*k,sin(r)*3*k,tone,.5,.12+.2*k,2*k)
+   dust.puff(s.x+sin(s.yaw)*1.4,s.y+.45,s.z-cos(s.yaw)*1.4,cos(r)*3*k,sin(r)*3*k,tone,.5,.12+.2*k,2*k)
   }
  }
  let lastForce=0
@@ -186,6 +186,7 @@ export function transport(g,{note,send}){
  function draw(scene,chart,dt,eye){
   const visible=new Set(),riding=g.walker?.ride
   scenery=scene;self.moving=false
+  dust??=rideDust(scene)
   ride=null
   let heard,range=38
   if(!riding||mine&&mine.id!==riding){mine=null}
@@ -247,7 +248,7 @@ export function transport(g,{note,send}){
   }
   g.haulage?.update()
   mail.draw(scene,chart,dt,eye,ride?.see?.kind==='plane');if(mail.moving)self.moving=true
-  tracks?.finish(g.clock);marks?.finish(g.clock);dust?.update(dt,g.day)
+  tracks?.finish(g.clock);marks?.finish(g.clock);dust.update(dt,g.day)
   const source=ride||heard
   sound.update(dt,source?(ride&&mine?mine.s:{...source.see,u:source.see.v,power:source.see.throttle}):null,source,ride?1:.68*(1-range/38)**2)
   for(const [id,m] of drawn)if(!visible.has(id)){unload(m);m.dispose();drawn.delete(id)}
@@ -285,7 +286,7 @@ export function transport(g,{note,send}){
    for(;m[key]>=1;m[key]--){
     const k=.17*see.v,out=side*(spray?2.4:powder?1:.35)*Math.random()
     const tone=spray?wet:powder?snowy:rain?wet:road?dry:dirt
-    ;(dust??=rideDust(scenery)).puff(x,y+.05,z,n*k+c*out,-c*k+n*out,tone,(spray?.72:powder?.55:rain?.16:.28)+.18*slide,spray?.32:horse?.48:.68+.035*speed,spray?2.5:powder?1.15:.65,spray)
+    dust.puff(x,y+.05,z,n*k+c*out,-c*k+n*out,tone,(spray?.72:powder?.55:rain?.16:.28)+.18*slide,spray?.32:horse?.48:.68+.035*speed,spray?2.5:powder?1.15:.65,spray)
    }
   }
  }

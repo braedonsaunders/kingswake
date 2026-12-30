@@ -28,7 +28,8 @@ import {makeWayMarks} from './wayMarks.js'
 import {makeArchery} from './archery.js'
 import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
-import {bringRides} from './rides.js'
+import {bringRides,warmHarness} from './rides.js'
+import {warmStandard} from './camps.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeAlongside} from './alongside.js'
 import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
@@ -100,6 +101,7 @@ export async function province(renderer,chart,g,api){
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer);bringRides(renderer)
+ warmHarness(scene);warmStandard(scene)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
@@ -115,7 +117,7 @@ export async function province(renderer,chart,g,api){
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
  const isle=g.isle=makeManitou(scene,chart,g,sites.palette)
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
- // Keep Three's light count fixed before late.prepare so lazy workshopArt does not recompile the scene.
+ // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
  const forests=woodland(scene,chart,quality,renderer,sea.uniforms),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
