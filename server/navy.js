@@ -31,7 +31,10 @@ import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,soundAhead,stations,pace,deckhand} from './stations.js'
-import {shipLocal} from '../shared/cabins.js'
+import {shipLocal,safeAboard} from '../shared/cabins.js'
+import {dutyOf} from '../shared/stations.js'
+import {deckId} from '../shared/hullDeck.js'
+import {standOn} from './decks.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {hitBy,wounded} from './together.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
@@ -80,11 +83,17 @@ function fx(world,s,kind,data={}){
 export function initNavy(world,chart){
  world.atlas=chart
  world.helms=new Map()
+ world.returning=new Map()
  const f=world.w.fleet??={seq:0,enemies:[],shots:[],wrecks:[],events:[]}
  f.mines??=[]
  for(const e of f.enemies){e.fit={...defaults,...e.fit};e.fouled??=0;reinforce(e)}
 }
 export function joinNavy(world,p){
+ const back=world.returning.get(p.id)
+ if(back){
+  world.returning.delete(p.id)
+  if(resumeCrew(world,p,back))return
+ }
  const home=world.atlas.ports[0]
  // A lake that stopped while somebody was aboard a friend's ship.
  if(p.own){leaveDeck(world,p);p.ship=p.own;delete p.own;delete p.mate;if(!p.travel)p.atYard=true}
@@ -117,9 +126,67 @@ function still(s){
  delete s.approach;delete s.pilotage;delete s.departureWatch
  Object.assign(s,{aground:false,poled:0,passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
 }
-export function leaveNavy(world,p){
+// Only a broken line reserves a place. Keep the guest's own ship in
+// the save and the position on this particular hull in the live lake.
+function keepPlace(world,p,across){
+ const s=p.ship,crew=hands(world,s).filter(q=>q!==p),seat=world.helms.get(p.id)?.deck
+ if(!p.mate&&!crew.length&&!seat&&![...world.returning.values()].some(o=>o.s===s))return false
+ const spot=p.travel?shipLocal(s,p.travel):seat
+ world.returning.set(p.id,{s,uid:s.uid,until:Date.now()+310000,spot,job:dutyOf(s,p.id),across})
+ release(s,p.id)
+ if(s.asked===p.id)s.asked=0
+ if(s.active&&helmsman(world,s)===p.id){
+  const relief=crew.find(o=>canTakeHelm(o)&&!world.helms.get(o.id)?.paused)
+  if(relief)give(world,s,relief)
+  else{s.wheel=0;hold(s)}
+ }
+ if(p.mate){
+  p.ship=p.own;delete p.own;delete p.mate
+  if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;p.atYard=true}
+ }
+ world.helms.delete(p.id)
+ return true
+}
+function resumeCrew(world,p,{s,uid,until,spot,job,across}){
+ if(s.uid!==uid||captain(world,s)?.ship!==s)return false
+ if((Date.now()>until||s.hp<=0||s.lost)&&!(s.id===p.id&&hands(world,s).length))return false
+ if(s.id!==p.id)Object.assign(p,{own:p.ship,ship:s,mate:s.id})
+ // Never initialise or calm a ship that somebody else is still sailing.
+ world.helms.set(p.id,{helm:0,until:0})
+ if(p.travel&&!p.travel.aboard&&!p.travel.gang)return true
+ p.travel=null;p.atYard=!s.active;p.district=''
+ if(across&&s.board){
+  const e=world.w.fleet.enemies.find(o=>o.id===s.board.enemy&&o.hp>0&&deckId(o)===across.deck.id)
+  if(e){
+   p.travel=across;standOn(p,e);s.board.foot=true
+   p.walkAt=world.w.time;p.walkCredit=1
+   return true
+  }
+ }
+ const at=spot&&safeAboard(s,spot)
+ if(!s.active){
+  if(at){
+   p.travel={...offset(s,at.x,at.z),y:at.y,yaw:s.yaw+at.yaw,pitch:0,steps:0,aboard:true}
+   p.atYard=false;p.walkAt=world.w.time;p.walkCredit=1
+  }
+ }else{
+  if(at&&s.id===p.id&&!s.wheel)s.wheel=-1
+  const q=deckhand(world,p)
+  if(q&&at){
+   Object.assign(q,{x:at.x,y:at.y,z:at.z,yaw:at.yaw})
+   if(job&&!s.stations?.[job]){
+    s.stations??={};s.stations[job]=p.id
+    q.post=spot.post
+   }
+  }
+ }
+ return true
+}
+export function leaveNavy(world,p,lost=false){
  if(!p.ship)return
- if(p.travel?.deck?.hull||p.travel?.floatPost)p.travel=null
+ const across=p.travel?.deck?.hull&&p.travel
+ if(across||p.travel?.floatPost)p.travel=null
+ if(lost&&keepPlace(world,p,across))return
  if(!p.mate)settle(world,p.ship)
  release(p.ship,p.id)
  if(p.mate)signOff(world,p)
@@ -1708,6 +1775,14 @@ function founder(world,now){
  return going
 }
 export function tickNavy(world){
+ if(world.returning?.size){
+  const now=Date.now()
+  for(const [id,o] of world.returning)if(now>o.until){
+   // Do not reset a live crew under a returning owner.
+   if(id===o.s.id&&hands(world,o.s).length)continue
+   world.returning.delete(id)
+  }
+ }
  tickWrecks(world)
  for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
  const f=world.w.fleet,now=world.w.time

@@ -1962,14 +1962,12 @@ export function buildNoelvilleFair(kit) {
 
     // 9. Gentle spatial existing audio cues
     if (d < 55 && g?.sound?.emit && t >= nextFairAudio) {
-      nextFairAudio = t + (evening ? 7.5 : 11.5)
-      if (evening) {
-        const ax = s.x + -13.5 * siteSin, az = s.z + -13.5 * siteCos
-        g.sound.emit((Math.floor(t) % 2 === 0) ? 'clap' : 'isle-fiddler', { at: { x: ax, y: s.y + 1.8, z: az } })
-      } else {
-        const ax = s.x + 9.2 * siteCos - 1.5 * siteSin, az = s.z - 9.2 * siteSin - 1.5 * siteCos
-        g.sound.emit((Math.floor(t) % 3 === 0) ? 'pig' : 'creak', { at: { x: ax, y: s.y + 1.2, z: az } })
-      }
+      // The band plays all day (shared/settle/sw-country.js). These are only
+      // the hands and the pig in between.
+      nextFairAudio = t + 7.5
+      const even = Math.floor(t) % 3
+      if (evening) g.sound.emit(even ? 'clap' : 'stomp', { at: { x: s.x - 13.5 * siteSin, y: s.y + 1.8, z: s.z - 13.5 * siteCos } })
+      else g.sound.emit(even ? 'clap' : 'pig', { at: { x: s.x + 9.2 * siteCos - 1.5 * siteSin, y: s.y + 1.2, z: s.z - 9.2 * siteSin - 1.5 * siteCos } })
     }
 
     // 10. Update 64-person crowd through shared g.towns.throng (zero-alloc + player avoidance!)

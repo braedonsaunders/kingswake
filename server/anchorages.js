@@ -186,7 +186,8 @@ export function tickCoves(world){
  }
 }
 export function canHunt(world,s){
- const p=world.active.get(s.id)
+ // Losing the owner's connection does not hide a crew still under fire.
+ const p=world.active.get(s.id)||world.active.get(s.wheel)
  return s.active&&s.hp>0&&p&&!unsold(p)&&specs(s).guns>0&&!s.shroud&&!s.racing&&!(world.helms.get(s.id)?.calm>world.w.time)
 }
 export function watchOrders(world,e,targets,step){

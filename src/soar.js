@@ -1,3 +1,4 @@
+import {bySettlement} from './chartSettlements.js'
 import {destination,advance,tick} from './approach.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {seeMonth,dateOn} from './seasonView.js'
@@ -29,9 +30,12 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
  const floor=(x,z)=>{const c=chart(),t=townAt(c,x,z);return max(0,t?.reserved(x,z)?t.ground(x,z):c.height(x,z))}
  function list(){
   return marks??=[
-   ...chart().ports.map(p=>({x:p.landX,z:p.landZ,name:p.name,rank:5,far:60000,colour:'#ffd58c',lift:34})),
+   ...chart().ports.map(p=>({x:p.landX,z:p.landZ,name:p.name,rank:bySettlement.get('h.'+p.id)?.rank===5?6:5,far:60000,colour:'#ffd58c',lift:34})),
    ...sites.filter(s=>!s.small).map(s=>({x:s.x,z:s.z,name:s.name,rank:4,far:26000,colour:'#8ff0dd',lift:22})),
-   ...sites.filter(s=>s.small).map(s=>({x:s.x,z:s.z,name:s.name,rank:1,far:1500,colour:'#8ff0dd',lift:7})),
+   ...sites.filter(s=>s.small&&!s.gone&&!s.uncharted).map(s=>{
+    const size=bySettlement.get('s.'+s.id)?.rank||1
+    return {x:s.x,z:s.z,name:s.name,rank:size>=4?size+1:size,far:[0,1500,4200,15000,60000,85000][size],colour:size>=4?'#ffd58c':'#8ff0dd',lift:[0,7,11,16,34,48][size]}
+   }),
    ...places.filter(p=>!sites.some(s=>bare(s.name)===bare(p.name))).map(p=>({x:p.x,z:p.z,name:p.name,rank:p.weight,far:[0,4200,13000,38000][p.weight]||4200,colour:'#e9e2d0',lift:10,soft:true}))]
  }
  function report(op){
@@ -175,8 +179,8 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
     seen.push({m,d,x:(v.x+1)*W/2,y:(1-v.y)*H/2,n:m.rank*3400-d*(m.rank>3?.32:1)})
    }
    const taken=[]
-   for(const q of seen.sort((a,b)=>b.n-a.n).slice(0,90)){
-    const size=clamp((q.m.rank>3?19:13+q.m.rank*1.6)-q.d*.0002,12,20),text=q.m.name,far=q.d>950?(q.d/1000).toFixed(1)+' km':round(q.d/10)*10+' m'
+   for(const q of seen.sort((a,b)=>Math.max(4,b.m.rank)-Math.max(4,a.m.rank)||b.n-a.n).slice(0,90)){
+    const size=q.m.rank===6?23:clamp((q.m.rank>3?19:13+q.m.rank*1.6)-q.d*.0002,12,20),text=q.m.name,far=q.d>950?(q.d/1000).toFixed(1)+' km':round(q.d/10)*10+' m'
     ctx.font=(q.m.soft?'italic 400 ':'600 ')+size+'px '+(q.m.soft?'Georgia,serif':'"Barlow Condensed",sans-serif');const w=ctx.measureText(text).width/2+8
     if(taken.length>34||taken.some(t=>abs(t.x-q.x)<t.w+w&&abs(t.y-q.y)<27))continue
     taken.push({x:q.x,y:q.y,w});ctx.globalAlpha=clamp(1.15-q.d/(q.m.far*1.25),.42,1);ctx.fillStyle=q.m.colour;ctx.fillText(text,q.x,q.y)

@@ -105,6 +105,8 @@ export function stations(w,s,h,dt){
  if(!s.stations)return
  for(const id of Object.values(s.stations)){
   const p=w.active.get(id)
+  // On reconnect the berth is reserved while the join save finishes.
+  if(!p&&w.helms.has(id))continue
   if(!p||p.ship!==s||!aboard(p)||helmsman(w,s)===id||w.helms.get(id)?.paused)release(s,id)
  }
  if(s.stations?.bail){

@@ -387,7 +387,7 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
   if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
  }
  if(s.fork&&site.rows[1].made?.visible)atMarket(s,night,time,place,site.dining,chart)
- if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
+ if(s.house&&site.rows[1].made?.visible&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
   if(night&&k!=='hotel'&&k!=='theatre')continue

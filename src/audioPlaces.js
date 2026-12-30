@@ -13,6 +13,7 @@ const extra={
  ferrymen:{sounds:[{key:'hollow',x:0,z:0,y:6,r:60,v:.5}]},
  camp:{sounds:[{key:'fire',x:0,z:0,y:1,r:12,v:.3}]},
  music:{sounds:[{key:'crowd',x:0,z:14,y:1.5,r:120,v:.85,when:'night'}]},
+ 'noelville-fairground':{sounds:[{key:'crowd',x:0,z:4,y:1.5,r:85,v:1}]},
  fleche:{sounds:[{key:'crowd',x:0,z:8,y:1.5,r:70,v:.3,when:'day'}],song:{tracks:['fair'],when:'day',r:85,v:.55}},
  haven:{sounds:[{key:'whitecity',x:0,z:-10,y:4,r:95,v:.7}],song:{tracks:['whitecity'],r:58,v:.95}},
  lavase:{sounds:[{key:'hollow',x:0,z:0,y:4,r:60,v:.55}],song:{tracks:['relieved'],when:'night',gate:'relieved',r:70,v:.95}},
@@ -52,7 +53,7 @@ export function hearPlaces(p,g,{put,night,storm,open,land}){
   }
   if(s.band){
    const list=night>.4?s.band.night:s.band.day,at=toWorld(s,s.band.x,s.band.z),v=1-hypot(at.x-p.x,at.z-p.z)/s.band.r
-   if(list&&v>best){best=v;music={tracks:list,at:{...at,y:s.y+s.band.y,r:s.band.r},v:s.band.v*(1-.5*storm),quiet:v>.12,soon:true}}
+   if(list&&v>best){best=v;music={tracks:list,at:{...at,y:s.y+s.band.y,r:s.band.r},v:s.band.v*(1-(s.band.canvas?.15:.5)*storm),near:v,quiet:v>.12,soon:true}}
   }
   if(song&&opened(s,song.gate)&&now(song.when)){
    const q=toLocal(s,p.x,p.z),v=1-hypot(q.x-(song.x||0),q.z-(song.z||0))/song.r

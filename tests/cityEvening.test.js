@@ -39,9 +39,9 @@ test('two walkers find the same people on the night shift, including the far ban
 test('theatre, band, police and night trade take different shifts',()=>{
  const jobs=(q,t)=>new Set([...nearby(river,q,t).values()].map(p=>p.job))
  const [market,council]=river.squares
- for(const job of ['theatre','fiddler','dance','argument'])assert.ok(jobs(council,1630).has(job),job)
+ for(const job of ['theatre','fiddler','dance','drunk'])assert.ok(jobs(council,1630).has(job),job)
  assert.ok(jobs(market,1630).has('vendor'))
  assert.ok(jobs(market,2080).has('baker'))
  assert.ok(!jobs(council,2080).has('fiddler'))
- assert.ok(jobs(council,2080).has('patrol'))
+ assert.ok(jobs(council,2080).has('police'))
 })

@@ -29,7 +29,7 @@ import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../sh
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
-import {battleEffects,sinkingHulls} from './navyEffects.js'
+import {lakeBattle,sinkingHulls} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
 import {surveyCourse} from './chartCourse.js'
 import {approach,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.js'
@@ -77,7 +77,7 @@ function signal(mark,s,time){
 export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const ui=document.createElement('div')
  ui.id='navy';ui.hidden=true;document.body.append(ui)
- const marks=new Map(),marines=makeMarines(g,scene),fx=battleEffects(scene,g,marks)
+ const fx=lakeBattle(scene,g),marks=fx.marks,marines=makeMarines(g,scene)
  fx.group.visible=false
  const map=mapTools(chart)
  const prepareChart=s=>map.prepare(s,g.p.race,g.options?.quality==='low')
@@ -162,6 +162,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function reset(){
   const s=ship();own=null
+  // A new connection can start on the same deck with the same step
+  // number. Take the view and the first step from where we rejoined.
+  deck.sync(false);bridge=null
   active=s.active;owner=s.id;version=s.rev;opened=clock;snap=true;mouse=centre();selected=null
   anchorDown=s.anchor;checkAt=-10
   travel=0;manual=0;locked=0;volley=null;focus=null;interact=null;helmOffer=null;staged=null;pins=false
@@ -1323,7 +1326,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   const was=deck.pos,face=deck.sync(s.active&&!mine()&&!s.board&&!losing)
-  if(!!was!==!!deck.pos&&local&&!s.board&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if(!!was!==!!deck.pos&&local&&!snap&&!s.board&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
    bridge={t:clock,at:cam.position.clone(),rot:cam.quaternion.clone(),fov:cam.fov}
   if(face!=null){
    if(aim)lower()
@@ -1352,7 +1355,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const ships=[local]
   const winter=privateIce(g)
   if(!yard&&!winter){
-   const others=[...g.players.filter(p=>p.ship?.id===p.id&&p.id!==s.id&&!p.travel&&p.ship.active).map(p=>p.ship),...enemies()]
+   // The crew still sail her while the owner's line is down.
+   const others=[]
+   for(const p of g.players)if(p.ship?.active&&p.ship.id!==s.id&&!p.travel&&!others.some(o=>o.id===p.ship.id))others.push(p.ship)
+   others.push(...enemies())
    let built=false
    for(const o of others)if(range(s,o)<1650){
     if((o.haven||o.hunt)&&!marks.has(o.id)){if(built)continue;built=true}
@@ -1400,7 +1406,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   fx.group.visible=!yard
   if(yard||page!=='helm')guns.draw(cam,local,null,[],0,clock)
   const crewed=yard||winter?[]:prizes(ships,local,dt)
-  const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
+  const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,g.clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
   if(effects.shake>.001){
    const a=effects.shake*(aim?.16:travel===1?.56:1)
    cam.position.y+=Math.sin(clock*95)*a

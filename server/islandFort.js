@@ -44,11 +44,11 @@ export function batteries(world,players){
  state.guns??=[76,76]
  const {time,fleet}=world.w
  if(!state.guns.some(hp=>hp>0))return
- const targets=players.filter(s=>range(s,fort)<305&&inland(s.x,s.z)<-19&&canHunt(world,s)&&!s.board&&!world.active.get(s.id).travel)
+ const targets=players.filter(s=>range(s,fort)<305&&inland(s.x,s.z)<-19&&canHunt(world,s)&&!s.board&&!world.active.get(s.id)?.travel)
  if(!targets.length){delete state.reload;return}
  if(!state.reload){
   state.reload=[time+4,time+7]
-  for(const s of targets)world.msg('Fort Mortice has sighted us. Shore guns above the beach.','bell',s.id)
+  for(const p of world.active.values())if(!p.travel&&targets.includes(p.ship))world.msg('Fort Mortice has sighted us. Shore guns above the beach.','bell',p.id)
  }
  for(const [i,q]of emplacements.entries()){
   if(state.guns[i]<=0||state.reload[i]>time)continue

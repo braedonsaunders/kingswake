@@ -19,7 +19,7 @@ test('a question about sailcloth points to sellers, nearest first, and the sailm
  const shop=sailmaker()
  assert.match(shop.text,/4 crowns/)
  assert.equal(matches(g,ports,shop,'sailcloth')[0].key,'sail')
- assert.equal(matches(g,ports,west,'deux rives')[0].key,'sail')
+ assert.deepEqual(matches(g,ports,west,'deux rives').slice(0,2).map(o=>o.key),['s.deux','sail'])
 })
 
 test('a French River fall leads to the upper bank, out of the current and above the first ledge',()=>{
@@ -55,4 +55,23 @@ test('a friend’s mark follows their player id from land to the helm',()=>{
  assert.equal(other.x,45)
  g.players.pop()
  assert.equal(crew(g).length,0)
+})
+
+test('cities precede their shops and smaller settlements on the chart and compass',async()=>{
+ const {settlementRank,settlements,bySettlement,settlementBearings}=await import('../src/chartSettlements.js')
+ assert.equal(bySettlement.get('h.crown').rank,5)
+ assert.equal(bySettlement.get('h.west').rank,4)
+ assert.equal(settlementRank(13,10),3)
+ assert.equal(settlementRank(4,3),2)
+ assert.equal(settlementRank(1,1),1)
+ assert.equal(settlements.length,bySettlement.size)
+ if(!cityPreview)return
+ const rows=matches(lake(),ports,west,'city')
+ for(const key of ['s.deux','h.crown','s.bellows']){
+  assert(rows.slice(0,3).some(o=>o.key===key))
+  assert.equal(bySettlement.get(key).rank,5)
+ }
+ const q=bySettlement.get('s.deux').q,seen=[]
+ settlementBearings({x:q.x,z:q.z+500},0,(a,rank)=>seen.push([a,rank]))
+ assert.deepEqual(seen[0],[0,5])
 })
