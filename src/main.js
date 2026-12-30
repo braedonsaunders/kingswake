@@ -1060,11 +1060,14 @@ function trigger(k){
  else if(k.startsWith('priority-')||k.startsWith('cancel-'))ocean.move(k.split('-')[0],{id:+k.split('-')[1]})
 }
 $('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume();save();$('sound').innerHTML=icon(settings.mute?'mute':'sound');document.body.classList.toggle('muted',settings.mute)}
-// A browser lets a page make no noise until somebody has touched it. Any touch
-// will do, and those who come here often are trusted from the start.
+// Typing a name is not a request for sound. Keep the browser gesture
+// for the actual account, Continue and sound buttons.
 {
  const heard=()=>{if(sound.ctx?.state!=='running')return false;document.body.classList.remove('silent');for(const k of ['pointerdown','keydown'])removeEventListener(k,wake,true);return true}
- const wake=()=>{sound.unlock();setTimeout(heard,120)}
+ const wake=e=>{
+  if(atTitle()&&!e?.target?.closest?.('#start-btn,[data-do="continue"],#sound'))return
+  sound.unlock();setTimeout(heard,120)
+ }
  document.body.classList.add('silent')
  for(const k of ['pointerdown','keydown'])addEventListener(k,wake,true)
  if(navigator.userActivation?.hasBeenActive!==false)wake()
