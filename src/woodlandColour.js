@@ -1,5 +1,5 @@
 import {Vector3,Color} from 'three/webgpu'
-import {uniformArray,uniform,int,vec3,mix} from 'three/tsl'
+import {uniformArray,uniform,int,vec3,mix,smoothstep} from 'three/tsl'
 import {field} from '../shared/grove.js'
 
 // Multipliers for the photographed sprays, in treeNames order. The blue in
@@ -21,6 +21,18 @@ export function treeDye(form,angle){
  return dyes.element(int(form.clamp(0,15))).mul(vec3(.21,.12,-.1).mul(angle.mul(4).sin()).add(1))
 }
 export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
+
+// The last true boughs and the portraits of them share the same seasons.
+export function distantDye(kind,hard,frost){
+ const autumn=mix(vec3(1),kind.equal(1).select(vec3(4.3,1.15,.31),vec3(4.7,.47,.38)),frost.x)
+ return hard.select(autumn.mul(vec3(.24,.4,0).mul(frost.w).add(1)),vec3(.5,.17,.72).mul(frost.z).add(1))
+}
+export function distantLeaf(rgb,frost){
+ const c=rgb.add(vec3(-.88,.63,0).mul(rgb.r.sub(rgb.g.mul(.69)).max(0)))
+ const light=c.dot(vec3(.38,.51,.11))
+ return mix(mix(c,vec3(.84,1.48,.36).mul(light),frost.w.mul(2.7).min(1)),
+  vec3(.64,1.08,.88).mul(light).add(smoothstep(.095,.32,light).mul(.24)),frost.z)
+}
 
 // The portraits are lit directly. Use the same lamps as nearby foliage.
 function lamp(type,part){
