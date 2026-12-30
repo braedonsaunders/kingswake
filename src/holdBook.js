@@ -243,7 +243,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
     if(pin&&(!g.p.waypoint||g.p.waypoint.name==='Thornweir freight book'||['boat','school','hives','quay','fire'].some(k=>distance(g.p.waypoint,r[k])<1)))send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
     else if(!pin&&g.p.waypoint&&distance(g.p.waypoint,h)<1)send('waypoint',{op:'clear'})
    }
-   say(m.title,m.text,{kind:safe(h.name),note:travelNote(r,chart(),g.w),time:11,now:m.by===g.p.id})
+   say(m.title,m.text,{kind:safe(h.name),note:travelNote(r,chart(),g.w,g.p),time:11,now:m.by===g.p.id})
    g.sound?.play('page',.7)
   }
   if(!close&&!['grade','left','wed','matter'].includes(m.op))return
