@@ -78,7 +78,7 @@ function greet(w,p,key){
  if(law.flights?.[key])return
  const prev=law.stops?.[key]
  if(prev?.until>now&&(prev.by!==p.id||prev.until>now+2))return
- const t=(d?streetPeople(d,w.w,[],true):neighbours(w,p.travel)).find(t=>t.key===key)
+ const t=peopleNear(w,p.travel,4.2).find(t=>t.key===key)
  if(!t||!(d?t.walk||t.index<d.npc.length+d.paths.length:t.walk&&!key.startsWith('worker.'))||distance(t,p.travel)>4.2||abs(t.y-p.travel.y)>1.6)return
  const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+(d?.yaw||0)
  if(prev?.until>now){prev.until=now+5;return}
@@ -760,7 +760,7 @@ export function leaveJustice(w,p){
 function putInTheWay(w,added,d,list){
  const {contacts}=w.watch
  for(const t of list){
-  if(child(t)||t.key&&added.has(t.key))continue
+  if(t.roadParty||child(t)||t.key&&added.has(t.key))continue
   if(t.key)added.add(t.key)
   const id=t.id??-200000000-contacts.size
   contacts.set(id,{d,t,list})
@@ -822,9 +822,9 @@ export function prepareJustice(w){
  const added=new Set(),register=(d,list)=>putInTheWay(w,added,d,list)
  for(const p of w.active.values())if(p.travel&&!p.soar&&(isGun(p.tool)||p.aim||fighting(p))){
   const list=neighbours(w,p.travel,true)
+  if(w.traffic?.size)list.push(...roadTargets(w,p.travel))
   noticeWeapon(w,p,list,null,(a,b)=>visible(w.marches,a,b))
   record(list)
-  if(w.traffic?.size)record(roadTargets(w,p.travel))
   if(fighting(p))register(null,list)
  }
  for(const [id,post] of posts){
@@ -928,7 +928,7 @@ export function strikeBody(w,p){
  const q=p.travel,now=w.w.time
  if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
  const d=jurisdiction(w,q)||[...w.watch.posts.values()].find(post=>post.guards.some(g=>g.hp&&distance(g,q)<4))?.d
- const list=[...(d?station(w,d).guards.filter(g=>g.hp>0):[]),...peopleNear(w,q,28).filter(t=>!child(t))]
+ const list=[...(d?station(w,d).guards.filter(g=>g.hp>0):[]),...peopleNear(w,q,28).filter(t=>!child(t)&&!t.roadParty)]
  let best,score=0
  for(const t of list){
   const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)

@@ -3,20 +3,13 @@
 // people in the beds, under a blanket that goes up and down; and whoever is
 // sitting in the tavern.
 import * as T from 'three'
-import {fittings,homes} from '../shared/homes.js'
-import {mattress} from '../shared/rooms.js'
+import {homes} from '../shared/homes.js'
+import {bedAt,drinkAt,out} from '../shared/indoorPeople.js'
 import {angle,swing} from '../shared/swing.js'
 import {seeded} from '../shared/rules.js'
 import {Mason,holdPalette} from './holdWorks.js'
 import {iron} from './portsMason.js'
 const {sin,cos,exp,hypot,PI,min,max,floor,abs}=Math
-const spin=r=>[[1,0],[0,1],[-1,0],[0,-1]][r&3]
-const out=(b,x,z)=>{const [c,s]=spin(b.r);return [b.x+c*x+s*z,b.z-s*x+c*z]}
-// Pillow ends, in the frame of the house: x, z of the pillow, height of the
-// mattress. The upper two are there once a cabin has been done up.
-const f=fittings.cabin,k=fittings.cottage.bed
-const pillows={cabin:[[f.bed[0]-f.bed[2]/2,f.bed[1],.6],[f.bunk[0]-f.bunk[2]/2,f.bunk[1],.6],[f.bed[0]-f.bed[2]/2,f.bed[1],1.6],[f.bunk[0]-f.bunk[2]/2,f.bunk[1],1.6]],cottage:[[k[0]-k[2]/2,k[1],.6]]}
-const inn=fittings.tavern,stools=['left','right'].flatMap(n=>[-1,1].map(s=>[inn[n][0]+s*.42,inn[n][1]+s*.62,s>0?0:PI]))
 const wool=[[0x8f3b2e,0xd9c08a,0x3b2a22],[0x35556b,0xd8cdb0,0x8c4a34],[0x55683f,0xe0cf9c,0x2f3a2c],[0x7d5a35,0xe6d8b4,0x3d5560],[0x6a3f55,0xdcc79a,0x2c3540]]
 
 export function makeIndoors(){
@@ -44,11 +37,11 @@ export function makeIndoors(){
  }
  // True when they have been put somewhere they can be seen.
  function bed(scene,w,q,b,folk,time,eye){
-  const beds=pillows[b.kind],mates=folk.filter(o=>o.h===b.id).sort((a,b)=>a.id-b.id),i=mates.indexOf(q),custom=i>=0&&b.bays&&mattress(b,i,q,mates),spot=custom?.spot||beds?.[i]
-  if(custom)b=custom
-  if(!spot||!custom&&i>1&&!(b.level>=i-1)||hypot(b.x-eye.x,b.z-eye.z)>30)return false
+  const at=bedAt(q,b,folk)
+  if(!at||hypot(at.b.x-eye.x,at.b.z-eye.z)>30)return false
+  b=at.b
+  const {spot,custom,a,x,z,fx,fz,y,i,mates}=at
   w.tall??=w.who.size;w.who.size=w.tall*.94
-  const long=custom?1.55:1.7,a=(b.r&3)*PI/2,[x,z]=out(b,spot[0]+.2,spot[1]),[fx,fz]=out(b,spot[0]+.2+long,spot[1]),y=b.y+spot[2]
   // Heads to the pillow: feet are where a body is drawn from.
   if(custom){w.who.size=min(.89,w.tall*.92);w.who.ox=w.who.oz=0}
   w.who.flat=true;w.who.put(fx,y+.12,fz,Math.atan2(x-fx,z-fz),'idle',time,null);w.seen=true;w.x=fx;w.y=y;w.z=fz
@@ -68,8 +61,10 @@ export function makeIndoors(){
  }
  function drink(w,q,b,folk,time,eye){
   if(hypot(b.x-eye.x,b.z-eye.z)>34)return false
-  const all=folk.filter(o=>o.a==='sleep'&&o.in===b.id).sort((a,b)=>a.id-b.id),i=all.indexOf(q),s=stools[i];if(!s)return false
-  const [x,z]=out(b,s[0],s[1]);w.who.put(x,b.y,z,s[2]+(b.r&3)*PI/2,'sit',time,null);w.seen=true;w.x=x;w.y=b.y;w.z=z;return true
+  const at=drinkAt(q,b,folk)
+  if(!at)return false
+  const {x,z,a}=at
+  w.who.put(x,b.y,z,a,'sit',time,null);w.seen=true;w.x=x;w.y=b.y;w.z=z;return true
  }
  return {bed,drink,start(){busy.clear()},sweep(){for(const [id,c] of covers)if(!busy.has(id)){c.removeFromParent();c.traverse(o=>o.geometry?.dispose());covers.delete(id)} }}
 }

@@ -1,3 +1,4 @@
+import {reactFigure} from './population.js'
 import {passing,makeRoom} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
 import * as T from 'three'
@@ -24,7 +25,7 @@ import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
 
-import {profileOf,women,folk,townKey} from '../shared/citizens.js'
+import {profileOf,women,folk,townKey,reactionAt} from '../shared/citizens.js'
 export {folk}
 const trades={
  west:'ladle',oak:'hammer',veil:'basket',thorn:'drum',cairn:'sheets',
@@ -270,7 +271,7 @@ export function actor(site,i,palette,successor=0){
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
  // Before the tailor finishes the geometry is a single empty triangle.
  const prepared=()=>group.visible&&body.visible&&body.geometry.attributes.position.count>3
- return {group,key,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,key,profile,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held=answer={end:(at??seenAt)+secs,x:group.position.x,z:group.position.z,secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
@@ -395,7 +396,8 @@ export function actor(site,i,palette,successor=0){
    const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)
    g.people?.alarm(d.port.id,f,now,d.port.landX+c*pos.x-s*pos.z,pos.y,d.port.landZ+s*pos.x+c*pos.z,lady)
   }
-  const threat=danger(d,group.position,g)
+  const notice=g?.w&&reactionAt(g.w,key)
+  const threat=notice?{strength:1,heading:notice.a+d.yaw}:danger(d,group.position,g)
   const target=escape?walk?.16:.84:heldUp?1:threat?.strength||0
   bearing=escape?.a??threat?.heading??group.rotation.y
   if(target>.61&&fear<.56&&t-startled>1.5)startled=t
@@ -415,6 +417,7 @@ export function actor(site,i,palette,successor=0){
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
   last=t;lastNow=now
   if(hurt===2)return true
+  if(notice&&!escape&&!hurt){group.rotation.y=notice.a+d.yaw;reactFigure({bones},notice);return true}
   if(escape&&!hurt){
    if(!walk&&escape.clip!=='gaze')habit.do(escape.clip,1,t+i,{since:escape.run})
    return true

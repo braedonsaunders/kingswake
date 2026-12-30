@@ -21,6 +21,15 @@ export function population(throng){
   if(!q.held||q.held<frame)q.stop={x:q.x,y:q.y,z:q.z}
   q.held=frame+1;q.face=point
  }
+ // Keep special rigs (reins, instruments, scripted work) in the same index.
+ function track(key,person,group,x,y,z,a,clip){
+  let q=live.get(key)
+  if(!q||q.group!==group){
+   q={key,person,group,cast:{id:key.split('.')[0]}}
+   live.set(key,q)
+  }
+  q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.frame=frame+1
+ }
  function update(g,eye){
   if(!g.w||!g.shore)return
   games.set(throng,g);game=g;frame++
@@ -56,9 +65,11 @@ export function population(throng){
     q.hand.put(q.x,q.y,q.z,q.a,q.clip,strideOf(q.hand,q.clip,q.run),q.prop)
    }
   }
-  for(const [k,q] of live)if(!q.station&&q.frame!==frame){q.release?.();q.hand.shown=false;q.hand.leave();live.delete(k)}
+  for(const [k,q] of live)if(q.group){
+   if(q.frame<frame||!q.group.visible||!q.group.parent)live.delete(k)
+  }else if(!q.station&&q.frame!==frame){q.release?.();q.hand.shown=false;q.hand.leave();live.delete(k)}
  }
- return {live,hold,update,get frame(){return frame}}
+ return {live,hold,track,update,get frame(){return frame}}
 }
 
 // A ship or a house can own the attachment points for a hand. Its author
@@ -80,7 +91,7 @@ export function stationHand(throng,person,key){
   const old=q.live.get(k)
   if(old&&!old.station){old.release?.();old.hand.leave()}
   q.live.set(k,q)
-  const f=reactionAt(game.w,k)
+  const f=game.w.province.justice?.flights?.[k]?null:reactionAt(game.w,k)
   if(f){
    a=f.a;clip=f.clip;run=f.run;prop=null
   }else if(q.face&&q.held>=game.population.frame){
@@ -88,7 +99,7 @@ export function stationHand(throng,person,key){
    a=Math.atan2(x-q.face.x,z-q.face.z);clip='chat';run=game.w.time;prop=null
   }
   Object.assign(q,{x,y,z,a,clip,run,prop})
-  wearTownKit(hand,game.w.province?.outfits?.[k]||person)
+  if(!hand.resident&&!person.ship)wearTownKit(hand,game.w.province?.outfits?.[k]||person)
   put(x,y,z,a,clip,run,prop)
  }
  return hand
