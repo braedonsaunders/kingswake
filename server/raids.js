@@ -245,7 +245,7 @@ function turnedBack(world,c,why){
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
 const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,militia:call.militia.map(q=>q.id),fire:call.fire,aid:call.aid,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
- escort:call.men[0]?.e.escort,rally:call.rally,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
+ withdrawing:call.st==='go'&&!!call.began&&call.men.some(ashore),escort:call.men[0]?.e.escort,rally:call.rally,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
 
 // ---- What the town does about it -------------------------------------------
 const armed=q=>q.kit?.hand||q.kit?.second

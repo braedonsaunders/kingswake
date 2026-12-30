@@ -41,7 +41,7 @@ function muster(g,eye,list){
  const close=p=>hypot(p.x-eye.x,p.z-eye.z)<=45
  for(const h of g.w.province?.holds||[]){
   const call=g.hearths?.[h.id]?.call
-  if(call?.k!=='raid'||call.st!=='war'||!manages(h,g.p)||hypot(eye.x-h.x,eye.z-h.z)>150)continue
+  if(call?.k!=='raid'||call.st!=='war'&&!call.withdrawing||!manages(h,g.p)||hypot(eye.x-h.x,eye.z-h.z)>150)continue
   fighting=true
   const live=g.holds?.live.get(h.id);if(!live)continue
   for(const [id,f] of live.folk){
@@ -77,14 +77,14 @@ function attackers(g,camera,v){
  const bounds=[]
  for(const e of g.w.province.enemies||[]){
   if(!e.group?.startsWith?.('raid:')||e.hp<=0)continue
-  const d=hypot(e.x-camera.position.x,e.z-camera.position.z)
+  const at=g.actorOf?.(e.id)?.group.position||e,d=hypot(at.x-camera.position.x,at.z-camera.position.z)
   if(d>45)continue
-  v.set(e.x,e.y,e.z).project(camera)
+  v.copy(at).project(camera)
   if(v.z>=1)continue
   const bottom=(1-v.y)*innerHeight*.5
-  v.set(e.x,e.y+(e.boss?2.45:2),e.z).project(camera)
+  v.set(at.x,at.y+(e.boss?2.45:2),at.z).project(camera)
   const x=(1+v.x)*innerWidth*.5,top=(1-v.y)*innerHeight*.5
-  bounds.push({x,top:top-18,bottom,d,r:(bottom-top)*.18})
+  bounds.push({x,top,bottom,d,r:(bottom-top)*.11})
  }
  return bounds
 }
@@ -125,16 +125,19 @@ export function crewTags(g){
     if(seen){
      if(o.feet){
       const x=(1+v.x)*innerWidth*.5,head=(1-v.y)*innerHeight*.5
+      if(foes.some(e=>e.d<d&&Math.abs(e.x-x)<e.r&&head+21>e.top&&head<e.bottom)){
+       keep.delete(o.id);continue
+      }
       let y=head
+      // Let the edge of a name clear a nearer hat without losing
+      // the little shield above the person standing beside it.
+      for(const e of foes)if(e.d<d&&Math.abs(e.x-x)<e.r+68&&y>e.top-20&&y-34<e.bottom)y=e.top-20
       // Keep names apart in a tight knot. The little tick stays over its owner.
       for(let i=0;i<placed.length;i++){
        const p=placed[i]
        if(Math.abs(x-p.x)<132&&Math.abs(y-p.y)<35){y=p.y-36;i=-1}
       }
       y=max(40,y)
-      if(foes.some(e=>e.d<d&&Math.abs(e.x-x)<e.r+68&&head+14>e.top&&y-34<e.bottom)){
-       keep.delete(o.id);continue
-      }
       placed.push({x,y})
       t.el.style.setProperty('--lift',Math.round(head-y)+'px')
       t.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`
