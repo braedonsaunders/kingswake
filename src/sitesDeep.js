@@ -1,3 +1,4 @@
+import {ironHeart} from './webgpu/placesEffects.js'
 import {gatePosition} from '../shared/swing.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
@@ -76,18 +77,7 @@ export function* mine(kit){
  {const m=b.at(-5.6,3,-3,.4);m.put('trestle',0,0,0,PI/2,1);m.put('lantern',.1,.76,.5,1,1);m.put('scrolls',0,.77,-.3,.4,1);m.put('pick',.3,.0,1.6,.4,1,null,-1.1)}
  yield
  // --- what they shut in
- const veins=new T.ShaderMaterial({name:'Iron heart',uniforms:{t:{value:0},power:{value:1}},
-  vertexShader:'varying vec3 p,n,e;void main(){p=position;n=normalize(normalMatrix*normal);vec4 v=modelViewMatrix*vec4(position,1.);e=-v.xyz;gl_Position=projectionMatrix*v;}',
-  fragmentShader:`uniform float t,power;varying vec3 p,n,e;
-   float h(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
-   float N(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-   void main(){vec3 q=p*1.5;float a=abs(N(q)+.5*N(q*2.1+3.)-.74),b=abs(N(q*2.4+9.)-.5);float beat=pow(.5+.5*sin(t*2.1),6.)+.6*pow(.5+.5*sin(t*2.1-.7),8.);
-    float line=smoothstep(.07,.0,a)+.5*smoothstep(.04,.0,b),glow=smoothstep(.34,.0,a);vec3 N2=normalize(n),V=normalize(e);float rim=pow(1.-max(0.,dot(N2,V)),3.);
-    vec3 c=vec3(.005,.004,.004)*(1.+2.*max(0.,dot(N2,normalize(vec3(.3,.8,.5)))))+vec3(1.,.36,.06)*(line*(1.1+2.6*beat)+glow*(.09+.3*beat))+vec3(1.,.75,.4)*line*line*beat*1.4+vec3(1.,.42,.12)*rim*(.25+.5*beat);
-    gl_FragColor=vec4(c*power,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   }`})
+ const veins=ironHeart()
  const g=new T.IcosahedronGeometry(1.25,4),P=g.attributes.position;for(let i=0;i<P.count;i++){const v=new T.Vector3().fromBufferAttribute(P,i),k=1+.16*sin(v.x*3.1+1)*sin(v.y*2.7)+.1*sin(v.z*5.3+v.x*4)+.04*sin(v.y*11);v.multiplyScalar(k);v.y*=1.25;P.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals()
  const core=new T.Mesh(g,veins);core.position.set(H.x,6.3,H.z);root.add(core);const halo=glowball(0xff8a3a,9);halo.position.copy(core.position);root.add(halo)
  const orbit=Array.from({length:22},(_,i)=>{const o=part(m=>boulder(m,0,0,0,.14+.3*hash(i,1),.2+.1*hash(i,2),.2,{seed:i,fine:1,moss:0,tint:0x3a3432,unit:1}));o.userData.moves=true;return {o,r:1.9+1.7*hash(i,3),y:5.2+2.6*hash(i,4),v:(.18+.3*hash(i,5)),p:i*1.7}})

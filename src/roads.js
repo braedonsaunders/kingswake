@@ -1,3 +1,4 @@
+import {texture,uniform,vec2,smoothstep} from 'three/tsl'
 // Drawn into the terrain itself, so a cut, rock shelf or LOD change never
 // exposes the underside of a floating road. The lower half of the picture is
 // the ground about one's feet, two texels to the metre: how much of it is road,
@@ -50,9 +51,14 @@ export function roadMap(){
  return {update,uniforms:{roadbed:{value:map},roadCentre:{value:centre}}}
 }
 // For the ground's own shader. cart is what the picture says about this spot.
-export const roadGLSL=`
-uniform sampler2D roadbed;uniform vec4 roadCentre;
-float roadNear;
-vec2 roadHere(vec2 p){vec2 q=(p-roadCentre.xy)/${NEAR}.+.5;roadNear=1.-smoothstep(.4,.48,max(abs(q.x-.5),abs(q.y-.5)));return roadNear>0.?texture2D(roadbed,vec2(q.x,clamp(q.y,.002,.998)*.5)).rg:vec2(0.,1.);}
-float roadFar(vec2 p){vec2 q=(p-roadCentre.zw)/${FAR}.+.5;return texture2D(roadbed,vec2(q.x,clamp(q.y,.002,.998)*.5+.5)).r*(1.-smoothstep(.42,.49,max(abs(q.x-.5),abs(q.y-.5))));}
-`
+
+export function roadAt(roads,p){
+ const centre=uniform(roads.roadCentre.value),map=roads.roadbed.value
+ const q=p.sub(centre.xy).div(NEAR).add(.5),r=p.sub(centre.zw).div(FAR).add(.5)
+ const edge=at=>at.x.sub(.5).abs().max(at.y.sub(.5).abs())
+ const roadNear=smoothstep(.4,.48,edge(q)).oneMinus()
+ const uv=(at,offset)=>vec2(at.x,at.y.clamp(.002,.998).mul(.5).add(offset))
+ const cartTrack=roadNear.greaterThan(0).select(texture(map,uv(q,0)).rg,vec2(0,1))
+ const roadFar=texture(map,uv(r,.5)).r.mul(smoothstep(.42,.49,edge(r)).oneMinus())
+ return {cartTrack,roadNear,roadFar}
+}
