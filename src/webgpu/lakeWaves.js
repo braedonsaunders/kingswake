@@ -1,4 +1,4 @@
-import {If,float,vec2,vec4,dot,max,min,mix,smoothstep,dFdx,dFdy,abs} from 'three/tsl'
+import {If,float,vec2,vec4,dot,max,min,mix,smoothstep,dFdx,dFdy} from 'three/tsl'
 import {bands} from './lakeModes.js'
 import {inputs} from './water.js'
 
@@ -68,31 +68,31 @@ export function swell(u){
 }
 
 export function windWaves(u){
- const {wind,seaPower,driftUV}=inputs(u,'wind seaPower driftUV')
+ const {sweep}=inputs(u,'sweep')
  const tile=address(u),n=u.spectrum.value.image.width
- function textureAt(p,r,power,gust,ice,river){
-  const slope=vec2(0).toVar(),foam=float(0).toVar(),variance=float(0).toVar()
-  // Adapted from three-waterworks oceanSlope. A grazing pixel sweeps a
-  // narrow strip of water. Move lost slope energy into the highlight.
-  const dx=dFdx(p).toVar(),dy=dFdy(p).toVar(),area=dot(dx,dx).add(dot(dy,dy)).max(1e-8).toVar()
-  const aspect=abs(dx.x.mul(dy.y).sub(dx.y.mul(dy.x))).mul(2).div(area)
-  const gale=smoothstep(.15,.51,seaPower)
-  const shutter=smoothstep(.42,.96,aspect).oneMinus().mul(gale.mul(.47).add(.22)).oneMinus().toVar()
-  const footprint=area.sqrt().toVar(),chop=gust.sub(.5).mul(.35).add(1).toVar()
-  for(const [i,{span,peak}] of bands.entries()){
-   const lod=footprint.mul(n*.83/span).max(1).log2()
-   const q=tile(p,i,2*i+1,lod).toVar()
-   const fade=smoothstep(.16*peak,.54*peak,footprint).oneMinus()
-   const a=power.element(i).mul(i<2?1:chop.mul(i===2?.56:.34))
-   const resolved=i<2?fade:fade.mul(shutter)
-   slope.subAssign(q.xy.mul(a,resolved))
-   foam.addAssign(q.z.mul([1,.64,.2,.04][i],a))
-   variance.addAssign(q.w.sub(dot(q.xy,q.xy).mul(resolved.pow2())).max(0).mul(a.pow2()))
+ function textureAt(p,elevation,power,gust,ice,river){
+  // A pixel integrates a patch on the water and travels during the
+  // exposure. Add the variances of those three intervals. A sinusoid
+  // of wavenumber k retains exp(-variance*k*k/2) of its amplitude.
+  const dx=dFdx(p),dy=dFdy(p)
+  const width2=dot(dx,dx).add(dot(dy,dy),sweep.pow2()).toVar()
+  const width=width2.max(1e-9).sqrt().toVar()
+  const ripples=gust.mul(.55).add(.57).mul(smoothstep(-.35,.14,elevation).mul(.51).add(.49)).toVar()
+  const normal=vec2(0).toVar(),lost=float(0).toVar(),foam=float(0).toVar()
+  for(const [i,band] of bands.entries()){
+   const scale=power.element(i).mul(i<2?1:ripples.mul(i===2?.8:.38))
+   const k=2*Math.PI/band.peak
+   const retain=width2.mul(-k*k/24).exp()
+   const level=width.mul(n/band.span).max(1).log2()
+   const q=tile(p,i,i*2+1,level).toVar()
+   const mean=q.xy.mul(retain).toVar()
+   normal.subAssign(mean.mul(scale))
+   lost.addAssign(max(0,q.w.sub(dot(mean,mean))).mul(scale.pow2()))
+   foam.addAssign(q.z.mul(scale,[1,.64,.2,.04][i]))
   }
-  const rows=vec2(dot(p,wind),dot(p,vec2(wind.y.negate(),wind.x))).add(driftUV.yx).toVar()
-  const live=ice.oneMinus().mul(river.oneMinus())
-  const rough=variance.mul(9).add(footprint.mul(.035).min(.16).mul(seaPower)).sqrt().mul(live).saturate()
-  return {slope:slope.mul(live),rough,rows,foam:foam.mul(live)}
+  const water=ice.oneMinus().mul(river.oneMinus())
+  const rough=lost.sqrt().mul(3.2,water).saturate()
+  return {slope:normal.mul(water),rough,foam:foam.mul(water)}
  }
  const displace=(p,r,w,river)=>w.shift.mul(river.oneMinus())
  return {textureAt,displace}

@@ -280,7 +280,7 @@ export function waveTrain(chart,quality,u,fft){
  })
  const lake=fft&&lakeMotion(chart,quality,u,fft),lee=fft&&shelter(chart,u)
  if(lake)u.river={value:waves.map(w=>w.q)}
- let cx=0,cz=0,time,exposure=1
+ let cx=0,cz=0,time,exposure=1,stamp
  function update(dt,camera,t,helm,energy,world=t,first=false){
   const {x,z}=camera.position
   const jump=time===undefined||(x-cx)**2+(z-cz)**2>40000||Math.abs(t-time)>2
@@ -292,10 +292,17 @@ export function waveTrain(chart,quality,u,fft){
   exposure=jump?fetch:lerp(exposure,fetch,1-Math.exp(-.31*dt))
   energy*=.63+.37*exposure
   const gust=u.gustDrift.value,speed=air?.speed??4
-  if(jump)gust.copy(wind).multiplyScalar(world*speed/512)
-  else gust.addScaledVector(wind,(t-time)*speed/512)
+  const elapsed=world-stamp
+  if(stamp==null||Math.abs(elapsed)>2){
+   gust.copy(wind).multiplyScalar(world*speed/512)
+   travel.copy(wind).multiplyScalar(world*speed*.031)
+  }else{
+   gust.addScaledVector(wind,elapsed*speed/512)
+   travel.addScaledVector(wind,elapsed*speed*.031)
+  }
+  stamp=world
   gust.set(gust.x%1,gust.y%1)
-  travel.set((z*wind.x-x*wind.y)%256,(x*wind.x+z*wind.y)%256)
+  travel.set(travel.x%256,travel.y%256)
   origin.set(x%1024,z%1024)
   u.energy.value=energy
   for(const w of waves){

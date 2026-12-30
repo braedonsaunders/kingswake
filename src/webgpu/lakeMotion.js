@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {origins} from './lakeGrid.js'
 import {seaField} from './waterSea.js'
 import {bands,weather,probes,significant} from './lakeModes.js'
 
@@ -8,12 +9,12 @@ const {smoothstep,lerp}=T.MathUtils
 // Only the tile addresses follow the observer. The clock, wind and
 // choice of Fourier cells are shared across the entire lake.
 export function lakeMotion(chart,quality,u,fft){
- const field=seaField(),axes=bands.map(()=>new T.Vector2()),hull=probes(fft.layers)
+ const grid=origins(quality),field=seaField(),axes=bands.map(()=>new T.Vector2()),hull=probes(fft.layers)
  Object.assign(u,{
-  seaMap:{value:field.map},seaWindow:{value:field.window},lattice:{value:new T.Vector2()},
+  seaMap:{value:field.map},seaWindow:{value:field.window},rings:{value:grid.rings},sweep:{value:0},
   spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},sets:{value:0},swash:{value:new T.Vector4()}
  })
- let clock,phase,sets
+ let clock,phase,sets,lastX,lastZ
  function update(camera,t,world,first=false){
   const {x,z}=camera.position,wind=weather(world)
   field.update(x,z,Math.floor(world*2)/2,undefined,first)
@@ -26,7 +27,12 @@ export function lakeMotion(chart,quality,u,fft){
    const span=bands[i].span
    axes[i].set((x%span)/span,(z%span)/span)
   }
-  u.lattice.value.set(x%32768,z%32768)
+  grid.place(x,z)
+  // Integrate fine relief over a short exposure when flying. A cut
+  // between views has no exposure along the intervening path.
+  const d=hypot(x-lastX,z-lastZ),dt=t-clock
+  u.sweep.value=d<15&&dt>0?min(1.4,d/(120*dt)):0
+  lastX=x;lastZ=z
   // A common clock keeps the front of a breaker in the same place
   // for a person on the beach and a person looking in from a boat.
   const omega=tau/2.85

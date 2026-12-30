@@ -5,7 +5,7 @@ const {PI,cos,sin,sqrt,exp,log,floor,round,max,min,hypot}=Math,tau=2*PI
 export const bands=[
  {span:337,long:200,short:13,peak:31,count:260,height:1.6,chop:2.16},
  {span:73,long:13,short:3,peak:8,count:196,height:.49,chop:1.67},
- {span:17,long:3,short:.61,peak:1.74,count:1280,height:.108,chop:1.43},
+ {span:17,long:3,short:.61,peak:1.74,count:1280,height:.081,chop:1.43},
  {span:3.7,long:.61,short:.095,peak:.31,count:2700,height:.018,chop:1.21}
 ]
 export const rate=k=>sqrt(9.81*k)
@@ -22,7 +22,7 @@ export function gains(height,period,out){
 
 // Wind changes the energy in a cell, never its direction or its phase.
 // Keep a sparse, stratified long spectrum so the hull can sum it directly.
-// The two shorter bands contribute at most 28 mm rms together.
+// The two shorter bands contribute at most 21 mm rms together.
 export function modes(){
  const rng=seeded(201905)
  return bands.map(({span,long,short,peak,count},band)=>{
