@@ -70,7 +70,15 @@ export function wakeMaterial(){
   const path=side.add(max(0,d.sub(L)).mul(.14,ship.oneMinus()))
   const skirt=bell(x.sub(path).div(ship.mul(.21).add(.14))).mul(smoothstep(0,.08,along),
    smoothstep(.84,ship.mul(-1.35).add(2.4),along).oneMinus(),fine.mul(.7).add(.33))
-  const froth=foamy.mul(churn.add(curl)).add(bow,skirt.mul(foamy.mul(.45).add(ship.mul(.14)))).toVar()
+  // At speed, broken water from the shoulders spills out to
+  // either side. Leave clear gaps between it and the stern wash.
+  const rush=smoothstep(.19,.94,drive).toVar()
+  const rim=hb.mul(.86).add(d.mul(.25),eddy.mul(hb,.68))
+  const spread=hb.mul(rush.mul(.28).add(.17)).add(d.mul(.025))
+  const spill=bell(x.sub(rim).div(spread)).mul(ship,rush,smoothstep(.15,.57,along),
+   smoothstep(.71,2.38,along).oneMinus(),smoothstep(.29,.75,lump),fine.mul(.88).add(.57))
+  const froth=foamy.mul(churn.mul(rush.mul(.21).add(.6)).add(curl)).add(spill,bow,
+   skirt.mul(foamy.mul(rush.mul(.23).add(.22)).add(ship.mul(.14)))).toVar()
   If(wheels.greaterThan(.5),()=>{
    const after=max(0,d.sub(L.mul(.5))).toVar(),t=after.div(v).toVar()
    const track=hb.mul(select(halfWidth.greaterThan(0),1.19,.86)).add(t.mul(.12),eddy.mul(.88))
@@ -98,7 +106,7 @@ export function wakeMaterial(){
   // A wake should only tilt a facet by a few degrees. In a turn the
   // strip folds over itself and screen derivatives can grow unbounded.
   const slope=vec2(dFdx(h.mul(end)),dFdy(h.mul(end))).div(texel).toVar()
-  slope.mulAssign(mul(.29,add(.42,mul(.82,lump))).div(add(1,length(slope).mul(2))))
+  slope.mulAssign(mul(.47,add(.42,mul(.82,lump))).div(add(1,length(slope).mul(2))))
   // Away from the hull, negative alpha carries the height of
   // the Kelvin arms. Only the bow and the stirred centre turn white.
   return vec4(min(froth.mul(end),1.4),slope,shade.sub(V.mul(end,.23)))
