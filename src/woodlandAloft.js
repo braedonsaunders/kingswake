@@ -137,8 +137,8 @@ function picture(air,light,shadow,count,cast,patches){
   else{
    // The picture already holds the shade within a branch. Let the
    // normal light the crown without burying its inner needles twice.
-   const leaf=value.div(value.add(.14)).mul(.20).add(.036)
-   paint=mix(paint,vec3(.79,1,.62).mul(leaf),.82)
+   const leaf=value.div(value.add(.14)).mul(.175).add(.054)
+   paint=mix(paint,vec3(.73,1,.55).mul(leaf),.82)
   }
   paint=paint.mul(tint)
   paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
@@ -146,10 +146,10 @@ function picture(air,light,shadow,count,cast,patches){
   let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
   if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
   const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
-  const sky=mix(count?.34:.59,1,open).mul(normal.y.mul(count?.38:.22).add(count?.62:.78))
+  const sky=mix(count?.34:.72,1,open).mul(normal.y.mul(count?.38:.22).add(count?.62:.78))
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
-  const light=fill(normal.y.mul(.5).add(.5)).mul(sky).add(sunlight.mul(direct,back.add(lit.mul(.86).add(.14).max(0))))
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.65).add(count?.14:.24).max(0))))
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
   return haze(paint.mul(light,1/Math.PI),positionWorld)
  })()
