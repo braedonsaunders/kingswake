@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {square,strokeLow,strokeHigh,HALO} from '../shared/lakeside.js'
 import {dressPoint} from './ground.js'
 
@@ -15,6 +15,8 @@ const crossings=Array.from({length:256},(_,mask)=>edges.filter(([a,b])=>((mask>>
 const SHADE=1.15,REACH=HALO+SHADE+.7
 // What is kept of each corner: place, normal, depth and shade.
 const PARTS=8
+// Shift only by whole repeats of the rock texture at this mesh scale.
+export const bankOrigin=(x,z)=>({x:768*Math.round(x/768),z:768*Math.round(z/768)})
 
 // The dug ground of one tile. It remembers what it worked out, so that a stroke
 // costs what the stroke touched and not everything that was ever dug here.
@@ -23,7 +25,7 @@ const PARTS=8
 // at the centroid of its edge crossings. A sign-changing edge owns a quad
 // between the four cells touching it. Neighbouring tiles duplicate only
 // their border vertices, evaluating positions and normals in world space.
-export function bankGround(chart,mat,x,z){
+export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
  const count=SIZE*SIZE,cells=(n+1)**2,sampleHeight=chart.source.height,country=(chart.source||chart).country
  const ground=new Float32Array(count),low=new Int16Array(count),high=new Int16Array(count),base=new Float32Array(count)
  let lowest=Infinity,highest=-Infinity
@@ -41,7 +43,19 @@ export function bankGround(chart,mat,x,z){
   if(d!==d)d=field[p]=chart.density(x+(k%SIZE-1)*unit,level+v*unit,z+(Math.floor(k/SIZE)-1)*unit,ground[k])/scale
   return d
  }
- const density=(u,y,v)=>chart.density(x+u*scale,level+y*scale,z+v*scale)/scale
+ // Only the lighting samples between lattice points. Reuse the four
+ // surveyed heights here instead of visiting the coast ten more times
+ // per vertex. Keep a five-cell margin for the shade probes on shared
+ // vertices so that even snow displacement agrees across seams.
+ function density(u,y,v){
+  const a=u/CELL+1,b=v/CELL+1,i=Math.floor(a),j=Math.floor(b)
+  let h
+  if(i>=6&&i<SIZE-6&&j>=6&&j<SIZE-6){
+   const k=i+j*SIZE,f=a-i,g=b-j
+   h=(1-g)*((1-f)*ground[k]+f*ground[k+1])+g*((1-f)*ground[k+SIZE]+f*ground[k+SIZE+1])
+  }
+  return chart.density(x+u*scale,level+y*scale,z+v*scale,h)/scale
+ }
  // Surface nets share a half-cell border with the adjacent excavated
  // section. Where they meet a coarse height grid, carry the outer row
  // all the way to the skirt instead. Tool footprints include a 2 m halo.
@@ -86,6 +100,14 @@ export function bankGround(chart,mat,x,z){
   }
   const m=ks.length,a=new Uint8Array(4*m),b=new Uint8Array(4*m)
   if(country)for(let i=0;i<m;i++)dressPoint(a,b,i,x+v[i*PARTS]*scale,z+v[i*PARTS+2]*scale,level+v[i*PARTS+1]*scale,country)
+  // All banks in view share one transform. Rounding before the tile
+  // offset, or projecting from two origins, can separate identical rim
+  // vertices by a fraction of a pixel and let the sky through.
+  for(let i=0;i<v.length;i+=PARTS){
+   v[i]=Math.round((v[i]+(x-origin.x)/scale)*4096)/4096
+   v[i+1]=Math.round((v[i+1]+level/scale)*4096)/4096
+   v[i+2]=Math.round((v[i+2]+(z-origin.z)/scale)*4096)/4096
+  }
   return {v:new Float32Array(v),ks,masks,a,b}
  }
  function assemble(){
@@ -156,9 +178,9 @@ export function bankGround(chart,mat,x,z){
   for(let i=0;i<cells;i++)if(dirty[i]){dirty[i]=0;kept[i]=cell(i%(n+1),Math.floor(i/(n+1)))}
   done=edits.length
   mesh.geometry.dispose();mesh.geometry=assemble()
-  mesh.position.set(x,level,z)
+  mesh.position.set(origin.x,0,origin.z)
   return mesh
  }
  return {mesh,update}
 }
-export const bankTile=(chart,mat,x,z,edits)=>bankGround(chart,mat,x,z).update(edits)
+export const bankTile=(chart,mat,x,z,edits,origin)=>bankGround(chart,mat,x,z,origin).update(edits)
