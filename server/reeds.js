@@ -3,7 +3,7 @@ import {loadedTrunk} from '../shared/trunks.js'
 import {roadThreat} from '../shared/marches.js'
 import {pay,give} from './goods.js'
 import {holdTool} from '../shared/kit.js'
-import {chapter,nearReeds,ends,lesson,ferry,connection,bond,hire} from '../shared/reeds.js'
+import {chapter,nearReeds,ends,lesson,ferry,connection,bond,hire,freight} from '../shared/reeds.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -44,7 +44,15 @@ export function startReeds(world,c,choice){
 }
 export function advanceReeds(world,c,p,a){
  const {d}=c,r=d.reeds,now=world.w.time
- if(!r||r.step!==a.step||p.down||p.hp<=0||!nearReeds(r,p.travel))return
+ if(!r||r.step!==a.step||p.down||p.hp<=0)return
+ if(a.freight){
+  const b=freight(r,world.atlas),q=p.travel
+  if(!b||!q||q.swim||q.deck||q.aboard||Math.hypot(b.x-q.x,b.z-q.z)>=6)return
+  r.bill=true
+  r.text='One school boat, paid through. One pair of oars. One passenger, a small dog. The dog has signed for all three.'
+  return {title:'Thornweir freight book',text:r.text}
+ }
+ if(!nearReeds(r,p.travel))return
  const {title}=chapter(r)
  if(r.step===5){
   if(a.end!==0&&a.end!==1)return

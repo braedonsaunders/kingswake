@@ -1,4 +1,4 @@
-import {destination,nearReeds,chapter,travelNote,connection,bond,hire} from '../shared/reeds.js'
+import {destination,nearReeds,chapter,travelNote,connection,bond,hire,freight} from '../shared/reeds.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
@@ -194,6 +194,10 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
     const v=g.w.province.vehicles?.[r.pony]
     if(v?.owner===g.p.id&&distance(v,q)<8)return {text:'Return Sorrel · +'+bond+' crowns',go:()=>send('hold',{hold:h.id,op:'return-pony'})}
    }
+   if(r.step===4&&!r.bill&&!q.swim&&!q.deck&&!q.aboard){
+    const b=freight(r,chart())
+    if(b&&distance(b,q)<6)return {text:'Find the school boat in the freight book',go:()=>send('hold',{hold:h.id,op:'reeds',step:4,freight:true})}
+   }
    if(!nearReeds(r,q))continue
    const {action,at}=chapter(r),step=r.step
    return {text:action,go:()=>at==='fire'?book(h.id,'town'):send('hold',{hold:h.id,op:'reeds',step})}
@@ -236,7 +240,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const r=data(h.id)?.reeds
    if(m.by===g.p.id&&r){
     const pin=destination(r)
-    if(pin&&(!g.p.waypoint||['boat','school','hives','quay','fire'].some(k=>distance(g.p.waypoint,r[k])<1)))send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
+    if(pin&&(!g.p.waypoint||g.p.waypoint.name==='Thornweir freight book'||['boat','school','hives','quay','fire'].some(k=>distance(g.p.waypoint,r[k])<1)))send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
     else if(!pin&&g.p.waypoint&&distance(g.p.waypoint,h)<1)send('waypoint',{op:'clear'})
    }
    say(m.title,m.text,{kind:safe(h.name),note:travelNote(r,chart(),g.w),time:11,now:m.by===g.p.id})

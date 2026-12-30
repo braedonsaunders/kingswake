@@ -65,6 +65,7 @@ export function connection(r,chart){
  return gate
 }
 export function travelNote(r,chart,w){
+ if(r?.step===4&&!r.bill)return 'The wrapper is stamped Thornweir. Try the freight book on the pier, or go straight home.'
  const gate=connection(r,chart)
  if(!gate)return chapter(r)?.hint
  const from=chart.ports.find(p=>p.name+' pier'===r.quay.name)?.id
@@ -72,4 +73,14 @@ export function travelNote(r,chart,w){
  const first=legs[0],boat=first&&callsAt(from,w.time,w.province.steam,30).find(c=>c.ship.round===first.line&&c.at+stay>w.time+5)
  const line=legs.map((l,i)=>(i?'Change for ':'Take ')+(i?'':(boat?.ship.name||l.line.name)+' for ')+name(l.via)+(l.to!==l.via?', stay aboard to '+name(l.to):'')+'.').join(' ')
  return (line?line+' '+legs.length*fare+' crowns. ':'')+'Hire a horse at Thornweir gate. '+hire+' crowns plus a '+bond+' crown deposit. Return her at the hives.'
+}
+
+// The freight copy is optional. Someone who has guessed the owner
+// can turn the plate over without making the detour.
+export function freight(r,chart){
+ if(r?.step!==4||r.bill)return
+ const port=chart.ports.find(p=>p.id==='thorn')
+ if(!port)return
+ const {x,z}=district(chart,port).spawn
+ return {x,z,name:'Thornweir freight book'}
 }

@@ -1,4 +1,4 @@
-import {chapter,destination,nearReeds,ends,letter,connection,travelNote} from '../shared/reeds.js'
+import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
 import {assaults} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms} from '../shared/factions.js'
 import {camps,byRoad} from '../shared/marches.js'
@@ -36,7 +36,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const r=d.reeds,page=chapter(r)
   if(!page)return ''
   const q=destination(r),here=nearReeds(r,g.walker),read=page.at==='fire'
-  const gate=connection(r,chart())
+  const gate=connection(r,chart())||freight(r,chart())
   const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))+(gate?b_('reeds/gate','Mark '+gate.name):'')
   const note=here&&read?letter:r.text
   return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':travelNote(r,chart(),g.w)}</p><div>${act}</div></div>`
@@ -202,7 +202,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   if(op==='assign'){say('assign',{id:+a,to:+b});return false}
   if(op==='more'||op==='less'){say('staff',{to:+a,n:op==='more'?1:-1});return false}
   if(op==='reeds'&&chapter(d.reeds)){
-   const q=a==='gate'?connection(d.reeds,chart()):destination(d.reeds)
+   const q=a==='gate'?connection(d.reeds,chart())||freight(d.reeds,chart()):destination(d.reeds)
    if(!q)return false
    if(a==='pin'||a==='gate')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
    else say('reeds',{step:d.reeds.step,end:+a})
