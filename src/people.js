@@ -1292,7 +1292,21 @@ export function makePerson(kind, as, aboard, carries) {
   // back like something on a spring. Directions are the world's; the figure
   // turns them to its own.
   const jolt={x:0,z:0,vx:0,vz:0,hx:0,hz:0,ache:0,until:-9};
-  function struck(x,z,power=1,stop=0){
+  let bullet,previous
+  function buckle(hit,time,weight){
+    const t=hit.age=max(.008,time-hit.at)
+    hit.load=hit.ball*weight*smoothstep(t,0,.16)*(1-smoothstep(t,.18,.38+.43*hit.ball))
+    return (hit.part==='leg'?.22:.082)*hit.load
+  }
+  function struck(x,z,power=1,stop=0,wound){
+    if(wound?.ball){
+      // Start from the pose on the last frame. A second round catches
+      // someone already off balance, without first standing them up.
+      previous=bullet
+      bullet={...wound,at:lastTime}
+      jolt.until=-9
+      return
+    }
     if(stop){jolt.until=lastTime+stop;jolt.still=hips.position.clone();}
     const a=group.rotation.y,c=cos(a),n=sin(a);
     jolt.vx+=(x*c-z*n)*power*(flip?-10:10);jolt.vz+=(x*n+z*c)*power*10;
@@ -1390,7 +1404,10 @@ export function makePerson(kind, as, aboard, carries) {
     if(unarmed){attack=0;guard=false;}
     const sleeping=actor.act==='sleep',weaponsOff=sleeping||actor.act==='surrender'||actor.act==='bound',quietAct=!actor.target&&!actor.wind&&['sleep','eat','cook','cards','clean','chop','water','quarrel','warm','surrender','bound'].includes(actor.act);
     const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
-    const gun=sleeping||quietAct?null:o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&((actor.danger==='marksman'||actor.leader&&actor.kind==='musketeer')&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61))?actor.gun:null;
+    if(previous&&time-bullet.at>.45)previous=null
+    if(bullet&&time-bullet.at>1)bullet=null
+    const flinch=bullet&&bullet.hard&&time-bullet.at<.32||previous&&previous.hard&&time-previous.at<.32
+    const gun=sleeping||quietAct?null:o.player&&isGun(tool)?tool:hostile&&isGun(actor.gun)&&((actor.danger==='marksman'||actor.leader&&actor.kind==='musketeer')&&!actor.target||actor.move==='shot'&&(actor.wind||now-actor.swung<.61||longarm&&(bullet||actor.stun>now&&actor.wound?.ball)))?actor.gun:null;
     if(gun&&longarm?.group.name!==gun){
       longarm?.group.removeFromParent();
       longarm=firearm(gun,{far:true});
@@ -1431,11 +1448,12 @@ export function makePerson(kind, as, aboard, carries) {
     const until=actor.wind-now,duration=actor.duration||.8;
     const since=now-(actor.swung??-5);
     const wound=actor.wound||actor.travel?.wound,ageHit=now-(wound?.time??-10);
-    const j=ageHit<0?0:sin(PI*smoothstep(ageHit,-.045,.34));
+    // The reply confirms a locally seen hit. Never play a second flinch.
+    const j=ageHit<0||wound?.ball&&bullet?0:sin(PI*smoothstep(ageHit,-.045,.34));
     const knee=wound?.grave?smoothstep(ageHit,.07,.48)*(1-smoothstep(ageHit,1.24,1.84)):0;
-    const pain=max(j,1-smoothstep(now-(actor.flash??-5),-.17,.13),.6*jolt.ache);
+    const pain=max(j,wound?.ball?0:1-smoothstep(now-(actor.flash??-5),-.17,.13),.6*jolt.ache);
     recover(dt);
-    const stagger=smoothstep((actor.stun||actor.stagger||0)-now,0,.36);
+    const stagger=bullet||wound?.ball&&ageHit<2.4?0:smoothstep((actor.stun||actor.stagger||0)-now,0,.36);
     const fake=actor.move==='feint'&&actor.wind?smoothstep(until,.39,.68)*(1-smoothstep(until,.7,1.08)):0;
     const shove=actor.move==='shove';
     const rip=actor.move==='return';
@@ -1456,8 +1474,8 @@ export function makePerson(kind, as, aboard, carries) {
       if(attack>=1)attack=0;
     }else if(o.player&&attack)attack=1-attack;
     draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
-    level=THREE.MathUtils.damp(level,gun&&(actor.aim||actor.wind||since<.24)?1:0,9,dt);
-    if(hasBow||bash||gun||stagger)attack=0;
+    level=THREE.MathUtils.damp(level,gun&&!flinch&&(actor.aim||actor.wind||since<.24)?1:0,flinch?18:9,dt);
+    if(hasBow||bash||gun||stagger||flinch)attack=0;
     // Nobody stands about with a point at somebody's throat for no reason.
     const roused=sleeping||quietAct?0:o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
     alert=dt>.11&&!alert?roused:THREE.MathUtils.damp(alert,roused,roused?7.5:2.1,dt);
@@ -1468,7 +1486,7 @@ export function makePerson(kind, as, aboard, carries) {
       if(shield){shield.visible=out&&!gun;stowed.hung.visible=!weaponsOff&&(!out||!!gun);}
     }
     if(!stowed&&weapon)weapon.visible=!weaponsOff&&!gun;
-    blendWalk=THREE.MathUtils.damp(blendWalk,actor.wind||stagger?0:walk,swimmer?4:12,dt);
+    blendWalk=THREE.MathUtils.damp(blendWalk,actor.wind||stagger||flinch?0:walk,swimmer?4:flinch?23:12,dt);
     blendGuard=THREE.MathUtils.damp(blendGuard,guard?1:0,16,dt);
     walk=blendWalk;
     const target=group.rotation.y;
@@ -1583,7 +1601,12 @@ export function makePerson(kind, as, aboard, carries) {
     const settle=1-Math.exp(-dt*15)
     duck+=((lowPose?1:0)-duck)*settle
     crawl+=((lowPose===2?1:0)-crawl)*settle
-    const drop = .853+run*(.11*stride*stride-.045)-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
+    // Lower the pelvis before solving the legs so the planted foot stays put.
+    const residual=previous?Math.exp(-8*(time-bullet.at)):0
+    const sink=(1-knee)*((bullet?buckle(bullet,time,1):0)+(previous?buckle(previous,time,residual):0))
+    const bad=actor.limp>now&&actor.limpSide?actor.limpSide*side:0
+    const hobble=bad?walk*max(0,bad*swing)*min(1,(actor.limp-now)*2):0
+    const drop = .853+run*(.11*stride*stride-.045)-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82-.085*hobble-sink;
     const weight=figure&&!hostile&&!o.player&&!actor.boat&&!actor.deck
       ? .037*(1-min(1,walk*3))*(1-busy)*(1-duck)*Math.tanh(2.6*sin(time*.48+phase+(Number(actorId)||0)*.31)):0
     hips.position.set(weight+.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
@@ -1603,6 +1626,7 @@ export function makePerson(kind, as, aboard, carries) {
       chest.rotation.x+=.95*jolt.z;chest.rotation.z-=.95*jolt.x;chest.rotation.y-=.8*jolt.x;
       head.rotation.x+=.9*(jolt.hz-jolt.z)+.35*jolt.hz;head.rotation.z-=.9*(jolt.hx-jolt.x)+.35*jolt.hx;head.rotation.y-=.5*jolt.hx;
     }
+    if(hobble)chest.rotation.z+=bad*.18*hobble
     for (const {s,thigh,calf,foot,arm,elbow,hand,ground,ankle,tilt} of limbs) {
       // Solve a two-link leg from the sole contact. Only the swinging foot
       // lifts. Heel and toe rolls compensate around the ankle pivot.
@@ -1610,7 +1634,7 @@ export function makePerson(kind, as, aboard, carries) {
       const pitch = lift*(.25*s*stride-.18)+ankle*(1-lift);
       const up = lift*.105 + max(0,-sin(pitch)*.2,sin(pitch)*.08);
       const contact=figure&&s*swing>0&&walk<=1&&!hostile
-      const forward = s*(contact?planted*along+spread:strideZ)
+      const forward = s*(contact?planted*along+spread:strideZ)*(bad===s?.62:1)
       const splay=s*(width-.096-(path&&contact?side*across*planted:lateral))-weight;
       const down = max(.16,drop-up-ground);
       const roll=Math.atan2(splay,down);
@@ -1880,13 +1904,41 @@ export function makePerson(kind, as, aboard, carries) {
       reachHand(limbs[0],hips,chest,palm,direction,1);
       if(block>.01){direction.normalize();palm.addScaledVector(direction,.44);reachHand(limbs[1],hips,chest,palm,direction,block);}
     }
+    for(let hit=bullet;hit;hit=hit===bullet?previous:null){
+      const {age:t,part,ball,load}=hit
+      const arm=part==='arm',leg=part==='leg',high=part==='head'
+      const hurt=hit.side*side,limb=limbs[hurt<0?0:1]
+      // The first snap goes through the joint that was struck. Weight
+      // shifts to the other foot a beat later, then the knees give.
+      const peak=high?.044:arm?.053:leg?.088:.069,u=t/peak
+      const snap=ball*u*Math.exp(1-u)*(hit===bullet?1:residual)
+      const x=(hit.x*cos(heading)-hit.z*sin(heading))*side
+      const z=hit.x*sin(heading)+hit.z*cos(heading)
+      const bend=snap*(arm?.21:leg?.12:.42)+load*.17
+      hips.position.x+=x*.115*load-hurt*(leg?.087:.023)*load
+      hips.position.z+=z*.125*load
+      chest.rotation.x+=z*bend-(leg?.36:.21)*load
+      chest.rotation.z-=x*bend+hurt*(leg?.24:.09)*load
+      chest.rotation.y-=hurt*z*(arm?.68:.19)*snap
+      head.rotation.x+=z*(high?.52:.11)*snap-.12*load
+      head.rotation.y+=hurt*(high?.46:.13)*snap
+      head.rotation.z-=x*(high?.49:.09)*snap
+      if(arm){
+        limb.arm.rotation.z+=hurt*.7*snap
+        limb.elbow.rotation.x+=.56*snap+.4*load
+      }else if(leg){
+        limb.thigh.rotation.x+=.43*snap+.25*load
+        limb.calf.rotation.x-=.82*snap+.49*load
+        limb.foot.rotation.x+=.34*snap
+      }
+    }
     if(wound&&(j||knee)){
       const {part,x,z,side}=wound,a=group.rotation.y;
       const roll=(x*cos(a)-z*sin(a))*j,push=(x*sin(a)+z*cos(a))*j;
       chest.rotation.x+=.34*push-.79*knee;chest.rotation.z-=.34*roll+.12*knee*side;
       head.rotation.x+=(part==='head'?.71:.14)*push-.36*knee;
       head.rotation.y+=side*j*(part==='head'?.52:.13);
-      const hurt=limbs[side<0?0:1];
+      const hurt=limbs[(wound.ball&&flip?-side:side)<0?0:1];
       if(part==='arm'){hurt.arm.rotation.z+=side*.84*j;hurt.elbow.rotation.x+=.66*j;}
       if(part==='leg'){hurt.thigh.rotation.x+=.47*j;hurt.calf.rotation.x-=.82*j;}
       if(knee){

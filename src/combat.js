@@ -93,7 +93,12 @@ function foley(game) {
       source.start(now);source.stop(now+duration+.01)
       source.onended=()=>{source.disconnect();node.disconnect();env.disconnect()}
     }
-    if(m.kind==='arrow'){
+    if(m.wound?.ball){
+      // The crack of a seam above the report. No pitch cue or echo.
+      const k=m.wound.ball
+      pulse(2600+1100*k,810,.052,.23+.16*k,true)
+      if(m.wound.hard)pulse(640,130,.088,.22+.24*k,true)
+    }else if(m.kind==='arrow'){
       pulse(310,124,.14,.19);pulse(1200,4360,.166,.21,true)
     }else if(['parry','block','break','deflect','riposte'].includes(m.kind)){
       const pitch=m.kind==='parry'?1.19:.86
@@ -132,7 +137,7 @@ function course(game,m){
 function fallen(game){
  let slow=-9
  return {event(m){
-  if(!m.fatal||game.reduceCombat||m.id!==game.p.id)return
+  if(!m.fatal||m.gun||game.reduceCombat||m.id!==game.p.id)return
   const e=game.w.enemies.find(o=>o.id===m.enemy)
   if(e?.group&&!game.w.enemies.some(o=>o!==e&&o.hp>0&&o.group===e.group))slow=game.clock
  },slow:()=>game.clock-slow}
@@ -270,6 +275,21 @@ function effects(scene,game) {
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x,.4,way.z],[.67,.42,.2],.2,.28,{alpha:.45,grow:1.6})
       }else if(blow?.clash){
         shower(origin,way,heavy?38:24,heavy?7:5.4);flash(origin,heavy?1.25:.8)
+      }else if(m.wound?.ball){
+        // Fibres kick out towards the eye. A few darker flecks carry
+        // through the coat in the direction the ball was travelling.
+        const k=m.wound.ball,r=min(1.54,1+distance(game.p,origin)*.009)
+        const speed=1.1+2*k,at=origin.addScaledVector(V(way.x,0,way.z),-.07)
+        for(let i=-1;i<=1;i++){
+          const across=i*speed*.55
+          puff(SMOKE,at.x,at.y,at.z,[-way.x+way.z*across,.44+rnd(),-way.z-way.x*across],
+            i?[.47,.36,.25]:[.8,.73,.58],(.063+.071*k)*r,.14+.07*k,{alpha:i?.24:.42,grow:1.48,drag:5})
+        }
+        for(let i=0;i<3+5*k&&drops.length<86;i++){
+          const v=V(rnd()*3-way.x,.32+Math.random(),rnd()*3-way.z).multiplyScalar(.7+k)
+          drops.push({p:at.clone(),v,life:.17+.08*Math.random(),size:.009*r,aspect:2,flat:.32,tint:i%2?0x594333:0xbeac8c})
+        }
+        if(m.wound.hard)bleed(at,way,Math.round(2+3*k),speed*.68)
       }else{
         if(!blow?.blunt)bleed(origin,way,m.fatal?20:heavy?15:9,heavy?3.4:2.6)
         if(foe&&mailed.test(foe.kind||''))shower(origin,way,heavy?16:9,4.6)
@@ -755,7 +775,7 @@ export function makeCombat(scene,game) {
       who.struck(x/l,z/l,blow.power,m.kind==='parry'?.12:.05)
     }else if(m.kind!=='crack'){
       const way=course(game,m)
-      who.struck(way.x,way.z,m.wound?.hard?1.38:blow.power,m.wound?0:blow.stop)
+      who.struck(way.x,way.z,m.wound?.hard?1.38:blow.power,m.wound?0:blow.stop,m.wound)
     }
   }
   // Where one's own barrel ends, as it stands on the screen, out in the world.
@@ -796,7 +816,7 @@ export function makeCombat(scene,game) {
     if(!game.reduceCombat&&!told)answer(m)
     bodies.event(m)
     const voiced=game.sound?.clash?.(m)
-    if(!voiced&&!told)ring(m)
+    if(!told&&(!voiced||local&&m.wound?.ball))ring(m)
     const play=(k,v)=>voiced||game.sound?.play(k,v)
     if(m.kind==='dodge'||m.kind==='bash'){
       if(local){

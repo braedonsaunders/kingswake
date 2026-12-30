@@ -602,10 +602,16 @@ export class Director{
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }
-  if(own&&m.head&&m.gun&&!m.told?.head)s.emit('gun-case-land',{rate:1.65,v:1.35})
   // One's own ball is heard to land before the server has said what it did. The
   // cry of whoever it hit comes with the answer.
-  const thud=()=>{put('thump',1.25);put('flesh',1.35,{delay:.024})}
+  const thud=()=>{
+   if(!m.wound?.ball){put('thump',1.25);put('flesh',1.35,{delay:.024});return}
+   const {ball,hard,part}=m.wound
+   // Close and dry for the shooter, at the target for everybody else.
+   const place=own?{at:undefined}:{}
+   put('cloth',1.7,{...place,rate:1.65})
+   if(hard)put('thud',.62+.7*ball,{...place,rate:part==='head'?1.52:1.25-.22*ball,delay:.036})
+  }
   if(m.early){if(k==='deflect')put('parry',.85);else thud();return true}
   const voice=m.wound?.voice
   if(voice){
