@@ -642,6 +642,25 @@ function keepsakes(m,c,list){
    pots.put(i?'herbs':'flowers',i*.33,i?.311:.168,0,i,.766)
   }
  }
+ if(trophy==='merchant'){
+  display(['bolts',.68],['ledger',.91],['scrolls',.56])
+  const t=chartTable(c,list)
+  if(t){
+   const shop=m.at(t.x,floor,t.z,Math.PI)
+   shop.box('oak',walnut,0,.06,0,t.w-.08,.811,t.d-.08)
+   shop.box('oak',maple,0,.862,0,t.w,.061,t.d)
+   shop.box('canvas',cloth,0,.924,0,t.w-.1,.007,t.d-.1)
+   for(const j of [-1,0,1])for(const h of [.116,.46]){
+    shop.box('oak',oak,j*.443,h,.401,.43,.326,.034)
+    shop.box('brass',gilt,j*.443,h+.17,.424,.122,.028,.047)
+   }
+   shop.put('scale',.326,.931,-.048,.21,1.14)
+   shop.put('gold',.214,.932,.218,.45,.74)
+   shop.put('jug',-.47,.931,-.16,.41,1.14)
+   shop.put('tomes',-.31,.931,.16,.17,.91)
+   for(let i=0;i<6;i++)shop.round('brass',gilt,-.11+i*.041,.932,.17+.033*Math.cos(i*2),.019,.006,.02,9)
+  }
+ }
 }
 
 
