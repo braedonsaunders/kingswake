@@ -14,7 +14,7 @@ export function stoppedByChain(land,from,to,h){
  if(Math.abs(x)>50+Math.abs(dx)||Math.abs(z)>50+Math.abs(dz)||!chainUp(land))return false
  const v=x*s+z*c,dv=dx*s+dz*c
  if(v<0||dv>=0)return false
- const yaw=from.yaw-camp.facing,half=(h.L-h.B)*.5
+ const yaw=from.yaw+camp.facing,half=(h.L-h.B)*.5
  const reach=h.B*.5+half*Math.abs(Math.cos(yaw))
  if(v+dv>reach)return false
  const u=x*c-z*s,du=dx*c-dz*s,edge=11+h.B*.5+half*Math.abs(Math.sin(yaw))
