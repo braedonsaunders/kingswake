@@ -1,5 +1,6 @@
+import {enqueue,PRI} from './streamQueue.js'
 import {caveDeep} from '../shared/caves/ground.js'
-import {underground} from './caves/view.js'
+import {caves} from '../shared/caves/index.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
 import {horizon} from '../shared/mattawa.js'
@@ -73,7 +74,8 @@ import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
 export async function province(renderer,chart,g,api){
- const scene=new T.Scene(),cavern=underground(scene,chart,g),culled=new Map()
+ const scene=new T.Scene(),culled=new Map()
+ let cavern,loadingCave
  let deepNow=false
  const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
@@ -207,7 +209,14 @@ export async function province(renderer,chart,g,api){
   seasonView(g.w)
   renderer.info.reset()
   const under=caveDeep(g.walker),isDeep=!!under?.deep
-  cavern(camera,sea.uniforms)
+  if(cavern)cavern(camera,sea.uniforms)
+  else if(!loadingCave&&caves.some(c=>Math.abs(c.x-camera.position.x)<520&&Math.abs(c.z-camera.position.z)<640)){
+   loadingCave=enqueue({priority:PRI.NEAR,run:()=>import('./caves/view.js')})
+   loadingCave.then(({underground})=>cavern=underground(scene,chart,g),e=>{
+    loadingCave=null
+    console.warn('Loading cave',e)
+   })
+  }
   if(camera.aspect!==innerWidth/innerHeight){
    camera.aspect=innerWidth/innerHeight
    camera.updateProjectionMatrix()

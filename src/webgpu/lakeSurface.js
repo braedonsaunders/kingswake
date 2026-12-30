@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,vec2,vec3,vec4,float,texture,uniform,positionGeometry,cameraProjectionMatrix,cameraViewMatrix,cameraPosition,
- varyingProperty,normalize,abs,dot,max,min,mix,smoothstep} from 'three/tsl'
+ perspectiveDepthToViewZ,varyingProperty,normalize,abs,dot,max,min,mix,smoothstep} from 'three/tsl'
 import {inputs,painted} from './water.js'
 import {skyLight} from './waterSky.js'
 import {cloudShade,haze} from './light.js'
@@ -32,7 +32,7 @@ function net(quality,height,yaw){
  return g
 }
 
-export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast,field:localSea,clock,foam:foamMap}){
+export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast,field:localSea,clock,foam:foamMap,mirrorCamera}){
  const bubbles=texture(foamMap),field=texture(fft.texture),mirror=texture(reflection.texture),project=uniform(new T.Matrix4())
  const {ripples,train,coast,bed,surveyWindow,detailWindow,day,radiance,lightDir,turbulence,drift}=inputs(u,
   'ripples train coast bed surveyWindow detailWindow day radiance lightDir turbulence drift')
@@ -124,7 +124,14 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
   const bounce=normalize(vec3(ray.x,abs(ray.y),ray.z))
   const clip=project.mul(vec4(bounce,0)),uv=clip.xy.div(max(.001,clip.w)).mul(vec2(.5,-.5)).add(.5)
   const edges=abs(uv.sub(.5)),trust=smoothstep(.4,.5,max(edges.x,edges.y)).oneMinus()
-  const reflected=vec3(0).toVar(),weight=trust.mul(smoothstep(76,150,r).oneMinus())
+  const reflected=vec3(0).toVar(),weight=trust.mul(smoothstep(76,150,r).oneMinus()).toVar()
+  // A reflected ray starts at the surface. A ferry or pile that the
+  // mirror camera met on its way there cannot appear behind itself.
+  if(reflection.depthTexture){
+   const depth=texture(reflection.depthTexture,uv).level(0).r
+   const hit=perspectiveDepthToViewZ(depth,float(mirrorCamera.near),float(mirrorCamera.far)).negate()
+   weight.mulAssign(smoothstep(-.35,.42,hit.sub(r.mul(clip.w))))
+  }
   If(weight.greaterThan(0),()=>{reflected.assign(mirror.sample(uv).level(0).rgb)})
   If(weight.lessThan(1),()=>{reflected.assign(mix(vault(bounce),reflected,weight))})
   const sun=max(0,dot(n,lightDir)),cloud=float(shadeAt).toVar()

@@ -1,18 +1,36 @@
-import {nightglass} from './siteNightglass.js'
-import {ferrymen} from './siteNarrows.js'
-import {camp} from './siteCamp.js'
-import {music} from './siteMusic.js'
-import {gullrock,duchesnay,wasi,sisters} from './sitesEast.js'
-import {haven} from './siteHaven.js'
-import {lavase,sturgeon,gold,fraser,wisps} from './sitesIsles.js'
-import {mine,brigade} from './sitesDeep.js'
-import {balloon} from './siteBalloons.js'
-import {curio} from './curios.js'
-import {fleche} from './siteArchery.js'
-import {grand,voices,crater,lots,notice} from './sitesManitou.js'
-import {livery,motor,hangar} from './stables.js'
-import {homestead,limekiln,posthouse} from './wayside.js'
-// Who builds what. See src/sites.js for the kit each one is handed.
-import {land} from './land.js'
-import {settle} from './settle/index.js'
-export const builders={land,settle,nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,balloon,curio,fleche,grand,voices,crater,lots,notice,livery,motor,hangar,homestead,limekiln,posthouse}
+import {enqueue,PRI} from './streamQueue.js'
+
+// Several sites share one builder module. Fetch it just before the first
+// one comes into view. The site generator itself stays synchronous.
+const books=new Map()
+function register(names,load){
+ const book={load}
+ for(const name of names.split(' '))books.set(name,book)
+}
+register('nightglass',()=>import('./siteNightglass.js'))
+register('ferrymen',()=>import('./siteNarrows.js'))
+register('camp',()=>import('./siteCamp.js'))
+register('music',()=>import('./siteMusic.js'))
+register('gullrock duchesnay wasi sisters',()=>import('./sitesEast.js'))
+register('haven',()=>import('./siteHaven.js'))
+register('lavase sturgeon gold fraser wisps',()=>import('./sitesIsles.js'))
+register('mine brigade',()=>import('./sitesDeep.js'))
+register('balloon',()=>import('./siteBalloons.js'))
+register('curio',()=>import('./curios.js'))
+register('fleche',()=>import('./siteArchery.js'))
+register('grand voices crater lots notice',()=>import('./sitesManitou.js'))
+register('livery motor hangar',()=>import('./stables.js'))
+register('homestead limekiln posthouse',()=>import('./wayside.js'))
+register('land',()=>import('./land.js'))
+register('settle',()=>import('./settle/index.js'))
+
+export function buildersFor(name){
+ const book=books.get(name)
+ if(!book.module&&!book.pending){
+  book.pending=enqueue({priority:PRI.NEAR,run:book.load}).then(module=>book.module=module,e=>{
+   book.pending=null
+   console.warn('Loading site '+name,e)
+  })
+ }
+ return book.module
+}
