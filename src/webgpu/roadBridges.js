@@ -133,10 +133,10 @@ export function* crossing(kit,o){
 }
 export function warmBridges(stage,palette){
  const b=new Mason()
- for(const key of ['plain','fire','boardwood','stone'])b.box(key,0xffffff,0,0,0,1,1,1)
+ for(const key of ['plain','fire','boardwood','stone','rock','oak'])b.box(key,0xffffff,0,0,0,1,1,1)
  for(const m of b.finish(palette).children){
   stage.warm(m.geometry,m.material)
-  stage.warm(m.geometry,m.material,{kind:'moves'})
+  if(m.material===palette.plain||m.material===palette.boardwood)stage.warm(m.geometry,m.material,{kind:'moves'})
  }
 }
 // The two leaves turn on separate trunnions. Build in bridge coordinates,
