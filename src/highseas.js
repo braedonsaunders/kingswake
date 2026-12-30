@@ -8,6 +8,7 @@ import * as T from 'three/webgpu'
 import {waveTrain,excavations} from './highseasFields.js'
 import {weather} from './highseasSky.js'
 import {ripples} from './webgpu/lakeSpectrum.js'
+import {lakeMirror} from './webgpu/lakeMirror.js'
 import {lakeMaterial} from './webgpu/waterLake.js'
 import {floodMask} from './flood.js'
 import {strikes} from './highseasFleet.js'
@@ -96,6 +97,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const mist=lakeSteam(scene,u,quality)
  const shoals=openShoals(scene,chart,u,quality)
  Object.assign(u,iceUniforms())
+ const mirror=lakeMirror(renderer,sky,quality)
  const material=lakeMaterial(u,quality,sky.cast)
  const ice=iceSheet(scene,chart,renderer,{iceTiles:u.iceTiles,icePlate:u.icePlate,iceInto:u.iceInto,iceLevel:u.iceLevel,iceThaw:u.iceThaw},lightUniforms().kwGrain.value)
  const surface=new T.Mesh(surfaceGrid(quality),material)
@@ -120,6 +122,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
   const energy=sky.update(dt,camera,g.w?.time??t,helm,g.roofed||g.walker?.cave)
+  mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
   field.update(dt,camera,t,helm,energy,g.w?.time??t)

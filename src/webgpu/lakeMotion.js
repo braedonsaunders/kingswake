@@ -34,7 +34,10 @@ export function lakeMotion(chart,quality,u,fft){
   }else field.update(x,z,last)
   angle=jump?sea.direction:angle+Math.atan2(sin(sea.direction-angle),cos(sea.direction-angle))*blend
   u.wind.value.set(sin(angle),-cos(angle))
-  u.seaPower.value=lerp(u.seaPower.value,min(1,sea.height/.99),blend)
+  // A short steep sea in a squall spills even at half a metre.
+  const steep=.64*sea.height/max(1,sea.period)**2
+  const spill=smoothstep(steep,.027,.062)*smoothstep(sea.height,.13,.46)*u.storm.value
+  u.seaPower.value=lerp(u.seaPower.value,max(min(1,sea.height/1.15),spill),blend)
   for(let i=0;i<waves.length;i++){
    const w=waves[i],q=w.q,b=goal[i]
    const moved=q.z+q.x*dx+q.y*dz-w.omega*dt
