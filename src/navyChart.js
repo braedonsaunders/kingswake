@@ -24,6 +24,8 @@ import {clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWin
 import {plans} from '../shared/rules.js'
 import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
+import {oddThings} from '../shared/wonders.js'
+import {found} from './wonders/book.js'
 import {sites as wonders,siteById,visited} from '../shared/sites.js'
 import {mates,whereabouts} from '../shared/crewmates.js'
 import {chartTiles,bands,ink} from './chartTiles.js'
@@ -313,6 +315,7 @@ export function mapTools(chart){
   }
   const dense=view.scale*1000
   for(const s of wonders){
+   if(s.drift||!all&&oddThings.has(s.id)&&!found(p,s))continue
    const active=story.has('site.'+s.id)
    if(!detail&&!active)continue
    if(s.small){

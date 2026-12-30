@@ -1,5 +1,6 @@
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
+import {helpCompany} from './wonders.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
 import {tickAir} from './airmail.js'
 import {shopClock} from '../shared/shops.js'
@@ -159,7 +160,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
   const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,traffic:traffic(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
-  const players=[...this.active.values()].map(({wonders,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -192,6 +193,7 @@ export class World{
   if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
+  if(a.type==='company')return helpCompany(this,p,a.id)
   if(a.type==='wayfarer')return wayAction(this,p,a)
   if(a.type==='dealer')return dealerAction(this,p,a)
   if(a.type==='doing')return doingAction(this,p,a)

@@ -2233,7 +2233,7 @@ export default [
 
  // === STOPS: CHAIN 3 - STRAY MILK-CAN LEDGER (4) =============================
  {id:'milk-can-one',size:'stop',kind:'Stray milk can',on:'road',
-  name:'Milk Can Number One',x:40700,z:5080,yaw:-2.55,r:16,
+  name:'Milk Can Number One',x:43540,z:13200,yaw:-2.55,r:16,
   text:'A dented five-gallon creamery can sits wedged upside down on a roadside cedar rail post near the Wasi culvert. White chalk covers the tin shoulder in hasty, furious capitals.',
   props:[{type:'fence',x:-4,z:2,to:[4,2]},{type:'barrels',x:1,z:0,a:.2},{type:'sign',x:-3,z:0,a:-.2}],
   paths:[[0,-2,0,10,1.2]],
@@ -2284,7 +2284,7 @@ export default [
  },
 
  {id:'escarpment-water-trough',size:'stop',kind:'Roadside spring trough',on:'road',
-  name:'Cold Pipe Horse Trough',x:30160,z:-11560,yaw:-0.72,r:16,
+  name:'Cold Pipe Horse Trough',x:41620,z:12960,yaw:-0.72,r:16,
   text:'A hollowed white-pine trough brims with cold escarpment spring water trickling from an iron hill-pipe. A battered tin dipper hangs on a length of trace chain for dusty teamsters.',
   props:[{type:'trough',x:0,z:0,a:0},{type:'hitch',x:-3,z:1,a:.2},{type:'bench',x:3,z:-1,a:-.2},{type:'stones',x:0,z:-2,a:0},{type:'sign',x:-3,z:3,a:.1},{type:'lantern',x:2,z:2,a:0}],
   paths:[[-4,0,4,0,3.2],[0,-3,0,12,2.6]],
@@ -2294,7 +2294,7 @@ export default [
  },
 
  {id:'duchesnay-timber-skid',size:'stop',kind:'Railway tie skid',on:'road',
-  name:'Hemlock Tie Skid',x:31760,z:-10180,yaw:2.71,r:16,
+  name:'Hemlock Tie Skid',x:42580,z:13440,yaw:2.71,r:16,
   text:'Forty hand-hewn hemlock railway ties lie stacked neatly on cedar skids beside the Duchesnay climb. A tally chalked on the end tie counts twelve cents apiece and curses the contractor’s scale.',
   props:[{type:'woodpile',x:-2,z:-1,a:.1},{type:'sawhorse',x:3,z:0,a:-.3},{type:'sledge',x:-4,z:2,a:.4}],
   paths:[[0,-3,0,14,1.3]],
@@ -2304,7 +2304,7 @@ export default [
  },
 
  {id:'north-bay-boarding-sign',size:'stop',kind:'Hotel signboard',on:'road',
-  name:'No-Mosquitoes Signboard',x:34440,z:-8140,yaw:2.68,r:16,
+  name:'No-Mosquitoes Signboard',x:41860,z:15120,yaw:2.68,r:16,
   text:'A grand painted boarding-house signboard beside the Corvenne road promises "HOT BATHS, NO MOSQUITOES, FINE PIANO." Woodpeckers have drilled straight through the word NO.',
   props:[{type:'sign',x:0,z:0,a:0},{type:'bench',x:3,z:-1,a:-.2},{type:'lantern',x:-2,z:1,a:0}],
   paths:[[0,-2,0,12,1.2]],
@@ -2314,7 +2314,7 @@ export default [
  },
 
  {id:'market-garden-stand',size:'stop',kind:'Roadside produce stand',on:'road',
-  name:'The Honour-Jar Box',x:38060,z:-5140,yaw:2.36,r:16,
+  name:'The Honour-Jar Box',x:41380,z:13920,yaw:2.36,r:16,
   text:'An unattended cedar produce table sits beside the Trout Lake road with a tin honour-jar chained to the leg and a painted board warning: "RADISHES 2C. CROWS WILL BE PROSECUTED."',
   props:[{type:'table',x:0,z:0,a:0},{type:'crates',x:-2,z:-1,a:.2},{type:'barrels',x:3,z:-1,a:0},{type:'scarecrow',x:4,z:-2,a:-.3},{type:'sign',x:2,z:2,a:.1},{type:'lantern',x:-2,z:2,a:0}],
   paths:[[-4,0,4,0,3.2],[0,-3,0,13,2.6]],
@@ -2334,7 +2334,7 @@ export default [
  },
 
  {id:'callander-lime-pit',size:'stop',kind:'Old lime kiln pit',on:'road',
-  name:'The Mortar Slaking Pit',x:42320,z:2540,yaw:-1.10,r:16,
+  name:'The Mortar Slaking Pit',x:43540,z:14160,yaw:-1.10,r:16,
   text:'A low stone-lined pit and three hooped cedar barrels mark where masons slaked quicklime for Callander’s first brick chimneys. White lime dust still frosts the cedar grass.',
   props:[{type:'stones',x:-2,z:-1,a:.2},{type:'barrels',x:3,z:0,a:0},{type:'cart',x:-4,z:3,a:.4},{type:'woodpile',x:2,z:-3,a:-.2}],
   paths:[[0,-3,0,13,1.2]],
@@ -2344,7 +2344,7 @@ export default [
  },
 
  {id:'wasi-log-chute-bend',size:'stop',kind:'Winter sleigh rollers',on:'road',
-  name:'Sleigh-Brake Rollers',x:40940,z:4880,yaw:0.59,r:16,
+  name:'Sleigh-Brake Rollers',x:42820,z:12480,yaw:0.59,r:16,
   text:'Heavy peeled tamarack rollers lie half-buried in sand beside the steep Bellsound grade where winter teamsters wrapped brake chains around their sleigh runners to keep the load off the horses’ heels.',
   props:[{type:'woodpile',x:-2,z:-1,a:.3},{type:'sledge',x:3,z:0,a:-.4},{type:'stump',x:-4,z:2,a:0}],
   paths:[[0,-3,0,12,1.2]],

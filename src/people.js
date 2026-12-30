@@ -1306,7 +1306,7 @@ export function makePerson(kind, as, aboard, carries) {
     jolt.hx=THREE.MathUtils.damp(jolt.hx,jolt.x,15,dt);jolt.hz=THREE.MathUtils.damp(jolt.hz,jolt.z,15,dt);
     jolt.ache=max(0,jolt.ache-dt*1.35);
   }
-  let held,lastTime=0,blendWalk=0,blendGuard=0,cycle=phase,draw=0,lastAngle,initialized=false;
+  let held,lastTime=0,blendWalk=0,blendGuard=0,cycle=phase,measured=false,draw=0,lastAngle,initialized=false;
   // The network root is 59 cm below the surface. Rotate about the neck
   // so the head stays out of the water as the legs lift into the glide.
   function swimPose(depth,pace){
@@ -1340,12 +1340,15 @@ export function makePerson(kind, as, aboard, carries) {
   // Faces: a blink every few seconds, sometimes two, and a jaw that follows a voice.
   let said=0,wide=0,saidAt=-9;
   // Nobody drops their jaw to talk. A shout is about two thirds of the way.
-  const speak=v=>{said=.64*(Math.max(0,Math.min(1,v))||0)**.85;saidAt=lastTime;};
+  const speak=v=>{said=v>.04?.76*Math.min(1,v)**.85:0;saidAt=lastTime;};
   function face(time,dt,shut=0){
-    const t=(time+phase*3.1+((Number(actorId)||0)*1.317))%4.61,twice=(time/4.61|0)%3===0;
+    const seed=phase*3.1+(Number(actorId)||0)*1.317
+    // A pause, sometimes a second blink, then a longer look.
+    const t=((time+seed)%13.7+13.7)%13.7
     const wink=u=>smoothstep(u,0,.05)*(1-smoothstep(u,.07,.17));
-    wide=THREE.MathUtils.damp(wide,time-saidAt<.2?said:0,said>wide?34:20,dt);
-    bones.lids.scale.set(1+max(shut,wink(t-3.8),twice?wink(t-4.05):0),1+wide,1);
+    wide=THREE.MathUtils.damp(wide,time-saidAt<.2?said:0,said>wide?34:said?24:55,dt);
+    const blink=max(shut,wink(t-2.4),wink(t-7.8),wink(t-8.04),wink(t-11.2))
+    bones.lids.scale.set(1+blink,1+wide,1)
     bones.jaw.rotation.x=-.115*wide;
   }
   let actorId=0;
@@ -1501,7 +1504,8 @@ export function makePerson(kind, as, aboard, carries) {
       const stride=actor.stride||0;
       across=THREE.MathUtils.damp(across,sin(stride),18,dt);
       along=THREE.MathUtils.damp(along,cos(stride),18,dt);
-    }else cycle+=dt*(4.65+5.1*walk);
+    }else if(!measured)cycle+=dt*(4.65+5.1*walk);
+    measured=false
     const step=cycle,stride=cos(step),swing=sin(step);
 
     const breath = sin(time*2.28+phase), look = sin(time*1.12+phase);
@@ -1519,7 +1523,10 @@ export function makePerson(kind, as, aboard, carries) {
     const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain*(actor.hitSide<0?-1:1)-.33*fake+(gun&&gun!=='pistol'?.56:.31)*level;
     const lean = -.022-.097*walk-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash-.05*level;
     const spread = (.16*block+.16*wind+.245*cut+.172*poised+.12*draw+.13*level)*(1-.65*walk);
-    const travel = walk*.306*stride*(1-.18*swing*swing);
+    // During contact the foot goes back by the distance travelled. On
+    // the free half of the step it swings forward in a smooth arc.
+    const travel=walk*.306*stride*(1-.18*swing*swing)
+    const planted=walk*.306*(2/PI)*Math.asin(stride)
     // Track the soles on a slope instead of tilting the whole skeleton.
     // Reject discontinuities across ledges, decks and tunnel ceilings.
     const at=group.position, heading=group.rotation.y, side=flip?-1:1, width=.12+.075*poised+.086*busy+.04*block;
@@ -1543,10 +1550,12 @@ export function makePerson(kind, as, aboard, carries) {
     duck+=((lowPose?1:0)-duck)*settle
     crawl+=((lowPose===2?1:0)-crawl)*settle
     const drop = .853-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
-    hips.position.set(.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
-    hips.rotation.set(0,.065*walk*stride,0);
+    const weight=figure&&!hostile&&!o.player&&!actor.boat&&!actor.deck
+      ? .037*(1-min(1,walk*3))*(1-busy)*(1-duck)*Math.tanh(2.6*sin(time*.48+phase+(Number(actorId)||0)*.31)):0
+    hips.position.set(weight+.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
+    hips.rotation.set(0,.065*walk*stride,-weight*.95);
     chest.position.y = .14+.0036*breath;
-    chest.rotation.set(lean+.009*breath,turn-.17*walk*stride+.019*look,.033*walk*swing-.06*wind+.18*stagger+.13*pain,'YXZ');
+    chest.rotation.set(lean+.009*breath,turn-.17*walk*stride+.019*look,weight*1.55+.033*walk*swing-.06*wind+.18*stagger+.13*pain,'YXZ');
     head.rotation.set(-lean*.76+.026*sin(time*1.64+phase)+.22*pain-.35*stagger+aim,-.84*turn+.085*walk*stride+
       (.115*look+.058*sin(time*.47))*(1-busy-block),-.022*look-.027*walk*swing,'YXZ');
 
@@ -1562,11 +1571,12 @@ export function makePerson(kind, as, aboard, carries) {
       const lift = walk*max(0,-s*swing);
       const pitch = lift*(.25*s*stride-.18)+ankle*(1-lift);
       const up = lift*.105 + max(0,-sin(pitch)*.2,sin(pitch)*.08);
-      const forward = s*strideZ;
-      const splay=s*(width-.096-lateral);
+      const contact=figure&&s*swing>0&&walk<=1&&!hostile
+      const forward = s*(contact?planted*along+spread:strideZ)
+      const splay=s*(width-.096-lateral)-weight;
       const down = max(.16,drop-up-ground);
       const roll=Math.atan2(splay,down);
-      thigh.rotation.z=roll;
+      thigh.rotation.z=roll+weight*.95;
       const bend = Math.acos(min(1,sqrt(forward*forward+down*down)/.86));
       const angle = Math.atan2(forward,down);
       thigh.rotation.x = angle+bend;
@@ -1906,5 +1916,5 @@ export function makePerson(kind, as, aboard, carries) {
   };
   const armament=()=>o.player?held:o.archer?knife:weapon;
   group.shotBones=bones;
-  return {group,update,grasp,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;},get weapon(){return armament()},speak:bones.lids?speak:null};
+  return {group,update,grasp,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;measured=true},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

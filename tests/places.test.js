@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {parts,share} from './walks.js'
+import {parts,share,afloat} from './walks.js'
 import {echoById} from '../shared/echoes.js'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -56,7 +56,7 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
   }
   for(const m of s.marks){
    gives(m,s.id+'.'+m.id)
-   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl','hear','opens','lost','force'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
+   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl','hear','opens','lost','force','doing'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
    for(const [id,n] of Object.entries(m.talk?.nodes||{})){
     const at=s.id+'.'+m.id+'/'+id
     assert.ok(n.text,at)
@@ -76,7 +76,7 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
 
 test('every place is on somebody’s round, so that all of them are walked',()=>{
  const files=readdirSync(new URL('.',import.meta.url)).filter(f=>/^walks\.\d+\.test\.js$/.test(f)).map(f=>+f.split('.')[1]).sort((a,b)=>a-b)
- assert.deepEqual(files,Array.from({length:parts},(_,i)=>i+1));assert.deepEqual(files.flatMap(share).map(s=>s.id).sort(),sites.map(s=>s.id).sort());assert.ok(siteById.has('mine')&&siteById.has('haven'))
+ assert.deepEqual(files,Array.from({length:parts},(_,i)=>i+1));assert.deepEqual([...files.flatMap(share),...afloat].map(s=>s.id).sort(),sites.map(s=>s.id).sort());assert.ok(siteById.has('mine')&&siteById.has('haven'))
 })
 
 test('the four locks of the lake open only when they are read correctly',()=>{

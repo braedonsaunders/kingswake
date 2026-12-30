@@ -110,6 +110,8 @@ export function gpuStage(gpu,light,limits={}){
  const compile=(module,entryPoint='main')=>device.createComputePipeline({layout:'auto',compute:{module,entryPoint}})
  const module=device.createShaderModule({code:culling})
  const reset=compile(module,'reset'),cull=compile(module)
+ const order=compile(module,'nearFirst')
+ const bins=bind(order,[0,1,4,5,6].map(i=>storageBindings[i]))
  const init=bind(reset,[0,4,5].map(i=>storageBindings[i]))
  const direct=limits.live&&gpu.quality==='low'
  const reductions=[true,false].map(first=>compile(device.createShaderModule({code:reduceDepth(first)})))
@@ -186,6 +188,8 @@ export function gpuStage(gpu,light,limits={}){
   if(!late)encoder.clearBuffer(stats)
   compute(encoder,reset,init,Math.ceil(store.commands/64))
   compute(encoder,cull,h.pyramids[h.next].group,Math.ceil(store.end/64))
+  // The handful recovered on the second pass already have depth in front.
+  if(!late&&!active.shadow&&store.commands)compute(encoder,order,bins,store.commands)
  }
  function select({camera,depth,pass='colour'}){
   sync(pass==='shadow')

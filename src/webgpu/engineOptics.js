@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {Fn,Loop,If,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
+import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,textureSize} from 'three/tsl'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
@@ -217,6 +217,26 @@ function curve(c){
  const v=into.mul(c)
  return clamp(back.mul(v.mul(v.add(.0245786)).sub(.000090537).div(v.mul(v.mul(.983729).add(.432951)).add(.238081))),0,1)
 }
+// Instance zero covers the canvas. A shower adds small copies of the
+// same triangle, so only the pixels under drops need another sample.
+function shower(u){
+ return Fn(()=>{
+  const pos=positionGeometry.xy.toVar()
+  u.bead.assign(vec3(0))
+  If(instanceIndex.greaterThan(0),()=>{
+   const i=instanceIndex.toFloat().add(u.spray.z)
+   const seed=fract(sin(i.mul(71.91)).mul(3657.2))
+   const centre=fract(vec2(i.mul(.7548777),i.mul(.5698403))).mul(2).sub(1)
+   const fall=u.spray.y.pow2().mul(seed,.076).min(.04)
+   const q=positionGeometry.xy.mul(1.23).sub(.16)
+   const extent=vec2(screenSize.y.div(screenSize.x),1.16).mul(seed.mul(.021).add(.006))
+   pos.assign(centre.add(q.mul(extent)).sub(vec2(0,fall)))
+   u.bead.assign(vec3(q.x,q.y.negate(),seed.mul(.45).add(.38)))
+  })
+  return vec4(pos,0,1)
+ })()
+}
+
 function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  const px=pixel(t),tap=(x,y)=>sample(t,st.add(vec2(x,y).mul(px))).rgb
  const c=tap(0,0).toVar(),n=tap(0,-1),s=tap(0,1),r=tap(1,0),l=tap(-1,0)
@@ -231,18 +251,11 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
   c.assign(sharp.div(sharp.oneMinus()))
   If(u.lens.w.greaterThan(0),()=>{c.assign(mix(c,sample(portrait).rgb,smoothstep(0,.85,sample(t).a).mul(u.lens.w)))})
  }
- // One short shower blown back from the stem. The beads refract the
- // picture and gather a bright lower rim as they slide out of sight.
- If(u.spray.x.greaterThan(.025),()=>{
-  const grid=screenCoordinate.div(screenSize.y).mul(13).add(u.spray.z)
-  const cell=floor(grid),seed=fract(sin(dot(cell,vec2(33.71,9.13))).mul(3657.2))
-  const centre=vec2(seed,fract(seed.mul(13.3))).mul(.56).add(.22)
-  const fall=u.spray.y.pow2().mul(seed,.45)
-  const d=fract(grid).sub(centre).sub(vec2(0,fall.min(.11)))
-  const q=d.mul(vec2(1,.86)).div(seed.mul(.154).add(.024))
-  const bead=smoothstep(.54,1.05,q.dot(q)).oneMinus().mul(u.spray.x,smoothstep(.35,.78,seed))
+ If(u.bead.z.greaterThan(0),()=>{
+  const q=u.bead.xy
+  const bead=smoothstep(.54,1.05,q.dot(q)).oneMinus().mul(u.spray.x,u.bead.z)
   const bent=sample(t,st.sub(q.mul(.013))).rgb.add(q.y.max(0).pow2().mul(.18))
-  c.assign(mix(c,bent,bead.mul(.81)))
+  c.assign(mix(c,bent,bead))
  })
  if(low){
   // Put the fog and water on the filtered colour. There is no need to
@@ -281,7 +294,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
- const u={outside:uniform(1),spray:uniform(new T.Vector3()),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
+ const u={outside:uniform(1),spray:uniform(new T.Vector3()),bead:varyingProperty('vec3'),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
@@ -337,9 +350,16 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
     material.name=name;material.depthTest=material.depthWrite=material.toneMapped=false
     material.fragmentNode=Fn(()=>make(read))()
     quad=new T.QuadMesh(material)
+    if(name==='grade'){
+     quad.geometry=new T.InstancedBufferGeometry().copy(quad.geometry)
+     material.vertexNode=shower(u)
+    }
    }
    renderer.setRenderTarget(target?write(target):null)
-   quad.render(renderer)
+   if(name==='grade'){
+    quad.geometry.instanceCount=u.spray.value.x>.025?81:1
+    renderer.render(quad,quad.camera)
+   }else quad.render(renderer)
   }})
  }
  const picture=low?'output':'picture'

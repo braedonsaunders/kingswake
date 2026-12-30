@@ -10,7 +10,7 @@ const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(si
 // and how long a lens. It sits down once and stays there until they have finished.
 const shot=[.34,1.86,-.02,30]
 export function makeParley(g){
- let who=null,k=0,going=false,side=1,line='',pretend=0,spans=[],body=null,seat=null
+ let who=null,k=0,going=false,side=1,line='',pretend=0,reading='',heard=false,spans=[],body=null,seat=null
  const H=new T.Vector3(),P=new T.Vector3(),E=new T.Vector3(),eyes=new T.Vector3(),look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),lens={k:0,from:2,to:9}
  const headAt=()=>{who.head.getWorldPosition(H);H.y+=.155;if(g.walker?.deck){H.x+=g.steam.step.x;H.z+=g.steam.step.z}return H}
  const facing=()=>{const m=who.group.matrixWorld.elements;return atan2(-m[8],-m[10])}
@@ -39,7 +39,7 @@ export function makeParley(g){
   face(o){
    if(!o?.group||!o.group.getObjectByName('head'))return false
    if(who?.group===o.group){going=false;return true}
-   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
+   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';reading='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
    side=o.side||(Math.random()<.5?-1:1)
    return true
   },
@@ -58,7 +58,9 @@ export function makeParley(g){
    body=said;spans=[]
    // The same words again: only the answers are new, so only they move.
    const same=text===line;requestAnimationFrame(()=>said.closest('.pl')?.classList.toggle('again',same))
-   if(text!==line){direct(text,g.clock);line=text;pretend=told?0:g.clock+min(9,.6+text.length*.052)}
+   if(text!==line){direct(text,g.clock);line=text;heard=false
+    reading=told?'':(text.match(/“[^”]+”/g)?.join(' ')||text).normalize('NFC')
+    pretend=g.clock}
    said.classList.toggle('long',text.length>330)
    const walk=document.createTreeWalker(said,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode)
    // What they do is set apart from what they say.
@@ -83,8 +85,15 @@ export function makeParley(g){
   tick(voices){
    if(!who)return
    const v=voices.find(q=>q.page)
-   let open=v?.v||0
-   if(!v&&!going&&g.clock<pretend&&!g.sound.canSpeak)open=.55*max(0,sin(g.clock*17)*.6+sin(g.clock*9.3)*.5)
+   // The sound meter supplies the strength of the voice. Follow the
+   // playhead for consonants, or read at about three words a second.
+   if(v)heard=true
+   const text=v?.text||(heard?'':reading)
+   const at=v?v.done*text.length:(g.clock-pretend-.28)*16
+   const letter=text[Math.floor(at)]||''
+   const vowel=/[aeiouyàâäæéèêëîïôöœùûüÿ]/i.test(letter)
+   const shut=!letter||/[mbp\s.,!?…:;“”«»]/i.test(letter)
+   const open=shut?0:(v?v.v:.58)*(vowel?1:.43)
    if(!going)who.speak?.(open,g.clock)
    if(!body?.isConnected||!spans.length)return
    body.classList.toggle('telling',!!v)

@@ -1,7 +1,7 @@
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
 import {caveDeep} from '../shared/caves/ground.js'
-import {hideStage} from './webgpu/stage.js'
+import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
@@ -21,6 +21,8 @@ import {signals} from './anchorages.js'
 import {road} from './road.js'
 import {makeOutposts} from './outposts.js'
 import {shelters} from './houseRooms.js'
+import {wonderSounds} from './wonders/sound.js'
+import {processions} from './wonders/travellers.js'
 import {makeSites} from './sites.js'
 import {makeWayMarks} from './wayMarks.js'
 import {makeArchery} from './archery.js'
@@ -95,7 +97,8 @@ export async function province(renderer,chart,g,api){
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
- const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,renderer)
+ const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
+ const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer);bringRides(renderer)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
@@ -218,6 +221,7 @@ export async function province(renderer,chart,g,api){
  // Low. Keep elapsed time and update both on a turn or a change of place.
  const lastPlace=new T.Vector3(Infinity,0,0),lastLook=new T.Quaternion()
  let placeTime=0,wildTime=0,nextPlace=true
+ const hearWonders=wonderSounds(g)
  function render(dt,helm){
   seasonView(g.w)
   renderer.info.reset()
@@ -237,6 +241,7 @@ export async function province(renderer,chart,g,api){
   g.safe('battle',()=>battle.update(dt,camera))
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
   g.safe('splashes',()=>splashes.update(dt))
+  g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
    const both=quality!=='low'||!helm.ashore||helm.firstLanding||g.fight||renderer.late?.all||
@@ -261,6 +266,7 @@ export async function province(renderer,chart,g,api){
     nextPlace=!nextPlace
     lastPlace.copy(camera.position);lastLook.copy(camera.quaternion)
    }
+   g.safe('travellers',()=>shows.update(dt,camera))
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&!g.swim,full=star||g.p.lamp>g.w.time

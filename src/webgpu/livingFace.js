@@ -71,14 +71,18 @@ const dyed=(c,hue,hair)=>hue.rgb.mul(lum(c).div(lum(hair.rgb).max(.004)).pow(.62
 function beardColour(u){
  const hair=u.hairMane.a.greaterThan(.5).select(u.hairMane.rgb,u.mane.a.greaterThan(.5).select(u.mane.rgb,vec3(.042,.026,.016)))
  const dye=u.vats.element(4)
- return dye.a.greaterThan(.5).select(dye.rgb,hair.mul(2.1).add(vec3(.005,.0035,.0025)).min(.55))
+ return dye.a.greaterThan(.5).select(dye.rgb,hair)
 }
 function beard({rgb,nap,mane},u,p,uv){
  const ang=atan(p.x,u.beardAt.z.add(.08).sub(p.z)),lip=step(.002,.014,p.y.sub(u.beardAt.y)).mul(step(.038,.016,p.x.abs()))
- const q=mix(vec2(ang.mul(44),p.y.mul(68)),vec2(p.x.mul(95).add(p.x.sign().mul(p.y,25)),p.y.mul(120)),lip)
- const a=grit(q.add(vec2(grit(q.mul(.25)).mul(2.2),0))),b=grit(q.mul(2.4).add(vec2(3.7,1.9)))
- const strand=step(.15,.85,a.mul(.62).add(b.mul(.38)))
- step(.04,.58,uv.x).mul(strand.mul(.84).add(.44)).sub(uv.y.sub(.16).mul(.54)).lessThan(.18).discard()
+ // Comb the three shells down the chin. The outer hairs end at
+ // different heights, even where the source mesh has a straight edge.
+ const locks=vec2(ang.mul(34),p.y.mul(51))
+ const bend=grit(locks).mul(3.4).add(uv.y.mul(1.7))
+ const q=mix(vec2(ang.mul(161).add(bend),p.y.mul(79)),vec2(p.x.mul(970).add(p.x.sign().mul(p.y,280)),p.y.mul(210)),lip)
+ const strand=step(.21,.81,grit(q).mul(.57).add(grit(q.mul(vec2(1.91,1.22))).mul(.43)))
+ const end=step(.09,.82,uv.x).mul(.64).add(strand.mul(.68,step(.06,.38,uv.x)))
+ end.lessThan(uv.y.mul(.61).add(.22)).discard()
  rgb.assign(beardColour(u).mul(mix(.56,1.22,strand),mix(.78,1.06,uv.y)).min(.78))
  nap.assign(.32);mane.assign(1)
 }
@@ -87,12 +91,29 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
  const portrait=at=>u.layer?texture(u.face,at).depth(u.layer):texture(u.face,at)
  const tex=portrait(uv).grad(dx,dy).toVar()
  const locks=(sample,cov,dye,threshold)=>{
-  cov.lessThan(threshold).discard()
+  if(fine&&u.eye){
+   const edge=grit(vec2(p.x.add(p.z.mul(.61)).mul(1190),p.y.mul(93))).sub(.5)
+   cov.add(edge.mul(.28,u.gaze.z)).lessThan(threshold).discard()
+  }else cov.lessThan(threshold).discard()
   rgb.assign(mix(sample.rgb,dyed(sample.rgb,vat,dye),vat.a.mul(dye.a)))
   nap.assign(.25);mane.assign(1)
  }
  const base=()=>{If(w.lessThan(1.5),()=>{
   rgb.assign(tex.rgb);wet.assign(1)
+  if(fine&&u.eye){
+   const q=vec2(p.x.sub(p.x.sign().mul(u.eye.x)),p.y.sub(u.eye.y))
+   // The cornea turns in the pose pass. The upper lid shades the
+   // sclera even at noon. The limbus is the dark rim of the iris.
+   const d=q.sub(vec2(-.0019,.00165)).add(u.gaze.xy.mul(.004)).length()
+   const r=q.length(),iris=step(.00655,.00565,r),ring=step(.00562,.0048,r)
+   const pupil=step(.00325,.0025,r)
+   const fibre=grit(vec2(atan(q.x,q.y).mul(32),r.mul(260)))
+   const pigment=tex.rgb.mul(.24).add(vec3(.037,.026,.016)).mul(fibre.mul(.68).add(.62),ring).add(.006)
+   const white=tex.rgb.mul(.31).add(.052).min(vec3(.24,.21,.185))
+   const eye=mix(white,mix(pigment,vec3(.003,.002,.002),pupil),iris)
+   rgb.assign(eye.mul(mix(.96,.28,step(-.002,.004,q.y))))
+   s.glint.assign(step(.00145,.00032,d).mul(u.gaze.z,.47))
+  }
  }).ElseIf(w.lessThan(2.5),()=>locks(tex,tex.a,hair,.42)).Else(()=>{
   rgb.assign(fine?tex.rgb.mul(vat.rgb):tex.rgb)
   const fuzz=tex.a.oneMinus(),hue=fine?u.vats.element(4):vat
@@ -110,14 +131,37 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   if(fine)If(u.hairCut.w.greaterThan(.5),()=>{
    const mask=beardMask(p,u.beardAt.xyz,u.hairCut.x,u.hairCut.w)
    If(mask.greaterThan(.01),()=>{
-    const stubble=u.hairCut.w.lessThan(1.5),g=mottle(p.mul(460)).mul(.6).add(mottle(p.mul(920)).mul(.4))
-    const amount=stubble.select(mask.mul(step(.3,.72,g),.68),mask.mul(mask,.48))
+    const stubble=u.hairCut.w.lessThan(1.5)
+    const across=atan(p.x,u.beardAt.z.add(.08).sub(p.z))
+    const grain=grit(vec2(across.mul(155).add(p.y.mul(264)),p.y.mul(490)))
+    const amount=stubble.select(mask.mul(grain.mul(.27).add(.22)),mask.mul(mask,.48))
     rgb.assign(mix(rgb,beardColour(u).mul(stubble.select(.9,.75)),amount))
     skin.mulAssign(amount.mul(stubble.select(.55,1)).oneMinus())
    })
   })
  })}
- if(fine)If(w.greaterThan(5.5),()=>beard(s,u,p,uv)).ElseIf(w.greaterThan(3.5),()=>{
+ if(fine)If(w.greaterThan(9.5),()=>{
+  const mid=uv.x.sub(.5).abs()
+  const tip=step(.49,.16,mid).mul(step(.04,.61,uv.y),step(.005,.06,mid).mul(.28).add(.72))
+  rgb.assign(mix(vec3(.145,.021,.018),vec3(.41,.09,.074),tip))
+  deep.assign(.74)
+  if(u.eye)s.bounce.assign(rgb.mul(.18))
+ }).ElseIf(w.greaterThan(7.5).and(w.lessThan(8.5)),()=>{
+  // Individual upper teeth are just behind the lip. Only the lower
+  // edge of the arch catches light through the opening.
+  const rim=uv.x.sub(.5).mul(3.14).cos()
+  const enamel=rim.mul(.09).add(.91).mul(mix(.48,1,uv.y),step(.026,.013,p.x.abs()))
+  rgb.assign(vec3(.28,.165,.122).mul(enamel).add(vec3(.058,.021,.014)))
+  deep.assign(.66)
+  if(u.eye)s.bounce.assign(rgb.mul(.16))
+ }).ElseIf(w.greaterThan(6.5),()=>{
+  const fibre=grit(vec2(uv.x.mul(9),uv.y.mul(2)))
+  const width=uv.y.mul(.42).oneMinus().mul(.47)
+  uv.x.sub(.5).abs().add(fibre.mul(.22)).greaterThan(width).discard()
+  w.lessThan(7.5).and(u.mane.w.lessThan(.5)).and(u.hairMane.w.lessThan(.5)).discard()
+  rgb.assign(beardColour(u).mul(fibre.mul(.64).add(.52)))
+  mane.assign(1);nap.assign(.34)
+ }).ElseIf(w.greaterThan(5.5),()=>beard(s,u,p,uv)).ElseIf(w.greaterThan(3.5),()=>{
   const sample=texture(u.hairMap,uv).grad(dx,dy)
   locks(sample,w.greaterThan(4.5).select(sample.a.oneMinus(),sample.a),u.hairMane,.38)
  }).Else(base)
@@ -128,6 +172,14 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   skin.assign(0)
   const mouth=teeth(tex.rgb,p,light,fine?u.beardAt.y:null)
   rgb.assign(mouth.colour)
+  if(fine&&u.eye){
+   const tongue=step(.004,-.01,p.y.sub(u.beardAt.y)).mul(step(.024,.012,p.x.abs()))
+   rgb.assign(mix(vec3(.078,.014,.012),vec3(.38,.072,.06),tongue))
+   // Diffuse light reflected from the lips reaches the mouth even
+   // when the directional light is blocked by the upper lip.
+   const rim=step(.04,.69,light)
+   s.bounce.assign(vec3(.15,.025,.022).mul(rim.mul(.16).add(.027)))
+  }
   deep.assign(mouth.depth)
   if(fine)rise.addAssign(mouth.rise)
  }).Else(()=>{rgb.mulAssign(mix(.34,1,light))})
@@ -137,7 +189,7 @@ export function teeth(base,p,light,lip){
  const tooth=step(.03,.11,lum(base)).mul(step(.16,.36,light)),x=p.x.abs(),corner=step(.024,.003,x)
  const gap=x.div(.0065).add(step(.0065,.018,x).mul(.18)).mul(3.14159).sin().abs()
  const gum=lip?step(.01,.018,p.y.sub(lip)).mul(.36).oneMinus():1
- const groove=gap.pow(.36).mul(.54).add(.46)
+ const groove=gap.pow(.29).mul(.42).add(.58)
  const cavity=base.mul(1.15).add(vec3(.052,.012,.01)),ivory=base.mul(1.25).add(vec3(.07,.058,.042)).mul(vec3(1,.95,.86),groove,corner.mul(.42).add(.58),gum)
  return {colour:mix(cavity,ivory,tooth),
   depth:mix(light.sqrt().mul(.32).add(.26),light.sqrt().mul(.46,corner.mul(.45).add(.55)).add(.32),tooth),

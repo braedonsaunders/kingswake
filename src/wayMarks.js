@@ -1,5 +1,4 @@
 import {opening,bridgeClock} from '../shared/bridgePlan.js'
-import {sceneStage} from './webgpu/stage.js'
 import {stageSet} from './webgpu/stageGoods.js'
 import {warmBridges,crossing,roadside} from './webgpu/roadBridges.js'
 import {snowOn} from './seasonView.js'
@@ -90,8 +89,7 @@ function stopFrames(scene,chart,palette){
  scene.add(group)
  return group
 }
-export function makeWayMarks(scene,chart,palette,renderer){
- const stage=sceneStage(scene,renderer)
+export function makeWayMarks(scene,chart,palette,stage){
  const boardwood=palette.oak.clone();boardwood.kw=palette.oak.kw
  // Rain drains between the boards instead of pooling on the deck.
  boardwood.defines={...boardwood.defines,KW_DRAINED:1}

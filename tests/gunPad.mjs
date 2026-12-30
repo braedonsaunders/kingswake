@@ -24,9 +24,11 @@ try{
   }
  })
  await v.key('Digit1',140)
+ await until(()=>kw.p.tool==='rifle')
+ await pad.down('LT',0);await wait(260)
  await pad.down('LT')
  await until(()=>kw.gun.scoped>.95)
- await pad.press('A')
+ await pad.press('X')
  await until(()=>kw.gun.left()===1)
  for(const ms of [0,60,150]){
   await page.evaluate(t=>window.delay=t,ms)
@@ -46,6 +48,10 @@ try{
    await until(()=>kw.sprinting&&!kw.p.reload)
    await pad.stick('L',0,0)
   }
+  // Changing weapons and sprinting cancel the reload. Start it again
+  // while sighting through the telescope, with the same controller.
+  await until(()=>kw.p.tool==='rifle'&&!kw.sprinting)
+  if(await page.evaluate(()=>!kw.p.reload&&!kw.gun.left()))await pad.press('X')
   await until(()=>kw.gun.scoped>.95&&kw.gun.left()===1&&kw.p.tool==='rifle')
   await pad.down('LT',0);await until(()=>kw.gun.scoped<.01)
  }

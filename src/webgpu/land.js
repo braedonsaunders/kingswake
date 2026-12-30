@@ -1,5 +1,5 @@
 import {Vector2} from 'three/webgpu'
-import {Fn,float,uniform,vec2,vec3,mix,smoothstep,referenceAttribute,positionPrevious,screenCoordinate} from 'three/tsl'
+import {Fn,cameraPosition,varying,float,uniform,vec2,vec3,mix,smoothstep,referenceAttribute,positionPrevious,screenCoordinate} from 'three/tsl'
 
 export const live=source=>uniform(source.value).onFrameUpdate(()=>source.value)
 
@@ -61,4 +61,15 @@ export function parted(point,height,eye,walk){
  const off=point.sub(eye.xz),cross=vec2(walk.y.negate(),walk.x),side=off.dot(cross)
  return cross.mul(side.sign(),smoothstep(0,.12,side.abs()),side.abs().oneMinus().add(.02).max(0),
   smoothstep(.25,1.45,off.length()).oneMinus(),smoothstep(.05,1.5,height))
+}
+
+// A millimetre is smaller than one float step at the west end of
+// the lake. Subtract whole metres before interpolation. For repeating
+// patterns only the fractional part of the lost phase is needed.
+export function anchored(at){
+ const cell=cameraPosition.xz.div(64).floor().mul(64)
+ const origin=vec3(cell.x,0,cell.y)
+ const near=varying(at.sub(origin))
+ const uv=(scale,offset=vec2(0))=>near.xz.add(offset).mul(scale).add(cell.mul(scale).fract())
+ return {origin,near,uv}
 }
