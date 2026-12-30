@@ -10,9 +10,12 @@ export function holdMask(u){
  return (g,helm,camera)=>{
   room.x=0
   const deck=g.walker?.deck
-  const ship=deck?.visitor?{id:deck.visitor,hull:deck.hull}:helm.vessel??g.p?.ship
-  if(!ship||ship.lost||helm.gone)return
-  const root=(!helm.ashore&&helm.aboardRoot)||g.drawnHull?.(ship.id)||g.hullRoot?.(ship.id)
+  // A boarder still owns the ship alongside. The open stairs move
+  // with the prize, even if the player's own ship has gone down.
+  const prize=g.boarders?.prize?.()
+  const ship=prize??(deck?.visitor?{id:deck.visitor,hull:deck.hull}:helm.vessel??g.p?.ship)
+  if(!ship||ship.lost||(!prize&&helm.gone))return
+  const root=prize?prize.root:(!helm.ashore&&helm.aboardRoot)||g.drawnHull?.(ship.id)||g.hullRoot?.(ship.id)
   if(!root?.visible)return
   const {x,y,z}=camera.position
   root.updateWorldMatrix(true,false)
