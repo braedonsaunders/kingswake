@@ -1,7 +1,7 @@
 // The same 41 vec4s as light.js. The lamp field, decks and the clock all
 // write straight into the array that backs this uniform buffer.
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,Break,buffer,renderGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,
+import {Fn,If,Loop,Break,buffer,renderGroup,sharedUniformGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,
  float,vec2,vec3,vec4,mix,smoothstep,max,min} from 'three/tsl'
 
 export const rooms=6,movers=4,lampSize=384
@@ -9,7 +9,9 @@ export const moving=13+rooms*3,deck=moving+movers,beams=deck+2,count=beams+mover
 const data=new Float32Array(count*4)
 data[0]=1e-6
 const set=(i,x,y,z,w)=>{data[i*4]=x;data[i*4+1]=y;data[i*4+2]=z;if(w!==undefined)data[i*4+3]=w}
-export const kw=buffer(data,'vec4',count).setGroup(renderGroup)
+// Camera bindings differ by material. Keep the lake buffer in a group
+// of its own so every draw in the same pass can share a single upload.
+export const kw=buffer(data,'vec4',count).setGroup(sharedUniformGroup('kw',0,'render'))
 
 // Broad stains in red, cloudy mottling in green, puddle beds in blue and
 // fine grain in alpha. Tiles seamlessly at any whole multiple.
