@@ -1358,8 +1358,8 @@ export function makePerson(kind, as, aboard, carries) {
     string=null;if(pose(...a)!==true&&flip)turnOver();
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
-  let duck=0,crawl=0
-  function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain) {
+  let duck=0,crawl=0,run=0
+  function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain, path) {
     const dt=min(.12,max(0,time-lastTime));
     lastTime=time;
     // Steel bites, and for an instant neither of them can move.
@@ -1417,6 +1417,7 @@ export function makePerson(kind, as, aboard, carries) {
       if(held?.name!==tool&&!hasBow&&!gun&&!unarmed){
         if(held)right.remove(held);
         held=field?weaponHand(tool):fitting(tool);held.name=tool;
+        if(tool==='shovel')held.scale.z*=1.65;
         if(trap(tool))held.scale.setScalar(.34);
         right.add(held);held.position.y=-.07;
       }
@@ -1494,6 +1495,7 @@ export function makePerson(kind, as, aboard, carries) {
       if(hasBow)string=[true,0,0,true];
       return;
     }
+    if(path||run)run=THREE.MathUtils.damp(run,path&&!swimmer&&walk>.5?smoothstep(path.v||0,4.8,7.2):0,12,dt)
     if(swimmer){
       cycle+=dt*tau*(.45+.47*walk);
       swimPose(swimmer.depth||0,walk);
@@ -1509,6 +1511,19 @@ export function makePerson(kind, as, aboard, carries) {
       const stride=actor.stride||0;
       across=THREE.MathUtils.damp(across,sin(stride),18,dt);
       along=THREE.MathUtils.damp(along,cos(stride),18,dt);
+    }else if(path){
+      // Follow the distance the spectator actually saw between frames.
+      // On a moving deck the path is in ship coordinates.
+      if(path.px!=null&&walk>.02){
+        const dx=path.x-path.px,dz=path.z-path.pz,d=Math.hypot(dx,dz)
+        if(d>.0001&&d<1.6){
+          cycle+=d*PI/((.612*max(.35,walk)+run*.91)*group.scale.y)
+          const a=path.yaw
+          along=THREE.MathUtils.damp(along,(dx*sin(a)-dz*cos(a))/d,18,dt)
+          across=THREE.MathUtils.damp(across,-(dx*cos(a)+dz*sin(a))/d,18,dt)
+        }
+      }
+      path.px=path.x;path.pz=path.z
     }else if(actor.paces&&!measured){
       // The route supplies metres. Match them to the half stride of
       // the planted sole, even when the walker has been scaled down.
@@ -1536,12 +1551,14 @@ export function makePerson(kind, as, aboard, carries) {
       Math.hypot(actor.aimX-actor.x,actor.aimZ-actor.z))+.096:.08;
     const aim=draw*(o.archer?shotPitch:actor.pitch||0);
     const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain*(actor.hitSide<0?-1:1)-.33*fake+(gun&&gun!=='pistol'?.56:.31)*level;
-    const lean = -.022-.097*walk-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash-.05*level;
+    const lean = -.022-.097*walk-.11*run-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash-.05*level;
     const spread = (.16*block+.16*wind+.245*cut+.172*poised+.12*draw+.13*level)*(1-.65*walk);
     // During contact the foot goes back by the distance travelled. On
     // the free half of the step it swings forward in a smooth arc.
-    const travel=walk*.306*stride*(1-.18*swing*swing)
-    const planted=walk*.306*(2/PI)*Math.asin(stride)
+    const travel=walk*(.306+.074*run)*stride*(1-.18*swing*swing)
+    // The faster runner is off both feet for part of each step. Only
+    // the middle of the stance has to travel at ground speed.
+    const planted=THREE.MathUtils.clamp((walk*.306+.455*run)*(2/PI)*Math.asin(stride),-.39,.39)
     // Track the soles on a slope instead of tilting the whole skeleton.
     // Reject discontinuities across ledges, decks and tunnel ceilings.
     const at=group.position, heading=group.rotation.y, side=flip?-1:1, width=.12+.075*poised+.086*busy+.04*block;
@@ -1564,7 +1581,7 @@ export function makePerson(kind, as, aboard, carries) {
     const settle=1-Math.exp(-dt*15)
     duck+=((lowPose?1:0)-duck)*settle
     crawl+=((lowPose===2?1:0)-crawl)*settle
-    const drop = .853-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
+    const drop = .853+run*(.11*stride*stride-.045)-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82;
     const weight=figure&&!hostile&&!o.player&&!actor.boat&&!actor.deck
       ? .037*(1-min(1,walk*3))*(1-busy)*(1-duck)*Math.tanh(2.6*sin(time*.48+phase+(Number(actorId)||0)*.31)):0
     hips.position.set(weight+.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
@@ -1587,12 +1604,12 @@ export function makePerson(kind, as, aboard, carries) {
     for (const {s,thigh,calf,foot,arm,elbow,hand,ground,ankle,tilt} of limbs) {
       // Solve a two-link leg from the sole contact. Only the swinging foot
       // lifts. Heel and toe rolls compensate around the ankle pivot.
-      const lift = walk*max(0,-s*swing);
+      const lift = walk*max(0,-s*swing)*(1+.82*run);
       const pitch = lift*(.25*s*stride-.18)+ankle*(1-lift);
       const up = lift*.105 + max(0,-sin(pitch)*.2,sin(pitch)*.08);
       const contact=figure&&s*swing>0&&walk<=1&&!hostile
       const forward = s*(contact?planted*along+spread:strideZ)
-      const splay=s*(width-.096-lateral)-weight;
+      const splay=s*(width-.096-(path&&contact?side*across*planted:lateral))-weight;
       const down = max(.16,drop-up-ground);
       const roll=Math.atan2(splay,down);
       thigh.rotation.z=roll+weight*.95;
@@ -1605,9 +1622,9 @@ export function makePerson(kind, as, aboard, carries) {
       const sway = -s*walk*stride;
       const armed = s<0 && !!o.cape && !unarmed && !(stowed&&alert<.46);
       const ready = s>0 && o.guard && !(stowed&&alert<.46) && !pole;
-      let raise = -.105 + .018*breath + sway*(armed ? .19 : .35);
+      let raise = -.105 + .018*breath + sway*(armed ? .19 : .35+.33*run)-.24*run;
       let yaw = s*.035, out = .141 + .036*walk;
-      let flex = ready ? .72 : armed ? .54 : .36+.13*walk;
+      let flex = ready ? .72 : armed ? .54 : .36+.13*walk+.68*run;
       let wrist = armed ? -.95 : s<0 && !unarmed && !stowed ? -.63 : -.17;
       if (s<0) {
         raise = raise*(1-busy-block) + 1.65*wind+.71*cut+.59*reach+.32*block;
@@ -1803,15 +1820,15 @@ export function makePerson(kind, as, aboard, carries) {
     }else if(o.player&&held){
       // Companion tools have the same working end and grips as the view
       // models. Solve the other hand on the moving spinner in tool space.
-      const pitch=THREE.MathUtils.clamp(actor.pitch||0,-1.26,.77);
+      const pitch=THREE.MathUtils.clamp(actor.travel?.pitch??actor.pitch??0,-1.26,.77);
       const crank=tool==='drill',spade=tool==='shovel';
       if(tool==='lantern'||tool==='grain'){
         palm.set(-.39,1.19+.24*busy,-.39-.13*busy);
         direction.set(.05,.05*sin(step)*walk,-1);
       }else if(crank||spade||long){
         const stroke=crank?smoothstep(attack,0,.31)*(1-smoothstep(attack,.72,1)):cut;
-        const angle=lerp(crank?-.16:.36,pitch,stroke);
-        palm.set(-.061-.07*wind,1.24+.13*wind+.23*sin(pitch)*stroke,-.29-.12*stroke);
+        const angle=lerp(crank?-.16:spade?-.72:.36,spade?min(-1.02,pitch):pitch,stroke);
+        palm.set(-.061-.07*wind,(spade?.96-.18*stroke:1.24)+.13*wind+.23*sin(pitch)*stroke,-.29-.12*stroke);
         direction.set(.08,sin(angle),-cos(angle));
         held.rotation.z=crank?tau*smoothstep(attack,.085,.864):0;
       }else{
@@ -1825,7 +1842,7 @@ export function makePerson(kind, as, aboard, carries) {
       palm.y+=.021*breath+.066*walk*stride;
       if(crank||spade||long){
         toolRotation.setFromUnitVectors(forwardAxis,direction.normalize()).multiply(held.quaternion);
-        key.set(crank?.12:0,0,long?(tool==='spear'?-.395:-.272):crank?-.175:-.24+.11*cut).applyQuaternion(toolRotation);
+        key.set(crank?.12:0,0,long?(tool==='spear'?-.395:-.272):crank?-.175:-.33+.04*cut).applyQuaternion(toolRotation);
         // The haft is rigid. Project its two grips into both reach spheres
         // before rotating either arm so the far hand never drops the tool.
         for(let i=0;i<3;i++){
