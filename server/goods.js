@@ -12,7 +12,7 @@ import {ours} from '../shared/clans.js'
 import {mayBuild} from '../shared/stores.js'
 import {cleanName,keyOf} from './crew.js'
 import {stow,draw,racked,contents,stowable,gearOf} from '../shared/gear.js'
-import {entryOf} from '../shared/kitOut.js'
+import {refillRack} from '../shared/kitOut.js'
 import {newItem} from '../shared/kit.js'
 
 export const goodsVersion=3
@@ -329,9 +329,7 @@ function operate(world,p,a,fail){
    ;(to.owner.rack??={})[k]=from.owner.rack[k]
    delete from.owner.rack[k]
   }
-  // A second piece of the same make can be waiting behind the first.
-  const j=from.owner.spares?.findIndex(o=>o.key===k)??-1
-  if(j>=0)(from.owner.rack??={})[k]=entryOf(from.owner.spares.splice(j,1)[0])
+  refillRack(from.owner,k)
   if(a.to==='hold')target.limit--
   if(a.to==='chest')target.rack=to.owner.rack
   dirty.add(source.goods);dirty.add(target.goods)

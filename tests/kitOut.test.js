@@ -111,3 +111,26 @@ test('A hand carries their own gun. A lost hand leaves it in the hold, separate 
  assert.equal(s.rack.pistol[3],4);assert.equal(s.kits,kits)
  assert.ok(!s.outfits[0])
 })
+test('A second helmet appears on the rack when the first goes out, including after a normal withdrawal',()=>{
+ const {p,world,q,c,d,h,send,give}=home()
+ p.gear.helm=3;give('helm','head')
+ d.rack={helm:[1]}
+ returnKit(world,c,q)
+ give('helm','head','store')
+ assert.equal(q.kit.head.grade,1)
+ assert.equal(d.rack.helm[0],3)
+ returnKit(world,c,q)
+ world.action(p,{type:'goods',op:'move',key:'helm',from:'store',to:'pack',n:1,hold:h.id})
+ assert.equal(p.gear.helm,3)
+ assert.equal(d.rack.helm[0],1)
+ assert.equal(send('open').sources.find(s=>s.key==='store').pieces.length,1)
+})
+test('A forged grade, changed source or wrong slot never moves an item',()=>{
+ const {q,p,send}=home()
+ p.gear.musket=1
+ const list=send('open').sources[0].pieces,item=list.findIndex(o=>o.key==='musket'),piece=list[item]
+ for(const more of [{piece:{...piece,grade:3}},{source:'hold'},{slot:'head'},{item:-1}]){
+  assert.match(send('give',{item,piece,slot:'hand',...more}).message,/changed/)
+  assert.ok(!q.kit);assert.equal(p.gear.musket,1)
+ }
+})

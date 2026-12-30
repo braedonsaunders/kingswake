@@ -1,20 +1,20 @@
-import {arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf} from '../shared/kitOut.js'
+import {arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf,refillRack} from '../shared/kitOut.js'
 import {draw,gearOf,racked,stow} from '../shared/gear.js'
 import {arrows} from '../shared/weapons.js'
 import {chestSize,fits,nearby,shipLoad,holdLimit} from '../shared/goods.js'
 import {manages} from '../shared/stores.js'
 import {townPlaces} from '../shared/townRoom.js'
-import {gunDivisions,gunDetail,shipLife,orders} from '../shared/shipLife.js'
+import {gunDivisions,gunDetail,shipLife,orders,changeWatch,makeRoom,cabinWatch,companyLife} from '../shared/shipLife.js'
 import {shipLocal} from '../shared/cabins.js'
 import {specs} from '../shared/navy.js'
-
 import {pay,store} from './goods.js'
 
 // Pay only when a shot really leaves the weapon.
 export function useRound(world,c,q,hit){
- if(!hit.weapon||hit.kind==='melee')return true
+ if(!hit.weapon)return true
  const o=q.kit?.[hit.at]
  if(!o||o.key!==hit.weapon)return false
+ if(hit.kind==='melee')return true
  if(o.loaded>0){o.loaded--;q.kitRev=(q.kitRev||0)+1;c.dirty?.add(q);return true}
  const supply=store(world.w,c.h)
  if(hit.kind==='firearm')return pay(supply,{powder:1,shot:1})
@@ -49,15 +49,21 @@ export function recoverCrew(s){
   delete s.outfits[i]
  }
 }
-function handAt(world,p,i){
- const s=p.ship
- if(!s||p.mate||s.id!==p.id||!(number(s,i)<=s.crew)||s.hp<=0||s.lost)return
- const feet=p.travel?.aboard?shipLocal(s,p.travel):!p.travel&&world.helms.get(p.id)?.deck
- if(!feet)return
- const t=world.w.time,o=orders(s,t)
- const q=s.hull==='dreadnought'&&i>=6?gunDetail(divisions[i-6],t,s,o):shipLife(s,t,i,o)
- if(!q||Math.hypot(q.x-feet.x,q.z-feet.z,q.y-feet.y)>reach)return
- return feet
+function handAt(s,t,i,feet){
+ const o=orders(s,t),division=s.hull==='dreadnought'
+ if(division&&i>=6){
+  const post=divisions[i-6]
+  if(!post.row||o.fight)return gunDetail(post,t,s,o)
+  return
+ }
+ // A hand may be changing watch, making way on a stair or below in the cabin.
+ const n=Math.min(division?6:9,s.crew,Math.floor(specs(s).hands/2)+(s.fit.hold==='hammocks'?2:0))
+ const watch=Array.from({length:n},(_,j)=>shipLife(s,t,j,o))
+ cabinWatch(s,t,watch,o,[feet])
+ changeWatch(s,t,watch,o)
+ makeRoom(s.hull,watch,[feet],s)
+ companyLife(s,t,watch,o)
+ return watch[i]
 }
 function where(world,p,a){
  const {w}=world,v=w.province,i=a.index
@@ -72,17 +78,21 @@ function where(world,p,a){
   const s=p.ship
   if(!s||p.mate||s.id!==a.ship||!(number(s,i)<=s.crew)||s.hp<=0||s.lost)return
   const feet=p.travel?.aboard?shipLocal(s,p.travel):!p.travel&&world.helms.get(p.id)?.deck
-  if(!feet||!(same&&visit.hull===s.hull&&Math.hypot(feet.x-visit.x,feet.z-visit.z)<1.5)&&!handAt(world,p,i))return
-  visits.set(p,{ship:a.ship,index:i,serial:a.serial,hull:s.hull,x:feet.x,z:feet.z})
+  if(!feet)return
+  if(!same||visit.hull!==s.hull||Math.hypot(feet.x-visit.x,feet.z-visit.z)>=1.5||w.time>visit.until){
+   const post=handAt(s,w.time,i,feet)
+   if(!post||post.hidden||!(Math.hypot(post.x-feet.x,post.z-feet.z,post.y-feet.y)<=reach))return
+   visits.set(p,{ship:a.ship,index:i,serial:a.serial,hull:s.hull,x:feet.x,z:feet.z,until:w.time+60})
+  }
   sources.push({key:'hold',name:'Ship’s hold',owner:s})
   const q=(s.outfits??={})[i]??={}
   return {q,sources,stock:s.goods||{},name:'Crew member '+number(s,i),place:s.name}
  }
  const h=v.holds?.find(o=>o.id===a.hold),d=h&&v.hearths[h.id],q=d?.folk.find(o=>o.id===i),at=p.travel
- if(!q||!manages(h,p)||!at||q.dazed||q.kid)return
+ if(!q||!manages(h,p)||!at||q.dazed||q.kid||q.st)return
  const pos=townPlaces(h,d,w,world.atlas).get(q),storeHere=place.some(b=>b.at==='store'&&b.hold===h.id&&b.mayTake)
  const armoury=storeHere&&v.builds.some(b=>b.done&&b.kind==='store'&&Math.hypot(b.x-at.x,b.z-at.z)<=7)
- if(!armoury&&(!pos||Math.hypot(pos.x-at.x,pos.z-at.z)>reach))return
+ if(!armoury&&(!pos||!(Math.hypot(pos.x-at.x,pos.z-at.z)<=reach)))return
  if(storeHere)sources.push({key:'store',name:'Town store',owner:d})
  return {q,h,d,sources,stock:d.stock,armoury,name:q.n,place:h.name}
 }
@@ -111,6 +121,7 @@ function transfer(q,at,source,o){
    bag.spares.splice(j,1)
   }
  }
+ if(o&&key!=='pack')refillRack(bag,o.key)
  if(old){
   const k=old.key
   if(key==='pack'){
@@ -154,7 +165,7 @@ export function kitOut(world,p,a){
  else if(a.op==='all'&&armoury||a.op==='best'){
   let count=0
   for(const hand of a.op==='all'?d.folk:[q]){
-   if(hand.kid||hand.dazed)continue
+   if(hand.kid||hand.dazed||hand.st)continue
    const n=best(c,hand)
    if(n){changed.push(hand);count+=n}
   }
