@@ -1,7 +1,7 @@
 // A contact sheet of the prop library. OUT=<png> [ONLY=a,b] node tests/goods.mjs
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',only=process.env.ONLY?.split(',')
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:1920,height:+(process.env.H||1200)}})
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
@@ -9,11 +9,11 @@ try{
  await page.goto(url+'/blank')
  await page.evaluate(async([only,lod])=>{window.LOD=lod
   await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js').catch(()=>import('three'))
+  const {T,preview}=await import('/tools/preview.js')
   const {loadProps,piece,stock,size}=await import('/src/props.js')
   const lib=(await import('/src/library.js')).default
   const names=only||Object.keys(lib.props)
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
+  const r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
   r.toneMapping=T.ACESFilmicToneMapping
   await loadProps(r)
   const s=new T.Scene();s.background=new T.Color(0x77726a)

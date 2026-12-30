@@ -11,19 +11,16 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,1100))})
  await page.goto('http://127.0.0.1:4181')
  await page.evaluate(async quality=>{
-  const [{loadAtlas},{province},{district},{vessel},T]=await Promise.all([
-   import('/src/atlas.js'),import('/src/province.js'),import('/shared/streets.js'),import('/shared/navy.js'),import('/src/province.js').then(m=>m.engine)
+  const [{loadAtlas},{province},{district},{vessel}]=await Promise.all([
+   import('/src/atlas.js'),import('/src/province.js'),import('/shared/streets.js'),import('/shared/navy.js')
   ])
   document.querySelector('#front').hidden=true
-  const chart=await loadAtlas(),renderer=new T.WebGLRenderer({powerPreference:'high-performance'})
-  renderer.setSize(innerWidth,innerHeight)
-  renderer.autoClear=false;renderer.info.autoReset=false
-  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
-  renderer.shadowMap.type=T.PCFShadowMap
-  renderer.toneMapping=T.ACESFilmicToneMapping
-  document.querySelector('#game').append(renderer.domElement)
-  const p={id:1},g={p,players:[p],options:{fov:69,quality},w:{time:60,province:{builds:[],logs:{},felled:{},damage:{}}},clock:80}
-  const view=await province(renderer,chart,g)
+  const {viewport}=await import('/src/viewport.js'),{realmLand}=await import('/shared/lakeside.js')
+  const chart=realmLand(await loadAtlas(),[])
+  const p={id:1},g={safe:(_name,run)=>run(),p,players:[p],options:{fov:69,quality},w:{time:60,province:{builds:[],logs:{},felled:{},damage:{}}},clock:80}
+  const {renderer}=g.view=await viewport(g)
+  g.view.mount()
+  const view=await province(renderer,chart,g,{send(){}})
   window.renderPort=async (id,mode,hour)=>{
    const port=chart.ports.find(k=>k.id===id)
    const town=district(chart,port)

@@ -2,15 +2,15 @@
 // OUT=<png> [ACTS=shoulder:log:docker,crate:crate] [VIEW=front|side|back|three] [T=1.2] node tests/acts.mjs
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',{VIEW='three',T='1.2',ZOOM='1',AT='1.05',ACTS='shoulder:log:docker,shoulder:plank:sailor,sling:sack:docker,crate:crate:docker,crate:basket:goodwife,crate:fishbasket:crone,crate:hay:deckhand,crate:grain:docker,pail:bucket:maid,barrow:wheelbarrow:docker,browse:handbasket:goodwife,sit::elder,lute:lute:rover,fiddle:fiddle:sailor,wheel::captain,lift:crate:docker,read:books:clerk,tally::clerk,steer::sailor,mend::deckhand'}=process.env
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:+(process.env.W||1900),height:+(process.env.H||1000)}});page.setDefaultTimeout(60000)
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>m.type()==='error'&&!/WebSocket|403|404/.test(m.text())&&console.log(m.text().slice(0,600)))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}));await page.goto(url+'/blank')
  console.log(await page.evaluate(async({ACTS,VIEW,T:at,ZOOM,AT})=>{
   await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js').catch(()=>import('three')),{dressFigures,watchFrom}=await import('/src/figures.js'),{makeThrong}=await import('/src/throng.js'),{outfit}=await import('/src/wardrobe.js'),{loadProps,whenReady}=await import('/src/props.js'),{seeded}=await import('/shared/rules.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;dressFigures(r);loadProps(r);await new Promise(f=>whenReady(f))
+  const {T,preview}=await import('/tools/preview.js'),{dressFigures,watchFrom}=await import('/src/figures.js'),{makeThrong}=await import('/src/throng.js'),{outfit}=await import('/src/wardrobe.js'),{loadProps,whenReady}=await import('/src/props.js'),{seeded}=await import('/shared/rules.js')
+  const r=await preview();r.setPixelRatio(1);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;dressFigures(r);loadProps(r);await new Promise(f=>whenReady(f))
   const s=new T.Scene();s.background=new T.Color(0x8a857c);s.add(new T.HemisphereLight(0xcfe0ff,0x8a7a64,2.6));const k=new T.DirectionalLight(0xfff0d8,3.6);k.position.set(3,6,-6);s.add(k)
   const list=ACTS.split(',').map(a=>a.split(':')),n=list.length,cols=Math.ceil(n/Math.ceil(n/7)),rows=Math.ceil(n/cols),throng=makeThrong(s,{quality:'high',most:40,close:60})
   const people=list.map(([clip,prop,as='sailor',when],i)=>{const rnd=seeded(i*37+11);rnd();return {clip,prop:prop||null,who:throng.add({as,look:outfit(as,rnd),thing:prop||null,hat:null}),i,at:when===undefined?+at:+when}})

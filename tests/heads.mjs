@@ -2,15 +2,15 @@
 //  OUT=png PART=0/3 TURN=.3 OPEN=0 node tests/heads.mjs   (needs a dev server at URL)
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',[part,of]=(process.env.PART||'0/1').split('/').map(Number),size=+(process.env.SIZE||300)
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:size*6,height:size*3}});page.setDefaultTimeout(60000)
  page.on('pageerror',e=>console.log(e.message.slice(0,500)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}));await page.goto(url+'/blank')
  const names=await page.evaluate(async({part,of,size,TURN,OPEN,BARE,ONLY})=>{
   await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js'),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{realmNPC}=await import('/shared/realm.js'),{loadProps,whenReady}=await import('/src/props.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r);r.autoClear=false;await loadProps(r)
+  const {T,preview}=await import('/tools/preview.js'),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{realmNPC}=await import('/shared/realm.js'),{loadProps,whenReady}=await import('/src/props.js')
+  const r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r);r.autoClear=false;await loadProps(r)
   let all=Object.entries(folk).flatMap(([port,l])=>l.split(' ').slice(0,3).map((as,i)=>({as,name:realmNPC(port,['court','market','local'][i]).name})))
   if(ONLY)all=all.filter(p=>ONLY.split(',').some(o=>p.name.includes(o)||p.as===o))
   all=all.filter((_,i)=>ONLY||i%of===part)

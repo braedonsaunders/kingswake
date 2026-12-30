@@ -2,15 +2,15 @@
 // DYE=1 gives the hair and garments bright colours so a stray texel shows up.
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',{WHO='captain,merchant,maid,clerk,docker'}=process.env
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const rows=WHO.split(',').length,page=await browser.newPage({viewport:{width:1800,height:360*rows}});page.setDefaultTimeout(50000)
  page.on('pageerror',e=>console.log(e.message.slice(0,500)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,1500)))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}));await page.goto(url+'/blank')
  await page.evaluate(async({WHO,TURN,DYE})=>{
   await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js'),{dressFigures,person,dyed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js')
-  const who=WHO.split(','),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r);r.autoClear=false
+  const {T,preview}=await import('/tools/preview.js'),{dressFigures,person,dyed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js')
+  const who=WHO.split(','),r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r);r.autoClear=false
   const s=new T.Scene();s.background=new T.Color(0x5d645f);s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.2));const k=new T.DirectionalLight(0xfff0d8,4);k.position.set(2,2.4,-5);s.add(k)
   const states=[[0,0],[.5,0],[1,0],[0,.45],[0,1]]
   for(const [j,w] of who.entries()){

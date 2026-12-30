@@ -3,7 +3,7 @@
 import {chromium} from 'playwright'
 import {writeFileSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181/',towns=(process.env.TOWNS||'west').split(','),step=+process.env.STEP||.45,gap=+process.env.GAP||.012
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:900,height:560}});page.setDefaultTimeout(600000)
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,900)))
@@ -14,7 +14,7 @@ try{
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js'),{World}=await at('/server/world.js').catch(()=>({}));await warmStone()
   const {vessel}=await at('/shared/navy.js'),{loadAtlas}=await at('/src/atlas.js'),{realmLand}=await at('/shared/lakeside.js'),chart=realmLand(await loadAtlas(),[])
   const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g={safe:(k,f)=>f(),w:{time:700,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,homeEdits:[],earth:[],sound:{play(){},near(){},say(){},bark(){},emit(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
-  const {province,engine:T}=await at('/src/province.js'),{district}=await at('/shared/streets.js'),view=viewport(g),env=await province(view.renderer,chart,g);view.mount();g.hold=view.hold
+  const {province,engine:T}=await at('/src/province.js'),{district}=await at('/shared/streets.js'),view=g.view=await viewport(g),env=await province(view.renderer,chart,g,{send(){}});view.mount();g.hold=view.hold
   window.flips=async(id,x,z,a,b)=>{
    const port=chart.ports.find(q=>q.id===id),d=district(chart,port),yaw=port.yaw+a,W=900,H=560
    const put=t=>{const p=d.world(x+Math.sin(a)*t,z-Math.cos(a)*t);g.walker={x:p.x,z:p.z,y:d.ground(p.x,p.z),yaw,pitch:b,steps:0,lift:0}}

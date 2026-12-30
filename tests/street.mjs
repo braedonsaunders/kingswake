@@ -26,7 +26,7 @@ const seen=(process.env.WATCH||'west:browse,3.4@day>5').split(';').map(line=>{
  const eye=spots.sort((a,b)=>a.n-b.n)[0]
  return {name:port+'_'+act,port,act,index:d.npc.length+found.k,clock:found.t,eye,look:{...W,y:d.level(s.x,s.z)},hit,times:times.split(',').map(Number)}
 }).filter(Boolean)
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
+const browser=await chromium.launch({channel:'chrome',args:['--disable-gpu-vsync','--disable-frame-rate-limit']})
 try{
  const page=await browser.newPage({viewport:{width:+W,height:+H},deviceScaleFactor:+(R||1)})
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))
@@ -38,7 +38,7 @@ try{
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
   const g=window.g={safe:(k,f)=>f(),quests:{current(){return null}},w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
   const [{province},{loadAtlas},{realmLand},wild]=await Promise.all([at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/wildlife.js')])
-  const view=viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g,{send(){}});view.mount();g.hold=view.hold;p.tool='hands'
+  const view=g.view=await viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g,{send(){}});view.mount();g.hold=view.hold;p.tool='hands'
   let s
   window.place=q=>{s=q;w.time=q.clock;g.walker={x:q.eye.x,z:q.eye.z,y:q.eye.y,yaw:Math.atan2(q.look.x-q.eye.x,q.eye.z-q.look.z),pitch:q.act==='keeper'?-.23:-.12,steps:0,lift:0}}
   window.step=(dt,hit)=>{

@@ -27,3 +27,24 @@ test('a returning player keeps picture settings, controls and volume',async()=>{
  assert.equal(preferences('{',{rank:0}).quality,'low')
  assert.equal(preferences('{"quality":"broken"}',{rank:2}).quality,'balanced')
 })
+
+test('the built page holds every asset until the graphics check passes',async()=>{
+ const {graphicsPlugin}=await import('../tools/graphicsPlugin.mjs')
+ const {handler}=graphicsPlugin().transformIndexHtml
+ const assets=['<link rel="icon" href="/stamp.svg">','<link rel="stylesheet" href="/style.css">','<link rel="modulepreload" href="/chunk.js">','<script type="module" src="/start.js"></script>']
+ const html=handler('<head>'+assets.join('')+'</head><body><img src="/art.webp"></body>')
+ const template=html.match(/<template id="lake-page">([\s\S]*?)<\/template>/)[1]
+ for(const tag of [...assets,'<img src="/art.webp">'])assert.ok(template.includes(tag))
+ assert.doesNotMatch(html.replace(template,''),/<(?:link|img|script)\b[^>]*(?:src|href)="(?!data:)/)
+ assert.throws(()=>handler('<head></head><body></body>'),/Missing game entry/)
+})
+
+test('the forest art benches use node materials for both sides of the crown sheet',async()=>{
+ const {portrait}=await import('../tools/forest/portraits.js')
+ const {Texture}=await import('three/webgpu')
+ for(const pass of ['tree','crown','normal'])for(const leaves of [false,true]){
+  const m=portrait(new Texture(),leaves,pass)
+  assert.ok(m.isNodeMaterial&&m.colorNode.isNode)
+  assert.equal(m.alphaTest,leaves?.42:0)
+ }
+})

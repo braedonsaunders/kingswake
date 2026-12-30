@@ -16,7 +16,7 @@ const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process
 process.once('exit',()=>server.kill())
 let said='',port,home
 while(!(port=said.match(/listening on (\d+)/)?.[1]))said+=(await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 const page=await browser.newPage({viewport:{width:1280,height:760}})
 page.on('pageerror',e=>/WebSocket/.test(e.message)||errors.push(e.stack.slice(0,600)))
 page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text()))errors.push(m.text().slice(0,300))})

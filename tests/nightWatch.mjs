@@ -5,7 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const {URL='http://127.0.0.1:4181',OUT='output/nightWatch'}=process.env
 await mkdir(OUT,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage(),errors=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -15,10 +15,10 @@ try{
  await page.exposeFunction('photo',async(name,url)=>writeFile(OUT+'/'+name+'.jpg',Buffer.from(url.split(',')[1],'base64')))
  await page.evaluate(async()=>{
   await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js'),{dressFigures,person}=await import('/src/figures.js')
+  const {T,preview}=await import('/tools/preview.js'),{dressFigures,person}=await import('/src/figures.js')
   const {makeJustice}=await import('/src/justice.js'),{makeIndoors}=await import('/src/holdIndoors.js'),{makeThrong}=await import('/src/throng.js')
   const {loadProps}=await import('/src/props.js'),{model}=await import('/src/workshopArt.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+  const r=await preview()
   r.setSize(1060,720);r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r);await loadProps(r)
   const c=new T.PerspectiveCamera(41,1060/720,.03,50)
   const stage=()=>{

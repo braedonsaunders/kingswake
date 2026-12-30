@@ -10,17 +10,17 @@ const server=await createServer({configFile:false,server:{watch:null,hmr:false,h
 let browser
 try{
  await server.listen()
- browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ browser=await chromium.launch({channel:'chrome'})
  const page=await browser.newPage()
  page.on('pageerror',e=>console.error(e))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<html></html>'}))
  await page.goto(server.resolvedUrls.local[0]+'blank')
  const images=await page.evaluate(async keys=>{
-  const T=await import('/node_modules/three/build/three.module.js')
+  const {T,preview}=await import('/tools/preview.js')
   const cooking=keys.includes('meat')
   const make=cooking?(await import('/src/meals.js')).mealModel:(await import('/src/armsHands.js')).weaponHand
-  const gl=new T.WebGLRenderer({alpha:true,antialias:true})
-  gl.setSize(256,256)
+  const renderer=await preview(true)
+  renderer.setSize(256,256)
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,12)
   cam.position.set(0,0,4)
   for(const [x,y,z,c,i] of [[-4,5,2,0xfff3da,3.4],[3,1,-1,0xffd58f,2.1],[2,0,3,0xcde4ff,1.2]]){
@@ -38,11 +38,11 @@ try{
    const bounds=new T.Box3().expandByObject(m,true),size=bounds.getSize(new T.Vector3())
    m.position.sub(bounds.getCenter(new T.Vector3()))
    cam.zoom=1.78/Math.max(size.x,size.y)
-   cam.updateProjectionMatrix();gl.render(scene,cam)
-   out[k]=gl.domElement.toDataURL('image/webp',.96).split(',')[1]
+   cam.updateProjectionMatrix();renderer.render(scene,cam)
+   out[k]=renderer.domElement.toDataURL('image/webp',.96).split(',')[1]
    scene.remove(m)
   }
-  gl.dispose()
+  renderer.dispose()
   return out
  },keys)
  for(const [key,data] of Object.entries(images))await writeFile('public/art/gear/'+key+'.webp',Buffer.from(data,'base64'))

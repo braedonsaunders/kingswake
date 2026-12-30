@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4395',{VIEWS='front,neck',OUT='/tmp/look.png'}=process.env,list=JSON.parse(process.env.PEOPLE||readFileSync(process.env.FILE,'utf8'))
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const views=VIEWS.split(','),S=+(process.env.S||300),H=+(process.env.H||S)
  const page=await browser.newPage({viewport:{width:S*list.length,height:H*views.length}});page.setDefaultTimeout(50000)
@@ -10,8 +10,8 @@ try{
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}));await page.goto(url+'/blank')
  const out=await page.evaluate(async({list,views,S,H,POSE})=>{
   const L=await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js'),shop=await import('/src/tailorShop.js'),C=await import('/src/cloth.js'),K=await import('/src/kinds.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.autoClear=false;C.bringCloth(r)
+  const {T,preview}=await import('/tools/preview.js'),shop=await import('/src/tailorShop.js'),C=await import('/src/cloth.js'),K=await import('/src/kinds.js')
+  const r=await preview();r.setPixelRatio(1);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.autoClear=false;C.bringCloth(r)
   const s=new T.Scene();s.background=new T.Color(0x5d645f);s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.1));const k=new T.DirectionalLight(0xfff0d8,4.2);k.position.set(2.2,3.2,-4);k.castShadow=true;k.shadow.bias=-.0005;s.add(k,k.target);const cast=L.sunShadow(r,k,{span:2,reach:6,depth:20});const k2=new T.DirectionalLight(0xdfe8ff,1.6);k2.position.set(-3,3,6);s.add(k2)
   const floor=new T.Mesh(new T.CircleGeometry(3,40).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x7d7a70}));floor.receiveShadow=true;s.add(floor)
   const wait=async f=>{for(let n=0;n<240&&!f();n++)await new Promise(y=>setTimeout(y,50))},notes=[]

@@ -15,27 +15,23 @@ try{
  await page.route('**/src/main.js*',r=>r.fulfill({body:"import '/src/style.css'",contentType:'text/javascript'}))
  await page.goto('http://127.0.0.1:4181/')
  await page.evaluate(async()=>{
-  const [{engine:T,province},{loadAtlas},{makeNavy},sim,rules]=await Promise.all([
+  const [{province},{loadAtlas},{makeNavy},sim,rules]=await Promise.all([
    import('/src/province.js'),import('/src/atlas.js'),import('/src/navy.js'),import('/server/navy.js'),import('/shared/navy.js')
   ])
-  const chart=await loadAtlas(),renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
-  renderer.setSize(innerWidth,innerHeight)
-  window.addEventListener('resize',()=>renderer.setSize(innerWidth,innerHeight))
-  renderer.autoClear=false;renderer.info.autoReset=false
-  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
-  renderer.shadowMap.type=T.PCFShadowMap
-  renderer.toneMapping=T.ACESFilmicToneMapping
-  document.body.replaceChildren(renderer.domElement)
+  const {viewport}=await import('/src/viewport.js'),{realmLand}=await import('/shared/lakeside.js')
+  const chart=realmLand(await loadAtlas(),[])
   const p={id:1,goods:{wood:100,ore:30},skills:{sailing:0}},world={w:{time:95,
    province:{builds:[],logs:{},felled:{},damage:{}}},active:new Map([[1,p]]),msg(){}}
   sim.initNavy(world,chart);sim.joinNavy(world,p)
   const s=p.ship,f=world.w.fleet
   p.gold=999
-  const g={p,players:[p],options:{fov:70,quality:'balanced'},w:world.w,clock:21,mode:'nav'}
+  const g={safe:(_name,run)=>run(),p,players:[p],options:{fov:70,quality:'balanced'},w:world.w,clock:21,mode:'nav'}
   const pad={axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false}))}
   Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
   window.controller=(i,pressed)=>{pad.buttons[i].pressed=pressed}
-  const env=await province(renderer,chart,g)
+  const {renderer}=g.view=await viewport(g)
+  document.body.replaceChildren(renderer.domElement)
+  const env=await province(renderer,chart,g,{send(){}})
   const send=(type,a)=>sim.navyAction(world,p,a)
   const navy=makeNavy(env.scene,g,chart,{send,wave:env.sea.wave,note(){}})
   navy.open()

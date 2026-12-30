@@ -52,7 +52,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  process.once('exit',()=>server.kill())
  let line=''
  while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
- const browser=await chromium.launch({channel:'chrome',headless:!headed,args:nativeFrames?[]:['--ignore-gpu-blocklist',...steady]})
+ const browser=await chromium.launch({channel:'chrome',headless:!headed,args:nativeFrames?[]:steady})
  // A device that cannot start may never lift the loading screen.
  // Close this browser and its private server even in that case.
  async function close(){

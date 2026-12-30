@@ -5,7 +5,7 @@ import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import {skipOpening} from './skipOpening.mjs'
 const url=process.env.URL,out=process.env.OUT;mkdirSync(out,{recursive:true});const wait=ms=>new Promise(r=>setTimeout(r,ms))
-const b=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist']}),page=await b.newPage({viewport:{width:1280,height:720}});page.setDefaultTimeout(30000)
+const b=await chromium.launch({channel:'chrome',headless:true}),page=await b.newPage({viewport:{width:1280,height:720}});page.setDefaultTimeout(30000)
 page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,300)))
 const st=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=>page.screenshot({path:out+'/'+n+'.jpg',type:'jpeg',quality:88}),text=()=>page.evaluate(()=>[...document.querySelectorAll('#hud *,#notices *,#landfall *,#navy *,#dialog *')].filter(e=>!e.children.length&&e.textContent.trim()&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})).map(e=>e.textContent.trim()).join(' | ').slice(0,900))
 try{

@@ -2,7 +2,7 @@
 import {chromium} from 'playwright'
 const e=process.env,url=e.URL||'http://127.0.0.1:4181',only=(e.ONLY||'hands,axe,hammer,shovel,pick,sword,drill,lantern,bow').split(','),at=(e.AT||'0,.2,.46').split(',').map(Number)
 const w=+(e.W||620),h=Math.round(w*9/16)
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:w*Math.min(3,at.length*only.length),height:h*Math.ceil(only.length*at.length/3)}})
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>m.type()==='error'&&!/WebSocket|403|404/.test(m.text())&&console.log(m.text().slice(0,500)))
@@ -10,9 +10,9 @@ try{
  await page.goto(url+'/blank')
  await page.evaluate(async([only,at,w,h,e])=>{
   await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js').catch(()=>import('three'))
+  const {T,preview}=await import('/tools/preview.js')
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{makeHands}=await import('/src/hands.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.setScissorTest(true)
+  const r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.setScissorTest(true)
   await Promise.all([loadProps(r),loadSurfaces(r)]);await new Promise(f=>setTimeout(f,1500))
   let i=0
   for(const kind of only)for(const s of at){

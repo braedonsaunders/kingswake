@@ -6,7 +6,7 @@ import {steady,pulse} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 const out=process.env.OUT||'output/pad',url=process.env.URL||'http://127.0.0.1:4181/',part=process.env.PART||'all'
 mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 const page=await browser.newPage({viewport:{width:1440,height:860}}),errors=[]
 page.setDefaultTimeout(60000)
 page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;console.log(e.stack.slice(0,900));errors.push(e.message)})
