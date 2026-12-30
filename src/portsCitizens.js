@@ -248,7 +248,7 @@ export function actor(site,i,palette,successor=0){
  let stride=0,last=-1,lastNow=-1,nextAt=0,angle=group.rotation.y
  group.shotId=townKey(d.port.id,i)
  group.name=profile.name||kind
- const guest=!!stall?.guest
+ const guest=!!stall?.guest,room=d.lots.find(l=>l.room)
  const fish=fishing?angling(group,palette,stall):null
  const grip=fishing?group.getObjectByName('hand-1'):null
  const hips=group.getObjectByName('hips')
@@ -330,7 +330,6 @@ export function actor(site,i,palette,successor=0){
   }else if(stall)group.position.copy(home)
   const p=path&&!escape?errandPose(d,g.w,key,day,k,i,profile.as,guard):null
   if(path&&!p&&!escape){group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false}
-  hat.update(!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g.weather?.rain)
   if(p){
    group.position.set(p.x,d.level(p.x,p.z),p.z)
    walk=p.walk
@@ -352,6 +351,9 @@ export function actor(site,i,palette,successor=0){
    walk=stride<.01?0:stride
    group.rotation.y=d.yaw-npc.yaw
   }
+  // A visitor at the bar may be on an ordinary street route.
+  const inside=room&&Math.abs(group.position.x-room.x)<room.w/2&&Math.abs(group.position.z-room.z)<room.d/2
+  hat.update(inside||!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g.weather?.rain)
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
   group.visible=dist<130
   if(!group.visible){group.matrixWorldAutoUpdate=false;fear=0;last=-1;nextAt=0;return false}

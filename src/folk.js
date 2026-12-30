@@ -23,12 +23,12 @@ function task(act,pose){
  if(/^smokes?( a pipe| pipe)?$/i.test(act))return 'smoke'
  if(/^pours?|serves? (beer|tea|drink)/i.test(act))return 'pour'
  if(/^waves? (to|at)|^greets?/i.test(act))return 'wave'
- if(pose)return pose
+ if(pose&&pose!=='stand')return pose
  if(/check|inspect|test|weigh|count|measure|tall(y|ies)/i.test(act))return 'tally'
  if(/stack|haul|load|lift|unpack|carr(y|ies)/i.test(act))return 'bear'
  if(/oil|polish|grease|file|carve|fit|tie|coil|trim|shape|paint|repair/i.test(act))return 'mend'
  if(/write|sketch|note|stud(y|ies)|book|list|plan/i.test(act))return 'read'
- if(/talk|argue|tell|sell|discuss|call/i.test(act))return 'chat'
+ if(/chat|talk|argue|tell|sell|discuss|call/i.test(act))return 'chat'
  if(/look|watch|wait|rest|survey|listen/i.test(act))return 'gaze'
  if(/stoke|fire|light|warm/i.test(act))return 'warm'
  return 'tend'
@@ -37,7 +37,7 @@ const needed={net:'netting',pour:'pitcher',smoke:'pipe',bear:'crate',read:'books
 function atWork(q,near){
  const o=q.o
  if(q.task!==o.act||q.pose!==o.pose){
-  q.task=o.act;q.pose=o.pose;q.job=task(o.act,o.pose)
+  q.task=o.act;q.pose=o.pose;q.job=o.tool&&o.pose?o.pose:task(o.act,o.pose)
  }
  const tool=near&&o.act&&!o.tool&&needed[q.job]
  if(tool!==q.extra){

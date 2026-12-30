@@ -44,6 +44,9 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
   If(w.equal(6).and(slot.greaterThan(4.5)),()=>{rgb.assign(mix(rgb,vec3(.11,.068,.04),step(.22,.46,l)))})
   If(slot.greaterThan(4.5).and(slot.lessThan(5.5)).and(vat.a.greaterThan(.5)),()=>{rgb.assign(vat.rgb.mul(l.div(.07).clamp(.25,2.2)))})
   if(fine){
+   // The crowd uses the same cloth without the raised seams. Let them
+   // come into view inside the range of even the low detail figures.
+   const close=step(6.5,3.5,positionView.length()),plain=rgb.toVar()
    If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
    detail(s,p,uv,of,part.w.div(255))
    // The turned inside of a collar gets diffuse light reflected by
@@ -102,6 +105,9 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
     s.rise.addAssign(button.mul(.002,holes.mul(.55).oneMinus()))
     gloss.addAssign(button.mul(.65))
    })
+   rgb.assign(mix(plain,rgb,close))
+   tilt.mulAssign(close)
+   s.rise.mulAssign(close)
    const napSide=normalWorldGeometry.y.saturate(),snow=uniform(exposure().value).z
    If(wetness.greaterThan(.01).or(snow.greaterThan(.01)),()=>{
     const tuft=mottle(p.mul(135)),ridge=step(.38,.88,napSide.add(tuft.sub(.5).mul(.31)))
@@ -264,9 +270,10 @@ export function complexion(own,headData=null,row=null,maps=null){
        const fold=p.x.mul(114).add(p.y.mul(7)).sin().mul(.06)
        const linen=vec3(.43,.36,.26).mul(fold.add(.80,weave.mul(.15),stand.mul(.16),band.mul(.09)).sub(welt.mul(.19)))
        const shaded=linen.mul(mix(.62,1,step(.021,.062,h))).mul(mix(.84,1,step(.18,.06,x)))
-       s.rgb.assign(mix(shaded,vec3(.17,.094,.041),button))
-       s.skin.assign(0);s.nap.assign(.5);s.gloss.assign(button.mul(.44))
-       s.rise.assign(weave.mul(.00019).add(welt.mul(.00063),button.mul(.0011)))
+       const close=step(6.5,3.5,positionView.length())
+       s.rgb.assign(mix(s.rgb,mix(shaded,vec3(.17,.094,.041),button),close))
+       s.skin.assign(close.oneMinus());s.nap.assign(close.mul(.5));s.gloss.assign(button.mul(.44,close))
+       s.rise.assign(weave.mul(.00019).add(welt.mul(.00063),button.mul(.0011)).mul(close))
       })
      })
     })
