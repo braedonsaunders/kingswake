@@ -485,6 +485,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(deck.pos&&!g.scope.on){
    if(g.fit.on&&g.fit.key(code,keys.has('ShiftLeft')||keys.has('ShiftRight')))return
    if(!deck.job&&['KeyB','KeyO'].includes(code)&&inRoom(s,deck.pos)){deck.flush(angle);return code==='KeyB'?g.fit.begin():shipWorkshop(g,deck.pos)}
+   if(code==='Space'&&deck.job==='trim')return act('trim',{value:sailing(s,g.w.time).wanted})
+   if(code==='Space'&&deck.job==='watch')return act('sound')
    if(code==='Space'&&!deck.job){return deck.jump()}
    if(code==='KeyE'){if(!deck.use())note('Stand near a station and look at it. C lists all jobs.');return}
    if(code==='KeyW'||code==='KeyS')return
@@ -1231,7 +1233,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   let job=duties[role]?.[0]
   if(role==='trim'){
    const f=sailing(s,g.w.time)
-   job+=' · '+Math.round(f.trim)+'° / '+Math.round(f.wanted)+'°'+(me?'':pad.on?' · D-pad up/down':' · [ ]')
+   const bonus=Math.round((f.skilled-1)*100)
+   job+=' · '+(s.trim==null?'Auto':Math.round(f.trim)+'°')+' → '+Math.round(f.wanted)+'°'+(bonus&&s.sail?' · +'+bonus+'%':'')
+  }
+  if(role==='watch'&&s.spotted?.reading){
+   const r=s.spotted.reading
+   job=r.least<.8?'Shoal in '+Math.round(range(s,r))+' m':r.least.toFixed(1)+' m under keel'
+   job+=' · '+(r.side<0?'port bow':r.side?'starboard bow':'ahead')
   }
   if(role==='bail')job+=' · '+Math.ceil(s.flood||0)+' to pump'
   if(role==='mend')job+=s.repair?' · '+Math.ceil(s.repair/2)+' s':me?'':pad.on?' · D-pad right':' · R'

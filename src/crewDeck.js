@@ -66,7 +66,7 @@ export function walkingDeck(g,act){
  function label(){
   const key=k=>pad.on?cap(k):'<kbd>'+k+'</kbd>',use=key(pad.on?'X':'E')
   if(role){
-   const help=battery(role)?(pad.on?key('RT'):'Click')+' Fire':role==='trim'?(pad.on?'D-pad up/down':'[ ]')+' Trim':role==='mend'?key(pad.on?'Right':'R')+' Repair':''
+   const help=role==='watch'?key(pad.on?'A':'Space')+' Sound ahead':battery(role)?(pad.on?key('RT'):'Click')+' Fire':role==='trim'?key(pad.on?'A':'Space')+' Trim to wind':role==='mend'?key(pad.on?'Right':'R')+' Repair':''
    return (help?help+' &nbsp; · &nbsp; ':'')+use+' Leave '+duties[role][0].toLowerCase()
   }
   if(post?.go)return use+' '+post.text

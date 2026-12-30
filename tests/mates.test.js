@@ -207,3 +207,28 @@ test('a first visit to a captain brings neither bounty circulars nor a fictitiou
  world.action(b,{type:'mate',op:'osric'})
  assert.equal(b.district,'west')
 })
+test('the lookout finds water round a shoal and shares the mark until the ship passes it',()=>{
+ const {world,a,b,land,join,out,nav,ticks}=crew()
+ land(a,'west');out(a,'west');join(b,a)
+ const s=a.ship
+ nav(b,'sound');assert.equal(s.spotted?.reading,undefined)
+ nav(b,'station',{job:'watch'})
+ // On both bows there is room for the centre, but only on the right for the whole hull.
+ const {x,z,yaw}=s,c=Math.cos(yaw),n=Math.sin(yaw)
+ const height=world.atlas.height
+ try{
+  world.atlas.height=(u,v)=>{
+   const side=(u-x)*c+(v-z)*n,ahead=(u-x)*n-(v-z)*c
+   return ahead>55&&(Math.abs(side)<6||side<-ahead/Math.sqrt(3)-.3)?0:-8
+  }
+  nav(b,'sound')
+ }finally{world.atlas.height=height}
+ const r=s.spotted.reading
+ assert.equal(r.side,1);assert.equal(r.d,350)
+ nav(b,'sound');assert.equal(s.spotted.reading,r)
+ ticks(10)
+ for(const p of world.snap().players)assert.deepEqual(p.ship.spotted.reading,r)
+ ticks(130);assert.equal(s.spotted.reading,undefined)
+ nav(b,'sound');assert.ok(s.spotted.reading)
+ nav(b,'station',{job:'trim'});assert.equal(s.spotted,undefined)
+})

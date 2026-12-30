@@ -29,7 +29,7 @@ import {steerTraffic} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
-import {release,takeStation,stations,pace,deckhand} from './stations.js'
+import {release,takeStation,soundAhead,stations,pace,deckhand} from './stations.js'
 import {shipLocal} from '../shared/cabins.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {hitBy,wounded} from './together.js'
@@ -589,6 +589,7 @@ export function navyAction(world,p,a){
  switch(a.op){
   case 'post':return callAt(world,p,a.id)
   case 'pace':return pace(world,p,a)
+  case 'sound':return soundAhead(world,p)
   case 'station':return takeStation(world,p,a.job,a.post)
   case 'helm':
    if(!Number.isFinite(a.helm)||![-1,0,1].includes(a.oars))return

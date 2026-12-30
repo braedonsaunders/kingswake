@@ -3,7 +3,7 @@ import {strideDeck} from '../shared/deckJump.js'
 import {paceCabin} from '../shared/cabins.js'
 import {crewDeck,inReach,runSpeed} from '../shared/crewDeck.js'
 import {duties,dutyOf} from '../shared/stations.js'
-import {draught,nearest,offset,range,specs} from '../shared/navy.js'
+import {beamOf,draught,nearest,offset,range,specs} from '../shared/navy.js'
 import {aboard,helmsman,tell} from './mates.js'
 
 export function release(s,id){
@@ -76,6 +76,31 @@ export function takeStation(w,p,k,index){
  ;(s.stations??={})[k]=p.id
  tell(w,s,p.name+' · '+duties[k][0])
 }
+// Read the chart under the keel and both sides. Mark a stretch of water,
+// not a permanent heading. A turn can take the ship away from the mark.
+export function soundAhead(world,p){
+ const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
+ if(!aboard(p)||s.stations?.watch!==p.id||!c||c.soundAt>now)return
+ c.soundAt=now+3
+ const h=specs(s),half=beamOf(h)/2,need=draught(h)
+ function read(side){
+  const q={x:s.x,z:s.z,yaw:s.yaw+side*Math.PI/6}
+  let least=Infinity
+  for(let d=5;d<=350;d+=5){
+   for(const x of [0,-half,half]){
+    const at=offset(q,x,-d)
+    least=Math.min(least,-world.atlas.height(at.x,at.z)-need)
+   }
+   if(least<.8||d===350)return {...offset(q,0,-d),side,d,least:Math.floor(least*10)/10,until:now+12}
+  }
+ }
+ let best=read(0)
+ if(best.least<.8)for(const side of [-1,1]){
+  const r=read(side)
+  if(r.d>best.d||r.d===best.d&&r.least>best.least)best=r
+ }
+ ;(s.spotted??={}).reading=best
+}
 export function stations(w,s,h,dt){
  if(!s.stations)return
  for(const id of Object.values(s.stations)){
@@ -89,7 +114,8 @@ export function stations(w,s,h,dt){
  }
  if(!s.stations?.watch||s.spotted?.next>w.w.time)return
  const ship=nearest(s,w.w.fleet.enemies.filter(e=>e.hp>0&&!e.lock&&range(s,e)<1600))
- const spotted=s.spotted={next:w.w.time+.65,ship:ship?.id}
+ const reading=s.spotted?.reading,spotted=s.spotted={next:w.w.time+.65,ship:ship?.id}
+ if(reading?.until>w.w.time&&(reading.x-s.x)*Math.sin(s.yaw)>(reading.z-s.z)*Math.cos(s.yaw))spotted.reading=reading
  // Sound ahead and on either bow. Warn in time even under fast passage.
  const need=draught(h)+.8
  for(let d=10;d<=Math.max(180,22*s.warp);d+=5)for(const f of [0,-1,1]){
