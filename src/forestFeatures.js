@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {strips,tube} from './woodlandTrees.js'
 import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
-import {SPAN,rng,plot,talus,thrown,lies} from '../shared/forestThings.js'
+import {SPAN,rng,plot,talus,fall,thrown,lies} from '../shared/forestThings.js'
 import {weathered} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
 import {skin,scale} from './surfaces.js'
@@ -179,7 +179,9 @@ export function forestFeatures(stage,chart,quality,stone){
  }
 
  function buildCell(ci,cj){
-  const list=[],q=plot(chart,ci,cj);if(!q)return list
+  const list=[],q=plot(chart,ci,cj),blocks=fall(chart,ci,cj)
+  if(blocks)for(const o of blocks)list.push({t:'rock',...o})
+  if(!q)return list
   const {x,y,z,r0,r1,r2,r3,k,s,slope}=q
 
   if(k==='cedar_swamp'){
@@ -323,7 +325,8 @@ export function forestFeatures(stage,chart,quality,stone){
      obj.rotation.set(.08*sin(it.ang),it.ang,.1*cos(it.ang))
      obj.scale.set(it.sx,it.sy,it.sz)
      obj.updateMatrix()
-     boulders(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
+     if(it.split)boulders(obj.matrix,1.1,1.02,.98)
+     else boulders(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
     }else if(it.t==='stump'){
      obj.position.set(it.x,it.y,it.z)
      obj.rotation.set(0,it.ang,0)

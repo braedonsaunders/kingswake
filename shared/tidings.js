@@ -60,7 +60,7 @@ const many=['felled','picked','logs','damage','tracks','taken','vehicles','trunk
 function audience(id,threat,camera){
  let nearby=new Set(),ships=new Set(),previous={},maps={},next=0,contacts=new Map()
  return (now,rev,rows,delta)=>{
-  const me=now.players.find(p=>p.id===id),eye=me.soar?camera?.():me.travel||me.ship
+  const me=now.players.find(p=>p.id===id),eye=me.soar?me.air||camera?.():me.travel||me.ship
   // Include the 1650 m naval view, a spyglass and time to coast on old news.
   // Older clients in free flight do not report where they are looking.
   const near=q=>!!q&&(!eye||!Number.isFinite(q.x+q.z)||(q.x-eye.x)**2+(q.z-eye.z)**2<=1850**2)
@@ -70,7 +70,7 @@ function audience(id,threat,camera){
   const m=full?{w:{...now.w,province:{...land}},players:[]}:{...delta,p:[]}
   for(const [i,p] of now.players.entries()){
    const old=nearby.has(p.id),change=delta?.p[i]
-   const close=p===me||near(p.travel||p.ship)||me.ship?.id!=null&&p.ship?.id===me.ship.id||
+   const close=p===me||near(p.air||p.travel||p.ship)||me.ship?.id!=null&&p.ship?.id===me.ship.id||
     me.travel?.deck?.id!=null&&p.travel?.deck?.id===me.travel.deck.id
    if(close){
     here.add(p.id)
@@ -82,13 +82,13 @@ function audience(id,threat,camera){
     const hull=!!near(s)
     if(hull)hulls.add(p.id)
     if(!second&&!old&&ships.has(p.id)===hull&&change[2]!==0&&!change[2]?.length&&!changed?.ping&&
-     !(hull&&changed?.ship)&&!['hp','down','kin','mate','resting','atYard','flight','district','justice'].some(k=>changed&&k in changed)){
-     m.p.push([p.id]);continue
+     !(hull&&changed?.ship)&&!['hp','down','kin','mate','resting','atYard','flight','soar','district','justice'].some(k=>changed&&k in changed)){
+     m.p.push(changed?.air?[p.id,{air:p.air}]:[p.id]);continue
     }
     const {id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar}=p
     const travel=q&&{x:q.x,y:q.y,z:q.z,ride:q.ride,deck:q.deck&&{id:q.deck.id,hull:q.deck.hull},swim:q.swim}
     const ship=hull?s:s&&{id:s.id,hull:s.hull,fit:s.fit,second:s.second,name:s.name,x:s.x,z:s.z,yaw:s.yaw,hp:s.hp,active:s.active,port:s.port,anchor:s.anchor,hitAt:s.hitAt,eta:s.eta,destination:s.destination,waiting:s.waiting}
-    const brief={id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar,travel,ship,inFight:q&&threat?.(now.w,q),realm:p.realm?.bale&&{bale:p.realm.bale}}
+    const brief={id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar,air:p.air,travel,ship,inFight:q&&threat?.(now.w,q),realm:p.realm?.bale&&{bale:p.realm.bale}}
     if(full)m.players.push(brief)
     else m.p.push([id,brief,0])
    }
@@ -105,6 +105,7 @@ function audience(id,threat,camera){
    else delete m[key]
   }
   if(rows.traffic)row('w','traffic',rows.traffic.filter(near))
+  if(rows.meetings)row('w','meetings',rows.meetings.filter(near))
   for(const k of localRows)if(rows[k])row('v',k,rows[k].filter(near));else delete previous[k]
   const f=rows.fleet
   if(f){
@@ -141,7 +142,7 @@ function audience(id,threat,camera){
 
 export function tidings(threat){
  // Preserve unchanged row identities even when one cart moves.
- const rows={},tables=new Map(['traffic',...localRows].map(k=>[k,shelf(0)]))
+ const rows={},tables=new Map(['traffic','meetings',...localRows].map(k=>[k,shelf(0)]))
  function put(store,k,items){
   const table=tables.get(k)
   if(!table)return store.put(k,items,rev)
@@ -165,6 +166,7 @@ export function tidings(threat){
    v.sweep(rev)
    rows.fleet=w.value('fleet')
    rows.traffic=w.value('traffic')
+   rows.meetings=w.value('meetings')
    for(const k of localRows)rows[k]=v.value(k)
    for(const k of many){const h=heaps[k],all=land[k];for(const id in all)if(all[id]!==undefined)h.put(id,all[id],rev);h.sweep(rev)}
    const ids=land.builds.map(b=>b.id),fresh=new Set()

@@ -72,6 +72,41 @@ export function skyLight(u,auroraSteps=5){
  return {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}
 }
 
+// This band straddles the far clip plane. Draw it over land and water
+// alike so neither the edge of a tile nor the last lake triangle shows.
+export function distantShore(u,chart){
+ const {day,ceiling,air,visibility,turbulence}=inputs(u,'day ceiling air visibility turbulence')
+ const m=painted('Surveyed shore',{side:BackSide,depthWrite:false,depthTest:false,transparent:true})
+ const ray=varyingProperty('vec3'),mask=texture(chart)
+ m.vertexNode=Fn(()=>{
+  // Project both hoops of an open cylinder onto the water plane. Keep
+  // their true w so the survey follows the ground through a bank or turn.
+  const r=mix(3400,57000,positionGeometry.y.add(.5))
+  ray.assign(vec3(positionGeometry.x.mul(r),cameraPosition.y.negate(),positionGeometry.z.mul(r)))
+  const clip=cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(ray),1))
+  return clip.xyww
+ })()
+ m.outputNode=Fn(()=>{
+  const point=cameraPosition.xz.add(ray.xz).toVar(),r=length(ray.xz).toVar()
+  const uv=point.add(vec2(51200,23040)).div(vec2(113600,46080))
+  const wet=mask.sample(uv).a
+  const shade=turbulence.sample(point.div(13300)).r
+  const forest=vec3(.085,.15,.048).mul(shade.mul(.8).add(.58))
+  const ground=mix(forest,vec3(.023,.094,.188),wet)
+  // Only bearings towards the end of the survey fade out. The eastern
+  // edge continues along the Mattawa valley beyond the main rectangle.
+  const arm=smoothstep(-14000,-9600,point.y).mul(smoothstep(-4150,1050,point.y).oneMinus())
+  const edge=min(sub(23040,abs(point.y)),min(point.x.add(51200),add(51200,mul(11200,arm)).sub(point.x)))
+  const light=day.mul(.94).add(.06).mul(ceiling.mul(-.6).add(1))
+  const fog=length(ray).mul(visibility).toVar()
+  const fade=smoothstep(0,8500,edge).mul(exp(fog.negate().mul(fog)))
+  const alpha=smoothstep(3500,9500,r).mul(smoothstep(36000,56000,r).oneMinus(),smoothstep(60,300,cameraPosition.y))
+  return vec4(mix(air,ground.mul(light),fade),alpha)
+ })()
+ m.addEventListener('dispose',()=>chart.dispose())
+ return m
+}
+
 // On large displays the diffuse layers go to a smaller target. Its
 // alpha carries the visible fraction of the sky behind the clouds.
 export function skyMaterial(u,quality,{diffuse=false,behind}={}){
@@ -393,7 +428,11 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
   If(d.y.lessThan(.6),()=>{d.assign(normalize(vec3(d.x,d.y.add(dip).mul(.6).div(dip.add(.6)),d.z)))})
   const colour=vec4(air,0).toVar()
   If(submerged.lessThanEqual(.5).and(d.y.greaterThanEqual(-.007)),()=>{colour.assign(skyColour(d))})
-  return diffuse?colour:details(d,colour)
+  if(diffuse)return colour
+  // Let rain shafts and the underside of the bank dissolve into the air.
+  const high=smoothstep(60,300,cameraPosition.y)
+  colour.assign(mix(colour,vec4(air,0),high.mul(smoothstep(-.007,.1,d.y).oneMinus())))
+  return details(d,colour)
  })()
  return m
 }

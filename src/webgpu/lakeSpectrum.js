@@ -1,44 +1,6 @@
 import * as T from 'three/webgpu'
-import {seeded} from '../../shared/rules.js'
-
-const {PI,sin,cos,exp,sqrt,tanh,min,max}=Math,g=9.81,tau=2*PI
-export const bands=[{span:33.7,turn:.37,short:.66},{span:7.83,turn:-.51,short:.158},{span:1.891,turn:1.27,short:.036}]
-
-// Integrate JONSWAP in wave-vector cells. TMA takes energy out of the
-// long waves in shallow water. Hull probes follow the long band,
-// so the FFT starts at wavelengths just below 3.01 metres.
-function spectrum(n,count,{speed,depth,direction:heading,period,height}){
- const rng=seeded(201905),data=new Float32Array(n*n*count*4)
- const wind=max(.25,speed),peak=tau/max(.45,period)
- let variance=0
- // Infer wave age from the fetch-limited peak supplied by the sea survey.
- const alpha=.076*(peak*wind/(22*g))**.66
- for(let band=0;band<count;band++){
-  const {span,turn,short}=bands[band],dk=tau/span
-  const long=band?bands[band-1].short:3.01
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-   const x=(i<n/2?i:i-n)*dk,z=(j<n/2?j:j-n)*dk,k=Math.hypot(x,z)
-   if(k<tau/long||k>=tau/short)continue
-   const along=(x*sin(heading-turn)-z*cos(heading-turn))/k
-   if(along<=0)continue
-   const spread=8/(3*PI)*along**4
-   const h=tanh(k*depth),omega=sqrt(g*k*h),r=omega*sqrt(depth/g)
-   const tma=r<1?.5*r*r:r<2?1-.5*(2-r)**2:1
-   const sigma=omega<peak?.07:.09
-   const bump=exp(-.5*((omega-peak)/(sigma*peak))**2)
-   const density=alpha*g*g/omega**5*exp(-1.25*(peak/omega)**4)*3.3**bump*tma
-   const slope=g*(h+k*depth*(1-h*h))/(2*omega)
-   const power=density*slope*spread*dk*dk/k
-   const amp=sqrt(-Math.log(max(1e-8,rng()))*power*.5)*min(1,speed/3)
-   variance+=2*amp*amp
-   const chop=(1.24+.58*min(1,speed/18))/(1+.012*k)
-   data.set([amp,tau*rng(),omega,chop/k],4*((band*n+j)*n+i))
-  }
- }
- const scale=min(1,height*.44/(4*sqrt(max(1e-12,variance))))
- for(let i=0;i<data.length;i+=4)data[i]*=scale
- return {data,height:4*scale*sqrt(variance)}
-}
+import {bands,modes,weather,rebuild} from './lakeModes.js'
+export {bands}
 
 // One invocation owns both ends of a butterfly. Loading the row in
 // bit-reversed order lets every stage work in place. Two complex lanes
@@ -48,7 +10,7 @@ function transform(n,column){
  return `
 @group(0) @binding(0) var<storage,read> source:array<vec4f>;
 @group(0) @binding(1) var<storage,read_write> dest:array<vec4f>;
-@group(0) @binding(2) var<uniform> clock:vec4f;
+@group(0) @binding(2) var<uniform> clock:array<vec4f,2>;
 var<workgroup> row:array<vec4f,${n}>;
 var<workgroup> turn:array<vec2f,${n/2}>;
 const N=${n}u;
@@ -57,11 +19,13 @@ fn sampleAt(i:u32,line:u32,band:u32)->vec4f {
  ${column?'return source[base+line*N+i];':`
  let a=source[base+line*N+i];
  let b=source[base+((N-line)%N)*N+(N-i)%N];
- let phi=vec2f(a.y,b.y)-vec2f(a.z,b.z)*clock.x;
- let re=vec2f(a.x,b.x)*cos(phi);
- let im=vec2f(a.x,b.x)*sin(phi);
+ let phi=vec2f(a.y,b.y)-vec2f(a.z,b.z)*clock[0].x;
+ let amp=mix(vec2f(a.x,b.x),vec2f(a.w,b.w),clock[0].y);
+ let re=amp*cos(phi);
+ let im=amp*sin(phi);
  let h=vec2f(re.x+re.y,im.x-im.y);
- let k=vec2f(vec2i((vec2u(i,line)+vec2u(N/2u))%vec2u(N))-vec2i(i32(N/2u)))*clock[1u+band]*(a.w+b.w);
+ let cell=vec2f(vec2i((vec2u(i,line)+vec2u(N/2u))%vec2u(N))-vec2i(i32(N/2u)));
+ let k=cell*(clock[1][band]/max(1.,length(cell)));
  return vec4f(h*(1.-k.x),vec2f(-h.y,h.x)*k.y);`}
 }
 @compute @workgroup_size(${n/2})
@@ -99,7 +63,7 @@ const N=${n}u;
 @group(0) @binding(0) var<storage,read> sea:array<vec4f>;
 @group(0) @binding(1) var<storage,read_write> foamHistory:array<f32>;
 @group(0) @binding(2) var field:texture_storage_2d_array<rgba16float,write>;
-@group(0) @binding(3) var<uniform> step:array<vec4f,4>;
+@group(0) @binding(3) var<uniform> step:array<vec4f,5>;
 fn at(q:vec2i,band:u32)->u32{
  let p=vec2u(q)&vec2u(N-1u);
  return (band*N+p.y)*N+p.x;
@@ -118,7 +82,7 @@ fn main(@builtin(global_invocation_id) id:vec3u){
  let trail=vec2f(q)-u.yz;
  let a=vec2i(floor(trail));
  let f=fract(trail);
- let offset=u32(step[3][b])*${n*n*count}u;
+ let offset=u32(step[4][b])*${n*n*count}u;
  let lower=mix(foamHistory[offset+at(a,b)],foamHistory[offset+at(a+vec2i(1,0),b)],f.x);
  let upper=mix(foamHistory[offset+at(a+vec2i(0,1),b)],foamHistory[offset+at(a+vec2i(1,1),b)],f.x);
  let trailFoam=mix(lower,upper,f.y)*u.w;
@@ -137,7 +101,7 @@ export function warmRipples(device,quality){
  let cache=programs.get(device)
  if(!cache)programs.set(device,cache=new Map())
  if(!cache.has(quality)){
-  const count={low:1,balanced:2,high:3}[quality],n=quality==='high'?256:128
+  const count=bands.length,n=quality==='high'?256:128
   const compile=(label,code)=>{
    const module=device.createShaderModule({label,code})
    return device.createComputePipelineAsync({label,layout:'auto',compute:{module}})
@@ -154,7 +118,7 @@ export function warmRipples(device,quality){
 
 export async function ripples({renderer,device},sea,quality){
  const {count,n,east,south,breakers,mips}=await warmRipples(device,quality)
- const texture=new T.StorageArrayTexture(n,n,count*2)
+ const texture=new T.StorageArrayTexture(n,n,count*2+2)
  texture.name='Nipissing ripples'
  texture.generateMipmaps=true;texture.type=T.HalfFloatType
  texture.wrapS=texture.wrapT=T.RepeatWrapping
@@ -164,9 +128,8 @@ export async function ripples({renderer,device},sea,quality){
  const view=target.createView({dimension:'2d-array',mipLevelCount:1})
  const buffer=(size,usage=GPUBufferUsage.STORAGE)=>device.createBuffer({size,usage:usage|GPUBufferUsage.COPY_DST})
  const size=count*n*n*16,initial=buffer(size),rows=buffer(size),surface=buffer(size)
- const foam=buffer(size/2),time=buffer(16,GPUBufferUsage.UNIFORM),step=buffer(64,GPUBufferUsage.UNIFORM)
- const short=spectrum(n,count,sea)
- device.queue.writeBuffer(initial,0,short.data)
+ const foam=buffer(size/2),time=buffer(32,GPUBufferUsage.UNIFORM),step=buffer(80,GPUBufferUsage.UNIFORM)
+ const layers=modes(),data=new Float32Array(n*n*4*count)
  const build=(pipe,resources)=>{
   const group=device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:resources.map((v,binding)=>({binding,resource:v===view?v:{buffer:v}}))})
   return (pass,layers)=>{
@@ -177,26 +140,35 @@ export async function ripples({renderer,device},sea,quality){
  }
  const across=build(east,[initial,rows,time]),along=build(south,[rows,surface])
  const finish=build(breakers,[surface,foam,view,step]),filter=filters(target,n,device,mips)
- const clock=new Float32Array([0,...bands.map(b=>tau/b.span)]),flow=new Float32Array(16)
- let skipped=0,frame=0
- function update(t,dt,timestamps){
-  clock[0]=t
-  // Only the capillaries can skip a frame. Each layer owns its history
-  // parity and advects by the full time since its previous transform.
-  const layers=count===3&&frame++%2?2:count
-  for(let i=0;i<layers;i++){
-   const {span,turn}=bands[i],delta=i===2?skipped+dt:dt
-   const a=sea.direction-turn,drift=sea.speed*delta*.031*n/span
-   flow.set([.5*n/span,drift*sin(a),-drift*cos(a),exp(-delta*(.45+i*.51))],4*i)
+ const clock=new Float32Array([0,0,0,0,...bands.map(b=>b.chop)]),flow=new Float32Array(20)
+ let epoch,previous,frame=0
+ function update(t,dt,timestamps,wind=weather(t)){
+  if(wind.start!==epoch){
+   rebuild(layers,wind,data,n)
+   epoch=wind.start
+   device.queue.writeBuffer(initial,0,data)
   }
-  skipped=layers<count?dt:0
+  clock[0]=t-epoch;clock[1]=wind.f
+  const elapsed=previous==null?0:t-previous
+  previous=t
+  const jump=elapsed<0||elapsed>.5
+  const active=quality==='high'||jump||frame++%2===0?count:count-1
+  for(let i=0;i<active;i++){
+   const span=bands[i].span,delta=Math.max(0,elapsed)*(i===3&&quality!=='high'?2:1)
+   const drift=wind.speed*delta*.031*n/span
+   flow.set([.5*n/span,drift*Math.sin(wind.yaw),-drift*Math.cos(wind.yaw),jump?0:Math.exp(-delta*(.47+i*.32))],4*i)
+  }
   device.queue.writeBuffer(time,0,clock);device.queue.writeBuffer(step,0,flow)
-  const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass({timestampWrites:timestamps})
-  across(pass,layers);along(pass,layers);finish(pass,layers);filter(pass,layers)
-  for(let i=0;i<layers;i++)flow[12+i]=1-flow[12+i]
+  const encoder=device.createCommandEncoder()
+  // The old displacement under today's world point supplies motion to
+  // the temporal resolve, even when the grid stepped over a cell.
+  for(let i=0;i<2;i++)encoder.copyTextureToTexture({texture:target,origin:[0,0,2*i]},{texture:target,origin:[0,0,2*count+i]},[n,n,1])
+  const pass=encoder.beginComputePass({timestampWrites:timestamps})
+  across(pass,active);along(pass,active);finish(pass,active);filter(pass,active)
+  for(let i=0;i<active;i++)flow[16+i]=1-flow[16+i]
   pass.end();device.queue.submit([encoder.finish()])
  }
- return {texture,count,update,shortHeight:short.height}
+ return {texture,count,update,layers,shortHeight:Math.hypot(bands[2].height,bands[3].height)}
 }
 
 // Average both the slope and its second moment. Their difference is

@@ -236,10 +236,10 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
  const drop=(key,t)=>{t.batch?.remove();tiles.delete(key)}
  return {
   root,tiles,dispose(){for(const [key,t] of tiles)drop(key,t);patches.dispose()},
-  update(camera,excluded,stamp,until){
+  update(camera,excluded,stamp,until,flying){
    if(!country)return
    const {x,z}=camera.position,far=(x-sx)**2+(z-sz)**2
-   if(far>200*200)until+=60
+   if(!flying&&far>200*200)until+=60
    if(far>25*25){
     sx=x;sz=z;pending.length=0
     const limit=reach+span*.5
@@ -359,7 +359,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  // pictures below: 0 on the ground, 1 well above the tree tops.
  const q={air:0,reach:0,root,parts:{corners,sunAt,shade}}
  q.dispose=()=>{for(const [key,t] of tiles)drop(key,t);patches.dispose()}
- q.update=(dt,camera,cut,built,excluded,early)=>{
+ q.update=(dt,camera,cut,built,excluded,early,flying)=>{
   const {x,y,z}=camera.position,up=y-Math.max(0,chart.fast(x,z)),now=(x-px)**2+(z-pz)**2>200*200
   px=x;pz=z
   if(up>17||early){idle=0;scan(x,z)}
@@ -370,7 +370,9 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
   if(tiles.size){
    // Keep the first skyline ahead of the eye. After that allow the
    // ground rings their share of the frame as the aircraft moves.
-   const until=performance.now()+(now?400:up>17&&ready<=mid?2.6:1.2)
+   // A flight can cover hundreds of metres every frame. Rebuilding
+   // the entire canopy for each step makes the next step longer.
+   const until=performance.now()+(now&&!flying?400:up>17&&ready<=mid?2.6:1.2)
    while(pending.length&&performance.now()<until){
     const t=pending[pending.length-1]
     if(t.work.next().done){t.work=null;pending.pop()}

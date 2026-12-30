@@ -112,6 +112,9 @@ export function pigments(){
  linen.kw={...palette.canvas.kw,...wind('port washing',clock,washing)}
  palette.boardwood=palette.oak.clone()
  palette.boardwood.name='Port · dock boards'
+ // Foot traffic polishes the sawn planks. Keep their grain without
+ // turning every fibre away from the sun at a low angle.
+ palette.boardwood.normalScale.setScalar(.32)
  palette.boardwood.kw=palette.oak.kw
  palette.pave.kw={key:'quay',colour:cobbles,rough:({rough,normal})=>{
   const path=smoothstep(.4,2.3,varying(positionGeometry.x).abs()).oneMinus()

@@ -364,7 +364,8 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   }
   // A snapshot often supplies a new array for the same buildings.
   // Only a real change should send the survey round every crown again.
-  above.update(dt,camera,cut,lastPlot,excluded,!!g.balloons?.riding)
+  const flying=!!g.soar?.on
+  above.update(dt,camera,cut,lastPlot,excluded,!!g.balloons?.riding,flying)
   above.light(sky.keyLight,null,sky.fillLight)
   forest.aloft.set(above.air,Math.max(forest.mid,above.reach),0)
   // From a hill or a balloon the bushes below stay, for as long as they can be made out.
@@ -385,7 +386,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   // walking frame, even after a large instantaneous relocation.
   if(!sprint)ground.fill(start+1.94)
   sward.fill(start+2.2)
-  scrub.update(camera,excluded,lastPlot,start+(stands.pending.length||brush.pending.length?2.4:3.1))
+  scrub.update(camera,excluded,lastPlot,start+(stands.pending.length||brush.pending.length?2.4:3.1),flying)
   for(const stream of [ground,sward,brush])stream.grow(start)
   // Island chains need more skyline work than mainland. Return the
   // unused portion of the ground budget after the near rings are ready.
@@ -411,6 +412,16 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   scatter(x,z,ground,bare,revision)
  }
  update.above=above;update.scrub=scrub
+ // The same caches are scanned again on entry. The first live update
+ // applies the lake's felling, building and earth masks before drawing.
+ update.prepare=function*(x,z){
+  for(const stream of rings){stream.scan(x,z);yield}
+  for(const stream of rings){
+   while(stream.pending.length){stream.fill(performance.now()+1);yield}
+   stream.sync(true)
+   yield
+  }
+ }
  update.stats=()=>({
   pending:rings.reduce((s,r)=>s+r.pending.length,0),
   tiles:rings.reduce((s,r)=>s+r.cache.size,0)

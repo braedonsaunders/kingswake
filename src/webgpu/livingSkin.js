@@ -185,8 +185,14 @@ var<workgroup> joints:array<Pair,64>;
   let swing=vec3f(.007,0.,sign(p.x)*.023)*hem;
   p+=swing*a.live.w;old+=swing*a.was.w;
  }
- let world=(pair.now*vec4f(p,1)).xyz;
- let last=(pair.last*vec4f(old,1)).xyz;
+ var world=(pair.now*vec4f(p,1)).xyz;
+ var last=(pair.last*vec4f(old,1)).xyz;
+ // Only the free tips can lift. Use the previous breeze for motion.
+ if(kind==4u&&part.x==255.&&part.w==7.&&a.fit.w==0.){
+  let tip=unpack2x16unorm(v.uv).y;
+  world+=vec3f(a.fade.x,0.,a.fade.y)*tip*tip;
+  last+=vec3f(a.lastFade.x,0.,a.lastFade.y)*tip*tip;
+ }
  let n=(pair.now*vec4f(normal,0)).xyz;
  let o=(a.dest.x+i)*11u;
  let delta=last-world;

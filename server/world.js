@@ -1,5 +1,5 @@
 import {restoreCabins} from '../shared/cabins.js'
-import {bridgeClock} from '../shared/bridgePlan.js'
+import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
 import {helpCompany} from './wonders.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
@@ -57,6 +57,7 @@ import {marbleAction} from './youngsters.js'
 import {joinManitou,tickManitou} from './manitou.js'
 import {initPlaces,joinPlaces,tickPlaces,siteAction,spotBeast,tell} from './places.js'
 import {tickDrift,takeBottle} from './drift.js'
+import {initWaterMeetings,markNewPlayer,leaveWaterMeetings,waterMeetings,tickWaterMeetings,meetingAction} from './waterMeetings.js'
 import {initRaces,tickRaces} from './races.js'
 import {initArchery,tickArchery} from './archery.js'
 import {initThieves,tickThieves,thiefAction} from './cutpurse.js'
@@ -125,7 +126,7 @@ export class World{
   this.checkThaw=true;checkIce(this)
   initAngling(this)
   initPlaces(this);initJobs(this);initDealers(this,saved)
-  initRaces(this,saved?.ghosts);initArchery(this);initThieves(this);initBarter(this)
+  initRaces(this,saved?.ghosts);initArchery(this);initThieves(this);initBarter(this);initWaterMeetings(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
@@ -134,17 +135,18 @@ export class World{
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
-   Object.defineProperty(this.people,key,{value:initPlayer(++this.w.serial,name),writable:true,enumerable:true,configurable:true})
+   Object.defineProperty(this.people,key,{value:initPlayer(++this.w.serial,name),writable:true,enumerable:true,configurable:true});markNewPlayer(this,this.people[key])
   }
   const p=this.people[key]
   // nearby(w,p) sees the same pier as the client, even between ticks. These
   // positions come from the current district and never belong in a save.
   Object.defineProperty(p,'goodsQuay',{configurable:true,enumerable:false,get:()=>quay(this,p)})
+  Object.defineProperty(p,'soar',{configurable:true,writable:true,enumerable:false,value:false})
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p);joinManitou(p)
-  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.course;delete p.pair;delete p._pairHp;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
+  p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.course;delete p.pair;delete p._pairHp;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
@@ -154,7 +156,7 @@ export class World{
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p){leavePair(this,p,'disconnect');leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){leavePair(this,p,'disconnect');leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);leaveWaterMeetings(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -162,8 +164,8 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
-  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,traffic:traffic(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
-  const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,...p})=>({...p,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
+  const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -182,6 +184,8 @@ export class World{
    if(typeof a.refillBuy==='boolean'){p.refillBuy=a.refillBuy;if(p.refillBuy)p.autoRefill=true;if(p.ship&&!p.mate)p.ship.refill=p.refillBuy}
    return
   }
+  if(p.soar&&a.type==='soar')return soarAction(this,p,a)
+  if(p.soar&&!['still','sign','look'].includes(a.type))return
   // The people with names are wherever the hour and the weather have sent them.
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)
@@ -197,6 +201,7 @@ export class World{
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
   if(a.type==='company')return helpCompany(this,p,a.id)
+  if(a.type==='meeting')return meetingAction(this,p,a)
   if(a.type==='wayfarer')return wayAction(this,p,a)
   if(a.type==='dealer')return dealerAction(this,p,a)
   if(a.type==='doing')return doingAction(this,p,a)
@@ -325,7 +330,7 @@ export class World{
   checkIce(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const part of [tickSoar,tickTransport,tickTraffic,tickAir,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,tickAir,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

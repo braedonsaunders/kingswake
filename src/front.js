@@ -79,6 +79,12 @@ const checkPad=()=>{
  }
 }
 
+function pollPad(){
+ clearInterval(padPoll)
+ if(document.hidden||hooks||padWoke)return
+ checkPad()
+ if(!padWoke)padPoll=setInterval(checkPad,40)
+}
 const onFrontClick=e=>{
  if(hooks)return
  const b=e.target.closest('[data-do]')
@@ -109,6 +115,7 @@ globalThis.__kwFront={
  claim(next){
   hooks=next
   clearInterval(padPoll);padPoll=0
+  document.removeEventListener('visibilitychange',pollPad)
   $('front').removeEventListener('click',onFrontClick)
   $('sound').removeEventListener('click',onSoundClick)
   whole.removeEventListener('fullscreenchange',syncFullscreen)
@@ -129,14 +136,14 @@ film.show(true)
 if(sessionStorage.kwBack)bootMain()
 else{
  beginTitle(settings.quality==='low')
- checkPad()
- if(!padWoke)padPoll=setInterval(checkPad,40)
+ document.addEventListener('visibilitychange',pollPad)
+ pollPad()
  // Keep the first title paint uncontested, then preload the game in idle time.
  const schedule=()=>requestAnimationFrame(()=>{
   if(booting)return
   if(globalThis.requestIdleCallback)requestIdleCallback(()=>nextTask().then(bootMain),{timeout:1200})
   else idleTimer=setTimeout(()=>nextTask().then(bootMain),50)
  })
- if(document.readyState==='complete')schedule()
- else window.addEventListener('load',schedule,{once:true})
+ // The film can still be downloading after the buttons have painted.
+ requestAnimationFrame(schedule)
 }

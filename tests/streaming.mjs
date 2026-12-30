@@ -23,7 +23,7 @@ const probes={
   'road.update':'battle.update(dt,camera)',
   'outposts.update':'outposts.update(g,camera)',
   'highSeas':'sea.update(dt,camera,g,helm)',
-  'coast.refresh':'coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool===\'shovel\'||g.p?.tool===\'drill\')',
+  'coast.refresh':'coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool===\'shovel\'||g.p?.tool===\'drill\',g.soar?.approach)',
   woodland:'forests(dt,camera,g,helm,sea.uniforms)',
   ports:'towns(dt,camera,g,helm)',
   moorings:/(?<!function )moorings\(dt,helm\)/g
@@ -37,7 +37,7 @@ const probes={
   'woodland.scatter':'scatter(x,z,ground,bare,revision)'
  },
  highseas:{
-  'highSeas.waveTrain':'field.update(dt,camera,t,helm,energy,g.w?.time??t)',
+  'highSeas.waveTrain':'field.update(dt,camera,t,helm,energy,g.w?.time??t,!!g.p?.firstWatch)',
   'highSeas.harbour':'landing(camera)',
   'highSeas.sternWake':/trail\(t,camera,helm,[^\n]+\)/g
  },
@@ -67,8 +67,7 @@ function instrument(file,src){
   }
  }
  if(file==='province'){
-  patch("g.safe('compose',()=>compose(", "present=()=>compose(")
-  patch('g.hold?.(dt,camera,sea.uniforms):null))','g.hold?.(dt,camera,sea.uniforms):null)')
+  patch("g.safe('compose',draw)","present=draw")
   patch('const compose=','let present;const compose=')
   patch('return {scene,camera,render,','return {forests,present:()=>present(),scene,camera,render,')
  }
@@ -147,7 +146,7 @@ try{
   await page.screenshot({path:homedir()+'/.scratch/tmp/kingswake-frame/'+name+'.jpg',quality:90})
  })
  const result=await page.evaluate(async quality=>{
-  const [{loadAtlas},{province},{viewport},{district},{realmLand,walkable},{marches},{vessel,specs,windAt},{model}]=await Promise.all([
+  const [{loadAtlas},{province},{viewport},{district},{realmLand,walkable},{marches},{specs,windAt},{model}]=await Promise.all([
    import('/src/atlas.js'),import('/src/province.js'),import('/src/viewport.js'),
    import('/shared/streets.js'),import('/shared/lakeside.js'),import('/shared/marches.js'),
    import('/shared/navy.js'),import('/src/shipwright.js')
@@ -155,15 +154,20 @@ try{
   const chart=realmLand(await loadAtlas()),port=chart.ports.find(p=>p.id==='west')
   const {reserved}=await import('/shared/grove.js')
   const d=district(chart,port),camp=marches.find(c=>c.port.id===port.id)
-  const ship=vessel(1,port),p={id:1,ship,tool:'axe',stamina:100}
-  const {stageWorld}=await import('/tests/studio.mjs')
+  const {stageWorld,mooredShip}=await import('/tests/studio.mjs')
+  const ship=mooredShip(chart,port),p={id:1,ship,tool:'axe',stamina:100}
   const g=stageWorld({p,players:[p],options:{fov:69,quality},mode:'play',clock:80,
    w:{time:80,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]}}})
   document.querySelector('#front').hidden=true
   document.body.style.margin='0'
   const {renderer,mount}=g.view=await viewport(g)
   mount()
-  let recording=false
+  let recording=false,shadow=false
+  const render=renderer.render
+  renderer.render=function(scene,camera,...args){
+   if(camera.sunEye)shadow=true
+   return render.call(this,scene,camera,...args)
+  }
   window.measure=(key,fn)=>{
    if(!recording)return fn()
    performance.mark('kw/'+key)
@@ -222,22 +226,21 @@ try{
    // frequently on the shorter legs without aligning to shadow updates.
    const stride=phase==='fast passage'?4:phase==='settlement'||phase==='clearing'?22:11
    if(step%stride===1){
-    const shadow=renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate
+    shadow=false
     window.measure('submit',env.present)
     const {drawCalls:calls,triangles}=renderer.info.render
     if(!calls||!triangles)throw Error('Empty render')
     Object.assign(row,{shadow,calls,triangles})
     await drain()
     if(shots.has(step))await window.snap?.(shots.get(step))
-   }else renderer.shadowMap.needsUpdate=false
+   }
    performance.clearMarks()
   }
-  const clearing=d.local(camp.x,camp.z)
   let inCamp=false,crossings=0
   // Follow the trail behind the lighthouse, then wind through the market.
   for(const [phase,path] of [
-   ['clearing',[[33,-226],[37,-192],[clearing.x+3,clearing.z],[34.5,-170],[38.5,-140],[15.06,-95]]],
-   ['settlement',[[15.06,-56],[0,-52],[-2,-37],[2,-22],[0,0],[0,39]]]
+   ['clearing',[[48,-262],[101,-201],[101,-198],[129,-95],[126,-99],[89,-118],[15.06,-95]]],
+   ['settlement',[[14,-73],[14,-71],[15,-70],[15.06,-56],[15,-47],[10,-46],[-2,-37],[0,0],[0,39]]]
   ]){
    for(const [a,b] of path){
     const {x,z}=q,end=d.world(a,b),dx=end.x-x,dz=end.z-z
@@ -266,7 +269,7 @@ try{
    await frame('harbour')
   }
   g.mode='nav';g.walker=p.travel=null
-  Object.assign(ship,{active:true,anchor:false,sail:3,canvas:1,yaw,speed:9})
+  Object.assign(ship,{x:port.x,z:port.z,active:true,anchor:false,sail:3,canvas:1,yaw,speed:9})
   env.scene.add(boat.root)
   for(const [phase,warp,n] of [['sail',1,240],['passage',8,240],['fast passage',32,80]]){
    ship.warp=warp;ship.passage=warp>1

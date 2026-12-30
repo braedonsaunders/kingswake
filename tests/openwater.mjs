@@ -13,24 +13,24 @@ try{
  await page.routeWebSocket('**/*',()=>{})
  await page.goto(process.env.URL||'http://127.0.0.1:4181')
  await page.evaluate(async quality=>{
-  const [{loadAtlas},{province},{district},{vessel},{viewport}]=await Promise.all([
-   import('/src/atlas.js'),import('/src/province.js'),import('/shared/streets.js'),import('/shared/navy.js'),import('/src/viewport.js')
+  const [{loadAtlas},{province},{district},{viewport}]=await Promise.all([
+   import('/src/atlas.js'),import('/src/province.js'),import('/shared/streets.js'),import('/src/viewport.js')
   ])
   document.querySelector('#front').hidden=true
   const {realmLand}=await import('/shared/lakeside.js')
   const chart=realmLand(await loadAtlas(),[])
-  const {stageWorld,settleView}=await import('/tests/studio.mjs')
-  const p={id:1},g=stageWorld({mode:'play',p,players:[p],options:{fov:69,quality},w:{time:60,province:{builds:[],logs:{},felled:{},damage:{}}},clock:80})
+  const {stageWorld,settleView,mooredShip}=await import('/tests/studio.mjs')
+  const p={id:1,ship:mooredShip(chart,chart.ports[0])},g=stageWorld({mode:'play',p,players:[p],options:{fov:69,quality},w:{time:60,province:{builds:[],logs:{},felled:{},damage:{}}},clock:80})
   const {renderer,mount}=g.view=await viewport(g)
   mount()
   const view=await province(renderer,chart,g,{send(){}})
   window.renderPort=async (id,mode,hour)=>{
    const port=chart.ports.find(k=>k.id===id)
    const town=district(chart,port)
-   p.ship=vessel(1,port)
+   p.ship=mooredShip(chart,port)
    const {camera}=view
    g.w.time=hour
-   const q=town.spawn
+   const q=g.walker=p.travel=mode==='foot'?{...town.spawn,steps:0,pitch:-.06}:null
    let x=port.x,z=port.z,y=6
    if(mode==='deck'){
     x+=Math.sin(port.yaw)*28;z-=Math.cos(port.yaw)*28
@@ -40,7 +40,7 @@ try{
    const yaw=Math.atan2(port.landX-x,z-port.landZ)
    const show=()=>{
     g.clock+=.025
-    if(mode==='foot')view.onFoot(.025,{...q,steps:0,pitch:-.06})
+    if(mode==='foot')view.onFoot(.025,q)
     else{
      camera.position.set(x,y,z);camera.lookAt(port.landX,8,port.landZ);camera.updateProjectionMatrix()
      view.render(.025,{x,z,ashore:true,speed:0,yaw,wind:1.35})

@@ -1,0 +1,382 @@
+import {hulls,clamp,bearing,loadTime} from './navy.js'
+import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
+import {weatherAt} from './skies.js'
+
+const {abs,sin,cos,hypot,atan2,floor,round,min,max,PI}=Math
+const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z,a.y-b.y)
+const plans=new Map()
+// Each watch has a stretch of deck to look after, from a gun to a second
+// station. Reserve the walk as well as the two ends. Then even a sudden
+// call to the guns cannot send two people through each other on a stair.
+export function watches(hull){
+ if(plans.has(hull))return plans.get(hull)
+ const d=hullPlan(hull),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
+ const top=half*quarter,main=masts.reduce((a,b)=>a[1]>b[1]?a:b),mz=main[0]*L
+ const grid=new Map(),cell=(x,z)=>round(x/.3)*256+round((z-top-.02)/.3)
+ function add(x,y,z,l){
+  if(l===0&&z>top-1.25&&abs(x-f.door)<.75)return
+  if(l===1&&abs(x)<.58&&abs(z-(L*.38+.6))<.72)return
+  grid.set(cell(x,z),{x,y,z,l})
+ }
+ for(const p of d.spots)if(p.l===0||p.l===1)add(p.x,p.y,p.z,p.l)
+ // The ordinary standing places stop at the bottom step and resume at
+ // the landing. Fill in the treads using the same floors as a player.
+ for(const {x} of stairs)for(let z=top+.02;z>top-run-.02;z-=.3){
+  const p=d.floors(x,z,.26).find(q=>q[1]===.5)
+  if(p)add(x,p[0],z,.5)
+ }
+ const spots=[...grid.values()],tracks=[]
+ function clear(a,b){
+  if(abs(a.y-b.y)>.45)return false
+  // A diagonal between clear squares can still nick the corner of a gun.
+  if(a.l===b.l&&a.l!==.5&&abs(a.x-b.x)>.02&&abs(a.z-b.z)>.02){
+   if(!d.free(a.x,b.z,a.y)||!d.free(b.x,a.z,b.y))return false
+  }
+  for(let i=1;i<4;i++){
+   const q=i/4,x=a.x+(b.x-a.x)*q,z=a.z+(b.z-a.z)*q,y=a.y+(b.y-a.y)*q,p=d.free(x,z,y)
+   if(!p||abs(p[0]-y)>.16)return false
+  }
+  return true
+ }
+ const near=(x,z,l)=>{
+  let best,score=Infinity
+  for(const q of spots)if(q.l===l&&!q.taken){
+   const n=(x-q.x)**2+(z-q.z)**2
+   if(n<score){score=n;best=q}
+  }
+  return best
+ }
+ const directions=[-256,256,-1,1,255,257,-255,-257]
+ let search=0
+ function route(from,x,z,l){
+  if(!from)return
+  const stamp=++search,queue=[from]
+  from.mark=stamp;from.back=null;from.depth=0
+  let best,score=Infinity
+  for(let i=0;i<queue.length;i++){
+   const a=queue[i],k=cell(a.x,a.z)
+   // Once the destination is within reach, try the next two rows
+   // for better footing. A blocked rail need not cost a full deck search.
+   if(score<1.6&&a.depth>best.depth+2)break
+   const n=hypot(x-a.x,z-a.z)+(a.l===l?0:5)
+   if(a.l!==.5&&n<score&&distance(a,from)>.82){score=n;best=a;if(n<.21)break}
+   for(const u of directions){
+    const b=grid.get(k+u)
+    if(!b||b.taken||b.mark===stamp||!clear(a,b))continue
+    b.mark=stamp;b.back=a;b.depth=a.depth+1;queue.push(b)
+   }
+  }
+  if(!best)return
+  const path=[]
+  for(let p=best;p;p=p.back)path.unshift({x:p.x,y:p.y,z:p.z,l:p.l})
+  return path
+ }
+ const count=min(9,floor(h.hands/2)+2)
+ for(let i=0;i<count;i++){
+  const side=i%2?-1:1,bank=side<0?'left':'right'
+  // Start at the pair nearest the mainmast. The messenger comes
+  // down the flight nearest the last gun.
+  const index=clamp(round((mz/L-(h.fore||0))/(h.fore?.2:.53)*guns+(guns-1)/2),0,guns-1)
+  const gun=[index,guns-1,0,max(0,index-2),1][i>>1]%guns
+  const {rope,z:gz}=gunMount(hull,side,gun,'saker'),gx=rope[3][0],x=side*max(.39,abs(gx)-.46)
+  const a=near(x,gz,0)
+  let path
+  if(i===2)path=route(a,-width(.72)+.78,L*.36,1)
+  else if(i<2)path=route(a,side*(width(mz/half)-.72),mz+.38,0)
+  else path=route(a,side*(B*.45-.45),gz+(i%3?1:-1)*L*.15,0)
+  if(!path){
+   // The smallest launches have room for only a few working parties.
+   for(const q of spots)if(!q.taken&&q.l!==.5){
+    path=route(q,-q.x,q.z+2,q.l)
+    if(path)break
+   }
+  }
+  if(!path)break
+  let long=0
+  for(const [j,p] of path.entries()){
+   if(j)long+=distance(p,path[j-1])
+   p.at=long
+   const k=cell(p.x,p.z)
+   for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){
+    const q=grid.get(k+u*256+v)
+    if(q&&distance(p,q)<.89)q.taken=true
+   }
+  }
+  const start=path[0],end=path.at(-1)
+  const gunner=abs(start.z-gz)<.85&&abs(start.x-x)<.9&&!tracks.some(o=>o.gunner&&o.bank===bank&&o.gun===gun)
+  const lines=shrouds(hull,main).filter(([a])=>a[0]*side>0)
+  const reach=([a])=>hypot(a[0]-end.x,a[2]-end.z)
+  const middle=lines[floor(lines.length/2)]
+  const stay=reach(middle)<1.6?middle:lines.sort((a,b)=>reach(a)-reach(b))[0]
+  tracks.push({path,long,bank,gun,gx,gz,mz,side,main,gunner,stay,
+   rail:width(end.z/half)-abs(end.x)<1.1})
+ }
+ // Give both hands the same change of watch even on a broad hull
+ // where it takes several seconds to reach the foot of the shrouds.
+ if(tracks.length>=2){
+  const {stay:[a,b],long}=tracks[1]
+  const climb=long/1.23+1+(b[1]-a[1]-.22)*2/1.12
+  tracks[0].span=tracks[1].span=max(16,5+tracks[0].long/1.11,5+long/1.23,main[1]*1.15,climb)
+ }
+ plans.set(hull,tracks)
+ return tracks
+}
+
+function along(track,at,back){
+ const {path}=track
+ let i=1
+ while(i<path.length-1&&path[i].at<at)i++
+ const a=path[i-1],b=path[i],u=(at-a.at)/(b.at-a.at)
+ return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u,yaw:atan2(a.x-b.x,a.z-b.z)+(back?PI:0)}
+}
+// All signals used here are already in the snapshot. Read them once per
+// ship and keep the bearings relative to her bow, just as for gun crews.
+export function orders(s,t,list,day){
+ const {rain,storm}=weatherAt(t,s.x,s.z),wet=rain>.32
+ const setting=s.sail>0&&abs(s.canvas-s.sail/3)>.06
+ const underway=!s.anchor&&s.sail>0,steam=hulls[s.hull].steam
+ const trim=!steam&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)&&(t+abs(s.id)*7)%52<32
+ const reload=max(s.ready?.left||0,s.ready?.right||0,s.ready?.deck||0)
+ const hit=s.hitAt?t-s.hitAt:Infinity
+ const fight=s.order==='gun'||s.board||s.lock||hit<6||reload>0&&reload+2>t
+ const repair=s.repair>0||hit<24&&!fight
+ const night=day==null?t%2400>1510||t%2400<240:day<.16
+ const hour=t%2400,supper=hour>1220&&hour<1360
+ let ship,swimmer,won,near=85
+ const notice=o=>{
+  if(!o||o.id===s.id||abs(o.x-s.x)>near||abs(o.z-s.z)>near)return
+  const d=hypot(o.x-s.x,o.z-s.z)
+  if(d>=near)return
+  if(o.hp<=0){if(o.id<0&&s.id>0)won=true;return}
+  near=d;ship=bearing(s,o)-s.yaw
+ }
+ for(const p of list?.all||[]){
+  if(p.travel?.swim&&hypot(p.travel.x-s.x,p.travel.z-s.z)<24)swimmer=bearing(s,p.travel)-s.yaw
+  if(p.ship?.active)notice(p.ship)
+ }
+ for(const o of list?.fleet||[])notice(o)
+ return {wet,storm,trim,steam,underway,setting,fight,hit,repair,night,supper,ship,swimmer,won,
+  load:fight?loadTime(s,'left')*(s.id<0?1.5:1):0}
+}
+
+const tasks=[
+ ['swab','caulk'],['coil','splice'],['pipe','gaze'],['tune','canvas'],
+ ['wash','stone'],['paint','hammer'],['read','tally'],['mend','watch'],['net','nap']
+]
+function duty(s,t,i,q,track,o,back,turn){
+ const {bank,side,rail,main,mz}=track
+ q.yaw=side*2.45
+ if(o.hit<.95)return 'duck'
+ if(s.fire>0)return i%2?'pump':'douse'
+ if((s.flood>0||s.order==='pump')&&i===2)return 'pump'
+ if(o.fight){
+  if(!track.gunner||s.stations?.[bank])return i%2?'powder':'brace'
+  q.yaw=atan2(q.x-track.gx,q.z-track.gz)
+  const ready=s.ready?.[bank]||0
+  q.progress=ready>0?clamp(1-(ready-t)/o.load,0,1):1
+  return q.progress<.36?'sponge':q.progress<.74?'load':q.progress<.97?'run':'aim'
+ }
+ if(o.repair)return ['caulk','hammer','pump','canvas','stone','mend','splice','powder','paint'][i]
+ if(o.swimmer!=null&&i===0){q.yaw=-o.swimmer;return 'rescue'}
+ if(o.won&&i<2)return 'cheer'
+ if(o.ship!=null&&i===2){q.yaw=-o.ship;return 'wave'}
+ if(s.pilotage&&i<2){q.yaw=-side*PI/2;return s.pilotage.kind==='off'?'weigh':'moor'}
+ if(o.night&&i===0)return 'lamp'
+ if(i<2&&!o.steam&&(o.trim||o.underway&&!back)){
+  q.yaw=-side*PI/2;q.pull=t*(o.trim?4.8:2.85)
+  q.high=main[1]*.66-q.y;q.aft=side*(mz-q.z);q.beam=abs(q.x)
+  return o.setting&&abs(s.speed)<2?'weigh':'haul'
+ }
+ if(o.storm>.67&&i>1)return i===2?'brace':i===3?'lash':'huddle'
+ if(i===0&&o.steam&&!lowerDeck(s.hull))return 'stoke'
+ if(i===3&&rail&&!back&&o.underway){q.yaw=-side*PI/2;return 'sound'}
+ if(i===2&&o.supper)return 'wave'
+ if(i===2&&back)return 'gaze'
+ if(i===3&&!back&&rail&&turn%4===0){q.yaw=-side*PI/2;return 'fish'}
+ if(i===2&&o.wet)return 'gaze'
+ const job=tasks[i][+back]
+ if(rail&&['paint','fish','pipe','wash'].includes(job))q.yaw=-side*PI/2
+ return job
+}
+
+// Like a porter ashore, a sailor is located by distance along the walk.
+// If a call interrupts the ordinary round, retrace that same walk to the gun.
+export function shipLife(s,t,i,o=orders(s,t),previous){
+ const track=watches(s.hull)[i]
+ if(!track)return null
+ const {long,stay}=track
+ const speed=1.11+i%3*.12,span=track.span||10+i*.65+long/speed
+ const clock=t+abs(s.id)%31*3.7+(i===1?1.6:i*6.7),turn=floor(clock/span),age=clock-turn*span
+ const back=turn%2===1,walk=min(age*speed,long)
+ let at=back?long-walk:walk,moving=walk<long,returning=back
+ if(o.fight&&track.gunner){
+  // The powder runner occasionally goes for another cartridge.
+  const trip=(clock%41)-32
+  at=trip>0&&trip<4&&s.ready?.[track.bank]<t?min(long,min(trip,4-trip)*1.35):0
+  moving=at>0;returning=trip>2
+ }else if(o.trim&&i<2){
+  at=long;moving=false
+ }
+ if(previous&&t-previous.time<.5){
+  const step=max(0,t-previous.time)*2.35,delta=at-previous.at
+  if(abs(delta)>step+.001){
+   at=previous.at+clamp(delta,-step,step)
+   moving=true;returning=delta<0
+  }
+ }
+ const q=along(track,at,returning)
+ q.at=at;q.time=t;q.wet=o.wet;q.track=track
+ q.walk=moving?.64:0;q.returning=returning
+ q.job=moving?o.fight?'powder':o.night&&i===0?'lamp':i===2&&!back?'cask':'walk':duty(s,t,i,q,track,o,back,turn)
+ // The climber must also come down when a squall or a shot
+ // interrupts the climb. Never jump straight back to the deck.
+ if(i===1&&!o.steam&&stay){
+  const climb=o.underway&&!o.fight&&!o.trim&&!o.night&&!s.fire&&!back&&turn%4===2&&at===long
+  const start=long/speed+.55,finish=span-.45
+  let reach=climb?max(0,min(age-start,finish-age)*1.12):0
+  if(previous?.height&&t-previous.time<.5)reach=max(reach,previous.height-1.9*max(0,t-previous.time))
+  if(reach>.01&&hypot(stay[0][0]-track.path.at(-1).x,stay[0][2]-track.path.at(-1).z)<1.6){
+   Object.assign(q,along(track,long,false));q.at=long
+   aloft(q,reach,track)
+  }
+ }
+ below(s,i,q,o)
+ return q
+}
+
+// A walker can wait one tread back where the deck narrows. Look
+// ahead far enough to leave room for a swinging elbow or a cask.
+export function makeRoom(hull,watch,players){
+ const d=hullPlan(hull)
+ for(const [i,q] of watch.entries()){
+  if(!q||q.hidden)continue
+  if(q.lower||q.height){
+   if(players.some(p=>distance(q,p)<.55))q.hidden=true
+   continue
+  }
+  let blocker,gap=1.68
+  for(const p of players){
+   const r=distance(q,p)
+   if(r<gap){gap=r;blocker=p}
+  }
+  if(blocker)q.look=atan2(q.x-blocker.x,q.z-blocker.z)
+  if(gap>1.18){
+   if(!q.walk)continue
+   blocker=watch.find((p,j)=>p&&p!==q&&!p.hidden&&(!p.walk||j<i)&&
+    abs(p.z-q.z)<1&&distance(q,p)<.94)
+   if(!blocker)continue
+   gap=distance(q,blocker)
+  }
+  const clear=a=>players.every(p=>distance(p,a)>.73)&&watch.every(p=>!p||p===q||p.hidden||distance(p,a)>.81)
+  let step
+  if(q.walk){
+   for(const n of q.track.path){
+    const back=(q.at-n.at)*(q.returning?-1:1)
+    if(back>0&&back<1.35&&distance(n,blocker)>gap&&clear(n)&&(!step||distance(q,n)<distance(q,step)))step=n
+   }
+  }
+  if(!step&&players.includes(blocker)){
+   const reach=min(.98,1.4-gap)
+   for(const a of [q.look,q.look+.8,q.look-.8,q.look+1.5,q.look-1.5]){
+    const n={x:q.x,y:q.y,z:q.z}
+    d.pacing(n,sin(a)*reach,cos(a)*reach)
+    if(clear(n)&&distance(n,blocker)>gap){step=n;break}
+   }
+   if(!step&&gap<.73)for(const n of q.track.path){
+    if(clear(n)&&distance(n,q)<1.4&&(!step||distance(q,n)<distance(q,step)))step=n
+   }
+   if(!step&&gap<.58)q.hidden=true
+  }
+  if(step){
+   q.x=step.x;q.y=step.y;q.z=step.z;q.job='wait';q.walk=0;q.progress=null
+  }
+ }
+}
+
+// The same two shrouds the shipwright has stretched from the channel
+// to the hounds. Leave room for a body on the outside of the ratlines.
+function aloft(q,reach,track){
+ const [[x,y,z],[X,Y,Z]]=track.stay,side=track.side
+ // The last handhold, rather than a fixed fraction of mast height,
+ // decides how far the climber's boots can rise.
+ const aboard=min(1,reach/1.35),u=clamp(reach-1.35,0,max(0,Y-y-1.61))/(Y-y)
+ q.job='climb';q.walk=0;q.yaw=side*PI/2;q.height=reach
+ q.x+=(x+(X-x)*u+side*.26-q.x)*aboard
+ q.y+=(y+(Y-y)*u-q.y)*aboard
+ q.z+=(z+(Z-z)*u-q.z)*aboard
+}
+
+// Watches change at supper and at night. Only assign real berths and
+// leave the central lane clear for the person coming down the ladder.
+function below(s,i,q,o){
+ const d=lowerDeck(s.hull)
+ if(!d||o.fight||s.fire||o.hit<3||q.height)return
+ const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
+ let place
+ if(i>=hands)return
+ if(o.night&&i>=hands-floor(hands/2)){
+  place=d.places.filter(a=>a.kind==='sleep')[hands-i-1]
+  if(!place){q.hidden=true;q.below=true;return}
+ }else if(i===hands-1&&(o.supper||o.steam))place=d.places.find(a=>a.kind==='cook'||a.kind==='stoke')
+ else if(o.supper&&i>=2&&i<=hands-2)place=d.places.filter(a=>a.kind==='sit')[hands-i-2]
+ if(!place)return
+ q.x=place.x;q.z=place.z;q.y=place.kind==='sleep'?place.y:d.y
+ q.yaw=-place.yaw;q.walk=0;q.below=true;q.lower=true;q.wet=false
+ q.hammock=place.place.startsWith('hammock')
+ q.job=place.kind==='sleep'?'nap':place.kind==='sit'?'eat':place.kind==='cook'?'cook':'stoke'
+ if(place.kind==='sleep'||place.kind==='sit')return
+ // A run from the galley to the companion with the mess trays, and
+ // back empty handed. Walk along the clear lane before taking the stair.
+ const z=d.foot+d.dir*.52,dx=d.x-place.x,dz=z-place.z
+ // Round the end of the galley before turning down the passage.
+ // A diagonal cuts through the screens on the barges.
+ const across=abs(dx),length=across+abs(dz),climb=hypot(d.run,d.lip-d.y),out=length+.52+climb
+ const clock=(q.time+abs(s.id)*2)%(44+2*out)-30
+ if(clock<=0||clock>out*2+5)return
+ const back=clock>out+5,at=back?2*out+5-clock:min(clock,out)
+ q.job=back?'walk':o.steam?'stoke':'meal'
+ q.walk=at<out?.62:0
+ if(at<across){
+  q.x+=dx*at/across;q.yaw=atan2(-dx,0)
+ }else if(at<length){
+  q.x=d.x;q.z+=Math.sign(dz)*(at-across);q.yaw=atan2(0,-dz)
+ }else{
+  q.x=d.x;q.z=z-d.dir*min(.52,at-length)
+  q.z-=d.dir*d.run*max(0,at-length-.52)/climb
+  q.y=d.height(q.z);q.yaw=d.dir<0?PI:0
+  q.below=q.y<d.lip-1.7
+ }
+ if(back)q.yaw+=PI
+}
+
+// People on opposite sides of the same stand can share a cask. In a
+// narrow boat there is only room for the conversation.
+export function companyLife(s,t,watch,o){
+ if(o.fight||o.repair||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
+ const time=(t+abs(s.id)*3.7)%84,cards=time<24
+ if(!cards&&(time<40||time>51))return
+ const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
+ const resting=p=>p&&!p.walk&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
+ for(let i=0;i<watch.length;i++){
+  const a=watch[i]
+  if(!resting(a))continue
+  for(let j=i+1;j<watch.length;j++){
+   const b=watch[j]
+   if(!resting(b))continue
+   const gap=distance(a,b)
+   if(gap>(cards?1.95:3.2)||gap<1.22||abs(a.y-b.y)>.13)continue
+   const n={x:a.x,z:a.z,y:a.y}
+   deck.pacing(n,b.x-a.x,b.z-a.z)
+   if(distance(n,b)>.04)continue
+   face(a,b);face(b,a)
+   if(cards){
+    a.job='cards';b.job='deal';a.cask=gap/2
+   }else{
+    const c=watch.find(p=>p!==a&&p!==b&&resting(p)&&distance(a,p)<3.8)
+    a.job=b.job='chat';a.first=true;b.first=false;a.since=b.since=time-40
+    if(c){face(c,a);c.job='chat';c.first=false;c.since=time-40}
+   }
+   return
+  }
+ }
+}

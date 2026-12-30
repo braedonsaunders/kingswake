@@ -79,6 +79,7 @@ export function livingBatches(scene,renderer,book){
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
  const coats=new Map()
  const clock={frame:0},bodies=[]
+ let wind
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
@@ -185,6 +186,10 @@ export function livingBatches(scene,renderer,book){
      gaze.setFromMatrixPosition(head)
      const distance=Math.max(.2,gaze.distanceTo(cameraAt))
      if(distance<6){
+      if(wind){
+       const gust=(.0023+.0014*Math.sin(book.now.value*5+head.elements[12]))*Math.min(1,(6-distance)*.5)
+       actors[off+44]=wind.x*gust;actors[off+45]=wind.y*gust
+      }
       gaze.copy(cameraAt).applyMatrix4(local.copy(head).invert())
       const k=Math.max(0,Math.min(1,(6-distance)*.45))*Math.max(0,Math.min(1,-gaze.z*2))
       actors[off+40]=k*Math.max(-.35,Math.min(.35,gaze.x/distance))
@@ -257,6 +262,7 @@ export function livingBatches(scene,renderer,book){
   if(!renderer.backend.get(texture).texture)renderer.initTexture(texture)
   if(!store.begin(renderer.backend.get(texture).texture))return
   const cast=!!camera.sunEye
+  wind=eye.userData.hairWind
   cameraAt.setFromMatrixPosition(eye.matrixWorld)
   project(view,eye)
   if(cast){

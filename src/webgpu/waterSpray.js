@@ -147,7 +147,7 @@ export function fallingRain(u){
 export function spindrift(u){
  const {quay,pierBasis,harbourFade}=inputs(u,'quay pierBasis harbourFade')
  const sample=swell(u),{iceStill,iceBelow}=iceField(u),iceLevel=read(u.iceLevel)
- const {train,detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'train detailWindow coast pointScale energy wind turbulence day flash')
+ const {detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'detailWindow coast pointScale energy wind turbulence day flash')
  const opacity=varyingProperty('float'),diameter=property('float')
  const seed=attribute('seed','vec3'),life=attribute('life','float'),across=varyingProperty('vec2'),patchUV=varyingProperty('vec2')
  const fly=(time,pattern)=>{
@@ -158,7 +158,7 @@ export function spindrift(u){
   const t=age.div(rate).toVar()
   const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
   const depth=max(sounding.x,sounding.y)
-  const {h,tip,gain,spill}=sample(train,p,dist,sounding.y,t)
+  const {h,tip,gain,spill}=sample(null,p,dist,sounding.y,t)
   // Read the rise of the ground in the oncoming wave's direction.
   // A steep windward rock or the foot of a pile throws the lip up.
   const strike=float(0).toVar()
@@ -217,7 +217,10 @@ export function steam(u){
   st.y.addAssign(patch.x.mul(.03))
   opacity.assign(smoothstep(width.mul(.71),width.mul(1.65),dist).mul(sub(1,smoothstep(.32,.5,dist.div(span)))))
   opacity.mulAssign(add(.065,mul(.15,gold)).add(mul(.44,haze)).add(mul(.12,storm)))
-  opacity.mulAssign(sub(1,nearLayer.mul(.49)))
+  // A standing veil seen from above shows its straight intersection
+  // with the water. Let the air pass carry the haze as the eye rises.
+  const up=smoothstep(5,32,cameraPosition.y)
+  opacity.mulAssign(sub(1,nearLayer.mul(.49)).mul(up.oneMinus()))
   scatter.assign(pow(max(0,dot(lightDir.xz,direction)),7))
   return mat3(cameraViewMatrix).mul(point)
  }

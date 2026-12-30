@@ -50,7 +50,7 @@ export function moving(p,time){
  if(!track||!p.travel)return
  const {site,mark,start,until,slot}=track,s=siteById.get(site)
  const d=s?.marks.find(m=>m.id===mark)?.doing
- if(!d||p.doing.k==='witness')return
+ if(!d||p.doing.k==='witness'||p.doing.k==='duet'||p.doing.k==='signal')return
  const o=d.centre||d,q=p.travel,t=time-start
  if(d.do==='board')return {...track.berth,y:track.berth.y+(heave.get(s)||0),k:1}
  if(d.do==='dance'&&(track.pair!=null||track.solo)){

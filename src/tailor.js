@@ -376,7 +376,7 @@ export class Tailor{
   if(head){
    const q=head.a,m=q.on.length/3,B=this.base[sex],F=this.bare,kp=head.span.p/32767
    const eY=(head.marks.eyes[0][1]+head.marks.eyes[1][1])/2,eZ=(head.marks.eyes[0][2]+head.marks.eyes[1][2])/2,midZ=head.marks.mid[2]
-   isLashF=i=>q.kind[i]===1&&abs(q.p[i*3+1]*kp-eY)<.025&&abs(q.p[i*3+2]*kp-eZ)<.025&&abs(q.p[i*3]*kp)<.055
+   isLashF=i=>q.kind[i]===1&&abs(q.p[i*3+1]*kp-eY)<.011&&abs(q.p[i*3+2]*kp-eZ)<.015&&abs(abs(q.p[i*3]*kp)-.031)<.02
    for(let i=0;i<m;i++){
     const e=headAt+i,l=q.lean[i]/255;let nx=q.n[i*3]/127,ny=q.n[i*3+1]/127,nz=q.n[i*3+2]/127,mx=0,my=0,mz=0
     for(let k=0;k<3;k++){let v=q.p[i*3+k]*kp;for(let j=0;j<3;j++){const o=q.on[i*3+j]*3+k;v+=(F[o]-B[o])*q.w[i*3+j]/32767}pos[e*3+k]=v}
@@ -398,7 +398,7 @@ export class Tailor{
     for(let i=0;i<m;i++){
      if(q.kind[i]!==0)continue
      const e=headAt+i,x=pos[e*3],y=pos[e*3+1],z=pos[e*3+2],dy=y-(eY+by[1]),dz=z-(midZ+by[2])
-     const inScalp=ss(.016,.038,dy)*ss(-.035,.005,dz),inSide=ss(.002,.022,dy)*ss(.012,.038,dz),inBack=ss(.085,.118,dz),inHang=ss(-.048,-.078,dy)*ss(.060,.074,hypot(x,z-cz))*ss(.020,.050,dz)
+     const inScalp=ss(.016,.038,dy)*ss(-.035,.005,dz),inSide=max(ss(.002,.022,dy)*ss(.012,.038,dz),ss(-.052,-.008,dy)*ss(.068,.083,abs(x))*ss(-.01,.025,dz)),inBack=ss(.085,.118,dz),inHang=ss(-.048,-.078,dy)*ss(.060,.074,hypot(x,z-cz))*ss(.020,.050,dz)
      const w=max(inScalp,inSide,inBack,inHang);if(!w)continue
      const lowW=ss(-.042,-.075,dy),nr=hypot(x,z-cz),lim=.052
      let tx=x,ty=y,tz=z
@@ -457,7 +457,7 @@ export class Tailor{
      }
     }
    }
-   // Measure exact nose bridge, temples and bare mid-forehead UV after morphs.
+   // Measure exact nose bridge, temples and bare cheek UV after morphs.
    const eyM=eY+by[1],ezM=eZ+by[2],mzM=midZ+by[2];let bridgeZ=9,templeX=0,earZ=-9,foreD=9,foreUV=[.25,.26]
    for(let i=0;i<m;i++){
     if(q.kind[i]!==0)continue
@@ -465,7 +465,7 @@ export class Tailor{
     if(abs(x)<.008&&abs(dy)<.009&&z<mzM)bridgeZ=min(bridgeZ,z)
     if(dy>-.004&&dy<.014&&dz>.032&&dz<.072)templeX=max(templeX,abs(x))
     if(abs(x)>.058&&dy>-.008&&dy<.018&&dz>.065&&dz<.120)earZ=max(earZ,z)
-    if(z<mzM){const fd=hypot(x,dy-.012);if(fd<foreD){foreD=fd;foreUV=[uv[e*2],uv[e*2+1]]}}
+    if(z<mzM+.016){const fd=hypot(x-.024,dy+.019);if(fd<foreD){foreD=fd;foreUV=[uv[e*2],uv[e*2+1]]}}
    }
    if(detail){
     // At conversation distance give the mouth a shallow dental arch
@@ -506,9 +506,9 @@ export class Tailor{
     const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     const strand=(i,beard)=>{
      const j=i*3,w=i*4,x=pos[j],y=pos[j+1],z=pos[j+2],nx=nor[w]/127,ny=nor[w+1]/127,nz=nor[w+2]/127
-     const height=roll()*.002+.0011,length=roll()*.007+.009
+     const height=roll()*.003+.0016,length=roll()*.009+.009
      const dx=beard?.002*(roll()-.5):Math.sign(x+.021)*length*.42*(1-abs(nx))
-     const dy=beard?-length*.62:-length*(.22+roll()*.32),dz=beard?.001:length*.7
+     const dy=beard?-length*.62:-length*(.31+roll()*.42),dz=beard?.001:length*(z<ezM+.038?-.42:.72)
      const start=next
      for(const t of [0,.33,.66,1])for(const side of [-1,1]){
       const r=side*.00072*(1-.72*t),out=height*Math.sin(t*2.9)-.00025
@@ -517,9 +517,13 @@ export class Tailor{
      }
      for(let k=start;k<start+6;k+=2)trim.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+1,k,k+2,k+3,k+1)
     }
-    if(!swap)for(let n=0;n<900&&next+8<=detail+32+27+12*8;n++){
-     const i=(roll()*m)|0,v=headAt+i,y=pos[v*3+1]-eyM,z=pos[v*3+2]-ezM
-     if(q.kind[i]>1||y<.018||y<.071&&z<.046||y<.046&&abs(pos[v*3])<.059)continue
+    // A replacement parting has its own outline. Root the wisps on
+    // that scalp so they come away with the rest of the hair.
+    if(!swap||hairHead)for(let n=0;n<900&&next+8<=detail+32+27+12*8;n++){
+     const i=(roll()*(hairHead?hairHead.a.kind.length:m))|0,v=(hairHead?hairAt:headAt)+i
+     if(hairHead?!keepHairH[i]:q.kind[i]>1)continue
+     const y=pos[v*3+1]-eyM,z=pos[v*3+2]-ezM
+     if(y<.023||y<.061&&z<.035||y<.046&&abs(pos[v*3])<.059)continue
      strand(v,false)
     }
     if(BLAYERS)for(let n=0;n<6;n++){

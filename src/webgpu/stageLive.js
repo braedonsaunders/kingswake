@@ -1,3 +1,4 @@
+import {atTitle} from '../landing.js'
 import {streams} from './stageStreams.js'
 import * as T from 'three/webgpu'
 import {Fn,attribute,float,fract,instanceIndex,positionPrevious,screenCoordinate,storage,transformNormal,uint,varyingProperty,vec2,vec4} from 'three/tsl'
@@ -128,6 +129,7 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
     group.add(b.mesh)
     group.needsUpdate=true
    }
+   source.mesh=b.mesh
    if(b.reserve(source,jobs,store.spans)){
     // A real entry can join the same batch as a hidden warm-up triangle.
     b.mesh.warmOnly=true
@@ -151,7 +153,7 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
   if(first<jobs.length){
    // Leave time for the scene, sound and loading picture. While sewing
    // the first crowd we also share this tick with their pose strips.
-   const start=performance.now(),limit=renderer.late?.people?8:renderer.late?.all?24:1.7
+   const start=performance.now(),limit=atTitle()?1:renderer.late?.people?8:renderer.late?.all?24:1.7
    while(first<jobs.length&&performance.now()-start+budget<limit){
     const {row,entries,steps}=jobs[first]
     if(entries.get(row.d)===row){

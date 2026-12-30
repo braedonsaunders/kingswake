@@ -44,10 +44,13 @@ import {has,single,loadProps} from './props.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadPlants} from './foliage.js'
 import {dressFigures} from './figures.js'
-import {province} from './province.js'
+import {province,prepareScenery} from './province.js'
+import {atTitle,nextTask} from './landing.js'
+import {graphics,firstQuality} from './gpu.js'
 import {loadAtlas} from './atlas.js'
 import {sites} from '../shared/sites.js'
 import {buildersFor} from './wonders.js'
+import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
@@ -73,26 +76,40 @@ import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
-export function prepareLanding(renderer,options,atTitle){
- warmRipples(renderer.gpu.device,options.quality).catch(()=>{})
- const steps=[loadPlants,loadSurfaces,loadProps]
- function next(){
-  if(!atTitle()||!steps.length)return
-  const run=()=>{
+let preparing
+export async function prepareLanding(renderer,g,point){
+ const {options}=g
+ if(preparing||!atTitle())return
+ graphics(renderer.gpu.chip)
+ const {x,z}=point||knownPorts[0]
+ async function dressing(){
+  for(const load of [loadPlants,loadSurfaces,loadProps,dressFigures]){
+   await nextTask()
    if(!atTitle())return
-   Promise.resolve(steps.shift()(renderer)).catch(()=>{})
-   next()
+   Promise.resolve(load(renderer)).catch(()=>{})
   }
-  if(globalThis.requestIdleCallback)requestIdleCallback(run)
-  else setTimeout(run,32)
  }
- next()
+ const [base]=await Promise.all([loadAtlas(x,z),firstQuality(renderer.gpu.device,options),dressing()])
+ await nextTask()
+ if(!atTitle())return
+ const quality=renderer.gpu.quality=options.quality
+ warmRipples(renderer.gpu.device,quality).catch(()=>{})
+ await nextTask()
+ if(!atTitle())return
+ // Keep one chart and a single detached scene. The server's earth edits
+ // are added only once the real player and their exact position arrive.
+ const chart=realmLand(base)
+ preparing=prepareScenery(renderer,chart,g,quality,point||district(base,base.ports[0]).spawn)
+ await preparing
 }
 
 export function survey(p){
  const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
- const x=p?.travel?.x??port?.landX,z=p?.travel?.z??port?.landZ
- const atlas=loadAtlas(x,z)
+ const x=p?.travel?.x??port?.landX??p?.ship?.x,z=p?.travel?.z??port?.landZ??p?.ship?.z
+ const atlas=loadAtlas(x,z).then(async chart=>{
+  if(x!=null&&z!=null)await chart.ensureAt(x,z,2000)
+  return chart
+ })
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
@@ -105,11 +122,20 @@ export async function crossing(g,view,api){
  const targetPoint=new Vector3()
  const start=performance.now(),atlasP=survey(g.p)
  dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
- const chart=realmLand(await atlasP,g.earth)
+ const base=await atlasP
+ const ready=await preparing?.catch(()=>null)
+ preparing=null
+ const reuse=ready&&ready.quality===g.options.quality&&ready.chart.source===base
+ if(ready&&!reuse){
+  ready.dispose()
+  view.renderer.shadowMap.enabled=g.options.quality!=='low'
+ }
+ const chart=reuse?ready.chart:realmLand(base)
+ for(const edit of g.earth)chart.apply(edit)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
  g.view=view
- const env=await province(view.renderer,chart,g,api)
+ const env=await province(view.renderer,chart,g,api,reuse?ready:null)
  view.mount()
  g.scenery=env.scene
  g.tender=tender(g,env,chart)
@@ -326,7 +352,7 @@ export async function crossing(g,view,api){
  function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
-  if(p.doing?.track)return {text:p.doing.k==='witness'?'Step away':'Step off',go:()=>send('doing')}
+  if(p.doing?.track)return {text:['witness','duet','signal'].includes(p.doing.k)?'Step away':'Step off',go:()=>send('doing')}
   syncCart(q)
   const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
@@ -342,6 +368,7 @@ export async function crossing(g,view,api){
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
   const bottle=bottleAt(g.w.province.drift,q)
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
+  if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
   const bag=lootOffer(g,chart,q);if(bag)return bag
   if(q.deck)return g.steam.offer(q)
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
@@ -364,6 +391,8 @@ export async function crossing(g,view,api){
    if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()
    if(wonder&&!(p.course&&wonder.mark.doing?.pair))return {text:pairSpotLabel(g,wonder.site,wonder.mark)||siteLabel(wonder),go:()=>handle(wonder)}
+   const meet=g.meetings?.offer(q)
+   if(meet)return meet
    const out=g.skiffs.offer(q);if(out&&!out.soft)return out
    if(aboard)return boardingOffer('')
    const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out

@@ -1,3 +1,4 @@
+import {fairways} from './roads.js'
 import {bearingIce,iceHeight,iceState} from './ice.js'
 import {convoyStep} from './realm.js'
 
@@ -333,7 +334,9 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
     path=search(chart,a,b,hop,need,true)
     if(!path.length)continue
    }
-   return reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
+   const route=reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
+   const guided=fairways(start,route,beamOf(h),(a,b)=>channel(chart,a,b,need))
+   if(guided.length)return guided
   }
  }
  return []

@@ -129,12 +129,10 @@ export function harbour(scene,chart,u,quality){
   const distance=port?Math.hypot(port.landX-x,port.landZ-z):Infinity
   u.harbourFade.value=0
   if(!(distance<470))return
-  if(current!==port){
-   // The port streamer owns the survey and the meshes. Also stay dormant
-   // in the chart preview and in water-only scenes.
-   if(!scene.children.some(o=>o.name===port.name&&o.isGroup))return
-   bake(port)
-  }
+  // A town group can still be empty, even on a return visit. Without
+  // a deck above it the contact map paints black piers on open water.
+  if(!scene.children.some(o=>o.visible&&o.name===port.name&&o.userData.quayReady))return
+  if(current!==port)bake(port)
   u.harbourFade.value=1-T.MathUtils.smoothstep(distance,300,470)
   roofs.follow(x,z,distance)
   transform.x=x-port.landX
