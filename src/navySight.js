@@ -266,7 +266,19 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  if(pinned&&(!turn||range(turn,pinned)<=3||range(s,turn)<=20)&&(game.p.waypoint||range(s,pinned)>90))marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
  const lean=game.drift?.pull(s)
  if(lean&&range(s,lean)>260)marker(lean,14,'#8fdcff','✦')
- if(!goal&&!game.p.race&&!titled&&focus.port!==freight&&range(s,focus.port)<1100&&range(s,focus.port)>65)marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(range(s,focus.port)))
+ // Let a passing port introduce itself once as the helmsman looks
+ // towards it. Orders, dangers and a chosen course keep their marks.
+ const near=range(s,focus.port),angle=Math.abs(wrap(bearing(s,focus.port)-view))
+ if(near>1100||angle>.65)canvas.portLook=null
+ if(!goal&&!game.p.race&&!titled&&focus.port!==freight&&near<1100&&near>65&&angle<.48){
+  if(canvas.portLook!==focus.port.id){canvas.portLook=focus.port.id;canvas.portTime=game.clock}
+  const t=game.clock-canvas.portTime
+  if(t<4){
+   c.save();c.globalAlpha=clamp(Math.min(t*3,4-t),0,1)*(angle<.12?1:.65)
+   marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(near))
+   c.restore()
+  }
+ }
  for(const l of labels){
   const p=xy(l,4+l.age*4,camera)
   if(p.visible){
