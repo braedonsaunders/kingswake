@@ -1343,7 +1343,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const ships=[local]
   const winter=privateIce(g)
   if(!yard&&!winter){
-   const others=[...g.players.filter(p=>p.ship?.id===p.id&&p.id!==s.id&&!p.travel&&p.ship.active).map(p=>p.ship),...enemies()]
+   // The crew still sail her while the owner's line is down.
+   const others=[]
+   for(const p of g.players)if(p.ship?.active&&p.ship.id!==s.id&&!p.travel&&!others.some(o=>o.id===p.ship.id))others.push(p.ship)
+   others.push(...enemies())
    let built=false
    for(const o of others)if(range(s,o)<1650){
     if((o.haven||o.hunt)&&!marks.has(o.id)){if(built)continue;built=true}

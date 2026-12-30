@@ -129,7 +129,7 @@ export function register(world,p){
 export function berths(world){
  const list=[]
  for(const [p,s] of shipsOf(world)){
-  if(s===p.ship&&(world.active.has(p.id)||unsold(p)))continue
+  if(s===p.ship&&(world.active.has(p.id)||unsold(p)||world.returning?.has(p.id)&&busy(world,p)))continue
   const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan}=s
   list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,owner:p.id})
  }
