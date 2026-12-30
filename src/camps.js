@@ -161,6 +161,8 @@ export function makeCamp(scene,game,c){
 }
 
 function* pitch(scene,game,c){
+ const garrison=game.w.encounters?.[c.id]?.garrison
+ if(garrison)c={...c,faction:garrison}
  const {t}=game,rng=seeded(c.x*486),root=new T.Group(),base=t.height(c.x,c.z)
  root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
  const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}

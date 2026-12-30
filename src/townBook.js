@@ -156,6 +156,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
    const s=all[f.id],r=s.ties[key]||{},rival=factions[f.rival]
    const list=camps.filter(c=>c.faction===f.id),state=c=>w.province.encounters[c.id]||{}
    const left=list.filter(c=>!state(c).broken&&!state(c).retired)
+   const posts=camps.filter(c=>state(c).garrison===f.id&&!state(c).cleared&&!state(c).retired)
    const button=(op,label,off=false)=>b_('company/'+f.id+'/'+op,label,'chip',off?'disabled':'')
    const head=crest(f)+' '+f.name
    if(s.gone)return `<section><h3>${head}</h3><p>Day ${s.fell} · ${safe(w.roll?.[s.by]||'A traveller')} took the last flag. The roads are quiet.</p></section>`
@@ -167,6 +168,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
     ${button('trade','Sell '+cost({[f.want]:terms.trade})+' for '+cost({gold:6}),h.stock[f.want]<terms.trade)}
     ${r.ally?'':button('bribe','Buy a day '+cost({gold:terms.bribe}),h.stock.gold<terms.bribe)+button('ally','Ally at +'+terms.pact,!(r.mood>=terms.pact))}
     ${all[f.rival].gone?'':button('tip','Send against '+rival.name,s.men<5||s.stores<4)}</div>`}
+    ${posts.length?'<p>New outposts</p>'+posts.map(c=>b_('camp/'+c.id,c.name,'chip')).join(''):''}
     <p class="hb-note">Mark a camp · ${left.length} left to break</p>
     <div class="hb-chips">${left.map(c=>b_('camp/'+c.id,(c.id===f.seat?'★ ':'')+c.name,'chip')).join('')}</div></section>`
   })

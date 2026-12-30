@@ -308,6 +308,7 @@ function watch(game,c,state,crew,players,ops){
 export function occupy(game,c,players,ops){
  const {w}=game,now=w.time,s=w.encounters[c.id]??={}
  if(s.retired)return
+ if(s.garrison)c={...c,faction:s.garrison}
  const near=players.filter(p=>distance(p,c)<150&&!p.deck)
  if(s.cleared&&s.back<=now&&!near.length&&![...game.world.active.values()].some(p=>distance(p.travel||p.ship,c)<195)){
   reoccupy(game,c,s)

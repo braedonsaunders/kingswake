@@ -199,3 +199,27 @@ test('two allies striking the same guard each lose their own pact and bring a re
  step(45,()=>h.warning)
  assert.equal(h.warning.id,'pines')
 })
+
+test('a rival can occupy one empty hideout after three days, without taking the roads or reviving its old owners',()=>{
+ const world=new World(),p=world.add('a','One'),{w}=world
+ w.time=500
+ for(const c of camps.filter(c=>c.faction==='gull')){
+  const e=w.province.encounters[c.id]
+  e.cleared=e.looted=true
+  taken(world.marches,c,p)
+ }
+ const s=w.factions.gull
+ assert.ok(s.gone)
+ w.time+=2*DAY;muster(world);assert.ok(!s.inroad)
+ w.time+=DAY;muster(world)
+ const c=byRoad.get(s.inroad),state=w.province.encounters[c.id]
+ assert.equal(state.garrison,'grubb')
+ assert.ok(c.radius&&c.id!=='den-wreck')
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(copy.w.factions.gull.held,0)
+ assert.equal(copy.w.factions.grubb.held,w.factions.grubb.held)
+ const q=p.travel={...campPoint(c,0,32),id:p.id,yaw:-c.facing,hp:100}
+ q.y=world.atlas.height(q.x,q.z)
+ occupy(world.marches,c,[q],outlawOps)
+ assert.ok(w.province.enemies.some(e=>e.group===c.id&&e.faction==='grubb'))
+})

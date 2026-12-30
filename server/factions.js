@@ -19,9 +19,9 @@ export function initFactions(world){
  w.factions??={}
  for(const f of companies){
   const s=w.factions[f.id]??={men:36,stores:48,ties:{},day:floor(w.time/DAY)}
-  const list=districts.get(f.id)
-  s.held=list.filter(c=>{
+  s.held=camps.filter(c=>{
    const e=w.province.encounters[c.id]
+   if((e.garrison||c.faction)!==f.id)return false
    if(e.cleared||e.retired||e.round)e.broken=true
    if(e.broken&&c.id===f.seat)s.beaten=true
    return !e.cleared&&!e.retired
@@ -40,11 +40,36 @@ export function muster(world){
  world.musterDay=day
  for(const f of companies){
   const s=w.factions[f.id]
-  if(s.gone||s.day>=day)continue
+  if(s.day>=day)continue
   s.day=day
+  if(s.gone){
+   if(!s.inroad&&day+1>=s.fell+3)inroad(world,f,s)
+   continue
+  }
   s.stores=bound(s.stores+s.held)
   if(!s.beaten&&s.stores>=4&&s.men<4+s.held*5){s.men+=2;s.stores-=4}
   for(const r of Object.values(s.ties))if(!r.ally&&r.mood)r.mood-=Math.sign(r.mood)
+ }
+}
+// Three quiet days. A rival may then send one crew to a plundered
+// outlying hideout. Never reclaim the road, a town or the old headquarters.
+function inroad(world,f,s){
+ const {w}=world,v=w.province
+ const rival=companies.find(o=>{
+  const r=w.factions[o.id]
+  return o.rival===f.id&&!r.gone&&!r.beaten&&r.men>=8&&r.stores>=12
+ })
+ if(!rival)return
+ for(const c of districts.get(f.id)){
+  const e=v.encounters[c.id]
+  if(!c.radius||f.seat===c.id||c.size===2||!e.looted||e.retired||c.prisoner&&!e.freed)continue
+  const near=q=>q&&Math.hypot(c.x-q.x,c.z-q.z)<340
+  if([...world.active.values()].some(p=>near(p.travel||p.ship))||v.builds.some(b=>Math.hypot(c.x-b.x,c.z-b.z)<c.radius+12))continue
+  const r=w.factions[rival.id]
+  r.men-=6;r.stores-=12;r.held++;s.inroad=c.id
+  v.encounters[c.id]={discovered:true,broken:true,round:(e.round||0)+1,freed:e.freed,garrison:rival.id}
+  world.msg(rival.name+' have moved into '+c.name+'.','toll')
+  break
  }
 }
 const effects={
@@ -103,17 +128,19 @@ export function taken(game,c,p){
  const f=factions[c.faction],v=w.province,state=v.encounters[c.id]
  s.held=max(0,s.held-1);state.broken=true
  factionEvent(world,p,f.id,'win')
+ if(state.garrison){delete state.back;return}
  if(f.seat===c.id)s.beaten=true
  const district=districts.get(f.id)
  if(!district.every(o=>v.encounters[o.id].broken||v.encounters[o.id].retired))return
  s.gone=true;s.held=s.men=s.stores=0;s.fell=floor(w.time/DAY)+1;s.by=p.id
- for(const o of district){
+ const held=district.concat(camps.filter(o=>v.encounters[o.id].garrison===f.id))
+ for(const o of held){
   const e=v.encounters[o.id]
   // Leave unopened chests and bound prisoners in place.
   if(!e.cleared)e.looted=true
   e.cleared=e.spawned=true;e.due=0;delete e.back
  }
- v.enemies=v.enemies.filter(e=>!district.some(o=>o.id===e.group))
+ v.enemies=v.enemies.filter(e=>!held.some(o=>o.id===e.group))
  world.msg(f.name+' have fallen. The roads are open. Their colours belong to the lake.','victory')
  world.emit({type:'hold',op:'raid',ev:'fallen',faction:f.id,day:s.fell,by:p.id})
 }
