@@ -1,3 +1,4 @@
+import {casts} from '../shared/population.js'
 import {siteBlocked} from '../shared/sites.js'
 import {cities} from '../shared/cities/blocks.js'
 import {from} from '../shared/plan.js'
@@ -337,4 +338,28 @@ test('a converted resident is offered once under the population key',()=>{
  assert.equal(introduction(seen[0]).work,'child')
  g.population.live.delete(key)
  assert.ok(!api.near(here))
+})
+
+test('every cast member at arm’s length owns one prompt, key and answer',()=>{
+ const {g,api,words}=fixture(),live=new Map(),closePeople=[]
+ g.population={live,hold:key=>assert.ok(live.has(key))}
+ g.towns={throng:{closePeople}}
+ for(const cast of casts)for(const person of cast.people){
+  const {key}=person,at={x:0,y:0,z:-2.45}
+  const hand={...at,shown:true,populationKey:key,kind:person.as,greet(){}}
+  closePeople.push(hand)
+  live.set(key,{...at,key,cast,person,hand,clip:'idle'})
+  const seen=[]
+  api.each(here,2.6,p=>seen.push(p.id))
+  assert.deepEqual(seen,[key])
+  const offer=api.offer(here)
+  assert.equal(offer?.person.id,key)
+  assert.ok(offer.text&&!offer.text.includes('undefined'),key)
+  offer.go()
+  assert.equal(words.length,1,key)
+  const line=words.pop()
+  assert.ok(line.text&&line.voice,key)
+  live.clear();closePeople.pop()
+  g.clock+=601
+ }
 })
