@@ -10,6 +10,8 @@ import {tavern,watchVoice,fierce} from './soundbank.js'
 import {quarry} from '../shared/hunt.js'
 import {hearPlaces} from './audioPlaces.js'
 import {bearingIce} from '../shared/ice.js'
+import {cartPose,liftY} from '../shared/caves/rails.js'
+import {standAt} from '../shared/forestStand.js'
 
 const {abs,cos,hypot,max,min,PI,random,sin}=Math
 const clamp=(x,a=0,b=1)=>max(a,min(b,x)),away=(a,b)=>hypot(a.x-b.x,a.z-b.z),between=(a,b)=>a+random()*(b-a)
@@ -103,17 +105,23 @@ export class Director{
   put('shore',.3*beach*beach*open*loose)
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
+  // A cedar swamp drips, and swallows everything else.
+  if(outdoors&&!afloat&&!town&&land?.kind){
+   if(this.bush===undefined||now>this.bushAt||away(this.bushP,p)>12){const st=standAt(land,p.x,p.z,p.y||0);this.bush=st.kind==='cedar_swamp'?st.strength:0;this.bushAt=now+4;this.bushP={x:p.x,z:p.z}}
+   if(this.bush)put('cedar-bog',.2*this.bush*(1-storm*.6)*(1-rain*.7)*loose)
+  }
   put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
   put('night',.17*clamp(night*1.4-.3)*open);put('frogs',.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(afloat?reeds(chart,p):1))
   if(tunnel){
    put('hollow',caveObj?.approach?.echo?.size?.32:.2)
    put('drip',.22)
    if(caveObj){
-    for(const f of caveObj.falls||[])put('falls',.58,{x:caveObj.x+f.to[0],y:caveObj.y+(f.at[1]+f.to[1])*.5,z:caveObj.z+f.to[2],r:64})
+    this.underground(g,caveObj,p,put,now)
+    for(const f of caveObj.falls||[])put('cave-falls',.58,{x:caveObj.x+f.to[0],y:caveObj.y+(f.at[1]+f.to[1])*.5,z:caveObj.z+f.to[2],r:64})
    }
   }else if(outdoors&&day<.48){
    const nearC=caveNear(p.x,p.z)
-   if(nearC?.approach?.bats&&this.due('cavebats',now,7,18))s.emit('wings',{v:.55,at:{x:nearC.x,y:nearC.y+2.5,z:nearC.z}})
+   if(nearC?.approach?.bats&&this.due('cavebats',now,7,18))s.emit('bats',{v:.8,at:{x:nearC.x,y:nearC.y+2.5,z:nearC.z}})
   }
   if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}
   if(rain>.02||storm>.1){
@@ -450,6 +458,22 @@ export class Director{
   if(!state&&!p.deck&&!p.row&&g.wild?.fierce?.(p.x,p.z,30))state='near'
   if(state)s.warm('fight')
   return state
+ }
+ // What runs, winds, pumps and burns in the mines.
+ underground(g,c,p,put,now){
+  const st=g.w.province?.caves?.[c.id],clock=g.w.time,near=(x,z,r=50)=>hypot(x-p.x,z-p.z)<r
+  for(const r of c.rails||[]){
+   const q=cartPose(c,r,st);if(q.v>.25&&near(q.x,q.z,70))put('ride-board',min(.6,.12+q.v*.075),{x:q.x,y:q.y+.3,z:q.z,r:60})
+  }
+  for(const l of c.lifts||[]){
+   const y=liftY(l,st),was=this.lifts?.[l.id];(this.lifts??={})[l.id]={y,at:now}
+   if(was&&abs(was.y-y)>.004&&near(c.x+l.x,c.z+l.z))this.lifts[l.id].until=now+.5
+   else if(was?.until)this.lifts[l.id].until=was.until
+   if(this.lifts[l.id].until>now)put('mine-winch',.5,{x:c.x+l.x,y:c.y+y+2,z:c.z+l.z,r:46})
+  }
+  for(const q of c.pumps||[])if(st?.pumps?.[q.id])put('mine-pump',.46,{x:c.x+q.at[0],y:c.y+q.at[1]+.8,z:c.z+q.at[2],r:42})
+  for(const d of c.doors||[])if(st?.fuses?.[d.id]>clock)put('mine-fuse',.5,{x:c.x+d.at[0],y:c.y+d.at[1]+.6,z:c.z+d.at[2],r:34})
+  if((c.passages||[]).some(t=>t.timber)&&this.due('mine-timber',now,14,38))this.sound.emit('creak',{v:between(.35,.7),rate:between(.55,.72),at:{x:p.x+between(-9,9),y:(p.y||0)+2.4,z:p.z+between(-9,9)}})
  }
  blow(m){
   const s=this.sound,g=s.game

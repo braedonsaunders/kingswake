@@ -24,7 +24,7 @@ export function notice(e,p,now,rain,clear){
  const reach=(e.task==='lookout'?45:e.task==='cards'||e.act==='cards'?13:31)*[1,.65,.36][low]*(dark?.56:1)*(1-.36*rain)
  return d<reach&&dot>.34*d&&clear(e,p)
 }
-const call=(game,c,key,at,more)=>game.emit({type:'outlaw',camp:c.id,key,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z},...more})
+const call=(game,c,key,at,more)=>game.emit({type:'outlaw',camp:c.id,key,who:typeof at.id==='number'?at.id:0,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z},...more})
 function add(game,c,state,i,point){
  const {w}=game,kind=i===c.members.length?'wolf':c.members[i],a=kind==='wolf'?{hp:42,name:'Yard dog'}:fighters[kind],post=kind==='wolf'?duty({posts:[c.dog]},0,0):duty(c,i,state.round)
  const boss=i===0

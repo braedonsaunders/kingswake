@@ -99,6 +99,7 @@ export function caveCartStep(g,q,input,dt,send){
   const fwd=input.fwd>0?1:input.fwd<0?-1:0
   const brake=!!(input.jump||input.fwd<0&&pose.v>.4)
   const now=g.clock||0
+  if(brake&&!lastBrake&&pose.v>1.2)g.sound?.emit?.('stone',{at:{x:pose.x,y:pose.y+.3,z:pose.z},rate:1.7,v:Math.min(.8,.3+pose.v*.07)})
   if(fwd!==lastFwd||brake!==lastBrake||now-lastCartAt>.12){
    lastFwd=fwd;lastBrake=brake;lastCartAt=now
    send('cave',{op:'cartInput',cave:c.id,fwd,brake})
@@ -124,13 +125,14 @@ export function caveEvent(g,m,note){
    g.sound?.near?.('shout',m.at,q)
   }
  }else if(m.op==='fuse'){
-  g.sound?.play?.('spark',.8)
+  // The hiss of it is a bed, for as long as it burns. See audioDirector.js.
+  g.sound?.emit?.('match',{at:m.at})
  }else if(m.op==='blast'){
-  g.sound?.play?.('boom',1)
+  for(const [k,rate,delay,v] of [['cannon-near',.55,0,1],['rockfall',.8,.4,1],['rockfall',.62,1.2,.8]])g.sound?.emit?.(k,{at:m.at,rate,delay,v})
   g.shake=Math.max(g.shake||0,.85)
  }else if(m.op==='pump'){
-  g.sound?.play?.('splash',.75)
+  g.sound?.emit?.(m.on?'splash':'stone',{at:m.at,v:.7})
  }else if(m.op==='lift'){
-  g.sound?.play?.('wood',.7)
+  g.sound?.emit?.('creak',{at:m.at,v:.9})
  }
 }

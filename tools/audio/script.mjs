@@ -31,6 +31,9 @@ import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
 import {pending as watch} from './watch.mjs'
 import {greetings} from '../../shared/strangers.js'
+import {campShouts,freed} from './outlaws.mjs'
+import {camps} from '../../shared/marches.js'
+import {coves} from '../../shared/anchorages.js'
 
 export const cast=JSON.parse(readFileSync(new URL('./cast.json',import.meta.url)))
 const n='narrator'
@@ -175,6 +178,7 @@ export function script(){
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
  for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,how[q.id.split('-')[0]]||'')
  for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
+ freed([...camps,...coves],add)
  // The watch at work, and whoever is in the street when it comes to blows.
  list.push(...watch())
  return list
@@ -184,6 +188,7 @@ export function shouts(){
   texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text}))))
   // Both sides of every conversation in the street, each by a man and by a woman.
   .concat([...gossip.entries(),...Object.entries(local).flatMap(([town,l])=>l.map((talk,n)=>[town+n,talk]))].flatMap(([n,talk])=>talk.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
+  .concat(campShouts())
   // What is shouted from one boat to another.
   .concat(boatCalls().map(({who,event,text,how})=>({who,event,file:'bark/'+who+'/'+event,text,direct:how+text})))
   .concat(['folk-1','folk-3','folk-5','folk-6'].flatMap(who=>Object.entries(holdCalls).flatMap(([event,texts])=>texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text})))))

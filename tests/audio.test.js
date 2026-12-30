@@ -4,6 +4,8 @@ import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
 import {script,shouts,cast} from '../tools/audio/script.mjs'
 import {bank,captions,fade,lineKey,Lru,moods,patience,plain,sets,speakerOf,Stage,story,takesOver,tavern,troupe,Turns,watchVoice} from '../src/soundbank.js'
 import {Director} from '../src/audioDirector.js'
+import {caveById} from '../shared/caves/index.js'
+import {cartPose} from '../shared/caves/rails.js'
 import {inSeason,Sound} from '../src/audio.js'
 import {watches} from '../shared/justice.js'
 
@@ -218,4 +220,19 @@ test('nobody smells snow in July',()=>{
  const july={time:3000},january={time:3000+6*12*2400}
  for(const text of ['[softly] There’s a ring round the moon. Snow, my mother would say.','Hello there. You look half frozen.']){assert.ok(!inSeason(text,july.time,july),text);assert.ok(inSeason(text,january.time,january),text)}
  assert.ok(inSeason('Mind the rope there.',july.time,july))
+})
+test('a mine is heard for as long as something in it runs, and the captain has words of his own',()=>{
+ const c=caveById.get('westbay'),heard=[],d=new Director({emit:(k,o)=>heard.push([k,o])}),pump=c.pumps[0],lift=c.lifts[0],door=c.doors[0],rail=c.rails[0]
+ const caves={westbay:{carts:{},lifts:{},pumps:{},fuses:{}}},st=caves.westbay,g={w:{time:100,province:{caves}}}
+ const listen=(x,z,now)=>{const plan={};d.underground(g,c,{x,y:c.y,z},(k,v,at)=>{plan[k]={v,at}},now);return plan}
+ assert.deepEqual(listen(c.x+pump.at[0],c.z+pump.at[2],1),{})
+ st.pumps[pump.id]=true;st.fuses[door.id]=108
+ const by=listen(c.x+pump.at[0],c.z+pump.at[2],2);assert.ok(by['mine-pump'].v>.3&&by['mine-fuse'])
+ g.w.time=109;assert.ok(!listen(c.x,c.z,3)['mine-fuse'],'burnt out')
+ const at=[c.x+lift.x,c.z+lift.z];st.lifts[lift.id]={y:lift.y1};listen(...at,4);st.lifts[lift.id]={y:lift.y1-.3}
+ assert.ok(listen(...at,4.1)['mine-winch']);assert.ok(listen(...at,4.3)['mine-winch']);assert.ok(!listen(...at,5.2)['mine-winch'],'stopped')
+ st.carts[rail.id]={s:4,v:5};const cart=cartPose(c,rail,st);assert.ok(listen(cart.x,cart.z,6)['ride-board'].at.x===cart.x)
+ const {barks}=JSON.parse(readFileSync(new URL('voice/index.json',home))),camp=readFileSync(new URL('../server/outlaws.js',import.meta.url),'utf8')
+ for(const [,k] of camp.matchAll(/call\(game,c,'(\w+)'/g))if(k!=='freed')for(const who of troupe.bandit)assert.ok(barks[who]['camp-'+k]?.length,who+' has no words for '+k)
+ for(const k of ['keep','gate','mouth','depot','wreck'])for(const who of troupe.captain)assert.ok(barks[who]['camp-'+k]?.length,who+' '+k)
 })

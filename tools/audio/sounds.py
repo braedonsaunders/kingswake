@@ -224,6 +224,15 @@ SOUNDS = {
     'shatter': each('big rock splits and crumbles under a pickaxe, stones fall', 1.8, 8, 1.6, keep=4, like=('Crack', 'Breaking', 'Crunch', 'Smash, crash'), never=('Chewing, mastication', 'Biting', 'Speech', 'Zipper (clothing)', 'Glass')),
     # The wonders
     'falls': loop('Standing close to a broad forest waterfall about eight metres high, steady rushing water, natural' + FAR, 24, 3, keep=1, like=('Waterfall', 'Stream', 'Water'), never=('Vehicle', 'Train', 'Engine')),
+    # Under the hills
+    'cave-falls': loop('Heavy waterfall crashing into a stone pool inside a huge closed cavern, deep roar with long stone echo' + FAR, 22, 2, keep=1, like=('Waterfall', 'Water', 'Stream'), never=('Vehicle', 'Train', 'Engine')),
+    'mine-winch': loop('Old wooden hoist winding up a mine shaft, slow regular iron ratchet clicks, creaking timber drum and a taut rope, no engine' + FAR, 14, 3, keep=1, like=('Ratchet, pawl', 'Creak', 'Mechanisms', 'Gears', 'Clicking'), never=('Speech', 'Engine')),
+    'mine-pump': loop('Old cast iron piston water pump works slowly, steady metallic clank and suck, water gushes through a pipe' + FAR, 14, 3, keep=1, like=('Pump (liquid)', 'Water', 'Mechanisms', 'Clang', 'Gurgling'), never=('Speech', 'Music')),
+    'mine-fuse': loop('Black powder fuse burns with a steady sputtering hiss, close' + FAR, 8, 3, keep=1, like=('Hiss', 'Sizzle', 'Steam', 'Fire'), never=('Speech',)),
+    'bats': one('Small flock of bats flutters past in a rock tunnel, soft quick leathery wing beats and a few thin squeaks', 2.4, 6, most=2.2, keep=3, like=('Bird flight, flapping wings', 'Rodents, rats, mice', 'Bird', 'Squeak'), never=('Speech', 'Music')),
+    # The bush, by what grows there
+    'cedar-bog': loop('Deep in a wet cedar swamp, slow drops fall from the branches into still pools, moss hushes everything, one distant bird now and then' + FAR, 24, 3, keep=1, like=('Water', 'Drip', 'Raindrop', 'Stream', 'Bird'), never=('Vehicle', 'Speech')),
+    'squirrel': one('A red squirrel scolds from a tree, fast dry chattering trill', 2.4, 8, most=2.2, keep=4, like=('Chirp, tweet', 'Bird', 'Animal', 'Squirrel', 'Rodents, rats, mice'), never=('Speech', 'Music')),
     'brook': loop('Small clear brook running over stones in a forest, gentle babbling, close' + FAR, 22, 2, keep=1, like=('Stream', 'Water', 'Trickle, dribble')),
     'spring': loop('Natural hot spring pool, soft irregular bubbling and gurgling of warm water, close, calm' + FAR, 20, 2, keep=1, like=('Bubble', 'Gurgling', 'Water', 'Boiling')),
     'marsh': loop('Marsh at night, spring peepers and a few bullfrogs near and far, still water, soft reeds' + FAR, 24, 2, keep=1, like=('Frog', 'Croak', 'Cricket')),
