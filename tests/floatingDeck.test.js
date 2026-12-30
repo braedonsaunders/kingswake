@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {floatingPose,floatingPoint,floatingLocal,floatingStep} from '../shared/floatingDeck.js'
+import {floatingPose,floatingHeightAt,floatingPoint,floatingLocal,floatingStep} from '../shared/floatingDeck.js'
 
 test('Two clocks sample the same sloping deck, including across a weather boundary',()=>{
  const deck={x:12500,z:1500,yaw:.73,L:20,B:6,floor:1.4,inside:(u,v)=>Math.abs(u)<3&&Math.abs(v)<10&&Math.abs(v)>.2}
@@ -15,4 +15,14 @@ test('Two clocks sample the same sloping deck, including across a weather bounda
  assert.ok(floatingStep(deck,q,q.x,q.z,641))
  assert.equal(q.y,floatingPoint(deck,u,v,641).y)
  assert.equal(floatingPose({...deck,fixed:true},641).y,0)
+})
+
+test('Site dimensions, heave and tilt use the same water and the same pivot as hulls',()=>{
+ const site={x:21200,z:-6800,length:32,beam:14,heave:.72,tilt:.81}
+ const deck={...site,L:32,B:14},t=1482.4
+ assert.equal(floatingPoint({...site,floor:1.6},5,8,null).y,1.6)
+ assert.equal(floatingHeightAt(site,5,8,t),floatingPoint(deck,5,8,t).y)
+ assert.ok(Number.isFinite(floatingPose(site,t).sea))
+ assert.equal(floatingHeightAt({...site,tilt:0},5,8,t),floatingPose(site,t).y)
+ assert.equal(floatingHeightAt({...site,heave:0},0,0,t),0)
 })

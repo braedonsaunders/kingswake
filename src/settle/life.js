@@ -5,7 +5,7 @@
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
 import {toLocal,toWorld,siteFloor} from '../../shared/sites.js'
 import {waltzPose} from '../wonders/motion.js'
-import {cecilTubPos,handcarRiderLocal,sawRiderLocal} from '../../shared/pair.js'
+import {cecilTubPos,handcarRiderLocal,sawRiderLocal,diveRiderLocal} from '../../shared/pair.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
@@ -218,9 +218,10 @@ export function* makeSettleLife(kit,boats=[]){
     const signalling=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='signal'
     const handcarRide=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='handcar'
     const sawing=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='saw'
+    const diving=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='dive'
     const paceBoat=(cecilRacing||regattaWait)&&p.id==='cecil'
     const wavingStart=winnieStarting&&p.id==='winnie'
-    q.o.when=()=>dancing||witnessing||duetting||signalling||handcarRide||sawing||paceBoat||wavingStart||!at.hidden
+    q.o.when=()=>dancing||witnessing||duetting||signalling||handcarRide||sawing||diving||paceBoat||wavingStart||!at.hidden
     if(dancing){
      const w=waltzPose(s,dancing,soloTrack,time,1),loc=toLocal(s,w.x,w.z)
      const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
@@ -259,6 +260,13 @@ export function* makeSettleLife(kit,boats=[]){
      const sw=sawRiderLocal(siteState?.[s.id+'.saw'],time,1)
      q.o.x=sw.x;q.o.z=sw.z;q.o.y=ground(sw.x,sw.z)
      q.o.a=-PI/2;q.o.pose='saw';q.o.role=1;q.o.sawX=sw.sawX;q.o.cut=sw.cut;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
+    if(diving){
+     const dv=diveRiderLocal(siteState?.[s.id+'.dive'],time,1)
+     q.o.x=dv.x;q.o.z=dv.z;q.o.y=ground(dv.x,dv.z)
+     q.o.a=PI;q.o.pose='work';q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
      setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
      continue
     }
