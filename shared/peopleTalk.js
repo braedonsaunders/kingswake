@@ -1,8 +1,14 @@
+import {armedTool} from './arms.js'
+import {armour} from './armour.js'
 import {greet,called,voiceOf} from './strangers.js'
 import {crewCast} from './crewCalls.js'
 
 // The number in each section is the recording number. Append new takes.
 export const replies={
+ sewing:['Hold that edge flat. Mind the needle.','Another inch and I can tie it off.'],
+ supper:['Sit down. There’s enough for two.','I’m saving the last bit of bread for the gravy.'],
+ hurt:['A clean strip of linen would help.','I’ll manage. Give me a minute.'],
+ stove:['Keep clear. I’m opening the firebox.','You can have the shovel any time.'],
  fire:['Get that bucket here. Leave the handle on it.','Watch the wind. Those sparks are crossing the deck.'],
  flood:['If you want a word, take the other pump.','I can hear it coming in faster than we’re talking.'],
  damage:['I’ve marked the bad planks. Mind the chalk.','She’ll get us home. I’d like to be there when she does.'],
@@ -43,11 +49,45 @@ const fittings={
  other:'A little snug. I’ll manage.'
 }
 export const tryOnReply=make=>Object.hasOwn(fittings,make)?fittings[make]:fittings.other
+// Only things in plain sight count. A trophy in the pack, a sheathed
+// sword and a dog waiting at the other end of town tell a passer nothing.
+export function noticed(p,wet,dog){
+ const w=p.worn||{}
+ if(p.ills?.bleeding>0)return 'blood'
+ if(w.head==='mooseHead')return 'moose'
+ if(wet)return 'wet'
+ if(armedTool(p.tool)&&!p.gear?.sheathed&&(w.shield||new Set(p.belt?.filter(armedTool)).size>=3))return 'arms'
+ const make=armour[w.body]?.make
+ if(w.head&&['mail','lakeguard','storm','parade'].includes(make)&&armour[w.head]?.make===make)return 'finery'
+ if(dog)return 'dog'
+}
+
+const remarks={
+ blood:['You’re leaving drops. Here, press on it.','That’s through your shirt. Sit down a minute.','Hold still. Is that your blood?'],
+ moose:['Mind the lintel. Both sides.','For a second there I nearly whistled for the dogs.','Do you shed those in the spring?'],
+ wet:['Fall in, or did you walk across?','I can hear the lake in your boots.','Wring out your cuffs. You’re making a creek.'],
+ arms:['Going hunting, or expecting a siege?','Leave a little room for lunch.','How do you sit down in all that?'],
+ finery:['Hold still. I can see to shave.','I’d hate to be the one who polishes that.','Have I missed a parade?'],
+ dog:['He knows which pocket the biscuits are in.','I see you brought the sensible one.','Who’s taking whom for a walk?'],
+ 'fr-blood':['Ça saigne encore. Appuie fort, là.','Du sang sur ta manche. Ça va?','Ben voyons, assieds-toi avant de tomber.'],
+ 'fr-moose':['Un orignal! Ah, c’est toi.','Baisse la tête en passant la porte!','T’as gardé le panache, toi!'],
+ 'fr-wet':['T’es trempe à lavette!','Y a un petit lac dans chaque botte.','T’as oublié de prendre le bateau?'],
+ 'fr-arms':['Tu pars en guerre tout seul?','T’as laissé des fusils au magasin?','Coudonc, ça pèse combien, tout ça?'],
+ 'fr-finery':['Ça brille en tabarnac!','Bouge pas, je me vois dedans.','On reçoit le roi ce soir?'],
+ 'fr-dog':['Salut, mon beau! Je parle au chien.','C’est lui qui te promène?','Il a senti mon sandwich, le petit maudit.']
+}
+const bystanders=[...new Set([...crewCast,'folk-1','folk-2','folk-3','folk-4','folk-5','folk-6','qc-maude'])]
+export function remark(key,voice,said){
+ const heap=(voice.startsWith('qc-')?'fr-':'')+key
+ if(!bystanders.includes(voice)||!Object.hasOwn(remarks,heap))return
+ return remarks[heap].find(text=>!said.has(text))
+}
 const watch={
+ canvas:'sewing',bite:'supper',wound:'hurt',smother:'fire',hammer:'damage',lash:'rig',deal:'cards',run:'guns',aim:'guns',
  pump:'flood',douse:'fire',blaze:'fire',bandage:'damage',repair:'damage',caulk:'damage',patch:'damage',carpenter:'damage',
  sponge:'guns',load:'guns',runout:'guns',powder:'guns',gun:'guns',gunner:'guns',
  trim:'rig',coil:'rig',climb:'rig',haul:'rig',splice:'rig',mend:'rig',reef:'rig',
- cook:'cook',meal:'cook',stoke:'cook',eat:'cook',cards:'cards',patience:'cards',
+ cook:'cook',meal:'cook',stoke:'stove',eat:'supper',cards:'cards',patience:'cards',
  nap:'sleep',doze:'sleep',sleep:'sleep',wash:'deck',scrub:'deck',swab:'deck',stone:'deck',paint:'deck',
  sound:'sound',lead:'sound',fish:'fish',angle:'fish',wheel:'helm',piano:'song',tune:'song',chart:'chart',study:'chart'
 }
@@ -93,6 +133,10 @@ export function reply(p,c,heard){
 }
 export function* peopleScript(){
  yield* cityScript()
+ for(const [heap,list] of Object.entries(remarks))for(const voice of bystanders){
+  if(voice.startsWith('qc-')!==heap.startsWith('fr-'))continue
+  for(const [i,text] of list.entries())yield {id:'notice-'+heap+'-'+(i+1),text,voice,role:'passer'}
+ }
  for(const [key,text] of Object.entries(fittings))for(const voice of [...crewCast,'folk-1','folk-2','folk-3','folk-4','folk-5','folk-6','qc-maude'])
   yield {id:'fit-'+key,text,voice,role:'fitting'}
  for(const [key,text] of Object.entries(gear))for(const voice of [...crewCast,'folk-1','folk-3','folk-5','folk-6'])
@@ -496,17 +540,30 @@ function cityWork(p,child){
  if(p.role==='news'||p.prop==='books'&&(p.doing==='wave'||p.doing==='browse'))return 'news'
  if(child)return 'child'
  if(p.kind==='guard')return 'police'
- if(p.role==='vendor')return 'vendor'
+ // A publican and a drinker hold the same tankard. A clerk with a
+ // basket still works this side of the counter.
+ if(p.role==='vendor'||p.role==='cafe')return 'vendor'
+ if(workOf[p.role])return workOf[p.role]
  if(p.prop==='tankard')return 'drunk'
  if(p.prop==='sack'||p.prop==='crate')return p.kind==='docker'?'docker':'porter'
  if(p.prop==='basket'||p.prop==='handbasket')return 'shopper'
- return workOf[p.role]||p.role
+ return p.role
 }
 function local(p,o){
  const french=p.place==='deux',seed=Math.abs(p.seed||0),side=+['maid','goodwife','crone','deckhand','lass','abbess','captain'].includes(p.kind)
  const voice=(french?qcCast:cityCast)[side][seed%2]
  const name=p.name||(french?frenchNames[side][seed%16]:called(o))
  return {...o,name,voice,city:p.place,work:cityWork(p,o.child)}
+}
+// Keep the recording numbers fixed. A couple out at noon haven't
+// been walking since supper, and a shop won't hold goods till noon at dusk.
+const evening=new Set([cityLines.drunk[0],cityLines['fr-drunk'][1],cityLines['fr-drunk'][7],
+ cityLines['fr-couple'][2],cityLines['fr-couple'][9]])
+function timely(text,c){
+ if(evening.has(text))return c.part==='dusk'||c.part==='night'
+ if(text===cityLines['fr-vendor'][2]||text===cityLines.tired[2])return c.hour>=0&&c.hour<600
+ if(text===cityLines['fr-theatre'][0])return Math.abs(c.hour-1650)<25
+ return true
 }
 function cityReply(p,c,heard){
  const fr=c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.abs(p.seed||0)
@@ -522,7 +579,7 @@ function cityReply(p,c,heard){
   const list=cityLines[heap]
   for(let i=0;i<list.length;i++){
    const j=(seed+c.times+i)%list.length,text=list[j]
-   if(j%2!==seed%2)continue
+   if(j%2!==seed%2||!timely(text,c))continue
    if(!heard.has(text))return {heap,text}
    const at=past.indexOf(text)
    if(!spare||at<oldest){oldest=at;spare={heap,text}}

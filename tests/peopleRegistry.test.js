@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {makePeople} from '../src/peopleRegistry.js'
 import {workerKey} from '../shared/citizens.js'
-import {gearReply,peopleScript,tryOnReply,introduction} from '../shared/peopleTalk.js'
+import {gearReply,peopleScript,tryOnReply,noticed,remark,reply,introduction} from '../shared/peopleTalk.js'
 import {vessel} from '../shared/navy.js'
 import {crewCast} from '../shared/crewCalls.js'
 import {script} from '../tools/audio/script.mjs'
@@ -219,6 +219,87 @@ test('a clear aim wins over a closer hand at the edge of the view',()=>{
  assert.equal(api.near({...here,yaw:.5}),aside)
 })
 
+test('only visible kit, wounds, water and a dog at heel earn a passing word',()=>{
+ const p={tool:'rifle',belt:['rifle','sword','pistol'],gear:{sheathed:true},goods:{mooseHead:1}}
+ assert.ok(!noticed(p))
+ assert.equal(noticed(p,false,true),'dog')
+ assert.equal(noticed(p,true),'wet')
+ p.worn={body:'coat',head:'helm'}
+ assert.equal(noticed(p),'finery')
+ p.gear.sheathed=false
+ assert.equal(noticed(p),'arms')
+ p.worn.head='mooseHead'
+ assert.equal(noticed(p),'moose')
+ p.ills={bleeding:.25}
+ assert.equal(noticed(p),'blood')
+ const takes=[...peopleScript()]
+ for(const voice of ['folk-6','qc-maude',...crewCast])for(const k of ['moose','blood','wet','arms','finery','dog']){
+  const said=new Set()
+  for(let i=0;i<3;i++){
+   const text=remark(k,voice,said)
+   assert.ok(takes.some(q=>q.text===text&&q.voice===voice&&q.id.startsWith('notice-')))
+   said.add(text)
+  }
+  assert.equal(said.size,3)
+  assert.equal(remark(k,voice,said),undefined)
+ }
+})
+
+test('passers need a view, a passing step, and a pause in other talk',()=>{
+ const {g,api,words}=fixture()
+ g.walker={...here}
+ g.p.worn={head:'mooseHead'}
+ let p
+ function witness(){p={who:{a:Math.PI},id:23,kind:'docker',role:'docker',place:'deux',at:{x:0,y:0,z:-2.7}}}
+ witness()
+ api.register({near(q,r,visit){visit(p)}})
+ function step(t,x=.52){g.clock=t;g.walker.x=x;api.update()}
+ step(11,0);step(12,0)
+ g.talking='story';step(13)
+ g.talking=null;g.fight=true;step(14,0)
+ g.fight=false;p.who.a=0;step(15)
+ assert.equal(words.length,0)
+ witness();step(16,0)
+ assert.equal(words.length,1)
+ assert.match(words[0].voice,/^qc-/)
+ witness();step(19);step(182,0)
+ assert.equal(words.length,1)
+ step(205)
+ assert.equal(words.length,2)
+ assert.notEqual(words[0].text,words[1].text)
+ step(390,0)
+ assert.equal(words.length,2)
+})
+
+test('deck answers match the job being done',()=>{
+ for(const [doing,heap] of Object.entries({canvas:'sewing',deal:'cards',eat:'supper',bite:'supper',wound:'hurt',smother:'fire',stoke:'stove',aim:'guns',run:'guns'})){
+  assert.equal(reply({deck:1,doing},{ship:{},times:0},new Set()).heap,heap)
+ }
+})
+
+test('a clerk holding a basket or a mug answers from behind the counter',()=>{
+ for(const prop of ['basket','tankard']){
+  const c=introduction({place:'deux',role:'clerk',kind:'goodwife',prop,seed:1})
+  assert.equal(c.work,'vendor')
+  assert.equal(reply({seed:1},{...c,times:0},new Set()).heap,'fr-vendor')
+ }
+})
+
+test('a moored watch sees the passing captain on deck and speaks from the ship',()=>{
+ const {api,g,words}=fixture(),s=g.p.ship=vessel(1,{x:101,z:-400,yaw:Math.PI/2,id:'west'},'swift')
+ Object.assign(s,{active:false,x:101,z:-400,yaw:Math.PI/2})
+ g.walker={aboard:true,x:101,y:0,z:-400,yaw:s.yaw}
+ g.p.ills={bleeding:1}
+ const hand={index:0,group:{visible:true,position:{x:0,y:0,z:-2.8},rotation:{y:Math.PI}},last:{walk:true}}
+ api.crew={id:s.id,folk:[hand]}
+ api.update()
+ g.clock++;g.walker.z+=.5;api.update()
+ assert.equal(words[0].voice,crewCast[0])
+ assert.equal(words[0].at.x,103.8)
+ assert.equal(words[0].at.z,-400)
+ assert.ok(hand.hello)
+})
+
 test('the market counter stops feet but a seller can answer across it',()=>{
  if(!cities.length)return
  const square=cities[0].squares.find(q=>q.ward===4)
@@ -233,6 +314,13 @@ test('the market counter stops feet but a seller can answer across it',()=>{
  assert.ok(!api.near(q))
  q.x-=.82
  assert.equal(api.near(q),p)
+})
+
+test('the afternoon couple leave their after-supper story until evening',()=>{
+ const p={role:'court',place:'deux',kind:'sailor',seed:9},c=introduction(p)
+ const line=(hour,part)=>reply(p,{...c,hour,part,times:0},new Set()).text
+ assert.doesNotMatch(line(720,'day'),/depuis le souper/)
+ assert.match(line(1320,'dusk'),/depuis le souper/)
 })
 
 test('a converted resident is offered once under the population key',()=>{
