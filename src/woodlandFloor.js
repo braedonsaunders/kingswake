@@ -116,7 +116,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      const near=ramp(2,7,range).oneMinus().mul(k.lessThan(12).or(k.equal(31)).select(1,0))
      const spread=own.add(petal.mul(.382)).fract()
      foot.mulAssign(near.oneMinus())
-     lean.mulAssign(mix(1,spread.mul(.68).add(.61),near))
+     lean.mulAssign(mix(1,spread.mul(1.74).sub(.65),near))
      card.y.mulAssign(mix(1,spread.mul(.38).add(.79),near))
      card.xz.mulAssign(mix(mix(.73,.24,near),1.14,position.y))
     }else card.xz.mulAssign(mix(.73,1.14,position.y))

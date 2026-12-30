@@ -25,6 +25,30 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
+ // A first scan of a new row can settle four patches at once. Look
+ // ahead along the direction of travel, one patch per idle callback.
+ // A zero-radius lookup fills the shared herd cache without spawning.
+ const ahead=[]
+ let idle=false,lastX,lastZ
+ function settleAhead(deadline){
+  idle=false
+  if(!ahead.length||deadline.timeRemaining()<3)return
+  const [x,z]=ahead.pop()
+  herds(chart,x,z,0)
+ }
+ function planAhead(q,radius){
+  const dx=q.x-lastX,dz=q.z-lastZ,d=hypot(dx,dz)
+  lastX=q.x;lastZ=q.z
+  if(!(d>1)||!globalThis.requestIdleCallback)return
+  const x=q.x+dx/d*140,z=q.z+dz/d*140
+  // The grid in shared/wildlife.js is 560 metres across.
+  const cell=v=>floor(v/560)
+  ahead.length=0
+  for(let i=cell(x-radius);i<=cell(x+radius);i++)for(let j=cell(z-radius);j<=cell(z+radius);j++){
+   if(i>=cell(q.x-radius)&&i<=cell(q.x+radius)&&j>=cell(q.z-radius)&&j<=cell(q.z+radius))continue
+   ahead.push([(i+.5)*560,(j+.5)*560])
+  }
+ }
  // Zero-alloc undergrowth height estimate matching woodlandFloor density.
  function brushAt(x,z,y,snow){
   if(!country||snow>.65)return 0
@@ -147,7 +171,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
     zoom=!!g.scope?.on
     nextScan=g.clock+.7
     const crossing=passing(g.w,taken)
-    near=herds(chart,q.x,q.z,crossing?1700:zoom?1020:710)
+    const radius=crossing?1700:zoom?1020:710
+    near=herds(chart,q.x,q.z,radius)
+    planAhead(q,radius)
     builds=(g.w.province.builds||[]).filter(b=>abs(b.x-q.x)<far+125&&abs(b.z-q.z)<far+125)
     const want=[],keep=new Set(),banks=new Set()
     for(const h of near){
@@ -219,6 +245,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0&&!inSight(a,q,camera,snow))drop(id,a)
     scanned=true
    }
+   if(!idle&&ahead.length){idle=true;requestIdleCallback(settleAhead)}
    prints(live,q,clock,snow)
    fieldSigns.update(q,clock)
    for(const [id,a] of live){

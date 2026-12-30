@@ -71,6 +71,7 @@ export function lakeMotion(chart,quality,u,fft){
    const s=sin(q.x*u0+q.y*v0+q.z-omega*(t-clock))
    y+=gain*q.w*(1-smoothstep(r*k,64,235))*(s+(.09+.16*shoal)*(2*s*s-1))
   }
+  if(!near||shore>=.92)return y
   const push=.5+.5*sin(phase+(t-clock)*u.swash.value.y+shore*5+sin(z*.45)*.5+z*.21)
   return lerp(y,(1.1*push*push-.1)*min(.34,.42*gain),near*(1-smoothstep(shore,.03,.92)))
  }
