@@ -70,6 +70,10 @@ Object.defineProperty(hulls,'twodeck',{value:{
  masts:[[-.275,32],[0,39],[.255,30]],cut:{castle:2.42,bow:2.45,bluff:.55,tail:.22,sheer:.4,flat:.38,waist:1.34}
 }})
 export const kinds={small:'Small boats',cargo:'Cargo and barges',fast:'Fast',war:'Fighting ships',steam:'Steam'}
+Object.defineProperty(hulls,'dreadnought',{value:{
+ name:'Dreadnought',type:'Three-decker',enemy:true,L:60,B:14.4,H:6.2,turn:13,mass:361,hp:1200,speed:12,guns:12,lower:24,hands:80,cargo:12,tall:true,
+ masts:[[-.279,38],[0,46],[.261,35]],cut:{castle:2.65,bow:2.48,bluff:.55,tail:.216,sheer:.31,flat:.42,waist:1.37}
+}})
 export const fittings={
  rig:{
   lug:{name:'Split lugs',cost:0,desc:'Balanced sail plan. The short yards answer quickly to the helm.'},
@@ -282,7 +286,7 @@ export function portX(h,z){
  return h.B*.5*(t<0?(1-(-t)**c.bow)**c.bluff:1-c.tail*t**2.3)
 }
 export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:
- [(bank==='left'?-1:1)*(h.lower?portX(h,gunAt(h,i)):h.B*.48)+.65*(bank==='left'?-1:1),h.H+(i>=h.guns?-1.64:.68),gunAt(h,i)]
+ [(bank==='left'?-1:1)*(h.lower?portX(h,gunAt(h,i)):h.B*.48)+.65*(bank==='left'?-1:1),h.H+(h.lower>h.guns&&i>=2*h.guns?-3.28:i>=h.guns?-1.64:.68),gunAt(h,i)]
 export const direction=(s,bank)=>s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
 export const traverse=bank=>bank==='deck'?pi:.62
 export function solution(s,bank,point){

@@ -7,6 +7,7 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 // Each ship has her own break of deck. Height of the castle, centre of
 // the port stair, centre of the companion and boarding station along the rail.
 const breaks={
+ dreadnought:[2.65,-1.68,3.46,5.34],
  swift:[1.04,-.69,.66,.08],mackinaw:[.94,-.86,.62,-1.12],
  heron:[1.03,-.72,.71,-.3],schooner:[1.07,-.78,.78,1.23],
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
@@ -33,6 +34,7 @@ export function form(hull){
 // Distance down to the sole and length of the companion. A shallow boat
 // borrows some of her headroom from the hood above the quarterdeck.
 const flights={
+ dreadnought:[.47,.93],
  swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
  scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
  gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
