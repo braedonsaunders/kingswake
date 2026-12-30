@@ -33,9 +33,9 @@ export function makeCallers(scene,chart,g){
   const dx=bear.x-q.x,dz=bear.z-q.z,r=hypot(dx,dz);if(r>earshot||r>2&&(dx*sin(q.yaw)-dz*cos(q.yaw))/r<.6)return null
   return bear
  }
- const label=b=>b.tame?'Say good evening to '+bearOf(b.h):b.e.st==='up'?'Again! While it is looking':'Bang on something'
+ const label=b=>b.tame?'Say good evening to '+bearOf(b.h):b.e.st==='up'?'Bang the pan again':'Bang the pan'
  function use(hit){
-  const b=at();if(!b||g.clock-noise<.7)return false
+  const b=at();if(!b||g.clock-noise<.85)return false
   noise=g.clock;if(!b.tame){g.sound?.play('pan',.9);setTimeout(()=>g.sound?.play('pan',.8),170);setTimeout(()=>g.sound?.play('pan',.9),330)}
   g.shout?.();g.report?.('hold',{hold:b.id,op:'shoo',hit:!!hit});return true
  }
@@ -48,7 +48,7 @@ export function makeCallers(scene,chart,g){
  // Where to run, for as long as there is a reason to.
  function pin(h){
   const c=g.hearths[h.id]?.call,q=g.walker;if(!c||!q||c.tame||c.k==='raid')return null
-  if(c.k==='bear'){if(!bear||bear.id!==h.id||bear.e.st==='go')return null;const seen=c.bell||hypot(bear.x-q.x,bear.z-q.z)<32||bear.e.st!=='come';return seen?{x:bear.x,z:bear.z,y:(bear.y||0)+2,name:c.n?bearOf(h):'A bear',text:bear.e.st==='up'?'Again, while it is standing up':'Get near, and bang on something'}:null}
+  if(c.k==='bear'){if(!bear||bear.id!==h.id||bear.e.st==='go')return null;const seen=c.bell||c.said||hypot(bear.x-q.x,bear.z-q.z)<32||bear.e.st!=='come';return seen?{x:bear.x,z:bear.z,y:(bear.y||0)+2,name:c.n?bearOf(h):'A bear',text:bear.e.st==='up'?'Bang again while it stands.':'Face it within '+earshot+' m. Bang the pan twice.'}:null}
   let best=null,r=1e9;for(const e of c.who)if(!['down','free','boat'].includes(e.st)){whereIs(e,g.w.time,out);const d=hypot(out.x-q.x,out.z-q.z);if(d<r){r=d;best={x:out.x,z:out.z,loot:e.load,st:e.st}}}
   if(!best||!c.bell&&best.st==='sneak'&&r>24)return null
   return {x:best.x,z:best.z,name:'Thieves',text:best.loot?'Run them down before the boat':'One of them is right there'}

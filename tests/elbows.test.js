@@ -6,6 +6,17 @@ import {clips} from '../src/throng.js'
 import {errand} from '../src/errands.js'
 import {kinds} from '../src/kinds.js'
 
+test('a sailor keeps a whole body when hailed mid-stride and when walking on',()=>{
+ const man=makePerson('settler','sailor',true),habit=errand(man.group)
+ for(const act of ['chat','knock'])for(const [t,w,since] of [[14,.3],[14.2,1,.2],[19,.7]]){
+  man.update(t,.5,0,false,{},t)
+  habit.do(act,w,t,{since})
+  man.group.updateMatrixWorld(true)
+  man.group.traverse(q=>{if(q.isBone)assert.ok(q.matrixWorld.elements.every(Number.isFinite),act+' '+q.name+' at '+t)})
+  if(act==='chat')assert.ok(Number.isFinite(habit.last.n))
+ }
+})
+
 // The signed projection is measured in the upper arm's own frame.
 // Twist about the forearm is free. The wrist must never fold behind the hinge.
 test('both elbows bend forward on every body in every crowd clip',()=>{

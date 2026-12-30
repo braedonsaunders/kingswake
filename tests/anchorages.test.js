@@ -2,10 +2,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {coves} from '../shared/anchorages.js'
-import {offset,range,specs} from '../shared/navy.js'
+import {offset,range,specs,supply} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
 import {echoes} from '../shared/echoes.js'
 import {defeat,navyAction,tickNavy} from '../server/navy.js'
+import {provoke} from '../server/rovers.js'
 import {day} from '../shared/traffic.js'
 
 function visit(c,time=700){
@@ -31,13 +32,15 @@ test('The watches have clear approaches outside reserve and historic sites',()=>
 test('By day an alarm gets the other ships moving. They break off and leave a distant player alone',()=>{
  for(const c of coves){
   const {g,p,s,f,run}=visit(c)
-  s.victories=2
+  s.victories=2;s.hull='brig';supply(s)
   run(1)
   const enemies=f.enemies.filter(e=>e.haven===c.id)
   assert.equal(enemies.length,c.berths.length)
   assert.equal(new Set(enemies.map(e=>e.hull)).size,enemies.length)
   assert.ok(g.w.province.enemies.some(e=>e.group===c.id&&e.name==='Lookout'))
   assert.ok(f.havens[c.id].alarm>g.w.time)
+  // Call out the whole watch. A passing ship only draws one pursuer.
+  provoke(g,enemies[0],s)
   run(100)
   assert.ok(enemies.every(e=>!e.anchor&&range(e,c.berths[e.post])>.5),c.name)
   assert.ok(enemies.some(e=>e.aimAt||e.ready.deck>g.w.time||s.hp<s.rating||f.shots.length),c.name)

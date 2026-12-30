@@ -34,11 +34,12 @@ function quay(m,q){
   }
   return
  }
- m.box('stone',stone,0,-5,0,w,5+y-.18,d)
+ // The wet line belongs to the masonry. A second course across the
+ // front left a black stripe above the water even on a dry day.
+ m.box('granite',0xb9aca1,0,-5,0,w,5+y-.18,d)
  m.box('pave',cap,0,y-.18,0,w,.18,d)
  const f=cos(q.a)*q.dz+sin(q.a)*q.dx>0?m:m.at(0,0,0,PI)
- f.box('stone',cap,0,y-.28,d/2-.16,w+.24,.32,.62)
- f.box('stone',0x534f41,0,-1,d/2,.02+w,1.36,.14)
+ f.box('granite',0xcbbfb3,0,y-.28,d/2-.16,w+.24,.32,.62)
  const l=q.landing
  if(l)berth(f.at(l.x,0,0),l)
  // Nothing above the coping under a moving leaf or the keeper's box.

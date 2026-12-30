@@ -6,6 +6,9 @@ import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
 import {dressHorse} from './rides.js'
 import {promenade} from '../shared/cities/promenade.js'
+import {evening} from '../shared/cities/evening.js'
+import {strideOf} from './throng.js'
+import {makeCat} from './cat.js'
 import {passing,marketCompany} from './quayCompany.js'
 import {skin} from './surfaces.js'
 import {windows} from './portsCitiesGlass.js'
@@ -77,7 +80,7 @@ function district(s,scene,chart,palette,stage,quality){
  const teams=new Map()
  const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
- let hands,rolling,plateGlass,lastBlow
+ let hands,rolling,plateGlass,lastBlow,cat,lastSong
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
  // Window glass reads all the way across the channel. Millwork and
  // counters arrive a few doors at a time, before the next street corner.
@@ -306,6 +309,25 @@ function district(s,scene,chart,palette,stage,quality){
    if(show&&!hands)hands=clockwork(root,clock)
    hands?.update(time,!!show)
   }
+  if(connected&&s.streets){
+   const [market,square]=s.squares,h=hourOf(time)
+   if(!square.plot.gone&&h>=1180&&h<1980&&range(eye,square)<37){
+    if(lastSong===undefined||time-lastSong>29||time<lastSong){
+     const at=from(square,-5,-6)
+     at.y=chart.height(at.x,at.z)+1.3
+     g.sound?.emit('isle-fiddler',{at,v:.46,r:38})
+     lastSong=time
+    }
+   }
+   if(cat)cat.group.visible=false
+   if(!market.plot.gone&&h>1780&&range(eye,market)<31){
+    if(!cat){cat=makeCat(3);root.add(cat.group)}
+    const p=from(market,-9.3,-3.27)
+    cat.group.visible=true
+    cat.group.position.set(p.x-s.x,chart.height(p.x,p.z)+.07,p.z-s.z)
+    cat.pose(time,.016,0,{wash:time%14<6,sit:true},range(p,eye))
+   }
+  }else if(cat)cat.group.visible=false
   return connected
  },dispose(){
   for(const row of rows)release(row)
@@ -315,6 +337,7 @@ function district(s,scene,chart,palette,stage,quality){
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
   pursuit?.dispose()
+  cat?.dispose()
   rolling?.dispose()
   hands?.dispose()
   plateGlass?.dispose()
@@ -335,20 +358,29 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
  const highStreet=s.rails||s.fork
  const hour=hourOf(time),night=highStreet?isNight(time):hour>1480||hour<0,used=new Set()
  let arrivals=0
- const place=(i,p,a,as,clip,held)=>{
+ const place=(i,p,a,as,clip,held,activity,group,run)=>{
   if(range(eye,p)>66)return
   let person=site.square.get(i)
+  if(person&&person.talk.kind!==as){person.leave();site.square.delete(i);person=null}
   if(!person){
    // Two platform loads can arrive together. Spread their first costumes
    // over the walk in, keeping the same handles for everybody already here.
-   if(highStreet&&++arrivals>3)return
+   if((highStreet||activity)&&++arrivals>4)return
    const look=outfit(as,seeded(427+i))
-   if(highStreet)sundayBest(as,look,i,s.fork)
-   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look})
+   if(highStreet||activity)sundayBest(as,look,i,s.fork)
+   person=throng.add({as,size:as==='lad'?.79:1,detail:activity||s.rails&&i>=700?2:site.detail,look})
+   person.talk={place:s.id,kind:as,activity:activity||clip,seed:i,group}
    site.square.set(i,person)
   }
   used.add(i)
-  person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
+  person.talk.activity=activity||clip
+  if(p.y==null){
+   if(person.pavedX===undefined||Math.abs(p.x-person.pavedX)+Math.abs(p.z-person.pavedZ)>.25){
+    p.y=chart.height(p.x,p.z)+.065
+    person.pavedX=p.x;person.pavedZ=p.z
+   }else p.y=person.y
+  }
+  person.put(p.x,p.y,p.z,a,clip,run===undefined||clip!=='walk'?time+i*.63:strideOf(person,clip,run),held)
  }
  if(s.rails){
   platformShift(s,night,time,place,rail,site.dining)
@@ -397,6 +429,7 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
    place(id,p,a,as,'walk',held)
   })
  }
+ if(site.rows[1].made?.visible)evening(s,eye,time,place)
  for(const [id,p] of site.square)if(!used.has(id)){p.leave();site.square.delete(id)}
 }
 
@@ -466,5 +499,12 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(range(p,eye)<b.d/2+.35)return {...p,y:b.y+2.39,shop:true}
   }
  }
- return {prepare,update,rooms,pending,lantern}
+ // These crowds stand in world coordinates. Leave the rope rig in the
+ // painters' gang out, along with anyone who has gone off shift.
+ function cityBodies(add){
+  for(const site of live.values())if(site.root.visible){
+   for(const group of [site.square,site.people,site.market])for(const q of group.values())if(q.shown)add(q.x,q.y,q.z,.3,q)
+  }
+ }
+ return {prepare,update,rooms,pending,lantern,cityBodies}
 }

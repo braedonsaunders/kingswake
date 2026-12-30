@@ -1,3 +1,4 @@
+import {graniteMasonry} from './webgpu/stonework.js'
 import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
 import {positionGeometry,varying,vec2,vec3,mix,smoothstep} from 'three/tsl'
 import {noise} from './webgpu/lightField.js'
@@ -85,6 +86,7 @@ export function pigments(){
  }
  // A dome over a cup, a lamp's chimney, a scrap of coloured window.
  palette.glass=new T.MeshStandardMaterial({name:'Port · glass',vertexColors:true,transparent:true,opacity:.3,roughness:.04,metalness:.1,envMapIntensity:1.6,depthWrite:false,side:T.DoubleSide})
+ palette.granite=graniteMasonry({vertexColors:true})
  palette.print=prints()
  // Coloured windows seen from inside, as bright as the day behind them, and
  // the light they let fall across the room.

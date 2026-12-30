@@ -20,6 +20,7 @@ import {
 import {bankStone} from '../webgpu/landGround.js'
 import {snowOn} from '../seasonView.js'
 import {weatherAt} from '../../shared/skies.js'
+import {milkCarts} from '../../shared/settle/verner.js'
 
 const {PI,sin,cos,abs,min,max}=Math
 
@@ -973,12 +974,7 @@ export function vernerYardQueue(kit,pr){
  }
 
  // A. 3 Queueing Farm Milk Carts waiting along the NW yard entry
- const carts=[
-  {x:-6.2,z:-15.8,a:.26,col:0x587182},
-  {x:-8.0,z:-10.2,a:.14,col:0xa87c3e},
-  {x:-9.2,z:-4.8,a:.38,col:0x4b6352}
- ]
- for(const c of carts){
+ for(const c of milkCarts){
   const cy=gnd(c.x,c.z)
   const mRot=new T.Matrix4().makeRotationY(c.a).setPosition(c.x,cy,c.z)
   const pushW=(g,col)=>{g.applyMatrix4(mRot);addPart(wood,g,col)}

@@ -81,5 +81,7 @@ export function makeSteamFolk(g,throng,quality){
   near(x,z,r){const out=[];for(const o of sets.values())for(const e of everyone(o))if(e.who.shown&&hypot(e.who.x-x,e.who.z-z)<r)out.push({x:e.who.x,y:e.who.y,z:e.who.z,voice:e.who.voice,who:{speak:v=>throng.actor(e.who)?.speak?.(v,g.clock),voice:e.who.voice}});return out},
   // Nobody walks through anybody.
   crowding(id,q,r=.52){const o=sets.get(id);if(!o)return null;let best=null;for(const e of everyone(o)){if(e.lx===undefined||abs(e.ly-q.y)>1)continue;const d=hypot(e.lx-q.x,e.lz-q.z);if(d<r&&d>.01&&(!best||d<best.d))best={x:e.lx,z:e.lz,d}}return best},
-  actor:e=>throng.actor(e.who)}
+  // The band keeps playing and seated passengers stay in their seats.
+  // Bring the lens round to their faces, even when hailed from behind.
+  actor(e){const a=throng.actor(e.who);if(a)a.still=true;return a}}
 }

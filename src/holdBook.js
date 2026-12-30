@@ -16,7 +16,7 @@ import {icon} from './icons.js'
 import {pad,buttonNames} from './pad.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
 import {makeRouteBook} from './routeBook.js'
-import {townSteps,stepsHTML,arrivals} from './townSteps.js'
+import {townSteps,stepsHTML,arrivals,foodWarning} from './townSteps.js'
 import {wares} from '../shared/market.js'
 import {helloOf,dayOf,gifts,asks as favours} from '../shared/townLife.js'
 import {forecast} from '../shared/skies.js'
@@ -291,8 +291,10 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   toldAt=g.clock;return told=tell()
  }
  function tell(){
+  const h=near(),caller=h&&data(h.id)&&g.callers.pin(h)
+  if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const who=seeking();if(who)return who
-  const h=near();if(!h||!data(h.id))return null
+  if(!h||!data(h.id))return null
   // Osric clears first.h as soon as the settlers step ashore.
   if(tentLeft>0&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
    (g.p.first?.h===h.id||g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id)){
@@ -304,13 +306,12 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
     return {title:'First night',text:'There is a bedroll in the tent beside the fire. Face it to sleep until dawn.',target:{...tent,y:chart().height(tent.x,tent.z)+1}}
    }
   }
-  const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
   const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h),g.w.time)
-  let text=''
-  if(d.folk.length&&h.stock.food<1)text='Nobody has anything to eat'
-  else if(d.matter)text='Something to settle  ·  <kbd>G</kbd>'
-  else{const o=(d.asks||[]).find(o=>o.seen)||(floor(g.clock/14)%2?d.asks?.[floor(g.clock/28)%d.asks.length]:null),q=o&&d.folk.find(q=>q.id===o.q);if(q)text=firstOf(q)+': '+(o.seen?o.k==='tale'?'tell it at the fire tonight':'they are waiting to hear':o.hint)}
+  let text=foodWarning(h,d,t,g.w)
+  const advice=!text||h.stock.food&&floor(g.clock/8)%2
+  if(d.matter&&advice)text='Something to settle  ·  <kbd>G</kbd>'
+  else if(advice){const o=(d.asks||[]).find(o=>o.seen)||(floor(g.clock/14)%2?d.asks?.[floor(g.clock/28)%d.asks.length]:null),q=o&&d.folk.find(q=>q.id===o.q);if(q)text=firstOf(q)+': '+(o.seen?o.k==='tale'?'tell it at the fire tonight':'they are waiting to hear':o.hint)}
   const ship=d.boat&&!d.boat.ok&&g.holds.live.get(h.id)?.boat
   const boat=ship&&ship.x!==undefined?{x:ship.x,z:ship.z,y:7.6}:null
   if(!s)return {name:h.name,target:boat,title:h.name+' · '+grades[h.grade].name,text:text||grades[h.grade].line,action:{op:'book',hold:h.id,tab:'town',label:'Open Town Book'}}

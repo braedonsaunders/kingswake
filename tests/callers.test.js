@@ -92,3 +92,39 @@ test('children come with their people, play tag, sleep at home and leave when th
  const saved=JSON.parse(JSON.stringify(t.world.save())),again=new World(saved,()=>{});again.add('k','Tester');for(let i=0;i<50;i++){again.w.time+=.1;tickHolds(again)}assert.equal(again.w.province.hearths[t.h.id].kids[0].n,k.n)
  t.d.folk=t.d.folk.filter(q=>!k.of.includes(q.id));t.v.hearths[t.h.id].folk=t.d.folk;assert.ok(t.run(3000,()=>!t.d.kids.includes(k)))
 })
+test('a short store gets advance warning and the bear leaves a meal for each neighbour',()=>{
+ const t=town();t.night();t.stock.food=8
+ assert.ok(t.run(300,()=>t.call()?.k==='bear'))
+ Object.assign(t.p.travel,{x:X+75,z:Z})
+ assert.ok(t.run(140,()=>t.ev('bear').length))
+ const warned=t.world.w.time
+ assert.ok(t.call().said)
+ assert.ok(t.run(90,()=>t.call()?.who[0].st==='eat'))
+ assert.ok(t.world.w.time-warned>=11.5)
+ assert.ok(t.run(40,()=>t.ev('fed').length))
+ assert.ok(t.ev('fed')[0].took<=2)
+ assert.equal(t.ev('bear').length,1)
+})
+test('a returning bear still leaves on the second well timed bang',()=>{
+ const t=town();t.night();t.d.bear={n:5,pact:'pans'}
+ assert.ok(t.run(400,()=>t.call()?.who[0]?.st==='eat'))
+ const b=at(t,t.call().who[0]);Object.assign(t.p.travel,{x:b.x+8,z:b.z})
+ const bang=()=>t.world.action(t.p,{type:'hold',op:'shoo',hold:t.h.id})
+ bang();bang();assert.equal(t.call().who[0].st,'up')
+ t.run(1);bang();assert.equal(t.call().who[0].st,'go')
+ assert.equal(t.ev('fled')[0].took,0)
+})
+
+test('one early bang pauses the bear on its path, out of reach of the store',()=>{
+ const t=town();t.night()
+ assert.ok(t.run(300,()=>t.call()?.k==='bear'))
+ t.run(1)
+ const b=at(t,t.call().who[0]);Object.assign(t.p.travel,{x:b.x+8,z:b.z})
+ t.world.action(t.p,{type:'hold',op:'shoo',hold:t.h.id})
+ assert.equal(t.call().who[0].st,'up')
+ t.run(7)
+ const e=t.call().who[0]
+ assert.equal(e.st,'come')
+ assert.ok(hypot(at(t,e).x-b.x,at(t,e).z-b.z)<8)
+ assert.ok(t.run(120,()=>t.call()?.who[0].st==='eat'))
+})

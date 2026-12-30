@@ -11,6 +11,7 @@ import {streetTime,stopped} from '../rounds.js'
 import {placesIn,cramped,seatsAt} from './interiors.js'
 import {applySiteReach} from '../stopReach.js'
 import {mistHookCycle} from '../mistHook.js'
+import {milkCarts} from './verner.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -240,6 +241,8 @@ function nearestPathNode(g,x,z){
 // there is to stand on. A ramp goes from y at its back to `to` at its front.
 const post=i=>[sin(PI/6+i*PI/3)*2.15,cos(PI/6+i*PI/3)*2.15]
 const LANDMARKS={
+ 'verner-yard-queue':{solids:milkCarts.map(({x,z,a})=>[x+.78*sin(a),z+.78*cos(a),1.8,4.1,1.45,0,a])},
+ 'verner-cheese-gallows':{solids:[[0,0,1.8,2.8,1.3]]},
  'harrow-stump-bandstand':{
   solids:[[0,0,{r:2.45},0,1.1],...[0,1,2,3,4].map(i=>{const p=post(i),q=post(i+1);return [(p[0]+q[0])/2,(p[1]+q[1])/2,.12,2.2,2.35,1.32,atan2(q[0]-p[0],q[1]-p[1])]})],
   floors:[{x:0,z:0,r:2.35,y:1.32},{x:0,z:2.72,w:1.55,d:1.5,y:1.28,to:.04}]},
@@ -255,9 +258,9 @@ const LANDMARKS={
  'creamery-cellar-stairs':{solids:[[-1.52,0,.52,4.6,1.35],[1.52,0,.52,4.6,1.35]],floors:[{x:0,z:0,w:2.48,d:4.45,y:-.82,to:-.24}]}
 }
 // The same landmarks as things to walk round.
-const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d])=>{
+const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d,,,turn=0])=>{
  const a=pr.a||0,c=cos(a),n=sin(a)
- return {landmark:true,x:pr.x+c*x+n*z,z:pr.z-n*x+c*z,c,n,w:w.r||w/2,d:w.r||d/2,front:0,sill:null}
+ return {landmark:true,x:pr.x+c*x+n*z,z:pr.z-n*x+c*z,c:cos(a+turn),n:sin(a+turn),w:w.r||w/2,d:w.r||d/2,front:0,sill:null}
 }))
 // Beside a landmark, on the side that faces `ang` from its middle.
 function beside(pr,ang){
@@ -1168,26 +1171,32 @@ function clearStep(s,q,x,z){
  }
  return !bumps(s,x,z,.19)
 }
+// Leave a full swing for an axe. Two hands working at the same pile
+// face the wood, even when one has to move round to the other end.
+const chopping=q=>!q.moving&&q.pose==='chop'
+const roomFor=(q,r)=>chopping(q)||chopping(r)?1.85:.81
 function giveRoom(s,spots){
  const placed=[]
  for(const q of spots.filter(q=>!q.hidden).sort((a,b)=>priority(a)-priority(b))){
   const sitting=seated(q)
-  const other=placed.find(r=>tooNear(q,r,sitting?.6:.81))
+  const other=placed.find(r=>tooNear(q,r,sitting?.6:roomFor(q,r)))
   if(other){
    const angle=q.moving?(q.a||0)+PI/2:atan2(q.x-other.x,q.z-other.z)
    const d=hypot(q.x-other.x,q.z-other.z)
    // Walk round a neighbour on an arc. Just moving away along the
    // line between them would swap sides as their paths cross.
    const side=(q.x-other.x)*sin(angle)+(q.z-other.z)*cos(angle)
-   const start=q.moving?Math.sqrt(max(0,.82*.82-d*d+side*side))-abs(side):.82-d
+   const gap=roomFor(q,other)+.01
+   const start=q.moving?Math.sqrt(max(0,gap*gap-d*d+side*side))-abs(side):gap-d
    search:for(let step=max(.05,start);step<2.4;step+=.14){
     for(let i=0;i<16;i++){
      const a=angle+(q.moving&&side<0?PI:0)+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=q.x+step*sin(a),z=q.z+step*cos(a)
-     if(placed.some(r=>tooNear({x,z,y:q.y},r,.81))||!clearStep(s,q,x,z))continue
+     if(placed.some(r=>tooNear({x,z,y:q.y},r,roomFor(q,r)))||!clearStep(s,q,x,z))continue
+     if(chopping(q))q.a=atan2(q.x+1.15*sin(q.a)-x,q.z+1.15*cos(q.a)-z)
      q.x=x;q.z=z
      if(!q.elevated&&!q.jetty&&!q.indoors&&s._ground)q.y=s._ground(x,z)
      if(sitting){q.seated=false;q.pose='gaze'}
-     if(!q.moving&&!other.moving&&!seated(other)&&q.act===other.act){
+     if(!q.moving&&!other.moving&&!seated(other)&&!chopping(q)&&!chopping(other)&&q.act===other.act){
       q.a=atan2(other.x-x,other.z-z);other.a=q.a+PI
      }
      break search

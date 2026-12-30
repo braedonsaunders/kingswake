@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,chase,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
+import {supply,pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
 import {shore} from '../shared/firstLight.js'
 import {approach,pinCourse,depthAt} from '../src/navyChart.js'
 
@@ -472,7 +472,10 @@ test('The chain raiders take one wreck and spare the other boat for eight minute
  for(const [company,name] of [[1,'Red Reeve'],[4,'The Turncoat'],[5,'The Long Account']]){
   const t=fixture(),{w,s,f}=t,other=join(w,2).ship
   launch(t)
-  for(const q of [s,other])Object.assign(q,{active:true,anchor:true,victories:4,x:2100,z:q.id*55,grace:1e6})
+  for(const q of [s,other]){
+   Object.assign(q,{hull:'brig',active:true,anchor:true,victories:4,x:2100,z:q.id*55,grace:1e6})
+   supply(q)
+  }
   const e=enemy(f,2200)
   Object.assign(e,{lock:0,company,name})
   const strike=(kind,dmg)=>{
@@ -716,7 +719,8 @@ test('a ship on a sandbank backs off it, and cannot be driven further on',()=>{
 test('a pursuit follows the chosen ship and clears when the hunter turns away',()=>{
  const t=fixture(),{s,w,f}=t
  launch(t);w.helms.get(s.id).calm=0
- Object.assign(s,{x:1500,z:0,anchor:true,speed:0})
+ Object.assign(s,{hull:'brig',x:1500,z:0,anchor:true,speed:0})
+ supply(s)
  const e=enemy(f,1620)
  Object.assign(e,{lock:0,name:'The Long Account',company:5})
  advance(w,1)
@@ -751,18 +755,19 @@ test('Two packets rubbing on the quarter keep making way without either helm rev
  assert.ok(range(s,b)>30)
 })
 
-test('A raider gaining on two ships gives up after four minutes without a hit',()=>{
+test('A raider gaining on two ships gives up after two minutes without a hit',()=>{
  const t=fixture(),{s,w,f}=t
  launch(t)
  const mate=join(w,2).ship
  for(const q of [s,mate]){
-  Object.assign(q,{active:true,x:1500,z:q===s?0:60,victories:2,anchor:true,speed:0,grace:1e8})
+  Object.assign(q,{hull:'brig',active:true,x:1500,z:q===s?0:60,victories:2,anchor:true,speed:0,grace:1e8})
+  supply(q)
   w.helms.get(q.id).calm=0
  }
  const e=enemy(f,1900)
  Object.assign(e,{lock:0,name:'Red Reeve',company:1,yaw:-Math.PI/2})
  for(let i=0;i<=8;i++){
-  w.w.time=i*30
+  w.w.time=i*15
   Object.assign(e,{x:1900-i*26,z:i%2?60:0})
   tickNavy(w)
   if(i<8)assert.equal(e.chasing,i%2?mate.id:s.id)
@@ -774,13 +779,59 @@ test('A raider gaining on two ships gives up after four minutes without a hit',(
  advance(w,80)
  assert.ok(Math.abs(e.yaw+Math.PI/2)>.2)
  f.enemies=[]
- w.w.time=719
+ w.w.time=839
  s.grace=mate.grace=s.ambush=mate.ambush=-1
  tickNavy(w)
  assert.equal(f.enemies.length,0)
  assert.equal(chase(w,mate),false)
- w.w.time=720
+ w.w.time=840
  assert.equal(chase(w,s),true)
+})
+
+test('A Tern can let the smuggler pass or open fire, even after winning prizes',()=>{
+ for(const victories of [0,6]){
+  const t=fixture(),{w,s,f,act}=t
+  launch(t)
+  Object.assign(s,{victories,x:1700,z:0,anchor:true,ambush:-1,grace:-1})
+  w.helms.get(s.id).calm=0
+  advance(w,1)
+  const [e]=f.enemies
+  assert.ok(e.smuggler&&e.quiet&&!e.chasing)
+  assert.ok(w.log.some(t=>t.includes('Fire to fight or sail past')))
+  Object.assign(e,offset(s,0,-130))
+  advance(w,24)
+  assert.ok(!e.chasing&&!f.shots.length&&s.hp===s.rating)
+  act('fire',{bank:'deck',target:{x:e.x,z:e.z}})
+  advance(w,2)
+  assert.equal(e.chasing,s.id)
+ }
+})
+
+test('One pursuer through smoke, then clear water even when the next patrol arrives early',()=>{
+ const t=fixture(),{s,w,f}=t
+ launch(t);w.helms.get(s.id).calm=0
+ Object.assign(s,{hull:'brig',x:1500,z:0,anchor:true,speed:0})
+ supply(s)
+ const a=enemy(f,1650),b=enemy(f,1700)
+ Object.assign(a,{lock:0,name:'Red Reeve',company:1})
+ Object.assign(b,{lock:0,id:-22,name:'The Turncoat',company:4})
+ for(let i=0;i<=12;i++){
+  w.w.time=i*10
+  s.shroud=i===12?5:0
+  tickNavy(w)
+  assert.equal(a.chasing,i===12?0:s.id)
+  assert.ok(!b.chasing&&!b.aimAt)
+ }
+ assert.equal(a.tactic,'Breaking off')
+ assert.ok(w.log.some(t=>t.includes('out of breath')))
+ s.shroud=0
+ f.enemies=[b]
+ s.pursuit=structuredClone(s.pursuit)
+ for(const time of [839,840,1199,1200]){
+  w.w.time=time
+  tickNavy(w)
+  assert.equal(b.chasing,time===1200?s.id:0)
+ }
 })
 
 test('the first bearing clears the headland and advances without setting the pilot',()=>{
