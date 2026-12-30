@@ -14,17 +14,37 @@ const often={cockcrow:50,moo:45,squawk:9,'cannon-near':5,'cannon-far':8,'arrow-b
 export function makeSoundCaptions(sound){
  const last=new Map(),was=new Map(),up=[];let box=null
  const on=()=>{const o=sound.options;return o.captions==='on'||(o.captions??'muted')==='muted'&&(o.mute||o.volume===0)}
+ function pushLine(text,ms=3600){
+  if(!box){box=document.createElement('div');box.id='heard';box.setAttribute('aria-live','polite');document.body.append(box)}
+  const e=document.createElement('div');e.textContent=text;box.append(e);up.push(e)
+  while(up.length>3)up.shift().remove()
+  requestAnimationFrame(()=>e.classList.add('on'));setTimeout(()=>{e.classList.remove('on');setTimeout(()=>{e.remove();const i=up.indexOf(e);if(i>=0)up.splice(i,1)},450)},ms)
+ }
  function line(key,text,at,gap){
   const now=performance.now()/1000;if(now-(last.get(key)??-1e9)<gap)return;last.set(key,now)
   const g=sound.game,q=g&&(g.walker||g.p?.ship);let side=''
   if(at&&q&&q.x!==undefined){const dx=at.x-q.x,dz=at.z-q.z,d=hypot(dx,dz),yaw=q.yaw||0;if(d>3){const r=atan2(dx*cos(yaw)+dz*sin(yaw),dx*sin(yaw)-dz*cos(yaw));side=Math.abs(r)>2.4?'behind':r>.45?'right':r<-.45?'left':''}}
-  if(!box){box=document.createElement('div');box.id='heard';box.setAttribute('aria-live','polite');document.body.append(box)}
-  const e=document.createElement('div');e.textContent=(side==='left'?'‹  ':'')+text+(side==='right'?'  ›':side==='behind'?', behind you':'');box.append(e);up.push(e)
-  while(up.length>3)up.shift().remove()
-  requestAnimationFrame(()=>e.classList.add('on'));setTimeout(()=>{e.classList.remove('on');setTimeout(()=>{e.remove();const i=up.indexOf(e);if(i>=0)up.splice(i,1)},450)},3600)
+  pushLine((side==='left'?'‹  ':'')+text+(side==='right'?'  ›':side==='behind'?', behind you':''),3600)
  }
  return {
   once(k,{v=1,at}={}){if(!once[k]||!on()||sound.game?.mode==='menu'||v<.12)return;line(k,once[k],at,often[k]||14)},
+  // One plain directional caption for open-water cues (always shown, even when unmuted).
+  cue(text,at,{viewer,suppress=[],secs=4.8}={}){
+   if(!text||sound.game?.mode==='menu')return
+   const now=performance.now()/1000
+   for(const k of suppress)last.set(k,now)
+   const g=sound.game,q=viewer||(g&&(g.walker||g.p?.ship))
+   let dir=''
+   if(at&&q&&q.x!==undefined){
+    const dx=at.x-q.x,dz=at.z-q.z,d=hypot(dx,dz),yaw=q.yaw||0
+    if(d>3){
+     const r=atan2(dx*cos(yaw)+dz*sin(yaw),dx*sin(yaw)-dz*cos(yaw))
+     const ar=Math.abs(r)
+     dir=ar<.24?'dead ahead':ar<1.1?(r>0?'ahead to the right':'ahead to the left'):ar<2.25?(r>0?'to your right':'to your left'):'behind you'
+    }
+   }
+   pushLine(dir?`${text}, ${dir}`:text,Math.round(secs*1000))
+  },
   // Noises that go on are only mentioned when they begin.
   beds(plan,spots){for(const k in beds){const v=plan[k]||0,b=was.get(k)||0;if(v>.07&&!b){was.set(k,1);if(on())line(k,beds[k],spots[k],70)}else if(v<.025&&b)was.set(k,0)}},
  }

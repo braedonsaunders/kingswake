@@ -86,6 +86,8 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
    const point={x:old.sx,z:old.sz}
    offer('echo',g.echoes.verb(old),point,look(point,helmRange.echo,old.sy||1),old.id,()=>g.echoes.use(old))
   }
+  const meet=danger>=300&&g.meetings?.at(s)
+  if(meet)offer('meeting',meet.text,meet.at,look(meet.at,meet.reach,meet.y||.8,55)-.1,meet.id,meet.go)
   if(!options.length&&!s.fire&&!s.board&&abs(s.speed)<=1.4){
    if(danger>=300&&iceLanding(chart,s))return {op:'land',text:putting?'Stopping to lower the ladder':'Step onto the ice'}
    const hit=shoreAhead(s,chart,yaw,look)
