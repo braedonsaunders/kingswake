@@ -39,7 +39,9 @@ export function moor(site,palette,l){
   for(const f of sides){
    const v=new T.Vector3(boat.x,1,boat.z+length*f)
    const post=(boat.front?piles:posts).reduce((a,b)=>v.distanceToSquared(a)<v.distanceToSquared(b)?a:b)
-   pair.push({post,end:new T.Vector3(0,boat.rig?1.16:.8,f*length*(boat.side===1?-1:1))})
+   const end=new T.Vector3(0,boat.rig?1.16:.8,f*length*(boat.side===1?-1:1))
+   v.y=end.y+.06
+   pair.push({post,end,rest:post.distanceTo(v)})
   }
   ends.set(boat,pair)
  }
@@ -56,12 +58,13 @@ export function moor(site,palette,l){
  const a=new T.Vector3(),b=new T.Vector3(),delta=new T.Vector3(),line=new T.Object3D()
  let warp=0
  function tie(boat,matrix){
-  for(const {post,end} of ends.get(boat)){
+  for(const {post,end,rest} of ends.get(boat)){
    pin.copy(end).applyMatrix4(matrix)
+   const taut=T.MathUtils.smoothstep(pin.distanceTo(post),rest-.16,rest+.21)
    a.copy(pin)
    for(let j=1;j<=bends;j++){
     b.lerpVectors(pin,post,j/bends)
-    b.y-=.26*sin(j*PI/bends)
+    b.y-=(.34-.3*taut)*sin(j*PI/bends)
     line.position.lerpVectors(a,b,.5)
     const len=delta.subVectors(b,a).length()
     line.quaternion.setFromUnitVectors(up,delta.normalize())
@@ -120,8 +123,13 @@ export function moor(site,palette,l){
      p.position.set(x+side*(.12+.07*cos(wave*.69)),.06,z+.094*sin(wave*.44))
      const at=site.d.world(p.position.x,p.position.z)
      const motion=ride(sea,at.x,at.z,site.d.yaw-yaw,rig?7.66:4.84,rig?2.2:1.62)
+     // The fender stops the inboard swing. Outboard, the two
+     // warps pull tight in turn as a crest passes down the berth.
+     const tug=Math.tanh(motion.roll*7+motion.y*3)
+     p.position.x+=side*Math.max(-.046,tug*.15)
+     p.position.z+=Math.tanh(motion.pitch*8)*.14
      p.position.y+=motion.y
-     p.rotation.set(motion.pitch,yaw,motion.roll,'YXZ')
+     p.rotation.set(motion.pitch,yaw+tug*.032,motion.roll,'YXZ')
      p.scale.setScalar((rig?.98:.91)+.055*sin(phase))
      const key=keys[i]
      const d=w?.province.damageAtSea?.[key]

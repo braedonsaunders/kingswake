@@ -1238,7 +1238,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
   else if(page==='map'){const canvas=get('map');canvas.frame={left:76,top:0,bottom:18};map.draw(canvas,s,g,false,selected,routePreview,hover);chartCard(canvas)}
   snap=false
-  return {vessel:local,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)-3.4)/3.4,0,1),
+  return {vessel:local,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)-3.4)/3.4,0,1),
    ships:ships.map(q=>{
     const {L:length,B:beam}=specs(q)
     return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}

@@ -361,7 +361,14 @@ export function lakeMaterial(u,quality,cast){
   const p=relative.xz.toVar()
   // Clip against the gunwales, in the frame of the pitching skiff.
   // Use the same pointed bow and broad transom as openBoat.
-  If(hollow.greaterThan(.5).and(dot(p,p).lessThan(30)),()=>{
+  If(hollow.greaterThan(1.5),()=>{
+   // Stop the sea a plank inside the deck edge, in the tilted
+   // ship's frame. A boarding sea comes over the rail as spray.
+   const q=intoBoat.mul(vec4(relative,1)).xyz.toVar()
+   const t=abs(q.z).div(size.x).min(1)
+   const w=select(q.z.lessThan(0),t.pow(1.92).oneMinus().pow(.8),t.pow(2.3).mul(.44).oneMinus())
+   If(t.lessThan(.97).and(abs(q.x).lessThan(size.y.mul(w,.94))),()=>{Discard()})
+  }).ElseIf(hollow.greaterThan(.5).and(dot(p,p).lessThan(30)),()=>{
    const q=intoBoat.mul(vec4(relative,1)).xyz.toVar()
    const t=abs(q.z).div(size.x).min(1)
    const width=select(q.z.lessThan(0),t.pow(2.25).oneMinus().pow(.74),t.pow(2.5).mul(.34).oneMinus())

@@ -728,6 +728,9 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie){
    const ends=[l,e].map(p=>new T.Vector3(...p)),pin=anchor.map(p=>new T.Vector3(...p))
    parts.push((t,o,g,a,side,dt)=>{
     const target=late?-a*.41:-a*.81
+    // A braced yard still has a little play at its sling. Its sheets
+    // take up the movement from the same matrix as the sail.
+    group.rotation.z=damp(group.rotation.z,-root.rotation.z*(.075+.036*tier),3,dt)
     group.rotation.y+=wrap(target-group.rotation.y)*(1-Math.exp(-dt*5.3))
     sail.draw(t,o,g,side)
     const fat=lerp(thick*1.7,thick*2.6,1-o)
@@ -866,7 +869,11 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  const [mz]=k.masts.reduce((a,b)=>a[1]>b[1]?a:b),hang=[-.62,H+2.5,mz*L]
  b.tube('plain',iron,[[0,H+2.3,mz*L],[-.3,H+2.52,mz*L],[-.62,H+2.56,mz*L],[-.62,H+2.5,mz*L]],.014,7)
  const lamp=(x,y,z,q)=>{b.put('shiplamp',x,y-.5*q,z,hash(z)*3,q);lights.push(['wick',x,y-.4*q,z,.05*q,.1*q],['halo',x,y-.25*q,z,3])}
- lamp(...hang,1.05)
+ const swing=new T.Group(),lantern=single('shiplamp')
+ swing.position.set(...hang);root.add(swing)
+ lantern.position.y=-.525;lantern.scale.setScalar(1.05);swing.add(lantern)
+ const wick=burning([['wick',0,-.42,0,.052,.105],['halo',0,-.26,0,3]])
+ swing.add(wick)
  lamp(-deck.stair-.35,floorY-.04+(tall?0:.86),deck.quarterZ-.14,.85)
  // Ship's bell in its belfry on the break of the quarterdeck.
  const bz=deck.quarterZ+.05,bxx=deck.stair+.42
@@ -951,10 +958,15 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  for(const h of [.7,.05,-.55])r.box('plain',iron,0,h*H-H*.7,.24,.17,.06,.5)
  const bladeMesh=freezeLocal(r.finish(yard()));rudder.add(bladeMesh);rudder.position.set(0,H*.7,half+.02);root.add(rudder)
  const p=new T.Vector3(),q=new T.Vector3()
- return {helm,wheel:[0,wy,wz-.09],glow,lampAt:hang,update(s,t,dt,far){
+ return {helm,wheel:[0,wy,wz-.09],glow,swing,update(s,t,dt,far,day){
+  swing.rotation.x=damp(swing.rotation.x,-root.rotation.x*.86,4,dt)
+  swing.rotation.z=damp(swing.rotation.z,-root.rotation.z*.86,4,dt)
+  wick.visible=!s.unlit&&day<.75
   helm.rotation.z=-s.rudder*1.07;rudder.rotation.y=s.rudder*.51
   card.visible=card.matrixWorldAutoUpdate=far<45
   if(card.visible)point.rotation.y=s.yaw+.018*sin(t*2.31)
+  hook.rotation.z=damp(hook.rotation.z,-root.rotation.z*.72,3.5,dt)
+  hook.rotation.x=damp(hook.rotation.x,-root.rotation.x*.72,3.5,dt)
   hook.position.y=damp(hook.position.y,s.anchor&&!s.yard?-2.6-1.7*f:stowed,2.2,dt)
   cable(p.set(hook.position.x,ay+.02,az),q.set(hook.position.x,hook.position.y+1.64*.82*f,az))
   const row=!!s.oars&&!k.h.steam
@@ -1207,10 +1219,12 @@ export function model(s,detail=true,lamps){
  const glow=detail&&lamps&&new T.Vector3()
  // Below, the lanterns burn day and night: in the stern cabin, and by the engine.
  const below=[[...room.lamp,11],...k.h.plant&&works?[[0,works.lampY,k.h.house.at*k.L-.4,13]]:[]]
- if(detail){lamp=glow?new T.Object3D():new T.PointLight(0xffac5f,0,12+k.L*.26);lamp.position.set(...gear.lampAt);lamp.position.y-=.2;lamp.updateMatrix();lamp.matrixAutoUpdate=false;root.add(lamp)}
+ if(detail){lamp=glow?new T.Object3D():new T.PointLight(0xffac5f,0,12+k.L*.26);lamp.position.y=-.35;lamp.updateMatrix();lamp.matrixAutoUpdate=false;gear.swing.add(lamp)}
  // Everything aboard moves with the hull, masts and all.
  const tallest=max(...k.masts.map(m=>m[1]))
  carry(root,max(k.B*1.3,tallest*.42)+.6,tallest+.8,k.L*.76+.8,-1)
+ // A heavy ship takes longer to answer, especially across the beam.
+ const weight=clamp(Math.cbrt(k.mass/180),.18,1.25),trim=7.7-3.9*weight
  let pitch=0,roll=0,tears=0,pyre,hole=0,blow=0,since=9,whole=true,cast=true,smallCast=true
  return {root,
   kick(bank,i,yaw){
@@ -1255,16 +1269,16 @@ export function model(s,detail=true,lamps){
    const motion=ride(wave,x,z,yaw,k.L,k.B,t)
    const strike=far<125?bowStrike(wave,x,z,yaw,s.speed,k.L,t):0
    spray.wet=max(spray.wet*Math.exp(-dt*.72),strike)
-   pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,3.9,dt)
+   pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,trim,dt)
    const calm=s.mascot==='wilson'?.58:1
-   roll=damp(roll,s.heel*(.4+.6*calm)+calm*motion.roll*.4+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),5.6,dt)
-   root.position.set(x,damp(root.position.y,motion.y,5,dt),z)
+   roll=damp(roll,s.heel*(.4+.6*calm)+calm*motion.roll*(.87-.38*weight)+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),trim*.92,dt)
+   root.position.set(x,damp(root.position.y,motion.y,trim+1.4,dt),z)
    since+=dt;const shove=since<2.4?blow*Math.exp(-since*2.4)*cos(since*7.5):0
    root.rotation.set(pitch,-yaw,roll+shove,'YXZ')
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1);if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of below){root.localToWorld(glow.set(x,y,z));lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)}}
-   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far);works?.update(s,t,dt,far,wave);linesPool.commit();stow?.(s)
+   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far,day);works?.update(s,t,dt,far,wave);linesPool.commit();stow?.(s)
    let broadDirty=false
    for(const g of guns){
     if(g.idx!=null){
@@ -1286,7 +1300,7 @@ export function model(s,detail=true,lamps){
     g.kick=max(0,g.kick-dt*1.7)
    }
    if(broadDirty)guns.broad.commit()
-   crew.update(s,worldTime,dt,roll,helm,far,list,cast)
+   crew.update(s,worldTime,dt,root.rotation.z,helm,far,list,cast)
    gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))
   },
   dispose(){

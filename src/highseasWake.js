@@ -47,8 +47,9 @@ export function sternWake(u,trails){
  const hull=new T.Vector4(),size=new T.Vector2(5.5,1.575),into=new T.Matrix4(),offset=new T.Vector3()
  Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},intoBoat:{value:into}})
  return function update(t,camera,h,vessel){
-  const skiff=h.oars?.skiff
-  u.hollow.value=skiff&&!h.oars.floats?1:0
+  const skiff=h.oars?.skiff,aboard=!h.ashore&&!h.oars&&!h.gone&&h.aboardRoot
+  u.hollow.value=skiff&&!h.oars.floats?1:aboard?2:0
+  if(aboard)into.makeRotationFromQuaternion(aboard.quaternion).setPosition(offset.subVectors(aboard.position,camera.position)).invert()
   if(h.oars)h={...h,...h.oars,ashore:false,yard:false}
   if(skiff){
    into.makeRotationFromQuaternion(skiff.quaternion).setPosition(offset.subVectors(skiff.position,camera.position)).invert()
