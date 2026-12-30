@@ -13,7 +13,6 @@ cutpurse.js
 dress.js
 folk.js
 holdFolk.js
-jobs.js
 justice.js
 lakeHazards.js
 marines.js
