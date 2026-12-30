@@ -189,17 +189,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const furrow=crop.mul(sub(1,smoothstep(.24,.44,abs(road.sub(.84))))).mul(left).mul(sub(1,smoothstep(60,240,range).mul(.35))).toVar()
   const lane_=crop.mul(sub(1,smoothstep(1.9,3.1,road))).mul(left).toVar()
   ploughed.mulAssign(sub(1,smoothstep(3.6,2.6,road)))
-  // Turned earth: a crest and a trench every two feet, and the light on one side of each.
-  const turn=select(fract(crops.mul(7)).lessThan(.5),p.x,p.z).toVar()
-  const fade_=sub(1,smoothstep(.12,.42,fwidth(turn))).toVar()
-  const sunside=vec2(.6).toVar()
-  const sunF=sunDir.toVar()
-  sunside.assign(vec2(select(fract(crops.mul(7)).lessThan(.5),sunF.x,sunF.z).div(max(.25,sunF.y)),sunF.y))
-  const lumps=mineral(p.xz.mul(1.9).add(.31)).toVar()
-  const clod=needles.r.sub(.5).mul(.8).add(mid.g.sub(.5).mul(.5)).add(needles.a.sub(.5).mul(.6)).add(lumps.r.sub(.5).mul(.9).mul(fade_)).toVar()
-  const w0=turn.mul(8.2).add(clod.mul(1.6)).toVar()
-  const crest=add(.5,mul(.5,sin(w0))).add(clod.mul(.55)).toVar()
-  const crest1=add(.5,mul(.5,sin(w0.add(mul(.9,sign(sunside.x)))))).add(clod.mul(.4)).toVar()
   const turned=ploughed.mul(crop).toVar()
   soil(3,left.mul(crop).mul(mix(.3,.95,ploughed)),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows).mul(mix(1,add(.72,mul(.4,rows)),ploughed)))
   soil(0,left.mul(crop).mul(sub(1,ploughed.mul(sub(1,line)))).mul(mix(add(.62,mul(.38,rows)),add(.3,mul(.7,rows)),stubble)),mix(mix(vec3(.86,.98,.46),vec3(1.72,1.45,.86),max(stubble,wheaten.mul(.8))),vec3(.8,.95,.5),line))
@@ -223,6 +212,17 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soil(0,left.mul(sub(1,litter.mul(forest))).mul(sub(1,forest)).mul(.9),grassLight.mul(vec3(.74,.84,.5)))
   soilEnd()
   If(turned.greaterThan(.01),()=>{
+   // Turned earth: a crest and a trench every two feet, and the light on one side of each.
+   const turn=select(fract(crops.mul(7)).lessThan(.5),p.x,p.z).toVar()
+   const fade_=sub(1,smoothstep(.12,.42,fwidth(turn))).toVar()
+   const sunside=vec2(.6).toVar()
+   const sunF=sunDir.toVar()
+   sunside.assign(vec2(select(fract(crops.mul(7)).lessThan(.5),sunF.x,sunF.z).div(max(.25,sunF.y)),sunF.y))
+   const lumps=mineral(p.xz.mul(1.9).add(.31)).toVar()
+   const clod=needles.r.sub(.5).mul(.8).add(mid.g.sub(.5).mul(.5)).add(needles.a.sub(.5).mul(.6)).add(lumps.r.sub(.5).mul(.9).mul(fade_)).toVar()
+   const w0=turn.mul(8.2).add(clod.mul(1.6)).toVar()
+   const crest=add(.5,mul(.5,sin(w0))).add(clod.mul(.55)).toVar()
+   const crest1=add(.5,mul(.5,sin(w0.add(mul(.9,sign(sunside.x)))))).add(clod.mul(.4)).toVar()
    const relief=clamp(add(1,crest.sub(crest1).mul(clamp(abs(sunside.x),.35,1.6)).mul(1.1)),.35,1.7).mul(mix(.5,1.15,smoothstep(.05,.75,crest))).toVar()
    const loam=mix(vec3(.062,.04,.026),vec3(.15,.105,.068),smoothstep(.2,.95,crest.add(mul(.25,mid.b.sub(.5))))).mul(add(.55,mul(.5,needles.g)).add(mul(.45,mix(.5,smoothstep(.3,.7,lumps.g),fade_)))).toVar()
    soilC.assign(mix(soilC,loam.mul(mix(1,relief,fade_)),turned.mul(.93).mul(sub(1,steep))))
@@ -249,33 +249,35 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // Seen from the air there is always canopy, or marsh, and never bare floor.
   const aloft=smoothstep(45,170,cameraPosition.y).toVar()
   const away=smoothstep(mix(200,70,aloft),mix(900,300,aloft),range).mul(mix(smoothstep(.4,6,p.y),smoothstep(.12,.7,p.y),aloft)).toVar()
-  distant.assign(mix(distant,mix(vec3(.115,.12,.042),mix(vec3(.030,.052,.019),vec3(.085,.058,.017),smoothstep(.52,.66,mid.b)).mul(add(.45,mul(1.05,needles.r))),smoothstep(1.1,3.4,p.y.add(mul(1.6,mid.r.sub(.5))))).mul(add(.7,mul(.6,mid.g))),aloft))
-  // Each kind of country keeps its own colour to the horizon.
-  distant.assign(mix(distant,mix(vec3(.034,.058,.026),mix(vec3(.12,.115,.026),vec3(.2,.105,.022),smoothstep(.42,.62,mid.a.mul(.6).add(cover.r.mul(.4)))),leafy.mul(.75)).mul(add(.5,mul(.85,mid.r))),.75))
-  // The bare shield has a grain. Ice ground it along its bands, pink and grey,
-  // and pines stand in rows wherever a crack runs through it.
-  const run=dot(p.xz,vec2(.62,.79)).toVar()
-  const over=dot(p.xz,vec2(-.79,.62)).toVar()
-  const wave=mul(5.5,vast.g).add(mul(3,broad.b)).toVar()
-  const strip=mineral(vec2(run.div(70).add(mul(.11,wave)),over.div(420))).r.toVar()
-  const thin=mineral(vec2(run.div(23).add(mul(.17,wave)),over.div(170)).add(.4)).g.toVar()
-  const shield_=mix(vec3(.335,.25,.2),vec3(.22,.215,.205),smoothstep(.36,.62,strip)).mul(add(.62,mul(.8,thin))).toVar()
-  shield_.assign(mix(shield_,vec3(.15,.155,.115),smoothstep(.5,.66,mid.a.mul(.5).add(vast.b.mul(.5))).mul(.55)))
-  shield_.assign(mix(shield_,vec3(.045,.066,.026).mul(add(.6,mul(.9,needles.g))),smoothstep(.53,.62,thin.mul(.55).add(broad.r.mul(.45))).mul(.9)))
-  const field_=mix(vec3(.16,.19,.052),vec3(.37,.275,.1),stubble).toVar()
-  field_.assign(mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming))
-  field_.assign(mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line.mul(.8)))
-  distant.assign(mix(distant,field_.mul(add(.8,mul(.35,mid.g))),crop))
-  const wide_=max(1.7,fwidth(p.z).mul(.8)).toVar()
-  distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
-  distant.assign(mix(distant,grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b)),lea.mul(.9)))
-  distant.assign(mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b)).mul(add(.7,mul(.6,mid.r))),mire))
-  distant.assign(mix(distant,mix(shield_,vec3(.085,.09,.05),crack.mul(.6)).mul(add(.8,mul(.4,mid.a))),dome.mul(.9)))
-  distant.assign(mix(distant,vec3(.5,.41,.27),dune))
-  // Ferns and moss close over the brown between the stems.
-  const ferns=sub(1,min(1,mire.add(crop).add(lea).add(dome).add(dune))).mul(aloft).mul(smoothstep(.35,.75,p.y)).mul(smoothstep(.34,.62,mid.g.mul(.5).add(needles.r.mul(.3)).add(cover.b.mul(.2)))).toVar()
-  soilC.assign(mix(soilC,vec3(.052,.074,.02).mul(add(.5,mul(1,needles.g))),ferns.mul(.8).mul(sub(1,steep))))
-  soilC.assign(mix(soilC,distant,away))
+  If(away.greaterThan(0).or(aloft.greaterThan(0)),()=>{
+   distant.assign(mix(distant,mix(vec3(.115,.12,.042),mix(vec3(.030,.052,.019),vec3(.085,.058,.017),smoothstep(.52,.66,mid.b)).mul(add(.45,mul(1.05,needles.r))),smoothstep(1.1,3.4,p.y.add(mul(1.6,mid.r.sub(.5))))).mul(add(.7,mul(.6,mid.g))),aloft))
+   // Each kind of country keeps its own colour to the horizon.
+   distant.assign(mix(distant,mix(vec3(.034,.058,.026),mix(vec3(.12,.115,.026),vec3(.2,.105,.022),smoothstep(.42,.62,mid.a.mul(.6).add(cover.r.mul(.4)))),leafy.mul(.75)).mul(add(.5,mul(.85,mid.r))),.75))
+   // The bare shield has a grain. Ice ground it along its bands, pink and grey,
+   // and pines stand in rows wherever a crack runs through it.
+   const run=dot(p.xz,vec2(.62,.79)).toVar()
+   const over=dot(p.xz,vec2(-.79,.62)).toVar()
+   const wave=mul(5.5,vast.g).add(mul(3,broad.b)).toVar()
+   const strip=mineral(vec2(run.div(70).add(mul(.11,wave)),over.div(420))).r.toVar()
+   const thin=mineral(vec2(run.div(23).add(mul(.17,wave)),over.div(170)).add(.4)).g.toVar()
+   const shield_=mix(vec3(.335,.25,.2),vec3(.22,.215,.205),smoothstep(.36,.62,strip)).mul(add(.62,mul(.8,thin))).toVar()
+   shield_.assign(mix(shield_,vec3(.15,.155,.115),smoothstep(.5,.66,mid.a.mul(.5).add(vast.b.mul(.5))).mul(.55)))
+   shield_.assign(mix(shield_,vec3(.045,.066,.026).mul(add(.6,mul(.9,needles.g))),smoothstep(.53,.62,thin.mul(.55).add(broad.r.mul(.45))).mul(.9)))
+   const field_=mix(vec3(.16,.19,.052),vec3(.37,.275,.1),stubble).toVar()
+   field_.assign(mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming))
+   field_.assign(mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line.mul(.8)))
+   distant.assign(mix(distant,field_.mul(add(.8,mul(.35,mid.g))),crop))
+   const wide_=max(1.7,fwidth(p.z).mul(.8)).toVar()
+   distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
+   distant.assign(mix(distant,grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b)),lea.mul(.9)))
+   distant.assign(mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b)).mul(add(.7,mul(.6,mid.r))),mire))
+   distant.assign(mix(distant,mix(shield_,vec3(.085,.09,.05),crack.mul(.6)).mul(add(.8,mul(.4,mid.a))),dome.mul(.9)))
+   distant.assign(mix(distant,vec3(.5,.41,.27),dune))
+   // Ferns and moss close over the brown between the stems.
+   const ferns=sub(1,min(1,mire.add(crop).add(lea).add(dome).add(dune))).mul(aloft).mul(smoothstep(.35,.75,p.y)).mul(smoothstep(.34,.62,mid.g.mul(.5).add(needles.r.mul(.3)).add(cover.b.mul(.2)))).toVar()
+   soilC.assign(mix(soilC,vec3(.052,.074,.02).mul(add(.5,mul(1,needles.g))),ferns.mul(.8).mul(sub(1,steep))))
+   soilC.assign(mix(soilC,distant,away))
+  })
   // Nothing that grows lies flat. Lumps and hollows of a few metres, lit
   // from where the sun stands, for all that is past the drawn blades.
   const lumpy=smoothstep(26,80,range).mul(sub(1,smoothstep(500,1300,range))).mul(sub(1,steep)).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,crop.mul(.8))).mul(sub(1,dome.mul(.55))).toVar()
@@ -322,9 +324,13 @@ export function shoreMaterial(pit,roads,sky,tiles){
    reflectedLight.directSpecular.mulAssign(sun)
   },
   output:({at,colour})=>{
-   const ray=at.sub(cameraPosition).normalize().reflect(vec3(0,1,0))
-   const glass=ray.y.clamp().oneMinus().pow(5).mul(.84).add(.065)
-   return pool.greaterThan(.001).select(mix(colour,mix(colour.mul(.69),vault(ray),glass),pool),colour)
+   const road=colour.toVar()
+   If(pool.greaterThan(.001),()=>{
+    const ray=at.sub(cameraPosition).normalize().reflect(vec3(0,1,0))
+    const glass=ray.y.clamp().oneMinus().pow(5).mul(.84).add(.065)
+    road.assign(mix(colour,mix(colour.mul(.69),vault(ray),glass),pool))
+   })
+   return road
   }
  }
  return mat
