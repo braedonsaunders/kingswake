@@ -186,6 +186,19 @@ export function census(v,hold,folk,stock,chart){
   shore:(x,z)=>shoreFrom(chart,x,z,40),tree:(x,z,r)=>nearbyGrove(chart.source||chart,x,z,r).some(n=>n.type==='tree'&&!v.felled[n.id]),
   pier:()=>done.some(b=>(b.kind==='deck'||b.kind==='balcony')&&chart.height(b.x,b.z)<-.4)}
 }
+// The same conditions let a boat leave and tell a captain why it hasn't.
+export function nextSettlers(h,d,t,now){
+ const b=d.boat,n=d.folk.length
+ if(b?.k==='settlers'&&!b.ok&&now<b.in)return {in:b.in,aboard:b.n}
+ if(n>=grades[h.grade].most)return {need:'grade'}
+ if(n&&t.beds<=n)return {need:'beds'}
+ if(n&&t.stock.food<n)return {need:'food',short:Math.ceil(n-t.stock.food)}
+ if(n&&d.folk.reduce((sum,q)=>sum+q.m,0)<=40*n)return {need:'mood'}
+ if(d.call||b&&b.k!=='settlers'&&b.k!=='trade')return {need:'busy'}
+ const free=b?b.in+b.stay+(b.in-b.at)+2:0,at=Math.ceil(max(free,d.next||0)/5)*5
+ const seats=min(grades[h.grade].most-n,n?t.beds-n:2,h.grade>2?3:2)
+ return {seats,at,in:d.crossing==null?null:max(now,at)+d.crossing}
+}
 export function goalsOf(t,grade){
  const handCottage=t.done?.some(b=>b.kind==='room'&&(b.beds>0||b.ownBeds>0))&&!t.done?.some(b=>b.kind==='cabin')
  return (ladder[grade]||[]).map(g=>{

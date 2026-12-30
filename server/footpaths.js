@@ -33,7 +33,9 @@ export function footpaths(chart,v,home){
   const i=Math.floor(x/8),j=Math.floor(z/8),key=i*32768+j
   let list=tiles.get(key)
   if(!list){
-   near??=v.builds.filter(b=>onSurface(b)&&hypot(b.x-home.x,b.z-home.z)<R+12)
+   // A cabin opens as a walker approaches. Never cache the door as
+   // a wall just because the first search happened after dark.
+   near??=v.builds.filter(b=>onSurface(b)&&hypot(b.x-home.x,b.z-home.z)<R+12).map(b=>b.kind==='cabin'||b.kind==='cottage'?{...b,entry:null}:b)
    list=near.filter(b=>b.stage||isPier(b.kind)||abs(b.x-i*8-4)<=18&&abs(b.z-j*8-4)<=18)
    tiles.set(key,list)
   }

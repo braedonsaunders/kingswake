@@ -33,7 +33,7 @@ import {wares,wareKeys} from '../shared/market.js'
 import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
-import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
+import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
@@ -63,7 +63,7 @@ export function found(world,p,b){
  const d=detail(v,h);d.next=world.w.time+4;d.provisions=true
  world.emit({type:'hold',op:'found',hold:h,by:p.name});tellHolds(world);log(world,{h,d},p.name+' lit a fire here and called it '+name+'.','found');return h
 }
-const slim=({stock,kept,finished,provisions,waiting,ate,wear,next,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
+const slim=({stock,kept,finished,provisions,waiting,ate,wear,burnt,later,stood,had,askedFor,matterAt,wedAt,occasions,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
 const levels=wear=>{const o={};for(const k in wear){const n=wornBy(wear[k]);if(n)o[k]=n}return o}
 const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h))})
 export function tellHolds(world,only){
@@ -661,9 +661,9 @@ function ashore(world,c){
  if(b.k==='thief'||b.k==='raid')return landed(world,c)
  if(b.k==='settlers'){
   const names=arrive(world,c,b.n,at);c.cry(d.folk.at(-1),'ashore')
-  world.emit({type:'hold',op:'came',id:h.id,name:h.name,who:names,first:d.folk.length===b.n})
+  d.next=w.time+70+random()*50;d.crossing=round(b.in-b.at)
+  world.emit({type:'hold',op:'came',id:h.id,name:h.name,who:names,first:d.folk.length===b.n,next:d.next,crossing:d.crossing})
   for(const p of world.active.values())if(p.first?.s===2&&p.first.h===h.id){p.first.s=3;delete p.first.h;give(p,{gold:thanks});world.emit({type:'first',only:p.id,op:'done',name:h.name,gold:thanks,who:names})}
-  d.next=w.time+70+random()*50
  }else if(b.k==='trade'){
   const market=c.near().some(b=>b.done&&(b.kind==='market'||b.as==='market')&&d.folk.some(q=>q.j===b.id)),pier=b.quay&&c.near().find(b=>b.done&&b.kind==='harbour'&&d.folk.some(q=>q.j===b.id))
   if(pier){
@@ -813,8 +813,8 @@ function think(world,c){
  }
  if(!world.alone)consider(world,c,t)
  if(d.boat||now<d.next||c.call)return
- const room=min(grades[h.grade].most-n,n?t.beds-n:2)
- if(room>0&&(!n||d.stock.food>=n&&d.folk.reduce((s,q)=>s+q.m,0)/n>40)){sail(world,c,'settlers',{n:min(n?h.grade>2?3:2:2,room)});return}
+ const {seats}=nextSettlers(h,d,t,now)
+ if(seats){sail(world,c,'settlers',{n:seats});return}
  const kept=k=>d.folk.some(q=>q.j&&t.done.find(b=>b.id===q.j)?.kind===k)
  if((kept('market')||kept('harbour'))&&now>(d.trade||0)&&partOf(now)==='work'){d.trade=now+240;sail(world,c,'trade')}
 }
