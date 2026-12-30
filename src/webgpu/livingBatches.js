@@ -249,15 +249,20 @@ export function livingBatches(scene,renderer,book){
  }
  warm.push(batch({living:{mode:0},material:book.crowdCloth('town')}).mesh)
  warm.push(batch({living:{mode:1,head:book.headSheet()},material:book.crowdCloth('heads')}).mesh)
+ for(const kind of ['horse','bear'])warm.push(batch({living:{mode:5},material:book.coatOf(kind)}).mesh)
+ let sample=book.single('hammer')
  // Zero-index draws build the colour and shadow variants with exactly
  // the targets and lighting that will be used after the curtain lifts.
  function warmPass(){
-  if(!fur)for(const ref of tracked){
-   const o=ref.deref()
-   if(o?.living.mode===5&&o.material.kw?.key==='fur'){
-    warm.push(batch(o).mesh)
-    break
-   }
+  // Goods can finish loading after the first pass. Held and hanging
+  // objects use the same material once the grip is handled in compute.
+  const m=sample?.children[0]?.material
+  if(m){
+   const material=m.clone()
+   material.defines={...m.defines}
+   material.kw={...m.kw,key:'held '+m.kw?.key}
+   warm.push(batch({living:{mode:2},material}).mesh)
+   sample=null
   }
   for(const mesh of warm)if(!mesh.visible){
    mesh.geometry.setDrawRange(0,0)
