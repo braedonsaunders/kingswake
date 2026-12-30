@@ -1,4 +1,6 @@
-import {planWonders,dairy} from '../shared/wonders.js'
+import {planWonders,dairy,inDays,ledgerBook,available} from '../shared/wonders.js'
+import {lakeDay,yearDays,yearStartFor} from '../shared/season.js'
+import {gazette} from '../shared/gazette.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
@@ -480,4 +482,134 @@ test('The ironwork and the stump organ take their time from the lake',t=>{
   use(guest(1,id),id)
   assert.equal(world.w.province.sites.state[s.id+'.'+id+'.at'],world.w.time)
  }
+})
+
+function worldOnDay(day,hour=12,year=0){
+ const y0=yearStartFor(0,1,1)
+ const time=y0+(year*yearDays+day)*lakeDay+hour*100
+ return {time,yearStart:y0,province:{sites:{state:{},found:{},open:{}}}}
+}
+
+test('Calendar gate days:[start,end] handles inclusive ranges and wraps round the 144-day new year',()=>{
+ const at=(d,h=12)=>worldOnDay(d,h)
+ // Normal spring range [26,33]
+ assert.equal(inDays([26,33],at(25,23)),false)
+ assert.equal(inDays([26,33],at(26,0)),true)
+ assert.equal(inDays([26,33],at(29,12)),true)
+ assert.equal(inDays([26,33],at(33,23)),true)
+ assert.equal(inDays([26,33],at(34,0)),false)
+ // Year-wrapping winter range [138,4]
+ assert.equal(inDays([138,4],at(137,23)),false)
+ assert.equal(inDays([138,4],at(138,0)),true)
+ assert.equal(inDays([138,4],at(143,23)),true)
+ assert.equal(inDays([138,4],at(0,0)),true)
+ assert.equal(inDays([138,4],at(4,23)),true)
+ assert.equal(inDays([138,4],at(5,0)),false)
+ // Complementary home window [34,25] never overlaps [26,33]
+ for(let d=0;d<yearDays;d++){
+  assert.notEqual(inDays([26,33],at(d)),inDays([34,25],at(d)),'day '+d)
+  assert.notEqual(inDays([112,119],at(d)),inDays([120,111],at(d)),'day '+d)
+ }
+ // Same calendar window repeats every 144 lake days
+ assert.equal(inDays([26,33],worldOnDay(28,12,1)),true)
+ assert.equal(inDays([112,119],worldOnDay(115,12,2)),true)
+})
+
+test('Seasonal neighbours walk over from nearby places and seasonal doings gate cleanly',()=>{
+ const sc=siteById.get('sugar-camp'),ps=siteById.get('pine-shanty'),vm=siteById.get('verret-mill')
+ const gi=siteById.get('goose-island-landing'),ifish=siteById.get('ice-fishers-island')
+ const clear={rain:0,storm:0}
+ const march=worldOnDay(28,12),july=worldOnDay(72,12),oct=worldOnDay(115,12)
+
+ // March Sugar-Boil: Alphonse & Réjean visit sugar-camp and are absent from home.
+ assert.equal(personAt(sc,sc.settle.people.find(p=>p.id==='alphonse'),march.time,clear,march).hidden,false)
+ assert.equal(personAt(sc,sc.settle.people.find(p=>p.id==='rejean'),march.time,clear,march).hidden,false)
+ assert.equal(personAt(ps,ps.settle.people.find(p=>p.id==='alphonse'),march.time,clear,march).hidden,true)
+ assert.equal(personAt(vm,vm.settle.people.find(p=>p.id==='rejean'),march.time,clear,march).hidden,true)
+ // Out of season (July): back home, absent from sugar-camp.
+ assert.equal(personAt(sc,sc.settle.people.find(p=>p.id==='alphonse'),july.time,clear,july).hidden,true)
+ assert.equal(personAt(ps,ps.settle.people.find(p=>p.id==='alphonse'),july.time,clear,july).hidden,false)
+ assert.equal(personAt(vm,vm.settle.people.find(p=>p.id==='rejean'),july.time,clear,july).hidden,false)
+
+ // October Goose Watch: Tobias & Petrus visit goose-island-landing and are absent from west camp.
+ assert.equal(personAt(gi,gi.settle.people.find(p=>p.id==='tobias'),oct.time,clear,oct).hidden,false)
+ assert.equal(personAt(gi,gi.settle.people.find(p=>p.id==='petrus'),oct.time,clear,oct).hidden,false)
+ assert.equal(personAt(ifish,ifish.settle.people.find(p=>p.id==='tobias'),oct.time,clear,oct).hidden,true)
+ assert.equal(personAt(ifish,ifish.settle.people.find(p=>p.id==='petrus'),oct.time,clear,oct).hidden,true)
+ // Out of season (July): back at west camp, absent from landing.
+ assert.equal(personAt(gi,gi.settle.people.find(p=>p.id==='tobias'),july.time,clear,july).hidden,true)
+ assert.equal(personAt(ifish,ifish.settle.people.find(p=>p.id==='tobias'),july.time,clear,july).hidden,false)
+
+ // Seasonal doings open only in their window, while ledgers remain readable year-round.
+ const taffy=sc.marks.find(m=>m.id==='do.pour-taffy'),boilBook=sc.marks.find(m=>m.id==='do.boil-book')
+ const glass=gi.marks.find(m=>m.id==='do.count-geese'),gooseTally=gi.marks.find(m=>m.id==='do.goose-tally')
+ assert.equal(available(taffy.doing,sc,march),true)
+ assert.equal(available(taffy.doing,sc,july),false)
+ assert.equal(available(boilBook.doing,sc,july),true)
+ assert.equal(available(glass.doing,gi,oct),true)
+ assert.equal(available(glass.doing,gi,july),false)
+ assert.equal(available(gooseTally.doing,gi,july),true)
+})
+
+test('Shared Boil-Book and Goose Tally record fixed choices, reject free text and off-season writes, and announce winners in the Gazette',()=>{
+ const sc=siteById.get('sugar-camp'),gi=siteById.get('goose-island-landing')
+ const events=[]
+ const makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+
+ // 1. Lying Sugar-Boil (days 26-33)
+ const w=worldOnDay(28,12,0),world=makeWorld(w)
+ const p1=guest('p1','Clara',sc,'boil-book',w),p2=guest('p2','Bram',sc,'boil-book',w)
+ // Reject free text or out-of-range boast indices
+ siteAction(world,p1,{site:sc.id,mark:'do.boil-book',pick:'a million gallons'})
+ siteAction(world,p1,{site:sc.id,mark:'do.boil-book',pick:99})
+ assert.equal(ledgerBook('boil',w).entries.length,0)
+ // Valid picks from the short list
+ w.time+=2;siteAction(world,p1,{site:sc.id,mark:'do.boil-book',pick:1})
+ siteAction(world,p2,{site:sc.id,mark:'do.boil-book',pick:4})
+ const b1=ledgerBook('boil',w)
+ assert.equal(b1.entries.length,2)
+ assert.equal(b1.winner.name,'Bram')
+ assert.equal(b1.winner.score,93)
+ // Gazette: 2 days before (day 24), during (day 28), and winner line afterwards (day 34)
+ const gp={name:'Clara',tales:[],stats:{}}
+ const gBefore=gazette('north-bay',gp,worldOnDay(24,12,0))
+ assert.ok(gBefore.adverts.some(a=>a.includes('Charron’s Sugar-Boil opens in two days')))
+ const gDuring=gazette('north-bay',gp,w)
+ assert.ok(gDuring.adverts.some(a=>a.includes('Charron’s Sugar-Boil is firing')))
+ const wAfterBoil={...worldOnDay(34,12,0),province:w.province}
+ const gAfter=gazette('north-bay',gp,wAfterBoil)
+ assert.ok(gAfter.adverts.some(a=>a.includes('Bram')&&a.includes('93 gallons')))
+ // Off-season write is rejected, while last season's entries remain readable
+ const offWorld=makeWorld(wAfterBoil)
+ siteAction(offWorld,guest('p3','Late',sc,'boil-book',wAfterBoil),{site:sc.id,mark:'do.boil-book',pick:5})
+ assert.equal(ledgerBook('boil',wAfterBoil).entries.length,2)
+ // Next year rolls over and preserves Bram as lastWinner
+ const wNextYear={...worldOnDay(28,12,1),province:w.province}
+ assert.equal(ledgerBook('boil',wNextYear).lastWinner.name,'Bram')
+ assert.equal(ledgerBook('boil',wNextYear).entries.length,0)
+
+ // 2. Lost-Count Goose Watch (days 112-119)
+ const wOct={...worldOnDay(115,12,0),province:w.province},octWorld=makeWorld(wOct)
+ const g1=guest('p1','Clara',gi,'goose-tally',wOct),g2=guest('p2','Bram',gi,'goose-tally',wOct)
+ // Reject non-integer / out-of-range counts
+ siteAction(octWorld,g1,{site:gi.id,mark:'do.goose-tally',count:'seventy'})
+ siteAction(octWorld,g1,{site:gi.id,mark:'do.goose-tally',count:0})
+ siteAction(octWorld,g1,{site:gi.id,mark:'do.goose-tally',count:1000})
+ assert.equal(ledgerBook('goose',wOct).entries.length,0)
+ // Valid counts
+ const target=ledgerBook('goose',wOct).target
+ wOct.time+=2;siteAction(octWorld,g1,{site:gi.id,mark:'do.goose-tally',count:target})
+ siteAction(octWorld,g2,{site:gi.id,mark:'do.goose-tally',count:target+25})
+ const gb=ledgerBook('goose',wOct)
+ assert.equal(gb.entries.length,2)
+ assert.equal(gb.winner.name,'Clara')
+ assert.equal(gb.winner.count,target)
+ // Gazette: 2 days before (day 110) and winner line afterwards (day 120)
+ const gGooseBefore=gazette('north-bay',gp,worldOnDay(110,12,0))
+ assert.ok(gGooseBefore.adverts.some(a=>a.includes('autumn Goose Watch begins in two days')))
+ const wAfterGoose={...worldOnDay(120,12,0),province:w.province}
+ const gGooseAfter=gazette('north-bay',gp,wAfterGoose)
+ assert.ok(gGooseAfter.adverts.some(a=>a.includes('Clara')&&a.includes(target+' geese')))
 })

@@ -302,6 +302,44 @@ export function drawProp(kit,pr,boats){
    break
   }
   case 'flag':{
+   if(pr.custom==='goose-skein'&&kit.part){
+    // Fallback V-formation Canada goose skeins aloft over Goose Island until custom model overrides.
+    const drawGoose=p=>{
+     // Body, black neck/head, white cheek strap, dark spreading wings.
+     p.box('plain',0x6c5d4e,0,0,0,.38,.26,.92,.9)
+     p.box('plain',0xe8e0cf,0,-.06,-.32,.32,.14,.32,1)
+     p.box('plain',0x1c1a18,0,.08,.62,.16,.16,.48,.85)
+     p.box('plain',0x181614,0,.12,.9,.18,.18,.24,.85)
+     p.box('plain',0xf4efe4,0,.11,.88,.21,.08,.1,.95)
+     for(const f of sides){
+      p.box('plain',0x463c33,f*.52,.08,.04,.74,.05,.42,.88)
+      p.box('plain',0x2a2520,f*1.12,.14,-.06,.62,.04,.32,.85)
+     }
+    }
+    const mkSkein=(count,alt,rad,speed,phase)=>{
+     const birds=[]
+     for(let i=0;i<count;i++){
+      const row=Math.ceil(i/2),side=i===0?0:(i%2?1:-1)
+      const gPart=kit.part(drawGoose,pr.x,y+alt,pr.z,0)
+      gPart.scale.setScalar(1.65)
+      birds.push({gPart,ox:side*row*2.6,oz:-row*2.4,oy:row*.16})
+     }
+     return ({t})=>{
+      const ang=t*speed+phase,cx=pr.x+sin(ang)*rad,cz=pr.z+cos(ang)*rad,hdg=ang+PI/2
+      const sH=sin(hdg),cH=cos(hdg)
+      for(const [k,bd] of birds.entries()){
+       const flap=sin(t*5.4+k*.7+phase)
+       const bx=cx+cH*bd.ox+sH*bd.oz,bz=cz-sH*bd.ox+cH*bd.oz
+       bd.gPart.position.set(bx,Math.max(y,0)+alt+bd.oy+flap*.26,bz)
+       bd.gPart.rotation.set(flap*.07,hdg,flap*.11,'YXZ')
+      }
+     }
+    }
+    const s1=mkSkein(9,12.5,18,.11,0.1),s2=mkSkein(7,17.5,25,.085,2.5)
+    s1({t:0});s2({t:0})
+    kit.onTick?.(env=>{s1(env);s2(env)})
+    break
+   }
    // Tapered cedar flagpole + wind-animated waving flag ('flag')!
    const H=6.2
    log(m,[0,-.2,0],[0,H,0],.08,{tint:0xded5c4,top:.035,sides:8})
@@ -343,6 +381,35 @@ export function drawProp(kit,pr,boats){
    break
   }
   case 'kettle':{
+   if(pr.custom==='maple-evaporator'){
+    // Brick-and-stone maple arch, galvanized sap pan, golden boiling syrup, stovepipe & steam.
+    m.box('rock',0x7a4432,0,0,0,1.08,.82,2.24,.88)
+    m.box('rock',0x625a50,0,-.04,0,1.18,.14,2.34,.82)
+    // Open firebox front arch with iron doors & glowing embers.
+    m.box('plain',iron,0,.04,1.13,.66,.54,.06,.9)
+    m.box('lit',0xff822a,0,.1,1.11,.46,.32,.05,1)
+    m.effect('flame',0,.26,1.18,.26,.36)
+    // Galvanized tin boiling pan divided into syrup channels.
+    m.box('plain',0xc6cbd0,0,.82,.04,1.14,.26,2.08,.96)
+    m.box('plain',0xc87a24,0,.99,.04,1.02,.04,1.96,1)
+    for(const pz of [-.42,.15,.68])m.box('plain',0xa8aeb5,0,.96,pz,1.04,.1,.04,.92)
+    // Brass draw-off spigot at the front of the pan.
+    m.round('brass',brass,.28,.88,1.12,.04,.04,.14,8)
+    // Tall galvanized stovepipe chimney at the rear with cap.
+    m.round('plain',0x555a60,0,.92,-.95,.18,2.75,.16,12)
+    m.round('plain',0x464a50,0,3.68,-.95,.26,.09,.12,10)
+    // Rising maple steam from pan + woodsmoke from chimney.
+    m.effect('smoke',0,1.15,.2,.55,1.2)
+    m.effect('smoke',0,1.15,-.35,.52,1.1)
+    m.effect('smoke',0,3.82,-.95,.36,1.4)
+    m.put('bucket',.84,0,.62,.2,1.05)
+    m.put('bucket',-.82,0,.35,-.4,1.0)
+    if(kit.lights){
+     const [lx,ly,lz]=m.point(0,.42,1.35)
+     kit.lights.push({x:lx,y:ly,z:lz,colour:0xff963a,power:11})
+    }
+    break
+   }
    campfire(b,pr.x,y,pr.z,.72,{lit:true,smoke:.25})
    for(let i=0;i<7;i++){const ang=i*tau/7+seed*.2;m.box('rock',i%2?0x8a8275:0x787065,.58*sin(ang),-.02,.58*cos(ang),.22,.16,.2,.8)}
    for(const f of [-1,0,1]){const ang=f*2.1;log(m,[.68*sin(ang),-.03,.68*cos(ang)],[0,1.25,0],.028,{tint:peeled[1],sides:6})}

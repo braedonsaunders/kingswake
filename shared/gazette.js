@@ -1,4 +1,6 @@
 // What the papers make of you. Everything in here happened, more or less.
+import {inDays,ledgerBook,SEASONAL_BOOKS} from './wonders.js'
+import {dayOfYear,yearDays} from './season.js'
 const {floor,max,min}=Math,DAY=2400
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const count=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||String(n)
@@ -41,5 +43,25 @@ export function gazette(id,p,w,{friend='',tales={}}={}){
  const lead=list.filter(s=>s.n>40),turn=(day+(mine[id]?.n||0)+id.length)%max(1,min(4,lead.length)),first=lead[turn]||list.find(s=>s.key==='quiet'),rest=list.filter(s=>s!==first&&s.key!=='quiet'||s!==first&&list.length<4)
  const show=s=>({key:s.key,pic:s.pic,head:s.head(p,w,o),sub:s.sub(p,w,o),body:s.body(p,o)})
  const k=day*3+(mine[id]?.n||0)
- return {...paper,day,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:[adverts[k%adverts.length],adverts[(k+3)%adverts.length]],letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
+ const yrDay=floor(dayOfYear(w||{time:0})),wrapD=n=>((n%yearDays)+yearDays)%yearDays
+ const notes=[adverts[k%adverts.length],adverts[(k+3)%adverts.length]]
+ const seasonal=[]
+ // Announce each yearly happening two days before, note while active, and print one winner line afterwards.
+ const events=[
+  ['boil',SEASONAL_BOOKS.boil.days,
+   '<b>Notice:</b> Charron’s Sugar-Boil opens in two days at the Sugar-Bush Camp north of Lavigne. Bring a dry spoon and a straight face.',
+   '<b>Notice:</b> Charron’s Sugar-Boil is firing at the Sugar-Bush Camp north of Lavigne. The boil-book is open to all comers.',
+   book=>{const win=book.winner;return win?'<b>Sugar-Boil Result:</b> <b>'+esc(win.name)+'</b> took the Charron boil-book with “'+esc(win.text)+'”. Nobody checked the barrels.':'<b>Sugar-Boil Result:</b> '+SEASONAL_BOOKS.boil.fallback.name+' took his own boil-book with thirty-eight gallons, sworn on a wet shingle.'}],
+  ['goose',SEASONAL_BOOKS.goose.days,
+   '<b>Notice:</b> The autumn Goose Watch begins in two days off Goose Island Landing. Tobias Lindholm is sharpening his pencil; somebody had better keep the real count.',
+   '<b>Notice:</b> The Goose Watch is on at Goose Island Landing. Skeins are crossing the point and the wharf tally board is open.',
+   book=>{const win=book.winner;return win?'<b>Goose Watch Result:</b> <b>'+esc(win.name)+'</b> held the winning tally off Goose Island at '+win.count+' geese (Tobias Lindholm lost count at forty-seven).':'<b>Goose Watch Result:</b> '+SEASONAL_BOOKS.goose.fallback.name+' logged seventy-three geese off Goose Island while Tobias and Petrus Lindholm are still arguing over the second skein.'}]
+ ]
+ for(const [kind,[a,b],before,during,after] of events){
+  if(inDays([wrapD(a-2),wrapD(a-1)],w))seasonal.push(before)
+  else if(inDays([a,b],w))seasonal.push(during)
+  else if(inDays([wrapD(b+1),wrapD(b+6)],w))seasonal.push(after(ledgerBook(kind,w)))
+ }
+ const shownAdverts=seasonal.length?[...seasonal,notes[0]].slice(0,2):notes
+ return {...paper,day,yrDay,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:shownAdverts,letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
 }

@@ -19,6 +19,7 @@ export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wa
 import {from} from './plan.js'
 import {hourOf,routePoints,samplePolyline} from './settle/kit.js'
 import {weatherAt} from './skies.js'
+import {dayOfYear,lakeDay,yearDays,yearStartFor} from './season.js'
 
 const {sin,cos,PI}=Math
 export const spin=t=>t*.52
@@ -38,7 +39,61 @@ export const doors=Array.from({length:23},(_,i)=>{
  return {x:r*sin(a),z:r*cos(a),a:a+.4*sin(i*13),id:'door-'+(i+1)}
 })
 export const wonderHeight=(s,o)=>o.level!=null?o.level-s.y:(s._ground?.(o.base?.x??o.x,o.base?.z??o.z)??0)+(o.y??(o.do==='sit'?.45:0))
+// Calendar gate over the 144-day year. Inclusive [start, end], wrapping round
+// the new year when start > end (for example [138, 4] or [34, 25]).
+export function inDays(days,w){
+ if(!days)return true
+ const [a,b]=days,d=dayOfYear(w||{time:0})
+ return a<=b?d>=a&&d<b+1:d>=a||d<b+1
+}
+export const yearOf=w=>Math.floor(((w?.time??0)-(w?.yearStart??yearStartFor(0)))/(lakeDay*yearDays))
+
+export const SEASONAL_BOOKS={
+ boil:{
+  site:'sugar-camp',key:'sugar-camp.boil',days:[26,33],title:'The Charron Boil-Book',
+  boasts:[
+   {text:'28 gallons from three maples and one fencepost',score:28},
+   {text:'41 gallons before noon, and the sap ran warm',score:41},
+   {text:'56 gallons, boiled so thick a mouse walked dry-shod across the pan',score:56},
+   {text:'74 gallons from a single stump that remembers Confederation',score:74},
+   {text:'93 gallons, plus two pails the black bear signed a receipt for',score:93},
+   {text:'112 gallons and a spoon standing upright on its own',score:112}
+  ],
+  fallback:{name:'Gérard Charron',text:'38 gallons, sworn on a wet shingle',score:38}
+ },
+ goose:{
+  site:'goose-island-landing',key:'goose-island-landing.goose',days:[112,119],title:'Goose Island Wharf Tally',
+  min:1,max:999,presets:[37,58,73,94,126],
+  target:yr=>54+(((yr*37+19)%65)+65)%65,
+  fallback:{name:'Neil Carmichael',count:73}
+ }
+}
+export function pickWinner(kind,entries,yr){
+ if(!entries?.length)return null
+ if(kind==='boil'){
+  let best=entries[0]
+  for(const e of entries)if(e.score>best.score)best=e
+  return {name:best.name,pick:best.pick,score:best.score,text:SEASONAL_BOOKS.boil.boasts[best.pick]?.text||'',year:yr}
+ }
+ const want=SEASONAL_BOOKS.goose.target(yr)
+ let best=entries[0],gap=Math.abs(entries[0].count-want)
+ for(const e of entries){const g=Math.abs(e.count-want);if(g<gap){gap=g;best=e}}
+ return {name:best.name,count:best.count,target:want,year:yr}
+}
+export function ledgerBook(kind,w){
+ const spec=SEASONAL_BOOKS[kind]
+ if(!spec)return null
+ const yr=yearOf(w),open=inDays(spec.days,w)
+ const raw=w?.province?.sites?.state?.[spec.key]
+ const same=raw&&raw.year===yr
+ const entries=same&&Array.isArray(raw.entries)?raw.entries:[]
+ const prevEntries=!same&&Array.isArray(raw?.entries)?raw.entries:[]
+ const lastWinner=same?(raw.lastWinner||null):(pickWinner(kind,prevEntries,raw?.year??yr-1)||raw?.lastWinner||null)
+ const winner=pickWinner(kind,entries,yr)||lastWinner
+ return {spec,open,year:yr,entries,prevEntries,lastWinner,winner,target:spec.target?.(yr)}
+}
 export function available(d,s,w){
+ if(d.days&&!inDays(d.days,w))return false
  const h=((w.time+620)%2400+2400)%2400/100
  if(d.hours){
   const [a,b]=d.hours
@@ -246,13 +301,14 @@ export function dairy(t,age){
 }
 
 export function planWonders(s){
+ s.inDays=inDays
  if(s.settle.people?.some(p=>p.nightOnly)){
   s.nightGuest=nightGuest
   const ends=(s.settle.paths||[]).flatMap(([a,b,c,d])=>[[a,b],[c,d]])
   s._entry=ends.sort((a,b)=>Math.hypot(...b)-Math.hypot(...a))[0]||[0,32]
  }
  const {props=[],doings=[]}=s.settle
- if(s.settle.on!=='water'&&!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
+ if(s.settle.on!=='water'&&!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom||o.days)&&!s.settle.people?.some(p=>p.days))return
  const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)

@@ -1096,7 +1096,8 @@ function legAt(site,person,leg,time){
 }
 
 // Where a villager is right now.
-export function personAt(site,person,time=600,weather){
+export function personAt(site,person,time=600,weather,w){
+ if(person.days&&site.inDays&&!site.inDays(person.days,w||{time}))return {x:0,y:0,z:0,hidden:true}
  if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
  let leg=legs[0];for(const o of legs)if(o.t<=time)leg=o;else break
@@ -1176,13 +1177,13 @@ export function buildTalk(place,person){
 }
 
 // Live folk list for shared/sitePeople.js and src/settle/life.js.
-export function settlePeople(site,ground,time=600,weather,law){
+export function settlePeople(site,ground,time=600,weather,law,w){
  const place=site.settle
  if(!place?.people?.length)return []
  const out=[]
  for(const p of place.people){
   const key=site.id+'.'+p.id
-  const at=personAt(site,p,law?streetTime(law,key,time):time,weather)
+  const at=personAt(site,p,law?streetTime(law,key,time):time,weather,w)
   if(at.hidden)continue
   const stop=law?stopped(law,key,time):null
   const seed=seedOf(key)
@@ -1274,6 +1275,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  // Props: clearings, walkable jetties & footbridges, modest solids, spatial fire sound.
  for(const pr of props){
   clear.push({x:pr.x,z:pr.z,r:isStop?1.8:2.2,...cover})
+  if(pr.days)continue
   if(pr.type==='fire')sounds.push({key:'fire',x:pr.x,z:pr.z,y:1,r:16,v:.36})
   const built=LANDMARKS[pr.custom]
   if(built){
@@ -1367,8 +1369,8 @@ export function planPlace(rawPlace,{register=false}={}) {
   marks.push({
    id:p.id,personId:p.id,x:mid.x,z:mid.z,y:mid.y||0,reach:3.2,
    label:'Talk to '+p.name,talk,
-   at(time){return personAt(site,p,time)},
-   when(_book,_night,w){return !personAt(site,p,w?.time??600).hidden}
+   at(time,w){return personAt(site,p,time,undefined,w)},
+   when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
   })
  }
  if(register)seatedSites.push(site)

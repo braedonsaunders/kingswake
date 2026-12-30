@@ -1,4 +1,5 @@
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
+import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {fallStep,headroom} from '../shared/deckJump.js'
@@ -245,6 +246,7 @@ export async function crossing(g,view,api){
  // be carried away is asked of the server.
  async function handle({site,mark}){
   if(site.small&&!site.way&&g.odd.use(site,mark))return
+ if(mark.doing?.do==='ledger')return openLedger(g,site,mark,api)
   if(site.settle&&mark.talk&&g.jobs?.talkPerson(site.id,mark.id,mark.face,()=>api.converse(site,mark)))return
   if(mark.talk)return api.converse(site,mark)
   if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded)){try{await ensureSiteText(site)}catch{return}}

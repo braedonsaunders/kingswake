@@ -17,7 +17,7 @@ import {light} from './light.js'
 import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
 import {registerProp} from '../settle/registry.js'
-import {doors,oddThings,wonderHeight} from '../../shared/wonders.js'
+import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
 import {from} from '../../shared/plan.js'
 import {markAt} from '../../shared/sites.js'
@@ -109,6 +109,7 @@ function model(b,s,pr,far,kit){
 for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))
 export function distantWonders(b,s){
  for(const pr of s.settle.props||[]){
+  if(pr.days)continue
   if(pr.custom==='doors')field(b,s,pr,true)
   else if(Object.hasOwn(models,pr.custom))model(b,s,pr,true)
  }
@@ -126,11 +127,12 @@ export function wonderLife(kit,life){
  }
  const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit),tools=instruments(kit)
  const animal=woodland(kit)
- if(!animal&&!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
+ if(!animal&&!glass&&!kit.turn&&!kit.seasonal?.length&&!s.marks.some(m=>m.doing))return life
  return {
   dispose(){animal?.dispose();glass?.dispose();kit.close?.();life.dispose?.()},
   update(env){
    if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
+   if(kit.seasonal)for(const o of kit.seasonal){const on=inDays(o.days,env.g.w);o.group.visible=on;if(on)for(const fn of o.ticks)fn(env)}
    life.update(env);animal?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
