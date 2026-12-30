@@ -291,6 +291,9 @@ export function livingBatches(scene,renderer,book){
   for(const ref of tracked){
    const o=ref.deref()
    if(!o){tracked.delete(ref);continue}
+   // The birds following the ship start behind the camera. Prepare
+   // their empty draw with the rest of the crew before they catch up.
+   if(renderer.late?.all&&o.living.warm&&present(o.parent,scene))batch(o)
    if(present(o,scene))collect(o,eye,cast)
   }
   let at=0
