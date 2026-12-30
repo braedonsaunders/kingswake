@@ -1,11 +1,11 @@
 // Repeatable frame-time benchmark across eight 20s trips at 1600x900 with 4x CPU throttle.
 // Usage:
 //   node tools/frames.mjs
-//   TRIPS=village,own-town SECS=20 CPU=4 QUALITY=balanced OUT_JSON=/tmp/ex/crew/frame/base.json SNAP_DIR=/tmp/ex/crew/frame/snaps node tools/frames.mjs
+//   TRIPS=village,own-town SECS=20 CPU=4 QUALITY=balanced OUT_JSON=output/base.json SNAP_DIR=output/snaps node tools/frames.mjs
 process.env.VITE_DIAG='1'
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {voyage,wait} from '../tests/harness.mjs'
+const {voyage,wait}=await import('../tests/harness.mjs')
 import {district} from '../shared/streets.js'
 import {siteById} from '../shared/sites.js'
 import {roadLines} from '../shared/roads.js'
@@ -19,7 +19,7 @@ const SECS=+(process.env.SECS||20)
 const CPU=+(process.env.CPU||4)
 const QUALITY=process.env.QUALITY||'balanced'
 const VILLAGE=process.env.VILLAGE||'riviere-aux-joncs'
-const SAVE=process.env.SAVE||'/tmp/ex/run/now.json'
+const SAVE=process.env.SAVE
 const NATIVE=process.env.NATIVE==='1'
 const HEADED=process.env.HEADED==='1'
 const SNAP_DIR=process.env.SNAP_DIR?resolve(process.env.SNAP_DIR):null
@@ -52,7 +52,11 @@ const instrInit=()=>{
   }
  }
  window.addEventListener('error',e=>pushErr(e?.error?fmtArg(e.error):(e?.message||'window error')))
- window.addEventListener('unhandledrejection',e=>pushErr('UnhandledRejection: '+fmtArg(e?.reason)))
+ window.addEventListener('unhandledrejection',e=>{
+  // The harness disables Vite's HMR socket on its temporary server.
+  if(e.reason?.message==='WebSocket closed without opened.'&&e.reason.stack?.includes('/@vite/client'))return
+  pushErr('UnhandledRejection: '+fmtArg(e.reason))
+ })
  const bpp=fmt=>{
   switch(fmt){
    case 0x83F0:case 0x83F1:case 0x8C4C:case 0x8C4D:case 0x9274:case 0x9275:case 0x9276:case 0x9277:case 0x8DBB:case 0x8DBC:return 0.5 // DXT1/BC1, ETC2 RGB, RGTC1
@@ -220,12 +224,15 @@ const instrInit=()=>{
   startCompiles:0,startLinks:0,startCompileMs:0,startPrograms:0,startMissed:0,
   startTime:0,endTime:0
  }
+ // WebGPU frame graph adapter. Drain completed timestamp pairs without waiting.
+ const readGPU=rec.readGPU=()=>window.KWR.drainFrameTimes?.()||[]
+ rec.gpuMs=[]
  const origRAF=window.requestAnimationFrame.bind(window)
  window.requestAnimationFrame=cb=>origRAF(ts=>{
   if(window.__tripStep)window.__tripStep(ts)
   if(!rec.on)return cb(ts)
-  const r=window.KWR,gl=r?.getContext?.(),st=gl?.__kwPerf,ext=st?.ext
-  const rf0=r?.info?.render?.frame??-1
+  const r=window.KWR,gl=r?.isWebGLRenderer?r.getContext():null,st=gl?.__kwPerf,ext=st?.ext
+  const rf0=r?.info?.render?.frame??r?.info?.render?.calls??-1
   // Poll finished GPU timer queries.
   if(gl&&st&&ext){
    const disjoint=gl.getParameter(ext.GPU_DISJOINT_EXT)
@@ -252,18 +259,22 @@ const instrInit=()=>{
   const t0=performance.now()
   try{cb(ts)}finally{
    const t1=performance.now()
+   const rf1=r?.info?.render?.frame??r?.info?.render?.calls??-1
+   const rendered=rf1!==rf0||rec.renderSceneMs||rec.renderPostMs
    if(q&&gl&&st&&ext&&st.activeQuery===q){
     gl.endQuery(ext.TIME_ELAPSED_EXT)
-    st.queries.push(q);st.activeQuery=null
+    // Auxiliary callbacks were dragging the GPU median down to zero.
+    if(rendered)st.queries.push(q)
+    else gl.deleteQuery(q)
+    st.activeQuery=null
    }
-   // Only record actual game render frames (ignore auxiliary rAF listeners).
-   const rf1=r?.info?.render?.frame??-1
-   if(rf1===rf0&&!(rec.renderSceneMs||rec.renderPostMs))return
+   if(!rendered)return
    rec.lastRenderFrame=rf1
    const frameMs=rec.lastStart?t0-rec.lastStart:0
    rec.lastStart=t0
    const cpuMs=t1-t0
-   const calls=r?.info?.render?.calls||0
+   if(r?.isWebGPURenderer)rec.gpuMs.push(...readGPU())
+   const calls=r?.info?.render?.drawCalls??r?.info?.render?.calls??0
    const tris=r?.info?.render?.triangles||0
    const heap=performance.memory?.usedJSHeapSize||0
    if(rec.renderShadowMs)rec.partFrame['render.shadow']=(rec.partFrame['render.shadow']||0)+rec.renderShadowMs
@@ -326,7 +337,7 @@ async function hookApp(page){
    g.safe.seen=origSafe.seen
    g.__safeHooked=true
   }
-  if(r&&!r.__renderHooked){
+  if(r?.isWebGLRenderer&&!r.__renderHooked){
    const origRender=r.render.bind(r)
    r.render=(scene,camera)=>{
     if(!rec.on)return origRender(scene,camera)
@@ -355,7 +366,9 @@ async function hookApp(page){
 
 async function startRec(page){
  await page.evaluate(()=>{
-  const rec=window.__perfRec,r=window.KWR,st=r?.getContext?.()?.__kwPerf
+  const rec=window.__perfRec,r=window.KWR,st=r?.isWebGLRenderer?r.getContext().__kwPerf:null
+  if(r?.isWebGPURenderer)rec.readGPU()
+  rec.gpuMs=[]
   rec.frames=[];rec.partTotals={};rec.partMax={};rec.partCounts={};rec.lastStart=0;rec.lastRenderFrame=-1
   if(st){
    st.gpuMs=[]
@@ -371,7 +384,7 @@ async function startRec(page){
 async function stopRec(page){
  await wait(120)
  return page.evaluate(()=>{
-  const rec=window.__perfRec,r=window.KWR,st=r?.getContext?.()?.__kwPerf
+  const rec=window.__perfRec,r=window.KWR,st=r?.isWebGLRenderer?r.getContext().__kwPerf:null
   rec.on=false
   rec.endTime=performance.now()
   // Scene census: visible meshes grouped by top-level scene child.
@@ -410,8 +423,8 @@ async function stopRec(page){
   return {
    elapsedSec:+((rec.endTime-rec.startTime)/1000).toFixed(2),
    frames:rec.frames,
-   gpuMs:st?st.gpuMs.slice():[],
-   gpuSupported:!!st?.ext,
+   gpuMs:st?st.gpuMs.slice():rec.gpuMs,
+   gpuSupported:!!st?.ext||!!rec.gpuMs.length,
    partTotals:rec.partTotals,
    partMax:rec.partMax,
    texMB:st?+((st.texBytes+st.rbBytes)/1048576).toFixed(2):0,
@@ -469,13 +482,12 @@ const trips={
   },
   async run(v,secs){
    const {page}=v
-   await page.keyboard.down('KeyW')
-   await wait(900)
-   await page.keyboard.up('KeyW')
    const end=Date.now()+secs*1000
+   await v.key('KeyW',Math.min(900,secs*1000))
    let i=0
    while(Date.now()<end){
-    await wait(2000);i++
+    await wait(Math.min(2000,end-Date.now()));i++
+    if(Date.now()>=end)break
     if(i%3===1)await v.key('KeyD',140)
     else if(i%3===2)await v.key('KeyA',140)
    }
@@ -509,19 +521,21 @@ const trips={
    const s=siteById.get('settle.'+VILLAGE)||siteById.get(VILLAGE)||[...siteById.values()].find(o=>o.settle?.id===VILLAGE)
    if(!s)throw Error('Unknown village: '+VILLAGE)
    const g=s.settle.paths?.[0]||[0,20,0,30]
-   at(s.id,g[2],g[3],undefined,Math.atan2(g[0]-g[2],g[3]-g[1])-s.yaw)
+   at(s.id,(g[0]+g[2])/2,(g[1]+g[3])/2,undefined,Math.atan2(g[0]-g[2],g[3]-g[1])-s.yaw)
    p.travel.pitch=-.04
   },
   async run(v,secs){
    const {page}=v
    await page.keyboard.down('KeyW')
    const end=Date.now()+secs*1000
-   let step=0
+   // Walk back along the main street before reaching the end of the row.
+   let direction=1
    try{
     while(Date.now()<end){
-     await wait(700);step++
-     if(step%10===5)await page.evaluate(()=>{if(window.kw?.walker)window.kw.walker.yaw+=1.55})
-     else await page.evaluate(()=>{if(window.kw?.walker)window.kw.walker.yaw+=.09})
+     await wait(Math.min(5500,end-Date.now()))
+     if(Date.now()>=end)break
+     await page.evaluate(d=>{window.kw.walker.yaw+=Math.PI*d},direction)
+     direction=-direction
     }
    }finally{await page.keyboard.up('KeyW')}
   }
@@ -572,7 +586,7 @@ const trips={
   },
   async prepare(v){
    await v.page.evaluate(()=>window.kw.soar.start())
-   await wait(900)
+   await v.until(s=>s.soar,8000)
    await v.page.evaluate(()=>{
     const b=window.kw.soar.body
     b.x=-22200;b.z=-600;b.y=42;b.yaw=1.45;b.pitch=-.18
@@ -641,17 +655,32 @@ const trips={
   }
  },
  'own-town':{
-  label:'Own town (Bear Landing, 272 pieces)',
+  label:SAVE?'Own town (save)':'Own town (272 pieces)',
   setup({world,p,w,ashore}){
-   if(!existsSync(SAVE))throw Error('Missing save copy: '+SAVE)
-   const raw=JSON.parse(readFileSync(SAVE,'utf8'))
-   const src=raw.w?.province||{}
-   for(const k of ['builds','holds','hearths','felled','logs','piles','roadside','vehicles','damage','taken']){
-    if(src[k]!==undefined)w.province[k]=structuredClone(src[k])
+   if(!SAVE){
+    // Seventeen rows of four cabins lining a lane.
+    const land=w.province
+    for(let j=0;j<17;j++)for(const dx of [-17,-7,7,17]){
+     const cx=-13100+dx,cz=-13930+j*10,y=world.atlas.height(cx,cz)+.45
+     for(const x of [-1.5,1.5])for(const z of [-1.5,1.5]){
+      const joinery={floor:{kind:'pine',r:0},roof:{kind:'gable',mat:'shake',r:1}}
+      joinery[x<0?'e03':'e01']={kind:'window',mat:'lime'}
+      joinery[z<0?'e02':'e00']={kind:z>0&&x<0?'door':'wall',mat:'timber'}
+      land.builds.push({kind:'deck',x:cx+x,y,z:cz+z,r:0,id:++w.serial,owner:p.id,done:true,count:3,total:3,paid:{wood:3},cost:{wood:3},joinery,joinRev:1,furniture:[],trestle:true,posts:[1,1,1,1]})
+     }
+    }
+    for(const n of nearbyGrove(world.atlas.source,-13100,-13850,96))land.felled[n.id]=-1
+   }else{
+    if(!existsSync(SAVE))throw Error('Missing save copy: '+SAVE)
+    const raw=JSON.parse(readFileSync(SAVE,'utf8'))
+    const src=raw.w?.province||{}
+    for(const k of ['builds','holds','hearths','felled','logs','piles','roadside','vehicles','damage','taken']){
+     if(src[k]!==undefined)w.province[k]=structuredClone(src[k])
+    }
+    if(Array.isArray(raw.earth))world.earth=structuredClone(raw.earth)
    }
-   if(Array.isArray(raw.earth))world.earth=structuredClone(raw.earth)
    w.time=660;p.first={s:9};p.ship.active=false;p.district=''
-   const hx=-19638,hz=-754
+   const hx=SAVE?-19638:-13100,hz=SAVE?-754:-13936
    ashore(hx,hz,world.atlas.height(hx,hz),Math.PI)
   },
   async run(v,secs){
@@ -662,7 +691,7 @@ const trips={
    try{
     while(Date.now()<end){
      await wait(700);step++
-     const turn=step%12===6?1.7:.12
+     const turn=step%8<4?.045:-.045
      await page.evaluate(dy=>{if(window.kw?.walker)window.kw.walker.yaw+=dy},turn)
     }
    }finally{await page.keyboard.up('KeyW')}
@@ -693,12 +722,13 @@ async function runTrip(id){
   await cdp.send('Performance.enable')
   if(CPU>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:CPU})
   await startRec(page)
-  await t.run(v,SECS)
+  await Promise.race([t.run(v,SECS),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+id)),SECS*1000+30000).unref())])
   const data=await stopRec(page)
   const m1=await cdp.send('Performance.getMetrics')
   if(CPU>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:1})
   if(SNAP_DIR)await page.screenshot({path:`${SNAP_DIR}/${id}-end.png`})
   const frames=data.frames.slice(1)
+  if(!frames.length)throw Error('No frames for '+id)
   const fMs=frames.map(f=>f.frameMs)
   const cMs=frames.map(f=>f.cpuMs)
   const calls=frames.map(f=>f.calls)
@@ -738,8 +768,8 @@ async function runTrip(id){
   const realErrors=[...errSet]
   return {
    id,label:t.label,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
-   frameMs:statsOf(fMs),cpuMs:statsOf(cMs),gpuMs:statsOf(data.gpuMs),gpuSupported:data.gpuSupported,
-   over33,over50,
+   frameMs:statsOf(fMs),cpuMs:statsOf(cMs),gpuMs:statsOf(data.gpuMs),gpuSamples:data.gpuMs,gpuSupported:data.gpuSupported,
+   over25:frames.filter(f=>f.frameMs>25).length,over33,over50,
    calls:statsOf(calls),tris:statsOf(tris),
    sCallsMean:+(frames.reduce((a,f)=>a+f.sCalls,0)/n).toFixed(1),
    wCallsMean:+(frames.reduce((a,f)=>a+f.wCalls,0)/n).toFixed(1),
@@ -770,7 +800,7 @@ for(const id of WANT){
  results.push(r)
  const gStr=r.gpuSupported&&r.gpuMs.p50?`gpu ${r.gpuMs.p50}/${r.gpuMs.p95}/${r.gpuMs.worst}ms`:'gpu n/a'
  console.log(`\n[${r.id}] ${r.label}  (${r.n} frames in ${r.secs}s, scale ${r.scaleStart}->${r.scaleEnd})`)
- console.log(`  frameMs p50/p95/p99/worst: ${r.frameMs.p50} / ${r.frameMs.p95} / ${r.frameMs.p99} / ${r.frameMs.worst} ms  (>33ms: ${r.over33}, >50ms: ${r.over50})`)
+ console.log(`  frameMs p50/p95/p99/worst: ${r.frameMs.p50} / ${r.frameMs.p95} / ${r.frameMs.p99} / ${r.frameMs.worst} ms  (>25ms: ${r.over25}, >33ms: ${r.over33}, >50ms: ${r.over50})`)
  console.log(`  cpuMs   p50/p95/p99/worst: ${r.cpuMs.p50} / ${r.cpuMs.p95} / ${r.cpuMs.p99} / ${r.cpuMs.worst} ms  |  ${gStr}`)
  console.log(`  draws   p50/p95/max: ${r.calls.p50}/${r.calls.p95}/${r.calls.worst} (shadow ${r.sCallsMean}, scene ${r.wCallsMean}, post ${r.pCallsMean})  tris p50/max: ${Math.round(r.tris.p50/1000)}k/${Math.round(r.tris.worst/1000)}k`)
  console.log(`  mem     tex ${r.texMB} MB (${r.textures} tex), buf ${r.bufMB} MB (${r.geometries} geo), heap ${r.heapEndMB} MB, alloc ${r.allocMBs} MB/s, gc ${r.gcMBs} MB/s (${r.gcCount}x)`)
