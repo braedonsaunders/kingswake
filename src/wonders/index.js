@@ -20,7 +20,7 @@ import {heliotropeTower,heliotropeVane,waystationSign} from './swPropsA.js'
 import {fairgroundCapstan,fairgroundBellStriker,fairgroundGate} from './swPropsB.js'
 import {creameryWindmill,creameryCheesePress,creameryMilkStand} from './swPropsC.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
-import {apple,woodland} from './woodland.js'
+import {shirts,apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
 import {steeple} from './steeple.js'
 import {hill} from './ice.js'
@@ -198,6 +198,7 @@ function buildDoors(kit,pr){
   for(const d of disposables)d.dispose()
  })
 }
+registerProp('bee-shirts',shirts)
 registerProp('doors',(kit,pr)=>buildDoors(kit,pr))
 // Leave room to walk between the four voices. The first, third, fifth
 // and last boxes stand at the four taps marked out by the beekeeper.
