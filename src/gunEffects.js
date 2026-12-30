@@ -2,6 +2,7 @@
 // and what flies off the place where it lands. The server says how far each ball
 // got and what stopped it. None of this decides anything.
 import * as T from 'three'
+import {windAt} from '../shared/navy.js'
 import {guns,pellets} from '../shared/arms.js'
 import {FLASH,GLOW,SMOKE,WATER} from './vapour.js'
 const {sin,cos,min,max,hypot,random}=Math,V=(x,y,z)=>new T.Vector3(x,y,z),rnd=()=>random()-.5
@@ -19,14 +20,21 @@ export function gunEffects(scene,game,{puff,bits,drops}){
   if(game.reduceCombat)return
   if(near>.95)puff(GLOW,at.x,at.y,at.z,[0,0,0],[1.6,.8,.26],.28,.065,{alpha:.24,grow:.4})
   if(!near){puff(FLASH,at.x,at.y,at.z,[0,0,0],[1,1,1],.34*s,.07,{alpha:.9,grow:.7});puff(GLOW,at.x,at.y,at.z,[0,0,0],[1.6,.8,.26],1.2*s,.09,{alpha:.55,grow:.4})}
+  // The first few inches belong to the barrel. The spent cloud
+  // takes up the crosswind as the blast slows.
+  const wind=windAt(game.w.time),room=near&&(game.roofed||game.walker?.cave||game.walker?.underground)
+  const drift=room?0:wind.speed*(near?.24:.32)
+  const wx=sin(wind.yaw)*drift,wz=-cos(wind.yaw)*drift
+  const hang=k==='musket'?1.72:k==='scatter'?1.28:k==='pistol'?.72:.92
   // Through a telescope one would see nothing but smoke.
   const n=near>.95?2:Math.round(5+4*s)
   for(let i=0;i<n;i++){
    const v=(1.2+i*.85)*s,side=.55*rnd()*(1+i*.12),up=.16+.3*random()
-   puff(SMOKE,at.x+way.x*.08*i*s,at.y+way.y*.08*i*s,at.z+way.z*.08*i*s,[way.x*v-way.z*side+.2*rnd(),way.y*v+up,way.z*v+way.x*side+.2*rnd()],[.8,.78,.73],s*(.06+.022*i),.55+.5*random(),{alpha:near>.95?.07:near?.33-.17*near:.46,grow:3.6,drag:3.1})
+   puff(SMOKE,at.x+way.x*.08*i*s,at.y+way.y*.08*i*s,at.z+way.z*.08*i*s,[way.x*v-way.z*side+.2*rnd(),way.y*v+up,way.z*v+way.x*side+.2*rnd()],[.8,.78,.73],s*(.06+.022*i),hang*(.82+.55*random()),
+    {alpha:near>.95?.07:near?.35-.17*near:.46,grow:3.6,drag:3.1,wx,wz})
   }
   // What is left in the barrel follows by itself.
-  for(let i=0;i<(near>.95?0:3);i++)puff(SMOKE,at.x,at.y,at.z,[way.x*.35+.1*rnd(),.32+.1*i,way.z*.35+.1*rnd()],[.72,.72,.7],.03*s,.9+.35*i,{alpha:.2,grow:4,drag:1.4})
+  for(let i=0;i<(near>.95?0:3);i++)puff(SMOKE,at.x,at.y,at.z,[way.x*.35+.1*rnd(),.32+.1*i,way.z*.35+.1*rnd()],[.72,.72,.7],.03*s,hang*(.91+.29*i),{alpha:.2,grow:4,drag:1.4,wx,wz})
  }
  function land(kind,q,far,k){
   const close=max(0,1-far/60),s=(k==='scatter'?.55:1)*(1+far*.012)

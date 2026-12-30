@@ -10,6 +10,7 @@ import {attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
 import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {guns,isGun,rounds,spare} from '../shared/arms.js'
+import {kicks} from './gunPlay.js'
 import {gunEffects} from './gunEffects.js'
 import * as T from 'three'
 import {makeCamp} from './camps.js'
@@ -391,7 +392,8 @@ function effects(scene,game) {
     n=0
     for(const p of dust){
       if((p.age+=dt)>=p.time)continue
-      const k=Math.exp(-dt*p.drag);p.vx*=k;p.vy*=k;p.vz*=k
+      const k=Math.exp(-dt*p.drag)
+      p.vx=p.vx*k+(p.wx||0)*(1-k);p.vz=p.vz*k+(p.wz||0)*(1-k);p.vy*=k
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
       dust[n++]=p
     }
@@ -887,7 +889,7 @@ export function makeCombat(scene,game) {
     const aiming=aim&&(p.tool==='bow'||armed)&&game.mode==='play'
     held=aiming?min(1,held+dt/(isGun(p.tool)?.32:focusTime)):0
     game.drawWeight=damp(game.drawWeight||0,smoothstep(held,0,.87),17,dt)
-    zoom=damp(zoom,aiming?1:0,armed?guns[p.tool].scope?11:16:12,dt)
+    zoom=damp(zoom,aiming?1:0,armed?kicks[p.tool].aim:12,dt)
     // Through the telescope one sees four times as far. The gun itself is out of sight then.
     const glass=armed&&guns[p.tool].scope&&game.mode==='play'
     if(gun)gun.scoped=glass?zoom:0
