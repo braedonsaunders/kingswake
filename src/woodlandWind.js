@@ -3,7 +3,7 @@ import {streetRandom} from '../shared/streets.js'
 import {needles} from './needles.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoothstep,positionView,cameraPosition,cameraWorldMatrix,faceDirection} from 'three/tsl'
+import {Fn,If,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoothstep,positionView,cameraPosition,cameraWorldMatrix,faceDirection} from 'three/tsl'
 import {prune} from './canopy.js'
 import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
@@ -88,10 +88,16 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  // Share the same atlas and pine samples for the dye and its cutout.
  // Sampling either side of a branch forces both reads again for alpha.
  const pine=d2.lessThan(100).and(uv().x.lessThan(.25)).and(uv().y.lessThan(.5))
- const fan=Fn(()=>pine.select(texture(needles(),uv().mul(4).fract()),vec4(0)))().toVar()
+ // Only a white pine within ten metres needs its individual needles.
+ // Take derivatives outside the branch, while the entire quad is live.
+ const fan=Fn(()=>{
+  const p=uv().mul(4).fract(),dx=p.dFdx().toVar(),dy=p.dFdy().toVar(),sample=vec4(0).toVar()
+  If(pine,()=>{sample.assign(texture(needles(),p).grad(dx,dy))})
+  return sample
+ })().toVar()
  const detail=pine.select(smoothstep(9,100,d2).oneMinus(),0)
  const cut=({alpha,uv})=>Fn(builder=>{
-  stipple(seed).lessThan(thinning).discard()
+  If(thinning.greaterThan(0),()=>{stipple(seed).lessThan(thinning).discard()})
   if(!builder.material.colorWrite){
    if(leaves)gapNoise(ray.mul(.55)).mul(.5).add(gapNoise(ray.mul(1.7).add(7)).mul(.32),gapNoise(ray.mul(4.1)).mul(.18)).greaterThan(.58).discard()
    return alpha
@@ -100,17 +106,25 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
    if(builder.geometry.hasAttribute('bough'))attribute('bough','float').greaterThan(.5).and(d2.lessThan(.55)).discard()
    return alpha
   }
-  const flat=positionView.dFdx().cross(positionView.dFdy())
-  const edge=flat.dot(positionView).abs().div(flat.length().mul(d2.sqrt()).max(1e-9))
-  const slim=smoothstep(.06,.2,edge).oneMinus().mul(smoothstep(256,784,d2).oneMinus())
+  // A hole in the sheet cannot pass the cut, even in the deepest
+  // snow. Skip the corner and edge tests for those fragments.
+  const thick=frost.z.mul(.13).add(1)
+  const opacity=(small?alpha:mix(alpha,fan.a,detail)).mul(thick).toVar()
+  const flat=small?null:positionView.dFdx().cross(positionView.dFdy()).toVar()
+  opacity.lessThan(.42).discard()
   // In coarse mip levels the dense birches fill right to the corners
   // of the sheet. Taper those corners before they read as rectangles.
   const q=uv.mul(4).fract().sub(.5)
-  const corners=smoothstep(.11,.32,q.dot(q).add(whim(q.mul(23).floor()).sub(.5).mul(.12))).mul(smoothstep(144,900,d2))
-  const thick=frost.z.mul(.13).add(1)
-  if(small)return alpha.mul(corners.oneMinus(),thick)
-  const close=mix(alpha,fan.a,detail).mul(smoothstep(.16,2.56,d2),slim.oneMinus())
-  return d2.lessThan(784).select(close,alpha).mul(corners.oneMinus(),thick)
+  If(d2.greaterThan(144),()=>{
+   const corners=smoothstep(.11,.32,q.dot(q).add(whim(q.mul(23).floor()).sub(.5).mul(.12))).mul(smoothstep(144,900,d2))
+   opacity.mulAssign(corners.oneMinus())
+  })
+  if(!small)If(d2.lessThan(784),()=>{
+   const edge=flat.dot(positionView).abs().div(flat.length().mul(d2.sqrt()).max(1e-9))
+   const slim=smoothstep(.06,.2,edge).oneMinus().mul(smoothstep(256,784,d2).oneMinus())
+   opacity.mulAssign(smoothstep(.16,2.56,d2).mul(slim.oneMinus()))
+  })
+  return opacity
  })()
  const colour=({colour,at,normal})=>{
   if(!leaves)return moss({colour,at,normal},tint)
