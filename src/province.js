@@ -416,7 +416,7 @@ export async function province(renderer,chart,g,api){
    camera.rotation.x+=.21*Math.sin(Math.PI*2*t)-.21*Math.sin(Math.PI*t)
    camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
   }
-  if(q.row)g.skiffs.pose(camera,q)
+  if(q.row)g.skiffs.pose(camera,q,dt)
   g.footsteps?.ease(camera)
   // A hand on each stile: the weight goes from one side to the other.
   if(q.rung){const s=Math.sin(q.y*5.2);camera.rotation.z+=.016*s;camera.position.y+=.02*Math.abs(s)}

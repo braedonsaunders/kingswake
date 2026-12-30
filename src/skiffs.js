@@ -11,15 +11,15 @@ import {pad,cap} from './pad.js'
 const {sin,cos,abs,min,max,exp,hypot,atan2,PI,sign}=Math
 const far=420,wrap=a=>atan2(sin(a),cos(a)),up=new T.Vector3(0,1,0)
 export function makeSkiffs(scene,chart,g,{wave,send}){
- const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),none=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3(),collar=new T.Vector3(),lean=.15
+ const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),level=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3(),collar=new T.Vector3(),lean=.15
  let boat=null,asked=0,told=-1,sent='',swell=0,shy=0
  const all=()=>land().skiffs||{},rowing=()=>g.walker?.row?g.walker:null
  const crewOf=id=>(g.players||[]).filter(p=>p.id!==g.p.id&&p.travel?.row===id)
  // --- Afloat ------------------------------------------------------------------
  function settle(m,at,dt){
   // Four points of the swell give her trim. She is light, and lies to all of it.
-  const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>at.cave?.012*sin((at.x+s*u)*.8+(at.z-c*u)*.7+(g.clock||0)*1.3):wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*7)
-  const lift=(bow+aft+r+l)/4,load=m.load||0
+  const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>at.cave?.012*sin((at.x+s*u)*.8+(at.z-c*u)*.7+(g.clock||0)*1.3):wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*(10-(m.load||0)*.84))
+  const lift=(bow+aft+r+l+2*h(0,0))/6,load=m.load||0
   m.lift=m.lift===undefined?lift:m.lift+(lift-m.lift)*k
   m.pitch+=(atan2(bow-aft,3)*.8+(at.surge||0)*.011-m.pitch)*k
   m.roll+=(atan2(r-l,1.4)*.6+(at.lean||0)-m.roll)*k
@@ -59,7 +59,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
  }
  function update(dt,camera){
   const eye=camera.position,live=new Set(),book=all(),want=(id,s)=>{if(s&&!live.has(id)&&hypot(s.x-eye.x,s.z-eye.z)<far){live.add(id);show(id,s,dt)}}
-  if(!rowing())boat=null
+  if(!rowing()){boat=null;tilt.identity()}
   for(const id in book)want(id,book[id])
   for(const o of chart.ports)if(!live.has(o.id)&&!book[o.id]&&hypot(o.x-eye.x,o.z-eye.z)<far+260)want(o.id,slipOf(chart,o.id))
   const cc=caveNear(eye.x,eye.z);if(cc)for(const b of cc.boats||[]){const cid='cave:'+cc.id+':'+b.id;if(!live.has(cid)&&!book[cid])want(cid,slipOf(chart,cid))}
@@ -96,7 +96,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
  }
  const place=(q,b,seat)=>{const {u}=seats[seat];q.x=b.x+sin(b.yaw)*u;q.z=b.z-cos(b.yaw)*u;q.y=(b.y||0)-.5}
  // The eye goes with the boat, and takes a little less of her roll than she does.
- function pose(camera,q){
+ function pose(camera,q,dt){
   const m=drawn.get(q.row);if(!m)return false
   const s=seats[q.seat||0];spot.set(0,1.18+(g.scope?.k?.04:0),-s.u);m.root.localToWorld(spot)
   // Backs swing with the stroke.
@@ -106,7 +106,10 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   collar.set(spot.x-sin(m.at.yaw)*lean,spot.y-.19,spot.z+cos(m.at.yaw)*lean)
   const look=q.yaw;spot.x=collar.x+sin(look)*lean;spot.z=collar.z-cos(look)*lean
   camera.position.copy(spot)
-  turn.setFromAxisAngle(up,m.at.yaw);tilt.copy(m.root.quaternion).multiply(turn);tilt.slerp(none.identity(),.45)
+  turn.setFromAxisAngle(up,m.at.yaw)
+  level.copy(m.root.quaternion).multiply(turn)
+  turn.identity().slerp(level,g.options?.steadyDeck?.04:.38)
+  tilt.slerp(turn,1-exp(-dt*5.4))
   camera.quaternion.premultiply(tilt);return true
  }
  // --- What E means ---------------------------------------------------------------

@@ -123,12 +123,20 @@ export async function crossing(g,view,api){
   if(g.p.ship.active)return api.board()
   if(g.canBoard())transfer('board')
  }
+ // Put the last stroke on the wire before asking to climb. Once
+ // aboard, a late swimming packet can pull us back over the side.
+ function takeHold(go){
+  if(boarding>g.clock)return
+  if(g.walker?.swim)pose()
+  boarding=g.clock+3
+  go()
+ }
  // A clan friend's ship lying near enough to get aboard.
  function friendShip(q){
   for(const o of g.players||[]){
    if(!friendly(o,g.p))continue
    const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
-   return {text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go(){if(boarding>g.clock)return;boarding=g.clock+3;send('mate',{op:'aboard',id:o.id})}}
+   return {text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
   }
   return null
  }
@@ -291,7 +299,7 @@ export async function crossing(g,view,api){
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   const bag=lootOffer(g,chart,q);if(bag)return bag
   if(q.deck)return g.steam.offer(q)
-  if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>send('cabin',{op:'climb'})}
+  if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
    const pos=shipLocal(p.ship,q),cabin=pos&&cabinOffer(g,{...pos,pitch:q.pitch,posture:q.posture});if(cabin)return cabin
@@ -448,7 +456,8 @@ export async function crossing(g,view,api){
     }
    }
   }
-  const skiff=g.skiffs.entry(q);if(skiff)add(dry?1.6:3.2,dry?skiff:null,skiff)
+  const skiff=g.skiffs.entry(q)
+  if(skiff)add(dry?1.6:3.2,dry?skiff:null,q.swim?{...skiff,go:()=>takeHold(skiff.go)}:skiff)
   if(danger||!dry)return best
   const board=g.steamers?.times.near(q)
   if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})
