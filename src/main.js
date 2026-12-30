@@ -70,7 +70,8 @@ import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {frameMeter} from './performance.js'
-import {graphics,suits} from './gpu.js'
+import {graphics} from './gpu.js'
+import {preferences} from './preferences.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
@@ -123,7 +124,7 @@ const write=(id,html)=>{if(pad.on)html=id==='prompt'||id==='swimkeys'?prompted(h
 const show=(id,v)=>$(id).hidden=!v
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const earlyFront=globalThis.__kwFront||null
-const settings=earlyFront?.settings||{controlHints:'brief',quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
+const settings=earlyFront?.settings||preferences(localStorage.kwOptions)
 const sound=new Sound(settings)
 const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()

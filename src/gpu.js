@@ -4,11 +4,11 @@
 const weak=/swiftshader|basic render|llvmpipe|\b(u?hd|iris)\b.*graphics|intel(\(r\))? graphics|radeon(\(tm\)|™)?( vega \d+| r\d)? (mobile )?graphics|radeon (6[168]0|7[468]0|8[468]0)m|vega (3|6|7|8|10|11)\b|mali|adreno|powervr/i
 const middling=/(gtx|mx) ?\d+|rtx (2050|3050|4050)|radeon.*(rx )?(5[3-6]00|6[345]00)|\barc\b/i
 export function rank(name=''){return weak.test(name)&&!/\barc\b|rtx|gtx/i.test(name)?0:middling.test(name)?1:2}
-// "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 …)" to "GeForce RTX 3060 Laptop GPU"
-export const plain=(name='')=>name.replace(/^ANGLE \([^,]*, */,'').replace(/ \(0x[\s\S]*$| Direct3D[\s\S]*$|, (Unspecified|Version|OpenGL|D3D)[\s\S]*$/,'').replace(/^ANGLE Metal Renderer: |\((R|TM)\)|NVIDIA (?=GeForce)/gi,'').replace(/\s+/g,' ').trim()
+export const plain=(name='')=>name.replace(/\((R|TM)\)|NVIDIA (?=GeForce)/gi,'').replace(/\s+/g,' ').trim()
 let known
 export function graphics(name=''){
  if(known&&!name)return known
+ name||=globalThis.kwChipName||''
  return known={name:plain(name),rank:rank(name),software:/swiftshader|basic render|llvmpipe/i.test(name),windows:/Win/.test(navigator.userAgentData?.platform||navigator.platform||'')}
 }
 export const suits=({rank})=>rank?'balanced':'low'
