@@ -35,7 +35,7 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(const f of [-1,1])for(const k of [-1,1])a.box('oak',oak,f*w*.48,-.28,k*d*.48,.125,2.17,.125)
    a.box('oak',oak,0,2.28,0,w,.16,.17)
    for(const f of [-1,1]){
-    a.beam('canvas',0x99432e,[0,2.5,0],[0,1.86,f*(d*.5+.22)],w+.28,.05)
+    a.beam('canvas',c.faction?cloth:0x99432e,[0,2.5,0],[0,1.86,f*(d*.5+.22)],w+.28,.05)
     a.box('oak',oak,0,1.79,f*d*.48,w+.12,.14,.12)
    }
    a.put('barrel',-w*.31,0,0,0,1.27)

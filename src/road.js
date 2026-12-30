@@ -1,3 +1,5 @@
+import {fighters} from '../shared/combat.js'
+import {livery,kit} from './bandColours.js'
 import {blaze,burning} from './flames.js'
 import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
@@ -133,13 +135,15 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger||e.leader?signature(e.kind,e.danger):undefined),e.id,colours[e.command]||e.boss&&looksLike)
+    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger||e.leader?signature(e.kind,e.danger):undefined),e.id,livery(e,heavy[e.danger]?.as||fighters[e.kind]?.dress||'raider')||colours[e.command]||e.boss&&looksLike)
     if(e.danger)outfitCaptain(a,e)
+    if(e.special)kit(a,e)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
    }
    a.armour?.(e,g.clock)
+   a.signal?.(e)
    if(e.deck){
     a.group.rotation.y=e.angle
     // On a floor that moves, it is the place on the floor that is made smooth.

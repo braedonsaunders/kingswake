@@ -1,3 +1,5 @@
+import {stencil,hex} from './bandColours.js'
+import {factions} from '../shared/factions.js'
 import {furnish} from './outlawCamp.js'
 import * as T from 'three'
 import {Mason,sides,gilt,oak,tau} from './portsMason.js'
@@ -37,9 +39,9 @@ function windcloth(map){
  }
  return {material:cloth,clock}
 }
-function device(kind){
+function device(kind,f){
  const c=document.createElement('canvas');c.width=384;c.height=640
- const g=c.getContext('2d'),[dark,light]=colours[kind],field=g.createLinearGradient(0,0,384,0)
+ const g=c.getContext('2d'),[dark,light]=f?['#'+new T.Color(f.colour).multiplyScalar(.46).getHexString(),hex(f.colour)]:colours[kind],field=g.createLinearGradient(0,0,384,0)
  for(const [t,v]of[[0,dark],[.3,light],[.62,dark],[.82,light],[1,dark]])field.addColorStop(t,v)
  g.fillStyle=field;g.fillRect(0,0,384,640)
  // Homespun: slubs, weather stains, and a hem roughly whipped in cord.
@@ -51,7 +53,8 @@ function device(kind){
  g.globalAlpha=.93;g.strokeStyle=g.fillStyle='#e9d9b4';g.lineCap=g.lineJoin='round'
  g.translate(192,270)
  const line=(w,...p)=>{g.lineWidth=w;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
- if(kind===0||kind===4){// a flame, or the rook
+ if(f)stencil(g,f)
+ else if(kind===0||kind===4){// a flame, or the rook
   if(kind===0){g.beginPath();g.moveTo(0,-140);g.bezierCurveTo(30,-70,96,-40,78,40);g.bezierCurveTo(66,96,-66,96,-78,36);g.bezierCurveTo(-90,-10,-46,-28,-44,-74);g.bezierCurveTo(-18,-52,-8,-92,0,-140);g.fill();g.fillStyle=light;g.beginPath();g.moveTo(4,-26);g.bezierCurveTo(16,6,44,16,34,48);g.bezierCurveTo(22,74,-28,72,-34,44);g.bezierCurveTo(-36,20,-4,12,4,-26);g.fill()}
   else{g.beginPath();g.moveTo(-124,-22);g.quadraticCurveTo(-86,-62,-54,-58);g.quadraticCurveTo(20,-60,54,-8);g.lineTo(140,54);g.lineTo(84,48);g.lineTo(112,86);g.lineTo(50,60);g.quadraticCurveTo(-26,72,-56,14);g.quadraticCurveTo(-64,-14,-84,-20);g.closePath();g.fill();line(9,[-8,58],[-14,106],[-40,112]);line(9,[18,58],[20,106],[-4,114]);g.fillStyle=dark;g.beginPath();g.arc(-68,-34,6,0,7);g.fill()}
  }else if(kind===1){// crossed axes
@@ -161,7 +164,7 @@ function* pitch(scene,game,c){
  root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
  const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
  const b=new Mason(),kind=c.seed!=null?c.seed%6:c.rank%6
- const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
+ const f=factions[c.faction],cloth=f?.colour||[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
  const line=c.bell&&new Mason()
  if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent)
  if(!c.open&&!c.fort)yield* ridgeTent(b,ground,cloth,0,0,0)
@@ -216,7 +219,7 @@ function* pitch(scene,game,c){
  for(const [k,a]of[[0,.4],[1,2.5],[2,4.4]]){const x=px+.26*cos(a),z=pz+.26*sin(a);b.put('boulder'+(1+k),x,ground(x,z)-.05,z,a,.13,0x8d8379)}
  if(has('horns'))b.put('horns',px,py+4.45,pz,0,1)
  else for(const f of sides)b.tube('lime',0xe8dcc0,[[px,py+4.44,pz],[px+f*.12,py+4.5,pz],[px+f*.2,py+4.62,pz],[px+f*.19,py+4.76,pz]],w=>.026*(1-w)+.003,8)
- const bannerTex=device(kind),wind=windcloth(bannerTex),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
+ const bannerTex=device(kind,f),wind=windcloth(bannerTex),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
  // The foot is torn to ribbons.
  for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
  const banner=new T.Mesh(geo,wind.material);banner.position.set(px,py+3.13,pz+.09);banner.castShadow=banner.receiveShadow=true;root.add(banner)

@@ -1,3 +1,4 @@
+import {bargain} from './factions.js'
 import {beside} from './together.js'
 import {castOff as fishingCast,duration as tripTime} from '../shared/fishingTrip.js'
 import {enlist,fireBattery} from './shoreGun.js'
@@ -864,6 +865,7 @@ export function holdAction(world,p,a){
  }
  if(a.op==='tag')return tagAction(world,p,a,c)
  if(a.op==='shoo')return shoo(world,p,c,!!a.hit)
+ if(a.op==='company')return bargain(world,p,c,a)
  if(a.op==='raid')return raidAction(world,p,c,a)
  if(lifeAction(world,p,a,c)){sendFolk(world,c);return}
  if(!q)return

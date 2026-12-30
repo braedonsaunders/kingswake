@@ -1,3 +1,4 @@
+import {factions} from '../shared/factions.js'
 // Grubb & Company, as they look from the shore: who is coming and how far off
 // they are, what he says when he is spoken to, and what is hung up afterwards.
 import {whereIs} from '../shared/holds.js'
@@ -68,6 +69,12 @@ export function makeRaids(g){
  // ---- What is said about it --------------------------------------------------
  const word=(t,o)=>t.replace(/\{(\w)\}/g,(m,k)=>o[k]??''),upper=t=>t[0].toUpperCase()+t.slice(1)
  function event(m){
+  if(m.ev==='fallen'){
+   const f=factions[m.faction]
+   g.sound?.play('bell-alarm',.8)
+   g.places.say(f.name+' have fallen',f.leader+' has lost the last flag. Their roads are open for good.',{kind:'Day '+m.day+' on the lake',big:true,time:12,now:true,note:'Taken by '+(g.w.roll?.[m.by]||'a traveller')})
+   return
+  }
   const h=holds().find(h=>h.id===m.id),q=me();if(!h||!q)return
   if(m.ev==='said'||m.ev==='counted'){const u=at()||odds?.u||{h,c:call(h),e:bossOf(call(h)||{})};odds={...m,k:m.k};if(u.c)talk(u,m.ev==='said'?'said':'counted');return}
   const d=hypot(h.x-q.x,h.z-q.z);if(d>earshotOf)return

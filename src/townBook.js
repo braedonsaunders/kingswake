@@ -1,3 +1,6 @@
+import {allegiance,companies,factions,might,disposition,terms} from '../shared/factions.js'
+import {camps,byRoad} from '../shared/marches.js'
+import {crest} from './bandColours.js'
 // The pages of the town book: what is wanted, who lives here and why they feel
 // the way they do, who does what, what is in store, and everything that has
 // happened since the first fire.
@@ -128,13 +131,40 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   return days.size?`<div class="hb-tale">${[...days].reverse().map(([n,l])=>`<section><h3>Day ${n}</h3>${l.reverse().map(([,text,k])=>`<p class="k-${k}">${safe(text)}</p>`).join('')}</section>`).join('')}</div>`:'<p>Nothing has been written down yet.</p>'
  }
 
- const pages={town,folk,work,stores,routes:trade.routes,market:trade.market,tale}
- const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
+ // A pin for each camp still standing. Put the ones the player has not yet
+ // broken first, so a new watch is never mistaken for a new objective.
+ function companyPage(h,d){
+  const {w,p}=g,key=allegiance(w,p),all=w.factions
+  if(!all)return ''
+  const entries=companies.map(f=>{
+   const s=all[f.id],r=s.ties[key]||{},rival=factions[f.rival]
+   const list=camps.filter(c=>c.faction===f.id),state=c=>w.province.encounters[c.id]||{}
+   const left=list.filter(c=>!state(c).broken&&!state(c).retired)
+   const button=(op,label,off=false)=>b_('company/'+f.id+'/'+op,label,'chip',off?'disabled':'')
+   const head=crest(f)+' '+f.name
+   if(s.gone)return `<section><h3>${head}</h3><p>Day ${s.fell} · ${safe(w.roll?.[s.by]||'A traveller')} took the last flag. The roads are quiet.</p></section>`
+   const cooldown=ceil(((r.next||0)-w.time)/5)*5
+   return `<section><h3>${head} · ${disposition(r)} ${r.mood||0}</h3>
+    <p>${f.leader} · ${s.beaten?'Defeated':f.temper} · Fears ${f.fear}<br>“${f.quip}”</p>
+    <p>${s.held} camps held · ${s.men} hands · ${s.stores} stores · Strength ${might(s)}<br>${f.tactic} ${r.ally?'Your clan can pass freely.':r.truce>w.time?'A day’s truce.':r.grudge?'Scouts saw them gathering for revenge.':''}</p>
+    ${cooldown>0?`<p class="hb-note">Messenger back in ${cooldown} s</p>`:`<div class="hb-chips">
+    ${button('trade','Sell '+cost({[f.want]:terms.trade})+' for '+cost({gold:6}),h.stock[f.want]<terms.trade)}
+    ${r.ally?'':button('bribe','Buy a day '+cost({gold:terms.bribe}),h.stock.gold<terms.bribe)+button('ally','Ally at +'+terms.pact,!(r.mood>=terms.pact))}
+    ${all[f.rival].gone?'':button('tip','Send against '+rival.name,s.men<5||s.stores<4)}</div>`}
+    <p class="hb-note">Mark a camp · ${left.length} left to break</p>
+    <div class="hb-chips">${left.map(c=>b_('camp/'+c.id,(c.id===f.seat?'★ ':'')+c.name,'chip')).join('')}</div></section>`
+  })
+  return `<p>Break each camp once, including the leader’s ★. Taking the headquarters stops rebuilding. Attacking an ally breaks your pact.</p><div class="hb-two">${entries.join('')}</div>`
+ }
+ const pages={companies:companyPage,town,folk,work,stores,routes:trade.routes,market:trade.market,tale}
+ const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],['companies','Factions'],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
  // Everything a button can ask for. True when the page should be drawn again.
  function click(k,h,d){
   const [op,a,b]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})
   if(op!=='down'&&op!=='yes')sure=''
   const traded=trade.click(k,h);if(traded!==undefined)return traded
+  if(op==='company'){say('company',{company:a,say:b});return false}
+  if(op==='camp'){const c=byRoad.get(a);if(c){g.lakePin={name:c.name,x:c.x,z:c.z};return 'leave'}}
   if(op==='go-goal'){const act=goalActions.get(+a);if(act)g.goChecklist?.(act);return false}
   if(op==='go-site'){const act=siteActions.get(+a);if(act)g.goChecklist?.(act);return false}
   if(op==='open'){open=open===+a?0:+a;return true}

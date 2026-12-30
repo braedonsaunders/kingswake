@@ -1,3 +1,4 @@
+import {livery} from './bandColours.js'
 import * as T from 'three'
 import {dressed,dyed} from './figures.js'
 import {heavy} from '../shared/heavy.js'
@@ -25,7 +26,7 @@ function fix(bone,shape,cloth){
 }
 export function outfitCaptain(a,e){
  const {as,scale,width}=heavy[e.danger],group=a.group,body=group.children[0]
- const [top,bottom,second,name]=dress[e.danger],look={top,bottom,second,style:e.danger==='marksman'?1:0,hair:0x39281e,skin:2}
+ const [top,bottom,second,name]=dress[e.danger],look={top,bottom,second,style:e.danger==='marksman'?1:0,hair:0x39281e,skin:2,...livery(e,as)}
  const helmet=e.helm,hat=dressed(group,as,{...look,hat:{name,lean:0}})
  group.scale.set(scale*width,scale,scale*Math.sqrt(width))
  const trunk=group.getObjectByName('chest'),plate=fix(trunk,cuirass,iron)

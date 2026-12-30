@@ -1,3 +1,4 @@
+import {initFactions,muster,factionEvent} from './factions.js'
 import {caveById,caveMouthSpot} from '../shared/caves/index.js'
 import {leaveLoot,tickLoot} from './loot.js'
 import {tickField} from './field.js'
@@ -61,6 +62,11 @@ export function initMarches(world){
   },
   strike(e,q,n){
    if(e.contact||e.hp<=0||e.yield)return
+   if(e.working){delete e.working;e.spent=true}
+   if(e.faction&&!q.ally&&q.id&&!e.provoked){
+    e.provoked=true
+    if(world.factionStanding(q,e.faction).ally)factionEvent(world,q,e.faction,'strike')
+   }
    e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)
    // Some of them know when they have had enough.
    if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}
@@ -73,6 +79,7 @@ export function initMarches(world){
   // One thing to be told, for everybody who was there.
   spoils(c,who,haul){
    const p=world.active.get(who.id),marks=haul?.marks??6+c.rank*3,goods=haul?.goods||c.reward
+   if(c.faction)factionEvent(world,p,c.faction,'payroll')
    reward(world,p,{...goods,gold:(goods.gold||0)+marks})
    if(haul?.weapon){
     const k=haul.weapon,grade=Math.max(2,+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,100):null
@@ -94,6 +101,7 @@ export function initMarches(world){
  }
  initHunt(area)
  initCombat(area)
+ initFactions(world)
  initJustice(world)
 }
 // The ferryman takes whoever fell back to the nearest safe pier.
@@ -178,6 +186,7 @@ function neighbourhood(builds){
  return (x,z)=>cells.get(Math.floor(x/128)*1024+Math.floor(z/128))||empty
 }
 export function tickMarches(world){
+ muster(world)
  tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){

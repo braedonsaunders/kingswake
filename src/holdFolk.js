@@ -1,3 +1,5 @@
+import {companies} from '../shared/factions.js'
+import {stencil,hex} from './bandColours.js'
 import {makeSkiff} from './boats.js'
 import {frozenFields} from '../shared/season.js'
 import {iceState} from '../shared/ice.js'
@@ -121,7 +123,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   const o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.userData.own=true});root.add(o);root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  function sign(l,h,d){
-  const loon=d.gifts?.includes('loon'),key=h.name+h.grade+(h.paint||'')+loon+(d.flags||0);if(l.signKey===key)return
+  const fallen=companies.filter(f=>g.w.factions?.[f.id]?.gone)
+  const loon=d.gifts?.includes('loon'),key=h.name+h.grade+(h.paint||'')+loon+(d.flags||0)+'/'+fallen.length;if(l.signKey===key)return
   l.signKey=key;clear(l.sign);const root=l.sign=new T.Group()
   // On the side the boats come from.
   if(!l.look){let best=null;for(let r=4;r<90&&!best;r+=2)for(let i=0;i<24;i++){const a=i*PI/12;if(chart.height(h.x+r*sin(a),h.z+r*cos(a))<-.35){best=a;break}}l.look=best??0}
@@ -132,6 +135,19 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   m.beam('oak',0x6f5a45,[-1.18,1.92,0],[1.18,1.92,0],.09,.1)
   for(const f of [-1,1])m.cord([[f*.62,1.9,.0],[f*.62,1.72,.0]],.012)
   if(d.flags)trophies(m,d.flags,1.72,-.25,chart.height(x+1.72*c-.25*s,z-1.72*s-.25*c)-y)
+  if(fallen.length){
+   const cloth=document.createElement('canvas');cloth.width=340*fallen.length;cloth.height=400
+   const ctx=cloth.getContext('2d')
+   for(const f of fallen){
+    ctx.fillStyle=hex(f.colour);ctx.fillRect(0,0,340,400)
+    ctx.save();ctx.translate(170,200);stencil(ctx,f);ctx.restore();ctx.translate(340,0)
+   }
+   const tex=new T.CanvasTexture(cloth);tex.colorSpace=T.SRGBColorSpace
+   const mat=new T.MeshStandardMaterial({map:tex,side:T.DoubleSide})
+   const flags=new T.Mesh(new T.PlaneGeometry(.306*fallen.length,.36),mat)
+   flags.position.set(0,1,0);flags.userData.own=true;flags.userData.mat={dispose(){mat.dispose();tex.dispose()}}
+   root.add(flags)
+  }
   const frame=m.finish(holdPalette());frame.traverse(o=>{if(o.isMesh)o.userData.own=true});root.add(frame)
   const map=board(h.name,grades[h.grade].name,h.paint),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
   plank.position.y=1.45;plank.castShadow=plank.receiveShadow=true;plank.userData.own=true;plank.userData.mat={dispose(){map.dispose();face.dispose();edge.dispose()}};root.add(plank);l.board={x,y,z,a}

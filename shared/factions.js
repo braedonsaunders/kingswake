@@ -21,3 +21,11 @@ export function factionAt(x,z){
  }
  return id
 }
+
+export const allegiance=(w,p)=>{
+ const clan=w.clans?.find(c=>c.with.includes(p.id))
+ return clan?'c'+clan.id:'p'+p.id
+}
+export const might=s=>s.gone?0:Math.round(s.men+s.stores/3+s.held*3)
+export const disposition=r=>r?.ally?'Allies':r?.mood<=-40?'At war':r?.mood<0?'Hostile':r?.mood>=25?'Friendly':'Wary'
+export const terms={trade:8,bribe:20,pact:25}
