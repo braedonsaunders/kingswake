@@ -9,6 +9,7 @@ export function wakeMaterial(){
  m.uniforms={frame,grain}
  const a=attribute('track','vec4'),b=attribute('b','vec4'),c=attribute('c','vec4')
  const k=varying(vec4(a.zw,b.xy)),q=varying(vec4(b.zw,c.xy)),w=varying(c.z),slam=varying(c.w),at=varying(a.xy)
+ const halfWidth=varying(attribute('halfWidth','float'))
  const window=frame.element(instanceIndex),uv=a.xy.sub(window.xy).mul(window.z)
  const row=varying(uv.y),texel=varying(window.w)
  m.vertexNode=vec4(uv.x.mul(2),uv.y.negate().add(.5).sub(instanceIndex.toFloat()),0,1)
@@ -31,7 +32,8 @@ export function wakeMaterial(){
   const end=sub(1,smoothstep(.5,1,age.div(life))).toVar(),reach=L.mul(4.5).add(10).toVar()
   // Her own shape, bow to stern.
   const ship=smoothstep(4.55,9,L).toVar(),along=d.div(L).toVar()
-  const side=hb.mul(select(d.lessThan(L),pow(smoothstep(-.04,.52,d.div(L)),.7).mul(sub(1,mul(.26,smoothstep(.62,1,d.div(L))))),.74)).toVar()
+  const fallback=hb.mul(pow(smoothstep(-.04,.52,along),.7).mul(sub(1,mul(.26,smoothstep(.62,1,along)))))
+  const side=select(halfWidth.greaterThan(0),halfWidth,fallback).toVar()
   // The two arms open at the angle all wakes do, whatever makes them.
   const open=side.mul(.92).add(mul(.354,max(0,d.sub(mul(.06,L))))).toVar(),wave=clamp(mul(.427,v).mul(v),.45,26).toVar(),thick=add(.16,mul(.067,wave)).add(mul(.038,open)).toVar()
   const eddy=noise(at.add(grain).mul(.22)).sub(.5).toVar()
@@ -45,15 +47,20 @@ export function wakeMaterial(){
   // What she stirs up lies in patches, and stays where it was stirred.
   const p=at.add(grain).toVar()
   const lump=noise(p.mul(.55)).mul(.55).add(noise(p.mul(1.7).add(3.1)).mul(.45)).toVar(),fine=noise(p.mul(4.3)).toVar()
-  const foamy=smoothstep(.1,.38,drive).toVar(),since=age
+  // Wavelength still follows speed. A broad bow can push a breaking
+  // shoulder of water even at a small fraction of hull speed.
+  const broad=smoothstep(3,4.7,hb).mul(smoothstep(.6,5.2,v)).toVar()
+  const push=max(drive,broad.mul(min(v,13).mul(.029).add(.36))).toVar()
+  const foamy=smoothstep(.1,ship.mul(.21).add(.38),push).toVar(),since=age
   // Foam behind the transom rolls into eddies and wears out in
   // about two hull lengths. The diverging waves carry on past it.
-  const wide=hb.mul(.56).add(sqrt(since).mul(.34)).toVar()
-  const cross=abs(k.x.add(eddy.mul(wide,.81))).div(wide).toVar()
-  const churn=smoothstep(.87,1.05,along).mul(smoothstep(1.1,3,along).oneMinus(),ship,
-   smoothstep(.26,1.25,cross).oneMinus(),lump.pow2().mul(1.56).add(fine.mul(.38),.09))
-  const fore=smoothstep(.01,.1,along).mul(smoothstep(.17,.45,along).oneMinus())
-  const bow=bell(x.sub(side).sub(.18).div(hb.mul(.17).add(.32))).mul(fore,drive.mul(1.7).add(slam.mul(1.35)),ship)
+  const wide=max(hb.mul(broad.mul(.21).add(.69)),side).add(sqrt(since).mul(.44)).toVar()
+  const cross=abs(k.x.add(eddy.mul(wide,.56))).div(wide).toVar()
+  const churn=smoothstep(.85,1.03,along).mul(smoothstep(1.1,3,along).oneMinus(),ship,
+   smoothstep(.37,1.3,cross).oneMinus(),lump.pow2().mul(1.58).add(fine.mul(.39),.12))
+  const fore=smoothstep(0,.065,along).mul(smoothstep(.19,.48,along).oneMinus())
+  const lip=side.add(.12,hb.mul(push,.19),eddy.mul(.45))
+  const bow=bell(x.sub(lip).div(hb.mul(.15).add(.31))).mul(fore,push.mul(1.51).add(slam.mul(1.35)),ship,lump.mul(1.24).add(.41))
   const V=bell(off.mul(1.35)).mul(fade,foamy,lump.mul(.6).add(.37),ship.mul(.85).add(.15)).toVar()
   h.addAssign(bow.mul(.27).add(V.mul(.17)))
   const curl=arm.mul(fore,ship,fine,lump)
@@ -63,8 +70,10 @@ export function wakeMaterial(){
    smoothstep(.84,ship.mul(-1.35).add(2.4),along).oneMinus(),fine.mul(.7).add(.33))
   const froth=foamy.mul(churn.add(curl)).add(bow,skirt.mul(foamy.mul(.45).add(ship.mul(.14)))).toVar()
   If(wheels.greaterThan(.5),()=>{
-   const after=max(0,d.sub(L.mul(.5))).toVar(),t=after.div(v).toVar(),road=bell(x.sub(hb.mul(.86)).sub(mul(.12,t)).div(add(1,mul(.16,t)))).mul(smoothstep(0,3,after)).toVar()
-   froth.addAssign(drive.mul(2.2,road).mul(exp(t.negate().div(10))).mul(add(.12,mul(1.5,lump).mul(lump)).add(mul(.5,fine).mul(lump))))
+   const after=max(0,d.sub(L.mul(.5))).toVar(),t=after.div(v).toVar()
+   const track=hb.mul(select(halfWidth.greaterThan(0),1.19,.86)).add(t.mul(.12),eddy.mul(.88))
+   const road=bell(x.sub(track).div(add(1,mul(.22,t)))).mul(smoothstep(0,3,after)).toVar()
+   froth.addAssign(drive.mul(1.65,road).mul(exp(t.negate().div(6))).mul(add(.1,mul(1.5,lump).mul(lump)).add(mul(.5,fine).mul(lump))))
    h.addAssign(mul(.09,drive).mul(road).mul(sin(after.mul(1.35))).mul(exp(t.negate().div(5))).mul(seen))
   })
   // Two waves that meet do not make a wall.
