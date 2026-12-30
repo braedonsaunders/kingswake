@@ -154,26 +154,26 @@ function ledgeGeometry(variant){
   }
  }
  const seam=breaks[variant]
- const section=[[-1,heelDepth,.64],[-.99,.38,.52],[-.71,-.28,.62],[-.37,-.72,.69],[-.21,-.88,.86],[.38,-1,.97],[.61,-.81,1.03],[.74,-.27,1.04],[1,.84,1.04],[.44,heelDepth,.88]]
+ const section=[[-1,heelDepth,.64],[-.97,.6,.54],[-.51,.12,.58],[-.22,-.28,.49],[-.13,-.86,.69],[.46,-.76,.91],[.61,-.53,.98],[.86,.05,1],[1,1.29,.94],[.44,heelDepth,.88]]
  for(const side of [-1,1]){
   let last
   const from=side<0?-1:seam,to=side<0?seam:1
   for(const t of [0,.13,.39,.76,1]){
    const edge=t===0||t===1,split=side<0?t===1:t===0
-   const x=from+(to-from)*t,warp=sin(variant*2+x*6)*.11
+   const x=from+(to-from)*t,warp=sin(variant*2+x*6)*.046
    // One end dives back into the rock, the other shears off. Offset
    // the broken halves in depth so a joint only opens at the lip.
-   const taper=variant===0?x:variant===1?-x:abs(x)*1.35-.28
+   const taper=variant===0?x:variant===1?-x:x*.53-.16
    const row=section.map(([y,z,c],k)=>{
     const nick=sin(9*k+variant*4+side)*.04
     const cut=split?.061*y+side*(.012+.01*y):0
     // Return both outer ends into the wall. Leave only the middle
     // of a projecting layer exposed to the sky on its underside.
-    const turn=max(0,abs(x)-.61)*3.9
+    const turn=max(0,abs(x)-.78)*4.5
     const chip=sin(17*x+variant*4+side)*.12
-    const front=z+max(0,taper)*.85+turn+(split?.18:0)+warp+nick+chip*max(0,1-abs(y))
-    const depth=side===1&&variant!==1?.82:1
-    return [x+cut+y*.024,y*(.84-.28*max(taper,0))+warp+nick,z===heelDepth?z:max(-1,front*depth),c*(split?.68:1)]
+    const front=z+max(0,taper)*.56+turn+(split?.22:0)+warp+nick+chip*max(0,1-abs(y))
+    const inset=side===(variant===1?-1:1)?.33:0
+    return [x+cut+y*.024,y*.91+warp+nick,z===heelDepth?z:max(-1,front+inset),c*(split?.68:1)]
    })
    for(let k=0;k<row.length;k++){
     const j=(k+1)%row.length

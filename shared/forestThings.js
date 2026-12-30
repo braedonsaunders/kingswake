@@ -1,4 +1,4 @@
-import {narrows,rockPlanes} from './rockPlanes.js'
+import {narrows,rockPlanes,toJoint} from './rockPlanes.js'
 import {shoreKind} from './shore.js'
 import {reserved,seedAt,nearbyGrove} from './grove.js'
 import {standAt} from './forestStand.js'
@@ -34,24 +34,22 @@ export function talus(chart,ci,cj,q){
 }
 const [bed,...splits]=rockPlanes()
 export const breaks=[-.56,.42,.14],heelDepth=3.6
-function toJoint(p,x,y,z){
- const d=p.x*x+p.y*y+p.z*z+p.offset
- return Math.round(d/p.spacing)*p.spacing-d
-}
-// Choose the cut which brings the vertical crack nearest to either
-// cross-joint. The two halves of a bed weather back at different rates.
-function fracture(x,y,z,nx,nz,dip,sx){
- let gap=Infinity,variant=0
+// Slide the lip along the bed until the split in it meets an upright
+// joint in the cliff. Stop where there is no wall behind the lip.
+function fracture(x,y,z,nx,nz,dip,sx,shift,held){
+ let gap=sx*.48,cut=null
  for(const p of splits){
   const along=p.x*nz+p.y*dip-p.z*nx
   if(abs(along)<.25)continue
   const where=toJoint(p,x,y,z)/along
   for(let i=0;i<breaks.length;i++){
-   const d=abs(where-sx*breaks[i])
-   if(d<gap){gap=d;variant=i}
+   const centre=where-sx*breaks[i],d=abs(centre-shift)
+   if(d>=gap||!held(centre)||!held(centre-.8*sx)||!held(centre+.8*sx))continue
+   gap=d
+   cut={centre,variant:i}
   }
  }
- return variant
+ return cut
 }
 // A height map cannot fold back under a lip. Trace a section from the
 // water uphill and sink the back of each projecting layer into that same
@@ -102,10 +100,12 @@ function shelves(a,i,j,out){
   // Both halves must be keyed into the hill. At the crest a section
   // can be steep at the lip but fall away again immediately behind it.
   const held=u=>fits(u)&&rock(u,heelDepth*reach)>sy*.5+.45
-  if(!held(shift)||!held(shift-.8*sx)||!held(shift+.8*sx))continue
+  const cut=fracture(X,h,Z,nx,nz,dip,sx,shift,held)
+  if(!cut)continue
+  const {centre,variant}=cut
+  const x=X+nz*centre,y0=h+centre*dip,z=Z-nx*centre
+  if(y0-sy-abs(dip*sx)<3-1e-6||reserved(a,x,z,sx))continue
   last=h+sy*.84
-  const x=X+nz*shift,y0=h+shift*dip,z=Z-nx*shift
-  const variant=fracture(x-nx*reach,y0,z-nz*reach,nx,nz,dip,sx)
   out.push({x,y:y0,z,ang,sx,sy,sz:reach,dip,variant})
  }
 }
