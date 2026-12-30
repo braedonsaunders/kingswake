@@ -1,3 +1,4 @@
+import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
@@ -136,7 +137,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.hp<=0)return
   // Only a guard close enough to step between them can take a blow.
   // A bash, a counter or a shot from behind gets past the shield.
-  if(e.escort&&kind!=='counter'&&kind!=='riposte'&&kind!=='ram'&&kind!=='smash'){
+  if(e.escort&&!e.yield&&!e.leaving&&kind!=='counter'&&kind!=='riposte'&&kind!=='ram'&&kind!=='smash'){
     const guard=game.w.enemies.find(o=>o.id===e.escort)
     if(guard&&guard.hp>0&&!(guard.stun>game.w.time||guard.open>game.w.time)&&distance(e,guard)<2.6&&dot(guard,p,guard.angle)>0){
       guard.braced=game.w.time+.19
@@ -156,7 +157,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
    emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
    return
   }
-  if(e.danger){
+  if(e.danger&&!e.surrendered&&!e.yield&&!e.leaving&&!e.fled){
     const head=kind==='head'||gun&&(at.part?at.part==='head':at.y-e.y>1.5*e.size)
     if(kind!=='ram')n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
     if(!n){
@@ -193,7 +194,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     e.pushZ=at.fling?at.fling.z*force:(e.z-p.z)*force/d
   }
   game.strike(e,p,n)
-  if(e.danger&&!e.lastStand&&e.hp>0&&e.hp<=e.full/3){
+  if(e.danger&&!e.surrendered&&!e.yield&&!e.leaving&&!e.fled&&!e.lastStand&&e.hp>0&&e.hp<=e.full/3){
     e.lastStand=true;e.next=time+.65;e.follow=0
     let help=false
     for(const o of game.w.enemies)if(o.group===e.group&&o!==e&&o.hp>0&&!o.fled){
@@ -299,7 +300,7 @@ function strike(game,cut){
       impact(game,e,p,damage,'smash',at,.84)
       continue
     }
-    const blocked=e.guard&&dot(e,p,e.angle)>.03&&!counter
+    const blocked=e.guard&&!e.yield&&!e.surrendered&&!e.fled&&!e.leaving&&dot(e,p,e.angle)>.03&&!counter
     if(blocked&&(weapon==='boardingaxe'||weapon==='maul')){
       stun(e,w.time,weapon==='maul'?1.5:1.04)
       e.open=e.stun
@@ -445,6 +446,7 @@ export function combatAction(game,p,a){
 // A body is a vertical cylinder swept against a segment each server tick.
 // Test nearest contact first, even if multiple targets line up in one tick.
 function intercept(a,b,target){
+  if(target.swim&&target.bank)return cylinder(a,b,target,.41,.5,.08,1.06,target.angle)
   if(target.danger)return cylinder(a,b,target,.385*target.size*(target.width||1),.385*target.size*Math.sqrt(target.width||1),.08,1.9*target.size,0)
   if(!target.beast)return cylinder(a,b,target,.385,posture(target)===2?.93:.385,.08,posture(target)?stature(target):1.9,target.yaw||0)
   // Project into the animal's frame. A broadside and a head-on shot
@@ -1076,6 +1078,7 @@ export function tickCombat(game){
   outlawTick(game,players,outlawOps)
   for(const e of w.enemies){
     if(e.hp<=0||e.contact)continue
+    if(e.bank){swimAshore(game,e,approach);continue}
     if(e.deck){game.onDeck(e);continue}
     if(e.cave){tickCaveEnemy(game,e,players,{duel,visible});continue}
     if(hypot(e.pushX||0,e.pushZ||0)>.012){
@@ -1116,6 +1119,7 @@ function opponents(game,p){
  const q=partner(game,p)
  const targets=p.ally||!game.hunt?game.w.enemies:game.w.enemies.concat(Object.values(game.hunt.animals))
  const road=p.ally?[]:game.world?.traffic?.size?roadTargets(game.world,p).concat(airTargets(game.world,p)):airTargets(game.world,p)
+ if(!p.ally&&game.world)road.push(...boatTargets(game.world,p))
  return road.length?targets.concat(road,q?[q]:[]):q?[...targets,q]:targets
 }
 function challenge(game,p,id){
@@ -1244,11 +1248,12 @@ function discharge(game,shot){
   hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*hit.u)*(head?1.6:1)})
  }
  emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,...tally(balls)})
- for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n,false,n/.21)
  for(const [e,{hit,n,head}] of hits){
   const worth=Math.round(n)
   if(e.spar===p.id){sparHit(game,p,e,worth,'shot');continue}
   if(e.wild&&!e.danger)stun(e,game.w.time,head?.85:.54)
   impact(game,e,p,worth,'pierce',hit,.2+.5*min(1,worth/100),gun)
  }
+ // A pellet through the planks may sink her. Settle wounds before the survivors swim.
+ for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n,false,n/.21)
 }

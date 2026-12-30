@@ -92,3 +92,24 @@ test('children come with their people, play tag, sleep at home and leave when th
  const saved=JSON.parse(JSON.stringify(t.world.save())),again=new World(saved,()=>{});again.add('k','Tester');for(let i=0;i<50;i++){again.w.time+=.1;tickHolds(again)}assert.equal(again.w.province.hearths[t.h.id].kids[0].n,k.n)
  t.d.folk=t.d.folk.filter(q=>!k.of.includes(q.id));t.v.hearths[t.h.id].folk=t.d.folk;assert.ok(t.run(3000,()=>!t.d.kids.includes(k)))
 })
+
+import {boatTargets,crewAfloat} from '../server/getaway.js'
+test('both Magpies can be struck in every part of a theft and stay down',()=>{
+ const t=town(),{world,p}=t
+ t.night('thieves');assert.ok(t.run(200,()=>t.d.boat?.k==='thief'))
+ Object.assign(p.travel,{x:X-80,z:Z-30})
+ assert.ok(t.run(240,()=>t.call()?.who.length===2))
+ const party=crewAfloat(world,t).foot
+ assert.equal(party.length,2)
+ for(const m of party){
+  for(const state of ['sneak','take','carry','run','down','free']){
+   m.s_=state
+   const e=boatTargets(world,p.travel).find(o=>o.id===m.actor),hp=m.hp
+   world.marches.strike(e,p,2);assert.equal(m.hp,hp-2,state)
+  }
+  world.marches.strike(boatTargets(world,p.travel).find(o=>o.id===m.actor),p,90)
+  assert.equal(m.s_,'fallen')
+ }
+ assert.ok(p.justice.renown<0)
+ assert.ok(t.run(2,()=>!t.call()));assert.ok(!crewAfloat(world,t).men.length)
+})
