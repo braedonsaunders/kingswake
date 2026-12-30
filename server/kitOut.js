@@ -1,8 +1,10 @@
-import {arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf,refillRack} from '../shared/kitOut.js'
+import {peopleNear} from './citizens.js'
+import {workerKey,absent,child} from '../shared/citizens.js'
+import {weapon,attack,fighterKit,arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf,refillRack} from '../shared/kitOut.js'
 import {draw,gearOf,racked,stow} from '../shared/gear.js'
 import {arrows} from '../shared/weapons.js'
 import {chestSize,fits,nearby,shipLoad,holdLimit} from '../shared/goods.js'
-import {manages} from '../shared/stores.js'
+import {manages,holdAt} from '../shared/stores.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {gunDivisions,gunDetail,shipLife,orders,changeWatch,makeRoom,cabinWatch,companyLife} from '../shared/shipLife.js'
 import {shipLocal} from '../shared/cabins.js'
@@ -15,7 +17,11 @@ export function useRound(world,c,q,hit){
  const o=q.kit?.[hit.at]
  if(!o||o.key!==hit.weapon)return false
  if(hit.kind==='melee')return true
- if(o.loaded>0){o.loaded--;q.kitRev=(q.kitRev||0)+1;c.dirty?.add(q);return true}
+ if(o.loaded>0){
+  o.loaded--;q.kitRev=(q.kitRev||0)+1
+  if(q.id!=null)c.dirty?.add(q)
+  return true
+ }
  const supply=store(world.w,c.h)
  if(hit.kind==='firearm')return pay(supply,{powder:1,shot:1})
  const k=arrowIn(c.d.stock)
@@ -36,6 +42,25 @@ export function returnKit(world,c,q){
  c.dirty?.add(q)
 }
 
+// The casualty book and the conversation both refer to this same worker.
+// Never copy an inventory onto the short-lived figure in a hit test.
+export function protectionAt(world,key,kind,gun){
+ const v=world.w.province,worker=key.startsWith('worker.'),[,id,i]=key.split('.')
+ const q=worker?v.hearths?.[id]?.folk.find(q=>q.id===+i):v.outfits?.[key]
+ if(!q?.kit)return
+ const f=fighterKit(q)
+ return {
+  share:gun||['head','arrow','pierce','shot'].includes(kind)?f.shot:f.guard,
+  fallen(){
+   const owner=!worker&&Object.values(world.people).find(p=>p.id===q.owner)
+   const d=v.hearths?.[worker?id:q.home]||owner?.own||owner?.ship
+   if(!d)return
+   returnKit(world,{d},q)
+   if(worker)world.emit({type:'hold',op:'folk',id:+id,list:[q]})
+  }
+ }
+}
+const away=(w,h,q)=>q.kid||q.dazed||q.st||absent(w,workerKey(h.id,q.id))
 const reach=3.6,visits=new WeakMap(),stale='That has changed hands. Have another look.'
 let divisions
 function number(s,i){
@@ -65,15 +90,47 @@ function handAt(s,t,i,feet){
  companyLife(s,t,watch,o)
  return watch[i]
 }
+// A named ally may be a long way from a store. Only a town they are
+// defending supplies ammunition. Until then they have what is in the gun.
+function friendAt(world,p,key,sources,place){
+ const {w}=world,v=w.province,at=p.travel
+ if(!at||typeof key!=='string'||key.length>160||!key.includes('.')||absent(w,key))return
+ const t=peopleNear(world,at,reach).find(o=>o.friend&&o.key===key)
+ if(!t||child(t)||!(Math.hypot(t.x-at.x,t.z-at.z,t.y-at.y)<=reach))return
+ if(t.worker)return where(world,p,{op:'open',hold:t.hold.id,index:t.worker.id})
+ const h=holdAt(v,t.x,t.z),d=h&&manages(h,p)&&v.hearths[h.id]
+ const q=v.outfits?.[key]||{owner:p.id}
+ if(q.owner!==p.id&&(!d||h.id!==q.home)&&Object.keys(q.kit||{}).length)return
+ if(d&&place.some(b=>b.at==='store'&&b.hold===h.id&&b.mayTake))sources.push({key:'store',name:'Town store',owner:d})
+ return {q,key,sources,home:d?h.id:null,stock:d?.stock||{},name:t.name||'A friend',place:d?h.name:'Away from town',field:!d}
+}
+// Visiting allies stay at their posts. No extra roster or movement clock.
+export function visitingWatch(world,c,now){
+ const v=world.w.province,book=v.outfits
+ if(!book||now<c.call.nextVisit)return []
+ c.call.nextVisit=now+.25
+ const out=[]
+ for(const t of peopleNear(world,c.h,120)){
+  const q=book[t.key]
+  if(!t.friend||!q?.kit||child(t)||q.ready>now||absent(world.w,t.key)||holdAt(v,t.x,t.z)!==c.h)continue
+  const owner=Object.values(world.people).find(p=>p.id===q.owner)
+  if(!manages(c.h,owner))continue
+  const hit=fighterKit(q,c.d.stock)
+  if(hit.weapon)out.push({q,t,hit})
+ }
+ return out
+}
 function where(world,p,a){
  const {w}=world,v=w.province,i=a.index
- if(!(p.hp>0)||p.flight||p.soar||p.down||p.travel?.swim||!Number.isSafeInteger(i)||i<0)return
+ if(!(p.hp>0)||p.flight||p.soar||p.down||p.travel?.swim)return
  const place=nearby(w,p),sources=[{key:'pack',name:'Your pack',owner:p}]
  for(const b of place)if(b.at==='chest'&&!b.vehicle&&b.mayTake){
   sources.push({key:'chest'+b.id,name:'Chest',owner:v.builds.find(o=>o.id===b.id)})
   break
  }
- const visit=visits.get(p),same=a.op!=='open'&&visit?.serial===a.serial&&visit.ship===a.ship&&visit.hold===a.hold&&visit.index===i
+ if(a.key!=null)return friendAt(world,p,a.key,sources,place)
+ if(!Number.isSafeInteger(i)||i<0)return
+ const visit=visits.get(p),same=a.op!=='open'&&visit&&visit.serial===a.serial&&visit.ship===a.ship&&visit.hold===a.hold&&visit.index===i
  if(a.ship!=null){
   const s=p.ship
   if(!s||p.mate||s.id!==a.ship||!(number(s,i)<=s.crew)||s.hp<=0||s.lost)return
@@ -89,7 +146,7 @@ function where(world,p,a){
   return {q,sources,stock:s.goods||{},name:'Crew member '+number(s,i),place:s.name}
  }
  const h=v.holds?.find(o=>o.id===a.hold),d=h&&v.hearths[h.id],q=d?.folk.find(o=>o.id===i),at=p.travel
- if(!q||!manages(h,p)||!at||q.dazed||q.kid||q.st)return
+ if(!q||!manages(h,p)||!at||away(w,h,q))return
  const pos=townPlaces(h,d,w,world.atlas).get(q),storeHere=place.some(b=>b.at==='store'&&b.hold===h.id&&b.mayTake)
  const armoury=storeHere&&v.builds.some(b=>b.done&&b.kind==='store'&&Math.hypot(b.x-at.x,b.z-at.z)<=7)
  if(!armoury&&(!pos||!(Math.hypot(pos.x-at.x,pos.z-at.z)<=reach)))return
@@ -144,10 +201,13 @@ function transfer(q,at,source,o){
 function best(c,q){
  let count=0
  for(const at in slots){
-  let value=merit(q.kit?.[at],c.stock),take,from
+  // A blade in reserve still works when the store is out of shot.
+  const ranged=at==='second'&&q.kit?.hand&&attack(q.kit.hand,c.stock).kind!=='melee'
+  const rank=o=>merit(o,c.stock)+(ranged&&o&&weapon(o.key)&&attack(o,c.stock).kind==='melee'?300:0)
+  let value=rank(q.kit?.[at]),take,from
   for(const s of c.sources)for(const o of pieces(s)){
    if(!fitsSlot(o.key,at))continue
-   const score=merit(o,c.stock)
+   const score=rank(o)
    if(score>value){value=score;take=o;from=s}
   }
   if(take&&!transfer(q,at,from,take))count++
@@ -158,14 +218,14 @@ export function kitOut(world,p,a){
  const c=where(world,p,a)
  const answer=extra=>world.emit({type:'kitOut',only:p.id,serial:a.serial,...extra})
  if(!c)return answer({error:'Get closer to the person or the store.'})
- const {q,h,d,stock,place,name,sources,armoury}=c
+ const {q,h,d,stock,place,name,sources,armoury}=c,empty=!Object.keys(q.kit||{}).length
  let message='',reply
  const changed=[]
  if(a.op!=='open'&&a.rev!==(q.kitRev||0))message=stale
  else if(a.op==='all'&&armoury||a.op==='best'){
   let count=0
   for(const hand of a.op==='all'?d.folk:[q]){
-   if(hand.kid||hand.dazed||hand.st)continue
+   if(h&&away(world.w,h,hand))continue
    const n=best(c,hand)
    if(n){changed.push(hand);count+=n}
   }
@@ -181,9 +241,14 @@ export function kitOut(world,p,a){
    if(o)reply=o.key==='musket'?'musket':a.slot==='head'?'hat':o.key==='axe'&&o.condition<75?'rusty':undefined
   }
  }
+ if(c.key&&changed.length){
+  if(empty)q.owner=p.id
+  q.home=c.home
+  ;(world.w.province.outfits??={})[c.key]=q
+ }
  if(h&&changed.length)world.emit({type:'hold',op:'folk',id:h.id,list:changed})
  const ammo={powder:stock.powder||0,shot:stock.shot||0}
  let n=0
  for(const k of arrows)if(k!=='plain'&&stock[k]){ammo[k]=stock[k];n+=stock[k]}
- answer({name,place,ship:a.ship,armoury,rev:q.kitRev||0,kit:q.kit||{},stock:ammo,arrows:n,message,reply,sources:sources.map(s=>({key:s.key,name:s.name,pieces:pieces(s)}))})
+ answer({name,place,field:c.field,ship:a.ship,armoury,rev:q.kitRev||0,kit:q.kit||{},stock:ammo,arrows:n,message,reply,sources:sources.map(s=>({key:s.key,name:s.name,pieces:pieces(s)}))})
 }

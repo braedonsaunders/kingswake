@@ -34,29 +34,39 @@ export function scollardTollState(time=0,gateOpen=0,forgeBoost=0){
 }
 
 // Deterministic Highway 64 corduroy toll-gate decision & comedy resolver.
-// Handles every arrival mode: on foot, by horse/buggy/carriage, by motor-car,
-// arriving with a friend, refusing to pay / bluffing as Parish Doctor or Royal Mail,
-// and trying to sneak around the north end of the gate through the cedar ditch.
+// Handles every arrival mode: on foot, horse at a walk, horse at a gallop,
+// motor-car, arriving with a friend, returning the 10th time (regular pass),
+// refusing to pay / bluffing as Parish Doctor or Royal Mail, and sneaking
+// around the north end of the gate through Armel's mud-trapped cedar ditch
+// (with a cheeky first-time 2-crown mud-find reward!).
 export function scollardTollDecision(mode='pay',ctx={}){
  const m=String(mode||'pay').toLowerCase()
  const vKind=ctx.vehicleKind||null
+ const speed=Math.abs(Number.isFinite(ctx.speed)?ctx.speed:0)
+ const crossings=Number.isFinite(ctx.crossings)?ctx.crossings:0
  const isMotor=m==='motor'||vKind==='car'
- const isHorse=m==='horse'||vKind==='horse'||vKind==='buggy'||vKind==='carriage'
+ const isHorse=m==='horse'||m==='gallop'||vKind==='horse'||vKind==='buggy'||vKind==='carriage'
+ const isGallop=m==='gallop'||(isHorse&&speed>=8)
  const hasFriend=!!ctx.hasFriend||m==='friend'
  const gold=Number.isFinite(ctx.gold)?ctx.gold:0
- const hasPass=!!(ctx.hasMailShoe||ctx.isKnown)
+ const hasPass=!!(ctx.hasMailShoe||ctx.isKnown||ctx.isRegular)
 
  // 1. Walking around the north end of the gate through Armel's mud-trapped cedar ditch!
+ //    Cheeky small reward on first attempt: 2 lost silver crowns fished out of the muck!
  if(m==='walk-around'||m==='duck-around'||m==='bypass'){
+  const firstTime=!ctx.alreadyCaughtInDitch
   return {
    kind:'walk-around',
    cost:0,
    paid:0,
+   rewardGold:firstTime?2:0,
    barOpens:false,
    muddyBoots:true,
    sound:'bell',
    flag:'scollard-ditch-caught',
-   line:'SPLORCH! Ta botte droite cale jusqu’à la cheville dans la boue noire du fossé nord, et une vieille cloche à vache cachée par Armel dans les aulnes se met à sonner à toute volée! Célina passe la tête par sa fenêtre en baie en riant: “Attrapé, le fin renard! Armel a creusé ce fossé-là exprès pour les malins qui sauvent un sou. Viens te rincer la botte au bac de Gaston!”'
+   line:firstTime
+    ?'SPLORCH! Ta botte droite cale jusqu’à la cheville dans la boue noire du fossé nord, et la vieille cloche à vache cachée par Armel dans les aulnes sonne à toute volée! En tirant ton pied de la glaise, tes doigts accrochent deux couronnes d’argent perdues par le dernier fin renard. Célina se penche à sa fenêtre en baie en riant: “Garde-les, mon malin! Tu les auras gagnées à sécher tes bas chez Gaston!”'
+    :'SPLORCH! Encore pris dans le fossé à Armel, et la cloche à vache repart de plus belle! Célina rit depuis sa fenêtre en baie: “Les deux couronnes dans la boue, c’était juste pour la première fois, mon fin renard! Viens rincer ta botte au bac de Gaston.”'
   }
  }
 
@@ -67,6 +77,7 @@ export function scollardTollDecision(mode='pay',ctx={}){
     kind:'royal-mail-pass',
     cost:0,
     paid:0,
+    rewardGold:0,
     barOpens:true,
     muddyBoots:false,
     sound:'bell',
@@ -78,6 +89,7 @@ export function scollardTollDecision(mode='pay',ctx={}){
    kind:'bluff-caught',
    cost:0,
    paid:0,
+   rewardGold:0,
    barOpens:false,
    muddyBoots:false,
    sound:'bell',
@@ -86,18 +98,76 @@ export function scollardTollDecision(mode='pay',ctx={}){
   }
  }
 
- // 3. Arriving by motor-car (double/triple surcharge + poultry joke; friend discount if they can push!)
+ // 3. Coming back the 10th time: permanent copper season pass from Célina!
+ if(crossings>=10&&!ctx.isRegular){
+  return {
+   kind:'tenth-regular',
+   cost:0,
+   paid:0,
+   rewardGold:0,
+   barOpens:true,
+   muddyBoots:false,
+   sound:'bell',
+   flag:'scollard-regular-pass',
+   line:'Célina feuillette son grand livre en éclatant de rire: “Dix fois sur mon bois rond! Tu connais déjà chaque bille de cèdre par son petit nom! Tiens, je t’inscris sur la passe de saison en cuivre: la barrière de Scollard lève franc pour toi désormais, même si tu arrives en carrosse!”'
+  }
+ }
+
+ // 4. Riding through at a full gallop on horseback: 2-crown speeding fine!
+ if(isGallop){
+  if(hasPass){
+   return {
+    kind:'horse-gallop-pass',
+    cost:0,
+    paid:0,
+    rewardGold:0,
+    barOpens:true,
+    muddyBoots:false,
+    sound:'bell',
+    flag:'scollard-raised-toll-bar',
+    line:'Célina agite son tablier devant la baie vitrée en criant: “Doucement, courrier pressé! Passe franc avec ta marque de la forge, mais serre les rênes sur mes billes mouillées ou tu vas perdre un fer!”'
+   }
+  }
+  const fee=2
+  if(gold<fee){
+   return {
+    kind:'horse-gallop-short',
+    cost:fee,
+    paid:0,
+    rewardGold:0,
+    barOpens:false,
+    muddyBoots:false,
+    sound:'bell',
+    flag:null,
+    line:'“Holà, le cavalier fou! Tu fonces au galop sur mon bois rond sans même deux couronnes pour l’amende? Arrête ta bête au pas tout de suite, la perche reste baissée!”'
+   }
+  }
+  return {
+   kind:'horse-gallop',
+   cost:fee,
+   paid:fee,
+   rewardGold:0,
+   barOpens:true,
+   muddyBoots:false,
+   sound:'bell',
+   flag:'scollard-raised-toll-bar',
+   line:'“Holà, le cavalier fou! Au galop sur mes billes mouillées? Deux couronnes d’amende pour le vacarme, pis serre les rênes avant le ponceau, ou ton cheval va envoyer ses quatre fers dans le fossé à Armel!”'
+  }
+ }
+
+ // 5. Arriving by motor-car (3 crowns solo, 2 crowns with a friend to push!)
  if(isMotor){
   if(hasPass){
    return {
     kind:'motor-pass',
     cost:0,
     paid:0,
+    rewardGold:0,
     barOpens:true,
     muddyBoots:false,
     sound:'bell',
     flag:'scollard-raised-toll-bar',
-    line:'Célina plisse les yeux devant ton radiateur qui fume: “Un moteur sur mon bois rond! Normalement c’est trois couronnes, mais comme tu as aidé Gaston à la forge, je lève la perche gratis. Roule au pas, hein, ou tu fais pondre mes poules de travers!”'
+    line:'Célina plisse les yeux devant ton radiateur qui fume: “Un moteur sur mon bois rond! Normalement c’est trois couronnes, mais comme tu as ta passe de Scollard, je lève la perche gratis. Roule au pas, hein, ou tu fais pondre mes poules de travers!”'
    }
   }
   const fee=hasFriend?2:3
@@ -106,6 +176,7 @@ export function scollardTollDecision(mode='pay',ctx={}){
     kind:'motor-short',
     cost:fee,
     paid:0,
+    rewardGold:0,
     barOpens:false,
     muddyBoots:false,
     sound:'bell',
@@ -117,6 +188,7 @@ export function scollardTollDecision(mode='pay',ctx={}){
    kind:hasFriend?'motor-friend':'motor',
    cost:fee,
    paid:fee,
+   rewardGold:0,
    barOpens:true,
    muddyBoots:false,
    sound:'coin',
@@ -127,18 +199,19 @@ export function scollardTollDecision(mode='pay',ctx={}){
   }
  }
 
- // 4. Arriving by horse, buggy, or carriage (1 crown, or free on the smithy's tab; friend rides free!)
+ // 6. Arriving by horse, buggy, or carriage at a walk (1 crown, friend rides free!)
  if(isHorse){
   if(hasPass){
    return {
     kind:'horse-pass',
     cost:0,
     paid:0,
+    rewardGold:0,
     barOpens:true,
     muddyBoots:false,
     sound:'bell',
     flag:'scollard-raised-toll-bar',
-    line:'Célina reconnaît le fer forgé chez Gaston et tire aussitôt la corde de chanvre: “Compte de la forge! Passe franc avec ta bête, mon ami, la route de Monetville est belle devant toi.”'
+    line:'Célina reconnaît ta marque de Scollard et tire aussitôt la corde de chanvre: “Compte de la maison! Passe franc avec ta bête, mon ami, la route de Monetville est belle devant toi.”'
    }
   }
   const fee=1
@@ -147,6 +220,7 @@ export function scollardTollDecision(mode='pay',ctx={}){
     kind:'horse-short',
     cost:fee,
     paid:0,
+    rewardGold:0,
     barOpens:false,
     muddyBoots:false,
     sound:'wood',
@@ -158,6 +232,7 @@ export function scollardTollDecision(mode='pay',ctx={}){
    kind:hasFriend?'horse-friend':'horse',
    cost:fee,
    paid:fee,
+   rewardGold:0,
    barOpens:true,
    muddyBoots:false,
    sound:'coin',
@@ -168,11 +243,12 @@ export function scollardTollDecision(mode='pay',ctx={}){
   }
  }
 
- // 5. Arriving on foot (with a friend or solo: always free, warm Franco-Ontarian banter!)
+ // 7. Arriving on foot (solo or with a friend: always free, warm Franco-Ontarian banter!)
  return {
   kind:hasFriend?'foot-friend':'foot',
   cost:0,
   paid:0,
+  rewardGold:0,
   barOpens:true,
   muddyBoots:false,
   sound:'bell',
@@ -182,7 +258,6 @@ export function scollardTollDecision(mode='pay',ctx={}){
    :'“À pied? Mais passe donc, mon ami! Deux bottes n’usent pas mes billes de cèdre. Célina tire la corde du contrepoids et la grande perche rouge et crème monte vers le ciel. Si tu portes un gros sac, tu dois seulement une bonne blague à Gaston devant sa forge.”'
  }
 }
-
 export const scollardTollSmithy={
  id:SCOLLARD_ID,size:'cluster',kind:'Corduroy toll-gate & Royal Mail smithy',on:'road',
  name:'Scollard Toll-Smithy',x:SCOLLARD_X,z:SCOLLARD_Z,yaw:0,r:44,view:420,

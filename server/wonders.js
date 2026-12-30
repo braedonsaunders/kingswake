@@ -1,6 +1,6 @@
 import {signAction} from './company.js'
 import {pairAction} from './pair.js'
-import {pay} from './goods.js'
+import {pay,give} from './goods.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
 import {calendar,dayOfYear} from '../shared/season.js'
@@ -519,23 +519,33 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   const friend=[...world.active.values()].find(o=>o.id!==p.id&&o.travel&&Math.hypot(o.travel.x-q.x,o.travel.z-q.z)<16)
   const hasMailShoe=!!(p.keeps?.includes('scollard-mail-horseshoe')||p.tales?.includes('scollard-took-shoe'))
   const isKnown=!!p.tales?.includes('scollard-pumped-forge')
+  const isRegular=!!p.tales?.includes('scollard-regular-pass')
+  const alreadyCaughtInDitch=!!p.tales?.includes('scollard-ditch-caught')
+  const crossKey=s.id+'.tollCrossings'
+  const crossings=(own[crossKey]||0)+(d.mode==='pay'||!d.mode?1:0)
   const res=scollardTollDecision(d.mode||'pay',{
    vehicleKind:v?.kind||null,
+   speed:v?.v||0,
+   crossings,
    hasFriend:!!friend,
    friendName:friend?.name||'',
    gold:p.gold||0,
    hasMailShoe,
    isKnown,
+   isRegular,
+   alreadyCaughtInDitch,
    isEvening:isNight(w.time),
    isRain:weatherAt(w.time,s.x,s.z).rain>.1
   })
   if(res.paid>0)pay(p,{gold:res.paid})
+  if(res.rewardGold>0){give(p,{gold:res.rewardGold});tell(world,p)}
   if(res.barOpens){
+   own[crossKey]=crossings
    state[s.id+'.tollOpen']=w.time+22
    state[s.id+'.'+d.id+'.at']=w.time
   }
   if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
-  return say({sound:res.sound,toll:res.kind,paid:res.paid,barOpens:res.barOpens,muddyBoots:res.muddyBoots,line:res.line})
+  return say({sound:res.sound,toll:res.kind,paid:res.paid,rewardGold:res.rewardGold||0,barOpens:res.barOpens,muddyBoots:res.muddyBoots,line:res.line})
  }
  if(m===s.bar){
   const book=w.province.sites,k=s.id+'.'+d.id

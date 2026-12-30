@@ -50,5 +50,7 @@ export function merit(o,stock){
  if(!o)return 0
  if(!weapon(o.key)){const p=protection(o);return p.guard+p.shot}
  const a=attack(o,stock)
- return a.ammo?a.damage/a.reload+a.range*.5:.01
+ // Include time to aim or swing, just as the watch does in a raid.
+ const windup=a.kind==='melee'?.55:.72
+ return a.ammo?a.damage/(windup+a.reload)+a.range:.01
 }
