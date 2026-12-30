@@ -38,3 +38,22 @@ test('far crown patches have a solid centre, gaps, prefiltering and clear border
  }
  map.dispose()
 })
+
+import {Scene,PerspectiveCamera,WebGPURenderer} from 'three/webgpu'
+import {weather} from '../src/highseasSky.js'
+
+test('The sun crosses the south meridian at the top of its arc and leaves the arrival light in place',()=>{
+ const renderer=new WebGPURenderer({canvas:{width:32,height:32}})
+ const sky=weather(new Scene(),'high',renderer),camera=new PerspectiveCamera()
+ const sun=(time,arrival=0)=>{
+  sky.update(.016,camera,time,{x:0,z:0,arrival})
+  return sky.uniforms.sunDir.value.clone()
+ }
+ const east=sun(80),noon=sun(680),west=sun(1280)
+ assert.ok(east.x>0&&west.x<0)
+ assert.ok(Math.abs(noon.x)<1e-6&&noon.z>0&&noon.y>east.y&&noon.y>west.y)
+ assert.ok(noon.distanceTo(sun(3080))<1e-6)
+ assert.ok(sun(680,1).distanceTo(sun(0,1))<1e-6)
+ assert.ok(Math.abs(Math.atan2(sun(0,1).x,-sun(0,1).z)-.151)<1e-6)
+ sky.cast.dispose()
+})

@@ -35,7 +35,14 @@ export function makePad(g,h){
  pad.where(place)
  pad.onchange(on=>{
   if(on){
-   if(!greeted){greeted=true;h.note('Controller ready')}
+   if(!greeted){
+    greeted=true;h.note('Controller ready')
+    // The first button normally just connects the pad. Opening the
+    // chooser is safe even then, and never takes a stroke.
+    if(place()==='foot'&&g.p.tool==='shovel'&&pad.holding('food')){
+     pad.take('food');g.earthTools.open()
+    }
+   }
    written=performance.now();hints(place())
   }else{
    wheel.shut();leaveMenu();running=panel=false;point(0,0,false)
@@ -97,10 +104,10 @@ export function makePad(g,h){
   }
   const grade=spade&&!glass&&g.grading()
   if(grade&&pad.hit('scope')){g.setGrade();pad.rumble(.1,.25,50);return}
-  // With a height set, left and right are lower and higher, for as long as they are held.
-  if(grade&&!p.justice?.level&&g.gradeAt()!==undefined){
+  // Hold left or right to resize, or to nudge the pinned height.
+  if(spade&&!g.earthTools.kit&&!glass&&!p.justice?.level){
    const up=(pad.down('quests')?1:0)-(pad.down('map')?1:0)
-   if(again(up?'grade'+up:'',330,95)){g.nudgeGrade(up);pad.rumble(0,.12,26)}
+   if(again(up?'blade'+up:'',330,95)){h.press(up>0?'BracketRight':'BracketLeft');pad.rumble(0,.12,26)}
    pad.take('map');pad.take('quests')
   }
   if(pad.hit('scope')){
@@ -210,8 +217,9 @@ export function makePad(g,h){
    }
    if(pad.hit(9)){if(inv.padDo('Menu',at))pad.rumble(.05,.2,34);return}
    for(const [b,name] of [[2,'X'],[3,'Y'],[6,'LT'],[7,'RT'],[11,'R3']])if(pad.hit(b)&&inv.padDo(name,at)){pad.rumble(.05,.22,38);return}
-   // With two panels open, LB/RB always jump between the two panels.
-   if(root.querySelector('[data-grid=side]')&&(pad.hit(4)||pad.hit(5))&&inv.padSide()){pad.rumble(0,.15,30);return}
+   // The bumpers belong to the pages. Over to the trunk or the chest is the stick
+   // past the last column, or the same stick pressed in.
+   if(root.querySelector('[data-grid=side]')&&pad.hit(10)&&inv.padSide()){pad.rumble(0,.15,30);return}
    ivMove=(dx,dy)=>inv.padMove(dx,dy)
   }
   if(root.querySelector('#q-book')&&!menuHas().keys){
@@ -272,7 +280,7 @@ export function makePad(g,h){
    const side=!!document.querySelector('#dialog [data-grid=side]')
    const actA=!onCell&&m.find(q=>q[0]==='A')
    const bulk=m.filter(q=>q[0]==='LT'||q[0]==='RT')
-   b=hint([actA&&[actA[0],actA[1]],...bulk.map(q=>[q[0],q[1]]),side?['LB RB','Switch side']:document.querySelector('#ledger:not([hidden])')&&['LB RB','Pages'],['B','Close']])
+   b=hint([actA&&[actA[0],actA[1]],...bulk.map(q=>[q[0],q[1]]),side&&['L3','Switch side'],document.querySelector('#ledger:not([hidden])')&&['LB RB','Pages'],['B','Close']])
   }
   else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]'),mir=!!document.querySelector('#dialog.mirror:not([hidden])'),cols=!!document.querySelector('#dialog:not([hidden]) .settings-grid'),adj=!!document.activeElement?.matches?.('select,input[type=range]');b=m.keys?'':hint([['A','Choose'],adj&&['Left Right','Adjust'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],cols&&['LB RB','Column'],(spin||mir)&&['RS','Turn'],mir&&['LT RT','Zoom'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}
@@ -293,7 +301,7 @@ export function makePad(g,h){
   }
   // Asleep, every button means the same thing.
   if(g.night.on){if(pad.live&&pad.pressed){pad.clear();g.night.up()}return}
-  if(g.quick.tick())return
+  if(g.earthTools.tick()||g.quick.tick())return
   if(!pad.on){
    // A belt key changes the prompts, but the trigger is still held.
    if(g.mode==='play'&&isGun(g.p?.tool)&&!g.scope.on&&!g.walker?.ride)out.guard=pad.down('guard')

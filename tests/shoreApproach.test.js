@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {siteById,siteLawn,toWorld} from '../shared/sites.js'
+import {at} from '../shared/field.js'
 import {dressPoint} from '../src/ground.js'
 import {herbNames,plant,undergrowth} from '../src/undergrowth.js'
 import {yardApron,yardPool} from '../src/settle/yard.js'
@@ -30,11 +31,51 @@ test('the wash reaches granite beside landings without covering named beaches or
 
 test('the meadow above the reeds continues into pockets of soil on the rocky bank',()=>{
  const chart=loadAtlas(),c=chart.country
- for(const [x,z] of [[-19701,-736],[-19703,-737],[-19704,-737]]){
+ for(const [x,z] of [[-19701,-736],[-19703,-737],[-19704,-737],[-19704.61,-737.67]]){
   const y=chart.height(x,z)
   assert.ok(undergrowth(c,x,z,y,false,.36,.5,.25))
   assert.ok(['bent','sedge','bluejoint'].includes(herbNames[plant.kind]))
  }
+})
+
+test('low shrubs take root in a joint and leave the adjacent polished rock bare',()=>{
+ const chart=loadAtlas(),c=chart.country,z=2623
+ const bush=x=>undergrowth(c,x,z,chart.height(x,z),true,.1,.7,.42)
+ assert.ok(bush(-30861.5))
+ assert.equal(herbNames[plant.kind],'juniper')
+ assert.ok(plant.high<.55)
+ assert.ok(!bush(-30862.5)&&!bush(-30860.5))
+})
+
+test('the shrubs by both landings vary in height and leave open ground',()=>{
+ const chart=loadAtlas(),c=chart.country
+ for(const [u,v] of [[-25295,2736],[-26329,1875]]){
+  const kinds=new Set()
+  let low=0,tall=0,open=0
+  for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
+   const x=u+i,z=v+j,y=chart.height(x,z)
+   if(y<.1||y>1.5||c.lakeEdge(x,z)>8)continue
+   if(!undergrowth(c,x,z,y,true,at(i,j),at(i+51,j),at(i,j+177))){open++;continue}
+   const kind=herbNames[plant.kind]
+   if(!['juniper','blueberry','sweet gale'].includes(kind))continue
+   kinds.add(kind)
+   if(plant.high<.52)low++
+   if(plant.high>.74)tall++
+  }
+  assert.ok(kinds.size===3&&low&&tall&&open,[u,v,...kinds,low,tall,open])
+ }
+})
+
+test('the rice bed has tall heads, short rushes and gaps at the same stage of growth',()=>{
+ const chart=loadAtlas(),c=chart.country,z=1503
+ let rice=0,rush=0,open=0
+ for(let x=-27475.5;x<=-27466;x+=.5){
+  const y=chart.height(x,z)
+  if(!undergrowth(c,x,z,y,false,.2,.5,.5))open++
+  else if(herbNames[plant.kind]==='wild rice'&&plant.high+y>.9)rice++
+  else if(herbNames[plant.kind]==='bulrush'&&plant.high+y<.7)rush++
+ }
+ assert.ok(rice>=4&&rush>=4&&open>=2)
 })
 
 test('the grain and its furrows end inland of the Veuve River',()=>{

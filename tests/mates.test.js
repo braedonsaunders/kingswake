@@ -1,3 +1,5 @@
+import {footsteps} from '../src/footsteps.js'
+import {gangway} from '../shared/gangway.js'
 import {helm} from './helm.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -313,8 +315,19 @@ test('signing on 12 m from Oakmere leaves its berth and first-call money open',(
  world.action(a,{type:'navy',op:'dock',port:'oak',rev:a.ship.rev})
  assert.equal(a.ship.pilotage?.kind,'in')
  assert.equal(b.gold,gold)
+ const before=structuredClone(a.ship)
  settle(world,a.ship)
  assert.equal(a.ship.port,'oak')
+ // Deliver the position first and the fleet snapshot a frame later.
+ for(const player of [a,b]){
+  const q=structuredClone(player.travel),v=world.w.province,p={...player,ship:before}
+  const walk=footsteps({p,walker:q,first:{},dock:()=>gangway(world.atlas,v,p.ship)})
+  for(const ship of [before,a.ship]){
+   p.ship=ship
+   walk.advance(world.atlas,q,0,0,.016,v,{settle:true})
+   assert.ok(q.aboard&&!q.swim&&q.y>0)
+  }
+ }
  assert.ok(own.known.includes('oak'));assert.equal(b.gold,gold+18)
  assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('Oakmere')&&m.text.includes('+18 crowns')))
 })

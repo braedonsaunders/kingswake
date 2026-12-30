@@ -8,6 +8,8 @@ import {canLand,chase,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickN
 import {supply,pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
 import {shore} from '../shared/firstLight.js'
 import {approach,pinCourse,depthAt} from '../src/navyChart.js'
+import {Director} from '../src/audioDirector.js'
+import {crewKey} from '../shared/crewCalls.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
 const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
@@ -800,11 +802,33 @@ test('A Tern can let the smuggler pass or open fire, even after winning prizes',
   assert.ok(w.log.some(t=>t.includes('Fire to fight or sail past')))
   Object.assign(e,offset(s,0,-130))
   advance(w,24)
+  assert.equal(w.log.filter(t=>t.includes('The Tea Thief')).length,1)
   assert.ok(!e.chasing&&!f.shots.length&&s.hp===s.rating)
   act('fire',{bank:'deck',target:{x:e.x,z:e.z}})
   advance(w,2)
   assert.equal(e.chasing,s.id)
  }
+})
+
+test('Only the ship that takes up the smuggler gets the horn and the call to quarters',()=>{
+ const heard=[],d=new Director({emit:k=>heard.push(k),bark:(who,cue)=>heard.push(cue),warm(){}})
+ const {p,s,f,w}=fixture(),e=enemy(f,240),listen=()=>d.sea({p,w:w.w},s,w.w.time)
+ Object.assign(e,{smuggler:true,quiet:true})
+ assert.equal(listen(),null)
+ e.tactic='Turning away'
+ listen()
+ e.quiet=false;e.chasing=2;e.tactic='Closing'
+ listen()
+ f.enemies=[]
+ listen()
+ assert.deepEqual(heard,[crewKey('enemy',0)])
+ f.enemies=[e]
+ listen()
+ heard.length=0
+ e.chasing=s.id
+ assert.equal(listen(),'sea')
+ listen()
+ assert.deepEqual(heard,['horn','quarters','hail'])
 })
 
 test('One pursuer through smoke, then clear water even when the next patrol arrives early',()=>{

@@ -1,3 +1,8 @@
+import {castPeople} from '../shared/population.js'
+import {protectionAt} from './kitOut.js'
+import {townAt} from '../shared/lakeside.js'
+import {siteBlocked} from '../shared/sites.js'
+import {isGun} from '../shared/arms.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {quayRoom} from '../shared/quayRoom.js'
 import {reaction} from './reactions.js'
@@ -95,8 +100,8 @@ export function streetPeople(d,w,players=[],crowd=false){
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
 }
 
-export function neighbours(world,q){
- const w=world.w,v=w.province,out=[...passengers(world,q),...travellers(world,q)]
+export function neighbours(world,q,crowd=false,reach=210){
+ const w=world.w,v=w.province,out=[...passengers(world,q),...travellers(world,q,false),...castPeople(world,q,reach)]
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
   const f=family(home)
@@ -123,26 +128,55 @@ export function neighbours(world,q){
   const places=townPlaces(h,d,w,world.atlas)
   for(const f of d.folk){
    const key=workerKey(h.id,f.id)
-   if(child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
+   if(!crowd&&child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
    const at=places.get(f)||whereIs(f,w.time),run=reactionAt(w,key)
    const x=at.x+(run?.x||0),z=at.z+(run?.z||0)
-   out.push({key,x,z,y:world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,as:f.k,friend:true,saved:true,walk:true})
+   out.push({key,x,z,y:world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,as:f.k,worker:f,hold:h,hearth:d,friend:true,saved:true,walk:true})
   }
  }
- return out.filter(t=>!child(t)&&!absent(w,t.key))
+ return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
+}
+
+export function peopleNear(world,q,reach=155){
+ const list=neighbours(world,q,true,reach),d=townAt(world.atlas,q.x,q.z)
+ if(d)list.push(...streetPeople(d,world.w,[...world.active.values()],true))
+ return list.filter(t=>hypot(t.x-q.x,t.z-q.z)<=reach)
+}
+const brave=new Set(['guard','soldier','gunsmith','captain','watchman'])
+export function frighten(world,q,list,d,canSee,shot=false){
+ const now=world.w.time
+ for(const t of list){
+  if(!t.key||absent(world.w,t.key)||!near(t,q,shot?45:14))continue
+  const c=world.w.province.casualties?.[t.key]
+  if(c?.alarm>now+3.6&&(!shot||!c.raised))continue
+  if(!shot&&!canSee(q,t))continue
+  const along=(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)
+  const aimed=along>0&&abs((t.x-q.x)*cos(q.yaw)+(t.z-q.z)*sin(q.yaw))<.65
+  alarm(world,t,q,d,now,undefined,!shot,aimed)
+ }
+}
+export function noticeWeapon(world,p,list,d,canSee){
+ if(!p.travel||p.soar||p.down||p.hp<=0||!(isGun(p.tool)||p.tool==='bow'&&p.aim))return
+ frighten(world,p.travel,list,d,canSee)
 }
 const near=(a,b,r)=>hypot(a.x-b.x,a.z-b.z)<r&&abs(a.y-b.y)<4
-function alarm(world,t,q,d,now,off){
+function alarm(world,t,q,d,now,off,raised=false,aimed=false){
  const v=world.w.province,book=v.casualties??={},c=book[t.key]??={}
- if(c.alarm>now)return c
- c.hit=now;c.alarm=now+7;c.dx=c.dz=0
- if(t.walk){
+ if(c.alarm>now&&(!c.raised||raised)){
+  if(raised&&c.raised&&c.alarm<now+3.6)c.alarm=now+6
+  return c
+ }
+ c.raised=raised;c.brave=brave.has(t.role)||brave.has(t.as)
+ c.face=atan2(t.x-q.x,t.z-q.z)
+ c.hit=now+(raised?aimed?0:.18:min(.13,hypot(t.x-q.x,t.z-q.z)/340));c.alarm=now+(raised?6:9);c.dx=c.dz=0
+ if(t.cast&&!t.mobile){c.ox=t.x;c.oz=t.z}
+ if(t.walk&&!raised&&!c.brave){
   const a=off??atan2(t.x-q.x,t.z-q.z)
   for(const delta of [0,.88,-.88,1.6,-1.6]){
    let n=0
-   for(let i=.4;i<5;i+=.4){
+   for(let i=.4;i<7.6;i+=.4){
     const x=t.x+sin(a+delta)*i,z=t.z+cos(a+delta)*i
-    if(d?d.blocked(x,z)||abs(d.ground(x,z)-t.y)>.45:world.atlas.blocked?.(x,z)||abs(world.atlas.height(x,z)-t.y)>.42)break
+    if(d?d.blocked(x,z)||abs(d.ground(x,z)-t.y)>.45:world.atlas.blocked?.(x,z)||siteBlocked(x,t.y,z,v.sites)||abs(world.atlas.height(x,z)-t.y)>.42)break
     n=i
    }
    if(n>1){c.dx=n*sin(a+delta);c.dz=n*cos(a+delta);break}
@@ -155,7 +189,7 @@ export function witnesses(world,p,t,d,list,clear){
  for(const other of world.active.values())if(other!==p&&other.travel&&sees(other.travel))return true
  let seen=false
  for(const o of list)if(o!==t&&o.key!==t.key&&o.hp!==0&&!absent(world.w,o.key)&&sees(o)){
-  if(o.key&&o.walk&&near(o,t,13))alarm(world,o,p.travel,d,world.w.time)
+  if(o.key&&near(o,t,13))alarm(world,o,p.travel,d,world.w.time)
   seen=true
  }
  return seen
@@ -164,6 +198,11 @@ export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
  if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
  const fling=msg?.at?.fling,c=alarm(world,t,q,d,now,fling&&atan2(fling.x-fling.side*fling.z,fling.z+fling.side*fling.x))
+ const protection=protectionAt(world,t.key,msg?.kind,msg?.gun)
+ if(protection?.share){
+  n=Math.max(1,Math.round(n*(1-protection.share)))
+  if(msg)msg.n=n
+ }
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
@@ -172,18 +211,18 @@ export function harm(world,p,t,n,d,list,clear,msg){
   world.msg('You hit a friend. Another hit will hurt them.','',p.id)
   return
  }
+ if(c.back<=now){delete c.back;delete c.at;delete c.returned}
  const hp=c.full=t.saved?96:57
  c.hp=max(0,(c.heal>now?c.hp:hp)-n);c.heal=now+40
  notify(!c.hp&&!t.saved)
  const seen=witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){
+  protection?.fallen()
   c.back=now+(t.saved?DAY:DAY*2);c.by=p.id;c.at=now;c.saved=!!t.saved;delete c.returned
   if(t.saved){
-   // A caretaker retreats instead of leaving a lootable duplicate of a
-   // recurring character. Keep their job and quest record intact.
-   // Under a car there is somebody to be seen lying there all the same.
-   if(fling)layDown(world,{...t,id:t.key})
+   // A litter takes them away. Their job and quest record stay intact.
+   layDown(world,{...t,id:t.key,civilian:true}).carryAt=now+9
    world.msg((t.name||'The shopkeeper')+' is hurt and will be back in one day.','',p.id)
   }else{
    const bag=leaveLoot(world,{...t,id:t.key,civilian:true,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})

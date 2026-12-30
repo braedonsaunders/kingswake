@@ -5,7 +5,7 @@ import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
 import * as T from 'three/webgpu'
 import {mineRock,shaftSky} from './webgpu/mineRock.js'
-import {bankGround,bankOrigin,bankGeometry} from './bank.js'
+import {bankGround,bankOrigin,bankGeometry,landingBanks} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
 import {square,bandHeight} from '../shared/lakeside.js'
 import {landTiles} from './webgpu/landTiles.js'
@@ -57,7 +57,7 @@ function coastBuilder(land,n,edge){
  }catch{stop()}
  const send=grid=>{
   if(!ready||waiting.size>=8)return
-  const id=++serial,request={}
+  const id=++serial,request={sent:performance.now()}
   // Keep the small height grid until the reply so a failed worker can
   // finish on the same budget as the first tiles at startup.
   worker.postMessage({id,...grid})
@@ -75,7 +75,12 @@ function shoreTileJob(chart,mat,x,z,size,n,net,send){
  const near=step<=8,land=(chart.source||chart).country
  let high=-Infinity,j=-1,build,request,shore
  return function work(until){
-  if(request&&!request.failed)return request.mesh?{mesh:request.mesh,canCast:size<=256}:null
+  if(request&&!request.failed){
+   if(request.mesh)return {mesh:request.mesh,canCast:size<=256}
+   // A silent worker must never hold the loading screen indefinitely.
+   if(performance.now()-request.sent<1500)return null
+   request.failed=true
+  }
   if(land)land.coarse=step>2
   try{
    for(;j<=n+1;j++){
@@ -170,6 +175,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  }
  const place=m=>{m.updateMatrix();m.matrixWorldAutoUpdate=true;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}
  const store=new Map(),draw=[]
+ let arriving
  let far=12288,stream
  const lod=quality==='high'?.88:quality==='low'?.46:.56
  let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0,spade=false,rush=0,strokes=0
@@ -218,7 +224,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   if(edits&&(!tile||stamp!==tile.revision||tile.layer!==layer||tile.below!==below)){
    if(performance.now()>(dist<900?strokes:budget)){
     pending=true;if(dist<14400)urgent=true
-    if(!tile?.mesh)return false
+    if(!tile?.mesh||arriving?.has(square(x,z)))return false
    }else{
     const bank=tile?.bank||bankGround(chart,dug,x,z,origin,rock),mesh=bank.update(edits,layer,below)
     if(!tile?.bank&&tile?.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
@@ -276,6 +282,7 @@ export function coasts(scene,chart,quality,sky,renderer){
    }
   }
   if(tile.mesh){
+   if(tile.bank)arriving?.delete(square(x,z))
    tile.mesh.castShadow=tile.canCast&&dist<25600
    if(!tile.bank||!draw.includes(tile.mesh))draw.push(tile.mesh)
   }
@@ -354,6 +361,8 @@ export function coasts(scene,chart,quality,sky,renderer){
    strokes=deadline
   }
   dark.visible=mine
+  arriving=null
+  refresh.waitingForBanks=false
   if(mine){
    banks(x,z,64)
    for(const mesh of draw)mesh.visible=true
@@ -362,6 +371,14 @@ export function coasts(scene,chart,quality,sky,renderer){
     root.remove(tile.mesh);tile.bank.dispose();store.delete(key)
    }
    return
+  }
+  // A bank drawn underneath a coarse ancestor still has a lid on it.
+  // Count only the leaves actually selected in place of those parents.
+  if(renderer.late?.people&&!preview&&!approach&&!height&&chart.map?.size){
+   const end=budget
+   budget=Math.max(budget,strokes)
+   arriving=landingBanks(chart.map,x,z,span,visit)
+   budget=end
   }
   // Finish the skyline before spending a frame under one tree. The
   // outer ring has a whole tile of travel in which to arrive. Keep these
@@ -402,6 +419,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
   for(const mesh of draw)mesh.visible=true
   show(draw)
+  refresh.waitingForBanks=!!arriving?.size
   if(approach||!pending||store.size>400){
    const cut=revision-(pending?24:7)
    for(const [key,tile] of store){
@@ -440,6 +458,6 @@ export function coasts(scene,chart,quality,sky,renderer){
   return underground
  }
  refresh.dispose=send?.dispose
- refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0})
+ refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0,banks:arriving?.size||0})
  return refresh
 }

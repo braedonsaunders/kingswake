@@ -1,3 +1,4 @@
+import {population} from './population.js'
 import {quayRoom} from '../shared/quayRoom.js'
 import {makeCities} from './portsCities.js'
 import {keepForPicking} from './webgpu/staticBuffers.js'
@@ -456,7 +457,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   // Coloured glass is only ever as bright as the day behind it.
   const sky=day.value*(1-.45*(g.weather?.storm||0)),bright=.035+1.5*sky**1.4;palette.stained.color.setRGB(bright,bright*.985,bright*.95);palette.shaft.color.setScalar(max(0,sky-.12)*1.15*(1-.6*(g.weather?.rain||0)))
   candles(day.value,t)
-  if(slice)yield* cityView.prepare(camera.position)
+  if(slice)yield* cityView.prepare(camera.position,!!g.w?.province?.sites?.open?.['deux.cloche'])
   cityView.update(camera.position,g,approach)
   const start=performance.now()
   let lightTarget=cityView.lantern(camera.position),lightRange=lightTarget?0:14
@@ -638,6 +639,8 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
   if(slice)yield
+  g.population??=population(throng)
+  g.population.update(g,camera.position)
   throng.update.hurry=!!helm?.firstLanding||!!renderer?.late?.people;throng.update.defer=defer&&!throng.update.hurry
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){

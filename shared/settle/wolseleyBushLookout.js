@@ -1,10 +1,14 @@
 // Wolseley Bush-Cruiser Lookout & Shelter ("Poste de Guet de Wolseley")
-// French River SW backcountry ridge at (-42850, 14700), high dry granite plateau (22.0 m):
-// 13.2 m braced-tamarack Ontario Forestry fire-lookout tower with glass-walled
-// alidade cupola & turning brass heliograph mirror, enterable mossy saddle-notched
-// log Cruiser's Shelter, elevated bear-proof stilt Provision Cache, canvas
-// bush-surveyor's wall tent, cedar canoe rack, stone-ringed burning(blaze) camp-fire,
-// and 3 lake-wide unique voiced residents.
+// French River SW backcountry ridge at (-42850, 14700), 1.15 km inside atlas
+// bounds (-44000..44000, -16000..16000), 9.9 km clear of French River 13
+// reserve, high dry granite plateau (22.0 m):
+// Climbable 13.2 m braced-tamarack Ontario Forestry fire-lookout tower with
+// walkable 10 m catwalk balcony, glass-walled alidade cupola & live answering
+// brass heliograph mirror, enterable low mossy saddle-notched log Cruiser's
+// Shelter (overhanging purlin eave, no porch box, no roof-edge sign), elevated
+// bear-proof stilt Provision Cache, canvas bush-surveyor's wall tent, cedar
+// canoe rack with ribbed painted-canvas bush canoes, stone-ringed burning(blaze)
+// campfire, and 3 lake-wide unique voiced Franco-Ontarian residents.
 
 export const LOOKOUT_ID='wolseley-bush-lookout'
 export const LOOKOUT_X=-42850
@@ -13,7 +17,7 @@ export const LOOKOUT_Z=14700
 const {sin,max,min}=Math
 
 // Deterministic state for the 13.2 m lookout tower's brass heliograph mirror,
-// roof wind-vane pennant, and outdoor spruce-tea campfire across client and server.
+// distant Daoust Ridge reply-flash, roof wind-vane pennant, and campfire.
 export function wolseleyLookoutState(time=0,flashBoost=0){
  const t=Number.isFinite(time)?time:0
  const f=max(0,min(1,flashBoost||0))
@@ -21,13 +25,68 @@ export function wolseleyLookoutState(time=0,flashBoost=0){
  const mirrorGlint=min(1,.38+(.5+.5*sin(t*(2.1+f*6.2)))*.42+f*.45)
  const vaneYaw=.35+sin(t*.72)*.48+sin(t*1.9)*.12
  const fireGlow=min(1,.62+sin(t*3.1)*.16)
- return {mirrorYaw,mirrorGlint,vaneYaw,fireGlow,flashBoost:f}
+ // Distant Morse reply blink from Daoust Ridge across the eastern forest!
+ const morse=f>.05&&f<.88?(sin(t*13.5)>0.15&&sin(t*3.7)>-0.2?1:0):0
+ return {mirrorYaw,mirrorGlint,vaneYaw,fireGlow,flashBoost:f,replyBlink:morse}
+}
+
+// Hilarious two-way cross-forest heliograph conversation from the 10 m catwalk
+// with Octave on Daoust Ridge (7.1 km east) and a Lake Nipissing steamer captain!
+export function wolseleyHeliographReply(count=1,ctx={}){
+ const n=max(1,Math.floor(count||1))
+ if(ctx.isRain){
+  return {
+   n,
+   rewardGold:0,
+   sound:'wood',
+   flag:'wolseley-flashed-heliograph',
+   line:'Tu cliques le volet de laiton sur la galerie, mais sous la pluie le soleil est en congé! D’en bas Elzéar crie en riant: “Attends une éclaircie là-haut, mon ami, ou fais clignoter mon fanal à pétrole pour agacer Octave!”'
+  }
+ }
+ if(ctx.isEvening){
+  return {
+   n,
+   rewardGold:0,
+   sound:'bell',
+   flag:'wolseley-flashed-heliograph',
+   line:'Dans la brunante, tu fais clignoter la lampe ambre de la coupole par-dessus la mer de pins vers la crête Daoust. Deux secondes plus tard, une petite étoile jaune te répond à sept kilomètres! Octave clignote en Morse: “ÉTEINS TA LANTERNE, ELZÉAR, TU ATTIRES TOUS LES MOUSTIQUES DU COMTÉ!”'
+  }
+ }
+ const replies=[
+  {
+   rewardGold:0,
+   line:'Tu vises la crête Daoust dans l’anneau de laiton et tu envoies trois éclats de soleil par-dessus les pins. Deux secondes plus tard, un point d’or vif clignote en retour à l’horizon! Octave te répond en Morse: “PAS DE FEU ICI, JUSTE MON RAGOÛT QUI BRÛLE, ARRÊTE DE M’ÉBLOUIR PENDANT QUE JE TOUILLE!”'
+  },
+  {
+   rewardGold:0,
+   line:'Tu renvoies un long éclair effronté vers l’est! De l’autre côté de la forêt, la crête Daoust répond aussitôt à coups rapides: point-point-point-trait! Octave clignote: “C’EST ENCORE TOI, ELZÉAR? JE TE JURE QUE CE N’EST PAS UN FEU DE BROUSSE, C’EST MA CHEMISE ROUGE QUI SÈCHE SUR LA CORDE!”'
+  },
+  {
+   rewardGold:ctx.alreadyWonBet?0:2,
+   flagExtra:'wolseley-octave-bet',
+   line:ctx.alreadyWonBet
+    ?'Un deuxième miroir se met à clignoter depuis le chenal du sud! C’est encore le capitaine du vapeur sur la baie qui s’en mêle: “SI VOUS FAITES UN CONCOURS DE MIROIR LÀ-HAUT, DITES AU CUISINIER QUE LE CAFÉ EST PRÊT!”'
+    :'Un deuxième point lumineux répond depuis le chenal de la baie, puis Octave clignote six petits points vexés! Elzéar rit du pied de l’escalier et te lance deux couronnes d’argent dans sa casquette: “Bravo, mon ami! Octave avait parié deux couronnes que personne ne grimperait cette tour avant juillet. Tu viens de gagner son pari!”'
+  },
+  {
+   rewardGold:0,
+   line:'Tu envoies un dernier clin d’œil de soleil par-dessus les cimes! Là-bas sur la crête Daoust, le miroir clignote deux fois puis s’éteint net. Octave ferme son volet avec un dernier message: “BONSOIR LES MALINS! SI VOUS AVEZ DU TEMPS À PERDRE LÀ-HAUT, RAPPORTEZ-MOI MON CHAPEAU QUE LE VENT A VOLÉ MARDI!”'
+  }
+ ]
+ const pick=replies[(n-1)%replies.length]
+ return {
+  n,
+  rewardGold:pick.rewardGold||0,
+  sound:'bell',
+  flag:pick.flagExtra||'wolseley-flashed-heliograph',
+  line:pick.line
+ }
 }
 
 export const wolseleyBushLookout={
  id:LOOKOUT_ID,size:'cluster',kind:'Forestry fire-lookout tower & bush-cruiser shelter',on:'bush',
  name:'Wolseley Bush-Lookout',x:LOOKOUT_X,z:LOOKOUT_Z,yaw:0,r:42,view:480,
- text:'A lofty thirteen-metre braced-tamarack Ontario Forestry fire-lookout tower rising above the French River pines, crowned by a forest-green glass cupola and turning brass heliograph mirror. Below the tower stand a mossy saddle-notched log bush-cruisers’ shelter, an elevated tin-collared provision cache, a canvas surveyor’s wall tent, upturned portage canoes, and a stone-ringed birch campfire.',
+ text:'A climbable thirteen-metre braced-tamarack Ontario Forestry fire-lookout tower rising above the French River pines, crowned by a walkaround catwalk, glass cupola, and a brass heliograph mirror that flashes back and forth with an irritable rival ranger seven kilometres east. Below the tower stand a low mossy saddle-notched log shelter, an elevated tin-collared bear cache, a canvas surveyor’s tent, upturned cedar-and-canvas portage canoes, and a stone-ringed birch campfire.',
  sight:[
   [0,0,16],[-10,6,12],[12,-9,12],[-9,-6,12],[4,-6,12],[10,2,11]
  ],
@@ -38,7 +97,7 @@ export const wolseleyBushLookout={
  ],
  props:[
   {id:'forestry-lookout-tower',type:'sawhorse',custom:'wolseley-lookout-tower',x:0,z:0,a:0,fixed:true},
-  {id:'camp-woodpile',type:'woodpile',x:-3.2,z:11.4,a:.45},
+  {id:'camp-woodpile',type:'woodpile',x:-7.6,z:12.2,a:.35},
   {id:'camp-bench',type:'bench',x:1.4,z:-8.4,a:.25},
   {id:'tower-lantern',type:'lantern',x:3.4,z:3.2,a:0},
   {id:'shelter-lantern',type:'lantern',x:-6.2,z:3.8,a:0}
@@ -55,35 +114,36 @@ export const wolseleyBushLookout={
   {kind:'dog',x:-5.4,z:5.8,n:1}
  ],
  doings:[
-  {id:'flash-heliograph',do:'work',x:2.2,z:2.2,reach:3.8,sound:'bell',shared:true,flag:'wolseley-flashed-heliograph',
-   label:'Pull the brass signal lanyard to flash the lookout heliograph mirror',
+  {id:'climb-tower',sound:'wood',
+   lines:['Tu grimpes les trois volées de mélèze jusqu’à la galerie à dix mètres au-dessus des cimes de pins blancs. Le miroir d’héliographe en laiton brille au coin sud-est, pointé droit sur la crête Daoust!']},
+  {id:'descend-tower',sound:'wood',
+   lines:['Tu redescends les marches de mélèze jusqu’à la clairière du poste de guet.']},
+  {id:'flash-heliograph',do:'heliograph',x:2.02,z:2.02,y:10.09,base:{x:0,z:0},reach:2.8,sound:'bell',shared:true,flag:'wolseley-flashed-heliograph',
+   label:'Sight the brass heliograph mirror and flash Octave on Daoust Ridge across the pines',
    lines:[
-    'You tug the braided signal cord bolted to the tamarack tower leg. High atop the glass cupola the bronze heliograph shutter clicks open, throwing three crisp flashes of sunlight east toward Daoust Ridge.',
-    'Elzéar calls down from the lookout rail that the ridge station answered back clean: zero bush smoke across forty miles of French River pine. Signals flashed {all}.'
-   ],
-   evening:'High in the dark spruce canopy, the signal shutter blinks the warm amber cupola lamp three times across the western horizon.',
-   rain:'Rain drums along the pyramid shake roof while the brass wind-vane swings steady into the southwest squall.'},
+    'You click the brass shutter on the lookout catwalk, throwing three crisp flashes of sunlight east across the white-pine canopy toward Daoust Ridge!'
+   ]},
   {id:'brew-bush-tea',do:'work',x:4.2,z:-6.2,reach:3.4,sound:'splash',shared:true,flag:'wolseley-brewed-tea',
    label:'Feed dry birch into the campfire and steep spruce-tip tea in the billy',
    lines:[
-    'You tuck two split white-birch sticks into the granite fire-ring and drop a fresh handful of green spruce tips into the blackened iron billy-pot. Sweet woodsmoke and sharp resin steam curl over the clearing.',
-    'Solange raises her tin mug beside the survey tent: a pot of Wolseley spruce tea cures sore shoulders faster than any town tonic. Pots brewed {all}.'
+    'Tu glisses deux bûches de bouleau blanc dans le cercle de granit et une poignée de pousses d’épinette dans la bouilloire noire. Une bonne vapeur résineuse monte sur la clairière.',
+    'Solange lève sa tasse en fer-blanc près de la tente: “Rien de meilleur que le thé d’épinette de Wolseley pour remettre les épaules d’aplomb!” Bouilloires infusées {all}.'
    ],
    evening:'Warm birch flames turn the granite boulders amber and paint dancing firelight across the upturned portage canoes.'},
   {id:'check-alidade-chart',do:'read',x:-8.6,z:-5.2,reach:3.6,
-   label:'Read Solange’s canvas township survey chart inside the wall tent',
+   label:'Inspect Solange’s canvas township survey chart inside the wall tent',
    read:()=>[
-    'Ontario Forestry Branch · Wolseley Township Bush-Cruiser Survey',
-    'Bearing 074 deg to Daoust Ridge Tower (7.1 km) · Bearing 018 deg to West Arm Boom. Red-pine stands healthy on south ridges; keep portage canoes racked dry and flour hoisted into the tin-collared cache.'
+    'Canton de Wolseley · Relevé des Forestiers',
+    'Cap 074° vers la tour de la crête Daoust (7,1 km, où Octave brûle son ragoût) · Cap 018° vers le bras Ouest. Garder les canots au sec et le lard dans la cache sur pilotis.'
    ],
-   lines:['Fine ink contours drawn on oiled linen: compass bearings to Daoust Ridge and West Arm, pencil tallies of old-growth white and red pine across the French River watersheds.']},
+   lines:['Fine ink contours drawn on oiled linen: compass bearings to Daoust Ridge and West Arm, plus a pencil margin note from Solange tallying how many times Octave mistook his own red shirt for a bush fire.']},
   {id:'take-cruiser-compass',do:'take',x:-7.2,z:5.2,reach:3.4,keep:'wolseley-cruiser-compass',flag:'wolseley-took-compass',
-   label:'Pocket a spare brass bush-cruiser sighting compass off the shelter porch',
+   label:'Pocket a spare brass bush-cruiser sighting compass off the shelter ledge',
    lines:[
-    'You lift a heavy hinged-lid brass forestry sighting compass stamped WOLSELEY RANGER off the cedar shelf outside Abri des Forestiers. Its blued needle settles dead-steady north.',
-    'Solange nods with a grin: keep the brass lid closed on rough portages and it will bring you home through the thickest spruce swamp on Nipissing.'
+    'Tu décroches une solide boussole de forestier en laiton estampillée WOLSELEY RANGER sur la tablette de cèdre devant l’abri. Son aiguille bleuie pointe plein nord sans trembler.',
+    'Solange sourit: “Ferme bien le couvercle sur les gros portages, et elle te ramènera chez toi même dans la plus épaisse savane du Nipissing.”'
    ],
-   again:['Only Solange’s linen survey tape and brass plumb-bob remain neatly hung on the cedar veranda pegs.']}
+   again:['Only Solange’s linen survey tape and brass plumb-bob remain neatly hung on the cedar pegs.']}
  ],
  finds:[
   {id:'shelter-tin',x:-7.8,z:7.4,y:.9,label:'Check the waxed map-case on the Cruiser’s Shelter bench',text:'Three silver coins, a bottle of lamp oil, and a coil of brass wire.',give:{gold:3,oil:1}},
@@ -93,25 +153,25 @@ export const wolseleyBushLookout={
  people:[
   {id:'elzear',name:'Elzéar Pellerin',sex:'m',age:53,craft:'Ontario Forestry fire-ranger',
    looks:'forest-green wool ranger tunic, brass binocular case across his chest, caulked leather bush boots, calm far-sighted gaze',temper:'calm',
-   day:[[6,[2.8,2.6],'checks the morning lookout tower guy-wires'],[10,[-3.4,2.8],'tallies horizon fire bearings in his notebook'],[14,[3.6,-1.6],'checks the brass heliograph signal lanyard'],[19,'cruiser-shelter','inks the evening Ontario Forestry watch log']],
+   day:[[6,[2.8,2.6],'checks the morning lookout tower guy-wires'],[10,[-3.4,2.8],'tallies horizon fire bearings in his notebook'],[14,[3.6,-1.6],'checks the lookout tower stairs and brass sighting charts'],[19,'cruiser-shelter','inks the evening Ontario Forestry watch log']],
    lines:{
     hello:[
-     'Welcome up to Wolseley Ridge! Thirteen metres of seasoned tamarack puts our glass cupola clear over the pine crowns from the French River all the way east to Daoust Bay.',
-     'Give that brass lanyard beside the southeast leg a sharp pull if you want to blink the heliograph mirror at the ranger tower on Daoust Ridge.',
-     'If you happen to pack a spare bar of iron and some lamp oil, my north lightning-rod turnbuckle worked loose in last week’s gale and could use a steady hand.'
+     'Bienvenue sur la crête de Wolseley! Treize mètres de mélèze sec mettent notre coupole de verre bien au-dessus des pins, de la rivière des Français jusqu’à la baie Daoust.',
+     'Grimpe donc l’escalier jusqu’à la galerie en haut et joue avec notre miroir d’héliographe au coin sud-est! Envoie trois éclats à Octave sur la crête Daoust: je te gage qu’il te répond en moins de trois secondes en maugréant sur son ragoût.',
+     'Si tu as une barre de fer et une goutte d’huile à lampe, mon tendeur de paratonnerre nord a pris du jeu dans le coup de vent de jeudi.'
     ],
     again:[
-     'Clear blue horizon on all four quarters today. Not a wisp of bush smoke anywhere west of Noelville.',
-     'Help yourself to hot spruce-tip tea over the granite fire-ring whenever you climb off the portage trail.'
+     'Horizon bleu clair sur les quatre quarts aujourd’hui. Pas un seul filet de fumée à l’ouest de Noelville, sauf la marmite d’Octave.',
+     'Sers-toi une tasse de thé d’épinette chaud au feu de camp quand tu redescends de la tour.'
     ],
-    evening:['At sundown I light the big amber oil lamp inside the cupola glass so bush-cruisers and trappers miles down the French River can steer straight for Wolseley Ridge.'],
-    rain:['A soaking Shield rain is a fire-ranger’s best holiday. Gives me time to oil the brass alidade and mend the tower stair treads.'],
-    winter:['In November we shutter the cupola glass, bolt the provision cache high above the snowdrifts, and snowshoe back out to Noelville until spring breakup.'],
-    known:['Solid ironwork on that lightning-rod turnbuckle! The next summer squall can hammer this ridge all night without rattling a single wire.'],
-    trouble:['Keep calm and put that away near my survey camp! We keep dry powder and lamp oil stored below these pines.'],
+    evening:['À la brunante j’allume la grosse lampe ambre dans la coupole pour que les forestiers et les trappeurs sur la rivière des Français puissent viser droit sur la crête de Wolseley.'],
+    rain:['Une bonne pluie sur le Bouclier, c’est les vacances du garde-feu! Ça me laisse le temps de huiler l’alidade en laiton et de resserrer les marches de la tour.'],
+    winter:['En novembre on ferme les volets de la coupole, on monte les vivres dans la cache sur pilotis et on rentre en raquettes à Noelville jusqu’à la fonte.'],
+    known:['Solide travail de fer sur ce tendeur de paratonnerre! L’orage de juillet peut cogner toute la nuit sans faire vibrer un seul fil.'],
+    trouble:['Doucement avec ça près de notre camp d’arpentage! On garde l’huile à lampe juste sous ces pins secs.'],
     about:[
-     'Solange Bouchard knows every unnamed creek, portage, and white-pine ridge between here and Lake Huron.',
-     'Calixte Morissette built that stilt-mounted provision cache after a three-hundred-pound black bear ate our whole July bacon barrel.'
+     'Solange Bouchard connaît chaque ruisseau sans nom, chaque portage et chaque crête de pin blanc jusqu’au lac Huron.',
+     'Calixte Morissette a bâti cette cache sur pilotis le lendemain où un ours noir de trois cents livres a mangé tout notre baril de lard de juillet.'
     ]
    }},
   {id:'solange',name:'Solange Bouchard',sex:'f',age:43,craft:'bush-cruiser & timber surveyor',
@@ -119,22 +179,22 @@ export const wolseleyBushLookout={
    day:[[6,[-7.4,-5.4],'tallies white-pine cruiser plots at the survey tent'],[10,[5.4,-5.4],'stirs the spruce-tip tea billy over the fire'],[14,[-7.2,-4.6],'tallies French River township contours by the tent'],[19,[2.8,-5.2],'warms supper over the birch campfire at dusk']],
    lines:{
     hello:[
-     'Pull up a cedar log by the fire-ring! Nobody walks all the way out to Wolseley Ridge without earning a mug of fresh spruce-tip tea.',
-     'I spend six months a year cruising these back ridges with chain and compass, counting straight white pine and charting canoe portages for the Crown map.',
-     'Step over to the canvas wall tent if you want to look at our oiled linen township sheet, or pocket one of my spare brass sighting compasses from the shelter veranda.'
+     'Assieds-toi donc sur une bille de cèdre près du feu! Personne ne grimpe jusqu’à la crête de Wolseley sans mériter une tasse de thé aux pousses d’épinette.',
+     'Je passe six mois par année à arpenter ces crêtes à la chaîne et à la boussole pour tracer les portages de canot sur la carte de la Couronne.',
+     'Jette un œil à ma carte en toile huilée sous la tente si tu veux voir les caps de la rivière des Français, ou prends une de mes boussoles en laiton devant l’abri.'
     ],
     again:[
-     'Notice how quiet the bush gets right before sunset? You can hear loons calling two miles away on the French River channels.',
-     'Calixte keeps both cedar-and-canvas portage canoes patched watertight on the rack east of the campfire.'
+     'Tu entends comme le bois devient tranquille avant le coucher du soleil? On entend les huards chanter à deux milles sur les chenaux.',
+     'Calixte garde nos deux canots de cèdre et toile bien calfatés sur le chevalet à l’est du feu.'
     ],
-    evening:['Birch coals and spruce tea under the lookout tower lantern beat any parlour stove in Sudbury.'],
-    rain:['A tight waxed canvas wall tent stays dry as a biscuit in a downpour, and the rain drums the finest music on the ridge-pole.'],
-    winter:['In winter I draft fair ink copies of all our summer bush-cruises by stove light and plan next spring’s portage caches.'],
-    known:['Thank you for lending Elzéar a hand on the tower wire! Knowing our lightning rod is grounded tight lets everyone sleep easy in July storms.'],
-    trouble:['Easy there beside my survey tent! One overturned ink bottle wipes out three weeks of bush-cruising notes.'],
+    evening:['Des braises de bouleau et du thé d’épinette sous le fanal de la tour, ça bat n’importe quel poêle de salon à Sudbury.'],
+    rain:['Une tente en toile bien cirée reste sèche comme un biscuit sous l’averse, et la pluie joue la plus belle musique sur la perche faîtière.'],
+    winter:['En hiver je mets mes carnets d’arpentage au propre à l’encre près du poêle et je trace nos caches de portage du printemps.'],
+    known:['Merci d’avoir aidé Elzéar sur le fil de la tour! Savoir notre paratonnerre bien ancré dans le granit laisse tout le camp dormir en paix.'],
+    trouble:['Attention près de ma tente d’arpentage! Un flacon d’encre renversé efface trois semaines de relevés dans le bois.'],
     about:[
-     'Elzéar Pellerin has spotted campfires twelve miles away through summer haze purely by the colour of the smoke.',
-     'Calixte Morissette can carry a sixteen-foot canvas canoe over a mile of granite portage without setting it down once.'
+     'Elzéar Pellerin repère un feu de camp à douze milles dans la brume d’été rien qu’à la couleur de la fumée.',
+     'Calixte Morissette porte un canot de seize pieds sur un mille de portage en granit sans le poser une seule fois.'
     ]
    }},
   {id:'calixte',name:'Calixte Morissette',sex:'m',age:37,craft:'canoe portage packer & tower-hand',
@@ -142,37 +202,37 @@ export const wolseleyBushLookout={
    day:[[6,[7.6,2.2],'hammers cedar ribs on the upturned portage canoe rack'],[10,[-1.4,12.2],'chops dry white birch for the ridge campfire'],[14,[9.2,-6.4],'hammers tin bear-collars tight on the cache stilts'],[19,[6.2,-4.6],'checks the campfire birch stack at dusk']],
    lines:{
     hello:[
-     'Keep your packs clear of the tin collars on that stilt cache! Looks funny perched two metres in the air, right up until a hungry black bear tries climbing it at midnight.',
-     'We haul all our flour, salt pork, and lamp oil up by canvas canoe from the French River channels and pack it straight up this granite ridge.',
-     'Take a look at the two upturned cedar-and-canvas canoes east of the fire-ring. Light enough for one man to portage, tough enough for white water.'
+     'Garde tes sacs loin des collets de tôle sur la cache en l’air! Ça a l’air drôle perché à deux mètres du sol, jusqu’à minuit quand un gros ours noir essaie d’y grimper.',
+     'On monte toute notre farine, notre lard salé et notre huile à lampe en canot par les chenaux de la rivière des Français avant de tout porter à dos sur cette crête.',
+     'Regarde nos deux canots de cèdre et toile retournés à l’est du feu: pleins d’égratignures de granit et de rustines de gomme d’épinette, mais pas une goutte ne rentre!'
     ],
     again:[
-     'Nothing splits cleaner for a bush campfire than dry white birch. Burns bright, smells sweet, leaves crisp coals.',
-     'Elzéar says our tamarack lookout tower sways half an inch in a west gale, just enough to keep the ranger awake.'
+     'Rien ne se fend plus droit pour un feu de camp que du bouleau blanc bien sec. Ça flambe clair et ça fait des braises nettes.',
+     'Elzéar dit que notre tour de mélèze balance d’un demi-pouce par grand vent d’ouest, juste assez pour garder le garde-feu réveillé.'
     ],
-    evening:['I stack dry birch right beside the granite fire-ring before twilight so nobody has to swing an axe in the dark.'],
-    rain:['Wet spruce moss makes the portage rock slick as tallow, so I check every canoe keel for fresh scrapes after a wet haul.'],
-    winter:['Winter is when I steam-bend fresh cedar canoe ribs and varnish our paddles for April breakup.'],
-    known:['Fine tight turnbuckle on the tower stay! Even the ravens perched on the cupola seem steadier today.'],
-    trouble:['Back off from my upturned canoes! Patching ripped canvas fifty miles from town is nobody’s idea of fun.'],
+    evening:['J’empile toujours le bouleau sec près du cercle de granit avant la brune pour que personne ne manie la hache dans le noir.'],
+    rain:['La mousse d’épinette mouillée rend la roche glissante comme du suif, alors je vérifie chaque quille de canot après un portage sous la pluie.'],
+    winter:['L’hiver je cintre mes varangues de cèdre à la vapeur et je vernis nos avirons pour la débâcle d’avril.'],
+    known:['Beau tendeur bien serré sur la tour! Même les corbeaux perchés sur la coupole ont l’air plus d’aplomb aujourd’hui.'],
+    trouble:['Recule de mes canots retournés! Raccommoder de la toile déchirée à cinquante milles du village, c’est la corvée de personne.'],
     about:[
-     'Elzéar Pellerin never forgets a single trail-blaze or water-spring.',
-     'Solange Bouchard draws cleaner maps on a cedar stump than most surveyors manage in an office.'
+     'Elzéar Pellerin n’oublie jamais un seul blais d’arbre ni une source d’eau claire.',
+     'Solange Bouchard dessine une plus belle carte sur une souche de cèdre que bien des arpenteurs dans un bureau.'
     ]
    }}
  ],
  jobs:[
   {id:'wolseley-bush-lookout.tower-wire',giver:'elzear',title:'Turnbuckle for the Lookout Lightning-Rod',kind:'build',
-   offer:'Last week’s gale snapped the forged iron turnbuckle anchoring our thirteen-metre lookout tower’s copper lightning-rod wire to the north granite footing. Bring me a steel bar and oil the threads tight at the tower base, and I will pay honest gold plus warm bannock and spruce beer.',
+   offer:'Le grand coup de vent de la semaine passée a cassé le tendeur forgé qui ancre le fil de cuivre du paratonnerre de notre tour au roc nord. Apporte-moi une barre d’acier et viens huiler et serrer le nouveau tendeur au pied de la tour, et je paie en or, bannock et bière d’épinette.',
    ask:'Help Elzéar re-anchor the Wolseley lookout tower lightning-rod',
    steps:[
     {do:'bring',good:'bar',n:1,to:'wolseley-bush-lookout.elzear',
-     text:'Elzéar tests the forged steel bar in his gloved hand and smiles. “Clean stout iron. Meet me by the north tamarack leg with a drop of oil and we will turn the lightning wire taut.”',
+     text:'Elzéar soupèse la barre d’acier dans sa main gantée en souriant. “Du bon fer solide. Rejoins-moi au poteau nord en mélèze avec une goutte d’huile et on retend le paratonnerre.”',
      log:'Brought a steel bar to Elzéar Pellerin at Wolseley Bush-Lookout.'},
     {do:'mend',good:{oil:1},at:'wolseley-bush-lookout',x:-1.8,z:-2.4,label:'Oil and tension the north lookout tower lightning-rod turnbuckle',
-     text:'You oil the forged steel threads and heave the turnbuckle snug against the granite footing until the braided copper wire hums tight all the way up to the cupola peak.',
+     text:'Tu huiles les filets forgés et tu serres le tendeur contre la roche de granit jusqu’à ce que le câble de cuivre vibre bien droit jusqu’au sommet de la coupole.',
      log:'Tensioned and anchored the Wolseley lookout tower lightning-rod wire.'}
    ],
-   reward:{gold:28,bannock:2,sprucebeer:2},after:'A tight-grounded thirteen-metre lookout tower ready for every summer squall on the French River.'}
+   reward:{gold:28,bannock:2,sprucebeer:2},after:'Une tour de guet de treize mètres bien mise à la terre, prête pour tous les orages d’été sur la rivière des Français.'}
  ]
 }

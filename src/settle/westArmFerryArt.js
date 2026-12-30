@@ -11,12 +11,10 @@ import {
  FERRY_WEST_SHORE_X,FERRY_WEST_SHORE_Y,FERRY_WEST_FLAT_X,FERRY_WEST_LIP_X,
  FERRY_EAST_LIP_X,FERRY_EAST_FLAT_X,FERRY_EAST_SHORE_X,FERRY_EAST_SHORE_Y,
  FERRY_SLIP_HALF_Z,FERRY_X_WEST,FERRY_X_EAST,FERRY_HALF_L,FERRY_HALF_B,
- FERRY_RAMP_LEN,FERRY_RAMP_HALF_Z,FERRY_SPEED,westArmFerryPose,westArmSlipwayFloor
+ FERRY_RAMP_LEN,FERRY_RAMP_HALF_Z,FERRY_SPEED,westArmFerryPose
 } from '../../shared/westArmFerry.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning} from '../flames.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
 import {clips} from '../throng.js'
 
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math
@@ -553,34 +551,6 @@ export function buildFerryTollOffice(kit,bldg,y){
 // 2. CUSTOM PROP: WORKING CABLE FERRY + TWIN SLIPWAYS + CABLE + YARD + CROWD
 //    Registered as custom prop 'west-arm-ferry-system'
 // ---------------------------------------------------------------------------
-function makeHamletCompany(){
- const specs=[
-  // Travellers & deckhands right on the West Bank landing & slipway apron
-  {id:'wf-wait-1',role:'goodwife',x:3.2,z:2.1,a:1.35,clip:'idle',prop:'handbasket',mode:'day'},
-  {id:'wf-wait-2',role:'merchant',x:4.4,z:1.5,a:-1.75,clip:'tally',prop:'books',mode:'day'},
-  {id:'wf-wait-3',role:'citizen',x:9.2,z:-1.9,a:1.55,clip:'idle',mode:'all'},
-  {id:'wf-deck-1',role:'docker',x:12.6,z:2.4,a:-.85,clip:'idle',prop:'bucket',mode:'all'},
-  // Freight & tea-shed folk in the sunlit gravel turnaround yard
-  {id:'wf-yard-1',role:'docker',x:-7.8,z:2.6,a:.45,clip:'bear',prop:'crate',mode:'day'},
-  {id:'wf-yard-2',role:'goodwife',x:-6.2,z:6.8,a:-1.25,clip:'idle',prop:'handbasket',mode:'day'},
-  {id:'wf-yard-3',role:'citizen',x:-4.9,z:6.3,a:1.85,clip:'idle',mode:'day'},
-  {id:'wf-yard-4',role:'elder',x:-1.8,z:-5.2,a:.72,clip:'idle',mode:'day'},
-  // Strollers walking between the tea-shed, toll office, and slipway!
-  {id:'wf-walk-1',role:'citizen',loop:[[-10.5,3.4],[-2.2,2.2],[7.5,1.2],[-1.5,-3.6]],spd:.94,mode:'day'},
-  {id:'wf-walk-2',role:'goodwife',loop:[[-7.4,8.6],[2.4,3.8],[1.2,-4.6],[-9.2,-3.2]],spd:.90,mode:'all'},
-  {id:'wf-walk-3',role:'docker',loop:[[-12.0,-1.8],[-3.5,-1.5],[6.8,-1.2],[-4.2,3.4]],spd:.98,mode:'day'},
-  // Two waiting travellers across the narrows on the East Bank landing!
-  {id:'wf-east-1',role:'citizen',x:119.5,z:1.8,a:-1.55,clip:'idle',mode:'all'},
-  {id:'wf-east-2',role:'goodwife',x:120.4,z:2.9,a:-1.85,clip:'idle',prop:'handbasket',mode:'day'},
-  // Evening lantern strollers outside the toll office & tea-shed
-  {id:'wf-eve-1',role:'citizen',x:-4.2,z:-4.8,a:1.15,clip:'idle',prop:'lantern',mode:'eve'}
- ]
- return specs.map((sp,i)=>{
-  const seed=8421+i*67
-  const r=seeded(seed)
-  return {...sp,seed,phase:r()*6.28,hand:null,_lx:1e9,_lz:1e9,_wy:0}
- })
-}
 
 export function buildWestArmFerrySystem(kit){
  const {root,site:s,ground,lights}=kit
@@ -989,7 +959,6 @@ export function buildWestArmFerrySystem(kit){
  scowGroup.add(wheelPivot)
 
  // Real throng ferryman slot riding live on the moving scow deck right beside the capstan!
- const ferrymanSlot={seed:8999,phase:.4,hand:null}
 
  // -------------------------------------------------------------------------
  // E. ANIMATED STERN WAKE & BOW FOAM (26 soft foam ellipses, 1 InstancedMesh!)
@@ -1050,31 +1019,6 @@ export function buildWestArmFerrySystem(kit){
  lights.push(ferryLightW,ferryLightE)
 
  // -------------------------------------------------------------------------
- // F. MIDDAY & EVENING HAMLET THRONG CROWD (g.towns.throng)
- // -------------------------------------------------------------------------
- const company=makeHamletCompany()
- let throngRef=null
- let crowdActive=false
-
- function ensureHand(slot,throng){
-  if(slot.hand)return slot.hand
-  const r=seeded(slot.seed)
-  const as=slot.role==='goodwife'?'goodwife':'citizen'
-  const hatPick=r()
-  const hat=hatPick<.32?{name:'tuque',tint:[0x9c2e28,0x2f4b6a,0x4c6238,0x7d5836][slot.seed%4]}:hatPick<.48?{name:'peaked',tint:0x363b42}:null
-  const h=throng.add({as,look:outfit(as,r),size:.95+r()*.10,hat})
-  h.offset=slot.phase
-  slot.hand=h
-  return h
- }
-
- function hideCrowd(){
-  if(!crowdActive)return
-  crowdActive=false
-  for(const slot of company)if(slot.hand)slot.hand.hide()
-  if(ferrymanSlot.hand)ferrymanSlot.hand.hide()
- }
-
  // Scratch math objects for zero-allocation per-frame updates
  const dummy=new T.Object3D()
  const pA=new T.Vector3(),pB=new T.Vector3(),vDir=new T.Vector3(),vUp=new T.Vector3(0,1,0)
@@ -1182,69 +1126,10 @@ export function buildWestArmFerrySystem(kit){
   ferryLightW.x=scowLx-HL+.6
   ferryLightE.x=scowLx+HL-.6
 
-  // 7. Midday & evening hamlet crowd via g.towns.throng (1.25 m player clearance!)
-  const throng=g?.towns?.throng
-  if(throng)throngRef=throng
-  if(!throng||d>210){hideCrowd();return}
-  crowdActive=true
-  const isEve=night>.28
-  const pWx=g?.me?.x??g?.p?.x??1e9,pWz=g?.me?.z??g?.p?.z??1e9
-
-  // Live throng ferryman riding smoothly on the moving scow beside his capstan wheel!
-  {
-   if(!ferrymanSlot.hand){
-    const r=seeded(ferrymanSlot.seed)
-    const fh=throng.add({as:'citizen',look:outfit('citizen',r),size:1.03,hat:{name:'peaked',tint:0x243246}})
-    fh.offset=ferrymanSlot.phase
-    ferrymanSlot.hand=fh
-   }
-   const underway=abs(pose.vx)>.15
-   const fClip=underway?'wheel':isEve?'idle':'tally'
-   const fProp=underway?null:isEve?'lantern':'books'
-   const fYaw=underway?PI:(pose.atWest?-PI/2:PI/2)
-   ferrymanSlot.hand.put(pose.x-1.55,pose.y+DY,pose.z+HB-1.64,fYaw,fClip,wTime,fProp)
-  }
-  for(const slot of company){
-   const onDuty=slot.mode==='all'||(slot.mode==='day'&&!isEve)||(slot.mode==='eve'&&isEve)
-   if(!onDuty){if(slot.hand)slot.hand.hide();continue}
-   const h=ensureHand(slot,throng)
-   let lx=slot.x??0,lz=slot.z??0,yaw=slot.a??0,clip=slot.clip||'chat',run=wTime
-   if(slot.loop){
-    const pts=slot.loop,n=pts.length
-    let total=0
-    const lens=[]
-    for(let i=0;i<n;i++){
-     const a=pts[i],b=pts[(i+1)%n]
-     const L=hypot(b[0]-a[0],b[1]-a[1])
-     lens.push(L);total+=L
-    }
-    const dist=((wTime*(slot.spd||.92)+slot.phase*3)%total+total)%total
-    let acc=0,segI=0
-    for(let i=0;i<n;i++){if(acc+lens[i]>=dist){segI=i;break}acc+=lens[i]}
-    const a=pts[segI],b=pts[(segI+1)%n],u=(dist-acc)/max(.01,lens[segI])
-    lx=a[0]+(b[0]-a[0])*u;lz=a[1]+(b[1]-a[1])*u
-    yaw=atan2(b[0]-a[0],b[1]-a[1])
-    clip='walk';run=dist
-   }
-   const w=kit.toWorld(lx,lz)
-   let wx=w.x,wz=w.z
-   const pdx=wx-pWx,pdz=wz-pWz,pd=hypot(pdx,pdz)
-   if(pd<1.25&&pd>1e-3){
-    wx=pWx+(pdx/pd)*1.25;wz=pWz+(pdz/pd)*1.25
-   }
-   if(abs(lx-slot._lx)>.25||abs(lz-slot._lz)>.25){
-    slot._lx=lx;slot._lz=lz
-    const slipY=westArmSlipwayFloor(wx,wz)
-    slot._wy=slipY>-Infinity?slipY:s.y+ground(lx,lz)
-   }
-   const held=slot.id==='wf-deck-1'&&isEve?'lantern':(slot.prop||null)
-   h.put(wx,slot._wy,wz,yaw,clip,run,held)
-  }
  })
 
  onKitClose(kit,()=>{
-  for(const slot of company){if(slot.hand){slot.hand.leave();slot.hand=null}}
-  if(ferrymanSlot.hand){ferrymanSlot.hand.leave();ferrymanSlot.hand=null}
+
   waterHost.removeFromParent()
   for(const d of disposables)d.dispose()
  })

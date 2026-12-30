@@ -42,7 +42,7 @@ export function airUniforms(u,weather){
 
 // Both margins lean with the bank seen by the boat. The noise breaks the
 // roof into heads and opens windows in it when looking down from the air.
-function throughWall(c,p,raw,u,steps,point,size){
+function throughWall(c,p,raw,u,steps,point,size,transmission){
  const {wall,at,drift,wander,lightDir}=u
  const field=(q,lod)=>u.field.sample(q).level(lod)
  const lean=z=>sway.reduce((v,[a,b,k])=>v.add(z.mul(b).add(k).sin().mul(a)),float(0)).mul(wander)
@@ -117,6 +117,7 @@ function throughWall(c,p,raw,u,steps,point,size){
    If(t.greaterThanEqual(hi),()=>{Break()})
   })
   const fade=lo.mul(u.visibility.add(u.wallWet.mul(.00034))).mul(.67).pow2().negate().exp()
+  transmission.assign(mix(1,veil,fade))
   c.assign(mix(c,glow.add(c.mul(veil)),fade))
  })
 }
@@ -253,7 +254,8 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
    const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45).saturate()
    c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
   })
-  inBeam(c,p,z,u)
-  If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,raw,u,quality==='high'?20:quality==='low'?8:14,point,size))
+  const transmission=float(1).toVar()
+  If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,raw,u,quality==='high'?20:quality==='low'?8:14,point,size,transmission))
+  inBeam(c,p,z,u,transmission)
  })
 }
