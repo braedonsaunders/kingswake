@@ -1547,6 +1547,9 @@ window.advanceTime=ms=>{
  const n=Math.max(1,Math.ceil(ms/(1000/60)))
  for(let i=0;i<n;i++)tick(ms/n/1000)
  if(view){paintWorld(.016);hud()}
+ // A frozen view drives the world by hand, with no animation callback
+ // to release the next detail downloads or wake the upload queue.
+ finishStreamFrame(0)
 }
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
