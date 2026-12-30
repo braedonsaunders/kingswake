@@ -1,3 +1,4 @@
+import {announce,bladeNear} from './blade.js'
 import {ballImpact} from '../shared/ballImpact.js'
 import {roadTargets} from './wayfarers.js'
 import {walkDog} from '../shared/dogWalk.js'
@@ -552,7 +553,7 @@ function duel(w,post,g,p,now){
   g.gunReady=now+6
   w.emit({type:'combat',shore:true,kind:'report',id:g.id,at:point(g,1.45),gun:g.gun,yaw:-g.angle,pitch:0})
  }
- if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>(g.limp>now?.26:.72):distance(g,q)>2.54)||abs(q.y-g.y)>(shot?5:1.65)||!sight(post,g,q)||
+ if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>(g.limp>now?.26:.72):distance(g,q)>2.54||!bladeNear(g,q,now))||abs(q.y-g.y)>(shot?5:1.65)||!sight(post,g,q)||
   (shot?cos(g.angle-facing(g,q))<.46:!inArc(g,q))){
   g.follow=0;g.open=now+.72
   return event('miss')
@@ -700,6 +701,7 @@ function patrol(w,post,g,now,engaged){
   const read=p.guard&&swordHeld(w,p,now)
   const move=clever&&read?'feint':read?'shove':choice(g,'watch')
   windUp(g,again?'return':shot?'shot':move,now)
+  if(!shot)announce(g,q,now)
   if(again)g.beat--
   g.follow=0
   g.block=!shot&&!(g.open>now)

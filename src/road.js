@@ -5,7 +5,7 @@ import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
 import {impacts} from './impacts.js'
 import * as T from 'three'
-import {actorStep} from './tread.js'
+import {actorStep,actorTime} from './tread.js'
 import {DAY} from '../shared/holds.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
@@ -174,6 +174,7 @@ export function road(scene,chart,g){
   lens.p={...g.p,...g.walker}
   lens.swim=g.walker?.swim
   lens.w={enemies:[],traffic:g.w.traffic,...g.w.province,time:g.w.time,stamp:g.w.stamp}
+  lens.actorTime=actorTime(g.w)
  }
  // Who is out there, for the blows to land on; and one taken off our hands.
  const live=[]
