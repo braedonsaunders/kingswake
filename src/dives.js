@@ -192,7 +192,7 @@ export function diveSites(scene,terrain){
    }
    cork.visible=!claimed
    const range=Math.sqrt(d+(camera.position.y-y-.48)**2)
-   const light=Math.max(g.day??1,g.p.tool==='lantern'?.81:0)
+   const light=Math.max(g.day??1,g.p?.tool==='lantern'?.81:0)
    const glint=(.065+1.55*T.MathUtils.smoothstep(range,2,8))*(1-T.MathUtils.smoothstep(range,8,11))
    catchlight.emissiveIntensity=!claimed&&g.swimmer?.submerged?glint*light:0
    // A chest only shows its gold on the way to the surface.
