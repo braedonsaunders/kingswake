@@ -41,7 +41,6 @@ function isSerious(g){
 export function inRealFight(g,site,at){
  const w=g?.w,p=g?.p
  if(g?.fight||p?.down||p?.justice?.pursuit)return true
- if(p?.hp!=null&&p.hp<95)return true
  if(p?.fightAt!=null&&w?.time!=null&&p.fightAt>w.time-10)return true
  if(g?.feedback&&(g.feedback.kind==='hurt'||g.feedback.kind==='crack')&&(g.clock??0)-(g.feedback.time??-99)<10)return true
  if(w&&at){

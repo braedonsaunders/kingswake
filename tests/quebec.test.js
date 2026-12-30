@@ -148,7 +148,7 @@ test('qcReact and qcShoutFrom enforce 15 m range, 120 s cooldown, and serious-sc
  resetQcLife()
 })
 
-test('Live shouts stay silent during parley/talk, real fights, once per rain shower, and never repeat bump takes',()=>{
+test('Live shouts stay silent during parley/talk, real fights, once per rain shower, never repeat bump takes, and allow low-hp bumps',()=>{
  resetQcLife()
  const barks=[]
  const mkGame=(extra={})=>({
@@ -171,12 +171,18 @@ test('Live shouts stay silent during parley/talk, real fights, once per rain sho
  assert.equal(qcReact(mkGame({parley:{busy:true}}),'dock',{x:100,y:0,z:100},100),false)
  assert.equal(qcReact(mkGame({talking:'test-place.h1'}),'dock',{x:100,y:0,z:100},100),false)
 
- // Silent during a real fight (enemies near, hurt player, recent casualty, active fight)
+ // Low HP alone (hungry/wet/fell off a step, nobody hostile near) still gets a bump shout
+ const lowHp=mkGame({p:{down:false,hp:60,justice:{level:0,pursuit:false}}})
+ assert.equal(inRealFight(lowHp,site,{x:100,y:0,z:100}),false)
+ assert.equal(qcShoutFrom(lowHp,site,kit,adult1,'bump',150),true)
+ assert.equal(barks.at(-1).event,'bump')
+
+ // Silent during a real fight (enemies near, recent hurt feedback, recent casualty, active fight)
  const withEnemy=mkGame({w:{time:1000,enemies:[],province:{enemies:[{id:1,hp:40,x:112,z:100}],sites:{state:{}},casualties:{}},fleet:{enemies:[]}}})
  assert.equal(inRealFight(withEnemy,site,{x:100,y:0,z:100}),true)
- assert.equal(qcCheckSound(withEnemy,'rifle-fire',{x:100,y:0,z:100},200),false)
- assert.equal(qcCheckSound(mkGame({p:{down:false,hp:70,justice:{level:0,pursuit:false}}}),'rifle-fire',{x:100,y:0,z:100},200),false)
- assert.equal(qcCheckSound(mkGame({fight:true}),'rifle-fire',{x:100,y:0,z:100},200),false)
+ assert.equal(qcCheckSound(withEnemy,'rifle-fire',{x:100,y:0,z:100},300),false)
+ assert.equal(qcCheckSound(mkGame({feedback:{kind:'hurt',time:48}}),'rifle-fire',{x:100,y:0,z:100},300),false)
+ assert.equal(qcCheckSound(mkGame({fight:true}),'rifle-fire',{x:100,y:0,z:100},300),false)
 
  // Rain: one shout per shower for the whole place until rain clears
  assert.equal(qcShoutFrom(g,site,kit,adult1,'rain',300),true)
