@@ -14,6 +14,7 @@ import {distantOpenLake} from './openLake.js'
 import {distantMistHook} from './mistHookArt.js'
 import {distantChainStrider} from './chainStriderArt.js'
 import {distantIceHutHamlet} from './iceHutHamletArt.js'
+import {distantGlassWellScow} from './glassWellScowArt.js'
 import {distantNoelvilleFair} from './noelvilleFair.js'
 import {distantStCharlesCreamery} from './stCharlesCreamery.js'
 import {distantWestArmFerry} from './westArmFerryArt.js'
@@ -37,6 +38,7 @@ export function distantSettle(b,s){
  distantMistHook(b,s)
  distantChainStrider(b,s)
  distantIceHutHamlet(b,s)
+ distantGlassWellScow(b,s)
  distantNoelvilleFair(b,s)
  distantStCharlesCreamery(b,s)
  distantWestArmFerry(b,s)
