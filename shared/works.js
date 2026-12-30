@@ -49,8 +49,10 @@ export const works={
   desc:'A dry log cabin for two. Settlers sail in when a bed is waiting and there is food in store.'},
  store:{name:'Storeyard',group:'work',w:7,d:5,cost:{wood:6},
   desc:'A roofed log rack, a stone bin and a cellar for the food. What is in store can be seen lying here.',
-  solids:[[-1.7,-1.3,3.2,1.9,2.6],[1.9,-1.3,2.6,1.9,1.1],[-3.2,1.9,.24,.24,2.6],[-.2,1.9,.24,.24,2.6],[2.5,1.35,1.5,1.3,1.2]],
-  spots:[[-1.7,.6,3.142,'lift'],[1.6,.5,3.142,'lift'],[2.4,-.05,0,'tally']]},
+  // Park the barrow along the left edge. Leave room for a carrier at
+  // each bin and put food down in front of the cellar doors.
+  solids:[[-2.88,.73,.76,1.78,.88],[-1.7,-1.3,3.2,1.9,2.6],[1.9,-1.3,2.6,1.9,1.1],[-3.2,1.9,.24,.24,2.6],[-.2,1.9,.24,.24,2.6],[2.5,1.35,1.5,1.3,1.2]],
+  spots:[[-1.6,.6,3.142,'lift'],[.95,.52,3.142,'lift'],[2.5,2.9,3.142,'tally']]},
  woodyard:{name:'Woodcutters’ yard',group:'work',w:5,d:4,cost:{wood:5},jobs:2,job:'woodcutter',needs:'trees',
   desc:'Two woodcutters fell the nearest trees and carry the timber home. Point one at a tree to send them there.',
   solids:[[-1.4,-1.1,2,1.4,2.3],[1.35,-.75,.62,.62,.6],[.6,1.05,1.5,.8,.9]],

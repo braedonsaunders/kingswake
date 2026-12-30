@@ -20,7 +20,7 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
-import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,lookOver,giveUp,turnAway,landed} from './rovers.js'
+import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
@@ -29,7 +29,7 @@ import {steerTraffic} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
-import {release,takeStation,stations,pace,deckhand} from './stations.js'
+import {release,takeStation,soundAhead,stations,pace,deckhand} from './stations.js'
 import {shipLocal,safeAboard} from '../shared/cabins.js'
 import {dutyOf} from '../shared/stations.js'
 import {deckId} from '../shared/hullDeck.js'
@@ -208,7 +208,7 @@ function onDeck(world,s,receipt,crew){
    {...(atWheel(g,q)?q:g.deck),yaw:to?bearing(g.helm,to):s.yaw}
   p.travel={...place,aboard:true,pitch:-.05,steps:0}
   p.atYard=false;p.district='';p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=1.5
-  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt})
+  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt:p.id===s.id?receipt:undefined})
  }
  return true
 }
@@ -239,9 +239,9 @@ function piloted(world,s,time=world.w.time){
  // Somebody took the pier up while she was on her way in.
  if(!port){hold(s);return}
  const crew=hands(world,s).map(p=>[p,deckhand(world,p)])
- const receipt=berth(world,s,port)
+ const receipt=berth(world,s,port,crew)
  s.wheel=s.asked=0
- if(!onDeck(world,s,receipt,crew)&&receipt)msg(world,s,receipt,'coin')
+ if(!onDeck(world,s,receipt,crew)&&receipt)world.msg(receipt,'coin',s.id)
 }
 // All of it at once, for whoever is leaving and for the tests.
 export function settle(world,s){if(s?.pilotage)piloted(world,s,1e12)}
@@ -276,14 +276,26 @@ export function layBy(world,s,o){
  }
  return false
 }
-function berth(world,s,port){
+// The freight belongs to the owner. A first call belongs to each sailor
+// who made the crossing, even on a ship that knows the port already.
+function firstCall(ship,port){
+ if(ship.known.includes(port.id))return 0
+ ship.known.push(port.id)
+ return port.own?0:18
+}
+function berth(world,s,port,crew=[]){
  port=slipFor(world,s,port)||port
- const fresh=!s.known.includes(port.id)
+ const arrived=crew.map(([p])=>p).filter(p=>p.own&&aboard(p)&&p.hp>0)
  still(s)
  Object.assign(s,{...lie(world,port,s),port:port.id,active:false,route:[],rev:s.rev+1})
  supply(s)
- let reward=0
- if(fresh){s.known.push(port.id);if(!port.own)reward=18}
+ const notify=(p,n)=>world.msg((port.own?'Home  ·  ':n?'New port  ·  ':'Moored  ·  ')+port.name+(n?'  ·  +'+crowns(n)+' for your first call':'  ·  Ship restored'),n?'coin':'haul',p.id)
+ for(const guest of arrived){
+  const n=firstCall(guest.own,port)
+  if(n)credit(guest,{gold:n})
+  notify(guest,n)
+ }
+ let reward=firstCall(s,port)
  let receipt
  if(s.bill?.to===port.id){
   receipt='Freight delivered to '+port.name+' · '+crowns(s.bill.pay)+(reward?' + '+reward+' first call = '+crowns(reward+s.bill.pay):'')
@@ -296,7 +308,7 @@ function berth(world,s,port){
   if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
   return receipt
  }
- msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
+ notify(owner,reward)
  if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
 }
 function rescue(world,s,lost){
@@ -656,6 +668,7 @@ export function navyAction(world,p,a){
  switch(a.op){
   case 'post':return callAt(world,p,a.id)
   case 'pace':return pace(world,p,a)
+  case 'sound':return soundAhead(world,p)
   case 'station':return takeStation(world,p,a.job,a.post)
   case 'helm':
    if(!Number.isFinite(a.helm)||![-1,0,1].includes(a.oars))return
@@ -826,7 +839,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
  if(challenge)callOut(world,s,challenge,target)
- if(!npc&&(smallFry(s)||s.outsailed)){
+ if(!npc){
   const e=nearest(aim.mid,f.enemies)
   if(e&&range(e,aim.mid)<42)provoke(world,e,s)
  }
@@ -1117,7 +1130,7 @@ export function roomy(chart,q,s){
 }
 export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
 function spawn(w,s,force=false,who){
- if(!force&&s.outsailed?.next>w.w.time)return false
+ if(!force&&(s.outsailed?.next>w.w.time||who===undefined&&s.pursuit?.next>w.w.time))return false
  const f=w.w.fleet
  // Nobody goes hunting on a frozen lake.
  if(f.enemies.filter(e=>!e.haven&&!e.hunt).length>=9||seenBy(w,w.active.get(helmsman(w,s)),()=>iceState(w.atlas)?.level>.3))return
@@ -1126,7 +1139,8 @@ function spawn(w,s,force=false,who){
   const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
   const q=offset({...s,yaw},0,force?-210:-340)
   if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
-  const classIndex=Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
+  const smuggler=!force&&who===undefined&&s.hull==='swift'
+  const classIndex=smuggler?0:Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
   const e=vessel(-serial,q,[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
   // Never the one that was sunk a minute ago.
   e.company=who??serial%rogues;if(who===undefined&&companies[e.company].name===f.last)e.company=(e.company+1)%rogues
@@ -1139,7 +1153,14 @@ function spawn(w,s,force=false,who){
   e.hp=Math.round(e.hp*.85)
   f.enemies.push(e)
   if(force||who!==undefined)provoke(w,e,s)
-  else if(smallFry(s)){e.quiet=true;return true}
+  else if(smallFry(s)){
+   e.quiet=true
+   if(smuggler){
+    e.name='The Tea Thief';e.smuggler=true
+    msg(w,s,'The Tea Thief · Smuggler ahead. Fire to fight or sail past.','bell')
+   }
+   return true
+  }
   msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A cutter in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }
@@ -1218,6 +1239,10 @@ function standOff(w,e,s,d,rel,h,shoal){
 function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
+ for(const s of targets){
+  const q=s.pursuit,t=w.w.time
+  if(q?.id===e.id&&q.start+120<=t&&q.last+45>=t&&!(q.fighting>t-30)&&!boardable(e))return breakOff(w,e,s,step)
+ }
  if(!e.haven&&!e.fat&&!e.lock&&!e.iced){
   const key=e.hunt||e.name,time=w.w.time
   if(targets.some(s=>s.outsailed?.[key]>time)&&!boardable(e)){
@@ -1229,11 +1254,16 @@ function skipper(w,e,targets){
    }
    // A patrol turns clear, then resumes its route. A lone raider
    // keeps sailing away until she is over the horizon.
-   const clear=gone.outsailed[key]>time+450&&range(e,gone)<460
+   const clear=gone.outsailed[key]>time+690&&range(e,gone)<460
    if((clear||!e.hunt&&e.pie===undefined)&&!targets.some(s=>range(e,s)<720))return turnAway(w,e,gone,step)
   }
  }
- if(targets.some(s=>smallFry(s))&&!boardable(e)){
+ if(targets.some(s=>resting(w,e,s))){
+  const willing=targets.filter(s=>!resting(w,e,s))
+  if(!e.hunt&&!e.haven&&e.pie===undefined&&!willing.some(s=>range(e,s)<720))return turnAway(w,e,nearest(e,targets),step)
+  targets=willing
+ }
+ if((e.smuggler||targets.some(s=>smallFry(s)))&&!boardable(e)){
   let passing,near=720
   const willing=targets.filter(s=>{
    if(!spared(w,e,s))return true
@@ -1278,7 +1308,7 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
- if(!e.fat&&!e.haven&&!e.raidFit&&!(e.shy>now)){
+ if(!e.fat&&!e.raidFit&&!(e.shy>now)){
   if(giveUp(w,e,s,d,step))return
   e.quiet=false
  }

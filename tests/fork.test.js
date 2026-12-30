@@ -117,3 +117,46 @@ test('each street batch bakes in steps with finite vertices and every shop has a
   assert.ok(ids.size>=(night?10:40))
  }
 })
+
+test('the public lane leads through the works door and around both sides of the boiler',()=>{
+ const w=new World(),a=w.atlas
+ const p=from(works,11.6,20)
+ p.y=a.height(p.x,p.z)
+ const walk=(x,z)=>{
+  const start={...p},q=from(works,x,z),n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.17)
+  for(let i=1;i<=n;i++)assert.ok(walkable(a,p,start.x+(q.x-start.x)*i/n,start.z+(q.z-start.z)*i/n,w.w.province),x+','+z)
+ }
+ for(const [x,z] of [[11.6,12],[9.1,10],[9.1,-6.3],[14.1,-6.3],[14.1,9.5],[12,12],[11.6,19]])walk(x,z)
+ const q=from(works,11.6,1)
+ assert.ok(siteBlocked(q.x,works.y,q.z))
+})
+test('the shunting track stays behind its fence and out of the highway',async()=>{
+ const {roadAt}=await import('../shared/roads.js')
+ const {siteCleared}=await import('../shared/sites.js')
+ const w=new World(),b=s.outer.siding
+ for(const lot of s.outer.plots){
+  if(lot.kind==='lane')continue
+  for(const x of [-lot.w/2,0,lot.w/2])for(const z of [-lot.d/2,0,lot.d/2]){
+   const p=from(lot,x,z)
+   assert.ok(!reserveAt(p.x,p.z)&&!roadAt(p.x,p.z,4),lot.id)
+  }
+ }
+ for(let i=-45;i<=45;i++)for(const z of [-4.6,0,4.6]){
+  const {x,z:v}=from(b,i,z)
+  assert.ok(siteCleared(x,v))
+  assert.ok(siteBlocked(x,w.atlas.height(x,v),v))
+ }
+})
+test('the second street honours existing claims and leaves the first street alone',()=>{
+ const land={cityPlan:6,vehicles:{},builds:[],wayGone:[market.id]}
+ const b=s.outer.siding
+ const w={w:{province:land},earth:[{x:b.x,z:b.z,r:3}],people:{}}
+ try{
+  settleCities(w,true)
+  assert.ok(b.plot.gone&&s.outer.second.every(l=>l.plot.gone))
+  assert.ok(!works.plot.gone&&s.street.filter(l=>!l.q).every(l=>!l.plot.gone))
+  const copy=structuredClone(w)
+  settleCities(w,true)
+  assert.deepEqual(w,copy)
+ }finally{leavePlots([])}
+})

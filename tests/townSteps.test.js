@@ -49,3 +49,18 @@ test('a crop ripening, an open food job and a load actually on the way are disti
  q.held={};delete b.makes;b.crop.pause=50
  assert.equal(foodOutlook(slots,[q],w),'No rations on the way. 1 open food job in Work.')
 })
+test('a warning before the last meal distinguishes a spare job from a crop on its way',async()=>{
+ const {foodWarning}=await import('../src/townSteps.js')
+ const h={grade:1,stock:{food:9}},d={folk:[{},{},{},{}]},t={done:[],count:()=>0},w={time:100}
+ const read=()=>foodWarning(h,d,t,w)
+ assert.match(read(),/9 rations.*garden/)
+ t.done.push({id:8,kind:'garden',done:true,crop:{at:90,of:320}})
+ assert.match(read(),/Assign a grower/)
+ d.folk[0].j=8
+ assert.equal(read(),'')
+ h.stock.food=3
+ assert.match(read(),/3 rations.*Harvest ready in 6 min/)
+ t.done[0].makes='grain';assert.doesNotMatch(read(),/Harvest/)
+ h.stock.food=0;assert.match(read(),/No food/)
+ d.folk=[];assert.equal(read(),'')
+})

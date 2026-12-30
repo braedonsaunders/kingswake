@@ -2,8 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {hulls,vessel,range,specs} from '../shared/navy.js'
-import {hullPlan,deckId} from '../shared/hullDeck.js'
+import {cabinOf,below,inRoom} from '../shared/cabins.js'
+import {makeBoarders} from '../src/boarders.js'
+import {hullPlan,lowerDeck,deckId} from '../shared/hullDeck.js'
 import {alongside} from '../server/boarders.js'
+import {defeat} from '../server/navy.js'
 import {toShip} from '../shared/steamDeck.js'
 const {hypot,abs}=Math
 const step=(w,n)=>{for(let i=0;i<n;i++)w.tick()}
@@ -165,4 +168,98 @@ test('after any boarding, one plain line reports hands lost and what became of t
  assert.ok(kept,'expected kept-hull capture summary line')
  assert.match(kept,/no hands lost/i)
  assert.match(kept,/added to your ships/i)
+})
+
+// Replay the steps that the client sends, in the prize's own coordinates.
+function boarder(t,p,at){
+ const {w,e}=t
+ go(t,p,at)
+ const deck={...p.travel.deck,yaw:at.yaw},walker={deck}
+ const client=makeBoarders({walker,w:w.w,p,clock:20},{send:(type,a)=>w.action(p,{type,...a})})
+ const walk=(x,z)=>{
+  const n=Math.ceil(hypot(x,z)/.129)
+  for(let i=0;i<n;i++){
+   client.pace(walker,x/n,z/n)
+   w.w.time+=.04
+   w.action(p,{type:'expedition',op:'move',pitch:0,deck:{...deck}})
+   const d=p.travel.deck
+   assert.ok(hypot(deck.x-d.x,deck.z-d.z,deck.y-d.y)<.001,e.hull+' client and server stand together')
+  }
+ }
+ return {deck,walk,offer:()=>client.offer(walker)}
+}
+
+test('Two boarders can explore the cleared prize and share one captain’s chest',()=>{
+ for(const [hull,raidFit] of [['gunscow','pack'],['barge','mortar'],['crown','boarders'],['dreadnought','dread']]){
+  const t=hooked(hull,true),{w,p,q,s,e,act,heard}=t
+  Object.assign(e,{raidFit,crew:5})
+  ready(t);act(p,'storm');act(q,'storm')
+  const a=lowerDeck(hull),c=cabinOf(hull)
+  const door={x:c.x,y:c.sill,z:c.z-.85,yaw:Math.PI}
+  const cabin=boarder(t,p,door)
+  const hold=boarder(t,q,a?{x:a.x,y:a.lip,z:a.top-.62*a.dir,yaw:a.dir>0?Math.PI:0}:door)
+  e.struck=true
+  assert.match(cabin.offer().text,/Cabin barred/)
+  if(a)assert.match(hold.offer().text,/Hatch barred/)
+  cabin.walk(0,1)
+  assert.ok(cabin.deck.z<c.z)
+  if(a){
+   hold.walk(0,a.dir)
+   assert.ok((hold.deck.z-a.top)*a.dir<0)
+   // A delayed report from beyond the coaming cannot pull a sailor
+   // through the hatch before it opens.
+   w.action(q,{type:'expedition',op:'move',pitch:0,deck:{...hold.deck,z:a.top+.19*a.dir,y:a.y}})
+   assert.ok((q.travel.deck.z-a.top)*a.dir<0)
+  }
+  kill(t)
+  assert.ok(s.board.clear&&e.cabinOpen)
+  if(a){
+   hold.walk(0,(a.run+.95)*a.dir)
+   assert.ok(below(e,hold.deck),hull)
+   hold.walk(0,-(a.run+1.12)*a.dir)
+   assert.ok(abs(hold.deck.y-a.lip)<.08)
+   hold.walk(0,(a.run+1.12)*a.dir)
+  }else hold.walk(0,c.run+1.25)
+  assert.ok(inRoom(e,hold.deck),hull)
+  cabin.walk(0,c.run+1.08)
+  assert.ok(inRoom(e,cabin.deck),hull)
+  // Pass outboard of the post supporting Gyrfalcon’s canopy.
+  cabin.walk(c.box.x-.28-cabin.deck.x,0)
+  cabin.walk(0,c.box.z-.77-cabin.deck.z)
+  assert.match(cabin.offer().text,/captain’s chest/,hull)
+  cabin.offer().go()
+  assert.ok(e.chest,hull)
+  act(p,'chest')
+  assert.equal(heard.filter(m=>m.type==='boarders'&&m.op==='chest'&&m.only===p.id).length,1)
+  assert.match(hold.offer().text,/Back aboard/)
+  hold.offer().go()
+  assert.equal(q.travel,null)
+  step(w,2);assert.ok(s.board.foot)
+  act(q,'storm');go(t,q,hullPlan(hull).colours);act(q,'colours')
+  assert.equal(p.travel,null);assert.equal(q.travel,null);assert.equal(s.prizes,1)
+  if(hulls[hull].enemy)assert.ok(!s.hawser)
+  else assert.ok(p.ships.some(o=>o.uid===s.hawser&&o.waiting&&o.hull===hull))
+ }
+})
+
+test('A saved boarder rides a moving prize below the waterline and gets home when she sinks',()=>{
+ const t=hooked('barge'),{w,p,e,act}=t
+ ready(t);act(p,'storm');kill(t)
+ const a=lowerDeck(e.hull)
+ const hand=boarder(t,p,{x:a.x,y:a.lip,z:a.top-.62,yaw:Math.PI})
+ hand.walk(0,a.run+1.43)
+ const saved=new World(JSON.parse(JSON.stringify(w.save()))),r=saved.add('a','Ann')
+ const foe=saved.w.fleet.enemies.find(o=>o.id===e.id)
+ step(saved,2)
+ assert.ok(r.ship.board.clear&&foe.cabinOpen&&below(foe,r.travel.deck))
+ r.ship.x+=2.4;r.ship.yaw+=.22
+ const start=r.travel.x
+ step(saved,30)
+ const local=toShip(foe,r.travel.x,r.travel.z)
+ assert.ok(abs(start-r.travel.x)>.1)
+ assert.ok(hypot(hand.deck.x-local.x,hand.deck.z-local.z)<.01)
+ assert.equal(r.travel.y,a.y);assert.ok(!r.travel.swim)
+ defeat(saved,foe,null)
+ step(saved,2)
+ assert.equal(r.travel,null);assert.ok(r.ship.active);assert.equal(r.ship.board,null)
 })
