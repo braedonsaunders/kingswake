@@ -461,7 +461,7 @@ function tightenPlan(place){
  const newBoxes=newB.map((b,i)=>({x:b.x,z:b.z,a:b.a||0,w:specs[i].w,d:specs[i].d+(specs[i].porch||0)}))
  const inAnyBldg=(x,z,pad=1.2)=>newBoxes.some(o=>bldgOverlap(o,{x,z,a:0,w:pad*2,d:pad*2},0))
  const newProps=(place.props||[]).map(pr=>{
-  if(pr.type==='jetty'||pr.type==='footbridge')return {...pr}
+  if(pr.type==='jetty'||pr.type==='footbridge'||pr.fixed)return {...pr}
   const nx=pr.custom&&abs(pr.x)<=2?pr.x:cx+(pr.x-cx)*k
   const nz=cz+(pr.z-cz)*k
   let out={...pr,x:nx,z:nz}
@@ -498,7 +498,12 @@ function tightenPlan(place){
   ...p,
   day:(p.day||[]).map(d=>Array.isArray(d[1])?[d[0],movePt(d[1][0],d[1][1]),...d.slice(2)]:d)
  }))
- return {...place,buildings:newB,props:newProps,finds:newFinds,beasts:newBeasts,paths:newPaths,people:newPeople,_tightened:k}
+ const newDoings=place.doings?place.doings.map(d=>{
+  if(d.fixed)return {...d}
+  const [nx,nz]=movePt(d.x,d.z)
+  return {...d,x:nx,z:nz}
+ }):undefined
+ return {...place,buildings:newB,props:newProps,finds:newFinds,beasts:newBeasts,paths:newPaths,people:newPeople,...(newDoings?{doings:newDoings}:{}),_tightened:k}
 }
 
 // Compute deterministic outdoor street & pair-chat spots along a settlement's main paths.

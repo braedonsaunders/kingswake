@@ -2,7 +2,7 @@ import * as T from 'three'
 import {instanceIndex,float,uniform,smoothstep,mix,vec3} from 'three/tsl'
 import {Mason,sides,iron,brass} from '../portsMason.js'
 import {band,norm} from '../timbers.js'
-import {inDays,yearOf,gooseFlight} from '../../shared/wonders.js'
+import {inDays,yearOf,gooseFlight,smeltWave} from '../../shared/wonders.js'
 
 const {cos,sin,atan2,PI,max,min,abs}=Math
 const black=0x221f1a,tin=0xa7a99f,brick=0x853927
@@ -289,5 +289,414 @@ export function skein(kit,pr){
    const rate=.88+.24*((sin(t*13.7+active*5.1)+1)*.5)
    g.sound?.emit('goose',{at:{x:wp.x,y:sk.altitude,z:wp.z},v:.08+.44*swell,rate,r:300})
   }
+ }
+}
+
+// ── Night Smelt Dip (pike-rapids-mill, days 46-53) ──────────────────────────
+// Overhanging cedar lantern davits, warm river light pool, animated willow
+// dip-net, and a single-draw InstancedMesh of flashing silver smelt driven by
+// smeltWave(time) with WebGL + WebGPU TSL tail wiggle.
+let smeltGeo
+function smeltShape(){
+ if(smeltGeo)return smeltGeo
+ const b=new Mason(),n=8
+ const back=0x385769,flank=0xdce9f2,belly=0xf4f8fc,fin=0x9eb8c8
+ // Nose (-Z) to tail (+Z): sleek 0.27 m silver smelt so each fish flashes clearly from the jetty.
+ const rows=[
+  [-.14,.003,.005,.006],
+  [-.10,.005,.014,.017],
+  [-.04,.004,.020,.024],
+  [.03,.002,.017,.020],
+  [.09,.001,.009,.011],
+  [.13,.001,.004,.005]
+ ]
+ for(let j=1;j<rows.length;j++)band(b,'plain',n,(i,e)=>{
+  const [z,h,w,d]=rows[j-1+e],a=i/n*2*PI,sn=sin(a),cs=cos(a)
+  const col=cs>.45?back:cs<-.35?belly:flank
+  return [[w*sn,h+d*cs,z],norm([sn*d,cs*w,0]),0,0,col,cs>.3?.95:1]
+ })
+ // Forked silver tail fin + dorsal fin.
+ for(const f of sides){
+  const tail=[[0,.001,.115],[0,.026,.175],[0,.002,.152],[0,-.024,.175]]
+  b.face('plain',fin,...(f>0?[tail[0],tail[1],tail[2],tail[3]]:[tail[0],tail[3],tail[2],tail[1]]))
+  const dorsal=[[0,.021,-.03],[0,.042,.015],[0,.017,.045],[0,.017,-.02]]
+  b.face('plain',back,...(f>0?dorsal:[dorsal[3],dorsal[2],dorsal[1],dorsal[0]]))
+ }
+ smeltGeo=b.batches.plain.geometry()
+ smeltGeo.userData.shared=true
+ return smeltGeo
+}
+
+function makeSmeltMaterial(clock){
+ const material=new T.MeshStandardMaterial({name:'Silver smelt',vertexColors:true,roughness:.18,metalness:.65,emissive:0x4b6e87,emissiveIntensity:.38})
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.swimTime=clock
+  shader.vertexShader='uniform float swimTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   vec3 transformed=position;
+   float seed=fract(sin(float(gl_InstanceID)*19.13+3.7)*43758.5)*6.28318;
+   float tail=smoothstep(-.04,.16,position.z);
+   transformed.x+=tail*.032*sin(swimTime*15.5+seed-position.z*22.);
+  `)
+ }
+ material.customProgramCacheKey=()=>'silver-smelt'
+ const now=uniform(clock.value)
+ material.kw={key:'silver-smelt',clock:now,place:({position:p})=>{
+  const seed=float(instanceIndex).mul(19.13).add(3.7).sin().mul(43758.5).fract().mul(6.28318)
+  const tail=smoothstep(-.04,.16,p.z)
+  const wag=tail.mul(.032,now.mul(15.5).add(seed).sub(p.z.mul(22)).sin())
+  return p.add(vec3(wag,0,0))
+ }}
+ return {material,gpuClock:now}
+}
+
+const MAX_SMELT=64
+export function smeltRun(kit,pr){
+ const s=kit.site,days=pr.days||[46,53]
+ const jy=s.floors?.find(f=>f._prop?.id==='jetty')?.y??(kit.ground(0,54)-.05)
+ const waterY=-s.y
+ const b=kit.b.at(pr.x,jy,pr.z,pr.a||0)
+ const cedar=0x6b4b32,cedarDark=0x4b3423,willow=0x8d6c47,silver=0xd8e8f2
+
+ // Two overhanging cedar lantern davits clamped along the -X jetty rail.
+ for(const zOff of [-1.65,1.65]){
+  b.box('oak',cedar,-1.04,-.06,zOff,.11,2.38,.11,.85)
+  b.box('plain',iron,-1.04,.12,zOff,.15,.06,.15)
+  b.box('plain',iron,-1.04,.64,zOff,.15,.06,.15)
+  b.tube('oak',cedar,[[-1.04,2.16,zOff],[-1.72,2.36,zOff],[-2.34,2.34,zOff]],.045,7)
+  b.tube('oak',cedarDark,[[-1.04,1.52,zOff],[-1.68,2.24,zOff]],.036,6)
+  b.tube('plain',iron,[[-2.32,2.33,zOff],[-2.32,2.12,zOff]],.014,6)
+  b.lamp(-2.32,1.98,zOff,.78,{glow:5.5})
+  const lp=b.point(-2.25,waterY-jy+1.35,zOff)
+  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb85e,power:13,on:g=>(g.day??1)<.88?1:.55})
+ }
+ // Forked dip-net crutch on the rail + overflowing cedar smelt pail on the deck.
+ b.box('oak',cedarDark,-1.05,0,0,.1,.94,.1,.85)
+ b.box('oak',cedarDark,-1.05,.92,-.12,.08,.18,.06,.85)
+ b.box('oak',cedarDark,-1.05,.92,.12,.08,.18,.06,.85)
+ b.round('oak',cedar,-.76,.02,1.08,.24,.42,.21,12)
+ b.round('plain',iron,-.76,.12,1.08,.235,.035,.235,12)
+ b.round('plain',iron,-.76,.33,1.08,.25,.035,.25,12)
+ for(let i=0;i<9;i++){
+  const ang=i*1.9,rad=.06+.11*((i*7)%5)/5
+  b.facets('plain',i%2?silver:0xb7cddb,-.76+rad*cos(ang),.43,.08+1+rad*sin(ang),.11,.028,.032,6)
+ }
+
+ // Animated long-handled willow dip-net pivoted in the rail crutch.
+ const pivot=b.point(-1.05,.94,0)
+ const dipNet=(kit.moving||kit.part)(m=>{
+  // Peeled ash handle extending from jetty side (+0.65) out over river (-2.15).
+  m.tube('oak',willow,[[.65,.04,0],[-.85,0,0],[-2.12,-.04,0]],.026,8)
+  // Bent willow hoop (0.72 m diameter) centered at (-2.48, -0.04, 0).
+  const ring=[]
+  for(let i=0;i<=16;i++){
+   const a=i/16*2*PI
+   ring.push([-2.48+.36*cos(a),-.04,.36*sin(a)])
+  }
+  m.tube('oak',willow,ring,.02,6)
+  // Woven net basket ribs & bottom mesh bag.
+  for(let i=0;i<8;i++){
+   const a=i/8*2*PI
+   m.tube('plain',0xc7b99b,[[-2.48+.35*cos(a),-.04,.35*sin(a)],[-2.48+.22*cos(a),-.32,.22*sin(a)],[-2.48,-.52,0]],.011,5)
+  }
+  const midRing=[]
+  for(let i=0;i<=12;i++){
+   const a=i/12*2*PI
+   midRing.push([-2.48+.24*cos(a),-.28,.24*sin(a)])
+  }
+  m.tube('plain',0xc7b99b,midRing,.01,5)
+  // Gleaming silver smelt nestled inside the mesh bottom.
+  for(let i=0;i<6;i++){
+   const a=i*1.05
+   m.facets('plain',i%2?silver:0xaec8d9,-2.48+.1*cos(a),-.43+.02*(i%2),.1*sin(a),.11,.025,.03,6)
+  }
+ },pivot[0],pivot[1],pivot[2],pr.a||0)
+
+ // Soft feathered golden lantern reflection shimmering on the dark Sturgeon River.
+ let poolTex=null
+ if(typeof document!=='undefined'){
+  const cv=document.createElement('canvas');cv.width=cv.height=64
+  const cx=cv.getContext('2d'),gr=cx.createRadialGradient(32,32,2,32,32,32)
+  gr.addColorStop(0,'rgba(255,214,128,.62)')
+  gr.addColorStop(.45,'rgba(255,186,86,.24)')
+  gr.addColorStop(.8,'rgba(255,160,64,.06)')
+  gr.addColorStop(1,'rgba(255,150,50,0)')
+  cx.fillStyle=gr;cx.fillRect(0,0,64,64)
+  poolTex=new T.CanvasTexture(cv)
+ }
+ const poolGeo=new T.PlaneGeometry(4.4,4.4)
+ poolGeo.rotateX(-PI/2)
+ const poolMat=new T.MeshBasicMaterial({map:poolTex,color:0xffcf78,transparent:true,opacity:.45,depthWrite:false,blending:T.AdditiveBlending})
+ const pool=new T.Mesh(poolGeo,poolMat)
+ const poolPos=b.point(-2.22,waterY-jy+.05,0)
+ pool.position.set(poolPos[0],poolPos[1],poolPos[2])
+ pool.name='Smelt lantern pool'
+ kit.root.add(pool)
+
+ // Single-draw InstancedMesh of flashing silver smelt.
+ const clock={value:0}
+ const {material,gpuClock}=makeSmeltMaterial(clock)
+ const mesh=new T.InstancedMesh(smeltShape(),material,MAX_SMELT)
+ mesh.name='Silver smelt school'
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ mesh.count=0
+ mesh.visible=false
+ mesh.boundingSphere=new T.Sphere(new T.Vector3(poolPos[0],waterY,poolPos[2]),6)
+ kit.root.add(mesh)
+ if(import.meta.env?.VITE_DIAG&&kit.g)kit.g.smeltSchool=mesh
+ kit.close=()=>{
+  mesh.removeFromParent();mesh.dispose();material.dispose()
+  pool.removeFromParent();poolGeo.dispose();poolMat.dispose();poolTex?.dispose()
+ }
+
+ // Precompute stable per-fish lane offsets for the 64 smelt.
+ const fish=Array.from({length:MAX_SMELT},(_,i)=>{
+  const h=Math.imul(i+17,2654435761)>>>0
+  const r1=((h&1023)/1023)*2-1,r2=(((h>>>10)&1023)/1023)*2-1,r3=((h>>>20)&1023)/1023
+  return {lane:r1,phase:r2*PI,speed:.9+r3*.55,depth:-.035+r3*.065,size:.88+r3*.28}
+ })
+ const dummy=new T.Object3D()
+ let localDipAt=-99
+
+ kit.onEvent?.(e=>{
+  if(e.mark==='do.dip-smelt')localDipAt=kit.g?.w?.time??localDipAt
+ })
+ kit.onHide=()=>{
+  mesh.visible=false;mesh.count=0;pool.visible=false
+ }
+
+ kit.turn=env=>{
+  const {g,d,state}=env
+  if(!inDays(days,g.w)||d>400){
+   mesh.visible=false;mesh.count=0;pool.visible=false
+   return
+  }
+  const t=g.clock,wt=g.w.time||0
+  clock.value=t;gpuClock.value=t
+  const wave=smeltWave(wt)
+  pool.visible=true
+  poolMat.opacity=.32+.42*wave.density+.05*sin(t*3.1)
+  pool.scale.setScalar(.85+.25*wave.density)
+
+  // Animate willow dip-net plunge -> sweep -> lift over 2.65 s.
+  const dipAt=max(state?.state?.[s.id+'.dip-smelt.at']??-99,localDipAt)
+  const du=wt-dipAt
+  if(du>=0&&du<2.65){
+   if(du<.55){
+    const p=du/.55,e=p*p*(3-2*p)
+    dipNet.rotation.z=.22-e*.86
+    dipNet.rotation.y=0
+   }else if(du<1.45){
+    const p=(du-.55)/.9
+    dipNet.rotation.z=-.64+.08*sin(p*PI)
+    dipNet.rotation.y=.34*sin(p*PI)
+   }else{
+    const p=(du-1.45)/1.2,e=p*p*(3-2*p)
+    dipNet.rotation.z=-.64+e*1.02
+    dipNet.rotation.y=.12*(1-e)
+   }
+  }else{
+   dipNet.rotation.z=.22+.03*sin(t*1.2)
+   dipNet.rotation.y=.02*cos(t*.9)
+  }
+
+  // Update flashing silver smelt instances in the golden lantern pool.
+  const n=Math.max(10,Math.round(10+wave.density*(MAX_SMELT-10)))
+  const spreadX=.65+(1-wave.density)*.75
+  for(let i=0;i<n;i++){
+   const f=fish[i]
+   // Continuous upstream dart along Z through the lit zone (-2.8 .. +2.8).
+   const zSpan=5.6
+   const zOff=(((wt*f.speed+f.phase*.9)%zSpan+zSpan)%zSpan)-zSpan*.5
+   const pinch=.65+.35*cos(zOff/zSpan*PI)
+   const xOff=-2.22+f.lane*spreadX*pinch+.12*sin(t*2.4+f.phase)
+   const yOff=waterY-.004+f.depth*.3+.032*wave.density*abs(sin(t*4.8+f.phase))
+   const pt=b.point(xOff,0,zOff)
+   dummy.position.set(pt[0],yOff,pt[2])
+   // Flash silver flanks by rolling sharply during peak runs.
+   const roll=(.22+.65*wave.density)*sin(t*6.2+f.phase*2.3)
+   dummy.rotation.set(.05*sin(t*3+f.phase),(pr.a||0)+PI+.14*cos(t*2.4+f.phase),roll,'YXZ')
+   dummy.scale.setScalar(f.size*(.82+.18*wave.density))
+   dummy.updateMatrix()
+   mesh.setMatrixAt(i,dummy.matrix)
+  }
+  mesh.count=n
+  mesh.visible=true
+  mesh.instanceMatrix.needsUpdate=true
+ }
+}
+
+// ── Three-Roof Cider Pressing (mclennan-clearing, days 98-105) ──────────────
+// Heavy mortised oak twin-beam cider screw-press with slatted apple-crib,
+// animated capstan turn-bar + descending iron screw & platen, golden amber
+// juice stream, rising catch-tub level, and a single-draw InstancedMesh of
+// buzzing autumn harvest wasps.
+let waspGeo
+function waspShape(){
+ if(waspGeo)return waspGeo
+ const b=new Mason()
+ const gold=0xf4c430,ink=0x1a1714,wing=0xe8f0f4
+ // Tiny crisp banded harvest wasp (scaled cleanly to read as bright amber motes).
+ b.facets('plain',ink,0,0,-.024,.014,.013,.014,6)
+ b.facets('plain',gold,0,0,-.006,.016,.014,.015,6)
+ b.facets('plain',ink,0,0,.010,.017,.015,.012,6)
+ b.facets('plain',gold,0,0,.024,.016,.014,.012,6)
+ b.facets('plain',ink,0,0,.038,.012,.010,.012,6)
+ for(const f of sides)b.box('plain',wing,f*.022,.012,.002,.036,.003,.014)
+ waspGeo=b.batches.plain.geometry()
+ waspGeo.userData.shared=true
+ return waspGeo
+}
+
+const MAX_WASPS=18
+export function ciderPress(kit,pr){
+ const s=kit.site,days=pr.days||[98,105]
+ const gy=kit.ground(pr.x,pr.z)
+ const b=kit.b.at(pr.x,gy,pr.z,pr.a||0)
+ const oak=0x744f32,oakDark=0x533722,oakLight=0x916742,amber=0xc86b18,appleRed=0xb82d22,appleGold=0xd9a838,appleGreen=0x6e8c32
+
+ // Heavy ground sled sills & cross-bearers embedded flush into the yard.
+ for(const f of sides){
+  b.box('oak',oakDark,0,-.08,f*.52,1.92,.22,.22,.85)
+  b.box('oak',oak,f*.68,.1,0,.22,2.04,.22,.85)
+  b.box('plain',iron,f*.68,1.96,0,.25,.2,.25)
+  b.box('oak',oakDark,f*.52,.14,0,.14,.68,.88,.85)
+ }
+ // Massive mortised oak cross-head beam at y=1.96 m.
+ b.box('oak',oak,0,1.88,0,1.74,.28,.3,.85)
+ b.round('plain',iron,0,1.85,0,.14,.34,.14,12)
+
+ // Grooved oak pressing table & protruding front cider spout (+Z).
+ b.box('oak',oakLight,0,.74,0,1.24,.12,1.12,.85)
+ b.box('oak',oakDark,0,.85,-.52,1.24,.12,.09,.85)
+ for(const f of sides)b.box('oak',oakDark,f*.58,.85,0,.09,.12,1.12,.85)
+ b.box('oak',oakLight,0,.72,.74,.22,.08,.44,.85)
+ b.box('oak',oakDark,-.1,.77,.74,.05,.08,.44,.85)
+ b.box('oak',oakDark,.1,.77,.74,.05,.08,.44,.85)
+
+ // Slatted hardwood apple-crib (14 spaced staves bound by 2 iron hoops) heaped with apples.
+ for(let i=0;i<14;i++){
+  const a=i/14*2*PI
+  b.box('oak',i%2?oakLight:oak,.42*cos(a),.82,.42*sin(a),.07,.66,.05,.85)
+ }
+ b.round('plain',iron,0,.96,0,.46,.045,.46,16)
+ b.round('plain',iron,0,1.34,0,.46,.045,.46,16)
+ for(let i=0;i<16;i++){
+  const a=i*2.39,r=.12+.22*((i*5)%7)/7
+  const col=[appleRed,appleGold,appleRed,appleGreen][i%4]
+  b.facets('plain',col,r*cos(a),1.38+.04*(i%3),r*sin(a),.09,.08,.09,7)
+ }
+
+ // Hooped oak catch tub directly under the front spout (+Z = 0.94).
+ b.round('oak',oak,0,-.02,.94,.34,.66,.31,14)
+ b.round('plain',iron,0,.12,.94,.345,.04,.345,14)
+ b.round('plain',iron,0,.48,.94,.355,.04,.355,14)
+
+ // Overflowing orchard crates of Fameuse apples + tasting stool with tin mug & ladle + extra keg.
+ for(const [cx,cz,ca] of [[-1.18,.48,.22],[-1.06,-.38,-.18]]){
+  const cr=b.at(cx,0,cz,ca)
+  cr.box('oak',oakLight,0,-.02,0,.58,.44,.44,.85)
+  for(let i=0;i<9;i++){
+   const col=[appleRed,appleGold,appleGreen,appleRed][i%4]
+   cr.facets('plain',col,((i%3)-1)*.16,.44+.04*(i%2),(Math.floor(i/3)-1)*.12,.085,.075,.085,7)
+  }
+ }
+ b.box('oak',oakDark,.96,-.02,.72,.44,.52,.44,.85)
+ b.round('plain',tin,.92,.5,.68,.065,.13,.06,10)
+ b.round('plain',amber,.92,.61,.68,.058,.012,.058,10)
+ b.tube('plain',brass,[[1.08,.52,.78],[1.02,.74,.74]],.016,6)
+ b.round('oak',oak,1.15,-.02,-.28,.3,.72,.28,14)
+ b.round('plain',iron,1.15,.14,-.28,.305,.04,.305,14)
+ b.round('plain',iron,1.15,.52,-.28,.305,.04,.305,14)
+
+ // Animated iron screw + heavy oak pressing platen + 2.15 m horizontal capstan turn-bar.
+ const topPt=b.point(0,1.52,0)
+ const screwRig=(kit.moving||kit.part)(m=>{
+  m.round('oak',oakDark,0,-.05,0,.38,.12,.38,14)
+  m.round('plain',iron,0,.04,0,.052,1.02,.052,10)
+  for(let k=0;k<8;k++)m.round('plain',black,0,.18+k*.09,0,.064,.025,.064,10)
+  m.round('plain',iron,0,.74,0,.12,.16,.12,12)
+  // Long horizontal oak lever bar (2.15 m span) with iron end-ferrules.
+  m.tube('oak',oakLight,[[-1.08,.82,0],[0,.82,0],[1.08,.82,0]],.042,8)
+  for(const f of sides)m.round('plain',iron,f*1.04,.82,0,.048,.09,.048,8)
+ },topPt[0],topPt[1],topPt[2],pr.a||0)
+
+ // Animated golden cider stream + rising amber juice surface in catch tub.
+ const spoutPt=b.point(0,.68,.92)
+ const stream=(kit.moving||kit.part)(m=>{
+  m.round('plain',0xe28c1d,0,-.34,0,.028,.36,.02,8)
+ },spoutPt[0],spoutPt[1],spoutPt[2],pr.a||0)
+ const tubPt=b.point(0,.36,.94)
+ const tubFill=(kit.moving||kit.part)(m=>{
+  m.round('plain',amber,0,0,0,.3,.02,.3,14)
+ },tubPt[0],tubPt[1],tubPt[2],pr.a||0)
+
+ // Single-draw InstancedMesh of buzzing golden harvest wasps around the spout & apples.
+ const waspMat=new T.MeshStandardMaterial({name:'Harvest wasps',vertexColors:true,roughness:.45})
+ const wasps=new T.InstancedMesh(waspShape(),waspMat,MAX_WASPS)
+ wasps.name='Cider harvest wasps'
+ wasps.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ wasps.count=0
+ wasps.visible=false
+ wasps.boundingSphere=new T.Sphere(new T.Vector3(spoutPt[0],gy+1,spoutPt[2]),3.5)
+ kit.root.add(wasps)
+ if(import.meta.env?.VITE_DIAG&&kit.g)kit.g.ciderWasps=wasps
+ kit.close=()=>{wasps.removeFromParent();wasps.dispose();waspMat.dispose()}
+
+ const swarm=Array.from({length:MAX_WASPS},(_,i)=>({
+  rad:.22+.55*((i*7)%11)/11,
+  speed:1.9+((i*5)%9)*.22,
+  phase:i*1.73,
+  yOff:.42+((i*3)%7)*.14,
+  center:i<11?[0,.94]:[-1.12,.25]
+ }))
+ const dummy=new T.Object3D()
+ let visAngle=pr.a||0,visDrop=0
+
+ kit.onHide=()=>{wasps.visible=false;wasps.count=0}
+
+ kit.turn=env=>{
+  const {g,d,state}=env
+  if(!inDays(days,g.w)||d>400){
+   wasps.visible=false;wasps.count=0
+   return
+  }
+  const t=g.clock,wt=g.w.time||0
+  const rig=state?.state?.[s.id+'.press']
+  const step=rig?.step||0,turns=rig?.turns||0,at=rig?.at??-99
+  const fresh=max(0,1-(wt-at)/4.5)
+
+  // Smoothly turn capstan bar 90 deg per heave and drive platen downward.
+  const wantAngle=(pr.a||0)+step*(PI*.5)
+  const wantDrop=turns*.085
+  visAngle+=(wantAngle-visAngle)*.12
+  visDrop+=(wantDrop-visDrop)*.12
+  screwRig.rotation.y=visAngle
+  screwRig.position.y=topPt[1]-visDrop
+
+  // Cider stream swells right after a heave or while under tension.
+  const flow=max(turns*.28,fresh)
+  stream.visible=flow>.04
+  const thick=.55+.85*flow
+  stream.scale.set(thick,1,thick)
+  tubFill.position.y=tubPt[1]+(turns/3)*.22+.03*fresh
+
+  // Buzzing harvest wasps dart faster right after a turn.
+  const buzz=1+fresh*1.6
+  for(let i=0;i<MAX_WASPS;i++){
+   const w=swarm[i]
+   const ang=t*w.speed*buzz+w.phase
+   const lx=w.center[0]+w.rad*cos(ang)+.08*sin(t*5.1+w.phase)
+   const lz=w.center[1]+w.rad*sin(ang)+.08*cos(t*4.7+w.phase)
+   const ly=gy+w.yOff+.14*sin(t*3.3*buzz+w.phase)
+   const wp=b.point(lx,0,lz)
+   dummy.position.set(wp[0],ly,wp[2])
+   dummy.rotation.set(0,(pr.a||0)-ang,0)
+   dummy.scale.setScalar(1)
+   dummy.updateMatrix()
+   wasps.setMatrixAt(i,dummy.matrix)
+  }
+  wasps.count=MAX_WASPS
+  wasps.visible=true
+  wasps.instanceMatrix.needsUpdate=true
  }
 }
