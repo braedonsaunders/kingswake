@@ -22,11 +22,27 @@ function wall(q,mineral,joints){
  const bed=texture(joints,r.div(vec2(24,31))).toVar()
  const chip=texture(joints,r.div(vec2(8,7)).add(vec2(q.y.mul(-.051),.34))).toVar()
  const broken=smoothstep(.31,.78,wash.r.add(smoothstep(1,5,q.y).oneMinus().mul(.39))).toVar()
- const tilt=bed.rb.sub(.502).add(chip.rb.sub(.502).mul(broken,.75)).negate()
+ const tilt=bed.rb.sub(.502).add(chip.rb.sub(.502).mul(broken,.75)).negate().toVar()
  const split=smoothstep(.21,.51,bed.g).oneMinus().max(smoothstep(.22,.48,chip.g).oneMinus().mul(broken))
  const dark=smoothstep(.49,.77,wash.g.mul(.57).add(vein.b.mul(.43)))
- const iron=smoothstep(.36,.76,vein.r.mul(.62).add(wash.b.mul(.38),bed.a.sub(.5).mul(.26)))
- return vec4(tilt,iron,split.mul(.88).max(dark.mul(.62)))
+ const iron=smoothstep(.36,.76,vein.r.mul(.62).add(wash.b.mul(.38),bed.a.sub(.5).mul(.26))).toVar()
+ const shadow=split.mul(.88).max(dark.mul(.62)).toVar()
+ // Thin beds slip apart across the face. Light grazes the upper lip,
+ // the undercut stays dark and water runs down from the open joints.
+ const high=smoothstep(3,5.4,q.y).toVar()
+ If(high.greaterThan(0),()=>{
+  const shelf=texture(joints,vec2(q.x.div(48),q.y.div(13).sub(q.x.div(48))).add(vein.ra.mul(.031),wash.bg.mul(.105))).toVar()
+  const run=mineral(vec2(q.x.div(12),q.y.div(42)).add(vein.rg.mul(.062))).toVar()
+  const lip=shelf.b.sub(.502).mul(3.1).clamp(-1,1)
+  const open=high.mul(smoothstep(.44,.69,wash.b.mul(.63).add(vein.r.mul(.37)))).toVar()
+  const wet=smoothstep(.51,.715,run.g.mul(.71).add(wash.r.mul(.29))).mul(high)
+  const seam=smoothstep(.235,.485,shelf.g).oneMinus().mul(open)
+  tilt.mulAssign(high.mul(-.34).add(1))
+  tilt.y.subAssign(lip.mul(open,.46))
+  shadow.assign(shadow.max(seam.mul(.81)).max(wet.mul(.48)).add(lip.mul(open,.2)).clamp(-.23,.94))
+  iron.assign(mix(iron,smoothstep(.4,.63,wash.b.mul(.54).add(vein.r.mul(.24),run.a.mul(.22))),high))
+ })
+ return vec4(tilt,iron,shadow)
 }
 
 function fracture(q,way,w,range,soilN,soilC,mineral,joints){
@@ -37,7 +53,11 @@ function fracture(q,way,w,range,soilN,soilC,mineral,joints){
  const tilt=vec3(0,a.y,a.x).mul(f.x).add(vec3(b.xy,0).mul(f.y))
  soilN.assign(mix(soilN,tilt.mul(1.26).add(soilN.mul(.16)),near))
  const pink=f.dot(vec2(a.z,b.z)),stain=f.dot(vec2(a.w,b.w))
- const stone=mix(vec3(.184,.185,.192),vec3(.351,.272,.231),pink)
+ const high=smoothstep(3,5.4,q.y)
+ const stone=mix(vec3(.184,.185,.192),vec3(.351,.272,.231),pink).toVar()
+ const stainEdge=smoothstep(.38,.61,pink).mul(smoothstep(.67,.85,pink).oneMinus())
+ const pale=smoothstep(.69,.84,soilC.g.mul(1.1).add(pink.mul(.67)))
+ stone.assign(mix(stone,mix(stone.mul(vec3(1.12,1.06,1.02)),vec3(.55,.23,.12),stainEdge.mul(.52)).add(vec3(.23,.26,.16).mul(pale)),high))
  soilC.assign(mix(soilC,mix(stone,soilC,.28).mul(stain.oneMinus()),near))
 }
 

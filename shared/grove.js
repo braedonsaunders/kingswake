@@ -285,6 +285,14 @@ export function groveCell(chart,i,j,within){
   const edgeM=pool===null&&y<20&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
   const shore=edgeM<19?shoreKind(c,x,z):null
   const ledge=shore!==null&&shore<2
+  // Small cedars use the breaks in a wall below the measured canopy.
+  if(tile?.cells&&ledge&&y>3&&edgeM<16&&chance<.33&&!mineralAt(x,z,0)){
+   const pitch=lean(chart,x,z)
+   if(pitch>.74&&pitch<1.4){
+    const s=.13+.28*v
+    return {id,type:'tree',name:treeNames[11],x,y,z,s,angle,height:15*s,radius:stout[11]*s,form:11,stand:'',young:true}
+   }
+  }
   // Leave the supply of stone around a working forge open to miners.
   const bare=ledge&&!workings(x,z)
   const coverAtEdge=bare?shelfSoil(x,z,y,edgeM,outcrop(x,z,local)):0
