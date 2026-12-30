@@ -1,11 +1,13 @@
 // Bespoke roadside, shore, island and bush centerpieces for the 40 upgraded south & lake stops.
 // All static geometry merges into the site's shared Mason (b) for zero extra draw calls.
+import * as T from 'three'
+import {skin} from '../surfaces.js'
 import {tau,brass,iron,sides} from '../portsMason.js'
-import {boulder,log,peeled,grey,canoe as barkCanoe,paddle,campfire,bench as logBench} from '../backwoods.js'
+import {boulder,log,peeled,grey,shingles,canoe as barkCanoe,paddle,campfire,bench as logBench} from '../backwoods.js'
 import {wheel} from '../farmYard.js'
 import {registerProp} from './registry.js'
 
-const {sin,cos,PI}=Math
+const {sin,cos,exp,max,min,PI}=Math
 const at=(kit,pr)=>kit.b.at(pr.x,pr._y??kit.ground(pr.x,pr.z),pr.z,pr.a||0)
 
 // Layered rounded tree crown (avoids flat saucer silhouettes while keeping low vertex cost)
@@ -589,4 +591,407 @@ registerProp('south-saw-pit',(kit,pr)=>{
  m.box('plain',0xcad4d9,0,.95,0,.38,1.95,.04,1)
  m.beam('oak',0x7a5434,[-.52,2.92,0],[.52,2.92,0],.08,.08)
  m.box('oak',0x7a5434,0,2.78,0,.14,.28,.12,.85)
+})
+
+// Helpers for animated quiet-stretch centerpieces (chained cleanly onto kit.turn)
+const doingAge=(kit,id)=>(kit.g?.w?.time??0)-(kit.g?.w?.province?.sites?.state?.[kit.site.id+"."+id+".at"]??-100)
+const onTurn=(kit,fn)=>{const prev=kit.turn;kit.turn=env=>{prev?.(env);fn(env)}}
+
+// Shared lake-standard PBR materials (photo-scanned cast iron, brass, varnished timber, Shield granite, blown glass)
+const realBrowser=typeof document!=="undefined"
+const pbrCache=new Map()
+function cachedMat(key,make){
+ if(pbrCache.has(key))return pbrCache.get(key)
+ const m=make()
+ pbrCache.set(key,m)
+ return m
+}
+function toneOf(hex){
+ const c=new T.Color(hex)
+ return [c.r,c.g,c.b]
+}
+function castIron(col=0x23252a,rough=.46){
+ return cachedMat("iron:"+col+":"+rough,()=>{
+  const m=new T.MeshStandardMaterial({name:"Quiet · cast iron",color:col,roughness:rough,metalness:.78})
+  if(realBrowser)skin(m,"iron",{unit:.85,tone:toneOf(col),own:.12,rough,bump:1.05})
+  return m
+ })
+}
+function polishedBrass(col=0xdca03a){
+ return cachedMat("brass:"+col,()=>{
+  const m=new T.MeshStandardMaterial({name:"Quiet · brass",color:col,roughness:.26,metalness:.88})
+  if(realBrowser)skin(m,"iron",{unit:.6,tone:toneOf(col),own:.08,rough:.28,bump:.35})
+  return m
+ })
+}
+function varnishWood(col,coat=.82){
+ return cachedMat("varnish:"+col+":"+coat,()=>{
+  const m=new T.MeshPhysicalMaterial({
+   name:"Quiet · varnished wood",color:col,roughness:.44,metalness:.02,
+   clearcoat:coat,clearcoatRoughness:.12
+  })
+  if(realBrowser)skin(m,"timber",{unit:[.9,.75],tone:toneOf(col),own:.12,rough:.46,bump:.85})
+  return m
+ })
+}
+function graniteRock(col=0x8e887f){
+ return cachedMat("granite:"+col,()=>{
+  const m=new T.MeshStandardMaterial({name:"Quiet · granite",color:col,roughness:.88,metalness:.02})
+  if(realBrowser)skin(m,"cliff",{unit:1.3,tone:toneOf(col),own:.35,rough:.88,bump:1.65})
+  return m
+ })
+}
+function blownGlassOuter(col){
+ return cachedMat("glassO:"+col,()=>new T.MeshPhysicalMaterial({
+  name:"Quiet · blown glass",color:col,transparent:true,opacity:.54,roughness:.05,metalness:.04,
+  clearcoat:1.0,clearcoatRoughness:.03,envMapIntensity:2.2,depthWrite:false,side:T.DoubleSide
+ }))
+}
+function addMesh(parent,geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0,shadow=true){
+ const o=new T.Mesh(geo,mat)
+ o.position.set(x,y,z)
+ if(rx||ry||rz)o.rotation.set(rx,ry,rz)
+ o.castShadow=shadow
+ o.receiveShadow=shadow
+ parent.add(o)
+ return o
+}
+function graniteGeo(rx,ry,rz,seed=1){
+ const g=new T.IcosahedronGeometry(1,2)
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const k=1+.13*sin(x*4.7+seed)+.1*cos(y*5.3-seed*1.7)+.09*sin(z*6.1+x*3.1+seed*.7)
+  p.setXYZ(i,x*rx*k,y*ry*k,z*rz*k)
+ }
+ g.computeVertexNormals()
+ return g
+}
+function chainLinks(parent,n,startY,step,mat){
+ const linkGeo=new T.TorusGeometry(.072,.022,8,14)
+ for(let i=0;i<n;i++){
+  const o=addMesh(parent,linkGeo,mat,0,startY-i*step,0,0,i%2?PI/2:0,0)
+  o.scale.set(.78,1.35,.78)
+ }
+}
+
+// 38. Camp-Cook’s Fog Gong: 5.0 m peeled-cedar tripod with hanging cast-iron frying pan & swinging mallet.
+registerProp("south-fog-gong",(kit,pr)=>{
+ const m=at(kit,pr)
+ // Three Shield granite shore boulders anchoring stout peeled-cedar tripod legs up to a 4.85 m apex
+ for(let i=0;i<3;i++){
+  const ang=i*tau/3+.52,rx=sin(ang)*2.15,rz=cos(ang)*2.15
+  boulder(m,rx,-.04,rz,.98,.58,.9,{seed:301+i,fine:1,moss:.08,tint:0x8a8278})
+  log(m,[rx,-.35,rz],[0,4.85,0],.14,{tint:peeled[i%3],top:.1,sides:8})
+ }
+ // Cast-iron apex collar, cedar tie-pole & warm brass storm lantern hung cleanly from east bracket
+ m.round("brass",0x2d3035,0,4.68,0,.32,.28,.22,10)
+ log(m,[-1.55,1.2,.85],[1.55,1.2,.85],.07,{tint:grey[1],sides:6})
+ log(m,[0,3.95,0],[1.65,4.05,.2],.08,{tint:grey[0],sides:6})
+ m.cord([[1.48,4.02,.18],[1.48,3.26,.18]],.016,iron,4)
+ m.lamp(1.48,3.28,.18,.78,{glow:4.6})
+ const lp=m.point(1.48,3.0,.18)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb05c,power:16,on:g=>(g.day??1)<.75})
+
+ function buildPan(group){
+  const ironDark=castIron(0x1d1f23,.44),ironRim=castIron(0x30333a,.36),br=polishedBrass(0xdfa23a)
+  const rimSide=cachedMat("ironSide:double",()=>{
+   const sm=ironRim.clone()
+   sm.side=T.DoubleSide
+   return sm
+  })
+  chainLinks(group,7,-.14,.19,ironDark)
+  addMesh(group,new T.TorusGeometry(.11,.028,8,16),ironRim,0,-1.52,0)
+  const cy=-2.44
+  // Heavy seasoned black cast-iron skillet disk + solid double-sided flared sidewall + rolled pouring lip
+  addMesh(group,new T.CylinderGeometry(.86,.86,.09,32),ironDark,0,cy,0,PI/2,0,0)
+  addMesh(group,new T.CylinderGeometry(.97,.86,.22,32,1,true),rimSide,0,cy,.07,PI/2,0,0)
+  addMesh(group,new T.TorusGeometry(.96,.044,10,32),ironRim,0,cy,.18)
+  addMesh(group,new T.TorusGeometry(.86,.032,8,28),ironDark,0,cy,-.05)
+  // Hammered brass striker bullseye & forged cast-iron handle jutting down-left with hanging eyelet
+  addMesh(group,new T.CylinderGeometry(.17,.19,.055,20),br,0,cy,.065,PI/2,0,0)
+  const hGrp=new T.Group()
+  hGrp.position.set(0,cy,.02)
+  hGrp.rotation.z=-.62
+  addMesh(hGrp,new T.BoxGeometry(.16,1.18,.065),ironDark,0,-1.35,0)
+  addMesh(hGrp,new T.TorusGeometry(.085,.028,8,14),ironRim,0,-1.96,0)
+  group.add(hGrp)
+ }
+ function drawMallet(b){
+  b.cord([[0,0,0],[0,-1.85,0]],.022,0x857458,5)
+  b.beam("oak",peeled[0],[0,-1.85,-.36],[0,-1.85,.36],.17,.17)
+  b.beam("oak",0x6e4e34,[0,-1.85,.2],[0,-1.85,.42],.21,.21)
+  b.round("brass",0x2a2d32,0,-1.85,-.22,.18,.06,.18,10)
+  b.round("brass",0x2a2d32,0,-1.85,.18,.18,.06,.18,10)
+ }
+ const part=kit.moving||kit.part
+ if(!part){drawMallet(m.at(.98,4.15,.55));return}
+ const pan=part(()=>{},...m.point(0,4.6,0),m.a)
+ buildPan(pan)
+ const mallet=part(drawMallet,...m.point(.98,4.15,.55),m.a)
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,"bang-gong")),kick=e<9?exp(-e*.38):0
+  pan.rotation.x=.05*sin(t*1.1)+kick*.52*sin(e*5.4)
+  pan.rotation.z=.04*cos(t*.8)+kick*.18*sin(e*3.8)
+  mallet.rotation.z=.06*sin(t*1.4)+kick*.44*sin(min(PI,e*5.5))
+ })
+})
+
+// 39. Decoy Committee: 4.1 m cedar arch over cranked lectern & 7 varnished carved wooden ducks (Chairman in brass top hat).
+registerProp("south-decoy-board",(kit,pr)=>{
+ const m=at(kit,pr),red=0x9e2418,teal=0x1e6660,green=0x1b5c34,buff=0xd9ceb8,wood=0x6b4f38
+ // Deeply grounded granite-cribbed circular timber dais so downhill shore slope never leaves a gap
+ m.round("stone",0x7d766d,0,-1.15,0,2.28,1.2,2.16,12)
+ m.round("oak",wood,0,.02,0,2.2,.2,2.2,12)
+ for(let i=0;i<8;i++){
+  const ang=i*tau/8+.2
+  boulder(m,sin(ang)*2.15,-.32,cos(ang)*1.95,.9,.55,.82,{seed:311+i,fine:1,moss:.05,tint:0x8e867c})
+ }
+ // Tall weathered cedar gallows arch framing the lectern & hanging warm lantern
+ for(const fx of [-2.05,2.05])log(m,[fx,-.65,-.55],[fx,3.95,-.55],.13,{tint:grey[0],sides:7})
+ log(m,[-2.35,3.88,-.55],[2.35,3.88,-.55],.12,{tint:grey[1],sides:7})
+ for(const fx of [-1.45,1.45])log(m,[fx*1.4,3.1,-.55],[fx*.9,3.88,-.55],.075,{tint:grey[2],sides:6})
+ m.cord([[0,3.85,-.55],[0,3.12,-.55]],.018,iron,4)
+ m.lamp(0,3.14,-.55,.78,{glow:4.6})
+ const lp=m.point(0,2.85,-.55)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c5c,power:15,on:g=>(g.day??1)<.75})
+ // Central driftwood lectern & cast-iron crank gear box
+ log(m,[0,.15,0],[0,1.28,0],.16,{tint:grey[0],sides:8})
+ m.box("oak",0x7d5d42,0,1.24,.05,.96,.14,.7,.85)
+ m.box("brass",0x2a2d32,0,.78,.28,.22,.22,.26,.8)
+
+ const ironMat=castIron(0x23252a,.44),brMat=polishedBrass(0xe2a638),billMat=varnishWood(0xe58a1c,.84),eyeMat=castIron(0x141518,.16)
+ // Sculpted varnished wooden decoy duck with real woodgrain clearcoat, folded wings, curved neck, glass eyes & orange bill
+ function buildDuck(group,bodyCol,headCol,wingCol,s=1,hat=false){
+  const bMat=varnishWood(bodyCol,.84),hMat=varnishWood(headCol,.88),wMat=varnishWood(wingCol,.78)
+  addMesh(group,new T.CylinderGeometry(.024*s,.028*s,.48*s,8),ironMat,0,.24*s,0)
+  const body=addMesh(group,new T.SphereGeometry(.23*s,16,12),bMat,0,.52*s,0)
+  body.scale.set(.86,.78,1.58)
+  addMesh(group,new T.ConeGeometry(.12*s,.26*s,10),wMat,0,.59*s,-.34*s,-1.15,0,0)
+  for(const f of sides){
+   const w=addMesh(group,new T.SphereGeometry(.17*s,12,10),wMat,f*.17*s,.54*s,-.04*s,0,f*.14,0)
+   w.scale.set(.34,.62,1.28)
+  }
+  addMesh(group,new T.CylinderGeometry(.068*s,.095*s,.28*s,12),hMat,0,.71*s,.21*s,.14,0,0)
+  addMesh(group,new T.SphereGeometry(.125*s,14,12),hMat,0,.86*s,.25*s)
+  for(const f of sides)addMesh(group,new T.SphereGeometry(.019*s,8,8),eyeMat,f*.095*s,.89*s,.33*s)
+  const bill=addMesh(group,new T.CylinderGeometry(.035*s,.058*s,.19*s,10),billMat,0,.83*s,.41*s,PI/2+.12,0,0)
+  bill.scale.set(1.25,1,.48)
+  if(hat){
+   const hatGrp=new T.Group()
+   hatGrp.position.set(0,.96*s,.25*s)
+   hatGrp.rotation.set(-.08,0,.14)
+   addMesh(hatGrp,new T.CylinderGeometry(.22*s,.22*s,.032*s,18),brMat,0,.015*s,0)
+   addMesh(hatGrp,new T.CylinderGeometry(.148*s,.128*s,.26*s,18),brMat,0,.15*s,0)
+   addMesh(hatGrp,new T.CylinderGeometry(.138*s,.134*s,.048*s,18),ironMat,0,.055*s,0)
+   group.add(hatGrp)
+  }
+ }
+ function buildCrank(group){
+  addMesh(group,new T.TorusGeometry(.22,.028,8,18),ironMat,0,0,0)
+  for(let i=0;i<4;i++)addMesh(group,new T.CylinderGeometry(.016,.016,.44,6),ironMat,0,0,0,0,0,i*PI/4)
+  addMesh(group,new T.CylinderGeometry(.048,.048,.09,10),ironMat,0,0,0,PI/2,0,0)
+  addMesh(group,new T.CylinderGeometry(.026,.024,.18,10),varnishWood(0xa86f38,.8),0,.19,.11,PI/2,0,0)
+ }
+ const seatRing=[
+  [-1.52,.42,0x7a5434,green,0x422d1c],[-1.12,1.18,teal,0x143e3a,0x1a504b],[-.44,1.62,0x6a472c,green,0x382416],
+  [.44,1.62,buff,0x25282e,0x55585e],[1.12,1.18,teal,green,0x1a504b],[1.52,.42,0x7a5434,0x1d5e34,0x422d1c]
+ ]
+ const part=kit.moving||kit.part
+ if(!part)return
+ const chairman=part(()=>{},...m.point(0,1.34,0),m.a)
+ buildDuck(chairman,red,0x7a160e,0x62120b,1.5,true)
+ const crank=part(()=>{},...m.point(0,.84,.48),m.a)
+ buildCrank(crank)
+ const ducks=seatRing.map(([dx,dz,bc,hc,wc])=>{
+  const d=part(()=>{},...m.point(dx,.22,dz),m.a+Math.atan2(-dx,-dz))
+  buildDuck(d,bc,hc,wc,1.12,false)
+  return d
+ })
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,"crank-ducks")),kick=e<8?exp(-e*.34):0
+  crank.rotation.z=t*.3+kick*24
+  chairman.rotation.y=m.a+.22*sin(t*.7)+(e<6?min(1,e/2.4)*tau:0)
+  chairman.rotation.x=.06*sin(t*1.2)+kick*.38*sin(e*4.8)
+  for(let i=0;i<ducks.length;i++){
+   ducks[i].rotation.x=.06*sin(t*1.5+i*.7)+kick*.5*sin(e*6.2-i*.65)
+  }
+ })
+})
+
+// 40. Net-Float Chime: 5.4 m bleached driftwood root arch hung with 11 hand-blown glass floats lit from within & hemp netting.
+registerProp("south-float-chime",(kit,pr)=>{
+ const m=at(kit,pr),drift=0xc8bfb0,drift2=0xb3aa9b
+ for(const fx of [-2.45,2.45])boulder(m,fx,.04,0,1.15,.65,1.05,{seed:331+(fx>0?1:0),fine:1,moss:.06,tint:0x8c867e})
+ // Two sweeping bleached white-pine root trunks curving cleanly into a 5.4 m arch
+ m.tube("bark",drift,[[-2.45,-.25,0],[-2.35,1.9,.08],[-1.75,3.85,.04],[-.65,5.05,0],[.35,5.35,0]],t=>.24*(1-.52*t),10)
+ m.tube("bark",drift2,[[2.45,-.25,0],[2.35,1.9,-.08],[1.75,3.85,-.04],[.65,5.05,0],[-.35,5.35,0]],t=>.24*(1-.52*t),10)
+ // Cross-stay pole & central brass storm lantern hung cleanly beneath the arch peak
+ log(m,[-2.1,3.7,0],[2.1,3.7,0],.075,{tint:drift,sides:7})
+ m.cord([[0,5.2,0],[0,4.38,0]],.018,iron,4)
+ m.lamp(0,4.4,0,.95,{glow:6.0})
+ const lp=m.point(0,4.08,0)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffe2a2,power:26,on:g=>((g.day??1)<.78?1.25:.35)+max(0,1-max(0,doingAge(kit,"chime-floats"))/8)*.9})
+
+ // Eleven graded hand-blown glass spheres (sea-green, amber, cobalt) hung clear inside the arch with woven hemp netting
+ const palette=[0x44c29e,0xeaa43e,0x367ad1,0x64d0b0,0xdf8830,0x44c29e,0x3c86de,0xeaa43e,0x54c6a4,0x367ad1,0xdf8830]
+ const part=kit.moving||kit.part
+ const floats=[],glowMats=[]
+ const unitSphere=new T.SphereGeometry(1,22,16)
+ for(let i=0;i<11;i++){
+  const u=(i-5)/5,fx=u*1.56,archY=3.68,drop=.58+.85*(1-Math.abs(u))+.12*(i%2),rad=.175+.05*(1-Math.abs(u)),col=palette[i]
+  const drawRope=b=>{
+   b.cord([[0,0,0],[0,-drop+.02,0]],.015,0x94846b,5)
+   const cy=-drop-rad,r=rad*1.03,segs=16
+   const eq=[],m1=[],m2=[]
+   for(let k=0;k<=segs;k++){
+    const a=k/segs*tau
+    eq.push([cos(a)*r,cy,sin(a)*r])
+    m1.push([cos(a)*r,cy+sin(a)*r,0])
+    m2.push([0,cy+sin(a)*r,cos(a)*r])
+   }
+   b.tube("hemp",0x9a896c,eq,.015,5)
+   b.tube("hemp",0x9a896c,m1,.014,5)
+   b.tube("hemp",0x9a896c,m2,.014,5)
+  }
+  if(!part){drawRope(m.at(fx,archY,0));continue}
+  const f=part(drawRope,...m.point(fx,archY,0),m.a)
+  const innerMat=new T.MeshStandardMaterial({
+   name:"Quiet · glass core",color:col,transparent:true,opacity:.36,roughness:.12,
+   emissive:col,emissiveIntensity:.45,depthWrite:false
+  })
+  glowMats.push(innerMat)
+  const core=addMesh(f,unitSphere,innerMat,0,-drop-rad,0,0,0,0,false)
+  core.scale.setScalar(rad*.84)
+  const shell=addMesh(f,unitSphere,blownGlassOuter(col),0,-drop-rad,0,0,0,0,false)
+  shell.scale.setScalar(rad)
+  floats.push(f)
+ }
+ if(part){
+  onTurn(kit,({g})=>{
+   const t=g.w.time,e=max(0,doingAge(kit,"chime-floats")),kick=e<9?exp(-e*.32):0
+   const night=max(0,1-(g.day??1)/.78)
+   const glow=.4+night*1.25+kick*.75
+   for(let i=0;i<floats.length;i++){
+    const wave=sin(e*7.2-i*.58)
+    floats[i].rotation.z=.08*sin(t*1.4+i*.55)+kick*.44*wave
+    floats[i].rotation.x=.05*cos(t*1.1+i*.4)+kick*.22*cos(e*5.4-i*.45)
+    glowMats[i].emissiveIntensity=glow+.12*sin(t*1.7+i)
+   }
+  })
+ }
+})
+
+// 41. Up-Ended Skiff Sundial: 5.6 m varnished red-and-white wooden skiff planted nose-up in 12 granite dial stones with night lantern.
+registerProp("south-upright-skiff",(kit,pr)=>{
+ const m=at(kit,pr),red=0x98281c,cream=0xeae0cc,cedar=0x8d633d,interior=0x4c3826,white=0xdcd8ce
+ // Twelve whitewashed Shield granite sundial stones forming a 2.5 m clock-face ring around the upright skiff
+ for(let i=0;i<12;i++){
+  const ang=i*tau/12,r=2.35
+  boulder(m,sin(ang)*r,.02,cos(ang)*r,.56,.34,.52,{seed:351+i,fine:1,moss:.01,tint:white})
+  if(i%3===0)m.box("brass",0x2a2d32,sin(ang)*r,.28,cos(ang)*r,.1,.26,.1,.8)
+ }
+ boulder(m,0,.15,0,1.65,.62,1.45,{seed:365,fine:1,moss:.03,tint:0x8e867c})
+ // Vertical skiff hull with real woodgrain oak/clinker planking: open cockpit facing +Z, curved red clinker back & pointed stem
+ const levels=[[0,.86,.55],[1.3,.92,.58],[2.6,.8,.5],[3.9,.54,.36],[4.85,.24,.18],[5.42,.04,.04]]
+ for(let i=0;i<levels.length-1;i++){
+  const [y0,w0,d0]=levels[i],[y1,w1,d1]=levels[i+1]
+  for(const f of sides){
+   m.face("oak",red,[0,y0,-d0],[f*w0*.65,y0,-d0*.68],[f*w1*.65,y1,-d1*.68],[0,y1,-d1],.92)
+   m.face("oak",red,[f*w0*.65,y0,-d0*.68],[f*w0,y0,.18],[f*w1,y1,.18],[f*w1*.65,y1,-d1*.68],.9)
+   m.beam("oak",cream,[f*w0,y0,.12],[f*w1,y1,.12],.14,.1)
+   m.beam("oak",cedar,[f*w0,y0,.22],[f*w1,y1,.22],.09,.09)
+  }
+  m.face("oak",interior,[-w0*.82,y0,-.08],[w0*.82,y0,-.08],[w1*.82,y1,-.08],[-w1*.82,y1,-.08],.8)
+ }
+ // Keel spine & hanging bow lantern bracket (warm night lantern illuminating the upright skiff & sundial ring!)
+ m.beam("oak",cedar,[0,.2,-.58],[0,5.42,-.04],.08,.12)
+ m.beam("brass",0x2a2d32,[0,4.55,.15],[0,4.55,.76],.055,.055)
+ m.beam("brass",0x2a2d32,[0,3.95,.15],[0,3.95,.62],.045,.045)
+ m.lamp(0,3.94,.58,.86,{glow:5.4})
+ const lp=m.point(0,3.72,.78)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffc67c,power:24,on:g=>(g.day??1)<.78})
+
+ const part=kit.moving||kit.part
+ const ironMat=castIron(0x23252a,.42),brMat=polishedBrass(0xe2a638)
+ const redVarnish=varnishWood(red,.86),creamVarnish=varnishWood(cream,.76),ashVarnish=varnishWood(0xd4b27c,.82),benchVarnish=varnishWood(0x9a6838,.84)
+ if(!part)return
+ const trim=part(()=>{},...m.point(0,0,0),m.a)
+ for(const [ty,tw] of [[1.15,1.55],[2.35,1.42],[3.55,1.02],[4.45,.52]]){
+  addMesh(trim,new T.BoxGeometry(tw,.11,.3),benchVarnish,0,ty,.08)
+ }
+ addMesh(trim,new T.ConeGeometry(.14,.32,14),brMat,0,5.56,.01)
+ addMesh(trim,new T.CylinderGeometry(.145,.15,.08,14),brMat,0,5.38,.01)
+ for(const f of sides){
+  const strake=addMesh(trim,new T.BoxGeometry(.06,4.55,.16),redVarnish,f*.68,2.35,-.22,0,0,f*.13)
+  strake.rotation.y=f*.4
+ }
+
+ function buildOar(group,side){
+  addMesh(group,new T.CylinderGeometry(.038,.044,2.38,10),ashVarnish,side*1.18,0,0,0,0,PI/2)
+  addMesh(group,new T.BoxGeometry(.96,.27,.035),redVarnish,side*1.94,0,0)
+  addMesh(group,new T.BoxGeometry(.18,.275,.042),creamVarnish,side*1.58,0,0)
+  addMesh(group,new T.CylinderGeometry(.055,.055,.08,10),ironMat,side*.12,0,0,0,0,PI/2)
+ }
+ function buildBell(group){
+  chainLinks(group,2,-.07,.12,ironMat)
+  addMesh(group,new T.CylinderGeometry(.11,.22,.28,18),brMat,0,-.46,0)
+  addMesh(group,new T.TorusGeometry(.21,.025,8,18),brMat,0,-.59,0,PI/2,0,0)
+  addMesh(group,new T.SphereGeometry(.045,10,8),ironMat,0,-.62,0)
+ }
+ const leftOar=part(()=>{},...m.point(-.48,3.15,.22),m.a)
+ buildOar(leftOar,-1)
+ const rightOar=part(()=>{},...m.point(.48,3.15,.22),m.a)
+ buildOar(rightOar,1)
+ const bell=part(()=>{},...m.point(0,4.52,.72),m.a)
+ buildBell(bell)
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,"ring-sundial")),kick=e<8?exp(-e*.38):0
+  const salute=.12*sin(t*.9)+kick*.64*sin(e*4.2)
+  leftOar.rotation.z=-.15-salute
+  rightOar.rotation.z=.15+salute
+  bell.rotation.x=.08*sin(t*1.6)+kick*.7*sin(e*9.5)
+ })
+})
+
+// 42. Township Weather Stone: 4.8 m barn-red timber A-frame gallows & shingled hood holding a granite boulder on a cast-iron chain.
+registerProp("south-weather-stone",(kit,pr)=>{
+ const m=at(kit,pr),red=0x9c3224,trim=0xe5dcc8,roof=[0x5f4e3f,0x6d5b49,0x524438]
+ // Heavy timber sills, mortised barn-red A-frame posts & seated gable rafters supporting the shingled hood
+ for(const fx of [-1.85,1.85]){
+  m.box("oak",0x4c3a2b,fx,-.14,0,.38,.34,2.15,.85)
+  log(m,[fx,.08,-.82],[fx,3.68,0],.14,{tint:red,sides:8})
+  log(m,[fx,.08,.82],[fx,3.68,0],.14,{tint:red,sides:8})
+  log(m,[fx,1.45,-.55],[fx,1.45,.55],.09,{tint:trim,sides:6})
+  // Gable roof rafters & king-post truss tying the shingled hood cleanly down onto the ridge beam
+  log(m,[fx,3.68,0],[fx,4.36,0],.1,{tint:red,sides:6})
+  log(m,[fx,3.52,-1.18],[fx,4.38,0],.085,{tint:red,sides:6})
+  log(m,[fx,3.52,1.18],[fx,4.38,0],.085,{tint:red,sides:6})
+ }
+ // Stout red ridge beam & overhanging cedar-shingled peaked hood
+ log(m,[-2.25,3.68,0],[2.25,3.68,0],.16,{tint:red,sides:8})
+ log(m,[-2.25,4.4,0],[2.25,4.4,0],.11,{tint:trim,sides:7})
+ shingles(m,[-2.3,3.52,1.22],[2.3,3.52,1.22],[-2.3,4.42,0],[2.3,4.42,0],{seed:371,colours:roof})
+ shingles(m,[2.3,3.52,-1.22],[-2.3,3.52,-1.22],[2.3,4.42,0],[-2.3,4.42,0],{seed:373,colours:roof})
+ // Warm highway ridge lantern hung beside the boulder chain
+ m.cord([[1.25,3.62,0],[1.25,2.95,0]],.016,iron,4)
+ m.lamp(1.25,2.98,0,.78,{glow:4.6})
+ const lp=m.point(1.25,2.78,0)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffbe6a,power:16,on:g=>(g.day??1)<.75})
+
+ // Heavy Shield granite boulder suspended on a forged cast-iron anchor chain & iron belly-band (moving pendulum!)
+ const ironMat=castIron(0x222429,.44),rockMat=graniteRock(0x8e887f)
+ const part=kit.moving||kit.part
+ if(!part)return
+ const rock=part(()=>{},...m.point(0,3.6,0),m.a)
+ chainLinks(rock,9,-.16,.2,ironMat)
+ addMesh(rock,new T.TorusGeometry(.16,.038,8,16),ironMat,0,-1.96,0)
+ addMesh(rock,graniteGeo(.58,.49,.52,379),rockMat,0,-2.48,0)
+ addMesh(rock,new T.TorusGeometry(.57,.042,8,20),ironMat,0,-2.46,0,PI/2,0,0)
+ addMesh(rock,new T.TorusGeometry(.54,.036,8,20),ironMat,0,-2.48,0,0,PI/4,0)
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,"shove-stone")),kick=e<10?exp(-e*.3):0
+  rock.rotation.x=.07*sin(t*1.05)+kick*.62*sin(e*3.7)
+  rock.rotation.z=.05*cos(t*.82)+kick*.24*cos(e*2.9)
+ })
 })

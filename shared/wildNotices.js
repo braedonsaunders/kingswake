@@ -502,6 +502,46 @@ export const wildNotices=[
   by:'Unsigned',
   note:'Wide mirror-calm water far south of Driftwood, south-west of Chaudière Rapids.',
   refs:[{town:'drift',dir:'south'},{town:'elm',dir:'south'},{water:'Chaudière Rapids',dir:'south-west'},{landmark:'The Paris Milepost',dir:'east'}]
+ },
+ {
+  id:'chaudiere-gong',towns:['elm','cairn'],kind:'Public Notice',
+  head:'One Bang for Fog, Two for Supper',
+  body:'Boats feeling their way along the bare headland north-east of Elmwatch are asked to strike the pan and listen for the echo. Whoever keeps striking it at noon is asked to bring his own beans.',
+  by:'The Camp Cook',
+  note:'A very large frying pan on the headland north-east of Elmwatch, north of Hay Narrows.',
+  refs:[{town:'elm',dir:'north-east'},{town:'cairn',dir:'south-east'},{water:'Hay Narrows',dir:'north'}]
+ },
+ {
+  id:'decoy-committee',towns:['bell','pine'],kind:'Minutes',
+  head:'Callander Decoy Board, Annual Sitting',
+  body:'Seven members were present on the shore just west of Lighthouse Beach, and all seven nodded. The motion to fly south was carried and nobody moved.',
+  by:'The Chairman, in the hat',
+  note:'A committee sits on the shore west of Lighthouse Beach, near Callander Narrows.',
+  refs:[{town:'bell',dir:'south-west'},{town:'pine',dir:'north-east'},{water:'Lighthouse Beach',dir:'west'}]
+ },
+ {
+  id:'net-float-chime',towns:['kiln','tarn'],kind:'Card',
+  head:'Found: Eleven Glass Floats',
+  body:'The owner may have them back if he can hang them so they sound any better. They are on two white roots by the South Bay water, south of Red Kilns and west of Frank’s Bay.',
+  by:'Unsigned',
+  note:'Eleven glass floats hang and ring on the South Bay shore, south of Red Kilns.',
+  refs:[{town:'kiln',dir:'south'},{water:'Frank’s Bay',dir:'west'},{landmark:'Foghorn Point',dir:'south-east'}]
+ },
+ {
+  id:'up-ended-skiff',towns:['drift','elm'],kind:'Notice',
+  head:'The Correct Time, Free of Charge',
+  body:'Set your watch by the skiff that stands on her tail between Driftwood and Elmwatch, on the shore by Coté Bay. If the shadow is wet, pull harder.',
+  by:'Lake Nipissing Sundial',
+  note:'A red and white skiff stands upright on the shore by Coté Bay.',
+  refs:[{town:'drift',dir:'west'},{town:'elm',dir:'east'},{water:'Coté Bay',dir:'west'}]
+ },
+ {
+  id:'weather-stone',towns:['pine','bell'],kind:'Township Notice',
+  head:'Weather, Reliable',
+  body:'The township hangs its weather from a red frame on the long lonely road beyond Trapper Creek. Wet means rain, swinging means wind, and if it is gone please do not come into the office about it.',
+  by:'The Township Clerk',
+  note:'The weather hangs from a red frame on the lonely road beyond the Raccoon’s Deadfall.',
+  refs:[{town:'pine',dir:'south-east'},{town:'bell',dir:'south'},{landmark:'The Raccoon’s Deadfall',dir:'south'}]
  }
 ]
 

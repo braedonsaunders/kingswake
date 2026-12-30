@@ -20,7 +20,7 @@ import {makeDog} from '../dog.js'
 import {penBirds} from '../penBirds.js'
 import {single,has} from '../props.js'
 import {burning} from '../flames.js'
-import {registerQcSite,qcShoutFrom,qcReact} from '../quebecLife.js'
+import {registerQcSite,qcShoutFrom,qcReact,qcClearRain} from '../quebecLife.js'
 
 const {sin,PI,hypot,min,max}=Math
 const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
@@ -169,9 +169,12 @@ export function* makeSettleLife(kit,boats=[]){
    const night=hour>=21||hour<5.5
    const weather=weatherAt(time,s.x,s.z)
    const wet=(weather.rain||0)>.45||(weather.storm||0)>.55
+   const dry=(weather.rain||0)<.2&&(weather.storm||0)<.25
    const eyeW=eye?kit.toWorld(eye.x,eye.z):null
    if(wasWet===false&&wet&&eyeW)qcReact(g,'rain',{x:eyeW.x,y:s.y+(eye.y||0),z:eyeW.z})
-   wasWet=wet
+   if(wasWet&&dry){qcClearRain(s.id);wasWet=false}
+   else if(wasWet===null)wasWet=wet
+   else if(wet)wasWet=true
    const moved=!!(eye&&prevEye&&hypot(eye.x-prevEye.x,eye.z-prevEye.z)>.03)
    prevEye=eye?{x:eye.x,z:eye.z}:null
    const tk=g.p?.tool,tc=tk?g.p?.condition?.[tk]:undefined
