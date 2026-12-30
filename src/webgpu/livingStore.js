@@ -67,7 +67,7 @@ function face({far,level},id){
  return {data,indices}
 }
 
-export const stride=104
+export const stride=164
 const capacity=1<<20,indexLimit=capacity*6,limit=2048
 export function livingStore(renderer){
  const {backend}=renderer,{device}=backend,{queue}=device,U=GPUBufferUsage

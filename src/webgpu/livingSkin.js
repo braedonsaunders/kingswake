@@ -14,7 +14,7 @@ struct Actor {
  beat:vec4f, fade:vec4f, lastBeat:vec4f, lastFade:vec4f,
  grip:mat4x4f, dye:vec4f, who:vec4f,
  capAt:vec4f, room:vec4f, fit:vec4f,
- live:vec4f, was:vec4f, grin:vec4f
+ live:vec4f, was:vec4f, grin:vec4f, wardrobe:array<vec4f,15>
 }
 struct Pair { now:mat4x4f, last:mat4x4f }
 @group(0) @binding(0) var<storage,read> points:array<Vertex>;

@@ -84,7 +84,8 @@ function beard({rgb,nap,mane},u,p,uv){
 }
 export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
  const {rgb,skin,mane,nap,wet,bare,deep,rise}=s,w=part.w
- const tex=texture(u.face,uv).grad(dx,dy).toVar()
+ const portrait=at=>u.layer?texture(u.face,at).depth(u.layer):texture(u.face,at)
+ const tex=portrait(uv).grad(dx,dy).toVar()
  const locks=(sample,cov,dye,threshold)=>{
   cov.lessThan(threshold).discard()
   rgb.assign(mix(sample.rgb,dyed(sample.rgb,vat,dye),vat.a.mul(dye.a)))
@@ -99,7 +100,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   if(fine){
    const cut=u.hairCut,shave=cut.z.greaterThan(.5).select(max(step(.014,.026,p.y.sub(cut.x)),step(.02,.045,p.z.sub(cut.y))),0)
    If(shave.greaterThan(.01).and(fuzz.greaterThan(.002)),()=>{
-    const c=texture(u.face,u.skinUV).level(3).rgb.mul(vat.rgb,mottle(p.mul(32)).mul(.07).add(.95))
+    const c=portrait(u.skinUV).level(3).rgb.mul(vat.rgb,mottle(p.mul(32)).mul(.07).add(.95))
     bare.assign(shave.mul(step(.002,.055,fuzz)));rgb.assign(mix(rgb,c,bare))
    })
    keep=fuzz.mul(shave.oneMinus())
