@@ -2,9 +2,9 @@
 
 Use whole tree levels for the forest. Clusters saved 27 to 30 percent of the eye triangles. At 4K they saved 0.57 ms on the first colour draw, but the extra culling, second draw and shadow work cost more than that. Whole levels also used 7.1 MiB less GPU space and took less CPU time at both sizes. Repeat the comparison on an idle machine before treating the small GPU difference as decisive.
 
-Open `scene.html?mode=whole` or `scene.html?mode=clusters`. Add `&run` for the same 600 poses at 60 steps per simulated second after six warmup frames. The camera walks 40 m and turns sharply at six seconds. Read `window.lab` when `ready` is true. The queued runner `~/.scratch/kingswake-crew/browser node lab/webgpu/sceneBench.mjs` writes the four JSON reports and final pictures to `output/`. Append `still` for just the opening views at 1440 × 900.
+Open `scene.html` for whole levels. Add `?run` for the same 600 poses at 60 steps per simulated second after six warmup frames. The camera walks 40 m and turns sharply at six seconds. Read `window.lab` when `ready` is true. The queued runner `~/.scratch/kingswake-crew/browser node lab/webgpu/sceneBench.mjs` writes the two JSON reports and final pictures to `output/`. Append `still` for just the opening view at 1440 × 900.
 
-## Rough measurements
+## Rough measurements before removing the cluster path
 
 Headless Chrome with other work running, 30 December 2026. All four runs had 60,316 trees and 20,354 herbs and shrubs. Both views use the same four levels, with the light choosing from its own projected sizes. A whole level has separate draws for wood and foliage. A cluster divides each part into groups of at most 128 triangles, leaving small parts intact. Each ground tile has 16 clusters. No wind, seasons or interaction with the player.
 
