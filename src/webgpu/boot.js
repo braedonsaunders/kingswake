@@ -1,6 +1,6 @@
 // The one place where a WebGPU renderer is made. There is no WebGL behind it:
 // a browser that has no WebGPU is told so in plain words.
-import {WebGPURenderer} from 'three/webgpu'
+import {Renderer,WebGPUBackend,StandardNodeLibrary} from 'three/webgpu'
 
 export class NoWebGPU extends Error{}
 // Asked for when the chip has them. Nothing may depend on any of these.
@@ -20,8 +20,12 @@ async function start({canvas,width=innerWidth,height=innerHeight,ratio=1,timed=f
  if(!adapter)throw new NoWebGPU('This browser found no graphics chip that it can use for WebGPU.')
  // The guaranteed limits only. Whoever needs more has to do with less.
  const device=await adapter.requestDevice({requiredFeatures:extras.filter(f=>adapter.features.has(f))})
- const renderer=new WebGPURenderer({canvas,device,antialias:false})
- renderer._getFallback=null
+ // Choose the backend before constructing the renderer. The general
+ // constructor also brings the whole WebGL fallback into the bundle.
+ const parameters={canvas,device,antialias:false}
+ const renderer=new Renderer(new WebGPUBackend(parameters),parameters)
+ renderer.library=new StandardNodeLibrary()
+ renderer.isWebGPURenderer=true
  renderer.autoClear=false
  renderer.setPixelRatio(ratio);renderer.setSize(width,height,!canvas)
  const faults=[]

@@ -14,7 +14,7 @@ let terrain
 export function valley(x,z,ground){
  const f=ease((x-50600)/570)*ramp(z)
  if(!f)return ground
- terrain??=Uint8Array.from(atob(relief),c=>c.charCodeAt(0))
+ terrain??=relief instanceof Uint8Array?relief:Uint8Array.from(atob(relief),c=>c.charCodeAt(0))
  const u=min(170.999,(x-49960)/80),v=(z+14760)/80
  const a=floor(u),b=floor(v),i=172*b+a,k=u-a,l=v-b
  const h=(terrain[i]*(1-k)+terrain[i+1]*k)*(1-l)+(terrain[i+172]*(1-k)+terrain[i+173]*k)*l

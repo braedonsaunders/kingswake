@@ -3,7 +3,7 @@ import {tools} from '../shared/rules.js'
 import {isArmour,armour} from '../shared/armour.js'
 import {materials} from '../shared/workshop.js'
 import {icon} from './icons.js'
-import {nameOf} from './inventory.js'
+import {nameOf} from './itemName.js'
 import {inUse,picture} from './pocket.js'
 // What has just come to hand and what has just gone, each with its picture and
 // how many that makes. Nothing is put in a pocket or taken out without a word.
