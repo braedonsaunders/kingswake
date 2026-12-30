@@ -1,3 +1,4 @@
+import {population} from './population.js'
 import {quayRoom} from '../shared/quayRoom.js'
 import {makeCities} from './portsCities.js'
 import {keepForPicking} from './webgpu/staticBuffers.js'
@@ -638,6 +639,8 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
   if(slice)yield
+  g.population??=population(throng)
+  g.population.update(g,camera.position)
   throng.update.hurry=!!helm?.firstLanding||!!renderer?.late?.people;throng.update.defer=defer&&!throng.update.hurry
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){

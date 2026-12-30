@@ -83,7 +83,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const k=e.target.closest('[data-hold]')?.dataset.hold;if(!k)return
    g.sound?.play('page',.5);turnNo++
    if(k==='x'){leave();return resume()}
-   if(k.startsWith('extra/')){leave();return extra[+k.slice(6)].open(speaker)}
+   if(k.startsWith('extra/')){const action=extra[+k.slice(6)];if(!action.stay)leave();return action.open(speaker)}
    if(k==='trade'){const id=open;leave();return counter(id)}
    if(k==='point'){leave();sending={hold:open,id:picked,name:firstOf(q),q};g.sound?.say(replies.tree[0],{voice:holdVoice(q),rank:3});resume();note(firstOf(q)+' is waiting. Look at a tree or a rock and press E.');return}
    if(k.startsWith('job/')){send('hold',{hold:open,op:'assign',id:picked,to:+k.slice(4)});return say('job')}
