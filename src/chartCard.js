@@ -8,7 +8,12 @@ export function besideMark(el,canvas,view,q,free,keep=false){
  const {width:w,height:h}=view,x=w/2+(q.x-view.x)*view.scale,y=h/2+(q.z-view.z)*view.scale
  const l=free.left,r=w-free.right,t=free.top,b=h-free.bottom,out=x<l-8||x>r+8||y<t-8||y>b+8
  if(out&&!keep){el.classList.toggle('away',true);return false}
- const cw=el.offsetWidth,ch=el.offsetHeight
+ // Reading the card after moving the four chart layers forces a style
+ // pass. Its size holds through a drag unless the contents change.
+ if(!canvas.settling||!el.cardSize||el.cardSize.first!==el.firstElementChild){
+  el.cardSize={first:el.firstElementChild,cw:el.offsetWidth,ch:el.offsetHeight}
+ }
+ const {cw,ch}=el.cardSize
  const gap=q.resource?Math.min(Math.max(26,r-x-cw-8),((q.length||124)*view.scale*.55+14)):30
  // Prefer a side with empty water. In a crowded harbour give the names
  // immediately around the pin precedence over those farther away.

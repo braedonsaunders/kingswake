@@ -317,14 +317,16 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(besideMark(box,canvas,tools.map,o,free))canvas.told=sameMark(o,g.p.waypoint)
  }
  function prompts(canvas){
-  const pin=pad.on&&!canvas.buttons?tools.marked(canvas.clientWidth/2,canvas.clientHeight/2,g.p.waypoint):false,now=[pad.on,drawer,!!canvas.buttons,pin].join()
+  const pin=pad.on&&!canvas.buttons?tools.marked(tools.map.width/2,tools.map.height/2,g.p.waypoint):false,now=[pad.on,drawer,!!canvas.buttons,pin].join()
   if(now===keysNow)return;keysNow=now
   el('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['Esc',drawer?'Close list':'Close map']]:drawer?[['A','Choose'],['LS','List'],['LB RB','Collection'],['RS','Move map'],['LT RT','Zoom'],['B','Close list']]:
    canvas.buttons?[['A','Choose'],['LS','Back to map'],['Y','Collections'],['B','Close map']]:[['A',pin?'Clear waypoint':'Set waypoint'],['LS','Move'],['LT RT','Zoom'],['X','Where I am'],['Y','Collections'],['Pad','Buttons'],['B','Close map']])
  }
  function draw(){
   const canvas=el('map')
-  if(!canvas?.clientWidth)return void(raf=0)
+  if(!canvas||g.mode!=='dialog')return void(raf=0)
+  const width=canvas.settling?tools.map.width:canvas.clientWidth
+  if(!width)return void(raf=0)
   raf=requestAnimationFrame(draw)
   canvas.track()
   paint()
@@ -344,7 +346,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    const k=1-Math.exp(-dt*9),z=Math.log(glide.zoom/m.zoom);m.x+=(glide.x-m.x)*k;m.z+=(glide.z-m.z)*k;m.zoom*=Math.exp(z*k)
    if(Math.hypot(glide.x-m.x,glide.z-m.z)*(m.scale||0)<.5&&Math.abs(z)<.004){Object.assign(m,glide);glide=null}
   }
-  canvas.frame={left:drawer?RAIL+DRAWER:RAIL,top:TOP,bottom:18,brief:drawer&&canvas.clientWidth<1400}
+  canvas.frame={left:drawer?RAIL+DRAWER:RAIL,top:TOP,bottom:18,brief:drawer&&width<1400}
   const changed=tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
   // How wide the paper is only shows once it has been drawn.
   if(home){const to=typeof home==="object"?home:me;home=false;Object.assign(m,over(to,m.zoom))}
