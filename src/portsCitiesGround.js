@@ -1,7 +1,7 @@
 import {high} from './props.js'
 import {plant} from './portsGreens.js'
 import {poster} from './portsCitiesVote.js'
-import {moored,dressing,tree,berth,garden,omnibus} from './portsCitiesWharf.js'
+import {moored,dressing,tree,berth,garden,omnibus,sausages} from './portsCitiesWharf.js'
 import {from} from '../shared/plan.js'
 import {iron,brass,oak,lime,sides} from './portsMason.js'
 
@@ -100,15 +100,20 @@ function* pave(m,chart,o,walk=false){
  }
 }
 
+const awnings=[0x385849,0x7b4531,0x354966,0x922e2a,0x84622e,0x766180,0x2a6664,0x73364a]
+// Three stepped shelves let a buyer see the back row over the produce.
+const stock=[
+ ['cabbage','carrots','onions','pumpkin'],
+ ['pie','loaf','loaf','pie'],
+ ['perch','trout','pike'],
+ ['ham','chicken','ham','chicken'],
+ ['apples','bottle','apples','jar'],
+ ['cheese','jug','cheese','pitcher'],
+ ['plates','bowl','vase','jar'],
+ ['hat_straw','hat_bonnet','hat_tricorne','hat_topper']
+]
 function market(f,i){
- const cloth=[0x985039,0x385849,0x354966,0x955629][i%4]
- const bundle=['herbs','onions','trout','ham'][i%4]
- const wares=[
-  ['cabbage','onions','apple','carrots','basket','carrots','onions'],
-  ['apples','loaf','potato','cheese','basket','pie','loaf'],
-  ['fishbasket','trout','perch','trout','perch','trout','basket'],
-  ['loaf','cheese','pie','loaf','cheese','pie','loaf']
- ][i%4]
+ const cloth=awnings[i]
  for(const x of [-1.94,1.94])for(const z of [-1.1,1.1])f.box('oak',wood,x,-.8,z,.13,3.24,.13)
  f.box('oak',oak,0,.7,0,4.1,.18,2.2)
  for(const s of sides){
@@ -122,17 +127,79 @@ function market(f,i){
    g.panel('canvas',c,x+.26,1.96,1.55,.52,.2)
   }
  }
- for(let j=0;j<7;j++){
-  const x=(j-3)*.54,h=1.66+.08*sin(j*2.37)
-  f.cord([[x,2.22,1.1],[x,h,1.1]],.018)
-  f.put(bundle,x,h,1.1,j*.27,.95,null,0,bundle==='trout'?PI/2:0)
-  const fish=['trout','perch'].includes(wares[j])
-  for(let k=-1;k<=1;k++)f.put(wares[j],x,fish?.95:.895,k*.58,fish?0:k+j,.95,null,fish?PI/2:0)
+ for(const side of sides){
+  const g=f.at(1.94*side,0,0,side*PI/2)
+  g.face('canvas',cloth,[-1.55,2.16,0],[1.55,2.16,0],[0,2.94,0])
+  g.box('oak',wood,0,2.15,0,3.08,.11,.11)
  }
- for(const s of sides){
-  const x=2.48*s
-  for(let j=0;j<(i%2?2:1);j++)f.put('crate',x,high('crate')*j,0,j*.05)
-  f.put(s>0?'basket':'sack',x,0,.95,.23)
+ f.box('canvas',cloth,0,.35,1.095,3.81,.48,.04)
+ for(const y of [.38,.75])f.box('canvas',lime,0,y,1.12,3.81,.035,.02)
+ for(let j=0;j<3;j++){
+  const y=.88+j*.18,z=.765-.7*j
+  f.box('oak',oak,0,.88,z,3.76,y-.88+.035,.7)
+  f.box('oak',wood,0,y,z+.33,3.76,.092,.045)
+ }
+ for(const side of sides){
+  const x=2.48*side
+  for(let j=0;j<(i%2?2:1);j++)f.put('crate',x,.065+high('crate')*j,0,j*.05)
+  f.put(side>0?'basket':'sack',x,0,.95,.23)
+ }
+}
+
+export function* marketGoods(m,q,chart){
+ for(const [i,p] of q.stalls.entries()){
+  const f=m.at(p.x,chart.height(q.x+p.x,q.z+p.z),p.z,p.x<0?PI/2:-PI/2)
+  for(let j=-4;j<=4;j++){
+   const x=j*.396,h=1.68+.07*sin(j*2.37)
+   if(i===3){
+    sausages(f,x,2.19,1.1,3+j%2)
+    sausages(f,x+.18,2.19,1.1,2)
+    continue
+   }
+   if(i===1||i===4){
+    // Bread and cider sellers hang their price samples in small baskets.
+    f.cord([[x,2.22,1.1],[x,h+.28,1.1]],.014)
+    f.put('handbasket',x,h,1.1,0,.71)
+    f.put(i===1?'loaf':'apple',x,h+.07,1.1,0,i===1?.57:1.24)
+   }else{
+    const item={0:'herbs',2:'trout',5:'garlic',6:'jug',7:'hat_straw'}[i]
+    const roll=i===2||i===7?PI/2:0
+    f.cord([[x,2.22,1.1],[x,h,1.1]],.014)
+    f.put(item,x,h,1.1,i===5?PI/2:j*.06,i===5?.59:.91,null,0,roll)
+   }
+  }
+  for(let j=0;j<3;j++){
+   const y=.915+j*.18,z=.765-.7*j
+   const n=i===3?6:i===2?7-j:i===4?8:10
+   for(let k=0;k<n;k++){
+    const x=((k+.5)/n-.5)*3.71,a=sin(k*13+j*21)*.19
+    const item=stock[i][i===2?j:(Math.floor(k*.5)+j)%4]
+    if(i===2){
+     for(let l=-1;l<=1;l++)f.put(item,x,y+.036,z+l*.18,a,.88,null,PI/2)
+    }else if(i===3){
+     f.put(item,x,y+(item==='ham'?.186:0),z,a,.9)
+    }else if(i===7){
+     const h=.09+.18*(k%2)
+     f.round('oak',wood,x,y,z,.045,h,.038,7)
+     f.round('oak',oak,x,y+h,z,.096,.079,.08,8)
+     f.put(item,x,y+h+.074,z,a,.88)
+    }else{
+     const depth=item==='bottle'?3:item==='apples'||item==='pumpkin'?1:2
+     for(let l=0;l<depth;l++){
+      const u=z+(l-(depth-1)*.5)*.59/depth
+      const scale=item==='bottle'?1.11:.95+a*.24
+      const layers=item==='plates'||item==='cheese'?2+(k%2):1
+      for(let r=0;r<layers;r++)f.put(item,x,y+r*high(item)*scale,u,a+r*.32,scale)
+     }
+    }
+   }
+   yield
+  }
+  for(const side of sides){
+   const x=2.48*side,y=.065+high('crate')*(i%2?2:1)
+   const goods=['pumpkin','loaf','fishbasket','ham','apples','cheese','vase','hat_topper'][i]
+   for(const z of [-.27,.27])f.put(goods,x,y+(i===3?.15:0),z,z,i===2||i===3?.72:1.14)
+  }
  }
 }
 
@@ -270,6 +337,13 @@ export function* streets(m,s,chart){
    const {x,z}=q.bus
    omnibus(g.at(x,chart.height(q.x+x,q.z+z)+.09,z),s.vote,q.ward===4)
    yield
+  }
+  if(q.rostrum){
+   const {x,z,w,d}=q.rostrum,f=g.at(x,chart.height(q.x+x,q.z+z),z,PI)
+   f.box('oak',wood,0,-.18,0,w,.64,d)
+   f.box('oak',oak,0,.46,0,w+.06,.06,d+.06)
+   for(const side of sides)f.box('brass',brass,side*.61,0,0,.052,.47,d+.03)
+   poster(f.at(.43,.11,.575),s.vote)
   }
   for(const [i,{x,z}] of q.stalls.entries()){
    market(g.at(x,chart.height(q.x+x,q.z+z),z,x<0?PI/2:-PI/2),i)

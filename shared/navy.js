@@ -103,7 +103,7 @@ export const fittings={
   falcon:{name:'Falconet',cost:12,reach:300,load:3,dmg:23,v:275,desc:'Long-range solid shot. Aim ahead of a turning target.'},
   pot:{name:'Pitch mortar',cost:20,reach:220,load:5.6,dmg:25,v:84,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
  stern:{
-  fog:{name:'Smoke rack',cost:0,load:28,desc:'Cast a smoke curtain. Evade pursuit for ten seconds or until you fire.'},
+  fog:{name:'Smoke screen',cost:0,load:28,desc:'Hide for ten seconds or until you fire.'},
   keg:{name:'Fire casks',cost:14,load:14,desc:'Drop a floating powder charge. Detonates within 18 m of an enemy.'},
   claw:{name:'Chain claw',cost:19,load:18,desc:'Drag a pursuer within 145 m under a tangle of hooks. Breaks rigging.'}},
  hold:{
@@ -166,7 +166,7 @@ export function estimate(s,d){
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
- return {...h,mass,hp:Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+ return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
   turn:h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
@@ -187,7 +187,9 @@ export const grapple=70
 export const flagship=s=>s.hunt==='warden'&&!s.post
 // A dismasted flagship can still work her broadside. Hull damage or
 // grape can silence the battery even with her sails intact.
-export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
+export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:
+ s.id<0&&s.raidFit?s.hp<=s.rating*.16||s.crew<=specs(s).hands*.24||s.raidFit!=='dread'&&s.rig<=22:
+ s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export function boardCheck(s,e,now=0){
  if(!e||e.hp!=null&&!(e.hp>0)||e.fit&&!boardable(e))return {ok:false,why:'none',text:'Come within '+grapple+' m of a ship that is dead in the water'}
  const d=range(s,e)
@@ -197,7 +199,11 @@ export function boardCheck(s,e,now=0){
  if(e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
  return {ok:true,d}
 }
+// Seconds from the fatal hit until the keel disappears. The recovery
+// action can still take a lone captain straight back to the yard.
+export const sinkingTime=28
 export const supply=s=>{
+ delete s.breaches;delete s.mastAt;delete s.mastSide;delete s.scorched
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
  Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',

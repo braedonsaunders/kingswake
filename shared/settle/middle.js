@@ -411,7 +411,7 @@ export default [
      known:['Hey! If you go over to Pinebar Point, tell Finn McLeod I’ll race him round the buoy come Sunday!'],
      trouble:['Grandmother Flora nearly whacked my shins when I offered to walk her west. She trusts strangers more than kin.','The mooring ring on the crib pulled half loose in Tuesday’s blow.'],
      about:['Born right in that cottage with lake water practically under the floorboards. Never wanted to push a plough.','One day I’ll own a thirty-foot schooner and never haul another sack of postcards.']}},
-   {id:'hannah',name:'Hannah Kell',sex:'f',age:35,craft:'settler wife',days:[134,141],voiceAfter:'2027-01-28',
+   {id:'hannah',name:'Hannah Kell',sex:'f',age:35,craft:'settler wife',days:[134,141],
     looks:'wool shawl pinned over her blue apron, brass matchbox, steaming kettle of spruce tea',temper:'steady',
     day:[[7,'lantern-bench','tends tea kettle'],[11,'lantern-fire','stirs spruce tea'],[16,'lantern-bench','watches cove lanterns'],[21,'inn']],home:'inn',
     lines:{
@@ -424,7 +424,7 @@ export default [
      trouble:['Ben wanted to skate straight past the outer boughs with a burning torch. I handed him a broom instead.'],
      about:['Even old Malcolm Fraser forgets our wagon feud when the first ice-lanterns are lit along the shore.']
     }},
-   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',days:[134,141],voiceAfter:'2027-01-28',
+   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',days:[134,141],
     looks:'checked wool vest under a heavy mackinaw, spectacles misted by frost, ink-stained fingers',temper:'cheerful',
     day:[[7,'lantern-board','checks ice thickness'],[12,'lantern-fire','warms ink bottle'],[16,'lantern-board','keeps lantern roll'],[21,'inn']],home:'inn',
     lines:{

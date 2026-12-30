@@ -9,10 +9,12 @@ import {tickNavy} from '../server/navy.js'
 test('a paid militia member walks to the gun, fires at an enemy and respects the reload',()=>{
  const world=new World(),p=world.add('militia','Hart'),{w,atlas}=world
  const {h,d,order}=industryTown(world,p),v=w.province
+ // Keep the gun on the same bank as the crew.
  let gun
- for(let i=-70;i<=70&&!gun;i+=4)for(let j=-70;j<=70;j+=4){
+ for(let i=-70;i<=70;i+=4)for(let j=-70;j<=70;j+=4){
   const b={kind:'shoreGun',r:0,x:h.x+i,z:h.z+j}
-  if(!outpostError(v,atlas,b)&&atlas.height(b.x,b.z)<2){gun=b;break}
+  if(gun&&Math.hypot(i,j)>=Math.hypot(gun.x-h.x,gun.z-h.z))continue
+  if(!outpostError(v,atlas,b)&&atlas.height(b.x,b.z)<2)gun=b
  }
  assert(gun);p.travel={x:gun.x+5,z:gun.z+6,y:atlas.height(gun.x+5,gun.z+6),yaw:0,steps:0}
  world.action(p,{type:'expedition',op:'plan',...gun})

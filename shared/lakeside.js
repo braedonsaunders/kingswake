@@ -124,7 +124,14 @@ export function retainedGround(base,boxes){
   const t=Math.sqrt(d)/blend,old=base.heightBeforeSurvey(x,z)
   return old+(sample(x,z)-old)*t*t*(3-2*t)
  }
- return {...base,height:protect(base.height),fast:protect(base.fast||base.height)}
+ // A new crown beside a door can block the path even if the sill
+ // stayed put. Leave 1.5 m of the protected approach clear of trunks.
+ function treeFree(x,z){
+  const list=cells.get(square(x,z)),pad=walkUp-1.5
+  if(list)for(const [x0,z0,x1,z1] of list)if(x>=x0+pad&&x<=x1-pad&&z>=z0+pad&&z<=z1-pad)return true
+  return false
+ }
+ return {...base,treeFree,height:protect(base.height),fast:protect(base.fast||base.height)}
 }
 
 export function realmLand(base,history=[],boxes){
@@ -132,8 +139,8 @@ export function realmLand(base,history=[],boxes){
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
  const numbers=new WeakMap()
  let version=0
- function apply(e){
-  numbers.set(e,version)
+ function apply(e,index=version){
+  numbers.set(e,index)
   const r=e.r+2
   for(let i=Math.floor((e.x-r)/16);i<=Math.floor((e.x+r)/16);i++)
    for(let j=Math.floor((e.z-r)/16);j<=Math.floor((e.z+r)/16);j++){
@@ -155,7 +162,14 @@ export function realmLand(base,history=[],boxes){
   if(strokeLow(e)<=0&&strokeHigh(e)>=0)flooded.clear()
   version++
  }
- for(const e of history)apply(e)
+ function replay(edits){
+  // A new column can contain an older stroke crossing the boundary.
+  // Restore save order, including the original water connection numbers.
+  local.clear();bands.clear();map.clear();flooded.clear()
+  version++
+  edits.forEach(apply)
+ }
+ history.forEach(apply)
  // Boolean operations on vertical rock intervals keep exact floor and
  // ceiling heights even when several independent tunnels cross one column.
  function floor(x,y,z){
@@ -260,13 +274,23 @@ export function realmLand(base,history=[],boxes){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,replay,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
-export const belowRock=(chart,q)=>!!(chart?.map?.has(square(q.x,q.z))&&!q.cave&&q.y+1.9<chart.source.height(q.x,q.z)&&q.y+1.9<chart.height(q.x,q.z))
+// An open shaft still puts its climber out of reach of the surface.
+export const inDig=(chart,q,depth=1)=>!!(q&&!q.cave&&chart?.map?.has(square(q.x,q.z))&&q.y+depth<chart.source.height(q.x,q.z))
+export const belowRock=(chart,q)=>inDig(chart,q,1.9)&&q.y+1.9<chart.height(q.x,q.z)
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
  const radius=port.kind==='capital'?470:235
  return Math.hypot(port.landX-x,port.landZ-z)<radius?district(chart.source||chart,port):null
+}
+// The preview and the builder check the same footprint, including the builder.
+export function placementError(w,chart,b,q,players,id,below){
+ const error=outpostError(w,chart,b)
+ if(error)return error
+ if(inside(b,q,.4))return 'Take a step back'
+ for(const p of players)if(p.id!==id&&p.travel&&(!below||Math.abs(p.travel.y-q.y)<2.6)&&inside(b,p.travel,.4))return 'Somebody is standing there'
+ return ''
 }
 export function outpostError(w,chart,b){
  if(!Object.hasOwn(plans,b.kind))return 'Select a plan'

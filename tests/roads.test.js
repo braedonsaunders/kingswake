@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {overlap} from '../shared/cities/plan.js'
 import {cityPreview} from '../shared/cities/waterfront.js'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -148,6 +149,7 @@ test('the old road numbers still lead to the same towns and every load has a rou
  const gates=roadLines.filter(([id,to])=>to==='gate'&&names.some(pair=>pair.split('-').includes(id))).map(([,,,line])=>({x:line.at(-2),z:line.at(-1)}))
  assert.equal(gates.length,14)
  assert.ok(ends.length>=37)
+
  for(const a of [...gates,...ends])for(const b of gates){
   const d=wagonDistance(a,b)
   assert.ok(Number.isFinite(d)&&d+.01>=Math.hypot(a.x-b.x,a.z-b.z))
@@ -167,6 +169,7 @@ test('no stop, village house or dealer is in the road and no new sign is on the 
  // 178 once stood along the one road; 28 of them moved out into the country and
  // three new places opened beside it, then the weather stone and the fallen pine. The eel weir went down to the lake.
  assert.ok(roadStops.length>=156)
+
  for(const s of [...sites.filter(s=>s.way),...dealers])assert.ok(!track(s.x,s.z,5),s.id)
  for(const s of sites)for(const b of s.settle?.buildings||[]){
   const q=placeWorld(s.settle,b.x,b.z),r=Math.hypot(b._w??b.w??6,b._d??b.d??6)/2
@@ -306,7 +309,7 @@ function keeper(ship){
 }
 test('every opening bridge has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.deepEqual(crossings.filter(b=>b.road<roadLines.length).map(b=>b.id),[
+ assert.deepEqual(crossings.map(b=>b.id),[
   'bridge35.61','bridge35.217','bridge36.20','bridge45.290','bridge52.48',
   'bridge62.38','bridge63.451','bridge63.500','bridge64.648','bridge64.679',
   ...cityPreview?['bridge72.0']:[]
@@ -326,6 +329,18 @@ test('every opening bridge has a wet fairway, even with the road bed raised',()=
    assert.ok(a.height(q.x,q.z)<-2.74,b.id)
   }
   assert.ok(plot(a,reach(b,40),reach(b,-40),hulls.frigate).length,b.id)
+ }
+})
+
+test('the raised leaves leave a 26 by 90 metre channel through both harbour approaches',()=>{
+ for(const id of ['bridge63.500',...cityPreview?['bridge72.0']:[]]){
+  const o=crossings.find(q=>q.id===id)
+  const {w,tick}=keeper(reach(o,100))
+  tick(0);tick(13)
+  assert.ok(opening(w,o).green,id)
+  for(const b of barriers({source:{}},o.channel,55,w.province.builds)){
+   assert.ok(!overlap({...o.channel,w:90,d:26},{...b,w:2*b.w,d:2*b.d,a:-b.a}),id)
+  }
  }
 })
 

@@ -6,7 +6,7 @@ import {works,isWork,workCollision,onWharf,onStaging,isPier,wharfFloor} from '..
 import {inside,size,structureCollision} from '../shared/rules.js'
 import {floorAt,approachFloor} from '../shared/foundation.js'
 import {homes} from '../shared/homes.js'
-import {feet,lengthOf} from '../shared/holds.js'
+import {feet,lengthOf,onSurface} from '../shared/holds.js'
 const {hypot,abs,round,max,min}=Math
 const {R,W}=feet,N=W*W
 const steps=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]]
@@ -33,7 +33,9 @@ export function footpaths(chart,v,home){
   const i=Math.floor(x/8),j=Math.floor(z/8),key=i*32768+j
   let list=tiles.get(key)
   if(!list){
-   near??=v.builds.filter(b=>hypot(b.x-home.x,b.z-home.z)<R+12)
+   // A cabin opens as a walker approaches. Never cache the door as
+   // a wall just because the first search happened after dark.
+   near??=v.builds.filter(b=>onSurface(b)&&hypot(b.x-home.x,b.z-home.z)<R+12).map(b=>b.kind==='cabin'||b.kind==='cottage'?{...b,entry:null}:b)
    list=near.filter(b=>b.stage||isPier(b.kind)||abs(b.x-i*8-4)<=18&&abs(b.z-j*8-4)<=18)
    tiles.set(key,list)
   }
@@ -43,6 +45,9 @@ export function footpaths(chart,v,home){
   const i=id%W,j=(id-i)/W,x=X(i),z=Z(j);let y=chart.height(x,z),extra=0,ok=true,deck=false,close=0
   for(const b of around(x,z)){
    if(!close&&(b.jetty||b.stage?abs(b.x-x)<16+(b.jetty||15)&&abs(b.z-z)<16+(b.jetty||15):inside(b,{x,z},1.8)))close=1
+   // A built wall reaches beyond the planks. A blocked corner on the
+   // fine grid must not be a turning point on the metre grid.
+   if(b.kind==='deck'&&b.done&&b.joinery&&inside(b,{x,z},.8)&&quarter(ajar(b),x,z))ok=false
    if(b.kind==='deck'&&b.done&&inside(b,{x,z},.05)){
     // Four walls are gone round, not through. Whoever has business inside uses the door.
     if(b.joinery&&(b.joinery.roof||[0,1,2,3].some(r=>['wall','window','door'].includes(b.joinery['e0'+r]?.kind)))&&inside(b,{x,z},-.05))ok=false

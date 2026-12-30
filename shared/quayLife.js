@@ -173,3 +173,100 @@ export function quayLife(q,time,out){
  out.x=x;out.y=y;out.z=z;out.a=a;out.clip=clip;out.run=run;out.prop=prop
  return true
 }
+
+// The four clear ways across the market are reserved for the promenade.
+// Keep trade in the bays between them and the meeting in the middle.
+export function marketWatch(square){
+ const all=[]
+ function add(as,job,x,z,a,i=0){
+  const k=all.length
+  all.push({as,job,x,z,a,i,seed:7301+k*173,id:'market'+k,pose:{}})
+ }
+ for(const [i,{x,z}] of square.stalls.entries()){
+  const side=Math.sign(x)
+  add(['goodwife','merchant','sailor','cook','deckhand','maid','docker','goodwife'][i],'vendor',side*8.72,z,side*PI/2,i)
+  const pair=i!==3&&i!==6
+  add(folk[(i+2)%6],'shop',side*5.25,z+(pair?-.78:i===3?-1.53:0),-side*PI/2,i)
+  if(pair)add(folk[(i+5)%6],'queue',side*5.18,z+.81,-side*PI/2,i)
+ }
+ add('merchant','speech',0,5.5,0)
+ for(const [i,[x,z]] of [[-1.7,2.4],[-.5,3.26],[.72,3.13],[1.84,2.3],[-.67,1.66],[.66,1.55],[2.88,3.62]].entries()){
+  add(['docker','maid','captain','sailor','goodwife','clerk','crone'][i],'debate',x,z,atan2(x,z-5.5),i)
+ }
+ add('guard','police',3.81,12,-PI/2)
+ add('lad','chase',0,12,0)
+ add('lass','chase',0,12,0,1)
+ add('cub','lookout',-2.42,9.62,PI)
+ add('dog','thief',0,12,0)
+ return all
+}
+
+export function marketLife(q,time,p){
+ const h=hourOf(time)
+ if(h<100||h>=1320)return false
+ const {job,i}=q,debate=time%24,raid=time%20
+ let {x,z,a}=q,clip='idle',prop=null,run=time+q.seed*.13
+ if(job==='vendor'||job==='shop'||job==='queue'){
+  const sale=(time+i*5.9)%18
+  const alarm=i===3&&raid>3.8&&raid<9
+  if(job==='vendor'){
+   const along=clamp(min(sale-5,16-sale)*.78)
+   z+=(along-.5)*1.34
+   if(alarm){clip='shout';a+=.32}
+   else if(along>0&&along<1){clip='walk';a=sale<10?PI:0}
+   else if(sale<5||sale>16)clip='tally'
+   else{
+    clip=i===2?'chat':i===6?'browse':i%2?'tend':'bring'
+    prop=i===2?'trout':i===6?'pitcher':i%2?null:'basket'
+   }
+  }else if(alarm){clip='wave';a=PI-.31}
+  else if(job==='queue'){
+   clip=sale<7?'hear':sale<12?'chat':'browse'
+   if(i%2)prop='handbasket'
+  }else{
+   clip=sale<3?'chat':sale<8?'browse':'hear'
+   if(i%3===1)prop='handbasket'
+  }
+ }else if(job==='speech'){
+  // He waits for a cheer. The same two men always beat him to it.
+  clip=debate<7?'chat':debate<10?'hear':debate<17?'shout':debate<20?'hear':'wave'
+  a=.46*sin(time*.78)
+ }else if(job==='debate'){
+  const cut=debate>=7&&debate<10?0:debate>=17&&debate<20?3:-1
+  if(cut===i)clip='shout'
+  else if(cut>=0){
+   a=atan2(x-(cut===0?-1.7:1.84),z-2.36)
+   clip=i===4?'clap':'hear'
+  }else clip=debate>20+i*.35?i%3?'clap':'cheer':i===6?'gaze':'hear'
+ }else if(job==='police'){
+  // Turns to inspect the stall only after the dog has gone.
+  clip=raid<8?'sup':raid<14?'gaze':'tally'
+  a+=PI*clamp(min(raid-8,17-raid))
+  prop='tankard'
+ }else if(job==='lookout'){
+  clip=raid<4?'hear':raid<9?'wave':'clap'
+  a=PI+.73*sin(time*.65)
+ }else{
+  // A dash out from the butcher, a meal behind the constable, then a
+  // slow return along the back of the same aisle. Children follow.
+  const dog=job==='thief',age=(raid+20-(dog?0:1.12+i*1.18))%20
+  const flee=clamp((age-4)/3.75),creep=clamp((age-11)/7)
+  const u=PI*(flee+creep),radius=dog?4.01:i?2.07:3.02,depth=dog?1.41:i?.65:1.28
+  x=-1.2-radius*cos(u);z+=depth*sin(u)
+  const moving=flee>0&&flee<1||creep>0&&creep<1
+  a=moving?atan2(-radius*sin(u),-depth*cos(u)):flee===1&&creep===0?-PI/2:PI/2
+  p.speed=moving?PI*hypot(radius*sin(u),depth*cos(u))/(age<10?3.75:7):0
+  p.links=age<4?0:age<8.9?4:age<9.46?3:age<10?2:age<10.52?1:0
+  p.eating=age>=7.75&&age<11
+  if(!dog){
+   if(moving){
+    clip=age<10?'run':'walk'
+    run=age*(age<10?2.08:1.12)*(i?.75:1)-.34*sin(2*u)
+   }else{
+    clip=age<4?'hear':age<11?'shout':'chat'
+   }
+  }
+ }
+ p.x=x;p.z=z;p.a=a;p.clip=clip;p.prop=prop;p.run=run
+ return true
+}

@@ -71,7 +71,7 @@ export function drainMap(chart,earth,mine){
   for(let i=0;i<queue.length;i++){
    const id=queue[i],e=earth[id]
    floor=Math.min(floor,strokeLow(e))
-   for(const pool of was)if(pool.level>pool.floor&&inPool(pool,id))level=Math.max(level,pool.level)
+   for(const pool of was)if(!pool.sump&&pool.level>pool.floor&&inPool(pool,id))level=Math.max(level,pool.level)
    for(const n of chart.map.get(square(e.x,e.z))){
     if(n.fill||strokeLow(n)>=0||strokeLow(n)>=strokeHigh(e)||strokeHigh(n)<=strokeLow(e))continue
     const next=chart.cutId(n)
@@ -88,8 +88,11 @@ export function drainMap(chart,earth,mine){
   if(pool.level>floor||mine.leaks.some(l=>inPool(pool,l.id)))pools.push(pool)
  }
  for(const l of mine.leaks)trace(l.id)
- for(const pool of was)if(pool.level>pool.floor)for(let i=0;i<pool.runs.length;i+=2)
+ for(const pool of was)if(!pool.sump&&pool.level>pool.floor)for(let i=0;i<pool.runs.length;i+=2)
   for(let j=pool.runs[i];j<=pool.runs[i+1];j++)trace(j)
+ // A perched pool has a finite supply. A fresh cut in the same
+ // bank cannot turn it into a source feeding the whole shaft.
+ for(const pool of was)if(pool.sump&&!seen.has(pool.runs[0]))pools.push(pool)
  mine.pools=pools
 }
 
@@ -99,7 +102,7 @@ export function floodCut(chart,earth,v,e,owner){
  const mine=v.mine??={leaks:[],pools:[],pumps:[]}
  if(hole)mine.leaks.push({...hole,id:chart.cutId(e),owner,wait:18})
  if(e.fill)for(const l of mine.leaks)if(!l.sealed&&chart.solid(l.x,l.y-.03,l.z))l.closed=true
- if(hole||mine.pools.some(pool=>(chart.map.get(square(e.x,e.z))||[]).some(n=>inPool(pool,chart.cutId(n)))))drainMap(chart,earth,mine)
+ if(hole||mine.pools.some(pool=>!pool.sump&&(chart.map.get(square(e.x,e.z))||[]).some(n=>inPool(pool,chart.cutId(n)))))drainMap(chart,earth,mine)
  return hole
 }
 

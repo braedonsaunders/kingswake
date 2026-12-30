@@ -186,9 +186,13 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
    origin.copy(focus);ray.copy(sun)
    snap(key,focus,sun,half,depth/2)
   }
-  if(first||at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
+  // Change the distant map only on a scheduled draw. Its previous
+  // projection stays valid while the near pass has the frame.
+  const range=renderer.gpu?.detailStep>=1?Math.min(reach,96):reach
+  if(first||range!==wide.shadow.camera.right||at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
+   if(range!==wide.shadow.camera.right)camera(wide,range,640,size)
    at.copy(focus);dir.copy(sun)
-   snap(wide,focus,sun,reach,320)
+   snap(wide,focus,sun,range,320)
    due=true
   }
   ready=true

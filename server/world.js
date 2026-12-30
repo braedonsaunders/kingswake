@@ -1,3 +1,4 @@
+import {railAction} from './cities.js'
 import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
@@ -21,7 +22,7 @@ import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
 import {marketAction} from './market.js'
 import {pickHerb} from './medicine.js'
-import {newPockets,goodsVersion,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,makeSupply,store,canBuild} from './goods.js'
+import {newPockets,goodsVersion,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,pack,makeSupply,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
@@ -34,7 +35,7 @@ import {initAngling,joinAngling,leaveAngling,tickAngling,anglingAction} from './
 import {initMarches,leaveRoad,marchAction,tickMarches,carry} from './marches.js'
 import {loadAtlas} from './atlas.js'
 import {initNavy,joinNavy,leaveNavy,tickNavy,navyAction} from './navy.js'
-import {realmLand,townAt,oldGround,stampGround} from '../shared/lakeside.js'
+import {realmLand,townAt,inDig,oldGround,stampGround} from '../shared/lakeside.js'
 import {attend} from '../shared/attend.js'
 import {soarAction,tickSoar} from './soar.js'
 import {rejoin} from './rejoin.js'
@@ -81,7 +82,7 @@ import {built} from './townLife.js'
 import {seasonAction,seenBy} from './season.js'
 import {holdAction,tickHolds} from './holds.js'
 import {keeping,farewell} from './homecoming.js'
-import {holdAt} from '../shared/holds.js'
+import {holdAt,onSurface} from '../shared/holds.js'
 import {tuneAction,tickTunes} from './tunes.js'
 import {tickFlights,flightAction} from './flight.js'
 import {cardAction,tickCards} from './cards.js'
@@ -199,6 +200,7 @@ export class World{
   if(a.type==='waypoint')return waypointAction(this,p,a)
   if(a.type==='clan')return clanAction(this,p,a)
   if(a.type==='season')return seasonAction(this,p,a)
+  if(p.travel?.rail&&!['still','look'].includes(a.type))return railAction(this,p,a)
   if(a.type==='prefs'){
    if(typeof a.autoRefill==='boolean'){p.autoRefill=a.autoRefill;if(!p.autoRefill){p.refillBuy=false;if(p.ship&&!p.mate)p.ship.refill=false}}
    if(typeof a.refillBuy==='boolean'){p.refillBuy=a.refillBuy;if(p.refillBuy)p.autoRefill=true;if(p.ship&&!p.mate)p.ship.refill=p.refillBuy}
@@ -314,11 +316,13 @@ export class World{
   if(b.done)return false
   const {w}=this,cost=b.cost||plans[b.kind].cost
   const needs=Object.keys(cost).filter(k=>(b.paid[k]||0)<cost[k])
-  const town=holdAt(w.province,b.x,b.z)
+  const surface=onSurface(b),town=surface&&holdAt(w.province,b.x,b.z)
   const worker=helper||this.active.get(b.owner)
-  const present=worker?.travel&&distance(worker.travel,b)<46
+  const q=worker?.travel
+  const present=q&&distance(q,b)<46&&(surface?!inDig(this.atlas,q):inDig(this.atlas,q)&&Math.abs(q.y-b.mine)<3.2)
+  if(!surface&&(!present||settler))return false
   if(helper&&!canBuild(w,helper,b))return false
-  const from=present&&canBuild(w,worker,b)?materials(w,worker,b):town?[store(w,town)]:[]
+  const from=present&&canBuild(w,worker,b)?(surface?materials(w,worker,b):[pack(worker)]):town?[store(w,town)]:[]
   const k=needs.find(k=>have(from,{[k]:1}))
   b.short=k?'':needs[0]
   if(!k)return false

@@ -2,7 +2,7 @@ import {trackDistance} from './mineWorks.js'
 import {digTarget,fillTarget,distance,inside} from './rules.js'
 import {siteAt} from './sites.js'
 import {caves} from './caves/index.js'
-import {layerAt,strata} from './resources.js'
+import {rockName} from './resources.js'
 import {reserveAt} from './reserves.js'
 import {townAt,square,strokeLow,strokeHigh} from './lakeside.js'
 
@@ -22,7 +22,7 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,e
 }
 
 // Recheck a delayed stroke against today's buildings and crew.
-export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}){
+export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount=0,people=[],me}){
  const low=strokeLow(hit),column=hit.hi!==undefined
  const stop=(reason,prompt)=>({ok:false,reason,hit,depth:0,prompt,notice:prompt})
  for(const c of caves){
@@ -77,8 +77,8 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}
    notice:'Earthwork archive full (32,768 cuts). Build with timber or stone instead.'}
  }
  const changes=atlas.map?.get(square(hit.x,hit.z))
- const count=changes?.reduce((n,e)=>n+(!(strokeHigh(e)<low-8||strokeLow(e)>strokeHigh(hit)+8)?1:0),0)||0
- if(count>=PATCH_LIMIT){
+ const count=changes?.reduce((n,e)=>n+(!e.chamber&&!(strokeHigh(e)<low-8||strokeLow(e)>strokeHigh(hit)+8)?1:0),0)||0
+ if(!hit.chamber&&count>=PATCH_LIMIT){
   return {ok:false,reason:'patch',hit,depth:0,
    prompt:'Patch limit reached (470 cuts here) · Step into fresh ground nearby',
    notice:'This 16 m patch is at its 470-cut limit. Step into fresh ground nearby, or use a wider blade (R or ]) elsewhere.'}
@@ -102,8 +102,11 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}
  }
  const depth=Math.max(0,hit.y-BEDROCK),cutsLeft=PATCH_LIMIT-count
  const cover=(atlas.source||atlas).height(hit.x,hit.z)-low
- if(cover>3||hit.box||hit.dx!==undefined||column)return {ok:true,reason:'',hit,depth,
-  prompt:strata[layerAt(cover)]+' · '+Math.abs(low).toFixed(1)+' m '+(low<0?'below':'above')+' lake',notice:''}
+ if(cover>3||hit.box||hit.dx!==undefined||column){
+  const rock=rockName(cover,low)
+  return {ok:true,reason:'',hit,depth,rock,
+   prompt:rock+' · '+Math.abs(low).toFixed(1)+' m '+(low<0?'below':'above')+' lake',notice:''}
+ }
  const parts=['bedrock −'+Math.abs(BEDROCK)+' m below lake']
  if(hit.y>.15)parts.push('floods below '+hit.y.toFixed(1)+' m')
  if(cutsLeft<=90)parts.push(cutsLeft+' cuts left in patch')

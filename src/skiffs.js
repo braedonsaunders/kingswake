@@ -28,7 +28,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   m.lift=m.lift===undefined?lift:m.lift+(lift-m.lift)*k
   m.pitch+=(atan2(bow-aft,3)*.8+(at.surge||0)*.011-m.pitch)*k
   m.roll+=(atan2(r-l,1.4)*.6+(at.lean||0)-m.roll)*k
-  m.root.position.set(at.x,(at.y||0)+m.lift-.015*load,at.z)
+  m.root.position.set(at.x,(at.y||0)+m.lift-.015*load-m.draft,at.z)
   m.root.rotation.set(m.pitch,-at.yaw,m.roll,'YXZ')
  }
  function show(id,s,dt){
@@ -47,6 +47,10 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   if(m.lx!==undefined&&dt>0){const v=min(8,hypot(m.at.x-m.lx,m.at.z-m.lz)/dt);m.way=(m.way||0)+(v-(m.way||0))*(1-exp(-dt*4));if(m.way>.3&&!mine)g.trails?.pass('b'+id,m.at.x,m.at.z,m.at.yaw,m.way,4.2,1.35)}
   m.lx=m.at.x;m.lz=m.at.z
   m.load=(g.walker?.row===id?1:0)+crewOf(id).length
+  // She settles as water comes aboard. A full boat still floats
+  // so both people can bail her out.
+  const draft=.21*min(1,(s.bilge||0)/100)
+  m.draft=draft+((m.draft??draft)-draft)*exp(-dt*1.6)
   settle(m,m.at,dt);flood(m.root,land().damageAtSea?.['r'+id],g.w.time,2)
   if(s.bilge&&!m.pool)pool(m)
   m.pool?.update(s.bilge,m.pitch,m.roll,m.beat,max(abs(m.l),abs(m.r)),g.clock,dt)
@@ -167,7 +171,8 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   if(water){
    dryAt=g.clock+1.6
    const n=Math.ceil(water/scoop)
-   return {text:'Bail  ·  '+n+(n===1?' scoop':' scoops'),go:()=>send('skiff',{op:'bail'})}
+   const warning=water>=95?'Skiff awash  ·  ':water>=60?'Taking water  ·  ':''
+   return {text:warning+'Bail  ·  '+n+(n===1?' scoop':' scoops'),go:()=>send('skiff',{op:'bail'})}
   }
   // Give both hands time to notice the last bucket went overboard.
   if(speed<1.1&&g.clock>=dryAt)return {soft:true,text:'Slip over the side',go:leave}

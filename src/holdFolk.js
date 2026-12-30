@@ -128,8 +128,14 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   l.signKey=key;clear(l.sign);const root=l.sign=new T.Group()
   // On the side the boats come from.
   if(!l.look){let best=null;for(let r=4;r<90&&!best;r+=2)for(let i=0;i<24;i++){const a=i*PI/12;if(chart.height(h.x+r*sin(a),h.z+r*cos(a))<-.35){best=a;break}}l.look=best??0}
-  let a=l.look,x,z,R=4.6
-  for(let i=0;i<33;i++){a=l.look+[0,.3,-.3,.6,-.6,.9,-.9,1.4,-1.4,2,-2][i%11];R=[4.6,6.2,8][i/11|0];x=h.x+R*sin(a);z=h.z+R*cos(a);if(!g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},1.35))&&chart.height(x,z)>.1)break}
+  // Keep the approach clear in new camps. Older towns keep their original sign.
+  const angles=h.sideSign?[1.18,-1.18,1.5,-1.5,1,-1,1.9,-1.9,2.3,-2.3]:[0,.3,-.3,.6,-.6,.9,-.9,1.4,-1.4,2,-2]
+  let a,x,z
+  place:for(const R of [4.6,6.2,8])for(const turn of angles){
+   a=l.look+turn;x=h.x+R*sin(a);z=h.z+R*cos(a)
+   if(!g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},1.35))&&chart.height(x,z)>.1)break place
+  }
+  if(h.sideSign)a=l.look
   const m=new Mason(),y=chart.height(x,z),c=cos(a),s=sin(a)
   for(const f of [-1,1])trunk(m,[f*.98,chart.height(x+f*c*.98,z-f*s*.98)-y-.45,0],[f*.98,2.02,0],.07,seeded(f+3),{peeled:true})
   m.beam('oak',0x6f5a45,[-1.18,1.92,0],[1.18,1.92,0],.09,.1)
@@ -277,7 +283,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
    seen.add(q.id);const f=person(l,q)
    const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
-   if(absent(g.w,key)||q.st==='boat'){f.who.hide();f.seen=false;continue}
+   const below=q.j&&v.mineRails?.some(t=>t.crew?.h===h.id&&t.crew.q===q.id&&time<=t.crew.start+t.crew.duration+.6)
+   if(absent(g.w,key)||q.st==='boat'||below){f.who.hide();f.seen=false;continue}
    if(q.dazed&&q.a==='dazed'){laid(f,q,eye);continue}
    if(q.a==='sleep'&&q.in){const b=l.builds.find(b=>b.id===q.in);if(b&&(b.id===q.h?indoors.bed(scene,f,q,b,d.folk,time,eye):b.kind==='tavern'&&indoors.drink(f,q,b,d.folk,time,eye)))continue}
    if(f.who.flat){f.who.flat=false;f.who.size=f.tall;f.seen=false}
@@ -295,6 +302,51 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    if(!panic&&near&&!q.kid&&g.walker&&!held)hello(f,q,h,time)
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
+ }
+ // The post stays at the apiary even when home is out of sight.
+ let packet
+ function post(holds,eye){
+  let p
+  for(const h of holds){
+   const r=g.hearths[h.id]?.reeds
+   if(r?.step===3&&distance(r.hives,eye)<55){p=r.hives;break}
+  }
+  if(!p){clear(packet);packet=null;return}
+  if(packet)return
+  const m=new Mason(),tie=0x962419
+  for(let i=0;i<4;i++)m.at(0,.022+i*.039,0,i%2?.035:-.04).box('plain',i%2?0xe5c991:0xffefce,0,0,0,.46,.038,.3)
+  m.box('plain',tie,0,.082,0,.035,.165,.31)
+  m.box('plain',tie,0,.082,0,.47,.166,.021)
+  const tag=m.at(-.1,.17,.091,.23)
+  tag.box('plain',0xfff2d4,0,0,0,.15,.007,.094)
+  for(let i=0;i<3;i++)tag.box('plain',0x553221,0,.004,i*.016-.016,.088-i*.013,.002,.005)
+  packet=m.finish(holdPalette());packet.traverse(o=>{if(o.isMesh)o.userData.own=true})
+  packet.rotation.y=-.55
+  packet.position.set(p.x,chart.height(p.x,p.z),p.z);packet.translateZ(.32).translateX(-.22)
+  scene.add(packet)
+ }
+ function schoolBoat(l,d,time,eye){
+  const r=d.reeds,p=r?.boat
+  if(!p||distance(p,eye)>140){
+   if(l.schoolBoat){clear(l.schoolBoat);l.schoolBoat=null}
+   return
+  }
+  if(!l.schoolBoat){l.schoolBoat=makeSkiff();scene.add(l.schoolBoat)}
+  const b=l.schoolBoat,up=r.choice===0?1:min(1,max(0,(time-(r.raised??time))*.5))
+  // The check under the stern seat becomes the nameboard on her return.
+  const label=r.end==null?r.step<5?'No. 7':'Proprietor':r.end?'Free passage':'Evening school'
+  if(b.userData.label!==label){
+   clear(b.userData.plate)
+   const map=board(label,r.step<5?r.quay.name:'Claire Roy',r.step<5?0x9b672b:0x195451)
+   const mat=new T.MeshStandardMaterial({map,roughness:.72}),plate=new T.Mesh(new T.BoxGeometry(1,.29,.025),mat)
+   plate.position.set(0,r.step<5?.30:.555,1.48)
+   plate.scale.setScalar(r.step<5?.56:1)
+   plate.userData={own:true,mat:{dispose(){map.dispose();mat.dispose()}}}
+   b.userData.label=label;b.userData.plate=plate;b.add(plate)
+  }
+  b.oars(0,0,0,0,.016,r.end==null?0:1-g.day)
+  b.position.set(p.x,(g.seaWave?.(p.x,p.z,g.clock)||0)-.37*(1-up),p.z)
+  b.rotation.set(.02*sin(time*2),-p.yaw,.24*(1-up)+.025*sin(time*1.63),'YXZ')
  }
  // The boat: a yawl under her own sail, with whoever is in her.
  function boats(l,h,d,time,t,dt){
@@ -336,7 +388,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   stockyards.update(dt,camera)
-  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due)slow=.4
+  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due){slow=.4;post(holds,eye)}
   let best=15,light=null,home=null,nigh=reach+90
   for(const h of holds){
    const d=g.hearths[h.id],dist=hypot(h.x-eye.x,h.z-eye.z);let l=live.get(h.id)
@@ -357,7 +409,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
     l.fresh=false
    }
    if(dist<nigh){nigh=dist;home=l;l.h=h;l.d=d}
-   walkers(l,h,d,time,dt,eye);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
+   schoolBoat(l,d,time,eye);walkers(l,h,d,time,dt,eye);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
    for(const p of l.lamps){const r=hypot(p[0]-eye.x,p[1]-eye.z);if(r<best){best=r;light=p}}
   }
   if(due&&(home||wornKey)){
@@ -369,7 +421,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
- function drop(id){const l=live.get(id);if(!l)return;live.delete(id);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
 
  // ---- For whoever is walking there ------------------------------------------
  const bodies=[]
@@ -414,6 +466,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(m.op==='pipe'||m.op==='tag'){const f=live.get(m.id)?.folk.get(m.q),k=m.op==='pipe'?m.k:m.ev==='go'?'tag':m.ev==='caught'?'lose':'win';if(f?.seen)g.sound?.bark('young',k,{id:voiceOf[f.q.k]??0,at:{x:f.x,y:f.y+1,z:f.z},r:26,rank:m.op==='tag'?2:1})}
   if((m.op==='spotted'||m.op==='nabbed')&&d){const f=live.get(m.id)?.folk.get(m.q);if(f?.seen)g.sound?.bark('magpie',m.op,{id:m.q==='t1'?0:1,at:{x:f.x,y:f.y+1.5,z:f.z},r:60,rank:3})}
   if(m.op==='boat'&&d)d.boat=m.boat
+  if(m.op==='came'&&d){d.next=m.next;d.crossing=m.crossing}
   if(m.op==='state'&&d)Object.assign(d,m.state)
   if(m.op==='log'&&d)(d.log??=[]).push(m.line)
   if(m.op==='tale'&&d)d.log=m.log

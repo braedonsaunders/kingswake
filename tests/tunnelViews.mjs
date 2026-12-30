@@ -7,13 +7,14 @@ import {realmLand,square} from '../shared/lakeside.js'
 import {bankTile,bankOrigin} from '../src/bank.js'
 import {mineEye} from '../src/earthworks.js'
 
-export async function survey(){
+export async function survey(chamber=[]){
  const X=-20992,Z=384,land=realmLand({height:(x,z)=>9+(z-Z)*.08,water:()=>false})
  // Four tiles meet at the eye. A low levelled roof, then round spade cuts.
  for(let i=-12;i<=12;i++){
   const x=X+.48*Math.sin(i*.7),z=Z+i
   land.apply(i<0?{x,y:.3,z,r:1.32,lo:-.6,hi:1.23}:{x,y:.45,z,r:1.36})
  }
+ for(const e of chamber)land.apply(e)
  const width=64,height=36,columns=10,rows=10,w=columns*width,h=rows*height
  const {renderer:r,device,faults}=await boot({width:w,height:h})
  const target=new T.RenderTarget(w,h),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,width/height,.18,64)

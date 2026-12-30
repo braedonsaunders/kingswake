@@ -35,7 +35,7 @@ const souls=n=>({id:'folk'+n,text:n+' people',done:t=>t.folk,of:n})
 const roofs={id:'roofs',text:'A bed for everybody',done:t=>min(t.beds,t.folk),of:t=>t.folk}
 const store=(k,n,word)=>({id:k+n,text:n+' '+word+' in store',done:t=>t.stock[k],of:n})
 const atWork=n=>({id:'jobs'+n,text:n+' people with work of their own',done:t=>t.working,of:n})
-const wishes=n=>({id:'wishes'+n,text:n===1?'One wish granted':n+' wishes granted',done:t=>t.granted,of:n})
+const wishes=n=>({id:'wishes'+n,text:n===1?'One person staying for good':n+' people staying for good',done:t=>t.granted,of:n})
 export const ladder=[
  [has('store'),has('cabin'),{id:'work1',text:'Somebody at work in a yard of their own',done:t=>t.working,of:1}],
  [souls(5),{id:'food',text:'A fishing stage or a garden',done:t=>t.count('fishery')+t.count('garden'),of:1},store('food',12,'rations'),wishes(1)],
@@ -163,13 +163,15 @@ export function holdError(w,chart,b){
 
 // ---- State -----------------------------------------------------------------
 // Everything the goals and wishes ask about, gathered once.
+// Settlers have no way to carry supplies down a shaft.
+export const onSurface=b=>!Number.isFinite(b.mine)
 const drawn=new WeakMap()
 // The buildings of a town: what was planned whole, and the houses people drew.
 export function buildsOf(v,hold,chart){
- const list=v.builds.filter(b=>distance(b,hold)<reach+8)
+ const list=v.builds.filter(b=>onSurface(b)&&distance(b,hold)<reach+8)
  let key='';for(const b of list)if(b.kind==='deck'&&b.done)key+=b.id+'.'+(b.joinRev||0)+'.'+(b.furniture?.map(f=>f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')+(b.upper?Object.values(b.upper).flat().map(f=>'^'+f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join(''):'')+' '
- let mine=drawn.get(chart);if(!mine)drawn.set(chart,mine=new Map())
- let o=mine.get(hold.id);if(!o||o.key!==key)mine.set(hold.id,o={key,list:key?rooms(list,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):[]})
+ let mine=drawn.get(chart);if(!mine)drawn.set(chart,mine=new WeakMap())
+ let o=mine.get(hold);if(!o||o.key!==key)mine.set(hold,o={key,list:key?rooms(list,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):[]})
  return o.list.length?[...list,...o.list]:list
 }
 // A hand-built home can be L-shaped and can have a workshop too.
@@ -183,6 +185,19 @@ export function census(v,hold,folk,stock,chart){
  return {builds,done,count,beds,folk:folk.length,stock,granted:folk.filter(q=>q.g).length,working:folk.filter(q=>q.j).length,
   shore:(x,z)=>shoreFrom(chart,x,z,40),tree:(x,z,r)=>nearbyGrove(chart.source||chart,x,z,r).some(n=>n.type==='tree'&&!v.felled[n.id]),
   pier:()=>done.some(b=>(b.kind==='deck'||b.kind==='balcony')&&chart.height(b.x,b.z)<-.4)}
+}
+// The same conditions let a boat leave and tell a captain why it hasn't.
+export function nextSettlers(h,d,t,now){
+ const b=d.boat,n=d.folk.length
+ if(b?.k==='settlers'&&!b.ok&&now<b.in)return {in:b.in,aboard:b.n}
+ if(n>=grades[h.grade].most)return {need:'grade'}
+ if(n&&t.beds<=n)return {need:'beds'}
+ if(n&&t.stock.food<n)return {need:'food',short:Math.ceil(n-t.stock.food)}
+ if(n&&d.folk.reduce((sum,q)=>sum+q.m,0)<=40*n)return {need:'mood'}
+ if(d.call||b&&b.k!=='settlers'&&b.k!=='trade')return {need:'busy'}
+ const free=b?b.in+b.stay+(b.in-b.at)+2:0,at=Math.ceil(max(free,d.next||0)/5)*5
+ const seats=min(grades[h.grade].most-n,n?t.beds-n:2,h.grade>2?3:2)
+ return {seats,at,in:d.crossing==null?null:max(now,at)+d.crossing}
 }
 export function goalsOf(t,grade){
  const handCottage=t.done?.some(b=>b.kind==='room'&&(b.beds>0||b.ownBeds>0))&&!t.done?.some(b=>b.kind==='cabin')

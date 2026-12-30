@@ -5,7 +5,7 @@ import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
 import * as T from 'three/webgpu'
 import {mineRock,shaftSky} from './webgpu/mineRock.js'
-import {bankGround,bankOrigin} from './bank.js'
+import {bankGround,bankOrigin,bankGeometry} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
 import {square,bandHeight} from '../shared/lakeside.js'
 import {landTiles} from './webgpu/landTiles.js'
@@ -147,6 +147,14 @@ export function coasts(scene,chart,quality,sky,renderer){
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
  root.userData.mineKeep=true
+ // Empty layouts wait for idle time after landing. A single point
+ // indexed three times prepares the bank in the first opaque pass
+ // without drawing a pixel. The first stroke can be underfoot.
+ const layout=bankGeometry(new Float32Array(3),new Float32Array(3),new Float32Array(2),new Uint8Array(4),new Uint8Array(4),[0,0,0])
+ const sample=new T.Mesh(layout,dug)
+ sample.frustumCulled=false;sample.castShadow=sample.receiveShadow=true
+ sample.onAfterRender=(r,s,c)=>{if(r.late?.on&&!r.late.all&&!c.sunEye&&!r._compilationPromises)sample.visible=false}
+ root.add(sample)
  // Where the loaded stone ends, a long dark shaft must disappear
  // into shadow before it can reach the clear colour of the sky.
  const dark=new T.Mesh(new T.SphereGeometry(39,16,12),skyEnd.mat)
@@ -203,6 +211,9 @@ export function coasts(scene,chart,quality,sky,renderer){
   const key=x+':'+z+':'+size
   let tile=store.get(key)
   const edits=size===16?chart.map?.get(square(x,z)):null
+  if(!edits&&tile?.bank){
+   root.remove(tile.mesh);tile.bank.dispose();store.delete(key);tile=null
+  }
   const stamp=edits&&edits.length*16+(chart.map.has(square(x+16,z))?1:0)+(chart.map.has(square(x-16,z))?2:0)+(chart.map.has(square(x,z-16))?4:0)+(chart.map.has(square(x,z+16))?8:0)
   // Ground that has been dug since. What was there stays in sight until the new
   // shape is ready, and what lies underfoot does not wait for its turn.
@@ -404,26 +415,29 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
  }
  let darkSince,lastLit
- refresh.light=(lamp,builds,eye,now)=>{
+ refresh.light=(lamp,builds,eye,now,wick)=>{
   if(lastLit===undefined||now-lastLit>.3)darkSince=now
   lastLit=now
   lights[0].set(lamp.position.x,lamp.position.y,lamp.position.z,lamp.intensity*.32)
   let i=1,lit=lamp.intensity>0
+  const add=(x,y,z,power=10)=>{
+   const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,d=Math.hypot(dx,dy,dz)
+   if(d>14||chart.ray(eye,{x:dx,y:dy,z:dz},d-.15))return
+   if(d<7)lit=true
+   lights[i++].set(x,y,z,power)
+  }
+  if(wick)add(wick.x,wick.y,wick.z,4.6)
   for(const b of builds){
    if(!b.done||Math.abs(b.y-eye.y)>16||Math.abs(b.x-eye.x)>17||Math.abs(b.z-eye.z)>17)continue
-   const add=(x,y,z)=>{
-    const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,d=Math.hypot(dx,dy,dz)
-    if(d>14||chart.ray(eye,{x:dx,y:dy,z:dz},d-.15))return
-    if(d<7)lit=true
-    lights[i++].set(x,y,z,10)
-   }
    if(b.kind==='lamp')add(b.x,b.y+1.89,b.z)
    if(b.furniture)for(const f of b.furniture)if(f.kind==='lamp'&&i<lights.length)add(f.x,b.y+1.22,f.z)
    if(i===lights.length)break
   }
   if(lit)darkSince=now
-  sight.value=Math.max(0,Math.min(1,(now-darkSince-1.4)/3))
+  const underground=T.MathUtils.smoothstep(chart.source.height(eye.x,eye.z)-eye.y,.2,2.25)
+  sight.value=underground*Math.max(0,Math.min(1,(now-darkSince-1.4)/3))
   for(;i<lights.length;i++)lights[i].w=0
+  return underground
  }
  refresh.dispose=send?.dispose
  refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0})

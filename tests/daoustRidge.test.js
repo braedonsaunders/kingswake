@@ -7,20 +7,21 @@ import {script} from '../tools/audio/script.mjs'
 import {pairAction,leavePair} from '../server/pair.js'
 import {pairConfig} from '../shared/pair.js'
 
-test('Daoust Ridge Waystation meets settlement, clearance, voiceAfter and zero-em-dash rules',()=>{
+test('Daoust Ridge Waystation meets settlement, clearance, voices and zero-em-dash rules',()=>{
  const site=siteById.get('daoust-ridge-waystation')
  assert.ok(site,'daoust-ridge-waystation registered in siteById')
  assert.ok(!reserveAt(site.x,site.z),'outside all First Nations reserves')
  assert.ok(Math.hypot(site.x-(-30703),site.z-3919)>3000,'clear of SW Hwy 64 city')
  assert.ok(Math.hypot(site.x-(-1997),site.z-(-13280))>3000,'clear of Sturgeon city')
  const st=site.settle
+ assert.ok((st.buildings||[]).length>=12,'at least 12 buildings')
  const openBuildings=(st.buildings||[]).filter(b=>b.open)
- assert.ok(openBuildings.length>=5,'at least 5 enterable buildings')
- assert.equal(st.people.length,4,'4 residents')
+ assert.ok(openBuildings.length>=6,'at least 6 enterable buildings')
+ assert.ok(st.people.length>=6,'at least 6 residents')
  for(const p of st.people){
-  assert.ok(p.voiceAfter,'resident held back from recording via voiceAfter: '+p.id)
+  assert.ok(!p.voiceAfter,p.id+' has a voice')
  }
- assert.equal(script().filter(r=>r.id.includes('daoust-ridge-waystation')).length,0,'0 voiced lines added')
+ assert.equal(script().filter(r=>r.id.includes('daoust-ridge-waystation')).length,st.people.length*3,'everybody says hello, passes a word and knows a face again')
  assert.ok((st.jobs||[]).length>=2,'at least 2 multi-step jobs')
  assert.ok((st.doings||[]).length>=5,'at least 5 interactive doings')
  assert.ok(!JSON.stringify(st).includes('\u2014'),'no em dashes anywhere in settlement text')

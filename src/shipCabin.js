@@ -8,7 +8,7 @@ import {cabinBase,cabinOf,chartTable,stateStep} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {bump,PRI} from './streamQueue.js'
 import {picture,rug,on} from './prints.js'
-import {band} from './timbers.js'
+import {band,slab} from './timbers.js'
 
 const oak=0x95603c,walnut=0x553720,maple=0xce9c6e,gilt=0xd4a558,cream=0xf3dab0
 function watertight(door,u,w,paint){
@@ -808,7 +808,9 @@ export function shipCabin(root,b,s,palette,lights=[]){
  cuts.sort((a,b)=>a-b)
  for(let i=1;i<cuts.length;i++){
   const a=cuts[i-1],d=cuts[i],A=width(a),D=width(d),light=c.lights.find(o=>o.a===a)
-  b.box('oak',i%2?maple:0xc49163,0,floor-.085,(a+d)/2,2*A,.085,d-a)
+  // Taper each board to both frames. Square ends used to poke through
+  // the black planks of the counter, especially on the smaller boats.
+  slab(b,'oak',i%2?maple:0xc49163,[[-A,floor,a],[-D,floor,d],[D,floor,d],[A,floor,a]],.085)
   for(const side of [-1,1]){
    const l=side*A,r=side*D
    const rail=floor+.94
@@ -826,12 +828,13 @@ export function shipCabin(root,b,s,palette,lights=[]){
    b.box('oak',walnut,l,floor,a,.105,ceiling-floor,.1)
    for(const h of [.1,.97])b.beam('oak',maple,[l*.974,floor+h,a],[r*.974,floor+h,d],.07,.065)
   }
+  const overhead=(l,r,u,v)=>slab(b,'plain',cream,[[l,ceiling,a],[r,ceiling,a],[v,ceiling,d],[u,ceiling,d]],.074)
   if(!low||a>=cut){
    b.box('oak',walnut,0,ceiling-.082,a,A*2,.19,.116)
-   b.box('plain',cream,0,ceiling,(a+d)/2,2*A,.074,d-a)
+   overhead(-A,A,-D,D)
   }else{
    if(d>cut)b.box('plain',cream,x,ceiling,(cut+d)/2,w*2,.074,d-cut)
-   for(const [l,r] of [[-A,L],[R,A]])if(r>l)b.box('plain',cream,(l+r)/2,ceiling,(a+d)/2,r-l,.074,d-a)
+   overhead(-A,L,-D,L);overhead(R,A,R,D)
   }
  }
  gallery(b,c)
@@ -880,7 +883,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   // Fly the last captures over the inside of the companion bulkhead.
   if(prizes?.length){
-   const colours=prizes.slice(-8),left=-W+.19,right=L-.18
+   const colours=prizes.slice(-9),left=-W+.19,right=L-.18
    const gap=Math.min(.47,(right-left)/colours.length),v=z+.114
    const row=colours.length*gap,u=(right+left-row)/2
    const cord=i=>[u+i*gap,ceiling-.132-.094*Math.sin(i*Math.PI/colours.length),v]

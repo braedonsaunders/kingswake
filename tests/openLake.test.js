@@ -128,12 +128,13 @@ test('Floating decks support dry walking, open interiors, and skiff boarding fro
  assert.ok(qc.y>=pav.y-.02&&!qc.swim,'floating-pavilion dance floor dry above water')
 })
 
-test('All open-lake residents stay dry on deck all day and carry multi-visit dialogue without em dashes',()=>{
+test('All open-lake residents have a voice, stay dry on deck all day, and carry multi-visit dialogue without em dashes',()=>{
  const hours=[100,400,650,950,1250] // 07:12, 10:12, 12:42, 15:42, 18:42
  for(const id of OPEN_LAKE_IDS){
   const s=siteById.get(id)
   assert.ok(s.settle.people.length>=2,id+' has residents')
   for(const p of s.settle.people){
+   assert.ok(!p.voiceAfter,`${id}.${p.id} has a voice`)
    const mark=s.marks.find(m=>m.personId===p.id)
    assert.ok(mark?.talk?.nodes?.first,'has first greeting')
    assert.ok(mark?.talk?.nodes?.again,'has return greeting')
@@ -396,7 +397,7 @@ test('The Mist-Hook Fog Rendezvous: uncharted, fog-only every ~3 hours, boat-by-
  const verner=s.settle.people.find(p=>p.id==='verner')
  assert.equal(verner.name,'Man in the Navy Coat','intruder overhead label does not spoil Customs identity')
  for(const p of s.settle.people){
-  assert.equal(p.voiceAfter,undefined,`mist-hook.${p.id} voice-ready (no voiceAfter)`)
+  assert.ok(!p.voiceAfter,`mist-hook.${p.id} has a voice`)
   assert.equal(personAt(s,p,tClear,{rain:0,storm:0}).hidden,true,`mist-hook.${p.id} hidden in clear air`)
   assert.equal(personAt(s,p,peakT,{rain:0,storm:0}).hidden,false,`mist-hook.${p.id} visible in fog`)
   for(const arr of Object.values(p.lines||{})){

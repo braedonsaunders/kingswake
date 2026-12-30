@@ -29,6 +29,7 @@ import {rivals} from '../shared/rivals.js'
 import {echoes,awake,echoById,eras,listeners,hearsay} from '../shared/echoes.js'
 import {ensureEchoText,ensureSiteText} from './dialogueStream.js'
 import {mapTools,distanceLabel} from './navyChart.js'
+import {companies,factions} from '../shared/factions.js'
 import {campStrength} from '../shared/campLife.js'
 import {strongholdRumours} from '../shared/outlaws.js'
 import {furniture} from '../shared/workshop.js'
@@ -201,6 +202,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Steamer',r.name.replace(/^The /,''))).join('')+
    sign('<path d="M0 -12Q7.500 -1.500 5 10.500H-5Q-7.500 -1.500 0 -12Z" fill="#ff7654" stroke="#071b20" stroke-width="1.5"/>','Hostile ship')+sign('<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#1d1206" stroke-width="6"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ffd18a" stroke-width="3"/>','Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
    sign('<path d="M-5 11V-10" stroke="#1b1108" stroke-width="3"/><path d="M-4 -10h12v9h-12z" fill="#fff3dc" stroke="#1b1108"/><path d="M-4 -10h4v4.500h-4zM4 -10h4v4.500h-4zM0 -5.500h4v4.500h-4z" fill="#1b1108"/>','Start of a race')+
+   sign('<path d="M0 -11L10 -5V5L0 11 -10 5V-5Z" fill="#402c38" stroke="#efc897" stroke-width="1.8"/><path d="M-2 6V-6L6 -4 -2 -1" fill="none" stroke="#efc897" stroke-width="1.8"/>','Floating post')+
+   '<h3>Companies</h3>'+companies.map(f=>sign(dot(9,hex(f.colour),hex(f.trim)),f.name,g.w.factions?.[f.id]?.gone?'Disbanded':'Bandit camps')).join('')+
    '<h3>Places on land</h3>'+Object.keys(placeKinds).map(k=>sign(badgeSign(k,true),placeKinds[k].name)).join('')+sign(badgeSign('camp',false),'Dark badge','Not visited yet')+
    '<h3>Found on the way</h3>'+sign('<path d="M0 -11L2.600 -2.600 11 0 2.600 2.600 0 11 -2.600 2.600 -11 0 -2.600 -2.600Z" fill="#ffd98f" stroke="#1b1108"/>','Wonder')+
    Object.values(eras).map(e=>sign(`<path d="M-1.300 -10L-5 -8 -7 7 -2 9ZM1.300 -10L5 -8 7 7 2 9Z" fill="${hex(e.tint)}" stroke="#150f08"/>`,'Echo',e.name)).join('')+
@@ -316,11 +319,16 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(hit?.cave)return read('c.'+hit.cave.id)
   if(hit?.echo)return read('e.'+hit.echo.id)
   if(port||hit?.port)return read('h.'+(port||hit.port).id)
+  if(hit?.post){
+   const {name,x,z,story,kind}=hit.post
+   return {name,x,z,text:story,kindName:'Floating '+kind}
+  }
   if(hit?.outlaw){
    const o=hit.outlaw,enc=g.w.province?.encounters?.[o.id],hav=o.berths&&g.w.fleet?.havens?.[o.id]
+   const company=factions[enc?.garrison||o.faction]
    const trophy=o.trophy&&furniture[o.trophy]?' Strongroom trophy: '+furniture[o.trophy].name+'.':''
    const blurb=(o.size===2&&strongholdRumours[o.kind]?strongholdRumours[o.kind]:o.story||o.effect||'Outlaw camp along the trail.')+trophy
-   return {id:o.id,name:o.name,x:o.x,z:o.z,kindName:campStrength(o,hav)+(enc?.cleared?' · Taken':''),text:blurb}
+   return {id:o.id,name:o.name,x:o.x,z:o.z,kindName:(company?company.name+' · ':'')+campStrength(o,hav)+(enc?.cleared?' · Taken':''),text:blurb}
   }
   if(hit?.home)return {...q,kindName:'A town players built'}
   if(q.site)return {...q,kindName:'Outpost'}

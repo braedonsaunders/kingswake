@@ -28,6 +28,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),walk=uniform(clock.walk.value)
  const paws=uniformArray(clock.paws.value),hush=uniform(clock.hush.value)
  const reach=uniform(new T.Vector3(end,clock.grassRange.value.z,from)),sides=uniform(count),copse=uniform(saplings)
+ base.range=reach.value
  const frost=uniform(exposure().value)
  const panel=attribute('panel','vec4'),petal=attribute('petal','float')
  const keep=varyingProperty('float'),seed=varyingProperty('float'),coords=uv()
@@ -484,7 +485,7 @@ export function understory(chart,quality,clock,copse,patches){
   if(!stems.length)return
   return patch(tile,stems,sprays,lo,hi,base)
  }
- return {span,reach,seed,thickets,band,meadow,wide,out}
+ return {span,reach,seed,thickets,band,meadow,wide,out,shrubRange:shrubs.range,meadowRange:far.range}
 }
 
 // Minute geometry visible looking down through the grass. The same stone

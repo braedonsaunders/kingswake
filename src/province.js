@@ -1,8 +1,11 @@
+import {railway} from '../shared/cities/blocks.js'
+import {railCompanion} from '../shared/cities/station.js'
 import {rounds} from '../shared/steamers.js'
 import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
+import {inDig} from '../shared/lakeside.js'
 import {mineEye,mineView,mineWorks,shaftWorks} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
@@ -75,6 +78,7 @@ import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
 import {model} from './shipwright.js'
+import {wreckField,sinkingHulls} from './navyEffects.js'
 import {fitKey,windAt,specs} from '../shared/navy.js'
 import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
@@ -301,6 +305,7 @@ export async function province(renderer,chart,g,api,ready){
  const lamps=g.lamps=makeLampfield(g)
  let anglingLoad
  const models=new Map(),crew=new Map()
+ const flotsam=wreckField(scene,sea.wave,id=>g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship,sea.trails.wreck)
  g.drawnHull=id=>{
   const s=g.players.find(o=>o.ship?.id===id)?.ship
   return g.hullOf?.(id)||s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
@@ -310,7 +315,7 @@ export async function province(renderer,chart,g,api,ready){
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
   const plan=s.harbourPlan||s.pilotage
-  if(plan){const now=g.w.time+(g.line?.lag?.()||0),q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
+  if(plan){const now=g.w.time,q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
   const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=(s.active||s.eta)&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
   const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
   if(line){Object.assign(at,line);return {...s,...at}}
@@ -324,21 +329,29 @@ export async function province(renderer,chart,g,api,ready){
   o.loose?.cloth?.dispose();o.hat?.release?.();o.glasses?.release?.()
   scene.remove(o.group);crew.delete(id)
  }
- function moorings(dt,helm){
+ function moorings(dt,helm,mine=false){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
   // another ship casts off, avoiding two hulls flickering in place.
-  fast.begin()
-  const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
-  if(helm.ashore)for(const ship of g.w.fleet.enemies)if((ship.haven||ship.hunt)&&ship.hp>0)crewAtPier.push({ship,berthed:true})
-  for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
+  if(!mine)fast.begin()
+  const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
+  const now=g.w.time,fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
+  flotsam(fleet,helm,now,g.clock)
+  if(fleet&&helm.ashore){
+   for(const ship of fleet.enemies)if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
+   if(fleet.foundering?.length)sinkingHulls(fleet,helm,now,crewAtPier.map(p=>p.ship).filter(s=>s?.active),ship=>crewAtPier.push({ship,berthed:true}))
+  }
+  if(!mine)for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
   for(const p of crewAtPier){
-   const s=p.ship
+   if(mine&&(!inDig(chart,p.travel)||Math.hypot(p.travel.x-helm.x,p.travel.y-camera.position.y,p.travel.z-helm.z)>36))continue
+   const s=mine?null:p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
    if(s?.active&&s.id!==g.p.ship?.id&&privateIce(g))continue
    if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
     if(!s.active)moored.add(berthKey(s))
-    const id=s.id+fitKey(s)+(s.mascot||'')
+    // An early rescue can put her back at her berth while the old hull is still going down.
+    const rescued=s.lost&&p.berthed&&crewAtPier.some(o=>o.ship?.id===s.id&&!o.ship.active)
+    const id=s.id+fitKey(s)+(s.mascot||'')+(rescued?' wreck':'')
     const drawn=active.has(id)
     active.add(id)
     if(!models.has(id)){
@@ -346,7 +359,13 @@ export async function province(renderer,chart,g,api,ready){
      if(quality==='low')m.root.cullRadius=56
      scene.add(m.root);models.set(id,m)
     }
-    if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
+    if(!drawn){
+     const q=s.lost?s:glide(models.get(id),s,dt)
+     models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,s.lost||s.mastAt!=null?now:g.w.time,shipCompany(g,s))
+     if(!s.lost&&helm.ashore&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){
+      const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)
+     }
+    }
     if(!drawn&&!s.active){
      const hull=models.get(id).root,d=g.w.province.damageAtSea?.['m'+s.id]
      flood(hull,d,g.w.time,10)
@@ -359,7 +378,8 @@ export async function province(renderer,chart,g,api,ready){
    const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   const trackAt=!air&&!aboard&&moving(p,g.w.time,g.w)
+   const rail=here.rail&&railway&&railCompanion(here,railway[here.rail.id],g.w)
+   const trackAt=rail||!air&&!aboard&&moving(p,g.w.time,g.w)
    let q=air||aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
@@ -395,9 +415,9 @@ export async function province(renderer,chart,g,api,ready){
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
-   const busy=air||p.doing||p.down||p.lifting||aboard
+   const busy=air||rail||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
-   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   const actor=rail?{...p,travel:q,tool:'hands',doing:{k:'sit',y:here.y+.67}}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief,g.w)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
@@ -408,17 +428,18 @@ export async function province(renderer,chart,g,api,ready){
    if(!air&&p.fishing)angleRod(other,p.fishing,g.clock)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
+  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
+  if(mine)return
   // Anybody just leaving or just coming in, and what is still between her and the pier.
   const leaving=new Set([helm.ashore?null:g.p.ship,...crewAtPier.map(p=>p.ship)])
   for(const s of leaving){
    const plan=s?.harbourPlan||s?.pilotage
    if(!plan||Math.hypot(helm.x-s.x,helm.z-s.z)>400)continue
-   const root=(!helm.ashore&&s.id===g.p.ship.id?g.hullOf?.(s.id):null)||models.get(s.id+fitKey(s)+(s.mascot||''))?.root,off=loose(plan,g.w.time+(g.line?.lag?.()||0)),at=berthed(plan)
+   const root=(!helm.ashore&&s.id===g.p.ship.id?g.hullOf?.(s.id):null)||models.get(s.id+fitKey(s)+(s.mascot||''))?.root,off=loose(plan,g.w.time),at=berthed(plan)
    if(root&&at.side&&off.lines<.999)fast.tie(s.id,{...s,active:false,x:at.x,z:at.z,yaw:at.yaw,port:plan.port||s.port},root,off)
   }
   fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
-  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
  }
  // On foot, let the two sets of surrounding scenery take turns on
  // Low. Keep elapsed time and update both on a turn or a change of place.
@@ -513,7 +534,7 @@ export async function province(renderer,chart,g,api,ready){
   else if(helm.mine&&held&&!diving){
    lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
    lamp.color.setHex(0xffd59f)
-   lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)
+   lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)*(g.p.mineAir?.63+.22*Math.sin(g.clock*13)+.13*Math.sin(g.clock*23):1)
    lamp.distance=18
   }else if(diving){
    // The glass is close to the diver. Let the stonework and fish
@@ -531,8 +552,10 @@ export async function province(renderer,chart,g,api,ready){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
-  if(helm.mine)coast.light(lamp,g.w.province.builds,camera.position,g.clock)
-  if(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.roofDust||ladders)(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
+  const wick=(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.roofDust||ladders)&&(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
+  const underground=helm.mine?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick):0
+  sea.uniforms.underground=underground
+  sea.uniforms.beltLight=underground&&lamp.intensity>0
   if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
@@ -631,7 +654,9 @@ export async function province(renderer,chart,g,api,ready){
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
   const moved0=shadowFrom.distanceToSquared(camera.position)
-  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
+  const gap=sailing?(dt>.024?2:1):renderer.gpu.detailStep>=1?6:dt>.024?4:1
+  const needsSun=(moved,frames)=>moved>64||frames>=gap&&(sailing||g.clock>=shadowAt||moved>16)
+  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&needsSun(moved0,shadowGap+1)
   if(!isDeep){
    if(landing)yield
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill',g.soar?.approach))
@@ -662,8 +687,8 @@ export async function province(renderer,chart,g,api,ready){
    }else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    if(landing)yield
-   g.safe('moorings',()=>moorings(dt,helm))
   }
+  if(!isDeep||mine)g.safe('moorings',()=>moorings(dt,helm,mine))
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
@@ -704,7 +729,7 @@ export async function province(renderer,chart,g,api,ready){
   shadowGap++
   const moved=shadowFrom.distanceToSquared(camera.position)
   // Under load, skip a frame or three so shadow passes cannot lock in a slow-frame spiral.
-  const wantShadow=moved>64||(sailing?shadowGap>=(dt>.024?2:1):shadowGap>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved>16))
+  const wantShadow=needsSun(moved,shadowGap)
   g.shadowRan=renderer.shadowMap.enabled&&wantShadow
   if(g.shadowRan){
    renderer.shadowMap.needsUpdate=true
@@ -724,6 +749,10 @@ export async function province(renderer,chart,g,api,ready){
   if(landing)yield
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
+  if(underground){
+   sea.uniforms.keyLight.intensity*=1-underground
+   sea.uniforms.fillLight.intensity*=1-underground
+  }
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
   // The final image adds shafts of sunlight to the air, even in a
   // room with no sky. The next sky update restores the outdoor values.
@@ -763,6 +792,7 @@ export async function province(renderer,chart,g,api,ready){
    camera.rotation.x+=.21*Math.sin(Math.PI*2*t)-.21*Math.sin(Math.PI*t)
    camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
   }
+  if(q.floatPost)g.postLean(camera,q)
   if(q.row)g.skiffs.pose(camera,q,dt)
   g.footsteps?.ease(camera)
   // A hand on each stile: the weight goes from one side to the other.

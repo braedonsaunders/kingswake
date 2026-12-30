@@ -1,3 +1,4 @@
+import {mineNext,measureMine,lakeDepth,cartWork} from '../src/mineGuide.js'
 import {World} from '../server/world.js'
 import {strokes} from '../shared/rules.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -5,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {realmLand} from '../shared/lakeside.js'
 import {nearestLadder,rungOf,mount,climb,dismount} from '../shared/ladders.js'
-import {fitShaft,fitMine,looseRoof,packMine} from '../shared/mineWorks.js'
+import {ladderPlan,trackPlan,fitShaft,fitMine,looseRoof,packMine} from '../shared/mineWorks.js'
 
 test('two lengths of ladder meet and hold the climber both ways over a hundred metres',()=>{
  const chart=realmLand({...loadAtlas(),height:()=>3,water:()=>false,still:null})
@@ -14,9 +15,15 @@ test('two lengths of ladder meet and hold the climber both ways over a hundred m
  for(let y=3;y>=-47;y-=2)cut(y)
  let paid=0
  const buy=({wood})=>{paid+=wood;return true}
+ const measure=measureMine(chart)
+ assert.equal(measure(land,q,'ladder',1),'50 m · 10 timber')
+ assert.equal(land.shafts,undefined)
  assert.match(fitShaft(chart,land,q,1,buy),/50 m/)
  for(let y=-49;y>=-97;y-=2)cut(y)
  q.y=-97
+ assert.equal(measure(land,q,'ladder',1.1),'100 m · 10 timber')
+ assert.equal(ladderPlan(chart,land,q).wood,10)
+ assert.equal(land.shafts[0].y0,-47)
  assert.match(fitShaft(chart,land,q,1,buy),/100 m/)
  assert.equal(land.shafts.length,1)
  assert.equal(paid,20)
@@ -109,7 +116,13 @@ test('a cart follows the server track, carries its rider and goods both ways and
  Object.assign(p.goods,{wood:18,ore:9})
  const q=p.travel={x,y,z,yaw:0,pitch:0,steps:0}
  const send=a=>{game.w.time+=.1;game.action(p,{type:'expedition',...a})}
+ const quote=trackPlan(game.atlas,game.w.province,q)
+ assert.deepEqual(quote,{length:13,wood:6,ore:3})
+ assert.equal(measureMine(game.atlas)(game.w.province,q,'track',0),'13 m · 6 timber · 3 iron')
+ assert.equal(game.w.province.mineRails?.length||0,0)
  send({op:'attack',stroke:strokes.findIndex(s=>s.fit==='track')})
+ assert.equal(p.goods.wood,18-quote.wood)
+ assert.equal(p.goods.ore,9-quote.ore)
  const v=game.w.province,t=v.mineRails?.[0]
  assert.equal(t?.length,13)
  const ore=p.goods.ore
@@ -146,4 +159,16 @@ test('a wide roof warns until timber reaches the ceiling, with no damage',()=>{
  assert.match(fitMine(chart,v,q,'prop',1,()=>true),/propped/)
  assert.ok(Math.abs(v.mineProps[0].h-3)<.01)
  assert.equal(looseRoof(chart,v,q),undefined)
+})
+
+test('the mine shortcut follows the work without renumbering saved strokes',()=>{
+ let brush=strokes[2]
+ for(const name of ['Shaft','Shaft ladder','Shaft lift','Grade','Track and cart','Shaft']){
+  brush=strokes[mineNext(brush)]
+  assert.equal(brush.name,name)
+ }
+ assert.equal(lakeDepth(-200.8),'200.8 m below lake')
+ assert.equal(lakeDepth(1.2),'1.2 m above lake')
+ assert.equal(cartWork({crew:{stage:'pick'}}),'Miner at work')
+ assert.equal(cartWork({crew:{stage:'cart'},freight:{loaded:true}}),'Ore returning')
 })

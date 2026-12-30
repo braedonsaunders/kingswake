@@ -10,6 +10,8 @@ import {decodeCountry} from './country.js'
 import {surveyed} from './forestStand.js'
 import {readRelief,coverage,measured} from './lidar.js'
 import {beaches,shield} from './shore.js'
+import {field} from './field.js'
+import {narrows,rockPlanes} from './rockPlanes.js'
 
 export {beaches}
 // UTM 17 N in metres, origin E584000 N5122000. Keep Z increasing south, the
@@ -175,7 +177,26 @@ function* readAtlas(buffer,country,tiled){
   return near
  }
  const relief=country&&shield(country,fast)
- if(country)Object.assign(country,{lakeEdge,nearLake,lastEdge:36})
+ // On the east side of the West Arm bridge a straight chart segment
+ // can span twenty laser returns. Recover the points and little coves
+ // from those returns, fading out well before the bridge abutments.
+ const [,strike]=rockPlanes()
+ const ridge=(x,z)=>field((x*strike.x+z*strike.z)*.29,(z*strike.x-x*strike.z)*.084)
+ function rimWeight(x,z,d){
+  const u=Math.min(narrows(x,z),(6-d)/3)
+  return u*u*(3-2*u)
+ }
+ function rimDistance(x,z,tile,d){
+  const shift=Math.min(1.5,(measured(tile,x,z)-.23)*3.5)+(ridge(x,z)-.5)*1.52
+  return (water(x,z)?-d:d)+shift*rimWeight(x,z,d)
+ }
+ function edge(x,z){
+  const d=lakeEdge(x,z)
+  if(d>=6||!narrows(x,z))return d
+  const tile=country.crowns(x,z)
+  return tile&&!tile.cells?Math.abs(rimDistance(x,z,tile,d)):d
+ }
+ if(country)Object.assign(country,{lakeEdge:edge,nearLake,lastEdge:36})
  function height(x,z){
   const sample=fast(x,z),d=lakeEdge(x,z)
   if(country)country.lastEdge=d
@@ -205,10 +226,23 @@ function* readAtlas(buffer,country,tiled){
  function ground(x,z){
   const tile=country?.crowns(x,z)
   if(!tile)return country?country.shape(x,z,height(x,z),water):height(x,z)
-  const d=country.lastEdge=lakeEdge(x,z)
-  // The laser sees the surface of the water. Keep the lake outline,
-  // the sounding below it and the old bed of each brook and pond.
-  if(water(x,z))return country.shape(x,z,height(x,z),water)
+  let d=country.lastEdge=lakeEdge(x,z)
+  if(!tile.cells&&d<6&&narrows(x,z)){
+   const signed=rimDistance(x,z,tile,d)
+   country.lastEdge=Math.abs(signed)
+   if(signed<=0){
+    // A submerged continuation of each rib. Leave the deeper
+    // sounding alone and never raise a shoal above the surface.
+    const shoal=signed*(.25-.217*ridge(x,z)),fade=rimWeight(x,z,d)
+    if(fade===1)return shoal
+    const old=country.shape(x,z,height(x,z),water)
+    country.lastEdge=-signed
+    return Math.min(0,old+(shoal-old)*fade)
+   }
+   d=signed
+  }else if(water(x,z))return country.shape(x,z,height(x,z),water)
+  // Away from the narrows keep the chart outline and the old
+  // bed of each brook and pond.
   const near=country.nearWater(x,z)
   // Blend the more precise crossing into the continuous lake survey
   // instead of dipping back to radar ground at the square boundary.
@@ -220,6 +254,23 @@ function* readAtlas(buffer,country,tiled){
    }
   }
   return bank(tile,x,z,d,near,coverage(tile,x,z))
+ }
+ // A stop's grade fades over a further 32 metres beyond its plots.
+ // At the edge of a lookup square include the stops across the line,
+ // or that fade ends in a vertical step, even on identical samples.
+ const margins=new Map()
+ function bankSites(x,z){
+  const i=Math.floor(x/256),j=Math.floor(z/256),key=i+j*4096
+  let list=margins.get(key)
+  if(list)return list
+  list=[]
+  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const s of sitesNear(u*256,v*256)){
+   const r=(s.reach??s.r)+32
+   if(s.x+r<i*256||s.x-r>=(i+1)*256||s.z+r<j*256||s.z-r>=(j+1)*256||list.includes(s))continue
+   list.push(s)
+  }
+  margins.set(key,list)
+  return list
  }
  function bank(tile,x,z,d,near,extent){
   // A pond bank behind a point must not raise the front of the
@@ -235,7 +286,8 @@ function* readAtlas(buffer,country,tiled){
   }
   // A landing or a wilderness stop may extend beyond the clearing.
   // Keep its grade, including the walk from the water.
-  if(tile.cells)for(const s of sitesNear(x,z)){
+  if(tile.cells)for(const s of bankSites(x,z)){
+   if(s.gone||s.pinOnly)continue
    const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
    if(a<=0)return original(x,z)
    if(a<1)weight*=a*a*(3-2*a)
@@ -254,9 +306,19 @@ function* readAtlas(buffer,country,tiled){
  const shaped=(x,z)=>grade(x,z,raw(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
- return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
-  water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
-  _seatSteps:changed=>seatSteps(baseGround,changed),_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
+ function depth(x,z){
+  const old=sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z)
+  if(!narrows(x,z))return old
+  const d=lakeEdge(x,z)
+  return d<6?old+(Math.max(0,-shaped(x,z))-old)*rimWeight(x,z,d):old
+ }
+ function afloat(x,z){
+  if(narrows(x,z)&&lakeEdge(x,z)<6)return shaped(x,z)<0
+  return sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z)
+ }
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
+  sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
+  *_seatSteps(changed){yield* seatSteps(baseGround,changed);seatCities(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
 }
 
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into

@@ -1085,13 +1085,46 @@ export function* drawBuilding(kit,b,y=0){
   m.box('oak',trim,0,h+fh-.22,Z+.14,w+.18,.08,.24,.88)
  }
  if(belfry){
-  // Roof belfry / mission steeple seated into the front-gable ridge slope with open chamber above ridge
-  const bx=0,bz=Z*.42,baseY=h+ridge*.62,by=h+ridge+.32,bw=b.type==='chapel'?1.55:1.2,bh=b.type==='chapel'?2.15:1.35
-  m.box(wallStyle==='plaster'?'lime':'oak',wallCol,bx,baseY,bz,bw,by-baseY+.06,bw,.86)
-  m.box('oak',trim,bx,by-.06,bz,bw+.18,.12,bw+.18,.92)
-  for(const fx of sides)for(const fz of sides)m.box('oak',trim,bx+fx*(bw/2-.1),by,bz+fz*(bw/2-.1),.13,bh,.13,.9)
-  m.put('bell',bx,by+bh*.48,bz,0,b.type==='chapel'?1.2:.9)
-  const spH=b.type==='chapel'?2.6:1.3,pk=[bx,by+bh+spH,bz],e=bw/2+.22
+  // Roof belfry / mission steeple seated into the front-gable ridge slope with substantial
+  // corner posts, upper cornice entablature, and slatted timber louvres on all four faces.
+  const isCh=b.type==='chapel'
+  const bx=0,bz=Z*.42,baseY=h+ridge*.62,by=h+ridge+.32,bw=isCh?1.64:1.24,bh=isCh?2.18:1.38
+  const wMat=wallStyle==='plaster'?'lime':'oak'
+  // Solid lower belfry base rising from the ridge + moulded water-table sill
+  m.box(wMat,wallCol,bx,baseY,bz,bw,by-baseY+.10,bw,.86)
+  m.box('oak',trim,bx,by-.06,bz,bw+.22,.14,bw+.22,.92)
+  // Substantial corner posts with moulded plinth bases and upper frieze capitals
+  const pW=isCh?.24:.18,apronH=isCh?.34:.22,friezeH=isCh?.28:.20
+  m.box(wMat,wallCol,bx,by+.04,bz,bw-.06,apronH,bw-.06,.86)
+  m.box('oak',trim,bx,by+apronH,bz,bw+.06,.08,bw+.06,.90)
+  for(const fx of sides)for(const fz of sides){
+   const px=bx+fx*(bw/2-pW*.45),pz=bz+fz*(bw/2-pW*.45)
+   m.box('oak',trim,px,by,pz,pW,bh,pW,.90)
+   m.box('oak',trim,px,by+bh-friezeH-.08,pz,pW+.06,.10,pW+.06,.94)
+  }
+  // Solid upper entablature frieze & cornice crown seating the pyramid spire roof cleanly
+  m.box(wMat,wallCol,bx,by+bh-friezeH,bz,bw+.02,friezeH,bw+.02,.88)
+  m.box('oak',trim,bx,by+bh-.08,bz,bw+.26,.12,bw+.26,.94)
+  m.box('oak',trim,bx,by+bh-friezeH-.02,bz,bw+.14,.07,bw+.14,.90)
+  // Chapel slatted timber louvre bays on all four faces + recessed shadowed bell-chamber core
+  if(isCh){
+   const lBot=by+apronH+.08,lTop=by+bh-friezeH-.04,lH=lTop-lBot,lW=bw-pW*2+.06
+   m.box('oak',0x241f1a,bx,lBot,bz,lW-.10,lH,lW-.10,.45)
+   const slats=7
+   for(let faceI=0;faceI<4;faceI++){
+    const fm=m.at(bx,0,bz,faceI*PI/2)
+    // Inner louvre casing jambs
+    for(const sx of sides)fm.box('oak',trim,sx*(lW/2-.04),lBot,bw/2-.07,.07,lH,.10,.88)
+    // Angled horizontal wooden louvre slats shedding rain while venting the bell
+    for(let k=0;k<slats;k++){
+     const sy=lBot+.08+(k+.5)*(lH-.14)/slats
+     fm.face('oak',trim,[-lW/2+.05,sy-.045,bw/2-.01],[lW/2-.05,sy-.045,bw/2-.01],[lW/2-.05,sy+.055,bw/2-.13],[-lW/2+.05,sy+.055,bw/2-.13],.90)
+     fm.face('oak',0x322b23,[-lW/2+.05,sy+.055,bw/2-.13],[lW/2-.05,sy+.055,bw/2-.13],[lW/2-.05,sy-.045,bw/2-.01],[-lW/2+.05,sy-.045,bw/2-.01],.62)
+    }
+   }
+  }
+  m.put('bell',bx,by+bh*.48,bz,0,isCh?1.15:.9)
+  const spH=isCh?2.65:1.3,pk=[bx,by+bh+spH,bz],e=bw/2+.24
   m.face(roof.mat,roof.col,[bx-e,by+bh,bz+e],[bx+e,by+bh,bz+e],pk)
   m.face(roof.mat,roof.col,[bx+e,by+bh,bz-e],[bx-e,by+bh,bz-e],pk)
   m.face(roof.mat,roof.col,[bx+e,by+bh,bz+e],[bx+e,by+bh,bz-e],pk)

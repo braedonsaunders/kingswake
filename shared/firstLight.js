@@ -83,6 +83,9 @@ export function landable(chart,land,x,z,ux,uz){
  }
  return false
 }
+// A camp snaps to half metres. A slope can change enough in that last
+// quarter metre to turn an apparent clearing into a refused plan.
+const grid=x=>Math.round(x*2)/2
 // Nearest verified dry, walkable shore from out on the water.
 export function emptyShore(chart,land,q){
  let second=null
@@ -93,7 +96,13 @@ export function emptyShore(chart,land,q){
   let open=true;for(let d=12;d<r-24&&open;d+=14)open=chart.height(q.x+u*d,q.z+v*d)<-.5
   if(!open&&second)continue
   if(!dryClearing(chart,land,x,z)||!landable(chart,land,x,z,u,v))continue
-  if(open)return {x,z,y:h};second??={x,z,y:h}
+  for(const dx of [0,.5,-.5])for(const dz of [0,.5,-.5]){
+   const sx=grid(x)+dx,sz=grid(z)+dz
+   if(!dryClearing(chart,land,sx,sz)||!landable(chart,land,sx,sz,u,v))continue
+   const spot={x:sx,z:sz,y:chart.height(sx,sz)}
+   if(open)return spot
+   second??=spot
+  }
  }
  return second
 }
@@ -101,7 +110,7 @@ export function emptyShore(chart,land,q){
 export function nearClearing(chart,land,q,maxR=520){
  let fallback=null
  for(let r=18;r<=maxR;r+=r<120?14:32)for(let i=0,n=r<120?24:36;i<n;i++){
-  const a=i*2*PI/n,x=q.x+sin(a)*r,z=q.z-cos(a)*r
+  const a=i*2*PI/n,x=grid(q.x+sin(a)*r),z=grid(q.z-cos(a)*r)
   if(!dryClearing(chart,land,x,z))continue
   const hit={x,z,y:chart.height(x,z),d:r}
   if(walkableRoute(chart,land,q.x,q.z,x,z,2.5))return hit

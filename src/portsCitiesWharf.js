@@ -6,6 +6,16 @@ import {boat,oar} from './portsGreatWork.js'
 import {crown,plant} from './portsGreens.js'
 
 const {sin,cos,PI}=Math
+export function sausages(m,x,y,z,n=4){
+ m.cord([[x,y,z],[x,y-.217*n,z]],.009)
+ for(let i=1;i<=n;i++){
+  const h=y-.217*i,c=i%2?0x8b4026:0x73351f
+  m.round('plain',c,x,h+.008,z,.01,.022,.031,8,false)
+  m.round('plain',c,x,h+.03,z,.031,.158,.031,8,false)
+  m.round('plain',c,x,h+.188,z,.031,.022,.01,8,false)
+ }
+}
+
 export function moored(m,x){
  const skiff=boat(m,x,-.3,4.46,6.7,2.08,.91,[0x413e35,0x234547,0x426462,0xe0be88,0x893922],{a:PI/2})
  oar(skiff,[-.66,.4,-2.1],[.38,.65,1.47])
@@ -199,6 +209,9 @@ export function* garden(m,t,i){
   const x=side*w/2
   m.box('stone',0x897f73,x,-7,0,1.08,7,d+.65)
   m.box('moss',0x978d78,x,-.15,0,1.13,.23,d+.85)
+  const base=x+side*.79
+  m.box('stone',0x7d7164,base,-7,0,.84,6.39,d+.77)
+  m.box('moss',0x887c61,base,-.61,0,.91,.16,d+.83)
  }
  // The survey triangles outside the plot slope away under this apron.
  // Project the ashlar beyond them, all the way down to the lower quay.

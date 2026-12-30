@@ -1,3 +1,5 @@
+import {glasshouse,seatStation} from './station.js'
+import {governmentDock,seatDock} from './corvenne.js'
 import {publicRoom} from './civic.js'
 import {belfry,ferry} from './clapper.js'
 import {cityPreview,roadHeight,northQuay,landing,yards} from './waterfront.js'
@@ -107,7 +109,10 @@ function plan(def){
   b.id=id+'.'+b.street+'-'+b.k
   const plot=footprint(b.x,b.z,hypot(b.w,b.d)/2+3),o={x:0,z:0,a:b.a,w:b.w,d:b.d}
   b.plot=plot
-  plot.clear.push({...o,w:b.w+3,d:b.d+3})
+  // A wide pine crown can reach through the back wall and over a desk.
+  const verge=b.landmark?12:3
+  plot.clear.push({...o,w:b.w+verge,d:b.d+verge})
+  if(b.landmark)plot.r=hypot(b.w+verge,b.d+verge)/2
   plot.shape.push({...o,w:b.w+.35,d:b.d+.35,turn:[cos(b.a),sin(b.a)],fall:1.65})
   if(id==='deux')publicRoom(b,pin,marks)
   const desk=counter(def,b)
@@ -142,6 +147,10 @@ function plan(def){
    for(const horse of q.team)plot.solids.push({...horse,w:.94,d:3.03,y:-5,top:18})
    plot.solids.push({...q.bus,w:2.24,d:7.58,y:-5,top:18})
   }
+  if(q.ward===4){
+   q.rostrum={x:0,z:5.5,w:1.45,d:1.21}
+   plot.solids.push({...q.rostrum,y:-5,top:18})
+  }
   if(q.ward===4)for(const x of [-7,7])for(const z of [-12,-4,4,12]){
    q.stalls.push({x,z})
    plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18})
@@ -168,11 +177,14 @@ function plan(def){
  // always wins over the neighbour's verge.
  plots.sort((a,b)=>+!!a.floors.length-+!!b.floors.length)
  const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:max(...marks.map(m=>hypot(m.x,m.z)))+5,far:'A city on two banks',city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
- return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,terrace,walks,gardens,plots,marks}
+ return {id,name,x,z,r,revision:1,city:def,site,streets,lots,squares,quays,terrace,walks,gardens,plots,marks}
 }
-export const cities=cityPreview?[deux].map(plan):[]
+export const cities=cityPreview?[plan(deux),governmentDock(footprint),glasshouse(footprint)]:[]
+export const railway=cities.find(c=>c.rails)?.rails
 export function seatCities(ground,changed){
  for(const city of cities)if(!changed||changed(city)){
+  if(city.rails){seatStation(city,ground);continue}
+  if(city.house){seatDock(city,ground);continue}
   for(const {plot:p,d} of city.gardens){
    p.y=max(1.78,ground(p.x,p.z+d*.38))
    p.shape[0].y=p.y-.1
@@ -191,6 +203,11 @@ export function seatCities(ground,changed){
    if(b.desk){
     b.desk.y=y
     b.room.y0=y-.2;b.room.y1=y+b.civic.top
+   }
+   if(b.suite){
+    const {up,down,lower,upper,bed}=b.suite
+    lower.y=up.y=y
+    upper.y=down.y=bed.y=y+b.suite.y
    }
    if(b.tower){
     const {up,down,bell,top,bottom}=b.tower

@@ -45,7 +45,7 @@ function drift(name,fly,colour,cells,diameter,coverage){
 }
 
 export function bowMist(u){
- const {energy,wind,plumes,jets,breaks,pointScale,radiance,day,storm}=inputs(u,'energy wind plumes jets breaks pointScale radiance day storm')
+ const {airflow,plumes,jets,breaks,pointScale,radiance,day,storm}=inputs(u,'airflow plumes jets breaks pointScale radiance day storm')
  const opacity=varyingProperty('float')
  const seed=attribute('seed','vec3'),jet=attribute('jet','vec2'),shine=varyingProperty('float')
  const id=instanceIndex.div(u.plumeSize).toUint()
@@ -67,7 +67,7 @@ export function bowMist(u){
   const normal=vec2(ship.w.negate(),ship.z).mul(side).toVar()
   const width=size.y.mul(add(.074,mul(1.1,sqrt(aft))).add(mul(.43,aft))).toVar()
   const back=size.w.min(17).mul(.68).add(1,head.mul(3.6)),out=jet.x.mul(3.72).add(.72).mul(power)
-  const bend=high.mul(head,rate,1.28),gust=wind.mul(energy,add(.43,mul(1.54,mist)))
+  const bend=high.mul(head,rate,1.28),gust=airflow.xy.mul(airflow.z,add(.43,mul(1.54,mist)))
   const xz=ship.xy.add(ship.zw.mul(size.x.mul(aft.oneMinus()).sub(age.mul(back)))).toVar()
   xz.addAssign(normal.mul(width.add(age.mul(out)),bend.mul(age).oneMinus()))
   xz.addAssign(gust.mul(age,age))
@@ -99,7 +99,7 @@ export function bowMist(u){
 }
 
 export function fallingRain(u){
- const {wind,energy,rain,canal,canalUV,quay,pierBasis,harbourFade,overhead,overheadAt,day,flash}=inputs(u,'wind energy rain canal canalUV quay pierBasis harbourFade overhead overheadAt day flash')
+ const {airflow,rain,canal,canalUV,quay,pierBasis,harbourFade,overhead,overheadAt,day,flash}=inputs(u,'airflow rain canal canalUV quay pierBasis harbourFade overhead overheadAt day flash')
  const opacity=varyingProperty('float')
  const drop=attribute('seed','vec4'),seed=positionGeometry,st=varyingProperty('vec2')
  const overheadOf=Fn(([p])=>{
@@ -126,7 +126,7 @@ export function fallingRain(u){
   roof.assign(max(roof,overheadOf(p.xz)))
   edge.mulAssign(smoothstep(-.09,.17,p.y.add(cameraPosition.y).sub(roof)))
   const dist=length(p).toVar()
-  const velocity=vec3(wind.x.mul(energy,.34),-1,wind.y.mul(energy,.34)).toVar()
+  const velocity=vec3(airflow.x.mul(airflow.z,.34),-1,airflow.y.mul(airflow.z,.34)).toVar()
   const view=mat3(cameraViewMatrix).mul(p).toVar()
   const line=mat3(cameraViewMatrix).mul(velocity).toVar()
   const perpendicular=normalize(vec2(line.y.negate(),line.x).add(vec2(.00001))).toVar()
@@ -147,8 +147,9 @@ export function fallingRain(u){
 export function spindrift(u){
  const {quay,pierBasis,harbourFade}=inputs(u,'quay pierBasis harbourFade')
  const sample=swell(u),{iceStill,iceBelow}=iceField(u),iceLevel=read(u.iceLevel)
- const {detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'detailWindow coast pointScale energy wind turbulence day flash')
- const opacity=varyingProperty('float'),diameter=property('float')
+ const {detailWindow,coast,pointScale,airflow,seaPower,turbulence,day,flash,storm}=inputs(u,'detailWindow coast pointScale airflow seaPower turbulence day flash storm')
+ const wind=airflow.xy,energy=airflow.z
+ const opacity=varyingProperty('float'),diameter=property('float'),burst=varyingProperty('float'),flight=varyingProperty('vec2')
  const seed=attribute('seed','vec3'),life=attribute('life','float'),across=varyingProperty('vec2'),patchUV=varyingProperty('vec2')
  const fly=(time,pattern)=>{
   const p=fract(seed.xy.sub(pattern.div(64))).sub(.5).mul(64).toVar()
@@ -158,14 +159,15 @@ export function spindrift(u){
   const t=age.div(rate).toVar()
   const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
   const depth=max(sounding.x,sounding.y)
-  const {h,tip,gain,spill}=sample(null,p,dist,sounding.y,t)
+  const {h,tip,gain,spill,direction}=sample(null,p,dist,sounding.y,t)
   // Read the rise of the ground in the oncoming wave's direction.
   // A steep windward rock or the foot of a pile throws the lip up.
   const strike=float(0).toVar()
   If(sounding.y.greaterThan(-.13).and(sounding.y.lessThan(1.1)),()=>{
-   const rock=coast.sample(p.add(wind.mul(2)).mul(detailWindow.z).add(detailWindow.xy)).level(0).g
+   // Swell can still be striking a point after the local wind veers.
+   const rock=coast.sample(p.add(direction.mul(2.6)).mul(detailWindow.z).add(detailWindow.xy)).level(0).g
    const rise=sounding.y.sub(rock.mul(255).sub(84).mul(detailWindow.w))
-   strike.assign(smoothstep(.19,.45,rise).mul(smoothstep(.39,.85,sounding.y).oneMinus(),spill))
+   strike.assign(smoothstep(.29,.65,rise).mul(smoothstep(.63,1.1,sounding.y).oneMinus(),smoothstep(.12,.78,spill)))
   })
   If(harbourFade.greaterThan(.01),()=>{
    const at=p.add(pierBasis.xy)
@@ -173,30 +175,67 @@ export function spindrift(u){
    const post=quay.sample(local.div(120).add(.5)).level(0).r
    strike.assign(max(strike,smoothstep(.04,.59,post).mul(harbourFade,smoothstep(.055,.26,h))))
   })
-  strike.mulAssign(smoothstep(.26,.66,gain))
-  const radius=smoothstep(3,8,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
-  const exposed=smoothstep(.136,.309,tip).mul(smoothstep(1.2,4,depth)).toVar()
-  const blow=smoothstep(1.19,1.83,energy).mul(exposed.add(strike.mul(2.6)),radius).toVar()
+  // A heavy sea can keep breaking on the point after the sky clears.
+  const force=max(smoothstep(.25,.85,airflow.w),smoothstep(.76,1,seaPower))
+  strike.mulAssign(smoothstep(.17,.54,gain).mul(force))
+  burst.assign(smoothstep(0,.34,strike))
+  const radius=smoothstep(1.4,4,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
+  const exposed=smoothstep(.17,.36,tip).mul(smoothstep(1.2,4,depth)).toVar()
+  const blow=smoothstep(1.19,1.83,energy).mul(exposed).add(strike.mul(7.4)).mul(radius).toVar()
   If(iceLevel.greaterThanEqual(.055),()=>{blow.mulAssign(iceStill(iceBelow(p)).div(.94).oneMinus())})
-  p.addAssign(wind.mul(energy,t).mul(mix(add(1.02,mul(2.9,life)),.91,strike)))
-  h.addAssign(add(.11,age.mul(age.oneMinus()).mul(add(1.08,mul(1.53,life),strike.mul(3.8)))))
+  // Leave space above the lip for spray. The drops separate as the
+  // water spreads out sideways, then the breeze carries the mist away.
+  const top=positionGeometry.y.add(.5)
+  const arc=age.mul(age.oneMinus())
+  const lip=arc.mul(life.mul(8).add(11),strike).add(h.max(0),.68)
+  const drops=h.add(.11,arc.mul(add(1.08,mul(1.53,life))))
+  h.assign(mix(drops,mix(-.68,lip,top),burst))
+  p.addAssign(wind.mul(energy,t).mul(mix(add(1.02,mul(2.9,life)),top.mul(1.1),burst)))
   const view=mat3(cameraViewMatrix).mul(vec3(p.x,h.sub(cameraPosition.y),p.y)).toVar()
+  view.x.addAssign(burst.mul(positionGeometry.x.mul(2.8),top.mul(.52).add(.94)))
   const drift=mat3(cameraViewMatrix).mul(vec3(wind.x,.39,wind.y)).toVar()
+  flight.assign(vec2(age,drift.x))
   across.assign(normalize(vec2(drift.x,drift.y.negate()).add(vec2(.0001))))
   patchUV.assign(seed.xy.add(vec2(float(-.09).mul(age),0)))
-  opacity.assign(sin(mul(3.14159,age)).mul(blow).mul(sub(.18,mul(.07,age))))
-  diameter.assign(select(opacity.greaterThan(.001),clamp(pointScale.mul(add(168,mul(667,age))).div(max(1,view.z.negate())),2,145),1))
+  opacity.assign(sin(mul(3.14159,age)).mul(blow).mul(sub(.14,mul(.09,age))))
+  const size=pointScale.mul(add(135,mul(460,age))).div(max(1,view.z.negate()))
+  diameter.assign(select(opacity.greaterThan(.001),size.clamp(2,111),1).mul(burst.oneMinus()))
   return view
  }
  const paint=Fn(()=>{
   const p=corner.sub(.5).toVar()
-  const st=vec2(dot(across,p),dot(vec2(across.y.negate(),across.x),p).mul(1.91)).toVar()
-  const wisp=turbulence.sample(patchUV.add(st.mul(vec2(.17,.11)))).toVar()
+  const air=vec2(dot(across,p),dot(vec2(across.y.negate(),across.x),p).mul(2.9))
+  const st=mix(air,p.yx,burst).toVar()
+  const wisp=turbulence.sample(patchUV.add(st.mul(vec2(burst.mul(.34).add(.28),burst.mul(.47).add(.4))))).toVar()
   const edge=max(0,sub(1,mul(4,dot(st,st)))).toVar()
-  const alpha=opacity.mul(edge,edge).mul(smoothstep(.21,.76,wisp.r.add(mul(.32,wisp.g.sub(.5))))).toVar()
-  return vec4(vec3(.52,.72,.82).mul(add(.14,mul(.86,day)).add(flash)),alpha)
+  const mask=edge.pow2().mul(smoothstep(.21,.76,wisp.r.add(wisp.g.sub(.5).mul(.36)))).toVar()
+  const base=float(0).toVar()
+  If(burst.greaterThan(.001),()=>{
+   const age=flight.x,y=corner.y.oneMinus(),x=p.x
+   const noise=wisp.g.sub(.5).add(wisp.r.sub(.5).mul(.55)).toVar()
+   // The same broad boil feeds several narrow tongues. Give each one
+   // its own height and let the tips tear away before the quad ends.
+   const jets=turbulence.sample(patchUV.add(vec2(x.mul(.63).add(noise.mul(.033)),y.mul(.044)))).level(0).toVar()
+   const centre=smoothstep(.05,.46,abs(x)).oneMinus()
+   const reach=jets.b.mul(.94).add(jets.r.mul(.31),centre.mul(.15),noise.mul(.31)).sub(.21).clamp(.17,.91)
+   const finger=smoothstep(reach.sub(.18),reach,y).oneMinus().mul(smoothstep(-.14,.32,noise.add(jets.g.sub(.5))),centre)
+   base.assign(smoothstep(.14,.4,y.sub(noise.mul(.24))).oneMinus().mul(smoothstep(.12,.48,abs(x)).oneMinus()))
+   const trail=abs(x.sub(flight.y.mul(age,.21)))
+   const mist=smoothstep(.4,.79,wisp.r).mul(smoothstep(.11,.56,age),smoothstep(.04,.35,trail).oneMinus(),smoothstep(.38,.96,y).oneMinus())
+   // Fall behind the rising lip and drift across the face of the rock.
+   const fall=age.sub(.28).max(0).pow2()
+   const grid=vec2(x.sub(flight.y.mul(fall,.26)),y.add(fall.mul(.71))).mul(vec2(54,35)).toVar()
+   const bits=turbulence.sample(patchUV.add(floor(grid).mul(.139),vec2(.09,0).mul(age))).level(0).toVar()
+   const delta=fract(grid).sub(bits.rb.mul(.58).add(.21)).mul(vec2(1.7,1)).toVar()
+   const bead=smoothstep(.013,.094,delta.dot(delta)).oneMinus().mul(smoothstep(.52,.8,bits.a),smoothstep(.13,.34,age))
+   const spray=bead.mul(smoothstep(.1,.48,abs(x)).oneMinus(),smoothstep(.57,.97,y).oneMinus())
+   const drop=base.mul(noise.mul(.9).add(.77)).add(finger.mul(.76),mist.mul(.32),spray)
+   mask.assign(mix(mask,drop.mul(smoothstep(0,.17,y),smoothstep(.38,.5,abs(x)).oneMinus()),burst))
+  })
+  const light=day.mul(.94).add(.06).mul(storm.mul(.58).oneMinus(),base.mul(.58).add(1))
+  return vec4(vec3(.56,.57,.58).mul(light).add(flash),opacity.mul(mask).min(.94))
  })
- return drift('Spindrift',fly,paint(),[u.time,u.pattern],diameter)
+ return drift('Spindrift',fly,paint(),[u.time,u.pattern],diameter,opacity)
 }
 
 export function steam(u){

@@ -1,3 +1,4 @@
+import {mineNext} from './mineGuide.js'
 import {caveEvent} from './caves/play.js'
 import {shopClock} from '../shared/shops.js'
 import {syncDoors} from '../shared/swing.js'
@@ -59,6 +60,7 @@ import {role as portRole} from '../shared/market.js'
 import {buildingNeeds} from '../shared/checklists.js'
 import {survey as resourceSurvey} from './resourceChart.js'
 import {placeAt} from '../shared/gazetteer.js'
+import {receiveEarth,receiveStroke} from '../shared/earthArchive.js'
 import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
@@ -138,8 +140,8 @@ let hear=null
 // mended behind it, and an old page cannot read a new lake.
 for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
-watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)})
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
+watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)},()=>g.mending||menuPage==='lost')
 const save=()=>saveOptions(settings)
 // Flying is for looking round and for building. It is not part of the voyage, so
 // nobody meets it who has not asked for it.
@@ -1154,6 +1156,17 @@ document.addEventListener('pointermove',e=>{
  if((g.mode==='play'&&!g.night.on||g.mode==='fly'||aiming())&&(document.pointerLockElement||grab))turn(e.movementX*.000021*settings.sensitivity,-e.movementY*.000021*settings.sensitivity)
  if(g.mode==='survey'&&!g.survey.first&&!g.survey.due&&e.target===view?.canvas&&(!pad.on||e.isTrusted)){g.survey.startAim=false;g.survey.mx=e.clientX;g.survey.my=e.clientY}
 })
+let strokeNotice
+function changeStroke(quick){
+ g.width=undefined
+ g.stroke=quick?mineNext(strokes[g.stroke]):(g.stroke+1)%strokes.length
+ const brush=strokes[g.stroke]
+ // Keep ore finds and danger notices when passing through several tools.
+ if(strokeNotice)for(const el of $('notices').children)if(el.kw===strokeNotice)el.remove()
+ strokeNotice=brush.hint?brush.name+' · '+brush.hint:brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide'
+ note(strokeNotice)
+}
+g.mineStroke=()=>changeStroke(true)
 function adjustBlade(dir){
  if(strokes[g.stroke].hint)return
  const base=g.width??Math.round(strokes[g.stroke].r*40)*5
@@ -1297,12 +1310,7 @@ function press(k){
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(!g.nudgeGrade(dir))adjustBlade(dir)}
- if(k==='KeyR'&&g.p.tool==='shovel'){
-  g.width=undefined
-  g.stroke=(g.stroke+1)%strokes.length
-  const brush=brushAt(g.stroke,g.width)
-  note(brush.hint?brush.name+' · '+brush.hint:brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
- }
+ if(k==='KeyR'&&g.p.tool==='shovel')changeStroke(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}
  if(k==='KeyZ'&&g.p.tool==='shovel')attack(true)
@@ -1324,7 +1332,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
-warmStone()
+warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
 // the lake connection and supplies the current people and earth edits.
 sliceUploads(true)
@@ -1636,6 +1644,7 @@ async function start(){
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
+   receiveEarth(g.earth,m.earthPage)
    g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
@@ -1731,8 +1740,9 @@ async function start(){
   if(m.type==='boarders')g.boarders.event(m)
   if(m.type==='tune'&&m.id===g.p.id)note('♪  '+tunes[m.n].name)
   if(m.type==='adrift'||m.type==='fished'||m.type==='map'||m.type==='hoard')g.drift?.event(m)
-  if(m.type==='earth'&&m.index===g.earth.length+1){
-   g.earth.push(m.e);ocean?.chart.apply(m.e)
+  if(m.type==='earthPage')receiveEarth(g.earth,m,g.shore)
+  if(m.type==='earth'&&m.index>g.earth.length){
+   receiveStroke(g.earth,m,g.shore)
    if(g.walker&&m.id!==g.p.id)sound.near(m.e.fill?'bank':'dig',m.e,g.walker)
   }
   if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock
@@ -1790,7 +1800,9 @@ async function pickUp(){
 const sealed=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(sealed)}}
 async function welcomeBack(m){
  // Somebody dug while we were away, or this is not who we were: start afresh.
- if(m.id!==g.p.id||m.release!==g.release||(m.earth||[]).length!==g.earth.length)return comeBack()
+ if(m.id!==g.p.id||m.release!==g.release||(m.earthPage?.count??m.earth?.length??0)!==g.earth.length)return comeBack()
+ if(m.earthPage){g.earth=[];receiveEarth(g.earth,m.earthPage,g.shore)}
+ else if(m.earth){g.earth=m.earth;g.shore?.replay(g.earth)}
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]

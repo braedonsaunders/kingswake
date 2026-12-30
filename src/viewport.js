@@ -109,7 +109,7 @@ export async function viewport(game,lost){
  const native=()=>innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
  // The live scene can change its resolution and update cadence. Materials
  // and models made for one preset switch on the next visit to the lake.
- const pace=watchPace(options)
+ const pace=watchPace(options,step=>{renderer.gpu.detailStep=step})
  function lower(dt){
   const next=pace(dt)
   if(!next)return

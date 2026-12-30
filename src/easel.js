@@ -44,10 +44,14 @@ export function easel({exposure=.78}={}){
  scene.add(key,rim,new T.HemisphereLight(0xdfe8f6,0xb08a62,1.15))
  const print=develop()
  let rough,fine,reading=false
+ let next=null
  // At most one readback per portrait. Keep showing the last picture while
- // the next is being copied. WebGPU rows already run from top to bottom.
- function paint(camera,w,h){
-  if(!house||reading)return canvas
+ // the next is being copied, then draw what was asked for in the meantime.
+ // The picture reaches the canvas a moment after this returns, so whoever
+ // wants to keep a copy waits for done. WebGPU rows run from top to bottom.
+ function paint(camera,w,h,done){
+  if(!house)return canvas
+  if(reading){next=[camera,w,h,done];return canvas}
   if(!rough){
    rough=new T.RenderTarget(w,h,{type:T.HalfFloatType,samples:4})
    fine=new T.RenderTarget(w,h,{depthBuffer:false})
@@ -63,7 +67,8 @@ export function easel({exposure=.78}={}){
    reading=true
    r.readRenderTargetPixelsAsync(fine,0,0,w,h).then(bytes=>{
     page.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer,bytes.byteOffset,w*h*4),w,h),0,0)
-   }).finally(()=>{reading=false})
+    done?.(canvas)
+   },()=>done?.(null)).finally(()=>{reading=false;if(next){const again=next;next=null;paint(...again)}})
   }finally{r.setRenderTarget(target);r.setClearColor(clear,alpha)}
   return canvas
  }

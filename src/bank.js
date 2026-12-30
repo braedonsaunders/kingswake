@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {bandHeight,square,strokeLow,strokeHigh,HALO} from '../shared/lakeside.js'
-import {deepVein} from '../shared/resources.js'
+import {deepVein,richVein} from '../shared/resources.js'
 import {dressPoint} from './ground.js'
 
 // A dug bank, in tiles of 16 m. Only sections touched by a tool need 3D
@@ -28,6 +28,18 @@ export const bankOrigin=(x,z)=>({x:768*Math.round(x/768),z:768*Math.round(z/768)
 // at the centroid of its edge crossings. A sign-changing edge owns a quad
 // between the four cells touching it. Neighbouring tiles duplicate only
 // their border vertices, evaluating positions and normals in world space.
+export function bankGeometry(position,normal,surface,A,B,indices){
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.BufferAttribute(position,3))
+ geo.setAttribute('normal',new T.BufferAttribute(normal,3))
+ geo.setAttribute('surface',new T.BufferAttribute(surface,2))
+ geo.setAttribute('groundA',new T.BufferAttribute(A,4,true))
+ geo.setAttribute('groundB',new T.BufferAttribute(B,4,true))
+ geo.setIndex(indices)
+ geo.computeBoundingSphere()
+ return geo
+}
+
 function bankSlice(chart,mat,x,z,origin,level,ground,deep){
  const count=SIZE*SIZE,cells=(n+1)**2,sampleHeight=chart.source.height,country=(chart.source||chart).country
  const low=new Int16Array(count),high=new Int16Array(count),base=new Float32Array(count)
@@ -121,11 +133,13 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
   // offset, or projecting from two origins, can separate identical rim
   // vertices by a fraction of a pixel and let the sky through.
   for(let i=0;i<v.length;i+=PARTS){
-   const ore=deepVein(x+v[i]*scale,level+v[i+1]*scale,z+v[i+2]*scale,v[i+6]*scale)
+   const u=x+v[i]*scale,h=level+v[i+1]*scale,w=z+v[i+2]*scale,depth=v[i+6]*scale
+   const rich=richVein(u,h,w,depth),ore=rich||deepVein(u,h,w,depth)
    // At depth there is no leaf cover or pond water. The four channels
    // can carry mineral colours without another WebGPU interpolator.
    if(v[i+6]*scale>=7)b.fill(0,i/2,i/2+4)
    if(ore>=0)b[i/2+ore]=255
+   if(rich)b[i/2]=128
    v[i]=Math.round((v[i]+(x-origin.x)/scale)*4096)/4096
    v[i+1]=Math.round((v[i+1]+level/scale)*4096)/4096
    v[i+2]=Math.round((v[i+2]+(z-origin.z)/scale)*4096)/4096
@@ -163,15 +177,7 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
     if(out!==!!(mask&16))quad(p,sx,1,out)
    }
   }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.BufferAttribute(position,3))
-  geo.setAttribute('normal',new T.BufferAttribute(normal,3))
-  geo.setAttribute('surface',new T.BufferAttribute(surface,2))
-  geo.setAttribute('groundA',new T.BufferAttribute(A,4,true))
-  geo.setAttribute('groundB',new T.BufferAttribute(B,4,true))
-  geo.setIndex(indices)
-  geo.computeBoundingSphere()
-  return geo
+  return bankGeometry(position,normal,surface,A,B,indices)
  }
  // The part of the lattice within r metres of a stroke's middle.
  function near(e,r,edge,visit){
@@ -216,7 +222,7 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
 export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z),rock=mat){
  const mesh=new T.Group(),ground=new Float32Array(SIZE*SIZE)
  const bands=new Map(),shown=new Map()
- let low=Infinity,high=-Infinity,done=0
+ let low=Infinity,high=-Infinity,done=0,lastCut
  for(let j=-1,k=0;j<=n;j++)for(let i=-1;i<=n;i++,k++){
   const h=ground[k]=chart.source.height(x+i*unit,z+j*unit)
   low=Math.min(low,h);high=Math.max(high,h)
@@ -227,6 +233,12 @@ export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z),rock=mat){
   mesh.remove(s.mesh);s.mesh.geometry.dispose();shown.delete(i)
  }
  function update(edits,eye=0,inside=false,all=false){
+  if(done&&edits[done-1]!==lastCut){
+   for(const [i,s] of shown)release(i,s)
+   bands.clear();done=0
+   for(let i=first;i<=last;i++)bands.set(i,[])
+  }
+  lastCut=edits.at(-1)
   for(;done<edits.length;done++){
    const e=edits[done],lo=Math.floor((strokeLow(e)-2)/bandHeight),hi=Math.floor((strokeHigh(e)+2)/bandHeight)
    for(let i=lo;i<=hi;i++){
