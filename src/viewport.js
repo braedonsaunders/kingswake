@@ -85,7 +85,8 @@ export async function viewport(game,lost){
    }else{
     own=hands
     game.strike=inHand(aim,game,game.walker,eye,hands.camera)
-    hands.update(dt,game.clock,game.halls?.free?'hands':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
+    const kit=game.p.tool==='shovel'&&game.earthTools?.kit
+    hands.update(dt,game.clock,game.halls?.free?'hands':kit?'hammer':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
     if(game.gun)hands.guns.tip(hands.camera,game.gun.tip)
    }
   }
