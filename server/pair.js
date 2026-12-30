@@ -877,7 +877,7 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
   :cfg.waitMsg?cfg.waitMsg.replaceAll('{wait}',String(wait)).replaceAll('{solo}',soloText)
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
- world.msg(waitMsg,'',p.id)
+ world.emit({type:'notice',only:p.id,text:waitMsg,sound:'',pairUntil:p.pair.u})
  return true
 }
 

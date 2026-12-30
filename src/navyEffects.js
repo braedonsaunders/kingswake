@@ -2,6 +2,7 @@ import {speed} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {pad} from './pad.js'
 import {hulls,sinkingTime,clamp,liveries,offset,range,specs,windAt,tau} from '../shared/navy.js'
+import {band,add,cross,norm} from './timbers.js'
 import {Mason,sides,iron} from './portsMason.js'
 import {yard,hash,lathe,tether,slab,ringed,dark,oiled,honey,cream} from './shipwright.js'
 import {dispose} from './boatwright.js'
@@ -38,14 +39,22 @@ function brokenYard(b){
  // The yard still carries the head of a sail. Air caught in two folds
  // lifts the canvas clear of the chop before its ragged foot sinks.
  const point=(i,j)=>{
-  const u=i/18,v=j/8,h=sin(v*2.9)*(.55+.46*cos(u*13+v*2))+.12
-  return [-3.83+7.4*u+.68*v,h-.28*v**4,.06+v*(3.9+.46*sin(6*i))*(i===4||i===16?.68:1)]
+  const u=i/48,v=j/24,ridge=u*13+v*2+.21*sin(8*v)
+  const fold=.243+.216*cos(ridge)+.079*sin(3*ridge-v*3)+.039*cos(5*ridge+v*2)
+  const foot=3.91+.19*sin(29*u)+.09*sin(83*u)-.74*exp(-760*(u-.29)**2)
+  return [-3.83+7.4*u+.68*v,.109+sin(v*3.05)*fold-.65*v**3,.06+v*foot]
  }
- for(let i=0;i<18;i++)for(let j=0;j<8;j++){
-  if(i===6&&j>4||i===13&&j===4)continue
-  b.face('canvas',j===2?0x9a4732:i%2?cream:0xe6d5af,point(i,j+1),point(i+1,j+1),point(i+1,j),point(i,j))
+ const edge=(i,j)=>{
+  const dx=add(point(i+1,j),point(i-1,j),-1),dz=add(point(i,j+1),point(i,j-1),-1)
+  return [point(i,j),norm(cross(dz,dx)),i/8,j/8]
  }
- for(let i=1;i<18;i+=3)b.cord([point(i,1),[point(i,0)[0],.264,0],[point(i,0)[0],.06,-.224]],.023,cream,5)
+ const rows=Array.from({length:25},(_,j)=>Array.from({length:49},(_,i)=>edge(i,j)))
+ for(let j=0;j<24;j++){
+  const strip=(from,to)=>band(b,'canvas',to-from,(i,e)=>[...rows[j+e][from+i],j===6||j===7?0x9a4732:cream])
+  if(j>11){strip(0,15);strip(16,48)}
+  else strip(0,48)
+ }
+ for(let i=2;i<48;i+=7)b.cord([point(i,3),[point(i,0)[0],.264,0],[point(i,0)[0],.06,-.224]],.023,cream,5)
 }
 function upturnedBoat(b){
  const point=(e,i,j)=>{
@@ -95,7 +104,7 @@ function wreckage(root,seed,loose){
    g.add(piece)
   }
   if(!g.children.length)g.add(b.finish(palette))
-  g.userData.drift={phase:i*.1,x:r*cos(a),z:r*sin(a),turn:a+1.3,start:[18,22,13,10,12,24,26,15,22.8,27][i],cargo:i===3||i===4}
+  g.userData.drift={yard:i===0,phase:i*.1,x:r*cos(a),z:r*sin(a),turn:a+1.3,start:[18,22,13,10,12,24,26,15,22.8,27][i],cargo:i===3||i===4}
   root.add(g)
  }
 }
@@ -189,6 +198,7 @@ export function wreckField(scene,wave,shipAt,wash){
     }
     c.position.set(x,y,z)
     c.rotation.set(.095*sin(now*1.2+d.x)+pop*.36,d.turn+sin(now*.18+d.x)*.21,.096*sin(now*1.6+d.z))
+    if(d.yard)c.rotateX(.15*smoothstep(up,1,47))
     if(hook)d.rope(from.set(0,.46,0).applyEuler(c.rotation).add(c.position),to.set(target.x-p.x,hook.y+2.38,target.z-p.z))
    }
   }

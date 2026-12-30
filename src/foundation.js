@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {pieces} from '../shared/carpentry.js'
 import {plans,seeded} from '../shared/rules.js'
@@ -166,24 +166,22 @@ export function construction(o,b){
  const bounds=new T.Box3().setFromObject(o)
  const plane=new T.Plane(new T.Vector3(0,-1,0),0)
  const future=plane.clone().negate()
- const wire=new T.MeshBasicMaterial({transparent:true,opacity:.24,color:0x81eade,clippingPlanes:[future]})
+ const wire=new T.MeshBasicMaterial({transparent:true,opacity:.24,color:0x81eade})
  wire.color.multiplyScalar(dusk);wires.add(wire);wire.addEventListener('dispose',()=>wires.delete(wire))
- const next=o.clone()
- next.traverse(m=>{
-  if(m.isMesh){
-   m.material=wire;m.castShadow=false;m.receiveShadow=false
-   m.userData.localGeometry=false
-  }
+ // WebGPU takes its planes from the group, including in the shadow pass.
+ const built=new T.ClippingGroup(),planned=new T.ClippingGroup()
+ built.clippingPlanes=[plane];built.clipShadows=true
+ planned.clippingPlanes=[future]
+ let first=true
+ planned.add(o.clone())
+ planned.traverse(m=>{
+  if(!m.isMesh)return
+  m.material=wire;m.castShadow=false;m.receiveShadow=false
+  m.userData.localGeometry=false;m.userData.localMaterial=first
+  first=false
  })
- next.children[0].traverse(m=>{if(m.isMesh)m.userData.localMaterial=true})
- o.traverse(m=>{
-  if(m.isMesh){
-   m.material=m.material.clone()
-   m.material.clippingPlanes=[plane];m.material.clipShadows=true
-   m.userData.localMaterial=true
-  }
- })
- o.add(next)
+ for(const child of [...o.children])built.add(child)
+ o.add(built,planned)
  const y=Math.max(bounds.min.y,-.65)
  return ratio=>{
   plane.constant=b.y+y+(bounds.max.y-y)*ratio

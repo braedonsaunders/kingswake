@@ -91,12 +91,8 @@ export function weather(scene,quality,renderer){
  scene.fog=new T.FogExp2()
  const winterNoon=new T.Color(0xeaf5ff),tint=new T.Color(),center=new T.Vector3()
  const sun=u.sunDir.value,moon=u.moonDir.value,light=u.lightDir.value
- let world=-10
- function update(dt,camera,shared,helm,sheltered){
+ function update(dt,camera,world,helm,sheltered){
   const {x,z}=camera.position
-  const jump=Math.abs(world-shared)>.75
-  const elapsed=jump?0:(shared-world)*(1-exp(-8*dt))
-  world=jump?shared:world+elapsed
   u.drift.value=world
   // Hold solar noon fixed. Winter takes daylight equally from both ends.
   const cold=weathering.cold,daylight=1580-720*cold,night=2400-daylight

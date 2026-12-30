@@ -1,4 +1,4 @@
-// node tests/switchRelease.mjs <previous built checkout> [current built checkout]
+// node tests/switchRelease.mjs <previous built checkout> [next built checkout ...]
 // Stop with two pages still open. Reuse the port, lake and account cookies.
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
@@ -30,7 +30,8 @@ async function seed(root,dir){
 
 export async function rehearse(previous,current,dir){
  let server,closed,browser,port=0,expired=false,errors=0
- const timeout=setTimeout(()=>{expired=true;browser?.close();server?.kill('SIGTERM')},230000)
+ const builds=Array.isArray(current)?current:[current]
+ const timeout=setTimeout(()=>{expired=true;browser?.close();server?.kill('SIGTERM')},Math.min(790000,230000+(builds.length-1)*90000))
  const url=()=>'http://127.0.0.1:'+port
  async function start(root,release){
   assert.ok(existsSync(join(root,'dist/index.html')),'Build both releases first')
@@ -78,6 +79,10 @@ export async function rehearse(previous,current,dir){
   browser=await chromium.launch({channel:'chrome'})
   const pages=await Promise.all(names.map(async(name,i)=>{
    const page=await browser.newPage({viewport:{width:800,height:540}})
+   let loaded
+   page.on('response',response=>{
+    if(response.request().resourceType()==='document'&&response.frame()===page.mainFrame())loaded=response.headers()['x-kingswake']
+   })
    await page.addInitScript(()=>{localStorage.kwOptions=JSON.stringify({quality:'low',mute:true})})
    const r=await page.request.post(url()+'/me/new',{data:{name,password:'red canoe'}})
    assert.ok(r.ok())
@@ -85,39 +90,46 @@ export async function rehearse(previous,current,dir){
    await page.click('[data-do="continue"]')
    const before=await check(page,i)
    assert.ok(before.id===original.people[name.toLowerCase()].id)
-   return {page,before}
+   assert.equal(loaded,'before')
+   return {page,before,release:()=>loaded}
   }))
-  await Promise.all(pages.map(async({page})=>{
-   await page.keyboard.down('KeyA')
-   await wait(180)
-   await page.keyboard.up('KeyA')
-  }))
-  const update=pages.map(({page})=>page.getByText(/The game is about to update/).first().waitFor({state:'visible',timeout:15000}))
-  await Promise.all([...update,stop()])
-  // The lake keeps running through the warning. A crew can earn crowns
-  // between the first frame and the last save.
-  const checkpoint=lake()
-  await Promise.all(pages.map(({page})=>page.getByText('Updating Kingswake',{exact:true}).first().waitFor({state:'visible',timeout:5000})))
-  const changed=pages.map(async({page},i)=>{
-   const start=await page.evaluate(()=>performance.timeOrigin)
-   try{
-    await page.waitForFunction(t=>performance.timeOrigin!==t,start,{timeout:95000,polling:250})
-   }catch(e){
-    const status=await page.evaluate(()=>{
-     const state=window.render_game_to_text&&JSON.parse(render_game_to_text())
-     return {mode:state?.mode,page:state?.page,health:performance.getEntriesByType('resource').filter(r=>r.name.endsWith('/health')).length}
-    })
-    throw Error(names[i]+' did not reload. '+JSON.stringify(status),{cause:e})
-   }
-  })
-  await Promise.all([...changed,start(current,'after')])
-  await Promise.all(pages.map(async({page,before},i)=>{
-   const after=await check(page,i)
-   const p=checkpoint.people[names[i].toLowerCase()],q=p.travel||p.ship
-   assert.ok(after.id===before.id&&after.ship===before.ship,'Character or ship changed')
-   assert.ok(after.gold===p.gold,'Purse changed since shutdown')
-   assert.ok(Math.hypot(after.x-q.x,after.z-q.z)<2,'Moved on reload')
-  }))
+  for(const [turn,root] of builds.entries()){
+   const release='after-'+(turn+1),at=performance.now()
+   await Promise.all(pages.map(async({page})=>{
+    const key=turn%2?'KeyD':'KeyA'
+    await page.keyboard.down(key)
+    await wait(180)
+    await page.keyboard.up(key)
+   }))
+   const update=pages.map(({page})=>page.getByText(/The game is about to update/).first().waitFor({state:'visible',timeout:15000}))
+   await Promise.all([...update,stop()])
+   // The lake keeps running through the warning. A crew can earn crowns
+   // between the first frame and the last save.
+   const checkpoint=lake()
+   await Promise.all(pages.map(({page})=>page.getByText('Updating Kingswake',{exact:true}).first().waitFor({state:'visible',timeout:5000})))
+   const changed=pages.map(async({page},i)=>{
+    const start=await page.evaluate(()=>performance.timeOrigin)
+    try{
+     await page.waitForFunction(t=>performance.timeOrigin!==t,start,{timeout:95000,polling:250})
+    }catch(e){
+     const status=await page.evaluate(()=>{
+      const state=window.render_game_to_text&&JSON.parse(render_game_to_text())
+      return {mode:state?.mode,page:state?.page,health:performance.getEntriesByType('resource').filter(r=>r.name.endsWith('/health')).length}
+     })
+     throw Error(names[i]+' did not reload. '+JSON.stringify(status),{cause:e})
+    }
+   })
+   await Promise.all([...changed,start(root,release)])
+   await Promise.all(pages.map(async({page,before,release:loaded},i)=>{
+    const after=await check(page,i)
+    assert.equal(loaded(),release)
+    const p=checkpoint.people[names[i].toLowerCase()],q=p.travel||p.ship
+    assert.ok(after.id===before.id&&after.ship===before.ship,'Character or ship changed')
+    assert.ok(after.gold===p.gold,'Purse changed since shutdown')
+    assert.ok(Math.hypot(after.x-q.x,after.z-q.z)<2,'Moved on reload')
+   }))
+   console.log(release,'both playing after',Math.round(performance.now()-at),'ms')
+  }
   await browser.close();browser=null
   await stop()
   const saved=lake()
@@ -132,7 +144,7 @@ export async function rehearse(previous,current,dir){
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const previous=resolve(process.argv[2]),current=resolve(process.argv[3]||'.')
+ const previous=resolve(process.argv[2]),current=process.argv.length>3?process.argv.slice(3).map(root=>resolve(root)):[resolve('.')]
  const dir=mkdtempSync(join(tmpdir(),'kw-switch-'))
  try{await seed(previous,dir);await rehearse(previous,current,dir)}
  finally{rmSync(dir,{recursive:true,force:true})}

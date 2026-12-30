@@ -75,7 +75,10 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
   if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go,reason})
  }
  if(captain&&s.aground&&!s.poled)return {op:'pole',text:'Pole off the shoal'}
- if(captain&&s.turnIn)return
+ if(captain&&s.turnIn){
+  if(s.turnIn.clearAt-g.w?.time>=60&&(!foe||range(s,foe)>=300)&&beach(chart,s))return {op:'land',text:iceLanding(chart,s)?'Leave queue and step onto ice':'Leave queue and row ashore'}
+  return
+ }
  if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
  if(beaten){
@@ -130,18 +133,25 @@ export function steamerInView(s,list,look,own,asked,clock){
 // A new snapshot of the same ship must not restart the three seconds.
 // A volley can come from another ship, even with the camera locked.
 export function combatWatch(){
- let id,locked,until=0
+ let id,locked,until=0,helmUntil=0
  return (s,enemies,foe,tracked,time,clock,pad)=>{
   const target=tracked||foe
   if(id!==target?.id||locked!==!!tracked){
    id=target?.id;locked=!!tracked;until=clock+3
   }
   const brief=!!target&&clock<until
+  let chasing=0
   for(const e of enemies){
    if(e.chasing!==s.id||e.hp<=0)continue
+   chasing++
    if(e.lowerAt>time)return {brief,alert:e.lowerAt-time<1?'Lower guns · Brace now':'Lower guns · Brace in '+Math.ceil(e.lowerAt-time)+'s'}
    if(e.aimAt>time)return {brief,alert:(e.aimShot||'Incoming shot')+' · Brace now'}
    if(e.tactic?.startsWith('Ramming'))return {brief,alert:'Ramming · Brace now'}
+  }
+  if(!s.pilot||chasing<2)helmUntil=0
+  else{
+   helmUntil||=clock+3
+   if(clock<helmUntil)return {brief:false,alert:'Under pursuit · '+(pad?'Move LS':'A or D')+' to take the wheel'}
   }
   if(!brief)return {brief,alert:''}
   const h=specs(target),guns=h.guns+(h.lower||0)

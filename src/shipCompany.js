@@ -5,6 +5,7 @@ import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions
 import {cabinOf,inCabin,shipLocal} from '../shared/cabins.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
+import {grasped} from './propGrips.js'
 import {Mason,pigments,sides} from './portsMason.js'
 import {hash} from './timbers.js'
 import {present,dressed as clothe} from './figures.js'
@@ -583,7 +584,7 @@ function carry(b,name,joint,x,y,z,tilt=0,turn=0,roll=0,size=1){
  return grip
 }
 const carried={
- fish:['rod','hand1',0,-.22,0,-2.1],tune:['lute','chest',.03,-.335,-.2,0,0,1.05,.95],
+ fish:['rod','hand1',0,-.22,0,-2.1],
  hammer:['hammer','hand1',0,-.07,0,-1.75,pi/2],read:['ledger','hand1',-.036,-.08,-.012,.1],
  eat:['spoon','hand1',0,0,-.1,pi,0,pi/2],cook:['pan','hand1',0,-.02,.17,1.05]
 }
@@ -652,6 +653,8 @@ function work(p,q,t,far){
    if(show==='lamp')p.gear.add(tool('wick'))
   }else if(show==='caulk'){
    p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
+  }else if(show==='tune'){
+   b.chest.add(p.gear=single('lute'));p.gear.matrixAutoUpdate=false;p.gear.matrix.copy(grasped('lute'))
   }else if(carried[show])p.gear=carry(b,...carried[show])
   if(show!=='cards'&&show!=='cask'){
    p.gear?.traverse(noShadow);p.other?.traverse(noShadow)

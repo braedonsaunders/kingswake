@@ -76,7 +76,7 @@ export function initMarches(world){
   // One thing to be told, for everybody who was there.
   spoils(c,who,haul){
    const p=world.active.get(who.id),marks=haul?.marks??6+c.rank*3,goods=haul?.goods||c.reward
-   if(c.faction)factionEvent(world,p,c.faction,'payroll')
+   if(c.faction)factionEvent(world,p,c.faction,'payroll',c.id)
    reward(world,p,{...goods,gold:(goods.gold||0)+marks})
    if(haul?.weapon){
     const k=haul.weapon,grade=Math.max(2,+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,100):null

@@ -1,7 +1,7 @@
 import {crownIndex} from './crowns.js'
 import {mineralAt,outcrops} from './resources.js'
 import {ports} from './harbors.js'
-import {shoreKind,outcrop,shelfSoil} from './shore.js'
+import {bareBank,shoreKind,outcrop,shelfSoil} from './shore.js'
 import {at,field,seedAt} from './field.js'
 export {field,seedAt}
 import {caveClear} from './caves/index.js'
@@ -254,15 +254,26 @@ export function groveCell(chart,i,j,within){
   if(yardAt(chart,x,z,3))return null
   // A first return only sees the tallest leader. Let young trees
   // colonise the spaces between crowns, leaving open rock clear.
-  if(tile?.trees&&!tile.cells&&pool===null&&y>.32&&chance<.62&&(kind===0||kind===8||kind===7)){
+  const nursery=tile?.cells?.09:.76
+  if(tile?.trees&&pool===null&&y>.25&&chance<nursery&&(kind===0||kind===8||kind===7)){
    const b=crownIndex(tile,spacing),k=i-b.i+(j-b.j)*b.stride
-   // Young growth fills the sunlit openings at the foot of the
-   // bank. A closed stand leaves less light beneath its leaders.
-   const light=y<12&&c.lakeEdge(x,z)<24?.62:.16
-   if(!b.head[k]&&b.near[k]&&chance<light*min(1,.48*b.near[k])&&lean(chart,x,z)<.85&&!mineralAt(x,z,0)){
-    const form=at(i+18,j-27)<.77?0:11
-    const height=1.4+6.1*v,s=height/15
-    return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,radius:stout[form]*s,form,stand:'',young:true}
+   if(!b.head[k]&&(!tile.cells||y<19)){
+    const edge=y<19?c.lakeEdge(x,z):36
+    const granite=edge<26&&shoreKind(c,x,z)===0&&c.nearWater(x,z)>2
+    const rock=granite?bareBank(tile,x,z,y,edge):0
+    // Only a deep pocket can support an isolated pine. Between
+    // sheltered crowns, young cedar can reach the water itself.
+    const light=granite?(1-rock)*min(1,.29+.43*b.near[k]):min(1,.48*b.near[k])
+    const rate=granite?nursery:tile.cells?0:edge<24&&y<12?.62:.16
+    if(chance<light*rate&&rock<.57&&!workings(x,z)&&lean(chart,x,z)<.85&&!mineralAt(x,z,0)){
+     const dry=kind===8&&x<8000
+     const pine=!tile.cells||dry?(rock>.22?.93:.77):w.pine+w.jack
+     const conifer=tile.cells?pine+w.cedar+w.spruce+w.fir+w.larch:1
+     const roll=at(i+18,j-27)
+     const form=roll<pine*(tile.cells&&!dry&&rock<.22?.62:1)?0:roll<conifer?11:1
+     const height=1.4+6.1*v*(1-rock),s=height/15
+     return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,radius:stout[form]*s,form,stand:'',young:true}
+    }
    }
   }
   // Cedar and black ash stand with their feet in the water.

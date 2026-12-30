@@ -9,6 +9,15 @@ import {chestOwner} from '../shared/goods.js'
 import {vehicle} from '../shared/transport.js'
 const lake=()=>{const heard=[],world=new World(undefined,m=>heard.push(structuredClone(m))),[a,b,c]=['Ash','Birch','Cedar'].map(n=>world.add(n.toLowerCase(),n));const act=(p,op,o={})=>world.action(p,{type:'clan',op,...o});return {world,heard,a,b,c,act,w:world.w,said:p=>heard.filter(m=>m.only===p.id).map(m=>m.text).join(' | ')}}
 const join=(l,p,q)=>{l.act(p,'invite',{id:q.id});l.act(q,'join',{clan:clanOf(l.w,p).id})}
+test('when friends invite each other at once the first invitation still works',()=>{
+ const l=lake(),{a,b,w}=l
+ l.act(a,'invite',{id:b.id})
+ l.act(b,'invite',{id:a.id})
+ assert.equal(w.clans.length,1)
+ assert.match(l.said(b),/already invited/)
+ l.act(b,'join',{clan:clanOf(w,a).id})
+ assert.ok(ours(b.id,a)&&ours(a.id,b))
+})
 test('one invitation shares towns, buildings and chests both ways, wherever they stand',()=>{
  const l=lake(),{a,b,c,w}=l,v=w.province
  v.holds=[{id:900,name:'Ash Town',x:0,z:0,owner:a.id,with:[]}]

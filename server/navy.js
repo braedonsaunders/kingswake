@@ -62,6 +62,12 @@ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000
 // A ship whose people have all gone up to look at the lake is left alone.
 // A ship whose captain has gone over the enemy's rail is still in the fight.
 const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||(p.travel.swim||p.travel.fall)&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
+// Look before taking the order as well as before each long stride.
+function passageBlock(w,s){
+ if(nearPost(s,210))return 'Get 210 m clear of the floating stop.'
+ for(const o of w.active.values())if(o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)return 'Leave 160 m between ships.'
+ if(w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))return 'Leave 150 m to passing boats.'
+}
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
 function fx(world,s,kind,data={}){
@@ -319,10 +325,10 @@ function yard(world,p,a){
 // In to the pier. If another boat is in the way she lies still where she is and
 // goes in by herself when the water is clear: nobody has to ask twice.
 function bringIn(world,s,port,again=false){
- const now=world.w.time,{plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
+ const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
  if(!plan){
   if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
-  hold(s);s.turnIn={port:port.id,next:now+2,until:again?s.turnIn.until:now+240}
+  hold(s);s.turnIn={port:port.id,next:now+2,clearAt:again?s.turnIn.clearAt:clearAt,until:again?s.turnIn.until:now+240}
   if(!again)msg(world,s,(first.ship?'The '+first.ship.name:'The packet boat')+' is in the way. Your ship waits here and docks by itself when the way is clear.','bell-ship')
   return
  }
@@ -594,6 +600,10 @@ export function navyAction(world,p,a){
   case 'passage':
    if(s.hawser)return msg(world,s,'Release your tow before fast passage.')
    if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
+   if(!s.passage){
+    const why=passageBlock(world,s)
+    if(why)return msg(world,s,why)
+   }
    s.passage=!s.passage
    if(s.passage){s.anchor=false;s.sail=3}
    msg(world,s,s.passage?'Fast passage  ·  Watch the shoals':'Normal time','canvas')
@@ -1360,10 +1370,10 @@ function step(w,s,h,helm){
  }
  const warp=s.passage?warpMax:1
  let limit=warp
- if(s.passage&&(nearPost(s,210)||[...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
-    w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))){
+ const blocked=s.passage&&passageBlock(w,s)
+ if(blocked){
   s.passage=false;s.warp=limit=1
-  msg(w,s,'Fast passage ended. Ship nearby.')
+  msg(w,s,'Fast passage ended. '+blocked)
  }
  if(s.passage){
   // Compress distance only. Steering, weapons and the rest of the world stay
