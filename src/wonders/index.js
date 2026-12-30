@@ -11,7 +11,7 @@ import {light} from './light.js'
 import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
 import {registerProp} from '../settle/registry.js'
-import {doors,wonderHeight} from '../../shared/wonders.js'
+import {doors,oddThings,wonderHeight} from '../../shared/wonders.js'
 import {from} from '../../shared/plan.js'
 import {markAt} from '../../shared/sites.js'
 
@@ -60,12 +60,20 @@ export function distantWonders(b,s){
 
 export function wonderLife(kit,life){
  const {site:s,g}=kit,echo=[]
- const glass=lamps(kit)
+ // A log may be sat on from either side. The shore benches were set
+ // facing the view, even when the path reaches the back of the seat.
+ if(oddThings.has(s.id)){
+  for(const seat of kit.b.goods.seats||[]){
+   const [x,,z]=seat
+   if(seat[5]==='log'&&s.settle.props?.some(p=>p.type==='bench'&&hypot(p.x-x,p.z-z)<.1))seat[5]='bench'
+  }
+ }
+ const spar=channelMark(kit),glass=lamps(kit)
  if(!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
   dispose(){glass?.dispose();kit.close?.();life.dispose?.()},
   update(env){
-   life.update(env);kit.turn?.(env);glass?.update(env)
+   life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env)
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
@@ -77,10 +85,48 @@ export function wonderLife(kit,life){
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
    if(d.do==='play'&&d.note!=null)g.sound?.emit('note0',{at,tune:true,rate:2**(d.note/12)})
+   // The mounting step is at our feet. Look up between the ears
+   // once aboard, then leave the rider free to look round again.
+   if(me&&d.do==='ride')q.pitch=0
+   if(me&&d.do==='slide')q.pitch=-.43
+   if(me&&(d.do==='board'||d.do==='climb'))q.pitch=-.1
    if(me&&d.do==='sit')g.odd.sit({...at,top:at.y,yaw:PI-(d.a||0)-s.yaw})
    if(e.call&&!me)g.places.say(s.name,e.call,{time:3,now:true})
    if(e.line&&(d.do!=='shout'||me))g.places.say(s.name,e.line,{time:4,now:true})
    for(let i=0;i<e.answer;i++)echo.push({at,t:g.clock+.58+i*.26})
   }
+ }
+}
+
+// The rower needs a mark to steer for while the start is behind them.
+// The church already has its window. On open water give the other
+// courses a spar, high enough to see from the seat of a skiff.
+function channelMark(kit){
+ const s=kit.site,d=s.marks.find(m=>m.doing?.to&&['tow','race','row'].includes(m.doing.do))?.doing
+ if(!d||s.settle.props?.some(p=>p.custom==='drowned-roof'))return
+ const red=0xb73525,white=0xffefcb
+ const spar=(kit.moving||kit.part)(b=>{
+  b.round('plain',red,0,-.41,0,.46,.88,.34,10)
+  b.round('plain',white,0,.15,0,.4,.18,.38,10)
+  b.round('plain',0x563822,0,.45,0,.056,2.64,.04)
+  b.round('plain',white,0,1.48,0,.06,.37)
+  b.round('plain',red,0,2.34,0,.054,.78)
+  for(const f of [1,-1]){
+   const sail=[[0,3.02,0],[0,2.22,0],[1.45,2.51,.26]]
+   b.face('plain',red,...(f>0?sail:sail.reverse()))
+  }
+ },d.to.x,-s.y,d.to.z)
+ return ({g})=>{
+  const t=g.w.time,here=s.drift?.(t,g.w)
+  if(here){
+   const course=g.p.course?.site===s.id?g.p.course:null
+   const x=course?.x??s.x,z=course?.z??s.z
+   const c=Math.cos(here.yaw),n=Math.sin(here.yaw)
+   spar.position.x=c*(x-here.x)-n*(z-here.z)
+   spar.position.z=n*(x-here.x)+c*(z-here.z)
+   spar.visible=!!here.towed
+  }
+  spar.position.y=-s.y+.09*Math.sin(t*1.3)
+  spar.rotation.z=.052*Math.sin(t*1.7)
  }
 }

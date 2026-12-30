@@ -24,7 +24,7 @@ export function moving(p,time){
   turn=PI-a
  }else if(d.do==='ride'){
   angle+=spin(time)+slot*PI/4
-  y=1.16
+  y=1.49
   turn=PI/2-angle
  }else{
   angle+=time*1.42+slot*PI/4
