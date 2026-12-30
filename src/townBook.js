@@ -2,7 +2,7 @@ import {listed} from '../shared/getaway.js'
 import {assaults,scoutNote,within} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
 import {rationsLeft,foodOutlook} from './townSteps.js'
-import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
+import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight,wayside} from '../shared/reeds.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
 // The pages of the town book: what is wanted, who lives here and why they feel
@@ -45,8 +45,10 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const q=destination(r),here=nearReeds(r,g.walker),read=page.at==='fire'
   const gate=connection(r,chart())||freight(r,chart())
   const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))+(gate?b_('reeds/gate','Mark '+gate.name):'')
+  const halt=wayside(r,g.walker)
+  const stop=halt?b_('reeds/stop','On the way · '+safe(halt.name)):''
   const note=here&&read?letter:r.text,horse=looseHorse(r)?b_('reeds/horse','Mark Sorrel'):''
-  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':travelNote(r,chart(),g.w,g.p)}</p><div>${act}${horse}</div></div>`
+  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':travelNote(r,chart(),g.w,g.p)}</p><div>${act}${stop}${horse}</div></div>`
  }
  function matter(h,d){
   const m=d.matter&&matterById.get(d.matter.id),A=m&&d.folk.find(q=>q.id===d.matter.a),B=m&&d.folk.find(q=>q.id===d.matter.b);if(!m||!A||!B)return ''
@@ -251,9 +253,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   if(op==='assign'){say('assign',{id:+a,to:+b});return false}
   if(op==='more'||op==='less'){say('staff',{to:+a,n:op==='more'?1:-1});return false}
   if(op==='reeds'&&chapter(d.reeds)){
-   const q=a==='horse'?looseHorse(d.reeds):a==='gate'?connection(d.reeds,chart())||freight(d.reeds,chart()):destination(d.reeds)
+   const q=a==='stop'?wayside(d.reeds,g.walker):a==='horse'?looseHorse(d.reeds):a==='gate'?connection(d.reeds,chart())||freight(d.reeds,chart()):destination(d.reeds)
    if(!q)return false
-   if(a==='pin'||a==='gate'||a==='horse')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
+   if(['pin','gate','horse','stop'].includes(a))send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
    else{say('reeds',{step:d.reeds.step,end:+a});return false}
    return 'leave'
   }
