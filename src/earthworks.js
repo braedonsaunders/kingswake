@@ -3,6 +3,7 @@ import {brushAt,heading} from '../shared/rules.js'
 import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,seep,wetLine,castIron} from './webgpu/mineRock.js'
+import {trackDistance} from '../shared/mineWorks.js'
 import {inPool} from '../shared/mineWater.js'
 import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
 import {eyes} from '../shared/posture.js'
@@ -82,10 +83,9 @@ export function mineView(chart){
     if(cuts)for(const e of cuts){
      if(e.fill||seen.has(e))continue
      seen.add(e)
-     // A longer passage can run out of this neighbourhood. Treat
-     // its last cut as a possible way out until we walk closer.
-     const far=Math.max(Math.abs(e.x-p.x),Math.abs(e.z-p.z))>=61
-     const door=far?new T.Sphere(new T.Vector3(e.x,e.hi===undefined?e.y:(e.lo+e.hi)/2,e.z),e.hi===undefined?e.r:Math.hypot(e.r,(e.hi-e.lo)/2)):exit(e)
+     // The last visible stroke of a long gallery is still underground.
+     // Only an actual breach inside the loaded stone can reveal the lake.
+     const door=exit(e)
      if(door)doors.push(door)
     }
    }
@@ -93,7 +93,7 @@ export function mineView(chart){
   camera.updateMatrixWorld()
   look.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
   for(const door of doors){
-   if(!look.intersectsSphere(door)||p.distanceTo(door.center)>door.radius+36&&p.y< -40)continue
+   if(!look.intersectsSphere(door)||p.distanceTo(door.center)>door.radius+36)continue
    const distance=p.distanceTo(door.center)
    if(distance<=door.radius)return false
    let shut=false
@@ -134,7 +134,8 @@ export function gauge(scene,t){
  return game=>{
   const {p}=game
   group.visible=drop.visible=false
-  if(game.clean||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'&&p.tool!=='pick'||game.swim)return
+  if(game.clean||p.rung||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'&&p.tool!=='pick'||game.swim)return
+  if(game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>Math.abs(game.digAt.y-t.y)<2&&trackDistance(t,game.digAt.x,game.digAt.z)<game.digAt.r+.65))return
   const brush=brushAt(game.stroke,game.width)
   if(p.tool==='shovel'&&(brush.water||brush.fit))return
   const grade=p.tool==='shovel'&&brush.level,shape=p.tool==='shovel'&&(brush.steps||brush.ramp||brush.shaft)
@@ -388,7 +389,7 @@ export function shaftWorks(scene){
  group.userData.mineKeep=true;scene.add(group)
  const timber=new Mason()
  for(const s of [-1,1]){
-  timber.box('oak',0x956037,s*.295,0,0,.082,3,.088)
+  timber.box('oak',0x685f57,s*.295,0,0,.082,3,.088)
   for(const h of [.27,2.71]){
    timber.box('plain',0x372b24,s*.295,h,-.09,.106,.075,.31)
    timber.tube('plain',0x8b7c66,[[s*.295,h+.039,0],[s*.295,h+.039,.061]],.018,6)
@@ -396,7 +397,7 @@ export function shaftWorks(scene){
  }
  for(let i=0;i<10;i++){
   const h=.15+i*.3
-  timber.tube('oak',0xbc8951,[[-.347,h,.012],[.347,h,.012]],.035,12)
+  timber.tube('oak',0x8c7d69,[[-.347,h,.012],[.347,h,.012]],.035,12)
  }
  const section=timber.finish(palette)
  const copies=[],gear=pitGear(scene,palette)
@@ -425,7 +426,7 @@ export function shaftWorks(scene){
 // A straight run shares all of its sleepers, rails and fastening plates.
 // Keep the cart separate so moving it does not rebuild a metre of track.
 function pitGear(scene,palette){
- const root=new T.Group(),stock=new Map(),iron=0x393737,steel=0x887d70,oak=0x79472a
+ const root=new T.Group(),stock=new Map(),iron=0x393737,steel=0x887d70,oak=0x595149
  root.userData.mineKeep=true;scene.add(root)
  function place(name,build,x,y,z,yaw=0,height=1){
   let set=stock.get(name)
@@ -453,7 +454,7 @@ function pitGear(scene,palette){
  function wagon(m){
   for(let j=-2;j<=2;j++)m.box('oak',oak,j*.146,.47,0,.143,.073,1.16)
   for(const s of sides){
-   m.box('oak',0x52301d,s*.22,.34,0,.105,.14,1.32)
+   m.box('oak',0x392f2a,s*.22,.34,0,.105,.14,1.32)
    const z=s*.394
    m.tube('plain',iron,[[-.4,.341,z],[.4,.341,z]],.041)
    for(const a of sides){
@@ -463,7 +464,7 @@ function pitGear(scene,palette){
     for(const h of [.58,.91])m.tube('plain',steel,[[s*.37,h,a*.41],[s*.404,h,a*.41]],.018,6)
    }
    for(let i=0;i<4;i++){
-    m.box('oak',i%2?0x8c522c:oak,s*.329,.541+i*.11,0,.066,.106,1.14)
+    m.box('oak',i%2?0x686359:oak,s*.329,.541+i*.11,0,.066,.106,1.14)
     m.box('oak',oak,0,.541+i*.11,s*.535,.596,.106,.063)
    }
    m.box('plain',iron,s*.337,.982,0,.088,.033,1.17)
@@ -483,9 +484,10 @@ function pitGear(scene,palette){
   m.box('oak',oak,0,1.82,.24,1.02,.14,.12)
  }
  function prop(m){
-  m.round('oak',oak,0,0,0,.138,1,.119,9)
+  m.round('oak',0x362f28,0,0,0,.138,.13,.136,9)
+  m.round('oak',oak,0,.13,0,.136,.87,.119,9)
   for(const s of sides){
-   m.box('oak',0x98633d,0,s>0?.944:0,0,s>0?1.6:.51,.056,.31)
+   m.box('oak',s>0?0x655d50:0x39322c,0,s>0?.944:0,0,s>0?1.6:.51,.056,.31)
    m.beam('oak',oak,[s*.091,.717,0],[s*.61,.95,0],.104,.11)
    for(const h of [.12,.85]){
     m.round('plain',iron,0,h,0,.146,.023,.146,12)

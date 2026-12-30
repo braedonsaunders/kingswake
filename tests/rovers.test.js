@@ -347,3 +347,42 @@ test('A landing belongs to one ship on each side. Crewmates return together and 
  assert.equal(p.travel,null)
  assert.equal(other.travel.floatPost,'tap')
 })
+
+test('Every roaming captain leaves a first Tern alone, even in company',()=>{
+ for(const {id} of rovers){
+  const {g,s,e,run,p}=meet(id,'swift',id==='assize')
+  p.gold=60
+  assert.equal(s.victories,0)
+  run(148)
+  assert.ok(!exposed(g,id,s)&&!e.hookAt&&!e.rush,id)
+  assert.equal(s.hp,s.rating,id)
+  assert.equal(p.gold,60,id)
+ }
+})
+test('Sailing out a whole smoke screen loses the ram. Firing gives the boat away',()=>{
+ const {g,s,e,p,run}=meet('ox','brig')
+ run(96)
+ assert.ok(exposed(g,e.hunt,s))
+ g.action(p,{type:'navy',op:'stern'})
+ for(let i=0;i<107;i++){
+  Object.assign(s,offset(e,170,0))
+  run(1)
+ }
+ assert.ok(!exposed(g,e.hunt,s)&&e.quiet)
+ g.action(p,{type:'navy',op:'fire',bank:'deck',target:{x:e.x,z:e.z}})
+ assert.ok(s.ready.deck>g.w.time)
+ run(95)
+ assert.ok(exposed(g,e.hunt,s)&&!e.quiet)
+})
+test('The ram turns shot on her bow but a broadside through the flank bites',()=>{
+ const fire=side=>{
+  const {s,e,f,run}=meet('ox')
+  Object.assign(s,offset(e,side?95:0,side?0:-95))
+  const hp=e.hp
+  f.shots.push({id:s.id,bank:'deck',kind:'round',x:e.x,y:1,z:e.z,yaw:0,age:0,life:.3,arc:0,v:9,dmg:100})
+  run(1)
+  return hp-e.hp
+ }
+ assert.equal(fire(false),16)
+ assert.equal(fire(true),100)
+})

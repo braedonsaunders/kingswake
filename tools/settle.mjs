@@ -546,14 +546,16 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
     const [wx,wz]=toWorld(place,lx,lz)
     const h=baseH(wx,wz)
     lo=min(lo,h);hi=max(hi,h)
-    if(!sp.shore&&(a.water(wx,wz)||a.still(wx,wz)!=null||h<.6))wet=true
-    if(sp.shore&&px===0&&pz===0&&h<.1)wet=true
+    if(!place.floating){
+     if(!sp.shore&&(a.water(wx,wz)||a.still(wx,wz)!=null||h<.6))wet=true
+     if(sp.shore&&px===0&&pz===0&&h<.1)wet=true
+    }
     if(track(wx,wz,6))onRoad=true
     if(!onRes){const rs=reserveAt(wx,wz);if(rs)onRes=rs}
    }
    if(wet)add(bc,`in water or below spring flood (min h=${lo.toFixed(2)} m)`)
    const maxSlope=max(1.8,hypot(sp.w,sp.d)*.25)
-   if(hi-lo>maxSlope)add(bc,`ground too steep under building (drop ${(hi-lo).toFixed(2)} m > ${maxSlope.toFixed(1)} m)`)
+   if(!place.floating&&hi-lo>maxSlope)add(bc,`ground too steep under building (drop ${(hi-lo).toFixed(2)} m > ${maxSlope.toFixed(1)} m)`)
    if(onRoad)add(bc,'within 6 m of a road edge')
    if(onRes)add(bc,`on reserve "${onRes}"`)
    const box={id:b.id,x:b.x,z:b.z,a:b.a||0,w:sp.w,d:sp.d}

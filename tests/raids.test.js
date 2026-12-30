@@ -11,7 +11,7 @@ import {outpostError} from '../shared/lakeside.js'
 import {DAY,span} from '../shared/holds.js'
 import {stageFor} from '../shared/works.js'
 import {pages,handsOf,strength,needed,beaten} from '../shared/raids.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+const X=-18350,Z=2231,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}

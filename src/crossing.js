@@ -1,6 +1,6 @@
 import {postDecks,atPost} from '../shared/seaDecks.js'
 import {floatingStep} from '../shared/floatingDeck.js'
-import {seaView} from './seaPosts.js'
+import {seaView,leanAtPost} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
@@ -125,6 +125,8 @@ export function survey(p){
 }
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ g.postLean=(camera,q)=>{if(!g.options.steadyDeck&&!reduce.matches)leanAtPost(camera,q,g.w.time)}
  const targetPoint=new Vector3()
  const start=performance.now(),atlasP=survey(g.p)
  dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
@@ -139,7 +141,9 @@ export async function crossing(g,view,api){
   view.renderer.shadowMap.enabled=g.options.quality!=='low'
  }
  const chart=reuse?ready.chart:realmLand(base,[],boxes)
- for(const edit of g.earth)chart.apply(edit)
+ // Cuts can arrive while the province is still loading.
+ g.shore=chart
+ g.earth.forEach(chart.apply)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
  g.view=view
@@ -368,6 +372,16 @@ export async function crossing(g,view,api){
   if(p.doing?.track){
    if(p.doing.k==='handcar')return {text:'Step off <span class="hint">W / Space pump · S brake</span>',go:()=>send('doing')}
    if(p.doing.k==='saw')return {text:'Step away <span class="hint">W / Space pull</span>',go:()=>send('doing')}
+   if(p.doing.k==='dive'){
+    const st=g.w?.province?.sites?.state?.[p.doing.track.site+'.dive'],dp=divePos(st,g.w?.time??0)
+    const stat=Math.round(dp.drop)+' m · air '+Math.round(dp.air*100)+'% · '+dp.remaining+' s'
+    if(p.doing.track.role)return {text:'Leave air pump <span class="hint">W/Space pump · S haul · '+stat+'</span>',go:()=>send('doing')}
+    if(dp.touchdown&&!dp.found){
+     const label=p.tales?.includes('wahnapitae-log-tube')?'Hook spilled copper ingot':'Hook Wahnapitae brass log-tube'
+     return {text:label+' <span class="hint">S haul up · W/Space signal · '+stat+'</span>',go:()=>send('doing',{k:'salvage'})}
+    }
+    return {text:'Surface early <span class="hint">Look out porthole · W/Space signal · S haul · '+stat+'</span>',go:()=>send('doing')}
+   }
    return {text:['witness','duet','signal'].includes(p.doing.k)?'Step away':'Step off',go:()=>send('doing')}
   }
   syncCart(q)
@@ -383,6 +397,8 @@ export async function crossing(g,view,api){
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
+  const reeds=!danger&&g.town.reeds(q)
+  if(reeds)return reeds
   const bottle=bottleAt(g.w.province.drift,q)
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
@@ -685,6 +701,22 @@ export async function crossing(g,view,api){
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
   if(g.p.doing?.track){
    const tr=g.p.doing.track
+   if(g.p.doing.k==='dive'){
+    if(tr.start!==hcStart){
+     hcStart=tr.start;wasPump=false;pumpHold=0;wasBrake=false
+     const st=siteById.get(tr.site)
+     if(st){q.yaw=tr.role?-(st.yaw||0):-(st.yaw||0)+Math.PI;q.pitch=-.05}
+    }
+    const pumpHeld=!!(input.jump||input.fwd>.45)
+    if(pumpHeld&&!wasPump){send('doing',{k:'pump'});pumpHold=0}
+    else if(pumpHeld&&tr.role){pumpHold+=dt;if(pumpHold>=.58){pumpHold=0;send('doing',{k:'pump'})}}
+    else if(!pumpHeld)pumpHold=0
+    wasPump=pumpHeld
+    const haulHeld=input.fwd<-.55
+    if(haulHeld&&!wasBrake){send('doing',{k:'haul'})}
+    wasBrake=haulHeld
+    vx=vz=jump=0;g.pace=0;q.lift=0;return
+   }
    if(g.p.doing.k==='saw'){
     if(tr.start!==hcStart){
      hcStart=tr.start;wasPump=false;pumpHold=0;wasBrake=false
