@@ -169,7 +169,9 @@ test('snow tracks share one bounded batch, split across teleports and fade after
  car.root.position.z=-1
  sample(.1)
  assert(batch.visible&&batch.count>=5)
- assert([...batch.instanceColor.array].some((n,i)=>i%3===1&&n===1))
+ const mark=batch.geometry.getAttribute('mark')
+ assert(mark.isInstancedBufferAttribute&&mark.itemSize===3)
+ assert([...mark.array].some((n,i)=>i%3===1&&n===1))
  const count=batch.count
  car.root.position.z-=1000
  sample(.2)
