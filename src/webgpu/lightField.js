@@ -14,6 +14,9 @@ const set=(i,x,y,z,w)=>{data[i*4]=x;data[i*4+1]=y;data[i*4+2]=z;if(w!==undefined
 // of its own so every draw in the same pass can share a single upload.
 export const kw=buffer(data,'vec4',count).setGroup(sharedUniformGroup('kw',0,'render'))
 
+// Keep the detail of a display pixel when the world is drawn smaller.
+export const worldBias=uniform(0).setGroup(renderGroup)
+
 // Broad stains in red, cloudy mottling in green, puddle beds in blue and
 // fine grain in alpha. Tiles seamlessly at any whole multiple.
 function grain(){

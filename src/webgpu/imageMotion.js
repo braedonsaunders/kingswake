@@ -133,7 +133,7 @@ export function trackMotion(graph,renderer,u,clipNow,clipWas,eyeWas,low){
  }
 }
 
-export function retrace(u,near,pick,lake,motion,walked,depth,viewZ,hand){
+export function retrace(u,near,pick,lake,motion,walked,depth,viewZ,hand,texel){
  const xy=screenUV.mul(vec2(2,-2)).add(vec2(-1,1)),clip=vec4(xy,near,1)
  const previous=v=>v.xy.div(v.w).mul(vec2(.5,-.5)).add(.5)
  const uv=screenUV.sub(motion.sample(pick).level(0).xy.mul(vec2(.5,-.5))).toVar()
@@ -159,8 +159,14 @@ export function retrace(u,near,pick,lake,motion,walked,depth,viewZ,hand){
    })
   })
   If(strider,()=>{uv.assign(previous(q))})
-  const should=viewZ(q.z.div(q.w).clamp(hand,.99999)),was=viewZ(depth.sample(uv).level(0).r)
-  uncovered.assign(was.lessThan(0).or(trodden.and(was.lessThan(should.sub(.4)))))
+  // The nearest depth can be a rope a texel away. Check the previous
+  // depth at that rope, taking both frames' projection offsets into account.
+  const there=pick.add(uv.sub(screenUV),u.oldJitter).sub(u.jitter.mul(texel))
+  const should=viewZ(q.z.div(q.w).clamp(hand,.99999)),was=viewZ(depth.sample(there).level(0).r)
+  // Reject background history as the edge of a moving object crosses a
+  // pixel, and foreground history as it recedes. Both depths are linear.
+  const gap=abs(was.sub(should)),tolerance=max(.065,should.mul(.035))
+  uncovered.assign(was.lessThan(0).or(gap.greaterThan(tolerance).and(near.lessThan(.99999).or(was.lessThan(500)))))
  })
  return {uv,strider,trodden,uncovered}
 }
