@@ -6,6 +6,7 @@ import {seaAt} from './seaState.js'
 const {sin,cos,min,max,hypot,floor,ceil}=Math
 const samples=new WeakMap()
 export function floatingPose(deck,time){
+ if(time==null)return {x:deck.x,y:0,z:deck.z,yaw:deck.yaw||0,pitch:0,roll:0,sea:0}
  let saved=samples.get(deck)
  if(saved?.time===time&&saved.x===deck.x&&saved.z===deck.z&&saved.yaw===(deck.yaw||0))return saved
  const {x,z,L=deck.length||20,B=deck.beam||14,heave=1,tilt=1,yaw=0}=deck,at=floor(time/10)*10
@@ -47,7 +48,7 @@ export function floatingStep(deck,q,x,z,time){
  const a=floatingLocal(deck,q.x,q.z),b=floatingLocal(deck,x,z)
  const du=b.u-a.u,dv=b.v-a.v,n=max(1,ceil(hypot(du,dv)/.12))
  if(n>1024)return false
- for(let i=1;i<=n;i++)if(!deck.inside(a.u+du*i/n,a.v+dv*i/n))return false
+ if(deck.inside)for(let i=1;i<=n;i++)if(!deck.inside(a.u+du*i/n,a.v+dv*i/n))return false
  q.x=x;q.z=z;q.y=floatingPoint(deck,b.u,b.v,time).y
  return true
 }
