@@ -175,10 +175,12 @@ async function open(url){
  page.on('console',m=>{
   const t=m.text()
   if(/program not valid|too many errors/.test(t))return
+  if(/WebGPU:|GPUValidationError/.test(t))broken.add(t.slice(0,160))
   if(/Shader Error/.test(t)){const n=/Material Name: (.*)/.exec(t)?.[1]||'?';if(broken.has(n))return;broken.add(n)}
   if(['error','warning'].includes(m.type()))console.log(t.slice(0,1600))
  })
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(url)
  await page.evaluate(async({w,p,quality,hull,fit})=>{
   document.querySelector('#front').hidden=true
@@ -186,16 +188,25 @@ async function open(url){
   const {viewport}=await at('/src/viewport.js')
   const {warmStone}=await at('/src/wildStone.js')
   await warmStone()
-  const g=window.g={safe:(k,f)=>f(),w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],sound:{emit(){},bark(){},warm(){},play(){},near(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}}}
+  const {stageWorld}=await import('/tests/studio.mjs')
+  const g=window.g=stageWorld({w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0})
   const dives=await at('/shared/dives.js'),sites=await at('/shared/sites.js')
   const [{province},{loadAtlas},{realmLand},{district},navy,{model},{marches},yards,{battleEffects}]=await Promise.all([
    at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/streets.js'),at('/shared/navy.js'),at('/src/shipwright.js'),at('/shared/marches.js'),at('/src/boatwright.js'),at('/src/navyEffects.js')])
-  const view=viewport(g),chart=realmLand(await loadAtlas(),[])
-  const env=await province(view.renderer,chart,g)
+  const view=g.view=await viewport(g)
+  const device=view.renderer.backend.device,create=device.createShaderModule
+  window.samplers=[]
+  device.createShaderModule=function(desc){
+   const textures=[...desc.code.matchAll(/var (\w+)\s*:\s*texture_/g)].map(m=>m[1])
+   if(textures.length>12)window.samplers.push([textures.length,desc.label,textures.join(' ')])
+   return create.call(this,desc)
+  }
+  const chart=realmLand(await loadAtlas(),[])
+  const env=await province(view.renderer,chart,g,{send(){}})
   view.mount()
   g.hold=view.hold
-  window.gl=view.renderer.getContext();window.view=view
-  window.stats=()=>({...view.renderer.info.render,scale:g.renderScale})
+  window.view=view
+  window.stats=()=>({...view.renderer.info.render,calls:view.renderer.info.render.drawCalls,scale:g.renderScale})
   let shot,boat,s
   window.pose=q=>{
    shot=q
@@ -304,13 +315,13 @@ async function open(url){
 // Finished frames: wait for the card after each one, and keep the middle.
 const broken=new Set()
 const measure=page=>page.evaluate(async()=>{
- const times=[],cpu=[],px=new Uint8Array(4)
+ const times=[],cpu=[]
  for(let i=0;i<46;i++){
   await new Promise(r=>requestAnimationFrame(r))
   const t=performance.now()
   g.clock+=.016;g.w.time+=.016;paint(.016)
   cpu.push(performance.now()-t)
-  gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
+  await view.renderer.backend.device.queue.onSubmittedWorkDone()
   times.push(performance.now()-t)
  }
  const at=(a,f)=>+a.sort((a,b)=>a-b)[Math.floor(a.length*f)].toFixed(1)
@@ -328,6 +339,8 @@ try{
    await page.evaluate(async q=>{
     g.clock=q.clock;g.w.time=q.clock
     pose(q)
+    const {settleView}=await import('/tests/studio.mjs')
+    await settleView(g,()=>paint(0))
     for(let i=0;i<+(q.frames||40);i++){
      await new Promise(r=>requestAnimationFrame(r))
      g.clock+=.03;g.w.time+=.03;paint(.03)
@@ -335,7 +348,7 @@ try{
    },shots[name])
    await page.screenshot({path:out+'/'+label+'.jpg',quality:92})
   }
-  if(process.env.UNITS)console.log(await pages[0].evaluate(()=>{const kinds={[gl.SAMPLER_2D]:'2D',[gl.SAMPLER_CUBE]:'cube',[gl.SAMPLER_3D]:'3D',[gl.SAMPLER_2D_SHADOW]:'shadow',[gl.SAMPLER_2D_ARRAY]:'array'};return window.view.renderer.info.programs.map(p=>{const l=[];for(let i=0,n=gl.getProgramParameter(p.program,gl.ACTIVE_UNIFORMS);i<n;i++){const u=gl.getActiveUniform(p.program,i);if(kinds[u.type])l.push(u.name+(u.size>1?'x'+u.size:''))}return [l.reduce((a,b)=>a+(+b.split(']x')[1]||1),0),p.name,l.join(' ')]}).filter(a=>a[0]>12).sort((a,b)=>b[0]-a[0]).slice(0,14).map(a=>a.join(' | ')).join('\n')}))
+  if(process.env.UNITS)console.log(await pages[0].evaluate(()=>window.samplers.sort((a,b)=>b[0]-a[0]).slice(0,14).map(a=>a.join(' | ')).join('\n')))
  if(process.env.TIME){
    const rows=pages.map(()=>[])
    for(let k=0;k<3;k++)for(const [i,page]of pages.entries()){await page.bringToFront();rows[i].push(await measure(page))}

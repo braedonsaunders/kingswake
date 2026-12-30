@@ -10,22 +10,32 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.route('**/src/main.js*',r=>r.fulfill({body:'',contentType:'text/javascript'}))
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  const result=await page.evaluate(async()=>{
-  const [{province},{viewport},{loadAtlas},{model,visualTrim},{vessel,specs,sailing,windAt}]=await Promise.all([
-   import('/src/province.js'),import('/src/viewport.js'),import('/src/atlas.js'),import('/src/shipwright.js'),import('/shared/navy.js')
+  const [{province},{viewport},{loadAtlas},{model},{visualTrim},{vessel,specs,sailing,windAt}]=await Promise.all([
+   import('/src/province.js'),import('/src/viewport.js'),import('/src/atlas.js'),import('/src/shipwright.js'),import('/src/navyLoft.js'),import('/shared/navy.js')
   ])
-  const chart=await loadAtlas(),s=vessel(1,chart.ports[0]),p={id:1,ship:s}
-  const g={p,players:[p],options:{quality:'balanced'},clock:80,mode:'nav',
-   w:{time:1110,province:{builds:[],logs:{},felled:{},damage:{}}}}
-  const {renderer}=viewport(g),gl=renderer.getContext()
-  const env=await province(renderer,chart,g),{camera}=env
+  const {realmLand}=await import('/shared/lakeside.js')
+  const chart=realmLand(await loadAtlas(),[]),s=vessel(1,chart.ports[0]),p={id:1,ship:s}
+  const {stageWorld,settleView}=await import('/tests/studio.mjs')
+  const g=stageWorld({p,players:[p],options:{quality:'balanced'},clock:80,mode:'nav',
+   w:{time:1110,province:{builds:[],logs:{},felled:{},damage:{}}}})
+  const {renderer}=g.view=await viewport(g)
+  const env=await province(renderer,chart,g,{send(){}}),{camera}=env
   Object.assign(s,{x:-8000,z:-4000,active:true,anchor:false,sail:3,canvas:1,yaw:0,speed:10})
   const boat=model(s),h=specs(s),top=h.masts[0][1],r=top*1.65
   env.scene.add(boat.root)
   let passes=0
-  for(const name of ['lug','jib'])boat.root.getObjectByName(name).onBeforeShadow=()=>passes++
-  const pixels=new Uint8Array(130*120*4),means=[],shadows=[]
+  const sails=['lug','jib'].map(name=>boat.root.getObjectByName(name))
+  const draw=renderer.renderObject
+  renderer.renderObject=function(o,scene,camera,...rest){
+   if(camera.sunEye&&sails.includes(o))passes++
+   return draw.call(this,o,scene,camera,...rest)
+  }
+  const canvas=document.createElement('canvas'),means=[],shadows=[]
+  canvas.width=130;canvas.height=120
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
   const dt=1/60,pitch=.26
   for(let i=-32;i<38;i++){
    g.clock+=dt;g.w.time+=dt
@@ -38,12 +48,15 @@ try{
    camera.rotation.set(-pitch,-y,0,'YXZ')
    passes=0
    env.render(dt,{...s,vessel:s,wind:windAt(g.w.time).yaw,length:h.L,beam:h.B})
+   if(i===-32)await settleView(g,()=>env.render(0,{...s,vessel:s,wind:windAt(g.w.time).yaw,length:h.L,beam:h.B}))
    if(i<0)continue
    shadows.push(passes)
    // The still camera tracks the cutter. Before turning, sample inside
    // the mainsail over two cycles of the old six-frame shadow refresh.
    if(i>=14)continue
-   gl.readPixels(550,385,130,120,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+   const source=renderer.domElement
+   ctx.drawImage(source,550,source.height-505,130,120,0,0,130,120)
+   const pixels=ctx.getImageData(0,0,130,120).data
    let sum=0
    for(let j=0;j<pixels.length;j+=4)sum+=.2*pixels[j]+.7*pixels[j+1]+.1*pixels[j+2]
    means.push(4*sum/pixels.length)
