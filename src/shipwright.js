@@ -911,6 +911,146 @@ function armament(root,b,s,k){
  return parts
 }
 
+// Keep the hostile fittings outboard or on the hold coaming. Captured
+// ships get an ordinary deck and the same routes as the civilian hull.
+function raider(b,s,k,deck,lights){
+ const {half,H,B,width,sheer,wall}=k,role=s.raidFit
+ const bronze=s.raidTrim??0xdbad54,paint=s.colour??0x652229
+ if(role==='ram'){
+  // A riveted ice knife with a bronze cutting edge below the tug's stem.
+  const p=t=>[0,.41+t*.24,-half+.91-t*3.63]
+  for(const e of sides){
+   const cheek=[[e*.042,1.07,-half-.16],[e*.036,.66,-half-2.81],[e*.052,-.14,-half-2.1],[e*.739,-.17,-half+.89]]
+   slab(b,'plain',iron,e>0?cheek:cheek.reverse(),.066)
+   for(let j=0;j<4;j++){
+    const t=-.98+j*.047,x=width(t)
+    b.beam('plain',paint,[e*(x+.11),sheer(t)+.37,t*half],[e*.096,.311,-half-.64+j*.25],.22,.13)
+    b.beam('brass',bronze,[e*(x+.135),sheer(t)+.38,t*half],[e*.1,.356,-half-.64+j*.25],.048)
+   }
+  }
+  b.tube('brass',bronze,[p(0),p(.48),p(1)],t=>.33-.259*t,10)
+  b.beam('brass',bronze,[0,.689,-half-2.824],[0,-.15,-half-2.115],.129)
+ }
+ if(role==='mortar'||role==='fire'){
+  const {w,d,z,y}=deck.hold
+  const bed=b.at(0,y+.61,z)
+  for(const e of sides){
+   bed.box('oak',paint,e*(w-.153),0,0,.156,.25,2*d)
+   bed.box('brass',bronze,e*(w-.154),.228,0,.165,.042,2*d)
+  }
+  if(role==='mortar'){
+   // The shells come up from the well in a little pair of sheers.
+   const boom=bed.at(0,0,-d+.96)
+   for(const e of sides){
+    boom.beam('oak',dark,[e*(w-.2),.05,0],[e*.22,3.16,-.21],.19)
+    boom.cord([[e*(w-.2),.22,2.91],[e*.26,3.1,-.21]],.031,cream,6)
+    boom.put('block',e*.26,2.65,-.19,.04,1.07)
+    boom.cord([[e*.26,2.688,-.19],[e*.19,1.266,-.19]],.022,cream,6)
+    boom.box('oak',oiled,e*.215,1.193,-.19,.048,.14,.424)
+   }
+   boom.box('oak',paint,0,3.04,-.194,1.41,.183,.237)
+   boom.box('oak',dark,0,1.13,-.19,.48,.071,.46)
+   lathe(boom,'plain',iron,0,1.2,-.19,[[0,0],[.142,.064],[.19,.17],[.173,.29],[.081,.37],[.06,.417],[0,.417]],12)
+   boom.cord([[0,1.608,-.19],[.06,1.741,-.21],[.163,1.685,-.28]],.019,cream,5)
+  }else{
+   // A floating pyre of split cordwood, pitch and bundles of reeds.
+   for(const e of sides)for(const v of [-1,1]){
+    bed.box('oak',dark,e*(w-.25),.14,v*(d-.27),.11,1.37,.111)
+    bed.cord([[e*(w-.25),1.39,v*(d-.27)],[0,1.63,v*(d-.27)],[-e*(w-.25),1.39,v*(d-.27)]],.032,cream,6)
+   }
+   for(let i=0;i<12;i++){
+    const v=(i-5.5)*.344
+    for(let j=0;j<3;j++)bed.tube('oak',j?oiled:dark,[[-w+.2+j*.17,.162+j*.301,v],[w-.2-j*.17,.162+j*.301,v]],.168,7)
+   }
+   for(const v of [-1.56,0,1.56]){
+    bed.put('keg',0,.927,v,0,.941)
+    for(const e of sides)bed.put('hay',e*.781,.94,v,pi/2,.84)
+    bed.put('embers',.24,.929,v+.461,.28,.56)
+    lights.push(['halo',.24,y+1.67,z+v+.461,2.4])
+   }
+  }
+ }
+ if(role==='boarders'||role==='pack'||role==='cutter'){
+  for(const e of sides){
+   const z=half*(role==='boarders'?-.67:-.52),t=z/half,x=e*(width(t)+.056)
+   const y=sheer(t)+wall(t)
+   if(role==='boarders'){
+    const rail=b.at(x,y,z,e*pi/2)
+    for(const u of [-1.06,-.41,.41,1.06]){
+     rail.beam('oak',dark,[u,-.42,-.136],[u,1.58,.451],.068)
+     rail.tube('plain',iron,[[u,1.47,.423],[u,1.72,.568],[u,1.733,.783],[u,1.56,.871]],.056,7)
+    }
+    for(const u of [-.735,.735])for(let j=0;j<6;j++)rail.box('oak',j%2?oiled:paint,u,-.16+j*.29,-.055+j*.087,.72,.056,.071)
+    for(const u of [-1,0,1])rail.put('shield',u*.79,-.843,.182,0,.812)
+   }else if(role==='pack'){
+    // Each boat in the pack carries a row of iron teeth on the rail.
+    for(let j=0;j<6;j++){
+     const v=z+j*.394,q=v/half,u=width(q),h=sheer(q)+wall(q)
+     const root=[e*(u-.073),h-.13,v],tip=[e*(u+.418),h+.39,v-.39]
+     b.tube('plain',iron,[root,tip],t=>.097*(1-t)+.005,6)
+     b.beam('brass',bronze,root,mix(root,tip,.27),.139)
+    }
+   }else{
+    for(let j=0;j<3;j++){
+     const q=t+j*.057,h=sheer(q)+wall(q),v=q*half
+     b.beam('oak',paint,[e*(width(q)-.074),h-.197,v],[e*(width(q)+.303),h+.68,v+.613],.088)
+     b.beam('brass',bronze,[e*(width(q)+.294),h+.654,v+.61],[e*(width(q)+.42),h+.91,v+.713],.126,.039)
+    }
+   }
+  }
+ }
+ if(role!=='dread')return
+ // Two black belts of iron close over the lower batteries. A row of
+ // brass studs picks out each plate between the open ports.
+ for(const e of sides){
+  for(const y of [H-.794,H-2.49,H-4.18]){
+   const belt=[]
+   for(let j=0;j<=36;j++){
+    const t=j/36*1.56-.78
+    belt.push([e*(width(t)+.061),y+.81*t*t,t*half])
+   }
+   moulding(b,'plain',0x202127,belt,[e,0,0],scale(wale,1.85,1.31),{ends:true})
+   b.tube('gilt',bronze,belt.map(([x,h,z])=>[x+e*.133,h,z]),.049,7)
+  }
+  for(let i=1;i<k.guns;i++){
+   const z=(gunAt(k.h,i)+gunAt(k.h,i-1))/2,t=z/half
+   for(const h of [H-1.64,H-3.28]){
+    const plate=b.at(e*(width(t)+.047),h,z,e*pi/2)
+    plate.box('plain',0x302d31,0,-.737,0,.781,1.49,.139)
+    for(const j of [-1,0,1])plate.box('gilt',bronze,0,j*.373,.075,.112,.108,.056)
+   }
+  }
+  // Overhanging quarter galleries with a lantern on each outer corner.
+  for(let i=0;i<=10;i++){
+   const t=.59+i*.04,u=t+.04,x=width(t)+.34,X=width(u)+.34
+   const h=k.floorY-3.381+.322*t
+   for(const v of [0,1.87]){
+    const a=[e*x,h+v,t*half],c=[e*X,h+v,u*half]
+    b.beam('oak',paint,a,c,.245,1.06)
+    b.beam('gilt',bronze,add(a,[e*.53,.042,0]),add(c,[e*.53,.042,0]),.082)
+   }
+   b.beam('oak',dark,[e*(x-.361),h-1.291,t*half],[e*(x+.32),h,t*half],.211)
+   b.beam('gilt',bronze,[e*(x+.346),h,t*half],[e*(x+.346),h+1.86,t*half],.081)
+   if(i%5===0){
+    b.put('sternlamp',e*x,h+1.991,t*half,0,1.592)
+    lights.push(['halo',e*x,h+2.54,t*half,3.66])
+   }
+  }
+ }
+ const aft=b.at(0,k.floorY-4.929,half+.092)
+ for(const h of [-1.42,-.15]){
+  const w=B*.674
+  aft.box('oak',paint,0,h,0,w,1.245,.23)
+  for(let j=-5;j<=5;j++){
+   const x=j*w/11
+   aft.panel('cabin',cream,x,h+.13,.121,w/11-.114,.978)
+   aft.box('gilt',bronze,x,h+.08,.15,.062,1.104,.083)
+   aft.box('oak',dark,x,h+.76,.163,w/11,.073,.081)
+  }
+  aft.box('gilt',bronze,0,h+.031,.21,w+.142,.084,.151)
+ }
+}
+
 // Goshawk carries the jolly boat right over the keel, on two fitted chocks.
 // An oar, a patch of canvas and its needle case lie across the thwarts.
 function jollyBoat(b,k,deck){
@@ -1198,6 +1338,7 @@ export function model(s,detail=true,lamps){
  const {made}=standing(b,fine,s,k)
  const linesPool=tetherPool(root)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
+ if(s.raidFit)raider(b,s,k,deck,lights)
  const guns=armament(root,b,s,k),gear=fitout(root,b,fine,s,k,deck,lights,linesPool.add),plate=nameboard(root,b,s,k,back)
  own.push(plate.material)
  const size=detail?1024:512,sheets=[true,false].map(v=>canvasFor(s,v,size))
