@@ -3,7 +3,7 @@ import {form,lowerDeck} from '../shared/hullDeck.js'
 import {hulls} from '../shared/navy.js'
 import {angle,swing} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
-import {cabinBase,cabinOf,chartTable} from '../shared/cabins.js'
+import {cabinBase,cabinOf,chartTable,stateStep} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {bump,PRI} from './streamQueue.js'
 import {picture,rug,on} from './prints.js'
@@ -309,33 +309,15 @@ function chartRoom(m,c,list){
   trophy.put('pike',0,0,.115,0,1.68)
   trophy.put('hat_tricorne',.39,.112,.129,.12,1.07)
   armchair(m,c.box.x-.788,floor,end-.912,cloth,Math.PI+.59)
-  const hanging=m.at(.07,ceiling,c.centre+1.1)
-  hanging.put('chandelier',0,-.59,0,.66,.68)
- }
- if(c.glass.trophy==='sabre'){
-  // Crossed hangers and the first lieutenant's very small lookout.
-  const rack=m.at(0,floor+.911,end-.108,Math.PI)
-  rack.box('plain',paint,0,-.167,0,.84,.34,.059)
+  const hanging=m.at(0,ceiling,end-3.19)
+  hanging.put('chandelier',0,-.78,0,.66,.89)
   for(const e of [-1,1]){
-   rack.put('sabre',e*.313,-.128,.071,0,.74,null,0,e*1.16)
-   rack.box('brass',gilt,e*.379,-.137,.042,.018,.29,.015)
+   const rack=m.at(e*2.91,floor+1.24,c.z+3.48,-e*1.346)
+   rack.box('oak',walnut,0,-.23,0,1.05,.514,.073)
+   rack.box('plain',paint,0,-.19,.045,.98,.424,.024)
+   rack.put('sabre',-.45,0,.122,0,.939,null,0,-1.57)
+   rack.put('sabre',.45,.144,.122,0,.939,null,0,1.57)
   }
-  m.put('owl',c.box.x,floor+.617,c.box.z,Math.PI+.32,.91)
- }
- if(c.glass.trophy==='supper'){
-  m.put('flowers',.33,floor+.55,end-.195,0,1.35)
-  m.put('hat_topper',c.box.x,floor+.619,c.box.z,1,.88)
-  m.put('chandelier',0,ceiling-.55,c.centre+.43,0,.62)
- }
- if(c.glass.trophy==='goose'){
-  // The ship has two sovereigns. One of them has claimed the window seat.
-  const royal=m.at(.51,floor+.54,end-.22,Math.PI+.53)
-  royal.put('goose',0,0,0,0,.56)
-  royal.put('goblet',.38,0,-.08,.6,.88)
-  for(const e of [-1,1]){
-   m.put('candelabra',e*.95,floor+1.258,end+.132,e*.25,1.28)
-  }
-  m.put('chandelier',.01,ceiling-.74,c.centre+.14,.17,.85)
  }
  const carpet=Math.min(wide*1.32,3.7)
  rug(m,'rug',0,floor,c.centre+.35,carpet,end-c.z-1)
@@ -375,6 +357,231 @@ function chartRoom(m,c,list){
   for(let i=-3;i<=3;i++)for(let j=0;j<5;j++)stove.box('plain',(i+j)%2?cream:paint,i*.137,.78+j*.137,-.359,.132,.132,.034)
   stove.round('plain',0x272322,-.37,.78,-.261,.072,ceiling-floor-.78,.072,10)
  }
+}
+
+// The governor takes callers on a raised floor. The bed has a tester
+// and side curtains, with the valance hung from the beams above.
+function stateRoom(m,c,list){
+ const {wide,end,floor,ceiling,bed,box,glass:{cloth,paint}}=c
+ const y=floor+stateStep(c,list,end),h=ceiling-y
+ if(y>floor){
+  for(let j=0;j<12;j++){
+   const z=end-2.875+j*.25
+   m.box('oak',j%2?0xb78353:0xc99a64,0,floor,z,2*c.f.width(z/c.f.half)-.36,.18,.249)
+  }
+  m.box('brass',gilt,0,y-.048,end-3.003,wide*2+.95,.046,.042)
+ }
+ const tester=m.at(bed.x,y,bed.z)
+ furnish(tester,'cot')
+ for(const e of [-1,1])for(const f of [-1,1]){
+  const x=e*.532,z=f*1.052
+  tester.round('oak',walnut,x,0,z,.048,h,.056,10)
+  for(const v of [.28,.32,h-.3,h-.24])tester.round('brass',gilt,x,v,z,.066,.039,.068,10)
+ }
+ tester.box('plain',paint,0,h-.18,0,1.21,.125,2.22)
+ for(let j=0;j<14;j++){
+  const a=j/13,u=Math.cos(a*Math.PI*13)*.031
+  tester.box('canvas',cloth,a*1.14-.57,.117,-1.064+u,.106,h-.251,.088)
+  for(const e of [-1,1]){
+   const top=[.53+u,h-.145,e*(1.05-.078*j)],knot=[.49+u,.91,e*(1.03-.023*j)]
+   tester.beam('canvas',cloth,top,knot,.098,.076)
+   tester.beam('canvas',cloth,knot,[.54+u,.086,e*(1.02-.03*j)],.068,.088)
+  }
+ }
+ for(const e of [-1,1])tester.box('brass',gilt,.55,.884,e*.9,.086,.066,.37)
+ const banner=tester.at(0,0,-1.154,Math.PI)
+ picture(banner,'hanging',0,h*.56,.032,1.013,1.38)
+ furnish(m.at(box.x,y,box.z),'chest')
+ m.put('goose',box.x-.043,y+.624,box.z,Math.PI+.51,.703)
+ const table=chartTable(c,list)
+ if(table){
+  const t=m.at(table.x,y,table.z)
+  t.round('oak',walnut,0,0,0,.46,.108,.39,24)
+  t.round('oak',oak,0,.106,0,.24,.51,.127,16)
+  t.round('brass',gilt,0,.612,0,.17,.13,.48,20)
+  t.round('oak',walnut,0,.73,0,.87,.083,.879,36)
+  t.round('brass',gilt,0,.811,0,.882,.019,.883,36)
+  t.round('canvas',cloth,0,.831,0,.791,.01,.795,36)
+  for(let i=0;i<4;i++){
+   const setting=t.at(0,.843,0,Math.PI*i/2+.084)
+   setting.put('dish',0,0,.569,.2,.832)
+   setting.put('chalice',.211,0,.457,.34,.919)
+  }
+  t.put('flowers',0,.842,0,0,1.29)
+  t.put('chandelier',0,h-.808,0,.137,.921)
+ }
+ for(const e of [-1,1]){
+  if(list.length)break
+  const x=e*1.766,z=end-3.147
+  m.round('plain',paint,x,floor,z,.078,ceiling-floor,.106,16)
+  for(const v of [floor,floor+.116,ceiling-.415,ceiling-.285])m.round('brass',gilt,x,v,z,.131,.094,.146,12)
+  for(let j=0;j<16;j++){
+   const t=j/15
+   m.beam('canvas',cloth,[x-e*t*1.769,ceiling-.146,z],[x-e*t*1.769,ceiling-.145-.456*Math.sin(t*Math.PI),z],.134,.105)
+  }
+  m.put('candelabra',x,floor+1.378,z-.161,.1,1.11)
+  m.box('oak',maple,x,floor+1.335,z-.133,.218,.043,.257)
+ }
+ rug(m,'kilim',0,floor,c.z+1.71,1.68,2.67)
+}
+
+function saloon(m,c,list){
+ const {floor,ceiling,end,wide,glass:{cloth,paint},bed,box}=c
+ const y=floor+stateStep(c,list,end)
+ // The steward closes the berth by day. Its front folds out into a daybed.
+ const divan=m.at(bed.x,y,bed.z)
+ divan.box('oak',walnut,0,.08,0,.919,.31,1.92)
+ divan.box('canvas',cloth,0,.39,0,.91,.152,1.94)
+ divan.box('canvas',cloth,-.41,.51,0,.12,.369,1.92)
+ for(const e of [-1,1])divan.box('canvas',cream,0,.55,e*.81,.734,.097,.24)
+ furnish(m.at(box.x,y,box.z),'chest')
+ m.put('hat_topper',box.x,y+.619,box.z,1,.88)
+ // A little parquet dance floor inside a brass border with two steps up.
+ if(!list.length){
+  const stage=m.at(0,floor,end-1.24)
+  stage.box('oak',walnut,0,0,0,wide*2,.264,2.48)
+  for(let j=-9;j<=9;j++){
+   const w=wide*2/19
+   stage.box('oak',j%2?maple:0xbf8d54,j*w,.264,0,w-.002,.031,2.475)
+  }
+  stage.box('oak',maple,0,0,-1.413,wide*2,.15,.35)
+  for(const [h,z] of [[.145,-1.574],[.292,-1.24]])stage.box('brass',gilt,0,h,z,wide*2,.013,.036)
+  const piano=m.at(.435,y,end-.762,Math.PI)
+  piano.box('oak',walnut,0,.085,-.114,1.639,1.055,.422)
+  piano.box('oak',oak,0,1.131,-.119,1.73,.061,.502)
+  piano.box('oak',walnut,0,.636,.194,1.629,.089,.352)
+  for(const e of [-1,1]){
+   piano.round('oak',oak,e*.741,0,.282,.061,.691,.04,12)
+   piano.box('brass',gilt,e*.738,.866,.119,.011,.231,.034)
+   piano.put('candlestick',e*.589,1.194,-.054,0,1.13)
+  }
+  for(let j=0;j<42;j++){
+   const x=(j-20.5)*.036
+   piano.box('plain',cream,x,.725,.228,.034,.028,.254)
+   if(![2,6].includes(j%7))piano.box('plain',0x251e1c,x+.018,.743,.18,.022,.035,.158)
+  }
+  piano.put('flowers',0,1.196,-.042,0,.9)
+  piano.put('stool',0,0,.783,0,1)
+  for(const e of [-1,1]){
+   const sofa=m.at(e*2.609,floor,c.z+2.88,-e*Math.PI/2)
+   sofa.box('oak',paint,0,.06,0,2.804,.309,.743)
+   for(let j=-2;j<=2;j++){
+    sofa.box('canvas',cloth,j*.526,.369,0,.514,.129,.705)
+    sofa.box('canvas',cloth,j*.526,.485,-.29,.514,.565,.164)
+    sofa.box('brass',gilt,j*.526,.754,-.196,.031,.032,.031)
+   }
+   for(const k of [-1,1])sofa.box('oak',maple,k*1.357,.341,0,.092,.376,.74)
+   for(const z of [1.007,4.22]){
+    const col=m.at(e*2.087,floor,c.z+z)
+    col.round('plain',cream,0,0,0,.073,ceiling-floor,.061,14)
+    for(const v of [.055,.24,2.01,2.07])col.round('brass',gilt,0,v,0,.101,.052,.109,12)
+   }
+  }
+ }
+ for(let i=0;i<3;i++){
+  const v=c.z+1.16+i*1.64
+  m.put('chandelier',0,ceiling-.501,v,.27,.589)
+  for(const e of [-1,1])m.box('brass',gilt,e*.69,ceiling-.061,v,.044,.042,1.657)
+ }
+ rug(m,'faded',0,floor,c.z+2.39,1.31,3.966)
+}
+
+function postOffice(m,c,list){
+ const {bed,box,floor,ceiling,end,glass:{paint}}=c
+ furnish(m.at(bed.x,floor,bed.z),'cot')
+ furnish(m.at(box.x,floor,box.z),'chest')
+ windowSeat(m,c)
+ keepsakes(m,c)
+ const t=chartTable(c,list)
+ if(t){
+  const counter=m.at(t.x,floor,t.z,Math.PI),h=ceiling-floor
+  counter.box('plain',paint,0,.035,0,t.w,.889,.591)
+  counter.box('oak',maple,0,.891,0,t.w+.05,.075,.74)
+  for(let j=-6;j<=6;j++){
+   const x=j*.128,y=Math.abs(j)<3?1.54:.968
+   counter.box('brass',gilt,x,y,0,.023,h-y,.024)
+   counter.box('oak',walnut,x,.111,.307,.033,.77,.039)
+  }
+  for(const e of [-1,1])counter.box('oak',walnut,e*.815,.911,0,.069,h-.911,.076)
+  counter.box('oak',oak,0,1.491,0,t.w,.076,.123)
+  counter.put('ledger',.571,.974,.156,.34,.814)
+  counter.put('bell',-.499,.973,.165,0,.39)
+  counter.put('scrolls',0,.972,.144,-.061,.66)
+ }
+ m.put('case',bed.x,floor+1.181,bed.z-.54,0,.81)
+ m.box('oak',walnut,bed.x,floor+1.12,bed.z-.54,.923,.061,.413)
+ rug(m,'kilim',-.522,floor,c.centre+.471,1.17,3.61)
+}
+
+function wardroom(m,c,list){
+ const {bed,box,floor,end,ceiling,glass:{paint}}=c
+ furnish(m.at(bed.x,floor,bed.z),'cot')
+ furnish(m.at(box.x,floor,box.z),'chest')
+ const t=chartTable(c,list)
+ if(t){
+  const desk=m.at(t.x,floor,t.z,Math.PI)
+  desk.put('desk',0,0,0,0,1)
+  desk.put('tomes',-.41,.831,0,0,.87)
+  desk.put('shiplamp',.49,.831,-.026,0,.77)
+  desk.put('scrolls',0,.831,.05,.14,.66)
+  desk.put('stool',0,0,.63,0,1)
+ }
+ const arms=m.at(bed.x,floor,bed.z-1.057,Math.PI)
+ arms.box('oak',walnut,0,0,0,1.03,ceiling-floor,.067)
+ arms.box('plain',paint,0,.33,.044,.978,1.379,.033)
+ for(const v of [.31,.65,1.72])arms.box('oak',maple,0,v,.065,1.066,.061,.145)
+ for(let j=-2;j<=2;j++)arms.put('sabre',j*.176,.715,.118,0,.947)
+ arms.box('brass',gilt,0,1.389,.174,1.03,.034,.048)
+ rug(m,'faded',0,floor,c.z+1.31,.719,1.844)
+ // Crossed hangers and the first lieutenant's very small lookout.
+ const rack=m.at(0,floor+.911,end-.108,Math.PI)
+ rack.box('plain',paint,0,-.167,0,.84,.34,.059)
+ for(const e of [-1,1]){
+  rack.put('sabre',e*.313,-.128,.071,0,.74,null,0,e*1.16)
+  rack.box('brass',gilt,e*.379,-.137,.042,.018,.29,.015)
+ }
+ m.put('owl',c.box.x,floor+.617,c.box.z,Math.PI+.32,.91)
+}
+
+function racer(m,c,list){
+ const {bed,box,floor,end,wide,ceiling,glass:{cloth,paint}}=c
+ // A removable berth can be slung to windward. Nothing heavy is fastened
+ // to the sole except the little locker and the two runners for the cot.
+ const cot=m.at(bed.x,floor,bed.z)
+ for(const e of [-1,1]){
+  for(const z of [-.85,.86]){
+   cot.cord([[.37*e,.72,z],[e*.29,ceiling-floor-.02,z]],.019,cream,7)
+   cot.put('block',.29*e,ceiling-floor-.14,z,0,.43)
+  }
+  cot.tube('oak',maple,[[e*.37,.72,-.949],[e*.37,.72,.949]],.026,9)
+  cot.tube('canvas',cloth,[[-.37,.71,e*.91],[0,.612,e*.91],[.37,.71,e*.91]],.052,8)
+ }
+ for(let j=0;j<14;j++){
+  const p=(i,z)=>[(i/7-1)*.372,.548+.157*(i/7-1)**2,z]
+  cot.face('canvas',cream,p(j,-.916),p(j,.916),p(j+1,.916),p(j+1,-.916))
+  cot.face('canvas',cloth,p(j+1,-.916),p(j+1,.916),p(j,.916),p(j,-.916))
+ }
+ cot.put('bedroll',0,.61,.64,.04,.71)
+ cot.put('coil',.056,0,-.21,0,.73)
+ furnish(m.at(box.x,floor,box.z),'chest')
+ m.put('hat_tuque',box.x,floor+.62,box.z,.62,.88)
+ const t=chartTable(c,list)
+ if(t){
+  const board=m.at(t.x,floor,t.z)
+  board.box('oak',maple,0,.757,0,t.w,.054,t.d)
+  for(const e of [-1,1])board.beam('oak',paint,[t.w*.48,.11,e*.54],[-t.w*.42,.769,e*.54],.056)
+  board.face('print',0xffffff,[-.33,.815,.56],[.252,.815,.56],[.25,.815,-.37],[-.33,.815,-.37],1,[...on('pilot',0,1),...on('pilot',1,1),...on('pilot',1,0),...on('pilot',0,0)])
+  board.put('compass',0,.818,.241,-.19,.659)
+  board.put('shiplamp',.13,.818,-.56,.28,.744)
+ }
+ const pennants=[cloth,0xc95935,0xf1d082,paint,cream]
+ const line=Array.from({length:26},(_,j)=>[-wide+j*2*wide/25,ceiling-.091-.193*Math.sin(j*Math.PI/25),end-.145])
+ m.cord(line,.009,cream,5)
+ for(let j=0;j<5;j++){
+  const a=line[1+j*5],b=line[4+j*5],tip=[(a[0]+b[0])*.5,(a[1]+b[1])*.5-.34,end-.168]
+  m.face('canvas',pennants[j],a,b,tip)
+ }
+ keepsakes(m,c)
 }
 
 function keepsakes(m,c){
@@ -489,7 +696,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   for(const side of [-1,1]){
    const l=side*A,r=side*D
    const rail=floor+.94
-   b.beam('oak',oak,[l,floor+.47,a],[r,floor+.47,d],.94,.075)
+   b.beam('oak',s.hull==='liner'?0x486954:oak,[l,floor+.47,a],[r,floor+.47,d],.94,.075)
    const lining=(y,t)=>b.beam('plain',c.glass?.lining||0xffebc7,[l,(y+t)/2,a],[r,(y+t)/2,d],t-y,.075)
    if(light){
     lining(rail,light.y);lining(light.head,ceiling)
@@ -525,7 +732,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
  b.box('oak',maple,0,floor+.89,end-.088,2*wide,.055,.21)
  }
  // Lanterns on hooks under the beams, one each side, clear of anybody's head.
- const hung=c.span>1.1?[[-.52,-.6],[.52,.55]]:[[-.5,0]]
+ const hung=s.hull==='liner'?[]:c.span>1.1?[[-.52,-.6],[.52,.55]]:[[-.5,0]]
  for(const [e,t] of hung){
   const X=e*width(c.centre+t*c.span)*1.45,Z=c.centre+t*c.span,q=.72,y=ceiling-.07
   b.put('shiplamp',X,y-.5*q,Z,e*2,q)
@@ -554,12 +761,17 @@ export function shipCabin(root,b,s,palette,lights=[]){
   }
   const m=new Mason()
   if(s.hull==='swift')pilot(m,c)
+  else if(s.hull==='packet')postOffice(m,c,list)
+  else if(s.hull==='brig')wardroom(m,c,list)
+  else if(s.hull==='schooner')racer(m,c,list)
+  else if(s.hull==='liner')saloon(m,c,list)
+  else if(s.hull==='crown')stateRoom(m,c,list)
   else{
    furnish(m.at(c.bed.x,floor,c.bed.z),'cot')
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
    if(c.glass){windowSeat(m,c);keepsakes(m,c)}
   }
-  if(c.glass?.table)chartRoom(m,c,list)
+  if(s.hull==='frigate')chartRoom(m,c,list)
   else if(!c.glass&&c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   contents=m.finish(palette)
@@ -574,6 +786,31 @@ export function shipCabin(root,b,s,palette,lights=[]){
   root.add(contents)
  }
  return {update,lamp:[0,ceiling-.55,c.centre]}
+}
+
+// The gunners can trice these up against the deckhead when the guns are out.
+function messTables(m,a,roof){
+ for(const {x,z} of a.slings){
+  const t=m.at(x,a.y,z),h=roof-a.y
+  for(let j=-2;j<=2;j++)t.box('oak',j%2?oak:maple,j*.153,.735,0,.15,.068,2.31)
+  for(const e of [-1,1]){
+   t.box('oak',walnut,0,.662,e*.97,.9,.076,.118)
+   t.box('oak',walnut,0,h-.135,e*.97,1.38,.12,.18)
+   for(const f of [-1,1]){
+    t.cord([[f*.424,.683,e*.964],[f*.273,h-.14,e*.964]],.018,cream,6)
+    t.box('brass',gilt,f*.273,h-.164,e*.964,.083,.092,.074)
+   }
+   t.box('oak',oak,e*.602,.391,0,.227,.061,2.06)
+   for(const f of [-1,1])t.box('oak',walnut,e*.602,0,f*.86,.205,.394,.078)
+   t.put('mug',e*.217,.806,-e*.66,.72,1.13)
+   t.put('bowl',e*.179,.806,e*.4,e*.17,.77)
+  }
+  t.put('cheese',0,.806,.066,.71,.64)
+  t.put('loaf',.01,.806,.81,-.33,.8)
+  t.put('pitcher',-.13,.806,-.38,0,1.12)
+  t.put('shiplamp',0,h-.58,.023,0,1.13)
+  t.box('fire',0xffc472,0,h-.411,0,.113,.136,.116)
+ }
 }
 
 function passengerDeck(m,a,roof){
@@ -666,7 +903,7 @@ export function companionway(root,b,s,palette,deck){
   m.box('oak',walnut,x,y,top,1.12,lip-y,.1)
   for(const p of a.places){
    const o=m.at(p.x,p.y,p.z)
-   if(p.place.startsWith('cabin')||p.place.startsWith('saloon'))continue
+   if(p.place.startsWith('watch')||p.place.startsWith('cabin')||p.place.startsWith('saloon'))continue
    if(p.kind==='sleep'){
     for(let i=0;i<14;i++){
      const u=i/7-1,v=u+1/7
@@ -695,6 +932,17 @@ export function companionway(root,b,s,palette,deck){
     m.beam('oak',maple,[e*.85,roof-.48,v],[e*1.29,roof-.05,v],.14,.17)
     m.put('shiplamp',e*1.08,roof-.84,v+.19,0,.84)
     m.box('fire',0xffc672,e*1.08,roof-.68,v+.19,.098,.12,.095)
+   }
+   if(a.slings.length){
+    for(const e of [-1,1]){
+     const locker=m.at(e*1.95,y,v+.119)
+     locker.box('oak',walnut,0,1.048,0,1.157,1.112,.054)
+     for(let j=-2;j<=2;j++){
+      locker.box('oak',maple,j*.239,1.112,.043,.183,.99,.045)
+      locker.box('brass',gilt,j*.239,1.57,.083,.119,.026,.046)
+     }
+     locker.put(e>0?'hat_tricorne':'hat_kettle',0,1.63,.154,.38,.91,null,1.12)
+    }
    }
    if(a.mess&&v===a.screens[0]){
     const mess=m.at(a.mess.x,y,a.mess.z)
@@ -733,6 +981,23 @@ export function companionway(root,b,s,palette,deck){
    for(const u of [-.78,.78])rack.box('oak',maple,u,.11,.21,.061,.53,.066)
    rack.box('brass',gilt,0,.57,.22,1.64,.06,.042)
   }
+  if(s.hull==='crown'){
+   const locker=m.at(-w+.38,y,fore+4.24,Math.PI/2)
+   for(let j=0;j<4;j++){
+    const h=.065+j*.474
+    locker.box('oak',maple,0,h,0,1.95,.068,.641)
+    for(let k=0;k<3;k++){
+     const v=(k-1)*.191
+     locker.tube('canvas',k%2?cream:0xdfc79f,[[-.89,h+.237,v],[.89,h+.237,v]],.119,11)
+    }
+    for(const e of [-1,1])locker.cord([[e*.393,h+.137,-.3],[e*.393,h+.37,-.26],[e*.393,h+.38,.236],[e*.393,h+.131,.318]],.022,walnut,6)
+   }
+   for(const e of [-1,1])locker.box('oak',walnut,e*.94,0,0,.068,h,.589)
+   const work=m.at(1.596,y,fore+4.81,Math.PI/2)
+   furnish(work,'table')
+   for(let j=0;j<5;j++)work.tube('canvas',0xc6ad87,[[.86,.114,.46-j*.175],[.86,h-.131,.46-j*.175]],.079,9)
+  }
+  if(a.slings.length)messTables(m,a,roof)
   if(a.rooms.length)passengerDeck(m,a,roof)
   const glow=y+h-.5
   for(let v=fore+.86;v<aft;v+=3.2){

@@ -27,7 +27,20 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
  const red=open?0xb96732:liner?0x244b59:claret
  for(const [l,u,f,t] of solids.slice(1)){
   if(t-f<.15){
-   b.box('hull',buff,0,y,(f+t)/2,u-l,top-y,t-f)
+   if(liner){
+    const face=b.at(0,y,(f+t)/2)
+    const w=(u-l)/5
+    face.box('plain',red,0,0,0,u-l,.777,t-f)
+    face.box('plain',buff,0,1.993,0,u-l,top-y-1.993,t-f)
+    for(let j=-2;j<=2;j++){
+     const pane=face.at(j*w,.777,0)
+     pane.panel('glass',0xbad3df,0,0,0,w,1.216)
+     for(const e of sides)pane.box('plain',buff,e*(w/2-.023),0,0,.046,1.22,.116)
+     pane.box('plain',buff,0,.81,0,w,.037,.103)
+     pane.box('oak',walnut,0,-.06,0,w,.062,.238)
+     for(const v of [-.656,-.149])pane.box('brass',brass,0,v,0,w-.072,.018,.146)
+    }
+   }else b.box('hull',buff,0,y,(f+t)/2,u-l,top-y,t-f)
    for(const e of sides)b.box('oak',walnut,e*x*.93,y,(f+t)/2,.09,top-y,.17)
    continue
   }
