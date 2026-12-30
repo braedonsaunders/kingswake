@@ -9,6 +9,7 @@ import {makeStage} from './mirrorStage.js'
 import {dyeSleeve} from './props.js'
 import {paintCards} from './wearCards.js'
 import {portrait} from './portrait.js'
+import {studioReady} from './easel.js'
 import {pad,cap} from './pad.js'
 import './mirror.css'
 // Seeing oneself: a room with a painted lake in it, where one may be taller,
@@ -38,6 +39,8 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   order=null
   page('mirror');modal(first?'New character':'How you look',`<div class="mr"><div class="tabs mr-tabs"></div><div class="mr-page"></div><div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">${first?'Start':'Done'}</button></div><p class="hint"></p></div>`,first?'Who you are on the lake':'Kingswake')
   const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('i');veil.className='mr-veil';d.append(veil)
+  const face=document.createElement('i')
+  face.style.cssText=portrait(look.face);veil.append(face)
   syncHint()
   const root=$('.mr');root.onclick=e=>{const b=e.target.closest('[data-mr]');if(b)pick(...b.dataset.mr.split('/'))}
   root.oninput=e=>{const k=e.target.dataset?.slide;if(k)slide(k,e.target)}
@@ -158,8 +161,9 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   stage.aim({y:v.y*s,h:v.h*zoom*high},g.clock-since<.1?0:dt,wide?{side:min(.42,440/innerWidth+.04)}:{low:.5})
   me.update(g.clock,0,0,false,mine(),g.w.time)
   const r=renderer()
-  stage.draw(r)
-  if(veil&&(ready&&body.userData.cut&&body.visible&&!r.late?.pending&&g.clock-since>.25||g.clock-since>3)){veil.classList.add('off');veil=null}
+  if(!veil)return stage.draw(r)
+  const whole=studioReady(r,()=>stage.draw(r))
+  if(ready&&body.userData.cut&&body.visible&&whole&&g.clock-since>.25||g.clock-since>3){veil.classList.add('off');veil=null}
  }
  const inside=e=>look&&!e.target.closest?.('.panel')
  addEventListener('pointerdown',e=>{if(inside(e))drag=e.clientX})

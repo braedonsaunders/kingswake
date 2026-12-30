@@ -50,3 +50,18 @@ test('a late portrait cannot cover a tool selected while the portrait was on its
  await next
  assert.deepEqual(printed,[2])
 })
+
+test('an untouched workshop preview finishes even when nobody drags to turn it',async t=>{
+ const {paint,canvas,r,reads,printed}=studio(t)
+ t.mock.timers.enable({apis:['setTimeout']})
+ canvas.isConnected=true
+ r.waiting='model'
+ paint({},1,1)
+ assert.equal(reads.length,0)
+ r.waiting=null
+ t.mock.timers.tick(80)
+ assert.equal(reads.length,1)
+ reads.shift()(3)
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual(printed,[3])
+})

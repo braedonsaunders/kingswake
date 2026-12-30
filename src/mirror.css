@@ -45,6 +45,8 @@
 .mr-foot{display:flex;gap:12px;margin-top:14px}.mr .mr-foot button{flex:1;margin:0}
 .mr .hint{margin:10px 0 0;font-size:12.5px}
 .mr-veil{position:fixed;inset:0;background:#070d0f;pointer-events:none;transition:opacity .45s;z-index:-1}
+.mr-veil>i{position:absolute;left:calc(50% - min(235px,23vw));top:50%;width:min(28vw,30vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #cdac7566;background-color:#241f1a}
+@media(max-aspect-ratio:21/20){.mr-veil>i{left:50%;top:25%}}
 .mr-veil.off{opacity:0}
 @media(max-aspect-ratio:21/20){#dialog.mirror>.panel{top:auto;bottom:0;left:0;width:auto;height:52vh;border-left:0;border-top:1px solid #cfac7059;padding:14px 16px 12px}#dialog.mirror h2,#dialog.mirror .label,.mr .hint{display:none}.mr-faces{grid-template-columns:repeat(8,1fr)}}
 .mr-card.nothing i{background:linear-gradient(135deg,transparent 48.4%,#cfac7099 48.4% 51.6%,transparent 51.6%) center/44% 44% no-repeat,radial-gradient(circle,transparent 0 30%,#cfac7099 30.5% 32.5%,transparent 33%)}

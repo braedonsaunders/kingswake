@@ -40,7 +40,7 @@ export function hang(r,texture,{exposure=.78,dim=0}={}){
 // Three skips a draw whose pipeline is still compiling. Only count skips
 // in this picture and its final quad. A ship arriving outside can be busy
 // compiling for seconds without holding up the whole furniture catalogue.
-function complete(r,draw){
+export function studioReady(r,draw){
  const pipelines=r._pipelines,ready=pipelines.isReady
  let whole=true
  pipelines.isReady=function(work){
@@ -58,7 +58,7 @@ export function easel({exposure=.78,onPrint}={}){
  scene.add(key,rim,new T.HemisphereLight(0xdfe8f6,0xb08a62,1.15))
  const print=develop()
  let rough,fine,reading=false
- let next=null,turns=0
+ let next=null,turns=0,retry
  // At most one readback per portrait. Keep showing the last picture while
  // the next is being copied, then draw what was asked for in the meantime.
  // The picture reaches the canvas a moment after this returns, so whoever
@@ -68,6 +68,7 @@ export function easel({exposure=.78,onPrint}={}){
  function paint(camera,w,h,done,tries=0){
   if(!house)return canvas
   if(reading){next=[camera,w,h,done];return canvas}
+  clearTimeout(retry)
   const turn=++turns
   if(!rough){
    rough=new T.RenderTarget(w,h,{type:T.HalfFloatType,samples:4})
@@ -79,16 +80,17 @@ export function easel({exposure=.78,onPrint}={}){
   const r=house,target=r.getRenderTarget(),clear=r.getClearColor(new T.Color()),alpha=r.getClearAlpha()
   try{
    r.setClearColor(0,0);r.setRenderTarget(rough);r.clear()
-   const whole=complete(r,()=>{
+   const whole=studioReady(r,()=>{
     studioLight(()=>r.render(scene,camera))
     print(r,rough.texture,fine,exposure)
    })
    if(!whole){
-    // A spinning preview draws every frame. A still needs its own retry.
-    if(done){
-     if(tries>=25)done(null)
-     else setTimeout(()=>{if(turn===turns)paint(camera,w,h,done,tries+1)},80)
-    }
+    // The large workshop view has no callback and otherwise only
+    // draws on a drag. A fresh request supersedes the scheduled retry.
+    if(tries>=25)done?.(null)
+    else retry=setTimeout(()=>{
+     if(turn===turns&&(done||canvas.isConnected))paint(camera,w,h,done,tries+1)
+    },80)
     return canvas
    }
    reading=true
@@ -105,7 +107,7 @@ export function easel({exposure=.78,onPrint}={}){
  }
  // An old readback must not replace the card of a newly selected item.
  function reset(){
-  turns++;next=null
+  clearTimeout(retry);turns++;next=null
   page.clearRect(0,0,canvas.width,canvas.height)
  }
  return {canvas,scene,paint,reset}
