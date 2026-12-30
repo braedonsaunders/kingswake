@@ -3,6 +3,7 @@
 import {Color} from 'three'
 import {dealerById,vacant,offer,coats,paints,bayById,dealerSays as say} from '../shared/dealers.js'
 import {repairCost,rebuildCost} from '../shared/floatplane.js'
+import {lessonReward,lessonSteps} from '../shared/planeLesson.js'
 import {siteById,toLocal} from '../shared/sites.js'
 import {machines,worth} from '../shared/transport.js'
 import {ours} from '../shared/clans.js'
@@ -13,7 +14,7 @@ const the=name=>name.replace(/^The /,'the ')
 export const called=v=>v.name||machines[v.kind].name
 export function makeDealers(g,{send,note}){
  const land=()=>g.w.province,bays=d=>d.bays.filter(b=>!vacant(land(),b)).map(b=>offer(land(),b))
- const mine=(clan=false)=>Object.values(land().vehicles||{}).filter(v=>(clan?ours(v.owner,g.p):v.owner===g.p.id)&&v.id!==g.walker?.ride&&!g.players.some(p=>p.travel?.ride===v.id))
+ const mine=(clan=false)=>Object.values(land().vehicles||{}).filter(v=>!v.lesson&&(clan?ours(v.owner,g.p):v.owner===g.p.id)&&v.id!==g.walker?.ride&&!g.players.some(p=>p.travel?.ride===v.id))
  const page=(site,mark,text,choices,pick,end='Not today',line,lead)=>g.converse(site,{id:mark.id,face:mark.face,talk:{name:mark.talk.name,voice:dealerById.get(site.id).who,nodes:{page:{text,line,lead,choices,leave:end}}},pick(c){pick(c);return true}},'page')
  const back=(site,mark)=>g.converse(site,mark)
  const far=v=>{const d=hypot(v.x-g.walker.x,v.z-g.walker.z);return d<1000?Math.round(d/10)*10+' m away':(d/1000).toFixed(1)+' km away'}
@@ -27,6 +28,15 @@ export function makeDealers(g,{send,note}){
    if(c.other)return back(site,mark)
    send('dealer',{op:'buy',at:d.id,id:c.buy.id,name:c.buy.name})
   },undefined,say[!list.length?'empty':d.kind==='livery'?list.length===1?'last':'row':d.kind==='motor'?'motors':list.length===1?'plane':'planes'])
+ }
+ function lesson(site,mark){
+  const d=dealerById.get(site.id),done=!!g.p.planeLessonDone
+  const text=done?'“You already have your wings, but the trainer is moored off the slip if you want another turn around the bay.”':
+   '“Five things to know: open the throttle, lift off, bank a turn, set her back on the water, and tie up. Take the trainer out on the bay. First clean run pays '+lessonReward+' crowns, and you can skip out at any moment.”'
+  page(site,mark,text,[
+   {say:'<b>Start flight lesson</b>',extra:done?'Practice run · skippable':'5 short steps · +'+lessonReward+' crowns on completion · skippable',go:true},
+   {say:'Something else.',other:true}
+  ],c=>c.other?back(site,mark):send('dealer',{op:'lesson',at:d.id}),'Another time')
  }
  function repair(site,mark){
   const d=dealerById.get(site.id),list=mine(true).filter(v=>v.kind==='plane'&&hypot(v.x-d.x,v.z-d.z)<d.r+44)
@@ -50,7 +60,7 @@ export function makeDealers(g,{send,note}){
   if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.'+(d.kind==='motor'?' A roadster, mind. Nobody here will take a horse.':'')+'”',[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave',say.bring)
   page(site,mark,'“Here is what I will give you for it.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
  }
- for(const [k,f] of Object.entries({stock,repair,rebuild,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
+ for(const [k,f] of Object.entries({stock,lesson,repair,rebuild,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
  return {
   greet(site,mark,page){
    const person=voices.get(site.id)
@@ -74,6 +84,22 @@ export function makeDealers(g,{send,note}){
   },
   event(m){
    const site=siteById.get(m.at),mark=site?.marks[0];if(!mark)return
+   if(m.op==='lesson'){
+    const step=lessonSteps[m.step]||lessonSteps[0]
+    if(m.step===0){g.resume();g.sound?.play('valve',.75)}else g.sound?.play('success',.8)
+    note('Flight lesson '+(m.step+1)+'/'+lessonSteps.length+'  ·  '+step.title)
+    return
+   }
+   if(m.op==='lesson-end'){
+    if(m.done){
+     g.sound?.play(m.reward?'coin':'success',.85)
+     note('Flight lesson complete'+(m.reward?'  ·  +'+m.reward+' crowns':''))
+     return page(site,mark,m.reward?'“Clean work on the water. You have your wings, and '+m.reward+' crowns for keeping both floats dry.”':'“Clean work on the water. You handle her like you built her.”',[],()=>{},'Thank you')
+    }
+    g.sound?.play('page',.6)
+    note('Flight lesson ended')
+    return
+   }
    const person=voices.get(site.id),line=person.lines[m.op==='sold'?'sell':m.op==='bought'?'buy':m.op]
    if(m.op==='money'||m.op==='room')return page(site,mark,'“'+line+'” '+m.text,[{say:'Something else.',other:true}],()=>back(site,mark),undefined,line)
    if(m.op==='repaired'){

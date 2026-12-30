@@ -12,9 +12,21 @@
 .ride-meter b{display:block;height:100%;background:linear-gradient(90deg,#b17642,#efcf83)}
 .ride-meter:last-child b{background:linear-gradient(90deg,#438781,#8bd3c9)}
 .ride-help,.ride-advice{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 550px);bottom:4%;display:flex;gap:8px 15px;align-items:center;justify-content:center;flex-wrap:wrap;padding:7px 13px;background:#071319c7;border-top:1px solid #e8be6e69}
-.ride-help span{white-space:nowrap}.ride-help kbd:not(.pb){font:500 14px var(--small);padding:1px 5px;border:1px solid #c2d1c685;border-radius:3px}
+.ride-help span{white-space:nowrap}.ride-help kbd:not(.pb),.ride-lesson kbd:not(.pb){font:500 14px var(--small);padding:1px 5px;border:1px solid #c2d1c685;border-radius:3px}
 .ride-advice{bottom:18%;color:#ffe2ad}.ride-advice:empty{display:none}
+.ride-lesson{position:absolute;left:2.3%;top:118px;width:320px;padding:12px 14px;background:linear-gradient(125deg,#071820eb,#061319d4);border-left:2px solid #e6b669;box-shadow:0 8px 22px #02080c70}
+.ride-lesson-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e8c98e;text-transform:uppercase;font-size:13px;letter-spacing:.11em}
+.ride-lesson h3{margin:5px 0 3px;font-size:21px;font-weight:600;color:#fff6e2}
+.ride-lesson p{margin:0 0 8px;font-size:15px;color:#e5d8bc}
+.ride-lesson-ctrl{padding:6px 8px;margin-bottom:9px;background:#0c222ba6;border:1px solid #e6b6694a;font-size:15px;color:#ffe6b5}
+.ride-lesson-steps{display:grid;gap:3px;font-size:14px;margin-bottom:9px}
+.ride-lesson-steps div{display:flex;align-items:center;gap:7px;color:#a8b8bc}
+.ride-lesson-steps div.done{color:#8ad4c0}
+.ride-lesson-steps div.now{color:#fff3d7;font-weight:600}
+.ride-lesson-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:#d6caa9}
+.ride-skip{pointer-events:auto;cursor:pointer;font:500 14px var(--small);color:#ffe8bb;background:#132a33d9;border:1px solid #e6b66985;padding:4px 10px;letter-spacing:.03em}
+.ride-skip:hover{background:#1b3c47;border-color:#f3cb7e}
 .ride-mark{position:absolute;left:0;top:0;text-align:center;width:max-content;filter:drop-shadow(0 1px 3px #061019)}
 .ride-mark b{font-weight:600}.ride-mark.town b{color:#ffdf9e;font-size:19px}.ride-mark small{display:block;font-size:14px}
 .ride-mark:after{content:"";display:block;width:5px;height:5px;margin:4px auto;background:#fff0d3;transform:rotate(45deg)}
-@media(max-width:1100px){.ride-help{font-size:15px;gap:6px 10px;max-width:calc(100% - 476px)}.ride-advice{max-width:80%}.ride-readout{right:1%}}
+@media(max-width:1100px){.ride-help{font-size:15px;gap:6px 10px;max-width:calc(100% - 476px)}.ride-advice{max-width:80%}.ride-readout{right:1%}.ride-lesson{left:1%;width:280px}}

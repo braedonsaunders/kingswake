@@ -10,7 +10,7 @@ export const water=v=>({x:v.x,z:v.z,yaw:v.yaw,onIce:v.onIce})
 export const repairCost=v=>v.hp<100?max(4,ceil((100-v.hp)*.25)):(v.fuel??95)<220?3:0
 export const rebuildCost=o=>max(60,round((o?.cost||220)*.45))
 export function recordLostPlane(land,v,time=0){
- if(!v||v.kind!=='plane'||!v.owner)return null
+ if(!v||v.kind!=='plane'||!v.owner||v.lesson)return null
  const list=land.lostPlanes??=[]
  const i=list.findIndex(o=>o.id===v.id)
  const entry={id:v.id,owner:v.owner,name:v.name||planeSpec.name,...(v.look?{look:{...v.look}}:{}),cost:v.cost||220,at:time}

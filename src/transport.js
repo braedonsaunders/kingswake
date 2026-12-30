@@ -29,7 +29,13 @@ const {cos,sin,abs,min,max,hypot,atan2}=Math
 // shared/driving.js or shared/flying.js in every frame, and the picture is of
 // exactly that. The lake is told a dozen times a second where you have got to.
 export function transport(g,{note,send}){
- const drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
+ const skipLesson=()=>{if(g.p?.planeLesson)send('transport',{op:'lesson-skip'})}
+ window.addEventListener('keydown',e=>{
+  if(e.code==='Backspace'&&g.mode==='play'&&g.p?.planeLesson&&g.walker?.ride&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'')){
+   e.preventDefault();skipLesson()
+  }
+ })
+ const drawn=new Map(),panel=ridePanel(g,{skip:skipLesson}),chase=rideCamera(g),sound=rideSound(g)
  let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9
  const list=()=>Object.values(g.w.province.vehicles||{})
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
@@ -122,6 +128,7 @@ export function transport(g,{note,send}){
   if(!v)return
   if(q.passenger){mine=null;leaving=0;leaveWait=false;g.pace=0;return}
   if(mine?.id!==v.id)board(v)
+  if(g.mode==='play'&&g.p?.planeLesson&&pad.on&&pad.hit('prev')){skipLesson();return}
   const {s}=mine,plane=v.kind==='plane',c=g.mode==='play'?controls(v,input,held):{go:0,turn:0,brake:!plane}
   world.land=g.w.province
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow

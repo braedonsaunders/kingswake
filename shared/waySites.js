@@ -8,11 +8,12 @@ import {dealers} from './dealers.js'
 import {plans} from './wayPlans.js'
 import {toRoad} from './roads.js'
 const own=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind!=='plane')
-const flying=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind==='plane')
-const bring=plane=>(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p)&&(v.kind==='plane')===plane)
+const flying=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind==='plane'&&!v.lesson)
+const bring=plane=>(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p)&&(v.kind==='plane')===plane&&!v.lesson)
 const lostPlane=(p,w)=>!!w?.province?.lostPlanes?.some(o=>o.owner===p.id)
 const trade=[{say:'What have you got?',act:'stock'}],keep=[{say:'Can somebody bring mine here?',act:'fetch',when:bring(false)},{say:'What would you give me for mine?',act:'sell',when:own}]
 const hangarKeep=[
+ {say:'Could you teach me to fly?',act:'lesson'},
  {say:'Can you repair or fuel my plane?',act:'repair',when:bring(true)},
  {say:'Can you rebuild a plane I lost?',act:'rebuild',when:lostPlane},
  {say:'Can somebody bring mine here?',act:'fetch',when:bring(true)},

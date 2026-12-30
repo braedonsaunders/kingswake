@@ -7,11 +7,12 @@ import {dealerById,bayById,offer,vacant} from '../shared/dealers.js'
 import {repairCost,rebuildCost,restFloats} from '../shared/floatplane.js'
 import {worth,vehicle,fitsOnLand,travelSeat,machines} from '../shared/transport.js'
 import {aside,overlap,pressed} from '../shared/bodies.js'
-import {reachMark,siteById,siteBlocked,sites,retire} from '../shared/sites.js'
+import {reachMark,siteById,siteBlocked,sites,retire,toWorld} from '../shared/sites.js'
 import {roadThreat} from '../shared/marches.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
 import {track} from '../shared/roads.js'
 import {loadedTrunk} from '../shared/trunks.js'
+import {holdTool} from '../shared/kit.js'
 import {give,pay} from './goods.js'
 const {hypot,sin,cos,ceil,PI,abs}=Math
 export const restock=1800,fee=3
@@ -49,6 +50,19 @@ export function dealerAction(world,p,a){
   world.emit({type:'dealer',only:p.id,at:d.id,...data})
  }
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
+ if(a.op==='lesson'&&d.kind==='hangar'){
+  if(p.planeLesson){delete land.vehicles[p.planeLesson.ride];delete p.planeLesson}
+  const at=planeBerth(land,d)||{...toWorld(site,0,-38),yaw:d.bays[0].yaw}
+  const v=vehicle(++w.serial,'plane',p.id,at)
+  Object.assign(v,{name:d.who.split(' ')[0]+'’s Trainer',look:{paint:'ochre'},lesson:p.id,fuel:240,hp:100})
+  restFloats(world.atlas,v)
+  land.vehicles[v.id]=v
+  p.planeLesson={at:d.id,step:0,turned:0,ride:v.id,back:{x:q.x,y:q.y,z:q.z,yaw:q.yaw}}
+  holdTool(p,'hands');p.guard=p.aim=false
+  p.travel=travelSeat(v)
+  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
+  return done({op:'lesson',id:v.id,step:0})
+ }
  if(a.op==='buy'){
   const bay=typeof a.id==='string'&&bayById(a.id)
   if(!bay||bay.dealer!==d.id||vacant(land,bay))return fail('That one has just been sold.')
@@ -78,7 +92,7 @@ export function dealerAction(world,p,a){
   return done({op:'rebuilt',id:v.id,name:v.name,kind:'plane',cost})
  }
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
- if(!v||((a.op==='fetch'||a.op==='repair')?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&!(a.op==='fetch'&&d.kind!=='hangar'&&v.kind!=='plane'))return
+ if(!v||v.lesson||((a.op==='fetch'||a.op==='repair')?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&!(a.op==='fetch'&&d.kind!=='hangar'&&v.kind!=='plane'))return
  const what=v.name||machines[v.kind].name
  if(a.op==='repair'&&d.kind==='hangar'){
   if(hypot(v.x-d.x,v.z-d.z)>d.r+44)return fail('Bring her up to the jetty first.')

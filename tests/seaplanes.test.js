@@ -2,11 +2,13 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {dealers,offer,paints} from '../shared/dealers.js'
-import {repairCost,rebuildCost,recordLostPlane} from '../shared/floatplane.js'
+import {repairCost,rebuildCost,recordLostPlane,tied} from '../shared/floatplane.js'
+import {lessonReward,lessonSteps} from '../shared/planeLesson.js'
 import {siteById,markAt,toWorld} from '../shared/sites.js'
 import {hangarRoutine} from '../shared/wayPlans.js'
 import {voices} from '../shared/yardTalk.js'
 import {choices} from '../shared/talk.js'
+import {driver} from './driver.mjs'
 
 const hangars=dealers.filter(d=>d.kind==='hangar')
 
@@ -100,4 +102,61 @@ test('seaplane bases repair, fetch even with stock moored, and rebuild lost plan
  assert.deepEqual(restored.vehicles[rebuilt.id].look,o.look)
  assert.equal(restored.lostPlanes.length,1)
  assert.equal(restored.lostPlanes[0].name,o.name)
+})
+
+test('every base keeper offers a five-step flight lesson with one-time reward and clean skip',()=>{
+ const world=new World(),p=world.add('student','Student'),{w}=world,land=w.province
+ p.first={s:3};p.gold=25
+ for(const d of hangars){
+  const site=siteById.get(d.id)
+  const menu=choices(site,site.marks[0],'first',p,w)
+  assert(menu.some(c=>c.act==='lesson'),d.id+' keeper offers lesson')
+ }
+ const d=hangars[0],site=siteById.get(d.id)
+ const startPos=markAt(site,site.marks[0],w.time)
+ p.travel={...startPos,yaw:0,steps:0}
+
+ // Start lesson and skip cleanly mid-air: zero reward, trainer deleted, player returned dry.
+ world.action(p,{type:'dealer',op:'lesson',at:d.id})
+ assert(p.planeLesson&&p.planeLesson.step===0)
+ const trainer1=land.vehicles[p.planeLesson.ride]
+ assert(trainer1?.lesson===p.id)
+ const me=driver(world,p)
+ me.go({go:1,climb:1},40)
+ assert(p.planeLesson.step>=1,'throttle stage passed')
+ world.action(p,{type:'transport',op:'lesson-skip'})
+ assert(!p.planeLesson&&!land.vehicles[trainer1.id]&&!p.travel.ride)
+ assert.equal(p.gold,25)
+ assert(!p.planeLessonDone)
+
+ // Complete full five-step lesson: throttle -> lift off -> turn -> land -> tie up.
+ world.action(p,{type:'dealer',op:'lesson',at:d.id})
+ const trainer2=land.vehicles[p.planeLesson.ride]
+ const me2=driver(world,p)
+ me2.go({go:1,climb:1},80)
+ assert(p.planeLesson.step>=2,'lift off stage passed')
+ for(let i=0;i<70&&p.planeLesson.step<3;i++)me2.go({go:1,turn:1})
+ assert.equal(p.planeLesson.step,3,'turn stage passed')
+ for(let i=0;i<180&&(!tied(trainer2)||p.planeLesson.step<4);i++)me2.go({go:-1,climb:-.5,brake:true})
+ assert.equal(p.planeLesson.step,4,'land on water stage passed')
+ world.action(p,{type:'transport',op:'stop'})
+ assert(!p.planeLesson,'lesson cleared on tie up')
+ assert(!land.vehicles[trainer2.id],'trainer cleaned up')
+ assert(!p.travel.ride,'player dismounted cleanly')
+ assert.equal(p.planeLessonDone,true)
+ assert.equal(p.gold,25+lessonReward,'one-time reward paid')
+
+ // Repeating lesson pays no second reward; disconnect cleans up trainer.
+ world.action(p,{type:'dealer',op:'lesson',at:d.id})
+ const trainer3=land.vehicles[p.planeLesson.ride]
+ p.planeLesson.step=4
+ world.action(p,{type:'transport',op:'stop'})
+ assert.equal(p.gold,25+lessonReward,'no duplicate reward')
+ assert(!land.vehicles[trainer3.id])
+
+ world.action(p,{type:'dealer',op:'lesson',at:d.id})
+ const trainer4=land.vehicles[p.planeLesson.ride]
+ world.remove(p)
+ assert(!p.planeLesson&&!land.vehicles[trainer4.id],'disconnect cleans up trainer')
+ assert.equal(lessonSteps.length,5)
 })
