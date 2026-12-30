@@ -73,6 +73,9 @@ export function decodeCountry(buffer,tiled=null,laser=null,sheets){
 export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,sheets=new Map()}){
  function crowns(x,z){
   if(relief&&x>=relief.x&&z>=relief.z&&x<relief.x+relief.width&&z<relief.z+relief.height)return relief
+  return sheetAt(x,z)
+ }
+ function sheetAt(x,z){
   if(!sheets.size)return null
   const key=sheetKey(floor(x/sheetSide),floor(z/sheetSide))
   let tile=sheets.get(key)
@@ -349,7 +352,7 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   land.onStamp?.(tx,ty,tw,th,tCov,tCan,tile)
  }
  const land={coarse:false,stamp:0,wild:(x,z)=>hush(at_(x,z),x,z),waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
-  crowns,addSheet,snapshot:()=>({waters,streams,cover,canopy,quiet,relief,sheets}),
+  crowns,sheetAt,addSheet,snapshot:()=>({waters,streams,cover,canopy,quiet,relief,sheets}),
   // The bare survey, square edges and all, for drawing charts from.
   survey:(x,z)=>code(x,z)&15,
   cover:(x,z)=>covers[spot(x,z)&15],kind:(x,z)=>spot(x,z)&15,soil:(x,z)=>soils[spot(x,z)>>4]}

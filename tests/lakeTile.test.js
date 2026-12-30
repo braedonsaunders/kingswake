@@ -128,7 +128,7 @@ test('landings share one seating budget and can overtake a distant survey',async
  }
 })
 
-test('the laser shore lands with its crowns and keeps its old foundations and navigable channel',()=>{
+test('the laser shore lands with its crowns and keeps its old foundations and navigable channel',async()=>{
  const files=buildLakeSplit(pub,cache)
  const buffer=name=>{
   const b=files['/lake/'+name+'.bin']
@@ -162,6 +162,10 @@ test('the laser shore lands with its crowns and keeps its old foundations and na
   assert.equal(client.height(u,v),server.heightBeforeSurvey(u,v))
  }
  assert.ok(client.height(-31029,2604)<=-3.7)
+ await surveySheets(Object.assign(client,{ensureAt:async()=>{},prefetchNear:()=>{}}),x,z,async name=>{
+  const b=gunzipSync(readFileSync(join(pub,'lake',name)))
+  return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+ })
  for(let u=-31729;u<=-30329;u+=13.125)for(let v=1904;v<=3304;v+=23.75){
   assert.equal(client.height(u,v),server.height(u,v))
   assert.equal(client.heightBeforeSurvey(u,v),server.heightBeforeSurvey(u,v))
@@ -178,7 +182,7 @@ test('West Arm sheets stream only on approach and both sides of a join match the
   reads.push(name)
   return bytes(gunzipSync(readFileSync(join(pub,'lake',name))))
  }
- const client=await surveySheets(Object.assign(a,{ensureAt:async()=>{},prefetchNear:()=>{}}),0,21000,read)
+ const client=await surveySheets(Object.assign(a,{ensureAt:async()=>{},prefetchNear:()=>{}}),41000,21000,read)
  assert.deepEqual(reads,[])
  const x=-39844,z=-1699
  assert.ok(!client.hasAt(x,z))

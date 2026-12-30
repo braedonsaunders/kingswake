@@ -206,10 +206,22 @@ function* readAtlas(buffer,country,tiled){
   // the sounding below it and the old bed of each brook and pond.
   if(water(x,z))return country.shape(x,z,height(x,z),water)
   const near=country.nearWater(x,z)
+  // Blend the more precise crossing into the continuous lake survey
+  // instead of dipping back to radar ground at the square boundary.
+  if(!tile.cells){
+   const a=coverage(tile,x,z)
+   if(a<1){
+    const outer=country.sheetAt(x,z)
+    if(outer)return bank(tile,x,z,d,near,1)*a+bank(outer,x,z,d,near,coverage(outer,x,z))*(1-a)
+   }
+  }
+  return bank(tile,x,z,d,near,coverage(tile,x,z))
+ }
+ function bank(tile,x,z,d,near,extent){
   // A pond bank behind a point must not raise the front of the
   // point across the waterline. Keep actual pond and creek beds.
   const inland=tile.cells&&d<8&&near>0?1-d/8:0
-  let weight=coverage(tile,x,z)*country.wild(x,z)*Math.max(inland,Math.min(1,near/8))
+  let weight=extent*country.wild(x,z)*Math.max(inland,Math.min(1,near/8))
   if(tile.cells)weight*=surveyed(x,z)
   // A landing or a wilderness stop may extend beyond the clearing.
   // Keep its grade, including the walk from the water.
