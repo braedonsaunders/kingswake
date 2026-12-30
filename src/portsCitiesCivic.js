@@ -1,3 +1,4 @@
+import {loaf} from './portsCitiesWindows.js'
 import {light,ceiling} from './portsCitiesGlass.js'
 import {brass,iron,oak,lime,sides} from './portsMason.js'
 import {poster} from './portsCitiesVote.js'
@@ -241,7 +242,9 @@ function stalls(m,W){
   for(let i=0;i<9;i++){
    const X=(i-4)*.38
    f.beam('canvas',i%2?lime:s===1?blue:red,[X,2.48,1.3],[X,3.32,-.85],.38,.082)
-   f.put(goods[j+(s>0?3:0)],X,.96,.23*sin(i*3),i,.93)
+   const item=goods[j+(s>0?3:0)]
+   if(item==='loaf')loaf(f,X,.96,.23*sin(i*3),i,i+6)
+   else f.put(item,X,.96,.23*sin(i*3),i,.93)
   }
  }
 }

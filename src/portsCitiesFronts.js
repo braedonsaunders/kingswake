@@ -1,3 +1,4 @@
+import {goodsFor,showcase,loaf} from './portsCitiesWindows.js'
 import {printVote,poster} from './portsCitiesVote.js'
 import {publicFront} from './portsCitiesCivic.js'
 import * as T from 'three'
@@ -269,7 +270,8 @@ export function facade(m,b,near,vote){
   if(use)for(const s of sides)m.box('plain',c,s*(W+1)/2,0,z+.02,W-1,3.55,.04)
   for(const s of sides){
    const x=s*(W+1.12)/2
-   window(m,x,.62,z+.09,W-1.85,1.94,use||seed%2,false)
+   if(goodsFor[use])m.panel('plain',ink,x,.62,z+.09,W-1.85,1.94)
+   else window(m,x,.62,z+.09,W-1.85,1.94,use||seed%2,false)
    m.panel('plain',0xd6bb94,x,.62,z+.14,.095,1.94)
    m.panel('plain',0xd6bb94,x,1.98,z+.14,W-1.85,.09)
   }
@@ -298,7 +300,8 @@ export function facade(m,b,near,vote){
   m.box('oak',c,side*1.08,-.15,z+.11,.2,3.86,.28)
   for(const y of [.1,2.75,3.55])for(const x of [W-.2,1.08])m.box('plain',cream,side*x,y,z+.13,.4,.09,.38)
   const x=side*(W+1.12)/2
-  window(m,x,.62,z+.09,W-1.85,1.94,false,true)
+  if(goodsFor[use])showcase(m.at(x,.62,z+.15),W-1.85,c,goodsFor[use],seed+side+1)
+  else window(m,x,.62,z+.09,W-1.85,1.94,false,true)
   for(const y of [.12,.43])m.box('oak',c,x,y,z+.12,W-1.76,.21,.11)
  }
  if(!use){
@@ -381,11 +384,12 @@ export function inside(m,b){
  m.box('brass',brass,0,.83,.395,w*.52,.032,.04)
  if(!timber&&use!=='flowers')m.put('ledger',.25,1.085,0,.15,.94,null,0,PI/2)
  else if(timber)m.put('jug',.29,1.055,0,.5,.87)
- const stock={store:'bolts',bank:'gold',baker:'loaf',fish:'perch',press:'scrolls',books:'books',tailor:'hat_felt',clock:'compass',inn:'tankard',chandler:'coil',smith:'hammer',hotel:'bell',school:'books',bath:'jug',cooper:'hammer',brewer:'tankard',lamp:'shiplamp',sail:'coil',post:'scrolls',flowers:'urnflowers'}
+ const stock={store:'bolts',bank:'gold',fish:'perch',press:'scrolls',books:'books',tailor:'hat_felt',clock:'compass',inn:'tankard',chandler:'coil',smith:'hammer',hotel:'bell',school:'books',bath:'jug',cooper:'hammer',brewer:'tankard',lamp:'shiplamp',sail:'coil',post:'scrolls',flowers:'urnflowers'}
  if(use==='fish'){
   m.put('fishbasket',.98,1.06,0)
   for(let j=0;j<3;j++)m.put('perch',.86+j*.12,1.28,0,PI/2,1.4,null,PI/2)
- }else if(use==='smith')m.put('hammer',.82,1.105,.06,.12,1.25,null,0,-PI/2)
+ }else if(use==='baker')loaf(m,1.09,1.055,0,.23,2)
+ else if(use==='smith')m.put('hammer',.82,1.105,.06,.12,1.25,null,0,-PI/2)
  else if(use!=='flowers'&&use!=='cooper'&&use!=='brewer')m.put(stock[use],1.09,1.06,0,0,.9)
  m.put('candlestick',-1.15,1.06,0)
  m.put('chandelier',0,2.55,1.24,0,1.1)
@@ -449,10 +453,16 @@ export function inside(m,b){
  }else if(use==='inn'||use==='baker'){
   if(use==='baker')for(let j=0;j<3;j++){
    m.box('oak',oak,0,1.16+j*.48,-back+.25,3,.09,.52)
-   for(let i=-3;i<=3;i++)m.put(i%3?'loaf':'cheese',i*.43,1.25+j*.48,-back+.29,i+j,1.16)
+   for(let i=-3;i<=3;i++){
+    if(i%3)loaf(m,i*.43,1.25+j*.48,-back+.29,.12*i,i+j+3)
+    else m.put('cheese',i*.43,1.25+j*.48,-back+.29,i+j,.89)
+   }
   }
   for(let j=0;j<3;j++)m.put(use==='inn'?'keg':'grain',j*1.1-1.1,0,-D+1)
-  for(let j=0;j<5;j++)m.put(use==='inn'?'mug':'loaf',j*.34-.64,1.06,.29,j*.61,.63)
+  for(let j=0;j<5;j++){
+   if(use==='inn')m.put('mug',j*.34-.64,1.06,.29,j*.61,.63)
+   else loaf(m,j*.33-.61,1.054,.29,.21*j,j,.79)
+  }
  }else if(use==='school'){
   m.box('oak',oak,0,1.06,-back+.09,4.36,1.9,.09)
   m.panel('plain',0x21403c,0,1.16,-back+.147,4.16,1.71)
