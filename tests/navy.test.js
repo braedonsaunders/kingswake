@@ -277,9 +277,12 @@ test('deck gun arcs, fire, repair teams and wreck salvage have real costs and re
  assert.ok(t.p.gold>marks);assert.equal(t.p.goods.wood,16);assert.equal(f.wrecks.length,0)
  s.hp=50;s.rig=10;s.fire=7
  const kits=s.kits
- act('repair');act('repair');advance(w,75)
+ act('repair');assert.match(w.log.at(-1),/Fire out/)
+ act('repair');advance(w,75)
  assert.equal(s.fire,0);assert.equal(s.kits,kits-1)
  assert.ok(s.hp>90&&s.rig>45)
+ s.hp=10;act('repair')
+ assert.doesNotMatch(w.log.at(-1),/Fire out/);assert.match(w.log.at(-1),/kits? left/)
 })
 
 test('a hook retrieves the marked cargo once and leaves the boat afloat',()=>{
