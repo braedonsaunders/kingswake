@@ -11,14 +11,23 @@ import {frothAt,reflections} from './waterFoam.js'
 
 // At water level a single filtered depth comparison is enough. Only
 // the near shadow reaches the lake, fading out over its last few metres.
-function shadow(cast,relative){
+function shadow(cast,relative,soft=false){
  return Fn(()=>{
   const {maps,matrix,settings}=cast
   const p=matrix.mul(vec4(cameraPosition.add(relative),1)).xyz
   const rim=p.xy.sub(.5).abs(),edge=rim.x.max(rim.y)
   const lit=float(1).toVar()
   If(edge.lessThan(.495).and(p.z.greaterThanEqual(0)).and(p.z.lessThanEqual(1)),()=>{
-   const sample=texture(maps.near.depthTexture,vec2(p.x,p.y.oneMinus())).compare(p.z.add(settings.x))
+   const uv=vec2(p.x,p.y.oneMinus()),z=p.z.add(settings.x)
+   const compare=at=>texture(maps.near.depthTexture,at).compare(z)
+   const sample=compare(uv).toVar()
+   if(soft){
+    // From below the window of sky magnifies the shadow of a rope
+    // into a row of squares. A tent two texels wide keeps it thin.
+    const d=.87/maps.near.width
+    sample.assign(compare(uv.add(vec2(d,d))).add(compare(uv.add(vec2(-d,d))),
+     compare(uv.sub(vec2(d,d))),compare(uv.add(vec2(d,-d))),sample.mul(2)).mul(1/6))
+   }
    lit.assign(mix(1,sample,settings.z.mul(smoothstep(.42,.495,edge).oneMinus())))
   })
   return lit
@@ -43,6 +52,7 @@ export function lakeMaterial(u,quality,cast){
  const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const relative=varyingProperty('vec3'),slopeHeight=varyingProperty('vec3'),rise=varyingProperty('float'),frozen=varyingProperty('float')
  const lakeShadow=detailed?shadow(cast,relative):()=>float(1)
+ const windowShadow=detailed?shadow(cast,relative,true):lakeShadow
  // Carried lanterns and cannon flashes also light the water below a roof.
  const lamps=Fn(([ray,normal,foam,deep],builder)=>{
   const light=vec3(0).toVar()
@@ -474,7 +484,7 @@ export function lakeMaterial(u,quality,cast){
    sky.addAssign(radiance.mul(mul(.34,pow(light,17)).add(mul(1.8,pow(light,455)))))
    const mirror=vec3(.058,.096,.047).mul(add(.2,mul(.8,day))).mul(add(.49,mul(.76,eddy.r)).add(mul(.29,cells.g))).toVar()
    mirror.mulAssign(add(.46,mul(.59,smoothstep(-.14,.08,dot(slope,lightDir.xz)))))
-   const through=exposed.mul(lakeShadow()).mul(sub(1,mul(.69,storm))).toVar()
+   const through=exposed.mul(windowShadow()).mul(sub(1,mul(.69,storm))).toVar()
    const c=mix(mirror,sky,window.mul(through)).toVar()
    c.addAssign(vec3(.29,.53,.47).mul(day).mul(saturate(blow)).mul(fine.g))
    result.assign(mix(vec4(air,1),vec4(c,1),exp(range.negate().mul(range,visibility).mul(visibility))))
