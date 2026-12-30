@@ -7,7 +7,7 @@ import {turntable} from './pack.js'
 import {hats} from '../shared/looks.js'
 import {isArmour} from '../shared/armour.js'
 import {threatened,clothesOf,ownsClothes,tryOn,shopAt,openShop,sign,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
-import {tackle} from './anglingUI.js'
+import {tackle} from './tackle.js'
 import {icon} from './icons.js'
 import {pad} from './pad.js'
 
