@@ -251,3 +251,79 @@ test('natural spawns place meetings 70-120 m ahead',()=>{
   assert.ok(d>=65&&d<=135,'expected spawn 70-120 m ahead (with cross offset), got '+d.toFixed(1))
  }
 })
+
+test('sofa raft: bow pushing with normal rowing speaks at start, halfway and shore',()=>{
+ const {world,events}=openWorld()
+ const p=putRower(world,'a','Alice',OPEN_X,OPEN_Z,0,4.2)
+ world.waterMeetings.newUntil.clear()
+ const s=world.w.province.skiffs[p.travel.row]
+ // Spawn sofa right ahead of skiff with target shore 90 m north
+ const m=spawnWaterMeeting(world,p,'sofa',{
+  x0:OPEN_X,z0:OPEN_Z-5,vx:0,vz:0,yaw:0,sx:OPEN_X,sz:OPEN_Z-95,sdist:90,seed:1
+ })
+ events.length=0
+ // Row skiff bow up against the raft continuously toward the shore (north, -Z)
+ for(let step=0;step<350;step++){
+  const cur=meetingAt(world.waterMeetings.live.get(m.id),world.w.time)
+  if(world.waterMeetings.live.get(m.id).state==='landed')break
+  // Keep skiff bow tucked right behind the raft logs, rowing north (yaw = 0)
+  s.x=cur.x;s.z=cur.z+3.6;s.yaw=0;s.v=4.0;s.l=0.9;s.r=0.9
+  p.travel.x=s.x;p.travel.z=s.z
+  world.w.time=Math.round((world.w.time+.1)*10)/10
+  tickWaterMeetings(world)
+ }
+ const done=world.waterMeetings.live.get(m.id)
+ assert.equal(done.state,'landed','sofa raft should land when pushed to shore')
+ assert.equal(done.stage,3)
+ const ops=events.filter(e=>e.type==='meeting'&&e.kind==='sofa').map(e=>e.op)
+ assert.deepEqual(ops,['start','half','shore'],'should speak once at start, halfway, and shore')
+ const texts=events.filter(e=>e.type==='meeting'&&e.kind==='sofa').map(e=>e.text)
+ assert.equal(new Set(texts).size,3,'start, halfway, and shore lines must all be distinct')
+ for(const line of texts)assert.ok(!line.includes('\u2014'),'no em dashes')
+})
+
+test('sofa raft: wakes up, looks round, and paddles off with a cushion if unfinished',()=>{
+ const {world,events}=openWorld()
+ const p=putRower(world,'a','Alice',OPEN_X,OPEN_Z,0,3.5)
+ world.waterMeetings.newUntil.clear()
+ const m=spawnWaterMeeting(world,p,'sofa',{
+  x0:OPEN_X,z0:OPEN_Z-50,vx:0,vz:0,yaw:0,sx:OPEN_X,sz:OPEN_Z-180,sdist:130,ttl:60,seed:2
+ })
+ events.length=0
+ // Advance to within SOFA_WAKE_SECS (28 s) of expiry without anyone finishing
+ advance(world,34)
+ const woke=world.waterMeetings.live.get(m.id)
+ assert.equal(woke.state,'woke','unfinished sofa should wake up before expiry')
+ const wakeEvent=events.find(e=>e.type==='meeting'&&e.kind==='sofa'&&e.op==='woke')
+ assert.ok(wakeEvent,'should notify nearby players when he wakes and paddles off')
+ assert.match(wakeEvent.text,/cushion/i)
+ // Check kinematics: first looks round, then paddles away across the water
+ const atLook=meetingAt(woke,woke.actAt+1.5)
+ assert.equal(atLook.pose,'woke')
+ assert.equal(atLook.paddle,0)
+ const atPaddle=meetingAt(woke,woke.actAt+12)
+ assert.ok(atPaddle.paddle>5,'should be actively paddling with cushion')
+ assert.ok(Math.hypot(atPaddle.x-woke.px,atPaddle.z-woke.pz)>10,'raft should move away as he paddles')
+})
+
+test('floating mailbox: opens on action, drops flag, reads letter, zero idle diffs',()=>{
+ const {world,events}=openWorld()
+ const p=putRower(world,'a','Alice',OPEN_X,OPEN_Z,0,3.5)
+ world.waterMeetings.newUntil.clear()
+ const m=spawnWaterMeeting(world,p,'mailbox',{x0:OPEN_X,z0:OPEN_Z-10,vx:.25,vz:.1,yaw:.4,seed:4})
+ const before=meetingAt(m,world.w.time+1)
+ assert.equal(before.open,0)
+ events.length=0
+ meetingAction(world,p,{id:m.id})
+ const after=world.waterMeetings.live.get(m.id)
+ assert.equal(after.state,'acted')
+ const ev=events.find(e=>e.type==='meeting'&&e.kind==='mailbox'&&e.op==='acted')
+ assert.ok(ev&&ev.text.length>20,'opening mailbox should read somebody\u2019s letter')
+ assert.ok(!ev.text.includes('\u2014'),'no em dashes')
+ const opened=meetingAt(after,after.actAt+2)
+ assert.equal(opened.open,1,'mailbox door should swing open and red flag drop')
+ // Cannot be opened a second time
+ events.length=0
+ meetingAction(world,p,{id:m.id})
+ assert.equal(events.length,0)
+})

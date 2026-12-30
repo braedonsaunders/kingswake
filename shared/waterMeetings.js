@@ -1,7 +1,7 @@
 import {weatherAt} from './skies.js'
 import {windAt} from './navy.js'
 
-const {sin,cos,atan2,hypot,max,min,PI}=Math
+const {sin,cos,atan2,hypot,exp,max,min,PI}=Math
 
 export const MEETING_RADIUS=600
 export const GROUP_RADIUS=400
@@ -13,8 +13,18 @@ export const NEW_PLAYER_SECONDS=600
 export const MAX_WAVE=1.2
 export const LOON_RACE_DIST=135
 export const LOON_RACE_TIME=31
+export const SOFA_WAKE_SECS=28
+export const SOFA_PUSH_RADIUS=2.75
+export const SOFA_SHORE_DEPTH=-.85
 
-export const ACTIVE_MEETING_KINDS=['moose','loon']
+export const ACTIVE_MEETING_KINDS=['moose','loon','sofa','mailbox']
+
+const COMPASS=['north','north-east','east','south-east','south','south-west','west','north-west']
+export function compassOf(dx,dz){
+ const ang=atan2(dx,-dz)
+ const idx=((Math.round(ang/(PI/4))%8)+8)%8
+ return COMPASS[idx]
+}
 
 export const MEETING_KINDS={
  moose:{
@@ -56,6 +66,59 @@ export const MEETING_KINDS={
    'The loon made the turn first and sits floating, head cocked back, waiting for you to catch up.',
    'The loon brakes in a puff of spray, spins half round, and floats politely until you arrive.'
   ]
+ },
+ sofa:{
+  id:'sofa',
+  stormSafe:false,
+  ttl:240,
+  speed:.16,
+  reach:16,
+  shipReach:28,
+  ask:'Hail the sleeping man (or push the raft with your bow)',
+  shipAsk:'Hail the sleeping man',
+  sound:'creak',
+  hailLines:[
+   'The man on the sofa mumbles without opening an eye: "Just shove the logs {dir} with your bow, there is a good soul."',
+   'A slow snore breaks into words: "Five more minutes, or push me {dir} toward the trees."'
+  ],
+  startLines:[
+   'The sleeper rolls onto one elbow: "Easy on the parlour, I just got the pillows right. Shore is {dir}, I think."',
+   'He mutters into the velvet without waking: "Is that the ferry? Push {dir}, mind the tea table."',
+   'One eye cracks open a sliver: "Oh, good, a tug. Straight {dir} to the shingle, if you please."'
+  ],
+  halfLines:[
+   'Half way in, he yawns and pulls the throw pillow closer: "Good pace. Mind the armrest, that is my good side."',
+   'He shifts on the cushions halfway to land: "Still wet out here? Keep going, I can almost smell the pines."',
+   'A drowsy murmur from the sofa: "Half way already? Do not tell my wife how far out I drifted."'
+  ],
+  shoreLines:[
+   'The logs grind gently onto the shallows. He sits up, blinks at the bank, and tips his hat: "Dry land. Much obliged."',
+   'At the water’s edge he wakes, pats the velvet seat, and nods to you: "Home again, furniture and all. Thank you kindly."',
+   'The raft settles on the stones. He blinks awake with a grin: "Now I only have to explain how the sofa got wet. My thanks."'
+  ],
+  wakeLines:[
+   'The man on the sofa bolts upright, looks round at the open water, grabs a cushion, and begins paddling off.',
+   'He wakes with a start, stares at the empty horizon, seizes a sofa cushion in both hands, and paddles briskly away.'
+  ]
+ },
+ mailbox:{
+  id:'mailbox',
+  stormSafe:false,
+  ttl:175,
+  speed:.30,
+  reach:24,
+  shipReach:42,
+  ask:'Open the floating mailbox',
+  shipAsk:'Hook open the floating mailbox',
+  sound:'door',
+  letters:[
+   'Inside is a dry letter: "Dear Marcel, the post boat missed the dock again so I tied the box to a cedar log. Please bring flour."',
+   'Inside is a neat card: "To whoever finds R.R. 4: tell the tax collector the road washed out and took the address with it."',
+   'Inside is a folded note: "Aunt Claire, the rhubarb came in early. If this reaches Kingston before I do, save the pie tin."',
+   'Inside is a pencilled slip: "Overdue library book: Practical Navigation, Vol. II. Returned by lake if the wind holds."',
+   'Inside is a wax-sealed letter: "My dear, I threw my hat in to test the drift, and then the whole cedar post went after it."',
+   'Inside is a damp postcard: "Dear George, the perch are biting nowhere near the wharf. Send a better spot by return current."'
+  ]
  }
 }
 
@@ -76,11 +139,16 @@ export function meetingSea(w,x,z){
 
 export function meetingPrompt(m,isShip=false){
  const def=MEETING_KINDS[m?.kind]
- if(!def||m.state!=='idle')return ''
+ if(!def)return ''
+ if(m.kind==='sofa'){
+  if(m.state!=='idle'||m.hailed)return ''
+  return isShip?(def.shipAsk||def.ask):def.ask
+ }
+ if(m.state!=='idle')return ''
  return isShip?(def.shipAsk||def.ask):def.ask
 }
 
-export function meetingLine(m,outcome='acted',byName=''){
+export function meetingLine(m,outcome='acted',byName='',extra=''){
  const def=MEETING_KINDS[m?.kind]
  if(!def)return ''
  const pick=list=>list[(m.seed||0)%list.length]
@@ -90,6 +158,16 @@ export function meetingLine(m,outcome='acted',byName=''){
   if(outcome==='won')return (byName||'Somebody')+' '+pick(def.winLines)
   if(outcome==='lost')return pick(def.loseLines)
  }
+ if(m.kind==='sofa'){
+  const dir=extra||'shoreward'
+  const sub=s=>s.replace('{dir}',dir)
+  if(outcome==='hail')return sub(pick(def.hailLines))
+  if(outcome==='start')return sub(pick(def.startLines))
+  if(outcome==='half')return pick(def.halfLines)
+  if(outcome==='shore')return pick(def.shoreLines)
+  if(outcome==='woke')return pick(def.wakeLines)
+ }
+ if(m.kind==='mailbox')return pick(def.letters)
  return ''
 }
 
@@ -186,12 +264,84 @@ export function meetingAt(m,t,out={}){
   return out
  }
 
+ if(m.kind==='sofa'){
+  const fade=min(ease(age/2.2),ease(left/5))
+  if(m.state==='idle'){
+   out.x=m.x0+m.vx*age
+   out.z=m.z0+m.vz*age
+   out.yaw=baseYaw+.09*sin(age*.13+(m.seed||0))
+   out.speed=baseSpeed
+   out.stage=0;out.pose='sleep';out.since=0;out.paddle=0;out.lookAround=0
+   out.submerge=0;out.fade=fade;out.age=age;out.left=left
+   return out
+  }
+  const px=Number.isFinite(m.px)?m.px:m.x
+  const pz=Number.isFinite(m.pz)?m.pz:m.z
+  if(m.state==='pushed'){
+   const dt=clamp(t-(m.pt??t),0,1.6)
+   const damp=(1-exp(-dt*2.4))/2.4
+   const vx=m.pvx||0,vz=m.pvz||0
+   const curV=hypot(vx,vz)*exp(-dt*2.4)
+   out.x=px+vx*damp
+   out.z=pz+vz*damp
+   out.yaw=baseYaw
+   out.speed=curV
+   out.stage=m.stage||1;out.pose='sleep';out.since=max(0,t-(m.actAt??t));out.paddle=0;out.lookAround=0
+   out.submerge=0;out.fade=fade;out.age=age;out.left=left
+   return out
+  }
+  if(m.state==='landed'){
+   out.x=px;out.z=pz;out.yaw=baseYaw;out.speed=0
+   out.stage=3;out.pose='landed';out.since=max(0,t-(m.actAt??t));out.paddle=0;out.lookAround=0
+   out.submerge=0;out.fade=ease(left/5);out.age=age;out.left=left
+   return out
+  }
+  // m.state === 'woke': wakes up, looks round in disbelief, grabs a cushion and paddles off!
+  const since=max(0,t-(m.actAt??t))
+  const wyaw=Number.isFinite(m.wyaw)?m.wyaw:baseYaw
+  const wdx=sin(wyaw),wdz=-cos(wyaw)
+  const lookPhase=since<3.8
+  const paddleT=max(0,since-3.8)
+  const pSpeed=1.95
+  const dist=paddleT>0?pSpeed*(paddleT-.55*(1-ease(paddleT/1.5)))+.14*sin(paddleT*4.2):0
+  const speed=paddleT>0?pSpeed*(.35+.65*ease(paddleT/1.5))+.45*max(0,cos(paddleT*4.2)):0
+  const turnBlend=ease((since-2.2)/1.8)
+  let dyaw=atan2(sin(wyaw-baseYaw),cos(wyaw-baseYaw))
+  out.x=px+wdx*dist
+  out.z=pz+wdz*dist
+  out.yaw=baseYaw+dyaw*turnBlend+.05*sin(paddleT*4.2)*(paddleT>0?1:0)
+  out.speed=speed
+  out.stage=m.stage||0;out.pose='woke';out.since=since
+  out.lookAround=lookPhase?sin(clamp((since-.4)/3.2,0,1)*PI*2.1):0
+  out.paddle=paddleT>0?paddleT:0
+  out.submerge=0;out.fade=ease(left/4.5);out.age=age;out.left=left
+  return out
+ }
+
+ if(m.kind==='mailbox'){
+  const x=m.x0+m.vx*age
+  const z=m.z0+m.vz*age
+  const yaw=baseYaw+.22*sin(age*.18+(m.seed||0))
+  const since=m.state==='acted'?max(0,t-(m.actAt??t)):-1
+  const open=since>=0?ease(since/.85):0
+  const fade=min(ease(age/2),ease(left/5))
+  out.x=x;out.z=z;out.yaw=yaw;out.speed=baseSpeed
+  out.open=open;out.since=max(0,since)
+  out.submerge=0;out.fade=fade;out.age=age;out.left=left
+  return out
+ }
+
  out.x=m.x0;out.z=m.z0;out.yaw=baseYaw;out.speed=0;out.lookBack=0;out.submerge=0;out.fade=1;out.age=age;out.left=left
  return out
 }
 
 export function canMeetAction(m,pos,t,isShip=false){
- if(!m||!pos||m.state!=='idle')return false
+ if(!m||!pos)return false
+ if(m.kind==='sofa'){
+  if(m.state!=='idle'||m.hailed)return false
+ }else if(m.state!=='idle'){
+  return false
+ }
  const def=MEETING_KINDS[m.kind]
  if(!def)return false
  const at=meetingAt(m,t)

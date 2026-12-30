@@ -2,6 +2,7 @@ import * as T from 'three'
 import {another,beast,makeBeast} from './beasts.js'
 import {flock} from './gulls.js'
 import {glowball} from './beacons.js'
+import {buildMailboxVisual,buildSofaVisual,updateMailboxVisual,updateSofaVisual} from './waterMeetingsPair2.js'
 import {
  MEETING_KINDS,MEETING_RADIUS,canMeetAction,meetingAt,meetingPrompt
 } from '../shared/waterMeetings.js'
@@ -785,14 +786,24 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    g.sound?.emit('blow',{at:{x:at.x,y:1.4,z:at.z},v:.95,r:260})
    e.snortCueAt=t+1.15
    e.gullCueAt=t+2.05
+  }else if(m.kind==='sofa'){
+   g.sound?.spelled?.cue('Timber creaks and someone is snoring on the water',at,{viewer,suppress:['creak','huff'],secs:5.2})
+   g.sound?.emit('creak',{at:{x:at.x,y:.8,z:at.z},v:.82,rate:.86,r:240})
+   e.snortCueAt=t+1.1
+  }else if(m.kind==='mailbox'){
+   g.sound?.spelled?.cue('A tin latch rattles on the water',at,{viewer,suppress:['knock','creak'],secs:5.2})
+   g.sound?.emit('knock',{at:{x:at.x,y:1.5,z:at.z},v:.78,rate:1.75,r:220})
+   e.snortCueAt=t+1.4
   }
  }
 
  function createEntry(m){
-  const vis=m.kind==='moose'?buildMooseVisual(m.seed,gullClock):buildLoonVisual()
+  const vis=m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
+   :m.kind==='sofa'?buildSofaVisual(m.seed,buildWakeRibbon)
+   :m.kind==='mailbox'?buildMailboxVisual(m.seed)
+   :buildLoonVisual()
   scene.add(vis.root)
-  scene.add(vis.wake.mesh)
-  scene.add(vis.wake.glintGroup)
+  if(vis.wake){scene.add(vis.wake.mesh);scene.add(vis.wake.glintGroup)}
   if(vis.gulls)scene.add(vis.gulls.mesh)
   const e={
    m,vis,rippleAt:0,lastState:m.state,
@@ -1080,6 +1091,13 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    if(!cued.has(m.id)&&d<260)fireStartCue(e,at,t,camera)
    if(m.kind==='moose')updateMoose(e,at,t,dt,d,wave)
    else if(m.kind==='loon')updateLoon(e,at,t,dt,d,wave)
+   else if(m.kind==='sofa'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('huff',{at:{x:at.x,y:1.0,z:at.z},v:.72,rate:.74,r:200})}
+    updateSofaVisual(e,at,t,dt,d,wave,sampleWave,updateWakeRibbon,g)
+   }else if(m.kind==='mailbox'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('creak',{at:{x:at.x,y:1.2,z:at.z},v:.62,rate:1.35,r:200})}
+    updateMailboxVisual(e,at,t,dt,d,wave,sampleWave,g)
+   }
   }
 
   for(const [id,e] of live){
@@ -1126,7 +1144,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   const text=meetingPrompt(best,true)
   return text?{
    id:best.id,text,at:{x:bestAt.x,z:bestAt.z},
-   reach:def.shipReach||def.reach,y:best.kind==='moose'?1.2:.4,
+   reach:def.shipReach||def.reach,y:best.kind==='moose'?1.2:best.kind==='mailbox'?1.5:best.kind==='sofa'?1.1:.4,
    go:()=>(send||g.send)?.('meeting',{id:best.id})
   }:null
  }
@@ -1140,5 +1158,29 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   }
  }
 
- return {update,offer,at,event,live}
+ // Soft bow contact against the sofa raft so normal rowing pushes it without clipping or hard rebound.
+ function sofaShove(b){
+  if(!live.size||!b)return null
+  const t=g.w?.time||0,a=sin(b.yaw),c=-cos(b.yaw)
+  let best=null
+  for(const e of live.values()){
+   if(e.m.kind!=='sofa'||e.m.state==='landed'||e.m.state==='woke')continue
+   const at=meetingAt(e.m,t,pastOut)
+   if(hypot(b.x-at.x,b.z-at.z)>8)continue
+   for(const u0 of [2.05,0,-1.7]){
+    const qx=b.x+a*u0,qz=b.z+c*u0
+    const dx=qx-at.x,dz=qz-at.z,dist=hypot(dx,dz)
+    const rad=u0>1?1.88:2.05
+    if(dist>=rad)continue
+    const deep=rad-dist
+    if(best&&deep<best.deep)continue
+    const nx=dist>.01?dx/dist:-a,nz=dist>.01?dz/dist:-c
+    const step=min(.35,deep)
+    best={deep,x:nx*step,z:nz*step,vx:(b.vx||0)*.78,vz:(b.vz||0)*.78}
+   }
+  }
+  return best
+ }
+
+ return {update,offer,at,event,sofaShove,live}
 }

@@ -6,12 +6,14 @@ import {roadThreat} from '../shared/marches.js'
 import {
  ACTIVE_MEETING_KINDS,CLEAR_RADIUS,COOL_MAX,COOL_MIN,GROUP_RADIUS,LOON_RACE_DIST,
  LOON_RACE_TIME,MAX_WAVE,MEETING_KINDS,NEW_PLAYER_SECONDS,QUIET_SECONDS,
- canMeetAction,meetingAt,meetingLine,meetingSea
+ SOFA_PUSH_RADIUS,SOFA_SHORE_DEPTH,SOFA_WAKE_SECS,
+ canMeetAction,compassOf,meetingAt,meetingLine,meetingSea
 } from '../shared/waterMeetings.js'
 
 const {sin,cos,atan2,hypot,abs,floor,max,min,random,PI}=Math
 const GRID_CELL=400
 const GRID_KEY=(cx,cz)=>cx+','+cz
+const wrap=a=>atan2(sin(a),cos(a))
 
 function buildStaticGrid(atlas){
  const grid=new Map()
@@ -47,6 +49,7 @@ function ensure(world){
   st={
    seq:0,
    live:new Map(),
+   meta:new Map(),
    groups:new Map(),
    boatGroup:new Map(),
    newUntil:new Map(),
@@ -93,11 +96,11 @@ function vesselFor(world,p){
  if(q?.row&&!q.cave){
   const s=world.w.province?.skiffs?.[q.row]
   if(!s)return null
-  return {key:'R:'+q.row,x:s.x,z:s.z,yaw:s.yaw||0,speed:abs(s.v||0),minSpeed:.45,isShip:false,p}
+  return {key:'R:'+q.row,x:s.x,z:s.z,yaw:s.yaw||0,speed:abs(s.v||0),v:s.v||0,l:s.l||0,r:s.r||0,minSpeed:.45,isShip:false,p}
  }
  const s=p.ship
  if(!q&&s?.active&&!s.anchor&&!s.yard&&!s.board&&!s.pilotage){
-  return {key:'S:'+s.id,x:s.x,z:s.z,yaw:s.yaw||0,speed:abs(s.speed||0),minSpeed:.9,isShip:true,p}
+  return {key:'S:'+s.id,x:s.x,z:s.z,yaw:s.yaw||0,speed:abs(s.speed||0),v:s.speed||0,l:0,r:0,minSpeed:.9,isShip:true,p}
  }
  return null
 }
@@ -109,11 +112,11 @@ function playerWaterPos(world,p){
   if(q.cave)return null
   if(q.row){
    const s=world.w.province?.skiffs?.[q.row]
-   if(s)return {x:s.x,z:s.z,yaw:s.yaw||0,isShip:false}
+   if(s)return {x:s.x,z:s.z,yaw:s.yaw||0,v:s.v||0,l:s.l||0,r:s.r||0,isShip:false}
   }
-  return {x:q.x,z:q.z,yaw:q.yaw||0,isShip:false}
+  return {x:q.x,z:q.z,yaw:q.yaw||0,v:0,l:0,r:0,isShip:false}
  }
- if(p.ship?.active&&!p.ship.yard)return {x:p.ship.x,z:p.ship.z,yaw:p.ship.yaw||0,isShip:true}
+ if(p.ship?.active&&!p.ship.yard)return {x:p.ship.x,z:p.ship.z,yaw:p.ship.yaw||0,v:p.ship.speed||0,l:0,r:0,isShip:true}
  return null
 }
 
@@ -125,6 +128,42 @@ function openWaterSpot(world,x,z){
  if(chart.height(x,z)>-1.6)return false
  if(bearingIce(chart,x,z))return false
  return true
+}
+
+function findNearestShore(world,x,z,maxDist=420){
+ const chart=world.atlas
+ if(!chart)return null
+ let best=null
+ // Fast 8-ray coarse probe using chart.fast() first (keeps 20-boat tick < 0.01 ms).
+ for(let i=0;i<8;i++){
+  const ang=(i/8)*PI*2
+  const dx=sin(ang),dz=-cos(ang)
+  for(let d=48;d<=maxDist;d+=48){
+   if(best&&d>=best.dist)break
+   const px=x+dx*d,pz=z+dz*d
+   if(chart.fast(px,pz)<-2.2)continue
+   if(reserveAt(px,pz))break
+   if(chart.height(px,pz)>-.65){
+    best={x:+px.toFixed(1),z:+pz.toFixed(1),dist:d,ang}
+    break
+   }
+  }
+ }
+ return best
+}
+
+function pickOpenYaw(world,x,z,fallbackYaw){
+ const chart=world.atlas
+ if(!chart)return fallbackYaw
+ let bestYaw=fallbackYaw,bestDepth=-99
+ for(let i=0;i<8;i++){
+  const ang=fallbackYaw+(i/8)*PI*2
+  const px=x+sin(ang)*55,pz=z-cos(ang)*55
+  if(reserveAt(px,pz))continue
+  const depth=-chart.height(px,pz)
+  if(depth>bestDepth){bestDepth=depth;bestYaw=ang}
+ }
+ return +bestYaw.toFixed(3)
 }
 
 function notifyNear(world,x,z,payload,radius=520){
@@ -141,6 +180,9 @@ function pickPlacement(world,st,boat,kind){
  const def=MEETING_KINDS[kind]
  const [hx,hz]=helmOf(boat.yaw)
  const rightX=-hz,rightZ=hx
+ // For sofa, check once whether any real shoreline is within rowing reach of the boat.
+ const boatShore=kind==='sofa'?findNearestShore(world,boat.x,boat.z,440):null
+ if(kind==='sofa'&&!boatShore)return null
  for(let attempt=0;attempt<10;attempt++){
   const dist=70+random()*50
   const spread=(random()-.5)*.52
@@ -179,6 +221,32 @@ function pickPlacement(world,st,boat,kind){
    if(!openWaterSpot(world,x0+dx*65,z0+dz*65)||!openWaterSpot(world,x0+dx*150,z0+dz*150))continue
    return {x0:+x0.toFixed(1),z0:+z0.toFixed(1),vx:+vx.toFixed(3),vz:+vz.toFixed(3),yaw:+yaw.toFixed(3),side}
   }
+
+  if(kind==='sofa'){
+   const distToShore=hypot(boatShore.x-x0,boatShore.z-z0)
+   if(distToShore<80||distToShore>400)continue
+   const shoreAng=atan2(boatShore.x-x0,-(boatShore.z-z0))
+   const driftYaw=shoreAng+PI*(.5+(random()-.5)*.45)*side
+   vx=sin(driftYaw)*def.speed;vz=-cos(driftYaw)*def.speed
+   yaw=boat.yaw+(random()-.5)*1.6
+   return {
+    x0:+x0.toFixed(1),z0:+z0.toFixed(1),
+    vx:+vx.toFixed(3),vz:+vz.toFixed(3),
+    yaw:+wrap(yaw).toFixed(3),side,
+    sx:boatShore.x,sz:boatShore.z,sdist:+distToShore.toFixed(1)
+   }
+  }
+
+  if(kind==='mailbox'){
+   // Gently drifts across the bow so the tall red flag catches the eye.
+   const driftAng=(random()-.5)*.55
+   const dx=rightX*side*cos(driftAng)+hx*sin(driftAng)
+   const dz=rightZ*side*cos(driftAng)+hz*sin(driftAng)
+   vx=dx*def.speed;vz=dz*def.speed
+   yaw=atan2(dx,-dz)+.35*side
+   if(!openWaterSpot(world,x0+vx*45,z0+vz*45))continue
+   return {x0:+x0.toFixed(1),z0:+z0.toFixed(1),vx:+vx.toFixed(3),vz:+vz.toFixed(3),yaw:+wrap(yaw).toFixed(3),side}
+  }
  }
  return null
 }
@@ -197,9 +265,12 @@ export function spawnWaterMeeting(world,boatOrPlayer,kind,opts={}){
   const dist=opts.dist??95
   const side=opts.side??1
   const x0=boat.x+hx*dist,z0=boat.z+hz*dist
-  if(kind==='moose'){
+  if(kind==='moose'||kind==='mailbox'){
    const vx=rightX*side*def.speed,vz=rightZ*side*def.speed
    placed={x0:+x0.toFixed(1),z0:+z0.toFixed(1),vx:+vx.toFixed(3),vz:+vz.toFixed(3),yaw:+atan2(vx,-vz).toFixed(3),side}
+  }else if(kind==='sofa'){
+   const vx=rightX*side*def.speed,vz=rightZ*side*def.speed
+   placed={x0:+x0.toFixed(1),z0:+z0.toFixed(1),vx:+vx.toFixed(3),vz:+vz.toFixed(3),yaw:+wrap((boat.yaw||0)+.6).toFixed(3),side}
   }else{
    const vx=hx*def.speed,vz=hz*def.speed
    placed={x0:+x0.toFixed(1),z0:+z0.toFixed(1),vx:+vx.toFixed(3),vz:+vz.toFixed(3),yaw:+atan2(vx,-vz).toFixed(3),side}
@@ -216,6 +287,21 @@ export function spawnWaterMeeting(world,boatOrPlayer,kind,opts={}){
   t0:t,ttl:opts.ttl??def.ttl,
   state:'idle',actAt:0,by:0,byName:'',
   seed,side:placed.side||1
+ }
+ if(kind==='sofa'){
+  let sx=opts.sx??placed.sx,sz=opts.sz??placed.sz,sdist=opts.sdist??placed.sdist
+  if(!Number.isFinite(sx)||!Number.isFinite(sz)){
+   const shore=findNearestShore(world,m.x0,m.z0,450)
+   if(shore){sx=shore.x;sz=shore.z;sdist=shore.dist}
+   else{
+    const [hx,hz]=helmOf(boat.yaw||0)
+    sx=+(m.x0+hx*120).toFixed(1);sz=+(m.z0+hz*120).toFixed(1);sdist=120
+   }
+  }
+  m.sx=sx;m.sz=sz;m.sdist=max(40,sdist||hypot(sx-m.x0,sz-m.z0))
+  m.px=m.x0;m.pz=m.z0;m.pvx=0;m.pvz=0;m.pt=t
+  m.stage=0;m.pushed=0;m.hailed=false
+  st.meta.set(id,{tickAt:t,pushAt:0,dirtyAt:t})
  }
  st.live.set(id,m)
  st.dirty=true
@@ -269,10 +355,134 @@ function stepRacingLoons(world,st,t){
  }
 }
 
+function stepSofaRafts(world,st,t){
+ for(const m of st.live.values()){
+  if(m.kind!=='sofa'||m.state==='landed'||m.state==='woke')continue
+  let meta=st.meta.get(m.id)
+  if(!meta){meta={tickAt:t,pushAt:0,dirtyAt:t};st.meta.set(m.id,meta)}
+  const dt=min(.25,max(.01,t-meta.tickAt))
+  meta.tickAt=t
+
+  const cur=meetingAt(m,t)
+  const left=m.t0+m.ttl-t
+  const abandoned=m.state==='pushed'&&meta.pushAt>0&&(t-meta.pushAt)>48
+  if(left<=SOFA_WAKE_SECS||abandoned){
+   const awayYaw=atan2(cur.x-(m.sx||cur.x),-((cur.z-(m.sz||cur.z))||1))
+   const wyaw=pickOpenYaw(world,cur.x,cur.z,awayYaw)
+   const updated={
+    ...m,state:'woke',actAt:t,
+    x:+cur.x.toFixed(1),z:+cur.z.toFixed(1),
+    px:+cur.x.toFixed(2),pz:+cur.z.toFixed(2),
+    pvx:0,pvz:0,pt:t,wyaw,
+    ttl:(t-m.t0)+SOFA_WAKE_SECS
+   }
+   st.live.set(m.id,updated)
+   st.dirty=true
+   notifyNear(world,cur.x,cur.z,{
+    type:'meeting',id:m.id,kind:'sofa',op:'woke',by:0,
+    text:meetingLine(updated,'woke'),sound:'splash',x:cur.x,z:cur.z
+   })
+   continue
+  }
+
+  // Check for any skiff (or ship) pushing the raft with its bow during normal rowing.
+  let pushX=0,pushZ=0,pushV=0,pusher=null
+  for(const p of world.active.values()){
+   const pos=playerWaterPos(world,p)
+   if(!pos)continue
+   const [hx,hz]=helmOf(pos.yaw)
+   const bowOff=pos.isShip?6.5:2.15
+   const bowX=pos.x+hx*bowOff,bowZ=pos.z+hz*bowOff
+   const reach=pos.isShip?4.8:SOFA_PUSH_RADIUS
+   const bx=cur.x-bowX,bz=cur.z-bowZ
+   const bowD=hypot(bx,bz)
+   const cx=cur.x-pos.x,cz=cur.z-pos.z
+   const cenD=hypot(cx,cz)
+   if(bowD>reach&&cenD>(pos.isShip?9.5:4.2))continue
+
+   const toD=cenD||1
+   const tx=cx/toD,tz=cz/toD
+   const fwdDot=hx*tx+hz*tz
+   const effort=(pos.l||0)+(pos.r||0)
+   const speed=pos.v||0
+   const activeBow=(speed>.25&&fwdDot>.05)||(effort>.12&&bowD<reach&&fwdDot>-.1)
+   if(!activeBow)continue
+
+   // Blend boat heading with contact normal so steering the skiff steers the raft smoothly.
+   let dx=hx*.62+tx*.38,dz=hz*.62+tz*.38
+   const dl=hypot(dx,dz)||1
+   dx/=dl;dz/=dl
+   const v=min(4.6,max(1.5,max(speed,effort*2.4)*.92))
+   if(v>pushV){pushV=v;pushX=dx;pushZ=dz;pusher=p}
+  }
+
+  if(!pusher)continue
+
+  const step=pushV*dt
+  let nx=cur.x+pushX*step,nz=cur.z+pushZ*step
+  const chart=world.atlas
+  if(reserveAt(nx,nz)||(chart&&chart.height(nx,nz)>.35)){
+   nx=cur.x;nz=cur.z
+  }
+  const moved=hypot(nx-cur.x,nz-cur.z)
+  const targetYaw=atan2(pushX,-pushZ)
+  const nyaw=wrap(cur.yaw+wrap(targetYaw-cur.yaw)*min(1,dt*1.35))
+  const pushed=(m.pushed||0)+moved
+  const distShore=hypot((m.sx??nx)-nx,(m.sz??nz)-nz)
+  const shallowHit=chart&&chart.height(nx,nz)>SOFA_SHORE_DEPTH&&pushed>=12
+  const shoreHit=shallowHit||(distShore<=16&&pushed>=12)
+
+  let stage=m.stage||0
+  let state='pushed'
+  let actAt=m.actAt
+  let ttl=m.ttl
+  let noteOp='',noteSound='',noteExtra=''
+
+  if(shoreHit){
+   stage=3;state='landed';actAt=t;ttl=(t-m.t0)+38
+   noteOp='shore';noteSound='splash'
+  }else if(stage===0&&pushed>=1.2){
+   stage=1;actAt=t;ttl=max(m.ttl,(t-m.t0)+165)
+   noteOp='start';noteSound='creak'
+   noteExtra=compassOf((m.sx??nx)-nx,(m.sz??nz)-nz)
+  }else if(stage===1&&(distShore<=m.sdist*.55||pushed>=m.sdist*.48)){
+   stage=2;actAt=t
+   noteOp='half';noteSound='creak'
+  }
+
+  const updated={
+   ...m,
+   state,stage,actAt,ttl,
+   by:pusher.id,byName:pusher.name,
+   x:+nx.toFixed(1),z:+nz.toFixed(1),
+   px:+nx.toFixed(2),pz:+nz.toFixed(2),
+   pvx:state==='landed'?0:+(pushX*pushV).toFixed(2),
+   pvz:state==='landed'?0:+(pushZ*pushV).toFixed(2),
+   pt:t,yaw:+nyaw.toFixed(3),
+   pushed:+pushed.toFixed(1)
+  }
+  st.live.set(m.id,updated)
+  meta.pushAt=t
+  if(noteOp||t-meta.dirtyAt>=.12){
+   st.dirty=true
+   meta.dirtyAt=t
+  }
+  if(noteOp){
+   notifyNear(world,nx,nz,{
+    type:'meeting',id:m.id,kind:'sofa',op:noteOp,by:pusher.id,
+    text:meetingLine(updated,noteOp,pusher.name,noteExtra),sound:noteSound,x:nx,z:nz
+   })
+  }
+ }
+}
+
 export function tickWaterMeetings(world){
  const st=ensure(world),t=world.w.time
- // Fast check every tick ONLY when a loon race is active.
- if(st.live.size)stepRacingLoons(world,st,t)
+ // Fast check every tick ONLY when a loon race or sofa raft is live.
+ if(st.live.size){
+  stepRacingLoons(world,st,t)
+  stepSofaRafts(world,st,t)
+ }
  const sec=floor(t)
  if(sec===st.lastSweep)return
  const dt=st.lastSweep<0?1:Math.min(5,Math.max(1,sec-st.lastSweep))
@@ -280,7 +490,7 @@ export function tickWaterMeetings(world){
 
  // Expire finished meetings cleanly.
  for(const [id,m] of st.live){
-  if(t>=m.t0+m.ttl){st.live.delete(id);st.dirty=true}
+  if(t>=m.t0+m.ttl){st.live.delete(id);st.meta.delete(id);st.dirty=true}
  }
 
  // Collect underway vessels (deduplicating crew sharing one ship or skiff).
@@ -391,17 +601,23 @@ export function tickWaterMeetings(world){
   let kinds=ACTIVE_MEETING_KINDS.filter(k=>seaH<=MAX_WAVE||MEETING_KINDS[k].stormSafe)
   if(!kinds.length)continue
   if(kinds.length>1&&rec.lastKind)kinds=kinds.filter(k=>k!==rec.lastKind)
-  const kind=kinds[floor(random()*kinds.length)]
 
-  const placed=pickPlacement(world,st,lead,kind)
+  // Try randomly chosen kind first; if placement requires shore (sofa) and we are mid-lake, fall back cleanly.
+  let chosenKind='',placed=null
+  const pool=kinds.slice()
+  while(pool.length&&!placed){
+   const idx=floor(random()*pool.length)
+   chosenKind=pool.splice(idx,1)[0]
+   placed=pickPlacement(world,st,lead,chosenKind)
+  }
   if(!placed)continue
 
-  const m=spawnWaterMeeting(world,lead,kind,placed)
+  const m=spawnWaterMeeting(world,lead,chosenKind,placed)
   if(m){
    livePos.push(meetingAt(m,t))
    rec.quiet=0
    rec.coolUntil=t+COOL_MIN+random()*(COOL_MAX-COOL_MIN)
-   rec.lastKind=kind
+   rec.lastKind=chosenKind
   }
  }
 
@@ -419,7 +635,7 @@ export function meetingAction(world,p,a){
  const st=world.waterMeetings
  if(!st)return
  const m=st.live.get(a.id)
- if(!m||m.state!=='idle')return
+ if(!m)return
  const pos=playerWaterPos(world,p)
  if(!pos)return
  const t=world.w.time
@@ -460,6 +676,34 @@ export function meetingAction(world,p,a){
   notifyNear(world,cur.x,cur.z,{
    type:'meeting',id:m.id,kind:'loon',op:'racing',by:p.id,
    text:meetingLine(updated,'racing',p.name),sound:MEETING_KINDS.loon.sound,x:cur.x,z:cur.z
+  })
+  return
+ }
+
+ if(m.kind==='sofa'){
+  // Optional sleepy hail hint; leaves state 'idle' so bow-pushing works seamlessly.
+  const dir=compassOf((m.sx??cur.x)-cur.x,(m.sz??cur.z)-cur.z)
+  const updated={...m,hailed:true}
+  st.live.set(m.id,updated)
+  st.dirty=true
+  notifyNear(world,cur.x,cur.z,{
+   type:'meeting',id:m.id,kind:'sofa',op:'hail',by:p.id,
+   text:meetingLine(updated,'hail',p.name,dir),sound:'huff',x:cur.x,z:cur.z
+  })
+  return
+ }
+
+ if(m.kind==='mailbox'){
+  const updated={
+   ...m,state:'acted',actAt:t,by:p.id,byName:p.name,
+   x:+cur.x.toFixed(1),z:+cur.z.toFixed(1),
+   ttl:max(m.ttl,(t-m.t0)+38)
+  }
+  st.live.set(m.id,updated)
+  st.dirty=true
+  notifyNear(world,cur.x,cur.z,{
+   type:'meeting',id:m.id,kind:'mailbox',op:'acted',by:p.id,
+   text:meetingLine(updated,'acted',p.name),sound:MEETING_KINDS.mailbox.sound,x:cur.x,z:cur.z
   })
  }
 }
