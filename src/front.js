@@ -147,3 +147,5 @@ else{
  // The film can still be downloading after the buttons have painted.
  requestAnimationFrame(schedule)
 }
+
+if(import.meta.env?.VITE_DIAG&&new URLSearchParams(location.search).has('bench'))import('../tests/bench.js')
