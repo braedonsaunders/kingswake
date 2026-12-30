@@ -251,7 +251,7 @@ function expose(t,meter,u){
  const night=mix(clamp(auto.mul(1.07),1.05,2.04),stop,u.day)
  const want=mix(night,mix(1.2,.86,u.day),u.dusk).mul(u.owl.mul(1.9).mul(u.day.oneMinus()).add(1))
  const was=sample(meter,vec2(.5)).r
- return vec4(u.fresh.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,mix(.34,1.1,u.day)))).oneMinus())))
+ return vec4(u.cut.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,mix(.34,1.1,u.day)))).oneMinus())))
 }
 // Columns, because mat3 reads plain numbers row by row.
 function curve(c){
@@ -322,7 +322,7 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  c.mulAssign(mix(vec3(.93,.99,1.09),tint,u.day))
  c.assign(max(vec3(0),mix(vec3(lum),c,mix(1.09,.57,shade))))
  c.mulAssign(vec3(.08,.21,.39).mul(shade).add(1))
- let lift=vec3(u.day.mul(.55))
+ let lift=vec3(u.day.mul(.55,u.outside))
  if(!low)lift=lift.sub(vec3(.43,.35,.22).mul(u.clearDay,smoothstep(.012,.063,lum)))
  c.mulAssign(lift.mul(exp(lum.mul(-9))).add(1))
  const v=st.sub(.5)
@@ -418,7 +418,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  const u={outside:uniform(1),spray:uniform(new T.Vector3()),bead:varyingProperty('vec3'),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
-  clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
+  clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1),cut:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter','oldJitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
  const shadows=air&&!low?sharedLight(renderer).shadows:null
@@ -513,7 +513,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const under=weather.submerged?.value??0
   gone.copy(camera.position).sub(previous)
   const jump=gone.distanceTo(went.multiplyScalar(dt/Math.max(.001,wentIn)))
-  u.fresh.value=resize||under!==u.under.value||jump>5+.6*went.length()?1:0
+  // A passing crest invalidates reprojection. Let the eye keep
+  // adapting instead of opening and closing on each crossing.
+  u.cut.value=resize||jump>5+.6*went.length()?1:0
+  u.fresh.value=under!==u.under.value?1:u.cut.value
   if(u.fresh.value)went.set(0,0,0);else went.copy(gone)
   wentIn=dt
   const far=camera.far

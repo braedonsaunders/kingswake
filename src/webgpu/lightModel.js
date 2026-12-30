@@ -4,7 +4,7 @@ import {If,Loop,Break,float,vec3,mix,smoothstep,max,step,
  normalView,normalWorld,positionWorld,positionViewDirection,cameraWorldMatrix,diffuseColor,roughness,
  clearcoatNormalView,clearcoatRoughness,retroreflectivity} from 'three/tsl'
 import {lampScene} from './lightLamps.js'
-import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,bounce,sunDir} from './lightField.js'
+import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,bounce,sunDir,radiance as sunlightColour} from './lightField.js'
 
 // The constants that set the balance of daylight, shelter and lamplight.
 const light={fill:.13,size:.0044,bounce:.84,horizon:.3,indoor:.2,window:[1.12,1,.82],
@@ -54,7 +54,7 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
  })
 }
 
-function indirect(ctx,{room,pool,physical,flags},lit,fill,local){
+function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
  const {irradiance,radiance,reflectedLight}=ctx,sky=room.x,pane=room.y
  const N=normalWorld,R=physical?positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix):null
  lamplight(ctx,sky,N,R,flags.KW_FIGURE,local)
@@ -66,7 +66,19 @@ function indirect(ctx,{room,pool,physical,flags},lit,fill,local){
  const incoming=horizon.mul(.62).add(vec3(.8,.76,.68).mul(day))
  irradiance.addAssign(incoming.mul(room.z,N.y.mul(.32).add(.78)))
  irradiance.addAssign(vec3(2.8,1.44,.57).mul(room.w,day.mul(-.63).add(1),N.y.mul(.22).add(.78)))
- if(local)irradiance.addAssign(local.probes.sample(positionWorld,N))
+ irradiance.addAssign(sunlightColour.mul(vec3(.38,.2,.08),patch.y))
+ if(local){
+  const reflected=local.probes.sample(positionWorld,N)
+  irradiance.addAssign(reflected)
+  // The plaster opposite a dark panel is visible in its finish even
+  // when the wood absorbs most of the diffuse return. Give walls
+  // facing one another a stronger return than the floor gets from
+  // the dark ceiling. Smooth surfaces keep the sharp lamp image.
+  if(R){
+   const facing=mix(.84,1/Math.PI,N.y.abs())
+   radiance.addAssign(reflected.mul(roughness,sky.oneMinus(),day.oneMinus(),facing))
+  }
+ }
  if(flags.KW_FIGURE){
   const facing=normalView.dot(positionViewDirection).clamp()
   irradiance.mulAssign(light.figure)
@@ -128,9 +140,10 @@ export function lakeModel(base,surface,sunlight){
    if(local?.hand===lamp)sample.lightColor=sample.lightColor.mul(local.shadows.carried(positionWorld,normalWorld))
    if(lamp.isPointLight)fill=fill.add(sample.lightColor.mul(light.fill))
   }
-  if(lamp.isDirectionalLight&&lamp.castShadow&&builder.object.receiveShadow){
-   lit=sunlight(positionWorld,surface.shadowNormal)
-   sample.lightColor=sample.lightColor.mul(lit)
+  if(lamp.isDirectionalLight){
+   if(lamp.castShadow&&builder.object.receiveShadow)lit=sunlight(positionWorld,surface.shadowNormal)
+   else lit=surface.room.x
+   sample.lightColor=sample.lightColor.mul(max(lit,surface.patch.x))
   }
   if(surface.lambert&&surface.flags.KW_LEAF)leaf(sample,surface)
   else direct.call(this,sample,builder)

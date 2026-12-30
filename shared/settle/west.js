@@ -867,7 +867,7 @@ export default [
      trouble:['Put that down before Réjean comes out with a cant-hook!','Leave our yard immediately!'],
      about:['Bertie Clough can mend a belt with rawhide and a pocketknife while complaining the whole time.','Solange Desrosiers up at Rivière-aux-Joncs buys all our oat meal and pays cash on the nail.']
     }},
-   {id:'rejean',name:'Réjean Dufour',sex:'m',age:28,role:'mill hand',
+   {id:'rejean',name:'Réjean Dufour',sex:'m',age:28,role:'mill hand',days:[34,25],
     looks:'broad shoulders dusted with red cedar sawdust, leather apron, easy smile',temper:'cheerful',
     day:[[6,'sawyard','stacks shingle bolts'],[10,'barn','loads cedar bundles'],[14,[-8,2],'hauls grain sacks'],[19,[5,2.5],'plays cribbage'],[22,'home']],
     home:'cabin',
@@ -1782,7 +1782,7 @@ export default [
    {id:'shanty-wedge',x:-8,z:6,y:.8,label:'Check the notched white-pine skid',text:'Driven half into a butt-log sits a clean forged iron splitting wedge and a tin tobacco box holding three coins.',give:{gold:3,wedge:1,wood:3}}
   ],
   people:[
-   {id:'alphonse',name:'Alphonse Royer',sex:'m',age:48,role:'shanty foreman',
+   {id:'alphonse',name:'Alphonse Royer',sex:'m',age:48,role:'shanty foreman',days:[34,25],
     looks:'red-checked mackinaw shirt, massive forearms, pine pitch on his thumb',temper:'booming',
     day:[[5,[-6,6],'marks felling cuts'],[10,'sawhorse','checks crosscut teeth'],[15,[-6,6],'tallies white pine'],[19,[0,3],'eats pea soup'],[22,'home']],
     home:'bigtent',
@@ -2202,7 +2202,19 @@ export default [
    {type:'barrels',x:-6,z:4,a:0},
    {id:'woodpile',type:'woodpile',x:8,z:4,a:1.2},
    {id:'sawhorse',type:'sawhorse',x:5,z:8,a:-.2},
-   {type:'lantern',x:-2,z:0,a:0}
+   {type:'lantern',x:-2,z:0,a:0},
+   {id:'boil-post',type:'sign',x:-1.8,z:8.6,a:.12},
+   {id:'evaporator',type:'kettle',custom:'maple-evaporator',days:[26,33],x:-3.5,z:6.8,a:.25},
+   {id:'boil-table',type:'table',days:[26,33],x:3.4,z:2.2,a:-.3}
+  ],
+  doings:[
+   {id:'boil-book',do:'ledger',book:'boil',x:-1.8,z:8.1,label:'Read the Charron Boil-Book'},
+   {id:'pour-taffy',do:'feed',days:[26,33],x:-2.6,z:6.4,label:'Pour hot taffy on the snow',sound:'sizzle',
+    lines:[
+     'Amber syrup ribbons across clean snow and winds round a cedar stick before your knuckles go cold.',
+     'Gérard nods at the pan. “Forty pails to one, unless you ask Alphonse, who claims twelve.”',
+     'Lucille wipes her ladle on her apron. “Mind your teeth; that batch went past soft-ball.”'
+    ]}
   ],
   paths:[[0,-4,0,14,1.2],[-6,4,8,4,1.0]],
   beasts:[],
@@ -2252,6 +2264,34 @@ export default [
      known:['Good hands on you! Take a couple spare maple pins for your kit.'],
      trouble:['Hey! Put that away! I swing a four-pound hickory club all day!','Drop it right now!'],
      about:['Alcide Arsenault up at Rivière-aux-Joncs buys two hundred of my maple pins every spring.','Clovis Verret down the road taught me how to keep a froe bevel true.']
+    }},
+   {id:'alphonse',name:'Alphonse Royer',sex:'m',age:48,role:'shanty foreman',days:[26,33],
+    looks:'maple taffy stuck to his red-checked sleeve, tin mug held high, huge grin',temper:'booming',
+    day:[[7,'evaporator','boasts about sap yields'],[12,'boil-table','drinks hot maple tea'],[16,'boil-post','reads the boil-book aloud'],[21,'home']],
+    home:'leanto',
+    lines:{
+     hello:['Walked over from the pine shanty soon as the sap broke! Put my name down for ninety-three gallons and a polite black bear!','Every March the Charron pan boils honest syrup and everybody round the fire invents a bigger yield for the book.','Grab a cedar stick and dip into the snow-taffy before Réjean eats the whole drift.'],
+     again:['Check the boil-book on the post! Nobody beats a shanty foreman at stretching a spring tally.','Left Mikko and Pat watching the pine skids till the thaw settles. A man needs one week of maple steam.'],
+     evening:['Firebox glowing under the arch and maple steam rising past the hemlock tops. Best week of March.'],
+     rain:['Wet snow only makes the taffy pull harder. Step closer to the evaporator arch.'],
+     winter:['Freeze at midnight, drip by noon. Two more days like this and Gérard will need another barrel.'],
+     known:['Sign your biggest lie in the Charron Boil-Book, friend! Every traveller on Nipissing reads it till next spring.'],
+     trouble:['Save the rough talk for a log jam! Nobody spoils a March sugar-boil!','Step back from the hot pan!'],
+     about:['Réjean walked up from Verret’s mill claiming forty-one gallons before breakfast. Pure fiction, and fine company.','Gérard pretends he only boils thirty-eight gallons, just to keep the neighbours humble.']
+    }},
+   {id:'rejean',name:'Réjean Dufour',sex:'m',age:28,role:'mill hand',days:[26,33],
+    looks:'cedar shavings shaken off his wool coat, snow-taffy stick in hand, bright eyes',temper:'cheerful',
+    day:[[7,'boil-table','winds taffy on snow'],[11,'evaporator','stokes dry beech'],[16,'boil-table','bets on the boil-book'],[21,'home']],
+    home:'leanto',
+    lines:{
+     hello:['Clovis’s creek wheel is still locked in ice, so I hiked two miles for hot taffy and fresh lies!','Put a claim in the Charron Boil-Book on the post! Alphonse already swore a bear signed his receipt.','Stand upwind of the brick arch unless you want your eyelashes glued shut with maple steam.'],
+     again:['Still tasting off the snow? Lucille hides the dark syrup behind the woodpile if she thinks we are greedy.','Tell Bertie I am coming back to the shingle mill once the ice clears, probably with sticky pockets.'],
+     evening:['Lanterns on the snow, hot beech in the firebox, and three shanties arguing over one tin ladle.'],
+     rain:['Sleet hisses right off the stovepipe. Good excuse to stay right here beside the pan.'],
+     winter:['March thaw is my favourite holiday on the whole lake. Not a blackfly in fifty miles.'],
+     known:['There you are! Come see whose boast sits on top of the Charron Boil-Book tonight.'],
+     trouble:['Easy there! Tip that boiling pan and we all run home in our socks!','Keep calm by the fire!'],
+     about:['Alphonse talks louder than Clovis’s circular saw, and twice as fast when maple sugar is involved.','Ti-Paul carved twenty extra taffy paddles just for this week.']
     }}
   ]},
 
@@ -2771,14 +2811,12 @@ export default [
    sight:[[0,22,12]],
    buildings:[],
    props:[
-    {type:'flag',x:0,z:1,a:0},
-    {type:'sign',x:2.6,z:2,a:-.3,text:'JAN 1894 · 9 FT'},
-    {type:'stones',x:-2.4,z:0,a:.2},
+    {type:'flag',custom:'snow-gauge-mast',x:0,z:.6,a:0},
     {type:'bench',x:-2.8,z:2.4,a:.3}
    ],
    paths:[[0,-2,0,14,1.2]],
    doings:[
-    {id:'read-snow-mark',do:'measure',x:0,z:2.4,feet:9,label:'Check the brass winter depth tack',
+    {id:'read-snow-mark',do:'measure',x:0,z:2.4,sound:'creak',feet:9,label:'Check the brass winter depth tack',
      lines:[
       'Nine feet of snow in 1894. Your hand barely reaches the six-foot band from bare ground.',
       'Chalk mark {n} added near the bottom band. Nobody has beaten January 1894 yet.'
@@ -2968,14 +3006,12 @@ export default [
    sight:[[0,22,12]],
    buildings:[],
    props:[
-    {type:'stump',x:0,z:0,a:0},
-    {type:'fire',x:-3,z:2,a:0},
-    {type:'crates',x:3,z:-1,a:.3},
-    {type:'lantern',x:2.6,z:2.4,a:0}
+    {type:'stump',custom:'rail-anvil-forge',x:0,z:0,a:0},
+    {type:'crates',x:3,z:-1,a:.3}
    ],
    paths:[[0,-2,0,14,1.2]],
    doings:[
-    {id:'ring-rail',do:'ring',x:0,z:1.6,label:'Tap the steel rail with a loose bolt',
+    {id:'ring-rail',do:'ring',x:0,z:1.9,sound:'parry',label:'Tap the steel rail with a loose bolt',
      lines:[
       'A high clear note rings off the rail and carries straight across the spruce tops.',
       'Strike {n}. The steel hums under your knuckles for five full seconds.'
@@ -3106,12 +3142,12 @@ export default [
   sight:[[0,20,18],[0,-16,14]],
   buildings:[],
   props:[
-   {id:'shoal-beacon',type:'lantern',x:0,z:0,a:0},
+   {id:'shoal-beacon',type:'lantern',custom:'shoal-beacon-lens',x:0,z:0,a:0},
    {type:'stones',x:-2.1,z:1.1,a:.35}
   ],
   paths:[[-.6,-5.5,-.2,-1.4,.55]],
   doings:[
-   {id:'trim-beacon',do:'light',x:.6,z:1.4,sound:'sizzle',shared:true,flag:'shoal-trimmed',
+   {id:'trim-beacon',do:'light',x:0,z:1.9,sound:'lantern',shared:true,flag:'shoal-trimmed',
     label:'Trim the cracked-prism beacon wick',
     lines:[
      'The brass thumb-wheel catches and the flame steadies bright amber, throwing a clean rainbow bar across the wet granite.',
@@ -3319,12 +3355,12 @@ export default [
   sight:[[0,22,16]],
   buildings:[],
   props:[
-   {id:'shingle-horse',type:'sawhorse',x:.4,z:0,a:.15},
+   {id:'shingle-horse',type:'sawhorse',custom:'south-shingle-horse',x:.4,z:0,a:.15},
    {id:'cedar-rick',type:'woodpile',x:-2.8,z:-.8,a:.35}
   ],
   paths:[[4.2,9.5,1.2,1.6,.7]],
   doings:[
-   {id:'split-shake',do:'turn',x:.4,z:1.5,shared:true,flag:'shake-split',
+   {id:'split-shake',do:'turn',x:.4,z:1.9,sound:'split',shared:true,flag:'shake-split',
     label:'Rive a fresh cedar shake with the froe',
     lines:[
      'Straight red cedar parts with one sweet crisp crack; a curling ribbon of resinous scent drifts straight into the spruce.',
@@ -3335,7 +3371,7 @@ export default [
     winter:'Frozen heartwood pops sharp as a pistol shot and leaves glass-smooth grain.'}
   ],
   finds:[
-   {id:'shingle-horse-bundle',x:-2.4,z:.6,y:.7,label:'Check the tied cedar shake bundle',text:'Tucked dry inside the split shakes sit a well-balanced hand froe, clean cedar lumber, and six straight boat-pegs.',give:{tools:1,wood:3,peg:6}}
+   {id:'shingle-horse-bundle',x:-2.8,z:-.8,y:.7,label:'Check the tied cedar shake bundle',text:'Tucked dry inside the split shakes sit a well-balanced hand froe, clean cedar lumber, and six straight boat-pegs.',give:{tools:1,wood:3,peg:6}}
   ],
   people:[
    {id:'matti',name:'Matti Korhonen',sex:'m',age:59,craft:'shingle-maker',

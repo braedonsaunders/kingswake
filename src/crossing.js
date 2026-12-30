@@ -1,4 +1,6 @@
+import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
+import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {fallStep,headroom} from '../shared/deckJump.js'
@@ -43,6 +45,8 @@ import {loadPlants} from './foliage.js'
 import {dressFigures} from './figures.js'
 import {province} from './province.js'
 import {loadAtlas} from './atlas.js'
+import {sites} from '../shared/sites.js'
+import {buildersFor} from './wonders.js'
 import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
@@ -68,9 +72,32 @@ import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+export function prepareLanding(renderer,options,atTitle){
+ warmRipples(renderer.gpu.device,options.quality).catch(()=>{})
+ const steps=[loadPlants,loadSurfaces,loadProps]
+ function next(){
+  if(!atTitle()||!steps.length)return
+  const run=()=>{
+   if(!atTitle())return
+   Promise.resolve(steps.shift()(renderer)).catch(()=>{})
+   next()
+  }
+  if(globalThis.requestIdleCallback)requestIdleCallback(run)
+  else setTimeout(run,32)
+ }
+ next()
+}
+
 export function survey(p){
  const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
- return loadAtlas(p?.travel?.x??port?.landX,p?.travel?.z??port?.landZ)
+ const x=p?.travel?.x??port?.landX,z=p?.travel?.z??port?.landZ
+ const atlas=loadAtlas(x,z)
+ // A late builder used to bring its shaders several frames after landing.
+ // Start those imports while the survey has priority over the same queue.
+ if(x!=null&&z!=null)for(const s of sites){
+  if(!s.gone&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
+ }
+ return atlas
 }
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
@@ -203,6 +230,7 @@ export async function crossing(g,view,api){
     }
     nextStep=g.walker.steps+1.45
     g.helm=null
+    if(g.mode==='loading')view.renderer.late.all=true
     env.onFoot(.016,g.walker,true)
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
@@ -255,6 +283,7 @@ export async function crossing(g,view,api){
  // be carried away is asked of the server.
  async function handle({site,mark}){
   if(site.small&&!site.way&&g.odd.use(site,mark))return
+ if(mark.doing?.do==='ledger')return openLedger(g,site,mark,api)
   if(site.settle&&mark.talk&&g.jobs?.talkPerson(site.id,mark.id,mark.face,()=>api.converse(site,mark)))return
   if(mark.talk)return api.converse(site,mark)
   if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded)){try{await ensureSiteText(site)}catch{return}}

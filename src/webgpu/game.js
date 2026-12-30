@@ -1,9 +1,23 @@
+import {warmStage} from './stagePipelines.js'
 import {retireTextures} from './retire.js'
 import * as T from 'three/webgpu'
 import {boot} from './boot.js'
 import {patience,warmCopies} from '../late.js'
 
+// One device for the title and the game. Leave the canvas detached until
+// the player joins, and let viewport report a failed start in the usual way.
+let starting,playing,disconnected=false
+export function prepareRenderer(){
+ return starting??=create(()=>{disconnected=true;playing?.()})
+}
 export async function gameRenderer(lost){
+ playing=lost
+ const renderer=await prepareRenderer()
+ if(disconnected)lost()
+ return renderer
+}
+
+async function create(lost){
  const gpu=await boot({lost,timed:!!import.meta.env?.VITE_DIAG}),{renderer}=gpu
  renderer.gpu=gpu
  renderer.info.autoReset=false
@@ -20,7 +34,7 @@ export async function gameRenderer(lost){
  }
  patience(renderer)
  retireTextures(renderer)
- await warmCopies(renderer)
+ await Promise.all([warmCopies(renderer),warmStage(gpu.device)])
  return renderer
 }
 

@@ -2,11 +2,11 @@ import {signAction} from './company.js'
 import {pay} from './goods.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
-import {calendar} from '../shared/season.js'
+import {calendar,dayOfYear} from '../shared/season.js'
 import {markAt,reachMark,siteById,siteAt} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
 import {reserveAt} from '../shared/reserves.js'
-import {wonders,spin,wonderHeight,oddThings} from '../shared/wonders.js'
+import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
 
 const floats=wonders.filter(s=>s.drift)
 export function waterStop(q,w){
@@ -55,7 +55,8 @@ export function listenForEcho(world,p,s){
 }
 
 const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top',
-  'crank-reels','pump-churn','dip-wick'])
+  'crank-reels','pump-churn','dip-wick',
+  'take-trim','sing-louder','call-sauna','check-notch','whistle-reel','read-snow-mark','trim-beacon','ring-rail','split-shake','pace-runners','pull-chain'])
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
  const key='knock.'+s.id
@@ -80,7 +81,7 @@ function seat(world,s,m){
  }
 }
 
-export function doWonder(world,p,s,m,{say,fail,tell}){
+export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  const d=m.doing,{w}=world,q=p.travel,key=s.id+'.'+m.id
  if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard||q.ride)return
  const course=d.to&&['tow','row','race'].includes(d.do)
@@ -101,6 +102,32 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  if((gate||m===s.bar)&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
  if(d.cost&&!pay(p,d.cost))return fail(d.short||'You have not brought enough.')
  const own=p.wonders??={},state=w.province.sites.state
+ if(d.do==='ledger'&&SEASONAL_BOOKS[d.book]){
+  const spec=SEASONAL_BOOKS[d.book]
+  if(!inDays(spec.days,w))return fail('The ledger is closed until next season.')
+  const yr=yearOf(w),day=Math.floor(dayOfYear(w)),who=String(p.name||'Traveller').slice(0,32)
+  let rec=state[spec.key]
+  if(!rec||rec.year!==yr){
+   const prev=rec?.entries?.length?pickWinner(d.book,rec.entries,rec.year):rec?.lastWinner||null
+   rec={year:yr,entries:[],lastWinner:prev}
+  }
+  const list=rec.entries.filter(e=>e.id!==p.id)
+  if(d.book==='boil'){
+   if(!Number.isInteger(a.pick)||a.pick<0||a.pick>=spec.boasts.length)return fail('Choose a yield boast from the list.')
+   const b=spec.boasts[a.pick]
+   list.push({id:p.id,name:who,pick:a.pick,score:b.score,day})
+   rec.entries=list.slice(-24)
+   state[spec.key]=rec
+   return say({sound:'page',book:'boil',pick:a.pick,line:who+' entered “'+b.text+'” in the boil-book.'})
+  }
+  if(d.book==='goose'){
+   if(!Number.isInteger(a.count)||a.count<spec.min||a.count>spec.max)return fail('Pick a count between '+spec.min+' and '+spec.max+'.')
+   list.push({id:p.id,name:who,count:a.count,day,at:w.time})
+   rec.entries=list.slice(-24)
+   state[spec.key]=rec
+   return say({sound:'goose',book:'goose',count:a.count,line:who+' chalked '+a.count+' geese on the Goose Island tally.'})
+  }
+ }
  if(m===s.bar){
   const book=w.province.sites,k=s.id+'.'+d.id
   book.open[k]=true

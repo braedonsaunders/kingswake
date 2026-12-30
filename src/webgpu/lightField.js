@@ -1,7 +1,7 @@
 // The same 41 vec4s as light.js. The lamp field, decks and the clock all
 // write straight into the array that backs this uniform buffer.
 import * as T from 'three/webgpu'
-import {roomOpenings} from './lightRooms.js'
+import {roomOpenings,casement,sternLight} from './lightRooms.js'
 import {lakeDay} from '../../shared/season.js'
 import {Fn,If,Loop,Break,buffer,renderGroup,sharedUniformGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,
  float,vec2,vec3,vec4,mix,smoothstep,max,min} from 'three/tsl'
@@ -116,7 +116,9 @@ export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={})
  const lift=(under?0:1.75)*Math.max(.15,y)
  set(4,r.r*ground.r*lift,r.g*ground.g*lift,r.b*ground.b*lift,frame)
  set(5,air.value.r,air.value.g,air.value.b,0)
+ // Blur the window shadows as cloud comes between the sun and the house.
  const list=roomOpenings(u.keyLight?.parent,indoor||[])
+ set(7,list[0]?.wide||0,0,0,1-(u.lightLeak?.value??1))
  let n=0
  for(const q of list){
   if(n>=rooms)break
@@ -179,7 +181,7 @@ export const deckAt=Fn(([p])=>{
 // The two spare room values locate the openings. For a taproom, 1
 // means both walls and ±2 is the end without windows. A ship uses 3
 // and carries the pitch and roll of the sole instead of a gable.
-function inside(p,lighting){
+function inside(p,point,patch){
  const open=float(1).toVar(),pane=float(0).toVar(),glass=float(0).toVar(),wick=float(0).toVar()
  Loop(rooms,({i})=>{
   If(float(i).greaterThanEqual(row(5).w),()=>{Break()})
@@ -191,7 +193,7 @@ function inside(p,lighting){
   open.assign(min(open,outside))
   const cover=outside.oneMinus()
   pane.assign(max(pane,ship.select(0,e.y).mul(cover)))
-  if(!lighting)return
+  if(!patch)return
   If(outside.lessThan(1).and(e.w.notEqual(0)),()=>{
    const h=y.sub(b.z),back=b.y.sub(at.y)
    // A broad window lights a patch beneath it and fades as its solid
@@ -199,6 +201,9 @@ function inside(p,lighting){
    const spill=(depth,side,height)=>float(1).div(depth.pow2().mul(.35).add(1,side.pow2(),height.pow2().mul(.57)))
    If(ship,()=>{
     glass.assign(spill(back,at.x.mul(.22),h.sub(1.6)).mul(cover,1.55))
+    If(day.greaterThan(.08),()=>{
+     patch.assign(sternLight(point,a,b,e,sunDir,row(7)).mul(cover,day))
+    })
     If(e.w.greaterThan(0),()=>{
      const low=b.w.sub(y,.47),pair=e.w.greaterThan(1.1)
      const lamp=(side,f)=>float(1).div(at.x.sub(b.x.mul(side)).pow2().add(.66,low.pow2(),at.y.add(b.y).sub(.27,e.w.mul(f)).pow2()))
@@ -209,14 +214,20 @@ function inside(p,lighting){
     const far=e.z.mul(at.x).greaterThan(0).and(e.z.abs().equal(2))
     const toSide=far.select(b.x.add(at.x.abs()),q.x.negate())
     const side=spill(toSide,at.y.abs().sub(1.33),h.sub(2.03))
-    glass.assign(door.mul(.82).add(e.z.equal(0).select(0,side.mul(.95))).mul(cover))
+    glass.assign(door.mul(.82).add(side.mul(.95)).mul(cover))
+    If(day.greaterThan(.08),()=>{
+     patch.assign(casement(point,a,b,e,sunDir,row(7).w).mul(cover,day))
+    })
    })
   })
  })
- return lighting?vec4(open,pane,glass,wick):vec2(open,pane)
+ return patch?vec4(open,pane,glass,wick):vec2(open,pane)
 }
-export const shelter=Fn(([p])=>inside(p,false))
-export const roomLight=Fn(([p])=>inside(p,true))
+export const shelter=Fn(([p])=>inside(p))
+export function roomLight(p,point){
+ const patch=vec2(0).toVar()
+ return {room:inside(p,point,patch).toVar(),patch}
+}
 
 export const cloudAt=uniform(new T.Vector4(0,0,0,1)).setGroup(renderGroup)
 export const cloudMap=uniformTexture(grainMap)

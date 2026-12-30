@@ -39,6 +39,9 @@ function dressed(source,buffers,leaves,fadeLevel){
    return fade.lessThan(127.5).select(noise.lessThan(cut),noise.greaterThanEqual(cut)).select(alpha,float(0))
   })()
  }
+ // With no custom hook, the only captured resources are the shared
+ // stage buffers. Three still keys the geometry, maps and material flags.
+ if(!source.kw)m.kw.stageLayout='stage/'+buffers.pose.id+'/'+Number(!!leaves)+'/'+Number(!!fadeLevel)
  return m
 }
 
@@ -81,6 +84,9 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
   function dispose(){
    material.removeEventListener('dispose',dispose)
    mesh.removeFromParent()
+   // Each sun camera draws this mesh with its own material. Retire
+   // those draws too, but leave temporarily parked batches warm.
+   mesh.dispatchEvent({type:'dispose'})
    data.dispose()
    mesh.material.dispose()
    idle.delete(key);batches.delete(key)

@@ -1,6 +1,7 @@
+import {portsOf,underBank} from '../../shared/seaShelter.js'
 import {DataTexture,Vector4,LinearFilter,RedFormat,MathUtils} from 'three/webgpu'
 
-const {floor,hypot,min,max,round}=Math
+const {floor,min,max,round}=Math
 const {smoothstep,lerp}=MathUtils
 
 // Local shelter is much smaller than a fetch cell. Keep a second
@@ -15,10 +16,7 @@ export function shelter(chart,u){
  u.lee={value:texture};u.leeWindow={value:window}
  // The chart marks a port offshore where a ship arrives. Its small
  // boats lie between the landing and the head of the long pier.
- const harbours=land.ports.map(p=>{
-  const dx=p.x-p.landX,dz=p.z-p.landZ
-  return {x:p.landX,z:p.landZ,dx,dz,inv:1/max(1,dx*dx+dz*dz)}
- })
+ const harbours=portsOf(land)
  let left,top,lastX=0,lastZ=0
  function update(x,z,wind){
   const i=round(x/step)-24,j=round(z/step)-24
@@ -34,19 +32,7 @@ export function shelter(chart,u){
     if(!all&&dx)mask.copyWithin(row+max(0,-dx),row+max(0,dx),row+n+min(0,dx))
     for(let a=all||dx<0?0:n-dx;a<(all||dx>=0?n:-dx);a++){
      const px=(i+a)*step,pz=(j+b)*step
-     let open=1
-     for(const port of ports){
-      const a=px-port.x,b=pz-port.z,t=min(.6,max(0,(a*port.dx+b*port.dz)*port.inv))
-      open=min(open,smoothstep(hypot(a-t*port.dx,b-t*port.dz),22,57))
-     }
-     const cover=land.country?.mix(px,pz)
-     if(cover)open*=1-.97*smoothstep(cover[1]+cover[2]+cover[3]+cover[4],.17,.75)
-     // A lee starts at the upwind bank. Open water on the other
-     // side of a spit stays rough all the way to its breaking line.
-     for(let d=6;d<92;d=d*1.47+2){
-      if(land.fast(px-d*lastX,pz-d*lastZ)>.39){open*=smoothstep(d,10,89);break}
-     }
-     mask[row+a]=round(255*(.088+.912*open))
+     mask[row+a]=round(255*underBank(land,ports,px,pz,lastX,lastZ))
     }
    }
    texture.needsUpdate=true

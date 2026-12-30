@@ -1,3 +1,4 @@
+import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
 import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
@@ -25,8 +26,9 @@ function shelter(x,z){
  const height=yaw=>seaAt(i*24+12,j*24+12,0,{speed:9,yaw}).height
  const lee=1-ease(.7*height(1.06)+.3*height(Math.PI),.046,.16)||0
  if(bays.size>=4096)bays.clear()
- bays.set(id,lee)
- return lee
+ const bay={lee,flow:Math.hypot(...course(i*24+12,j*24+12))}
+ bays.set(id,bay)
+ return bay
 }
 
 // One draw of the lot. bush asks for what is seen from far off instead of
@@ -44,12 +46,20 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   // cattail, bulrush and rice, and pads over the last of the bottom.
   if(depth>1.35)return false
   const colony=field(x*.034+9,z*.034)
+  const water=lake?null:c.waterAt(x,z),river=water?.kind==='River'
+  // The survey cuts a shallow trough down each brook. Leave its
+  // centre open and let reeds take root on the slower inside margin.
+  if(water?.half){
+   const run=ease(c.brookNear(x,z).steep,0,.06),middle=ease((depth-.08)/(.1+.34*min(1,water.half)),0,.46)
+   if(roll>(.34-.27*run)*(1-middle))return false
+  }else if(river&&roll>.6*(1-ease(depth,.08,.54)))return false
   if(lake){
    // Reeds take the shallower side of a colony. Leave channels
    // through them and a fringe of floating leaves on the outside.
-   const lee=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
+   const {lee,flow}=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
+   if(roll<.96*ease(flow,.07,.78))return false
    const bed=ease(.48*damp+.34*patch+.18*colony,.33,.64)*bank
-   if(!bush&&depth>.32&&depth<1.16&&pick<.18*bed*bed){
+   if(!bush&&flow<.13&&depth>.32&&depth<1.16&&pick<.18*bed*bed){
     plant.pad=.55+.61*scale
     return false
    }
@@ -62,8 +72,8 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
     return say(damp>.63?cattail:tint>.46?bulrush:reeds,h,.61+.57*scale,.79+.26*patch)
    }
   }
-  const near=lake?ease(wet,.02,.5):c.waterAt(x,z)?.kind==='River'?.3+.3*wet:.48
-  if(!bush&&!lake&&depth>.3&&patch*.5+colony*.5>.46&&pick<.5&&near>.4)plant.pad=.5+scale
+  const near=lake?ease(wet,.02,.5):river?.3+.3*wet:.48
+  if(!bush&&!lake&&!water?.half&&!river&&depth>.3&&patch*.5+colony*.5>.46&&pick<.5&&near>.4)plant.pad=.5+scale
   const grows=near*.62+damp*.3+patch*.2-(lake&&wet<.05?.12:0)
   if(grows<.5||pick>.25+near*.75||!bush&&scale>.45+near)return false
   const light=.74+.36*patch
@@ -77,7 +87,12 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   return false
  }
  if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
- const nearWater=depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
+ const nearWater=kind===5||depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
+ // A sickle leaves a grass verge where a grain field meets the water.
+ if(nearWater<1.15&&c.brookNear(x,z)?.d<1.15){
+  if(kind===5)return !bush&&pick<.63&&say(bent,.12+.2*scale,.54+.37*scale,.88+.22*patch)
+  if(roll<(bush?.84:.52))return false
+ }
  // Along a brook, whatever the country is.
  if(nearWater<4.5&&pick<.5&&kind!==5){
   if(bush)return pick<.2?say(dogwood,1.3+scale,1.5+scale,.85+.3*patch):pick<.34?say(honeysuckle,1.5+1.2*scale,1.8+scale,.72+.3*patch):say(ferns,.8+.4*scale,1.2+.5*scale,.8+.3*patch)

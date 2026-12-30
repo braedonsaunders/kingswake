@@ -30,7 +30,16 @@ function build(){
  b.put('shiplamp',0,.57,-1.86,0,.56)
  // The painter trails from the ring in the stem.
  const line=ropeGeometry([[0,.62,-2.29],[.05,.44,-2.35],[.13,.26,-2.31],[.2,.08,-2.22],[.21,-.1,-2.16]],.013,7),wood=yard()
- return {o,goods:b.goods,parts:[...Object.entries(b.batches).map(([k,v])=>[v.geometry(),wood[k]]),[line,wood.hemp]]}
+ // A hand of water on the floorboards. The tilted edge disappears
+ // under the high boards as the water runs to the other side.
+ const pool=new T.PlaneGeometry(2,2,4,20).rotateX(-PI/2),p=pool.attributes.position
+ for(let i=0;i<p.count;i++){
+  const t=p.getZ(i)*.81,x=p.getX(i)
+  p.setXYZ(i,x*o.within(t,o.floor,-.035),.004*cos(x*4+t*15),t*o.half)
+ }
+ pool.computeVertexNormals()
+ const water=new T.MeshStandardMaterial({name:'Water in the skiff',color:0x435642,roughness:.21,transparent:true,opacity:.66,depthWrite:false})
+ return {o,pool,water,goods:b.goods,parts:[...Object.entries(b.batches).map(([k,v])=>[v.geometry(),wood[k]]),[line,wood.hemp]]}
 }
 // Where the pins stand, and how much of an oar is inboard and out.
 const THOLE=.04,IN=.7,OUT=1.95
@@ -53,6 +62,16 @@ export function makeSkiff(){
  for(const part of made.parts){const m=new T.Mesh(...part);m.castShadow=m.receiveShadow=true;root.add(m)}
  root.add(stock(made.goods))
  const pair=oars(root,made.o)
+ const puddle=new T.Mesh(made.pool,made.water)
+ puddle.visible=false;root.add(puddle)
+ root.slosh=(water,pitch,roll,t)=>{
+  puddle.visible=water>0
+  if(!water)return
+  const fill=water/100
+  puddle.position.y=made.o.floor+.006+.085*fill
+  puddle.rotation.set(.034*Math.tanh(-pitch*9+sin(t*3.4)*.37),0,.084*Math.tanh(-roll*11+sin(t*4.7)*.46))
+  puddle.scale.set(.61+.39*fill,1,.5+.5*fill)
+ }
  let lit=0,work=0
  // left and right are how hard each arm pulls, or backs; beat is where in the
  // stroke they are. Blades bite on the way aft, clear the water on the way

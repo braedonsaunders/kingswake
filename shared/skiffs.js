@@ -16,7 +16,7 @@ const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 export const hull={L:4.5,B:1.72,draft:.3}
 // Forward of amidships and off to starboard, for the oarsman and a guest.
 export const seats=[{u:-.55,v:0},{u:-1.46,v:0}]
-export const top=11,fetch=600,drag=.9
+export const top=11,fetch=600,drag=.9,scoop=32
 export const ownId=p=>'own.'+p.id
 export const helmOf=yaw=>[sin(yaw),-cos(yaw)]
 export const spotOn=(b,u,v)=>{const s=sin(b.yaw),c=cos(b.yaw);return {x:b.x+s*u+c*v,z:b.z-c*u+s*v}}
@@ -68,9 +68,18 @@ export function aground(chart,land,b){
 export const floats=(chart,land,b)=>!aground(chart,land,b).n
 
 export const launch=(x,z,yaw,y=0)=>({x,z,yaw,y,vx:0,vz:0,w:0,l:0,r:0,beat:0,rate:0,hit:0})
+// Scale the pull and its drag together. A boat full of water still
+// answers both oars and can always make way into a head sea.
+export function rowingPace(s,yaw){
+ if(!s?.sea&&!s?.bilge)return 1
+ const sea=min(1,max(0,((s.sea||0)-.2)/1.4))
+ const follow=cos(yaw-(s.downwind||0))
+ const water=(s.bilge||0)*.0017
+ return max(.47,1-sea*(.23-.26*follow-.055*follow*follow)-water)
+}
 // One step at the oars. fwd and turn are -1 to 1. env.solid pushes her off other
 // hulls and says which way, or nothing.
-export function pull(b,input,dt,{chart,land,strong=1,fend=null}){
+export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null}){
  const fwd=max(-1,min(1,input.fwd||0)),turn=max(-1,min(1,input.turn||0)),hard=input.rush&&fwd>0
  const [ux,uz]=helmOf(b.yaw),along=b.vx*ux+b.vz*uz
  // What each arm is asked for. Alone, a turn is one oar pulling and the other
@@ -87,8 +96,9 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null}){
  // The blades are in the water for half of each beat and that is when she moves.
  b.beat+=b.rate*dt
  const bite=max(0,cos(b.beat)),shove=(.38+1.94*bite)*(work>.03?1:0)
- const power=(hard?6.9:3.55)*strong,mean=(b.l+b.r)/2,braking=mean*along<0?1.5:1
- const drag=.12+.1*hypot(b.vx,b.vz)
+ const mean=(b.l+b.r)/2,pace=rowingPace(sea,b.yaw+(mean<0?PI:0))
+ const power=(hard?6.9:3.55)*strong*pace,braking=mean*along<0?1.5:1
+ const drag=.12+.1*hypot(b.vx,b.vz)/pace
  let ax=ux*mean*power*shove*braking,az=uz*mean*power*shove*braking
  b.vx+=(ax-b.vx*drag)*dt;b.vz+=(az-b.vz*drag)*dt
  // A keel. Little of the old heading survives a turn, but some of it does.

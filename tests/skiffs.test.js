@@ -1,5 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {firstCrossing,underBank} from '../shared/seaShelter.js'
+import {tickSkiffs,weatherSkiff} from '../server/skiffs.js'
+import {makeSkiffs} from '../src/skiffs.js'
+import {seaField} from '../src/webgpu/waterSea.js'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand,townAt} from '../shared/lakeside.js'
@@ -115,4 +119,99 @@ test('rowing straight forward from any town slip clears the steamer berth, and c
  Object.assign(ship,{x:at.x,z:at.z,yaw:at.yaw})
  const plan=castOff(chart,west,ship,0,{land}),done=pilotEnd(plan)
  assert.ok(Number.isFinite(done.yaw)&&hypot(done.x-at.x,done.z-at.z)>20)
+})
+
+test('she still makes headway full of water and runs faster before the sea',()=>{
+ const crossing=(yaw,sea,bilge=0)=>{
+  const b=lake();b.yaw=yaw
+  return row(b,{fwd:1},18,{sea:{sea,bilge,downwind:0}})/18
+ }
+ const calm=crossing(0,0),head=crossing(Math.PI,1.6),wet=crossing(Math.PI,1.6,100)
+ const across=crossing(Math.PI/2,1.6),withIt=crossing(0,1.6)
+ assert.ok(wet>=calm*.45&&head>wet&&across>head&&across<calm&&withIt>calm)
+})
+
+test('an island shields only its lee, and the skiff settles into shelter over several strokes',()=>{
+ const land={fast:x=>x<0?2:-10}
+ assert.ok(underBank(land,[],8,0,1,0)<.2)
+ assert.equal(underBank(land,[],8,0,-1,0),1)
+ const s={x:30400,z:-2800,yaw:4.18},world={w:{time:375},atlas:chart}
+ weatherSkiff(world,s,false)
+ const rough=s.sea
+ assert.ok(rough>1.5)
+ Object.assign(s,slipOf(chart,'west'))
+ for(let i=1;i<=60;i++){
+  world.w.time=375+i*.1
+  weatherSkiff(world,s,false)
+  if(i===1)assert.ok(s.sea>rough*.7)
+ }
+ assert.ok(s.sea<.15)
+})
+
+test('a friend can bail too, each only with their own bucket stroke',()=>{
+ const {world,people:[p,q,other]}=crew(3)
+ const s={x:30400,z:-2800,yaw:4.18,of:p.id,at:375,v:0,l:0,r:0}
+ const id='own.'+p.id
+ world.w.province.skiffs={[id]:s}
+ for(const [seat,person] of [p,q].entries())person.travel={x:s.x,z:s.z,y:-.5,row:id,seat}
+ for(let i=0;i<600;i++){
+  world.w.time=375+i*.1
+  tickSkiffs(world)
+ }
+ assert.ok(s.bilge>50&&s.bilge<=100)
+ const full=s.bilge
+ const bail=who=>world.action(who,{type:'skiff',op:'bail',id})
+ bail(other);assert.equal(s.bilge,full)
+ bail(p);const once=s.bilge;assert.ok(once<full)
+ bail(p);assert.equal(s.bilge,once)
+ bail(q);assert.ok(s.bilge<once)
+ assert.equal(p.hp,100);assert.equal(q.hp,100)
+ p.travel=q.travel=null
+ s.v=2;s.l=s.r=.6
+ const left=structuredClone(s)
+ for(let i=0;i<24000;i++){world.w.time=435+i*.1;tickSkiffs(world)}
+ assert.deepEqual(world.w.province.skiffs[id],left)
+})
+
+test('the first hour covers the West Reach crossing and ends in open water',()=>{
+ const {world,people:[p]}=crew()
+ for(let x=-22400;x<=-19600;x+=100)assert.equal(firstCrossing(x,-700),.6)
+ assert.ok(firstCrossing(30400,-2800)>1.8)
+ const lake=seaField(),gale={speed:22,yaw:1.5*Math.PI}
+ lake.update(-20800,-100,0,gale,true)
+ assert.ok(lake.sample(-20800,-100).height<=.6)
+ lake.update(-20800,-100,0,gale,false)
+ assert.ok(lake.sample(-20800,-100).height>.68)
+ assert.ok(p.firstWatch>0)
+ for(let i=1;i<=3599;i++){world.w.time=i;tickSkiffs(world)}
+ assert.equal(p.firstWatch,1)
+ world.w.time=3600;tickSkiffs(world);assert.ok(!p.firstWatch)
+})
+
+test('another press after the last scoop never drops the rower in the lake',()=>{
+ const boat={...lake(),bilge:12},q={row:'west',seat:0,yaw:0}
+ const g={clock:1,walker:q,mode:'play',p:{},w:{province:{...land,skiffs:{west:boat}}}}
+ const sent=[],skiffs=makeSkiffs(null,chart,g,{send:(type,a)=>sent.push(a.op)})
+ skiffs.step({fwd:0,right:0},.016)
+ const offer=skiffs.offer(q)
+ assert.match(offer.text,/Bail.*1 scoop$/)
+ offer.go();assert.equal(sent.at(-1),'bail')
+ boat.bilge=0;g.clock+=1.3
+ assert.equal(skiffs.offer(q),null)
+ g.clock+=.5
+ skiffs.offer(q).go();assert.equal(sent.at(-1),'leave')
+})
+
+test('forty crews share the survey over two seconds even if they all set out together',()=>{
+ const skiffs={},active=new Map(),world={atlas:chart,w:{province:{skiffs}},active}
+ for(let i=0;i<40;i++){
+  const x=30400-10*i,z=-2800,row='own.'+i
+  skiffs[row]={x,z,yaw:4.18,of:i+1}
+  active.set(i,{hp:100,travel:{x,z,row,seat:0}})
+ }
+ for(let i=0;i<20;i++){
+  world.w.time=375+i*.1
+  tickSkiffs(world)
+  assert.equal(Object.values(skiffs).filter(s=>s.sea>0).length,2*(i+1))
+ }
 })

@@ -227,13 +227,13 @@ export function silt(u){
   const drift=vec3(mul(.18,time),mul(.072,time).add(mul(.07,sin(seed.x.add(time)))),mul(.06,time)).toVar()
   const rel=mod(seed.add(drift).sub(cameraPosition),11).sub(5.5).toVar()
   const dist=length(rel).toVar()
-  diameter.assign(clamp(add(2,seed.z.mul(.73)).div(max(.5,dist)),1,6))
+  diameter.assign(clamp(add(3,seed.z.mul(.97)).div(max(.5,dist)),1,6))
   intensity.assign(sub(1,smoothstep(2,5,dist)).mul(smoothstep(.23,.85,dist)))
   return mat3(cameraViewMatrix).mul(rel)
  }
  const paint=Fn(()=>{
   const weight=sub(1,smoothstep(0,.48,length(corner.sub(.5)))).toVar()
-  return vec4(.29,.71,.57,weight.mul(intensity).mul(add(.12,mul(.41,day))))
+  return vec4(.95,.88,.58,weight.mul(intensity).mul(add(.16,mul(.52,day))))
  })
  return drift('Silt',fly,paint(),[u.time],diameter)
 }

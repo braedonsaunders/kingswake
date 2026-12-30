@@ -109,7 +109,7 @@ test('Each cascade restores its own still depth and redraws only moving casters'
  const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(),shadow=gpu.sharedLight(renderer).shadows
  const sun=new T.Vector3(1,2,3).normalize(),p=new T.Vector3()
- const {near,far}=shadow.maps,draws=[],copies=[],clips=new Map()
+ const {near,far}=shadow.maps,draws=[],copies=[],clips=new Map(),casters=[]
  function mesh(name){
   const m=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
   m.name=name;m.castShadow=true;scene.add(m)
@@ -127,9 +127,15 @@ test('Each cascade restores its own still depth and redraws only moving casters'
  }
  renderer.renderObject=(m,world,camera,g,material)=>{
   clips.set(camera,material.sunClip)
+  casters.push(material)
   draws.push([renderer.getRenderTarget()===near?'near':'far',m.name,camera.stageShadow,renderer.autoClear])
  }
  shadow.follow(p,sun);shadow.draw(scene,eye)
+ // The two plain meshes share a caster within each cascade. The leaf
+ // has its own vertex hook and each sun camera needs its own bindings.
+ assert.equal(casters[0],casters[1])
+ assert.equal(casters[3],casters[4])
+ assert.equal(new Set(casters).size,4)
  assert.equal(clips.size,2)
  assert.equal(new Set(clips.values()).size,2)
  for(const [camera,clip] of clips)assert.ok(clip.value.equals(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)))
@@ -244,9 +250,15 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
   globalThis.GPUBufferUsage={UNIFORM:1,COPY_DST:2,STORAGE:4}
   t.after(()=>{delete globalThis.GPUBufferUsage})
  }
+ const original=gpu.lightData.slice()
+ t.after(()=>gpu.lightData.set(original))
+ let frame
  const calls=[],target={},sun={maps:{near:{depthTexture:{}}},matrix:{value:new T.Matrix4()}}
  const device={
-  queue:{submit(){},writeBuffer(dst){if(dst===target)calls.push('reset')}},
+  queue:{submit(){},writeBuffer(dst,offset,data){
+   if(dst===target)calls.push('reset')
+   else if(data.length===112)frame=data.slice()
+  }},
   createBuffer:()=>({destroy(){}}),createShaderModule(){},createBindGroup(){},
   createComputePipelineAsync:async({compute})=>({name:compute.entryPoint,getBindGroupLayout(){}}),
   createCommandEncoder:()=>({clearBuffer(){},finish(){},beginComputePass:()=>({
@@ -278,6 +290,17 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
   g.shore.version=width
   draw()
   assert.deepEqual(calls.splice(0),[slice,'end'])
+  // The two lamps have the same power. Only the one inside has
+  // the boost of the clustered room light and the extra upward rays.
+  gpu.lightData[23]=1;gpu.lightData[26]=1
+  gpu.lightData.set([eye.x,eye.z,1,0,4,3,1,6],52)
+  const lamps=[{x:eye.x+8,y:4,z:eye.z,I:10},{x:eye.x,y:4,z:eye.z,I:10}]
+  probes.update(renderer,eye,sun,lamps,true)
+  assert.deepEqual([frame[29],frame[30],frame[35],frame[39]],[2,2,10,27])
+  probes.update(renderer,eye,sun,[],false)
+  assert.equal(frame[29],0)
+  assert.equal(frame[30],0)
+  calls.length=0
   probes.dispose()
  }
 })
@@ -381,6 +404,7 @@ test('Taproom windows follow the plan and the stern windows travel with the ship
  assert.equal(inn.windows,-2)
  assert.equal(inn.opening,1.1)
  assert.equal(hall.opening,1.5)
+ assert.equal(hall.windows,1)
  const c=cabinOf(ship.hull),v=root.localToWorld(new T.Vector3(0,c.floor,(c.z+c.end)/2))
  assert.equal(aft.x,v.x)
  assert.equal(aft.z,v.z)
@@ -392,4 +416,20 @@ test('Taproom windows follow the plan and the stern windows travel with the ship
  assert.equal(rooms()[0].opening,-c.span)
  g.walker.x+=100
  assert.equal(rooms().length,2)
+})
+
+test('Sheltered air starts and ends at the rotated room walls',async()=>{
+ const {roomAt}=await import('../src/webgpu/lightRooms.js')
+ const data=new Float32Array(41*4)
+ data[23]=2
+ data.set([11,8,1,0,3,2,4,7],52)
+ data.set([11,8,0,1,3,2,7,10],64)
+ const at=(x,y,z)=>roomAt({x,y,z},data)
+ assert.equal(at(13.5,5,8),13)
+ assert.equal(at(13.5,8,8),0)
+ assert.equal(at(11,8,10.5),16)
+ assert.equal(at(11,5,10.5),0)
+ assert.equal(at(11,11,8),0)
+ data[23]=0
+ assert.equal(at(11,5,8),0)
 })

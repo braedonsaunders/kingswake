@@ -83,6 +83,9 @@ export function weather(scene,quality,renderer){
   const {cycle,front:weather}=frontAt(world,x,z),front=lerp(weather,0,clear)
   u.front.value=front;u.aurora.value=auroraPower(world);u.meteors.value=meteorPower(world);u.bow.value=bowPower(world,x,z,sun.y)
   const storm=u.storm.value=smoothstep(front,.04,.87)
+  // The cloud base arrives before the rain. Leave the wind and the
+  // wave energy on the shared clock even as the sun disappears.
+  const ceiling=smoothstep(storm,.035,.64)
   const rain=u.rain.value=smoothstep(front,.41,1.1)
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
   const fog=u.haze.value=.52*rain+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
@@ -118,26 +121,27 @@ export function weather(scene,quality,renderer){
   const shadow=shadeAt(u,sunPoint),local=1-.62*shadow*(1-.9*u.aloft.value)
   const band=cloudUniforms.cloudBand.value
   band.y=u.clearDay.value;band.z=1/lerp(1,local,band.y);band.w=u.aloft.value
-  const direct=u.lightLeak.value=local*(1-.83*storm)*(1-.45*fog)*(1-.8*u.inside.value)
+  const direct=u.lightLeak.value=local*(1-.88*ceiling)*(1-.48*rain)*(1-.45*fog)*(1-.8*u.inside.value)
   key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)
   key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+1.35*gold))*direct
   u.radiance.value.copy(key.color).multiplyScalar(key.intensity*.55)
   fill.color.setHex(0xa4c6fb).lerp(tint.setHex(0xbedcff),day)
   fill.groundColor.setHex(0x6985ae).lerp(tint.setHex(0x8c9e9c),day)
-  fill.intensity=(1.18+.39*day-.16*gold+.23*shadow)*(1-.19*storm)+flash*1.7
+  fill.color.lerp(tint.setHex(0xd0d2ca),ceiling*day)
+  fill.intensity=(1.18+.39*day-.16*gold+.23*shadow)*(1-.31*ceiling)+flash*1.7
   // Keep hull colours readable in the yard after dark.
   if(helm.yard)fill.intensity+=.2+1.1*(1-day)
   const rim=u.horizon.value.setRGB(.037,.074,.148)
-  rim.lerp(tint.setRGB(.59,.824,1.04),day).lerp(tint.setRGB(1.21,.686,.352),gold*.395).lerp(tint.setRGB(1.02,.4,.21),dusk)
-  rim.multiplyScalar(1-.61*storm)
+  rim.lerp(tint.setRGB(.59,.824,1.04),day).lerp(tint.setRGB(1.21,.55,.46),gold*.395).lerp(tint.setRGB(1.02,.4,.21),dusk)
+  rim.lerp(tint.setRGB(.46,.411,.296).multiplyScalar(.16+.84*day),ceiling)
   const top=u.zenith.value.setRGB(.0016,.004,.014)
   top.lerp(tint.setRGB(.021,.142,.354),day).lerp(tint.setRGB(.012,.079,.207),gold).lerp(tint.setRGB(.024,.056,.15),dusk)
-  top.multiplyScalar(1-.48*storm)
+  top.lerp(tint.setRGB(.054,.065,.078).multiplyScalar(.16+.84*day),ceiling)
   nightSky(u)
   const air=u.air.value.setRGB(.034,.068,.12)
-  air.lerp(tint.setRGB(.531,.716,.89),day).lerp(tint.setRGB(.943,.595,.336),gold*.55).lerp(tint.setRGB(.58,.36,.29),dusk*.75)
-  air.lerp(tint.setRGB(.174,.224,.275).multiplyScalar(.265+.735*day),storm).addScalar(flash*.17)
+  air.lerp(tint.setRGB(.531,.716,.89),day).lerp(tint.setRGB(.943,.51,.414),gold*.55).lerp(tint.setRGB(.58,.36,.29),dusk*.75)
+  air.lerp(tint.setRGB(.258,.25,.218).multiplyScalar(.115+.885*day),ceiling).addScalar(flash*.17)
   scene.fog.color.copy(air)
   // The haze lies on the water. From high up there is less of it to look through.
   scene.fog.density=u.visibility.value=(.000236+.000099*cloud+.00048*storm+.0021*fog*fog)*(1-.62*smoothstep(camera.position.y,70,1300)*(1-.6*smoothstep(camera.position.y,1700,3200)))
