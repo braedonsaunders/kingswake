@@ -1711,6 +1711,8 @@ async function start(){
    }
    if(m.soared)soar.leave();if(m.ferried)g.ferry.arrived(m)
    // Off a steamer and back to one's own helm, without a yard in between.
+   // Out of the air and onto one's own deck.
+   if(m.soared&&!m.travel){Object.assign(g.p,{travel:null,district:'',atYard:false});await ocean?.open(false);return}
    if(m.sailed){Object.assign(g.p,{travel:null,district:'',atYard:false,ship:m.sailed});ocean?.open(false)}
    else if(m.boarders&&!m.travel){const home=async()=>{g.boarders.moved(m);if(g.p.travel&&!g.p.travel.deck?.hull)return;Object.assign(g.p,{travel:null,district:'',atYard:!!m.atYard});if(ocean)await ocean.open(!!m.atYard)};if(m.boarders.op==='thrown'&&g.walker&&g.mode==='play')g.wounds.begin(m,home);else await home()}
    else if(m.steam?.op==='sail'){Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()}
