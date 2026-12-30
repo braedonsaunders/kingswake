@@ -2742,24 +2742,24 @@ const pianoCrateReef = {
  sight:[[0,20,18],[0,-38,9],[0,-16,12]],
  buildings:[],
  props:[
-  {id:'reef-piano',type:'piano',x:0,z:0,a:0},
-  {type:'crates',x:-2.2,z:-.8,a:.4}
+  {id:'reef-piano',type:'piano',x:0,z:0,a:2.95,tilt:.14,open:true},
+  {type:'crates',x:-2.3,z:.2,a:.35}
  ],
- paths:[[0,-5.5,.6,-1.6,.55]],
+ paths:[[0,-5.5,.2,-1.5,.55]],
  doings:[
-  {id:'key-bass',do:'play',x:-1.0,z:1.2,note:0,order:1,sound:'note',
+  {id:'key-bass',do:'play',x:.75,z:-1.1,note:0,order:1,sound:'note',
    label:'Strike the low bass key',
    lines:['A deep brass note rolls straight across the water and lifts two gulls off the shoal.']},
-  {id:'key-mid',do:'play',x:0,z:1.4,note:4,order:2,sound:'note',
+  {id:'key-mid',do:'play',x:0,z:-1.25,note:4,order:2,sound:'note',
    label:'Strike the middle ivory',
    lines:['The middle wire answers clean and dry over the lap of the waves.']},
-  {id:'key-high',do:'play',x:1.0,z:1.2,note:7,order:3,sound:'note',flag:'reef-chord',shared:true,
+  {id:'key-high',do:'play',x:-.75,z:-1.1,note:7,order:3,sound:'note',flag:'reef-chord',shared:true,
    label:'Strike the high treble key',
    lines:['A bright high chime rings out, slightly sharp from the sun on the water.'],
    finish:'All three strings catch together in a warm parlour chord across West Arm. The damp bass string settles a quarter-tone truer on visit {all}.'}
  ],
  finds:[
-  {id:'piano-bench-pouch',x:1,z:1,y:.5,label:'Lift the warped lid of the piano keyboard',text:'Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Thornweir hall deposit.',give:{gold:10,cloth:1}}
+  {id:'piano-bench-pouch',x:-.95,z:-.9,y:.5,label:'Lift the warped lid of the piano keyboard',text:'Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Thornweir hall deposit.',give:{gold:10,cloth:1}}
  ]
 }
 
