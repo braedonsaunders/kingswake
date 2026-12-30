@@ -47,15 +47,16 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const left=a.add(chip,mid.r.sub(.5).mul(.32)).toVar()
  const right=b.sub(chip).add(vein.r.sub(.5).mul(.26)).toVar()
  const open=smoothstep(.27,.61,cloud.r.mul(.6).add(vein.g.mul(.22),mid.g.mul(.18))).toVar()
- const exposed=vein.r.mul(.55).add(cloud.r.mul(.34),broad.g.mul(.11),binding.mul(.28))
- const peel=slipped.select(short,smoothstep(.563,.744,exposed)).toVar()
+ const exposed=vein.r.mul(.57).add(cloud.r.mul(.32),broad.g.mul(.11),binding.mul(.16))
+ const ends=smoothstep(.27,.52,cloud.r.mul(.56).add(vein.g.mul(.28),grain.r.mul(.16)))
+ const peel=slipped.select(short,smoothstep(.548,.728,exposed).mul(ends)).toVar()
  const shade=smoothstep(.61,.74,binding).toVar()
  const seam=line(sheet,.06).mul(peel).toVar()
  const gap=max(line(left,.038).mul(open),line(right,.049).mul(open.oneMinus().add(.25).min(1))).toVar()
  const lip=line(sheet.sub(.134),.089).mul(peel,cloud.r,shade.oneMinus()).toVar()
- const under=line(sheet.add(.126),.141).mul(peel,shade).toVar()
+ const under=line(sheet.add(.097),.105).mul(peel,shade).toVar()
  const split=max(seam,gap).toVar()
- const tilt=axis[0].mul(lip.mul(.48).sub(seam.mul(.32),under.mul(.71))).toVar()
+ const tilt=axis[0].mul(lip.mul(.48).sub(seam.mul(.32),under.mul(.46))).toVar()
  tilt.subAssign(axis[1].mul(line(left,.125),open,left.sign(),.44).add(axis[2].mul(line(right,.145),right.sign(),.33,open.oneMinus())))
  // Only broken ends beneath a step and pockets at the foot collect rubble.
  const foot=smoothstep(.49,1.46,h.add(vein.r.sub(.5).mul(1.36))).oneMinus()
@@ -102,7 +103,10 @@ function waterMark(y,mid,needles){
  return stain.mul(-.83).add(rim.mul(.14))
 }
 
-export function bankStone(){
+// The indirect draw batches ledges and loose stones by material identity.
+const banks=new WeakMap()
+export function bankStone(owner){
+ if(owner&&banks.has(owner))return banks.get(owner)
  const mat=new MeshStandardMaterial({vertexColors:true,roughness:.67})
  const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p)
  const slope=property('vec3'),rough=property('float')
@@ -118,6 +122,7 @@ export function bankStone(){
   rough.assign(mix(.37,.67,dry))
   return stone.mul(waterMark(at.y,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8))
  }}
+ if(owner)banks.set(owner,mat)
  return mat
 }
 

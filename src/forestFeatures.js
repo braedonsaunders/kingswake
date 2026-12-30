@@ -206,12 +206,12 @@ export function forestFeatures(stage,chart,quality,stone){
  const roots=group('Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,true)
  // The same stone as every other boulder, which grows moss wherever rain can lie.
  const boulders=group('Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,true)
- const granite=bankStone()
+ const granite=bankStone(stone)
  snowOn(granite,false,'stone')
  const beds=breaks.map((_,k)=>group('Granite ledges '+k,ledgeGeometry(k),granite,quality==='low'?90:300,true))
  const stumps=group('Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,true)
  const snapped=group('Broken stumps',brokenStump(),bark,96,true)
- const shore=bankBlocks(group)
+ const shore=bankBlocks(group,granite)
 
  const reach=quality==='low'?44:quality==='high'?72:58
  const ledgeReach=quality==='low'?74:quality==='high'?238:148

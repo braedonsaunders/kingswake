@@ -5,6 +5,7 @@ import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
 import {block,weathered,rockMaterial,studs,studStuff,seamTint,bankBlocks} from './wildRocks.js'
+import {bankStone} from './webgpu/landGround.js'
 import {seams,seamAt,richPocket} from '../shared/materials.js'
 import {rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
@@ -195,7 +196,9 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  const notches=new T.Group(),cuts=axeCuts(notches,models.sections,rings.map,!low)
  root.add(notches)
  const stone=rockMaterial()
- const shore=bankBlocks(group),country=(chart.source||chart).country
+ const granite=bankStone(stone),country=(chart.source||chart).country
+ snowOn(granite,false,'stone')
+ const shore=bankBlocks(group,granite)
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
  function* stones(detail){

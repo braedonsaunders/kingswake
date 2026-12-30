@@ -1,9 +1,8 @@
 import {snowOn} from './seasonView.js'
 import * as T from 'three'
-import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
+import {mergeVertices,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seeded} from '../shared/rules.js'
 import {granite} from './wildStone.js'
-import {bankStone} from './webgpu/landGround.js'
 import {rockPlanes} from '../shared/rockPlanes.js'
 
 const vec = (x,y,z) => new T.Vector3(x,y,z)
@@ -21,15 +20,15 @@ function splitBlock(k){
  const seam=[-.31,.23,.04][k]
  for(const side of [-1,1]){
   const top=side===1?.89-.16*k:.64+.145*k
-  const reach=.68+.21*r(),angle=.15*r()-.07
+  const reach=.58+.25*r(),angle=.32*r()-.16
   const rim=[[0,-.78],[0,.81],[.53,.88],[.89,.55],[.97,-.43],[.6,-.89]]
   let last
-  for(const [y,scale] of [[-1,.79],[.24,1],[.77,.94],[1,reach]]){
+  for(const [y,scale] of [[-1,.79],[.19,1],[.67,.88],[1,reach]]){
    const row=rim.map(([u,v],i)=>{
-    const gap=u===0?.012+.022*y+.013*r():0
-    const z=v*scale+.09*r()
-    const x=seam+(side-seam)*u*scale+side*gap-y*.084
-    const h=y*top+angle*z+(r()-.5)*(y===1?.044:.15)
+    const gap=i<2?.014+.011*y+.025*r():0
+    const z=v*scale+.18*(r()-.5)+.17*y*side
+    const x=seam+(side-seam)*u*(scale+.18*(r()-.5))+side*gap-y*.093+.099*z
+    const h=y*top+angle*z+(r()-.5)*(y===1?.07:.19)-.145*u*u
     return [x,h,z,(u===0&&y<1?.39:1)*(y<0?.45:.94+.1*r())]
    })
    for(let i=0;i<row.length;i++){
@@ -46,13 +45,12 @@ function splitBlock(k){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('color',new T.Float32BufferAttribute(col,3))
- g.computeVertexNormals()
- return g
+ // Rub down the chipped corners but leave a sharp edge at the break.
+ return toCreasedNormals(g,1.08)
 }
 
-export function bankBlocks(group){
- const mat=bankStone(),matrix=new T.Matrix4()
- snowOn(mat,false,'stone')
+export function bankBlocks(group,mat){
+ const matrix=new T.Matrix4()
  const blocks=[0,1,2].map(i=>group('Split shore granite',splitBlock(i),mat,144,true))
  const [bed,a,b]=rockPlanes()
  return (x,y,z,w,h,d,angle,form,light=1)=>{
