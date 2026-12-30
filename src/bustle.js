@@ -1,3 +1,4 @@
+import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
 import {streetCalls} from '../shared/justice.js'
 import {streetPose} from '../shared/streetPose.js'
@@ -112,7 +113,10 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pot.updateWorldMatrix(true,true);pot.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});fire.updateWorldMatrix(true,false);fire.matrixAutoUpdate=false;fire.matrixWorldAutoUpdate=false;pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>h.who.greet({secs,...o});h.nudge=()=>{}});ready=true
+  plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
+   if(h.pose)h.answer={start:at,end:at+secs,x:h.x,z:h.z,walk:h.pose.walking,pose:h.pose,from:h.time}
+   return h.who.greet({secs,...o})
+  };h.nudge=()=>{}});ready=true
  }
  function update(dt,time,eye,busy,g){
   if(!ready){
@@ -128,7 +132,7 @@ export function makeBustle(site,throng,share=1){
   for(const [n,h] of here.entries()){
    if(h.toy)h.toy.visible=false
    const {q,key}=h,duty=q.kind==='lamps'||q.kind==='wright',stamp=g?.w?.province?.successors?.[key]
-   if(g?.w&&absent(g.w,key)){h.who.hide();h.held=null;h.seen=false;continue}
+   if(g?.w&&!(g.clock<h.answer?.end)&&absent(g.w,key)){h.who.hide();h.held=null;h.seen=false;continue}
    if(stamp&&stamp!==h.stamp){
     h.who.leave();h.stamp=stamp;h.who=citizen(q,outfit(q.as,seeded(stamp)));h.who.street=true
    }
@@ -147,7 +151,18 @@ export function makeBustle(site,throng,share=1){
     }
     continue
    }
-   let p=streetPose(d,g?.w||{time},key,q,n)
+   // Don't let a late or missing stop advance a walker through the
+   // camera. Take up the lost time at the same pace as a server stop.
+   let until=Infinity
+   if(h.answer){
+    const a=h.answer
+    if(g.clock<a.end)h.held??=a
+    until=a.from+max(0,g.clock-a.end)*1.32
+    if(until>=time&&g.clock>=a.end)h.answer=null
+   }
+   let p=streetPose(d,g?.w||{time},key,q,n,until)
+   if(h.answer)p=answering(h,g.clock,eye,p)
+   h.pose=p;h.time=min(time,until)
    if(q.kind==='water'&&(p?.wind!=null||p?.thing==='bucket')&&!reactionAt(g.w,key))site.well?.turn(p.wind??16,g,d)
    if(p&&q.kind==='call'&&g?.mode==='play'&&h.called!==floor(time/DAY)&&hypot(q.x-eye.x,q.z-eye.z)<26){
     h.called=floor(time/DAY);g.sound?.words?.('Children! Come in for supper!',{by:'A mother',at:{...d.world(q.x,q.z),y:d.level(q.x,q.z)+1.5},rank:1})
