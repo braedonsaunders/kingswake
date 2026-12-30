@@ -26,8 +26,6 @@ import {burning,blaze} from '../flames.js'
 import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
 import {whitePineLogMaterials,addPineLog} from './pineLogs.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
 
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math
 
@@ -1140,125 +1138,7 @@ function drawScollardCutterShed(kit,bldg,y){
  })
 }
 
-// ── Throng Company: 16 midday workers & road travellers + 8 evening crew,
 //    100% real propGrips.js props, ZERO empty-hand bending! ──────────────────
-function makeScollardCompany(kit){
- const s=kit.site
- const ground=kit.ground
- const slots=[]
- let built=false,released=false
- const specs=[
-  {id:'sc-smith-1',role:'citizen',x:-5.4,z:-5.2,a:-.55,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'sc-smith-2',role:'citizen',x:-9.8,z:-5.6,a:.65,clip:'idle',prop:'bucket',mode:'day'},
-  {id:'sc-barrow-1',role:'citizen',path:[[-5.5,-5.2],[-1.5,-2.5],[2.4,4.2],[-1.5,-2.5]],speed:.82,clip:'barrow',prop:'wheelbarrow',mode:'day'},
-  {id:'sc-spade-1',role:'citizen',x:-11.2,z:-3.2,a:1.1,clip:'dig',prop:'spade',mode:'day'},
-  {id:'sc-axe-1',role:'citizen',x:-6.8,z:-11.2,a:-.42,clip:'chop',prop:'axe',mode:'day'},
-  {id:'sc-log-1',role:'citizen',path:[[5.8,8.5],[2.2,1.5],[-4.8,-9.2],[2.2,1.5]],speed:.76,clip:'shoulder',prop:'log',mode:'all'},
-  {id:'sc-axe-2',role:'citizen',x:5.6,z:-10.8,a:2.4,clip:'chop',prop:'axe',mode:'day'},
-  {id:'sc-toll-1',role:'citizen',x:2.6,z:-9.6,a:-1.1,clip:'idle',prop:'books',mode:'day'},
-  {id:'sc-crate-1',role:'citizen',path:[[4.8,-6.2],[-1.4,-8.4],[-6.8,-6.4],[-1.4,-8.4]],speed:.74,clip:'crate',prop:'crate',mode:'day'},
-  {id:'sc-trav-1',role:'goodwife',path:[[8.2,-11.2],[3.5,-7.2],[5.2,-3.8],[3.5,-7.2]],speed:.88,clip:'walk',prop:'handbasket',mode:'day'},
-  {id:'sc-trav-2',role:'goodwife',x:3.2,z:-4.8,a:.95,clip:'idle',prop:'handbasket',mode:'all'},
-  {id:'sc-pail-1',role:'goodwife',path:[[-9.6,-5.8],[-3.2,-4.4],[1.8,-5.2],[-3.2,-4.4]],speed:.78,clip:'pail',prop:'bucket',mode:'day'},
-  {id:'sc-shed-1',role:'citizen',x:5.8,z:10.6,a:1.25,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'sc-shed-2',role:'citizen',x:4.4,z:8.2,a:-1.85,clip:'idle',prop:'books',mode:'day'},
-  {id:'sc-yard-1',role:'citizen',x:-1.8,z:3.6,a:-.65,clip:'idle',prop:'barrel',mode:'day'},
-  {id:'sc-yard-2',role:'citizen',x:-11.8,z:2.4,a:1.35,clip:'idle',prop:'bucket',mode:'all'},
-  {id:'sc-eve-1',role:'citizen',x:-0.6,z:-10.8,a:-.55,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'sc-eve-2',role:'citizen',path:[[-5.6,-6.2],[0.8,-8.8],[6.2,-5.6],[0.8,-8.8]],speed:.72,clip:'walk',prop:'lantern',mode:'eve'},
-  {id:'sc-eve-3',role:'goodwife',x:4.6,z:-4.2,a:-1.35,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'sc-eve-4',role:'citizen',x:-5.4,z:-4.4,a:.25,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'sc-eve-5',role:'citizen',x:4.8,z:7.2,a:1.45,clip:'idle',prop:'lantern',mode:'eve'}
- ]
- function ensure(throng){
-  if(built||released||!throng)return
-  built=true
-  for(let i=0;i<specs.length;i++){
-   const sp=specs[i]
-   const seedNum=9820+i*53
-   const r=seeded(seedNum)
-   const as=sp.role==='goodwife'?'goodwife':'citizen'
-   const look=outfit(as,r)
-   const hatPick=r()
-   const hat=as==='citizen'&&hatPick<.45
-    ?{name:'tuque',tint:[0x7c2d26,0x2e4866,0x495e3a,0x5f4b38][i%4]}
-    :(as==='citizen'&&hatPick<.72?{name:'peaked',tint:0x34383e}:null)
-   const hand=throng.add({as,look,size:.95+r()*.10,hat})
-   hand.offset=(seedNum%997)/997
-   let totalLen=0
-   if(sp.path&&sp.path.length>=2){
-    for(let k=0;k<sp.path.length;k++){
-     const a=sp.path[k],b=sp.path[(k+1)%sp.path.length]
-     totalLen+=hypot(b[0]-a[0],b[1]-a[1])
-    }
-   }
-   const slot={...sp,hand,seedNum,totalLen,hidden:false}
-   if(!sp.path){
-    const w=kit.toWorld(sp.x,sp.z)
-    slot._wx=w.x;slot._wz=w.z;slot._wy=s.y+ground(sp.x,sp.z)
-   }
-   slots.push(slot)
-  }
- }
- function sampleLoop(path,totalLen,dist){
-  let d=((dist%totalLen)+totalLen)%totalLen
-  for(let k=0;k<path.length;k++){
-   const a=path[k],b=path[(k+1)%path.length]
-   const seg=hypot(b[0]-a[0],b[1]-a[1])
-   if(d<=seg||k===path.length-1){
-    const u=seg>1e-4?d/seg:0
-    return {x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:atan2(b[0]-a[0],b[1]-a[1])}
-   }
-   d-=seg
-  }
-  return {x:path[0][0],z:path[0][1],yaw:0}
- }
- function update(env){
-  if(released)return
-  const g=env?.g
-  const throng=g?.towns?.throng
-  if(!throng)return
-  ensure(throng)
-  const wTime=g?.w?.time??env?.t??0
-  const isEve=(env?.night??0)>.22||(env?.day??1)<.52
-  const px=g?.me?.x??g?.p?.x??g?.walker?.x??1e9
-  const pz=g?.me?.z??g?.p?.z??g?.walker?.z??1e9
-  const MIN_CLEAR=1.35
-  for(const slot of slots){
-   const active=slot.mode==='all'||(slot.mode==='eve'?isEve:!isEve)
-   if(!active){
-    if(!slot.hidden){slot.hand.hide();slot.hidden=true}
-    continue
-   }
-   slot.hidden=false
-   let wx,wy,wz,yaw,clip=slot.clip||'idle',run=wTime
-   if(slot.path){
-    const dist=wTime*(slot.speed||.8)+(slot.seedNum%19)
-    const pt=sampleLoop(slot.path,slot.totalLen,dist)
-    const w=kit.toWorld(pt.x,pt.z)
-    wx=w.x;wz=w.z;wy=s.y+ground(pt.x,pt.z);yaw=pt.yaw;run=dist
-   }else{
-    wx=slot._wx;wy=slot._wy;wz=slot._wz;yaw=slot.a||0;run=wTime
-   }
-   const dx=wx-px,dz=wz-pz,dist=hypot(dx,dz)
-   if(dist<MIN_CLEAR&&dist>1e-3){
-    const push=(MIN_CLEAR-dist)/dist
-    wx+=dx*push;wz+=dz*push
-    if(slot.path)clip='idle'
-   }
-   const held=(slot.mode==='all'&&isEve)?'lantern':(slot.prop||null)
-   if(held==='lantern'&&clip==='shoulder')clip='walk'
-   slot.hand.put(wx,wy,wz,yaw,clip,run,held)
-  }
- }
- function dispose(){
-  if(released)return
-  released=true
-  for(const slot of slots)slot.hand.leave()
-  slots.length=0
- }
- return {update,dispose}
-}
 
 // ── Hero Custom Prop: Counterweight Toll-Gate, Split-Pine/Cedar Corduroy Roadway,
 //    Armel's Mud-Trapped North Bypass Ditch, Outdoor Shoeing Trestle & Tariff Post ─
@@ -1604,8 +1484,6 @@ function drawScollardTollGate(kit){
   })
  }
 
- const company=makeScollardCompany(kit)
-
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const now=performance.now()*.001
@@ -1652,11 +1530,9 @@ function drawScollardTollGate(kit){
   haloMesh.visible=eveGlow>.05
   barHalo.visible=eveGlow>.05
 
-  company.update(env)
  })
 
  onKitClose(kit,()=>{
-  company.dispose()
   haloMesh.geometry?.dispose?.();haloMesh.material?.dispose?.()
   barHalo.geometry?.dispose?.();barHalo.material?.dispose?.()
   for(const pf of slamPuffs)pf.sm.dispose()

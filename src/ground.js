@@ -5,6 +5,15 @@ import {crownIndex} from '../shared/crowns.js'
 import {spacing} from '../shared/grove.js'
 import {field} from '../shared/field.js'
 
+// Grading a landing takes out the small hollows in the survey. Keep
+// the pockets of dark soil, roots and loose stone together on the slope.
+export function landingSoil(x,z){
+ const hollow=field(.19*x+.11*z,.21*z-.1*x)
+ const seam=field(.41*x-.19*z,.33*z+.23*x)
+ const t=Math.min(1,Math.max(0,(.68*hollow+.32*seam-.31)*2.75))
+ return t*t*(3-2*t)
+}
+
 // What kind of ground each corner of a terrain tile is, for the shader:
 // marsh, meadow, field and bare rock, then sand or clay, leaf fall, depth of water and damp or exposed ledge.
 export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.(X,Z)??36){
@@ -70,6 +79,11 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
   const distance=edge-(1-wild)*Math.max(0,edge-Math.abs(h)*5)
   const lip=Math.min(1,Math.max(0,(reach-distance)/1.85))
   ledge=Math.max(ledge,lip*(1-marsh)*(1-m[5])*Math.min(1,(1.7-h)*1.45,(12-edge)*.25))
+  if(wild<1&&h>.06){
+   const pocket=landingSoil(X,Z)*(1-wild)*Math.min(1,(h-.06)*3.5,(1.7-h)*2,(12-edge)*.25)
+   ledge*=1-.89*pocket
+   shade=Math.max(shade,pocket*.87)
+  }
  }
  // A road cell spans twenty metres. Keep the forest floor at the
  // sides of the track, which the shader draws at its actual width.

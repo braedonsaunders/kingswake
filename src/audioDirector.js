@@ -642,6 +642,14 @@ export class Director{
   // The rest are the player's own blows.
   if(k==='pierce'||k==='head'){if(!m.gun)put('arrow-flesh',k==='head'?1.2:1)}
   else if(k==='break'){put('thump',1.1);put('clash',.6,{delay:.04})}
+  else if(own&&(g.p.tool==='axe'||g.p.tool==='boardingaxe')){
+   put('thump',heavy?1.48:1.19,{rate:.82})
+   put('cloth',1.5,{rate:1.36,delay:.016})
+   if(guard||foe?.plate)put('armor',.76,{delay:.031})
+  }else if(own&&g.p.tool==='knife'){
+   put('cloth',1.45,{rate:1.7})
+   put('thud',.66,{rate:1.55,delay:.012})
+  }
   else{
    put('flesh',heavy?1.2:1)
    // Steel only rings on steel. Somebody in a shirt does not.

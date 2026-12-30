@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {DoubleSide,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import {fillTarget} from '../shared/rules.js'
 import {realmLand,square} from '../shared/lakeside.js'
-import {bankTile} from '../src/bank.js'
+import {bankTile,landingBanks} from '../src/bank.js'
 import {World} from '../server/world.js'
 
 test('stacked banks raise a meadow by the same step each time, and the ground is drawn where it is',()=>{
@@ -41,4 +41,25 @@ test('banks cost nothing, and other players cannot be entombed',()=>{
  assert.equal(other.atlas.height(x,z),t.height(x,z))
  assert.equal(Object.values(other.people)[0].goods.stone,0)
  assert.equal(p.skills.mining,0)
+})
+
+test('a landing at a root corner fetches every sibling covering the four banks before the skyline',()=>{
+ const map=new Map(),x=-8192,z=0
+ for(const a of [x-16,x,x+48])for(const b of [-16,0])map.set(square(a,b),[])
+ const requested=new Set()
+ const wanted=landingBanks(map,x+.1,z+.2,8192,(x,z,s)=>{
+  const k=[x,z,s].join()
+  assert.ok(!requested.has(k),k)
+  requested.add(k)
+ })
+ assert.equal(wanted.size,4)
+ for(const a of [x-16,x])for(const b of [-16,0]){
+  assert.ok(wanted.has(square(a,b)))
+  for(let s=8192;s>=16;s/=2){
+   const u=Math.floor(a/s)*s,v=Math.floor(b/s)*s
+   assert.ok(requested.has([u,v,s].join()))
+   if(s>16)for(const i of [0,s/2])for(const j of [0,s/2])assert.ok(requested.has([u+i,v+j,s/2].join()))
+  }
+ }
+ assert.equal(landingBanks(map,100,100,8192,()=>assert.fail('unrelated dig')).size,0)
 })

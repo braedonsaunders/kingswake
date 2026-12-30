@@ -73,10 +73,10 @@ export function driveMenu(root,dt,{back,skip={},move}={}) {
  if(keysUp)root=keysUp.box
  const time=performance.now()
  const chart=root.querySelector('#lb-map,#nv-map')
- const strip=root.id==='dialog'&&document.querySelector('#ledger:not([hidden])')
- // hit consumes the edge. Route it before either map focus mode or a text field
- // gets a chance to claim it. An open collection has its own bumper choices.
- if(strip&&!chart?.drawer){
+ const strip=root.closest?.('#dialog')&&document.querySelector('#ledger:not([hidden])')
+ // The bumpers turn the page and View closes the book, whatever is open on it:
+ // a trunk, a hold, a collection, a small choice. Nothing on a page takes them.
+ if(strip){
   const dir=Number(pad.hit(5))-Number(pad.hit(4))
   if(dir){
    const l=[...strip.querySelectorAll('[data-leaf]')]
@@ -148,7 +148,7 @@ export function driveMenu(root,dt,{back,skip={},move}={}) {
   if(pad.hit(3))return keysUp.type(' ')
   if(pad.hit(9)||pad.hit(1))return keysUp.type('done')
  }
- const l=chart?.drawer||strip?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
+ const l=strip?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
  pages=!!l||!!strip;looking=!!canvas&&!skip.look&&!chart
  if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();if(root.id==='planner')last=null;pad.rumble(0,.2,40)}
  const cols=!l&&!strip&&root.querySelector('.settings-grid')

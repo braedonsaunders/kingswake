@@ -63,12 +63,12 @@ function lanes(s){
  return list
 }
 
-export function evening(s,eye,time,place){
+export function evening(s,eye,time,place,reach=66){
  const h=((time+620)%2400+2400)%2400
  if(h>=580&&h<1800)return
  const late=h<580,quiet=h>=200&&late
  for(const r of plans.get(s)||lanes(s)){
-  if(r.plot?.gone||(eye.x-r.cx)**2+(eye.z-r.cz)**2>r.reach)continue
+  if(r.plot?.gone||(eye.x-r.cx)**2+(eye.z-r.cz)**2>(Math.sqrt(r.reach)+reach-66)**2)continue
   const n=ceil(r.d/(quiet?s.house?17:32:late?15:6.3))
   for(let i=0;i<n;i++){
    const k=r.index*47+i,group=30000+k*3
@@ -82,7 +82,7 @@ export function evening(s,eye,time,place){
     const u=1.5+p+(j===2?-1:0)*(back?-1:1)
     const v=(back?-1:1)*(r.width*.51+(count>1?j===2?0:j*.82-.41:0))
     const x=r.x+u*r.dx-v*r.dz,z=r.z+u*r.dz+v*r.dx
-    if((x-eye.x)**2+(z-eye.z)**2>66**2)continue
+    if((x-eye.x)**2+(z-eye.z)**2>reach**2)continue
     const y=Array.isArray(r.level)?r.level[0]+u/r.d*(r.level[1]-r.level[0]):r.level
     const a=r.a+(back?PI:0)+(wait&&count>1?(j?1:-1)*PI/2:0)
     const as=patrol&&!j?'guard':job==='porter'&&!j?'docker':company[(k+j*3)%8]
@@ -131,7 +131,7 @@ export function evening(s,eye,time,place){
   for(let j=0;j<3;j++){
    const run=min(26,max(0,min(t,77-t)))
    const x=-28+run*.89+(j-1)*.86
-   at(q,group+j,x,2+z+run*.36+j*.32,t<26?-1.96:t>51?1.18:j===0?-1.43:1.53,company[(i+j)%8],t<26||t>51?'walk':j?'hear':'chat',null,'theatre',group,run)
+   at(q,group+j,x,2+z+run*.36+j*.32,t<26?-1.96:t>51?1.18:j===0?-1.43:1.53,company[(i+j)%8],t<26||t>51?'walk':j?'hear':'chat',null,'theatre',group,(t>51?52-run:run)*hypot(.89,.36))
   }
  }
 }

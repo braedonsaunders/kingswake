@@ -1,3 +1,5 @@
+import {stationHand} from './stationHand.js'
+import {keeperAt} from '../shared/processionPeople.js'
 import * as T from 'three'
 import {breeds,isPen,gate} from '../shared/pens.js'
 import {partOf} from '../shared/holds.js'
@@ -85,8 +87,9 @@ export function yard(scene,chart,g,throng,b){
  const localFeed={x:0,z:0},watch={x:0,z:0},want={sit:0,graze:0,look:0,up:0,sleep:0},stepOpts={feeder:null,watch:null,night:false}
  function visit(t,d,dt){
   keeperFeed=null
+  const pose=site&&keeperAt(b,g.w.time)
   if(seller){
-   const open=trading(g.w.time)
+   const open=!!pose
    if(sign)sign.visible=!open
    if(!open||d>78){
     keeper?.hide()
@@ -96,9 +99,9 @@ export function yard(scene,chart,g,throng,b){
     return
    }
    if(!keeper){
-    const as=seller.sex==='F'?seller.age<30?'maid':seller.age>=60?'crone':'goodwife':seller.age>=60?'elder':'docker'
+    const as=pose.as
     const draw=seeded(Math.round(b.x*101+b.z*331))
-    keeper=throng.add({as,look:outfit(as,draw),size:.94+draw()*.1})
+    keeper=stationHand(throng,{as,look:outfit(as,draw),size:.94+draw()*.1},pose.key)
    }
    const {x,z}=spot,q=g.walker,near=q&&hypot(q.x-x,q.z-z)<4.6
    const goal=near?atan2(x-q.x,z-q.z):a
@@ -107,14 +110,11 @@ export function yard(scene,chart,g,throng,b){
    return
   }
   if(!site)return
-  const local=(t%2400+2400)%2400
-  const at=local-(local>900?1190:210)
-  if(at<0||at>88||d>78){keeper?.hide();return}
-  keeper??=throng.add({as:'docker',look:outfit('docker',rnd),size:.98})
-  const x=-4.7+4.7*min(1,at/4,(88-at)/4),z=6.16,go=at<4||at>84
-  if(g.walker&&hypot(X(x,z)-g.walker.x,Z(x,z)-g.walker.z)<.62){keeper.hide();return}
-  keeper.put(X(x,z),ground(x,z)+b.y,Z(x,z),a+(go?at<4?-PI*.5:PI*.5:0),go?'pail':at%12<9?'tend':'idle',t,go?'bucket':null)
-  if(go)keeperFeed={x,z}
+  if(!pose||d>78){keeper?.hide();return}
+  keeper??=stationHand(throng,{as:'docker',look:outfit('docker',rnd),size:.98},pose.key)
+  const {x,z,u,v,go,angle,clip}=pose
+  keeper.put(x,ground(u,v)+b.y,z,angle,clip,g.w.time,go?'bucket':null)
+  if(go)keeperFeed={x:u,z:v}
  }
  // Find the closest person holding feed within 16 m and transform into yard-local coordinates.
  function findFeeder(){

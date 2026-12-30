@@ -68,10 +68,18 @@ export function gunMount(hull,side,i,battery){
  const [u,y,z]=muzzle(h,side<0?'left':'right',i)
  const [sx,sz]=battery==='drake'?[1.34,.82]:battery==='basilisk'?[.96,1.26]:[1,1]
  const scale=h.lower?1:h.plant==='liner'?.64:h.B<4.5||hull==='packet'?.63:h.B<7||hull==='longbarge'?.79:.95
- const x=u-side*(h.lower?.94:1.226*scale),inner=x-side*(.721*sz*scale+.025)
- const wall=side*(form(hull).width(z*2/h.L)-.17)
+ // A firing point is out in the air. Fit the trucks to the actual
+ // planks, even at the narrower end of the port on a bluff bow.
+ const f=form(hull),width=v=>f.width(v/f.half),edge=.358*sx*scale
+ const wall=side*(width(z)-.17),rim=min(width(z-edge),width(z+edge))-.11
+ // Keep the breeching clear of the passage. Shorten the carriage first,
+ // then set a bow gun back if even a short truck would overhang.
+ const base=u-side*(h.lower?.94:1.226*scale)
+ const length=min(sz*scale,max(.46,(rim-abs(base)+.721*sz*scale)/1.181))
+ const inner=side*(min(abs(base)-.721*sz*scale,rim-1.181*length)-.025)
+ const x=inner+side*(.721*length+.025)
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v])
- return {x,y,z,sx:sx*scale,sz:sz*scale,rope,wall}
+ return {x,y,z,sx:sx*scale,sz:length,rope,wall}
 }
 // Set the channels forward of the break, clear of the plank and door.
 export function shrouds(hull,[m,height]){
@@ -79,13 +87,23 @@ export function shrouds(hull,[m,height]){
  const n=h.steam?1:height>17?5:4,span=min(.34*n,h.L*.1)
  let at=min(z+.12+span*.25,h.L*.3-2.35-span*.5)
  if(abs(at-f.gang)<span*.5+.93)at=f.gang+(at<f.gang?-1:1)*(span*.5+.93)
+ // The little Mackinaw has only one port. Take her after channel
+ // past the gun so she can put a plank down on either side of it.
+ if(hull==='mackinaw'&&z>0)at=2.77
  // Alligator takes the plank abreast of her signal mast in town.
  // Lead both stays forward, clear of the gun and of a face coming
  // over the rail. The paddle guards are too far aft for the job.
  const pole=hull==='alligator'?z-1.13:z,lines=[]
+ // Where a channel passes a gunport, carry it above the raised lid.
+ // The plate below the deadeye can then lead to either jamb.
+ let shelf=0
+ if(!h.steam)for(let i=0;i<h.guns;i++){
+  const gun=gunAt(h,i)
+  if(abs(gun-at)<span*.5+(h.lower?.75:.5))shelf=max(shelf,f.sheer(gun/f.half)+(h.lower?1.56:1.38))
+ }
  for(const side of [-1,1])for(let i=0;i<n;i++){
   const zz=n===1?pole:at+span*(i/(n-1)-.5),t=zz/f.half
-  const p=[side*(f.width(t)+.14),f.sheer(t)+f.wall(t)-.28,zz]
+  const p=[side*(f.width(t)+.14),max(shelf,f.sheer(t)+f.wall(t)-.28),zz]
   lines.push([p,[side*r*.7,height*.72-.05-i*.05,z+r*(i-1.5)*.3]])
  }
  return lines
@@ -206,11 +224,14 @@ export function hullPlan(hull){
 // Where the plank goes: as near amidships as there is open deck behind the rail,
 // clear of the guns, the house and the paddle boxes. Aft is +z.
 const ways=new Map()
+// The inside step spans the narrowing bow. Set its foot inboard of
+// the nearer edge so both ends lead to planks a walker can stand on.
+export const plankFoot=(plan,z)=>min(plan.width((z-.4)/plan.half),plan.width((z+.4)/plan.half))-.36-R-.03
 // Every place that will do, best first. The first is the one she is built for.
 export const wayOut=hull=>waysOut(hull)[0]
 export function waysOut(hull){
  if(ways.has(hull))return ways.get(hull)
- const h=hulls[hull],p=hullPlan(hull),{gang}=form(hull),big=h.guard>1.4,hub=h.house?L0(h):0,box=h.guard?(big?2.63+3.2:1.68+1.7)+.5:0
+ const h=hulls[hull],p=hullPlan(hull),{gang,sheer}=form(hull),big=h.guard>1.4,hub=h.house?L0(h):0,box=h.guard?(big?2.63+3.2:1.68+1.7)+.5:0
  const deck=p.spots.filter(q=>q.l===0),edge=z=>p.width(z/p.half)-.36-R
  // A town may put the plank well ahead of the usual opening to
  // miss a pile of crates. Check the rig at the new landing too.
@@ -224,6 +245,10 @@ export function waysOut(hull){
   // Town piers lie to port. A clear starboard rail can have a stair
   // opposite it that carries a sailor up and away from the return step.
   if(!deck.some(q=>hypot(q.x+edge(z),q.z-z)<.62))continue
+  // Leave a shoulder either side of the centre even at the alternate
+  // town berths. A single free spot can be right beside a gun carriage.
+  const foot=plankFoot(p,z),y=sheer(z/p.half)+.05
+  if(![-R,0,R].every(v=>p.free(-foot,z+v,y)?.[1]===0))continue
   let cost=z===gang?-30:abs(z-gang)*2
   if(stays.some(([l,r])=>z>l-.61&&z<r+(h.steam?.61:.84)))continue
   for(let g=0;g<h.guns;g++)if(abs(gunAt(h,g)-z)<1.01)cost+=7

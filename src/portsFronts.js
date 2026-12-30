@@ -8,22 +8,21 @@ import {tower} from './portsLandmarks.js'
 import {strap} from './portsIronwork.js'
 import {bell,clockFace} from './portsTrades.js'
 import {plant} from './portsGreens.js'
-import {prop,deck} from './portsQuay.js'
+import {prop,deck,scour,wetPile} from './portsQuay.js'
 import {lathe,band} from './timbers.js'
 import {hang,turns} from './cordage.js'
 import {openBoat,oar} from './boatwright.js'
 import {streetRandom} from '../shared/streets.js'
 import {lights,mole,low} from '../shared/fronts.js'
 const {PI,sin,cos,min,max,hypot,ceil,floor,round,abs,atan2,sqrt}=Math
-const dark=0x5b4536,weed=0x3a3a2c,wet=0x53665a,marble=0xf3ece0,shake=0x8a7560
+const dark=0x5b4536,weed=0x3a3a2c,marble=0xd6cdbf,shake=0x8a7560
 const board=[0x9d7e5b,0x8e7155,0x977758,0xaa8d6b,0x9e8266]
 const pick=(l,r)=>l[floor(r()*l.length)%l.length]
 
 // ---- Under foot -------------------------------------------------------------
 // lake is where the water stands in the frame it is drawn in.
 function pile(b,x,z,top,bottom,r=.15,lake=0){
- b.round('oak',oak,x,bottom,z,r*1.06,top-bottom,r,9,true)
- b.round('oak',weed,x,lake-.75,z,r*1.13,min(1.12,top-lake+.7),r*1.1,9,false)
+ wetPile(b,x,z,bottom,top,r*1.06,r,oak,lake)
 }
 // Boards across x, one after another from the front to the back, rising by h.
 function planks(b,w,d,h,rng,stock=board,wide=.3){
@@ -39,7 +38,12 @@ function wall(b,w,d,bottom,stone,colour,stage,{trim=lime,top=['pave',0xd2c1a9]}=
  if(!stage){
   for(let k=0;k<4;k++){
    const m=b.at(0,0,0,k*PI/2),W=(k%2?d:w)/2,D=(k%2?w:d)/2
-   m.face(stone==='stone'?'granite':stone,colour,[-W-o,bottom,D+o],[W+o,bottom,D+o],[W,0,D],[-W,0,D],.5)
+   // Keep the fired brick clear of standing water. The granite and
+   // brick share the batter, including the returns at the corners.
+   const foot=stone==='brick'?max(bottom,min(-.36,.73-b.y)):bottom
+   const t=foot===bottom?o:o*foot/bottom
+   if(foot>bottom)m.face('granite',0xb9aca1,[-W-o,bottom,D+o],[W+o,bottom,D+o],[W+t,foot,D+t],[-W-t,foot,D+t],.61)
+   m.face(stone,colour,[-W-t,foot,D+t],[W+t,foot,D+t],[W,0,D],[-W,0,D],.58)
   }
   b.face(top[0],top[1],[-w/2,0,d/2],[w/2,0,d/2],[w/2,0,-d/2],[-w/2,0,-d/2])
  }else if(stage===1)for(let k=0;k<4;k++){
@@ -62,7 +66,12 @@ export function walkway(b,p,stage,d,l){
   // Broad steps going down into the lake, and on for a while underneath it.
   const n=ceil(rise/.17),run=len/n
   if(!stage){b.face('marble',marble,[-w/2,-.12,len/2],[w/2,-.12,len/2],[w/2,rise-.12,-len/2],[-w/2,rise-.12,-len/2]);b.panel('marble',0xcfc6b4,0,base,len/2,w,-base,.4)}
-  else if(stage===1)for(let i=0;i<n;i++){const h=rise*(i+.5)/n,a=(i*.323)%1,t=(i*.715)%1,under=y+h<.1;b.box('marble',under?0xa9b8a4:marble,0,h-.3,len/2-(i+.5)*run,w,.3,run-.004,.7,[a,t,a+w/4.7,t,a+w/4.7,t+run/4.7,a,t+run/4.7]);if(!under)b.box('marble',lime,0,h-.05,len/2-i*run,w,.056,.06)}
+  else if(stage===1)for(let i=0;i<n;i++){
+   const h=rise*(i+.5)/n,a=rng(),t=rng(),z=len/2-i*run
+   const tint=pick([0xbcb2a3,0xc8bfaf,0xcfc3b1,0xc0b8ab],rng)
+   b.box('marble',tint,0,h-.3,z-run/2,w,.3,run-.004,.7,[a,t,a+w/4.7,t,a+w/4.7,t+run/4.7,a,t+run/4.7])
+   if(y+h>.1)b.box('marble',0xd1c8b5,0,h-.05,z,w,.056,.06)
+  }
   return
  }
  if(kind==='wall'||kind==='steps'&&d.port.id==='ash'){
@@ -78,8 +87,17 @@ export function walkway(b,p,stage,d,l){
     const n=ceil(w/.3),v=w/n
     for(let i=0;i<n;i++){const z=r-(i+.5)*v,h=sqrt(max(.02,r*r-(abs(z)+v*.25)**2)),a=rng()*2,t=rng()*2,j=h/1.5,k=.18;b.box('oak',pick(stock,rng),0,-.115,z,h*2,.115,v-.016,.8,[a,t,a+j,t,a+j,t+k,a,t+k])}
    }
-  }else if(kind==='marble')drum(b,r,base,'marble',marble,stage,{top:['marble',0xe6ddcd]})
-  else drum(b,r,base,'stone',l.rock,stage)
+  }else if(kind==='marble')drum(b,r,base,'marble',marble,stage,{top:['marble',0xcac2b3]})
+  else{
+   drum(b,r,base,'granite',0xb9aca1,stage)
+   if(stage===1&&p.bottom<0&&y>.5){
+    const n=ceil(tau*r/2.2),toe=r+.5*y/-base
+    for(let i=0;i<n;i+=2){
+     const a=tau*i/n
+     scour(b.at(toe*sin(a),-y,toe*cos(a),a),tau*r/n,d.seed+i*97)
+    }
+   }
+  }
   return
  }
  if(kind==='raft'){
@@ -117,7 +135,14 @@ export function walkway(b,p,stage,d,l){
   return
  }
  if(kind==='mole'||kind==='wall'||kind==='brick'||kind==='marble'){
-  const [m,c,o]=kind==='brick'?['brick',0xb06a4c,{trim:0xc58a62,top:['brick',0x9c5f46]}]:kind==='marble'?['marble',marble,{top:['marble',0xe6ddcd]}]:['stone',l.rock,{}]
+  const [m,c,o]=kind==='brick'?['brick',0xb06a4c,{trim:0xc58a62,top:['brick',0x9c5f46]}]:kind==='marble'?['marble',marble,{top:['marble',0xcac2b3]}]:['granite',0xb9aca1,{}]
+  // The wall flares towards its foot. Seat the stones at the wash
+  // rather than projecting them from the dry coping above it.
+  if(stage===1&&p.bottom<0&&y>.5&&kind!=='marble'){
+   const toe=.42*y/-base
+   scour(b.at(0,-y,len/2+toe),w,d.seed+floor(p.x*17))
+   if(kind==='brick')for(const f of sides)scour(b.at(f*(w/2+toe),-y,0,f*PI/2),len,d.seed+f)
+  }
   return wall(b,w,len,base,m,c,stage,o)
  }
  if(kind==='causeway'||kind==='isle')return
@@ -757,4 +782,3 @@ export function front(b,p,l,stage,d){
  const U=u=>U0(p,u)
  make[p.kind]?.(b.at(-p.x,-p.y,-p.z),p,l,stage,d,U,(u,z)=>d.height(U(u),z))
 }
-void wet
