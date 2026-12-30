@@ -1729,7 +1729,7 @@ export function model(s,detail=true,lamps){
     const a=windAt(worldTime).yaw-yaw
     const hit=gale*smoothstep(strike,.12,.78)*(.68-.32*cos(a))
     if(!wash&&hit>.11){
-     wash=greenWater(k);root.add(wash.mesh);own.push(wash.mesh.material)
+     wash=greenWater(k);root.add(wash.mesh);own.push(wash.mesh.material,wash.sheet.material)
     }
     wash?.update(t,dt,hit,sin(a),day,near)
    }
