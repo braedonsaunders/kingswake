@@ -45,7 +45,7 @@ function whorls(n){
 // Felling a tree or raising the ground edits just one copy of its pose.
 export function middleTrees(clock,patches,reach,end,air,count){
  const material=new T.MeshBasicMaterial({name:'Middle distance boughs',side:T.DoubleSide,fog:false})
- const frost=uniform(exposure().value),aloft=uniform(air),heading=uniform(clock.heading.value)
+ const frost=uniform(exposure().value),aloft=uniform(air),heading=uniform(clock.bend.value)
  const eye=uniform(clock.contact.value),survey=uniform(clock.survey.value),map=plate('sprays')
  const sample=varyingProperty('vec2'),pigment=varyingProperty('vec3'),mask=varyingProperty('vec3')
  const place=args=>Fn(()=>{

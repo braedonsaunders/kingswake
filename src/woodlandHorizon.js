@@ -31,7 +31,7 @@ const outlines=uniformArray([
 function material(map,distances,air,group,clock,patches){
  const m=new T.MeshBasicMaterial({name:group?'Forest skyline':'Tree portraits',side:T.DoubleSide,fog:false})
  const limits=uniform(distances),aloft=uniform(air),frost=uniform(exposure().value),tops=group&&groveTops()
- const heading=uniform(clock.heading.value),survey=uniform(clock.survey.value),eye=uniform(clock.contact.value)
+ const heading=uniform(clock.bend.value),survey=uniform(clock.survey.value),eye=uniform(clock.contact.value)
  const leafUV=varyingProperty('vec2'),lightAxis=varyingProperty('vec2'),overhead=varyingProperty('vec4')
  const pigment=varyingProperty('vec3'),coverage=varyingProperty('float'),seed=varyingProperty('float')
  const place=args=>Fn(()=>{
