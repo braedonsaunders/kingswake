@@ -82,7 +82,7 @@ export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
   let seed=31
-  for(const c of kit.site.id+o.id)seed=Math.imul(seed,31)+c.charCodeAt(0)>>>0
+  for(const c of String(kit.site.id)+o.id)seed=Math.imul(seed,31)+c.charCodeAt(0)>>>0
   const scale=o.size||(women.has(o.as)?.95:1)*(o.person?.day?.length?.939+(seed%123)*.001:1)
   const rounds=!o.fixed&&!o.ghost&&o.boat===undefined&&hasRound(kit.site,o.id)
   kit.root.add(group)
@@ -109,7 +109,8 @@ export function makeFolk(kit,list){
   if(o.wears){const m=o.wears;b.chest.add(m)}
   if(o.tool)given(group,o.tool)
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
-  const q={o,veil,hat,person:{id:1+seed%211,paces:!!(rounds||o.walk)},key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
+  const inside=String(kit.site.id).startsWith('great-')||kit.site.id==='quest'&&['floor','bar','hearth'].includes(o.by)
+  const q={o,inside,veil,hat,person:{id:1+seed%211,paces:!!(rounds||o.walk)},key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
    free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
@@ -146,7 +147,7 @@ export function makeFolk(kit,list){
     if(q.rounds&&g.talking===q.key&&g.mode==='dialog'&&!(q.called>time)){
      g.report?.('justice',{op:'greet',key:q.key});q.called=time+3.5
     }
-    q.hat?.update(o.indoors||o.sits||o.pose==='sit'||o.pose==='sup'||o.pose==='sleep',g.weather?.rain)
+    q.hat?.update(q.inside||o.indoors||o.sits||o.pose==='sit'||o.pose==='sup'||o.pose==='sleep',g.weather?.rain)
     const wound=g.w?.province?.casualties?.[q.key]?.wound
     const pose=atWork(q,d<34),k=time+(pose==='chat'?0:q.person.id*.37)
     const want=(o.a||0)+PI
