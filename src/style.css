@@ -32,7 +32,7 @@ h1{font:500 clamp(56px,7.15vw,142px)/1.18 var(--title);text-transform:uppercase;
 .filigree i{width:21%;height:1px;background:linear-gradient(90deg,transparent,var(--gold));position:relative}
 .filigree i+i,.filigree img+i{transform:rotate(180deg)}
 .filigree i:after{content:'';position:absolute;right:-1px;width:5px;height:5px;background:var(--gold);transform:translateY(-2px) rotate(45deg)}
-.motto,.stamp,.label,#tool,#loading p{font:500 15px var(--small);letter-spacing:.26em;text-transform:uppercase;color:var(--gold)}
+.motto,.stamp,.label,#tool{font:500 15px var(--small);letter-spacing:.26em;text-transform:uppercase;color:var(--gold)}
 .motto{letter-spacing:.52em;font-size:clamp(14px,1.22vw,23px);text-shadow:0 2px 5px #191611}
 #menu{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:270px}
 #menu button,.action,.secondary{font:500 19px var(--title);letter-spacing:.08em;line-height:1.5;padding:9px 22px;text-shadow:0 1px 5px black}
@@ -53,13 +53,19 @@ h1{font:500 clamp(56px,7.15vw,142px)/1.18 var(--title);text-transform:uppercase;
 .unheard:before{content:"Click anywhere for sound"}
 @media(pointer:coarse){.unheard:before{content:"Tap for sound"}}
 #sound{font-size:19px;filter:drop-shadow(0 2px 5px black)}
-#loading,#dialog{display:grid;place-items:center;z-index:4;background:#061013a6;backdrop-filter:blur(8px);animation:appear .22s ease-out}
-#loading{align-content:center;justify-items:center;gap:20px;background:radial-gradient(ellipse at center,#0b171ad9,#050b10f5 78%),url(/art/kingswake.webp) 60% center/cover}
+#dialog{display:grid;place-items:center;z-index:4;background:#061013a6;backdrop-filter:blur(8px);animation:appear .22s ease-out}
+#loading{isolation:isolate;z-index:4;display:grid;justify-items:center;align-content:end;padding-bottom:clamp(32px,9vh,140px);background:#08151a url(/art/kingswake.webp) 60% center/cover}
+#loading .view,#loading:before{position:absolute;inset:0;z-index:-2}
+#loading .view img{width:100%;height:100%;object-fit:cover}
+#loading:before{content:'';z-index:-1;background:linear-gradient(0deg,#031016fa,#06141bd9 14%,#06141b80 30%,transparent 58%),radial-gradient(ellipse at center,transparent 48%,#03101755)}
+#loading .filigree{width:min(440px,85vw);margin-bottom:1.5vh}
+#loading .filigree img{width:clamp(40px,7vh,78px)}
+#loading h2{max-width:92vw;text-align:center;text-wrap:balance;font-size:clamp(25px,min(4.2vw,6vh),68px);line-height:1.22;text-shadow:0 2px 9px #031015}
 #loading.lifting{opacity:0;pointer-events:none;transition:opacity .4s ease-out}
-#loading img{width:80px}
-#loading .line{position:relative;width:min(360px,70vw);height:2px;background:#d8b06a2b}
+#loading .line{position:relative;margin-top:3vh;width:min(360px,65vw);height:2px;background:#d8b06a40}
 #loading .line:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#a9793f,#ffe3a6);transform:scaleX(var(--k,0));transform-origin:0 50%;box-shadow:0 0 12px #eab86a66}
-#loading em{min-height:3em;max-width:min(520px,84vw);text-align:center;font:italic 400 17px/1.5 var(--body,Lora,serif);color:#dcd8c6;transition:opacity .25s}
+#loading.lifting .line:before{transform:scaleX(1);transition:transform .18s}
+
 .line{width:260px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 @keyframes appear{from{opacity:0}}
 .panel,#planner>.paper{width:min(520px,95vw);max-height:94vh;overflow:auto;scrollbar-color:#c9a75c66 transparent;padding:clamp(20px,4vw,44px);background:linear-gradient(140deg,#203032f7,#091417fa 62%);border-block:1px solid #cfac70aa;box-shadow:0 15px 75px #0008,inset 0 0 55px #010b0c40;position:relative}
