@@ -202,6 +202,12 @@ function waterPlan(s){
  const {len}=samplePolyline(loop,0),period=s.settle.period||2400
  s.settle.wild=true
  s.clear=[];s.dirt=[];s.beacon=null
+ // The shore end stays put, even with the skiff half a mile away.
+ if(s.settle.landing){
+  const pr=s.landing={type:'jetty',...s.settle.landing},[x,z]=pr.to
+  s.floors.push({x:(x+pr.x)/2,z:(z+pr.z)/2,a:Math.atan2(pr.x-x,pr.z-z),w:pr.w,d:Math.hypot(pr.x-x,pr.z-z),y:.45,_prop:pr})
+  s.clear.push({x0:x,z0:z,x1:pr.x,z1:pr.z,r:2})
+ }
  s.drift=(time,w)=>{
   const state=w?.province?.sites?.state?.[s.id+'.drift']
   if(state?.boat&&time<state.until){
@@ -228,6 +234,17 @@ function waterPlan(s){
  }
 }
 
+// She makes the same crossing in reverse in the evening. A ring during
+// the day brings her across early, then she goes back for the clover.
+export function dairy(t,age){
+ const limit=x=>Math.min(1,Math.max(0,x))
+ const day=(t+620)%2400
+ let f=limit((day-572)/75)-limit((day-1753)/75)
+ if(age>=0&&age<220&&day-age>=647&&day-age<1753)f=Math.min(f,Math.max(1-age/75,(age-145)/75))
+ const z=2.5+54*f,x=2.6-.9*Math.max(0,z-15)
+ return {x,z,f}
+}
+
 export function planWonders(s){
  if(s.settle.people?.some(p=>p.nightOnly)){
   s.nightGuest=nightGuest
@@ -239,6 +256,7 @@ export function planWonders(s){
  const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
+  if(s.id==='the-tuned-hives'&&pr.type==='beehives'&&!pr.custom)pr.custom='tuned-hives'
   if(pr.custom==='doors')for(const [i,o] of doors.entries()){
    const p={...from(pr,o.x,o.z),a:(pr.a||0)+o.a}
    s.solids.push({...p,w:1.38,d:.2,y:0,top:2.5,_prop:pr})
@@ -255,9 +273,20 @@ export function planWonders(s){
  for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
-  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
+  // On the oars the bow reaches the jetty well before the rower.
+  const afloat=d.to&&['race','tow','row'].includes(d.do)
+  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
   s.marks.push(mark)
+  // A pole across a path uses the ordinary fence footprint until lifted.
+  if(d.do==='turn'&&d.id==='lift-bar'){
+   const bar=s.solids.find(o=>o._prop?.type==='fence'&&o.x===d.x&&o.z===d.z)
+   if(bar){
+    bar.gate=d.id
+    bar._prop.custom='lifting-bar'
+    s.bar=mark
+   }
+  }
   if(d.do==='shout'&&typeof d.words==='string'){
    mark.label=d.label||'Shout “'+d.words+'”'
    ;(s.calls??=[]).push(mark)
@@ -268,3 +297,100 @@ export function planWonders(s){
 }
 
 for(const s of settleSites)planWonders(s)
+
+// Each line is the whole entry. Leave an unvisited line entirely blank.
+export const oddThings=new Map(`the-pickerel|tin|The sign measures the other fish.
+after-you|wheels|Both drivers are still giving way.
+the-doors|knock|One door was expecting me.
+miss-pells-school|school|The pupil took off his hat.
+the-warm-rock|water|The stone kept the afternoon.
+the-steeple|steeple|The front pews are under water.
+pike-museum|wood|The boot has a catalogue number.
+the-tuned-hives|hives|Eleven hives. All in tune.
+the-gate|gate|There is a charge for going round.
+the-hermits|knock|The two hermits share a clothesline.
+cedar-point-ledge|wind|The cedars lean out over the drop.
+the-dogs-ferry|water|The dog knows both landings.
+the-scarecrow-conference|cloth|There was a motion to adjourn.
+the-waiting-room|clock|A waiting room. No railway.
+the-lost-mile|wood|Mile fifteen is missing.
+the-porch|wood|The kettle was already on.
+the-sumac-bank|leaves|Red sumac over the river.
+the-beaver-pond|water|The dam held.
+the-fireweed-burn|leaves|The wind ran down the cattails.
+still-bay-shelf|water|A ripple went the length of the bay.
+grand-nipissing|desk|A fine view from the fourth.
+the-magistrate|goose|The goose has the papers.
+full-size-map|cord|I stood dry-shod on the lake.
+hatch-and-dispatch|desk|One bell serves both ends of a life.
+eastwater|water|Still light on Eastwater.
+windmill-carousel|organ|The mill has gone over to zebras.
+july-ice|drip|I found a piece of January.
+weather-office|clock|Yesterday carried by one vote.
+bears-seat|wood|They keep an end seat for him.
+fireweed-burn|leaves|The hill has come up rose.
+beaver-pond|water|A line of bubbles crossed the pond.
+noon-ghost|clock|I hope I looked surprised.
+listening-poles|wires|My name had got there ahead of me.
+standing-argument|gate|Both sides have built porches.
+lost-milestone|wood|The stone has lost its road.
+sun-shelf|water|The last of the sun was on the shelf.
+spruce-mirror|leaves|A spruce as deep as it was tall.
+quiet-choir|cord|I stood at the back and listened.
+lone-apple-tree|leaves|Mist up to the fern tips.
+birch-cathedral|wind|The bench faces the first light.
+inland-light|fog|No ship has ever struck the tower.
+mary-bright|steam|The watch was kept in the woods.
+pine-ballroom|piano|They were one partner short.
+slow-echo|echo|Yesterday’s voice was quite clear.
+black-pool|water|A cedar dipped its tip in the pool.
+portage-constable|pipe|He let both canoes through.
+six-oclock-cow|cow|The cow goes by water.
+lantern-lilies|water|A light circled in the eddy.
+bathtub-regatta|pipe|It takes longer to read the rules.
+heron-island|water|A heron rose from the shallows.
+birch-tarn|wind|A ring of birches in the water.
+half-bridge|wood|I went to the end of the bridge.
+foghorn-point|fog|The point made itself known.
+ice-out-post|tin|A man takes bets on the spring.
+cinder-tarn|water|Dark stone under clear water.
+lone-apple|leaves|One apple tree. No house.
+beaver-dusk|water|A wake went upstream in the dusk.
+lending-raft|pages|The library went downwind.
+mr-amory|sleep|Mr. Amory was not available.
+tide-table|water|Four tides a day. I saw one of them.
+singing-bar|sand|The sand held a single note.
+reed-mirror|leaves|Only the tips of the reeds moved.
+nightglass|wind|The tower keeps its light out.
+ferrymen|water|Two men taller than the trees.
+camp|wood|A little smoke above Round Bay.
+music|piano|The sound carried across the bay.
+haven|water|Nothing stirred at Black Rock.
+gullrock|fog|The light came round again.
+duchesnay|falls|Three falls, one below another.
+wasi|falls|A river fell into the lake.
+sisters|cord|The rocks held a note between them.
+lavase|gate|The fort is still on duty.
+sturgeon|water|It took a long time to pass.
+gold|water|It is a very little island.
+fraser|fog|A lamp on the Goose Islands.
+wisps|wind|I saw the lights move.
+mine|tin|The needle would not settle.
+brigade|echo|There were voices out on the bay.
+westair|steam|I saw a balloon over West Reach.
+roundair|steam|A blue balloon above the bay.
+eastair|steam|The green balloon rose at Callander.
+fleche|cord|A small mark from this end.
+grand|water|I passed the islands before dark.
+voices|echo|The rock spoke.
+crater|drip|The shaft is still shut.
+lots|wood|There are twenty-nine cottages.
+road.circus|circus|One man has a road of wire.
+road.house|house|The washing came by at a walk.
+road.band|band|The bass stands on his case.
+road.moose|moose|The road was in use.
+road.race|race|Daisy has the inside of the turn.
+road.postman|post|The letter has outlasted two bags.`.split('\n').map(row=>{
+ const [id,voice,line]=row.split('|')
+ return [id,{voice,line}]
+}))

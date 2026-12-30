@@ -1873,7 +1873,7 @@ export default [
    {id:'arrow',x:0,z:0,y:1.1,label:'Inspect the brass arrow',text:'Scratched on the back of the brass arrow in neat railway copperplate: "Paymaster’s kettle sits in the hollow cedar two-thirds of a mile northeast behind the grade." Two tarnished dimes sit on the nail ledge.',give:{gold:2}}
   ]
  },
- {id:'pay-kettle-stump',size:'stop',kind:'Hollow cedar stump',on:'bush',name:'Pay-Kettle Stump',x:-6800,z:-15550,yaw:0,r:15,
+ {id:'pay-kettle-stump',size:'stop',kind:'Hollow cedar stump',on:'bush',name:'Pay-Kettle Stump',x:1000,z:-15500,yaw:0,r:15,
   text:'A broad-shouldered cedar stump charred hollow inside, fitted with a soot-black iron kettle and a row of chalk tallies along the bark.',
   props:[
    {type:'stump',x:0,z:0,a:0},{type:'kettle',x:1,z:1,a:.4},{type:'woodpile',x:-3,z:-2,a:.2},{type:'crates',x:3,z:-1,a:-.3}
@@ -2193,7 +2193,7 @@ export default [
    {id:'tolltin',x:3,z:2,y:.8,label:'Shake the shingle toll-box',text:'Inside are eleven bone buttons, a brass waistcoat pin, and three copper coins wrapped in a paper reading "Bridge is dry, paid anyway."',give:{gold:3,cloth:1}}
   ]
  },
- {id:'iron-rail-anvil',size:'stop',kind:'Roadside rail anvil',on:'road',name:'Iron-Rail Anvil',x:-6020,z:-14660,yaw:0.02,r:15,
+ {id:'iron-rail-anvil',size:'stop',kind:'Roadside rail anvil',on:'road',name:'Iron-Rail Anvil',x:780,z:-9320,yaw:0.02,r:15,
   text:'A six-foot stub of steel railway rail bolted crown-up to a fat pine block, polished bright by passing teamsters straightening wagon tires.',
   props:[
    {type:'stump',x:0,z:0,a:0},{type:'grindstone',x:2,z:-1,a:.5},{type:'woodpile',x:-3,z:-2,a:.1},{type:'trough',x:-2,z:2,a:0}
@@ -2203,7 +2203,7 @@ export default [
    {id:'scrapbar',x:0,z:0,y:.8,label:'Check the tool hollow behind the block',text:'Someone left a short billet of good bar iron, two wooden wedges, and a rag soaked in linseed oil for the next man with a bent axle.',give:{bar:1,wedge:2,oil:1}}
   ]
  },
- {id:'frozen-wheelbarrow',size:'stop',kind:'Mortar barrow',on:'road',name:'Frozen Wheelbarrow',x:-1680,z:-13180,yaw:-0.98,r:15,
+ {id:'frozen-wheelbarrow',size:'stop',kind:'Mortar barrow',on:'road',name:'Frozen Wheelbarrow',x:1740,z:-9080,yaw:-0.98,r:15,
   text:'A contractor’s wooden wheelbarrow brimming with rock-hard Portland mortar and a bricklayer’s trowel set upright like a sword in stone.',
   props:[
    {type:'cart',x:0,z:0,a:.4},{type:'stones',x:-2,z:1,a:.1},{type:'crates',x:2,z:-2,a:-.3},
@@ -2214,7 +2214,7 @@ export default [
    {id:'trowelbox',x:2,z:-2,y:.6,label:'Rummage the mason’s lime crate',text:'The trowel is staying till the next ice age, but the crate beside it still holds a clean leather apron, a plumb-bob, and a spare iron hammer.',give:{tools:1,leather:1}}
   ]
  },
- {id:'railway-lunch-bench',size:'stop',kind:'High lunch bench',on:'road',name:'Railway Lunch Bench',x:-840,z:-12440,yaw:-2.36,r:15,
+ {id:'railway-lunch-bench',size:'stop',kind:'High lunch bench',on:'road',name:'Railway Lunch Bench',x:1020,z:-10760,yaw:-2.36,r:15,
   text:'A rough spruce plank spiked five feet off the ground between two trees, plainly built for men who did not want to share dinner with stray dogs.',
   props:[
    {type:'bench',x:0,z:0,a:0},{type:'stump',x:-2,z:1,a:0},{type:'barrels',x:3,z:-1,a:.3},
