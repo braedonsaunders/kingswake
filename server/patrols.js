@@ -121,7 +121,7 @@ export function pirateShot(world,b){
  }
  return damageBoat(world,null,{s:v,x:b.x,z:b.z,pirate:true},b.dmg)
 }
-export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
+export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
  const {w}=world,state=w.fleet.hunts[e.hunt],r=huntById.get(e.hunt)
  if(e.haul)returnPurse(world,e)
  state.lost[e.post]=true;state.due??=w.time+day*3
@@ -130,20 +130,30 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
  if(!p)return
  if(r.stops){
   state.grudge=p.id
-  world.factionEvent?.(p,r.faction,'win')
-  const next=nearest(e,captains.filter(o=>o.stops&&o.id!==r.id&&o.rank>=r.rank&&!p.hunts?.[o.id]&&!w.fleet.hunts[o.id]?.lost[0]))
-  if(next)(p.hunts??={})[next.id]=true
-  s.pennants=[...(s.pennants||[]).slice(-7),e.colour??0xcc4522]
-  if(e.raidFit==='dread')s.figurehead='eagle'
-  world.msg((e.raidFit==='dread'?'Eagle figurehead won. ':'')+'Flag hung in your cabin.'+(next?' '+next.name+' marked.':''),'success',p.id)
+  const team=crew?.length?crew:[p],cargo=3+Math.floor(w.time/day)%4
+  divide(r.bounty)
+  for(const [i,o] of team.entries()){
+   world.factionEvent?.(o,r.faction,'win')
+   const tools=Math.floor(cargo/team.length)+Number(i<cargo%team.length)
+   if(tools)reward(world,o,{tools})
+   const mine=o.own||o.ship,flags=o.seaFlags??={}
+   if(flags[r.id]==null){
+    flags[r.id]=e.colour??0xcc4522
+    mine.pennants=[...(mine.pennants||[]).slice(-8),flags[r.id]]
+   }
+   if(e.raidFit==='dread')mine.figurehead='eagle'
+   const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)
+   world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+' tools':'')+'. Flag in your cabin.','haul',o.id)
+  }
+ }else{
+  divide(r.bounty)
+  reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
+  world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
  }
- divide(r.bounty)
- reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
  if(flagship(e)&&!s.owned.includes('warden')){
   s.owned.push('warden')
   world.msg('Warden brass paint unlocked at the shipyard.','success',p.id)
  }
- world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
  if(e.victim&&w.province.damageAtSea?.[e.victim]?.sunk==null){
   reward(world,p,{gold:30,food:6})
   world.msg('The rescued crew signals thanks and sends 30 crowns and six rations.','success',p.id)

@@ -739,6 +739,24 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
  s.speed-=Math.cos(aim.yaw-s.yaw)*(deck?.18:.5)
 }
+// Remember people rather than hulls. A survivor may be back at the yard
+// or serving the guns of the other ship by the time the captain strikes.
+const contributors=new WeakMap(),rescued=new WeakMap()
+function creditCrew(w,e,s){
+ let log=contributors.get(e)
+ if(!log)contributors.set(e,log=new Map())
+ for(const p of w.active.values())if(p.ship===s&&(aboard(p)||p.travel?.deck?.hull))log.set(p.id,w.w.time)
+}
+function claimants(w,e,killer){
+ creditCrew(w,e,killer)
+ const list=[],log=contributors.get(e)
+ for(const [id,at] of log){
+  const p=w.active.get(id),s=p?.ship
+  if(!s)continue
+  if(s===killer||w.w.time-at<300&&(s.active&&range(s,e)<600||rescued.get(p)>=at))list.push(p)
+ }
+ return list.sort((a,b)=>Number(b.id===killer.id)-Number(a.id===killer.id)||a.id-b.id)
+}
 export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.dead)return
  e.dead=true;e.hp=0
@@ -760,9 +778,20 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
   return
  }
  // Every ship that hit her and is still about has a share of what she was worth.
- const others=killer?.id>0?hitBy(e).map(id=>id!==killer.id&&w.active.get(id)?.ship).filter(s=>s?.id>0&&s!==killer&&s.active&&s.hp>0&&range(s,e)<600):[]
- const divide=n=>{const part=Math.floor(n/(others.length+1));for(const s of others)splitPrize(w,s,part);splitPrize(w,killer,n-part*others.length);return part}
- if(e.hunt)huntPrize(w,e,killer,divide)
+ const crew=e.raidFit&&killer?.id>0?claimants(w,e,killer):null
+ const others=!crew&&killer?.id>0?hitBy(e).map(id=>id!==killer.id&&w.active.get(id)?.ship).filter(s=>s?.id>0&&s!==killer&&s.active&&s.hp>0&&range(s,e)<600):[]
+ const divide=n=>{
+  if(crew?.length){
+   const part=Math.floor(n/crew.length)
+   crew.forEach((p,i)=>credit(p,{gold:part+Number(i<n%crew.length)}))
+   return part
+  }
+  const part=Math.floor(n/(others.length+1))
+  for(const s of others)splitPrize(w,s,part)
+  splitPrize(w,killer,n-part*others.length)
+  return part
+ }
+ if(e.hunt)huntPrize(w,e,killer,divide,crew)
  if(e.haven)taken(w,e,killer)
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
@@ -770,6 +799,11 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
   const part=divide(reward+(prize?3:0))
+  for(const p of crew||[])if(p.id!==killer.id){
+   const own=p.own||p.ship
+   if(own!==killer)own.victories++
+   if(p.ship!==killer)w.msg(e.name+(prize?' taken':' sunk')+' together · +'+crowns(part),'success',p.id)
+  }
   for(const s of others){s.victories++;msg(w,s,e.name+(prize?' taken':' sunk')+' with '+(w.active.get(killer.id)?.name||killer.name)+'  ·  +'+crowns(part),'success')}
   let trophy=''
   if(prize){
@@ -793,7 +827,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
    if(kept&&e.raidFit&&takeInTow(w,killer,e))fate='  ·  '+e.name+' in tow. Anchor to release.'
    trophy+='  ·  '+handsNote+fate
   }
-  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(others.length?part:reward)+trophy,'success')
+  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(others.length||crew?.length?part:reward)+trophy,'success')
  }
 }
 // Who did what to her, for the reckoning afterwards. A quarter of an hour of
@@ -845,6 +879,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // for sailing alone and no unattended ship sinks from a leak.
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
+ if(v.raidFit&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
@@ -1474,6 +1509,7 @@ function founder(world,now){
   if(!s?.active||s.hp>0){if(s?.lost)s.lost=0;continue}
   going=true
   if(!s.lost){
+   for(const p of hands(world,s))rescued.set(p,now)
    abandon(world,s)
    s.lost=now;s.hp=0;hold(s);s.board=null;s.speed=s.sway=0;s.burst=false
    fx(world,s,'sink');msg(world,s,'She is going down','toll')

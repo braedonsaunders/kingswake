@@ -435,3 +435,31 @@ test('Only the roaming captains carry reinforcement. The old damage fraction sur
  assert.equal(specs(prize).hp,165)
  assert.ok(prize.hp<=165)
 })
+
+test('The second captain keeps a share and a flag after sinking and signing on',()=>{
+ for(const rejoin of [false,true]){
+  const {g,p,s,e,run,f}=meet('assize','frigate',true,12)
+  const q=[...g.active.values()].find(o=>o!==p),own=q.ship
+  Object.assign(own,{hull:'frigate',victories:12})
+  supply(own);g.helms.get(q.id).calm=0
+  run(95)
+  Object.assign(own,offset(e,0,-116))
+  const shot={bank:'deck',target:{x:e.x,z:e.z},challenge:e.id}
+  g.action(q,{type:'navy',op:'fire',...shot})
+  run(18)
+  assert.ok(e.hp<e.rating)
+  own.hp=0;run(212)
+  assert.ok(!own.active)
+  if(rejoin){
+   g.action(q,{type:'mate',op:'join',id:p.id})
+   assert.equal(q.ship,s)
+  }
+  const before=[p.gold,q.gold]
+  defeat(g,e,s)
+  assert.deepEqual([p.gold-before[0],q.gold-before[1]],[213,213])
+  assert.equal(own.figurehead,'eagle')
+  assert.deepEqual(own.pennants,s.pennants)
+  assert.equal(s.pennants.length,1)
+  assert.equal(f.hunts.assize.lost[0],true)
+ }
+})
