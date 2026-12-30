@@ -884,6 +884,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  const f=w.w.fleet,pay=7+specs(e).guns*3
  if(!prize&&!sailed){foundering(w,e);abandon(w,e)}
  if(!sailed)fx(w,e,prize?'prize':'sink',e.raidFit?{captain:e.post?'wing':e.hunt}:{})
+ if(e.testing)return
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
   if(d){d.plundered=true;d.returns=w.w.time+seaDay}
@@ -1130,7 +1131,7 @@ export function roomy(chart,q,s){
  return true
 }
 export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
-function spawn(w,s,force=false,who){
+export function spawn(w,s,force=false,who,testHull){
  if(!force&&(s.outsailed?.next>w.w.time||who===undefined&&s.pursuit?.next>w.w.time))return false
  const f=w.w.fleet
  // Nobody goes hunting on a frozen lake.
@@ -1142,13 +1143,14 @@ function spawn(w,s,force=false,who){
   if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
   const smuggler=!force&&who===undefined&&s.hull==='swift'
   const classIndex=smuggler?0:Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
-  const e=vessel(-serial,q,[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
+  const e=vessel(-serial,q,testHull||[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
   // Never the one that was sunk a minute ago.
   e.company=who??serial%rogues;if(who===undefined&&companies[e.company].name===f.last)e.company=(e.company+1)%rogues
   const captain=companies[e.company]
   Object.assign(e.fit,{paint:captain.paint,crest:'star',rig:captain.rig,battery:captain.battery,
    deck:classIndex>1&&captain.deck==='bolt'?'falcon':captain.deck,frame:captain.ram?'beak':'cedar'})
-  f.last=e.name=captain.name
+  if(testHull){e.testing=s.id;e.name=hulls[testHull].name}
+  else f.last=e.name=captain.name
   e.yaw=wrap(yaw+pi+.52);e.sail=2;e.anchor=false;e.speed=3;e.canvas=.7;e.order='steel'
   e.ready.left=e.ready.right=e.ready.deck=w.w.time+6
   e.hp=Math.round(e.hp*.85)
@@ -1162,6 +1164,7 @@ function spawn(w,s,force=false,who){
    }
    return true
   }
+  if(testHull)return e
   msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A cutter in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }

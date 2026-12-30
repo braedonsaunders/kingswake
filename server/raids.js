@@ -409,6 +409,7 @@ export function landed(world,c){
   if(chief){armCaptain(e,f.role);e.hp=round(e.hp*hp/fighters[kind].hp)}
   if(i===1&&call.tactic==='climb'){e.special='climber';e.name='Ladder man'}
   if(i===1&&call.tactic==='powder'){e.special='sapper';e.name='Sapper'}
+  if(call.testing)e.testing=call.testing
   if(i===1&&call.tactic==='torch'){e.special='torch';e.name='Torch bearer'}
   if(i===1&&call.tactic==='ram'){e.special='ram';e.name='Ram bearer'}
   if(i===2&&call.stage===5){e.special='medic';e.name='Field surgeon'}
@@ -785,6 +786,7 @@ function flag(d){d.flags=min(flagsMost,(d.flags||0)+1)}
 function finish(world,c){
  const {w}=world,{h,d,call}=c,now=w.time,r=d.raid,lost=Object.values(call.got).reduce((a,b)=>a+b,0)
  if(call.st==='over')return
+ if(call.testing)return standDown(world,c)
  const company=factions[call.faction].name,grubb=call.faction==='grubb',ties=call.ties,s=w.factions[call.faction]
  delete d.sacks
  const why=call.why,ev=why==='full'?lost?call.down?'some':'lost':'won':why==='yield'?'won':why;let gold=0

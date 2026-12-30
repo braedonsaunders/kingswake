@@ -70,7 +70,7 @@ export function initMarches(world){
    e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)
    // Some of them know when they have had enough.
    if(e.boss&&!e.yield&&!e.leaving&&e.hp<=0){e.hp=1;e.yield=true;e.guard=false;e.wind=0;e.act='surrender'}
-   if(e.hp<=0){
+   if(e.hp<=0&&!e.testing){
     leaveLoot(world,e)
     if(!q.ally)for(const id of new Set([q.id,...hitBy(e)])){const o=world.active.get(id);if(o)o.skills.fighting++}
     onJobClearKill(world,q,e)

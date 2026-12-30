@@ -1,4 +1,8 @@
 import {talents} from './rules.js'
+import {hulls} from './navy.js'
+import {fighters} from './combat.js'
+import {quarry} from './hunt.js'
+import {creatures} from './wildlife.js'
 import {months} from './season.js'
 import {ports} from './harbors.js'
 import {sites} from './sites.js'
@@ -42,6 +46,14 @@ add('Health and repairs','heal','health','Heal','hp')
 add('Health and repairs','feed','food','Feed','food')
 add('Health and repairs','repair','repair','Repair ship or floatplane','hammer')
 add('Health and repairs','fuel','fuel','Fill floatplane boiler','wood')
+for(const [k,h] of Object.entries(hulls)){
+ if(!h.enemy)add('Ships','ship',k,h.name,'ship',{hint:h.type+' · Nearest clear water'})
+ add('Enemy ships','enemy',k,'Enemy '+h.name,'ship',{hint:h.type+' · At sea'})
+}
+add('Trouble','peace','near','Clear nearby enemies','whole')
+add('Trouble','raid','attack','Raid','sword',{hint:'Attack your settlement'})
+for(const [k,f] of Object.entries(fighters))add('Trouble','fighter',k,f.name,f.gun||'sword',{hint:'Bandit'})
+for(const [k,h] of Object.entries(quarry))if(h.warn)add('Trouble','animal',k,k==='wolf'?'Wolves':creatures[k].name,'bow')
 
 for(const [k,[name,hint,skill,rank]] of Object.entries(talents)){
  add('Skills','points',skill,skill[0].toUpperCase()+skill.slice(1)+' points','whole',{stack:true})
