@@ -27,6 +27,7 @@ const {cos,sin,hypot,floor,PI,atan2}=Math
 const grid=new Map(),cell=192,index=(i,j)=>i+j*4096
 export const casts=[]
 const keys=new Set()
+const walkers=new Set(['walk','run','crate','barrow','pail','shoulder','ledger','staff','haul'])
 export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,village,deck,active,roster}){
  const c={id,x,z,r,yaw,y,site,people,pose,prepare,village,deck,active,roster,c:cos(yaw),s:sin(yaw)}
  for(const p of people){
@@ -93,10 +94,15 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
   const dx=o.x-f.ox-f.x,dz=o.z-f.oz-f.z
   o.x=f.ox+f.x+dx*u;o.z=f.oz+f.z+dz*u
   o.a=u?atan2(-dx,-dz):f.a;o.clip=u?'walk':f.clip;o.run=u?hypot(dx,dz)*u:f.run;o.prop=null
- }else if(players&&p.yield!==false&&o.clip!=='sit'){
-  for(const q of players)if(!q.flight)stepAside(o,q.travel||q,p.seed,1.3)
+ }else if(players&&p.yield!==false&&!p.mobile&&walkers.has(o.clip)){
+  for(const q of players){
+   const foot=q.travel||q
+   if(q.flight||foot.swim||foot.ride||Math.abs(o.x-foot.x)>1||Math.abs(o.z-foot.z)>1)continue
+   const y=o.y==null?atlas.height(o.x,o.z):o.y+(c.site?.y??c.y)
+   if(Math.abs(y-foot.y)<1.4)stepAside(o,foot,p.seed,.86)
+  }
  }
- if(o.y===undefined){
+ if(o.y==null){
   if(o.x!==o.gx||o.z!==o.gz||o.chart!==atlas){
    o.gx=o.x;o.gz=o.z;o.chart=atlas;o.ground=atlas.height(o.x,o.z)
   }

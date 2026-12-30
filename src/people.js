@@ -1,3 +1,4 @@
+import {posedBody} from './bodySpace.js'
 import {followActor} from './webgpu/livingBatches.js'
 import {posture} from '../shared/posture.js'
 import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
@@ -1376,6 +1377,7 @@ export function makePerson(kind, as, aboard, carries) {
   // The string runs from hand to hand, so it waits until both are in place.
   let string=null;
   function update(...a){
+    posedBody(group)
     string=null;if(pose(...a)!==true&&flip)turnOver();
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
@@ -2010,6 +2012,6 @@ export function makePerson(kind, as, aboard, carries) {
     return true;
   };
   const armament=()=>o.player?held:o.archer?knife:weapon;
-  group.shotBones=bones;
+  group.clearanceBones=bones;group.shotBones=bones;
   return {group,update,grasp,fittings,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;measured=true},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

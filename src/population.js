@@ -24,6 +24,7 @@ export function population(throng){
  function track(key,person,group,x,y,z,a,clip){
   let q=live.get(key)
   if(!q||q.group!==group){
+   q?.release?.();q?.hand?.leave()
    q={key,person,group,cast:{id:key.split('.')[0]}}
    live.set(key,q)
   }
@@ -39,7 +40,7 @@ export function population(throng){
    for(const p of c.roster?.(g.w,g.shore,eye,80,players)??c.people){
     const key=p.key
     let q=live.get(key)
-    if(q?.station)q=null
+    if(q?.station||q?.group)q=null
     const o=worldPose(c,p,g.w,g.shore,q||pose,players,plan)
     if(!o)continue
     if(!q){

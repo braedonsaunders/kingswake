@@ -835,6 +835,7 @@ export async function crossing(g,view,api){
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
   if(q.floatPost){
+   ;[vx,vz]=crowd.step(vx,vz,dt)
    const deck=postDecks.get(q.floatPost),now=g.w.time
    if(!floatingStep(deck,q,x+vx*dt,z+vz*dt,now)){
     floatingStep(deck,q,x+vx*dt,z,now)
@@ -849,7 +850,7 @@ export async function crossing(g,view,api){
    return
   }
   if(q.deck){
-   const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
+   const [u,w]=crowd.step(...env.battle.step(vx,vz),dt),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
    q.velocity=[u*Math.cos(a)+w*Math.sin(a),w*Math.cos(a)-u*Math.sin(a)]
    q.lift=Math.min(q.lift,headroom(q.deck.hull,q.deck))
    leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
@@ -859,7 +860,7 @@ export async function crossing(g,view,api){
   }
   chart.prefetchNear?.(q.x,q.z,3600)
   const motion=env.battle.step(vx,vz)
-  const [dx,dz]=q.aboard||q.gang?motion:crowd.step(...motion)
+  const [dx,dz]=crowd.step(...motion,dt)
   if(chart.hasAt&&!chart.hasAt(q.x+dx*dt,q.z+dz*dt,80)){
    chart.ensureAt(q.x+dx*dt,q.z+dz*dt,1500).catch(()=>{})
    vx=vz=0;g.pace=0;return
