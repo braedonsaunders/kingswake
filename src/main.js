@@ -87,6 +87,7 @@ import {makePurse} from './purse.js'
 import {makeParley} from './parley.js'
 import {makeFirst} from './firstLight.js'
 import {makeKeeper} from './keeper.js'
+import {makeCounter} from './counter.js'
 import {makeShops} from './shopBook.js'
 import {makeDoors} from './doorstep.js'
 import {makePeople} from './peopleRegistry.js'
@@ -281,7 +282,8 @@ g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,
  {values:['isOpen'],waits:['open','loot','inspect']})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
-g.shops=makeShops(g,{send,note,modal,page:()=>menuPage='shop',active:()=>menuPage==='shop'&&g.mode==='dialog'})
+g.counter=makeCounter(g,{modal,resume,page(k){if(g.mode==='nav')g.navPaused=true;menuPage=k},turn:d=>ledger.turn(d)})
+g.shops=makeShops(g,{send,note})
 g.doorstep=makeDoors(g,{send,note,show:showNotices,letter})
 function warrantArm(k){
  if(!k)return ''
@@ -691,6 +693,7 @@ function options(){
  })
 }
 function back(){
+ if(g.counter.active)return g.counter.close()
  if(menuPage==='talk'){
   if(talkStack.length){const prev=talkStack.pop();converse(prev.site,prev.mark,prev.node,{back:true});return}
   const leave=talkNow?.mark?.leave;resume();leave?.();return
@@ -1376,14 +1379,15 @@ window.addEventListener('keydown',e=>{
  if(g.mode==='nav'&&e.code==='KeyY'&&!e.repeat&&g.cards.yes())e.stopImmediatePropagation()
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
  if(g.mode==='nav'||g.mode==='workshop')return
+ if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(g.earthTools.key(e.code)){e.preventDefault();return}
  if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
 })
-window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
-window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
+window.addEventListener('keyup',e=>{if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
+window.addEventListener('blur',()=>{g.counter.cancel();g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
 // the lake connection and supplies the current people and earth edits.
@@ -1434,7 +1438,7 @@ function freshen(){
 }
 function hud(){
  if(g.mode==='dialog'&&menuPage==='lakebook')return
- if(menuPage==='shop')g.shops.update()
+ if(g.counter.active)return g.counter.update()
  if(g.opening.active)return
  if(g.mode==='fly')return
  if(g.navPaused){
@@ -1619,6 +1623,7 @@ function frame(ms){
    else g.woke=true
   }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
+  if(g.counter.active)safe('counter',()=>g.counter.render())
   if(g.mode==='dialog'&&menuPage==='kitOut')safe('fitting',()=>g.equipment.render(g.clock))
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}

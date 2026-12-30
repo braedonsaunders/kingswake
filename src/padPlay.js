@@ -226,24 +226,10 @@ export function makePad(g,h){
    if(pad.hit(2)){const b=root.querySelector('#q-book .q-track');if(b&&!b.disabled){b.click();pad.rumble(.05,.2,35);return}}
    const keep=root.querySelector('#q-book .q-abandon [data-q="keep"]');if(keep&&pad.hit(1)){keep.click();pad.rumble(0,.12,24);return}
   }
-  if(root.querySelector('.shop-list')&&!menuHas().keys){
-   const row=document.activeElement?.closest?.('.shop-row'),k=row?.dataset?.shelf,info=k&&g.shops?.rowInfo(k)
-   for(const r of root.querySelectorAll('.shop-row.shop-hold'))if(r!==row){r.classList.remove('shop-hold');r.style.removeProperty('--sell-hold')}
-   if(info?.cloth){
-    if(pad.hit(2)){g.shops.tryOn(k);pad.rumble(0,.14,26);return}
-   }else if(info?.canSell){
-    if(info.haveLots>1){
-     const heldMs=pad.held(2)
-     if(heldMs>0){
-      row.classList.add('shop-hold');row.style.setProperty('--sell-hold',min(1,heldMs/380).toFixed(2))
-      if(heldMs>=380){pad.take(2);row.classList.remove('shop-hold');row.style.removeProperty('--sell-hold');g.shops.sellAll(k);pad.rumble(.16,.35,75);return}
-     }else{
-      row.classList.remove('shop-hold');row.style.removeProperty('--sell-hold')
-      if(pad.tap(2,380)){g.shops.sell(k);pad.rumble(.05,.22,40);return}
-      if(pad.tap(2,1e9)){g.shops.sellAll(k);pad.rumble(.16,.35,75);return}
-     }
-    }else if(pad.hit(2)){g.shops.sell(k);pad.rumble(.05,.22,40);return}
-   }
+  if(g.counter.active&&!menuHas().keys){
+   leaveMenu()
+   const x=across()
+   return g.counter.drive(x,x?0:along(),again)
   }
   driveMenu(root,dt,{move:ivMove,skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
@@ -267,10 +253,7 @@ export function makePad(g,h){
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .sb'))b=hint([['Left Right','Dial'],['Up Down','Turn'],['A','Try handle'],['B','Close']])
   else if(at==='menu'&&document.querySelector('#lb-map,#nv-map'))b=''
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) #q-book')&&!menuHas().keys){const tr=document.querySelector('#q-book .q-track'),ab=document.querySelector('#q-book .q-abandon');b=hint([['A','Choose'],tr&&['X',tr.getAttribute('aria-pressed')==='true'?'Untrack':'Track'],ab&&['B','Keep']])}
-  else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .shop-list')&&!menuHas().keys){
-   const k=document.activeElement?.closest?.('.shop-row')?.dataset?.shelf,info=k&&g.shops?.rowInfo(k),tabs=document.querySelectorAll('#dialog .shop-tabs button').length>1
-   b=hint([tabs&&['LB RB','Sections'],info?.maxLots>1&&['Left Right','How many'],['A',info?.cloth?(info.mine?'Wear':'Buy'):info?.sellOnly||(!info?.canBuy&&info?.canSell)?'Sell':'Buy'],info?.cloth&&['X','Try on'],info?.cloth&&['RS','Turn'],info?.canSell&&(info.haveLots>1?['X','Sell / Hold sell all']:['X','Sell']),['B','Back']])
-  }
+  else if(at==='menu'&&g.counter.active)b=''
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-pop')&&!menuHas().keys){
    const hasAmt=!!document.querySelector('#dialog .iv-pop .iv-amount')
    b=hint([hasAmt&&['Left Right','Amount'],['A','Choose'],['B','Back']])
