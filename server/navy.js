@@ -748,7 +748,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  }
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
  if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
- const force=!npc?1:s.hunt==='assize'?.2:s.hunt==='tongs'?.36:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
+ const force=!npc?1:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
@@ -1610,7 +1610,10 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  last.set(key,now+2.5)
  const struck=(q,a,r)=>{
   if(charmed(w,q))return
-  hit(w,q,a,a?.raidFit==='ram'&&a.rush>now?r.damage*2:r.damage,'ram',c.x,c.z)
+  // A committed run can stove in a side, but a sound ship always
+  // gets a chance to break away before the next pass.
+  const charge=a?.raidFit==='ram'&&a.rush>now
+  hit(w,q,a,charge?Math.min((q.rating||specs(q).hp)*.85,r.damage*4.5):r.damage,'ram',c.x,c.z)
   q.ramAt=now
  }
  struck(s,civil?null:v,c.a)
