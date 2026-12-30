@@ -56,3 +56,18 @@ test('the two fallers at Windfall have room for both axes',()=>{
  assert.equal(a.pose,'chop');assert.equal(b.pose,'chop')
  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=1.85)
 })
+
+test('the axes wait while Angus passes the block at Boom Narrows',()=>{
+ const s=sites.find(s=>s.id==='boom-narrows'),people=s.settle.people
+ let last,paused=false
+ for(let t=799;t<=805;t+=.25){
+  const all=people.map(p=>personAt(s,p,t)),at=all[people.findIndex(p=>p.id==='angus')]
+  if(last)assert.ok(Math.hypot(at.x-last.x,at.z-last.z)<1.5)
+  last=at
+  for(const q of all){
+   if(q.pose==='gaze'&&q.act==='chops blocks'&&!q.tool)paused=true
+   if(q.pose==='chop')for(const r of all)if(q!==r&&!r.hidden)assert.ok(Math.hypot(q.x-r.x,q.z-r.z)>=1.85)
+  }
+ }
+ assert.ok(paused)
+})
