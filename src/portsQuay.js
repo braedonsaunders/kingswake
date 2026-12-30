@@ -230,7 +230,7 @@ export function deck(b,p,stage,town){
     if(!timber){
      for(const f of sides){
       const q=j+f*.31
-      b.beam('granite',0xaba092,[q,-.36,z-.14],[q,wet-.61,z+.46],.56,.48)
+      b.beam('granite',0xaba092,[q,-.36,z-.14],[q,wet-.61,z+.19],.51,.39)
      }
     }
     wetPile(b,j,z+.39,base,.37,.21,.21,0x71513a)
