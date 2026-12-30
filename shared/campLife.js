@@ -248,3 +248,15 @@ export function campTask(c,index,count,time,task,round=0,squad){
  const c0=lay.cook[sub%2]
  return {act:'cook',u:c0.u,v:c0.v,angle:faceLocal(c,c0.u,c0.v,c0.f.u,c0.f.v),lamp:false,load:false,speed:1.2}
 }
+
+// Rough map and notice strength description for any bandit camp, hideout, stronghold or anchorage.
+export function campStrength(c,state){
+ if(c.berths){
+  const ships=c.berths.filter((_,i)=>!state?.lost?.[i]).length||c.berths.length
+  return `Pirate anchorage, ${ships} ${ships===1?'ship':'ships'}`
+ }
+ const n=c.members?.length||c.guards||3
+ if(c.size===2)return `Stronghold, about ${n}`
+ if(c.size===1)return `Hideout, about ${n}`
+ return `Bandit camp, about ${n}`
+}

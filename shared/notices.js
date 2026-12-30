@@ -1,6 +1,7 @@
 import {captainWeapon} from './heavy.js'
 import {camps} from './marches.js'
-import {leader,takings} from './outlaws.js'
+import {leader,takings,strongholdRumours} from './outlaws.js'
+import {campStrength} from './campLife.js'
 import {coves,captainAt} from './anchorages.js'
 import {hunts,patrolAt} from './patrols.js'
 import {wareKeys,costs,pays,wares,lot} from './market.js'
@@ -12,14 +13,19 @@ export function notices(w,id,eye){
  const {province:v,fleet:f,time}=w
  const miles=p=>Math.hypot(p.x-eye.x,p.z-eye.z)
  const nearest=(rows,n=1)=>rows.sort((a,b)=>miles(a)-miles(b)).slice(0,n)
- const jobs=nearest(camps.flatMap(c=>{
+ const fortJobs=nearest(camps.flatMap(c=>{
   const s=v.encounters?.[c.id],r=s?.round||0
-  if(s?.looted||s?.retired||s?.cleared||!c.radius)return []
-  return [{x:c.x,z:c.z,name:c.name,who:leader(c,r),weapon:captainWeapon(c),reward:takings(c,r).marks,kind:'Camp'}]
- }),2)
+  if(c.size!==2||s?.looted||s?.retired||s?.cleared)return []
+  return [{x:c.x,z:c.z,id:c.id,name:c.name,who:leader(c,r)+' · '+(strongholdRumours[c.kind]||c.story),weapon:captainWeapon(c),reward:takings(c,r).marks,kind:campStrength(c)}]
+ }),1)
+ const jobs=[...fortJobs,...nearest(camps.flatMap(c=>{
+  const s=v.encounters?.[c.id],r=s?.round||0
+  if(c.size===2||s?.looted||s?.retired||s?.cleared||!c.radius)return []
+  return [{x:c.x,z:c.z,id:c.id,name:c.name,who:leader(c,r),weapon:captainWeapon(c),reward:takings(c,r).marks,kind:campStrength(c)}]
+ }),2)]
  jobs.push(...nearest(coves.flatMap(c=>{
   const s=f.havens?.[c.id]
-  return s?.lost?.[0]?[]:[{x:c.x,z:c.z,name:c.name,who:captainAt(c,s?.round||0),reward:c.bounty,kind:'Anchorage'}]
+  return s?.lost?.[0]?[]:[{x:c.x,z:c.z,id:c.id,name:c.name,who:captainAt(c,s?.round||0),reward:c.bounty,kind:campStrength(c,s)}]
  })),...nearest(hunts.flatMap(h=>{
   if(f.hunts?.[h.id]?.lost?.[0])return []
   const {x,z}=f.enemies.find(e=>e.hunt===h.id&&!e.post)||patrolAt(h,time)

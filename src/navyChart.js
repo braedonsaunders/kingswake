@@ -1,7 +1,8 @@
 import {caves} from '../shared/caves/index.js'
 import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
-import {hideouts} from '../shared/marches.js'
+import {camps as allCamps,hideouts} from '../shared/marches.js'
+import {campStrength} from '../shared/campLife.js'
 import {sizes} from '../shared/outlaws.js'
 import {hunts,patrolAt} from '../shared/patrols.js'
 import {coves,captainAt} from '../shared/anchorages.js'
@@ -222,20 +223,30 @@ export function mapTools(chart){
   const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
   buoyed(c,view,width,height,sx,sz,text)
   const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
-  for(const t of hideouts){
+  for(const t of allCamps){
    const s=game.w.province?.encounters?.[t.id]
-   if(s?.retired||!all&&!s?.discovered&&game.hunt!==t.id)continue
+   if(s?.retired)continue
    const x=sx(t.x),y=sz(t.z)
    if(x<10||x>width-10||y<24||y>height-10)continue
-   const ink=s?.cleared?'#91cabb':'#ff7853',label=t.name+' · '+sizes[t.size]+(s?.cleared?' · Taken':'')
+   const fort=t.size===2,mid=t.size===1
+   const ink=s?.cleared?'#91cabb':fort?'#ff4f3a':mid?'#ff7853':'#e8944a'
+   const label=t.name+' · '+campStrength(t)+(s?.cleared?' · Taken':'')
    c.save();c.translate(x,y);c.scale(grow,grow)
-   c.strokeStyle='#211108';c.lineWidth=2;c.fillStyle=ink;c.beginPath()
-   c.moveTo(-6,9);c.lineTo(-6,-11);c.lineTo(10,-8);c.lineTo(-3,0);c.lineTo(-3,9);c.closePath();c.fill();c.stroke();c.restore()
-   rects.push({x,y,w:9*grow,mark:true})
-   if(view.zoom>3||game.hunt===t.id){
-    const font='600 17px "Barlow Condensed"';c.font=font
+   c.strokeStyle=fort&&!s?.cleared?'#ffd98f':'#211108';c.lineWidth=fort?2.2:1.8;c.fillStyle=ink;c.beginPath()
+   if(fort){
+    c.moveTo(-10,8);c.lineTo(-10,-8);c.lineTo(-6,-8);c.lineTo(-6,-4);c.lineTo(-2,-4);c.lineTo(-2,-9);c.lineTo(2,-9);c.lineTo(2,-4);c.lineTo(6,-4);c.lineTo(6,-8);c.lineTo(10,-8);c.lineTo(10,8)
+   }else if(mid){
+    c.moveTo(-6,9);c.lineTo(-6,-11);c.lineTo(10,-8);c.lineTo(-3,0);c.lineTo(-3,9)
+   }else{
+    c.moveTo(-7,6);c.lineTo(0,-8);c.lineTo(7,6)
+   }
+   c.closePath();c.fill();c.stroke();c.restore()
+   rects.push({x,y:y+3,w:(fort?12:mid?9:8)*grow,h:fort?6:4,outlaw:t})
+   if(fort||mid&&view.zoom>1.8||view.zoom>2.8||game.hunt===t.id){
+    const font=(fort?'600 18px':'600 16px')+' "Barlow Condensed"';c.font=font
     const w=c.measureText(label).width/2
-    if(room(x,y+22,w)){text(label,x,y+22,ink,font);rects.push({x,y:y+22,w,mark:true})}
+    const dy=[24,-14,40].find(d=>!rects.some(r=>r.outlaw!==t&&Math.abs(r.y-y-d)<18+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5))
+    if(dy!=null){text(label,x,y+dy,ink,font);rects.push({x,y:y+dy,w,outlaw:t})}
    }
   }
   const dense=view.scale*1000
@@ -691,11 +702,21 @@ export function mapTools(chart){
    if(x>0&&y>0&&x<width&&y<height)text(name,x,y-16,cream,'600 16px "Barlow Condensed"')
    contact(q,name,live?'enemy':off?null:'hunt',live?.id||r.id)
   }
-  for(const site of coves)if(game.p.havens?.[site.id]){
-   const state=game.w.fleet.havens?.[site.id],present=site.berths.filter((_,i)=>!state?.lost[i]).length
-   const x=sx(site.x),y=sz(site.z),name=site.name+' · '+(present?(state?.lost[0]?'Captain defeated':captainAt(site,state?.round||0))+' · '+present+' ships':'Empty')+(site.fort?(game.w.province.encounters?.[site.id]?.looted?' · Taken':game.w.province.encounters?.[site.id]?.cleared?' · Unlocked':' · Fortified'):'')
-   dot(x,y,mini?4:7,present?red:cream)
-   if(!mini&&x>0&&y>0&&x<width&&y<height)text(name,x,y-15,cream,'600 16px "Barlow Condensed"')
+  for(const site of coves){
+   const state=game.w.fleet.havens?.[site.id],present=site.berths.filter((_,i)=>!state?.lost?.[i]).length
+   const seen=!!game.p.havens?.[site.id],x=sx(site.x),y=sz(site.z)
+   const strength=campStrength(site,state)
+   const name=site.name+' · '+(present?(seen?(state?.lost?.[0]?'Captain defeated · ':captainAt(site,state?.round||0)+' · '):'')+strength:'Empty')+(site.fort?(game.w.province.encounters?.[site.id]?.looted?' · Taken':game.w.province.encounters?.[site.id]?.cleared?' · Unlocked':' · Fortified'):'')
+   const col=present?red:'#91cabb'
+   if(mini){if(seen)dot(x,y,4,col)}
+   else if(x>10&&x<width-10&&y>24&&y<height-10){
+    c.save();c.translate(x,y);c.scale(grow,grow)
+    c.fillStyle='#1a100c';c.strokeStyle=col;c.lineWidth=2
+    c.beginPath();c.arc(0,0,8,0,tau);c.fill();c.stroke()
+    c.beginPath();c.moveTo(0,-5);c.lineTo(0,5);c.moveTo(-4,-2);c.lineTo(4,-2);c.moveTo(-4,2);c.quadraticCurveTo(0,6,4,2);c.stroke();c.restore()
+    rects.push({x,y:y+3,w:10*grow,h:5,outlaw:site});labels.push({x,y:y+3,w:10*grow,h:5,outlaw:site})
+    if(seen||view.zoom>1.6)text(name,x,y-15,seen?cream:col,'600 16px "Barlow Condensed"')
+   }
    contact(site,name)
   }
   if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue;if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
@@ -800,7 +821,7 @@ export function mapTools(chart){
   const foundSite=sites.find(o=>Math.hypot(o.x-x,o.y-y)<hand()),site=hit?.site||foundSite?.site
   if(site)return {x:site.x,z:site.z,name:hit?.siteName||foundSite?.name||plans[site.kind]?.name||'Outpost',site}
   if(hit?.echo)return {x:hit.echo.sx,z:hit.echo.sz,name:hit.echo.name}
-  const q=hit?.place||hit?.wonder||hit?.cave||hit?.port||hit?.home
+  const q=hit?.outlaw||hit?.place||hit?.wonder||hit?.cave||hit?.port||hit?.home
   if(q)return {name:q.name,x:q.x,z:q.z}
   return {name:'Waypoint',x:clamp(raw.x,minX,easternLimit(raw.z,maxX)),z:clamp(raw.z,minZ,maxZ)}
  }

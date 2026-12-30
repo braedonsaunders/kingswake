@@ -26,6 +26,9 @@ import {rivals} from '../shared/rivals.js'
 import {echoes,awake,echoById,eras,listeners,hearsay} from '../shared/echoes.js'
 import {ensureEchoText,ensureSiteText} from './dialogueStream.js'
 import {mapTools,distanceLabel} from './navyChart.js'
+import {campStrength} from '../shared/campLife.js'
+import {strongholdRumours} from '../shared/outlaws.js'
+import {furniture} from '../shared/workshop.js'
 // How much of the glass the rail, an open list, the menu strip and the prompts take up.
 const RAIL=76,DRAWER=404,TOP=56,BOTTOM=52
 let tick=0
@@ -264,6 +267,12 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(hit?.cave)return read('c.'+hit.cave.id)
   if(hit?.echo)return read('e.'+hit.echo.id)
   if(port||hit?.port)return read('h.'+(port||hit.port).id)
+  if(hit?.outlaw){
+   const o=hit.outlaw,enc=g.w.province?.encounters?.[o.id],hav=o.berths&&g.w.fleet?.havens?.[o.id]
+   const trophy=o.trophy&&furniture[o.trophy]?' Strongroom trophy: '+furniture[o.trophy].name+'.':''
+   const blurb=(o.size===2&&strongholdRumours[o.kind]?strongholdRumours[o.kind]:o.story||o.effect||'Outlaw camp along the trail.')+trophy
+   return {id:o.id,name:o.name,x:o.x,z:o.z,kindName:campStrength(o,hav)+(enc?.cleared?' · Taken':''),text:blurb}
+  }
   if(hit?.home)return {...q,kindName:'A town players built'}
   if(q.site)return {...q,kindName:'Outpost'}
   return null

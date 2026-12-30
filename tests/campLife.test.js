@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {campTask,tentSlots,campBunks,prisonerPoint,coverSpots} from '../shared/campLife.js'
+import {campTask,tentSlots,campBunks,prisonerPoint,coverSpots,campStrength} from '../shared/campLife.js'
 import {marches,hideouts} from '../shared/marches.js'
 import {coves} from '../shared/anchorages.js'
 import {campPoint,campObstacle} from '../shared/combat.js'
 import {outlawOps} from '../server/combat.js'
 import {occupy,cutRope,freePrisoner,spikeGun,tripChute,ignite} from '../server/outlaws.js'
-import {leader,takings} from '../shared/outlaws.js'
+import {leader,takings,strongholdRumours} from '../shared/outlaws.js'
+import {notices} from '../shared/notices.js'
+import {ports} from '../shared/harbors.js'
 import {furniture} from '../shared/workshop.js'
 import {workshopAction} from '../server/workshop.js'
 import {DAY} from '../shared/holds.js'
@@ -272,4 +274,27 @@ test('Red Sluice spawns an armed sloop at its jetty and repopulates with a new c
  occupy(w.marches,c,[q],outlawOps)
  assert.equal(w.w.province.encounters[c.id].round,1)
  assert.notEqual(leader(c,1),firstCaptain,'repopulated stronghold has a fresh captain name')
+})
+
+test('all 59 outlaw sites have rough strength strings and every stronghold has a rumour and town notice',()=>{
+ for(const c of all){
+  const s=campStrength(c)
+  if(c.berths)assert.match(s,/^Pirate anchorage, \d+ ships?$/,c.id)
+  else if(c.size===2)assert.match(s,/^Stronghold, about \d+$/,c.id)
+  else if(c.size===1)assert.match(s,/^Hideout, about \d+$/,c.id)
+  else assert.match(s,/^Bandit camp, about \d+$/,c.id)
+ }
+ const forts=hideouts.filter(c=>c.size===2)
+ assert.equal(forts.length,5)
+ for(const f of forts){
+  assert.ok(strongholdRumours[f.kind]&&!strongholdRumours[f.kind].includes('—'),`rumour for ${f.id}`)
+  assert.ok(takings(f).marks>=95,`${f.id} stronghold bounty worthwhile`)
+ }
+ // Across the lake's town notice boards, every one of the 5 strongholds is posted.
+ const w=new World(),posted=new Set()
+ for(const port of ports){
+  const board=notices(w.w,port.id,port)
+  for(const job of board.jobs)if(job.id)posted.add(job.id)
+ }
+ for(const f of forts)assert.ok(posted.has(f.id),`stronghold ${f.id} appears on at least one town notice board`)
 })
