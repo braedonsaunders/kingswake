@@ -1322,7 +1322,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
-warmStone()
+warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
 // the lake connection and supplies the current people and earth edits.
 sliceUploads(true)
