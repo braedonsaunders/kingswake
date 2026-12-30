@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {roomSource} from './lightRooms.js'
 import {probeGrid} from './lightProbeGrid.js'
 import {localFaces} from './lightBlockers.js'
 import {lampShadows} from './lightLampShadows.js'
@@ -66,6 +67,7 @@ export function lampScene(scene){
 
 export function nearbyLamps(g){
  if(!g.scene)return
+ roomSource(g)
  current?.dispose();current=null
  if(g.options?.quality==='low')return
  const blockers=localFaces(g),shadows=lampShadows(g.options?.quality,blockers)

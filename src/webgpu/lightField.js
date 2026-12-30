@@ -1,6 +1,7 @@
 // The same 41 vec4s as light.js. The lamp field, decks and the clock all
 // write straight into the array that backs this uniform buffer.
 import * as T from 'three/webgpu'
+import {roomOpenings} from './lightRooms.js'
 import {lakeDay} from '../../shared/season.js'
 import {Fn,If,Loop,Break,buffer,renderGroup,sharedUniformGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,
  float,vec2,vec3,vec4,mix,smoothstep,max,min} from 'three/tsl'
@@ -115,13 +116,13 @@ export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={})
  const lift=(under?0:1.75)*Math.max(.15,y)
  set(4,r.r*ground.r*lift,r.g*ground.g*lift,r.b*ground.b*lift,frame)
  set(5,air.value.r,air.value.g,air.value.b,0)
- const list=indoor||[]
+ const list=roomOpenings(u.keyLight?.parent,indoor||[])
  let n=0
  for(const q of list){
   if(n>=rooms)break
   const i=13+n*3
   set(i,q.x,q.z,Math.cos(q.a),Math.sin(q.a))
-  set(i+1,q.w,q.d,q.y0,q.y1);set(i+2,q.gable||0,q.pane||0,0,0)
+  set(i+1,q.w,q.d,q.y0,q.y1);set(i+2,q.gable||0,q.pane||0,q.windows||0,q.opening||0)
   n++
  }
  data[23]=n
@@ -175,20 +176,47 @@ export const deckAt=Fn(([p])=>{
  return out
 })
 
-// x is open sky, y is the part of the room reached by a big window.
-export const shelter=Fn(([p])=>{
- const open=float(1).toVar(),pane=float(0).toVar()
+// The two spare room values locate the openings. For a taproom, 1
+// means both walls and ±2 is the end without windows. A ship uses 3
+// and carries the pitch and roll of the sole instead of a gable.
+function inside(p,lighting){
+ const open=float(1).toVar(),pane=float(0).toVar(),glass=float(0).toVar(),wick=float(0).toVar()
  Loop(rooms,({i})=>{
   If(float(i).greaterThanEqual(row(5).w),()=>{Break()})
   const j=i.mul(3).add(13),a=row(j),b=row(j.add(1)),e=row(j.add(2))
-  const d=p.xz.sub(a.xy),q=vec2(d.x.mul(a.z).sub(d.y.mul(a.w)),d.dot(a.wz)).abs().sub(b.xy)
-  const roof=b.w.add(e.x.mul(q.x.negate().div(b.x).clamp()))
-  const outside=smoothstep(-.7,.25,max(max(q.x,q.y),max(b.z.sub(p.y),p.y.sub(roof))))
+  const d=p.xz.sub(a.xy),at=vec2(d.x.mul(a.z).sub(d.y.mul(a.w)),d.dot(a.wz)),q=at.abs().sub(b.xy)
+  const ship=e.z.equal(3),y=p.y.sub(ship.select(at.dot(e.xy),0))
+  const roof=b.w.add(ship.select(0,e.x.mul(q.x.negate().div(b.x).clamp())))
+  const outside=smoothstep(-.7,.25,max(max(q.x,q.y),max(b.z.sub(y),y.sub(roof))))
   open.assign(min(open,outside))
-  pane.assign(max(pane,e.y.mul(outside.oneMinus())))
+  const cover=outside.oneMinus()
+  pane.assign(max(pane,ship.select(0,e.y).mul(cover)))
+  if(!lighting)return
+  If(outside.lessThan(1).and(e.w.notEqual(0)),()=>{
+   const h=y.sub(b.z),back=b.y.sub(at.y)
+   // A broad window lights a patch beneath it and fades as its solid
+   // angle dwindles. Keep the spill independent of the lamp colour.
+   const spill=(depth,side,height)=>float(1).div(depth.pow2().mul(.35).add(1,side.pow2(),height.pow2().mul(.57)))
+   If(ship,()=>{
+    glass.assign(spill(back,at.x.mul(.22),h.sub(1.6)).mul(cover,1.55))
+    If(e.w.greaterThan(0),()=>{
+     const low=b.w.sub(y,.47),pair=e.w.greaterThan(1.1)
+     const lamp=(side,f)=>float(1).div(at.x.sub(b.x.mul(side)).pow2().add(.66,low.pow2(),at.y.add(b.y).sub(.27,e.w.mul(f)).pow2()))
+     wick.assign(lamp(-.52,pair.select(.4,1)).add(pair.select(lamp(.52,1.55),0)).mul(cover))
+    })
+   }).Else(()=>{
+    const door=spill(back,at.x.abs().sub(e.w).max(0),h.sub(1.54))
+    const far=e.z.mul(at.x).greaterThan(0).and(e.z.abs().equal(2))
+    const toSide=far.select(b.x.add(at.x.abs()),q.x.negate())
+    const side=spill(toSide,at.y.abs().sub(1.33),h.sub(2.03))
+    glass.assign(door.mul(.82).add(e.z.equal(0).select(0,side.mul(.95))).mul(cover))
+   })
+  })
  })
- return vec2(open,pane)
-})
+ return lighting?vec4(open,pane,glass,wick):vec2(open,pane)
+}
+export const shelter=Fn(([p])=>inside(p,false))
+export const roomLight=Fn(([p])=>inside(p,true))
 
 export const cloudAt=uniform(new T.Vector4(0,0,0,1)).setGroup(renderGroup)
 export const cloudMap=uniformTexture(grainMap)

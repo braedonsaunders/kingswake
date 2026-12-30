@@ -366,3 +366,30 @@ test('Automatic High starts at 1440p on a 4K screen and backs off from the actua
   delete globalThis.document
  }
 })
+
+test('Taproom windows follow the plan and the stern windows travel with the ship',async()=>{
+ const {roomSource,roomOpenings}=await import('../src/webgpu/lightRooms.js')
+ const {cabinOf}=await import('../shared/cabins.js')
+ const scene=new T.Scene(),root=new T.Group(),ship={id:1,hull:'frigate',x:11,z:16}
+ root.position.set(11,1,16)
+ root.rotation.set(.03,-.5,-.04,'YXZ')
+ const plan={world:(x,z)=>({x,z}),lots:[{x:5,z:8,room:{endWall:-1,door:2.2}},{x:11,z:8,hall:{door:3}}]}
+ const g={scene,p:{ship},towns:{plans:()=>[plan]},drawnHull:()=>root,walker:{x:11,z:20}}
+ roomSource(g)
+ const rooms=()=>roomOpenings(scene,[{x:5,z:8},{x:11,z:8}])
+ const [aft,inn,hall]=rooms()
+ assert.equal(inn.windows,-2)
+ assert.equal(inn.opening,1.1)
+ assert.equal(hall.opening,1.5)
+ const c=cabinOf(ship.hull),v=root.localToWorld(new T.Vector3(0,c.floor,(c.z+c.end)/2))
+ assert.equal(aft.x,v.x)
+ assert.equal(aft.z,v.z)
+ assert.equal(aft.windows,3)
+ assert.equal(aft.opening,c.span)
+ root.position.z+=2
+ ship.unlit=true
+ assert.equal(rooms()[0].z,v.z+2)
+ assert.equal(rooms()[0].opening,-c.span)
+ g.walker.x+=100
+ assert.equal(rooms().length,2)
+})

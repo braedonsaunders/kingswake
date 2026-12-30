@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {vec2,vec3,mix,smoothstep,max,min,uniform,positionWorld,materialEmissive,vertexColor,uv} from 'three/tsl'
+import {day,horizon} from './webgpu/lightField.js'
 
 // Leaded glass. The uv is in metres up and across a window, cut into lozenges
 // by lead cames. No two quarries sit quite true in their leads or were blown
@@ -37,6 +38,12 @@ function leaded(quarries,clear){
   rough:()=>mix(c.mul(.07,near).add(.045,near.oneMinus().mul(.1)),.5,lead),
   specular:()=>vec3(mix(.105,.2,lead)),
   cut:clear?()=>mix(tone.sub(.7).clamp().mul(.12).add(.12),1,lead):null,
+  // Opaque panes stand in for the view beyond the hull. From inside
+  // they carry sky through the quarries, leaving the lead itself dark.
+  finish:clear?null:({reflectedLight,room})=>{
+   const sky=smoothstep(.08,.65,room.x).oneMinus().mul(day,lead.oneMinus(),tone)
+   reflectedLight.indirectSpecular.addAssign(horizon.mul(sky,.83))
+  },
   glow:()=>{
    const flame=clock.mul(5.3).add(at.x.mul(.7),at.z).sin().mul(.07).add(1,clock.mul(11.7).add(at.z.mul(.9)).sin().mul(.05))
    return materialEmissive.mul(vertexColor().rgb,flame,mix(1.06,.5,smoothstep(.1,1.9,uv().y)),tone.mul(.4).add(.72),lead.mul(.97).oneMinus())
