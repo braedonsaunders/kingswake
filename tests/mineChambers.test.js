@@ -124,3 +124,16 @@ test('the river grows louder towards the step and goes quiet after pumping',asyn
  pool.level=pool.floor
  assert.equal(volume(),undefined)
 })
+
+test('new basins have sloping wet shelves as well as deep water',()=>{
+ for(const r of [rooms.pool,rooms.river]){
+  const chart=realmLand(base,r.cuts)
+  let shallow=0,deep=0
+  for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){
+   const x=r.x+i*.1,z=r.z+j*.1,d=r.water-chart.floor(x,r.water,z)
+   if(d>.04&&d<.42)shallow++
+   if(d>.5)deep++
+  }
+  assert.ok(shallow>80&&deep>180)
+ }
+})
