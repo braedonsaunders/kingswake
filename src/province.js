@@ -490,6 +490,7 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
   g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
+  camera.userData.hairWind=g.roofed?null:sea.uniforms.wind.value
   watchFrom(camera,quality)
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))

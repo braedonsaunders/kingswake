@@ -206,6 +206,19 @@ function finish({reflectedLight:l,at,normal},s){
  l.directSpecular.mulAssign(s.deep.lessThan(1).select(0,s.mane.mul(.45).oneMinus()))
  l.indirectSpecular.mulAssign(s.deep.lessThan(1).select(0,s.mane.mul(.8).oneMinus()))
  if(s.glint){
+  // A lock reflects a narrow pale band and a broader one coloured
+  // by the fibres. Its tangent runs along a constant comb coordinate.
+  const dx=s.flow.dFdx(),dy=s.flow.dFdy()
+  const strand=positionView.dFdy().mul(dx).sub(positionView.dFdx().mul(dy))
+  If(s.mane.mul(s.close).greaterThan(.01),()=>{
+   const t=vec4(strand,0).mul(cameraViewMatrix).xyz
+   const half=sunDir.add(cameraPosition.sub(at).normalize()).normalize()
+   const slope=t.dot(half).mul(t.dot(t).max(1e-22).inverseSqrt())
+   const lobe=(shift,width)=>slope.add(shift).pow2().mul(-width).exp()
+   const tint=s.rgb.div(s.rgb.dot(vec3(.24,.68,.08)).max(.016))
+   const sheen=tint.mul(lobe(.22,16),.026).add(lobe(-.08,51).mul(.021))
+   l.directSpecular.addAssign(sheen.mul(s.mane,s.close,nl.saturate(),radiance))
+  })
   // Break up the line where the warm lamp gives way to blue sky.
   // Let each side keep its brightness and share some of the skin hue.
   const wrap=day.oneMinus().mul(s.skin,.58)
@@ -258,6 +271,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
    s={rgb:vec3(0).toVar(),skin:zero(),gloss:zero(),steel:zero(),nap:zero(),bare:zero(),mane:zero(),wet:zero(),deep:float(1).toVar(),rise:zero(),tilt:vec2(0).toVar()}
    s.flush=zero()
    if(u.eye){
+    s.close=step(6,3,positionView.length());s.flow=zero()
     s.glint=zero();s.bounce=vec3(0).toVar()
    }
    const part=attribute('part','vec4')
