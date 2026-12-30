@@ -112,6 +112,7 @@ import {makeAccount} from './account.js'
 import {inside} from './zoom.js'
 import {watchVersion} from './asset.js'
 import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
+import {atTitle,nextTask,endTitle} from './landing.js'
 import {sliceUploads} from './surfaces.js'
 import {setCurtain,finishStreamFrame} from './streamQueue.js'
 setCurtain(true)
@@ -1313,12 +1314,14 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone()
-// Preload only work shared by every landing. Keep the world and account
-// connection out of the title, and let a quick join take over immediately.
+// Prepare a detached scene at the saved map square. Only Start opens
+// the lake connection and supplies the current people and earth edits.
 sliceUploads(true)
-Promise.all([prepareRenderer(),import('./crossing.js')]).then(([renderer,m])=>{
- m.prepareLanding(renderer,settings,()=>!view&&g.mode==='menu')
-}).catch(()=>{})
+Promise.all([prepareRenderer(),import('./crossing.js'),account.known()]).then(async([renderer,m,me])=>{
+ if(!atTitle())return
+ await nextTask()
+ if(atTitle())await m.prepareLanding(renderer,g,me.position)
+}).catch(e=>console.warn('Title preparation',e))
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const removeAimed=demolition(g,send,keys)
@@ -1515,6 +1518,7 @@ function frame(ms){
  // The next one is asked for first, so that nothing which goes wrong in this one
  // can be the last thing that ever happens.
  requestAnimationFrame(frame)
+ if(!view&&document.hidden)return
  const start=performance.now(),safe=g.safe
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
@@ -1574,6 +1578,7 @@ window.render_game_to_text=()=>{
 }
 async function start(){
  if(g.mode==='loading')return
+ endTitle()
  mode('loading');serverError='';sound.unlock()
  const why=obstacle()
  if(why)return unavailable(why)

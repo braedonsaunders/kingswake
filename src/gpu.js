@@ -30,7 +30,12 @@ export function saveOptions(settings,chosen=false){
  if(chosen)pending=false
  localStorage.kwOptions=JSON.stringify(pending?{...settings,quality:undefined}:settings)
 }
-export async function firstQuality(device,settings){
+let testing
+export function firstQuality(device,settings){
+ if(!pending)return
+ return testing??=chooseQuality(device,settings)
+}
+async function chooseQuality(device,settings){
  if(!pending)return
  const chip=graphics(),quality=await measureQuality(device,chip)
  if(!pending)return
