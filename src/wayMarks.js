@@ -59,10 +59,11 @@ function stopFrames(scene,chart,palette){
  if(!roadStops.length)return null
  const proto=new Mason({},{})
  proto.box('rock',0xaca496,0,-.35,0,.62,.52,.62,.8)
- proto.box('oak',peeled[3],0,-.5,0,.19,4.16,.19)
- proto.box('oak',0x5b432e,0,3.66,0,.28,.08,.28)
+ proto.box('oak',peeled[3],0,-.5,0,.19,4.72,.19)
+ proto.box('oak',0x5b432e,0,4.22,0,.28,.08,.28)
  proto.box('oak',peeled[1],1.32,3.46,0,2.76,.13,.13)
- proto.beam('oak',peeled[2],[.08,2.56,0],[.94,3.46,0],.1,.11)
+ // The stay runs over the arm: under it, it would cross the first letters.
+ proto.beam('oak',peeled[2],[.06,4.1,0],[1.42,3.56,0],.09,.1)
  for(const x of [.72,1.88])proto.box('plain',iron,x,3.26,0,.04,.24,.065)
  // Hanging ship's lantern housing at the roadward tip of the arm.
  const lx=2.46,ly=3.44,s=.92

@@ -86,7 +86,7 @@ In this order. Found in a two-player playtest on 29 December.
 - ~~Boulders come through the firebox at the Bear Landing Griddle.~~ The chimney of every log house now stands on its range.
 - ~~Check that the livery keeper sells horses again after giving advice.~~ He does: what is left to ask comes back under the answer.
 - ~~Look inside the village buildings, and fix props that are out of place.~~ Every kind of room has been walked through.
-- Check the lantern and sign at the gate of Jessop's Remounts by day.
+- ~~Check the sign at the gate of Jessop's Remounts.~~ The brace of every roadside sign crossed its first letters. It runs over the arm now.
 - ~~A heavier load test.~~ Six busy people, which is all the server lets in, on a well-used lake with a 2.9 MB save: a turn takes 2.8 ms, 7.1 ms at the slowest 1%, and none went over 50 ms.
 - One outdated test is left. `play.mjs` passes again.
 
