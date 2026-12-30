@@ -433,3 +433,18 @@ test('Sheltered air starts and ends at the rotated room walls',async()=>{
  data[23]=0
  assert.equal(at(11,5,8),0)
 })
+
+test('House paint can be fetched without a filtering sampler',async()=>{
+ const {surface}=await import('../src/webgpu/lightSurface.js')
+ for(const filter of [T.NearestFilter,T.LinearFilter]){
+  const map=new T.DataTexture(new Uint8Array(4),1,1)
+  map.magFilter=map.minFilter=filter
+  const m=new T.MeshStandardMaterial({map})
+  m.kw={colour:({colour})=>colour}
+  surface(m)
+  const samples=[]
+  m.colorNode.traverse(n=>{if(n.isTextureNode&&n.value===map)samples.push(n)})
+  assert.ok(samples.length)
+  assert.equal(samples.some(n=>n.biasNode),filter===T.LinearFilter)
+ }
+})
