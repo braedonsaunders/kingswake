@@ -219,6 +219,7 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
    }
   }
  }
+ const cells=[]
  function across(x,z,stands,excluded,revision,felled){
   const key=revision+'/'+stands.revision+'/'+weathering.revision
   if(key===seenAt&&(x-ox)**2+(z-oz)**2<20)return
@@ -227,8 +228,16 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
   // Keep a small overlap past the last dissolving trees. Turning in place
   // costs no writes and leaves the full stand available to the sun.
   const radius=reach+5
+  // Feed the indirect lists from the eye out. The GPU can still
+  // interleave work groups, but the first runs cover the close trees.
+  cells.length=0
   for(const tile of stands.cache.values()){
    if(!tile.nodes||abs(tile.x-x)>tile.span*.5+radius||abs(tile.z-z)>tile.span*.5+radius)continue
+   tile.distance=(tile.x-x)**2+(tile.z-z)**2
+   cells.push(tile)
+  }
+  cells.sort((a,b)=>a.distance-b.distance)
+  for(const tile of cells){
    for(const n of tile.nodes){
     if(n.type!=='tree'||n.buried||felled[n.id]||(n.x-x)**2+(n.z-z)**2>radius*radius||excluded(n))continue
     const put=models.trees[n.form]
