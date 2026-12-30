@@ -76,7 +76,10 @@ test('allocation totals include whole texture blocks through the last mip and ar
 
 test('a small laptop card and a hidden model start conservatively',async()=>{
  const {preset}=await import('../src/gpu.js')
- for(const name of ['NVIDIA GeForce RTX 3050 Ti Laptop GPU','RTX 3040','NVIDIA','NVIDIA Ampere']){
+ for(const name of ['NVIDIA GeForce RTX 3050 Ti Laptop GPU','RTX 3040','RTX3050','Dedicated 4096 MiB','Graphics 4GB']){
+  assert.equal(preset({name,rank:rank(name)},.9),'low',name)
+ }
+ for(const name of ['NVIDIA','NVIDIA Ampere']){
   const chip={name,rank:rank(name)}
   assert.equal(preset(chip,.9),'balanced')
   assert.equal(preset(chip,7),'low')
@@ -93,11 +96,11 @@ test('a sustained shortfall lowers automatic quality and leaves a manual choice 
    if(next)changes.push(options.quality=next)
   }
  }
- run(6,60);run(5,30);run(10,60)
+ run(6,60);run(3,30);run(10,60)
  assert.deepEqual(changes,[])
- run(11,40);run(20,60)
+ run(5,40);run(20,60)
  assert.deepEqual(changes,['balanced'])
- run(12,30);run(60,60)
+ run(5,30);run(60,60)
  assert.deepEqual(changes,['balanced','low'])
  const storage=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
  try{
@@ -110,4 +113,12 @@ test('a sustained shortfall lowers automatic quality and leaves a manual choice 
   if(storage)Object.defineProperty(globalThis,'localStorage',storage)
   else delete globalThis.localStorage
  }
+})
+
+test('automatic quality responds within about five seconds even at twelve fps',async()=>{
+ const {watchPace}=await import('../src/gpu.js')
+ const step=watchPace({quality:'balanced',autoQuality:true})
+ let n=0
+ while(n<72&&!step(1/12))n++
+ assert.ok(n>=48&&n<=65,n)
 })
