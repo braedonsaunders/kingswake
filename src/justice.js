@@ -18,7 +18,9 @@ export function justiceKey(g,key,send){
  if(!g.walker||!g.p?.justice?.level||g.mode!=='play')return false
  if(key!=='KeyY'&&key!=='KeyP'||key==='KeyY'&&!g.p.justice.pursuit)return false
  const j=g.p.justice,pay=key==='KeyP'
- if(armed(g.p)&&(!pay||j.pursuit&&g.p.gold>=j.fine))g.stowTool?.()
+ // The same button puts a weapon away. That is not giving oneself up.
+ if(!pay&&armed(g.p)){g.stowTool?.();return true}
+ if(armed(g.p)&&j.pursuit&&g.p.gold>=j.fine)g.stowTool?.()
  send('justice',{op:pay?'pay':'surrender'})
  return true
 }
@@ -38,13 +40,7 @@ function officer(e){
  const a=makePerson('vanguard',kind),mesh=a.group.children[0]
  a.group.scale.setScalar(height)
  const head=a.group.getObjectByName('head')
- let ease=1,pace=0,was=new T.Vector3(e.x,0,e.z)
- // How fast they are really going, so that their boots go at the same speed.
- a.gait=(at,dt)=>{
-  const v=dt>0?min(6,hypot(at.x-was.x,at.z-was.z)/dt):0;was.set(at.x,0,at.z)
-  pace=T.MathUtils.damp(pace,v,8,dt)
-  return pace<.12?0:min(1,.32+.4*pace)
- }
+ let ease=1
  // On a quiet beat they look about them.
  a.relax=(e,dt,now,clock)=>{
   if(e.down)return
@@ -190,7 +186,7 @@ export function makeJustice(scene,g){
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
-   a.update(now,a.gait(group.position,dt),0,e.block,e,now)
+   a.update(now,min(1,at.speed*.32),0,e.block,e,now)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)

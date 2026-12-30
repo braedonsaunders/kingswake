@@ -1,3 +1,4 @@
+import {ballImpact} from '../shared/ballImpact.js'
 import {roadTargets} from './wayfarers.js'
 import {walkDog} from '../shared/dogWalk.js'
 import {dogs} from '../shared/dogs.js'
@@ -790,7 +791,7 @@ export function prepareJustice(w){
  // several metres before the first attack creates a combat contact.
  const poses=w.watch.poses??=new Map()
  poses.clear()
- const record=list=>{for(const t of list)poses.set(t.key??t.id,point(t))}
+ const record=list=>{for(const t of list)poses.set(t.roadParty?t.id:t.key??t.id,point(t))}
  for(const post of posts.values()){
   post.people.length=0
   for(const id of post.hunts.keys()){
@@ -876,7 +877,7 @@ export function justiceEvent(w,msg){
  if(post)post.alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
  if(!t.id){
   const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
-  if(c)return {...msg,wound:c.wound,n:c.hp==null?0:msg.n,fatal:!!c.back&&(!c.saved||msg.kind==='ram')}
+  if(c)return {...msg,enemy:t.key,wound:c.wound,n:c.hp==null?0:msg.n,fatal:c.hp===0}
   // A friend knocked over once is not hurt, but the wheels felt it.
   if(msg.kind==='ram')return {...msg,wound:t.wound,n:0,fatal:false}
   return
@@ -901,6 +902,7 @@ export function justiceEvent(w,msg){
  // the point, parry or break the guard to land the full weight.
  if(msg.kind==='cut'&&t.target===p.id)msg.n=Math.ceil(msg.n*(t.wind?.52:.76))
  msg.wound=reaction(t,p.travel,msg.at,msg.n,msg.kind,now,!!msg.gun)
+ if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part))
  recoil(t,msg.wound,now)
  t.hp=max(0,t.hp-msg.n)
  msg.fatal=!t.hp
