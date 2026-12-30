@@ -3,6 +3,8 @@
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals, night lamps, a running village child, and ambient village sounds.
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
+import {toLocal} from '../../shared/sites.js'
+import {waltzPose} from '../wonders/motion.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
@@ -185,6 +187,8 @@ export function* makeSettleLife(kit,boats=[]){
    if(shot>lastServerShot&&alarmOn){lastServerShot=shot;triggerAlarm(t,0,0,g)}
 
    const poses=villagePoses(s,g.w||{time})
+   const soloTrack=[g.p,...(g.players||[])].find(pl=>pl?.doing?.track?.site===s.id&&pl.doing.track.solo)?.doing.track
+   const soloMark=soloTrack&&s.marks.find(m=>m.id===soloTrack.mark)
    const occupied=new Set()
    let bestWorker=null,bestWorkDist=42
    for(const [i,q] of folk.all.entries()){
@@ -195,7 +199,17 @@ export function* makeSettleLife(kit,boats=[]){
     }
     const at=poses.get(p.id),{held,panic,chat,first}=at
     if(at.building&&(at.indoors||at.hidden))occupied.add(at.building)
-    q.o.when=()=>!at.hidden
+    const dancing=soloTrack?.solo===p.id&&soloMark?.doing
+    q.o.when=()=>dancing||!at.hidden
+    if(dancing){
+     const w=waltzPose(s,dancing,soloTrack,time,1),loc=toLocal(s,w.x,w.z)
+     const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
+     const k=w.k
+     q.o.x=baseX+(loc.x-baseX)*k;q.o.z=baseZ+(loc.z-baseZ)*k;q.o.y=baseY+((w.y-s.y)-baseY)*k
+     q.o.a=PI-w.yaw-(s.yaw||0);q.o.pose='waltz';q.o.role=1;q.o.time=time;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
     if(at.hidden){
      q.o.speed=0;setTool(q,null)
      continue

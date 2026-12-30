@@ -29,6 +29,7 @@ import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
+import {pairOfferFor,pairSpotLabel} from '../shared/pair.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
@@ -280,7 +281,7 @@ export async function crossing(g,view,api){
  function offer(danger){
   const own=atHand(danger),q=g.walker
   if(own&&!own.soft||!q||g.odd.busy||danger||q.ride||g.p.doing)return own
-  return g.shows?.offer(q,send)||own
+  return pairOfferFor(g,q,send)||g.shows?.offer(q,send)||own
  }
  function atHand(danger){
   const q=g.walker,p=g.p
@@ -396,7 +397,7 @@ export async function crossing(g,view,api){
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()
-  if(spot)add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:siteLabel(spot),go:()=>handle(spot)})
+  if(spot)add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
@@ -411,7 +412,7 @@ export async function crossing(g,view,api){
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
-    else if(d<=5)add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
+    else if(d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
   }
   const who=talk()
@@ -539,7 +540,7 @@ export async function crossing(g,view,api){
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
  // with no way out of it they squeeze past, an arm's length or two and no more.
- let shove=0,gone=0,slip=null
+ let shove=0,gone=0,slip=null,stepOff=0
  function budge(input,step,dt){
   if(Math.hypot(input.fwd,input.right)<.3||g.walker.swim){shove=gone=0;return}
   shove+=dt;gone+=step
@@ -585,7 +586,13 @@ export async function crossing(g,view,api){
   }
   if(q.deck&&g.steam.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
-  if(g.p.doing?.track||g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
+  if(g.p.doing?.track){
+   const tr=g.p.doing.track
+   if((tr.pair!=null||tr.solo)&&Math.hypot(input.fwd,input.right)>.5){stepOff+=dt;if(stepOff>.35){stepOff=0;send('doing')}}else stepOff=0
+   vx=vz=jump=0;g.pace=0;q.lift=0;return
+  }
+  stepOff=0
+  if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
   if(g.haul){
    const h=g.haul
    h.t=Math.min(1,(g.clock-h.at)/.83)
@@ -753,9 +760,9 @@ export async function crossing(g,view,api){
   // The ownership message already says where to find Osric.
   document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
-  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':'<kbd>E</kbd> ')+now.text
+  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
-  if(!document.pointerLockElement&&!g.pace&&!pad.on&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
+  if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   document.getElementById('prompt').style.top=q.ride?'84%':''

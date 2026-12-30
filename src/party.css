@@ -1,4 +1,5 @@
-#party{position:absolute;left:3%;bottom:212px;display:grid;gap:7px;pointer-events:none}
+:root{--party-base:calc(clamp(168px,24vh,212px) + var(--ills,0)*28px)}
+#party{position:absolute;left:3%;bottom:var(--party-base);display:grid;gap:7px;pointer-events:none}
 #party>div{display:grid;grid-template-columns:minmax(74px,max-content) 92px max-content;gap:9px;align-items:center;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #000a}
 #party b{font:600 15px var(--title);color:#a9ecd9;letter-spacing:.03em;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #party .track{width:92px;height:5px;background:#06110fb0;border:1px solid #a9ecd94d;border-radius:3px;overflow:hidden}
