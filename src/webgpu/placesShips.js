@@ -12,6 +12,13 @@ const char3=Fn(([p])=>{
  return mix(mix(c.x,c.y,f.y),mix(c.z,c.w,f.y),f.z)
 })
 
+// The grain shows through a coat of paint. Leave most of the colour
+// to the painter, and keep the scan's fine changes of gloss.
+export function rubbed(tone,grain){
+ const base=vec3(...tone).mul(1-grain)
+ return {key:'rubbed wood',colour:({colour})=>colour.mul(grain).add(base)}
+}
+
 export function scars(hurt,holed,shots){
  const h=uniform(0).onFrameUpdate(()=>hurt.value),hits=holed?uniformArray(shots.value):null
  return {key:holed?'shot holes':'scorched',colour:({colour})=>Fn(()=>{
