@@ -207,7 +207,6 @@ export function* camp(kit){
  boulder(b,den.x,ground(den.x,den.z-2)+2.75,den.z-2,4.8,1.5,3.6,{seed:4,moss:.8});b.panel('plain',0x050505,den.x,ground(den.x,den.z)-.4,den.z-2.35,3.2,2.6)
  yield
  // --- everybody
- const lute=has('lute')?'lute':null
  const folk=makeFolk(kit,sitePeople('camp',kit.ground))
  // A neighbour who does not pay.
  const bear=makeBeast('bear',{scale:1.02,seed:4});root.add(bear.group);bear.group.visible=false

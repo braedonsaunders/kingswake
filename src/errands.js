@@ -204,7 +204,10 @@ export const acts={
  saw(b,t){
   const s=sin(t*5.2),r=ease(sin(t*.33),.88,.96),k=1-r
   bend(b,.02);b.chest.rotation.x-=.5+.05*s*k-.36*r;b.chest.rotation.y+=.1*s*k;b.head.rotation.x-=.05
-  arms(b,.7+.34*s*k,.86-.42*s*k,.05,.72,.5,.18);b.L.h.rotation.x=-.4-.1*s
+  // Run the saw across the trestle. The free hand steadies the
+  // board on the other side of the cut.
+  put(b.L,1,[.14,.873+.026*r,-.49-.155*s*k],{on:null,way:[0,-.12,-1],thumb:[0,1,-.12],elbow:[.54,-.5,.65]})
+  put(b.R,-1,[-.16,.843,-.68],{on:null,way:[.24,-.13,-1],palm:[0,-1,0]})
  },
  // Seed out of the crook of one arm, a cast with every other step.
  sow(b,t){
@@ -296,8 +299,8 @@ export const acts={
  },
  lute(b,t){
   const s=sin(t*2*PI/.567),n=sin(t*2*PI/3.4),m=sin(t*2*PI/1.7);b.chest.rotation.z+=.05*n;b.head.rotation.x-=.12;b.head.rotation.z=.08*n;b.hips.rotation.y=.12*sin(t*2*PI/3.4+1)
-  put(b.R,-1,[-.27+.035*m,.165-.02*m,-.215],{way:[.12,.62,-.72],palm:[.35,.75,.5],elbow:[-.5,-.9,0]})
-  put(b.L,1,[.11,.03+.05*s,-.355],{way:[-.86,-.3-.12*s,-.22],palm:[0,.12,1],elbow:[.9,-.35,.25]})
+  put(b.R,-1,[-.205+.033*m,.177-.019*m,-.257],{way:[.12,.62,-.72],palm:[.35,.75,.5],elbow:[-.5,-.9,0]})
+  put(b.L,1,[.119,.014+.047*s,-.322],{way:[-.86,-.3-.12*s,-.22],palm:[0,.12,1],elbow:[.9,-.35,.25]})
  },
  // The other sort: under the chin, and a stroke of the bow to every beat.
  fiddle(b,t){
