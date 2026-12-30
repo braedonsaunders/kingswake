@@ -1,4 +1,5 @@
-import {sale,castOff} from './castOff.mjs'
+import {townSpot} from './townSpot.mjs'
+import {sale,castOff,face} from './castOff.mjs'
 import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
@@ -16,6 +17,7 @@ try{
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  const until=async(fn,t=32000)=>{
+  await page.waitForFunction(()=>!!window.render_game_to_text)
   const end=Date.now()+t
   while(Date.now()<end){
    const data=await state()
@@ -67,15 +69,23 @@ try{
   await until(o=>o.players.length===1)
  }
  if(!process.env.SKIP_BOOK){
+  // The gangway is just behind Osric. Look straight at him after the sale.
+  const {travel:q}=await state(),at=townSpot('west',0,0).town.npc.find(n=>n.role==='market')
+  await face(page,Math.atan2(at.x-q.x,q.z-at.z))
+  await until(o=>/Osric/.test(o.prompt),4500)
   await key('e')
-  await until(o=>o.page==='talk',6500)
+  await until(o=>o.page==='talk'&&!o.travel.aboard,6500)
+  assert.match(await page.locator('#dialog').innerText(),/Osric/i)
   await snap('osric')
   await key('Escape')
  }
- const q=(await state()).travel
+ const {travel:q,player}=await until(o=>o.mode==='play')
+ if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(700,430)
+ await face(page,player.ship.yaw)
  await page.keyboard.down('w')
- await until(o=>Math.hypot(q.x-o.travel.x,q.z-o.travel.z)>7)
- await page.keyboard.up('w');await snap('street')
+ try{await until(o=>Math.hypot(q.x-o.travel.x,q.z-o.travel.z)>7&&Math.abs(q.x-o.travel.x)>5.5)}
+ finally{await page.keyboard.up('w')}
+ await snap('street')
  await key('b');await page.mouse.move(950,410)
  await snap('survey');await key('b')
  await page.reload();await page.click('[data-do="continue"]')
@@ -83,7 +93,7 @@ try{
  assert.ok(Math.abs(after.travel.x-q.x)>5)
  await key('c')
  await page.click('#ledger [data-leaf="holdings"]')
- assert.match(await page.locator('#dialog').innerText(),/lake outposts/i)
+ assert.match(await page.locator('#dialog').innerText(),/^Outposts\s+Locate a building[\s\S]*Found your first outpost/i)
  await key('Escape')
  await key('n')
  await until(o=>o.nav?.page==='yard')
@@ -96,7 +106,10 @@ try{
  await page.waitForSelector('body.clean-view')
  await snap('voyage')
  await key('F2')
- await key('q');await key('Shift+e')
+ // Outside combat E opens the hold unless the guns are raised.
+ await page.keyboard.down('g')
+ try{await until(o=>o.nav?.aim);await key('q');await key('e')}
+ finally{await page.keyboard.up('g')}
  await snap('guns')
  const guns=await state()
  assert.ok(guns.player.ship.ready.left&&guns.player.ship.ready.right)

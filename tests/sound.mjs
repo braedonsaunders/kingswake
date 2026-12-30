@@ -7,6 +7,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
+import {moods,tavern} from '../src/soundbank.js'
 import {known} from './harness.mjs'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -19,11 +20,11 @@ const data=mkdtempSync(out+'/saves-'),world=new World(),{atlas}=world
 const west=atlas.ports.find(p=>p.id==='west'),town=district(atlas.source||atlas,west),face=town.npc.find(n=>n.role==='market')
 function visitor(name,x,y,z,yaw=0){
  const p=world.add(name.toLowerCase(),name)
- p.travel={x,z,y,yaw,pitch:-.05,steps:0};p.district='west'
+ p.first={s:9};p.travel={x,z,y,yaw,pitch:-.05,steps:0};p.district='west'
  return p
 }
-const by={x:face.x+Math.sin(face.yaw)*2.6,z:face.z-Math.cos(face.yaw)*2.6}
-visitor('Iris',by.x,face.y,by.z,face.yaw+Math.PI)
+const post=town.local(face.x,face.z),by=town.world(post.x-2,post.z)
+visitor('Iris',by.x,face.y,by.z,Math.atan2(face.x-by.x,by.z-face.z))
 const inn=town.lots.find(q=>q.room),room=town.world(inn.x,inn.z+inn.d*.2)
 visitor('Mab',room.x,inn.y,room.z,town.yaw)
 const camp=marches[0],hunter=visitor('Alba',camp.x,atlas.height(camp.x,camp.z+9),camp.z+9)
@@ -91,15 +92,23 @@ try{
    const {page,state,until,tape,report,key}=await visit('Iris','town')
    await page.click('[data-do="continue"]');await until(o=>o.mode==='play'&&o.travel)
    await page.mouse.click(550,340);await tape('street',12)
-   await page.keyboard.down('w');await tape('walk',4);await page.keyboard.up('w')
-   await page.keyboard.down('s');await page.waitForTimeout(700);await page.keyboard.up('s')
-   // A headless page may lose the pointer, which opens the pause menu.
-   for(let i=0;i<4&&(await state()).page!=='realm';i++){if((await state()).mode==='dialog'){await key('Escape');await page.waitForTimeout(500)}await key('e');await page.waitForTimeout(900)}
+   await until(o=>/Osric/.test(o.prompt),5000)
+   await key('e')
+   const talk=await until(o=>o.page==='talk'||o.page==='realm',5000)
+   if(talk.page==='talk'){
+    await page.getByText('Buy or sell goods',{exact:true}).first().click({timeout:5000})
+    await until(o=>o.page==='realm',5000)
+   }
    await tape('talk',14)
    await page.screenshot({path:out+'/talk.jpg',quality:80})
-   for(const tab of ['local','court']){await page.click('nav [data-realm="'+tab+'"]').catch(()=>{});await page.waitForTimeout(2500)}
+   // Talking face to face has no book tabs. Open the book from the pier.
+   await key('Escape');await until(o=>o.mode==='play')
+   await key('g');await until(o=>o.page==='realm')
+   for(const tab of ['local','court']){await page.click('nav [data-realm="'+tab+'"]',{timeout:5000});await page.waitForTimeout(2500)}
    await key('Escape');await until(o=>o.mode==='play');await page.waitForTimeout(500)
    await key('l');await until(o=>o.page==='quests');await tape('quest',10);await key('Escape')
+   await until(o=>o.mode==='play')
+   await page.keyboard.down('s');await tape('walk',4);await page.keyboard.up('s')
    const h=await report()
    assert.ok(h.files.some(f=>f.startsWith('voice/west/')),'the merchant speaks')
    await page.close()
@@ -110,7 +119,7 @@ try{
    await page.mouse.click(550,340);await tape('room',14)
    await page.screenshot({path:out+'/inn.jpg',quality:80})
    const h=await report()
-   assert.ok(h.tracks.some(f=>/alehouse|lastcup/.test(f))&&h.files.includes('fx/tavern.mp3'),'the band plays')
+   assert.ok(tavern.evening.some(id=>h.tracks.includes('music/'+id+'.mp3'))&&h.files.includes('fx/tavern.mp3'),'the band plays')
    await page.close()
   },
   async camp(){
@@ -120,7 +129,7 @@ try{
    await tape('fight',22);await page.keyboard.up('x')
    const h=await report()
    assert.ok(h.files.some(f=>f.startsWith('voice/bark/bandit')),'the bandits shout')
-   assert.ok(h.tracks.some(f=>/bramble|iron/.test(f)),'the fight has music')
+   assert.ok(moods.skirmish.tracks.some(id=>h.tracks.includes('music/'+id+'.mp3')),'the fight has music')
    await page.close()
   },
   async sea(){
