@@ -171,12 +171,28 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   brush.range(plants.band*goal)
   sward.range(plants.out*goal)
  }
- let stamp='',revision=0,lastEarth=-1,lastPlot='',plots=[]
+ let stamp=0,revision=0,lastEarth=-1,lastPlot=0,plots=[],felled=[]
+ // A snapshot can replace every building without moving one wall.
+ // Compare the fields that clear the ground without printing the entire
+ // settlement into a new string on each frame.
+ let paths=-1,footprints=[]
+ function movedPlots(){
+  if(paths!==tread.revision||plots.length!==footprints.length)return true
+  for(let i=0;i<plots.length;i++){
+   const p=plots[i],q=footprints[i]
+   if(p.kind!==q.kind||p.x!==q.x||p.z!==q.z||p.r!==q.r||p.stage!==q.stage||p.jetty!==q.jetty||
+    (p.stage||p.jetty)&&p.done!==q.done)return true
+  }
+  return false
+ }
  let lastX=Infinity,lastZ=Infinity,lastCover=-1
  let cut={}
  const cell=(x,z)=>Math.floor(x/32)+8192*Math.floor(z/32)
  const estate=new Map(),harvested=new Map(),skyline=new Map()
  function indexPlots(){
+  lastPlot++
+  paths=tread.revision
+  footprints=plots.map(({kind,x,z,r,stage,jetty,done})=>({kind,x,z,r,stage,jetty,done}))
   estate.clear()
   for(const k of tread.cells)estate.set(k,[])
   skyline.clear()
@@ -374,26 +390,24 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   else clock.survey.value.z=0
   cut=province?.felled??{}
   plots=province?.builds??[]
-  const plot=plots.map(p=>p.kind+','+p.x+','+p.z+','+p.r+(p.stage||p.jetty?','+p.done:'')).join('/')+tread.revision
-  const felling=Object.keys(cut).join('/')
+  const plot=movedPlots(),ids=Object.keys(cut)
+  const felling=ids.length!==felled.length||ids.some((id,i)=>id!==felled[i])
   const version=chart.version??0
-  if(plot!==lastPlot||version!==lastEarth||felling!==stamp){
-   if(plot!==lastPlot){indexPlots();skylineRevision=-1}
-   if(felling!==stamp){
-    skylineRevision=-1
+  if(plot||version!==lastEarth||felling){
+   if(plot){indexPlots();skylineRevision=-1}
+   if(felling){
+    stamp++;felled=ids;skylineRevision=-1
     harvested.clear()
-    for(const id of Object.keys(cut)){
+    for(const id of ids){
      const p=groveOrigin(id)
      const key=Math.floor(p.x/forest.midSpan)+65536*Math.floor(p.z/forest.midSpan)
      harvested.set(key,(harvested.get(key)||'')+id+'/')
     }
    }
-   stamp=felling;lastPlot=plot;lastEarth=version;revision++
+   lastEarth=version;revision++
   }
-  // A snapshot often supplies a new array for the same buildings.
-  // Only a real change should send the survey round every crown again.
   const flying=!!g.soar?.on
-  above.update(dt,camera,cut,lastPlot,excluded,!!g.balloons?.riding,flying)
+  above.update(dt,camera,felled,lastPlot,excluded,!!g.balloons?.riding,flying)
   above.light(sky.keyLight,null,sky.fillLight)
   forest.aloft.set(above.air,Math.max(forest.mid,above.reach),0)
   // From a hill or a balloon the bushes below stay, for as long as they can be made out.

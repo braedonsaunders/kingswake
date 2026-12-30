@@ -15,6 +15,7 @@ import {model,palette,silhouette,variants} from './craft.js'
 import {oar,dispose} from './boatwright.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
+import {pipeSmoke} from './shipCompany.js'
 import {burning} from './flames.js'
 import {stock} from './props.js'
 import {outfit} from './wardrobe.js'
@@ -43,6 +44,13 @@ function lanterns(u){
  g.setAttribute('site',site);g.setAttribute('kind',kind);g.instanceCount=0
  const m=lanternLight(u.time)
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;mesh.renderOrder=6;mesh.name='Boat lanterns';return {mesh,site,material:m}
+}
+// Slots are filled from the front on each visit. The rest are spare
+// even if the previous frame had more boats.
+function upload(attribute,count){
+ attribute.clearUpdateRanges()
+ attribute.addUpdateRange(0,count*attribute.itemSize)
+ attribute.needsUpdate=true
 }
 // Laid up for the winter: nobody aboard, no lamp, and the ice holds her still.
 const frozen=s=>s.laid&&!s.speed
@@ -144,11 +152,17 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   // sample of each common surface for the next vessel over the horizon.
   if(!prepared&&!helm?.ashore&&g.p?.ship?.active&&g.view?.renderer.late?.all){
    prepared=true
-   const b=new Mason()
-   for(const key of ['canvas','oak','deck','hull'])b.box(key,0xffffff,0,0,0,1,1,1)
+   warmLayout(root,burning([['wick',0,0,0,.05,.1]]))
+   const b=new Mason(),surfaces=palette()
+   // The cabin uses the ship's own damage uniforms. It can come into
+   // view well after the rest of the hull.
+   const oak=g.hullOf?.(g.p.ship.id)?.getObjectByName('Ship · oak')?.material
+   if(oak){surfaces.cabinOak=oak;b.box('cabinOak',0xffffff,0,0,0,1,1,1)}
+   surfaces.mist=pipeSmoke
+   for(const key of ['canvas','oak','deck','hull','fire','print','mist'])b.box(key,0xffffff,0,0,0,1,1,1)
    // Three includes the normal map format in the shader key. A draw
    // with the plain placeholder won't match the compressed planks.
-   for(const m of [...b.finish(palette()).children]){
+   for(const m of [...b.finish(surfaces).children]){
     const name=m.material.normalMap?.name
     if(!name){warmLayout(root,m);continue}
     for(const k of ['c','n']){
@@ -198,14 +212,22 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    }else l.gx=l.gz=l.ga=null
    if(d0?.sunk!=null)Object.assign(s,{x:d0.x,z:d0.z,yaw:d0.yaw,speed:0,way:0})
    if(o.line){const v=laden(o);if(v!==l.variant){l.variant=v;if(l.rig)strip(l)}}
-   let d=hypot(s.x+l.ox-ex,s.z+l.oz-ez);if(d>R+80){if(l.rig)strip(l);continue}
+   const dx=s.x+l.ox-ex,dz=s.z+l.oz-ez,d=dx*dx+dz*dz
+   if(d>(R+80)**2){if(l.rig)strip(l);continue}
    // Out of the way, and back on course when it has gone by.
-   if(d0?.sunk==null&&d<520&&(hulls.length||knots.length||l.ox||l.oz)){
+   if(d0?.sunk==null&&d<520*520&&(hulls.length||knots.length||l.ox||l.oz)){
     const go=s.pier||s.laid||s.head&&s.at>8&&s.at<84?null:give(l,dt)
     if(go){const nx=l.ox+go[0],nz=l.oz+go[1];if(chart.height(s.x+nx,s.z+nz)<-c.deep*.55&&chart.water(s.x+nx,s.z+nz)){l.vx=(nx-l.ox)/dt;l.vz=(nz-l.oz)/dt;l.ox=nx;l.oz=nz}l.shy=5}
     else if((l.shy-=dt)<0){const k=1-exp(-dt/13);l.vx=-l.ox*k/dt;l.vz=-l.oz*k/dt;l.ox-=l.ox*k;l.oz-=l.oz*k;if(abs(l.ox)+abs(l.oz)<.05){l.ox=l.oz=0;l.side=undefined}}else l.vx=l.vz=0
    }else l.vx=l.vz=0
-   const vx=sin(s.yaw)*(s.speed+.01)+(l.vx||0),vz=-cos(s.yaw)*(s.speed+.01)+(l.vz||0),v=hypot(vx,vz),turn=v>.35?wrap(atan2(vx,-vz)-s.yaw)*smooth(s.speed,.4,2):0
+   // Only a boat giving way has any sideways speed. Otherwise its
+   // course and speed are already the ones on the timetable.
+   let v=abs(s.speed+.01),turn=0
+   if(l.vx||l.vz){
+    const vx=sin(s.yaw)*(s.speed+.01)+(l.vx||0),vz=-cos(s.yaw)*(s.speed+.01)+(l.vz||0)
+    v=hypot(vx,vz)
+    if(v>.35)turn=wrap(atan2(vx,-vz)-s.yaw)*smooth(s.speed,.4,2)
+   }
    l.veer=damp(l.veer||0,abs(turn)>2.2?0:turn*.75,1.6,dt);l.yaw=s.yaw+l.veer;l.x=s.x+l.ox;l.z=s.z+l.oz;l.v=damp(l.v??v,v,2,dt);l.d=hypot(l.x-ex,l.z-ez,(ey-2)*.8)
    if(l.d<fine+(l.rig?14:0))near.push(l);else{
     if(l.rig)strip(l)
@@ -215,8 +237,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    if(l.v>.3&&l.d<980){l.now=time;g.trails?.pass('t'+o.id,l.x,l.z,l.yaw,l.v,c.L,c.B,{past:l.past??=(age,out)=>{if(l.gx!=null){out.x=l.x-sin(l.yaw)*age*l.v;out.z=l.z+cos(l.yaw)*age*l.v}else{whereAt(o,l.now-age,out);out.x+=l.ox;out.z+=l.oz}}})}
    if(d0?.sunk==null&&!frozen(s)&&dark>.01&&nl<cap&&(o.seed%5||s.stop||!o.sails)){const h=l.rig?.proto.lamp||[0,o.k==='trader'?4.2:o.k==='canoe'?1.1:1.9,c.L*.4],q=cos(l.yaw),e=sin(l.yaw);for(let i=0;i<2;i++)lamps.site.setXYZW(nl*2+i,l.x+q*h[0]-e*h[2],h[1]+.05,l.z+e*h[0]+q*h[2],(o.seed%97)/97);nl++}
   }
-  lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)lamps.site.needsUpdate=true;lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
-  for(const m of far.values()){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.dye.needsUpdate=true}}
+  lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)upload(lamps.site,nl*2);lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
   survivors(camera.position,time,t,near)
   close_(near,dt,camera,t,time,day);ferries.update(dt,camera,time,live,root)
   for(const [id,l] of live)if(l.seen<t-3||l.seen>t+1){strip(l);live.delete(id)}
@@ -268,10 +289,15 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     if(w.oars&&clip===w.go&&going&&l.d<fine*.8)oars(l,w,r)
    })
   })
-  for(const m of Object.values(held)){m.visible=m.count>0;if(m.count)m.instanceMatrix.needsUpdate=true}
+  for(const m of Object.values(held)){m.visible=m.count>0;if(m.count)upload(m.instanceMatrix,m.count)}
+  // close_ can add a boat still waiting for its detailed hull.
+  for(const m of far.values()){
+   m.visible=m.count>0
+   if(m.count){upload(m.instanceMatrix,m.count);upload(m.geometry.attributes.dye,m.count)}
+  }
  }
  // Still waiting for her turn to be built: she keeps her distant look.
- function far_(l,t){const m=crowdOf(l.o.k);if(m.count>=64)return;E.set(0,-l.yaw,.02*sin(t+l.lift),'YXZ');M.makeRotationFromEuler(E);M.setPosition(l.x,frozen(l.s)?0:g.seaWave(l.x,l.z,t),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,frozen(l.s)?-1:l.dye.r,l.dye.g,l.dye.b);m.visible=true;m.instanceMatrix.needsUpdate=true;m.geometry.attributes.dye.needsUpdate=true}
+ function far_(l,t){const m=crowdOf(l.o.k);if(m.count>=64)return;E.set(0,-l.yaw,.02*sin(t+l.lift),'YXZ');M.makeRotationFromEuler(E);M.setPosition(l.x,frozen(l.s)?0:g.seaWave(l.x,l.z,t),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,frozen(l.s)?-1:l.dye.r,l.dye.g,l.dye.b)}
  function lay(m,from,to,L){
   if(m.count>=48)return
   const z=Q.subVectors(to,from).normalize();sideways.crossVectors(up.set(0,1,0),z).normalize();up.crossVectors(z,sideways);M.makeBasis(sideways,up,z);M.setPosition(from);m.setMatrixAt(m.count++,M)

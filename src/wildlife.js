@@ -68,6 +68,7 @@ function followers(root,g,chart,country){
   // Approach from astern. On losing the wake, fall back out of sight.
   if(!ship?.active||hypot(ship.x-q.x,ship.z-q.z)>130)behind=95
   else behind=min(95,max(24,behind+dt*(moving?-8:6)))
+  gulls.mesh.living.warm=!!ship?.active
   gulls.mesh.visible=behind<95
   if(!gulls.mesh.visible)return
   if(behind>92)heading=ship.yaw
