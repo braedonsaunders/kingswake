@@ -1,4 +1,4 @@
-import {chapter,destination,nearReeds,ends,letter} from '../shared/reeds.js'
+import {chapter,destination,nearReeds,ends,letter,connection,travelNote} from '../shared/reeds.js'
 import {assaults} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms} from '../shared/factions.js'
 import {camps,byRoad} from '../shared/marches.js'
@@ -26,7 +26,7 @@ const cost=o=>Object.entries(o).map(([k,n])=>`${n}${icon(k)}`).join(' ')
 const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
 const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`
 
-export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
+export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,chart}){
  let open=0,sure='',wanted=false,goalActions=new Map(),siteActions=new Map()
  const stateOf=(d,t,h)=>{const now=g.w.time,comfort=min(26,t.done.reduce((s,b)=>s+(roleOf(b)?.comfort||0),0)),cheer=max(-8,min(8,d.folk.reduce((s,q)=>s+(traits[q.t].mood||0),0)));return {hungry:d.hungry,cold:d.cold,variety:tableOf(d,now).length,comfort,cheer,grade:h.grade}}
  const can=(h,o)=>Object.entries(o).every(([k,n])=>h.stock[k]>=n)
@@ -36,9 +36,10 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   const r=d.reeds,page=chapter(r)
   if(!page)return ''
   const q=destination(r),here=nearReeds(r,g.walker),read=page.at==='fire'
-  const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))
+  const gate=connection(r,chart())
+  const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))+(gate?b_('reeds/gate','Mark '+gate.name):'')
   const note=here&&read?letter:r.text
-  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':page.hint}</p><div>${act}</div></div>`
+  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':travelNote(r,chart(),g.w)}</p><div>${act}</div></div>`
  }
  function matter(h,d){
   const m=d.matter&&matterById.get(d.matter.id),A=m&&d.folk.find(q=>q.id===d.matter.a),B=m&&d.folk.find(q=>q.id===d.matter.b);if(!m||!A||!B)return ''
@@ -201,8 +202,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   if(op==='assign'){say('assign',{id:+a,to:+b});return false}
   if(op==='more'||op==='less'){say('staff',{to:+a,n:op==='more'?1:-1});return false}
   if(op==='reeds'&&chapter(d.reeds)){
-   const q=destination(d.reeds)
-   if(a==='pin')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
+   const q=a==='gate'?connection(d.reeds,chart()):destination(d.reeds)
+   if(!q)return false
+   if(a==='pin'||a==='gate')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
    else say('reeds',{step:d.reeds.step,end:+a})
    return 'leave'
   }
