@@ -79,6 +79,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const marks=new Map(),marines=makeMarines(g,scene),fx=battleEffects(scene,g,marks)
  fx.group.visible=false
  const map=mapTools(chart)
+ const prepareChart=s=>map.prepare(s,g.p.race,g.options?.quality==='low')
+ if(g.p.ship?.active)prepareChart(g.p.ship)
  const convoy=flotilla(scene,chart,wave),guns=gunsight(scene,chart,wave)
  const head=new T.Vector3(),deckAt=new T.Vector3(),from3=new T.Vector3(),turn3=new T.Quaternion()
  const keys=new Set()
@@ -1238,13 +1240,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
  }
  // The seconds that really went by, where the rest of the picture allows only a tenth.
- let whole=.1,drew=0
+ let whole=.1,drew=0,nextSheet=0
  function update(dt,cam){
   const now=performance.now()/1000;whole=clamp(now-drew,.1,1.2);drew=now
   camera=cam;camera.near=.18;clock+=dt
   const s=ship()
   if(!enabled)return {x:s.x,z:s.z,yaw:s.yaw,speed:0,yard:true,wind:windAt(g.w.time).yaw}
   if(active!==s.active||owner!==s.id)reset()
+  if(page==='helm'&&!g.navPaused&&now>=nextSheet){
+   nextSheet=now+2
+   prepareChart(s)
+  }
   if(s.active&&!s.lost)calls(s)
   if(!!s.lost!==losing){
    losing=!!s.lost;ui.classList.toggle('nv-lost',losing)
