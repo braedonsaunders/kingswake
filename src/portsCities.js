@@ -1,3 +1,4 @@
+import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
 import {dressHorse} from './rides.js'
 import {promenade} from '../shared/cities/promenade.js'
@@ -53,6 +54,10 @@ function district(s,scene,chart,palette,stage,quality){
  for(const q of s.squares)if(q.stalls.length&&!q.plot.gone)rows.push({at:q,range:96,stock:true})
  const rooms=s.lots.filter(b=>b.room&&!b.plot.gone)
  for(const at of rooms)if(at.civic)rows.push({at,range:78,inside:true})
+ if(s.house){
+  if(!s.house.plot.gone)rows.push({at:s.house,range:84,inside:true})
+  if(!s.end.plot.gone)rows.push({at:s.end,range:150,freight:true})
+ }
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
  const teams=new Map()
@@ -62,7 +67,7 @@ function district(s,scene,chart,palette,stage,quality){
  // Window glass reads all the way across the channel. Millwork and
  // counters arrive a few doors at a time, before the next street corner.
  const front=s.lots.filter(b=>!b.plot.gone&&!b.civic)
- rows.push({at:s,range:1280,front:true,lots:front})
+ if(!s.house)rows.push({at:s,range:1280,front:true,lots:front})
  const bands=new Map()
  let clockRow
  for(const b of front){
@@ -78,7 +83,11 @@ function district(s,scene,chart,palette,stage,quality){
  }
  function* raise(row){
   const split=row.sky||row.ground||row.front,m=split?blocks():new Mason()
-  if(row.trim){
+  if(s.house){
+   materials.letters??=dockSigns()
+   yield
+   yield* harbourWorks(m,s,row)
+  }else if(row.trim){
    materials.letters??=signSheet(s)
    yield
    for(const b of civic){
@@ -220,6 +229,7 @@ function assembly(s,site,throng,chart,eye,time){
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
+ if(s.house)dockShift(s,night,time,place)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
   if(night&&k!=='hotel'&&k!=='theatre')continue
@@ -279,6 +289,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock)
+   if(s.house)continue
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock)
   }
