@@ -9,7 +9,7 @@ import {
  cutIceMaps,cutIceBlockGeo,cutIceBankGeo,makeStaticCutIceMaterial,
  lowbushBlueberryGeo,roundBerryClusterGeo,
  makeDullBrassMaterial,makeTinBerryPail,makeSteelyardRig,makeFoldedPicnicBlanket,
- makeWovenHamper,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo
+ makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo
 } from './yearArt.js'
 
 const {cos,sin,atan2,PI,max,min,abs}=Math
@@ -1094,7 +1094,7 @@ export function berryPicnic(kit,pr){
  const pails=[]
  for(const [idx,[px,pz,sc]] of [[.92,-3.46,1.0],[-.86,-2.78,.94]].entries()){
   const wp=b.point(px,0,pz)
-  const py=kit.ground(wp[0],wp[2])+.032
+  const py=kit.ground(wp[0],wp[2])+.052
   const pail=makeTinBerryPail({scale:sc,seed:11+idx*17,hanging:false})
   pail.group.position.set(wp[0],py,wp[2])
   pail.group.rotation.y=(pr.a||0)+idx*1.1+.3
@@ -1109,7 +1109,7 @@ export function berryPicnic(kit,pr){
   b.facets('stone',stone,bx+fx*1.16,.04,bz+fz*.90,.11,.06,.09,7)
  }
  for(const [px,pz] of [[-.52,-3.42],[.48,-2.88],[.08,-3.56]]){
-  b.round('plain',0xe5e0d4,px,.045,pz,.14,.018,.13,12)
+  b.round('plain',0xe5e0d4,px,.086,pz,.14,.018,.13,12)
  }
 
  // Tripod-hung blackened copper blueberry jam-kettle over picnic-fire (-2.4, -2.6).
@@ -1464,31 +1464,17 @@ export function boxSocial(kit,pr){
  b.box('lime',white,gx+.48,gy-.04,gz,.56,1.02,.52)
  b.box('oak',cedar,gx+.48,gy+.98,gz,.62,.06,.58,.85)
 
- // Animated hanging woven-willow hamper + dull yellow-brown brass spring-balance scale!
+ // Animated hanging woven-willow hamper (with checked cloth & bow) + circular dull-brass
+ // spring-balance scale with baked-enamel 0-6 lb dial and live blued-steel weight needle!
  const hookPt=b.point(gx-.82,gy+2.14,gz)
  const hanger=new T.Group()
  hanger.position.set(hookPt[0],hookPt[1],hookPt[2])
  hanger.rotation.y=pr.a||0
- const scaleBrassMat=makeDullBrassMaterial('Spring-balance dull brass')
- const scaleIronMat=new T.MeshStandardMaterial({name:'Spring-balance iron',color:0x393c40,roughness:.46,metalness:.78})
- const cylGeo=new T.CylinderGeometry(.032,.032,.26,12)
- cylGeo.translate(0,-.15,0)
- const slotGeo=new T.BoxGeometry(.012,.18,.012)
- slotGeo.translate(0,-.15,.030)
- const rodGeo=new T.CylinderGeometry(.006,.006,.24,8)
- rodGeo.translate(0,-.36,0)
- const hookRing=new T.TorusGeometry(.024,.005,6,12)
- hookRing.translate(0,-.48,0)
- disposables.push(scaleBrassMat,scaleIronMat,cylGeo,slotGeo,rodGeo,hookRing)
- hanger.add(
-  new T.Mesh(cylGeo,scaleBrassMat),
-  new T.Mesh(slotGeo,scaleIronMat),
-  new T.Mesh(rodGeo,scaleIronMat),
-  new T.Mesh(hookRing,scaleIronMat)
- )
+ const springScale=makeBrassSpringBalance()
+ hanger.add(springScale.group)
  // Real woven willow hamper suspended cleanly from the scale hook (hoop top at y = 0.43 * 1.15 = 0.495).
  const hangHamper=makeWovenHamper(0x9c2c28,{scale:1.15})
- hangHamper.group.position.set(0,-.975,0)
+ hangHamper.group.position.set(0,-.985,0)
  hanger.add(hangHamper.group)
  hanger.visible=false
  kit.root.add(hanger)
@@ -1527,7 +1513,7 @@ export function boxSocial(kit,pr){
   pennants.removeFromParent();pennants.dispose();pMat.dispose()
   socialGroup.removeFromParent();hanger.removeFromParent()
   for(const th of tableHampers)th.dispose()
-  hangHamper.dispose()
+  hangHamper.dispose();springScale.dispose()
   for(const d of disposables)d.dispose()
  }
 
@@ -1554,9 +1540,10 @@ export function boxSocial(kit,pr){
   hanger.visible=true
 
   const auct=boxAuction(wt)
-  hangHamper.ribbonMat.color.setHex(auct.ribbon.hex)
+  hangHamper.setAccent(auct.ribbon.hex)
 
   const weightBob=auct.tier==='heavy'?.016*sin(t*1.5):.028*sin(t*3.1)
+  springScale.setWeight(auct.lb+weightBob*4.5)
   hanger.position.set(hookPt[0],hookPt[1]-auct.sag+weightBob,hookPt[2])
   const swayRate=auct.tier==='heavy'?1.2:auct.tier==='fair'?1.8:2.6
   const swayAmp=auct.tier==='heavy'?.045:.09

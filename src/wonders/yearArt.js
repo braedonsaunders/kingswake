@@ -750,7 +750,7 @@ export function makeFoldedPicnicBlanket(groundFn,cx,cz,w=2.55,d=2.05){
   const fold1=0.022*sin(lx*3.6+lz*2.1)*expEdge(u,v)
   const fold2=0.016*cos(lx*5.4-lz*3.9+0.8)*expEdge(u,v)
   const ridge=0.028*Math.exp(-((lx*0.7+lz*0.9-0.25)**2)*7.5)
-  let y=gy+0.026+fold1+fold2+ridge
+  let y=gy+0.048+fold1+fold2+ridge
 
   // Lift & gently curl the southeast corner (+u, +v) as if caught by a summit breeze!
   const cDist=max(0,(u+v-1.08)/0.92) // 0..1 inside the +X,+Z corner triangle
@@ -815,7 +815,7 @@ function expEdge(u,v){
  return 0.45+0.55*(1-min(1,e*e))
 }
 
-// ── 5. Real Woven Wicker Hamper with Ribbon Band & Bow (Parish Box Social) ──
+// ── 5. Real Woven Wicker Hamper with Checked Cloth Drape, Ribbon & Bow (Parish Box Social) ──
 let boxWickerGeoCache
 function boxWickerGeo(){
  if(boxWickerGeoCache)return boxWickerGeoCache
@@ -825,37 +825,131 @@ function boxWickerGeo(){
  return g
 }
 
+const ginghamCache=new Map()
+function ginghamClothMaps(accentHex=0x9c2c28){
+ const key=String(accentHex)
+ if(ginghamCache.has(key))return ginghamCache.get(key)
+ const c=new T.Color(accentHex)
+ const r=Math.round(c.r*255),g=Math.round(c.g*255),b=Math.round(c.b*255)
+ const map=makeCanvas(256,256,(ctx,w,h)=>{
+  // Warm unbleached cream linen base.
+  ctx.fillStyle="#efe6d3"
+  ctx.fillRect(0,0,w,h)
+  // Classic woven gingham checks (half-opacity intersecting warp & weft bands).
+  const step=32
+  ctx.fillStyle=`rgba(${r},${g},${b},0.46)`
+  for(let x=0;x<w;x+=step*2)ctx.fillRect(x,0,step,h)
+  for(let y=0;y<h;y+=step*2)ctx.fillRect(0,y,w,step)
+  // Subtle woven linen thread texture.
+  for(let y=0;y<h;y+=3){
+   ctx.fillStyle=y%6===0?"rgba(255,250,240,0.10)":"rgba(30,22,16,0.06)"
+   ctx.fillRect(0,y,w,1)
+  }
+  for(let x=0;x<w;x+=3){
+   ctx.fillStyle=x%6===0?"rgba(255,250,240,0.08)":"rgba(30,22,16,0.05)"
+   ctx.fillRect(x,0,1,h)
+  }
+ },{srgb:true,repeat:[2.2,2.2]})
+ const out={map}
+ ginghamCache.set(key,out)
+ return out
+}
+
+// Soft pleated gingham cloth tucked inside the wicker rim and hanging gracefully over the side & corner.
+function makeHamperClothDrapeGeo(scale=1){
+ // Parameterize a single folded cloth corner-napkin:
+ // u in [-1..+1] wraps around the front-left corner of the elliptical wicker rim,
+ // v in [0..1] starts tucked inside the top (v=0), crests cleanly over the woven rim (v=0.22),
+ // and hangs down the outside wall with gentle fabric pleats to a pointed napkin corner (v=1).
+ const segU=26,segV=14
+ const positions=[],uvs=[],indices=[]
+ for(let iv=0;iv<=segV;iv++){
+  const v=iv/segV
+  for(let iu=0;iu<=segU;iu++){
+   const u=(iu/segU)*2-1 // -1..+1
+   // Wrap angle around the side/front corner (from left-back side to front-right, leaving bow visible!).
+   const ang=0.95+u*1.08 // radians centered near front-left corner (+Z, -X)
+   const pleat=v>0.20 ? sin(u*PI*4.5)*(v-0.20)*0.011 : 0
+   const flare=v>0.22 ? (v-0.22)*0.018 : 0
+   let radX,radZ,y
+   if(v<0.22){
+    // Tucked smoothly over the top supper contents & cresting the woven rim lip.
+    const t=v/0.22
+    const rx=0.145+t*0.068
+    const rz=0.105+t*0.052
+    radX=rx;radZ=rz
+    y=0.202+sin(t*PI)*0.016
+   }else{
+    // Hanging gracefully down the outer wicker wall with a natural triangular napkin point at u=0.
+    const t=(v-0.22)/0.78
+    const hangLen=(0.135-0.065*u*u)*(1+0.08*sin(u*PI*3))
+    radX=0.213+flare+pleat
+    radZ=0.157+flare+pleat
+    y=0.204-t*hangLen
+   }
+   positions.push(cos(ang)*radX*scale,y*scale,sin(ang)*radZ*scale)
+   uvs.push(iu/segU,v)
+  }
+ }
+ const stride=segU+1
+ for(let iv=0;iv<segV;iv++){
+  for(let iu=0;iu<segU;iu++){
+   const a=iv*stride+iu,b=a+1,c=a+stride,d=c+1
+   indices.push(a,c,b,b,c,d)
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute("position",new T.Float32BufferAttribute(positions,3))
+ geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2))
+ geo.setIndex(indices)
+ geo.computeVertexNormals()
+ return geo
+}
+
 export function makeWovenHamper(ribbonHex=0xb82e2a,{scale=1}={}){
  const grp=new T.Group()
- const wickerMat=new T.MeshStandardMaterial({name:'Woven willow hamper',vertexColors:true,roughness:0.82,metalness:0.02})
+ const wickerMat=new T.MeshStandardMaterial({name:"Woven willow hamper",vertexColors:true,roughness:0.82,metalness:0.02})
  const mesh=new T.Mesh(boxWickerGeo(),wickerMat)
  mesh.scale.setScalar(scale)
  grp.add(mesh)
 
+ // Checked gingham cloth draped neatly over the woven rim and hanging down the side.
+ const clothMaps=ginghamClothMaps(ribbonHex)
+ const clothMat=new T.MeshStandardMaterial({
+  name:"Hamper checked cloth",
+  map:clothMaps.map,
+  roughness:0.90,
+  metalness:0.0,
+  side:T.DoubleSide
+ })
+ const clothGeo=makeHamperClothDrapeGeo(scale)
+ const clothMesh=new T.Mesh(clothGeo,clothMat)
+ grp.add(clothMesh)
+
  // Satin ribbon waist-band + twin bow loops + draped tails around the woven basket.
- const ribMat=new T.MeshStandardMaterial({name:'Hamper satin ribbon',color:ribbonHex,roughness:0.46,metalness:0.04,side:T.DoubleSide})
+ const ribMat=new T.MeshStandardMaterial({name:"Hamper satin ribbon",color:ribbonHex,roughness:0.46,metalness:0.04,side:T.DoubleSide})
  const rParts=[]
- const band=new T.CylinderGeometry(0.208*scale,0.202*scale,0.036*scale,22,1,true)
- band.scale(1,1,0.74)
+ const band=new T.CylinderGeometry(0.214*scale,0.208*scale,0.036*scale,22,1,true)
+ band.scale(1,1,0.75)
  band.translate(0,0.125*scale,0)
  rParts.push(ensureNonIndexedColored(band))
  band.dispose()
- // Bow loops & ribbon tails on the front face (+Z).
+ // Bow loops & ribbon tails on the front-right face (+Z) clear of the draped checked cloth.
  for(const side of [-1,1]){
-  const loop=new T.TorusGeometry(0.028*scale,0.008*scale,6,12)
-  loop.scale(1.3,0.72,0.5)
+  const loop=new T.TorusGeometry(0.029*scale,0.0085*scale,6,12)
+  loop.scale(1.32,0.74,0.52)
   loop.rotateZ(side*0.32)
-  loop.translate(side*0.036*scale,0.138*scale,0.156*scale)
+  loop.translate((0.035+side*0.036)*scale,0.138*scale,0.162*scale)
   rParts.push(ensureNonIndexedColored(loop))
   loop.dispose()
-  const tail=new T.PlaneGeometry(0.022*scale,0.088*scale)
+  const tail=new T.PlaneGeometry(0.022*scale,0.092*scale)
   tail.rotateZ(-side*0.24)
-  tail.translate(side*0.026*scale,0.086*scale,0.158*scale)
+  tail.translate((0.035+side*0.026)*scale,0.084*scale,0.164*scale)
   rParts.push(ensureNonIndexedColored(tail))
   tail.dispose()
  }
- const knot=new T.SphereGeometry(0.014*scale,8,8)
- knot.translate(0,0.132*scale,0.158*scale)
+ const knot=new T.SphereGeometry(0.015*scale,8,8)
+ knot.translate(0.035*scale,0.132*scale,0.164*scale)
  rParts.push(ensureNonIndexedColored(knot))
  knot.dispose()
  const ribGeo=mergeGeometries(rParts,false)
@@ -866,7 +960,189 @@ export function makeWovenHamper(ribbonHex=0xb82e2a,{scale=1}={}){
  return {
   group:grp,
   ribbonMat:ribMat,
-  dispose(){wickerMat.dispose();ribGeo.dispose();ribMat.dispose()}
+  clothMat,
+  setAccent(hex){
+   ribMat.color.setHex(hex)
+   const m=ginghamClothMaps(hex)
+   if(clothMat.map!==m.map){clothMat.map=m.map;clothMat.needsUpdate=true}
+  },
+  dispose(){wickerMat.dispose();clothGeo.dispose();clothMat.dispose();ribGeo.dispose();ribMat.dispose()}
+ }
+}
+
+// ── 5b. Brass Hanging Spring-Balance Scale with Enamel Dial & Live Weight Needle ──
+let scaleDialTexCache
+function springBalanceDialTexture(){
+ if(scaleDialTexCache)return scaleDialTexCache
+ scaleDialTexCache=makeCanvas(512,512,(ctx,w,h)=>{
+  const cx=w/2,cy=h/2,R=w*0.46
+  // Warm aged cream enamel dial face with subtle outer brass shadow ring.
+  const bg=ctx.createRadialGradient(cx,cy,R*0.15,cx,cy,R)
+  bg.addColorStop(0.00,"#f5eedc")
+  bg.addColorStop(0.80,"#e6dbc0")
+  bg.addColorStop(0.95,"#c8b58b")
+  bg.addColorStop(1.00,"#8d7546")
+  ctx.fillStyle=bg
+  ctx.beginPath();ctx.arc(cx,cy,R,0,PI*2);ctx.fill()
+
+  // Inner engraved hairline circle & brass-framed outer tick ring.
+  ctx.strokeStyle="#2a241b"
+  ctx.lineWidth=4
+  ctx.beginPath();ctx.arc(cx,cy,R*0.86,0,PI*2);ctx.stroke()
+  ctx.lineWidth=2
+  ctx.beginPath();ctx.arc(cx,cy,R*0.72,0,PI*2);ctx.stroke()
+
+  // Graduated 0-6 lb ticks spanning 300 degrees clockwise from top (12 o-clock = 0 lb).
+  const startA=-PI/2
+  const spanA=PI*1.666
+  for(let i=0;i<=30;i++){
+   const lb=i*0.2
+   const a=startA+(lb/6)*spanA
+   const major=i%5===0
+   const half=!major&&i%2===0
+   const rOut=R*0.86
+   const rIn=major?R*0.66:half?R*0.74:R*0.78
+   ctx.strokeStyle="#201c16"
+   ctx.lineWidth=major?6:half?3:2
+   ctx.beginPath()
+   ctx.moveTo(cx+cos(a)*rIn,cy+sin(a)*rIn)
+   ctx.lineTo(cx+cos(a)*rOut,cy+sin(a)*rOut)
+   ctx.stroke()
+   if(major){
+    const num=Math.round(lb)
+    const nr=R*0.50
+    ctx.fillStyle="#1c1812"
+    ctx.font="bold 44px Georgia, serif"
+    ctx.textAlign="center"
+    ctx.textBaseline="middle"
+    ctx.fillText(String(num),cx+cos(a)*nr,cy+sin(a)*nr+2)
+   }
+  }
+  ctx.fillStyle="#4a3d28"
+  ctx.font="bold 24px Georgia, serif"
+  ctx.textAlign="center"
+  ctx.fillText("LBS",cx,cy+R*0.30)
+  ctx.font="italic 17px Georgia, serif"
+  ctx.fillText("ST. ROCH",cx,cy-R*0.23)
+ },{srgb:true})
+ return scaleDialTexCache
+}
+
+// Authentic dull yellow-brown brass circular hanging spring balance (r = 0.12 m)
+// with turned brass bezel, baked-enamel 0-6 lb dial face on front & back, and
+// rotating blued-steel weight needles showing the hanging basket's live poundage!
+export function makeBrassSpringBalance(){
+ const grp=new T.Group()
+ const brassMat=makeDullBrassMaterial("Spring-balance dull brass")
+ const ironMat=new T.MeshStandardMaterial({name:"Spring-balance iron",color:0x2e3338,roughness:0.42,metalness:0.82})
+ const needleMat=new T.MeshStandardMaterial({name:"Spring-balance blued needle",color:0x1b2432,roughness:0.32,metalness:0.85})
+ const dialMat=new T.MeshStandardMaterial({
+  name:"Spring-balance enamel dial",
+  map:springBalanceDialTexture(),
+  roughness:0.36,
+  metalness:0.04
+ })
+ const disposables=[brassMat,ironMat,needleMat,dialMat]
+
+ // Brass housing parts: top ring, circular casing drum, front & back turned brass bezels, lower collar.
+ const bParts=[]
+ const topRing=new T.TorusGeometry(0.028,0.006,8,16)
+ topRing.translate(0,-0.026,0)
+ bParts.push(ensureNonIndexedColored(topRing))
+ topRing.dispose()
+
+ const topNeck=new T.CylinderGeometry(0.015,0.020,0.036,12)
+ topNeck.translate(0,-0.064,0)
+ bParts.push(ensureNonIndexedColored(topNeck))
+ topNeck.dispose()
+
+ const drum=new T.CylinderGeometry(0.122,0.122,0.046,28)
+ drum.rotateX(PI/2)
+ drum.translate(0,-0.195,0)
+ bParts.push(ensureNonIndexedColored(drum))
+ drum.dispose()
+
+ for(const side of [-1,1]){
+  const bezel=new T.TorusGeometry(0.118,0.012,10,28)
+  bezel.translate(0,-0.195,side*0.024)
+  bParts.push(ensureNonIndexedColored(bezel))
+  bezel.dispose()
+ }
+
+ const botCollar=new T.CylinderGeometry(0.022,0.016,0.044,12)
+ botCollar.translate(0,-0.330,0)
+ bParts.push(ensureNonIndexedColored(botCollar))
+ botCollar.dispose()
+
+ const brassGeo=mergeGeometries(bParts,false)
+ for(const p of bParts)p.dispose()
+ disposables.push(brassGeo)
+ grp.add(new T.Mesh(brassGeo,brassMat))
+
+ // Crisp circular enamel dial faces on both front (+Z) and back (-Z).
+ const dialGeo=new T.CircleGeometry(0.110,28)
+ disposables.push(dialGeo)
+ const frontDial=new T.Mesh(dialGeo,dialMat)
+ frontDial.position.set(0,-0.195,0.0255)
+ const backDial=new T.Mesh(dialGeo,dialMat)
+ backDial.position.set(0,-0.195,-0.0255)
+ backDial.rotation.y=PI
+ grp.add(frontDial,backDial)
+
+ // Rotating blued-steel weight pointer needles (front + back) with brass center cap!
+ const needleParts=[]
+ const blade=new T.BufferGeometry()
+ blade.setAttribute("position",new T.BufferAttribute(new Float32Array([
+  -0.0065,-0.022,0,   0.0065,-0.022,0,   0,0.094,0
+ ]),3))
+ blade.computeVertexNormals()
+ needleParts.push(ensureNonIndexedColored(blade))
+ blade.dispose()
+ const tail=new T.CircleGeometry(0.011,10)
+ tail.translate(0,-0.024,0)
+ needleParts.push(ensureNonIndexedColored(tail))
+ tail.dispose()
+ const needleGeo=mergeGeometries(needleParts,false)
+ for(const p of needleParts)p.dispose()
+ const bossGeo=new T.CylinderGeometry(0.011,0.013,0.008,12)
+ bossGeo.rotateX(PI/2)
+ disposables.push(needleGeo,bossGeo)
+
+ const frontNeedle=new T.Group()
+ frontNeedle.position.set(0,-0.195,0.0305)
+ frontNeedle.add(new T.Mesh(needleGeo,needleMat),new T.Mesh(bossGeo,brassMat))
+
+ const backNeedle=new T.Group()
+ backNeedle.position.set(0,-0.195,-0.0305)
+ backNeedle.rotation.y=PI
+ backNeedle.add(new T.Mesh(needleGeo,needleMat),new T.Mesh(bossGeo,brassMat))
+ grp.add(frontNeedle,backNeedle)
+
+ // Lower iron draw-rod & forged hook ring holding the hanging wicker hamper handle.
+ const iParts=[]
+ const rod=new T.CylinderGeometry(0.0065,0.0065,0.135,8)
+ rod.translate(0,-0.405,0)
+ iParts.push(ensureNonIndexedColored(rod))
+ rod.dispose()
+ const hook=new T.TorusGeometry(0.025,0.0055,6,14,PI*1.45)
+ hook.rotateZ(PI*0.78)
+ hook.translate(0,-0.485,0)
+ iParts.push(ensureNonIndexedColored(hook))
+ hook.dispose()
+ const ironGeo=mergeGeometries(iParts,false)
+ for(const p of iParts)p.dispose()
+ disposables.push(ironGeo)
+ grp.add(new T.Mesh(ironGeo,ironMat))
+
+ return {
+  group:grp,
+  setWeight(lb){
+   // 0 lb = top (angle 0), 6 lb = 300 degrees clockwise (-PI*1.666 around +Z).
+   const ang=-(max(0,min(6,lb))/6)*(PI*1.666)
+   frontNeedle.rotation.z=ang
+   backNeedle.rotation.z=ang
+  },
+  dispose(){for(const d of disposables)d.dispose()}
  }
 }
 
