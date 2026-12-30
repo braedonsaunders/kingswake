@@ -72,10 +72,18 @@ function planking(b,i,a,c,width,rise,broken){
   if(edge>Math.max(width(a),width(c))+.16)continue
   const hole=broken&&(i>=2&&i<=3&&mid>.96||i>=-6&&i<=-4&&mid<-.64||edge>3.3&&abs(i)>5&&n>.15)
   if(hole){
-   if(i!==2&&i!==-4)continue
-   const t=i===2?a:c,A=[left(t),rise(t),21*t],B=[right(t),rise(t),21*t]
-   const P=[mid+.14*n,rise(t)+.14+.17*n,21*t+(i===2?1:-1)*(.6+.5*cos(seed))]
-   b.face('worn',oak,A,B,P);b.face('worn',oak,B,A,P)
+   if(i!==2&&i!==-4||cos(seed*3)<-.75)continue
+   // Splits run with the grain. Some boards snapped almost flush
+   // with the rib, others still hang down into the hold.
+   const dir=i===2?1:-1,t=dir>0?a:c,y=rise(t)-.039
+   const length=.19+1.11*(.5+.5*sin(seed*4.87)),slope=.46*cos(seed*3.11)-.12
+   const cuts=[l,l+.084+.051*n,r-.068+.037*cos(seed),r]
+   for(let k=0;k<3;k++){
+    const u=(cuts[k]+cuts[k+1])*.5,d=length*(.81+.37*cos(seed+k*8.03))
+    const h=y+d*(slope+.074*sin(seed*7+k))
+    b.beam(n<0?'wetwood':'worn',boards[abs(j)%6],[u,y,21*t],[u,h,21*t+dir*d],cuts[k+1]-cuts[k]-.004,.1)
+    if(k===1&&n>0)b.beam('oak',honey,[u,h,21*t+dir*d],[u,h+.06*n,21*t+dir*(d+.22*n)],.031,.034)
+   }
    continue
   }
   const seam=(i+j*5)%4===0,offset=seam?.018:0
