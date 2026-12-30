@@ -13,6 +13,7 @@ import {seeded} from '../../shared/rules.js'
 import {outfit} from '../wardrobe.js'
 import {women} from '../throng.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
+import {trackLens} from '../beacons.js'
 
 const {sin,cos,tan,abs,max,min,PI,hypot}=Math
 
@@ -661,8 +662,9 @@ function buildListingRangeLight(kit){
   // Surrounding catadioptric brass lens ring
   addBox(fresnel,.06,1.08,.06,mats.brass,sin(a+PI/4)*.56,0,cos(a+PI/4)*.56)
  }
- // Inner glowing wick core
- addCyl(fresnel,.18,.22,.42,10,mats.fresnelWhite,0,0,0)
+ // Inner glowing wick core tracked by shared src/beacons.js volumetric sweepLight!
+ const fresnelCore=addCyl(fresnel,.20,.24,.48,10,mats.fresnelWhite,0,0,0)
+ const untrackLens=trackLens(site,fresnelCore)
  // Shared gallery interior lamp light
  const [glx,gly,glz]=tiltToSite(0,11.18,0)
  lights.push({x:glx,y:gly,z:glz,power:16,colour:0xffe4a8})
@@ -897,6 +899,7 @@ function buildListingRangeLight(kit){
  }
 
  onKitClose(kit,()=>{
+  untrackLens?.()
   if(crowdList){for(const e of crowdList)e.who.remove?.();crowdList=null}
   foamTexA?.dispose();foamTexB?.dispose();matFoamA.dispose();matFoamB.dispose()
  })
