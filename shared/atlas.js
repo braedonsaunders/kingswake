@@ -3,7 +3,7 @@ import {ports} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
 import {grade} from './roads.js'
-import {seatSettle} from './settle/kit.js'
+import {seatSettle,seatSteps} from './settle/kit.js'
 import {decodeCountry} from './country.js'
 
 // The beaches people drive to: the whole waterfront of the east shore, down to
@@ -27,6 +27,16 @@ function lonlat(x,z){
 // only needed in the cells next to a shoreline. The coarse field handles
 // open water and distant terrain, with every island ring retained up close.
 export function decodeAtlas(buffer,country=null,tiled=null){
+ return finish(readAtlas(buffer,country,tiled))
+}
+
+function finish(parts){
+ let step
+ do{step=parts.next()}while(!step.done)
+ return step.value
+}
+
+function* readAtlas(buffer,country,tiled){
  const [version,nx,nz,step,n]=new Uint32Array(buffer,0,5)
  if(version!==1||nx!==5120||nz!==2304||step!==20||n<1038||n>4000)throw Error('Unrecognized shore survey')
  const hx=nx*step/2,hz=nz*step/2
@@ -38,6 +48,7 @@ export function decodeAtlas(buffer,country=null,tiled=null){
   const pairs=new Float32Array(buffer,index,2*count);index+=8*count
   const ring=[]
   for(let j=0;j<count;j++){
+   if((j&2047)===0)yield
    const x=pairs[j*2],z=pairs[j*2+1]
    ring.push([x,z])
    if(j===0)continue
@@ -159,7 +170,7 @@ export function decodeAtlas(buffer,country=null,tiled=null){
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
  country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
  // Only now does the ground lie as it will. A place seated before this floats.
- seatSettle(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
+ yield* seatSteps(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
  // The lie of the land before anybody cut a road through it. Towns and farms
  // are laid out on this, so that a new road never moves a house.
  const raw=country?(x,z)=>mould(x,z,country.shape(x,z,height(x,z))):(x,z)=>mould(x,z,height(x,z))
@@ -175,6 +186,10 @@ export function decodeAtlas(buffer,country=null,tiled=null){
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into
 // exact bit-for-bit raster grids on demand.
 export function decodeTiledAtlas(baseBuf){
+ return finish(tiledSurvey(baseBuf))
+}
+
+export function* tiledSurvey(baseBuf,initial=[]){
  const dv=new DataView(baseBuf)
  if(dv.getUint32(0,true)!==0x4B574C42)throw Error('Unrecognized tiled shore survey')
  const metaLen=dv.getUint32(4,true)
@@ -234,8 +249,9 @@ export function decodeTiledAtlas(baseBuf){
  }
  const canopy=expand(ocan,nx>>2)
 
+ yield
  const country=decodeCountry(baseBuf,{head:landHead,block,cover,canopy})
- const chart=decodeAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
+ yield
  const tw=nx/TX,th=nz/TZ,hx=nx*step/2,hz=nz*step/2
  const loaded=new Uint8Array(TX*TZ)
 
@@ -272,6 +288,10 @@ export function decodeTiledAtlas(baseBuf){
   return [tx,ty]
  }
 
+ // The initial squares are already here. Stamp them before seating the
+ // settlements so every house is placed just once, on the exact survey.
+ for(const tile of initial){applyTile(tile,false);yield}
+ const chart=yield* readAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
  return Object.assign(chart,{
   tiled:true,tx:TX,tz:TZ,tileLoaded:loaded,tilesFor,applyTile,
   hasAt:(x,z,margin=120)=>tilesFor(x,z,margin).every(([tx,ty])=>loaded[ty*TX+tx]===1)
