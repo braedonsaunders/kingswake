@@ -304,7 +304,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const buds=mix(leaf,vec3(.14,.188,.061),frost.w)
    const autumn=mix(vec3(.32,.165,.024),vec3(.31,.061,.018),patch)
    const crown=mix(mix(buds,autumn,frost.x),vec3(.079,.065,.052),frost.y)
-   const canopy=mix(vec3(.028,.056,.031),crown,leafy.mul(.85))
+   const above=smoothstep(100,280,cameraPosition.y.sub(p.y))
+   const canopy=mix(vec3(.028,.056,.031),crown,leafy.mul(.85)).mul(above.mul(-.16).add(1))
    distant.assign(mix(distant,canopy.mul(add(.5,mul(.85,mid.r))),.75))
    // The bare shield has a grain. Ice ground it along its bands, pink and grey,
    // and pines stand in rows wherever a crack runs through it.
@@ -324,6 +325,10 @@ export function shoreMaterial(pit,roads,sky,tiles){
    distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
    distant.assign(mix(distant,grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b)),lea.mul(.9)))
    distant.assign(mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b)).mul(add(.7,mul(.6,mid.r))),mire))
+   // On the high shield pines fill the gaps between the distant crowns.
+   // Keep the pale granite lip and steep faces bare.
+   const pine=above.mul(smoothstep(2,8,p.y),smoothstep(.66,.88,landN.y))
+   shield_.assign(mix(shield_,canopy,pine.mul(.8)))
    distant.assign(mix(distant,mix(shield_,vec3(.085,.09,.05),crack.mul(.6)).mul(add(.8,mul(.4,mid.a))),dome.mul(.9)))
    distant.assign(mix(distant,vec3(.5,.41,.27),dune))
    // Ferns and moss close over the brown between the stems.
