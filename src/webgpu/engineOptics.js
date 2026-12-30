@@ -1,7 +1,9 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
- output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
- pow,smoothstep,exp,log,sqrt,ivec2,textureSize,context,highpModelViewMatrix,highpModelNormalViewMatrix} from 'three/tsl'
+ output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
+ pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
+import {centreView} from './eyeSpace.js'
+import {eyeContext,centred,instanced,nearPoint} from './eyeView.js'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
 import {trackMotion,retrace} from './imageMotion.js'
 import {dither as grain,worldBias} from './lightField.js'
@@ -431,6 +433,29 @@ export function reflectionWeight(travel,jump){
  return 1-T.MathUtils.smoothstep(Math.min(travel,jump),10,22)
 }
 
+// Three keeps the previous model and view separately. Join them before
+// upload as well, or the resolve pulls a steady edge back and forth.
+class EyeMotion extends motion.constructor{
+ constructor(){
+  super()
+  this.previousView=uniform(new T.Matrix4())
+ }
+ update(frame){
+  super.update(frame)
+  // Stage vertices for both times are relative to this frame's origin.
+  const world=frame.object.isStageBatch?frame.object.matrixWorld:this.previousModelWorldMatrix.value
+  this.previousView.value.multiplyMatrices(this.previousCameraViewMatrix.value,world)
+  if(instanced(frame.object))centreView(this.previousView.value)
+ }
+ setup(builder){
+  const batch=instanced(builder.object)
+  const now=this.currentProjectionMatrix.mul(batch?nearPoint(centred,positionLocal):modelViewMatrix.mul(vec4(positionLocal,1)))
+  const was=this.previousProjectionMatrix.mul(batch?nearPoint(this.previousView,positionPrevious):this.previousView.mul(vec4(positionPrevious,1)))
+  return now.xy.div(now.w).sub(was.xy.div(was.w))
+ }
+}
+const velocity=new EyeMotion()
+
 export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
@@ -444,10 +469,9 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
  const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
  const gone=new T.Vector3(),went=new T.Vector3()
- // Forty kilometres from the middle of the map the graphics card counts in
- // steps of four millimetres. Half a metre from the eye that shook a tool at
- // every pace, so what is held is placed by the processor, in full numbers.
- const common=renderer.contextNode,near=context({...common.value,modelViewMatrix:highpModelViewMatrix,modelNormalViewMatrix:highpModelNormalViewMatrix})
+ // At forty kilometres a float takes four-millimetre steps. Combine
+ // view and model in full precision before any vertex is projected.
+ const common=renderer.contextNode,near=eyeContext(common)
  const track=trackMotion(graph,renderer,u,clipNow,clipWas,previous,low)
  let w,h,turn=0,wentIn=.016
  function draw(scene,eye,held){
@@ -464,7 +488,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   if(held){m[10]*=HAND;m[14]*=HAND}
   try{
    if(!held)weather.drawClouds?.(renderer,eye,w,h)
-   if(held&&!globalThis.kwCoarse)renderer.contextNode=near
+   if(!globalThis.kwCoarse)renderer.contextNode=near
    renderer.render(scene,eye)
   }finally{renderer.contextNode=common;eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }

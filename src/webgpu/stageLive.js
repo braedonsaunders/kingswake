@@ -1,7 +1,8 @@
+import {eyeOrigin} from './eyeSpace.js'
 import {atTitle} from '../landing.js'
 import {streams} from './stageStreams.js'
 import * as T from 'three/webgpu'
-import {Fn,attribute,float,fract,instanceIndex,positionPrevious,screenCoordinate,storage,transformNormal,uint,varyingProperty,vec2,vec4} from 'three/tsl'
+import {Fn,attribute,float,fract,instanceIndex,modelWorldMatrix,positionPrevious,mat3,vec3,screenCoordinate,storage,transformNormal,uint,varyingProperty,vec2} from 'three/tsl'
 
 function transforms(buffers){
  const pose=storage(buffers.pose,'mat4').toReadOnly(),list=storage(buffers.list,'uint').toReadOnly()
@@ -13,11 +14,17 @@ function transforms(buffers){
  }
 }
 
-// Every solid wall, stone and board in a stage uses the same transforms.
-// Their shadow needs no dye, surface normal or material-specific fields.
+// Subtract before applying the vertex offset. Translation is split
+// across the last column and the spare row of each affine pose.
+function localPoint(matrix,p){
+ const offset=matrix.element(3).xyz.sub(modelWorldMatrix.element(3).xyz)
+ const tail=vec3(matrix.element(0).w,matrix.element(1).w,matrix.element(2).w)
+ return mat3(matrix).mul(p).add(offset,tail)
+}
+
 function silhouette(buffers){
  const instance=transforms(buffers)
- return {key:'stage solid',layout:buffers.pose.id,place:({position})=>Fn(()=>instance().matrix.mul(vec4(position,1)).xyz)()}
+ return {key:'stage solid',layout:buffers.pose.id,place:({position})=>Fn(()=>localPoint(instance().matrix,position))()}
 }
 
 // Wrap the vertex part of the game's material, not the lighting model. The
@@ -39,9 +46,9 @@ function dressed(source,buffers,leaves,fadeLevel,solid){
    dye.assign(instanceColour)
    if(fadeLevel)fade.assign(float(entry.shiftRight(uint(24))))
    const point=(kw.place?kw.place({position,normal,matrix,instanceColour,branchRoom:lane(2),stem:lane(3),spray:lane(4)}):position).toVar()
-   if(builder.needsPreviousData())positionPrevious.assign(matrix.mul(vec4(positionPrevious,1)).xyz)
+   if(builder.needsPreviousData())positionPrevious.assign(localPoint(matrix,positionPrevious))
    if(builder.hasGeometryAttribute('normal'))normal.assign(transformNormal(normal,matrix))
-   return matrix.mul(vec4(point,1)).xyz
+   return localPoint(matrix,point)
   })(),
   tint:args=>{
    const colour=args.colour.mul(dye)
@@ -202,7 +209,12 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
  function changed(g){
   for(const b of batches.values())b.changed(g)
  }
- return {update,changed,refresh,get revision(){return revision},get pending(){return busy},dispose(){
+ const origin=new T.Vector3()
+ function anchor(camera){
+  eyeOrigin(origin,camera)
+  for(const b of batches.values())b.mesh.matrixWorld.setPosition(origin)
+ }
+ return {update,changed,refresh,anchor,get revision(){return revision},get pending(){return busy},dispose(){
   backend.destroyTexture=destroy
   pending(false)
   for(const b of batches.values())b.dispose()

@@ -67,7 +67,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const straw=wheat.select(mix(vec3(.43,.86,.38),vec3(1.04,1.06,.83),cut.select(1,ripe)),vec3(.51,.89,.59))
   tint.mulAssign(rank.select(straw,vec3(1)))
   return moving(clock.time,breeze=>{
-   const transformed=stem.xyz.toVar()
+   const transformed=vec3(0).toVar()
    const side=spray.xy.toVar()
    // Crops seen from afar stand aside for the finer rows around your feet.
 
@@ -234,9 +234,9 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     transformed.xz.addAssign(lay.div(maxNode(1,length(lay))).mul(tip).mul(tip).mul(stood).mul(laid).mul(.55))
    })
    If(h.lessThanEqual(0).or(growth.lessThanEqual(0)),()=>{
-    transformed.assign(stem.xyz.sub(vec3(0,.3,0)))
+    transformed.assign(vec3(0,-.3,0))
    })
-   return local(transformed)
+   return local(stem.xyz,transformed)
   })
  })()
  const row=texture(stalks()),plants=texture(map)

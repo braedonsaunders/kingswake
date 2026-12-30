@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
- screenCoordinate,screenSize,uv,materialReference,positionWorld} from 'three/tsl'
+ screenCoordinate,screenSize,uv,materialReference,positionLocal,positionView,cameraViewMatrix,mat3} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
 import {place} from './lightSurface.js'
 import {shadowCache} from './lightShadowCache.js'
@@ -80,6 +80,7 @@ class Caster extends T.NodeMaterial{
   this.side=sideOf(source)
   this.fog=this.colorWrite=false
   this.sunClip=clip
+  this.localClip=uniform(new T.Matrix4()).onObjectUpdate(({object},self)=>self.value.multiplyMatrices(this.sunClip.value,object.matrixWorld))
   this.kw=source.kw
   this.alphaTest=source.alphaTest
   this.map=source.map
@@ -99,7 +100,7 @@ class Caster extends T.NodeMaterial{
   })()
  }
  setupModelViewProjection(){
-  return this.sunClip.mul(vec4(positionWorld,1))
+  return this.localClip.mul(vec4(positionLocal,1))
  }
  setupPosition(builder){
   place(this.kw)
@@ -145,6 +146,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  const local=projection(),remote=projection()
  const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
  const matrix=uniform(new T.Matrix4()).setGroup(renderGroup)
+ // Apply the shadow transform to metres from the eye. A world
+ // position interpolated across a nearby wall loses the contact edge.
+ const receiver=uniform(new T.Matrix4()).setGroup(renderGroup).onRenderUpdate(({camera},self)=>self.value.multiplyMatrices(matrix.value,camera.matrixWorld))
  const settings=uniform(new T.Vector3()).setGroup(renderGroup)
  const inverse=new T.Matrix4(),relative=new T.Matrix4(),drawnWide=new T.Matrix4()
  const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
@@ -259,7 +263,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  return {key,wide,maps:{near,far},matrix,settings,extra,follow,draw,
   far(mesh){extra.add(mesh);return mesh},
   refresh(){due=true},
-  sample:(at,normal)=>filter({near,far,matrix,settings},at,normal),
+  sample:(at,normal)=>filter({near,far,matrix:receiver,settings},positionView,mat3(cameraViewMatrix).mul(normal)),
   dispose(){
    for(const view of [local,remote])for(const m of view.opaque.values())m.dispose()
    close.dispose();distant.dispose();near.dispose();far.dispose();extra.clear()
