@@ -47,6 +47,7 @@ import {kitAction} from './kit.js'
 import {diveAction} from './dives.js'
 import {questAction} from './quests.js'
 import {initJobs,joinJobs,leaveJobs,jobAction,tickJobs} from './jobs.js'
+import {haulAction} from './haulage.js'
 import {fallOff} from './curios.js'
 import {marbleAction} from './youngsters.js'
 import {joinManitou,tickManitou} from './manitou.js'
@@ -198,6 +199,7 @@ export class World{
   if(a.type==='dive')return diveAction(this,p,a)
   if(a.type==='quest')return questAction(this,p,a)
   if(a.type==='job')return jobAction(this,p,a)
+  if(a.type==='haul')return haulAction(this,p,a)
   if(a.type==='site')return siteAction(this,p,a)
   if(a.type==='marble')return marbleAction(this,p,a)
   if(a.type==='off')return fallOff(this,p)

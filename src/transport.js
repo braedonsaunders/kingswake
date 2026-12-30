@@ -1,3 +1,4 @@
+import {showLoad} from './haulage.js'
 import {driver,onFoot,offerRoad,unload,acknowledge} from './wayfarers.js'
 import {ours} from '../shared/clans.js'
 import {rideInput} from './rideInput.js'
@@ -205,6 +206,7 @@ export function transport(g,{note,send}){
    }
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock,v.id<0?g.w.time-g.w.stamp:null)
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
+   showLoad(m,v)
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
    if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='car'||see.throttle)){
@@ -239,6 +241,7 @@ export function transport(g,{note,send}){
     }
    }else m.riding=false
   }
+  g.haulage?.update()
   mail.draw(scene,chart,dt,eye,ride?.see?.kind==='plane');if(mail.moving)self.moving=true
   tracks?.finish(g.clock);marks?.finish(g.clock);dust?.update(dt,g.day)
   const source=ride||heard

@@ -81,7 +81,7 @@ In this order. Found in a two-player playtest on 29 December.
 8. ~~**The same moment for both:** shouts and thunder.~~ Done, in `src/sameEar.js`. People in a group already stood in the same places: one was hidden behind another.
 
 ### Roads and small places
-- A reason to ride a road twice, such as carrying flour.
+- ~~A reason to ride a road twice, such as carrying flour.~~ Every village on a road has a load at its door each day for a horse, buggy, carriage or roadster, and one to take back. It pays by weight and distance, more for regulars, and clan friends who come along are paid too.
 - People at the small stops that have nobody.
 - ~~Boulders come through the firebox at the Bear Landing Griddle.~~ The chimney of every log house now stands on its range.
 - ~~Check that the livery keeper sells horses again after giving advice.~~ He does: what is left to ask comes back under the answer.
