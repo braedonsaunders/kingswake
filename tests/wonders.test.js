@@ -4,7 +4,9 @@ import assert from 'node:assert/strict'
 import {planPlace,seatSite} from '../shared/settle/kit.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {siteAction} from '../server/places.js'
-import {knockFirst} from '../server/wonders.js'
+import {moving} from '../src/wonders/motion.js'
+import {tickDoing} from '../server/doing.js'
+import {knockFirst,crossLine} from '../server/wonders.js'
 
 function visit(t,custom,doings=[]){
  const s=planPlace({id:'test-wonder',x:400,z:60,yaw:.3,size:'stop',props:[{type:'sign',custom,x:0,z:0}],doings})
@@ -12,7 +14,7 @@ function visit(t,custom,doings=[]){
  seatSite(s,()=>11)
  siteById.set(s.id,s)
  t.after(()=>siteById.delete(s.id))
- const events=[],world={w:{time:520,province:{sites:{state:{},found:{},open:{}}}},cool:new Map(),emit:e=>events.push(e),msg:line=>events.push({line})}
+ const events=[],world={active:new Map(),w:{time:520,province:{sites:{state:{},found:{},open:{}}}},cool:new Map(),emit:e=>events.push(e),msg:line=>events.push({line})}
  const stand=id=>markAt(s,s.marks.find(m=>m.id==='do.'+id),world.w.time,world.w)
  const guest=(id,mark)=>({id,hp:100,tales:[],heard:[],travel:stand(mark)})
  const use=(p,id)=>{
@@ -61,4 +63,87 @@ test('All eighty steps agree with their landings in a turned plan',t=>{
   assert.equal(landing.y,3*i+3)
   assert.equal(landing.z,i%2?3.85:-3.85)
  }
+})
+
+test('Refused donations cost nothing and do not advance the catalogue',t=>{
+ const {guest,use}=visit(t,null,[{id:'boot',x:1,z:2,do:'donate',cost:{fish:1},short:'Bring a fish.',lines:'No. {all}.',flag:'donor'}])
+ const p=guest(1,'boot')
+ p.goods={fish:0}
+ assert.equal(use(p,'boot').line,'Bring a fish.')
+ assert.equal(p.wonders,undefined)
+ p.goods.fish=1
+ assert.equal(use(p,'boot').line,'No. 1.')
+ assert.equal(p.goods.fish,0)
+ assert.deepEqual(p.tales,['donor'])
+})
+
+test('The gorge answers with the last call from yesterday, including another traveller’s',t=>{
+ const {world,guest,use}=visit(t,null,['High','Low'].map(id=>({id,x:0,z:0,do:'shout',words:id,lines:'Still.'})))
+ const one=guest(1,'High'),two=guest(2,'Low')
+ assert.equal(use(one,'High').line,'Still.')
+ assert.equal(use(one,'Low').line,'Still.')
+ world.w.time+=2400
+ assert.equal(use(two,'High').line,'Low')
+ assert.equal(use(one,'High').line,'Low')
+ world.w.time+=4800
+ assert.equal(use(one,'High').line,'Still.')
+})
+
+test('Dancers, riders and sliders agree with a spectator and return to their feet',t=>{
+ for(const [model,id] of [['ballroom','dance'],['carousel','ride'],['ice-hill','slide']]){
+  const {guest,use,world,events}=visit(t,model)
+  const p=guest(1,id)
+  if(id==='dance'){
+   use(p,id)
+   assert.equal(events.length,0)
+   world.w.time=1400;use(p,id)
+   assert.equal(events.length,0)
+   world.w.time=1650
+  }
+  use(p,id)
+  const {start,until}=p.doing.track
+  const there=moving(p,start+1.2)
+  assert.deepEqual(there,moving(structuredClone(p),start+1.2))
+  assert.notEqual(there.z,p.travel.z)
+  assert.equal(moving(p,until).z,p.travel.z)
+  world.active=new Map([[p.id,p]])
+  world.w.time=until
+  tickDoing(world)
+  assert.equal(p.doing,undefined)
+ }
+})
+
+test('A crossing needs a skiff and the far bank before credit',t=>{
+ const {guest,use,world,events}=visit(t,null,[{id:'cow',do:'tow',x:0,z:1,to:{x:0,z:26},flag:'home',finish:'She walks up the bank.'}])
+ const p=guest(1,'cow')
+ assert.equal(use(p,'cow').line,'Bring a rowboat.')
+ p.travel.row='skiff'
+ use(p,'cow')
+ crossLine(world,p,()=>{})
+ assert.deepEqual(p.tales,[])
+ Object.assign(p.travel,{x:p.course.x,z:p.course.z})
+ crossLine(world,p,()=>{})
+ assert.equal(p.course,undefined)
+ assert.equal(events.at(-1).line,'She walks up the bank.')
+ assert.deepEqual(p.tales,['home'])
+})
+
+test('Two riders take different horses even on the same beat',t=>{
+ const {guest,use,world}=visit(t,'carousel')
+ const a=guest(1,'ride'),b=guest(2,'ride')
+ world.active.set(a.id,a);world.active.set(b.id,b)
+ use(a,'ride')
+ world.w.time--
+ use(b,'ride')
+ assert.notEqual(a.doing.track.slot,b.doing.track.slot)
+ const at=moving(a,world.w.time+3),next=moving(b,world.w.time+3)
+ assert.ok(Math.hypot(at.x-next.x,at.z-next.z)>2)
+})
+
+test('A wild place preserves the meadow outside the paths and sight lines',()=>{
+ const paths=[[2,3,4,7,1]]
+ const s=planPlace({id:'flowers',wild:true,sight:[[0,35,8]],size:'stop',paths,props:[{type:'sign',custom:'doors',x:0,z:0}]})
+ planWonders(s)
+ assert.deepEqual(s.dirt,paths)
+ assert.deepEqual(s.clear,[{x0:0,z0:35,x1:0,z1:0,r:4,sight:true}])
 })

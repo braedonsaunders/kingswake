@@ -14,21 +14,27 @@ doings:[
 ```
 
 * Required fields are `id,do,x,z,label`. The E prompt defaults to a reach of 2.4 m. Use `reach` to change it. Height `y` above ground defaults to 0, or .45 for sit. For water use `level` in absolute metres above lake zero instead. A seat faces local +Z turned by `a` radians. Ordinary bench props already have seats.
-* Verbs are `knock, ring, play, ride, climb, slide, dance, bribe, listen, shout, tow, row, sit, sign-on, donate, race, turn, vote, borrow, return, call, feed, wave, light, measure`. The label says exactly what is done. Give a reply in `lines` (a string or a list, cycling per player). Optional `night, rain, winter, again` replace lines in that order. Use `hours:[20,5]` or `clear:true` to limit availability. Optional `sound` is a game sound key. For play, use `note:0` through 10. Use `order:1` through N on a run of play marks and `finish` on the last for a tune. For knock, `answer:2` knocks back twice. For shout, `words` is what the gorge keeps until tomorrow.
+* Verbs are `knock, ring, play, ride, climb, slide, dance, bribe, listen, shout, tow, row, sit, sign-on, donate, race, turn, vote, borrow, return, call, feed, wave, light, measure`. The label says exactly what is done. Give a reply in `lines` (a string or a list, cycling per player). Optional `winter, rain, night, again` take precedence over lines in that order. Use `hours:[20,5]` or `clear:true` to limit availability. Optional `sound` is a game sound key. For play, use `note:0` through 10. Use `order:1` through N on a run of play marks and `finish` on the last for a tune. For knock, `answer:2` knocks back twice. For shout, `words` is what the gorge keeps until tomorrow.
 * In replies `{n}` counts your turns, `{all}` counts everybody's, `{feet}` starts at `feet` (default 12) and grows by one each turn. Set `shared:true` to cycle by everybody's count. Use `cost:{fish:1}` or `cost:{gold:1}` for a payment and `short` for refusal. Fish are stored as fish. Use `flag` for a personal tale, `needs` for a required tale, `shut` for refusal and `heard` for the ID of another place. No free goods.
-* For a climb or crossing give `to:{x,z,y,a}` with y above ground at the destination, a optional facing as for sit. Give a way back. For row, tow or race give `to:{x,z}` on clear water. For dance or ride the centre is x,z, `radius` defaults to 1.2. Motions are short and end where you started unless a crossing was specified.
-* One each per place of the following props, using `{type:'sign',custom:'pickerel',x:0,z:0,a:0}`. All include their own prompts. Optionally override a built-in prompt by putting its exact id in doings, supplying only the fields to change. Keep ground fairly level. Footprints below include approaches, in local metres.
+* For a climb or crossing give `to:{x,z,y,a}` with y above ground at the destination, an optional facing as for sit. Give a way back. For row, tow or race give `to:{x,z}` on clear water. Start in a skiff and bring the same boat within 5 m to hear `finish` and earn the flag. A race also gives elapsed seconds. Allow room to turn away from the prompt to get out. A tow is a crossing objective. Any passenger or cargo model belongs to the place. For dance or ride the centre is x,z, `radius` defaults to 1.2. Motions are short and end where you started unless a crossing was specified.
+* One each per place of the following props, using `{type:'sign',custom:'pickerel',x:0,z:0,a:0}`. The table lists built-in prompts. Optionally override a built-in prompt by putting its exact id in doings, supplying only the fields to change. Keep ground fairly level. Footprints below include approaches, in local metres.
 
 | custom | width × depth | front and prompts |
 | --- | --- | --- |
 | doors | 26 × 26 | Twenty-three freestanding doors in rings. Approach from +Z. door-1 through door-23, one knocks first |
 | pickerel | 6 × 15 | Nose +Z, board at (2,5), climb from (0,6.6) and back. measure, enter, leave |
 | grand-stair | 8 × 10 | Five flights, up from (-1.5,3), fourth landing at +Z. Walk up freely. Supply clerk and booking |
-| inland-light | 8 × 9 | climb from (0,3.5). ascend, descend |
-| mary-bright | 8 × 17 | Bow +Z, board from (3,0). board, disembark, watch |
+| inland-light | 8 × 9 | climb from (0,3.88). ascend, descend |
+| mary-bright | 8 × 17 | Bow +Z, board from (3.25,0). board, disembark, watch |
 | carousel | 10 × 10 | ride from (0,4) |
 | ballroom | 14 × 14 | dance at centre, clear nights. Supply piano if wanted |
 | ice-hill | 10 × 19 | slide from (0,8) |
 | drowned-roof | 9 × 13 | Set prop centre in water. Window on +Z. Supply your own doing at (0,6), level:0 |
 
-The settlement planner does not need to know the names of the writers' files. Add them to the regions as agreed with the integrator.
+Turn the fish or the steamer broadside to the approach. Leave a sight line down the last stretch of path. The props make a clearing around themselves, but branches can hang over the path. If you rotate a prop, its built-in prompts turn with it. Additional doings use place coordinates. Include the full approach and every prompt inside the place radius.
+
+Use the usual settlement region imports. The plan assigns mark IDs as `do.` plus the doing ID. Replies and sound travel as site events. Lake counts are in `w.province.sites.state[place.id+'.do.'+doing.id]`. Each traveller's own counts live in the save only. A verb with no special movement uses the same cost, memory, sound and answer rules as the others.
+
+## Paths through the bush
+
+Set `wild:true` on the place to leave the trees, flowers, ponds and rocks alone, apart from the paths you draw. There is no automatic lawn, approach sign or roadside clearing. Use `sight:[[0,35,8],[-24,12,4]]` on any place for views to the middle. Each entry is a local x, z and **full width** in metres. It keeps trunks and boulders out, makes no track and leaves low growth alone. Allow a few extra metres for overhanging branches.

@@ -1,4 +1,4 @@
-import {doWonder,knockFirst} from './wonders.js'
+import {doWonder,knockFirst,crossLine} from './wonders.js'
 import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
@@ -85,6 +85,7 @@ export function tickPlaces(world){
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
  lockUp(world)
  for(const p of world.active.values()){
+  if(p.course)crossLine(world,p,tell)
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||p.hp<=0)continue
   const at=placeAt(q.x,q.z)

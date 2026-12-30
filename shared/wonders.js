@@ -20,6 +20,7 @@ import {from} from './plan.js'
 import {weatherAt} from './skies.js'
 
 const {sin,cos,PI}=Math
+export const spin=t=>t*.52
 const replies=[
  ['“Come in.”','“Mind the cat.”','“Did you let the cat out?”'],
  ['There is a knock at the back.','There is a knock at the front.'],
@@ -109,16 +110,25 @@ function landmark(s,pr,built){
   for(const x of [-1,1])for(const z of [-1,1])post(x*5.65,z*5.65,.54,17)
   act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,lines:['A hand in the small of your back.','They have kept your place.']})
   break
+ case 'drowned-roof':
+  s.tall=15
+  break
  case 'ice-hill':
   wall(0,-2,8.1,9,4.9)
   wall(0,4,1.9,5.7,1.45)
   act('slide','slide','Go down the slide',[0,8,0],{centre:point([0,0,0]),sound:'step-wood'})
   break
+ case 'doors':break
+ default:return
  }
+ s.view=Math.max(s.view,520+Math.hypot(pr.x,pr.z)*1.7)
+ if(pr.custom!=='drowned-roof')s.clear.push({x:pr.x,z:pr.z,r:pr.custom==='doors'?16:10,lawn:true})
 }
 
 export function planWonders(s){
- const {props=[],doings=[]}=s.settle,built=new Map()
+ const {props=[],doings=[]}=s.settle
+ if(!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
+ const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
   if(pr.custom==='doors')for(const [i,o] of doors.entries()){
@@ -128,6 +138,13 @@ export function planWonders(s){
    built.set(o.id,{...p,id:o.id,do:'knock',label:i?'Knock':'Knock back',first:!i,answer:i%3===2?0:1+i%3,lines:replies[i%8]})
   }
  }
+ // A wild stop leaves only its footpath. A view takes out tall things
+ // without turning the flowers under them into a village lawn.
+ if(s.settle.wild){
+  s.clear=[]
+  s.dirt=(s.settle.paths||[]).map(p=>[...p])
+ }
+ for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
