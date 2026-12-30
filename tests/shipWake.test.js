@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {hulls,sinkingTime} from '../shared/navy.js'
 import {form} from '../shared/hullDeck.js'
-import {Scene} from 'three'
+import {Scene,Vector4} from 'three'
+import {makeIceHulls} from '../src/iceHulls.js'
 import {sinkingHulls,wreckField} from '../src/navyEffects.js'
 import {makeTrails} from '../src/trails.js'
 import {bowStrike,greenWater} from '../src/webgpu/lakeWake.js'
@@ -175,4 +176,22 @@ test('a kick leaves a short track along the swim, with no hull spray or wake acr
  assert.equal(move(3.9,14.28)[0].list.length,1)
  assert.equal(trails.update(7.5,eye).length,0)
  trails.film.dispose()
+})
+
+test('a surface swimmer parts loose ice even among a dozen moored boats',()=>{
+ const skiffs=Array.from({length:12},(_,i)=>({x:i*2,z:0,yaw:0}))
+ const g={walker:{x:1,z:3,depth:0},swimmer:{active:true},w:{province:{skiffs}}}
+ const rows=()=>Array.from({length:12},()=>new Vector4())
+ const hull=rows(),size=rows(),place=makeIceHulls(g)
+ const draw=()=>place({ashore:true},hull,size,4,5)
+ draw()
+ assert.equal(size[0].w,1)
+ assert.equal(size[0].z,0)
+ assert.deepEqual([hull[0].x,hull[0].y],[-3,-2])
+ g.walker.depth=1
+ draw()
+ assert.ok(size.every(q=>q.w===0&&q.x>0))
+ g.walker.depth=0;g.swimmer.active=false
+ draw()
+ assert.ok(size.every(q=>q.w===0))
 })
