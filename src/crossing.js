@@ -916,7 +916,7 @@ export async function crossing(g,view,api){
  let preloadedIdle=false
  const preloadIdle=()=>{
   if(preloadedIdle)return;preloadedIdle=true
-  if(g.p?.ship&&!g.p.ship.active&&g.walker)prepareNavy().then(n=>n.preload(view.renderer,env.camera),()=>{})
+  if(g.p?.ship&&!g.p.ship.active&&g.walker)prepareNavy().then(n=>n.preload(),()=>{})
  }
  return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;realmReq++;g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}

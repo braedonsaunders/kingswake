@@ -738,8 +738,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   return out
  }
  // The fine helm model uses different materials than a ship seen from shore.
- // Prepare it behind the initial curtain, keeping the same instance for sea.
- function preload(renderer,camera){
+ // Build it at idle. Three skips hidden roots during compileAsync, but
+ // even an empty compile replaces the Low world pass's depth attachment
+ // with that of the temporary target, which is disposed before idle draws.
+ function preload(){
   const s=ship()
   if(marks.has(s.id))return
   const start=performance.now(),m=model(s,true,g.lamps)
@@ -747,14 +749,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   scene.add(m.root)
   marks.set(s.id,{model:m,key:fitKey(s)+(s.mascot||'')+'*',x:s.x,z:s.z,yaw:s.yaw})
   performance.measure('ship.model',{start})
-  const before=performance.now()
-  // Match the half-float scene pass. Compiling against the default
-  // framebuffer would prepare a different set of materials.
-  const was=renderer.getRenderTarget(),target=new T.RenderTarget(1,1,{type:T.HalfFloatType})
-  renderer.setRenderTarget(target)
-  try{
-   renderer.compileAsync(m.root,camera,scene).then(()=>performance.measure('ship.shaders',{start:before})).catch(e=>console.warn('Ship shaders',e))
-  }finally{renderer.setRenderTarget(was);target.dispose()}
   if(!window.requestIdleCallback)map.survey()
  }
  function position(q,dt,main=false){
