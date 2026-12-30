@@ -596,7 +596,7 @@ function racer(m,c,list){
  keepsakes(m,c)
 }
 
-function keepsakes(m,c){
+function keepsakes(m,c,list){
  const {floor,box,bed,glass:{trophy,paint,cloth},end,wide}=c
  if(trophy==='regatta'){
   // Four wins at the narrows, and a pennant for the one time she came second.
@@ -609,15 +609,17 @@ function keepsakes(m,c){
  const display=([name,size],[left,a],[right,b])=>{
   const tray=m.at(box.x,floor+.62,box.z,Math.PI)
   tray.put(name,0,0,0,.51,size)
-  const over=m.at(bed.x,floor+1.19,end-.415,Math.PI)
+  const over=m.at(bed.x,floor+1.19,end-.211,Math.PI)
   over.box('oak',paint,0,0,0,.833,.062,.33)
   for(const e of [-1,1]){
    over.beam('oak',maple,[e*.331,-.27,-.14],[e*.331,0,.109],.038)
    over.box('brass',gilt,e*.382,.057,.127,.021,.093,.021)
   }
   over.box('brass',gilt,0,.146,.127,.789,.021,.021)
-  over.put(left,-.19,.063,0,-.25,a)
+  over.put(left,-.19,left==='perch'?.123:.063,0,-.25,a)
   over.put(right,.19,.063,0,.46,b)
+  m.box('oak',paint,box.x,floor+1.344,end-.125,.27,.046,.28)
+  m.box('brass',gilt,box.x,floor+1.32,end-.028,.117,.447,.043)
   m.put('shiplamp',box.x,floor+1.39,end-.159,.43,.681)
   if(!c.glass.table)rug(m,'kilim',0,floor,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
  }
@@ -629,8 +631,17 @@ function keepsakes(m,c){
   for(let i=0;i<8;i++)rack.box('plain',i%2?cream:0xe9d5aa,(i-3.5)*.218,.03+.201*(i%2),0,.17,.063+.018*(i%4),.24)
   m.put('gull',box.x,floor+.618,box.z,2.84,.794)
  }
- if(trophy==='catch')display(['fishbasket',0.49],['perch',0.91],['tankard',0.82])
- if(trophy==='dispatch')display(['scrolls',0.68],['ledger',0.55],['hat_peaked',0.83])
+ if(trophy==='catch')display(['fishbasket',.49],['perch',.91],['tankard',.82])
+ if(trophy==='dispatch')display(['scrolls',.68],['ledger',.55],['hat_peaked',.83])
+ if(trophy==='market'){
+  display(['pumpkin',1.22],['apples',.53],['onions',.76])
+  // A kitchen garden in the light of the after windows.
+  const pots=m.at(.32,floor+.54,end-.23)
+  for(let i=-1;i<=1;i++){
+   pots.put('planter',i*.33,0,0,.71,.88)
+   pots.put(i?'herbs':'flowers',i*.33,i?.311:.168,0,i,.766)
+  }
+ }
 }
 
 
@@ -781,7 +792,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   else{
    furnish(m.at(c.bed.x,floor,c.bed.z),'cot')
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
-   if(c.glass){windowSeat(m,c);keepsakes(m,c)}
+   if(c.glass){windowSeat(m,c);keepsakes(m,c,list)}
   }
   if(s.hull==='frigate')chartRoom(m,c,list)
   else if(!c.glass&&c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
