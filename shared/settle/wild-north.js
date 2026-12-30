@@ -365,26 +365,25 @@ export default [
   finds:[]
  },
  {
-  id:'windmill-carousel',size:'cluster',kind:'Wind carousel',on:'bush',
+  id:'windmill-carousel',size:'cluster',kind:'Wind carousel',on:'bush',wild:true,
   name:'The Windmill Carousel',x:42880,z:-15280,yaw:0,r:32,
-  text:'A wooden carousel turns slowly in the highland breeze, twelve painted mounts rising and dipping beneath faded bunting, with one striped zebra facing south.',
-  sight:[[0,24,14]],
-  buildings:[
-   {id:'shed',type:'hut',x:-10.5,z:-2.5,a:.45,name:'Keeper’s Hut',paint:0x6d4a3a,seed:81,open:true}
-  ],
+  text:'A wooden carousel turns slowly among the highland pines, twelve painted mounts rising and dipping beneath faded bunting, with one striped zebra facing south.',
+  sight:[[0,22,12],[-10,18,10]],
+  buildings:[],
   props:[
    {id:'merry',type:'sign',custom:'carousel',x:0,z:0,a:0},
-   {id:'sign',type:'sign',x:7.5,z:9.5,a:0,text:'WIND PERMITTING · HOLD THE MANE'},
-   {id:'lantern1',type:'lantern',x:-5.8,z:6.5,a:0},
-   {id:'lantern2',type:'lantern',x:5.8,z:6.5,a:0},
-   {id:'flag',type:'flag',x:-8.5,z:5.5,a:0,colour:0xc47b2b},
-   {id:'fire',type:'fire',x:-11.5,z:3.5,a:0},
-   {id:'bench',type:'bench',x:-7.5,z:8.2,a:.6},
-   {type:'crates',x:-12.8,z:-5.2,a:.2}
+   {id:'boulders',type:'stones',x:-3.2,z:12.5,a:.4},
+   {id:'flag',type:'flag',x:-7.8,z:4.8,a:0,colour:0xc47b2b},
+   {id:'fire',type:'fire',x:8.5,z:2.5,a:0},
+   {id:'kettle',type:'kettle',x:9.4,z:1.2,a:0},
+   {id:'bench',type:'bench',x:7.2,z:5.8,a:-.7},
+   {id:'crates',type:'crates',x:10.2,z:-1.8,a:-.25}
   ],
   paths:[
-   [0,22,0,4.2,1.6],
-   [0,8,-8.5,1.5,1.2]
+   [-9,20,-6.5,11,1.3],
+   [-6.5,11,0,6.2,1.4],
+   [0,6.2,0,4.2,1.4],
+   [0,6.2,7.2,5.8,1.2]
   ],
   doings:[
    {id:'ride',flag:'rode-zebra',
@@ -392,15 +391,15 @@ export default [
      'The striped horse lifts smooth as a swell and swings you past the pines while the brass bell ticks.',
      'Wind catches the top vane and speeds the turn for half a circle before settling back.'
     ]},
-   {id:'grease',do:'turn',x:-6.5,z:-1.2,y:.7,label:'Oil the brass bearing pot',
+   {id:'grease',do:'turn',x:5.8,z:-1.2,y:.7,label:'Oil the brass bearing pot',
     needs:'rode-zebra',shut:'Take a turn on the zebra first so you can hear which spoke needs tallow.',
     lines:[
      'You give the grease cup half a turn. The soft wooden creak drops to a hum.',
-     'Fresh tallow slides into the hub. Minnie beams from her doorway.'
+     'Fresh tallow slides into the hub. Minnie beams from beside her kettle.'
     ]}
   ],
   finds:[
-   {id:'paintbox',x:-12.8,z:-5.2,y:.75,label:'Open the tin paintbox',
+   {id:'paintbox',x:10.2,z:-1.8,y:.75,label:'Open the tin paintbox',
     text:'Three hog-bristle brushes, a jar of lampblack and a saucer of bone white, plus a pencil sketch of a zebra clipped from an old almanac. A tin of bearing grease sits in the corner.',
     give:{grease:1}}
   ],
@@ -408,8 +407,7 @@ export default [
    {
     id:'minnie',name:'Minnie Snelgrove',sex:'f',age:64,craft:'carousel keeper',
     looks:'bright knit shawl, paint specks on her knuckles, broad warm smile',temper:'cheerful',
-    day:[[6,'bench','watches the turn'],[11,'shed','brews tea'],[15,'bench','waves to riders'],[19,'fire','tends fire'],[22,'home']],
-    home:'shed',
+    day:[[6,'bench','watches the turn'],[11,'kettle','brews tea'],[15,'bench','waves to riders'],[19,'fire','tends fire']],
     lines:{
      hello:[
       'Climb right up whenever the wind takes hold. My husband carved the zebra from clear basswood after he saw a drawing in the paper, and he spent a whole winter getting the ears right.',
@@ -436,23 +434,22 @@ export default [
   id:'july-ice',size:'cluster',kind:'Summer slide',on:'bush',
   name:'July Ice',x:41860,z:-15600,yaw:0,r:34,
   text:'Cedar sawdust lies ankle-deep round an old icehouse, and a packed ice chute gleams white in the summer sun.',
-  sight:[[0,24,14]],
+  sight:[[0,24,14],[-10,20,10]],
   buildings:[
-   {id:'house',type:'icehouse',x:-11.5,z:-2.5,a:.35,name:'Sawdust Icehouse',paint:0x6a6357,seed:91,open:true}
+   {id:'house',type:'icehouse',x:11.5,z:-2.5,a:-.45,name:'Sawdust Icehouse',paint:0x6a6357,seed:91,open:true}
   ],
   props:[
    {id:'hill',type:'sign',custom:'ice-hill',x:0,z:0,a:0},
-   {id:'sign',type:'sign',x:6.5,z:11.5,a:0,text:'ICE OPEN · KEEP HANDS IN'},
-   {id:'lantern1',type:'lantern',x:-5.5,z:8.5,a:0},
-   {id:'lantern2',type:'lantern',x:5.5,z:8.5,a:0},
-   {id:'fire',type:'fire',x:-11.5,z:6.5,a:0},
-   {id:'sledge',type:'sledge',x:-8.2,z:4.2,a:.6},
-   {id:'bench',type:'bench',x:-8.8,z:9.5,a:.5},
-   {type:'woodpile',x:-15.2,z:-4.8,a:.2}
+   {id:'lantern',type:'lantern',x:5.5,z:8.5,a:0},
+   {id:'fire',type:'fire',x:11.2,z:6.8,a:0},
+   {id:'sledge',type:'sledge',x:8.2,z:4.2,a:-.6},
+   {id:'bench',type:'bench',x:8.8,z:9.5,a:-.5},
+   {type:'woodpile',x:15.2,z:-4.8,a:-.2}
   ],
   paths:[
-   [0,24,0,8.2,1.6],
-   [0,11,-9.5,4.2,1.3]
+   [-10,22,-4,13.5,1.5],
+   [-4,13.5,0,8.2,1.6],
+   [0,10.5,8.2,4.2,1.3]
   ],
   doings:[
    {id:'slide',flag:'slid-july',
@@ -460,7 +457,7 @@ export default [
      'Cold spray hits your shins in the middle of summer and the cedar rail blurs past in four clean seconds.',
      'The pine tray hisses over wet ice and shoots you out into soft sawdust at the foot.'
     ]},
-   {id:'wax-tray',do:'borrow',x:-8.2,z:4.2,y:.6,label:'Wax the bottom of a pine toboggan tray',
+   {id:'wax-tray',do:'borrow',x:8.2,z:4.2,y:.6,label:'Wax the bottom of a pine toboggan tray',
     needs:'slid-july',shut:'Try the chute once as it stands. Gideon only lends the beeswax to repeat sliders.',
     lines:[
      'You rub warm wax along the runners. Gideon nods and begins a story about a faster chute in 1888.',
@@ -468,7 +465,7 @@ export default [
     ]}
   ],
   finds:[
-   {id:'tally',x:-15.2,z:-4.8,y:.85,label:'Read the ice-cut ledger',
+   {id:'tally',x:15.2,z:-4.8,y:.85,label:'Read the ice-cut ledger',
     text:'February 14: two hundred and forty blocks, twenty-six inches thick, hauled up from Trout Lake. Covered in six feet of mill sawdust. Margin note for July: "Still firm. Lost only two inches to the heat wave." A lump of clear spruce gum sits on the cover.',
     give:{gum:1}}
   ],
@@ -575,31 +572,33 @@ export default [
   ]
  },
  {
-  id:'bears-seat',size:'cluster',kind:'Bush theatre',on:'bush',
+  id:'bears-seat',size:'cluster',kind:'Bush theatre',on:'bush',wild:true,
   name:'The Bear’s Seat',x:5080,z:-15800,yaw:0,r:34,
-  text:'Three neat rows of cedar benches face a small lantern-lit stage in the pines. The end seat of the third row is extra wide and marked RESERVED.',
-  sight:[[0,24,14]],
+  text:'Beyond a gap in a weathered cedar rail, three rows of pine benches face a lantern-lit stage in the trees. The end seat of the third row is extra wide and marked RESERVED.',
+  sight:[[0,22,14],[0,-12,10]],
   buildings:[
-   {id:'stage',type:'bandstand',x:0,z:-7.5,a:0,name:'Pines Stage',paint:0x6e322e,seed:111,open:true},
-   {id:'propshed',type:'hut',x:-11.5,z:-6,a:.4,name:'Wardrobe Hut',paint:0x574c41,seed:112,open:true}
+   {id:'stage',type:'bandstand',x:0,z:-7.5,a:0,name:'Pines Stage',paint:0x6e322e,seed:111,open:true}
   ],
   props:[
+   {id:'rail-w',type:'fence',x:-10.5,z:13.2,to:[-2.4,13.2]},
+   {id:'rail-e',type:'fence',x:2.4,z:13.2,to:[10.5,13.2]},
    {id:'row1',type:'bench',x:0,z:1.5,a:3.14},
    {id:'row2',type:'bench',x:0,z:5.2,a:3.14},
    {id:'row3',type:'bench',x:-1.5,z:9,a:3.14},
    {id:'bear-seat',type:'bench',x:4.5,z:9,a:3.14},
-   {id:'sign',type:'sign',x:6.8,z:9.2,a:0,text:'RESERVED · THIRD ROW END'},
+   {id:'sign',type:'sign',x:6.5,z:9.0,a:3.14,text:'RESERVED'},
    {id:'lantern1',type:'lantern',x:-3.5,z:-3.8,a:0},
    {id:'lantern2',type:'lantern',x:3.5,z:-3.8,a:0},
-   {id:'lantern3',type:'lantern',x:-6.5,z:7.5,a:0},
    {id:'flag',type:'flag',x:6.5,z:-6.5,a:0,colour:0x8a2b2b},
-   {id:'fire',type:'fire',x:-9.8,z:2.5,a:0},
-   {type:'crates',x:-13.2,z:-2.2,a:.2}
+   {id:'props-tbl',type:'table',x:7.8,z:-4.2,a:-.4},
+   {id:'fire',type:'fire',x:9.8,z:-1.5,a:0},
+   {id:'crates',type:'crates',x:8.8,z:-7.2,a:.2}
   ],
   paths:[
-   [0,22,0,1.5,1.6],
+   [5.5,21,0,14.5,1.4],
+   [0,14.5,0,1.5,1.5],
    [0,1.5,0,-4.5,1.5],
-   [-4.5,2.5,-11.5,-4.5,1.2]
+   [3.5,-4.5,7.8,-4.2,1.2]
   ],
   doings:[
    {id:'rehearse',do:'shout',x:0,z:-7.5,y:.5,label:'Speak a line from the stage',
@@ -617,7 +616,7 @@ export default [
     ]}
   ],
   finds:[
-   {id:'playbill',x:-13.2,z:-2.2,y:.75,label:'Read the pinned playbill',
+   {id:'playbill',x:8.8,z:-7.2,y:.75,label:'Read the pinned playbill',
     text:'THE TRAGEDIE OF HAMLET, PRINCE OF DENMARK. Curtain at dusk. Note in pencil at the bottom: "Large black patron attended all five acts on Thursday. Quiet throughout. Do not take his bench. Bring apples for interval." A small brass whistle sits on the prompt book.',
     give:{berries:2}}
   ],
@@ -625,8 +624,8 @@ export default [
    {
     id:'ida',name:'Ida Kinsella',sex:'f',age:49,craft:'stage manager',
     looks:'rolled prompt book in her apron, wool scarf, bright watchful eyes',temper:'inquisitive',
-    day:[[6,'propshed','mends curtains'],[11,'stage','checks boards'],[16,'row1','reads script'],[19,'fire','brews tea'],[22,'home']],
-    home:'propshed',
+    day:[[6,'props-tbl','mends curtains'],[11,'stage','checks boards'],[16,'row1','reads script'],[19,'fire','brews tea'],[22,'home']],
+    home:'stage',
     lines:{
      hello:[
       'Are you here to read for Horatio, or did you just follow the lanterns through the trees?',
@@ -680,28 +679,29 @@ export default [
   finds:[]
  },
  {
-  id:'noon-ghost',size:'stop',kind:'Roadside haunting',on:'road',
+  id:'noon-ghost',size:'stop',kind:'Roadside haunting',on:'road',wild:true,
   name:'The Noon Ghost',x:9131,z:-14310,yaw:2.83,r:28,
-  text:'A pale linen banner hangs above a whitewashed stone beside the north road, with a single bench and a brass lantern kept lit at noon.',
-  sight:[[0,22,12]],
+  text:'A pale linen banner hangs above a whitewashed stone on the north road verge, with a brass lantern kept lit at noon and a whitewashed cottage tucked behind the washing line.',
+  sight:[[0,20,12],[-10,16,10]],
   buildings:[
-   {id:'shelter',type:'hut',x:-4.5,z:-6.5,a:.15,name:'Linen Cottage',paint:0xdcd5c7,seed:121,open:true}
+   {id:'shelter',type:'hut',x:8.5,z:-5.2,a:-.45,name:'Linen Cottage',paint:0xdcd5c7,seed:121,open:true}
   ],
   props:[
-   {id:'cairn',type:'stones',x:0,z:1.5,a:0},
-   {id:'banner',type:'flag',x:3.2,z:2.2,a:0,colour:0xeee8da},
-   {id:'sign',type:'sign',x:5.2,z:6.5,a:0,text:'HAUNTING HOURS · NOON TO TWO'},
-   {id:'lamp',type:'lantern',x:-2.8,z:4.5,a:0},
-   {id:'bench',type:'bench',x:-4.8,z:2.2,a:.35},
-   {id:'fire',type:'fire',x:-7.8,z:-1.5,a:0},
-   {id:'line',type:'washing',x:-8.8,z:-6.8,a:.3}
+   {id:'cairn',type:'stones',x:-1.5,z:2.0,a:0},
+   {id:'banner',type:'flag',x:-4.2,z:2.8,a:0,colour:0xeee8da},
+   {id:'sign',type:'sign',x:-5.2,z:5.8,a:.35,text:'HAUNTING HOURS · NOON TO TWO'},
+   {id:'lamp',type:'lantern',x:-2.2,z:5.2,a:0},
+   {id:'bench',type:'bench',x:3.8,z:3.2,a:-.55},
+   {id:'fire',type:'fire',x:6.8,z:1.2,a:0},
+   {id:'line',type:'washing',x:9.2,z:.5,a:.6}
   ],
   paths:[
-   [0,18,0,1.5,1.6],
-   [0,1.5,-4.5,-3.5,1.2]
+   [-9,14,-2.5,6.5,1.4],
+   [-2.5,6.5,0,2.2,1.4],
+   [0,2.2,6.5,-2.8,1.2]
   ],
   doings:[
-   {id:'noon-meet',do:'listen',x:0,z:1.5,hours:[11,14],label:'Wait beside the white stone at noon',
+   {id:'noon-meet',do:'listen',x:-1.5,z:2.0,hours:[11,14],label:'Wait beside the white stone at noon',
     flag:'met-noon-ghost',
     lines:[
      'A crisp starch rustle crosses the grass in broad daylight. Eulalie adjusts her bonnet in the sun and asks if you brought pins.',
@@ -709,14 +709,14 @@ export default [
     ],
     rain:'Even in a noon shower, the linen on the line stays dry enough to snap in the wind.',
     winter:'Bright noon glare off the snow nearly hides the white shawl until she coughs politely.'},
-   {id:'noon-lamp',do:'light',x:-2.8,z:4.5,y:1.1,label:'Light the noon lantern',
+   {id:'noon-lamp',do:'light',x:-2.2,z:5.2,y:1.1,label:'Light the noon lantern',
     flag:'lit-noon-lamp',
     lines:[
      'A pale yellow flame catches in full daylight. Nobody riding the north road can say they were not warned.',
      'You trim the wick high. Eulalie watches from the porch and murmurs about wasted paraffin.'
     ],
     night:'She blows it straight back out from the doorway. "We do not carry on after dark here."'},
-   {id:'hem-ribbon',do:'donate',x:3.2,z:2.2,y:1.1,label:'Pin fresh linen to the white banner',
+   {id:'hem-ribbon',do:'donate',x:-4.2,z:2.8,y:1.1,label:'Pin fresh linen to the white banner',
     needs:'lit-noon-lamp',cost:{cloth:1},
     shut:'Light the noon lamp first so Eulalie knows you take daylight hours seriously.',
     short:'Bring a length of cloth if you mean to mend a proper hem.',
@@ -727,7 +727,7 @@ export default [
     flag:'hemmed-ghost'}
   ],
   finds:[
-   {id:'thimble',x:-4.8,z:2.2,y:.55,label:'Pick up the silver thimble on the bench',
+   {id:'thimble',x:3.8,z:3.2,y:.55,label:'Pick up the silver thimble on the bench',
     text:'Wrapped in a folded card from a North Bay draper: "White cambric, four yards. Best for midday wear. Night damp ruins the collar and brings on rheumatism." A fresh roll of cloth lies tucked beneath.',
     give:{cloth:1}}
   ],
@@ -760,31 +760,29 @@ export default [
   ]
  },
  {
-  id:'listening-poles',size:'camp',kind:'Wire ridge',on:'bush',
+  id:'listening-poles',size:'camp',kind:'Wire ridge',on:'bush',wild:true,
   name:'The Listening Poles',x:22640,z:-12080,yaw:0,r:34,
-  text:'Five tall cedar poles stand along the open ridge strung with taut copper wire that hums in a west wind like a distant cello.',
-  sight:[[0,24,14]],
-  buildings:[
-   {id:'hut',type:'cabin',x:-9.5,z:-4.5,a:.25,name:'Lineman’s Cabin',paint:0x525a4c,seed:131,open:true},
-   {id:'mast',type:'lookout',x:8.5,z:-5.5,a:0,h:7.5,name:'Copper Mast',paint:0x634d3d,seed:132}
-  ],
+  text:'Across a narrow plank over the rocks, five tall cedar poles stand along the wild ridge strung with taut copper wire that hums in a west wind like a distant cello.',
+  sight:[[-14,16,12],[0,18,12]],
+  buildings:[],
   props:[
+   {id:'plank',type:'footbridge',x:-11,z:12,to:[-5,8]},
+   {id:'rocks-n',type:'stones',x:-9.2,z:8.2,a:.3},
+   {id:'rocks-s',type:'stones',x:-6.8,z:12.4,a:-.4},
    {id:'line-w',type:'fence',x:-6.5,z:2.5,to:[0,2.5]},
    {id:'line-e',type:'fence',x:0,z:2.5,to:[6.5,2.5]},
-   {id:'sign',type:'sign',x:7.2,z:8.8,a:0,text:'PRESS EAR TO CEDAR'},
    {id:'flag-w',type:'flag',x:-6.5,z:2.5,a:0,colour:0x36647a},
    {id:'flag-e',type:'flag',x:6.5,z:2.5,a:0,colour:0xb56a32},
-   {id:'lantern1',type:'lantern',x:-3.5,z:6.8,a:0},
-   {id:'lantern2',type:'lantern',x:3.5,z:6.8,a:0},
-   {id:'fire',type:'fire',x:-11.5,z:3.5,a:0},
-   {id:'bench',type:'bench',x:-6.2,z:6.2,a:.4},
-   {type:'crates',x:-12.8,z:-7.2,a:.1}
+   {id:'fire',type:'fire',x:6.8,z:-3.8,a:0},
+   {id:'bench',type:'bench',x:2.2,z:-3.5,a:0},
+   {id:'crates',type:'crates',x:8.8,z:-5.2,a:.1}
   ],
   paths:[
-   [0,22,0,2.8,1.6],
-   [0,2.8,-6.5,2.8,1.3],
-   [0,2.8,6.5,2.8,1.3],
-   [-6.5,2.8,-9.5,-2.5,1.2]
+   [-17,16,-11,12,1.2],
+   [-5,8,0,4.2,1.3],
+   [0,4.2,-6.5,2.8,1.2],
+   [0,4.2,6.5,2.8,1.2],
+   [0,4.2,2.2,-3.5,1.2]
   ],
   doings:[
    {id:'pole-west',do:'listen',x:-6.5,z:2.5,y:1.2,label:'Press your ear to the west pole',
@@ -811,7 +809,7 @@ export default [
     flag:'tuned-line'}
   ],
   finds:[
-   {id:'spool',x:-12.8,z:-7.2,y:.75,label:'Inspect the lineman’s copper spool',
+   {id:'spool',x:8.8,z:-5.2,y:.75,label:'Inspect the lineman’s copper spool',
     text:'A wooden drum of bright gauge-twelve wire and a pencil diagram of six spans that go nowhere near any telegraph office. Note on the flange: "Best resonance at thirty-two paces, green glass insulators, cedar cut in January." A coil of heavy grease-twine sits beside the pliers.',
     give:{grease:1}}
   ],
@@ -819,8 +817,7 @@ export default [
    {
     id:'gowdy',name:'Sylvester Gowdy',sex:'m',age:59,craft:'retired lineman',
     looks:'climbing spurs hung by his belt, bright eyes, cedar shavings in his shirt pocket',temper:'cheerful',
-    day:[[6,'line-w','tests tension'],[11,'line-e','listens to wind'],[16,'bench','whittles pins'],[19,'fire','heats soup'],[22,'home']],
-    home:'hut',
+    day:[[6,'line-w','tests tension'],[11,'line-e','listens to wind'],[16,'bench','whittles pins'],[19,'fire','heats soup']],
     lines:{
      hello:[
       'Come try the west pole! The wind came round past noon and she is singing in D today, clear as a chapel pipe.',
@@ -831,7 +828,7 @@ export default [
       'The east wire picked up a steamer whistle clear from Callander Bay an hour ago.'
      ],
      evening:['Dusk is the sweetest hour for it. When the trees quiet down you can hear the wire hum from ten paces off.'],
-     rain:['Wet copper drops half a note and sounds like a warm cello. Step inside the cabin whenever you want to dry off.'],
+     rain:['Wet copper drops half a note and sounds like a warm cello. Pull your collar up and listen by the fire.'],
      winter:['Wait till January frost tightens the spans! You barely have to touch the cedar to feel it ring in your collarbones.'],
      known:['You have a good ear for the strainer. Give it a half-turn whenever the breeze shifts south.'],
      trouble:['Whoa there, mind the glass insulators! Took me two weeks to haul those up the hill.'],
@@ -863,12 +860,11 @@ export default [
    {id:'bench-w',type:'bench',x:-5.2,z:-6.5,a:1.57},
    {id:'bench-e',type:'bench',x:5.2,z:-6.5,a:-1.57},
    {id:'fire',type:'fire',x:0,z:10.5,a:0},
-   {id:'sign',type:'sign',x:4.8,z:11.5,a:0,text:'NORTH OR SOUTH · CAST PEBBLE'},
    {type:'woodpile',x:-14.5,z:-6.5,a:.1},
    {type:'woodpile',x:14.5,z:-6.5,a:-.1}
   ],
   paths:[
-   [0,22,0,10.5,1.6],
+   [-6,20,0,10.5,1.5],
    [0,10.5,-5.5,2,1.3],
    [0,10.5,5.5,2,1.3]
   ],
@@ -952,25 +948,24 @@ export default [
   ]
  },
  {
-  id:'lost-milestone',size:'stop',kind:'Wayward stone',on:'road',
+  id:'lost-milestone',size:'stop',kind:'Wayward stone',on:'road',wild:true,
   name:'The Lost Milestone',x:38175,z:5796,yaw:.28,r:28,
-  text:'A crisp granite milestone stands beside the east road pointing straight into a spruce swamp: NORTH BAY 12 MILES.',
-  sight:[[0,22,12]],
-  buildings:[
-   {id:'shed',type:'leanto',x:-6.5,z:-4.5,a:.4,name:'Cutter’s Shelter',paint:0x635d54,seed:151,open:true}
-  ],
+  text:'A crisp granite milestone stands at the mossy edge of the east road pointing straight into a spruce swamp: NORTH BAY 12 MILES.',
+  sight:[[6,18,12],[0,18,10]],
+  buildings:[],
   props:[
    {id:'stone',type:'stones',x:0,z:2.5,a:0},
    {id:'sign',type:'sign',x:0,z:4.8,a:2.4,text:'NORTH BAY · 12 MILES'},
-   {id:'wheel',type:'grindstone',x:-5.5,z:1.2,a:.3},
-   {id:'lantern',type:'lantern',x:3.5,z:4.2,a:0},
-   {id:'fire',type:'fire',x:-7.8,z:2.8,a:0},
-   {id:'bench',type:'bench',x:4.8,z:.8,a:-.4},
-   {type:'crates',x:-8.8,z:-5.2,a:.2}
+   {id:'wheel',type:'grindstone',x:-5.2,z:1.2,a:.3},
+   {id:'lantern',type:'lantern',x:2.8,z:4.5,a:0},
+   {id:'fire',type:'fire',x:-6.8,z:-2.2,a:0},
+   {id:'bench',type:'bench',x:-4.2,z:-3.5,a:.5},
+   {id:'crates',type:'crates',x:-8.2,z:-4.5,a:.2}
   ],
   paths:[
-   [0,18,0,2.5,1.6],
-   [0,2.5,-6.5,-2.5,1.2]
+   [6.5,16,2.2,7.5,1.3],
+   [2.2,7.5,0,2.5,1.3],
+   [0,2.5,-5.2,1.2,1.1]
   ],
   doings:[
    {id:'check-stone',do:'measure',x:0,z:2.5,label:'Check the milestone arrow with a compass',
@@ -988,7 +983,7 @@ export default [
     flag:'nudged-milestone'}
   ],
   finds:[
-   {id:'chisel',x:-8.8,z:-5.2,y:.75,label:'Inspect the stonecutter’s leather roll',
+   {id:'chisel',x:-8.2,z:-4.5,y:.75,label:'Inspect the stonecutter’s leather roll',
     text:'Three tempered cold chisels and a faded road contract dated 1888, before the county moved the highway three chains west to miss a sinkhole. A spare steel wedge lies wrapped in oiled cloth.',
     give:{wedge:1}}
   ],
@@ -996,8 +991,7 @@ export default [
    {
     id:'verrall',name:'Cornelius Verrall',sex:'m',age:63,craft:'stonecutter',
     looks:'granite dust in his eyebrows, canvas apron, worried squint',temper:'worried',
-    day:[[6,'wheel','sharpens chisels'],[10,'stone','brushes letters'],[15,'bench','watches road'],[19,'fire','boils tea'],[22,'home']],
-    home:'shed',
+    day:[[6,'wheel','sharpens chisels'],[10,'stone','brushes letters'],[15,'bench','watches road'],[19,'fire','boils tea']],
     lines:{
      hello:[
       'Do not touch the footing, please. I set that stone to the 1888 survey stakes with my own plumb line, and if the county went and moved the road four years later without telling me, that is the county’s blunder, not mine.',
@@ -1052,42 +1046,39 @@ export default [
   finds:[]
  },
  {
-  id:'quiet-choir',size:'cluster',kind:'Woodland choir',on:'bush',
+  id:'quiet-choir',size:'cluster',kind:'Woodland choir',on:'bush',wild:true,
   name:'The Quiet Choir',x:43440,z:15140,yaw:0,r:32,
-  text:'An open cedar pavilion sits in the pines with a scarred upright piano and four hung iron chimes tuned to a clean chord.',
-  sight:[[0,24,14]],
+  text:'Round a mossy granite boulder in the pines, an open cedar pavilion holds a scarred upright piano and four hung iron chimes tuned to a clean chord.',
+  sight:[[18,12,12],[0,14,12]],
   buildings:[
-   {id:'pavilion',type:'bandstand',x:0,z:-4.5,a:0,name:'Choir Pavilion',paint:0x69503b,seed:161,open:true},
-   {id:'hut',type:'hut',x:-10.5,z:-5.5,a:.35,name:'Music Shed',paint:0x574d44,seed:162,open:true}
+   {id:'pavilion',type:'bandstand',x:-3.5,z:-3.5,a:.35,name:'Choir Pavilion',paint:0x69503b,seed:161,open:true}
   ],
   props:[
-   {id:'piano',type:'piano',x:0,z:-4.5,a:0},
-   {id:'bench1',type:'bench',x:-4.5,z:4.5,a:3.14},
-   {id:'bench2',type:'bench',x:4.5,z:4.5,a:3.14},
-   {id:'sign',type:'sign',x:6.8,z:9.2,a:0,text:'REHEARSAL · HUM LOW · PLAY 1 TO 4'},
-   {id:'lantern1',type:'lantern',x:-3.8,z:-1.2,a:0},
-   {id:'lantern2',type:'lantern',x:3.8,z:-1.2,a:0},
-   {id:'flag',type:'flag',x:-7.2,z:4.5,a:0,colour:0x8c5a2b},
-   {id:'fire',type:'fire',x:-9.5,z:2.5,a:0},
-   {type:'crates',x:-12.8,z:-2.5,a:.2}
+   {id:'piano',type:'piano',x:-3.5,z:-3.5,a:.35},
+   {id:'boulder',type:'stones',x:9.2,z:8.5,a:.2},
+   {id:'bench1',type:'bench',x:-3.2,z:5.5,a:2.8},
+   {id:'bench2',type:'bench',x:4.2,z:3.2,a:2.5},
+   {id:'lantern',type:'lantern',x:-6.8,z:-.5,a:0},
+   {id:'crates',type:'crates',x:-8.8,z:-6.5,a:.4}
   ],
   paths:[
-   [0,22,0,4.5,1.6],
-   [0,4.5,0,-1.5,1.4],
-   [-4.5,4.5,-10.5,-3.5,1.2]
+   [17,11,11,4.5,1.2],
+   [11,4.5,4.2,2.2,1.3],
+   [4.2,2.2,-1.5,1.2,1.3],
+   [-1.5,1.2,-3.5,-1.2,1.3]
   ],
   doings:[
-   {id:'chime-1',do:'play',note:0,order:1,x:-3,z:1.2,y:1.1,label:'Strike chime 1 (low C)',
+   {id:'chime-1',do:'play',note:0,order:1,x:-4.2,z:1.5,y:1.1,label:'Strike chime 1 (low C)',
     lines:['A warm low C settles into the pine needles and holds.']},
-   {id:'chime-2',do:'play',note:2,order:2,x:-1,z:1.2,y:1.1,label:'Strike chime 2 (D)',
+   {id:'chime-2',do:'play',note:2,order:2,x:-2.2,z:1.0,y:1.1,label:'Strike chime 2 (D)',
     lines:['A clean D answers the first note.']},
-   {id:'chime-3',do:'play',note:4,order:3,x:1,z:1.2,y:1.1,label:'Strike chime 3 (E)',
-    lines:['The third chime brightens across the clearing.']},
-   {id:'chime-4',do:'play',note:7,order:4,x:3,z:1.2,y:1.1,label:'Strike chime 4 (G)',
+   {id:'chime-3',do:'play',note:4,order:3,x:-.2,z:.5,y:1.1,label:'Strike chime 3 (E)',
+    lines:['The third chime brightens across the pines.']},
+   {id:'chime-4',do:'play',note:7,order:4,x:1.8,z:0,y:1.1,label:'Strike chime 4 (G)',
     flag:'sang-choir',
     lines:['A clear high G rings out above the benches.'],
     finish:'All four chimes ring together in order, and Dorcas hums the harmony right through the last pine needle.'},
-   {id:'hymnal',do:'sign-on',x:0,z:-4.5,y:1.0,label:'Sign the choir attendance book',
+   {id:'hymnal',do:'sign-on',x:-3.5,z:-3.5,y:1.0,label:'Sign the choir attendance book',
     needs:'sang-choir',shut:'Ring chimes 1 through 4 in order first so Dorcas knows your pitch.',
     lines:[
      'Dorcas enters your name under Altos and Tenors with a neat pencilled star.',
@@ -1095,7 +1086,7 @@ export default [
     ]}
   ],
   finds:[
-   {id:'tuning-fork',x:-12.8,z:-2.5,y:.75,label:'Open the velvet hymn box',
+   {id:'tuning-fork',x:-8.8,z:-6.5,y:.75,label:'Open the velvet hymn box',
     text:'Fourteen ink-stained tune sheets tied with red twine, each marked in the top margin: "Hum gently. Callander vestry objected to full lungs in ’91. Out here the spruce takes the echo cleanly." A spare jar of throat salve sits inside.',
     give:{salve:1}}
   ],
@@ -1103,8 +1094,8 @@ export default [
    {
     id:'fawcett',name:'Dorcas Fawcett',sex:'f',age:54,craft:'choir mistress',
     looks:'knitted wool cape, pitch pipe on a black cord, bright attentive eyes',temper:'warm',
-    day:[[6,'hut','copies music'],[10,'piano','tunes chimes'],[15,'bench1','leads humming'],[19,'fire','brews tea'],[22,'home']],
-    home:'hut',
+    day:[[6,'piano','copies music'],[10,'piano','tunes chimes'],[15,'bench1','leads humming'],[19,'bench2','rests'],[22,'home']],
+    home:'pavilion',
     lines:{
      hello:[
       'Welcome! Try the four chimes along the front rail from left to right when you catch your breath. We moved rehearsal out into the pines after the vestry said our bass section shook the plaster off the south wall, and honestly the acoustics out here are twice as kind.',
