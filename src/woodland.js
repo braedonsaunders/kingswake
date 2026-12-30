@@ -411,6 +411,16 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   scatter(x,z,ground,bare,revision)
  }
  update.above=above;update.scrub=scrub
+ // The same caches are scanned again on entry. The first live update
+ // applies the lake's felling, building and earth masks before drawing.
+ update.prepare=function*(x,z){
+  for(const stream of rings){stream.scan(x,z);yield}
+  for(const stream of rings){
+   while(stream.pending.length){stream.fill(performance.now()+1);yield}
+   stream.sync(true)
+   yield
+  }
+ }
  update.stats=()=>({
   pending:rings.reduce((s,r)=>s+r.pending.length,0),
   tiles:rings.reduce((s,r)=>s+r.cache.size,0)

@@ -44,10 +44,13 @@ import {has,single,loadProps} from './props.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadPlants} from './foliage.js'
 import {dressFigures} from './figures.js'
-import {province} from './province.js'
+import {province,prepareScenery} from './province.js'
+import {atTitle,nextTask} from './landing.js'
+import {graphics,firstQuality} from './gpu.js'
 import {loadAtlas} from './atlas.js'
 import {sites} from '../shared/sites.js'
 import {buildersFor} from './wonders.js'
+import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
@@ -73,26 +76,38 @@ import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
-export function prepareLanding(renderer,options,atTitle){
- warmRipples(renderer.gpu.device,options.quality).catch(()=>{})
- const steps=[loadPlants,loadSurfaces,loadProps]
- function next(){
-  if(!atTitle()||!steps.length)return
-  const run=()=>{
-   if(!atTitle())return
-   Promise.resolve(steps.shift()(renderer)).catch(()=>{})
-   next()
-  }
-  if(globalThis.requestIdleCallback)requestIdleCallback(run)
-  else setTimeout(run,32)
+let preparing
+export async function prepareLanding(renderer,g,point){
+ const {options}=g
+ if(preparing||!atTitle())return
+ graphics(renderer.gpu.chip)
+ const {x,z}=point||knownPorts[0]
+ const [base]=await Promise.all([loadAtlas(x,z),firstQuality(renderer.gpu.device,options)])
+ await nextTask()
+ if(!atTitle())return
+ const quality=renderer.gpu.quality=options.quality
+ warmRipples(renderer.gpu.device,quality).catch(()=>{})
+ for(const load of [loadPlants,loadSurfaces,loadProps,dressFigures]){
+  await nextTask()
+  if(!atTitle())return
+  Promise.resolve(load(renderer)).catch(()=>{})
  }
- next()
+ await nextTask()
+ if(!atTitle())return
+ // Keep one chart and a single detached scene. The server's earth edits
+ // are added only once the real player and their exact position arrive.
+ const chart=realmLand(base)
+ preparing=prepareScenery(renderer,chart,g,quality,point||district(base,base.ports[0]).spawn)
+ await preparing
 }
 
 export function survey(p){
  const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
- const x=p?.travel?.x??port?.landX,z=p?.travel?.z??port?.landZ
- const atlas=loadAtlas(x,z)
+ const x=p?.travel?.x??port?.landX??p?.ship?.x,z=p?.travel?.z??port?.landZ??p?.ship?.z
+ const atlas=loadAtlas(x,z).then(async chart=>{
+  if(x!=null&&z!=null)await chart.ensureAt(x,z,2000)
+  return chart
+ })
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
@@ -105,11 +120,20 @@ export async function crossing(g,view,api){
  const targetPoint=new Vector3()
  const start=performance.now(),atlasP=survey(g.p)
  dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
- const chart=realmLand(await atlasP,g.earth)
+ const base=await atlasP
+ const ready=await preparing?.catch(()=>null)
+ preparing=null
+ const reuse=ready&&ready.quality===g.options.quality&&ready.chart.source===base
+ if(ready&&!reuse){
+  ready.dispose()
+  view.renderer.shadowMap.enabled=g.options.quality!=='low'
+ }
+ const chart=reuse?ready.chart:realmLand(base)
+ for(const edit of g.earth)chart.apply(edit)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
  g.view=view
- const env=await province(view.renderer,chart,g,api)
+ const env=await province(view.renderer,chart,g,api,reuse?ready:null)
  view.mount()
  g.scenery=env.scene
  g.tender=tender(g,env,chart)

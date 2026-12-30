@@ -1,9 +1,9 @@
-import {nextTask,separate} from '../landing.js'
+import {atTitle,nextTask,separate} from '../landing.js'
 
 // Replay the first hidden view as three's r188 compileAsync work items.
 // A separate scene compile would miss the stage, both sun views and the
 // actual attachments used by the scaled picture. Never yield inside a pass.
-export function* landingDraws(renderer,draw,eye){
+export function* landingDraws(renderer,draw,eye,preview=false){
  const items=[],direct=renderer._renderObjectDirect,late=renderer.late
  function collect(...args){
   const previous=this._compilationPromises
@@ -29,7 +29,8 @@ export function* landingDraws(renderer,draw,eye){
   yield
   const seen=new Set(),spare=[]
   for(const item of items){
-   if(empty(item.object))spare.push(item)
+   if(preview&&!atTitle())return
+   if(!preview&&empty(item.object))spare.push(item)
    else yield* prepare(renderer,item,seen)
   }
   if(eye||spare.length)defer(renderer,direct,spare,eye)

@@ -230,3 +230,26 @@ test('title work stops on input or a hidden tab and Play takes over the queue',a
  assert.deepEqual(done,[1,2,3])
  assert.ok(!atTitle())
 })
+
+test('clicking Play between title passes leaves the renderer free for the real landing',async t=>{
+ const {beginTitle,endTitle}=await import('../src/landing.js')
+ const saved=['window','document'].map(k=>[k,globalThis[k]])
+ globalThis.window=new EventTarget()
+ globalThis.document=new EventTarget()
+ t.after(()=>{
+  endTitle()
+  for(const [k,value] of saved)if(value===undefined)delete globalThis[k];else globalThis[k]=value
+ })
+ beginTitle(true)
+ const late={pending:0},direct=()=>{},lightsNode={getLights:()=>[]}
+ const renderer={late,_renderObjectDirect:direct,_compilationPromises:null,shadowMap:{enabled:true},
+  _createObjectPipeline(){this._compilationPromises.push({lightsNode})}}
+ const work=landingDraws(renderer,()=>renderer._renderObjectDirect(),null,true)
+ assert.equal(work.next().done,false)
+ assert.equal(late.pending,1)
+ endTitle()
+ assert.equal(work.next().done,true)
+ assert.equal(renderer._renderObjectDirect,direct)
+ assert.equal(renderer._compilationPromises,null)
+ assert.deepEqual(late,{pending:0})
+})
