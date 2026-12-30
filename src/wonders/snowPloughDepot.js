@@ -27,12 +27,14 @@ import {
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
 import {weathered,block,rockMaterial} from '../wildRocks.js'
+import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
 let _stoneMat=null,_brassMat=null,_tinRoofMat=null,_ploughSteelMat=null,_driftMat=null
 let _fasciaTex=null,_alertTex=null,_driftSignTex=null,_gaugeTex=null,_sledSignTex=null
 let _roadSignTex=null,_ploughSideTex=null,_puffTex=null,_cabWinTex=null,_sackTex=null
+let _flourDustTex=null,_snowChartTex=null,_cochraneMapTex=null,_blueprintTex=null,_officeWallMat=null,_officeFloorMat=null
 const _rockGeos=new Map()
 
 function hash2(x,y){
@@ -166,34 +168,249 @@ function getPloughSteelMat(){
  return _ploughSteelMat
 }
 
-// Comical summer "Fake Snow Drift" material: lumpy spilled white flour, pale sawdust flecks, and tiny feathers!
+// Comical summer "Fake Snow Drift" material: shovel-scraped pastry flour, vertical drip rills & sawdust flecks!
 function getFakeDriftMat(){
  if(_driftMat)return _driftMat
  const S=512
  const cA=document.createElement('canvas');cA.width=S;cA.height=S
  const g=cA.getContext('2d')
- g.fillStyle='#f3eedf';g.fillRect(0,0,S,S)
- // Soft flour-heap shading patches + pale tan pine-sawdust streaks + wispy goose feathers
- for(let i=0;i<160;i++){
-  const x=hash2(i,11)*S,y=hash2(i,12)*S,r=14+hash2(i,13)*42
+ const cB=document.createElement('canvas');cB.width=S;cB.height=S
+ const gB=cB.getContext('2d')
+ g.fillStyle='#f4efe1';g.fillRect(0,0,S,S)
+ gB.fillStyle='#868686';gB.fillRect(0,0,S,S)
+ for(let i=0;i<150;i++){
+  const x=hash2(i,11)*S,y=hash2(i,12)*S,r=16+hash2(i,13)*44
   const gr=g.createRadialGradient(x,y,2,x,y,r)
-  const sawdust=hash2(i,14)>.66
-  gr.addColorStop(0,sawdust?'rgba(218,194,148,0.42)':'rgba(255,253,246,0.52)')
-  gr.addColorStop(1,'rgba(240,234,218,0)')
+  const shade=hash2(i,14)
+  if(shade>.70){gr.addColorStop(0,'rgba(214,190,146,0.38)');gr.addColorStop(1,'rgba(240,234,218,0)')}
+  else if(shade>.35){gr.addColorStop(0,'rgba(255,254,249,0.58)');gr.addColorStop(1,'rgba(244,239,224,0)')}
+  else{gr.addColorStop(0,'rgba(198,188,166,0.34)');gr.addColorStop(1,'rgba(240,234,218,0)')}
   g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,PI*2);g.fill()
+  const gb=gB.createRadialGradient(x,y,2,x,y,r)
+  gb.addColorStop(0,shade>.35?'rgba(220,220,220,0.45)':'rgba(60,60,60,0.42)')
+  gb.addColorStop(1,'rgba(128,128,128,0)')
+  gB.fillStyle=gb;gB.beginPath();gB.arc(x,y,r,0,PI*2);gB.fill()
  }
- // Little white feather strokes & golden pine wood-shavings
- for(let i=0;i<420;i++){
+ // Crisp shovel-blade scoop striations & curved flat scrape ridges
+ for(let i=0;i<56;i++){
+  const x=hash2(i,31)*S,y=hash2(i,32)*S,len=36+hash2(i,33)*78,ang=-.45+hash2(i,34)*.9
+  g.save();g.translate(x,y);g.rotate(ang)
+  g.fillStyle='rgba(176,164,142,0.28)';g.fillRect(-len*.5,-3,len,3)
+  g.fillStyle='rgba(255,254,250,0.48)';g.fillRect(-len*.5,0,len,3)
+  g.restore()
+  gB.save();gB.translate(x,y);gB.rotate(ang)
+  gB.fillStyle='#484848';gB.fillRect(-len*.5,-3,len,3)
+  gB.fillStyle='#d8d8d8';gB.fillRect(-len*.5,0,len,3)
+  gB.restore()
+ }
+ // Vertical flour-slump drip rivulets running down the mound faces
+ for(let i=0;i<42;i++){
+  const x=hash2(i,51)*S,y=hash2(i,52)*S,h=32+hash2(i,53)*88,w=3+hash2(i,54)*5
+  const dg=g.createLinearGradient(x,y,x,y+h)
+  dg.addColorStop(0,'rgba(255,253,246,0.52)');dg.addColorStop(1,'rgba(196,184,162,0.0)')
+  g.fillStyle=dg;g.fillRect(x,y,w,h)
+  gB.fillStyle='rgba(218,218,218,0.45)';gB.fillRect(x,y,w,h)
+ }
+ // Fine sawdust shavings & white goose-feather wisps
+ for(let i=0;i<360;i++){
   const x=hash2(i,21)*S,y=hash2(i,22)*S,a=hash2(i,23)*PI
   g.save();g.translate(x,y);g.rotate(a)
-  g.fillStyle=hash2(i,24)>.4?'rgba(255,255,252,0.72)':'rgba(196,164,114,0.46)'
-  g.fillRect(-6,-1.2,12,2.4)
+  g.fillStyle=hash2(i,24)>.45?'rgba(255,255,252,0.72)':'rgba(192,158,108,0.46)'
+  g.fillRect(-5,-1.1,10,2.2)
   g.restore()
  }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(2,2);map.colorSpace=T.SRGBColorSpace
- _driftMat=new T.MeshStandardMaterial({map,roughness:.94,metalness:0,vertexColors:true,name:'plough-fake-drift'})
+ const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(2.4,2.0);map.colorSpace=T.SRGBColorSpace
+ const bumpMap=new T.CanvasTexture(cB);bumpMap.wrapS=bumpMap.wrapT=T.RepeatWrapping;bumpMap.repeat.set(2.4,2.0)
+ _driftMat=new T.MeshStandardMaterial({map,bumpMap,bumpScale:.038,roughness:.95,metalness:0,vertexColors:true,name:'plough-fake-drift'})
  _driftMat.userData.shared=true
  return _driftMat
+}
+
+// Soft feathered flour-dusting apron & spilled sack powder fanning out across the green July grass!
+function getFlourDustTex(){
+ if(_flourDustTex)return _flourDustTex
+ const S=512,cx=S*.5,cy=S*.5
+ const c=document.createElement('canvas');c.width=S;c.height=S
+ const g=c.getContext('2d')
+ g.clearRect(0,0,S,S)
+ // Soft feathered irregular flour apron kept well inside the canvas so NO rectangular edge ever shows!
+ const lobes=[
+  [cx,cy,175,135,0.78],[cx-58,cy+16,120,92,0.68],[cx+60,cy+12,115,88,0.64],
+  [cx-86,cy+46,78,58,0.72],[cx+74,cy+42,72,54,0.52],[cx-10,cy+64,95,52,0.50]
+ ]
+ for(const [lx,ly,rx,ry,op] of lobes){
+  g.save();g.translate(lx,ly);g.scale(1,ry/rx)
+  const gr=g.createRadialGradient(0,0,rx*.12,0,0,rx)
+  gr.addColorStop(0,'rgba(246,242,229,'+op+')')
+  gr.addColorStop(0.45,'rgba(242,236,218,'+(op*.54)+')')
+  gr.addColorStop(0.78,'rgba(232,224,202,'+(op*.14)+')')
+  gr.addColorStop(1,'rgba(232,224,202,0)')
+  g.fillStyle=gr;g.beginPath();g.arc(0,0,rx,0,PI*2);g.fill()
+  g.restore()
+ }
+ // Fine powdery flour speckles & sawdust crumbs (no oversized coins!) fading organically into the grass
+ for(let i=0;i<900;i++){
+  const ang=hash2(i,71)*PI*2,rad=48+Math.pow(hash2(i,72),.68)*158
+  const px=cx+cos(ang)*rad,py=cy+sin(ang)*rad*.74
+  const r=0.8+hash2(i,73)*2.4
+  const fade=max(0,1-rad/212)
+  const saw=hash2(i,74)>.72
+  const a=fade*((saw?.24:.20)+hash2(i,75)*(saw?.32:.42))
+  g.fillStyle=saw?'rgba(214,184,132,'+a+')':'rgba(248,244,232,'+a+')'
+  g.beginPath();g.arc(px,py,r,0,PI*2);g.fill()
+ }
+ // Smooth elliptical alpha mask guarantees 0 opacity near all four borders
+ g.globalCompositeOperation='destination-in'
+ g.save();g.translate(cx,cy);g.scale(1,.82)
+ const mask=g.createRadialGradient(0,0,120,0,0,242)
+ mask.addColorStop(0,'rgba(255,255,255,1)')
+ mask.addColorStop(0.68,'rgba(255,255,255,0.85)')
+ mask.addColorStop(1,'rgba(255,255,255,0)')
+ g.fillStyle=mask;g.beginPath();g.arc(0,0,242,0,PI*2);g.fill()
+ g.restore()
+ g.globalCompositeOperation='source-over'
+ _flourDustTex=new T.CanvasTexture(c);_flourDustTex.colorSpace=T.SRGBColorSpace
+ return _flourDustTex
+}
+
+// Wilbrod's framed HIGHWAY 11 SNOWFALL LEDGER (1898-1934) wall chart inside the Warming Office
+function getSnowChartTex(){
+ if(_snowChartTex)return _snowChartTex
+ const W=768,H=464
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#f3ead4';g.fillRect(0,0,W,H)
+ g.strokeStyle='#3d2b1a';g.lineWidth=14;g.strokeRect(7,7,W-14,H-14)
+ g.strokeStyle='#8e3224';g.lineWidth=3;g.strokeRect(22,22,W-44,H-44)
+ g.textAlign='center'
+ g.fillStyle='#1d242b';g.font='bold 30px Georgia, serif'
+ g.fillText('HIGHWAY 11 SNOWFALL LEDGER (1898-1934)',W/2,64)
+ g.fillStyle='#6c4a2d';g.font='italic 18px Georgia, serif'
+ g.fillText('MEASURED BY FOREMAN W. LAJOIE · OFFICIAL DRIFT HEIGHTS (FEET)',W/2,92)
+ const gx0=86,gx1=W-48,gy0=126,gy1=382
+ g.strokeStyle='rgba(44,62,80,0.22)';g.lineWidth=2
+ g.font='bold 16px Georgia, serif';g.textAlign='right';g.fillStyle='#2a343e'
+ for(let ft=0;ft<=16;ft+=4){
+  const yy=gy1-(ft/16)*(gy1-gy0)
+  g.beginPath();g.moveTo(gx0,yy);g.lineTo(gx1,yy);g.stroke()
+  g.fillText(ft+' FT',gx0-12,yy+6)
+ }
+ const bars=[
+  ['1898',8.2,'#466f94'],['1904',10.6,'#3f678c'],['1910',9.4,'#4a7499'],['1916',12.1,'#345c82'],
+  ['1922',11.0,'#426b90'],['1926',14.7,'#b82a1e'],['1930',10.4,'#466f94'],['1933',11.8,'#3a6288'],
+  ['JULY 14',0.15,'#2e6e36']
+ ]
+ const step=(gx1-gx0)/bars.length
+ bars.forEach(([yr,val,col],i)=>{
+  const bx=gx0+i*step+12,bw=step-24,bh=(val/16)*(gy1-gy0)
+  g.fillStyle=col;g.fillRect(bx,gy1-bh,bw,bh)
+  g.strokeStyle='#1f262d';g.lineWidth=2;g.strokeRect(bx,gy1-bh,bw,bh)
+  g.fillStyle=yr==='JULY 14'?'#9c2218':'#23282e';g.font='bold 14px Georgia, serif';g.textAlign='center'
+  g.fillText(yr,bx+bw/2,gy1+22)
+ })
+ g.fillStyle='#a8261a';g.font='bold 17px Georgia, serif';g.textAlign='center'
+ g.fillText('1926 RECORD: 14 FT 8 IN!',gx0+5.5*step,gy0+14)
+ g.fillStyle='#8c2218';g.font='bold 15px Georgia, serif'
+ g.fillText('0.0 IN.',gx0+8.5*step,gy1-46)
+ g.fillText('(SUSPICIOUS!)',gx0+8.5*step,gy1-26)
+ g.strokeStyle='#242a30';g.lineWidth=3
+ g.beginPath();g.moveTo(gx0,gy0);g.lineTo(gx0,gy1);g.lineTo(gx1,gy1);g.stroke()
+ _snowChartTex=new T.CanvasTexture(c);_snowChartTex.colorSpace=T.SRGBColorSpace
+ return _snowChartTex
+}
+
+// Wilbrod's framed COCHRANE COLD-FRONT TRACKER blizzard map on the right office wall
+function getCochraneMapTex(){
+ if(_cochraneMapTex)return _cochraneMapTex
+ const W=512,H=384
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#24333d';g.fillRect(0,0,W,H)
+ g.strokeStyle='#c9a252';g.lineWidth=10;g.strokeRect(8,8,W-16,H-16)
+ g.textAlign='center'
+ g.fillStyle='#f4ebd4';g.font='bold 24px Georgia, serif'
+ g.fillText('COCHRANE COLD-FRONT TRACKER',W/2,46)
+ g.strokeStyle='rgba(200,224,238,0.14)';g.lineWidth=1.5
+ for(let x=48;x<W-32;x+=48){g.beginPath();g.moveTo(x,64);g.lineTo(x,H-36);g.stroke()}
+ for(let y=64;y<H-32;y+=48){g.beginPath();g.moveTo(32,y);g.lineTo(W-32,y);g.stroke()}
+ g.strokeStyle='#7cc6f0';g.lineWidth=6
+ for(const [x0,y0,x1,y1] of [[120,88,245,255],[255,82,265,248],[388,92,285,258]]){
+  g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()
+  g.fillStyle='#7cc6f0';g.beginPath();g.arc(x1,y1,7,0,PI*2);g.fill()
+ }
+ g.fillStyle='#b8e4ff';g.font='bold 18px Georgia, serif'
+ g.fillText('ARCTIC GUSTS (ANY MINUTE!)',W/2,92)
+ g.strokeStyle='#e04838';g.lineWidth=4
+ g.beginPath();g.arc(W/2,276,34,0,PI*2);g.stroke()
+ g.fillStyle='#e04838';g.beginPath();g.arc(W/2,276,8,0,PI*2);g.fill()
+ g.fillStyle='#f8e4a0';g.font='bold 20px Georgia, serif'
+ g.fillText('HIGHWAY 11 DEPOT · STAND BY!',W/2,344)
+ _cochraneMapTex=new T.CanvasTexture(c);_cochraneMapTex.colorSpace=T.SRGBColorSpace
+ return _cochraneMapTex
+}
+
+// Rolled snowdrift cross-section blueprint spread across Wilbrod's drafting desk
+function getBlueprintTex(){
+ if(_blueprintTex)return _blueprintTex
+ const W=512,H=320
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#244b78';g.fillRect(0,0,W,H)
+ g.strokeStyle='rgba(235,246,255,0.22)';g.lineWidth=1
+ for(let x=0;x<W;x+=24){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
+ for(let y=0;y<H;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ g.strokeStyle='#eef7ff';g.lineWidth=3;g.strokeRect(14,14,W-28,H-28)
+ g.beginPath();g.arc(148,162,74,0,PI*2);g.stroke()
+ for(let k=0;k<6;k++){
+  const a=k*PI/3
+  g.beginPath();g.moveTo(148,162);g.lineTo(148+cos(a)*70,162+sin(a)*70);g.stroke()
+ }
+ g.beginPath();g.moveTo(250,240);g.quadraticCurveTo(340,78,468,240);g.stroke()
+ g.fillStyle='#eef7ff';g.font='bold 18px Georgia, serif';g.textAlign='center'
+ g.fillText('SNOW-EATER NO. 4 · ROTARY & DRIFT SPEC',W/2,44)
+ g.font='14px Georgia, serif'
+ g.fillText('FLOUR TEST GRADE: PASTRY FINE',362,276)
+ _blueprintTex=new T.CanvasTexture(c);_blueprintTex.colorSpace=T.SRGBColorSpace
+ return _blueprintTex
+}
+
+// Warm honey-pine planked wall & bare oiled plank floor materials for Wilbrod's Warming Office
+function getOfficeInteriorMats(){
+ if(_officeWallMat&&_officeFloorMat)return {wall:_officeWallMat,floor:_officeFloorMat}
+ const makePlanks=(W,H,base,tints,boards,dust=false)=>{
+  const c=document.createElement('canvas');c.width=W;c.height=H
+  const g=c.getContext('2d')
+  g.fillStyle=base;g.fillRect(0,0,W,H)
+  const bh=H/boards
+  for(let i=0;i<boards;i++){
+   g.fillStyle=tints[i%tints.length]
+   g.fillRect(0,i*bh,W,bh-2)
+   for(let k=0;k<18;k++){
+    g.fillStyle=k%2?'rgba(62,40,20,0.08)':'rgba(255,236,204,0.06)'
+    g.fillRect(0,i*bh+hash2(i*23+k,9)*bh,W,1.5)
+   }
+   g.fillStyle='rgba(42,28,16,0.42)';g.fillRect(0,(i+1)*bh-2,W,2)
+  }
+  if(dust){
+   for(let i=0;i<40;i++){
+    const x=W*.28+hash2(i,81)*W*.44,y=H*.55+hash2(i,82)*H*.42,r=6+hash2(i,83)*26
+    const gr=g.createRadialGradient(x,y,1,x,y,r)
+    gr.addColorStop(0,'rgba(245,239,224,0.22)');gr.addColorStop(1,'rgba(245,239,224,0)')
+    g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,PI*2);g.fill()
+   }
+  }
+  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace
+  return tex
+ }
+ const wTex=makePlanks(512,512,'#b89364',['#bd9868','#b08a5c','#c4a070','#a88355'],12,false)
+ wTex.repeat.set(1.5,1.2)
+ _officeWallMat=new T.MeshStandardMaterial({map:wTex,roughness:.84,metalness:0,vertexColors:true,name:'depot-office-wall'})
+ _officeWallMat.userData.shared=true
+ const fTex=makePlanks(512,512,'#825e3c',['#886441','#7c5938','#906c48','#745233'],10,true)
+ fTex.repeat.set(1.4,1.4)
+ _officeFloorMat=new T.MeshStandardMaterial({map:fTex,roughness:.78,metalness:0,vertexColors:true,name:'depot-office-floor'})
+ _officeFloorMat.userData.shared=true
+ return {wall:_officeWallMat,floor:_officeFloorMat}
 }
 
 // Big painted timber fascia board over the wide open snow-plough barn doors
@@ -674,31 +891,102 @@ export function snowPloughBarn(kit,bldg,y){
  disposables.push(thMG,thBG)
  throttleGrp.add(new T.Mesh(thMG,metalMat),new T.Mesh(thBG,brassMat))
 
- // --- E. THE SUMMER PUNCHLINE: "OFFICIAL JULY TEST DRIFT" (Shoveled Flour Heaps, Burst Flour Sacks & Sawdust!) ---
- const driftMounds=[
-  [0,9.85,2.25,1.15,1.35,0xf5f0e0,11],
-  [-1.32,9.62,1.52,.82,1.10,0xeee6d0,23],
-  [ 1.35,9.72,1.48,.86,1.14,0xf2ebda,37],
-  [ 0.18,10.52,1.32,.68,1.02,0xe8dec6,53],
-  [-0.78,10.68,0.92,.44,0.85,0xe0cfa8,67], // spilled golden pine-sawdust apron!
-  [ 0.96,10.62,0.86,.40,0.80,0xdfd0ae,79]
- ]
- for(const [dx,dz,rx,ry,rz,col,sd] of driftMounds){
-  const dg=new T.SphereGeometry(1,22,16)
-  const pos=dg.attributes.position
+ // --- E. THE SUMMER PUNCHLINE: "OFFICIAL JULY TEST DRIFT" (Shovel-Marked Flour Drift, Drips, Soft Edge & Grass Dust!) ---
+ const ba=bldg.a||0,bCos=cos(ba),bSin=sin(ba)
+ const localGnd=(lx,lz)=>kit.ground?(kit.ground(bldg.x+lx*bCos+lz*bSin,bldg.z-lx*bSin+lz*bCos)-y):0
+ {
+  const dW=4.8,dD=3.6,cx=0,cz=9.88
+  const hg=new T.PlaneGeometry(dW,dD,48,38)
+  hg.rotateX(-PI/2)
+  const pos=hg.attributes.position
+  // 7 distinct concave shovel-scoop cuts carved into the front and shoulders of the mound
+  const scoops=[
+   [-1.18, 0.56, .62, .44, .34],
+   [-0.36, 0.72, .58, .40, .38],
+   [ 0.54, 0.66, .64, .42, .36],
+   [ 1.32, 0.42, .56, .40, .30],
+   [-1.56,-0.12, .54, .42, .24],
+   [ 1.52,-0.18, .54, .42, .24],
+   [ 0.08,-0.58, .68, .46, .28]
+  ]
+  const cols=new Float32Array(pos.count*3)
+  const tmpC=new T.Color()
   for(let i=0;i<pos.count;i++){
-   const vx=pos.getX(i),vy=pos.getY(i),vz=pos.getZ(i)
-   // Organic shoveled lumps & crisp shovel-blade creases (no smooth egg-loaf!)
-   const lump=1+.18*sin(vx*5.2+sd)+.14*cos(vz*4.8-sd*.7)+.10*sin((vx+vz)*9.1+vy*4.0)
-   const yFlat=vy<0?vy*.35:vy
-   pos.setXYZ(i,vx*rx*lump,yFlat*ry*lump,vz*rz*lump)
+   const lx=pos.getX(i),lz=pos.getZ(i)
+   const gY=localGnd(lx+cx,lz+cz)
+   const ang=Math.atan2(lz,lx)
+   const edgeWobble=1+.15*sin(ang*3+.6)+.11*cos(ang*5-1.1)+.07*sin(ang*7+2.2)
+   const nx=lx/(dW*.44*edgeWobble),nz=lz/(dD*.44*edgeWobble)
+   const r2=nx*nx+nz*nz
+   let h=0
+   if(r2<1.0){
+    const falloff=Math.pow(1-r2,1.65)
+    const ridge1=Math.exp(-((lx+.28)*(lx+.28)*.42+(lz+.08)*(lz+.08)*.75))*1.12
+    const ridge2=Math.exp(-((lx-1.08)*(lx-1.08)*.75+(lz-.06)*(lz-.06)*1.10))*.74
+    const ridge3=Math.exp(-((lx+1.38)*(lx+1.38)*.88+(lz-.22)*(lz-.22)*1.25))*.58
+    h=(ridge1+ridge2+ridge3)*(.35+.65*falloff)
+    let scoopCut=0
+    for(const [sx,sz,srx,srz,sd] of scoops){
+     const dx=(lx-sx)/srx,dz=(lz-sz)/srz,d2=dx*dx+dz*dz
+     if(d2<1.0){
+      const bowl=Math.pow(1-d2,1.35)
+      scoopCut+=bowl*sd
+     }else if(d2<1.45){
+      const rim=Math.sin((1.45-d2)/.45*PI)
+      h+=rim*sd*.16*falloff
+     }
+    }
+    h=max(0,h-scoopCut)
+    const dripPhase=sin(lx*7.4+sin(lz*3.2)*.8)*cos(lz*4.5-lx*2.1)
+    const drips=max(0,dripPhase)*0.085*Math.exp(-Math.abs(r2-.52)*4.2)
+    h+=drips+.035*sin(lx*9.5+lz*7.2)*falloff
+    // Taper outer perimeter cleanly below the true local ground contour so no skirt rectangle ever shows!
+    const edgeDip=r2>.78?-((r2-.78)/.22)*0.22:0
+    pos.setY(i,gY+h+edgeDip)
+    const sawMix=max(0,min(1,(r2-.42)*1.5))*((sin(lx*4.1-lz*3.3)*.5+.5))
+    const shadow=max(0,min(1,scoopCut*1.45))
+    tmpC.setRGB(.96-shadow*.09-sawMix*.05,.94-shadow*.10-sawMix*.09,.88-shadow*.11-sawMix*.18)
+   }else{
+    pos.setY(i,gY-0.32)
+    tmpC.setRGB(.90,.86,.76)
+   }
+   cols[i*3]=tmpC.r;cols[i*3+1]=tmpC.g;cols[i*3+2]=tmpC.b
   }
-  dg.computeVertexNormals()
-  dg.translate(dx,ry*.32,dz)
-  addPart(drift,dg,col)
+  hg.setAttribute('color',new T.BufferAttribute(cols,3))
+  hg.computeVertexNormals()
+  hg.translate(cx,0,cz)
+  const driftMesh=new T.Mesh(hg,driftMat)
+  driftMesh.castShadow=driftMesh.receiveShadow=true
+  host.add(driftMesh);disposables.push(hg)
+ }
+ // Soft feathered white flour-dusting & spilled powder fan hugging the true sloping July grass!
+ {
+  const dustMat=new T.MeshStandardMaterial({
+   map:getFlourDustTex(),transparent:true,depthWrite:false,roughness:.96,metalness:0,
+   polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,name:'plough-flour-dust'
+  })
+  const dustGeo=new T.PlaneGeometry(7.2,5.6,18,14)
+  dustGeo.rotateX(-PI/2)
+  const dp=dustGeo.attributes.position
+  for(let i=0;i<dp.count;i++){
+   const vx=dp.getX(i),vz=dp.getZ(i)
+   dp.setY(i,localGnd(vx,vz+10.15)+.028)
+  }
+  dustGeo.computeVertexNormals()
+  const dustM=new T.Mesh(dustGeo,dustMat)
+  dustM.position.set(0,0,10.15)
+  dustM.receiveShadow=true
+  host.add(dustM);disposables.push(dustMat,dustGeo)
+ }
+ // Small slumped flour spill cones pouring onto the greased oak rails & out of the burst flour sack!
+ for(const [dx,dz,rx,ry,rz,col] of [[-1.22,8.58,.38,.18,.44,0xf5f0e2],[1.22,8.64,.36,.16,.40,0xf2ecdc],[-1.68,11.12,.58,.24,.48,0xf6f1e4]]){
+  const sg=new T.ConeGeometry(1,1,16,3)
+  sg.scale(rx,ry,rz)
+  sg.translate(dx,ry*.46,dz)
+  addPart(drift,sg,col)
  }
  // Propped stenciled "NORTHERN PASTRY FLOUR" burst canvas sacks leaning right against the fake drift!
- const sackSpecs=[[-1.85,11.35,.28,.22],[1.78,11.25,-.26,-.20],[-2.55,10.65,.55,.26]]
+ const sackSpecs=[[-1.92,11.28,.34,.24],[1.82,11.18,-.28,-.22],[-2.58,10.58,.58,.28]]
  const sackGeo=new T.BoxGeometry(.48,.76,.26)
  disposables.push(sackGeo)
  for(const [fx,fz,ry,rz] of sackSpecs){
@@ -706,6 +994,21 @@ export function snowPloughBarn(kit,bldg,y){
   sm.position.set(fx,.34,fz);sm.rotation.set(.18,ry,rz)
   sm.castShadow=sm.receiveShadow=true
   host.add(sm)
+ }
+ // Weathered ash-handled snow shovel stabbed upright at a jaunty angle right into the shoulder of the flour drift!
+ {
+  const shGrp=new T.Group()
+  shGrp.position.set(1.18,.52,9.72);shGrp.rotation.set(.16,-.32,-.24)
+  const sw=[],sp=[],sm=[]
+  addBox(sp,.38,.36,.035,0,.16,0,0xb23224)
+  addBox(sm,.39,.05,.042,0,.01,0,0x49525c)
+  addCyl(sw,.024,.026,1.18,0,.86,0,0x96724c,8)
+  addBox(sw,.14,.035,.035,0,1.46,0,0x7d5d3c)
+  for(const dx of [-.06,.06])addBox(sw,.025,.12,.03,dx,1.35,0,0x7d5d3c)
+  addBatch(shGrp,sw,timberMat,disposables,true,true)
+  addBatch(shGrp,sp,paintMat,disposables,true,true)
+  addBatch(shGrp,sm,metalMat,disposables,true,true)
+  host.add(shGrp)
  }
  // Crooked wooden stake sign jammed proudly into the top of the fake July drift!
  addBox(wood,.09,1.85,.09,.15,.55,10.25,0x644a32,0,0,-.08)
@@ -945,6 +1248,301 @@ export function snowPloughYard(kit,pr){
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
  addBatch(host,stone,stoneMat,disposables,true,true)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
+}
+
+// 3. Bespoke Walkable Depot Warming Office (custom:'depot-warming-office', type:'hut', open:true):
+//    Unmistakably Wilbrod's winter-obsessed July HQ:
+//    - 40 individual snow shovels packed double-tier along the entire left wall
+//    - Framed HIGHWAY 11 SNOWFALL LEDGER & COCHRANE COLD-FRONT TRACKER wall charts
+//    - Heavy pine drafting desk with rolled rotary blueprint, winter strongbox & gleaming brass snow-drift calipers
+//    - CAPTAIN CHILLY: a proud taxidermied Emperor penguin on a turned cedar pedestal wearing a red knit scarf
+//    - Roaring July cast-iron pot-belly stove with glowing firebox, steaming copper kettle & smoking stovepipe!
+export function depotWarmingOffice(kit,bldg,y){
+ const sp=buildingSpec(bldg)
+ const W=sp.w,D=sp.d,H=sp.h,ridge=sp.ridge,dw=sp.door
+ const hw=W*.5,hd=D*.5,flY=.08,dh=min(2.16,H-.24)
+
+ const host=new T.Group()
+ host.name='Depot Warming Office (Wilbrod Lajoie)'
+ host.position.set(bldg.x,y,bldg.z)
+ host.rotation.y=bldg.a||0
+ kit.root.add(host)
+
+ const disposables=[]
+ const timberMat=sharedTimberMaterial()
+ const paintMat=sharedPaintedWoodMaterial()
+ const metalMat=sharedMetalMaterial()
+ const brassMat=getDepotBrassMat()
+ const stoneMat=sharedDepotStone()
+ const tinMat=getTinRoofMat()
+ const {wall:inWallMat,floor:inFloorMat}=getOfficeInteriorMats()
+
+ const chartMat=new T.MeshStandardMaterial({map:getSnowChartTex(),roughness:.74,metalness:.02,name:'office-snow-chart'})
+ const mapMat=new T.MeshStandardMaterial({map:getCochraneMapTex(),roughness:.76,metalness:.02,name:'office-cochrane-map'})
+ const bpMat=new T.MeshStandardMaterial({map:getBlueprintTex(),roughness:.78,metalness:.02,name:'office-blueprint'})
+ const glassMat=new T.MeshStandardMaterial({color:0xdcecf5,roughness:.12,metalness:.15,transparent:true,opacity:.28,side:T.DoubleSide,name:'office-daylight-glass'})
+ const fireMat=new T.MeshStandardMaterial({color:0xff7618,emissive:0xff5208,emissiveIntensity:2.2,roughness:.35,name:'office-stove-fire'})
+ const penguinMat=new T.MeshStandardMaterial({roughness:.34,metalness:.08,vertexColors:true,name:'office-stuffed-penguin'})
+ const lampGlassMat=new T.MeshStandardMaterial({color:0xfff1c4,emissive:0xffc652,emissiveIntensity:1.15,roughness:.16,name:'office-lamp-globe'})
+ disposables.push(chartMat,mapMat,bpMat,glassMat,fireMat,penguinMat,lampGlassMat)
+
+ const wood=[],paint=[],inWall=[],inFloor=[],metal=[],brass=[],stone=[],tin=[],peng=[]
+ const addBox=(arr,w,h,d,x,yy,z,col,ry=0,rx=0,rz=0)=>{
+  const g=new T.BoxGeometry(w,h,d)
+  if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
+  g.translate(x,yy+h*.5,z)
+  addPart(arr,g,col)
+ }
+ const addCyl=(arr,rt,rb,h,x,yy,z,col,segs=12,rx=0,rz=0)=>{
+  const g=new T.CylinderGeometry(rt,rb,h,segs)
+  if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz)
+  g.translate(x,yy,z)
+  addPart(arr,g,col)
+ }
+ const addSph=(arr,r,x,yy,z,sx,sy,sz,col,seg=14)=>{
+  const g=new T.SphereGeometry(r,seg,seg)
+  g.scale(sx,sy,sz);g.translate(x,yy,z)
+  addPart(arr,g,col)
+ }
+
+ // --- A. Pale Shield Granite Plinth & Bare Oiled Pine Plank Floor (NO generic hut rug!) ---
+ addBox(stone,W+.28,1.12,D+.28,0,-1.10,0,0xeee9e0)
+ addBox(stone,dw+.52,.44,.48,0,-.34,hd+.24,0xebe5da)
+ addBox(inFloor,W-.24,.08,D-.24,0,.02,0,0xffffff)
+
+ // --- B. Crimson Board-and-Batten Exterior + Warm Honey-Pine Interior Walls + Daylight Windows ---
+ const extRed=0x8f3426,trimCol=0xf0e7d4
+ addBox(paint,W,H,.09,0,flY,-hd+.045,extRed)
+ addBox(inWall,W-.20,H-.06,.09,0,flY,-hd+.13,0xf2e4cc)
+ addBox(paint,.09,H,D,-hw+.045,flY,0,extRed)
+ addBox(inWall,.09,H-.06,D-.20,-hw+.13,flY,0,0xf2e4cc)
+ // Right wall with bright central daylight sash window
+ const rWinZ=.75,rWinW=1.18,rWinY0=.96,rWinY1=2.08
+ addBox(paint,.09,H,rWinZ-rWinW*.5+hd,hw-.045,flY,(-hd+(rWinZ-rWinW*.5))*.5,extRed)
+ addBox(paint,.09,H,hd-(rWinZ+rWinW*.5),hw-.045,flY,((rWinZ+rWinW*.5)+hd)*.5,extRed)
+ addBox(paint,.09,rWinY0-flY,rWinW,hw-.045,flY,rWinZ,extRed)
+ addBox(paint,.09,H-(rWinY1-flY),rWinW,hw-.045,rWinY1,rWinZ,extRed)
+ addBox(inWall,.09,H-.06,rWinZ-rWinW*.5+hd-.10,hw-.13,flY,(-hd+.10+(rWinZ-rWinW*.5))*.5,0xf2e4cc)
+ addBox(inWall,.09,H-.06,hd-.10-(rWinZ+rWinW*.5),hw-.13,flY,((rWinZ+rWinW*.5)+hd-.10)*.5,0xf2e4cc)
+ addBox(inWall,.09,rWinY0-flY,rWinW,hw-.13,flY,rWinZ,0xf2e4cc)
+ addBox(inWall,.09,H-.06-(rWinY1-flY),rWinW,hw-.13,rWinY1,rWinZ,0xf2e4cc)
+ addBox(paint,.22,.07,rWinW+.18,hw-.08,rWinY0-.04,rWinZ,trimCol)
+ addBox(paint,.22,.07,rWinW+.18,hw-.08,rWinY1,rWinZ,trimCol)
+ addBox(paint,.05,rWinY1-rWinY0,.04,hw-.08,rWinY0,rWinZ,trimCol)
+ addBox(paint,.05,.04,rWinW,hw-.08,(rWinY0+rWinY1)*.5,rWinZ,trimCol)
+ const rGlass=new T.Mesh(new T.PlaneGeometry(rWinW,rWinY1-rWinY0),glassMat)
+ rGlass.position.set(hw-.08,(rWinY0+rWinY1)*.5,rWinZ);rGlass.rotation.y=PI/2
+ host.add(rGlass);disposables.push(rGlass.geometry)
+
+ // Front wall with open doorway (dw = 1.3 m) & flanking bright daylight windows
+ const pierW=(W-dw)*.5,fWinW=.92,fWinY0=.96,fWinY1=2.04
+ for(const sx of [-1,1]){
+  const wCx=sx*(dw*.5+pierW*.5)
+  addBox(paint,pierW,fWinY0-flY,.09,wCx,flY,hd-.045,extRed)
+  addBox(paint,pierW,H-(fWinY1-flY),.09,wCx,fWinY1,hd-.045,extRed)
+  addBox(inWall,pierW-.08,fWinY0-flY,.09,wCx,flY,hd-.13,0xf2e4cc)
+  addBox(inWall,pierW-.08,H-.06-(fWinY1-flY),.09,wCx,fWinY1,hd-.13,0xf2e4cc)
+  const sideW=(pierW-fWinW)*.5
+  for(const ox of [-1,1]){
+   const px=wCx+ox*(fWinW*.5+sideW*.5)
+   addBox(paint,sideW,fWinY1-fWinY0,.09,px,fWinY0,hd-.045,extRed)
+   addBox(inWall,sideW,fWinY1-fWinY0,.09,px,fWinY0,hd-.13,0xf2e4cc)
+  }
+  addBox(paint,fWinW+.16,.07,.22,wCx,fWinY0-.04,hd-.08,trimCol)
+  addBox(paint,fWinW+.16,.07,.22,wCx,fWinY1,hd-.08,trimCol)
+  addBox(paint,.04,fWinY1-fWinY0,.05,wCx,fWinY0,hd-.08,trimCol)
+  addBox(paint,fWinW,.04,.05,wCx,(fWinY0+fWinY1)*.5,hd-.08,trimCol)
+  const fGlass=new T.Mesh(new T.PlaneGeometry(fWinW,fWinY1-fWinY0),glassMat)
+  fGlass.position.set(wCx,(fWinY0+fWinY1)*.5,hd-.08)
+  host.add(fGlass);disposables.push(fGlass.geometry)
+ }
+ addBox(paint,dw+.24,H-dh,.09,0,flY+dh,hd-.045,extRed)
+ addBox(inWall,dw+.16,H-dh-.06,.09,0,flY+dh,hd-.13,0xf2e4cc)
+ for(const sx of [-1,1])addBox(paint,.11,dh,.24,sx*(dw*.5+.05),flY,hd-.08,trimCol)
+ addBox(paint,dw+.26,.11,.24,0,flY+dh,hd-.08,trimCol)
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  addBox(paint,.18,H+.04,.18,sx*(hw+.01),flY,sz*(hd+.01),trimCol)
+ }
+
+ // Swinging front door hooked cleanly into kit.doors
+ {
+  const m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
+  const lw=dw-.04,pt=m.point(-dw*.5+.02,flY,hd)
+  const pivot=kit.part(p=>{
+   const segs=5
+   for(let i=0;i<segs;i++){
+    p.box('oak',0x2d4a3a,(i+.5)*lw/segs,0,0,lw/segs-.012,dh-.04,.055,.84+.1*(i%2))
+   }
+   for(const hy of [.28,dh-.34])p.box('oak',0x2a2e34,lw*.32,hy,.035,lw*.56,.05,.015,.45)
+   p.box('oak',0xc99f44,lw-.14,dh*.46,.045,.04,.10,.06,.95)
+  },pt[0],pt[1],pt[2],bldg.a||0)
+  pivot.userData.moves=true
+  kit.doors.push({pivot,x:pt[0],z:pt[2],baseA:bldg.a||0,dir:1,open:0,buildingId:bldg.id})
+ }
+
+ // --- C. Gables, Exposed Interior Rafters & Corrugated Galvanized Tin Roof ---
+ const gSteps=8
+ for(const gz of [-hd+.06,hd-.06]){
+  for(let k=0;k<gSteps;k++){
+   const f=(k+.5)/gSteps,rowW=W*(1-f)+.12,rowH=ridge/gSteps+.02
+   addBox(paint,rowW,rowH,.12,0,flY+H+k*(ridge/gSteps),gz,k%2?extRed:0x822e22)
+  }
+ }
+ const slopeLen=Math.hypot(hw+.48,ridge+.18),slopeAng=Math.atan2(ridge,hw)
+ for(const sx of [-1,1]){
+  const rg=new T.BoxGeometry(slopeLen,.10,D+.78)
+  rg.rotateZ(-sx*slopeAng)
+  rg.translate(sx*(hw*.5+.10),flY+H+ridge*.5-.02,0)
+  addPart(tin,rg,0xd0d7dc)
+  const cg=new T.BoxGeometry(slopeLen-.4,.04,D-.16)
+  cg.rotateZ(-sx*slopeAng)
+  cg.translate(sx*(hw*.5-.02),flY+H+ridge*.5-.10,0)
+  addPart(wood,cg,0x70543a)
+ }
+ addBox(tin,.24,.12,D+.82,0,flY+H+ridge+.01,0,0xa6aeb4)
+ for(const rz of [-1.4,0,1.4])addBox(wood,W-.32,.11,.11,0,flY+H-.08,rz,0x583f29)
+ addBox(wood,.12,.14,D-.24,0,flY+H+ridge-.24,0,0x543c27)
+
+ // --- D. FORTY SNOW SHOVELS IN A DOUBLE-TIER WALL RACK ALONG THE ENTIRE LEFT WALL! ---
+ const rxWall=-hw+.24
+ addBox(wood,.08,.09,D-.46,rxWall,flY+1.04,0,0x644930)
+ addBox(wood,.08,.09,D-.46,rxWall,flY+2.18,0,0x644930)
+ addBox(wood,.16,.05,D-.46,rxWall+.05,flY+1.16,0,0x785a3e)
+ addBox(brass,.03,.12,.88,rxWall+.05,flY+2.30,0,0xc9a044)
+ const bladeCols=[0x9fa8b0,0xb03224,0xd69f28,0x3a5c7e,0x8c959d]
+ for(let tier=0;tier<2;tier++){
+  const baseY=tier===0?(flY+.02):(flY+1.22)
+  for(let k=0;k<20;k++){
+   const sz=-hd+.34+k*((D-.68)/19)
+   const bCol=bladeCols[(k+tier*2)%bladeCols.length]
+   const sTilt=tier===0?.08:.05
+   addBox(paint,.028,.28,.16,rxWall+.09,baseY+.02,sz,bCol,0,0,-sTilt)
+   addCyl(wood,.014,.015,.78,rxWall+.06,baseY+.66,sz,k%2?0x9a754e:0x886440,6,0,-sTilt)
+   addBox(wood,.024,.024,.095,rxWall+.04,baseY+1.04,sz,0x6e4e31)
+  }
+ }
+
+ // --- E. HUGE FRAMED WALL SNOW CHARTS (HIGHWAY 11 SNOWFALL LEDGER + COCHRANE COLD-FRONT MAP) ---
+ addBox(wood,1.84,1.12,.05,-.22,flY+1.18,-hd+.21,0x4b3522)
+ const scMesh=new T.Mesh(new T.PlaneGeometry(1.74,1.02),chartMat)
+ scMesh.position.set(-.22,flY+1.74,-hd+.245)
+ host.add(scMesh);disposables.push(scMesh.geometry)
+ addBox(wood,.05,.96,1.28,hw-.21,flY+1.16,-1.18,0x4b3522)
+ const cmMesh=new T.Mesh(new T.PlaneGeometry(1.18,.86),mapMat)
+ cmMesh.position.set(hw-.245,flY+1.64,-1.18);cmMesh.rotation.y=-PI/2
+ host.add(cmMesh);disposables.push(cmMesh.geometry)
+
+ // --- F. HEAVY PINE DRAFTING DESK WITH BLUEPRINT, WINTER STRONGBOX & OVERSIZED BRASS DRIFT CALIPERS! ---
+ const dkX=-.32,dkZ=-hd+.66,dkW=1.82,dkD=.78,dkH=.78
+ addBox(wood,dkW,.06,dkD,dkX,flY+dkH-.06,dkZ,0x85603d)
+ for(const lx of [-dkW*.44,dkW*.44])for(const lz of [-dkD*.42,dkD*.42]){
+  addBox(wood,.08,dkH-.06,.08,dkX+lx,flY,dkZ+lz,0x64472c)
+ }
+ addBox(wood,dkW-.18,.07,.07,dkX,flY+.22,dkZ,0x5a4028)
+ const bpMesh=new T.Mesh(new T.PlaneGeometry(.92,.56),bpMat)
+ bpMesh.rotation.x=-PI/2;bpMesh.rotation.z=.06
+ bpMesh.position.set(dkX-.18,flY+dkH+.008,dkZ+.02)
+ host.add(bpMesh);disposables.push(bpMesh.geometry)
+ addBox(metal,.38,.18,.28,dkX-.64,flY+dkH,dkZ-.08,0x36424c,.18)
+ addBox(metal,.38,.03,.28,dkX-.68,flY+dkH+.22,dkZ-.24,0x2e3942,.18,-1.1,0)
+ addBox(paint,.16,.07,.14,dkX-.64,flY+dkH+.14,dkZ-.08,0xb83024,.32)
+ {
+  const calX=dkX+.32,calZ=dkZ+.06,calY=flY+dkH+.028
+  addCyl(brass,.036,.036,.04,calX,calY,calZ-.22,0xd4ab4a,12)
+  for(const sx of [-1,1]){
+   const segs=[[0,0],[sx*.14,.14],[sx*.22,.32],[sx*.16,.48],[sx*.04,.54]]
+   for(let j=0;j<segs.length-1;j++){
+    const a=segs[j],b=segs[j+1]
+    const leg=beamGeo([calX+a[0],calY,calZ-.22+a[1]],[calX+b[0],calY,calZ-.22+b[1]],.026,.016,4,{square:true})
+    if(leg)addPart(brass,leg,0xd0a646)
+   }
+  }
+  const arc=new T.TorusGeometry(.24,.012,8,18,PI*.55)
+  arc.rotateX(PI/2);arc.rotateY(-PI*.275);arc.translate(calX,calY+.012,calZ-.18)
+  addPart(brass,arc,0xc49a3a)
+  addCyl(brass,.04,.045,.09,dkX+.72,flY+dkH+.045,dkZ-.18,0xc2983c,10)
+ }
+
+ // --- G. THE STUFFED PENGUIN ("CAPTAIN CHILLY · SOUTH POLE ADVISOR") ON A CEDAR PEDESTAL! ---
+ {
+  const px=1.18,pz=-hd+.74,pedH=.96
+  addBox(wood,.54,.10,.54,px,flY,pz,0x5a3e26)
+  addCyl(wood,.12,.16,pedH-.18,px,flY+.10+(pedH-.18)*.5,pz,0x735032,14)
+  addBox(wood,.48,.09,.48,px,flY+pedH-.09,pz,0x5a3e26)
+  addBox(brass,.28,.07,.02,px,flY+pedH-.08,pz+.245,0xd2a846)
+  const py=flY+pedH
+  for(const fx of [-.075,.075]){
+   addBox(peng,.085,.028,.13,px+fx,py,pz+.04,0xe87b1e,fx*.4)
+  }
+  addSph(peng,.20,px,py+.30,pz-.01,1.02,1.52,.92,0x171c22,18)
+  addSph(peng,.17,px,py+.29,pz+.075,.90,1.34,.72,0xf7f5ee,16)
+  addBox(peng,.10,.06,.12,px,py+.05,pz-.16,0x161b21,0,.38,0)
+  for(const sx of [-1,1]){
+   const fg=new T.SphereGeometry(.09,12,10)
+   fg.scale(.34,2.15,.72);fg.rotateZ(sx*.34);fg.translate(px+sx*.23,py+.31,pz+.01)
+   addPart(peng,fg,0x181d24)
+  }
+  addSph(peng,.125,px,py+.66,pz+.02,1.0,1.05,1.02,0x151a20,16)
+  for(const sx of [-1,1]){
+   addSph(peng,.042,px+sx*.095,py+.62,pz+.04,.75,1.35,.85,0xf2b530,10)
+   addSph(peng,.016,px+sx*.055,py+.68,pz+.115,1,1,1,0xf4f0e4,8)
+   addSph(peng,.010,px+sx*.057,py+.68,pz+.126,1,1,1,0x0c0e12,8)
+  }
+  const beak=new T.ConeGeometry(.038,.14,10)
+  beak.rotateX(PI/2+.16);beak.translate(px,py+.645,pz+.185)
+  addPart(peng,beak,0xf0841a)
+  const scarfRing=new T.TorusGeometry(.118,.032,10,18)
+  scarfRing.rotateX(PI/2);scarfRing.translate(px,py+.555,pz+.02)
+  addPart(paint,scarfRing,0xb8261c)
+  addBox(paint,.065,.22,.028,px+.08,py+.35,pz+.15,0xb8261c,-.18,-.12,-.16)
+  addBox(paint,.070,.03,.032,px+.095,py+.34,pz+.16,0xf2e4be,-.18,-.12,-.16)
+ }
+
+ // --- H. ROARING JULY CAST-IRON POT-BELLY STOVE + SMOKING STOVEPIPE + HANGING BRASS LAMP ---
+ const stX=hw-.68,stZ=hd-.86
+ addBox(metal,.92,.03,.92,stX,flY,stZ,0x252a30)
+ addCyl(metal,.24,.28,.44,stX,flY+.24,stZ,0x22262c,14)
+ addSph(metal,.31,stX,flY+.66,stZ,1.0,1.05,1.0,0x1f2329,14)
+ addCyl(metal,.22,.26,.34,stX,flY+1.04,stZ,0x242930,14)
+ const fgMesh=new T.Mesh(new T.BoxGeometry(.22,.16,.08),fireMat)
+ fgMesh.position.set(stX-.24,flY+.58,stZ-.16);fgMesh.rotation.y=-PI/3
+ host.add(fgMesh);disposables.push(fgMesh.geometry)
+ addSph(brass,.12,stX+.04,flY+1.28,stZ+.04,1.0,.82,1.0,0xc6943c,12)
+ const pipeTop=flY+H+ridge*.68+1.15
+ addCyl(metal,.09,.095,pipeTop-(flY+1.16),stX,(pipeTop+flY+1.16)*.5,stZ,0x1e2228,10)
+ addCyl(metal,.18,.09,.12,stX,pipeTop+.06,stZ,0x1a1e24,10)
+ const ca=cos(bldg.a||0),sa=sin(bldg.a||0)
+ kit.chimneys.push({
+  buildingId:bldg.id,always:true,
+  x:bldg.x+ca*stX+sa*stZ,y:y+pipeTop+.18,z:bldg.z-sa*stX+ca*stZ,r:.32
+ })
+ for(let b=0;b<5;b++){
+  addCyl(wood,.045,.048,.48,stX-.06+(b%3)*.11,flY+.07+Math.floor(b/3)*.09,stZ-.66,0xd8cbb2,8,PI/2,0)
+ }
+
+ addCyl(metal,.012,.012,.38,0,flY+H-.19,.20,0x252a30,6)
+ addCyl(brass,.22,.08,.12,0,flY+H-.40,.20,0xc9a042,12)
+ const globe=new T.Mesh(new T.SphereGeometry(.095,12,10),lampGlassMat)
+ globe.position.set(0,flY+H-.50,.20)
+ host.add(globe);disposables.push(globe.geometry)
+ const lm=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
+ const lp=lm.point(0,flY+H-.90,-.20)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffc672,power:9.5,on:()=>1})
+
+ addBatch(host,wood,timberMat,disposables,true,true)
+ addBatch(host,paint,paintMat,disposables,true,true)
+ addBatch(host,inWall,inWallMat,disposables,false,true)
+ addBatch(host,inFloor,inFloorMat,disposables,false,true)
+ addBatch(host,metal,metalMat,disposables,true,true)
+ addBatch(host,brass,brassMat,disposables,true,false)
+ addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,tin,tinMat,disposables,true,true)
+ addBatch(host,peng,penguinMat,disposables,true,true)
 
  onKitClose(kit,()=>{
   host.removeFromParent()

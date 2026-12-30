@@ -126,7 +126,14 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   moulding(b,'oak',dark,plan.map(([x,z])=>[f*x,deckY-.02,z]),[f,0,0],scale(wale,1.1,1.2),{ends:true})
  }
  }
- for(const e of sides){lights.push(['halo',e*(W+.3),top-.3,hz+D*.6,2.6],['wick',e*(W+.3),top-.42,hz+D*.6,.06,.12]);b.put('shiplamp',e*(W+.3),top-.8,hz+D*.6,0,.9)}
+ // Hang the lamp under the eaves. The passage on the tug is only
+ // wide enough for one person, and a lamp at face height blocks it.
+ for(const e of sides){
+  const x=e*(W+.132),v=hz+D*.6
+  b.round('brass',brass,x,top-.08,v,.015,.09,.015,7)
+  b.put('shiplamp',x,top-.424,v,0,.7)
+  lights.push(['halo',x,top-.251,v,2.3],['wick',x,top-.33,v,.047,.099])
+ }
  // --- smoke
  const count=96,smoke=reek({day},count);root.add(smoke.mesh);smoke.mesh.geometry.instanceCount=0
  const born=Array.from({length:count},()=>null),mouth=new T.Vector3();let next=0,due=0,turn=0,last=null
