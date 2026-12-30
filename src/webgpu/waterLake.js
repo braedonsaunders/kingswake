@@ -355,18 +355,17 @@ export function lakeMaterial(u,quality,cast){
   const ring=sin(mul(93,wave)).mul(exp(float(-676).mul(wave,wave))).toVar()
   return d.div(max(r,.001)).mul(ring).mul(t.oneMinus()).mul(smoothstep(0,.154,t))
  })
- // Start with a bearing to the reflected tree. Its distance in the
- // previous picture gives the parallax between the eye and its mirror
- // below water. Correct the bearing at that distance, then once more
- // where a nearer pine stands out in front of the rocks.
- const bankReflection=Fn(([from,way])=>{
+ // A ray aimed at the crown from below water points into empty sky
+ // from a raised deck. Start it at the surveyed bank, then refine the
+ // distance twice where a pine stands out in front of the rocks.
+ const bankReflection=Fn(([from,way,reach])=>{
   const {echoFrom,echoClip,echoReady,echoDepth,echo}=inputs(u,'echoFrom echoClip echoReady echoDepth echo')
   const hit=vec4(0).toVar()
   const project=v=>v.xy.div(v.w.max(.001)).mul(vec2(.5,-.5)).add(.5)
   const along=echoFrom.mul(vec4(way,0)).toVar()
   If(echoReady.greaterThan(.5).and(along.w.greaterThan(.1)),()=>{
    const origin=echoFrom.mul(vec4(from,1)).toVar()
-   const uv=project(along).toVar(),travel=float(0).toVar()
+   const uv=project(origin.add(along.mul(reach))).toVar(),travel=float(0).toVar()
    const near=echoClip.x,far=echoClip.y
    for(let i=0;i<2;i++){
     const raw=echoDepth.sample(uv).level(0).r.toVar()
@@ -406,7 +405,7 @@ export function lakeMaterial(u,quality,cast){
   return smoothstep(.02,.82,mix(bottom.z,1,trees))
  })
  // How much of a shore this ray meets, for the near bank and the one behind it.
- const woodsAt=(at,rise,range,fleck)=>shoreCover(banks.sample(at).setSampler(false).rg,rise,range,fleck,visibility)
+ const profile=(i,j)=>banks.sample(ivec2(i,j)).setSampler(false).rgb.toVar()
  const reflection=Fn(([ray,eye,range,fleck,blur])=>{
   const d=vec3(ray).toVar()
   d.y.assign(abs(d.y))
@@ -423,6 +422,10 @@ export function lakeMaterial(u,quality,cast){
    const clouds=vec3(0).toVar()
    If(trust.greaterThan(0),()=>{clouds.assign(mirrorMap.sample(uv).level(blur.mul(5.5).add(sweep.mul(2.7)).min(5)).rgb)})
    If(trust.lessThan(1),()=>{clouds.assign(mix(vault(d),clouds,trust))})
+   // Short facets facing the eye pick up the brighter part of the
+   // sky. The bank and hull will cover it wherever their rays hit.
+   const calm=smoothstep(.06,.34,seaPower).oneMinus().mul(smoothstep(.07,.42,sunDir.y),storm.oneMinus(),smoothstep(.18,.57,d.y))
+   clouds.addAssign(vec3(.27,.71,1.24).mul(calm))
    colour.assign(mix(clouds,colour,aerial))
   })
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
@@ -443,15 +446,21 @@ export function lakeMaterial(u,quality,cast){
    // Bank distances on the chart are horizontal, even in a steep dive.
    const across=range.mul(length(eye.xz)).toVar()
    const grade=d.y.div(length(d.xz).max(.1)).toVar()
-   const row=i=>mix(woodsAt(ivec2(one,i),grade,across,fleck),woodsAt(ivec2(two,i),grade,across,fleck),between)
-   const treeline=max(row(0),row(1)).mul(smoothstep(90,250,range.mul(eye.y)).oneMinus()).toVar()
+   const first=profile(one,0),next=profile(two,0)
+   const at=p=>shoreCover(p.rg,grade,across,fleck,visibility)
+   const near=mix(at(first),at(next),between)
+   const far=mix(at(profile(one,1)),at(profile(two,1)),between)
+   const treeline=max(near,far).mul(smoothstep(90,250,range.mul(eye.y)).oneMinus()).toVar()
    const woods=vec3(.024,.029,.015).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
    colour.assign(mix(colour,woods,treeline.mul(.95,shade.oneMinus())))
    if(detailed){
     const still=smoothstep(.09,.48,seaPower).oneMinus().mul(smoothstep(25,74,range).oneMinus(),smoothstep(.08,.3,sweep).oneMinus())
     If(still.greaterThan(.01).and(d.y.greaterThan(.004)),()=>{
-     const bank=bankReflection(relative,d).toVar()
-     colour.assign(mix(colour,bank.rgb,bank.a.mul(still)))
+     const distance=mix(first.b,next.b,between).pow2().mul(5000)
+     const reach=distance.sub(across).max(.4).div(length(d.xz).max(.1))
+     const bank=bankReflection(relative,d,reach).toVar()
+     const light=bank.rgb.mul(mix(1,1.62,smoothstep(.07,.38,d.y)))
+     colour.assign(mix(colour,light,bank.a.mul(still)))
     })
    }
    If(harbourFade.greaterThan(0),()=>{
@@ -531,6 +540,10 @@ export function lakeMaterial(u,quality,cast){
   rough.mulAssign(sub(1,mul(.62,frozen)))
   const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver)
   const slope=slopeHeight.xy.add(chop.slope).toVar()
+  // Wind can ruffle a short reach even where there is no room for
+  // swell. Let a little of the last band break the reflected branches.
+  const ruffle=smoothstep(.4,.93,energy).mul(smoothstep(0,.12,heightAt).oneMinus(),aloft.oneMinus(),.084)
+  slope.subAssign(wind.mul(chop.grain,ruffle))
   // Even a resolved crest carries spray and finer waves than the
   // smallest grid. Spread its glints as the sea begins to break.
   const gale=smoothstep(.53,1.55,heightAt).toVar()
