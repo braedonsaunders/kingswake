@@ -66,7 +66,8 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
   data.addUpdateRange(start*4,count*4);data.needsUpdate=true
   const size=position.getX(n),{radius,center}=geometry.boundingSphere
   const pose=new T.Matrix4().makeScale(radius,radius,radius).setPosition(x+size/2,center.y,z+size/2)
-  const stem=[start,size,x%period,z%period]
+  const wrap=T.MathUtils.euclideanModulo
+  const stem=[start,size,wrap(x,period),wrap(z,period)]
   const handle=stage.crowd(g,mat,[pose],{shadow,rigid:true,stem})
   shown.set(mesh,{slot,handle,shadow})
  }
