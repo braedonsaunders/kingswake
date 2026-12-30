@@ -75,6 +75,10 @@ test('A lower companion can be walked down, turned on and climbed back up',()=>{
   const a=lowerDeck(hull)
   if(!a)continue
   assert.ok(hulls[hull].H-.065-a.y>=1.9,hull)
+  for(const [l,r,u,v] of hullPlan(hull).solid[0]){
+   if(u===a.z-a.run&&v===a.z&&l===a.x-.56)continue
+   assert.ok(l>=a.x+.605||r<=a.x-.605||u>=a.z+.06||v<=a.z-a.run-.06,hull+' hatch obstructed')
+  }
   const z=a.top-a.dir*.55,q={x:a.x,y:a.lip,z}
   assert.ok(hullPlan(hull).free(q.x,q.z,q.y),hull)
   paceCabin(hull,q,0,a.dir*(a.run+1.13))
