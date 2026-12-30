@@ -7,10 +7,13 @@ export function reduceDepth(first){
  @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){
   let size=textureDimensions(dst);
   if(any(id.xy>=size)){return;}
-  let end=select(2u*id.xy+2u,textureDimensions(src),id.xy+1u==size);
+  // Start at a four-pixel square. This skips one large mip per
+  // pyramid and can only make a tiny occluder less likely to hide us.
+  let side=${first?4:2}u;
+  let end=select(side*id.xy+side,textureDimensions(src),id.xy+1u==size);
   var z=0u;
-  for(var y=2u*id.y;y<end.y;y++){
-   for(var x=2u*id.x;x<end.x;x++){
+  for(var y=side*id.y;y<end.y;y++){
+   for(var x=side*id.x;x<end.x;x++){
     z=max(z,${first?'bitcast<u32>(textureLoad(src,vec2u(x,y),0))':'textureLoad(src,vec2u(x,y),0).x'});
    }
   }
@@ -79,8 +82,8 @@ fn hidden(s:vec4f,v:View,pyramid:texture_2d<u32>)->bool{
  if(any(lo<vec2f(0.)) || any(hi>vec2f(1.))){return false;}
  let pixels=v.depth.yz;
  let extent=reach*pixels;
- let level=min(textureNumLevels(pyramid)-1u,u32(ceil(log2(max(2.,max(extent.x,extent.y)))))-1u);
- let scale=pixels/f32(2u<<level);
+ let level=min(textureNumLevels(pyramid)-1u,u32(ceil(log2(max(4.,max(extent.x,extent.y)))))-2u);
+ let scale=pixels/f32(4u<<level);
  let last=textureDimensions(pyramid,level)-1u;
  let a=min(vec2u(lo*scale),last);
  let b=min(vec2u(hi*scale),last);
