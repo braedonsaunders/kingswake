@@ -35,6 +35,10 @@ for(const [n,r] of roadLines.entries()){
   for(let c=cell(min(u,u+dx)-9);c<=cell(max(u,u+dx)+9);c++)for(let d=cell(min(v,v+dz)-9);d<=cell(max(v,v+dz)+9);d++)put(index,key(c,d),span)
   if(!y)continue
   span.f0=ease(i-1);span.f1=ease(i)
+  if(b&&S[b[1]]-S[b[0]]<28){
+   span.bank0=S[i-1]-S[b[0]]
+   span.bank1=S[b[1]]-S[i-1]
+  }
   const R=width*.5+SHOULDER+REACH
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
@@ -72,9 +76,20 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function grade(x,z,h){
  const list=fine.get(key(small(x),small(z)))
  if(!list)return h
- let near=REACH+SHOULDER,Y=0,W=0,F=0,wide=false
+ let near=REACH+SHOULDER,Y=0,W=0,F=0,wide=false,bank=1
  for(const s of list){
-  if(s.bridge)continue
+  if(s.bridge){
+   // Round ends on the two banks can meet under a short deck and dam
+   // the stream. Run the fill out in the first two metres on each side.
+   if(s.bank0!==undefined){
+    const a=x-s.u,b=z-s.v,t=(a*s.dx+b*s.dz)/s.long
+    if(t>=0&&t<=s.long){
+     const edge=abs(a*s.dz-b*s.dx)/s.long-s.r
+     bank=min(bank,max(smooth(edge/10),1-smooth(min(s.bank0+t,s.bank1-t)/2)))
+    }
+   }
+   continue
+  }
   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),e=hypot(a-t*s.dx,b-t*s.dz)-s.r
   if(e>REACH+SHOULDER)continue
   const w=1/(.06+max(0,e))**3
@@ -86,7 +101,7 @@ export function grade(x,z,h){
  const off=near-SHOULDER,dy=Y-h
  let y=Y
  if(off>0){const reach=min(REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
- return h+(y-h)*F
+ return h+(y-h)*F*bank
 }
 // What one stands on when a road goes over the water, and the rail beside it.
 export function roadFloor(x,z,y,step=.62){

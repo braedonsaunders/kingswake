@@ -1,12 +1,18 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {spans,isRoad,roadLines,roadAt,roadFloor,roadBlocked} from '../shared/roads.js'
+import {spans,isRoad,roadLines,roadAt,roadFloor,roadBlocked,track,toRoad,wagonDistance,posts,bridges} from '../shared/roads.js'
 import {vehicle,travelSeat,wrap,ahead} from '../shared/transport.js'
-import {country} from '../shared/driving.js'
-import {stock} from '../shared/dealers.js'
-import {siteById,toWorld} from '../shared/sites.js'
+import {country,driveStep,park} from '../shared/driving.js'
+import {stock,dealers} from '../shared/dealers.js'
+import {siteById,toWorld,sites,roadStops} from '../shared/sites.js'
 import {driver} from './driver.mjs'
+import {loadAtlas} from '../server/atlas.js'
+import {ends} from '../shared/haulage.js'
+import {byRoad,progress} from '../shared/wayfarers.js'
+import {reserveAt} from '../shared/reserves.js'
+import {placeWorld} from '../shared/jobs.js'
+import {radius} from '../tools/lib/roadPlan.mjs'
 
 test('a roadster crosses the long bridge out of West Reach at speed both ways',()=>{
  const r=roadLines.find(([a,b])=>a==='west'&&b==='lamp'),l=r[3],[start,finish]=r[5][0]
@@ -54,8 +60,7 @@ test('a vehicle clears its own team and stops at other bodies, walls and rails',
  assert(!free(toWorld(stable,1,2),from))
 })
 
-test('the bends near Veilwater, Elm and West Reach have at least 35 metres of radius',async()=>{
- const {radius}=await import('../tools/lib/roadPlan.mjs')
+test('the bends near Veilwater, Elm and West Reach have at least 35 metres of radius',()=>{
  for(const [from,to,x,z] of [['veil','thorn',-28644,390],['thorn','elm',-15109,1529],['west','cairn',-21927,-1315]]){
   const [,,,line]=roadLines.find(([a,b])=>a===from&&b===to)
   let tight=Infinity
@@ -66,19 +71,20 @@ test('the bends near Veilwater, Elm and West Reach have at least 35 metres of ra
  }
 })
 
-test('all 19 routes share a single road until the fork and one deck at a crossing',()=>{
+test('the old routes and seven new links share a single road until the fork and one deck at a crossing',()=>{
  const routes=roadLines.filter(isRoad)
- assert.equal(routes.length,19)
+ assert.equal(routes.length,26)
  for(const r of routes){
   const [from,to,,line,,decks]=r
   for(let i=1;i<r.S.length;i++){
    const length=r.S[i]-r.S[i-1],steps=Math.ceil(length/2),over=decks.some(([a,b])=>i>a&&i<=b)
    for(let j=0;j<steps;j++){
     const t=j/steps,x=line[2*i-2]*(1-t)+line[2*i]*t,z=line[2*i-1]*(1-t)+line[2*i+1]*t,at=r.S[i-1]+length*t
-    for(const s of spans(x,z,25)){
+    const highway=roadLines.indexOf(r)>=52
+    for(const s of spans(x,z,highway?60:25)){
      if(!s.on)continue
      const a=x-s.u,b=z-s.v,k=Math.min(1,Math.max(0,(a*s.dx+b*s.dz)/s.rr)),d=Math.hypot(a-k*s.dx,b-k*s.dz)
-     if(d>25)continue
+     if(d>(highway?60:25))continue
      if(roadLines[s.road]===r){
       if(over&&s.bridge&&Math.abs(s.at+k*s.long-at)>30)assert.ok(d>r[2]+.5,'folded deck')
       continue
@@ -86,7 +92,13 @@ test('all 19 routes share a single road until the fork and one deck at a crossin
      const where=from+'–'+to+' near '+x+','+z
      assert.ok(!over||!s.bridge,where+' has two bridges')
      // Give two arms room to part, but never follow one another down the road.
-     assert.ok(Math.min(at,s.at+k*s.long)<40,where+' runs beside '+roadLines[s.road][1])
+     const along=s.at+k*s.long
+     if(highway||s.road>=52){
+      // A new link can meet an old road at either end. Within the fork
+      // give it room to part at an angle, proportional to the separation.
+      const fork=Math.min(at,r.length_-at,along,roadLines[s.road].length_-along)
+      assert.ok(fork<2*d+2,where+' runs beside '+s.road)
+     }else assert.ok(Math.min(at,along)<40,where+' runs beside '+roadLines[s.road][1])
     }
    }
   }
@@ -105,11 +117,111 @@ test('stops on shared approaches keep their place beside the road',async()=>{
  for(const stop of landPlaces){
   if(stop.distance>=60)continue
   const r=roadLines.find(([a,b])=>a+'-'+b===stop.road)
+  if(r.wide){
+   // The stop's old mile reading belongs to the original survey. Measure
+   // its actual driveway now that the length to the fork has changed.
+   const q=toRoad(stop.x,stop.z,65)
+   assert.equal(roadLines[q.road],r,stop.id)
+   assert.ok(Math.abs(q.d-stop.distance)<1.6,stop.id)
+   continue
+  }
   const i=r.S.findIndex(d=>d>=stop.along)
   assert.ok(i>0,stop.id)
   const t=(stop.along-r.S[i-1])/(r.S[i]-r.S[i-1])
   const point=j=>r[3][j-2]*(1-t)+r[3][j]*t
   const d=Math.hypot(point(2*i)-stop.x,point(2*i+1)-stop.z)
   assert.ok(Math.abs(d-stop.distance)<.3,stop.id+' lies '+d+' m away')
+ }
+})
+
+test('the old road numbers still lead to the same towns and every load has a route',()=>{
+ const names=roadLines.slice(33,52).map(([a,b])=>a+'-'+b)
+ assert.equal(names.join(' '),'west-cairn west-veil veil-thorn thorn-elm elm-drift drift-kiln west-lamp lamp-salt salt-rook rook-crown crown-bell bell-pine pine-tarn tarn-brigade -ferrymen -music -fleche -lavase -duchesnay')
+ const gates=roadLines.filter(([id,to])=>to==='gate'&&names.some(pair=>pair.split('-').includes(id))).map(([, , ,line])=>({x:line.at(-2),z:line.at(-1)}))
+ assert.equal(gates.length,14)
+ assert.equal(ends.length,35)
+ for(const a of [...gates,...ends])for(const b of gates){
+  const d=wagonDistance(a,b)
+  assert.ok(Number.isFinite(d)&&d+.01>=Math.hypot(a.x-b.x,a.z-b.z))
+  assert.ok(Math.abs(wagonDistance(b,a)-d)<.01)
+ }
+ for(const road of [41,42,43,52,53,54,55,56,57,58]){
+  const r=roadLines[road],j=byRoad.get(road)[0]
+  assert.equal(j.length,r.length_-42)
+  if(j.role==='mail'){
+   const trips=Math.round(j.length/j.leg)
+   assert.ok(Math.abs(progress(j,trips*j.period)-j.length)<.01)
+  }
+ }
+})
+
+test('no stop, village house or dealer is in the road and no new sign is on the reserve',()=>{
+ assert.equal(roadStops.length,175)
+ for(const s of [...sites.filter(s=>s.way),...dealers])assert.ok(!track(s.x,s.z,5),s.id)
+ for(const s of sites)for(const b of s.settle?.buildings||[]){
+  const q=placeWorld(s.settle,b.x,b.z),r=Math.hypot(b._w??b.w??6,b._d??b.d??6)/2
+  assert.ok(!track(q.x,q.z,r+1),s.id)
+ }
+ for(const [x,z] of [...posts,...roadStops.map(s=>[s.x,s.z])]){
+  assert.ok(!reserveAt(x,z))
+  assert.ok(!track(x,z,.4))
+ }
+})
+
+test('the surveyed approaches fit the banks and keep a gentle grade',()=>{
+ const a=loadAtlas()
+ for(const [n,r] of roadLines.entries())if(n>=52||r.wide){
+  const [, , ,l,y,decks]=r,p=i=>l.slice(i*2,i*2+2)
+  const [start,end]=r.wide||[0,y.length-1]
+  for(let i=start+1;i<=end;i++){
+   const d=r.S[i]-r.S[i-1]
+   assert.ok(Math.abs(y[i]-y[i-1])<=.098*d,n+' grade at '+i)
+   if(i<end)assert.ok(radius(p(i-1),p(i),p(i+1))>=35,n+' bend at '+i)
+   if(decks.some(([s,e])=>i>s&&i<=e))continue
+   for(let j=0;j<d;j+=2){
+    const t=j/d,x=l[i*2-2]*(1-t)+l[i*2]*t,z=l[i*2-1]*(1-t)+l[i*2+1]*t,h=a.height(x,z)
+    assert.ok(h>(a.still(x,z)??0)&&Math.abs(h-a.raw(x,z))<9.4,n+' bank at '+i)
+   }
+  }
+ }
+})
+
+test('the four NRN bridges keep open water, headroom and their surveyed lengths',()=>{
+ const a=loadAtlas()
+ for(const [x,z,long] of [[-1997,-13280,57],[12418,-13842,71.8],[15162,-13993,14.7],[39610,-3011,80.8]]){
+  const b=bridges.find(b=>Math.hypot(x-b.x,z-b.z)<2)
+  assert.ok(b&&Math.abs(b.long-long)<.2)
+  const [u,,v]=b.p[0],[X,,Z]=b.p.at(-1)
+  let open=0
+  for(let d=0;d<b.long;d+=.5){
+   const x=u+(X-u)*d/b.long,z=v+(Z-v)*d/b.long,h=roadFloor(x,z,Infinity)
+   assert.ok(h-b.level>=4.5)
+   if(a.height(x,z)<b.level-.3&&!roadBlocked(x,z,b.level+1))open+=.5
+  }
+  assert.ok(open>=3,b.id+' channel '+open)
+ }
+})
+
+test('a car and a carriage drive across the surveyed bridges',()=>{
+ const world=new World(),g=country(world.atlas,world.w.province)
+ for(const r of roadLines.slice(52))for(const [start,end] of r[5]){
+  if(r.S[end]-r.S[start]<14)continue
+  const point=d=>{
+   const i=r.S.findIndex(s=>s>=d),t=(d-r.S[i-1])/(r.S[i]-r.S[i-1]),l=r[3]
+   return [l[2*i-2]*(1-t)+l[2*i]*t,l[2*i-1]*(1-t)+l[2*i+1]*t]
+  }
+  for(const dir of [1,-1]){
+   const at=r.S[dir>0?start:end]-dir*25,[x,z]=point(at),[u,v]=point(at+dir*5)
+   const s=park(g,vehicle(100,dir>0?'car':'carriage',1,{x,z,y:g.chart.height(x,z),yaw:Math.atan2(u-x,z-v)}))
+   let crossed=false
+   for(let i=0;i<360;i++){
+    const q=roadAt(s.x,s.z)
+    assert.ok(q&&q.gap<1)
+    if(dir>0?q.at>r.S[end]+8:q.at<r.S[start]-8){crossed=true;break}
+    const [X,Z]=point(q.at+dir*8)
+    driveStep(g,s,{go:s.u<10?1:0,turn:wrap(Math.atan2(X-s.x,s.z-Z)-s.yaw)*5},.1)
+   }
+   assert.ok(crossed,s.kind+' at '+x+','+z)
+  }
  }
 })
