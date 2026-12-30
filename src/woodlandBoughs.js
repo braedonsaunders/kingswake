@@ -5,7 +5,7 @@ import {plate} from './foliage.js'
 import {winterDye,distantDye,distantLeaf,treeDye,greenForm,fill,sunlight} from './woodlandColour.js'
 import {crownLean,crownWidth} from './crowns.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
-import {sunDir,haze} from './webgpu/lightField.js'
+import {sunDir,haze,cloudLight,day} from './webgpu/lightField.js'
 
 // Each column holds the first live limb, the radius of the crown, the
 // lean of the leader and the thickness of the bole at fifteen metres.
@@ -66,7 +66,10 @@ export function middleTrees(clock,patches,reach,end,air,count){
    const f=greenForm(form)
    sample.assign(vec2(f.mod(4),f.div(4).floor()).add(uv().clamp(.008,.992)).mul(.25))
    const normal=vec3(dir.x,wood.select(.12,.8),dir.y).normalize()
-   const light=fill(.8).mul(1.3).add(sunlight.mul(normal.dot(sunDir).mul(.45).add(.48)))
+   // Let the same patch of sunlight cross the last real boughs and
+   // the first portraits. A steep sun only catches the outer tips.
+   const wrap=normal.dot(sunDir).mul(.48).add(.27).max(0)
+   const light=fill(.8).mul(mix(1.3,1.04,day)).add(sunlight.mul(wrap,cloudLight(root.xz)))
    const season=distantDye(form,hard,frost,spray.w)
    const dye=treeDye(form,angle,spray.w).mul(season,h.mul(.037).add(.5),v.mul(.34).add(.69))
    pigment.assign(light.mul(.3183,spray.w,wood.select(vec3(.64),winterDye(dye,hard,frost))))
@@ -84,7 +87,8 @@ export function middleTrees(clock,patches,reach,end,air,count){
   const wood=uv().x.lessThan(0),bough=texture(map,sample).bias(clock.flight.mul(.74).sub(.32)),d=stipple(mask.x)
   d.lessThan(mask.y.mul(mask.z)).or(d.greaterThanEqual(mask.z)).or(wood.not().and(bough.a.lessThan(.32))).discard()
   const leaves=distantLeaf(bough.rgb,frost)
-  return haze(wood.select(vec3(.22,.177,.139),leaves).mul(pigment),positionWorld)
+  const tone=mix(leaves,vec3(leaves.dot(vec3(.39,.52,.09))),day.mul(.19))
+  return haze(wood.select(vec3(.22,.177,.139),tone).mul(pigment),positionWorld)
  })()
  material.kw={key:material.name,order:7,place,output}
  return {geometry:whorls(count),material}

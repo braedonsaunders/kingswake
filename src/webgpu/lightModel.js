@@ -99,7 +99,8 @@ function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
 
 function leaf({lightDirection:L,lightColor,reflectedLight},{flags,mapUV}){
  const nl=normalView.dot(L),behind=positionViewDirection.dot(L).negate().clamp()
- let through=nl.mul(-.5).add(.62).clamp().mul(behind.pow2().mul(.85).add(.22))
+ const scatter=flags.KW_CLOTH?behind.pow2().mul(.85).add(.22):behind.pow2()
+ let through=nl.mul(-.5).add(.62).clamp().mul(scatter)
  if(flags.SPRAYS&&mapUV){
   const tile=mapUV.x.mul(4).floor()
   through=through.mul(tile.lessThan(.5).or(tile.greaterThan(2.5)).select(.34,1))
