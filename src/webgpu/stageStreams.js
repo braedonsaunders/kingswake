@@ -105,6 +105,7 @@ export function streams(device,backend,part){
   }
  }
  function dispose(){
+  entries.clear()
   geometry.setIndirect(null)
   geometry.dispose()
   for(const {a} of channels)backend.get(a).buffer?.destroy()
