@@ -37,14 +37,19 @@ test('the granite footing meets the sloped brick wall above the wash at Red Kiln
  walkway(b,p,0,d,{port:d.port})
  const wall=b.batches.brick,base=b.batches.granite
  assert.ok(wall.minY>.5&&base.minY<0)
- assert.equal(wall.minY,base.maxY)
+ assert.ok(base.maxY-wall.minY>.35)
  const g=base.geometry(),a=g.attributes.position
  const h=wall.geometry(),c=h.attributes.position
- for(let i=0;i<a.count;i++)if(Math.abs(a.getY(i)-base.maxY)<.001){
-  let found=false
-  for(let j=0;j<c.count;j++)if(a.getX(i)===c.getX(j)&&a.getY(i)===c.getY(j)&&a.getZ(i)===c.getZ(j))found=true
-  assert.ok(found)
+ // The two pieces must have the same seam, including every step
+ // and all four corners, whichever side we measure from.
+ const seam=pos=>{
+  const points=[]
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>0&&pos.getY(i)<p.y-.01)
+   points.push([pos.getX(i),pos.getY(i),pos.getZ(i)])
+  return points.sort()
  }
+ assert.ok(seam(a).length>8)
+ assert.deepEqual(seam(a),seam(c))
  g.dispose()
  h.dispose()
 })

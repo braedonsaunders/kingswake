@@ -32,18 +32,36 @@ function planks(b,w,d,h,rng,stock=board,wide=.3){
   b.box('oak',pick(stock,rng),(rng()-.5)*.06,h*(i+.5)/n-.115,u,w+.05*cos(i*23),.115,v-.016,.8,[a,t,a+j,t,a+j,t+k,a,t+k])
  }
 }
+// The masons laid the brick over the sound tops of the old foundation.
+// Keep its stepped outline on the same slope as the wall, returning to
+// the height of the corner stone at either end. Carry the brick courses
+// straight through each change of footing.
+function brickFoot(b,W,D,bottom,o,colour,seed){
+ const rand=streetRandom(seed),height=(h)=>max(bottom,min(-.36,h-b.y))
+ const point=(u,y)=>{
+  const t=o*y/bottom
+  return [u*(1+t/W),y,D+t]
+ }
+ for(let u=-W;u<W;){
+  const v=W-u<3.4?W:u+1.12+rand()*1.91
+  const foot=height(u===-W||v===W?.81:.56+floor(rand()*4)*.19)
+  const l=point(u,foot),r=point(v,foot)
+  const tone=rand()<.48?0x96887b:0xaca092
+  b.face('granite',tone,point(u,bottom),point(v,bottom),r,l,.61)
+  const a=(u+W)/2.6,t=(v+W)/2.6,h=-foot/2.6
+  b.face('brick',colour,l,r,[v,0,D],[u,0,D],.48,[a,-h,t,-h,t,0,a,0])
+  u=v
+ }
+}
+
 // Masonry standing in the lake, its foot spread and its face wet to the knee.
 function wall(b,w,d,bottom,stone,colour,stage,{trim=lime,top=['pave',0xd2c1a9]}={}){
  const o=.42
  if(!stage){
   for(let k=0;k<4;k++){
    const m=b.at(0,0,0,k*PI/2),W=(k%2?d:w)/2,D=(k%2?w:d)/2
-   // Keep the fired brick clear of standing water. The granite and
-   // brick share the batter, including the returns at the corners.
-   const foot=stone==='brick'?max(bottom,min(-.36,.73-b.y)):bottom
-   const t=foot===bottom?o:o*foot/bottom
-   if(foot>bottom)m.face('granite',0xb9aca1,[-W-o,bottom,D+o],[W+o,bottom,D+o],[W+t,foot,D+t],[-W-t,foot,D+t],.61)
-   m.face(stone,colour,[-W-t,foot,D+t],[W+t,foot,D+t],[W,0,D],[-W,0,D],.58)
+   if(stone==='brick'&&bottom<-.36)brickFoot(m,W,D,bottom,o,colour,floor(b.x*317+b.z*23)+k*941)
+   else m.face(stone,colour,[-W-o,bottom,D+o],[W+o,bottom,D+o],[W,0,D],[-W,0,D],.58)
   }
   b.face(top[0],top[1],[-w/2,0,d/2],[w/2,0,d/2],[w/2,0,-d/2],[-w/2,0,-d/2])
  }else if(stage===1)for(let k=0;k<4;k++){
