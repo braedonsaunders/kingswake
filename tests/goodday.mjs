@@ -16,7 +16,9 @@ try{
   while(log.length<n&&performance.now()-started<70000){
    const all=g.towns.near(g.walker.x,g.walker.z,30).filter(b=>b.who&&!b.still&&!b.who.role&&!b.who.down&&!seen.has(b.who)&&b.who.q?.kind!=='champ').sort((a,b)=>Math.hypot(a.x-g.walker.x,a.z-g.walker.z)-Math.hypot(b.x-g.walker.x,b.z-g.walker.z)),b=all.find(b=>b.who.hail);if(!b){await sleep(200);continue}
    seen.add(b.who);heard=null;const who=b.who,h=who.q?who:null,at=()=>h?h.who:who.group
-   await g.strangers.use({x:b.x,y:b.y,z:b.z,who,d:2});await sleep(350)
+   const stand={x:b.x,y:b.y,z:b.z+1.2,yaw:0},greeting=g.people.offer(stand)
+   if(greeting?.person.who!==who||greeting.open)continue
+   greeting.go();await sleep(350)
    const mouth=[];for(let i=0;i<8;i++){mouth.push(+(g.mouths?.find(m=>m.at)?.v||0).toFixed(2));await sleep(60)}
    log.push({as:who.as||h?.q.as,job:h?.q.job||h?.q.kind,clip:h?.who.clip,did:h?h.who.waved:'(own)',line:heard?.t?.slice(0,60),voice:heard?.voice,loud:!!heard?.ok,mouth:Math.max(...mouth)});await sleep(700)
   }

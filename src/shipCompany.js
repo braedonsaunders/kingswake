@@ -137,7 +137,7 @@ export function company(root,s,k,deck,detail,wheel){
    }
   }
   if(hide)return
-  if(list?.throng&&list.viewer?.ship?.id===s.id&&list.throng.crew?.folk!==folk)list.throng.crew={id:s.id,folk}
+  if(list?.people&&list.viewer?.ship?.id===s.id&&list.people.crew?.folk!==folk)list.people.crew={id:s.id,folk,division:!!division}
   const players=[]
   for(const o of list?.others||[])players.push(o.deckhand||friends.get(o.id).group.position)
   // At a pier the captain is still a walker on shore, in lake coordinates.
@@ -396,7 +396,7 @@ function batteries(root,ship){
     post.lastX=q.x
    }
    const hand=post.hand??=throng.add(enrol(j,post))
-   const talk=hand.talk||={ship:s.id,kind:hand.kind,activity:post.role,seed:j,name:'A deckhand'}
+   const talk=hand.talk||={ship:s.id,kind:hand.kind,activity:post.role,seed:j}
    talk.x=q.x;talk.y=q.y;talk.z=q.z
    hand.offset=j*1.93%7
    const a=q.yaw-s.yaw

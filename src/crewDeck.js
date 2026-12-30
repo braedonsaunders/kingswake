@@ -52,7 +52,11 @@ export function walkingDeck(g,act){
   }
   pos.yaw=wrap(yaw);pos.pitch=pitch
   if(g.clock-stamp>.074||Math.hypot(dx,dz)>.52||!len&&(dx||dz))flush(yaw)
-  post=role?null:cabinOffer(g,pos)||facingPost(deck,pos,yaw)||g.strangers?.aboard(pos)
+  post=role?null:cabinOffer(g,pos)
+  if(!role&&!post){
+   const hand=g.people?.offer(pos,g.p.ship.id),station=facingPost(deck,pos,yaw)
+   post=hand&&(!station||hand.aim>.95)?hand:station
+  }
  }
  function use(){
   if(role){act('station',{job:role});return true}
