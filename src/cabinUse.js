@@ -1,3 +1,4 @@
+import {sternWindow,railReady} from '../shared/railFishing.js'
 import {moving} from '../shared/swing.js'
 import {sight,seesPiece} from './fixtureSight.js'
 import {belowActivities,nearKeepsake,cabinOf,cabinBase,cabinPiece,cabinUse,inRoom,shipLocal} from '../shared/cabins.js'
@@ -21,6 +22,12 @@ export function cabinOffer(g,q){
  if(a&&sight(q,a,a.y,a.r,a.h,a.r))return {text:a.text,go:()=>g.report('cabin',{op:'keepsake'})}
  for(const o of belowActivities(s,q)){
   if(sight(q,o,o.y,o.r,o.h,o.depth))return {text:o.text,go:()=>g.report('cabin',{op:o.op,place:o.place})}
+ }
+ if(s.active&&sternWindow(s,q)&&railReady(g.p)){
+  const c=cabinOf(s.hull)
+  if(Math.cos(q.yaw)<-.68&&sight(q,{x:0,z:c.end},c.floor+1.09,c.wide-.13,c.ceiling-c.floor-1.17,.12)){
+   return {text:'Fish from the stern',go:()=>g.angling.enter(s.yaw+q.yaw)}
+  }
  }
  const op=cabinUse(s,q)
  if(!op)return
