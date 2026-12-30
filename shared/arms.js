@@ -12,18 +12,17 @@ export const guns={
  rifle:{name:'Long-range rifle',holds:1,range:205,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
 }
 export const isGun=k=>typeof k==='string'&&Object.hasOwn(guns,k)
-export const gunGoods={powder:'Powder',shot:'Shot',gunparts:'Gun parts'}
+export const gunGoods={ammo:'Ammo',gunparts:'Gun parts'}
 export const gunGoodsDesc={
  gunparts:'Parts for building firearms: Flintlock musket (2 parts, 2 timber), Cap revolver (3 parts, 1 timber), Double shotgun (3 parts, 1 iron bar, 1 timber), Lever rifle or Long-range rifle (5 parts, 2 iron bars, 2 timber), or Socket bayonet. Assemble at a Gunsmith’s bench at your camp (research Gunsmithing in Workshop), or buy finished guns at any town Gunsmith (7 AM to 9 PM).',
- powder:'Black powder for firing any gun: Flintlock musket, Cap revolver, Double shotgun, Lever rifle, or Long-range rifle. Each round uses 1 powder and 1 shot from your pack (press R with a gun in hand to reload). Buy at any town Gunsmith (7 AM to 9 PM) or make at a Gunsmith’s bench.',
- shot:'Lead shot for firing any gun: Flintlock musket, Cap revolver, Double shotgun, Lever rifle, or Long-range rifle. Each round uses 1 shot and 1 powder from your pack (press R with a gun in hand to reload). Buy at any town Gunsmith (7 AM to 9 PM) or make at a Gunsmith’s bench.'
+ ammo:'One round of Ammo per shot for every musket, revolver, shotgun and rifle. Reload with a gun in hand. Buy at a town Gunsmith or make at a Gunsmith’s bench.'
 }
 export const armedTool=k=>melee(k)||isThrown(k)||k==='bow'||isGun(k)
 export const bayonet=p=>p.tool==='musket'&&p.gear?.bayonet
 
 // Rounds in the gun. Older saves only know loaded or not: that counts as full.
 export const rounds=(p,k=p.tool)=>{const g=isGun(k)&&guns[k],n=p.loaded?.[k];return !g?0:n===true?g.holds:Math.min(g.holds,Math.max(0,Math.floor(+n)||0))}
-export const spare=p=>Math.min(p.goods?.powder||0,p.goods?.shot||0)
+export const spare=p=>p.goods?.ammo||0
 const gunOrder=['pistol','musket','scatter','repeater','rifle'],gradeWord=['','Standard','Fine','Masterwork']
 const shotPower=k=>guns[k].damage*guns[k].pellets
 export function gunUpgradeInfo(p,key,grade=1,condition=100){

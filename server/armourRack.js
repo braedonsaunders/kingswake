@@ -63,7 +63,7 @@ export function wardrobe(p,{kind,grade}){
  fit(kind)
  if(kind==='bayonet')return
  if(isGun(kind)){
-  for(const k of ['powder','shot'])p.goods[k]=Math.max(12,p.goods[k]||0)
+  p.goods.ammo=Math.max(12,p.goods.ammo||0)
  }
  const tool=kind==='steel'?'sword':kind
  newItem(p,tool);holdTool(p,tool)

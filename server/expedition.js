@@ -429,7 +429,7 @@ function workShore(world,p,a,notify){
   if(q.y< -8&&looseRoof(atlas,v,q))return notify('Roof creaking · Fit a timber prop before digging here')
   if(strokes[stroke].blast){
    if(v.fuses?.some(f=>f.id===p.id))return
-   if(!(p.goods.powder>0))return notify('Carry one powder to blast')
+   if(!(p.goods.ammo>0))return notify('A blast takes 1 Ammo')
    v.fuses??=[]
    v.fuses.push({hit,id:p.id,at:time+5})
    for(const u of world.active.values())if(nearBlast(u,hit,12))world.msg('Blast in 5 seconds · Stand back 6 m','',u.id)
@@ -567,8 +567,8 @@ function fuses(world,v){
   v.fuses.splice(i,1)
   if(!p)continue
   const check=checkStroke({atlas,v,hit,earthCount:worked(earth),people})
-  if(!check.ok||people.some(u=>nearBlast(u,hit,6))||!pay(p,{powder:1})){
-   world.msg(check.notice||'Fuse out · Keep everyone 6 m clear and carry powder','',id)
+  if(!check.ok||people.some(u=>nearBlast(u,hit,6))||!pay(p,{ammo:1})){
+   world.msg(check.notice||'Fuse out · Keep everyone 6 m clear and carry Ammo','',id)
    continue
   }
   cutEarth(world,p,hit)

@@ -47,9 +47,9 @@ try{
  await until(()=>kw.walker?.ride);await wait(700)
  await open()
  await press('Left');await press('Down');await press('Down');await press('Right')
- await until(()=>document.querySelector('.ct-grid [aria-pressed=true]')?.dataset.item==='rounds.ammo')
+ await until(()=>document.querySelector('.ct-grid [aria-pressed=true]')?.dataset.item==='goods.ammo')
  await press('X');await press('A')
- await until(()=>kw.p.goods.shot===10&&kw.p.goods.powder===10)
+ await until(()=>kw.p.goods.ammo===10)
  await snap('ammo')
  await press('Y');await until(()=>document.querySelector('#pad-keys'))
  await press('RB');await until(()=>document.body.dataset.leaf==='map'&&!document.querySelector('#pad-keys'))
@@ -58,13 +58,13 @@ try{
  await press('RB');await until(()=>kw.p.tool==='rifle')
  await down('LT');await until(()=>kw.gun.scoped>.9)
  await press('X');await until(()=>kw.gun.left()===1)
- await press('RT');await until(()=>kw.gun.left()===0&&kw.p.goods.shot<10)
+ await press('RT');await until(()=>kw.gun.left()===0&&kw.p.goods.ammo<10)
  await down('LT',0)
  assert.deepEqual(v.errors,[])
  console.log('Testing shelf passed',width)
 }catch(e){
  if(v){
-  console.log(await v.frame.evaluate(()=>[kw.mode,kw.p.god,document.body.dataset.leaf,document.activeElement?.outerHTML.slice(0,180),document.getElementById('prompt').innerText,document.getElementById('notices').innerText,kw.p.tool,kw.p.goods.shot,kw.walker?.ride]).catch(()=>''),v.errors)
+  console.log(await v.frame.evaluate(()=>[kw.mode,kw.p.god,document.body.dataset.leaf,document.activeElement?.outerHTML.slice(0,180),document.getElementById('prompt').innerText,document.getElementById('notices').innerText,kw.p.tool,kw.p.goods.ammo,kw.walker?.ride]).catch(()=>''),v.errors)
   await v.snap('failed')
  }
  throw e

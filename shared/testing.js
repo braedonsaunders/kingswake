@@ -25,7 +25,7 @@ const add=(group,op,key,name,art,options={})=>{
  testingItems.set(id,{id,group,op,key,name,art,...options})
 }
 for(const [k,m] of Object.entries(machines))add('Vehicles','vehicle',k,m.name,k,{hint:k==='plane'?'On clear water':'On clear ground'})
-add('Ammunition','rounds','ammo','Ammunition','shot',{stack:true,hint:'Powder and shot for any gun'})
+add('Ammunition','goods','ammo','Ammo','shot',{stack:true,hint:'One round per shot for any gun'})
 for(const k of equipmentKeys){
  if(isArmour(k))continue
  const gun=isGun(k),graded=gun||isWeapon(k)
@@ -38,8 +38,9 @@ for(const [k,m] of Object.entries(makes)){
 for(const [k,a] of Object.entries(armour))add('Armour','piece',k,a.name,k,{pieces:[k],graded:!a.free})
 add('Goods','goods','gold','Crowns','gold',{stack:true})
 for(const k of cargoKeys){
+ if(k==='ammo')continue
  const name=cargoNames[k]
- const group=expendables[k]||k==='powder'||k==='shot'?'Ammunition':medicineNames[k]||k==='dressing'?'Medicine':mealNames[k]||['food','stew','trailbread','fish'].includes(k)?'Food':'Goods'
+ const group=expendables[k]?'Ammunition':medicineNames[k]||k==='dressing'?'Medicine':mealNames[k]||['food','stew','trailbread','fish'].includes(k)?'Food':'Goods'
  add(group,'goods',k,name[0].toUpperCase()+name.slice(1),k,{stack:true})
 }
 add('Health and repairs','heal','health','Heal','hp')

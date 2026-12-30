@@ -12,7 +12,7 @@ import {guns,rounds,loadTime,opening} from '../shared/arms.js'
 
 // Somebody with a gun and nobody at the other end of the line but the test.
 function shooter(k,loaded=guns[k].holds,more={}){
- const sent=[],heard=[],g={clock:100,mode:'play',w:{time:50},p:{tool:k,gear:{[k]:true},goods:{powder:20,shot:20},loaded:{[k]:loaded},...more},
+ const sent=[],heard=[],g={clock:100,mode:'play',w:{time:50},p:{tool:k,gear:{[k]:true},goods:{ammo:20},loaded:{[k]:loaded},...more},
   sound:{emit:n=>heard.push(n)},day:.5,gold:.2}
  const s=g.gun=gunPlay(g,{send:(type,m)=>sent.push(m),aim(){}})
  const run=t=>{for(let i=0;i<Math.round(t*60);i++){g.clock+=1/60;g.w.time+=1/60;s.update(1/60)}}
@@ -108,16 +108,15 @@ test('a spring comes back without swinging past',()=>{
  assert.ok(top>.7&&top<1.05);assert.ok(low>-.02);assert.equal(s.x,0)
 })
 
-test('gun parts, powder and shot explain in plain words what they are for, what guns they fit, and where to use them',async()=>{
+test('gun parts, ammo explain in plain words what they are for, what guns they fit, and where to use them',async()=>{
  const {gunGoodsDesc}=await import('../shared/arms.js')
  assert.ok(gunGoodsDesc,'expected gunGoodsDesc export')
- for(const k of ['gunparts','powder','shot']){
+ for(const k of ['gunparts','ammo']){
   const text=gunGoodsDesc[k]||''
   assert.match(text,/musket|revolver|shotgun|rifle/i,k+' names firearms')
   assert.match(text,/gunsmith/i,k+' names where to do it')
  }
  assert.match(gunGoodsDesc.gunparts,/bench/i)
  assert.match(gunGoodsDesc.gunparts,/town gunsmith/i)
- assert.match(gunGoodsDesc.powder,/1 powder and 1 shot/i)
- assert.match(gunGoodsDesc.shot,/1 shot and 1 powder/i)
+ assert.match(gunGoodsDesc.ammo,/one round of ammo per shot/i)
 })

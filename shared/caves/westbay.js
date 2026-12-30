@@ -100,7 +100,7 @@ export default {
  ],
 
  doors:[
-  {id:'seam',kind:'blast',at:[3,-11.5,81],w:4.8,h:3.6,thick:1.0,dir:[0,1],need:'powder',label:'Set powder charge on collapsed seam'}
+  {id:'seam',kind:'blast',at:[3,-11.5,81],w:4.8,h:3.6,thick:1.0,dir:[0,1],need:'ammo',label:'Blast the collapsed seam · 1 Ammo'}
  ],
 
  lamps:[
@@ -135,9 +135,9 @@ export default {
  things:[
   {
    id:'powder_tin',kind:'crate',at:[-12.6,-5.0,28.5],
-   label:'Take blasting powder',
-   text:'Two dry horn-stoppered charges of black powder from the old magazine shelf. Enough to clear a collapsed drift.',
-   give:{powder:2},once:'cycle'
+   label:'Take Ammo',
+   text:'Two dry cartridges from the old magazine shelf. Enough to clear a collapsed drift.',
+   give:{ammo:2},once:'cycle'
   },
   {
    id:'foreman_book',kind:'ledger',at:[-10.2,-5.0,26.2],
@@ -148,8 +148,8 @@ export default {
   {
    id:'strongbox',kind:'chest',at:[0,-20.5,113.5],
    label:'Open the paymaster’s strongbox',
-   text:'Bramwell’s ironbound strongbox: stacked trade crowns, raw copper ore, and dry powder kegs stowed against the quartz vein.',
-   give:{gold:45,ore:8,powder:4,shot:8},once:'cycle'
+   text:'Bramwell’s ironbound strongbox: stacked trade crowns, raw copper ore, and dry rounds stowed against the quartz vein.',
+   give:{gold:45,ore:8,ammo:8},once:'cycle'
   }
  ],
 

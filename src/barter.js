@@ -7,7 +7,7 @@ import {icon} from './icons.js'
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):''
-const askOrder=['gold','wood','stone','ore','food','fish','grain','cloth','furs','sugar','tools','trailbread','stew','dressing','powder','shot',...Object.keys(cargoNames)]
+const askOrder=['gold','wood','stone','ore','food','fish','grain','cloth','furs','sugar','tools','trailbread','stew','dressing','ammo',...Object.keys(cargoNames)]
 const askKeys=[...new Set(askOrder.filter(k=>tradableKeys.includes(k)))]
 
 export function makeBarter(g,{modal,resume,note,send,dialog}){

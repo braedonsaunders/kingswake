@@ -2455,7 +2455,7 @@ export default [
    {id:'gideon',name:'Gideon Lachance',sex:'m',age:58,craft:'bush trapper',looks:'greased moosehide moccasins, grey beard stained with tea, quiet brown eyes',temper:'laconic',
     day:[[6,'fire','boils traps'],[11,'leanto','scrapes pelts'],[17,'fire','cooks meat'],[21,'home']],
     home:'leanto',
-    trade:{sells:{snare:3,deadfall:4,furs:6,meat:2},buys:{pelt:6,hide:4,powder:3}},
+    trade:{sells:{snare:3,deadfall:4,furs:6,meat:2},buys:{pelt:6,hide:4,ammo:3}},
     lines:{
      hello:['Don’t touch the boiled traps with bare hands. Smell of pipe tobacco keeps a mink off the creek for three weeks.','Forty winters on South Shore creeks and the beavers still out-think half the trappers in Nipissing.','Got clean hides or wolf pelts? Lay them by the fire and we’ll talk fair.'],
      again:['Hoops are tight and the creek’s low. Quiet afternoon.','Lou found fresh wolf sign north toward Clover Hollow yesterday.'],
@@ -3903,8 +3903,8 @@ export default [
   props:[{type:'fence',x:-3,z:2,to:[3,2]},{type:'crates',x:0,z:0,a:.2},{type:'canoe',x:4,z:5,a:-.4}],
   paths:[[0,-3,0,14,1.2]],
   finds:[{id:'decoys',x:0,z:1,y:.5,label:'Look inside the decoy-maker’s ammunition box',
-   text:'A waterproof tin of black powder, a pouch of bird shot, and a carved duck call tuned to a raspy autumn quack.',
-   give:{powder:1,shot:2,gold:2}}]
+   text:'A waterproof tin of ammo and a carved duck call tuned to a raspy autumn quack.',
+   give:{ammo:2,gold:2}}]
  },
 
  {id:'calder-stone-beacon',size:'stop',kind:'Island navigation cairn',on:'island',

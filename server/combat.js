@@ -226,7 +226,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.hp<=0){
     if(e.danger&&nightWatch.some(c=>c.id===e.group)){
       game.w.encounters[e.group]={back:time+3*DAY}
-      game.spoils({id:e.group,name:e.name,rank:3},p,{marks:42,goods:{powder:3,shot:5}})
+      game.spoils({id:e.group,name:e.name,rank:3},p,{marks:42,goods:{ammo:5}})
     }
     const level=mastery.find(m=>m.rank===p.skills.fighting)
     if(level)game.msg(level.name+'  ·  '+level.effect,'success',p.id)
@@ -1218,7 +1218,7 @@ function seat(game,p){
  if(g.each&&have+n<g.holds&&spare(p))p.reload={k,start:end,end:end+loadTime(k,false),on:true}
 }
 function startLoading(game,p,k,now){
- if(!spare(p))return game.msg('Carry powder and shot to reload.','',p.id)
+ if(!spare(p))return game.msg('Carry Ammo to reload.','',p.id)
  p.reload={k,start:now,end:now+loadTime(k)}
 }
 // Settles whatever has just been fired.

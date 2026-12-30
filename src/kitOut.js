@@ -85,7 +85,7 @@ export function makeEquipment(g,{send,modal,began,note}){
     <div class="ko-def"><span>${guard(f.guard)}<small>Blows stopped</small></span><span>${guard(f.shot)}<small>Shots stopped</small></span></div></header>
    <div class="ko-sides"><section><h3>Worn &amp; carried</h3><div class="ko-list">${cards}</div></section>
     <section><nav>${tabs}</nav><div class="ko-list ko-items">${list||'<p>No spare weapons or armour here.</p>'}</div></section></div>
-   ${state.field?'<div class="ko-ammo">Only loaded rounds here. Town stores supply defenders during raids.</div>':`<div class="ko-ammo">${state.ship?'Ship’s hold':'Town store'} · ${stock.powder||0} powder · ${stock.shot||0} shot · ${state.arrows} arrows <span>One powder and one shot per round.</span></div>`}
+   ${state.field?'<div class="ko-ammo">Only loaded rounds here. Town stores supply defenders during raids.</div>':`<div class="ko-ammo">${state.ship?'Ship’s hold':'Town store'} · ${stock.ammo||0} Ammo · ${state.arrows} arrows <span>All guns use Ammo.</span></div>`}
    <footer><span aria-live="polite">${message?safe(message):pad.on?cap('A')+' Give or take back':'Click to give or take back. Drag to choose a hand.'}</span>
     ${hand?.plainLook?'<button data-try="0">Try on set</button>':''}
     ${armoury?'<button data-op="all">Equip everybody</button>':''}<button data-op="best">Best for them</button></footer>`
