@@ -6,7 +6,7 @@ import {tech,furniture,recipes as all,costOf,needOf,useError} from '../shared/wo
 import {burden} from '../shared/goods.js'
 import {kitAction} from '../server/kit.js'
 import {tickBody,mend} from '../server/body.js'
-import {afflict,cure} from '../server/conditions.js'
+import {afflict,cure,tickConditions} from '../server/conditions.js'
 import {matter} from '../shared/conditions.js'
 const bare=()=>({gear:{},worn:{},goods:{},parts:{},hp:100,food:100})
 const kit=(make,grade=1)=>{const p=bare();for(const k of armourKeys)if(armour[k].make===make){p.gear[k]=grade;p.worn[armour[k].at]=k}return p}
@@ -71,4 +71,16 @@ test('cold and wounds slow somebody down, wear off, and kill nobody',()=>{
  assert.ok(p.hp>=10,'bled to '+p.hp);assert.equal(matter(p).filter(m=>m.key!=='cold').length,0)
  assert.equal(afflict(g,p,'nonsense',5),false);assert.equal(afflict(g,p,'constructor',5),false)
  p.chill=80;assert.ok(chilled(p));assert.equal(mend(p).rate,mend({...p,chill:0}).rate/2);assert.ok(cure(p,'cold'));assert.equal(chilled(p),false)
+})
+
+test('a brief thaw between swims does not repeat the whole cold warning',()=>{
+ const p={...bare(),travel:{swim:true,x:0,z:0},chill:COLD-1},clock={},messages=[]
+ const game={w:{time:100},msg:text=>messages.push(text)}
+ tickConditions(game,p,1,clock)
+ game.w.time+=120;p.chill=COLD-1;tickConditions(game,p,1,clock)
+ assert.equal(messages.length,1)
+ p.chill=0;tickConditions(game,p,1,clock)
+ p.chill=COLD-1;tickConditions(game,p,1,clock)
+ assert.equal(messages.length,2)
+ assert.ok(messages[1].length<messages[0].length)
 })

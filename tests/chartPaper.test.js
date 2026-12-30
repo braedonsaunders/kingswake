@@ -13,7 +13,7 @@ test('the chart backs each CSS pixel with at most one on Low, or one and a half 
 test('the names and the ships follow the paper under the pointer, including the last wheel step',()=>{
  const context={setTransform(){},clearRect(){}},layers=[]
  const canvas={after(...all){layers.push(...all)}}
- globalThis.document={createElement:()=>({style:{},getContext:()=>context,replaceWith(other){layers[layers.indexOf(this)]=other}})}
+ globalThis.document={createElement:()=>({style:{},getContext:()=>context,remove(){layers.splice(layers.indexOf(this),1)}})}
  try{
   const view={width:1400,height:800,x:200,z:-120,scale:.5}
   const sheet=lettering(canvas)
@@ -60,9 +60,17 @@ test('the names and the ships follow the paper under the pointer, including the 
   assert.equal(name.x,715)
   sheet.start(shifted,1)
   sheet.finish(shifted,[],contacts,()=>{},710)
-  assert.notEqual(layers[1],prior)
-  assert.equal(layers[1].style.transform,layers[0].style.transform)
+  assert.equal(layers[1],prior)
+  assert.equal(prior.style.visibility,'hidden')
+  assert.equal(layers[2].style.visibility,'')
+  assert.equal(layers[2].style.transform,layers[0].style.transform)
   assert.equal(prints,2)
+  sheet.start(far,1)
+  sheet.finish(far,[],contacts,()=>{},710)
+  assert.equal(prior.style.visibility,'')
+  assert.equal(layers[2].style.visibility,'hidden')
+  sheet.remove()
+  assert.equal(layers.length,0)
  }finally{delete globalThis.document}
 })
 
@@ -150,4 +158,62 @@ test('moving the chart holds queued uploads until the last movement settles',asy
  frames.shift()()
  assert.deepEqual(done,['first','second'])
  assert.equal(frames.length,0)
+})
+
+test('wait for the survey and keep only the newest pending course of each kind',async()=>{
+ let worker
+ const asked=[]
+ globalThis.Worker=class{
+  constructor(){worker=this}
+  postMessage(m){if(m.course)asked.push(m.course.end)}
+  terminate(){}
+ }
+ globalThis.OffscreenCanvas=class{transferToImageBitmap(){}}
+ globalThis.document={createElement:()=>({style:{},getContext:()=>({transferFromImageBitmap(){}})})}
+ try{
+  const page=chartPaper({})
+  const first=page.course({},1,true)
+  assert.deepEqual(asked,[])
+  worker.onmessage({data:{overview:true,view:{width:100,height:60},image:{width:100,height:60}}})
+  const old=page.course({},2,false),fresh=page.course({},3,false),pin=page.course({},4,true)
+  assert.deepEqual(await old,[])
+  assert.deepEqual(asked,[1])
+  worker.onmessage({data:{path:[1]}})
+  assert.deepEqual(await first,[1])
+  worker.onmessage({data:{path:[3]}})
+  assert.deepEqual(await fresh,[3])
+  assert.deepEqual(asked,[1,3,4])
+  worker.onerror()
+  assert.equal(await pin,undefined)
+  assert.equal(page.failed,true)
+ }finally{delete globalThis.Worker;delete globalThis.OffscreenCanvas;delete globalThis.document}
+})
+
+test('a late course cannot replace the new pin and the compass shares the result',async()=>{
+ const {pinCourse,plotting}=await import('../src/navyChart.js')
+ const queue=[],s={x:0,z:0,hull:'swift',active:true,route:[]},a={x:60,z:0},b={x:100,z:0}
+ const chart={height:()=>-8,paper:{course:()=>new Promise(resolve=>queue.push(resolve))}}
+ assert.deepEqual(pinCourse(chart,s,a),[])
+ assert.equal(plotting(chart),true)
+ assert.deepEqual(pinCourse(chart,s,b),[])
+ assert.equal(pinCourse(chart,s,b).length,0)
+ assert.equal(queue.length,2)
+ queue[1]([b])
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(plotting(chart),false)
+ const path=pinCourse(chart,s,b)
+ assert.deepEqual(path,[b])
+ queue[0]([a])
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(pinCourse(chart,s,b),path)
+ assert.deepEqual(s.route,[])
+})
+
+test('a shared sheet cannot send the pilot through a filled channel',async()=>{
+ const {surveyCourse}=await import('../src/chartCourse.js')
+ const s={x:0,z:0,hull:'swift'},end={x:60,z:0}
+ let checked=0
+ const chart={height:x=>{checked++;return x===30?1:-9},water:()=>false,paper:{course:async()=>[end]}}
+ assert.deepEqual(await surveyCourse(chart,s,end,false),[])
+ assert.ok(checked>1)
 })

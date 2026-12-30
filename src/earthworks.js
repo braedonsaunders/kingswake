@@ -10,6 +10,18 @@ import {inPool} from '../shared/mineWater.js'
 import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
 import {eyes} from '../shared/posture.js'
 
+// From the lip a digger can still be standing in daylight and looking
+// straight into darkness. The bottom may be beyond the reach of a spade.
+export function overCut(chart,q){
+ if(!q||q.pitch>-.15||q.deck||q.row||q.cave||!chart.map?.size)return false
+ const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)
+ for(let i=0;i<=6;i++){
+  const x=q.x+i*.65*dx,z=q.z+i*.65*dz
+  if(chart.map.has(square(x,z))&&chart.height(x,z)<chart.source.height(x,z)-.42)return true
+ }
+ return false
+}
+
 // Foot collision tests the centre of the body. The whole near rectangle
 // must fit, even when looking straight up or leaning off a ladder.
 export function mineEye(chart,camera,q){

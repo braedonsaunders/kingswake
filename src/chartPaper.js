@@ -10,7 +10,21 @@ export function chartPaper(survey){
  let worker
  try{worker=new Worker(new URL('./chartWorker.js',import.meta.url),{type:'module'})}catch{return}
  let whole,near,asked,waiting,failed=false
- const stop=()=>{failed=true;worker.terminate();waiting?.image.close();whole=near=waiting=null}
+ const requests=new Map()
+ let plotting
+ function plotNext(){
+  if(!whole||plotting||!requests.size)return
+  const [landing,{start,end,resolve}]=requests.entries().next().value
+  requests.delete(landing)
+  plotting=resolve
+  worker.postMessage({course:{start,end,landing}})
+ }
+ const stop=()=>{
+  failed=true;worker.terminate();waiting?.image.close();whole=near=waiting=null
+  plotting?.()
+  for(const q of requests.values())q.resolve()
+  requests.clear()
+ }
  worker.onerror=stop
  function mount(canvas,{image,view}){
   if(canvas.width!==image.width)canvas.width=image.width
@@ -24,8 +38,12 @@ export function chartPaper(survey){
  }
  worker.onmessage=({data})=>{
   if(data.failed)return stop()
-  if(data.overview)whole=mount(document.createElement('canvas'),data)
-  else{
+  if('path' in data){
+   plotting(data.path);plotting=null;plotNext()
+  }else if(data.overview){
+   whole=mount(document.createElement('canvas'),data)
+   plotNext()
+  }else{
    // A busy hand can have several views in transit. Only the last
    // complete sheet should become a compositor layer.
    waiting?.image.close()
@@ -44,6 +62,16 @@ export function chartPaper(survey){
  }
  return {
   prepare,
+  course(start,end,landing){
+   // Keep just the latest pin and the latest pilot preview, even
+   // while the player is stepping rapidly through ports on a pad.
+   return new Promise(resolve=>{
+    if(failed)return resolve()
+    requests.get(landing)?.resolve([])
+    requests.set(landing,{start,end,resolve})
+    plotNext()
+   })
+  },
   tile(tile){if(!failed)worker.postMessage({tile},[tile])},
   get failed(){return failed},
   get ready(){return !!whole},
@@ -79,14 +107,15 @@ export function chartPaper(survey){
  }
 }
 
-// The printed names and their hit boxes travel together. Keep spare paper
-// outside the glass, so a drag only changes one compositor transform.
+// The printed names and their hit boxes travel together. Keep both sheets
+// mounted. Replacing a canvas makes the browser check the whole HUD again
+// when the ship labels ask for font metrics.
 export function lettering(canvas){
- let page=document.createElement('canvas'),spare,next
- page.className='chart-layer'
+ let page=document.createElement('canvas'),spare=document.createElement('canvas'),next
  const ships=document.createElement('canvas')
- ships.className='chart-layer'
- canvas.after(ships,page)
+ page.className=spare.className=ships.className='chart-layer'
+ spare.style.visibility='hidden'
+ canvas.after(ships,page,spare)
  let at,boxes=[],contacts=[],draw,moved=-Infinity
  function locate(list){
   for(const r of list){r.u=r.x;r.v=r.y;r.span=r.w}
@@ -122,8 +151,7 @@ export function lettering(canvas){
    next={...view,width,height,ratio,lastX:view.x,lastZ:view.z,lastScale:view.scale}
    // A new drag can interrupt the lettering. Keep the last complete
    // sheet under the hand until the new names and hit boxes are ready.
-   const target=at?(spare??=document.createElement('canvas')):page
-   target.className='chart-layer'
+   const target=at?spare:page
    const w=Math.round(width*ratio),h=Math.round(height*ratio)
    if(w!==target.width||h!==target.height){target.width=w;target.height=h}
    target.style.width=width+'px';target.style.height=height+'px'
@@ -136,10 +164,9 @@ export function lettering(canvas){
    return {c,mx,my}
   },
   sail,
-  remove(){page.remove();ships.remove()},
+  remove(){page.remove();spare.remove();ships.remove()},
   finish(view,list,movers,traffic,ship){
    if(at){
-    page.replaceWith(spare)
     const old=page;page=spare;spare=old
    }
    at=next;moved=-Infinity
@@ -150,6 +177,8 @@ export function lettering(canvas){
    boxes=list;contacts=movers;draw=traffic
    locate(boxes)
    sail(view,ship)
+   spare.style.visibility='hidden'
+   page.style.visibility=''
   }
  }
 }

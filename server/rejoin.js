@@ -46,6 +46,7 @@ export function rejoin(world,p,a){
   p.atYard=!!at.yard;p.district=o.district||'';p.travel=null
   if(at.foot)p.travel=beside(world,o.travel)
  }
+ if(unsold(p)&&p.district!=='west')p.first.visit=true
  p.guard=false;world.rejoined.set(p.id,now+12)
  world.msg(p.name+' joined '+o.name,'success')
  world.emit({type:'rejoin',only:p.id,where:at.foot?'foot':at.yard?'yard':'sea',travel:p.travel,district:p.district,atYard:p.atYard})

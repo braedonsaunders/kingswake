@@ -1,3 +1,4 @@
+import {cabinOf,inCabin} from './cabins.js'
 import {hullPlan} from './hullDeck.js'
 import {offset} from './navy.js'
 import {aboard} from './crewmates.js'
@@ -23,11 +24,21 @@ function berth(hull,side){
  }
  return sides.get(key)
 }
-export const ownsRail=p=>!!p.ship&&p.ship.id===p.id&&!p.mate&&(p.ship.anchor||p.ship.active&&p.ship.wheel===-1)
+// A passenger may trail a line astern when somebody else steers at
+// trolling speed. A guest must actually stand at the window.
+const passenger=(p,s)=>s.active&&!p.travel&&s.wheel!==p.id&&
+ (p.mate===s.id||p.id===s.id&&s.wheel>0)
+const slow=s=>abs(s.speed)<=3&&abs(s.sway)<.75&&abs(s.turn)<.22
+export const ownsRail=p=>!!p.ship&&(passenger(p,p.ship)||p.ship.id===p.id&&!p.mate&&(p.ship.anchor||p.ship.active&&p.ship.wheel===-1))
 export function railReady(p){
  const s=p.ship
  return ownsRail(p)&&s.hp>0&&!s.board&&!s.lost&&!s.pilotage&&!s.fire&&!s.eta&&
-  (s.wheel===-1||abs(s.speed)<.15&&abs(s.sway)<.15&&abs(s.turn)<.02)&&!p.flight&&!p.soar&&!dutyOf(s,p.id)
+  (passenger(p,s)&&slow(s)||s.wheel===-1||abs(s.speed)<.15&&abs(s.sway)<.15&&abs(s.turn)<.02)&&!p.flight&&!p.soar&&!dutyOf(s,p.id)
+}
+export function sternWindow(s,q){
+ if(!q)return false
+ const c=cabinOf(s.hull)
+ return inCabin(c,q)&&abs(q.y-c.floor)<=.34&&q.z>c.end-1.98&&q.z<c.end&&abs(q.x)<c.wide-.21
 }
 // A captain with a friend at the helm has to walk up to the rail.
 // A moored ship uses walking coordinates, an active ship uses deck metres.
@@ -39,6 +50,12 @@ export function railSpot(p,side,deck){
   const dx=q.x-s.x,dz=q.z-s.z,c=cos(s.yaw),b=sin(s.yaw)
   deck={x:dx*c+dz*b,y:q.y,z:dz*c-dx*b}
  }else if(!s.active)return null
+ if(s.active&&sternWindow(s,deck)){
+  if(!slow(s))return null
+  const {x,y,z}=deck,out=s.yaw+PI
+  return {...offset(s,x,z),y,yaw:out,pitch:-.24,out,side:0,rail:{x,y,z,yaw:PI}}
+ }
+ if(p.mate||passenger(p,s)&&(!s.anchor||abs(s.speed)>=.15))return null
  if(deck){
   const {x,y,z}=deck,plan=hullPlan(s.hull)
   if(!plan.free(x,z,y)||abs(x)<.3||plan.width(z/plan.half)-abs(x)>1.12)return null

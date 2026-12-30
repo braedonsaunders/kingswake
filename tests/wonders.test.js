@@ -1122,3 +1122,20 @@ test('First-Ice Lantern Promenade (harrow-cove, days 134-141) runs singing-ice r
  const wAfter={...worldOnDay(142,12,0),province:w.province}
  assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Nora')&&a.includes('15/15 resonance')))
 })
+
+test('both walks for the letter have two optional halts in order',async()=>{
+ const {wayside,connection}=await import('../shared/reeds.js')
+ const r={step:2,school:siteById.get('miss-pells-school'),hives:siteById.get('the-tuned-hives')}
+ const gate=connection(r,loadAtlas())
+ for(const [start,end,first,last] of [[gate,r.school,'first-bell','tin-dipper'],[r.school,r.hives,'lesson-outside','bee-linen']]){
+  const a=wayside(r,start),b=wayside(r,a)
+  assert.equal(a.id,first);assert.equal(b.id,last)
+  assert.ok(!wayside(r,b)&&!wayside(r,end))
+  for(const s of [a,b]){
+   assert.ok(oddThings.has(s.id)&&siteById.get(s.id).marks.some(m=>m.doing))
+   const cross=(s.x-start.x)*(end.z-start.z)-(s.z-start.z)*(end.x-start.x)
+   assert.ok(Math.abs(cross)/Math.hypot(end.x-start.x,end.z-start.z)<12)
+  }
+  r.step++
+ }
+})

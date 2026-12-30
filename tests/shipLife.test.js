@@ -379,3 +379,118 @@ test('The topman stays clear of the lost foremast and can still climb a standing
   assert.ok(!orders(s,600).dismasted)
  }
 })
+
+test('The two hands on the Tern come round the mast before the joke',()=>{
+ const s=ship('swift',1),mast=hulls.swift.L*hulls.swift.masts[0][0]
+ for(let t=365;t<372;t+=.25){
+  const o=orders(s,t),watch=[0,1,2,3].map(i=>shipLife(s,t,i,o))
+  const [a,b]=watch
+  assert.ok(companyLife(s,t,watch,o))
+  assert.ok(a.x*b.x>0&&distance(a,b)>1.2)
+  for(let j=0;j<=10;j++){
+   const u=j/10
+   assert.ok(Math.hypot(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u-mast)>.48)
+  }
+ }
+})
+test('Leave room for a blanket on the Tern and a bandage on the Loon',()=>{
+ const s=ship('swift',1),h=hulls.swift
+ s.fire=4
+ for(let i=0;i<4;i++){
+  const q=shipLife(s,1108,i)
+  assert.ok(Math.hypot(q.x-h.B*.2,q.z-h.L*.06)>1.4)
+  assert.ok(Math.hypot(q.x+h.B*.18,q.z+h.L*.2)>1.23)
+ }
+ const p=ship('schooner',1)
+ p.hitAt=1102;p.crew-=2;p.repair=7
+ const a=shipLife(p,1170,1),b=shipLife(p,1170,3)
+ assert.equal(b.job,'wound')
+ assert.ok(distance(a,b)>2)
+})
+test('Firewood travels down to the boiler, never up through the coaming',()=>{
+ const s=ship('tug',1),legs=new Set()
+ for(let t=750;t<860;t+=.2){
+  const q=shipLife(s,t,3)
+  if(q.down==null)continue
+  legs.add(q.down)
+  assert.equal(q.job,q.down?'stoke':'walk')
+ }
+ assert.equal(legs.size,2)
+})
+
+test('A passenger can take any mess seat, berth or stove without sharing it with the watch',()=>{
+ for(const hull in hulls){
+  const d=lowerDeck(hull)
+  if(!d)continue
+  const s=ship(hull,1)
+  for(const place of d.places){
+   if(place.kind==='stand')continue
+   const t=place.kind==='sleep'?1900:1246,o=orders(s,t)
+   const scene=()=>{
+    const watch=Array.from({length:9},(_,i)=>shipLife(s,t,i,o))
+    const q=watch.find(p=>p?.place===place.place)
+    if(!q)return
+    makeRoom(hull,watch,[{...place,y:d.y}],s)
+    assert.ok(!q.hidden&&q.job==='wait'&&d.clear(q.x,q.z)&&Math.hypot(q.x-place.x,q.z-place.z)>.76,hull+' '+place.place)
+    return q
+   }
+   assert.deepEqual(scene(),scene())
+  }
+ }
+})
+
+test('The chart keeper steps aside for someone fishing by the stern window',()=>{
+ const s=ship('frigate'),t=680,o=orders(s,t)
+ s.cabinOpen=true
+ const watch=Array.from({length:9},(_,i)=>shipLife(s,t,i,o))
+ cabinWatch(s,t,watch,o,[])
+ const visitor={...watch[4]}
+ makeRoom(s.hull,watch,[visitor],s)
+ assert.ok(!watch[4].hidden&&watch[4].job==='wait'&&distance(watch[4],visitor)>.77)
+})
+
+test('the off watch uses the actual table, stove and sling and yields a booked seat',()=>{
+ const s=Object.assign(ship('frigate',1),{sail:2,canvas:2/3,anchor:false})
+ const d=lowerDeck(s.hull)
+ function at(t){
+  const o=orders(s,t),w=Array.from({length:9},(_,i)=>shipLife(s,t,i,o))
+  changeWatch(s,t,w,o)
+  return w
+ }
+ const w=at(720)
+ for(const [job,place] of [['patience','watch1'],['cook','galley'],['nap','hammock']]){
+  const p=d.places.find(p=>p.place===place),q=w.find(a=>a.job===job&&a.lower)
+  assert.ok(q?.below&&q.x===p.x&&q.z===p.z&&q.place===place,job)
+ }
+ const q=w.find(a=>a.job==='patience')
+ makeRoom(s.hull,w,[{place:q.place,x:q.x,y:d.y,z:q.z}],s)
+ assert.equal(q.job,'wait')
+ assert.ok(d.clear(q.x,q.z))
+ for(const bell of [610,890]){
+  let prev,stairs=0
+  for(let t=bell-36;t<bell+36;t+=.125){
+   const p=at(t)[7]
+   if(p.lower&&p.y>d.y+.03&&p.y<d.lip-.03)stairs++
+   if(prev)assert.ok(distance(p,prev)<.29,t)
+   prev=p
+  }
+  assert.ok(stairs>5)
+ }
+ s.order='gun'
+ assert.ok(at(720).every(q=>!q.lower))
+})
+
+test('the stoker sees a captain approaching the hatch before they reach the first tread',()=>{
+ for(const hull of ['packet','tug']){
+  const s=ship(hull,1),d=lowerDeck(hull),hand=Math.min(9,Math.floor(hulls[hull].hands/2))-1
+  let waits=0
+  for(let t=710;t<880;t+=.25){
+   const q=shipLife(s,t,hand)
+   if(q.down==null||Math.abs(q.z-d.top)>.55)continue
+   makeRoom(hull,[q],[{x:d.x,y:d.lip,z:d.top-d.dir*1.1}],s)
+   assert.ok(q.yielding,hull+' '+t)
+   waits++
+  }
+  assert.ok(waits)
+ }
+})

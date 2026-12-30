@@ -13,10 +13,11 @@ const {hypot,ceil,PI,sin,cos}=Math
 // re-run the old vehicle move or retire somebody's existing stop.
 export function settleCities(world,saved){
  const land=world.w.province
- if(!cities.length||land.cityPlan>=3)return
+ if(!cities.length||land.cityPlan>=6)return
  // Only newly added districts can displace somebody. Returning to a
  // settled town must not move a guest standing upstairs or on a landing.
- const added=cities.filter(c=>(land.cityPlan||0)<c.revision)
+ const added=cities.flatMap(c=>[...c.lots,...c.quays,...c.terrace,...c.squares,...c.walks,...c.gardens]
+  .filter(b=>(land.cityPlan||0)<(b.revision||c.revision)))
  const free=new Set(land.wayGone)
  if(saved){
   const owned=[...Object.values(land.vehicles),...land.holds||[]]
@@ -36,7 +37,7 @@ export function settleCities(world,saved){
    owned.push({...q,radius:45},{x:(b.x+q.x)/2,z:(b.z+q.z)/2,radius:hypot(q.x-b.x,q.z-b.z)/2+10})
   }
   for(const [,s] of shipsOf(world))owned.push({x:s.x,z:s.z,radius:45})
-  for(const city of added)for(const b of [...city.lots,...city.quays,...city.terrace,...city.squares,...city.walks,...city.gardens]){
+  for(const b of added){
    const r=b.d?hypot(b.w,b.d)/2+(b.landing?12:5):b.plot.r
    if(owned.some(o=>hypot(o.x-b.plot.x,o.z-b.plot.z)<r+(o.radius??hypot(o.w||8,o.d||8))))free.add(b.id)
   }
@@ -46,7 +47,7 @@ export function settleCities(world,saved){
  if(saved)for(const p of Object.values(world.people)){
   const q=p.travel
   if(!q||q.ride||q.row||q.deck||q.swim||q.aboard||q.cave||q.gang||q.rung)continue
-  if(!added.some(s=>s.lots.concat(s.squares,s.gardens,s.quays).some(b=>!b.plot.gone&&hypot(q.x-b.plot.x,q.z-b.plot.z)<b.plot.r)))continue
+  if(!added.some(b=>!b.plot.gone&&hypot(q.x-b.plot.x,q.z-b.plot.z)<b.plot.r))continue
   if(!siteBlocked(q.x,q.y,q.z,land.sites)&&!siteBlocked(q.x,world.atlas.height(q.x,q.z),q.z,land.sites))continue
   out:for(let r=.5;r<30;r+=.5)for(let j=0,n=ceil(2*PI*r/.55);j<n;j++){
    const x=q.x+r*sin(j*2*PI/n),z=q.z+r*cos(j*2*PI/n)
@@ -55,7 +56,7 @@ export function settleCities(world,saved){
    Object.assign(q,{x,y,z});break out
   }
  }
- land.cityPlan=3
+ land.cityPlan=6
 }
 
 // Only a delay travels over the wire. A car which sees a foot or hoof

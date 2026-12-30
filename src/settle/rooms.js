@@ -2211,9 +2211,10 @@ function furnishBarn(kit,m,b,sp,ctx,il){
  const {w,d,h}=sp,X=w/2-.42,Z=d/2-.42,fy=.08,wallIn=.14
  const {seed,ridge,frontGable,gambrel}=ctx
  const dairy=/dairy|cream|milk/i.test(String(b.id||'')+' '+(b.name||''))
+ const vatHall=/vat hall/i.test(String(b.name||''))
 
  // 1. Timber stall partitions, hay mangers, feed troughs & golden straw bedding along both walls
- for(const f of sides){
+ if(!vatHall)for(const f of sides){
   const sx=f*(X-.95)
   for(const pz of [-Z+1.65,-.05,1.55]){
    m.box('oak',0x6c4c2f,sx,fy,pz,1.9,1.28,.08,.82)
@@ -2232,7 +2233,7 @@ function furnishBarn(kit,m,b,sp,ctx,il){
   const ly=h-.38,lz=-Z+1.05
   m.box('oak',0x63452a,0,ly,lz,w-wallIn*2-.1,.14,2.05,.82)
   m.beam('oak',walnut,[-w/2+wallIn,ly-.08,lz+1.02],[w/2-wallIn,ly-.08,lz+1.02],.18,.18)
-  for(const fx of [-2.2,-.6,1.0,2.4]){
+  if(!vatHall)for(const fx of [-2.2,-.6,1.0,2.4]){
    if(has('hay'))m.put('hay',fx,ly+.14,lz-.15,fx*.4,1.25)
   }
   // Full-height sturdy wooden ladder leaning cleanly from floor up onto the hayloft beam
@@ -2246,6 +2247,18 @@ function furnishBarn(kit,m,b,sp,ctx,il){
  }
 
  // 3. Dairy churn / tack bench, wheelbarrow, barrels, grain sacks, floor coil & wall tools
+ if(vatHall){
+  for(const lx of [-3.6,0,3.6])for(const lz of [-Z*.28,Z*.28]){
+   const ty=roofHeightAt(lx,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.45
+   m.tube('plain',0x242220,[[lx,ty-.06,lz],[lx,dropY,lz]],.011,6)
+   m.lamp(lx,dropY,lz,.88,{glow:4.2})
+  }
+  for(const lx of [-3.5,3.5]){
+   const lp=m.point(lx,h-.7,0)
+   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffc478,power:11.5,on:g=>.72+.68*(1-(g.day??1))})
+  }
+  return
+ }
  if(dairy){
   const cx=X-.58,cz=Z*.18
   m.round('oak',0x9a7244,cx,fy,cz,.24,.72,.24,12)

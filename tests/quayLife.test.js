@@ -137,3 +137,31 @@ test('Low releases out-of-range walkers but keeps the same two streams on arriva
  assert.deepEqual([...site.people.keys()],visible.map(q=>q.id))
  assert.ok(visible.length>n)
 })
+
+test('the children chasing the dogs plant each step along the curved path',()=>{
+ for(const [all,at] of [[watch(),quayLife],[marketWatch(square),marketLife]]){
+  const children=all.filter(q=>q.job==='chase')
+  assert.ok(children.length)
+  for(const q of children){
+   let prev,count=0
+   for(let i=0;i<1200;i++){
+    const p={}
+    if(!at(q,600+i/60,p))continue
+    if(prev&&p.clip===prev.clip&&['walk','run'].includes(p.clip)){
+     const stride=p.run-prev.run,metres=Math.hypot(p.x-prev.x,p.z-prev.z)
+     assert.ok(Math.abs(stride-metres)<.002)
+     count++
+    }
+    prev=p
+   }
+   assert.ok(count>500)
+  }
+ }
+})
+
+test('small steps cover fewer metres but a child talks at normal speed',async()=>{
+ const {strideOf}=await import('../src/throng.js')
+ const hand={size:.74,breadth:.72}
+ for(const clip of ['walk','run','pail','shoulder'])assert.equal(strideOf(hand,clip,7.2),10)
+ for(const clip of ['idle','hear','chat','fiddle'])assert.equal(strideOf(hand,clip,7.2),7.2)
+})

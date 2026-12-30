@@ -8,16 +8,17 @@ import {high} from './props.js'
 const {PI}=Math
 const red=0x913a30,paint=0x803129,blue=0x234c54,roof=0x34404a,wood=0x5a3d2d,cream=0xffebc0
 const notices=['CORVENNE','GOVERNMENT DOCK','THE TALL HOUSE','BAGGAGE CAR','WEIGH OFFICE','OATS    4','RYE    4','BARLEY    3']
-export function dockSigns(words=notices){
+export function dockSigns(words=notices,scale=1){
  const c=document.createElement('canvas')
- c.width=1024;c.height=words.length*162
+ c.width=1024*scale;c.height=words.length*162*scale
  const g=c.getContext('2d')
+ g.scale(scale,scale)
  g.textAlign='center';g.textBaseline='middle'
  for(const [i,t] of words.entries()){
   const y=i*162
-  g.fillStyle=i===0?'#913a30':i>4?'#f5dfad':'#163c43'
+  g.fillStyle=i>=14?['#792d25','#18423b','#263a4a','#f6ddae','#593039'][i%5]:i===0?'#913a30':i>4?'#f5dfad':'#163c43'
   g.fillRect(0,y,1024,162)
-  g.fillStyle=i>4?'#643b2b':'#ffecbe'
+  g.fillStyle=i>=14&&i%5!==3?'#ffedc1':i>4?'#643b2b':'#ffecbe'
   for(const v of [8,149])g.fillRect(16,y+v,992,5)
   g.font='bold 123px Georgia'
   g.fillText(t,512,y+84,964)

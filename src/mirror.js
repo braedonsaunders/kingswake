@@ -8,7 +8,8 @@ import {outfitted} from './cloth.js'
 import {makeStage} from './mirrorStage.js'
 import {dyeSleeve} from './props.js'
 import {paintCards} from './wearCards.js'
-import {asset} from './asset.js'
+import {portrait} from './portrait.js'
+import {studioReady} from './easel.js'
 import {pad,cap} from './pad.js'
 import './mirror.css'
 // Seeing oneself: a room with a painted lake in it, where one may be taller,
@@ -21,9 +22,7 @@ const builds=[['Slim',{weight:-.6,muscle:-.1}],['Average',{}],['Athletic',{weigh
 const slots={top:['Shirts & tops'],legs:['Trousers','Skirts & trousers'],whole:['Suits','Dresses & suits'],over:['Coats & more'],feet:['Boots & shoes']}
 const hatNames={felt:'Felt hat',straw:'Straw hat',tricorne:'Tricorne',topper:'Top hat',tuque:'Tuque',bonnet:'Flat cap',peaked:'Peaked cap',souwester:'Sou’wester',fur:'Fur hat',kettle:'Iron hat'},dyedHats=['felt','bonnet','tuque']
 const views={body:{y:.95,h:2.2},face:{y:1.66,h:.5},hair:{y:1.62,h:.72},top:{y:1.2,h:1.25},legs:{y:.62,h:1.5},whole:{y:.92,h:2.1},over:{y:1.05,h:1.6},feet:{y:.24,h:.8}}
-const wears=Object.keys(wardrobe),cell=(sheet,i,n)=>`background-image:url(${asset(`/folk/${sheet}.webp`)});background-position:${i%n[0]/(n[0]-1)*100}% ${floor(i/n[0])/(n[1]-1)*100}%;background-size:${n[0]*100}% ${n[1]*100}%`
-export const sheets={faces:[10,6]}
-export const portrait=id=>cell('faces',faces.findIndex(f=>f.id===id),sheets.faces)
+const wears=Object.keys(wardrobe)
 // The dye of whatever comes to the wrist: the coat, or else the shirt.
 const cuff=l=>{const over=l.wear?.find(n=>kindOf(n)==='coat'),whole=l.wear?.find(n=>slotOf(n)==='whole');return over?l.second:whole&&whole!=='robe'&&kindOf(whole)==='gown'&&whole!=='gown'?l.bottom:l.top}
 export function makeMirror(g,{send,modal,resume,page,renderer}){
@@ -39,7 +38,10 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   g.stowTool?.();look=tidyLook(lookOf(g.p,eldest(g.players,g.p)))||lookOf({},true);first=o.then||null;saved=JSON.stringify(look);away={};tab='body';slot='top';turn=0;spin=.6;zoom=1;stage??=makeStage();since=g.clock
   order=null
   page('mirror');modal(first?'New character':'How you look',`<div class="mr"><div class="tabs mr-tabs"></div><div class="mr-page"></div><div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">${first?'Start':'Done'}</button></div><p class="hint"></p></div>`,first?'Who you are on the lake':'Kingswake')
-  const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('i');veil.className='mr-veil';d.append(veil)
+  const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('div')
+  veil.className='mr-veil';veil.setAttribute('role','status');veil.textContent='Loading character…';d.append(veil)
+  const face=document.createElement('i')
+  face.style.cssText=portrait(look.face);veil.prepend(face)
   syncHint()
   const root=$('.mr');root.onclick=e=>{const b=e.target.closest('[data-mr]');if(b)pick(...b.dataset.mr.split('/'))}
   root.oninput=e=>{const k=e.target.dataset?.slide;if(k)slide(k,e.target)}
@@ -160,8 +162,9 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   stage.aim({y:v.y*s,h:v.h*zoom*high},g.clock-since<.1?0:dt,wide?{side:min(.42,440/innerWidth+.04)}:{low:.5})
   me.update(g.clock,0,0,false,mine(),g.w.time)
   const r=renderer()
-  stage.draw(r)
-  if(veil&&(ready&&body.userData.cut&&body.visible&&!r.late?.pending&&g.clock-since>.25||g.clock-since>3)){veil.classList.add('off');veil=null}
+  if(!veil)return stage.draw(r)
+  const whole=studioReady(r,()=>stage.draw(r))
+  if(ready&&body.userData.cut&&body.visible&&whole&&g.clock-since>.25||g.clock-since>3){veil.setAttribute('aria-hidden','true');veil.classList.add('off');veil=null}
  }
  const inside=e=>look&&!e.target.closest?.('.panel')
  addEventListener('pointerdown',e=>{if(inside(e))drag=e.clientX})

@@ -215,6 +215,15 @@ const along=(s,x,z)=>{const u=sin(s[2]),v=cos(s[2]),p=x-s[0],q=z-s[1];return [p*
 export const onStaging=(s,x,z,pad=0)=>{const [l,w]=along(s,x,z);return l>=-.35-pad&&l<=s[3]+pad&&abs(w)<=staging.w/2+pad}
 // Two can stand at the end without getting their lines crossed.
 export const stagingSpot=(s,k)=>{const f=k%2?1:-1,u=sin(s[2]),v=cos(s[2]),l=s[3]-.42,a=s[2]+f*.42;return {x:s[0]+l*u+f*.36*v,z:s[1]+l*v-f*.36*u,a:Math.atan2(-sin(a),-cos(a))}}
+// The end belongs to the two lines. Visitors watch from further up
+// the boards. A walker already on the way has claimed the destination.
+export function watchFishing(s,folk){
+ const u=sin(s[2]),v=cos(s[2])
+ for(let l=s[3]-1.85;l>.65;l-=1.25){
+  const x=s[0]+l*u,z=s[1]+l*v
+  if(!folk.some(q=>Math.hypot(q.x-x,q.z-z)<1))return {x,z,a:Math.atan2(-u,-v)}
+ }
+}
 // What grows where boards lie, or where a line is to go.
 export const overBoards=(b,x,z)=>b.stage?onStaging(b.stage,x,z,.4)||Math.hypot(x-b.stage[0]-sin(b.stage[2])*(b.stage[3]+1),z-b.stage[1]-cos(b.stage[2])*(b.stage[3]+1))<2.6:isPier(b.kind)&&b.done&&onWharf(b,x,z,.35)
 // The posts, the crane and what is always standing about on the head.

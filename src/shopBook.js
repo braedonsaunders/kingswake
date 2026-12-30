@@ -91,32 +91,40 @@ export function makeShops(g,{send,modal,note,page,active}){
  function pickRowButton(row){
   return row?.querySelector('[data-counter]:not(.shop-alt):not(:disabled)')||row?.querySelector('[data-counter]:not(:disabled)')
  }
+ function controls(s,p,o,m){
+  const {k}=m
+  const step=m.maxLots>1?`<span class="shop-qty"><button class="shop-step shop-less" data-step="-1" data-key="${k}" ${m.q<=1?'disabled':''} aria-label="Fewer">−</button><b>${m.q}</b><button class="shop-step shop-more" data-step="1" data-key="${k}" ${m.q>=m.maxLots?'disabled':''} aria-label="More">+</button></span>`:''
+  const buyLabel=m.owned&&p.condition?.[k]<100?'Repair':m.owned?'Owned':m.left?(m.buyLots>1?'Buy ×'+m.buyLots:'Buy'):'Sold out'
+  const buy=m.sellOnly?'':m.owned&&p.condition?.[k]<100?button('repair',k,'Repair',3):m.owned?button('buy',k,'Owned',0,true):button('buy',k,buyLabel,m.left?cost(s,o)*m.buyLots:0,!m.left)
+  const sellLabel=m.sellLots>1?'Sell ×'+m.sellLots:'Sell'
+  const sell=m.canSell?button('sell',k,sellLabel,buyingPrice(s,o)*m.sellLots,false,m.canBuy?'shop-alt':''):''
+  const sellAll=m.sellOnly&&m.haveLots>1?button('sellAll',k,'Sell all',buyingPrice(s,o)*m.haveLots,false,'shop-alt'):''
+  return step+sellAll+sell+buy
+ }
+ function shelf(s,p,sec,o){
+  const m=meta(s,p,o,sec),{k,qty}=m
+  if(s.kind==='cloth'){
+   const suit=o.wear||o.hat
+   if(suit&&!tryOn(p,o))return ''
+   const pic=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
+   const act=button('buy',k,m.mine?'Wear':m.left?'Buy':'Sold out',m.mine||!m.left?0:cost(s,o),!m.mine&&!m.left)
+   return `<div class="shop-row" data-shelf="${k}">${pic}<div><b>${o.name||title(k)}</b><small>${o.desc}</small></div>${button('try',k,'Try on',0,false,m.canBuy?'shop-alt':'')}${act}</div>`
+  }
+  if(o.onlySell&&!m.canSell)return ''
+  const packNote=!m.gear?'Pack '+m.have:'',stockNote=!m.sellOnly&&!o.onlySell?'<small>Stock '+m.left+'</small>':''
+  return `<div class="shop-row shop-goods" data-shelf="${k}">${picture(k)}<div><b>${o.name||title(k)}${qty>1?' × '+qty:''}</b><small>${o.desc}</small></div><aside>${packNote}${stockNote}</aside>${controls(s,p,o,m)}</div>`
+ }
  function draw(restoreFocus=false){
   const s=shop,p=g.p,root=document.querySelector('.shop-list')
   if(!root)return
   const sec=curSec()
-  const stamp=JSON.stringify([sec?.id,g.w.shops?.[s.id],p.gold,p.gear,p.issued,p.goods,p.condition,p.angling,p.look,p.closet,Math.floor((g.w.time-80)/2400),[...qtyMap]])
+  const stamp=JSON.stringify([sec?.id,g.w.shops?.[s.id],p.gold,p.gear,p.issued,p.goods,p.condition,p.angling,p.look,p.closet,Math.floor((g.w.time-80)/2400)])
   if(!restoreFocus&&stamp===latest)return
   const list=s.list.filter(o=>!sec||sec.match(o,p))
-  const html=list.map(o=>{
-   const m=meta(s,p,o,sec),{k,qty}=m
-   if(s.kind==='cloth'){
-    const suit=o.wear||o.hat
-    if(suit&&!tryOn(p,o))return ''
-    const pic=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
-    const act=button('buy',k,m.mine?'Wear':m.left?'Buy':'Sold out',m.mine||!m.left?0:cost(s,o),!m.mine&&!m.left)
-    return `<div class="shop-row" data-shelf="${k}">${pic}<div><b>${o.name||title(k)}</b><small>${o.desc}</small></div>${button('try',k,'Try on',0,false,m.canBuy?'shop-alt':'')}${act}</div>`
-   }
-   if(o.onlySell&&!m.canSell)return ''
-   const step=m.maxLots>1?`<span class="shop-qty"><button class="shop-step shop-less" data-step="-1" data-key="${k}" ${m.q<=1?'disabled':''} aria-label="Fewer">−</button><b>${m.q}</b><button class="shop-step shop-more" data-step="1" data-key="${k}" ${m.q>=m.maxLots?'disabled':''} aria-label="More">+</button></span>`:''
-   const buyLabel=m.owned&&p.condition?.[k]<100?'Repair':m.owned?'Owned':m.left?(m.buyLots>1?'Buy ×'+m.buyLots:'Buy'):'Sold out'
-   const buy=m.sellOnly?'':m.owned&&p.condition?.[k]<100?button('repair',k,'Repair',3):m.owned?button('buy',k,'Owned',0,true):button('buy',k,buyLabel,m.left?cost(s,o)*m.buyLots:0,!m.left)
-   const sellLabel=m.sellLots>1?'Sell ×'+m.sellLots:'Sell'
-   const sell=m.canSell?button('sell',k,sellLabel,buyingPrice(s,o)*m.sellLots,false,m.canBuy?'shop-alt':''):''
-   const sellAll=m.sellOnly&&m.haveLots>1?button('sellAll',k,'Sell all',buyingPrice(s,o)*m.haveLots,false,'shop-alt'):''
-   const packNote=!m.gear?'Pack '+m.have:'',stockNote=!m.sellOnly&&!o.onlySell?'<small>Stock '+m.left+'</small>':''
-   return `<div class="shop-row" data-shelf="${k}">${picture(k)}<div><b>${o.name||title(k)}${qty>1?' × '+qty:''}</b><small>${o.desc}</small></div><aside>${packNote}${stockNote}</aside>${step}${sellAll}${sell}${buy}</div>`
-  }).join('')||'<p class="shop-empty">Nothing in your pack to sell here.</p>'
+  const rows=list.map(o=>shelf(s,p,sec,o)).filter(Boolean)
+  const html=rows.join('')||'<p class="shop-empty">Nothing in your pack to sell here.</p>'
+  const total=document.querySelector('.shop-tabs .active .shop-total')
+  if(total)total.textContent=' · '+rows.length
   const purse=document.querySelector('.shop-money')
   if(purse)purse.textContent=p.gold+' crowns'
   latest=stamp
@@ -126,7 +134,7 @@ export function makeShops(g,{send,modal,note,page,active}){
   const hadIdx=hadKey?rowsBefore.findIndex(r=>r.dataset.shelf===hadKey):-1
   const saved=lastPos.get(posKey())
   const scroll=restoreFocus?(saved?.scroll??0):root.scrollTop
-  root.innerHTML=html
+  root.firstElementChild.innerHTML=html
   if(s.kind==='cloth'){
    paintCards(root,clothesOf(p))
    const pilot=root.querySelector('[data-shelf^="lined."]')
@@ -173,9 +181,20 @@ export function makeShops(g,{send,modal,note,page,active}){
   if(m.maxLots<=1)return false
   const next=max(1,min(m.maxLots,m.q+dir))
   if(next===m.q)return false
+  const row=document.querySelector(`.shop-list [data-shelf="${CSS.escape(k)}"]`)
+  if(!row?.querySelector('.shop-qty'))return false
   qtyMap.set(k,next)
-  latest=''
-  draw()
+  // Keep focus, scroll and the other shelves in place between repeated presses.
+  const updates=document.createElement('template')
+  updates.innerHTML=controls(shop,g.p,o,meta(shop,g.p,o,curSec()))
+  for(const el of row.querySelectorAll('[data-counter]')){
+   const replacement=updates.content.querySelector(`[data-counter="${el.dataset.counter}"]`)
+   if(!replacement){latest='';draw();return true}
+   el.replaceChildren(...replacement.childNodes)
+  }
+  row.querySelector('.shop-qty b').textContent=next
+  row.querySelector('.shop-less').disabled=next===1
+  row.querySelector('.shop-more').disabled=next===m.maxLots
   return true
  }
  function enter(s,c){
@@ -191,12 +210,18 @@ export function makeShops(g,{send,modal,note,page,active}){
   lastGlass=''
   page()
   latest=''
-  const goods='<div class="shop-list"></div>'
+  const goods='<div class="shop-list"><div class="shop-shelves"></div></div>'
   const shelves=s.kind==='cloth'?'<div class="shop-fitting"><div class="shop-glass"><b>Mirror</b></div>'+goods+'</div>':goods
-  const tabs=secs.length>1?`<nav class="shop-tabs" role="tablist">${secs.map((x,i)=>`<button type="button" role="tab" class="${i===secIdx?'active':''}" aria-selected="${i===secIdx?'true':'false'}" data-sec="${i}">${x.label}</button>`).join('')}</nav>`:''
+  const tabs=secs.length>1?`<nav class="shop-tabs" role="tablist">${secs.map((x,i)=>`<button type="button" role="tab" class="${i===secIdx?'active':''}" aria-selected="${i===secIdx?'true':'false'}" data-sec="${i}">${x.label}<span class="shop-total"></span></button>`).join('')}</nav>`:''
   modal(s.name,`<div class="shop-head"><span class="shop-said">${clerk.keeper.name}</span><b class="shop-money"></b></div>${tabs}${shelves}`,sign[s.kind]+'   ·   '+hours,true)
-  draw(true)
   const root=document.querySelector('.shop-list')
+  // The grid fits its longest description. Measure after fonts and wrapping
+  // settle so a price is never stranded below the last visible shelf.
+  new ResizeObserver(([entry])=>{
+   const rows=entry.target.childElementCount
+   if(rows&&entry.contentRect.height)root.style.setProperty('--shelf',entry.contentRect.height/rows+'px')
+  }).observe(root.firstElementChild)
+  draw(true)
   if(s.kind==='cloth'){
    const firstRow=root.querySelector('.shop-row')?.dataset.shelf
    mirror(firstRow?s.list.find(o=>o.k===firstRow):null)

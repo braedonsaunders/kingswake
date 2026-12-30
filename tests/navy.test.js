@@ -277,9 +277,12 @@ test('deck gun arcs, fire, repair teams and wreck salvage have real costs and re
  assert.ok(t.p.gold>marks);assert.equal(t.p.goods.wood,16);assert.equal(f.wrecks.length,0)
  s.hp=50;s.rig=10;s.fire=7
  const kits=s.kits
- act('repair');act('repair');advance(w,75)
+ act('repair');assert.match(w.log.at(-1),/Fire out/)
+ act('repair');advance(w,75)
  assert.equal(s.fire,0);assert.equal(s.kits,kits-1)
  assert.ok(s.hp>90&&s.rig>45)
+ s.hp=10;act('repair')
+ assert.doesNotMatch(w.log.at(-1),/Fire out/);assert.match(w.log.at(-1),/kits? left/)
 })
 
 test('a hook retrieves the marked cargo once and leaves the boat afloat',()=>{
@@ -462,6 +465,31 @@ test('quarterdeck mounts have independent reload and cannot be invoked as a forg
   }else{
    assert.equal(e.rig,54);assert.equal(e.fouled,10)
   }
+ }
+})
+
+test('The chain raiders take one wreck and spare the other boat for eight minutes',()=>{
+ for(const [company,name] of [[1,'Red Reeve'],[4,'The Turncoat'],[5,'The Long Account']]){
+  const t=fixture(),{w,s,f}=t,other=join(w,2).ship
+  launch(t)
+  for(const q of [s,other])Object.assign(q,{active:true,anchor:true,victories:4,x:2100,z:q.id*55,grace:1e6})
+  const e=enemy(f,2200)
+  Object.assign(e,{lock:0,company,name})
+  const strike=(kind,dmg)=>{
+   f.shots.push({id:e.id,x:s.x+4,z:s.z+1,y:1.1,yaw:-Math.PI/2,v:28,life:2,age:.1,arc:0,kind,dmg})
+   advance(w,1)
+  }
+  strike('chain',8)
+  assert.equal(s.rig,company===5?67:82)
+  strike('round',999)
+  advance(w,1)
+  assert.ok(s.lost)
+  if(company===5){assert.ok(!other.outsailed);continue}
+  assert.equal(e.tactic,'Picking over the wreck')
+  for(const q of [s,other])assert.equal(q.outsailed[name],w.w.time+480)
+  advance(w,130)
+  assert.equal(e.tactic,'Breaking off')
+  assert.ok(!e.chasing&&!e.aimAt)
  }
 })
 

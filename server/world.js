@@ -69,6 +69,9 @@ import {ferryAction} from './ferries.js'
 import {steamAction,tickSteamers} from './steamers.js'
 import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
+import {STRIDER_ID,carryOnStrider,reconnectOnStrider,carrySkiffOnStrider} from '../shared/chainStrider.js'
+import {FERRY_ID,carryOnWestArmFerry,reconnectOnWestArmFerry} from '../shared/westArmFerry.js'
+import {spotOn,seats} from '../shared/skiffs.js'
 import {caveAction,tickCaves} from './caves.js'
 import {tickBody} from './body.js'
 import {clanAction,kinfolk,roll} from './clans.js'
@@ -164,6 +167,14 @@ export class World{
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
   if(p.travel?.cave){const safe=caveSafeSpot(this.atlas,p.travel,this.w.province);if(safe)p.travel=safe}
+  if(p.travel?.rideSite?.id===STRIDER_ID)reconnectOnStrider(p.travel,this.w.time,this.w.province.sites?.state)
+  if(p.travel?.rideSite?.id===FERRY_ID)reconnectOnWestArmFerry(p.travel,this.w.time)
+  if(p.travel?.row&&this.w.province.skiffs?.[p.travel.row]?.tied?.site===STRIDER_ID){
+   const sk=this.w.province.skiffs[p.travel.row]
+   carrySkiffOnStrider(sk,this.w.time,this.w.province.sites?.state)
+   const at=spotOn(sk,seats[p.travel.seat||0].u,seats[p.travel.seat||0].v)
+   Object.assign(p.travel,{x:at.x,z:at.z,y:(sk.y||0)-.5})
+  }
   ashore(this,p,true)
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
@@ -345,6 +356,7 @@ export class World{
   checkIce(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
+  for(const p of this.active.values()){if(p.travel?.rideSite?.id===STRIDER_ID){const ox=p.travel.x,oz=p.travel.z;carryOnStrider(p.travel,w.time,w.province.sites?.state);if(p.doing?.track?.site===STRIDER_ID){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}else if(p.travel?.rideSite?.id===FERRY_ID){carryOnWestArmFerry(p.travel,w.time)}}
   for(const part of [tickSoar,tickTransport,tickTraffic,tickAir,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }

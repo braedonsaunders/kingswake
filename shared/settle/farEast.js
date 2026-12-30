@@ -23,7 +23,7 @@ export default [
    {id:'sledge1',type:'sledge',x:-13,z:19,a:.45},
    {id:'sawhorse1',type:'sawhorse',x:-11,z:14,a:.2},
    {id:'crates1',type:'crates',x:5,z:15,a:.15},
-   {id:'barrels1',type:'barrels',x:12,z:16,a:0},
+   {id:'barrels1',type:'barrels',x:8.6,z:15.6,a:0},
    {id:'bench1',type:'bench',x:6,z:18,a:-.25},
    {id:'cart1',type:'cart',x:3,z:3,a:.35},
    {id:'table1',type:'table',x:-7,z:2,a:.3},
@@ -35,7 +35,7 @@ export default [
    {id:'hitch',type:'hitch',x:5,z:11,a:0},
    {id:'well',type:'well',x:0,z:-4,a:0},
    {id:'fire',type:'fire',x:-3,z:-8,a:0},
-   {id:'canoe1',type:'canoe',x:-4,z:30,a:.25},
+   {id:'canoe1',type:'canoe',x:-6.3,z:30,a:.25},
    {type:'canoe',x:7,z:30,a:-.35},
    {type:'rowboat',x:17,z:30,a:.15},
    {type:'barrels',x:-10,z:-8,a:0},
@@ -108,7 +108,7 @@ export default [
      about:['That lower ice-chute trestle has been groaning since the April frost came out.','Lydia keeps a clean soup kettle, though she’d boil a boot if you left it near her stove.']
     }},
    {id:'henri',name:'Henri Deschamps',sex:'m',age:64,trade:'retired portage courier',looks:'wiry and bent slightly forward, red sash knotted tight, white whiskers',temper:'boastful',
-    day:[[6,'jetty','watches Trout mist'],[10,'bench1','whittles ash paddles'],[14,'canoe1','caulks birch seams'],[18,[-5,-8],'boils camp tea'],[21,'home']],
+    day:[[6,'jetty','watches Trout mist'],[10,'bench1','whittles ash paddles'],[14,[-4.85,29.7],'caulks birch seams'],[18,[-5,-8],'boils camp tea'],[21,'home']],
     home:'cabin2',
     lines:{
      hello:['Forty-two minutes from here to La Vase with sixty pounds of mail. Beat that, tabarnac, and dinner’s on me.','Young fellows think a wagon road means they’re tough. Try carrying a freight canoe through alder mud in May.','Sit down if you want a true story. Stand up if you’re in a hurry like the railway people.'],
@@ -188,7 +188,7 @@ export default [
      about:['Béatrice keeps yelling at me about harness on her clothesline. Where else am I supposed to dry a collar?','That innkeeper down at Sunshade Cove pays cash on the barrelhead for cold clear blocks.']
     }},
    {id:'norman',name:'Norman MacLeod',sex:'m',age:53,trade:'skiff builder',looks:'grey muttonchops, cedar shavings stuck to his waistcoat, calloused thumbs',temper:'gruff',
-    day:[[6,'canoe1','checks skiff ribs'],[10,'barrels1','pitches oakum seams'],[14,'jetty','hauls skiff painters'],[18,'barrels1','oils brass rowlocks'],[21,'home']],
+    day:[[6,[-4.85,29.7],'checks skiff ribs'],[10,'barrels1','pitches oakum seams'],[14,'jetty','hauls skiff painters'],[18,'barrels1','oils brass rowlocks'],[21,'home']],
     home:'bunkhouse',
     lines:{
      hello:['Step off that cedar strip before you crack it. Took me three days to find a board without a knot.','A Trout Lake skiff needs flare in the bow and honesty in the seams. None of those flat-bottomed tubs.','Look all you want, just don’t lean on the fresh varnish.'],
@@ -4101,5 +4101,183 @@ export default [
   finds:[{id:'loonpoint',x:-2,z:-1,y:.4,label:'Check the stone tea-cache beside the hearth',
    text:'A blackened billy-can stuffed with dry juniper berries, two strips of venison jerky, a healing poultice, and three silver shillings.',
    give:{juniper:2,venison:1,poultice:1,gold:3}}]
+ },
+
+ {id:'escarpment-signal-tower',size:'camp',kind:'Two-storey semaphore tower',on:'road',
+  name:'Escarpment Signal Tower',x:32930,z:-9150,yaw:-.958,r:34,
+  text:'A twenty-one-metre timber semaphore and heliograph tower perched on the bare pink-granite brow above Highway 17 and Lake Nipissing, with twin red-and-white blades, stove smoke curling from its upper watch-hood, and a brass azimuth table lined up on real open-water harbours.',
+  sight:[[0,34,16],[-18,26,14],[18,26,14],[0,16,12]],
+  beacons:[{x:0,z:0,y:27.4,colour:0xffc25c,size:3.2,night:true,far:true}],
+  buildings:[
+   {id:'tower',type:'lookout',custom:'escarpment-tower',x:0,z:0,a:0,w:5.0,d:5.0,h:21.0,name:'Escarpment Signal Tower',paint:0x8a382b,seed:151},
+   {id:'hut',type:'hut',x:-9.2,z:-1.6,a:.45,name:'Signalman’s Watch-Hut',paint:0x4b5f6c,seed:152,open:true}
+  ],
+  props:[
+   {id:'yard',type:'table',custom:'escarpment-yard',x:0,z:0,a:0,fixed:true},
+   {id:'fire',type:'fire',x:-5.6,z:5.8,a:0},
+   {id:'bench',type:'bench',x:7.2,z:4.4,a:-.35},
+   {type:'woodpile',x:-12.4,z:-3.4,a:.35},
+   {type:'barrels',x:-10.2,z:2.4,a:.15},
+   {type:'crates',x:5.8,z:-3.8,a:-.25},
+   {type:'lantern',x:2.6,z:5.8,a:0},
+   {type:'lantern',x:-4.2,z:2.8,a:0},
+   {type:'hitch',x:-4.6,z:18.6,a:.12}
+  ],
+  paths:[
+   [0,31,0,5.2,1.6],
+   [0,7.4,-7.8,1.2,1.2],
+   [0,6.2,6.6,4.4,1.1]
+  ],
+  doings:[
+   {id:'aim-azimuth',do:'signal',x:-1.18,z:.88,y:21.0,reach:3.2,sound:'wood',shared:true,flag:'escarpment-signal-tower.bearing',
+    label:'Swing the red azimuth & semaphore lever',
+    lines:[
+     'Iron rods clank up the timber shaft as the twin red-and-white blades tilt into a fresh code and the brass alidade clicks onto the next real lake bearing: White Stair and the Manitou Islands at 239 degrees.',
+     'You haul the notched quadrant lever forward. The semaphore arms shift cleanly against the sky while the brass heliograph mirror locks straight onto Bellsound and Callander Bay at 152 degrees.',
+     'Steel cables hum in the wind as the brass sightline swings cleanly across the engraved rose toward Pinefast at 201 degrees and La Vase Divide at 124 degrees.'
+    ],
+    rain:'Wet iron clicks solidly into the quadrant notch while the red semaphore blades slice through the drizzle.',
+    winter:'Frost flakes off the iron linkages as the semaphore arms swing crisp and bright above the snowy escarpment.'},
+   {id:'flash-heliograph',do:'signal',x:1.18,z:.88,y:21.0,reach:3.2,sound:'bell',shared:true,flag:'escarpment-signal-tower.flash',
+    label:'Work the twin levers & flash the brass heliograph',
+    pair:{kind:'heliograph',wait:10,reach:12,leave:12,resident:'evariste',residentName:'Évariste Lépine',
+     verb:'Hold the brass azimuth sight with',solo:'Work the twin signal levers with Évariste',secs:10},
+    lines:[
+     'One hand steadies the brass alidade while the other snaps the Venetian shutter open in crisp bursts. A bright golden shaft leaps out across Lake Nipissing, and a beat later a warm harbour light blinks back cleanly from the far horizon!',
+     'Dot, dash, dot! The silvered mirror catches the high ridge light and sends a dazzling wink straight down the bearing until a distant shore lantern answers twice across twelve kilometres of water.'
+    ],
+    rain:'You switch from sun-mirror to the glowing oil-lamp shutter; warm amber pulses reach out through the mist until a distant shore beacon blinks steadily back.',
+    winter:'In the crisp winter glare the brass mirror flashes sharp as lightning, drawing an instant double-blink from the distant icy harbour.'},
+   {id:'read-azimuth',do:'read',x:0,z:.72,y:21.0,reach:2.8,
+    label:'Read the engraved brass azimuth sight-table',
+    lines:[
+     'Deep-cut lettering circles the weathered brass compass rose: WHITE STAIR & MANITOU 239 DEG (12 KM) · BELLSOUND & CALLANDER BAY 152 DEG (12 KM) · PINEFAST 201 DEG (20 KM) · LA VASE DIVIDE 124 DEG (10 KM) · CORVENNE HARBOUR 245 DEG (2.5 KM).',
+     'A scratched pencil note on the watch-hood sill adds: “Two hands make clean code: one holds the red aiming lever steady while the other snaps the brass shutter.”'
+    ]},
+   {id:'ground-bell',do:'signal',x:3.2,z:4.2,reach:2.6,sound:'bell',shared:true,flag:'escarpment-signal-tower.bell',
+    label:'Pull the relay bell lanyard at the tower foot',
+    lines:[
+     'A clear brass clang rings across the pink granite ridge and the tall red-and-white semaphore blades dip once overhead to show the cables run free.',
+     'The relay bell answers sharp and bright from under its cedar hood while the iron counterweights shift gently inside the timber shaft.'
+    ]}
+  ],
+  finds:[
+   {id:'heliograph-case',x:-9.2,z:-2.0,y:.72,label:'Open Évariste’s cedar signal case inside the Watch-Hut',
+    text:'Inside a felt-lined cedar box rest spare ruby semaphore lenses, a brass bearing card, two flasks of fine lamp oil, and three silver crowns wrapped in a Corvenne Harbour signal voucher.',
+    give:{gold:3,oil:2}}
+  ],
+  people:[
+   {id:'evariste',name:'Évariste Lépine',sex:'m',age:56,craft:'escarpment signalman',
+    looks:'brass spyglass tucked in his wool coat, grey moustache, weathered red railway cap',temper:'warm',
+    day:[[6,[3.4,4.8],'checks semaphore cables'],[10,[4.8,5.2],'polishes brass mirror lenses'],[14,[-5.0,4.6],'tends watch stove and signal flags'],[18,'bench','watches dusk harbour beacons'],[21,'home']],
+    home:'hut',
+    lines:{
+     hello:[
+      'Climb right up those cedar stairs, friend! From twenty-seven metres on this granite brow you can sight straight across Lake Nipissing to White Stair and Callander Bay.',
+      'That brass azimuth table up top is engraved to the tenth of a degree. Swing the red lever to pick a harbour, then work the shutter lever with a partner, or call me up and I will hold the sight for you!',
+      'Nothing beats watching a distant harbour light blink back twelve kilometres across open water when two hands catch the sun just right.'
+     ],
+     again:[
+      'Back up on the escarpment brow? Stove is drawing sweet in the watch-hood and the semaphore cables are oiled fresh this morning.',
+      'Try dialing 152 degrees for Bellsound or 239 for White Stair; the mirror catches best when the sun sits clean above the pines.'
+     ],
+     evening:['Once dusk settles over Corvenne we light the high mast lantern so every captain out on Nipissing knows the ridge is awake.'],
+     rain:['Cloud hides the sun-mirror, yet my watch-hood oil lamp still punches straight through the squall when you work the shutter.'],
+     winter:['January frost makes the brass table shine like gold and the lake glare carries a mirror flash twenty miles clean.'],
+     known:['Good pair of hands at the twin levers! Harbour masters down at Bellsound still ask who sent such a crisp steady code.'],
+     trouble:['Easy with that iron near my semaphore cables! Put it away!','Step back from the tower footing right now!'],
+     about:[
+      'Every steamboat captain from Corvenne to Pinefast checks my two red-and-white blades before crossing the open reach.',
+      'Step inside my Watch-Hut anytime you want a roof out of the ridge wind; there is always dry cedar beside the stove.'
+     ]
+    }}
+  ]
+ },
+
+ {id:'snow-plough-depot',size:'cluster',kind:'Highway 11 snow-plough shed',on:'road',
+  name:'The Snow-Plough Depot',x:43225,z:526,yaw:1.900,r:34,
+  text:'A towering ochre-and-red timber snow-plough barn stands wide open beside Highway 11 with its giant rotary Snow-Eater No. 4 parked on greased rails facing a freshly heaped July test drift of flour, sawdust and goose feathers. Out front, a fourteen-foot snow-depth gauge points firmly at zero inches while an oak winter sleigh sits bolted onto four mismatched buggy wheels.',
+  sight:[[0,34,26],[-18,28,20],[18,28,20]],
+  beacons:[{x:0,z:-4,y:8.2,colour:0xffbe54,size:2.4,night:true,far:true}],
+  buildings:[
+   {id:'barn',type:'depot',custom:'snow-plough-barn',x:0,z:-4.2,a:0,w:8.6,d:11.4,h:5.4,name:'Highway 11 Snow-Plough Barn',paint:0xc99638,seed:161,open:false,yard:false},
+   {id:'office',type:'hut',custom:'depot-warming-office',x:-10.2,z:-1.6,a:.36,w:5.0,d:4.4,h:2.55,name:'Depot Warming Office',paint:0x8f3426,seed:164,open:true}
+  ],
+  props:[
+   {id:'yard',type:'table',custom:'snow-plough-yard',x:0,z:0,a:0,fixed:true},
+   {id:'fire',type:'fire',x:-7.4,z:3.2,a:0},
+   {id:'bench',type:'bench',x:6.8,z:2.4,a:-.42},
+   {type:'woodpile',x:-13.2,z:-4.6,a:.32},
+   {type:'barrels',x:6.6,z:-2.2,a:.15},
+   {type:'crates',x:6.2,z:-5.2,a:-.22},
+   {type:'lantern',x:4.4,z:5.6,a:0},
+   {type:'lantern',x:-4.6,z:4.4,a:0},
+   {type:'hitch',x:-4.2,z:15.2,a:.10}
+  ],
+  paths:[
+   [0,27,0,11.5,2.2],
+   [0,11.5,-5.8,9.8,1.5],
+   [-5.8,9.8,-8.4,1.2,1.3],
+   [0,11.5,4.4,9.8,1.5],
+   [4.4,9.8,3.8,3.2,1.3]
+  ],
+  doings:[
+   {id:'test-plough',do:'signal',x:3.15,z:3.0,reach:3.2,sound:'bell',shared:true,flag:'snow-plough-depot.test',
+    label:'Pull the brass throttle on Snow-Eater No. 4',
+    lines:[
+     'The six-blade iron turbine howls to life, Snow-Eater No. 4 lurches four feet down its greased rails, and a glorious white cyclone of pastry flour, pine sawdust and goose feathers erupts from the chute across the sunny summer gravel!',
+     'Wilbrod cheers through a cloud of settling goose down: "Right on time! That July squall nearly buried Highway 11 to the hubs!"'
+    ],
+    rain:'Wet flour turns to pancake batter on the yellow wings while Snow-Eater No. 4 proudly clears a yard of August rain.',
+    winter:'At last! Real powder roars through the spinning blades and arcs thirty feet over the snowbanks in a glittering white plume!'},
+   {id:'blizzard-gong',do:'ring',x:4.8,z:12.6,reach:2.8,sound:'bell',shared:true,flag:'snow-plough-depot.gong',
+    label:'Strike the iron blizzard-warning triangle',
+    lines:[
+     'A furious metallic clang echoes through the warm pine woods while squirrels drop cones in alarm. Not a snowflake falls within four hundred miles.',
+     'Wilbrod checks the cloudless blue sky with a grim nod: "Always drill when the sun is out. A blizzard never sends a telegram."'
+    ]},
+   {id:'read-gauge',do:'read',x:6.2,z:8.6,reach:2.8,
+    label:'Check the fourteen-foot Highway 11 snow-depth gauge',
+    lines:[
+     'Bold red paint marks the 1926 record at fourteen feet eight inches near the treetops. Down at your boots, a bright red tin arrow rests firmly in blooming dandelions beside TODAY: 0 IN.',
+     'Scratched in pencil beside the zero mark: "July 14: Breeze from Cochrane felt nippy. Put chains on anyway. - W.L."'
+    ]},
+   {id:'inspect-sled',do:'read',x:-6.6,z:7.8,reach:3.2,
+    label:'Inspect Wilbrod’s All-Season Wheeled Sleigh',
+    lines:[
+     'A handsome crimson winter cutter sits bolted absurdly high onto four mismatched buggy wheels, with giant webbed snowshoes strapped to the side and a wool lap-rug ready for a twenty-eight-degree heatwave.',
+     'A hand-painted shingle reads: "ALL-SEASON SLEIGH · PATENT PENDING · WHEELS FOR JULY, RUNNERS FOR AUGUST."'
+    ]}
+  ],
+  finds:[
+   {id:'drift-calipers',x:-10.64,z:-2.72,y:.88,label:'Open Wilbrod’s winter-readiness strongbox inside the Warming Office',
+    text:'Inside a wool-lined tin box sit brass snow-drift calipers, three pairs of knitted mittens labelled EMERGENCY JULY USE, a spare bottle of kerosene, and three silver crowns.',
+    give:{gold:3,oil:2}}
+  ],
+  people:[
+   {id:'wilbrod',name:'Wilbrod Lajoie',sex:'m',age:54,craft:'snow-plough foreman',
+    looks:'heavy wool ear-flap winter cap worn in July, thick red knit scarf, flour-dusted coveralls',temper:'earnest',
+    day:[[6,[4.4,5.4],'greases Snow-Eater skids'],[10,[4.8,9.2],'measures zero inches on snow gauge'],[14,[-4.8,5.6],'tightens buggy wheels on sleigh'],[18,'bench','watches sky for early blizzards'],[21,'home']],
+    home:'office',
+    lines:{
+     hello:[
+      'Easy past that July test drift, friend! Took me four bags of pastry flour and two burst goose pillows to build a proper Highway 11 snowbank, and nobody is sneezing on it before the drill!',
+      'Go ahead and pull the brass throttle beside Snow-Eater Number Four if you want to see her chew. Folks on the highway laugh in July, right up until November catches them in summer boots!'
+     ],
+     again:[
+      'Still reading zero inches on the fourteen-foot gauge, eh? Do not let that sunshine fool you; there was a crisp breeze off Cochrane this morning and I already put chains on the spare axle.',
+      'Step into my Warming Office if you feel a chill. I keep the stove roaring all summer so the chimney never forgets how to draw.'
+     ],
+     evening:['Dusk drops fast on Highway 11. Could freeze any hour now, even in August, so I leave Snow-Eater Number Four pointed straight at the turnout.'],
+     rain:['Rain is just snow that has not made up its mind yet! One cold gust from the north and we will be glad those rotary blades are oiled.'],
+     winter:['Ha! Look at that gauge now! Who is laughing at Wilbrod Lajoie today? Stand clear of the chute and watch Snow-Eater Number Four earn every penny!'],
+     known:['Good steady hand on that brass throttle! You ever want winter work on Highway 11, I have spare ear-flaps and a shovel waiting with your name on it.'],
+     trouble:['Whoa there! Keep that hardware away from my rotary blades!','Step back from Snow-Eater Number Four right now!'],
+     about:[
+      'My All-Season Sleigh has four buggy wheels bolted right under the oak runners. One wrench and five minutes, and she goes from gravel to six-foot drifts without missing a mail sack.',
+      'They sent me twelve barrels of road salt and a new tin horn in June. If a blizzard hits Tuesday afternoon, Highway 11 stays open to the ditch!'
+     ]
+    }}
+  ]
  }
 ]

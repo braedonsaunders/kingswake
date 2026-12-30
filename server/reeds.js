@@ -3,7 +3,7 @@ import {loadedTrunk} from '../shared/trunks.js'
 import {roadThreat} from '../shared/marches.js'
 import {pay,give} from './goods.js'
 import {holdTool} from '../shared/kit.js'
-import {chapter,nearReeds,ends,lesson,ferry,connection,bond,hire,freight} from '../shared/reeds.js'
+import {chapter,nearReeds,ends,lesson,ferry,connection,ponyReturn,bond,hire,freight} from '../shared/reeds.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -26,9 +26,9 @@ function moor(chart,h,way){
  }
 }
 // A second town can hear a different argument. There was only one boat.
-export function claimed(world,h){
+export function claimed(world,h,offers=false){
  const v=world.w.province
- return v.holds.some(o=>o.owner===h.owner&&v.hearths[o.id]?.reeds)
+ return v.holds.some(o=>o.owner===h.owner&&(v.hearths[o.id]?.reeds||offers&&v.hearths[o.id]?.matter?.id==='wreck'))
 }
 export function startReeds(world,c,choice){
  const {h,d}=c,chart=world.atlas,port=nearest(h,chart.ports||[])
@@ -86,15 +86,16 @@ export function schoolHorse(world,c,p,op){
  if(!r||!q||q.ride||q.swim||q.deck||q.row||q.aboard||q.rung||q.gang||p.flight||p.soar||p.down||p.hp<=0||p.doing||roadThreat(w,q))return
  const tell=(text,sound='')=>world.msg(text,sound,p.id)
  if(op==='return-pony'){
-  const v=land.vehicles?.[r.pony]
-  if(!v||v.owner!==p.id||r.step<4||Math.hypot(q.x-r.hives.x,q.z-r.hives.z)>9||Math.hypot(v.x-q.x,v.z-q.z)>8)return
+  const v=land.vehicles?.[r.pony],who=ponyReturn(r,atlas,q)
+  if(!v||v.owner!==p.id||!who||Math.hypot(v.x-q.x,v.z-q.z)>8)return
   if([...world.active.values()].some(o=>o.travel?.ride===v.id))return tell('Wait until the saddle is empty.')
   if(loadedTrunk(land,v))return tell('Empty the saddlebags first.')
   if(!give(p,{gold:bond}))return
   delete land.vehicles[v.id]
   if(land.trunks)delete land.trunks[v.id]
-  tell('The beekeeper takes the reins.  +'+bond+' crowns','coin')
-  return
+  delete r.pony
+  tell(who+' takes the reins.  +'+bond+' crowns','coin')
+  return true
  }
  const gate=connection(r,atlas)
  if(!gate||Math.hypot(q.x-gate.x,q.z-gate.z)>4||Math.abs(q.y-gate.y)>2)return
@@ -104,14 +105,14 @@ export function schoolHorse(world,c,p,op){
   const v=vehicle(w.serial+1,'horse',p.id,{...gate,...D.world(x,3)})
   if(!fitsOnLand(atlas,land,v,v,true)||[...world.active.values()].some(o=>o!==p&&o.travel&&Math.hypot(o.travel.x-v.x,o.travel.z-v.z)<1.8))continue
   if(!pay(p,{gold:hire+bond}))return
-  v.name='Sorrel';v.cost=hire+bond
+  v.name='Sorrel';v.cost=hire+bond;v.schoolHorse=true
   r.pony=++w.serial
   land.vehicles??={}
   land.vehicles[v.id]=v
   holdTool(p,'hands');p.guard=p.aim=false;p.travel=travelSeat(v)
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
   world.emit({type:'hold',id:c.h.id,op:'saddled',only:p.id})
-  tell('Sorrel knows the school. Leave her with the beekeeper for '+bond+' crowns.','coin')
+  tell('Sorrel walks in town. The school is '+(Math.hypot(gate.x-r.school.x,gate.z-r.school.z)/1000).toFixed(1)+' km away. Return her here or at the hives for '+bond+' crowns.','coin')
   return true
  }
  tell('There is no room by the gate. Wait for the road to clear.')

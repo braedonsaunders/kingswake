@@ -126,9 +126,12 @@ export function panelField(scene){
    cast.sort((a,b)=>a.band-b.band)
    const q=merge(cast,c,true),mesh=q.mesh=new T.Mesh(q.geometry,hidden);q.shade=true
    mesh.castShadow=true;mesh.raycast=()=>{};mesh.name='House · shade'
-   // Only the light sees it.
+   // Sun and rain both draw the house with a depth material. Neither
+   // pass uses Three's shadow callbacks. Keep the range empty between
+   // draws so the shadow cache sees the same mesh on the next visit.
    mesh.geometry.setDrawRange(0,0)
-   mesh.onBeforeShadow=()=>mesh.geometry.setDrawRange(0,q.seen??q.total);mesh.onAfterShadow=()=>mesh.geometry.setDrawRange(0,0)
+   mesh.onBeforeRender=(r,s,c,g,m)=>g.setDrawRange(0,m.depthWrite&&!m.colorWrite?q.total:0)
+   mesh.onAfterRender=()=>mesh.geometry.setDrawRange(0,0)
    c.meshes.push(q);c.group.add(mesh)
   }
   if(allGoods.length){c.goods=stock(allGoods);c.group.add(c.goods)}
@@ -191,8 +194,9 @@ export function panelField(scene){
  }
  function show(c){
   for(const q of c.meshes){
+   if(q.shade)continue
    let end=q.total;if(limit<Infinity){end=0;for(const b of q.bands)if(b.band<=limit)end=b.end}
-   if(q.shade)q.seen=q.total;else q.mesh.geometry.setDrawRange(0,end)
+   q.mesh.geometry.setDrawRange(0,end)
   }
  }
  // Draw nothing above this storey until it is called again without one.

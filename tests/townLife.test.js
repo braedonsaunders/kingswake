@@ -283,6 +283,14 @@ test('the school horse costs two crowns after an empty saddle comes back',async(
  r.step=2
  const gate=connection(r,t.world.atlas)
  assert.match(travelNote(r,t.world.atlas,t.w),/Thornweir/)
+ const west={...r,quay:{name:t.world.atlas.ports.find(o=>o.id==='west').name+' pier'}}
+ const route=p=>travelNote(west,t.world.atlas,t.w,p)
+ assert.match(route({district:'west'}),/Board.*min.*km/)
+ const home=travelNote({...west,step:4,bill:true},t.world.atlas,t.w,{district:'thorn'})
+ assert.match(home,/West Reach.*Board/)
+ assert.doesNotMatch(home,/Hire|Thornweir gate/)
+ assert.match(route({travel:{deck:{id:'augusta'}}}),/aboard|ashore/)
+ assert.doesNotMatch(route({district:'thorn'}),/aboard|Take /)
  assert.deepEqual(crossings('west','thorn').map(o=>o.via),['oak'])
  assert.equal(crossings('bell','thorn').at(-1).to,'thorn')
  t.p.gold=9;t.act({op:'hire-pony'});assert.ok(!r.pony)
@@ -290,7 +298,15 @@ test('the school horse costs two crowns after an empty saddle comes back',async(
  t.p.gold=8;t.act({op:'hire-pony'});assert.ok(!r.pony)
  t.p.gold=9;t.act({op:'hire-pony'});assert.ok(r.pony)
  assert.equal(t.p.travel.ride,r.pony);assert.equal(t.p.gold,0)
+ const first=r.pony
+ t.p.travel={...gate}
+ t.act({op:'return-pony'});t.act({op:'return-pony'})
+ assert.equal(t.p.gold,7);assert.ok(!t.v.vehicles[first]&&!r.pony)
+ t.p.gold+=2;t.act({op:'hire-pony'})
  const v=t.v.vehicles[r.pony]
+ const {driver}=await import('./driver.mjs'),rider=driver(t.world,t.p)
+ rider.go({go:1,fast:true},22)
+ assert.ok(rider.s.u>0&&rider.s.u<2.6)
  r.step=4
  t.act({op:'reeds',step:4,freight:true});assert.ok(!r.bill)
  t.p.travel={...freight(r,t.world.atlas),y:1}
@@ -304,4 +320,32 @@ test('the school horse costs two crowns after an empty saddle comes back',async(
  delete t.v.trunks[v.id]
  t.act({op:'return-pony'});t.act({op:'return-pony'})
  assert.equal(t.p.gold,7);assert.ok(!t.v.vehicles[v.id])
+})
+
+test('a skiff is offered at one fire and a lapsed question gets a night off',async()=>{
+ const {claimed}=await import('../server/reeds.js')
+ const t=town(JSON.parse(JSON.stringify(s.world.save()))),e=t.v.hearths[h.id],home=t.v.holds[0]
+ delete e.reeds
+ e.matter={id:'wreck',at:t.w.time-2*DAY}
+ assert.ok(claimed(t.world,{owner:home.owner},true))
+ assert.ok(!claimed(t.world,home))
+ e.bear={n:2};e.later=null;e.court=null
+ t.at(300);t.at(hours.rest+1)
+ assert.equal(e.matter,null)
+ assert.ok(!claimed(t.world,home,true))
+})
+
+test('three wishes for a bell earn three shares of the reward with one thank you',()=>{
+ const t=town(JSON.parse(JSON.stringify(s.world.save()))),e=t.v.hearths[h.id]
+ const people=e.folk.slice(0,3)
+ for(const f of e.folk)f.g=1
+ for(const f of people)Object.assign(f,{g:0,c:t.w.time-90,w:'bell'})
+ t.finish(t.place('arch'))
+ const before=e.stock.gold
+ assert.ok(t.run(15,()=>t.of('wish').length))
+ const [m]=t.of('wish')
+ assert.equal(m.n,3)
+ assert.equal(e.stock.gold,before+15)
+ assert.equal(t.of('wish').length,1)
+ for(const f of people)assert.ok(f.g&&m.name.includes(f.n))
 })

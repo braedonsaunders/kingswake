@@ -25,6 +25,8 @@ import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared,rideFloatingSite} from './sites.js'
+import {syncStriderRide} from './chainStrider.js'
+import {syncWestArmFerryRide} from './westArmFerry.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
 import {roadFloor,roadBlocked,rideBridge} from './roads.js'
@@ -386,7 +388,7 @@ export function nearbyGround(chart,p,x,z,w){
  }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time,w?.province?.sites?.state),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time,w?.province?.sites?.state??w?.sites?.state),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
  if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
@@ -425,9 +427,11 @@ export function dryshod(chart,q,dx,dz,dt,w,strict){
 // One step of a walker: dry feet, then each axis by itself so that walls are
 // slid along, then round anything narrow enough to step round, such as a post.
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
- const x=q.x,z=q.z,clock=bridgeTime(w)
+ const clock=bridgeTime(w)
  if(rideBridge(q,clock))return
- rideFloatingSite(q,w?.time??clock?.time)
+ const _sTime=w?.time??clock?.time,_sState=w?.province?.sites?.state??w?.sites?.state
+ rideFloatingSite(q,_sTime,_sState)
+ const x=q.x,z=q.z
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
  if(w?.builds?.length>24){
   const reach=Math.max(2,Math.hypot(dx,dz)*dt+2),near=[]
@@ -455,6 +459,8 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
    if(Math.abs(dz)>.01||settle)step(0,dz)
   }
  }
+ syncStriderRide(q,_sTime,_sState)
+ syncWestArmFerryRide(q,_sTime)
  const speed=Math.hypot(dx,dz)
  if(q.swim||leap||speed<1.5||Math.hypot(q.x-x,q.z-z)>speed*dt*.25)return
  const a=dx/speed,b=dz/speed,first=q.lean||1
@@ -463,7 +469,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
   if(!walkable(chart,probe,q.x+px*.62+a*.55,q.z+pz*.62+b*.55,w)||probe.swim)continue
   for(const k of [.3,0]){
    const [ex,ez]=dryshod(chart,q,(px*.9+a*k)*speed*.8,(pz*.9+b*k)*speed*.8,dt,w,true)
-   if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;return}
+   if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;syncStriderRide(q,_sTime,_sState);syncWestArmFerryRide(q,_sTime);return}
   }
  }
 }
@@ -497,7 +503,8 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
  if(town&&shy(town,x,z,p.y+step)&&!shy(town,p.x,p.z,p.y+step))return false
  const head=p.swim?.95:stature(p),under=Math.max(y,p.swim?(p.pool||0)-.59:y)
- if(siteOver(x,z,under+Math.min(.62,head*.5),under+head)&&!siteOver(p.x,p.z,p.y+Math.min(.62,head*.5),p.y+head))return false
+ const _ot=w?.time??bridgeTime(w)?.time,_os=w?.province?.sites?.state??w?.sites?.state
+ if(siteOver(x,z,under+Math.min(.62,head*.5),under+head,_ot,_os)&&!siteOver(p.x,p.z,p.y+Math.min(.62,head*.5),p.y+head,_ot,_os))return false
  // A pond, or a river above the lake, has a level of its own.
  // A gallery beneath an intact lake bed has a floor of its own.
  const covered=chart.map.size&&editsAt(chart.map,x,z)&&chart.height(x,z)>y+.62

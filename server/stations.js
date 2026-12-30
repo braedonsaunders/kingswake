@@ -27,7 +27,9 @@ export function deckhand(w,p){
   c.deck={ship:s.id,hull:s.hull,x,y,z,yaw:0,seq:0}
   c.paced=w.standing?performance.now()*.001:w.w.time;c.credit=1
  }
- return c.deck
+ const q=c.deck
+ if(q.place&&(q.place==='galley'?q.serving<=w.w.time:!p.resting&&!w.tables?.has(p.id)))delete q.place
+ return q
 }
 export function pace(w,p,a){
  const q=deckhand(w,p),{dx,dz,yaw,seq}=a
@@ -40,6 +42,10 @@ export function pace(w,p,a){
  if(n>budget+.001||n>1.2||Math.abs(yaw)>4)return
  c.credit=Math.max(0,budget-n);c.paced=now
  if(n||steps?.length){
+  if(next.place){
+   if(p.resting)delete p.resting
+   delete next.place
+  }
   const job=dutyOf(p.ship,p.id)
   if(job)release(p.ship,p.id)
   if(steps){
@@ -78,7 +84,7 @@ export function stations(w,s,h,dt){
  }
  if(s.stations?.bail){
   const n=Math.min(s.flood||0,dt*1.8)
-  if(n||steps?.length){s.hp=Math.min(h.hp,s.hp+n);s.flood-=n}
+  if(n){s.hp=Math.min(h.hp,s.hp+n);s.flood-=n}
   s.fire=Math.max(0,s.fire-2*dt)
  }
  if(!s.stations?.watch||s.spotted?.next>w.w.time)return

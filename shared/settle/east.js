@@ -3,6 +3,7 @@
 // Historical references in comments where real facts from docs/history.md are used.
 
 import {mistHookCycle,mistHookHintText,MIST_X,MIST_Z} from '../mistHook.js'
+import {STRIDER_ID,STRIDER_X,STRIDER_Z_MID,STRIDER_DECK_Y,STRIDER_CROWN_Y,STRIDER_SNAGS,chainStriderPose,chainStriderSnagAt} from '../chainStrider.js'
 
 const villages=[
  {
@@ -3315,6 +3316,299 @@ const clusters=[
      ]
     }
    ]
+  },
+  {
+   id:STRIDER_ID,size:'cluster',kind:'Moving twin-hull chain crawler',on:'water',floating:true,noBeacon:true,
+   crawler:(t,w)=>chainStriderPose(t,w?.province?.sites?.state),
+   name:'The Chain-Strider Arch',x:STRIDER_X,z:STRIDER_Z_MID,y:0,yaw:0,r:24,view:1500,
+   text:'Officially Provincial Channel Commission Survey Arch Number Four, known across the lake as the Straight Shot. A twin-hulled iron-red arch crawling back and forth along a two-mile submerged iron chain for eleven years under a faded ARRIVING TUESDAY signboard, cook smoke drifting from its striped awning and a five-person crew still packed to disembark.',
+   decks:[
+    {x:4.3,z:0,w:2.2,d:20.0,y:STRIDER_DECK_Y},
+    {x:-4.3,z:0,w:2.2,d:20.0,y:STRIDER_DECK_Y},
+    {x:0,z:0,w:3.4,d:4.6,y:STRIDER_CROWN_Y}
+   ],
+   buildings:[],
+   props:[
+    {id:STRIDER_ID,type:'raft',custom:STRIDER_ID,x:0,z:0,a:0,fixed:true}
+   ],
+   doings:[
+    {
+     id:'brake-clutch',do:'work',x:0,z:.2,y:STRIDER_CROWN_Y,reach:3.6,fixed:true,sound:'bell-ship',
+     label:'Throw the crown brake wheel and dog-clutch lever',
+     pair:{
+      kind:'work',stateKey:'clutch',holdClutch:true,wait:12,reach:6,leave:8,
+      resident:'phineas',residentName:'Captain Phineas Calk',
+      verb:'lock the crown brake and dog-clutch with',
+      solo:'strain at the iron brake wheel with Captain Phineas Calk',
+      secs:45,soloSecs:6,sound:'bell-ship',
+      tale:'chain-strider-braked',keep:'chain-strider-plumb',good:'oil',
+      waitMsg:'Holding the iron brake wheel hard over. Waiting up to {wait} s for a second hand on the port dog-clutch lever, or press again to {solo}.',
+      hostMsg:'You spin the iron brake wheel home while {partner} slams the port dog-clutch lever into its red notch! The great spoked wheel locks dead still with a booming clang, Toby blows a celebratory high C on his brass trumpet, and Captain Calk finally takes a stationary bearing before handing you a Provisional Arrival Ticket wired to a brass sounding-plumb!',
+      guestMsg:'You throw the port dog-clutch lever just as {partner} cinches the iron brake wheel tight! With a ringing iron clang the whole arch halts in mid-lake for forty-five seconds, Toby blasts his arrival trumpet below, and Captain Calk presses a Provisional Arrival Ticket wired to a two-pound brass plumb into your palm!',
+      bonusLine:'Gideon also sends up a fresh flask of clean chain oil in gratitude for forty-five seconds of silence.',
+      soloMsg:'You and Captain Phineas Calk heave together on the iron brake wheel while the spoked rim groans and showers cold lake water into the canal. The pawl slips free; Calk shouts that it takes two live hands across the pulpit, one on the brake wheel and one on the port dog-clutch lever, to lock the arch still.'
+     },
+     lines:[
+      'Iron shoes bite the wet red rim with a deep ringing clang and the whole arch slows on its chain.',
+      'Down on the port deck Toby lifts his gleaming brass trumpet hopefully toward empty water.'
+     ]
+    },
+    {
+     id:'winch-snag',do:'work',x:3.62,z:6.25,y:STRIDER_DECK_Y,reach:3.4,fixed:true,shared:true,sound:'creak',
+     label:'Crank Gideon’s snag-davit to haul the next bottom find',
+     lines:[
+      'The iron pawl clanks round the drum and wet hemp tightens straight into the canal. Something heavy and weed-wrapped breaks the surface onto the catch-tray.',
+      'Lake mud sluices down the iron boom as another snag swings clear of the rising chain and drips onto the planks.',
+      'Gideon grins over his grease bucket as the davit hook hauls a fresh piece of lakebed history up out of fourteen metres of water.'
+     ]
+    },
+    {
+     id:'check-board',do:'read',x:-4.25,z:7.35,y:STRIDER_DECK_Y,reach:3.4,fixed:true,
+     label:'Read the ARRIVING TUESDAY signboard',
+     lines:[
+      'Bold faded lettering declares SURVEY ARCH NO. 4: ARRIVING TUESDAY. Beneath it eleven years of chalked dates have been scratched out beside a fresh DAYS LEFT: 2.',
+      'Someone has pencilled in the corner: technically every week brings another Tuesday, so the sign remains accurate.'
+     ]
+    }
+   ],
+   people:[
+    {
+     id:'phineas',name:'Captain Phineas Calk',sex:'m',age:59,craft:'arch master',
+     looks:'faded brass-buttoned Commission tunic, crooked surveyor cap, brass spyglass permanently raised toward empty open water',temper:'buoyant',
+     day:[[0,[0,-.85,STRIDER_CROWN_Y],'peers through spyglass at empty water'],[12,[.45,-1.05,STRIDER_CROWN_Y],'sights the crown transit']],
+     lines:{
+      hello:[
+       'Ahoy down there! Mind your step on the steps, we are docking Tuesday. Captain Phineas Calk, Provincial Channel Commission, Survey Arch Number Four.',
+       'Eleven years on the chain and every morning the far shore looks half a cable closer. Could be haze, could be progress, I log both.',
+       'If you brought a friend up to the crown, lay hold of the iron brake wheel and the dog-clutch lever together. Give me forty seconds dead still so I can take one honest bearing without the lake sliding out from under my transit.'
+      ],
+      again:[
+       'Do not unpack your kit on my pulpit, friend. The moment we touch the jetty we are handing over the ceremonial mile-post and going straight to supper.',
+       'Gideon swears the chain runs in a closed oval between two sunken buoys. Complete nonsense. An oval would feel curvier.'
+      ],
+      evening:['Lantern is hoisted at the masthead so the welcoming committee on shore can spot us coming in. They have been remarkably patient.'],
+      rain:['Wet brass throws a transit off by half a degree, which explains why we missed the harbour on Thursday. Also the Thursday before that.'],
+      winter:['When the ice locks the chain we call it a scheduled winter anchorage and paint the red iron twice.'],
+      known:['Steady hands on the clutch, you two! I have your Provisional Arrival Tickets stamped and wired to brass plumbs so they cannot blow away.'],
+      trouble:[
+       'Put that weapon away on a Commission vessel! You will knock my tripod out of plumb and set us back another three weeks.',
+       'No brawling on the crown pulpit. Take it down to the water where it cannot dent the arrival bell.'
+      ],
+      about:[
+       'The Commission built this arch to haul a dressed limestone mile-post straight across Nipissing without waiting on wind or horses. Then somebody bolted the reversing dogs onto both anchor buoys, and here we still are, nearly there.',
+       'Maudie keeps the landfall chowder hot under the striped awning, Beatrice logs every buoy we pass, and Toby has polished that arrival trumpet nearly through to the air inside.'
+      ]
+     }
+    },
+    {
+     id:'maudie',name:'Maudie Quirk',sex:'f',age:54,craft:'galley cook',
+     looks:'flour-dusted linen apron over oilskin, red wool scarf knotted under her chin, long copper ladle steaming in one hand',temper:'warm',
+     day:[[0,[4.25,-4.0,STRIDER_DECK_Y],'stirs eleven-year landfall chowder'],[12,[4.25,-5.3,STRIDER_DECK_Y],'stokes the galley iron stove']],
+     trade:{sells:{chowder:18,bannock:12,sprucebeer:16},buys:{fish:18,wood:14,oil:24}},
+     lines:{
+      hello:[
+       'Follow the smoke, did you? Good. Maudie Quirk. Step under the striped awning and take a bowl of Landfall Chowder before the steam blows east.',
+       'I put this pot on the morning we cast off for the welcoming banquet. Eleven years later it is mostly lake trout, cedar smoke, and sheer stubbornness, and it is still the best soup on Nipissing.',
+       'If you climb up and help the Captain throw his crown brake, tell him supper does not keep forever. Well, it does, apparently, but tell him anyway.'
+      ],
+      again:[
+       'Spoon is clean, ladle is hot, and the shore is still nowhere in sight. Take a seat out of the spray.',
+       'Every time the wheel turns round at the south buoy, the wind blows my stove smoke right across the Captain’s spyglass. He writes down fog bank in the log.'
+      ],
+      evening:['Dusk is when the chimney plume shows best from the open lake. Half the skiffs out here steer by my onion pot.'],
+      rain:['Thank heaven for this striped canvas. Last dry square yard between here and Manitou.'],
+      winter:['Stove stays lit from November to April. Otherwise the chowder sets like mortar and we would have to chisel our supper.'],
+      known:['Back for a second ladle? I skimmed the richest whitefish straight off the bottom for you.'],
+      trouble:[
+       'Wave that steel near my copper kettle and you will wear a gallon of scalding fish broth over your ears.',
+       'Out from under my awning with that! I have a cast-iron skillet heavier than an anchor.'
+      ],
+      about:[
+       'Do I know we are going back and forth on the same two-mile chain? Of course I do, dear. Have you seen the price of rent on shore? Here I have a lake view, free trout, and nobody asks for harbour dues.',
+       'Beatrice keeps her carpetbag strapped to the rail every single day. Eleven years, and she has not once unpacked her spare shoes.'
+      ]
+     }
+    },
+    {
+     id:'gideon',name:'Gideon Pawl',sex:'m',age:44,craft:'chain greaser',
+     looks:'red-lead paint streaks on both forearms, heavy tallow-stained canvas smock, long-handled grease brush tucked under his arm',temper:'dry',
+     day:[[0,[4.15,3.8,STRIDER_DECK_Y],'greases the rising iron chain'],[12,[4.25,5.6,STRIDER_DECK_Y],'watches for painted link 1408']],
+     lines:{
+      hello:[
+       'Watch your boots for wet tallow! Gideon Pawl, chain greaser and iron painter. Everything you see in iron red is mine, and half of it is still tacky.',
+       'Look down at the rising chain if you have sharp eyes. Somewhere around link one thousand four hundred and eight I painted my initials in white lead back in year four. It comes up out of the lake every two hours like a faithful hound.',
+       'Captain says I am imagining it. Funny how my imagination has rust on the third letter.'
+      ],
+      again:[
+       'Six point seven metres across on that big spoked wheel, and every tooth still sings like a wet violin when the tallow runs thin.',
+       'Mind the wet drip under the rim if you row through the canal. Lake water off cold iron wakes you faster than coffee.'
+      ],
+      evening:['After dark you can count the links by sound alone. Clank, drip, groan, clank. Best lullaby on the lake.'],
+      rain:['Rain washes off fresh tallow faster than I can slap it on, which is why the wheel is groaning loud enough to wake North Bay.'],
+      winter:['Ice freezes right onto the wet iron links and turns the wheel into a giant white millstone until I chip it clean.'],
+      known:['You heard that iron brake seat up on the crown! First quiet minute my ears have had since the summer of year six.'],
+      trouble:[
+       'Back off from the capstan, friend. One slip near a taut iron chain and you will go over the fairlead faster than a mud-anchor.',
+       'Put that away before I drop a forty-pound grease bucket on your toes.'
+      ],
+      about:[
+       'The big spoked wheel does not slip a single inch on the chain. Whatever else is daft about this voyage, the ironwork is honest.',
+       'Once we pass the south buoy the chain starts hauling up mud, old boots, and whatever else fell off passing schooners. I keep a davit rigged aft for the worst of it.'
+      ]
+     }
+    },
+    {
+     id:'beatrice',name:'Beatrice Plumb',sex:'f',age:48,craft:'survey clerk',
+     looks:'pinched steel spectacles, dark wool cape buttoned high, ink-stained cuffs beside a towering stack of leather ledgers and buckled suitcases',temper:'crisp',
+     day:[[0,[-4.25,3.5,STRIDER_DECK_Y],'logs passing buoys as new reefs'],[12,[-4.25,5.1,STRIDER_DECK_Y],'updates the Tuesday signboard']],
+     lines:{
+      hello:[
+       'Good afternoon! Please sign the visitor manifest before you touch a bollard. Beatrice Plumb, Chief Clerk of the Straight Shot.',
+       'If you just rowed out from shore, could you kindly tell me which side of the lake it was sitting on this morning? My ledger shows we passed twenty-one uncharted barrel reefs since breakfast.',
+       'My carpetbag has been packed and buckled since our second Tuesday out. I am not unpacking my good lace collar for a mere eleven-year delay.'
+      ],
+      again:[
+       'Volume forty-two, page ninety, and still no customs wharf in sight. Still, the inkwork is spotless.',
+       'Do not mind the crossed-out Tuesdays on the signboard. Technically every week brings a fresh Tuesday, so the sign has never once been untruthful.'
+      ],
+      evening:['I tally by lantern light until nine, then tie the inkwell down so the wave roll does not paint my cuffs blue.'],
+      rain:['Oilcloth over the ledgers, always. Eleven years of identical water depths must not be lost to a squall.'],
+      winter:['In January the ink freezes in the nib, so I log our progress in pencil. Mostly zeroes.'],
+      known:['Ah, the holders of the Provisional Arrival Ticket! I have entered both your names in red ink under Premature Landfalls.'],
+      trouble:[
+       'Kindly remove that weapon from my ledger desk! You are dripping grease on eleven years of provincial paperwork.',
+       'I will note your name in the Conduct Column in very small, very permanent ink.'
+      ],
+      about:[
+       'Captain Calk insists the Commission pays per day underway until formal delivery of the mile-post. When I pointed out we have not seen a paymaster in a decade, he said the back pay will be magnificent.',
+       'Toby keeps polishing his brass trumpet down by the gangplank. Every time a loon calls, he lifts it to his lips thinking it is the harbour pilot.'
+      ]
+     }
+    },
+    {
+     id:'stint',name:'Toby Stint',sex:'m',age:28,craft:'lookout and trumpeter',
+     looks:'bright red wool watch cap, brass ceremonial trumpet slung on a lanyard, standing perpetually ready beside a varnished gangplank that has never touched land',temper:'eager',
+     day:[[0,[-4.3,-4.4,STRIDER_DECK_Y],'polishes the arrival trumpet'],[12,[-4.3,-2.5,STRIDER_DECK_Y],'coils the ceremonial bunting']],
+     lines:{
+      hello:[
+       'Easy on the gangplank there, I just varnished the cleats! Toby Stint, lookout and ceremonial trumpeter. Signed on at seventeen for a two-day afternoon trip.',
+       'Eleven years I have kept this landing-plank coiled dry and this brass horn bright as a buttercup. The instant our bow kisses mud, I am blowing three verses of Hail the Channel.',
+       'Say, when you left the harbour this morning, did anybody happen to mention whether the brass band is still waiting on the pier?'
+      ],
+      again:[
+       'Thought I saw a steeple off the port bow an hour back. Turned out to be a cormorant sitting on buoy number nine.',
+       'You and a mate climb up to the crown and lock that brake-and-clutch for Captain Calk. Gives me an excuse to blow a practice fanfare!'
+      ],
+      evening:['Even at dusk I keep the bunting untangled. No telling when a harbour might sneak up on us in the dark.'],
+      rain:['Brass tarnishes in lake rain faster than a rumour spreads in Callander. Hand me that dry rag if you see one.'],
+      winter:['Last February I froze my lip to the mouthpiece on a false alarm. Turned out to be a snowdrift.'],
+      known:['Did you hear my fanfare when the wheel locked still? Best high C I have blown since year three!'],
+      trouble:[
+       'Watch it with that! Dent my arrival trumpet and I will have to announce our landing on a tin mug.',
+       'Easy now! Nobody shoots up the welcoming committee before we have even arrived.'
+      ],
+      about:[
+       'We only ever crawl at a slow walking pace, so skiffs and schooners slip past us all day long. Half of them wave, the other half throw us fresh onions for Maudie’s pot.',
+       'Sometimes a rower slips right down our middle canal under the turning wheel just to feel the spray off the iron links. Gives Gideon fits.'
+      ]
+     }
+    }
+   ],
+   finds:STRIDER_SNAGS.map(sn=>({
+    id:sn.id,x:3.45,z:5.35,y:STRIDER_DECK_Y,reach:3.4,
+    label:sn.label,text:sn.text,
+    ...(sn.give?{give:sn.give}:{}),...(sn.keep?{keep:sn.keep}:{}),
+    ...(sn.flag?{flag:sn.flag}:{}),...(sn.heard?{heard:sn.heard}:{}),
+    when:(_st,_n,w)=>chainStriderSnagAt(w?.time??0,w?.province?.sites?.state).id===sn.id
+   }))
+  },
+  {
+   id:'mile-zero-quarry',size:'cluster',kind:'Granite quarry and derrick yard',on:'road',
+   name:'Mile-Zero Quarry Yard',x:8330,z:-14325,yaw:0,r:34,
+   text:'A fourteen-metre stiff-leg timber derrick towers above a stepped pink-granite quarry bench beside the North Shore highway, holding a four-ton dressed obelisk carved MILE ZREO over a stone flatcar while three earlier botched milestones lean in disgrace along the drive.',
+   sight:[[0,34,26],[-18,28,20],[18,28,20]],
+   beacons:[{x:0,z:-2,y:15.2,colour:0xffbe54,size:2.4,night:true,far:true}],
+   buildings:[
+    {id:'derrick',type:'depot',custom:'mile-zero-quarry-derrick',x:0,z:-2.0,a:0,w:6.4,d:6.4,h:14.0,name:'Mile-Zero Stiff-Leg Derrick',paint:0x7d5c3c,seed:171,open:false,yard:false},
+    {id:'shed',type:'hut',custom:'quarry-tool-shed',x:-10.0,z:-.6,a:.34,w:5.0,d:4.2,h:2.5,name:'Stonecutter’s Shed & Scale-House',paint:0x5e686b,seed:174,open:true}
+   ],
+   props:[
+    {id:'yard',type:'table',custom:'mile-zero-quarry-yard',x:0,z:0,a:0,fixed:true},
+    {id:'fire',type:'fire',x:-7.2,z:4.4,a:0},
+    {id:'bench',type:'bench',x:7.4,z:1.8,a:-.45},
+    {type:'grindstone',x:-6.8,z:2.4,a:.25},
+    {type:'woodpile',x:-13.2,z:-3.8,a:.32},
+    {type:'barrels',x:6.8,z:-2.4,a:.15},
+    {type:'crates',x:6.4,z:-5.2,a:-.22},
+    {type:'lantern',x:4.4,z:5.6,a:0},
+    {type:'lantern',x:-4.6,z:5.2,a:0},
+    {type:'hitch',x:-4.2,z:15.0,a:.10}
+   ],
+   paths:[
+    [0,27,0,10.5,2.2],
+    [0,10.5,-5.8,8.4,1.5],
+    [-5.8,8.4,-8.4,2.2,1.3],
+    [0,10.5,4.8,8.4,1.5],
+    [4.8,8.4,4.4,3.2,1.3]
+   ],
+   doings:[
+    {id:'crank-derrick',do:'signal',x:3.1,z:2.4,reach:3.2,sound:'wood',shared:true,flag:'mile-zero-quarry.crank',
+     label:'Crank the brass bull-gear on the Mile-Zero Derrick',
+     lines:[
+      'Iron gears clatter as the twelve-metre boom groans round above the rails, hoisting the four-ton MILE ZREO obelisk into a slow dignified pendulum sway over the stone flatcar.',
+      'Gédéon squints up from under his cap: "Maybe if we turn her twenty degrees west the sun catches the E before the R, eh?"'
+     ],
+     rain:'Wet hemp groans over the iron sheaves while the four-ton typo swings slick and bright in the rain.',
+     winter:'Frozen grease pops in the bull-gear and frost cascades off the iron chains as MILE ZREO swings clear of the rails.'},
+    {id:'blast-horn',do:'ring',x:5.2,z:6.8,reach:2.8,sound:'horn',shared:true,flag:'mile-zero-quarry.blast',
+     label:'Blow the brass quarry blasting horn',
+     lines:[
+      'A deep brass blast rolls across the highway, the red warning flag zips up the quarry pole, and a brisk puff of pink granite dust jumps cleanly out of the upper splitting seam!',
+      'Gédéon waves his red chalk stub at the settling rock-dust: "Clean split! Now somebody check the spelling before we touch it with a point chisel!"'
+     ]},
+    {id:'read-botched',do:'read',x:-4.2,z:10.8,reach:3.2,
+     label:'Inspect the Hall of Botched Milestones',
+     lines:[
+      'Three granite failures stand lined up along the drive in chronological disgrace: MLIE ZERO (cracked cleanly in half), MILE 00 (crossed out in red chalk: ONE TOO MANY), and a knee-high stub reading MILE Z... (BUDGET RAN OUT).',
+      'Hanging beside the fourth stone on the derrick is a slate reading DAYS SINCE LAST SPELLING MISTAKE: 0 (PREVIOUS RECORD: 3 DAYS).'
+     ]},
+    {id:'read-benchmark',do:'read',x:6.4,z:11.4,reach:3.0,
+     label:'Inspect the Dominion Survey brass benchmark',
+     lines:[
+      'A gleaming oiled naval-brass Dominion Survey disk sits bolted dead level into the bare Shield granite outcrop, stamped NORTH SHORE BENCHMARK NO. 1.',
+      'A hand-painted cedar arrow right beside it reads: "ACTUAL MILE ZERO -> 40 FEET EAST (IN THE DITCH) · DO NOT MOVE THIS BRASS DISK AGAIN."'
+     ]}
+   ],
+   finds:[
+    {id:'quarry-square',x:-10.02,z:-2.17,y:.92,label:'Pick up Gédéon’s brass stonecutter square inside the Shed',
+     text:'Beside a carefully chalked practice block spelling M-I-L-E Z-E-R-O rest a heavy oiled brass try-square, two forged iron splitting wedges, and three silver crowns wrapped in a railway voucher.',
+     give:{gold:3,wedge:2}}
+   ],
+   people:[
+    {id:'gedeon',name:'Gédéon Brassard',sex:'m',age:58,craft:'master quarryman',
+     looks:'white granite dust in his eyebrows, leather knee-pads, stub of red chalk behind one ear',temper:'gruff',
+     day:[[6,[3.8,4.2],'oils derrick windlass gears'],[10,[-4.2,8.6],'chalks spelling guidelines on granite'],[14,[5.2,8.8],'checks brass survey benchmark'],[18,'bench','sharpens point chisels'],[21,'home']],
+     home:'shed',
+     lines:{
+      hello:[
+       'Mind your hat under the boom! That is four tons of pink Shield granite hanging up there, and yes, I already know the E and the R swapped seats!',
+       'Go ahead and crank the brass windlass if you want to swing Mile Zreo over the flatcar. Three stones in the ditch and the fourth one still mocks me from the highway.'
+      ],
+      again:[
+       'Back to check if we learned how to spell zero? Step inside the shed; I nailed a chart on the wall in letters six inches tall so nobody blames the chisel again.',
+       'Sound the brass blasting horn if you want to see the upper granite seam breathe. Just keep clear of the ditch forty feet east where actual Mile Zero sits.'
+      ],
+      evening:['Dusk hides a bad letter better than limewash. Still, I leave the lantern lit so no teamster backs a wagon into Mile Double-Zero.'],
+      rain:['Rain washes off my red chalk lines in two minutes flat, which is how we ended up with Mlie Zero in the first place.'],
+      winter:['Freeze a drop of water in a drill row and January splits Shield granite cleaner than black powder. Saves me half a keg every winter.'],
+      known:['Steady hand on that bull-gear! If you can spell four letters straight without blinking, I have a mallet with your name on it.'],
+      trouble:['Put that iron down before you chip dressed granite!','Step away from the powder kegs and the derrick cables!'],
+      about:[
+       'The Dominion surveyor bolted his little brass disk forty feet east in an alder ditch and told me to dress a monument beside the road. Still waiting on the spelling committee.',
+       'My shed has eighteen tempered chisels, a hanging brass stone-scale, and a wall chart written so plain even a railway inspector could follow it.'
+      ]
+     }}
+   ]
   }
  ]
 
@@ -5327,7 +5621,8 @@ const stops=[
   ],
   paths:[[0,-4,0,6,1.1]],
   finds:[
-   {id:'buoy-canvas',x:0,z:1,label:'Salvage canvas flags and iron',text:'Cut free from the broken spars are two sturdy lengths of red signal cloth, an iron counterweight bar, and sound dry cedar.',give:{cloth:2,bar:1,wood:2}}
+   {id:'buoy-canvas',x:0,z:1,label:'Salvage canvas flags and iron',text:'Cut free from the broken spars are two sturdy lengths of red signal cloth, an iron counterweight bar, and sound dry cedar.',give:{cloth:2,bar:1,wood:2}},
+   {id:'arch-anchor-cache',x:3,z:1,reach:3.2,label:'Unlock the hollow red spar buoy with Brass Key No. 4',needs:'chain-strider-story',shut:'A stout brass padlock stamped ARCH NO. 4 seals the hollow end of this red spar buoy. The key must still be out on the lake along the chain.',take:'chain-strider-key',keep:'chain-strider-deed',flag:'chain-strider-buoy-solved',text:'Brass Key No. 4 clicks clean in the salt-caked padlock. Inside the hollow cedar spar sit Ezra Hobb’s forged shore-anchor shackle, the Provincial Commission’s eleven-year back-pay tin, and a Pre-Signed Commission Delivery Receipt stamped DELIVERED TUESDAY eleven years ago.',give:{gold:24,oil:2,spirit:1}}
   ]
  },
  {

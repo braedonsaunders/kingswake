@@ -32,14 +32,14 @@ const {ceil,floor,max}=Math
 export function arrivals(h,d,t,now){
  const o=nextSettlers(h,d,t,now)
  const when=at=>{const sec=max(5,ceil((at-now)/5)*5);return sec<60?sec+' s':floor(sec/60)+' min'+(sec%60?' '+sec%60+' s':'')}
- if(o.aboard)return o.aboard+' coming ashore in '+when(o.in)+'.'
+ if(o.aboard)return o.aboard+(o.aboard===1?' settler':' settlers')+' coming ashore in '+when(o.in)+'.'
  if(o.need==='grade')return grades[h.grade+1]?'Full. Finish the list for '+grades[h.grade+1].name+' to make room.':'Every place in town is taken.'
  if(o.need==='beds')return 'No spare beds. A cabin sleeps two.'
  if(o.need==='food')return 'Waiting for food. Put '+o.short+' more '+(o.short===1?'ration':'rations')+' in the store.'
  if(o.need==='mood')return 'Waiting for better news. Grant a wish or call a feast.'
  if(o.need==='busy')return 'The next boat waits until the shore is clear.'
  const who=o.seats===1?'One settler':o.seats+' settlers'
- if(!d.folk.length&&o.in==null)return 'They have seen the smoke. The first boat sets out in '+when(o.at)+'.'
+ if(!d.folk.length&&o.in==null)return 'The first boat leaves in '+when(o.at)+' with '+who.toLowerCase()+'.'
  return who+(o.in==null?' due to set out in '+when(o.at):' due in about '+when(o.in))+'. '+(o.seats===1&&t.beds-d.folk.length===1&&grades[h.grade].most>d.folk.length+1?'Another bed could bring a second.':'Keep a ration for each person here.')
 }
 

@@ -3,7 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
-import {settle} from '../server/navy.js'
+import {settle,pullUp} from '../server/navy.js'
+import {deckhand} from '../server/stations.js'
+import {offset,vessel} from '../shared/navy.js'
+import {shipLocal,cabinOf} from '../shared/cabins.js'
+import {lowerDeck} from '../shared/hullDeck.js'
 const crew=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
  a.first={s:3};b.first={s:3}
@@ -22,6 +26,29 @@ test('a friend signs on in port, and is taken along when she casts off',()=>{
  assert.equal(said.find(m=>m.type==='rejoin'&&m.only===b.id).where,'sea')
  assert.ok(aboard(b)&&b.ship.active&&!own.active);assert.equal(own.port,'west')
  ticks(30);assert.ok(a.ship.speed>0);assert.ok(Math.hypot(a.ship.x-port('west').x,a.ship.z-port('west').z)>3)
+})
+test('casting off and tying up leave the other sailor in the cabin or hold',()=>{
+ const {world,a,b,land,join,out,nav,port}=crew()
+ land(a,'west');land(b,'west')
+ const s=a.ship,c=cabinOf('frigate')
+ Object.assign(s,vessel(a.id,port('west'),'frigate'))
+ pullUp(world,s,port('west'));join(b,a)
+ for(const [pilot,guest,x,y,z] of [[b,a,0,lowerDeck('frigate').y,-3],[a,b,c.x,c.floor,c.centre]]){
+  const check=q=>{
+   assert.ok(q&&Math.hypot(q.x-x,q.y-y,q.z-z)<.001)
+   assert.ok(Math.abs(q.yaw-.7)<.001)
+  }
+  guest.travel={...offset(s,x,z),y,aboard:true,yaw:s.yaw+.7,pitch:0,steps:0}
+  out(pilot,s.port)
+  assert.ok(s.active)
+  assert.equal(helmsman(world,s),pilot.id)
+  check(deckhand(world,guest))
+  const dest=pilot===b?'elm':'west'
+  Object.assign(s,{x:port(dest).x+20,z:port(dest).z,speed:1})
+  for(let i=0;i<40&&s.active;i++){nav(pilot,'dock');if(s.active)world.w.time+=20}
+  assert.ok(!s.active&&pilot.travel.aboard)
+  check(shipLocal(s,guest.travel))
+ }
 })
 test('one steers, the other shoots, and the wheel is asked for and handed over',()=>{
  const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm')
@@ -113,6 +140,8 @@ test('one optional job per shipmate, both gun banks, sail trim, pumping and repa
  }
  s.hp-=60;s.fire=9;s.flood=5;const hp=s.hp
  job('bail');ticks(10);assert.ok(s.fire<7&&s.hp>=hp-.001&&s.flood<4)
+ ticks(24);assert.equal(s.flood,0)
+ const dry=s.hp;ticks(10);assert.equal(s.hp,dry)
  job('mend');nav(b,'repair');ticks(36);assert.equal(s.repair,0)
  job('watch');ticks(2);assert.ok(s.spotted)
  nav(a,'wheel');ticks(1);assert.equal(helmsman(world,s),b.id);assert.ok(!s.stations&&!s.spotted)
@@ -149,4 +178,32 @@ test('every kind of hull has walkable positions and a physical prompt for each s
    assert.ok(plan.spots.some(q=>Array.from({length:16},(_,i)=>i*Math.PI/8).some(yaw=>facingPost(d,q,yaw)?.job===job)),h+' cannot use '+job)
   }
  }
+})
+
+test('a penniless guest can go back for the button after joining an established crew',()=>{
+ const {world,a,b,land,join}=crew()
+ b.first={s:0};b.gold=0
+ land(a,'thorn')
+ const back=()=>world.action(b,{type:'mate',op:'osric'})
+ join(b,a)
+ assert.ok(b.first.visit&&b.mate)
+ const ship=a.ship
+ ship.board={};back();assert.equal(b.mate,a.id);delete ship.board
+ back()
+ assert.equal(b.district,'west');assert.ok(!b.first.visit&&!b.mate)
+ assert.equal(b.first.s,0);assert.equal(b.gold,0);assert.equal(a.ship,ship)
+ assert.equal(a.district,'thorn')
+ land(b,'elm');back();assert.equal(b.district,'elm')
+})
+test('a first visit to a captain brings neither bounty circulars nor a fictitious boat',()=>{
+ const {world,a,b,land,join,ticks,said}=crew()
+ b.first={s:0};land(a,'thorn');land(b,'west')
+ ticks(40);join(b,a);ticks(50)
+ assert.ok(!b.lastNotice&&!b.huntNotice)
+ assert.ok(a.lastNotice||a.huntNotice)
+ world.action(b,{type:'mate',op:'leave'})
+ assert.equal(b.district,'thorn')
+ assert.match(said.filter(m=>m.only===b.id&&m.type==='notice').at(-1).text,/West Reach/)
+ world.action(b,{type:'mate',op:'osric'})
+ assert.equal(b.district,'west')
 })
