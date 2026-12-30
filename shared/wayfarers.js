@@ -135,8 +135,22 @@ export function station(j,phase,lane=1,out={}){
  out.end=end;out.at=d;out.dir=dir
  return out
 }
+// Before the traffic comes into view the quicker walker steps towards
+// the middle to pass. Allow for the short errands at either end.
+export function walkingLane(j,t){
+ if(j.kind!=='walk')return 1
+ const p=progress(j,t),up=p<j.length,at=(j.base||0)+(up?p:2*j.length-p)
+ let gap=5
+ for(const o of byRoad.get(j.road)){
+  if(o.kind!=='walk'||o.speed>j.speed||o.speed===j.speed&&o.id>=j.id)continue
+  const q=progress(o,t)
+  if((q<o.length)!==up)continue
+  gap=min(gap,Math.abs(at-(o.base||0)-(up?q:2*o.length-q)))
+ }
+ return 1-min(1,(5-gap)/4)*.86/min(1.13,roadLines[j.road][2]*.255)
+}
 export function placement(j,time,delay=0){
- return station(j,progress(j,time,delay))
+ return station(j,progress(j,time,delay),walkingLane(j,time-delay))
 }
 export const livery=j=>j.kind==='car'?{paint:['cream','plum','red','black','green','blue'][j.seed%6]}:{coat:['chestnut','black','dun','grey','bay','cream','roan','liver'][j.seed%8]}
 

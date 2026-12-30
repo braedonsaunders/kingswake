@@ -1263,6 +1263,7 @@ function press(k){
  if(g.mode==='play'&&g.walker?.aboard&&k==='KeyO'&&shipWorkshop(g))return
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')
  if(g.balloons?.riding&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyV','AltLeft','KeyK','KeyG','KeyM'].includes(k))return note('Not from up here')
+ if(k==='KeyG'&&g.mode==='play'&&g.walker?.deck&&!g.walker.deck.hull&&!g.p.down&&!g.steam?.steering()&&g.town.book(undefined,'town'))return
  if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a steamer')
  if(g.p.down)return
  if(k==='KeyE'&&g.mode==='play'&&g.party.help())return

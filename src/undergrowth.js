@@ -18,6 +18,31 @@ export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0,shield:false}
 const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
 
+// The near blades root up to .62 m from the centre, then bow another
+// half metre. Test the ground under the tuft on the side facing the cut.
+// A gallery with an intact roof leaves the grass above it alone.
+export function cutTuft(chart,edits,x,y,z,kind,width){
+ if(abs(chart.height(x,z)-y)>.036)return true
+ const blades=kind<4||kind===6||kind===7||kind===12||kind===13
+ // Each stroke is indexed up to two metres outside its bounds.
+ const reach=min(2,max(blades?1.1:0,.58*width))
+ for(let i=edits.length-1;i>=0;i--){
+  const e=edits[i]
+  let dx=e.x-x,dz=e.z-z
+  if(dx*dx+dz*dz>(e.r+reach)**2)continue
+  if(e.box){
+   const side=e.box-.04
+   dx-=min(side,max(-side,dx))
+   dz-=min(side,max(-side,dz))
+  }
+  const d=Math.hypot(dx,dz)
+  if(!d)continue
+  const t=min(1,reach/d),u=x+dx*t,v=z+dz*t
+  if(abs(chart.height(u,v)-chart.source.height(u,v))>.036)return true
+ }
+ return false
+}
+
 // Where a season of wind can leave lilies undisturbed. Test the
 // prevailing wind and a northerly at the same strength, independent of
 // today's weather. A single sounding serves a whole stretch of reeds.

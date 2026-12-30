@@ -1,4 +1,4 @@
-import {destination,nearReeds,chapter,travelNote,connection,bond,hire,freight} from '../shared/reeds.js'
+import {destination,nearReeds,chapter,travelNote,connection,ponyReturn,bond,hire,freight} from '../shared/reeds.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
@@ -188,9 +188,9 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    if(!r||!manages(h,g.p))continue
    if(r.step===2&&!r.pony&&!q.swim){
     const gate=connection(r,chart())
-    if(gate&&distance(q,gate)<4&&Math.abs(q.y-gate.y)<2)return {text:'Hire Sorrel · '+(hire+bond)+' crowns · '+bond+' back at the hives',go:()=>send('hold',{hold:h.id,op:'hire-pony'})}
+    if(gate&&distance(q,gate)<4&&Math.abs(q.y-gate.y)<2)return {text:'Hire Sorrel · '+(hire+bond)+' crowns · '+bond+' back here or at the hives',go:()=>send('hold',{hold:h.id,op:'hire-pony'})}
    }
-   if(r.step>=4&&r.pony&&distance(q,r.hives)<9){
+   if(ponyReturn(r,chart(),q)){
     const v=g.w.province.vehicles?.[r.pony]
     if(v?.owner===g.p.id&&distance(v,q)<8)return {text:'Return Sorrel · +'+bond+' crowns',go:()=>send('hold',{hold:h.id,op:'return-pony'})}
    }
@@ -243,7 +243,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
     if(pin&&(!g.p.waypoint||g.p.waypoint.name==='Thornweir freight book'||['boat','school','hives','quay','fire'].some(k=>distance(g.p.waypoint,r[k])<1)))send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
     else if(!pin&&g.p.waypoint&&distance(g.p.waypoint,h)<1)send('waypoint',{op:'clear'})
    }
-   say(m.title,m.text,{kind:safe(h.name),note:travelNote(r,chart(),g.w),time:11,now:m.by===g.p.id})
+   say(m.title,m.text,{kind:safe(h.name),note:travelNote(r,chart(),g.w,g.p),time:11,now:m.by===g.p.id})
    g.sound?.play('page',.7)
   }
   if(!close&&!['grade','left','wed','matter'].includes(m.op))return
@@ -261,8 +261,8 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(m.op==='full'&&m.k)note('No room for more '+(wares[m.k]?.name||goods[m.k]||m.k).toLowerCase()+'. Another storeyard would help.')
   if(m.op==='boat'&&m.boat&&!m.boat.ok){note(m.boat.k==='trade'?'A trader is coming in to buy':'A sail. Somebody is coming in.');g.sound?.play('gull',.5)}
   if(m.op==='came'){const who=m.who.map(n=>n.split(' ')[0]);say(list(m.who),m.first?'The first two. They have brought an axe, a pot and very little else.':'Come to live in '+m.name+'.',{kind:'Come ashore',time:6});g.sound?.play('success',.8)}
-  if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.name+' is staying for good',note:'+5 crowns',time:7});g.sound?.play('success',.7)}
-  if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+m.gold+' crowns · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
+  if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.n>2?m.n+' people are staying for good':m.name+(m.n>1?' are':' is')+' staying for good',note:'+'+5*(m.n||1)+' crowns to the town store',time:7});g.sound?.play('success',.7)}
+  if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+m.gold+' crowns to the town store · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
   if(m.op==='pier'){say(m.name+' has a harbour','There is a pier, and there is deep water at the end of it. Bring your ship in, whenever you like. She will be expected.',{big:true,kind:'A port of your own',note:'Dock, refit and set sail from here',time:9});g.sound?.play('bell-ship',.8)}
   if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+m.gold+' crowns');g.sound?.play('coin',.6)}
   if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+(wares[k]?.name||goods[k]||k).toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}

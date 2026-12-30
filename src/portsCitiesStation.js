@@ -1,3 +1,5 @@
+import {streetGround} from './portsCitiesYard.js'
+import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
 import * as T from 'three'
 import {from} from '../shared/plan.js'
 import {railPosition} from '../shared/cities/station.js'
@@ -6,8 +8,8 @@ import {dockSigns,notice} from './portsCitiesDock.js'
 
 const {PI,cos,sin,hypot}=Math
 const green=0x184d48,black=0x1e2931,buff=0xeabb83,trim=0xf8e2b5,red=0x8b3428,verdigris=0x49786b
-const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS']
-export const railwaySigns=()=>dockSigns(names)
+const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS']
+export const railwaySigns=()=>dockSigns(names,.5)
 const sign=(f,i,x,y,z,w,h)=>notice(f,i,x,y,z,w,h,names)
 function globe(f,x,h,z){
  f.round('plain',green,x,0,z,.16,.48,.14,9)
@@ -75,7 +77,7 @@ function depot(f){
   for(let j=0;j<48;j++){
    const a=j*PI/24,b=(j+1)*PI/24
    const pt=(v,r,z)=>[sin(v)*r,16.22+cos(v)*r,z]
-   g.face('stained',trim,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
+   g.face('fire',0x988564,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
    g.beam('brass',brass,pt(a,2.88,4.08),pt(b,2.88,4.08),.135,.13)
    if(j%4===0)g.beam('plain',black,pt(a,2.23,4.11),pt(a,2.71,4.11),.145,.08)
   }
@@ -93,6 +95,7 @@ function parcels(f){
   for(const side of sides){
    const h=g.at(0,0,0,side>0?0:PI)
    sign(h,s<0?1:9,0,.26,.74,3.63,.61)
+   if(s<0)sign(h,47,0,2.85,.41,5.92,.82)
    h.put('ledger',1.28,1.31,.43,.36,1.24,null,0,PI/2)
    for(let j=-4;j<=4;j++){
     h.box('plain',trim,j*.96,.06,.71,.045,1,.043)
@@ -292,7 +295,20 @@ function coach(f,tram){
    g.box('plain',c,w,1.57,z,.13,1.64,.081)
    if(i%2===0)g.box('plain',brass,w,1.27,z,.091,1.76,.036)
   }
-  g.box('plain',oak,w*.72,.96,0,.52,.114,2*d-2.77)
+  if(tram){
+   for(let i=0;i<5;i++){
+    g.box('plain',i%2?oak:0xb97947,.624+.111*i,1.027,0,.094,.092,5.67)
+    g.box('plain',oak,1.086,1.13+i*.102,0,.066,.083,5.67)
+   }
+   const sidewall=g.at(1.08,0,0,-PI/2)
+   sign(sidewall,side<0?49:50,0,2.59,.09,4.75,.41)
+   g.box('brass',brass,.53,3,0,.042,.052,5.81)
+   for(let i=-3;i<=3;i++){
+    const z=i*.81
+    g.box('plain',oak,.53,2.74,z,.029,.29,.059)
+    g.tube('brass',brass,Array.from({length:11},(_,j)=>[.53,2.63+.111*cos(j*PI/5),z+.103*sin(j*PI/5)]),.017,5)
+   }
+  }else g.box('plain',oak,w*.72,.96,0,.52,.114,2*d-2.77)
   for(const t of sides){
    const z=t*(d-1.57)
    wheel(g,.76,.401,z,.26)
@@ -303,6 +319,12 @@ function coach(f,tram){
  if(tram){
   for(const side of sides)f.beam('plain',black,[0,3.62,side*1.77],[0,5.69,0],.083)
   f.box('plain',black,0,5.63,0,1.33,.11,.13)
+  // A pedestal punch in the aisle. The handle shares the moving clock batch.
+  f.box('plain',green,.22,.7,-1.57,.12,.98,.12)
+  f.box('brass',brass,.22,1.67,-1.57,.23,.11,.29)
+  f.box('plain',trim,.22,1.78,-1.54,.14,.014,.31)
+  f.box('plain',red,.22,1.794,-1.46,.13,.005,.043)
+  f.box('plain',green,.22,1.78,-1.71,.19,.14,.053)
  }
 }
 function locomotive(f){
@@ -325,7 +347,10 @@ function locomotive(f){
  for(let i=0;i<20;i++){
   const pt=(a,r)=>[sin(a)*r,2.19+cos(a)*r,-5.72]
   f.beam('brass',brass,pt(i*PI/10,.82),pt((i+1)*PI/10,.82),.054)
-  if(i%2===0)f.box('plain',iron,...pt(i*PI/10,.69),.097,.081,.079)
+  if(i%2===0){
+   const [x,y]=pt(i*PI/10,.69)
+   f.tube('plain',iron,[[x,y,-5.65],[x,y,-5.76],[x,y,-5.78]],t=>t===1?.001:.064,9)
+  }
  }
  f.box('brass',brass,0,1.98,-5.77,.32,.42,.13)
  f.box('plain',black,0,3.12,-5.5,.72,.82,.91)
@@ -371,7 +396,8 @@ export function rollingStock(root,s,materials){
   cars.push({line,model})
  }
  const dial=new T.Group(),hand=new T.Object3D()
- const hands=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:black}),8)
+ const tram=cars.find(c=>c.line===s.rails.tram)
+ const hands=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:black}),tram?9:8)
  hands.frustumCulled=false
  dial.position.set(s.office.x-s.x,s.y+16.22,s.office.z-s.z)
  dial.rotation.y=s.a
@@ -401,6 +427,16 @@ export function rollingStock(root,s,materials){
     hand.updateMatrix()
     hands.setMatrixAt(i,hand.matrix.premultiply(dial.matrix))
    }
+   if(tram){
+    const beat=(time+601*.63)*1.35%1
+    const press=sin(PI*Math.min(beat*1.6,1))
+    tram.model.updateMatrix()
+    hand.rotation.set(-.36+.32*press,0,0)
+    hand.scale.set(.061,.05,.34)
+    hand.position.set(.22,1.904-.068*press,-1.57)
+    hand.updateMatrix()
+    hands.setMatrixAt(8,hand.matrix.premultiply(tram.model.matrix))
+   }
    hands.instanceMatrix.needsUpdate=true
   }
  },dispose(){
@@ -412,9 +448,11 @@ export function rollingStock(root,s,materials){
  }}
 }
 
-export function* glassRoof(m,s,row){
+export function* glassRoof(m,s,row,chart){
  if(s.ledge.plot.gone)return
- if(row.inside){
+ if(row.front||row.stock||row.near){
+  yield* stationBlocks(m,s,row,sign)
+ }else if(row.inside){
   parcels(m.at(s.office.x-s.x,s.y,s.office.z-s.z,s.a))
  }else if(row.sky){
   depot(m.at(s.office.x-s.x,s.y,s.office.z-s.z,s.a))
@@ -424,10 +462,46 @@ export function* glassRoof(m,s,row){
   platforms(m.at(0,s.y,0,s.a),s)
   yield
   yield* approach(m,s)
+  yield* streetGround(m,s,chart)
  }
 }
-export function platformShift(s,night,time,place){
+export function platformShift(s,night,time,place,state){
  if(s.ledge.plot.gone)return
+ if(!s.track[0].plot.gone){
+  const car=railPosition(s.rails.tram,time,state)
+  const a=-car.yaw
+  const ride=(x,z)=>from({...car,a},x,z*cos(car.pitch),car.y+.7-z*sin(car.pitch))
+  place(601,ride(0,-2.28),a+PI,'clerk','tally',null)
+  for(const side of sides)place(605+side,ride(.87*side,side>0?1.66:2.3),a+side*PI/2,side>0?'maid':'captain','sit',null)
+ }
+ const express=railPosition(s.rails.train,time,state)
+ const near=hypot(express.x-s.x,express.z-s.z)
+ const crowd=night?2:6+Math.max(0,15-Math.floor(near/4))
+ for(let i=0;i<crowd;i++){
+  const t=(time*(.96+.041*(i%5))+i*8.37)%36
+  const spread=Math.max(0,Math.min(1,(Math.min(t,36-t)-9)*.14))
+  const x=(i%2?1:-1)*(.52+i%4*.38+spread*(1.33+1.48*sin(i*7.5)))
+  place(100+i,from(s,x,t<18?29+t:65-t,s.y),s.a+(t<18?PI:0),['maid','sailor','merchant','docker'][i%4],'walk',i%2?'handbasket':'books')
+ }
+ for(const [i,b] of s.counters){
+  if(b.plot.gone)continue
+  if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
+  if(b.kiosk)place(150+i,from(b.kiosk,0,-.18,b.y),b.kiosk.a+PI,'merchant','chat','tankard')
+  if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket')
+  if(b.kind==='cab')place(150+i,from(b,1.44,1,b.y),b.a+PI/2,'sailor','chat',null)
+ }
+ // Follow the graded slabs on the two pavements. Keep to the shop side
+ // of the lamp posts. A saved gap has no paving and no pedestrians.
+ const route=s.route
+ for(let i=0;i<(night?12:47);i++){
+  const t=(time*(.27+.012*(i%4))+i*16.71)%(route.length*2)
+  const u=t<route.length?t:route.length*2-t
+  const part=route[Math.min(route.length-1,Math.floor(u))]
+  if(!part||part.plot.gone)continue
+  const {start,end,slab}=part,k=u%1
+  const p=from({x:start.x+k*(end.x-start.x),z:start.z+k*(end.z-start.z),a:slab.a},(i%2?1:-1)*(4.36+i%3*.29),0,slab.y+k*(slab.to-slab.y)+.098)
+  place(500+i,p,slab.a+(t<route.length?PI:0),['clerk','goodwife','sailor','maid','docker'][i%5],'walk',night?'lantern':i%3?'handbasket':'books')
+ }
  for(const x of [-10,10])place(20+x,from(s,x,24.68,s.y),s.a+PI,'clerk','tally','books')
  for(let i=0;i<(night?5:19);i++){
   const t=(time*(.96+.047*(i%6))+i*7.5)%136

@@ -224,6 +224,9 @@ export function pairConfig(site,mark){
   soloMsg:p.soloMsg||null,
   tale:p.tale||null,
   good:p.good||null,
+  keep:p.keep||null,
+  holdClutch:!!p.holdClutch,
+  soloSecs:p.soloSecs||0,
   bonusLine:p.bonusLine||''
  }
 }

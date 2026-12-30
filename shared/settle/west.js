@@ -832,6 +832,7 @@ export default [
    {id:'cheese-gallows',type:'sign',custom:'verner-cheese-gallows',x:0,z:0,a:0,fixed:true},
    {id:'failed-plans',type:'sawhorse',custom:'verner-failed-plans',x:0,z:0,a:0,fixed:true},
    {id:'yard-queue',type:'cart',custom:'verner-yard-queue',x:0,z:0,a:0,fixed:true},
+    {id:'vat-hall',type:'table',custom:'verner-vat-hall',x:-16.5,z:1.5,a:1.57,fixed:true},
    {id:'hwy-sign',type:'sign',x:-4.8,z:-41.5,a:.12,fixed:true,text:'VERNER SIDING\nHOME OF THE THREE-TON CHEDDAR'},
    {id:'weigh-sign',type:'sign',x:4.2,z:-30.5,a:3.14,fixed:true,text:'WEIGH-HOUSE & CURD STORE\nFRESH SLICES DAILY'},
    {id:'well',type:'well',x:6.8,z:-12.2,a:0},
@@ -1013,9 +1014,9 @@ export default [
      trouble:['Easy there! Spook my horse in this cart line and thirty milk churns go flying!','Put that iron up before my mare kicks this milk cart clean into the ditch!'],
      about:['Henriette lets us tie up by her porch trough whenever the receiving line backs up to the sign.','Marcelin is the finest barn-framer in the parish, which makes his ramp-to-nowhere twice as funny.']
     }},
-   {id:'simone',name:'Simone Thibodeau',sex:'f',age:29,craft:'creamery vat hand',
+   {id:'simone',name:'Simone Thibodeau',sex:'f',age:29,craft:'creamery vat hand',stayIn:true,
     looks:'crisp white head-kerchief, pine sawdust clinging to her hem, wide broom propped on her shoulder',temper:'bright',
-    day:[[6,'creamery','stirs copper curd vats'],[9,[-9.6,2.2],'sweeps sawn-out doorway'],[14,'creamery','presses daily rounds'],[18,'bench1','chats by inn porch'],[21,'home']],
+    day:[[6,'creamery','stirs copper curd vats'],[9,'creamery','rakes warm cheese curds'],[14,[-9.6,2.2],'sweeps sawn-out doorway'],[18,'bench1','chats by inn porch'],[21,'home']],
     home:'bunkhouse',
     lines:{
      hello:['Look right above my head: eleven feet wide after three hours with a two-man crosscut saw, and the cheddar hanging ten paces away is fifteen feet across!','Armand said cut till she clears. Nobody checked the timber wall posts until the lintel started groaning!','Step right inside the Great Creamery if you like; our copper curd vats are still warm from this morning’s batch.'],
@@ -1082,7 +1083,21 @@ export default [
      known:['Good steady ally to Verner Siding! Step by my stove anytime your coat gets damp on the road.'],
      trouble:['Whoa now! Put that iron up before you puncture my steam boiler!','Out of our working alley with that!'],
      about:['Théodore can bend a dry white-oak hoop round a fifteen-foot circle without cracking a single splinter.','Armand talks big, yet he pays every milk farmer honest coin to the last copper cent.']
-    }}
+    }},
+    {id:'florent',name:'Florent Désormeaux',sex:'m',age:31,craft:'curd pressman',stayIn:true,
+     looks:'rolled linen sleeves damp with whey, heavy oak curd-rake at his side, warm cheerful grin',temper:'steady',
+     day:[[6,'creamery','heats morning milk vats'],[9,'creamery','turns iron cheese presses'],[15,[-10.4,-1.2],'stacks fresh milk cans'],[19,'inn','shares dairy supper'],[21,'home']],
+     home:'bunkhouse',
+     lines:{
+      hello:['Step right into the steam and mind the wet planks! Four hundred gallons of morning milk scalding in copper, and twelve honest forty-pound rounds tight in the iron presses.','Everybody outside stares at Armand’s three-ton monster on the gallows, while Simone and I quietly turn out real wagon-sized cheeses that actually fit through a door!','Give the iron press wheel half a turn if you want to hear fresh Verner curds sing under pressure.'],
+      again:['Back in the warm steam again? Smells twice as sweet in here as any damp stone cellar over at St-Charles!','Tell Armand Vat Two just broke clean and bright; pale crumbly curd you could slice with a linen thread.'],
+      evening:['Copper vats scoured bright, iron press screws backed off, and forty fresh cheddar rounds racked up on the loft shelves.'],
+      rain:['Nothing beats working beside hot copper milk vats while summer rain rattles on the cedar roof overhead.'],
+      winter:['In January the whole parish sneaks into the Vat Hall to thaw their fingers over our steam pipes.'],
+      known:['Always welcome inside the Vat Hall, friend! Grab a warm squeaky curd straight off the draining table.'],
+      trouble:['Whoa, easy! Keep that iron away from my copper milk vats!','Take that out of the creamery right now!'],
+      about:['Simone knows the exact minute curds are ready to salt just by squeezing a fistful between her knuckles.','Armand insists we keep one press screw polished bright in case he ever builds a four-ton sequel.']
+     }}
   ],
   jobs:[
    {id:'verner-siding.doorway-wager',giver:'armand',title:'Four Feet Too Wide',kind:'mystery',
