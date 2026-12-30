@@ -825,6 +825,10 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
    }
   }
   if(v.haven)ring(w,v.haven)
+  if(v.raidFit&&attacker?.id>0&&v.last!==attacker.id){
+   const p=w.active.get(attacker.id)
+   if(p&&w.factionStanding?.(p,v.faction)?.ally)w.factionEvent?.(p,v.faction,'strike')
+  }
  }
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
  // Part of a hull hit can be recovered by bailing. No extra damage
@@ -955,6 +959,10 @@ function haulIn(w,s,e){
 // A town looks after whoever is coming in. Its guns speak to anybody who is
 // hunting within reach of the pier, and nobody argues with a harbour.
 const shelter=330
+const inHarbour=(w,s)=>{
+ const port=closePort(w,s)
+ return port&&range(s,port)<=shelter
+}
 export function sheltered(w,s){
  const port=closePort(w,s);if(!port||range(s,port)>shelter)return null
  return !port.own||w.w.province.builds.some(b=>b.done&&b.kind==='watchtower'&&Math.hypot(b.x-port.x,b.z-port.z)<170)?port:null
@@ -997,7 +1005,7 @@ function skipper(w,e,targets){
  if(e.merchant){e.hp=0;return}
  if(e.hunt){
   if(e.lock)e.lock=0
-  targets=patrolOrders(w,e,targets,step,sheltered)
+  targets=patrolOrders(w,e,targets,step,e.raidFit?inHarbour:sheltered)
   if(!targets.length)return
  }
  if(e.haven){

@@ -56,7 +56,7 @@ export function tickPatrols(world,players){
     world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
    }
    if(p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue
-   const r=nearest(q,captains.filter(o=>!book[o.id]))
+   const r=nearest(q,captains.filter(o=>!book[o.id]&&!w.factions?.[o.faction]?.gone))
    if(!r)continue
    book[r.id]=true;p.huntNotice=time+day
    world.msg(r.name+' · '+r.bounty+' crowns. '+r.story,'toll',p.id)
@@ -66,7 +66,7 @@ export function tickPatrols(world,players){
   const r=huntById.get(e.hunt)
   if(r.stops){
    cruise(world,e,r)
-   if(!e.iced&&!e.post&&!e.free&&!boardable(e)&&!(e.nextRaid>time)&&players.some(s=>range(s,e)<900&&canHunt(world,s)))ambush(world,e)
+   if(!e.iced&&!e.post&&!e.free&&!(e.nextRaid>time)&&!w.factions?.[e.faction]?.gone&&!boardable(e)&&players.some(s=>range(s,e)<900&&canHunt(world,s)))ambush(world,e)
    continue
   }
   const at=patrolAt(r,time,e.post)
@@ -98,7 +98,7 @@ function ambush(world,e){
   if(v){
    e.nextRaid=w.time+8;e.tactic='Engaging '+v.name
    skirmish(world,e,v,false)
-   if(!v.free)skirmish(world,v,e,false)
+   if(!v.free){skirmish(world,v,e,false);v.nextRaid=w.time+8}
    return
   }
   if(!['boarders','pack','dread'].includes(e.raidFit))return

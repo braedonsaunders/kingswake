@@ -42,13 +42,13 @@ export function musterRovers(world,people,ice,last){
  const {w,atlas}=world,{fleet:f,time}=w
  for(const r of rovers){
   let a=f.hunts[r.id]??={lost:{},saved:{},course:courseOf(r)}
-  if(w.factions?.[r.faction]?.gone)continue
   const live=f.enemies.filter(e=>e.hunt===r.id)
   if(a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge}
   for(const e of live)if(!e.lock&&!near(e,people,2280)){
    a.saved[e.post]={id:e.id,hp:e.hp,crew:e.crew,rig:e.rig,mag:e.mag,missing:e.missing||0,haul:e.haul,refit:time+60+range(e,r)/9}
    f.enemies.splice(f.enemies.indexOf(e),1)
   }
+  if(w.factions?.[r.faction]?.gone)continue
   const q=a.course
   if(ice||bearingIce(atlas,q.x,q.z))continue
   if(!live.length)underway(r,a,time,last==null?0:clamp(time-last,0,2))
@@ -68,6 +68,8 @@ export function cruise(world,e,r){
   e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;return
  }
  if(e.iced){delete e.iced;e.free=true}
+ const company=world.factions?.[r.faction]
+ if(company){e.colour=company.colour;e.raidTrim=company.trim}
  if(a.at!==w.time){underway(r,a,w.time,.1);a.at=w.time}
  if(e.free||boardable(e)||e.lock)return
  const at=station(q,e.post),d=range(at,e)
@@ -92,14 +94,14 @@ function challenge(world,r,s,sheltered){
  if(r.rank>=3&&s.victories<8&&specs(s).guns<6)return false
  if(r.rank===4&&![...world.active.values()].some(o=>o!==p&&!o.travel&&o.ship?.active&&range(s,o.ship)<680))return false
  const standing=world.factionStanding?.(p,r.faction),grudge=world.w.fleet.hunts[r.id].grudge===p.id
- if(standing?.gone||standing?.ally||!grudge&&standing?.mood>=25)return false
+ if(world.w.factions?.[r.faction]?.gone||standing?.gone||standing?.ally||!grudge&&standing?.mood>=25)return false
  let book=watches.get(s)
  if(!book)watches.set(s,book=new Map())
  let at=book.get(r.id)
  if(!at||at.until<now){
-  book.set(r.id,at={sheltered,ready:now+9,until:now+12})
+  book.set(r.id,at={sheltered,hostile:standing?.mood<=-25,ready:now+9,until:now+12})
   s.passage=false
-  for(const o of world.active.values())if(o.ship===s&&!o.travel)world.msg(r.name+(grudge?' remembers you. ':' · ')+r.story,'toll',o.id)
+  for(const o of world.active.values())if(o.ship===s&&!o.travel)world.msg(r.name+(grudge?' remembers you. ':at.hostile?' is hunting you. ':' · ')+r.story,'toll',o.id)
  }
  at.until=now+12
  return at.ready<=now
@@ -163,6 +165,8 @@ function closeAction(world,e,s,step,d){
   world.msg('Boarders! Pull away or load grape.','bell',s.id)
  }
  if(e.hookAt&&now>=e.hookAt){
+  const f=world.w.fleet
+  f.events.push({id:e.id,n:++f.seq,kind:'grapple',t:now,x:e.x,z:e.z,ex:s.x,ez:s.z})
   s.fouled=6;s.crew=Math.max(1,s.crew-(s.order==='steel'?1:4))
   e.hookAt=0;e.again=now+16
   world.msg('Hooks in the rigging. Marines at the rail!','bell',s.id)
@@ -172,9 +176,10 @@ function closeAction(world,e,s,step,d){
 export function roverOrders(world,e,targets,step,sheltered){
  const r=roverById.get(e.hunt),a=world.w.fleet.hunts[e.hunt],now=world.w.time
  const mortar=e.raidFit==='mortar'
- const s=!e.run&&nearest(e,targets.filter(o=>range(o,e)<(mortar?820:600)&&challenge(world,r,o,sheltered)))
- if(s&&range(e,s)<(mortar?570:e.free||s.id===a.grudge?510:360)&&!e.run&&e.hp>e.rating*.52){
-  e.free=true;e.quiet=false
+ const s=!e.run&&e.hp>e.rating*.52&&nearest(e,targets.filter(o=>range(o,e)<(mortar?820:600)&&challenge(world,r,o,sheltered)))
+ const hunt=s&&(e.free||s.id===a.grudge||watches.get(s).get(r.id).hostile)
+ if(s&&range(e,s)<(mortar?570:hunt?510:360)){
+  e.free=true;e.quiet=e.anchor=false
   const d=range(s,e)
   if(e.raidFit==='cutter'){e.quarry=s.id;cutter(world,e,s,step,d);return []}
   if(e.raidFit!=='pack'&&e.raidFit!=='dread'){closeAction(world,e,s,step,d);return []}

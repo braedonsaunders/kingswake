@@ -164,13 +164,14 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   // A full plate extends from the name above the bar to the second
   // line below it. A move for one neighbour can cross another plate.
   const start=p.y-lift,step=extra?78:35
-  let up=start
+  let up
   for(let i=0;i<=plates.length*2+2;i++){
    const y=start+Math.ceil(i/2)*(i%2?-step:step)
    if(y<96||y>h-(extra?60:25))continue
    if(plates.some(r=>Math.abs(r.x-p.x)<r.w+inset&&y-r.y<34+(r.below||0)&&r.y-y<step))continue
    up=y;break
   }
+  if(up===undefined)return diamond(p.x,p.y,col)
   plates.push({x:p.x,y:up,w:inset,below:extra?44:0})
   if(up<start-8)line(p.x,up+lift+6,p.x,p.y-8,col,1)
   else if(up>start+8)line(p.x,p.y+8,p.x,up-24,col,1)

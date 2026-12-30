@@ -20,7 +20,7 @@ export function callAt(world,p,id){
  }
  if(id!=='tap'){
   const guard=roverById.get(guards[id])
-  if(guard&&!f.hunts?.[guard.id]?.lost[0]){
+  if(guard&&!world.w.factions?.[guard.faction]?.gone&&!f.hunts?.[guard.id]?.lost[0]){
    ;(p.hunts??={})[guard.id]=true
    return tell(world,s,'Defeat '+guard.name+' first. Course marked.','toll')
   }
@@ -49,7 +49,7 @@ export function callAt(world,p,id){
   o.hp=Math.min(100,o.hp+35)
   reward(world,o,{food:2})
  }
- const list=rovers.filter(r=>!world.w.fleet.hunts?.[r.id]?.lost[0]),tip=nearest(s,list.filter(r=>!p.hunts?.[r.id]))||nearest(s,list)
+ const list=rovers.filter(r=>!world.w.factions?.[r.faction]?.gone&&!world.w.fleet.hunts?.[r.id]?.lost[0]),tip=nearest(s,list.filter(r=>!p.hunts?.[r.id]))||nearest(s,list)
  if(tip)for(const o of hands(world,s))(o.hunts??={})[tip.id]=true
  tell(world,s,'Hot stew and two rations each.'+(tip?' '+tip.name+' marked on the chart.':''),'haul')
 }

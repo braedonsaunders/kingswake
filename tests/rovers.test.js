@@ -6,7 +6,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickNavy,defeat} from '../server/navy.js'
-import {tickPatrols} from '../server/patrols.js'
+import {steamAt,shipOf} from '../shared/steamers.js'
+import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {exposed} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
 import {offset,range,bearing,supply} from '../shared/navy.js'
@@ -216,4 +217,42 @@ test('A captured cutter follows the tow, then stays at anchor when released',()=
  assert.equal(s.hawser,undefined)
  s.z-=30;run(4)
  assert.equal(o.z,at)
+})
+test('Pirate fire can distress a steamer but cannot harm a passenger crossing the line of fire',()=>{
+ const {g,p}=meet('needle')
+ const id='augusta',at=steamAt(g.atlas,shipOf.get(id),g.w.time)
+ const b={x:at.x,z:at.z,alt:1,prey:'s'+id,dmg:14}
+ p.travel={...at,deck:{id}}
+ assert.ok(pirateShot(g,b))
+ assert.ok(!g.w.province.damageAtSea?.[b.prey]?.damage)
+ p.travel=null
+ assert.ok(pirateShot(g,b))
+ assert.equal(g.w.province.damageAtSea[b.prey].damage,14)
+ assert.ok(!p.justice?.level)
+})
+test('A battery stays closed until its ship falls. A disbanded guard cannot lock it forever',()=>{
+ const {p,g,s,f}=meet('bellows','frigate')
+ const post=seaPosts.find(o=>o.id==='keep')
+ Object.assign(s,{x:post.x+32,z:post.z})
+ const take=()=>g.action(p,{type:'navy',op:'post',id:'keep'})
+ take()
+ assert.ok(!f.posts?.keep&&p.hunts.bellows)
+ g.w.factions={chain:{gone:true}}
+ take()
+ assert.ok(f.posts.keep>g.w.time&&s.owned.includes('basilisk'))
+})
+test('A damaged captain repairs at home, keeps a grudge and brings a second boat after defeat',()=>{
+ const {r,g,p,s,e,f,run}=meet('needle')
+ Object.assign(e,{hp:e.rating*.5,last:p.id})
+ run(2)
+ assert.ok(e.dock>g.w.time&&e.quiet)
+ e.dock=g.w.time;run(1)
+ assert.equal(e.hp,e.rating)
+ defeat(g,e,s)
+ s.x=r.x+3500;run(15)
+ f.hunts.needle.due=g.w.time
+ run(15)
+ s.x=r.x+1900;run(15)
+ assert.equal(f.enemies.filter(o=>o.hunt===r.id).length,2)
+ assert.equal(f.hunts.needle.grudge,p.id)
 })
