@@ -235,7 +235,8 @@ async function converse(site,mark,node,opts={}){
  talkNow={site,mark,node:at}
  menuPage='talk'
  g.talking=site.id+'.'+mark.id
- const near=g.walker&&g.parley.face(mark.face||dweller(g.talking))
+ const actor=g.people.extend(g.talking,list)
+ const near=g.walker&&g.parley.face(mark.face||actor||dweller(g.talking))
  modal(t.name,`${near?`<div class="pl"><section class="pl-said"><div class="pl-who"><strong>${t.name.split(', ')[0]}</strong><small>${t.name.includes(', ')?t.name.slice(t.name.indexOf(', ')+2):(t.tale?'':t.title)||site.name}</small>${t.tale?`<small class="pl-tale">${t.tale}</small>`:''}</div>`:''}<div class="${near?'pl-line':'letter'} talk">${page.text}</div>${page.tail?`<p class="pl-gain">${page.tail}</p>`:''}${near?'</section>':''}<div class="${near?'pl-answers ':''}replies">${list.map(c=>`<button class="secondary${c.step?' step':''}" ${c.step?'title="Goes on with the quest"':''} data-say="${c.i}" ${c.op?`data-to="${c.op}"`:''} ${affords(c,g.p)&&!c.why?'':'disabled'}><span>${c.say}${c.extra||c.why?`<span class="desc">${c.extra||''}${c.why?`<em>${c.why}</em>`:''}</span>`:''}</span>${c.cost?stock(c.cost,carried(g.p),true):''}</button>`).join('')}${page.end||!list.some(c=>c.leave)?`<button class="secondary leave" data-say="x" data-to="x">${page.leave||'Take your leave'}</button>`:''}</div>${near?'</div>':''}`,t.title||site.name)
  $('dialog').classList.toggle('parley',!!near);if(!node)$('dialog').classList.add('fresh')
  $('dialog').firstChild.classList.add('talk-panel')
@@ -252,6 +253,7 @@ async function converse(site,mark,node,opts={}){
   const b=e.target.closest('[data-say]')
   if(!b)return
   if(b.dataset.say==='x'){resume();mark.leave?.();return}
+  if(b.dataset.say.startsWith('extra/'))return list.find(c=>c.i===b.dataset.say)?.runAction()
   const c=t.nodes[from].choices[+b.dataset.say]
   if(from===hub&&!c.act)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
@@ -1574,6 +1576,7 @@ function frame(ms){
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
  safe('pad',()=>pads.update(dt))
  safe('opening',()=>g.opening.update())
+ if(g.talking&&g.walker&&g.mode==='dialog')g.population?.hold(g.talking,g.walker)
  if(g.tender?.active)safe('skiff',()=>g.tender.update())
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
