@@ -138,7 +138,7 @@ function settle(w,p,d,how){
  leaveAngling(w,p)
  holdTool(p,'hands')
  p.justice={...paidOff(j),level:0,fine:0,port:d.port.id,until:now+duration,duration,
-  record:j.record,last:j.charge,settled:now,how}
+  record:j.record,last:j.charge,settled:now,how,town:d.port.name,assessed:j.fine}
  if(!paid)callWatch(w,p,'arrest')
  if(!paid&&d.boards){
   // Out into the square with them, and their neck through the plank.
