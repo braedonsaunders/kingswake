@@ -8,6 +8,12 @@ import {livingStore,stride} from './livingStore.js'
 // The original meshes still carry the hit tests, bones and attachments.
 // Only the renderer sees their replacements, between the two scene hooks.
 const tracked=new Set(),history=new WeakMap()
+// The loading camera can see a shadow before it sees the person. Count
+// only bodies submitted to the colour pass in this scene's current frame.
+export function submitted(body){
+ const r=history.get(body)
+ return !!r?.clock&&r.submitted===r.clock.frame
+}
 export function followActor(object,mode,options={}){
  object.living={mode,...options}
  tracked.add(new WeakRef(object))
@@ -72,6 +78,7 @@ export function livingBatches(scene,renderer,book){
  const root=new Group(),batches=new Map(),hidden=[],groups=[],figures=new Map()
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
  const coats=new Map()
+ const clock={frame:0},bodies=[]
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
@@ -120,6 +127,7 @@ export function livingBatches(scene,renderer,book){
   const who=opts.members?.[i]||o
   let records=history.get(who)
   if(!records)history.set(who,records=new Map())
+  bodies[id]=pass!==2&&(mode===0||mode===4)?records:null
   const key=opts.members?o.name:i
   let record=records.get(key)
   if(!record){record={tick:-2,data:new Float32Array(28)};records.set(key,record)}
@@ -278,6 +286,12 @@ export function livingBatches(scene,renderer,book){
    b.last=at
   }
   store.skin(count,joints,work,points,indices)
+  // collect can roll back an entire mesh if the batch fills up.
+  for(let i=0;i<count;i++){
+   const r=bodies[i]
+   if(r){r.clock=clock;r.submitted=frame}
+  }
+  bodies.length=0
  }
  function release(b){
   const {geometry,material}=b.mesh
@@ -350,7 +364,7 @@ export function livingBatches(scene,renderer,book){
   if(r===renderer)restore()
   after.call(this,r,...args)
  }
- return {step(){frame++},dispose(){
+ return {step(){clock.frame=++frame},dispose(){
   scene.onBeforeRender=before;scene.onAfterRender=after
   root.removeFromParent()
   restore()
