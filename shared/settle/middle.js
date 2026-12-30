@@ -1906,11 +1906,11 @@ export default [
  },
 
  // Chain B: Missing Bell-Buoy Ledger (Shores & Islands)
- {id:'driftwood-buoy',size:'stop',kind:'Washed-up buoy',on:'shore',wild:true,name:'Driftwood Buoy',x:-4590,z:1750,yaw:1.05,r:15,
-  sight:[[0,12,8]],
+ {id:'driftwood-buoy',size:'stop',kind:'Washed-up buoy',on:'shore',wild:true,name:'Driftwood Buoy',x:-4560,z:1720,yaw:-1.96,r:15,
+  sight:[[0,22,12],[0,-14,12]],
   text:'A red iron-banded spar buoy rolled high on the cobbles, trailing three fathoms of rusted mooring chain.',
   props:[
-   {id:'buoy',type:'barrels',x:0,z:0,a:.6},{id:'cobbles',type:'stones',x:-2,z:-2,a:.2},
+   {id:'buoy',type:'barrels',custom:'south-buoy',x:0,z:0,a:.2},{id:'cobbles',type:'stones',x:-2,z:-2,a:.2},
    {id:'seat',type:'bench',x:-3.2,z:3.2,a:.45},{id:'driftwood',type:'woodpile',x:-3,z:1,a:.9}
   ],
   paths:[[0,0,0,8,1.0],[0,2,-3.2,3.2,.9]],
@@ -1931,12 +1931,12 @@ export default [
     again:['You drag another pair up the gravel; the red buoy shifts half an inch toward the pines. Total links pulled: {all}.']}
   ]
  },
- {id:'compass-boulder',size:'stop',kind:'Magnetic boulder',on:'island',wild:true,name:'Compass Boulder',x:2350,z:-1920,yaw:0.52,r:15,
-  sight:[[0,12,8]],
+ {id:'compass-boulder',size:'stop',kind:'Magnetic boulder',on:'island',wild:true,name:'Compass Boulder',x:2380,z:-1900,yaw:-2.36,r:15,
+  sight:[[0,22,12],[0,-14,12]],
   text:'Dark ironstone on the flank of Iron Island. Loose hobnails and a bent pocket knife cling flat to its eastern seam.',
   props:[
-   {id:'ironstone',type:'stones',x:0,z:0,a:.2},{id:'notice',type:'sign',x:3,z:1,a:-.4,text:'IRON ISLAND\nDO NOT TRUST YOUR NEEDLE'},
-   {id:'lamp',type:'lantern',x:-2,z:2,a:0},{id:'stump',type:'stump',x:-3,z:-2,a:0}
+   {id:'ironstone',type:'stones',custom:'south-ironstone',x:0,z:0,a:0},{id:'notice',type:'sign',x:3,z:1,a:-.4,text:'IRON ISLAND\nDO NOT TRUST YOUR NEEDLE'},
+   {id:'stump',type:'stump',x:-3,z:-2,a:0}
   ],
   paths:[[0,0,0,8,1.0],[0,1,-2,2,.9],[0,0,-3,-2,.9]],
   finds:[
@@ -1945,7 +1945,7 @@ export default [
   people:[
    {id:'jasper',name:'Jasper Penrose',sex:'m',age:67,craft:'retired chartmaker',
     looks:'brass pocket compass on a watch chain, ink-stained thumbs, faded tweed coat',temper:'dry',
-    day:[[6,'ironstone','tests needle'],[11,'stump','sketches shoals'],[16,'lamp','checks drift'],[20,'ironstone','watches stars']],
+    day:[[6,[1.8,2.1],'tests needle'],[11,'stump','sketches shoals'],[16,[-2.0,2.2],'checks drift'],[20,[1.6,2.3],'watches stars']],
     lines:{
      hello:[
       'Forty-one degrees east of true at three paces. Forty-four at two. Put your pocket watch away if you like keeping noon.',
@@ -1988,11 +1988,11 @@ export default [
     again:['Another tack clicks neatly into line beside the last one, pointing straight toward Sandy Island.']}
   ]
  },
- {id:'sand-bar-bell',size:'stop',kind:'Channel bell-post',on:'island',wild:true,name:'Sand-Bar Bell',x:730,z:1410,yaw:0.26,r:15,
-  sight:[[0,12,8]],
+ {id:'sand-bar-bell',size:'stop',kind:'Channel bell-post',on:'island',wild:true,name:'Sand-Bar Bell',x:730,z:1430,yaw:-2.36,r:15,
+  sight:[[0,22,12],[0,-14,12]],
   text:'A weathered cedar post braced in beach cobbles. A green bronze clapper swings in every west gust.',
   props:[
-   {id:'bellpost',type:'flag',x:0,z:0,a:0},{id:'cobbles',type:'stones',x:-1,z:1,a:.5},
+   {id:'bellpost',type:'stones',custom:'south-sandbell',x:0,z:0,a:0},{id:'cobbles',type:'stones',x:-1,z:1,a:.5},
    {id:'seat',type:'bench',x:3,z:-1,a:-.3},{id:'casks',type:'barrels',x:-3,z:-1,a:.2}
   ],
   paths:[[0,0,0,8,1.0],[0,0,3,-1,.9]],
@@ -2013,11 +2013,11 @@ export default [
     again:['The west breeze keeps steady time against the bronze while shallow ripples lap the gravel.']}
   ]
  },
- {id:'channel-cairn-box',size:'stop',kind:'Navigation cairn',on:'island',wild:true,name:'Channel Cairn Box',x:2120,z:5320,yaw:3.4,r:15,
-  sight:[[0,12,8]],
+ {id:'channel-cairn-box',size:'stop',kind:'Navigation cairn',on:'island',wild:true,name:'Channel Cairn Box',x:2110,z:5310,yaw:0.39,r:15,
+  sight:[[0,22,12],[0,-14,12]],
   text:'Whitewashed granite stacked waist-high on a windward South Channel point, topped with a soot-dark storm lantern.',
   props:[
-   {id:'cairn',type:'stones',x:0,z:0,a:0},{id:'lamp',type:'lantern',x:0,z:1,a:0},
+   {id:'cairn',type:'stones',custom:'south-cairn',x:0,z:0,a:0},
    {id:'locker',type:'crates',x:-2,z:-1,a:.4},{id:'wood',type:'woodpile',x:3,z:-1,a:-.2}
   ],
   paths:[[0,0,0,8,1.0],[0,0,-2,-1,.9]],
@@ -2041,9 +2041,10 @@ export default [
 
  // Chain C: Colonization Seed-Swap (South Road & Bush)
  {id:'plough-in-a-birch',size:'stop',kind:'Grown-in plough',on:'road',name:'Plough in a Birch',x:-9880,z:2250,yaw:-0.3,r:15,
+  sight:[[0,22,10]],
   text:'An iron breaking plough rides three feet off the ground, gripped fast in the fork of a white birch.',
   props:[
-   {id:'birch',type:'stump',x:0,z:0,a:0},{id:'rail',type:'fence',x:-3,z:-1,a:.2},
+   {id:'birch',type:'stump',custom:'south-birch-plough',x:0,z:0,a:0},{id:'rail',type:'fence',x:-3,z:-1,a:.2},
    {id:'notice',type:'sign',x:2,z:2,a:-.1,text:'FREE TO WHOEVER\nUNGROWS THE TREE'},
    {id:'rocks',type:'stones',x:3,z:-2,a:.5}
   ],
@@ -2098,10 +2099,10 @@ export default [
   ]
  },
  {id:'root-cellar-hatch',size:'stop',kind:'Orphan root cellar',on:'bush',wild:true,name:'Root-Cellar Hatch',x:-9540,z:3800,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A fieldstone cellar mound standing alone in second-growth maple, its cedar hatch bolted tight against porcupines.',
   props:[
-   {id:'mound',type:'stones',x:0,z:0,a:0},{id:'seedbin',type:'crates',x:2,z:1,a:.3},{id:'casks',type:'barrels',x:-2,z:1,a:-.2},
+   {id:'mound',type:'stones',custom:'south-cellar-mound',x:0,z:0,a:0},{id:'seedbin',type:'crates',x:2,z:1,a:.3},{id:'casks',type:'barrels',x:-2,z:1,a:-.2},
    {id:'notice',type:'sign',x:0,z:3,a:0,text:'SHUT THE HATCH\nSKUNKS DON’T PAY RENT'}
   ],
   paths:[[0,-4,0,6,.9],[0,1,2,1,.9]],
@@ -2123,11 +2124,11 @@ export default [
   ]
  },
  {id:'grafted-apple-tree',size:'stop',kind:'Bush orchard',on:'bush',wild:true,name:'Grafted Apple Tree',x:-2460,z:11540,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Three gnarled apple trees thriving inside a sunlit pocket of black spruce, fenced against deer with woven cedar poles.',
   props:[
-   {id:'orchard',type:'garden',x:0,z:0,a:0},{id:'seat',type:'bench',x:3,z:2,a:-.4},
-   {id:'casks',type:'barrels',x:-3,z:1,a:.3},{id:'rail',type:'fence',x:0,z:-3,a:0}
+   {id:'orchard',type:'garden',custom:'south-apple-trees',x:0,z:0,a:0},{id:'seat',type:'bench',x:3,z:2,a:-.4},
+   {id:'casks',type:'barrels',x:-3,z:1,a:.3}
   ],
   paths:[[0,-4,0,6,.9],[0,1,3,2,.9],[0,1,-3,1,.9]],
   finds:[
@@ -2136,7 +2137,7 @@ export default [
   people:[
    {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',
     looks:'pruning knife looped to his belt, grey wool waistcoat, twigs caught in his cap band',temper:'warm',
-    day:[[6,'orchard','checks grafts'],[11,'casks','turns moss'],[15,'seat','whittles scions'],[19,'orchard','mends cedar fence']],
+    day:[[6,[1.6,2.4],'checks grafts'],[11,'casks','turns moss'],[15,'seat','whittles scions'],[19,[-1.8,2.4],'mends cedar fence']],
     lines:{
      hello:[
       'Keep the cedar gate shut behind you. Every white-tail in two townships knows these branches drop sweet fruit.',
@@ -2236,9 +2237,10 @@ export default [
   ]
  },
  {id:'stump-puller-tripod',size:'stop',kind:'Timber stump puller',on:'road',name:'Stump-Puller Tripod',x:-7920,z:2320,yaw:3.14,r:15,
+  sight:[[0,22,10]],
   text:'A pine A-frame straddles a broad white-pine stump. Two iron chains lie snapped on the grass; a quiet ox chews beside them.',
   props:[
-   {id:'stump',type:'stump',x:0,z:0,a:0},{id:'frame',type:'sawhorse',x:3,z:-1,a:.5},
+   {id:'stump',type:'stump',custom:'south-tripod',x:0,z:0,a:0},{id:'frame',type:'sawhorse',x:3,z:-1,a:.5},
    {id:'wood',type:'woodpile',x:-3,z:-2,a:-.2},{id:'notice',type:'sign',x:2,z:2,a:.1,text:'STUMP 3, FARMER 0'}
   ],
   beasts:[{kind:'ox',x:-2.2,z:2.0,n:1}],
@@ -2260,9 +2262,10 @@ export default [
   ]
  },
  {id:'ox-yoke-fence',size:'stop',kind:'Yoke-timber road gate',on:'road',name:'Ox-Yoke Fence',x:-7200,z:2200,yaw:0.17,r:15,
+  sight:[[0,22,10]],
   text:'Six retired maple ox yokes wired end to end across the gap, hung with a small brass harness bell.',
   props:[
-   {id:'gate',type:'fence',x:0,z:0,a:0},{id:'notice',type:'sign',x:3,z:1,a:-.2,text:'OPEN IF YOU CAN LIFT IT'},
+   {id:'gate',type:'fence',custom:'south-yoke-gate',x:0,z:0,a:0},{id:'notice',type:'sign',x:3,z:1,a:-.2,text:'OPEN IF YOU CAN LIFT IT'},
    {id:'trough',type:'trough',x:-3,z:2,a:.1},{id:'hitch',type:'hitch',x:3,z:-2,a:0}
   ],
   paths:[[0,0,0,9,1.0]],
@@ -2283,9 +2286,10 @@ export default [
   ]
  },
  {id:'potash-kettle-pit',size:'stop',kind:'Cracked potash kettle',on:'road',name:'Potash-Kettle Pit',x:-3840,z:3180,yaw:-2.67,r:15,
+  sight:[[0,22,10]],
   text:'A cracked cast-iron potash cauldron tipped on its cheek to shelter a dry bracken bed. A brindled hound keeps watch beside the rim.',
   props:[
-   {id:'cauldron',type:'kettle',x:0,z:0,a:.6},{id:'wood',type:'woodpile',x:-3,z:-1,a:.3},
+   {id:'cauldron',type:'kettle',custom:'south-potash-kettle',x:0,z:0,a:.6},{id:'wood',type:'woodpile',x:-3,z:-1,a:.3},
    {id:'stones',type:'stones',x:2,z:-2,a:0},{id:'seat',type:'bench',x:3,z:2,a:-.4}
   ],
   beasts:[{kind:'dog',x:1.4,z:1.5,n:1}],
@@ -2307,9 +2311,10 @@ export default [
   ]
  },
  {id:'corduroy-sample',size:'stop',kind:'Bedrock corduroy',on:'road',name:'Corduroy Sample',x:-680,z:2700,yaw:3.14,r:15,
+  sight:[[0,22,10]],
   text:'Twelve peeled tamarack logs laid neat as piano keys across ten yards of bone-dry granite bedrock.',
   props:[
-   {id:'logs',type:'woodpile',x:0,z:0,a:0},{id:'horse',type:'sawhorse',x:-3,z:-1,a:.4},
+   {id:'logs',type:'woodpile',custom:'south-corduroy',x:0,z:0,a:0},{id:'horse',type:'sawhorse',x:-3,z:-1,a:.4},
    {id:'notice',type:'sign',x:3,z:2,a:-.2,text:'CONTRACT PAID BY THE YARD'},{id:'stump',type:'stump',x:3,z:-2,a:0}
   ],
   paths:[[0,0,0,9,1.0],[0,0,3,-2,.9]],
@@ -2330,11 +2335,12 @@ export default [
   ]
  },
  {id:'mile-stone-argument',size:'stop',kind:'Disputed mile boards',on:'road',name:'Mile-Stone Argument',x:200,z:2740,yaw:3.14,r:15,
+  sight:[[0,22,10]],
   text:'Two painted mile boards stand three feet apart: one promises Red Kilns in three miles, the other in five.',
   props:[
    {id:'threeboard',type:'sign',x:-1,z:0,a:.1,text:'RED KILNS 3 MILES\nDEPENDS ON THE HORSE'},
    {id:'fiveboard',type:'sign',x:2,z:0,a:-.1,text:'RED KILNS 5 MILES\nASK THE MARE'},
-   {id:'marker',type:'stones',x:0,z:-2,a:.3},{id:'seat',type:'bench',x:0,z:2,a:0}
+   {id:'marker',type:'stones',custom:'south-milestone',x:0,z:-2,a:0},{id:'seat',type:'bench',x:0,z:2,a:0}
   ],
   beasts:[{kind:'horse',x:-3.2,z:-1.4,n:1}],
   paths:[[0,0,0,9,1.0],[-1,0,2,0,.9],[0,0,-3.2,-1.4,.9]],
@@ -2358,9 +2364,10 @@ export default [
   ]
  },
  {id:'butter-churn-stump',size:'stop',kind:'Sapling butter churn',on:'road',name:'Butter-Churn Stump',x:2290,z:2830,yaw:-0.09,r:15,
+  sight:[[0,22,10]],
   text:'A tall cedar dasher churn lashed to a hollow stump, wired to a springy birch sapling so every breeze does half the work.',
   props:[
-   {id:'churn',type:'barrels',x:0,z:0,a:0},{id:'stump',type:'stump',x:2,z:-1,a:.3},{id:'seat',type:'bench',x:-2,z:1,a:.4},
+   {id:'churn',type:'barrels',custom:'south-churn-birch',x:0,z:0,a:0},{id:'seat',type:'bench',x:-2,z:1,a:.4},
    {id:'notice',type:'sign',x:2,z:2,a:-.2,text:'WAIT FOR A WEST WIND'}
   ],
   paths:[[0,0,0,9,1.0],[0,0,-2,1,.9]],
@@ -2381,9 +2388,10 @@ export default [
   ]
  },
  {id:'tallow-dipping-rack',size:'stop',kind:'Candle-dipping wheel',on:'road',name:'Tallow-Dipping Rack',x:-8760,z:2180,yaw:0,r:15,
+  sight:[[0,22,10]],
   text:'A spoked wooden wheel hung with pale tallow candles turns gently above a rendering pot beside the south road.',
   props:[
-   {id:'pot',type:'kettle',x:0,z:0,a:0},{id:'hearth',type:'fire',x:0,z:1,a:0},
+   {id:'pot',type:'kettle',custom:'south-candle-wheel',x:0,z:0,a:0},
    {id:'worktable',type:'table',x:3,z:-1,a:.2},{id:'wood',type:'woodpile',x:-3,z:-1,a:.5}
   ],
   paths:[[0,0,0,9,1.0],[0,1,3,-1,.9]],
@@ -2393,7 +2401,7 @@ export default [
   people:[
    {id:'agnes',name:'Agnes Fairbairn',sex:'f',age:56,craft:'chandler',
     looks:'wax-speckled linen apron, knitted cuffs, soft grey braid',temper:'calm',
-    day:[[6,'hearth','kindles embers'],[10,'pot','dips wicks'],[15,'worktable','trims candles'],[19,'hearth','banks ashes']],
+    day:[[6,[-1.8,1.6],'kindles embers'],[10,[1.8,1.6],'dips wicks'],[15,'worktable','trims candles'],[19,'wood','stacks maple']],
     lines:{
      hello:[
       'Mind your sleeves near the warm pot. Twelve dips make a fair supper candle, twenty make one that sees you clean to daylight.',
@@ -2460,10 +2468,10 @@ export default [
   ]
  },
  {id:'maple-spile-grove',size:'stop',kind:'Forgotten sugarbush',on:'bush',wild:true,name:'Maple-Spile Grove',x:-6300,z:12200,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Rock maples still wearing tilted birch-bark sap buckets months past thaw, beside a cast kettle sunken in bracken.',
   props:[
-   {id:'kettle',type:'kettle',x:0,z:0,a:.2},{id:'sapcask',type:'barrels',x:-2,z:1,a:.5},
+   {id:'kettle',type:'kettle',custom:'south-sugar-kettle',x:0,z:0,a:0},{id:'sapcask',type:'barrels',x:-2,z:1,a:.5},
    {id:'cordwood',type:'woodpile',x:3,z:-1,a:-.1},{id:'seat',type:'bench',x:2,z:2,a:-.5}
   ],
   paths:[[0,-4,0,6,.9],[0,0,-2,1,.9],[0,0,2,2,.9]],
@@ -2484,10 +2492,10 @@ export default [
   ]
  },
  {id:'birch-hearth-ring',size:'stop',kind:'Collier’s hearth ring',on:'bush',wild:true,name:'Charcoal-Pit Ring',x:7200,z:12200,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A wide black circle of packed turf and birch ash on the southeast upland where forty cords slow-burned into smithing coal.',
   props:[
-   {id:'ring',type:'fire',x:0,z:0,a:0},{id:'cordwood',type:'woodpile',x:-3,z:-2,a:.4},
+   {id:'ring',type:'fire',custom:'south-collier-mound',x:0,z:0,a:0},{id:'cordwood',type:'woodpile',x:-3,z:-2,a:.4},
    {id:'ashcask',type:'barrels',x:3,z:1,a:-.3},{id:'turf',type:'stones',x:-2,z:2,a:.1}
   ],
   paths:[[0,-4,0,6,.9],[0,0,-2,2,.9],[0,0,3,1,.9]],
@@ -2497,7 +2505,7 @@ export default [
   people:[
    {id:'maren',name:'Maren Trelawney',sex:'f',age:46,craft:'collier',
     looks:'soot-dark woollen sleeves, iron raking hook over one shoulder, sharp grey eyes',temper:'brisk',
-    day:[[5,'ring','checks vents'],[10,'cordwood','stacks birch'],[15,'ashcask','sifts coal'],[20,'ring','banks turf']],
+    day:[[5,[1.9,2.4],'checks vents'],[10,'cordwood','stacks birch'],[15,'ashcask','sifts coal'],[20,[-1.8,2.4],'banks turf']],
     lines:{
      hello:[
       'Keep your boots off the turf skirt. One crack lets in a draft, and three weeks of good birch turns to worthless white ash.',
@@ -2541,10 +2549,10 @@ export default [
   ]
  },
  {id:'surveyors-stone-pile',size:'stop',kind:'Granite survey cairn',on:'bush',wild:true,name:'Surveyor’s Stone Pile',x:-10900,z:8200,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A four-sided pyramid of split granite stacked beneath a stripped birch tripod where a meridian line ended in spruce.',
   props:[
-   {id:'cairn',type:'stones',x:0,z:0,a:0},{id:'transit',type:'telescope',x:2,z:1,a:-.5},{id:'stump',type:'stump',x:-3,z:-1,a:0},
+   {id:'cairn',type:'stones',custom:'south-survey-tripod',x:0,z:0,a:0},{id:'transit',type:'telescope',x:2,z:1,a:-.5},{id:'stump',type:'stump',x:-3,z:-1,a:0},
    {id:'notice',type:'sign',x:0,z:3,a:0,text:'CONCESSION IV\nDO NOT MOVE ROCKS'}
   ],
   paths:[[0,-4,0,6,.9],[0,1,2,1,.9]],
@@ -2575,10 +2583,10 @@ export default [
   ]
  },
  {id:'wolfer-deadfall-row',size:'stop',kind:'Sprung deadfalls',on:'bush',wild:true,name:'Wolfer’s Deadfall Row',x:-8100,z:14900,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Heavy log deadfalls along a southwest deer runway, every trigger wedged harmless with a dry white-pine cone.',
   props:[
-   {id:'deadfall-a',type:'trap',x:0,z:0,a:.2},{id:'deadfall-b',type:'trap',x:3,z:-1,a:-.4},
+   {id:'deadfall-a',type:'trap',custom:'south-deadfalls',x:0,z:0,a:0},
    {id:'logs',type:'woodpile',x:-3,z:1,a:.5},{id:'stump',type:'stump',x:-1,z:-2,a:0},
    {id:'seat',type:'bench',x:-2.4,z:-2.2,a:.6}
   ],
@@ -2600,11 +2608,11 @@ export default [
   ]
  },
  {id:'piano-in-the-alders',size:'stop',kind:'Stranded parlour piano',on:'bush',wild:true,name:'Piano in the Alders',x:5400,z:14000,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A walnut upright standing square on cedar skids in an alder swale where a winter tote road thawed out from under it.',
   props:[
-   {id:'upright',type:'piano',x:0,z:0,a:.3},{id:'stool',type:'bench',x:0,z:2,a:.3},
-   {id:'packing',type:'crates',x:-3,z:-1,a:-.2},{id:'lamp',type:'lantern',x:2,z:0,a:0}
+   {id:'upright',type:'piano',custom:'south-alder-piano',x:0,z:0,a:.15},{id:'stool',type:'bench',x:0,z:2,a:.3},
+   {id:'packing',type:'crates',x:-3,z:-1,a:-.2}
   ],
   paths:[[0,-4,0,6,.9],[0,1,2,0,.9]],
   finds:[
@@ -2621,10 +2629,10 @@ export default [
     lines:['High G pings thin and silver among the spruce tops.'],
     again:['The top wire wakes clear and steady. Notes played in the swale: {all}.'],
     finish:'Low C, E and G bloom together out across the alder swale, and a white-throated sparrow answers from the spruce on the very same fifth.'},
-   {id:'light-piano-lamp',do:'light',x:2,z:.9,y:.9,sound:'match',label:'Light the piano lantern',
-    lines:['A warm brass flame catches inside the chimney and throws gold across the yellowed ivory keys.'],
-    again:['The lantern glass warms fast; moths gather around the walnut music desk while the keys gleam.'],
-    night:['Amber light spills across the keys and turns the dark alder swale into an open-air parlour.']}
+   {id:'rest-piano',do:'sit',x:0,z:2,y:.48,a:.3,label:'Sit at the stranded piano bench',
+    lines:['Wet alder branches frame the walnut music desk while the last bass overtone hums out across the swale.'],
+    again:['You sit facing the yellowed ivory keys in the quiet bush; a sparrow answers from the spruce crown.'],
+    night:['Moonlight catches the white keys on their cedar skids like a parlour left open to the sky.']}
   ]
  },
  {id:'kettle-on-a-tripod',size:'stop',kind:'Walnut-dye kettle',on:'bush',name:'Kettle on a Tripod',x:-10540,z:-12940,yaw:0,r:15,
@@ -2638,11 +2646,10 @@ export default [
   ]
  },
  {id:'split-cedar-maze',size:'stop',kind:'Enclosed boulder',on:'bush',wild:true,name:'Split-Cedar Maze',x:0,z:11300,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A neat snake-rail cedar fence laid in a tight spiral on a pine flat, enclosing nothing at all except one stubborn pink boulder.',
   props:[
-   {id:'boulder',type:'stones',x:0,z:0,a:0},{id:'south-rail',type:'fence',x:0,z:3,a:0},
-   {id:'east-rail',type:'fence',x:3,z:0,a:1.57},{id:'west-rail',type:'fence',x:-3,z:0,a:1.57},
+   {id:'boulder',type:'stones',custom:'south-boulder-jail',x:0,z:0,a:0},
    {id:'notice',type:'sign',x:2,z:3,a:-.2,text:'IF IT WON’T LEAVE\nFENCE IT IN'}
   ],
   paths:[[0,-4,0,6,.9],[0,0,2,3,.9],[0,0,-2.2,1.2,.9]],
@@ -2652,7 +2659,7 @@ export default [
   people:[
    {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',
     looks:'stubby white whiskers, cedar splinters stuck in his wool braces, pocket chalk in hand',temper:'stubborn',
-    day:[[6,'south-rail','checks rails'],[10,'boulder','measures chalk line'],[15,'west-rail','wedges stakes'],[19,'notice','reads his own sign']],
+    day:[[6,[0,3.8],'checks rails'],[10,[2.2,3.4],'measures chalk line'],[15,[-2.4,3.4],'wedges stakes'],[19,'notice','reads his own sign']],
     lines:{
      hello:[
       'Three teams of oxen broke two chains trying to roll that pink lump off my claim in ninety-one. So I fenced the brute instead.',
@@ -2695,12 +2702,11 @@ export default [
   ]
  },
  {id:'tamarack-whistle-bench',size:'stop',kind:'Echo bench',on:'bush',wild:true,name:'Tamarack Whistle Bench',x:3600,z:13100,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A hand-adzed tamarack bench set above a quiet south timber draw, with a wooden horn chained to the armrest.',
   props:[
-   {id:'seat',type:'bench',x:0,z:0,a:0},{id:'boxstump',type:'stump',x:-2,z:1,a:0},
-   {id:'notice',type:'sign',x:2,z:1,a:-.2,text:'BLOW ONCE · WAIT 3 SEC\nHEAR YOURSELF BACK'},
-   {id:'lamp',type:'lantern',x:-2,z:-1,a:0}
+   {id:'seat',type:'bench',custom:'south-echo-bench',x:0,z:0,a:0},{id:'boxstump',type:'stump',x:-2,z:1,a:0},
+   {id:'notice',type:'sign',x:2,z:1,a:-.2,text:'BLOW ONCE · WAIT 3 SEC\nHEAR YOURSELF BACK'}
   ],
   paths:[[0,-4,0,6,.9],[0,0,-2,1,.9]],
   finds:[
@@ -2723,11 +2729,11 @@ export default [
 
  // 11 Other Shore & Island Stops
  {id:'sandy-drift-arch',size:'stop',kind:'Pine-root arch',on:'bush',wild:true,name:'Sandy Drift Arch',x:3450,z:9000,yaw:2.618,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Two bleached red-pine root knees propped into a clean arch on a sandy knoll, weighted at the base with river cobbles.',
   props:[
-   {id:'arch',type:'woodpile',x:0,z:0,a:.4},{id:'cobbles',type:'stones',x:-2,z:1,a:.2},
-   {id:'hearth',type:'fire',x:2,z:2,a:0},{id:'seat',type:'bench',x:-3,z:-1,a:.5}
+   {id:'arch',type:'woodpile',custom:'south-root-arch',x:0,z:0,a:0},{id:'cobbles',type:'stones',x:-2,z:1,a:.2},
+   {id:'seat',type:'bench',x:-3,z:-1,a:.5}
   ],
   paths:[[0,-4,0,6,.9],[0,0,-3,-1,.9],[0,0,2,2,.9]],
   finds:[
@@ -2747,10 +2753,10 @@ export default [
   ]
  },
  {id:'ice-saw-trestle',size:'stop',kind:'Winter saw trestle',on:'bush',wild:true,name:'Ice-Saw Trestle',x:5700,z:9000,yaw:0.524,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A heavy timber sawhorse bolted to flat granite, racked with a six-foot steel ice-saw hauled up from the winter ponds.',
   props:[
-   {id:'trestle',type:'sawhorse',x:0,z:0,a:0},{id:'locker',type:'crates',x:-2,z:-1,a:.3},
+   {id:'trestle',type:'sawhorse',custom:'south-ice-saw',x:0,z:0,a:0},{id:'locker',type:'crates',x:-2,z:-1,a:.3},
    {id:'greasecask',type:'barrels',x:3,z:1,a:-.2},{id:'blocks',type:'woodpile',x:2,z:-2,a:.5}
   ],
   paths:[[0,-4,0,6,.9],[0,0,-2,-1,.9]],
@@ -2811,11 +2817,11 @@ export default [
   ]
  },
  {id:'lonely-bay-boathook',size:'stop',kind:'Cleft pike-pole',on:'bush',wild:true,name:'Lonely Bay Boathook',x:-10050,z:9350,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A twelve-foot ash pike-pole jammed upright in a granite cleft like a mast, wearing one tarnished brass ring on its iron hook.',
   props:[
-   {id:'cleft',type:'stones',x:0,z:0,a:.2},{id:'pikepole',type:'flag',x:0,z:-1,a:0},
-   {id:'hearth',type:'fire',x:2,z:2,a:0},{id:'fuel',type:'woodpile',x:-3,z:1,a:.6},
+   {id:'cleft',type:'stones',custom:'south-boathook',x:0,z:0,a:0},
+   {id:'fuel',type:'woodpile',x:-3,z:1,a:.6},
    {id:'seat',type:'bench',x:-2.6,z:-1.6,a:.5}
   ],
   paths:[[0,-4,0,6,.9],[0,0,2,2,.9],[0,0,-2.6,-1.6,.9]],
@@ -2828,18 +2834,18 @@ export default [
     again:['The brass ring spins twice on the iron hook and answers brighter than before. Signals struck here: {all}.'],
     night:['The high metallic chime cuts clean through the dark spruce like an anchor watch out at sea.'],
     flag:'ring-tapped'},
-   {id:'warm-cleft',do:'light',x:2,z:2,y:.6,sound:'match',
+   {id:'sit-cleft',do:'sit',x:-2.6,z:-1.6,y:.48,a:.5,sound:'gust',
     needs:'ring-tapped',shut:'Strike the brass ring on the pike-pole first.',
-    label:'Kindle cedar slivers in the camp ring',
-    lines:['Dry red cedar catches at once and sends a neat curl of camp smoke past the upright ash mast.'],
-    again:['Warm ash still sleeps beneath the cobbles; a fresh twig wakes a tidy cooking flame.']}
+    label:'Sit beside the split-granite mast',
+    lines:['The ridge wind nudges the tarnished brass hoop on the tall ash pole until it gives one soft answering clink.'],
+    again:['Miles from any wharf, the upright pike-pole watches the pine tops like a mast in calm water.']}
   ]
  },
  {id:'channel-skiff-ribs',size:'stop',kind:'Bush skiff ribs',on:'bush',wild:true,name:'Channel Skiff Ribs',x:-1500,z:9000,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Fourteen steam-bent white-oak skiff ribs laid out in exact order on warm upland granite, five miles from the French River.',
   props:[
-   {id:'ribs',type:'rowboat',x:0,z:0,a:.4},{id:'horse',type:'sawhorse',x:-3,z:-1,a:.2},
+   {id:'ribs',type:'rowboat',custom:'south-skiff-ribs',x:0,z:0,a:.2},{id:'horse',type:'sawhorse',x:-3,z:-1,a:.2},
    {id:'oakstack',type:'woodpile',x:3,z:-1,a:-.3},{id:'chest',type:'crates',x:2,z:2,a:.1}
   ],
   paths:[[0,-4,0,6,.9],[0,0,-3,-1,.9],[0,0,2,2,.9]],
@@ -2849,7 +2855,7 @@ export default [
   people:[
    {id:'duncan',name:'Duncan Cranshaw',sex:'m',age:54,craft:'boatbuilder',
     looks:'white-oak curls caught in his grey beard, folded brass rule in his breast pocket, scarred thumbs',temper:'patient',
-    day:[[6,'oakstack','selects oak'],[10,'ribs','checks sheer'],[15,'horse','planes trunnels'],[19,'chest','oils planes']],
+    day:[[6,'oakstack','selects oak'],[10,[0,2.2],'checks sheer'],[15,'horse','planes trunnels'],[19,'chest','oils planes']],
     lines:{
      hello:[
       'People ask why I bend skiff ribs five miles uphill from water. Because the straightest white oak in the district grows right on this ledge, and snow hauls easier than green logs.',
@@ -2892,10 +2898,10 @@ export default [
   ]
  },
  {id:'granite-bake-oven',size:'stop',kind:'Shanty bake oven',on:'bush',wild:true,name:'Granite Bake Oven',x:-5950,z:8550,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A low domed clay-and-granite bread oven built by winter shanty crews on a dry south ridge, its iron door propped ajar.',
   props:[
-   {id:'oven',type:'stones',x:0,z:0,a:0},{id:'hearth',type:'fire',x:0,z:2,a:0},
+   {id:'oven',type:'stones',custom:'south-bake-oven',x:0,z:0,a:0},
    {id:'birchwood',type:'woodpile',x:-3,z:0,a:.3},{id:'board',type:'table',x:3,z:1,a:-.2}
   ],
   paths:[[0,-4,0,6,.9],[0,1,3,1,.9],[0,0,-3,0,.9]],
@@ -2905,7 +2911,7 @@ export default [
   people:[
    {id:'flora',name:'Flora Wetherby',sex:'f',age:51,craft:'camp baker',
     looks:'flour dusted across her wool sleeves, iron bread peel propped near her boot, merry hazel eyes',temper:'brisk',
-    day:[[5,'hearth','fires maple'],[10,'oven','checks heat'],[15,'board','kneads dough'],[19,'birchwood','stacks kindling']],
+    day:[[5,[0,2.3],'fires maple'],[10,[1.6,2.1],'checks heat'],[15,'board','kneads dough'],[19,'birchwood','stacks kindling']],
     lines:{
      hello:[
       'Stand clear of the mouth till I draw the coals. Dry sugar-maple embers turn that stone dome hot enough to bake forty loaves before supper.',
@@ -2949,11 +2955,10 @@ export default [
   ]
  },
  {id:'whitefish-salt-barrel',size:'stop',kind:'Stencilled bush barrel',on:'bush',wild:true,name:'Whitefish Salt Barrel',x:-2860,z:9850,yaw:0,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A cedar fish cask wedged between two mossy boulders, stencilled in faded lampblack: "FIRST CATCH OF ’89. NOT FOR THE INSPECTOR."',
   props:[
-   {id:'cask',type:'barrels',x:0,z:0,a:.2},{id:'rock-w',type:'stones',x:-2,z:0,a:.4},
-   {id:'rock-e',type:'stones',x:2,z:-1,a:-.3},{id:'box',type:'crates',x:1,z:2,a:.1},
+   {id:'cask',type:'barrels',custom:'south-salt-cask',x:0,z:0,a:0},{id:'box',type:'crates',x:1,z:2,a:.1},
    {id:'seat',type:'bench',x:-2.6,z:2.2,a:.5}
   ],
   paths:[[0,-4,0,6,.9],[0,0,-2.6,2.2,.9]],
@@ -2973,10 +2978,10 @@ export default [
   ]
  },
  {id:'lantern-perch-point',size:'stop',kind:'Ridge beacon pole',on:'bush',wild:true,name:'Lantern-Perch Point',x:7050,z:9700,yaw:2.094,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A tall peeled spruce spar guyed to highland rock, rigged with a creaking pulley rope and an iron storm-lantern basket.',
   props:[
-   {id:'beacon',type:'lantern',x:0,z:0,a:0},{id:'spar',type:'flag',x:0,z:-1,a:0},
+   {id:'beacon',type:'lantern',custom:'south-beacon-spar',x:0,z:0,a:0},
    {id:'oilchest',type:'crates',x:2,z:1,a:.3},{id:'fuel',type:'woodpile',x:-2,z:1,a:-.2}
   ],
   paths:[[0,-4,0,6,.9],[0,0,2,1,.9]],

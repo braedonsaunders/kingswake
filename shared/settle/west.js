@@ -2537,6 +2537,7 @@ export default [
  // Chain 3: Missing Choir Books of Sainte-Cecile (cart -> beaver -> cove)
  {id:'stop-choir-cart',size:'stop',kind:'Ditched handcart',on:'road',
   name:'The Broken Choir Cart',x:-13540,z:2335,yaw:.16,r:15,
+  sight:[[0,22,10]],
   text:'A splintered parish handcart lies tilted in the south ditch with a frayed crimson bookmark fluttering from its bent tire.',
   buildings:[],
   props:[
@@ -2563,14 +2564,13 @@ export default [
 
  {id:'stop-choir-beaver',size:'stop',kind:'Meadow trail clue',on:'bush',wild:true,
   name:'Psalm-Page Beaver Dam',x:-13100,z:4600,yaw:2.54,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Gilt-edged psalm sheets flutter from peeled alders along a mossy creek where a parish crate was hauled through the sedges.',
   buildings:[],
   props:[
-   {id:'stump',type:'stump',x:0,z:0,a:.4},
+   {id:'stump',type:'stump',custom:'south-beaver-work',x:0,z:0,a:0},
    {id:'damwood',type:'woodpile',x:4,z:1,a:-.6},
-   {id:'seat',type:'bench',x:-2.6,z:1.8,a:.4},
-   {id:'lamp',type:'lantern',x:3,z:-2,a:0}
+   {id:'seat',type:'bench',x:-2.6,z:1.8,a:.4}
   ],
   paths:[[0,-2,0,8,1.0],[0,0,-2.6,1.8,.9]],
   finds:[
@@ -2587,16 +2587,16 @@ export default [
     label:'Sit quiet and listen to the beaver creek',
     lines:['Downstream a broad flat tail slaps the dark pool once, and cool water spills soft over peeled alder sticks.'],
     again:['A red-winged blackbird drops onto the dam logs and sings three clear notes right over the hush of the creek.'],
-    night:['Only steady water over fresh cedar chips, and a lantern gleam catching gilt paper on the bank.']}
+    night:['Only steady water over fresh cedar chips, and pale moonlight catching gilt paper on the bank.']}
   ]},
 
  {id:'stop-choir-cove',size:'stop',kind:'Sheltered island cache',on:'island',wild:true,
-  name:'Hymnal Cove',x:-11865,z:305,yaw:2.62,r:15,
-  sight:[[0,14,9]],
+  name:'Hymnal Cove',x:-11865,z:305,yaw:0,r:15,
+  sight:[[0,22,12],[0,-36,16]],
   text:'In a granite hollow on a wooded offshore island, a waxed parish crate rests dry on driftwood skids beside a cold lantern.',
   buildings:[],
   props:[
-   {id:'hymnbox',type:'crates',x:0,z:0,a:.2},
+   {id:'hymnbox',type:'crates',custom:'south-echo-cliff',x:0,z:0,a:0},
    {id:'seat',type:'bench',x:-3,z:2,a:.5},
    {id:'canoe',type:'canoe',x:-4,z:5,a:.4},
    {id:'driftwood',type:'woodpile',x:3,z:-2,a:.2},
@@ -2774,10 +2774,11 @@ export default [
 
  {id:'stop-hay-rack',size:'stop',kind:'Winter fodder crib',on:'road',
   name:'Clover Hay-Rack',x:-16580,z:2450,yaw:-3.03,r:15,
+  sight:[[0,22,10]],
   text:'A tall slatted cedar hay crib built for winter logging teams still smells of cured timothy and red clover by the road.',
   buildings:[],
   props:[
-   {id:'crib',type:'fence',x:0,z:0,a:0},
+   {id:'crib',type:'fence',custom:'south-hay-rack',x:0,z:0,a:0},
    {id:'trough',type:'trough',x:3,z:2,a:.3},
    {id:'cart',type:'cart',x:-4,z:-1,a:-.5}
   ],
@@ -2916,12 +2917,13 @@ export default [
   ]},
 
  {id:'stop-heron-perch',size:'stop',kind:'Bird-watcher blind',on:'island',wild:true,
-  name:'Blue-Heron Point',x:-21205,z:1600,yaw:.52,r:15,
-  sight:[[0,14,9]],
+  name:'Blue-Heron Point',x:-21195,z:1610,yaw:-2.75,r:15,
+  sight:[[0,22,12],[0,-16,12]],
   text:'A woven cedar-bough blind faces a silver pine snag where great blue herons dry their wings each morning.',
   buildings:[],
   props:[
-   {id:'glass',type:'telescope',x:0,z:1,a:.1},
+   {id:'snag',type:'stones',custom:'south-heron-snag',x:0,z:0,a:0},
+   {id:'glass',type:'telescope',x:1.4,z:1.2,a:.1},
    {id:'seat',type:'bench',x:-2,z:-1,a:.4},
    {id:'easel',type:'easel',x:3,z:0,a:-.3}
   ],
@@ -2943,12 +2945,12 @@ export default [
   ]},
 
  {id:'stop-canoe-crib',size:'stop',kind:'Winter boat rack',on:'island',wild:true,
-  name:'Cedar Canoe Crib',x:-22350,z:425,yaw:0,r:15,
-  sight:[[0,14,9]],
+  name:'Cedar Canoe Crib',x:-22380,z:435,yaw:1.96,r:15,
+  sight:[[0,22,12],[0,-16,12]],
   text:'Four notched cedar crotches form a dry boat-cradle above spring ice, holding an overturned bark canoe and ash paddles.',
   buildings:[],
   props:[
-   {id:'canoe',type:'canoe',x:0,z:0,a:0},
+   {id:'canoe',type:'canoe',custom:'south-canoe-crib',x:0,z:0,a:0},
    {id:'horse',type:'sawhorse',x:0,z:3,a:0},
    {id:'cedarstack',type:'woodpile',x:-4,z:-2,a:.6},
    {id:'seat',type:'bench',x:3.2,z:1.2,a:-.5}
@@ -2960,7 +2962,7 @@ export default [
   people:[
    {id:'rowland',name:'Rowland Harbison',sex:'m',age:61,craft:'canoe mender',
     looks:'pitch-blackened thumbs, crooked cedar-bark hat, bone awl tucked in his wool vest',temper:'calm',
-    day:[[6,'canoe','checks seams'],[10,'horse','melts spruce gum'],[15,'cedarstack','splits ribs'],[19,'seat','carves paddles']],
+    day:[[6,[0,2.1],'checks seams'],[10,'horse','melts spruce gum'],[15,'cedarstack','splits ribs'],[19,'seat','carves paddles']],
     lines:{
      hello:[
       'Never store a bark canoe flat on wet moss. Lift her clean onto cedar crotches where the wind dries the lashings and the mice cannot climb.',
@@ -3104,16 +3106,15 @@ export default [
 
  {id:'stop-shingle-horse',size:'stop',kind:'Bush shingle-bench',on:'bush',wild:true,
   name:'Cedar Shingle-Horse',x:-23180,z:8580,yaw:-1.86,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A straddle-legged shaving-horse sits knee-deep in curled red cedar ribbons, flanked by tied bundles of split roof shakes.',
   buildings:[],
   props:[
-   {id:'horse',type:'sawhorse',x:0,z:0,a:.1},
+   {id:'horse',type:'sawhorse',custom:'south-shingle-horse',x:0,z:0,a:0},
    {id:'bolts',type:'woodpile',x:-3,z:1,a:.5},
    {id:'block',type:'stump',x:3,z:-1,a:0},
    {id:'chest',type:'crates',x:2,z:2,a:-.2},
-   {id:'seat',type:'bench',x:-2,z:-2,a:.3},
-   {id:'lamp',type:'lantern',x:2,z:-1,a:0}
+   {id:'seat',type:'bench',x:-2,z:-2,a:.3}
   ],
   paths:[[0,-3,0,14,1.8],[0,0,-2,-2,.9],[0,0,3,-1,.9]],
   finds:[
@@ -3122,7 +3123,7 @@ export default [
   people:[
    {id:'nora',name:'Nora Calloway',sex:'f',age:42,craft:'shingle splitter',
     looks:'curled red cedar ribbons caught in her apron hem, drawknife on her hip, quick brown eyes',temper:'bright',
-    day:[[6,'bolts','picks bolts'],[10,'horse','shaves shakes'],[15,'block','rives cedar'],[19,'seat','ties bundles']],
+    day:[[6,'bolts','picks bolts'],[10,[0,2.2],'shaves shakes'],[15,'block','rives cedar'],[19,'seat','ties bundles']],
     lines:{
      hello:[
       'Smell that? Straight-grained white cedar split with a froe sheds fifty winters of snow without curling an edge.',
@@ -3166,11 +3167,11 @@ export default [
 
  {id:'stop-blueberry-rock',size:'stop',kind:'Granite berry bald',on:'bush',wild:true,
   name:'Blueberry Bald',x:-21400,z:9160,yaw:2.46,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,24,14],[0,-12,12]],
   text:'A broad dome of warm pink granite breaks clear of the southern jack-pines, carpeted in wild blueberries and sunlit lichen.',
   buildings:[],
   props:[
-   {id:'dome',type:'stones',x:0,z:0,a:0},
+   {id:'dome',type:'stones',custom:'south-berry-dome',x:0,z:0,a:0},
    {id:'basket',type:'crates',x:2,z:1,a:.3},
    {id:'seat',type:'bench',x:-3,z:-1,a:-.2}
   ],
@@ -3193,16 +3194,15 @@ export default [
 
  {id:'stop-saw-pit',size:'stop',kind:'Whip-saw trench',on:'bush',wild:true,
   name:'The Pine Saw-Pit',x:-19220,z:9640,yaw:-.54,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Squared white-pine stringers span a timber-cribbed trench in the south bush, holding a half-sawn heart-pine beam on iron dogs.',
   buildings:[],
   props:[
-   {id:'pit',type:'sawhorse',x:0,z:0,a:0},
+   {id:'pit',type:'sawhorse',custom:'south-saw-pit',x:0,z:0,a:0},
    {id:'timber',type:'woodpile',x:4,z:1,a:.4},
    {id:'block',type:'stump',x:-4,z:-1,a:0},
    {id:'sledge',type:'sledge',x:-3,z:2,a:.4},
-   {id:'box',type:'crates',x:3,z:-2,a:-.2},
-   {id:'lamp',type:'lantern',x:-2,z:-1,a:0}
+   {id:'box',type:'crates',x:3,z:-2,a:-.2}
   ],
   paths:[[0,-3,0,14,1.8],[0,0,3,-2,.9],[0,0,-4,-1,.9]],
   finds:[
@@ -3211,7 +3211,7 @@ export default [
   people:[
    {id:'malcolm',name:'Malcolm Dunmore',sex:'m',age:58,craft:'pit sawyer',
     looks:'white pine sawdust across his cap brim, chalk-line spool on his belt, steady broad shoulders',temper:'steady',
-    day:[[6,'pit','sets saw-dogs'],[10,'timber','snaps chalk line'],[15,'box','files teeth'],[19,'block','sweeps sawdust']],
+    day:[[6,[0,2.4],'sets saw-dogs'],[10,'timber','snaps chalk line'],[15,'box','files teeth'],[19,'block','sweeps sawdust']],
     lines:{
      hello:[
       'Top-man steers the blue chalk line; bottom-man eats pine dust and keeps the rhythm. Thirty years up top and my boots still know every knot by feel.',
@@ -3269,7 +3269,7 @@ export default [
 
  {id:'stop-spring-box',size:'stop',kind:'Woodland spring box',on:'bush',wild:true,
   name:'Cold-Cedar Spring Box',x:-15080,z:4900,yaw:.30,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A square crib of moss-velveted cedar planks frames a bubbling cold spring, with a bright tin dipper hung on a forked maple twig.',
   buildings:[],
   props:[
@@ -3296,7 +3296,7 @@ export default [
 
  {id:'stop-trapper-bridge',size:'stop',kind:'Hand-adzed footbridge',on:'bush',wild:true,
   name:'Blazed-Cedar Footbridge',x:-14240,z:7380,yaw:.10,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'Two flat-adzed cedar logs lashed with rawhide span a ferny gulch along an old trapline, marked by three diamond axe-blazes.',
   buildings:[],
   props:[
@@ -3324,13 +3324,12 @@ export default [
 
  {id:'stop-quartz-cut',size:'stop',kind:'Quartz prospect trench',on:'bush',wild:true,
   name:'White-Quartz Cut',x:-11780,z:5180,yaw:-2.42,r:15,
-  sight:[[0,12,8]],
+  sight:[[0,22,12]],
   text:'A narrow hand-chiselled trench splits a gleaming white quartz vein across the southeast ridge, beside a pyramid of sulphide cobbles.',
   buildings:[],
   props:[
-   {id:'vein',type:'stones',x:0,z:0,a:.2},
+   {id:'vein',type:'stones',custom:'south-quartz-cut',x:0,z:0,a:0},
    {id:'samples',type:'crates',x:-3,z:1,a:-.4},
-   {id:'lamp',type:'lantern',x:2,z:2,a:0},
    {id:'seat',type:'bench',x:2.8,z:-1.2,a:-.5}
   ],
   paths:[[0,-3,0,9,1.0],[0,0,-3,1,.9],[0,0,2.8,-1.2,.9]],
@@ -3345,7 +3344,7 @@ export default [
     flag:'vein-struck'},
    {id:'turn-sample',do:'measure',x:-2.3,z:1.2,y:.7,sound:'stone',
     needs:'vein-struck',shut:'Tap the white quartz vein first to hear how solid the seam runs.',
-    label:'Weigh a glittering sulphide cobble by the lantern',
+    label:'Weigh a glittering sulphide cobble in the sun',
     lines:['Heavy as cast iron in your palm; tiny brassy faces catch the light across the pale banded quartz.'],
     again:['You set the heavy assay stone back atop the neat little pyramid right where the prospector left it.']}
   ]}
