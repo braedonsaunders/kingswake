@@ -1,5 +1,3 @@
-// Deterministic fixtures. Both renderers get fresh materials, textures and
-// cameras so neither renderer can warm the other's caches or change its UVs.
 import * as T from 'three/webgpu'
 import {masonry,leaf,cloth} from '../../src/webgpu/lightExamples.js'
 
@@ -13,7 +11,7 @@ function tile(n,paint){
  return t
 }
 
-function examples(gl){
+function examples(){
  let seed=73
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
  const joint=(i,j)=>{
@@ -43,30 +41,15 @@ function examples(gl){
   return [k,k,k,255]
  })
  const wall=masonry(brick,normal),sprig=leaf(twig),coat=cloth(wool,0x31657d)
- // WebGL controls for the extra three example hooks. The actual lighting
- // comes untouched from today's game, including stain, wrap and figure rim.
- if(gl){
-  const y='(cameraPosition-vViewPosition*mat3(viewMatrix)).y'
-  function patch(m,colour,rough){
-   m.onBeforeCompile=s=>{
-    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*='+colour+';')
-    if(rough)s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor='+rough+';')
-   }
-   m.customProgramCacheKey=()=>m.kw.key
-  }
-  patch(wall,'mix(.66,1.,smoothstep(.04,.78,'+y+'))')
-  patch(sprig,'vMapUv.y*.3+.78')
-  patch(coat,'smoothstep(.02,.1,vMapUv.y)*.18+.82','mix(.9,.52,.32*smoothstep(.55,1.,'+y+'))')
- }
  return {wall,sprig,coat,random}
 }
 
-export function shore(gl,key){
+export function shore(key){
  const scene=new T.Scene(),sky=new T.HemisphereLight(),point=new T.PointLight(0xffbd6b,1,8)
  scene.fog=new T.FogExp2()
  point.position.set(2.25,1.58,-1.6)
  scene.add(key,key.target,sky,point)
- const {wall,sprig,coat,random}=examples(gl)
+ const {wall,sprig,coat,random}=examples()
  function put(g,m,x,y,z,cast=true){
   const o=new T.Mesh(g,m)
   o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true
