@@ -196,7 +196,7 @@ export function coach(kind,look){
  function passengers(list,t,id,inside){
   if(!places)return
   for(const [i,seat] of places.entries()){
-   const p=list.find(p=>p.travel?.ride===id&&p.travel.passenger===i+1)
+   const p=list.find(p=>!p.soar&&p.travel?.ride===id&&p.travel.passenger===i+1)
    const original=p&&eldest(list,p)
    if(p?.id!==seat.id||p&&!same(seat.model,p,original)){
     seat.model?.hat?.release?.()

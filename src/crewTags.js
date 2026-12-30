@@ -1,6 +1,6 @@
 import {Vector3} from 'three'
 import {moving} from './wonders/motion.js'
-import {whereabouts,mates,apart,aboard} from '../shared/crewmates.js'
+import {whereabouts,mates,apart,aboard,crewDistance} from '../shared/crewmates.js'
 import './crewTags.css'
 // A name over everybody who is sailing with you, wherever on the lake they are.
 // Close by it is only the name. Far away it says how far.
@@ -43,7 +43,7 @@ export function crewTags(g){
    for(const o of mates(g)){
     const air=paths?.get(o.id),at=air||(o.doing?.track&&moving(o,g.w.time,g.w))||whereabouts(o);if(!at)continue
     // On the same deck the name hangs over their head, close to.
-    let deck=null;if(at.ship&&o.ship.id===g.p.ship?.id&&aboard(g.p)){deck=g.deckSpot?.(o.id);if(!deck)continue}
+    let deck=null;if(g.mode==='nav'&&at.ship&&o.ship.id===g.p.ship?.id&&aboard(g.p)){deck=g.deckSpot?.(o.id);if(!deck)continue}
     keep.add(o.id)
     let t=tags.get(o.id)
     if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:'',h:0})}
@@ -58,7 +58,8 @@ export function crewTags(g){
     if(t.el.className!==cls){t.el.className=cls;t.h=0}
     const op=deck?(seen&&d>1.1?.9:0):seen&&d<2||!seen&&d<4?0:d<400?1:.82
     t.el.style.opacity=op
-    const far=air?Math.round(t.y)+' m up'+(d<14?'':' · '+apart(d)):o.down?(d<14?'Down':'Down · '+apart(d))+' · '+Math.max(0,Math.ceil(o.down.until-g.w.time))+' s':d<14||deck?'':apart(d),said=o.name+'|'+far
+    const range=crewDistance(g.p,o)??d
+    const far=air?Math.round(t.y)+' m up'+(range<14?'':' · '+apart(range)):o.down?(range<14?'Down':'Down · '+apart(range))+' · '+Math.max(0,Math.ceil(o.down.until-g.w.time))+' s':range<14||deck?'':apart(range),said=o.name+'|'+far
     if(said!==t.said){t.said=said;t.name.textContent=o.name;t.far.textContent=far;t.h=0}
     if(seen){
      const top=air&&v.y>.60&&Math.abs(v.x)<.32
