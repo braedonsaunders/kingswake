@@ -236,6 +236,7 @@ function clear(group){
  group.traverse(m=>{
   if(m.isGoods)return
   if(m.release)return void m.release()
+  if(m.geometry?.userData.shared)return
   m.geometry?.dispose()
   if(m.material?.isNodeMaterial&&!m.userData.burning)m.material.dispose()
  })

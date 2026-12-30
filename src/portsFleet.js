@@ -153,7 +153,7 @@ export function moor(site,palette,l){
   },
   dispose(){
    for(const m of master.children)if(m.isInstancedMesh){m.geometry.dispose();m.dispose()}
-   for(const {loads} of list)for(const load of loads)load?.traverse(o=>{if(o.isMesh&&!o.isGoods)o.geometry.dispose();if(!o.isGoods)o.release?.()})
+   for(const {loads} of list)for(const load of loads)load?.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.geometry.userData.shared)o.geometry.dispose();if(!o.isGoods)o.release?.()})
    master.removeFromParent()
   }
  }
