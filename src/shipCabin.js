@@ -319,16 +319,6 @@ function chartRoom(m,c,list){
    rack.put('sabre',.45,.144,.122,0,.939,null,0,1.57)
   }
  }
- if(c.glass.trophy==='sabre'){
-  // Crossed hangers and the first lieutenant's very small lookout.
-  const rack=m.at(0,floor+.911,end-.108,Math.PI)
-  rack.box('plain',paint,0,-.167,0,.84,.34,.059)
-  for(const e of [-1,1]){
-   rack.put('sabre',e*.313,-.128,.071,0,.74,null,0,e*1.16)
-   rack.box('brass',gilt,e*.379,-.137,.042,.018,.29,.015)
-  }
-  m.put('owl',c.box.x,floor+.617,c.box.z,Math.PI+.32,.91)
- }
  const carpet=Math.min(wide*1.32,3.7)
  rug(m,'rug',0,floor,c.centre+.35,carpet,end-c.z-1)
  for(const e of [-1,1]){
@@ -494,6 +484,36 @@ function saloon(m,c,list){
   for(const e of [-1,1])m.box('brass',gilt,e*.69,ceiling-.061,v,.044,.042,1.657)
  }
  rug(m,'faded',0,floor,c.z+2.39,1.31,3.966)
+}
+
+function wardroom(m,c,list){
+ const {bed,box,floor,end,ceiling,glass:{paint}}=c
+ furnish(m.at(bed.x,floor,bed.z),'cot')
+ furnish(m.at(box.x,floor,box.z),'chest')
+ const t=chartTable(c,list)
+ if(t){
+  const desk=m.at(t.x,floor,t.z,Math.PI)
+  desk.put('desk',0,0,0,0,1)
+  desk.put('tomes',-.41,.831,0,0,.87)
+  desk.put('shiplamp',.49,.831,-.026,0,.77)
+  desk.put('scrolls',0,.831,.05,.14,.66)
+  desk.put('stool',0,0,.63,0,1)
+ }
+ const arms=m.at(bed.x,floor,bed.z-1.057,Math.PI)
+ arms.box('oak',walnut,0,0,0,1.03,ceiling-floor,.067)
+ arms.box('plain',paint,0,.33,.044,.978,1.379,.033)
+ for(const v of [.31,.65,1.72])arms.box('oak',maple,0,v,.065,1.066,.061,.145)
+ for(let j=-2;j<=2;j++)arms.put('sabre',j*.176,.715,.118,0,.947)
+ arms.box('brass',gilt,0,1.389,.174,1.03,.034,.048)
+ rug(m,'faded',0,floor,c.z+1.31,.719,1.844)
+ // Crossed hangers and the first lieutenant's very small lookout.
+ const rack=m.at(0,floor+.911,end-.108,Math.PI)
+ rack.box('plain',paint,0,-.167,0,.84,.34,.059)
+ for(const e of [-1,1]){
+  rack.put('sabre',e*.313,-.128,.071,0,.74,null,0,e*1.16)
+  rack.box('brass',gilt,e*.379,-.137,.042,.018,.29,.015)
+ }
+ m.put('owl',c.box.x,floor+.617,c.box.z,Math.PI+.32,.91)
 }
 
 function racer(m,c,list){
@@ -714,6 +734,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   }
   const m=new Mason()
   if(s.hull==='swift')pilot(m,c)
+  else if(s.hull==='brig')wardroom(m,c,list)
   else if(s.hull==='schooner')racer(m,c,list)
   else if(s.hull==='liner')saloon(m,c,list)
   else if(s.hull==='crown')stateRoom(m,c,list)
@@ -722,7 +743,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
    if(c.glass){windowSeat(m,c);keepsakes(m,c)}
   }
-  if(c.glass?.table&&!c.glass.arch&&s.hull!=='schooner')chartRoom(m,c,list)
+  if(c.glass?.table&&!c.glass.arch&&s.hull!=='schooner'&&s.hull!=='brig')chartRoom(m,c,list)
   else if(!c.glass&&c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   contents=m.finish(palette)

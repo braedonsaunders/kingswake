@@ -10,7 +10,7 @@ const galleries={
  packet:{trophy:'mail',paint:0x384562,cloth:0xb08534,lining:0xfeedd1,strake:0xfff0c6,panes:6,steel:true,table:[1.23,2.33,1.41,1.8],lights:[.69,.762,.79,.861,.89,.959]},
  schooner:{trophy:'regatta',paint:0x1d383b,cloth:0x297c74,lining:0xe2eee0,strake:0xc9a868,panes:4,table:[.793,2.07,.807,1.72],lights:[.704,.829,.869,.94]},
  liner:{steel:true,trophy:'dance',paint:0x245848,cloth:0x8c3939,lining:0xffedd5,strake:0xfff2d3,panes:8,lights:[.658,.73,.749,.826,.841,.93]},
- brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[.94,1.89,1,1.4],lights:[.684,.78,.812,.923]},
+ brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[1.121,1.613,1.36,1.62],lights:[.684,.78,.812,.923]},
  crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[0,1.65,1.76,1.76],lights:[.646,.729,.76,.837,.869,.956]},
  swift:{paint:0x375e61,cloth:0x476c74,panes:3},
  frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[0,3.19,1.61,2.54],lights:[.67,.78,.85,.946]}
