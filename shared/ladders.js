@@ -34,6 +34,10 @@ function caveLadders(c){
  return (c?.ladders||[]).map(l=>({b:{id:'cave:'+c.id},e:l.id,x:c.x+l.at[0],z:c.z+l.at[2],top:{x:c.x+l.top[0],z:c.z+l.top[2]},yaw:l.yaw||0,y0:c.y+l.at[1],y1:c.y+l.top[1],cave:c.id}))
 }
 export function rungOf(w,chart,q){
+ if(q?.rung?.id?.startsWith?.('shaft:')){
+  const l=w.shafts?.find(o=>o.id===q.rung.id)
+  return l&&hypot(l.x-q.x,l.z-q.z)<.15?{...l,b:l,e:'shaft'}:null
+ }
  if(q?.rung?.id?.startsWith?.('cave:')){
   const l=caveLadders(caveById.get(q.rung.id.slice(5))).find(o=>o.e===q.rung.e)
   return l&&hypot(l.x-q.x,l.z-q.z)<.15?Object.assign(l,{y0:q.rung.y0}):null
@@ -46,6 +50,12 @@ const faced=(q,x,z)=>{const dx=x-q.x,dz=z-q.z,d=hypot(dx,dz);return q.yaw===unde
 export function nearestLadder(w,chart,q){
  if(q.rung||q.row||q.deck||q.aboard||q.gang)return null
  let best=null,least=1e9
+ for(const l of w.shafts||[]){
+  const down=abs(q.y-l.y1)<.6&&hypot(l.top.x-q.x,l.top.z-q.z)<1.45
+  const d=hypot(l.x-q.x,l.z-q.z)
+  if(!down&&(abs(q.y-l.y0)>.75||d>1.45)||d>=least||!faced(q,l.x,l.z))continue
+  least=d;best={...l,b:l,e:'shaft',down}
+ }
  for(const b of w.builds){
   if(!b.done||abs(b.x-q.x)>9||abs(b.z-q.z)>9||!b.ladder&&!b.joinery&&!Object.hasOwn(lofts,b.kind))continue
   for(const l of rungs(b)){
