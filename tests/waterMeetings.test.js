@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tidings} from '../shared/tidings.js'
 import {
- CLEAR_RADIUS,COOL_MIN,LOON_RACE_DIST,LOON_RACE_TIME,MAX_WAVE,NEW_PLAYER_SECONDS,
- QUIET_SECONDS,canMeetAction,meetingAt,meetingSea
+ CLEAR_RADIUS,COOL_MIN,HAT_OWNER_DELAY,LOON_RACE_DIST,LOON_RACE_TIME,MAX_WAVE,NEW_PLAYER_SECONDS,
+ QUIET_SECONDS,canMeetAction,meetingAt,meetingPrompt,meetingSea
 } from '../shared/waterMeetings.js'
 import {meetingAction,spawnWaterMeeting,tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
 
@@ -326,4 +326,104 @@ test('floating mailbox: opens on action, drops flag, reads letter, zero idle dif
  events.length=0
  meetingAction(world,p,{id:m.id})
  assert.equal(events.length,0)
+})
+
+test('lost hat: pick up floating hat, bareheaded owner arrives later, return restores hat',()=>{
+ const {world,events}=openWorld()
+ const p=putRower(world,'a','Alice',OPEN_X,OPEN_Z,0,3.8)
+ world.waterMeetings.newUntil.clear()
+ const s=world.w.province.skiffs[p.travel.row]
+ const m=spawnWaterMeeting(world,p,'hat',{x0:OPEN_X,z0:OPEN_Z-12,vx:.2,vz:-.1,yaw:.3,seed:0})
+ assert.equal(meetingAt(m,world.w.time).phase,'hat')
+ assert.match(meetingPrompt(m,false),/hat/i)
+
+ // Beat 1: Fish hat out of the water
+ events.length=0
+ meetingAction(world,p,{id:m.id})
+ const seeking=world.waterMeetings.live.get(m.id)
+ assert.equal(seeking.state,'seeking')
+ assert.equal(meetingAt(seeking,world.w.time).hidden,true,'hat is aboard while waiting for owner')
+ const pickEv=events.find(e=>e.type==='meeting'&&e.kind==='hat'&&e.op==='picked')
+ assert.ok(pickEv&&pickEv.text.length>20,'picking hat should show stitched name inside brim')
+ assert.ok(!pickEv.text.includes('\u2014'),'no em dashes')
+
+ // Advance past HAT_OWNER_DELAY (22 s): bareheaded owner spawns ahead in his rowing skiff
+ advance(world,HAT_OWNER_DELAY+2)
+ const ownerM=world.waterMeetings.live.get(m.id)
+ assert.equal(ownerM.state,'owner','owner should arrive searching after delay')
+ const atOwner=meetingAt(ownerM,world.w.time)
+ assert.equal(atOwner.phase,'owner')
+ assert.equal(atOwner.hidden,false)
+ assert.match(meetingPrompt(ownerM,false),/return/i)
+
+ // Zero idle tidings diffs while bareheaded owner rows across searching
+ const tale=tidings(()=>false)
+ const view=tale.view(p.id)
+ tale.look(world.snap())
+ tale.since(0,view)
+ let rev=tale.rev
+ for(let i=0;i<15;i++){
+  world.w.time=Math.round((world.w.time+.1)*10)/10
+  tickWaterMeetings(world)
+  tale.look(world.snap())
+  const diff=JSON.parse(tale.since(rev,view))
+  assert.equal(diff.w?.[0]?.meetings,undefined,'owner rowing should send zero idle diffs')
+  rev=tale.rev
+ }
+
+ // Beat 2: Row up to the bareheaded owner and return his hat
+ const curOwner=meetingAt(ownerM,world.w.time)
+ s.x=curOwner.x;s.z=curOwner.z+10;p.travel.x=s.x;p.travel.z=s.z
+ events.length=0
+ meetingAction(world,p,{id:m.id})
+ const returned=world.waterMeetings.live.get(m.id)
+ assert.equal(returned.state,'returned')
+ const retEv=events.find(e=>e.type==='meeting'&&e.kind==='hat'&&e.op==='returned')
+ assert.ok(retEv&&retEv.text.length>20,'returning hat should thank the finder')
+ assert.ok(!retEv.text.includes('\u2014'),'no em dashes')
+ assert.notEqual(pickEv.text,retEv.text)
+ const atDone=meetingAt(returned,returned.actAt+5)
+ assert.equal(atDone.phase,'returned')
+ assert.equal(atDone.restored,1)
+})
+
+test('mist fiddle: hovers playing in ring, claps trigger courtly bow and dissolve',()=>{
+ const {world,events}=openWorld()
+ const p=putRower(world,'a','Alice',OPEN_X,OPEN_Z,0,3.5)
+ world.waterMeetings.newUntil.clear()
+ const m=spawnWaterMeeting(world,p,'mist',{x0:OPEN_X,z0:OPEN_Z-14,vx:.1,vz:.05,yaw:.2,seed:1})
+ const before=meetingAt(m,world.w.time+1)
+ assert.equal(before.playing,true)
+ assert.equal(before.bow,0)
+ assert.equal(before.dissolve,0)
+
+ // Zero idle tidings diffs while mist ring drifts & plays
+ const tale=tidings(()=>false)
+ const view=tale.view(p.id)
+ tale.look(world.snap())
+ tale.since(0,view)
+ let rev=tale.rev
+ for(let i=0;i<15;i++){
+  world.w.time=Math.round((world.w.time+.1)*10)/10
+  tickWaterMeetings(world)
+  tale.look(world.snap())
+  const diff=JSON.parse(tale.since(rev,view))
+  assert.equal(diff.w?.[0]?.meetings,undefined,'drifting mist ring should send zero idle diffs')
+  rev=tale.rev
+ }
+
+ // Clap for the unseen fiddler
+ events.length=0
+ meetingAction(world,p,{id:m.id})
+ const acted=world.waterMeetings.live.get(m.id)
+ assert.equal(acted.state,'acted')
+ const ev=events.find(e=>e.type==='meeting'&&e.kind==='mist'&&e.op==='acted')
+ assert.ok(ev&&ev.text.length>20,'clapping should show the unseen fiddle bowing')
+ assert.ok(!ev.text.includes('\u2014'),'no em dashes')
+
+ const atBow=meetingAt(acted,acted.actAt+1.6)
+ assert.equal(atBow.playing,false)
+ assert.ok(atBow.bow>0.5,'fiddle should dip in a courtly bow after clap')
+ const atDissolve=meetingAt(acted,acted.actAt+8.5)
+ assert.ok(atDissolve.dissolve>0.5,'mist ring should dissolve smoothly after the bow')
 })

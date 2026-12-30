@@ -16,8 +16,9 @@ export const LOON_RACE_TIME=31
 export const SOFA_WAKE_SECS=28
 export const SOFA_PUSH_RADIUS=2.75
 export const SOFA_SHORE_DEPTH=-.85
+export const HAT_OWNER_DELAY=22
 
-export const ACTIVE_MEETING_KINDS=['moose','loon','sofa','mailbox']
+export const ACTIVE_MEETING_KINDS=['moose','loon','sofa','mailbox','hat','mist']
 
 const COMPASS=['north','north-east','east','south-east','south','south-west','west','north-west']
 export function compassOf(dx,dz){
@@ -119,6 +120,48 @@ export const MEETING_KINDS={
    'Inside is a wax-sealed letter: "My dear, I threw my hat in to test the drift, and then the whole cedar post went after it."',
    'Inside is a damp postcard: "Dear George, the perch are biting nowhere near the wharf. Send a better spot by return current."'
   ]
+ },
+ hat:{
+  id:'hat',
+  stormSafe:false,
+  ttl:165,
+  speed:.36,
+  ownerSpeed:1.55,
+  reach:24,
+  shipReach:42,
+  ownerReach:30,
+  ownerShipReach:48,
+  ask:'Fish the lost hat out of the water',
+  shipAsk:'Hook the lost hat aboard',
+  returnAsk:'Return the lost hat to its owner',
+  returnShipAsk:'Hail the bareheaded rower and toss his hat across',
+  sound:'splash',
+  pickLines:[
+   'You fish the tall silk topper out of the chop, feather still proud. Stitched inside the brim: "O. Penn, Esq. Keep dry if found."',
+   'You lift the cream straw hat over the gunwale. Pencilled on the sweatband: "B. Winnow. Do not lend to a south breeze."',
+   'You hook the felt tricorne aboard and shake the lake from the plume. Inside is sewn: "A. Quince. Reward: one sincere bow."'
+  ],
+  returnLines:[
+   'The bareheaded rower claps the damp topper straight onto his head: "My good hat! The squall had it off me three miles back. You have saved my Sunday."',
+   'He settles the straw hat over his brow and raises an oar: "Half the lake I have rowed looking for that crimson band. Bless your sharp eyes."',
+   'He sets the wet tricorne square on his ears with a grin: "A man bareheaded on open water is practically barefoot. My deepest thanks."'
+  ]
+ },
+ mist:{
+  id:'mist',
+  stormSafe:false,
+  ttl:175,
+  speed:.12,
+  reach:28,
+  shipReach:46,
+  ask:'Clap for the unseen fiddler',
+  shipAsk:'Clap from the rail for the unseen fiddler',
+  sound:'clap',
+  lines:[
+   'You clap into the mist. The fiddle hangs still for a heartbeat, dips in a neat bow over the empty water, and fades with the vapour.',
+   'At the sound of your hands, the bow lifts off the strings, makes a polite flourish to nobody, and the ring thins to clear air.',
+   'The waltz breaks off on a high sweet note. The fiddle tilts once toward your bow as if taking a curtain call, then melts into the lake.'
+  ]
  }
 }
 
@@ -144,6 +187,11 @@ export function meetingPrompt(m,isShip=false){
   if(m.state!=='idle'||m.hailed)return ''
   return isShip?(def.shipAsk||def.ask):def.ask
  }
+ if(m.kind==='hat'){
+  if(m.state==='idle')return isShip?(def.shipAsk||def.ask):def.ask
+  if(m.state==='owner')return isShip?(def.returnShipAsk||def.returnAsk):def.returnAsk
+  return ''
+ }
  if(m.state!=='idle')return ''
  return isShip?(def.shipAsk||def.ask):def.ask
 }
@@ -168,6 +216,11 @@ export function meetingLine(m,outcome='acted',byName='',extra=''){
   if(outcome==='woke')return pick(def.wakeLines)
  }
  if(m.kind==='mailbox')return pick(def.letters)
+ if(m.kind==='hat'){
+  if(outcome==='picked')return pick(def.pickLines)
+  if(outcome==='returned')return pick(def.returnLines)
+ }
+ if(m.kind==='mist')return pick(def.lines)
  return ''
 }
 
@@ -182,7 +235,7 @@ export function meetingAt(m,t,out={}){
  if(m.kind==='moose'){
   const x=m.x0+m.vx*age
   const z=m.z0+m.vz*age
-  const since=m.state==='acted'?max(0,t-m.actAt):-1
+  const since=m.state==='acted'?max(0,t-(m.actAt??t)):-1
   // Unhurried glance & ear flick over ~14 s when tapped, zero speed change.
   const look=since>=0&&since<14?ease(since/1.4)*(1-ease((since-10.5)/3.5)):0
   const fade=min(ease(age/2.5),ease(left/6))
@@ -217,7 +270,7 @@ export function meetingAt(m,t,out={}){
   }
   const rx=Number.isFinite(m.rx)?m.rx:m.x0
   const rz=Number.isFinite(m.rz)?m.rz:m.z0
-  const since=max(0,t-m.actAt)
+  const since=max(0,t-(m.actAt??t))
   const raceYaw=Number.isFinite(m.ryaw)?m.ryaw:baseYaw
   const rdx=sin(raceYaw),rdz=-cos(raceYaw)
   const rrx=cos(raceYaw),rrz=sin(raceYaw)
@@ -331,6 +384,74 @@ export function meetingAt(m,t,out={}){
   return out
  }
 
+ if(m.kind==='hat'){
+  if(m.state==='idle'){
+   const x=m.x0+m.vx*age
+   const z=m.z0+m.vz*age
+   const yaw=baseYaw+age*.28+sin(age*.6+(m.seed||0))*.35
+   const fade=min(ease(age/2),ease(left/5))
+   out.x=x;out.z=z;out.yaw=yaw;out.speed=baseSpeed
+   out.phase='hat';out.since=0;out.hidden=false
+   out.submerge=0;out.fade=fade;out.age=age;out.left=left
+   return out
+  }
+  if(m.state==='seeking'){
+   // Hat has been fished aboard; owner is rowing up in ~22 s ahead on your course.
+   out.x=m.x;out.z=m.z;out.yaw=baseYaw;out.speed=0
+   out.phase='seeking';out.since=max(0,t-(m.actAt??t));out.hidden=true
+   out.submerge=0;out.fade=0;out.age=age;out.left=left
+   return out
+  }
+  const ox=Number.isFinite(m.ox)?m.ox:m.x0
+  const oz=Number.isFinite(m.oz)?m.oz:m.z0
+  const oyaw=Number.isFinite(m.oyaw)?m.oyaw:baseYaw
+  const odx=sin(oyaw),odz=-cos(oyaw)
+  const orx=cos(oyaw),orz=sin(oyaw)
+  const oAge=max(0,t-(m.ownerSpawnAt??m.actAt??t))
+  if(m.state==='owner'){
+   // Bareheaded owner rows slowly in a searching zig-zag peering over the water for their hat.
+   const spd=MEETING_KINDS.hat.ownerSpeed
+   const sway=sin(oAge*.32+(m.seed||0))*4.2
+   const dSway=cos(oAge*.32+(m.seed||0))*4.2*.32
+   const dist=spd*oAge
+   const x=ox+odx*dist+orx*sway
+   const z=oz+odz*dist+orz*sway
+   const yaw=atan2(odx*spd+orx*dSway,-(odz*spd+orz*dSway))
+   out.x=x;out.z=z;out.yaw=yaw;out.speed=hypot(spd,dSway)
+   out.phase='owner';out.since=oAge;out.hidden=false;out.restored=0
+   out.submerge=0;out.fade=min(ease(oAge/2),ease(left/5));out.age=age;out.left=left
+   return out
+  }
+  // m.state === 'returned': pauses beaming with hat restored on his head, tips it, then rows happily away!
+  const since=max(0,t-(m.actAt??t))
+  const rx=Number.isFinite(m.rx)?m.rx:ox
+  const rz=Number.isFinite(m.rz)?m.rz:oz
+  const ryaw=Number.isFinite(m.ryaw)?m.ryaw:oyaw
+  const rdx=sin(ryaw),rdz=-cos(ryaw)
+  const moveT=max(0,since-4.2)
+  const spd=moveT>0?2.35*ease(moveT/2.2):0
+  const dist=moveT>0?2.35*(moveT-1.1*(1-ease(moveT/2.2))):0
+  out.x=rx+rdx*dist;out.z=rz+rdz*dist;out.yaw=ryaw;out.speed=spd
+  out.phase='returned';out.since=since;out.hidden=false;out.restored=ease(since/.75)
+  out.submerge=0;out.fade=ease(left/5);out.age=age;out.left=left
+  return out
+ }
+
+ if(m.kind==='mist'){
+  const x=m.x0+m.vx*age
+  const z=m.z0+m.vz*age
+  const since=m.state==='acted'?max(0,t-(m.actAt??t)):-1
+  // On clap: fiddle pauses, takes a graceful courtly bow (0.6..4.8 s), then dissolves into lifting mist!
+  const bow=since>=0?ease((since-.4)/1.1)*(1-ease((since-4.6)/1.6)):0
+  const dissolve=since>=0?ease((since-3.8)/7.5):0
+  const fade=min(ease(age/3.2),ease(left/6))*(1-dissolve)
+  out.x=x;out.z=z;out.yaw=baseYaw;out.speed=baseSpeed
+  out.bow=bow;out.dissolve=dissolve;out.since=max(0,since)
+  out.playing=since<0||since<1.1
+  out.submerge=0;out.fade=fade;out.age=age;out.left=left
+  return out
+ }
+
  out.x=m.x0;out.z=m.z0;out.yaw=baseYaw;out.speed=0;out.lookBack=0;out.submerge=0;out.fade=1;out.age=age;out.left=left
  return out
 }
@@ -339,6 +460,8 @@ export function canMeetAction(m,pos,t,isShip=false){
  if(!m||!pos)return false
  if(m.kind==='sofa'){
   if(m.state!=='idle'||m.hailed)return false
+ }else if(m.kind==='hat'){
+  if(m.state!=='idle'&&m.state!=='owner')return false
  }else if(m.state!=='idle'){
   return false
  }
@@ -346,6 +469,7 @@ export function canMeetAction(m,pos,t,isShip=false){
  if(!def)return false
  const at=meetingAt(m,t)
  if(at.left<4)return false
- const reach=isShip?(def.shipReach||def.reach):def.reach
+ let reach=isShip?(def.shipReach||def.reach):def.reach
+ if(m.kind==='hat'&&m.state==='owner')reach=isShip?(def.ownerShipReach||def.ownerReach):def.ownerReach
  return hypot(pos.x-at.x,pos.z-at.z)<=reach
 }
