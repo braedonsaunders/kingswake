@@ -321,7 +321,7 @@ export function mapTools(chart){
   }
   const dense=view.scale*1000
   for(const s of wonders){
-   if(s.drift||!all&&oddThings.has(s.id)&&!found(p,s))continue
+   if(s.uncharted||s.drift||!all&&oddThings.has(s.id)&&!found(p,s))continue
    const active=story.has('site.'+s.id)
    if(!detail&&!active)continue
    if(s.small){

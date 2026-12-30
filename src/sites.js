@@ -10,6 +10,7 @@ import {distant} from './land.js'
 import {buildersFor} from './wonders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark,floatPose} from '../shared/sites.js'
+import {mistHookCycle} from '../shared/mistHook.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
@@ -169,8 +170,9 @@ export function makeSites(scene,chart,g,quality,renderer){
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
-   const nearR=s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:s.land?72:far
-   if(entry.job)entry.outside?.show(true)
+   const nearR=s.settle?.fogOnly?640:s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:s.land?72:far
+   const fogGone=!!s.settle?.fogOnly&&!mistHookCycle(g.w?.time??0,state().state).active
+   if(entry.job)entry.outside?.show(!fogGone)
    if(entry.far&&entry.job&&rangeHere>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6)){
     if(entry.job.next().done)entry.job=null
@@ -179,7 +181,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    if(entry.job)continue
    if(entry.far){
     entry.near.visible=d<=nearR&&entry.inside?.ready!==false
-    entry.far.visible=!entry.near.visible
+    entry.far.visible=!entry.near.visible&&!fogGone
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
     if(!entry.near.visible){entry.parts?.show(false);continue}
    }

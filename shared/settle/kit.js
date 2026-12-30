@@ -10,6 +10,7 @@ import {isNight} from '../talk.js'
 import {streetTime,stopped} from '../rounds.js'
 import {placesIn,cramped,seatsAt} from './interiors.js'
 import {applySiteReach} from '../stopReach.js'
+import {mistHookCycle} from '../mistHook.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -1112,6 +1113,7 @@ function legAt(site,person,leg,time){
 
 // Where a villager is right now.
 export function personAt(site,person,time=600,weather,w){
+ if(site.settle?.fogOnly&&!mistHookCycle(time,w?.province?.sites?.state).active)return {x:0,y:0,z:0,hidden:true}
  if(person.days&&site.inDays&&!site.inDays(person.days,w||{time}))return {x:0,y:0,z:0,hidden:true}
  if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
@@ -1153,6 +1155,18 @@ export function buildTalk(place,person){
    if(price>0)choices.push({say:'Sell '+goodLabel(k)+' (+'+price+' crowns)',cost:{[k]:1},give:{gold:price},sound:'coin',flag:met,to:'sold'})
   }
  }
+ if(Array.isArray(person.deals)){
+  person.deals.forEach((dl,di)=>{
+   const to='deal'+di
+   choices.push({
+    say:dl.say,to,
+    ...(dl.cost?{cost:dl.cost}:{}),...(dl.give?{give:dl.give}:{}),
+    ...(dl.keep?{keep:dl.keep}:{}),...(dl.once?{once:true}:{}),
+    ...(dl.sound?{sound:dl.sound}:{}),...(dl.tells?{tells:dl.tells}:{}),
+    flag:dl.flag?[met,...[dl.flag].flat()]:met
+   })
+  })
+ }
  const homeB=(place.buildings||[]).find(b=>b.id===person.home)
  const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
  if(homeB?.type==='inn'||/\binn/i.test(occ)){
@@ -1184,6 +1198,11 @@ export function buildTalk(place,person){
   L.trouble.forEach((line,i)=>{
    const next=i+1<L.trouble.length?[{say:'Anything else?',to:'trouble'+(i+1)}]:[]
    nodes['trouble'+i]={text:'“'+line+'”',line,choices:next}
+  })
+ }
+ if(Array.isArray(person.deals)){
+  person.deals.forEach((dl,di)=>{
+   nodes['deal'+di]={text:'“'+dl.reply+'”',line:dl.reply,choices}
   })
  }
  nodes.bought={text:'“There you are. Fair weight.”',line:'There you are. Fair weight.',choices}
@@ -1337,7 +1356,10 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const f of finds){
   marks.push({
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
-   reach:f.reach||2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
+   reach:f.reach||2.3,label:f.label,once:f.once===false?false:'player',
+   read:typeof f.read==='function'?f.read:[f.label,f.text],
+   ...(f.give?{give:f.give}:{}),...(f.keep?{keep:f.keep}:{}),...(f.when?{when:f.when}:{}),
+   empty:f.empty||'Already looked through.',...(place._h&&!place._loaded&&!f.text&&typeof f.read!=='function'?{_slim:true}:{})
   })
  }
  // Expand beasts into individual entries for rendering.
@@ -1374,10 +1396,11 @@ export function planPlace(rawPlace,{register=false}={}) {
  const view=max({village:660,cluster:520,camp:380,stop:340}[place.size]||480,place.view||0)
  const site={
   id:place.id,settle:place,seed,build:'settle',way:true,small:true,
+  ...(place.uncharted?{uncharted:true,secret:true}:{}),...(place.fogOnly?{fogOnly:true}:{}),
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
   shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,...(place.band?{band:place.band}:{}),
-  beacon:place.beacons?.length?place.beacons.map(o=>({...o})):(place.size==='village'||place.size==='cluster'?[(()=>{
+  beacon:place.noBeacon?null:place.beacons?.length?place.beacons.map(o=>({...o})):(place.size==='village'||place.size==='cluster'?[(()=>{
    const lm=props.find(pr=>pr.type==='fire'||pr.type==='lantern')||buildings.find(b=>b.type==='inn'||b.type==='store'||b.type==='chapel')||buildings[0]
    return {x:lm?.x||0,z:lm?.z||0,y:lm?.type==='fire'?1.2:2.8,colour:0xffaa55,size:place.size==='village'?2.8:2.0,night:true,far:true}
   })()]:null)

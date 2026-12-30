@@ -60,6 +60,7 @@ import {makeSteamships} from './steamships.js'
 import {buildSteamer,fleetSamples} from './steamship.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
+import {mistHookFogAt,mistHookCycle,MIST_X,MIST_Z} from '../shared/mistHook.js'
 import {highSeas} from './highseas.js'
 import {distantShore} from './webgpu/waterSky.js'
 import {coasts} from './coast.js'
@@ -228,7 +229,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
 
 export async function province(renderer,chart,g,api,ready){
  const scene=ready?.scene||new T.Scene(),culled=new Map()
- let cavern,loadingCave
+ let cavern,loadingCave,lastMistSmell=-999
  let deepNow=false
  const camera=ready?.camera||landingCamera()
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
@@ -544,9 +545,15 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))
   const fog=g.fog=fogAt(g.w?.time||0,camera.position.x,camera.position.z)
-  sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
-  // The islands have some of their own.
-  if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
+  const localMist=Math.max(isle.mist,mistHookFogAt(g.w?.time||0,camera.position.x,camera.position.z,g.w?.province?.sites?.state))
+  sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(localMist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
+  // The islands and Mist-Hook fog rendezvous have mist of their own.
+  if(localMist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,localMist);sea.uniforms.wander.value=0}
+  const mistNow=g.w?.time||0,mistDist=Math.hypot(camera.position.x-MIST_X,camera.position.z-MIST_Z)
+  if(mistDist<4600&&mistNow-lastMistSmell>90){
+   const mc=mistHookCycle(mistNow,g.w?.province?.sites?.state)
+   if(mc.smell>.18&&!mc.active){lastMistSmell=mistNow;g.sound?.captions?.cue('A cold drift of pine-pitch, wet wool, and burnt lamp-oil blows in from southeast of Gull Rock.',{x:MIST_X,y:2,z:MIST_Z},{secs:5.2})}
+  }
   if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
   // The camera can be below the lake and still have a dry roof.
@@ -561,7 +568,7 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&covered()))
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms
-  if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
+  if(localMist>.01)scene.fog.density=visibility.value+=.014*localMist
    // Subtle stand-specific light and damp mist when walking through the bush.
    // A skiff still uses the walking camera. The forest survey extends
    // out into the lake, but its swamp mist must stop at the bank.
