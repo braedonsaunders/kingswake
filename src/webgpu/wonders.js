@@ -18,7 +18,7 @@ export function warmWonders(stage,palette){
  b.box('plain',0xffffff,0,0,0,1,1,1)
  const geometry=b.finish(palette).children[0].geometry
  for(const key of ['plain','brass','bark','rock','oak'])stage.warm(geometry,palette[key])
- for(const key of ['plain','brass','oak','lit',...Object.keys(palette).filter(k=>k.startsWith('wonder'))])
+ for(const key of ['plain','brass','oak','lit','green',...Object.keys(palette).filter(k=>k.startsWith('wonder'))])
   stage.warm(geometry,palette[key],{kind:'moves'})
  geometry.dispose()
 }
@@ -54,6 +54,9 @@ export function movingParts(stage,groups){
 }
 
 export function gatherWonders(g,list,ex,ez,reach){
+ // A fixed light on the landing, even when the skiff is a bay away.
+ const lamp=g.shows?.landingLamp
+ if(lamp&&Math.abs(ex-lamp.x)<=reach&&Math.abs(ez-lamp.z)<=reach)list.push(lamp)
  if(!g.sites)return
  for(const [s,entry] of g.sites.live){
   if(!entry.root.visible||!entry.near?.visible)continue

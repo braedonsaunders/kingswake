@@ -98,8 +98,9 @@ export function reefBell(m,far,kit){
  const part=kit.moving||kit.part
  const yoke=part(bell,...m.point(0,3.06,0),m.a)
  yoke.rotation.order='YXZ'
- const wick=part(b=>b.round('lit',0xffcb6d,0,-.173,0,.151,.346,.154,10),...l.point(0,-.068,0))
- const lamp={x:l.x,y:l.y,z:l.z,power:11,colour:0xffb460,on:()=>+wick.visible}
+ const wick=part(b=>b.round('wonderglass',0xffcb6d,0,-.173,0,.151,.346,.154,10),...l.point(0,-.068,0))
+ wick.children[0].castShadow=false
+ const lamp={wonder:true,x:l.x,y:l.y,z:l.z,power:11,colour:0xffb460,on:()=>+wick.visible}
  kit.lights.push(lamp)
  kit.turn=({night})=>{
   const t=max(0,age(kit,'ring-reef')),u=age(kit,'trim-wick')

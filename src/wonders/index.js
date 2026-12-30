@@ -128,7 +128,8 @@ export function wonderLife(kit,life){
  const animal=woodland(kit)
  if(!animal&&!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
-  dispose(){animal?.dispose();glass?.dispose?.();kit.close?.();life.dispose?.()},
+  // The stage owns the glass. Its palette lasts across visits.
+  dispose(){animal?.dispose();kit.close?.();life.dispose?.()},
   update(env){
    if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
    life.update(env);animal?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
