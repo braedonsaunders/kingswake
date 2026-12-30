@@ -228,7 +228,11 @@ export function groveCell(chart,i,j,within){
    const edgeTree=ledge&&at(i+33,j-7)<min(.94,(19-edgeM)*.095)*(stand==='pine_rock'?1:1-str*.85)
    const form=drowned?13:edgeTree?(roll<.18?1:roll<(y<.9?.63:.36)?11:roll<.83?4:0):choose(c,x,z,kind,near,hill,roll,stand,str)
    const growth=.35+.65*min(1,v*1.16)
-   const site=(kind===8?(edgeTree?.88:.5):kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*(.62+.5*min(1,w.tall/22))
+   // On a narrow island the height survey averages crowns with open
+   // water. A pine that found soil above the wash can still grow tall.
+   const canopy=.62+.5*min(1,w.tall/22)
+   const site=ledge?max(.74+.19*min(1,edgeM/9),canopy*(kind===8?.88:1)):
+    (kind===8?.5:kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*canopy
    const standScale=stand==='sugar_bush'?1+.14*str:stand==='hemlock_dark'?1+.15*str:stand==='cedar_swamp'?1-.12*str:stand==='burn'?(form===13?.82+.22*v:.58+.25*v):1
    const s=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))*standScale
    // The photographs and the live tree share a bend along local X.
