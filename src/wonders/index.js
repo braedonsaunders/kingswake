@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {stakeRate} from './voices.js'
-import {addPart,mergeParts,onKitClose,sharedPaintedWoodMaterial,sharedMetalMaterial,addCastBellParts} from './stopArt.js'
+import {addPart,mergeParts,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial,addCastBellParts} from './stopArt.js'
 import {liftDeck} from './motion.js'
 import {instruments} from './instruments.js'
 import {postMarks} from './postMarks.js'
@@ -57,7 +57,130 @@ function field(b,s,pr,far){
   door(b.at(p.x,wonderHeight(s,p),p.z,(pr.a||0)+o.a),i,far)
  }
 }
-registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
+function buildDoors(kit,pr){
+ const {site:s}=kit
+ const host=new T.Group()
+ host.name='Field of doors'
+ kit.root.add(host)
+
+ const disposables=[]
+ const timberMat=sharedTimberMaterial()
+ const metalMat=sharedMetalMaterial()
+ const wParts=[],mParts=[]
+
+ // Rich weathered heritage paint palette (de-saturated slightly from cartoon lacquer so grain reads!)
+ const doorPaints=[0x8e3124,0x255658,0xb07430,0x3c5270,0x485c37,0x693d4f,0xd8cbb0]
+ const knobProfile=[
+  new T.Vector2(0.036,0.000),new T.Vector2(0.036,0.010),new T.Vector2(0.014,0.014),
+  new T.Vector2(0.013,0.042),new T.Vector2(0.026,0.052),new T.Vector2(0.032,0.068),
+  new T.Vector2(0.026,0.084),new T.Vector2(0.004,0.090)
+ ]
+ const brassCol=0xb89649,brassHi=0xc9a858,ironEsc=0x2c2a2c
+
+ const mRot=new T.Matrix4()
+ for(const [i,o] of doors.entries()){
+  const p=from(pr,o.x,o.z)
+  const wy=wonderHeight(s,p),ang=(pr.a||0)+o.a
+  const c=doorPaints[i%doorPaints.length]
+  const frame=i%3?0xddd1b6:0x543629
+  const sillCol=i%3?0x7d6d58:0x432b20
+  const grooveCol=0x2a1e1b
+  const h=2.17+(i%4)*0.08
+
+  mRot.makeRotationY(ang).setPosition(p.x,wy,p.z)
+  const pushW=(g,col,fn)=>{g.applyMatrix4(mRot);addPart(wParts,g,col,fn)}
+  const pushM=(g,col,fn)=>{g.applyMatrix4(mRot);addPart(mParts,g,col,fn)}
+  const boxW=(w,H,d,cx,yBot,cz,col,fn)=>{
+   const g=new T.BoxGeometry(w,H,d)
+   g.translate(cx,yBot+H*0.5,cz)
+   pushW(g,col,fn)
+  }
+  const damp=(_,py)=>0.80+0.20*Math.min(1,Math.max(0,(py-(wy+0.02))/0.55))
+
+  // Weathered timber threshold sill & outer frame jambs
+  boxW(1.50,0.085,0.25,0,-0.04,0,sillCol,damp)
+  for(const sx of [-0.65,0.65])boxW(0.145,h+0.26,0.185,sx,-0.16,0,frame,damp)
+  // Upper transom head jamb + stepped architectural cornice crown header
+  boxW(1.46,0.125,0.195,0,h-0.01,0,frame)
+  boxW(1.56,0.055,0.255,0,h+0.105,0,frame)
+  boxW(1.66,0.070,0.325,0,h+0.155,0,frame)
+
+  // Solid painted timber door leaf core (with subtle damp weathering near bottom rail)
+  boxW(1.17,h,0.125,0,0,0,c,damp)
+
+  // Front & back 4-panel recessed carpentry: stiles, rails, bevelled raised panels & moulded trim!
+  for(const f of [-1,1]){
+   const zFace=f*0.064
+   // Outer casing pilasters framing each jamb face
+   for(const sx of [-0.655,0.655])boxW(0.095,h+0.04,0.048,sx,0.04,f*0.095,frame,damp)
+   // Vertical stiles & center mullion standing proud of panel recess
+   for(const sx of [-0.525,0,0.525])boxW(0.115,h-0.02,0.036,sx,0.01,zFace+f*0.014,c,damp)
+   // Bottom kick rail, lock rail & top rail
+   boxW(1.15,0.18,0.038,0,0.01,zFace+f*0.014,c,damp)
+   boxW(1.15,0.21,0.038,0,0.85,zFace+f*0.014,c)
+   boxW(1.15,0.15,0.038,0,h-0.16,zFace+f*0.014,c)
+
+   // 4 bevelled raised inner wood panels with subtle crisp ogee shadow recess
+   for(const px of [-0.268,0.268]){
+    for(const [py,pH] of [[0.20,0.63],[1.08,h-1.26]]){
+     // Subtle recessed shadow moulding groove
+     boxW(0.40,pH,0.012,px,py,zFace+f*0.005,grooveCol)
+     // Raised bevelled panel field
+     boxW(0.34,pH-0.06,0.022,px,py+0.03,zFace+f*0.015,c,
+      (_,vy)=>0.90+0.12*Math.min(1,Math.max(0,(vy-(wy+py))/pH)))
+     boxW(0.28,pH-0.12,0.014,px,py+0.06,zFace+f*0.024,c)
+    }
+   }
+
+   // Forged dark-iron escutcheon lockplate + keyhole boss on the lock stile
+   const esc=new T.BoxGeometry(0.088,0.21,0.016)
+   esc.translate(0.455,0.955,f*0.095)
+   pushM(esc,ironEsc)
+
+   // Turned dull-brass doorknob (LatheGeometry rose + shank + smooth rounded knob!)
+   const knob=new T.LatheGeometry(knobProfile,14)
+   knob.rotateX(f>0?PI/2:-PI/2)
+   knob.translate(0.455,0.955,f*0.098)
+   pushM(knob,brassCol)
+  }
+
+  // Two brass strap-hinge knuckles along the left jamb edge
+  for(const hy of [0.38,h-0.36]){
+   const kn=new T.CylinderGeometry(0.016,0.016,0.12,8)
+   kn.translate(-0.585,hy,0.082)
+   pushM(kn,ironEsc)
+  }
+
+  // Cast-brass front door knocker (shield backplate + strike stud + circular ring!)
+  const plate=new T.BoxGeometry(0.095,0.24,0.022)
+  plate.translate(0,1.44,0.104)
+  pushM(plate,brassCol)
+  const stud=new T.CylinderGeometry(0.022,0.026,0.024,10)
+  stud.rotateX(PI/2)
+  stud.translate(0,1.34,0.118)
+  pushM(stud,brassHi)
+  const ring=new T.TorusGeometry(0.084,0.015,8,18)
+  ring.translate(0,1.41,0.138)
+  pushM(ring,brassHi)
+ }
+
+ const woodGeo=mergeParts(wParts)
+ const metalGeo=mergeParts(mParts)
+ disposables.push(woodGeo,metalGeo)
+ const woodMesh=new T.Mesh(woodGeo,timberMat)
+ woodMesh.castShadow=true
+ woodMesh.receiveShadow=true
+ const metalMesh=new T.Mesh(metalGeo,metalMat)
+ metalMesh.castShadow=false
+ metalMesh.receiveShadow=true
+ host.add(woodMesh,metalMesh)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
+}
+registerProp('doors',(kit,pr)=>buildDoors(kit,pr))
 // Leave room to walk between the four voices. The first, third, fifth
 // and last boxes stand at the four taps marked out by the beekeeper.
 registerProp('tuned-hives',(kit,pr)=>{
@@ -178,20 +301,161 @@ registerProp('tuned-hives',(kit,pr)=>{
  })
 })
 registerProp('lifting-bar',(kit,pr)=>{
- const {b,site:s,ground}=kit,[end,z]=pr.to,w=end-pr.x,y=ground(pr.x,z)+1.1
- const cedar=0x914827,cream=0xffe1a4,iron=0x323337
- for(const x of [pr.x,end]){
-  const base=ground(x,z)-.35
-  b.box('plain',cedar,x,base,z,.3,y-base+.2,.3)
-  b.box('plain',cream,x,y+.2,z,.34,.13,.34)
-  b.box('plain',iron,x,y-.26,z,.32,.08,.32)
+ const {site:s,ground}=kit,[end,z]=pr.to,w=end-pr.x,y=ground(pr.x,z)+1.1
+ const host=new T.Group()
+ host.name='Toll lifting gate'
+ kit.root.add(host)
+
+ const disposables=[]
+ const timberMat=sharedTimberMaterial()
+ const metalMat=sharedMetalMaterial()
+ const pwParts=[]
+ const barnRed=0x8c3523,creamPaint=0xe4d5b0,stoneFooting=0x6b665d,ironDark=0x26282c,ironBolt=0x666b72
+
+ // 1. Static weathered timber toll posts with moulded cream pyramidal caps, stone base collars,
+ // forged-iron wrap bands, U-clevis pivot bracket & latch rest cradle.
+ for(const [pi,x] of [pr.x,end].entries()){
+  const gY=ground(x,z),base=gY-0.35,postH=y-base+0.20
+  // Hewn stone footing collar grounding the post into the gravel road
+  const foot=new T.BoxGeometry(0.42,0.22,0.42)
+  foot.translate(x,gY-0.02,z)
+  addPart(pwParts,foot,stoneFooting)
+  // Heavy weathered barn-red square timber post (slight earth-splash darkening near ground)
+  const post=new T.BoxGeometry(0.30,postH,0.30)
+  post.translate(x,base+postH*0.5,z)
+  addPart(pwParts,post,barnRed,(_,py)=>0.74+0.26*Math.min(1,Math.max(0,(py-gY)/0.95)))
+  // Stepped wooden drip collar + bevelled pyramidal weathered cream post cap!
+  const skirt=new T.BoxGeometry(0.35,0.048,0.35)
+  skirt.translate(x,y+0.215,z)
+  addPart(pwParts,skirt,creamPaint)
+  const capBody=new T.BoxGeometry(0.37,0.068,0.37)
+  capBody.translate(x,y+0.272,z)
+  addPart(pwParts,capBody,creamPaint)
+  const capPyr=new T.CylinderGeometry(0.06,0.26,0.075,4)
+  capPyr.rotateY(PI/4)
+  capPyr.translate(x,y+0.342,z)
+  addPart(pwParts,capPyr,creamPaint)
+
+  // Two forged-iron wrap-around reinforcement straps with corner hex bolt heads!
+  for(const by of [y-0.22,gY+0.22]){
+   const band=new T.BoxGeometry(0.326,0.068,0.326)
+   band.translate(x,by,z)
+   addPart(pwParts,band,ironDark)
+   for(const sx of [-0.11,0.11])for(const sz of [-0.172,0.172]){
+    const bolt=new T.CylinderGeometry(0.015,0.015,0.018,6)
+    bolt.rotateX(PI/2)
+    bolt.translate(x+sx,by,z+sz)
+    addPart(pwParts,bolt,ironBolt)
+   }
+  }
+
+  if(pi===0){
+   // Hinge post (pr.x): heavy forged-iron U-clevis pivot bracket & horizontal steel axle bolt!
+   const backPlate=new T.BoxGeometry(0.24,0.28,0.045)
+   backPlate.translate(x,y,z+0.155)
+   addPart(pwParts,backPlate,ironDark)
+   for(const sx of [-0.11,0.11]){
+    const cheek=new T.BoxGeometry(0.036,0.22,0.18)
+    cheek.translate(x+sx,y,z+0.21)
+    addPart(pwParts,cheek,ironDark)
+   }
+   const axle=new T.CylinderGeometry(0.034,0.034,0.30,12)
+   axle.rotateX(PI/2)
+   axle.translate(x,y,z+0.235)
+   addPart(pwParts,axle,ironBolt)
+  }else{
+   // Latch post (end): carved iron-lined U-cradle rest receiving the lowered boom + padlock staple!
+   const shelf=new T.BoxGeometry(0.24,0.055,0.24)
+   shelf.translate(x,y-0.115,z+0.21)
+   addPart(pwParts,shelf,ironDark)
+   const lip=new T.BoxGeometry(0.24,0.14,0.038)
+   lip.translate(x,y-0.055,z+0.31)
+   addPart(pwParts,lip,ironDark)
+  }
  }
- const arm=(kit.moving||kit.part)(m=>{
-  m.box('plain',cedar,w/2-.49,-.09,0,w+1.18,.18,.15)
-  for(let i=0;i<5;i++)m.box('plain',cream,(i+.5)*w/5,-.094,0,w/10,.188,.16)
-  m.box('plain',iron,-.86,-.22,0,.43,.44,.32)
-  m.box('plain',iron,0,-.12,0,.25,.24,.22)
- },pr.x,y,z+.21)
+
+ const postWoodGeo=mergeParts(pwParts)
+ disposables.push(postWoodGeo)
+ const postWoodMesh=new T.Mesh(postWoodGeo,timberMat)
+ postWoodMesh.castShadow=true
+ postWoodMesh.receiveShadow=true
+ host.add(postWoodMesh)
+
+ // 2. Pivoting weathered striped timber toll boom + riveted iron pivot yoke & cast-iron ballast box!
+ const arm=new T.Group()
+ arm.position.set(pr.x,y,z+0.21)
+ const awParts=[],amParts=[]
+ const totalLen=w+1.18,xStart=-1.08
+ // Build alternating weathered barn-red and warm cream timber segments along the boom!
+ const segCount=10
+ const segLen=totalLen/segCount
+ for(let i=0;i<segCount;i++){
+  const sx=xStart+(i+0.5)*segLen
+  const taper=1-0.22*(i/segCount)
+  const seg=new T.BoxGeometry(segLen+0.004,0.175*taper,0.145*taper)
+  seg.translate(sx,0,0)
+  addPart(awParts,seg,i%2?creamPaint:barnRed,(_,py)=>0.88+0.14*Math.min(1,Math.max(0,(py+0.09)/0.18)))
+ }
+ // Forged-iron end ferrule capping the far tip of the boom
+ const tipCap=new T.BoxGeometry(0.06,0.145,0.125)
+ tipCap.translate(xStart+totalLen+0.02,0,0)
+ addPart(amParts,tipCap,ironDark)
+
+ // Heavy riveted forged-iron pivot yoke strapped around the boom at x = 0!
+ for(const ux of [-0.12,0.12]){
+  const strap=new T.BoxGeometry(0.048,0.225,0.195)
+  strap.translate(ux,0,0)
+  addPart(amParts,strap,ironDark)
+ }
+ const yokePlate=new T.BoxGeometry(0.30,0.21,0.036)
+ yokePlate.translate(0,0,0.095)
+ addPart(amParts,yokePlate,ironDark)
+ const hubCap=new T.CylinderGeometry(0.052,0.058,0.055,12)
+ hubCap.rotateX(PI/2)
+ hubCap.translate(0,0,0.115)
+ addPart(amParts,hubCap,ironBolt)
+
+ // Authentic cast-iron counterweight ballast chest at x = -0.86 (stacked iron plates + straps + lifting bail!)
+ const cwX=-0.86
+ for(let pIdx=0;pIdx<4;pIdx++){
+  const plate=new T.BoxGeometry(0.39,0.088,0.29)
+  plate.translate(cwX,-0.15+pIdx*0.10,0)
+  addPart(amParts,plate,pIdx%2?0x2b2d31:0x34373c)
+ }
+ // Riveted iron strap cage & corner angles binding the ballast plates to the boom tail
+ for(const sx of [-0.18,0.18]){
+  const cage=new T.BoxGeometry(0.045,0.44,0.325)
+  cage.translate(cwX+sx,0,0)
+  addPart(amParts,cage,ironDark)
+  for(const by of [-0.16,0.16]){
+   const nut=new T.CylinderGeometry(0.016,0.016,0.024,6)
+   nut.rotateX(PI/2)
+   nut.translate(cwX+sx,by,0.168)
+   addPart(amParts,nut,ironBolt)
+  }
+ }
+ // Forged iron lifting bail ring atop the counterweight chest
+ const bail=new T.TorusGeometry(0.068,0.015,7,14,PI)
+ bail.translate(cwX,0.22,0)
+ addPart(amParts,bail,ironBolt)
+
+ const boomWoodGeo=mergeParts(awParts)
+ const boomMetalGeo=mergeParts(amParts)
+ disposables.push(boomWoodGeo,boomMetalGeo)
+ const boomWoodMesh=new T.Mesh(boomWoodGeo,timberMat)
+ boomWoodMesh.castShadow=false
+ boomWoodMesh.receiveShadow=true
+ const boomMetalMesh=new T.Mesh(boomMetalGeo,metalMat)
+ boomMetalMesh.castShadow=false
+ boomMetalMesh.receiveShadow=true
+ arm.add(boomWoodMesh,boomMetalMesh)
+ host.add(arm)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
+
  const k=s.id+'.'+s.bar.doing.id
  kit.turn=({g,state})=>{
   const left=16-(g.w.time-state.state[s.id+'.bar'])
