@@ -3,19 +3,22 @@
 import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
 const out={}
-for(const [name,x,z] of [['middle',null,null],['far',-40180,8352]]){
+// One place a run: node tests/toolSteady.mjs far
+for(const [name,x,z] of [['middle',null,null],['far',-40180,8352]].filter(o=>o[0]===(process.argv[2]||'far'))){
  const v=await voyage('tool-steady-'+name,({p,world,ashore})=>{
-  p.first={s:5};world.w.time=900;p.god=true;p.tool='pistol';p.guns={...p.guns,pistol:1}
+  p.first={s:5};world.w.time=900;p.god=true;p.gear.pistol=true;p.tool='pistol';p.loaded={pistol:true}
   if(x!=null)ashore(x,z)
  },{width:1280,height:720})
  const {page}=v
  try{
   await page.waitForFunction(()=>window.kw?.mode==='play'&&window.kw.walker,null,{timeout:60000})
   await wait(7000)
+  for(const way of ['coarse','fine']){
+  await page.evaluate(c=>{window.kwCoarse=c},way==='coarse');await wait(3500)
   const shots=[]
   for(let i=0;i<10;i++){
    await page.evaluate(i=>{const g=window.kw;g.clock0??=g.clock;const q=g.walker;q.x+=.0011;q.z+=.0007},i)
-   await wait(120);shots.push(await page.screenshot({path:'output/tool-steady-'+name+'/'+i+'.png'}))
+   await wait(120);shots.push(await page.screenshot({path:'output/tool-steady-'+name+'/'+way+i+'.png'}))
   }
   // Decode in the page: the same crop, in grey, compared one after the other.
   const {sum,worst}=await page.evaluate(async list=>{
@@ -24,7 +27,8 @@ for(const [name,x,z] of [['middle',null,null],['far',-40180,8352]]){
    return {sum,worst}
   },shots.map(b=>b.toString('base64')))
   const px=shots
-  out[name]={mean:+(sum/(px.length-1)).toFixed(3),worst:+worst.toFixed(3),at:await page.evaluate(()=>[window.kw.walker.x,window.kw.p.tool])}
+  out[name+' '+way]={mean:+(sum/(px.length-1)).toFixed(3),worst:+worst.toFixed(3),at:await page.evaluate(()=>[window.kw.walker.x,window.kw.p.tool])}
+  }
  }finally{await v.close?.()}
 }
 console.log(JSON.stringify(out))
