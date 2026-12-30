@@ -392,5 +392,336 @@ export default [
     lines:['Three skips across the dark glass, then a fourth nobody expected.'],
     again:['Two quiet rings widen toward the far cedars.']}
   ]
+ },
+
+ {id:'portage-constable',size:'stop',kind:'Portage post',on:'shore',
+  name:'The Portage Constable',x:-5660,z:10240,yaw:5.5,r:34,
+  sight:[[0,24,14],[0,-16,10]],
+  text:'A red-painted hut stands beside a cedar pole across the landing. A brass scale sits on the inspection desk.',
+  buildings:[
+   {id:'booth',type:'hut',x:-6.8,z:-5.2,a:.25,name:'Portage Customs',paint:0x8c2e28,seed:51}
+  ],
+  props:[
+   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
+   {id:'bar',type:'fence',x:-3.5,z:3,to:[3.5,3]},
+   {id:'desk',type:'table',x:0,z:-2,a:0},
+   {id:'lamp',type:'lantern',x:4.2,z:5.8,a:0},
+   {id:'flag',type:'flag',x:-5.5,z:5.2,a:0,colour:0x9e2b24},
+   {id:'impound',type:'canoe',x:6.2,z:1.2,a:-.4},
+   {id:'wait-bench',type:'bench',x:-5.5,z:1.2,a:.5},
+   {id:'sign',type:'sign',x:5.2,z:-6.5,a:.15,text:'PORTAGE CUSTOMS\nDECLARE ALL HATS'}
+  ],
+  paths:[[0,-16,0,8,1.5],[0,-2,-6.8,-2.5,1.2],[0,1,-5.5,1.2,1.1]],
+  finds:[
+   {id:'tariff',x:0,z:-2,y:.9,label:'Read the schedule of duties',
+    text:'Schedule B, in neat purple ink. Birchbark canoes, nil. Salt pork, nil. Felt hats over four inches in the crown, one crown or surrender into bond. A spare silver coin rests under the brass weight.',
+    give:{gold:1}}
+  ],
+  people:[
+   {id:'vernon',name:'Vernon Hesketh',sex:'m',age:52,trade:'customs officer',
+    looks:'brushed serge tunic, pocket inkwell on a string, brass ruler tucked in his belt',temper:'fussy',
+    day:[[6,'desk','checks tariffs'],[11,'jetty','watches river'],[14,'desk','weighs hats'],[18,'lamp','lights post'],[21,'booth','sleeps']],
+    home:'booth',
+    lines:{
+     hello:[
+      'Halt at the cedar pole, kindly. Are you crossing from the south bank into the Dominion proper, or merely taking air?',
+      'Everyone insists this is all Ontario on both sides, which only shows nobody reads the revised boundary bulletin of eighty-nine.',
+      'Step up to the table and set your hat on the left pan. If you are bareheaded I still have to enter a nil return in column four.'
+     ],
+     again:[
+      'Back across the line already? I have my purple ink uncorked, so we can clear your papers in two minutes.',
+      'A logging crew tried to carry a flat-bottomed skiff through the cedars behind my hut yesterday to dodge the hat schedule. I heard them snapping twigs for half a mile.'
+     ],
+     evening:[
+      'Lantern goes up at seven so the river traffic sees the bar in time. Nothing worse than an uninspected canoe gliding past in the dark.'
+     ],
+     rain:[
+      'Wet felt weighs twice as much as dry, which puts honest travellers into the upper bracket, so I make a fair allowance of two ounces in rain.'
+     ],
+     winter:[
+      'Dog teams have to stop at the pole just the same as canoes. I stamped a lead husky’s collar last January for want of a hat.'
+     ],
+     known:[
+      'Your slip is already on file, so you may lift the cedar pole yourself whenever you pass through.'
+     ],
+     trouble:[
+      'There is a grounded steamer west of here that has never submitted a harbour manifest since eighty-eight.'
+     ],
+     about:[
+      'The Ottawa office stopped answering my quarterly returns in ninety-one, which I take to mean the accounts balance to the penny.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'declare-hat',do:'bribe',x:0,z:-.6,cost:{gold:1},
+    short:'Vernon taps the brass scale. “One crown for the Dominion stamp, or kindly leave your hat in bond.”',
+    label:'Pay the hat duty (1 crown)',
+    lines:['He weighs your hat, enters three figures in purple ink, and stamps a paper slip with a firm thump.'],
+    again:['He checks the scale, nods at your previous entry, and initials the margin in purple ink.'],
+    flag:'portage-stamped'},
+   {id:'lift-bar',do:'turn',x:0,z:3,
+    needs:'portage-stamped',shut:'The cedar pole is pegged down. Vernon points quietly back to his inspection table.',
+    label:'Lift the portage bar',
+    lines:['The cedar pole swings up with a clean wooden clack. Vernon salutes with two fingers and turns back to his ledger.'],
+    again:['The bar lifts smoothly. Vernon calls out “Safe crossing” without looking up from column four.']}
+  ]
+ },
+
+ {id:'six-oclock-cow',size:'cluster',kind:'Island dairy',on:'island',
+  name:'The Six-O’Clock Cow',x:340,z:4760,yaw:4.71,r:36,
+  sight:[[0,22,14],[0,-14,10]],
+  text:'A whitewashed dairy cabin looks out across the strait. A lamp hangs beside the landing and an oak trough sits ready on the grass.',
+  buildings:[
+   {id:'dairy',type:'cabin',x:-7.8,z:-8.5,a:0,name:'Island Dairy',paint:0xe8dfc8,seed:61,open:true}
+  ],
+  props:[
+   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
+   {id:'cow-lamp',type:'lantern',x:3.2,z:6.2,a:0},
+   {id:'trough',type:'trough',x:4.5,z:-1.5,a:.2},
+   {id:'bench',type:'bench',x:-4.5,z:3.5,a:.3},
+   {id:'line',type:'washing',x:-11.5,z:-1,a:.4},
+   {id:'wood',type:'woodpile',x:8.5,z:-6.2,a:1.3},
+   {id:'sign',type:'sign',x:-3.8,z:7.5,a:.1,text:'DAIRY LANDING\nCLEAR WATER AT SIX'}
+  ],
+  beasts:[{kind:'cow',x:2.6,z:2.5,n:1}],
+  paths:[[0,-14,0,8,1.5],[0,1,-7.5,-2.5,1.3],[0,1,4.5,-1.5,1.2]],
+  finds:[
+   {id:'churn-note',x:-7.8,z:-8.5,y:.85,label:'Read the milking slate',
+    text:'A slate nailed beside the butter churn. Tuesday, 6:02, west chop. Wednesday, 6:00, came ashore with a water lily on her left horn. Thursday, 5:59. A fresh tin of lamp oil sits by the door.',
+    give:{oil:1}}
+  ],
+  people:[
+   {id:'ruthie',name:'Ruthie Dunning',sex:'f',age:46,trade:'dairy keeper',
+    looks:'blue print apron, rolled sleeves, knitted shawl pinned with a wooden toggle',temper:'chatty',
+    day:[[6,'dairy','skims cream'],[10,'trough','sets oats'],[14,'bench','knits'],[17,'cow-lamp','watches strait'],[21,'dairy','sleeps']],
+    home:'dairy',
+    lines:{
+     hello:[
+      'Oh, mind the landing boards if it is near six, because Daisy comes straight up the gravel once she smells the oats, and my uncle Thomas used to keep a Hereford down by Callander that would not even step in a puddle, though Thomas had terrible boots so maybe she learned it from him, where was I?',
+      'Fresh buttermilk inside if you brought a mug. She swims over from the south point every evening at six sharp and swims back at sunrise for the clover.'
+     ],
+     again:[
+      'You caught us on a calm afternoon! Yesterday there was a whitecap off the point and I stood out here waving my apron for ten minutes before I remembered Daisy never looks at aprons, only at the lamp.',
+      'Did you try putting grain in her trough? She is ever so polite once she shakes the lake water off her ears.'
+     ],
+     evening:[
+      'Nearly her hour now. Hang the lamp high and listen for the steady splash out past the reeds.'
+     ],
+     rain:[
+      'Rain does not bother her a bit. She is wet from the chin down already by the time she reaches the shoal.'
+     ],
+     winter:[
+      'In January she walks straight across the ice at six instead of swimming, which is much tidier for the porch floor.'
+     ],
+     known:[
+      'Go on and ring the bell by the lamp if you like. She knows your step now and will answer from the far point.'
+     ],
+     trouble:[
+      'Somebody down in the south hills shouted about a swimming cow once and I heard it echoed back a whole day later when I was picking berries.'
+     ],
+     about:[
+      'My grandfather cleared this pasture in seventy-six and left the mainland meadow to my sister, so Daisy splits her day between the two farms like a sensible creature.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'feed-cow',do:'feed',x:4.5,z:-1.5,label:'Put grain in the trough',
+    lines:['The cow shakes lake water off her shoulders, walks calmly to the oak trough and eats without hurrying.'],
+    again:['She nudges your sleeve once with a damp nose before finishing the oats.'],
+    flag:'cow-fed'},
+   {id:'ring-six',do:'ring',x:3.2,z:6.2,
+    needs:'cow-fed',shut:'Ruthie waves from the porch. Put oats in the trough first or she will swim straight past the landing.',
+    label:'Ring the six-o’clock bell',
+    lines:['One clear bronze stroke carries across the strait. On the far shore, a pale speck steps calmly into the water.'],
+    again:['The bell rings out over the ripples. Daisy lifts her head from the trough and blinks once.'],
+    heard:'slow-echo'}
+  ]
+ },
+
+ {id:'lantern-lilies',size:'stop',kind:'Quiet cove',on:'shore',wild:true,
+  name:'Lantern Lilies',x:-12300,z:10500,yaw:0,r:30,
+  sight:[[0,16,14],[0,-12,6]],
+  text:'A sheltered cove tucked out of the French River current. A small shore lamp marks a cedar bench beside the water.',
+  buildings:[],
+  props:[
+   {id:'seat',type:'bench',x:0,z:4.5,a:0},
+   {id:'shore-lamp',type:'lantern',x:-3.8,z:6.2,a:0},
+   {id:'boat',type:'canoe',x:5.2,z:7.5,a:-.5},
+   {id:'cove-stones',type:'stones',x:-5.5,z:3.5,a:.2}
+  ],
+  paths:[[0,-14,0,4.5,1.1]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'light-lily',do:'light',x:0,z:7.5,label:'Set a paper lantern on the water',
+    lines:['The little wax cup catches a slow eddy and drifts out among the lily leaves, trailing a pale gold ring.'],
+    night:['The lantern floats out to join six others already turning slowly in the black cove.'],
+    rain:['You cup your palm round the match until the wick takes. The small flame rides steady under the drops.'],
+    flag:'lily-lit'},
+   {id:'sit-cove',do:'sit',x:0,z:4.5,y:.48,a:0,label:'Sit by the cove',
+    lines:['Still water held between two cedar banks. Wide lily leaves rock in the small wash.'],
+    night:['Warm dots of candlelight turn slowly along the far reeds without a sound.'],
+    rain:['Fine rain dimples the cove from bank to bank.'],
+    again:['A paper lantern drifts halfway to the opposite cedars and is still burning.']}
+  ]
+ },
+
+ {id:'bathtub-regatta',size:'cluster',kind:'Island race course',on:'island',
+  name:'The Tin-Tub Regatta',x:-5580,z:7150,yaw:3.14,r:38,
+  sight:[[0,26,16],[0,-16,12]],
+  text:'Two coloured flags snap above a weathered jetty. A copper washbasin sits on the timer’s table beside a painted course board.',
+  buildings:[
+   {id:'boathouse',type:'netshed',x:-8.8,z:-5.2,a:.2,name:'Regatta Shed',paint:0x385870,seed:71}
+  ],
+  props:[
+   {id:'jetty',type:'jetty',x:0,z:8,to:[0,22],w:2.0},
+   {id:'flag-a',type:'flag',x:-5.4,z:5.5,a:0,colour:0xc94230},
+   {id:'flag-b',type:'flag',x:5.4,z:5.5,a:0,colour:0x2b5e8a},
+   {id:'lamp',type:'lantern',x:4.2,z:7.5,a:0},
+   {id:'timer-table',type:'table',x:6.5,z:-1.5,a:-.3},
+   {id:'bench',type:'bench',x:-5.5,z:2.5,a:.4},
+   {id:'skiff',type:'rowboat',x:-6.8,z:7.8,a:.4},
+   {id:'sign',type:'sign',x:6.2,z:4.5,a:-.15,text:'ANNUAL TIN-TUB REGATTA\nNO OARS OVER FOUR FEET'}
+  ],
+  paths:[[0,-16,0,8,1.5],[0,1,-8.8,-2,1.2],[0,1,6.5,-1.5,1.2]],
+  finds:[
+   {id:'trophy',x:6.5,z:-1.5,y:.9,label:'Inspect the copper washbasin',
+    text:'A dented copper washbasin wired upright to a cedar block. Scratched neatly with a nail: 1894, T. McBride, stayed dry to the buoy. 1895, nobody. A silver crown sits inside the basin.',
+    give:{gold:1}}
+  ],
+  people:[
+   {id:'cecil',name:'Cecil Armitage',sex:'m',age:59,trade:'regatta commodore',
+    looks:'peaked yachting cap, brass megaphone under one arm, chalk dust on his cuffs',temper:'strict',
+    day:[[6,'boathouse','checks tubs'],[10,'jetty','measures course'],[15,'timer-table','checks rules'],[19,'lamp','trims lamp'],[22,'boathouse','sleeps']],
+    home:'boathouse',
+    lines:{
+     hello:[
+      'Rule one is plain: no oar over four feet, no keel nailed under the rim, and no bailing with your boots.',
+      'Bring a skiff to the end of the jetty if you want an official time out to the channel mark. We allow wooden hulls for practice heats.'
+     ],
+     again:[
+      'Good straight pull on your last run, though you drifted half a length east of the flag.',
+      'McBride still holds the ninety-four record because his washboiler had a rolled lip that shed the chop.'
+     ],
+     evening:[
+      'Wind drops right off after seven. Best water of the day for a timed heat if you bring a lantern on the bow.'
+     ],
+     rain:[
+      'In rain we allow one tin bailer per tub, capacity not to exceed a quart.'
+     ],
+     winter:[
+      'We tried sliding the tubs across the ice in ninety-three, and two men ended up half a mile past the committee table.'
+     ],
+     known:[
+      'You earned your line on the copper basin. Scratch your initials cleanly with the nail on the table.'
+     ],
+     trouble:[
+      'The customs fellow up the French River tried to tax our spare washbasins as domestic hardware.'
+     ],
+     about:[
+      'Started as a bet between three timber scalers and a tinsmith from Sturgeon Falls. The tinsmith sank ten feet off the dock and immediately became chief judge.'
+     ]
+    }},
+   {id:'winnie',name:'Winnie Cobbold',sex:'f',age:41,trade:'timekeeper',
+    looks:'bright red handkerchief tied at her wrist, silver stopwatch on a ribbon, sun-pink cheeks',temper:'cheerful',
+    day:[[6,'timer-table','winds watch'],[11,'jetty','waves starts'],[16,'bench','polishes basin'],[20,'boathouse','rests']],
+    home:'boathouse',
+    lines:{
+     hello:[
+      'Oh, wonderful, another entry! Bring a rowboat right up to the end of our pier and I will drop the handkerchief whenever you are ready!',
+      'Do not worry if you spin in circles at the start. Half the fun is watching the crowd cheer from the rocks!'
+     ],
+     again:[
+      'Back for a faster time! The water is smooth as cream today and my watch just came back from the jeweller!'
+     ],
+     evening:[
+      'Look at the red sky behind the flags! Could you ask for a prettier evening to pull an oar?'
+     ],
+     rain:[
+      'Every swimmer gets wet anyway, so a warm July shower only evens out the race!'
+     ],
+     winter:[
+      'We keep hot cider in the shed all winter and argue happily about next summer’s course.'
+     ],
+     known:[
+      'Champion of the buoy run! Come right over to the table and put your name on the copper basin!'
+     ],
+     trouble:[
+      'My only complaint is that nobody has built a double-seated washbasin yet so two friends can row together.'
+     ],
+     about:[
+      'I ring the dishpan at the finish because a pistol scares the loons, and the loons were here before we were.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'regatta-heat',do:'race',x:0,z:21,level:0,to:{x:0,z:82},
+    label:'Start the buoy run (in a skiff)',
+    lines:['Winnie drops her red handkerchief and clicks her stopwatch. Pull straight out across the open water!'],
+    finish:'Winnie rings the dishpan from the jetty! You cleared the channel mark in',
+    flag:'regatta-raced'},
+   {id:'sign-cup',do:'sign-on',x:6.5,z:-1.5,y:.9,
+    needs:'regatta-raced',shut:'Winnie shakes her head cheerfully. Pull the buoy course in a skiff first, then your name goes on the copper basin!',
+    label:'Scratch your name on the copper cup',
+    lines:['Cecil hands you a sharp horseshoe nail and steadies the basin while you scratch your initials under 1895.'],
+    again:['Cecil inspects the lettering and nods once. “Clean stroke. You may defend it next July.”']}
+  ]
+ },
+
+ {id:'heron-island',size:'stop',kind:'Granite point',on:'island',wild:true,
+  name:'Heron Point',x:-6640,z:-7800,yaw:4.71,r:28,
+  sight:[[0,16,14],[0,-10,5]],
+  text:'Pale granite sloping into clear water. A cedar bench faces the open lake.',
+  buildings:[],
+  props:[
+   {id:'seat',type:'bench',x:0,z:5,a:0},
+   {id:'shore-stone',type:'stones',x:-5,z:4,a:.3}
+  ],
+  paths:[[0,-12,0,5,1.0]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'sit-heron',do:'sit',x:0,z:5,y:.48,a:0,label:'Sit on the point',
+    lines:['Grey water and pale granite. A blue heron lifts from the shallows without a hurry.'],
+    night:['Low stars sit steady on the dark strait.'],
+    rain:['Soft rain mists the far island pines.'],
+    winter:['Wind-swept blue ice stretches clear to the horizon.'],
+    again:['The point is quiet again.'],
+    flag:'heron-sat'},
+   {id:'watch-water',do:'listen',x:3.2,z:8.5,
+    needs:'heron-sat',shut:'Rest on the bench first and let the shore grow still.',
+    label:'Wait by the shallows',
+    lines:['Two silver minnows turn together in the clear inch of water over the stone.'],
+    again:['The heron settles back on the far boulder, folding its wings once.']}
+  ]
+ },
+
+ {id:'birch-cathedral',size:'stop',kind:'Highland tarn',on:'shore',wild:true,
+  name:'The Birch Tarn',x:4100,z:16600,yaw:0,r:28,
+  sight:[[0,16,14],[0,-12,5]],
+  text:'Tall trunks ring a small green pond deep in the south bush. A cedar bench sits close to the reeds.',
+  buildings:[],
+  props:[
+   {id:'seat',type:'bench',x:0,z:4.5,a:0},
+   {id:'moss-rock',type:'stones',x:4.5,z:3.5,a:.5}
+  ],
+  paths:[[0,-14,0,4.5,1.0]],
+  people:[],
+  finds:[],
+  doings:[
+   {id:'sit-tarn',do:'sit',x:0,z:4.5,y:.48,a:0,label:'Sit by the quiet tarn',
+    lines:['Tall trunks and still green water. Sunlight falls straight down between the leaves.'],
+    night:['Frogs answer one another from both banks of the pond.'],
+    rain:['Rain taps through the high canopy a moment after the cloud passes.'],
+    winter:['Snow lies unbroken across the small round pond.'],
+    again:['The air smells of damp birch bark and moss.'],
+    flag:'tarn-sat'},
+   {id:'dip-hand',do:'wave',x:-1.5,z:9.0,sound:'plunge',
+    needs:'tarn-sat',shut:'Sit a moment first and hear how quiet the hollow is.',
+    label:'Touch the cold tarn water',
+    lines:['Cold spring water right off the granite. A single ring travels all the way to the opposite reeds.'],
+    again:['The pond goes back to glass before your fingers are dry.']}
+  ]
  }
+
 ]
