@@ -515,7 +515,7 @@ export async function province(renderer,chart,g,api,ready){
   else if(helm.mine&&held&&!diving){
    lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
    lamp.color.setHex(0xffd59f)
-   lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)
+   lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)*(g.p.mineAir?.63+.22*Math.sin(g.clock*13)+.13*Math.sin(g.clock*23):1)
    lamp.distance=18
   }else if(diving){
    // The glass is close to the diver. Let the stonework and fish

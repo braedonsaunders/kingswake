@@ -1,5 +1,5 @@
 import {postAction} from './seaPosts.js'
-import {fitMine,packMine} from '../shared/mineWorks.js'
+import {fitMine,packMine,looseRoof,staleAir,airLimit} from '../shared/mineWorks.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
@@ -417,6 +417,7 @@ function workShore(world,p,a,notify){
   if(!check.ok)return void(check.notice&&notify(check.notice))
   const {hit}=check
   if(fill)return cutEarth(world,p,hit)
+  if(q.y< -8&&looseRoof(atlas,v,q))return notify('Roof creaking · Fit a timber prop before digging here')
   if(strokes[stroke].blast){
    if(v.fuses?.some(f=>f.id===p.id))return
    if(!(p.goods.powder>0))return notify('Carry one powder to blast')
@@ -568,27 +569,38 @@ function fuses(world,v){
 }
 // No elapsed wall time. A crew returning after a long absence gets
 // exactly the warning and water level it had when it left.
-function mineWater(world,v){
+function mineSafety(world,v){
  const {atlas,active}=world
  advanceWater(v.mine,active,.1)
  for(const p of active.values()){
   const q=p.travel
+  // Count only seconds actually spent breathing this air. A full day
+  // away from the game cannot consume even one second of warning.
+  if(Math.floor(world.w.time)!==Math.floor(world.w.time-.1)){
+   if(staleAir(atlas,v,q)){
+    p.mineAir=(p.mineAir||0)+1
+    if(p.mineAir===1)world.msg('The flame gutters · Bad air. Step back into the tunnel.','isle-breath',p.id)
+    if(p.mineAir===airLimit-12)world.msg('Bad air · Leave now or be hauled out in 12 seconds.','isle-breath',p.id)
+   }else if(p.mineAir)delete p.mineAir
+  }
   if(!q||q.cave||q.y>=0||q.deck||q.aboard||q.row)continue
   const pool=poolAt(atlas,v.mine,q.x,q.y+.25,q.z)
-  if(!pool||pool.level<q.y+1.12)continue
+  const water=pool&&pool.level>=q.y+1.12
+  if(!water&&!(p.mineAir>=airLimit))continue
+  delete p.mineAir
   const to=surfaceExit(atlas,q,v)
   delete q.rung;delete q.wade;delete q.pool
   Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0})
   p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=3
   p.district=townAt(atlas,q.x,q.z)?.port.id||''
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
-  world.msg('Rising water · Hauled out with your gear','',p.id)
+  world.msg((water?'Rising water':'Bad air')+' · Hauled out with your gear','',p.id)
  }
 }
 export function workOutposts(world){
  const v=world.w.province
  if(v.fuses)fuses(world,v)
- if(v.mine)mineWater(world,v)
+ if(v.mine)mineSafety(world,v)
  guardDoors(world)
  const night=['night','morning'].includes(partOf(world.w.time))
  const folk=[]
