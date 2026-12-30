@@ -99,6 +99,9 @@ export function pinCourse(chart,s,pin){
  if(!pin||!s.active||s.pilotage||s.pilot)return s.route
  let c=courses.get(chart)
  const need=draught(hulls[s.hull]||hulls.swift)
+ // A beached boat cannot start a course. Once she has backed off,
+ // even a few metres can make the very same pin reachable.
+ if(chart.height(s.x,s.z)>-need){courses.delete(chart);return []}
  if(!c||c.id!==s.id||c.hull!==s.hull||range(c.pin,pin)>(pin.track?20:0))c=null
  if(c&&range(c.from,s)<(c.path[1]&&range(s,c.path[0])<48?2:12))return c.path
  if(c){
