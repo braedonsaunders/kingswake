@@ -1,7 +1,7 @@
 // The timetable still owns the route. Only boats steering around an obstruction
 // have a position of their own. A boarding pair presents a single obstruction.
 import {craft,around,whereAt,boatById} from '../shared/traffic.js'
-import {specs} from '../shared/navy.js'
+import {specs,channel} from '../shared/navy.js'
 import {escapeTime} from '../shared/marine.js'
 
 const {hypot,sin,cos,abs,min,max,atan2}=Math
@@ -24,6 +24,43 @@ export function groups(ships){
  }
  return blocks
 }
+// Look down the intended course, not down the moving bow. A helmsman
+// must keep the same side of the other vessel until her stern is clear.
+const passing=new WeakMap()
+export function pilotCourse(chart,s,h,course,traffic,need){
+ const dx=sin(course),dz=-cos(course),speed=max(4,s.speed),old=passing.get(s)
+ let boat,side,along,across,radius,first=9
+ for(const b of traffic){
+  const x=b.x-s.x,z=b.z-s.z
+  if(abs(x)>300||abs(z)>300)continue
+  const a=x*dx+z*dz,c=z*dx-x*dz,r=.5*(h.L+b.L)+5
+  if(a<0||abs(c)>r+abs(b.speed)*9+10)continue
+  const vx=b.speed*sin(b.yaw),vz=-b.speed*cos(b.yaw)
+  const closing=speed-vx*dx-vz*dz,drift=vz*dx-vx*dz
+  if(closing<.25)continue
+  const t=a/closing,keep=old?.key===b.key
+  if(t>first||abs(c+drift*t)>r+(keep?7:0))continue
+  // Meet port to port. Cross astern. When overtaking a slower
+  // boat leave her on the side she is already on.
+  const cross=c+drift*t
+  side=keep?old.side:abs(drift)>1.3?-Math.sign(drift):cross>r*.35?-1:1
+  boat=b;first=t;along=speed*t;across=cross;radius=r
+ }
+ if(!boat){if(old)passing.delete(s);return}
+ const target=max(h.L,along),room=radius+3
+ function clear(d){
+  const end={x:s.x+dx*target-dz*d,z:s.z+dz*target+dx*d}
+  return channel(chart,s,end,need,4)
+ }
+ if(!clear(across+side*room)){
+  if(clear(across-side*room))side=-side
+  else return {turn:0,limit:max(0,(along-radius)*.35)}
+ }
+ if(old?.key!==boat.key||old.side!==side)passing.set(s,{key:boat.key,side})
+ const turn=atan2(side*max(0,room+side*across),target)
+ return {turn,limit:first<3?max(3,(along-radius)*.55):Infinity}
+}
+
 // Choose the tangent on the first approach. Keep that side until we clear
 // the stern, even as the ship swings at anchor. In shoal water wait.
 export function giveWay(chart,c,s,prev,blocks,dt){
@@ -36,7 +73,20 @@ export function giveWay(chart,c,s,prev,blocks,dt){
  let fx=u/norm,fz=v/norm,side=prev?.side,hit=false
  const pad=c.L*.5+1.7
  for(const b of blocks){
-  const x=b.x-p.x,z=b.z-p.z,d=hypot(x,z),r=b.r+pad
+  let x=b.x-p.x,z=b.z-p.z
+  const r=b.r+pad,ship=b.ship
+  // Aim for the stern the skipper will see in a few seconds. A fast
+  // ship crossing the bow can cover the old lookout distance in one.
+  if(ship?.speed>1&&!ship.anchor){
+   const vx=sin(ship.yaw)*ship.speed,vz=-cos(ship.yaw)*ship.speed
+   const u=fx*speed-vx,v=fz*speed-vz,t=(x*u+z*v)/(u*u+v*v||1)
+   if(t>0&&t<7&&hypot(x-u*t,z-v*t)<r+2){
+    const lead=min(t,max(0,(hypot(x,z)-r)/ship.speed))
+    x+=vx*lead;z+=vz*lead
+    if(!side)side=vz*fx-vx*fz>1?-1:1
+   }
+  }
+  const d=hypot(x,z)
   if(d>r+max(14,speed*8))continue
   const along=x*fx+z*fz,cross=z*fx-x*fz
   if(along<0&&d>r||abs(cross)>r+1||along<=0&&d<r&&along<-.3*d)continue
@@ -71,13 +121,13 @@ export function steerTraffic(world,ships,dt){
   const was=old?.[o.id],d=v.damageAtSea?.['t'+o.id]
   if(d?.seized||d?.plundered||d?.sunk!=null)return
   const s=whereAt(o,escapeTime(d,w.time))
-  if(!was&&!blocks.some(b=>range(s,b)<b.r+95))return
+  if(!was&&!blocks.some(b=>range(s,b)<b.r+max(95,(b.ship?.speed||0)*7+38)))return
   if(s.pier&&!was)return
   const q=giveWay(atlas,craft[o.k],s,was,blocks,dt)
   if(q)(next??={})[o.id]=q
  }
  for(const id in old)visit(boatById(atlas,+id))
- for(const b of blocks)for(const o of around(atlas,w.time,b.x,b.z,100+b.r))visit(o)
+ for(const b of blocks)for(const o of around(atlas,w.time,b.x,b.z,max(100,(b.ship?.speed||0)*7+42)+b.r))visit(o)
  if(next)v.yielding=next
  else if(old)delete v.yielding
 }
