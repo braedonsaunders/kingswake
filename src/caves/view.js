@@ -5,7 +5,7 @@ import {shaft,waterfall,cavePool,caveStone,lightFittings} from '../webgpu/lightC
 import {rockMaterial} from '../wildRocks.js'
 import {reveal} from './cut.js'
 import {caveLampLit} from './play.js'
-import {buildMineTimbers,buildRails,buildLifts,buildPumps,buildDoors,buildMineGlow} from './mineView.js'
+import {cedarTexture,buildMineTimbers,buildRails,buildLifts,buildPumps,buildDoors,buildMineGlow} from './mineView.js'
 
 const {sin,cos,abs,max,min,sqrt,hypot,atan2,PI}=Math
 const hash=(a,b,c)=>{const x=sin(a*127.1+b*311.7+c*74.7)*43758.5453;return x-Math.floor(x)}
@@ -504,10 +504,28 @@ function buildThings(c){
  for(const th of list){
   const [x,y,z]=th.at,g=new T.Group();g.position.set(x,y,z)
   if(th.kind==='chest'){
-   const oak=new T.Mesh(new T.BoxGeometry(.96,.54,.58),woodMat);oak.position.y=.27;g.add(oak)
-   const lid=new T.Mesh(new T.CylinderGeometry(.29,.29,.96,10,1,false,0,PI),woodMat);lid.rotation.z=PI/2;lid.position.y=.54;g.add(lid)
-   for(const sx of [-.38,0,.38]){const band=new T.Mesh(new T.BoxGeometry(.07,.58,.62),steelMat);band.position.set(sx,.29,0);g.add(band)}
-   const lock=new T.Mesh(new T.BoxGeometry(.14,.16,.06),brassMat);lock.position.set(0,.44,.31);g.add(lock)
+   // Face the lock towards the drift. Carry the two iron straps over
+   // the curved lid and leave the join visible from a pace away.
+   g.rotation.y=th.yaw??0
+   const tex=cedarTexture(),iron=[]
+   const oak=new T.MeshStandardMaterial({map:tex,roughness:.85,bumpMap:tex,bumpScale:.032})
+   const box=new T.Mesh(new T.BoxGeometry(.96,.53,.58),oak)
+   box.position.y=.265;g.add(box)
+   const lid=new T.Mesh(new T.CylinderGeometry(.29,.29,.96,16,1,false,0,PI),oak)
+   lid.rotation.z=PI/2;lid.position.y=.54;g.add(lid)
+   for(const side of [-1,1]){
+    const sx=side*.36
+    iron.push(new T.CylinderGeometry(.304,.304,.055,16,1,true,0,PI).rotateZ(PI/2).translate(sx,.54,0))
+    for(const face of [-1,1]){
+     iron.push(new T.BoxGeometry(.055,.54,.018).translate(sx,.27,face*.296))
+     for(const h of [.055,.48])iron.push(new T.SphereGeometry(.014,6,4).translate(sx,h,face*.305))
+    }
+   }
+   for(const h of [.17,.34])iron.push(new T.BoxGeometry(.963,.006,.583).translate(0,h,0))
+   iron.push(new T.BoxGeometry(.092,.19,.025).translate(0,.535,.299))
+   g.add(new T.Mesh(mergeGeos(iron),new T.MeshStandardMaterial({color:0x343840,roughness:.53,metalness:.68})))
+   const lock=new T.Mesh(new T.BoxGeometry(.082,.082,.043),brassMat)
+   lock.position.set(0,.461,.325);g.add(lock)
   }else if(th.kind==='crate'){
    const box=new T.Mesh(new T.BoxGeometry(.72,.52,.52),woodMat);box.position.y=.26;g.add(box)
    const kegMat=new T.MeshStandardMaterial({color:0x6e2a1e,roughness:.78})

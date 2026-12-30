@@ -11,7 +11,7 @@ function hash(x,y,z){
 }
 
 // Procedural rough-hewn damp cedar timber grain texture (disposed automatically on cave leave).
-function cedarTexture(){
+export function cedarTexture(){
  const cv=document.createElement('canvas');cv.width=128;cv.height=128
  const ctx=cv.getContext('2d')
  ctx.fillStyle='#4a3320'
