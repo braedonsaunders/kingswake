@@ -464,13 +464,17 @@ export class Director{
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }
-  if(own&&m.head&&m.gun)s.emit('gun-case-land',{rate:1.65,v:1.35})
+  if(own&&m.head&&m.gun&&!m.told?.head)s.emit('gun-case-land',{rate:1.65,v:1.35})
+  // One's own ball is heard to land before the server has said what it did. The
+  // cry of whoever it hit comes with the answer.
+  const thud=()=>{put('thump',1.25);put('flesh',1.35,{delay:.024})}
+  if(m.early){if(k==='deflect')put('parry',.85);else thud();return true}
   const voice=m.wound?.voice
   if(voice){
    const beast={wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
    const key=beast||(m.fatal?'dying':m.wound.part==='chest'&&m.wound.hard?'winded':'pain')+'-'+voice
    put(key,1.16,{rate:beast&&['fox','hare','raccoon'].includes(voice)?1.48:1,r:60})
-   if(m.gun||m.move==='shot'){put('thump',1.25);put('flesh',1.35,{delay:.024})}
+   if((m.gun||m.move==='shot')&&!m.told)thud()
   }
   if(m.pan){put('pan',.8);if(m.fatal)put('thump');return true}
   if(k==='dodge'){if(own)s.emit('cloth',{v:1.6}),s.emit('step-'+this.ground(),{v:1.2,delay:.12});return true}
@@ -480,7 +484,7 @@ export class Director{
   if(k==='miss'){put(heavy?'swing-heavy':'swing',1.2);return true}
   if(k==='evade'){s.emit('arrow-by',{v:.4});return true}
   if(m.wood){put('arrow-wood',1.2);put('thump',.86,{delay:.018});return true}
-  if(k==='deflect'||k==='parry'){put('parry',k==='parry'?1.15:.85);return true}
+  if(k==='deflect'||k==='parry'){if(!m.told)put('parry',k==='parry'?1.15:.85);return true}
   if(k==='block'){put('block');return true}
   if(k==='crack'){put('block',1.2);put('armor',.8,{delay:.03});return true}
   if(k==='hurt'){

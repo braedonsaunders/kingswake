@@ -3,6 +3,7 @@
 // a hundred of them cost about what three used to. Whoever comes within a few
 // steps of the player is swapped for the real thing, in the same clothes and in
 // the same middle of the same movement.
+import {child} from '../shared/citizens.js'
 import {logShape,plankShape,timberSkin} from './logSkin.js'
 import {plumb} from './plumb.js'
 import {wicker} from './wicker.js'
@@ -22,6 +23,8 @@ import {attend,partsOf,chooseGesture} from './greetings.js'
 import {pace} from './optics.js'
 const {PI,min,max,floor,hypot,sin,cos,sqrt,atan2,fround}=Math
 export const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
+// Nobody shoots a child.
+const little=q=>child({as:q.kind,size:q.size})
 export const young=['lad','cub','lass','lad','lass','cub']
 // Metres covered by one turn of the legs at a walk.
 export const step=.905
@@ -392,7 +395,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
-  group.shotId=q.shotId
+  group.shotId=little(q)?false:q.shotId
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
   if(walking)man.beat(q.run/(c.step||step)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
@@ -552,7 +555,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
-   m.shotIds[m.count]=q.shotId
+   m.shotIds[m.count]=little(q)?false:q.shotId
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
    shown++;q.drawn=true

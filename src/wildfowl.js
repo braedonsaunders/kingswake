@@ -1,4 +1,5 @@
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
+import {beastScale} from '../shared/hunt.js'
 import {markers} from './animalPose.js'
 import * as T from 'three'
 import {beast,another} from './beasts.js'
@@ -77,7 +78,7 @@ export function makeBird(kind,{scale=1}={}){
 // --- the heron
 export function makeHeron(h,{chart,g,splash}){
  const bird=makeBird('heron',{scale:1.02+.1*((h.seed*37)%1)}),{group,pose}=bird,S={yaw:0,x:0,y:0,z:0,strike:-9,fish:-9,swayed:0}
- group.shotId=h.id+'/0'
+ group.shotId=h.id+'/0';group.shotAs={kind:h.kind,scale:beastScale(h,0)}
  let catch_=null
  if(has('perch')){catch_=single('perch');catch_.scale.setScalar(.34);catch_.visible=false;group.add(catch_)}
  return {bird,group,dispose(){bird.dispose()},
@@ -151,7 +152,7 @@ function pine(k,palette){
 export {outing,onWing,outingTime}
 export function makeEagle(h,{chart,g,palette,splash}){
  const o=outing(chart,h),bird=makeBird('eagle',{scale:1.06}),{group,pose}=bird,root=new T.Group(),tree=pine(floor(h.seed*3)%3,palette)
- group.shotId=h.id+'/0'
+ group.shotId=h.id+'/0';group.shotAs={kind:h.kind,scale:beastScale(h,0)}
  tree.position.set(h.x,chart.height(h.x,h.z),h.z);root.add(tree,group)
  const fish=has('trout')?single('trout'):null
  if(fish){fish.scale.setScalar(.62);fish.visible=false;root.add(fish)}

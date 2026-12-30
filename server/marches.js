@@ -3,13 +3,13 @@ import {leaveLoot,tickLoot} from './loot.js'
 import {tickField} from './field.js'
 import {bolt,initHunt,leaveHunt,survey,tickHunt} from './hunt.js'
 import {pay,reward} from './goods.js'
-import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent} from './justice.js'
+import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent,bystanders} from './justice.js'
 import {newItem} from '../shared/kit.js'
 import {isGun,gunUpgradeInfo} from '../shared/arms.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
-import {initCombat,combatAction,resetCombat,tickCombat} from './combat.js'
+import {initCombat,combatAction,resetCombat,tickCombat,letFly} from './combat.js'
 import {rams} from './ram.js'
 import {district} from '../shared/streets.js'
 import {portOf} from './navy.js'
@@ -148,6 +148,10 @@ export function marchAction(world,p,a){
     const st=(world.w.province.sites??={found:{},open:{},state:{}}).state
     st[site.id+'.shot']=Math.round(world.w.time)
    }
+   // The ball has left the barrel. Where it went is settled now, and not when
+   // the lake next draws breath, or whoever fired would see it land late.
+   area.buildsAt=neighbourhood(area.w.builds)
+   try{bystanders(world,p,()=>letFly(area))}finally{area.buildsAt=null}
   }
  }
 }

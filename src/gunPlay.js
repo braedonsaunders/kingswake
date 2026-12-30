@@ -1,6 +1,7 @@
 // The part of shooting that cannot wait for an answer from the lake. The shot is
 // seen, heard and felt on the frame the trigger is pulled. The server counts the
-// rounds, and whatever it does not agree with is quietly put right.
+// rounds, and whatever it does not agree with is quietly put right. land() shows
+// where the ball went, see ownShot.js.
 import {guns,isGun,rounds,spare,bayonet,loadTime} from '../shared/arms.js'
 import {benefit} from '../shared/meals.js'
 import {pad} from './pad.js'
@@ -49,8 +50,9 @@ export function gunPlay(g,{send,aim}){
   s.lean=Math.random()-.5;s.gun.hit(1,o.slow);if(!calm)s.view.hit(o.view,o.slow+2)
   id=max(id+1,(p.shot||0)+1);sent.push({id,k,at:now});if(sent.length>12)sent.shift()
   const sight=s.sight?.(k)
-  s.round={k,seed,sight,steady:!!g.aim,skill:benefit(p,'aim')}
+  s.round={k,seed,sight,steady:!!g.aim,skill:!!benefit(p,'aim')}
   aim();send('combat',{move:'attack',shot:id,seed,sight})
+  s.land?.(s.round)
   g.sound?.emit?.(guns[k].sound);if(!calm)pad.rumble(...o.shake)
  }
  function reload(){

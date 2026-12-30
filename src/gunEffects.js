@@ -52,8 +52,9 @@ export function gunEffects(scene,game,{puff,bits,drops}){
   }
   if(far<34)game.sound?.emit?.(kind==='g'?'arrow-earth':kind==='s'?'thump':'splinter',{at:{x:q.x,y:q.y,z:q.z},v:k==='scatter'?.4:.8})
  }
- // own: where it left the barrel as it was seen, when it is one's own.
- function report(m,own){
+ // own: where it left the barrel as it was seen, when it is one's own. seen: what
+ // was already shown of it, so that only the rest is drawn.
+ function report(m,own,seen){
   const g=guns[m.gun],at=m.at
   if(!g||hypot(at.x-game.p.x,at.z-game.p.z)>190)return
   if(!own){
@@ -65,6 +66,7 @@ export function gunEffects(scene,game,{puff,bits,drops}){
   const from=V().copy(start)
   shots.forEach(([a,b],i)=>{
    const h=m.yaw+a,v=m.pitch+b,what=m.what[i]
+   if(seen&&(what==='-'||what==='b'||what===seen.what[i]&&Math.abs(m.far[i]-seen.far[i])<1))return
    d.set(sin(h)*cos(v),sin(v),-cos(h)*cos(v))
    let far=m.far[i]||g.range,kind=what
    // The lake is a floor as well, but not to the server.
@@ -76,7 +78,7 @@ export function gunEffects(scene,game,{puff,bits,drops}){
    const end=V().copy(at).addScaledVector(d,far)
    if(m.low?.[i]!=null)end.y=m.low[i]
    // A ball that passes close enough to hear, before it reaches any wall.
-   if(!i&&what!=='b')for(const [e,actor] of game.fighters?.()||[]){
+   if(!i&&!seen&&what!=='b')for(const [e,actor] of game.fighters?.()||[]){
     if(e.beast||!e.hp||e.wind||e.id===m.id||e.stun>game.w.time)continue
     o.set(e.x,e.y+1.44,e.z).sub(at)
     const along=o.dot(d)
@@ -84,7 +86,7 @@ export function gunEffects(scene,game,{puff,bits,drops}){
     actor.startleUntil=game.clock+.34
     game.sound?.emit?.('arrow-by',{at:e,rate:1.6,v:.7})
    }
-   if(!game.reduceCombat&&far>3)streaks.push({from,end,t:0,far:from.distanceTo(end),thin:g.pellets>1?.4:1})
+   if(!seen&&!game.reduceCombat&&far>3)streaks.push({from,end,t:0,far:from.distanceTo(end),thin:g.pellets>1?.4:1})
    if(kind!=='-'&&kind!=='b')land(kind,end,hypot(end.x-game.p.x,end.z-game.p.z),m.gun)
   })
   if(streaks.length>24)streaks.splice(0,streaks.length-24)

@@ -9,7 +9,8 @@ import {makePerson} from '../src/people.js'
 import {makeBeast} from '../src/beasts.js'
 import {errand} from '../src/errands.js'
 import {sight} from '../src/shotView.js'
-import {remember,cameraRay,targetsAt,bodyHit} from '../server/shotPose.js'
+import {remember,cameraRay,targetsAt} from '../server/shotPose.js'
+import {bodyHit} from '../shared/shot.js'
 
 test('the head drawn across the sights still takes the shot after 0–200 ms',()=>{
  let heads=0,count=0

@@ -1,6 +1,7 @@
 // Field marks, feeding and drying behaviour from the Cornell Lab.
 // https://www.allaboutbirds.org/guide/Double-crested_Cormorant/lifehistory
 // https://www.allaboutbirds.org/guide/Osprey/lifehistory
+import {beastScale} from '../shared/hunt.js'
 import * as T from 'three'
 import {markers} from './animalPose.js'
 import {Mason} from './portsMason.js'
@@ -77,7 +78,7 @@ export function makeFisher(near,{palette,g}){
   rock.round('stone',0x605d5c,.52,-.7,.2,.59,.48,.27,6)
   const m=rock.finish(palette);m.position.set(near.x,near.y,near.z);group.add(m)
  }
- b.group.shotId=near.id+'/0'
+ b.group.shotId=near.id+'/0';b.group.shotAs={kind:near.kind,scale:beastScale(near,0)}
  group.add(b.group)
  let last
  return {group,dispose(){group.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()})},

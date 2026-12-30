@@ -1,12 +1,13 @@
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
 import {airTargets,hitPlane} from './airmail.js'
-import {obstacle,barrel} from '../shared/cover.js'
+import {obstacle} from '../shared/cover.js'
 import {incoming} from '../shared/exchange.js'
 import {ropeWalk} from '../shared/lakeside.js'
 import {DAY} from '../shared/skies.js'
 import {nightWatch,armCaptain,damageAgainst} from '../shared/heavy.js'
 import {isNight as afterDark} from '../shared/talk.js'
-import {remember,cameraRay,targetsAt,bodyHit} from './shotPose.js'
+import {remember,cameraRay,targetsAt} from './shotPose.js'
+import {volley,tally} from '../shared/shot.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
 import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
@@ -25,7 +26,7 @@ import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {quarry,bodyHeight} from '../shared/hunt.js'
-import {guns,isGun,bayonet,rounds,spare,loadTime,pellets} from '../shared/arms.js'
+import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
 import {campTask,coverSpots} from '../shared/campLife.js'
@@ -147,7 +148,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     const head=kind==='head'||gun&&(at.part?at.part==='head':at.y-e.y>1.5*e.size)
     if(kind!=='ram')n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
     if(!n){
-      emit(game,'deflect',{id:p.id,enemy:e.id,at})
+      emit(game,'deflect',{id:p.id,enemy:e.id,at,gun})
       e.braced=game.w.time+.19
       if(gun&&e.danger==='marksman'&&!e.wind&&!e.shift)e.shift=game.w.time+.42
       if(!e.deck)rouse(game,e,p)
@@ -1028,7 +1029,7 @@ export function tickCombat(game){
     if(!(state.rest>w.time))p.stamina=min(100,p.stamina+(state.guard?.4:2.3)*(p.fed>w.time?1.35:1)*breathing(p)*(benefit(p,'breath')?1.3:1))
   }
   if(game.hunt)survey(game,players)
-  for(const cut of combat.cuts)if(cut.at<=w.time)cut.gun?discharge(game,cut):strike(game,cut)
+  for(const cut of combat.cuts)if(cut.at<=w.time)strike(game,cut)
   combat.cuts=combat.cuts.filter(c=>c.at>w.time)
   combat.shots=combat.shots.filter(s=>advance(game,s))
   if(game.hunt){
@@ -1166,6 +1167,13 @@ function startLoading(game,p,k,now){
  if(!spare(p))return game.msg('Carry powder and shot to reload.','',p.id)
  p.reload={k,start:now,end:now+loadTime(k)}
 }
+// Settles whatever has just been fired.
+export function letFly(game){
+ const {combat}=game,due=combat.cuts.filter(c=>c.gun)
+ if(!due.length)return
+ combat.cuts=combat.cuts.filter(c=>!c.gun)
+ for(const shot of due)discharge(game,shot)
+}
 function gunAction(game,p,state,a){
  const k=p.tool,g=guns[k],now=game.w.time,have=rounds(p,k)
  // Whoever fired has shown the shot already, and waits to hear that it was counted.
@@ -1184,52 +1192,30 @@ function gunAction(game,p,state,a){
  game.cool.set(p.id,now+g.delay*.7)
  const ray=cameraRay(p,a.sight,now)
  const steady=!!p.aim&&(!!ray||state.aimAt!=null&&now-state.aimAt>.16)
- // The ball flies in this very tick, once the people of a town have been put in its way.
+ // letFly() lets it go at once, when the people of a town have been put in its way.
  game.combat.cuts.push({p,gun:k,at:now,origin:point(p,1.61),yaw:p.yaw,pitch:p.pitch,...ray,steady,seed:Number.isSafeInteger(a.seed)?a.seed:Math.floor(Math.random()*2**31)})
 }
-const mark=(a,b)=>Math.round(hypot(b.x-a.x,b.y-a.y,b.z-a.z)*10)/10
 // One ray for every pellet, and each stops at the first thing it meets. Pellets
 // that land on the same body count as one hit.
 function discharge(game,shot){
  const {p,gun,origin,yaw,pitch,steady,seed}=shot,sighted=!!shot.poses
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
- const g=guns[gun],hits=new Map(),targets=targetsAt(game,opponents(game,p),shot),hitBoats=new Map(),skill=!!benefit(p,'aim'),far=[],low=[];let what=''
+ const g=guns[gun],hits=new Map(),hitBoats=new Map(),skill=!!benefit(p,'aim')
  fright(game.world,origin)
  if(game.hunt)scatter(game,origin,52)
- for(const [across,over] of pellets(gun,seed,{steady,skill,sighted})){
-  const h=yaw+across,v=pitch+over
-  const end={x:origin.x+sin(h)*cos(v)*g.range,y:origin.y+sin(v)*g.range,z:origin.z-cos(h)*cos(v)*g.range}
-  let best,e
-  for(const {e:o,at,bones} of targets){
-   if(o.hp<=0)continue
-   const hit=bones?bodyHit(origin,end,bones):intercept(origin,end,at)
-   if(hit&&(!best||hit.u<best.u)){best=hit;e=o}
+ const balls=volley(game,{gun,origin,yaw,pitch,steady,seed,skill,sighted},targetsAt(game,opponents(game,p),shot),
+  {loose:intercept,boatAt:to=>boatTrace(game.world,p,origin,to)})
+ for(const {wall,boat,e,hit} of balls){
+  if(wall)ignite(game,p,wall,impact,defend)
+  if(boat&&p.deck?.id!==boat.s.id&&!(boat.s.type==='moored'&&p.aboard&&p.ship?.id===boat.s.id)){
+   const previous=hitBoats.get(boat.s.key)
+   hitBoats.set(boat.s.key,{boat,n:(previous?.n||0)+g.damage*.21*conditionFactor(p,gun)})
   }
-  const cover=barrel(game,origin,{x:sin(h)*cos(v),y:sin(v),z:-cos(h)*cos(v)},steady,game.nodes,best?.u*g.range||undefined)
-  if(cover){
-   low[far.length]=cover.y;far.push(mark(origin,cover));what+=cover.what||'g'
-   ignite(game,p,cover,impact,defend);continue
-  }
-  const boat=boatTrace(game.world,p,origin,best||end)
-  if(boat&&boat.s.key!==e?.boat&&(!e||boat.u<.99)){
-   const wall=obstacle(game,origin,boat)
-   if(wall){ignite(game,p,wall,impact,defend);far.push(mark(origin,wall));what+=wall.what||'g';continue}
-   if(p.deck?.id!==boat.s.id&&!(boat.s.type==='moored'&&p.aboard&&p.ship?.id===boat.s.id)){
-    const previous=hitBoats.get(boat.s.key)
-    hitBoats.set(boat.s.key,{boat,n:(previous?.n||0)+g.damage*.21*conditionFactor(p,gun)})
-   }
-   far.push(mark(origin,boat));what+='w'
-   continue
-  }
-  const stop=obstacle(game,origin,e?best:end)
-  if(stop)ignite(game,p,stop,impact,defend)
-  if(!e||stop){far.push(stop?mark(origin,stop):0);what+=stop?stop.what||'g':'-';continue}
-  far.push(mark(origin,best));what+=e.wings&&!['head','chest'].includes(best.part)?'w':'b'
-  const prev=hits.get(e),head=best.part?best.part==='head':e.beast?best.snout:best.y-e.y>1.5*(e.danger?e.size:e.spar?stature(e)/1.9:1)
-  hits.set(e,{hit:prev?.head?prev.hit:best,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*best.u)*(head?1.6:1)})
+  if(!e)continue
+  const prev=hits.get(e),head=hit.part?hit.part==='head':e.beast?hit.snout:hit.y-e.y>1.5*(e.danger?e.size:e.spar?stature(e)/1.9:1)
+  hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*hit.u)*(head?1.6:1)})
  }
- // How far each ball got and what stopped it: b a body, g the ground, w wood, s stone, - nothing.
- emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,far,what,low:low.length?low:undefined})
+ emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,...tally(balls)})
  for(const {boat,n} of hitBoats.values())damageBoat(game.world,game.world.active.get(p.id),boat,n,false,n/.21)
  for(const [e,{hit,n,head}] of hits){
   const worth=Math.round(n)

@@ -19,7 +19,8 @@ export function joints(root,bones,beast=false,id=null){
 export function sight(scene,camera,time,k){
  const eye=new Vector3().setFromMatrixPosition(camera.matrixWorld),dir=new Vector3(0,0,-1).transformDirection(camera.matrixWorld)
  const yaw=Math.atan2(dir.x,-dir.z),pitch=Math.asin(dir.y),near=[],v=new Vector3(),mat=new Matrix4(),gun=guns[k]
- function take(root,read){
+ // A child, or a ghost, is not there to be hit. Theirs is the id that is false.
+ function take(root,read,as){
   v.setFromMatrixPosition(root).sub(eye)
   const d=v.dot(dir)
   if(d<0||d>gun.range+2)return
@@ -27,6 +28,8 @@ export function sight(scene,camera,time,k){
   if(gap>2.7+d*(gun.pellets>1?gun.wide:0))return
   const data=read()
   if(!data)return
+  // For this side only. It is not sent.
+  if(as)data.as=as
   let score=gap
   for(let i=5;i<data.length;i+=3){
    v.set(data[2]+data[i]/100,data[3]+data[i+1]/100,data[4]+data[i+2]/100).sub(eye)
@@ -35,8 +38,9 @@ export function sight(scene,camera,time,k){
   near.push({data,score:score+d*.0003})
  }
  scene.traverseVisible(o=>{
-  if(o.shotBones)take(o.matrixWorld,()=>joints(o.matrixWorld,o.shotBones,!!o.shotBones.fu1,o.shotId))
+  if(o.shotBones&&o.shotId!==false)take(o.matrixWorld,()=>joints(o.matrixWorld,o.shotBones,!!o.shotBones.fu1,o.shotId),o.shotAs)
   if(o.shotCrowd)for(let i=0;i<o.count;i++){
+   if(o.shotIds[i]===false)continue
    o.getMatrixAt(i,mat);mat.premultiply(o.matrixWorld)
    take(mat,()=>joints(mat,o.shotCrowd(i,mat),false,o.shotIds[i]))
   }

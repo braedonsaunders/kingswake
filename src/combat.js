@@ -2,6 +2,7 @@ import {activeBell,drawBell} from './bell.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {barrel,obstacle,shotResult} from '../shared/cover.js'
 import {sight} from './shotView.js'
+import {ownShot} from './ownShot.js'
 import {fieldView} from './field.js'
 import {weaponHand} from './armsHands.js'
 import {isThrown,melee,ammo,arrowName,trap,thrown} from '../shared/weapons.js'
@@ -253,7 +254,7 @@ function effects(scene,game) {
       }else{
         scene.remove(shot.object);arrows.delete(m.shot)
       }
-    }else if(!game.reduceCombat&&m.at&&distance(game.p,m.at)<(m.gun?95:35)&&m.kind!=='miss'){
+    }else if(!game.reduceCombat&&m.at&&distance(game.p,m.at)<(m.gun?210:35)&&m.kind!=='miss'){
       const blow=blows[m.kind],foe=game.w.enemies.find(e=>e.id===m.enemy)||game.w.justice?.guards?.find(e=>e.id===m.enemy)
       const taken=m.kind==='hurt'||m.kind==='crack',way=course(game,m)
       const origin=V().copy(m.at)
@@ -475,7 +476,7 @@ function combatHUD(game,scene) {
     const {p,w,clock,feedback}=game
     const t=w.time
     const cx=innerWidth/2,cy=innerHeight/2
-    const hit=clock-(feedback?.time??-20)
+    const hit=clock-(feedback?.mark??feedback?.time??-20)
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
     wounded(scene,w,p,near)
     const bell=activeBell(game)
@@ -766,6 +767,16 @@ export function makeCombat(scene,game) {
     if(!camera||!at||!at.z)return null
     return tip.set(at.x,at.y,.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(reach[k]).add(camera.position)
   }
+  const own=ownShot(game)
+  if(game.gun)game.gun.land=round=>{
+    if(game.mode&&game.mode!=='play')return
+    const shot=own.fire(round)
+    if(!shot)return
+    const {report,events}=shot
+    game.lastBall={time:game.clock,label:shotResult(report)}
+    shooting.report(report,muzzle(lastCamera,report.gun)||report.at)
+    for(const m of events)event(m)
+  }
   function event(m){
     if(m.kind==='alarm'){
       if(m.bell)game.sound?.emit?.('bell-alarm',{at:m.at})
@@ -774,17 +785,18 @@ export function makeCombat(scene,game) {
     }
     if(m.kind==='burst')return fx.event(m)
     if(m.kind==='report'){
-      const local=m.id===game.p.id
-      if(local&&m.what)game.lastBall={time:game.clock,label:shotResult(m)}
+      const local=m.id===game.p.id,seen=local&&own.answer(m)
+      if(local&&m.what)game.lastBall={time:seen?seen.time:game.clock,label:shotResult(m)}
       // One's own shot was seen and heard when the trigger was pulled.
       if(!local||!game.gun?.answered())game.sound?.emit?.(guns[m.gun].sound,{at:local?undefined:m.at,rate:loud(m.gun)})
-      return shooting.report(m,local?(muzzle(lastCamera,m.gun)||m.at):null)
+      return shooting.report(m,local?(muzzle(lastCamera,m.gun)||m.at):null,seen?.report)
     }
-    if(!game.reduceCombat)answer(m)
+    const local=m.id===game.p.id,told=local&&!m.early&&own.shown(m)||null
+    if(told)m={...m,told}
+    if(!game.reduceCombat&&!told)answer(m)
     bodies.event(m)
     const voiced=game.sound?.clash?.(m)
-    if(!voiced)ring(m)
-    const local=m.id===game.p.id
+    if(!voiced&&!told)ring(m)
     const play=(k,v)=>voiced||game.sound?.play(k,v)
     if(m.kind==='dodge'||m.kind==='bash'){
       if(local){
@@ -796,7 +808,7 @@ export function makeCombat(scene,game) {
       }
       return
     }
-    if(m.kind!=='evade')fx.event(m)
+    if(m.kind!=='evade'&&!told)fx.event(m)
     if(m.kind==='arrow'){
       if(local)held=0
       if(distance(m.pos,game.p)<18)play('swing',local?.51:.31)
@@ -813,7 +825,7 @@ export function makeCombat(scene,game) {
         const strength=m.kind==='hurt'||m.kind==='parry'||m.kind==='heavy'?1:m.kind==='pierce'||m.kind==='head'?.18:.64
         const direction=m.from?atan2(m.from.x-game.p.x,game.p.z-m.from.z):null
         const blow=blows[m.kind]
-        if(!game.reduceCombat&&blow)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
+        if(!game.reduceCombat&&blow&&!told)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
         if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
         if(m.kind==='crack')game.replyUntil=0
         const c=game.cut
@@ -821,7 +833,9 @@ export function makeCombat(scene,game) {
           c.hit=game.clock;c.stop=game.reduceCombat?0:blow?.stop||.04;c.turned=m.kind==='deflect'
           if(!c.turned&&m.n&&m.kind!=='break')c.blood=true
         }
-        game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,strength,direction,stop:game.reduceCombat||m.kind==='hurt'?0:blow?.stop||.04,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
+        // Shown when it was fired. A kill, or a head nobody saw, is marked again.
+        if(told&&game.feedback?.shot===told)game.feedback={...game.feedback,kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,stop:0,mark:m.fatal||m.head&&!told.head?game.clock:game.feedback.mark}
+        else game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop:game.reduceCombat||m.kind==='hurt'?0:blow?.stop||.04,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
         if(m.n&&m.kind!=='hurt'&&m.kind!=='crack'){
           tally.push({n:m.n,at:{x:m.at.x,y:m.at.y+.35,z:m.at.z},big:blow?.power>1.4||m.fatal||m.head,fatal:m.fatal,time:game.clock,lean:Math.random()-.5})
           if(tally.length>8)tally.shift()

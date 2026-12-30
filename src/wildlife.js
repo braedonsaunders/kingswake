@@ -46,7 +46,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=beastScale(h,k)
   body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey})
   if(!body)return null
-  body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k
+  body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}
   root.add(body.group)
   return {body,h,k,scale:body.group.scale.x,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,y:null}
  }

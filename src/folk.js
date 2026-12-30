@@ -1,4 +1,4 @@
-import {absent} from '../shared/citizens.js'
+import {absent,child} from '../shared/citizens.js'
 import {hasRound,siteFolkAt} from '../shared/siteRounds.js'
 import * as T from 'three'
 import {makePerson} from './people.js'
@@ -69,7 +69,7 @@ export function makeFolk(kit,list){
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
    free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
    hail(secs,at,{gesture,smile=.6,manner,off}={}){if(o.ghost)return;if(!gestures[gesture]||gestures[gesture][1]>q.free)gesture=chooseGesture(manner,q.free,undefined,undefined,off);q.regard={secs,smile,k:q.regard?.k||0,side:i%2?1:-1,gesture}}}
-  group.shotId=q.key
+  group.shotId=o.ghost||child(o)?false:q.key
   q.leave=enrol(q)
   return q
  })

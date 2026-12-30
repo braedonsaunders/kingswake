@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {flights,flightAt,flightOf,routeOf,falling,wreck,mended,light,day} from '../shared/flights.js'
 import {airTargets,outline,hitPlane,tickAir,planeAt} from '../server/airmail.js'
-import {bodyHit} from '../server/shotPose.js'
+import {bodyHit} from '../shared/shot.js'
 const world=new World(),chart=world.atlas,{hypot,abs,sin,cos}=Math
 
 test('every plane keeps to its way without a jump, clear of the ground, and lands on water',()=>{

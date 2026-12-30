@@ -752,6 +752,31 @@ export function leaveJustice(w,p){
  }
  for(const post of w.watch.posts.values())for(const g of post.guards)if(g.target===p.id)standDown(g)
 }
+// Whoever lives here can be hit for as long as it takes to settle a blow.
+function putInTheWay(w,added,d,list){
+ const {contacts}=w.watch
+ for(const t of list){
+  if(t.key&&added.has(t.key))continue
+  if(t.key)added.add(t.key)
+  const id=t.id??-200000000-contacts.size
+  contacts.set(id,{d,t,list})
+  w.w.province.enemies.push({...point(t),deck:t.deck,boat:t.boat?.id,id,hp:1,contact:true,open:t.open})
+ }
+}
+// A shot does not wait for the next beat. The same people are put in its way as
+// would have been then, and taken out again.
+export function bystanders(w,p,settle){
+ const {posts,contacts}=w.watch,v=w.w.province,added=new Set(),here=jurisdiction(w,p.travel,33)
+ const known=new Set(contacts.keys())
+ if(here)station(w,here)
+ putInTheWay(w,added,null,neighbours(w,p.travel))
+ for(const {d,people,guards} of posts.values())if(d===here||people.includes(p))
+  putInTheWay(w,added,d,[...guards.filter(g=>g.hp>0),...streetPeople(d,w.w,people.length?people:[p])])
+ try{settle()}finally{
+  v.enemies=v.enemies.filter(e=>!e.contact||known.has(e.id))
+  for(const id of contacts.keys())if(!known.has(id))contacts.delete(id)
+ }
+}
 export function prepareJustice(w){
  tickReputation(w)
  tickCitizens(w,clear,jurisdiction)
@@ -789,16 +814,7 @@ export function prepareJustice(w){
  }
  const {shots,cuts}=w.marches.combat
  const fighting=p=>shots.some(s=>s.source.id===p.id)||cuts.some(c=>c.at<=now&&c.p.id===p.id)
- const added=new Set()
- function register(d,list){
-  for(const t of list){
-   if(t.key&&added.has(t.key))continue
-   if(t.key)added.add(t.key)
-   const id=t.id??-200000000-contacts.size
-   contacts.set(id,{d,t,list})
-   v.enemies.push({...point(t),deck:t.deck,boat:t.boat?.id,id,hp:1,contact:true,open:t.open})
-  }
- }
+ const added=new Set(),register=(d,list)=>putInTheWay(w,added,d,list)
  for(const p of w.active.values())if(p.travel&&(isGun(p.tool)||fighting(p))){
   const list=neighbours(w,p.travel)
   record(list)
