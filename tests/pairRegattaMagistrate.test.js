@@ -383,3 +383,14 @@ test('wire state for Regatta and Magistrate stays compact and never leaks intern
   assert.ok(JSON.stringify(snap.players).length-base<420,'compact witness snapshot delta')
  }
 })
+
+test("mounted rider is told Dismount first at a pair mark without opening a wait",()=>{
+ const {world,a,events}=makeMagistrate(true)
+ a.travel.ride="horse"
+ events.length=0
+ pressMagistrate(world,a)
+ assert.equal(a.pair,undefined)
+ assert.equal(a.doing,undefined)
+ assert.equal(a.goods.trailbread,2)
+ assert.ok(events.some(e=>e.type==="notice"&&e.only===a.id&&e.text==="Dismount first."))
+})

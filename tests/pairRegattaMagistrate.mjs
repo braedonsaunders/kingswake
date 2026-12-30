@@ -347,4 +347,74 @@ console.log('--- PART 2: The Magistrate ---')
  }
 }
 
+// ============================================================================
+// PART 3: OFF-SCREEN FRIEND EDGE TAG STACKING
+// ============================================================================
+if(!process.env.ONLY||process.env.ONLY==='3'){
+console.log('--- PART 3: Off-screen friend edge tag stacking ---')
+ const tMag=clearMorning(magistrate)
+ const v=await voyage('edge-stack',async({world,p,w})=>{
+  w.time=tMag
+  const d=world.add('david','David')
+  const i=world.add('iris','Iris')
+  const pPos=toWorld(magistrate,-20,2)
+  const dPos=toWorld(magistrate,-34,4)
+  const iPos=toWorld(magistrate,1.2,2.2)
+  const yOf=q=>Math.max(world.atlas.height(q.x,q.z),siteFloor(q.x,q.z,magistrate.y+6))
+  for(const [u,pos] of [[p,pPos],[d,dPos],[i,iPos]]){
+   u.first={s:9};u.district='';u.tool='hands';u.safe=1e9
+   u.travel={x:pos.x,y:yOf(pos),z:pos.z,yaw:0,pitch:-.05,steps:0}
+  }
+  const ahead=toWorld(magistrate,1.2,-20)
+  i.travel.yaw=yawTo(iPos,ahead)
+ },{width:1280,height:720,quality:'balanced'})
+ const {page:a}=v
+ const {ctx:ctxD,pg:pgD}=await joinSecondPlayer(a.context().browser(),a.url(),'David')
+ const {ctx:ctxI,pg:pgI}=await joinSecondPlayer(a.context().browser(),a.url(),'Iris')
+ pgI.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.stack))
+ try{
+  await pgI.bringToFront()
+  await wait(800)
+  const readTags=(pg,side)=>pg.evaluate(cls=>[...document.querySelectorAll('#crew-tags>div.'+cls)].filter(el=>parseFloat(getComputedStyle(el).opacity)>.1).map(el=>{
+   const r=el.getBoundingClientRect()
+   return {name:el.querySelector('b')?.textContent||'',far:el.querySelector('small')?.textContent||'',top:r.top,bottom:r.bottom,left:r.left,right:r.right,h:r.height}
+  }),side)
+  const checkStack=(tags,vh,label)=>{
+   assert.equal(tags.length,2,label+' should have 2 off-screen tags: '+JSON.stringify(tags))
+   const sorted=[...tags].sort((x,y)=>x.top-y.top)
+   assert.ok(sorted[0].top>=0&&sorted[1].bottom<=vh,label+' within viewport: '+JSON.stringify(sorted))
+   assert.ok(sorted[0].bottom+6<=sorted[1].top,label+' must not overlap: '+JSON.stringify(sorted))
+   return sorted
+  }
+  const leftTags=checkStack(await readTags(pgI,'left'),720,'left-720')
+  const hudBoxes=await pgI.evaluate(()=>{
+   const box=id=>{const el=document.getElementById(id);if(!el||el.hidden)return null;const r=el.getBoundingClientRect();return r.height>0?{top:r.top,bottom:r.bottom,left:r.left,right:r.right}:null}
+   return {quest:box('quest'),party:box('party')}
+  })
+  if(hudBoxes.quest)assert.ok(leftTags[0].top>=hudBoxes.quest.bottom+6,'left tags clear #quest: '+JSON.stringify({leftTags,hudBoxes}))
+  if(hudBoxes.party)assert.ok(leftTags[1].bottom<=hudBoxes.party.top-6,'left tags clear #party: '+JSON.stringify({leftTags,hudBoxes}))
+  console.log('Stacked left edge tags (1280x720):',leftTags,'HUD:',hudBoxes)
+  await pgI.screenshot({path:outDir+'/07-edge-stack.jpg',type:'jpeg',quality:92})
+
+  // Turn 180 degrees so both Rowan and David are off-screen to the right edge.
+  await pgI.evaluate(()=>{if(kw.walker)kw.walker.yaw+=Math.PI})
+  await wait(350)
+  const rightTags=checkStack(await readTags(pgI,'right'),720,'right-720')
+  console.log('Stacked right edge tags (1280x720):',rightTags)
+
+  // Shrink viewport to 800x480 and verify both still stack cleanly inside the screen.
+  await pgI.setViewportSize({width:800,height:480})
+  await wait(350)
+  const rightSmall=checkStack(await readTags(pgI,'right'),480,'right-480')
+  console.log('Stacked right edge tags (800x480):',rightSmall)
+
+  assert.deepEqual(v.errors,[])
+  console.log('OK Part 3: Off-screen edge tag stacking')
+ }finally{
+  await ctxI.close().catch(()=>{})
+  await ctxD.close().catch(()=>{})
+  await v.close()
+ }
+}
+
 console.log('ALL DONE pairRegattaMagistrate.mjs ->',outDir)
