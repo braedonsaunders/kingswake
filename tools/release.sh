@@ -51,7 +51,9 @@ check(){
  # The cluster's own first question, asked of the build that is released.
  local save=$(mktemp -d $work/smoke.XXXXXX) pid ok
  PORT=4512 KINGSWAKE_DATA=$save KINGSWAKE_BUILD=$dir/dist node server/index.js > $log/smoke.log 2>&1 & pid=$!
- sleep 4; node deploy/smoke.mjs http://127.0.0.1:4512; ok=$?; kill $pid; wait $pid 2>/dev/null; rm -rf $save
+ sleep 4
+ node deploy/smoke.mjs http://127.0.0.1:4512 && node tests/webgpu-entry.mjs http://127.0.0.1:4512
+ ok=$?; kill $pid; wait $pid 2>/dev/null; rm -rf $save
  [[ $ok == 0 ]] || stop smoke
  touch $dir/tested; print "tested $sha"
 }

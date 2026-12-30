@@ -6,6 +6,9 @@ const url=process.argv[2].replace(/\/$/,''),want=process.argv[3],fail=t=>{consol
 for(let i=0;;i++){const r=await fetch(url+'/health').catch(()=>null);if(r?.ok&&(!want||r.headers.get('x-kingswake')===want))break;if(i>60)fail('no answer');await new Promise(r=>setTimeout(r,500))}
 const word=process.env.KINGSWAKE_PASSWORD,page=await fetch(url+'/').then(r=>r.text()),script=page.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
 if(!script)fail('no page')
+const shell=page.replace(/<template id="lake-page">[\s\S]*?<\/template>/,'')
+if(!page.includes('Kingswake needs WebGPU')||!page.includes('requestAdapter')||shell===page)fail('missing WebGPU check')
+if(/<(?:script|img|link)\b[^>]*(?:src|href)="(?!data:)/i.test(shell))fail('downloads before checking WebGPU')
 // The page starts with a few lines that fetch the title, and the title fetches the game itself.
 const next=async(path,name)=>(await fetch(url+path).then(r=>r.text())).match(new RegExp(name+'-[\\w-]+\\.js'))?.[0]
 const title=await next(script,'front');if(!title)fail('the page does not start the title')
