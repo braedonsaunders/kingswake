@@ -1,7 +1,7 @@
 import {speed} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {pad} from './pad.js'
-import {clamp,liveries,offset,range,specs,windAt,tau} from '../shared/navy.js'
+import {sinkingTime,clamp,liveries,offset,range,specs,windAt,tau} from '../shared/navy.js'
 import {Mason,sides,iron} from './portsMason.js'
 import {yard,slab,ringed,dark,oiled,honey,cream} from './shipwright.js'
 import {dispose} from './boatwright.js'
@@ -140,8 +140,7 @@ export function battleEffects(scene,g,marks){
   const p=q&&kind!=='ram'?offset(q,side*h.B*(kind==='chain'?.1:.5),along):e,{x,z}=p,home=mark===marks.get(g.p?.ship?.id)
   const weight=kind==='bolt'?.12:kind==='grape'?.4:kind==='chain'?.55:kind==='ram'||kind==='rock'?clamp(e.damage/35,.15,1.4):clamp((e.damage||20)/20,.6,1.7)
   shake=max(shake,(home?.3:.12)*weight*near**4)
-  const holes=kind==='grape'||kind==='bolt'||kind==='chain'?0:kind==='ram'||kind==='rock'?.24:.13+.06*random()
-  mark?.model.struck?.(side,y,along,weight,holes)
+  mark?.model.struck?.(side,weight)
   if(kind==='rock'||kind==='ram'){
    // Water shears away low along the planks, without powder flash or smoke.
    shatter(x,.52,z,ox,oz,15,.52,tint)
@@ -227,7 +226,6 @@ export function battleEffects(scene,g,marks){
    for(let i=0;i<5;i++)puff(GLOW,x+dx,e.y,z+dz,dx*(12+random()*14)+rnd()*7,random()*4,dz*(12+random()*14)+rnd()*7,ember,.13,.5+random()*.5,{fall:9,grow:.4,drag:1.4,alpha:3})
   }else if(kind==='hit'||kind==='burst'||kind==='sink'){
    const blast=kind!=='hit',wreck=marks.get(e.id)
-   if(kind==='sink'&&wreck)wreck.sink=5.3
    if(e.damage){
     const salvo=labels.find(l=>l.id===id&&l.age<.86)
     if(salvo){
@@ -269,7 +267,13 @@ export function battleEffects(scene,g,marks){
   }
   for(const k of [1,2.6,4.8])if(first(k)){const a=offset(m,rnd()*h.B*.3,rnd()*h.L*.3);debris(a.x,h.H*.8,a.z,7,.55);fountain(a.x+rnd()*3,a.z+rnd()*3,.8)}
   if(first(6.2)){shake=max(shake,.08);for(let i=0;i<8;i++){const a=offset(m,rnd()*h.B*.8,rnd()*h.L*.5);fountain(a.x,a.z,.9+random()*.7)}debris(m.x,.4,m.z,16,.8)}
-  if(t>5.8){for(let i=0;i<3;i++){const a=random()*tau,r=h.B*(.3+1.1*random());puff(WATER,m.x+cos(a)*r,-.05,m.z+sin(a)*r,cos(a)*1.3,.9+random(),sin(a)*1.3,spray,.7+.6*random(),1.3,{grow:2.4,tall:.6,alpha:.85,fall:1.6,drag:1.6})}}
+  if(t>5.8&&t<8){
+   const boil=clamp((8-t)*.74,0,1),spread=h.B*(.8+.17*t)
+   for(let i=0;i<2;i++){
+    const a=random()*tau,r=spread*random()
+    puff(WATER,m.x+cos(a)*r,-.05,m.z+sin(a)*r,cos(a)*1.3,.4+random()*.56,sin(a)*1.3,spray,.66+.57*random(),1.3,{grow:2.7,tall:.33,alpha:.54*boil,fall:1.4,drag:1.6})
+   }
+  }
   u.t=t
  }
  function update(dt,camera,s,time,ships,close=1){
@@ -300,9 +304,20 @@ export function battleEffects(scene,g,marks){
    if(range(s,e)<500)event(e,s,time)
   }
   if(time-last>.065){
+   for(const id of under.keys())if(!marks.get(id)?.gone)under.delete(id)
    for(const m of ships){
-    const h=specs(m),lost=m.hp<=0&&m.lost&&marks.get(m.id)?.gone
-    if(lost){going(m,lost);if(lost>3)continue}
+    const h=specs(m),mark=marks.get(m.id),lost=m.hp<=0&&m.lost&&mark?.gone
+    if(mark&&m.mastAt!=null&&mark.crash!==m.mastAt&&g.w.time-m.mastAt>=1.95){
+     mark.crash=m.mastAt
+     if(g.w.time-m.mastAt<2.3){
+      const [z,height]=h.masts[0],side=m.mastSide||(m.id%2?1:-1)
+      for(let i=0;i<5;i++){
+       const p=offset(m,side*(h.B*.54+height*(.25+.11*i)),h.L*z)
+       fountain(p.x,p.z,.54+i*.062)
+      }
+     }
+    }
+    if(lost){going(m,lost*8.2/sinkingTime);if(lost>sinkingTime*.36)continue}
     // She smokes from the first bad wound, and the worse it is the more.
     const ill=1-m.hp/h.hp;if(m.fire>0||m.hp>0&&ill>.58&&random()<(ill-.5)*2.1){
      // Your own smoke goes up from the waist and off to leeward: you still have to see to steer.
@@ -412,14 +427,21 @@ export function battleEffects(scene,g,marks){
   air.end()
   const live=new Set()
   // Casks and planks come up round her before she is quite gone.
-  const own=s.hp<=0&&s.lost&&(marks.get(s.id)?.gone||0)>3.6?[{id:s.id,x:s.x,z:s.z,rise:clamp((marks.get(s.id).gone-3.6)/2.6,0,1)}]:[]
-  for(const p of [...own,...f.wrecks]){
-   if(range(s,p)>420)continue
+  const falling=f.foundering||[],now=g.w.time+lag
+  for(const p of [...falling,...f.wrecks]){
+   if(range(s,p)>420||p.lost==null&&falling.some(q=>q.id===p.id&&q.x===p.x&&q.z===p.z))continue
+   const age=p.lost==null?sinkingTime+48:now-p.lost
+   if(age<sinkingTime*.4)continue
    const id=p.id+':'+Math.round(p.x);live.add(id)
    let w=wrecks.get(id)
    if(!w){w=wreckage(abs(p.id)+p.x*.01);group.add(w);wrecks.set(id,w)}
-   w.position.set(p.x,p.rise===undefined?0:-1.6*(1-p.rise),p.z)
-   w.children.forEach((c,i)=>{c.position.y=.05*sin(time*1.5+i*2.1);c.rotation.x=.05*sin(time*1.2+i);c.rotation.z=.06*sin(time*1.6+i*3)})
+   const rise=clamp((age/sinkingTime-.4)*3,0,1),spread=clamp((age/sinkingTime-.4)*.6,0,1)
+   w.position.set(p.x,-1.6*(1-rise),p.z)
+   for(const [i,c] of w.children.entries()){
+    const at=c.userData.start??=c.position.clone()
+    c.position.set(at.x*(1+spread),.08*sin(now*1.5+i*2.1),at.z*(1+spread))
+    c.rotation.x=.09*sin(now*1.2+i);c.rotation.z=.1*sin(now*1.6+i*3)
+   }
   }
   for(const [id,w] of wrecks)if(!live.has(id)){dispose(w);wrecks.delete(id)}
   for(const [obj,n] of [[chipsMesh,k],[cloth,c],[cable,ropes]]){obj.count=n;obj.visible=n>0;obj.instanceMatrix.needsUpdate=true}
