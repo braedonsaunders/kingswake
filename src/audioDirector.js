@@ -110,7 +110,7 @@ export class Director{
    put('drip',.22)
    if(caveObj){
     for(const f of caveObj.falls||[])put('falls',.58,{x:caveObj.x+f.to[0],y:caveObj.y+(f.at[1]+f.to[1])*.5,z:caveObj.z+f.to[2],r:64})
-    if(this.due('cavedrip',now,2.4,6.2))s.emit('cave-drip',{v:between(.35,.75),rate:between(.84,1.22),at:someone(p,4,18,between(2,10))})
+    if(this.due('cavedrip',now,2.4,6.2))s.emit('drip',{v:between(.35,.75),rate:between(.84,1.22),at:someone(p,4,18,between(2,10))})
    }
   }else if(outdoors&&day<.48){
    const nearC=caveNear(p.x,p.z)
