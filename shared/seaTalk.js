@@ -5,7 +5,7 @@ function part(events){
   const lines={}
   for(const [i,key] of events.entries()){
    const take=takes[i],stop=take.indexOf('] ')+2
-   const how=take.slice(0,stop-2)+(who.startsWith('qc-')?', thick Québécois accent':'')+'] '
+   const how=take.slice(0,stop-2)+(who.startsWith('qc-')||who==='Télesphore Cobb'?', thick Québécois accent':'')+'] '
    lines[key]={text:take.slice(stop),how}
   }
   return {who,by,lines}
@@ -150,7 +150,7 @@ export const drop={
   '[excited] Look who’s back! Play the fast one!',
   '[aside] See the door behind the tables? That’s where the news is.',
   '[dismayed] You clap like a shutter in a gale.'),
- dance:regular('qc-louis','The dancer',
+ dance:regular('Télesphore Cobb','The dancer',
   '[exuberant] Come on! The floor does half the work!',
   '[breathless] I dance better going uphill.',
   '[pleased] Same partner? Good. I know where your feet go.',
@@ -210,7 +210,7 @@ export const drop={
   '[hearty] I knew that wake a mile off!',
   '[helpful] Through the door, turn towards the bow for supper.',
   '[calling] I’ve seen a loose log berth better!'),
- starboard:regular('qc-darren','The starboard hand',
+ starboard:regular('qc-old','The starboard hand',
   '[calling] Watch that plank! She comes up to meet you!',
   '[contented] Best seat on the lake and I’m standing up.',
   '[warmly] Back so soon? Keep an eye on your hat this time.',

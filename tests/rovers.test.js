@@ -621,9 +621,9 @@ test('All nine skippers and the twenty-one regulars have their own recording cue
  const sheet=new Map(script().map(row=>[row.id,row]))
  assert.deepEqual(Object.keys(skipper).sort(),rovers.map(r=>r.id).sort())
  assert.equal(Object.keys(drop).length,21)
+ const voices=new Set()
  let letters=0
  for(const [group,people,count] of [['captain',skipper,7],['drop',drop,5]]){
-  const voices=new Set()
   for(const [id,{who,lines}] of Object.entries(people)){
    voices.add(cast[who][0])
    assert.equal(Object.keys(lines).length,count)
@@ -633,12 +633,12 @@ test('All nine skippers and the twenty-one regulars have their own recording cue
     assert.equal(row.clips[0].who,who)
     assert.equal(row.clips[0].direct,how)
     assert.match(how,/^\[.+\] $/)
-    if(who.startsWith('qc-'))assert.match(how,/Québécois/)
+    if(who.startsWith('qc-')||who==='Télesphore Cobb')assert.match(how,/Québécois/)
     letters+=text.length+how.length
    }
   }
-  assert.equal(voices.size,Object.keys(people).length)
  }
+ assert.equal(voices.size,30)
  assert.ok(letters*.45<20000)
 })
 
