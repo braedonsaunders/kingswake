@@ -160,7 +160,7 @@ function ledgeGeometry(variant){
   const from=side<0?-1:seam,to=side<0?seam:1
   for(const t of [0,.13,.39,.76,1]){
    const edge=t===0||t===1,split=side<0?t===1:t===0
-   const x=from+(to-from)*t,warp=sin(variant*2+x*6)*.046
+   const x=from+(to-from)*t,warp=sin(variant*2+x*6)*.082
    // One end dives back into the rock, the other shears off. Offset
    // the broken halves in depth so a joint only opens at the lip.
    const taper=variant===0?x:variant===1?-x:x*.53-.16
@@ -169,11 +169,15 @@ function ledgeGeometry(variant){
     const cut=split?.061*y+side*(.012+.01*y):0
     // Return both outer ends into the wall. Leave only the middle
     // of a projecting layer exposed to the sky on its underside.
-    const turn=max(0,abs(x)-.78)*4.5
+    const turn=max(0,abs(x)-.32)*2.26
     const chip=sin(17*x+variant*4+side)*.12
     const front=z+max(0,taper)*.56+turn+(split?.22:0)+warp+nick+chip*max(0,1-abs(y))
     const inset=side===(variant===1?-1:1)?.58:0
-    return [x+cut+y*.024,y*(.91-.43*inset)+warp+nick,z===heelDepth?z:max(-1,front+inset),c*(split?.68:1)]
+    // The lower edge runs out on a diagonal. Leave only a broken
+    // tooth of the harder half where the other half has fallen away.
+    const bevel=max(0,-y)*(.35+turn)+max(0,y-.45)*.69
+    const high=y*(.87-.43*inset)+warp+nick-turn*.22*(1-abs(y))
+    return [x+cut+y*.07,high,z===heelDepth?z:min(heelDepth-.1,max(-1,front+inset+bevel)),c*(split?.68:1)]
    })
    for(let k=0;k<row.length;k++){
     const j=(k+1)%row.length
