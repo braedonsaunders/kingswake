@@ -82,16 +82,18 @@ export async function prepareLanding(renderer,g,point){
  if(preparing||!atTitle())return
  graphics(renderer.gpu.chip)
  const {x,z}=point||knownPorts[0]
- const [base]=await Promise.all([loadAtlas(x,z),firstQuality(renderer.gpu.device,options)])
+ async function dressing(){
+  for(const load of [loadPlants,loadSurfaces,loadProps,dressFigures]){
+   await nextTask()
+   if(!atTitle())return
+   Promise.resolve(load(renderer)).catch(()=>{})
+  }
+ }
+ const [base]=await Promise.all([loadAtlas(x,z),firstQuality(renderer.gpu.device,options),dressing()])
  await nextTask()
  if(!atTitle())return
  const quality=renderer.gpu.quality=options.quality
  warmRipples(renderer.gpu.device,quality).catch(()=>{})
- for(const load of [loadPlants,loadSurfaces,loadProps,dressFigures]){
-  await nextTask()
-  if(!atTitle())return
-  Promise.resolve(load(renderer)).catch(()=>{})
- }
  await nextTask()
  if(!atTitle())return
  // Keep one chart and a single detached scene. The server's earth edits

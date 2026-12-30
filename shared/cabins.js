@@ -1,9 +1,13 @@
-import {angle,swing} from './swing.js'
-import {furnitureCollision,furniture,atStation,placementError} from './workshop.js'
+import {angle,swing,gap} from './swing.js'
+import {extents,furnitureCollision,furniture,atStation,placementError} from './workshop.js'
 import {hulls,offset} from './navy.js'
 import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
+const galleries={
+ swift:{paint:0x375e61,cloth:0x476c74,panes:3},
+ frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[1.34,2.81,1.58,2.16],lights:[.67,.78,.85,.946]}
+}
 // The stern narrows towards the counter. Small ships need a raised companion
 // over the stair. Large ones have room for an ordinary door in the bulkhead.
 export function cabinOf(hull){
@@ -16,8 +20,13 @@ export function cabinOf(hull){
  const fitted=span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
  if(span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65
- const glass=hull==='swift'?{paint:0x375e61,cloth:0x476c74,panes:3}:null
- const plan={glass,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const glass=galleries[hull]
+ const lights=[]
+ for(let i=0;i<glass?.lights?.length;i+=2){
+  const a=f.half*glass.lights[i],b=f.half*glass.lights[i+1]
+  lights.push({a,b,y:Math.max(f.sheer(b/f.half)+.15,floor+1.07),head:ceiling-.2})
+ }
+ const plan={glass,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan
@@ -64,6 +73,7 @@ function descend(a,q,X,Z){
    Object.assign(q,{x:u,y:height(v),z:v,level:2.5})
    break
   }
+  if(!a.clear(u,v))continue
   if((v-foot)*dir>=0&&abs(q.y-y)<.4&&v>=fore-.22&&v<=aft+.22&&
    (abs(u)<lane||abs(u-x)<.36&&abs(v-foot)<.75)){
    Object.assign(q,{x:u,y,z:v,level:3})
@@ -73,12 +83,28 @@ function descend(a,q,X,Z){
  return true
 }
 
-// Keep a cabin floor and the weather deck distinct even on the smallest
-// packet. One stair is the only route between the cabin and the waist.
+// The chart table unships whenever an owner uses its floor for a fitting.
+export function chartTable(c,list){
+ if(!c.glass?.table)return
+ const [x,back,w,d]=c.glass.table,z=c.end-back
+ if(list.some(f=>{
+  if(!furniture[f.kind]?.h)return false
+  const [u,v]=extents(f)
+  return abs(f.x-x)<w*.5+u+.025&&abs(f.z-z)<d*.5+v+.025
+ }))return
+ return {x,z,w,d}
+}
+function occupied(c,ship,x,z){
+ if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return true
+ if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
+ if(!ship)return false
+ const base=cabinBase(ship),t=chartTable(c,base.furniture)
+ return t&&abs(x-t.x)<t.w/2+.16&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
+}
 export function paceCabin(hull,q,dx,dz,open=false,ship){
  const c=cabinOf(hull),d=hullPlan(hull),a=lowerDeck(hull)
  const k=swing(open,ship?.cabinMotion),tip=c.x-c.w+2*c.w*(c.sliding?1-k:cos(angle*k))
- const clear=x=>k>.99||x>tip+.13
+ const clear=x=>c.glass?.double?abs(x-c.x)<gap(2*c.w,k):k>.99||x>tip+.13
  const steps=Math.max(1,Math.ceil(hypot(dx,dz)/.15))
  for(let i=0;i<steps;i++){
   const X=q.x+dx/steps,Z=q.z+dz/steps
@@ -101,8 +127,7 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
    const y=shaft?c.height(z):c.floor
    if(abs(q.y-y)>.45||abs(x)>c.f.width(z/c.f.half)-.38)continue
    if(shaft&&z<c.z+c.run-.15&&q.z>c.z+c.run-.15&&abs(q.x-c.x)>c.w)continue
-   if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)continue
-   if(ship&&furnitureCollision(cabinBase(ship),x,y,z,.19))continue
+   if(occupied(c,ship,x,z))continue
    Object.assign(q,{x,z,y,level:2});break
   }
  }
@@ -182,7 +207,18 @@ export function refitCabin(ship){
 export function safeAboard(s,q){
  if(!q||!hulls[s?.hull])return q
  const d=hullPlan(s.hull),c=cabinOf(s.hull),a=lowerDeck(s.hull)
- if(a&&abs(q.y-a.y)<.1&&abs(q.x)<=a.lane&&q.z>a.fore-.22&&q.z<a.aft+.22)return q
+ if(a&&abs(q.y-a.y)<.1&&q.z>a.fore-.22&&q.z<a.aft+.22){
+  const x=max(-a.lane,min(a.lane,q.x))
+  if(!a.clear(x,q.z)){
+   const choices=[]
+   for(let dz=-.75;dz<=.75;dz+=.05)for(let dx=-.75;dx<=.75;dx+=.05){
+    if(abs(x+dx)<a.lane&&q.z+dz>=a.fore&&q.z+dz<=a.aft&&a.clear(x+dx,q.z+dz))choices.push({x:x+dx,z:q.z+dz,d:hypot(dx,dz)})
+   }
+   const at=choices.sort((a,b)=>a.d-b.d)[0]
+   return {...q,x:at?.x??0,z:at?.z??q.z}
+  }
+  return q.x===x?q:{...q,x}
+ }
  if(a&&abs(q.x-a.x)<.36&&q.z>=a.z-a.run&&q.z<=a.z&&abs(q.y-a.height(q.z))<.2)return q
  let nearest,score=Infinity
  const consider=(x,y,z)=>{
@@ -190,14 +226,12 @@ export function safeAboard(s,q){
   if(dist<score){score=dist;nearest={...q,x,y,z}}
  }
  if(inCabin(c,q)&&q.z>c.z){
-  const base=cabinBase(s)
   const inside=(x,z)=>{
    if(abs(x)>c.f.width(z/d.half)-.38||z<c.z+.23||z>c.end-.16)return
    const shaft=abs(x-c.x)<c.w-.13
    if(z<c.z+c.run-.18&&!shaft&&abs(x-c.x)<c.w+.12)return
-   if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return
    const y=shaft?c.height(z):c.floor
-   if(!furnitureCollision(base,x,y,z,.19))consider(x,y,z)
+   if(!occupied(c,s,x,z))consider(x,y,z)
   }
   inside(q.x,q.z)
   if(!nearest)for(let z=c.z+.24;z<c.end-.15;z+=.05)for(let x=-d.B/2;x<d.B/2;x+=.05)inside(x,z)

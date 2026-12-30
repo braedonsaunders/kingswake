@@ -1,5 +1,10 @@
-import {drawbridge} from '../shared/roads.js'
-import {opening,liftRoom} from '../shared/bridgePlan.js'
+import {crossings,roadAt} from '../shared/roads.js'
+import {around,whereAt,craft} from '../shared/traffic.js'
+import {escapeTime} from '../shared/marine.js'
+import {hulls} from '../shared/navy.js'
+import {shipsOf} from './flotilla.js'
+import {airDraft} from '../shared/fending.js'
+import {opening,liftRoom,passage,position,raised,bridgeStates,setBridges} from '../shared/bridgePlan.js'
 import {reportCrime} from './reputation.js'
 import {leaveLoot} from './loot.js'
 import {armed} from '../shared/justice.js'
@@ -38,7 +43,7 @@ function scout(world,eyes,vehicles){
   if(b?.gone)delete w.roadBook[j.id]
   const delay=w.roadTime?.[j.id]||0
   const a=start(j,w.time,delay),v=a.v
-  if(road===drawbridge?.road&&Math.abs(v.at-drawbridge.at-drawbridge.long/2)<23&&opening(w.time).blocked)continue
+  if(crossings.some(o=>road===o.road&&abs(v.at-o.at-o.mid)<o.radius+10&&opening(w,o).blocked))continue
   if(!eyes.some(p=>near(v,p,270)))continue
   const side=w.roadSide?.[j.id]
   if(side){
@@ -70,7 +75,10 @@ export function advance(a,others,feet,w,dt){
  let speed=j.speed*min((v.bridge||ahead.bridge)?.68:1,.29+v.end*.08,1/(1+1.9*abs(wrap(ahead.yaw-v.yaw))))
  if(a.run>w.time||v.need&&j.role==='bolted')speed=min(v.kind==='walk'?3.6:16,speed*2.1)
  let clear=true,slower=false,room=Infinity,shy=false
- if(j.road===drawbridge?.road)room=liftRoom(drawbridge,v.at-drawbridge.at,v.dir,w.time)-spec.front-1
+ for(const o of crossings)if(j.road===o.road){
+  room=min(room,liftRoom(o,v.at-o.at,v.dir,w)-spec.front-1)
+  if(o.travel&&opening(w,o).blocked&&abs(v.at-o.at-o.mid)<o.radius)room=0
+ }
  for(const o of others){
   if(o===v||!near(v,o,78)||abs(o.y-v.y)>7)continue
   const dx=o.x-v.x,dz=o.z-v.z,f=dx*s-dz*c,r=dx*c+dz*s
@@ -110,7 +118,83 @@ export function advance(a,others,feet,w,dt){
  Object.assign(v,next);v.v=d/dt
  a.phase+=d;a.delay+=dt-d/j.speed;a.lane=side
 }
+// The local fishing craft are drawn from the same timetable at both
+// ends of the wire. Their mastheads are measured above the waterline.
+const spars={yawl:8.1,barge:9.22,raft:7.6,racer:7.6,packet:10.2,trader:14.6}
+const keepers=new WeakMap()
+export function tickBridges(world){
+ const w=world.w,now=w.time
+ let keep=keepers.get(world)
+ if(!keep){
+  keep=crossings.map(o=>({o,clear:0,boats:[],next:0}))
+  keepers.set(world,keep)
+  setBridges(w,{})
+ }
+ const motors=bridgeStates(w)
+ for(const k of keep)k.eta=Infinity
+ function vessel(s){
+  const h=hulls[s.hull]
+  if(!h||s.hp<=0||s.waiting)return
+  for(const k of keep){
+   const o=k.o
+   if(!near(s,o,80+max(42,abs(s.speed||0)*(s.warp||1))*16))continue
+   k.eta=min(k.eta,passage(o,s,h,airDraft(h)))
+  }
+ }
+ for(const [,s] of shipsOf(world))vessel(s)
+ for(const s of w.fleet?.enemies||[])vessel(s)
+ for(const k of keep){
+  const {o}=k,id=o.id,m=motors[id]
+  const t=position(m,now)
+  // No need to generate boat routes across the province for a remote
+  // bridge. Look well past the distance where a tower first appears.
+  if(now>=k.next){
+   k.next=now+.5
+   k.boats.length=0
+   if(world.atlas?.ports&&[...world.active.values()].some(p=>(p.travel||p.ship)&&near(p.travel||p.ship,o,1350)))around(world.atlas,now,o.x,o.z,185,k.boats)
+  }
+  for(const boat of k.boats){
+   const h=craft[boat.k],d=w.province.damageAtSea?.['t'+boat.id]
+   if(!spars[boat.k]||d?.seized||d?.plundered||d?.sunk!=null)continue
+   const q=w.province.yielding?.[boat.id]||whereAt(boat,escapeTime(d,now))
+   if(!q.gone&&near(q,o,170))k.eta=min(k.eta,passage(o,q,h,spars[boat.k]))
+  }
+  const call=k.eta<=16
+  if(!m&&!call)continue
+  if(call)k.clear=now+4
+  let rate=now<k.clear?1:-1
+  if(rate>0&&call){
+   // A turn into the cut, or a ship newly visible after a clock jump,
+   // can give the keeper less warning than a straight approach.
+   rate=max(1,(raised-t)/max(.15,k.eta-.6))
+  }
+  const riders=[]
+  function passenger(q){
+   if(!q||!near(q,o,60)||q.y<o.channel.y-.85||q.air||q.swim||q.aboard||q.deck)return
+   const at=roadAt(q.x,q.z)
+   if(at?.road===o.road&&at.gap<o.w/2+.25&&abs(at.at-o.at-o.mid)<o.radius)riders.push(q)
+  }
+  for(const p of world.active.values())passenger(p.travel)
+  for(const v of Object.values(w.province.vehicles||{}))passenger(v)
+  for(const {v} of world.traffic?.values()||[])passenger(v)
+  // The old hinged span cannot carry a passenger up a near-vertical
+  // slope. Keep the exit free until everyone reaches the fixed road.
+  if(o.kind==='bascule'&&riders.length&&rate>0)rate=min(rate,max(0,(.9-t)*10))
+  if(o.travel&&riders.length){
+   const height=o.channel.y+opening(w,o).lift*o.travel
+   for(const q of riders)q.y=height
+  }
+  if(rate<0&&t===0){delete motors[id];continue}
+  if(!m||Math.sign(m.rate)!==Math.sign(rate)||rate>m.rate+.05){
+   motors[id]={at:t,since:now,rate}
+   if(rate>0&&(!m||m.rate<0))for(const p of world.active.values()){
+    if((p.travel||p.ship)&&near(p.travel||p.ship,o,450))world.msg('Bridge opening for ships','bell-ship',p.id)
+   }
+  }
+ }
+}
 export function tickTraffic(world){
+ tickBridges(world)
  const w=world.w,live=world.traffic??=new Map(),eyes=[],feet=[]
  for(const p of world.active.values())if(p.travel){
   eyes.push(p.travel)
@@ -128,6 +212,10 @@ export function tickTraffic(world){
   vehicles.push(a.v)
  }
  for(const a of live.values()){
+  const v=a.v
+  if(crossings.some(o=>o.travel&&a.j.road===o.road&&abs(v.at-o.at-o.mid)<o.radius&&opening(w,o).blocked)){
+   v.turn=v.v=0;a.delay+=.1;continue
+  }
   sync(a,w)
   advance(a,vehicles,feet,w,.1)
  }

@@ -372,6 +372,12 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   // after the first call. Give the people on the pier priority again.
   for(const [i,who] of people.entries())if(hypot(d.npc[i].x-x,d.npc[i].z-z)<24)who.outfitted()
   mergeStatic(s,stage)
+  yield
+  s.fleet=moor(s,palette,s.l)
+  // Let Three measure the boats at their berths. An identity matrix
+  // for every hull would leave the whole fleet culled at the origin.
+  s.fleet.update(0,eye)
+  yield
  }
  // During the first draw, a nearby actor can still be an empty triangle.
  // Wait for a colour submission in view and a sewn body behind the player.

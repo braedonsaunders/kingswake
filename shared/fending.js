@@ -51,10 +51,11 @@ function builtOver(chart,works){
  standing.set(works,{n:works.length,list});return list
 }
 // Everything within reach of a place. ships: hulls that are not going anywhere,
-// each with L and B. skip: herself.
+// each with L and B. A pilot surveying a route supplies the ship to
+// omit and sees the raised channel. A moving hull sees the actual steel.
 export function barriers(chart,q,reach,works,ships,skip){
  const out=[],near=b=>{const r=reach+hypot(b.w,b.d);if(abs(b.x-q.x)<r&&abs(b.z-q.z)<r)out.push(b)}
- if(chart.source)bridgeBarriers(q.x,q.z,reach,bridgeTime(works),near)
+ if(chart.source)bridgeBarriers(q.x,q.z,reach,bridgeTime(works),near,!!skip)
  const port=chart.source&&chart.nearest?.(q.x,q.z)
  if(port&&abs(port.landX-q.x)<200+reach&&abs(port.landZ-q.z)<200+reach)waterfront(chart,port).forEach(near)
  if(works){

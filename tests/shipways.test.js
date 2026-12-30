@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {firstSpace,placementError} from '../shared/workshop.js'
+import {headroom} from '../shared/deckJump.js'
 import library from '../src/library.js'
 import {hulls,gunAt} from '../shared/navy.js'
-import {form,hullPlan,wayOut,lowerDeck,gunMount,shrouds} from '../shared/hullDeck.js'
-import {cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
+import {form,hullPlan,wayOut,lowerDeck,gunMount,shrouds,partners} from '../shared/hullDeck.js'
+import {chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
 // Sweep a person's shoulders through the model. Check the actual stocks,
@@ -21,7 +22,7 @@ function obstacles(hull){
  }
  for(const m of h.masts){
   const [,height]=m
-  block('mast',0,m[0]*h.L,(.05+height*.0074)*(h.plant?1.21:2.5))
+  block('mast',0,m[0]*h.L,(.05+height*.0074)*partners(hull))
   for(const [a,b] of shrouds(hull,m))line('stay',a,b,.025)
  }
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
@@ -44,6 +45,8 @@ test('Every gangway leads to a clear flight and a full-height cabin door',()=>{
   // Include the coamings and the house as well as everything above.
   const free=(x,z)=>abs(x)<f.width(z/f.half)-.61&&z<c.z-.44&&z>-f.half*.8&&!hit(x,z)&&d.free(x,z,f.sheer(z/f.half)+.05)
   const destinations=[[c.x,c.z-.55,'door'],...f.stairs.map(s=>[s.x,c.z-f.run-.57,'stair'])]
+  const a=lowerDeck(hull)
+  if(a)destinations.push([a.x,a.top-a.dir*.55,'hatch'])
   for(const side of [-1,1]){
    const start=side*(f.width(z/f.half)-.65),seen=new Set(),queue=[[start,z]]
    for(let i=0;i<queue.length;i++){
@@ -76,6 +79,7 @@ test('A lower companion can be walked down, turned on and climbed back up',()=>{
   assert.ok(hullPlan(hull).free(q.x,q.z,q.y),hull)
   paceCabin(hull,q,0,a.dir*(a.run+1.13))
   assert.equal(q.y,a.y,hull)
+  assert.ok(q.y+headroom(hull,q)+1.78<=hulls[hull].H-.064,hull)
   paceCabin(hull,q,0,-a.dir*(a.run+1.13))
   assert.ok(Math.abs(q.z-z)<.01&&q.level===0,hull)
  }
@@ -96,4 +100,16 @@ test('A captain can add a weapons bench and keep an old locker when its wall mov
  const q=safeAboard(ship,blocked)
  assert.notEqual(q,blocked)
  assert.ok(hullPlan(ship.hull).free(q.x,q.z,q.y))
+})
+
+
+test('A chart table gives way to the owner’s own workshop',()=>{
+ const ship={hull:'frigate'},b=cabinBase(ship),c=cabinOf(ship.hull)
+ const t=chartTable(c,b.furniture)
+ assert.ok(t)
+ const f={kind:'bench',id:17,rev:3,x:t.x,z:t.z,r:0}
+ assert.equal(placementError(b,f),'')
+ ship.furniture=[...b.furniture,f]
+ assert.equal(chartTable(c,cabinBase(ship).furniture),undefined)
+ assert.equal(refitCabin(ship),ship)
 })

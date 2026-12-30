@@ -1,5 +1,5 @@
 import {vergeBlocked} from './roadVerge.js'
-import {bridgeTime} from './bridgePlan.js'
+import {bridgeTime,bridgeClock} from './bridgePlan.js'
 import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
 import {caveNear,caveCutAt} from './caves/index.js'
 import {easternLimit} from './mattawa.js'
@@ -23,7 +23,7 @@ import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
-import {roadFloor,roadBlocked} from './roads.js'
+import {roadFloor,roadBlocked,rideBridge} from './roads.js'
 import {bodyBlocked,bodyFloor} from './bodies.js'
 
 export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
@@ -282,7 +282,8 @@ export function dryshod(chart,q,dx,dz,dt,w,strict){
 // One step of a walker: dry feet, then each axis by itself so that walls are
 // slid along, then round anything narrow enough to step round, such as a post.
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
- const x=q.x,z=q.z
+ const x=q.x,z=q.z,clock=bridgeTime(w)
+ rideBridge(q,clock)
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
  if(w?.builds?.length>24){
   const reach=Math.max(2,Math.hypot(dx,dz)*dt+2),near=[]
@@ -291,6 +292,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
    if(Math.abs(b.x-x)<=span&&Math.abs(b.z-z)<=span)near.push(b)
   }
   w={...w,builds:near}
+  bridgeClock(clock,w)
  }
  if(!q.swim&&!leap)[dx,dz]=dryshod(chart,q,dx,dz,dt,w)
  // The whole step if it is free. Else what is left of it on either axis, with
