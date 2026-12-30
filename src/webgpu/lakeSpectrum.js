@@ -50,6 +50,7 @@ function transform(n,column){
 @group(0) @binding(1) var<storage,read_write> dest:array<vec4f>;
 @group(0) @binding(2) var<uniform> clock:vec4f;
 var<workgroup> row:array<vec4f,${n}>;
+var<workgroup> turn:array<vec2f,${n/2}>;
 const N=${n}u;
 fn sampleAt(i:u32,line:u32,band:u32)->vec4f {
  let base=band*N*N;
@@ -67,17 +68,20 @@ fn sampleAt(i:u32,line:u32,band:u32)->vec4f {
 fn main(@builtin(local_invocation_index) id:u32,@builtin(workgroup_id) group:vec3u){
  let start=group.y*N*N+group.x;
  let j=id+N/2u;
+ let angle=6.2831853*f32(id)/f32(N);
+ turn[id]=vec2f(cos(angle),sin(angle));
  row[reverseBits(id)>>${32-stages}u]=sampleAt(id,group.x,group.y);
  row[reverseBits(j)>>${32-stages}u]=sampleAt(j,group.x,group.y);
- for(var stride=1u;stride<N;stride*=2u){
+ for(var stage=0u;stage<${stages}u;stage++){
+  let stride=1u<<stage;
   workgroupBarrier();
-  let step=id%stride;
+  let step=id&(stride-1u);
   let a=2u*id-step;
   let b=a+stride;
-  let angle=3.14159265*f32(step)/f32(stride);
+  let root=turn[step<<(${stages-1}u-stage)];
   let u=row[a];
   let v=row[b];
-  let w=v*cos(angle)+v.yxwz*vec4f(-1,1,-1,1)*sin(angle);
+  let w=v*root.x+v.yxwz*vec4f(-1,1,-1,1)*root.y;
   row[a]=u+w;
   row[b]=u-w;
  }

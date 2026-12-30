@@ -36,9 +36,9 @@ export function shore(scene,chart,eye,u,swash,sprays){
   const p=at.xz.sub(vec2(x,z))
   const coarse=noise.sample(p.mul(.049)).rg,grain=noise.sample(p.mul(.4)).ga
   const y=at.y.add(grain.x.sub(.5).mul(.058))
-  const edge=swash.surge(p,y,.46).max(swash.strength*.6)
+  const edge=swash.surge(p,y,.46).mul(.26).add(swash.strength*.96,coarse.x.sub(.5).mul(.11))
   const dry=smoothstep(-.02,.125,y.sub(edge))
-  const sand=mix(vec3(.115,.064,.027),vec3(.41,.309,.179),dry)
+  const sand=mix(vec3(.085,.05,.025),vec3(.41,.309,.179),dry)
   const moss=mix(vec3(.032,.052,.013),vec3(.19,.18,.062),coarse.y)
   const cover=smoothstep(.43,1.08,y.add(coarse.x.sub(.5).mul(1.2)))
   return mix(sand,moss,cover).mul(dot(grain,grain).mul(.68).add(.42),coarse.x.mul(.79).add(.6))

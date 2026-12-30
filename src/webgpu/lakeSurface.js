@@ -10,17 +10,25 @@ import {bands} from './lakeSpectrum.js'
 // behind the eye too, so the wind can push a crest into the picture.
 function net(quality,height,yaw){
  const cols={high:300,balanced:220,low:148}[quality],rows=Math.floor(cols*.72)
- const g=new T.BufferGeometry(),p=new Float32Array((cols+1)*(rows+1)*3),index=[]
+ const g=new T.BufferGeometry(),p=[],index=[]
  const cone=height>14?Math.PI:1.54
- for(let j=0;j<=rows;j++){
+ let previous=0,last=cols
+ // Beyond sixty metres halve both dimensions. Stitch the first coarse
+ // ring to every point on the last fine one so the horizon has no cracks.
+ for(let j=0;j<=rows;){
   const v=j/rows,r=(v*10+v**3*39+v**8*300+v**29*17700)*Math.min(6,Math.sqrt(Math.max(1,height*.5)))
-  for(let i=0;i<=cols;i++){
-   const k=j*(cols+1)+i,a=yaw+(i*2/cols-1)*cone
-   p[k*3]=Math.sin(a)*r;p[k*3+2]=-Math.cos(a)*r
-   if(j&&i)index.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1)
+  const step=Math.hypot(r,height)>60?2:1,n=cols/step,start=p.length/3
+  for(let i=0;i<=n;i++){
+   const k=start+i,a=yaw+(i*2/n-1)*cone
+   p.push(Math.sin(a)*r,0,-Math.cos(a)*r)
+   if(!j||!i)continue
+   const right=previous+i*last/n,left=right-last/n
+   index.push(left,k-1,k,left,k,left+1)
+   if(right>left+1)index.push(left+1,k,right)
   }
+  previous=start;last=n;j+=step
  }
- g.setAttribute('position',new T.BufferAttribute(p,3));g.setIndex(index)
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(index)
  return g
 }
 
@@ -29,7 +37,7 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
  const {ripples,train,coast,bed,surveyWindow,detailWindow,day,radiance,lightDir,turbulence,drift}=inputs(u,
   'ripples train coast bed surveyWindow detailWindow day radiance lightDir turbulence drift')
  const seaMap=texture(localSea.map),window=uniform(localSea.window)
- const strength=varyingProperty('float')
+ const strength=varyingProperty('float'),shadeAt=varyingProperty('float')
  const {vault}=skyLight(u)
  const heading=vec2(Math.sin(sea.direction),-Math.cos(sea.direction))
  const power=uniform(Math.min(1,sea.speed/17)),at=varyingProperty('vec3'),slope=varyingProperty('vec2')
@@ -47,6 +55,7 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
   const state=seaMap.sample(p.mul(window.zw).add(window.xy)).level(0)
   const gain=state.x.div(Math.max(.001,sea.height)).min(2)
   strength.assign(gain)
+  shadeAt.assign(cloudShade(p.add(cameraPosition.xz)))
   const shore=swash?smoothstep(.02,2.85,sound.y).oneMinus():float(0)
   const shoal=swash?p.add(heading.mul(shore.pow2(),2.4)):p
   const h=float(0).toVar(),gradient=vec2(0).toVar(),peak=float(0).toVar()
@@ -110,17 +119,15 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
   const fine=ripples.sample(p.mul(1.38).add(drift.mul(vec2(.041,.083)))).rg.sub(.5)
   gradient.addAssign(fine.mul(.49,chop,smoothstep(4,15,r).oneMinus()))
   gradient.mulAssign(mix(1,strength.min(1.4),smoothstep(18,65,r)))
-  const rough=variance.mul(13).add(footprint.mul(.15).min(.45).mul(power)).sqrt().saturate()
+  const rough=variance.mul(17).add(footprint.mul(.15).min(.45).mul(power)).sqrt().saturate()
   const n=normalize(vec3(gradient.x.negate(),1,gradient.y.negate())),ray=v.negate().reflect(n)
   const bounce=normalize(vec3(ray.x,abs(ray.y),ray.z))
   const clip=project.mul(vec4(bounce,0)),uv=clip.xy.div(max(.001,clip.w)).mul(vec2(.5,-.5)).add(.5)
   const edges=abs(uv.sub(.5)),trust=smoothstep(.4,.5,max(edges.x,edges.y)).oneMinus()
-  const reflected=vault(bounce).toVar()
-  If(r.lessThan(150),()=>{
-   const mirrorWeight=trust.mul(rough.mul(.65).oneMinus(),smoothstep(76,150,r).oneMinus())
-   reflected.assign(mix(reflected,mirror.sample(uv).level(0).rgb,mirrorWeight))
-  })
-  const sun=max(0,dot(n,lightDir)),cloud=cloudShade(p.add(cameraPosition.xz)).toVar()
+  const reflected=vec3(0).toVar(),weight=trust.mul(smoothstep(76,150,r).oneMinus())
+  If(weight.greaterThan(0),()=>{reflected.assign(mirror.sample(uv).level(0).rgb)})
+  If(weight.lessThan(1),()=>{reflected.assign(mix(vault(bounce),reflected,weight))})
+  const sun=max(0,dot(n,lightDir)),cloud=float(shadeAt).toVar()
   if(cast){
    const q=cast.matrix.mul(vec4(at.add(cameraPosition.mul(vec3(1,0,1))),1)).xyz
    const shade=texture(cast.maps.near.depthTexture,vec2(q.x,q.y.oneMinus())).compare(q.z.sub(.0004))
@@ -142,10 +149,10 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
    const wet=vec3(.145,.087,.047).mul(day.mul(.91).add(.09),cloud,gust.mul(.7).add(.62))
    c.assign(mix(wet,c,smoothstep(-.025,.25,depth)))
   }
-  const lace=bubbles.sample(windUV.mul(vec2(.19,.43)).sub(vec2(clock.mul(.041),0))).rgb
+  const lace=bubbles.sample(windUV.mul(swash?vec2(.38,.63):vec2(.19,.43)).sub(vec2(clock.mul(.041),0))).rgb
   const streak=turbulence.sample(windUV.mul(vec2(.013,.18)).sub(vec2(clock.mul(.012),0))).r
   const curling=smoothstep(.23,.64,tip.add(height.mul(.23),dot(slope,heading).mul(-.56)))
-  const broken=foam.mul(1.36).add(curling.mul(.69),streak.sub(.5).mul(.76))
+  const broken=foam.mul(1.51).add(curling.mul(.72),streak.sub(.5).mul(.72))
   const cluster=smoothstep(.26,.71,gust.add(streak.sub(.5).mul(.51)))
   const frothing=broken.mul(power.pow2(),strength.min(1.3),cluster.mul(.94).add(.48)).toVar()
   if(swash){
@@ -165,13 +172,14 @@ export function surface(u,sea,fft,reflection,quality,camera,yaw,{swash,boat,cast
   // lip of a crest the denser sheet fills in, then tears apart again.
   const thickness=frothing.saturate()
   const web=mix(max(lace.r.mul(.83),lace.g),max(lace.b,lace.r.mul(.72)),thickness)
-  const fresh=smoothstep(.62,1.38,web.add(thickness.mul(.91))).mul(thickness.mul(.55).add(.52))
+  const fresh=smoothstep(.62,1.38,web.add(thickness.mul(.91))).mul(thickness.mul(.49).add(.51))
   const white=fresh.mul(smoothstep(.015,.19,frothing),smoothstep(42,380,r).mul(.71).oneMinus())
   const froth=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),fresh)
    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sun,.21,cloud)),lace.x.mul(.32).add(.83))
-  return vec4(haze(mix(c,froth,white),at.add(cameraPosition.mul(vec3(1,0,1)))),.2)
+  const alpha=swash?smoothstep(-.02,.095,sound.y.add(height,lace.r.sub(.5).mul(.054))):float(1)
+  return vec4(haze(mix(c,froth,white),at.add(cameraPosition.mul(vec3(1,0,1)))),alpha)
  })
- const m=painted('Wind on Lake Nipissing',{side:T.DoubleSide})
+ const m=painted('Wind on Lake Nipissing',{side:T.DoubleSide,transparent:!!swash,forceSinglePass:true})
  m.vertexNode=vertex();m.outputNode=fragment()
  const mesh=new T.Mesh(net(quality,camera.position.y,yaw),m)
  mesh.frustumCulled=false
