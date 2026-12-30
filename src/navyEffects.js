@@ -9,6 +9,7 @@ import {single} from './props.js'
 import {lay} from './cordage.js'
 import {FLASH,GLOW,SMOKE,WATER,vapour} from './vapour.js'
 import {shotwork} from './shotwork.js'
+import {qcReact} from './quebecLife.js'
 
 // What a sea fight throws about: powder smoke that rolls downwind and thins,
 // columns of water, flying oak, round shot, and what is left afloat afterwards.
@@ -194,6 +195,7 @@ export function battleEffects(scene,g,marks){
    if(sound&&k>.08)play(sound,volume)
    if(k>.1)for(const side of [-1,1])fountain(x+side*cos(s.yaw)*3*k,z+side*sin(s.yaw)*3*k,.25+k)
    if(k>.22&&!['sand','ice'].includes(e.material))shatter(x,.65,z,cos(s.yaw),sin(s.yaw),Math.ceil(18*k),.3+.4*k,null)
+   if(['pier','boom','sand','rock'].includes(e.material)||e.hard>2.5)qcReact(g,'dock',{x,y:e.y||0,z})
   }else if(kind==='smoke'){
    for(let i=0;i<34;i++)puff(SMOKE,x+rnd()*5,.7+random()*2,z+rnd()*5,rnd()*8,random()*1.6,rnd()*8,powder,2.4+random()*2.6,7+random()*5,{alpha:.92,grow:1.9})
   }else if(kind==='claw'){
@@ -237,6 +239,7 @@ export function battleEffects(scene,g,marks){
     for(let i=0;i<14;i++){const a=random()*tau,v=3+random()*6;puff(SMOKE,x+rnd()*2,1.2+random(),z+rnd()*2,cos(a)*v,2.4+random()*5,sin(a)*v,i%3?soot:grey,1.3+random(),2.6+random()*2.6,{heat:1.25-.03*i,grow:2.6,alpha:.96,lift:1.4})}
     for(let i=0;i<14;i++)puff(GLOW,x,1.6,z,rnd()*17,4+random()*9,rnd()*17,ember,.15,.7+random()*.8,{fall:11,grow:.4,drag:.8,alpha:3})
     fountain(x+rnd()*2,z+rnd()*2,1.5)
+    qcReact(g,'shot',{x,y:e.y||0,z})
    }else{
     const hit=strike(e,wreck,near,d)
     if(hit!=='rock'&&hit!=='ram')play(told[hit]||'hull-smash')
