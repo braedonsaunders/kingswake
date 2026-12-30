@@ -207,7 +207,7 @@ export function lakeMaterial(u,quality,cast){
   // Keep a thin film on the slope above the retreating sheet. The
   // depth in swell stays that of the free surface for the foam below.
   If(r.lessThan(33).and(shore.lessThan(.2)).and(shore.greaterThan(-.79)).and(inRiver.lessThan(.1)).and(submerged.lessThan(.5)),()=>{
-   const reach=w.gain.mul(.68).clamp(.05,.62)
+   const reach=w.gain.mul(.68).clamp(.115,.62)
    const wet=smoothstep(reach,reach.add(.15),shore.negate()).oneMinus().mul(smoothstep(23,33,r).oneMinus())
    relative.y.addAssign(max(0,shore.negate().add(.059).sub(h).sub(raised)).mul(wet))
   })
@@ -452,7 +452,11 @@ export function lakeMaterial(u,quality,cast){
    const far=mix(at(profile(one,1)),at(profile(two,1)),between)
    const treeline=max(near,far).mul(smoothstep(90,250,range.mul(eye.y)).oneMinus()).toVar()
    const woods=vec3(.024,.029,.015).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
-   colour.assign(mix(colour,woods,treeline.mul(.95,shade.oneMinus())))
+   // The survey begins eight metres out. When looking down beside a
+   // rock it misses the nearby face and can project a distant wood
+   // right through it. Keep the actual reflection of the face below.
+   const local=smoothstep(2,9,across).oneMinus().mul(smoothstep(.16,.47,d.y))
+   colour.assign(mix(colour,woods,treeline.mul(.95,shade.oneMinus(),local.oneMinus())))
    if(detailed){
     const still=smoothstep(.09,.48,seaPower).oneMinus().mul(smoothstep(25,74,range).oneMinus(),smoothstep(.08,.3,sweep).oneMinus())
     If(still.greaterThan(.01).and(d.y.greaterThan(.004)),()=>{
@@ -644,11 +648,15 @@ export function lakeMaterial(u,quality,cast){
    // The chart can put a sand bar a couple of metres above the
    // coarse terrain. Keep those sunny shoals, never a deep lake bed.
    const shoal=smoothstep(.35,.97,depth).mul(smoothstep(1.45,2.1,depth).oneMinus(),smoothstep(3.7,4.7,shore).oneMinus())
-   const seen=max(depth,shore.mul(smoothstep(2.3,3.7,shore),shoal.oneMinus())).toVar()
+   // Close to the waterline the drawn granite is a better measure of
+   // the first metre of water than a sounding out in the channel.
+   const shelf=smoothstep(.6,1.42,shore).oneMinus().mul(smoothstep(12,26,r).oneMinus())
+   fresnel.mulAssign(shelf.mul(smoothstep(.22,.59,facing),.63).oneMinus())
+   const seen=mix(max(depth,shore.mul(smoothstep(2.3,3.7,shore),shoal.oneMinus())),max(0,shore),shelf).toVar()
    const deep=smoothstep(.12,6.9,seen.add(mul(.87,gust.r.sub(.5)))).toVar()
    // The light between reflected branches comes from the shallow
    // brown bed. Almost none returns from the deep water beneath it.
-   const shallow=vec3(.043,.035,.016).toVar()
+   const shallow=mix(vec3(.043,.035,.016),vec3(.082,.045,.012),shelf).toVar()
    const body=mix(shallow,vec3(.0028,.0046,.0062),deep).add(vec3(.0026,.0022,.0012).mul(gust.r.add(.45))).toVar()
    If(aloft.greaterThan(0),()=>{
     // Looking down, tea-coloured water over sand, stones and beds of weed,
@@ -723,9 +731,10 @@ export function lakeMaterial(u,quality,cast){
    const lee=dot(slopeHeight.xy,wind)
    const breaker=smoothstep(.23,.64,rise.add(slopeHeight.z.mul(.23),lee.mul(-.56)))
    const beach=smoothstep(1.4,2.1,shore).oneMinus().mul(smoothstep(20,38,r).oneMinus(),inRiver.oneMinus(),frozen.oneMinus())
-   const foam=float(0).toVar(),sheet=float(0).toVar()
+   const foam=float(0).toVar(),sheet=float(0).toVar(),washEdge=float(0).toVar()
    If(shore.lessThan(2.1).or(ribbon.greaterThan(0)).or(contact.greaterThan(0)).or(blast.x.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
     const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
+    washEdge.assign(lap.mul(.027,smoothstep(.04,.18,heightAt).oneMinus(),beach))
     const tide=shore.add(clamp(slopeHeight.z,-.37,.58)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
     // The far soundings are coarse. Where they put land under open water beside
     // a steep shore there is no beach to break on.
@@ -742,6 +751,9 @@ export function lakeMaterial(u,quality,cast){
     const lip=smoothstep(.009,.068,abs(tide.sub(.095))).oneMinus()
     froth.assign(mix(froth,lip.mul(.72),quiet))
     froth.addAssign(surf.z.mul(.77,eddy.g.mul(.72).add(.51)))
+    // A gust in the channel can wrinkle its whole surface, but it
+    // takes some fetch to leave foam round a sheltered point.
+    froth.mulAssign(mix(smoothstep(12,33,r).oneMinus().mul(.4),1,smoothstep(.035,.18,heightAt)))
     // A lap against the stones is not seen from across the bay.
     froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(inRiver.oneMinus()))
     // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
@@ -773,7 +785,7 @@ export function lakeMaterial(u,quality,cast){
    const net=foamMap.sample(rows.mul(112/256)).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.
-   const fringe=shore.add(slopeHeight.z,fine.r.sub(.5).mul(.11)).toVar()
+   const fringe=shore.add(slopeHeight.z,fine.r.sub(.5).mul(.07)).sub(washEdge).toVar()
    foam.mulAssign(mix(1,smoothstep(.09,.67,max(net.r,net.g)).mul(.78).add(.19),beach))
    const thickness=white.saturate()
    const web=mix(max(net.r.mul(.83),net.g),max(net.b,net.r.mul(.72)),thickness)
@@ -862,12 +874,12 @@ export function lakeMaterial(u,quality,cast){
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
    alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(clearSky.oneMinus().mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
-   const wet=heightAt.mul(.68).clamp(.05,.62).add(fine.g.sub(.5).mul(.042))
-   const wetSand=beach.mul(smoothstep(0,.095,fringe).oneMinus(),smoothstep(-.008,.19,shore.add(wet)),exposed)
+   const wet=heightAt.mul(.68).clamp(.115,.62).add(fine.g.sub(.5).mul(.042))
+   const wetSand=beach.mul(smoothstep(.015,.085,fringe).oneMinus(),smoothstep(-.008,.081,shore.add(wet)),exposed)
    const shine=saturate(fresnel.mul(.24).add(.032))
    const sheen=mix(vec3(.006,.004,.002).mul(day),mirror,shine)
    const water=max(alpha,aerial).mul(mix(1,smoothstep(-.032,.096,fringe),beach))
-   result.assign(vec4(mix(colour,sheen,wetSand),max(water,wetSand.mul(.4))))
+   result.assign(vec4(mix(colour,sheen,wetSand),max(water,wetSand.mul(.67))))
   })
   return result
  })
