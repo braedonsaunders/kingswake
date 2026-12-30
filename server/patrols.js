@@ -1,4 +1,5 @@
-import {hunts,huntById,patrolAt,formation} from '../shared/patrols.js'
+import {musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
+import {hunts,captains,huntById,patrolAt,formation} from '../shared/patrols.js'
 import {day,laidUp} from '../shared/traffic.js'
 import {bearingIce} from '../shared/ice.js'
 import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft,supply,flagship} from '../shared/navy.js'
@@ -32,6 +33,7 @@ export function tickPatrols(world,players){
  if(!(last<=time&&time-last<1)){
   pace.set(world,time)
   const ice=laidUp(atlas,time),all=f.hunts??={}
+  musterRovers(world,people,ice,last)
   for(const r of hunts){
    let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
    if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{}}
@@ -54,14 +56,16 @@ export function tickPatrols(world,players){
     world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
    }
    if(p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue
-   const r=nearest(q,hunts.filter(o=>!book[o.id]))
+   const r=nearest(q,captains.filter(o=>!book[o.id]))
    if(!r)continue
    book[r.id]=true;p.huntNotice=time+day
    world.msg(r.name+' · '+r.bounty+' crowns. '+r.story,'toll',p.id)
   }
  }
  for(const e of f.enemies)if(e.hunt&&e.hp>0&&!e.lock){
-  const r=huntById.get(e.hunt),at=patrolAt(r,time,e.post)
+  const r=huntById.get(e.hunt)
+  if(r.stops){cruise(world,e,r);continue}
+  const at=patrolAt(r,time,e.post)
   if(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,at.x,at.z)){
    e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;continue
   }
@@ -93,6 +97,7 @@ export function pirateShot(world,b){
 }
 export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
  const {w}=world,state=w.fleet.hunts[e.hunt],r=huntById.get(e.hunt)
+ if(e.haul)returnPurse(world,e)
  state.lost[e.post]=true;state.due??=w.time+day*3
  if(!s||s.id<0||e.post)return
  const p=world.active.get(s.id)
@@ -112,6 +117,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
 export function patrolOrders(world,e,targets,step){
  if(e.iced)return []
  if(boardable(e))return targets
+ if(e.raidFit)return roverOrders(world,e,targets,step)
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
  const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!(e.hunt==='toll'&&q.tollUntil>time)))
  if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands 12 crowns. Pay, turn back or fight.','toll',s.id);e.warned=time+6}

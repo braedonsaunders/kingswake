@@ -47,6 +47,7 @@ const cycle=(list,id)=>list[(list.indexOf(id)+1)%list.length]
 export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const ui=document.createElement('div')
  ui.id='navy';ui.hidden=true;document.body.append(ui)
+ const modelKey=s=>fitKey(s)+(s.mascot||'')+(s.figurehead||'')+(s.raidFit?[s.raidFit,s.colour,s.raidTrim].join('/'):'')
  const marks=new Map(),marines=makeMarines(g,scene),fx=battleEffects(scene,g,marks)
  fx.group.visible=false
  const map=mapTools(chart)
@@ -745,7 +746,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const start=performance.now(),m=model(s,true,g.lamps)
   m.root.visible=false;m.root.matrixWorldAutoUpdate=false
   scene.add(m.root)
-  marks.set(s.id,{model:m,key:fitKey(s)+(s.mascot||'')+'*',x:s.x,z:s.z,yaw:s.yaw})
+  marks.set(s.id,{model:m,key:modelKey(s)+'*',x:s.x,z:s.z,yaw:s.yaw})
   performance.measure('ship.model',{start})
   const before=performance.now()
   // Match the half-float scene pass. Compiling against the default
@@ -759,7 +760,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function position(q,dt,main=false){
   if(dt>.0999)dt=whole
-  let mark=marks.get(q.id),key=fitKey(q)+(q.mascot||'')+(main?'*':'')
+  let mark=marks.get(q.id),key=modelKey(q)+(main?'*':'')
   if(mark?.key!==key){
    mark?.model.dispose()
    const m=g.boarders?.give(q.id)||model(q,main,g.lamps)

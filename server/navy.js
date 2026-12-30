@@ -17,6 +17,7 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
+import {exposed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize} from './patrols.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
@@ -694,7 +695,7 @@ function fire(world,s,bank,target,gunner,lower=false){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
-  f.shots.push({id:s.id,gunner,n:++f.seq,bank,i:lower?i+h.guns:i,kind,...from,y:lower?h.H-1.64:y,yaw,v,age:-i*.075,life:travel+.06,
+  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:lower?i+h.guns:i,kind,...from,y:lower?h.H-1.64:y,yaw,v,age:-i*.075,life:travel+.06,
    end:i?to:undefined,
    arc:loft(kind,d),dmg:lower?34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53:1)})
  }
@@ -842,7 +843,7 @@ function ballistics(w,ships){
    if(w.atlas.height(b.x,b.z)>(b.battery?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(b.kind!=='pot'){
     for(const v of ships){
-     if(v.hp<=0||v.id*b.id>=0||range(v,b)>(flagship(v)?29:21))continue
+     if(v.hp<=0||v.id*b.id>=0||range(v,b)>(v.raidFit==='dread'?33:flagship(v)?29:21)||b.raid&&!exposed(w,b.raid,v))continue
      const h=specs(v),a=bearing(v,b)-v.yaw,d=range(v,b)
      if(b.alt<h.H+2.4&&(d*Math.sin(a)/(h.B*.53+1.2))**2+(d*Math.cos(a)/(h.L*.52+1))**2<1){
       hit(w,v,firer,b.dmg,b.kind,b.x,b.z,b);return false
@@ -851,7 +852,7 @@ function ballistics(w,ships){
    }
    if(age>=b.life-.06){
     if(b.kind==='pot'){
-     for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<14)hit(w,v,firer,b.dmg,'pot')
+     for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<14&&(!b.raid||exposed(w,b.raid,v)))hit(w,v,firer,b.dmg,'pot')
      fx(w,b,'burst')
     }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
     return false
@@ -983,7 +984,7 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
- const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit?{distance:96,shot:e.post===1?'chain':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)
@@ -1307,6 +1308,10 @@ const civilian=v=>({L:v.L,B:v.B,mass:v.type==='steamer'?400:Math.max(2,v.L*v.B*.
 
 export function contact(w,s,v,civil=false,from=s,was=v){
  if(s.hp<=0||v.hp<=0||v.pilotage||!civil&&(s.board?.enemy===v.id||v.board?.enemy===s.id))return
+ // Check the swept boxes before working out a pair's mass and fittings.
+ // Even the three-decker fits inside a thirty-two metre radius.
+ if(!civil&&(Math.max(s.x,from.x)+64<Math.min(v.x,was.x)||Math.max(v.x,was.x)+64<Math.min(s.x,from.x)||
+  Math.max(s.z,from.z)+64<Math.min(v.z,was.z)||Math.max(v.z,was.z)+64<Math.min(s.z,from.z)))return
  const h=specs(s),g=civil?civilian(v):specs(v)
  const c=swept(s,h,v,g,from,was)
  if(!c)return
@@ -1333,6 +1338,7 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  }
  if(!anchor)react(s,c.a,h,other)
  if(!other)react(v,c.b,g,anchor)
+ if(s.raidFit&&v.id>0&&!exposed(w,s.hunt,v)||v.raidFit&&s.id>0&&!exposed(w,v.hunt,s))return
  if(!c.a.damage||w.alone||s.board||s.lock||v.board||v.lock)return
  let last=contacts.get(s)
  if(!last)contacts.set(s,last=new Map())
