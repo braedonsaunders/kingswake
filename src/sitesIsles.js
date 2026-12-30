@@ -1,4 +1,7 @@
 import {rainbow} from './webgpu/placesEffects.js'
+import {lightData} from './webgpu/lightField.js'
+import {weatherAt,bowPower} from '../shared/skies.js'
+import {fogAt} from '../shared/fog.js'
 import * as T from 'three'
 import {tau,brass,iron,gilt} from './portsMason.js'
 import {boulder,log,shingles,dock,rowboat,campfire,bench,falls,pool,mist,flow,peeled,grey,fireflies,hollow} from './backwoods.js'
@@ -133,8 +136,16 @@ export function* sturgeon(kit){
 }
 
 // --- the pot
-// How bright a rainbow is by the clock. There is one most mornings and evenings.
-export const bow=t=>{t=((t%2400)+2400)%2400;const w=(a,b)=>max(0,min(1,(t-a)/60))*max(0,min(1,(b-t)/60));return max(w(430,760),w(1080,1330))}
+// Rain or mist/haze at That Little Island (or where the viewer stands): never on a clear blue day.
+export const bow=(t,sx=13192,sz=-5664,cx=sx,cz=sz,wet=0)=>{
+ const rain=max(weatherAt(t,sx,sz).rain,weatherAt(t,cx,cz).rain)
+ const mistK=max(fogAt(t,sx).k,fogAt(t,cx).k)
+ return min(1,max(
+  T.MathUtils.smoothstep(rain,.04,.35),
+  T.MathUtils.smoothstep(wet,.12,.45)*.85,
+  T.MathUtils.smoothstep(mistK,.16,.55)*.72
+ ))
+}
 export function* gold(kit){
  const {b,ground:G,lights,root,site}=kit
  const m=b.at(0,8.5,-1.6);hollow(m,1.75,7.4,{seed:4,gap:.7})
@@ -149,14 +160,24 @@ export function* gold(kit){
  boulder(b,5.6,G(5.6,4.4)+.2,3.9,1.5,.75,1.1,{seed:4,moss:.5});for(let i=0;i<13;i++){const a=i*tau/13,r=9.4+1.6*hash(i,3);boulder(b,r*sin(a),G(r*sin(a),r*cos(a))+.1,r*cos(a),1+1.6*hash(i,1),.8+.6*hash(i,2),1.2,{seed:i,a:i,moss:.7})}
  lights.push({x:0,y:9.9,z:-1.1,power:15,colour:0xffd070})
  const f=fireflies(kit,0,8.6,0,13,3.4,13,90,{colours:[0xff5a4a,0xff9a3c,0xffe04a,0x6fe06a,0x5aa8ff,0x7a6aff,0xc86aff],size:1.1})
- // The bow turns to face whoever is looking, about the one foot that matters.
- const R=1150,geo=new T.RingGeometry(R-46,R+46,120,1,0,PI),mat=rainbow(R)
+ // The bow turns to face whoever is looking, about the one foot that matters, only in rain/haze opposite the sun.
+ const R=1150,W=72,geo=new T.RingGeometry(R-W,R+W,120,1,0,PI),mat=rainbow(R,W)
  const arc=new T.Mesh(geo,mat);arc.name='Rainbow';arc.frustumCulled=false;arc.renderOrder=4;root.add(arc)
  return {update(o){
    flow(o.t);const e=o.eye,d=hypot(e.x,e.z),a=Math.atan2(e.x,e.z)
-   arc.rotation.y=a;arc.position.set(R*cos(a),-6,-R*sin(a));mat.uniforms.power.value=bow(o.g.w?.time??o.t)*T.MathUtils.smoothstep(d,160,700)*(1-T.MathUtils.smoothstep(d,5600,7000))*(.4+.6*o.day);arc.visible=mat.uniforms.power.value>.01
-   f.night(max(o.night,.55*bow(o.g.w?.time??o.t)))
-  },dispose(){mat.dispose()}}
+   arc.rotation.y=a;arc.position.set(R*cos(a),-6,-R*sin(a))
+   const time=o.g.w?.time??o.t,cam=o.camera.position
+   const sx=lightData[0],sy=lightData[1],sz=lightData[2],sh=hypot(sx,sz)
+   const dx=site.x-cam.x,dz=site.z-cam.z,dh=hypot(dx,dz)
+   const antiSun=sh>.001&&dh>1?-(dx*sx+dz*sz)/(dh*sh):0
+   const opp=T.MathUtils.smoothstep(antiSun,.2,.68)
+   const sunArc=T.MathUtils.smoothstep(o.day,.12,.45)*(1-T.MathUtils.smoothstep(sy,.62,.76))
+   const air=bow(time,site.x,site.z,cam.x,cam.z,lightData[11]||0)
+   const skyBow=max(bowPower(time,cam.x,cam.z,sy),bowPower(time,site.x,site.z,sy))
+   const power=air*opp*sunArc*(1-T.MathUtils.smoothstep(skyBow,.02,.18))*T.MathUtils.smoothstep(d,160,700)*(1-T.MathUtils.smoothstep(d,5600,7000))
+   mat.uniforms.power.value=power;arc.visible=power>.01
+   f.night(max(o.night,.55*air*sunArc))
+  },dispose(){geo.dispose();mat.dispose()}}
 }
 
 // --- the lamp on the Goose Islands
