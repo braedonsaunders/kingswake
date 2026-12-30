@@ -201,8 +201,9 @@ test('A tow follows the stern, then lies at the landing',t=>{
  use(p,'tow')
  assert.equal(s.drift(w.time,w).z,126)
  Object.assign(p.travel,{x:s.x,z:s.z})
+ Object.assign(w.province.skiffs.dory,{x:s.x,z:s.z})
  crossLine(world,p,()=>{})
- assert.equal(s.drift(w.time+55,w).x,s.x)
+ assert.equal(s.drift(w.time+55,w).z,s.z+6)
  assert.notEqual(s.drift(w.time+190,w).x,s.x)
 })
 

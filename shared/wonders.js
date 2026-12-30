@@ -190,7 +190,12 @@ function waterPlan(s){
   }
   const t=time-(state?.delay||0)-(state?Math.min(time,state.until)-state.pause:0)
   const {x,z}=samplePolyline(loop,len*((t%period+period)%period)/period)
-  return {x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z,yaw:s.yaw}
+  const at={x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z,yaw:s.yaw}
+  if(state?.moored&&time<state.until+24){
+   const k=Math.max(0,(time-state.until)/24),b=state.moored,a=at.yaw-b.yaw
+   return {x:b.x+k*(at.x-b.x),z:b.z+k*(at.z-b.z),yaw:b.yaw+k*Math.atan2(sin(a),cos(a))}
+  }
+  return at
  }
  for(const m of s.marks){
   const d=m.doing
