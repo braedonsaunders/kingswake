@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
-import {Fn,Loop,If,float,ivec2,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
+import {Fn,Loop,If,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
- pow,smoothstep,exp,log,sqrt,textureSize} from 'three/tsl'
+ pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
 import {trackMotion,retrace} from './imageMotion.js'
 import {dither as grain,worldBias} from './lightField.js'
