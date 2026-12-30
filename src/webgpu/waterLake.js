@@ -428,7 +428,10 @@ export function lakeMaterial(u,quality,cast){
   // A patch seen from high up reflects a broad swath of sky. Average
   // the clouds before putting the much nearer tree silhouettes back.
   const grazing=exp(eye.y.abs().mul(-5))
-  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1).add(1)).toVar()
+  // The silver band seen from a high survey belongs beyond the
+  // islands. From a ship the same angle can be a hundred metres off.
+  const silver=smoothstep(34,66,cameraPosition.y)
+  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1,silver).add(1)).toVar()
   const colour=mix(sky,vec3(sky.g),.1).toVar(),shade=float(0).toVar()
   If(aerial.lessThan(1),()=>{
    const uv=vec2(d.x.add(d.z),d.x.sub(d.z)).mul(.5).div(abs(d.x).add(d.y,abs(d.z)).max(.001)).add(.5)
@@ -442,6 +445,10 @@ export function lakeMaterial(u,quality,cast){
    clouds.addAssign(vec3(.27,.71,1.24).mul(calm))
    colour.assign(mix(clouds,colour,aerial))
   })
+  // At a grazing angle the far slopes hide one another. Average
+  // in the bluer upper sky instead of reflecting only the white rim.
+  const slopes=grazing.mul(aerial,silver.oneMinus(),storm.oneMinus())
+  colour.assign(mix(colour,zenith,slopes.mul(.69)))
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
    const facet=fleck.sub(.5).mul(6)
    shade.assign(canopy(relative,d,facet).mul(aerial,smoothstep(.06,.13,d.y),smoothstep(260,550,range).oneMinus()))
@@ -854,7 +861,10 @@ export function lakeMaterial(u,quality,cast){
    // A small sea can already have steep crests. Compare the height
    // of the lip with the local waves, so only the highest groups break.
    const peak=slopeHeight.z.div(heightAt.max(.22)).add(rise.mul(.52))
-   const tips=smoothstep(.32,.54,peak).mul(first,smoothstep(.33,.57,gust.r),line.mul(.85).add(1.05))
+   // A short sea breaks in separate teeth along the ridge. A cap
+   // drawn from height alone covers the whole top like a white lid.
+   const teeth=line.sub(.5).mul(.35).add(cells.g.sub(.5).mul(.24),fine.g.sub(.5).mul(.28))
+   const tips=smoothstep(.3,.66,peak.add(teeth)).mul(first,smoothstep(.33,.57,gust.r),smoothstep(.26,.74,line.add(teeth)).mul(.83).add(.15))
    If(gale.greaterThan(.01).and(range.lessThan(95)),()=>{
     // Wind stretches the spent wash along the face. Average along
     // its bearing so only the narrow crosswind gaps survive.
