@@ -1117,9 +1117,15 @@ export function* drawBuilding(kit,b,y=0){
  }
  if(bayWindow){
   // Projecting telegraph operator bay window on railway stations
-  const bx=X*.52,bw=2.0,bd=.85
-  m.box('plain',wallCol,bx,0,Z+bd/2,bw,h-.2,bd,.88)
-  windowAt(m,bx,winY,Z+bd+.04,1.3,1.2,{trim,lit:true})
+  const behind=frontHoles.find(o=>o.kind==='window'&&o.at>0),bx=behind?.at??X*.52,bw=2.0,bd=.85,ww=1.3,wh=1.2,t=.09,tall=h-.2
+  // Hollow when the building can be entered, for its own window looks out through it.
+  if(open&&behind){
+   const over=winY+wh,zf=Z+bd-t/2,side=(bw-ww)/2
+   m.box('plain',wallCol,bx,0,Z+bd/2,bw,winY-.02,bd,.88)
+   m.box('plain',wallCol,bx,over,Z+bd/2,bw,tall-over,bd,.88)
+   for(const f of sides){m.box('plain',wallCol,bx+f*(ww/2+side/2),winY-.02,zf,side,wh+.02,t,.88);m.box('plain',wallCol,bx+f*(bw/2-t/2),winY-.02,Z+(bd-t)/2,t,wh+.02,bd-t,.88)}
+  }else m.box('plain',wallCol,bx,0,Z+bd/2,bw,tall,bd,.88)
+  windowAt(m,bx,winY,Z+bd+.04,ww,wh,{trim,lit:true,open:open&&!!behind})
   m.face('boardwood',SHINGLE_TONES[1],[bx-bw/2-.2,h-.22,Z+bd+.25],[bx+bw/2+.2,h-.22,Z+bd+.25],[bx+bw/2+.2,h+.2,Z],[bx-bw/2-.2,h+.2,Z],.88)
  }
  if(b.type==='barn'){

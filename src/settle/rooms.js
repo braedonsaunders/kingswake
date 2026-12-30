@@ -2183,7 +2183,8 @@ function furnishBoathouse(kit,m,b,sp,ctx,il){
   }
   if(has('netheap')){contactShadow(m,X-.55,Z*.46,1.0,1.0,fy,.04);m.put('netheap',X-.55,fy,Z*.46,.6,.9)}
   if(has('trap'))m.put('trap',X-.48,fy,Z*.82,-.3,.82)
-  if(has('barrel')){contactShadow(m,-X+.48,Z*.58,.68,.68,fy,.05);m.put('barrel',-X+.48,fy,Z*.58,.15,.98)}
+  const bz=max(Z*.58,-.2+min(d*.48,3.8)/2+.42)
+  if(has('barrel')&&bz<Z-.3){contactShadow(m,-X+.48,bz,.68,.68,fy,.05);m.put('barrel',-X+.48,fy,bz,.15,.98)}
   if(has('bucket'))m.put('bucket',-X+.52,fy,Z*.86,.5,.95)
   if(has('crate')){
    contactShadow(m,X-.52,-Z+.62,.62,.9,fy,.05)

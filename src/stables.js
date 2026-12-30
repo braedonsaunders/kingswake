@@ -169,7 +169,7 @@ function bareWing(b,L,c,{linen=0}={}){
 }
 export function* hangar(kit){
  const {b,site:s,palette,ground,lights,root}=kit;straw(palette)
- const H=hangarPlan,old=!!s.wreck,L=hangarLooks[s.id]||hangarLooks['hangar.drift'],X=H.w/2,D=H.d/2,h=H.h,top=H.ridge,m=b.at(H.x,0,H.z),tone=old?silver:L.tone,T=old?0x8c8376:L.trim,roof=old?[0x7a6d5c,0x6c604f,0x887a67,0x5f5444]:L.roof,slope=x=>h+(X-abs(x))/X*(top-h),seed=s.index||1
+ const H=hangarPlan,old=!!s.wreck,L=hangarLooks[s.id]||hangarLooks['hangar.drift'],X=H.w/2,D=H.d/2,h=H.h,top=H.ridge,m=b.at(H.x,0,H.z),tone=old?silver:L.tone,T=old?0x8c8376:L.trim,roof=old?[0x7a6d5c,0x6c604f,0x887a67,0x5f5444]:L.roof,slope=x=>h-.07+(X-abs(x))/X*(top-h),seed=s.index||1
  // Piles down to the lake bed, sills, and a floor that is only planks over water.
  for(const x of [-6.2,-4.9,1.8,4,6.2])for(const z of [-7.6,-5.4,-3.2])b.round('oak',0x5a4a3a,x,-3.6,z,.14,3.55,.13,8);b.box('rock',0xaca496,0,-1.4,1.6,13.1,1.36,8.9,.78)
  each(45,i=>b.box('oak',(old?grey:sawn)[(i*3)%4],0,-.06,-2.9+(i+.5)*.2,12.8,.06,.188,.72));for(const [x,w] of [[-5.65,1.7],[4,4.8]])each(24,i=>b.box('oak',(old?grey:sawn)[(i*3+1)%4],x,-.06,-7.95+(i+.5)*.206,w,.06,.194,.7))
