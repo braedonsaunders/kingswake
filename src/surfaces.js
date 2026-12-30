@@ -8,6 +8,7 @@ import {PRI} from './streamQueue.js'
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
 // three keeps the tiling on the texture, but they all share one upload. Until
 // a file arrives the pair holds the surface's mean colour, so nothing waits.
+let gpu
 const sets=new Map()
 const urgentUploads=[]
 const uploadQueue=[]
@@ -59,7 +60,6 @@ const flat=(r,g,b,a,srgb)=>{
 const encode=x=>Math.round(255*(x<.0031308?12.92*x:1.055*x**(1/2.4)-.055))
 // Three still counts mip levels when it makes a sampler. Keep their
 // dimensions but release this texture's reference to the decoded bytes.
-// Other tilings and later pairs still have the original pages in sets.
 function uploaded(t){
  t.mipmaps=t.mipmaps.map(({width,height})=>({width,height,data:null}))
 }
@@ -69,6 +69,14 @@ export function adopt(t,real){
  t.format=real.format;t.type=real.type
  // Bump the texture alone. Marking the source would upload it once per use.
  t.version++
+}
+// All tilings share the scan's GPU allocation. Only the sampler and
+// repeat are local to a material. The offline art tools load plain maps.
+function tile(t,real){
+ adopt(t,real)
+ if(!gpu)return
+ t.isExternalTexture=true
+ t.sourceTexture=gpu.backend.get(real).texture
 }
 function set(name){
  let s=sets.get(name)
@@ -86,7 +94,7 @@ export function pair(name,unit=1){
  const colour=flat(...mean.map(encode),Math.round(rough*255),true),normal=flat(128,128,128,128)
  for(const t of [colour,normal]){t.name=name;t.repeat.set(u/size[0],v/size[1])}
  s.uses.push([colour,normal])
- if(s.real){adopt(colour,s.real[0]);adopt(normal,s.real[1])}
+ if(s.real){tile(colour,s.real[0]);tile(normal,s.real[1])}
  return [colour,normal]
 }
 // Dress a standard material. Its vertex or base colours keep their meaning:
@@ -131,8 +139,15 @@ function applySurface(name,real,isFull){
  queueUpload(()=>{
   const s=set(name)
   if(s.full&&!isFull)return
+  if(gpu){
+   for(const t of real){
+    t.onUpdate=uploaded
+    gpu.initTexture(t)
+   }
+   for(const t of s.real||[])t.dispose()
+  }
   s.real=real;s.full=isFull
-  for(const pair of s.uses)pair.forEach((t,i)=>adopt(t,real[i]))
+  for(const pair of s.uses)pair.forEach((t,i)=>tile(t,real[i]))
   const cbs=waiting.get(name)?.slice()
   if(isFull)waiting.delete(name)
   if(cbs?.length)queueMicrotask(()=>{for(const f of cbs)f(real,isFull)})
@@ -140,6 +155,7 @@ function applySurface(name,real,isFull){
 }
 export function loadSurfaces(renderer){
  if(typeof document==='undefined')return
+ if(renderer.backend?.isWebGPUBackend)gpu=renderer
  transcoder(renderer)
  const ordered=Object.keys(book).sort((a,b)=>(NEAR_SURFACES.has(b)?1:0)-(NEAR_SURFACES.has(a)?1:0))
  ready??=Promise.all(ordered.map(async name=>{
@@ -179,30 +195,29 @@ export function sheaf(count,srgb,wrap=T.RepeatWrapping){
  t.needsUpdate=true
  return t
 }
-// Pack mip arrays off the GPU upload slice so the frame callback stays sub-millisecond.
-export function packPages(pages){
- const minW=Math.min(...pages.map(p=>p.image.width))
- const slices=pages.map(p=>{
-  const idx=p.mipmaps.findIndex(m=>m.width<=minW)
-  return idx>0?p.mipmaps.slice(idx):p.mipmaps
- })
- const first=pages[0],nMips=Math.min(...slices.map(s=>s.length)),mips=slices[0].slice(0,nMips)
- const packed=mips.map((m,level)=>{
-  const data=new Uint8Array(m.data.byteLength*pages.length)
-  slices.forEach((s,j)=>data.set(s[level].data,j*m.data.byteLength))
-  return {data,width:m.width,height:m.height}
- })
- return {mipmaps:packed,image:{width:mips[0].width,height:mips[0].height,depth:pages.length},format:first.format,type:first.type}
+// A compressed mip occupies whole blocks even at 1x1. Both the ground
+// atlas and an individual portrait can take their pixels from another map.
+export function copyMips(encoder,source,target,mips,from=0,to=0,skip=0){
+ const block=source.format.startsWith('rgba')?1:4
+ for(const [mipLevel,{width,height}] of mips.entries()){
+  encoder.copyTextureToTexture({texture:source,mipLevel:mipLevel+skip,origin:[0,0,from]},
+   {texture:target,mipLevel,origin:[0,0,to]},[Math.ceil(width/block)*block,Math.ceil(height/block)*block,1])
+ }
 }
-export function applyPacked(t,p){
+function assemble(t,pages){
+ const width=Math.min(...pages.map(p=>p.image.width))
+ const skip=pages.map(p=>p.mipmaps.findIndex(m=>m.width===width))
+ const count=Math.min(...pages.map((p,i)=>p.mipmaps.length-skip[i]))
+ const first=pages[0]
  t.dispose()
- t.mipmaps=p.mipmaps;t.onUpdate=uploaded
- t.image=p.image
- t.format=p.format;t.type=p.type
- t.needsUpdate=true
-}
-export function bind(t,pages){
- applyPacked(t,packPages(pages))
+ t.mipmaps=first.mipmaps.slice(skip[0],skip[0]+count)
+ t.image={width,height:t.mipmaps[0].height,depth:pages.length}
+ t.format=first.format;t.type=first.type
+ t.source.dataReady=false;t.needsUpdate=true
+ gpu.initTexture(t)
+ const {backend}=gpu,encoder=backend.device.createCommandEncoder()
+ for(const [i,p] of pages.entries())copyMips(encoder,backend.get(p).texture,backend.get(t).texture,t.mipmaps,0,i,skip[i])
+ backend.device.queue.submit([encoder.finish()])
 }
 export function layers(names){
  const out=[sheaf(names.length,true),sheaf(names.length,false)],got=new Array(names.length).fill(null)
@@ -213,11 +228,9 @@ export function layers(names){
   const minW=Math.min(...got.map(g=>g[0].image.width))
   if(minW<=boundW)return
   boundW=minW
-  const snap=got.slice()
-  out.forEach((t,k)=>{
-   const p=packPages(snap.map(g=>g[k]))
-   queueUpload(()=>applyPacked(t,p),'layers:'+k,{urgent:minW<=256,heavy:minW>256})
-  })
+  // Read the latest scans when the upload runs. A low-resolution
+  // allocation may have been replaced since the job was queued.
+  out.forEach((t,k)=>queueUpload(()=>assemble(t,got.map(g=>g[k])),'layers:'+k,{urgent:minW<=256,heavy:minW>256}))
  }))
  return out
 }
