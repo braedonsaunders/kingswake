@@ -195,9 +195,7 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
  const ores={};for(const k in seams){const m=new T.MeshStandardMaterial({name:'Seam · '+k,vertexColors:true,...studStuff[k]});ores[k]=[0,1,2,3,4,5].map(i=>{let put;return (...a)=>(put??=group('Seam · '+k,studs(k,112+i,i%3===2),m,24,true))(...a)})}
  const distant=stones(1).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
- let cx=Infinity,cz=Infinity,last='',previous='',moving=false
- let fx=0,fz=0
- const look=new T.Vector3()
+ let cx=Infinity,cz=Infinity,last='',moving=false
  // A standing tree only moves when the ground underneath it changes.
  let ox=Infinity,oz=Infinity,seenAt='',stamp=0
  const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);temp.scale.setScalar(n.s);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
@@ -238,16 +236,14 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
  }
  function update(camera,g,stands,excluded,revision,brush,ground){
   const {x,z}=camera.position
-  look.set(0,0,-1).applyQuaternion(camera.quaternion)
   const {damage={},logs={},felled={}}=g.w?.province??{}
   across(x,z,stands,excluded,revision,felled)
   const state=stamp+'|'+brush.revision+'/'+ground.revision+'|'+revision+'|'+JSON.stringify(damage)+'|'+Object.values(logs).map(o=>o.id+o.hits).join('/')
-  if(!moving&&(look.x-fx)**2+(look.z-fz)**2<.035&&state===last&&previous===stands.revision&&(x-cx)**2+(z-cz)**2<1.21){
+  if(!moving&&state===last&&(x-cx)**2+(z-cz)**2<1.21){
    leaves.frame(g)
    return
   }
-  fx=look.x;fz=look.z
-  last=state;previous=stands.revision;cx=x;cz=z
+  last=state;cx=x;cz=z
   moving=false
   leaves.twigs.length=0
   begin();cuts.begin();floor.begin()
@@ -256,12 +252,11 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
    for(const n of tile.nodes){
     const distance=(n.x-x)**2+(n.z-z)**2
     if(distance>bank*bank||n.buried||excluded(n))continue
-    const rear=(n.x-x)*fx+(n.z-z)*fz < -3-.16*sqrt(distance)
     const removed=felled[n.id],hits=damage[n.id]
     if(!removed||removed!==-1&&n.type==='tree')floor.anchor(n,distance)
     if(n.type==='rock'){
      if(distance<22**2&&removed!==-1&&flakes(n,removed?-1:hits||0,g.clock))moving=true
-     if(removed||rear&&distance>39**2)continue
+     if(removed)continue
      const limit=bank*(.55+.45*min(n.s,1))
      if(distance>limit*limit)continue
      const fade=1-smoothstep(distance,(limit-16)**2,limit*limit)
