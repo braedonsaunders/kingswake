@@ -87,7 +87,7 @@ export function lakeMotion(chart,quality,u,fft){
   const surf=lerp(1.1*push*push-.1,peak,smoothstep(shore,.02,.46))*min(.38,.51*gain)
   return lerp(y,surf,near*(1-smoothstep(shore,.48,1.94)))
  }
- return {update,sample}
+ return {update,sample,height:(x,z)=>clock==null?0:field.sample(x,z).height}
 }
 
 // Fit the plane of the loaded waterline. Midships carries more weight
