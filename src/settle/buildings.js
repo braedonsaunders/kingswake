@@ -3,7 +3,7 @@
 // clapboard, stone footing; shingle/bark/tin/sod roofs; porches, lean-tos,
 // stove pipes with occupancy smoke, roof ladders, lit night windows,
 // swinging doors, and trade-fitting interiors behind open:true).
-import {buildingSpec} from '../../shared/settle/kit.js'
+import {buildingSpec,buildSeed as hashSeed,roofPitch,gableFront} from '../../shared/settle/kit.js'
 import {furnishRoom,hearthPos,roofHeightAt} from './rooms.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
 import {hash,mix,add} from '../timbers.js'
@@ -100,18 +100,6 @@ function paintIntent(col){
  return null
 }
 // Vary roof pitch naturally by building type and seed (shared by near & distant stand-ins).
-function roofPitch(bldg,sp,seed){
- if(bldg.ridge!=null)return sp.ridge
- const t=bldg.type,u=hash(seed,19)
- if(t==='chapel')return sp.ridge*(1.14+.22*u)
- if(t==='house'||t==='cabin'||t==='inn')return sp.ridge*(.82+.44*u)
- if(t==='school'||t==='station')return sp.ridge*(.96+.28*u)
- if(t==='barn'||t==='stable')return sp.ridge*(1.05+.22*u)
- if(t==='store'||t==='cookhouse'||t==='depot')return sp.ridge*(.76+.28*u)
- return sp.ridge*(.86+.3*u)
-}
-
-const hashSeed=b=>Array.from(String(b.id||b.type)).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,b.seed||7)
 const SPECIAL_SHAPES=new Set(['tent','bigtent','leanto','lookout','bandstand','cellar'])
 
 // Era-authentic wall + colour + roof candidates per building type.
@@ -1072,7 +1060,7 @@ export function* drawBuilding(kit,b,y=0){
  buildDoor(kit,m,b,sp,{trim,doorCol,Z,open})
 
  // 5. Gables & roof (front-gable when deeper than wide or chapel/school/boathouse/false-front)
- const frontGable=!gambrel&&(d>w||falseFront||['chapel','school','boathouse','netshed','privy'].includes(b.type))
+ const frontGable=gableFront(b)
  const rm=frontGable?m.at(0,0,0,PI/2):m,rw=frontGable?d:w,rd=frontGable?w:d
  buildGables(rm,rw,rd,h,ridge,wallStyle,{...wOpts,gambrel})
  const hasGutters=['house','inn','store','chapel','school','station','depot','cookhouse'].includes(b.type)

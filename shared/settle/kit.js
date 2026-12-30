@@ -81,6 +81,26 @@ export function buildingSpec(b){
  }
 }
 
+// How a building is roofed: which of three looks it has, how steep the roof is
+// and whether the gable faces the street. The picture and the light agree on it.
+const part=(a,b)=>{const n=sin(a*127.1+b*311.7)*43758.5453;return n-floor(n)}
+export const buildSeed=b=>Array.from(String(b.id||b.type)).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,b.seed||7)
+export function roofPitch(b,sp=buildingSpec(b),seed=buildSeed(b)){
+ if(b.ridge!=null)return sp.ridge
+ const t=b.type,u=part(seed,19)
+ if(t==='chapel')return sp.ridge*(1.14+.22*u)
+ if(t==='house'||t==='cabin'||t==='inn')return sp.ridge*(.82+.44*u)
+ if(t==='school'||t==='station')return sp.ridge*(.96+.28*u)
+ if(t==='barn'||t==='stable')return sp.ridge*(1.05+.22*u)
+ if(t==='store'||t==='cookhouse'||t==='depot')return sp.ridge*(.76+.28*u)
+ return sp.ridge*(.86+.3*u)
+}
+export function gableFront(b,sp=buildingSpec(b)){
+ const v=(b.style??(buildSeed(b)%3))%3
+ if(b.type==='barn'&&v===0)return false
+ return sp.d>sp.w||b.type==='store'&&v===0||['chapel','school','boathouse','netshed','privy'].includes(b.type)
+}
+
 const seedOf=str=>Array.from(String(str||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,7)
 const dyes=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c,0x5a4c3b]
 const goodLabel=k=>k==='gold'?'crowns':(cargoNames[k]||k)
@@ -762,8 +782,8 @@ export function roofsOf(site){
  const out=[]
  for(const b of site.settle?.buildings||[]){
   const sp=buildingSpec(b);if(!sp.open||sp.tower||sp.pavilion)continue
-  const y=b._y||0,w=sp.w-.24,d=sp.d-.24,long=!!sp.canvas,cloth=sp.canvas||sp.openFront
-  out.push({x:b.x,z:b.z,a:(b.a||0)+(long?0:PI/2),w:long?w:d,d:long?d:w,y0:y-.3,y1:y+sp.h,gable:sp.ridge*.9,pane:sp.openFront?.6:cloth?.5:.16,village:true})
+  const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=!!sp.canvas||!sp.openFront&&gableFront(b,sp)
+  out.push({x:b.x,z:b.z,a:(b.a||0)+(long?0:PI/2),w:long?w:d,d:long?d:w,y0:y-.3,y1:y+sp.h,gable:cloth?sp.ridge*.9:roofPitch(b,sp)*.97,pane:sp.openFront?.6:cloth?.5:.16,village:true})
  }
  return out
 }

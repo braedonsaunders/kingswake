@@ -127,7 +127,7 @@ function* yard(kit){
  const {site:s,b,ground,lights}=kit,{house:H,seed,dye}=s,{w,d,h}=H,X=w/2,Z=d/2,k=s.land.kind,m=b.at(H.x,H.y,H.z)
  const holes=[{side:'f',kind:'open',at:0,w:H.doors[0].w,y0:0,y1:2.28},...['f','f','b','l'].map((side,i)=>({side,kind:'window',at:i>1?0:(X-1.22)*(i?1:-1),w:.96,y0:.9,y1:2.02,dye}))]
  const opts={w,d,h,holes,seed,rise:ridge(s),lit:true}
- if(s.log)cabin(m,{...opts,tints:seed%2?grey:peeled,chimney:{x:X-.7,z:-.4,wide:.7}})
+ if(s.log)cabin(m,{...opts,tints:seed%2?grey:peeled,chimney:{x:X-.7,z:-.72,wide:.6,deep:.62,from:1.03}})
  else{
   yield* frameHouse(m,{...opts,wall:wall(s),dye,chimneys:[[X-.7,-.4,.9]]})
   // Clapboards face out. Line the room and frame the openings from inside.

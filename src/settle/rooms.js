@@ -241,6 +241,35 @@ export function coatRack(w,x,fy,z,seed=1,n=4){
  }
 }
 
+// A clear stretch of wall, W wide between heights y0 and y1, as near to x as one
+// can be had. Windows, doors and whatever hangs there already keep their room.
+// Returns null when the wall has none.
+export function hangAt(ctx,wall,L,x,W,y0,y1){
+ const hung=(ctx.hung??={})[wall]??=[]
+ const busy=[...(ctx.holes?.[wall]||[]).map(o=>({x:-o.at,w:o.w+.34,y0:o.y0-.06,y1:o.y1+.14})),...hung].filter(o=>o.y1>y0&&o.y0<y1)
+ const end=L/2-W/2-.1,free=c=>abs(c)<=end&&busy.every(o=>abs(c-o.x)>=(o.w+W)/2-1e-6)
+ const spot=[x,...busy.flatMap(o=>sides.map(f=>o.x+f*(o.w+W)/2))].filter(free).sort((a,b)=>abs(a-x)-abs(b-x))[0]
+ if(spot===undefined)return null
+ hung.push({x:spot,w:W+.08,y0,y1})
+ return spot
+}
+const wallFrame=(m,sp,wall)=>{const t=.14,{w,d}=sp;return wall==='front'?[m.at(0,0,d/2-t,PI),w-t*2]:wall==='back'?[m.at(0,0,-d/2+t,0),w-t*2]:wall==='left'?[m.at(-w/2+t,0,0,PI/2),d-t*2]:[m.at(w/2-t,0,0,-PI/2),d-t*2]}
+// Coats go by the door if there is room for them, fewer if need be, or else on
+// the next wall round.
+function hangCoats(m,sp,ctx,x,fy,seed,n,walls=['front','left','right']){
+ for(const wall of walls){
+  const [w,L]=wallFrame(m,sp,wall)
+  for(let k=n;k>0;k--){
+   const c=hangAt(ctx,wall,L,wall==='front'?x:0,k*.34+.34,fy+.8,fy+1.92)
+   if(c!==null)return coatRack(w,c,fy,.01,seed,k)
+  }
+ }
+}
+function hangPrint(m,sp,ctx,wall,name,x,y,W,H,col){
+ const [w,L]=wallFrame(m,sp,wall),c=hangAt(ctx,wall,L,x,W+.1,y-H/2-.05,y+H/2+.05)
+ if(c!==null)framedPrint(w,name,c,y,.01,W,H,col)
+}
+
 // --- Interior Shell Builder (walls, wainscot, wallpaper, trim, curtains, beams, floor) ---
 
 const CAP_PROF=[[-.02,-.03],[.04,-.03],[.055,-.01],[.055,.02],[.035,.035],[-.02,.035]]
@@ -420,11 +449,15 @@ export function roomShell(kit,m,b,sp,ctx){
   // Corner timber pilasters hiding interior wall seams
   for(const f of sides)wf.box('oak',il.trimCol,f*(L/2-.04),fy,.02,.11,h-fy,.11,.8)
 
-  // Interior gable lining when plaster/wallpaper so gable triangles match the walls
+  // Line the gable to match the walls. A log house shows its own logs up there.
   const isGable=frontGable?(name==='front'||name==='back'):(name==='left'||name==='right')
-  if(isGable&&(il.upper==='plaster'||il.upper==='wallpaper'||il.upper==='brick')){
-   const mat=il.upper==='brick'?'brick':'lime',col=il.upper==='wallpaper'?il.paperPair.a:il.upperCol
-   wf.face(mat,col,[-L/2,h,.004],[L/2,h,.004],[0,h+ridge+.03,.004],undefined,.94)
+  if(isGable&&il.upper!=='log'){
+   const mat=il.upper==='brick'?'brick':il.upper==='boards'?'oak':'lime',col=il.upper==='wallpaper'?il.paperPair.a:il.upperCol
+   if(gambrel){
+    const u=L/2*.625,y=h+ridge*.52
+    wf.face(mat,col,[-L/2,h,.004],[L/2,h,.004],[u,y,.004],[-u,y,.004],.94)
+    wf.face(mat,col,[-u,y,.004],[u,y,.004],[0,h+ridge+.03,.004],undefined,.94)
+   }else wf.face(mat,col,[-L/2,h,.004],[L/2,h,.004],[0,h+ridge+.03,.004],undefined,.94)
   }
 
   // Interior window & door casings, sills, curtains, daylight shafts
@@ -932,10 +965,9 @@ function furnishStore(kit,m,b,sp,ctx,il){
 
  // 6. Woven runner rug in front of the counter, framed print/chart, coat rack by door
  wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,cz+.95,min(2.6,cw*.68),1.15,0)
- const frontW=m.at(0,0,d/2-wallIn,PI)
  if(w>=6.2){
-  coatRack(frontW,-w/2+1.25,fy,.01,seed,3)
-  framedPrint(frontW,['chart','pilot','hanging'][seed%3],w/2-1.25,fy+1.62,.01,.88,.66,il.trimCol)
+  hangCoats(m,sp,ctx,-w/2+.7,fy,seed,3,['front'])
+  hangPrint(m,sp,ctx,'front',['chart','pilot','hanging'][seed%3],w/2-.6,fy+1.62,.62,.47,il.trimCol)
  }
 
  // 7. Aligned cast-iron stove + warm overhead hanging shop lamps
@@ -1204,9 +1236,8 @@ function furnishInn(kit,m,b,sp,ctx,il){
  }
 
  // 6. Coat-peg rack with wool cloaks & hats by front door + framed prints on clear walls
- const frontW=m.at(0,0,d/2-wallIn,PI)
- coatRack(frontW,w/2-1.85,fy,.01,seed,4)
- framedPrint(m.at(-w/2+wallIn,0,0,PI/2),['chart','pilot','hanging'][seed%3],0,fy+1.72,.01,.98,.7,il.trimCol)
+ hangPrint(m,sp,ctx,'left',['chart','pilot','hanging'][seed%3],0,fy+1.72,.98,.7,il.trimCol)
+ hangCoats(m,sp,ctx,w/2-1.85,fy,seed,4)
 
  // 7. Overhead wrought-iron & oak wheel chandelier + warm tavern evening light
  const chZ=Z*.12,chY=h-.24,topY=roofHeightAt(0,chZ,w,d,h,ridge,frontGable,gambrel)
@@ -1386,10 +1417,8 @@ function furnishHome(kit,m,b,sp,ctx,il){
  wovenRug(m,['rug','kilim','faded'][seed%3],-.12,fy,.2,min(2.1,w*.32),min(1.65,d*.3),0)
 
  // 8. Coat pegs with hanging clothes & hats + framed wall print + warm hanging lamp
- const frontW=m.at(0,0,d/2-wallIn,PI)
- if(w>=5.8)coatRack(frontW,w/2-1.25,fy,.01,seed,3)
- else coatRack(m.at(-w/2+wallIn,0,0,PI/2),Z*.25,fy,.01,seed,3)
- framedPrint(m.at(w/2-wallIn,0,0,-PI/2),['hanging','chart','kilim'][(seed+2)%3],0,fy+1.58,.01,.78,.58,il.trimCol)
+ hangPrint(m,sp,ctx,'right',['hanging','chart','kilim'][(seed+2)%3],0,fy+1.58,.78,.58,il.trimCol)
+ hangCoats(m,sp,ctx,w/2-1.25,fy,seed,3)
 
  const topY=roofHeightAt(0,0,w,d,h,ridge,frontGable,gambrel),dropY=h-.26
  m.tube('brass',iron,[[0,topY-.06,0],[0,dropY,0]],.011,6)
@@ -1537,9 +1566,8 @@ function furnishSchool(kit,m,b,sp,ctx,il){
  }
 
  // 5. Coat-peg racks flanking front door + aligned cast-iron stove + warm hanging lamps
- const frontW=m.at(0,0,d/2-wallIn,PI)
- coatRack(frontW,-w/2+1.25,fy,.01,seed,4)
- coatRack(frontW,w/2-1.25,fy,.01,seed+5,4)
+ hangCoats(m,sp,ctx,-w/2+.8,fy,seed,4)
+ hangCoats(m,sp,ctx,w/2-.8,fy,seed+5,4)
  if(hearth){
   const ry=roofHeightAt(hearth.x,hearth.z,w,d,h,ridge,frontGable,gambrel)
   castStove(m,hearth.x,hearth.z,fy,ry,seed,{woodSide:hearth.x>0?-.72:.72,kettle:false})
@@ -1728,7 +1756,7 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
  }
 
  // 3. Back-wall camp shelf & framed chart, central woven aisle runner, coat racks by front door
- const backW=m.at(0,0,-d/2+wallIn,0),frontW=m.at(0,0,d/2-wallIn,PI)
+ const backW=m.at(0,0,-d/2+wallIn,0)
  framedPrint(backW,['chart','pilot','hanging'][seed%3],-2.1,fy+1.65,.01,1.02,.74,walnut)
  // Camp gear shelf on back-right wall
  backW.box('oak',honey,2.1,fy+1.45,.14,1.35,.045,.26,.88)
@@ -1741,8 +1769,8 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
  if(has('crate')){contactShadow(m,2.2,-Z+.42,.62,.62,fy,.05);m.put('crate',2.2,fy,-Z+.42,.15,.92)}
  // Woven camp aisle runner & twin coat racks flanking front door
  wovenRug(m,['faded','kilim','rug'][seed%3],0,fy,Z*.22,1.55,min(2.8,d*.42),0)
- coatRack(frontW,-w/2+2.35,fy,.01,seed,4)
- coatRack(frontW,w/2-2.35,fy,.01,seed+3,4)
+ hangCoats(m,sp,ctx,-w/2+1.2,fy,seed,4)
+ hangCoats(m,sp,ctx,w/2-1.2,fy,seed+3,4)
 
  // 4. Overhead hanging camp lamps + 1 warm interior light
  for(const lx of [-1.85,1.85]){
@@ -1760,7 +1788,7 @@ const tierBedroll=(i,f,seed)=>((i+(f>0?1:0)+seed)%2===0)
 function furnishCookhouse(kit,m,b,sp,ctx,il){
  const {w,d,h}=sp,X=w/2-.42,Z=d/2-.42,fy=.08,wallIn=.14
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
- const backW=m.at(0,0,-d/2+wallIn,0),frontW=m.at(0,0,d/2-wallIn,PI)
+ const backW=m.at(0,0,-d/2+wallIn,0)
 
  // 1. Large cast-iron camp range at (0,-Z+.62) with glowing firebox, brass rail, warming shelf & aligned flue
  const rx=0,rz=-Z+.62,rw=2.42,rd=.86,ryTop=fy+.86
@@ -1878,7 +1906,7 @@ function furnishCookhouse(kit,m,b,sp,ctx,il){
  }
 
  // 5. Coat rack by front door + twin hanging kitchen lamps + 1 warm light
- coatRack(frontW,w/2-1.25,fy,.01,seed,3)
+ hangCoats(m,sp,ctx,w/2-.8,fy,seed,3)
  for(const lz of [-Z*.24,Z*.32]){
   const topY=roofHeightAt(0,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.26
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
@@ -1979,16 +2007,18 @@ function furnishDepot(kit,m,b,sp,ctx,il){
 
  // 5. Geometric timetable slate on front wall (pure lines/dots, zero text!) + coat rack + rug + stove
  {
-  const sx=w/2-1.35,sy=fy+1.28,sw=.92,sh=.74
+  const sw=.72,sh=.74,sy=fy+1.28,sx=hangAt(ctx,'front',w-.28,w/2-.6,sw+.12,sy,sy+sh+.12)??0
+  if(sx){
   frontW.box('oak',walnut,sx,sy,.02,sw+.12,sh+.12,.045,.84)
   frontW.box('plain',0x1e2524,sx,sy+.06,.044,sw,sh,.012,.76)
   for(let r=0;r<4;r++){
    const ly=sy+.16+r*.15
    frontW.box('lime',0xd8d4c6,sx,ly,.052,sw-.14,.012,.005,.9)
-   frontW.box('lime',0xf0dfa0,sx-.26+(r%3)*.22,ly+.04,.052,.06,.04,.005,.94)
+   frontW.box('lime',0xf0dfa0,sx-.22+(r%3)*.2,ly+.04,.052,.06,.04,.005,.94)
+  }
   }
  }
- coatRack(frontW,-w/2+1.45,fy,.01,seed,3)
+ hangCoats(m,sp,ctx,-w/2+.8,fy,seed,3)
  wovenRug(m,['faded','rug','kilim'][seed%3],0,fy,cz+1.05,min(2.4,cw*.72),1.05,0)
  // Aligned cast-iron waiting-room stove in front-left corner (completely clear of waiting bench!)
  const stX=hearth?hearth.x:-X+.7,stZ=hearth?hearth.z:Z-.48
@@ -2284,10 +2314,11 @@ function furnishSugarshack(kit,m,b,sp,ctx,il){
   m.put('woodpile',X-.54,fy,-Z+.82,PI/2,.86)
  }
  const leftW=m.at(-w/2+wallIn,0,0,PI/2)
- leftW.box('oak',honey,-.2,fy+1.22,.14,1.65,.045,.26,.88)
- for(let i=0;i<4;i++){
-  const p=i%2===0?'jug':'bottle'
-  if(has(p))leftW.put(p,-.78+i*.52,fy+1.265,.15,i*.3,.88)
+ // Two short shelves, one on each side of the window.
+ for(const f of sides){
+  const c=hangAt(ctx,'left',d-wallIn*2,f*1.4,.9,fy+1.16,fy+1.6);if(c===null)continue
+  leftW.box('oak',honey,c,fy+1.22,.14,.86,.045,.26,.88)
+  for(const i of [0,1]){const p=i?'bottle':'jug';if(has(p))leftW.put(p,c-.2+i*.4,fy+1.265,.15,i*.3+f,.88)}
  }
 
  // 3. Warm hanging lantern + 1 warm firelight

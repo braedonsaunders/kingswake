@@ -245,7 +245,7 @@ export default [
    {type:'scarecrow',x:7.5,z:-4.0,a:.3},{type:'washing',x:-17,z:-21,a:.1},
    {type:'woodpile',x:-7.5,z:19.5,a:.1},{type:'woodpile',x:8.0,z:19.5,a:-.1},
    {type:'trough',x:-6.5,z:-4.5,a:0},{type:'hitch',x:-6.5,z:-6.0,a:0},
-   {id:'roadsign',type:'sign',x:-4.4,z:21.5,a:.15,text:'HARROW COVE\nSTUMPS PULLED OR PLAYED'},
+   {id:'roadsign',type:'sign',x:-6,z:21.6,a:.15,text:'HARROW COVE\nSTUMPS PULLED OR PLAYED'},
    {type:'lantern',x:-3.2,z:21,a:0},{type:'lantern',x:3.2,z:21,a:0},{type:'lantern',x:-4.2,z:11,a:0},{type:'lantern',x:4.2,z:11,a:0},{type:'lantern',x:-4.2,z:1,a:0},{type:'lantern',x:4.2,z:1,a:0},{type:'lantern',x:-4.2,z:-11,a:0},{type:'lantern',x:4.2,z:-11,a:0},{type:'lantern',x:2,z:-32,a:0},
    {id:'bench-e',type:'bench',x:5.5,z:6,a:-1.57},{id:'bench-w',type:'bench',x:-5.5,z:6,a:1.57},{id:'cove-grindstone',type:'grindstone',x:-6.2,z:12.5,a:0}
   ],
@@ -1866,7 +1866,7 @@ export default [
   text:'A freshly whitewashed cedar post nailed with a tin board that reads "0 MILES TO EVERYWHERE" and a bent brass arrow pointing north into the timber.',
   props:[
    {type:'sign',x:0,z:0,a:0,text:'0 MILES TO EVERYWHERE'},
-   {type:'stones',x:-2,z:-1,a:.3},{type:'stump',x:3,z:-2,a:0},{type:'lantern',x:1,z:1,a:0}
+   {type:'stones',x:-2,z:-1,a:.3},{type:'stump',x:3,z:-2,a:0},{type:'lantern',x:-1.2,z:.6,a:0}
   ],
   paths:[[0,0,0,9,1.0]],
   finds:[
@@ -2031,7 +2031,7 @@ export default [
   text:'Three cedar boxes nailed crookedly to one tamarack post, painted in neat black letters: "WEST", "EAST", and "DON’T BOTHER".',
   props:[
    {type:'sign',x:0,z:0,a:0,text:'WEST / EAST / DON’T BOTHER'},
-   {type:'hitch',x:3,z:2,a:.1},{type:'bench',x:-3,z:1,a:.3},{type:'lantern',x:1,z:1,a:0}
+   {type:'hitch',x:3,z:2,a:.1},{type:'bench',x:-3,z:1,a:.3},{type:'lantern',x:-1.2,z:.6,a:0}
   ],
   paths:[[0,0,0,9,1.0]],
   finds:[

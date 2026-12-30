@@ -140,9 +140,9 @@ export function cabin(b,{w,d,h=2.5,r=.14,rise=w*.0+d*.36,holes=[],tints=peeled,c
  log(b,[-X-over-.1,h+rise+.03,0],[X+over+.1,h+rise+.03,0],.1,{tint:tints[2]});b.box('oak',0x6e5f50,0,h+rise+.14,0,w+over*2,.05,.3)
  if(inside)for(let i=0,n=round(d/.24);i<n;i++)b.box('oak',peeled[i%4],0,-.05,-Z+(i+.5)*d/n,w-.1,.055,d/n-.01,.75)
  if(chimney){
-  // Field stone, gathered in above the hearth.
-  const [cx,cz]=[chimney.x,chimney.z],top=h+rise+1.1
-  for(let j=0,y=-1;y<top;j++){const k=y<h*.8?1:y<h*1.05?.8:.62,H=.27+.08*hash(j,2);for(const [i,q] of [[-1,0],[0,1],[1,0]].entries())boulder(b,cx+q[0]*.42*k*(chimney.wide||1),y+H/2,cz,.72*k*(chimney.wide||1),H*1.35,1.02*k,{seed:i+j*3,fine:2,planes:9,moss:0,a:(hash(i,j)-.5)*.3,tint:[0xb8ae9d,0xa59b8c,0xc4b9a5][(i+j)%3],unit:2.4});y+=H}
+  // Field stone, gathered in above the hearth. It may stand on a range instead of the ground.
+  const [cx,cz]=[chimney.x,chimney.z],top=h+rise+1.1,deep=1.02*(chimney.deep||1)
+  for(let j=0,y=chimney.from??-1;y<top;j++){const k=y<h*.8?1:y<h*1.05?.8:.62,H=.27+.08*hash(j,2);for(const [i,q] of [[-1,0],[0,1],[1,0]].entries())boulder(b,cx+q[0]*.42*k*(chimney.wide||1),y+H/2,cz,.72*k*(chimney.wide||1),H*1.35,deep*k,{seed:i+j*3,fine:2,planes:9,moss:0,a:(hash(i,j)-.5)*.3,tint:[0xb8ae9d,0xa59b8c,0xc4b9a5][(i+j)%3],unit:2.4});y+=H}
   b.box('rock',0x9b9183,cx,top-.05,cz,1.15,.14,1.05);b.effect('smoke',cx,top+.2,cz,.45,.3)
  }
  if(porch){
