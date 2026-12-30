@@ -26,3 +26,14 @@ test('Site dimensions, heave and tilt use the same water and the same pivot as h
  assert.equal(floatingHeightAt({...site,tilt:0},5,8,t),floatingPose(site,t).y)
  assert.equal(floatingHeightAt({...site,heave:0},0,0,t),0)
 })
+
+test('A walker can reach the wreck chest from both planks but cannot walk across a breach',async()=>{
+ const {postDecks}=await import('../shared/seaDecks.js'),deck=postDecks.get('bones')
+ for(const side of [-1,1]){
+  const q=floatingPoint(deck,side*8,0,8000)
+  assert.ok(floatingStep(deck,q,deck.x,deck.z,8001))
+  assert.ok(floatingStep(deck,q,deck.x+2,deck.z+2,8002))
+  assert.ok(!floatingStep(deck,q,deck.x+2,deck.z+5.9,8003))
+  assert.equal(q.z,deck.z+2)
+ }
+})

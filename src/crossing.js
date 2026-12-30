@@ -1,6 +1,6 @@
 import {postDecks,atPost} from '../shared/seaDecks.js'
 import {floatingStep} from '../shared/floatingDeck.js'
-import {seaView} from './seaPosts.js'
+import {seaView,leanAtPost} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
@@ -125,6 +125,8 @@ export function survey(p){
 }
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ g.postLean=(camera,q)=>{if(!g.options.steadyDeck&&!reduce.matches)leanAtPost(camera,q,g.w.time)}
  const targetPoint=new Vector3()
  const start=performance.now(),atlasP=survey(g.p)
  dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
