@@ -112,6 +112,7 @@ export function* crossing(kit,o){
  if(o.kind==='arch')return yield* arch(b,o)
  for(const d of o.piers)pier(b,o,d)
  if(o.kind==='covered')yield* covered(b,o)
+ else if(o.kind==='pony')yield* pony(b,o)
  else if(o.kind==='king')king(b,o)
  else yield* through(b,o,...o.piers)
 }
@@ -247,6 +248,30 @@ function* covered(b,o){
   yield
  }
 }
+function* pony(b,o){
+ for(const f of sides){
+  const m=frame(b,o,f>0?o.long:0).at(f*(o.w/2-.1),0,0,f>0?0:Math.PI)
+  m.box('plain',joint,0,0,0,.1,2.32,.1)
+  m.box('plain',0xf8e2a3,0,1.78,0,.93,.66,.18)
+  enamel(m.at(0,0,.102),'5T',2.11,.75,.43,0x592e1d)
+ }
+ const n=ceil(o.long/3)
+ for(let i=0;i<n;i++){
+  for(const f of sides){
+   const x=f*(o.w/2+.06),p=(j,h)=>point(o,o.long*j/n,x,h)
+   const top=j=>p(j,j===0||j===n?0:1.92)
+   b.beam('plain',0x743c27,top(i),top(i+1),.21,.17)
+   if(i){
+    b.beam('plain',0x84462b,p(i,0),top(i),.14,.17)
+    if(i+1<n){
+     b.beam('plain',0x6d372a,p(i,0),top(i+1),.09)
+     b.beam('plain',0x6d372a,p(i+1,0),top(i),.09)
+    }
+   }
+  }
+  yield
+ }
+}
 function king(b,o){
  const ends=[0,...o.piers,o.long]
  for(let i=1;i<ends.length;i++)for(const f of sides){
@@ -255,5 +280,19 @@ function king(b,o){
   b.beam('boardwood',0x8f6434,point(o,mid,x,-.44),top,.22)
   for(const d of [ends[i-1],ends[i]])b.beam('boardwood',0xad8154,point(o,d,x,0),top,.21)
   frame(b,o,mid).box('plain',joint,x,2.21,0,.32,.23,.45)
+ }
+}
+// Enamel numerals are short painted strokes in the same batch as the
+// rails. No canvas, texture or typeface has to load on an approach.
+const figures={
+ 0:'1001091A4A59514010',1:'0330 305A 1A5A',2:'0110405153090A5A',3:'0050254556594A0A',4:'404A 400757',
+ 5:'5000044455594A1A09',6:'5001091A4A5956450405',7:'00501A',8:'1040515445040110 044556594A1A090604',9:'594A1A 5551401001041555',
+ T:'0060 303A',M:'0A0035606A','.':'090A'
+}
+export function enamel(m,value,y,w,h,colour=0xffe9ab){
+ const chars=[...value],unit=w/(chars.length*8),u=h/10
+ for(const [i,ch] of chars.entries()){
+  const at=(s,j)=>[-w/2+unit*(i*8+1+parseInt(s[j],16)),y+h/2-u*parseInt(s[j+1],16),0]
+  for(const s of figures[ch].split(' '))for(let j=2;j<s.length;j+=2)m.beam('plain',colour,at(s,j-2),at(s,j),u*1.24,.012)
  }
 }

@@ -10,11 +10,12 @@ export function bridgePlan(o){
   return {S,kind:'bascule',piers:[9,mid-17,mid+17,o.long-9],depth:.68}
  }
  const kind=o.road===44&&o.long>19&&o.long<21?'covered'
+  :o.road===39&&o.long>23&&o.long<25?'pony'
   :o.long>=40&&air>=4?'through'
   :o.long>=15&&air>=3?'arch'
   :o.long>=10?'king':'timber'
  const bays=ceil(o.long/(kind==='arch'?31:15))
- if(kind==='arch'||kind==='king'||kind==='covered'){
+ if(kind==='arch'||kind==='king'||kind==='covered'||kind==='pony'){
   const piers=Array.from({length:bays-1},(_,i)=>(i+1)*o.long/bays)
   return {S,kind,piers,depth:kind==='arch'?.62:.54,rise:min(air-.75,4.8)}
  }
