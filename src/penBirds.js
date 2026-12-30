@@ -3,10 +3,10 @@ import {attribute,positionPrevious,uniform,smoothstep,vec2,vec3} from 'three/tsl
 import * as T from 'three'
 import {single,whenReady} from './props.js'
 
-// The scan looks diagonally across the two feet. Rotate the step into
-// that axis, and share a single draw and a single texture among the flock.
+// Walk towards the bill. The goose faces +x,+z in the scan, so the
+// diagonal across its two feet runs the other way. Share one draw.
 export function penBirds(root,kind,limit=36){
- const hen=kind==='hen',a=hen?1.36:.75,x=Math.sin(a),z=-Math.cos(a)
+ const hen=kind==='hen',a=hen?1.36:2.19,x=Math.sin(a),z=-Math.cos(a)
  const poses=new T.InstancedBufferAttribute(new Float32Array(limit*4),4)
  let mesh,previous,dead=false
  whenReady(()=>{
@@ -41,14 +41,18 @@ export function penBirds(root,kind,limit=36){
    let step=seed*12
    return {kind,group,dispose(){},update(t,dt,v,want,d,index){
     if(!mesh||index>=limit)return
-    step+=v*dt*19
+    // A planted foot travels back exactly the distance the bird
+    // moves forward. The lifted foot returns over the other half.
+    const stride=Math.min(1,v*2)
+    if(stride>0)step+=v*dt*Math.PI/(.13*stride*size)
+    const travel=2/Math.PI*Math.asin(Math.sin(step))
     const sl=want.sleep||0,sit=want.sit||0
-    local.position.set(0,Math.abs(Math.sin(step))*.032*v-.08*sit-.03*sl,0)
+    local.position.set(0,Math.abs(Math.cos(step))*.005*v-.08*sit-.03*sl,0)
     local.rotation.set(-(want.graze||0)*.17-sit*.09-sl*.18,a-(want.look||0)*.41+sl*.22*(seed<.5?1:-1),Math.cos(step)*v*.095,'YXZ')
     local.updateMatrix();group.updateMatrix();local.matrix.premultiply(group.matrix)
     mesh.setMatrixAt(index,local.matrix)
     previous.copyAt(index,poses,index)
-    poses.setXYZW(index,Math.sin(step),Math.min(1,v*2),Math.cos(step),Math.max((want.graze||0)*(.65+.35*Math.sin(t*6)),sl*.45))
+    poses.setXYZW(index,travel,stride,Math.cos(step),Math.max((want.graze||0)*(.65+.35*Math.sin(t*6)),sl*.45))
    }}
   },
   show(n){if(mesh){mesh.count=Math.min(n,limit);previous.needsUpdate=poses.needsUpdate=mesh.instanceMatrix.needsUpdate=true}},
