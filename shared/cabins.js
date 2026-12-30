@@ -59,6 +59,44 @@ export function shipLocal(s,q){
  const dx=q.x-s.x,dz=q.z-s.z,a=cos(s.yaw),b=sin(s.yaw)
  return {x:a*dx+b*dz,z:a*dz-b*dx,y:q.y,yaw:q.yaw-s.yaw}
 }
+// Pivots are in deck metres. When a workbench displaces the captain’s
+// table, the little model travels to a shelf at the stern.
+export function keepsake(s){
+ const c=cabinOf(s.hull),{box,end,floor}=c,list=s.furniture||c.fitted
+ const at=(text,x,y,z,r=.18,h=.32)=>({text,x,y:floor+y,z,r,h})
+ const chest=(text,r)=>at(text,box.x,.622,box.z,r)
+ const table=(text,x,y,z,r)=>{
+  const t=chartTable(c,list)
+  return t?at(text,t.x+x,y,t.z+z,r):{...at(text,0,.94,end-.246,r),shelf:true}
+ }
+ switch(s.hull){
+  case 'swift':return at('Scratch the cat',box.x,.73,end-.29,.227,.25)
+  case 'mackinaw':return at('Lift the net',-c.f.width((end-.745)/c.f.half)+.605,1.012,end-.745,.19,.235)
+  case 'heron':return at('Open the letter',box.x-.273,.626,box.z-.055,.124,.197)
+  case 'schooner':return at('Hoist the pennant',.318,.907,end-.162,.195,.37)
+  case 'scow':return at('Water the flowers',.32,.85,end-.239,.214,.41)
+  case 'trader':return table('Weigh a coin',-.326,.932,.048,.231)
+  case 'barge':return chest('Feed the turtle',.216)
+  case 'longbarge':return table('Turn the sweep',-.48,.969,.326,.251)
+  case 'gunscow':return at('Run out the gun',-.11,.633,end-.216,.323)
+  case 'brig':return chest('Call the owl',.194)
+  case 'crown':return {...at('Open the gilt egg',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
+  case 'frigate':return at('Tip the hat',-.39,1.002,end-.254,.219,.24)
+  case 'launch':return chest('Pour the tea',.157)
+  case 'tug':return chest('Split a log',.208)
+  case 'liner':return list.length?{...at('Wind the dancers',0,.94,end-.246),shelf:true}:at('Wind the dancers',.435,1.49,end-.72,.207,.294)
+  case 'alligator':return at('Crank the winch',.077,.606,end-.434,.203,.344)
+  case 'packet':return table('Stamp the parcel',0,.969,-.144,.183)
+  case 'twodeck':return table('Lift the cover',0,.864,-.947,.246)
+  case 'dreadnought':return table('Advance the ship',.9,.921,1.126,.251,.419)
+ }
+}
+export function nearKeepsake(s,q){
+ const c=cabinOf(s.hull)
+ if(!q||!inCabin(c,q)||q.z<c.z+.3||abs(q.y-c.floor)>.4)return
+ const a=keepsake(s),x=a.x-q.x,z=a.z-q.z,d=hypot(x,z)
+ if(d<2.35&&x*sin(q.yaw)-z*cos(q.yaw)>.68*d)return a
+}
 export function cabinUse(s,q){
  if(!q)return
  if(below(s,q))return cabinPiece(s,q)?'piece':undefined

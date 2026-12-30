@@ -1,8 +1,8 @@
 import {guardDoor} from './doorways.js'
-import {reverse} from '../shared/swing.js'
+import {reverse,doorTime} from '../shared/swing.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {crewDeck} from '../shared/crewDeck.js'
-import {cabinOf,cabinUse,shipLocal,ladderSide} from '../shared/cabins.js'
+import {cabinOf,cabinUse,nearKeepsake,shipLocal,ladderSide} from '../shared/cabins.js'
 import {deckhand} from './stations.js'
 import {helmsman,hands} from './mates.js'
 
@@ -30,6 +30,11 @@ export function cabinAction(world,p,{op}){
  }
  const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
  const q=local(p)
+ if(op==='keepsake'){
+  const now=doorTime()
+  if(nearKeepsake(s,q)&&!(now-s.keepsakeAt<3600))s.keepsakeAt=now
+  return
+ }
  if(!q||op!==cabinUse(s,q))return no('Move closer and face it.')
  if(op==='open'||op==='close'){
   const c=cabinOf(s.hull)

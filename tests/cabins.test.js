@@ -10,7 +10,8 @@ import {crewDeck,facingPost} from '../shared/crewDeck.js'
 import {deckhand,pace} from '../server/stations.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan} from '../shared/hullDeck.js'
-import {cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
+import {cabinOffer} from '../src/cabinUse.js'
+import {keepsake,safeAboard,stateStep,cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
 import {firstSpace,placementError} from '../shared/workshop.js'
 import {nearby} from '../shared/goods.js'
 
@@ -147,5 +148,41 @@ test('leaving the helm faces the wheel even when there is a repair chest beside 
  for(const hull in hulls){
   const {q}=sailing(hull)
   assert.equal(facingPost(crewDeck(hull),q,q.yaw)?.job,'wheel',hull)
+ }
+})
+
+test('Every captain has a different working keepsake with room to stand and use it',()=>{
+ const labels=new Set()
+ const {g,p,s,use}=sailing()
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  s.hull=hull
+  delete s.keepsakeAt
+  const q=deckhand(g,p),c=cabinOf(hull),a=keepsake(s)
+  assert.ok(!labels.has(a.text),hull)
+  labels.add(a.text)
+  use('keepsake')
+  assert.equal(s.keepsakeAt,undefined)
+  let found
+  for(let i=0;i<32&&!found;i++){
+   const angle=i*Math.PI/16
+   for(const r of [1,.8,1.3,1.7,2]){
+    const x=a.x-Math.sin(angle)*r,z=a.z+Math.cos(angle)*r
+    if(z<c.z+c.run||z>c.end-.5||Math.abs(x)>c.wide)continue
+    const y=c.floor+stateStep(c,c.fitted,z)
+    const at={x,y,z,yaw:angle,pitch:Math.atan2(a.y+a.h/2-y-1.67,r)}
+    if(safeAboard(s,at)!==at)continue
+    const offer=cabinOffer({p,report:(type,data)=>g.action(p,{type,...data})},at)
+    if(offer?.text!==a.text)continue
+    Object.assign(q,at)
+    found=offer;break
+   }
+  }
+  assert.ok(found,hull)
+  found.go()
+  const at=s.keepsakeAt
+  assert.ok(at>0,hull)
+  assert.equal(g.snap().players.find(v=>v.id===p.id).ship.keepsakeAt,at,hull)
+  found.go()
+  assert.equal(s.keepsakeAt,at,hull)
  }
 })
