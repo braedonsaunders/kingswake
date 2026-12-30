@@ -71,7 +71,7 @@ export function upperSleeve(kind){
  const key=kind+'-upper'
  if(!forms.has(key)){
   const crease=creases(24,43,.036,0)
-  const rows=span(-.5,6.6,62).map(y=>[y,(.43+.19*step(y,.3,4.7))*step(y,-.5,.1)*(1-.84*step(y,5.15,6.6))])
+  const rows=span(-1,6.6,66).map(y=>[y,(.43+.19*step(y,.3,4.7))*step(y,-1,-.4)*(1-.84*step(y,5.15,6.6))])
   const part=tube(rows,(a,y,r)=>{
    const h=crease(a,y,r)*step(y,-.4,.2)+.013*sin(a*3+y*2)
    return [max(.01,r+h),hollow(h)]
@@ -89,14 +89,13 @@ function build(kind,short){
  for(const part of cuts[kind]()){
   // In the skiff the elbow is in sight. Gather the end into the bend
   // where the cloth of the upper arm comes down over it.
-  if(short){
-   const p=part.attributes.position
-   for(let i=0;i<p.count;i++){
-    const y=p.getY(i),r=1-.2*step(y,1.35,5)-.68*step(y,5.6,6.6)
-    p.setXYZ(i,p.getX(i)*r,y,p.getZ(i)*r)
-   }
-   part.computeVertexNormals()
+  // Around a glove keep the full wristband and narrow only above it.
+  const p=part.attributes.position
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i),r=short?1-.2*step(y,1.35,5)-.68*step(y,5.6,6.6):1-.15*step(y,1.27,2.4)
+   p.setXYZ(i,p.getX(i)*r,y,p.getZ(i)*r)
   }
+  part.computeVertexNormals()
   const m=new T.Mesh(part,cloth(kind));m.castShadow=m.receiveShadow=true;g.add(m)
  }
  const button=(y,r,size,mat)=>{
