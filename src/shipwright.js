@@ -1742,7 +1742,7 @@ export function model(s,detail=true,lamps){
     if(!wash&&hit>.11){
      wash=greenWater(k);root.add(wash.mesh);own.push(wash.mesh.material,wash.sheet.material)
     }
-    wash?.update(t,dt,hit,sin(a),day,near)
+    wash?.update(worldTime,dt,hit,sin(a),day,near)
    }
    pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,trim,dt)
    const calm=s.mascot==='wilson'?.58:1
