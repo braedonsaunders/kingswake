@@ -143,10 +143,41 @@ export function coasts(scene,chart,quality,sky,renderer){
  let far=12288,stream
  const lod=quality==='high'?.88:quality==='low'?.46:.56
  let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0,spade=false,rush=0,strokes=0
- function visit(x,z,size){
+ const span=8192
+ // A jump can outrun even the outer ring. Stretch a 16 by 16 survey
+ // across the ordinary lattice until the worker supplies the full grid.
+ // Soil and slope still come from the same survey as the final surface.
+ const relief=new Map(),small=topology(16)
+ function outline(x,z){
+  const key=x+':'+z
+  if(relief.has(key))return relief.get(key)
+  const {mesh}=shoreTileJob(chart,mat,x,z,span,16,small,null)(Infinity)
+  if(mesh){
+   const packed=new Uint32Array(((n+1)**2+net.edge.length)*4)
+   const src=mesh.packed,heights=new Float32Array(src.buffer),out=new Float32Array(packed.buffer)
+   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+    const u=i*16/n,v=j*16/n,a=Math.min(15,Math.floor(u)),b=Math.min(15,Math.floor(v))
+    const k=4*(j*(n+1)+i),p=4*(b*17+a),q=4*(Math.round(v)*17+Math.round(u))
+    const l=heights[p]+(heights[p+4]-heights[p])*(u-a)
+    const r=heights[p+68]+(heights[p+72]-heights[p+68])*(u-a)
+    out[k]=l+(r-l)*(v-b)
+    packed[k+1]=src[q+1];packed[k+2]=src[q+2];packed[k+3]=src[q+3]
+   }
+   for(let i=0;i<net.edge.length;i++){
+    const k=((n+1)**2+i)*4,p=net.edge[i]*4
+    packed.copyWithin(k,p,p+4);out[k]-=58
+   }
+   mesh.packed=packed
+  }
+  relief.set(key,mesh)
+  return mesh
+ }
+ let eyeX,eyeZ,altitude=0
+ function visit(x,z,size,only=false){
+  const ax=Math.max(0,x-eyeX,eyeX-x-size),az=Math.max(0,z-eyeZ,eyeZ-z-size)
+  if(!only&&ax*ax+az*az>far*far)return true
   const dx=Math.max(0,x-cx,cx-x-size),dz=Math.max(0,z-cz,cz-z-size)
   const dist=dx*dx+dz*dz
-  if(dist>far*far)return true
   const key=x+':'+z+':'+size
   let tile=store.get(key)
   const edits=size===16?chart.map?.get(square(x,z)):null
@@ -164,7 +195,8 @@ export function coasts(scene,chart,quality,sky,renderer){
     tile={bank,mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
    }
   }
-  if(tile&&tile.job){
+  if(tile?.job){
+   if(tile.last===revision)return false
    tile.last=revision
    if(performance.now()<=budget){
     const out=tile.job(budget)
@@ -185,23 +217,27 @@ export function coasts(scene,chart,quality,sky,renderer){
    }
   }
   tile.last=revision
+  if(only)return true
   let show=true
   // Only split 32 m leaves down to 16 m when terrain edits exist in that square,
   // or when somebody stands there with a spade: then it is ready before they dig.
   const hasEdit=size===32&&chart.map&&(chart.map.has(square(x,z))||chart.map.has(square(x+16,z))||chart.map.has(square(x,z+16))||chart.map.has(square(x+16,z+16)))||size===32&&spade&&dist<64
-  if(size>32&&dist<size*size*lod*lod||hasEdit&&dist<3600){
-   const s=size/2,first=draw.length
-   // The ground underfoot comes first.
+  if(size>32&&dist+altitude*altitude<size*size*lod*lod||hasEdit&&dist<3600){
+   const s=size/2
    const u=cx<x+s?0:s,v=cz<z+s?0:s
-   // Queue siblings together while the worker dresses the first.
-   let ready=visit(x+u,z+v,s)
-   ready=visit(x+s-u,z+v,s)&&ready
-   ready=visit(x+u,z+s-v,s)&&ready
-   ready=visit(x+s-u,z+s-v,s)&&ready
-   // A partially streamed set would fight its parent for depth. Only
-   // swap in the children as a complete set, retaining the cached work.
-   if(!ready)draw.length=first
-   show=!ready
+   // A deeper subtree cannot draw until its three neighbours exist.
+   // Complete that level before spending any more of the frame on it.
+   let ready=visit(x+u,z+v,s,true)
+   ready=visit(x+s-u,z+v,s,true)&&ready
+   ready=visit(x+u,z+s-v,s,true)&&ready
+   ready=visit(x+s-u,z+s-v,s,true)&&ready
+   if(ready){
+    visit(x+u,z+v,s)
+    visit(x+s-u,z+v,s)
+    visit(x+u,z+s-v,s)
+    visit(x+s-u,z+s-v,s)
+    show=false
+   }
   }
   if(show&&tile.mesh){
    tile.mesh.castShadow=tile.canCast&&dist<25600
@@ -209,11 +245,13 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
   return true
  }
- function refresh(x,z,initial=false,up=0,digging=false){
+ function refresh(x,z,initial=false,up=0,digging=false,approach=null){
   // Sample the passing shower even when we have just arrived.
   const now=sky.drift.value
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
-  if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(x-cx)+Math.abs(z-cz)<7)return
+  const tx=approach?.x??x,tz=approach?.z??z
+  const height=approach?0:Math.max(0,up-chart.fast(x,z)-30)
+  if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(tx-cx)+Math.abs(tz-cz)+Math.abs(height-altitude)+Math.abs(x-eyeX)+Math.abs(z-eyeZ)<7)return
   if(chart.version!==lastVersion)rush=performance.now()+900
   spade=digging
   roads.update(x,z)
@@ -221,8 +259,8 @@ export function coasts(scene,chart,quality,sky,renderer){
   if(camp)firepit.set(camp.x,camp.z,Math.cos(camp.facing),Math.sin(camp.facing))
   else firepit.set(1e5,1e5,1,0)
   lastVersion=chart.version;far=12288+Math.min(1,up/1100)*8192
-  if(Math.abs(x-cx)+Math.abs(z-cz)>2200)initial=true
-  cx=x;cz=z;revision++;pending=false
+  if(Math.abs(x-eyeX)+Math.abs(z-eyeZ)>2200)initial=true
+  eyeX=x;eyeZ=z;cx=tx;cz=tz;altitude=height;revision++;pending=false
   const until=performance.now()
   // Somebody is waiting to see what their spade did.
   const preview=atTitle(),allowance=preview?2:renderer?.late?.people?12:240
@@ -232,17 +270,51 @@ export function coasts(scene,chart,quality,sky,renderer){
   urgent=false
   for(const mesh of draw)mesh.visible=false
   draw.length=0
-  const span=8192
-  const a=Math.floor(x/span),b=Math.floor(z/span)
-  visit(a*span,b*span,span)
-  for(let i=Math.floor((x-far)/span);i<=Math.floor((x+far)/span);i++)
-   for(let j=Math.floor((z-far)/span);j<=Math.floor((z+far)/span);j++)if(i!==a||j!==b)visit(i*span,j*span,span)
+  // Finish the skyline before spending a frame under one tree. The
+  // outer ring has a whole tile of travel in which to arrive. Keep these
+  // coarse grids for the return trip, even after their children retire.
+  const visible=[],ring=[]
+  for(let i=Math.floor((x-far)/span)-1;i<=Math.floor((x+far)/span)+1;i++){
+   for(let j=Math.floor((z-far)/span)-1;j<=Math.floor((z+far)/span)+1;j++){
+    const u=i*span,v=j*span
+    const r=Math.hypot(Math.max(0,u-x,x-u-span),Math.max(0,v-z,z-v-span))
+    if(r>far+span)continue
+    const list=r<=far?visible:ring
+    list.push({u,v,d:Math.hypot(Math.max(0,u-cx,cx-u-span),Math.max(0,v-cz,cz-v-span))})
+   }
+  }
+  visible.sort((a,b)=>a.d-b.d)
+  for(const p of visible)p.ready=visit(p.u,p.v,span,true)
+  // Don't wait for the worker to finish each parent before sending
+  // the next child. All eight requests can serve the same landing.
+  if(approach){
+   for(let s=span/2;s>=32;s/=2)visit(Math.floor(cx/s)*s,Math.floor(cz/s)*s,s,true)
+   for(let s=span/2;s>=32;s/=2){
+    const u=Math.floor(cx/(2*s))*2*s,v=Math.floor(cz/(2*s))*2*s
+    visit(u,v,s,true);visit(u+s,v,s,true)
+    visit(u,v+s,s,true);visit(u+s,v+s,s,true)
+   }
+  }
+  for(const {u,v,ready} of visible){
+   if(ready){
+    relief.delete(u+':'+v)
+    visit(u,v,span)
+   }else if(!preview&&!renderer.late?.all){
+    const mesh=outline(u,v)
+    if(mesh)draw.push(mesh)
+   }
+  }
+  if(!initial&&up>60){
+   for(const {u,v} of ring)visit(u,v,span,true)
+  }
   for(const mesh of draw)mesh.visible=true
   show(draw)
-  if(!pending||store.size>400){
+  if(approach||!pending||store.size>400){
    const cut=revision-(pending?24:7)
    for(const [key,tile] of store){
-    if(tile.last>=cut)continue
+    if(key.endsWith(':'+span))continue
+    // A turn can leave an unfinished branch far behind the new one.
+    if(tile.last>=cut&&(!tile.job||tile.last===revision))continue
     if(tile.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
     store.delete(key)
    }

@@ -144,6 +144,6 @@ else{
   if(globalThis.requestIdleCallback)requestIdleCallback(()=>nextTask().then(bootMain),{timeout:1200})
   else idleTimer=setTimeout(()=>nextTask().then(bootMain),50)
  })
- if(document.readyState==='complete')schedule()
- else window.addEventListener('load',schedule,{once:true})
+ // The film can still be downloading after the buttons have painted.
+ requestAnimationFrame(schedule)
 }

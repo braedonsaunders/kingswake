@@ -359,7 +359,13 @@ function unveil(ms){
  if(late){
   // The hidden draws use the real scaled target, colour attachments and
   // shadows. A second scene compile can outlive the frame it sampled.
-  if(late.people)return
+  if(late.people){
+   // A quick return to the shipyard can retire the walker before
+   // onFoot finishes its hidden passes. Finish those in the new view.
+   if(g.walker||g.mode!=='nav')return
+   if(late.nextGroup){late.nextGroup();return}
+   late.people=false
+  }
   calm=late.sweep()||g.opening.warming?0:calm+1
   if(calm<4&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false

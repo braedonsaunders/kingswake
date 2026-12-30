@@ -23,7 +23,7 @@ const probes={
   'road.update':'battle.update(dt,camera)',
   'outposts.update':'outposts.update(g,camera)',
   'highSeas':'sea.update(dt,camera,g,helm)',
-  'coast.refresh':'coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool===\'shovel\'||g.p?.tool===\'drill\')',
+  'coast.refresh':'coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool===\'shovel\'||g.p?.tool===\'drill\',g.soar?.approach)',
   woodland:'forests(dt,camera,g,helm,sea.uniforms)',
   ports:'towns(dt,camera,g,helm)',
   moorings:/(?<!function )moorings\(dt,helm\)/g
