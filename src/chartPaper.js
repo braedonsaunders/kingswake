@@ -127,6 +127,9 @@ export function lettering(canvas){
    const w=Math.round(width*ratio),h=Math.round(height*ratio)
    if(w!==target.width||h!==target.height){target.width=w;target.height=h}
    target.style.width=width+'px';target.style.height=height+'px'
+   // On first opening there is no previous ink to cover this one.
+   // The very first badge must already line up with the coast.
+   if(!at)target.style.transform='translate3d('+(-mx)+'px,'+(-my)+'px,0) scale(1)'
    const c=target.getContext('2d')
    c.setTransform(ratio,0,0,ratio,0,0)
    c.clearRect(0,0,width,height)
