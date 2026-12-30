@@ -96,7 +96,9 @@ export function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown
  // lands every rung on the same edge as the next plainer model.
  // Fold the two sides down from the midrib. At the next distance
  // the middle vertices lie on the old flat rungs again.
- const ridge=crown.close&&from.y<8.5&&steps>1
+ // Broadleaf sprays already face different directions. Reserve the
+ // extra fold for low leaves within reach of the walker.
+ const ridge=crown.close&&(form%4===0?from.y<8.5:from.y<7&&width>.83)&&steps>1
  for(let j=0;j<=steps;j++){
   const t=j/steps,side=1+(tipWidth[form]-1)*t
   for(const edge of ridge?[-side,0,side]:[-side,side]){

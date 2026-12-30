@@ -68,6 +68,6 @@ export function needles(){
   else shoot(512,826,0,1)
   c.restore()
  }
- tile=new T.CanvasTexture(canvas);tile.flipY=false;tile.anisotropy=2;tile.colorSpace=T.SRGBColorSpace
+ tile=new T.CanvasTexture(canvas);tile.flipY=false;tile.colorSpace=T.SRGBColorSpace
  return tile
 }
