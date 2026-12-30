@@ -6,7 +6,15 @@ export class NoWebGPU extends Error{}
 // Asked for when the chip has them. Nothing may depend on any of these.
 const extras=['timestamp-query','subgroups','shader-f16','indirect-first-instance','texture-compression-bc','texture-compression-astc','texture-compression-etc2','float32-filterable','rg11b10ufloat-renderable']
 
-export async function boot({canvas,width=innerWidth,height=innerHeight,ratio=1,timed=false}={}){
+export async function boot(options){
+ try{return await start(options)}
+ catch(error){
+  if(error instanceof NoWebGPU)throw error
+  throw new NoWebGPU('WebGPU could not start.',{cause:error})
+ }
+}
+
+async function start({canvas,width=innerWidth,height=innerHeight,ratio=1,timed=false}={}){
  if(!navigator.gpu)throw new NoWebGPU(isSecureContext?'This browser has no WebGPU.':'WebGPU needs a secure address, https or localhost.')
  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'})
  if(!adapter)throw new NoWebGPU('This browser found no graphics chip that it can use for WebGPU.')

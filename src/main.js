@@ -63,6 +63,7 @@ import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
+import {NoWebGPU,unavailable} from './webgpu/game.js'
 import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
@@ -1537,6 +1538,7 @@ window.render_game_to_text=()=>{
 async function start(){
  if(g.mode==='loading')return
  mode('loading');serverError='';sound.unlock()
+ if(!navigator.gpu)return unavailable($('loading'))
  const socket=ws=new WebSocket(lakeAt)
  let newcomer=false
  socket.onopen=()=>send('join',{v:5})
@@ -1582,7 +1584,12 @@ async function start(){
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    await warmStone()
-   view=await viewport(g);view.drawn=settings.quality
+   try{view=await viewport(g)}catch(e){
+    if(!(e instanceof NoWebGPU))throw e
+    socket.onclose=null;socket.close()
+    return unavailable($('loading'))
+   }
+   view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)
    // The lake says where they are.

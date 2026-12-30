@@ -104,3 +104,11 @@ export async function gameRenderer(){
  await warmCopies(renderer)
  return renderer
 }
+
+export {NoWebGPU} from './boot.js'
+export function unavailable(loading){
+ loading.querySelector('h2').textContent='WebGPU is unavailable'
+ const help=document.createElement('em')
+ help.textContent='Open the https address. Update your browser or use a current version of Chrome, Edge or Safari.'
+ loading.replaceChildren(loading.querySelector('img'),loading.querySelector('h2'),help)
+}
