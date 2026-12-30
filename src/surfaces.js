@@ -3,7 +3,7 @@ import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js'
 import book from './materials.js'
 import {asset} from './asset.js'
 import {loadKtx2Progressive} from './ktxStream.js'
-import {PRI} from './streamQueue.js'
+import {PRI,delayDetail} from './streamQueue.js'
 
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
 // three keeps the tiling on the texture, but they all share one upload. Until
@@ -26,6 +26,7 @@ function drainUploads(){
  const frameStart=performance.now()
  let lastLabel='',ran=0
  while(urgentUploads.length||uploadQueue.length){
+  if(!urgentUploads.length&&delayDetail())break
   const q=urgentUploads.length?urgentUploads:uploadQueue
   if(ran>0&&q[0].heavy)break
   const item=q.shift()

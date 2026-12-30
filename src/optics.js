@@ -10,8 +10,15 @@ export {carry,pace} from './webgpu/imageMotion.js'
 // A town freezes its children before their first draw. When their parent
 // moves, carry the frozen children with it too, as on the old renderer.
 const baseUpdateWorld=T.Object3D.prototype.updateMatrixWorld
-function updateVisibleWorld(obj,force){
+// On Low there is no sun pass to see an actor behind the camera. Skip
+// their whole rig, including attachments, before visiting the bones.
+const view=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Sphere()
+function updateVisibleWorld(obj,force,skipped){
  if(!obj.visible)return
+ if(skipped&&obj.cullRadius){
+  bounds.set(obj.position,obj.cullRadius).applyMatrix4(obj.parent.matrixWorld)
+  if(!view.intersectsSphere(bounds)){obj.visible=false;obj.matrixWorldNeedsUpdate=true;skipped.push(obj);return}
+ }
  if(obj.updateMatrixWorld!==baseUpdateWorld){obj.updateMatrixWorld(force);return}
  if(obj.matrixAutoUpdate)obj.updateMatrix()
  if(obj.matrixWorldNeedsUpdate||force){
@@ -22,7 +29,7 @@ function updateVisibleWorld(obj,force){
  const ch=obj.children
  for(let i=0,l=ch.length;i<l;i++){
   const c=ch[i]
-  if(c.matrixWorldAutoUpdate===true||force===true)updateVisibleWorld(c,force)
+  if(c.matrixWorldAutoUpdate===true||force===true||c.cullRadius)updateVisibleWorld(c,force,skipped)
  }
 }
 export function optics(renderer,camera,weather,quality){
@@ -31,11 +38,18 @@ export function optics(renderer,camera,weather,quality){
  weather.owl=owl
  const develop=engineOptics(renderer.gpu,camera,weather,quality)
  renderer.graph=develop.graph
+ const skipped=quality==='low'?[]:null
  function compose(scene,...args){
   develop.lens=compose.lens
   const auto=scene.matrixWorldAutoUpdate
-  if(auto){updateVisibleWorld(scene,false);scene.matrixWorldAutoUpdate=false}
-  try{develop(scene,...args)}finally{scene.matrixWorldAutoUpdate=auto}
+  try{
+   if(skipped)view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
+   if(auto){updateVisibleWorld(scene,false,skipped);scene.matrixWorldAutoUpdate=false}
+   develop(scene,...args)
+  }finally{
+   scene.matrixWorldAutoUpdate=auto
+   if(skipped){for(const obj of skipped)obj.visible=true;skipped.length=0}
+  }
  }
  return compose
 }

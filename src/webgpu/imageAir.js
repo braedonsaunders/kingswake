@@ -187,7 +187,7 @@ function lightInAir(lin,air,z){
 }
 
 export function atmosphere(c,p,z,raw,lin,air,u,quality){
- const beam=lightInAir(lin,air,z)
+ const beam=air?lightInAir(lin,air,z):vec4(0)
  If(u.under.greaterThan(.5),()=>{
   const path=u.viewTo.mul(p),ray=normalize(path),d=length(path),point=u.waterEye.add(path),s=sun(u)
   const sunbeam=mix(vec3(.59,1,.87),vec3(1,.81,.43),u.gold).mul(u.day,min(1,u.radiance.r.mul(.72)))
