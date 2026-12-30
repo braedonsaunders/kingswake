@@ -36,7 +36,7 @@ export function garment(k,sex='m',outfit,grade=1){
   if(a.at==='hands')for(const s of [1,-1]){const arm=who.group.getObjectByName('arm'+s);arm.position.x*=.3;arm.position.z+=s*.02}
   who.group.updateMatrixWorld(true)
   body.layers.disableAll()
-  who.group.traverse(o=>{if(o!==body&&o.isMesh)o.visible=false})
+  who.group.traverse(o=>{if(o!==body&&o.isMesh&&!o.userData.smith)o.visible=false})
   if(who.shell)who.shell.visible=true
   for(const n of bolted[k]||[])who.group.traverse(o=>{if(o.name===n||o.parent?.name===n){o.visible=true;o.traverse(q=>{q.visible=true})}})
   if(a.at!=='head'){

@@ -42,8 +42,8 @@
 .iv-rack .iv-suit:hover,.iv-rack .iv-suit:focus-visible{background:#475450;border-color:var(--lit)}
 .iv-rack .iv-suit small{display:block;margin-top:5px;color:var(--gold)}
 .iv-rack h4{grid-column:1/-1;align-self:end}
-.iv-grid.iv-rack{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;touch-action:pan-y}
-.iv-rack .iv-cell{height:clamp(68px,10vh,86px)}
+.iv .iv-grid.iv-rack{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;touch-action:pan-y}
+.iv-rack .iv-cell,.iv-rack .iv-suit{height:clamp(68px,10vh,86px);cursor:pointer}
 .iv-cell .icon{position:absolute;inset:14% 20% 26%;width:60%;height:60%;color:var(--gold)}.iv-cell:not([data-cell]) b{color:#ffd98a;font-size:12px;letter-spacing:-.05em}
 .iv-kit .iv-cell.held,.iv-grid .iv-cell.held{border-color:#d9b17b}
 .iv-big{width:84px;height:84px;margin:-6px 0;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}.iv-detail:has(.iv-big){grid-template-columns:auto minmax(0,1fr) auto}
