@@ -2678,7 +2678,8 @@ function buildFloatingPavilion(kit){
 
  // G. SHARED CROWD PATH (g.towns.throng): 9 waltzing couples, 4 wallflowers, 1 seasick rail-leaner, 1 counting chaperone at night; 7 daytime visitors!
  let crowdList=null
- const crowdSpot=new T.Vector3()
+ const crowdSpot=new T.Vector3(),crowdDir=new T.Vector3()
+ const DANCE_SECS=4.654 // clips.dance.secs in src/throng.js
  function initPavilionCrowd(throng){
   const list=[]
   const addGuest=(spec,seed)=>{
@@ -2689,6 +2690,7 @@ function buildFloatingPavilion(kit){
     size:women.has(as)?.94+r()*.05:.98+r()*.06,
     thing:spec.prop||null
    })
+   who.offset=0
    who.shotId=false
    list.push({...spec,who,seed})
   }
@@ -2801,12 +2803,14 @@ function buildFloatingPavilion(kit){
   if(throng){
    if(!crowdList)crowdList=initPavilionCrowd(throng)
    const evening=(night||0)>.16
-   const sYaw=s.yaw||0
+   // Use non-rebased absolute deck matrix (entry.root.matrix) so feet ride heave/pitch/roll in exact lake coordinates!
+   const deckMat=(kit.root.parent&&kit.root.parent!==kit.scene?kit.root.parent:kit.root).matrix
    const hSpan=WALTZ_SPAN*.5
    const rise=.055*waltzRise(wTime)
    const placeGuest=(who,lx,ly,lz,localYaw,clip,runT,prop)=>{
-    crowdSpot.set(lx,ly,lz).applyMatrix4(kit.root.matrixWorld)
-    who.put(crowdSpot.x,crowdSpot.y,crowdSpot.z,localYaw+sYaw,clip,runT,prop)
+    crowdSpot.set(lx,ly,lz).applyMatrix4(deckMat)
+    crowdDir.set(-sin(localYaw),0,-cos(localYaw)).transformDirection(deckMat)
+    who.put(crowdSpot.x,crowdSpot.y,crowdSpot.z,atan2(-crowdDir.x,-crowdDir.z),clip,runT,prop)
    }
    for(const e of crowdList){
     if(e.kind==='couple'){
@@ -2816,8 +2820,9 @@ function buildFloatingPavilion(kit){
      const cx=sin(a)*e.rx,cz=2.05+cos(a)*e.rz
      const v=a+wTime*(evening?.88:.58)+PI*e.role
      const lx=cx+sin(v)*hSpan,lz=cz+cos(v)*hSpan
-     // Forward in throng is (-sin(a), -cos(a)), so localYaw = v faces directly at partner!
-     placeGuest(e.who,lx,rise,lz,v,'dance',wTime+e.couple*.4,null)
+     // Beat-locked dance cycle from shared lake time with opposite-foot phase (+0.5 cycle) between partners!
+     const beatPhase=(wTime*(evening?1/DANCE_SECS:.65/DANCE_SECS))+e.role*.5+e.couple*.08
+     placeGuest(e.who,lx,rise,lz,v,'dance',beatPhase*DANCE_SECS,null)
     }else if(e.kind==='wall'){
      if(!evening&&!e.day){e.who.hide();continue}
      const lx=evening?e.x:e.dx,lz=evening?e.z:e.dz
