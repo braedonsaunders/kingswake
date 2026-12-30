@@ -384,6 +384,23 @@ export function groveCell(chart,i,j,within){
    const s=bare?1.06+.48*v*v+.08*shelf:(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
    return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
   }
+  // Restore the wood below the Escarpment signal tower in patches
+  // across today's clearings. Keep surveyed stems and loose stone first.
+  if(x>32250&&x<33300&&z>-9230&&z<-8590&&(kind===6||kind===8)&&y>3&&y<26&&pool===null){
+   const rim=1-((x-32775)/525)**2-((z+8910)/320)**2
+   const wood=min(1,rim*4)*min(.84,max(0,(cover-.26)*2.7))
+   if(rim>0&&chance<wood&&!mineralAt(x,z,0)&&lean(chart,x,z)<.85){
+    if(tile?.trees){
+     const b=crownIndex(tile,spacing)
+     if(b.head[i-b.i+(j-b.j)*b.stride])return null
+    }
+    const roll=at(i+78,j-98)+.54*(local-.5)
+    const form=roll<.18?0:roll<.38?1:roll<.61?9:roll<.82?6:2
+    // Leave the line of sight clear from the semaphore deck.
+    const s=min((38+3*v-y)/15,(.53+.43*v+.29*cover)*tall[form])
+    return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height:15*s,radius:stout[form]*s,form,stand:''}
+   }
+  }
   return null
  }
  if(chance<bank*min(.95,max(.09,.72+(cover-.5)*1.68))){
