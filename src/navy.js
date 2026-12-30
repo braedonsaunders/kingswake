@@ -29,7 +29,7 @@ import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../sh
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
-import {battleEffects,sinkingHulls} from './navyEffects.js'
+import {lakeBattle,sinkingHulls} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
 import {surveyCourse} from './chartCourse.js'
 import {approach,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.js'
@@ -77,7 +77,7 @@ function signal(mark,s,time){
 export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const ui=document.createElement('div')
  ui.id='navy';ui.hidden=true;document.body.append(ui)
- const marks=new Map(),marines=makeMarines(g,scene),fx=battleEffects(scene,g,marks)
+ const fx=lakeBattle(scene,g),marks=fx.marks,marines=makeMarines(g,scene)
  fx.group.visible=false
  const map=mapTools(chart)
  const prepareChart=s=>map.prepare(s,g.p.race,g.options?.quality==='low')
@@ -1397,7 +1397,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   fx.group.visible=!yard
   if(yard||page!=='helm')guns.draw(cam,local,null,[],0,clock)
   const crewed=yard||winter?[]:prizes(ships,local,dt)
-  const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
+  const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,g.clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
   if(effects.shake>.001){
    const a=effects.shake*(aim?.16:travel===1?.56:1)
    cam.position.y+=Math.sin(clock*95)*a

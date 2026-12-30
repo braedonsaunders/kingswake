@@ -78,7 +78,7 @@ import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
 import {model} from './shipwright.js'
-import {wreckField,sinkingHulls} from './navyEffects.js'
+import {wreckField,sinkingHulls,fromShore} from './navyEffects.js'
 import {fitKey,windAt,specs} from '../shared/navy.js'
 import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
@@ -338,6 +338,7 @@ export async function province(renderer,chart,g,api,ready){
   const now=g.w.time,fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
   flotsam(fleet,helm,now,g.clock)
   if(fleet&&helm.ashore){
+   fromShore(scene,g,helm,dt,camera)
    for(const ship of fleet.enemies)if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
    if(fleet.foundering?.length)sinkingHulls(fleet,helm,now,crewAtPier.map(p=>p.ship).filter(s=>s?.active),ship=>crewAtPier.push({ship,berthed:true}))
   }
