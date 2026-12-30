@@ -144,9 +144,9 @@ export async function crossing(g,view,api){
  // arrive. Start both parcels alongside the survey, before props and
  // the ground sheets occupy the stream slots.
  dressFigures(view.renderer);askHeads()
- // On open water the first boat can be ready before the mail plane.
- // Start its small model in time for the hidden paint and glass draws.
- if(!g.p.travel&&g.p.ship?.active)bringRides(view.renderer,true)
+ // The mail crosses the starting pier too. Start the small model now
+ // so its paint and glass are ready for the hidden draws on foot.
+ bringRides(view.renderer,true)
  loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
@@ -1092,7 +1092,9 @@ export async function crossing(g,view,api){
  let preloadedIdle=false
  const preloadIdle=()=>{
   if(preloadedIdle)return;preloadedIdle=true
-  if(g.p?.ship&&!g.p.ship.active&&g.walker)prepareNavy().then(n=>n.preload(),()=>{})
+  // The first boat is locked until its sale. No need to assemble a
+  // second, detailed hull or measure the chart during those first steps.
+  if(g.p?.ship&&!g.p.ship.active&&g.walker&&!g.first.locked)prepareNavy().then(n=>n.preload(),()=>{})
  }
  return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;realmReq++;g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
