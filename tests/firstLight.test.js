@@ -226,3 +226,10 @@ test('Osric sees the buyer off before offering the next errand',()=>{
  g.walker.x=17;f.seeingOff(o);g.walker.x=0
  assert.ok(!f.seeingOff(o))
 })
+test('a town remembers arrival stories through a save',async()=>{
+ const {arrival}=await import('../server/kids.js')
+ const set=['a','b','c','d'],d={}
+ const stories=set.map(()=>arrival(d,'child',set))
+ assert.equal(new Set(stories).size,4)
+ assert.equal(arrival(JSON.parse(JSON.stringify(d)),'child',set),stories[0])
+})
