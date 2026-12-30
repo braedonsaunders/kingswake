@@ -405,6 +405,18 @@ test('whoever has a job to give is asked for it where they are standing',async()
  assert.ok(n>2000)
 })
 
+test('the queue at Verner leaves a way round all three milk carts',()=>{
+ const s=siteById.get('verner-siding'),carts=s.solids.filter(b=>b._on?.custom==='verner-yard-queue')
+ assert.equal(carts.length,3)
+ for(const m of s.marks)if(m.personId)for(let t=0;t<2400;t++){
+  const p=m.at(t)
+  for(const b of carts){
+   const x=p.x-b.x,z=p.z-b.z,c=Math.cos(b.a),n=Math.sin(b.a)
+   assert.ok(Math.abs(c*x-n*z)>=b.w/2||Math.abs(n*x+c*z)>=b.d/2,m.id+' inside a milk cart at '+t)
+  }
+ }
+})
+
 test('from three in the morning to three in the morning nobody jumps, and nobody walks through a wall',async()=>{
  const {settleSites}=await import('../shared/settle/index.js'),{personAt,buildingSpec}=await import('../shared/settle/kit.js')
  const {cos,sin,abs,hypot}=Math;let steps=0,walls=0

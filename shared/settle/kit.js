@@ -11,6 +11,7 @@ import {streetTime,stopped} from '../rounds.js'
 import {placesIn,cramped,seatsAt} from './interiors.js'
 import {applySiteReach} from '../stopReach.js'
 import {mistHookCycle} from '../mistHook.js'
+import {milkCarts} from './verner.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -240,6 +241,8 @@ function nearestPathNode(g,x,z){
 // there is to stand on. A ramp goes from y at its back to `to` at its front.
 const post=i=>[sin(PI/6+i*PI/3)*2.15,cos(PI/6+i*PI/3)*2.15]
 const LANDMARKS={
+ 'verner-yard-queue':{solids:milkCarts.map(({x,z,a})=>[x+.78*sin(a),z+.78*cos(a),1.8,4.1,1.45,0,a])},
+ 'verner-cheese-gallows':{solids:[[0,0,1.8,2.8,1.3]]},
  'harrow-stump-bandstand':{
   solids:[[0,0,{r:2.45},0,1.1],...[0,1,2,3,4].map(i=>{const p=post(i),q=post(i+1);return [(p[0]+q[0])/2,(p[1]+q[1])/2,.12,2.2,2.35,1.32,atan2(q[0]-p[0],q[1]-p[1])]})],
   floors:[{x:0,z:0,r:2.35,y:1.32},{x:0,z:2.72,w:1.55,d:1.5,y:1.28,to:.04}]},
@@ -255,9 +258,9 @@ const LANDMARKS={
  'creamery-cellar-stairs':{solids:[[-1.52,0,.52,4.6,1.35],[1.52,0,.52,4.6,1.35]],floors:[{x:0,z:0,w:2.48,d:4.45,y:-.82,to:-.24}]}
 }
 // The same landmarks as things to walk round.
-const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d])=>{
+const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d,,,turn=0])=>{
  const a=pr.a||0,c=cos(a),n=sin(a)
- return {landmark:true,x:pr.x+c*x+n*z,z:pr.z-n*x+c*z,c,n,w:w.r||w/2,d:w.r||d/2,front:0,sill:null}
+ return {landmark:true,x:pr.x+c*x+n*z,z:pr.z-n*x+c*z,c:cos(a+turn),n:sin(a+turn),w:w.r||w/2,d:w.r||d/2,front:0,sill:null}
 }))
 // Beside a landmark, on the side that faces `ang` from its middle.
 function beside(pr,ang){

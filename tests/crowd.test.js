@@ -14,6 +14,17 @@ test('walking straight at somebody stops at arm’s length, and then goes round 
   const least=walk(0,-4,2);assert.ok(g.walker.z<-4.5,'still there at '+[g.walker.x,g.walker.z]);assert.ok(least>.5,'walked through them: '+least)
  }
 })
+test('a shopper in front of a stall makes you go round, one on the floor above does not',()=>{
+ for(const y of [0,3]){
+  const {g,walk}=street([]),shopper={}
+  g.towns.cityBodies=add=>add(0,y,-3,.3,shopper)
+  walk(0,-4,.8)
+  if(y===0)assert.ok(hypot(g.walker.x,g.walker.z+3)>.5)
+  else assert.ok(Math.abs(g.walker.z+3.2)<.001)
+  walk(0,-4,1)
+  assert.ok(g.walker.z<-4)
+ }
+})
 test('past somebody there is as much room as ever, and none of it applies to a fight',()=>{
  const a=street([{x:.7,z:-3,voice:1}]);a.walk(0,-4,1.5);assert.ok(a.g.walker.z<-5.5&&Math.abs(a.g.walker.x)<.1,'pushed aside to '+a.g.walker.x)
  const b=street([{x:0,z:-3}]);b.walk(0,-4,.8);assert.ok(hypot(b.g.walker.x,b.g.walker.z+3)<.7)
