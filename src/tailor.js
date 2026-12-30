@@ -319,6 +319,31 @@ export class Tailor{
   const sum=new Float32Array(32),hipY=V[this.b.marks.thigh1[0]*3+1]+.02,kneeY=this.mark(V,'calf1')[1],LEFT=3,RIGHT=11
   cut.forEach(({g,P,m,rank},c)=>{
    const q=g.a,s=starts[c],rim=this.rim(g,P,m),arm=g.meta?.wide?this.sleeves(g,P,m,arms,broad-.075):null,GN=new Float32Array(m*3),t=q.t0,wl=q.weld
+   // Smooth the neckline before calculating normals. Move only the boundary
+   // of the opening, leaving the points of the lapel and folds intact.
+   if(!crowd){
+    const ends=new Map()
+    for(let i=0;i<t.length;i+=3)for(let j=0;j<3;j++){
+     const x=t[i+j],y=t[i+(j+1)%3]
+     if(rim[x]||rim[y]||P[x*3+1]<throat-.12||abs(P[x*3])>.153)continue
+     for(const [a,b] of [[x,y],[y,x]]){
+      if(!ends.has(wl[a]))ends.set(wl[a],new Map())
+      ends.get(wl[a]).set(wl[b],b)
+     }
+    }
+    if(ends.size){
+     const raw=P.slice()
+     for(let i=0;i<m;i++){
+      const edge=ends.get(wl[i])
+      if(edge?.size!==2)continue
+      const [a,b]=edge.values()
+      for(let j=0;j<3;j++){
+       const mid=(raw[a*3+j]+raw[b*3+j])*.5
+       P[i*3+j]+=max(-.003,min(.003,(mid-raw[i*3+j])*.48))
+      }
+     }
+    }
+   }
    for(let i=0;i<t.length;i+=3){const p=t[i]*3,o=t[i+1]*3,r=t[i+2]*3,x=P[o]-P[p],y=P[o+1]-P[p+1],z=P[o+2]-P[p+2],u=P[r]-P[p],v=P[r+1]-P[p+1],w=P[r+2]-P[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [wl[t[i]]*3,wl[t[i+1]]*3,wl[t[i+2]]*3]){GN[k]+=nx;GN[k+1]+=ny;GN[k+2]+=nz}}
    for(let i=0;i<m;i++){
     const e=s+i,k0=wl[i]*3,l=hypot(GN[k0],GN[k0+1],GN[k0+2])||1;for(let k=0;k<3;k++)pos[e*3+k]=P[i*3+k];face(e,GN[k0]/l,GN[k0+1]/l,GN[k0+2]/l);uv[e*2]=q.uv[i*2]/32767*4;uv[e*2+1]=q.uv[i*2+1]/32767*4;sole=min(sole,P[i*3+1])

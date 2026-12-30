@@ -46,9 +46,46 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
   if(fine){
    If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
    detail(s,p,uv,of,part.w.div(255))
+   // Linen at a collar goes pale where the folded edge rubs. A worn
+   // sleeve takes a darker patch at the elbow, with a stitched edge.
+   const edgeWear=step(.016,.001,part.w.mul(.04/255)).mul(step(.18,.42,p.y))
+   rgb.assign(mix(rgb,vec3(.39,.31,.21),edgeWear.mul(.22)))
+   const elbow=vec2(p.x.abs().sub(.356),p.y.sub(.389))
+   If(of.w.equal(1).and(p.z.greaterThan(.005)).and(elbow.length().lessThan(.092)),()=>{
+    const q=elbow.div(vec2(.068,.051))
+    const r=q.length()
+    const patch=step(1,.92,r)
+    const seam=step(.054,.01,r.sub(.86).abs()).mul(q.x.add(q.y).mul(37).sin().mul(.5).add(.5))
+    rgb.mulAssign(vec3(.72,.68,.62).sub(1).mul(patch).add(1,seam.mul(.38)))
+    s.rise.addAssign(patch.mul(.0012).add(seam.mul(.0004)))
+   })
    // A row of horn buttons down a shirt front. The shape follows the
    // rest position so the placket bends with the chest.
-   const shirt=Object.keys(garments).indexOf('shirt')+2
+   const number=name=>Object.keys(garments).indexOf(name)+2
+   const shirt=number('shirt')
+   // Cotton webbing narrows into leather tabs at the waistband.
+   If(part.x.equal(shirt).and(p.y.greaterThan(.03)),()=>{
+    const tab=step(.12,.07,p.y)
+    const path=p.z.lessThan(0).select(p.y.mul(.072).add(.085),p.y.sub(.28).abs().mul(.43))
+    const d=p.x.abs().sub(path).abs()
+    const tape=step(.018,.015,d.add(tab.mul(.007)))
+    const stripe=step(.0016,.0004,d.sub(.011).abs()).mul(tab.oneMinus())
+    const buckle=step(.004,.002,p.y.sub(.143).abs())
+    const band=mix(vec3(.075,.045,.024),vec3(.26,.18,.09),stripe.add(buckle))
+    rgb.assign(mix(rgb,band.mul(tab.mul(-.42).add(1)),tape))
+    s.rise.addAssign(tape.mul(buckle.mul(.002).add(.0018)))
+    gloss.addAssign(tape.mul(buckle))
+   })
+   // A triangular wool shawl with two narrow woven borders.
+   If(part.x.equal(number('dress')).or(part.x.equal(number('blouse'))).and(p.y.greaterThan(.295)),()=>{
+    const down=p.y.sub(.31).sub(p.x.abs().mul(.68))
+    const hem=step(0,.006,down)
+    const trim=step(.0024,.001,down.sub(.018).abs().sub(.005).abs())
+    const wool=vec3(.066,.036,.028).mul(trim.mul(1.35).add(.78,mottle(p.mul(185)).mul(.37)))
+    rgb.assign(mix(rgb,wool,hem))
+    s.rise.addAssign(hem.mul(.0025,down.mul(163).cos().mul(.29).add(1)))
+    nap.assign(mix(nap,1.1,hem))
+   })
    If(part.x.equal(shirt).and(p.z.lessThan(-.035)).and(p.y.greaterThan(.08)).and(p.y.lessThan(.47)),()=>{
     const d=vec2(p.x,p.y.sub(.09).div(.058).fract().sub(.5).mul(.058))
     const edge=p.fwidth().length().clamp(.0005,.004)
