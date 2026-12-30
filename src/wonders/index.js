@@ -12,6 +12,7 @@ import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
 import {registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight} from '../../shared/wonders.js'
+import {gatePosition} from '../../shared/swing.js'
 import {from} from '../../shared/plan.js'
 import {markAt} from '../../shared/sites.js'
 
@@ -45,6 +46,27 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
+registerProp('lifting-bar',(kit,pr)=>{
+ const {b,site:s,ground}=kit,[end,z]=pr.to,w=end-pr.x,y=ground(pr.x,z)+1.1
+ const cedar=0x914827,cream=0xffe1a4,iron=0x323337
+ for(const x of [pr.x,end]){
+  const base=ground(x,z)-.35
+  b.box('plain',cedar,x,base,z,.3,y-base+.2,.3)
+  b.box('plain',cream,x,y+.2,z,.34,.13,.34)
+  b.box('plain',iron,x,y-.26,z,.32,.08,.32)
+ }
+ const arm=kit.part(m=>{
+  m.box('plain',cedar,w/2-.49,-.09,0,w+1.18,.18,.15)
+  for(let i=0;i<5;i++)m.box('plain',cream,(i+.5)*w/5,-.094,0,w/10,.188,.16)
+  m.box('plain',iron,-.86,-.22,0,.43,.44,.32)
+  m.box('plain',iron,0,-.12,0,.25,.24,.22)
+ },pr.x,y,z+.21)
+ const k=s.id+'.'+s.bar.doing.id
+ kit.turn=({g,state})=>{
+  const left=16-(g.w.time-state.state[s.id+'.bar'])
+  arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
+ }
+})
 const models={'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)

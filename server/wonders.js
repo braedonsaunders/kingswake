@@ -96,10 +96,15 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  if(secs&&slot==null)return fail('There is no room just now.')
  if(d.needs&&!p.tales.includes(d.needs))return fail(d.shut||'Something is missing.')
  const gate=d.do==='bribe'&&s.settle.props?.some(o=>o.custom==='goose')
- if(gate&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
+ if((gate||m===s.bar)&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
  if(d.cost&&!pay(p,d.cost))return fail(d.short||'You have not brought enough.')
  const own=p.wonders??={},state=w.province.sites.state
- if(gate)state[s.id+'.bar']=w.time
+ if(m===s.bar){
+  const book=w.province.sites,k=s.id+'.'+d.id
+  book.open[k]=true
+  ;(book.motion??={})[k]={from:0,at:Date.now(),ms:950}
+ }
+ if(gate||m===s.bar)state[s.id+'.bar']=w.time
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines
@@ -191,6 +196,13 @@ export function meetOddities(p,w,q,site){
  // The ordinary ship lookout skips small sites. A sailor can still
  // pass through the church window without tying up.
  if(!p.travel&&!site?.drift)site=siteAt(q.x,q.z)||site
+ if(site?.bar){
+  const book=w.province.sites,k=site.id+'.'+site.bar.doing.id
+  if(book.open[k]&&w.time-book.state[site.id+'.bar']>16){
+   delete book.open[k]
+   delete book.motion?.[k]
+  }
+ }
  if(site&&!site.gone&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
  let road=passing.get(w)
  if(road?.time!==w.time){

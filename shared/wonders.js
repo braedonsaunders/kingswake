@@ -258,6 +258,15 @@ export function planWonders(s){
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
   s.marks.push(mark)
+  // A pole across a path uses the ordinary fence footprint until lifted.
+  if(d.do==='turn'&&d.id==='lift-bar'){
+   const bar=s.solids.find(o=>o._prop?.type==='fence'&&o.x===d.x&&o.z===d.z)
+   if(bar){
+    bar.gate=d.id
+    bar._prop.custom='lifting-bar'
+    s.bar=mark
+   }
+  }
   if(d.do==='shout'&&typeof d.words==='string'){
    mark.label=d.label||'Shout “'+d.words+'”'
    ;(s.calls??=[]).push(mark)
