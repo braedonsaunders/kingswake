@@ -721,12 +721,21 @@ function move(game,e,dx,dz,avoid=true){
   // Probe a fan of steps on either side. Keep the successful side for the
   // next step, so an obstacle doesn't make a pursuing swordsman oscillate.
   const side=e.side||1
-  for(const offset of avoid?[0,.52,-.52,1,-1,1.49,-1.49,1.8,-1.8]:[0]){
-    const a=side*offset,x=e.x+dx*cos(a)-dz*sin(a),z=e.z+dz*cos(a)+dx*sin(a)
+  // Most of the other watch is at another camp. Reject those bodies
+  // before probing the ground or taking the length of the next stride.
+  let x,z
+  const collides=o=>{
+    if(o===e||!(o.hp>0)||abs(o.x-x)>=.77||abs(o.z-z)>=.77)return false
+    const d2=(o.x-x)**2+(o.z-z)**2
+    return d2<.77**2&&d2<(o.x-e.x)**2+(o.z-e.z)**2
+  }
+  stride:for(const offset of avoid?[0,.52,-.52,1,-1,1.49,-1.49,1.8,-1.8]:[0]){
+    const a=side*offset
+    x=e.x+dx*cos(a)-dz*sin(a);z=e.z+dz*cos(a)+dx*sin(a)
+    if(game.w.enemies.some(collides))continue
+    for(const p of game.active.values())if(collides(p))continue stride
     const q=ground(game,x,z,e.y)
     if(!q||abs(q.y-e.y)>.47)continue
-    const collides=o=>e!==o&&o.hp>0&&distance(o,q)<.77&&distance(o,q)<distance(o,e)
-    if(game.w.enemies.some(collides)||crew(game).some(collides))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
     e.stride=atan2(e.x-x,e.z-z)-e.angle
