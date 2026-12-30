@@ -5,7 +5,7 @@ import {headroom} from '../shared/deckJump.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
 import {quarterStores,form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
-import {chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
+import {plottingRoom,chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
 // Sweep a person's shoulders through the model. Check the actual stocks,
@@ -254,4 +254,19 @@ test('Moose carries spare spars clear of the crew, both landings and the passage
   assert.ok(a.clear(q.x,q.z)&&abs(e*x-q.x)<.74)
   assert.equal(safeAboard(ship,q),q)
  }
+})
+
+test('The plotting room leaves the prize chest accessible and gives way to owner fittings',()=>{
+ const s={hull:'dreadnought'},c=cabinOf(s.hull)
+ for(const {x,z} of plottingRoom){
+  const p={x,y:c.floor,z}
+  const clear=safeAboard(s,p)
+  assert.notEqual(clear,p)
+  assert.equal(safeAboard(s,clear),clear)
+  assert.equal(safeAboard({...s,furniture:[{kind:'carpet',x:0,z:c.centre,r:0}]},p),p)
+ }
+ const deck={x:c.x,z:c.z-.5,y:c.sill}
+ paceCabin(s.hull,deck,0,c.box.z-.45-deck.z,true,s)
+ paceCabin(s.hull,deck,c.box.x-.4-deck.x,0,true,s)
+ assert.ok(hypot(deck.x-c.box.x,deck.z-c.box.z)<.7)
 })
