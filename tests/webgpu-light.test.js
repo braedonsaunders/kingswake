@@ -193,9 +193,9 @@ test('Lamp clusters keep the strongest lights in each volume and follow the eye'
  assert.ok(c.update(p,lights))
  assert.equal(c.lights.length,230)
  assert.equal(c.update(p,lights),false)
- const a=c.table.array,offset=4*(1024+4*((4*32+16)*32+16))
- assert.equal(a[offset],12)
- for(let i=0;i<12;i++)assert.equal(a[4*a[offset+4+i]+3],230-i)
+ const a=c.table.array,offset=4*(1024+3*((4*32+16)*32+16))
+ assert.equal(a[offset],6)
+ for(let i=0;i<6;i++)assert.equal(a[4*a[offset+4+i]+3],230-i)
  c.update(p.set(512,2,0),lights)
  assert.equal(c.lights.length,0)
  assert.equal(a[offset],0)
@@ -271,4 +271,27 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
   assert.deepEqual(calls.splice(0),['reset',walls,slice])
   probes.dispose()
  }
+})
+
+test('Moving one solid reuses the stationary faces even when the first item goes away',async()=>{
+ const {localFaces}=await import('../src/webgpu/lightBlockers.js')
+ const scene=new T.Scene(),eye=new T.Vector3()
+ function box(x){
+  const m=new T.Mesh(new T.BoxGeometry())
+  m.castShadow=true
+  m.position.x=x;m.updateMatrixWorld()
+  scene.add(m)
+  return m
+ }
+ const first=box(0),wall=box(3),door=box(6)
+ const faces=localFaces({scene})
+ faces.update(eye)
+ const row=faces.vertices.slice(108,216)
+ wall.geometry.attributes.position.getX=()=>assert.fail('Repacked a stationary wall')
+ first.visible=false
+ door.position.x=8;door.updateMatrixWorld()
+ for(let i=0;i<12;i++)faces.update(eye)
+ assert.equal(faces.count,72)
+ assert.deepEqual(faces.vertices.slice(0,108),row)
+ assert.equal(faces.vertices[108],row[0]+5)
 })
