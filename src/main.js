@@ -1710,6 +1710,8 @@ async function start(){
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
    newcomer=m.fresh===true
+   // A new player can skip the approach on its first frame.
+   if(newcomer)g.mirror.fetch().catch(()=>{})
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
