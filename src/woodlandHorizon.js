@@ -1,5 +1,5 @@
 import {middleTrees} from './woodlandBoughs.js'
-import {winterDye,distantDye,distantLeaf,treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
+import {winterDye,distantDye,distantLeaf,treeDye,treeTone,spread,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -226,7 +226,7 @@ function mark(n,values,props,offshore=false){
  n.tone=treeTone(n)
  n.shift=Math.sin(n.angle*2)*3
  values.push(n.x,n.y,n.z,n.height*1.14)
- props.push(n.form+(offshore?8:0),n.height*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
+ props.push(n.form+(offshore?8:0),n.height*spread(n)*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
 }
 
 export function horizon(chart,map,detail,quality,clock,patches){
@@ -257,11 +257,12 @@ export function horizon(chart,map,detail,quality,clock,patches){
     for(let i=first;i<=last;i++){
      for(let j=topRow;j<=end;j++){
       if(++work%32===0)yield
-      const n=groveCell(chart,i,j,within)
-      if(n?.type!=='tree')continue
-      ids.push(n.id)
-      mark(n,values,props,true)
-      bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
+      for(let n=groveCell(chart,i,j,within);n;n=n.next){
+       if(n.type!=='tree')continue
+       ids.push(n.id)
+       mark(n,values,props,true)
+       bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
+      }
      }
     }
    }
@@ -294,12 +295,12 @@ export function horizon(chart,map,detail,quality,clock,patches){
   let bottom=Infinity,top=-Infinity
   for(let i=tile.i*grid;i<(tile.i+1)*grid;i++){
    for(let j=tile.j*grid;j<(tile.j+1)*grid;j++){
-    const n=groveCell(chart,i,j)
-    if(!n)continue
-    nodes.push(n)
-    if(n.type==='rock')continue
-    mark(n,values,props)
-    bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
+    for(let n=groveCell(chart,i,j);n;n=n.next){
+     nodes.push(n)
+     if(n.type==='rock')continue
+     mark(n,values,props)
+     bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
+    }
    }
    if(i%2===0)yield
   }

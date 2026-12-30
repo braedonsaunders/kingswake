@@ -1,3 +1,4 @@
+import {spread} from './woodlandColour.js'
 import {weathering,foliage,naked,snowOn} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {bedding,leafFall} from './woodlandLitter.js'
@@ -222,7 +223,7 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  let cx=Infinity,cz=Infinity,last='',moving=false,first=true
  // A standing tree only moves when the ground underneath it changes.
  let ox=Infinity,oz=Infinity,seenAt='',stamp=0
- const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);temp.scale.setScalar(n.s);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
+ const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);const width=n.s*spread(n);temp.scale.set(width,n.s,width);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
  // Whatever is young and green in the brush and is close enough to be looked at.
  function copsed(x,z,...rings){
   for(const ring of rings)for(const t of ring.cache.values()){

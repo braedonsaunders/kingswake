@@ -1,6 +1,13 @@
+import {crownWidth} from './crowns.js'
 import {Vector3,Color} from 'three/webgpu'
 import {uniformArray,uniform,int,vec3,mix,smoothstep} from 'three/tsl'
 import {field} from '../shared/grove.js'
+
+// The crown survey gives occupied diameter. Leave the transparent
+// outer quarter of the portrait free and share the scale across levels.
+export function spread(n){
+ return n.diameter?Math.min(1.95,Math.max(.54,n.diameter/(1.5*crownWidth[n.form]*n.s))):1
+}
 
 // Multipliers for the photographed sprays, in treeNames order. The blue in
 // the needles is easily lost in the yellow light coming through a bough.

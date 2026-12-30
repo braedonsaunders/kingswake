@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
-import {groveCell,spacing} from '../shared/grove.js'
+import {groveCell,spacing,groveOrigin,nearbyGrove} from '../shared/grove.js'
 import {crownWidth} from '../src/crowns.js'
 
 test('the planted pines and conifers follow the survey in each 11 km band',()=>{
@@ -50,8 +50,8 @@ test('the planted pines and conifers follow the survey in each 11 km band',()=>{
  assert.ok(white>rim*.6&&white<rim*.95,'white pine '+white+'/'+rim)
 })
 
-test('white and red pine close over both banks and the island at the West Arm narrows',()=>{
- const chart=loadAtlas()
+test('without laser returns white and red pine close over both banks and the island at the West Arm narrows',()=>{
+ const atlas=loadAtlas(),chart={...atlas,country:{...atlas.country,crowns:null}}
  // Use the same fifteen-metre crown radii as the aerial portraits.
  // Count the inner three quarters, leaving out the transparent fringe.
  for(const [x0,x1,z0,z1] of [[-31000,-30865,2630,2780],[-31000,-30865,2435,2570],[-30875,-30780,2590,2680]]){
@@ -77,4 +77,29 @@ test('white and red pine close over both banks and the island at the West Arm na
   assert.ok(pines/trees>.65&&pines/trees<.95,'white and red pines '+pines+'/'+trees)
   assert.ok(shade/dry>.7,'crown cover '+shade+'/'+dry)
  }
+})
+
+test('the laser survey keeps the real leaders including pairs in one cell',()=>{
+ const chart=loadAtlas(),tile=chart.country.crowns(-31029,2604)
+ const seen=new Set()
+ let leaders=0,pairs=0,pine=0
+ for(let i=Math.floor(tile.x/spacing);i*spacing<tile.x+tile.width;i++)for(let j=Math.floor(tile.z/spacing);j*spacing<tile.z+tile.height;j++){
+  for(let n=groveCell(chart,i,j);n;n=n.next){
+   if(!n.diameter)continue
+   assert.equal(n.x,Math.floor(n.x)+.5)
+   assert.equal(n.z,Math.floor(n.z)+.5)
+   assert.ok(n.height>=3&&n.height<=34&&n.diameter>=3&&n.diameter<=13.5)
+   assert.deepEqual(groveOrigin(n.id),{x:i*spacing,z:j*spacing})
+   assert.ok(!seen.has(n.id))
+   seen.add(n.id)
+   leaders++
+   if(n.form===0||n.form===4||n.form===12)pine++
+   if(n.next){
+    pairs++
+    assert.ok(nearbyGrove(chart,n.x,n.z,7).some(q=>q.id===n.next.id))
+   }
+  }
+ }
+ assert.ok(leaders>13000&&leaders<15000&&pairs>100)
+ assert.ok(pine/leaders>.8)
 })

@@ -1,6 +1,7 @@
+import {crownIndex} from './crowns.js'
 import {mineralAt,outcrops} from './resources.js'
 import {ports} from './harbors.js'
-import {shoreKind,outcrop,shelfSoil,northBluff} from './shore.js'
+import {shoreKind,outcrop,shelfSoil} from './shore.js'
 import {at,field,seedAt} from './field.js'
 export {field,seedAt}
 import {caveClear} from './caves/index.js'
@@ -172,7 +173,39 @@ function choose(c,x,z,kind,near,hill,roll,stand,str,edge,wood){
 }
 // Nothing stands on a wall, and a boulder lies only where it would not roll.
 const lean=(chart,x,z)=>hypot(chart.height(x+1.2,z)-chart.height(x-1.2,z),chart.height(x,z+1.2)-chart.height(x,z-1.2))/2.4
+// Keep the low 30 bits of the original stump id. The upper bits distinguish
+// separate leaders in a single cell, even if one is hidden by a building.
+const cells=32768*32768
+function measured(chart,i,j,tile,within){
+ const index=crownIndex(tile,spacing)
+ let b=index.head[i-index.i+(j-index.j)*index.stride],first=null
+ for(let k=0;b;b=index.next[b],k++){
+  const pos=index.pixel[b],code=index.shape[b]
+  const x=tile.x+pos%tile.width+.5,z=tile.z+floor(pos/tile.width)+.5
+  if(within&&!within(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
+  const y=chart.height(x,z)
+  if(y<.1||lean(chart,x,z)>1.65)continue
+  const c=chart.country,kind=c.kind(x,z)
+  if(kind===5||c.still(x,z)>y)continue
+  const height=3+(code&31),diameter=3+1.5*(code>>5),s=height/15
+  const roll=at(i+78,j-98+k*713),angle=6.2831853*at(i+4+k*389,j-327)
+  // The returns give the crown, not its species. White and red pines
+  // dominate this reach. Keep the odd birch and maple among them.
+  const w=c.forest(x,z),west=x<8000&&c.soil(x,z)==='rock'
+  const pine=west?min(.94,.77+.23*(w.pine+w.jack)):w.pine+w.jack
+  const form=roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
+   west?(roll<pine+(1-pine)*.68?1:2):choose(c,x,z,kind,c.nearWater(x,z),w.tall>15,roll,'',0,36,0)
+  const id=(i+16384+(j+16384)*32768+k*cells).toString(36)
+  first={id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,diameter,radius:stout[form]*s,form,stand:'',next:first}
+ }
+ return first
+}
 export function groveCell(chart,i,j,within){
+ const tile=chart.country?.crowns?.((i+.5)*spacing,(j+.5)*spacing)
+ if(tile?.trees){
+  const tree=measured(chart,i,j,tile,within)
+  if(tree)return tree
+ }
  const seed=seedAt(i,j)
  const x=(i+.115+.77*(seed&65535)/65536)*spacing
  const z=(j+.115+.77*(seed>>>16)/65536)*spacing
@@ -255,9 +288,9 @@ export function groveCell(chart,i,j,within){
    p=max(p,crowns*min(1,.4+.3*y+.44*coverAtEdge))
    p*=1-.53*(1-coverAtEdge)*min(1,(19-edgeM)/8)
    if(brow)p=max(p,.7+.34*local)
-   p*=1-.96*max(0,northBluff(x,z)*2-1)
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
+   if(tile?.trees)return null
    if((nearSite||edgeM<9||brow)&&lean(chart,x,z)>(nearSite?1.9:1))return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
@@ -324,7 +357,7 @@ export function groveCell(chart,i,j,within){
 // The reversible key lets the renderer invalidate one affected patch on
 // a state change without searching the live tree population for the id.
 export function groveOrigin(id){
- const key=parseInt(id,36)
+ const key=parseInt(id,36)%cells
  return {x:(key%32768-16384)*spacing,z:(floor(key/32768)-16384)*spacing}
 }
 
@@ -333,7 +366,10 @@ export function groveOrigin(id){
 const caches=new WeakMap()
 export function groveAt(chart,i,j){
  let cache=caches.get(chart)
- if(!cache)caches.set(chart,cache=new Map())
+ if(!cache||cache.stamp!==chart.country?.stamp){
+  caches.set(chart,cache=new Map())
+  cache.stamp=chart.country?.stamp
+ }
  const key=i+j*32768
  let n=cache.get(key)
  if(n===undefined){
@@ -345,7 +381,10 @@ export function groveAt(chart,i,j){
 }
 export function nearbyGrove(chart,x,z,radius=6){
  let cache=caches.get(chart)
- if(!cache)caches.set(chart,cache=new Map())
+ if(!cache||cache.stamp!==chart.country?.stamp){
+  caches.set(chart,cache=new Map())
+  cache.stamp=chart.country?.stamp
+ }
  const nodes=[]
  if(!Number.isFinite(x+z+radius))return nodes
  for(let i=floor((x-radius)/spacing);i<=floor((x+radius)/spacing);i++){
@@ -357,7 +396,7 @@ export function nearbyGrove(chart,x,z,radius=6){
     if(cache.size>=4096)cache.delete(cache.keys().next().value)
     cache.set(key,n)
    }
-   if(n&&(n.x-x)**2+(n.z-z)**2<=radius*radius)nodes.push(n)
+   for(;n;n=n.next)if((n.x-x)**2+(n.z-z)**2<=radius*radius)nodes.push(n)
   }
  }
  return nodes
