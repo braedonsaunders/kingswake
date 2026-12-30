@@ -73,3 +73,46 @@ JavaScript writes only what changed. Nothing is walked per object per frame.
 ## Same picture
 
 `tools/views.mjs` records the reference views from the WebGL game and compares another set with them, by number and side by side.
+
+### Live opaque batches
+
+Use the scene and the renderer that own the world. Register a group once.
+Do not also add its meshes to three. All offsets and counts below are in
+instances. Matrices are column-major world transforms, 16 floats each.
+
+```js
+import {sceneStage} from './webgpu/stage.js'
+const stage=sceneStage(scene,renderer)
+const h=stage.crowd(geometry,material,matrices,{
+ kind:'moves',shadow:true,colours,leaves,branchRoom,stem,spray,
+ levels:[
+  {object:[{geometry,material},{geometry:crown,material:leaf,leaves:true}],until:40,shadowUntil:20},
+  {object:far}
+ ]
+})
+h.move(matrices,offset)
+h.colour(colours,offset)
+h.colour(leaves,offset,true)
+h.trim(branchRoom,offset)
+h.field('stem',stem,offset)
+h.field('spray',spray,offset)
+h.count(n)                 // show the first n
+h.show(false,offset,count) // or hide a span
+h.remove()
+```
+
+All options are optional. Without levels the first two arguments supply
+one part. A level object can be a mesh or an array of parts. Use increasing
+distances in metres at unit scale, vertical field of view 65 degrees and
+900 pixels high. Omit the last distance to keep it to the horizon. Shadow
+distances default to colour distances. Both use the same transforms.
+
+Colours and leaves are flat RGB float arrays. A part marked leaves gets
+the second colour. The other fields are flat arrays of four floats per
+instance. The stage passes `matrix`, `branchRoom`, `stem`, `spray` and
+`instanceColour` to `material.kw.place` beside position and normal.
+Use that matrix in place of the instanceMatrix attribute. Bend position
+and assign positionPrevious in local space. The stage transforms both
+and multiplies the material colour by instanceColour. Keep cut-outs in
+`kw.cut`, with alphaTest set on the material, for both sun and eye.
+Season uniforms and texture updates stay on the original material.
