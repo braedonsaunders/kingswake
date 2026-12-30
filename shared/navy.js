@@ -58,7 +58,7 @@ export const hulls={
  tug:{name:'Black Spruce',type:'Screw towboat',kind:'steam',cost:430,L:18,B:5.85,H:1.56,turn:37,mass:52,hp:355,speed:15,guns:1,hands:8,cargo:11,draft:1.35,fore:-.26,steam:true,plant:'tug',need:'forge',masts:[[-.34,8.2]],
   cut:{castle:.63,bow:3.55,bluff:.6,tail:.19,sheer:.61,waist:.81,flat:.48},house:{at:-.014,w:.298,d:.15},
   desc:'An iron-shod logging tug. Strong reverse thrust. Freight charters include a timber tow and pay 40% more.'},
- liner:{name:'Northern Star',type:'Passenger and freight steamer',kind:'steam',cost:1060,L:38,B:8.65,H:2.22,turn:18,mass:141,hp:495,speed:18.6,guns:2,hands:29,cargo:32,draft:1.65,fore:-.242,steam:true,plant:'liner',need:'master',guard:1.85,tall:true,masts:[[-.34,12.1],[.245,9.8]],
+ liner:{name:'Northern Star',type:'Passenger and freight steamer',kind:'steam',cost:1060,L:38,B:8.65,H:2.22,turn:18,mass:141,hp:495,speed:18.6,guns:2,hands:29,cargo:32,draft:1.65,fore:-.242,steam:true,plant:'liner',need:'master',guard:1.85,tall:true,masts:[[-.34,12.1],[.27,9.8]],
   cut:{castle:1.62,bow:2.85,bluff:.61,tail:.23,sheer:.75,waist:.93,flat:.5},house:{at:-.01,w:.268,d:.16},
   desc:'A two-deck side-wheeler with a promenade, a passenger saloon and a long freight deck. Needs room to turn.'},
  alligator:{name:'Alligator',type:'Steam warping tug',kind:'steam',cost:320,L:16,B:5.1,H:1.3,turn:40,mass:36,hp:240,speed:14.6,guns:1,hands:6,cargo:9,draft:.7,fore:-.24,steam:true,guard:1.1,masts:[[-.33,7.4]],

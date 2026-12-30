@@ -7,6 +7,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {World} from '../server/world.js'
 import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {pierside} from '../shared/harbours.js'
+import {shrouds} from '../shared/hullDeck.js'
 import {hulls,specs,vessel} from '../shared/navy.js'
 import {hull as steam,routeOf,ships,steamAt} from '../shared/steamers.js'
 import {laneBoats,craft,whereAt} from '../shared/traffic.js'
@@ -30,6 +31,16 @@ test('every ship there is can lie at every pier, but for the four longest at Sai
 test('a first ship has a berth at every town, and most others at most of them',()=>{
  for(const k of ['swift','heron'])assert.equal(lies.filter(o=>o.k===k).length,chart.ports.length,k)
  for(const k of ['trader','brig'])assert.ok(lies.filter(o=>o.k===k).length>=11,k)
+})
+test('Alternate town landings clear the shrouds as well as the pier crates',()=>{
+ for(const {k,p,at} of lies){
+  const z=at.foot-at.lz
+  for(const mast of hulls[k].masts){
+   const lines=shrouds(k,mast)
+   const a=lines[0][0][2],b=lines[lines.length/2-1][0][2]
+   assert.ok(z<=a-.61||z>=b+(hulls[k].steam?.61:.84),k+' at '+p.id)
+  }
+ }
 })
 test('she floats, touches nothing and her plank comes down on bare boards',()=>{
  for(const {k,p,at} of lies){
