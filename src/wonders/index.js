@@ -36,7 +36,7 @@ import {wasiMillGorge,wasiWeighWagon} from './wasiGorge.js'
 import {laVaseDivideStone,laVaseStreetWear} from './divideCairn.js'
 import {yellekWaterTower,yellekTurntable,yellekSidingTrack} from './yellekRail.js'
 import {vernerCheeseGallows,vernerFailedPlans,vernerYardQueue,vernerVatHall} from './vernerCheese.js'
-import {escarpmentTower,escarpmentYard} from './escarpmentTower.js'
+import {escarpmentTower,escarpmentYard,escarpmentSignalShack} from './escarpmentTower.js'
 import {snowPloughBarn,snowPloughYard,depotWarmingOffice} from './snowPloughDepot.js'
 import {mileZeroQuarryDerrick,mileZeroQuarryShed,mileZeroQuarryYard,distantMileZeroQuarry} from './mileZeroQuarry.js'
 import {veuveTrestleAbutment,veuveFlagmanBox,veuveTrestleYard,distantVeuveTrestle} from './veuveTrestle.js'
@@ -506,6 +506,7 @@ registerProp('verner-failed-plans',vernerFailedPlans)
 registerProp('verner-yard-queue',vernerYardQueue)
 registerProp('verner-vat-hall',vernerVatHall)
 registerBuilding('escarpment-tower',escarpmentTower)
+registerBuilding('escarpment-signal-shack',escarpmentSignalShack)
 registerProp('escarpment-yard',escarpmentYard)
 registerBuilding('snow-plough-barn',snowPloughBarn)
 registerBuilding('depot-warming-office',depotWarmingOffice)

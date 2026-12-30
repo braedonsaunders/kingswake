@@ -4110,15 +4110,13 @@ export default [
   beacons:[{x:0,z:0,y:27.4,colour:0xffc25c,size:3.2,night:true,far:true}],
   buildings:[
    {id:'tower',type:'lookout',custom:'escarpment-tower',x:0,z:0,a:0,w:5.0,d:5.0,h:21.0,name:'Escarpment Signal Tower',paint:0x8a382b,seed:151},
-   {id:'hut',type:'hut',x:-9.2,z:-1.6,a:.45,name:'Signalman’s Watch-Hut',paint:0x4b5f6c,seed:152,open:true}
+   {id:'hut',type:'hut',custom:'escarpment-signal-shack',x:-9.2,z:-1.6,a:.45,w:4.4,d:4.0,h:2.55,name:'Signalman’s Optics Booth',paint:0xece5d4,seed:152,open:true}
   ],
   props:[
    {id:'yard',type:'table',custom:'escarpment-yard',x:0,z:0,a:0,fixed:true},
    {id:'fire',type:'fire',x:-5.6,z:5.8,a:0},
    {id:'bench',type:'bench',x:7.2,z:4.4,a:-.35},
    {type:'woodpile',x:-12.4,z:-3.4,a:.35},
-   {type:'barrels',x:-10.2,z:2.4,a:.15},
-   {type:'crates',x:5.8,z:-3.8,a:-.25},
    {type:'lantern',x:2.6,z:5.8,a:0},
    {type:'lantern',x:-4.2,z:2.8,a:0},
    {type:'hitch',x:-4.6,z:18.6,a:.12}
@@ -4154,6 +4152,17 @@ export default [
      'Deep-cut lettering circles the weathered brass compass rose: WHITE STAIR & MANITOU 239 DEG (12 KM) · BELLSOUND & CALLANDER BAY 152 DEG (12 KM) · PINEFAST 201 DEG (20 KM) · LA VASE DIVIDE 124 DEG (10 KM) · CORVENNE HARBOUR 245 DEG (2.5 KM).',
      'A scratched pencil note on the watch-hood sill adds: “Two hands make clean code: one holds the red aiming lever steady while the other snaps the brass shutter.”'
     ]},
+   {id:'flash-piepan',do:'signal',x:2.4,z:11.2,reach:2.8,sound:'bell',shared:true,flag:'escarpment-signal-tower.piepan',
+    label:'Flash the practice brass mirror at the tin pie-pan',
+    lines:[
+     'You tilt the brass practice mirror on its cedar tripod. A bright sunbeam spears across the gravel and smacks the tin pie-pan dead centre, rattling the nail with a proud kitchen clang!',
+     'A chalk tally board beside the drive already credits Évariste’s wife with one confirmed reply by pie-pan.'
+    ]},
+   {id:'read-replies',do:'read',x:-2.6,z:11.2,reach:2.8,
+    label:'Read the 1927 Confirmed Signal Replies board',
+    lines:[
+     'Neat white chalk lists every flash answered from the ridge this season: CORVENNE HARBOUR 142, SUN OFF A COW’S BELL 19, LAKE SERPENT (CEDAR LOG) 7, MY WIFE WITH A PIE PAN 1.'
+    ]},
    {id:'ground-bell',do:'signal',x:3.2,z:4.2,reach:2.6,sound:'bell',shared:true,flag:'escarpment-signal-tower.bell',
     label:'Pull the relay bell lanyard at the tower foot',
     lines:[
@@ -4161,6 +4170,7 @@ export default [
      'The relay bell answers sharp and bright from under its cedar hood while the iron counterweights shift gently inside the timber shaft.'
     ]}
   ],
+  beasts:[{kind:'dog',x:-3.8,z:4.2,n:1}],
   finds:[
    {id:'heliograph-case',x:-9.2,z:-2.0,y:.72,label:'Open Évariste’s cedar signal case inside the Watch-Hut',
     text:'Inside a felt-lined cedar box rest spare ruby semaphore lenses, a brass bearing card, two flasks of fine lamp oil, and three silver crowns wrapped in a Corvenne Harbour signal voucher.',
@@ -4208,8 +4218,6 @@ export default [
    {id:'fire',type:'fire',x:-7.4,z:3.2,a:0},
    {id:'bench',type:'bench',x:6.8,z:2.4,a:-.42},
    {type:'woodpile',x:-13.2,z:-4.6,a:.32},
-   {type:'barrels',x:6.6,z:-2.2,a:.15},
-   {type:'crates',x:6.2,z:-5.2,a:-.22},
    {type:'lantern',x:4.4,z:5.6,a:0},
    {type:'lantern',x:-4.6,z:4.4,a:0},
    {type:'hitch',x:-4.2,z:15.2,a:.10}
@@ -4242,6 +4250,11 @@ export default [
      'Bold red paint marks the 1926 record at fourteen feet eight inches near the treetops. Down at your boots, a bright red tin arrow rests firmly in blooming dandelions beside TODAY: 0 IN.',
      'Scratched in pencil beside the zero mark: "July 14: Breeze from Cochrane felt nippy. Put chains on anyway. - W.L."'
     ]},
+   {id:'inspect-crew',do:'read',x:-4.0,z:3.2,reach:3.2,
+    label:'Meet Wilbrod’s July Blizzard Crew',
+    lines:[
+     'Three burlap pastry-flour sacks stacked into snowmen stand guard around the July campfire in wool toques, plaid scarves and wooden carrot noses: STAN (SHOVEL #1), MAURICE (SHOVEL #2), and THE NEW GUY, who has slumped flat into a puddle of flour.'
+    ]},
    {id:'inspect-sled',do:'read',x:-6.6,z:7.8,reach:3.2,
     label:'Inspect Wilbrod’s All-Season Wheeled Sleigh',
     lines:[
@@ -4249,6 +4262,7 @@ export default [
      'A hand-painted shingle reads: "ALL-SEASON SLEIGH · PATENT PENDING · WHEELS FOR JULY, RUNNERS FOR AUGUST."'
     ]}
   ],
+  beasts:[{kind:'horse',x:-9.6,z:7.2,n:1}],
   finds:[
    {id:'drift-calipers',x:-10.64,z:-2.72,y:.88,label:'Open Wilbrod’s winter-readiness strongbox inside the Warming Office',
     text:'Inside a wool-lined tin box sit brass snow-drift calipers, three pairs of knitted mittens labelled EMERGENCY JULY USE, a spare bottle of kerosene, and three silver crowns.',

@@ -27,6 +27,7 @@ import {
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
 import {weathered,block,rockMaterial} from '../wildRocks.js'
+import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
@@ -35,6 +36,7 @@ let _stoneMat=null,_brassMat=null,_tinRoofMat=null,_ploughSteelMat=null,_driftMa
 let _fasciaTex=null,_alertTex=null,_driftSignTex=null,_gaugeTex=null,_sledSignTex=null
 let _roadSignTex=null,_ploughSideTex=null,_puffTex=null,_cabWinTex=null,_sackTex=null
 let _flourDustTex=null,_snowChartTex=null,_cochraneMapTex=null,_blueprintTex=null,_officeWallMat=null,_officeFloorMat=null
+let _crewTagTex=null
 const _rockGeos=new Map()
 
 function hash2(x,y){
@@ -540,26 +542,55 @@ function getPloughSideTex(){
  return _ploughSideTex
 }
 
-// Highway 11 roadside signboard texture
+// Repurposed yellow-and-black-striped steel snow-plough blade upright roadside sign (high-res, anisotropy=8!)
 function getRoadSignTex(){
  if(_roadSignTex)return _roadSignTex
+ const W=1024,H=512
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#e0a824';g.fillRect(0,0,W,H)
+ // Diagonal black highway-plough hazard chevrons along left & right steel wing edges!
+ g.fillStyle='#1f2328'
+ for(let y=-120;y<H+120;y+=64){
+  g.beginPath();g.moveTo(0,y);g.lineTo(96,y+56);g.lineTo(96,y+88);g.lineTo(0,y+32);g.closePath();g.fill()
+  g.beginPath();g.moveTo(W,y);g.lineTo(W-96,y+56);g.lineTo(W-96,y+88);g.lineTo(W,y+32);g.closePath();g.fill()
+ }
+ g.strokeStyle='#1f2328';g.lineWidth=18;g.strokeRect(108,22,W-216,H-44)
+ g.textAlign='center'
+ g.fillStyle='#1b1f24';g.font='bold 74px Georgia, serif'
+ g.fillText('SNOW-PLOUGH DEPOT',W/2,148,W-260)
+ g.fillStyle='#8c2218';g.font='bold 52px Georgia, serif'
+ g.fillText('READY SINCE JUNE 14',W/2,246,W-260)
+ g.fillStyle='#1f2328';g.font='bold 44px Georgia, serif'
+ g.fillText('PULL THROTTLE · TEST JULY DRIFT',W/2,340,W-260)
+ g.fillStyle='#3c3428';g.font='bold 38px Georgia, serif'
+ g.fillText('HWY 11 · SNOW-EATER NO. 4',W/2,424,W-260)
+ _roadSignTex=new T.CanvasTexture(c);_roadSignTex.colorSpace=T.SRGBColorSpace;_roadSignTex.anisotropy=8
+ return _roadSignTex
+}
+
+// Hand-lettered wooden crew name-tags pinned to Wilbrod's 3 burlap flour-sack snowmen!
+function getCrewTagTex(idx){
+ if(!_crewTagTex)_crewTagTex={}
+ if(_crewTagTex[idx])return _crewTagTex[idx]
+ const labels=[
+  ['STAN','SHOVEL #1','#9e261c'],
+  ['MAURICE','SHOVEL #2','#214e78'],
+  ['THE NEW GUY','(MELTED)','#2c5c32']
+ ][idx]
  const W=512,H=256
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#242b31';g.fillRect(0,0,W,H)
- g.strokeStyle='#e8b838';g.lineWidth=8;g.strokeRect(12,12,W-24,H-24)
- g.strokeStyle='#a83224';g.lineWidth=3;g.strokeRect(22,22,W-44,H-44)
+ g.fillStyle='#f3e8ce';g.fillRect(0,0,W,H)
+ g.strokeStyle='#3d2b1a';g.lineWidth=14;g.strokeRect(10,10,W-20,H-20)
  g.textAlign='center'
- g.fillStyle='#f6edd6';g.font='bold 28px Georgia, serif'
- g.fillText('THE SNOW-PLOUGH DEPOT',W/2,80,W-64)
- g.fillStyle='#f0be40';g.font='bold 20px Georgia, serif'
- g.fillText('HIGHWAY 11 · SNOW-EATER NO. 4',W/2,128,W-64)
- g.fillStyle='#d8d0bc';g.font='17px Georgia, serif'
- g.fillText('PULL THE THROTTLE · TEST JULY DRIFT',W/2,174,W-64)
- g.fillStyle='#aebcc4';g.font='italic 16px Georgia, serif'
- g.fillText('BLIZZARD DRILLS HELD RAIN OR SHINE',W/2,214,W-64)
- _roadSignTex=new T.CanvasTexture(c);_roadSignTex.colorSpace=T.SRGBColorSpace
- return _roadSignTex
+ g.fillStyle=labels[2];g.font='bold 74px Georgia, serif'
+ g.fillText(labels[0],W/2,118,W-60)
+ g.fillStyle='#24282e';g.font='bold 56px Georgia, serif'
+ g.fillText(labels[1],W/2,202,W-60)
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
+ _crewTagTex[idx]=tex
+ return tex
 }
 
 // Warm reflective cab window panes for Snow-Eater No. 4
@@ -1025,7 +1056,7 @@ export function snowPloughBarn(kit,bldg,y){
  addBatch(host,paint,paintMat,disposables,true,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
- addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,stone,graniteMasonry({vertexColors:true}),disposables,true,true)
  addBatch(host,tin,tinMat,disposables,true,true)
  addBatch(host,drift,driftMat,disposables,true,true)
 
@@ -1195,18 +1226,94 @@ export function snowPloughYard(kit,pr){
   addBox(paint,.28,.36,.04,rx+ox,ry+.02,rz+.22,k%2?0xd49c28:0xa63024,.25,.14,0) // big bright snow-scoop blades!
  }
 
- // --- E. Highway 11 Roadside Timber Signboard (x = -3.8, z = +18.2, facing +Z toward Hwy 11!) ---
- const sx=-3.8,sz=18.2,sy=gnd(sx,sz)
- for(const dx of [-1.22,1.22]){
-  addBox(wood,.15,2.55,.15,sx+dx,sy-.20,sz,0x5f4731)
-  addBox(stone,.46,.48,.46,sx+dx,sy-.18,sz,0xf0ebe2)
+ // --- E. Repurposed Curved Steel Snow-Plough Wing Blade Upright Sign (x = -3.8, z = +18.2) ---
+ {
+  const sx=-3.8,sz=18.2,sy=gnd(sx,sz)
+  // Heavy riveted black iron A-frame tripod bolted to granite chocks
+  for(const dx of [-1.12,1.12]){
+   addBox(stone,.54,.44,.58,sx+dx,sy-.18,sz,0xeee9e0)
+   const fLeg=beamGeo([sx+dx,sy+.10,sz+.56],[sx+dx,sy+2.36,sz-.04],.055,.055,5,{square:true})
+   const bLeg=beamGeo([sx+dx,sy+.10,sz-.64],[sx+dx,sy+2.36,sz-.04],.055,.055,5,{square:true})
+   if(fLeg)addPart(metal,fLeg,0x252b32)
+   if(bLeg)addPart(metal,bLeg,0x252b32)
+  }
+  // Heavy curved-back steel snow-plough wing blade mounted sideways as the depot sign!
+  addBox(paint,2.92,1.46,.14,sx,sy+.86,sz,0xd8a022)
+  addBox(metal,3.00,.14,.22,sx,sy+.80,sz+.02,0x22262c) // heavy bottom ice-scraper cutting edge!
+  addBox(metal,2.96,.10,.18,sx,sy+2.28,sz,0x252b32) // top rolled steel flange
+  const rsGeo=new T.PlaneGeometry(2.80,1.34)
+  const rsF=new T.Mesh(rsGeo,roadSignMat);rsF.position.set(sx,sy+1.59,sz+.08)
+  const rsB=new T.Mesh(rsGeo,roadSignMat);rsB.position.set(sx,sy+1.59,sz-.08);rsB.rotation.y=PI
+  host.add(rsF,rsB);disposables.push(rsGeo)
  }
- addBox(wood,2.76,.12,.22,sx,sy+2.32,sz,0x6e5339)
- addBox(wood,2.58,1.28,.10,sx,sy+1.04,sz,0x4c3a29)
- const rsGeo=new T.PlaneGeometry(2.46,1.18)
- const rsF=new T.Mesh(rsGeo,roadSignMat);rsF.position.set(sx,sy+1.68,sz+.06)
- const rsB=new T.Mesh(rsGeo,roadSignMat);rsB.position.set(sx,sy+1.68,sz-.06);rsB.rotation.y=PI
- host.add(rsF,rsB);disposables.push(rsGeo)
+
+ // --- E2. WILBROD'S "JULY BLIZZARD CREW": 3 Burlap Flour-Sack Snowmen in Knit Toques & Scarves! ---
+ {
+  const crewMat=new T.MeshStandardMaterial({color:0xf0e7d0,roughness:.94,metalness:0,vertexColors:true,name:'plough-crew-burlap'})
+  const dustMat=new T.MeshStandardMaterial({map:getFlourDustTex(),transparent:true,depthWrite:false,roughness:.96,name:'plough-crew-puddle'})
+  disposables.push(crewMat,dustMat)
+  const crewParts=[]
+  const addSph=(arr,r,x,yy,z,sx,sy,sz,col,seg=12)=>{
+   const g=new T.SphereGeometry(r,seg,seg);g.scale(sx,sy,sz);g.translate(x,yy,z);addPart(arr,g,col)
+  }
+  // Snowmen 1 & 2 standing proudly on duty beside the campfire: STAN (red toque) & MAURICE (navy toque)
+  const standing=[
+   {idx:0,x:-4.0,z:1.9,rot:.32,toque:0xb82c20,scarf:0x2b5c86,shovelCol:0xd49c28},
+   {idx:1,x:-3.5,z:3.3,rot:-.24,toque:0x244e78,scarf:0xb82c20,shovelCol:0xa82c20}
+  ]
+  for(const sm of standing){
+   const by=gnd(sm.x,sm.z)
+   // Three tied burlap pastry-flour sacks stacked like a snowman!
+   addSph(crewParts,.44,sm.x,by+.36,sm.z,1.08,.92,1.04,0xe8dec6,14)
+   addSph(crewParts,.34,sm.x,by+.94,sm.z,1.02,.96,1.00,0xf0e8d4,14)
+   addSph(crewParts,.24,sm.x,by+1.42,sm.z,1.00,1.02,1.00,0xf5efe0,12)
+   // Wool knit toque + pom-pom + knit scarf wrapping the flour-sack neck!
+   addSph(paint,.245,sm.x,by+1.54,sm.z,1.04,.82,1.04,sm.toque,12)
+   addSph(paint,.08,sm.x,by+1.78,sm.z,1,1,1,0xf4ecda,8)
+   const scT=new T.TorusGeometry(.22,.055,8,16);scT.rotateX(PI/2);scT.translate(sm.x,by+1.22,sm.z);addPart(paint,scT,sm.scarf)
+   // Painted wooden carrot peg nose + coal eyes facing +Z (rotated by sm.rot)
+   const nx=sin(sm.rot),nz=cos(sm.rot)
+   const nose=new T.ConeGeometry(.04,.22,8);nose.rotateX(PI/2);nose.rotateY(sm.rot)
+   nose.translate(sm.x+nx*.30,by+1.42,sm.z+nz*.30);addPart(paint,nose,0xe86e1c)
+   for(const ex of [-.08,.08]){
+    const px=sm.x+nx*.22+nz*ex,pz=sm.z+nz*.22-nx*ex
+    addSph(metal,.028,px,by+1.49,pz,1,1,1,0x1a1e24,6)
+   }
+   // Stick arms holding an upright snow-shovel ready for July blizzards!
+   const armR=beamGeo([sm.x+nz*.28,by+1.02,sm.z-nx*.28],[sm.x+nz*.66+nx*.14,by+1.16,sm.z-nx*.66+nz*.14],.028,.024,5)
+   const armL=beamGeo([sm.x-nz*.28,by+1.02,sm.z+nx*.28],[sm.x-nz*.62+nx*.10,by+.84,sm.z+nx*.62+nz*.10],.028,.024,5)
+   if(armR)addPart(wood,armR,0x64482e);if(armL)addPart(wood,armL,0x64482e)
+   const shX=sm.x+nz*.68+nx*.14,shZ=sm.z-nx*.68+nz*.14
+   addCyl(wood,.018,.020,1.42,shX,by+.88,shZ,0x8c6842,6)
+   addBox(paint,.28,.34,.04,shX,by+.02,shZ,sm.shovelCol,sm.rot)
+   // Crisp wooden chest name-tag hanging on the middle flour sack!
+   const tMat=new T.MeshStandardMaterial({map:getCrewTagTex(sm.idx),roughness:.78,name:'crew-tag-'+sm.idx})
+   disposables.push(tMat)
+   const tGeo=new T.PlaneGeometry(.46,.23)
+   const tm=new T.Mesh(tGeo,tMat)
+   tm.position.set(sm.x+nx*.37,by+.96,sm.z+nz*.37);tm.rotation.y=sm.rot
+   host.add(tm);disposables.push(tGeo)
+  }
+  // Snowman 3: "THE NEW GUY (MELTED)" slumped hilariously into a puddle of flour with fallen green toque & carrot!
+  {
+   const mx=-4.9,mz=4.1,my=gnd(mx,mz)
+   const pud=new T.Mesh(new T.PlaneGeometry(2.1,1.9),dustMat)
+   pud.rotation.x=-PI/2;pud.position.set(mx,my+.03,mz);host.add(pud);disposables.push(pud.geometry)
+   addSph(crewParts,.52,mx,my+.16,mz,1.25,.42,1.18,0xede5cf,14) // slumped pancake flour-sack body!
+   addSph(crewParts,.26,mx+.16,my+.32,mz+.14,1.08,.58,1.02,0xf4ede0,12) // sagging head!
+   addSph(paint,.24,mx+.22,my+.44,mz+.18,1.04,.64,1.04,0x2e6e36,10) // green wool toque sliding sideways
+   const cn=new T.ConeGeometry(.038,.20,8);cn.rotateZ(PI/2);cn.translate(mx+.36,my+.16,mz+.46);addPart(paint,cn,0xe86e1c) // fallen carrot
+   // Tilted name-tag stake stuck right into the melted flour puddle!
+   addBox(wood,.05,.62,.05,mx-.24,my-.04,mz+.42,0x5a422c,.18)
+   const tMat=new T.MeshStandardMaterial({map:getCrewTagTex(2),roughness:.78,name:'crew-tag-2'})
+   disposables.push(tMat)
+   const tGeo=new T.PlaneGeometry(.56,.28)
+   const tm=new T.Mesh(tGeo,tMat);tm.position.set(mx-.24,my+.48,mz+.46);tm.rotation.y=.22
+   const tmB=new T.Mesh(tGeo,tMat);tmB.position.set(mx-.24,my+.48,mz+.39);tmB.rotation.y=PI+.22
+   host.add(tm,tmB);disposables.push(tGeo)
+  }
+  addBatch(host,crewParts,crewMat,disposables,true,true)
+ }
 
  // --- F. Natural Pale Shield Granite Highway-Cut Boulders (wildRocks rockMaterial, unstretched!) ---
  const rockList=[
@@ -1247,7 +1354,7 @@ export function snowPloughYard(kit,pr){
  addBatch(host,paint,paintMat,disposables,true,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
- addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,stone,graniteMasonry({vertexColors:true}),disposables,true,true)
 
  onKitClose(kit,()=>{
   host.removeFromParent()
@@ -1540,7 +1647,7 @@ export function depotWarmingOffice(kit,bldg,y){
  addBatch(host,inFloor,inFloorMat,disposables,false,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
- addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,stone,graniteMasonry({vertexColors:true}),disposables,true,true)
  addBatch(host,tin,tinMat,disposables,true,true)
  addBatch(host,peng,penguinMat,disposables,true,true)
 

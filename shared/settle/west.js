@@ -3992,6 +3992,7 @@ export default [
       'Signed cleanly at the bottom: FLAGMAN ON DUTY: Z. PLOUFFE.'
      ]}
    ],
+   beasts:[{kind:'dog',x:-2.6,z:16.4,n:1}],
    finds:[
     {id:'flagman-whistle',x:-8.80,z:7.63,y:.94,label:'Open Zotique’s brass signal tin on the telegraph desk',
      text:'Inside a wool-lined railway tin rest a pea-less brass conductor’s whistle, two flasks of brass-lantern beacon oil, and three silver crowns saved from Ottawa’s 1891 bridge-inspection petty cash.',

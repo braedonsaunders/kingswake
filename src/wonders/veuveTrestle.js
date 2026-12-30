@@ -22,13 +22,14 @@ import {
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
 import {weathered,rockMaterial} from '../wildRocks.js'
+import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
 let _stoneMat=null,_ballastMat=null,_brassMat=null,_tinRoofMat=null,_boxWallMat=null,_boxFloorMat=null
 let _endSignTex=null,_timetableTex=null,_roadSignTex=null,_fasciaTex=null
-let _ruleBookTex=null,_clockFaceTex=null,_handcarSignTex=null,_crossbuckTex=null
+let _ruleBookTex=null,_clockFaceTex=null,_handcarSignTex=null,_crossbuckTex=null,_waitPlaqueTex=null,_whistleTex=null
 const _rockGeos=new Map()
 
 function hash2(x,y){
@@ -223,26 +224,65 @@ function getTimetableTex(){
  return _timetableTex
 }
 
-// Highway 535 roadside signboard facing the road
+// Classic cream-and-maroon CPR hanging station board (replaces the dark-charcoal 2-post sign!)
 function getRoadSignTex(){
  if(_roadSignTex)return _roadSignTex
  const W=1024,H=512
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#24292e';g.fillRect(0,0,W,H)
- g.strokeStyle='#e6b842';g.lineWidth=18;g.strokeRect(18,18,W-36,H-36)
- g.strokeStyle='#b42c20';g.lineWidth=6;g.strokeRect(40,40,W-80,H-80)
+ g.fillStyle='#f6eed8';g.fillRect(0,0,W,H)
+ g.fillStyle='#6e1e18';g.fillRect(0,0,W,56);g.fillRect(0,H-56,W,56)
+ g.strokeStyle='#24282e';g.lineWidth=14;g.strokeRect(20,66,W-40,H-132)
  g.textAlign='center'
- g.fillStyle='#faf2dc';g.font='bold 78px Georgia, serif'
- g.fillText("VEUVE FLAGMAN'S TRESTLE",W/2,148,W-110)
- g.fillStyle='#f2c44c';g.font='bold 56px Georgia, serif'
- g.fillText('STOP · LOOK · LISTEN',W/2,250,W-110)
- g.fillStyle='#f06a56';g.font='bold 52px Georgia, serif'
- g.fillText('NO TRAINS SINCE 1889',W/2,348,W-110)
- g.fillStyle='#cedae0';g.font='bold 40px Georgia, serif'
- g.fillText('TEST GATES · PULL SEMAPHORE · PUMP CAR',W/2,432,W-110)
+ g.fillStyle='#faf2dc';g.font='bold 34px Georgia, serif'
+ g.fillText('CANADIAN NORTH SHORE RAILWAY',W/2,40,W-80)
+ g.fillText('TEST GATES · PULL SEMAPHORE · PUMP HANDCAR',W/2,H-18,W-80)
+ g.fillStyle='#5c1814';g.font='bold 86px Georgia, serif'
+ g.fillText('VEUVE STATION',W/2,196,W-110)
+ g.fillStyle='#1f252b';g.font='bold 56px Georgia, serif'
+ g.fillText('POP. 1 · NO TRAINS SINCE 1889',W/2,296,W-110)
+ g.fillStyle='#2a5a32';g.font='bold 46px Georgia, serif'
+ g.fillText('4:15 SUDBURY MAIL · STILL DUE',W/2,388,W-110)
  _roadSignTex=sharpSignTex(c)
  return _roadSignTex
+}
+
+// White-and-black railway Whistling Post ("W") standing beside the station bracket!
+function getWhistleTex(){
+ if(_whistleTex)return _whistleTex
+ const W=256,H=512
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#f6f2e4';g.fillRect(0,0,W,H)
+ g.strokeStyle='#1d2126';g.lineWidth=14;g.strokeRect(10,10,W-20,H-20)
+ g.textAlign='center';g.textBaseline='middle'
+ g.fillStyle='#1a1e24';g.font='bold 180px Georgia, serif'
+ g.fillText('W',W/2,210)
+ g.fillStyle='#8c2218';g.font='bold 42px Georgia, serif'
+ g.fillText('BLOW',W/2,370)
+ g.fillText('ANYWAY',W/2,424)
+ _whistleTex=sharpSignTex(c)
+ return _whistleTex
+}
+
+// Plaque nailed beside the mossy 1903 suitcases & brass birdcage on the Passenger Waiting Platform!
+function getWaitPlaqueTex(){
+ if(_waitPlaqueTex)return _waitPlaqueTex
+ const W=1024,H=384
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#f4ead0';g.fillRect(0,0,W,H)
+ g.strokeStyle='#5c1e18';g.lineWidth=18;g.strokeRect(14,14,W-28,H-28)
+ g.textAlign='center'
+ g.fillStyle='#6e1e18';g.font='bold 64px Georgia, serif'
+ g.fillText('PASSENGER WAITING PLATFORM',W/2,108,W-80)
+ g.fillStyle='#1f252b';g.font='bold 52px Georgia, serif'
+ g.fillText('LUGGAGE LEFT WAITING FOR THE',W/2,202,W-80)
+ g.fillText('4:15 SUDBURY MAIL (MAY 1903)',W/2,278,W-80)
+ g.fillStyle='#4a3d2e';g.font='italic 38px Georgia, serif'
+ g.fillText('PLEASE DO NOT FEED THE STATION HOUND',W/2,344,W-80)
+ _waitPlaqueTex=sharpSignTex(c)
+ return _waitPlaqueTex
 }
 
 // Watchbox timber fascia board
@@ -346,7 +386,10 @@ function getCrossbuckTex(word){
 
 function rockGeo(key,rx,ry,rz,seed){
  if(_rockGeos.has(key))return _rockGeos.get(key)
- const g=weathered(rx,ry,rz,seed)
+ const g=weathered(seed,false,3)
+ g.scale(rx,ry,rz)
+ g.computeVertexNormals()
+ g.computeBoundingSphere()
  _rockGeos.set(key,g)
  return g
 }
@@ -367,7 +410,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
  const brassMat=getTrestleBrassMat()
- const stoneMat=getBallastMat()
+ const stoneMat=graniteMasonry({vertexColors:true})
 
  const endSignMat=new T.MeshStandardMaterial({map:getEndSignTex(),roughness:.72,metalness:.02,name:'trestle-end-sign'})
  const handcarSignMat=new T.MeshStandardMaterial({map:getHandcarSignTex(),roughness:.58,metalness:.14,name:'trestle-handcar-sign'})
@@ -396,13 +439,13 @@ export function veuveTrestleAbutment(kit,bldg,y){
  // --- A. Dressed Pale Shield Granite Abutment & South Ballast Grade (localZ = +20 down to 0) ---
  const deckY=.32 // rail ties sit at y = 0.32..0.48 above terrace; rail top = 0.62 m
  // South gravel/stone approach ballast bed running from yard crossing (+20) into the abutment (0)
- addBox(stone,3.5,.38,20.5,0,-.12,10.2,0xdad4cc)
+ addBox(stone,3.5,.38,20.5,0,-.12,10.2,0xb9aca1)
  // Massive battered granite bridge abutment wall anchoring Bent 0 at the gorge lip (z = -1.5)
- addBox(stone,5.0,2.4,2.8,0,-2.12,-1.5,0xe6dfd6)
- addBox(stone,5.4,.42,3.1,0,-.06,-1.5,0xf0eae0) // granite coping cap
+ addBox(stone,5.0,2.4,2.8,0,-2.12,-1.5,0xb9aca1)
+ addBox(stone,5.4,.42,3.1,0,-.06,-1.5,0xc4b7ac) // granite coping cap
  // Wing walls flaring outward along the terrace lip
- addBox(stone,1.1,1.8,3.6,-2.8,-1.55,.4,0xe0d9cf,-.32)
- addBox(stone,1.1,1.8,3.6, 2.8,-1.55,.4,0xe0d9cf, .32)
+ addBox(stone,1.1,1.8,3.6,-2.8,-1.55,.4,0xb7aaa0,-.32)
+ addBox(stone,1.1,1.8,3.6, 2.8,-1.55,.4,0xb7aaa0, .32)
 
  // --- B. THE 46-METRE TIMBER TRESTLE VIADUCT STEPPING DOWN INTO THE REAL VEUVE RIVER GORGE! ---
  // Runs straight NORTH from z = -2 out to z = -48 where ground drops 5.5 m below the rails!
@@ -660,7 +703,7 @@ export function veuveFlagmanBox(kit,bldg,y){
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
  const brassMat=getTrestleBrassMat()
- const stoneMat=getBallastMat()
+ const stoneMat=graniteMasonry({vertexColors:true})
  const roofMat=getWatchboxRoofMat()
  const {wall:inWallMat,floor:inFloorMat}=getWatchboxInteriorMats()
 
@@ -960,7 +1003,7 @@ export function veuveTrestleYard(kit,pr){
  const gateZ=11.5
  const makeGate=(gx,dir)=>{
   const gy=gnd(gx,gateZ)
-  addBox(stone,.76,.32,.76,gx,gy-.10,gateZ,0xded8ce)
+  addBox(stone,.76,.32,.76,gx,gy-.10,gateZ,0xb9aca1)
   addBox(metal,.36,1.25,.36,gx,gy+.18,gateZ,0x2a313a) // cast-iron gate pedestal
   addBox(brass,.22,.16,.22,gx,gy+1.43,gateZ,0xcfa442) // brass finial cap
   const armGrp=new T.Group()
@@ -1023,14 +1066,69 @@ export function veuveTrestleYard(kit,pr){
  addBeam(metal,[-8.5,gnd(-8.5,6.8)+2.45,6.8],[tpX-.42,tpY+2.88,tpZ],.014,0x2a3038)
  addBeam(metal,[tpX-.42,tpY+2.88,tpZ],[tpX-.75,tpY+.28,tpZ-1.4],.014,0x2a3038)
 
- // --- D. Highway 535 Roadside Signboard facing WEST toward passing travellers (x=-17.5, z=9.0) ---
- const rsX=-17.5,rsZ=9.0,rsY=gnd(rsX,rsZ)
- for(const dz of [-1.22,1.22])addBox(wood,.16,3.15,.16,rsX,rsY-.15,rsZ+dz,0x543e29)
- addBox(wood,.12,1.52,3.02,rsX,rsY+1.48,rsZ,0x4a3624)
- const rsGeo=new T.PlaneGeometry(2.86,1.38)
- const rsW=new T.Mesh(rsGeo,roadSignMat);rsW.position.set(rsX-.07,rsY+2.24,rsZ);rsW.rotation.y=-PI/2
- const rsE=new T.Mesh(rsGeo,roadSignMat);rsE.position.set(rsX+.07,rsY+2.24,rsZ);rsE.rotation.y= PI/2
- host.add(rsW,rsE);disposables.push(rsGeo)
+ // --- D. Tall Whitewashed Railway Whistling-Post & Scrolled-Iron Hanging Station Sign (x=-17.5, z=9.0) ---
+ {
+  const whMat=new T.MeshStandardMaterial({map:getWhistleTex(),roughness:.72,name:'trestle-whistle-post'})
+  const wpMat=new T.MeshStandardMaterial({map:getWaitPlaqueTex(),roughness:.76,name:'trestle-wait-plaque'})
+  disposables.push(whMat,wpMat)
+
+  const rsX=-17.5,rsZ=9.0,rsY=gnd(rsX,rsZ)
+  // Tall whitewashed railway post with maroon pinnacle + scrolled wrought-iron gallows arm!
+  addBox(stone,.76,.48,.76,rsX,rsY-.16,rsZ-1.45,0xb9aca1)
+  addBox(paint,.24,4.25,.24,rsX,rsY+.18,rsZ-1.45,0xf4efe0)
+  addBox(paint,.32,.18,.32,rsX,rsY+4.42,rsZ-1.45,0x6e1e18)
+  addCyl(brass,.07,.10,.34,rsX,rsY+4.60,rsZ-1.45,0xcfa442,10)
+  // Wrought-iron horizontal gallows arm + diagonal scroll brace suspending the station board!
+  addBox(metal,.09,.10,3.35,rsX,rsY+3.46,rsZ+.20,0x242a32)
+  addBeam(metal,[rsX,rsY+2.42,rsZ-1.35],[rsX,rsY+3.48,rsZ-.35],.045,0x242a32)
+  for(const hz of [-.95,.95])addBox(metal,.05,.38,.05,rsX,rsY+3.12,rsZ+.35+hz,0x2c333c)
+  addBox(paint,.12,1.44,2.88,rsX,rsY+1.74,rsZ+.35,0x5c1e18)
+  const rsGeo=new T.PlaneGeometry(2.74,1.32)
+  const rsW=new T.Mesh(rsGeo,roadSignMat);rsW.position.set(rsX-.07,rsY+2.46,rsZ+.35);rsW.rotation.y=-PI/2
+  const rsE=new T.Mesh(rsGeo,roadSignMat);rsE.position.set(rsX+.07,rsY+2.46,rsZ+.35);rsE.rotation.y= PI/2
+  host.add(rsW,rsE);disposables.push(rsGeo)
+
+  // White-and-black railway Whistling Post ("W · BLOW ANYWAY") standing beside the drive at (-17.5, 11.8)!
+  const wx=-17.5,wz=11.8,wy=gnd(wx,wz)
+  addBox(paint,.22,1.72,.38,wx,wy-.10,wz,0xf4f0e2)
+  const whGeo=new T.PlaneGeometry(.34,.72)
+  const whW=new T.Mesh(whGeo,whMat);whW.position.set(wx-.12,wy+1.22,wz);whW.rotation.y=-PI/2
+  const whE=new T.Mesh(whGeo,whMat);whE.position.set(wx+.12,wy+1.22,wz);whE.rotation.y= PI/2
+  host.add(whW,whE);disposables.push(whGeo)
+
+  // --- D2. MOSSY 1903 PASSENGER WAITING PLATFORM, LEATHER TRUNKS, BRASS BIRDCAGE & UMBRELLA! (-5.6, 17.6) ---
+  const px=-5.6,pz=17.6,py=gnd(px,pz)
+  // Low creosote timber waiting platform + canopy shelter posts & sloped maroon tin awning!
+  addBox(wood,4.6,.24,2.25,px,py-.04,pz,0x644a32)
+  for(const ox of [-2.05,2.05]){
+   addBox(wood,.14,2.55,.14,px+ox,py+.18,pz+.94,0x543d29)
+   addBox(wood,.14,2.25,.14,px+ox,py+.18,pz-.86,0x543d29)
+  }
+  // Sloped station canopy roof over the waiting bench (faces north -Z toward crossing gates!)
+  addBox(paint,4.9,.12,2.55,px,py+2.48,pz+.04,0x6e1e18,0,-.15,0)
+  // Slatted waiting bench along back of platform
+  addBox(wood,3.6,.08,.54,px,py+.66,pz+.58,0x785a3d)
+  addBox(wood,3.6,.46,.07,px,py+.82,pz+.84,0x725438)
+  for(const lx of [-1.5,0,1.5])addBox(wood,.09,.48,.48,px+lx,py+.20,pz+.58,0x523b26)
+  // Forgotten 1903 passenger luggage: strapped steamer trunk, leather valise, brass birdcage & black umbrella!
+  addBox(paint,.94,.52,.56,px-1.18,py+.20,pz-.18,0x583c28,.16) // steamer trunk
+  addBox(brass,.98,.05,.60,px-1.18,py+.48,pz-.18,0xc69d40,.16) // brass trunk clasp band
+  addBox(paint,.56,.40,.24,px-.38,py+.20,pz-.22,0x7a482b,-.24) // strapped leather suitcase
+  addBox(paint,.42,.28,.22,px-1.14,py+.72,pz-.18,0x3c5238,.42) // mossy hatbox on trunk!
+  // Gleaming brass domed birdcage resting on the waiting bench!
+  const bcX=px+.86,bcZ=pz+.52
+  addCyl(brass,.18,.20,.05,bcX,py+.74,bcZ,0xcfa442,14)
+  addCyl(brass,.17,.17,.36,bcX,py+.78,bcZ,0xd6ae4c,8)
+  addCyl(brass,.05,.18,.14,bcX,py+1.14,bcZ,0xcfa442,12)
+  // Forgotten black umbrella leaning against the bench end
+  addBeam(metal,[px+1.52,py+.22,pz+.24],[px+1.66,py+1.04,pz+.64],.022,0x22262c)
+  // Crisp station waiting-platform fascia board mounted cleanly along the canopy roof eave (unobstructed luggage below!)
+  addBox(paint,2.68,.76,.08,px,py+2.24,pz-.94,0x5c1e18)
+  const wpGeo=new T.PlaneGeometry(2.56,.66)
+  const wpN=new T.Mesh(wpGeo,wpMat);wpN.position.set(px,py+2.62,pz-.99);wpN.rotation.y=PI
+  const wpS=new T.Mesh(wpGeo,wpMat);wpS.position.set(px,py+2.62,pz-.89)
+  host.add(wpN,wpS);disposables.push(wpGeo)
+ }
 
  // --- E. Railway Yard Clutter: Creosote Tie Stack, Spare Iron Rails, Spike Kegs & Shield Granite Boulders ---
  // Stacked creosote ties on east side of crossing (x=8.2, z=5.5)
@@ -1076,7 +1174,7 @@ export function veuveTrestleYard(kit,pr){
  addBatch(host,paint,paintMat,disposables,true,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
- addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,stone,graniteMasonry({vertexColors:true}),disposables,true,true)
 
  // --- F. Live Crossing Gate & Brass Warning Bell Animation ---
  let gateBlend=0
