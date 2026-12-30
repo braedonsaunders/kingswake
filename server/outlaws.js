@@ -220,9 +220,15 @@ function watch(game,c,state,crew,players,ops){
    state.caller=0
   }else ops.approach(game,caller,captain,4.1)
  }
+ // The handler points the dog round the side. Defeat the handler and
+ // the dog runs home, so it never has to be killed to take the camp.
+ const handler=c.size&&c.dog&&crew.find(e=>e.special==='handler'&&!e.surrendered&&!e.fled)
  const liveCount=crew.filter(e=>!e.beast&&!e.fled&&!e.surrendered).length
  for(const e of crew){
-  if(e.beast)e.yaw=-e.angle
+  if(e.beast){
+   e.yaw=-e.angle
+   if(c.size&&c.dog&&!handler){e.fled=true;e.target=e.wind=0;continue}
+  }
   if(e.surrendered||e.fled||e.act==='warn')continue
   if(e.stun>now||e.id===state.caller||e.id===state.runner&&!state.silent&&!state.rang&&target&&state.hunt>now)continue
   const p=players.find(p=>p.id===e.target)
@@ -277,6 +283,10 @@ function watch(game,c,state,crew,players,ops){
      e.wind=0;e.swung=now;e.next=now+1.7
      if(d<1.67&&ops.sight(game,e,p,.9))ops.defend(game,p,e,10,'knife')
     }
+   }else if(handler&&handler.target===p.id&&d>4&&d<14){
+    const a=Math.atan2(handler.x-p.x,handler.z-p.z)+(e.id%2?1.6:-1.6)
+    const flank={x:p.x+sin(a)*2.5,z:p.z+cos(a)*2.5}
+    ops.approach(game,e,ops.ground(game,flank.x,flank.z)?flank:p,5)
    }else if(d>1.34)ops.approach(game,e,p,5)
    else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54}
    continue

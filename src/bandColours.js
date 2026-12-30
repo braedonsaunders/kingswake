@@ -101,6 +101,10 @@ export function kit(a,e){
    for(const side of [-1,1])box(0x79472b,side*.16,.26,.22,.04,.45,.2)
    box(0x21584a,0,.26,.32,.24,.07,.012)
    box(0x21584a,0,.26,.32,.07,.24,.012)
+  }else if(e.special==='handler'){
+   for(const r of [.135,.162,.19])put(new T.TorusGeometry(r,.015,6,18),0xc39762,0,.23,.203)
+   box(0x55351d,0,.404,.21,.063,.12,.055)
+   box(0x9a723b,0,.35,.246,.047,.042,.015)
   }else if(e.special==='climber'){
    for(const x of [-.22,.22])box(0x9a6332,x,.46,.26,.05,2.25,.05)
    for(let i=0;i<7;i++)box(0xc89657,0,-.49+i*.31,.26,.46,.055,.055)

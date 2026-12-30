@@ -114,9 +114,10 @@ export function enlist(world,c,e){
   else e.name='Deputy'
  }
  if(c.size&&e.index>0){
+  if(c.dog&&e.index===1)e.special='handler'
   if(e.index===2)e.special='bugler'
   if(e.index===min(4,c.members.length-c.reserve-1))e.special='medic'
-  if(e.special)e.name=e.special==='bugler'?'Bugler':'Field surgeon'
+  if(e.special)e.name=e.special==='bugler'?'Bugler':e.special==='handler'?'Dog handler':'Field surgeon'
  }
  if(world.w.province.encounters[c.id].fortified)e.hp+=12
 }
@@ -186,7 +187,7 @@ export function bargain(world,p,c,a){
 // two seconds to interrupt the job. Nobody can be brought back from the dead.
 export function support(game,e,p,crew,ops){
  const now=game.w.time
- if(!e.special||e.spent||e.wind||e.stun>now||!p)return false
+ if(!['medic','bugler'].includes(e.special)||e.spent||e.wind||e.stun>now||!p)return false
  const fit=o=>o!==e&&o.group===e.group&&o.hp>0&&!o.fled&&!o.surrendered&&!o.yield
  const gap=o=>Math.hypot(o.x-e.x,o.z-e.z)
  const horn=e.special==='bugler'

@@ -223,3 +223,17 @@ test('a rival can occupy one empty hideout after three days, without taking the 
  occupy(world.marches,c,[q],outlawOps)
  assert.ok(w.province.enemies.some(e=>e.group===c.id&&e.faction==='grubb'))
 })
+
+test('taking down the handler lets the yard dog escape',()=>{
+ const world=new World(),p=world.add('a','One'),c=byRoad.get('den-mill')
+ const q=p.travel={...campPoint(c,0,17),id:p.id,yaw:-c.facing,hp:100}
+ q.y=world.atlas.height(q.x,q.z)
+ world.w.time=700
+ const step=()=>occupy(world.marches,c,[q],outlawOps)
+ step()
+ const crew=world.w.province.enemies.filter(e=>e.group===c.id)
+ const dog=crew.find(e=>e.beast),handler=crew.find(e=>e.special==='handler')
+ world.marches.strike(handler,q,handler.hp)
+ world.w.time+=.1;step()
+ assert.ok(dog.fled&&dog.hp>0&&!dog.wind)
+})
