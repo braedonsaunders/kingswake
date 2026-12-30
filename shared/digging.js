@@ -2,7 +2,7 @@ import {trackDistance} from './mineWorks.js'
 import {digTarget,fillTarget,distance,inside} from './rules.js'
 import {siteAt} from './sites.js'
 import {caves} from './caves/index.js'
-import {layerAt,strata} from './resources.js'
+import {rockName} from './resources.js'
 import {reserveAt} from './reserves.js'
 import {townAt,square,strokeLow,strokeHigh} from './lakeside.js'
 
@@ -103,7 +103,7 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}
  const depth=Math.max(0,hit.y-BEDROCK),cutsLeft=PATCH_LIMIT-count
  const cover=(atlas.source||atlas).height(hit.x,hit.z)-low
  if(cover>3||hit.box||hit.dx!==undefined||column)return {ok:true,reason:'',hit,depth,
-  prompt:strata[layerAt(cover)]+' · '+Math.abs(low).toFixed(1)+' m '+(low<0?'below':'above')+' lake',notice:''}
+  prompt:rockName(cover,low)+' · '+Math.abs(low).toFixed(1)+' m '+(low<0?'below':'above')+' lake',notice:''}
  const parts=['bedrock −'+Math.abs(BEDROCK)+' m below lake']
  if(hit.y>.15)parts.push('floods below '+hit.y.toFixed(1)+' m')
  if(cutsLeft<=90)parts.push(cutsLeft+' cuts left in patch')

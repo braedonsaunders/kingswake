@@ -3,6 +3,7 @@ import {armour,isArmour,piecePower} from './armour.js'
 import {medicines,herbs} from './medicine.js'
 import {dishes,benefits} from './meals.js'
 import {finds} from './materials.js'
+import {deepFinds} from './resources.js'
 import {clerk} from './shopTalk.js'
 import {guns,gunGoodsDesc} from './arms.js'
 import {arms,expendables} from './weapons.js'
@@ -73,7 +74,7 @@ const provisions={
 }
 const drugPrices={poultice:5,tonic:5,cordial:7,charcoal:6,laudanum:9,salve:5,willowtea:6,grease:4,nightdrops:8,surgeon:14}
 const herbUses={yarrow:'Make a poultice to stop bleeding.',willow:'Brew tea to reduce pain.',juniper:'Distil a warming cordial.',gum:'Make a salve to prevent bleeding.',hemlock:'Poison arrows at a bench.'}
-const bought={fish:1,meat:1,furs:1,hide:1,pelt:2,berries:1,...Object.fromEntries(Object.entries(finds).map(([k,o])=>[k,max(1,Math.floor(o.base/155))]))}
+const bought={fish:1,meat:1,furs:1,hide:1,pelt:2,berries:1,...Object.fromEntries(Object.entries({...finds,...deepFinds}).map(([k,o])=>[k,max(1,Math.floor(o.base/155))]))}
 const extraMeals=Object.keys(dishes).filter(k=>k!=='bannock')
 function groceries(s){
  const list=[]
