@@ -162,3 +162,14 @@ test('if the lake is put away with the sacks still in the boat, they are back in
  const t=robbed(),before=stores(t),n=loot(t.d.boat.got),world=new World(JSON.parse(JSON.stringify(t.world.save())),()=>{});world.add('k','Tester');world.w.time+=.1;tickHolds(world)
  const d=world.w.province.hearths[t.h.id];assert.ok(d.raidAt>world.w.time+DAY,'they would come straight back');assert.ok(!d.boat);assert.ok(['wood','stone','food','ore','gold'].reduce((s,k)=>s+d.stock[k],0)>=before+n-.01)
 })
+
+test('the captain can be heard across the welcoming line at Button Bay',async()=>{
+ const {makeRaids}=await import('../src/raids.js')
+ const walker={x:0,z:0,yaw:1.3734},e={id:9,x:3.82,z:3.53}
+ const r=makeRaids({walker,hearths:{3:{call:{k:'raid',st:'talk',boss:9}}},w:{province:{holds:[{id:3,x:5,z:-6}],enemies:[e]}}})
+ assert.equal(r.at()?.e,e)
+ walker.yaw=0
+ assert.equal(r.at(),null)
+ walker.yaw=1.3734;e.x=8
+ assert.equal(r.at(),null)
+})

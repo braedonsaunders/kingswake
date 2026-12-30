@@ -215,6 +215,34 @@ function startSignal(world,host,guest,site,mark,cfg,tell){
  return true
 }
 
+function startHeliotrope(world,host,guest,site,mark,cfg,tell){
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.signal']={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'signal',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  const hb=grantOnce(world,host,site.id+'-heliotrope-won','oil',tell)
+  const gb=grantOnce(world,guest,site.id+'-heliotrope-won','oil',tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:true,partner:host.id})
+  world.msg('You snap the brass heliotrope shutter while '+guest.name+' aligns the granite sight-vane. Two bright silver flashes answer over the Daoust pines'+(hb?'; '+cfg.residentName+' hands you a tin of beacon oil.':'.'),'',host.id)
+  world.msg('You line up the granite sight-vane on '+host.name+'’s third flash. Two bright silver blinks answer from the far ridge'+(gb?'; '+cfg.residentName+' hands you a tin of beacon oil.':'.'),'',guest.id)
+  return true
+ }
+ host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:false})
+ world.msg(cfg.residentName+' sights the granite alidade while you work the brass shutter. A clean silver glint cuts south over the pines, though he says a second hand on the rock vane draws a double answer from the far ridge.','',host.id)
+ return true
+}
+
 const handcarMeta=new WeakMap()
 const roundN=(v,n)=>Math.round(v*n)/n
 
@@ -539,6 +567,7 @@ function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='witness')return startWitness(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='duet')return startDuet(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='signal')return startSignal(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='heliotrope')return startHeliotrope(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='handcar')return startHandcar(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='saw')return startSaw(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
@@ -598,6 +627,7 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='race'?'Waiting up to '+wait+' s for a rival skiff, or press again to '+soloText+'.'
   :cfg.kind==='duet'?'Holding the bass hive. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='signal'?'Hand on the brass shutter. Waiting up to '+wait+' s for a lookout, or press again to '+soloText+'.'
+  :cfg.kind==='heliotrope'?'Hand on the brass heliotrope mirror. Waiting up to '+wait+' s for a sight-vane partner, or press again to '+soloText+'.'
   :cfg.kind==='handcar'?'Hand on the pump crossbar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'

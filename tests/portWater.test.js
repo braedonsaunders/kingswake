@@ -83,3 +83,18 @@ test('the hands pole out at West Reach and show sail while making way into Oakme
  }
  assert.equal(canvasOf(back,lasts(back)),0)
 })
+
+test('waiting for the Augusta at West Reach lets her clear the berth',()=>{
+ const lake=new World(),captain=lake.add('return','Wren'),ship=captain.ship
+ captain.first={s:3};captain.travel=null
+ Object.assign(ship,{active:true,x:-22129.3,z:-323.41,yaw:.918,speed:0,anchor:true})
+ lake.w.time=6378.3
+ lake.action(captain,{type:'navy',op:'dock',port:'west',rev:ship.rev})
+ assert.ok(ship.turnIn)
+ const until=lake.w.province.steam.augusta.until
+ for(let i=0;i<1600&&!ship.pilotage;i++){
+  lake.w.time+=.1;tickNavy(lake)
+  assert.ok((lake.w.province.steam.augusta.until||0)<=until)
+ }
+ assert.equal(ship.pilotage?.kind,'in')
+})

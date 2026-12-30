@@ -331,7 +331,8 @@ function bringIn(world,s,port,again=false){
 // Whoever takes the wheel, weighs the anchor or meets an enemy gives up the turn.
 function awaitTurn(world,s){
  const q=s.turnIn,now=world.w.time,port=portOf(world,q.port)
- if(!port||!s.anchor||s.oars||s.sail||s.pilotage||now>q.until||danger(world,s,240)&&!sheltered(world,s))return delete s.turnIn
+ if(!port||!s.anchor||s.oars||s.sail||s.pilotage||danger(world,s,240)&&!sheltered(world,s))return delete s.turnIn
+ if(now>q.until){delete s.turnIn;return msg(world,s,'Berth still blocked. Try docking again.')}
  if(now<q.next)return
  if(port.own&&!vacant(world,s,port)){delete s.turnIn;return msg(world,s,'Another ship took that pier.')}
  bringIn(world,s,port,true)

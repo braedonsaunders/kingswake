@@ -46,10 +46,14 @@ def crown_tops(dtm, dsm):
 def pack_trees(dtm, dsm, x, z):
     """North first, pixel centres half a metre from the tile corner x,z."""
     r, c, h, width = crown_tops(dtm, dsm)
+    return encode_trees(r, c, h, width, dtm.shape[1])
+
+
+def encode_trees(r, c, h, width, stride):
     # Pixel delta in scan order. A zero skips 255 empty metres. The low
     # five bits give metres above ground minus three, the high three
     # bits the equivalent crown diameter in 1.5 m steps from 3 m.
-    gaps = np.diff(r*dtm.shape[1] + c, prepend=-1)
+    gaps = np.diff(r*stride + c, prepend=-1)
     shape = np.rint(h-3).clip(0, 31).astype(np.uint8)
     shape |= np.rint((width-3)/1.5).clip(0, 7).astype(np.uint8) << 5
     buf = bytearray()

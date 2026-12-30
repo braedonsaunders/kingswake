@@ -82,7 +82,7 @@ export function timberAt(x,z){
  if(l)for(const q of l)if(q.trees&&(x-q.x)**2+(z-q.z)**2<62*62)return q.trees
  return null
 }
-function surveyed(x,z){
+export function surveyed(x,z){
  if(!marks)survey()
  const l=marks.get(floor(x/TILE)+floor(z/TILE)*4096);if(!l)return 1
  let free=1

@@ -4,8 +4,12 @@ import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync,brotliCompressSync,constants} from 'node:zlib'
 import {loadAtlas} from '../server/atlas.js'
+import {coverage,measured,readRelief,sheetSide} from '../shared/lidar.js'
+import {sheets} from '../shared/laserIndex.js'
 import {surveyCountry} from '../shared/country.js'
 import {dressPoint} from '../src/ground.js'
+import {surveySheets} from '../src/surveySheets.js'
+import {surveyQueue} from '../src/atlas.js'
 import {assemble} from '../src/landing.js'
 import {decodeAtlas,decodeTiledAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
@@ -105,7 +109,28 @@ test('sliced arrival applies both sides of the starting seam before returning th
  for(let z=-1000;z<=1000;z+=20)assert.equal(chart.height(-22152,z),reference.height(-22152,z))
 })
 
-test('the laser shore lands with its crowns and keeps its old foundations and navigable channel',()=>{
+test('landings share one seating budget and can overtake a distant survey',async()=>{
+ const saved=globalThis.requestAnimationFrame,frames=[],order=[]
+ globalThis.requestAnimationFrame=run=>frames.push(run)
+ try{
+  const seat=surveyQueue()
+  function* work(name){
+   order.push(name)
+   yield
+   return name
+  }
+  const far=seat(work('far'),4),near=seat(work('near'),0)
+  assert.equal(frames.length,1)
+  while(frames.length)frames.shift()()
+  assert.deepEqual(order,['near','far'])
+  assert.deepEqual(await Promise.all([far,near]),['far','near'])
+ }finally{
+  if(saved)globalThis.requestAnimationFrame=saved
+  else delete globalThis.requestAnimationFrame
+ }
+})
+
+test('the laser shore lands with its crowns and keeps its old foundations and navigable channel',async()=>{
  const files=buildLakeSplit(pub,cache)
  const buffer=name=>{
   const b=files['/lake/'+name+'.bin']
@@ -115,7 +140,14 @@ test('the laser shore lands with its crowns and keeps its old foundations and na
  const x=-30818.5,z=2514.5
  assert.equal(client.surveyAt(x,z),0)
  const stamp=client.country.stamp,tile=buffer('t_1_2')
- client.applyTile(tile)
+ const seating=client.tileSteps(tile)
+ let steps=0
+ for(const step of seating){
+  steps++
+  assert.equal(client.hasAt(x,z),false)
+ }
+ assert.ok(steps>1)
+ assert.equal(client.hasAt(x,z),true)
  structuredClone(tile,{transfer:[tile]})
  assert.equal(client.country.stamp,stamp+1)
  assert.equal(client.surveyAt(x,z),1)
@@ -132,10 +164,84 @@ test('the laser shore lands with its crowns and keeps its old foundations and na
   assert.equal(client.height(u,v),server.heightBeforeSurvey(u,v))
  }
  assert.ok(client.height(-31029,2604)<=-3.7)
+ await surveySheets(Object.assign(client,{ensureAt:async()=>{},prefetchNear:()=>{}}),x,z,async name=>{
+  const b=gunzipSync(readFileSync(join(pub,'lake',name)))
+  return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+ })
  for(let u=-31729;u<=-30329;u+=13.125)for(let v=1904;v<=3304;v+=23.75){
   assert.equal(client.height(u,v),server.height(u,v))
   assert.equal(client.heightBeforeSurvey(u,v),server.heightBeforeSurvey(u,v))
  }
+})
+
+test('West Arm sheets stream only on approach and both sides of a join match the server',async()=>{
+ const files=buildLakeSplit(pub,cache)
+ const bytes=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+ const a=decodeTiledAtlas(bytes(files['/lake/base.bin']))
+ const server=loadAtlas(),reads=[]
+ for(const i of [0,1])for(const j of [1,2])a.applyTile(bytes(files['/lake/t_'+i+'_'+j+'.bin']))
+ const read=async name=>{
+  reads.push(name)
+  return bytes(gunzipSync(readFileSync(join(pub,'lake',name))))
+ }
+ const client=await surveySheets(Object.assign(a,{ensureAt:async()=>{},prefetchNear:()=>{}}),41000,21000,read)
+ assert.deepEqual(reads,[])
+ const x=-39844,z=-1699
+ assert.ok(!client.hasAt(x,z))
+ await Promise.all([client.ensureAt(x,z,2100),client.ensureAt(x,z,2100)])
+ assert.equal(new Set(reads).size,reads.length)
+ assert.ok(client.hasAt(x,z))
+ assert.equal(client.surveyAt(x,z),1)
+ assert.ok(client.height(x,z-8)>8)
+ assert.ok(client.height(x,z+4)<0)
+ // A nearby pond used to put a three metre wall across open water.
+ assert.ok(client.heightBeforeSurvey(-39860,-1690)>3)
+ for(let v=-1699;v<-1680;v+=.25){
+  assert.ok(client.water(-39860,v))
+  assert.ok(client.height(-39860,v)<0)
+ }
+ assert.equal(client.surveyAt(-39535,-257),0)
+ await client.ensureAt(-36864,0,100)
+ const worker=surveyCountry(structuredClone(client.country.snapshot()))
+ let seams=0
+ for(const u of [-39844,-36864])for(let v=-2100;v<200;v+=5.5){
+  for(const d of [-.01,.01]){
+   assert.equal(client.height(u+d,v),server.height(u+d,v))
+   assert.equal(client.surveyAt(u+d,v),server.surveyAt(u+d,v))
+   if(worker.crowns(u+d,v))seams++
+  }
+ }
+ assert.ok(seams>20)
+})
+
+test('the survey preserves high cliffs and every shared bank sample fits the adjacent sheet',()=>{
+ const east=loadAtlas().country.crowns(11031.5,5100.5)
+ // Over seventeen metres of relief in a single eight metre square.
+ assert.ok(measured(east,11031.5,5100.5)-measured(east,11024.5,5100.5)>16)
+ const tiles=new Map()
+ let total=0,points=0
+ for(const [i,j] of sheets){
+  const file=readFileSync(join(pub,'lake','relief',i+'_'+j+'.bin'))
+  total+=file.length
+  const b=gunzipSync(file),tile=readRelief(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))
+  assert.equal(tile.x,i*sheetSide)
+  assert.equal(tile.z,j*sheetSide)
+  tiles.set(i+','+j,tile)
+ }
+ assert.ok(total<40000000)
+ for(const a of tiles.values())for(const [dx,dz] of [[1,0],[0,1]]){
+  const b=tiles.get((a.x/sheetSide+dx)+','+(a.z/sheetSide+dz))
+  if(!b)continue
+  for(let k=.5;k<sheetSide;k++){
+   const x=b.x+k*dz,z=b.z+k*dx,w=coverage(a,x,z)
+   assert.equal(w,coverage(b,x,z))
+   if(!w)continue
+   assert.equal(measured(a,x,z),measured(b,x,z))
+   assert.equal(measured(a,x,z,true),measured(b,x,z,true))
+   points++
+  }
+ }
+ assert.ok(points>200000)
 })
 
 test('props.lo.bin and props.hi.bin reconstruct every prop LOD without duplicate vertices',()=>{
