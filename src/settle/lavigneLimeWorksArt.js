@@ -7,6 +7,7 @@
 // furnace & evening lantern lights with soft ground pools, and a 16-worker throng company
 // using 100% real propGrips props (zero empty-hand bending).
 import * as T from 'three'
+import {yardApron,yardMaterial,wheelRut} from './yard.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {LIME_ID,lavigneKilnState} from '../../shared/settle/lavigneLimeWorks.js'
 import {registerBuilding,registerProp} from './registry.js'
@@ -442,7 +443,7 @@ function buildLimeYardApron(kit,host,disposables){
     }
     const last=mapped[mapped.length-1]
     ctx.lineTo(last[0],last[1])
-    ctx.stroke()
+    wheelRut(ctx,off)
    }
   }
   drawRutPair([[-3,-19.5],[-2.5,-13],[-1,-8.5],[4.5,-6.2],[10.2,-5.0],[10.5,-9.5],[6.5,-14.5],[2.5,-19.5]],12,'rgba(88,78,66,0.34)')
@@ -464,16 +465,9 @@ function buildLimeYardApron(kit,host,disposables){
   ctx.fillRect(0,0,W,H)
   ctx.globalCompositeOperation='source-over'
  })
- const geo=new T.PlaneGeometry(52,40,26,20)
- geo.rotateX(-PI/2)
- const pos=geo.attributes.position
- for(let i=0;i<pos.count;i++){
-  const gx=pos.getX(i),gz=pos.getZ(i)
-  pos.setY(i,ground(gx,gz)+.038)
- }
- geo.computeVertexNormals()
- const mat=new T.MeshStandardMaterial({
-  map:tex,transparent:true,depthWrite:false,roughness:.94,metalness:.03,
+ const geo=yardApron(ground,52,40)
+ const mat=yardMaterial({
+  map:tex,roughness:.94,metalness:.03,
   polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
  })
  const mesh=new T.Mesh(geo,mat)
