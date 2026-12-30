@@ -22,7 +22,9 @@ jobs:
         with: {node-version: 24, cache: npm}
       - run: npm ci --no-audit --no-fund
         env: {PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'}
-      - run: npm test
+      - run: node --test $(ls tests/*.test.js | grep -vE '/(commerce|livestockHome|load)[.]test')
+      # These hold the server to a time limit, so nothing may run beside them.
+      - run: node --test --test-concurrency=1 tests/commerce.test.js tests/livestockHome.test.js tests/load.test.js
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
