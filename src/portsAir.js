@@ -1,3 +1,5 @@
+import {NodeMaterial} from 'three/webgpu'
+import {Fn,attribute,positionLocal,uv,vec4,varying} from 'three/tsl'
 import * as T from 'three'
 import {burning} from './flames.js'
 import {flock} from './gulls.js'
@@ -19,27 +21,16 @@ export function atmosphere(fx){
 export function softShadows(root,d,actors){
  const geo=new T.PlaneGeometry(1,1)
  geo.rotateX(-Math.PI/2)
- const mat=new T.ShaderMaterial({
-  depthWrite:false,transparent:true,
-  vertexShader:`
-   attribute vec4 rim;
-   varying vec2 st;
-   varying vec4 off;
-   void main(){
-    st=uv*2.-1.;
-    vec4 on=instanceMatrix*vec4(position,1.);
-    off=vec4(on.xz-rim.xy,rim.zw-on.xz);
-    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-   }`,
-  fragmentShader:`
-   varying vec2 st;
-   varying vec4 off;
-   void main(){
-    if(min(min(off.x,off.y),min(off.z,off.w))<0.)discard;
-    float a=max(0.,1.-dot(st,st));
-    gl_FragColor=vec4(.025,.012,.006,.56*a*a);
-   }`
- })
+ const mat=new NodeMaterial()
+ mat.name='Ground occlusion'
+ mat.depthWrite=false;mat.transparent=true;mat.fog=false
+ const rim=attribute('rim','vec4'),on=positionLocal.xz
+ const off=varying(vec4(on.sub(rim.xy),rim.zw.sub(on)))
+ mat.fragmentNode=Fn(()=>{
+  off.x.min(off.y).min(off.z).min(off.w).lessThan(0).discard()
+  const st=uv().mul(2).sub(1),a=st.dot(st).oneMinus().max(0)
+  return vec4(.025,.012,.006,a.mul(a,.56))
+ })()
  const sites=d.lots.filter(p=>p.type!=='garland'&&p.type!=='gate'&&p.type!=='wall'&&!p.inside)
  const inn=d.lots.find(p=>p.room)
  if(inn){

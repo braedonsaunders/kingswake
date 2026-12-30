@@ -1,3 +1,4 @@
+import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
 import {snowOn} from './seasonView.js'
 import {seated} from './seats.js'
 import * as T from 'three'
@@ -51,41 +52,14 @@ export function pigments(){
   if(scans[key])skin(m,...scans[key])
   if(key==='flag'){
    m.side=T.DoubleSide
-   m.customProgramCacheKey=()=>'port flag'
-   m.onBeforeCompile=shader=>{
-    shader.uniforms.portTime=clock
-    shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-     vec3 transformed = position;
-     float w = uv.x;
-     float f = 4.1*portTime+position.z+position.y*.78-w*6.;
-     transformed.z += w*(.22*sin(f)+.085*sin(2.13*f+.2*position.y));
-     transformed.y += .082*w*sin(f*1.31);
-    `)
-   }
+   m.kw=wind('port flag',clock,flag)
   }else if(key==='spring'){
    // One material for the pool and for what falls into it. A pool is dark and
    // shows the sky; a jet is clear glass with white threads running down it.
    Object.assign(m,{transparent:true,depthWrite:false,roughness:.07,envMapIntensity:1.2})
    m.color.setRGB(1,1,1)
-   m.customProgramCacheKey=()=>key
-   m.onBeforeCompile=shader=>{
-    shader.uniforms.portTime=clock
-    shader.vertexShader='varying vec3 vSpring;varying float vLie;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSpring=position;vLie=abs(normal.y);')
-    shader.fragmentShader='uniform float portTime;varying vec3 vSpring;varying float vLie;\n'+shader.fragmentShader
-     .replace('#include <color_fragment>',`#include <color_fragment>
-      float pond=smoothstep(.6,.85,vLie),foam=0.;
-      {float turn=atan(vSpring.x,vSpring.z)*37.;
-       float thread=sin(turn+2.*sin(vSpring.y*5.+portTime*7.))*.5+.5,bead=sin(vSpring.y*31.+portTime*27.+3.*sin(turn))*.5+.5;
-       foam=mix(.16+.5*thread*bead+.34*bead*bead*bead,smoothstep(.55,1.,dot(diffuseColor.rgb,vec3(.333))),pond);
-       diffuseColor.rgb=mix(mix(vec3(.42,.52,.53),vec3(.93,.97,.96),foam),diffuseColor.rgb*(.42+.9*foam),pond);
-       diffuseColor.a=mix(.2+.62*foam,.9,pond);}`)
-     .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-      {vec2 q=vSpring.xz*7.;float t=portTime*2.1;
-       vec2 g=vec2(cos(q.x*1.7+t*1.3+sin(q.y*1.1-t))+.6*cos(q.x*3.1-q.y*2.3+t*2.),cos(q.y*1.9-t*1.1+sin(q.x*1.3+t*.8))+.6*cos(q.y*3.3+q.x*1.7-t*1.7));
-       normal=normalize(normal+mat3(viewMatrix)*vec3(g.x,0.,g.y)*mix(.05,.075,pond));}`)
-     // Seen edge on, water in the air is all sky.
-     .replace('#include <opaque_fragment>','diffuseColor.a=max(diffuseColor.a,.85*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));\n#include <opaque_fragment>')
-   }
+   m.vertexColors=false
+   m.kw=fountain(clock)
   }
   palette[key]=m
  }
@@ -104,46 +78,21 @@ export function pigments(){
  palette.bark=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · bark'}),...scans.bark)
  for(const k of ['rock','moss'])palette[k]=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · '+k}),...scans[k])
  // Moss lies on the flat of a rock and in its hollows, and thins out down the sides.
- palette.moss.customProgramCacheKey=()=>'port moss'
- palette.moss.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 vRock;varying float vFlat;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFlat=normal.y;vRock=position;')
-  s.fragmentShader='varying vec3 vRock;varying float vFlat;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),w=.5+.25*sin(vRock.x*1.3+sin(vRock.z*1.9)*1.4)+.25*sin(vRock.z*2.3+vRock.y*1.7+sin(vRock.x*3.1));
-   float green=smoothstep(.5,.95,vFlat+.55*(w-.62)-1.1*(l-.12));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.098,.026)*(.55+2.6*l),green*.9);}`)
- }
+ palette.moss.vertexColors=false
+ palette.moss.kw={key:'port moss',colour:moss}
  palette.hemp=hemp({name:'Port · hemp'})
  // Fir boughs, for a tree in a pot.
  palette.bough=leafy(new T.MeshLambertMaterial({name:'Port · bough',map:plate('sprays'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
  // Leaves and flowers cut from pictures. They stir more towards their tips.
  const green=palette.green=leafy(new T.MeshLambertMaterial({name:'Port · green',map:plate('garden'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
- green.customProgramCacheKey=()=>'port green'
- green.onBeforeCompile=shader=>{
-  shader.uniforms.portTime=clock
-  shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float tip=fract(uv.y*4.);
-   float puff=.55+.45*sin(dot(position.xz,vec2(.31,-.17))-portTime*.9);
-   float stir=sin(dot(position,vec3(2.1,1.7,2.6))-portTime*2.9);
-   transformed+=vec3(.05,.012*stir,-.024)*tip*tip*puff*(.6+.6*stir);
-  `)
-  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal*=faceDirection;\n#endif')
- }
+ green.kw=garden(clock)
  // Linen on a line: held at the pegs, and freer the further it hangs from them.
- const linen=palette.washing=palette.canvas.clone(),woven=palette.canvas.onBeforeCompile
+ const linen=palette.washing=palette.canvas.clone()
  linen.name='Port · washing'
- linen.customProgramCacheKey=()=>'port washing'
- linen.onBeforeCompile=(shader,...rest)=>{
-  woven?.call(linen,shader,...rest);shader.uniforms.portTime=clock
-  shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   {float hang=clamp(uv.y*.9,0.,1.1);hang*=hang;
-    float gust=.55+.45*sin(dot(position.xz,vec2(.23,-.31))-portTime*.7);
-    float beat=sin(dot(position,vec3(1.9,1.1,2.3))-portTime*2.6)+.4*sin(dot(position,vec3(4.7,3.,-5.1))-portTime*5.3);
-    transformed+=vec3(.075,.018,-.045)*hang*gust*(.45+.7*beat);}`)
- }
+ linen.kw={...palette.canvas.kw,...wind('port washing',clock,washing)}
  palette.boardwood=palette.oak.clone()
  palette.boardwood.name='Port · dock boards'
- palette.boardwood.onBeforeCompile=palette.oak.onBeforeCompile
+ palette.boardwood.kw=palette.oak.kw
  for(const key of ['slate','pave','boardwood'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}
