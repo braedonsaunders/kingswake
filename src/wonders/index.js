@@ -5,6 +5,7 @@ import {postMarks} from './postMarks.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
+import {reels,churn,candles} from './shorework.js'
 import {boiler,cedarPipe} from './steam.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
@@ -97,6 +98,7 @@ registerProp('lifting-bar',(kit,pr)=>{
  }
 })
 const models={
+ 'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,

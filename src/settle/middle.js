@@ -5,6 +5,7 @@ import {tau,brass,iron} from '../portsMason.js'
 import {boulder,log,shingles,grey} from '../backwoods.js'
 import {hash} from '../timbers.js'
 import {registerProp} from './index.js'
+import './southStops.js'
 const {sin,cos,PI}=Math
 
 // Tilted cast-iron locomotive boiler half-buried in cinders with cabbages in its smokebox.
