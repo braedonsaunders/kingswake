@@ -1,8 +1,8 @@
 # Real roads round Lake Nipissing
 
-Plan, 30 December 2026. Nothing here is built yet.
+Highway survey, 30 December 2026. The table below describes the roads before the survey.
 
-The map already is the real lake at its real size, in UTM coordinates, with real heights and depths. The roads are not. They were laid out by `tools/roads.mjs`, which looks for easy ground between the towns.
+The map already is the real lake at its real size, in UTM coordinates, with real heights and depths. The first roads were laid out by `tools/roads.mjs`, which looks for easy ground between the towns.
 
 ## What was measured
 
@@ -56,6 +56,51 @@ The railway ran along the north shore from the 1880s, so a line beside Highway 1
 
 Steps 1 to 3 touch only tools and `shared/`, so they can go on beside the move to WebGPU. The new bridges are drawn once that is finished.
 
-## To decide
+## The first leg
 
-About 20 km of Highway 17 crosses reserve land of Nipissing First Nation. Our roads were kept off the three reserves on purpose. The proposal is to let the highway pass on its real line, as it does in life, with nothing invented, built or gathered beside it there. Otherwise the present road round the north stays the main one.
+Highway 17 follows the north shore through Nipissing 10 on its surveyed line. The highway may pass through. No new place, sign, building or gathering site goes beside it on reserve land. Existing protections for building, digging and gathering still apply.
+
+The old roads keep their numbers. On three stretches where the two lines were within 60 m, they share one 4.9 m bed. The rest of the old roads between Brinecourt, Rookhaven, Corvenne and Bellsound are 3.6 m wide. An optional pair of indices at the end of a row gives the start and end of its shared stretch. Rows 52 to 58 join the old roads on both ends. The town names there give the direction of travel. A junction can lie partway along another route. The gates, camp paths, villages, stops and dealers stay put. The mile readings in landPlaces record the original survey.
+
+The National Road Network gives four water crossings on this leg. From west to east they are the Sturgeon (57 m), Little Sturgeon (72 m), Laronde (15 m) and La Vase (81 m, averaged between the carriageways). The last structure also crosses the railway. The survey gives no deck elevations. We leave at least 4.5 m above the game water to the road surface, including an allowance for the beams. The other 33 small crossings use the banks and levels of streams in the atlas. Their spans are estimates. All use the existing timber bridge until the new bridge art is ready.
+
+The shortest route between two doors, including the approaches, is `wagonDistance(a,b)` in `shared/roads.js`, in metres. It includes the five paths off the main roads. The fourteen towns already connected by wagon remain connected. The four ports without an intertown road still need water access. Journey clocks read the length of each road. New freight offers use the road distance for pay and estimated driving seconds. Disconnected doors keep the old estimate. Accepted loads retain the quoted price.
+
+## The west arm
+
+Highway 64 leaves 17 west of Brinecourt and runs to 535. Its two crossings of the old West Reach road are crossroads. That road serves Lamplighters’ Rest directly and Cairnmarket and Veilwater by way of West Reach. A straight spur to Cairnmarket would cross open water beyond the end of the local survey. The new road passes seven existing sites closely enough for a driveway, three with signs. The survey supplies the lengths of the six water crossings, including the short one north of Lavigne.
+
+## Highway 535 and the roads south of Bellsound
+
+Highway 535 meets 64 at its southern end. Its northern end leaves the survey. The longer crossing of the West Arm measures 128 m in the NRN. Highway 11 continues below Bellsound to the junctions with 654 and 534. The interchanges are ordinary crossroads in the game. The old road carries 654 past the farms and church, then 654 turns south to 534. The western leg of 534 ends at the survey boundary. There is still no road across the mouth of the French River.
+
+The numbered routes are indexed in `shared/roads.js`. New links start at 52 for the north, 59 for the west and 64 for 535 and the east. For a new survey, check the centreline at four metre intervals against the finished beds and inspect all bridges. All eighteen surveyed water crossings retain their measured spans. At a brook shorter than 15 metres the atlas may show only two metres of open channel.
+
+## The four water approaches
+
+No surveyed road reaches any of the four remaining ports. The closest NRN segment to each landing, including local streets and tracks, is a local street. Distances are straight lines from the land side of the port to the nearest point on that segment. No causeway, bridge or connecting road was added.
+
+| Port | Nearest road |
+| --- | ---: |
+| Oakmere | 2,043 m |
+| Saint Orra | 1,714 m |
+| White Stair | 7,096 m |
+| Ashen Spit | 1,598 m |
+
+## Rebuilding the roads
+
+Use Node with the built-in SQLite module and an empty scratch directory. The importer expects the English [Ontario NRN 18.0](https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip) GeoPackage. Extract just that member. A future release will need its segment identifiers checked again. The original surveyed roads are needed to preserve the approaches to existing properties.
+
+```sh
+mkdir -p output/survey
+cd output/survey
+curl --fail --location --max-time 600 -o on.zip https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip
+unzip -p on.zip NRN_RRN_ON_GPKG/NRN_ON_18_0_GPKG_en.gpkg > on.gpkg
+cd ../..
+git show c30aefcf:shared/roadLines.js > output/survey/original.js
+node tools/realRoads.mjs output/survey/on.gpkg output/survey/lines.json
+node tools/roads.mjs --north output/survey/lines.json output/survey/original.js
+node --test tests/roads.test.js
+```
+
+The importer reads only numbered highway segments intersecting the map box, joins them by their endpoints and takes the midline of the two carriageways south of Corvenne. The road planner eases bends, fits grades, keeps the banks of each crossing and writes the same compressed road table used by the client and server. A local save copy may be supplied as the final argument to protect claims and buildings. Keep it private. No save is required to reproduce this survey.

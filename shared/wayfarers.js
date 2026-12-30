@@ -67,8 +67,8 @@ for(const [road,r] of roadLines.entries()){
   }
  }
  const n=max(1,round(length/815))
- const rich=[33,34,38,39,40,41,42,43,44].includes(road)
- const folk=road>=47?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
+ const path=road>=47&&road<52,rich=road>=52||[33,34,38,39,40,41,42,43,44].includes(road)
+ const folk=path?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
  for(let i=0;i<n;i++){
   const id=-(road*100+i),roll=random()
   const who=road<47&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]

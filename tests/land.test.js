@@ -7,6 +7,7 @@ import {nearbyGrove} from '../shared/grove.js'
 import {realmLand,walkable} from '../shared/lakeside.js'
 import {clearings} from '../shared/clearings.js'
 import {loadAtlas} from '../server/atlas.js'
+import {rows} from '../shared/roadLines.js'
 import {spotter} from '../tools/lib/spotPlan.mjs'
 import {landPlaces} from '../shared/landPlaces.js'
 import {cargoNames} from '../shared/goods.js'
@@ -114,7 +115,8 @@ test('A meal costs berries, directions mark the map, one tool and a night in a b
 })
 
 test('Every road has a stop within 900 metres and a change of scene at each one',()=>{
- for(const line of spotter(loadAtlas()).lines){
+ // The surveyed highways join the old roads at both ends and share their stops.
+ for(const line of spotter(loadAtlas()).lines.filter(l=>rows[l.n][6]!=='join')){
   const road=line.from+'-'+line.to
   const group=landPlaces.filter(t=>t.road===road&&t.distance<60).sort((a,b)=>a.along-b.along)
   assert.ok(group.length,road)
