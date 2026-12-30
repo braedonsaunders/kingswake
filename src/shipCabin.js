@@ -486,6 +486,33 @@ function saloon(m,c,list){
  rug(m,'faded',0,floor,c.z+2.39,1.31,3.966)
 }
 
+function postOffice(m,c,list){
+ const {bed,box,floor,ceiling,end,glass:{paint}}=c
+ furnish(m.at(bed.x,floor,bed.z),'cot')
+ furnish(m.at(box.x,floor,box.z),'chest')
+ windowSeat(m,c)
+ keepsakes(m,c)
+ const t=chartTable(c,list)
+ if(t){
+  const counter=m.at(t.x,floor,t.z,Math.PI),h=ceiling-floor
+  counter.box('plain',paint,0,.035,0,t.w,.889,.591)
+  counter.box('oak',maple,0,.891,0,t.w+.05,.075,.74)
+  for(let j=-6;j<=6;j++){
+   const x=j*.128,y=Math.abs(j)<3?1.54:.968
+   counter.box('brass',gilt,x,y,0,.023,h-y,.024)
+   counter.box('oak',walnut,x,.111,.307,.033,.77,.039)
+  }
+  for(const e of [-1,1])counter.box('oak',walnut,e*.815,.911,0,.069,h-.911,.076)
+  counter.box('oak',oak,0,1.491,0,t.w,.076,.123)
+  counter.put('ledger',.571,.974,.156,.34,.814)
+  counter.put('bell',-.499,.973,.165,0,.39)
+  counter.put('scrolls',0,.972,.144,-.061,.66)
+ }
+ m.put('case',bed.x,floor+1.181,bed.z-.54,0,.81)
+ m.box('oak',walnut,bed.x,floor+1.12,bed.z-.54,.923,.061,.413)
+ rug(m,'kilim',-.522,floor,c.centre+.471,1.17,3.61)
+}
+
 function wardroom(m,c,list){
  const {bed,box,floor,end,ceiling,glass:{paint}}=c
  furnish(m.at(bed.x,floor,bed.z),'cot')
@@ -734,6 +761,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   }
   const m=new Mason()
   if(s.hull==='swift')pilot(m,c)
+  else if(s.hull==='packet')postOffice(m,c,list)
   else if(s.hull==='brig')wardroom(m,c,list)
   else if(s.hull==='schooner')racer(m,c,list)
   else if(s.hull==='liner')saloon(m,c,list)
@@ -743,7 +771,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
    if(c.glass){windowSeat(m,c);keepsakes(m,c)}
   }
-  if(c.glass?.table&&!c.glass.arch&&s.hull!=='schooner'&&s.hull!=='brig')chartRoom(m,c,list)
+  if(s.hull==='frigate')chartRoom(m,c,list)
   else if(!c.glass&&c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   contents=m.finish(palette)
