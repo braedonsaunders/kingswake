@@ -159,7 +159,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
   }else{
-   draft=design(s);departure=s.port;tab='hull';frameYard(0)
+   draft=design(s);departure=s.port;tab=g.p.first?.s===1&&!g.p.first.welcomed?'aboard':'hull';frameYard(0)
   }
   angle=wantedAngle;tilt=wantedTilt;zoom=wantedZoom
   show(active?'helm':'yard')
