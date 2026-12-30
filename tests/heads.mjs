@@ -2,7 +2,7 @@
 //  OUT=png PART=0/3 TURN=.3 OPEN=0 node tests/heads.mjs   (needs a dev server at URL)
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',[part,of]=(process.env.PART||'0/1').split('/').map(Number),size=+(process.env.SIZE||300)
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:size*6,height:size*3}});page.setDefaultTimeout(60000)
  page.on('pageerror',e=>console.log(e.message.slice(0,500)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))

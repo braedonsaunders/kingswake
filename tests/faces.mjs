@@ -2,7 +2,7 @@
 // DYE=1 gives the hair and garments bright colours so a stray texel shows up.
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',{WHO='captain,merchant,maid,clerk,docker'}=process.env
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const rows=WHO.split(',').length,page=await browser.newPage({viewport:{width:1800,height:360*rows}});page.setDefaultTimeout(50000)
  page.on('pageerror',e=>console.log(e.message.slice(0,500)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,1500)))

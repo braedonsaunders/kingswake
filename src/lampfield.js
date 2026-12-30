@@ -9,6 +9,7 @@
 // direction and a distance.
 import * as T from 'three'
 import {lampMap,lampSize as N,setLamps,setMover,movers} from './webgpu/light.js'
+import {gatherWonders} from './webgpu/wonders.js'
 import {nearbyLamps} from './webgpu/lightLamps.js'
 import {fires,fireRevision} from './flames.js'
 import {glow} from './throng.js'
@@ -44,6 +45,7 @@ export function makeLampfield(g){
     list.push({x:v.x,y:v.y,z:v.z,I:strength(w)})
    }
   }
+  gatherWonders(g,list,ex,ez,reach)
   return list
  }
  // Whatever is solid from the ground to over a lantern's head.

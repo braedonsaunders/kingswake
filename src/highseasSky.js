@@ -3,7 +3,7 @@ import * as T from 'three/webgpu'
 import {windAt} from '../shared/navy.js'
 import {skyMaterial} from './webgpu/waterSky.js'
 import {vapour} from './highseasFields.js'
-import {echoUniforms,sunShadow} from './light.js'
+import {echoUniforms,sunShadow,moonOrbit,nightSky,lightBearing} from './light.js'
 import {castClouds,cloudUniforms} from './cloudShade.js'
 import {frontAt,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
 
@@ -30,7 +30,7 @@ function shadeAt(u,{x:px,y:pz}){
 
 export function weather(scene,quality,renderer){
  const u={
-  turbulence:{value:vapour()},drift:{value:0},day:{value:1},gold:{value:0},
+  turbulence:{value:vapour()},drift:{value:0},day:{value:1},sheltered:{value:false},gold:{value:0},
   cloudiness:{value:0},submerged:{value:0},dusk:{value:0},haze:{value:0},clearDay:{value:0},
   sunDir:{value:new T.Vector3()},moonDir:{value:new T.Vector3()},lightDir:{value:new T.Vector3()},
   radiance:{value:new T.Color()},air:{value:new T.Color()},horizon:{value:new T.Color()},zenith:{value:new T.Color()},
@@ -70,16 +70,13 @@ export function weather(scene,quality,renderer){
   const altitude=lerp(angle,.32,dawn),bearingToSun=tau*world/2400
   const azimuth=.151+bearingToSun-dawn*Math.atan2(sin(bearingToSun),cos(bearingToSun))
   sun.set(sin(azimuth)*cos(altitude),sin(altitude),-cos(azimuth)*cos(altitude))
-  const ma=-.44+tau*(seconds+360*cold-1840)/2400
-  const mh=seconds<daylight?-.75*sin(arc):.85*sin((seconds-daylight)*PI/night)
-  moon.set(sin(ma)*cos(mh),sin(mh),-cos(ma)*cos(mh))
+  moonOrbit(moon,sun,world)
+  u.sheltered.value=!!sheltered
   const twilight=smoothstep(sun.y,-.22,.22)
   const day=u.day.value=smoothstep(sun.y,-.2,.31)
   const gold=u.gold.value=smoothstep(sun.y,-.17,.11)*(1-smoothstep(sun.y,.35-.29*cold,.78-.6*cold))
   const dusk=u.dusk.value=smoothstep(seconds,daylight*.665,daylight-130)*(1-smoothstep(seconds,daylight,daylight+100))*gold
-  light.copy(moon).lerp(sun,twilight)
-  light.y=Math.max(.2,light.y)
-  light.normalize()
+  lightBearing(light,sun,moon,twilight)
 
   // A travelling front with trailing showers. Phase is a function of server
   // time and surveyed position, so two ships meet the same bank of weather.
@@ -137,6 +134,7 @@ export function weather(scene,quality,renderer){
   const top=u.zenith.value.setRGB(.0016,.004,.014)
   top.lerp(tint.setRGB(.021,.142,.354),day).lerp(tint.setRGB(.012,.079,.207),gold).lerp(tint.setRGB(.024,.056,.15),dusk)
   top.multiplyScalar(1-.48*storm)
+  nightSky(u)
   const air=u.air.value.setRGB(.034,.068,.12)
   air.lerp(tint.setRGB(.531,.716,.89),day).lerp(tint.setRGB(.943,.595,.336),gold*.55).lerp(tint.setRGB(.58,.36,.29),dusk*.75)
   air.lerp(tint.setRGB(.174,.224,.275).multiplyScalar(.265+.735*day),storm).addScalar(flash*.17)

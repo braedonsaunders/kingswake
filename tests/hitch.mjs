@@ -11,12 +11,16 @@ const v=await voyage('hitch-'+scene,({p,w,ashore})=>{
  else if(scene==='wood')ashore(-20600,-1500,undefined,0)
  else{const q=d.world(1.2,6);ashore(q.x,q.z,d.ground(q.x,q.z),d.yaw);p.district=d.port.id}
 },{quality:process.env.QUALITY||'balanced',dpr:+process.env.DPR||2,width:1512,height:900,init:()=>{
- // Every program the page links, when, and how long the page stood waiting for it.
- const P=WebGL2RenderingContext.prototype,link=P.linkProgram,attach=P.attachShader,source=P.shaderSource,ask=P.getProgramParameter,of=new WeakMap(),names=new WeakMap();window.__links=[]
- P.shaderSource=function(s,t){of.set(s,t.match(/#define SHADER_NAME (.*)/)?.[1]||t.slice(0,40).replace(/\s+/g,' '));return source.call(this,s,t)}
- P.attachShader=function(p,s){names.set(p,of.get(s));return attach.call(this,p,s)}
- P.linkProgram=function(p){const r={t:performance.now(),n:names.get(p),wait:0};window.__links.push(r);p.__r=r;return link.call(this,p)}
- for(const k of ['getProgramParameter','getProgramInfoLog','getActiveUniform','getUniformLocation','useProgram']){const f=P[k];P[k]=function(p,...a){const r=p?.__r;if(!r||r.done)return f.call(this,p,...a);const t=performance.now(),q=f.call(this,p,...a);r.wait+=performance.now()-t;return q}}
+ // Count pipeline creation and synchronous time on the submitting thread.
+ window.__links=[]
+ for(const kind of ['Render','Compute'])for(const suffix of ['','Async']){
+  const key='create'+kind+'Pipeline'+suffix,create=GPUDevice.prototype[key]
+  GPUDevice.prototype[key]=function(desc){
+   const t=performance.now()
+   try{return create.call(this,desc)}
+   finally{window.__links.push({t,n:desc.label||key,wait:performance.now()-t})}
+  }
+ }
 }})
 const {page}=v
 try{
@@ -42,7 +46,7 @@ try{
   }
   await page.keyboard.up('KeyW');await page.keyboard.up('ShiftLeft')
  }
- const links=(await page.evaluate(()=>window.__links)).map(l=>({...l,s:(l.t-t0)/1000}));console.log('programs',links.length,'before',links.filter(l=>l.s<0).length,'during',links.filter(l=>l.s>=0).length)
+ const links=(await page.evaluate(()=>window.__links)).map(l=>({...l,s:(l.t-t0)/1000}));console.log('pipelines',links.length,'before',links.filter(l=>l.s<0).length,'during',links.filter(l=>l.s>=0).length)
  for(const l of links.filter(l=>l.s>=0||process.env.ALL))console.log('   ',l.s.toFixed(1)+'s',l.wait.toFixed(0)+' ms',l.n)
  const {profile}=await cdp.send('Profiler.stop'),frames=await page.evaluate(()=>window.__f)
  const node=new Map(profile.nodes.map(n=>[n.id,n]));for(const n of profile.nodes)for(const c of n.children||[])node.get(c).up=n

@@ -11,8 +11,7 @@ function projection(){
  return {casters:new WeakMap(),clip:uniform(new T.Matrix4()).setGroup(renderGroup)}
 }
 
-const size=2048
-function target(){
+function target(size){
  const depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
  depthTexture.compareFunction=T.LessEqualCompare
  depthTexture.magFilter=depthTexture.minFilter=T.LinearFilter
@@ -23,22 +22,30 @@ function target(){
 // Only the final lookup counts down from the top of the image.
 const flip=p=>vec2(p.x,p.y.oneMinus())
 const circle=a=>vec2(a.cos(),a.sin())
-function spiral(depth,p,z,radius,turn){
+function spiral(depth,p,z,radius,turn,taps){
  const sum=float(0).toVar()
- Loop(8,({i})=>{
-  const f=float(i).add(.5).div(8),a=turn.add(float(i).mul(2.39996))
+ Loop(taps,({i})=>{
+  const f=float(i).add(.5).div(taps),a=turn.add(float(i).mul(2.39996))
   const uv=p.add(circle(a).mul(radius,f.sqrt()))
   sum.addAssign(texture(depth,flip(uv)).compare(z))
  })
- return sum.mul(.125)
+ return sum.mul(1/taps)
 }
 
 function filter({near,far,matrix,settings},at,normal){
+ const size=near.width,taps=size===2048?8:4
  const p=matrix.mul(vec4(at.add(normal.mul(settings.y)),1)).xyz
  const edge=rim(p.xy.sub(.5)),lit=float(1).toVar()
  const turn=dither(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))).mul(6.2831853)
  If(edge.lessThan(.497).and(p.z.lessThan(1)),()=>{
-  const z=p.z.add(settings.x),sum=float(0).toVar(),n=float(0).toVar()
+  const z=p.z.add(settings.x)
+  // A bilinear depth comparison already covers four texels. At the
+  // smallest resolution that gives a soft edge without a blocker search.
+  if(size===1024){
+   lit.assign(texture(near.depthTexture,flip(p.xy)).compare(z))
+   return
+  }
+  const sum=float(0).toVar(),n=float(0).toVar()
   Loop(4,({i})=>{
    const a=turn.add(float(i).mul(1.5708))
    const uv=p.xy.add(circle(a).mul(row(12).z,float(i).mul(.2).add(.35)))
@@ -48,14 +55,15 @@ function filter({near,far,matrix,settings},at,normal){
   })
   If(n.greaterThan(0),()=>{
    const gap=z.sub(sum.div(n)).max(0).mul(row(12).x)
-   lit.assign(spiral(near.depthTexture,p.xy,z,gap.mul(row(12).y).clamp(.75/size,row(12).z),turn))
+   lit.assign(spiral(near.depthTexture,p.xy,z,gap.mul(row(12).y).clamp(.75/size,row(12).z),turn,taps))
   })
  })
  If(edge.greaterThan(.44),()=>{
   const q=mat4(row(8),row(9),row(10),row(11)).mul(vec4(p,1))
   const e=rim(q.xy.sub(.5)),wide=float(1).toVar()
   If(e.lessThan(.495).and(q.z.lessThan(1)),()=>{
-   wide.assign(spiral(far.depthTexture,q.xy,q.z.sub(.0011),1.6/size,turn))
+   const z=q.z.sub(.0011)
+   wide.assign(size===1024?texture(far.depthTexture,flip(q.xy)).compare(z):spiral(far.depthTexture,q.xy,z,1.6/size,turn,taps))
   })
   lit.assign(mix(lit,mix(wide,1,smoothstep(.42,.495,e)),smoothstep(.44,.495,edge)))
  })
@@ -95,7 +103,7 @@ class Caster extends T.NodeMaterial{
  }
 }
 
-function camera(light,half,depth){
+function camera(light,half,depth,size){
  const c=light.shadow.camera
  c.coordinateSystem=T.WebGPUCoordinateSystem
  Object.assign(c,{left:-half,right:half,top:half,bottom:-half,near:1,far:depth})
@@ -104,7 +112,8 @@ function camera(light,half,depth){
 }
 
 export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=128,depth=222}={}){
- const near=target(),far=target(),wide=new T.DirectionalLight(),extra=new Set()
+ const size=({low:1024,balanced:1536})[renderer.gpu?.quality]||2048
+ const near=target(size),far=target(size),wide=new T.DirectionalLight(),extra=new Set()
  const local=projection(),remote=projection()
  const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
  const matrix=uniform(new T.Matrix4()).setGroup(renderGroup)
@@ -113,8 +122,8 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
  const at=new T.Vector3(),dir=new T.Vector3(),origin=new T.Vector3(),ray=new T.Vector3()
  let due=true,first=true,deferred=false,ready=false
- camera(key,span,depth)
- camera(wide,reach,640)
+ camera(key,span,depth,size)
+ camera(wide,reach,640,size)
  function snap(light,focus,sun,half,back){
   const cell=half*2/size
   stone.set(Math.round(focus.x/96)*96,0,Math.round(focus.z/96)*96)
@@ -145,7 +154,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   // A step need not slide the whole map. Leave the eye in the central
   // eighth and move the sun by about a texel at half the map radius.
   if(first||origin.distanceToSquared(focus)>(half/8)**2||ray.dot(sun)<.9999995||half!==key.shadow.camera.right){
-   if(half!==key.shadow.camera.right)camera(key,half,depth)
+   if(half!==key.shadow.camera.right)camera(key,half,depth,size)
    origin.copy(focus);ray.copy(sun)
    snap(key,focus,sun,half,depth/2)
   }

@@ -5,7 +5,7 @@ import {mkdirSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181',out=process.env.OUT||'output/throng';mkdirSync(out,{recursive:true})
 const list=(process.env.CLIPS||'chop,hammer,dig,saw').split(','),who=process.env.WHO||'docker'
 const props={chop:'axe',hammer:'hammer',dig:'spade',saw:'saw',sow:'seed',reap:'scythe',hoe:'hoe',angle:'rod',tally:'books',stir:'pan',sweep:'broom',crate:'crate',shoulder:'sack',pail:'bucket',barrow:'wheelbarrow',lute:'lute',browse:'handbasket',haul:''}
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:1800,height:940}})
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,900)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403|useProgram/.test(m.text())&&console.log(m.text().slice(0,1500)))

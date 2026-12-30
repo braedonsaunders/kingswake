@@ -49,7 +49,7 @@ export function makeTrails(renderer,quality,u,wave){
  const drive=(v,L)=>min(.95,v/sqrt(9.81*L))
  function row(o,x,z,nx,nz,W,d,age,v,q){
   const f=drive(v,q.length)
-  for(let e=0;e<2;e++){const k=(e?1:-1)*W,i=o+e;A.setXYZW(i,x+nx*k,z+nz*k,k,d);B.setXYZW(i,age,f,v,q.beam*.5);C.setXYZW(i,q.length,q.wheels,q.life,q.slam)}
+  for(let e=0;e<2;e++){const k=(e?1:-1)*W,i=o+e;A.setXYZW(i,x+nx*k,z+nz*k,k,d);B.setXYZW(i,age,f,v,q.beam*.5);C.setXYZW(i,q.length,q.wheels,q.duration,q.slam)}
  }
  const breadth=(d,v,q)=>{const wave=min(26,max(.45,.427*v*v)),open=q.beam*.46+.354*d,reach=q.length*4.5+10;return max(q.beam*1.1+1.5,(d<reach?open+3*(.16+.067*wave+.038*open):q.beam*1.4+3+(q.wheels?6:0)))}
  function update(t,eye){
@@ -63,6 +63,9 @@ export function makeTrails(renderer,quality,u,wave){
   list.forEach((q,s)=>{
    const hit=q.d<125?bowStrike(wave,q.x,q.z,q.yaw,q.v,q.length,t):0
    q.slam=max(hit,(q.slam||0)*Math.exp(-dt*4))
+   // A boat coming into sight can have only a few seconds of track.
+   // Fade to the oldest position we have, or the wash ends square.
+   q.duration=q.list.length?min(q.life,max(.001,t-q.list[0].t)):q.life
    let o=s*rows*2,k=0;const bx=q.x+q.dx*q.length*.5-ox,bz=q.z+q.dz*q.length*.5-oz,nx=cos(q.yaw),nz=sin(q.yaw)
    for(let i=0;i<hullRows;i++,k++){const d=q.length*(i/(hullRows-1)*1.0);row(o,bx-q.dx*d,bz-q.dz*d,nx,nz,breadth(d,q.v,q),d,0,q.v,q);o+=2}
    for(let i=q.list.length-1;i>=0&&k<rows;i--){const l=q.list[i],d=q.length+q.s-l.s;if(q.s-l.s<.02)continue;row(o,l.x-ox,l.z-oz,l.nx,l.nz,breadth(d,l.v,q),d,t-l.t,l.v,q);o+=2;k++}

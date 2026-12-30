@@ -4,7 +4,7 @@ import {chromium} from 'playwright'
 import {writeFileSync,mkdirSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'/tmp/shimmer',spots=(process.env.AT||'-21190,560,2,2.2,-.02').split(';').map(s=>s.split(',').map(Number))
 mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:900,height:560},deviceScaleFactor:+process.env.DPR||1});page.setDefaultTimeout(100000)
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,600)))

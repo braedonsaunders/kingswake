@@ -2,7 +2,7 @@
 import {chromium} from 'playwright'
 const e=process.env,url=e.URL||'http://127.0.0.1:4181',only=(e.ONLY||'hands,axe,hammer,shovel,pick,sword,drill,lantern,bow').split(','),at=(e.AT||'0,.2,.46').split(',').map(Number)
 const w=+(e.W||620),h=Math.round(w*9/16)
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:w*Math.min(3,at.length*only.length),height:h*Math.ceil(only.length*at.length/3)}})
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>m.type()==='error'&&!/WebSocket|403|404/.test(m.text())&&console.log(m.text().slice(0,500)))

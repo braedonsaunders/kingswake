@@ -15,7 +15,7 @@ async function up(){
 const down=async()=>{const gone=once(server,'close');server.kill('SIGTERM');await gone}
 process.once('exit',()=>server?.kill())
 const save=()=>{const f=data+'/'+'lake.json';return {f,s:JSON.parse(readFileSync(f,'utf8'))}}
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 // Each has a browser of their own, which remembers them. The port changes, so what it remembers is carried over.
 async function visit(who,kept={}){
  const page=await (await browser.newContext({viewport:{width:1280,height:760}})).newPage();page.setDefaultTimeout(60000)

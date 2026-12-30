@@ -1,7 +1,7 @@
 // The animals in a row of paces. OUT=<png> KIND=bear node tests/beasts.mjs
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',{KIND='bear'}=process.env
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:1900,height:360*KIND.split(',').length}})
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))

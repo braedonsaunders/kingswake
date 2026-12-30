@@ -9,7 +9,7 @@ async function run(){
  mkdirSync('output',{recursive:true})
  server=await createServer({server:{port:0,host:'127.0.0.1',hmr:false},logLevel:'error'})
  await server.listen()
- browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-webgpu','--ignore-gpu-blocklist']})
+ browser=await chromium.launch({channel:'chrome'})
  for(const [width,height] of still?[[1440,900]]:[[1440,900],[3840,2160]]){
   const page=await browser.newPage({viewport:{width,height}})
   const name='output/scene-whole-'+width+(still?'-still':'')

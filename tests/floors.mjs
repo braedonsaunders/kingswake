@@ -3,7 +3,7 @@
 import {chromium} from 'playwright'
 import {writeFileSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181/',towns=(process.env.TOWNS||'west').split(','),step=+process.env.STEP||.45,gap=+process.env.GAP||.012
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:900,height:560}});page.setDefaultTimeout(600000)
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,900)))

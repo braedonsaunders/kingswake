@@ -26,11 +26,11 @@ try{
   Object.assign(s,{x:-8000,z:-4000,active:true,anchor:false,sail:3,canvas:1,yaw:0,speed:10})
   const boat=model(s),h=specs(s),top=h.masts[0][1],r=top*1.65
   env.scene.add(boat.root)
-  let passes=0
+  const passes=new Set()
   const sails=['lug','jib'].map(name=>boat.root.getObjectByName(name))
   const draw=renderer.renderObject
   renderer.renderObject=function(o,scene,camera,...rest){
-   if(camera.sunEye&&sails.includes(o))passes++
+   if(camera.sunEye&&sails.includes(o))passes.add(o)
    return draw.call(this,o,scene,camera,...rest)
   }
   const canvas=document.createElement('canvas'),means=[],shadows=[]
@@ -46,11 +46,11 @@ try{
    const y=s.yaw+.43
    camera.position.set(s.x-Math.sin(y)*r*Math.cos(pitch),top*.34+r*Math.sin(pitch),s.z+Math.cos(y)*r*Math.cos(pitch))
    camera.rotation.set(-pitch,-y,0,'YXZ')
-   passes=0
+   passes.clear()
    env.render(dt,{...s,vessel:s,wind:windAt(g.w.time).yaw,length:h.L,beam:h.B})
    if(i===-32)await settleView(g,()=>env.render(0,{...s,vessel:s,wind:windAt(g.w.time).yaw,length:h.L,beam:h.B}))
    if(i<0)continue
-   shadows.push(passes)
+   shadows.push(passes.size)
    // The still camera tracks the cutter. Before turning, sample inside
    // the mainsail over two cycles of the old six-frame shadow refresh.
    if(i>=14)continue
@@ -69,7 +69,7 @@ try{
    tack:Math.abs(brace(Math.PI+.001)-brace(Math.PI-.001)),manual:brace(Math.PI,45)}
  })
  assert.deepEqual(errors,[])
- assert.ok(result.casters>=2,'Sails must cast during forward motion and turns')
+ assert.equal(result.casters,2,'Both sails must cast during forward motion and turns')
  assert.ok(result.min>50&&result.max-result.min<4,'Unstable or missing sail image '+JSON.stringify(result))
  assert.ok(result.tack<.005&&Math.abs(result.manual-Math.PI/4)<1e-5,'Check automatic and manual trim')
  console.log('Sailing shadows',result)

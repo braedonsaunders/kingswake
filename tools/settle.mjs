@@ -6,6 +6,7 @@ import {sites} from '../shared/sites.js'
 import {ports} from '../shared/harbors.js'
 import {clearings,dens} from '../shared/clearings.js'
 import {roadLines,track} from '../shared/roads.js'
+import {rows} from '../shared/roadLines.js'
 import {reserveAt} from '../shared/reserves.js'
 import {cargoKeys} from '../shared/goods.js'
 import {creatures} from '../shared/wildlife.js'
@@ -35,7 +36,9 @@ function buildGatePoints(){
   const c=clearings[p.id]
   if(c)pts.push({id:p.id,x:c[0],z:c[1]})
  }
- for(const r of roadLines){
+ for(const [n,r] of roadLines.entries()){
+  // A surveyed highway ends at a fork, not at a gate.
+  if(rows[n][6]==='join')continue
   const line=r[3]
   if(!line||line.length<4)continue
   if(portIds.has(r[0]))pts.push({id:r[0],x:line[0],z:line[1]})
@@ -350,13 +353,24 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
 
   // Centre terrain
   const ch=baseH(place.x,place.z)
-  if(a.water(place.x,place.z)||a.still(place.x,place.z)!=null||ch<.4){
+  if(place.on==='water'){
+   if(!a.water(place.x,place.z))add(pid,'water stop needs a lake landing')
+   const route=place.waypoints||[]
+   if(!Array.isArray(route)||route.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)))add(pid,'invalid waypoint')
+   else for(const [i,[x,z]] of route.entries()){
+    const [u,v]=route[(i+1)%route.length],n=Math.max(1,Math.ceil(hypot(u-x,v-z)/4))
+    for(let j=0;j<n;j++){
+     const [wx,wz]=toWorld(place,x+(u-x)*j/n,z+(v-z)*j/n)
+     if(!a.water(wx,wz)||reserveAt(wx,wz)){add(pid,'drift leaves open water on leg '+(i+1));break}
+    }
+   }
+  }else if(a.water(place.x,place.z)||a.still(place.x,place.z)!=null||ch<.4){
    add(pid,`centre in water or below flood (${ch.toFixed(2)} m)`)
   }
 
   // 4. Paths
   if(!Array.isArray(place.paths)||!place.paths.length){
-   add(pid,'missing paths (at least one trodden path to road, trail or landing)')
+   if(place.on!=='water')add(pid,'missing paths (at least one trodden path to road, trail or landing)')
   }else{
    for(const [pi,p] of place.paths.entries()){
     if(!Array.isArray(p)||p.length<5||p.some(v=>!Number.isFinite(v))||p[4]<=0){

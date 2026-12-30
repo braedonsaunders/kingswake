@@ -1,4 +1,5 @@
 import {enqueue,PRI} from './streamQueue.js'
+import {moving,movingEye} from './wonders/motion.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
@@ -94,7 +95,7 @@ export async function province(renderer,chart,g,api){
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
- const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette)
+ const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,renderer)
  dressBeasts(renderer);bringRides(renderer)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
@@ -174,7 +175,7 @@ export async function province(renderer,chart,g,api){
    if(p.id===g.p.id||!p.travel||p.travel.ride||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
    const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
-   const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=aboard||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
+   const aboard=!p.doing?.track&&skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=aboard||moving(p,g.w.time)||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
@@ -237,7 +238,7 @@ export async function province(renderer,chart,g,api){
    g.safe('lookouts',()=>beacons(dt,camera))
    g.safe('battery',()=>batteries(camera))
    g.safe('outposts',()=>outposts.update(g,camera))
-   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position,g.w));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
    if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
    g.safe('herbs',()=>herbs.update(camera))
    g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
@@ -341,7 +342,7 @@ export async function province(renderer,chart,g,api){
    camera.updateMatrixWorld()
    inside=indoors(camera.position)
   }
-  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
+  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
   shadowGap++
@@ -409,7 +410,8 @@ export async function province(renderer,chart,g,api){
     camera.quaternion.slerp(turn,1-over)
    }
   }
-  if(g.odd?.busy)g.odd.pose(camera,q,dt)
+  if(g.p.doing?.track)movingEye(g,camera,q)
+  else if(g.odd?.busy)g.odd.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt);g.cats?.lean(camera,dt)
   leanIn(g,camera,q,dt)

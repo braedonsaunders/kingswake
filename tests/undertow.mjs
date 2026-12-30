@@ -74,9 +74,9 @@ const init=()=>{
    try{return orig.apply(this,a)}finally{total[name]=(total[name]||0)+now()-t}
   }
  }
- for(const k of ['compileShader','linkProgram','getProgramInfoLog','getShaderInfoLog','getShaderParameter','getProgramParameter'])timed(WebGL2RenderingContext.prototype,k,'shader')
- for(const k of ['texImage2D','compressedTexImage2D','texSubImage2D','compressedTexSubImage2D','generateMipmap'])timed(WebGL2RenderingContext.prototype,k,'texture')
- for(const k of ['bufferData','bufferSubData'])timed(WebGL2RenderingContext.prototype,k,'geometry')
+ for(const k of ['createShaderModule','createRenderPipeline','createRenderPipelineAsync','createComputePipeline','createComputePipelineAsync'])timed(GPUDevice.prototype,k,'shader')
+ for(const k of ['writeTexture','copyExternalImageToTexture'])timed(GPUQueue.prototype,k,'texture')
+ timed(GPUQueue.prototype,'writeBuffer','geometry')
  timed(JSON,'parse','parse')
  let bound=false
  function frame(){

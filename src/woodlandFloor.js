@@ -123,7 +123,19 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      card.y.mulAssign(mix(1,spread.mul(.38).add(.79),near))
      card.xz.mulAssign(mix(mix(.73,.24,near),1.14,position.y))
     }else card.xz.mulAssign(mix(.73,1.14,position.y))
-    shift.assign(vec2(axis.y.negate(),axis.x).mul(foot.add(lean.mul(position.y))))
+    let bow=foot.add(lean.mul(position.y))
+    if(!from){
+     // Look down the crease of a folded blade. Close to the eye leave
+     // lanes between stems, without pulling their feet out of the mud.
+     const reeds=k.greaterThanEqual(12).and(k.lessThanEqual(13)).or(k.greaterThanEqual(16).and(k.lessThanEqual(20)))
+     const near=reeds.select(ramp(1.2,5,range).oneMinus(),0)
+     const spine=coords.x.sub(.5).abs().mul(-2).add(1)
+     const spray=own.add(petal.mul(.382)).fract()
+     bow=bow.add(near.mul(spine.sub(.5),mix(.09,.21,position.y)))
+     card.xz.mulAssign(mix(1,spray.mul(.36).add(.28),near))
+     card.y.mulAssign(mix(1,spray.mul(.35).add(.67),near))
+    }
+    shift.assign(vec2(axis.y.negate(),axis.x).mul(bow))
    })
    const dx=card.x.mul(side).add(card.z.mul(across)).mul(mix(.16,1,growth)).toVar()
    // Look along a sloping frond from above and it becomes a line. Test
@@ -182,12 +194,13 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  return base
 }
 
-function tuftShape(sides,cards){
+function tuftShape(sides,cards,fold=false){
  const geo=new T.BufferGeometry()
+ const edges=fold?[-1,0,1]:[-1,1],stride=edges.length
  const pos=[],norm=[],color=[],uv=[],panel=[],petal=[],indices=[]
  for(let i=0;i<cards;i++){
-  const turn=sides===2?i*1.72:i*2.0944,k=i*4,c=cos(turn),s=sin(turn)
-  for(const y of [0,1])for(const d of [-1,1]){
+  const turn=sides===2?i*1.72:i*2.0944,k=i*stride*2,c=cos(turn),s=sin(turn)
+  for(const y of [0,1])for(const d of edges){
    const w=.5*d
    pos.push(w*c,y,w*s)
    norm.push(w*c,.91,w*s)
@@ -195,7 +208,7 @@ function tuftShape(sides,cards){
    color.push(y?1.12:.074,y?1.03:.092,y?1.09:.078)
    panel.push(c,s,sides===2?0:.06,sides===2?.17:.28);petal.push(i)
   }
-  indices.push(k,k+2,k+1,k+2,k+3,k+1)
+  for(let a=k;a<k+stride-1;a++)indices.push(a,a+stride,a+1,a+stride,a+stride+1,a+1)
  }
  for(const [k,a] of [['position',pos],['normal',norm],['color',color],['uv',uv],['panel',panel],['petal',petal]])geo.setAttribute(k,new T.Float32BufferAttribute(a,{uv:2,panel:4,petal:1}[k]||3))
  geo.setIndex(indices)
@@ -230,10 +243,13 @@ export function understory(chart,quality,clock,copse,patches){
  // hillside is as green across the bay as it is underfoot.
  const wide=30,out=high?118:low?52:88,rare=low?20:high?31:27,far=fieldMaterial(patches,map,clock,out,2,reach,!low)
  const small=tuftShape(2,2),tuft=sides===2?small:tuftShape(sides,sides),bush=tuftShape(sides,6)
+ const reed=tuftShape(sides,sides,true),bank=tuftShape(sides,6,true)
  patches.warm(small,far)
  for(const material of [base,shrubs]){
   patches.warm(tuft,material)
   patches.warm(bush,material)
+  patches.warm(reed,material)
+  patches.warm(bank,material)
  }
  function* meadow(tile){
   const stems=[],sprays=[],rnd=streetRandom(seedAt(tile.i,tile.j+91)),step=wide/rare
@@ -300,9 +316,14 @@ export function understory(chart,quality,clock,copse,patches){
  }
  function patch(tile,stems,sprays,lo,hi,material){
   // Only a tile with heath on it pays for the extra petals.
-  let heath=false
-  for(let i=2;i<sprays.length&&!heath;i+=4){const k=sprays[i];heath=k>20&&k<25||k===10}
-  const geo=tuftGeometry(stems,sprays,tile,lo,hi,heath?bush:tuft)
+  let heath=false,wet=false
+  for(let i=2;i<sprays.length&&!(heath&&wet);i+=4){
+   const k=sprays[i]%32
+   heath||=k>20&&k<25||k===10
+   wet||=k>=12&&k<=13||k>=16&&k<=20
+  }
+  const shape=wet?heath?bank:reed:heath?bush:tuft
+  const geo=tuftGeometry(stems,sprays,tile,lo,hi,shape)
   tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
   const m=new T.Mesh(geo,material)
   m.name='Bracken, meadow and marsh'

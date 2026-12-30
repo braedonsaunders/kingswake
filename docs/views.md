@@ -16,7 +16,7 @@ Use fresh folders and the same quality, dimensions, order and selection on both 
 
 The recorder seeds browser randomness and stops the development game's frame callback and incoming lake updates after loading. It steps the existing renderer with `advanceTime(0)`, holding movement, setting the camera through the same pose override as the title film, and advancing the animation clock for the first second of each view. Town schedules, sky, wind, fog and season follow the saved time and position. Sidecars give eye coordinates in metres, yaw and pitch in radians, vertical FOV in degrees and world time in game seconds.
 
-While coast and forest tiles are built, the wall clock inside those two updates follows the stepped animation clock so a frame budget cannot leave half a hillside missing. Texture uploads keep running. The recorder checks the stream queue, pending uploads and late shaders, waits at least 20 quiet frames and finishes at phase zero of the 64-frame light noise cycle. The first view warms up an hour earlier so changing the sun refreshes both shadow maps after the buildings arrive. WebGL reports its phase through the light buffer. WebGPU uses a multiple of 64 steps per view until it exposes the phase. The dev server and its unminified frame function are required. Streaming budgets, simulation before the pause, particle motion and temporal history can still vary. Inspect the images even on a pass.
+While coast and forest tiles are built, the wall clock inside those two updates follows the stepped animation clock so a frame budget cannot leave half a hillside missing. Texture uploads keep running. The recorder checks the stream queue, pending uploads and late shaders, waits at least 20 quiet frames and finishes a whole number of 24-frame jitter cycles. The first view warms up an hour earlier so changing the sun refreshes both shadow maps after the buildings arrive. The dev server and its unminified frame function are required. Streaming budgets, simulation before the pause, particle motion and temporal history can still vary. Inspect the images even on a pass.
 
 ## Moving trips
 
@@ -29,7 +29,7 @@ Omit `TRIPS` to run west-market, sail-harbour, deep-forest, village, car-road, f
 
 Use a visible window with native animation frames and an otherwise idle machine for pacing. The JSON includes frame and CPU percentiles, frames over 25, 33⅓ and 50 ms, draw counts, triangles, resolution changes, GPU samples and errors. A headless run with the harness pulse checks the routes. Timings under contention are rough.
 
-WebGL uses disjoint timer queries. WebGPU mode is automatic for `isWebGPURenderer`. Connect the frame graph at `readGPU` in `tools/frames.mjs`. The expected `renderer.drainFrameTimes()` synchronously returns an array of newly completed whole-frame GPU durations in milliseconds, oldest first. Return an empty array while waiting for timestamps. The tool drains once before measurement and once per rendered frame. Samples can lag the CPU and the last few may still be pending. Check `gpuSupported` before using them. WebGL upload, allocation and shadow instrumentation is skipped on WebGPU.
+The recorder reads completed whole-frame GPU timings from `renderer.drainFrameTimes()`, once before measurement and once per rendered frame. Samples can lag the CPU and the last few may still be pending. Check `gpuSupported` before using them. Pipeline counts and upload counters measure requests made during recording.
 
 ## Repeatability
 

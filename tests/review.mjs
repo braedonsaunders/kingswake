@@ -168,15 +168,13 @@ const shots={
  nets:{port:'west',lot:'nets',back:3.2,clock:420,tool:'hands'},
 }
 const wanted=(process.env.SHOTS||Object.keys(shots).join(',')).split(',')
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu-vsync','--disable-frame-rate-limit']})
 async function open(url){
  const page=await browser.newPage({viewport:{width:+W,height:+H},deviceScaleFactor:+(R||1)})
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))
  page.on('console',m=>{
   const t=m.text()
-  if(/program not valid|too many errors/.test(t))return
   if(/WebGPU:|GPUValidationError/.test(t))broken.add(t.slice(0,160))
-  if(/Shader Error/.test(t)){const n=/Material Name: (.*)/.exec(t)?.[1]||'?';if(broken.has(n))return;broken.add(n)}
   if(['error','warning'].includes(m.type()))console.log(t.slice(0,1600))
  })
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
@@ -206,7 +204,7 @@ async function open(url){
   view.mount()
   g.hold=view.hold
   window.view=view
-  window.stats=()=>({...view.renderer.info.render,calls:view.renderer.info.render.drawCalls,scale:g.renderScale})
+  window.stats=()=>({...view.renderer.info.render,scale:g.renderScale})
   let shot,boat,s
   window.pose=q=>{
    shot=q
@@ -321,11 +319,11 @@ const measure=page=>page.evaluate(async()=>{
   const t=performance.now()
   g.clock+=.016;g.w.time+=.016;paint(.016)
   cpu.push(performance.now()-t)
-  await view.renderer.backend.device.queue.onSubmittedWorkDone()
+  await view.renderer.gpu.device.queue.onSubmittedWorkDone()
   times.push(performance.now()-t)
  }
  const at=(a,f)=>+a.sort((a,b)=>a-b)[Math.floor(a.length*f)].toFixed(1)
- const {calls,triangles,scale}=stats()
+ const {drawCalls:calls,triangles,scale}=stats()
  return {ms:at(times,.25),p50:at(times,.5),cpu:at(cpu,.5),calls,tris:Math.round(triangles/1000)+'k',scale}
 })
 try{

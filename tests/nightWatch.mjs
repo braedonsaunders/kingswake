@@ -5,7 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const {URL='http://127.0.0.1:4181',OUT='output/nightWatch'}=process.env
 await mkdir(OUT,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage(),errors=[]
  page.on('pageerror',e=>errors.push(e.message))

@@ -1,6 +1,7 @@
 // The same 41 vec4s as light.js. The lamp field, decks and the clock all
 // write straight into the array that backs this uniform buffer.
 import * as T from 'three/webgpu'
+import {lakeDay} from '../../shared/season.js'
 import {Fn,If,Loop,Break,buffer,renderGroup,sharedUniformGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,
  float,vec2,vec3,vec4,mix,smoothstep,max,min} from 'three/tsl'
 
@@ -57,6 +58,44 @@ export function setMover(i,x,y,z,w,beam){
 }
 let wet=0,frame=0
 const ground=new T.Color()
+// The first midnight on the lake is full. The sun and moon cross the
+// sky each lake day, but the lit fraction follows the synodic month.
+const lunarAngle=time=>2*Math.PI*(time-1780)/(29.53059*lakeDay)
+export const moonPhase=time=>.5+.5*Math.cos(lunarAngle(time))
+
+// Follow the lake's compressed solar path. The tangent points along the
+// daily sweep, so the waning moon rises later and the waxing moon earlier.
+export function moonOrbit(moon,sun,time){
+ const {x,y,z}=sun,a=lunarAngle(time),h=Math.max(.0001,Math.hypot(x,z))
+ const rise=-Math.sin(2*Math.PI*(time-580)/lakeDay)
+ moon.set(-z-x*y*rise/h,h*rise,x-z*y*rise/h)
+ moon.setLength(1).multiplyScalar(Math.sin(a)).addScaledVector(sun,-Math.cos(a))
+ return moon
+}
+
+export function lightBearing(light,sun,moon,t){
+ // Pass overhead while the two lights exchange places. Opposite rays
+ // otherwise cancel at half light and the shadow flips in a single step.
+ light.copy(moon).lerp(sun,t)
+ light.y=Math.max(.2,light.y+2*t*(1-t))
+ return light.normalize()
+}
+
+// The sky resets its colours and light powers just before daylight.
+// Keep the light seen on a wave in step with the one falling on a pier.
+export function nightSky(u){
+ const night=1-T.MathUtils.smoothstep(u.day.value,0,.46)
+ if(!night)return
+ const up=T.MathUtils.smoothstep(u.moonDir.value.y,0,.52)
+ const moon=moonPhase(u.drift.value)*up
+ const clear=1-.53*(u.storm?.value||0),lit=moon*clear
+ const key=1+night*(1.16*moon-1),sky=1+night*(.42+.62*lit-1)
+ u.keyLight.intensity*=key
+ u.radiance.value.multiplyScalar(key)
+ u.fillLight.intensity*=sky
+ u.zenith.value.multiplyScalar(1+night*(.74*lit-.57))
+ u.horizon.value.multiplyScalar(1+night*(.6*lit-.51))
+}
 // Called once a frame by the world that is about to be drawn.
 export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={}){
  frame=(frame+1)%64

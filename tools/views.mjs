@@ -81,7 +81,6 @@ function init(){
 async function expose(shot){
  window.holdView=true
  const g=window.kw,r=window.KWR
- const lightData=r.isWebGPURenderer?null:(await import('/src/light.js')).lightData
  const {place:{x,y,z},yaw,pitch,fov,time,yearStart}=shot
  window.seedView()
  // Terrain, woodland and towns yield unfinished work on a wall-clock budget.
@@ -119,13 +118,12 @@ async function expose(shot){
   const pending=r.late?.sweep?.()??r.late?.pending
   const stream=window.__kwStream?.()
   quiet=pending||g.towns?.pending?.()||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
-  // The light buffer's fifth row ends in kwFrame, a 64-frame noise cycle.
   // WebGPU jitters over 12 or 24 frames. Finish whole cycles and wait
   // for the last submitted image before asking Chrome to capture it.
-  if(i>=59&&quiet>=20&&(lightData?lightData[19]===0:(i+1)%24===0)){
-   if(r.isWebGPURenderer)await r.backend.device.queue.onSubmittedWorkDone()
-   const {calls,drawCalls,triangles}=r.info.render
-   return {calls:drawCalls??calls,triangles,frames:i+1,renderer:r.isWebGPURenderer?'webgpu':'webgl'}
+  if(i>=59&&quiet>=20&&(i+1)%24===0){
+   await r.backend.device.queue.onSubmittedWorkDone()
+   const {drawCalls,triangles}=r.info.render
+   return {calls:drawCalls,triangles,frames:i+1,renderer:'webgpu'}
   }
   await new Promise(done=>setTimeout(done,1))
  }

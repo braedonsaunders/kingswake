@@ -191,7 +191,7 @@ export function groveCell(chart,i,j,within){
   const near=c.nearWater(x,z)
   if(near<7)p=p*.72+.1*(1-m[5])
   if(m[1]>.5&&bank<1)p*=.3
-  const nearSite=sitesNear(x,z).length>0
+  const nearSite=sitesNear(x,z).some(s=>!s.settle?.wild)
   const st=nearSite?null:standAt(c,x,z,y,{kind,w,near})
   const stand=st?.strength>.12?st.kind:'',str=st?.strength||0
   if(stand){

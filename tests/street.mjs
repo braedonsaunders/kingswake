@@ -26,7 +26,7 @@ const seen=(process.env.WATCH||'west:browse,3.4@day>5').split(';').map(line=>{
  const eye=spots.sort((a,b)=>a.n-b.n)[0]
  return {name:port+'_'+act,port,act,index:d.npc.length+found.k,clock:found.t,eye,look:{...W,y:d.level(s.x,s.z)},hit,times:times.split(',').map(Number)}
 }).filter(Boolean)
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
+const browser=await chromium.launch({channel:'chrome',args:['--disable-gpu-vsync','--disable-frame-rate-limit']})
 try{
  const page=await browser.newPage({viewport:{width:+W,height:+H},deviceScaleFactor:+(R||1)})
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))

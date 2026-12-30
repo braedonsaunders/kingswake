@@ -1,7 +1,7 @@
 // The cast in a row of poses. OUT=<png> [WHO=sailor] [LOD=0] node tests/people.mjs
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',{WHO='sailor',LOD='0',VIEW='front',KIND='player',ZOOM='1',AT='1.05',ONLY='',CARRY='',ACT='',STEP='.11',LOOT='',FACES=''}=process.env
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:1920,height:+(process.env.H||620)}})
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))

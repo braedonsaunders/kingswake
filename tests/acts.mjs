@@ -2,7 +2,7 @@
 // OUT=<png> [ACTS=shoulder:log:docker,crate:crate] [VIEW=front|side|back|three] [T=1.2] node tests/acts.mjs
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',{VIEW='three',T='1.2',ZOOM='1',AT='1.05',ACTS='shoulder:log:docker,shoulder:plank:sailor,sling:sack:docker,crate:crate:docker,crate:basket:goodwife,crate:fishbasket:crone,crate:hay:deckhand,crate:grain:docker,pail:bucket:maid,barrow:wheelbarrow:docker,browse:handbasket:goodwife,sit::elder,lute:lute:rover,fiddle:fiddle:sailor,wheel::captain,lift:crate:docker,read:books:clerk,tally::clerk,steer::sailor,mend::deckhand'}=process.env
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:+(process.env.W||1900),height:+(process.env.H||1000)}});page.setDefaultTimeout(60000)
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>m.type()==='error'&&!/WebSocket|403|404/.test(m.text())&&console.log(m.text().slice(0,600)))

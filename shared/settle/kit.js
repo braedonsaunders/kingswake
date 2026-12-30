@@ -63,7 +63,7 @@ export const PROP_TYPES=new Set([
 
 export const BEAST_KINDS=new Set(['horse','ox','cow','sheep','goat','pig','hen','duck','dog','cat'])
 export const PLACE_SIZES=new Set(['village','cluster','camp','stop'])
-export const PLACE_ONS=new Set(['shore','road','bush','island','river'])
+export const PLACE_ONS=new Set(['shore','road','bush','island','river','water'])
 export const JOB_KINDS=new Set(['delivery','hunt','mystery','rescue','race','build','bandits','escort','collection','wager'])
 export const STEP_DOS=new Set(['find','ask','bring','carry','hunt','clear','escort','reach','mend','choose'])
 
@@ -1093,6 +1093,7 @@ function legAt(site,person,leg,time){
 
 // Where a villager is right now.
 export function personAt(site,person,time=600,weather){
+ if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
  let leg=legs[0];for(const o of legs)if(o.t<=time)leg=o;else break
  return legAt(site,person,leg,time)

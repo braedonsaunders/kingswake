@@ -17,7 +17,7 @@ try{
  let log=''
  while(!/listening on \d+/.test(log))log+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const url='http://127.0.0.1:'+log.match(/listening on (\d+)/)[1]+'/'
- browser=await chromium.launch({channel:'chrome',args:['--ignore-gpu-blocklist',...steady]})
+ browser=await chromium.launch({channel:'chrome',args:steady})
  const state=page=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  const start=async name=>{
   const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'})

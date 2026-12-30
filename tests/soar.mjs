@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/soar';mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']}),errors=[]
+const browser=await chromium.launch({channel:'chrome'}),errors=[]
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const only=(process.env.ONLY||'land,yard').split(',')
 try{

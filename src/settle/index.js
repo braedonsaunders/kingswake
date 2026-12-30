@@ -1,5 +1,6 @@
 // Settlement renderer entry point: near builder (generator) and far stand-in.
 // Region helpers may register one-off building/prop models via registerBuilding/registerProp.
+import {distantWonders,wonderLife} from '../wonders/index.js'
 import {customBuildings,customProps,registerBuilding,registerProp} from './registry.js'
 import './farWest.js'
 import './west.js'
@@ -20,6 +21,7 @@ farEast(registerProp)
 
 // Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 3 draws).
 export function distantSettle(b,s){
+ distantWonders(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
   distantBuilding(b,bldg,bldg._y??bldg.y??0,place)
@@ -64,5 +66,5 @@ export function* settle(kit){
   else m.put('stool',0,0,0,0,1.1)
  }
  yield
- return yield* makeSettleLife(kit,boats)
+ return wonderLife(kit,yield* makeSettleLife(kit,boats))
 }

@@ -3,7 +3,7 @@
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4191/',out=process.env.OUT||'/tmp/first';mkdirSync(out,{recursive:true})
-const wait=ms=>new Promise(r=>setTimeout(r,ms)),browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist']})
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),browser=await chromium.launch({channel:'chrome',headless:true})
 const page=await browser.newPage({viewport:{width:1512,height:860},deviceScaleFactor:2});page.setDefaultTimeout(60000)
 page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,300)));page.on('console',m=>m.type()==='error'&&console.log('LOG',m.text().slice(0,300)))
 let n=0;const t0=Date.now(),snap=async k=>{await page.screenshot({path:`${out}/${String(n++).padStart(2,'0')}-${k}.jpg`,type:'jpeg',quality:88});console.log(((Date.now()-t0)/1000).toFixed(1)+'s',k)}

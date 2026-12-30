@@ -26,7 +26,7 @@ if(!budget&&!farm)search:for(let x=-42000;x<44000;x+=1500)for(let z=-16000;z<140
 const book=sheet&&await import('./wildBook.mjs'),shots=sheet&&book.frames(c,all)
 const seen=(process.env.WATCH||'heron:0,20@400>0').split(';').map(line=>{const [kind,rest]=line.split(':'),[a,b]=rest.split('@'),[which,far=20,eye=1.67,walk=0]=a.split(',').map(Number),[clock,times]=b.split('>');return {kind,h:all.filter(h=>h.kind===kind)[which||0],far,eye,walk,clock:+clock,times:times.split(',').map(Number),name:kind+(which||0)}})
 if(process.env.LIST){for(const h of all.filter(h=>h.kind===process.env.LIST).slice(0,12))console.log(h.kind,h.id,Math.round(h.x),Math.round(h.z),'n',h.n,'seed',h.seed.toFixed(3));process.exit()}
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
+const browser=await chromium.launch({channel:'chrome',args:['--disable-gpu-vsync','--disable-frame-rate-limit']})
 try{
  const page=await browser.newPage({viewport:{width:+W,height:+H},deviceScaleFactor:+(R||1)})
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))

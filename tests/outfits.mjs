@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4395',{VIEWS='front,neck',OUT='/tmp/look.png'}=process.env,list=JSON.parse(process.env.PEOPLE||readFileSync(process.env.FILE,'utf8'))
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const views=VIEWS.split(','),S=+(process.env.S||300),H=+(process.env.H||S)
  const page=await browser.newPage({viewport:{width:S*list.length,height:H*views.length}});page.setDefaultTimeout(50000)

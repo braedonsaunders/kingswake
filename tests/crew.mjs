@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {steady,pulse} from './harness.mjs'
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/crew';mkdirSync(out,{recursive:true})
-const wait=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 const open=async()=>{
  const c=await browser.newContext({viewport:{width:1280,height:760}}),p=await c.newPage();p.setDefaultTimeout(90000)
  await p.addInitScript(pulse);await p.addInitScript(fakePad);await p.addInitScript(()=>{localStorage.kwOptions??=JSON.stringify({quality:'balanced',mute:true})})
