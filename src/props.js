@@ -105,7 +105,7 @@ material.onBeforeCompile=shader=>{
   .replace('#include <map_fragment>',`
    vec3 page=vec3(vGoods.xy,floor(vGoods.z+.5));
    float goodsSt=texelFetch(goodsHi,ivec2(int(page.z),0),0).r;
-   vec4 goods=goodsSt>.75?texture(goodsCHi,page,-.4):goodsSt>.25?texture(goodsC,page,-.4):vec4(.55,.52,.48,.85);
+   vec4 goods=goodsSt>.75?texture(goodsCHi,page,-.4):goodsSt>.25?texture(goodsC,page,-.4):vec4(.15,.1,.065,.85);
    diffuseColor.rgb*=goods.rgb;`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(goods.a,.09,1.);')
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=min(.55,vTrait.x);')
