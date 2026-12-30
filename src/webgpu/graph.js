@@ -115,9 +115,8 @@ export function frameGraph({renderer,timed,has}){
    if(!s.history)continue
    const a=s.pair[0],b=allocate(s)
    s.pair.push(b)
-   // Motion is only read this frame. Both sets of colour and depth
-   // attachments can write the same motion texture. Initialise both
-   // targets before a draw can cache a view of that shared texture.
+   // Both depth targets can write the same transient attachments.
+   // Initialise both before a draw can cache a view of a shared texture.
    if(s.colours.some(c=>!c.history)){
     for(const [i,c] of s.colours.entries())if(!c.history)b.textures[i]=a.textures[i]
     renderer.initRenderTarget?.(a)

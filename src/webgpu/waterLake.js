@@ -360,7 +360,7 @@ export function lakeMaterial(u,quality,cast){
  // from a raised deck. Start it at the surveyed bank, then refine the
  // distance twice where a pine stands out in front of the rocks.
  const bankReflection=Fn(([from,way,reach])=>{
-  const {echoFrom,echoClip,echoReady,echoDepth,echo}=inputs(u,'echoFrom echoClip echoReady echoDepth echo')
+  const {echoFrom,echoClip,echoReady,echoDepth,echo,echoShift}=inputs(u,'echoFrom echoClip echoReady echoDepth echo echoShift')
   const hit=vec4(0).toVar()
   const project=v=>v.xy.div(v.w.max(.001)).mul(vec2(.5,-.5)).add(.5)
   const along=echoFrom.mul(vec4(way,0)).toVar()
@@ -384,7 +384,7 @@ export function lakeMaterial(u,quality,cast){
    const ratio=depth.div(expected).toVar()
    const above=cameraPosition.y.add(from.y.add(way.y.mul(travel)).mul(ratio))
    const agrees=smoothstep(.08,.39,abs(ratio.sub(1))).oneMinus()
-   hit.assign(vec4(echo.sample(uv).level(0).rgb.min(4),visible.mul(agrees,smoothstep(.07,.53,above))))
+   hit.assign(vec4(echo.sample(uv.sub(echoShift)).level(0).rgb.min(4),visible.mul(agrees,smoothstep(.07,.53,above))))
   })
   return hit
  })
