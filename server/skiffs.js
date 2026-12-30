@@ -1,4 +1,5 @@
 import {stoppedByChain} from '../shared/sluice.js'
+import {STRIDER_ID,tieSkiffToStrider,carrySkiffOnStrider,chainStriderFloor,syncStriderRide} from '../shared/chainStrider.js'
 import {bearingIce} from '../shared/ice.js'
 import {allowance,correct} from './footsteps.js'
 import {distance} from '../shared/rules.js'
@@ -28,6 +29,16 @@ export function skiffAction(world,p,a){
  if(!q||p.hp<=0||p.down||p.flight||q.deck)return
  const all=skiffs(world)
  if(a.op==='move')return q.row&&!q.seat?move(world,p,a):undefined
+ if(a.op==='tie'||a.op==='untie'){
+  const s=q.row&&all[q.row];if(!s||q.seat)return
+  if(a.op==='untie'){delete s.tied;return send(world,p)}
+  if(tieSkiffToStrider(s,now,land.sites?.state)){
+   sit(world,p,q.row,s,0)
+   for(const o of others(world,q.row,p))sit(world,o,q.row,s,o.travel.seat||1)
+   return send(world,p)
+  }
+  return
+ }
  if(a.op==='bail'){
   const s=q.row&&all[q.row]
   if(!s||!s.bilge||distance(q,s)>3.2||now<(buckets.get(p)??0))return
@@ -62,12 +73,18 @@ export function skiffAction(world,p,a){
   if(!q.row)return
   const s=all[q.row],yaw=Number.isFinite(a.yaw)?a.yaw:q.yaw,to=s&&landing(chart,land,s,yaw)
   const cave=s?.cave||(q.row?.startsWith?.('cave:')?q.row.split(':')[1]:'')
-  if(to){Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0,...(cave?{cave}:{})})}
+  if(to){
+   Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0,...(cave?{cave}:{})})
+   if(s&&chainStriderFloor(to.x,to.z,to.y,.75,now,land.sites?.state)>-Infinity){
+    tieSkiffToStrider(s,now,land.sites?.state)
+   }
+  }
   else if(s){
    const f=Math.sin(yaw-s.yaw)<0?-1:1,over=spotOn(s,seats[q.seat||0].u,f*(hull.B/2+.85))
    Object.assign(q,{x:over.x,z:over.z,y:(s.y||0)-.59,swim:true,depth:0,...(s.y?{pool:s.y}:{}),...(cave?{cave}:{})})
   }
   const id=q.row;leaveSkiff(p);if(s){s.at=now;s.v=s.l=s.r=0}
+  syncStriderRide(q,now,land.sites?.state)
   p.walkAt=now;p.walkCredit=3;p.district=townAt(chart,q.x,q.z)?.port.id||''
   return send(world,p,{skiff:{op:'out',id,wet:!to}})
  }
@@ -105,7 +122,14 @@ export function rideSkiff(world,p,a){
  if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})
 }
 export function tickSkiffs(world){
- const all=world.w.province.skiffs,now=world.w.time
+ const all=world.w.province.skiffs,now=world.w.time,st=world.w.province.sites?.state
+ if(all)for(const id in all){
+  const s=all[id]
+  if(s?.tied?.site===STRIDER_ID){
+   carrySkiffOnStrider(s,now,st)
+   for(const p of world.active.values())if(p.travel?.row===id)sit(world,p,id,s,p.travel.seat||0)
+  }
+ }
  const occupied=new Map()
  for(const p of world.active.values()){
   // Count time on the lake, never the hours away from it.

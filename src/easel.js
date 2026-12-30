@@ -44,14 +44,17 @@ export function easel({exposure=.78}={}){
  scene.add(key,rim,new T.HemisphereLight(0xdfe8f6,0xb08a62,1.15))
  const print=develop()
  let rough,fine,reading=false
- let next=null
+ let next=null,turns=0
  // At most one readback per portrait. Keep showing the last picture while
  // the next is being copied, then draw what was asked for in the meantime.
  // The picture reaches the canvas a moment after this returns, so whoever
- // wants to keep a copy waits for done. WebGPU rows run from top to bottom.
- function paint(camera,w,h,done){
+ // wants to keep a copy waits for done. A material seen for the first time
+ // is left out until its program is built, so such a picture is taken again.
+ // WebGPU rows run from top to bottom.
+ function paint(camera,w,h,done,tries=0){
   if(!house)return canvas
   if(reading){next=[camera,w,h,done];return canvas}
+  const turn=++turns
   if(!rough){
    rough=new T.RenderTarget(w,h,{type:T.HalfFloatType,samples:4})
    fine=new T.RenderTarget(w,h,{depthBuffer:false})
@@ -64,11 +67,16 @@ export function easel({exposure=.78}={}){
    r.setClearColor(0,0);r.setRenderTarget(rough);r.clear()
    studioLight(()=>r.render(scene,camera))
    print(r,rough.texture,fine,exposure)
+   const whole=!r.late?.pending||tries>24
    reading=true
    r.readRenderTargetPixelsAsync(fine,0,0,w,h).then(bytes=>{
     page.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer,bytes.byteOffset,w*h*4),w,h),0,0)
-    done?.(canvas)
-   },()=>done?.(null)).finally(()=>{reading=false;if(next){const again=next;next=null;paint(...again)}})
+    if(whole)done?.(canvas)
+   },()=>done?.(null)).finally(()=>{
+    reading=false
+    if(next){const again=next;next=null;paint(...again)}
+    else if(!whole)setTimeout(()=>{if(turn===turns)paint(camera,w,h,done,tries+1)},80)
+   })
   }finally{r.setRenderTarget(target);r.setClearColor(clear,alpha)}
   return canvas
  }

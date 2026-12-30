@@ -9,7 +9,7 @@ export const localPlayer=p=>p?.travel?shipLocal(p.ship,p.travel):p?.deckhand
 export function shipWorkshop(g,q=localPlayer(g.p),f){
  const s=g.p.ship
  if(!inRoom(s,q))return false
- const b=cabinBase(s)
+ const b=cabinBase(s,q)
  if(!b.span){g.note('This cabin has no spare floor space.');return true}
  const show=()=>g.workshop.open(b,f)
  if(g.mode==='nav')g.aside(()=>{g.navPaused=true;show()})
@@ -20,7 +20,7 @@ export function cabinOffer(g,q){
  const s=g.p.ship,op=cabinUse(s,q)
  if(!op)return
  const f=op==='piece'?cabinPiece(s,q):null,c=cabinOf(s.hull)
- if(f&&!seesPiece(q,f,c.floor))return
+ if(f&&!seesPiece(q,f,cabinBase(s,q).y))return
  if(op==='bunk'&&!sight(q,c.bed,c.floor,.5,.83,1))return
  if(op==='hold'&&!sight(q,c.box,c.floor,.56,.8,.4))return
  if((op==='open'||op==='close')&&(moving(s.cabinOpen,s.cabinMotion)||!sight(q,c,c.sill,c.w,1.93,.16)))return

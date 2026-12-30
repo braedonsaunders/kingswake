@@ -34,7 +34,7 @@ export function wetBoards(m,spray,half){
  return m
 }
 
-export const scuppers=[-.732,-.577,-.351]
+export const scuppers=[-.683,-.525,-.351]
 
 // A continuous skin over the lip, torn by the wind. The thin streams
 // down the hull use the same skin and keep their centre until low down.
@@ -63,7 +63,7 @@ function spilling(k,clock,state){
  material.positionNode=moving(clock,time=>{
   const base=positionGeometry,u=a.x,f=a.y,drain=a.z,e=a.w
   const gust=base.z.mul(4.1).add(base.x.mul(1.5),time.mul(Math.PI*440/256)).sin()
-  const power=mix(state.x,state.y.mul(gust.mul(.38).add(.69)),drain)
+  const power=mix(state.x,state.y.mul(gust.mul(.45).add(.55)),drain)
   const crest=power.sqrt().mul(u.pow2().oneMinus(),gust.mul(.21).add(.84))
   const roll=f.mul(f).toVar(),rise=f.mul(f.mul(-1.72).add(2.64))
   const curl=vec3(roll.mul(e.negate(),.7).add(roll.mul(state.z,.29)),rise,f.mul(1.24)).mul(crest)
@@ -85,9 +85,9 @@ function spilling(k,clock,state){
   const holes=smoothstep(need,need.add(.17),lace)
   const edge=smoothstep(.65,1,u).oneMinus().mul(smoothstep(.78,1,t).oneMinus())
   const tint=smoothstep(.38,.68,lace.add(thread.mul(.13)))
-  const alpha=white.mul(edge,holes,tint.mul(.46).add(.34),mix(.8,1.27,drain))
+  const alpha=white.mul(edge,holes,tint.mul(.46).add(.34),mix(.69,.92,drain))
   alpha.lessThan(.004).discard()
-  return vec4(mix(vec3(.105,.25,.27),vec3(.74,.85,.86),tint).mul(state.w),alpha)
+  return vec4(mix(vec3(.076,.151,.153),vec3(.74,.85,.86),tint).mul(state.w),alpha)
  })()
  const sheet=new T.Mesh(geometry,material)
  sheet.name='Breaking water';sheet.frustumCulled=false;sheet.matrixAutoUpdate=false;sheet.renderOrder=-7
@@ -175,12 +175,17 @@ export function wreckWash(scene,frame){
   const drift=point.mul(.48).add(seed,vec2(age.mul(.016),age.mul(-.026)))
   const curl=noise.sample(drift.mul(.44)).level(0).gb.sub(.5).toVar()
   const rough=noise.sample(drift.add(curl.mul(.13))).level(0).gb.toVar()
-  const p=point.add(curl.mul(.16)),r=p.length()
+  // The side that went under first churns longer. Break the lip up
+  // before it reaches the rim of the patch in the wake atlas.
+  const p=point.add(curl.mul(.52)),r=p.length()
+  const bias=point.x.mul(.43).add(point.y.mul(.22))
+  const broken=smoothstep(.26,.69,rough.x.add(curl.y.mul(.57),bias))
+  const fade=smoothstep(.86,1,point.x.abs().max(point.y.abs())).oneMinus()
   const ring=age.sub(20).mul(.133).add(.21).clamp(.2,.78)
   const lip=smoothstep(.015,.28,r.sub(ring).abs()).oneMinus()
   const churn=smoothstep(.2,.91,r).oneMinus().mul(late)
   const pressure=smoothstep(2,19,age).mul(smoothstep(24,40,age).oneMinus())
-  const foam=lip.mul(.57).add(churn.mul(.87)).mul(rough.x.mul(.91).add(rough.y.mul(.61),.19),pressure)
+  const foam=lip.mul(.51).add(churn.mul(.66)).mul(rough.y.add(.42),broken.mul(.89).add(.18),pressure,fade)
   return vec4(foam,curl.mul(foam,.39),0)
  })()
  const mesh=new T.Mesh(geo,m)

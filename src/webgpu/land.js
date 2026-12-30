@@ -55,7 +55,7 @@ export function gust(p,time){
  return front.add(curl).sin().mul(.5).add(.5).pow2()
 }
 export function sway(p,height,time,wind=gust(p,time)){
- return wind.mul(1.28).add(.075,p.dot(vec2(.28,.073)).sub(time.mul(2.03)).sin().mul(.19)).mul(height,height,.00087)
+ return wind.mul(1.14).add(.245,p.dot(vec2(.28,.073)).sub(time.mul(2.03)).sin().mul(.19)).mul(height,height.clamp(0,18),.00087)
 }
 export function parted(point,height,eye,walk){
  const off=point.sub(eye.xz),cross=vec2(walk.y.negate(),walk.x),side=off.dot(cross)

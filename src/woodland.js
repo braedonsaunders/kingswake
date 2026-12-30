@@ -1,3 +1,4 @@
+import {windAt} from '../shared/navy.js'
 import {plumes} from './woodlandPorts.js'
 import {swath} from './wildPlants.js'
 import {trail} from './webgpu/landSnow.js'
@@ -125,6 +126,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  const clock={time:{value:0},flight:uniform(0),contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
  clock.swath=swath()
  clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
+ clock.bend={value:new T.Vector2(1,0)}
  clock.heading={value:new T.Vector2(1,0)}
  // Which way whoever is walking is going, for what has to make room.
  clock.walk={value:new T.Vector2(0,-1)}
@@ -360,6 +362,11 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   while(count<4)clock.paws.value[count++].z=0
   const direction=helm?.wind??1.87
   clock.heading.value.set(Math.sin(direction),-Math.cos(direction))
+  // The sail wind stays fairly steady as a front passes. On shore
+  // the squall puts a sustained load on the crowns between gusts.
+  const speed=windAt(g.w.time).speed
+  const force=Math.max(sky.storm.value,T.MathUtils.smoothstep(speed,12,20))
+  clock.bend.value.copy(clock.heading.value).multiplyScalar(Math.min(1,speed/8)+force*5.6)
   const site=g.mode==='survey'&&g.survey?.ghost
   if(site){
    const clearance=Math.hypot(...size(site))*.61+3.14

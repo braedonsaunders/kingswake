@@ -61,7 +61,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
   const ground=s.settle?.floating?()=>0:(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
-  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
+  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>{if(s.crawler){const h=s.crawler(g.w?.time??0,g.w);return {x:h.x+x,z:h.z+z}}return toWorld(s,x,z)},
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   const hinges=[]
@@ -70,7 +70,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   yield
   const walls=b.finish(palette)
   root.add(walls)
-  const mobile=!!(s.drift||s.settle?.floating)
+  const mobile=!!(s.drift||s.crawler||s.settle?.floating)
   if(!mobile)freeze(walls)
   if(stage){
    entry.inside=mobile?movingParts(stage,[walls]):batch(walls)
@@ -107,11 +107,11 @@ export function makeSites(scene,chart,g,quality,renderer){
   for(const s of sites){
    if(s.gone||s.city)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
-   if(!s.drift&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?Math.max(800,s.view||800):600)&&!live.has(s))continue
-   const here=s.drift?.(g.w?.time??0,g.w)||s,far=range(s)
+   if(!s.drift&&!s.crawler&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?Math.max(800,s.view||800):600)&&!live.has(s))continue
+   const here=s.drift?.(g.w?.time??0,g.w)||s.crawler?.(g.w?.time??0,g.w)||s,far=range(s)
    // Flying over a roof must not request the voices in its rooms.
    const d=Math.hypot(here.x-x,here.z-z,flying?y-s.y:0)
-   const target=dx<far+200&&!s.drift?Math.hypot(dx,s.z-approach.z):Infinity
+   const target=dx<far+200&&!s.drift&&!s.crawler?Math.hypot(dx,s.z-approach.z):Infinity
    const rangeHere=Math.min(d,target)
    if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
    if(d<120&&!voicePrefetched.has(s.id)&&!(s.settle?._h&&!s.settle._loaded)&&!(s.land?._h&&!s.land._loaded)){
@@ -150,14 +150,19 @@ export function makeSites(scene,chart,g,quality,renderer){
      else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
-     const mobile=!!(s.drift||s.settle?.floating)
+     const mobile=!!(s.drift||s.crawler||s.settle?.floating)
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!mobile)freeze(entry.far)
      if(stage)entry.outside=mobile?movingParts(stage,[entry.far]):batch(entry.far)
     }
     entry.job=raise(s,entry,builders[name])
     if(slice)yield
    }
-   if(s.drift){
+   if(s.crawler){
+    entry.root.position.set(here.x,s.y+(here.y||0),here.z)
+    entry.root.rotation.set(here.pitch||0,-(here.yaw||0),here.roll||0,'YXZ')
+    entry.root.updateMatrix()
+    entry.root.updateMatrixWorld(true)
+   }else if(s.drift){
     entry.root.position.set(here.x,s.y,here.z)
     entry.root.rotation.y=here.yaw
     entry.root.updateMatrix()
@@ -170,7 +175,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
-   const nearR=s.settle?.fogOnly?640:s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:s.land?72:far
+   const nearR=s.crawler?340:s.settle?.fogOnly?640:s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:s.land?72:far
    const fogGone=!!s.settle?.fogOnly&&!mistHookCycle(g.w?.time??0,state().state).active
    if(entry.job)entry.outside?.show(!fogGone)
    if(entry.far&&entry.job&&rangeHere>nearR)continue
@@ -185,7 +190,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
     if(!entry.near.visible){entry.parts?.show(false);continue}
    }
-   const eye=toLocal(s,x,z)
+   const eye=s.crawler?{x:x-here.x,z:z-here.z}:toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
    entry.parts?.show(true)
    for(const l of entry.lights){
@@ -221,7 +226,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   const time=g.w?.time??g.clock,deep=q.swim&&q.depth>.3,night=isNight(time),st=state()
   const yaw=q.ride?(g.transport?.aim?.()??q.yaw):q.yaw,list=[]
   for(const s of sites){
-   if(s.gone||!s.drift&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
+   if(s.gone||!s.drift&&!s.crawler&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
    for(const m of s.marks){
     const key=s.id+'.'+m.id
     if(absent(g.w,key)||!canOfferInMode(q,m))continue

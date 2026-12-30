@@ -265,7 +265,7 @@ export function actor(site,i,palette,successor=0){
  const terrain={height:d.level}
  const step={}
  let familiar=false,greetAt=0,glance=0,tilt=0
- let heard=0,toward=0,held=null,seenAt=0,regard=null,parts=null,waved=''
+ let heard=0,toward=0,answer=null,held=null,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
  // Before the tailor finishes the geometry is a single empty triangle.
@@ -273,7 +273,7 @@ export function actor(site,i,palette,successor=0){
  return {group,key,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
-   regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
+   regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held=answer={end:(at??seenAt)+secs,x:group.position.x,z:group.position.z,secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
   nudge(t){if(!blow&&!fear)blow={at:t,down:false,light:true,held:.6,x:group.position.x,z:group.position.z,side:i%2?1:-1}},
   kind,get act(){return doing},get held(){return held},get fear(){return fear},
   get down(){return blow?.down&&data.fall!=null},
@@ -318,6 +318,7 @@ export function actor(site,i,palette,successor=0){
   move(t,eye,talking,g){
   const now=g?.w?.time??t,farSkip=low?14:path?72:36
   if(last>=0&&now>=lastNow&&now<nextAt&&group.visible&&!blow&&!regard&&!talking&&!g?.w?.province?.justice?.flights?.[key]&&hypot(eye.x-group.position.x,eye.z-group.position.z)>farSkip){
+   if(path)site.room?.reserve(group.position.x,group.position.z)
    group.matrixWorldAutoUpdate=false
    return false
   }
@@ -332,16 +333,22 @@ export function actor(site,i,palette,successor=0){
    group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
-  held=stopped(g?.w?.province?.justice,key,now)
+  if(answer&&(t>=answer.end||blow))answer=null
+  held=stopped(g?.w?.province?.justice,key,now)||answer
   const f=g?.w?.province?.justice?.flights?.[key],escape=flightAt(f,now,flight)
   if(escape){
-   held=null;busy=0;regard=null
+   answer=held=null;busy=0;regard=null
    group.position.set(escape.x,d.level(escape.x,escape.z),escape.z)
    group.rotation.y=escape.a
    walk=escape.clip==='run'?1.5:escape.clip==='walk'?.74:0
   }else if(stall)group.position.copy(home)
   const p=path&&!escape?errandPose(d,g.w,key,day,k,i,profile.as,guard):null
   if(path&&!p&&!escape){group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false}
+  if(p&&answer){
+   p.x=answer.x;p.z=answer.z;p.walk=0;site.room?.reserve(p.x,p.z)
+  }else if(p&&site.room&&!site.room.place(p,!!p.walk)){
+   group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false
+  }
   if(p){
    group.position.set(p.x,d.level(p.x,p.z),p.z)
    walk=p.walk

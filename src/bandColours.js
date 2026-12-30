@@ -2,6 +2,7 @@ import * as T from 'three'
 import {factions} from '../shared/factions.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {canvasFor} from './shipwright.js'
+import {blaze,burning} from './flames.js'
 import {facesFor} from './kinds.js'
 
 // One stencil on the standard, the warrant and the flags at home.
@@ -197,6 +198,9 @@ export function kit(a,e){
    put(new T.CylinderGeometry(.145,.145,2.25,10),0x744829,.32,.06,-.48,Math.PI/2)
    for(const z of [-1.53,-1.3,.48])put(new T.CylinderGeometry(.16,.16,.14,10),0x333130,.32,.06,z,Math.PI/2)
    for(const z of [-.86,.16])box(0x563421,.32,.08,z,.69,.064,.075)
+  }else if(e.special==='torch'){
+   put(new T.CylinderGeometry(.033,.024,.81,9),0x684125,.31,.29,.16,0,-.23)
+   put(new T.CylinderGeometry(.081,.06,.19,9),0x352b22,.402,.68,.16,0,-.23)
   }else if(e.special==='sapper'){
    put(new T.CylinderGeometry(.21,.21,.5,12),0xc1381c,0,.28,.25)
    for(const h of [.1,.47])put(new T.CylinderGeometry(.22,.22,.05,12),0x493c31,0,h,.25)
@@ -208,6 +212,12 @@ export function kit(a,e){
   }
  })
  gear.castShadow=true
+ if(e.special==='torch'){
+  const fire=burning(blaze(.427,.756,.16,.18,.38,{smoke:.14}))
+  gear.add(fire)
+  const dispose=a.dispose
+  a.dispose=()=>{fire.geometry.dispose();dispose?.()}
+ }
  a.signal=(actor,time)=>{
   gear.visible=!actor.spent
   if(e.special==='ram'){
@@ -227,6 +237,12 @@ export function warningSign(m,o,ground){
  m.tube('oak',wood,[[x,-.45,0],[x,2.48,0]],.048,8)
  m.box('canvas',f.colour,x,1.52,.05,.48,.8,.026)
  m.box('canvas',f.trim,x,2.22,.05,.48,.075,.03)
+ if(o.friend){
+  // A black ribbon across their colours means the scout got no reply.
+  m.box('canvas',factions[o.friend].colour,.96,1.76,.11,.31,.49,.023)
+  m.box('canvas',factions[o.friend].trim,.96,1.62,.13,.31,.042,.014)
+  if(o.doubt)m.beam('canvas',0x16130f,[.81,1.55,.16],[1.1,1.99,.16],.08,.018)
+ }
  if(o.stage===0){
   m.box('canvas',0xe0c890,x,1.64,.07,.31,.39,.014)
   m.beam('brass',0x949599,[x,1.93,.08],[x+.08,2.1,.31],.058,.018)

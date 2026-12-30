@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {caves} from '../../shared/caves/index.js'
 import {mouthBasis} from '../../shared/caves/stone.js'
 import {shaft,waterfall,cavePool,caveStone} from '../webgpu/lightCaves.js'
+import {rockMaterial} from '../wildRocks.js'
 import {reveal} from './cut.js'
 import {caveLampLit} from './play.js'
 import {buildMineTimbers,buildRails,buildLifts,buildPumps,buildDoors,buildMineGlow} from './mineView.js'
@@ -389,7 +390,7 @@ function buildCrystals(c){
 function buildLanterns(c){
  const list=(c.lamps||[]).filter(l=>!l.kind||l.kind==='lantern')
  if(!list.length)return null
- const group=new T.Group(),handles=[]
+ const group=new T.Group(),handles=[],metal=[],stands=[]
  const iron=new T.MeshStandardMaterial({color:0x1e1b18,roughness:.58,metalness:.72})
  const stone=new T.MeshStandardMaterial({color:0x36383b,roughness:.92,metalness:.05})
  const glassOn=new T.MeshBasicMaterial({color:0xffcb70})
@@ -411,14 +412,15 @@ function buildLanterns(c){
  for(const [i,l] of list.entries()){
   const [x,y,z]=l.at,item=new T.Group()
   item.position.set(x,y,z)
-  const cairn=new T.Mesh(cairnGeo,stone);cairn.rotation.y=i*1.7;item.add(cairn)
-  const base=new T.Mesh(baseGeo,iron);base.position.y=.34;item.add(base)
+  // Only the glass and its glow change when somebody pinches a wick.
+  stands.push(cairnGeo.clone().rotateY(i*1.7).translate(x,y,z))
+  metal.push(baseGeo.clone().translate(x,y+.34,z),capGeo.clone().translate(x,y+.63,z))
   const chim=new T.Mesh(bodyGeo,l.lit===false?glassOff:glassOn);chim.position.y=.48;item.add(chim)
-  const cap=new T.Mesh(capGeo,iron);cap.position.y=.63;item.add(cap)
   const sp=new T.Sprite(haloMat);sp.position.y=.5;sp.scale.set(1.1,1.1,1);sp.visible=l.lit!==false;item.add(sp)
   group.add(item)
   handles.push({l,chim,sp,lit:l.lit!==false})
  }
+ group.add(new T.Mesh(mergeGeos(stands),stone),new T.Mesh(mergeGeos(metal),iron))
  return {
   group,
   sync(st,now){
@@ -592,9 +594,9 @@ function buildMist(c){
 }
 
 function makeLampUniforms(c){
- const lamps=Array.from({length:20},()=>new T.Vector4())
- const lampCols=Array.from({length:20},()=>new T.Vector3())
- const list=(c.lamps||[]).slice(0,20)
+ const list=(c.lamps||[]).slice(0,20),length=max(1,list.length)
+ const lamps=Array.from({length},()=>new T.Vector4())
+ const lampCols=Array.from({length},()=>new T.Vector3())
  const sync=(st,now)=>{
   for(let i=0;i<list.length;i++){
    const l=list[i],[x,y,z]=l.at
@@ -609,7 +611,7 @@ function makeLampUniforms(c){
    }else{
     const on=caveLampLit(l,st,now)
     lamps[i].set(x,y+.58,z,on?(l.kind==='camp'?20:11.5):0)
-    lampCols[i].set(1.,.52,.18)
+    lampCols[i].set(1,.68,.41)
    }
   }
  }
@@ -637,19 +639,33 @@ function gneiss(c,lamps,lampCols,exterior=false){
 
 export function underground(scene,chart,g){
  let current,worker,root,mats=[],poolMats=[],poolsObj=null,mist=null,skylights=null,falls=null,bats=null,lanterns=null,lampRig=null,railsObj=null,liftsObj=null,pumpsObj=null,doorsObj=null,mineGlow=null,prevTime=0
+ // A timbered decline turns under the brow almost immediately. Keep
+ // its portal on the surface and bring up the workings on the approach.
+ // A natural cavern may be visible through an open shaft from far above.
+ let portal
  function change(c){
-  worker?.terminate()
-  if(root){
-   root.removeFromParent()
-   root.traverse(o=>{
+  worker?.terminate();worker=null
+  for(const group of [root,portal])if(group){
+   group.removeFromParent()
+   group.traverse(o=>{
     o.geometry?.dispose()
     if(Array.isArray(o.material))o.material.forEach(m=>{m.map?.dispose();m.bumpMap?.dispose();m.dispose()})
     else if(o.material){o.material.map?.dispose();o.material.bumpMap?.dispose();o.material.dispose()}
    })
-   root=null;mats=[];poolMats=[];poolsObj=null;mist=null;skylights=null;falls=null;bats=null;lanterns=null;lampRig=null;railsObj=null;liftsObj=null;pumpsObj=null;doorsObj=null;mineGlow=null
   }
+  portal=root=null;mats=[];poolMats=[];poolsObj=null;mist=null;skylights=null;falls=null;bats=null;lanterns=null;lampRig=null;railsObj=null;liftsObj=null;pumpsObj=null;doorsObj=null;mineGlow=null
   current=c;reveal(null)
-  if(!c)return
+  if(!c?.mouths?.length||!c.mouths.every(m=>m.timber)||c.shafts?.some(s=>s.sky))return
+  portal=new T.Group()
+  portal.userData.caveKeep=true
+  portal.position.set(c.x,c.y,c.z)
+  const geo=buildMouthArches(c,chart),n=geo.attributes.normal,light=new Float32Array(n.count*3)
+  for(let i=0;i<n.count;i++)light.fill(.73+.27*n.getY(i),i*3,i*3+3)
+  geo.setAttribute('color',new T.BufferAttribute(light,3))
+  portal.add(new T.Mesh(geo,rockMaterial()),buildMineTimbers({mouths:c.mouths}))
+  scene.add(portal)
+ }
+ function excavate(c){
   worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
   worker.onmessage=({data:{points,indices}})=>{
    if(current!==c)return
@@ -659,14 +675,18 @@ export function underground(scene,chart,g){
    geo.computeVertexNormals()
    lampRig=makeLampUniforms(c)
    const rock=gneiss(c,lampRig.lamps,lampRig.lampCols,false)
-   const archMat=gneiss(c,lampRig.lamps,lampRig.lampCols,true)
-   mats=[rock,archMat]
+   mats=[rock]
    root=new T.Group()
    root.userData.caveKeep=true
    root.position.set(c.x,c.y,c.z)
    root.add(new T.Mesh(geo,rock))
-   const archGeo=buildMouthArches(c,chart)
-   if(archGeo)root.add(new T.Mesh(archGeo,archMat))
+   if(!portal){
+    const archGeo=buildMouthArches(c,chart)
+    if(archGeo){
+     const archMat=gneiss(c,lampRig.lamps,lampRig.lampCols,true)
+     mats.push(archMat);root.add(new T.Mesh(archGeo,archMat))
+    }
+   }
    import('../../shared/caves/stone.js').then(({survey})=>{
     if(current!==c||!root)return
     const stGeo=buildStalactites(c,survey(c))
@@ -678,7 +698,7 @@ export function underground(scene,chart,g){
    const signs=buildSigns(c,chart);if(signs)root.add(signs)
    const things=buildThings(c);if(things)root.add(things)
    const ladders=buildLadders(c);if(ladders)root.add(ladders)
-   const timbers=buildMineTimbers(c);if(timbers)root.add(timbers)
+   const timbers=buildMineTimbers(portal?{...c,mouths:[]}:c);if(timbers)root.add(timbers)
    railsObj=buildRails(c);if(railsObj)root.add(railsObj.group)
    liftsObj=buildLifts(c);if(liftsObj)root.add(liftsObj.group)
    pumpsObj=buildPumps(c);if(pumpsObj)root.add(pumpsObj.group)
@@ -698,7 +718,12 @@ export function underground(scene,chart,g){
   const p=camera.position
   const c=caves.find(o=>abs(o.x-p.x)<260&&abs(o.z-p.z)<320)
   if(current!==c)change(c)
+  if(!c)return
+  const near=!portal||g.walker?.cave===c.id||c.mouths.some(m=>hypot(p.x-c.x-m.x,p.z-c.z-m.z)<32)
+  if(near&&!worker)excavate(c)
   if(!root)return
+  if(root.visible!==near){root.visible=near;reveal(near?c:null)}
+  if(!near)return
   eyeLocal.copy(p).sub(root.position)
   off.set(.28,-.24,-.06).applyQuaternion(camera.quaternion)
   const held=g.p?.tool==='lantern'&&!g.swim

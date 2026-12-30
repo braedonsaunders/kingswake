@@ -482,7 +482,7 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('battle',()=>battle.update(dt,camera))
   if(landing)yield
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
-  g.safe('splashes',()=>splashes.update(dt))
+  g.safe('splashes',()=>splashes.update(g.w.time))
   g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
@@ -525,8 +525,8 @@ export async function province(renderer,chart,g,api,ready){
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
-  // Clip the lantern to the belt to leave both hands free for a tool.
-  const working=helm.mine&&!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel'].includes(g.p.tool)
+  // Keep the belt light on when the miner puts the shovel away.
+  const working=helm.mine&&!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel','hands'].includes(g.p.tool)
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()

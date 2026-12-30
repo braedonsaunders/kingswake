@@ -82,6 +82,16 @@ export function rebuild(layers,wind,data,n){
  }
 }
 
+// A large fleet and a few oar puddles can ask for hundreds of heights
+// per frame. Interpolate one turn to keep the error below a millionth
+// without reducing a large world angle for every sine on every probe.
+const cycle=4096,scale=cycle/tau
+const sine=Float64Array.from({length:cycle+1},(_,i)=>sin(i/scale))
+function harmonic(turn){
+ const whole=floor(turn),i=whole&(cycle-1)
+ return sine[i]+(turn-whole)*(sine[i+1]-sine[i])
+}
+
 // Invert horizontal displacement before asking for the height. The
 // Fourier coordinate follows the water, the keel stays at its world point.
 export function probes(layers){
@@ -105,10 +115,10 @@ export function probes(layers){
   for(let j=0;j<3;j++){
    let u=0,v=0,h=0
    for(const w of active){
-    const a=gain[w.band]*w.amp,phi=w.kx*(x+dx)+w.kz*(z+dz)+w.angle-w.omega*age
-    if(j===2)h+=a*cos(phi)
+    const a=gain[w.band]*w.amp,turn=(w.kx*(x+dx)+w.kz*(z+dz)+w.angle-w.omega*age)*scale
+    if(j===2)h+=a*harmonic(turn+cycle/4)
     else{
-     const shift=bands[w.band].chop*a*sin(phi)
+     const shift=bands[w.band].chop*a*harmonic(turn)
      u+=w.nx*shift;v+=w.nz*shift
     }
    }

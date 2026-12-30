@@ -100,6 +100,8 @@ test('a rich pocket has the same double yield for a player and crew, even after 
  const lake=restart(world),D=lake.w.province.hearths[h.id]
  assert.ok(D.folk.some(q=>q.haul?.nickel===bag.nickel))
  assert.ok(run(lake,550,()=>D.stock.nsteel===4&&D.stock.peg>0))
+ const load=lake.w.province.builds.find(b=>b.id===mine.id).lastLoad
+ assert.ok(load?.goods.nickel>0&&load.at<=lake.w.time)
  assert.equal(D.stock.bar,4)
  run(lake,70)
  assert.equal(D.stock.bar,4)

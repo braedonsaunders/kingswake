@@ -300,11 +300,23 @@ function startPress(world,host,guest,site,mark,cfg,tell){
 }
 
 function startWork(world,host,guest,site,mark,cfg,tell){
- const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ const w=world.w,now=w.time,dur=guest?cfg.secs:(cfg.soloSecs||cfg.secs),until=now+dur,state=w.province.sites.state
  delete host.pair;delete host.sign
  host._pairHp=host.hp
  const hq=host.travel,skey=cfg.stateKey||'work'
- state[site.id+'.'+skey]={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ if(cfg.holdClutch){
+  const prev=state[site.id+'.'+skey]
+  let delay=prev?.delay||0
+  if(prev?.holdAt!=null&&prev?.until!=null){
+   if(now>=prev.until)delay+=prev.until-prev.holdAt
+   else if(now>prev.holdAt)delay+=now-prev.holdAt
+  }
+  state[site.id+'.'+skey]=guest
+   ?{at:now,holdAt:now,until,delay,paired:true,solo:''}
+   :{at:now,holdAt:null,until,delay,paired:false,solo:cfg.resident}
+ }else{
+  state[site.id+'.'+skey]={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ }
  const fmt=(s,other)=>String(s||'').replaceAll('{partner}',other||'').replaceAll('{resident}',cfg.residentName)
  if(guest){
   delete guest.pair;delete guest.sign
@@ -316,6 +328,12 @@ function startWork(world,host,guest,site,mark,cfg,tell){
   recordVisit(world,guest,site,mark,tell)
   const hb=cfg.tale&&cfg.good?grantOnce(world,host,cfg.tale,cfg.good,tell):false
   const gb=cfg.tale&&cfg.good?grantOnce(world,guest,cfg.tale,cfg.good,tell):false
+  if(cfg.keep){
+   for(const pl of [host,guest]){
+    pl.keeps??=[]
+    if(!pl.keeps.includes(cfg.keep)){pl.keeps.push(cfg.keep);tell(world,pl)}
+   }
+  }
   world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:cfg.sound,paired:true,partner:host.id})
   world.msg(fmt(cfg.hostMsg,guest.name)+(hb&&cfg.bonusLine?' '+cfg.bonusLine:''),cfg.sound,host.id)
   world.msg(fmt(cfg.guestMsg,host.name)+(gb&&cfg.bonusLine?' '+cfg.bonusLine:''),cfg.sound,guest.id)
@@ -877,7 +895,7 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
   :cfg.waitMsg?cfg.waitMsg.replaceAll('{wait}',String(wait)).replaceAll('{solo}',soloText)
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
- world.msg(waitMsg,'',p.id)
+ world.emit({type:'notice',only:p.id,text:waitMsg,sound:'',pairUntil:p.pair.u})
  return true
 }
 
@@ -892,7 +910,7 @@ export function leavePair(world,p,reason=''){
   delete p.doing;delete p._pairHp
   if(k==='duet'||k==='signal'||k==='work'||k==='dive'){
    const st=world.w?.province?.sites?.state?.[track.site+'.'+(track.stateKey||k)]
-   if(st&&st.until>world.w.time)st.until=world.w.time
+   if(st&&st.holdAt==null&&st.until>world.w.time)st.until=world.w.time
   }
   const other=world.active.get(otherId)
   if(other?.doing?.track?.pair===p.id){

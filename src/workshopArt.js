@@ -152,7 +152,13 @@ export function drawFurniture(g){
    // Over something that stands there only the outline is shown, and not two things in one.
    placer.mesh.visible=p.error!=='Another piece is in the way'
    const span=limit(b)*2
-   placer.room.scale.set(span,1,span);placer.room.position.set(b.x,lift+.024,b.z);placer.room.rotation.y=b.r*Math.PI/2
+   if(b.runBelow&&p.bay){
+    const [l,r,a,d]=p.bay
+    placer.room.scale.set(r-l,1,d-a);placer.room.position.set((l+r)/2,lift+.024,(a+d)/2)
+   }else{
+    placer.room.scale.set(span,1,span);placer.room.position.set(b.x,lift+.024,b.z)
+   }
+   placer.room.rotation.y=b.r*Math.PI/2
    placer.root.visible=true
   }else{
    placer.root.visible=false

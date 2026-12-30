@@ -44,8 +44,11 @@ export function makeLine(){
    if(ahead==null)return heard
    if(shown==null||Math.abs(goal-shown)>4){shown=goal;seen=at;return shown}
    const dt=Math.max(0,at-seen);seen=Math.max(seen,at)
-   const off=goal-shown-dt
-   return shown+=dt*Math.min(1.5,Math.max(0,1+off*1.5))
+   const rate=1+(goal-shown-dt)*1.5
+   // A shorter trip for the next packet must not speed up every
+   // ripple. Still let a paused or disconnected lake come to rest.
+   const low=still||this.silent>1.6?0:.951
+   return shown+=dt*Math.min(1.049,Math.max(low,rate))
   },
   get late(){return late},
   get silent(){return ahead==null?0:seconds()-at}

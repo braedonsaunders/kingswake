@@ -95,3 +95,16 @@ test('the next bend can lead away from the pin',()=>{
  assert.equal(bendHint(s,[{x:-282,z:282},east]),'Bend in 400 m, southwest')
  assert.equal(bendHint(s,[east]),'')
 })
+
+test('a second pursuer prompts the pilot handover once, between volleys',()=>{
+ const watch=combatWatch(),ship={id:8,pilot:true},pair=[1,2].map(id=>({id,chasing:8,hp:100}))
+ const alert=(clock,pad=false)=>watch(ship,pair,null,null,100,clock,pad).alert
+ pair[0].aimAt=101
+ assert.match(alert(0),/Brace/)
+ pair[0].aimAt=0
+ assert.match(alert(1),/A or D/)
+ assert.match(alert(2,true),/Move LS/)
+ assert.equal(alert(5),'')
+ ship.pilot=false
+ assert.equal(alert(6),'')
+})

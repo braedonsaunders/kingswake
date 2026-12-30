@@ -2,7 +2,9 @@
 // a time, for somebody who has never done it: what to build, what to press, and who
 // is still waiting for work. Later on it is what the place needs to grow.
 import {dietOf} from '../shared/townLife.js'
-import {DAY,goalsOf,grades,nextSettlers,slotsOf,isKind} from '../shared/holds.js'
+import {frozenFields} from '../shared/season.js'
+import {madeAt} from '../shared/routes.js'
+import {DAY,lengthOf,goalsOf,grades,nextSettlers,slotsOf,isKind} from '../shared/holds.js'
 import {roleOf,groups} from '../shared/works.js'
 import {plans} from '../shared/rules.js'
 import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
@@ -76,4 +78,20 @@ export function rationsLeft(h,d,now,kitchen){
  const daily=dietOf(n,h.grade,kitchen&&d.table?.bread>now-DAY),days=daily?food/daily:Infinity
  const time=!n?'':days<1?'under a day':days<2?'1 day':Math.floor(days)+' days'
  return {daily,days,line:food+(food===1?' ration':' rations')+(time?' · '+time:'')}
+}
+
+// Only time a delivery once somebody is walking to the store. A basket
+// of fish can also be going to the drying rack.
+export function foodOutlook(slots,folk,w){
+ let open=0,next=Infinity,ripe=Infinity
+ for(const q of folk)if(q.rations&&q.p&&q.v>0&&!q.held)next=Math.min(next,q.at+lengthOf(q.p)/q.v+1.1-w.time)
+ for(const {job,b,has,most} of slots){
+  if(job!=='fisher'&&job!=='grower'||!['','food'].includes(madeAt(b)))continue
+  if(job==='grower'&&frozenFields(w))continue
+  open+=max(0,most-has.length)
+  if(has.length&&b.crop?.at&&!b.crop.pause)ripe=Math.min(ripe,b.crop.at+b.crop.of-w.time)
+ }
+ const wait=t=>t<60?max(5,ceil(t/5)*5)+' s':ceil(t/60)+' min'
+ const news=next<Infinity?'Delivery in about '+wait(next)+'.':ripe<=0?'Ready to harvest.':ripe<Infinity?'Harvest ready in '+wait(ripe)+'.':'No rations on the way.'
+ return news+(open?' '+open+' open food '+(open===1?'job':'jobs')+' in Work.':'')
 }

@@ -6,7 +6,8 @@ import {makeDog} from './dog.js'
 import {impacts} from './impacts.js'
 import * as T from 'three'
 import {actorStep} from './tread.js'
-import {camps as marches} from '../shared/marches.js'
+import {DAY} from '../shared/holds.js'
+import {camps as marches,byRoad} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
@@ -108,7 +109,51 @@ export function roadFighter(e){
  return a
 }
 
+// Smoke is visible from the helm. The two displaced travellers only need
+// bodies when somebody is close enough to see the roadside.
+function aftermath(scene,chart,g){
+ let smoke,until,people=[]
+ return eye=>{
+  const {quarrel:o,time}=g.w
+  if(until!==o?.until){
+   if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke=null}
+   until=o?.until
+   for(const a of people){a.group.removeFromParent();a.dispose?.()}
+   people=[]
+  }
+  if(!o?.camp||o.until<=time)return
+  const c=byRoad.get(o.camp)
+  if(o.kind==='fight'&&!smoke&&distance(c,eye)<1400){
+   smoke=burning([['smoke',0,2,0,8,.08],['smoke',2,3,1,5,.15]])
+   smoke.position.set(c.x,chart.height(c.x,c.z),c.z)
+   scene.add(smoke)
+  }
+  const v=o.verge
+  if(!v||distance(v,eye)>75){
+   for(const a of people)a.group.visible=false
+   return
+  }
+  if(!people.length)for(const side of [-1,1]){
+   const a=wear(makePerson('settler'),c.id+side),x=v.x+side*Math.cos(v.yaw)*.63,z=v.z-side*sin(v.yaw)*.63
+   a.group.position.set(x,chart.height(x,z),z)
+   a.group.rotation.y=v.yaw+side*1.08
+   a.lug=errand(a.group)
+   if(side===1){
+    const bag=shouldered()
+    if(bag)a.group.getObjectByName('chest').add(bag)
+   }
+   scene.add(a.group);people.push(a)
+  }
+  for(const [i,a] of people.entries()){
+   a.group.visible=true
+   a.update(time,0,0,false,{},time)
+   a.lug.do(i?'sling':'chat',1,time,{since:o.until-DAY,first:!i})
+  }
+ }
+}
+
 export function road(scene,chart,g){
+ const news=aftermath(scene,chart,g)
  const sluice=marches.find(c=>c.kind==='mouth'),chain=riverChain(scene,sluice)
  const actors=new Map(),debris=impacts(scene,g)
  const light=new T.PointLight(0xff943a,0,6,1.6)
@@ -131,6 +176,7 @@ export function road(scene,chart,g){
  g.actorOf=id=>actors.get(id)
  let combat
  function update(dt,camera){
+  news(camera.position)
   chain(camera.position,g.w.province?.encounters?.[sluice.id])
   debris.update(dt)
   // From the helm, a friend over the rail can be watched but not helped.

@@ -141,9 +141,14 @@ export function* ridgeTent(baseMason,ground,cloth,u0=0,v0=0,rot=0){
 }
 
 export function makeCamp(scene,game,c){
- let job=pitch(scene,game,c),animate,disposed=false
+ let job=pitch(scene,game,c),animate,disposed=false,flag=game.w.encounters?.[c.id]?.garrison
  const step=(dt,camera)=>{
   if(disposed)return
+  const next=game.w.encounters?.[c.id]?.garrison
+  if(animate&&flag!==next){
+   animate.dispose();animate=null;flag=next
+   job=pitch(scene,game,c)
+  }
   if(job){
    const until=performance.now()+.78
    do{

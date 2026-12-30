@@ -1,8 +1,8 @@
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,vec3,vec4,float,uniform,uniformArray,texture,varying,uv,positionGeometry,positionWorld,positionView,normalGeometry,
+import {Fn,If,Loop,vec2,vec3,vec4,float,uniform,uniformArray,varying,uv,positionGeometry,positionWorld,positionView,normalGeometry,
  normalViewGeometry,mix,max,smoothstep} from 'three/tsl'
 import {lampScene} from './lightLamps.js'
-import {stoneMaps} from '../wildStone.js'
+import {mineRock} from './mineRock.js'
 
 function material(name,uniforms,fragment,options={}){
  const m=new T.NodeMaterial()
@@ -45,7 +45,7 @@ function lights(lamps,cols){
   lamps:uniformArray(lamps,'vec4'),lampCols:uniformArray(cols,'vec3')}
 }
 function eachLight({lamps,lampCols},fn){
- Loop(20,({i})=>{
+ Loop(lamps.array.length,({i})=>{
   const lamp=lamps.element(i)
   If(lamp.w.greaterThan(0),()=>{fn(lamp,lampCols.element(i))})
  })
@@ -80,54 +80,21 @@ export function cavePool(p,lamps,cols){
  },{transparent:true,depthWrite:false})
 }
 
-// Project the joint and mineral fields in the cave's frame. Both the cut
-// walls and the pillars in a chamber meet at the same strata.
-function stone(p,land,exterior,poolY){
- const maps=stoneMaps(),joints=texture(maps.joints.value),minerals=texture(maps.minerals.value)
- const w=land.pow2().pow2(),weights=w.div(w.dot(vec3(1)).max(.001))
- function project(map,q){
-  const x=map.sample(q.zy),y=map.sample(q.xz),z=map.sample(q.xy)
-  const blend=(a,b,c)=>a.mul(weights.x).add(b.mul(weights.y),c.mul(weights.z))
-  return {field:blend(x,y,z),slope:blend(vec3(0,x.b.sub(.502),x.r.sub(.502)),vec3(y.r.sub(.502),0,y.b.sub(.502)),vec3(z.r.sub(.502),z.b.sub(.502),0))}
- }
- const strike=vec3(p.x.sub(p.y.mul(.19)).add(p.z.mul(.17)),p.y.add(p.x.mul(.24)).sub(p.z.mul(.21)),p.z.add(p.y.mul(.26)).sub(p.x.mul(.22))).toVar()
- const cloud=project(minerals,strike.mul(vec3(.042,.06,.042))).field.toVar()
- strike.addAssign(cloud.r.mul(vec3(.78,.68,.74)).add(vec3(0,cloud.a.mul(.19),0)))
- const {field:bed,slope:bedSlope}=project(joints,strike.mul(vec3(.058,.072,.058)))
- const {field:rock,slope:fineSlope}=project(joints,strike.mul(vec3(.22,.28,.22)).add(.63))
- const fault=project(joints,vec3(strike.x.sub(p.y.mul(.34)),p.y.add(p.z.mul(.1)),strike.z.add(p.y.mul(.22))).mul(vec3(.085,.028,.085)).add(.32)).field
- const grit=project(minerals,p.mul(.72)).field,fine=project(minerals,p.mul(2.9)).field
- const grain=grit.b.sub(.5),crack=smoothstep(.08,.36,fault.g.add(rock.g.sub(.5).mul(.14))).oneMinus()
- const oxide=smoothstep(.32,.8,cloud.r.mul(.48).add(bed.a.mul(.34),rock.a.mul(.18)))
- const lamina=smoothstep(.2,.78,cloud.a.mul(.46).add(rock.a.mul(.36),grit.a.mul(.18)))
- const mica=smoothstep(.68,.84,fine.g.mul(.58).add(grit.b.mul(.42)))
- const vein=smoothstep(.76,.92,rock.a.mul(.62).add(cloud.r.mul(.38))).mul(smoothstep(.35,.7,bed.g))
- const base=mix(vec3(.036,.042,.054),vec3(.095,.078,.072),oxide).toVar()
- base.mulAssign(lamina.mul(.6).add(.58,grain.mul(.24)).sub(mica.mul(.15)))
- base.addAssign(vec3(.13,.125,.12).mul(vein,.55).add(vec3(.07,.065,.06).mul(smoothstep(.78,.95,grit.b))))
- const faces=bed.g.mul(1.22).add(.2).mul(rock.g.mul(.72).add(.56),fault.g.mul(.36).add(.78).sub(crack.mul(.58,smoothstep(.16,.7,bed.a))))
- base.mulAssign(faces.clamp(.16,1.15))
- const slope=bedSlope.mul(.82).add(fineSlope.mul(.38))
- const N=land.sub(slope.mul(exterior.greaterThan(.5).select(.55,.74))).normalize().toVar()
- const rel=bed.g.mul(.44).add(rock.g.mul(.34),grit.a.mul(.14),fine.b.mul(.08))
- const dp=p.dFdx(),r1=p.dFdy().cross(N),r2=N.cross(dp),det=dp.dot(r1).toVar()
- const grad=r1.mul(rel.dFdx()).add(r2.mul(rel.dFdy())).mul(det.sign()).toVar()
- If(det.abs().greaterThan(1e-7),()=>{N.assign(N.sub(grad.div(max(det.abs(),grad.length().mul(4.8))).mul(.52)).normalize())})
- const floor=smoothstep(.64,.86,land.y).mul(exterior.oneMinus())
- const gravel=mix(vec3(.028,.027,.025),vec3(.062,.056,.048),smoothstep(.24,.76,grit.r.mul(.55).add(fine.a.mul(.45))))
- base.assign(mix(base,gravel.mul(fine.b.mul(.48).add(.76)),floor.mul(.82)))
- const nearWater=smoothstep(-.1,2.4,p.y.sub(poolY)).oneMinus()
- const seep=smoothstep(.52,.7,fault.a.add(grain.mul(.08))).mul(smoothstep(.22,.62,land.y.abs()).oneMinus(),exterior.mul(.7).oneMinus())
- const wet=max(nearWater,seep.mul(.85)).clamp()
- const flow=smoothstep(.7,.86,fault.a.mul(bed.a).add(grit.r.mul(.14))).mul(smoothstep(.2,.58,land.y.abs()).oneMinus(),exterior.oneMinus())
- base.assign(mix(base,vec3(.13,.115,.095),flow.mul(.44)).mul(mix(1,.54,wet)))
- return {base,N,cloud,grit,rock,fine,mica,wet}
-}
-
-function cavern(u,local){
+// Use the same cliff scan and fractured grain as the player's cuttings.
+// These workings are in bedrock even where the turf overhead is thin.
+// The lanterns, skylights and pools all use the cave's own coordinates.
+function cavern(u,local,mined){
  const {eye,eyeOff,torch,day,time,exterior,poolY,mouths,skySpot:spot}=u
- const p=positionGeometry,land=normalGeometry.normalize(),V=eye.sub(p).normalize()
- const {base,N,cloud,grit,rock,fine,mica,wet}=stone(p,land,exterior,poolY)
+ const p=positionGeometry,land=normalGeometry.normalize().toVar(),V=eye.sub(p).normalize()
+ const N=vec3(land).toVar()
+ const depth=p.y.negate().add(6).max(4)
+ const base=mined(vec3(0),N,p,land,vec2(depth,0),vec4(0)).toVar()
+ // Water lies in shallow hollows and climbs the foot of the wall at a pool.
+ const floor=smoothstep(.67,.94,land.y).mul(exterior.oneMinus())
+ const patch=p.x.mul(1.6).add(p.z.mul(.75)).sin().add(p.z.mul(2.3).sin(),base.r.mul(5)).toVar()
+ const wet=max(smoothstep(-.1,1.2,p.y.sub(poolY)).oneMinus(),floor.mul(smoothstep(.08,1.55,patch))).toVar()
+ base.mulAssign(wet.mul(.42).oneMinus())
+ N.assign(mix(N,land,wet.mul(.48)).normalize())
  // The nearest opening sets the direction. A shaft of light can reach
  // farther down onto the island than the light from the mouth.
  const reach=float(0).toVar(),direction=vec3(0,1,0).toVar()
@@ -145,12 +112,10 @@ function cavern(u,local){
  reach.assign(max(reach,top))
  const island=smoothstep(.48,.78,land.y).mul(smoothstep(.15,.7,shaft),exterior.oneMinus())
  const allow=ext.select(smoothstep(.42,.76,land.y),max(island,smoothstep(.45,.78,land.y).mul(smoothstep(.35,.82,reach))))
- const moss=allow.mul(smoothstep(.34,.68,cloud.r.mul(.55).add(grit.g.mul(.45))))
- const lichen=allow.mul(smoothstep(.55,.75,grit.r.mul(.5).add(rock.a.mul(.5))),moss.oneMinus())
- base.assign(mix(base,mix(vec3(.042,.075,.024),vec3(.095,.138,.044),grit.b),moss.mul(ext.select(.88,.65))))
- base.assign(mix(base,vec3(.15,.17,.13).mul(fine.a.mul(.4).add(.8)),lichen.mul(.52)))
- const gloss=mica.mul(.58).add(.05,wet.mul(.55)).mul(moss.mul(.92).oneMinus())
- const power=mix(38,92,max(wet,mica))
+ const moss=allow.mul(smoothstep(.75,1.9,patch))
+ base.assign(mix(base,base.mul(vec3(.52,.89,.34)),moss.mul(.85)))
+ const gloss=wet.mul(.072).add(.0025)
+ const power=mix(22,66,wet)
  const spec=L=>N.dot(L.add(V).normalize()).max(0).pow(power).mul(gloss)
  function point(d){
   const r=d.dot(d),dist=r.sqrt().add(.001),L=d.div(dist),nl=N.dot(L)
@@ -174,7 +139,7 @@ function cavern(u,local){
  const flick=time.mul(11.3).sin().mul(.04).add(1,time.mul(26.7).sin().mul(.025))
  if(local)col.addAssign(base.mul(local.probes.sample(positionWorld,N),.45))
  const carried=local?local.shadows.carried(positionWorld,N):1
- col.addAssign(point(eye.add(eyeOff).sub(p)).mul(vec3(1,.55,.2),torch,flick,carried))
+ col.addAssign(point(eye.add(eyeOff).sub(p)).mul(vec3(1,.71,.46),torch,flick,carried))
  eachLight(u,(lamp,tint)=>{
   col.addAssign(point(lamp.xyz.sub(p)).mul(tint,lamp.w,tint.r.greaterThan(.8).select(flick,1)))
  })
@@ -184,6 +149,7 @@ function cavern(u,local){
 }
 
 export function caveStone(lamps,cols,mouths,poolY,exterior){
+ const {mined}=mineRock(null,lamps).kw
  return material('Gneiss',{...lights(lamps,cols),mouths:uniformArray(mouths,'vec4'),poolY:uniform(poolY),exterior:uniform(exterior?1:0),
-  eyeOff:uniform(new T.Vector3(.26,-.24,-.06)),torch:uniform(0)},cavern)
+  eyeOff:uniform(new T.Vector3(.26,-.24,-.06)),torch:uniform(0)},(u,local)=>cavern(u,local,mined))
 }

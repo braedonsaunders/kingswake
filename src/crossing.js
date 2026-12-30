@@ -876,7 +876,7 @@ export async function crossing(g,view,api){
   caveLiftTrack(g,q,dt)
   g.footsteps.mark(q)
   q.bed=chart.version
-  const step=Math.hypot(x-q.x,z-q.z)
+  const step=q.rideSite?Math.hypot(dx*dt,dz*dt):Math.hypot(x-q.x,z-q.z)
   if(!q.gang&&!q.aboard)budge(input,step,dt)
   q.steps+=step
   g.steps+=step*.21
