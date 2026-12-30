@@ -94,7 +94,7 @@ import {angleRod} from './rodGrip.js'
 import {given} from './throng.js'
 import {errand} from './errands.js'
 import {posture,placed} from './posture.js'
-import {airborne,pivot} from './peerPose.js'
+import {airborne,pivot,approachFriend} from './peerPose.js'
 import {dressGuns} from './firearms.js'
 import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
@@ -311,6 +311,16 @@ export async function province(renderer,chart,g,api,ready){
  const lamps=g.lamps=makeLampfield(g)
  let anglingLoad
  const models=new Map(),crew=new Map()
+ // Going over the rail changes the camera, not the ship. Take ownership
+ // of the models already in the scene until they leave the normal view.
+ function keepHull(id,m,s){
+  if(!s?.active||s.lost||s.id!==id)return false
+  const key=id+fitKey(s)+(s.mascot||'')
+  if(models.has(key))return false
+  m.veil(0)
+  models.set(key,m)
+  return true
+ }
  const flotsam=wreckField(scene,sea.wave,id=>g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship,sea.trails.wreck)
  g.drawnHull=id=>{
   const s=g.players.find(o=>o.ship?.id===id)?.ship
@@ -354,7 +364,7 @@ export async function province(renderer,chart,g,api,ready){
    const s=mine?null:p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
    if(s?.active&&s.id!==g.p.ship?.id&&privateIce(g))continue
-   if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
+   if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||!s.active&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
     if(!s.active)moored.add(berthKey(s))
     // An early rescue can put her back at her berth while the old hull is still going down.
     const rescued=s.lost&&p.berthed&&crewAtPier.some(o=>o.ship?.id===s.id&&!o.ship.active)
@@ -407,8 +417,10 @@ export async function province(renderer,chart,g,api,ready){
    other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
    const stride=other.pace<.02?0:other.pace
    if(!way)other.tread=null
-   other.group.position.copy(way||q)
-   if(way)other.group.position.y+=way.lift
+   // Keep fast passes on the flight clock and moving decks on their hull.
+   const at=other.group.position
+   if(air?air.speed<=6:way&&!p.travel.swim)approachFriend(at,way||q,way?.lift)
+   else{at.copy(way||q);if(way)at.y+=way.lift}
    if(!air&&p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
     if(!(p.travel.depth>.2)){
@@ -436,7 +448,7 @@ export async function province(renderer,chart,g,api,ready){
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
    else if(path)path.heading=path.yaw
    if(!busy&&path?.lift)airborne(other,path.lift)
-   if(!air&&p.fishing)angleRod(other,p.fishing,g.clock)
+   if(!air&&p.fishing)angleRod(other,p.fishing,g.clock,g.w.time)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
   for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
@@ -575,7 +587,7 @@ export async function province(renderer,chart,g,api,ready){
   camera.updateMatrixWorld(true)
   for(const id of paths.keys())if(!g.players.some(o=>o.id===id))paths.delete(id)
   for(const o of g.players)if(o.id!==g.p.id)flightPath(paths,o,g.w,dt)
-  g.safe('tags',()=>g.tags?.update(dt,camera,paths));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
+  g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
   camera.userData.hairWind=g.roofed?null:sea.uniforms.wind.value
   watchFrom(camera,quality)
   g.safe('dives',()=>dives(g,camera))
@@ -702,6 +714,7 @@ export async function province(renderer,chart,g,api,ready){
    if(landing)yield
   }
   if(!isDeep||mine)g.safe('moorings',()=>moorings(dt,helm,mine))
+  g.safe('tags',()=>g.tags?.update(dt,camera,paths,crew))
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
@@ -775,7 +788,8 @@ export async function province(renderer,chart,g,api,ready){
    sea.uniforms.clearDay.value=sea.uniforms.wall.value.w=0
   }
   compose.lens=g.parley?.lens
-  const draw=()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  const warm=renderer.late?.all&&g.mode==='nav'&&!helm.ashore
+  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
   if(landing){
    yield
    yield* landingDraws(renderer,draw,camera)
@@ -859,6 +873,6 @@ export async function province(renderer,chart,g,api,ready){
   }
  }
  await Promise.all([surfacesReady,propsReady,plantsReady,carried])
- return {scene,camera,render,onFoot,sea,coast,battle}
+ return {scene,camera,render,onFoot,sea,coast,battle,keepHull}
 }
 export {T as engine}

@@ -495,8 +495,11 @@ async function charted(){
 }
 // The name over the crossing is where it ends.
 function bound(destination){
- const p=g.p
- $('loading').querySelector('h2').textContent=destination==='restore'&&p.travel?whereAt(p.travel,p.district):(ports.find(o=>o.id===p.ship?.port)||harbour(g.w.province,p.ship?.port))?.name||'Lake Nipissing'
+ const {travel,district,ship}=g.p
+ // Under way, the port on the ship is the one she left.
+ const place=destination==='restore'&&travel?whereAt(travel,district):ship?.active?ship.name:
+  (ports.find(o=>o.id===ship?.port)||harbour(g.w.province,ship?.port))?.name
+ $('loading').querySelector('h2').textContent=place||'Lake Nipissing'
 }
 // What somebody standing there would call the place.
 function whereAt(q,town){
@@ -1883,7 +1886,7 @@ async function welcomeBack(m){
  g.line.hear(m.w.time)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
- g.placed=0;menuPage='';mode('loading')
+ g.placed=0;menuPage='';bound('restore');mode('loading')
  if(t){
   g.walker=null;ocean.position(g.p)
   if(plain(was)&&plain(t)&&away<60&&!q.down&&Math.hypot(was.x-t.x,was.z-t.z)<8+away*10)Object.assign(g.walker,{x:was.x,y:was.y,z:was.z,swim:was.swim,depth:was.depth,yaw:was.yaw,pitch:was.pitch,posture:was.posture})
