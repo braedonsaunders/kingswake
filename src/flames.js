@@ -32,7 +32,7 @@ export function burning(list){
  g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere())
  const m=new T.Mesh(g,substance())
  m.name='Fire';m.renderOrder=5;m.userData.burning=true
- if(list.some(q=>q[0]==='halo'))lit.push(new WeakRef(m))
+ if(list.some(q=>q[0]==='halo'))register(m)
  return m
 }
 // Merge static burning() meshes into one cell-local batch with per-bay spans.
@@ -67,11 +67,13 @@ export function mergeFires(list,ox=0,oz=0){
  g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere())
  const m=new T.Mesh(g,substance())
  m.name='Fire';m.renderOrder=5;m.userData.burning=true
- if(hasHalo)lit.push(new WeakRef(m))
+ if(hasHalo)register(m)
  return {mesh:m,site:site.slice(),habit:habit.slice(),spans}
 }
 // Whatever is alight anywhere, for the light it throws.
 const lit=[]
+export let fireRevision=0
+function register(m){lit.push(new WeakRef(m));fireRevision++}
 export function* fires(){for(let i=lit.length-1;i>=0;i--){const m=lit[i].deref();if(m&&m.geometry.attributes.site)yield m;else lit.splice(i,1)}}
 
 // A wood fire: tongues rooted in a round bed of width w, reaching height h.

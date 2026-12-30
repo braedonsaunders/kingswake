@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import * as gl from '../lab/webgpu/lightReference.js'
 import * as gpu from '../src/webgpu/light.js'
+import {makeLampfield} from '../src/lampfield.js'
 
 test('The clock, six rooms, lamps, movers and grain agree byte for byte',()=>{
  const u={}
@@ -80,4 +81,20 @@ test('A deferred far pass keeps its last projection until the new depth is drawn
  check(shadow.wide.shadow.matrix)
  assert.equal(renderer.getRenderTarget(),null)
  shadow.dispose()
+})
+
+test('Rewinding the clock in a different port does not strand its lamp map',()=>{
+ const g={clock:50},field=makeLampfield(g)
+ const move=x=>{
+  const eye=new T.Vector3(x,2,0)
+  for(let i=0;i<100;i++){
+   field.update(eye,0,true)
+   if(!field.info().busy)break
+  }
+  assert.equal(field.info().centre.x,x)
+  assert.equal(gpu.lightData[24],x)
+ }
+ move(0)
+ g.clock=38
+ move(3200)
 })
