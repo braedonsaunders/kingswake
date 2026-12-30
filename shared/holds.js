@@ -163,10 +163,12 @@ export function holdError(w,chart,b){
 
 // ---- State -----------------------------------------------------------------
 // Everything the goals and wishes ask about, gathered once.
+// Settlers have no way to carry supplies down a shaft.
+export const onSurface=b=>!Number.isFinite(b.mine)
 const drawn=new WeakMap()
 // The buildings of a town: what was planned whole, and the houses people drew.
 export function buildsOf(v,hold,chart){
- const list=v.builds.filter(b=>distance(b,hold)<reach+8)
+ const list=v.builds.filter(b=>onSurface(b)&&distance(b,hold)<reach+8)
  let key='';for(const b of list)if(b.kind==='deck'&&b.done)key+=b.id+'.'+(b.joinRev||0)+'.'+(b.furniture?.map(f=>f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')+(b.upper?Object.values(b.upper).flat().map(f=>'^'+f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join(''):'')+' '
  let mine=drawn.get(chart);if(!mine)drawn.set(chart,mine=new WeakMap())
  let o=mine.get(hold);if(!o||o.key!==key)mine.set(hold,o={key,list:key?rooms(list,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):[]})
