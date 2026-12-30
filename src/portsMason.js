@@ -93,7 +93,7 @@ export function pigments(){
  palette.boardwood=palette.oak.clone()
  palette.boardwood.name='Port · dock boards'
  palette.boardwood.kw=palette.oak.kw
- for(const key of ['slate','pave','boardwood'])snowOn(palette[key],false,key)
+ for(const key of ['slate','pave','boardwood','oak'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}
 }
@@ -205,13 +205,14 @@ export class Mason{
    if(x>g.maxX)g.maxX=x
    if(y>g.maxY)g.maxY=y
    if(z>g.maxZ)g.maxZ=z
-   data[j++]=x;data[j++]=y;data[j++]=z
+   data[j++]=x;data[j++]=this.eave==null?y:this.y+this.eave;data[j++]=z
    data[j++]=X;data[j++]=Y;data[j++]=Z
    data[j++]=uv?uv[i*2]:i===0||i===3?0:!d&&i===2?w/2:w
    data[j++]=uv?uv[i*2+1]:i<2?0:h
    if(m==='slate'||m==='boardwood'){
     const points=g.heat??=[]
     if(m==='boardwood')points.push(p[0],p[2])
+    else if(this.eave!=null)points.push(-128,p[1]-this.eave)
     else if(this.flue)points.push(p[0]-this.flue[0],p[2]-this.flue[1])
     else points.push(12,12)
    }

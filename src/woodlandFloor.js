@@ -1,7 +1,7 @@
 import {If,Loop,abs as absNode,cos as cosNode,distance,dot,fract,length,max as maxNode,mix,mul,property,select,sin as sinNode,step,sub,vec2,vec3} from 'three/tsl'
 import {Fn,float,cameraPosition,vec4,attribute,uniform,uniformArray,uv,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
 import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
-import {snowOn,meadow,weathering} from './seasonView.js'
+import {exposure,snowOn,meadow,weathering} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
@@ -28,6 +28,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),walk=uniform(clock.walk.value)
  const paws=uniformArray(clock.paws.value),hush=uniform(clock.hush.value)
  const reach=uniform(new T.Vector3(end,clock.grassRange.value.z,from)),sides=uniform(count),copse=uniform(saplings)
+ const frost=uniform(exposure().value)
  const panel=attribute('panel','vec4'),petal=attribute('petal','float')
  const keep=varyingProperty('float'),seed=varyingProperty('float'),coords=uv()
  const tile=varyingProperty('vec2'),tint=varyingProperty('vec3')
@@ -63,6 +64,12 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      })
     })
    })
+   // Snow presses the soft plants down first. A few stiff stalks
+   // still hold their heads up, as do the reeds and small trees.
+   const stiff=k.greaterThanEqual(12).and(k.lessThanEqual(20)).or(k.equal(26))
+   const resistance=stiff.select(.63,own.greaterThan(.86).select(.5,.045))
+   const buried=ramp(.13,.89,frost.z).mul(resistance.oneMinus())
+   h.mulAssign(buried.oneMinus())
    const stood=stem.w
    h.mulAssign(sub(1,mul(.8,laid)))
    const away=stem.xz.sub(eye.xz).toVar()
@@ -158,6 +165,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     transformed.xz.addAssign(parted(stem.xz,tip.mul(h),eye,walk).mul(tall))
    })
    transformed.xz.addAssign(away.mul(push))
+   transformed.xz.addAssign(heading.mul(tip,tip,stood,buried,.53))
    // Looked down on, a plant leans back to show its face.
    const dive=ramp(.42,.9,eye.y.sub(stem.y).div(maxNode(1,length(stem.xyz.sub(eye))))).mul(ramp(6,14,range)).toVar()
    transformed.xz.addAssign(away.div(maxNode(.1,length(away))).mul(tip).mul(h).mul(dive).mul(.95))
