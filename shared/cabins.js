@@ -1,25 +1,21 @@
 import {angle,swing} from './swing.js'
 import {furnitureCollision,furniture,atStation} from './workshop.js'
 import {hulls} from './navy.js'
-import {form,hullPlan} from './hullDeck.js'
+import {form,hullPlan,companion} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 // The stern narrows towards the counter. Small ships need a raised companion
 // over the stair. Large ones have room for an ordinary door in the bulkhead.
 export function cabinOf(hull){
  if(cabins.has(hull))return cabins.get(hull)
- const f=form(hull),z=f.half*f.quarter,sill=f.sheer(f.quarter)+.035
- const clear=f.width(f.quarter)-.12-f.flank
- const x=f.flank+clear*.49,w=min(.62,clear*.5-.066)
- const floor=max(.04,min(sill-.42,f.floorY-2.12)),run=max(.82,(sill-floor)*1.15)
- const end=f.half-.26,low=f.floorY-sill<2.05
+ const {f,x,w,z,sill,top,floor,run,end,low}=companion(hull)
  const ceiling=f.floorY-.1,wide=f.width(1)-.18
  const bed={x:-wide+.46,z:end-1.05},box={x:wide-.51,z:end-.37}
  const span=Math.floor(20*min(wide-.28,(end-z-1.21)*.5,2.5))/20
  const centre=z+.27+span
  const fitted=span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
  if(span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
- const plan={span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const plan={top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan

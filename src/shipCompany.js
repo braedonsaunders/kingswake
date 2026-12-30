@@ -1,9 +1,15 @@
 import * as T from 'three/webgpu'
-import {pi,clamp,damp,gunAt,wrap} from '../shared/navy.js'
+import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {sides} from './portsMason.js'
+import {shipLife} from '../shared/shipLife.js'
+import {given} from './throng.js'
+import {single} from './props.js'
+import {errand} from './errands.js'
+import {Mason,pigments,sides} from './portsMason.js'
 import {hash} from './timbers.js'
-import {present,wear} from './figures.js'
+import {present,dressed as clothe} from './figures.js'
+import {outfit} from './wardrobe.js'
+import {fits} from './hats.js'
 import {angleRod} from './rodGrip.js'
 import {airborne,overRail} from './peerPose.js'
 import {makePerson} from './people.js'
@@ -13,21 +19,10 @@ const {sin,cos,abs,min,floor}=Math
 const {smoothstep,lerp}=T.MathUtils
 const palm=new T.Vector3(),along=new T.Vector3()
 export function company(root,s,k,deck,detail,wheel){
- const {B,H,L,hands,half,width,floorY,guns}=k,foe=s.id<0,folk=[]
+ const {B,hands,half,width,floorY}=k,foe=s.id<0,folk=[]
  const own=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'],their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
  const count=min(detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
- const y=(x,z)=>deck.deck(x,z/half)
- // Somebody stands at the wheel, then the stations are filled in order of
- // need. They come up on deck one at a time, once anybody can see them.
  let helmsman
- const gunZ=i=>gunAt(k.h,i),spots=[]
- const main=k.masts.reduce((a,b)=>a[1]>b[1]?a:b)[0]*L
- const at=(task,x,z,yaw)=>spots.push({task,x,z,yaw})
- const gunner=(side,i,e)=>at('gun',side*(B*.48+.65-1.23-.86),gunZ(i)+e*.42,-side*pi/2)
- const hauler=(side,z)=>{const q=z/half;at('haul',side*(width(q)-.72),z,-side*pi/2)}
- hauler(1,main+.3);gunner(-1,0,1);at('watch',-.42,-L*.33,.2);at('walk',k.h.open||k.h.house?width(0)-.75:B*.17,-L*.1,0);gunner(1,guns-1,-1);hauler(-1,main+.35)
- if(guns>2)gunner(-1,guns-1,1);else hauler(1,main-.7)
- gunner(1,0,1);at('guard',-width(.75)+.9,half*.7,pi*.7)
  let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
  const setCast=(g,v)=>g.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=v}})
  function muster(){
@@ -36,13 +31,19 @@ export function company(root,s,k,deck,detail,wheel){
    helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false);root.add(helmsman.group)
    return
   }
-  const i=folk.length,a=spots[i%spots.length],as=(foe?their:own)[i],woman=as==='deckhand'
-  const armed=a.task==='guard'
-  const p=makePerson(foe&&armed?'raider':armed?'guard':'settler',present(armed&&!foe?'guard':as,woman),true)
-  p.group.position.set(a.x,a.task==='guard'?floorY+.02:y(a.x,a.z),a.z);p.group.rotation.y=a.yaw;p.group.scale.setScalar(woman?.95:.97+.05*hash(i,3))
-  if(!armed)wear(p,`${count}:${i}`)
+  const i=folk.length,as=(foe?their:own)[i],woman=as==='deckhand'
+  const p=makePerson('settler',present(as,woman),true)
+  p.group.scale.setScalar((woman?.93:.96)+.08*hash(i,s.id))
+  const kind=p.group.children[0].material.userData.kind
+  let n=0
+  p.kind=kind;p.look=outfit(kind,()=>hash(++n+i*11,s.id))
+  p.index=i
+  dressForDeck(p,false,foe)
+  if(i===2||i===5)p.bones.chest.add(tool('scarf'))
   if(!crewCast)setCast(p.group,false)
-  root.add(p.group);folk.push({...a,...p,i})
+  root.add(p.group)
+  p.act=errand(p.group);p.path={};p.actor={id:i+1,tool:'hands'}
+  folk.push(p)
  }
  const hold=(p,side,x,y,z,dx,dy,dz,w=1)=>p.hold(side,palm.set(x,y,z),along.set(dx,dy,dz),w)
  // Real people: whoever has the wheel, and friends standing by it.
@@ -132,42 +133,191 @@ export function company(root,s,k,deck,detail,wheel){
    }
   }
   if(hide)return
-  const st=s.stations,sight=list?.sight
-  const yielded=p=>!!st&&((p.task==='gun'||p.task==='haul')&&(p.x<0?!!st.left:!!st.right)||p.task==='watch'&&!!st.deck)
+  const players=[]
+  for(const o of list?.others||[])players.push(o.deckhand||friends.get(o.id).group.position)
+  // At a pier the captain is still a walker on shore, in lake coordinates.
+  for(const o of list?.all||[]){
+   const a=o.travel
+   if(!a?.aboard||abs(a.x-s.x)+abs(a.z-s.z)>half*2)continue
+   const x=(a.x-s.x)*cos(s.yaw)+(a.z-s.z)*sin(s.yaw)
+   const z=(a.z-s.z)*cos(s.yaw)-(a.x-s.x)*sin(s.yaw)
+   if(abs(x)<B/2&&abs(z)<half)players.push({x,y:a.y,z})
+  }
   folk.forEach((p,i)=>{
-   const g=p.group
-   let walking=0,back=false
-   if(p.task==='walk'){
-    // Up and down the lee side, with a pause at either end to look about.
-    const run=L*.3,time=run/1.05,rest=3.4,q=(t+i*7)%(2*(time+rest)),u=min(1,(q>time+rest?q-time-rest:q)/time),z=-L*.12+(q>time+rest?1-u:u)*run*.8
-    back=q>time+rest;walking=u<1?smoothstep(u,0,.04)*(1-smoothstep(u,.96,1)):0
-    g.position.z=z;g.position.y=y(g.position.x,z)
+   const g=p.group,q=s.hp>0&&i<s.crew&&shipLife(s,t,i,players)
+   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&!blocksSight(list?.sight,q.x,q.z)
+   if(!g.visible)return
+   g.position.set(q.x,q.y,q.z)
+   const yaw=p.path.px==null?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
+   g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
+   p.path.x=q.x;p.path.z=q.z;p.path.yaw=-yaw
+   p.update(t,q.walk,0,false,p.actor,t,null,p.path)
+   if(far<40&&p.wet!==q.wet)dressForDeck(p,q.wet,foe)
+   work(p,q,t+i*2.3,far)
+   const glance=smoothstep(sin(t*.71+2.7*i),.86,.995)
+   if(q.job!=='pipe'&&glance){
+    p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,.41,glance)
+    p.bones.head.rotation.y+=glance*.36*(i%2?1:-1)
    }
-   const shown=s.hp>0&&i<s.crew&&!yielded(p)&&!blocksSight(sight,g.position.x,g.position.z)&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
-   g.visible=g.matrixWorldAutoUpdate=shown
-   if(!shown)return
-   const id=i*2.3+1,busy=s.repair>0&&p.task!=='gun'||s.board||s.lock
-   g.rotation.z=-roll*.4*cos(g.rotation.y);g.rotation.x=roll*.4*sin(g.rotation.y)
-   if(p.task==='walk'){
-    const want=walking>.05?(back?0:pi):(back?0:pi)+1.3*sin(t*.4)
-    g.rotation.y+=wrap(want-g.rotation.y)*(1-Math.exp(-stepDt*5))
-    p.update(t,.55*walking,busy?.5+.5*sin(t*5):0,false,{id:i+1},t)
-    return
-   }
-   p.update(t,0,busy&&p.task!=='watch'?(t*1.1+i*.37)%1:0,p.task==='guard'&&!!s.board,{id:i+1},t)
-   if(p.task==='haul'){
-    // Hand over hand on a fall, harder while the yards are being worked.
-    const work=.35+.65*clamp(abs(s.turn||0)*4,0,1),c=t*1.9*(.4+work*.6)+id
-    for(const e of sides){const q=.5+.5*sin(c+(e>0?0:pi));hold(p,e,e*.03,1.12+.42*q*(.3+.7*work)+(e>0?.12:0),-.42+.05*q,0,-1,-.25)}
-   }else if(p.task==='gun'){
-    const work=s.order==='gun'?1:.25,c=t*2.1+id,q=sin(c)*work
-    hold(p,-1,-.14,.98+.03*q,-.44-.1*q,.25,-.3,-1);hold(p,1,.2,.94,-.42-.1*q,-.3,-.35,-1)
-   }else if(p.task==='watch'){
-    const lift=smoothstep(sin(t*.23+id),.35,.6)
-    if(lift>0)hold(p,-1,-.06,1.62,-.2,.9,.25,-.35,lift)
-   }
+   if(q.look!=null)p.bones.head.rotation.y=clamp(wrap(q.look-yaw),-.95,.95)
   })
  }}
 }
 // Where a friend stands who is not steering: to one side of the wheel, and then the other.
 export const berth=(i,half,width)=>[(i%2?-1:1)*min(1.45,width(.72)-.55),.95-(i>>1)*1.1]
+
+const shirts=['gansey workpants boots','stripes trousers boots','shirt workpants boots','shirt workpants','overalls boots','gansey trousers boots','cable trousers boots','shirt workpants boots','smock workpants boots']
+const colours=[0x244056,0xd8ceb6,0xb59e80,0x829bac,0x45535d,0x854736,0x5a624d,0xbeac91,0x444449]
+function dressForDeck(p,wet,foe){
+ const {kind,index:i,look}=p
+ p.wet=wet
+ const wear=wet?['shirt','jacket','workpants','boots']:shirts[i].split(' ')
+ const hat=wet?'souwester':['peaked','tuque','peaked',null,'felt','peaked','tuque',null,'peaked'][i]
+ const l={...look,wear,top:foe?0x503a34:colours[i],bottom:[0x574732,0x373940,0x645344,0x3d4852][i%4],second:wet?0xa06f2c:0x343c42}
+ if(!fits(kind,l))l.hairStyle=kind==='deckhand'?'w08':'m04'
+ if(hat)l.hat={name:hat,tint:wet?0xb38035:i%2?0x803426:0x323634,lean:(i%3-1)*.05}
+ p.cap?.removeFromParent();p.cap?.release()
+ p.cap=clothe(p.group,kind,l)
+}
+
+const smoke=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.24,depthWrite:false})
+const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
+function tool(name){
+ if(!tools.has(name)){
+  const b=new Mason()
+  if(name==='scarf'){
+   const red=0x9a3929
+   b.tube('plain',red,Array.from({length:17},(_,i)=>[.106*sin(i*pi/8),.398-.032*cos(i*pi/8),-.116*cos(i*pi/8)]),.025,8)
+   b.round('plain',red,0,.331,-.143,.036,.058,.029)
+   for(const e of sides)b.tube('plain',red,[[0,.35,-.135],[e*.046,.29,-.152],[e*.062,.255+.016*e,-.162]],v=>.021-.015*v,6)
+  }else if(name==='pipe'){
+   b.tube('plain',0x553729,[[0,0,0],[-.012,.004,.06],[-.04,.015,.134]],.006,8)
+   b.round('plain',0x713719,0,-.014,0,.017,.048,.023,12)
+   b.round('plain',0xc6924c,0,.02,0,.022,.004,.023,12)
+   b.round('fire',0xff5418,0,.034,0,.015,.002,.015,10)
+  }else if(name==='smoke'){
+   b.tube('mist',0xeee9d8,Array.from({length:21},(_,j)=>[.011*sin(j*.56)+j*j*.00024,j*.016,.009*cos(j*.55)]),v=>.002+.004*sin(v*pi),5)
+  }else if(name==='coil'){
+   // Loose bights hang from the upper fist. A stowed coil is much too
+   // thick for fingers to close around.
+   for(let j=0;j<6;j++)b.tube('plain',j%2?0xc19a62:0xd1ac72,Array.from({length:25},(_,i)=>{
+    const a=i*pi/12,r=.108+.007*j
+    return [r*sin(a)+.008*(j-2.5),(.19+.013*j)*(cos(a)-1),.012*sin(2*a+j)+.012*(j-2.5)]
+   }),.009,6)
+  }else if(name==='line'){
+   b.tube('plain',0xd3ad73,[[0,0,0],[0,1,0]],.01,6)
+  }else if(name==='lead'){
+   b.round('plain',0x444544,0,-.13,0,.028,.14,.02,8)
+   b.round('plain',0x9a7334,0,-.03,0,.025,.01,.025,8)
+  }else if(name==='mop'){
+   b.tube('plain',0xbc8548,[[0,0,0],[0,1.56,0]],.019,8)
+   b.round('plain',0x72563b,0,.085,0,.056,.085,.056,10)
+   for(let j=0;j<20;j++){
+    const a=j*pi*.1,x=sin(a),z=cos(a),r=.12+.09*hash(j)
+    b.tube('plain',j%2?0xe9d9ae:0xb4ad96,[[.04*x,.1,.04*z],[.065*x,.03,.065*z],[r*x,.01,r*z]],.02,5)
+   }
+  }
+  const model=b.finish({...pigments().palette,mist:smoke})
+  for(const m of model.children)m.geometry.userData.shared=true
+  tools.set(name,model)
+ }
+ return tools.get(name).clone()
+}
+const carried={net:'netting',angle:'rod',tune:'lute',hammer:'hammer',read:'books',stir:'pan',sweep:'broom',bring:'basket'}
+function work(p,q,t,far){
+ const {bones:b,group:g}=p,job=q.job,near=far<40
+ const show=near?job:''
+ if(p.show!==show){
+  p.show=show
+  p.gear?.removeFromParent();p.other?.removeFromParent()
+  p.gear=p.other=null
+  if(show==='swab'){
+   g.add(p.gear=tool('mop'),p.other=single('bucket'))
+   p.other.scale.setScalar(.74);p.other.position.set(.38,0,-.06)
+  }else if(show==='cask'){
+   g.add(p.gear=single('barrel'));p.gear.scale.setScalar(.56)
+  }else if(show==='coil'){
+   g.add(p.gear=tool('coil'),p.other=tool('line'))
+  }else if(show==='pipe'){
+   g.add(p.gear=tool('pipe'),p.other=tool('smoke'))
+  }else if(show==='haul'||show==='sound'){
+   g.add(p.gear=tool('line'),p.other=tool(show==='sound'?'lead':'line'))
+  }else if(show==='caulk'){
+   p.gear=given(g,'mallet');p.other=given(g,'caulker')
+  }else if(carried[show])p.gear=given(g,carried[show])
+ }
+ const grip=(s,x,y,z,dx,dy,dz)=>{
+  p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
+ }
+ if(!near){if(!q.walk)p.act.do('watch',1,t);return}
+ if(job==='haul'){
+  const u=.5+.5*sin(q.pull),y=.9+.32*u,z=-.33-.12*u
+  b.chest.rotation.x+=.12-.29*u;b.hips.position.z+=.08*(1-u);b.head.rotation.x=.12+.21*u
+  const m=p.gear
+  m.position.set(0,y,z)
+  end.set(q.aft,q.high-y,q.beam-z)
+  m.scale.set(1.6,end.length(),1.6);m.quaternion.setFromUnitVectors(up,end.normalize())
+  for(const e of sides){
+   const dy=e>0?.13:.4
+   grip(e,end.x*dy,y+end.y*dy,z+end.z*dy,end.x,end.y,end.z)
+  }
+  p.other.position.copy(m.position);p.other.position.y=.05
+  p.other.scale.set(1.6,y-.05,1.6)
+ }else if(job==='sound'){
+  const rise=.5+.5*sin(t*2.1),m=p.gear
+  b.chest.rotation.x-=.32;b.head.rotation.x=-.33
+  const y=1.14+.32*rise,z=-.66
+  m.position.set(0,y,z)
+  end.set(.03,-q.y-y-.34,-.85)
+  m.scale.y=end.length();m.quaternion.setFromUnitVectors(up,end.normalize())
+  p.other.position.copy(m.position).addScaledVector(end,m.scale.y)
+  for(const e of sides)grip(e,0,y-(e>0?0:.2),z-(e>0?0:.045),0,1,0)
+ }else if(job==='brace'){
+  b.chest.rotation.x-=.19;b.head.rotation.x=-.24
+  grip(1,.115,1.7,-.18,-1,.2,0)
+ }else if(job==='swab'){
+  const u=sin(t*2.65),v=cos(t*2.65),x=.36*u,z=-.72-.19*v
+  b.chest.rotation.x-=.21-.09*v;b.chest.rotation.y+=.24*u;b.head.rotation.x-=.24
+  const m=p.gear
+  m.position.set(x,.005,z)
+  end.set(.08-x,1.31,-.24-z).normalize()
+  m.quaternion.setFromUnitVectors(up,end)
+  for(const e of sides){
+   palm.copy(m.position).addScaledVector(end,e===1?1.39:1.04)
+   grip(e,palm.x,palm.y,palm.z,end.x,end.y,end.z)
+  }
+ }else if(job==='cask'){
+  const y=b.hips.position.y+.09
+  b.chest.rotation.x+=.09
+  p.gear.position.set(0,y-.24,-.366)
+  for(const e of sides)grip(e,e*.19,y-.04,-.4,-e,.36,0)
+ }else if(job==='coil'){
+  const a=t*2.4,u=sin(a),v=cos(a),x=.12+.05*u,y=1.23+.055*v,z=-.38
+  b.head.rotation.x=-.39;b.chest.rotation.x-=.12;b.chest.rotation.y+=.11*u
+  p.gear.position.set(x,y,z)
+  grip(1,x,y,z,1,0,0)
+  const m=p.other
+  m.position.set(-.15+.114*u,1.12+.176*v,-.408-.055*u)
+  end.subVectors(p.gear.position,m.position)
+  m.scale.y=end.length();m.quaternion.setFromUnitVectors(up,end.normalize())
+  grip(-1,m.position.x,m.position.y,m.position.z,end.x,end.y,end.z)
+ }else if(job==='pipe'){
+  const puff=smoothstep(sin(t*.78),.28,.84)
+  b.head.rotation.y=-.09;b.head.rotation.x=-.12+.06*puff
+  const m=p.gear
+  m.position.set(.225-.17*puff,1.19+.39*puff,-.335+.08*puff)
+  p.other.position.copy(m.position);p.other.position.y+=.034;p.other.rotation.y=.65*sin(t*1.7)
+  grip(1,m.position.x+.008,m.position.y,m.position.z+.03,0,1,0)
+ }else if(job==='tune'){
+  p.act.do('lute',1,t);p.grasp(-1,.8);p.grasp(1,.42)
+ }else if(job!=='walk'){
+  p.act.do(job,1,t,q)
+  if(job==='chat'){
+   const laugh=smoothstep(q.since,4,5)*(1-smoothstep(q.since,5,6))
+   b.chest.rotation.x+=.13*laugh*sin(t*13);b.head.rotation.x+=.26*laugh
+   if(b.jaw)b.jaw.rotation.x-=.16*laugh
+  }else if(job==='caulk'||carried[job]){
+   p.grasp(1,.95);p.grasp(-1,.85)
+  }
+ }
+}

@@ -8,6 +8,7 @@ import * as T from 'three/webgpu'
 import {waveTrain,excavations} from './highseasFields.js'
 import {weather} from './highseasSky.js'
 import {ripples} from './webgpu/lakeSpectrum.js'
+import {holdMask} from './webgpu/lakeHold.js'
 import {lakeMirror} from './webgpu/lakeMirror.js'
 import {lakeMaterial} from './webgpu/waterLake.js'
 import {floodMask} from './flood.js'
@@ -22,32 +23,7 @@ import {overhead} from './overhead.js'
 import {plate} from './foliage.js'
 import {chuteUniforms} from './whitewater.js'
 
-// The grid stretches smoothly away from the eye. The first ~15 m have
-// enough vertices for an actual curling bow wave. At long range the rough
-// surface becomes a filtered distribution of normals on a single plane.
-function surfaceGrid(quality){
- const half=quality==='low'?48:quality==='high'?144:108
- const n=half*2+1,mesh=new T.BufferGeometry()
- const Index=n*n>65535?Uint32Array:Uint16Array
- const p=new Float32Array(n*n*3),index=new Index((n-1)*(n-1)*6)
- // Separable spacing. Evaluate the stretch only once per row and
- // upload positions alone, since all normals and UVs are procedural.
- const line=Float32Array.from({length:n},(_,i)=>{
-  const a=(i-half)/half
-  return a*(24+21*a*a+253*a**10+18700*a**38)
- })
- for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++){
-  const v=j*n+i
-  p[3*v]=line[i]
-  p[3*v+2]=line[j]
-  if(i===n-1||j===n-1)continue
-  index[k++]=v;index[k++]=v+n;index[k++]=v+1
-  index[k++]=v+1;index[k++]=v+n;index[k++]=v+n+1
- }
- mesh.setIndex(new T.BufferAttribute(index,1))
- mesh.setAttribute('position',new T.BufferAttribute(p,3))
- return mesh
-}
+import {surfaceGrid} from './webgpu/lakeGrid.js'
 
 // How much of the ground about here is reed bed, looked up every few metres.
 function quiet(land,chart){
@@ -84,15 +60,13 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const land=(chart.source||chart).country
  const still_=land?quiet(land,chart):()=>0
  u.foamMap={value:plate('foam')}
- // The short tail is common to the lake. Local wave age and depth
- // determine the long band, direction and gain in lakeMotion.
  const fft=await ripples(renderer.gpu,{height:1.2,period:3.9,direction:0,depth:6,speed:16},quality)
  const field=waveTrain(chart,quality,u,fft)
  const banks=floodMask(chart,u)
  const cuts=excavations(chart,u)
  const landing=harbour(scene,chart,u,quality)
  const hits=strikes(u),trails=makeTrails(renderer,quality,u,field.wave)
- const trail=sternWake(u,trails)
+ const trail=sternWake(u,trails),hold=holdMask(u)
  Object.assign(u,iceUniforms())
  const roofs=overhead(renderer,scene,u),drops=spray(scene,u,quality,field.wave,chart)
  const mist=lakeSteam(scene,u,quality)
@@ -115,9 +89,11 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   material.remember(camera.position,dt)
   u.time.value=t%256
   const {x,y,z}=camera.position
-  const wet=helm.ashore&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
+  hold(g,helm,camera)
+  const overboard=helm.ashore&&!g.walker?.deck
+  const wet=overboard&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
   u.submerged.value=wet?1:0
-  u.swimming.value=helm.ashore&&(wet||g.swim)?1:0
+  u.swimming.value=overboard&&(wet||g.swim)?1:0
   mist.visible=!wet
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
@@ -125,7 +101,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
-  field.update(dt,camera,t,helm,energy,g.w?.time??t,!!g.p?.firstWatch)
+  field.update(dt,camera,t,helm,energy,(g.w?.time??t)+(g.line?.lag?.()||0),!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
   landing(camera)

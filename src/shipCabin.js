@@ -9,7 +9,7 @@ const oak=0x95603c,walnut=0x553720,maple=0xce9c6e,gilt=0xd4a558,cream=0xf3dab0
 // coamings and door frame share the hull batch, including when seen from shore.
 export function shipCabin(root,b,s,palette,lights=[]){
  const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end,wide}=c
- const W=f.width(f.quarter)-.11,H=f.floorY,top=sill+1.93,L=x-w,R=x+w
+ const W=f.width(f.quarter)-.11,H=f.floorY,top=c.top,L=x-w,R=x+w
  const panel=(l,r,y,t,d,color=oak)=>{
   if(t<=y||r<=l)return
   const n=Math.ceil((r-l)/.22),a=(r-l)/n
@@ -20,7 +20,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
  b.box('oak',walnut,x,floor-.05,z,w*2,sill-floor,.09)
  for(const a of [L-.048,R+.048]){
   b.box('oak',walnut,a,sill-.05,z,.10,2.1,.17)
-  b.box('oak',maple,a,sill,z-.09,.028,1.94,.022)
+  b.box('oak',maple,a,sill,z-.09,.028,2.06,.022)
  }
  b.box('oak',walnut,x,top,z,w*2+.26,.13,.2)
  b.box('brass',gilt,x,top+.04,z-.11,w*2+.3,.024,.025)
@@ -33,7 +33,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   for(const a of [L,R])b.box('brass',gilt,a,top+.21,(z+cut)/2,.045,.025,cut-z+.16)
  }
  const door=new Mason(),leaves=6
- for(let j=0;j<leaves;j++)door.box('oak',0x97412d,(j+.5)*2*w/leaves,0,0,2*w/leaves-.003,1.925,.06)
+ for(let j=0;j<leaves;j++)door.box('oak',0x97412d,(j+.5)*2*w/leaves,0,0,2*w/leaves-.003,2.064,.06)
  for(const a of [-1,1]){
   for(const h of [.2,1.61])door.box('plain',0x342d25,w*.74,h,a*.04,w*1.48,.065,.02)
   for(const h of [.1,.84,1.8])door.box('oak',walnut,w,h,a*.033,w*1.96,.065,.028)

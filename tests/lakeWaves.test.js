@@ -1,0 +1,104 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Vector2} from 'three/webgpu'
+import {bands,gains,modes,probes,rate,rebuild,weather} from '../src/webgpu/lakeModes.js'
+import {lakeMotion} from '../src/webgpu/lakeMotion.js'
+import {course} from '../src/webgpu/lakeCurrent.js'
+
+const tau=Math.PI*2
+function observer(){
+ const layers=modes(),wind={value:new Vector2()},storm={value:1}
+ const fft={layers,update(t,dt,timing,w){rebuild(layers,w)}}
+ return lakeMotion(null,'high',{wind,storm},fft)
+}
+
+test('a fixed observer and another arriving at 40 m/s agree within one millimetre',()=>{
+ const a=observer(),b=observer()
+ let worst=0
+ for(let i=0;i<=120;i++){
+  const time=375+i/10,x=30400,z=-2800
+  a.update({position:{x,z}},i/10,time)
+  b.update({position:{x:x-480+i*4,z}},i/10+637,time)
+  for(let j=-3;j<=3;j++){
+   const left=a.sample(x+j,z,i/10,9),right=b.sample(x+j,z,i/10+637,9)
+   worst=Math.max(worst,Math.abs(left-right))
+  }
+ }
+ assert.ok(worst<.001,String(worst))
+ assert.deepEqual(course(30400,-2800),[0,0])
+ assert.deepEqual(course(0,0),[0,0])
+ assert.ok(Math.hypot(...course(-3449,-11569))>.9)
+})
+
+test('each octave has its own dispersion clock and the tile bands do not overlap',()=>{
+ const waves=modes().flat()
+ for(const w of waves){
+  const {short,long}=bands[w.band],length=tau/Math.hypot(w.kx,w.kz)
+  assert.ok(length>=short&&length<long)
+ }
+ for(const target of [1,5,20,60]){
+  const wave=waves.reduce((a,b)=>Math.abs(tau/Math.hypot(a.kx,a.kz)-target)<Math.abs(tau/Math.hypot(b.kx,b.kz)-target)?a:b)
+  const k=Math.hypot(wave.kx,wave.kz),speed=wave.omega/k
+  assert.ok(Math.abs(speed/Math.sqrt(9.81*target/tau)-1)<.05,target+' m: '+speed)
+  assert.ok(Math.abs(rate(k/4)*2-wave.omega)<1e-10)
+ }
+})
+
+test('at least four fifths of wave energy travels inside the downwind 45 degree fan',()=>{
+ const layers=modes()
+ for(let t=0;t<2400;t+=17){
+  const w=weather(t)
+  rebuild(layers,w)
+  for(const list of layers){
+   let all=0,along=0
+   for(const q of list){
+    const energy=(q.a*(1-w.f)+q.b*w.f)**2
+    all+=energy
+    if(q.nx*Math.sin(w.yaw)-q.nz*Math.cos(w.yaw)>=Math.SQRT1_2)along+=energy
+   }
+   assert.ok(along/all>=.8,String(along/all))
+  }
+ }
+})
+
+// Evaluate the full inverse Fourier sum directly at the four texels
+// either side of a vertex. This is independent of the hull's short list.
+function vertex(layers,wind,t,x,z,gain){
+ let h=0,dx=0,dz=0
+ for(let i=0;i<3;i++){
+  const band=bands[i],step=band.span/256
+  const u=x/step-Math.floor(x/step),v=z/step-Math.floor(z/step)
+  for(const q of layers[i]){
+   const amp=gain[i]*(q.a+(q.b-q.a)*wind.f)
+   if(!amp)continue
+   const phase=q.kx*x+q.kz*z+q.phase-q.omega*t
+   let height=0,shift=0
+   for(let b=0;b<=1;b++)for(let a=0;a<=1;a++){
+    const phi=phase+step*((a-u)*q.kx+(b-v)*q.kz),w=(a?u:1-u)*(b?v:1-v)
+    height+=w*Math.cos(phi);shift-=w*Math.sin(phi)
+   }
+   h+=amp*height
+   dx+=band.chop*amp*q.nx*shift
+   dz+=band.chop*amp*q.nz*shift
+  }
+ }
+ return {h,x:x+dx,z:z+dz}
+}
+
+test('a hull rides within 3 cm rms of the displaced High mesh in a one metre sea',()=>{
+ const layers=modes(),hull=probes(layers),height=.912,period=3.25
+ const gain=gains(height,period,[])
+ let error=0,count=0
+ for(let t=371;t<415;t+=3){
+  const wind=weather(t)
+  rebuild(layers,wind)
+  hull.update(t,wind)
+  for(let i=0;i<90;i++){
+   const p=vertex(layers,wind,t,30400+4.75*i,-2800-.25*i,gain)
+   error+=(p.h-hull.sample(p.x,p.z,0,height,period))**2
+   count++
+  }
+ }
+ const rms=Math.sqrt(error/count)
+ assert.ok(rms<.03,String(rms))
+})
