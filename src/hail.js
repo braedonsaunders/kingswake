@@ -7,16 +7,12 @@ import {siteById} from '../shared/sites.js'
 import {goods} from '../shared/rules.js'
 import {women} from './throng.js'
 import {behind,walled} from './sightline.js'
-import {icon} from './icons.js'
 import {races} from '../shared/races.js'
 // Calling across the water, and what comes back: an insult, two walleye, the
 // whereabouts of somewhere, or a deck full of things for sale.
 const {hypot,floor,sin,cos}=Math
-export function rows(prices,stock,attr){
- return `<div class="wares">${Object.entries(prices).map(([k,q])=>`<div><span>${icon(k)}<b>${wareNames[k]}</b><small>${floor(stock[k])} in pack</small></span><button class="secondary small" ${attr(k,1)} ${stock.gold<q.buy?'disabled':''}>Buy ${q.n}<i>${q.buy} ${icon('gold')}</i></button>${q.sell?`<button class="secondary small" ${attr(k,-1)} ${stock[k]<q.n?'disabled':''}>Sell ${q.n}<i>${q.sell} ${icon('gold')}</i></button>`:'<em></em>'}</div>`).join('')}</div>`
-}
-export function makeHail(g,{send,note,modal,resume,dialog}){
- let last=-9,cry=-9,deal=null
+export function makeHail(g,{send,note,resume}){
+ let last=-9,cry=-9
  const me=()=>g.walker||g.helm?.vessel,t=()=>g.traffic
  function near(look){
   const q=me();if(!q||!t()||g.soar?.on)return null
@@ -48,16 +44,19 @@ export function makeHail(g,{send,note,modal,resume,dialog}){
   if(m.race){const q=me(),r=q&&[...races].sort((a,b)=>hypot(a.gates[0][0]-q.x,a.gates[0][1]-q.z)-hypot(b.gates[0][0]-q.x,b.gates[0][1]-q.z))[0];if(r)setTimeout(()=>note('The buoys are out  ·  '+r.name+'  ·  J'),2400)}
   if(m.trade||m.merchant)open(l,m.text,m.merchant)
  }
- function open(l,text,merchant){deal={l,text,merchant};const show=()=>{dialog('hail');paint()};if(g.mode==='nav'){g.navPaused=true;g.aside(show)}else show()}
- function paint(){
-  const {l,text}=deal,p=boatPrices(l.o,barge(l.o));modal(craft[l.o.k].name[0].toUpperCase()+craft[l.o.k].name.slice(1),`<div class="letter talk">“${text}”</div>${rows(p||{},carried(g.p),(k,n)=>`data-ware="${k}/${n}"`)}<p class="lr-note"><span>${icon('gold')} <b>${floor(g.p.gold)}</b> crowns</span></p>${deal.merchant?'<button class="secondary" id="take-freighter">Stop and board · Piracy</button><p class="lr-note">The crew will resist. You will be fined and lose standing.</p>':''}<button class="secondary" data-do="back">Cast off</button>`,'Over the side')
-  const take=document.getElementById('take-freighter')
-  if(take)take.onclick=()=>{resume();send('navy',{op:'seize',id:l.o.id,rev:g.p.ship.rev})}
-  deal.key=key();document.getElementById('dialog').querySelector('.wares').onclick=e=>{const b=e.target.closest('[data-ware]');if(!b||b.disabled)return;const [what,n]=b.dataset.ware.split('/');send('swap',{what,n:+n,at:'boat',id:l.o.id})}
+ function open(l,text,merchant){
+  const name=craft[l.o.k].name,prices=boatPrices(l.o,barge(l.o))||{}
+  const swap=(i,n)=>send('swap',{what:i.id,n,at:'boat',id:l.o.id})
+  const take=()=>{resume();send('navy',{op:'seize',id:l.o.id,rev:g.p.ship.rev})}
+  const show=()=>g.counter.open(()=>{
+   const stock=carried(g.p)
+   const items=Object.entries(prices).map(([id,q])=>({id,name:wareNames[id],lot:q.n,price:q.buy,sell:q.sell,have:floor(stock[id]),want:1}))
+   return {title:name[0].toUpperCase()+name.slice(1),line:text,purse:g.p.gold,sections:[{name:'Cargo',items}],
+    controls:merchant?[{label:'Stop and board · Piracy',key:'L3',run:take}]:[],
+    note:merchant?'The crew will resist. You will be fined and lose standing.':'',on:{buy:i=>swap(i,1),sell:i=>swap(i,-1)}}
+  })
+  if(g.mode==='nav'){g.navPaused=true;g.aside(show)}else show()
  }
- const key=()=>['wood','stone','ore','food','gold'].map(k=>floor(carried(g.p)[k])).join()
- // Kept true while it is open.
- function update(isOpen){if(isOpen&&deal&&deal.key!==key())paint()}
  // What they shout without being asked.
  function watch(){
   if(!t()||!me()||g.clock-cry<7||g.mode==='dialog')return
@@ -69,5 +68,5 @@ export function makeHail(g,{send,note,modal,resume,dialog}){
    if(l.d<48&&!g.walker&&!l.greeted){l.greeted=true;if(g.fog?.inside>.6?shout('fog',.7):(g.day??1)<.35?shout('night',.35):false)return}
   }
  }
- return {near,verb,hail,event,update,watch,rows}
+ return {near,verb,hail,event,watch}
 }

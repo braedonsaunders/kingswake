@@ -50,39 +50,43 @@ try{
  await wait(800)
 
  // 1. Rowan faces Iris on the quay and presses E to start trading.
- assert.ok(await until(()=>a.$eval('#prompt',e=>e.textContent.includes('Trade with Iris'))),'Rowan sees Trade with Iris prompt')
+ assert.ok(await until(()=>a.$eval('#prompt',e=>e.textContent.includes('Iris'))),'Rowan sees Iris prompt')
  await a.keyboard.press('KeyE')
- assert.ok(await until(()=>a.$eval('#dialog',e=>!!e.querySelector('.bt')&&e.textContent.includes('Trade with Iris'))),'Rowan opens trade modal')
+ assert.ok(await until(()=>a.$eval('#dialog',e=>!!e.querySelector('.ct-grid')&&e.textContent.includes('Iris'))),'Rowan opens trade modal')
 
  // 2. Iris sees Accept trade prompt and presses E to join.
  assert.ok(await until(()=>b.$eval('#prompt',e=>e.textContent.includes('Accept trade with Rowan'))),'Iris sees Accept trade prompt')
  await b.keyboard.press('KeyE')
- assert.ok(await until(()=>b.$eval('#dialog',e=>!!e.querySelector('.bt')&&e.textContent.includes('Trade with Rowan'))),'Iris joins trade modal')
+ assert.ok(await until(()=>b.$eval('#dialog',e=>!!e.querySelector('.ct-grid')&&e.textContent.includes('Rowan'))),'Iris joins trade modal')
 
  // 3. Rowan hands over 3 timber + 5 crowns and asks for 2 fish.
- for(let i=0;i<3;i++){await a.click('[data-bt="give/wood/1"]');await wait(60)}
- for(let i=0;i<5;i++){await a.click('[data-bt="give/gold/1"]');await wait(60)}
- await a.selectOption('#bt-ask-key','fish')
- await a.fill('#bt-ask-qty','2')
- await a.click('[data-bt="ask-add"]')
-
- // Verify BOTH browsers show the exact same live offer and request.
- assert.ok(await until(()=>a.$eval('[data-bt-side="me"]',e=>e.textContent.includes('Timber')&&e.textContent.includes('3')&&e.textContent.includes('Crowns')&&e.textContent.includes('5')&&e.textContent.includes('Fish')&&e.textContent.includes('2'))),'Rowan sees own offer & ask')
- assert.ok(await until(()=>b.$eval('[data-bt-side="other"]',e=>e.textContent.includes('Timber')&&e.textContent.includes('3')&&e.textContent.includes('Crowns')&&e.textContent.includes('5')&&e.textContent.includes('Fish')&&e.textContent.includes('2'))),'Iris sees exact same Rowan offer & ask')
+ const set=async(page,key,n)=>{
+  await page.click('[data-item="'+key+'"]')
+  for(let j=1;j<n;j++)await page.click('[data-ct=more]')
+  await page.click('[data-ct=buy]')
+ }
+ const terms=(page,pattern)=>until(async()=>pattern.test(await page.locator('.ct-note').innerText()))
+ await set(a,'give/wood',3)
+ assert.ok(await terms(a,/3 timber/i))
+ await set(a,'give/gold',5)
+ assert.ok(await terms(a,/5 crowns/i))
+ await a.click('[data-ct=tab2]')
+ await set(a,'ask/fish',2)
+ for(const page of [a,b])assert.ok(await terms(page,/(?=.*3 timber)(?=.*5 crowns)(?=.*2 fish)/is))
  await wait(200)
  await snap(a,'barter-1-rowan')
  await snap(b,'barter-2-iris')
 
  // 4. Iris clicks "Match request" -> both see Iris offering 2 fish!
- await b.click('[data-bt="match"]')
- assert.ok(await until(()=>a.$eval('[data-bt-side="other"]',e=>e.textContent.includes('Fish')&&e.textContent.includes('2'))),'Rowan sees Iris matched 2 fish')
- assert.ok(await until(()=>b.$eval('[data-bt-side="me"]',e=>e.textContent.includes('Fish')&&e.textContent.includes('2'))),'Iris sees own 2 fish offer')
+ await b.click('[data-ct=control0]')
+ assert.ok(await terms(a,/Iris offers\s+2 fish/i))
+ assert.ok(await terms(b,/You offer\s+2 fish/i))
 
  // 5. Both click Agree -> atomic swap completes, dialogs close, inventories match!
- await a.click('[data-bt="agree"]')
- assert.ok(await until(()=>b.$eval('#dialog',e=>e.textContent.includes('Rowan agrees'))),'Iris sees Rowan agreed')
+ await a.click('[data-ct=control1]')
+ assert.ok(await until(()=>b.$eval('#dialog',e=>e.textContent.includes('Rowan agreed'))),'Iris sees Rowan agreed')
  await snap(b,'barter-3-agreed')
- await b.click('[data-bt="agree"]')
+ await b.click('[data-ct=control1]')
 
  assert.ok(await until(async()=>(await st(a)).mode==='play'),'Rowan returned to play')
  assert.ok(await until(async()=>(await st(b)).mode==='play'),'Iris returned to play')
@@ -96,17 +100,17 @@ try{
  assert.equal(pb.gold,15,'Iris crowns after trade')
  await snap(a,'barter-4-done')
 
- // 6. Drop-safe test: open a second trade, both put items on table, Rowan agrees, then Iris drops connection!
+ // 6. Drop-safe test: open a second trade, both put items on table, Rowan agreed, then Iris drops connection!
  await wait(400)
  await a.keyboard.press('KeyE')
- assert.ok(await until(()=>a.$eval('#dialog',e=>!!e.querySelector('.bt'))),'Rowan opens second trade')
+ assert.ok(await until(()=>a.$eval('#dialog',e=>!!e.querySelector('.ct-grid'))),'Rowan opens second trade')
  await b.keyboard.press('KeyE')
- assert.ok(await until(()=>b.$eval('#dialog',e=>!!e.querySelector('.bt'))),'Iris joins second trade')
- for(let i=0;i<4;i++){await a.click('[data-bt="give/wood/1"]');await wait(50)}
- for(let i=0;i<2;i++){await b.click('[data-bt="give/fish/1"]');await wait(50)}
- assert.ok(await until(()=>a.$eval('[data-bt-side="other"]',e=>e.textContent.includes('Fish'))),'Rowan sees Iris fish in second trade')
- await a.click('[data-bt="agree"]')
- assert.ok(await until(()=>b.$eval('#dialog',e=>e.textContent.includes('Rowan agrees'))),'Iris sees Rowan agreed before drop')
+ assert.ok(await until(()=>b.$eval('#dialog',e=>!!e.querySelector('.ct-grid'))),'Iris joins second trade')
+ await set(a,'give/wood',4)
+ await set(b,'give/fish',2)
+ assert.ok(await terms(a,/Iris offers\s+2 fish/i))
+ await a.click('[data-ct=control1]')
+ assert.ok(await until(()=>b.$eval('#dialog',e=>e.textContent.includes('Rowan agreed'))),'Iris sees Rowan agreed before drop')
 
  // Abruptly close Iris's browser mid-trade!
  await iris.ctx.close()

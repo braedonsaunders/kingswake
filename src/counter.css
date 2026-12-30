@@ -75,3 +75,6 @@ body.ledger-on .ct{height:calc(100dvh - 52px)}
 @media(max-height:650px){.ct{--gap:9px;--high:114px}.ct header,.ct-help{padding:5px 0}.ct-picture{min-height:62px}.ct-detail p{font-size:.8em}}
 .ct-in-tabs .ct-tabs [aria-pressed=true]{box-shadow:inset 4px 0 var(--gold);background:#755e377d}
 .ct-in-tabs .ct-tile[aria-pressed=true]{box-shadow:none;border-color:var(--rim)}
+.ct-note{white-space:pre-line;color:#c6cbbb;margin:0;font-size:.92em;line-height:1.42;overflow-wrap:anywhere}
+.ct-note:empty{display:none}
+.ct-note::first-line{color:var(--gold)}

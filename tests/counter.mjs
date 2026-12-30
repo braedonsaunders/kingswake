@@ -15,13 +15,13 @@ const {page,state,wait,snap}=v,me=()=>page.evaluate(()=>{const p=window.kw.p;ret
 try{
  await v.face(Math.atan2(at.x-(await state()).travel.x,(await state()).travel.z-at.z));await wait(400);console.log((await state()).prompt);await snap('before')
  await v.key('KeyE');await wait(1500);await snap('greeting')
- for(let i=0;i<4&&!await page.$('.mk');i++){const more=page.getByText(/^(Something else|Buy or sell goods)$/).first();if(!await more.isVisible().catch(()=>0))break;await more.click();await wait(900)}
+ for(let i=0;i<4&&!await page.$('.ct-grid');i++){const more=page.getByText(/^(Something else|Buy or sell goods)$/).first();if(!await more.isVisible().catch(()=>0))break;await more.click();await wait(900)}
  await snap('second')
- if(!await page.$('.mk')){const b=page.locator('[data-realm^="market"]').first();await b.click({timeout:4000});await wait(900)}
- await page.waitForSelector('.mk',{timeout:5000});await wait(500);await snap('market')
- let a=await me();await page.click('[data-realm="trade buy cloth 10"]');await wait(600);let b=await me()
+ if(!await page.$('.ct-grid')){const b=page.locator('[data-realm^="market"]').first();await b.click({timeout:4000});await wait(900)}
+ await page.waitForSelector('.ct-grid',{timeout:5000});await wait(500);await snap('market')
+ let a=await me();await page.click('[data-item=cloth]');await page.click('[data-ct=buy]');await wait(600);let b=await me()
  assert.equal(b.goods.cloth+b.hold.cloth-a.goods.cloth-a.hold.cloth,10);assert.ok(b.gold<a.gold);console.log('ok bought ten cloth for',a.gold-b.gold)
- a=b;await page.click('[data-realm="trade sell fish 24"]');await wait(600);b=await me();assert.equal(b.goods.fish,0);assert.ok(b.gold>a.gold);console.log('ok sold the fish for',b.gold-a.gold);await snap('sold')
+ a=b;await page.click('[data-ct=mode]:enabled');await page.click('[data-item=fish]');await page.locator('[data-ct=sell]').click({delay:850});await wait(600);b=await me();assert.equal(b.goods.fish,0);assert.ok(b.gold>a.gold);console.log('ok sold the fish for',b.gold-a.gold);await snap('sold')
  for(let i=0;i<3&&(await state()).mode!=='play';i++){await page.keyboard.press('Escape');await wait(600)}
  await v.key('KeyI');await page.waitForSelector('.iv-grid',{timeout:5000});await wait(1200);await snap('inventory')
  assert.ok(await page.locator('.iv-cell[data-cell]:not(.iv-empty)').count()>=3);console.log('ok inventory')

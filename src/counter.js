@@ -50,7 +50,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   root=document.querySelector('#dialog').firstElementChild
   root.className='ct'
   root.innerHTML=`<header><h2></h2><b class="ct-keeper"></b><span class="ct-line" role="status"></span><span class="ct-hours"></span><strong class="ct-purse"></strong>${button('close','×','aria-label="Close"')}</header>
-   <aside><div class="ct-modes"></div><nav class="ct-tabs"></nav><div class="ct-controls"></div></aside>
+   <aside><div class="ct-modes"></div><nav class="ct-tabs"></nav><p class="ct-note"></p><div class="ct-controls"></div></aside>
    <main><div class="ct-tools"><label><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Find an item" aria-label="Search stock" maxlength="64"></label><span class="ct-count"></span>${button('sort','')}</div><div class="ct-grid"></div></main>
    <section><div class="ct-picture"></div><div class="ct-detail"></div><div class="ct-actions"></div></section><footer class="ct-help"></footer>`
   grid=get('grid');find=get('tools').querySelector('input')
@@ -103,6 +103,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   stamp=next
   root.querySelector('h2').textContent=s.title
   for(const k of ['keeper','line','hours'])get(k).textContent=s[k]||''
+  get('note').textContent=s.note||''
   get('purse').innerHTML=s.purse==null?'':money(s.purse)
   get('controls').innerHTML=(s.controls||[]).map((c,j)=>button('control'+j,(pad.on&&c.key?cap(c.key)+' ':'')+esc(c.label),c.disabled?'disabled':'')).join('')
   list(false)
@@ -123,7 +124,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   const tabs=[{name:s.all||'All',items:all},...groups]
   rows=tabs[section].items
   if(order==='name')rows.sort((a,b)=>a.name.localeCompare(b.name))
-  if(order==='price')rows.sort((a,b)=>price(a,mode,1)-price(b,mode,1))
+  if(order==='price')rows.sort((a,b)=>price(a,mode,a.unit||1)-price(b,mode,b.unit||1))
   if(s.search&&query){
    const exact=i=>Number(String(i.id).toLowerCase().split(/[.:/]/).at(-1)===query)
    rows.sort((a,b)=>exact(b)-exact(a))
@@ -134,7 +135,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   get('tools').lastElementChild.textContent='Sort · '+order+'  ↕'
   const scroll=grid.scrollTop
   grid.innerHTML=rows.map((i,j)=>{
-   const value=mode==='sell'?i.sell:i.price,bad=mode==='buy'&&i.price>s.purse
+   const value=mode==='sell'?i.sell:i.price,bad=mode==='buy'&&price(i,mode,1)>s.purse
    const offer=mode==='buy'&&(i.disabled||i.stock===0&&'Sold out')||i.badge
    const lot=i.lot>1?' ×'+i.lot:''
    return button(j,`<span class="ct-art">${art(i)}</span><span class="ct-name">${esc(i.name+lot)}</span><span class="ct-cost">${offer?esc(offer):money(value)}${i.unit?' / '+esc(i.unit):''}</span>${i.have?'<small>×'+esc(i.have)+'</small>':''}`,`class="ct-tile${bad?' costly':''}${offer?' marked':''}" data-item="${esc(i.id)}" title="${esc(i.name+lot)}"`)
