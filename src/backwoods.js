@@ -1,3 +1,4 @@
+import * as water from './webgpu/landFalls.js'
 import {materialEmissive} from 'three/tsl'
 import {live} from './webgpu/land.js'
 import * as T from 'three'
@@ -250,44 +251,11 @@ export function bench(b,x,y,z,a,L=1.8,{r=.17}={}){
 // --- moving water
 const flowing={value:0}
 export const flow=t=>{flowing.value=t%3600}
-const noise=`
-float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
-`
 let sheet
 function fallMaterial(){
  if(sheet)return sheet
- sheet=new T.MeshStandardMaterial({name:'Falling water',color:0xffffff,roughness:.32,metalness:0,transparent:true,depthWrite:false,side:T.DoubleSide,vertexColors:true})
- sheet.onBeforeCompile=s=>{
-  s.uniforms.flowing=flowing
-  s.vertexShader='attribute vec3 run;varying vec3 vRun;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRun=run;')
-  s.fragmentShader='uniform float flowing;varying vec3 vRun;'+noise+s.fragmentShader
-   .replace('#include <color_fragment>',`
-    // run: metres across, metres along, and how steeply it falls.
-    // Heaps of water come over the lip, stretch into cords and break to
-    // beads, each size a little faster than the last.
-    float drop=vRun.z,t=flowing,x=vRun.x,y=vRun.y;
-    float sway=.35*wn(vec2(x*.7,y*.3-t*.8));
-    float heaps=wn(vec2(x*.95+sway,mix(y*.55-t*.8,y*.27-t*1.45,drop)));
-    float cords=wn(vec2(x*4.1+sway*2.,mix(y*1.1-t*1.7,y*.46-t*2.6,drop)));
-    float hairs=wn(vec2(x*11.5+sway*3.,mix(y*2.3-t*3.6,y*.8-t*4.9,drop)));
-    float beads=wn(vec2(x*19.,mix(y*7.-t*9.,y*4.6-t*29.,drop)));
-    float thick=heaps*.38+cords*.34+hairs*.2+beads*.12;
-    float white=mix(smoothstep(.5,.74,thick+.1*(hairs-.5)),smoothstep(.3,.68,thick),drop);
-    // Ragged at the sides, where it is thinnest.
-    float edge=smoothstep(.02,.34,vColor.r*1.25-.62*(1.-thick)-.16*drop*(1.-cords));
-    float gap=drop*smoothstep(.34,.2,thick)*.7;
-    diffuseColor.rgb=mix(vec3(.052,.056,.034),mix(vec3(.3,.36,.36),vec3(.72,.78,.8),smoothstep(.42,.8,thick+.12*(beads-.5))),white);
-    diffuseColor.a=edge*mix(.5,.97,white)*(1.-gap)*vColor.g;`)
-   .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-    {
-     vec3 along=dFdx(vViewPosition),down=dFdy(vViewPosition);
-     vec3 u=cross(down,normal),v=cross(normal,along);float d=dot(along,u);
-     vec3 g=sign(d)*(dFdx(thick)*u+dFdy(thick)*v)*mix(.16,.42,drop);
-     normal=normalize(abs(d)*normal-clamp(g,-abs(d)*1.4,abs(d)*1.4));
-    }`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.12,.6,white);')
-   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(.012,.018,.02)*white;')
- }
+ sheet=new T.MeshStandardMaterial({name:'Falling water',color:0xffffff,roughness:.32,metalness:0,transparent:true,depthWrite:false,side:T.DoubleSide})
+ sheet.kw=water.waterfall(flowing)
  return sheet
 }
 // Water running over a path of points, wide enough at each to be given its own
@@ -309,21 +277,7 @@ let churn
 export function boil(kit,x,y,z,w,d,{a=0}={}){
  if(!churn){
   churn=new T.MeshStandardMaterial({name:'Boiling water',color:0xffffff,roughness:.7,transparent:true,depthWrite:false})
-  churn.onBeforeCompile=s=>{
-   s.uniforms.flowing=flowing
-   s.vertexShader='varying vec2 vQ,vM;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    vQ=position.xz;vM=position.xz*vec2(length(modelMatrix[0].xyz),length(modelMatrix[2].xyz));`)
-   s.fragmentShader='uniform float flowing;varying vec2 vQ,vM;'+noise+s.fragmentShader.replace('#include <color_fragment>',`
-    float r=length(vQ),t=flowing;vec2 out_=vQ/max(r,.05);
-    // Two copies slide outwards by turns, so that nothing stretches.
-    float p0=fract(t*.42),p1=fract(t*.42+.5),k=abs(1.-2.*p0);
-    vec2 m0=vM-out_*p0*2.1,m1=vM-out_*p1*2.1+7.3;
-    float f0=wn(m0*1.5)*.5+wn(m0*4.1+3.)*.33+wn(m0*9.7)*.2,f1=wn(m1*1.5)*.5+wn(m1*4.1+3.)*.33+wn(m1*9.7)*.2;
-    float lace=mix(f0,f1,k),need=mix(.18,.86,smoothstep(.05,1.,r));
-    float foam=smoothstep(need,need+.2,lace+.12*sin(r*9.-t*3.4)*(1.-r));
-    diffuseColor.rgb=mix(vec3(.34,.4,.38),vec3(.76,.82,.83),smoothstep(.35,.7,lace));
-    diffuseColor.a=foam*(1.-smoothstep(.72,1.,r))*.94;`)
-  }
+  churn.kw=water.boil(flowing)
  }
  const g=new T.CircleGeometry(1,28);g.rotateX(-PI/2)
  const o=new T.Mesh(g,churn);o.position.set(x,y,z);o.rotation.y=a;o.scale.set(w/2,1,d/2);o.renderOrder=3;o.receiveShadow=true;o.name='Boil';kit.root.add(o);return o
@@ -348,15 +302,7 @@ export function pool(kit,x,y,z,r,{edge,colour=0x173c3a,shallow=0x4f8b80,clear=.8
  let m=tarns.get(key)
  if(!m){
   tarns.set(key,m=new T.MeshStandardMaterial({name:'Pool',color:colour,roughness:.07,metalness:.0,transparent:true,depthWrite:false,opacity:clear}))
-  m.onBeforeCompile=s=>{
-   s.uniforms.flowing=flowing;s.uniforms.thin={value:new T.Color(shallow)}
-   s.vertexShader='attribute float rim;varying vec3 vP;varying float vRim;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vRim=rim;')
-   s.fragmentShader='uniform float flowing;uniform vec3 thin;varying vec3 vP;varying float vRim;'+noise+s.fragmentShader
-    .replace('#include <color_fragment>',`diffuseColor.rgb=mix(diffuseColor.rgb,thin,smoothstep(.45,1.,vRim)*.8);diffuseColor.a*=1.-.75*smoothstep(.72,1.,vRim);`)
-    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-     {vec2 q=vP.xz*1.7;float e=.09,t=flowing*.7;float a=wn(q+t*.4)+.6*wn(q*2.3-t*.7);float bx=wn(q+vec2(e,0.)+t*.4)+.6*wn((q+vec2(e,0.))*2.3-t*.7);float bz=wn(q+vec2(0.,e)+t*.4)+.6*wn((q+vec2(0.,e))*2.3-t*.7);
-     normal=normalize(normal+mat3(viewMatrix)*vec3(a-bx,0.,a-bz)*${(warm?.5:.32).toFixed(2)});}`)
-  }
+  m.kw=water.pool(flowing,shallow,warm)
  }
  const n=40,g=new T.BufferGeometry(),pos=[0,0,0],rim=[0],index=[]
  for(let k=1;k<=4;k++)for(let i=0;i<n;i++){const a=i*tau/n,R=(edge?edge(a):r)*k/4;pos.push(R*sin(a),0,R*cos(a));rim.push(k/4)}
@@ -369,32 +315,24 @@ export function mist(kit,list,{tint=0xffffff,power=.3}={}){
  const n=list.length*9,g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.attributes={...q.attributes}
  const site=[],seed=[];for(const [i,[x,y,z,r,h=r]] of list.entries())for(let j=0;j<9;j++){site.push(x,y,z,r);seed.push(hash(i,j),j/9,h)}
  g.setAttribute('site',new T.InstancedBufferAttribute(new Float32Array(site),4));g.setAttribute('seed',new T.InstancedBufferAttribute(new Float32Array(seed),3));g.instanceCount=n
- const m=new T.ShaderMaterial({name:'Mist',transparent:true,depthWrite:false,uniforms:{flowing,tint:{value:new T.Color(tint)},power:{value:power}},
-  vertexShader:`attribute vec4 site;attribute vec3 seed;uniform float flowing;varying vec2 q;varying float a;void main(){float t=fract(flowing*(.09+.05*seed.x)+seed.y);vec3 p=site.xyz+vec3(sin(seed.x*40.+seed.y*9.),0.,cos(seed.x*70.+seed.y*5.))*site.w*(.25+.6*t);p.y+=seed.z*t*1.3;vec4 v=modelViewMatrix*vec4(p,1.);q=position.xy*2.;v.xy+=position.xy*site.w*(1.1+1.5*t);a=sin(3.14159*t)*smoothstep(1.,5.,-v.z)*(1.-smoothstep(120.,260.,-v.z));gl_Position=projectionMatrix*v;}`,
-  fragmentShader:`uniform vec3 tint;uniform float power;varying vec2 q;varying float a;void main(){float d=max(0.,1.-dot(q,q));float f=d*d*a*power;if(f<.003)discard;gl_FragColor=vec4(tint,f);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
+ const colour=new T.Color(tint),m=water.mist(flowing,colour,power)
  const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.name='Mist';o.release=()=>{g.dispose();m.dispose()};kit.root.add(o)
- o.day=(d)=>m.uniforms.tint.value.set(tint).multiplyScalar(.07+.75*d)
+ o.day=(d)=>colour.set(tint).multiplyScalar(.07+.75*d)
  return o
 }
 
 // Small lights that wander about a box w by h by d and blink when they like.
 const spark=new Map()
 export function fireflies(kit,x,y,z,w,h,d,n,{colours=[0xd6ff6a],size=1,always=false}={}){
- let m=spark.get(size)
- if(!m)spark.set(size,m=new T.ShaderMaterial({name:'Fireflies',transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{flowing,power:{value:0},dpr:{value:Math.min(2,globalThis.devicePixelRatio||1)}},
-  vertexShader:`attribute vec4 way;attribute vec3 tint;uniform float flowing,dpr,power;varying vec3 c;void main(){float t=flowing;vec3 p=position+vec3(sin(t*way.x+way.w)*1.1+.5*sin(t*way.y*1.7),.45*sin(t*way.y+way.w*2.),cos(t*way.z+way.w)*1.1);float b=smoothstep(.1,.9,sin(t*(.7+way.x)+way.w*7.));c=tint*b*power;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=min(26.,${(150*size).toFixed(1)}/-v.z)*dpr*step(.02,b*power);}`,
-  fragmentShader:`varying vec3 c;void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;gl_FragColor=vec4(c*(max(0.,.08/(d+.05)-.076)+.4*smoothstep(.06,.0,d))*2.4,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   }`}))
- const g=new T.BufferGeometry(),p=[],way=[],tint=[],c=new T.Color()
+ if(!spark.has(size))spark.set(size,water.fireflies(flowing,size))
+ const {m,power}=spark.get(size)
+ const g=new T.InstancedBufferGeometry(),quad=new T.PlaneGeometry(),p=[],way=[],tint=[],c=new T.Color()
+ g.index=quad.index;g.attributes={...quad.attributes};g.instanceCount=n
  for(let i=0;i<n;i++){p.push(x+(kit.rng()-.5)*w,y+kit.rng()*h,z+(kit.rng()-.5)*d);way.push(.25+.5*kit.rng(),.3+.5*kit.rng(),.25+.5*kit.rng(),kit.rng()*6.28);c.set(colours[i%colours.length]);tint.push(c.r,c.g,c.b)}
- g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('way',new T.Float32BufferAttribute(way,4));g.setAttribute('tint',new T.Float32BufferAttribute(tint,3));g.computeBoundingSphere();g.boundingSphere.radius+=2
- const o=new T.Points(g,m);o.name='Fireflies';o.renderOrder=6;kit.root.add(o)
- return {o,night(v){m.uniforms.power.value=v;o.visible=v>.02}}
+ for(const [key,values,k] of [['site',p,3],['way',way,4],['tint',tint,3]])g.setAttribute(key,new T.InstancedBufferAttribute(new Float32Array(values),k))
+ g.boundingSphere=new T.Sphere(new T.Vector3(x,y+h/2,z),hypot(w,h,d)*.5+2)
+ const o=new T.Mesh(g,m);o.name='Fireflies';o.renderOrder=6;kit.root.add(o)
+ return {o,night(v){power.value=v;o.visible=v>.02}}
 }
 // The hollow shell of a very old tree, open towards +z, r across and h tall.
 export function hollow(b,r,h,{gap=.62,seed=1,roots=8,tint=0xb8ab9a,moss=true}={}){

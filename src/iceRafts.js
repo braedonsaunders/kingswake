@@ -1,4 +1,7 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {vec4,smoothstep,varyingProperty,texture,positionPrevious} from 'three/tsl'
+import {matrix} from './webgpu/land.js'
+import {read} from './webgpu/water.js'
 import {iceState,plate,plateSize,plateFreeze,hash,iceHeight} from '../shared/ice.js'
 // Where a ship has been through, the edges have ridden up on one another: slabs
 // as long as a man, tipped on end or lying across each other, with snow on their
@@ -36,16 +39,17 @@ export function iceRafts(scene,chart,quality,grain){
  const M=new T.Matrix4(),Q=new T.Quaternion(),R=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),axis=new T.Vector3(),up=new T.Vector3(0,1,0)
  const material=new T.MeshStandardMaterial({name:'Rafted ice',vertexColors:true,roughness:.72,flatShading:false})
  // They sink into the snow with distance instead of going out all at once.
- material.onBeforeCompile=s=>{
-  s.uniforms.raftEye=seen
-  s.vertexShader='uniform vec4 raftEye;varying vec3 raftAt;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   raftAt=(instanceMatrix*vec4(transformed,1.)).xyz-instanceMatrix[3].xyz;
-   transformed*=1.-smoothstep(raftEye.w*.62,raftEye.w,distance(instanceMatrix[3].xyz,raftEye.xyz));`)
-  s.uniforms.raftGrain={value:grain}
-  s.fragmentShader='uniform sampler2D raftGrain;varying vec3 raftAt;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   float raftBit=texture2D(raftGrain,raftAt.xz*1.1+raftAt.y*.7).g*.6+texture2D(raftGrain,raftAt.zx*.31).b*.4;
-   diffuseColor.rgb*=.8+.4*raftBit;`)
- }
+ const eye=read(seen),at=varyingProperty('vec3'),frost=texture(grain)
+ material.kw={key:'rafted ice',place:({position})=>{
+  const transform=matrix(),centre=transform.element(3).xyz
+  at.assign(transform.mul(vec4(position,0)).xyz)
+  const p=position.mul(smoothstep(eye.w.mul(.62),eye.w,centre.distance(eye.xyz)).oneMinus())
+  positionPrevious.assign(p)
+  return p
+ },colour:({colour})=>{
+  const bits=frost.sample(at.xz.mul(1.1).add(at.y.mul(.7))).g.mul(.6).add(frost.sample(at.zx.mul(.31)).b.mul(.4))
+  return colour.mul(bits.mul(.4).add(.8))
+ }}
  function build(){
   for(let k=0;k<kinds;k++){
    const m=new T.InstancedMesh(slab(k),material,most);m.name='Rafted ice';m.count=0;m.frustumCulled=false

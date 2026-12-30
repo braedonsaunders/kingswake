@@ -9,7 +9,7 @@
 // direction and a distance.
 import * as T from 'three'
 import {lampMap,lampSize as N,setLamps,setMover,movers} from './webgpu/light.js'
-import {fires} from './flames.js'
+import {fires,fireRevision} from './flames.js'
 import {glow} from './throng.js'
 import {burning} from './lamplit.js'
 const {min,max,hypot,floor,ceil,abs,sqrt,cos,sin,round}=Math
@@ -21,7 +21,7 @@ export function makeLampfield(g){
  // place it was drawn for: a new map read as if it lay where the old one did
  // puts a whole town's light in the wrong streets for one frame.
  let lastX=0,lastZ=0,vx=0,vz=0,lastAt=0
- let dusk=0,off=false,took=0,runs=0,centre=null,job=null,known=[],next=0,ready=false,first=true
+ let dusk=0,off=false,took=0,runs=0,centre=null,job=null,known=[],revision=-1,next=0,ready=false,first=true
  const seen=new WeakMap(),v=new T.Vector3()
  // Every light standing still within reach of the eye, in world metres.
  function gather(ex,ez,reach){
@@ -146,9 +146,15 @@ info:()=>({centre,n:known.length,busy:!!job,took,runs}),
  // How fast the eye is going: a map for somebody in the air is drawn for where they will be.
  function work(eye){
    const dt=g.clock-lastAt,X=eye.x-lastX,Z=eye.z-lastZ;lastX=eye.x;lastZ=eye.z;lastAt=g.clock
+   // After a time jump the next refresh can still be scheduled for
+   // the port we left. Discard its unfinished map before gathering again.
+   if(dt<0){next=-Infinity;job=null;centre=null;ready=false}
    if(dt>0&&dt<.2&&hypot(X,Z)<dt*900){const k=min(1,dt*4);vx+=(X/dt-vx)*k;vz+=(Z/dt-vz)*k}else vx=vz=0
    const fast=hypot(vx,vz),lead=fast>12?min(.45,26/fast):0,ex=eye.x+vx*lead,ez=eye.z+vz*lead
-   if(!job&&(g.clock>next||first)){
+   // A room may finish loading after the eye arrives and the clock
+   // stops. Include the new lamps even while time stands still.
+   if(!job&&(g.clock>next||first||dt===0&&revision!==fireRevision)){
+    revision=fireRevision
     next=g.clock+(fast>12?.1:.6)
     const x=round(ex/8)*8,z=round(ez/8)*8,far=!centre||hypot(centre.x-ex,centre.z-ez)>22,to=far?{x,z}:centre
     const list=gather(to.x,to.z,N+24),same=known.length===list.length&&list.every((l,i)=>{const k=known[i];return abs(l.x-k.x)+abs(l.y-k.y)+abs(l.z-k.z)<.7&&l.I===k.I})
