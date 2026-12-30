@@ -61,7 +61,7 @@ export function lakeMaterial(u,quality,cast){
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec3')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
- const {zenith,horizon}=inputs(u,'zenith horizon')
+ const {zenith,horizon,clearDay}=inputs(u,'zenith horizon clearDay')
  const aerial=smoothstep(6,37,cameraPosition.y).mul(day)
  const {whiteWind,front,frontAxis}=inputs(u,'whiteWind front frontAxis')
  const {whitewater,suds}=frothAt(u)
@@ -430,8 +430,11 @@ export function lakeMaterial(u,quality,cast){
   const grazing=exp(eye.y.abs().mul(-5))
   // The silver band seen from a high survey belongs beyond the
   // islands. From a ship the same angle can be a hundred metres off.
-  const silver=smoothstep(34,66,cameraPosition.y)
-  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1,silver).add(1)).toVar()
+  const survey=smoothstep(34,66,cameraPosition.y)
+  // Only clear sunlight gives the far water a silver sheen. Let the
+  // same haze that hides the sun bring it back to the colour of the sky.
+  const silver=survey.mul(clearDay,smoothstep(.15,.55,sunDir.y))
+  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(1.45,silver).add(1)).toVar()
   const colour=mix(sky,vec3(sky.g),.1).toVar(),shade=float(0).toVar()
   If(aerial.lessThan(1),()=>{
    const uv=vec2(d.x.add(d.z),d.x.sub(d.z)).mul(.5).div(abs(d.x).add(d.y,abs(d.z)).max(.001)).add(.5)
@@ -447,7 +450,7 @@ export function lakeMaterial(u,quality,cast){
   })
   // At a grazing angle the far slopes hide one another. Average
   // in the bluer upper sky instead of reflecting only the white rim.
-  const slopes=grazing.mul(aerial,silver.oneMinus(),storm.oneMinus())
+  const slopes=grazing.mul(aerial,survey.oneMinus(),storm.oneMinus())
   colour.assign(mix(colour,zenith,slopes.mul(.69)))
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
    const facet=fleck.sub(.5).mul(6)
