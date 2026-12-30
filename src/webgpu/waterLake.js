@@ -8,6 +8,7 @@ import {windWaves,swell} from './lakeWaves.js'
 import {inputs,painted} from './water.js'
 import {iceField} from './waterIce.js'
 import {skyLight} from './waterSky.js'
+import {lastSkyMip} from './lakeMirror.js'
 import {frothAt,reflections} from './waterFoam.js'
 
 // At water level a single filtered depth comparison is enough. Only
@@ -430,7 +431,7 @@ export function lakeMaterial(u,quality,cast){
    const uv=vec2(d.x.add(d.z),d.x.sub(d.z)).mul(.5).div(abs(d.x).add(d.y,abs(d.z)).max(.001)).add(.5)
    // Broaden the same reflection in the distance instead of replacing
    // it with a cloudless sky at the end of the screen trace.
-   const lod=blur.mul(5.5).add(sweep.mul(2.7),smoothstep(50,200,range).mul(2.5)).min(5)
+   const lod=blur.mul(5.5).add(sweep.mul(2.7),smoothstep(50,200,range).mul(2.5)).min(lastSkyMip)
    const clouds=mirrorMap.sample(uv).level(lod).rgb.toVar()
    // Short facets facing the eye pick up the brighter part of the
    // sky. The bank and hull will cover it wherever their rays hit.
