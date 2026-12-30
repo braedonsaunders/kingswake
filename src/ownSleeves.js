@@ -111,6 +111,7 @@ function build(kind,short){
 const jersey=new Set(['gansey','cable','stripes'])
 export function sleeveOf(p){
  const body=armour[wornOf(p,'body')]
+ if(body?.show.shell)return {kind:'knit',dye:body.show.dye}
  if(body)return body.show.wear==='furcoat'?{kind:'coat',dye:body.show.dye}:body.make==='hide'?{kind:'coat',dye:body.show.dye}:null
  const l=p?.look?.wear?p.look:lookOf(p||{},true),wear=l.wear||[],over=wear.find(n=>kindOf(n)==='coat'),whole=wear.find(n=>slotOf(n)==='whole'),top=wear.find(n=>slotOf(n)==='top')
  if(over)return {kind:'coat',dye:l.second}

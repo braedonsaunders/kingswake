@@ -255,7 +255,20 @@ function alarm(world,c){
  // pan. Everybody else has suddenly remembered something indoors.
  const guards=free.filter(q=>up.has(q.j)),rest=free.filter(q=>!up.has(q.j)).sort((a,b)=>brave(b)-brave(a))
  for(const q of guards)c.rouse(q,watch(world,c,q))
- const out=rest.slice(0,n);call.militia=out;out.forEach((q,i)=>c.rouse(q,stand(world,c,q,i,out.length)))
+ const out=rest.slice(0,n);call.militia=out
+ // The front rank meets them on the way to the fire. Guns and bows
+ // stand off to either side so the front rank leaves a lane to shoot.
+ call.watch=new Map()
+ const ranks=[[],[]]
+ for(const q of out)ranks[isShot(fighterKit(q,d.stock))?1:0].push(q)
+ ranks.forEach((row,rear)=>row.forEach((q,i)=>{
+  const a=facing(call.shore,h),r=min(rear?2.5:5.6,distance(h,call.shore)*.3)
+  const side=rear?(i%2?-1:1)*(4+floor(i/2)*1.8):(i-(row.length-1)/2)*1.7
+  const x=h.x+r*sin(a)+side*cos(a),z=h.z+r*cos(a)-side*sin(a)
+  const post=c.feet.stand(x,z,3)||{x,z}
+  call.watch.set(q,{post})
+  c.rouse(q,stand(world,c,q,post))
+ }))
  for(const q of rest.slice(n))c.rouse(q,hide(world,c,q))
  for(const q of d.kids||[])c.minds.set(q,{run:(function*(){yield* hide(world,c,q);for(;;){c.start(q);yield world.w.time+1}})(),e:world.w.time})
 }
@@ -274,9 +287,9 @@ function* watch(world,c,q){
  while(!over(c,call))yield world.w.time+1.5
  delete q.in;yield* c.act(q,'wave',4,call.shore)
 }
-// In a row between the boat and the fire, looking bigger than they feel.
-function* stand(world,c,q,i,n){
- const {h}=c,call=c.call,a=facing(call.shore,h),k=(i-(n-1)/2)*1.7,D=distance(h,call.shore),R=min(5.6,D*.3),post={x:h.x+R*sin(a)+k*cos(a),z:h.z+R*cos(a)-k*sin(a)};delete q.in
+const isShot=kit=>kit.kind==='bow'||kit.kind==='firearm'
+function* stand(world,c,q,post){
+ const {h,call}=c;delete q.in
  if(q.a==='sleep')yield world.w.time+random()
  if(!(yield* c.go(q,post,{as:'run',v:3.1,short:.8})))yield* c.go(q,h,{as:'run',v:3.1,short:4})
  while(!over(c,call)&&call.st!=='war')yield* c.act(q,random()<.5?'pans':'gaze',1.4+random(),call.men[0]?.e||call.shore)
@@ -293,11 +306,15 @@ function defenders(world,c){
  }
  return call.places
 }
+function lower(c,q){
+ if(q.fighting!==undefined){delete q.fighting;c.dirty.add(q)}
+}
 function* brawl(world,c,q,call){
  const ally={id:0,ally:true,skills:{fighting:0}}
  while(!over(c,call)){
   const now=world.w.time,g=defenders(world,c).get(q)||whereIs(q,now),kit=fighterKit(q,c.d.stock)
-  const range=kit.range||1.9,ranged=kit.kind==='bow'||kit.kind==='firearm'
+  const range=kit.range||1.9,ranged=isShot(kit),watch=call.watch.get(q)
+  if(call.st==='war'&&q.fighting!==kit.weapon){q.fighting=kit.weapon;c.dirty.add(q)}
   const from={x:g.x,z:g.z,y:c.feet.at(g.x,g.z).y}
   let t,score=Infinity
   if(call.st==='war')for(const m of targets(call)){
@@ -312,6 +329,7 @@ function* brawl(world,c,q,call){
   if(t.can){
    c.set(q,{a:ranged?'gaze':'whack',f:round(facing(g,e)*100)/100});yield now+(ranged?.72:.55)
    if(call.st==='war'&&!over(c,call)&&ashore(m)&&!e.yield&&distance(from,e)<range+.65&&visible(world.marches,from,e)&&useRound(world,c,q,kit)){
+    watch.fought=true
     if(ranged){
      from.y+=1.45
      cover(world.marches,ally,from,{x:e.x,y:e.y+1.12,z:e.z},kit.damage)
@@ -327,16 +345,39 @@ function* brawl(world,c,q,call){
    }
    continue
   }
+  // Walk to the edge of cover and look again before closing to sword range.
   const way=c.feet.way(g,e,1.2)||c.feet.way(g,e,2.3)
   if(!way){yield* c.act(q,'gaze',.55,e);continue}
   c.set(q,{a:'charge',p:way,v:3.5,x:way.at(-2),z:way.at(-1)});yield now+min(.5,max(.2,lengthOf(way)/3.5))
   const at=whereIs(q,world.w.time);q.x=r1(at.x);q.z=r1(at.z)
  }
- delete q.dazed;yield* c.act(q,call.good===false?'gaze':any(['clap','wave','cheers']),6,call.shore)
+ lower(c,q);delete q.dazed;yield* c.act(q,call.good===false?'gaze':any(['clap','wave','cheers']),6,call.shore)
 }
-// Down they sit, in the grass, and think about it.
+// Get behind the line after a hit. A second blow before they catch
+// their breath, or being pinned against a wall, puts them on the ground.
+function fallBack(world,c,q,at,e){
+ const {call}=c,watch=call.watch.get(q),now=world.w.time
+ watch.hurt=true
+ if(watch.until>now)return floored(world,c,q)
+ const a=distance(watch.post,e)>distance(at,e)+3?facing(watch.post,at):facing(at,e)
+ for(const turn of [0,1,-1,1.5,-1.5]){
+  const x=at.x+sin(a+turn)*4.5,z=at.z+cos(a+turn)*4.5
+  const back=c.feet.stand(x,z,2)
+  if(!back||distance(back,e)<3||distance(back,c.h)>distance(at,c.h)+5)continue
+  const way=c.feet.way(at,back)
+  if(!way||lengthOf(way)>7)continue
+  watch.until=now+9
+  c.rouse(q,(function*(){
+   c.set(q,{a:'run',p:way,v:3.5,x:way.at(-2),z:way.at(-1)})
+   yield world.w.time+lengthOf(way)/q.v
+   yield* brawl(world,c,q,call)
+  })())
+  return
+ }
+ floored(world,c,q)
+}
 function floored(world,c,q){
- const call=c.call;returnKit(world,c,q);q.dazed=world.w.time+10;lift(c,q,-4,'A knock on the head',world.w.time)
+ const call=c.call;lower(c,q);returnKit(world,c,q);q.dazed=world.w.time+10;lift(c,q,-4,'A knock on the head',world.w.time)
  c.rouse(q,(function*(){const at=whereIs(q,world.w.time);q.x=r1(at.x);q.z=r1(at.z);yield* c.act(q,'dazed',9,at.a);delete q.dazed;yield* brawl(world,c,q,call)})())
 }
 
@@ -461,6 +502,10 @@ function walk(world,c,m,to,v,near=.7){
 function carry(world,c,m){
  const {w}=world,{call}=c,k=m.want,room=floor(c.d.stock[k]||0),left=max(0,floor((call.had[k]||0)*share)-(call.lifted[k]||0)),n=min(room,armful,max(k==='ore'?1:2,left));if(left<1||n<1)return false
  if(!pay(store(w,c.h),{[k]:n}))return false
+ if(!call.cried){
+  const q=call.militia.find(q=>!q.in&&!q.dazed)
+  if(q){c.cry(q,'robbed');call.cried=true}
+ }
  c.d.sacks=call.lifted;call.lifted[k]=(call.lifted[k]||0)+n;m.load={[k]:n};m.e.load=1;m.e.name=(names[m.kind]||fighters[m.kind].name)+' · '+n+' '+goods[k]
  world.emit({type:'hold',op:'brought',id:c.h.id,q:0,goods:{[k]:-n},x:r1(m.e.x),z:r1(m.e.z)});return true
 }
@@ -552,6 +597,7 @@ function war(world,c,why='fight'){
 // Back to the boat, with whatever they are holding or without it.
 function leave(world,c,why){
  const {call}=c,now=world.w.time;if(call.st==='go'||call.st==='over')return
+ for(const q of call.militia)lower(c,q)
  call.st='go';call.why=why;call.gone=now;call.pause=['paid','settle','bluff'].includes(why)?now+4.5:0
  for(const m of call.men){const e=m.e;e.leaving=true;e.wind=0;e.target=0;e.guard=false;if(why!=='full'){drop(world,c,m)}if(!['full','yield'].includes(why))e.calm=true;m.off=why!=='full'}
  if(why==='yield')for(const m of call.men)m.e.calm=m.e.surrendered=true
@@ -725,7 +771,7 @@ function scuffle(world,c,m,now){
  if(e.wind){
   if(now<e.wind)return true
   e.wind=0;e.swung=now;m.rest=now+2.6+random()*1.4;const at=call.places.get(q);if(at&&!q.dazed&&hypot(at.x-e.x,at.z-e.z)<2.6){
-   if(random()>=fighterKit(q,c.d.stock).guard)floored(world,c,q)
+   if(random()>=fighterKit(q,c.d.stock).guard)fallBack(world,c,q,at,e)
    world.emit({type:'combat',shore:true,kind:'block',id:0,enemy:e.id,at:{x:at.x,y:e.y+1.3,z:at.z}})}
   m.victim=null;return true
  }
@@ -765,10 +811,23 @@ function finish(world,c){
  if(ev==='no'){r.over=1;log(world,c,'Grubb asked for a bed, and was told no. He rowed off standing up.','thieves')}
  if(grubb&&ev!=='no'&&ev!=='later'&&ev!=='took')r.n++
  call.good=ev!=='lost';call.st='over'
+ const thanks=[]
+ for(const [q,watch] of call.watch||[]){
+  lower(c,q)
+  if(!watch.hurt&&!watch.fought)continue
+  thanks.push(q)
+  lift(c,q,3,'The town thanked me',now)
+ }
+ if(thanks.length){
+  const names=thanks.map(q=>q.n)
+  log(world,c,'The town thanked '+names.join(', ')+' for standing watch.','flag')
+  const voice=thanks.find(q=>!q.dazed&&!q.in)
+  if(won&&voice)c.cry(voice,'gone')
+ }
  // He stays, and the borrowed boat is somebody else’s trouble.
  if(ev==='took')leaveBoat(world,c)
  if(!r.over||!grubb)later(d,now,ev==='paid'&&greedy(call.faction)?.55:ev==='later'?.3:won&&call.stage<6?.65:1)
- event(world,c,ev,{took:lost?listed(call.got):'',down:call.down,men:call.size,gold,broken:call.broken,won:r.won,flags:d.flags||0});tellState(world,c);tell(world,c)
+ event(world,c,ev,{took:lost?listed(call.got):'',down:call.down,men:call.size,gold,thanks:thanks[0]?.n,broken:call.broken,won:r.won,flags:d.flags||0});tellState(world,c);tell(world,c)
 }
 function end(world,c){c.call=null;tell(world,c)}
 // Everybody who could have done anything about it has gone home. So does he, and
@@ -776,6 +835,7 @@ function end(world,c){c.call=null;tell(world,c)}
 export function standDown(world,c){
  const {w}=world,{h,d,call}=c
  delete d.sacks
+ for(const q of call.militia)lower(c,q)
  giveBack(world,c)
  if(call.st!=='away'&&call.st!=='over')for(const m of call.men||[])if(m.load)deliver(w,h,m.load)
  sweep(world,h);if(d.boat?.k==='raid'){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
