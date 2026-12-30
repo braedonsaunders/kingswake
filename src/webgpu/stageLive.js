@@ -1,64 +1,19 @@
-import {uploadedVertices} from './staticBuffers.js'
+import {streams} from './stageStreams.js'
 import * as T from 'three/webgpu'
 import {Fn,attribute,float,fract,instanceIndex,positionPrevious,screenCoordinate,storage,transformNormal,uint,varyingProperty,vec2,vec4} from 'three/tsl'
-
-// Retain the source attributes used by the material, including snowCoord,
-// branch folds and the atlas page. Only the hardware vertex inputs are
-// combined. The source meshes stay usable for ray tests.
-export function packBatch(batch,spans){
- const first=batch.parts.values().next().value
- let vertices=0,indices=0
- for(const {p,s} of batch.parts.values()){
-  vertices+=p.geometry.attributes.position.count
-  indices+=s.count
- }
- const geometry=new T.BufferGeometry(),index=new Uint32Array(indices),draw=new Uint32Array(vertices)
- const layout=Object.entries(first.p.geometry.attributes)
- for(const [name,a] of layout)geometry.setAttribute(name,new T.BufferAttribute(new Float32Array(vertices*a.itemSize),a.itemSize))
- geometry.setAttribute('stageDraw',new T.BufferAttribute(draw,1))
- geometry.setIndex(new T.BufferAttribute(index,1))
- let base=0,start=0
- const v=new T.Vector3(),normal=new T.Matrix3()
- for(const entry of batch.parts.values()){
-  const {p:{geometry:g,local},s,d}=entry,n=g.attributes.position.count
-  if(local)normal.getNormalMatrix(local)
-  for(const [name,{itemSize:k}] of layout){
-   const a=g.attributes[name],out=geometry.attributes[name].array
-   if(!a.isInterleavedBufferAttribute&&!a.normalized)out.set(a.array,base*k)
-   else for(let i=0;i<n;i++)for(let j=0;j<k;j++)out[(base+i)*k+j]=a.getComponent(i,j)
-   if(local&&(name==='normal'||name==='position'))for(let i=base*k;i<(base+n)*k;i+=k){
-    v.fromArray(out,i)
-    if(name==='normal')v.applyNormalMatrix(normal)
-    else v.applyMatrix4(local)
-    v.toArray(out,i)
-   }
-  }
-  if(g.index)index.set(g.index.array.subarray(s.start,s.start+s.count),start)
-  else for(let i=0;i<s.count;i++)index[start+i]=s.start+i
-  draw.fill(d,base,base+n)
-  spans.array.set([start,base],d*8+5);spans.dirty(d,1)
-  entry.start=start
-  base+=n;start+=s.count
- }
- // There is no single object transform for this draw. Culling uses the
- // bounds of the parts, and sorting the opaque bundle needs no depth key.
- geometry.boundingSphere=new T.Sphere()
- return geometry
-}
 
 // Wrap the vertex part of the game's material, not the lighting model. The
 // shadow caster calls place and cut on this same object. Leave firstInstance
 // at zero, so adapters without indirect-first-instance follow the same path.
-function dressed(batch,buffers){
- const source=batch.material,kw=source.kw||{},m=source.clone()
+function dressed(source,buffers,leaves,fadeLevel){
+ const kw=source.kw||{},m=source.clone()
  m.color=source.color
  if(source.emissive)m.emissive=source.emissive
  m.defines=source.defines
- const part=batch.parts.values().next().value,leaves=part.p.leaves
  const pose=storage(buffers.pose,'mat4').toReadOnly(),list=storage(buffers.list,'uint').toReadOnly()
  const spans=storage(buffers.spans,'uvec4').toReadOnly(),fields=storage(buffers.fields,'vec4').toReadOnly()
  const dye=varyingProperty('vec3'),fade=varyingProperty('float')
- if(part.fade)m.alphaTest=source.alphaTest||.000001
+ if(fadeLevel)m.alphaTest=source.alphaTest||.000001
  m.kw={...kw,key:'stage '+(kw.key||'plain'),
   place:({position,normal})=>Fn(builder=>{
    const d=attribute('stageDraw','uint'),start=spans.element(d.mul(uint(2)).add(uint(1))).w
@@ -67,7 +22,7 @@ function dressed(batch,buffers){
    const lane=i=>fields.element(id.mul(uint(5)).add(uint(i)))
    const instanceColour=lane(leaves?1:0).xyz
    dye.assign(instanceColour)
-   if(part.fade)fade.assign(float(entry.shiftRight(uint(24))))
+   if(fadeLevel)fade.assign(float(entry.shiftRight(uint(24))))
    const point=(kw.place?kw.place({position,normal,matrix,instanceColour,branchRoom:lane(2),stem:lane(3),spray:lane(4)}):position).toVar()
    if(builder.needsPreviousData())positionPrevious.assign(matrix.mul(vec4(positionPrevious,1)).xyz)
    if(builder.hasGeometryAttribute('normal'))normal.assign(transformNormal(normal,matrix))
@@ -77,7 +32,7 @@ function dressed(batch,buffers){
    const colour=args.colour.mul(dye)
    return kw.tint?kw.tint({...args,colour}):colour
   },
-  cut:!part.fade?kw.cut:args=>Fn(()=>{
+  cut:!fadeLevel?kw.cut:args=>Fn(()=>{
    const alpha=kw.cut?kw.cut(args):args.alpha
    const noise=fract(fract(screenCoordinate.xy.dot(vec2(.06711056,.00583715))).mul(52.9829189))
    const cut=fade.round().mod(128).div(127)
@@ -104,55 +59,103 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
   group.needsUpdate=true
   return destroy.call(this,texture,...args)
  }
- function remove(b){
-  b.mesh.removeFromParent()
-  b.geometry.setIndirect(null)
-  b.geometry.dispose()
-  b.mesh.material.dispose()
-  group.needsUpdate=true
+ const {device,renderer}=backend,jobs=[],idle=new Map()
+ let revision=0,busy=false
+ function pending(on){
+  if(on===busy)return
+  busy=on
+  if(renderer.late)renderer.late.pending+=on?1:-1
+ }
+ function create(key,source,part){
+  const {material}=source,{fade,p:{leaves}}=part
+  const data=streams(device,backend,part)
+  const mesh=new T.Mesh(data.geometry,dressed(material,buffers,leaves,fade))
+  mesh.isStageBatch=true
+  mesh.name=material.name
+  // A bundle records the insertion order. Start with solid walls and ground.
+  mesh.renderOrder=material.kw?.order??(mesh.material.alphaTest?10:0)
+  mesh.castShadow=mesh.receiveShadow=true
+  mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=mesh.frustumCulled=false
+  const b={...data,mesh,material,version:material.version,leaves,fade}
+  function dispose(){
+   material.removeEventListener('dispose',dispose)
+   mesh.removeFromParent()
+   data.dispose()
+   mesh.material.dispose()
+   idle.delete(key);batches.delete(key)
+   group.needsUpdate=true
+  }
+  b.dispose=dispose
+  material.addEventListener('dispose',dispose)
+  return b
  }
  function update(){
-  for(const [key,b] of batches){
-   const next=store.batches.get(key)
-   if(next&&next.parts.size===b.parts.length&&b.parts.every(e=>next.parts.get(e.d)===e))continue
-   remove(b);batches.delete(key)
-  }
-  for(const [key,b] of store.batches){
-   if(batches.has(key))continue
-   const geometry=packBatch(b,store.spans).setIndirect(args,[...b.offsets])
-   const mesh=new T.Mesh(geometry,dressed(b,buffers))
-   mesh.onAfterRender=uploadedVertices
-   mesh.isStageBatch=true
-   mesh.name=b.material.name
-   // A bundle records the insertion order. Draw solid walls and ground
-   // before any fragment with discard, so they can reject hidden foliage.
-   mesh.renderOrder=b.material.kw?.order??(mesh.material.alphaTest?10:0)
-   mesh.castShadow=mesh.receiveShadow=true
-   mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=mesh.frustumCulled=false
-   group.add(mesh)
-   batches.set(key,{geometry,mesh,source:b,version:b.material.version,parts:[...b.parts.values()]})
+  let encoder
+  const retire=[]
+  for(const [key,b] of batches)if(!store.batches.has(key)){
+   b.reserve(null,jobs,store.spans)
+   b.mesh.removeFromParent()
+   idle.set(key,b);batches.delete(key)
    group.needsUpdate=true
+  }
+  for(const [key,source] of store.batches){
+   let b=batches.get(key)
+   if(!b){
+    b=idle.get(key)||create(key,source,source.parts.values().next().value)
+    idle.delete(key);batches.set(key,b)
+    group.add(b.mesh)
+    group.needsUpdate=true
+   }
+   if(b.reserve(source,jobs,store.spans)){
+    encoder??=device.createCommandEncoder()
+    b.grow(encoder,retire)
+    b.geometry.setIndirect(args,[...source.offsets])
+    group.needsUpdate=true
+   }
+  }
+  if(retire.length){
+   device.queue.submit([encoder.finish()])
+   for(const buffer of retire)buffer.destroy()
   }
   group.children.sort((a,b)=>a.renderOrder-b.renderOrder)
  }
- // Prints and a few other atlases swap the whole texture after loading.
- // A newly compiled material must see the replacement even if its geometry
- // and draw list are unchanged.
- function refresh(){
-  for(const b of batches.values())if(b.version!==b.source.material.version){
+ // A part with an unfinished stream has a zero index count. Publish its
+ // real count and invalidate the shadow cache only after the last slice.
+ let first=0,budget=0
+ function refresh(shadow){
+  if(first<jobs.length){
+   const start=performance.now()
+   while(first<jobs.length&&performance.now()-start+budget<1.7){
+    const {row,entries,steps}=jobs[first]
+    if(entries.get(row.d)===row){
+     if(!steps.next().done)continue
+     row.done=true
+     store.spans.array[row.d*8+4]=row.s.count
+     store.spans.dirty(row.d,1)
+     revision++
+    }
+    jobs[first++]=null
+   }
+   budget+=performance.now()-start
+   if(first===jobs.length){first=0;jobs.length=0}
+  }
+  if(!shadow)budget=0
+  pending(jobs.length>0)
+  // Prints can swap the whole texture after its contents have arrived.
+  for(const b of batches.values())if(b.version!==b.material.version){
    b.mesh.material.dispose()
-   b.mesh.material=dressed(b.source,buffers)
-   b.version=b.source.material.version
+   b.mesh.material=dressed(b.material,buffers,b.leaves,b.fade)
+   b.version=b.material.version
    group.needsUpdate=true
   }
  }
  function changed(g){
-  for(const {geometry,parts} of batches.values())for(const e of parts)if(e.p.geometry===g){
-   const a=geometry.index
-   a.array.set(g.index.array.subarray(e.s.start,e.s.start+e.s.count),e.start)
-   a.addUpdateRange(e.start,e.s.count);a.needsUpdate=true
-   group.needsUpdate=true
-  }
+  for(const b of batches.values())b.changed(g)
  }
- return {update,changed,refresh,dispose(){backend.destroyTexture=destroy;for(const b of batches.values())remove(b)}}
+ return {update,changed,refresh,get revision(){return revision},get pending(){return busy},dispose(){
+  backend.destroyTexture=destroy
+  pending(false)
+  for(const b of batches.values())b.dispose()
+  for(const b of idle.values())b.dispose()
+ }}
 }

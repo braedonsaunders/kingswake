@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {attribute,positionWorld,varying} from 'three/tsl'
-import {whenReady} from '../props.js'
+import {single,whenReady} from '../props.js'
 import {lampBurns} from '../lamplit.js'
 
 // The library index changes when its high detail pages arrive. Cut each
@@ -32,6 +32,18 @@ function material(source){
  m.kw={...kw,glow:args=>kw.glow(args).mul(varying(wick.select(lampBurns(positionWorld),1)))}
  materials.set(source,m)
  return m
+}
+
+// Exercise the same layout as the stock shelves, including their fade,
+// without staging a copy of the entire library.
+export function warmGoods(stage){
+ const mesh=single('bench').children[0]
+ if(!mesh?.geometry.attributes.goodsTrait)return
+ const geometry=new T.BufferGeometry()
+ for(const [key,a] of Object.entries(mesh.geometry.attributes)){
+  geometry.setAttribute(key,new T.BufferAttribute(new Float32Array(3*a.itemSize),a.itemSize))
+ }
+ return stage.add({geometry,material:material(mesh.material)},{levels:[{until:1},{}]})
 }
 
 function stageGoods(stage,mesh,quality){
