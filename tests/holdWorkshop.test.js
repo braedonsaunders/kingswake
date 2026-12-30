@@ -88,7 +88,7 @@ test('The builder aims into the narrow frame in ship coordinates underway and mo
 })
 
 test('In Plover’s cuddy aiming at the bunk wins over the nearby hold',()=>{
- const s={hull:'mackinaw'},c=cabinOf(s.hull),q={x:.545,z:4.903,y:c.floor}
+ const s={hull:'mackinaw'},c=cabinOf(s.hull),q={x:.59,z:4.903,y:c.floor}
  for(const [at,use] of [[c.bed,'bunk'],[c.box,'hold']]){
   q.yaw=Math.atan2(at.x-q.x,q.z-at.z)
   assert.equal(cabinUse(s,q),use)
