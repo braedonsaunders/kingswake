@@ -50,7 +50,7 @@ export function story(kind,nodes){
 export function belfry(b,pin,marks){
  const at=(x,z)=>from({x:b.x-pin.x,z:b.z-pin.z,a:b.a},x,z)
  const open=()=>!b.plot.gone
- const bottom={...at(0,b.d/2+1.38),yaw:b.a},top={...at(0,10.28),yaw:b.a}
+ const bottom={...at(0,b.d/2+1.38),yaw:b.a},top={...at(0,10.28),yaw:-b.a}
  const bell={...at(0,8),id:'clapper',when:open,label:'Church bell',reach:2.6,talk:{name:'La Cloche',nodes:{
   done:{opens:true,need:{open:'cloche'},text:'The clapper hangs in its place. Someone has scratched “No refunds” on the yoke.'},
   first:{text:'The bell has no tongue. The only quiet place in town is Au Bon Repos.',choices:[

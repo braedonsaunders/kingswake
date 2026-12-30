@@ -1,5 +1,7 @@
 // Distances from the surveyed centre of Deux-Rives. Keep the middle of
 // the narrows free, even where one bank makes a sharp turn.
+// Set VITE_CITIES=1 for both the server and the client preview.
+export const cityPreview=import.meta.env?.VITE_CITIES==='1'||globalThis.process?.env?.VITE_CITIES==='1'
 const north=[[-352,-10],[-318,-18],[-283,-24],[-241,-16],[-206,0],[-181,2],[-156,-7],[-134,-2],[-92,-6],[-72,-11],[-26,-1],[-14,5]]
 const east=[[9,-1],[21,-8],[40,-31],[62,-58],[79,-66],[97,-41],[121,-56],[148,-48],[168,-60],[198,-83],[234,-84],[298,-103]]
 const south=[[-352,54],[-310,81],[-267,49],[-222,42],[-194,46],[-163,35],[-143,32],[-123,41],[-100,35],[-69,52],[-48,62],[-18,36]]

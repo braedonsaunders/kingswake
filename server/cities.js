@@ -10,7 +10,7 @@ const {hypot,ceil,PI,sin,cos}=Math
 // re-run the old vehicle move or retire somebody's existing stop.
 export function settleCities(world,saved){
  const land=world.w.province
- if(land.cityPlan===1)return
+ if(!cities.length||land.cityPlan===1)return
  const free=new Set(land.wayGone)
  if(saved){
   const owned=[...land.builds,...Object.values(land.vehicles),...land.holds||[]]

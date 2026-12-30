@@ -1,3 +1,4 @@
+import './cityPreview.mjs'
 import {World} from '../server/world.js'
 import {realmLand} from '../shared/lakeside.js'
 import test from 'node:test'

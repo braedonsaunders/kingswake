@@ -1,5 +1,5 @@
 import {belfry,ferry} from './clapper.js'
-import {roadHeight,northQuay} from './waterfront.js'
+import {cityPreview,roadHeight,northQuay} from './waterfront.js'
 import {layout,deux} from './plan.js'
 import {from,block,room} from '../plan.js'
 import {counter} from './counters.js'
@@ -110,7 +110,7 @@ function plan(def){
  const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:max(...marks.map(m=>hypot(m.x,m.z)))+5,far:'A city on two banks',city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
  return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,terrace,plots,marks}
 }
-export const cities=[deux].map(plan)
+export const cities=cityPreview?[deux].map(plan):[]
 export function seatCities(ground,changed){
  for(const city of cities)if(!changed||changed(city))for(const b of city.lots){
   const y=b.mark&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1

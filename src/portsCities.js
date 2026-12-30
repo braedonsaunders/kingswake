@@ -150,6 +150,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
  const live=new Map(),jobs=[]
  let heard
  function update(eye,g,target){
+  if(!cities.length)return
   jobs.length=0
   const owner=g.w?.province?.sites?.open?.['deux.cloche']
   if(heard===false&&owner){
