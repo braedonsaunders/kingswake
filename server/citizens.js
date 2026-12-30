@@ -1,3 +1,4 @@
+import {townPlaces} from '../shared/townRoom.js'
 import {quayRoom} from '../shared/quayRoom.js'
 import {reaction} from './reactions.js'
 import {passengers,struckAboard} from './passengers.js'
@@ -118,10 +119,12 @@ export function neighbours(world,q){
  }
  for(const h of v.holds||[]){
   if(hypot(h.x-q.x,h.z-q.z)>350)continue
-  for(const f of v.hearths?.[h.id]?.folk||[]){
+  const d=v.hearths?.[h.id];if(!d)continue
+  const places=townPlaces(h,d,w,world.atlas)
+  for(const f of d.folk){
    const key=workerKey(h.id,f.id)
    if(child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
-   const at=whereIs(f,w.time),run=reactionAt(w,key)
+   const at=places.get(f)||whereIs(f,w.time),run=reactionAt(w,key)
    const x=at.x+(run?.x||0),z=at.z+(run?.z||0)
    out.push({key,x,z,y:world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,as:f.k,friend:true,saved:true,walk:true})
   }
