@@ -199,7 +199,11 @@ export function boardCheck(s,e,now=0){
  if(e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
  return {ok:true,d}
 }
+// Seconds from the fatal hit until the keel disappears. The recovery
+// action can still take a lone captain straight back to the yard.
+export const sinkingTime=28
 export const supply=s=>{
+ delete s.breaches;delete s.mastAt;delete s.mastSide;delete s.scorched
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
  Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',
