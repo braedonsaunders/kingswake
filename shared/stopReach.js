@@ -36,13 +36,15 @@ export const CUSTOM_EXTENT={
  'south-birch-plough':3.09,'south-boathook':2.04,'south-boulder-jail':4.28,
  'south-buoy':4.54,'south-cairn':1.48,'south-canoe-crib':2.75,
  'south-cellar-mound':3.19,'south-collier-mound':3.46,'south-corduroy':3.46,
- 'south-deadfalls':3.87,'south-echo-bench':2.54,'south-echo-cliff':3.85,
+ 'south-deadfalls':3.87,'south-decoy-board':2.65,'south-echo-bench':2.54,
+ 'south-echo-cliff':3.85,'south-float-chime':2.95,'south-fog-gong':2.55,
  'south-hay-rack':2.16,'south-heron-snag':2.56,'south-ice-saw':1.89,
  'south-ironstone':2.52,'south-milestone':.73,'south-potash-kettle':2.4,
  'south-quartz-cut':3.95,'south-root-arch':3.24,'south-salt-cask':2.46,
  'south-sandbell':2.23,'south-saw-pit':2.84,'south-shingle-horse':2.92,
  'south-skiff-ribs':3.1,'south-sugar-kettle':5.36,'south-survey-tripod':2.78,
- 'south-tripod':3.41,'south-yoke-gate':2.26,'sturgeon-gallows':1.88,
+ 'south-tripod':3.41,'south-upright-skiff':2.75,'south-weather-stone':2.55,
+ 'south-yoke-gate':2.26,'sturgeon-gallows':1.88,
  'tallow-dipping-rack':2.05,'tug-boiler':2.38,'tuned-hives':.65,'whirlpool-keg':2.19
 }
 
