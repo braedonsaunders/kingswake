@@ -184,7 +184,7 @@ function finish({reflectedLight:l,at,normal},s){
   l.directDiffuse.addAssign(radiance.mul(vec3(.085,.014,.005),s.flush,through))
   l.directSpecular.mulAssign(s.wet.mul(.9).oneMinus())
   l.indirectSpecular.mulAssign(s.wet.mul(.94).oneMinus())
-  l.indirectSpecular.addAssign(vec3(.96,.98,1).mul(s.glint))
+  l.indirectSpecular.addAssign(vec3(.96,.98,1).mul(s.glint).add(s.bounce))
  }
 }
 
@@ -215,7 +215,9 @@ export function complexion(own,headData=null,row=null,maps=null){
    const zero=()=>float(0).toVar()
    s={rgb:vec3(0).toVar(),skin:zero(),gloss:zero(),steel:zero(),nap:zero(),bare:zero(),mane:zero(),wet:zero(),deep:float(1).toVar(),rise:zero(),tilt:vec2(0).toVar()}
    s.flush=zero()
-   if(maps)s.glint=zero()
+   if(maps){
+    s.glint=zero();s.bounce=vec3(0).toVar()
+   }
    const part=attribute('part','vec4')
    const data=headData||{part,p:varying(positionGeometry),uv,vat:varying(tint(u,part,fine,row)),hair:u.mane}
    const sample={...data,dx:data.uv.dFdx().toVar(),dy:data.uv.dFdy().toVar()}
