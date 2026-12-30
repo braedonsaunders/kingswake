@@ -206,9 +206,10 @@ function expose(t,meter,u){
  const was=sample(meter,vec2(.5)).r
  return vec4(u.fresh.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,1.1))).oneMinus())))
 }
+// Columns, because mat3 reads plain numbers row by row.
 function curve(c){
- const into=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)
- const back=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)
+ const into=mat3(vec3(.59719,.076,.0284),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777))
+ const back=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602))
  const v=into.mul(c)
  return clamp(back.mul(v.mul(v.add(.0245786)).sub(.000090537).div(v.mul(v.mul(.983729).add(.432951)).add(.238081))),0,1)
 }
