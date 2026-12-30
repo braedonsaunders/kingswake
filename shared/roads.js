@@ -71,7 +71,7 @@ export function bridgeBarriers(x,z,reach,time,visit){
   }
  }
 }
-const gates=drawbridge?[drawbridge.piers[1]-5,drawbridge.piers[2]+5].map(d=>bridgePoint(drawbridge,d)):[]
+const gates=drawbridge?[drawbridge.piers[1]-5,drawbridge.piers[2]+5].map((d,i)=>({...bridgePoint(drawbridge,d),dir:i?-1:1})):[]
 // A network report can cover the whole gate in a single step.
 export function crossesGate(p,q,time){
  if(!drawbridge||!opening(time).blocked)return false
@@ -80,7 +80,9 @@ export function crossesGate(p,q,time){
   const a=along(p),b=along(q)
   if(a*b>0||a===b)continue
   const k=a/(a-b),x=p.x+(q.x-p.x)*k,z=p.z+(q.z-p.z)*k
-  if(abs((x-g.x)*c-(z-g.z)*s)<drawbridge.w/2+.2&&abs(p.y+(q.y-p.y)*k-g.y)<2)return true
+  const side=((x-g.x)*c-(z-g.z)*s)*g.dir
+  if(side>0&&(b-a)*g.dir<0&&!opening(time).exit)continue
+  if(abs(side)<drawbridge.w/2+.2&&abs(p.y+(q.y-p.y)*k-g.y)<2)return true
  }
  return false
 }
@@ -175,11 +177,13 @@ export function bridgeBlocked(x,z,y,pad=.12,air=0){
  }
  return false
 }
-export function roadBlocked(x,z,y,pad=.12,time=0){
+export function roadBlocked(x,z,y,pad=.12,time=0,from){
  if(drawbridge&&abs(x-drawbridge.x)<36&&abs(z-drawbridge.z)<36&&opening(time).blocked){
   for(const q of gates){
-   const a=x-q.x,b=z-q.z
-   if(abs(y-q.y)<1.7&&abs(a*cos(q.a)-b*sin(q.a))<drawbridge.w/2+pad&&abs(a*sin(q.a)+b*cos(q.a))<.48+pad)return true
+   const a=x-q.x,b=z-q.z,c=cos(q.a),s=sin(q.a),side=(a*c-b*s)*q.dir
+   if(abs(y-q.y)>=1.7||abs(side)>=drawbridge.w/2+pad||abs(a*s+b*c)>=.48+pad)continue
+   if(side>pad&&!opening(time).exit&&(!from||((x-from.x)*s+(z-from.z)*c)*q.dir<=0))continue
+   return true
   }
  }
  if(bridgeBlocked(x,z,y,pad))return true

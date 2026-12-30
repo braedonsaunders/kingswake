@@ -144,14 +144,14 @@ export function warmBridges(stage,palette){
 function moving(kit,o,b,d,u,h,axis,angle){
  const {stage,palette,moves}=kit,q=bridgePoint(o,d,u,h)
  const origin=new T.Vector3(q.x,q.y,q.z)
- const dir=axis==='gate'?new T.Vector3(Math.sin(q.a),0,Math.cos(q.a)):new T.Vector3(Math.cos(q.a),0,-Math.sin(q.a))
+ const dir=axis!=='lift'?new T.Vector3(Math.sin(q.a),0,Math.cos(q.a)):new T.Vector3(Math.cos(q.a),0,-Math.sin(q.a))
  const pivot=new T.Matrix4().makeTranslation(...origin.toArray()),rotation=new T.Matrix4(),pose=new T.Matrix4(),offset=new T.Matrix4().makeTranslation(o.x-q.x,-q.y,o.z-q.z)
  const part=b.finish(palette)
  const handle=stage.add(part,{kind:'moves',shadow:true})
  let last
  moves.push({
   update(state){
-   const t=axis==='gate'?1-state.gate:state.lift
+   const t=axis==='lift'?state.lift:1-state[axis]
    if(t===last)return
    last=t
    handle.move(pose.copy(pivot).multiply(rotation.makeRotationAxis(dir,t*angle)).multiply(offset))
@@ -209,10 +209,15 @@ function* bascule(kit,o){
    lantern(m,x,1.34)
   }
   moving(kit,o,leaf,d,0,0,'lift',-f*1.42)
-  const gate=new Mason(),stop=d-f*5,post=frame(b,o,stop),arm=frame(gate,o,stop)
-  post.box('plain',joint,-width,0,0,.32,1.45,.37)
-  for(let i=0;i<12;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,-width+(i+.5)*o.w/12,1,0,o.w/12,.23,.12)
-  moving(kit,o,gate,stop,-width,1.12,'gate',Math.PI/2)
+  // Shut the entering lane first. The other arm stays up for people
+  // already crossing to leave the bridge on their right.
+  const stop=d-f*5,post=frame(b,o,stop)
+  for(const g of sides){
+   const gate=new Mason(),arm=frame(gate,o,stop)
+   post.box('plain',joint,-g*width,0,0,.32,1.45,.37)
+   for(let i=0;i<6;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,g*(-width+(i+.5)*o.w/12),1,0,o.w/12,.23,.12)
+   moving(kit,o,gate,stop,-g*width,1.12,g===f?'gate':'exit',g*Math.PI/2)
+  }
  }
  const q=frame(b,o,l-7)
  keeper(q,o.w/2+2.5)

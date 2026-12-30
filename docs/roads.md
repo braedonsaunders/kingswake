@@ -91,7 +91,7 @@ No surveyed road reaches any of the four remaining ports. The closest NRN segmen
 
 The positions and lengths come from the survey. The structures, keeper and timetable belong to Kingswake. The old bridge on the way out of West Reach bears a five ton plate. The old road out of Bellsound runs through the red covered bridge. Longer spans carry riveted steel trusses. Shorter ones use masonry arches where there is room to spring an arch, king posts on low ground, and log crossings or vaulted culverts on the creeks.
 
-On Highway 535 the keeper raises two leaves over the West Arm every three game hours. From the start of each 300 second cycle the gates close at 100 seconds. The road has 65 seconds to clear after the arms come down. The leaves rise from 170 to 182 seconds. They start down at 232 seconds, are seated at 244 seconds and the gates are clear again at 250 seconds. The cycle uses the lake clock, so saving and loading a world does not reset the bridge.
+On Highway 535 the keeper raises two leaves over the West Arm every three game hours. From the start of each 300 second cycle the entry arms start down at 100 seconds. The exit lanes stay open until 160 seconds for anyone already on the bridge. The leaves rise from 170 to 182 seconds. They start down at 232 seconds, are seated at 244 seconds and the gates are clear again at 250 seconds. The cycle uses the lake clock, so saving and loading a world does not reset the bridge.
 
 The water-facing boards give metres under the closed deck at still water, rounded down. The figure for an arch is at its crown. Clearance decreases towards its sides. The hull test allows for the tallest mast, even under bare poles. The weight plate is a period detail. These are game dimensions only.
 

@@ -297,6 +297,13 @@ test('the West Arm gates close before the leaves rise and release both lanes aft
   assert.ok(roadBlocked(q.x,q.z,q.y,.12,190))
   assert.ok(!roadBlocked(q.x,q.z,q.y,.12,260))
   assert.ok(crossesGate(bridgePoint(b,d-4),bridgePoint(b,d+4),190))
+  const inside=bridgePoint(b,d+dir*2,dir),outside=bridgePoint(b,d-dir*2,dir),exit=bridgePoint(b,d,dir)
+  assert.ok(!crossesGate(inside,outside,125))
+  assert.ok(crossesGate(outside,inside,125))
+  assert.ok(crossesGate(inside,outside,169))
+  assert.ok(!roadBlocked(exit.x,exit.z,exit.y,.12,125,inside))
+  assert.ok(roadBlocked(exit.x,exit.z,exit.y,.12,125,outside))
+  assert.ok(roadBlocked(exit.x,exit.z,exit.y,.12,169,inside))
   const along=b.at+d-dir*8-21,phase=dir>0?along:2*j.length-along
   const {station}=await import('../shared/wayfarers.js')
   const a={j:{...j,period:0},phase,delay:0,lane:1,v:{...station(j,phase),kind:'car',v:5}}

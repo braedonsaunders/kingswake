@@ -35,7 +35,7 @@ export function bridgePoint(o,d,u=0,h=0){
 export function opening(time){
  const t=(time%300+300)%300
  const move=(at,d)=>{const k=max(0,min(1,(t-at)/d));return k*k*(3-2*k)}
- return {gate:move(100,5)-move(245,5),lift:move(170,12)-move(232,12),blocked:t>=100&&t<250}
+ return {gate:move(100,5)-move(245,5),exit:move(160,5)-move(245,5),lift:move(170,12)-move(232,12),blocked:t>=100&&t<250}
 }
 // Tie the transient clock to this particular province, including its
 // waterfront. No bridge state goes into a save or the network protocol.
