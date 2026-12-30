@@ -274,13 +274,13 @@ function hits(o,x,z){
  const c=o.a?cos(o.a):1,n=o.a?sin(o.a):0,dx=x-o.x,dz=z-o.z
  return abs(c*dx-n*dz)<o.w/2+girth&&abs(n*dx+c*dz)<o.d/2+girth
 }
-export function siteBlocked(x,y,z,state){
+export function siteBlocked(x,y,z,state,sight=false){
  for(const s of groundSites(x,z)){
   if(s.gone||s.crawler)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
-   if(h+1.7<(o.y||0)||h+.62>(o.top??3))continue
+   if(sight&&o.talkOver||h+1.7<(o.y||0)||h+.62>(o.top??3))continue
    if(o.lock&&!lockedDoor(state,s.id,o.lock))continue
    if(o.gate&&state?.open?.[s.id+'.'+o.gate]){
     const k=gatePosition(state,s.id+'.'+o.gate)

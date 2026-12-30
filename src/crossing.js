@@ -32,7 +32,7 @@ import {buildingNeeds} from '../shared/checklists.js'
 import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
 import {shore as empty} from '../shared/firstLight.js'
-import {behind as hidden,walled} from './sightline.js'
+import {behind as hidden,walled,screened} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {pad,cap,buttonNames,stickName} from './pad.js'
 import {quickFood} from '../shared/consume.js'
@@ -531,7 +531,7 @@ export async function crossing(g,view,api){
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at(),spotCfg=spot&&pairConfig(spot.site,spot.mark)
-  if(spot&&!(spotCfg&&pairBarOpen(spot.site,spotCfg,g.w)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
+  if(spot&&(!spot.mark.talk||!screened(q,spot.at,g.w.province.sites))&&!(spotCfg&&pairBarOpen(spot.site,spotCfg,g.w)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
@@ -559,7 +559,7 @@ export async function crossing(g,view,api){
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()){
+  if(dry&&g.moored()&&!(person?.aim>.95)){
    const dock=g.dock()
    add(g.first.step===1&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
