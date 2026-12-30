@@ -95,7 +95,6 @@ export async function province(renderer,chart,g,api){
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
  const sites=g.sites=makeSites(scene,chart,g,quality),marks=makeWayMarks(scene,chart,sites.palette)
- const hearWonders=wonderSounds(g)
  const shows=g.shows=processions(g,scene,sites.palette)
  dressBeasts(renderer);bringRides(renderer)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
@@ -208,6 +207,7 @@ export async function province(renderer,chart,g,api){
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
  }
+ const hearWonders=wonderSounds(g)
  function render(dt,helm){
   seasonView(g.w)
   renderer.info.reset()
