@@ -269,3 +269,14 @@ test('Oakmere, Saint Orra, White Stair and Ashen Spit still rely on boats',()=>{
   assert.equal(wagonDistance({x:p.landX,z:p.landZ},{x,z}),Infinity,p.name)
  }
 })
+
+test('the Sturgeon banks slope down to a clear channel',()=>{
+ const a=loadAtlas(),b=bridges.find(b=>b.road===52&&b.long>50)
+ for(const [x,,z] of [b.p[0],b.p.at(-1)]){
+  for(const dir of [1,-1])for(let d=4;d<20;d+=.5){
+   const h=off=>a.height(x,z+dir*off)
+   assert.ok(Math.abs(h(d)-h(d+.5))<.42)
+  }
+ }
+ for(let x=b.x-13;x<=b.x+13;x++)assert.ok(a.height(x,b.z)<-.3)
+})

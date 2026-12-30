@@ -43,7 +43,10 @@ for(const [n,r] of roadLines.entries()){
    span.bank0=S[i-1]-S[b[0]]
    span.bank1=S[b[1]]-S[i-1]
   }
-  const R=width*.5+SHOULDER+REACH
+  // The Sturgeon has high approaches on both sides of a wide channel.
+  // Let the fill fan out at the abutments, clear of the river centre.
+  span.reach=n===52&&!b&&spans.some(([s,e])=>(i===s||i===e+1)&&S[e]-S[s]>50)?18:REACH
+  const R=width*.5+SHOULDER+span.reach
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
  for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);bridges.push({id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s]})}
@@ -80,7 +83,7 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function grade(x,z,h){
  const list=fine.get(key(small(x),small(z)))
  if(!list)return h
- let near=REACH+SHOULDER,Y=0,W=0,F=0,wide=false,bank=1
+ let near=Infinity,limit=REACH,Y=0,W=0,F=0,wide=false,bank=1
  for(const s of list){
   if(s.bridge){
    // Round ends on the two banks can meet under a short deck and dam
@@ -95,16 +98,20 @@ export function grade(x,z,h){
    continue
   }
   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),e=hypot(a-t*s.dx,b-t*s.dz)-s.r
-  if(e>REACH+SHOULDER)continue
+  if(e>s.reach+SHOULDER)continue
   const w=1/(.06+max(0,e))**3
   Y+=w*(s.y0+(s.y1-s.y0)*t);F+=w*(s.f0+(s.f1-s.f0)*t);W+=w
-  if(e<near){near=e;wide=s.r>1.5}
+  if(e<near){
+   near=e;wide=s.r>1.5;limit=s.reach
+   // Spread across the road more than along it, leaving the channel open.
+   if(limit>REACH)limit=min(limit,12+.4*abs(a*s.dz-b*s.dx)/s.long)
+  }
  }
  if(!W)return h
  Y/=W;F/=W
  const off=near-SHOULDER,dy=Y-h
  let y=Y
- if(off>0){const reach=min(REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
+ if(off>0){const reach=min(dy>0?limit:REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
  return h+(y-h)*F*bank
 }
 // What one stands on when a road goes over the water, and the rail beside it.

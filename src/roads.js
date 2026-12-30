@@ -53,6 +53,19 @@ export function roadMap(){
 export const roadGLSL=`
 uniform sampler2D roadbed;uniform vec4 roadCentre;
 float roadNear;
-vec2 roadHere(vec2 p){vec2 q=(p-roadCentre.xy)/${NEAR}.+.5;roadNear=1.-smoothstep(.4,.48,max(abs(q.x-.5),abs(q.y-.5)));return roadNear>0.?texture2D(roadbed,vec2(q.x,clamp(q.y,.002,.998)*.5)).rg:vec2(0.,1.);}
+vec2 roadHere(vec2 p){
+ // Broken stone protects the foot of the two Sturgeon banks. The bridge
+ // runs east to west, so the ends of the fill are rounded in plan.
+ vec2 bankOffset=abs(p-vec2(-1997.4,-13280.));
+ if(bankOffset.x<58.&&bankOffset.y<23.&&bank.y<6.){
+  float d=length(vec2(max(0.,28.5-bankOffset.x)*1.35,bankOffset.y));
+  float stone=smoothstep(9.,13.,d)*(1.-smoothstep(18.,21.,d))*(1.-smoothstep(3.,6.,bank.y));
+  face(L_PEBBLES,grid*.22,normalize(bankNormal),stone,vec3(.91,.96,1.04));
+  soil(L_GRAVEL,grid.xz*.38,stone*.6,vec3(.7,.76,.81));
+ }
+ vec2 q=(p-roadCentre.xy)/${NEAR}.+.5;
+ roadNear=1.-smoothstep(.4,.48,max(abs(q.x-.5),abs(q.y-.5)));
+ return roadNear>0.?texture2D(roadbed,vec2(q.x,clamp(q.y,.002,.998)*.5)).rg:vec2(0.,1.);
+}
 float roadFar(vec2 p){vec2 q=(p-roadCentre.zw)/${FAR}.+.5;return texture2D(roadbed,vec2(q.x,clamp(q.y,.002,.998)*.5+.5)).r*(1.-smoothstep(.42,.49,max(abs(q.x-.5),abs(q.y-.5))));}
 `
