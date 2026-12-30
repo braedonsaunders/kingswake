@@ -1,6 +1,6 @@
 import {rationsLeft} from './townSteps.js'
 import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
-import {assaults} from '../shared/raids.js'
+import {assaults,within} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms} from '../shared/factions.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
@@ -153,7 +153,8 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const f=factions[o.id],a=assaults[o.stage],q=g.walker
   const ask=(op,label,off=false)=>b_('parley/'+o.id+'/'+op,label,'chip',off?'disabled':'')
   const time=max(0,ceil((o.at-w.time)/5)*5)
-  const due=time>90?ceil(time/60)+' min to launch':time?time+' s to launch':'Waiting for daylight, open water and someone home'
+  const boat=g.hearths?.[h.id]?.boat
+  const due=time>90?ceil(time/60)+' min to launch':time?time+' s to launch':boat?.k==='trade'?'Waiting for the trader to leave the landing':boat?'Waiting for the landing to clear':'Waiting for daylight, open water and someone home'
   const ally=companies.find(v=>w.factions[v.id].ties[allegiance(w,{id:h.owner})]?.ally&&!w.factions[v.id].gone)
   const night=span(w.time)>=1390&&span(w.time)<=2290
   return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${due}</small>
@@ -161,7 +162,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    <div class="hb-chips">${ask('talk','Talk · a day of peace')}${ask('pay','Pay '+cost({gold:o.price}),h.stock.gold<o.price)}
    ${ask('bluff',o.tried?'Bluff failed':'Bluff',o.tried)}${ally?ask('help','Call '+ally.name):''}
    ${o.camp?b_('siege','Mark siege camp','chip')+ask('burn','Burn supplies',!night||!q||distance(q,o.camp)>4):''}
-   </div><p class="hb-note">Or wait for the boat. Ambush it on the water or meet them on shore.</p></div>`
+   </div><p class="hb-note">You can leave. They wait for a defender on foot within ${within} m of the fire. The clock pauses when everyone who runs the town is offline.</p></div>`
  }
  function companyPage(h,d){
   const {w,p}=g,key=allegiance(w,p),all=w.factions
