@@ -299,3 +299,55 @@ test('both public squares and the quay have separate shifts with clear routes',(
   assert.equal(people.size,night?6:35)
  }
 })
+
+test('the lift opens on two clear floors and the market suite has a bed and a safe window',()=>{
+ const w=new World(),p=w.add('guest','Guest')
+ w.w.time=395;p.gold=20
+ const b=city.lots.find(l=>l.suite),r=b.suite
+ const use=(m,choice)=>{
+  w.action(p,{type:'site',site:city.id,mark:m.id,node:'first',choice})
+  w.w.time++
+ }
+ p.travel={...markAt(city.site,r.lower),pitch:0,yaw:0,steps:0}
+ const landing=y=>{
+  const q=p.travel
+  assert.equal(q.y,y)
+  assert.equal(siteFloor(q.x,q.z,q.y),q.y)
+  assert.ok(!siteBlocked(q.x,q.y,q.z))
+ }
+ use(r.up)
+ landing(b.y+r.y)
+ const window=from(b,r.x,b.d/2)
+ assert.ok(siteBlocked(window.x,p.travel.y,window.z))
+ const gold=p.gold
+ use(r.bed,0)
+ assert.equal(p.gold,gold)
+ use(r.down)
+ landing(b.y)
+ p.travel={...from(b,r.x-1.37,r.z-2.66,b.y+r.y),pitch:0,yaw:0,steps:0}
+ landing(b.y+r.y)
+ use(r.bed,0)
+ assert.equal(p.gold,gold-5)
+ assert.equal(p.resting,'inn:deux')
+})
+
+test('the cooper needs the lost boot and pays for the repair once, even after a leaking first try',()=>{
+ const w=new World(),p=w.add('bather','Bather')
+ w.w.time=395
+ const visit=(k,node,choice)=>{
+  const b=city.lots.find(b=>b.use===k)
+  p.travel={...from(b,0,1,b.y),pitch:0,yaw:0,steps:0}
+  w.action(p,{type:'site',site:city.id,mark:b.mark.id,node,choice})
+  w.w.time++
+ }
+ const gold=p.gold
+ visit('cooper','hoop',1)
+ assert.equal(p.gold,gold)
+ visit('bath','first',1)
+ visit('cooper','first',1)
+ visit('cooper','hoop',0)
+ assert.equal(p.gold,gold)
+ visit('cooper','wet',0)
+ visit('cooper','hoop',1)
+ assert.equal(p.gold,gold+4)
+})

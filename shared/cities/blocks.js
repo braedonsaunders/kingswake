@@ -107,7 +107,10 @@ function plan(def){
   b.id=id+'.'+b.street+'-'+b.k
   const plot=footprint(b.x,b.z,hypot(b.w,b.d)/2+3),o={x:0,z:0,a:b.a,w:b.w,d:b.d}
   b.plot=plot
-  plot.clear.push({...o,w:b.w+3,d:b.d+3})
+  // A wide pine crown can reach through the back wall and over a desk.
+  const verge=b.landmark?12:3
+  plot.clear.push({...o,w:b.w+verge,d:b.d+verge})
+  if(b.landmark)plot.r=hypot(b.w+verge,b.d+verge)/2
   plot.shape.push({...o,w:b.w+.35,d:b.d+.35,turn:[cos(b.a),sin(b.a)],fall:1.65})
   if(id==='deux')publicRoom(b,pin,marks)
   const desk=counter(def,b)
@@ -141,6 +144,10 @@ function plan(def){
    q.team=[-.66,.66].map(u=>({x:q.bus.x+u,z:-6.14}))
    for(const horse of q.team)plot.solids.push({...horse,w:.94,d:3.03,y:-5,top:18})
    plot.solids.push({...q.bus,w:2.24,d:7.58,y:-5,top:18})
+  }
+  if(q.ward===4){
+   q.rostrum={x:0,z:5.5,w:1.45,d:1.21}
+   plot.solids.push({...q.rostrum,y:-5,top:18})
   }
   if(q.ward===4)for(const x of [-7,7])for(const z of [-12,-4,4,12]){
    q.stalls.push({x,z})
@@ -191,6 +198,11 @@ export function seatCities(ground,changed){
    if(b.desk){
     b.desk.y=y
     b.room.y0=y-.2;b.room.y1=y+b.civic.top
+   }
+   if(b.suite){
+    const {up,down,lower,upper,bed}=b.suite
+    lower.y=up.y=y
+    upper.y=down.y=bed.y=y+b.suite.y
    }
    if(b.tower){
     const {up,down,bell,top,bottom}=b.tower
