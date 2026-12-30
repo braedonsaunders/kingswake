@@ -11,6 +11,12 @@ export const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
 export const offset=(a,x,z)=>({x:a.x+x*Math.cos(a.yaw)-z*Math.sin(a.yaw),z:a.z+x*Math.sin(a.yaw)+z*Math.cos(a.yaw)})
 export const nearest=(a,list)=>list.reduce((b,c)=>!b||range(a,b)>range(a,c)?c:b,null)
+// A cutter off the bow may be after another crew.
+export function pursuer(s,enemies){
+ let near=null
+ if(s?.active)for(const e of enemies)if(e.chasing===s.id&&e.hp>0&&(!near||range(s,e)<range(s,near)))near=e
+ return near
+}
 // kind: where she stands in the yard. draft: how much water she wants before she
 // drags. cut: how her lines differ from a plain ship's. open: a hold with the lid
 // off, as shares of her length and beam. steam: goes the same in any wind.

@@ -1,6 +1,7 @@
 import {pad,cap,buttonNames} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {crowns} from '../shared/purse.js'
+import {pursuer,range} from '../shared/navy.js'
 import * as T from 'three'
 import {uniform} from './watchPath.js'
 import {actorStep} from './tread.js'
@@ -65,7 +66,8 @@ function panel(g,status,voice,now,sea){
  const inCustody=j?.until>g.w.time
  const wanted=j?.level>0
  const warning=j?.warning&&armed(p)
- status.hidden=!(wanted||warning||inCustody)
+ const hunter=sea&&pursuer(p.ship,g.w.fleet.enemies)
+ status.hidden=!(wanted||warning||inCustody||hunter)
  status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
  // Said once, properly. After that it is a mark in the corner until somebody in a town takes it up.
  const phase=wanted?justicePhase(j,now):null
@@ -80,6 +82,10 @@ function panel(g,status,voice,now,sea){
    hint=j.boards?'It is very good for the back  ·  Your gear is safe':'Serving time  ·  Gear safe'
    progress=(j.until-now)/j.duration
    tone='held'
+  }else if(hunter){
+   label='In pursuit  ·  '+hunter.name.replaceAll('&','&amp;').replaceAll('<','&lt;')
+   hint=Math.round(range(p.ship,hunter))+' m'+(wanted?'  ·  Unpaid fine  ·  '+crowns(j.fine):'')
+   tone='chased';progress=1
   }else if(wanted){
    const stow=armed(p)
    const pay=p.gold>=j.fine?'<kbd>P</kbd> '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'

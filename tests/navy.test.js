@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
+import {pursuer,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
 import {approach,depthAt} from '../src/navyChart.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
@@ -622,4 +622,21 @@ test('a ship on a sandbank backs off it, and cannot be driven further on',()=>{
   for(let i=0;i<150;i++){act('helm',{helm:.1,oars:-1});advance(w,1)}
   assert.ok(!s.aground,'still on the bank');assert.ok(s.z>start+9,'only got to '+s.z.toFixed(1))
  }
+})
+
+test('a pursuit follows the chosen ship and clears when the hunter turns away',()=>{
+ const t=fixture(),{s,w,f}=t
+ launch(t);w.helms.get(s.id).calm=0
+ Object.assign(s,{x:1500,z:0,anchor:true,speed:0})
+ const e=enemy(f,1620)
+ Object.assign(e,{lock:0,name:'The Long Account',company:5})
+ advance(w,1)
+ assert.equal(pursuer(s,f.enemies),e)
+ assert.equal(pursuer({...s,id:7},f.enemies),null)
+ s.shroud=10;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),null)
+ s.shroud=0;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),e)
+ e.shy=50;e.from=pier;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),null)
 })

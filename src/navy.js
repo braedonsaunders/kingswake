@@ -1079,6 +1079,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(post)set('use','<button data-nav="work">'+post+'</button>')
   }
   ui.classList.toggle('nv-walking',!!deck.pos)
+  ui.classList.toggle('nv-at-wheel',deck.post?.job==='wheel')
   map.draw(get('dial'),s,g,true)
   if(s.hitAt&&s.hitAt!==felt){if(felt!==undefined)pad.rumble(1,.8,300);felt=s.hitAt}
   if(s.aground&&!stuck)pad.rumble(.8,.3,480)

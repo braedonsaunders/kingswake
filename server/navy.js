@@ -1006,6 +1006,7 @@ function skipper(w,e,targets){
  // The one with everything in her makes for home, and only shoots at what follows.
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
  const shy=e.shy>now;if(shy){turn=wrap(bearing(e.from,e)-e.yaw);if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2;e.sail=3;e.tactic='Turning from the harbour guns'}
+ if(!shy&&!e.fat)e.chasing=s.id
  const h=specs(e)
  step(w,e,h,clamp(turn*2.5,-1,1)*(flagship(e)&&e.rig<=45?.19:1))
  // They will not fire into two hulls lashed together, with their own people on one.
@@ -1391,6 +1392,7 @@ export function tickNavy(world){
  const f=world.w.fleet,now=world.w.time
  const going=founder(world,now),players=combatants(world)
  const before=new Map()
+ for(const e of f.enemies)e.chasing=0
  for(const s of [...players,...f.enemies])before.set(s,poseBefore(s))
  tickCoves(world)
  tickPatrols(world,players)
