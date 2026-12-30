@@ -135,13 +135,13 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   })
  })}
  if(fine)If(w.greaterThan(7.5).and(w.lessThan(8.5)),()=>{
-  // Individual upper teeth are just behind the lip. The top of the
-  // arch stays dark, with a fine separation between the incisors.
-  const rim=step(.04,.19,uv.x).mul(step(.96,.81,uv.x))
-  const enamel=rim.mul(.56).add(.44).mul(mix(.45,1,uv.y))
-  rgb.assign(vec3(.54,.44,.31).mul(enamel))
+  // Individual upper teeth are just behind the lip. Only the lower
+  // edge of the arch catches light through the opening.
+  const rim=uv.x.sub(.5).mul(3.14).cos()
+  const enamel=rim.mul(.09).add(.91).mul(mix(.48,1,uv.y),step(.026,.013,p.x.abs()))
+  rgb.assign(vec3(.28,.165,.122).mul(enamel).add(vec3(.058,.021,.014)))
   deep.assign(.66)
-  if(u.eye)s.glint.assign(enamel.mul(.046))
+  if(u.eye)s.glint.assign(enamel.mul(.008))
  }).ElseIf(w.greaterThan(6.5),()=>{
   const fibre=grit(vec2(uv.x.mul(9),uv.y.mul(2)))
   const width=uv.y.mul(.42).oneMinus().mul(.47)
@@ -163,7 +163,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   if(fine&&u.eye){
    const tongue=step(.004,-.01,p.y.sub(u.beardAt.y)).mul(step(.024,.012,p.x.abs()))
    rgb.assign(mix(vec3(.078,.014,.012),vec3(.38,.072,.06),tongue))
-   s.glint.assign(tongue.mul(.012))
+   s.glint.assign(tongue.mul(.022))
   }
   deep.assign(mouth.depth)
   if(fine)rise.addAssign(mouth.rise)

@@ -1,4 +1,4 @@
-import {If,attribute,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformTexture,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
+import {If,attribute,positionView,cameraViewMatrix,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformTexture,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
 import {garments} from '../kinds.js'
 import {exposure} from '../seasonView.js'
 import {sunDir,wetness,radiance} from './lightField.js'
@@ -116,11 +116,15 @@ function pores({rgb,gloss,rise,flush},u,p,head){
   rgb.assign(mix(rgb,vec3(.42,.24,.17),step(.7,1.1,b.length()).oneMinus().mul(.95)))
  })
 }
-function bump({at,uv},s,u){
+function bump({uv},s,u){
  const normal=negateOnBackSide(normalWorldGeometry)
- const sx=at.dFdx(),sy=at.dFdy(),r1=sy.cross(normal),r2=normal.cross(sx),det=sx.dot(r1).mul(faceDirection)
+ // At twenty kilometres from the origin, adjacent pixels can round
+ // to the same world point. Differentiate the interpolated view position
+ // and rotate its two displacements back without normalising them.
+ const world=v=>vec4(v,0).mul(cameraViewMatrix).xyz
+ const sx=world(positionView.dFdx()),sy=world(positionView.dFdy()),r1=sy.cross(normal),r2=normal.cross(sx),det=sx.dot(r1).mul(faceDirection)
  const g=r1.mul(s.rise.dFdx()).add(r2.mul(s.rise.dFdy())).mul(det.sign()),lim=det.abs().mul(.95)
- const n=s.rise.notEqual(0).select(normal.mul(det.abs()).sub(g.mul(lim.div(g.length().max(1e-20)).min(1))).normalize(),normal)
+ const n=s.rise.notEqual(0).and(det.notEqual(0)).select(normal.mul(det.abs()).sub(g.mul(lim.div(g.length().max(1e-20)).min(1))).normalize(),normal)
  const part=attribute('part','vec4'),bump=texture(u.faceBump,uv),faceTilt=(u.layer?bump.depth(u.layer):bump).ra.mul(2).sub(1).mul(.9,s.bare.oneMinus())
  const tilt=part.x.greaterThan(254.5).select(part.w.lessThan(3.5).select(faceTilt,vec2(0)),s.tilt).clamp(-.95,.95)
  const a=sy.cross(n),b=n.cross(sx),dx=uv.dFdx(),dy=uv.dFdy(),t=a.mul(dx.x).add(b.mul(dy.x)),v=a.mul(dx.y).add(b.mul(dy.y))

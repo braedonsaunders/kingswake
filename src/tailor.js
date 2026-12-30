@@ -307,9 +307,9 @@ export class Tailor{
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
   const hairAt=count;if(hairHead)count+=hairHead.a.on.length/3
   const beardAt=count;if(BLAYERS)count+=beardSrc.length*BLAYERS
-  const trim=[],detail=head&&!crowd&&!farOnly&&count<64400?count:0
+  const trim=[],detail=head&&!crowd&&!farOnly&&count<65200?count:0
   let next=detail
-  if(detail)count+=32+172*6
+  if(detail)count+=32+18*8
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
   let sole=9
@@ -442,10 +442,10 @@ export class Tailor{
      front=pos[j+2];lip=pos[j+1]
     }
     if(front<1)for(let j=-4;j<4;j++){
-     const x=(j+.5)*.0063,h=.0039-abs(x)*.044,start=next
+     const x=(j+.5)*.0063,h=.00145-abs(x)*.036,start=next
      for(const up of [1,0])for(const side of [-1,1]){
-      const a=x+side*.00312
-      point(a,lip+(up?.0023:-h)-a*a*2.7,front+.0026+a*a*18,a*23,0,-.85,(side+1)*.5,1-up,8)
+      const a=x+side*.00315
+      point(a,lip+(up?.002:-h)+a*a*.8,front+.0035+a*a*22,a*23,0,-.85,(side+1)*.5,1-up,8)
      }
      trim.push(start,start+1,start+2,start+1,start+3,start+2)
     }
@@ -455,23 +455,23 @@ export class Tailor{
     const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     const strand=(i,beard)=>{
      const j=i*3,w=i*4,x=pos[j],y=pos[j+1],z=pos[j+2],nx=nor[w]/127,ny=nor[w+1]/127,nz=nor[w+2]/127
-     const height=roll()*.004+.0016,length=roll()*.009+.008
-     const dx=beard?.002*(roll()-.5):Math.sign(x+.021)*length*.53
-     const dy=beard?-length*.67:-length*(.12+roll()*.28),dz=beard?.001:length
+     const height=roll()*.002+.0011,length=roll()*.007+.009
+     const dx=beard?.002*(roll()-.5):Math.sign(x+.021)*length*.42*(1-abs(nx))
+     const dy=beard?-length*.62:-length*(.22+roll()*.32),dz=beard?.001:length*.7
      const start=next
-     for(const t of [0,.55,1])for(const side of [-1,1]){
-      const r=side*.00145*(1-.68*t),out=(t===0?-.0005:t===1?height*.66:height)
+     for(const t of [0,.33,.66,1])for(const side of [-1,1]){
+      const r=side*.00072*(1-.72*t),out=height*Math.sin(t*2.9)-.00025
       const k=point(x+t*dx+nx*out+r*(1-abs(nx)),y+t*dy+ny*out+(beard?0:r*abs(nx)),z+t*dz+nz*out-r*nx,nx,ny,nz,(side+1)/2,t,beard?9:7)
       if(beard)for(let b=0;b<3;b++)open[k*4+b]=open[w+b]
      }
-     for(let k=start;k<start+4;k+=2)trim.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+1,k,k+2,k+3,k+1)
+     for(let k=start;k<start+6;k+=2)trim.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+1,k,k+2,k+3,k+1)
     }
-    if(!swap)for(let n=0;n<900&&next+6<=detail+32+112*6;n++){
+    if(!swap)for(let n=0;n<900&&next+8<=detail+32+12*8;n++){
      const i=(roll()*m)|0,v=headAt+i,y=pos[v*3+1]-eyM,z=pos[v*3+2]-ezM
      if(q.kind[i]>1||y<.018||y<.071&&z<.046||y<.046&&abs(pos[v*3])<.059)continue
      strand(v,false)
     }
-    if(BLAYERS)for(let n=0;n<60;n++){
+    if(BLAYERS)for(let n=0;n<6;n++){
      const i=beardAt+2*beardSrc.length+((roll()*beardSrc.length)|0)
      if(uv[i*2]>.42)strand(i,true)
     }
