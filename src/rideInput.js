@@ -1,3 +1,16 @@
+import {ours} from '../shared/clans.js'
+import {driverOf,spare} from '../shared/transport.js'
+
+// The owner can still ride beside a clan driver. A single saddle or
+// cockpit is only occupied until the driver gets off.
+export function rideOffer(g,v,name,send){
+ const shared=ours(v.owner,g.p)
+ const go=op=>()=>send('transport',{op,id:v.id})
+ if(shared&&!driverOf(v,g.players))return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:go('take')}
+ if(spare(v,g.players))return {vehicle:true,text:'Ride along · '+name,go:go('passenger')}
+ return {still:true,text:name+(shared?' · In use':' · Privately owned'),go:()=>{}}
+}
+
 const {abs,max,min,sign}=Math
 const curve=x=>sign(x)*(.35*abs(x)+.65*x*x)
 // The left trigger, or the left stick pulled back, does what S does: slows the

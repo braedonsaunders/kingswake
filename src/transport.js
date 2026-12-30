@@ -1,7 +1,7 @@
 import {showLoad} from './haulage.js'
 import {driver,onFoot,offerRoad,unload,acknowledge} from './wayfarers.js'
 import {ours} from '../shared/clans.js'
-import {rideInput} from './rideInput.js'
+import {rideInput,rideOffer} from './rideInput.js'
 import {rideSurface} from './rideSurface.js'
 import {followRide} from './rideMotion.js'
 import {snowTracks} from './snowTracks.js'
@@ -11,7 +11,7 @@ import {ridePanel} from './ridePanel.js'
 import {rideCamera} from './rideCamera.js'
 import {rideSound} from './rideSound.js'
 import {floatplane} from './floatplane.js'
-import {seats,spare,driverOf,closeTo,stockAt,wrap} from '../shared/transport.js'
+import {seats,driverOf,closeTo,stockAt,wrap} from '../shared/transport.js'
 import {country,driveStep,park,report} from '../shared/driving.js'
 import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
@@ -59,9 +59,7 @@ export function transport(g,{note,send}){
   if(!v)return offerRoad(g,q,send)
   const name=called(v),trunk=trunkHere(q,v)
   if(trunk)return {text:'Open '+trunk.name.toLowerCase(),go:()=>g.inventory.open(trunk)}
-  if(ours(v.owner,g.p)&&!driverOf(v,g.players))return {vehicle:true,text:(v.kind==='plane'?'Pilot · ':'Ride · ')+name,go:()=>take(v.id)}
-  if(v.owner&&spare(v,g.players))return {vehicle:true,text:'Ride along · '+name,go:()=>send('transport',{op:'passenger',id:v.id})}
-  if(v.owner)return {still:true,text:name+' · Privately owned',go:()=>{}}
+  if(v.owner)return rideOffer(g,v,name,send)
   const line='Take '+name.replace(/^The /,'the ')
   const pct=pending?.item.id===v.id?' · '+Math.min(100,Math.round((performance.now()*.001-pending.at)*139))+'%':''
   return {vehicle:true,still:true,text:line+'<br>Hold <kbd>E</kbd>'+pct,go:()=>{
