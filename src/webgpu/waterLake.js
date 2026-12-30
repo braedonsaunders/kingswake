@@ -756,7 +756,9 @@ export function lakeMaterial(u,quality,cast){
   const side=abs(view.x.mul(cameraProjectionMatrix.element(0).x))
   const pad=length(positionGeometry.xz).mul(.38).add(7)
   relative.assign(flat)
-  If(side.add(view.z).lessThan(pad),()=>{
+  // The submerged camera ends at 32 m. Leave a few cells for the
+  // moving edge of the grid and omit both wave sums beyond it.
+  If(side.add(view.z).lessThan(pad).and(submerged.lessThan(.5).or(view.z.greaterThan(-41))),()=>{
    relative.assign(waves(train,time,true,float(0)))
    if(detailed)positionPrevious.assign(waves(before,last,false,age).add(cameraPosition))
   })
