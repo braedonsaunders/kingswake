@@ -1,4 +1,5 @@
 import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
+import {ships,steamAt} from '../shared/steamers.js'
 import {atWheel} from '../shared/gangway.js'
 import {pad} from './pad.js'
 import {unsold,osricLine,waiting,shore,lotTalk,hail,done,whyNot,dryClearing,nearClearing,recommendedShore,emptyShore} from '../shared/firstLight.js'
@@ -37,6 +38,25 @@ export function makeFirst(g,{converse,send,note,chart}){
  // Somebody who has just been sold a boat has enough to think about. The lake
  // and the gossips wait until they have walked a few steps with it.
  let sold=null,back=false
+ // The harbour pilot asks her to move only when the captain casts off.
+ let looked=-9,alongside=''
+ function atHelm(){
+  const s=g.p.ship
+  if(step()===1&&s.port==='west'&&!s.active){
+   if(g.clock-looked>1){
+    looked=g.clock;alongside=''
+    for(const ship of ships){
+     const state=g.w.province.steam?.[ship.id],at=steamAt(chart(),ship,g.w.time,state)
+     if(at.port===s.port&&hypot(s.x-at.x,s.z-at.z)<45&&!state?.alarm){
+      alongside='The '+ship.name+' will make way when you cast off.'
+      break
+     }
+    }
+   }
+   if(alongside)return alongside
+  }
+  return 'Cast off when you’re ready.'
+ }
  const step=()=>waiting(g.p)?0:g.p?.first?.s,west=()=>g.p.district==='west'
  const person=()=>{const i=g.townAt?.()?.npc.findIndex(n=>n.role==='market')??-1;return i<0?null:g.towns?.person('west',i)}
  const spot=()=>g.townAt?.()?.npc.find(n=>n.role==='market')
@@ -72,7 +92,7 @@ export function makeFirst(g,{converse,send,note,chart}){
     if(inRoom(g.p.ship,pos)||inEngine(g.p.ship,pos))return null
     const to=s===1?destination():null
     const act=s===1?firstLightAction({step:1,aboard:true,helm,destination:to}):null
-    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':'Go up the steps to the wheel to cast off, or press '+(pad.on?'X':'E')+(dock.distant?' to row back to the pier.':' to go ashore.'),target:helm,action:act}
+    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?atHelm():'Go up the steps to the wheel to cast off, or press '+(pad.on?'X':'E')+(dock.distant?' to row back to the pier.':' to go ashore.'),target:helm,action:act}
    }
    if(!q||s===undefined||s>1)return null
    if(s===0){
