@@ -47,16 +47,20 @@ export function wakeMaterial(){
   // What she stirs up lies in patches, and stays where it was stirred.
   const p=at.add(grain).toVar()
   const lump=noise(p.mul(.55)).mul(.55).add(noise(p.mul(1.7).add(3.1)).mul(.45)).toVar(),fine=noise(p.mul(4.3)).toVar()
-  const foamy=smoothstep(.1,ship.mul(.21).add(.38),drive).toVar(),since=age
+  // Wavelength still follows speed. A broad bow can push a breaking
+  // shoulder of water even at a small fraction of hull speed.
+  const broad=smoothstep(3,4.7,hb).mul(smoothstep(.6,5.2,v)).toVar()
+  const push=max(drive,broad.mul(min(v,13).mul(.029).add(.36))).toVar()
+  const foamy=smoothstep(.1,ship.mul(.21).add(.38),push).toVar(),since=age
   // Foam behind the transom rolls into eddies and wears out in
   // about two hull lengths. The diverging waves carry on past it.
-  const wide=max(hb.mul(.69),side).add(sqrt(since).mul(.44)).toVar()
+  const wide=max(hb.mul(broad.mul(.21).add(.69)),side).add(sqrt(since).mul(.44)).toVar()
   const cross=abs(k.x.add(eddy.mul(wide,.56))).div(wide).toVar()
   const churn=smoothstep(.85,1.03,along).mul(smoothstep(1.1,3,along).oneMinus(),ship,
    smoothstep(.37,1.3,cross).oneMinus(),lump.pow2().mul(1.58).add(fine.mul(.39),.12))
   const fore=smoothstep(0,.065,along).mul(smoothstep(.19,.48,along).oneMinus())
-  const lip=side.add(.12,hb.mul(drive,.19),eddy.mul(.45))
-  const bow=bell(x.sub(lip).div(hb.mul(.15).add(.31))).mul(fore,drive.mul(1.51).add(slam.mul(1.35)),ship,lump.mul(1.24).add(.41))
+  const lip=side.add(.12,hb.mul(push,.19),eddy.mul(.45))
+  const bow=bell(x.sub(lip).div(hb.mul(.15).add(.31))).mul(fore,push.mul(1.51).add(slam.mul(1.35)),ship,lump.mul(1.24).add(.41))
   const V=bell(off.mul(1.35)).mul(fade,foamy,lump.mul(.6).add(.37),ship.mul(.85).add(.15)).toVar()
   h.addAssign(bow.mul(.27).add(V.mul(.17)))
   const curl=arm.mul(fore,ship,fine,lump)
