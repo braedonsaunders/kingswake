@@ -10,6 +10,7 @@ import {reserveAt} from '../shared/reserves.js'
 import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch,iceCatch,berryPick,boxAuction,iceSing,LANTERN_STATIONS} from '../shared/wonders.js'
 import {ringTossThrow,ringTossPrize,strikerHit,strikerPrize,wrongFortune} from '../shared/fairGames.js'
 import {scollardTollDecision} from '../shared/settle/scollardTollSmithy.js'
+import {wolseleyHeliographReply} from '../shared/settle/wolseleyBushLookout.js'
 
 const floats=wonders.filter(s=>s.drift)
 const beaten=new WeakMap()
@@ -546,6 +547,20 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   }
   if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
   return say({sound:res.sound,toll:res.kind,paid:res.paid,rewardGold:res.rewardGold||0,barOpens:res.barOpens,muddyBoots:res.muddyBoots,line:res.line})
+ }
+ if(d.do==='heliograph'){
+  const n=own[key]=(own[key]||0)+1
+  const res=wolseleyHeliographReply(n,{
+   isRain:weatherAt(w.time,s.x,s.z).rain>.1,
+   isEvening:isNight(w.time),
+   alreadyWonBet:!!p.tales?.includes('wolseley-octave-bet')
+  })
+  if(res.rewardGold>0){give(p,{gold:res.rewardGold});tell(world,p)}
+  state[s.id+'.helioReplyAt']=w.time
+  state[s.id+'.'+d.id+'.at']=w.time
+  if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
+  if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
+  return say({sound:res.sound,n,rewardGold:res.rewardGold||0,line:res.line})
  }
  if(m===s.bar){
   const book=w.province.sites,k=s.id+'.'+d.id

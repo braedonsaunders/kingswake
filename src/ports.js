@@ -457,7 +457,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   // Coloured glass is only ever as bright as the day behind it.
   const sky=day.value*(1-.45*(g.weather?.storm||0)),bright=.035+1.5*sky**1.4;palette.stained.color.setRGB(bright,bright*.985,bright*.95);palette.shaft.color.setScalar(max(0,sky-.12)*1.15*(1-.6*(g.weather?.rain||0)))
   candles(day.value,t)
-  if(slice)yield* cityView.prepare(camera.position)
+  if(slice)yield* cityView.prepare(camera.position,!!g.w?.province?.sites?.open?.['deux.cloche'])
   cityView.update(camera.position,g,approach)
   const start=performance.now()
   let lightTarget=cityView.lantern(camera.position),lightRange=lightTarget?0:14
