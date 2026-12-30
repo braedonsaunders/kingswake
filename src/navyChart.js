@@ -838,7 +838,15 @@ export function mapTools(chart){
     const x=sx(at.x),y=sz(at.z)
     contact(at,at.ship?o.ship.name:o.name,'mate',o.id)
     dot(x,y,mini?4:10*grow,'#08201f');dot(x,y,mini?3:7.6*grow,teal)
-    if(!mini&&x>-20&&y>-20&&x<width+20&&y<height+20)text(o.name,x,y+30,'#bdf5e6','600 19px "Barlow Condensed"')
+    if(mini||x< -20||y< -20||x>width+20||y>height+20)continue
+    const font='600 19px "Barlow Condensed"'
+    if(!o.air){text(o.name,x,y+30,'#bdf5e6',font);continue}
+    const label=o.name+' · '+Math.round(at.y)+' m up'
+    c.font=font
+    const w=c.measureText(label).width/2+4
+    const [tx,ty]=[[x,y+30],[x,y-18],[x-w-16,y+6],[x+w+16,y+6],[x,y+50],[x,y-38]].find(([a,b])=>
+     a>w&&a<width-w&&b>18&&b<height-5&&!rects.some(r=>Math.abs(r.y-b)<19+(r.h||0)&&Math.abs(r.x-a)<r.w+w))||[x,y+30]
+    text(label,tx,ty,'#bdf5e6',font);rects.push({x:tx,y:ty,w,mark:true})
    }
    if(!mini){const r=20*grow+1.5*Math.sin((game.clock||0)*2.6);dot(sx(s.x),sz(s.z),r,'#85f4e32e');c.strokeStyle='#85f4e3a0';c.lineWidth=1.6;c.beginPath();c.arc(sx(s.x),sz(s.z),r,0,tau);c.stroke()}
    c.save();c.translate(sx(s.x),sz(s.z));c.rotate(s.yaw);if(!mini)c.scale(1.6*grow,1.6*grow)
