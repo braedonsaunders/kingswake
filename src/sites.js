@@ -29,8 +29,8 @@ export function makeSites(scene,chart,g,quality,renderer){
   }
  }
  const live=new Map(),voicePrefetched=new Set(),{palette,clock}=pigments()
- warmWonders(stage,palette)
  palette.lit=glazing({name:'Site · lit',color:0x6a675c})
+ warmWonders(stage,palette)
  // Three real lights follow the player from flame to flame. One that is no
  // longer among the brightest goes out before it is carried to the next.
  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})

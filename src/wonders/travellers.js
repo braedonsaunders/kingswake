@@ -1,4 +1,6 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {movingParts} from '../webgpu/wonders.js'
+import {sceneStage} from '../webgpu/stage.js'
 import {companies,companyAt,canHelpCompany} from '../../shared/wayfarers.js'
 import {muleShape} from './mule.js'
 import {makeBeast} from '../beasts.js'
@@ -14,13 +16,14 @@ function place(group,p){
  group.position.set(p.x,p.y+.036,p.z)
  group.rotation.set(p.pitch||0,-p.yaw,0,'YXZ')
 }
-function company(scene,palette,build){
+function company(scene,palette,build,stage){
  const root=new T.Group(),release=[]
  scene.add(root)
  function part(parent,draw,x=0,y=0,z=0){
   const m=new Mason()
   draw(m)
   const g=m.finish(palette)
+  g.userData.carried=true
   parent.add(g);g.position.set(x,y,z)
   for(const mesh of g.children)release.push(()=>mesh.geometry.dispose())
   return g
@@ -40,7 +43,15 @@ function company(scene,palette,build){
   return p
  }
  const move=build({root,part,beast,person})
- return {move,close(){root.removeFromParent();for(const free of release)free()}}
+ // Skin and faces are already tracked by the living batches. Only
+ // lift the Mason parts off their hinges, including the second axle.
+ const parts=[]
+ root.traverse(o=>{if(o.userData.carried)parts.push(o)})
+ const rig=movingParts(stage,parts)
+ return {
+  move(...args){move(...args);rig.show(true)},
+  close(){rig.remove();root.removeFromParent();for(const free of release)free()}
+ }
 }
 function wheel(m,r,n=12){
  const rim=[]
@@ -359,7 +370,8 @@ function race({root,part,beast,person}){
  }
 }
 const builders={circus,house,moose,band,postman,race}
-export function processions(g,scene,palette){
+export function processions(g,scene,palette,renderer){
+ const stage=sceneStage(scene,renderer)
  const live=new Map(),next=new Map()
  return {
   update(dt,camera){
@@ -372,7 +384,7 @@ export function processions(g,scene,palette){
     else next.delete(id)
     let c=live.get(id)
     if(d>390){if(c){c.close();live.delete(id)}continue}
-    if(!c){c=company(scene,palette,builders[id]);live.set(id,c)}
+    if(!c){c=company(scene,palette,builders[id],stage);live.set(id,c)}
     c.o=o
     c.move(o,t,dt,d,g)
     const beat=Math.floor(t/13)
