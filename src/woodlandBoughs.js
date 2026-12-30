@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {Fn,If,uniform,uniformArray,varyingProperty,positionWorld,cameraPosition,uv,vec2,vec3,int,mix,smoothstep,texture} from 'three/tsl'
 import {exposure} from './seasonView.js'
 import {plate} from './foliage.js'
-import {distantDye,distantLeaf,treeDye,greenForm,fill,sunlight} from './woodlandColour.js'
+import {winterDye,distantDye,distantLeaf,treeDye,greenForm,fill,sunlight} from './woodlandColour.js'
 import {crownLean,crownWidth} from './crowns.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
 import {sunDir,haze} from './webgpu/lightField.js'
@@ -67,10 +67,10 @@ export function middleTrees(clock,patches,reach,end,air,count){
    sample.assign(vec2(f.mod(4),f.div(4).floor()).add(uv().clamp(.008,.992)).mul(.25))
    const normal=vec3(dir.x,wood.select(.12,.8),dir.y).normalize()
    const light=fill(.72).add(sunlight.mul(normal.dot(sunDir).max(0).mul(.78).add(.12)))
-   const season=distantDye(kind,hard,frost)
-   const dye=treeDye(form,angle).mul(season,h.mul(.052).add(.25),v.mul(.34).add(.69))
-   pigment.assign(light.mul(.3183,spray.w,wood.select(vec3(.64),dye)))
-   const seed=root.xz.dot(vec2(.5271,.3263)).fract(),bare=hard.and(wood.not()).select(frost.y.mul(.98).oneMinus(),1)
+   const season=distantDye(form,hard,frost,spray.w)
+   const dye=treeDye(form,angle,spray.w).mul(season,h.mul(.052).add(.25),v.mul(.34).add(.69))
+   pigment.assign(light.mul(.3183,spray.w,wood.select(vec3(.64),winterDye(dye,hard,frost))))
+   const seed=root.xz.dot(vec2(.5271,.3263)).fract(),bare=hard.and(wood.not()).select(frost.y.mul(.87).oneMinus(),1)
    const life=aloft.x.oneMinus().mul(surveyCut(root.xz,survey,eye).oneMinus(),bare)
    mask.assign(vec3(seed,smoothstep(end-19,end,range),smoothstep(reach-5.5,reach-1.25,range).mul(life)))
    point.assign(moving(clock.time,time=>{

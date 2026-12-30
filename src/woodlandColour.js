@@ -14,18 +14,34 @@ export const summer=[
 // stem and travels with its angle, even on the small islands in the skyline.
 export function treeTone(n){
  const shade=field(n.x*.011+9,n.z*.013)
- return n.stand==='burn'&&n.form===13?.22+.1*shade:.78+.36*shade
+ return n.stand==='burn'&&n.form===13?.22+.1*shade:.69+.48*shade
 }
 const dyes=uniformArray(summer.map(rgb=>new Vector3(...rgb)))
-export function treeDye(form,angle){
- return dyes.element(int(form.clamp(0,15))).mul(vec3(.21,.12,-.1).mul(angle.mul(4).sin()).add(1))
+// A stem keeps a share of the colour of its neighbours. The stand's
+// light level is already in the portrait, including on small islands.
+export function treeDye(form,angle,tone){
+ const amber=angle.mul(4).sin().mul(.74).add(tone.sub(.93).mul(2.35))
+ return dyes.element(int(form.clamp(0,15))).mul(vec3(.29,.11,-.21).mul(amber).add(1))
 }
 export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
 
 // The last true boughs and the portraits of them share the same seasons.
-export function distantDye(kind,hard,frost){
- const autumn=mix(vec3(1),kind.equal(1).select(vec3(4.3,1.15,.31),vec3(4.7,.47,.38)),frost.x)
- return hard.select(autumn.mul(vec3(.24,.4,0).mul(frost.w).add(1)),vec3(.5,.17,.72).mul(frost.z).add(1))
+export function winterDye(dye,hard,frost){
+ return mix(dye,vec3(1.48,.83,.72),hard.select(frost.y,0))
+}
+// Multipliers on the summer sheets. The stronger the red in the
+// sugar bush, the less green survives in its autumn orange.
+export const autumn={
+ 1:[4.4,1.33,.34],2:[5.32,.59,.28],5:[4.24,1.21,.25],6:[5.57,.22,.33],
+ 9:[4.18,1.52,.38],10:[3.63,.54,.41],14:[3.67,.93,.37],15:[4.63,1.48,.36]
+}
+const fall=uniformArray(summer.map((_,i)=>new Vector3(...(autumn[i]||[1,1,1]))))
+export function distantDye(form,hard,frost,tone){
+ const maple=form.equal(2).select(tone.sub(.93).mul(1.92),0)
+ const hue=fall.element(int(form)).add(vec3(0,maple,0))
+ const late=form.equal(15).select(smoothstep(.74,1,frost.x),frost.x)
+ const dye=mix(vec3(1),hue,late)
+ return dye.mul(hard.select(vec3(.33,.45,.08).mul(frost.w).add(1),vec3(.5,.17,.72).mul(frost.z).add(1)))
 }
 export function distantLeaf(rgb,frost){
  const c=rgb.add(vec3(-.88,.63,0).mul(rgb.r.sub(rgb.g.mul(.69)).max(0)))
