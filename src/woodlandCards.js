@@ -44,6 +44,12 @@ export function cards(stage,capacity){
   const key=material.id+'/'+a.position.count
   if(!templates.has(key))templates.set(key,patch(g))
   const shape=templates.get(key),n=Math.ceil(root.count/size),first=slots.take(n)
+  let levels
+  if(mesh.boughs){
+   const {geometry:g,material:m}=mesh.boughs
+   if(!templates.has(m.id))templates.set(m.id,patch(g))
+   levels=[{object:[{geometry:shape,material},{geometry:templates.get(m.id),material:m}]}]
+  }
   const matrices=new Float32Array(n*16),stem=new Float32Array(n*4)
   const pose=new T.Matrix4().makeScale(s.radius,s.radius,s.radius).setPosition(s.center)
   for(let j=0;j<n;j++){
@@ -66,7 +72,7 @@ export function cards(stage,capacity){
    if(shadow!==mesh.castShadow){
     shadow=mesh.castShadow
     const old=handle
-    handle=stage.crowd(shape,material,matrices,{kind:'moves',shadow,stem})
+    handle=stage.crowd(shape,material,matrices,{kind:'moves',shadow,stem,levels})
     old?.remove()
     active=-1
    }

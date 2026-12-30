@@ -80,6 +80,12 @@ export function fetchCloth(list){
 }
 const blankOf=srgb=>{const t=new T.CompressedTexture([{data:new Uint8Array(srgb?[150,118,100,255]:[128,128,128,128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
 export const nobody=[blankOf(true),blankOf(false)]
+// Use the same array shader before the first portrait has arrived.
+const blankPage={maps:nobody.map(t=>{
+ const m=new T.DataArrayTexture(t.mipmaps[0].data,1,1,1)
+ m.colorSpace=t.colorSpace;m.needsUpdate=true
+ return m
+})}
 const faces=new Map(),pages=new Map()
 // Pack portraits as they arrive. A low-resolution face can be drawn while
 // the full picture is still travelling, on a page of its own resolution.
@@ -89,10 +95,15 @@ function portrait(f,c,n){
  if(f.side!=null)seat(f,f.side)
 }
 function seat(f,side){
- if(f.page)return
+ if(f.page&&f.page!==blankPage)return
  f.side=side
  const {map:c,normal:n}=f
- if(!f.ready||!gpu?.backend?.device)return
+ if(!f.ready){
+  f.map.onUpdate?.()
+  f.page=blankPage;f.layer=0
+  return
+ }
+ if(!gpu?.backend?.device)return
  const key=[side,c.image.width,n.image.width,c.format,n.format].join('/'),depth=8
  let page=pages.get(key)
  if(!page||page.used===depth){
@@ -145,7 +156,7 @@ const clothes={cloth:{value:cloths[0]},weft:{value:cloths[1]},clothHi:{value:clo
 const none={capAt:new T.Vector4(0,9,0,0),capRoom:new T.Vector4(1,1,1,0)}
 const beardNo={stubble:1,moustache:2,goatee:3,short:4,full:5}
 export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,singed=false,glove=null,name=''}){
- const h=heads[headNo(face)],f=face?faceMaps(face):{map:nobody[0],normal:nobody[1]},mane=h?.mane
+ const h=heads[headNo(face)],f=face?faceMaps(face):{map:nobody[0],normal:nobody[1],page:blankPage,layer:0},mane=h?.mane
  const donor=hairStyle&&hairStyle!=='bald'&&hairStyle!==face?hairStyle:null,hh=donor?heads[headNo(donor)]:null,hf=donor?faceMaps(donor):null,hMane=hh?.mane
  // The side in the light casts the shadow: cast from the far side it starts too late, and light creeps in under every chin.
  const m=new T.MeshStandardMaterial({name:'Figure · '+name,metalness:0,shadowSide:T.FrontSide}),vats=vatsFor(dyes,h?.skin||[1,1,1],tan),sun=new T.Vector4(...sunned(tan),1)
