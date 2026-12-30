@@ -131,7 +131,7 @@ export async function crossing(g,view,api){
    if(seq!==openSeq||g.mode==='menu')return
    // From the wheel one goes up and out over the water, not somewhere else.
    if(!yard&&g.walker)g.homeward={at:g.clock,secs:2.6,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
-   leaveWater(g);g.walker=null
+   leaveWater(g);g.walker=null;g.navPaused=false
    if(yard)move('yard')
    mode('nav')
    // The next regular frame draws her. Rendering here, in a socket
@@ -165,7 +165,8 @@ export async function crossing(g,view,api){
   g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
   if(m.travel){
-   const entering=!g.walker
+   const entering=!g.walker||g.mode==='nav'||g.navPaused
+   g.navPaused=false
    if(entering){if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()};const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0

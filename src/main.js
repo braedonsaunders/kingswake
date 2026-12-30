@@ -391,14 +391,16 @@ function lock(){
 let relock=0
 function returnToHelm(guide=false){
  g.navPaused=false
+ if(g.walker){mode('play');lock();return}
  mode('nav')
  ocean.unpause(guide)
 }
 function resume(){
  g.talking=null;talkStack=[];talkNow=null
+ if(!view){g.navPaused=false;mode('menu');return}
+ if(soar.on){g.navPaused=false;mode('fly');lock();return}
+ if(g.walker){g.navPaused=false;mode('play');lock();return}
  if(g.navPaused)return returnToHelm()
- if(!view){mode('menu');return}
- if(soar.on){mode('fly');lock();return}
  // Nobody has their feet on anything while they are at the wheel.
  if(!g.walker&&ocean?.state())return returnToHelm()
  mode('play');lock()
@@ -1593,7 +1595,7 @@ async function start(){
    if(m.soared)soar.leave();if(m.ferried)g.ferry.arrived(m)
    // Off a steamer and back to one's own helm, without a yard in between.
    if(m.sailed){Object.assign(g.p,{travel:null,district:'',atYard:false,ship:m.sailed});ocean?.open(false)}
-   else if(m.boarders&&!m.travel){const home=async()=>{g.boarders.moved(m);Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()};if(m.boarders.op==='thrown'&&g.walker&&g.mode==='play')g.wounds.begin(m,home);else await home()}
+   else if(m.boarders&&!m.travel){const home=async()=>{g.boarders.moved(m);if(g.p.travel&&!g.p.travel.deck?.hull)return;Object.assign(g.p,{travel:null,district:'',atYard:!!m.atYard});if(ocean)await ocean.open(!!m.atYard)};if(m.boarders.op==='thrown'&&g.walker&&g.mode==='play')g.wounds.begin(m,home);else await home()}
    else if(m.steam?.op==='sail'){Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()}
    else if(m.fell&&g.walker&&g.mode==='play')g.wounds.begin(m,()=>ocean?.position(m))
    else ocean?.position(m)
@@ -1607,7 +1609,12 @@ async function start(){
   if(m.type==='job')g.jobs?.event(m)
   if(m.type==='fallen')g.party.event(m)
   if(m.type==='isle')g.isle?.event(m)
-  if(m.type==='foundered')g.sunk.event(m)
+  if(m.type==='foundered'){
+   Object.assign(g.p,{travel:null,district:'',atYard:true})
+   if(g.walker)await ocean?.open(false)
+   else if(g.navPaused)returnToHelm()
+   g.sunk.event(m)
+  }
   if(m.type==='magpie')g.magpies.event(m)
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}

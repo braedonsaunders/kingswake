@@ -224,7 +224,16 @@ function rescue(world,s,lost){
  const q=tallies.get(s),h=specs(s);tallies.delete(s)
  const bill=q&&{hull:Object.fromEntries(Object.entries(q.hull).map(([k,n])=>[k,Math.round(n)])),crew:q.crew,by:q.by,dealt:q.dealt,shots:q.shots,braced:q.braced,secs:Math.round(world.w.time-q.from),mine:{type:h.type,guns:h.guns,hp:h.hp,hands:h.hands}}
  berth(world,s,port)
- if(lost)for(const p of world.active.values())if(p.ship===s&&!p.travel)world.emit({type:'foundered',only:p.id,ship:s.name,port:port.name,cost,free:paid,freight,bill})
+ for(const p of hands(world,s)){
+  const onDeck=!!(p.travel?.deck?.hull||p.travel?.aboard||p.travel?.gang||p.travel?.fall)
+  if(p.travel&&!onDeck)continue
+  delete p.yardFrom;delete p.down;delete p.lifting
+  p.travel=null;p.district='';p.atYard=true;p.guard=p.aim=false
+  if(p.hp<=0)p.hp=55
+  const c=world.helms.get(p.id);if(c)c.paused=false
+  if(lost)world.emit({type:'foundered',only:p.id,ship:s.name,port:port.name,cost,free:paid,freight,bill})
+  else if(onDeck)world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:true})
+ }
  msg(world,s,(lost?'Salvaged to '+port.name:'Tow to '+port.name)+(freight?'  ·  Freight lost':'')+(cost?'  ·  −'+crowns(cost):paid?'  ·  The ferryman was paid long ago':''),'toll')
 }
 function yard(world,p,a){

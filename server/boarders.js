@@ -89,10 +89,11 @@ export function storm(world,p){
 }
 // Back where they came from: their own ship is lying right there.
 function home(world,p,op,o={}){
- resetCombat(world.marches,p);p.travel=null;p.district='';p.guard=p.aim=false;delete p.down;holdTool(p,'hands')
+ resetCombat(world.marches,p);p.travel=null;p.district='';p.guard=p.aim=false;delete p.down;if(p.hp<=0)p.hp=55;holdTool(p,'hands')
  // The last swing of a sword must not be the first shot of a gun.
- const s=p.ship;if(s?.ready)for(const k of ['left','right','deck'])s.ready[k]=max(s.ready[k]||0,world.w.time+4)
- world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,boarders:{op,...o}})
+ const s=p.ship,yard=!s?.active;if(yard)p.atYard=true
+ if(s?.ready)for(const k of ['left','right','deck'])s.ready[k]=max(s.ready[k]||0,world.w.time+4)
+ world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:yard,boarders:{op,...o}})
 }
 function letGo(world,s,e,wait=0){
  if(s?.board)s.board=null
