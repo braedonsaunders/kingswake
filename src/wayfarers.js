@@ -1,3 +1,6 @@
+import {roadKey,roadCompany,riderAt} from '../shared/roadPeople.js'
+import {absent,reactionAt} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
 import {armed} from '../shared/justice.js'
 import * as T from 'three'
 import {byId,travellers,wares,roadClock} from '../shared/wayfarers.js'
@@ -16,7 +19,7 @@ function outfit(j,extra=0){
  const uniform=j.role==='patrol',smart=['proud','cab','wedding','funeral'].includes(j.role)
  const top=uniform?0x202f47:j.role==='wedding'?0xffedce:j.role==='funeral'?0x232127:cloth[n]
  const look=tidyLook({face,sex:woman?'w':'m',body:{age:Math.max(0,(who.age-22)/48),weight:(n-4)*.12},hat:{name:uniform?'peaked':smart?'topper':['felt','tuque','peaked','straw'][n%4],tint:smart?0x2c2120:uniform?top:cloth[(n+2)%8]},wear:[woman?'blouse':n%2?'gansey':'shirt','trousers','boots',n%2?'coat':'bodice'],top,bottom:cloth[(n+1)%8],second:top})
- return {id:j.id-extra*10000,look}
+ return {id:j.id-extra*10000,look,roadKey:roadKey(j.id,extra)}
 }
 export function driver(m,v){
  if(m.local)return m.local
@@ -50,7 +53,7 @@ export function driver(m,v){
  if(role==='pair'||role==='patrol'){
   const friend=coach('horse'),other=outfit(j,1)
   friend.root.position.set(-.62,0,3.8);m.root.add(friend.root)
-  m.company={update:(t,dt,v,d,day)=>friend.update(other,t,dt,v,d,day,false),dispose:()=>friend.dispose()}
+  m.company={get rider(){return friend.rider},update:(t,dt,v,d,day)=>friend.update(other,t,dt,v,d,day,false),dispose:()=>friend.dispose()}
  }
  if(role==='cattle'||role==='flock'||role==='hunter'){
   const deer=role==='hunter',animals=[]
@@ -77,12 +80,11 @@ export function unload(m){
 }
 export function onFoot(v){
  const root=new T.Group(),j=byId.get(v.id),who=travellers.get(j.role),school=j.role==='school',band=j.role==='band'
- const parts=[],count=school||band||j.role==='rails'?3:j.role==='quilt'||j.role==='survey'?2:1
- for(let i=0;i<count;i++){
-  const as=school?i%2?'lad':'lass':band?'guard':i%2?'docker':who.sex==='f'?'goodwife':who.age>60?'elder':'deckhand'
+ const parts=[]
+ for(const [i,{as,x,z,size}] of roadCompany(j).entries()){
   const person=makePerson('settler',as),{group,bones}=person
   const hat=dressed(group,as,school?cloth[(i+2)%8]:likeness(who.name+i,as,band?0x862c23:cloth[(j.seed+i)%8]),who.name)
-  group.position.set(i%2?-.55:0,0,i*1.25);group.scale.setScalar(school?.78:1);root.add(group)
+  group.position.set(x,0,z);group.scale.setScalar(size);root.add(group)
   const pack=stock([piece(school?'books':'backpack',0,-.17,.24,0,school?.75:.82)])
   bones.chest.add(pack)
   let horn
@@ -97,7 +99,7 @@ export function onFoot(v){
   }
   parts.push({person,hat,pack,horn})
  }
- return {root,rider:parts[0].person,update(p,t,dt,v,d){
+ return {root,parts,rider:parts[0].person,update(p,t,dt,v,d){
   if(d>75&&t-(this.last||0)<.09)return
   const elapsed=t-(this.last??t)
   this.last=t
@@ -154,7 +156,24 @@ export function offerRoad(g,q,send){
 // After the seat and rein pose, let the free hand answer a passer-by.
 export function acknowledge(m,v,g,d,dt){
  if(m.load)m.load.visible=!v.empty
- if(m.rider?.group)m.rider.group.shotId=v.id
+ const party=m.party??=roadCompany(byId.get(v.id))
+ const pose=(model,i)=>{
+  if(!model)return
+  const key=roadKey(v.id,i),kid=byId.get(v.id).role==='school'
+  model.group.shotId=kid?false:i?key:v.id
+  model.group.populationKey=key
+  model.group.visible=!absent(g.w,key)
+  if(model.group.visible&&d<36){
+   const at=riderAt(v,party[i])
+   g.population?.track(key,party[i],model.group,at.x,at.y,at.z,at.angle)
+  }
+  if(i||kid)reactFigure(model,reactionAt(g.w,key))
+ }
+ if(m.parts)for(const [i,p] of m.parts.entries())pose(p.person,i)
+ else{
+  pose(m.rider,0);pose(m.company?.rider,1)
+  for(const [i,p] of (m.guests||[]).entries()){p.lake=g.w;pose(p.model,i+1)}
+ }
  const bones=m.rider?.bones,q=g.walker
  if(!bones||!q||d>42)return
  const role=byId.get(v.id).role,person=travellers.get(role)

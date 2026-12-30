@@ -1,3 +1,4 @@
+import {stationHand} from './stationHand.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {distantBoats} from './webgpu/placesShips.js'
 import {lanternLight} from './webgpu/placesEffects.js'
@@ -79,7 +80,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   const geo=silhouette(k);m=new T.InstancedMesh(geo,stuff,64);geo.setAttribute('dye',new T.InstancedBufferAttribute(new Float32Array(192),3).setUsage(T.DynamicDrawUsage));m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;m.count=0;m.name='Far · '+k;root.add(m);far.set(k,m);return m
  }
  const survivors=rescue(root,g,throng)
- const ferries=makeFerries(g,chart,throng);ferries.use(model)
+ const ferries=makeFerries(g,chart,throng)
  const list=[],hands=[new T.Vector3(),new T.Vector3()],P=new T.Vector3(),Q=new T.Vector3(),M=new T.Matrix4(),R=new T.Matrix4(),E=new T.Euler(),up=new T.Vector3(),sideways=new T.Vector3(),one=new T.Vector3(1,1,1),quat=new T.Quaternion()
  const frustum=new T.Frustum(),ball=new T.Sphere()
  let wait=0,cx=1e9,cz=1e9
@@ -100,13 +101,13 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  function man(l){
   if(l.o.k==='packet'){
    const sits=l.rig.proto.crew.length-2,r=seeded(l.o.seed*13+5);r();l.gen=ferries.past(l.o,l.time)
-   l.crew=l.rig.proto.crew.map((c,i)=>{const s=i<2?{as:c.as,look:outfit(c.as,r),size:1}:ferries.sitter(l.o,i-2,sits,l.gen);return {...c,as:s.as,seat:i-2,who:throng.add({as:s.as,look:s.look,size:s.size,thing:c.prop||null}),phase:0,lag:0}})
+   l.crew=l.rig.proto.crew.map((c,i)=>{const s=i<2?{as:c.as,look:outfit(c.as,r),size:1}:ferries.sitter(l.o,i-2,sits,l.gen);return {...c,as:s.as,key:s.key,seat:i-2,who:stationHand(throng,{mobile:true,as:s.as,look:s.look,size:s.size,thing:c.prop||null}),phase:0,lag:0}})
    return
   }
   const r=seeded(l.o.seed*13+5);r();const own=l.o.line,q=own&&Object.values(g.hearths||{}).find(d=>d.lines?.[l.o.own])?.folk.find(q=>q.id===own.who)
   l.crew=l.rig.proto.crew.filter((c,i)=>!own||i===(l.s.leg==='home'?2:0)||l.s.leg!=='home'&&i===3).map((c,i)=>{
-   if(own&&q&&i===0&&l.s.leg!=='home'){const rr=seeded(q.s||q.id);rr();return {...c,as:q.k,q,who:throng.add({as:q.k,look:outfit(q.k,rr),size:1}),phase:0,lag:0}}
-   const lady=women.has(c.as),who=throng.add({as:c.as,look:outfit(c.as,r),size:lady?.95+r()*.04:.98+r()*.05,thing:c.prop||null});if(c.oars)who.offset=0;return {...c,who,phase:r()*7,lag:i*.04}})
+   if(own&&q&&i===0&&l.s.leg!=='home'){const rr=seeded(q.s||q.id);rr();return {...c,as:q.k,q,who:stationHand(throng,{mobile:true,as:q.k,look:outfit(q.k,rr),size:1}),phase:0,lag:0}}
+   const lady=women.has(c.as),who=stationHand(throng,{mobile:true,as:c.as,look:outfit(c.as,r),size:lady?.95+r()*.04:.98+r()*.05,thing:c.prop||null});if(c.oars)who.offset=0;return {...c,who,phase:r()*7,lag:i*.04}})
  }
  // Every ship that would run somebody down, with the room she takes.
  const hulls=[],knots=[]
@@ -279,7 +280,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    if(dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%l.crew.length;api.hail?.(l)}
    const going=s.way>.12
    l.crew.forEach((w,i)=>{
-    w.who.shotId='t'+o.id+'.'+i
+    w.who.shotId=w.key||'t'+o.id+'.'+i
     if(absent(g.w,w.who.shotId)||l.damage?.sunk!=null||w.seat>=0&&ferries.busy(o,time,w.seat,l.crew.length-2)){w.who.hide();return}
     P.set(w.x,w.y,w.z).applyMatrix4(r.matrixWorld)
     let clip=going?w.go:w.stop;if(t-l.wave<3.6&&i===l.who&&!w.oars)clip=/sit|dangle/.test(clip)?'ahoy':'wave'

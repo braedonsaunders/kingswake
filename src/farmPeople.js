@@ -1,3 +1,4 @@
+import {stationHand} from './stationHand.js'
 import {familyPose,farmPlan,rounds} from '../shared/farmRounds.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {family,jobs,jobOf,nextDoor,supper,knocks,indoors,hayBed,farmVoice} from '../shared/farmFolk.js'
@@ -19,7 +20,7 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
  const {kinds,at,house}=farmPlan(h,f)
  for(const id of ['man','wife','elder','kid']){
   const as=kinds[id],look={...outfit(as,r),skin:tone},hat=id==='man'?{name:'straw',tint:null,lean:.03}:undefined
-  const who=throng.add({as,look,size:id==='kid'?small(as)*(.95+r()*.1):id==='wife'?.96+r()*.04:.98+r()*.05,...(hat?{hat}:{})})
+  const who=stationHand(throng,{kid:id==='kid',as,look,size:id==='kid'?small(as)*(.95+r()*.1):id==='wife'?.96+r()*.04:.98+r()*.05,...(hat?{hat}:{})},h.id+'.'+id)
   const n=0,q={id,who,name:id==='man'?f.man:id==='wife'?f.wife:id==='kid'?f.kid:f.elder,n,st:'do',till:4+r()*14,road:[],x:0,z:0,y:0,a:0,run:0,seen:false,women:id==='wife'||f.granny&&id==='elder'||f.girl&&id==='kid',voice:(h.seed>>3)%6,line:0,inside:false,wave:0}
   if(id==='elder'){const s=house(2.2,4.0);Object.assign(q,{x:s.x,z:s.z,y:s.y-.02,a:h.a+PI+.3,seat:true})}else{const p=at(rounds[id][n].at),to=at(rounds[id][n].to);Object.assign(q,{x:p.x,z:p.z,a:atan2(p.x-to.x,p.z-to.z)});q.y=land.height(q.x,q.z)}
   people.push(q)
@@ -41,7 +42,6 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
   const time=g.w.time
   for(const q of people){
    const key=h.id+'.'+q.id
-   q.who.shotId=key
    if(g.talking===key&&g.mode==='dialog'&&!(q.greet>time)){
     g.report('justice',{op:'greet',key});q.greet=time+3.5
    }

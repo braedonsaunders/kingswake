@@ -1,3 +1,5 @@
+import {absent,reactionAt} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {reek} from './reek.js'
 import * as T from 'three'
@@ -213,9 +215,14 @@ export function coach(kind,look){
    if(!p)continue
    still=0;root.matrixWorldAutoUpdate=true
    const model=seat.model
+   if(p.roadKey){
+    p.model=model;model.group.shotId=p.roadKey
+    model.group.visible=!absent(p.lake,p.roadKey)
+   }
    model.update(t,0,0,false,{...p,tool:'hands',travel:null})
    sit(model,seat.hip,{first:inside===p.id,thigh:spec.thigh,calf:spec.calf,roll:leaning})
    for(const s of [-1,1])take(model,s,[seat.hip[0]+s*.135,seat.hip[1]+.14,seat.hip[2]-.26],[0,-.35,-1])
+   if(p.roadKey)reactFigure(model,reactionAt(p.lake,p.roadKey))
   }
  }
  const steam=car?exhaust(root,...spec.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']

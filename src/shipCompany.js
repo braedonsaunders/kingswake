@@ -1,3 +1,5 @@
+import {reactionAt,absent} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
 import {wearShipKit} from './kitOutWear.js'
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
@@ -217,7 +219,9 @@ export function company(root,s,k,deck,detail,wheel){
      if(gun.runIn!==offset){gun.runIn=offset;gun.moving=true}
     }
    }
-   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(!q.cabin||far<=half+12)&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
+   const key='crew.'+s.id+'.'+i,fear=!foe&&list?.lake&&reactionAt(list.lake,key)
+   if(!foe)g.shotId=key
+   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(foe||!list?.lake||!absent(list.lake,key))&&(!q.cabin||far<=half+12)&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
    if(!g.visible)return
    const near=previous&&far<40&&stepDt<.4
    if(near&&previous.job!==q.job)takePose(p)
@@ -229,7 +233,7 @@ export function company(root,s,k,deck,detail,wheel){
    const step=gap>stride+.005&&(gap<1.75||gap<5&&q.lower&&previous.lower&&q.down!=null)
    if(step)v.lerp(q,stride/gap)
    else v.set(q.x,q.y,q.z)
-   const yaw=!previous?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
+   const yaw=fear?fear.a+s.yaw:!previous?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
    g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
    p.path.x=v.x;p.path.z=v.z;p.path.yaw=-yaw
    p.actor.act=(q.job==='nap'||q.job==='doze')?'sleep':null
@@ -246,6 +250,7 @@ export function company(root,s,k,deck,detail,wheel){
    }
    if(p.scarf)p.scarf.visible=p.scarf.matrixWorldAutoUpdate=far<40
    work(p,q,t+i*2.3,far)
+   if(fear)reactFigure(p,fear)
    const glance=smoothstep(sin(t*.71+2.7*i),.86,.995)
    if(q.job!=='pipe'&&q.job!=='nap'&&!q.shock&&glance){
     p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,.41,glance)

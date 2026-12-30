@@ -1,3 +1,5 @@
+import {workerKey,reactionAt,absent} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
 // The towns stop drawing below ground. Use the same settler and clothes
 // here, with the clock of the actual load instead of a second walker.
 import {seeded} from '../shared/rules.js'
@@ -48,13 +50,14 @@ export function mineCrew(root){
    if(d>25)continue
    const q=g.hearths[c.h]?.folk.find(o=>o.id===c.q)
    if(!q)continue
-   const key=c.h+':'+q.id
+   const key=workerKey(c.h,q.id),fear=reactionAt(g.w,key)
+   if(absent(g.w,key))continue
    let f=live.get(key)
    if(!f)live.set(key,f=miner(root,q))
    const {group,man,job,pick}=f,age=Math.max(0,time-c.start)
-   group.visible=true
+   group.shotId=key;group.visible=true
    group.position.set(p.x,p.y,p.z)
-   group.rotation.y=p.a
+   group.rotation.y=fear?.a??p.a
    const stepping=p.step&&Math.abs(p.step)<1
    man.update(time,p.walk||stepping?1:0)
    if(pick)pick.visible=!p.sit
@@ -63,6 +66,7 @@ export function mineCrew(root){
     man.grasp(-1,1)
     job.do('chop',Math.min(1,age*4),age)
    }else if(p.sit)job.do('sit',1,age)
+   if(fear)reactFigure(man,fear)
    if(d<nearest){
     nearest=d
     light={x:p.x-.24*Math.cos(p.a),y:p.y+.77,z:p.z+.24*Math.sin(p.a)}

@@ -1,3 +1,14 @@
+import {indoorsAt} from '../shared/indoorPeople.js'
+import {buildsOf} from '../shared/holds.js'
+import {roadTargets} from './wayfarers.js'
+import {visible} from './combat.js'
+import {processionPeople} from '../shared/processionPeople.js'
+import {minerAt} from '../shared/mineWorks.js'
+import {shipsOf} from './flotilla.js'
+import {hulls} from '../shared/navy.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
+import {packetPlan} from '../shared/packetPeople.js'
+import {laneBoats} from '../shared/traffic.js'
 import {castPeople} from '../shared/population.js'
 import {protectionAt} from './kitOut.js'
 import {townAt} from '../shared/lakeside.js'
@@ -73,7 +84,7 @@ export function streetPeople(d,w,players=[],crowd=false){
  for(const [i,q] of plan.list.entries()){
   const key=streetKey(d.port.id,i)
   const at=streetPose(d,w,key,q,i)
-  if(!at||absent(w,key)||!room.place(at,at.walking,at.clip==='sit')||!crowd&&child(q)||q.kind==='champ')continue
+  if(!at||absent(w,key)||!room.place(at,at.walking,at.clip==='sit')||!crowd&&child(q))continue
   const p=d.world(at.x,at.z),run=reactionAt(w,key)
   if(run){p.x+=run.x;p.z+=run.z}
   out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,kid:child(q),drink:at.clip==='sup',angle:run?.a??at.a-d.yaw,walk:true})
@@ -84,11 +95,11 @@ export function streetPeople(d,w,players=[],crowd=false){
  }
  const seen=new Set()
  for(const p of players)for(const [id,t] of Object.entries(people)){
-  if(child(t)||seen.has(id))continue
+  if(!crowd&&child(t)||seen.has(id))continue
   const story=id.split('/')[0],book=p.quests||emptyJournal(),e=readQuest(story,book)
   if(!e.page?.at.startsWith(d.port.id+'.')||id!==story+'/'+keyOf(e.story,e.page)||!e.record&&!unlocked(e.story,book,p,w))continue
   const pos=spot(d,t.by)
-  if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a,as:t.as,saved:true})
+  if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a+Math.PI,as:t.as,kid:child(t),size:t.size,saved:true})
   seen.add(id)
  }
  const moved={}
@@ -101,15 +112,16 @@ export function streetPeople(d,w,players=[],crowd=false){
 }
 
 export function neighbours(world,q,crowd=false,reach=210){
- const w=world.w,v=w.province,out=[...passengers(world,q),...travellers(world,q,false),...castPeople(world,q,reach)]
+ const w=world.w,v=w.province,out=[...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
+ if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
   const f=family(home)
-  for(const id of ['man','wife','elder']){
+  for(const id of ['man','wife','elder','kid']){
    const at=familyPose(home,id,w,f),key=home.id+'.'+id
    if(!at)continue
    const run=reactionAt(w,key),x=at.x+(run?.x||0),z=at.z+(run?.z||0)
-   out.push({x,z,y:at.y??world.atlas.height(x,z),as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
+   out.push({x,z,y:at.y??world.atlas.height(x,z),kid:id==='kid',as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
   }
  }
  for(const s of trafficNear(world,q)){
@@ -118,20 +130,56 @@ export function neighbours(world,q,crowd=false,reach=210){
   const stations=type[s.seed%type.length]||type[0]
   const aboard=s.own?stations.filter((_,i)=>s.leg==='home'?i===2:i===0||i===3):stations
   for(const [i,[as,x,y,z,a]] of aboard.entries()){
+   const packet=s.type==='packet'&&i>=2&&laneBoats(world.atlas).find(o=>'t'+o.id===s.key)
+   let passenger
+   if(packet){
+    const plan=packetPlan(world.atlas),m=stations.length-2
+    if(plan.busy(packet,w.time,i-2,m))continue
+    passenger=plan.sitter(packet,i-2,m,plan.past(packet,w.time))
+   }
    const boat={id:s.key,x,z,y:Math.max(.04,y),yaw:s.yaw}
-   out.push({...toWorld(s,x,z),y:boat.y,key:s.key+'.'+i,as,angle:a-s.yaw,boat,friend:!!s.own,saved:!!s.own})
+   out.push({...toWorld(s,x,z),y:boat.y,key:passenger?.key||s.key+'.'+i,as:passenger?.as||as,angle:a-s.yaw,boat,friend:!!s.own,saved:!!s.own})
+  }
+ }
+ for(const [,s] of shipsOf(world)){
+  if(!s?.fit||s.hp<=0||s.id<0||!s.crew||!hulls[s.hull]||hypot(q.x-s.x,q.z-s.z)>reach+60)continue
+  const count=min(s.hull==='dreadnought'?6:9,Math.floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0))
+  const t=w.time,o=orders(s,t),watch=Array.from({length:count},(_,i)=>i<s.crew&&shipLife(s,t,i,o))
+  const players=[]
+  for(const p of world.active.values()){
+   if(p.ship?.id===s.id&&p.deckhand)players.push(p.deckhand)
+   const a=p.travel
+   if(a?.aboard)players.push({x:(a.x-s.x)*cos(s.yaw)+(a.z-s.z)*sin(s.yaw),z:(a.z-s.z)*cos(s.yaw)-(a.x-s.x)*sin(s.yaw),y:a.y})
+  }
+  cabinWatch(s,t,watch,o,players);changeWatch(s,t,watch,o)
+  makeRoom(s.hull,watch,players,s);companyLife(s,t,watch,o)
+  for(const [i,at] of watch.entries())if(at&&!at.hidden){
+   const {x,y,z}=at,deck={id:s.id,hull:s.hull,x,y,z}
+   out.push({...toWorld(s,x,z),y,deck,key:'crew.'+s.id+'.'+i,angle:at.yaw-s.yaw,friend:true,saved:true,
+    as:['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'][i],ship:s,seat:i})
   }
  }
  for(const h of v.holds||[]){
   if(hypot(h.x-q.x,h.z-q.z)>350)continue
   const d=v.hearths?.[h.id];if(!d)continue
   const places=townPlaces(h,d,w,world.atlas)
-  for(const f of d.folk){
+  const aid=['line','talk','war'].includes(d.call?.st)&&d.call.aid
+  if(aid)out.push({key:'aid.'+h.id,x:aid.x,y:aid.y,z:aid.z,angle:aid.angle,as:'archer',role:'soldier',saved:true,friend:true,hold:h,hearth:d})
+  let buildings
+  for(const f of crowd&&d.kids?.length?[...d.folk,...d.kids]:d.folk){
    const key=workerKey(h.id,f.id)
    if(!crowd&&child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
-   const at=places.get(f)||whereIs(f,w.time),run=reactionAt(w,key)
+   const track=f.j&&v.mineRails?.find(t=>t.crew?.h===h.id&&t.crew.q===f.id)
+   const miner=track&&minerAt(track,v.shafts?.find(l=>l.id===track.crew.lift),w.time)
+   let room
+   if(f.a==='sleep'&&!miner){
+    buildings??=buildsOf(v,h,world.atlas)
+    room=indoorsAt(f,buildings.find(b=>b.id===f.in),d.folk)
+    if(!room)continue
+   }
+   const at=miner||room||places.get(f)||whereIs(f,w.time),run=reactionAt(w,key)
    const x=at.x+(run?.x||0),z=at.z+(run?.z||0)
-   out.push({key,x,z,y:world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,as:f.k,worker:f,hold:h,hearth:d,friend:true,saved:true,walk:true})
+   out.push({key,x,z,y:miner?.y??room?.y??world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,kid:f.kid,as:f.k,role:f.militia?'soldier':f.k,worker:f,hold:h,hearth:d,friend:true,saved:true,walk:!room&&!miner})
   }
  }
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
@@ -139,6 +187,7 @@ export function neighbours(world,q,crowd=false,reach=210){
 
 export function peopleNear(world,q,reach=155){
  const list=neighbours(world,q,true,reach),d=townAt(world.atlas,q.x,q.z)
+ if(world.traffic?.size)list.push(...roadTargets(world,q))
  if(d)list.push(...streetPeople(d,world.w,[...world.active.values()],true))
  return list.filter(t=>hypot(t.x-q.x,t.z-q.z)<=reach)
 }
@@ -153,6 +202,12 @@ export function frighten(world,q,list,d,canSee,shot=false){
   const along=(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)
   const aimed=along>0&&abs((t.x-q.x)*cos(q.yaw)+(t.z-q.z)*sin(q.yaw))<.65
   alarm(world,t,q,d,now,undefined,!shot,aimed)
+  if(t.roadParty&&!shot){
+   const rider=world.traffic.get(t.id)
+   if(rider&&!rider.v.heldBy){
+    rider.pause=rider.hands=now+4;rider.v.hands=true;rider.v.v=0
+   }
+  }
  }
 }
 export function noticeWeapon(world,p,list,d,canSee){
@@ -185,9 +240,9 @@ function alarm(world,t,q,d,now,off,raised=false,aimed=false){
  return c
 }
 export function witnesses(world,p,t,d,list,clear){
- const sees=o=>near(o,t,26)&&(!d||clear(d,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
- for(const other of world.active.values())if(other!==p&&other.travel&&sees(other.travel))return true
+ const sees=o=>near(o,t,26)&&(d?clear(d,o,t):!world.marches||visible(world.marches,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
  let seen=false
+ for(const other of world.active.values())if(other!==p&&other.travel&&sees(other.travel))seen=true
  for(const o of list)if(o!==t&&o.key!==t.key&&o.hp!==0&&!absent(world.w,o.key)&&sees(o)){
   if(o.key&&near(o,t,13))alarm(world,o,p.travel,d,world.w.time)
   seen=true
