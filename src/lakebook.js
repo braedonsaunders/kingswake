@@ -430,6 +430,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    const level=chosen.zoom||((query&&tab==='places'||chosen.track==='mate')?key[0]==='a'?18:8:tools.map.zoom)
    const zoom=chosen.resource?Math.min(85,22000/(chosen.length||200)):Math.max(level,chosen.weight===3?3.2:5.2)
    glide=over(chosen,zoom)
+   // A list choice has a known destination. Let the worker get
+   // there first and keep the paper under the pointer until rest.
+   tools.prepareView(glide,g.options?.quality==='low')
   }
   g.sound?.play('page',.5)
  }
