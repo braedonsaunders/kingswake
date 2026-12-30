@@ -7,6 +7,7 @@ import {hunts,patrolAt} from './patrols.js'
 import {wareKeys,costs,pays,wares,lot} from './market.js'
 import {shores,ids} from './realm.js'
 import {callsAt} from './steamers.js'
+import {billsFor} from './wildNotices.js'
 
 export const boardAt=p=>({x:p.x+(p.opening+p.w)/4,z:p.z+2.17})
 export function notices(w,id,eye){
@@ -43,5 +44,6 @@ export function notices(w,id,eye){
  }
  const call=callsAt(id,time,v.steam||{},1)[0]
  const steamer=call?call.ship.name+' for '+shores[call.to].name+(call.at<=time?' · At the pier now':call.at-time<60?' · Due in less than a minute':' · Due in '+Math.ceil((call.at-time)/60)+' minutes'):'No calls scheduled'
- return {jobs,trade,steamer}
+ const bills=billsFor(id)
+ return {jobs,trade,steamer,bills}
 }

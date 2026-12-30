@@ -2505,17 +2505,28 @@ export default [
   ]},
 
  {id:'stop-mudhen-bell',size:'stop',kind:'Fog-bell cairn',on:'island',
-  name:'The Cracked Fog-Bell Islet',x:-14090,z:-6120,yaw:0,r:15,
-  text:'Two grey driftwood posts braced with fieldstone frame a verdigris-streaked tugboat bell looking out over the open channel, silent since its clapper snapped.',
+  name:'The Cracked Fog-Bell Islet',x:-14090,z:-6120,yaw:0,r:18,
+  text:'A heavy timber A-frame bolted to reef granite holds a cracked verdigris tugboat bell and a frayed hemp rope looking out over the open channel.',
+  sight:[[0,28,18],[0,-16,10]],
   buildings:[],
   props:[
-   {type:'sign',x:0,z:0,a:0},
-   {type:'fire',x:3,z:3,a:0},
-   {type:'stones',x:-3,z:2,a:.3}
+   {id:'mudhen-bell',type:'sign',custom:'mudhen-bell',x:0,z:0,a:0},
+   {type:'stones',x:-2.3,z:-1.0,a:.3}
   ],
-  paths:[[0,-2,0,28,1.1]],
+  paths:[[0,1.8,0,17,.75]],
+  doings:[
+   {id:'pull-mudhen',do:'ring',x:0,z:1.5,reach:2.6,shared:true,flag:'mudhen-rung',
+    label:'Pull the hemp fog-bell rope',
+    lines:[
+     'The cracked bronze throws a flat, crooked clang across the channel; two cormorants drop off the outer reef.',
+     'Toll {all}: the timber A-frame groans in its iron bolts while the frayed rope jumps in your palm.',
+     'A slow dull note rolls south over open water and dies short where the jagged split cuts the skirt.'
+    ],
+    rain:'Rain runs green off the bronze rim; the wet hemp pulls heavy and the bell answers half a tone lower.',
+    winter:'Hoarfrost shakes off the crossbeam as the frozen clapper hits the cracked rim with a bright dry clack.'}
+  ],
   finds:[
-   {id:'mudhen-bell-note',x:0,z:0,y:1.2,label:'Inspect the scratches inside the bronze bell rim',text:'Chiseled carefully inside the bronze skirt with a file point: "PAYMASTER’S IRON BOX CACHED ON FLAT CEDAR ISLE TWO MILES EAST-SOUTHEAST, UNDER THE WHITE BROKEN OAR." A pouch of dry black powder rests in the cairn niche below.',give:{powder:2,shot:6}}
+   {id:'mudhen-bell-note',x:1.2,z:.6,y:.9,label:'Inspect the scratches inside the bronze bell rim',text:'Chiseled carefully inside the bronze skirt with a file point: "PAYMASTER’S IRON BOX CACHED ON FLAT CEDAR ISLE TWO MILES EAST-SOUTHEAST, UNDER THE WHITE BROKEN OAR." A pouch of dry black powder rests in the cairn niche below.',give:{powder:2,shot:6}}
   ]},
 
  {id:'stop-mudhen-strongbox',size:'stop',kind:'Sunken payroll cache',on:'island',
@@ -2536,17 +2547,52 @@ export default [
 
  // Chain 3: Missing Choir Books of Sainte-Cecile (cart -> beaver -> cove)
  {id:'stop-choir-cart',size:'stop',kind:'Ditched handcart',on:'road',
-  name:'The Broken Choir Cart',x:-13540,z:2335,yaw:.16,r:15,
-  text:'A splintered two-wheeled parish handcart lies tilted in the roadside ditch with a frayed crimson bookmark fluttering from a bent iron tire.',
+  name:'The Broken Choir Cart',x:-13540,z:2335,yaw:.16,r:20,
+  text:'A splintered two-wheeled parish handcart lies canted beside the road with a crimson bookmark fluttering from its bent tire. A patient parish carpenter measures the snapped ash axle.',
+  sight:[[-4,27,18]],
   buildings:[],
   props:[
-   {type:'cart',x:0,z:1,a:.7},
-   {type:'crates',x:-3,z:-1,a:-.3},
-   {type:'sign',x:3,z:2,a:.2}
+   {id:'choir-cart',type:'cart',x:-1.8,z:12.4,a:.55}
   ],
-  paths:[[0,-2,0,22,1.1]],
+  paths:[[-2.0,14.0,-3.2,21.0,.75]],
+  doings:[
+   {id:'spin-wheel',do:'turn',x:-1.0,z:13.8,shared:true,flag:'cart-wheel-spun',
+    label:'Spin the bent iron-rimmed cart wheel',
+    lines:[
+     'The warped spokes click twice, shudder on the cracked hub, and sigh to a halt like an asthmatic pump-organ.',
+     'Séraphin wedges a dry cedar shim under the axle; wheel-spin {all} runs half a turn truer before catching.',
+     'A loose iron tire rings a flat parish D-minor down the gravel shoulder.'
+    ],
+    rain:'Wet ash swells tight in the hub; the wheel groans a quarter-turn and refuses another.',
+    winter:'Frozen mud locks the lower rim solid until someone takes a pry-bar to the ruts.'}
+  ],
   finds:[
-   {id:'choir-cart-clue',x:0,z:1,y:.7,label:'Read the chalked slate tied to the cart shaft',text:'Brother Cyrille’s hurried hand reads: "AXLE SNAPPED HAULING THE LATIN HYMNALS! SOME CREATURE OR RASCAL DRAGGED THE CRATE A MILE AND A HALF SOUTH INTO THE BEAVER MEADOW. FOLLOW THE TORN PSALM PAGES!" A jar of church lamp-oil survived intact.',give:{oil:2,cloth:1}}
+   {id:'choir-cart-clue',x:-1.8,z:13.2,y:.7,label:'Read the chalked slate tied to the cart shaft',text:'Brother Cyrille’s hurried hand reads: "AXLE SNAPPED HAULING THE LATIN HYMNALS! SOME CREATURE OR RASCAL DRAGGED THE CRATE A MILE AND A HALF SOUTH INTO THE BEAVER MEADOW. FOLLOW THE TORN PSALM PAGES!" A jar of church lamp-oil survived intact.',give:{oil:2,cloth:1}}
+  ],
+  people:[
+   {id:'seraphin',name:'Séraphin Couture',sex:'m',age:54,craft:'parish wheelwright',
+    looks:'sawdust in his grey eyebrows, ash measuring rule tucked in his belt, leather apron',temper:'patient',
+    day:[[6,'choir-cart','measures snapped axle'],[12,[.4,12.8],'whittles cedar shim'],[15,'choir-cart','tests bent spokes'],[20,[.4,12.8],'packs drawknife']],
+    lines:{
+     hello:[
+      'Brother Cyrille loaded four hundred pounds of Latin hymnals on a two-hundred-pound axle and blamed the gravel.',
+      'Good ash breaks clean if you listen to it; this one was singing flat two miles before it snapped.',
+      'Leave the cart where she tilts until I cut a proper seasoned hickory spindle. Green wood twists by Tuesday.'
+     ],
+     again:[
+      'Still waiting on dry hickory. Spin the wheel if you like, she keeps better time than the church clock.',
+      'Did you spot any torn psalm pages south of here? Half the vespers blew straight into the alder swamp.'
+     ],
+     evening:['Best time to sight a warped rim is low slant light across the spokes.'],
+     rain:['Rain and fresh-split ash are mortal enemies. Stand under the shafts if you want dry shoulders.'],
+     winter:['Snow would have carried those hymnals on runners without snapping a bolt. Wrong season for Latin.'],
+     known:['You have a gentle hand on a bent hub. Half the fellows who stop here try to lift the whole bed by one spoke.'],
+     trouble:['Easy there! One stray shot through that wheel-rim and Brother Cyrille sings from memory till Easter.'],
+     about:[
+      'Just up the road stands the cream-yellow Number-Nine Milk Stand where a speckled cow waits for the butter-wagon.',
+      'South-west in the bush there is a cold cedar spring box where a bay horse drinks alone every afternoon.'
+     ]
+    }}
   ]},
 
  {id:'stop-choir-beaver',size:'stop',kind:'Meadow trail clue',on:'bush',
@@ -2640,17 +2686,53 @@ export default [
    ]},
 
  {id:'stop-wash-boiler',size:'stop',kind:'Creekside wash-place',on:'road',
-  name:'Copper-Boiler Crossing',x:-19595,z:-8250,yaw:2.85,r:15,
-  text:'A dented copper laundry boiler sits propped on three flat stones above cold ashes beside the road, with cedar scrub-boards leaning neatly against a drying line.',
+  name:'Copper-Boiler Crossing',x:-19595,z:-8250,yaw:2.85,r:20,
+  text:'A bright line of flapping linen sheets snaps beside a steaming copper wash-boiler right on the road verge. A brisk creekside laundress stirs lye soap with a peeled spruce paddle.',
+  sight:[[-1,26,18]],
   buildings:[],
   props:[
-   {type:'kettle',x:0,z:0,a:0},
-   {type:'washing',x:-4,z:-1,a:.3},
-   {type:'woodpile',x:4,z:-2,a:-.4}
+   {id:'wash-line',type:'washing',x:-2.4,z:11.0,a:.18},
+   {id:'copper-boiler',type:'kettle',x:1.0,z:12.2,a:0}
   ],
-  paths:[[0,-2,0,20,1.1]],
+  paths:[[-.2,13.6,-.7,21.0,.7]],
+  doings:[
+   {id:'stoke-boiler',do:'light',x:1.0,z:13.8,sound:'sizzle',shared:true,flag:'boiler-stoked',
+    label:'Feed dry cedar chips under the copper boiler',
+    lines:[
+     'Blue cedar smoke curls under the copper belly; the soapy suds roll up in a clean white plume scented with spruce.',
+     'Boil {all} keeps the kettle singing loud enough to hear from the bend. Nora nods approvingly without dropping her paddle.',
+     'Crisp sparks snap under the stones while the freshly hung linen lifts high in the warm draft.'
+    ],
+    rain:'Rain hisses off the hot copper rim, sending thick sweet-smelling steam straight across the road.',
+    winter:'Frosty air turns the wash-boiler plume into a tall white beacon visible half a mile down the cut.'}
+  ],
   finds:[
-   {id:'boiler-linen',x:-4,z:-1,y:.9,label:'Check the folded linen bundle on the stone',text:'Tucked under a clean granite weight sit two rolls of bleached linen dressing and a bar of pine-tar salve.',give:{dressing:2,salve:1}}
+   {id:'boiler-linen',x:-2.2,z:12.4,y:.9,label:'Check the folded linen bundle on the stone',text:'Tucked under a clean granite weight sit two rolls of bleached linen dressing and a bar of pine-tar salve.',give:{dressing:2,salve:1}}
+  ],
+  people:[
+   {id:'nora',name:'Nora MacAllister',sex:'f',age:49,craft:'creekside laundress',
+    looks:'rolled linen sleeves, birch stirring paddle, red-knuckled hands and a crisp tartan scarf',temper:'brisk',
+    day:[[6,'copper-boiler','boils linen'],[11,'wash-line','pins wet sheets'],[15,'copper-boiler','stirs lye suds'],[20,'wash-line','folds dry cloth']],
+    lines:{
+     hello:[
+      'Step upwind of the suds if your boots are muddy! Soft creek water here beats every iron-rust well between Sturgeon Falls and Cache Bay.',
+      'Throw a handful of dry cedar under the copper if you want to make yourself useful.',
+      'Teamsters bring me shirts that can stand upright on their own and expect them back white as snow by supper.'
+     ],
+     again:[
+      'Back again? Good, the wind swung west and the sheets dried in forty minutes flat.',
+      'My copper kettle held its boil clean since you passed. Best fire-stone on the north road.'
+     ],
+     evening:['Sheets come off the line before dewfall or they smell like swamp alder all week.'],
+     rain:['Free rinsing water from the sky, I say, so long as the fire stays under the belly.'],
+     winter:['Boil them hot, hang them stiff as shingles, and knock the frost off indoors. Cleanest wash of the year.'],
+     known:['There is a traveller who knows dry kindling from green poplar! Warm your hands by the copper.'],
+     trouble:['Take that weapon three paces back from my clean sheets before I chase you with a boiling paddle!'],
+     about:[
+      'South on the Cache Bay road four bullfrogs own a whole pine horse trough and argue with every rider.',
+      'Out on the bay shoal a lone storm-lantern post throws rainbow light off its cracked prism lens.'
+     ]
+    }}
   ]},
 
  {id:'stop-snow-gauge',size:'stop',kind:'Winter depth pole',on:'bush',
@@ -2678,17 +2760,31 @@ export default [
    ]},
 
  {id:'stop-trough-frogs',size:'stop',kind:'Watering trough',on:'road',
-  name:'Bullfrog Trough',x:-21410,z:-1665,yaw:-2.41,r:15,
-  text:'A massive hollowed white-pine horse trough brims with clear spring water beside the Cache Bay road, claimed entirely by four fat green bullfrogs who refuse to yield to mares.',
+  name:'Bullfrog Trough',x:-21410,z:-1665,yaw:-2.41,r:20,
+  text:'A hollowed white-pine horse trough brims with cold spring water right off the Cache Bay verge. Two plump marsh ducks share the rim with four territorial bullfrogs.',
+  sight:[[-5,25,18]],
   buildings:[],
   props:[
-   {type:'trough',x:0,z:1,a:.1},
-   {type:'hitch',x:-4,z:0,a:0},
-   {type:'bench',x:4,z:-1,a:-.3}
+   {id:'frog-trough',type:'trough',x:-2.0,z:11.6,a:.1},
+   {id:'water-hitch',type:'hitch',x:-5.0,z:11.0,a:.15}
   ],
-  paths:[[0,-2,0,20,1.1]],
+  paths:[[-2.2,13.0,-3.6,20.0,.7]],
+  beasts:[
+   {kind:'duck',x:-.5,z:12.4,n:2,a:-.6}
+  ],
+  doings:[
+   {id:'splash-trough',do:'call',x:-2.0,z:13.0,sound:'splash',shared:true,flag:'frogs-roused',
+    label:'Dip a palm into the cold pine trough',
+    lines:[
+     'Four deep jug-o-rum bass notes answer from the mossy overflow while both ducks scold you from the rim.',
+     'A green throat puffs right under your knuckles; {all} travellers have tried to water a horse here and lost the argument.',
+     'Cold ripples spill over the cedar lip and trigger a three-second bullfrog chorus up the ditch.'
+    ],
+    rain:'Rain dimples the overflowing pine trough; the frogs sing twice as loud and refuse to yield an inch.',
+    winter:'Clear ice seals the trough two inches thick; no frogs today, only frozen bubbles trapped under the rim.'}
+  ],
   finds:[
-   {id:'trough-pouch',x:4,z:-1,y:.6,label:'Check the bridle pouch hung on the hitch rail',text:'Someone unbuckled a spare leather saddlebag to water a horse and rode off without a packet of oatcakes, sweet juniper sprigs, and two coins.',give:{gold:2,oatcakes:1,juniper:2}}
+   {id:'trough-pouch',x:-4.8,z:11.2,y:.6,label:'Check the bridle pouch hung on the hitch rail',text:'Someone unbuckled a spare leather saddlebag to water a horse and rode off without a packet of oatcakes, sweet juniper sprigs, and two coins.',give:{gold:2,oatcakes:1,juniper:2}}
   ]},
 
  {id:'stop-grindstone-bend',size:'stop',kind:'Sharpening clearing',on:'bush',
@@ -2708,17 +2804,55 @@ export default [
    ]},
 
  {id:'stop-bee-bench',size:'stop',kind:'Roadside apiary',on:'road',
-  name:'The Honesty Bee-Bench',x:-23340,z:4140,yaw:-2.38,r:15,
-  text:'Three whitewashed wooden beehives hum softly along a mossy cedar plank bench beside the Thornweir road, guarded only by a tin coin-box and ten thousand busy workers.',
+  name:'The Honesty Bee-Bench',x:-23340,z:4140,yaw:-2.38,r:18,
+  text:'Four whitewashed beehives hum along the sunlit Thornweir verge beside an honesty coin-box and a cedar bench. An unhurried beekeeper watches who counts out fair change.',
+  sight:[[-14,16,18]],
   buildings:[],
   props:[
-   {type:'beehives',x:0,z:0,a:0},
-   {type:'bench',x:-4,z:1,a:.2},
-   {type:'sign',x:3,z:2,a:-.2}
+   {id:'hives-west',type:'beehives',x:-6.2,z:5.3,a:.65},
+   {id:'hives-east',type:'beehives',x:-3.8,z:6.6,a:.45},
+   {id:'honesty-sign',type:'sign',x:-7.8,z:7.6,a:.75,text:'HONEY JAR · LEAVE WHAT IS FAIR'},
+   {id:'bee-seat',type:'bench',x:-2.2,z:8.2,a:.35}
   ],
-  paths:[[0,-2,0,18,1.1]],
+  paths:[[-5.6,7.4,-10.4,12.2,.7]],
+  doings:[
+   {id:'drop-coin',do:'knock',x:-7.0,z:8.2,answer:1,shared:true,flag:'honey-paid',
+    label:'Clink a copper into the tin honesty box',
+    lines:[
+     'One honest copper rings against the bottom of the tin; the nearest hive steadies into a low golden hum.',
+     'That makes {all} fair travellers counted in the tin. Eileen has left a tiny paper crown on the lid for whoever tips double.',
+     'A soft metallic chime answers from inside the box; not a single bee rises from the landing board.'
+    ],
+    rain:'Rain drums on the tin lid while the bees stay dry inside their cedar roofs.',
+    winter:'Frost rims the coin-slot; inside the quiet white hives the winter cluster barely murmurs.'}
+  ],
   finds:[
-   {id:'bee-bench-jar',x:-4,z:1,y:.7,label:'Check the sample shelf beside the coin-box',text:'Two neat beeswax cakes and a jar of pale clover honey-sugar sit wrapped in brown paper with a note: "MIND THE STRIPED LANDLORDS."',give:{sugar:2,salve:1}}
+   {id:'bee-bench-jar',x:-7.4,z:7.0,y:.7,label:'Check the sample shelf beside the coin-box',text:'Two neat beeswax cakes and a jar of pale clover honey-sugar sit wrapped in brown paper with a note: "MIND THE STRIPED LANDLORDS."',give:{sugar:2,salve:1}}
+  ],
+  people:[
+   {id:'eileen',name:'Eileen O’Connor',sex:'f',age:58,craft:'beekeeper',
+    looks:'veiled straw hat pushed back on her shoulders, beeswax-stained cuffs, sharp blue eyes',temper:'dry',
+    day:[[6,'hives-west','checks brood boards'],[11,'bee-seat','renders wax'],[15,'hives-east','counts honey jars'],[20,'bee-seat','listens to hives']],
+    lines:{
+     hello:[
+      'Leave what you think clover is worth. The bees never touch a man who pays square and never forget a thumb that cheats the tin.',
+      'Stand easy, do not wave your arms. Ten thousand workers have better manners than most horse-traders.',
+      'Best honey on the Thornweir road comes off fireweed in August, pale as gin and twice as persuasive.'
+     ],
+     again:[
+      'Back for another jar? The bees knew your boots before you cleared the ditch.',
+      'Tin box came out two pennies ahead since you passed. Somebody must have felt guilty.'
+     ],
+     evening:['Once the sun drops behind the pines they fold in for the night and sing like a kettle on low coals.'],
+     rain:['Wet wings keep the girls indoors. Sit on the bench and enjoy the quiet while it lasts.'],
+     winter:['Wrap the hives in tar paper and let them sleep on their own honey till the willows break.'],
+     known:['There walks an honest coin-dropper. Take the back jar, it has the thickest comb.'],
+     trouble:['Put that iron down before you rattle my hives, or you will outrun your own boots to the creek!'],
+     about:[
+      'North on the Cache Bay road four fat frogs have annexed a whole pine horse trough and won’t yield to a single mare.',
+      'Down south in the timber a Finnish fellow splits cedar shakes on a shaving-horse clean as paper.'
+     ]
+    }}
   ]},
 
  {id:'stop-corduroy-patch',size:'stop',kind:'Roadworks clearing',on:'bush',
@@ -2738,21 +2872,36 @@ export default [
    ]},
 
  {id:'stop-stump-organ',size:'stop',kind:'Musical folly',on:'road',
-  name:'The Six-Stump Organ',x:-18835,z:3175,yaw:.17,r:15,
-  text:'Six hollow cedar stumps stand sawn to ascending heights beside the road like church pipes, with a weathered chalk scale chart nailed to a birch beside two maple mallets.',
+  name:'The Six-Stump Organ',x:-18835,z:3175,yaw:.17,r:20,
+  text:'Six hollow cedar stumps stand sawn in an open arc right beside the road like organ pipes, two maple mallets resting across the bass rim.',
+  sight:[[3,26,18]],
   buildings:[],
   props:[
-   {type:'stump',x:-2,z:0,a:0},
-   {type:'stump',x:2,z:0,a:.5},
-   {type:'bench',x:0,z:-3,a:0},
-   {type:'woodpile',x:-4,z:-1,a:.3},
-   {type:'crates',x:3,z:-2,a:-.2},
-   {type:'sign',x:4,z:2,a:-.2},
-   {type:'lantern',x:-1,z:2,a:0}
+   {id:'pipe-1',type:'stump',custom:'cedar-pipe',x:-.75,z:12.6,a:.35},
+   {id:'pipe-2',type:'stump',custom:'cedar-pipe',x:.25,z:11.6,a:.2},
+   {id:'pipe-3',type:'stump',custom:'cedar-pipe',x:1.3,z:11.1,a:.07},
+   {id:'pipe-4',type:'stump',custom:'cedar-pipe',x:2.4,z:11.1,a:-.07},
+   {id:'pipe-5',type:'stump',custom:'cedar-pipe',x:3.45,z:11.6,a:-.2},
+   {id:'pipe-6',type:'stump',custom:'cedar-pipe',x:4.45,z:12.6,a:-.35}
   ],
-  paths:[[0,-3,0,20,1.8]],
+  paths:[[1.85,12.8,2.4,20,.75]],
+  doings:[
+   {id:'pipe-low',do:'play',x:-.5,z:13.5,note:0,order:1,sound:'note',
+    label:'Strike the wide bass stump',
+    lines:['A warm hollow boom rolls straight down the ditch and makes the birch leaves shiver.']},
+   {id:'pipe-mid',do:'play',x:1.2,z:12.2,note:4,order:2,sound:'note',
+    label:'Strike the middle cedar pipe',
+    lines:['Dry cedar rings clean as a chapel bell across the verge.']},
+   {id:'pipe-high',do:'play',x:2.6,z:12.2,note:7,order:3,sound:'note',
+    label:'Strike the fifth pipe',
+    lines:['A bright woody fifth lifts clear over the road.']},
+   {id:'pipe-top',do:'play',x:4.2,z:13.5,note:12,order:4,sound:'note',flag:'stump-chord',shared:true,
+    label:'Strike the slender treble stump',
+    lines:['A crisp high octave answers from the narrowest hollow trunk.'],
+    finish:'All six cedar hollows hum together down the road. On chord {all} a jay answers back from the spruce on the exact fifth.'}
+  ],
   finds:[
-   {id:'stump-organ-cache',x:2,z:0,y:.8,label:'Peer down the tallest hollow cedar pipe',text:'Someone dropped three shiny silver coins into the bass stump for luck, right on top of a folded packet of spruce-gum drops and a fine yarrow poultice.',give:{gold:3,gum:2,poultice:1}}
+   {id:'stump-organ-cache',x:-.2,z:12.8,y:.8,label:'Peer down the tallest hollow cedar pipe',text:'Someone dropped three shiny silver coins into the bass stump for luck, right on top of a folded packet of spruce-gum drops and a fine yarrow poultice.',give:{gold:3,gum:2,poultice:1}}
   ]},
 
  {id:'stop-hay-rack',size:'stop',kind:'Winter fodder crib',on:'road',
@@ -2793,17 +2942,31 @@ export default [
    ]},
 
  {id:'stop-milk-stand',size:'stop',kind:'Cream-can stand',on:'road',
-  name:'Number-Nine Milk Stand',x:-13295,z:1405,yaw:1.20,r:15,
-  text:'A waist-high cedar plank stand painted faded cream-yellow waits at the lane mouth for the morning butter-wagon, topped with an upside-down tin can and a brass tag.',
+  name:'Number-Nine Milk Stand',x:-13295,z:1405,yaw:1.20,r:20,
+  text:'A waist-high cedar milk stand painted cream-yellow waits right at the lane mouth beside a bold hand-lettered board. One speckled dairy cow chews calmly beside the platform.',
+  sight:[[9,23,18]],
   buildings:[],
   props:[
-   {type:'table',x:0,z:1,a:0},
-   {type:'barrels',x:3,z:0,a:.2},
-   {type:'sign',x:-3,z:2,a:.1}
+   {id:'milk-table',type:'table',x:4.0,z:10.6,a:-.25},
+   {id:'milk-sign',type:'sign',x:1.4,z:11.6,a:-.15,text:'STAND NO. 9 · LEAVE CANS RIGHT SIDE UP'}
   ],
-  paths:[[0,-2,0,22,1.1]],
+  paths:[[4.4,12.0,7.2,18.6,.7]],
+  beasts:[
+   {kind:'cow',x:6.3,z:9.8,n:1,a:-.9}
+  ],
+  doings:[
+   {id:'turn-can',do:'turn',x:4.2,z:12.0,shared:true,flag:'milk-can-turned',
+    label:'Set the overturned tin cream-can upright',
+    lines:[
+     'The heavy tin cream-can settles with a bright hollow clank; the speckled cow blinks once and shifts her cud.',
+     'Turn {all}: someone already tipped it back upside-down as a joke, and you right it again with a crisp brass chime.',
+     'Sunlight flashes cleanly off the scoured tin lid, visible clear down the butter-wagon lane.'
+    ],
+    rain:'Rain pings a steady tin tattoo on the upturned bottom before you flip it square.',
+    winter:'Frosty tin sticks a heartbeat to your glove before clicking smartly upright on the frozen planks.'}
+  ],
   finds:[
-   {id:'milk-stand-note',x:0,z:1,y:.9,label:'Lift the overturned tin cream-can',text:'Under the tin lid sit a fresh paper parcel of warm bannock, a small pot of spruce tonic, and two coins left as change by the creamery driver.',give:{gold:2,bannock:2,tonic:1}}
+   {id:'milk-stand-note',x:4.0,z:11.4,y:.9,label:'Lift the overturned tin cream-can',text:'Under the tin lid sit a fresh paper parcel of warm bannock, a small pot of spruce tonic, and two coins left as change by the creamery driver.',give:{gold:2,bannock:2,tonic:1}}
   ]},
 
  // --- 9 OTHER SHORE / ISLAND STOPS ---
@@ -2853,17 +3016,30 @@ export default [
   ]},
 
  {id:'stop-duck-punt',size:'stop',kind:'Marsh hunting punt',on:'shore',
-  name:'Cattail Punt Landing',x:-19625,z:-4415,yaw:6.02,r:15,
-  text:'A flat-bottomed marsh punt painted dull reed-green lies pulled halfway into the sedges, its bow loaded with wooden mallard blocks and a long ash push-pole.',
+  name:'Cattail Punt Landing',x:-19609,z:-4387,yaw:0.79,r:16,
+  text:'A reed-green hunting punt lies pulled right onto the quiet sedge waterline, surrounded by three live mallards who have settled in among the wooden decoys.',
+  sight:[[0,20,18],[0,-16,14]],
   buildings:[],
   props:[
-   {type:'canoe',x:0,z:2,a:.2},
-   {type:'crates',x:-3,z:-1,a:.5},
-   {type:'fire',x:3,z:0,a:0}
+   {id:'marsh-punt',type:'canoe',x:0,z:1.2,a:.2}
   ],
-  paths:[[0,-2,0,30,1.1]],
+  paths:[[-2.5,-6.0,-.4,-.6,.6]],
+  beasts:[
+   {kind:'duck',x:-2.0,z:2.2,n:3,a:.5}
+  ],
+  doings:[
+   {id:'call-marsh',do:'call',x:1.4,z:1.4,sound:'note',shared:true,flag:'marsh-called',
+    label:'Blow the cedar duck-call on the thwart',
+    lines:[
+     'Three raspy notes roll over the reeds; the three real mallards by the bow quack back indignantly and do not fly an inch.',
+     'Call {all}: two distant wings whistle out of the bay and flare low over the wooden decoys.',
+     'A soft wooden chuckle echoes across the shallow water while the cattails sway in the breeze.'
+    ],
+    rain:'Rain patters along the flat punt bottom; the three mallards tuck their bills and ignore every note.',
+    winter:'Thin skim-ice rims the bow; your call carries sharp and dry across the frozen marsh.'}
+  ],
   finds:[
-   {id:'duck-punt-box',x:-3,z:-1,y:.6,label:'Open the oiled cedar shell-box',text:'Dry brass shotgun shells, loose black powder, and a warm flask of spruce beer sit neatly cushioned in dry cattail fluff.',give:{shot:8,powder:1,sprucebeer:1}}
+   {id:'duck-punt-box',x:-1,z:.2,y:.6,label:'Open the oiled cedar shell-box',text:'Dry brass shotgun shells, loose black powder, and a warm flask of spruce beer sit neatly cushioned in dry cattail fluff.',give:{shot:8,powder:1,sprucebeer:1}}
   ]},
 
  {id:'stop-eel-weir',size:'stop',kind:'Stone fish weir',on:'shore',
@@ -2881,17 +3057,28 @@ export default [
   ]},
 
  {id:'stop-lighthouse-lens',size:'stop',kind:'Shoal beacon post',on:'island',
-  name:'Lantern-Glass Shoal',x:-16266,z:-2020,yaw:.26,r:15,
-  text:'A heavy timber tripod crowns a bare granite dome in mid-bay, sheltering a spare copper oil fount and a cracked glass prism lens that throws rainbow bars across the lichen.',
+  name:'Lantern-Glass Shoal',x:-16250,z:-2028,yaw:2.75,r:16,
+  text:'A lone tall storm-lantern post stands bolted into bare granite right above the shoal water, its cracked glass prism throwing bright bars across the rock.',
+  sight:[[0,20,18],[0,-16,14]],
   buildings:[],
   props:[
-   {type:'lantern',x:0,z:0,a:0},
-   {type:'stones',x:-2,z:2,a:.3},
-   {type:'crates',x:3,z:-1,a:-.2}
+   {id:'shoal-beacon',type:'lantern',x:0,z:0,a:0},
+   {type:'stones',x:-2.1,z:1.1,a:.35}
   ],
-  paths:[[0,-2,0,24,1.1]],
+  paths:[[-.6,-5.5,-.2,-1.4,.55]],
+  doings:[
+   {id:'trim-beacon',do:'light',x:.6,z:1.4,sound:'sizzle',shared:true,flag:'shoal-trimmed',
+    label:'Trim the cracked-prism beacon wick',
+    lines:[
+     'The brass thumb-wheel catches and the flame steadies bright amber, throwing a clean rainbow bar across the wet granite.',
+     'Trim {all}: clean soot off the chipped prism and the beam reaches half a mile out over the dark shoals.',
+     'Coal-oil catches with a soft whisper; gulls lift off the outer rock and circle once.'
+    ],
+    rain:'Rain steams off the warm iron hood while the prism throws shivering rainbows onto the slick stone.',
+    night:'Instantly the cracked prism cuts two bright spokes straight out across black Nipissing water.'}
+  ],
   finds:[
-   {id:'beacon-oil-tin',x:3,z:-1,y:.6,label:'Check the keeper’s soldered oil chest',text:'Packed in excelsior shavings sit two full tins of clear coal-oil, spare cotton lamp-wicks, and a glowing firepot kept for signal flares.',give:{oil:3,firepot:1}}
+   {id:'beacon-oil-tin',x:-1.5,z:1,y:.6,label:'Check the keeper’s soldered oil chest',text:'Packed in excelsior shavings sit two full tins of clear coal-oil, spare cotton lamp-wicks, and a glowing firepot kept for signal flares.',give:{oil:3,firepot:1}}
   ]},
 
  {id:'stop-heron-perch',size:'stop',kind:'Bird-watcher blind',on:'island',
@@ -3023,20 +3210,53 @@ export default [
   ]},
 
  {id:'stop-shingle-horse',size:'stop',kind:'Bush shingle-bench',on:'bush',
-  name:'Cedar Shingle-Horse',x:-23180,z:8580,yaw:-1.86,r:15,
-  text:'A straddle-legged wooden shaving-horse sits knee-deep in curled fragrant cedar ribbons in the far south-west timber, flanked by two neat tied bundles of split roof shakes.',
+  name:'Cedar Shingle-Horse',x:-23180,z:8580,yaw:-1.86,r:16,
+  text:'A heavy timber shaving-horse sits beside a tall fragrant rick of split cedar bolts in a sunlit bush opening. A quiet shingle-maker draws razor-clean roof shakes.',
+  sight:[[0,22,16]],
   buildings:[],
   props:[
-   {type:'sawhorse',x:0,z:0,a:.1},
-   {type:'woodpile',x:-3,z:1,a:.5},
-   {type:'stump',x:3,z:-1,a:0},
-   {type:'crates',x:2,z:2,a:-.2},
-   {type:'bench',x:-2,z:-2,a:.3},
-   {type:'lantern',x:2,z:-1,a:0}
+   {id:'shingle-horse',type:'sawhorse',x:.4,z:0,a:.15},
+   {id:'cedar-rick',type:'woodpile',x:-2.8,z:-.8,a:.35}
   ],
-  paths:[[0,-3,0,14,1.8]],
+  paths:[[4.2,9.5,1.2,1.6,.7]],
+  doings:[
+   {id:'split-shake',do:'turn',x:.4,z:1.5,shared:true,flag:'shake-split',
+    label:'Rive a fresh cedar shake with the froe',
+    lines:[
+     'Straight red cedar parts with one sweet crisp crack; a curling ribbon of resinous scent drifts straight into the spruce.',
+     'Shake {all} drops straight onto Matti’s drying stack; he sights down the grain and grunts once in approval.',
+     'The iron froe bites clean without a single knot, leaving a silky tapered shingle bright as copper.'
+    ],
+    rain:'Wet cedar splits twice as smooth; fragrant red chips pile bright against the dark needles.',
+    winter:'Frozen heartwood pops sharp as a pistol shot and leaves glass-smooth grain.'}
+  ],
   finds:[
-   {id:'shingle-horse-bundle',x:-3,z:1,y:.7,label:'Check the tied cedar shake bundle',text:'Tucked dry inside the split shakes sit a well-balanced hand froe, clean cedar lumber, and six straight boat-pegs.',give:{tools:1,wood:3,peg:6}}
+   {id:'shingle-horse-bundle',x:-2.4,z:.6,y:.7,label:'Check the tied cedar shake bundle',text:'Tucked dry inside the split shakes sit a well-balanced hand froe, clean cedar lumber, and six straight boat-pegs.',give:{tools:1,wood:3,peg:6}}
+  ],
+  people:[
+   {id:'matti',name:'Matti Korhonen',sex:'m',age:59,craft:'shingle-maker',
+    looks:'cedar shavings caught in his wool vest, curved drawknife, calm grey eyes',temper:'quiet',
+    day:[[6,'shingle-horse','rives cedar shakes'],[12,'cedar-rick','stacks dry bolts'],[15,'shingle-horse','shaves roof taper'],[20,'cedar-rick','ties shake bundles']],
+    lines:{
+     hello:[
+      'Good cedar tells you where it wants to split. Fight the grain and you only make kindling.',
+      'Try the froe if you like. One light tap with the club, never muscle.',
+      'A hand-riven shake sheds rain forty years; a sawn board drinks water and rots in ten.'
+     ],
+     again:[
+      'Your last shake laid flat on the stack without a twist. Rare hand.',
+      'Smell that red heartwood? Better than any church incense.'
+     ],
+     evening:['Last daylight shows every hair of grain along the knife edge.'],
+     rain:['Green cedar loves wet weather; splits clean as butter in a drizzle.'],
+     winter:['Haul the bundles out on snow-crust in February. No mud, no blackflies.'],
+     known:['Good hands for wood. Take a dry bolt if your roof leaks.'],
+     trouble:['Put iron away here. Shingle bush is quiet work.'],
+     about:[
+      'North on the Thornweir road an Irish woman lets ten thousand bees keep her honesty box.',
+      'East in the bush there is a cold cedar spring box where a big bay horse drinks by himself.'
+     ]
+    }}
   ]},
 
  {id:'stop-blueberry-rock',size:'stop',kind:'Granite berry bald',on:'bush',
@@ -3085,17 +3305,30 @@ export default [
   ]},
 
  {id:'stop-spring-box',size:'stop',kind:'Woodland spring box',on:'bush',
-  name:'Cold-Cedar Spring Box',x:-15080,z:4900,yaw:.30,r:15,
-  text:'A square crib of moss-velveted cedar planks frames a bubbling cold woodland spring, with a bright tin dipper hanging from a forked maple branch beside it.',
+  name:'Cold-Cedar Spring Box',x:-15080,z:4900,yaw:.30,r:16,
+  text:'A tall moss-velveted cedar spring-well stands over a bubbling cold woodland vein in a quiet clearing. One loose bay horse stands calmly beside the overflow.',
+  sight:[[0,22,16]],
   buildings:[],
   props:[
-   {type:'well',x:0,z:0,a:0},
-   {type:'bench',x:3,z:1,a:-.4},
-   {type:'stones',x:-3,z:1,a:.2}
+   {id:'cedar-well',type:'well',x:0,z:0,a:0}
   ],
-  paths:[[0,-3,0,9,1.0]],
+  paths:[[-4.5,9.0,-1.0,1.6,.65]],
+  beasts:[
+   {kind:'horse',x:2.6,z:.6,n:1,a:-.8}
+  ],
+  doings:[
+   {id:'dip-spring',do:'feed',x:0,z:1.7,sound:'splash',shared:true,flag:'spring-dipped',
+    label:'Draw a tin dipper from the cold cedar spring',
+    lines:[
+     'Icy sweet water rings against the bright tin; the bay horse dips his muzzle beside the overflow and blows a soft contented sigh.',
+     'Dipper {all}: even colder than last time, tasting faintly of clean granite and green cedar root.',
+     'Clear drops flash off the mossy curb while the spring vein bubbles steadily below.'
+    ],
+    rain:'Rain patters on the cedar well-roof while the spring beneath stays glass-clear and cold.',
+    winter:'A faint thread of warm vapour rises from the unfrozen spring-box while snow caps the roof.'}
+  ],
   finds:[
-   {id:'spring-box-herbs',x:3,z:1,y:.7,label:'Check the cold herb bundle chilled in the overflow',text:'Fresh willow bark, cool yarrow leaves, and a stoppered bottle of clear willow tea rest chilling in the icy spring runoff.',give:{willow:2,yarrow:2,willowtea:2}}
+   {id:'spring-box-herbs',x:-1.8,z:1.2,y:.7,label:'Check the cold herb bundle chilled in the overflow',text:'Fresh willow bark, cool yarrow leaves, and a stoppered bottle of clear willow tea rest chilling in the icy spring runoff.',give:{willow:2,yarrow:2,willowtea:2}}
   ]},
 
  {id:'stop-trapper-bridge',size:'stop',kind:'Hand-adzed footbridge',on:'bush',

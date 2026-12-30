@@ -50,6 +50,7 @@ export function makeDoors(g,{send,note,show}){
  function knock(d=near()){
   if(d?.board){
    const list=notices(g.w,d.board.id,g.walker);jobs=list.jobs
+   if(list.bills?.length)send('inn',{op:'board'})
    show(d.board.name,list);return true
   }
   if(!d||g.clock-last<2.6)return !!d
