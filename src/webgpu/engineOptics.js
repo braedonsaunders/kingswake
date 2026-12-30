@@ -316,8 +316,11 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   renderer.setMRT(low?null:buffers)
   if(renderer.late){renderer.late.world=write('output');renderer.late.buffers=renderer.getMRT()}
   try{
-   renderer.clear()
-   draw(frame.scene,camera,false)
+   // Low has only one world pass. Clear as it opens so the GPU can
+   // keep the colour and depth on the tile until that pass ends.
+   if(low)renderer.autoClear=true
+   else renderer.clear()
+   try{draw(frame.scene,camera,false)}finally{if(low)renderer.autoClear=false}
    if(frame.hold)draw(frame.hold.scene,frame.hold.camera,true)
   }finally{renderer.setMRT(null);renderer.setRenderTarget(null)}
  }})
