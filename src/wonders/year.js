@@ -719,18 +719,6 @@ function makeIceMaterial(clock){
   opacity:.93
  })
  // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.iceTime=clock
-  shader.vertexShader='uniform float iceTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*17.31+2.1)*43758.5)*6.28318;
-   float bob=sin(iceTime*2.15+seed)*.020;
-   float rock=cos(iceTime*1.65+seed)*.028;
-   transformed.y+=bob+position.x*rock;
-  `)
- }
- material.customProgramCacheKey=()=>'ice-cakes-real'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'ice-cakes-real',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(17.31).add(2.1).sin().mul(43758.5).fract().mul(6.28318)
@@ -994,18 +982,6 @@ export function iceHarvest(kit,pr){
 function makeBerryMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Lowbush blueberries',vertexColors:true,roughness:.52,metalness:.04})
  // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.berryTime=clock
-  shader.vertexShader='uniform float berryTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*29.17+5.3)*43758.5)*6.28318;
-   float sway=sin(berryTime*2.4+seed)*.012;
-   transformed.x+=sway;
-   transformed.z+=cos(berryTime*2.1+seed)*.009;
-  `)
- }
- material.customProgramCacheKey=()=>'summit-berries-round'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'summit-berries-round',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(29.17).add(5.3).sin().mul(43758.5).fract().mul(6.28318)
@@ -1019,18 +995,6 @@ function makeBerryMaterial(clock){
 function makeBushMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Lowbush blueberry twigs',vertexColors:true,roughness:.76,metalness:.02,side:T.DoubleSide})
  // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.bushTime=clock
-  shader.vertexShader='uniform float bushTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*19.73+1.9)*43758.5)*6.28318;
-   float lift=clamp(position.y*4.5,0.0,1.0);
-   transformed.x+=sin(bushTime*2.3+seed)*.014*lift;
-   transformed.z+=cos(bushTime*2.0+seed)*.010*lift;
-  `)
- }
- material.customProgramCacheKey=()=>'summit-berry-bushes'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'summit-berry-bushes',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(19.73).add(1.9).sin().mul(43758.5).fract().mul(6.28318)
@@ -1327,18 +1291,6 @@ function makePennantMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Box social bunting',vertexColors:true,roughness:.84,metalness:0,side:T.DoubleSide})
  skin(material,'hessian',{unit:.6,tone:[.92,.90,.86],own:.1,bump:.55,rough:.88})
  // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.buntTime=clock
-  shader.vertexShader='uniform float buntTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*41.7+3.1)*43758.5)*6.28318;
-   float hang=clamp(-position.y*3.0,0.0,1.0);
-   transformed.z+=sin(buntTime*4.4+seed)*0.085*hang;
-   transformed.x+=cos(buntTime*3.1+seed*1.3)*0.032*hang;
-  `)
- }
- material.customProgramCacheKey=()=>'box-social-bunting'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'box-social-bunting',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(41.7).add(3.1).sin().mul(43758.5).fract().mul(6.28318)
@@ -1571,17 +1523,6 @@ function makeIceLanternMaterial(clock){
   opacity:.92
  })
  // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.lanTime=clock
-  shader.vertexShader='uniform float lanTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*37.3+7.1)*43758.5)*6.28318;
-   float tip=smoothstep(0.08,0.40,position.y);
-   transformed.y+=sin(lanTime*3.6+seed)*0.008*tip;
-  `)
- }
- material.customProgramCacheKey=()=>'cove-ice-lanterns-frosted'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'cove-ice-lanterns-frosted',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(37.3).add(7.1).sin().mul(43758.5).fract().mul(6.28318)
