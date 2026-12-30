@@ -117,172 +117,179 @@ function getQuarryRoofMat(){
  return _roofMat
 }
 
+// Helper: crisp high-anisotropy CanvasTexture so signs never blur at reading distance
+function sharpSignTex(c){
+ const tex=new T.CanvasTexture(c)
+ tex.colorSpace=T.SRGBColorSpace
+ tex.anisotropy=8
+ return tex
+}
+
 // Engraved pink-granite obelisk face: "MILE ZREO" with frantic chisel correction & chalked arrow!
 function getObeliskTex(){
  if(_obeliskTex)return _obeliskTex
- const W=384,H=768
+ const W=768,H=1536
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#c9bdb2';g.fillRect(0,0,W,H)
- // Pink-grey granite mineral speckle & dressed chisel marks
- for(let i=0;i<1600;i++){
-  const x=hash2(i,1)*W,y=hash2(i,2)*H,s=1+hash2(i,3)*3.5
+ g.fillStyle='#ccc0b5';g.fillRect(0,0,W,H)
+ for(let i=0;i<2400;i++){
+  const x=hash2(i,1)*W,y=hash2(i,2)*H,s=2+hash2(i,3)*6
   const pick=hash2(i,4)
-  g.fillStyle=pick>.66?'rgba(214,186,174,0.45)':pick>.33?'rgba(104,96,90,0.34)':'rgba(242,236,228,0.40)'
+  g.fillStyle=pick>.66?'rgba(216,188,176,0.42)':pick>.33?'rgba(104,96,90,0.32)':'rgba(244,238,230,0.38)'
   g.fillRect(x,y,s,s)
  }
- // Carved granite border molding
- g.strokeStyle='#6e625a';g.lineWidth=10;g.strokeRect(26,28,W-52,H-56)
- g.strokeStyle='#e6dcd2';g.lineWidth=3;g.strokeRect(36,38,W-72,H-76)
+ g.strokeStyle='#6e625a';g.lineWidth=18;g.strokeRect(44,48,W-88,H-96)
+ g.strokeStyle='#e8ded4';g.lineWidth=6;g.strokeRect(64,68,W-128,H-136)
  g.textAlign='center'
- // Top carved crown & header
- g.fillStyle='#463e38';g.font='bold 34px Georgia, serif'
- g.fillText('DOMINION LINE',W/2,124)
- g.fillStyle='#5c524b';g.font='bold 24px Georgia, serif'
- g.fillText('NORTH SHORE SURVEY',W/2,164)
- // Deep-cut "MILE" cleanly carved
- g.fillStyle='#2e2824';g.font='bold 86px Georgia, serif'
- g.fillText('MILE',W/2,300)
- // THE INFAMOUS TYPO: "ZREO" with frantic red chalk cross-out and messy chisel scratches!
- g.fillStyle='#2e2824';g.font='bold 88px Georgia, serif'
- g.fillText('ZREO',W/2,418)
- // Angry red stonecutter chalk X over the "RE" and "E R !" scribbled above!
- g.strokeStyle='#b42c20';g.lineWidth=8
- g.beginPath();g.moveTo(148,354);g.lineTo(252,424);g.moveTo(252,354);g.lineTo(148,424);g.stroke()
- g.fillStyle='#a8261a';g.font='bold 36px Georgia, serif'
- g.fillText('E  R  !',202,346)
- g.fillStyle='#524842';g.font='italic 22px Georgia, serif'
- g.fillText('1882 · ATTEMPT NO. 4',W/2,516)
- g.fillStyle='#7e2a20';g.font='bold 22px Georgia, serif'
- g.fillText('(DO NOT SHOW MINISTER)',W/2,566)
- g.fillStyle='#3d3530';g.font='bold 20px Georgia, serif'
- g.fillText('WEIGHT: 4.2 TONS',W/2,670)
- _obeliskTex=new T.CanvasTexture(c);_obeliskTex.colorSpace=T.SRGBColorSpace
+ g.fillStyle='#3d3530';g.font='bold 72px Georgia, serif'
+ g.fillText('DOMINION LINE',W/2,230,W-140)
+ g.fillStyle='#554b44';g.font='bold 50px Georgia, serif'
+ g.fillText('NORTH SHORE',W/2,310,W-140)
+ g.fillStyle='#241e1a';g.font='bold 186px Georgia, serif'
+ g.fillText('MILE',W/2,590,W-130)
+ g.fillStyle='#241e1a';g.font='bold 190px Georgia, serif'
+ g.fillText('ZREO',W/2,830,W-130)
+ // Bold red stonecutter chalk X over "RE" and "E R !" scribbled above
+ g.strokeStyle='#b8281c';g.lineWidth=16
+ g.beginPath();g.moveTo(290,700);g.lineTo(506,842);g.moveTo(506,700);g.lineTo(290,842);g.stroke()
+ g.fillStyle='#ad2218';g.font='bold 78px Georgia, serif'
+ g.fillText('E  R  !',404,686)
+ g.fillStyle='#4a403a';g.font='bold 48px Georgia, serif'
+ g.fillText('ATTEMPT NO. 4',W/2,1025,W-140)
+ g.fillStyle='#8c2218';g.font='bold 48px Georgia, serif'
+ g.fillText('DO NOT SHOW',W/2,1135,W-140)
+ g.fillText('THE MINISTER',W/2,1195,W-140)
+ g.fillStyle='#352e29';g.font='bold 44px Georgia, serif'
+ g.fillText('4.2 TONS',W/2,1350,W-140)
+ _obeliskTex=sharpSignTex(c)
  return _obeliskTex
 }
 
-// Hanging quarry chalk slate: "DAYS SINCE LAST SPELLING MISTAKE: 0"
+// Hanging quarry chalk slate: HUGE bold lettering readable cleanly at 15 m!
 function getTallyTex(){
  if(_tallyTex)return _tallyTex
- const W=512,H=320
+ const W=1024,H=640
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#262b30';g.fillRect(0,0,W,H)
- g.strokeStyle='#d6c6a2';g.lineWidth=10;g.strokeRect(10,10,W-20,H-20)
+ g.fillStyle='#22272c';g.fillRect(0,0,W,H)
+ g.strokeStyle='#dfd0aa';g.lineWidth=18;g.strokeRect(18,18,W-36,H-36)
  g.textAlign='center'
- g.fillStyle='#f4ebd6';g.font='bold 30px Georgia, serif'
- g.fillText('DAYS SINCE LAST',W/2,72)
- g.fillText('SPELLING MISTAKE:',W/2,114)
- g.fillStyle='#e8523e';g.font='bold 124px Georgia, serif'
- g.fillText('0',W/2,248)
- g.fillStyle='#c4d0d8';g.font='italic 20px Georgia, serif'
- g.fillText('(PREVIOUS RECORD: 3 DAYS)',W/2,292)
- _tallyTex=new T.CanvasTexture(c);_tallyTex.colorSpace=T.SRGBColorSpace
+ g.fillStyle='#faf2dc';g.font='bold 74px Georgia, serif'
+ g.fillText('DAYS SINCE LAST',W/2,124,W-96)
+ g.fillText('SPELLING MISTAKE:',W/2,210,W-96)
+ g.fillStyle='#f0523c';g.font='bold 295px Georgia, serif'
+ g.fillText('0',W/2,492)
+ g.fillStyle='#d2dee6';g.font='bold 46px Georgia, serif'
+ g.fillText('RECORD: 3 DAYS',W/2,582,W-96)
+ _tallyTex=sharpSignTex(c)
  return _tallyTex
 }
 
 // Helper for carved botched granite gravestone plaques in the Hall of Botched Milestones!
 function makeBotchTex(line1,line2,note){
- const W=320,H=448
+ const W=640,H=896
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#c6bab0';g.fillRect(0,0,W,H)
- for(let i=0;i<900;i++){
+ g.fillStyle='#c9bdb2';g.fillRect(0,0,W,H)
+ for(let i=0;i<1400;i++){
   const x=hash2(i,11)*W,y=hash2(i,12)*H
-  g.fillStyle=i%2?'rgba(212,184,172,0.42)':'rgba(98,90,84,0.34)'
-  g.fillRect(x,y,2.5,2.5)
+  g.fillStyle=i%2?'rgba(214,186,174,0.38)':'rgba(96,88,82,0.30)'
+  g.fillRect(x,y,5,5)
  }
- g.strokeStyle='#665c54';g.lineWidth=8;g.strokeRect(18,18,W-36,H-36)
+ g.strokeStyle='#635850';g.lineWidth=16;g.strokeRect(32,32,W-64,H-64)
  g.textAlign='center'
- g.fillStyle='#2f2925';g.font='bold 64px Georgia, serif'
- g.fillText(line1,W/2,150,W-54)
- g.fillText(line2,W/2,235,W-54)
- g.strokeStyle='#b42a1e';g.lineWidth=7
- g.beginPath();g.moveTo(46,96);g.lineTo(W-46,260);g.stroke()
- g.fillStyle='#a6261a';g.font='bold 24px Georgia, serif'
- g.fillText(note,W/2,340,W-48)
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
- return tex
+ g.fillStyle='#241e1a';g.font='bold 148px Georgia, serif'
+ g.fillText(line1,W/2,290,W-96)
+ g.fillText(line2,W/2,465,W-96)
+ g.strokeStyle='#bc281c';g.lineWidth=16
+ g.beginPath();g.moveTo(86,184);g.lineTo(W-86,520);g.stroke()
+ g.fillStyle='#ab2216';g.font='bold 60px Georgia, serif'
+ g.fillText(note,W/2,690,W-92)
+ return sharpSignTex(c)
 }
 
 function getRoadSignTex(){
  if(_roadSignTex)return _roadSignTex
- const W=512,H=256
+ const W=1024,H=512
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#282c30';g.fillRect(0,0,W,H)
- g.strokeStyle='#d4a644';g.lineWidth=8;g.strokeRect(12,12,W-24,H-24)
- g.strokeStyle='#b2402c';g.lineWidth=3;g.strokeRect(22,22,W-44,H-44)
+ g.fillStyle='#23282d';g.fillRect(0,0,W,H)
+ g.strokeStyle='#e2b24a';g.lineWidth=16;g.strokeRect(20,20,W-40,H-40)
+ g.strokeStyle='#b83e2a';g.lineWidth=6;g.strokeRect(38,38,W-76,H-76)
  g.textAlign='center'
- g.fillStyle='#f6edd6';g.font='bold 30px Georgia, serif'
- g.fillText('MILE-ZERO QUARRY YARD',W/2,80,W-64)
- g.fillStyle='#ebb848';g.font='bold 20px Georgia, serif'
- g.fillText('DRESSED CANADIAN SHIELD GRANITE',W/2,128,W-64)
- g.fillStyle='#d8d0bc';g.font='18px Georgia, serif'
- g.fillText('CRANK THE DERRICK · SOUND THE BLAST HORN',W/2,174,W-64)
- g.fillStyle='#b6c4cc';g.font='italic 16px Georgia, serif'
- g.fillText('FOURTH TRY IS THE CHARM · G. BRASSARD',W/2,214,W-64)
- _roadSignTex=new T.CanvasTexture(c);_roadSignTex.colorSpace=T.SRGBColorSpace
+ g.fillStyle='#faf2dc';g.font='bold 84px Georgia, serif'
+ g.fillText('MILE-ZERO QUARRY',W/2,150,W-110)
+ g.fillStyle='#f2be4c';g.font='bold 54px Georgia, serif'
+ g.fillText('GRANITE & BLASTING',W/2,254,W-110)
+ g.fillStyle='#e2dac4';g.font='bold 48px Georgia, serif'
+ g.fillText('CRANK DERRICK · SOUND HORN',W/2,356,W-110)
+ g.fillStyle='#c4d2da';g.font='bold 40px Georgia, serif'
+ g.fillText('FOURTH TRY IS THE CHARM',W/2,436,W-110)
+ _roadSignTex=sharpSignTex(c)
  return _roadSignTex
 }
 
 function getBenchmarkSignTex(){
  if(_benchSignTex)return _benchSignTex
- const W=512,H=224
+ const W=1024,H=448
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#efe3c6';g.fillRect(0,0,W,H)
- g.strokeStyle='#3d2c1b';g.lineWidth=10;g.strokeRect(10,10,W-20,H-20)
+ g.fillStyle='#f3e8cc';g.fillRect(0,0,W,H)
+ g.strokeStyle='#382718';g.lineWidth=18;g.strokeRect(18,18,W-36,H-36)
  g.textAlign='center'
- g.fillStyle='#23282e';g.font='bold 30px Georgia, serif'
- g.fillText('ACTUAL MILE ZERO ->',W/2,70,W-48)
- g.fillStyle='#a82c20';g.font='bold 26px Georgia, serif'
- g.fillText('40 FEET EAST (IN THE DITCH)',W/2,122,W-48)
- g.fillStyle='#3c3024';g.font='italic 20px Georgia, serif'
- g.fillText('DO NOT MOVE THIS BRASS DISK AGAIN',W/2,174,W-48)
- _benchSignTex=new T.CanvasTexture(c);_benchSignTex.colorSpace=T.SRGBColorSpace
+ g.fillStyle='#1f242a';g.font='bold 74px Georgia, serif'
+ g.fillText('ACTUAL MILE ZERO ->',W/2,132,W-88)
+ g.fillStyle='#b0281c';g.font='bold 64px Georgia, serif'
+ g.fillText('40 FEET EAST (IN DITCH)',W/2,248,W-88)
+ g.fillStyle='#35291e';g.font='bold 46px Georgia, serif'
+ g.fillText('DO NOT MOVE BRASS DISK',W/2,356,W-88)
+ _benchSignTex=sharpSignTex(c)
  return _benchSignTex
 }
 
 function getSpellChartTex(){
  if(_spellChartTex)return _spellChartTex
- const W=640,H=420
+ const W=1024,H=680
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#f3ead4';g.fillRect(0,0,W,H)
- g.strokeStyle='#3b2a1a';g.lineWidth=12;g.strokeRect(6,6,W-12,H-12)
- g.strokeStyle='#9e3022';g.lineWidth=3;g.strokeRect(20,20,W-40,H-40)
+ g.fillStyle='#f6eed9';g.fillRect(0,0,W,H)
+ g.strokeStyle='#362617';g.lineWidth=20;g.strokeRect(12,12,W-24,H-24)
+ g.strokeStyle='#a82c1e';g.lineWidth=6;g.strokeRect(34,34,W-68,H-68)
  g.textAlign='center'
- g.fillStyle='#1f252c';g.font='bold 28px Georgia, serif'
- g.fillText('OFFICIAL QUARRY SPELLING GUIDE',W/2,64)
- g.fillStyle='#235a32';g.font='bold 50px Georgia, serif'
- g.fillText('M-I-L-E   Z-E-R-O',W/2,154,W-72)
- g.fillStyle='#9e261c';g.font='bold 28px Georgia, serif'
- g.fillText('NOT "ZREO"  ·  NOT "MLIE"  ·  NOT "00"',W/2,222,W-72)
- g.fillStyle='#3d3124';g.font='bold 22px Georgia, serif'
- g.fillText('1. CHALK ALL LETTERS FIRST',W/2,286)
- g.fillText('2. ASK SOMEBODY WHO CAN READ',W/2,324)
- g.fillText('3. ONLY THEN STRIKE THE GRANITE',W/2,362)
- _spellChartTex=new T.CanvasTexture(c);_spellChartTex.colorSpace=T.SRGBColorSpace
+ g.fillStyle='#1d2228';g.font='bold 58px Georgia, serif'
+ g.fillText('QUARRY SPELLING GUIDE',W/2,118,W-108)
+ g.fillStyle='#1f5a2f';g.font='bold 112px Georgia, serif'
+ g.fillText('M-I-L-E  Z-E-R-O',W/2,258,W-104)
+ g.fillStyle='#aa241a';g.font='bold 58px Georgia, serif'
+ g.fillText('NOT "ZREO" · NOT "MLIE"',W/2,366,W-104)
+ g.fillStyle='#34291e';g.font='bold 46px Georgia, serif'
+ g.fillText('1. CHALK LETTERS FIRST',W/2,472,W-108)
+ g.fillText('2. ASK WHO CAN READ',W/2,538,W-108)
+ g.fillText('3. THEN CARVE GRANITE',W/2,604,W-108)
+ _spellChartTex=sharpSignTex(c)
  return _spellChartTex
 }
 
 function getKegTex(){
  if(_kegTex)return _kegTex
- const W=256,H=256
+ const W=1024,H=512
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
  g.fillStyle='#785536';g.fillRect(0,0,W,H)
- for(let x=0;x<W;x+=24){g.fillStyle='rgba(36,22,12,0.34)';g.fillRect(x,0,3,H)}
- g.fillStyle='#22262c';g.fillRect(0,22,W,18);g.fillRect(0,H-40,W,18)
- g.fillStyle='#f4e6c4';g.fillRect(28,74,W-56,108)
- g.strokeStyle='#a8261a';g.lineWidth=4;g.strokeRect(32,78,W-64,100)
- g.textAlign='center';g.fillStyle='#9c2218';g.font='bold 24px Georgia, serif'
- g.fillText('BLASTING',W/2,114)
- g.fillText('POWDER',W/2,142)
- g.fillStyle='#22262c';g.font='bold 14px Georgia, serif'
- g.fillText('NO SPELLING DEBATES',W/2,168)
- _kegTex=new T.CanvasTexture(c);_kegTex.colorSpace=T.SRGBColorSpace
+ for(let x=0;x<W;x+=48){g.fillStyle='rgba(36,22,12,0.34)';g.fillRect(x,0,6,H)}
+ g.fillStyle='#22262c';g.fillRect(0,40,W,36);g.fillRect(0,H-76,W,36)
+ // Print bold BLASTING POWDER label on BOTH sides of the barrel so it reads cleanly from every angle!
+ for(const cx of [W*.25,W*.75]){
+  const lx=cx-215
+  g.fillStyle='#f8ecd0';g.fillRect(lx,124,430,264)
+  g.strokeStyle='#b4261a';g.lineWidth=10;g.strokeRect(lx+8,132,414,248)
+  g.textAlign='center';g.fillStyle='#a82016';g.font='bold 72px Georgia, serif'
+  g.fillText('BLASTING',cx,226,385)
+  g.fillText('POWDER',cx,306,385)
+  g.fillStyle='#1f242a';g.font='bold 34px Georgia, serif'
+  g.fillText('NO SPELLING DEBATES',cx,362,385)
+ }
+ _kegTex=sharpSignTex(c)
  return _kegTex
 }
 
@@ -501,11 +508,11 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  }
  // Hanging chalk slate stand right beside the flatcar: "DAYS SINCE LAST SPELLING MISTAKE: 0"
  addBox(wood,.12,1.32,.12,3.45,-.08,railZ+1.15,0x5a432e)
- addBox(wood,1.62,1.06,.08,3.45,1.22,railZ+1.15,0x4f3a27,-.22)
- const tlGeo=new T.PlaneGeometry(1.52,.96)
+ addBox(wood,1.92,1.24,.08,3.45,1.22,railZ+1.15,0x4f3a27,-.22)
+ const tlGeo=new T.PlaneGeometry(1.80,1.12)
  const tnX=sin(-.22)*.048,tnZ=cos(-.22)*.048
- const tlF=new T.Mesh(tlGeo,tallyMat);tlF.position.set(3.45+tnX,1.75,railZ+1.15+tnZ);tlF.rotation.y=-.22
- const tlB=new T.Mesh(tlGeo,tallyMat);tlB.position.set(3.45-tnX,1.75,railZ+1.15-tnZ);tlB.rotation.y=PI-.22
+ const tlF=new T.Mesh(tlGeo,tallyMat);tlF.position.set(3.45+tnX,1.84,railZ+1.15+tnZ);tlF.rotation.y=-.22
+ const tlB=new T.Mesh(tlGeo,tallyMat);tlB.position.set(3.45-tnX,1.84,railZ+1.15-tnZ);tlB.rotation.y=PI-.22
  host.add(tlF,tlB);disposables.push(tlGeo)
 
  // --- D. GEARED BRASS & IRON DERRICK WINDLASS CRANK STAND (x = +3.1, z = +4.4) ---
