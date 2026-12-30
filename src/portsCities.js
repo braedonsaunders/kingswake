@@ -88,7 +88,13 @@ function district(s,scene,chart,palette,stage,quality){
  }
  // Give the boat time to warm the joinery before the shops come into view.
  // A wider return band keeps a turn at the harbour mouth from rebaking it.
- for(const row of rows)row.start=Math.max(row.range*1.24,row.near?340:row.inside||row.stock?260:0)
+ for(const row of rows){
+  row.start=Math.max(row.range*1.24,row.near?340:row.inside||row.stock?260:0)
+  // On the railway approach the old town and the trees below it are
+  // arriving at 400 m. Have the signs and joinery uploaded before then.
+  if(s.rails&&row.stock)row.start=1100
+  if(s.rails&&row.near)row.start=650
+ }
  function* raise(row){
   const split=row.sky||row.ground||row.front||s.rails&&row.stock,m=split?blocks():new Mason()
   if(s.rails){
@@ -160,9 +166,10 @@ function district(s,scene,chart,palette,stage,quality){
    // Stage a few meshes per turn. Keep the whole row hidden until the
    // last parcel has uploaded, even when arriving straight from a save.
    row.parts=[]
-   for(let i=0;i<still.length;i+=6){
+   const batch=s.rails?2:6
+   for(let i=0;i<still.length;i+=batch){
     yield
-    const part=stageSet(stage,quality,still.slice(i,i+6),[])
+    const part=stageSet(stage,quality,still.slice(i,i+batch),[])
     part.show(false)
     row.parts.push(part)
    }
@@ -262,10 +269,14 @@ function district(s,scene,chart,palette,stage,quality){
 // handles go back to the same pool as the people in the harbour towns.
 function assembly(s,site,throng,chart,eye,time,steam,rail){
  const hour=hourOf(time),night=hour>1480||hour<0,used=new Set()
+ let arrivals=0
  const place=(i,p,a,as,clip,held)=>{
   if(range(eye,p)>66)return
   let person=site.square.get(i)
   if(!person){
+   // Two platform loads can arrive together. Spread their first costumes
+   // over the walk in, keeping the same handles for everybody already here.
+   if(s.rails&&++arrivals>3)return
    person=throng.add({as,detail:site.detail,look:outfit(as,seeded(427+i))})
    site.square.set(i,person)
   }

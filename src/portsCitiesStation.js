@@ -483,7 +483,7 @@ export function platformShift(s,night,time,place,state){
   const x=(i%2?1:-1)*(.52+i%4*.38+spread*(1.33+1.48*sin(i*7.5)))
   place(100+i,from(s,x,t<18?29+t:65-t,s.y),s.a+(t<18?PI:0),['maid','sailor','merchant','docker'][i%4],'walk',i%2?'handbasket':'books')
  }
- for(const [i,b] of s.street.entries()){
+ for(const [i,b] of s.counters){
   if(b.plot.gone)continue
   if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
   if(b.kiosk)place(150+i,from(b.kiosk,0,-.18,b.y),b.kiosk.a+PI,'merchant','chat','tankard')
