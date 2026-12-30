@@ -44,11 +44,11 @@ const fittings={
  iceroad:'I can feel my toes again.',
  diver:'Can you hear me in here?',
  keeper:'I’ll take the first watch.',
- trophy:'I feel like first prize.',
+ pike:'Mind the scales. They bite.',
  parade:'Nobody sit on my tails.',
- sturgeon:'Do I swim upstream now?',
+ loon:'I can do the call, too.',
  goaler:'Take your best shot.',
- dairyman:'The cows will know me now.',
+ beekeeper:'Can they get in at the cuffs?',
  other:'A little snug. I’ll manage.'
 }
 export const tryOnReply=make=>Object.hasOwn(fittings,make)?fittings[make]:fittings.other
