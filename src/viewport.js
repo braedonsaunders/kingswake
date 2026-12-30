@@ -8,7 +8,7 @@ import {holdStage} from './hold.js'
 import {lend} from './easel.js'
 import {gameRenderer} from './webgpu/game.js'
 import {zoom} from './zoom.js'
-import {graphics} from './gpu.js'
+import {graphics,firstQuality} from './gpu.js'
 import {inHand} from './strikePoint.js'
 import {pictureSize,strongChip} from './pictureSize.js'
 
@@ -36,6 +36,8 @@ export async function viewport(game,lost){
  const {options}=game
  const renderer=await gameRenderer(lost)
  graphics(renderer.gpu.chip)
+ await firstQuality(renderer.gpu.device,options)
+ renderer.gpu.quality=options.quality
  lend(renderer)
  // The picture resolves at up to two pixels per point. The world inside it
  // draws at a fraction of that, set by frameScale.
