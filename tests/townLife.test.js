@@ -261,3 +261,14 @@ test('the ferry book belongs to the town, but somebody has to go and read it',as
   assert.equal(eveningReeds(back),undefined)
  }
 })
+
+test('a search after dark cannot lock people inside their own cabin',async()=>{
+ const {footpaths}=await import('../server/footpaths.js')
+ const t=town(JSON.parse(JSON.stringify(s.world.save())))
+ const b=t.v.builds.find(o=>o.kind==='cabin'),door=doorway(b,.8),inside=doorway(b,-.85)
+ b.entry={open:false}
+ const f=footpaths(t.world.atlas,t.v,{x:X,z:Z})
+ assert.ok(f.way(inside,door))
+ assert.ok(f.way(door,inside))
+ assert.equal(b.entry.open,false)
+})
