@@ -90,6 +90,7 @@
 #navy.nv-first:not(.nv-walking) #nv-tips{display:none}
 #navy.nv-walking #nv-sail :is(.nv-breath,button){display:none}
 #navy.nv-walking #nv-use{white-space:nowrap}
+#navy.nv-walking.nv-at-wheel #nv-use{top:56%;bottom:auto}
 #navy.nv-walking:not(.nv-aim) #nv-bearings{background:radial-gradient(circle at center,#fffc 1.4px,#1229 1.6px,transparent 2.8px)}
 /* Sailing instruments are kept out of the centre sightline. */
 #navy.nv-sailing{background:linear-gradient(0deg,#03121793,transparent 26%,transparent 83%,#08151765)}

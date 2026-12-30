@@ -143,3 +143,23 @@ test('eating in a fight takes time, is interrupted by hits, heals gradually, and
  assert.equal(p.goods.trailbread,beforeClear-1)
  assert.ok(p.food>=85&&p.heal)
 })
+
+test('a nearly full bar keeps its ration both on the road and in a fight',()=>{
+ const g=new World(),p=g.add('trail','Walker')
+ p.goods.food=8
+ const eat=()=>g.action(p,{type:'use',kind:'food'})
+ for(const value of [98.365,95]){
+  p.food=value
+  eat()
+  assert.equal(p.goods.food,8)
+  assert.equal(p.food,value)
+ }
+ p.fightAt=g.w.time
+ eat()
+ assert.ok(!p.eating)
+ delete p.fightAt
+ p.food=60
+ eat()
+ assert.equal(p.goods.food,7)
+ assert.equal(p.food,92)
+})
