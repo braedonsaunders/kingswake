@@ -175,7 +175,7 @@ export function makeFolk(kit,list){
     if(pose==='waltz')o.time=time
     if(poses[pose]&&pose!=='tend')poses[pose](b,k,q,o)
     else if(acts[pose])(q.work??=errand(group)).do(pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
-    if(o.tool||q.extra)q.grasp(1,pose==='bear'?.48:.85)
+    if((o.tool||q.extra)&&pose!=='lute')q.grasp(1,pose==='bear'?.48:.85)
     if(pose==='net'||pose==='bear')q.grasp(-1,.44)
     mind(q,t,eye,g.parley);flinch(q,t)
    }
@@ -202,17 +202,14 @@ export const seat=(b,h=.5)=>{
  b.hips.position.y=h+.1
  for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.42;calf.rotation.x=-1.42;foot.rotation.x=.03}
 }
-const strum=(b,q,t,speed=7.4)=>{
- // The left hand holds the neck, the right works across the strings.
- b.armL.rotation.set(.62,.1,.42);b.elbL.rotation.set(1.42,.25,0);b.handL.rotation.set(-.2,.5,0)
- const s=sin(t*speed)
- b.armR.rotation.set(.5,.0,-.18);b.elbR.rotation.set(1.34+.09*s,-.92,0);b.handR.rotation.set(-.1+.22*s,0,0)
- q.grasp(-1,.35);q.grasp(1,.72)
- b.head.rotation.x=.1+.07*sin(t*speed/4);b.head.rotation.z=.08*sin(t*1.1);b.chest.rotation.y=.12*sin(t*.9);b.chest.rotation.z=.04*sin(t*speed/4)
-}
 export const poses={
  sit(b,t,q,o){seat(b,o?.sits||.5);b.armL.rotation.x=.42;b.armR.rotation.x=.4;b.elbL.rotation.x=.85;b.elbR.rotation.x=.9;b.head.rotation.y=.3*sin(t*.31);b.chest.rotation.x=-.06},
- lute(b,t,q,o){if(o.sits)seat(b);strum(b,q,t)},
+ lute(b,t,q,o){
+  if(o.sits)seat(b,o.sits)
+  const work=q.work??=errand(q.group)
+  work.do('lute',1,t)
+  q.grasp(-1,.8);q.grasp(1,.42)
+ },
  fiddle(b,t,q){
   const s=sin(t*8.2)*(.6+.4*sin(t*1.9))
   b.armL.rotation.set(1.18,.2,.38);b.elbL.rotation.set(1.05,.35,0);q.grasp(1,.7)
@@ -344,6 +341,12 @@ export const poses={
  // Pulling a two-handled crosscut saw across the Fallen Pine: both hands
  // locked onto the upright beechwood handle via IK, flexing smoothly as the kerf deepens.
  saw(b,t,q,o){
+  if(o.tool==='saw'){
+   const work=q.work??=errand(q.group)
+   work.do('saw',1,t)
+   q.grasp(-1,.08)
+   return
+  }
   const role=o?.role?1:0,sawX=o?.sawX??0,cut=o?.cut??0,scale=o?.scale||q?.scale||1,inv=1/scale
   const handleY=1.18-cut*.82
   const sawyerX=(role?1.32:-1.32)+sawX*.5,handleX=(role?1.02:-1.02)+sawX
