@@ -1,6 +1,7 @@
 import {cuts,cutDirs} from './caves/cut.js'
 import {weatherAt} from '../shared/skies.js'
 import {vaultGLSL} from './highseasSky.js'
+import {cloudGLSL,cloudUniforms} from './cloudShade.js'
 import {exposure,meadow} from './seasonView.js'
 import {roadMap,roadGLSL} from './roads.js'
 import * as T from 'three'
@@ -48,6 +49,8 @@ function shoreMaterial(chart,firepit,roads,sky){
  const varying='varying vec3 bank, bankNormal, grid; varying vec2 strata; varying vec4 landA,landB;\n'
  const frost=exposure(mat)
  mat.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,cloudUniforms)
+  shader.fragmentShader=cloudGLSL+shader.fragmentShader
   for(const key of ['sunDir','moonDir','horizon','zenith','gold','storm','day'])shader.uniforms[key]=sky[key]
   shader.uniforms.caveCuts={value:cuts}
   shader.uniforms.caveCutDir={value:cutDirs}
@@ -278,6 +281,12 @@ function shoreMaterial(chart,firepit,roads,sky){
     normal=normalize(mat3(viewMatrix)*mix(landN+soilN*(1.05-.8*away),vec3(0.,1.,0.),puddle));`)
    .replace('#include <roughnessmap_fragment>',`
     float roughnessFactor=mix(mix(clamp(soilR*1.15,.3,1.),.3,damp*.8),.39,rimMud);`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    #ifdef USE_SHADOWMAP
+     float sunlight=mix(1.,cloudShade(p.xz-cameraPosition.xz),cloudBand.y);
+     reflectedLight.directDiffuse*=sunlight;
+     reflectedLight.directSpecular*=sunlight;
+    #endif`)
    .replace('#include <opaque_fragment>',`
     if(puddle>.001){
      vec3 ray=reflect(normalize(p-cameraPosition),vec3(0.,1.,0.));

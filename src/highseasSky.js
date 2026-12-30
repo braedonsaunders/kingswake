@@ -4,7 +4,7 @@ import {windAt} from '../shared/navy.js'
 import {airShader} from './atmosphere.js'
 import {vapour} from './highseasFields.js'
 import {echoUniforms,sunShadow} from './light.js'
-import {castClouds,cloudProjection} from './cloudShade.js'
+import {castClouds,cloudProjection,cloudUniforms} from './cloudShade.js'
 import {frontAt,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
 
 const {sin,cos,PI,exp}=Math
@@ -323,13 +323,14 @@ function shadeAt(u,{x:px,y:pz}){
  }
  const front=smoothstep(u.front.value+px*u.frontAxis.value.x+pz*u.frontAxis.value.y,.04,.87)
  const threshold=.613-.149*u.cloudiness.value-.154*front
+ cloudUniforms.cloudBand.value.x=lerp(.54,threshold-.054,u.clearDay.value)
  return smoothstep(sum/(25*255),threshold-.054,threshold+.118)*smoothstep(sun.y,.03,.3)
 }
 
 export function weather(scene,quality,renderer){
  const u={
   turbulence:{value:vapour()},drift:{value:0},day:{value:1},gold:{value:0},
-  cloudiness:{value:0},submerged:{value:0},dusk:{value:0},haze:{value:0},
+  cloudiness:{value:0},submerged:{value:0},dusk:{value:0},haze:{value:0},clearDay:{value:0},
   sunDir:{value:new T.Vector3()},moonDir:{value:new T.Vector3()},lightDir:{value:new T.Vector3()},
   radiance:{value:new T.Color()},air:{value:new T.Color()},horizon:{value:new T.Color()},zenith:{value:new T.Color()},
   vapourOffset:{value:new T.Vector2()},bankDrift:{value:new T.Vector2()},clouds:{value:new T.Vector2()},shear:{value:new T.Vector2()},frontAxis:{value:new T.Vector2()},
@@ -376,7 +377,7 @@ export function weather(scene,quality,renderer){
  const winterNoon=new T.Color(0xeaf5ff),tint=new T.Color(),center=new T.Vector3()
  const sun=u.sunDir.value,moon=u.moonDir.value,light=u.lightDir.value
  let world=-10
- function update(dt,camera,shared,helm){
+ function update(dt,camera,shared,helm,sheltered){
   const {x,z}=camera.position
   const jump=Math.abs(world-shared)>.75
   const elapsed=jump?0:(shared-world)*(1-exp(-8*dt))
@@ -412,6 +413,9 @@ export function weather(scene,quality,renderer){
   const rain=u.rain.value=smoothstep(front,.41,1.1)
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
   const fog=u.haze.value=.52*rain+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
+  // Keep the eye open under a roof, underground and in heavy air.
+  u.clearDay.value=sheltered||u.submerged.value||quality==='low'?0:
+   day*(1-gold)*(1-smoothstep(Math.max(storm,fog,u.inside.value,u.wall.value.w),0,.25))
   const cellNumber=Math.floor(world/29)
   const flashTime=world%29-13-8*sin(cellNumber*51.3)
   const flash=u.flash.value=rain*(.48*exp(-((flashTime-.3)**2)*31)+.17*exp(-((flashTime-.61)**2)*119))
@@ -438,8 +442,10 @@ export function weather(scene,quality,renderer){
   const sunPoint=castClouds(u)
   // From the air the shadow of each cloud can be seen for what it is.
   u.aloft.value=smoothstep(camera.position.y,13,42)
-  const shadow=shadeAt(u,sunPoint)
-  const direct=u.lightLeak.value=(1-.62*shadow*(1-.9*u.aloft.value))*(1-.83*storm)*(1-.45*fog)*(1-.8*u.inside.value)
+  const shadow=shadeAt(u,sunPoint),local=1-.62*shadow*(1-.9*u.aloft.value)
+  const band=cloudUniforms.cloudBand.value
+  band.y=u.clearDay.value;band.z=1/lerp(1,local,band.y);band.w=u.aloft.value
+  const direct=u.lightLeak.value=local*(1-.83*storm)*(1-.45*fog)*(1-.8*u.inside.value)
   key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)
   key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+1.35*gold))*direct
