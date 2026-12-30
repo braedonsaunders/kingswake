@@ -48,8 +48,16 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  else args.push('server/index.js','--dev')
  const server=spawn(process.execPath,args,{env:{VITE_DIAG:'1',...process.env,KINGSWAKE_BUILD:built?built+'/dist':undefined,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit','ipc']})
  // A run that is cut short must not leave its server behind.
- for(const sig of ['SIGTERM','SIGINT','SIGALRM'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
- process.once('exit',()=>server.kill())
+ const signals=['SIGTERM','SIGINT','SIGALRM'],stop=()=>server.kill()
+ const interrupt=()=>{stop();setTimeout(()=>process.exit(143),1500).unref()}
+ for(const sig of signals)process.once(sig,interrupt)
+ process.once('exit',stop)
+ // A tour can use dozens of lakes in succession. Retire each one's
+ // handlers as soon as its server exits.
+ server.once('close',()=>{
+  for(const sig of signals)process.off(sig,interrupt)
+  process.off('exit',stop)
+ })
  let line=''
  while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const browser=await chromium.launch({channel:'chrome',headless:!headed,args:nativeFrames?[]:steady})

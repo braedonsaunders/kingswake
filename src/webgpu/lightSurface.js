@@ -1,4 +1,4 @@
-import {BackSide} from 'three/webgpu'
+import {BackSide,NearestFilter} from 'three/webgpu'
 import {If,vec2,vec3,vec4,float,mix,smoothstep,min,max,uv,attribute,materialReference,uniformTexture,
  positionLocal,normalLocal,positionWorld,normalWorldGeometry,normalView,normalViewGeometry,
  cameraViewMatrix,cameraWorldMatrix,cameraPosition,positionView,negateOnBackSide,normalMap,materialMetalness,materialRoughness,diffuseColor} from 'three/tsl'
@@ -13,9 +13,10 @@ export function place(kw){
 // Interpolating absolute metres loses millimetres near the ends of the
 // lake. Ships already use all 16 varyings. Reuse the view position and
 // wrap the camera by a whole number of both the 19 m and 23 m repeats.
+const relative=cameraWorldMatrix.mul(vec4(positionView,0)).xyz
 function detailPosition(){
  const cell=cameraPosition.xz.mod(19*23)
- return cameraWorldMatrix.mul(vec4(positionView,0)).xyz.add(vec3(cell.x,cameraPosition.y,cell.y))
+ return relative.add(vec3(cell.x,cameraPosition.y,cell.y))
 }
 
 function stain(at){
@@ -42,7 +43,10 @@ export function surface(m){
   if(m.map){
    const map=uniformTexture(m.map).onObjectUpdate(({material})=>material.map)
    const p=state.mapUV=map.getTransformedUV(uv(m.map.channel))
-   const sample=map.bias(flags.KW_LEAF&&flags.SPRAYS?worldBias.sub(1.1):worldBias)
+   // Nearest-only data maps such as the house paint have no sampler
+   // binding on WebGPU. Let three fetch the texel without a mip bias.
+   const nearest=m.map.minFilter===NearestFilter&&m.map.magFilter===NearestFilter
+   const sample=nearest?map.sample(p):map.bias(flags.KW_LEAF&&flags.SPRAYS?worldBias.sub(1.1):worldBias)
    colour=colour.mul(sample.rgb)
    alpha=sample.a
    if(flags.KW_LEAF){
@@ -70,7 +74,9 @@ export function surface(m){
 export function bump(node,kw){
  if(!kw?.bump)return node
  const normal=node.transformNormalByInverseViewMatrix(cameraViewMatrix)
- return kw.bump({normal,at:positionWorld,uv:uv()}).transformNormalByViewMatrix(cameraViewMatrix)
+ // At West Reach neighbouring stitches are closer than the spacing
+ // between floats. Take slopes before adding the camera translation.
+ return kw.bump({normal,at:positionWorld,relative,uv:uv()}).transformNormalByViewMatrix(cameraViewMatrix)
 }
 
 export function weather(m,state,builder){

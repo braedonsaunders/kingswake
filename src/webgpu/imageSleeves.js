@@ -31,8 +31,8 @@ export function weave(kind,stripe){
  }
  return {key:'own '+kind,
   colour:({colour})=>dye(colour).mul(attribute('shade','float')),
-  bump({normal,at}){
-   const x=at.dFdx(),y=at.dFdy(),a=cross(y,normal),b=cross(normal,x),det=dot(x,a)
+  bump({normal,relative}){
+   const x=relative.dFdx(),y=relative.dFdy(),a=cross(y,normal),b=cross(normal,x),det=dot(x,a)
    const height=kind==='knit'?.0026:kind==='shirt'?.0004:.0006
    const bent=normal.mul(abs(det)).sub(a.mul(nap.dFdx()).add(b.mul(nap.dFdy())).mul(det.sign(),height))
    return dot(bent,bent).greaterThan(0).select(normalize(bent),normal)
