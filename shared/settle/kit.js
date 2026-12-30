@@ -1378,7 +1378,7 @@ export function planPlace(rawPlace,{register=false}={}) {
   marks.push({
    id:p.id,personId:p.id,reach:3.2,
    get x(){return position().x},get z(){return position().z},get y(){return position().y||0},
-   seat(){mid=personAt(site,p,600)},
+   seat(){mid=undefined},plan:position,
    label:'Talk to '+p.name,talk,
    at(time,w){return personAt(site,p,time,undefined,w)},
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
@@ -1458,7 +1458,14 @@ export function seatSite(s,baseHeight){
 
 export function* seatSteps(baseHeight,changed){
  baseGround=baseHeight
- for(const s of seatedSites)if(!changed||changed(s)){seatSite(s,baseHeight);yield}
+ for(const s of seatedSites)if(!changed||changed(s)){
+  // Move the whole village in one turn. A day's walk can take longer
+  // than all the houses, so prepare the new routes one person at a time.
+  // Until then the position getters can plan a walk on first use.
+  seatSite(s,baseHeight)
+  yield
+  for(const m of s.marks)if(m.personId){m.plan();yield}
+ }
 }
 export function seatSettle(baseHeight,changed){
  const steps=seatSteps(baseHeight,changed)
