@@ -2507,7 +2507,7 @@ export default [
  {id:'stop-mudhen-bell',size:'stop',kind:'Fog-bell cairn',on:'island',
   name:'The Cracked Fog-Bell Islet',x:-14090,z:-6120,yaw:0,r:18,
   text:'A heavy timber A-frame bolted to reef granite holds a cracked verdigris tugboat bell and a frayed hemp rope looking out over the open channel.',
-  sight:[[0,28,18],[0,-16,10]],
+  sight:[[0,28,18],[0,-40,9],[0,-16,10]],
   buildings:[],
   props:[
    {id:'mudhen-bell',type:'sign',custom:'mudhen-bell',x:0,z:0,a:0},
@@ -2688,7 +2688,7 @@ export default [
  {id:'stop-wash-boiler',size:'stop',kind:'Creekside wash-place',on:'road',
   name:'Copper-Boiler Crossing',x:-19595,z:-8250,yaw:2.85,r:20,
   text:'A bright line of flapping linen sheets snaps beside a steaming copper wash-boiler right on the road verge. A brisk creekside laundress stirs lye soap with a peeled spruce paddle.',
-  sight:[[-1,26,18]],
+  sight:[[-1,26,18],[-24,34,10],[22,34,10]],
   buildings:[],
   props:[
    {id:'wash-line',type:'washing',x:-2.4,z:11.0,a:.18},
@@ -2874,7 +2874,7 @@ export default [
  {id:'stop-stump-organ',size:'stop',kind:'Musical folly',on:'road',
   name:'The Six-Stump Organ',x:-18835,z:3175,yaw:.17,r:20,
   text:'Six hollow cedar stumps stand sawn in an open arc right beside the road like organ pipes, two maple mallets resting across the bass rim.',
-  sight:[[3,26,18]],
+  sight:[[3,26,18],[26,34,10],[-20,34,10]],
   buildings:[],
   props:[
    {id:'pipe-1',type:'stump',custom:'cedar-pipe',x:-.75,z:12.6,a:.35},
