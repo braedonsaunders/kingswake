@@ -26,7 +26,7 @@ export function cabinOf(hull){
  const centre=z+.27+span
  const workshop=!['crown','liner','packet'].includes(hull)
  const fitted=workshop&&span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
- if(workshop&&span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
+ if(workshop&&span>=1.94)fitted.push({kind:hull==='frigate'?'cabinet':'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65
  const glass=galleries[hull]
  const lights=[]

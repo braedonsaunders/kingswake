@@ -319,8 +319,8 @@ function chartRoom(m,c,list){
    rack.put('sabre',.45,.144,.122,0,.939,null,0,1.57)
   }
  }
- const carpet=Math.min(wide*1.32,3.7)
- rug(m,'rug',0,floor,c.centre+.35,carpet,end-c.z-1)
+ const carpet=Math.min(wide*1.08,3.1)
+ rug(m,'faded',0,floor,end-3.19,carpet,4.17)
  for(const e of [-1,1]){
   const h=ceiling-floor
   for(let j=0;j<6;j++){
@@ -351,7 +351,7 @@ function chartRoom(m,c,list){
   for(const e of [-1,1])shelf.box('brass',gilt,e*.464,y+.044,.098,.022,.121,.022)
   shelf.box('brass',gilt,0,y+.15,.103,.952,.014,.018)
  }
- // Keep the captain's stove and workshop the same usable stations at sea.
+ // The tiled surround goes with the stove when the owner moves it.
  for(const f of list)if(f.kind==='pot'){
   const stove=m.at(f.x,floor,f.z,f.r*Math.PI/2)
   for(let i=-3;i<=3;i++)for(let j=0;j<5;j++)stove.box('plain',(i+j)%2?cream:paint,i*.137,.78+j*.137,-.359,.132,.132,.034)
@@ -569,7 +569,12 @@ function racer(m,c,list){
  if(t){
   const board=m.at(t.x,floor,t.z)
   board.box('oak',maple,0,.757,0,t.w,.054,t.d)
-  for(const e of [-1,1])board.beam('oak',paint,[t.w*.48,.11,e*.54],[-t.w*.42,.769,e*.54],.056)
+  for(const e of [-1,1]){
+   const reach=c.f.width((t.z+e*.54)/c.f.half)-t.x-.146
+   board.box('oak',maple,reach,.061,e*.54,.088,.741,.104)
+   board.beam('oak',paint,[reach,.11,e*.54],[-t.w*.42,.769,e*.54],.056)
+   board.beam('oak',walnut,[reach,.726,e*.54],[-t.w*.44,.726,e*.54],.068)
+  }
   board.face('print',0xffffff,[-.33,.815,.56],[.252,.815,.56],[.25,.815,-.37],[-.33,.815,-.37],1,[...on('pilot',0,1),...on('pilot',1,1),...on('pilot',1,0),...on('pilot',0,0)])
   board.put('compass',0,.818,.241,-.19,.659)
   board.put('shiplamp',.13,.818,-.56,.28,.744)
