@@ -32,16 +32,16 @@ function district(s,scene,chart,palette,stage,quality){
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
  // Window glass reads all the way across the channel. Millwork and
  // counters arrive a few doors at a time, before the next street corner.
- const front=s.lots.filter(b=>!b.plot.gone&&!b.landmark)
+ const front=s.lots.filter(b=>!b.plot.gone&&!b.civic)
  rows.push({at:s,range:1280,front:true,lots:front})
  const bands=new Map()
  let clockRow
  for(const b of front){
-  if(!b.mark&&b.ward!==1&&b.ward!==4&&b.ward!==0)continue
-  const x=Math.round((b.x-s.x)/80),z=Math.round((b.z-s.z)/80),key=x+z*64
+  if(b.landmark||!b.mark&&b.ward!==1&&b.ward!==4&&b.ward!==0)continue
+  const x=Math.round((b.x-s.x)/48),z=Math.round((b.z-s.z)/48),key=x+z*64
   let row=bands.get(key)
   if(!row){
-   row={at:{x:s.x+x*80,z:s.z+z*80},range:120,near:true,lots:[]}
+   row={at:{x:s.x+x*48,z:s.z+z*48},range:74,near:true,lots:[]}
    bands.set(key,row);rows.push(row)
   }
   row.lots.push(b)
@@ -183,9 +183,9 @@ function assembly(s,site,throng,chart,eye,time){
  for(const q of s.squares)if(!q.plot.gone&&range(q,eye)<92&&q.ward!==3){
   const market=q.ward===4,n=night?3:market?21:15
   for(let i=0;i<n;i++){
-   const u=i*71+q.ward*675,t=time*(1.05+i%4*.12)+u,d=t%64
+   const u=i*71+q.ward*675,t=time*(1.05+i%4*.12)+u,d=(t%64+64)%64
    const x=(d<32?d:64-d)-16,line=i*7%17
-   const z=market?[-15,-13.6,-6.2,-4.1,4.3,6.4,13,15.1][line%8]:(line<8?line-10:line-6)*1.57
+   const z=market?[-15,-13.6,-5.4,-4.1,4.3,5.9,13,15.1][line%8]:(line<8?line-10:line-6)*1.57
    const p=from(q,x,z)
    p.y=chart.height(p.x,p.z)+.06
    place(u+3000,p,d<32?-PI/2:PI/2,['sailor','goodwife','maid','captain'][i%4],'walk',night?'lantern':i%3?null:market?'handbasket':'books')

@@ -1,4 +1,4 @@
-import {moored,dressing,tree,berth,garden} from './portsCitiesWharf.js'
+import {moored,dressing,tree,berth,garden,omnibus} from './portsCitiesWharf.js'
 import {from} from '../shared/plan.js'
 import {iron,brass,oak,lime,sides} from './portsMason.js'
 
@@ -208,7 +208,18 @@ export function* streets(m,s,chart){
     }
    }
   }
-  if(q.ward===4)for(const x of [-13,13])for(const z of [-10,0,10]){
+  for(const [i,{x,z}] of q.trees.entries()){
+   const y=chart.height(q.x+x,q.z+z)
+   g.box('stone',stone,x,y-.35,z,1.56,.61,1.56)
+   tree(g.at(x,y+.26,z),i)
+   yield
+  }
+  if(q.bus){
+   const {x,z}=q.bus
+   omnibus(g.at(x,chart.height(q.x+x,q.z+z)+.09,z))
+   yield
+  }
+  for(const {x,z} of q.stalls){
    market(g.at(x,chart.height(q.x+x,q.z+z),z,PI/2))
    yield
   }

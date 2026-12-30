@@ -5,7 +5,7 @@ import {cases} from './portsCitiesMetal.js'
 import {picture,rug} from './prints.js'
 
 const {PI}=Math
-const masonry=[0x994a37,0xbc7950,0xb99f80,0x873f36,0xd3ab76,0x97776a,0xe2c6a4]
+const masonry=[0x945e50,0xa27960,0xb39e86,0x845352,0xb59b7f,0x917b73,0xc6b398]
 const paint=[0x31584f,0x732d32,0x273947,0x364537,0x604459,0x81452e,0x325c70]
 const slate=[0x414147,0x3e5555,0x513936,0x5a5750,0x38404d]
 const sides=[-1,1]
@@ -95,7 +95,7 @@ export function shell(m,b){
   m.box('plain',c,0,2.65,D,2,.96,.3)
   m.box('plain',0x635042,0,-4,0,w,3.99,d)
  }else m.box('plain',c,0,-5,0,w,h+5,d)
- const cap=!landmark&&(ward===3||ward===6||b.seed%5<3)
+ const cap=!b.civic&&(ward===3||ward===6||b.seed%5<3||landmark)
  m.box('plain',r,0,h,0,w+.38,.29,d+.35)
  if(cap){
   const y=h+(ward===3?3.8:2.2+b.seed%3*.7)
@@ -104,6 +104,23 @@ export function shell(m,b){
    a.face('plain',c,[-W,h,D],[W,h,D],[0,y,D])
    a.face('plain',r,[0,y,D+.3],[W+.3,h,D+.3],[W+.3,h,-D-.3],[0,y,-D-.3])
   }
+ }
+ if(!b.civic){
+  // Keep the cornice and chimney pots in silhouette, even across the strait.
+  m.box('plain',0xc3b39b,0,h-.36,0,w+.56,.27,d+.54)
+  if(!cap){
+   const f=m.at(0,h,0,PI/2)
+   const ridge=1.64+b.seed%4*.34
+   for(const side of sides){
+    const g=f.at(0,0,0,side===1?0:PI)
+    g.face('plain',c,[-D,0,W],[D,0,W],[0,ridge,W])
+    g.face('plain',r,[0,ridge,W+.32],[D+.34,0,W+.32],[D+.34,0,-W-.32],[0,ridge,-W-.32])
+   }
+  }
+  const x=(W-.96)*(b.seed%2?1:-1),z=(D-1.03)*(b.seed%3?1:-1),y=h+2.4+b.seed%3*.54
+  m.box('plain',0x6c4a40,x,h,z,.88,y-h,.91)
+  m.box('plain',0x9a8473,x,y,z,1.12,.23,1.13)
+  for(const s of sides)m.box('plain',0x593d37,x+s*.21,y+.23,z,.26,.49,.26)
  }
  const tower=(z,H,radius,spire)=>{
   if(b.tower){
@@ -144,31 +161,46 @@ export function shell(m,b){
   }else m.box('plain',c,0,h,z,radius*2,H,radius*2)
   m.round('plain',r,0,h+H,z,radius*1.6,spire,.075,6)
   m.round('plain',brass,0,h+H+spire,z,.11,1.8,.05,5)
-  if(!b.tower)for(let i=0;i<4;i++)m.at(0,0,z,i*PI/2).panel('lit',cream,0,h+H-4,radius+.02,1.6,3)
+  if(!b.tower)for(let i=0;i<4;i++){
+   const f=m.at(0,h,z,i*PI/2)
+   f.box('plain',lime,0,H-.66,radius,radius*2+.84,.63,.83)
+   for(const side of sides){
+    f.box('plain',lime,side*(radius-.42),0,radius,.54,H,.41)
+    window(f,side*1.22,H-5.42,radius+.09,1.6,3.81,true,false)
+    window(f,side*1.22,H-10.13,radius+.09,1.6,3,false,false)
+   }
+  }
  }
  if(landmark==='church'){
   tower(8,23,3.5,25)
   m.round('plain',r,0,h,-4,11,10,6,10)
  }else if(landmark==='hall'){
-  m.round('stone',lime,0,h,0,8,9,8,16)
-  for(let j=0;j<16;j++){
-   const f=m.at(0,h,0,j*PI/8)
-   f.panel('lit',cream,0,1.5,7.88,1.41,5.65)
-   for(const s of sides)f.box('marble',lime,s*.93,.7,7.89,.21,7.19,.38)
+  const copper=0x488578
+  m.round('plain',lime,0,h,0,4.38,7,4.38,12)
+  for(let j=0;j<12;j++){
+   const f=m.at(0,h,0,j*PI/6)
+   f.panel('lit',cream,0,1.31,4.28,1.23,4.54)
+   for(const s of sides)f.box('plain',0xd5c2a4,s*.83,.7,4.25,.22,5.86,.29)
   }
-  m.round('stone',lime,0,h+8.2,0,8.6,.77,8.7,16)
-  for(let i=0;i<5;i++)m.round('plain',0x416661,0,h+9+2*i,0,Math.sqrt(100-4*i*i),2,Math.sqrt(100-4*(i+1)**2),12)
-  m.round('plain',brass,0,h+19,0,2.3,6,.08,6)
+  m.round('plain',lime,0,h+6.49,0,4.78,.52,4.87,24)
+  for(let i=0;i<9;i++){
+   const a=i*PI/18,b=(i+1)*PI/18
+   m.round('plain',copper,0,h+7+8.16*Math.sin(a),0,5.16*Math.cos(a),8.16*(Math.sin(b)-Math.sin(a)),5.16*Math.cos(b),24,false)
+  }
+  m.round('plain',copper,0,h+14.91,0,1.49,.6,1.25,12)
+  m.round('lit',cream,0,h+15.51,0,.92,1.86,.92,8)
+  m.round('plain',copper,0,h+17.37,0,1.26,2,.14,12)
+  m.round('brass',brass,0,h+19.37,0,.13,1.54,.046,8)
  }else if(landmark==='station')tower(0,17,4,6)
  else if(landmark==='customs')tower(0,12,4,9)
  else if(landmark==='forge'||landmark==='mill'){
   for(const i of sides)m.round('plain',0x67362e,8*i,h,-5,2,24+5*i,1.1,9)
- }else m.box('plain',0x6a463d,W-1,h-.3,-D+1,.88,2.2,.86)
+ }
 }
 function window(m,x,y,z,w,h,lit,near){
  if(!near){
-  m.panel('plain',ink,x,y-.1,z,w+.24,h+.22)
-  m.panel(lit?'lit':'plain',lit?0xffca8d:0x384955,x,y,z+.025,w,h)
+  m.panel('plain',0xb5a387,x,y-.14,z,w+.29,h+.29)
+  m.panel(lit?'lit':'plain',lit?0xffca8d:0x4a5a61,x,y,z+.025,w,h)
   return
  }
  for(const v of [-1,0,1])m.box('plain',0xe3cda1,x+v*w/2,y,z+.07,v?.082:.05,h,.08)
@@ -180,12 +212,25 @@ export function facade(m,b,near){
  const {w,d,h,floors,seed,use}=b,D=d/2,W=w/2,c=trim(b)
  for(let i=0;i<4;i++){
   const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?W:D)+.03
-  const n=i%2?2:seed%3===0?4:3
+  const n=b.landmark?Math.floor(width/3.48):i%2?2:seed%3===0?4:3
   for(let j=1;j<floors;j++)for(let q=0;q<n;q++){
    const x=((q+.5)/n-.5)*width
    if(!near||!i||j<2)window(f,x,4.45+(j-1)*3.1,z,n===4?1.17:1.48,1.98,(seed+q+3*j+i)%5<2,near)
   }
   if(!near&&i)for(const s of sides)window(f,s*width*.27,.95,z+(use?.15:0),1.37,1.83,false,false)
+ }
+ if(b.landmark){
+  m.box('plain',lime,0,3.78,0,w+.59,.29,d+.67)
+  const count=Math.floor(w/4.42)
+  for(let j=0;j<count;j++){
+   const x=w*((j+.5)/count-.5)
+   m.panel('plain',c,x,0,D+.05,3.38,3.67)
+   for(const side of sides){
+    m.box('plain',lime,x+side*1.7,0,D+.13,.27,3.8,.43)
+    window(m,x+side*.74,1.21,D+.11,1.02,1.81,true,false)
+   }
+  }
+  return
  }
  const z=D+(use?.18:.032)
  if(!near){

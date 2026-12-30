@@ -131,7 +131,19 @@ function plan(def){
   q.plot=plot;q.id=id+'.square'+index
   plot.clear.push({x:0,z:0,w:q.w+3,d:q.d+3})
   if(q.ward===0)plot.solids.push({x:0,z:0,r:1.54,y:-5,top:12})
-  if(q.ward===4)for(const x of [-13,13])for(const z of [-10,0,10])plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18})
+  q.trees=[];q.stalls=[]
+  if(q.ward===4||q.ward===0){
+   for(const x of [-19,19])for(const z of [-15,-6,6,15]){
+    q.trees.push({x,z})
+    plot.solids.push({x,z,r:.54,y:-5,top:18})
+   }
+   q.bus={x:23,z:0}
+   plot.solids.push({...q.bus,w:2.24,d:7.58,y:-5,top:18})
+  }
+  if(q.ward===4)for(const x of [-8,8])for(const z of [-9,0,9]){
+   q.stalls.push({x,z})
+   plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18})
+  }
   plots.push(plot)
  }
  for(const s of streets){

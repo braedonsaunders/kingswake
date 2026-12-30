@@ -1,5 +1,5 @@
 import {seeded} from '../shared/rules.js'
-import {iron,honey,oak,lime,sides} from './portsMason.js'
+import {brass,iron,honey,oak,lime,sides} from './portsMason.js'
 import {boat,oar} from './portsGreatWork.js'
 import {crown} from './portsGreens.js'
 
@@ -195,4 +195,39 @@ export function garden(m,t,i){
   g.box('oak',lime,s*2.4,0,2,.12,2.79,.15)
  }
  g.put('barrel',1.91,0,2.55)
+}
+
+// A short omnibus at the end of its run. The two open platforms are
+// identical so the driver can change ends at the market.
+export function omnibus(m){
+ const green=0x224a42
+ m.box('oak',green,0,.62,0,2.21,.32,7.46)
+ m.box('oak',green,0,.94,0,2.13,.83,5.48)
+ m.box('oak',lime,0,2.89,0,2.31,.26,7.72)
+ m.box('plain',iron,0,3.15,0,2.34,.1,7.8)
+ m.box('oak',green,0,3.25,0,1.69,.19,5.63)
+ for(const s of sides){
+  const f=m.at(0,0,0,s<0?PI:0)
+  f.box('oak',green,0,.91,3.68,2.12,.79,.13)
+  f.box('plain',brass,0,1.71,3.68,2.14,.06,.15)
+  for(const u of sides){
+   f.round('brass',brass,u,1.75,3.68,.043,1.14,.043,8)
+   f.box('plain',iron,u*.81,1.19,3.76,.29,.33,.18)
+   f.panel('lit',lime,u*.81,1.26,3.86,.21,.22)
+   f.box('oak',oak,u*.96,.36,3.13,.58,.16,.89)
+   f.box('oak',lime,u*.96,.9,2.72,.12,2.03,.12)
+   f.box('oak',oak,u*.72,1.14,0,.41,.21,4.95)
+  }
+  const side=m.at(0,0,0,s*PI/2)
+  for(const y of [1.03,1.62])side.box('brass',brass,0,y,1.08,5.42,.042,.05)
+  for(let i=-3;i<=3;i++)side.box('oak',lime,i*.89,1.76,1.02,.1,1.16,.14)
+  for(const x of [-2.21,2.21]){
+   const point=i=>[x+.56*sin(i*PI/10),.58+.56*cos(i*PI/10),.97]
+   for(let j=0;j<20;j++){
+    side.beam('plain',iron,point(j),point(j+1),.106,.178)
+    if(j%2===0)side.beam('oak',green,[x,.58,.97],point(j),.075)
+   }
+   side.tube('brass',brass,[[x,.58,.83],[x,.58,1.13]],.138,10)
+  }
+ }
 }

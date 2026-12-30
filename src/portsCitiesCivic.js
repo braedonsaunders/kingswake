@@ -135,7 +135,15 @@ function council(m,W,D,H,[u,v]){
 }
 function stage(m,W,D,H){
  const arch=m.at(0,0,-D+4.48)
- arch.arch(0,4.31,0,6.32,.64,.73,gold,0,28)
+ // An unbroken plaster soffit with two projecting beads of gold leaf.
+ const at=(a,r,z)=>[r*cos(a),4.31+r*sin(a),z]
+ for(let j=0;j<48;j++){
+  const a=j*PI/48,b=(j+1)*PI/48
+  arch.face('plain',lime,at(a,6.32,.38),at(a,7.12,.38),at(b,7.12,.38),at(b,6.32,.38))
+  arch.face('plain',lime,at(a,6.32,-.4),at(a,6.32,.38),at(b,6.32,.38),at(b,6.32,-.4))
+  for(const r of [6.35,7.06])arch.beam('brass',gold,at(a,r,.43),at(b,r,.43),.14)
+  if(j%2===0)arch.beam('brass',gold,at(a,6.71,.41),at(b,6.71,.41),.18)
+ }
  for(const side of sides){
   column(arch.at(6.64*side,0,0),4.38)
   for(let i=0;i<3;i++){
