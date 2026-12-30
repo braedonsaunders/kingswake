@@ -8,7 +8,8 @@ import {shoreMaterial} from './landGround.js'
 // Every uncut tile has the same lattice, including the skirt. Only the
 // height, uphill direction and two sets of soil weights differ at a point.
 // Keep these in one row of four words, shared by the sun and colour passes.
-export function landTiles(scene,n,net,pit,roads,sky){
+export function landTiles(scene,renderer,n,net,pit,roads,sky){
+ const stage=sceneStage(scene,renderer)
  const count=(n+1)**2+net.edge.length,capacity=384
  const slots=pool(capacity,'visible land tiles')
  const data=new T.StorageBufferAttribute(capacity*count,4,Uint32Array)
@@ -66,7 +67,7 @@ export function landTiles(scene,n,net,pit,roads,sky){
   const size=position.getX(n),{radius,center}=geometry.boundingSphere
   const pose=new T.Matrix4().makeScale(radius,radius,radius).setPosition(x+size/2,center.y,z+size/2)
   const stem=[start,size,x%period,z%period]
-  const handle=sceneStage(scene).crowd(g,mat,[pose],{shadow,rigid:true,stem})
+  const handle=stage.crowd(g,mat,[pose],{shadow,rigid:true,stem})
   shown.set(mesh,{slot,handle,shadow})
  }
  // The quadtree hands over a whole set of siblings at once. Return the
