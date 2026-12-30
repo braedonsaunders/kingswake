@@ -202,6 +202,12 @@ function waterPlan(s){
  const {len}=samplePolyline(loop,0),period=s.settle.period||2400
  s.settle.wild=true
  s.clear=[];s.dirt=[];s.beacon=null
+ // The shore end stays put, even with the skiff half a mile away.
+ if(s.settle.landing){
+  const pr=s.landing={type:'jetty',...s.settle.landing},[x,z]=pr.to
+  s.floors.push({x:(x+pr.x)/2,z:(z+pr.z)/2,a:Math.atan2(pr.x-x,pr.z-z),w:pr.w,d:Math.hypot(pr.x-x,pr.z-z),y:.45,_prop:pr})
+  s.clear.push({x0:x,z0:z,x1:pr.x,z1:pr.z,r:2})
+ }
  s.drift=(time,w)=>{
   const state=w?.province?.sites?.state?.[s.id+'.drift']
   if(state?.boat&&time<state.until){

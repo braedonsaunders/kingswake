@@ -435,3 +435,14 @@ test('Every place adrift keeps to deep water, and a rower alongside reaches all 
   }
  }
 })
+
+test('The farthest tow has clear water all the way to the steps on shore',()=>{
+ const a=loadAtlas(),s=siteById.get('mr-amory'),j=s.landing
+ assert.ok(a.height(s.x+j.x,s.z+j.z)>0)
+ assert.ok(Math.abs(j._y+s.y-.45)<.1)
+ for(let t=0;t<s.settle.period;t+=30){
+  const p=s.drift(t),d=Math.hypot(p.x-s.x,p.z-s.z)
+  assert.ok(d<900)
+  for(let k=0;k<d;k+=5)assert.ok(a.height(p.x+(s.x-p.x)*k/d,p.z+(s.z-p.z)*k/d)<-1.2)
+ }
+})

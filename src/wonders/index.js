@@ -196,7 +196,7 @@ function lilies(kit){
 // courses a spar, high enough to see from the seat of a skiff.
 function channelMark(kit){
  const s=kit.site,d=s.marks.find(m=>m.doing?.to&&['tow','race','row'].includes(m.doing.do))?.doing
- if(!d||s.settle.props?.some(p=>p.custom==='drowned-roof'))return
+ if(!d||s.landing||s.settle.props?.some(p=>p.custom==='drowned-roof'))return
  const red=0xb73525,white=0xffefcb
  const spar=(kit.moving||kit.part)(b=>{
   b.round('plain',red,0,-.41,0,.46,.88,.34,10)

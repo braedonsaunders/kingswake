@@ -1050,8 +1050,9 @@ export default [
  },
 
  {id:'mr-amory',size:'stop',kind:'Drifting skiff',on:'water',
-  name:'Mr. Amory, Asleep',x:-2000,z:-4000,yaw:0,r:20,
-  waypoints:[[0,0],[120,-40],[190,90],[50,150]],period:1800,
+  name:'Mr. Amory, Asleep',x:1280,z:-2780,yaw:0,r:36,
+  landing:{x:28,z:-3,to:[-6,-3],w:2.6},
+  waypoints:[[0,0],[-300,-60],[-560,35],[-290,95]],period:2400,
   text:'A green skiff drifts with both oars shipped and a straw hat tipped neatly over its passenger’s nose.',
   props:[
    {id:'skiff',type:'sign',custom:'sleeper',x:0,z:0,a:0}
