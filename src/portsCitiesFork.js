@@ -11,7 +11,17 @@ const words=['BELLOWS FORK','LOCOMOTIVE WORKS','DISPATCH','FORK MARKET','28','BR
 words[27]='THE SHORT STOP'
 words[39]='WRENCH & SON'
 words[37]='THE FIREBOX'
-export const forkSigns=()=>handbills(words,[['LOST','ONE MAN','CRATE  28'],['JOBS','AT THE WORKS','ASK CLERK'],['PIES','ALL ROUND','NO CORNERS']])
+export function forkSigns(){
+ const signs=handbills(words,[['LOST','ONE MAN','CRATE  28'],['JOBS','AT THE WORKS','ASK CLERK'],['PIES','ALL ROUND','NO CORNERS']])
+ // The parcel label is almost square, unlike the long shop boards.
+ const g=signs.map.image.getContext('2d')
+ g.save();g.translate(0,4*162);g.scale(5,1)
+ g.fillStyle='#183530';g.fillRect(0,0,205,162)
+ g.strokeStyle='#d5ab51';g.lineWidth=5;g.strokeRect(8,8,189,146)
+ g.fillStyle='#ffe5ad';g.font='bold 128px Georgia';g.fillText('28',103,89)
+ g.restore()
+ return signs
+}
 const sign=(f,i,x,y,z,w,h)=>notice(f,i,x,y,z,w,h,words)
 const box=(f,c,...args)=>f.box('plain',c,...args)
 
@@ -49,6 +59,22 @@ function* works(f){
    h.round('brick',coal,0,32+i*3,0,1.25,2.34,1.25,16)
    h.round('plain',ink,0,34.25+i*3,0,1.34,.28,1.34,16)
   }
+  yield
+ }
+ // Tall lights beside the assembly benches face the market.
+ for(const side of sides){
+  const g=f.at(side*17.5,0,0,side*PI/2)
+  for(let j=-3;j<=3;j++){
+   const x=j*4.23
+   g.box('brick',red,x-1.94,0,0,.57,11.03,.53)
+   box(g,ink,x,1.72,.08,2.79,6.54,.12)
+   g.panel(j%3?'pane':'lit',lime,x,1.92,.17,2.54,6.12)
+   for(const k of sides)box(g,ink,x+k*.42,1.92,.23,.093,6.14,.09)
+   for(let k=1;k<6;k++)box(g,ink,x,1.92+k*1.02,.23,2.7,.093,.09)
+   for(const h of [1.52,8.26])g.box('stone',cream,x,h,.06,3.12,.23,.56)
+  }
+  g.box('brick',red,0,-.81,0,30,1.97,.41)
+  box(g,cream,0,10.27,0,30,.27,.64)
   yield
  }
  const t=f.at(0,7,10)
@@ -140,6 +166,21 @@ function stall(f,i){
  }
  sign(f,5+i,0,2.59,1.49,3.66,.58)
  f.lamp(2.26,2.76,.19,1.26,{glow:1.7})
+ for(const side of sides)for(let j=0;j<3;j++){
+  const x=side*(.92+j*.45),y=1.97+.12*sin(i+j)
+  if(i===2){
+   const dye=[0x6b3645,0x8e7733,0x426c65][j]
+   f.box('canvas',dye,x,y,.31,.4,1.19,.052)
+   for(const h of [.06,.15])box(f,cream,x,y+h,.31,.39,.014,.055)
+  }else{
+   f.cord([[x,3.24,.31],[x,y+.24,.31]],.013)
+   if(i===1){
+    f.put('handbasket',x,y,.31,0,.72)
+    f.put('apple',x,y+.07,.31,0,1.3)
+   }else if(i===4)f.put('garlic',x,y+.23,.31,PI/2,.62)
+   else f.put(i?'shiplamp':'jug',x,y,.31,0,.72)
+  }
+ }
  for(let j=0;j<2;j++)for(let k=-4;k<=4;k++){
   const name=goods[i][(k+4+j)%4],x=k*.449,z=j*.54-.25,a=.15*sin(k*3+i+j)
   if(name==='loaf')loaf(f,x,1.1,z,a,k+4)
@@ -166,6 +207,10 @@ function parcel(f){
 }
 function* market(f,b){
  sign(f,3,2.5,5.14,18.26,10.83,1.49)
+ for(const x of [-26,22]){
+  f.put('wagon',x,0,-12,.34,1.15)
+  for(const side of sides)f.put('sack',x+side*.38,.86,-12,.25)
+ }
  for(const [i,t] of b.stalls.entries()){
   stall(f.at(t.x,0,t.z),i)
   yield
@@ -193,12 +238,23 @@ function* approach(f,b,chart,width,depth){
   const x=width*(i/n-.5),strip=[]
   for(let j=0;j<=m;j++){
    const z=b.d/2+depth*j/m,p=from(b,x,z)
-   strip.push([x,chart.height(p.x,p.z)-b.y+.068,z])
-   if(i&&j)f.face('pave',0xb59f85,prev[j-1],prev[j],strip[j],strip[j-1])
+   strip.push([x,chart.height(p.x,p.z)-b.y+.097,z])
+   if(i&&j){
+    const kerb=j===1&&b.stalls,colour=b.bay?0xa7957e:0xb9a288
+    f.face(kerb?'stone':'pave',colour,prev[j-1],prev[j],strip[j],strip[j-1],1,[0,0,0,.23,.23,.23,.23,0])
+   }
   }
   prev=strip
   if(i%5===4)yield
  }
+}
+function streetLamp(f,x,z){
+ f.round('plain',pine,x,0,z,.16,.71,.111,9)
+ f.round('plain',ink,x,.7,z,.092,3.73,.063,9)
+ for(const y of [.19,.7,3.53,4.22])f.round('plain',brass,x,y,z,.124,.083,.124,9)
+ box(f,ink,x,4.22,z+.33,.087,.11,1.03)
+ f.beam('plain',pine,[x,3.6,z],[x,4.22,z+.6],.067)
+ f.lamp(x,4.21,z+.78,1.87,{glow:3.9})
 }
 function gallery(f,b){
  const z=b.d/2-b.walk
@@ -232,10 +288,20 @@ export function* forkStreet(m,s,row,chart){
    f.box('pave',0xc5b093,0,-3,0,q.w,3,q.d)
    for(const x of [-24,29])box(f,buff,x,0,0,.32,.026,50)
    for(const z of [-22,19])box(f,buff,0,0,z,62,.026,.32)
-   yield* approach(f,q,62,11)
+   for(const x of [-27,22,28])streetLamp(f,x,23)
+   yield* approach(f,q,chart,62,11)
+   for(const [x,w] of [[-33,4],[32.5,3]]){
+    const origin={...from(q,x,0),a:q.a,y:q.y,d:q.d}
+    yield* approach(f.at(x,0,0),origin,chart,w,11)
+   }
   }
-  if(!b.plot.gone)yield* approach(here(b),b,35,5)
-  for(const shop of s.street)if(!shop.plot.gone)yield* approach(here(shop),shop,shop.w,5.5)
+  if(!b.plot.gone)yield* approach(here(b),b,chart,35,6)
+  for(const shop of s.street)if(!shop.plot.gone){
+   const f=here(shop)
+   yield* approach(f,shop,chart,shop.w,shop.approach)
+   f.box('stone',0xc6b798,0,-.66,shop.d/2,shop.w,.69,.24)
+   if(shop.bay%2===1&&!shop.gallery)streetLamp(f,shop.w/2-.73,shop.d/2-.39)
+  }
   return
  }
  if(row.stock){

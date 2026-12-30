@@ -91,6 +91,19 @@ test('each street batch bakes in steps with finite vertices and every shop has a
   assert.ok(Array.from(forkStreet(m,s,row,a)).length>1)
   assert.ok(Object.values(m.batches).every(b=>b.vertices.every(Number.isFinite)))
   if(row.near)assert.ok(m.batches.glass&&m.goods.length)
+  if(row.ground){
+   // A slab under the hall alone does not cover the through road.
+   const {vertices:v,count}=m.batches.pave
+   for(const x of [-61,-10,22,54]){
+    const p=from(s,x,-1)
+    let found=false
+    for(let i=0;i<count*11;i+=11){
+     const u=v[i]+s.x,z=v[i+2]+s.z
+     if(Math.hypot(u-p.x,z-p.z)<.61&&v[i+4]>.95&&v[i+1]>a.height(u,z))found=true
+    }
+    assert.ok(found,'missing setts at '+x)
+   }
+  }
  }
  for(const night of [false,true]){
   const ids=new Set()

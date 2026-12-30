@@ -14,12 +14,12 @@ const stalls=[
 
 export function bellows(footprint){
  const id='bellows',name='Bellows Fork',plots=[],lots=[],street=[],marks=[]
- const add=(key,u,v,w,d,a=0)=>{
+ const add=(key,u,v,w,d,a=0,apron=0)=>{
   const p=from(origin,u,v),plot=footprint(p.x,p.z,hypot(w,d)/2+6)
   a+=origin.a
   const b={...p,a,w,d,plot,id:id+'.'+key},o={x:0,z:0,w,d,a}
   plot.shape.push({...o,turn:[cos(a),sin(a)],fall:2.6})
-  plot.clear.push({...o,w:w+6,d:d+6})
+  plot.clear.push({...from(o,0,apron/2),a,w:w+6,d:d+6+apron})
   plots.push(plot);lots.push(b)
   return b
  }
@@ -30,9 +30,11 @@ export function bellows(footprint){
   marks.push(m)
   return m
  }
- const market=add('market',17,-36,62,50)
+ const market=add('market',17,-36,62,50,0,11)
  const axis={x:0,z:0,a:market.a}
  market.plot.floors.push({...axis,w:62,d:50,y:0})
+ market.plot.clear.push({...from(axis,0,30.5),a:market.a,w:70,d:13})
+ for(const x of [-26,22])market.plot.solids.push(block({...axis,...from(axis,x,-12),a:axis.a+.34},0,0,2.04,4.16,2))
  market.corners=[[-23,18],[28,18],[-23,-21]]
  market.columns=[]
  for(let i=0;i<3;i++){
@@ -48,7 +50,7 @@ export function bellows(footprint){
   const mark=counter(market,key,title,{name:host,nodes:{first:{text,choices:[{say,cost:{gold},give:{[goods]:1}}]}}},x,z)
   return {x,z,key,title,mark}
  })
- const works=add('works',-35,-47,35,30)
+ const works=add('works',-35,-47,35,30,0,6)
  works.plot.solids.push(block(axis,0,0,35,30,42,-2),block(axis,0,17.24,3.12,.82,1.1))
  // Never send somebody looking for a crate on a plot left to a player.
  const open=()=>!works.plot.gone&&!market.plot.gone
@@ -75,8 +77,8 @@ export function bellows(footprint){
   for(const [bay,w,d,n,roof] of plan){
    const walk=3.6,mid=x+w/2,step=3.2+.12*(bay%4)
    const verge=mid<-40?.095*(mid+40):-.35
-   const b=add('shop'+bay,mid,verge+side*(5.5+(d+walk)/2),w,d+walk,side>0?PI:0)
-   Object.assign(b,{bay,n,roof,step,walk,h:4.38+step*(n-1),kind:'street',fork:true})
+   const b=add('shop'+bay,mid,verge+side*(5.5+(d+walk)/2),w,d+walk,side>0?PI:0,5.5+side*verge)
+   Object.assign(b,{bay,n,roof,step,walk,h:4.38+step*(n-1),kind:'street',fork:true,approach:5.5+side*verge})
    if(x===start||bay===plan.at(-1)[0])b.ends=[(x===start?-1:1)*(side>0?-1:1)]
    const f={...axis,a:b.a},o={...from(f,0,-walk/2),a:b.a}
    b.plot.floors.push({...from(f,0,d/2),a:b.a,w,d:walk,y:0})
