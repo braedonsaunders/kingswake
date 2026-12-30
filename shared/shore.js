@@ -1,4 +1,6 @@
 import {field} from './field.js'
+import {measured} from './lidar.js'
+import {rockPlanes,toJoint} from './rockPlanes.js'
 
 // The shore is narrower than the soil polygons. Sand in the subsoil does
 // not make a beach. Keep these windows on the surveyed water's edge.
@@ -59,6 +61,29 @@ export function shelfSoil(x,z,h,edge,rock=outcrop(x,z)){
  // island can hold soil on the inland side of a shoulder.
  const inland=smooth((edge-6.4*rock+1)/5)
  return Math.max(inland,1-rock)*smooth((h+.35)/.53)
+}
+
+// The laser records both slope and overhead cover. Carry an exposed
+// shoulder to the water, but let soil reach it too in a sheltered bay.
+// Trees, low plants and the terrain all use this same fraction of rock.
+const [bed,first,second]=rockPlanes()
+export function bareBank(tile,x,z,h,edge){
+ const seen=measured(tile,x,z,true)
+ const inland=Math.min(1,seen*1.55)
+ if(edge>=26)return inland
+ const rise=smooth((h/(2+edge)-.09)/.45)
+ const back=field(.032*x+.018*z,.06*z-.034*x)
+ const width=25*smooth((.72*seen+.34*rise+.40*back-.17)/.7)
+ const bare=Math.max(smooth((width-edge+.4)/3.6),smooth((seen-.14)/.52))
+ const blend=smooth((26-edge)/4)
+ if(h<.32||bare<.15)return inland+(bare-inland)*blend
+ // Soil settles on the low side of a bed where it meets a split.
+ // Break up the seams so a whole row of trees never grows on one line.
+ const crack=Math.min(Math.abs(toJoint(first,x,h,z)),Math.abs(toJoint(second,x,h,z)))
+ const step=Math.abs(toJoint(bed,x,h,z)-.21)
+ const trap=Math.max(1-crack*.69,1-step*1.35)
+ const soil=smooth((trap+.93*field(x*.16,z*.14)-1.02)/.58)*smooth((h-.32)/.81)
+ return inland+(bare*(1-.9*soil)-inland)*blend
 }
 
 // Blend neighbouring survey cells so neither the lip nor a cliff ends at

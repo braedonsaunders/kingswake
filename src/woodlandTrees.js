@@ -13,12 +13,15 @@ const up=V(0,1,0)
 
 // tucked: every point also knows where it lies in the plainer model that takes
 // over further out, so that one is folded into the other on the way.
-export function strips(tucked=false){
+export function strips(tucked=false,top=15){
+ // The survey measures to the topmost needles. Keep the stump cut
+ // where it is and fit the whole live crown above it to fifteen metres.
+ const fit=y=>y<=.74||top===15?y:.74+(y-.74)*(14.26/(top-.74))
  const pos=[],norm=[],colors=[],uv=[],index=[],tuck=[]
  return {
   vertex(p,n,u,v,shade,tint,to,pale=1){
-   if(tucked)to?tuck.push(to.x-p.x,to.y-p.y,to.z-p.z,pale):tuck.push(0,0,0,1)
-   pos.push(p.x,p.y,p.z)
+   if(tucked)to?tuck.push(to.x-p.x,fit(to.y)-fit(p.y),to.z-p.z,pale):tuck.push(0,0,0,1)
+   pos.push(p.x,fit(p.y),p.z)
    norm.push(n.x,n.y,n.z)
    uv.push(u,v)
    if(tint)colors.push(shade*tint[0],shade*tint[1],shade*tint[2])
@@ -82,7 +85,7 @@ const tipWidth=[.92,.79,.89,.84,.92,.84,.84,.78,.7,1,.89,1,.94,.67,.94,.88]
 const rolled=(side,roll)=>side.clone().multiplyScalar(cos(roll)).addScaledVector(up,sin(roll))
 // plain: the same spray in the plainer model, [to, across, width, bow, steps], or
 // nothing where that one does without it and it draws in to its twig.
-function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,sag=0,plain){
+export function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,sag=0,plain){
  const q=V(),own=V(),P=V()
  const set=(point,to,across,width,bow,steps,t,edge)=>{
   // Between two rungs a card is flat.
@@ -151,7 +154,7 @@ function fan(g,start,tip,across,width,flip,heel,shrink=false){
  g.join(2)
 }
 
-export function shape(form,level,twigs){
+export function shape(form,level,twigs,spray=branchCard){
  const r=streetRandom(13743+form*3341),own=kinds[form]
  // An elm is all fork and fountain. It has nothing to spare.
  const close=level===2,away=level===0&&!own?.vase
@@ -159,7 +162,8 @@ export function shape(form,level,twigs){
  const tiered=form===0||form===4||form===12,large=form>=4&&!own,fir=form===7,dead=form===13
  // What the next plainer model of this tree does with the same boughs.
  const further=level?level-1:null,awayNext=further===0&&!own?.vase,folds=further!==null&&!(level===1&&own?.vase)
- const leaves=strips(folds),wood=strips(folds)
+ const leader=form===0?16.08:form===4?16.59:form===12?16.61:15
+ const leaves=strips(folds,leader),wood=strips(folds,leader)
  const baseRadius=own?.radius??(pine?(large?.18:.14):[.383,.192,.336,.25][kind])
  const lean=crownLean[form]??.2,wobble=own?.wobble??0,top=own?.broken??14.9
  function spine(y){
@@ -292,25 +296,25 @@ export function shape(form,level,twigs){
     if(!has(level))continue
     const across=way.clone().cross(face).normalize(),like=l=>[l===2?end:end.clone().addScaledVector(way,size*(l===0&&!vase?.42:.22)),across,size*(l===2?1.08:l===0&&!vase?1.76:1.36),.2,l===2?2:1]
     const [to,,width,bow_,steps]=like(level)
-    branchCard(leaves,start,to,across,out,width,bow_,sheet,light,steps,crown,clump,.14,folds?has(further)?like(further):null:undefined)
+    spray(leaves,start,to,across,out,width,bow_,sheet,light,steps,crown,clump,.14,folds?has(further)?like(further):null:undefined)
    }
   }else{
    const size=(.74+.47*radius)*(tiered?.94:own?.size??1)*(1-.34*crest)
    const main=l=>l||j%2===0||own||fir,whole=at(1.12),broad=rolled(side,tilt),like=l=>[whole,broad,size*(l===2?1:l===0?own||fir?1.42:1.95:1.24),bow,l===2?3:1]
-   if(main(level))branchCard(leaves,from,whole,broad,out,like(level)[2],bow,sheet,light,like(level)[4],crown,clump,0,folds?main(further)?like(further):null:undefined)
+   if(main(level))spray(leaves,from,whole,broad,out,like(level)[2],bow,sheet,light,like(level)[4],crown,clump,0,folds?main(further)?like(further):null:undefined)
    if(!dead)for(const dir of [-1,1]){
     const end=at(.83+r()*.23).addScaledVector(side,dir*size*.45)
     end.y+=tiered?r()*.36-.08:r()*.77-.21
     if(fir)end.y+=.2
     const has=l=>l===2||l===1&&(j+(dir>0?1:0))%2===0
-    if(has(level)){const flat=rolled(side,tilt+dir*1.19);branchCard(leaves,at(.21),end,flat,out,size*.86,bow*.65,sheet,light*(fir?1.33:1.13),close?2:1,crown,clump,0,folds?has(further)?[end,flat,size*.86,bow*.65,1]:null:undefined)}
+    if(has(level)){const flat=rolled(side,tilt+dir*1.19);spray(leaves,at(.21),end,flat,out,size*.86,bow*.65,sheet,light*(fir?1.33:1.13),close?2:1,crown,clump,0,folds?has(further)?[end,flat,size*.86,bow*.65,1]:null:undefined)}
    }
   }
  }
  // The leader: this year's growth, straight up out of the middle.
  if(!hardwood&&!dead&&!vase)for(let k=0;k<(away?2:3);k++){
   const a=k*1.05+form,side=V(cos(a),0,sin(a)),h=(own?own.high:pine?14.6:14.7)-1.5
-  branchCard(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),tiered?.82:.86,0,sheet,1.12,1,crown,spine(h),0,folds&&further===0&&k===2?null:undefined)
+  spray(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),tiered?.82:.86,0,sheet,1.12,1,crown,spine(h),0,folds&&further===0&&k===2?null:undefined)
  }
  const body=wood.finish()
  // Keep the trunk and roots solid when the eye passes through a branch.

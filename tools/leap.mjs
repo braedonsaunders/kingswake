@@ -146,9 +146,11 @@ function install(){
   const ex=dx-(u?(r.x-u.x)/dt*drift:0),ez=dz-(u?(r.z-u.z)/dt*drift:0)
   const left=Math.hypot(ex,ez),rise=u?(r.y-u.y)/dt*drift:0
   const yaw=Math.atan2(ex,-ez),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-  const pitch=up?-.12:left>9700?-.024:Math.max(-1.36,-Math.atan2(Math.max(0,h+rise-4),Math.max(1,left)))
+  // Keep diving while the vertical glide would carry us underground.
+  // Levelling out there spends the remaining glide beyond the port.
+  const pitch=up?-.12:left>9700?-.024:Math.max(-1.36,-Math.atan2(Math.max(h*.26,h+rise-4),Math.max(1,left)))
   const move=(angle,n)=>Math.max(-n,Math.min(n,Math.round(angle/.0021)))
-  if(turn||left>12&&ex*dx+ez*dz>0){
+  if(turn||left>6&&ex*dx+ez*dz>0){
    for(let i=0;i<16;i++){
     const movementX=move(wrap(yaw-b.yaw),110),movementY=move(b.pitch-pitch,90)
     if(!movementX&&!movementY)break

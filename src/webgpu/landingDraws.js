@@ -57,7 +57,10 @@ export function* landingDraws(renderer,draw,eye,preview=false){
   const seen=new Set(),spare=[]
   for(const item of items){
    if(preview&&!atTitle())return
-   if(!preview&&empty(item.object))spare.push(item)
+   // A colour graph can take a whole frame even for an empty sample.
+   // Build it on the actual world attachments while the curtain is up.
+   // The cheaper shadow variants can follow in idle time.
+   if(!preview&&empty(item.object)&&(!eye||item.camera!==eye))spare.push(item)
    else if(item.behind){
     // Leave uploads for the first real draw. Most rails share a graph.
     const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId}=item

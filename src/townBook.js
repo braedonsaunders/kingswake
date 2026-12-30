@@ -1,8 +1,8 @@
 import {listed} from '../shared/getaway.js'
+import {assaults,scoutNote,within} from '../shared/raids.js'
+import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
 import {rationsLeft,foodOutlook} from './townSteps.js'
 import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
-import {assaults,within,scoutNote} from '../shared/raids.js'
-import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
 // The pages of the town book: what is wanted, who lives here and why they feel

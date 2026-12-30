@@ -43,7 +43,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  base.userData.prune=true
  if(leaves)leafy(base).defines.SPRAYS=1
  else base.alphaTest=.001
- const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),survey=uniform(clock.survey.value)
+ const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),bend=uniform(clock.bend?.value??clock.heading.value),survey=uniform(clock.survey.value)
  const walk=uniform(clock.walk?.value??new T.Vector2(0,-1))
  const goneAt=uniform(new T.Vector3(...gone)),castAt=uniform(new T.Vector2(...cast)),tuckAt=uniform(new T.Vector2(...tuck))
  const shade=uniform(leaves?dim:1),tone=uniform(leaves?distant:1),frost=leaves&&uniform(exposure(base).value)
@@ -71,13 +71,13 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   const part=limber?parted(root.xz,h,eye,walk):brush
   return moving(clock.time,time=>{
    const wind=gust(root.xz,time)
-   let drift=heading.mul(sway(root.xz,h,time,wind))
+   let drift=bend.mul(sway(root.xz,h,time,wind))
    if(leaves){
     const flicker=at.dot(vec3(.84,1.81,1.93)).sub(time.mul(3.61)).sin()
     drift=drift.add(heading.mul(wind).add(vec2(heading.y,heading.x.negate()).mul(flicker,.53)).mul(tip,.128))
    }
    const d=drift.add(part,prune(at.xz.add(drift).sub(root.xz),branchRoom))
-   let lift=drift.dot(drift).mul(-.14).sub(part.dot(part).mul(.34))
+   let lift=drift.dot(drift).mul(-.5).div(h.max(3.6)).sub(part.dot(part).mul(.34))
    // Snow builds on the broad back of each spray and weighs down the tip.
    if(leaves)lift=lift.add(tip.mul(-.14).add(.057).mul(frost.z,smoothstep(.1,1,h)))
    const bent=p.add(localDrift(m,vec3(d.x,lift,d.y)))
