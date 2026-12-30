@@ -10,3 +10,6 @@
 .crewmates{display:flex;flex-direction:column;gap:2px;margin:4px 0 10px;padding:8px 0;border-block:1px solid #8fe6cc33}
 .crewmates .desc{margin-left:8px}
 .crewmates .with{margin:4px 0;text-align:center;color:#bfe9da;font-size:15px}
+#crew-tags .high{padding:2px 7px 0;background:linear-gradient(#04141891,#04141880 78%,transparent 90%);border-radius:4px}
+#crew-tags .high small{opacity:1}
+#crew-tags .distant::after{width:8px;height:8px;border:1px solid #092528;box-shadow:0 0 3px #fff}

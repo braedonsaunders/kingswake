@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {MeshBasicMaterial,PerspectiveCamera} from 'three/webgpu'
+import {bankTile,bankOrigin} from '../src/bank.js'
+import {mineEye,mineView} from '../src/earthworks.js'
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand,stride} from '../shared/lakeside.js'
 
@@ -23,4 +26,59 @@ test('nobody gets wedged under the roof of a home-made tunnel',()=>{
   }
  }
  assert.ok(tried>100,'only '+tried)
+})
+
+test('all four corners of the near plane stay clear of rock through a change of stance',()=>{
+ const land=realmLand({height:()=>4,water:()=>false})
+ land.apply({x:0,y:1,z:0,r:1.25,lo:0,hi:1.8})
+ for(const state of [{},{posture:1},{posture:2},{lift:.8},{rung:{}},{aim:true}]){
+  const q={x:1.21,y:0,z:0,...state}
+  for(const pitch of [-1.45,0,.8,1.45]){
+   const camera=new PerspectiveCamera(q.aim?29:96,2.33,.18,18000)
+   camera.position.set(q.x,(q.posture===2?.41:q.posture?1.09:1.67)+(q.lift||0),0)
+   camera.rotation.set(pitch,-Math.PI/2,0,'YXZ')
+   assert.ok(mineEye(land,camera,q))
+   const h=Math.tan(camera.fov*Math.PI/360)*camera.near
+   for(const u of [-1,1])for(const v of [-1,1]){
+    const p=camera.position.clone().set(u*h*camera.aspect,v*h,-camera.near).applyQuaternion(camera.quaternion).add(camera.position)
+    assert.ok(land.density(p.x,p.y,p.z)>.05)
+   }
+  }
+ }
+})
+
+test('a new shaft restores the outside only where it can be seen',()=>{
+ const land=realmLand({height:()=>5,water:()=>false})
+ const hidden=mineView(land),camera=new PerspectiveCamera(75,1.7,.06,18000)
+ for(let z=-10;z<=0;z++)land.apply({x:0,y:1,z,r:1.3,lo:0,hi:2})
+ camera.position.set(0,1.6,0)
+ camera.rotation.x=1.5
+ assert.equal(hidden(camera),true)
+ land.apply({x:0,y:3,z:0,r:1.3,lo:1,hi:6})
+ assert.equal(hidden(camera),false)
+ camera.rotation.x=-1.5
+ assert.equal(hidden(camera),true)
+ camera.position.z=-10;camera.rotation.set(.4,Math.PI,0,'YXZ')
+ assert.equal(hidden(camera),true)
+})
+
+test('the two copies of a rim have identical GPU coordinates even at different digging depths',()=>{
+ const x=-20992,z=384,origin=bankOrigin(x,z),mat=new MeshBasicMaterial()
+ const land=realmLand({height:()=>6,water:()=>false})
+ const cut={x,y:.45,z:z+8,r:1.45},lower={x:x+10,y:-5,z:z+8,r:1}
+ land.apply(cut);land.apply(lower)
+ const rim=(u,edits)=>{
+  const tile=bankTile(land,mat,u,z,edits,origin),a=tile.geometry.attributes.position
+  const entries=[]
+  for(let i=0;i<a.count;i++){
+   const px=a.getX(i)*tile.scale.x+tile.position.x
+   if(px>=x-1/3&&px<x)entries.push([a.getX(i),a.getY(i),a.getZ(i)])
+  }
+  tile.geometry.dispose()
+  return {entries,at:tile.position.toArray(),scale:tile.scale.toArray()}
+ }
+ const left=rim(x-16,[cut]),right=rim(x,[cut,lower])
+ assert.ok(left.entries.length>48)
+ assert.deepEqual(left,right)
+ mat.dispose()
 })

@@ -691,6 +691,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function prepareFlight(q){
   learn(q.kind,'run');learn(q.kind,'crouch');learn(q.kind,'surrender');learn(q.kind,'huddle')
  }
- const self={root,add,update,prepareFlight,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
+ const self={root,add,update,pose:skin?.step,prepareFlight,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
  crowds.add(self);return self
 }

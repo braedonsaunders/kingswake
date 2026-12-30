@@ -34,7 +34,7 @@ export function cabinAction(world,p,{op}){
  if(op==='open'||op==='close'){
   const c=cabinOf(s.hull)
   const occupied=()=>hands(world,s).some(o=>{
-   const at=local(o)
+   const at=!o.soar&&local(o)
    return at&&Math.abs(at.x-c.x)<c.w&&Math.abs(at.z-c.z)<.34&&at.y<c.sill+.16
   })
   if(op==='close'&&occupied())return no('Step clear of the doorway first.')

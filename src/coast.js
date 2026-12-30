@@ -2,8 +2,9 @@ import {atTitle} from './landing.js'
 import {uploadedVertices} from './webgpu/staticBuffers.js'
 import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
-import * as T from 'three'
-import {bankGround} from './bank.js'
+import * as T from 'three/webgpu'
+import {frontFacing,vec3} from 'three/tsl'
+import {bankGround,bankOrigin} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
 import {square} from '../shared/lakeside.js'
 import {landTiles} from './webgpu/landTiles.js'
@@ -136,8 +137,14 @@ export function coasts(scene,chart,quality,sky,renderer){
  roads.uniforms.stride={value:stride}
  let pastX,pastZ
  const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
+ // A reverse face is the inside of solid rock. Keep it opaque even
+ // while the next stroke or a change of stance moves the eye.
+ const dug=shoreMaterial(firepit,roads,sky),finish=dug.kw.output
+ dug.side=T.DoubleSide
+ dug.kw.output=state=>frontFacing.select(finish(state),vec3(.002,.0015,.001))
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
+ root.userData.mineKeep=true
  root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
  scene.add(root);root.updateMatrixWorld(true)
  // Dug banks have their own topology. The deep floor follows the
@@ -198,7 +205,7 @@ export function coasts(scene,chart,quality,sky,renderer){
     pending=true;if(dist<14400)urgent=true
     if(!tile?.mesh)return false
    }else{
-    const bank=tile?.bank||bankGround(chart,mat,x,z),mesh=bank.update(edits)
+    const bank=tile?.bank||bankGround(chart,dug,x,z,origin),mesh=bank.update(edits)
     if(!tile?.bank&&tile?.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
     if(tile?.bank)place(mesh);else attach(mesh)
     tile={bank,mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
@@ -250,11 +257,28 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
   if(show&&tile.mesh){
    tile.mesh.castShadow=tile.canCast&&dist<25600
-   draw.push(tile.mesh)
+   if(!tile.bank||!draw.includes(tile.mesh))draw.push(tile.mesh)
   }
   return true
  }
- function refresh(x,z,initial=false,up=0,digging=false,approach=null){
+ // Parents and their siblings can still be in flight after a landing.
+ // Never depend on the surface quadtree for the walls around the eye.
+ let below=false,origin=bankOrigin(0,0)
+ function banks(x,z,radius){
+  const X=Math.floor(x/16)*16,Z=Math.floor(z/16)*16
+  for(let r=0;r<=Math.ceil(radius/16);r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
+   if(Math.max(Math.abs(i),Math.abs(j))!==r)continue
+   const u=X+i*16,v=Z+j*16
+   if(!chart.map.has(square(u,v)))continue
+   const d=Math.hypot(Math.max(0,u-x,x-u-16),Math.max(0,v-z,z-v-16))
+   if(d>radius)continue
+   if(visit(u,v,16,true)){
+    const m=store.get(u+':'+v+':16').mesh
+    if(m&&!draw.includes(m))draw.push(m)
+   }
+  }
+ }
+ function refresh(x,z,initial=false,up=0,digging=false,approach=null,mine=false){
   // Travel between frames, even when no tile needs refreshing. The tiles below
   // measure from the last time they were laid out, which is another place.
   if(pastX!==undefined)stride.set(Math.abs(x-pastX),Math.abs(z-pastZ))
@@ -264,6 +288,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
   const tx=approach?.x??x,tz=approach?.z??z
   const height=approach?0:Math.max(0,up-chart.fast(x,z)-30)
+  if(mine!==below){pending=true;below=mine}
   if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(tx-cx)+Math.abs(tz-cz)+Math.abs(height-altitude)+Math.abs(x-eyeX)+Math.abs(z-eyeZ)<7)return
   if(chart.version!==lastVersion)rush=performance.now()+900
   spade=digging
@@ -283,6 +308,28 @@ export function coasts(scene,chart,quality,sky,renderer){
   urgent=false
   for(const mesh of draw)mesh.visible=false
   draw.length=0
+  // Stay close enough for sub-millimetre vertices.
+  if(chart.map?.size&&Math.max(Math.abs(cx-origin.x),Math.abs(cz-origin.z))>1152){
+   origin=bankOrigin(cx,cz)
+   for(const [key,tile] of store)if(tile.bank){
+    root.remove(tile.mesh);tile.mesh.geometry.dispose();store.delete(key)
+   }
+  }
+  if(chart.map?.has(square(x,z))&&up<chart.source.height(x,z)+.3){
+   const deadline=strokes
+   strokes=Infinity
+   banks(x,z,7)
+   strokes=deadline
+  }
+  if(mine){
+   banks(x,z,64)
+   for(const mesh of draw)mesh.visible=true
+   // A long passage may cross hundreds of banks without a surface refresh.
+   for(const [key,tile] of store)if(tile.bank&&tile.last<revision-7){
+    root.remove(tile.mesh);tile.mesh.geometry.dispose();store.delete(key)
+   }
+   return
+  }
   // Finish the skyline before spending a frame under one tree. The
   // outer ring has a whole tile of travel in which to arrive. Keep these
   // coarse grids for the return trip, even after their children retire.

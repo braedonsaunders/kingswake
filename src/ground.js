@@ -1,4 +1,4 @@
-import {shoreKind} from '../shared/shore.js'
+import {shoreKind,shelfSoil,northBluff} from '../shared/shore.js'
 import {standAt} from '../shared/forestStand.js'
 
 // What kind of ground each corner of a terrain tile is, for the shader:
@@ -30,8 +30,13 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
   const rim=Math.min(1,(26-edge)/13,(7-h)/2)
   if(kind===3)marsh=Math.max(marsh,rim)
   else if(kind===4)beach=-rim
-  else if(kind<2)ledge=rim*(1-Math.max(marsh,m[5],beach,damp))
+  else if(kind<2){
+   const earth=shelfSoil(X,Z,h,edge)
+   ledge=rim*(1-Math.max(marsh,m[5],beach,damp))*(1-earth)
+   rock*=1-earth*rim
+  }
  }
+ if(edge<36&&pool===null)rock=Math.max(rock,northBluff(X,Z))
  a[k]=255*marsh;a[k+1]=255*mead;a[k+2]=255*m[5];a[k+3]=255*rock
  b[k]=128+Math.round(127*beach);b[k+1]=255*litter
  // How deep it lies under a pond or a brook, in quarters of ten metres.
