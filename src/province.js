@@ -618,6 +618,8 @@ export async function province(renderer,chart,g,api,ready){
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
+   // Towns have stopped updating, but the people underground still move.
+   towns.throng.pose?.()
    deepNow=true
    for(const o of scene.children){
     const keep=o.isLight||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under.hasSky)||o===sea.uniforms.keyLight?.target
