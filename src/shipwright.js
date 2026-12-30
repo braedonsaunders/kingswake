@@ -20,7 +20,7 @@ import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,w
 export * from './timbers.js'
 import {form,stowage} from '../shared/hullDeck.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,wrap} from '../shared/navy.js'
+import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {steamworks,openHold} from './workboats.js'
 
 // The ships of the lake. Everything is measured from one set of lines: strakes
@@ -1275,7 +1275,11 @@ export function model(s,detail=true,lamps){
    root.position.set(x,damp(root.position.y,motion.y,trim+1.4,dt),z)
    if(s.steady&&!s.active&&s.port&&!s.yard){
     // A fender takes the inshore shove before the lines check her.
-    const across=max(-.045,.14*Math.tanh(6*roll+2*root.position.y)),along=.16*Math.tanh(pitch*9)
+    // Even inside a breakwater a gust catches the bare spars.
+    const w=windAt(worldTime),a=w.yaw-yaw
+    const gust=clamp((w.speed-4)/6,0,1)*(.45+.65*sin(t*1.32+x)+.38*sin(t*.78+z))/(1+weight)
+    const across=max(-.045,.14*Math.tanh(6*roll+2*root.position.y+gust*sin(a)))
+    const along=.16*Math.tanh(pitch*9+gust*cos(a))
     root.position.x+=across*cos(yaw)+along*sin(yaw)
     root.position.z+=across*sin(yaw)-along*cos(yaw)
    }
