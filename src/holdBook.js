@@ -330,7 +330,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const since=(d.log||[]).filter(l=>l[0]>g.w.time-DAY*.36&&l[2]!=='ask').slice(-4).map(l=>l[1]),lines=[...new Set([...m.news,...since])].slice(0,4),diff=Object.entries(m.diff).filter(([k,n])=>goods[k]&&n)
   dialog().innerHTML=`<div class="panel hb-dawn"><button class="close" data-do="back" aria-label="Close">×</button><div class="label">Morning in ${safe(h.name)}</div><h2>Day ${m.day}</h2><p class="sky">${sky}</p>${lines.length?lines.map(t=>`<p>${safe(t)}</p>`).join(''):`<p>${m.cold?'The fires went out in the night. Nobody is saying much.':m.hungry?'There is nothing for breakfast.':'Somebody has put the kettle on.'}</p>`}
    ${diff.length?`<div class="hb-diff">${diff.map(([k,n])=>`<span class="${n<0?'bad':''}">${icon(k)}${n>0?'+':'−'}${Math.abs(n)}</span>`).join('')}<small>since yesterday morning</small></div>`:''}
-   ${d.asks?.length?`<h3>Asked for today</h3>${d.asks.map(o=>{const q=d.folk.find(q=>q.id===o.q);return q?`<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.hint}</small></div>`:''}).join('')}`:''}
+   ${d.asks?.length?`<h3>Daily requests</h3><p>These earn crowns. See People for wishes that count towards staying for good.</p>${d.asks.map(o=>{const q=d.folk.find(q=>q.id===o.q);return q?`<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.hint}</small></div>`:''}).join('')}`:''}
    <div class="hb-row">${btn('Get up','back','action')}<button class="action" data-hb="book">Town book</button></div></div>`
   dialog().firstChild.onclick=e=>{if(e.target.closest('[data-hb="book"]'))book(h.id,'town')}
   g.sound?.play('page',.6)
