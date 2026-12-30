@@ -1,3 +1,4 @@
+import {openStores} from './stores.js'
 import {bellows,seatFork} from './fork.js'
 import {glasshouse,seatStation} from './station.js'
 import {governmentDock,seatDock} from './corvenne.js'
@@ -181,6 +182,12 @@ function plan(def){
  return {id,name,x,z,r,revision:1,city:def,site,streets,lots,squares,quays,terrace,walks,gardens,plots,marks}
 }
 export const cities=cityPreview?[plan(deux),governmentDock(footprint),glasshouse(footprint),bellows(footprint)]:[]
+for(const s of cities)openStores(s)
+export function cityShopsAt(x,z){
+ for(const s of cities)if(s.stores&&Math.abs(x-s.x)<s.r&&Math.abs(z-s.z)<s.r){
+  for(const l of s.stores.shops)if(!l.plot.gone&&Math.abs(x-s.x-l.x)<14&&Math.abs(z-s.z-l.z)<14)return s.stores
+ }
+}
 export const railway=cities.find(c=>c.rails)?.rails
 export function seatCities(ground,changed){
  for(const city of cities)if(!changed||changed(city)){
@@ -216,6 +223,7 @@ export function seatCities(ground,changed){
     up.y=bottom.y=y
     down.y=bell.y=top.y=y+b.h+15
    }
+   if(b.store)b.plot.shape[1].y=y-.45
    if(b.mark){
     b.plot.shape[1].y=y-.45
     b.mark.y=y

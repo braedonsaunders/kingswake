@@ -1,3 +1,4 @@
+import {openShop} from './shops.js'
 import {cities} from './cities/blocks.js'
 import {from} from './plan.js'
 import {railPosition} from './cities/station.js'
@@ -241,15 +242,21 @@ export function cityCasts(cast){
   const square=s.squares.find(q=>q.ward===4)
   cast({id:s.id,x:s.x,z:s.z,r:s.r+60,people:[],roster(w,chart,eye,reach){
    const list=[],t=w.time
-   function place(i,p,a,as,clip,prop,activity,group,run,post){
+   function place(i,p,a,as,clip,prop,activity,group,run,post,counter){
     if((eye.x-p.x)**2+(eye.z-p.z)**2>(reach+12)**2)return
     const id=post?'quay'+i:'square'+i+'.'+as,seed=post?.seed??427+i
     const hat=activity==='police'?{name:'peaked',tint:0x202b3d}:activity==='speech'?{name:'topper',tint:0x34251c}:
      post&&as==='docker'&&seed%3?{name:'tuque',tint:seed%2?0x953b29:0x2e3946}:null
-    list.push({id,key:s.id+'.'+id,seed,as,role:activity||as,hat,post,
+    list.push({id,name:counter?.keeper.name,dye:counter?.keeper.dye,yield:counter?false:undefined,key:s.id+'.'+id,seed,as,role:activity||as,hat,post,
      talk:{place:s.id,kind:as,id:i,activity:activity||clip,seed:post?seed:i,group},
      mobile:!post&&s.rails&&[601,604,606].includes(i),sunday:!post&&!!(s.rails||s.fork||activity),work:!!s.fork,size:as==='lad'||as==='lass'||as==='cub'?.76:1,
-     detail:2,at:{x:p.x-s.x,z:p.z-s.z,y:p.y,rise:activity==='speech'?.52:.065,a:a-PI,clip,prop,run:run??t*1.2}})
+     detail:2,at:{x:p.x-s.x,z:p.z-s.z,y:p.y??undefined,rise:activity==='speech'?.52:.065,a:a-PI,clip,prop,run:run??t*1.2}})
+   }
+   for(const l of s.stores?.shops||[])if(!l.plot.gone&&openShop(w,l.shop)){
+    for(const c of l.shop.counters){
+     const {x,z}=s.stores.world(c.at.x,c.at.z)
+     place(c.id,{x,z,y:l.y},l.a+PI,c.keeper.as,'tally','books',l.shop.kind,null,undefined,null,c)
+    }
    }
    assembly(s,t,w.province.steam,w.province.rail,chart,eye,reach+12,place)
    if(s.streets){

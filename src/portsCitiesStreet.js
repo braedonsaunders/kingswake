@@ -53,7 +53,7 @@ const stonework=b=>b.fork?['brick',[0xeac693,0xa47559,0xceaf8a,0xf5dca3][b.bay%4
 function frontage(g,b){
  const {h,walk,roof:type,bay}=b,d=b.d-walk,w=b.w-.14,z=d/2
  const f=g.at(0,0,-walk/2),surface=stonework(b),[material,wall]=surface
- if(b.trade){
+ if(b.trade||b.store){
   f.box(material,wall,0,3.84,0,w,h-3.84,d)
   f.box(material,wall,0,-1,-z+.15,w,4.85,.3)
   for(const side of sides){
@@ -162,8 +162,8 @@ function display(f,x,z,w,c,i,door,row,kind){
 }
 
 function bays(f,b,row,sign){
- const {w,h,bay,step,trade}=b,z=b.d/2-b.walk,hotel=trade==='hotel',c=paint[bay%5]
- const goods=dresser(name(b)-13)
+ const {w,h,bay,step}=b,trade=b.trade||b.store,z=b.d/2-b.walk,hotel=trade==='hotel',c=paint[bay%5]
+ const goods=b.store?.shop.window||dresser(name(b)-13)
  const n=hotel?7:max(2,round(w/(2.8+bay%3*.54))),width=(w-.7)/n
  for(let i=0;i<n;i++){
   const x=(i-(n-1)/2)*width
@@ -203,7 +203,7 @@ function bays(f,b,row,sign){
  if(row.stock){
   if(hotel)sign(f,17,0,3.97,z+3.09,13.26,1.32)
   else{
-   sign(f,name(b),0,3.13,z+.32,min(w-.61,10.71),.69)
+   sign(f,b.store?.shop.sign??name(b),0,3.13,z+.32,min(w-.61,10.71),.69)
    if(bay%3!==1||trade)for(const t of sides)shade(f,t*(W+1.25)*.5,z,W-1.23,c)
   }
  }else if(row.near){
