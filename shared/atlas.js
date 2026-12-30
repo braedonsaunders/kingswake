@@ -353,12 +353,21 @@ export function* tiledSurvey(baseBuf,initial=[]){
   const tb=new Int16Array(tileBuf,p,n);p+=n*2
   const tcov=new Uint8Array(tileBuf,p,n);p+=n
   const tcan=new Uint8Array(tileBuf,p,5*(w>>2)*(h>>2))
+  // Unpack long rows in slices. Publish the entire tile together so
+  // a walker cannot see half a channel before its banks arrive.
+  const heights=new Int16Array(n),depths=bed&&new Int16Array(n)
   for(let y=0;y<h;y++){
-   let ac=0,ab=0,sRow=y*w,dRow=(y0+y)*nx+x0
-   for(let x=0;x<w;x++){
-    ac+=tc[sRow+x];clearance[dRow+x]=ac
-    if(bed){ab+=tb[sRow+x];bed[dRow+x]=ab}
+   let ac=0,ab=0,sRow=y*w
+   for(let i=sRow;i<sRow+w;i++){
+    heights[i]=ac+=tc[i]
+    if(depths)depths[i]=ab+=tb[i]
    }
+   if(reseat&&(y&127)===127)yield
+  }
+  for(let y=0;y<h;y++){
+   const src=y*w,dst=(y0+y)*nx+x0
+   clearance.set(heights.subarray(src,src+w),dst)
+   if(bed)bed.set(depths.subarray(src,src+w),dst)
   }
   // The chart worker takes ownership of tileBuf after this call.
   p+=tcan.byteLength
