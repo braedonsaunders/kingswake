@@ -33,7 +33,7 @@ import {wares,wareKeys} from '../shared/market.js'
 import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
-import {maple,layOfLand,buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
+import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
@@ -69,7 +69,7 @@ export function tellHolds(world,only){
 }
 // For somebody who has just come: everything, once.
 export const hearths=world=>Object.fromEntries((world.w.province.holds||[]).map(h=>[h.id,whole(world,h)]))
-export const holdOf=(world,b)=>world.w.province.holds?.find(h=>distance(h,b)<reach)
+export const holdOf=(world,b)=>onSurface(b)?world.w.province.holds?.find(h=>distance(h,b)<reach):undefined
 // Whether people who live here will put it up, rather than nobody in particular.
 export const tended=(world,b)=>{const h=holdOf(world,b);return !!h&&!mindOf(world).get(h.id)?.refused.has('b'+b.id)}
 

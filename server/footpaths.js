@@ -6,7 +6,7 @@ import {works,isWork,workCollision,onWharf,onStaging,isPier,wharfFloor} from '..
 import {inside,size,structureCollision} from '../shared/rules.js'
 import {floorAt,approachFloor} from '../shared/foundation.js'
 import {homes} from '../shared/homes.js'
-import {feet,lengthOf} from '../shared/holds.js'
+import {feet,lengthOf,onSurface} from '../shared/holds.js'
 const {hypot,abs,round,max,min}=Math
 const {R,W}=feet,N=W*W
 const steps=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]]
@@ -33,7 +33,7 @@ export function footpaths(chart,v,home){
   const i=Math.floor(x/8),j=Math.floor(z/8),key=i*32768+j
   let list=tiles.get(key)
   if(!list){
-   near??=v.builds.filter(b=>hypot(b.x-home.x,b.z-home.z)<R+12)
+   near??=v.builds.filter(b=>onSurface(b)&&hypot(b.x-home.x,b.z-home.z)<R+12)
    list=near.filter(b=>b.stage||isPier(b.kind)||abs(b.x-i*8-4)<=18&&abs(b.z-j*8-4)<=18)
    tiles.set(key,list)
   }

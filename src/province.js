@@ -3,6 +3,7 @@ import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
+import {inDig} from '../shared/lakeside.js'
 import {mineEye,mineView,mineWorks,shaftWorks} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
@@ -323,16 +324,17 @@ export async function province(renderer,chart,g,api,ready){
   o.loose?.cloth?.dispose();o.hat?.release?.();o.glasses?.release?.()
   scene.remove(o.group);crew.delete(id)
  }
- function moorings(dt,helm){
+ function moorings(dt,helm,mine=false){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
   // another ship casts off, avoiding two hulls flickering in place.
-  fast.begin()
-  const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
-  if(helm.ashore)for(const ship of g.w.fleet.enemies)if((ship.haven||ship.hunt)&&ship.hp>0)crewAtPier.push({ship,berthed:true})
-  for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
+  if(!mine)fast.begin()
+  const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
+  if(!mine&&helm.ashore)for(const ship of g.w.fleet.enemies)if((ship.haven||ship.hunt)&&ship.hp>0)crewAtPier.push({ship,berthed:true})
+  if(!mine)for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
   for(const p of crewAtPier){
-   const s=p.ship
+   if(mine&&(!inDig(chart,p.travel)||Math.hypot(p.travel.x-helm.x,p.travel.y-camera.position.y,p.travel.z-helm.z)>36))continue
+   const s=mine?null:p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
    if(s?.active&&s.id!==g.p.ship?.id&&privateIce(g))continue
    if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
@@ -407,6 +409,8 @@ export async function province(renderer,chart,g,api,ready){
    if(!air&&p.fishing)angleRod(other,p.fishing,g.clock)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
+  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
+  if(mine)return
   // Anybody just leaving or just coming in, and what is still between her and the pier.
   const leaving=new Set([helm.ashore?null:g.p.ship,...crewAtPier.map(p=>p.ship)])
   for(const s of leaving){
@@ -417,7 +421,6 @@ export async function province(renderer,chart,g,api,ready){
   }
   fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
-  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
  }
  // On foot, let the two sets of surrounding scenery take turns on
  // Low. Keep elapsed time and update both on a turn or a change of place.
@@ -649,8 +652,8 @@ export async function province(renderer,chart,g,api,ready){
    }else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    if(landing)yield
-   g.safe('moorings',()=>moorings(dt,helm))
   }
+  if(!isDeep||mine)g.safe('moorings',()=>moorings(dt,helm,mine))
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
