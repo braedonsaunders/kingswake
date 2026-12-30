@@ -56,12 +56,18 @@ const makes={
   }
  },
  willow(b){
-  // Osiers: long yellow switches from one stool, with narrow leaves all the way up.
+  // Old switches arch out from the stool. Straight young shoots come
+  // up through them, with most of the leaves on the outer branches.
   for(let i=0;i<17;i++){
-   const a=i*2.39996,lean=.12+.5*((i*5%9)/9),h=1.7-.6*((i*3%7)/7),at=t=>[sin(a)*(.05+lean*t**1.7),-.05+h*t,cos(a)*(.05+lean*t**1.7)]
+   const a=i*2.39996,age=(i*7%17)/16,lean=.14+.81*age
+   const h=.86+.48*sin(a*.75)**2+.3*cos(3*a)
+   const at=t=>{
+    const r=.07+lean*(.62*t+.38*t*t)
+    return [sin(a)*r+.2*t*t,-.08+h*t+age*(.93*t-1.31*t*t),cos(a)*r]
+   }
    b.tube('plain',[0xb98d3a,0xa98338,0x8f7a3c][i%3],[0,.3,.6,.85,1].map(at),t=>.0095*(1-.75*t),5)
    for(let j=0;j<30;j++){
-    const t=.2+.8*j/29,p=at(t),q=a+j*2.39996,l=(.15-.05*t)*(.8+.4*((j*7%5)/5)),w=.0135,up=.45+.5*t,S=sin(q),C=cos(q),c=[0x86a552,0x769648,0x9bb765][(i+j)%3],mid=[p[0]+l*.45*S,p[1]+l*.45*up,p[2]+l*.45*C],tip=[p[0]+l*S,p[1]+l*(up-.35),p[2]+l*C]
+    const t=.22+.78*sqrt(j/29),p=at(t),q=a+j*2.39996,l=(.16-.05*t)*(.8+.4*((j*7%5)/5)),w=.016,up=.45+.5*t-age*t,S=sin(q),C=cos(q),c=[0x86a552,0x769648,0x9bb765][(i+j)%3],mid=[p[0]+l*.45*S,p[1]+l*.45*up,p[2]+l*.45*C],tip=[p[0]+l*S,p[1]+l*(up-.35),p[2]+l*C]
     b.face('plain',c,p,[mid[0]+w*C,mid[1],mid[2]-w*S],tip,[mid[0]-w*C,mid[1]+.004,mid[2]+w*S],.8+.3*t)
    }
   }
