@@ -8,7 +8,7 @@ import {prune} from './canopy.js'
 import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
 import {fill,sunlight} from './woodlandColour.js'
-import {noise,sunDir,haze,bounce,horizon} from './webgpu/lightField.js'
+import {noise,sunDir,haze,bounce,horizon,cloudLight,day} from './webgpu/lightField.js'
 import {anchored,gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
 
 // Sun gets through a wood in flecks. Cut gaps along the sun's ray so
@@ -156,7 +156,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   // its hue, the light falling on it and the season of the tree.
   const luma=colour.dot(vec3(.39,.52,.09))
   const gain=mix(1,luma.mul(16).add(1).reciprocal().mul(2),flight.mul(.63))
-  const c=colour.mul(gain),light=luma.mul(gain)
+  const light=luma.mul(gain),c=mix(colour.mul(gain),vec3(light),day.mul(.19))
   return mix(mix(c,vec3(.82,1.45,.36).mul(light),frost.w.mul(2.7).min(1)),
    vec3(.55,1.08,.8).mul(light).add(smoothstep(.06,.26,light).mul(.54)),frost.z)
  }
@@ -166,7 +166,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   const through=at.sub(cameraPosition).normalize().dot(sunDir).clamp().pow4().pow2()
   const vein=uv().y.mul(4).fract().mul(.82).add(.23)
   const kind=uv().x.mul(4).floor(),broad=kind.equal(1).or(kind.equal(2))
-  reflectedLight.indirectDiffuse.mulAssign(vec3(1.48,1.55,1.29))
+  reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1.48,1.55,1.29),vec3(1.16,1.13,1.08),day))
   reflectedLight.directDiffuse.mulAssign(vec3(1.12,.94,.32).mul(through,vein,broad.select(1,.82),frost.z.oneMinus()).add(1))
  }
  // Behind the solid trunks and hills, draw the nearest cutouts first.
@@ -179,11 +179,11 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  if(small)base.kw.output=({normal:n,at,colour,uv})=>{
   const nl=n.dot(sunDir),back=at.sub(cameraPosition).normalize().dot(sunDir).clamp()
   const k=uv.x.mul(4).floor(),broad=k.equal(1).or(k.equal(2))
-  const through=nl.mul(-.5).add(.62).clamp().mul(back.pow2().mul(.85).add(.22),broad.select(1,.34))
+  const through=nl.mul(-.5).add(.62).clamp().mul(back.pow2(),broad.select(1,.34))
   const sun=vec3(1.3,1.22,.42).mul(through).add(nl.mul(.8).add(.2).clamp())
   const sky=fill(n.y.mul(.5).add(.5)).add(bounce.mul(n.y.oneMinus().pow2().mul(.21).add(.16)),
    horizon.mul(.3,n.y.abs().oneMinus(),n.xz.dot(sunDir.xz).mul(.4).add(.6)))
-  return haze(colour.mul(sky.add(sunlight.mul(sun)),1/Math.PI),at)
+  return haze(colour.mul(sky.add(sunlight.mul(sun,cloudLight(at.xz))),1/Math.PI),at)
  }
  return base
 }

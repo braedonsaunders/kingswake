@@ -39,7 +39,7 @@ test('far crown patches have a solid centre, gaps, prefiltering and clear border
  map.dispose()
 })
 
-import {Scene,PerspectiveCamera,WebGPURenderer} from 'three/webgpu'
+import {Scene,PerspectiveCamera,WebGPURenderer,DataTexture} from 'three/webgpu'
 import {weather} from '../src/highseasSky.js'
 
 test('The sun crosses the south meridian at the top of its arc and leaves the arrival light in place',()=>{
@@ -56,4 +56,28 @@ test('The sun crosses the south meridian at the top of its arc and leaves the ar
  assert.ok(sun(680,1).distanceTo(sun(0,1))<1e-6)
  assert.ok(Math.abs(Math.atan2(sun(0,1).x,-sun(0,1).z)-.151)<1e-6)
  sky.cast.dispose()
+})
+
+test('An opening in the cloud lets the full noon beam back onto the deck',()=>{
+ for(const quality of ['low','high']){
+  const renderer=new WebGPURenderer({canvas:{width:32,height:32}})
+  renderer.gpu={quality}
+  const sky=weather(new Scene(),quality,renderer),camera=new PerspectiveCamera()
+  const {keyLight,fillLight,turbulence,lightLeak}=sky.uniforms
+  const data=new Uint8Array(8*8*4).fill(128)
+  turbulence.value=new DataTexture(data,8,8)
+  const beam=(density,detail=128)=>{
+   for(let i=0;i<data.length;i+=4){data[i]=density;data[i+1]=detail}
+   sky.update(.016,camera,630,{x:0,z:0})
+   return lightLeak.value
+  }
+  assert.ok(beam(0)>.99)
+  const ratio=keyLight.intensity/fillLight.intensity
+  assert.ok(ratio>=5&&ratio<=8)
+  assert.ok(beam(255)<.22)
+  // A gap in the fine cloud must be visible through the same broad bank.
+  assert.ok(beam(140,255)<.24)
+  assert.ok(beam(140,0)>.99)
+  sky.cast.dispose()
+ }
 })
