@@ -60,7 +60,7 @@ export default [
   people:[
    {id:'arthur',name:'Arthur Dubeau',sex:'m',age:63,craft:'tinsmith',
     looks:'tin-snips in his belt, solder burns on both thumbs, wool cap',temper:'proud',
-    day:[[6,'hut','stokes stove'],[8,'pickerel-hull','hammers tin'],[12,'lookout-bench','eats lunch'],[14,'pickerel-hull','polishes fin'],[18,[-3.1,3.4],'checks paint'],[21,'home']],
+    day:[[6,'hut','stokes stove'],[8,[0.5,5.2],'hammers tin'],[12,'lookout-bench','eats lunch'],[14,[-6.8,3.6],'polishes jaw'],[18,[-3.1,4.8],'checks paint'],[21,'home']],
     home:'hut',
     lines:{
      hello:[
@@ -779,7 +779,7 @@ export default [
  },
 
  {id:'the-gate',size:'stop',kind:'Field toll',on:'bush',
-  name:'The Gate',x:-19200,z:-14800,yaw:0,r:40,
+  name:'The Gate',x:-19200,z:-14800,yaw:0,r:40,wild:true,
   text:'A single timber toll bar stands across a dirt track in an open meadow. There is no fence on either side.',
   sight:[[0,32,12]],
   buildings:[
@@ -1107,12 +1107,10 @@ export default [
  },
 
  {id:'the-scarecrow-conference',size:'stop',kind:'Bush assembly',on:'bush',
-  name:'The Scarecrow Conference',x:-24000,z:14400,yaw:0,r:44,
-  text:'Nine straw figures stand in a circle around a long pine table in a flat bush clearing. A clerk keeps the minutes from a lean-to.',
-  sight:[[0,38,18]],
-  buildings:[
-   {id:'clerk-leanto',type:'leanto',x:-11,z:-11,a:.5,name:'Minute Shelter',paint:0x665848,seed:151,open:true}
-  ],
+  name:'The Scarecrow Conference',x:-24000,z:14400,yaw:0,r:44,wild:true,
+  text:'Through a gap in a weathered split-rail fence, nine straw figures stand in a circle around a long pine table in the uncut grass. A clerk keeps the minutes beside a low fire.',
+  sight:[[-14,18,8],[0,14,12],[-6,-8,10]],
+  buildings:[],
   props:[
    {id:'council-table',type:'table',x:0,z:-2,a:0},
    {id:'delegate-1',type:'scarecrow',x:0,z:-6.2,a:0},
@@ -1124,18 +1122,19 @@ export default [
    {id:'delegate-7',type:'scarecrow',x:5.2,z:1.4,a:-2.25},
    {id:'delegate-8',type:'scarecrow',x:-2.6,z:3.4,a:2.75},
    {id:'delegate-9',type:'scarecrow',x:2.6,z:3.4,a:-2.75},
-   {id:'council-sign',type:'sign',x:6.2,z:10.5,a:-.2,text:'IN SESSION SINCE 1906'},
-   {id:'council-flag',type:'flag',x:-7.5,z:-6,a:0},
-   {id:'clerk-bench',type:'bench',x:-5.5,z:7.5,a:.45},
-   {id:'clerk-fire',type:'fire',x:-8.2,z:-7.5,a:0},
-   {type:'lantern',x:-2.5,z:5.2,a:0},
-   {type:'lantern',x:2.5,z:5.2,a:0},
-   {type:'crates',x:-12.8,z:-8.5,a:.2}
+   {id:'gap-west',type:'fence',x:-9.5,z:7.5,to:[-2.2,7.5]},
+   {id:'gap-east',type:'fence',x:2.2,z:7.5,to:[9.5,7.5]},
+   {type:'stones',x:-8.2,z:12.5,a:.4},
+   {id:'council-flag',type:'flag',x:-7.8,z:-6.2,a:0},
+   {id:'clerk-bench',type:'bench',x:-6.8,z:-8.5,a:.55},
+   {id:'clerk-fire',type:'fire',x:-8.6,z:-6.2,a:0},
+   {id:'clerk-box',type:'crates',x:-9.8,z:-9.2,a:.2}
   ],
   paths:[
-   [0,28,0,5.2,1.6],
-   [0,5.2,-9.5,-9.5,1.3],
-   [0,5.2,-5.5,7.5,1.1]
+   [-15,18,-5,11,1.3],
+   [-5,11,0,7.5,1.3],
+   [0,7.5,0,1.5,1.2],
+   [0,1.5,-6.8,-8.5,1.1]
   ],
   beasts:[
    {kind:'hen',x:7.8,z:-5.2,n:5}
@@ -1150,25 +1149,24 @@ export default [
     ],
     rain:'Rain drums on the tin lid. Pebble {all} lands with a dull splash.',
     heard:'the-gate'},
-   {id:'read-minutes',do:'listen',x:-9.5,z:-9.2,
+   {id:'read-minutes',do:'listen',x:-7.2,z:-8.2,
     needs:'scarecrow-voted',shut:'The minute book stays closed until you cast a ballot at the table.',
     label:'Read the 1906 minute book',
     lines:[
      'Page forty-eight: motion to drive the crow off the east fence, seconded, tabled for rain.',
      'Page ninety-two: delegate four lost his left sleeve to a porcupine; replacement postponed.'
     ],
-    night:'By lantern light the margins are full of neat pencil tallies and weather notes.'}
+    night:'By firelight the margins are full of neat pencil tallies and weather notes.'}
   ],
   finds:[
-   {id:'clerk-pencil',x:-11.8,z:-9.2,y:.7,label:'Check the clerk’s dispatch box',
+   {id:'clerk-pencil',x:-9.2,z:-8.6,y:.7,label:'Check the clerk’s dispatch box',
     text:'Three cedar pencils, a brass weight to hold the pages down, and a note reminding the chair to check the twine on delegate seven before November. Two crowns sit in the corner.',
     give:{gold:2}}
   ],
   people:[
    {id:'theodore',name:'Théodore Charbonneau',sex:'m',age:61,craft:'clerk',
     looks:'ink on his cuffs, spectacles on a string, worried forehead, wool scarf',temper:'anxious',
-    day:[[6,'clerk-fire','boils tea'],[8,'council-table','checks quorum'],[12,'clerk-bench','counts pebbles'],[14,'delegate-4','straightens coat'],[18,'clerk-leanto','copies minutes'],[21,'home']],
-    home:'clerk-leanto',
+    day:[[6,'clerk-fire','boils tea'],[8,'council-table','checks quorum'],[12,'clerk-bench','counts pebbles'],[14,'delegate-4','straightens coat'],[18,'clerk-bench','copies minutes'],[21,'clerk-fire','banks coals']],
     lines:{
      hello:[
       'Please step lightly near the south end of the table. Delegate eight has a loose stake and if he tilts, we lose quorum.',
@@ -1180,7 +1178,7 @@ export default [
       'Delegate three looks taller to me this morning. I hope the frost is not heaving his post.'
      ],
      evening:[
-      'I keep both lanterns lit till dark so nobody wanders in and mistakes a committee member for a hitching post.'
+      'I keep the fire low and bright till dark so nobody wanders through the fence gap and mistakes a committee member for a hitching post.'
      ],
      rain:[
       'Wet straw gets heavy in the shoulders. I spent an hour propping up the chair with cedar wedges.'
@@ -1298,35 +1296,33 @@ export default [
   jobs:[]
  },
 
- {id:'the-lost-mile',size:'stop',kind:'Survey camp',on:'bush',
-  name:'The Lost Mile',x:-29000,z:-15000,yaw:0,r:44,
-  text:'A survey tripod, a painted map board, and a canvas lean-to stand on a high granite crest between Mile 14 and Mile 16.',
-  sight:[[0,38,18],[0,-24,14]],
-  buildings:[
-   {id:'chain-camp',type:'leanto',x:-8.5,z:-8.5,a:.45,name:'Chain Camp',paint:0x635948,seed:171,open:true}
-  ],
+ {id:'the-lost-mile',size:'stop',kind:'Survey crest',on:'bush',
+  name:'The Lost Mile',x:-29000,z:-15000,yaw:0,r:44,wild:true,
+  text:'Round a pair of granite outcrops on the high crest stand a brass survey tripod, a painted map easel, and a range flag marking the gap between Mile 14 and Mile 16.',
+  sight:[[-22,10,8],[0,-24,14],[10,-8,10]],
+  buildings:[],
   props:[
-   {id:'survey-glass',type:'telescope',x:3.8,z:-1.5,a:0},
-   {id:'map-easel',type:'easel',x:-3.6,z:-2.2,a:.3},
-   {id:'field-table',type:'table',x:-6.5,z:-4.2,a:.2},
-   {id:'survey-flag',type:'flag',x:7.2,z:-4.5,a:0},
-   {id:'camp-fire',type:'fire',x:-2.4,z:3.5,a:0},
-   {id:'camp-bench',type:'bench',x:5.2,z:5.2,a:-.45},
-   {id:'mile-sign',type:'sign',x:5.6,z:11.5,a:-.2,text:'MILE 14 · MILE 16'},
-   {type:'crates',x:-10.8,z:-4.5,a:.3},
-   {type:'lantern',x:-4.5,z:4.5,a:0},
-   {type:'lantern',x:4.5,z:4.5,a:0}
+   {id:'survey-glass',type:'telescope',x:3.8,z:-2.2,a:0},
+   {id:'map-easel',type:'easel',x:-2.2,z:-3.2,a:.35},
+   {id:'field-table',type:'table',x:-6.2,z:-4.8,a:.25},
+   {id:'survey-flag',type:'flag',x:7.8,z:-5.2,a:0},
+   {id:'camp-fire',type:'fire',x:-3.8,z:2.4,a:0},
+   {id:'camp-bench',type:'bench',x:4.2,z:3.8,a:-.5},
+   {type:'stones',x:-11.5,z:8.5,a:.6},
+   {type:'stones',x:-7.8,z:2.2,a:.2},
+   {type:'crates',x:-8.8,z:-4.5,a:.3}
   ],
   paths:[
-   [0,28,0,4.5,1.6],
-   [0,4.5,-7.5,-7.5,1.3],
-   [0,4.5,3.8,-1.5,1.2]
+   [-22,10,-11,5,1.2],
+   [-11,5,-1.5,1.5,1.2],
+   [-1.5,1.5,3.8,-2.2,1.1],
+   [-1.5,1.5,-6.2,-4.8,1.1]
   ],
   beasts:[
    {kind:'horse',x:9.5,z:-7.5,n:1,a:-.9}
   ],
   doings:[
-   {id:'chain-gap',do:'measure',x:0,z:5.2,feet:5279,flag:'mile-chained',
+   {id:'chain-gap',do:'measure',x:0,z:1.5,feet:5279,flag:'mile-chained',
     label:'Pull the survey chain between the stakes',
     lines:[
      '{feet} feet to the pin. Yvette taps the brass link and says the extra foot must have shrunk in the dew.',
@@ -1335,7 +1331,7 @@ export default [
     ],
     winter:'Cold brass sticks to your gloves. {feet} feet across the crusted snow.',
     heard:'the-doors'},
-   {id:'sight-glass',do:'listen',x:3.8,z:-.2,
+   {id:'sight-glass',do:'listen',x:3.8,z:-.8,
     needs:'mile-chained',shut:'Pull the chain between the stakes first or Yvette will not let you touch the brass eyepiece.',
     label:'Look through the survey glass',
     lines:[
@@ -1345,15 +1341,14 @@ export default [
     night:'The crosshairs bisect a cold blue star right over the north ridge.'}
   ],
   finds:[
-   {id:'brass-plumb',x:-6.2,z:-3.8,y:.85,label:'Look inside the survey satchel',
+   {id:'brass-plumb',x:-6.2,z:-4.4,y:.85,label:'Look inside the survey satchel',
     text:'Four folded township sheets where Mile 15 is crossed out and pencilled back in five different places. Inside the side pocket sits a dry loaf of bannock.',
     give:{bannock:1}}
   ],
   people:[
    {id:'yvette',name:'Yvette Dunlop',sex:'f',age:52,craft:'chainwoman',
     looks:'canvas coat with six pockets, brass compass on a strap, rolled maps under one arm',temper:'chatty',
-    day:[[6,'camp-fire','fries bacon'],[8,'survey-glass','sights ridge'],[12,'camp-bench','eats lunch'],[14,'map-easel','sketches contour'],[18,'field-table','checks figures'],[21,'home']],
-    home:'chain-camp',
+    day:[[6,'camp-fire','fries bacon'],[8,'survey-glass','sights ridge'],[12,'camp-bench','eats lunch'],[14,'map-easel','sketches contour'],[18,'field-table','checks figures'],[21,'camp-fire','tends embers']],
     lines:{
      hello:[
       'Hold on, do not move that peg! I am re-chaining the 1898 township line because my uncle swore the crown agent dropped a link in the swamp, though my uncle also swore his left boot shrank in rain when really he bought two different sizes in North Bay, and now where was I? Right, Mile 15.',
