@@ -12,7 +12,7 @@ test('one indexed skinned shell, complete finite attributes in every grade, near
  for(const sex of ['m','w']){
   const rig=rigOf(sex),rest=Object.fromEntries(Object.keys(rig).map(k=>[k,new Matrix4().toArray()]))
   const cut={sex,rest,key:'dummy-'+sex},kind=sex==='m'?'rover':'captain'
-  for(const make of ['lakeguard','stove'])for(const grade of [1,2,3]){
+  for(const make of ['lakeguard','stove','storm'])for(const grade of [1,2,3]){
    const l=clad({sex,wear:['gown','skirt','clogs']},uniform(make,grade))
    assert.deepEqual(l.wear,['gansey','breeches','riding'])
    for(const far of [false,true]){
@@ -60,7 +60,7 @@ test('mixed pieces keep their own dyes, grade, helmet block and visible layer',(
  assert.deepEqual(Object.fromEntries(l.plates),{lakeguardBody:3,lakeguardHead:3,stoveHands:1,mailLegs:2,lakeguardFeet:3})
 })
 test('watch officers of both builds can wear the local outfit without changing their shield rig',()=>{
- for(const [kind,make] of [['captain','lakeguard'],['guard','stove']]){
+ for(const [kind,make] of [['captain','lakeguard'],['guard','stove'],['captain','storm']]){
   const person=makePerson('vanguard',kind),shield=person.bones.shield
   const {worn}=uniform(make,2)
   dressArmour(person,{worn})
@@ -69,4 +69,37 @@ test('watch officers of both builds can wear the local outfit without changing t
   assert.ok(person.armourFit.sig.includes(make+'Legs1'))
   assert.ok(person.group.children[0].fitPlate)
  }
+})
+test('the three strongholds have captured outfits on their ordinary fighters',async()=>{
+ const {roadFighter}=await import('../src/road.js')
+ for(const [group,faction,kind,make] of [
+  ['den-mouth','chain','duelist','lakeguard'],
+  ['den-depot','cinder','musketeer','stove'],
+  ['den-wreck','gull','vanguard','storm']
+ ]){
+  const e={id:42,index:3,group,faction,kind}
+  const who=roadFighter(e)
+  who.update(.1,0,0,false,e,.1)
+  assert.ok(who.armourFit.sig.includes(make+'Body2'))
+  assert.equal(who.armourFit.sig.split(',').length,5)
+  assert.equal(e.worn,undefined)
+ }
+})
+test('the two gauges respond independently of other wearers and steam dies away',async()=>{
+ const {boiler}=await import('../src/webgpu/stove.js')
+ const who=makePerson('settler','rover'),head=who.bones.head
+ const state=boiler(who,[{joint:'head',x:0,y:.11,z:-.12,r:.03},{joint:'head',x:0,y:.37,z:0,r:0}])
+ const [needle,puff]=head.children.slice(-2)
+ state.tick(1,0,{stamina:100,hp:100},0)
+ const rest=needle.rotation.z
+ assert.equal(puff.visible,false)
+ state.tick(1.1,1,{stamina:20,hp:100},1)
+ assert.ok(needle.rotation.z>rest)
+ assert.equal(puff.visible,true)
+ state.tick(2.2,0,{stamina:100,hp:100},0)
+ assert.equal(puff.visible,false)
+ state.tick(2.3,0,{stamina:100,hp:81},0)
+ assert.equal(puff.visible,true)
+ state.remove()
+ assert.equal(needle.parent,null);assert.equal(puff.parent,null)
 })

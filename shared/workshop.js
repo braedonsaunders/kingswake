@@ -124,7 +124,7 @@ export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
 export const duration=(b,seconds)=>seconds+comfort(b)*15
 export function useError(w,p,b,id){
  const [,,,,key,n]=recipes[id],need=needOf(p,id),cost=costOf(p,id)
- if(isArmour(key)&&armour[key].make==='lakeguard'&&!gradeOf(p,key))return makes.lakeguard.source
+ if(isArmour(key)&&makes[armour[key].make]?.issued&&!gradeOf(p,key))return makes[armour[key].make].source
  if(gradeIn(p,id)>=BEST)return 'This is as good as it gets'
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
  if((['axe','drill','bayonet'].includes(key)||isGun(key))&&p.gear[key])return 'Already equipped'
