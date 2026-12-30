@@ -4065,7 +4065,7 @@ const stops=[
  },
  {
   id:'stop-clay-witness-post',size:'stop',kind:'Survey witness post',on:'road',
-  name:'Clay Witness Post',x:16605,z:-14425,yaw:3.09,r:15,
+  name:'Clay Witness Post',x:25540,z:-15560,yaw:3.09,r:15,
   text:'A whitewashed cedar witness post deeply carved with Roman numeral XIV beside a sunken roadside boulder cairn.',
   props:[
    {type:'sign',x:0,z:0,a:-.1},
@@ -4520,7 +4520,7 @@ const stops=[
  },
  {
   id:'stop-cordwood-tally',size:'stop',kind:'Roadside cordwood stack',on:'road',
-  name:'Cordwood Tally Post',x:8353,z:-14325,yaw:0,r:15,
+  name:'Cordwood Tally Post',x:21940,z:-15800,yaw:0,r:15,
   text:'Two squared four-foot cordwood stacks beside the Salt-Rook bush road, chalked with a homesteader’s tally marks and an honest-man’s tin box.',
   props:[
    {type:'woodpile',x:-2,z:0,a:0},
@@ -4534,7 +4534,7 @@ const stops=[
  },
  {
   id:'stop-cheese-box-stack',size:'stop',kind:'Creamery roadside stand',on:'road',
-  name:'Cheese-Box Drop',x:12800,z:-14215,yaw:0,r:15,
+  name:'Cheese-Box Drop',x:21940,z:-12680,yaw:0,r:15,
   text:'A roadside staging platform of empty bent-elm cheese boxes waiting for the Claybank creamery dray, smelling warmly of cheddar and clean oat straw.',
   props:[
    {type:'crates',x:0,z:0,a:.1},
@@ -4590,7 +4590,7 @@ const stops=[
  },
  {
   id:'stop-broken-hayrake',size:'stop',kind:'Abandoned roadside hayrake',on:'road',
-  name:'Broken Wooden Hayrake',x:11325,z:-13955,yaw:2.85,r:15,
+  name:'Broken Wooden Hayrake',x:25780,z:-10760,yaw:2.85,r:15,
   text:'An upturned horse-drawn dump-rake resting on the grassy verge after snapping three iron teeth, its wooden seat box still latched tight.',
   props:[
    {type:'cart',x:0,z:0,a:.3},

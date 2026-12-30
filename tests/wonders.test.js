@@ -350,3 +350,62 @@ test('A driver waits at the moose and goes on when she steps away',()=>{
  run(70)
  assert.ok(car.v.at>here.at)
 })
+
+import {oddThings} from '../shared/wonders.js'
+import {roll} from '../src/wonders/voices.js'
+import {cover} from '../src/wonders/sound.js'
+
+test('Even two rolls together leave the town bell the loudest sound',()=>{
+ const voices=new Set([...oddThings.values()].map(o=>o.voice).concat('solo','camp'))
+ for(const key of voices){
+  const pcm=roll(key)
+  let peak=0,power=0
+  for(const x of pcm){peak=Math.max(peak,Math.abs(x));power+=x*x}
+  assert.ok(peak>.01&&2*peak<.21,key)
+  assert.ok(2*Math.sqrt(power/pcm.length)<.022,key)
+ }
+})
+test('A wood muffles a bell across it, but not above it or across open water',()=>{
+ const chart={fast:()=>3,country:{forest:()=>({shut:.9,tall:14})}}
+ const a={x:0,z:0,y:4},b={x:200,z:0,y:4}
+ assert.equal(cover(chart,a,b,200),1)
+ assert.equal(cover(chart,{...a,y:30},{...b,y:30},200),0)
+ chart.fast=()=>-3
+ assert.equal(cover(chart,a,b,200),0)
+})
+
+import {meetOddities} from '../server/wonders.js'
+import {oddPage,found} from '../src/wonders/book.js'
+import {lore} from '../shared/talk.js'
+
+test('The first meeting keeps its own date, and a story leaves the line blank',()=>{
+ const {w,p}=encounter('circus',1200)
+ const site=siteById.get('nightglass')
+ p.heard=[site.id]
+ const blank=oddPage(p,w)
+ assert.equal(blank.replace(/<[^>]*>|&nbsp;/g,''),'')
+ assert.ok(!found(p,site))
+ p.flight=true
+ assert.equal(meetOddities(p,w,p.travel),false)
+ delete p.flight
+ assert.ok(meetOddities(p,w,p.travel))
+ assert.deepEqual(lore(p).oddDays,[['road.circus',1200]])
+ w.time+=7
+ assert.equal(meetOddities(p,w,p.travel),false)
+ assert.ok(meetOddities(p,w,site,site))
+ assert.ok(found(p,site))
+ w.time+=2400
+ const page=oddPage(p,w)
+ assert.ok(page.includes(oddThings.get('road.circus').line))
+ assert.ok(page.includes('1 July'))
+ assert.ok(page.includes('see/s.nightglass'))
+ assert.ok(!page.includes('see/s.road.'))
+ assert.ok(!page.includes('2 July'))
+ assert.ok(!page.includes(oddThings.get('road.house').line))
+})
+test('An earlier visit has no invented date and an old rumour has no mark',()=>{
+ const p={sights:['nightglass'],heard:['camp']}
+ assert.ok(oddPage(p,{time:100}).includes('Earlier'))
+ assert.ok(!found(p,siteById.get('camp')))
+ assert.ok(found(p,siteById.get('nightglass')))
+})
