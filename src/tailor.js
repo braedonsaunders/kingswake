@@ -327,7 +327,7 @@ export class Tailor{
     if(['top','gown','coat'].includes(g.meta?.kind))for(let i=0;i<m;i++){
      const h=ss(throat-.12,throat+.015,P[i*3+1])*ss(.21,.13,abs(P[i*3]))
      if(!h)continue
-     const lift=h*(g.meta.kind==='gown'?.006:.0035)
+     const lift=h*(g.meta.kind==='gown'?.002:.0015)
      for(let j=0;j<3;j++){
       const v=q.on[i*3+j]*3,k=lift*q.w[i*3+j]*g.span.w/32767
       for(let d=0;d<3;d++)P[i*3+d]+=N[v+d]*k
@@ -529,6 +529,18 @@ export class Tailor{
   }
   const rest=this.rest(V,sex,sole)
   marks.neck=this.mark(V,'neck');marks.fore=rest.head[8]*marks.neck[0]+rest.head[10]*marks.neck[2]+rest.head[14]
+  // An open collar can reveal the top of a shoulder when the head
+  // turns. Leave the supporting triangles underneath the rim.
+  if(detail)for(let j=0;j<a.at.length;j++){
+   const i=a.at[j]
+   if(V[3*i+1]<throat-.093||abs(V[3*i])>.191)continue
+   cover[i]=0
+   const w=ss(throat-.093,throat,V[3*i+1])
+   for(let k=0;k<3;k++){
+    const e=3*j+k
+    pos[e]+=(V[3*i+k]-pos[e])*w*.55
+   }
+  }
   const levels=[0,1,2].map(l=>{
    // Crowd bodies only use the two distant cuts. Skip the finest one
    // before remapping vertices, so its unique corners go away as well.

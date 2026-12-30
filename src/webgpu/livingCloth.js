@@ -225,7 +225,17 @@ export function complexion(own,headData=null,row=null,maps=null){
    else if(fine){
     const head=part.x.greaterThan(254.5)
     If(head,()=>face(s,u,sample,true)).Else(()=>body(s,u,sample,true))
-    If(s.skin.greaterThan(.5),()=>pores(s,u,data.p,head))
+    If(s.skin.greaterThan(.5),()=>{
+     if(maps){
+      // The portrait and the body have different painted necks. Both
+      // meet at the same unshaded skin colour across the welded ring.
+      const p=data.p,below=u.beardAt.y.sub(p.y)
+      const neck=step(.036,.051,below).mul(step(.149,.108,below),step(.104,.073,p.x.abs()))
+      s.rgb.assign(mix(s.rgb,u.vats.element(int(0)).rgb.mul(.39),neck))
+      s.bare.assign(max(s.bare,neck))
+     }
+     pores(s,u,data.p,head)
+    })
    }else body(s,u,sample,false)
    return s.rgb
   },
