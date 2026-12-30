@@ -295,6 +295,7 @@ test('The concert visits every harbour and makes room for a solo',()=>{
   const c=p.travel
   assert.equal(c.playing,true)
   assert.ok(!reserveAt(c.x,c.z))
+  for(const k of ['aboard','gang','deck','swim'])assert.equal(canHelpCompany({...c,[k]:true},c),false)
   ports.add(c.port)
   helpCompany(world,p,'band')
   assert.equal(companyAt('band',w).solo,true)
