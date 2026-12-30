@@ -1,3 +1,4 @@
+import {stationStreet,seatStreet} from './stationStreet.js'
 import {from,block,room} from '../plan.js'
 import {cartPose,railCurve} from '../caves/rails.js'
 
@@ -66,6 +67,7 @@ export function glasshouse(footprint){
  const lane=part(at(-18,-26),5,12,origin.a,true)
  lane.q=ledge
  lane.plot.floors.push({x:0,z:0,a:origin.a,w:5,d:12,y:0})
+ const street=stationStreet(origin,part,ledge,track,path)
  const tram={id:'tram',run:48,pause:14,half:4.5,width:1.31,step:2.56}
  const train={id:'train',run:28,pause:19,half:19,width:1.68,step:4.8}
  const freight={id:'freight',run:33,pause:20,half:17,width:1.7}
@@ -76,7 +78,7 @@ export function glasshouse(footprint){
   marks.push(m)
  }
  const site={id:'glasshouse',name:'Glasshouse Station',x:origin.x,z:origin.z,y:0,yaw:0,r:360,far:'A railway under glass',city:true,pinOnly:true,marks,kind:'Station',way:true,small:true,line:'Trains on the south side. Over the bridge for Kite Hill.'}
- return {id:site.id,name:site.name,...origin,r:370,revision:3,rails,bridge,ledge,office,court,lane,path,track,site,plots,marks,lots,quays:[],squares:[],gardens:[],walks:[],terrace:[]}
+ return {id:site.id,name:site.name,...origin,r:370,revision:3,rails,bridge,ledge,office,court,lane,path,track,street,site,plots,marks,lots,quays:[],squares:[],gardens:[],walks:[],terrace:[]}
 }
 
 export function seatStation(s,ground){
@@ -86,6 +88,7 @@ export function seatStation(s,ground){
   b.y=b.plot.y=y
   b.plot.shape[0].y=y-.16
  }
+ seatStreet(s,ground)
  Object.assign(s.office.room,{y0:y-.1,y1:y+6.24})
  const pts=path.map(p=>[p.x,ground(p.x,p.z)+.08,p.z])
  for(const [i,b] of track.entries()){
