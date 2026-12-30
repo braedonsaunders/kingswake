@@ -159,7 +159,7 @@ export class Tailor{
   return g.rim=Uint8Array.from({length:m},(_,i)=>round(far[w[i]]/.04*255))
  }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
- make({sex='m',shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false}){
+ make({sex='m',shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false,farOnly=false}){
   const {b,n}=this,{a}=b,V=this.shape(sex,shape,head),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
   for(let i=0;i<full.length;i+=3){const p=full[i]*3,q=full[i+1]*3,r=full[i+2]*3,x=V[q]-V[p],y=V[q+1]-V[p+1],z=V[q+2]-V[p+2],u=V[r]-V[p],v=V[r+1]-V[p+1],w=V[r+2]-V[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [p,q,r]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz}}
   for(let i=0;i<n*3;i+=3){const l=hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
@@ -431,6 +431,9 @@ export class Tailor{
   const rest=this.rest(V,sex,sole)
   marks.neck=this.mark(V,'neck');marks.fore=rest.head[8]*marks.neck[0]+rest.head[10]*marks.neck[2]+rest.head[14]
   const levels=[0,1,2].map(l=>{
+   // Crowd bodies only use the two distant cuts. Skip the finest one
+   // before remapping vertices, so its unique corners go away as well.
+   if(farOnly&&!l)return new Uint16Array(0)
    const idx=[],t=a['t'+l];for(let i=0;i<t.length;i+=3){const x=a.at[t[i]],y=a.at[t[i+1]],z=a.at[t[i+2]];if(cover[x]&&cover[y]&&cover[z])continue;idx.push(t[i],t[i+1],t[i+2])}
    cut.forEach(({g,m},c)=>{const q=g.a,t=q['t'+l],o=over[c],s=starts[c],cuffs=cut.slice(c+1).some(d=>d.g.meta?.kind==='coat'),wrist=i=>cuffs&&[8,9,10,16,17,18].includes(a.joint[q.by[i]*4]),tucked=cut[c].P,gone=i=>tucked[i*3+1]<throat&&o[q.on[i*3]]&&o[q.on[i*3+1]]&&o[q.on[i*3+2]];for(let i=0;i<t.length;i+=3)if(!(gone(t[i])&&gone(t[i+1])&&gone(t[i+2]))&&!(wrist(t[i])||wrist(t[i+1])||wrist(t[i+2])))idx.push(s+t[i],s+t[i+1],s+t[i+2])})
    if(head){
@@ -459,7 +462,7 @@ export class Tailor{
   const map=new Int32Array(count).fill(-1);let k=0;for(const l of levels)for(const i of l)if(map[i]<0)map[i]=k++
   const pack=(A,w)=>{const o=new A.constructor(k*w);for(let i=0;i<count;i++)if(map[i]>=0)for(let j=0;j<w;j++)o[map[i]*w+j]=A[i*w+j];return o}
   for(const l of levels)for(let i=0;i<l.length;i++)l[i]=map[l[i]]
-  return {position:pack(pos,3),normal:pack(nor,4),uv:pack(uv,2),skinIndex:pack(ji,4),skinWeight:pack(jw,4),part:pack(part,4),blink:pack(blink,4),agape:pack(open,4),levels,rest,marks,lift,count:k}
+  return {position:pack(pos,3),normal:pack(nor,4),uv:pack(uv,2),skinIndex:pack(ji,4),skinWeight:pack(jw,4),part:pack(part,4),blink:farOnly?null:pack(blink,4),agape:farOnly?null:pack(open,4),levels,rest,marks,lift,count:k}
  }
 }
 const blend=[0,0,0,0],at=[0,0,0]

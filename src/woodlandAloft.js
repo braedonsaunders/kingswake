@@ -194,6 +194,7 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
  const blades=quality==='high'?9:low?5:7
  const tiles=new Map(),pending=[],patches=cards(stage,quality==='high'?13312:low?2048:6144)
  const crowns=picture(aloft,sunAt,shade,blades,false,patches)
+ patches.warm(new T.BufferGeometry().setIndex([0,1,2,2,1,3]).setAttribute('position',corners),crowns)
  if(!low)patches.shadows(root,tiles,picture(aloft,sunAt,shade,blades,true,patches),corners)
  let sx=Infinity,sz=Infinity
  function* sow(t){
@@ -286,6 +287,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  const crowns=picture(aloft,sunAt,shade,0,false,patches)
  const corners=new T.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3)
  const tiles=new Map(),pending=[]
+ patches.warm(new T.BufferGeometry().setIndex([0,1,2,2,1,3]).setAttribute('position',corners),crowns)
  patches.shadows(root,tiles,picture(aloft,sunAt,shade,0,true,patches),corners)
  let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts='',plots=null
  const gone=new Set()

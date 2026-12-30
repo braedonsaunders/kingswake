@@ -73,6 +73,8 @@ export function gpuStage(gpu,light,limits={}){
   const b=backend.get(a).buffer
   bytes+=b.size
   if(table)uploads.push([table,b])
+  // The compute pass alone fills the visibility list and draw arguments.
+  else a.array=new Uint32Array(0)
   return a
  }
  const vertex={}

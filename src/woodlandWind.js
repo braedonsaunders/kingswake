@@ -93,7 +93,11 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   const flat=positionView.dFdx().cross(positionView.dFdy())
   const edge=flat.dot(positionView).abs().div(flat.length().mul(d2.sqrt()).max(1e-9))
   const slim=smoothstep(.06,.2,edge).oneMinus().mul(smoothstep(256,784,d2).oneMinus())
-  return spray(uv,alpha,true).mul(smoothstep(.16,2.56,d2),slim.oneMinus())
+  // In coarse mip levels the dense birches fill right to the corners
+  // of the sheet. Taper those corners before they read as rectangles.
+  const q=uv.mul(4).fract().sub(.5)
+  const corners=smoothstep(.13,.29,q.dot(q)).mul(smoothstep(144,900,d2))
+  return spray(uv,alpha,true).mul(smoothstep(.16,2.56,d2),slim.oneMinus(),corners.oneMinus())
  })()
  const colour=({colour,uv,at,normal})=>{
   if(!leaves)return moss({colour,at,normal},tint)

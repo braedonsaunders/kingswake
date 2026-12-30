@@ -216,3 +216,20 @@ test('Local shadow faces include detached walls, then follow an opened door and 
  for(let i=0;i<12;i++)faces.update(eye)
  assert.equal(faces.count,0)
 })
+
+test('Only the main eye moves the lamp cache when drawing both sun maps',async()=>{
+ const {nearbyLamps}=await import('../src/webgpu/lightLamps.js')
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
+ const scene=new T.Scene(),eye=new T.PerspectiveCamera(),key=new T.DirectionalLight()
+ key.castShadow=true
+ scene.add(key)
+ const lamps=nearbyLamps({scene,options:{quality:'high'}}),eyes=[]
+ lamps.draw=(r,p)=>eyes.push(p)
+ renderer.render=()=>{}
+ const sun=gpu.sunShadow(renderer,key)
+ sun.follow(new T.Vector3(),new T.Vector3(1,2,3).normalize())
+ renderer.render(scene,eye)
+ assert.deepEqual(eyes,[eye.position])
+ nearbyLamps({scene,options:{quality:'low'}})
+ sun.dispose()
+})
