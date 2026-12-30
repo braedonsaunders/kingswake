@@ -3,6 +3,7 @@ import {quayWatch,quayLife,marketWatch,marketLife} from '../shared/quayLife.js'
 import {seeded} from '../shared/rules.js'
 import {outfit} from './wardrobe.js'
 import {makeDog} from './dog.js'
+import {strideOf} from './throng.js'
 
 const {abs,min}=Math
 const plans=new WeakMap()
@@ -116,7 +117,7 @@ export function passing(s,site,throng,chart,eye,time,quality){
    dog.update(time,min(.1,abs(dt)||.016),p.speed,{joy:1},Math.sqrt(d))
   }else{
    if(q.road)p.y=roadHeight(q,chart,d,time)
-   q.hand.put(p.x,p.y,p.z,p.a,p.clip,p.run,p.prop)
+   q.hand.put(p.x,p.y,p.z,p.a,p.clip,strideOf(q.hand,p.clip,p.run),p.prop)
   }
  }
  if(plan.lines.some(q=>q.hand)){
@@ -202,6 +203,6 @@ export function marketCompany(s,site,throng,chart,eye,time,quality){
    dog.group.rotation.y=p.a
    dog.update(time,min(.1,abs(dt)||.016),p.speed,{graze:+p.eating,joy:p.links?1:.35},Math.sqrt(d))
    q.hand.bite(p.links,time)
-  }else q.hand.put(x,q.y,z,p.a,p.clip,p.run,p.prop)
+  }else q.hand.put(x,q.y,z,p.a,p.clip,strideOf(q.hand,p.clip,p.run),p.prop)
  }
 }
