@@ -42,7 +42,7 @@ function cloudLayer(u,dome,quality){
  })
  return (renderer,eye,w,h)=>{
   dome.material=direct
-  if(w<=1920||!dome.visible||u.submerged.value||u.storm.value>=.64)return
+  if(w<=1920||!dome.visible||u.submerged.value||u.ceiling.value===1)return
   if(!target){
    target=new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
    target.texture.name='Light through the clouds'
@@ -73,7 +73,7 @@ export function weather(scene,quality,renderer){
   sunDir:{value:new T.Vector3()},moonDir:{value:new T.Vector3()},lightDir:{value:new T.Vector3()},
   radiance:{value:new T.Color()},air:{value:new T.Color()},horizon:{value:new T.Color()},zenith:{value:new T.Color()},
   vapourOffset:{value:new T.Vector2()},bankDrift:{value:new T.Vector2()},clouds:{value:new T.Vector2()},shear:{value:new T.Vector2()},frontAxis:{value:new T.Vector2()},
-  aurora:{value:0},meteors:{value:0},bow:{value:0},aloft:{value:0},storm:{value:0},rain:{value:0},flash:{value:0},strike:{value:new T.Vector3()},
+  aurora:{value:0},meteors:{value:0},bow:{value:0},aloft:{value:0},storm:{value:0},ceiling:{value:0},rain:{value:0},flash:{value:0},strike:{value:new T.Vector3()},
   visibility:{value:0},wall:{value:new T.Vector4(0,0,88,0)},wander:{value:1},inside:{value:0},front:{value:0},lightLeak:{value:1},...echoUniforms()
  }
  const dome=new T.Mesh(new T.SphereGeometry(1,32,16),skyMaterial(u,quality))
@@ -122,9 +122,9 @@ export function weather(scene,quality,renderer){
   const {cycle,front:weather}=frontAt(world,x,z),front=lerp(weather,0,clear)
   u.front.value=front;u.aurora.value=auroraPower(world);u.meteors.value=meteorPower(world);u.bow.value=bowPower(world,x,z,sun.y)
   const storm=u.storm.value=smoothstep(front,.04,.87)
-  // The cloud base arrives before the rain. Leave the wind and the
-  // wave energy on the shared clock even as the sun disappears.
-  const ceiling=smoothstep(storm,.035,.64)
+  // A front at the horizon can raise a sea long before the sun goes
+  // behind it. A first sprinkle still leaves large gaps overhead.
+  const ceiling=u.ceiling.value=smoothstep(storm,.42,.85)
   const rain=u.rain.value=smoothstep(front,.41,1.1)
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
   const fog=u.haze.value=.52*rain+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))

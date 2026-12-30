@@ -77,7 +77,7 @@ export function skyLight(u,auroraSteps=5){
 export function skyMaterial(u,quality,{diffuse=false,behind}={}){
  const steps=quality==='low'?4:quality==='high'?8:6,auroraSteps=quality==='low'?7:quality==='high'?22:15
  const {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}=skyLight(u,auroraSteps)
- const {sunDir,moonDir,lightDir,day,gold,storm,flash,strike,cloudiness,turbulence,aurora,drift,meteors,bankDrift,shear,haze,air,clouds,radiance,rain,bow,submerged}=inputs(u,'sunDir moonDir lightDir day gold storm flash strike cloudiness turbulence aurora drift meteors bankDrift shear haze air clouds radiance rain bow submerged')
+ const {sunDir,moonDir,lightDir,day,gold,ceiling,flash,strike,cloudiness,turbulence,aurora,drift,meteors,bankDrift,shear,haze,air,clouds,radiance,rain,bow,submerged}=inputs(u,'sunDir moonDir lightDir day gold ceiling flash strike cloudiness turbulence aurora drift meteors bankDrift shear haze air clouds radiance rain bow submerged')
  const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const sunOffset=varyingProperty('vec3'),ray=varying(positionGeometry)
  const skyVertex=Fn(()=>{
@@ -314,13 +314,13 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
  const skyColour=Fn(([d])=>{
   const up=max(0,d.y).toVar()
   const uv=cloudPoint(d).toVar(),p=uv.add(clouds).toVar()
-  const ceiling=smoothstep(.035,.64,storm).toVar()
   const shapes=turbulence.sample(p.mul(2).add(shear)).toVar()
   // The outer edge is visible beyond the open water before the rain
   // reaches the eye. Look along the front to see the break behind it.
   const az=d.xz.div(max(length(d.xz),.001)).toVar()
   const approaching=weatherAt(az.mul(1.39)).toVar()
-  const bank=max(ceiling,approaching.mul(smoothstep(.09,.58,up).oneMinus())).toVar()
+  const front=smoothstep(.45,.96,approaching)
+  const bank=max(ceiling,front.mul(smoothstep(.055,.43,up).oneMinus())).toVar()
   const upper=vec4(0).toVar()
   // The low deck hides the sun, stars and high clouds completely.
   If(bank.lessThan(1),()=>{upper.assign(upperSky(d,up,uv,p,shapes,ceiling))})
@@ -338,7 +338,7 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
   const baseLight=vec3(.085,.109,.144).mul(day.mul(.88).add(.12),folds.mul(1.45).add(.14),rain.mul(-.41).add(1))
   const shaft=smoothstep(.25,.77,sheet.r.add(sheet.b.sub(.5).mul(.14)))
   const streaks=shaft.mul(smoothstep(.016,.18,up).oneMinus(),approaching).toVar()
-  const gap=air.mul(vec3(1.1,1.07,.98),streaks.mul(-.54).add(1))
+  const gap=air.mul(mix(vec3(.8,.83,.92),vec3(1.04,1.01,.94),ceiling),streaks.mul(-.54).add(1))
   const shelfLight=mix(gap,baseLight,lid).add(vec3(.25,.33,.57).mul(flash))
   const result=mix(upper.rgb,shelfLight,bank).toVar()
   If(bow.greaterThan(.004),()=>{
