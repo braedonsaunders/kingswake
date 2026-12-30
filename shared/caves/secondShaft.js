@@ -23,7 +23,7 @@ export default {
  ],
  rooms:[room(25,9),room(31,-8)],
  lamps:[
-  {id:'yard',kind:'lantern',at:at(19,-3.79,-1.37),lit:true},
+  {id:'yard',kind:'lantern',at:at(19,-3.79,-1.37),lit:true,take:true},
   {id:'stores',kind:'lantern',at:at(26.55,-3.8,6),lit:true},
   {id:'pay',kind:'lantern',at:at(29.35,-3.8,-6),lit:true},
   {id:'woods',kind:'lantern',at:at(37,-3.79,1.37),lit:true}
