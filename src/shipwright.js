@@ -926,21 +926,24 @@ function armament(root,b,s,k){
    if(open){
     // A gunner leans out beside the carriage. The back of the bay hides
     // the far side of the ship even when the opposite port is open.
-    port.box('plain',0x100d0b,0,0,-.78,span,1.37,.06)
+    port.box('plain',0x100d0b,0,-.69,-.78,span,1.38,.06)
     for(const j of sides){
-     port.box('oak',dark,j*.777,0,-.29,.15,1.38,.94)
-     port.box('oak',oiled,0,j*.62,-.29,1.41,.14,.94)
+     port.box('oak',dark,j*.777,-.69,-.29,.15,1.38,.94)
+     port.box('oak',oiled,0,j*.62-.07,-.29,1.41,.14,.94)
     }
    }else{
     port.box('oak',0x201710,0,0,.035,1.35,1.32,.24)
     port.box('plain',0x090908,0,0,.16,1.14,1.11,.03)
    }
-   for(const j of sides)port.box('gilt',brass,0,.62*j,.18,span,.066,.055)
-   port.box('oak',0x782f20,0,.73,.5,open?1.59:1.25,.1,.88)
-   for(const j of [-1,1])port.box('plain',iron,j*.39,.792,.51,.095,.034,.84)
+   for(const j of sides)port.box('gilt',brass,0,.62*j-.033,.18,span,.066,.055)
+   port.box('oak',0x782f20,0,.68,.5,open?1.59:1.25,.1,.88)
+   for(const j of sides)port.box('plain',iron,j*.39,.78,.51,.095,.034,.84)
    port.tube('plain',iron,[[0,0,open?-.76:.11],[0,0,1.02]],.205,12)
    port.tube('gilt',brass,[[0,0,.91],[0,0,1.02]],.239,12)
-   port.tube('plain',0x0b0907,[[0,0,1.02],[0,0,1.04]],.139,12)
+   for(const [c,r,R] of [[iron,.139,.239],[0x0b0907,0,.139]])band(port,'plain',12,(j,e)=>{
+    const a=j*tau/12,d=e?R:r,u=d*cos(a),v=d*sin(a)
+    return [[u,v,1.02],[0,0,1],.5+u,.5+v,c]
+   })
   }
  }
  const [,y,z]=muzzle(k.h,'deck'),at=[0,y,z+.85],kind=s.fit.deck,foot=k.sheer(at[2]/k.half)+.03
