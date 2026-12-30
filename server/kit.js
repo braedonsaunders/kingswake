@@ -43,7 +43,7 @@ function finishFood(game,p,k,spend,combat){
   const before=p.food
   p.food=Math.min(100,p.food+(portions[k]||65))
   if(k==='stew')p.fed=w.time+120
-  game.msg('Food +'+Math.ceil(p.food-before),'food',p.id)
+  game.msg('Food +'+(Math.ceil(p.food)-Math.ceil(before)),'food',p.id)
  }
  if(spent&&combat){
   const prev=p.ateInFight

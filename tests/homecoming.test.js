@@ -50,3 +50,16 @@ test('whoever comes back is told who was here and what there is now, and nobody 
  assert.deepEqual(n.others,['Buddy']);assert.equal(n.hours,5);assert.equal(n.days,2);assert.ok(n.built.some(b=>b.by==='Buddy'));assert.equal(n.stock.gold,12);assert.ok(n.lines.some(l=>l.text==='Two came to stay.'&&l.at===h.name))
  assert.ok(!JSON.stringify(world.snap()).includes('"left":{'),'everybody is sent when somebody left')
 })
+
+test('the return letter puts the town with least food per person first',async()=>{
+ const {whileAway}=await import('../src/homecoming.js')
+ const {world,p,v,h,d}=town()
+ d.stock.food=38
+ v.holds.push({...h,id:9001,name:'A & B'})
+ v.hearths[9001]={stock:{...d.stock,food:40},folk:Array(18)}
+ world.remove(p)
+ d.stock.food+=1
+ const n=homecoming(world,p,p.left.at+48*36e5)
+ assert.deepEqual(n.stores.map(o=>o.food),[40,39])
+ assert.match(whileAway(n),/A &#38; B.*40 rations for 18 people/)
+})
