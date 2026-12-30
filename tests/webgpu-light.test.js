@@ -244,9 +244,15 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
   globalThis.GPUBufferUsage={UNIFORM:1,COPY_DST:2,STORAGE:4}
   t.after(()=>{delete globalThis.GPUBufferUsage})
  }
+ const original=gpu.lightData.slice()
+ t.after(()=>gpu.lightData.set(original))
+ let frame
  const calls=[],target={},sun={maps:{near:{depthTexture:{}}},matrix:{value:new T.Matrix4()}}
  const device={
-  queue:{submit(){},writeBuffer(dst){if(dst===target)calls.push('reset')}},
+  queue:{submit(){},writeBuffer(dst,offset,data){
+   if(dst===target)calls.push('reset')
+   else if(data.length===112)frame=data.slice()
+  }},
   createBuffer:()=>({destroy(){}}),createShaderModule(){},createBindGroup(){},
   createComputePipelineAsync:async({compute})=>({name:compute.entryPoint,getBindGroupLayout(){}}),
   createCommandEncoder:()=>({clearBuffer(){},finish(){},beginComputePass:()=>({
@@ -278,6 +284,17 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
   g.shore.version=width
   draw()
   assert.deepEqual(calls.splice(0),[slice,'end'])
+  // The two lamps have the same power. Only the one inside has
+  // the boost of the clustered room light and the extra upward rays.
+  gpu.lightData[23]=1;gpu.lightData[26]=1
+  gpu.lightData.set([eye.x,eye.z,1,0,4,3,1,6],52)
+  const lamps=[{x:eye.x+8,y:4,z:eye.z,I:10},{x:eye.x,y:4,z:eye.z,I:10}]
+  probes.update(renderer,eye,sun,lamps,true)
+  assert.deepEqual([frame[29],frame[30],frame[35],frame[39]],[2,2,10,27])
+  probes.update(renderer,eye,sun,[],false)
+  assert.equal(frame[29],0)
+  assert.equal(frame[30],0)
+  calls.length=0
   probes.dispose()
  }
 })

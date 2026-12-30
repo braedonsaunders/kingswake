@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {uniform,renderGroup,If,vec3,ivec3,mix,storage,smoothstep} from 'three/tsl'
+import {roomAt} from './lightRooms.js'
 import {lightData} from './lightField.js'
 
 // The volume wraps in world metres. Moving its boundary only exposes
@@ -64,27 +65,34 @@ fn hit(p:vec3i)->u32{
  return 0u;
 }
 
-fn sampleLight(p:vec3f,N:vec3f)->vec3f{
- let shadow=frame.clip*vec4f(p+N*.18,1.);
- let texel=vec2i(vec2f(shadow.x,1.-shadow.y)*vec2f(textureDimensions(sunlight)));
- let direct=textureLoad(sunlight,texel,0)>=shadow.z-.0004;
- var E=frame.sky.rgb*max(dot(N,frame.sun.xyz),0.)*select(0.,1.,direct);
+fn sampleLight(p:vec3f,N:vec3f,upper:bool)->vec3f{
+ var E=vec3f(0.);
+ if(!upper){
+  let shadow=frame.clip*vec4f(p+N*.18,1.);
+  let texel=vec2i(vec2f(shadow.x,1.-shadow.y)*vec2f(textureDimensions(sunlight)));
+  let direct=textureLoad(sunlight,texel,0)>=shadow.z-.0004;
+  E=frame.sky.rgb*max(dot(N,frame.sun.xyz),0.)*select(0.,1.,direct);
+ }
  for(var j=0u;j<u32(frame.controls.y);j++){
+  let room=(u32(frame.controls.z)&(1u<<j))!=0u;
+  if(upper && !room){continue;}
   let l=frame.lamps[j];
   let d=l.xyz-p;
   let r=dot(d,d);
   if(r>196.){continue;}
   let mouth=l.w<0.;
-  let tint=select(vec3f(.73,.37,.15),vec3f(.66,.81,1.),mouth);
+  let lamp=mix(vec3f(.73,.37,.15),vec3f(.87,.625,.4),select(0.,frame.controls.w,room));
+  let tint=select(lamp,vec3f(.66,.81,1.),mouth);
   let fall=max(dot(N,d)*inverseSqrt(r+.09),.14)/(r+1.8);
   E+=tint*min(5.,abs(l.w)*fall);
  }
- return E;
+ return E*select(1.,frame.controls.w,upper);
 }
 
-const ways=array<vec3i,10>(
+const ways=array<vec3i,14>(
  vec3i(0,-1,0),vec3i(0,1,0),vec3i(1,0,0),vec3i(-1,0,0),vec3i(0,0,1),vec3i(0,0,-1),
- vec3i(1,-1,0),vec3i(-1,-1,0),vec3i(0,-1,1),vec3i(0,-1,-1)
+ vec3i(1,-1,0),vec3i(-1,-1,0),vec3i(0,-1,1),vec3i(0,-1,-1),
+ vec3i(1,1,0),vec3i(-1,1,0),vec3i(0,1,1),vec3i(0,1,-1)
 );
 @compute @workgroup_size(8,4)
 fn gather(@builtin(global_invocation_id) id:vec3u){
@@ -92,7 +100,10 @@ fn gather(@builtin(global_invocation_id) id:vec3u){
  if(any(q>=grid)){return;}
  let centre=q*2+1;
  var total=vec3f(0.);
- for(var i=0;i<10;i++){
+ // From the foot of the wall the brightest limewash is above eye
+ // level. Only the lamps in a room need these upward rays.
+ let rays=select(10,14,frame.controls.z>0.);
+ for(var i=0;i<rays;i++){
   let step=ways[i];
   for(var r=1;r<=12;r++){
    let p=centre+step*r;
@@ -103,7 +114,7 @@ fn gather(@builtin(global_invocation_id) id:vec3u){
    let colour=unpack4x8unorm(surface).rgb;
    let reflectance=colour*colour;
    let N=-normalize(vec3f(step));
-   let E=sampleLight(at+N*(.35*scale),N);
+   let E=sampleLight(at+N*(.35*scale),N,i>=10);
    total+=reflectance*E/(1.+.018*f32(r*r));
    break;
   }
@@ -150,9 +161,11 @@ export function probeGrid(g,faces,quality){
   return out
  }
  function sources(scene,lights,enabled){
-  let n=0
-  function put(p,w){
+  let n=0,rooms=0
+  const night=lightData[26]
+  function put(p,w,indoor=false){
    if(!w||n===20||centre.distanceToSquared(p)>24**2)return
+   if(indoor)rooms|=1<<n
    frame.set([p.x,p.y,p.z,w],32+4*n++)
   }
   for(const o of scene.children){
@@ -164,8 +177,12 @@ export function probeGrid(g,faces,quality){
   }
   if(enabled)for(const l of lights){
    if(n===20)break
-   put(l,l.I*Math.max(.48,lightData[26]))
+   // Match the strength of the clustered light falling on these
+   // same surfaces. Keep the room flags in one exact 20-bit integer.
+   const inside=night>.01&&roomAt(l,lightData)
+   put(l,l.I*Math.max(.48,night)*(inside?1+1.7*night:1),inside)
   }
+  frame[30]=rooms;frame[31]=night
   return n
  }
  function update(renderer,eye,sun,lights,enabled,lampsChanged=false){
@@ -197,7 +214,7 @@ export function probeGrid(g,faces,quality){
   }
   // Stop after a complete sweep in steady light. Compare against the last
   // sweep's starting values so even a slowly moving sun eventually wakes it.
-  let changed=rebuild||!surveyed||sampled[29]!==n
+  let changed=rebuild||!surveyed||sampled[29]!==n||sampled[30]!==frame[30]
   for(let i=20;!changed&&i<27;i++)changed=Math.abs(frame[i]-sampled[i])>(i<23?.003:.012)
   for(let i=32;!changed&&i<32+n*4;i++)changed=Math.abs(frame[i]-sampled[i])>(i%4===3?.25:.03)
   frame[28]=slice;frame[29]=n

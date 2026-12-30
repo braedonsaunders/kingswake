@@ -67,7 +67,18 @@ function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
  irradiance.addAssign(incoming.mul(room.z,N.y.mul(.32).add(.78)))
  irradiance.addAssign(vec3(2.8,1.44,.57).mul(room.w,day.mul(-.63).add(1),N.y.mul(.22).add(.78)))
  irradiance.addAssign(sunlightColour.mul(vec3(.38,.2,.08),patch.y))
- if(local)irradiance.addAssign(local.probes.sample(positionWorld,N))
+ if(local){
+  const reflected=local.probes.sample(positionWorld,N)
+  irradiance.addAssign(reflected)
+  // The plaster opposite a dark panel is visible in its finish even
+  // when the wood absorbs most of the diffuse return. Give walls
+  // facing one another a stronger return than the floor gets from
+  // the dark ceiling. Smooth surfaces keep the sharp lamp image.
+  if(R){
+   const facing=mix(.84,1/Math.PI,N.y.abs())
+   radiance.addAssign(reflected.mul(roughness,sky.oneMinus(),day.oneMinus(),facing))
+  }
+ }
  if(flags.KW_FIGURE){
   const facing=normalView.dot(positionViewDirection).clamp()
   irradiance.mulAssign(light.figure)
