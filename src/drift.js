@@ -78,7 +78,7 @@ export function makeDrift(scene,chart,g,palette){
   for(const o of list){ids.add(o.id);if(!afloat.has(o.id)&&hypot(o.x-eye.x,o.z-eye.z)<1100)launch(o)}
   for(const [id,e] of afloat){
    if(!ids.has(id)){e.folk?.dispose();clear(e.root);afloat.delete(id);continue}
-   const k=e.o.x,big=e.o.k==='stray';e.root.position.y=.07*sin(t*1.25+k)+(big?-.05:.02);e.root.rotation.z=(big?.05:.14)*sin(t*1.05+k);e.root.rotation.x=(big?.04:.12)*cos(t*.83+k)
+   const k=e.o.x,big=e.o.k==='stray';e.root.position.y=(g.seaWave?.(k,e.o.z,t)||0)+(big?-.05:.02);e.root.rotation.z=(big?.05:.14)*sin(t*1.05+k);e.root.rotation.x=(big?.04:.12)*cos(t*.83+k)
    if(e.glint)e.glint.material.uniforms.power.value=.75*max(0,sin(t*1.9+k))**12
    if(e.glow)e.glow.material.uniforms.power.value=.8+.12*sin(t*8+k)
    if(e.folk){e.folk.update({t,g,camera,night:1-(g.day??1)});const b=e.wave.b;if(b){b.armR.rotation.set(2.75,0,-.35+.35*sin(t*6));b.elbR.rotation.x=.25;b.armL.rotation.set(2.6,0,.35-.3*sin(t*6+1))}}

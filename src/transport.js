@@ -138,7 +138,7 @@ export function transport(g,{note,send}){
   if(plane){
    s.hp=v.hp;s.fuel=s.fuel==null?v.fuel:min(v.fuel+.6,max(0,s.fuel-s.power*dt))
    if(abs(s.fuel-v.fuel)>3)s.fuel=v.fuel
-   const air=s.air;flyStep(g.shore,g.w.province,s,c,dt,g.seaWave?(x,z)=>.45*g.seaWave(x,z,g.clock):null)
+   const air=s.air;flyStep(g.shore,g.w.province,s,c,dt,g.seaWave?(x,z)=>g.seaWave(x,z,g.clock):null)
    harm=max(harm,s.harm)
    if(air&&!s.air||s.splash>.1)landed(s)
   }else driveStep(world,s,c,dt)
@@ -206,6 +206,10 @@ export function transport(g,{note,send}){
    }
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock,v.id<0?g.w.time-g.w.stamp:null)
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
+   if(plane&&!see.air&&!see.onIce&&!own){
+    a.y=g.seaWave?.(a.x,a.z,g.clock)??a.y
+    if(abs(see.v)>.3)g.trails?.pass('plane'+v.id,a.x,a.z,a.yaw,see.v,4.6,2.56)
+   }
    showLoad(m,v)
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05

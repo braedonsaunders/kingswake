@@ -89,7 +89,7 @@ export async function province(renderer,chart,g,api){
  const plantsReady=loadPlants(renderer)
  const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
  g.scene=scene
- const sea=highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+ const sea=await highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality,sea.uniforms,renderer)
  const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
@@ -187,6 +187,7 @@ export async function province(renderer,chart,g,api){
    other.pace=(other.pace||0)+(Math.min(1,(way||other.spot?.tread||{v:0}).v*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
    const stride=other.pace<.02?0:other.pace;if(!way)other.tread=null
    other.group.position.copy(way||q)
+   if(p.travel.swim&&!p.travel.cave&&!p.travel.pool)other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-q.yaw,0)
    other.aboard=aboard
    other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
