@@ -199,6 +199,11 @@ function open(world,h){
   if(!(yield* c.go(q,jitter(at,.45),{as}))&&!(yield* c.go(q,h,{as,short:3.5})))return
   yield* c.act(q,'lift',1.1,at.a??at)
   if(q.pit&&!attended()||!give(store(w,h),goods))return
+  if(q.haulFrom!=null){
+   const mine=v.builds.find(b=>b.id===q.haulFrom&&b.kind==='mine')
+   if(mine)mine.lastLoad={at:round(now()),goods}
+   delete q.haulFrom
+  }
   delete q.pit;delete q.haul
   c.dirty.add(q)
   world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
@@ -282,7 +287,7 @@ function open(world,h){
    if(!(yield* haul(lift,lift.y1,5,true)))return
    if(!safe()||!claimWall(world.earth,sample))return
    q.haul={[sample.ore]:1}
-   q.pit=true
+   q.pit=true;q.haulFrom=b.id
   }finally{
    delete track.crew;delete track.freight;delete lift.freight;c.claimed.delete(lift.id);c.claimed.delete(track.id)
   }
@@ -360,6 +365,7 @@ function open(world,h){
    if(seam)(v.picked??={})['r'+n.id]=round(now()+again)
    delete v.damage[n.id];v.felled[n.id]=c.gone(n);c.feet.forget(n.x,n.z,3);sound(n,'shatter');blunt(c,1.1)
    q.haul=output
+   if(mine)q.haulFrom=mine.id
    yield* c.act(q,'lift',1.6,n)
    yield* deliver(q);return true
   }finally{c.claimed.delete(n.id)}
