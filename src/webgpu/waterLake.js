@@ -527,7 +527,10 @@ export function lakeMaterial(u,quality,cast){
   rough.mulAssign(sub(1,mul(.62,frozen)))
   const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver)
   const slope=slopeHeight.xy.add(chop.slope).toVar()
-  const blur=chop.rough.add(rain.mul(.17)).saturate().toVar()
+  // Even a resolved crest carries spray and finer waves than the
+  // smallest grid. Spread its glints as the sea begins to break.
+  const gale=smoothstep(.53,1.55,heightAt).toVar()
+  const blur=chop.rough.add(rain.mul(.17),gale.mul(.16)).saturate().toVar()
   If(inRiver.greaterThan(0),()=>{
    slope.addAssign(capillary(p,rough).mul(inRiver,openness.sqrt(),frozen.oneMinus()))
   })
@@ -537,7 +540,8 @@ export function lakeMaterial(u,quality,cast){
   // The lower Sturgeon and the French share the lake level. Let
   // the current die away gradually where each opens into the lake.
   const ribbon=float(0).toVar(),fall=float(0).toVar()
-  const currentLod=p.fwidth().length().mul(52).max(1).log2().toVar()
+  const footprint=p.fwidth().length().toVar()
+  const currentLod=footprint.mul(52).max(1).log2().toVar()
   If(chutes.element(0).w.greaterThan(0),()=>{fall.assign(whitewater(p))})
   If(range.lessThan(160).and(downstream.dot(downstream).greaterThan(.0001).or(race.w.greaterThan(0))),()=>{
    const fade=smoothstep(76,160,range).oneMinus().mul(frozen.oneMinus())
@@ -731,7 +735,10 @@ export function lakeMaterial(u,quality,cast){
    // while the lip of the crest is still throwing up dense white foam.
    const cluster=smoothstep(.26,.71,gust.r.add(line.sub(.5).mul(.51)))
    const patch=mix(1,smoothstep(.29,.72,gust.r.add(gust.b.sub(.5).mul(.26))).mul(1.52),smoothstep(65,245,range))
-   const wash=chop.foam.mul(1.61,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
+   // In a gale only the folding lip stays white. Between breaking
+   // groups leave open water, with thin remnants in the wind rows.
+   const active=mix(1,smoothstep(.19,.61,rise).mul(.63).add(.37),gale)
+   const wash=chop.foam.mul(1.61,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68),active)
    // A bow wave breaks like any other crest. Use its coverage in the
    // same bubbles instead of drawing a second wash over the whole wake.
    const wake=churn.add(bow.x.mul(.78)).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())
@@ -762,8 +769,12 @@ export function lakeMaterial(u,quality,cast){
    // layers of froth slide past each other as the sheet drains.
    const close=smoothstep(9,17,range).oneMinus()
    If(range.lessThan(17).and(max(sheet,white).greaterThan(0)),()=>{
-    const face=film.sub(wind.mul(relative.y.add(cameraPosition.y),.24))
-    const lod=range.mul(230).div(screenSize.y).log2().clamp(0,2)
+    // A grazing pixel can cover a long strip down a wave face.
+    // Filter the bubbles over that strip, keeping the larger gaps
+    // in separate, bent patches as the lip recedes.
+    const face=film.sub(wind.mul(relative.y.add(cameraPosition.y),.18,gale.oneMinus()))
+    const headOn=range.mul(230).div(screenSize.y).max(1)
+    const lod=max(headOn,footprint.mul(128)).log2().min(5)
     const tile=face.mul(.5).toVar()
     const small=frothMap.sample(tile).level(lod).toVar()
     const tiny=frothMap.sample(face.yx.mul(vec2(-1.125,1.125))).level(lod.add(1)).toVar()
@@ -784,10 +795,10 @@ export function lakeMaterial(u,quality,cast){
     const bead=small.r.mul(.39).add(tiny.r.mul(.26),small.b.mul(.32),tiny.b.mul(.21)).toVar()
     // Fresh foam opens in round pockets. Stretch the older gaps
     // where the crest leans under the wind, then let them close.
-    const stream=rows.sub(wind.mul(slopeHeight.z,.32)).mul(106/256)
+    const stream=rows.sub(wind.mul(slopeHeight.z,.32,gale.oneMinus())).mul(106/256)
      .add(vec2(surf.y.mul(.064).add(surf.z.mul(.12)),0))
     const torn=frothMap.sample(stream.add(tiny.ga.mul(.024),slopeHeight.xy.mul(beach,.22))).level(lod).toVar()
-    const gaps=torn.g.mul(.78).add(small.g.mul(.47),tiny.g.mul(.24))
+    const gaps=torn.g.mul(.78).add(small.g.mul(.47),tiny.g.mul(.24),cells.g.sub(.5).mul(.57))
     // Let the same small holes open onto sand at the water's edge.
     fringe.addAssign(sub(.72,gaps).mul(.105,close))
     const tornEdge=small.a.mul(.38).add(torn.a.mul(.29),bead.mul(.46)).sub(gaps.mul(mix(1.03,.39,thick)))
