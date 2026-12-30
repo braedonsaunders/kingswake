@@ -137,7 +137,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
  rgb.mulAssign(mix(.34,1,part.z.div(255)))
 }
 
-function pores({rgb,gloss,rise,flush},u,p,head){
+function pores({rgb,gloss,rise,flush,bare},u,p,head){
  const near=step(.0008,.0026,p.fwidth().length()).oneMinus(),blush=mottle(p.mul(95)).mul(.6).add(mottle(p.mul(260)).mul(.4)).sub(.5)
  If(near.greaterThan(.01),()=>{gloss.assign(mottle(p.mul(vec3(720,900,720))).sub(.5).add(mottle(p.mul(1500)).sub(.5).mul(.6)).mul(near))})
  if(u.eye)If(head.and(u.gaze.z.greaterThan(0)),()=>{
@@ -157,7 +157,7 @@ function pores({rgb,gloss,rise,flush},u,p,head){
   const red=max(ear,max(nose,cheek)).mul(blush)
   rgb.mulAssign(vec3(.16,-.13,-.13).mul(red).add(1))
   rgb.mulAssign(mix(vec3(1),vec3(1.13,1,.92),dark))
-  gloss.assign(gloss.mul(.46).add(oil.mul(.64),dark.mul(.21)).sub(cheek.mul(.19)))
+  gloss.assign(gloss.mul(.46).add(oil.mul(.64,bare.oneMinus()),dark.mul(.21)).sub(cheek.mul(.19),bare.mul(.28)))
   rise.addAssign(grain.mul(.000035,near))
   If(age.greaterThan(.01).and(front.greaterThan(.01)),()=>{
    const under=y.add(.01,side.mul(side,8),grain.mul(.0015))

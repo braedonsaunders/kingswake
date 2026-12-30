@@ -126,9 +126,17 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   let keep=fuzz
   if(fine){
    const cut=u.hairCut,shave=cut.z.greaterThan(.5).select(max(step(.014,.026,p.y.sub(cut.x)),step(.02,.045,p.z.sub(cut.y))),0)
-   If(shave.greaterThan(.01).and(fuzz.greaterThan(.002)),()=>{
-    const c=portrait(u.skinUV).level(3).rgb.mul(vat.rgb,mottle(p.mul(32)).mul(.07).add(.95))
-    bare.assign(shave.mul(step(.002,.055,fuzz)));rgb.assign(mix(rgb,c,bare))
+   If(shave.greaterThan(.01),()=>{
+    // When a parting moves, the old hairline is still painted on the
+    // skin. Feather the repair into the forehead below that line.
+    const height=p.y.sub(cut.x).add(p.x.abs().mul(.36),p.z.sub(cut.y).max(0).mul(.47))
+    const blend=step(.024,.048,height)
+    bare.assign(shave.mul(max(blend,step(.002,.055,fuzz))))
+    const grain=mottle(p.mul(320))
+    const c=portrait(u.skinUV).level(3).rgb.mul(vat.rgb,grain.mul(.12).add(.81))
+    const root=step(.038,.081,height.add(grain.mul(.009))).mul(u.hairMane.w)
+    const shade=root.mul(.62).oneMinus()
+    rgb.assign(mix(rgb,c.mul(shade),bare))
    })
    keep=fuzz.mul(shave.oneMinus())
   }
