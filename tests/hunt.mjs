@@ -15,7 +15,7 @@ const v=await voyage('hunt',({world,p})=>{
 const {page,key,snap}=v,pad=thumbs(page,snap)
 const read=()=>page.evaluate(id=>{
  const {p,w,walker:q}=window.kw,e=w.province.tracks[id]||window.kw.wild?.live.get(id)?.at
- return {t:w.time,tool:p.tool,pitch:q.pitch,hp:p.hp,meat:p.goods.meat,skins:p.goods.furs+p.goods.hide+p.goods.pelt,stamina:p.stamina,
+ return {t:w.time,tool:p.tool,pitch:q.pitch,hp:p.hp,meat:p.goods.meat,skins:p.goods.furs+p.goods.hide+p.goods.pelt+p.goods.bearskin+p.goods.moosehide,stamina:p.stamina,
   d:e&&Math.hypot(e.x-q.x,e.z-q.z),yaw:e&&Math.atan2(e.x-q.x,q.z-e.z),foe:e?.hp,warn:!!e?.warn,move:e?.move,
   left:e?.wind?e.wind-w.time:0,open:e?.open>w.time,taken:!!w.province.taken[id],felt:window.__felt.length}
 },point.id)
@@ -73,10 +73,10 @@ try{
  const diff=()=>page.evaluate(b=>{const q=window.kw.walker;return {d:Math.hypot(b.x-q.x,b.z-q.z),a:Math.atan2(b.x-q.x,q.z-b.z)}},b)
  if((await diff()).d>2.48)await v.walk(b.x,b.z,{near:2.21})
  await v.face((await diff()).a,-.55);await wait(750);await snap('body')
- await pad.press('X')
+ await pad.press('X',850)
  await page.waitForSelector('.loot-all',{timeout:3500})
  await wait(350);await snap('dress')
- await pad.press('Y');await wait(500)
+ await pad.press('RT');await wait(500)
  assert.ok((await read()).skins>start.skins)
  assert.ok(await page.evaluate(()=>window.kw.w.province.bodies.length>0))
  if(kind==='bear')assert.ok(result.hp>=60&&result.felt>=2)

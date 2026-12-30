@@ -10,13 +10,15 @@ try{
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,600)))
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
  for(const s of (process.env.SWAP||'').split('@@').filter(Boolean)){const [file,a,b]=s.split('|');await page.route(new RegExp('/src/'+file.replace('.','\\.')),async r=>{const q=await r.fetch(),t=await q.text();if(!t.includes(a))console.log('NOT FOUND',a);await r.fulfill({response:q,body:t.split(a).join(b)})})}
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(url)
  await page.evaluate(async([quality,clock])=>{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
   const {vessel}=await at('/shared/navy.js'),{loadAtlas}=await at('/src/atlas.js'),{realmLand}=await at('/shared/lakeside.js'),chart=realmLand(await loadAtlas(),[])
-  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g={safe:(k,f)=>f(),w:{time:clock,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],sound:{play(){},near(){},say(){},bark(){},emit(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
-  const {province}=await at('/src/province.js'),view=viewport(g),env=await province(view.renderer,chart,g);view.mount()
+  const {stageWorld}=await import('/tests/studio.mjs')
+  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g=stageWorld({w:{time:clock,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,clean:true})
+  const {province}=await at('/src/province.js'),view=g.view=await viewport(g),env=await province(view.renderer,chart,g,{send(){}});view.mount()
   window.watch=async(x,z,up,yaw,pitch)=>{
    const W=900,H=560;g.walker={x,z,y:Math.max(0,chart.height(x,z))+up,yaw,pitch,steps:0,lift:0}
    const step=dt=>{g.clock+=dt;g.w.time+=dt;env.onFoot(dt,g.walker)}

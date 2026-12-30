@@ -8,11 +8,9 @@ try{
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}))
  await page.goto(url+'/blank')
  await page.evaluate(async()=>{
-  await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js').catch(()=>import('three'))
+  const {T,r,photo}=await (await import('/tests/studio.mjs')).studio()
   const {dressBeasts,beast}=await import('/src/beasts.js'),{makeBird}=await import('/src/wildfowl.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
-  r.toneMapping=T.ACESFilmicToneMapping;dressBeasts(r)
+  dressBeasts(r)
   const s=new T.Scene();s.background=new T.Color(0x8fa3b0);s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.6));const k=new T.DirectionalLight(0xfff0d8,4);k.position.set(5,6,8);s.add(k)
   const beat=PI=>Array.from({length:6},(_,i)=>({air:true,power:1,beat:i/6*Math.PI*2}))
   const rows=[
@@ -20,7 +18,7 @@ try{
    ['eagle',[{},{turn:1.5},{turn:-1.5},{nod:.5},{nod:1.4},{nod:1,turn:.6}]],['eagle',beat()],['eagle',[{air:true},{air:true,tuck:.5},{air:true,tuck:1},{air:true,glide:.25},{air:true,power:.4,beat:1},{air:true,power:.4,beat:4}]]]
   await Promise.all(['heron','heronfly','eagleperch','eaglefly'].map(w=>new Promise(y=>{const p=beast(w);p.ready?y():p.waiting.push(y)})))
   rows.forEach(([kind,list],j)=>list.forEach((p,i)=>{const b=makeBird(kind);Object.assign(b.pose,p);b.draw(0,5);b.group.rotation.set(p.air?.12:-.3*Math.max(0,(p.nod||0)-.5)/1.85,p.air?.5:1.1,0,'YXZ');b.group.position.set((i-2.5)*2.05,(2-j)*1.62-(p.air?0:.55),0);s.add(b.group)}))
-  const h=6.3*innerHeight/innerWidth*1.0,c=new T.OrthographicCamera(-6.3,6.3,h,-h,.1,60);c.position.set(0,1.5,14);c.lookAt(0,-.05,0);r.render(s,c);r.render(s,c)
+  const h=6.3*innerHeight/innerWidth*1.0,c=new T.OrthographicCamera(-6.3,6.3,h,-h,.1,60);c.position.set(0,1.5,14);c.lookAt(0,-.05,0);photo(s,c)
  })
  await page.waitForTimeout(300);await page.screenshot({path:process.env.OUT||'birds.png'})
 }finally{await browser.close()}
