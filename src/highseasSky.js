@@ -11,7 +11,6 @@ const {sin,cos,PI,exp}=Math
 const {smoothstep,lerp}=T.MathUtils
 const tau=PI*2
 
-export const vaultGLSL=''
 
 function shadeAt(u,{x:px,y:pz}){
  const {data,width:n}=u.turbulence.value.image
