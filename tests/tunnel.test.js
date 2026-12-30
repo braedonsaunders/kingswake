@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {DoubleSide,MeshBasicMaterial,PerspectiveCamera,Raycaster,Vector3} from 'three/webgpu'
 import {bankGround,bankTile,bankOrigin} from '../src/bank.js'
 import {mineEye,mineView} from '../src/earthworks.js'
+import {Director} from '../src/audioDirector.js'
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand,stride} from '../shared/lakeside.js'
 
@@ -104,4 +105,16 @@ test('a deep shaft keeps its walls at every band and the bottom follows the last
  const floor=new Raycaster(new Vector3(x,-298,z),new Vector3(0,-1,0)).intersectObject(group)[0]
  assert.ok(Math.abs(floor.point.y-t.floor(x,-298,z))<.08)
  bank.dispose();mat.dispose()
+})
+
+test('the birds stay above the shaft and a bigger room returns a longer echo',()=>{
+ const director=new Director({emit(){}}),walker={x:0,y:-100,z:0}
+ const g={walker,p:{},w:{province:{}},day:1,weather:{storm:1,rain:1}}
+ const chart=realmLand({height:()=>4})
+ chart.apply({x:0,y:-98,z:0,r:1.42,box:1,lo:-100,hi:6})
+ const shaft=director.look(g,{chart})
+ assert.deepEqual(Object.keys(shaft.plan).sort(),['drip','hollow'])
+ assert.equal(director.ground(),'stone')
+ chart.apply({x:0,z:0,y:-99,r:5})
+ assert.ok(director.look(g,{chart}).cave>shaft.cave)
 })
