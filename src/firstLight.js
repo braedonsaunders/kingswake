@@ -67,7 +67,7 @@ export function makeFirst(g,{converse,send,note,chart}){
     if(inRoom(g.p.ship,pos)||inEngine(g.p.ship,pos))return null
     const to=s===1?destination():null
     const act=s===1?firstLightAction({step:1,aboard:true,helm,destination:to}):null
-    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':'Go up the steps to the wheel to cast off, or press '+(pad.on?'X':'E')+(dock.distant?' to row back to the pier.':' to go ashore.'),target:helm,action:act}
+    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':'Go up the steps to the wheel to cast off, or '+(dock.distant?'press '+(pad.on?'X':'E')+' to row back to the pier.':'walk down the plank to go ashore.'),target:helm,action:act}
    }
    if(!q||s===undefined||s>1)return null
    if(s===0){
