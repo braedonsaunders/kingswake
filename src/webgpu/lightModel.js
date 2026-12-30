@@ -57,11 +57,15 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
 function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
  const {irradiance,radiance,reflectedLight}=ctx,sky=room.x,pane=room.y
  const N=normalWorld,R=physical?positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix):null
- lamplight(ctx,sky,N,R,flags.KW_FIGURE,local)
  const down=N.y.oneMinus().mul(.5)
+ // The bright half of the sky remains visible under passing cloud.
+ // Keep the direction out of the lamps and the interior bounce.
+ const side=N.xz.dot(sunDir.xz),outside=sky.mul(day,smoothstep(.12,.55,sunDir.y))
+ irradiance.mulAssign(side.mul(.47).sub(.09).mul(outside).add(1))
+ lamplight(ctx,sky,N,R,flags.KW_FIGURE,local)
  irradiance.addAssign(fill)
  irradiance.addAssign(bounce.mul(down.pow2().mul(light.bounce).add(.16),lit.mul(.68).add(.32)))
- irradiance.addAssign(horizon.mul(light.horizon,N.y.abs().oneMinus().max(0),N.xz.dot(sunDir.xz).mul(.4).add(.6)))
+ irradiance.addAssign(horizon.mul(light.horizon,N.y.abs().oneMinus().max(0),side.mul(.4).add(.6)))
  irradiance.mulAssign(mix(vec3(...light.window).mul(pane).add(light.indoor),vec3(1),sky))
  const incoming=horizon.mul(.62).add(vec3(.8,.76,.68).mul(day))
  irradiance.addAssign(incoming.mul(room.z,N.y.mul(.32).add(.78)))

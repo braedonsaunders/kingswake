@@ -40,14 +40,14 @@ export function yard(){
  const {palette}=pigments()
  const wood=(name,tone,bump,rough,grain)=>{
   const m=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · '+name})
-  m.kw=rubbed(tone,grain)
+  m.kw=rubbed(name,tone,grain)
   return skin(m,'planks',{unit:[1.8,1.8],tone,own:.09,bump,rough})
  }
- palette.hull=wetBoards(wood('hull',[.9,.88,.83],.38,.59,.24))
- palette.oak=wood('oak',[.81,.74,.62],.32,.51,.36)
- palette.deck=wood('deck',[.71,.65,.55],.73,.96,.67)
+ palette.hull=wetBoards(wood('hull',[.9,.88,.83],.38,.48,.24))
+ palette.oak=wood('oak',[.81,.74,.62],.32,.45,.36)
+ palette.deck=wood('deck',[.71,.65,.55],.73,.74,.67)
  snowOn(palette.deck,false,'deck')
- palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.55,roughness:.42})
+ palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.68,roughness:.32})
  return stores=palette
 }
 function scarred(material,hurt,holed,shots){
@@ -185,7 +185,7 @@ function planking(b,s,k){
       const f=(y/course-j)
       const stripe=glass?.strake&&j>=2&&j<(s.hull==='tug'?3:5)&&t<.58
       const colour=face>0?stripe?glass.strake:paint:j*course>=.2?0xb5835a:0x8a5c3a
-      return [p,norm([side*face,.045*face,0]),half*t/1.8+hash(j,side)*3,(row+.05+.9*f)/13,colour,.89+.15*hash(j,floor(half*t/3.1))-.105*f-(face<0&&y<.1?.3:0)]
+      return [p,norm([side*face,.045*face,0]),half*t/1.8+hash(j,side)*3,(row+.05+.9*f)/13,colour,.82+.25*hash(j,floor(half*t/3.1))-.105*f-(face<0&&y<.1?.3:0)]
      })
     }
    }
