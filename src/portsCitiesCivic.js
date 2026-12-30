@@ -182,9 +182,9 @@ function stage(m,W,D,H){
   column(arch.at(6.64*side,0,0),4.38)
   for(let i=0;i<3;i++){
    const box=m.at(side*(W-1.78),4.15,i*4-2,-side*PI/2)
-   ballot.box('oak',oak,0,0,0,3.83,.44,3.91)
-   ballot.box('canvas',red,0,.41,1.92,3.84,1.08,.22)
-   ballot.box('brass',gold,0,1.46,1.94,3.94,.11,.25)
+   box.box('oak',oak,0,0,0,3.83,.44,3.91)
+   box.box('canvas',red,0,.41,1.92,3.84,1.08,.22)
+   box.box('brass',gold,0,1.46,1.94,3.94,.11,.25)
    for(const u of sides)box.round('brass',brass,u*1.81,1.44,1.92,.13,4.13,.12,10)
    box.put('chair',0,.46,.31,PI,1.26)
   }

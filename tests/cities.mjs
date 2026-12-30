@@ -351,3 +351,15 @@ test('the cooper needs the lost boot and pays for the repair once, even after a 
  visit('cooper','hoop',1)
  assert.equal(p.gold,gold+4)
 })
+
+test('the theatre seats guests in three boxes on each side of the stage',async()=>{
+ const {Mason}=await import('../src/portsMason.js')
+ const {publicInside}=await import('../src/portsCitiesCivic.js')
+ const b=city.lots.find(o=>o.landmark==='theatre'),m=new Mason()
+ publicInside(m,b,city.vote)
+ const seats=m.goods.filter(o=>o.name==='chair').map(o=>o.matrix.elements)
+ for(const side of [-1,1]){
+  const boxes=seats.filter(e=>side*e[12]>b.w/2-3&&e[13]>4&&e[14]<=6.1)
+  assert.equal(boxes.length,3)
+ }
+})
