@@ -2644,7 +2644,7 @@ const clusters=[
  },
  {
   id:'wanigan-village',size:'cluster',kind:'Floating logging wanigan',on:'water',floating:true,
-  name:'Booth’s Floating Wanigan',x:18200,z:-6800,y:.45,yaw:.35,r:40,view:1500,
+  name:'Booth’s Floating Wanigan',x:15200,z:-8400,y:.45,yaw:.35,r:40,view:1500,
   text:'Three chained, patched white-pine cribs riding the Beaucage swell after the alligator tug threw a crankpin. Woodsmoke leans off the tall stovepipe, laundry snaps between the shanties, a cookhouse hog grunts by the vegetable tubs, and a waterlogged pine deadhead nudges the boom-gate slip.',
   decks:[
    {x:0,z:-1.0,w:17.6,d:14.8,y:0},

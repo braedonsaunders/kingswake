@@ -8,6 +8,7 @@ import {personAt,settlePeople,seatSite} from '../shared/settle/kit.js'
 import {realmLand,nearbyGround,walkable} from '../shared/lakeside.js'
 import {floats,landing} from '../shared/skiffs.js'
 import {reserveAt} from '../shared/reserves.js'
+import {seaPosts} from '../shared/rovers.js'
 import {siteAction} from '../server/places.js'
 import {tickDoing} from '../server/doing.js'
 import {diveInput} from '../server/pair.js'
@@ -35,6 +36,7 @@ test('Open-lake floating settlements sit in deep water with zero terrain mounds,
   assert.ok(!reserveAt(s.x,s.z),id+' clear of reserves')
   assert.ok(Math.hypot(s.x-(-36000),s.z-12000)>3000,id+' > 3 km from river city')
   assert.ok(Math.hypot(s.x-(-2000),s.z-(-13500))>3000,id+' > 3 km from highway city')
+  for(const post of seaPosts)assert.ok(Math.hypot(s.x-post.x,s.z-post.z)>1500,`${id} > 1.5 km clear of seaPost ${post.id}`)
   assert.ok(Math.abs(s.y-.45)<.01,id+' floating deck datum at 0.45 m')
   assert.ok((s.view||0)>=1500,id+' visible at 1.5 km')
   assert.ok(s.beacon&&s.beacon.length>=2,id+' has visible 1.5 km night beacons')
