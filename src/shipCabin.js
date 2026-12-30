@@ -1422,6 +1422,82 @@ function tradeLocker(m,hull){
  }
 }
 
+// Everything left by the off watch hangs against the boards or fits
+// under the canvas. Keep the middle of the hammock clear for its owner.
+function watchKit(o,second,cloth){
+ const ink=0x252633,hide=0x583828
+ const wall=o.at(-.246,0,second?-.51:.51,Math.PI/2)
+ wall.box('oak',walnut,0,.94,0,.625,.088,.055)
+ for(const e of [-1,1]){
+  wall.tube('brass',gilt,[[e*.154,.964,0],[e*.154,.954,.082],[e*.154,.996,.092]],.014,7)
+  const boot=o.at(e*.069,-.77,second?-.528:.528,e*.17+1.53)
+  oval(boot,ink,0,.025,.039,.065,.024,.134,10)
+  oval(boot,hide,0,.057,.045,.063,.051,.119,10)
+  boot.round('plain',hide,0,.046,-.023,.058,.192,.071,10)
+  boot.round('plain',0x855631,0,.228,-.023,.078,.047,.082,10)
+  boot.round('plain',0x21191a,0,.275,-.023,.066,.003,.066,10)
+ }
+ const shirt=wall.at(-.115,.928,.082)
+ for(let j=-2;j<=2;j++){
+  const x=j*.052
+  shirt.beam('canvas',cloth,[x,.01-.021*Math.abs(j),0],[x*1.32,-.431+.016*Math.sin(j*2),.022*Math.cos(j*3)],.065,.043)
+ }
+ for(const e of [-1,1]){
+  const pt=[e*.174,-.35,.052]
+  shirt.tube('canvas',cloth,[[e*.079,-.046,0],[e*.151,-.101,0],pt],.049,8)
+  shirt.tube('canvas',cream,[pt,[e*.174,-.394,.055]],.047,8)
+  shirt.beam('canvas',cream,[e*.056,0,.039],[0,-.113,.059],.03)
+ }
+ for(let i=0;i<3;i++)shirt.box('brass',gilt,0,-.142-i*.066,.053,.012,.012,.009)
+ const scarf=wall.at(.156,.977,.08)
+ for(const e of [-1,1]){
+  const v=-.29-e*.074
+  scarf.beam('canvas',second?0xcb912d:0x933b32,[0,0,0],[.057*e,v,.02],.076,.052)
+  scarf.box('canvas',cream,.057*e,v+.016,.022,.074,.021,.055)
+ }
+ o.put(second?'mug':'hat_tuque',0,-.361,-.055,.62,.78)
+}
+
+function stoveTools(stove,width,firing){
+ const iron=0x262326
+ const rack=stove.at(0,0,-.143)
+ rack.box('oak',walnut,.04,1.577,0,width+.49,.095,.063)
+ rack.tube('brass',gilt,[[-width*.57,1.51,.069],[width*.63,1.51,.069]],.013,8)
+ for(const x of [-width*.55,width*.61])rack.beam('brass',gilt,[x,1.61,.02],[x,1.51,.069],.019)
+ for(const x of [.043,.219,.396]){
+  rack.tube('brass',gilt,[[x,1.528,.073],[x,1.407,.074],[x,1.379,.114],[x,1.414,.13]],.009,6)
+ }
+ rack.put('mug',.043,1.29,.144,-.76,.86)
+ rack.put('mug',.219,1.289,.144,.61,.86)
+ rack.tube('plain',iron,[[.396,1.419,.109],[.396,1.109,.131]],.011,7)
+ oval(rack,iron,.396,1.093,.155,.061,.043,.057)
+ if(!firing){
+  stove.box('plain',iron,.128,.727,.009,.266,.065,.212)
+  stove.round('plain',iron,.128,.761,.009,.132,.106,.158,14)
+  stove.round('plain',0x9b4a22,.128,.867,.009,.147,.008,.147,14)
+  for(let i=0;i<7;i++)oval(stove,i%2?0xed9d46:0xd2b480,.128+.079*Math.sin(i*2.8),.872,.009+.098*Math.cos(i*2.8),.026,.015,.022,8)
+  const wood=stove.at(-.487,0,0)
+  wood.box('oak',walnut,0,0,0,.242,.044,.37)
+  for(let i=0;i<5;i++)wood.tube('oak',i%2?oak:maple,[[i%2?.051:-.05,.097+.092*Math.floor(i/2),-.151],[i%2?.049:-.051,.097+.092*Math.floor(i/2),.183]],.052,7)
+ }else stove.put('stockpot',.115,.725,.026,0,1.17)
+}
+
+function messGame(t){
+ // The next trick and a running tally scratched into a slate.
+ const slate=t.at(.204,.78,-.214,-.11)
+ slate.box('oak',maple,0,0,0,.211,.019,.276)
+ slate.box('plain',0x344344,0,.019,0,.194,.006,.259)
+ slate.box('plain',cream,0,.025,0,.003,.002,.239)
+ for(const e of [-1,1])for(let j=0;j<(e>0?3:5);j++)slate.box('plain',cream,.047*e,.025,.091-.029*j,.054,.002,.005)
+ slate.box('plain',cream,-.07,.026,-.061,.023,.016,.079)
+ for(let i=0;i<3;i++){
+  const hand=t.at(-.096+i*.053,.781+i*.005,.242,.39-i*.34)
+  hand.box('plain',cream,0,0,0,.078,.004,.117)
+  hand.box('plain',0x842b29,0,.004,0,.07,.001,.107)
+ }
+ for(let i=0;i<5;i++)t.round('oak',i%2?walnut:maple,-.244+.041*Math.cos(i*2),.781+i%2*.013,.062+.035*Math.sin(i*2),.018,.014,.018,10)
+}
+
 // Leave a hand face up beside the pack so the game is easy to find.
 function playingCards(m){
  m.box('plain',cream,.098,0,0,.072,.032,.107)
@@ -1450,6 +1526,7 @@ function messTables(m,a,roof){
    t.put('bowl',e*.179,.806,e*.4,e*.17,.77)
   }
   playingCards(t.at(0,.805,.048,.28))
+  for(let j=0;j<5;j++)t.round('oak',j%2?maple:walnut,.204+.052*Math.sin(j*2),.804,.134+j*.04,.017,.012,.017,10)
   t.put('loaf',.01,.806,.81,-.33,.8)
   t.put('pitcher',-.13,.806,-.38,0,1.12)
   t.put('shiplamp',0,h-.58,.023,0,1.13)
@@ -1559,6 +1636,8 @@ export function companionway(root,b,s,palette,deck){
      o.beam('oak',walnut,[-.32,.87,e*1.02],[.1,.87,e*1.02],.064)
     }
     o.put('chest',0,-.77,0,Math.PI/2,.66)
+    const second=p.place==='hammock2'
+    watchKit(o,second,second?0x476271:cabinOf(s.hull).glass.cloth)
    }else if(p.kind==='sit'){
     o.box('oak',oak,0,-.45,0,.49,.44,1.68)
     o.box('canvas',0x486966,0,-.02,0,.5,.07,1.7)
@@ -1599,6 +1678,11 @@ export function companionway(root,b,s,palette,deck){
     playingCards(mess.at(0,.782,0,.27))
     mess.put('mug',.19,.78,.23,-1,.94)
     mess.put('loaf',-.13,.78,-.23,-.44,.76)
+    messGame(mess)
+    const lamp=mess.at(-.14,h-.556,.207)
+    lamp.put('shiplamp',0,0,0,.29,.994)
+    lamp.box('fire',0xffbd63,0,.143,0,.102,.157,.103)
+    lamp.round('brass',gilt,0,.478,0,.021,.084,.021,8)
    }
   }
   const cook=a.places.find(p=>p.kind==='cook'||p.kind==='stoke')
@@ -1613,7 +1697,7 @@ export function companionway(root,b,s,palette,deck){
     stove.box('brass',gilt,e,.46,.259,.28,.021,.038)
    }
    stove.round('plain',0x2b2928,-width*.32,.7,-.06,.095,h-.7,.095,12)
-   stove.put('stockpot',.115,.725,.026,0,.57)
+   stoveTools(stove,width,firing)
    if(firing){
     stove.tube('brass',gilt,[[.56,.7,0],[.56,h-.25,0],[.13,h-.25,0],[.13,h,0]],.044,8)
     stove.put('bucket',-.98,0,0,0,.85)
