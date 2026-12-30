@@ -2127,7 +2127,7 @@ export default [
     flag:'buoy-rapped'},
    {id:'haul-chain',do:'turn',x:1.4,z:2.2,
     needs:'buoy-rapped',shut:'Rap the iron hull first to hear whether she is still dry inside.',
-    label:'Haul two links of mooring chain up the beach',
+    label:'Haul two links of mooring chain up the rock',
     lines:['Two rusted links grind up through the wet cobbles, turning pale pebbles underneath. Links pulled ashore: {all}.'],
     again:['You drag another pair up the gravel; the red buoy shifts half an inch toward the pines. Total links pulled: {all}.']}
   ]
@@ -2234,7 +2234,7 @@ export default [
     flag:'cairn-lit'},
    {id:'add-stone',do:'sign-on',x:.9,z:-.4,y:.8,feet:41,
     needs:'cairn-lit',shut:'Tend the lantern first; no boatman stacks a dark cairn.',
-    label:'Set a white beach stone on the cairn',
+    label:'Set a white granite stone on the cairn',
     lines:['You wedge a pale granite cobble neatly into the crown. The cairn now stands {feet} stones tall.'],
     again:['You balance a flatter cobble on top. {feet} white stones, plumb in the channel wind.']}
   ]
@@ -3292,9 +3292,9 @@ export default [
  },
 
  // 11 Other Shore & Island Stops
- {id:'sandy-drift-arch',size:'stop',kind:'Pine-root arch',on:'bush',wild:true,name:'Sandy Drift Arch',x:3450,z:9000,yaw:2.618,r:15,
+ {id:'sandy-drift-arch',size:'stop',kind:'Pine-root arch',on:'bush',wild:true,name:'Pine-Drift Arch',x:3450,z:9000,yaw:2.618,r:15,
   sight:[[0,22,12]],
-  text:'Two bleached red-pine root knees propped into a clean arch on a sandy knoll, weighted at the base with river cobbles.',
+  text:'Two bleached red-pine root knees propped into a clean arch on a granite knoll, weighted at the base with river cobbles.',
   props:[
    {id:'arch',type:'woodpile',custom:'south-root-arch',x:0,z:0,a:0},{id:'cobbles',type:'stones',x:-2,z:1,a:.2},
    {id:'seat',type:'bench',x:-3,z:-1,a:.5}
@@ -3310,10 +3310,10 @@ export default [
     flag:'arch-stacked'},
    {id:'rest-arch',do:'sit',x:-3,z:-1,y:.48,a:.5,
     needs:'arch-stacked',shut:'Set one cobble against the bleached pine roots first.',
-    label:'Sit beside the sandy root arch',
-    lines:['Sun-warmed sand and dry pine resin rise off the knoll while the wind combs soft through the jack-pines.'],
+    label:'Sit beside the pine root arch',
+    lines:['Sun-warmed granite and dry pine resin rise off the knoll while the wind combs soft through the jack-pines.'],
     again:['You rest your shoulders against the rough bench; a cedar waxwing drops onto the arch and tilts its crest.'],
-    night:['Low embers blink orange beneath the pale curved roots while crickets keep slow time in the sand.']}
+    night:['Low embers blink orange beneath the pale curved roots while crickets keep slow time among the rock.']}
   ]
  },
  {id:'ice-saw-trestle',size:'stop',kind:'Winter saw trestle',on:'bush',wild:true,name:'Ice-Saw Trestle',x:5700,z:9000,yaw:0.524,r:15,
