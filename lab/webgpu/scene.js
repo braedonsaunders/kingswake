@@ -1,4 +1,4 @@
-// scene.html?mode=whole or ?mode=clusters, with &run for a ten second walk.
+// scene.html with ?run for a ten second walk.
 // Both sizes follow exactly the same 600 poses even on a slow adapter.
 import * as T from 'three/webgpu'
 import {cameraPosition,mix,smoothstep,texture,uniform,vec3,vec4} from 'three/tsl'
@@ -6,8 +6,8 @@ import {boot} from '../../src/webgpu/boot.js'
 import {gpuStage} from '../../src/webgpu/stage.js'
 import {plantForest} from './sceneForest.js'
 
-const options=new URLSearchParams(location.search),cluster=options.get('mode')==='clusters'?128:0
-const mode=cluster?'clusters':'whole',walk=options.has('run')
+const options=new URLSearchParams(location.search)
+const walk=options.has('run')
 const frame=()=>new Promise(requestAnimationFrame)
 const median=values=>values.toSorted((a,b)=>a-b)[Math.floor(values.length/2)]
 const mean=values=>values.reduce((sum,x)=>sum+x,0)/values.length
@@ -91,8 +91,8 @@ async function run(){
   draw()
   promises.push(timer.end().then(result=>{if(result)(passes[key]??=[]).push(result.delta)}))
  }
- const stage=gpuStage(gpu,light,{measure,vertices:196608,indices:655360,instances:90112,models:128,draws:cluster?2048:256,visible:cluster?2359296:524288})
- const forest=await plantForest(renderer,stage,cluster)
+ const stage=gpuStage(gpu,light,{measure,vertices:196608,indices:655360,instances:90112,models:128,draws:256,visible:524288})
+ const forest=await plantForest(renderer,stage)
  const editMs=edits(stage)
  renderer.setClearColor(sky,1)
  function render(time){
@@ -137,7 +137,7 @@ async function run(){
  const s=stage.counts(),gpuMs={}
  for(const [name,times] of Object.entries(passes))gpuMs[name]=round(mean(times))
  const {trees,herbs,textureBytes}=forest
- const lab={ready:true,mode,width,height,frames,trees,herbs,editMs,chip:gpu.chip,faults,
+ const lab={ready:true,width,height,frames,trees,herbs,editMs,chip:gpu.chip,faults,
   cpuMs:round(mean(cpu)),gpuMs:promises.length?gpuMs:null,gpuTotalMs:promises.length?round(Object.values(gpuMs).reduce((a,b)=>a+b,0)):null,
   eye:average(0),sun:average(1),batches:s.batches,indirectPerPass:s.encoded,
   bytes:{stage:s.bytes,textures:textureBytes,targets:8*(width*height+1024**2)}}

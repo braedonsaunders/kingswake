@@ -81,11 +81,13 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  const colour=({colour,uv})=>{
   if(!leaves)return colour.mul(tint)
   const turning=colour.r.sub(colour.g.mul(.69)).max(0)
-  const c=spray(uv,colour.add(vec3(-.88,.63,0).mul(turning))).mul(tint)
+  return spray(uv,colour.add(vec3(-.88,.63,0).mul(turning))).mul(tint)
+ }
+ const season=({colour:c})=>{
   const light=c.dot(vec3(.39,.52,.09))
   return mix(mix(c,vec3(.82,1.45,.36).mul(light),frost.w.mul(2.7).min(1)),
    vec3(.55,1.08,.8).mul(light).add(smoothstep(.06,.26,light).mul(.54)),frost.z)
  }
- base.kw={key:leaves?'sprays':'wood',place,colour,cut,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ base.kw={key:leaves?'sprays':'wood',place,colour,cut,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
  return base
 }

@@ -1,3 +1,4 @@
+import {breath,sunShaft} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {boulder,log,dock,crib,campfire,bench,sign,rowboat,tent,cavern,shingles,cabin as house_,peeled,grey,flow} from './backwoods.js'
@@ -210,14 +211,7 @@ function breaths(kit,list){
  const N=30,n=list.length*N,g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.attributes={...q.attributes}
  const site=[],seed=[];for(const [i,h] of list.entries())for(let j=0;j<N;j++){site.push(h.x,h.y,h.z,h.r);seed.push(j/N,hash(i,j),h.every,h.at)}
  g.setAttribute('site',new T.InstancedBufferAttribute(new Float32Array(site),4));g.setAttribute('seed',new T.InstancedBufferAttribute(new Float32Array(seed),4));g.instanceCount=n
- const m=new T.ShaderMaterial({name:'Breath',transparent:true,depthWrite:false,uniforms:{t:{value:0},tint:{value:new T.Color(1,1,1)},power:{value:1}},
-  vertexShader:`attribute vec4 site,seed;uniform float t;varying vec2 q;varying float a;void main(){float T=mod(t+seed.w,seed.z),u=T-seed.x*2.1,k=clamp(u/3.4,0.,1.);float up=1.-exp(-2.1*max(0.,u));vec3 p=site.xyz;float c=seed.y*6.283;p+=vec3(sin(c),0.,cos(c))*site.w*(.25+.9*k)+vec3(.9,0.,.35)*k*k*3.2;p.y+=up*(2.3+2.6*seed.y)*(.6+site.w*.7)+k*.8;
-   vec4 v=modelViewMatrix*vec4(p,1.);q=position.xy*2.;float s=site.w*(1.3+4.6*k)*(.7+.6*seed.y);float r=seed.y*9.+t*.2*(seed.y-.5);v.xy+=mat2(cos(r),-sin(r),sin(r),cos(r))*position.xy*s;a=u<0.?0.:smoothstep(0.,.2,k)*(1.-k)*(1.-k)*.5;gl_Position=projectionMatrix*v;}`,
-  fragmentShader:`uniform vec3 tint;uniform float power;varying vec2 q;varying float a;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-   void main(){float d=max(0.,1.-dot(q,q)),f=d*d*(.35+.95*n(q*2.1+9.*a+q.yx))*a*power;if(f<.004)discard;gl_FragColor=vec4(tint,min(.9,f));
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
+ const m=breath()
  const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.name='Breath';o.release=()=>{g.dispose();m.dispose()};kit.root.add(o)
  return {o,m,g}
 }
@@ -226,12 +220,7 @@ function shaft(kit,x,z,y1,y0,r0,r1,lean=[0,0]){
  const n=20,pos=[],uv=[],idx=[];for(let j=0;j<=6;j++)for(let i=0;i<=n;i++){const t=j/6,a=i*tau/n,r=r0+(r1-r0)*t;pos.push(x+lean[0]*t+r*sin(a),y1+(y0-y1)*t,z+lean[1]*t+r*cos(a));uv.push(i/n,t)}
  for(let j=0;j<6;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i;idx.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
- const m=new T.ShaderMaterial({name:'Shaft of light',transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{power:{value:0},tint:{value:new T.Color(1,.95,.82)},t:{value:0}},
-  vertexShader:'varying vec2 u;varying vec3 n,e;varying float d;void main(){u=uv;n=normalize(normalMatrix*normal);vec4 v=modelViewMatrix*vec4(position,1.);d=-v.z;e=normalize(-v.xyz);gl_Position=projectionMatrix*v;}',
-  fragmentShader:`uniform float power,t;uniform vec3 tint;varying vec2 u;varying vec3 n,e;varying float d;void main(){float edge=pow(abs(dot(normalize(n),normalize(e))),2.2),f=edge*smoothstep(.6,3.4,d)*(1.-u.y*.8)*smoothstep(0.,.03,u.y)*(.86+.14*sin(u.x*44.+t*.4)*sin(u.x*19.-t*.23))*power;gl_FragColor=vec4(tint*f,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
+ const m=sunShaft()
  const o=new T.Mesh(g,m);o.renderOrder=5;o.release=()=>{g.dispose();m.dispose()};kit.root.add(o);return o
 }
 export function* voices(kit){

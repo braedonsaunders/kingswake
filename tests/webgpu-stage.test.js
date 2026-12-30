@@ -55,16 +55,16 @@ test('crowds reuse index, vertex, draw, visibility and transform space after fai
  }
 })
 
-test('each cluster has its own bounds, compact list and draw, sharing the level decision',()=>{
- const s=stageStore(small)
- s.add(mesh,{kind:'skinned',cluster:4,levels:[{until:20},{object:new Mesh(new PlaneGeometry(),mesh.material)}]})
- assert.equal(s.commands,4)
- assert.deepEqual([...s.lod.array.slice(8,10)],[0,3])
- assert.deepEqual([...s.lod.array.slice(12,14)],[3,4])
- assert.deepEqual([...s.batches.values()][0].offsets,new Set([0,20,40,60]))
- for(let i=0;i<4;i++){
+test('whole levels keep their material parts and share the size decision',()=>{
+ const s=stageStore(small),plane=new Mesh(new PlaneGeometry(),mesh.material)
+ s.add([mesh,plane],{kind:'skinned',levels:[{until:20},{object:plane}]})
+ assert.equal(s.commands,3)
+ assert.deepEqual([...s.lod.array.slice(8,10)],[0,2])
+ assert.deepEqual([...s.lod.array.slice(12,14)],[2,3])
+ assert.deepEqual([...s.batches.values()][0].offsets,new Set([0,20,40]))
+ for(let i=0;i<3;i++){
   assert.equal(s.spans.array[i*8+7],i)
-  assert.equal(s.spans.array[i*8+4],i===3?6:12)
+  assert.equal(s.spans.array[i*8+4],i?6:36)
  }
 })
 

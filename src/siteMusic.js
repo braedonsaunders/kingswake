@@ -1,3 +1,4 @@
+import {paperShine} from './webgpu/placesEffects.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
@@ -90,14 +91,12 @@ export function* music(kit){
  })
  const lanterns=paperLights();root.add(lanterns);lanterns.updateWorldMatrix(true,false);lanterns.matrixAutoUpdate=false;lanterns.matrixWorldAutoUpdate=false
  // The shine round each of them, all in one draw.
- const shine=new T.BufferGeometry();shine.setAttribute('position',new T.BufferAttribute(new Float32Array(most*3),3));shine.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:most},(_,i)=>new T.Color(paper[i%5]).toArray()).flat(),3))
- const shining=new T.ShaderMaterial({name:'Paper shine',transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,uniforms:{power:{value:0}},
-  vertexShader:'uniform float power;varying vec3 vC;void main(){vC=color*power;vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(1900./-v.z,5.,150.);}',
-  fragmentShader:`varying vec3 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;gl_FragColor=vec4(vC*(.05/(d+.05)-.0476)*.9,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
- const glow=new T.Points(shine,shining);glow.frustumCulled=false;glow.renderOrder=6;root.add(glow);glow.updateWorldMatrix(true,false);glow.matrixAutoUpdate=false;glow.matrixWorldAutoUpdate=false
+ const shine=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1))
+ const centre=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage),last=centre.clone()
+ shine.setAttribute('centre',centre);shine.setAttribute('lastCentre',last)
+ shine.setAttribute('hue',new T.InstancedBufferAttribute(Float32Array.from(Array.from({length:most},(_,i)=>new T.Color(paper[i%5]).toArray()).flat()),3))
+ shine.instanceCount=0
+ const shining=paperShine(),glow=new T.Mesh(shine,shining);glow.frustumCulled=false;glow.renderOrder=6;root.add(glow);glow.updateWorldMatrix(true,false);glow.matrixAutoUpdate=false;glow.matrixWorldAutoUpdate=false
  yield
  // --- the band, the bank, and whoever is still upright
  const lute=has('lute')?[[1,'lute',.05,-.12,-.06,PI*.5,.2,1.2,1]]:[]
@@ -122,10 +121,10 @@ export function* music(kit){
    }
    const n=min(most,44+o.read('lantern'));let j=0
    lanterns.visible=o.night>.12
-   if(lanterns.visible&&o.d<900){for(let i=0;i<n;i++){const [x,z]=drift(i+1,o.t);if(ground(x,z)>-.25){continue}p.position.set(x,.14+.03*sin(o.t*1.4+i),z);p.rotation.set(.05*sin(o.t+i),i,.05*cos(o.t*.8+i));p.scale.setScalar(1+.25*hash(i,6));p.updateMatrix();lanterns.setMatrixAt(j,p.matrix);shine.attributes.position.setXYZ(j,x,.3,z);j++}
-    lanterns.count=j;lanterns.instanceMatrix.needsUpdate=true;shine.setDrawRange(0,j);shine.attributes.position.needsUpdate=true}
+   if(lanterns.visible&&o.d<900){for(let i=0;i<n;i++){const [x,z]=drift(i+1,o.t);if(ground(x,z)>-.25){continue}p.position.set(x,.14+.03*sin(o.t*1.4+i),z);p.rotation.set(.05*sin(o.t+i),i,.05*cos(o.t*.8+i));p.scale.setScalar(1+.25*hash(i,6));p.updateMatrix();lanterns.setMatrixAt(j,p.matrix);if(j<shine.instanceCount)last.copyAt(j,centre,j);else last.setXYZ(j,x,.3,z);centre.setXYZ(j,x,.3,z);j++}
+    lanterns.count=j;lanterns.instanceMatrix.needsUpdate=true;shine.instanceCount=j;last.needsUpdate=centre.needsUpdate=true}
    glow.visible=lanterns.visible;shining.uniforms.power.value=o.night
   },
-  dispose(){folk.dispose();lanterns.material.dispose();shining.dispose();lanterns.dispose()}
+  dispose(){folk.dispose();lanterns.material.dispose();shining.dispose();shine.dispose();lanterns.dispose()}
  }
 }

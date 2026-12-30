@@ -6,7 +6,6 @@ export function burnLamps(day,indoors){lamplit.value=indoors?1:1-Math.min(1,Math
 // The same world coordinates for the wick, the halo, the glass and the pool
 // on the paving. A ship alongside has her own lanterns.
 const street={value:Array.from({length:limit},()=>new Vector3())},reach=uniform(0).setGroup(renderGroup)
-export const kindled={street,reach}
 export function lightStreet(d,time){
  reach.value=0;if(!d)return
  const h=(time%2400+2400)%2400,q=roundOf(d),t=elapsed(q,h)
@@ -28,13 +27,3 @@ export const lampBurns=Fn(([w])=>{
  })
  return lit
 })
-export const lampGLSL=`uniform vec3 lampStreet[${limit}];
- uniform int lampReach;
- float lampBurns(vec3 w){
-  for(int i=0;i<lampReach;i++){
-   vec2 q=w.xz-lampStreet[i].xy;
-   if(dot(q,q)<.12)return lampStreet[i].z;
-  }
-  return 1.;
- }
-`

@@ -118,10 +118,10 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
   return box
  }
  function prepare(object,options,kind){
-  const {levels=[],cluster=0}=options
+  const {levels=[]}=options
   const chain=levels.length?levels.map(l=>({...l,parts:parts(l.object||object)})):[{parts:parts(object)}]
   if(chain.length>4)throw RangeError('At most four levels')
-  const key=[kind,cluster,...chain.map(l=>[l.until,...l.parts.map(p=>[p.geometry.id,p.material.id,...(p.local?.elements||[])].join('/'))].join(':'))].join('|')
+  const key=[kind,...chain.map(l=>[l.until,...l.parts.map(p=>[p.geometry.id,p.material.id,...(p.local?.elements||[])].join('/'))].join(':'))].join('|')
   if(cache.has(key))return cache.get(key)
   const owned=[]
   function claim(pool,n){
@@ -132,7 +132,6 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
   const release=()=>{for(const give of owned)give()}
   try{
    const id=claim(model,1),box=new Box3(),groups=[],ends=[]
-   let size=0
    for(const level of chain){
     for(const p of level.parts){
      const g=p.geometry,n=g.index?.count??g.attributes.position.count
@@ -140,21 +139,16 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
      const sections=Array.isArray(p.material)?g.groups:[{start:0,count:n}]
      for(const s of sections){
       const material=Array.isArray(p.material)?p.material[s.materialIndex]:p.material
-      const chunks=cluster?Math.ceil(s.count/(cluster*3)):1
-      groups.push({p,material,s,chunks})
-      size+=chunks
+      groups.push({p,material,s})
      }
     }
-    ends.push(size)
+    ends.push(groups.length)
    }
-   const first=claim(command,size),entries=[]
+   const size=groups.length,first=claim(command,size),entries=[]
    let d=first
-   for(const {p,material,s,chunks} of groups){
-    for(let j=0;j<chunks;j++){
-     const from=Math.floor(j*s.count/3/chunks)*3,to=Math.floor((j+1)*s.count/3/chunks)*3
-     box.union(pack(p.geometry,p.local,s.start+from,to-from,d,claim))
-     entries.push({material,d:d++})
-    }
+   for(const {p,material,s} of groups){
+    box.union(pack(p.geometry,p.local,s.start,s.count,d,claim))
+    entries.push({material,d:d++})
    }
    const sphere=box.getBoundingSphere(new Sphere()),o=id*16
    sphere.center.toArray(lod.array,o)

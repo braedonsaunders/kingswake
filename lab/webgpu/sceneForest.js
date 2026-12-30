@@ -39,7 +39,7 @@ function face({position,matrix}){
  return vec3(right.dot(matrix[0].xyz.normalize()).mul(position.x),position.y,right.dot(matrix[2].xyz.normalize()).mul(position.x))
 }
 
-function forest(chart,stage,materials,cluster){
+function forest(chart,stage,materials){
  const trees=Array.from({length:16},()=>[]),pose=new T.Matrix4()
  let count=0
  for(let i=-197;i<=197;i++)for(let j=-197;j<=197;j++){
@@ -55,7 +55,7 @@ function forest(chart,stage,materials,cluster){
    return {until:[32,60,165][i],object:[{geometry:wood,material:bark},{geometry:leaves,material:materials.sprays}]}
   })
   levels.push({object:{geometry:portrait(form),material:materials.portraits}})
-  stage.crowd(levels[0].object[0].geometry,bark,poses,{levels,cluster})
+  stage.crowd(levels[0].object[0].geometry,bark,poses,{levels})
  }
  return count
 }
@@ -103,9 +103,8 @@ function plants(chart,stage,material){
  return count
 }
 
-// Same sampled terrain in both runs. Order each tile in 8 by 8 squares,
-// so a cluster is a patch of ground instead of a long strip across a hill.
-function ground(chart,stage,material,cluster){
+// The terrain grid grows coarser away from the path.
+function ground(chart,stage,material){
  const coord=i=>i+(abs(i)>64?Math.sign(i)*(abs(i)-64)**2*.18:0)
  for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){
   const pos=[],uv=[],indices=[],geometry=new T.BufferGeometry()
@@ -114,18 +113,18 @@ function ground(chart,stage,material,cluster){
    pos.push(x,chart.height(X+x,Z+z)-.035,z)
    uv.push(x/4,z/4)
   }
-  for(let u=0;u<32;u+=8)for(let v=0;v<32;v+=8)for(let a=u;a<u+8;a++)for(let b=v;b<v+8;b++){
+  for(let a=0;a<32;a++)for(let b=0;b<32;b++){
    const k=a*33+b
    indices.push(k,k+1,k+33,k+33,k+1,k+34)
   }
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   geometry.setIndex(indices);geometry.computeVertexNormals()
-  stage.add(new T.Mesh(geometry,material),{cluster})
+  stage.add(new T.Mesh(geometry,material))
  }
 }
 
-export async function plantForest(renderer,stage,cluster){
+export async function plantForest(renderer,stage){
  const [chart,maps]=await Promise.all([loadAtlas(X,Z),sheets(renderer)])
  const materials={}
  let textureBytes=0
@@ -135,8 +134,8 @@ export async function plantForest(renderer,stage,cluster){
   for(const mip of map.mipmaps)textureBytes+=mip.data.byteLength
  }
  materials.portraits.kw={place:face}
- ground(chart,stage,materials.moss,cluster)
- const trees=forest(chart,stage,materials,cluster),herbs=plants(chart,stage,materials.herbs)
+ ground(chart,stage,materials.moss)
+ const trees=forest(chart,stage,materials),herbs=plants(chart,stage,materials.herbs)
  if(trees<60000)throw Error('The sample no longer has 60,000 trees')
  return {trees,herbs,textureBytes,height:z=>chart.height(X,Z+z)}
 }
