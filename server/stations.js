@@ -3,7 +3,7 @@ import {strideDeck} from '../shared/deckJump.js'
 import {paceCabin} from '../shared/cabins.js'
 import {crewDeck,inReach,runSpeed} from '../shared/crewDeck.js'
 import {duties,dutyOf} from '../shared/stations.js'
-import {beamOf,draught,nearest,offset,range,specs} from '../shared/navy.js'
+import {beamOf,bearing,draught,nearest,offset,range,specs,wrap} from '../shared/navy.js'
 import {aboard,helmsman,tell} from './mates.js'
 
 export function release(s,id){
@@ -115,7 +115,10 @@ export function stations(w,s,h,dt){
  if(!s.stations?.watch||s.spotted?.next>w.w.time)return
  const ship=nearest(s,w.w.fleet.enemies.filter(e=>e.hp>0&&!e.lock&&range(s,e)<1600))
  const reading=s.spotted?.reading,spotted=s.spotted={next:w.w.time+.65,ship:ship?.id}
- if(reading?.until>w.w.time&&(reading.x-s.x)*Math.sin(s.yaw)>(reading.z-s.z)*Math.cos(s.yaw))spotted.reading=reading
+ if(reading?.until>w.w.time){
+  const angle=wrap(bearing(s,reading)-s.yaw)
+  if(Math.abs(angle)<Math.PI/2)spotted.reading={...reading,side:Math.abs(angle)<Math.PI/12?0:Math.sign(angle)}
+ }
  // Sound ahead and on either bow. Warn in time even under fast passage.
  const need=draught(h)+.8
  for(let d=10;d<=Math.max(180,22*s.warp);d+=5)for(const f of [0,-1,1]){

@@ -193,7 +193,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  const f=game.w.fleet
  const {shoal,reading}=s.spotted||{}
  if(reading)marker(reading,1,reading.least<.8?gold:cyan,(reading.least<.8?'Shoal':'Deep water')+'  ·  '+distanceLabel(range(s,reading)))
- if(shoal&&(!reading||reading.side&&range(shoal,reading)>35))marker(shoal,1,gold,'Shallow water  ·  '+distanceLabel(range(s,shoal)))
+ // The helmsman can turn into a new shoal while a sounding is still up.
+ if(shoal&&(!reading||reading.least>=.8||range(shoal,reading)>35))marker(shoal,1,gold,'Shallow water  ·  '+distanceLabel(range(s,shoal)))
  if(!privateIce(game))for(const e of f.enemies){
   if(e.hp<=0)continue
   const eh=specs(e)

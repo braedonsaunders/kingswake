@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
 import {settle,pullUp} from '../server/navy.js'
-import {deckhand} from '../server/stations.js'
-import {offset,vessel} from '../shared/navy.js'
+import {deckhand,stations} from '../server/stations.js'
+import {offset,specs,vessel} from '../shared/navy.js'
 import {shipLocal,cabinOf} from '../shared/cabins.js'
 import {lowerDeck} from '../shared/hullDeck.js'
 const crew=()=>{
@@ -256,4 +256,24 @@ test('a sailor earns a personal first call even on a familiar freight run',()=>{
  assert.equal(a.gold,before+46)
  assert.equal(b.gold,gold+18)
  assert.ok(!said.some(m=>m.only===b.id&&m.text?.includes('crowns')))
+})
+
+test('a sounding stays on the water through a turn and gives way to a new shoal',()=>{
+ const {world,a,b,land,join,out,nav}=crew()
+ land(a,'west');out(a,'west');join(b,a)
+ const s=a.ship,height=world.atlas.height
+ nav(b,'station',{job:'watch'})
+ try{
+  world.atlas.height=()=>-9
+  nav(b,'sound')
+  const mark=s.spotted.reading
+  assert.equal(mark.side,0)
+  world.atlas.height=()=>0
+  const turn=angle=>{s.yaw+=angle;world.w.time++;stations(world,s,specs(s),.1)}
+  turn(.55)
+  assert.ok(s.spotted.shoal)
+  assert.deepEqual(s.spotted.reading,{...mark,side:-1})
+  turn(1.2)
+  assert.equal(s.spotted.reading,undefined)
+ }finally{world.atlas.height=height}
 })
