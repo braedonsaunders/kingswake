@@ -8,7 +8,7 @@ import {awake} from './echoes.js'
 import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
-import {floatingPose,floatingPoint} from './floatingDeck.js'
+import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -208,7 +208,7 @@ export function floatPose(s,time){
 }
 export function floatHeightAt(s,lx,lz,time){
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return 0
- return floatingPoint(floatDeck(s),lx,lz,time).y
+ return floatingHeightAt(floatDeck(s),lx,lz,time)
 }
 export function rideFloatingSite(q,time){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
