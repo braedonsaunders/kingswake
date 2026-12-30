@@ -41,12 +41,13 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const driftSeed=fract(stem.x.mul(.573).add(stem.z.mul(.433),petal.mul(.38197)))
   grain.assign(rank.select(1,0))
   const u=mix(coords.x,coords.x.oneMinus(),step(.5,driftSeed)).mul(.72).add(fract(driftSeed.mul(4)).mul(.28))
-  tile.assign(rank.select(vec2(u,coords.y.mul(cut.select(.226,.999))),tuft))
+  const v=cut.select(coords.y.mul(.221),coords.y.mul(.747).add(.251))
+  tile.assign(rank.select(vec2(u,v),tuft))
   const own=stem.xz.mul(7).floor().dot(vec2(12.9898,78.233)).sin().mul(43758.5453).fract()
   const drift=stem.x.mul(.21).add(stem.z.mul(.17).sin().mul(2)).sin().mul(.5).add(.5)
   const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
   let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
-  for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19],[26,1.1,.95,.72]]){
+  for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
   tint.assign(tone.mul(dye,spray.w,drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
@@ -54,7 +55,9 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   If(rank.and(distance(eye.xz,stem.xz).lessThan(10)),()=>{
    trampled.assign(clock.swath.sample(stem.xz))
   })
-  const straw=wheat.select(mix(vec3(.49,.93,.46),vec3(1),standing.max(cut.select(1,0))),vec3(.51,.89,.59))
+  // At a damp field edge the shorter grain stays green a little longer.
+  const ripe=ramp(.31,.84,stem.w.add(driftSeed.mul(.14))).mul(standing)
+  const straw=wheat.select(mix(vec3(.43,.86,.38),vec3(1.04,1.06,.83),cut.select(1,ripe)),vec3(.51,.89,.59))
   tint.mulAssign(rank.select(straw,vec3(1)))
   return moving(clock.time,breeze=>{
    const transformed=stem.xyz.toVar()
@@ -159,13 +162,18 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    // Separate feet all along the drill. Each rank leans with its
    // neighbours, but its ears dip a little earlier or later.
    If(rank,()=>{
-    const a=petal.sub(1).mul(cut.select(.035,.68)).add(driftSeed.sub(.5).mul(.33))
+    const scatter=fract(own.mul(7.1).add(driftSeed.mul(5.43)))
+    const a=cut.select(scatter.mul(3.14),petal.sub(1).mul(.68).add(driftSeed.sub(.5).mul(.33)))
     axis.assign(vec2(cosNode(a),sinNode(a)))
-    const width=driftSeed.mul(.16).add(cut.select(.49,.56))
+    const width=cut.select(mix(.32,.64,driftSeed),driftSeed.mul(.16).add(.56))
     card.xz.assign(axis.mul(coords.x.sub(.5),width))
     card.y.mulAssign(mix(.9,1.12,driftSeed).mul(cut.select(mix(.74,1.16,own),1)))
     foot.assign(0);lean.assign(0)
     shift.assign(vec2(driftSeed.sub(.5).mul(.35),petal.sub(1).mul(.18).add(driftSeed.sub(.5).mul(.07))))
+    If(cut,()=>{
+     shift.addAssign(vec2(scatter,own).sub(.5).mul(.27))
+     shift.addAssign(vec2(axis.y.negate(),axis.x).mul(position.y,h,scatter.sub(.42),1.18))
+    })
    })
    const dx=card.x.mul(side).add(card.z.mul(across)).mul(mix(.16,1,growth)).toVar()
    // Look along a sloping frond from above and it becomes a line. Test
@@ -223,7 +231,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   if(!builder.material.colorWrite)return scan.a
   const d2=positionView.dot(positionView)
   stipple(seed.add(.61)).lessThan(ramp(.2,.64,d2).oneMinus()).discard()
-  const size=grain.greaterThan(.5).select(vec2(384),vec2(2048,4096))
+  const size=grain.greaterThan(.5).select(vec2(384,512),vec2(2048,4096))
   const fx=tile.dFdx().mul(size),fy=tile.dFdy().mul(size)
   const x=fx.dot(fx),y=fy.dot(fy),footprint=x.min(y).max(x.max(y).div(64))
   const a=scan.a.mul(footprint.max(1).log2().mul(.12).add(1))

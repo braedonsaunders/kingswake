@@ -27,12 +27,13 @@ let corn
 export function stalks(){
  if(corn)return corn
  const random=streetRandom(127)
- corn=paint(384,384,c=>{
+ corn=paint(384,512,c=>{
   c.lineCap='round'
   for(let i=0;i<19;i++){
    const x=14+(i+random()*.68)*18.8,y=45+random()*65
    const bend=(random()-.5)*47,light=random(),h=391-y
-   const straw=light>.42?'#ad964b':'#8a7a38',ear=light>.42?'#e5bd72':'#cc9f59'
+   const straw=light>.42?'#baaa61':'#908643'
+   const ear=light>.78?'#f4dc93':light>.42?'#e4c979':light>.18?'#cbb162':'#b4aa5a'
    const at=t=>x+bend*t*t
    c.beginPath();c.moveTo(x,391);c.quadraticCurveTo(x,y+h*.5,at(1),y)
    c.strokeStyle=straw;c.lineWidth=2.2+random();c.stroke()
@@ -41,17 +42,26 @@ export function stalks(){
     const dx=(j%2?-1:1)*(14+random()*32),dy=34+random()*61
     c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u+dx*.25,v-dy*.8,u+dx,v-dy*.73)
     c.quadraticCurveTo(u+dx*.3,v-dy*.62,u,v+12)
-    c.fillStyle=j<2?'#716031':j===4?straw:'#9e8a45';c.fill()
+    c.fillStyle=j<2?'#756c37':j===4?straw:'#a1964a';c.fill()
    }
    const tilt=bend*.016
    c.save();c.translate(at(1),y);c.rotate(tilt)
    stroke(c,ear,2,0,3,0,-24)
    for(let j=0;j<11;j++){
     const d=j%2?1:-1,v=-j*2,w=d*(4.6-.22*j)
-    stroke(c,j%2?ear:'#b98a48',3.2,0,v,w,v-5)
-    stroke(c,'#edd091',.85,w,v-5,w*1.63,v-12-random()*7)
+    stroke(c,j%2?ear:straw,3.2,0,v,w,v-5)
+    stroke(c,'#f0d992',.85,w,v-5,w*1.63,v-12-random()*7)
    }
    c.restore()
+  }
+  // Below the growing crop, broken stalks and loose straw left by
+  // the sickle. Leave gaps where a bundle has been gathered.
+  for(let i=0;i<17;i++){
+   const x=18+(i+random()*.85)*20,y=410+random()*65
+   const tip=x+(random()-.5)*41,straw=random()<.45?'#938050':'#c4a860'
+   stroke(c,straw,2.3+random()*1.7,x,515,tip,y)
+   stroke(c,'#ead794',3,tip,y,tip,y+3)
+   if(random()<.7)stroke(c,straw,2.6,x,505,x+(random()-.5)*118,470+random()*29)
   }
  })
  corn.name='Standing grain'
