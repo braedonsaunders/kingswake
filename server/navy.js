@@ -36,7 +36,7 @@ import {give as credit,pay as debit,reward as award,exchange,captain,prize as sp
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {
- ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
+ sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,
  draught,channel,plot,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
@@ -743,7 +743,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.dead)return
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
- if(!prize&&!sailed)abandon(w,e)
+ if(!prize&&!sailed){foundering(w,e);abandon(w,e)}
  if(!sailed)fx(w,e,prize?'prize':'sink')
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
@@ -805,6 +805,33 @@ function slate(w,s){
 const note=(q,k,part,n)=>{if(n>0)q[part][k]=(q[part][k]||0)+n}
 // A ship is safe from every gun for as long as somebody is fighting on her deck.
 const boarded=(w,v)=>{for(const p of w.active.values())if(p.ship?.board?.foot&&p.ship.board.enemy===v.id)return true}
+// Keep the last ten strikes in ship coordinates. A late arrival sees
+// the same broken planks even after the salvo has left the event queue.
+function breach(v,x,z,ball,kind,n){
+ if(!ball&&kind!=='rock'&&kind!=='ram'&&kind!=='pot')return
+ if(kind==='grape'||kind==='chain'||kind==='bolt')return
+ const h=hulls[v.hull],dx=x-v.x,dz=z-v.z,c=Math.cos(v.yaw),s=Math.sin(v.yaw)
+ const side=dx*c+dz*s<0?-1:1,along=clamp(dz*c-dx*s,-h.L*.435,h.L*.435)
+ const y=clamp(ball?.alt??(kind==='rock'?.22:h.H*.67),.11,h.H+.36)
+ const r=clamp(.108+Math.sqrt(n)*.022,.15,.32)
+ const holes=v.breaches??=[]
+ if(holes.length===10)holes.shift()
+ holes.push([side,+y.toFixed(2),+along.toFixed(2),+r.toFixed(2),Math.ceil(v.hp)])
+}
+function rigDamage(s,now){
+ if(s.mastAt==null){
+  if(s.hp<=s.rating*.26||s.rig<=20){
+   s.mastAt=now
+   // Further shots on the other tack must not reverse a falling mast.
+   s.mastSide=s.breaches?.at(-1)?.[0]||(s.id%2?1:-1)
+  }
+ }else if(s.hp>s.rating*.38&&s.rig>36){delete s.mastAt;delete s.mastSide}
+ if(s.breaches){
+  while(s.breaches.length&&s.hp>=s.breaches.at(-1)[4])s.breaches.pop()
+  if(!s.breaches.length)delete s.breaches
+ }
+ if(s.hp>=s.rating&&s.rig>=100)delete s.scorched
+}
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  if(v.hunt==='assize'&&attacker?.id>0&&!challenged(attacker))return
@@ -840,6 +867,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // The lookout sees the first splash. The hands brace for the rest
  // of the volley, on the same nine-second clock as a player.
  if(v.raidFit&&!v.brace&&ball&&attacker?.id>0)v.brace=9
+ breach(v,x,z,ball,kind,n)
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
  // Part of a hull hit can be recovered by bailing. No extra damage
  // for sailing alone and no unattended ship sinks from a leak.
@@ -849,6 +877,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  if(kind==='hot'||kind==='pot'){
+  v.scorched=true
   if(!v.fire)v.embers=0
   if(kind==='hot'&&attacker&&flagship(attacker))v.embers=attacker.id
   v.fire=Math.max(v.fire,9*brace)
@@ -857,6 +886,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
   const q=slate(w,v);note(q,kind==='rock'||kind==='ram'?kind:ammo[kind]?'guns':'bow','hull',n);note(q,kind==='grape'?'grape':'shot','crew',hands-v.crew)
   if(attacker?.id<0){q.shots++;if(brace<1)q.braced++;q.by={name:attacker.name,type:specs(attacker).type,guns:specs(attacker).guns,crew:attacker.crew}}
  }else if(attacker?.id>0)slate(w,attacker).dealt+=n
+ rigDamage(v,w.w.time)
  fx(w,v,'hit',{x,z,damage:n,kindOf:kind,...ball&&{y:+ball.alt.toFixed(2)}})
  if(v.hp<=0&&v.id<0)defeat(w,v,attacker)
 }
@@ -1379,6 +1409,7 @@ function upkeep(w,s,ships){
   s.hp=Math.min(h.hp,s.hp+.75*dt)
   s.rig=Math.min(100,s.rig+dt)
  }
+ rigDamage(s,w.w.time)
  if(s.hp<=0&&s.id<0)defeat(w,s,ships.find(q=>q.id===s.last))
 }
 // Resolve once per pair. An anchored hull takes the blow on her cable.
@@ -1466,7 +1497,15 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  if(!civil)struck(v,s,c.b)
 }
 // She does not vanish. She rolls, and goes, and they are all in the water.
-export const goingDown=9.6
+export const goingDown=sinkingTime
+// The fight and salvage ledger can finish immediately. Keep just enough
+// of the hull to see it sink, even if somebody salvages the cargo first.
+function foundering(world,s){
+ const {id,hull,name,fit,x,z,yaw,rating,rig,canvas,fire,breaches,mastAt,mastSide,scorched,raidFit,colour,raidTrim,figurehead,post}=s
+ const lost=world.w.time,f=world.w.fleet
+ const list=f.foundering??=[]
+ list.push({id,hull,name,fit:{...fit},x,z,yaw,rating,rig,canvas,fire,breaches,mastAt:mastAt??lost+2,mastSide,scorched,raidFit,colour,raidTrim,figurehead,post,lost})
+}
 function founder(world,now){
  let going=false
  for(const s of new Set([...world.active.values()].map(p=>p.ship))){
@@ -1474,7 +1513,8 @@ function founder(world,now){
   if(!s?.active||s.hp>0){if(s?.lost)s.lost=0;continue}
   going=true
   if(!s.lost){
-   abandon(world,s)
+   s.mastAt??=now+2
+   foundering(world,s);abandon(world,s)
    s.lost=now;s.hp=0;hold(s);s.board=null;s.speed=s.sway=0;s.burst=false
    fx(world,s,'sink');msg(world,s,'She is going down','toll')
   }else if(now-s.lost>goingDown){s.lost=0;rescue(world,s,true)}
@@ -1485,6 +1525,10 @@ export function tickNavy(world){
  tickWrecks(world)
  for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
  const f=world.w.fleet,now=world.w.time
+ if(f.foundering?.length&&now-f.foundering[0].lost>goingDown+48){
+  f.foundering=f.foundering.filter(q=>now-q.lost<=goingDown+48)
+  if(!f.foundering.length)delete f.foundering
+ }
  const going=founder(world,now),players=combatants(world)
  const before=new Map()
  for(const e of f.enemies)e.chasing=0

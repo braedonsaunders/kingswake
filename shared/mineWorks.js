@@ -1,3 +1,5 @@
+import {square} from './lakeside.js'
+
 // The same climb works from either end of a shaft. Find the first
 // landing beside it with room for both feet and a head. Measure from
 // rock again after the next stroke so a ladder can be lengthened.
@@ -88,6 +90,21 @@ export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false){
 export function trackDistance(t,x,z){
  const d=Math.max(0,Math.min(t.length,(x-t.x)*t.dx+(z-t.z)*t.dz))
  return Math.hypot(x-t.x-t.dx*d,z-t.z-t.dz*d)
+}
+
+// The air in a disused working is still. A shaft rising to daylight
+// beside it ventilates the room. The ladder out is always safe.
+export const airLimit=45
+export function staleAir(chart,v,q){
+ if(!q||q.y> -20||q.cave||q.rung||q.swim||q.deck||q.aboard||q.row)return false
+ const cuts=chart.map.get(square(q.x,q.z))
+ if(!cuts)return false
+ for(const e of cuts){
+  if(e.discovery!=='book'&&e.discovery!=='working')continue
+  if(Math.abs(q.y-e.lo)>2||Math.hypot(e.x-q.x,e.z-q.z)>3.85)continue
+  return !v.shafts?.some(s=>s.y0<=e.lo+.5&&Math.hypot(s.x-e.x,s.z-e.z)<6&&s.y1>=chart.source.height(s.x,s.z)-.5)
+ }
+ return false
 }
 
 export function looseRoof(chart,v,q){

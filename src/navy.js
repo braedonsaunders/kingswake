@@ -19,7 +19,7 @@ import * as T from 'three'
 import './navy.css'
 import {realmTarget} from '../shared/realm.js'
 import {
- ammo,hulls,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ sinkingTime,ammo,hulls,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -43,7 +43,6 @@ const pointer=e=>({x:e.clientX,y:e.clientY})
 const centre=()=>({x:innerWidth/2,y:innerHeight/2})
 const menu=mode=>!['helm','yard','board'].includes(mode)
 // From nothing to all of it, between two moments.
-const over=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 const cycle=(list,id)=>list[(list.indexOf(id)+1)%list.length]
 
 // A yellow streamer calls the hands to cover. A red one stays up
@@ -807,6 +806,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    marks.set(q.id,mark)
   }
   mark.model.root.visible=true;mark.model.root.matrixWorldAutoUpdate=true
+  if(q.lost){if(main)own=null;return q}
   // Leaving a pier or coming in to one, she is wherever the plan says by now.
   if(q.pilotage){
    const now=g.w.time+g.line.lag(),to=piloted(q.pilotage,now),near=range(mark,to)<6,k=near?1-Math.exp(-dt*9):1
@@ -1212,7 +1212,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(losing){
     if(page!=='helm')show('helm')
     lower();locked=0;travel=0;manual=clock+20;wantedTilt=.15;wantedZoom=.98;wantedAngle=angle+wrap((Math.sin(angle)<0?-1.75:1.75)-angle);pad.rumble(1,1,700)
-    const later=(ms,f)=>setTimeout(()=>{if(ship().lost)f()},ms)
+    const later=(ms,f)=>setTimeout(()=>{if(ship().lost===s.lost&&losing)f()},ms*sinkingTime/9.6)
     sound('mast-crack',1);later(600,()=>sound('groan',1));later(2600,()=>sound('groan',.8));later(3000,()=>{wantedZoom=1.12;wantedTilt=.2});later(4400,()=>sound('mast-crack',.7));later(5600,()=>{sound('plunge',1);pad.rumble(.6,.6,500);wantedZoom=1.3;wantedTilt=.33});later(7600,()=>sound('bubbles',.9))
     later(5400,()=>g.places?.say(s.name,'She rolled over slowly, as if to get comfortable. Everybody is in the water, and everybody is accounted for.',{urgent:true,now:true,big:true,kind:'Lost on the lake',time:3.4}))
    }
@@ -1280,27 +1280,26 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     ships.push(position(o,dt))
    }
   }
+  // A wreck still takes part in the scene, never in orders or targeting.
+  const afloat=ships.length,lakeTime=g.w.time+g.line.lag()
+  if(!yard&&!winter)for(const wreck of g.w.fleet.foundering||[]){
+   if(lakeTime-wreck.lost>=sinkingTime||range(s,wreck)>900||ships.some(q=>q.id===wreck.id))continue
+   ships.push(position({...wreck,hp:0,crew:0,speed:0,sway:0,heel:0,turn:0,rudder:0,oars:0,anchor:true,sail:0,warp:1},dt))
+  }
   for(const q of ships){
    const mark=marks.get(q.id)
    const track=q===local&&aim&&focus?.bank==='deck'&&focus.target
    const train=track?wrap(bearing(q,track)-q.yaw):null
-   if(mark.deep){mark.model.root.position.y+=mark.deep;mark.deep=0}
+   mark.gone=q.hp<=0&&q.lost?Math.max(0,lakeTime-q.lost):0
    const fray=s.board?.how==='marines'&&!s.board.foot
    const people=shipCompany(g,q)
    if(people&&q===local&&aim?.source==='post'&&deck.pos&&battery(deck.job)){
     const [ex,,ez]=gunEye(q.hull,deck.job,deck.pos,deck.station),rel=wrap(aim.yaw-q.yaw)
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
-   mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,g.w.time,people);mark.q=q
+   mark.model.update(s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people);mark.q=q
    if(q.raidFit&&!q.post)signal(mark,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
-   // Everybody in the water. She fills, leans the way she was hit, and goes by the stern.
-   const lost=q.hp<=0&&q.lost;if(!lost){mark.sink=0;mark.gone=0}
-   else{
-    mark.gone=(mark.gone||0)+dt;const t=mark.gone,root=mark.model.root,h=specs(q),lean=q.id%2?1:-1
-    root.rotation.z+=lean*(.13*over(t,0,1.1)+.34*over(t,1.4,5)+.3*over(t,4.8,7.6));root.rotation.x+=.46*over(t,2.8,6)+.2*over(t,5.8,7.8)
-    root.position.y-=mark.deep=h.H*.42*over(t,.4,3.6)+h.H*.6*over(t,3,5.6)+h.L*.85*over(t,5,8.2)
-   }
   }
   {const e=s.board&&enemies().find(q=>q.id===s.board.enemy);marines.update(s,e,e&&marks.get(e.id)?.model.root,g.clock,dt)}
   if(yard){slipway.position.set(local.x,0,local.z);slipway.rotation.y=-local.yaw;slipway.userData.lit.visible=g.day<.75;slipway.visible=!pier.own}
@@ -1333,17 +1332,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    cam.updateMatrixWorld()
   }
   for(const [k,m] of marks)if(!ships.some(q=>q.id===k)&&(winter||!(m.away>0))){
-   if(m.sink>0&&!yard){
-    m.sink-=dt
-    const root=m.model.root,u=1-m.sink/5.3
-    root.position.y-=dt*(.6+u*u*14)
-    root.rotation.x+=dt*.17;root.rotation.z-=dt*u*.63
-   }else{m.model.dispose();marks.delete(k)}
+   m.model.dispose();marks.delete(k)
   }
+  ships.length=afloat
   if(page==='helm'&&!g.angling.rail)hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
   snap=false
-  return {vessel:local,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)-3.4)/3.4,0,1),
+  return {vessel:local,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
    ships:ships.map(q=>{
     const {L:length,B:beam}=specs(q)
     return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}

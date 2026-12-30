@@ -28,6 +28,7 @@ export function castIron(base){
 export function mineRock(mat,lights,sight=uniform(0)){
  // Deep bands have no turf, snow or puddles. Skip the entire shore
  // shader there, including the work that precedes the colour blend.
+ const metalness=property('float'),roughness=property('float'),facets=property('vec3'),spark=property('float')
  if(!mat){
   // No sky, sun or reflection probe below the rock. One pool of
   // lamplight travels with the player, the others stay at the posts.
@@ -42,9 +43,14 @@ export function mineRock(mat,lights,sight=uniform(0)){
     const lamp=lamps.element(i),delta=lamp.xyz.sub(positionWorld),d=delta.length().toVar()
     const light=delta.div(d.max(.04)),rim=slope.dot(light).clamp()
     const wet=moisture.add(rock.b.mul(2.2)).add(smoothstep(190,280,positionWorld.y.negate()).mul(.38)).clamp()
-    const gleam=slope.dot(light.add(cameraPosition.sub(positionWorld).normalize()).normalize()).clamp().pow(46).mul(wet,.13)
+    const half=light.add(cameraPosition.sub(positionWorld).normalize()).normalize()
+    const gleam=slope.dot(half).clamp().pow(46).mul(wet,.13)
+    // Metal reflects the lamp in broken facets. No ambient term or
+    // emission survives when the player puts the light away.
+    const gloss=facets.dot(half).clamp().pow(roughness.pow(-2).mul(2)).mul(spark,rim.mul(.55).add(.45))
+    const flash=mix(vec3(.8),vec3(1.29,1.05,.64),metalness).mul(gloss)
     const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(3.4))
-    glow.addAssign(rock.mul(rim.mul(.84).add(.16)).add(gleam).mul(beam,vec3(1,.72,.47)))
+    glow.addAssign(rock.mul(rim.mul(.84).add(.16),metalness.mul(.75).oneMinus()).add(gleam,flash).mul(beam,vec3(1,.72,.47)))
    }
    return glow
   },output:({colour})=>colour}
@@ -114,9 +120,20 @@ export function mineRock(mat,lights,sight=uniform(0)){
   tint=mix(tint,vec3(1.26,1.97,3.55),quartz.mul(smoothstep(164,201,depth),.92))
   const ore=landB.mul(smoothstep(7.5,8,depth))
   const streak=ore.x.mul(vec3(.78,.32,.08)).add(ore.y.mul(vec3(.26,.58,.38)),ore.z.mul(vec3(1.22,.04,.11)),ore.w.mul(vec3(.76,.65,.28)))
-  // A rich fracture carries a little iron as well as its own mineral.
-  const rich=ore.x.mul(ore.y.add(ore.z,ore.w),2,smoothstep(60,60.2,positionWorld.y.negate()))
-  const crystal=smoothstep(.19,.44,stone.r.add(fine.mul(.13))).toVar()
+  // Crystals occupy millimetres within a vein. Jitter both their
+  // centres and their facet normals, keeping each facet flat.
+  const deep=smoothstep(60,60.2,positionWorld.y.negate())
+  const rich=ore.x.mul(ore.y.add(ore.z,ore.w),2,deep).clamp()
+  const cells=grid.mul(21).add(grid.zxy.mul(8).sin().mul(1.2),rough.mul(.58)).toVar()
+  const seed=cells.floor(),salt=seed.dot(vec3(17.1,41.7,13.9))
+  const axis=vec3(salt,salt.mul(1.67),salt.mul(.731)).sin().toVar()
+  const rad=cells.fract().sub(.5).add(axis.mul(.19)).length()
+  const crystals=smoothstep(.16,.32,rad.add(axis.y.mul(.08))).oneMinus()
+  const bronze=smoothstep(.19,.39,stone.r.add(fine.mul(.115),axis.x.mul(.054))).toVar()
+  const red=ore.z.mul(crystals,rich),metal=ore.w.mul(bronze,rich,smoothstep(.24,.41,rad).oneMinus()),silk=ore.y.mul(rich)
+  metalness.assign(metal.mul(.94))
+  roughness.assign(float(.39).sub(red.mul(.22),metal.mul(.24)))
+  spark.assign(red.add(metal,silk.mul(.18)))
   const fleck=smoothstep(.45,.6,stone.r).mul(hot)
   stone.mulAssign(tint,close.mul(.14).oneMinus())
   // Short, angled tool marks catch light along one lip.
@@ -130,10 +147,11 @@ export function mineRock(mat,lights,sight=uniform(0)){
   moisture.assign(damp.max(line))
   stone.mulAssign(moisture.mul(.57).oneMinus())
   stone.addAssign(vec3(.57,.22,.06).mul(fleck))
-  stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r)))
-  const chips=vec3(.33,.93,.77).mul(ore.y).add(vec3(1.7,.16,.29).mul(ore.z),vec3(1.8,1.43,.58).mul(ore.w))
-  stone.addAssign(chips.mul(rich,crystal.mul(.24).add(.028)))
+  stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r),rich.mul(1.8).clamp().oneMinus()))
+  stone.assign(mix(stone,stone.mul(vec3(.92,1.22,1.07)).add(vec3(.014,.024,.021)),silk))
+  stone.assign(mix(stone,vec3(.105,.009,.021),red))
   slope.assign(mix(slope,up.add(rough.mul(1.85)).normalize(),cut).normalize())
+  facets.assign(up.add(axis.mul(.83),rough.mul(.75)).normalize())
   const look=cameraPosition.sub(positionWorld).normalize()
   edgeLight.assign(slope.dot(look).abs().mul(.024).add(.006).mul(stone.r.mul(3).add(.42).clamp(.4,1.4)))
   return mix(top,stone,cut)
@@ -171,9 +189,9 @@ export function shaftSky(){
 // pass. A falling drop tips the normal outwards in a travelling ring.
 export function mineSurface(){
  const mat=new MeshBasicMaterial({side:DoubleSide,fog:false})
- const clock=uniform(0),lamp=uniform(new Vector4()),[scan,relief]=earthMaps()
+ const clock=uniform(0),lamp=uniform(new Vector4()),spring=uniform(new Vector4()),[scan,relief]=earthMaps()
  const cuts=Array.from({length:12},()=>new Vector4()),walls=uniformArray(cuts)
- mat.kw={key:'mine surface',clock,lamp,cuts,colour:()=>{
+ mat.kw={key:'mine surface',clock,lamp,spring,cuts,colour:()=>{
   const p=positionWorld,ray=p.sub(cameraPosition).normalize().toVar()
   const ripple=vec2(0).toVar()
   for(let i=0;i<3;i++){
@@ -183,7 +201,17 @@ export function mineSurface(){
    ripple.addAssign(v.div(d).mul(pulse,.049))
   }
   const film=texture(relief,p.xz.mul(.55).add(clock.mul(.024))).depth(int(8)).ra.sub(.5)
-  const slope=ripple.add(film.mul(.013))
+  // A still hollow catches drops from the roof. The river stretches
+  // their reflections out in the direction of the current.
+  const local=p.xz.sub(spring.xz),flow=smoothstep(1,2,spring.w)
+  const wet=spring.w.clamp().mul(smoothstep(3.6,5.3,local.length()).oneMinus())
+  const wave=local.y.mul(17).sub(clock.mul(8)).add(film.x.mul(7),local.x.mul(3).sin().mul(4)).sin()
+  const edge=local.add(vec2(.39,.21)),radius=clock.mul(.64).fract()
+  const ring=edge.length().sub(radius.mul(1.43))
+  const crest=ring.mul(82).cos().mul(smoothstep(.02,.18,ring.abs()).oneMinus(),radius.oneMinus())
+  const eddy=local.dot(vec2(8.5,11)).add(film.y.mul(9)).sub(clock.mul(5)).sin()
+  const surface=mix(crest,wave.mul(.47).add(eddy.mul(.49)),flow).mul(wet)
+  const slope=ripple.add(film.mul(.034),vec2(film.x,surface).mul(wet,.105))
   const n=vec3(slope.x,1,slope.y).normalize()
   const dir=ray.sub(n.mul(ray.dot(n),2)).toVar()
   const length=dir.xz.dot(dir.xz).max(.00001),end=float(0).toVar()
@@ -200,9 +228,9 @@ export function mineSurface(){
   const grain=q=>texture(scan,q).depth(int(8)).rgb
   const rock=grain(uv.xz).mul(weight.y).add(grain(uv.zy).mul(weight.x),grain(uv.xy).mul(weight.z)).mul(vec3(.65,1.23,2.38))
   const reach=lamp.xyz.sub(hit),light=lamp.w.div(reach.dot(reach).add(2))
-  const glaze=ray.y.abs().oneMinus().pow(4).mul(.63).add(.055)
+  const glaze=ray.y.abs().oneMinus().pow(4).mul(.63).add(.093)
   const shine=dir.dot(lamp.xyz.sub(p).normalize()).clamp().pow(70)
-  const rings=ripple.length().mul(.047)
+  const rings=ripple.length().mul(.047).add(surface.abs().pow(7).mul(.0042))
   return rock.mul(glaze,light,vec3(.8,.63,.49)).add(vec3(1,.76,.42).mul(shine.mul(.15).add(rings),lamp.w))
  }}
  return mat

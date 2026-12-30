@@ -4,7 +4,7 @@ import {firstSpace,placementError} from '../shared/workshop.js'
 import {headroom} from '../shared/deckJump.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
-import {form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
+import {quarterStores,form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
 import {chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
@@ -188,4 +188,16 @@ test('Only the fleet three-decker adds a third tier of firing positions',()=>{
  assert.equal(h.guns+h.lower,36)
  assert.equal(new Set([0,12,24].map(i=>muzzle(h,'left',i)[1])).size,3)
  assert.ok(hullPlan('dreadnought').way(1))
+})
+
+test('The after deck keeps a way from each stair to the wheel, stores and colours',()=>{
+ for(const [hull,gear] of Object.entries(quarterStores)){
+  const d=hullPlan(hull),f=form(hull)
+  for(const [kind,x,z,w,l] of gear){
+   assert.ok(z-l>=.6*d.half&&z+l<=d.half&&abs(x)+w<f.width((z+l)/d.half)-.24,hull+' '+kind)
+   assert.ok(!d.free(x,z,d.floorY),hull+' '+kind+' is solid')
+  }
+  for(const s of f.stairs)assert.ok(d.free(s.x,d.half*.6+.41,d.floorY),hull+' stair')
+  for(const q of [d.chest,d.colours,{x:0,z:d.L*.38+.91}])assert.ok(d.spots.some(p=>p.l===1&&hypot(q.x-p.x,q.z-p.z)<.45),hull+' after deck')
+ }
 })

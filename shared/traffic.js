@@ -1,3 +1,5 @@
+import {cityPreview} from './cities/waterfront.js'
+import {clearPier} from './cities/corvenne.js'
 import {iceState,previewing,yearOf} from './ice.js'
 import {lanes} from './lanes.js'
 import {ends,aground} from './laneEnds.js'
@@ -75,6 +77,7 @@ export function boatsOf(chart,i,j){
   const c=craft[k];let R=c.R[0]+(c.R[1]-c.R[0])*r(),loop=null
   for(let tries=0;tries<7&&!loop;tries++){const x=(i+r())*size,z=(j+r())*size;if(chart.water(x,z)&&H(x,z)<-c.deep)loop=round_(chart,k,x,z,r,R);if(tries%2)R=max(c.R[0]*.6,R*.62)}
   if(!loop)return
+  if(cityPreview&&key===35990)clearPier(loop,q)
   const stops=[],m=floor(c.stops[0]+r()*(c.stops[1]-c.stops[0]+1));for(let s=0;s<m;s++)stops.push({u:(s+.2+.6*r())/m*loop.L,stay:c.stay[0]+r()*(c.stay[1]-c.stay[0])})
   const mates=k==='canoe'?1+floor(r()*3):k==='racer'?4:1,o={cell:key,k,loop,v:c.v*(.88+.24*r()),stops,sails:r()<c.night,wake:-75+r()*90,bed:1375+r()*95,start:r()*9000}
   o.table=timetable(loop.L,stops,o.v)
@@ -137,7 +140,7 @@ export function whereAt(o,time,out={}){
  const w=underway(o,time);let lag=o.lag,side=o.side
  if(o.k==='racer'){const t=w.u/o.v*.021+o.mate*1.7;lag+=11*sin(t)+7*sin(t*2.3+o.mate);side+=2.2*sin(t*1.4+1)}
  on(o.loop,w.u-lag,out);if(side){out.x+=cos(out.yaw)*side;out.z+=sin(out.yaw)*side}
- out.way=w.way;out.speed=o.v*w.way;out.stop=!!w.stop;out.berth=false;return out
+ out.way=w.way;out.speed=o.v*w.way*(o.loop.scale??1);out.stop=!!w.stop;out.berth=false;return out
 }
 // --- Lanes -------------------------------------------------------------------
 const wait=80,apart=2600

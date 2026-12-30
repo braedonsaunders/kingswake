@@ -853,31 +853,51 @@ function makeAgedBrassTex(){
  return tex
 }
 
-// Brass depth & air-pressure dial mounted inside the dry diving bell beside the front porthole.
-function makeDepthGaugeTex(){
- const c=document.createElement('canvas');c.width=256;c.height=256
- const g=c.getContext('2d')
- g.fillStyle='#241a10';g.fillRect(0,0,256,256)
- const face=g.createRadialGradient(128,128,14,128,128,116)
- face.addColorStop(0,'#e8dcb8');face.addColorStop(.78,'#c6b488');face.addColorStop(1,'#7d6b48')
- g.fillStyle=face;g.beginPath();g.arc(128,128,114,0,PI*2);g.fill()
- g.strokeStyle='#2c2116';g.lineWidth=5;g.beginPath();g.arc(128,128,108,0,PI*2);g.stroke()
+// Live hydrostatic brass depth dial (0-48 FT) mounted inside the diving bell beside the front porthole.
+function makeDepthGauge(){
+ const base=document.createElement('canvas');base.width=256;base.height=256
+ const bg=base.getContext('2d')
+ bg.fillStyle='#241a10';bg.fillRect(0,0,256,256)
+ const face=bg.createRadialGradient(128,128,14,128,128,116)
+ face.addColorStop(0,'#eadfc0');face.addColorStop(.78,'#c8b68c');face.addColorStop(1,'#7d6b48')
+ bg.fillStyle=face;bg.beginPath();bg.arc(128,128,114,0,PI*2);bg.fill()
+ bg.strokeStyle='#2c2116';bg.lineWidth=5;bg.beginPath();bg.arc(128,128,108,0,PI*2);bg.stroke()
+ bg.textAlign='center';bg.textBaseline='middle'
  for(let i=0;i<=16;i++){
   const a=PI*.78+i*(PI*1.44/16),maj=i%4===0
-  g.strokeStyle=i>=13?'#7e2118':'#241c13';g.lineWidth=maj?4:2
-  g.beginPath()
-  g.moveTo(128+cos(a)*(maj?78:88),128+sin(a)*(maj?78:88))
-  g.lineTo(128+cos(a)*103,128+sin(a)*103);g.stroke()
+  bg.strokeStyle=i>=12?'#882218':'#241c13';bg.lineWidth=maj?4:2
+  bg.beginPath()
+  bg.moveTo(128+cos(a)*(maj?80:90),128+sin(a)*(maj?80:90))
+  bg.lineTo(128+cos(a)*103,128+sin(a)*103);bg.stroke()
+  if(maj){
+   bg.fillStyle=i>=12?'#7c1e15':'#221a12'
+   bg.font='bold 16px Georgia, serif'
+   bg.fillText(String(i*3),128+cos(a)*68,128+sin(a)*68)
+  }
  }
- g.fillStyle='#221a12';g.textAlign='center';g.font='bold 22px Georgia, serif'
- g.fillText('DEPTH',128,88)
- g.font='bold 16px Georgia, serif';g.fillText('42 FT · AIR',128,176)
- g.strokeStyle='#7a1e16';g.lineWidth=5
- g.beginPath();g.moveTo(128,128);g.lineTo(186,86);g.stroke()
- g.fillStyle='#8c6930';g.beginPath();g.arc(128,128,11,0,PI*2);g.fill()
+ bg.fillStyle='#221a12';bg.font='bold 20px Georgia, serif'
+ bg.fillText('DEPTH',128,92)
+ // Recessed brass readout window below center hub for live feet counter
+ bg.fillStyle='#2a2016';bg.fillRect(92,168,72,28)
+ bg.strokeStyle='#8e6c32';bg.lineWidth=2.5;bg.strokeRect(92,168,72,28)
+
+ const c=document.createElement('canvas');c.width=256;c.height=256
+ const g=c.getContext('2d')
  const tex=new T.CanvasTexture(c)
  tex.colorSpace=T.SRGBColorSpace
- return tex
+ let lastFt=-1
+ function setFeet(ft){
+  const n=max(0,min(48,Math.round(ft)))
+  if(n===lastFt)return
+  lastFt=n
+  g.drawImage(base,0,0)
+  g.fillStyle='#f4e6be';g.textAlign='center';g.textBaseline='middle'
+  g.font='bold 19px Georgia, serif'
+  g.fillText(n+' FT',128,183)
+  tex.needsUpdate=true
+ }
+ setFeet(0)
+ return {tex,setFeet}
 }
 
 // Soft striated volumetric underwater light-shaft texture (pure CanvasTexture, 100% WebGPU).
@@ -1526,10 +1546,13 @@ function buildSurveyBarge(kit){
   new T.Mesh(bellIntGeo,bellIntMat),new T.Mesh(bellMaskGeo,bellIntMaskMat),new T.Mesh(bellIntTrimGeo,bellIntTrimMat)
  )
 
- // Interior brass Depth / Air Pressure Gauge Dial mounted cleanly on port-forward pier
- const gaugeTex=makeDepthGaugeTex()
+ // Live Interior Brass Depth Gauge Dial + Sweeping 3D Needle mounted on port-forward pier
+ const depthGauge=makeDepthGauge()
  const gaugeMat=new T.MeshStandardMaterial({
-  map:gaugeTex,roughness:.36,metalness:.10,fog:false,emissive:0x281e0c,emissiveIntensity:.22
+  map:depthGauge.tex,roughness:.36,metalness:.10,fog:false,emissive:0x281e0c,emissiveIntensity:.24
+ })
+ const gaugeNeedleMat=new T.MeshStandardMaterial({
+  color:0x8e1e16,roughness:.38,metalness:.28,fog:false,emissive:0x2a0804,emissiveIntensity:.22
  })
  const gaugeGroup=new T.Group()
  gaugeGroup.position.set(.47,.97,.54)
@@ -1537,9 +1560,17 @@ function buildSurveyBarge(kit){
  const gCase=new T.Mesh(new T.CylinderGeometry(.104,.108,.044,18).rotateX(PI/2),bellBrassSolidMat)
  const gFace=new T.Mesh(new T.CircleGeometry(.090,18),gaugeMat)
  gFace.position.z=.024
- gaugeGroup.add(gCase,gFace)
+ const gaugeNeedle=new T.Group()
+ gaugeNeedle.position.z=.028
+ const gPtrGeo=new T.BoxGeometry(.078,.0065,.003);gPtrGeo.translate(.028,0,0)
+ const gPtr=new T.Mesh(gPtrGeo,gaugeNeedleMat)
+ const gCapGeo=new T.CylinderGeometry(.011,.012,.007,12).rotateX(PI/2)
+ const gCap=new T.Mesh(gCapGeo,bellBrassSolidMat);gCap.position.z=.002
+ gaugeNeedle.add(gPtr,gCap)
+ gaugeNeedle.rotation.z=-PI*.78
+ gaugeGroup.add(gCase,gFace,gaugeNeedle)
  divingBell.add(gaugeGroup)
- disposables.push(gaugeTex,gaugeMat,gCase.geometry,gFace.geometry)
+ disposables.push(depthGauge.tex,gaugeMat,gaugeNeedleMat,gCase.geometry,gFace.geometry,gPtrGeo,gCapGeo)
 
  // Subtle thick observation glass band (fog:false)
  const portPaneGeo=new T.CylinderGeometry(.785,.785,.68,24,1,true)
@@ -1673,6 +1704,10 @@ function buildSurveyBarge(kit){
   divingBell.position.set(dx,bellY,tipZ)
   divingBell.rotation.z=.022*sin(t*1.3)*(1-min(1,dp.drop*.2))
   if(dp.active)flywheels.rotation.x=dp.flywheel
+  // Live hydrostatic brass depth gauge: 3D needle sweeps smoothly & dial readout counts real depth in feet!
+  const depthFt=max(0,min(48,(dp.drop||0)*3.28084))
+  depthGauge.setFeet(depthFt)
+  gaugeNeedle.rotation.z=-(PI*.78+(depthFt/48)*(PI*1.44)+(dp.active?.008*sin(t*7.2):0))
 
   // Warm moody oil-lamp cabin glow (antique brass interior, never blown-out yellow!)
   const lampPow=dp.active?1.65:.55+1.0*night
