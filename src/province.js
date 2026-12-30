@@ -77,7 +77,8 @@ import {loadSurfaces} from './surfaces.js'
 import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
-import {model} from './shipwright.js'
+import {model,yard} from './shipwright.js'
+import {Mason} from './portsMason.js'
 import {wreckField,sinkingHulls,fromShore} from './navyEffects.js'
 import {fitKey,windAt,specs} from '../shared/navy.js'
 import {woodland} from './woodland.js'
@@ -266,6 +267,11 @@ export async function province(renderer,chart,g,api,ready){
  // The race and steamer lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
  warmLayout(scene,glowball(0xffffff))
+ // A bench and a kiln use the shipyard palette, but unlike the oars
+ // and staged port buildings they arrive as ordinary meshes.
+ const furniture=new Mason()
+ for(const key of ['oak','brick','print'])furniture.box(key,0xffffff,0,0,0,1,1,1)
+ for(const mesh of [...furniture.finish(yard()).children])warmLayout(scene,mesh)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
   await nextTask()

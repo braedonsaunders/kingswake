@@ -15,7 +15,10 @@ export function peopleSources(g,register,registry){
    p={who:w,id:w.key||w,at:w,seed:w.index??w.face??w.person?.id??0,turn(to,o){
     if(w.hail)w.hail(o.secs,g.clock,o)
     else if(this.hold!=null)w.who.greet(o)
-    else if(w.greet)w.greet(o)
+    else if(w.greet){
+     if(w.talk?.place&&!this.busy)w.pause?.(to)
+     w.greet(o)
+    }
     else if(this.deck!=null)w.hello={secs:o.secs,x:to.x,z:to.z}
    }}
    actors.set(w,p)
@@ -73,7 +76,8 @@ export function peopleSources(g,register,registry){
   for(const w of crowd.closePeople||crowd.people){
    if(!w.shown||w.flat||w.down||w.resident||w.street||w.talk?.ship!=null||w.far===1e9||abs(w.x-q.x)>r||abs(w.z-q.z)>r)continue
    const p=person(w),o=w.talk
-   p.kind=o?.kind||w.kind;p.role=o?.activity||w.kind;p.doing=w.clip;p.place=o?.place
+   if(o?.place&&p.place!==o.place)p.id=o.place+'/'+(o.id??o.seed)
+   p.prop=w.prop;p.kind=o?.kind||w.kind;p.role=o?.activity||w.kind;p.doing=w.clip;p.place=o?.place
    p.name=o?.name;p.voice=o?.voice;p.seed=o?.seed??p.seed;p.group=o?.group
    p.busy=!!w.prop||!['idle','walk','chat','hear','gaze'].includes(w.clip)
    visit(p)

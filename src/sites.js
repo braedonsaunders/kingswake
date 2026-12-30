@@ -115,7 +115,6 @@ export function makeSites(scene,chart,g,quality,renderer){
  function* landing(dt,camera,slice=true){
   const {x,z,y}=camera.position,start=performance.now(),approach=g.soar?.approach,flying=g.soar?.on
   clock.value=g.clock%3600
-  beacons(dt,camera.position)
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
   const lit=[]
   if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
@@ -218,6 +217,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(k>.01)lit.push({l,s,k,v:k*(l.power||9)/(gap*gap+9)})
    }
   }
+  beacons(dt,camera.position)
   first=false
   lit.sort((a,b)=>b.v-a.v);lit.length=Math.min(lit.length,3)
   for(const q of lamps){
