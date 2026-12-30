@@ -90,10 +90,11 @@ export function bareAt(x,z){
 const patchy=(x,z)=>.5+.11*Math.sin(x*.83+1.7*Math.sin(z*.31))+.11*Math.cos(z*.97+1.3*Math.sin(x*.43))
 export const isBare=(x,z)=>!!home&&bareAt(x,z)>patchy(x,z)
 
-export function trod(p){
- const at=uniform(trodden.treadAt.value),q=p.sub(at.xy).mul(at.z).add(.5)
+export function trod(local,base){
+ const at=uniform(trodden.treadAt.value),q=local.sub(at.xy.sub(base)).mul(at.z).add(.5)
  const b=texture(map,q).r,edge=q.x.sub(.5).abs().max(q.y.sub(.5).abs())
- const x=p.x.mul(.83).add(p.y.mul(.31).sin().mul(1.7)).sin()
- const y=p.y.mul(.97).add(p.x.mul(.43).sin().mul(1.3)).cos()
+ const phase=(u,b,k)=>u.mul(k).add(b.mul(k).mod(2*Math.PI))
+ const x=phase(local.x,base.x,.83).add(phase(local.y,base.y,.31).sin().mul(1.7)).sin()
+ const y=phase(local.y,base.y,.97).add(phase(local.x,base.x,.43).sin().mul(1.3)).cos()
  return at.w.lessThan(.5).or(edge.greaterThan(.496)).or(b.lessThan(.01)).select(0,b.sub(x.add(y).mul(.11)))
 }

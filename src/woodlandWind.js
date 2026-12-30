@@ -7,7 +7,7 @@ import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
 import {fill,sunlight} from './woodlandColour.js'
 import {noise,sunDir,haze,bounce,horizon} from './webgpu/lightField.js'
-import {gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
+import {anchored,gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
 
 // Sun gets through a wood in flecks. Cut gaps along the sun's ray so
 // the holes line up through every layer of leaves.
@@ -19,7 +19,8 @@ function gapNoise(p){
 // Moss follows the damp side of the wood. The bark shows through
 // between colonies, especially high on a stem and on the sunny face.
 export function moss({colour,at,normal},height){
- const q=at.xz.add(at.y.mul(vec2(.61,-.44))).mul(.29)
+ const {uv}=anchored(at)
+ const q=uv(.29,at.y.mul(vec2(.61,-.44)))
  const stain=noise.sample(q)
  const wet=normal.z.negate().mul(.27).add(normal.y.mul(.21),stain.r,stain.g.mul(.48))
  const cover=smoothstep(.86,1.13,wet).mul(height?smoothstep(.18,2.26,height).oneMinus():1)

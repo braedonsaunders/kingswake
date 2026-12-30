@@ -9,7 +9,7 @@ import {roadAt} from '../roads.js'
 import {soilStart,earthMaps,period} from '../earth.js'
 import {stoneMaps} from '../wildStone.js'
 import {trod} from '../trodden.js'
-import {live} from './land.js'
+import {anchored,live} from './land.js'
 
 // Granite breaks into uneven blocks, each leaning its own way.
 function shards(q,cell){
@@ -62,7 +62,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const grid=tiles?.grid??varying(positionGeometry.add(vec3(base.x.mod(period),base.y,base.z.mod(period))))
   const strata=tiles?vec2(0,1):attribute('surface','vec2')
   const landA=tiles?.landA??attribute('groundA','vec4'),landB=tiles?.landB??attribute('groundB','vec4')
-  const {cartTrack,roadNear,roadFar}=roadAt(roads.uniforms,bank.xz)
+  const {near,origin,uv}=anchored(bank)
+  const {cartTrack,roadNear,roadFar}=roadAt(roads.uniforms,near.xz,origin.xz)
   If(holes.element(0).z.greaterThan(0),()=>{
    Loop(4,({i})=>{
     const cut=holes.element(i),dir=axes.element(i),cd=bank.xz.sub(cut.xy)
@@ -73,17 +74,19 @@ export function shoreMaterial(pit,roads,sky,tiles){
   })
   const landN=normalize(bankNormal).toVar()
   const p=bank.toVar()
+  const wave=axis=>near.xz.dot(axis).add(origin.xz.dot(axis).mod(2*Math.PI))
   // The bed is only known by its distance from shore, which leaves a crease
   // down the middle of every creek. Water has worn those away.
   landN.assign(normalize(mix(landN,vec3(0,1,0),mul(.88,smoothstep(-.1,-.7,p.y)).mul(sub(1,smoothstep(.05,.34,abs(strata.x)))).mul(smoothstep(.75,.9,landN.y)))))
   const range=length(positionView).toVar()
   const uncut=sub(1,smoothstep(.05,.34,abs(strata.x))).toVar()
-  const needles=mineral(p.xz.mul(.32)).toVar()
-  const mid=mineral(p.xz.mul(.034)).toVar()
-  const cover=mineral(p.xz.mul(.00163)).toVar()
+  const needles=mineral(uv(.32)).toVar()
+  const mid=mineral(uv(.034)).toVar()
+  const cover=mineral(uv(.00163)).toVar()
   // Two turned copies at odd scales, so that nothing repeats from the air.
-  const broad=mineral(mat2(vec2(.788,-.616),vec2(.616,.788)).mul(p.xz).mul(.0117).add(.37)).toVar()
-  const vast=mineral(mat2(vec2(.454,.891),vec2(-.891,.454)).mul(p.xz).mul(.0043).add(.61)).toVar()
+  const rotated=(axes,k)=>axes.mul(near.xz).mul(k).add(axes.mul(origin.xz).mul(k).fract())
+  const broad=mineral(rotated(mat2(vec2(.788,-.616),vec2(.616,.788)),.0117).add(.37)).toVar()
+  const vast=mineral(rotated(mat2(vec2(.454,.891),vec2(-.891,.454)),.0043).add(.61)).toVar()
   const high=smoothstep(60,260,range).toVar()
   mid.assign(mix(mid,broad,high.mul(.62)))
   const grain=needles.b.sub(.5).toVar()
@@ -92,12 +95,12 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const forest=smoothstep(.2,.7,cover.a.mul(.42).add(cover.r.mul(.58)).add(mid.g.mul(.19))).toVar()
   const beach=sub(1,smoothstep(.28,.95,p.y.add(mul(.5,mid.r.sub(.5))))).mul(uncut).toVar()
   // A worn path wanders beyond the tents, ending in the leaf litter.
-  const delta=p.xz.sub(firepit.xy).toVar()
+  const delta=near.xz.sub(firepit.xy.sub(origin.xz)).toVar()
   const lane=vec2(dot(delta,vec2(firepit.z,firepit.w.negate())),dot(delta,firepit.wz)).toVar()
   const scuff=needles.g.mul(.40).add(needles.r.mul(.48)).add(grain.mul(.24)).sub(.45).toVar()
   const tread=sub(1,smoothstep(2.05,5.75,length(lane.mul(vec2(1.1,.95))).add(scuff.mul(1.91)))).toVar()
   const trail=sub(1,smoothstep(.26,1.02,abs(lane.x.sub(mul(.57,sin(lane.y.mul(.65)))).sub(.45)).add(scuff))).mul(smoothstep(1,3,lane.y)).mul(sub(1,smoothstep(4,11,lane.y))).toVar()
-  const worn=trod(p.xz).toVar()
+  const worn=trod(near.xz,origin.xz).toVar()
   const bare=max(max(tread,trail),smoothstep(.38,.62,worn.add(scuff.mul(.34).mul(step(.02,worn))))).mul(uncut).toVar()
   const mire=landA.x.mul(uncut).toVar()
   const lea=landA.y.mul(uncut).toVar()
@@ -151,8 +154,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
    })
    // Shallow basins along each wheel track. A wider damp bank dries last.
    If(off.lessThan(1.45).and(range.lessThan(65)),()=>{
-    const phase=mat2(vec2(1.17,.69),vec2(-.76,1.36)).mul(p.xz).toVar()
-    const trough=sin(dot(p.xz,vec2(.403,-.521))).toVar()
+    const phase=vec2(wave(vec2(1.17,-.76)),wave(vec2(.69,1.36))).toVar()
+    const trough=sin(wave(vec2(.403,-.521))).toVar()
     const depth=mul(.49,sin(phase.x.add(trough))).add(mul(.35,sin(phase.y))).add(mul(.26,trough)).add(mul(.85,broad.b.sub(.5))).add(mul(.25,mid.r.sub(.5))).add(rutWet.mul(.26)).toVar()
     const across=off.sub(.79).add(mul(.1,mid.b.sub(.5))).mul(sub(3.1,mul(.5,rutWet))).toVar()
     const basin=depth.sub(.49).sub(across.mul(across)).add(mul(.064,needles.g.sub(.5))).toVar()
@@ -190,7 +193,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const bald=dome.mul(sub(1,crack.mul(.86))).toVar()
   const gneiss=mix(vec3(1.32,1.72,2.6),vec3(.98,1.5,2.7),smoothstep(.35,.65,cover.g.mul(.6).add(mid.a.mul(.4)))).toVar()
   // Drawn out in bands, pink and dark, all along the grain of the country.
-  const band=sin(dot(p.xz,vec2(.62,.79)).mul(1.35).add(mul(7,mid.g)).add(mul(2.2,needles.b))).mul(.6).add(sin(dot(p.xz,vec2(.55,.83)).mul(.31).add(mul(9,mid.b))).mul(.55)).toVar()
+  const band=sin(wave(vec2(.62,.79).mul(1.35)).add(mul(7,mid.g)).add(mul(2.2,needles.b))).mul(.6).add(sin(wave(vec2(.55,.83).mul(.31)).add(mul(9,mid.b))).mul(.55)).toVar()
   gneiss.mulAssign(mix(vec3(1),mix(vec3(.66,.64,.62),vec3(1.24,1.04,.98),smoothstep(-.55,.6,band)),sub(1,mul(.6,high))))
   soil(8,left.mul(bald).mul(.95),gneiss)
   const lichen=smoothstep(.5,.68,mid.a.mul(.6).add(needles.r.mul(.4))).toVar()
@@ -203,7 +206,10 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // The clay plain, in long lots: stubble, hay, green rye and turned earth.
   const lot=floor(vec2(p.x.div(182).add(mul(.13,sin(p.z.mul(.004)))),p.z.div(410))).toVar()
   const crops=fract(lot.x.mul(.61803).add(lot.y.mul(.75488))).toVar()
-  const rows=mix(add(.5,mul(.5,sin(select(fract(crops.mul(7)).lessThan(.5),p.x,p.z).mul(8.2)))),.5,smoothstep(35,110,range)).toVar()
+  const across=fract(crops.mul(7)).lessThan(.5)
+  const turn=select(across,near.x,near.z)
+  const phase=turn.mul(8.2).add(select(across,origin.x,origin.z).mul(8.2).mod(2*Math.PI))
+  const rows=mix(add(.5,mul(.5,sin(phase))),.5,smoothstep(35,110,range)).toVar()
   const ploughed=step(.82,crops).toVar()
   const stubble=step(crops,.32).toVar()
   const wheaten=step(crops,.56).sub(stubble).toVar()
@@ -238,14 +244,13 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soilEnd()
   If(turned.greaterThan(.01),()=>{
    // Turned earth: a crest and a trench every two feet, and the light on one side of each.
-   const turn=select(fract(crops.mul(7)).lessThan(.5),p.x,p.z).toVar()
    const fade_=sub(1,smoothstep(.12,.42,fwidth(turn))).toVar()
    const sunside=vec2(.6).toVar()
    const sunF=sunDir.toVar()
    sunside.assign(vec2(select(fract(crops.mul(7)).lessThan(.5),sunF.x,sunF.z).div(max(.25,sunF.y)),sunF.y))
-   const lumps=mineral(p.xz.mul(1.9).add(.31)).toVar()
+   const lumps=mineral(uv(1.9).add(.31)).toVar()
    const clod=needles.r.sub(.5).mul(.8).add(mid.g.sub(.5).mul(.5)).add(needles.a.sub(.5).mul(.6)).add(lumps.r.sub(.5).mul(.9).mul(fade_)).toVar()
-   const w0=turn.mul(8.2).add(clod.mul(1.6)).toVar()
+   const w0=phase.add(clod.mul(1.6)).toVar()
    const crest=add(.5,mul(.5,sin(w0))).add(clod.mul(.55)).toVar()
    const crest1=add(.5,mul(.5,sin(w0.add(mul(.9,sign(sunside.x)))))).add(clod.mul(.4)).toVar()
    const relief=clamp(add(1,crest.sub(crest1).mul(clamp(abs(sunside.x),.35,1.6)).mul(1.1)),.35,1.7).mul(mix(.5,1.15,smoothstep(.05,.75,crest))).toVar()
@@ -292,7 +297,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
    field_.assign(mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming))
    field_.assign(mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line.mul(.8)))
    distant.assign(mix(distant,field_.mul(add(.8,mul(.35,mid.g))),crop))
-   const wide_=max(1.7,fwidth(p.z).mul(.8)).toVar()
+   const wide_=max(1.7,fwidth(near.z).mul(.8)).toVar()
    distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
    distant.assign(mix(distant,grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b)),lea.mul(.9)))
    distant.assign(mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b)).mul(add(.7,mul(.6,mid.r))),mire))
@@ -309,9 +314,9 @@ export function shoreMaterial(pit,roads,sky,tiles){
   If(lumpy.greaterThan(.01),()=>{
    const sunW=sunDir.toVar()
    const to=sunW.xz.div(max(.3,length(sunW.xz))).toVar()
-   const l0=mineral(p.xz.mul(.14).add(.2)).toVar()
-   const l1=mineral(p.xz.add(to.mul(.9)).mul(.14).add(.2)).toVar()
-   const l2=mineral(p.xz.add(to.mul(.36)).mul(.32)).toVar()
+   const l0=mineral(uv(.14).add(.2)).toVar()
+   const l1=mineral(uv(.14,to.mul(.9)).add(.2)).toVar()
+   const l2=mineral(uv(.32,to.mul(.36))).toVar()
    const swell=l0.r.sub(l1.r).mul(1.15).add(l0.b.sub(l1.b).mul(.7)).add(needles.r.sub(l2.r).mul(.55)).toVar()
    const hollow=smoothstep(.3,.62,l0.r.mul(.5).add(needles.r.mul(.3)).add(l0.b.mul(.2))).toVar()
    soilC.mulAssign(mix(1,clamp(add(1,swell.mul(min(3.4,div(1.5,max(.2,sunW.y))))),.25,1.9).mul(mix(.55,1.2,hollow)),lumpy))
