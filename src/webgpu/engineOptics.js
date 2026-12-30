@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
- pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
+ pow,smoothstep,exp,log,sqrt,ivec2,textureSize,context,highpModelViewMatrix,highpModelNormalViewMatrix} from 'three/tsl'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
 import {trackMotion,retrace} from './imageMotion.js'
 import {dither as grain,worldBias} from './lightField.js'
@@ -444,6 +444,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
  const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
  const gone=new T.Vector3(),went=new T.Vector3()
+ // Forty kilometres from the middle of the map the graphics card counts in
+ // steps of four millimetres. Half a metre from the eye that shook a tool at
+ // every pace, so what is held is placed by the processor, in full numbers.
+ const common=renderer.contextNode,near=context({...common.value,modelViewMatrix:highpModelViewMatrix,modelNormalViewMatrix:highpModelNormalViewMatrix})
  const track=trackMotion(graph,renderer,u,clipNow,clipWas,previous,low)
  let w,h,turn=0,wentIn=.016
  function draw(scene,eye,held){
@@ -460,8 +464,9 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   if(held){m[10]*=HAND;m[14]*=HAND}
   try{
    if(!held)weather.drawClouds?.(renderer,eye,w,h)
+   if(held&&!globalThis.kwCoarse)renderer.contextNode=near
    renderer.render(scene,eye)
-  }finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
+  }finally{renderer.contextNode=common;eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }
  graph.pass('world',{reads:[{name:'depth',before:true}],writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({read,write,frame}){
   if(frame.history)read('depth',{before:true}).value=frame.history.depthTexture

@@ -1,3 +1,4 @@
+import {protectionAt} from './kitOut.js'
 import {castsNear,worldPose} from '../shared/population.js'
 import {townAt} from '../shared/lakeside.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -205,6 +206,11 @@ export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
  if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
  const fling=msg?.at?.fling,c=alarm(world,t,q,d,now,fling&&atan2(fling.x-fling.side*fling.z,fling.z+fling.side*fling.x))
+ const protection=protectionAt(world,t.key,msg?.kind,msg?.gun)
+ if(protection?.share){
+  n=Math.max(1,Math.round(n*(1-protection.share)))
+  if(msg)msg.n=n
+ }
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
@@ -220,6 +226,7 @@ export function harm(world,p,t,n,d,list,clear,msg){
  const seen=witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){
+  protection?.fallen()
   c.back=now+(t.saved?DAY:DAY*2);c.by=p.id;c.at=now;c.saved=!!t.saved;delete c.returned
   if(t.saved){
    // A litter takes them away. Their job and quest record stay intact.

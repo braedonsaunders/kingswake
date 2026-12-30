@@ -116,10 +116,26 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  rock.mulAssign(mix(1,ice.a.mul(.39).add(.805),back))
  const run=sample(vec3(.68,0,.74),vec3(-.74,.129,.68),.095)
  const below=smoothstep(-1.44,-.35,cleft).mul(smoothstep(-.1,.12,cleft).oneMinus(),mouth).toVar()
+ // Water drains through the open joints. Let the streaks start under
+ // a lip and thin out before they reach the next bed.
+ const face=smoothstep(.68,2.5,h).mul(smoothstep(.46,.85,landN.y).oneMinus()).toVar()
  const rain=smoothstep(.51,.736,run.g.mul(.52).add(run.r.mul(.36),grain.g.mul(.12),below.mul(.13)))
- rock.mulAssign(sub(1,rain.mul(.76,dry,max(below,smoothstep(.29,.74,cloud.r)),back.mul(-.76).add(1))).mul(sub(1,below.mul(.61))))
+ const drip=max(below,mix(smoothstep(.29,.74,cloud.r),smoothstep(.43,.73,cloud.r.mul(.55).add(vein.g.mul(.45))),face)).toVar()
+ rock.mulAssign(sub(1,rain.mul(.76,dry,drip,back.mul(-.76).add(1))).mul(sub(1,below.mul(.61))))
  const lace=smoothstep(.59,.74,grain.g.mul(.19).add(vein.r.mul(.33),cloud.g.mul(.33),mass.g.mul(.15))).mul(dry)
  rock.assign(mix(rock,mix(vec3(.24,.233,.169),vec3(.386,.223,.116),smoothstep(.51,.73,broad.g)),lace))
+ // Pale crusts on the dry face break into flecks along their edges.
+ // The two sides of a deep fracture catch different amounts of light.
+ const crust=smoothstep(.49,.72,cloud.g.mul(.46).add(vein.r.mul(.32),grain.b.mul(.22)))
+ const flecks=smoothstep(.37,.68,grain.r.mul(.34).add(cloud.b.mul(.66)))
+ rock.assign(mix(rock,vec3(.54,.53,.46),crust.mul(flecks,face,drip.mul(.66).oneMinus(),.65)))
+ const cleave=mix(left,right,step(right.abs(),left.abs())).add(vein.g.sub(.5).mul(.24),chip).toVar()
+ const depth=face.mul(smoothstep(.31,.68,vein.g.mul(.37).add(cloud.g.mul(.36),binding.mul(.27)))).toVar()
+ const slot=line(cleave,.106).mul(depth)
+ const cheek=line(cleave.add(.23),.28).mul(depth)
+ split.assign(max(split,slot))
+ rock.mulAssign(add(1,cheek.mul(.27),line(cleave.sub(.22),.24).mul(depth,-.51)))
+ tilt.addAssign(landN.cross(vec3(0,1,0)).mul(cheek,.32))
  const quartz=distance(vec3(.55,-.48,.89),15.6,1.2).add(chip.mul(.81),cloud.r.mul(.147))
  const thin=quartz.div(mix(.46,1.77,smoothstep(.24,.75,vein.r)))
  rock.addAssign(vec3(.38,.35,.32).mul(line(thin,.029),smoothstep(.472,.673,cloud.r.mul(.59).add(vein.r.mul(.26),grain.r.mul(.15)))))
@@ -185,9 +201,12 @@ export function bankStone(owner){
   slope.assign(normal.add(tilt).normalize())
   const dry=smoothstep(.02,.33,at.y.add(needles.r.sub(.5).mul(.2)))
   // Dust gathers on the upper ledges, above the clean splash band.
-  const dust=smoothstep(1.15,3,near.y).mul(smoothstep(.04,.36,normal.y),mix(.93,.68,needles.r))
+  const high=smoothstep(1.15,3,near.y)
+  const dust=high.mul(smoothstep(.04,.36,normal.y),mix(.93,.68,needles.r))
+  // The underside sees little sky, especially over a narrow recess.
+  const shade=smoothstep(.14,.64,normal.y.negate()).mul(high,.24)
   rough.assign(mix(.37,.67,dry).add(dust.mul(.29)))
-  return stone.mul(waterMark(at,normal,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8),dust.oneMinus())
+  return stone.mul(waterMark(at,normal,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8),dust.oneMinus(),shade.oneMinus())
  }}
  if(owner)banks.set(owner,mat)
  return mat

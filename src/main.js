@@ -334,10 +334,10 @@ function note(text){
 }
 // On a large screen the page is in a frame, and it is the window that is made full.
 const whole=inside?parent.document:document
-function fullLabel(){return whole.fullscreenElement||whole.webkitFullscreenElement?'Exit fullscreen':'Fullscreen'}
+function fullLabel(){return whole.fullscreenElement||whole.webkitFullscreenElement?'Leave full screen':'Full screen'}
 function syncFullscreen(){
  for(const button of document.querySelectorAll('[data-do="fullscreen"]')){
-  button.textContent=fullLabel()
+  (button.querySelector('b')||button).textContent=fullLabel()
   button.title='Alt + Enter'
  }
 }
@@ -346,7 +346,11 @@ async function fullscreen(){
  try{
   if(whole.fullscreenElement||whole.webkitFullscreenElement)
    await (whole.exitFullscreen||whole.webkitExitFullscreen).call(whole)
-  else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+  else{
+   await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+   // Escape opens the menu and leaves the picture full. Held down, it still lets go.
+   await (inside?parent:window).navigator.keyboard?.lock?.(['Escape']).catch(()=>{})
+  }
  }catch{note(pad.on?'Press Alt + Enter on the keyboard for fullscreen':'Fullscreen unavailable here. Open the game in a browser tab.')}
  syncFullscreen()
 }
@@ -589,7 +593,7 @@ function pause(){
  const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
  const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
- ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}
+ <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
  <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
  $('dialog').firstChild.classList.add('pm')

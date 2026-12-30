@@ -52,13 +52,21 @@ export function publicFront(m,b){
    for(const v of [2.6,3.07])f.box('oak',oak,0,v,0,2.18,.091,.19)
   }
  }else m.box(mat,c,0,civic.top,0,w,h-civic.top,d)
- m.box(mat,c,0,-5,-D,w,civic.top+5,.38)
+ // Carry the plinth around the buttresses just below the window sills.
+ function wall(x,z,width,depth,bottom=-5,top=civic.top){
+  if(church){
+   m.box('granite',0xb9aca1,x,bottom,z,width,.93-bottom,depth)
+   bottom=.93
+  }
+  m.box(mat,c,x,bottom,z,width,top-bottom,depth)
+ }
+ wall(0,-D,w,.38)
  for(const s of sides){
-  m.box(mat,c,W*s,-5,0,.38,civic.top+5,d)
-  m.box(mat,c,s*(W+1.6)/2,-5,D,W-1.6,civic.top+5,.38)
+  wall(W*s,0,.38,d)
+  wall(s*(W+1.6)/2,D,W-1.6,.38)
  }
  m.box(mat,c,0,3.6,D,3.2,civic.top-3.6,.38)
- m.box('stone',stone,0,-.26,D+.49,5.5,.28,1.46)
+ m.box(church?'granite':'stone',stone,0,-.26,D+.49,5.5,.28,1.46)
  m.box('stone',lime,0,h-.34,0,w+.83,.42,d+.85)
  const front=m.at(0,0,D+.22)
  for(const side of sides){
@@ -85,7 +93,7 @@ export function publicFront(m,b){
  if(church){
   rose(front,9.73,2.69)
   for(const side of sides)for(const x of [3.1,W-.5]){
-   front.box('stone',stone,x*side,-.4,.21,.79,12,.93)
+   wall(x*side,D+.43,.79,.93,-.4,11.6)
    front.round('slate',blue,x*side,11.6,.21,.71,2.18,.03,4)
   }
  }else if(hall){
