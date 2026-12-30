@@ -63,6 +63,7 @@ function indirect(ctx,{room,pool,physical,flags},lit,fill,local){
  irradiance.addAssign(bounce.mul(down.pow2().mul(light.bounce).add(.16),lit.mul(.68).add(.32)))
  irradiance.addAssign(horizon.mul(light.horizon,N.y.abs().oneMinus().max(0),N.xz.dot(sunDir.xz).mul(.4).add(.6)))
  irradiance.mulAssign(mix(vec3(...light.window).mul(pane).add(light.indoor),vec3(1),sky))
+ if(local)irradiance.addAssign(local.probes.sample(positionWorld,N))
  if(flags.KW_FIGURE){
   const facing=normalView.dot(positionViewDirection).clamp()
   irradiance.mulAssign(light.figure)
