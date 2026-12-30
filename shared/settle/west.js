@@ -3936,6 +3936,96 @@ export default [
     label:'Weigh a glittering sulphide cobble in the sun',
     lines:['Heavy as cast iron in your palm; tiny brassy faces catch the light across the pale banded quartz.'],
     again:['You set the heavy assay stone back atop the neat little pyramid right where the prospector left it.']}
-  ]}
+  ]},
 
-]
+  {id:'veuve-flagmans-trestle',size:'cluster',kind:'Railway trestle and crossing post',on:'road',
+   name:'Veuve Flagman’s Trestle',x:-16555,z:-17665,yaw:0,r:34,
+   text:'A forty-six-metre creosote timber railway trestle strides straight out over the Veuve River gorge beside Highway 535 and stops abruptly in mid-air at Bent Five, guarded day and night by striped crossing gates, a ten-metre semaphore mast, and a watchman still waiting on the four-fifteen Sudbury Mail.',
+   sight:[[3.5,-16,12],[3.5,-30,13],[3.5,-44,14],[-18,12,16],[-8,-18,14]],
+   beacons:[{x:.1,z:-5.6,y:10.6,colour:0xff4c38,size:2.2,night:true,far:true}],
+   buildings:[
+    {id:'trestle',type:'depot',custom:'veuve-trestle-abutment',x:3.5,z:-2.0,a:0,w:5.2,d:5.8,h:10.5,name:'Veuve Timber Trestle & Semaphore',paint:0x5a432d,seed:182,open:false,yard:false},
+    {id:'watchbox',type:'hut',custom:'veuve-flagman-box',x:-8.5,z:9.0,a:1.5708,w:4.4,d:4.0,h:2.55,name:'Veuve Crossing Watchbox No. 4',paint:0xc8983e,seed:181,open:true}
+   ],
+   props:[
+    {id:'yard',type:'table',custom:'veuve-trestle-yard',x:0,z:0,a:0,fixed:true},
+    {id:'fire',type:'fire',x:-3.8,z:1.8,a:0},
+    {id:'bench',type:'bench',x:-3.2,z:4.6,a:1.35},
+    {type:'woodpile',x:-12.4,z:11.6,a:.22},
+    {type:'lantern',x:-5.2,z:10.8,a:0},
+    {type:'lantern',x:-.6,z:8.4,a:0},
+    {type:'hitch',x:-14.2,z:14.4,a:.12}
+   ],
+   paths:[
+    [-26,14.5,-3.6,14.5,2.2],
+    [-3.6,14.5,-3.6,9.0,1.6],
+    [-3.6,9.0,-6.0,9.0,1.4],
+    [-3.6,9.0,-1.4,11.4,1.4],
+    [-3.6,9.0,-2.0,-4.6,1.4],
+    [-2.0,-4.6,-.4,-6.2,1.3]
+   ],
+   doings:[
+    {id:'crank-gates',do:'signal',x:-.6,z:11.5,reach:3.2,sound:'bell',shared:true,flag:'veuve-flagmans-trestle.gates',
+     label:'Crank the red-and-white crossing gates',
+     lines:[
+      'Iron counterweights groan as the twin striped crossing arms swing down level across the gravel pull-off, and the brass bell atop the crossbuck begins a brisk ceremonial clang for a train that has been thirty-eight years overdue.',
+      'Zotique checks his brass watch with grave satisfaction: "Clear track, clear conscience! Never let a wagon argue with the four-fifteen."'
+     ],
+     rain:'Raindrops drum off the fresh red-and-white paint as the crossing gates settle shut and the brass warning bell rings clear across the wet Veuve valley.',
+     winter:'Frozen grease pops in the pedestal gears while the striped gates drop crisp and level above the snow ruts.'},
+    {id:'pull-semaphore',do:'signal',x:.45,z:-6.25,reach:3.2,sound:'wood',shared:true,flag:'veuve-flagmans-trestle.semaphore',
+     label:'Throw the semaphore interlocking lever',
+     lines:[
+      'Heavy iron rods clatter up the ten-metre mast and both painted semaphore blades swing smartly from horizontal DANGER to a forty-five-degree CLEAR while the green Fresnel lens winks out over the empty gorge.',
+      'Far out at Bent Five, the red bumper lantern blinks quietly above nothing at all.'
+     ]},
+    {id:'pump-handcar',do:'signal',x:1.4,z:-.6,reach:3.2,sound:'wood',shared:true,flag:'veuve-flagmans-trestle.pump',
+     label:'Pump the walking-beam on The Veuve Express',
+     lines:[
+      'You throw your weight onto the oak pump handles; the brass flywheel hums, the iron wheels roll forward six inches, and the padlocked safety chain jerks taut with a reassuring clank well short of the five-metre Veuve gorge drop.',
+      'Zotique taps the yellow plate on the side: "She makes twelve miles an hour in your imagination, and zero miles an hour into the creek."'
+     ]},
+    {id:'read-timetable',do:'read',x:-4.4,z:12.8,reach:3.2,
+     label:'Read the official Veuve Train Timetable',
+     lines:[
+      'Crisp chalk entries list the full daily schedule: 08:10 SUDBURY MAIL (DELAYED 38 YRS), 12:45 NORTH BAY (NO TRACK YET), 16:15 VERNER MILK (STILL WAITING), NEXT REAL TRAIN (ASK OTTAWA).',
+      'Signed cleanly at the bottom: FLAGMAN ON DUTY: Z. PLOUFFE.'
+     ]}
+   ],
+   finds:[
+    {id:'flagman-whistle',x:-8.80,z:7.63,y:.94,label:'Open Zotique’s brass signal tin on the telegraph desk',
+     text:'Inside a wool-lined railway tin rest a pea-less brass conductor’s whistle, two flasks of brass-lantern beacon oil, and three silver crowns saved from Ottawa’s 1891 bridge-inspection petty cash.',
+     give:{gold:3,oil:2}}
+   ],
+   people:[
+    {id:'zotique',name:'Zotique Plouffe',sex:'m',age:63,craft:'railway crossing flagman',
+     looks:'brass-buttoned railway cap, rolled red signal flag tucked under one arm, pocket watch on a braided chain',temper:'earnest',
+     day:[[6,[-1.6,10.6],'checks crossing gate counterweights'],[10,[-3.6,11.2],'chalks the four-fifteen timetable'],[14,[-1.4,-5.4],'oils the semaphore chains'],[18,'bench','watches the empty trestle for smoke'],[21,'home']],
+     home:'watchbox',
+     lines:{
+      hello:[
+       'Halt there, traveller! Keep your wheels clear of the timber gates, the four-fifteen Sudbury Mail is due any minute now. Thirty-eight years she has never run late, mostly because Ottawa never funded the far abutment across the Veuve.',
+       'Step on up to the crossing if you like, just mind the red bumper lantern out at Bent Five. Gravity works fine even without a locomotive.'
+      ],
+      pass:[
+       'Mind the semaphore arm on your way past, friend. If you want to test the crossing gates or pump the handcar, go right ahead, she is chained fast to Bent One so nobody sails into the river.'
+      ],
+      again:[
+       'Back to see if the four-fifteen finally made it, eh? Come on inside the watchbox and warm your hands by the stove. I just polished all six brass lanterns in case Ottawa changes its mind before supper.'
+      ],
+      rain:[
+       'Wet rails make poor braking, even on a track that goes nowhere. Step into the watchbox, the teapot on the caboose stove is singing.'
+      ],
+      night:[
+       'Red Fresnel lamp high on the mast, red bumper lantern out over the gorge. Any owl flying down the Veuve knows right where Bent Five ends.'
+      ],
+      winter:[
+       'I shovel every tie from the crossing gates out to Bent Five after a blizzard. Never know when Parliament might pass the bridge vote overnight.'
+      ],
+      about:[
+       'Armand Pelletier three miles east at Verner Siding hangs a three-ton cheddar from an oak gallows. Says my empty trestle is foolish, yet at least my handcar fits through a doorway!'
+      ]
+     }}
+   ]}
+
+ ]
