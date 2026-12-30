@@ -78,3 +78,16 @@ test('all four old suits retain weight and protection at every grade',()=>{
   assert.ok(Math.abs(carriedWeight({gear:p.gear})-oldPackWeight)<1e-8)
  }
 })
+
+test('division follows gear already lent to a neighbour, a hold worker or a shipmate',()=>{
+ const boot={grade:2,key:'furBoots',condition:64}
+ const dressed=()=>({kitRev:3,kit:{feet:{...boot}}})
+ const mate=dressed(),neighbour=dressed(),worker=dressed()
+ const ship={outfits:{1:mate},spares:[{...boot}]}
+ splitBoots({a:{ship,own:ship}},{builds:[],piles:[],outfits:{pilot:neighbour},hearths:{7:{folk:[worker]}}})
+ for(const q of [mate,neighbour,worker]){
+  assert.deepEqual(q.kit.legs,{...boot,key:'furLegs'})
+  assert.equal(q.kitRev,4)
+ }
+ assert.deepEqual(ship.spares,[boot,{...boot,key:'furLegs'}])
+})

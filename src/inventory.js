@@ -643,11 +643,11 @@ ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):yo
  }
  function press(cmd){
   const [op,a]=cmd.split('/'),ref=activeRef(),s=ref?.at&&side(ref.at)?.lay[ref.i]
+  if(op==='more-open'){if(ref)openMore(ref.at,ref.i);return}
+  if(op==='more-close'){padBack();return}
   if(op==='wardrobe'&&g.p.god){rack=!rack;want=sel=look=focused=carry=null;more=false;return paint()}
   if(op==='grade'&&rack){grade=+a;return paint()}
   if(op==='fit'&&rack){look=sel=null;send('wardrobe',{kind:a,grade});return}
-  if(op==='more-open'){if(ref)openMore(ref.at,ref.i);return}
-  if(op==='more-close'){padBack();return}
   if(op==='guide'){
    const i=guide.indexOf(a)
    if(i>=0)guide.length=i
