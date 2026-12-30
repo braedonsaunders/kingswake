@@ -261,6 +261,7 @@ export function realmLand(base,history=[],boxes){
  }
  return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
+export const belowRock=(chart,q)=>!!(chart?.map?.has(square(q.x,q.z))&&!q.cave&&q.y+1.9<chart.source.height(q.x,q.z)&&q.y+1.9<chart.height(q.x,q.z))
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
  const radius=port.kind==='capital'?470:235

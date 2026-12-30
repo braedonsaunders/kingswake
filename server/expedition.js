@@ -481,12 +481,17 @@ function cutEarth(world,p,hit){
  }
  if(hit.fill)return add(hit)
  const {x,z}=hit,y=strokeLow(hit),depth=atlas.source.height(x,z)-y
+ if(!p.mineLightShown&&depth>3){
+  p.mineLightShown=true
+  world.msg('Keep a lantern on your belt to dig by its light. Build a lamp post with 1 timber and 1 iron.','',p.id)
+ }
  const key=[x,y,z].map(a=>Math.floor(a/3)).join(',')
  const changes=atlas.map.get(square(x,z))
  // An ore pocket is paid once, even after backfilling it.
  const ore=mineralsBelow[deepVein(x,y,z,depth)]
  if(ore&&!changes?.some(e=>e.pocket===key)){
   hit.pocket=key
+  world.emit({type:'shoreHit',at:{x,y,z},sound:'metal',only:p.id})
   reward(world,p,{[ore]:depth>140?2:1})
   if(ore!=='ore')learn(world,p,ore)
   world.msg('Found '+(findNames[ore]||'iron ore'),'success',p.id)

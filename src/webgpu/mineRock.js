@@ -25,7 +25,7 @@ export function castIron(base){
 // The bank has its own local coordinates. A downward normal needs the
 // horizontal scan just as much as an upward one does. A second, finer
 // pass keeps the grain when the eye is a hand's breadth from a wall.
-export function mineRock(mat,lights){
+export function mineRock(mat,lights,sight=uniform(0)){
  // Deep bands have no turf, snow or puddles. Skip the entire shore
  // shader there, including the work that precedes the colour blend.
  if(!mat){
@@ -49,7 +49,7 @@ export function mineRock(mat,lights){
    return glow
   },output:({colour})=>colour}
  }else mat.kw.key='dug bank'
- const {output,rough,finish}=mat.kw,[scan,relief]=earthMaps(),moisture=property('float')
+ const {output,rough,finish}=mat.kw,[scan,relief]=earthMaps(),moisture=property('float'),edgeLight=property('float')
  if(finish)mat.kw.finish=state=>{
   finish(state)
   // The same bank can carry both the shore and the inside of a
@@ -118,9 +118,18 @@ export function mineRock(mat,lights){
   stone.addAssign(vec3(.57,.22,.06).mul(fleck))
   stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r)))
   slope.assign(mix(slope,up.add(rough.mul(1.85)).normalize(),cut).normalize())
+  const look=cameraPosition.sub(positionWorld).normalize()
+  edgeLight.assign(slope.dot(look).abs().mul(.024).add(.006).mul(stone.r.mul(3).add(.42).clamp(.4,1.4)))
   return mix(top,stone,cut)
  }
- mat.kw.output=state=>frontFacing.select(output(state),vec3(.002,.0015,.001))
+ mat.kw.output=state=>{
+  // After a few seconds in the dark the eye picks up close edges.
+  // No colour, no distant wall and no light on the back of a face.
+  const range=cameraPosition.sub(positionWorld).length().toVar()
+  const near=smoothstep(.65,2.35,range).oneMinus()
+  const outline=near.mul(sight,edgeLight)
+  return frontFacing.select(output(state).max(vec3(outline)),vec3(.002,.0015,.001))
+ }
  return mat
 }
 
