@@ -854,18 +854,18 @@ export function granted(world,p,event){
 
 // Somebody with a mallet lends a hand.
 export const finishing=(world,b,p)=>dress(world,holdOf(world,b)&&open(world,holdOf(world,b)),b,p)
-export function resyncHold(world,b){const h=b&&holdOf(world,b);if(!h||!world.w.province.hearths?.[h.id])return;const c=open(world,h);c.builds='';settle(world,c);sendFolk(world,c)}
+export function resyncHold(world,b){const h=b&&holdOf(world,b);if(!h||!world.w.province.hearths?.[h.id])return;const c=open(world,h);c.feet.forget(b.x,b.z,max(...size(b))/2+3);c.reroute([b]);c.builds='';settle(world,c);sendFolk(world,c)}
 
 // ---- The clock -------------------------------------------------------------
 // Something was finished, dug or taken down. The first inventory of
 // an existing town belongs to load, before anyone starts walking.
 function refresh(world,c){
  const {h}=c
- const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.kind==='room'?b.as+b.beds+'/'+(b.ownBeds||0)+(b.things?.map(f=>f.for||'').join('')||''):''),stamp=c.near().map(mark).join()
+ const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.furniture?.map(f=>'f'+f.id+'.'+(f.rev||0)).join('')||'')+(b.kind==='room'?b.as+b.beds+'/'+(b.ownBeds||0)+(b.things?.map(f=>f.for||'').join('')||''):''),stamp=c.near().map(mark).join()
  if(stamp!==c.builds){
   const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
   if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}
-  const old=new Set((c.last||[]).map(mark)),fresh=c.near().filter(b=>!old.has(mark(b)));if(c.builds&&fresh.length)c.reroute(fresh)
+  const fresh=c.near().filter(b=>!was.has(mark(b)));if(c.builds&&fresh.length)c.reroute(fresh)
   c.builds=stamp;c.last=c.near();c.shoreAt.clear();c.refused.clear();c.way=null;settle(world,c);landings(world,c)
   // A house that has just become one. Whoever drew it should hear about it.
   const houses=new Map()

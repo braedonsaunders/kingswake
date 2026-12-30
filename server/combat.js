@@ -488,7 +488,7 @@ function advance(game,shot){
   const b=arc(pos,v,shot.t)
   let hit=null,victim
   for(const t of source.wild?standing(game):opponents(game,source)){
-    if(t.hp<=0||source.wild&&shelter(w,t))continue
+    if(t.hp<=0||source.wild&&!source.group?.startsWith?.('raid:')&&shelter(w,t))continue
     const q=intercept(a,b,t)
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}
   }
@@ -745,7 +745,12 @@ function move(game,e,dx,dz,avoid=true){
     x=e.x+dx*cos(a)-dz*sin(a);z=e.z+dz*cos(a)+dx*sin(a)
     if(game.w.enemies.some(collides))continue
     for(const p of game.active.values())if(collides(p))continue stride
-    const q=ground(game,x,z,e.y)
+    // A raid uses the same walking surface and furniture as the town.
+    // The broad shelter radius around a cottage includes the yard.
+    const yard=game.yard
+    if(yard&&yard.people.some(collides))continue
+    const foot=yard?.feet.at(x,z)
+    const q=foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
     if(!q||abs(q.y-e.y)>.47)continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
@@ -903,8 +908,8 @@ export function fight(game,e,c,players){
   const campState=w.encounters?.[c.id]
   if(!e.post&&campState?.runner===e.id&&!campState.silent&&!campState.rang&&e.target)return
   e.walk=0;e.guard=false
-  const y=max(game.t.height(e.x,e.z),ropeWalk(game.t,w,e.x,e.z,e.y))
-  if(y<.05||shelter(w,e)||solid(game,e)){
+  const y=game.yard?.feet.at(e.x,e.z).y??max(game.t.height(e.x,e.z),ropeWalk(game.t,w,e.x,e.z,e.y))
+  if(!game.yard&&(y<.05||shelter(w,e)||solid(game,e))){
     const q=place(game,c,e.index)
     if(q&&unseen(game,q))Object.assign(e,q)
     e.wind=0;e.next=now+2
@@ -917,7 +922,7 @@ export function fight(game,e,c,players){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
   }
-  const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?52:14)&&!shelter(w,p)
+  const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?52:14)&&(game.yard||!shelter(w,p))
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
   if(e.limp>now&&p&&distance(e,p)<1.69&&!e.wind){
