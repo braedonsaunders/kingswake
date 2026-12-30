@@ -7,7 +7,7 @@ import './steamRide.css'
 import {ships,shipOf,callsAt,stopped,fare,line} from '../shared/steamers.js'
 import {pacing,meant,toWorld,toShip,alongside,plank,office,prom,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {temper} from '../shared/steamFear.js'
-import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,panic,dry,cries,crew,places,aboard,supper,today,words as spelled} from '../shared/steamLife.js'
+import {captainOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,panic,dry,cries,crew,places,aboard,supper,sandwich,today,words as spelled} from '../shared/steamLife.js'
 import {shores} from '../shared/realm.js'
 import {hourOf} from '../shared/attend.js'
 import {specs} from '../shared/navy.js'
@@ -122,7 +122,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
    if(armed&&!e.role){add(.6,e.lx,e.lz,{focus:true,text:'“Your purse, please”',go:()=>send('steam',{op:'purse',i:e.i})});continue}
    const v=e.role&&e.role!=='player'&&e.role!=='hand'?1:.2
    if(!e.role&&e.i>=places.length)continue
-   add(v,e.lx,e.lz,{focus:true,text:label(d.id,e),go:()=>talk(l,e)})
+   add(v,e.lx,e.lz,{focus:true,text:label(d.id,e)+(sandwich(g.p,d.id)?.role===e.role&&e.role?' · Parcel':''),go:()=>talk(l,e)})
   }
   return best
  }
@@ -220,7 +220,8 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(!tell)return null
   const open={aunt:`“${aunts[id]}”`,fiddler:aboard.fiddler.first,gambler:aboard.gambler.first}[e.role]
   const ask={aunt:'What is the purser like?',fiddler:'Does anybody ever ask for a tune?',gambler:'Who do you usually play?'}[e.role]
-  return {first:{text:open,choices:[{say:ask,to:'clue'},...(e.role==='aunt'?[{say:'Are you really his aunt?',to:'really'}]:[])],leave:'Take your leave'},
+  const task=sandwich(g.p,id),offer=task?.role===e.role?[{say:task.label,lunch:true}]:[]
+  return {first:{text:open,choices:[...offer,{say:ask,to:'clue'},...(e.role==='aunt'?[{say:'Are you really his aunt?',to:'really'}]:[])],leave:'Take your leave'},
    clue:{text:clue(e.role,id,t),note:e.role,choices:[{say:e.role==='aunt'?'You notice a good deal.':'I see.',to:'first'}]},
    really:{text:aboard.aunt.really,choices:[{say:'That is true.',to:'first'}]}}
  }
@@ -231,6 +232,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
    if(c.pilot){resume();g.stowTool?.();send('steam',{op:'pilot'});return true}
    if(c.whistle){resume();if(g.w.time-blown<20){note('One at a time. She has only the one breath');return true}blown=g.w.time;send('steam',{op:'whistle'});return true}
    if(c.more){yarn++;page(l,e,name,actor,'yarn');return true}
+   if(c.lunch){resume();send('steam',{op:'lunch',role:e.role});return true}
    if(c.supper){resume();send('steam',{op:'supper'});return true}
    if(c.cabin){resume();cabin(l,c.cabin);return true}
    if(c.to){page(l,e,name,actor,c.to);return true}
@@ -308,6 +310,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function event(m){
   const l=find(m.id),name=l?.s.name||'steamer',here=mine()?.id===m.id,me=m.by===g.p.id,pos=l&&{x:l.at.x,y:Y2+4,z:l.at.z},close=l&&l.d<900
   const blast=(v=1,delay=0)=>close&&g.sound?.emit?.('steam-whistle',{at:pos,v,delay})
+  if(m.op==='lunch')return g.places.say('The parcel',m.text,{kind:name,note:m.note,time:9,now:true})
   if(m.op==='bell'&&close)return g.sound?.emit?.('bell-ship',{at:pos})
   if(m.op==='whistle'){blast(1.2);if(me){g.shake?.(.3);note('Every goose for three miles has looked up')}return}
   // She was asked to let somebody out, and goes before her time.
@@ -359,7 +362,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const list=line_()?.list;if(!list)return
   if(boxed){if(!atBox())boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
   const d=mine();outcry();wheel()
-  if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Lamplighters’ Rest.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Bellsound at the end of it.'}[l.s.round.id]||''),{kind:line.name,time:7})}
+  if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Lamplighters’ Rest.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Bellsound at the end of it.'}[l.s.round.id]||''),{kind:line.name,note:sandwich(g.p,l.s.id)?.hint,time:7})}
   // Twenty minutes of lake is not for everybody.
   if(d&&!cot&&g.clock-boarded>100&&g.mode==='play'&&!alarmed(d.id)){const s=find(d.id)?.at;if(s&&!s.port&&s.eta>150){cot=true;note('The purser, in the office by the plank, has a free cabin. Sleep, and wake up at any town on the round')}}
   // She blows for the pier, and somebody calls out the town.
