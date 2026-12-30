@@ -8,8 +8,9 @@ test('steering down projects the same point at every pace and frame size',()=>{
   const project=()=>destination(p,...v,w,dt,()=>12)
   const goal=project()
   for(let i=0;i<35;i++){
+   const pace=(9+p.y*.62)*4.5
    for(const [j,k] of ['x','y','z'].entries()){
-    v[j]+=(w[j]*(9+p.y*.62)*4.5-v[j])*(1-Math.exp(-dt*response))
+    v[j]+=(w[j]*pace-v[j])*(1-Math.exp(-dt*response))
     p[k]+=v[j]*dt
    }
    const q=project()
