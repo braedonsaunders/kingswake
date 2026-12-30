@@ -1,4 +1,6 @@
 import './cityPreview.mjs'
+import {promenade} from '../shared/cities/promenade.js'
+import {quayWatch,quayLife} from '../shared/quayLife.js'
 import {World} from '../server/world.js'
 import {realmLand} from '../shared/lakeside.js'
 import test from 'node:test'
@@ -265,4 +267,20 @@ test('the duck and the hat share one ballot, and the count pays once through eit
  visit('hall','first',1)
  assert.equal(p.gold,gold+7)
  assert.equal(w.w.province.sites.open['deux.mayor'],p.name)
+})
+
+test('both public squares and the quay have separate shifts with clear routes',()=>{
+ const watch=quayWatch(city,city.lots.filter(b=>b.mark))
+ const outside=t=>watch.filter(q=>q.job!=='clerk'&&quayLife(q,t,{})).length
+ assert.ok(outside(395)>=25&&outside(1670)<outside(395))
+ for(const night of [false,true])for(let t=0;t<60;t++){
+  const people=new Set()
+  for(const q of city.squares)if(q.bus)promenade(q,t,night,(id,p,yaw,as,held)=>{
+   assert.ok(held&&Number.isFinite(yaw)&&as)
+   assert.ok(!siteBlocked(p.x,a.height(p.x,p.z),p.z),q.name)
+   assert.ok(!people.has(id))
+   people.add(id)
+  })
+  assert.equal(people.size,night?6:35)
+ }
 })

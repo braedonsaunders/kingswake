@@ -1,3 +1,4 @@
+import {promenade} from '../shared/cities/promenade.js'
 import {passing} from './quayCompany.js'
 import {skin} from './surfaces.js'
 import {windows} from './portsCitiesGlass.js'
@@ -17,12 +18,36 @@ import {streets} from './portsCitiesGround.js'
 
 const {hypot,min,PI}=Math
 const range=(p,q)=>hypot(p.x-q.x,p.z-q.z)
+// Keep a single upload gate for a connected skyline. The GPU can still
+// discard streets behind the camera. Lamps and stock share one draw list
+// across all cells, as their individual bounds already travel to the stage.
+function blocks(){
+ const main=new Mason(),cells=new Map()
+ return {fx:main.fx,at(x,y,z,a){
+  const key=Math.floor(x/128)*64+Math.floor(z/128)
+  let cell=cells.get(key)
+  if(!cell){cell=new Mason({},main.fx);cells.set(key,cell)}
+  return cell.at(x,y,z,a)
+ },*finish(materials){
+  const root=new T.Group()
+  for(const cell of cells.values()){
+   main.goods.push(...cell.goods)
+   if(cell.goods.seats)(main.goods.seats??=[]).push(...cell.goods.seats)
+   cell.goods=[]
+   root.add(cell.finish(materials))
+   yield
+  }
+  root.add(main.finish(materials))
+  return root
+ }}
+}
+
 function district(s,scene,chart,palette,stage,quality){
  const root=new T.Group(),materials={...palette},people=new Map(),square=new Map()
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
- const rows=[{at:s,range:10500},{at:s,range:s.r+1100,ground:true}]
+ const rows=[{at:s,range:10500,sky:true},{at:s,range:s.r+1100,ground:true}]
  const rooms=s.lots.filter(b=>b.room&&!b.plot.gone)
  for(const at of rooms)if(at.civic)rows.push({at,range:78,inside:true})
  const civic=rooms.filter(b=>b.civic)
@@ -48,7 +73,7 @@ function district(s,scene,chart,palette,stage,quality){
   if(b===clock)clockRow=row
  }
  function* raise(row){
-  const m=new Mason()
+  const split=row.sky||row.ground||row.front,m=split?blocks():new Mason()
   if(row.trim){
    materials.letters??=signSheet(s)
    yield
@@ -87,7 +112,7 @@ function district(s,scene,chart,palette,stage,quality){
     yield
    }
   }
-  const made=m.finish(materials)
+  const made=split?yield* m.finish(materials):m.finish(materials)
   for(const air of atmosphere(m.fx))made.add(air)
   root.add(made)
   made.updateWorldMatrix(true,true)
@@ -194,20 +219,10 @@ function assembly(s,site,throng,chart,eye,time){
   }
  }
  for(const q of s.squares)if(!q.plot.gone&&range(q,eye)<92&&q.ward!==3){
-  const market=q.ward===4
-  // Families keep the same pace. Leave a clear lane past the awnings
-  // and a little room for the last person to turn round.
-  for(let i=0;i<(night?1:market?8:6);i++){
-   const u=i*71+q.ward*675,t=time*(1.08+i%4*.097)+u,d=(t%60+60)%60
-   const x=(d<30?d:60-d)-15
-   const line=market?[-15,-12.71,-5.36,-3.84,3.94,5.41,12.91,15][i]:[-15,-9,-4,4,9,15][i]
-   for(let j=0;j<(i%2?2:3);j++){
-    const p=from(q,x+(j===2?-1.14:j*.22),line+(j===2?.1:j-.46))
-    p.y=chart.height(p.x,p.z)+.06
-    const goods=market?['handbasket','bucket','sack']:['books','handbasket','bucket']
-    place(u+3000+j,p,d<30?-PI/2:PI/2,['sailor','goodwife','maid','captain'][(i+j)%4],'walk',night?'lantern':goods[j])
-   }
-  }
+  promenade(q,time,night,(id,p,a,as,held)=>{
+   p.y=chart.height(p.x,p.z)+.06
+   place(id,p,a,as,'walk',held)
+  })
  }
  for(const [id,p] of site.square)if(!used.has(id)){p.leave();site.square.delete(id)}
 }
