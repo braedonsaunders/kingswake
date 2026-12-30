@@ -40,10 +40,15 @@ def likeness(text, heard):
     return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio()
 
 
-def good(take, text, shout):
+def quebec(clip): return 'Québécois' in clip['direct']
+
+
+def good(take, text, shout, french=False):
     pace = len(text) / max(take['seconds'] - .6, .3)  # takes end in about half a second of silence
     doubled = len(words(take['heard'])) > 1.45 * len(words(text)) + 3
-    return take['score'] >= (.6 if shout or len(text) < 28 else .86) and 3 < pace < 30 and not doubled
+    # The listener only knows English. Half of what a Québécois says it has never heard before.
+    least = .5 if french else .6 if shout or len(text) < 28 else .86
+    return take['score'] >= least and 3 < pace < 30 and not doubled
 
 
 def paths(clip):
@@ -58,7 +63,7 @@ def record(clip, voice, shout, again=False):
     if old and not again and all(old[k] == want[k] for k in want) and sound.exists():
         return old
     best = None
-    for turn in range(3):
+    for turn in range(2 if quebec(clip) else 3):
         trial = sound.with_suffix(f'.{turn}.mp3')
         if again or turn or not trial.exists():  # a take left by a stopped run is used
             eleven.speak(voice, words_, trial, settings={'stability': .35 if shout and turn == 0 else .5})
@@ -69,7 +74,7 @@ def record(clip, voice, shout, again=False):
             trial.replace(sound)
         else:
             trial.unlink()
-        if good(best, clip['text'], shout): break
+        if good(best, clip['text'], shout, quebec(clip)): break
     note.write_text(json.dumps(best))
     return best
 
@@ -130,11 +135,15 @@ def main():
     script = json.loads(subprocess.run(['node', str(GAME / 'tools/audio/script.mjs'), '--json'], capture_output=True, text=True, check=True).stdout)
     jobs = [(c, False) for l in script['lines'] for c in l['clips']] + [(c, True) for c in script['barks']]
     jobs = list({c['file']: (c, s) for c, s in jobs}.values())  # some takes are used by several people
+    # --only <file>: one speaker a line, recorded in that order. Everybody else keeps the take they have.
+    if '--only' in sys.argv:
+        turn = {n: i for i, n in enumerate(open(sys.argv[sys.argv.index('--only') + 1]).read().splitlines())}
+        jobs = sorted((j for j in jobs if j[0]['who'] in turn), key=lambda j: turn[j[0]['who']])
     again = set(sys.argv[sys.argv.index('--again') + 1:]) if '--again' in sys.argv else set()
     if '--check' in sys.argv:
         for clip, shout in jobs:
             note = paths(clip)[1]
-            if note.exists() and not good(take := json.loads(note.read_text()), clip['text'], shout):
+            if note.exists() and not good(take := json.loads(note.read_text()), clip['text'], shout, quebec(clip)):
                 print(clip['file'], take['score'], take['seconds'], '\n  ', clip['text'], '\n  ', take['heard'])
         return
     if '--build' not in sys.argv:
@@ -147,7 +156,7 @@ def main():
                 except SystemExit: raise
                 except Exception as error: print('failed', clip['file'], error, flush=True); continue
                 done += 1
-                if not good(take, clip['text'], shout): bad += 1; print('check', clip['file'], take['score'], '|', clip['text'], '|', take['heard'], flush=True)
+                if not good(take, clip['text'], shout, quebec(clip)): bad += 1; print('check', clip['file'], take['score'], '|', clip['text'], '|', take['heard'], flush=True)
                 if done % 50 == 0: print(done, 'of', len(tasks), 'spent', eleven.spent, flush=True)
         print('recorded', done, 'doubtful', bad, 'spent', eleven.spent)
     build(script)

@@ -17,8 +17,10 @@ import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
 
 import {from} from './plan.js'
-import {hourOf,routePoints,samplePolyline} from './settle/kit.js'
+import {hourOf,routePoints,samplePolyline,buildingSpec} from './settle/kit.js'
+import {applySiteReach} from './stopReach.js'
 import {weatherAt} from './skies.js'
+import {dayOfYear,lakeDay,yearDays,yearStartFor} from './season.js'
 
 const {sin,cos,PI}=Math
 export const spin=t=>t*.52
@@ -38,7 +40,131 @@ export const doors=Array.from({length:23},(_,i)=>{
  return {x:r*sin(a),z:r*cos(a),a:a+.4*sin(i*13),id:'door-'+(i+1)}
 })
 export const wonderHeight=(s,o)=>o.level!=null?o.level-s.y:(s._ground?.(o.base?.x??o.x,o.base?.z??o.z)??0)+(o.y??(o.do==='sit'?.45:0))
+// Calendar gate over the 144-day year. Inclusive [start, end], wrapping round
+// the new year when start > end (for example [138, 4] or [34, 25]).
+export function inDays(days,w){
+ if(!days)return true
+ const [a,b]=days,d=dayOfYear(w||{time:0})
+ return a<=b?d>=a&&d<b+1:d>=a||d<b+1
+}
+export const yearOf=w=>Math.floor(((w?.time??0)-(w?.yearStart??yearStartFor(0)))/(lakeDay*yearDays))
+
+// Deterministic autumn flight over Goose Island for a given lake year.
+// Five true V skeins of 9 to 35 geese crossing north to south at 35 to 70 m
+// altitude, spaced 42 to 68 s apart. Computed identically on client and server.
+export function gooseFlight(year){
+ const y=((Math.trunc(year||0))%100000+100000)%100000
+ let s=(Math.imul(y,2654435761)^0x9e3779b9)>>>0
+ const next=()=>{s=(Math.imul(s^s>>>15,2246822519)+3266489917)>>>0;return (s>>>8)/16777216}
+ const skeins=[]
+ let at=4
+ for(let i=0;i<5;i++){
+  const count=9+Math.floor(next()*27)
+  const altitude=36+Math.round(next()*32)
+  const lateral=Math.round((next()*2-1)*18)
+  const speed=13.5+next()*3
+  const gap=42+Math.round(next()*26)
+  const wingBias=next()<.5?-1:1
+  const leg=420/speed
+  skeins.push({index:i,count,altitude,lateral,speed,start:at,gap,leg,wingBias})
+  at+=gap
+ }
+ const total=skeins.reduce((sum,k)=>sum+k.count,0)
+ const last=skeins[skeins.length-1]
+ const duration=Math.ceil(last.start+last.leg+2)
+ return {year:Math.trunc(year||0),skeins,total,duration}
+}
+
+// Deterministic silver smelt run under the Pike Rapids jetty lanterns.
+// Every 13.5 s a bright dense shoal surges through the golden pool for ~3.5 s,
+// then thins to scattered stragglers. Shared by client visual and server catch.
+export function smeltWave(time){
+ const t=Number(time)||0,period=13.5
+ const cyc=Math.floor(t/period),u=((t%period)+period)%period
+ const peak=5.2+1.8*sin(cyc*2.17+.7)
+ const density=Math.exp(-(((u-peak)/1.85)**2))
+ return {density,peak,u,cyc,running:density>.42}
+}
+export function smeltCatch(time){
+ const w=smeltWave(time)
+ const h=Math.imul(Math.floor((Number(time)||0)*2)^0x517cc1b7,2654435761)>>>0
+ const jitter=(h%5)-2 // -2..+2 natural variation
+ if(w.density>=.78){
+  const count=Math.max(19,Math.min(31,Math.round(21+w.density*8)+jitter))
+  return {count,tier:'run',density:w.density}
+ }
+ if(w.density>=.42){
+  const count=Math.max(8,Math.min(18,Math.round(9+(w.density-.42)/.36*8)+jitter))
+  return {count,tier:'edge',density:w.density}
+ }
+ const count=Math.max(1,Math.min(5,Math.round(1+w.density*6)+(h%2)))
+ return {count,tier:'thin',density:w.density}
+}
+
+export const SEASONAL_BOOKS={
+ boil:{
+  site:'sugar-camp',key:'sugar-camp.boil',days:[26,33],title:'The Charron Boil-Book',
+  boasts:[
+   {text:'28 gallons from three maples and one fencepost',score:28},
+   {text:'41 gallons before noon, and the sap ran warm',score:41},
+   {text:'56 gallons, boiled so thick a mouse walked dry-shod across the pan',score:56},
+   {text:'74 gallons from a single stump that remembers Confederation',score:74},
+   {text:'93 gallons, plus two pails the black bear signed a receipt for',score:93},
+   {text:'112 gallons and a spoon standing upright on its own',score:112}
+  ],
+  fallback:{name:'Gérard Charron',text:'38 gallons, sworn on a wet shingle',score:38}
+ },
+ smelt:{
+  site:'pike-rapids-mill',key:'pike-rapids-mill.smelt',days:[46,53],title:'Pike Rapids Smelt Board',
+  fallback:{name:'Baptiste Larose',count:19}
+ },
+ cider:{
+  site:'mclennan-clearing',key:'mclennan-clearing.cider',days:[98,105],title:'McLennan Cider Keg Tally',
+  fallback:{name:'Caleb Braddock',jugs:6}
+ },
+ goose:{
+  site:'goose-island-landing',key:'goose-island-landing.goose',days:[112,119],title:'Goose Island Wharf Tally',
+  min:1,max:999,start:50,
+  target:yr=>gooseFlight(yr).total,
+  fallback:{name:'Neil Carmichael',count:73}
+ }
+}
+export function pickWinner(kind,entries,yr){
+ if(!entries?.length)return null
+ if(kind==='boil'){
+  let best=entries[0]
+  for(const e of entries)if(e.score>best.score)best=e
+  return {name:best.name,pick:best.pick,score:best.score,text:SEASONAL_BOOKS.boil.boasts[best.pick]?.text||'',year:yr}
+ }
+ if(kind==='smelt'){
+  let best=entries[0]
+  for(const e of entries)if(e.count>best.count)best=e
+  return {name:best.name,count:best.count,year:yr}
+ }
+ if(kind==='cider'){
+  let best=entries[0],totalJugs=0
+  for(const e of entries){totalJugs+=e.jugs||0;if((e.jugs||0)>(best.jugs||0))best=e}
+  return {name:best.name,jugs:best.jugs||0,totalJugs,year:yr}
+ }
+ const want=SEASONAL_BOOKS.goose.target(yr)
+ let best=entries[0],gap=Math.abs(entries[0].count-want)
+ for(const e of entries){const g=Math.abs(e.count-want);if(g<gap){gap=g;best=e}}
+ return {name:best.name,count:best.count,target:want,off:gap,year:yr}
+}
+export function ledgerBook(kind,w){
+ const spec=SEASONAL_BOOKS[kind]
+ if(!spec)return null
+ const yr=yearOf(w),open=inDays(spec.days,w)
+ const raw=w?.province?.sites?.state?.[spec.key]
+ const same=raw&&raw.year===yr
+ const entries=same&&Array.isArray(raw.entries)?raw.entries:[]
+ const prevEntries=!same&&Array.isArray(raw?.entries)?raw.entries:[]
+ const lastWinner=same?(raw.lastWinner||null):(pickWinner(kind,prevEntries,raw?.year??yr-1)||raw?.lastWinner||null)
+ const winner=pickWinner(kind,entries,yr)||lastWinner
+ return {spec,open,year:yr,entries,prevEntries,lastWinner,winner,target:spec.target?.(yr)}
+}
 export function available(d,s,w){
+ if(d.days&&!inDays(d.days,w))return false
  const h=((w.time+620)%2400+2400)%2400/100
  if(d.hours){
   const [a,b]=d.hours
@@ -246,13 +372,14 @@ export function dairy(t,age){
 }
 
 export function planWonders(s){
+ s.inDays=inDays
  if(s.settle.people?.some(p=>p.nightOnly)){
   s.nightGuest=nightGuest
   const ends=(s.settle.paths||[]).flatMap(([a,b,c,d])=>[[a,b],[c,d]])
   s._entry=ends.sort((a,b)=>Math.hypot(...b)-Math.hypot(...a))[0]||[0,32]
  }
  const {props=[],doings=[]}=s.settle
- if(s.settle.on!=='water'&&!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
+ if(s.settle.on!=='water'&&!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom||o.days)&&!s.settle.people?.some(p=>p.days))return
  const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
@@ -277,6 +404,8 @@ export function planWonders(s){
   const afloat=d.to&&['race','tow','row'].includes(d.do)
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
+  // The site learns its own height later, so this one is worked out when asked.
+  if(d.level!=null)Object.defineProperty(mark,'y',{get:()=>d.level-s.y,enumerable:true})
   s.marks.push(mark)
   // A pole across a path uses the ordinary fence footprint until lifted.
   if(d.do==='turn'&&d.id==='lift-bar'){
@@ -294,6 +423,7 @@ export function planWonders(s){
   if(d.first)s.knocker=mark
  }
  if(s.settle.on==='water')waterPlan(s)
+ applySiteReach(s,buildingSpec)
 }
 
 for(const s of settleSites)planWonders(s)

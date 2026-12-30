@@ -556,21 +556,21 @@ const villages=[
     trade:{sells:{grain:18,food:20,oatcakes:68,peasoup:56},buys:{wood:22,furs:65,hide:160}},
     lines:{
      hello:[
-      'Two tons of timothy and forty bushels of oats, weighed dry. No wet bales on my ticket.',
-      'Every shanty camp on the north shore eats what this clay grows. Pity the clerks forget that come spring.',
-      'If you’re hauling south, I’ve got grain sacks priced to move.'
+      'Two tons of timothy and forty bushels of oats, weighed bone-dry! No wet bales on my scale ticket, pas question!',
+      'Every shanty camp on the north shore eats what this clay grows, câlisse! Pity the clerks forget come April.',
+      'Hauling south, mon vieux? I’ve got clean grain sacks priced to move right now.'
      ],
      again:[
-      'Prices haven’t dropped since Tuesday, and neither has the mud.',
-      'Heard the navvies east of here are hungry for oats. Good news for my third notebook.'
+      'Prices didn’t drop since Tuesday, mon ami. And the mud on the north road, tabarnac, she didn’t either!',
+      'Heard the navvies east of here are hungry for oats. Good news for my third ledger book, eh!'
      ],
-     evening:['Done with tallying for today. Even a broker needs a bowl of pea soup.'],
-     rain:['Tarps over the hay stacks! Rain in a fresh bale will heat up and burn a barn down.'],
-     winter:['Winter is payday on the sled roads. Six teams a day past my gate.'],
+     evening:['Done tallying for today, close the light. Even a hay broker deserves a hot bowl of pea soup.'],
+     rain:['Tarps over the hay stacks, vite! Rain inside a fresh bale heats up and burns a whole barn down, ostie!'],
+     winter:['Winter is payday on the sled roads when it makes cold! Six teams a day right past my gate!'],
      known:['You’ve got a straight back and honest weights. I’ll give you my best grain quote.'],
      trouble:[
-      'Keep your hands off my scale and your iron in your coat.',
-      'Try robbing a hay broker and see how fast the teamsters lock the gate.'
+      'Keep your hands off my scale and your iron in your coat, crisse!',
+      'Try robbing a hay broker, tabarnac, and see how fast the teamsters lock the gate!'
      ],
      about:[
       'Dugald rings that bell loud enough to curdle milk, but it does make the contractors nervous.',
@@ -732,8 +732,8 @@ const villages=[
     home:'house3',
     lines:{
      hello:[
-      'If Gordy told you I bent his plough on purpose, ask him why he bought iron soft as cheese!',
-      'Northern Ontario grows two crops without planting: mosquitoes and granite rocks.',
+      'If Gordy told you I bent his plough on purpose, ask him why he bought iron soft as cheese, le niaiseux!',
+      'Northern Ontario grows two crops without planting: maudits mosquitoes and maudites rocks.',
       'Lovely flat country up here, eh? Just don’t drop your watch in the ditch.'
      ],
      again:[
@@ -1548,7 +1548,7 @@ const clusters=[
 
  {
   id:'goose-island-landing',size:'cluster',kind:'Island ferry landing',on:'island',
-  name:'Goose Island Landing',x:15240,z:-1140,yaw:3.4,r:26,
+  name:'Goose Island Landing',x:15240,z:-1140,yaw:3.4,r:26,sight:[[0,42,34]],
   text:'A low granite shelf right in the middle of Lake Nipissing, stacked six feet deep with dry steamer cordwood. The iron bell on the wharf calls the scow from either shore.',
   buildings:[
    {id:'slip',type:'boathouse',x:0,z:10,a:0,name:'Goose Island Fuel & Ferry',paint:0x4b5c63,seed:44,open:true},
@@ -1570,7 +1570,17 @@ const clusters=[
    {type:'barrels',x:7,z:14,a:0},
    {type:'barrels',x:-6,z:15,a:.2},
    {type:'crates',x:6,z:16,a:-.25},
-   {type:'bench',x:-5,z:18,a:.2}
+   {type:'bench',x:-5,z:18,a:.2},
+   {id:'goose-skein',type:'flag',custom:'goose-skein',days:[112,119],x:0,z:26,a:0},
+   {id:'watch-glass',type:'telescope',days:[112,119],x:3.2,z:23.2,a:0},
+   {id:'watch-bench',type:'bench',days:[112,119],x:5.5,z:22.8,a:-.3}
+  ],
+  doings:[
+   {id:'goose-tally',do:'ledger',book:'goose',x:-2.6,z:23.4,label:'Check the Goose Island Wharf Tally'},
+   {id:'count-geese',do:'listen',days:[112,119],x:3.2,z:22.5,label:'Start the watch',sound:'goose',
+    lines:[
+     'Watch started: five skeins coming down from the north. Count them before Tobias loses track.'
+    ]}
   ],
   paths:[
    [0,-8,0,25,1.8],
@@ -1696,6 +1706,64 @@ const clusters=[
      about:[
       'Those scow-raiders off Little Manitou stole three barrels of slaked lime last week. Bold fools.',
       'Maggie’s lake chowder is worth paddling six miles against a headwind.'
+     ]
+    }
+   },
+   {
+    id:'tobias',name:'Tobias Lindholm',sex:'m',age:61,craft:'lake whitefish netter',days:[112,119],
+    looks:'chalk dust on his mittens, wool scarf wound twice, neck craned skyward',temper:'philosophical',
+    day:[[6,'jetty','counts geese aloud'],[11,'watch-glass','loses count at forty-seven'],[15,'watch-bench','argues over the wharf tally'],[21,'home']],
+    home:'slip',
+    lines:{
+     hello:[
+      'Forty-five, forty-six, forty-seven... hold on, that straggler on the left wing doubled back! Now I have to start at one again!',
+      'Walked over from our west camp for the October flight. Chalk your own count on the wharf board if your eyes beat mine.',
+      'Every autumn they turn south right over Duncan’s woodpile, and every autumn Petrus ruins my sum at thirty-nine.'
+     ],
+     again:[
+      'Quiet a second! Fifty-one, fifty-two... no, that speck was a gull off Manitou. Blast it!',
+      'Did you put your number on the wharf tally yet? Best eye on the island wins a line in the Gazette.'
+     ],
+     evening:['Even after sunset you can hear them barking high in the dark over South Bay.'],
+     rain:['Geese fly lower in October rain, which ought to make counting simpler and somehow never does.'],
+     winter:['Once the last skein clears Callander, the frost locks our west cove inside a fortnight.'],
+     known:['Steady eyes on you! Take a turn at the brass glass before the next V clears the piling.'],
+     trouble:[
+      'Put that away! You will scatter the whole flight before I reach sixty!',
+      'Not on Goose Watch week! Keep your peace on this wharf!'
+     ],
+     about:[
+      'Petrus sneezes at thirty-eight on purpose every single year just to break my tally.',
+      'Duncan lets us sleep in the boathouse loft during the flight so we do not miss the dawn skeins.'
+     ]
+    }
+   },
+   {
+    id:'petrus',name:'Petrus Lindholm',sex:'m',age:57,trade:'lake fisherman',days:[112,119],
+    looks:'heavy pea-coat buttoned to the chin, folded arms, stub of wharf chalk',temper:'blunt',
+    day:[[6,'watch-bench','corrects Tobias’s count'],[11,'jetty','watches the south channel'],[16,'watch-glass','checks the second skein'],[21,'home']],
+    home:'slip',
+    lines:{
+     hello:[
+      'Tobias has crossed out three numbers since breakfast and blamed two gulls and a cloud. Go chalk an honest count on the board.',
+      'We left the nets dry on the west rock for a week. Nobody fishes while the whole sky is honking south.',
+      'Watch the trailing V when they swing past the jetty; half the folks here only count the lead wing.'
+     ],
+     again:[
+      'Still watching? Tobias just tried counting the same black duck twice.',
+      'Look through the spyglass by the piling if the October glare hides the high flock.'
+     ],
+     evening:['Cold air off the east channel once dusk settles. Time for Maggie’s stove and a fresh argument.'],
+     rain:['Squalls push the skeins right down past the boathouse ridge. Good spectacle, wet collar.'],
+     winter:['When the last goose passes, I oil the ice-chisels. Simple calendar, never lies.'],
+     known:['Good to see somebody who can hold a count past fifty without waving both arms.'],
+     trouble:[
+      'Keep your hands clear of the spyglass and your temper off this pier!',
+      'Step back before Sven throws you off the cordwood dock!'
+     ],
+     about:[
+      'I do not sneeze on purpose at thirty-eight. Tobias simply refuses to count past his own boots.',
+      'Neil Carmichael swears he counted seventy-three last year, though I think he counted Duncan’s ducks.'
      ]
     }
    }
@@ -2604,7 +2672,7 @@ const camps=[
     trade:{sells:{furs:50,pelt:32,snare:16},buys:{powder:28,bannock:10,spirit:34}},
     lines:{
      hello:[
-      'Careful where you step, friend. We set a blind deadfall for the devil that’s been robbing our cache.',
+      'Careful where you step, friend. We set a blind deadfall for the p’tit crisse that’s been robbing our cache.',
       'Thirty winters on Nipissing creeks and never once did a carcajou untie my rawhide lashings until this week.',
       'You smell cedar smoke and burnt lard? That means Remy let the kettle boil dry again.'
      ],
@@ -2633,7 +2701,7 @@ const camps=[
     home:'shelter',
     lines:{
      hello:[
-      'Cross yourself before you laugh, stranger. No ordinary wolverine stacks four empty tins in a neat triangle.',
+      'Cross yourself before you laugh, ostie. No ordinary wolverine stacks four empty tins in a neat triangle.',
       'Alcide swears it’s just an old boar carcajou, but I heard it chuckling behind the birchfall last night.',
       'Have you got any salt? Even the pork barrel smells nervous out here.'
      ],
@@ -2988,7 +3056,7 @@ const camps=[
     home:'bigtent',
     lines:{
      hello:[
-      'Ha! A visitor who doesn’t owe me tobacco! Come warm your hands before the Finns scare you into silence.',
+      'Tabarnac! A visitor who doesn’t owe me tobacco! Come warm your hands before the Finns scare you into silence.',
       'A good notchman puts a hundred-foot pine right between two saplings without bruising a twig.',
       'You smell that spruce pitch? Better than any cologne sold on Sparks Street.'
      ],
@@ -3269,7 +3337,7 @@ const camps=[
     home:'shelter',
     lines:{
      hello:[
-      'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island!',
+      'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island, câlisse!',
       'Pointer-boat handles Nipissing chop better than any fancy skiff, long as you keep the bow into the swell.',
       'Need a crossing? Can’t leave the nets today, though I’ll show you where the hidden sandbars lie.'
      ],
@@ -3782,7 +3850,7 @@ const camps=[
   paths:[[-2,-3,3,6,1.1]],
   people:[
    {
-    id:'tobias',name:'Tobias Lindholm',sex:'m',age:61,craft:'lake whitefish netter',
+    id:'tobias',name:'Tobias Lindholm',sex:'m',age:61,craft:'lake whitefish netter',days:[120,111],
     looks:'white wool sweater, pipe clenched in teeth, crinkled sea-eyes',temper:'philosophical',
     day:[[6,'nets','clears whitefish mesh'],[12,'fire','simmers fish chowder'],[14,'skiff','caulks cedar seams'],[21,'shelter']],
     home:'shelter',
@@ -3812,7 +3880,7 @@ const camps=[
     }
    },
    {
-    id:'petrus',name:'Petrus Lindholm',sex:'m',age:57,trade:'lake fisherman',
+    id:'petrus',name:'Petrus Lindholm',sex:'m',age:57,trade:'lake fisherman',days:[120,111],
     looks:'patched pea-coat, heavy oarsman’s wrists, blunt scowl',temper:'blunt',
     day:[[6,'skiff','scrapes dried weeds'],[12,'fire','eats fish chowder'],[14,'nets','weights lead-line'],[21,'shelter']],
     home:'shelter',
@@ -4015,7 +4083,7 @@ const stops=[
    {type:'crates',x:2,z:1,a:-.3},
    {type:'flag',x:-2,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,1.3]],
+  paths:[[0,0,0,6,1.3]],
   finds:[
    {id:'baron-clue-2',x:2,z:1,label:'Open the rusted ledger tin',text:'Inside lies a pencil scrap from the Baron’s clerk: "Too many timber cruisers on this ridge. Carried the heavy iron box two and three-quarter miles north-northwest down to the grey ballast cairn on the south shore, just east of the piled buoys, where I stuck a pole rag in the stones." An iron wedge and four coins lie beneath.',give:{gold:4,wedge:1}}
   ]
@@ -4141,9 +4209,10 @@ const stops=[
    {
     id: "keg",
     type: "barrels",
-    x: -1.8,
-    z: -0.4,
-    a: 0.1
+    custom: "whirlpool-keg",
+    x: 0,
+    z: 0,
+    a: 0
    },
    {
     id: "stump",
@@ -4166,9 +4235,10 @@ const stops=[
    {
     id: "pull-chain",
     do: "turn",
-    x: -1.8,
-    z: 0.4,
+    x: 0,
+    z: 1.9,
     y: 0.7,
+    sound: "chain-fly",
     shared: true,
     label: "Haul the iron chain slack on the marker keg",
     flag: "hauled-keg",
@@ -4194,8 +4264,8 @@ const stops=[
   finds: [
    {
     id: "wager-clue-2",
-    x: -1.8,
-    z: 0.5,
+    x: -2.4,
+    z: -0.6,
     label: "Pull the waxed bung from the keg",
     text: "Inside the dry float sits a note wrapped in oiled canvas: \"Too easy! Hauled the real pot two and three-quarter miles west-southwest inland from Whirlpool Point up the birch crest to the double-notched wager stump, flying my red driver’s sash on a pole. First man up takes the silver!\" Two jugs of spruce beer and tallow remain.",
     give: {
@@ -4431,7 +4501,7 @@ const stops=[
    {type:'woodpile',x:-3,z:-1,a:.2},
    {type:'barrels',x:3,z:2,a:-.3}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'capstan-grease',x:2,z:2,label:'Check the capstan grease bucket',text:'Beside four dry seasoned oak capstan bars sits a lidded bucket of axle grease used on the iron spindle.',give:{wood:4,grease:1}}
   ]
@@ -4783,7 +4853,7 @@ const stops=[
    {type:'nets',x:3,z:2,a:-.3},
    {type:'woodpile',x:-3,z:1,a:.2}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'tan-bark',x:-2,z:1,label:'Gather peeled hemlock bark',text:'Neatly bundled beside the cold cauldron are two dry stacks of hemlock bark and two rolls of sturdy cotton mending twine.',give:{hemlock:2,cloth:2}}
   ]
@@ -4811,7 +4881,7 @@ const stops=[
    {type:'stones',x:3,z:1,a:-.2},
    {type:'cart',x:-3,z:2,a:.3}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'ditcher-tools',x:-2,z:2,label:'Check the abandoned handcart',text:'Under the burlap cover on the handcart sit three dressed tiles of kiln-fired stone and a serviceable iron ditching tool.',give:{stone:3,tools:1}}
   ]
@@ -5109,7 +5179,7 @@ const stops=[
    {type:'stones',x:-2,z:2,a:0},
    {type:'flag',x:3,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
   ]

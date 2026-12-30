@@ -1,6 +1,6 @@
 import {armedTool} from '../shared/arms.js'
 import {behind} from './sightline.js'
-import {greet,called,voiceOf} from '../shared/strangers.js'
+import {greet,called,voiceOf,yearLine} from '../shared/strangers.js'
 import {mannerOf} from './greetings.js'
 import {hourOf} from '../shared/attend.js'
 import {weatherAt} from '../shared/skies.js'
@@ -45,10 +45,10 @@ export function makeStrangers(g,{send,note}){
   if(o.clip==='lute'){send('inn',{op:'tip'});return true}
   const food=sells(b);if(food){seller=b;send('inn',{op:'bite',k:food});return true}
   const hour=hourOf(g.w.time),sky=weatherAt(g.w.time,q.x,q.z),was=met.get(b.who),luck=Math.random(),D=deeds(t)
-  const c={...o,voice:voiceOf({...o,town:t.port.id},b.who.voice??0),town:t.port.id,deeds:D,wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
+  const c={...o,voice:voiceOf({...o,town:t.port.id},b.who.voice??0),town:t.port.id,year:yearLine(t.port.id,g.w),deeds:D,wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
    sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(g.w.time,q.x,q.z).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
   let line
-  if(was&&g.clock-was.at<90&&!c.steel){line=greet({...c,town:'again',scene:'again',job:'',sky:'',part:'day',deeds:[],old:false,wet:false},.4,told)}
+  if(was&&g.clock-was.at<90&&!c.steel){line=greet({...c,town:'again',scene:'again',year:-1,job:'',sky:'',part:'day',deeds:[],old:false,wet:false},.4,told)}
   else line=greet(c,luck,told)
   met.set(b.who,{at:g.clock});told.add(line.text)
   return speak(b,line,o,c.voice,luck)

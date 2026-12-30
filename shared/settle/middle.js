@@ -54,13 +54,13 @@ export default [
    {id:'mireille',name:'Mireille Beauchamp',sex:'f',age:24,trade:'telegraphist',looks:'dark bob pinned with a brass pencil, ink on her left thumb',temper:'brisk',
     day:[[7,'station','keys'],[13,'cookhouse','eats'],[14,'station','keys'],[21,'clerkhouse']],home:'clerkhouse',
     lines:{
-     hello:['Keep your voice down, Salt is tapping three lines behind and he’s already cross.','Need a wire sent? Ten words flat, and I don’t spell out anybody’s middle name twice.','If you’re heading east toward Rookhaven, don’t go past my window without stopping.'],
-     again:['The wire’s quiet for ten minutes. That usually means a moose leaned on a pole near Sturgeon River.','Hugh’s cabbages are doing better than the eastbound freight.'],
-     evening:['Last press sheet just came through. Rain in Ottawa, two cows on the track at Mattawa.'],
-     rain:['Wet insulators make the key buzz like a hornet in a jar. Makes my thumb numb.'],
-     winter:['My ink freezes right on the nib if Tommy forgets the stove before seven.'],
+     hello:['Shh, lower your voice, câlisse! Salt is tapping three lines behind and he’s already cross as a wet hornet!','Sending a wire? Ten words flat, and me, I don’t spell anybody’s middle name twice, pas question!','Heading east toward Rookhaven? Stop at my window before you go, s’il vous plaît!'],
+     again:['Wire’s been dead quiet ten minutes, ostie. Usually means a moose leaned on a pole near Sturgeon River!','Hugh’s cabbages are doing better than the eastbound freight this week, c’est pas dur.'],
+     evening:['Last press sheet just tapped through. Rain in Ottawa, two cows standing on the track at Mattawa.'],
+     rain:['Wet glass insulators make my key buzz like a wasp in a jar, viarge. Leaves my thumb numb!'],
+     winter:['My ink freezes solid right on the nib when it makes cold if Tommy forgets the stove before seven!'],
      known:['Good, you walk fast. Half the folk on this road stroll like they’re pricing timber.'],
-     trouble:['A caboose clerk tossed a Rookhaven payroll pouch onto our platform by mistake. No train stops till Friday.','Phipps refuses to sign a handcar pass because the wax seal is on the wrong corner.'],
+     trouble:['A caboose clerk tossed a Rookhaven payroll pouch onto our platform by mistake, tabarnac! No train stops till Friday!','Phipps refuses to sign a handcar pass because the wax seal sits on the wrong corner, ostie de têtu!'],
      about:['My father kept a telegraph key at Callander. Taught me Morse before I could tie my own boots.','Men always dictate slower to a woman, as if the wire ran uphill.']}},
    {id:'enrico',name:'Enrico Bellini',sex:'m',age:41,trade:'section foreman',looks:'thick black moustache, grey wool vest, brass watch on a leather thong',temper:'steady',
     day:[[6,'semaphore','hammers rail'],[12,'yard-fire','warms stew'],[14,'siding-cart','packs spikes'],[19,'yard-fire','tends fire'],[21,'foreman']],home:'foreman',
@@ -101,7 +101,7 @@ export default [
     trade:{sells:{food:2,cloth:4,oil:3,tools:6,peg:1,sugar:3},buys:{furs:6,maple:5,wood:2,grain:3}},
     lines:{
      hello:['Cash on the counter, credit in the ledger, and no tobacco on tick till Friday’s pay car.','Looking for oil, pins or dry cloth? Everything on the high shelf stayed dry through the spring blow.','Don’t mind the pencil behind my ear. The left one’s for buying, the right one’s for selling.'],
-     again:['Freight rates went up six cents a barrel last Monday. Nobody warned me except my own arithmetic.','Got maple or furs from the bush? I beat Brinecourt prices by a copper on clean stock.'],
+     again:['Freight rates went up six cents a barrel last Monday. Six cents! Ben voyons donc!','Got maple or furs from the bush? I beat Brinecourt prices by a copper on clean stock.'],
      evening:['Shutters go up at nine. After that you’re buying by lantern and paying for the wick.'],
      rain:['Sells more oilcloth than sun ever did. I keep a fresh bolt right by the door.'],
      winter:['Everybody wants wool socks in January after swearing in October they’d knit their own.'],
@@ -167,7 +167,7 @@ export default [
    {id:'louise',name:'Louise Gagnon',sex:'f',age:38,trade:'timber scaler',looks:'braided chestnut hair under a felt hat, brass scale-rule tucked under her arm',temper:'sharp',
     day:[[7,'depot','writes ledger'],[12,'siding-crates','reads ledger'],[15,'depot','writes ledger'],[21,'scalerhouse']],home:'scalerhouse',
     lines:{
-     hello:['Step off that crib, I’m measuring butt-ends and your boot’s hiding two inches of sap-rot.','Good white pine tells the truth on the end-grain. Hemlock lies till you saw it.','Heading south toward Pike Rapids Mill? Tell their tallyman I haven’t signed Tuesday’s sheet yet.'],
+     hello:['Step off that crib, I’m measuring butt-ends and your boot’s hiding two inches of sap-rot.','Good white pine tells the truth on the end-grain. Hemlock lies till you saw it, la maudite.','Heading south toward Pike Rapids Mill? Tell their tallyman I haven’t signed Tuesday’s sheet yet.'],
      again:['Counted forty-two clear logs and six hollow ones tucked neatly in the bottom row. Same trick every month.','Alcide thinks I’m too hard on the jobbers. Alcide doesn’t pay for rotten boards.'],
      evening:['Ink’s dry on the scale book. One square meal and I’m asleep before the wind drops.'],
      rain:['Wet chalk smears off the butt-ends. I switch to red lumber crayon and swear under my breath.'],
@@ -544,7 +544,7 @@ export default [
     day:[[5,'cookhouse','boils'],[11,'cookhouse','serves'],[16,'well','draws water'],[17,'cookhouse','serves'],[21,'cookhouse']],home:'cookhouse',
     trade:{sells:{chowder:4,mapletrout:4,spitfish:2,bannock:2},buys:{fish:2,berries:2,sugar:3,grain:3}},
     lines:{
-     hello:['Sit down, sit down! If my chowder won’t hold a tin spoon upright I throw it back to the ducks.','Maple-glazed trout just off the iron! Even Mikko smiles when he smells it.','Shut the screen tight behind you. The striped cat learned how to lift the hook with her chin.'],
+     hello:['Sit down, sit down! If my chowder won’t hold a tin spoon upright, tabarnouche, I throw it back to the ducks.','Maple-glazed trout just off the iron! Even Mikko smiles when he smells it.','Shut the screen tight behind you. The striped cat learned how to lift the hook with her chin.'],
      again:['Bring me fresh blueberries or maple sugar and I’ll cook you a supper worth rowing ten miles for.','Harold floated another little paddle-wheel right through my dishpan this morning.'],
      evening:['Kettle scraped clean, bread set under a wool blanket. Time to play crib with Martha.'],
      rain:['Rainy days everybody wants double chowder and nobody wants to bail the boats.'],
@@ -641,7 +641,23 @@ export default [
    {type:'woodpile',x:6.5,z:18,a:.15},{type:'woodpile',x:-6.5,z:18,a:-.1},{type:'woodpile',x:-8,z:22,a:.2},{type:'woodpile',x:8.5,z:14,a:-.15},
    {id:'yard-sawhorse',type:'sawhorse',x:-4.8,z:16,a:.3},{type:'cart',x:8.4,z:19.2,a:-.45},
    {id:'yard-crates',type:'crates',x:5,z:15.5,a:.15},{type:'barrels',x:-5.5,z:12,a:0},{type:'trough',x:-6,z:-15,a:0},{type:'hitch',x:-8,z:-15,a:0},
-   {type:'lantern',x:-3.5,z:19,a:0},{type:'lantern',x:3.5,z:19,a:0},{type:'sign',x:4.4,z:23.5,a:0,text:'PIKE RAPIDS MILL\nWATCH YOUR FINGERS'}
+   {type:'lantern',x:-3.5,z:19,a:0},{type:'lantern',x:3.5,z:19,a:0},{type:'sign',x:4.4,z:23.5,a:0,text:'PIKE RAPIDS MILL\nWATCH YOUR FINGERS'},
+   {id:'smelt-post',type:'sign',x:-2.8,z:53.5,a:.25,fixed:true,text:'PIKE RAPIDS SMELT RUN\nWATCH THE LANTERN POOL'},
+   {id:'smelt-ring',type:'stones',x:-2.4,z:50.8,a:.1,fixed:true},
+   {id:'smelt-run',type:'lantern',custom:'smelt-run',days:[46,53],x:0,z:67.2,a:0,fixed:true},
+   {id:'smelt-fire',type:'fire',days:[46,53],x:-2.4,z:50.8,a:0,fixed:true},
+   {id:'smelt-pan',type:'kettle',days:[46,53],x:-2.4,z:50.8,a:0,fixed:true},
+   {id:'smelt-bench',type:'bench',days:[46,53],x:-4.4,z:51.4,a:.45,fixed:true}
+  ],
+  doings:[
+   {id:'smelt-board',do:'ledger',book:'smelt',x:-2.8,z:52.8,fixed:true,label:'Read the Pike Rapids Smelt Board'},
+   {id:'dip-smelt',do:'dip',days:[46,53],x:-.4,z:67.2,level:1.25,reach:3.0,fixed:true,label:'Dip the willow smelt net'},
+   {id:'eat-smelt',do:'feed',days:[46,53],x:-2.4,z:51.6,fixed:true,label:'Taste pan-fried smelt',sound:'sizzle',
+    lines:[
+     'Crisp silver smelt rolled in cornmeal and browned in spruce-smoke butter. Worth wet boots on the jetty.',
+     'Marta slides three hot fish onto a cedar shingle. “Eat them tails and all while they still hiss.”',
+     'Yves grins across the skillet. “Best eating on the Sturgeon, and the river delivers them to our feet.”'
+    ]}
   ],
   paths:[[0,58,0,-14,1.8],[-13,-3,13,-3,1.5],[0,10,13,-3,1.4]],
   beasts:[{kind:'horse',x:-7,z:-13,n:2},{kind:'dog',x:4,z:16,n:1}],
@@ -653,13 +669,13 @@ export default [
     day:[[6,'mill','oils belts'],[12,'bunk','eats'],[13,'mill','runs'],[20,'bunk']],home:'bunk',
     trade:{sells:{wood:2,peg:1},buys:{oil:4,bar:5,maple:5}},
     lines:{
-     hello:['Shout louder, the circular blade just ate a spruce knot and my left ear’s still ringing.','Dry timber or cedar pins? Stack it on your cart before the rain swells the grain.','Bring me good axle oil or steel bar and I won’t charge you for the sawdust in your hair.'],
-     again:['Louise at Cinder Switch thinks we short her ten-footers. Tell her my saw cuts straighter than her rule.','Belts slip every morning till the dew burns off the flywheel.'],
-     evening:['Water gate dropped, blade stopped spinning. Loudest silence on the Sturgeon River.'],
-     rain:['Rain keeps the roof shingles from catching a chimney spark. Only good thing about a wet Tuesday.'],
-     winter:['When the river freezes solid we grease the mandrel and spend three months arguing over cards.'],
+     hello:['Speak up, tabarnac! Circular blade just ate a spruce knot and my left ear is still ringing clear to Callander!','Dry timber or cedar pins? Stack her on your cart before rain swells the grain, c’est pas compliqué.','Bring good axle oil or steel bar and me, I won’t charge you for the sawdust in your hair.'],
+     again:['Louise at Cinder Switch claims we short her ten-footers, câlisse! Tell her my saw cuts straighter than her brass rule!','Drive-belts slip every morning till the dew burns off the flywheel, ostie.'],
+     evening:['Water gate dropped, blade stopped whining. Loudest silence on the whole Sturgeon River, mon ami.'],
+     rain:['Rain keeps roof shingles from catching a chimney spark. Only good thing about a wet Tuesday.'],
+     winter:['When the river freezes solid, we grease the mandrel and spend three months fighting over euchre.'],
      known:['You stepped round the drive belt without being warned. Smart traveller.'],
-     trouble:['A hemlock spike buried in last week’s boom cost me three saw teeth and half my religion.','Gideon McCrae keeps sending young runners down here to touch our millpost for his kettle wager.'],
+     trouble:['Hemlock spike buried in last week’s boom cost me three saw teeth and half my religion, ostie de crisse!','Gideon McCrae keeps sending young runners down here to touch our millpost for his kettle wager, ciboire!'],
      about:['Built this flume in ’89 when everybody swore the bend was too slow. Turns out a steady mill beats a fast flood.','Never reach across a moving belt for a dropped hat. Buy a new hat.']}},
    {id:'donal',name:'Donal MacKinnon',sex:'m',age:42,trade:'head sawyer',looks:'square jaw, flannel sleeves cut at the elbow, resin-stained palms',temper:'focused',
     day:[[6,'mill','saws'],[11,'yard-sawhorse','splits shingles'],[14,'bunk','eats'],[15,'mill','saws'],[20,'bunk']],home:'bunk',
@@ -705,7 +721,31 @@ export default [
      winter:['Give me a packed snow road and iron runners over August mud any year.'],
      known:['The bay didn’t lay her ears back when you passed. She likes your boots.'],
      trouble:['Last runner from Cinder Switch vaulted my feed-trough racing Gideon’s kettle. Spilled half a bushel.','Need two new singletree pins from Fergus’s forge.'],
-     about:['Hauled timber from Port Arthur to Lake Nipissing. Horses are the same everywhere: feed them first, talk second.','A quiet driver gets twice the pull out of half the whip.']}}
+     about:['Hauled timber from Port Arthur to Lake Nipissing. Horses are the same everywhere: feed them first, talk second.','A quiet driver gets twice the pull out of half the whip.']}},
+   {id:'marta',name:'Marta Lind',sex:'f',age:58,craft:'herbalist',days:[46,53],
+    looks:'grey braid pinned under a wool scarf, cornmeal-dusted apron, iron spatula in hand',temper:'calm',
+    day:[[6,'smelt-bench','salts pans'],[11,'smelt-fire','fries smelt'],[17,'smelt-fire','tends skillet'],[22,'bunk']],home:'bunk',
+    lines:{
+     hello:['Walked over from the spruce-gum camp with butter and cornmeal. Step onto the jetty when the silver flashes under the lanterns.','Two minutes with that willow hoop feeds the whole mill crew till midnight.'],
+     again:['Don’t dip empty water. Watch the golden pool till the whole shoal rolls bright silver.'],
+     evening:['Lanterns bright on black April water and a hot cast-iron pan on the bank. Spring is officially open.'],
+     rain:['Smelt don’t care a bit for April rain, and neither does a cast-iron skillet.'],
+     winter:['Wait for ice-out in late April and they come right up to the pilings.'],
+     known:['Good wrist on that net. Grab a hot smelt off the shingle before Yves finishes the pan.'],
+     trouble:['Baptiste keeps swearing he dipped forty in one heave back in ninety-nine. Nobody saw the bucket.'],
+     about:['My kettle at the gum camp can wait a week while the river hands out free supper.']}},
+   {id:'yves',name:'Yves Gagnon',sex:'m',age:44,trade:'bark & gum gatherer',days:[46,53],
+    looks:'oilskin jacket, spare willow dip-net over his shoulder, lantern-warmed grin',temper:'patient',
+    day:[[6,'smelt-post','checks lanterns'],[12,'smelt-bench','eats smelt'],[15,'jetty','watches the run'],[22,'bunk']],home:'bunk',
+    lines:{
+     hello:['Every twelve seconds or so a fresh silver wave packs tight right beneath the lanterns. That is when you drop the hoop.','Left the gum-chisel lean-to for a week. You only get eight nights of this run all year.'],
+     again:['Hear them dimpling the surface? When the light turns all silver, heave quick.'],
+     evening:['Best watch on the river. Lantern smoke, cold spray, and a frypan ten paces back.'],
+     rain:['Ripple hides the small ones, not a thirty-fish surge.'],
+     winter:['April thaw brings them up the Sturgeon every year like clockwork.'],
+     known:['Saw your last heave from the bank! Check the smelt board by the post.'],
+     trouble:['My cousin Louise at Cinder Switch asked for a bucket salted down, and Marta’s pan is eating my profit.'],
+     about:['We lash cedar lantern poles to the mill jetty every April; by May only charred stubs stay by the bank.']}}
   ]
  },
 
@@ -769,13 +809,13 @@ export default [
    {id:'celine',name:'Céline Roy',sex:'f',age:32,trade:'mail carrier',looks:'waxed canvas satchel across her chest, laced leather boots, weather-red cheeks',temper:'brisk',
     day:[[7,'house','sorts'],[11,'toll-crates','sorts mail'],[15,'stable','rests'],[20,'house']],home:'house',
     lines:{
-     hello:['South-shore post, Driftwood to Red Kilns and across to Sandy Island when Hamish feels charitable.','Got a letter for Harrow Cove? Eliza Pym pays on delivery, not promises.','My satchel’s double-waxed. Drops in the lake and floats better than half the boats here.'],
-     again:['Passed three berry-pickers coming off the channel islands with purple thumbs and two pails of jam.','Every settler south of the road writes twice as many letters in November once the crops are in.'],
-     evening:['Satchel hung dry by the stove, boots stuffed with newspaper. Twelve miles done today.'],
-     rain:['Mud between Driftwood and here eats bootheels for breakfast.'],
-     winter:['Snowshoes beat mud any day of the week. Cut straight across the bays instead of following the bends.'],
+     hello:['South-shore post: Driftwood to Red Kilns, and over to Sandy Island whenever Hamish feels charitable, c’est rare!','Got a letter for Harrow Cove? Eliza Pym pays cash on delivery, not promises, pas de niaisage!','My satchel is double-waxed, mon ami. Drops in the lake and floats better than half the boats on this channel, câlisse!'],
+     again:['Passed three berry-pickers coming off the channel islands with purple thumbs and two pails of jam, c’est bon ça.','Every settler south of the road writes twice as many letters in November once the crops are in.'],
+     evening:['Satchel hung dry by the stove, boots stuffed with newspaper. Twelve miles walked today, ouf!'],
+     rain:['Mud between Driftwood and here eats bootheels for breakfast, ostie de boue!'],
+     winter:['Snowshoes beat mud any day when it makes cold! Cut straight across the bays instead of following the bends.'],
      known:['You cover ground nearly as fast as I do. Watch the rut west of Red Kilns.'],
-     trouble:['A dog at Broken-Axle Halt took a shine to my leather strap and chased me half a mile down the grade.','The postmaster at Red Kilns keeps sealing sacks with cheap twine that snaps on the ferry ramp.'],
+     trouble:['A dog at Broken-Axle Halt took a shine to my leather strap and chased me half a mile down the grade, tabarnac!','Postmaster at Red Kilns seals sacks with cheap twine that snaps right on the ferry ramp, crisse!'],
      about:['Took the mail route when my uncle’s knees gave out. Best job on the shore: everybody’s glad to see you unless you’re carrying a tax bill.','Never read the postcards, even when they’re upside down. Well, rarely.']}}
   ]
  },
@@ -796,7 +836,20 @@ export default [
    {type:'sawhorse',x:-9,z:-10,a:0},{type:'washing',x:10,z:-5,a:.3},{type:'barrels',x:7.5,z:7,a:.2},
    {type:'scarecrow',x:8.5,z:15.5,a:.2},{id:'bench',type:'bench',x:3.2,z:-1,a:0},
    {type:'lantern',x:-3.5,z:18,a:0},{type:'lantern',x:3.5,z:8,a:0},{type:'lantern',x:-2.5,z:-1,a:0},
-   {type:'sign',x:4.5,z:22,a:0,text:'MCLENNAN LOT 14\nSHUT THE GATE'}
+   {type:'sign',x:4.5,z:22,a:0,text:'MCLENNAN LOT 14\nSHUT THE GATE'},
+   {id:'cider-post',type:'sign',x:-4.4,z:7.2,a:.35,text:'MCLENNAN CIDER PRESS\nBRING A MUG'},
+   {id:'cider-press',type:'barrels',custom:'cider-press',days:[98,105],x:-3.1,z:10.0,a:.25},
+   {id:'cider-table',type:'table',days:[98,105],x:2.6,z:12.6,a:.25}
+  ],
+  doings:[
+   {id:'cider-board',do:'ledger',book:'cider',x:-4.0,z:7.7,label:'Read the McLennan Cider Keg Tally'},
+   {id:'turn-press',do:'press',days:[98,105],x:-2.2,z:10.2,reach:2.9,label:'Heave the cider press bar'},
+   {id:'drink-cider',do:'feed',days:[98,105],x:-2.7,z:11.3,reach:2.6,label:'Ladle a mug of fresh cider',sound:'plunge',
+    lines:[
+     'Cold amber Fameuse cider straight off the oak spout, sharp enough to wake your heels, with one wasp flicked off the rim.',
+     'Mairi laughs from the porch. “Drink quick before the yellowjackets claim half your tin.”',
+     'Caleb raises a thumb. “Wild crabapple gives the bite; Fameuse gives the honey. Best year since ninety-four.”'
+    ]}
   ],
   paths:[[0,28,0,-2,1.6],[-11,5,11,6,1.4],[0,-2,10,-10,1.2]],
   beasts:[{kind:'pig',x:-14,z:14,n:3},{kind:'hen',x:12,z:-9,n:6},{kind:'cow',x:-18,z:10,n:2},{kind:'dog',x:0,z:3,n:1}],
@@ -871,7 +924,31 @@ export default [
      winter:['In winter I go north to the tie camps if the homestead doesn’t need an extra axe.'],
      known:['Good gate latch you shut. Saves me chasing three pigs through the turnips.'],
      trouble:['My iron splitting wedge cracked a corner on a frozen hemlock knot. Need a fresh one from Agnes Baird.','Pigs found the one low rail in the whole clearing inside twenty minutes.'],
-     about:['Built fences from Parry Sound to Sturgeon Falls. A good rail fence outlasts the man who split it.','Straight rails, honest food, quiet nights. No complaint.']}}
+     about:['Built fences from Parry Sound to Sturgeon Falls. A good rail fence outlasts the man who split it.','Straight rails, honest food, quiet nights. No complaint.']}},
+   {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',days:[98,105],
+    looks:'apple-stained cuffs, wool waistcoat unbuttoned for work, basket of Fameuse at his boot',temper:'warm',
+    day:[[6,'cider-press','loads apples'],[12,'cider-table','pours cider'],[15,'cider-press','turns the press'],[20,'house']],home:'house',
+    lines:{
+     hello:['Hauled four baskets of my grafted Fameuse up the south track before dew dried. Put your shoulder to the oak bar!','Four good turns of the screw fill a whole jug, and every mug tastes better than town ale.'],
+     again:['Watch the yellowjackets round the spout. They have better noses for ripe fruit than the pigs do.'],
+     evening:['Sticky palms, full barrels, and maples turning copper all round the clearing. Proper September.'],
+     rain:['Cool September shower slows the wasps down and keeps the cider sweet in the tub.'],
+     winter:['By January every jug we press this week will put hair on Lachlan’s chest.'],
+     known:['Good lean on that lever! Check the keg tally by the post to see where the clearing stands.'],
+     trouble:['Oswald insists the press sits an eighth of an inch off level. He wants to wedge it with a cedar rail.'],
+     about:['Three hundred paces south through the spruce to my trees, and straight into the McLennan oak crib every autumn.']}},
+   {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',days:[98,105],
+    looks:'chalk stub behind his ear, rolled shirtsleeves, cider-sweetened white whiskers',temper:'stubborn',
+    day:[[6,'cider-post','chalks tally'],[11,'cider-press','checks beam'],[15,'cider-table','drinks cider'],[20,'barn']],home:'barn',
+    lines:{
+     hello:['Left my pink boulder under lock and rail for the week. A man has to drink cider once a year or turn to granite himself.','Put your back into that oak turn-bar! Four quarter-turns make a jug.'],
+     again:['Told Eero those mortised uprights are good work, nearly as square as my spiral fence.'],
+     evening:['Sweet apple pomace smells better than pine pitch, and Alistair’s fiddle comes out after supper.'],
+     rain:['Rain washes the wasps off the apple crates. Best pressing weather you can ask for.'],
+     winter:['A sealed oak jug of McLennan cider makes a February storm almost polite.'],
+     known:['You pull steady on the bar. Better help than the pigs, who only show up for the mash.'],
+     trouble:['Two yellowjackets tried to inspect my waistcoat pocket. Told them to wait their turn.'],
+     about:['Walked over from the cedar maze to lend a shoulder and chalk the keg tally.']}}
   ],
   jobs:[
    {id:'mclennan-clearing.three-generations',giver:'moira',title:'Two Desks for One Teacher',kind:'collection',
@@ -1205,7 +1282,7 @@ export default [
     day:[[6,'trap','sets'],[12,'fire','cooks'],[15,'hides','scrapes'],[21,'lean']],home:'lean',
     trade:{sells:{furs:5,pelt:6,snare:3},buys:{food:2,shot:2,powder:2}},
     lines:{
-     hello:['If you saw a low brown devil with a yellow stripe grinning at my salt pork, shoot first and tell me second!','That wolverine stole four martens right out of my sets and left one chewed bootlace on my pillow.','Need prime furs or oiled snares? Saves me hauling packs to Driftwood.'],
+     hello:['If you saw a low brown devil with a yellow stripe grinning at my salt pork, that’s him, le tabarnac! Shoot first and tell me second!','That wolverine stole four martens right out of my sets and left one chewed bootlace on my pillow.','Need prime furs or oiled snares? Saves me hauling packs to Driftwood.'],
      again:['Ewan says we should respect a clever beast. Ewan didn’t lose his last slab of bacon to it.','Stay north of the Dokis marker blaze down south; we keep our lines well clear of reserve bush.'],
      evening:['Kettle’s boiling tea strong enough to tan a moose hide. Sit by the coals.'],
      rain:['Wet hemlocks drip an hour after the sky clears. Still beats blackflies.'],
@@ -1509,7 +1586,7 @@ export default [
    {id:'andre',name:'André Leduc',sex:'m',age:35,trade:'crosscut sawyer',looks:'missing one sleeve button, red sash over flannel, teeth filing gauge in his pocket',temper:'competitive',
     day:[[6,'sawhorse','saws'],[12,'fire','eats'],[13,'woodpile','bucks'],[21,'lean']],home:'lean',
     lines:{
-     hello:['Don’t ride the saw! Pull clean, let the rakers clear the dust, and never push on the return stroke.','Thirty-eight inches across the butt on my pine yesterday! Gus measured it with a crooked stick!','Smell that fresh white-pine resin? Beats town perfume ten to one.'],
+     hello:['Don’t ride the saw, câlisse! Pull clean, let the rakers clear the dust, and never push on the return stroke.','Thirty-eight inches across the butt on my pine yesterday! Gus measured it with a crooked stick!','Smell that fresh white-pine resin? Beats town perfume ten to one.'],
      again:['Pekka thinks a skid-horse does all the hard work. Let him pull a seven-foot blade through frozen hemlock once.','Tell Louise Gagnon at Cinder Switch our logs are clean to the heart, zero shake.'],
      evening:['Rubbing coal-oil down the blade to wash off pine gum. Keeps her singing tomorrow.'],
      rain:['Rain washes the pitch right off the saw teeth. Fastest cutting we get all autumn.'],
@@ -1664,7 +1741,7 @@ export default [
    {id:'olivier',name:'Olivier Caron',sex:'m',age:26,trade:'bush rodman',looks:'red-and-white sighting rod propped by the fire, grease-smeared neck for flies, wry smile',temper:'cheerful',
     day:[[6,'woodpile','cuts stakes'],[12,'fire','cooks'],[14,'crates','logs'],[21,'tent']],home:'tent',
     lines:{
-     hello:['Bonjour! Mind Mr. Finch, no tea since Tuesday and he’s blaming the whole Canadian Shield on me!','Hold a survey rod straight in waist-deep muck while breathing midges. Builds character, eh?','Did you pass that upright piano stranded out in the alders west of here? Nearly dropped my rod laughing!'],
+     hello:['Bonjour! Mind Mr. Finch, no tea since Tuesday and he’s blaming the whole Canadian Shield on me! Pauvre p’tit pit.','Hold a survey rod straight in waist-deep muck while breathing midges. Builds character, eh?','Did you pass that upright piano stranded out in the alders west of here? Nearly dropped my rod laughing!'],
      again:['I offered Nigel hot pine-needle tea this morning. He looked at me as if I’d offered him boiled boots.','Two more miles east and we hit the high granite ridge where the breeze blows the flies clean away.'],
      evening:['Rubbing pork grease behind my ears and listening to Nigel curse Toronto in three tenses.'],
      rain:['At least rain stops the blackflies biting for an hour! Nigel still scowls at it.'],
@@ -1690,13 +1767,13 @@ export default [
     day:[[6,'crates','picks'],[12,'fire','boils jam'],[15,'crates','sorts'],[20,'tent']],home:'tent',
     trade:{sells:{berries:2,grunt:3,sugar:3},buys:{food:2,cloth:4,wood:2}},
     lines:{
-     hello:['Hold out your palm! Taste a wild granite blueberry and you’ll never buy a tame garden berry again.','Ten years after a fire sweeps one of these south islands, the rock cracks fill solid with lowbush berries.','Twelve crocks of jam boiled since Monday, and my boy Léo has eaten at least three more off the vine.'],
-     again:['Soren from Sooty Point traded us two boxes of matches for a hot pan of berries yesterday. Good bargain!','Need blueberries or hot blueberry grunt? Best price on the south channel!'],
-     evening:['Skimming purple foam off the copper kettle while the loons start calling between the islands.'],
-     rain:['Wet berries squash in the basket, so we sit under canvas and eat the bruised ones with sugar.'],
-     winter:['One spoon of July jam on January oatmeal brings the whole warm granite rock back to your kitchen.'],
+     hello:['Hold out your palm, mon ami! Taste a wild granite blueberry and you’ll never buy a tame garden berry again, c’est vrai!','Ten years after fire sweeps these south islands, every granite crack fills solid with sweet lowbush berries, c’est beau!','Twelve crocks of jam boiled since Monday, and my boy Léo ate three more straight off the vine, le petit coquin!'],
+     again:['Soren from Sooty Point traded us two boxes of matches for a hot pan of berries yesterday. Good bargain, pas vrai?','Want fresh blueberries or hot blueberry grunt? Best price on the south channel, viens goûter!'],
+     evening:['Skimming purple foam off my copper kettle while the loons start calling between the islands.'],
+     rain:['Wet berries squash in the basket, câlisse, so we sit under canvas and eat the bruised ones with maple sugar.'],
+     winter:['One spoon of July jam on January oatmeal brings the warm granite rock straight back to your kitchen.'],
      known:['Purple thumbs already! You’ve been raiding the south cracks yourself!'],
-     trouble:['A black bear swam out hunting our kettle. Simone banged two pie tins till he paddled right back!','Sugar sack’s getting thin for our last three baskets.'],
+     trouble:['A black bear swam out hunting our jam kettle, tabarnac! Simone banged two pie tins till he paddled right back!','Sugar sack is getting thin for our last three baskets, ostie.'],
      about:['My sisters and I come out to these burned islands every August since we were girls in Nipissing village.','Nothing beats sleeping on warm stone with the smell of boiling jam drifting through the pines.']}},
    {id:'simone',name:'Simone Labelle',sex:'f',age:49,trade:'jam boiler',looks:'tin skimmer in her hand, red scarf tied over grey-streaked hair, sharp grin',temper:'feisty',
     day:[[6,'fire','stokes'],[11,'fire','boils'],[16,'barrels','seals crocks'],[20,'tent']],home:'tent',
@@ -1834,7 +1911,7 @@ export default [
   paths:[[0,14,0,-2,1.1]],
   finds:[{id:'herb-bundle',x:5,z:1,y:.8,label:'Check the drying herb rack',text:'Fresh-bundled willow bark, yarrow flowers and a clean tin of spruce gum salve.',give:{willow:2,yarrow:2,salve:1}}],
   people:[
-   {id:'marta',name:'Marta Lind',sex:'f',age:58,craft:'herbalist',looks:'grey braid wrapped in linen, resin-scented apron, sharp dark eyes',temper:'calm',
+   {id:'marta',name:'Marta Lind',sex:'f',age:58,craft:'herbalist',days:[54,45],looks:'grey braid wrapped in linen, resin-scented apron, sharp dark eyes',temper:'calm',
     day:[[6,'table','sorts herbs'],[11,'fire','simmers gum'],[16,'table','packs'],[20,'lean']],home:'lean',
     trade:{sells:{willowtea:3,salve:4,poultice:3,gum:2,yarrow:2,willow:2},buys:{berries:2,sugar:3,cloth:4}},
     lines:{
@@ -1846,7 +1923,7 @@ export default [
      known:['You didn’t brush against the drying rack. Take a sprig of yarrow for your pocket.'],
      trouble:['A bold spruce grouse keeps pecking at my drying juniper berries whenever I step down to the creek.','Clean cheesecloth’s getting scarce; bring cloth if you want fair trade.'],
      about:['Learned northern plants from my mother in Karelia and found half the same roots thriving round Lake Nipissing.','The woods hand you everything you need for a cut or a fever, long as you learn which leaf to leave alone.']}},
-   {id:'yves',name:'Yves Gagnon',sex:'m',age:44,trade:'bark & gum gatherer',looks:'curved gum-chisel on a long pole, sap-stained sleeves, soft-spoken smile',temper:'patient',
+   {id:'yves',name:'Yves Gagnon',sex:'m',age:44,trade:'bark & gum gatherer',days:[54,45],looks:'curved gum-chisel on a long pole, sap-stained sleeves, soft-spoken smile',temper:'patient',
     day:[[6,'woodpile','checks poles'],[10,'crates','packs bark'],[15,'fire','stokes'],[20,'lean']],home:'lean',
     lines:{
      hello:['See this tin cup under my chisel? Pop an amber gum blister fifteen feet up a spruce and catch it clean!','Every lumberjack on the north shore chews spruce gum to keep his jaw busy and his teeth tight.','My cousin Louise scales timber up at Cinder Switch. She measures the wood; I take the tears off the bark.'],
@@ -1878,7 +1955,7 @@ export default [
   props:[
    {type:'stump',x:0,z:0,a:0},{type:'kettle',x:1,z:1,a:.4},{type:'woodpile',x:-3,z:-2,a:.2},{type:'crates',x:3,z:-1,a:-.3}
   ],
-  paths:[[0,-5,0,6,.9]],
+  paths:[[0,0,0,6,.9]],
   finds:[
    {id:'tally',x:1,z:1,y:.7,label:'Reach inside the pay kettle',text:'Wrapped in greased oilcloth under a false bottom is a pencil note: "Moved the brass wage tin six miles east along the north road past Brinecourt to the ditched handcar where the grade swings south." A pinch of tea and a coin rattle in the cloth.',give:{gold:3,willowtea:1}}
   ]
@@ -2215,7 +2292,7 @@ export default [
    {id:'ciderjug',x:-3,z:1,y:.8,label:'Check the cool barrel behind the fence',text:'Tucked in damp moss are two bottles of sharp orchard cordial, three maple cakes, two bags of sugar, and six silver coins left by some grateful traveller who came before you.',give:{gold:6,maple:3,cordial:2,sugar:2}}
   ],
   people:[
-   {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',
+   {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',days:[106,97],
     looks:'pruning knife looped to his belt, grey wool waistcoat, twigs caught in his cap band',temper:'warm',
     day:[[6,[1.6,2.4],'checks grafts'],[11,'casks','turns moss'],[15,'seat','whittles scions'],[19,[-1.8,2.4],'mends cedar fence']],
     lines:{
@@ -2268,7 +2345,7 @@ export default [
    {type:'footbridge',x:0,z:3,to:[0,-3]},{type:'stump',x:2.6,z:3.2,a:0},
    {type:'sign',x:3.2,z:4.5,a:.15,text:'BRIDGE TOLL\nONE BUTTON OR A GOOD LIE'},{type:'stones',x:-2.5,z:2.5,a:.4}
   ],
-  paths:[[0,-6,0,9,1.1]],
+  paths:[[0,3,0,9,1.1],[0,3,2,2.4,1.0]],
   finds:[
    {id:'tolltin',x:3,z:2,y:.8,label:'Shake the shingle toll-box',text:'Inside are eleven bone buttons, a brass waistcoat pin, and three copper coins wrapped in a paper reading "Bridge is dry, paid anyway."',give:{gold:3,cloth:1}}
   ]
@@ -2948,9 +3025,10 @@ export default [
    {
     id: "sledge",
     type: "sledge",
+    custom: "sleigh-runners",
     x: 0,
     z: 0,
-    a: 1.25
+    a: 0
    },
    {
     id: "sawhorse",
@@ -2981,7 +3059,8 @@ export default [
     id: "pace-runners",
     do: "measure",
     x: 0,
-    z: 0.9,
+    z: 1.8,
+    sound: "clatter",
     feet: 12,
     shared: true,
     label: "Pace the iron sleigh runners",
@@ -3010,8 +3089,8 @@ export default [
   finds: [
    {
     id: "sleighbox",
-    x: 1.2,
-    z: 1.2,
+    x: 2.8,
+    z: -0.6,
     y: 0.6,
     label: "Lift the lid of the teamster’s chest",
     text: "Still dry inside the sleigh box: a heavy iron chain bar, a bottle of pine-tar hoof dressing, and a roll of oiled woollen cloth.",
@@ -3098,7 +3177,7 @@ export default [
    {id:'rockprize',x:0,z:0,y:.8,label:'Check the tin wired to the boulder’s crown',text:'A dry biscuit tin holds a folded poem cursing Ontario glacial stone, four silver coins, and a small soapstone carving of a cow.',give:{gold:4,soapstone:1}}
   ],
   people:[
-   {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',
+   {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',days:[106,97],
     looks:'stubby white whiskers, cedar splinters stuck in his wool braces, pocket chalk in hand',temper:'stubborn',
     day:[[6,[0,3.8],'checks rails'],[10,[2.2,3.4],'measures chalk line'],[15,[-2.4,3.4],'wedges stakes'],[19,'notice','reads his own sign']],
     lines:{

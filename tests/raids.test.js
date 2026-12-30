@@ -160,5 +160,5 @@ test('hit on the way in, fewer of them land, and they do not stop to talk',()=>{
 })
 test('if the lake is put away with the sacks still in the boat, they are back in the store',()=>{
  const t=robbed(),before=stores(t),n=loot(t.d.boat.got),world=new World(JSON.parse(JSON.stringify(t.world.save())),()=>{});world.add('k','Tester');world.w.time+=.1;tickHolds(world)
- const d=world.w.province.hearths[t.h.id];assert.ok(!d.boat);assert.ok(['wood','stone','food','ore','gold'].reduce((s,k)=>s+d.stock[k],0)>=before+n-.01)
+ const d=world.w.province.hearths[t.h.id];assert.ok(d.raidAt>world.w.time+DAY,'they would come straight back');assert.ok(!d.boat);assert.ok(['wood','stone','food','ore','gold'].reduce((s,k)=>s+d.stock[k],0)>=before+n-.01)
 })

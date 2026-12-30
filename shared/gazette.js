@@ -1,4 +1,6 @@
 // What the papers make of you. Everything in here happened, more or less.
+import {inDays,ledgerBook,SEASONAL_BOOKS} from './wonders.js'
+import {dayOfYear,yearDays} from './season.js'
 const {floor,max,min}=Math,DAY=2400
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const count=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||String(n)
@@ -32,6 +34,25 @@ const weather=['Fog, then the reason for it.','Clear. Do not get used to it.','W
 const adverts=['<b>Lost:</b> one oar. <b>Found:</b> how to go in a circle. Ask for Ned.','<b>For sale:</b> boat. Dry on most days. Buyer must bring own bucket.','<b>Wanted:</b> somebody to hold a ladder. Must not be easily bored. Previous holder still up it.','<b>Piano</b>, one careful owner, one not. Must be collected. Is in a tree.','<b>Lessons</b> in whistling. Louder than you would like.','<b>Free</b> to a good home: rooster. Free to a bad home: rooster. Please.','<b>To the person</b> who took my hat in the fog: it suits you. I saw.','<b>Reward</b> for the return of a small brown hen. She knows what she did.','<b>Grand Nipissing:</b> five carpeted landings and brass desk service, just north-west of Corvenne by Duchesnay Falls. Walls expected by autumn.','<b>Record pickerel, still on view:</b> north ridge off the West Reach to Lamplighters’ Rest road, just past Verret’s Mill. Bring your own ruler.','<b>Found inside local pike:</b> one watch, one spur, one left boot, held at the netshed south-west of Black Rock Bay. Claimants must describe the fish.','<b>Trew &amp; Trew, All Occasions:</b> south down Highway 11 from Bellsound, past Wasi Falls, on the west verge. Ring once for Agnes, twice for Walter.','<b>Deckhands wanted, dry berths:</b> follow the coal smoke into the red pines south of Driftwood, north of the Chaudière Rapids. No swimming required.','<b>Notice to Mariners, Bush Division:</b> the white lighthouse south-east of Red Kilns continues to sweep the pines nightly. No ship has struck the ridge since.']
 const letters=['Sir: Your paper said that the bridge was “perfectly safe”. I am writing to you from under it.','Sir: It was <i>not</i> a pike. I should know. I was holding it.','Sir: My neighbour’s bell rings at five every morning. I have now bought a bell.','Sir: I read that the lake is four hundred million years old. Then why is it still so cold?','Sir: You print a puzzle every week, and never the answer. My husband has not been out of the shed since March.','Sir: The county court north of Bellsound on Highway 11 adjourned early on Tuesday after a bailiff ate the exhibit. I shall appeal with better bread.','Sir: The weather observer north of Corvenne posted yesterday’s rain to the exact minute, and would not say a word about Thursday. I have never trusted a man more.','Sir: If you row past the white dairy island on the north-west side of Hunters Bay at six sharp, keep your oars in. Daisy has right of way.','Sir: I waited an hour in the railway waiting room west of Highway 535 past the unfinished millstone, and the agent still punched my ticket. Best service on the line.']
 const wrong=['Yesterday we said that Mr. Amery had been “hanged”. He had been <i>changed.</i> We are sorry, and so is he.','The recipe on Monday should have said “a pinch”. It did not say “a pint”. We hope that everybody is feeling better.','Last week’s obituary was early. He came in about it.','The picture we called “The Mayor” was the prize marrow. The mayor has been very decent.']
+function gooseResult(book){
+ const target=book.target,list=book.entries.length?book.entries:book.prevEntries
+ if(!list.length){
+  const fb=SEASONAL_BOOKS.goose.fallback,off=Math.abs(fb.count-target)
+  return '<b>Goose Watch Result:</b> The true flight off Goose Island was '+target+' geese. '+fb.name+' chalked '+fb.count+' ('+(off?'off by '+off:'spot on')+') while Tobias and Petrus Lindholm are still arguing over the second skein.'
+ }
+ const ranked=list.map((e,i)=>({...e,i,gap:Math.abs(e.count-target)})).sort((a,b)=>a.gap-b.gap||a.i-b.i)
+ const note=(e,idx)=>{
+  const base=e.gap===0?'spot on':'off by '+e.gap
+  return idx>0&&ranked[idx-1].gap===e.gap?base+', chalked later':base
+ }
+ const win=ranked[0]
+ if(ranked.length===1){
+  return '<b>Goose Watch Result:</b> The true flight off Goose Island was '+target+' geese. <b>'+esc(win.name)+'</b> took the wharf tally at '+win.count+' ('+note(win,0)+'; Tobias Lindholm lost count at forty-seven).'
+ }
+ const rest=ranked.slice(1,7).map((e,i)=>esc(e.name)+' ('+note(e,i+1)+')')
+ const tail=rest.length>1?rest.slice(0,-1).join(', ')+' and '+rest.at(-1):rest[0]
+ return '<b>Goose Watch Result:</b> The true flight off Goose Island was '+target+' geese. <b>'+esc(win.name)+'</b> took the wharf tally at '+win.count+' ('+note(win,0)+'), ahead of '+tail+'.'
+}
 export function gazette(id,p,w,{friend='',tales={}}={}){
  const paper=papers[id]||papers.cairn,day=floor((w.time||0)/DAY)+1,me=esc(p.name||'a stranger'),mine=p.halls||{}
  const done=Object.keys(p.quests?.done||{}).filter(k=>tales[k]&&k!=='beacon'),yards=Object.values(w.province?.halls||{}).filter(h=>h?.boats)
@@ -41,5 +62,33 @@ export function gazette(id,p,w,{friend='',tales={}}={}){
  const lead=list.filter(s=>s.n>40),turn=(day+(mine[id]?.n||0)+id.length)%max(1,min(4,lead.length)),first=lead[turn]||list.find(s=>s.key==='quiet'),rest=list.filter(s=>s!==first&&s.key!=='quiet'||s!==first&&list.length<4)
  const show=s=>({key:s.key,pic:s.pic,head:s.head(p,w,o),sub:s.sub(p,w,o),body:s.body(p,o)})
  const k=day*3+(mine[id]?.n||0)
- return {...paper,day,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:[adverts[k%adverts.length],adverts[(k+3)%adverts.length]],letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
+ const yrDay=floor(dayOfYear(w||{time:0})),wrapD=n=>((n%yearDays)+yearDays)%yearDays
+ const notes=[adverts[k%adverts.length],adverts[(k+3)%adverts.length]]
+ const seasonal=[]
+ // Announce each yearly happening two days before, note while active, and print one winner line afterwards.
+ const events=[
+  ['boil',SEASONAL_BOOKS.boil.days,
+   '<b>Notice:</b> Charron’s Sugar-Boil opens in two days at the Sugar-Bush Camp north of Lavigne. Bring a dry spoon and a straight face.',
+   '<b>Notice:</b> Charron’s Sugar-Boil is firing at the Sugar-Bush Camp north of Lavigne. The boil-book is open to all comers.',
+   book=>{const win=book.winner;return win?'<b>Sugar-Boil Result:</b> <b>'+esc(win.name)+'</b> took the Charron boil-book with “'+esc(win.text)+'”. Nobody checked the barrels.':'<b>Sugar-Boil Result:</b> '+SEASONAL_BOOKS.boil.fallback.name+' took his own boil-book with thirty-eight gallons, sworn on a wet shingle.'}],
+  ['smelt',SEASONAL_BOOKS.smelt.days,
+   '<b>Notice:</b> The spring smelt run reaches Pike Rapids Mill in two days. Lanterns are going up on the river jetty and Marta Lind is greasing the frypan.',
+   '<b>Notice:</b> Silver smelt are running under the lanterns at Pike Rapids Mill. Bring a quick hand for the willow dip-net.',
+   book=>{const win=book.winner;return win?'<b>Smelt Dip Result:</b> <b>'+esc(win.name)+'</b> topped the Pike Rapids board with '+win.count+' smelt in a single dip. Nobody left the mill bank hungry.':'<b>Smelt Dip Result:</b> '+SEASONAL_BOOKS.smelt.fallback.name+' topped the Pike Rapids board with '+SEASONAL_BOOKS.smelt.fallback.count+' smelt in one heave, and swore three more jumped back out.'}],
+  ['cider',SEASONAL_BOOKS.cider.days,
+   '<b>Notice:</b> The McLennans are rigging their oak cider press in two days south of Harrow Cove. Caleb Braddock is already hauling Fameuse baskets up the track.',
+   '<b>Notice:</b> The big cider press is turning at McLennan’s Clearing. Step up to the oak bar, take a fresh mug, and watch for wasps.',
+   book=>{const win=book.winner;return win?'<b>Cider Pressing Result:</b> McLennan’s Clearing pressed '+win.totalJugs+' '+(win.totalJugs===1?'jug':'jugs')+' of sweet autumn cider, with <b>'+esc(win.name)+'</b> pulling the heaviest share ('+win.jugs+').':'<b>Cider Pressing Result:</b> '+SEASONAL_BOOKS.cider.fallback.name+' pressed '+SEASONAL_BOOKS.cider.fallback.jugs+' jugs at McLennan’s Clearing while the wasps took first taste.'}],
+  ['goose',SEASONAL_BOOKS.goose.days,
+   '<b>Notice:</b> The autumn Goose Watch begins in two days off Goose Island Landing. Tobias Lindholm is sharpening his pencil; somebody had better keep the real count.',
+   '<b>Notice:</b> The Goose Watch is on at Goose Island Landing. Skeins are crossing the point and the wharf tally board is open.',
+   gooseResult]
+ ]
+ for(const [kind,[a,b],before,during,after] of events){
+  if(inDays([wrapD(a-2),wrapD(a-1)],w))seasonal.push(before)
+  else if(inDays([a,b],w))seasonal.push(during)
+  else if(inDays([wrapD(b+1),wrapD(b+6)],w))seasonal.push(after(ledgerBook(kind,w)))
+ }
+ const shownAdverts=seasonal.length?[...seasonal,notes[0]].slice(0,2):notes
+ return {...paper,day,yrDay,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:shownAdverts,letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
 }
