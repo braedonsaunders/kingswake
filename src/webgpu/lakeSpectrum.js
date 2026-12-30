@@ -4,30 +4,15 @@ import {seeded} from '../../shared/rules.js'
 const {PI,sin,cos,exp,sqrt,tanh,min,max}=Math,g=9.81,tau=2*PI
 export const bands=[{span:33.7,turn:.37,short:.66},{span:7.83,turn:-.51,short:.158},{span:1.891,turn:1.27,short:.036}]
 
-// The fetch is the length of open water upwind. A rock on one bearing
-// blocks only part of the fan. Use a shorter step inside a harbour.
-export function windSea(chart,x,z,heading,speed){
- let fetch=0,weight=0
- for(let i=-8;i<=8;i++){
-  const a=heading+i*.051,w=cos(i*.155)**2
-  let r=4
-  while(r<80000&&chart.fast(x-r*sin(a),z+r*cos(a))<0)r+=min(75,5+r*.035)
-  fetch+=w*r;weight+=w
- }
- fetch/=weight
- const depth=max(.3,chart.sounding(x,z)||-chart.height(x,z))
- const height=min(1.85,depth*.36,.0016*speed*sqrt(fetch/g))
- return {direction:heading,speed,depth,fetch,height,period:tau/(22*(g*g/(max(.25,speed)*fetch))**(1/3))}
-}
-
 // Integrate JONSWAP in wave-vector cells. TMA takes energy out of the
 // long waves in shallow water. Hull probes follow the long band,
 // so the FFT starts at wavelengths just below 3.01 metres.
-function spectrum(n,count,{speed,fetch,depth,direction:heading,period,height}){
+function spectrum(n,count,{speed,depth,direction:heading,period,height}){
  const rng=seeded(201905),data=new Float32Array(n*n*count*4)
  const wind=max(.25,speed),peak=tau/max(.45,period)
  let variance=0
- const alpha=.076*(wind*wind/(g*fetch))**.22
+ // Infer wave age from the fetch-limited peak supplied by the sea survey.
+ const alpha=.076*(peak*wind/(22*g))**.66
  for(let band=0;band<count;band++){
   const {span,turn,short}=bands[band],dk=tau/span
   const long=band?bands[band-1].short:3.01
@@ -104,14 +89,13 @@ fn main(@builtin(local_invocation_index) id:u32,@builtin(workgroup_id) group:vec
 
 // The Jacobian approaches zero where a wave folds. Carry the foam
 // downwind through the next frame, even after the ridge has passed.
-function resolve(n){
+function resolve(n,count){
  return `
 const N=${n}u;
 @group(0) @binding(0) var<storage,read> sea:array<vec4f>;
-@group(0) @binding(1) var<storage,read> old:array<f32>;
-@group(0) @binding(2) var<storage,read_write> wake:array<f32>;
-@group(0) @binding(3) var field:texture_storage_2d_array<rgba16float,write>;
-@group(0) @binding(4) var<uniform> step:array<vec4f,3>;
+@group(0) @binding(1) var<storage,read_write> foamHistory:array<f32>;
+@group(0) @binding(2) var field:texture_storage_2d_array<rgba16float,write>;
+@group(0) @binding(3) var<uniform> step:array<vec4f,4>;
 fn at(q:vec2i,band:u32)->u32{
  let p=vec2u(q)&vec2u(N-1u);
  return (band*N+p.y)*N+p.x;
@@ -130,12 +114,13 @@ fn main(@builtin(global_invocation_id) id:vec3u){
  let trail=vec2f(q)-u.yz;
  let a=vec2i(floor(trail));
  let f=fract(trail);
- let lower=mix(old[at(a,b)],old[at(a+vec2i(1,0),b)],f.x);
- let upper=mix(old[at(a+vec2i(0,1),b)],old[at(a+vec2i(1,1),b)],f.x);
+ let offset=u32(step[3][b])*${n*n*count}u;
+ let lower=mix(foamHistory[offset+at(a,b)],foamHistory[offset+at(a+vec2i(1,0),b)],f.x);
+ let upper=mix(foamHistory[offset+at(a+vec2i(0,1),b)],foamHistory[offset+at(a+vec2i(1,1),b)],f.x);
  let trailFoam=mix(lower,upper,f.y)*u.w;
  let broken=1.-smoothstep(.31,.77,normal.y);
  let foam=max(trailFoam,broken*broken);
- wake[index]=foam;
+ foamHistory[${n*n*count}u-offset+index]=foam;
  textureStore(field,q,i32(b)*2,vec4f(p,1.-normal.y));
  textureStore(field,q,i32(b)*2+1,vec4f(slope,foam,dot(slope,slope)));
 }`
@@ -153,37 +138,42 @@ export async function ripples({renderer,device},sea,quality){
  const view=target.createView({dimension:'2d-array',mipLevelCount:1})
  const buffer=(size,usage=GPUBufferUsage.STORAGE)=>device.createBuffer({size,usage:usage|GPUBufferUsage.COPY_DST})
  const size=count*n*n*16,initial=buffer(size),rows=buffer(size),surface=buffer(size)
- const foam=[buffer(size/4),buffer(size/4)],time=buffer(16,GPUBufferUsage.UNIFORM),step=buffer(48,GPUBufferUsage.UNIFORM)
+ const foam=buffer(size/2),time=buffer(16,GPUBufferUsage.UNIFORM),step=buffer(64,GPUBufferUsage.UNIFORM)
  const short=spectrum(n,count,sea)
  device.queue.writeBuffer(initial,0,short.data)
  const build=async(label,code,resources)=>{
   const module=device.createShaderModule({label,code})
   const pipe=await device.createComputePipelineAsync({label,layout:'auto',compute:{module}})
-  const groups=resources.map(items=>device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:items.map((v,binding)=>({binding,resource:v===view?v:{buffer:v}}))}))
-  return (pass,index=0)=>{
-   pass.setPipeline(pipe);pass.setBindGroup(0,groups[index])
-   if(label==='Break')pass.dispatchWorkgroups(n/8,n/8,count)
-   else pass.dispatchWorkgroups(n,count)
+  const group=device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:resources.map((v,binding)=>({binding,resource:v===view?v:{buffer:v}}))})
+  return (pass,layers)=>{
+   pass.setPipeline(pipe);pass.setBindGroup(0,group)
+   if(label==='Break')pass.dispatchWorkgroups(n/8,n/8,layers)
+   else pass.dispatchWorkgroups(n,layers)
   }
  }
  const [across,along,finish,filter]=await Promise.all([
-  build('Ripples east',transform(n,false),[[initial,rows,time]]),
-  build('Ripples south',transform(n,true),[[rows,surface]]),
-  build('Break',resolve(n),foam.map((a,i)=>[surface,a,foam[1-i],view,step])),
-  filters(device,target,n,count)
+  build('Ripples east',transform(n,false),[initial,rows,time]),
+  build('Ripples south',transform(n,true),[rows,surface]),
+  build('Break',resolve(n,count),[surface,foam,view,step]),
+  filters(device,target,n)
  ])
- const clock=new Float32Array([0,...bands.map(b=>tau/b.span)]),flow=new Float32Array(12)
- let odd=0
+ const clock=new Float32Array([0,...bands.map(b=>tau/b.span)]),flow=new Float32Array(16)
+ let skipped=0,frame=0
  function update(t,dt,timestamps){
   clock[0]=t
-  for(const [i,{span,turn}] of bands.entries()){
-   const a=sea.direction-turn,drift=sea.speed*dt*.031*n/span
-   flow.set([.5*n/span,drift*sin(a),-drift*cos(a),exp(-dt*(.45+i*.51))],4*i)
+  // Only the capillaries can skip a frame. Each layer owns its history
+  // parity and advects by the full time since its previous transform.
+  const layers=count===3&&frame++%2?2:count
+  for(let i=0;i<layers;i++){
+   const {span,turn}=bands[i],delta=i===2?skipped+dt:dt
+   const a=sea.direction-turn,drift=sea.speed*delta*.031*n/span
+   flow.set([.5*n/span,drift*sin(a),-drift*cos(a),exp(-delta*(.45+i*.51))],4*i)
   }
+  skipped=layers<count?dt:0
   device.queue.writeBuffer(time,0,clock);device.queue.writeBuffer(step,0,flow)
   const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass({timestampWrites:timestamps})
-  across(pass);along(pass);finish(pass,odd);odd=1-odd
-  filter(pass)
+  across(pass,layers);along(pass,layers);finish(pass,layers);filter(pass,layers)
+  for(let i=0;i<layers;i++)flow[12+i]=1-flow[12+i]
   pass.end();device.queue.submit([encoder.finish()])
  }
  return {texture,count,update,shortHeight:short.height}
@@ -191,7 +181,7 @@ export async function ripples({renderer,device},sea,quality){
 
 // Average both the slope and its second moment. Their difference is
 // energy lost to filtering, which broadens the reflection at a distance.
-async function filters(device,target,n,count){
+async function filters(device,target,n){
  const code=`
 @group(0) @binding(0) var src:texture_2d_array<f32>;
 @group(0) @binding(1) var dst:texture_storage_2d_array<rgba16float,write>;
@@ -207,11 +197,11 @@ fn main(@builtin(global_invocation_id) id:vec3u){
  const level=i=>target.createView({dimension:'2d-array',baseMipLevel:i,mipLevelCount:1})
  const groups=Array.from({length:Math.log2(n)},(_,i)=>device.createBindGroup({layout:pipe.getBindGroupLayout(0),
   entries:[{binding:0,resource:level(i)},{binding:1,resource:level(i+1)}]}))
- return pass=>{
+ return (pass,layers)=>{
   pass.setPipeline(pipe)
   groups.forEach((group,i)=>{
    const side=Math.max(1,n>>(i+4))
-   pass.setBindGroup(0,group);pass.dispatchWorkgroups(side,side,count)
+   pass.setBindGroup(0,group);pass.dispatchWorkgroups(side,side,layers)
   })
  }
 }
