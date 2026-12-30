@@ -342,7 +342,7 @@ export function understory(chart,quality,clock,copse,patches){
  const sheer=(x,y,z)=>abs(native.height(x+.45,z)-y)+abs(native.height(x,z+.45)-y)>.5
  const rows=(x,z)=>country&&country.mix(x,z)[5]>.5
  function* seed(tile){
-  const stems=[],sprays=[],stones=[],leaves=[],pads=[]
+  const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j))
   let lo=Infinity,hi=-Infinity
   const step=span/count
@@ -372,6 +372,7 @@ export function understory(chart,quality,clock,copse,patches){
       pool!==null&&dry<.5&&dry>-.25?.34*(1-m[1]-m[3]-m[4]-m[9]*.8):0)
     if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
+    if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
     if(dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
     if(!grown||wall(x,z,y))continue
@@ -426,6 +427,7 @@ export function understory(chart,quality,clock,copse,patches){
   tile.stones=stones
   tile.leaves=leaves
   tile.pads=pads
+  tile.wash=wash
   if(!stems.length)return
   return patch(tile,stems,sprays,lo,hi,base)
  }
@@ -517,6 +519,13 @@ export function chips(stage,chart,quality,stone,clock,water){
  const fallen=group('Fallen leaves',litter(),litterMat,1300)
  const surface=chart.country||chart.source?.country?padSurface(water,clock,quality):null
  const floating=surface&&[false,true].map(bloom=>group('Water lilies',lilies(bloom),surface,bloom?360:1040))
+ // The same curled leaf rides the wave field of the lily pads.
+ const maple=litter()
+ const coords=maple.attributes.position
+ const uv=[]
+ for(let i=0;i<coords.count;i++)uv.push(.5+.69*coords.getX(i),.5+.69*coords.getZ(i))
+ maple.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ const afloat=surface&&group('Floating leaves',maple,surface,480)
  const temp=new T.Object3D()
  const near=quality==='high'?15:quality==='low'?9:12,lawn=clock.grassRange.value.z
  let px=Infinity,pz=Infinity,rev=-1
@@ -550,6 +559,14 @@ export function chips(stage,chart,quality,stone,clock,water){
     const light=.86+.18*cos(a*3)
     floating[a>5?1:0](temp.matrix,light)
    }
+   if(afloat&&weathering.leaves>.07)for(let i=0;i<(t.wash?.length??0);i+=4){
+    const X=t.wash[i],Z=t.wash[i+2],a=t.wash[i+3],d=(X-x)**2+(Z-z)**2
+    if(d>144||excluded({x:X,z:Z}))continue
+    const s=(.058+.07*abs(cos(a)))*smoothstep(weathering.leaves,.07,.64)*(1-smoothstep(d,81,144))
+    temp.position.set(X,t.wash[i+1]+.007,Z);temp.rotation.set(0,a,0)
+    temp.scale.set(s,s,s*1.15);temp.updateMatrix()
+    afloat(temp.matrix,...mapleLitter(weathering,.5+.5*sin(a*6),.55+.22*cos(3*a)))
+   }
    const near2=max(8,lawn)+t.span*.5
    if(abs(t.x-x)>near2||abs(t.z-z)>near2)continue
    for(let i=0;i<t.leaves.length;i+=4){
@@ -557,11 +574,11 @@ export function chips(stage,chart,quality,stone,clock,water){
     const d=(X-x)**2+(Z-z)**2
     if(d>64||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.036)continue
     const s=(.061+.086*abs(cos(angle)))*(1-smoothstep(d,(3+3.4*(angle*5.3%1))**2,(5+3*(angle*5.3%1))**2))
-    temp.position.set(X,y+.008,Z)
+    temp.position.set(X,y+.008+.014*weathering.leaves,Z)
     temp.rotation.set(sin(angle*3)*.092,angle,cos(angle*3)*.081)
-    temp.scale.set(s,s,s*1.32)
+    temp.scale.set(s,s,s*1.32).multiplyScalar(1+.09*weathering.leaves)
     temp.updateMatrix()
-    const light=.24+.17*sin(angle*2)
+    const light=.24+.17*sin(angle*2)+.21*weathering.leaves
     if(weathering.snow<.45)fallen(temp.matrix,...mapleLitter(weathering,.5+.5*sin(angle*5),light))
    }
    if(!t.mesh)continue

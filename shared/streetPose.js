@@ -18,9 +18,11 @@ export function streetPose(d,w,key,q,n){
  return p&&stop&&!rooted.has(p.clip)?{...p,a:stop.a,walking:false,clip:p.thing?'idle':'chat',run:w.time-stop.at}:p
 }
 export function errandPose(d,w,key,day,k,i,as,guard=false){
- const time=clock(w,key),at=t=>day.at(k,t,w.shops)
- if(guard)return at(time)
- let p=sheltered(d,key,time,at,{key:i*5.3+2,slow:slow(as)})
+ const time=clock(w,key),at=t=>day.at(k,t,w.shops,w.yearStart)
+ const direct=at(time)
+ if(guard||!direct)return direct
+ // The taproom is already shelter. Don't send diners back out to an awning.
+ let p=direct.indoors||direct.supper?direct:sheltered(d,key,time,t=>t===time?direct:at(t),{key:i*5.3+2,slow:slow(as)})
  if(p&&p.clip)p={...p,act:p.covered?'gaze':'',walk:p.covered?0:1,n:0}
  const stop=stopped(w.province?.justice,key,w.time)
  return p&&stop?{...p,a:stop.a,walk:0,act:'chat'}:p

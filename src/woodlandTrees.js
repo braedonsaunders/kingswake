@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {streetRandom} from '../shared/streets.js'
-import {trunkMaterial} from './woodlandWind.js'
+import {trunkMaterial,twigMaterial} from './woodlandWind.js'
 import {bough} from './foliage.js'
 import {tau} from './wildPlants.js'
 import {crownLean} from './crowns.js'
@@ -138,7 +138,20 @@ Object.assign(kinds,{
  17:{like:3,sheet:0,radius:.2,count:40,low:1.1,high:12.8,r:4.5,spread:f=>1.1+4*(1-f)**.8,rise:(f,r)=>.45+1.8*f+1.62*(r()-.5),bow:-.13,size:.87,fine:.6}
 })
 // close is 2 right in front of you, 1 across a clearing and 0 across a bay.
-export function shape(form,level){
+// A fan starts at the end of the solid wood. Its heel follows that
+// limb as it folds back into the trunk across a clearing.
+function fan(g,start,tip,across,width,flip,heel,shrink=false){
+ for(const v of [0,1]){
+  for(const e of [-1,1]){
+   const p=(v?tip:start).clone().addScaledVector(across,e*width*(v?.5:.16))
+   const to=shrink?start:!v&&heel?p.clone().sub(start).add(heel):null
+   g.vertex(p,up,.5+e*flip*(v?.5:.16),v,1,null,to)
+  }
+ }
+ g.join(2)
+}
+
+export function shape(form,level,twigs){
  const r=streetRandom(13743+form*3341),own=kinds[form]
  // An elm is all fork and fountain. It has nothing to spare.
  const close=level===2,away=level===0&&!own?.vase
@@ -201,6 +214,7 @@ export function shape(form,level){
   const mid=spine(y).add(V(cos(a)*.56*long,foot()*.54-.21,sin(a)*.56*long))
   tube(wood,[spine(y),mid,mid.clone().add(V(cos(a)*.24*long,foot()*.43-.27,sin(a)*.24*long))],[.108,.056,.019].map(k=>k*(own?.6:1)),4,.77,false,true,own?.bark,gone)
  }
+ const bend=vase?[0,.3,.6,.92]:[0,.49,.87]
  const count=own?.count??(hardwood?22:pine?49:68)
  // Where the live crown sits, for the light on it.
  const lowest=own?own.low:hardwood?4.2:pine?(large?6.2:5.3):fir?1.6:3,highest=(own?own.high:hardwood?15.6:15)+(vase?5:0)
@@ -232,13 +246,20 @@ export function shape(form,level){
   // The heart of this bough's own tuft of leaves.
   const clump=at(hardwood?.72:.6);clump.y-=hardwood?.35:.5
   const thick=(vase?.21:hardwood?.149:.096)*(1-.68*f)*(own?.fine??1)
+  const limb=close&&bend.map(t=>t?at(t):from)
   if(close){
-   const bend=vase?[0,.3,.6,.92]:[0,.49,.87],tip=at(.8)
-   tube(wood,bend.map(t=>t?at(t):from),vase?[thick,thick*.75,thick*.42,.02]:[thick,thick*.65,.015],hardwood?5:3,.78,false,true,own?.bark,
+   const tip=at(.8)
+   tube(wood,limb,vase?[thick,thick*.75,thick*.42,.02]:[thick,thick*.65,.015],hardwood?5:3,.78,false,true,own?.bark,
     // Further out a limb is a straight spike, and on a conifer nothing at all.
     hardwood?(p,n,i)=>from.clone().lerp(tip,min(1,bend[i]/.8)).addScaledVector(n,thick*(1-min(1,bend[i]/.8))):gone)
   }else if(hardwood&&!away)wood.spike(from,at(.8),out,thick,folds)
   if(hardwood){
+   if(twigs){
+    const root=at(bend.at(-1)),point=at(.8)
+    const tip=root.clone().addScaledVector(out,.69+.34*sin(a)).addScaledVector(up,1.24+.32*cos(a*5))
+    const heel=close?point:awayNext?from:null
+    fan(twigs,close?root:away?from:point,tip,rolled(side,.48*sin(a*4)),2.1+.49*sin(a*7),j%2?1:-1,heel)
+   }
    // Leaves hang where the light is. Each spray lies in the skin of the crown
    // like a shingle, a little lifted, so that from any side you look at whole
    // leaves and not along the edges of flat fans.
@@ -251,7 +272,16 @@ export function shape(form,level){
     const way=out.clone().multiplyScalar(.3+.5*u).addScaledVector(side,dir*(.25+r()*.85)).addScaledVector(up,lift)
     way.addScaledVector(face,-way.dot(face)*.62).normalize()
     const end=start.clone().addScaledVector(way,size)
-    if(close&&k<2)tube(wood,[start,end],[.049,.008],3,.75,false,true,own?.bark,gone)
+    if(close&&k<2){
+     // Attach to the straight segment actually drawn between rings.
+     const i=bend.findIndex(t=>t>=u)
+     const anchor=i<0?limb.at(-1):limb[i-1].clone().lerp(limb[i],(u-bend[i-1])/(bend[i]-bend[i-1]))
+     tube(wood,[anchor,end],[.049,.008],3,.75,false,true,own?.bark,gone)
+     if(twigs){
+      const tip=end.clone().addScaledVector(way,.65).addScaledVector(up,birch?.44:.78)
+      fan(twigs,end,tip,out,1.48,dir,null,true)
+     }
+    }
     // Every plainer tree keeps some of the sprays of the one before, and grows them.
     const has=l=>l===2||(l===0&&!vase?k%4===(j%2?0:2):k%2===0)
     if(!has(level))continue
@@ -303,8 +333,8 @@ export function shape(form,level){
 
 // One tree in the stage, one distance decision for all its parts. The
 // plainer tree casts the shade of both so it stays put during the handover.
-function level(form,lod,[needles,rough,pale],until,shadowUntil){
- const [wood,sprays]=shape(form,lod),material=form%4===1&&pale?pale:rough
+function level(form,lod,[needles,rough,pale],until,shadowUntil,twigs){
+ const [wood,sprays]=shape(form,lod,twigs),material=form%4===1&&pale?pale:rough
  return {until,shadowUntil,object:[{geometry:wood,material},{geometry:sprays,material:needles,leaves:true}]}
 }
 
@@ -313,9 +343,17 @@ export function treeModels(map,clock,group,reach,standing=group,{close=18,cleari
  const finest=kit({tuck:[close*.4,close-1.4]})
  const finer=kit({tuck:[clearing*.5,clearing-5],dim:.8,cast:[clearing*.62,clearing-5]})
  const far=kit({distant:.8}),[,pine,birch]=finest,sections=[]
+ const winter=[],tips=[finest,finer,far].map(kit=>twigMaterial(kit[1]))
  const trees=Array.from({length:16},(_,form)=>{
-  const levels=[level(form,2,finest,close,.01),level(form,1,finer,clearing,Infinity),level(form,0,far,Infinity,Infinity)]
+  const forks=form!==13&&(form%4===1||form%4===2)?[strips(true),strips(true),strips()]:[]
+  const levels=[level(form,2,finest,close,.01,forks[0]),level(form,1,finer,clearing,Infinity,forks[1]),level(form,0,far,Infinity,Infinity,forks[2])]
   const [{geometry:wood,material},spray]=levels[0].object,label=treeNames[form]
+  // Keep the same bole and the same pruning cuts. Leafless trees
+  // never submit the hundreds of summer sprays to either camera.
+  if(forks.length){
+   const bare=levels.map(({object,...lod},i)=>({...lod,object:[object[0],{geometry:forks[i].finish(),material:tips[i],leaves:true}]}))
+   winter[form]=standing(label+' • bare',wood,material,1180,true,bare)
+  }
   sections.push({wood,material,
    base:group(label+' • stump',wood.userData.base,material,96,true),
    top:group(label+' • felled',wood.userData.top,material,12,true),
@@ -323,7 +361,7 @@ export function treeModels(map,clock,group,reach,standing=group,{close=18,cleari
   })
   return standing(label,wood,material,1180,true,levels)
  })
- return {trees,pine,birch,sections}
+ return {trees,winter,pine,birch,sections}
 }
 
 // A young tree is scaled from a full model about ten times its height.

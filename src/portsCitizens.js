@@ -359,7 +359,7 @@ export function actor(site,i,palette,successor=0){
   }
   // A visitor at the bar may be on an ordinary street route.
   const inside=room&&Math.abs(group.position.x-room.x)<room.w/2&&Math.abs(group.position.z-room.z)<room.d/2
-  hat.update(inside||!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g.weather?.rain)
+  hat.update(inside||!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g?.weather?.rain)
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
   group.visible=dist<(low?85:130)
   if(!group.visible){group.matrixWorldAutoUpdate=false;fear=0;last=-1;nextAt=0;return false}
