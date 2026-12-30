@@ -329,16 +329,6 @@ function smeltShape(){
 
 function makeSmeltMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Silver smelt',vertexColors:true,roughness:.18,metalness:.65,emissive:0x4b6e87,emissiveIntensity:.38})
- material.onBeforeCompile=shader=>{
-  shader.uniforms.swimTime=clock
-  shader.vertexShader='uniform float swimTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*19.13+3.7)*43758.5)*6.28318;
-   float tail=smoothstep(-.04,.16,position.z);
-   transformed.x+=tail*.032*sin(swimTime*15.5+seed-position.z*22.);
-  `)
- }
- material.customProgramCacheKey=()=>'silver-smelt'
  const now=uniform(clock.value)
  material.kw={key:'silver-smelt',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(19.13).add(3.7).sin().mul(43758.5).fract().mul(6.28318)
