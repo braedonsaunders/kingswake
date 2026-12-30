@@ -3,6 +3,7 @@ import {coverage,measured} from '../shared/lidar.js'
 import {standAt} from '../shared/forestStand.js'
 import {crownIndex} from '../shared/crowns.js'
 import {spacing} from '../shared/grove.js'
+import {field} from '../shared/field.js'
 
 // What kind of ground each corner of a terrain tile is, for the shader:
 // marsh, meadow, field and bare rock, then sand or clay, leaf fall, depth of water and damp or exposed ledge.
@@ -34,21 +35,22 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  // of neutral in one byte, so the packed terrain needs no new stream.
  const pool=country.still(X,Z)
  let beach=m[9],ledge=0
- if(pool===null&&edge<26&&near>2&&h<7){
-  const kind=shoreKind(country,X,Z)
+ const bank=pool===null&&edge<26&&near>2?shoreKind(country,X,Z):null
+ if(bank!==null&&h<7){
   const rim=Math.min(1,(26-edge)/13,(7-h)/2)
-  if(kind===3)marsh=Math.max(marsh,rim*Math.min(1,Math.max(0,(1.38-h)*1.4)))
-  else if(kind===4)beach=-rim
-  else if(kind<2){
+  if(bank===3)marsh=Math.max(marsh,rim*Math.min(1,Math.max(0,(1.38-h)*1.4)))
+  else if(bank===4)beach=-rim
+  else if(bank<2){
    const earth=shelfSoil(X,Z,h,edge)
    ledge=rim*(1-Math.max(marsh,m[5],beach,damp))*(1-earth)
    rock*=1-earth*rim
   }
  }
- const tile=country.crowns?.(X,Z)
+ const tile=country.crowns?.(X,Z),wash=bank===0&&h<1.7&&edge<12
+ const wild=pool===null&&(tile||wash)?country.wild(X,Z):0
  if(tile&&pool===null){
-  const w=coverage(tile,X,Z)*country.wild(X,Z)
-  const granite=edge<26&&shoreKind(country,X,Z)===0&&near>2
+  const w=coverage(tile,X,Z)*wild
+  const granite=bank===0
   const bare=granite?bareBank(tile,X,Z,h,edge):Math.min(1,measured(tile,X,Z,true)*1.55)
   // The 80 m canopy survey averages small islands with open water.
   // Use the same nearby leaders that shelter the young trees.
@@ -57,12 +59,17 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
    const k=Math.floor(X/spacing)-b.i+(Math.floor(Z/spacing)-b.j)*b.stride
    shade+=(Math.min(1,b.near[k]*.44+(b.head[k]?.39:0))-shade)*w
   }
-  // The trees hide the rock from the laser. Carry the ledge under
-  // the first roots, except on the low, flat mud of a reed bed.
-  const lip=granite?0:Math.min(1,Math.max(0,(4.5-edge-shade*1.6)/2.8))*(1-marsh)*(1-m[5])
+  // Keep the surveyed sand, clay and reed beds clear of the ledge.
   rock+=(bare-rock)*w
-  ledge+=(Math.max(bare,lip)-ledge)*w
-  beach*=1-w
+  ledge+=(bare*(1-Math.max(marsh,Math.abs(beach)))-ledge)*w
+ }
+ // At a landing the survey height blends out before the buildings.
+ // Keep the material across that join and follow the actual water.
+ if(wash){
+  const reach=1.8+5.6*field(X*.12,Z*.12)-shade*1.9-wild*1.75
+  const distance=edge-(1-wild)*Math.max(0,edge-Math.abs(h)*5)
+  const lip=Math.min(1,Math.max(0,(reach-distance)/1.85))
+  ledge=Math.max(ledge,lip*(1-marsh)*(1-m[5])*Math.min(1,(1.7-h)*1.45,(12-edge)*.25))
  }
  // A road cell spans twenty metres. Keep the forest floor at the
  // sides of the track, which the shader draws at its actual width.

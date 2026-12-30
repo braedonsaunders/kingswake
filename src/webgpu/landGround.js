@@ -157,7 +157,10 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
 function waterMark(at,normal,mid,needles){
  const height=at.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06),mid.r.sub(.5).mul(.55)).toVar()
  const stain=smoothstep(.36,.63,height).oneMinus()
- return runoff(at,normal,mid,needles,stain.mul(-.92))
+ // On a low shelf the wash spreads across the whole landing. Keep
+ // the black band on the wall and let the grain show on its back.
+ const face=smoothstep(.72,.98,normal.y)
+ return runoff(at,normal,mid,needles,stain.mul(face.mul(.39).sub(.92)))
 }
 
 // The indirect draw batches ledges and loose stones by material identity.

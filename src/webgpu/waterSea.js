@@ -1,4 +1,4 @@
-import {DataTexture,DataUtils,Vector4,RGBAFormat,HalfFloatType,LinearFilter} from 'three/webgpu'
+import {MathUtils,DataTexture,DataUtils,Vector4,RGBAFormat,HalfFloatType,LinearFilter} from 'three/webgpu'
 import {firstCrossing} from '../../shared/seaShelter.js'
 import {seaGrid,spacing} from '../../shared/seaState.js'
 
@@ -6,6 +6,15 @@ const {sin,cos,atan2,floor,round,min,max}=Math
 const {toHalfFloat:half,fromHalfFloat:read}=DataUtils
 const radius=6,size=2*radius+1,scale=1/(size*spacing)
 const mix=(a,b,t)=>a+(b-a)*t
+
+// Short chop in a sheltered bay can be as high at the waterline as a
+// spent swell on an exposed point. Look back along the incoming train,
+// staying inside the field even when its centre snaps to a new cell.
+export const reach=1800
+export function exposure(field,x,z,direction){
+ const {height,period}=field.sample(x-reach*sin(direction),z+reach*cos(direction))
+ return MathUtils.smoothstep(height,.32,1.08)*MathUtils.smoothstep(period,1.1,3.4)
+}
 
 // Keep each texel on its survey point. Only the address moves with the
 // eye. In the lake shader, uv = eyeRelativeXZ * window.zw + window.xy.
