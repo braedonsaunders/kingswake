@@ -49,20 +49,20 @@ test('death text fits how you went down and never says A long way down on flat g
  const hud={append(){}}
  globalThis.document={
   querySelector:()=>hud,
-  createElement:()=>{const e={id:'',innerHTML:'',hidden:false,style:{setProperty(){}},setAttribute(){},append(){},firstChild:{append(){}}};els.push(e);return e},
+  createElement:()=>{const head={},text={},e={id:'',innerHTML:'',hidden:false,style:{setProperty(){}},setAttribute(){},append(){},firstChild:{firstChild:head,lastChild:text,append(){}},get said(){return head.textContent+' '+text.textContent}};els.push(e);return e},
   body:{append(){},classList:{add(){},remove(){}}}
  }
  try{
   const w=makeWounds({})
   for(let i=0;i<24;i++){
    w.begin({fell:'West Reach',cause:'fight'},()=>{})
-   assert.ok(!els[1].innerHTML.includes('A long way down'),'fight death should never say A long way down')
+   assert.ok(!els[1].said.includes('A long way down'),'fight death should never say A long way down')
   }
   w.begin({fell:'West Reach',cause:'shot'},()=>{})
-  assert.match(els[1].innerHTML,/lead|fire|shot|smoke/i)
+  assert.match(els[1].said,/lead|fire|shot|smoke/i)
   w.begin({fell:'West Reach',cause:'beast'},()=>{})
-  assert.match(els[1].innerHTML,/beast|maul|teeth|claws/i)
+  assert.match(els[1].said,/beast|maul|teeth|claws/i)
   w.begin({fell:'West Reach',cause:'fall'},()=>{})
-  assert.match(els[1].innerHTML,/A long way down/)
+  assert.match(els[1].said,/A long way down/)
  }finally{globalThis.document=origDoc}
 })
