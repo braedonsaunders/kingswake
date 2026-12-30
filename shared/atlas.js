@@ -220,7 +220,7 @@ function* readAtlas(buffer,country,tiled){
  const still=(x,z)=>country?country.still(x,z):null
  return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
   water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
-  _reseat:changed=>seatSettle(baseGround,changed)}
+  _seatSteps:changed=>seatSteps(baseGround,changed),_reseat:changed=>seatSettle(baseGround,changed)}
 }
 
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into
@@ -306,6 +306,10 @@ export function* tiledSurvey(baseBuf,initial=[]){
  }
 
  function applyTile(tileBuf,reseat=true){
+  return finish(tileSteps(tileBuf,reseat))
+ }
+
+ function* tileSteps(tileBuf,reseat=true){
   const tdv=new DataView(tileBuf)
   if(tdv.getUint32(0,true)!==0x4B574C54)throw Error('Unrecognized lake tile')
   const tx=tdv.getUint32(4,true),ty=tdv.getUint32(8,true),w=tdv.getUint32(12,true),h=tdv.getUint32(16,true)
@@ -325,17 +329,19 @@ export function* tiledSurvey(baseBuf,initial=[]){
   // The chart worker takes ownership of tileBuf after this call.
   p+=tcan.byteLength
   country.stampTile(tx,ty,w,h,tcov,tcan,p<tileBuf.byteLength?readRelief(tileBuf.slice(p)):null)
-  loaded[ty*TX+tx]=1
   if(reseat){
+   yield
    // Cover samples wander by up to 17.5 m and interpolate across
    // a cell boundary. Include both sides of the seam and the whole
    // footprint of any settlement that touches this tile.
    const x=x0*step-hx,z=y0*step-hz,edge=step*2
-   chart._reseat(s=>{
+   yield* chart._seatSteps(s=>{
     const r=(s.reach??s.r)+edge
     return s.x+r>=x&&s.x-r<=x+w*step&&s.z+r>=z&&s.z-r<=z+h*step
    })
   }
+  // A landing waits for the final house, including across a tile seam.
+  loaded[ty*TX+tx]=1
   return [tx,ty]
  }
 
@@ -344,7 +350,7 @@ export function* tiledSurvey(baseBuf,initial=[]){
  for(const tile of initial){applyTile(tile,false);yield}
  const chart=yield* readAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
  return Object.assign(chart,{
-  tiled:true,tx:TX,tz:TZ,tileLoaded:loaded,tilesFor,applyTile,
+  tiled:true,tx:TX,tz:TZ,tileLoaded:loaded,tilesFor,applyTile,tileSteps,
   hasAt:(x,z,margin=120)=>tilesFor(x,z,margin).every(([tx,ty])=>loaded[ty*TX+tx]===1)
  })
 }

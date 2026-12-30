@@ -3,7 +3,7 @@ import {assemble} from './landing.js'
 import {decodeAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {asset,checkStale} from './asset.js'
-import {enqueue,PRI,withUrgent} from './streamQueue.js'
+import {bump,enqueue,PRI,withUrgent} from './streamQueue.js'
 
 const TX=8,TZ=4,NX=5120,NZ=2304,STEP=20,TW=NX/TX,TH=NZ/TZ,HX=NX*STEP/2,HZ=NZ*STEP/2
 let atlas
@@ -16,6 +16,28 @@ function tilesFor(x,z,margin=1800){
  const out=[]
  for(let ty=gy0;ty<=gy1;ty++)for(let tx=gx0;tx<=gx1;tx++)out.push([tx,ty])
  return out
+}
+
+// A run of cached downloads can finish in one turn. Give all the
+// incoming settlements a single allowance, with landings first.
+export function surveyQueue(){
+ const pending=[]
+ function advance(){
+  const end=performance.now()+2
+  do{
+   const task=pending[0]
+   try{
+    const step=task.parts.next()
+    if(step.done){pending.shift();task.resolve(step.value)}
+   }catch(error){pending.shift();task.reject(error)}
+  }while(pending.length&&performance.now()<end)
+  if(pending.length)requestAnimationFrame(advance)
+ }
+ return (parts,priority)=>new Promise((resolve,reject)=>{
+  pending.push({parts,priority,resolve,reject})
+  if(pending.length===1)requestAnimationFrame(advance)
+  else pending.sort((a,b)=>a.priority-b.priority)
+ })
 }
 
 async function readGzip(name){
@@ -65,7 +87,7 @@ export function loadAtlas(startX=-22152,startZ=-445){
   chart.paper=paper
   for(const tb of tileBufs)paper?.tile(tb)
 
-  const tilePromises=new Map()
+  const seat=surveyQueue(),tilePromises=new Map()
   for(const [tx,ty] of initial)tilePromises.set(`${tx}_${ty}`,Promise.resolve())
 
   function fetchTile(tx,ty,priority=PRI.TOWN,afterCurtain=false,urgent=false){
@@ -74,7 +96,7 @@ export function loadAtlas(startX=-22152,startZ=-445){
    if(tilePromises.has(id)){
     if(priority<=PRI.NEAR){
      // Promote queued tile if player moved/teleported toward it
-     enqueue({key:'lake:t_'+id,priority,afterCurtain:false,run:()=>readBin(`/lake/t_${id}.bin`)})
+     bump('lake:t_'+id,priority)
     }
     return tilePromises.get(id)
    }
@@ -82,8 +104,11 @@ export function loadAtlas(startX=-22152,startZ=-445){
     key:'lake:t_'+id,priority,afterCurtain,track:afterCurtain,
     run:()=>readBin(`/lake/t_${id}.bin`)
    })
-   const p=(urgent?withUrgent(load):load()).then(buf=>{
-    if(!chart.tileLoaded[ty*TX+tx]){chart.applyTile(buf,true);paper?.tile(buf)}
+   const p=(urgent?withUrgent(load):load()).then(async buf=>{
+    if(!chart.tileLoaded[ty*TX+tx]){
+     await seat(chart.tileSteps(buf),priority)
+     paper?.tile(buf)
+    }
    }).catch(e=>{
     tilePromises.delete(id)
     throw e

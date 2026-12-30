@@ -6,6 +6,7 @@ import {gunzipSync,brotliCompressSync,constants} from 'node:zlib'
 import {loadAtlas} from '../server/atlas.js'
 import {surveyCountry} from '../shared/country.js'
 import {dressPoint} from '../src/ground.js'
+import {surveyQueue} from '../src/atlas.js'
 import {assemble} from '../src/landing.js'
 import {decodeAtlas,decodeTiledAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
@@ -105,6 +106,27 @@ test('sliced arrival applies both sides of the starting seam before returning th
  for(let z=-1000;z<=1000;z+=20)assert.equal(chart.height(-22152,z),reference.height(-22152,z))
 })
 
+test('landings share one seating budget and can overtake a distant survey',async()=>{
+ const saved=globalThis.requestAnimationFrame,frames=[],order=[]
+ globalThis.requestAnimationFrame=run=>frames.push(run)
+ try{
+  const seat=surveyQueue()
+  function* work(name){
+   order.push(name)
+   yield
+   return name
+  }
+  const far=seat(work('far'),4),near=seat(work('near'),0)
+  assert.equal(frames.length,1)
+  while(frames.length)frames.shift()()
+  assert.deepEqual(order,['near','far'])
+  assert.deepEqual(await Promise.all([far,near]),['far','near'])
+ }finally{
+  if(saved)globalThis.requestAnimationFrame=saved
+  else delete globalThis.requestAnimationFrame
+ }
+})
+
 test('the laser shore lands with its crowns and keeps its old foundations and navigable channel',()=>{
  const files=buildLakeSplit(pub,cache)
  const buffer=name=>{
@@ -115,7 +137,14 @@ test('the laser shore lands with its crowns and keeps its old foundations and na
  const x=-30818.5,z=2514.5
  assert.equal(client.surveyAt(x,z),0)
  const stamp=client.country.stamp,tile=buffer('t_1_2')
- client.applyTile(tile)
+ const seating=client.tileSteps(tile)
+ let steps=0
+ for(const step of seating){
+  steps++
+  assert.equal(client.hasAt(x,z),false)
+ }
+ assert.ok(steps>1)
+ assert.equal(client.hasAt(x,z),true)
  structuredClone(tile,{transfer:[tile]})
  assert.equal(client.country.stamp,stamp+1)
  assert.equal(client.surveyAt(x,z),1)
