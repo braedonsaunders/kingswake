@@ -50,7 +50,9 @@ try{
   await gaze(kind==='wall'?0:0,kind==='wall'?-1:-.95);await wait(300);console.log(' top prompt',await text());await snap(kind+'-6-hole');assert.match(await text(),/Climb down/)
   // Leaning on W does not drop them through it.
   if(kind!=='wall'){await key('KeyW',900);assert.ok(Math.abs((await state()).travel.y-b.y-up)<.01,'kept out of the hatch')}
-  await gaze(0,kind==='wall'?-.8:-.6);await key('KeyE');await wait(800);q=(await state()).travel;assert.ok(q.rung,'on it, going down');await snap(kind+'-7-starting-down')
+  if(kind!=='wall')await v.walk(...at(b,0,.35),{near:.25,t:9000})
+  await gaze(0,kind==='wall'?-1:-.95);await wait(300);assert.match(await text(),/Climb down/)
+  await key('KeyE');await wait(800);q=(await state()).travel;assert.ok(q.rung,'on it, going down');await snap(kind+'-7-starting-down')
   await page.keyboard.down('KeyS');await v.until(s=>!s.travel.rung);await page.keyboard.up('KeyS');await wait(500);q=(await state()).travel;console.log(' down',(q.y-b.y).toFixed(3));await snap(kind+'-8-down')
   if(kind!=='wall')await v.walk(...at(b,0,5),{near:.6})
  }

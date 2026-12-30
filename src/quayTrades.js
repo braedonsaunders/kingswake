@@ -1,3 +1,4 @@
+import {hotGlass} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {Mason,sides,oak,honey,iron,brass,tau} from './portsMason.js'
 import {wrought,worn} from './portsIronwork.js'
@@ -199,7 +200,7 @@ export function makeGlass(room,g,{say,send,note}){
  const pipe=new T.Group();root.add(pipe);const tube=make(g,b=>{b.tube('brass',wrought,[[0,0,0],[0,0,1.52]],.0105,8);b.tube('oak',oak,[[0,0,1.02],[0,0,1.36]],.02,9);lathe(b,'brass',worn,0,-.013,1.5,[[.0001,0],[.016,.003],[.016,.023],[.0001,.026]],8)});pipe.add(tube);pipe.position.set(0,Yp,end)
  const glow=mat('Hot glass',{color:0xffffff,transparent:true,opacity:.96,roughness:.08,emissive:0xff5a10,emissiveIntensity:3}),bulb=new T.Mesh(netted(),glow);
  // Thin in the middle and thick at the rim, as a bubble is to look through.
- glow.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float kwRim=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),1.6);totalEmissiveRadiance*=mix(vec3(.5,.42,.4),vec3(2.1,2.9,3.6),kwRim);')}
+ glow.kw=hotGlass()
  bulb.visible=false;root.add(bulb)
  // An iron ring that stands behind it. Fill the ring, and it is a float.
  const centre=[0,Yp,end-.12],gauge=make(g,b=>{const n=36,R=blowing.ring+.006;b.tube('brass',wrought,Array.from({length:n+1},(_,i)=>[R*cos(i/n*tau),R*sin(i/n*tau),0]),.0065,6);b.tube('brass',wrought,[[0,-R,0],[0,-R-.62,0],[.0,-Yp+.02,.0]],.011,6);for(let i=0;i<3;i++){const a=i/3*tau+.5;b.tube('brass',wrought,[[0,-Yp+.2,0],[.2*cos(a),-Yp+.012,.2*sin(a)]],.01,5)}});gauge.position.set(...centre);root.add(gauge)

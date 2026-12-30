@@ -1,50 +1,82 @@
-import * as T from 'three'
+import {vec2,vec3,mat3,attribute,varyingProperty,step,smoothstep,cameraWorldMatrix,atan,mix} from 'three/tsl'
+import {moving} from './webgpu/land.js'
+import * as T from 'three/webgpu'
 
 // Whatever breaks the water: rings that spread and fade, and the drops that
 // jump out of the middle. A fixed pool, so a hundred splashes cost two draws.
 const {random,max,PI,sin,cos,sqrt}=Math
 export function makeSplashes(scene,wave=()=>0,quality='balanced'){
  const clock={value:0},rings=28,drops=quality==='low'?96:220
- const pool=(n,corner,w,h)=>{
+ const pool=(n,corner)=>{
   const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(corner,3));g.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));g.setIndex([0,2,1,1,2,3])
   const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4),b=new T.InstancedBufferAttribute(new Float32Array(n*4).fill(-99),4)
   for(const q of [a,b])q.setUsage(T.DynamicDrawUsage)
-  g.setAttribute('from',a);g.setAttribute('go',b);g.instanceCount=n;return {g,a,b,n,i:0,until:0}
+  g.setAttribute('splashOrigin',a);g.setAttribute('splashMotion',b);g.instanceCount=n;return {g,a,b,n,i:0,until:0}
  }
  const R=pool(rings,[-1,0,-1,1,0,-1,-1,0,1,1,0,1]),D=pool(drops,[-1,-1,0,1,-1,0,-1,1,0,1,1,0])
- const material=(name,vertex,project,fragment)=>{
-  const m=new T.MeshStandardMaterial({name,color:0xffffff,roughness:.35,transparent:true,depthWrite:false})
-  m.onBeforeCompile=s=>{
-   s.uniforms.splashTime=clock
-   s.vertexShader='uniform float splashTime;attribute vec4 from,go;varying vec3 vSplash;\n'+s.vertexShader.replace('#include <begin_vertex>',vertex)
-   if(project)s.vertexShader=s.vertexShader.replace('#include <project_vertex>',project)
-   s.fragmentShader='varying vec3 vSplash;\n'+s.fragmentShader.replace('#include <map_fragment>',fragment)
-  }
-  m.customProgramCacheKey=()=>name;return m
+ const material=(name,place,opacity)=>{
+  const m=new T.MeshStandardMaterial({name,color:0xffffff,roughness:.35,transparent:true,depthWrite:false,alphaTest:.004})
+  const from=attribute('splashOrigin','vec4'),go=attribute('splashMotion','vec4'),splash=varyingProperty('vec3')
+  m.kw={key:name,place:({position:p})=>moving(clock,t=>place(t,p,from,go,splash)),cut:()=>opacity(splash)}
+  return m
  }
- const ring=new T.Mesh(R.g,material('Rings',`
-  float age=(splashTime-go.x)/go.y;vec3 transformed=vec3(position.x,0.,position.z)*from.w*(.22+.9*sqrt(clamp(age,0.,1.)))*step(0.,age)*step(age,1.)+from.xyz;
-  vSplash=vec3(position.xz,age);`,null,`
-  float r=length(vSplash.xy),t=vSplash.z,w=.05+.05*t,a=0.;
-  a+=exp(-pow((r-.93)/w,2.));a+=.7*exp(-pow((r-.66)/w,2.))*step(.12,t);a+=.5*exp(-pow((r-.4)/w,2.))*step(.25,t);
-  a+=.8*smoothstep(.5,.0,r)*pow(1.-min(1.,t*2.6),2.);
-  diffuseColor.a=clamp(a*.62*pow(1.-t,1.4),0.,1.);if(diffuseColor.a<.004)discard;`))
- const drop=new T.Mesh(D.g,material('Drops',`
-  float age=splashTime-go.w;vec3 transformed=from.xyz+vec3(go.x,go.y-4.9*age,go.z)*age;
-  float live=step(0.,age)*step(age,1.6)*step(from.y-.05,transformed.y);vSplash=vec3(position.xy,live);`,`
-  vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);mvPosition.xy+=position.xy*vec2(.8,1.25)*from.w*live;gl_Position=projectionMatrix*mvPosition;`,`
-  float q=dot(vSplash.xy,vSplash.xy);if(q>1.||vSplash.z<.5)discard;diffuseColor.a=.8*(1.-q*q);`))
+ const turns=new T.InstancedBufferAttribute(new Float32Array(rings),1).setUsage(T.DynamicDrawUsage)
+ R.g.setAttribute('spin',turns)
+ const spin=varyingProperty('float')
+ const ring=new T.Mesh(R.g,material('Rings',(t,p,from,go,splash)=>{
+  const age=t.sub(go.x).div(go.y)
+  spin.assign(attribute('spin','float'))
+  splash.assign(vec3(p.xz,age))
+  const radius=age.clamp().sqrt().mul(.9).add(.22).mul(from.w,step(0,age),step(age,1))
+  const delta=p.xz.mul(radius)
+  return vec3(delta.x,delta.dot(go.zw),delta.y).add(from.xyz)
+ },s=>{
+  const r=s.xy.length(),t=s.z,w=t.mul(.05).add(.05)
+  const ridge=x=>r.sub(x).div(w).pow2().negate().exp()
+  const a=ridge(.93).add(ridge(.66).mul(.7,step(.12,t)),ridge(.4).mul(.5,step(.25,t)))
+  const splash=smoothstep(.5,0,r).mul(.8,t.mul(2.6).min(1).oneMinus().pow2())
+  // Two broken curls unwind in opposite senses at the oars. Ducks
+  // and swimming strokes leave the ordinary spreading rings.
+  const angle=atan(s.y,s.x).mul(spin).sub(t.mul(4))
+  const curl=angle.mul(2).add(r.mul(15),s.x.mul(8).sin()).cos()
+  const eddy=smoothstep(.23,.97,curl).mul(smoothstep(.94,.39,r),angle.sin().mul(.21).add(.5))
+  return mix(a,eddy,spin.abs()).add(splash).mul(.62,t.oneMinus().max(0).pow(1.4)).clamp()
+ }))
+ const drop=new T.Mesh(D.g,material('Drops',(t,p,from,go,splash)=>{
+  const age=t.sub(go.w),centre=from.xyz.add(vec3(go.x,go.y.sub(age.mul(4.9)),go.z).mul(age))
+  const live=step(0,age).mul(step(age,1.6),step(from.y.sub(.05),centre.y))
+  splash.assign(vec3(p.xy,live))
+  return centre.add(mat3(cameraWorldMatrix).mul(vec3(p.xy.mul(vec2(.8,1.25),from.w,live),0)))
+ },s=>s.xy.dot(s.xy).pow2().oneMinus().max(0).mul(.8,s.z)))
  for(const m of [ring,drop]){m.frustumCulled=false;m.renderOrder=5;m.visible=false;m.name=m.material.name;scene.add(m)}
+ const drift=new Uint8Array(rings)
  const put=(P,a,b)=>{P.a.setXYZW(P.i,...a);P.b.setXYZW(P.i,...b);P.i=(P.i+1)%P.n;P.a.needsUpdate=P.b.needsUpdate=true}
  return {
   // size is about how far the rings run, in metres. wet: how many drops.
-  at(x,z,size=1,{wet=1,y=wave(x,z)}={}){
+  at(x,z,size=1,{wet=1,y,spin=0}={}){
+   drift[R.i]=y==null?1:0
+   turns.setX(R.i,spin);turns.needsUpdate=true
+   y??=wave(x,z)
    const t=clock.value,life=1.3+.5*size
    put(R,[x,y+.045,z,size*1.25],[t,life,0,0]);R.until=max(R.until,t+life)
    const n=Math.round((quality==='low'?6:13)*wet*sqrt(size))
    for(let i=0;i<n;i++){const a=random()*2*PI,v=(.4+random())*sqrt(size);put(D,[x+.1*size*sin(a),y+.03,z+.1*size*cos(a),(.012+.02*random())*(.6+.5*size)],[v*sin(a),1.4+2.4*random()*sqrt(size),v*cos(a),t])}
-   D.until=t+1.6
+   if(n)D.until=t+1.6
   },
-  update(dt){clock.value+=dt;ring.visible=clock.value<R.until;drop.visible=clock.value<D.until}
+  update(dt){
+   const t=clock.value+=dt
+   ring.visible=t<R.until;drop.visible=t<D.until
+   if(!ring.visible)return
+   // An oar puddle or a duck's rings heave and tilt with the passing
+   // crest. Leave splashes with an explicit height on their own pond.
+   for(let i=0;i<rings;i++){
+    if(!drift[i]||t>R.b.getX(i)+R.b.getY(i))continue
+    const x=R.a.getX(i),z=R.a.getZ(i),h=wave(x,z),r=R.a.getW(i)*.6
+    R.a.setY(i,h+.034)
+    R.b.setZ(i,(wave(x+r,z)-wave(x-r,z))/(2*r))
+    R.b.setW(i,(wave(x,z+r)-wave(x,z-r))/(2*r))
+   }
+   R.a.needsUpdate=R.b.needsUpdate=true
+  }
  }
 }

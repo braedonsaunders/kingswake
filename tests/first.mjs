@@ -1,9 +1,10 @@
 // The first few minutes, the way somebody who has never seen it gets them.
 //  URL=… OUT=dir node tests/first.mjs
+import {looked} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4191/',out=process.env.OUT||'/tmp/first';mkdirSync(out,{recursive:true})
-const wait=ms=>new Promise(r=>setTimeout(r,ms)),browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist']})
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),browser=await chromium.launch({channel:'chrome',headless:true})
 const page=await browser.newPage({viewport:{width:1512,height:860},deviceScaleFactor:2});page.setDefaultTimeout(60000)
 page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,300)));page.on('console',m=>m.type()==='error'&&console.log('LOG',m.text().slice(0,300)))
 let n=0;const t0=Date.now(),snap=async k=>{await page.screenshot({path:`${out}/${String(n++).padStart(2,'0')}-${k}.jpg`,type:'jpeg',quality:88});console.log(((Date.now()-t0)/1000).toFixed(1)+'s',k)}
@@ -15,6 +16,8 @@ try{
  await page.fill('#name','Newcomer');await page.click('#start-btn');await wait(500);await snap('loading')
  const end=Date.now()+60000;while((await st().catch(()=>({}))).mode!=='play'&&Date.now()<end)await wait(100)
  await page.waitForFunction(()=>document.getElementById('loading').hidden&&!document.getElementById('opening'),null,{timeout:60000})
+ await page.waitForFunction(()=>{const v=document.querySelector('.mr-veil.off');return v&&getComputedStyle(v).opacity==='0'})
+ await snap('mirror');await looked(page)
  console.log('play after',((Date.now()-t0)/1000).toFixed(1));await wait(300);await snap('p0');console.log(await text())
  for(const s of [2,4,8]){await wait(s*1000-300);await snap('p'+s);console.log(await text())}
  await page.keyboard.down('KeyW');await wait(2600);await snap('walk');await page.keyboard.up('KeyW');console.log(await text(),JSON.stringify((await st()).travel).slice(0,160))

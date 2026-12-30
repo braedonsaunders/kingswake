@@ -1,3 +1,10 @@
+import {plumes} from './woodlandPorts.js'
+import {swath} from './wildPlants.js'
+import {trail} from './webgpu/landSnow.js'
+import {weathering} from './seasonView.js'
+import {sceneStage} from './webgpu/stage.js'
+import {cards} from './woodlandCards.js'
+import {grove} from './woodlandStage.js'
 import * as T from 'three'
 import {canopyLimits} from './canopy.js'
 import {plate} from './foliage.js'
@@ -15,9 +22,9 @@ import {forestFeatures} from './forestFeatures.js'
 
 // Each ring owns a small rolling cache. Resume from inside the current
 // tile, including when an inlet is much more expensive than open water.
-function ring(root,span,radius,create){
+function ring(root,span,radius,create,patches){
  const cache=new Map()
- let sx=Infinity,sz=Infinity,revision=0
+ let sx=Infinity,sz=Infinity,revision=0,changed=false,visible
  const pending=[]
  function scan(x,z,active=true){
   if(!active){
@@ -26,14 +33,14 @@ function ring(root,span,radius,create){
    sx=Infinity;pending.length=0
    for(const [key,t] of cache){
     if((x-t.x)**2+(z-t.z)**2<(radius+span*1.7)**2)continue
-    if(t.mesh){root.remove(t.mesh);t.mesh.geometry.dispose()}
+    if(t.mesh){t.batch.remove();t.mesh.geometry.dispose()}
     cache.delete(key)
     revision++
    }
    return
   }
   if((x-sx)**2+(z-sz)**2<(.09*span)**2)return
-  sx=x;sz=z
+  sx=x;sz=z;changed=true
   pending.length=0
   const limit=radius+span*.86
   for(let i=Math.floor((x-limit)/span);i<=Math.floor((x+limit)/span);i++){
@@ -60,7 +67,7 @@ function ring(root,span,radius,create){
    if(d2<limit*limit)continue
    if(t.mesh)t.mesh.visible=false
    if(d2<(limit+span*.85)**2)continue
-   if(t.mesh){root.remove(t.mesh);t.mesh.geometry.dispose()}
+   if(t.mesh){t.batch.remove();t.mesh.geometry.dispose()}
    cache.delete(key)
    revision++
   }
@@ -73,7 +80,7 @@ function ring(root,span,radius,create){
    t.work=null
    t.mesh=step.value
    if(t.mesh){
-    root.add(t.mesh)
+    t.batch=patches.add(t.mesh);changed=true
     // Tufts that were not ready in time come up one by one all over the tile.
     if(t.mesh.geometry.isInstancedBufferGeometry&&t.heights){t.all=t.mesh.geometry.instanceCount;t.since=performance.now();young.add(t)}
    }
@@ -82,47 +89,65 @@ function ring(root,span,radius,create){
  }
  const young=new Set()
  function grow(now){
+  if(young.size)changed=true
   for(const t of young){
    const k=Math.min(1,(now-t.since)/900)
    if(t.mesh.geometry.instanceCount!==undefined)t.mesh.geometry.instanceCount=Math.ceil(t.all*k*k*(3-2*k))
    if(k===1||cache.get(t.i+65536*t.j)!==t)young.delete(t)
   }
  }
- return {scan,fill,grow,cache,pending,get revision(){return revision}}
+ function sync(moved){
+  if(!moved&&!changed&&visible===root.visible)return
+  visible=root.visible;changed=false
+  for(const t of cache.values())t.batch?.sync(visible)
+ }
+ function dispose(){for(const t of cache.values())t.batch?.remove()}
+ return {scan,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
 }
 
-export function woodland(scene,chart,quality='balanced'){
+export function* woodland(scene,chart,quality='balanced',renderer,water){
+ const gpu=sceneStage(scene,renderer),stage=grove(gpu,quality),patches=cards(gpu,18432)
  const root=new T.Group()
  root.name='Nipissing • mixed forest'
  scene.add(root)
  // A cold district survey can traverse thousands of shoreline samples.
  // Do the bounded set of 18 during scene loading, never on a sailing frame.
  const source=chart.source||chart
- for(const p of source.ports)district(source,p)
+ for(const p of source.ports){district(source,p);yield}
  const map=plate('portraits')
  const reach=quality==='low'?66:quality==='high'?165:128
+ const tracks=trail()
  const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
+ clock.swath=swath()
  clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
  clock.heading={value:new T.Vector2(1,0)}
  // Which way whoever is walking is going, for what has to make room.
  clock.walk={value:new T.Vector2(0,-1)}
  clock.survey={value:new T.Vector3()};clock.hush={value:new T.Vector4()}
- const forest=horizon(source,map,reach,quality,clock)
+ const forest=horizon(source,map,reach,quality,clock,patches)
+ const smoke=quality!=='low'&&plumes(source,clock)
+ if(smoke)root.add(smoke)
+ yield
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
- const above=forestAloft(root,chart,quality,reach,forest.mid)
- const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach)
- const plants=understory(chart,quality,clock,near.copse)
- const scrub=scrubland(root,chart,quality,plants.band,above.parts)
- const ground=ring(low,plants.span,plants.reach,plants.seed)
- const brush=ring(low,60,plants.band,plants.thickets),sward=ring(low,plants.wide,plants.out,plants.meadow)
- const scatter=chips(close,chart,quality,near.stone,clock)
- const features=forestFeatures(close,chart,quality,near.stone)
- const ridge=ring(root,forest.farSpan,forest.far,forest.skyline)
- const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot)
+ const above=forestAloft(root,chart,quality,reach,forest.mid,gpu)
+ yield
+ const near=yield* nearTrees(close,chart,plate('sprays'),clock,quality,reach,stage)
+ yield
+ const plants=understory(chart,quality,clock,near.copse,patches)
+ yield
+ const scrub=scrubland(root,chart,quality,plants.band,above.parts,gpu)
+ const ground=ring(low,plants.span,plants.reach,plants.seed,patches)
+ const brush=ring(low,60,plants.band,plants.thickets,patches),sward=ring(low,plants.wide,plants.out,plants.meadow,patches)
+ yield
+ const scatter=chips(stage,chart,quality,near.stone,clock,water)
+ yield
+ const features=forestFeatures(stage,chart,quality,near.stone)
+ const ridge=ring(root,forest.farSpan,forest.far,forest.skyline,patches)
+ const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
  const rings=[stands,ridge,brush,ground,sward]
  let stamp='',revision=0,lastEarth=-1,lastPlot='',plots=[]
- let lastX=Infinity,lastZ=Infinity
+ let lastX=Infinity,lastZ=Infinity,lastCover=-1
  let cut={}
  const cell=(x,z)=>Math.floor(x/32)+8192*Math.floor(z/32)
  const estate=new Map(),harvested=new Map(),skyline=new Map()
@@ -296,7 +321,15 @@ export function woodland(scene,chart,quality='balanced'){
   clock.contact.value.copy(camera.position)
   // A few nearby bodies lay the grass over as they pass.
   let count=0
-  if(g.wild)for(const a of g.wild.live.values()){
+  if(g.players?.length>1)for(const other of g.players){
+   const p=other.travel
+   if(!p||other.id===g.p.id||p.swim||p.deck||other.flight)continue
+   const d=(x-p.x)**2+(z-p.z)**2
+   if(d>=144)continue
+   clock.paws.value[count++].set(p.x,p.z,1-T.MathUtils.smoothstep(d,81,144))
+   if(count===4)break
+  }
+  if(count<4&&g.wild)for(const a of g.wild.live.values()){
    const p=a.at
    if(!p||p.d>12||p.hidden||a.body.loon||a.h.kind==='eagle')continue
    clock.paws.value[count++].set(p.x,p.z,1-T.MathUtils.smoothstep(p.d,9,12))
@@ -329,12 +362,16 @@ export function woodland(scene,chart,quality='balanced'){
    }
    stamp=felling;lastPlot=plot;lastEarth=version;revision++
   }
-  above.update(dt,camera,cut,plots,excluded,!!g.balloons?.riding)
+  // A snapshot often supplies a new array for the same buildings.
+  // Only a real change should send the survey round every crown again.
+  const flying=!!g.soar?.on
+  above.update(dt,camera,cut,lastPlot,excluded,!!g.balloons?.riding,flying)
   above.light(sky.keyLight,null,sky.fillLight)
   forest.aloft.set(above.air,Math.max(forest.mid,above.reach),0)
   // From a hill or a balloon the bushes below stay, for as long as they can be made out.
   low.visible=camera.position.y-Math.max(0,chart.fast(x,z))<plants.band
   pictures.visible=close.visible=above.air<1
+  stage.show(close.visible)
   const start=performance.now()
   const delta=(x-lastX)**2+(z-lastZ)**2
   if(delta>1e-5&&delta<4){const w=clock.walk.value,l=Math.sqrt(delta),k=Math.min(1,l*2.2);w.set(w.x+((x-lastX)/l-w.x)*k,w.y+((z-lastZ)/l-w.y)*k);const n=w.length();n>.01?w.divideScalar(n):w.set((x-lastX)/l,(z-lastZ)/l)}
@@ -349,25 +386,53 @@ export function woodland(scene,chart,quality='balanced'){
   // walking frame, even after a large instantaneous relocation.
   if(!sprint)ground.fill(start+1.94)
   sward.fill(start+2.2)
-  scrub.update(camera,excluded,lastPlot,start+(stands.pending.length||brush.pending.length?2.4:3.1))
+  scrub.update(camera,excluded,lastPlot,start+(stands.pending.length||brush.pending.length?2.4:3.1),flying)
   for(const stream of [ground,sward,brush])stream.grow(start)
   // Island chains need more skyline work than mainland. Return the
   // unused portion of the ground budget after the near rings are ready.
   if(ridge.pending.length)ridge.fill(start+1.94)
-  clearPlants(ground,x,z)
-  clearPlants(brush,x,z)
-  clearPlants(sward,x,z)
-  clearTrees()
+  // A turn in place changes neither the plant masks nor the shadow range.
+  // A new stand can hide grass under a rock in an already finished tile.
+  const cover=revision+stands.revision+ground.revision+brush.revision+sward.revision
+  const moved=delta>0||cover!==lastCover
+  if(moved){
+   lastCover=cover
+   clearPlants(ground,x,z)
+   clearPlants(brush,x,z)
+   clearPlants(sward,x,z)
+   clearTrees()
+  }
   clearRidge()
+  for(const stream of rings)stream.sync(moved)
+  tracks.update(g,x,z,weathering.snow,stands,excluded,revision)
+  if(!close.visible)return
+  clock.swath.update(g,x,z)
   near.update(camera,g,stands,excluded,revision,brush,ground)
-  features.update(camera,bare,revision)
+  features(camera,bare,revision)
   scatter(x,z,ground,bare,revision)
  }
  update.above=above;update.scrub=scrub
+ // The same caches are scanned again on entry. The first live update
+ // applies the lake's felling, building and earth masks before drawing.
+ update.prepare=function*(x,z){
+  for(const stream of rings){stream.scan(x,z);yield}
+  for(const stream of rings){
+   while(stream.pending.length){stream.fill(performance.now()+1);yield}
+   stream.sync(true)
+   yield
+  }
+ }
  update.stats=()=>({
   pending:rings.reduce((s,r)=>s+r.pending.length,0),
   tiles:rings.reduce((s,r)=>s+r.cache.size,0)
  })
- update.hush=clock.hush.value;update.dispose=()=>features.dispose()
+ update.hush=clock.hush.value
+ update.dispose=()=>{
+  clock.swath.dispose()
+  if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke.material.dispose()}
+  tracks.clear()
+  for(const stream of rings)stream.dispose()
+  above.dispose();scrub.dispose();patches.dispose();stage.dispose()
+ }
  return update
 }

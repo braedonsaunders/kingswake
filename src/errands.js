@@ -93,8 +93,9 @@ export const acts={
   if(!o.loaded){b.L.a.rotation.set(.74-.06*r,-.18*rub,.16-.12*rub);b.L.e.rotation.set(.86-.12*r,.5*rub,0);b.L.h.rotation.set(.62-.5*rub,-1.2*rub,0)}
  },
  // Held up to the light, and now and then a page.
+ // The ledger stays in the left hand while the right follows the line.
  read(b,t){
-  const n=sin(t*.5),turn=ease(sin(t*.7),.93,1),s=.012*sin(t*.9);b.head.rotation.x=-.24-.08*ease(sin(t*.21),.1,.6);b.head.rotation.y=.1*n;b.chest.rotation.x+=.02;b.hips.rotation.z=.03*n
+  const n=sin(t*.5),turn=ease(sin(t*.7),.93,1),s=.012*sin(t*.9);b.head.rotation.x=-.24-.08*ease(sin(t*.21),.1,.6);b.head.rotation.y=.095*n-.12*turn;b.head.rotation.z=.062*turn;b.chest.rotation.x+=.02;b.hips.rotation.z=.03*n
   put(b.L,1,[.1,.13+s,-.33],{way:[-.62,.62,-.46],thumb:[.42,.7,.3]})
   put(b.R,-1,[-.075+.12*turn,.1+s+.07*turn,-.33-.03*turn],{way:[.7,.5,-.5],palm:[.1,.5,-.8]})
  },
@@ -116,13 +117,34 @@ export const acts={
   b.R.a.rotation.set(.8+1.72*up+nip,.1,-.08-.1*up);b.R.e.rotation.set(.25+.34*up-nip,-.1,0);b.R.h.rotation.set(-.1+.25*up,.5,0)
   b.L.a.rotation.set(.84+1.6*up-nip,-.1,.08+.14*up);b.L.e.rotation.set(.25+.42*up,.1,0);b.L.h.rotation.set(-.1+.25*up,-.5,0)
  },
+ // One hand holds the cork line steady while the other threads
+ // the shuttle through a mesh and pulls the knot tight.
+ net(b,t){
+  const c=t/2.9%1,tug=ease(c,.44,.68)*(1-ease(c,.72,1)),loop=sin(c*2*PI)
+  b.chest.rotation.x-=.16-.1*tug;b.head.rotation.x-=.32-.08*tug;b.head.rotation.y=.15*tug
+  put(b.L,1,[.122,.104,-.34],{way:[-.53,-.7,-.25],thumb:[0,.2,-1]})
+  put(b.R,-1,[-.045-.21*tug,.042+.104*tug+.035*loop,-.338+.16*tug+.04*loop],{way:[.81,-.21,-.32],thumb:[0,1,.2]})
+ },
+ pour(b,t){
+  const c=t/5.6%1,tip=ease(c,.24,.46)*(1-ease(c,.66,.83))
+  b.chest.rotation.x-=.13+.1*tip;b.head.rotation.x-=.25
+  put(b.L,1,[.21,.1+.092*tip,-.36],{way:[-.78,-.15,-.62],thumb:[-tip,1-tip,.15]})
+  put(b.R,-1,[-.064,.012,-.38],{way:[.76,-.3,-.46],thumb:[0,.92,.3]})
+ },
+ smoke(b,t){
+  const c=t/8.7%1,draw=ease(c,.24,.37)*(1-ease(c,.62,.73))
+  b.head.rotation.x+=.09*draw;b.head.rotation.y=-.11*(1-draw)
+  put(b.L,1,[.19-.11*draw,.094+.37*draw,-.3+.073*draw],{way:[-.67,.45,.63],thumb:[0,1,0]})
+ },
  mend(b,t,o){
   const s=sin(t*2.6),p=ease(sin(t*.47),.5,.9);b.chest.rotation.x-=.34;b.head.rotation.x-=.26;b.head.rotation.y=.12*sin(t*.6)
   b.R.a.rotation.set(.92+.1*s+.3*p,.12,-.1);b.R.e.rotation.set(.9-.34*max(0,s)+.3*p,-.35,0);b.R.h.rotation.set(-.1+.3*s,.5,0)
   if(!o.loaded){b.L.a.rotation.set(.92,-.12,.1);b.L.e.rotation.set(.92,.35,0);b.L.h.rotation.set(-.1,-.5,0)}
  },
  tend(b,t){
-  const s=.5-.5*cos(t*1.5);bend(b,.06);b.chest.rotation.x-=.44+.1*s;b.head.rotation.x-=.14;b.head.rotation.y=.2*sin(t*.6)
+  const s=.5-.5*cos(t*1.5);bend(b,.06+.055*s)
+  b.hips.rotation.y=.16*sin(t*.75)
+  b.L.a.rotation.set(.32+.44*s,-.22,.19);b.L.e.rotation.set(.41+.33*(1-s),-.28,0);b.chest.rotation.x-=.44+.1*s;b.head.rotation.x-=.14;b.head.rotation.y=.2*sin(t*.6)
   b.R.a.rotation.set(.98+.24*s,.1*sin(t*.8),-.05);b.R.e.rotation.set(.42-.2*s,0,0);b.R.h.rotation.set(-.3+.4*s,.3,0)
  },
  // Three knocks, step back, straighten up. Nobody in. Three more.
@@ -139,7 +161,7 @@ export const acts={
  },
  // Taking it in turns, more or less.
  chat(b,t,o){
-  const s=o.since+(o.first?0:.4),n=floor(s/3.4),mine=(n%2===0)===!!o.first,f=s/3.4-n,on=ease(f,0,.12)*(1-ease(f,.88,1)),w=(.5+.5*cos(t*2.7))**3,v=(.5+.5*cos(t*1.9+1))**4
+  const s=o.since,n=floor(s/3.4),mine=(n%2===0)===!!o.first,f=s/3.4-n,on=ease(f,0,.12)*(1-ease(f,.88,1)),w=(.5+.5*cos(t*2.7))**3,v=(.5+.5*cos(t*1.9+1))**4
   b.chest.rotation.y+=.07*sin(t*.8)
   if(mine){
    b.head.rotation.x=.03+.05*sin(t*5.1)*on;b.head.rotation.z=.05*sin(t*1.7)*on;b.chest.rotation.x-=.04*on
@@ -197,6 +219,8 @@ export const acts={
  stir(b,t){
   const a=t*2.5,taste=ease(sin(t*.29),.93,.97);b.chest.rotation.x-=.26-.2*taste;b.head.rotation.x-=.2-.24*taste;b.chest.rotation.y+=.05*sin(a)
   arms(b,.82+.12*sin(a)+.5*taste,.72+.16*cos(a)+1.1*taste,.18+.14*cos(a),.5,.9,.3)
+  b.L.h.rotation.z=.2*sin(a);b.L.h.rotation.x=.22*cos(a)
+  put(b.R,-1,[-.072+.058*cos(a),.15+.09*taste,-.41+.055*sin(a)],{way:[.45,-.72,-.4],thumb:[0,1,-.23]})
  },
  // Down on something knee high, elbows on the knees now and then.
  sit(b,t){
@@ -251,11 +275,24 @@ export const acts={
  },
  clap(b,t){const s=.5+.5*sin(t*9.2);b.chest.rotation.z+=.03*sin(t*2.3);b.head.rotation.x+=.03;arms(b,.72,1.35,.34+.2*s)},
  cheer(b,t){const s=.5+.5*sin(t*6.1),u=ease(sin(t*.7),-.2,.3);b.hips.position.y+=.03*s*u;b.head.rotation.x+=.14*u;arms(b,.7+1.25*u+.3*s*u,.9+.85*u-.75*s*u,.1,.5+.5*(1-u),1.2-.3*s,.2)},
- // Round on the spot, a knee up on every beat.
  dance(b,t){
-  const w=t*5.4,s=sin(w),l=max(0,s),r=max(0,-s);b.hips.position.y+=.035*Math.abs(cos(w))-.02;b.hips.rotation.y=.24*sin(w*.5);b.chest.rotation.z+=.07*s;b.head.rotation.z=-.06*s
-  b.legs[1][0].rotation.x+=.75*l;b.legs[1][1].rotation.x-=1.05*l;b.legs[0][0].rotation.x+=.75*r;b.legs[0][1].rotation.x-=1.05*r
-  arms(b,.5+.9*ease(sin(w*.25),-.3,.3),1.2,.1,.5+.9*ease(-sin(w*.25),-.3,.3),1.2,.1)
+  const {armR=b.R?.a,armL=b.L?.a,elbR=b.R?.e,elbL=b.L?.e}=b
+  // Three pairs of steps in the crowd's loop. The planted sole stays put
+  // while the hips follow the weight and the free toe brushes forward.
+  const beat=t*(6*PI/4.654),s=sin(beat),c=cos(beat),rock=.095*s,rise=.5-.5*cos(2*beat)
+  const height=.899+.027*rise
+  b.hips.position.set(rock,height,0);b.hips.rotation.set(0,0,0)
+  for(const [i,[leg,knee,foot]] of b.legs.entries()){
+   const side=i?1:-1,lift=max(0,-side*s)**2,x=.047*side*lift-rock,y=height-.08-.115*lift,z=.156*lift
+   const reach=Math.hypot(y,z),bend=Math.acos(min(1,Math.hypot(x,reach)/.86)),roll=Math.atan2(x,reach),swing=Math.atan2(z,y)
+   leg.rotation.set(swing+bend,0,roll)
+   knee.rotation.set(-2*bend,0,0)
+   foot.rotation.set(bend-swing-.24*lift,-side*.11,-roll)
+  }
+  b.chest.rotation.set(-.08+.05*rise,.27*c,.09*s)
+  b.head.rotation.set(.07*cos(2*beat),-.14*c,-.12*s)
+  armR.rotation.set(.36+.34*s,-.26,-.42-.19*c);elbR.rotation.set(.93+.32*c,-.36,0)
+  armL.rotation.set(.36-.34*s,.26,.42-.19*c);elbL.rotation.set(.93-.32*c,.36,0)
  },
  lute(b,t){
   const s=sin(t*2*PI/.567),n=sin(t*2*PI/3.4),m=sin(t*2*PI/1.7);b.chest.rotation.z+=.05*n;b.head.rotation.x-=.12;b.head.rotation.z=.08*n;b.hips.rotation.y=.12*sin(t*2*PI/3.4+1)
@@ -282,6 +319,43 @@ export const acts={
   b.chest.rotation.x-=.16-.08*up;b.head.rotation.x=.02-.1*up;b.head.rotation.y=.34*s*(1-up)
   put(b.R,-1,[-.17,.815,-.4],{on:null,way:[.55,-.05,-.83],palm:[0,-1,0],elbow:[-.8,-.6,.2]})
   put(b.L,1,[.17-.13*up,.83+.37*up,-.41+.19*up],{on:null,way:[-.5,.05+.35*up,-.8+.5*up],palm:[-.6*up,-1+.9*up,.4*up],elbow:[.8,-.6,.2]})
+ },
+ // Wrists turn the rope while the knees absorb the landing.
+ skip(b,t){
+  const phase=t*2*PI/.64,k=.5-.5*cos(phase)
+  bend(b,.095*k)
+  for(const s of [-1,1])put(s<0?b.R:b.L,s,[s*.35,.94-.05*cos(phase),-.09+.054*sin(phase)],{on:null,way:[s*.74,-.25,-.7],thumb:[0,1,0]})
+ },
+ toss(b,t){
+  const wind=ease(t,.1,.54)*(1-ease(t,.54,.83)),throwing=ease(t,.54,.84)*(1-ease(t,.86,1.32))
+  b.chest.rotation.y+=.44*(wind-throwing)
+  b.head.rotation.y-=.31*(wind-throwing)
+  b.R.a.rotation.set(.12+1.54*throwing,.1,-.1-1.47*wind)
+  b.R.e.rotation.set(.24+1.84*wind,.1,0)
+  bend(b,.19*ease(t,1.6,2.25)*(1-ease(t,2.25,2.92)))
+ },
+ // The speaker keeps one elbow tucked in. A listener has time for a sip.
+ taproom(b,t,{reach,scale,turn,first,since}){
+  const s=since/3.4,n=floor(s),mine=(n%2===0)===!!first,f=s-n
+  const beat=ease(f,0,.18)*(1-ease(f,.72,1)),say=mine?beat:0
+  const laugh=!mine&&sin(t*.49)>.8?beat*ease(sin(t*.49),.8,1):0
+  const sip=mine?0:beat*ease(sin(t*.42),.52,.97),tip=ease(sip,.68,1)
+  b.hips.rotation.z=.022*sin(t*.73)
+  b.chest.rotation.x+=laugh*.09-(reach?.17:.04)-say*.045
+  b.head.rotation.x+=tip*.14+say*.045*sin(t*5.1)-(!mine?beat*.08*(.5+.5*cos(t*5)):0)+laugh*(.14+.05*sin(t*15))
+  b.head.rotation.y+=(reach?max(-.67,min(.67,turn)):.05*sin(t))*(1-sip)
+  b.head.rotation.z+=.045*sin(t*.9)
+  put(b.L,1,[.19-.103*sip,.10+.4*sip,-.29+.05*sip],{way:[-.72-.1*sip,-.12+.1*sip,-.68],thumb:[0,1-.45*tip,.12+.75*tip],elbow:[.75,-.65,.1]})
+  if(reach){
+   const a=max(-.23,min(.23,turn)),x=-.22
+   const z=(.36-reach+x*scale*sin(a))/(scale*cos(a))
+   put(b.R,-1,[x,1.154/scale,z],{on:null,way:[.25,-.04,-1],palm:[0,-1,0]})
+  }else{
+   const up=say*(.35+.18*cos(t*4)+.45*ease(sin(t*.24),.94,1))
+   b.R.a.rotation.set(.08+.19*up,.02,-.08-.1*up)
+   b.R.e.rotation.set(.34+.88*up,.12,0)
+   b.R.h.rotation.set(-.06,.54*up,0)
+  }
  },
  // On their feet with a mug: upright, and now and then up and over.
  sup(b,t){
@@ -336,12 +410,12 @@ export function errand(group){
  const all=[b.hips,b.chest,b.head,...Object.values(b.R),...Object.values(b.L),...b.legs.flat()],was=all.map(()=>new Quaternion())
  const api={last:null,do(act,w,t,o){
   const pose=acts[act];if(!pose)return
-  const y=b.hips.position.y
+  const {x,y,z}=b.hips.position
   if(w<=.995)for(const [i,q] of all.entries())was[i].copy(q.quaternion)
   pose(b,t,o)
-  if(act==='chat'){const n=floor((o.since+(o.first?0:.4))/3.4);api.last={turn:o.turn?.turn,n,mine:(n%2===0)===!!o.first,mate:o.turn?.mate}}
+  if(act==='chat'){const n=floor((o.since)/3.4);api.last={turn:o.turn?.turn,n,mine:(n%2===0)===!!o.first,mate:o.turn?.mate}}
   if(w>.995)return
-  b.hips.position.y=y+(b.hips.position.y-y)*w
+  b.hips.position.lerp(flat.set(x,y,z),1-w)
   for(const [i,q] of all.entries())q.quaternion.copy(was[i].slerp(q.quaternion,w))
  }}
  return api

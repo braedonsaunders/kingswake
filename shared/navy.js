@@ -1,3 +1,4 @@
+import {fairways} from './roads.js'
 import {bearingIce,iceHeight,iceState} from './ice.js'
 import {convoyStep} from './realm.js'
 
@@ -22,7 +23,7 @@ export const hulls={
   desc:'A long cedar waterline for high-speed dispatches. Light scantlings need careful handling.'},
  schooner:{name:'Loon',type:'Racing schooner',kind:'fast',cost:280,L:25,B:5.2,H:1.5,turn:35,mass:31,hp:205,speed:25,guns:3,hands:14,cargo:4,masts:[[-.17,19.5],[.11,21]],cut:{castle:.6,bow:1.8,tail:.46},
   desc:'All waterline and canvas. Nothing under sail on this lake will catch her, and she knows it.'},
- scow:{name:'Grebe',type:'Scow schooner',kind:'cargo',cost:95,L:20,B:6.2,H:1.35,turn:27,mass:40,hp:195,speed:15,guns:1,hands:8,cargo:13,draft:.9,fore:-.29,masts:[[-.2,15],[.17,15.6]],
+ scow:{name:'Grebe',type:'Scow schooner',kind:'cargo',cost:95,L:20,B:6.2,H:1.35,turn:27,mass:40,hp:195,speed:15,guns:1,hands:8,cargo:13,draft:.9,fore:-.29,masts:[[-.316,15],[.17,15.6]],
   cut:{castle:.5,bow:4.6,bluff:.55,tail:.16,sheer:.5,keel:.66,flat:.42,waist:.6,plain:true},open:{at:-.02,w:.23,d:.115},
   desc:'Flat underneath and square at both ends, built by farmers in a week. Carries hay, brick and pigs into places with no pier.'},
  trader:{name:'Osprey',type:'Trading ketch',kind:'cargo',cost:130,L:21,B:6.9,H:2.1,turn:27,mass:49,hp:265,speed:15.6,guns:3,hands:14,cargo:8,tall:true,masts:[[-.11,18],[.27,12]],
@@ -70,6 +71,10 @@ Object.defineProperty(hulls,'twodeck',{value:{
  masts:[[-.275,32],[0,39],[.255,30]],cut:{castle:2.42,bow:2.45,bluff:.55,tail:.22,sheer:.4,flat:.38,waist:1.34}
 }})
 export const kinds={small:'Small boats',cargo:'Cargo and barges',fast:'Fast',war:'Fighting ships',steam:'Steam'}
+Object.defineProperty(hulls,'dreadnought',{value:{
+ name:'Dreadnought',type:'Three-decker',enemy:true,L:60,B:14.4,H:6.2,turn:13,mass:361,hp:1200,speed:12,guns:12,lower:24,hands:80,cargo:12,tall:true,
+ masts:[[-.279,38],[0,46],[.261,35]],cut:{castle:2.65,bow:2.48,bluff:.55,tail:.216,sheer:.31,flat:.42,waist:1.37}
+}})
 export const fittings={
  rig:{
   lug:{name:'Split lugs',cost:0,desc:'Balanced sail plan. The short yards answer quickly to the helm.'},
@@ -282,7 +287,7 @@ export function portX(h,z){
  return h.B*.5*(t<0?(1-(-t)**c.bow)**c.bluff:1-c.tail*t**2.3)
 }
 export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:
- [(bank==='left'?-1:1)*(h.lower?portX(h,gunAt(h,i)):h.B*.48)+.65*(bank==='left'?-1:1),h.H+(i>=h.guns?-1.64:.68),gunAt(h,i)]
+ [(bank==='left'?-1:1)*(h.lower?portX(h,gunAt(h,i)):h.B*.48)+.65*(bank==='left'?-1:1),h.H+(h.lower>h.guns&&i>=2*h.guns?-3.28:i>=h.guns?-1.64:.68),gunAt(h,i)]
 export const direction=(s,bank)=>s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
 export const traverse=bank=>bank==='deck'?pi:.62
 export function solution(s,bank,point){
@@ -329,7 +334,9 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
     path=search(chart,a,b,hop,need,true)
     if(!path.length)continue
    }
-   return reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
+   const route=reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
+   const guided=fairways(start,route,beamOf(h),(a,b)=>channel(chart,a,b,need))
+   if(guided.length)return guided
   }
  }
  return []

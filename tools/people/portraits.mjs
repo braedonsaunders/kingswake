@@ -4,7 +4,7 @@
 import {chromium} from 'playwright'
 import {writeFileSync,mkdirSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181',only=process.argv.slice(2),out=process.env.OUT||'public/folk/portraits',W=660,H=840
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:W,height:H}});page.setDefaultTimeout(110000);mkdirSync(out,{recursive:true})
  page.on('pageerror',e=>console.log(e.message.slice(0,500)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
@@ -12,8 +12,8 @@ try{
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#000"></body>'}));await page.goto(url+'/blank')
  console.log(await page.evaluate(async({only})=>{
   await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js'),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{realmNPC}=await import('/shared/realm.js'),{loadProps,whenReady}=await import('/src/props.js'),{makeStage}=await import('/src/mirrorStage.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;dressFigures(r);await loadProps(r);await new Promise(f=>whenReady(f))
+  const {T,preview}=await import('/tools/preview.js'),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{realmNPC}=await import('/shared/realm.js'),{loadProps,whenReady}=await import('/src/props.js'),{makeStage}=await import('/src/mirrorStage.js')
+  const r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;dressFigures(r);await loadProps(r);await new Promise(f=>whenReady(f))
   // The evening of each town: what is overhead, what is over the water, the light, and the water.
   const skies={dawn:['#385457','#c47f56','#ffeab4','#6d6a5e'],marsh:['#2e5660','#92a898','#fff6c7','#4d7472'],dusk:['#362939','#a8503a','#ffd597','#5f3f42'],stars:['#121731','#32466b','#c9d3e6','#29334c'],mist:['#465f76','#a3b1b6','#fff9e5','#56757a'],smoke:['#362731','#88483f','#f69a5f','#4a3739'],pine:['#333c35','#93895d','#ffea9e','#3d5a55'],violet:['#2d2444','#8a5a70','#ffdc98','#413858']}
   const over={west:'dawn',oak:'pine',veil:'marsh',thorn:'dusk',cairn:'mist',elm:'smoke',lamp:'stars',saint:'mist',salt:'pine',kiln:'smoke',rook:'dusk',white:'mist',crown:'violet',bell:'stars',pine:'pine',tarn:'marsh',drift:'dawn',ash:'smoke'}

@@ -1,73 +1,17 @@
-import {weathering,foliage,naked} from './seasonView.js'
-import * as T from 'three'
-import {canopyBuffer,trimTree} from './canopy.js'
+import {weathering,foliage,naked,snowOn} from './seasonView.js'
+import * as T from 'three/webgpu'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
 import {block,weathered,rockMaterial,studs,studStuff,seamTint} from './wildRocks.js'
 import {seams,seamAt,richPocket} from '../shared/materials.js'
-import {treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
+import {rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
 import {axeCuts,kerf} from './axeCut.js'
 
 const {sin,cos,min,max,abs,sqrt}=Math
 const Y=new T.Vector3(0,1,0)
 const {smoothstep}=T.MathUtils
-
-// Only rewrite the active portion of each instance pool when crossing a
-// distance band. Shadow cameras also see these batches behind the player.
-export function pool(root,quality){
- const batches=[]
- const color=new T.Color()
- function group(name,geometry,material,capacity,shadows=false){
-  const mesh=new T.InstancedMesh(geometry,material,capacity)
-  mesh.name=name
-  if(material.transparent)mesh.renderOrder=-12
-  mesh.visible=false
-  mesh.frustumCulled=false
-  mesh.matrixAutoUpdate=false
-  mesh.castShadow=quality!=='low'&&shadows
-  mesh.receiveShadow=quality!=='low'
-  mesh.customDepthMaterial=material.userData.windDepth
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  mesh.setColorAt(0,color)
-  mesh.instanceColor.setUsage(T.DynamicDrawUsage)
-  root.add(mesh)
-  mesh.count=0
-  batches.push(mesh)
-  // Some are only here for the shade they throw. They come after the others.
-  const unseen=mesh.userData.unseen=[]
-  mesh.onBeforeShadow=()=>{mesh.count=mesh.userData.all};mesh.onAfterShadow=()=>{mesh.count=mesh.userData.seen}
-  const room=material.userData.prune?canopyBuffer(geometry,capacity):null
-  const put=(matrix,r=1,g=r,b=r,prune)=>{
-   if(room&&mesh.count<capacity)trimTree(room,mesh.count,prune)
-   if(mesh.count>=capacity)return
-   mesh.setMatrixAt(mesh.count,matrix)
-   mesh.setColorAt(mesh.count,color.setRGB(r,g,b))
-   return mesh.count++
-  }
-  mesh.userData.put=put
-  put.shade=mesh.castShadow?(matrix,prune)=>{unseen.push(matrix,prune)}:()=>{}
-  return put
- }
- function begin(){for(const m of batches){m.count=0;m.userData.unseen.length=0}}
- function end(){
-  for(const m of batches){
-   const {unseen}=m.userData,seen=m.userData.seen=m.count
-   for(let i=0;i<unseen.length;i+=2)m.userData.put(unseen[i],1,1,1,unseen[i+1])
-   m.userData.all=m.count
-   m.visible=m.count>0
-   if(!m.visible)continue
-   for(const a of [m.instanceMatrix,m.instanceColor]){
-    a.clearUpdateRanges()
-    a.addUpdateRange(0,m.count*a.itemSize)
-    a.needsUpdate=true
-   }
-   m.count=seen
-  }
- }
- return {group,begin,end}
-}
 
 // Who stands at a tree with an axe: the one who is nearest to it.
 function whose(g,n){
@@ -100,11 +44,18 @@ function ringMap(){
 // The falling tree rotates about the saw kerf. At impact the lower
 // sawlog remains where the server put it, aligned with the last stroke.
 function timber(group,models,chart,wood){
+ snowOn(wood)
  const ends=group('Heartwood',new T.CircleGeometry(1,18).rotateX(-Math.PI/2),wood,512)
  const shell=new T.CylinderGeometry(.97,1.075,1,18,1,true)
  shell.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(shell.attributes.position.count*3).fill(1),3))
- const pine=group('Split logs',shell,models.pine,256,true)
- const birch=group('Birch logs',shell,models.birch,256,true)
+ // Split logs lie flat. Keep their snow off the shared upright boles.
+ function split(name,bark){
+  const m=bark.clone()
+  m.kw=bark.kw
+  snowOn(m,false,'log')
+  return group(name,shell,m,256,true)
+ }
+ const pine=split('Split logs',models.pine),birch=split('Birch logs',models.birch)
  const cut=group('Fresh axe cuts',new T.CylinderGeometry(1.01,1.01,1,13,1,true),wood,256)
  const fragment=group('Wood splinters',new T.TetrahedronGeometry(),new T.MeshLambertMaterial({color:0xe9b773}),960)
  const p=new T.Object3D(),v=new T.Vector3(),axis=new T.Vector3(),q=new T.Quaternion()
@@ -178,7 +129,7 @@ function timber(group,models,chart,wood){
    p.scale.setScalar(s)
    p.updateMatrix()
    models.sections[n.form].top(p.matrix,n.tone)
-   models.levels[0][n.form][1](p.matrix,n.tone);models.levels[1][n.form][1].shade(p.matrix.clone())
+   models.sections[n.form].crown(p.matrix,n.tone)
    barrel(ends,x+offset*dx,baseY,z+offset*dz,r,1,p.quaternion)
    return t<1
   }
@@ -229,35 +180,48 @@ function quarry(group,chart,stone){
  }
 }
 
-export function nearTrees(root,chart,map,clock,quality,reach){
- const {group,begin,end}=pool(root,quality),wide=pool(root,quality)
- const soil=bedding(group,chart)
- const leaves=leafFall(pool(root,quality),clock,quality)
+export function* nearTrees(root,chart,map,clock,quality,reach,stage){
+ const {group,begin,end}=stage.pool(),wide=stage.pool(),floor=bedding(root,chart,quality)
+ const leaves=leafFall(stage.pool(),clock,quality)
  const high=quality==='high',low=quality==='low'
  // The fine model close by, the plainer one across the clearing. Each turns into the
  // next before it is swapped for it, so none of these edges can be seen.
  const close=low?15:high?32:25,clearing=low?34:high?60:50,copse=low?11:high?20:16
+ yield
  const models=treeModels(map,clock,group,reach,wide.group,{close,clearing}),young=saplings(map,clock,group,{out:copse,close:high?11:8})
- const rings=ringMap(),showLog=timber(group,models,chart,rings),cuts=axeCuts(root,models.sections,rings.map,quality!=='low')
+ yield
+ const rings=ringMap(),showLog=timber(group,models,chart,rings)
+ const notches=new T.Group(),cuts=axeCuts(notches,models.sections,rings.map,!low)
+ root.add(notches)
  const stone=rockMaterial()
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
- const stones=d=>[0,1,2,3,4,5].map(i=>weathered(112+i,i%3===2,d)),slabs=stones(quality==='low'?8:14)
- const rock=slabs.map(g=>group('Lichen granite',g,stone,80,true)),middling=stones(quality==='low'?3:5).map(g=>group('Lichen granite, further off',g,stone,300,true))
+ function* stones(detail){
+  const shapes=[]
+  for(let i=0;i<6;i++){
+   shapes.push(weathered(112+i,i%3===2,detail))
+   yield
+  }
+  return shapes
+ }
+ const slabs=yield* stones(low?8:14)
+ const rock=slabs.map(g=>group('Lichen granite',g,stone,80,true)),middling=(yield* stones(low?3:5)).map(g=>group('Lichen granite, further off',g,stone,300,true))
  const cracked=[.23,.55,.92].map(damage=>{
   const broken=rockMaterial(damage)
   return slabs.map(g=>group('Fractured granite',g,broken,24,true))
  })
  const bank=low?63:high?114:97
- const ores={};for(const k in seams){const m=new T.MeshStandardMaterial({name:'Seam · '+k,vertexColors:true,...studStuff[k]});ores[k]=[0,1,2,3,4,5].map(i=>{let put;return (...a)=>(put??=group('Seam · '+k,studs(k,112+i,i%3===2),m,24,true))(...a)})}
- const distant=stones(1).map(g=>group('Erratics',g,stone,400))
+ const ores={}
+ for(const k in seams){
+  const m=new T.MeshStandardMaterial({name:'Seam · '+k,vertexColors:true,...studStuff[k]})
+  yield
+  ores[k]=[0,1,2,3,4,5].map(i=>group(m.name,studs(k,112+i,i%3===2),m,24,true))
+ }
+ const distant=(yield* stones(1)).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
- let cx=Infinity,cz=Infinity,last='',previous='',moving=false
- let fx=0,fz=0
- const look=new T.Vector3()
- // The trees across the clearing. Which of them are out there is settled here, and
- // the finer pool draws whatever is left. It only needs doing now and then.
- let ox=Infinity,oz=Infinity,hx=0,hz=0,seenAt='',stamp=0
+ let cx=Infinity,cz=Infinity,last='',moving=false,first=true
+ // A standing tree only moves when the ground underneath it changes.
+ let ox=Infinity,oz=Infinity,seenAt='',stamp=0
  const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);temp.scale.setScalar(n.s);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
  // Whatever is young and green in the brush and is close enough to be looked at.
  function copsed(x,z,...rings){
@@ -268,62 +232,73 @@ export function nearTrees(root,chart,map,clock,quality,reach){
    for(const o of t.young){
     const h=stem.getW(o.i),X=stem.getX(o.i),Z=stem.getZ(o.i),d=(X-x)**2+(Z-z)**2;if(h<=0||d>(copse+1.2)**2)continue
     if(!o.pose){const s=h/14.2;temp.position.set(X,stem.getY(o.i)-.04,Z);temp.rotation.set(0,o.angle,0);temp.scale.setScalar(s);temp.updateMatrix();o.pose=temp.matrix.clone()}
-    const near=d<(high?11:8)**2,[bole,crown]=young[near?0:1][o.kind]
-    const k=o.tone;bole(o.pose,k);crown(o.pose,k*(o.kind?1.7:2.05),k*(o.kind?1.68:2.2),k*(o.kind?1.2:1.3))
-    if(near){young[1][o.kind][0].shade(o.pose);young[1][o.kind][1].shade(o.pose)}
+    const put=young[o.kind],k=o.tone
+    if(put(o.pose,k)!==undefined)put.crown(o.pose,k*(o.kind?1.46:1.77),k*(o.kind?1.21:1.73),k*(o.kind?1.09:1.25))
    }
   }
  }
+ const cells=[]
  function across(x,z,stands,excluded,revision,felled){
-  const key=revision+'/'+stands.revision+'/'+weathering.revision,l=Math.hypot(look.x,look.z)||1,ax=look.x/l,az=look.z/l
-  if(key===seenAt&&(x-ox)**2+(z-oz)**2<20&&ax*hx+az*hz>.93)return
-  seenAt=key;ox=x;oz=z;hx=ax;hz=az;stamp++
+  const key=revision+'/'+stands.revision+'/'+weathering.revision
+  if(key===seenAt&&(x-ox)**2+(z-oz)**2<20)return
+  seenAt=key;ox=x;oz=z;stamp++
   wide.begin()
-  const steep=abs(look.y)>.8
+  // Keep a small overlap past the last dissolving trees. Turning in place
+  // costs no writes and leaves the full stand available to the sun.
+  const radius=reach+5
+  // Feed the indirect lists from the eye out. The GPU can still
+  // interleave work groups, but the first runs cover the close trees.
+  cells.length=0
   for(const tile of stands.cache.values()){
-   if(!tile.nodes||abs(tile.x-x)>tile.span*.5+reach||abs(tile.z-z)>tile.span*.5+reach)continue
+   if(!tile.nodes||abs(tile.x-x)>tile.span*.5+radius||abs(tile.z-z)>tile.span*.5+radius)continue
+   tile.distance=(tile.x-x)**2+(tile.z-z)**2
+   cells.push(tile)
+  }
+  cells.sort((a,b)=>a.distance-b.distance)
+  for(const tile of cells){
    for(const n of tile.nodes){
-    if(n.type!=='tree')continue
-    const dx=n.x-x,dz=n.z-z,d=dx*dx+dz*dz
-    if(d<clearing*clearing||d>reach*reach||n.buried||felled[n.id]||excluded(n))continue
-    n.out=stamp
-    if(!steep&&dx*ax+dz*az<.02*sqrt(d))continue
-    pose(n)
-    const [bole,crown]=models.beyond[n.form],amber=n.amber??=sin(n.angle*4)
-    bole(n.pose,n.tone,n.tone,n.tone,n.prune)
-    // No shadow falls this far out, so the leaves carry their own.
-    const k=n.tone*.8
-    foliage(crown,n,k,amber)
+    if(n.type!=='tree'||n.buried||felled[n.id]||(n.x-x)**2+(n.z-z)**2>radius*radius||excluded(n))continue
+    const bare=naked(n),put=(bare?models.winter:models.trees)[n.form]
+    const i=put(pose(n),n.tone,n.tone,n.tone,n.prune)
+    if(i===undefined)continue
+    n.row=i;n.stamp=stamp;n.batch=put
+    if(bare)put.crown(n.pose,n.tone,n.tone,n.tone)
+    else foliage(put.crown,n,n.tone,n.amber??=.74*sin(n.angle*4)+(n.tone-.93)*2.35)
    }
   }
   wide.end()
  }
  function update(camera,g,stands,excluded,revision,brush,ground){
   const {x,z}=camera.position
-  look.set(0,0,-1).applyQuaternion(camera.quaternion)
   const {damage={},logs={},felled={}}=g.w?.province??{}
   across(x,z,stands,excluded,revision,felled)
   const state=stamp+'|'+brush.revision+'/'+ground.revision+'|'+revision+'|'+JSON.stringify(damage)+'|'+Object.values(logs).map(o=>o.id+o.hits).join('/')
-  if(!moving&&(look.x-fx)**2+(look.z-fz)**2<.035&&state===last&&previous===stands.revision&&(x-cx)**2+(z-cz)**2<1.21){
+  if(!moving&&state===last&&(x-cx)**2+(z-cz)**2<1.21){
    leaves.frame(g)
    return
   }
-  fx=look.x;fz=look.z
-  last=state;previous=stands.revision;cx=x;cz=z
+  last=state;cx=x;cz=z
   moving=false
   leaves.twigs.length=0
-  begin();cuts.begin()
+  begin();cuts.begin();floor.begin()
+  if(first){
+   // The first swing hides the staged trunk immediately. Prepare
+   // both barks and the cut faces with empty draws during loading.
+   // The next update retires these just like any other closed cut.
+   for(const form of [0,1])cuts.show({id:Symbol(),form,s:1,pose:temp.matrix,cut:0,tone:1},1)
+   for(const m of notches.children)m.geometry.setDrawRange(0,0)
+   first=false;moving=true
+  }
   for(const tile of stands.cache.values()){
    if(!tile.nodes||abs(tile.x-x)>tile.span*.5+bank||abs(tile.z-z)>tile.span*.5+bank)continue
    for(const n of tile.nodes){
     const distance=(n.x-x)**2+(n.z-z)**2
     if(distance>bank*bank||n.buried||excluded(n))continue
-    const rear=(n.x-x)*fx+(n.z-z)*fz < -3-.16*sqrt(distance)
     const removed=felled[n.id],hits=damage[n.id]
-    if(!removed||removed!==-1&&n.type==='tree')soil(n,distance)
+    if(!removed||removed!==-1&&n.type==='tree')floor.anchor(n,distance)
     if(n.type==='rock'){
      if(distance<22**2&&removed!==-1&&flakes(n,removed?-1:hits||0,g.clock))moving=true
-     if(removed||rear&&distance>39**2)continue
+     if(removed)continue
      const limit=bank*(.55+.45*min(n.s,1))
      if(distance>limit*limit)continue
      const fade=1-smoothstep(distance,(limit-16)**2,limit*limit)
@@ -348,23 +323,18 @@ export function nearTrees(root,chart,map,clock,quality,reach){
      continue
     }
     if(distance<14**2&&(n.form%4===1||n.form%4===2))leaves.twigs.push(n)
-    if(n.out===stamp||distance>(clearing+7)**2)continue
+    if(n.stamp!==stamp||distance>(clearing+7)**2)continue
     if(hits&&n.cut==null){const by=whose(g,n);n.cut=by?Math.atan2(by.x-n.x,by.z-n.z):n.angle}
     if(n.hits!==hits){n.struck=n.hits==null&&distance>7**2?-99:g.clock;n.hits=hits}
     if(hits&&showLog(n,null,hits,g,distance))moving=true
-    pose(n)
-    // What is behind one's back only throws its shade, and so does the plain
-    // model of a tree that is looked at in the fine one.
-    const fine=distance<close*close,plain=models.levels[1][n.form]
-    if(rear||fine){plain[0].shade(n.pose,n.prune);if(!naked(n))plain[1].shade(n.pose,n.prune);if(rear)continue}
-    const [bole,crown]=fine?models.levels[0][n.form]:plain
-    if(hits&&fine)cuts.show(n,hits);else bole(n.pose,n.tone,n.tone,n.tone,n.prune)
-    const amber=n.amber??=sin(n.angle*4)
-    foliage(crown,n,n.tone,amber)
+    const cut=!!hits&&distance<close*close
+    if(cut)cuts.show(n,hits)
+    if(cut||n.carved)n.batch.bark(n.row,cut?0:n.tone)
+    n.carved=cut
    }
   }
   copsed(x,z,brush,ground)
-  end();cuts.end()
+  end();cuts.end();floor.end()
   leaves.frame(g)
  }
  return {update,stone,copse}

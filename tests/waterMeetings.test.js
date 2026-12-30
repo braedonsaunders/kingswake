@@ -60,15 +60,10 @@ test('water meetings live nowhere in world.save()',()=>{
  assert.equal(JSON.stringify(saved).includes('wm1'),false)
 })
 
-test('meetingSea returns calm < 1.2 m and storm > 1.2 m',()=>{
- let calm=Infinity,rough=0
- for(let t=0;t<2400;t+=15){
-  const h=meetingSea({time:t},OPEN_X,OPEN_Z)
-  if(h<calm)calm=h
-  if(h>rough)rough=h
- }
- assert.ok(calm<.9,'expected calm sea under 0.9 m, got '+calm)
- assert.ok(rough>1.2,'expected storm sea over 1.2 m, got '+rough)
+test('the meetings read the forecast of the lake itself, calm at one hour and rough at another',()=>{
+ const heights=Array.from({length:160},(_,i)=>meetingSea({time:i*15},OPEN_X,OPEN_Z))
+ assert.ok(Math.min(...heights)<.3,'calm '+Math.min(...heights))
+ assert.ok(Math.max(...heights)>.6,'rough '+Math.max(...heights))
 })
 
 test('new player 10-minute grace blocks meetings until 600 s elapsed',()=>{

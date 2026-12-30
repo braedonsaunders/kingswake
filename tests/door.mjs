@@ -12,7 +12,7 @@ const data=mkdtempSync(out+'/lake-'),B=process.env.BUILT,errors=[]
 const server=spawn(process.execPath,B?[B+'/server/index.js']:['server/index.js','--dev'],{env:{...process.env,...(B?{KINGSWAKE_BUILD:B+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data,KINGSWAKE_PASSWORD:'Red Canoe'},stdio:['ignore','pipe','inherit']})
 process.once('exit',()=>server.kill())
 let line='';while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
-const url='http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/',browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const url='http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/',browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 const visit=async(size={width:1600,height:900},at=url,context)=>{
  context??=await browser.newContext({viewport:size});const page=await context.newPage();page.setDefaultTimeout(30000)
  page.on('pageerror',e=>{if(!/WebSocket closed/.test(e.message))errors.push(e.message)})

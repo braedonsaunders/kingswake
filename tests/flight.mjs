@@ -2,15 +2,32 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {route,aloft} from '../shared/flight.js'
+import {siteById,toWorld,toLocal} from '../shared/sites.js'
 const only=process.argv.slice(2),TIME=+(process.env.CLOCK||760)
 const yawTo=(key,t,side=0,ahead=20)=>{const p=route(key),a=aloft(p,t),b=aloft(p,t+ahead);return Math.atan2(b.x-a.x,a.z-b.z)+side}
 async function fly(from,to,shots,name,{tales=[],keeps=[],sleep=true}={}){
- const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);w.time=TIME;p.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
+ const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);p.first={s:9};w.time=TIME;p.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
  const {page,snap,state,key,until}=v,left=route(from+'>'+to).time
+ // Each brother walks between the gangway, the basket and the stove.
+ // Cross to his side of the basket before walking down the barge.
+ const meet=async id=>{
+  const site=siteById.get(id),pilot=site.marks.find(m=>m.id==='pilot')
+  for(let i=0;i<3;i++){
+   const {travel:q,time}=await state(),here=toLocal(site,q.x,q.z),at=pilot.at(time)
+   if(Math.hypot(at.x-here.x,at.z-here.z)<2.6)break
+   const side=at.x<0?-2.4:2.4
+   const end=here.x*side<0&&Math.abs(here.z-22)<2?here.z<22?18:25:here.z
+   const points=[]
+   if(here.z!==end)points.push([here.x,end])
+   points.push([side,end],[side,at.z+Math.sign(end-at.z)*1.3])
+   await v.stroll(id,points,{near:.6})
+  }
+  await v.use(id,'pilot')
+ }
  const say=async text=>{const b=page.locator('.replies button',{hasText:text}).first();await b.click();await wait(350)}
  try{
   await wait(4500);await snap('00-shore')
-  await v.stroll(from,[[0,6],[-1,14.9]],{near:.6});await v.use(from,'pilot')
+  await v.stroll(from,[[0,6],[0,15.4]],{near:.6});await meet(from)
   await wait(500);await snap('01-talk');await say(to==='westair'?'West':to==='roundair'?'West':'East')
   await until(s=>s.flight,8000)
   const seen=async t=>until(s=>s.flight&&s.flight.t>=t||!s.flight,Math.max(5000,(left+20)*1000))
@@ -28,9 +45,9 @@ async function fly(from,to,shots,name,{tales=[],keeps=[],sleep=true}={}){
   await until(s=>s.flight&&s.flight.left<13,(left+20)*1000);await v.face(yawTo(from+'>'+to,left-60),-.35);await snap('52-landing')
   const s=await until(s=>!s.flight,30000);await wait(1300);await snap('53-landed')
   assert.ok(Math.abs(s.travel.y-.62)<.2,'on the raft')
-  const {siteById,toWorld}=await import('../shared/sites.js'),site=siteById.get(to),guest=toWorld(site,0,41)
+  const site=siteById.get(to),guest=toWorld(site,0,41)
   await v.face(Math.atan2(guest.x-s.travel.x,s.travel.z-guest.z),.35);await wait(2500);await snap('54-goodbye');await wait(9000);await snap('55-gone')
-  await v.stroll(to,[[0,35.5],[0,29],[-2.3,24],[-3.3,18.6]],{near:.6});await v.use(to,'pilot');await wait(500);await snap('56-other-brother')
+  await v.stroll(to,[[0,35.5],[0,28]],{near:.6});await meet(to);await wait(500);await snap('56-other-brother')
   assert.deepEqual(v.errors,[])
  }catch(e){await snap('failed');throw e}finally{await v.close()}
 }

@@ -5,21 +5,20 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const {URL='http://127.0.0.1:4181',OUT='output/nightWatch'}=process.env
 await mkdir(OUT,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage(),errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error'&&!/WebSocket connection to |vite.*websocket/.test(m.text()))errors.push(m.text().slice(0,500))})
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body><div id="hud"></div></body>'}))
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(URL+'/blank')
  await page.exposeFunction('photo',async(name,url)=>writeFile(OUT+'/'+name+'.jpg',Buffer.from(url.split(',')[1],'base64')))
  await page.evaluate(async()=>{
-  await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js'),{dressFigures,person}=await import('/src/figures.js')
+  const {T,r,ready,photo,sheet}=await (await import('/tests/studio.mjs')).studio(1060,720),{dressFigures,person}=await import('/src/figures.js')
   const {makeJustice}=await import('/src/justice.js'),{makeIndoors}=await import('/src/holdIndoors.js'),{makeThrong}=await import('/src/throng.js')
   const {loadProps}=await import('/src/props.js'),{model}=await import('/src/workshopArt.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
-  r.setSize(1060,720);r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r);await loadProps(r)
+  dressFigures(r);await loadProps(r)
   const c=new T.PerspectiveCamera(41,1060/720,.03,50)
   const stage=()=>{
    const s=new T.Scene(),sun=new T.DirectionalLight(0xffedcd,3.8)
@@ -27,7 +26,7 @@ try{
    const floor=new T.Mesh(new T.PlaneGeometry(15,15),new T.MeshStandardMaterial({color:0x94765c}))
    floor.rotation.x=-Math.PI/2;s.add(floor);return s
   }
-  const snap=async(s,k)=>{r.render(s,c);await window.photo(k,r.domElement.toDataURL('image/jpeg',.95))}
+  const snap=async(s,k)=>{await ready(s);photo(s,c);await window.photo(k,sheet.toDataURL('image/jpeg',.95))}
   for(const name of ['captain','guard','goodwife','sailor']){
    const p=person(name)
    for(let i=0;i<500&&!p.ready;i++)await new Promise(r=>setTimeout(r,28))
@@ -40,7 +39,7 @@ try{
   for(let i=0;i<30;i++)watch(1/30,c,{x:0,z:1})
   await snap(s,'patrol')
   for(const kind of ['cot','bed']){
-   const scene=stage(),inside=makeIndoors(),throng=makeThrong(scene),room={id:-1,bays:[],things:[{kind,x:0,y:0,z:0,r:0}]}
+   const scene=stage(),inside=makeIndoors(),throng=makeThrong(scene,{renderer:r}),room={id:-1,bays:[],things:[{kind,x:0,y:0,z:0,r:0}]}
    scene.add(model(kind))
    const folk=(kind==='cot'?['sailor']:['sailor','goodwife']).map((as,id)=>({id:id+1,a:'sleep',h:-1,in:-1,who:throng.add({as,hat:null})}))
    for(const [shot,x,y,z] of [['side',2.6,1.6,.3],['foot',.45,1.67,2.63]]){

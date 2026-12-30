@@ -42,7 +42,7 @@ try{
  await pad.down('LB',0);await wait(120);await pad.stick('R',0,0)
  await until(s=>s.tool==='bow'&&s.arrow==='broadhead')
  await pad.press('R3');await until(s=>s.arrow==='bodkin')
- for(const k of ['firearrow','plain','broadhead']){await key('KeyX');await until(s=>s.arrow===k)}
+ for(const k of ['hemlockarrow','firearrow','plain','broadhead']){await key('KeyX');await until(s=>s.arrow===k)}
  await pad.down('LT');await wait(910);await snap('bow')
  await pad.press('RT');await pad.down('LT',0);await until(s=>s.broad===2)
  await key('Digit7');await wait(950);await v.face(0,-.51);await wait(180)

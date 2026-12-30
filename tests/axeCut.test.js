@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PerspectiveCamera,Vector3} from 'three'
+import {PerspectiveCamera,Vector2,Vector3} from 'three'
 import {carve,kerf} from '../src/axeCut.js'
 import {treeModels} from '../src/woodlandTrees.js'
 import {strikePoint,inHand} from '../src/strikePoint.js'
@@ -10,7 +10,8 @@ const area=(g,from=0)=>{const p=g.attributes.position,ix=g.index?.array,a=new Ve
  for(let i=from;i<(ix?.length??p.count);i+=3){const [i0,i1,i2]=ix?[ix[i],ix[i+1],ix[i+2]]:[i,i+1,i+2];a.fromBufferAttribute(p,i0);b.fromBufferAttribute(p,i1).sub(a);c.fromBufferAttribute(p,i2).sub(a);s+=b.cross(c).length()/2}return s}
 
 test('an axe takes the bark away on its own side, deeper with every blow, and lays wood bare there',()=>{
- const {sections}=treeModels(null,{value:0},()=>{const f=()=>{};f.shade=f;return f},60)
+ const clock={time:{value:0},heading:{value:new Vector2(1,0)},survey:{value:new Vector3()},contact:{value:new Vector3()}}
+ const {sections}=treeModels(null,clock,()=>{const f=()=>{};f.shade=f;return f},60)
  assert.equal(sections.length,16)
  for(const [form,{wood}] of sections.entries()){
   const whole=area(wood)

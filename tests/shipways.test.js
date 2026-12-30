@@ -1,0 +1,191 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {firstSpace,placementError} from '../shared/workshop.js'
+import {headroom} from '../shared/deckJump.js'
+import library from '../src/library.js'
+import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
+import {form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
+import {chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
+
+const {abs,min,max,hypot,round}=Math
+// Sweep a person's shoulders through the model. Check the actual stocks,
+// lashings and stays independently of the smaller radius used for steering.
+function obstacles(hull){
+ const h=hulls[hull],f=form(hull),list=[]
+ const block=(name,x,z,w,d=w)=>list.push({name,x,z,w,d})
+ const line=(name,a,b,r)=>{
+  const n=Math.ceil(hypot(b[0]-a[0],b[2]-a[2])/.05)
+  for(let i=0;i<=n;i++){
+   const [x,y,z]=a.map((u,j)=>u+(b[j]-u)*i/n)
+   if(y<f.sheer(z/f.half)+2.05+r)block(name,x,z,r+.025)
+  }
+ }
+ for(const m of h.masts){
+  const [,height]=m
+  block('mast',0,m[0]*h.L,(.05+height*.0074)*partners(hull))
+  for(const [a,b] of shrouds(hull,m))line('stay',a,b,.025)
+ }
+ for(const side of [-1,1])for(let i=0;i<h.guns;i++){
+  const z=gunAt(h,i),{low,high}=library.props.navalgun
+  for(const key of ['saker','basilisk','drake']){
+   const {x,sx,sz,rope}=gunMount(hull,side,i,key)
+   const inner=abs(x)-high[2]*sz,outer=abs(x)-low[2]*sz
+   block(key,side*(inner+outer)/2,z,(outer-inner)/2,high[0]*sx)
+   for(let j=1;j<rope.length;j++)line('breeching',rope[j-1],rope[j],.02)
+  }
+ }
+ for(const s of f.stairs)block('stair',s.x,f.half*f.quarter-f.run*.5,s.w+.055,f.run*.5)
+ return list
+}
+test('The bowsprit clears the whole turn of each deck weapon, even in recoil',()=>{
+ for(const hull of [...Object.keys(hulls),'twodeck','dreadnought']){
+  const h=hulls[hull]
+  if(h.plant)continue
+  const {heel,r}=bowsprit(h),z=muzzle(h,'deck')[2]+.85
+  for(const name of ['mortar','falconet','ballista']){
+   const {low,high}=library.props[name]
+   const extent=low.map((v,i)=>max(abs(v),abs(high[i])))
+   assert.ok(z-heel[2]>hypot(...extent)+.44+r,hull+' '+name)
+  }
+ }
+})
+test('Every gangway leads to a clear flight and a full-height cabin door',()=>{
+ const faults=[]
+ for(const hull of Object.keys(hulls)){
+  const c=cabinOf(hull),{f}=c,d=hullPlan(hull),z=wayOut(hull),gear=obstacles(hull)
+  const hit=(x,z)=>gear.find(a=>hypot(max(0,abs(a.x-x)-a.w),max(0,abs(a.z-z)-a.d))<.45)
+  // Include the coamings and the house as well as everything above.
+  const free=(x,z)=>abs(x)<f.width(z/f.half)-.61&&z<c.z-.44&&z>-f.half*.8&&!hit(x,z)&&d.free(x,z,f.sheer(z/f.half)+.05)
+  const destinations=[[c.x,c.z-.55,'door'],...f.stairs.map(s=>[s.x,c.z-f.run-.57,'stair'])]
+  const a=lowerDeck(hull)
+  if(a)destinations.push([a.x,a.top-a.dir*.55,'hatch'])
+  for(const side of [-1,1]){
+   const start=side*(f.width(z/f.half)-.65),seen=new Set(),queue=[[start,z]]
+   for(let i=0;i<queue.length;i++){
+    const [x,v]=queue[i],key=round((x-start)*10)+','+round((v-z)*10)
+    if(seen.has(key)||!free(x,v))continue
+    seen.add(key)
+    queue.push([x+.1,v],[x-.1,v],[x,v-.1],[x,v+.1])
+   }
+   for(const [x,v,name] of destinations)if(!queue.some(([u,w])=>hypot(u-x,w-v)<.12&&free(u,w)))faults.push([hull,side,name,hit(x,v)?.name,hit(start,z)?.name])
+  }
+  assert.ok(c.w*2>=1&&c.top-c.sill>=2,hull)
+  const q={x:c.x,z:c.z-1.1,y:c.sill}
+  paceCabin(hull,q,0,1.1+c.run+.02,true,{hull})
+  assert.ok(abs(q.y-c.floor)<.02&&q.z>=c.z+c.run,hull+' cabin')
+  for(const s of f.stairs){
+   const q={x:s.x,z:c.z-f.run-.57,y:f.sheer((c.z-f.run-.57)/f.half)}
+   d.pacing(q,0,f.run+.91)
+   assert.ok(s.w>=.52&&abs(q.y-f.floorY)<.07,hull+' wheel')
+  }
+ }
+ assert.deepEqual(faults,[])
+})
+
+test('A lower companion can be walked down, turned on and climbed back up',()=>{
+ for(const hull of Object.keys(hulls)){
+  const a=lowerDeck(hull)
+  if(!a)continue
+  assert.ok(hulls[hull].H-.065-a.y>=1.9,hull)
+  for(const [l,r,u,v] of hullPlan(hull).solid[0]){
+   if(u===a.z-a.run&&v===a.z&&l===a.x-.56)continue
+   assert.ok(l>=a.x+.605||r<=a.x-.605||u>=a.z+.06||v<=a.z-a.run-.06,hull+' hatch obstructed')
+  }
+  const z=a.top-a.dir*.55,q={x:a.x,y:a.lip,z}
+  assert.ok(hullPlan(hull).free(q.x,q.z,q.y),hull)
+  paceCabin(hull,q,0,a.dir*(a.run+1.13))
+  assert.equal(q.y,a.y,hull)
+  assert.ok(q.y+headroom(hull,q)+1.78<=hulls[hull].H-.064,hull)
+  paceCabin(hull,q,0,-a.dir*(a.run+1.13))
+  assert.ok(Math.abs(q.z-z)<.01&&q.level===0,hull)
+ }
+})
+
+test('A captain can add a weapons bench and keep an old locker when its wall moves',()=>{
+ const ship={hull:'frigate',furniture:[]},b=cabinBase(ship)
+ const bench={...firstSpace(b,'bench',[]),id:1,rev:4},locker={kind:'chest',id:9,rev:6,x:3.1,z:b.z+1,r:0,goods:{ore:3}}
+ ship.furniture.push(bench,locker)
+ const moved=refitCabin(ship),base=cabinBase(moved)
+ assert.equal(moved.furniture[0],bench)
+ assert.equal(moved.furniture.length,2)
+ assert.notEqual(moved.furniture[1].x,locker.x)
+ assert.deepEqual(moved.furniture[1].goods,locker.goods)
+ for(const f of moved.furniture)assert.equal(placementError(base,f),'')
+ assert.equal(refitCabin(moved),moved)
+ const blocked={x:0,z:.37,y:hulls.frigate.H}
+ const q=safeAboard(ship,blocked)
+ assert.notEqual(q,blocked)
+ assert.ok(hullPlan(ship.hull).free(q.x,q.z,q.y))
+})
+
+test('A chart table gives way to the owner’s own workshop',()=>{
+ const ship={hull:'frigate'},b=cabinBase(ship),c=cabinOf(ship.hull)
+ const t=chartTable(c,b.furniture)
+ assert.ok(t)
+ const f={kind:'bench',id:17,rev:3,x:1.24,z:t.z,r:0}
+ assert.equal(placementError(b,f),'')
+ ship.furniture=[...b.furniture,f]
+ assert.equal(chartTable(c,cabinBase(ship).furniture),undefined)
+ assert.equal(refitCabin(ship),ship)
+})
+
+test('An owner can take up the state room platform for a workshop',()=>{
+ const hull='crown',s={hull},c=cabinOf(hull)
+ const q={x:c.x,z:c.z-.69,y:c.sill}
+ paceCabin(hull,q,0,c.end-2.31-q.z,true,s)
+ assert.ok(abs(q.y-c.floor-.18)<.001)
+ paceCabin(hull,q,0,c.z-.65-q.z,true,s)
+ assert.ok(q.z<c.z-.5)
+ const b=cabinBase(s)
+ s.furniture=[{...firstSpace(b,'bench',[]),id:63,rev:2}]
+ assert.equal(placementError(b,s.furniture[0]),'')
+ paceCabin(hull,q,0,c.end-2.31-q.z,true,s)
+ assert.equal(q.y,c.floor)
+ assert.equal(refitCabin(s),s)
+})
+
+test('The saloon steps lead up to the piano and down to the door again',()=>{
+ const hull='liner',s={hull},c=cabinOf(hull)
+ const q={x:c.x,z:c.z-.65,y:c.sill}
+ paceCabin(hull,q,0,c.run+1.98,true,s)
+ paceCabin(hull,q,-.84-q.x,0,true,s)
+ for(const [back,rise] of [[2.65,.15],[1.31,.295],[3.75,0]]){
+  paceCabin(hull,q,0,c.end-back-q.z,true,s)
+  assert.ok(abs(q.y-c.floor-rise)<.001)
+ }
+})
+
+test('The fleet flagship has stern windows too, although she is never sold',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls))assert.ok(cabinOf(hull).glass?.panes>=2,hull)
+})
+
+test('The new fittings leave the same nine hulls available as weapons workshops',()=>{
+ for(const hull of ['scow','trader','barge','longbarge','brig','crown','frigate','liner','packet']){
+  for(const kind of ['bench','gunsmith']){
+   const b=cabinBase({hull}),f={...firstSpace(b,kind,[]),id:148,rev:3}
+   assert.equal(placementError(b,f),'',hull)
+   const saved={hull,furniture:[...b.furniture,f]}
+   assert.equal(refitCabin(saved),saved)
+  }
+ }
+})
+
+test('Only the fleet three-decker adds a third tier of firing positions',()=>{
+ assert.ok(!Object.keys(hulls).includes('dreadnought'))
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const h=hulls[hull]
+  assert.deepEqual(muzzle(h,'deck'),[0,h.H+1.45,-h.L*.395-.85])
+  for(const bank of ['left','right']){
+   const e=bank==='left'?-1:1
+   for(let i=0;i<h.guns+(h.lower||0);i++){
+    const z=gunAt(h,i),x=e*(h.lower?portX(h,z):h.B*.48)+.65*e
+    const y=hull==='dreadnought'&&i>=24?h.H-3.28:h.H+(i>=h.guns?-1.64:.68)
+    assert.deepEqual(muzzle(h,bank,i),[x,y,z],hull)
+   }
+  }
+ }
+ const h=hulls.dreadnought
+ assert.equal(h.guns+h.lower,36)
+ assert.equal(new Set([0,12,24].map(i=>muzzle(h,'left',i)[1])).size,3)
+ assert.ok(hullPlan('dreadnought').way(1))
+})

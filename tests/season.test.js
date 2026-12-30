@@ -1,3 +1,4 @@
+import {vec3} from 'three/tsl'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -38,13 +39,25 @@ test('leaves turn before the first snow, and the thaw reaches open water by May'
  for(let i=1;i<=12;i++)for(const [k,v] of Object.entries(seasonAt(date(i))))assert(v>=0&&v<=1,k)
 })
 
-test('winter keeps the evergreens and sheds the hardwood crowns, and July drops the snow shader',async()=>{
- const {seasonView,exposure,naked,foliage,meadow}=await import('../src/seasonView.js')
+// Check the actual binding reached by the material's colour expression.
+// Summer and winter use the same program and the same four weather values.
+function snowBinding(material,weather){
+ const tint=material.kw.tint({colour:vec3(.2,.3,.1)})
+ let frost
+ tint.traverse(n=>{if(n.isUniformNode&&n.value===weather.value)frost=n})
+ assert.ok(frost)
+ return frost
+}
+
+test('winter keeps the evergreens and sheds the hardwood crowns, and July clears snow from the same roof',async()=>{
+ const {seasonView,exposure,snowOn,naked,foliage,meadow}=await import('../src/seasonView.js')
  const {MeshStandardMaterial}=await import('three')
- const material=new MeshStandardMaterial(),colour=exposure(material)
+ const material=new MeshStandardMaterial(),colour=exposure()
+ snowOn(material)
  seasonView(date(1,7))
  assert.equal(colour.value.z,1)
- assert(Object.hasOwn(material.defines,'KW_FROST'))
+ const frost=snowBinding(material,colour)
+ assert.equal(frost.value.z,1)
  assert(naked({form:6,angle:2}))
  assert(!naked({form:3,angle:2}))
  let red
@@ -57,7 +70,7 @@ test('winter keeps the evergreens and sheds the hardwood crowns, and July drops 
  seasonView(date(10,1));assert.equal(meadow.value,1)
  seasonView(date(7,12));assert.equal(meadow.value,.1)
  assert.equal(colour.value.z,0)
- assert(!Object.hasOwn(material.defines,'KW_FROST'))
+ assert.equal(frost.value.z,0)
  material.dispose()
 })
 
@@ -84,13 +97,13 @@ test('summer maple litter has no red flush until fall',async()=>{
 
 test('meadow materials can be drawn in summer before their first frost',async()=>{
  const {MeshLambertMaterial}=await import('three')
- const {seasonView,snowOn}=await import('../src/seasonView.js')
+ const {seasonView,snowOn,exposure}=await import('../src/seasonView.js')
  seasonView(date(7,11))
  const m=new MeshLambertMaterial()
  snowOn(m,true,'herbs')
- m.onBeforeCompile({})
- assert(!m.defines.KW_FROST)
+ const frost=snowBinding(m,exposure())
+ assert.equal(frost.value.z,0)
  seasonView(date(1,7))
- assert(m.defines.KW_FROST)
+ assert.equal(frost.value.z,1)
  m.dispose()
 })

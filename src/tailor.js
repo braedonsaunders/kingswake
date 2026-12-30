@@ -159,7 +159,7 @@ export class Tailor{
   return g.rim=Uint8Array.from({length:m},(_,i)=>round(far[w[i]]/.04*255))
  }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
- make({sex='m',shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false}){
+ make({sex='m',shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false,farOnly=false}){
   const {b,n}=this,{a}=b,V=this.shape(sex,shape,head),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
   for(let i=0;i<full.length;i+=3){const p=full[i]*3,q=full[i+1]*3,r=full[i+2]*3,x=V[q]-V[p],y=V[q+1]-V[p+1],z=V[q+2]-V[p+2],u=V[r]-V[p],v=V[r+1]-V[p+1],w=V[r+2]-V[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [p,q,r]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz}}
   for(let i=0;i<n*3;i+=3){const l=hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
@@ -307,15 +307,58 @@ export class Tailor{
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
   const hairAt=count;if(hairHead)count+=hairHead.a.on.length/3
   const beardAt=count;if(BLAYERS)count+=beardSrc.length*BLAYERS
+  const trim=[],detail=head&&!crowd&&!farOnly&&count<65200?count:0
+  let next=detail
+  if(detail)count+=32+27+18*8
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
   let sole=9
   for(let i=0;i<a.at.length;i++){const v=a.at[i];for(let k=0;k<3;k++)pos[i*3+k]=skin[v*3+k];face(i,N[v*3],N[v*3+1],N[v*3+2]);uv[i*2]=a.uv[i*2]/65535;uv[i*2+1]=a.uv[i*2+1]/65535;for(let k=0;k<4;k++){ji[i*4+k]=a.joint[v*4+k];jw[i*4+k]=a.weight[v*4+k]}part[i*4]=sex==='m'?0:1;part[i*4+1]=0;part[i*4+2]=255*dim[v];part[i*4+3]=palm(v)?1:0}
   for(let v=0;v<13380;v++)if(this.used[v])sole=min(sole,V[v*3+1])
+  // Only the opening needs a backing. Restoring a whole strip of skin
+  // across the chest can push skin through a close fitting robe.
+  const backing=detail?new Uint8Array(n):null
   // A garment moves with whatever it hangs from.
   const sum=new Float32Array(32),hipY=V[this.b.marks.thigh1[0]*3+1]+.02,kneeY=this.mark(V,'calf1')[1],LEFT=3,RIGHT=11
   cut.forEach(({g,P,m,rank},c)=>{
    const q=g.a,s=starts[c],rim=this.rim(g,P,m),arm=g.meta?.wide?this.sleeves(g,P,m,arms,broad-.075):null,GN=new Float32Array(m*3),t=q.t0,wl=q.weld
+   // Smooth the neckline before calculating normals. Move only the boundary
+   // of the opening, leaving the points of the lapel and folds intact.
+   if(!crowd){
+    // Keep the edge clear of the shoulder as the head turns. Use the
+    // interpolated body normal so both sides of a folded collar move together.
+    if(['top','gown','coat'].includes(g.meta?.kind))for(let i=0;i<m;i++){
+     const h=ss(throat-.12,throat+.015,P[i*3+1])*ss(.21,.13,abs(P[i*3]))
+     if(!h)continue
+     if(backing&&!rim[i]&&abs(P[i*3])<.153)for(let k=i*3;k<i*3+3;k++)backing[q.on[k]]=1
+     const lift=h*(g.meta.kind==='gown'?.002:.0015)
+     for(let j=0;j<3;j++){
+      const v=q.on[i*3+j]*3,k=lift*q.w[i*3+j]*g.span.w/32767
+      for(let d=0;d<3;d++)P[i*3+d]+=N[v+d]*k
+     }
+    }
+    const ends=new Map()
+    for(let i=0;i<t.length;i+=3)for(let j=0;j<3;j++){
+     const x=t[i+j],y=t[i+(j+1)%3]
+     if(rim[x]||rim[y]||P[x*3+1]<throat-.12||abs(P[x*3])>.153)continue
+     for(const [a,b] of [[x,y],[y,x]]){
+      if(!ends.has(wl[a]))ends.set(wl[a],new Map())
+      ends.get(wl[a]).set(wl[b],b)
+     }
+    }
+    if(ends.size){
+     const raw=P.slice()
+     for(let i=0;i<m;i++){
+      const edge=ends.get(wl[i])
+      if(edge?.size!==2)continue
+      const [a,b]=edge.values()
+      for(let j=0;j<3;j++){
+       const mid=(raw[a*3+j]+raw[b*3+j])*.5
+       P[i*3+j]+=max(-.003,min(.003,(mid-raw[i*3+j])*.48))
+      }
+     }
+    }
+   }
    for(let i=0;i<t.length;i+=3){const p=t[i]*3,o=t[i+1]*3,r=t[i+2]*3,x=P[o]-P[p],y=P[o+1]-P[p+1],z=P[o+2]-P[p+2],u=P[r]-P[p],v=P[r+1]-P[p+1],w=P[r+2]-P[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [wl[t[i]]*3,wl[t[i+1]]*3,wl[t[i+2]]*3]){GN[k]+=nx;GN[k+1]+=ny;GN[k+2]+=nz}}
    for(let i=0;i<m;i++){
     const e=s+i,k0=wl[i]*3,l=hypot(GN[k0],GN[k0+1],GN[k0+2])||1;for(let k=0;k<3;k++)pos[e*3+k]=P[i*3+k];face(e,GN[k0]/l,GN[k0+1]/l,GN[k0+2]/l);uv[e*2]=q.uv[i*2]/32767*4;uv[e*2+1]=q.uv[i*2+1]/32767*4;sole=min(sole,P[i*3+1])
@@ -333,7 +376,7 @@ export class Tailor{
   if(head){
    const q=head.a,m=q.on.length/3,B=this.base[sex],F=this.bare,kp=head.span.p/32767
    const eY=(head.marks.eyes[0][1]+head.marks.eyes[1][1])/2,eZ=(head.marks.eyes[0][2]+head.marks.eyes[1][2])/2,midZ=head.marks.mid[2]
-   isLashF=i=>q.kind[i]===1&&abs(q.p[i*3+1]*kp-eY)<.025&&abs(q.p[i*3+2]*kp-eZ)<.025&&abs(q.p[i*3]*kp)<.055
+   isLashF=i=>q.kind[i]===1&&abs(q.p[i*3+1]*kp-eY)<.011&&abs(q.p[i*3+2]*kp-eZ)<.015&&abs(abs(q.p[i*3]*kp)-.031)<.02
    for(let i=0;i<m;i++){
     const e=headAt+i,l=q.lean[i]/255;let nx=q.n[i*3]/127,ny=q.n[i*3+1]/127,nz=q.n[i*3+2]/127,mx=0,my=0,mz=0
     for(let k=0;k<3;k++){let v=q.p[i*3+k]*kp;for(let j=0;j<3;j++){const o=q.on[i*3+j]*3+k;v+=(F[o]-B[o])*q.w[i*3+j]/32767}pos[e*3+k]=v}
@@ -355,7 +398,7 @@ export class Tailor{
     for(let i=0;i<m;i++){
      if(q.kind[i]!==0)continue
      const e=headAt+i,x=pos[e*3],y=pos[e*3+1],z=pos[e*3+2],dy=y-(eY+by[1]),dz=z-(midZ+by[2])
-     const inScalp=ss(.016,.038,dy)*ss(-.035,.005,dz),inSide=ss(.002,.022,dy)*ss(.012,.038,dz),inBack=ss(.085,.118,dz),inHang=ss(-.048,-.078,dy)*ss(.060,.074,hypot(x,z-cz))*ss(.020,.050,dz)
+     const inScalp=ss(.016,.038,dy)*ss(-.035,.005,dz),inSide=max(ss(.002,.022,dy)*ss(.012,.038,dz),ss(-.052,-.008,dy)*ss(.068,.083,abs(x))*ss(-.01,.025,dz)),inBack=ss(.085,.118,dz),inHang=ss(-.048,-.078,dy)*ss(.060,.074,hypot(x,z-cz))*ss(.020,.050,dz)
      const w=max(inScalp,inSide,inBack,inHang);if(!w)continue
      const lowW=ss(-.042,-.075,dy),nr=hypot(x,z-cz),lim=.052
      let tx=x,ty=y,tz=z
@@ -404,7 +447,8 @@ export class Tailor{
      for(let j=0;j<beardSrc.length;j++){
       const src=beardSrc[j],se=headAt+src,e=beardAt+l*beardSrc.length+j
       const x=pos[se*3],y=pos[se*3+1],z=pos[se*3+2],nx=nor[se*4]/127,ny=nor[se*4+1]/127,nz=nor[se*4+2]/127
-      const bf=beardField(beard,x,y,z,mx,my,mz,ey),out=bf.out*f+(bf.m>.02?.0007*f:0),drop=bf.drop*f
+      const bf=beardField(beard,x,y,z,mx,my,mz,ey),out=bf.out*f+(bf.m>.02?.0007*f:0)
+      const drop=bf.drop*f*(1+.12*Math.sin(x*831+z*221)*f)
       pos[e*3]=x+nx*out;pos[e*3+1]=y+ny*out-drop;pos[e*3+2]=z+nz*out
       nor[e*4]=nor[se*4];nor[e*4+1]=nor[se*4+1];nor[e*4+2]=nor[se*4+2]
       uv[e*2]=bf.m;uv[e*2+1]=f
@@ -413,7 +457,7 @@ export class Tailor{
      }
     }
    }
-   // Measure exact nose bridge, temples and bare mid-forehead UV after morphs.
+   // Measure exact nose bridge, temples and bare cheek UV after morphs.
    const eyM=eY+by[1],ezM=eZ+by[2],mzM=midZ+by[2];let bridgeZ=9,templeX=0,earZ=-9,foreD=9,foreUV=[.25,.26]
    for(let i=0;i<m;i++){
     if(q.kind[i]!==0)continue
@@ -421,7 +465,71 @@ export class Tailor{
     if(abs(x)<.008&&abs(dy)<.009&&z<mzM)bridgeZ=min(bridgeZ,z)
     if(dy>-.004&&dy<.014&&dz>.032&&dz<.072)templeX=max(templeX,abs(x))
     if(abs(x)>.058&&dy>-.008&&dy<.018&&dz>.065&&dz<.120)earZ=max(earZ,z)
-    if(z<mzM){const fd=hypot(x,dy-.012);if(fd<foreD){foreD=fd;foreUV=[uv[e*2],uv[e*2+1]]}}
+    if(z<mzM+.016){const fd=hypot(x-.024,dy+.019);if(fd<foreD){foreD=fd;foreUV=[uv[e*2],uv[e*2+1]]}}
+   }
+   if(detail){
+    // At conversation distance give the mouth a shallow dental arch
+    // behind its measured upper lip. Keep every crown below the gum.
+    let lip=0,front=Infinity
+    const point=(x,y,z,nx,ny,nz,u,v,kind)=>{
+     const i=next++
+     pos.set([x,y,z],i*3);face(i,nx,ny,nz);uv.set([u,v],i*2)
+     ji[i*4]=2;jw[i*4]=255;part.set([255,0,255,kind],i*4)
+     return i
+    }
+    for(let i=0;i<m;i++){
+     const j=(headAt+i)*3
+     if(q.kind[i]<100||abs(pos[j])>.009||q.open[i*3+1]<-8||pos[j+2]>=front)continue
+     front=pos[j+2];lip=pos[j+1]
+    }
+    if(front<1)for(let j=-4;j<4;j++){
+     const x=(j+.5)*.005,h=.0028-abs(x)*.068,start=next
+     for(const up of [1,0])for(const side of [-1,1]){
+      const a=x+side*.0025
+      point(a,lip+(up?.002:-h)+a*a*.8,front+.0031+a*a*24,a*23,0,-.85,(side+1)*.5,1-up,8)
+     }
+     trim.push(start,start+1,start+2,start+1,start+3,start+2)
+    }
+    // The tongue lies over the floor of the mouth, behind the teeth.
+    // Carry it down with the jaw, leaving the tip a little higher.
+    if(front<1){
+     for(let j=0;j<3;j++)for(let i=-4;i<=4;i++){
+      const u=i/4,v=j/2,x=u*.015
+      const k=point(x,lip-.0019-v*.004+u*u*.001,front+.006-v*.001+u*u*.011,u*.46,.66-v*.63,-.84,(u+1)*.5,v,10)
+      open[k*4+1]=-round(19+v*15)
+      if(i>-4&&j)trim.push(k-10,k-9,k,k-10,k,k-1)
+     }
+    }
+    // Tapered wisps follow the scalp under the same hat as the head.
+    // The three layers of beard carry shorter whiskers at the edge.
+    let seed=341
+    const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+    const strand=(i,beard)=>{
+     const j=i*3,w=i*4,x=pos[j],y=pos[j+1],z=pos[j+2],nx=nor[w]/127,ny=nor[w+1]/127,nz=nor[w+2]/127
+     const height=roll()*.003+.0016,length=roll()*.009+.009
+     const dx=beard?.002*(roll()-.5):Math.sign(x+.021)*length*.42*(1-abs(nx))
+     const dy=beard?-length*.62:-length*(.31+roll()*.42),dz=beard?.001:length*(z<ezM+.038?-.42:.72)
+     const start=next
+     for(const t of [0,.33,.66,1])for(const side of [-1,1]){
+      const r=side*.00072*(1-.72*t),out=height*Math.sin(t*2.9)-.00025
+      const k=point(x+t*dx+nx*out+r*(1-abs(nx)),y+t*dy+ny*out+(beard?0:r*abs(nx)),z+t*dz+nz*out-r*nx,nx,ny,nz,(side+1)/2,t,beard?9:7)
+      if(beard)for(let b=0;b<3;b++)open[k*4+b]=open[w+b]
+     }
+     for(let k=start;k<start+6;k+=2)trim.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+1,k,k+2,k+3,k+1)
+    }
+    // A replacement parting has its own outline. Root the wisps on
+    // that scalp so they come away with the rest of the hair.
+    if(!swap||hairHead)for(let n=0;n<900&&next+8<=detail+32+27+12*8;n++){
+     const i=(roll()*(hairHead?hairHead.a.kind.length:m))|0,v=(hairHead?hairAt:headAt)+i
+     if(hairHead?!keepHairH[i]:q.kind[i]>1)continue
+     const y=pos[v*3+1]-eyM,z=pos[v*3+2]-ezM
+     if(y<.023||y<.061&&z<.035||y<.046&&abs(pos[v*3])<.059)continue
+     strand(v,false)
+    }
+    if(BLAYERS)for(let n=0;n<6;n++){
+     const i=beardAt+2*beardSrc.length+((roll()*beardSrc.length)|0)
+     if(uv[i*2]>.42)strand(i,true)
+    }
    }
    const limX=sex==='w'?[.064,.074]:[.068,.078]
    const glass={bridgeZ:bridgeZ<5?bridgeZ:ezM-.02,templeX:max(limX[0],min(limX[1],templeX?templeX-.004:.072)),earZ:earZ>-5?min(earZ,ezM+.112):ezM+.105}
@@ -430,7 +538,22 @@ export class Tailor{
   }
   const rest=this.rest(V,sex,sole)
   marks.neck=this.mark(V,'neck');marks.fore=rest.head[8]*marks.neck[0]+rest.head[10]*marks.neck[2]+rest.head[14]
+  // An open collar can reveal the top of a shoulder when the head
+  // turns. Leave the supporting triangles underneath the rim.
+  if(detail)for(let j=0;j<a.at.length;j++){
+   const i=a.at[j]
+   if(V[3*i+1]<throat-(backing[i]?.093:.035)||abs(V[3*i])>.191)continue
+   cover[i]=0
+   const w=ss(throat-.093,throat,V[3*i+1])
+   for(let k=0;k<3;k++){
+    const e=3*j+k
+    pos[e]+=(V[3*i+k]-pos[e])*w*.55
+   }
+  }
   const levels=[0,1,2].map(l=>{
+   // Crowd bodies only use the two distant cuts. Skip the finest one
+   // before remapping vertices, so its unique corners go away as well.
+   if(farOnly&&!l)return new Uint16Array(0)
    const idx=[],t=a['t'+l];for(let i=0;i<t.length;i+=3){const x=a.at[t[i]],y=a.at[t[i+1]],z=a.at[t[i+2]];if(cover[x]&&cover[y]&&cover[z])continue;idx.push(t[i],t[i+1],t[i+2])}
    cut.forEach(({g,m},c)=>{const q=g.a,t=q['t'+l],o=over[c],s=starts[c],cuffs=cut.slice(c+1).some(d=>d.g.meta?.kind==='coat'),wrist=i=>cuffs&&[8,9,10,16,17,18].includes(a.joint[q.by[i]*4]),tucked=cut[c].P,gone=i=>tucked[i*3+1]<throat&&o[q.on[i*3]]&&o[q.on[i*3+1]]&&o[q.on[i*3+2]];for(let i=0;i<t.length;i+=3)if(!(gone(t[i])&&gone(t[i+1])&&gone(t[i+2]))&&!(wrist(t[i])||wrist(t[i+1])||wrist(t[i+2])))idx.push(s+t[i],s+t[i+1],s+t[i+2])})
    if(head){
@@ -453,13 +576,14 @@ export class Tailor{
     const bt=beardTris[l],layers=l===2?1:BLAYERS
     for(let b=0;b<layers;b++){const off=beardAt+b*beardSrc.length;for(let i=0;i<bt.length;i+=3)idx.push(off+beardMap[bt[i]],off+beardMap[bt[i+1]],off+beardMap[bt[i+2]])}
    }
+   if(!l)idx.push(...trim)
    return Uint16Array.from(idx)
   })
   // Leave out every point that nothing uses.
   const map=new Int32Array(count).fill(-1);let k=0;for(const l of levels)for(const i of l)if(map[i]<0)map[i]=k++
   const pack=(A,w)=>{const o=new A.constructor(k*w);for(let i=0;i<count;i++)if(map[i]>=0)for(let j=0;j<w;j++)o[map[i]*w+j]=A[i*w+j];return o}
   for(const l of levels)for(let i=0;i<l.length;i++)l[i]=map[l[i]]
-  return {position:pack(pos,3),normal:pack(nor,4),uv:pack(uv,2),skinIndex:pack(ji,4),skinWeight:pack(jw,4),part:pack(part,4),blink:pack(blink,4),agape:pack(open,4),levels,rest,marks,lift,count:k}
+  return {position:pack(pos,3),normal:pack(nor,4),uv:pack(uv,2),skinIndex:pack(ji,4),skinWeight:pack(jw,4),part:pack(part,4),blink:farOnly?null:pack(blink,4),agape:farOnly?null:pack(open,4),levels,rest,marks,lift,count:k}
  }
 }
 const blend=[0,0,0,0],at=[0,0,0]

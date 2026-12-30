@@ -1,5 +1,5 @@
 import {sale,castOff} from './castOff.mjs'
-// Measure actual completed WebGL work separately from the browser's
+// Measure actual completed WebGPU work separately from the browser's
 // presentation rate. Compare the same page before and after joining.
 import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
@@ -20,16 +20,12 @@ try{
   const body=(await res.text()).replace('function paintWorld(dt){','function paintWorld(dt){ if(window.measurement)return;')
     .replace('function frame(ms){',`
       window.benchmark=()=>{
-       const scene=ocean?.env?.scene
+       const scene=g.scenery
        const render=dt=>ocean.render(dt)
        return {view,g,scene,render}
       }
       function frame(ms){if(window.measurement){requestAnimationFrame(frame);last=ms;return}`)
   await r.fulfill({response:res,body})
- })
- await page.route('**/src/crossing.js*',async r=>{
-  const res=await r.fetch()
-  await r.fulfill({response:res,body:(await res.text()).replace('return {chart,render,open','return {env,chart,render,open')})
  })
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  for(const where of (process.env.AREA||'land,yard').split(',')){
@@ -49,23 +45,8 @@ try{
   const result=await page.evaluate(async modes=>{
    window.measurement=true
    const {g,view,render,scene}=window.benchmark()
-   const {renderer}=view,gl=renderer.getContext()
-   const channel=new MessageChannel()
-   const wait=()=>new Promise(resolve=>{
-    channel.port1.onmessage=resolve
-    channel.port2.postMessage(null)
-   })
-   async function drain(){
-    const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-    gl.flush()
-    let status,start=performance.now()
-    do{
-     await wait()
-     status=gl.clientWaitSync(s,0,0)
-     if(status===gl.WAIT_FAILED||performance.now()-start>3500)throw Error('GPU fence failed to retire')
-    }while(status===gl.TIMEOUT_EXPIRED)
-    gl.deleteSync(s)
-   }
+   const {renderer}=view
+   const drain=()=>Promise.race([renderer.backend.device.queue.onSubmittedWorkDone(),new Promise((_,reject)=>setTimeout(()=>reject(Error('GPU fence failed to retire')),3500))])
    const target=performance.now()
    for(let i=0;i<21;i++){g.clock+=.016;render(.016);if(i%5===4)await drain()}
    const results={warm:Math.round(performance.now()-target)}
@@ -83,17 +64,16 @@ try{
      const t=performance.now()
      for(let j=0;j<4;j++){
       const t0=performance.now()
-      if(phase==='empty')gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      if(phase==='empty')renderer.clear(true,true,false)
       else{g.clock+=.016;render(.016)}
       cpu.push(performance.now()-t0)
-      draws.push(renderer.info.render.calls)
+      draws.push(renderer.info.render.drawCalls)
      }
      await drain()
      done.push((performance.now()-t)/4)
     }
     results[phase]={mean:+((performance.now()-start)/56).toFixed(2),cpuP95:quant(cpu,.95),gpuAndCpu:quant(done,.5),p90:quant(done,.9),draws:quant(draws,.5)}
    }
-   channel.port1.close();channel.port2.close()
    return results
   },(process.env.PHASES||'empty,full').split(','))
   console.log(result)

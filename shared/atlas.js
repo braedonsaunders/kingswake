@@ -3,12 +3,12 @@ import {ports} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
 import {grade} from './roads.js'
-import {seatSettle} from './settle/kit.js'
+import {seatSettle,seatSteps} from './settle/kit.js'
 import {decodeCountry} from './country.js'
 
-// The beaches people drive to: the whole waterfront of the east shore, down to
-// the mouth of the La Vase, the lighthouse beach, and the two islands of sand.
-export const beaches=[{x:34050,z:-7300,r:900},{x:35000,z:-5900,r:1200},{x:35900,z:-4000,r:1300},{x:36700,z:-2100,r:1100},{x:37665,z:5006,r:480},{x:1371,z:801,r:1700,wide:46},{x:5342,z:2004,r:560}]
+import {beaches,shield} from './shore.js'
+
+export {beaches}
 // UTM 17 N in metres, origin E584000 N5122000. Keep Z increasing south, the
 // same convention as the on-foot camera. Centre meridian of zone 17 is 81°W.
 function lonlat(x,z){
@@ -27,6 +27,16 @@ function lonlat(x,z){
 // only needed in the cells next to a shoreline. The coarse field handles
 // open water and distant terrain, with every island ring retained up close.
 export function decodeAtlas(buffer,country=null,tiled=null){
+ return finish(readAtlas(buffer,country,tiled))
+}
+
+function finish(parts){
+ let step
+ do{step=parts.next()}while(!step.done)
+ return step.value
+}
+
+function* readAtlas(buffer,country,tiled){
  const [version,nx,nz,step,n]=new Uint32Array(buffer,0,5)
  if(version!==1||nx!==5120||nz!==2304||step!==20||n<1038||n>4000)throw Error('Unrecognized shore survey')
  const hx=nx*step/2,hz=nz*step/2
@@ -38,6 +48,7 @@ export function decodeAtlas(buffer,country=null,tiled=null){
   const pairs=new Float32Array(buffer,index,2*count);index+=8*count
   const ring=[]
   for(let j=0;j<count;j++){
+   if((j&2047)===0)yield
    const x=pairs[j*2],z=pairs[j*2+1]
    ring.push([x,z])
    if(j===0)continue
@@ -133,20 +144,44 @@ export function decodeAtlas(buffer,country=null,tiled=null){
   fine.set(id,list)
   return list
  }
- function height(x,z){
-  const sample=fast(x,z)
+ function lakeEdge(x,z){
   const list=closeEdges(x,z)
-  if(!list)return sample
+  if(!list)return 36
   let best=36*36
   for(let i=0;i<list.length;i++){
    const d=squaredDistance(list[i],x,z)
    if(d<best)best=d
   }
-  if(best>=36*36)return sample
-  const d=Math.sqrt(best),wet=water(x,z),s=wet?-1:1
+  return Math.sqrt(best)
+ }
+ // Thin soil on exposed rock extends much farther than the wave wash.
+ // Test a survey cell once for all its trunks, including on tiny islands.
+ const rim=new Map()
+ function nearLake(x,z){
+  const i=Math.floor(x/20),j=Math.floor(z/20),id=i+j*8192
+  if(rim.has(id))return rim.get(id)
+  x=i*20+10;z=j*20+10
+  let near=false
+  for(let u=Math.floor((x-150)/cell);!near&&u<=Math.floor((x+150)/cell);u++)
+   for(let v=Math.floor((z-150)/cell);!near&&v<=Math.floor((z+150)/cell);v++){
+    const edges=squares.get(key(u,v))
+    if(edges)for(const e of edges)if(squaredDistance(e,x,z)<150*150){near=true;break}
+   }
+  if(rim.size>=8192)rim.clear()
+  rim.set(id,near)
+  return near
+ }
+ const relief=country&&shield(country,fast)
+ if(country)Object.assign(country,{lakeEdge,nearLake,lastEdge:36})
+ function height(x,z){
+  const sample=fast(x,z),d=lakeEdge(x,z)
+  if(country)country.lastEdge=d
+  if(d>=36)return sample
+  const wet=water(x,z),s=wet?-1:1
   const ramp=Math.min(1,d/36)
   const blend=ramp*ramp*(3-2*ramp)
-  return s*((1-blend)*d*(wet?.19:.155)+blend*Math.max(s*sample,.45))
+  const h=s*((1-blend)*d*(wet?.19:.155)+blend*Math.max(s*sample,.45))
+  return wet||!relief?h:relief(x,z,d,h)
  }
  function nearest(x,z){
   let min=Infinity,winner
@@ -159,7 +194,7 @@ export function decodeAtlas(buffer,country=null,tiled=null){
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
  country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
  // Only now does the ground lie as it will. A place seated before this floats.
- seatSettle(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
+ yield* seatSteps(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
  // The lie of the land before anybody cut a road through it. Towns and farms
  // are laid out on this, so that a new road never moves a house.
  const raw=country?(x,z)=>mould(x,z,country.shape(x,z,height(x,z))):(x,z)=>mould(x,z,height(x,z))
@@ -169,12 +204,16 @@ export function decodeAtlas(buffer,country=null,tiled=null){
  const baseGround=country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z))
  return {ports,coast,country,still,height:shaped,raw,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
   water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
-  _reseat:()=>seatSettle(baseGround)}
+  _reseat:changed=>seatSettle(baseGround,changed)}
 }
 
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into
 // exact bit-for-bit raster grids on demand.
 export function decodeTiledAtlas(baseBuf){
+ return finish(tiledSurvey(baseBuf))
+}
+
+export function* tiledSurvey(baseBuf,initial=[]){
  const dv=new DataView(baseBuf)
  if(dv.getUint32(0,true)!==0x4B574C42)throw Error('Unrecognized tiled shore survey')
  const metaLen=dv.getUint32(4,true)
@@ -203,18 +242,17 @@ export function decodeTiledAtlas(baseBuf){
  const cox=ox>>2,coz=oz>>2,coPlane=cox*coz
  const ocan=new Uint8Array(baseBuf,at,5*coPlane);at+=pad4(5*coPlane)
 
- const clearance=new Int16Array(nx*nz)
- const bed=hasBed?new Int16Array(nx*nz):null
- const cover=new Uint8Array(nx*nz)
- for(let y=0;y<nz;y++){
-  const oy=Math.min(oz-1,Math.floor(y/CO))*ox,row=y*nx
-  for(let x=0;x<nx;x++){
-   const si=oy+Math.min(ox-1,Math.floor(x/CO))
-   clearance[row+x]=oc[si]
-   if(bed)bed[row+x]=ob[si]
-   cover[row+x]=ocov[si]
+ // Each overview cell fills a square. Expand one row per strip and
+ // copy it for the other seven, including across all five canopy planes.
+ function expand(source,width){
+  const out=new source.constructor(source.length*CO*CO)
+  for(let row=0,i=0;row<out.length;row+=width*CO){
+   for(let j=row;j<row+width;j+=CO)out.fill(source[i++],j,j+CO)
+   for(let y=1;y<CO;y++)out.copyWithin(row+y*width,row,row+width)
   }
+  return out
  }
+ const clearance=expand(oc,nx),bed=hasBed?expand(ob,nx):null,cover=expand(ocov,nx)
  // Stamp exact high-res patches around all 18 ports so district(), headOf(),
  // and berthOf() match the server atlas before distant tiles arrive.
  if(portPatches){
@@ -233,17 +271,11 @@ export function decodeTiledAtlas(baseBuf){
    }
   }
  }
- const cnx=nx>>2,cnz=nz>>2,cPlane=cnx*cnz
- const canopy=new Uint8Array(5*cPlane)
- for(let p=0;p<5;p++){
-  for(let y=0;y<cnz;y++){
-   const oy=Math.min(coz-1,Math.floor(y/CO))*cox,row=p*cPlane+y*cnx
-   for(let x=0;x<cnx;x++)canopy[row+x]=ocan[p*coPlane+oy+Math.min(cox-1,Math.floor(x/CO))]
-  }
- }
+ const canopy=expand(ocan,nx>>2)
 
+ yield
  const country=decodeCountry(baseBuf,{head:landHead,block,cover,canopy})
- const chart=decodeAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
+ yield
  const tw=nx/TX,th=nz/TZ,hx=nx*step/2,hz=nz*step/2
  const loaded=new Uint8Array(TX*TZ)
 
@@ -276,10 +308,23 @@ export function decodeTiledAtlas(baseBuf){
   }
   country.stampTile(tx,ty,w,h,tcov,tcan)
   loaded[ty*TX+tx]=1
-  if(reseat)chart._reseat()
+  if(reseat){
+   // Cover samples wander by up to 17.5 m and interpolate across
+   // a cell boundary. Include both sides of the seam and the whole
+   // footprint of any settlement that touches this tile.
+   const x=x0*step-hx,z=y0*step-hz,edge=step*2
+   chart._reseat(s=>{
+    const r=(s.reach??s.r)+edge
+    return s.x+r>=x&&s.x-r<=x+w*step&&s.z+r>=z&&s.z-r<=z+h*step
+   })
+  }
   return [tx,ty]
  }
 
+ // The initial squares are already here. Stamp them before seating the
+ // settlements so every house is placed just once, on the exact survey.
+ for(const tile of initial){applyTile(tile,false);yield}
+ const chart=yield* readAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
  return Object.assign(chart,{
   tiled:true,tx:TX,tz:TZ,tileLoaded:loaded,tilesFor,applyTile,
   hasAt:(x,z,margin=120)=>tilesFor(x,z,margin).every(([tx,ty])=>loaded[ty*TX+tx]===1)

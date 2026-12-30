@@ -29,7 +29,9 @@ The king has died without an heir, the roads to the capital are closed, and ever
 
 ## Play
 
-You need Node.js 22.12 or later and a desktop browser with WebGL 2. Everything the game needs is in this repository. It asks for no keys and calls no outside services.
+To play, use a desktop browser with **WebGPU** and graphics acceleration enabled. Open the game over HTTPS, or use localhost or 127.0.0.1 on the server itself. An ordinary HTTP address on your home network will show the graphics help page. The server can run without a graphics card.
+
+To host the game, install Node.js 22.12 or later. Everything the game needs is in this repository. It asks for no keys and calls no outside services.
 
 ```sh
 npm ci
@@ -123,13 +125,14 @@ node tests/justice.visual.js
 node tests/quests.visual.js
 node tests/shore.mjs
 OUT=output/fishing node tests/angling.visual.js
-node tests/pace.mjs
-node tests/streaming.mjs
+QUALITY=high TRIPS=west-market,deep-forest node tools/frames.mjs
 ```
 
-`tests/play.mjs` starts and stops its own server. So does `tests/shore.mjs`, using the built files. The frame checks separate browser presentation, CPU submission and completed WebGL work. Results depend on display scheduling, browser load and quality settings.
+`tests/play.mjs` starts and stops its own server. So does `tests/shore.mjs`, using the built files. The frame recorder measures browser presentation and CPU submission, plus GPU time on devices with timestamp queries. Run `node tests/webgpu-entry.mjs http://127.0.0.1:4181` against a **production** server on that port to check that graphics help loads without downloading the game.
 
 ## Credits
+
+[Renderer, tools, fonts, art and survey licences](docs/licences.md) · [WebGPU requirements and returning players](docs/webgpu.md)
 
 Lake, land and depths: contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario) and the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). Full notices are in [docs/geography.md](docs/geography.md).
 

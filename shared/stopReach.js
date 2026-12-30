@@ -29,7 +29,7 @@ export const CUSTOM_EXTENT={
  'mudhen-bell':1.71,'mudhen-drydock':5.91,'net-drying-reels':3.88,'net-wheel':3.27,
  'ox-collar-post':2.11,'parasol-arch':1.95,'parasol-stand':2.84,pickerel:6,
  'pike-notch-post':2.13,'pike-vane':1.75,'pinebar-schooner-hull':6,
- 'rail-anvil-forge':2.72,'reef-bell':1.79,'sawdust-mountain':6,
+ 'copper-wash-boiler':1.05,'goose-watch-glass':.95,'iron-rung-outcrop':1.75,'leaning-table-rock':1.85,'portage-stilt-rack':1.65,'quitting-watch-rock':1.55,'rail-anvil-forge':2.72,'reef-bell':1.79,'sawdust-mountain':6,
  'shoal-beacon-lens':2.04,sleeper:4.12,'sleigh-runners':3.11,'snow-gauge-mast':1.3,
  'south-alder-piano':2.35,'south-apple-trees':4.93,'south-bake-oven':1.97,
  'south-beacon-spar':3.54,'south-beaver-work':3.58,'south-berry-dome':3.95,

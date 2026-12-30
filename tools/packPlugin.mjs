@@ -72,7 +72,8 @@ export function buildLakeSplit(publicDir,cacheDir){
  const landPath=join(publicDir,'lake','land.bin')
  if(!existsSync(shorePath)||!existsSync(landPath))return {}
  const sStat=statSync(shorePath),lStat=statSync(landPath)
- const sig=`v3:${sStat.size}:${sStat.mtimeMs}:${lStat.size}:${lStat.mtimeMs}`
+ // The packed cover includes strand(), even when neither survey changed.
+ const sig=`v4:${hashOf(JSON.stringify(beaches))}:${sStat.size}:${sStat.mtimeMs}:${lStat.size}:${lStat.mtimeMs}`
  const dir=join(cacheDir,'lake')
  const sigFile=join(dir,'sig.txt')
  const files={}

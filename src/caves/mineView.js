@@ -353,7 +353,7 @@ export function buildDoors(c,rockMat){
  const sparkMat=new T.MeshBasicMaterial({color:0xffdd66})
  for(const d of c.doors){
   const [dx,dz]=mouthBasis(d),yaw=atan2(dx,dz)
-  // Keep wall at cave-local origin so gneiss ShaderMaterial evaluates `at = position` at the real underground spot!
+  // Keep the wall at the cave origin so the strata line up with the surrounding gneiss.
   const wall=new T.Group()
   const w=d.w||4.2,h=d.h||3.4
   const mWall=new T.Matrix4().compose(new T.Vector3(d.at[0],d.at[1],d.at[2]),new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)),new T.Vector3(1,1,1))

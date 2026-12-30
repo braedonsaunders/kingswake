@@ -1,3 +1,4 @@
+import {ride} from './webgpu/lakeMotion.js'
 import {founder} from '../shared/marine.js'
 import * as T from 'three'
 import {sides} from './portsMason.js'
@@ -38,7 +39,9 @@ export function moor(site,palette,l){
   for(const f of sides){
    const v=new T.Vector3(boat.x,1,boat.z+length*f)
    const post=(boat.front?piles:posts).reduce((a,b)=>v.distanceToSquared(a)<v.distanceToSquared(b)?a:b)
-   pair.push({post,end:new T.Vector3(0,boat.rig?1.16:.8,f*length*(boat.side===1?-1:1))})
+   const end=new T.Vector3(0,boat.rig?1.16:.8,f*length*(boat.side===1?-1:1))
+   v.y=end.y+.06
+   pair.push({post,end,rest:post.distanceTo(v)})
   }
   ends.set(boat,pair)
  }
@@ -55,12 +58,13 @@ export function moor(site,palette,l){
  const a=new T.Vector3(),b=new T.Vector3(),delta=new T.Vector3(),line=new T.Object3D()
  let warp=0
  function tie(boat,matrix){
-  for(const {post,end} of ends.get(boat)){
+  for(const {post,end,rest} of ends.get(boat)){
    pin.copy(end).applyMatrix4(matrix)
+   const taut=T.MathUtils.smoothstep(pin.distanceTo(post),rest-.16,rest+.21)
    a.copy(pin)
    for(let j=1;j<=bends;j++){
     b.lerpVectors(pin,post,j/bends)
-    b.y-=.26*sin(j*PI/bends)
+    b.y-=(.34-.3*taut)*sin(j*PI/bends)
     line.position.lerpVectors(a,b,.5)
     const len=delta.subVectors(b,a).length()
     line.quaternion.setFromUnitVectors(up,delta.normalize())
@@ -91,7 +95,7 @@ export function moor(site,palette,l){
  const p=new T.Object3D(),stream=new T.Matrix4(),pivot=new T.Matrix4().makeTranslation(0,0,.78)
  let last=-1
  return {
-  update(t,eye,w,camera){
+  update(t,eye,w,camera,sea){
    const dist=Math.hypot(eye.x,eye.z)
    master.visible=dist<580
    if(!master.visible){master.matrixWorldAutoUpdate=false;last=-1;return}
@@ -115,8 +119,17 @@ export function moor(site,palette,l){
      const near=Math.hypot(eye.x-x,eye.z-z)<70
      if(!inView&&!near&&!loads[i])continue
      const wave=t*1.88+phase
-     p.position.set(x+side*(.12+.07*cos(wave*.69)),.06+.073*sin(wave),z+.094*sin(wave*.44))
-     p.rotation.set(.021*sin(wave*.93),.024*cos(wave*.46)+(side===1?PI:0),.043*sin(wave*1.24),'YXZ')
+     const yaw=.024*cos(wave*.46)+(side===1?PI:0)
+     p.position.set(x+side*(.12+.07*cos(wave*.69)),.06,z+.094*sin(wave*.44))
+     const at=site.d.world(p.position.x,p.position.z)
+     const motion=ride(sea,at.x,at.z,site.d.yaw-yaw,rig?7.66:4.84,rig?2.2:1.62)
+     // The fender stops the inboard swing. Outboard, the two
+     // warps pull tight in turn as a crest passes down the berth.
+     const tug=Math.tanh(motion.roll*7+motion.y*3)
+     p.position.x+=side*Math.max(-.046,tug*.15)
+     p.position.z+=Math.tanh(motion.pitch*8)*.14
+     p.position.y+=motion.y
+     p.rotation.set(motion.pitch,yaw+tug*.032,motion.roll,'YXZ')
      p.scale.setScalar((rig?.98:.91)+.055*sin(phase))
      const key=keys[i]
      const d=w?.province.damageAtSea?.[key]
@@ -148,7 +161,7 @@ export function moor(site,palette,l){
   },
   dispose(){
    for(const m of master.children)if(m.isInstancedMesh){m.geometry.dispose();m.dispose()}
-   for(const {loads} of list)for(const load of loads)load?.traverse(o=>{if(o.isMesh&&!o.isGoods)o.geometry.dispose();if(!o.isGoods)o.release?.()})
+   for(const {loads} of list)for(const load of loads)load?.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.geometry.userData.shared)o.geometry.dispose();if(!o.isGoods)o.release?.()})
    master.removeFromParent()
   }
  }

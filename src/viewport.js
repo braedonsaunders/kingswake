@@ -6,9 +6,9 @@ import {makeEating} from './eating.js'
 import {makeArmful} from './armful.js'
 import {holdStage} from './hold.js'
 import {lend} from './easel.js'
-import {patience} from './late.js'
+import {gameRenderer} from './webgpu/game.js'
 import {zoom} from './zoom.js'
-import {graphics} from './gpu.js'
+import {graphics,firstQuality,watchPace,saveOptions} from './gpu.js'
 import {inHand} from './strikePoint.js'
 import {pictureSize,strongChip} from './pictureSize.js'
 
@@ -32,29 +32,27 @@ T.Skeleton.prototype.update=function(){
 }
 
 // The one canvas, and what is held in front of it.
-export function viewport(game){
+export async function viewport(game,lost){
  const {options}=game
- const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
- lend(renderer);patience(renderer)
- renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.shadowMap.enabled=options.quality!=='low'
- renderer.shadowMap.type=T.PCFShadowMap
- renderer.shadowMap.autoUpdate=false
- renderer.info.autoReset=false
- renderer.autoClear=false
- renderer.localClippingEnabled=true
+ const renderer=await gameRenderer(lost)
+ graphics(renderer.gpu.chip)
+ await firstQuality(renderer.gpu.device,options)
+ renderer.gpu.quality=options.quality
+ lend(renderer)
  // The picture resolves at up to two pixels per point. The world inside it
  // draws at a fraction of that, set by frameScale.
  // A television has more than eight million of them. A chip that can keep up gets
  // to fill it from the start, any other as soon as it has shown that it can.
  const full=8300000,strong=strongChip(graphics().name)
- let pixels=options.quality==='high'||options.quality==='balanced'&&strong?full:options.quality==='low'?1300000:5200000
+ let pixels=options.quality==='high'||options.quality==='balanced'&&strong?full:options.quality==='low'?1000000:2500000
  // Unless somebody has said what they want: then it is the screen, point for
  // point, and the world is drawn with all of them or with the share they chose.
- const chosen=()=>({full:1,75:.75,50:.5})[options.resolution]||0
+ const scales={full:1,quality:2/3,balanced:1/1.7,performance:.5,75:.75,50:.5}
+ const chosen=()=>scales[options.resolution]||0
  const resize=()=>{
-  if(chosen()){renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);return}
-  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2*zoom()))
+  const limit=renderer.gpu.device.limits.maxTextureDimension2D/Math.max(1,innerWidth,innerHeight)
+  const auto=Math.min(Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2*zoom())
+  renderer.setPixelRatio(Math.min(limit,devicePixelRatio,chosen()?Infinity:auto))
   renderer.setSize(innerWidth,innerHeight)
  }
  addEventListener('resize',resize)
@@ -108,24 +106,45 @@ export function viewport(game){
   if(!canvas.isConnected)document.querySelector('#game').replaceChildren(canvas)
  }
  const native=()=>innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
- return {renderer,canvas,hold,mount,strong,chosen,refit:resize,finer(){if(chosen()||options.quality==='low'||pixels>=full||native()<=pixels*1.02)return false;pixels=full;resize();return true}}
+ // The live scene can change its resolution and update cadence. Materials
+ // and models made for one preset switch on the next visit to the lake.
+ const pace=watchPace(options)
+ function lower(dt){
+  const next=pace(dt)
+  if(!next)return
+  options.quality=next
+  saveOptions(options)
+  return next
+ }
+ return {renderer,canvas,hold,mount,strong,chosen,lower,budget:options.quality,refit:resize,finer(){if(chosen()||options.quality==='low'||pixels>=full||native()<=pixels*1.02)return false;pixels=full;resize();return true}}
 }
 
 // How finely the world itself is drawn. The resolve, the sight and the text keep
 // the sharpness of the screen. See pictureSize.js for how it is settled.
 export function frameScale(quality,view){
  const size=()=>view.canvas.width*view.canvas.height
- let have=size(),pick=pictureSize({have,quality,strong:view.strong}),native=innerWidth*innerHeight
+ // At 4K spend the spare samples on reconstruction. A fixed resolution
+ // selected in Settings always wins, including Native.
+ const maximum=have=>quality==='high'?Math.min(1,Math.sqrt(2560*1440/have)):1
+ let have=size(),cap=maximum(have),native=innerWidth*innerHeight
+ const scale=from=>pictureSize({have:have*cap*cap,quality,modest:!view.strong&&quality==='balanced',strong:view.strong,from})
+ let pick=scale(0)
  return (dt,mode)=>{
   if(import.meta.env?.VITE_DIAG&&globalThis.kwScale)return globalThis.kwScale
   // How fast it has been going lately, for the page that offers the choice.
   if(dt<.5&&dt>.001&&(mode==='play'||mode==='nav'||mode==='fly'))view.pace=(view.pace||dt)+(dt-(view.pace||dt))*.03
   if(view.chosen())return view.chosen()
-  if(have!==size()){have=size();const seen=innerWidth*innerHeight;pick=pictureSize({have,quality,strong:view.strong,from:seen===native?pick.pixels:0});native=seen}
-  if(mode!=='play'&&mode!=='nav'&&mode!=='fly'||dt>.15||dt<.002||document.hidden)return pick.scale
+  if(have!==size()){have=size();cap=maximum(have);const seen=innerWidth*innerHeight;pick=scale(seen===native?pick.pixels:0);native=seen}
+  if(mode!=='play'&&mode!=='nav'&&mode!=='fly'||dt>.15||dt<.002||document.hidden)return cap*pick.scale
+  const lower=view.lower?.(dt)
+  if(lower){
+   quality=view.budget=lower
+   cap=maximum(have)
+   pick=scale(Math.min(pick.pixels,lower==='low'?640000:1350000))
+  }
   const now=pick.step(dt)
   // Everything it was allowed, and still not working hard: the screen can have all its points.
   if(pick.easy&&view.finer())have=0
-  return now
+  return cap*now
  }
 }

@@ -3,7 +3,7 @@
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import assert from 'node:assert/strict'
-const v=await voyage('lakemap',({at,p,w})=>{p.first={s:9};at('swing1',.3,-.9,undefined,0);w.time=900;p.cups={town:3,arm:1};p.heard=['fleche','camp'];p.shoot={best:94,won:2,shot:5};p.skies=['wall','aurora','moon'];p.beasts=['moose','loon'];p.keeps=['weatherglass'];p.maps=['pipe','anchor'].filter(Boolean);p.places=['west-bay'];p.odd=['bench1','bell1','swing1'];p.sights=['nightglass','haven'];p.waypoint={x:-9000,z:1500,name:'Waypoint'}},{width:1440,height:860,init:fakePad})
+const v=await voyage('lakemap',({at,p,w})=>{p.first={s:9};at('swing1',.3,-.9,undefined,0);w.time=900;p.cups={town:3,arm:1};p.heard=['fleche','camp'];p.shoot={best:94,won:2,shot:5};p.skies=['wall','aurora','moon'];p.beasts=['moose','loon'];p.keeps=['weatherglass'];p.maps=['pipe','anchor'].filter(Boolean);p.places=['west-bay'];p.odd=['bench1','bell1','swing1'];p.sights=['nightglass','haven'];p.waypoint={x:p.travel.x+350,z:p.travel.z+240,name:'Waypoint'}},{width:1440,height:860,init:fakePad})
 const {page,snap}=v,{press,push,down}=thumbs(page,snap),q=s=>page.locator(s),open=()=>page.evaluate(()=>{const e=document.querySelector('.lakebook');return e?.checkVisibility()?e.classList.contains('open'):null})
 const box=s=>q(s).boundingBox(),inside=async s=>{const b=await box(s),z=page.viewportSize();assert(b&&b.x>=0&&b.y>=56&&b.x+b.width<=z.width&&b.y+b.height<=z.height,s+' '+JSON.stringify(b));return b}
 const apart=(a,b)=>a.x+a.width<=b.x+1||b.x+b.width<=a.x+1||a.y+a.height<=b.y+1||b.y+b.height<=a.y+1
@@ -16,7 +16,7 @@ try{
   const m=await box('#lb-map');assert.deepEqual([m.x,m.y,m.width,m.height],[0,0,1440,860])
   await snap('map');await inside('#lb-card')
   await page.click('[data-lb="tab/places"]');await wait(700);assert.equal(await open(),true);await snap('places')
-  await page.click('[data-lb="see/p.gull-island"]').catch(()=>page.click('.lb-row >> nth=6'));await wait(1100)
+  await page.locator('.lb-row',{hasText:'Gull Island'}).first().click();await wait(1100)
   const a=await inside('#lb-card'),d=await box('.lb-drawer');assert(apart(a,d));await snap('place')
   for(const k of ['wonders','echoes','beasts','races','legend']){await page.click(`[data-lb="tab/${k}"]`);await wait(500)
    if(k==='beasts'){await page.click('[data-lb="see/b.moose"]');await wait(350);assert(await q('.lb-list .lb-note').isVisible())}
@@ -26,7 +26,12 @@ try{
   await page.click('[data-lb="all"]');await wait(700)
   // Every town on the chart opens its card where it can be read.
   const spot=await page.evaluate(()=>{const b=document.getElementById('lb-map').getBoundingClientRect();return {w:b.width,h:b.height}});assert.equal(spot.w,1280)
-  assert.equal(await page.evaluate(()=>Math.round(document.querySelector('.lakebook>.close').getBoundingClientRect().y)),64)
+  // The map now shares the ledger's exit button and top rail.
+  const exit=await box('#ledger [data-exit]'),rail=await box('#ledger')
+  // At 720p the rail is 7vh, including its one-pixel bottom rule.
+  assert.ok(Math.abs(rail.height-page.viewportSize().height*.07)<1/64)
+  assert.equal(exit.y,0);assert.equal(exit.height,rail.height-1)
+  assert(exit.width>0&&exit.x+exit.width<=spot.w)
   await page.mouse.click(1130,470);await wait(500);await inside('#lb-card');await snap('small-town')
   // A town says which steamers are due.
   const town=await page.evaluate(()=>{const k=window.kw,c=document.getElementById('lb-map');window.kw.book.pick('h.west');return !!c});assert(town);await wait(900);assert.equal(await q('#lb-card .lb-times span').count(),3);await snap('small-harbour')

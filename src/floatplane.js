@@ -1,3 +1,4 @@
+import {propeller} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {exhaust} from './carriages.js'
 import {dressed} from './dress.js'
@@ -8,7 +9,7 @@ const {abs,max,min,exp,PI}=Math
 export function floatplane(look){
  const root=new T.Group(),base=ride('plane',look?.paint?o=>paintPlane(o,look.paint):null),{hip,stick,lever,thigh,calf,vent}=fits.plane,steam=exhaust(root,...vent)
  // A turning propeller is a disc of light and not two blades standing still.
- const disc=new T.Mesh(new T.CircleGeometry(1.45,40),blur());disc.position.set(0,1.795,-1.42);disc.renderOrder=4;disc.visible=false
+ const disc=new T.Mesh(new T.CircleGeometry(1.45,40),propeller());disc.position.set(0,1.795,-1.42);disc.renderOrder=4;disc.visible=false
  root.add(base.root,disc)
  let person,spun=0,rate=0,climb=0,roll=0,yaw=0
  function update(p,t,dt,v,d,day,first){
@@ -30,13 +31,3 @@ export function floatplane(look){
  }
  return {root,update,dispose(){steam.dispose();disc.geometry.dispose();disc.material.dispose();base.dispose();root.removeFromParent()}}
 }
-const blur=()=>new T.ShaderMaterial({name:'Propeller',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{k:{value:0},day:{value:1},spin:{value:0}},
- vertexShader:'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform float k,day,spin;varying vec2 q;
-  void main(){float r=length(q),a=atan(q.y,q.x);float blade=.5+.5*cos(2.*(a-spin*.12));
-   float tip=smoothstep(.93,.95,r)*(1.-smoothstep(.985,1.,r));
-   float o=k*(1.-smoothstep(.96,1.,r))*smoothstep(.06,.2,r)*(.10+.10*blade*blade+.16*tip);
-   gl_FragColor=vec4(mix(vec3(.21,.12,.06),vec3(.75,.55,.26),tip)*day,o);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})

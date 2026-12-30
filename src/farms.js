@@ -39,13 +39,14 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   return l
  }
  let last=[1e9,1e9,0],builds=-1,waiting=true
- function fill(x,y,z,first){
+ function* fill(x,y,z,first,slice){
   const up=max(0,y-land.height(x,z)-12),grow=min(2,1+up/90),R=span.stook[2]*(up>30?1.25:1),I=floor(x/wide+.13*sin(z*.004)),J=floor(z/deep),w=g.w?.province,start=performance.now()
   waiting=false
   const near=[]
   for(let i=I-Math.ceil(R/wide);i<=I+Math.ceil(R/wide);i++)for(let j=J-Math.ceil(R/deep);j<=J+Math.ceil(R/deep);j++){
    if(!lots.has(key(i,j))&&!first&&performance.now()-start>1.4){waiting=true;continue}
    const l=lot(i,j);if(l.any)near.push(l)
+   if(slice)yield
   }
   if(!near.length&&!pools)return
   pools??={snake:pool('snake',[260,1500,3600]),down:pool('down',[40,400]),stook:pool('stook',[90,700,3600]),cock:pool('cock',[60,260,1400])}
@@ -102,11 +103,13 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   yard.updateMatrixWorld(true);yard.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  let from=[1e9,1e9],early=true
- function update(dt,camera){
+ const update=(dt,camera)=>landing(dt,camera,false).next().value
+ function* landing(dt,camera,slice=true){
   const {x,y,z}=camera.position,start=performance.now(),first=early;early=false
+  if(slice&&!surveyed){yield* survey;surveyed=true}
   if(!surveyed){do{if(survey.next().done){surveyed=true;break}}while(first||performance.now()-start<1.2)}
   let count=g.w?.province?.builds?.length||0;const all=g.w?.province?.farms;for(const k in all)count+=1000*all[k].gone.length+.5
-  if(waiting||hypot(x-last[0],z-last[1])>9||abs(y-last[2])>14||count!==builds){last=[x,z,y];builds=count;fill(x,y,z,first)}
+  if(waiting||hypot(x-last[0],z-last[1])>9||abs(y-last[2])>14||count!==builds){last=[x,z,y];builds=count;yield* fill(x,y,z,first,slice)}
   if(!surveyed)return
   let close=null,best=150
   for(const h of homes){
@@ -114,10 +117,16 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
    let entry=live.get(h)
    if(d>(low?200:330)){if(entry&&d>(low?240:390)){entry.folk?.dispose();entry.folk=null;fell(entry.root);live.delete(h);drawn=''}continue}
    if(!entry){entry={root:new T.Group(),lights:[]};entry.root.name='Farm '+h.id;entry.root.matrixAutoUpdate=false;entry.root.visible=false;scene.add(entry.root);live.set(h,entry);entry.job=raise(h,entry)}
-   while(entry.job&&(first&&d<200||performance.now()-start<2.2))if(entry.job.next().done){entry.job=null;entry.ready=true;entry.root.visible=true;drawn=''}
+   while(entry.job&&(first&&d<200||performance.now()-start<2.2)){
+    if(entry.job.next().done){entry.job=null;entry.ready=true;entry.root.visible=true;drawn=''}
+    if(slice)yield
+   }
    if(entry.ready&&throng)people(h,entry,dt,camera,d)
   }
-  for(const o of odd.values())while(o.job&&(first||performance.now()-start<2.2))if(o.job.next().done)o.job=null
+  for(const o of odd.values())while(o.job&&(first||performance.now()-start<2.2)){
+   if(o.job.next().done)o.job=null
+   if(slice)yield
+  }
   if(!drawn||hypot(x-from[0],z-from[1])>300){drawn='y';from=[x,z];distance_(x,z)}
   close&&best<130?wearFarm(close):overgrowFarm();murmur(dt,close,best)
  }
@@ -193,5 +202,5 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  // The barn keeps the sky out.
  const rooms=eye=>{const l=[];for(const [h,v] of live)if(v.ready){const b=h.parts.barn;if(hypot(b.x-eye.x,b.z-eye.z)<60)l.push({x:b.x,z:b.z,a:h.a,w:6.6,d:4.6,y0:b.y-.2,y1:b.y+6.6})}return l}
  const bodies=(x,z,r,out)=>{for(const e of live.values())e.folk?.bodies(x,z,r,out)}
- return {update,rooms,live,homes,near,guide,event,bodies,arms:()=>mine()?.f.carry||null,at(x,z){return [...live].find(([h])=>hypot(h.x-x,h.z-z)<40)?.[1]}}
+ return {update,landing,rooms,live,homes,near,guide,event,bodies,arms:()=>mine()?.f.carry||null,at(x,z){return [...live].find(([h])=>hypot(h.x-x,h.z-z)<40)?.[1]}}
 }

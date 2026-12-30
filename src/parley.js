@@ -1,16 +1,14 @@
 import './parley.css'
 import * as T from 'three'
+import {seatAt,approach} from './parleySeat.js'
 import {aside} from './throng.js'
 import {direct,act,rest} from './stageDirections.js'
 // Talking to somebody. The eye goes to them, the world behind them softens, and
 // what they say and what can be said back is laid over the picture. The pages
 // themselves come from the realm and the landmarks; this only sets the scene.
 const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(sin(a),cos(a))
-// Where the camera stands: off to a side, how far, how high against their eyes,
-// and how long a lens. It sits down once and stays there until they have finished.
-const shot=[.34,1.86,-.02,30]
 export function makeParley(g){
- let who=null,k=0,going=false,side=1,line='',pretend=0,spans=[],body=null,seat=null
+ let who=null,k=0,going=false,side=1,line='',pretend=0,reading='',heard=false,spans=[],body=null,seat=null
  const H=new T.Vector3(),P=new T.Vector3(),E=new T.Vector3(),eyes=new T.Vector3(),look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),lens={k:0,from:2,to:9}
  const headAt=()=>{who.head.getWorldPosition(H);H.y+=.155;if(g.walker?.deck){H.x+=g.steam.step.x;H.z+=g.steam.step.z}return H}
  const facing=()=>{const m=who.group.matrixWorld.elements;return atan2(-m[8],-m[10])}
@@ -35,11 +33,19 @@ export function makeParley(g){
  const self={
   lens,eyes,
   get on(){return !!who&&!going},get with(){return who?.group},get busy(){return k>0||!!who},get k(){return ease(k)},
+  // Turn from the chest, leaving the last few degrees to the eyes.
+  // Use the previous lens position so the gesture follows the move.
+  regard(group,head){
+   if(group!==who?.group||!k||!head?.parent)return
+   head.parent.worldToLocal(dir.copy(eyes)).sub(head.position)
+   const a=atan2(-dir.x,-dir.z)
+   head.rotation.y+=(max(-.95,min(.95,a))-head.rotation.y)*ease(k)*.84
+  },
   // Somebody has been spoken to. Nothing happens for a voice without a face.
   face(o){
    if(!o?.group||!o.group.getObjectByName('head'))return false
    if(who?.group===o.group){going=false;return true}
-   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
+   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';reading='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
    side=o.side||(Math.random()<.5?-1:1)
    return true
   },
@@ -58,7 +64,9 @@ export function makeParley(g){
    body=said;spans=[]
    // The same words again: only the answers are new, so only they move.
    const same=text===line;requestAnimationFrame(()=>said.closest('.pl')?.classList.toggle('again',same))
-   if(text!==line){direct(text,g.clock);line=text;pretend=told?0:g.clock+min(9,.6+text.length*.052)}
+   if(text!==line){direct(text,g.clock);line=text;heard=false
+    reading=told?'':(text.match(/“[^”]+”/g)?.join(' ')||text).normalize('NFC')
+    pretend=g.clock}
    said.classList.toggle('long',text.length>330)
    const walk=document.createTreeWalker(said,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode)
    // What they do is set apart from what they say.
@@ -83,8 +91,15 @@ export function makeParley(g){
   tick(voices){
    if(!who)return
    const v=voices.find(q=>q.page)
-   let open=v?.v||0
-   if(!v&&!going&&g.clock<pretend&&!g.sound.canSpeak)open=.55*max(0,sin(g.clock*17)*.6+sin(g.clock*9.3)*.5)
+   // The sound meter supplies the strength of the voice. Follow the
+   // playhead for consonants, or read at about three words a second.
+   if(v)heard=true
+   const text=v?.text||(heard?'':reading)
+   const at=v?v.done*text.length:(g.clock-pretend-.28)*16
+   const letter=text[Math.floor(at)]||''
+   const vowel=/[aeiouyàâäæéèêëîïôöœùûüÿ]/i.test(letter)
+   const shut=!letter||/[mbp\s.,!?…:;“”«»]/i.test(letter)
+   const open=shut?0:(v?v.v:.58)*(vowel?1:.43)
    if(!going)who.speak?.(open,g.clock)
    if(!body?.isConnected||!spans.length)return
    body.classList.toggle('telling',!!v)
@@ -102,14 +117,12 @@ export function makeParley(g){
    if(target&&k>.5&&q){q.yaw+=turnTo(atan2(H.x-E.x,E.z-H.z)-q.yaw)*(1-Math.exp(-9*dt));q.pitch+=(max(-.5,min(.5,atan2(H.y-E.y,Math.hypot(H.x-E.x,H.z-E.z))))-q.pitch)*(1-Math.exp(-9*dt))}
    // Work from where the player stands, unless that is behind somebody who will not turn round.
    if(!seat){
-    let a=atan2(E.x-H.x,E.z-H.z);if(who.still){const f=facing();a=f+max(-.75,min(.75,turnTo(a-f)))}
-    const [swing,far,up,fov]=shot,free=s=>{const x=H.x+sin(a+s)*far,z=H.z+cos(a+s)*far;return !g.solid?.(x,z)&&seen(a+s,far)&&clear(x,H.y+up,z)}
-    // Nothing that stands on the ground between the two of them, or fills the
-    // edge of the picture: a brazier has nothing to add.
-    const open=s=>{const X=sin(a+s),Z=cos(a+s);for(let r=.75;r<=far+.1;r+=.3)for(const w of [0,.34,-.34]){const q=w*max(0,(far-r)/far)+(w?w*.5:0);if(g.solid?.(H.x+X*r+Z*q,H.z+Z*r-X*q))return false}return free(s)}
-    const turns=[swing*side,-swing*side,.15*side,0,.9*side,-.9*side]
-    let s=turns.find(open)??turns.find(free)??0
-    seat={a:a+s,far,up,fov,x:H.x,y:H.y,z:H.z};if(!free(s))seat.far=min(far,max(.85,E.distanceTo(H)*.9));for(let r=far;r>.8&&!seen(a+s,r);r-=.1)seat.far=min(seat.far,r-.1)
+    const up=-.02
+    const {a,far}=seatAt(H,E,who.still?facing():null,side,g.solid,(a,r)=>
+     seen(a,r)&&clear(H.x+sin(a)*r,H.y+up,H.z+cos(a)*r))
+    // Keep the face the same size even when a wall forces us closer.
+    const fov=min(58,Math.atan(tan(PI/12)*1.56/far)*360/PI)
+    seat={a,far,up,fov,x:H.x,y:H.y,z:H.z}
    }
    if(g.walker?.deck&&g.steam?.step){seat.x+=g.steam.step.x;seat.z+=g.steam.step.z}
    const f=1-Math.exp(-dt*3.2);seat.x+=(H.x-seat.x)*f;seat.y+=(H.y-seat.y)*f;seat.z+=(H.z-seat.z)*f
@@ -118,10 +131,16 @@ export function makeParley(g){
    const v=tan(seat.fov*PI/360),wide=camera.aspect>1.15
    look.set(atan2(H.y-P.y,seat.far)-.48*v+.0016*sin(t*.9),atan2(P.x-seat.x,P.z-seat.z)-(wide?.4*v*camera.aspect*.92:0)+.0022*sin(t*.61),.0012*sin(t*.47))
    const e=ease(k)
-   camera.position.lerpVectors(E,P,e);camera.quaternion.slerp(turn.setFromEuler(look),e);camera.fov+=(seat.fov-camera.fov)*e
-   eyes.lerpVectors(E,P,.62);if(k<.4)eyes.copy(E)
+   approach(camera.position,H,E,P,e)
+   // A little drift or a step from the speaker can consume the last
+   // inch of clearance. Hold the last clear point and reframe.
+   const blocked=g.solid?.(camera.position.x,camera.position.z)
+   if(blocked)camera.position.copy(eyes)
+   camera.quaternion.slerp(turn.setFromEuler(look),e);camera.fov+=(seat.fov-camera.fov)*e
+   eyes.copy(camera.position)
    lens.k=e;lens.from=seat.far+.35;lens.to=seat.far+8
    g.keyLight={x:P.x+cos(seat.a)*.55*side,y:P.y+.5,z:P.z-sin(seat.a)*.55*side,k:e}
+   if(blocked)seat=null
    camera.updateProjectionMatrix()
   }
  }

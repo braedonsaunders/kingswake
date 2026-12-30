@@ -1,8 +1,9 @@
+import {normalViewGeometry,positionView,positionLocal,varying,vec3,mix,smoothstep,reference,diffuseColor} from 'three/tsl'
 import {absent,child} from '../shared/citizens.js'
 import {hasRound,siteFolkAt} from '../shared/siteRounds.js'
 import * as T from 'three'
 import {makePerson} from './people.js'
-import {dressed,dyed,present} from './figures.js'
+import {outdoors,dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {enrol} from './crowd.js'
 import {slate} from './handy.js'
@@ -15,23 +16,65 @@ const {sin,cos,PI,atan2,hypot,min,max,exp,sqrt}=Math,spot=new T.Vector3(),turned
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 const walkParam=v=>v>.04?min(1.35,(-4.65+sqrt(21.6225+104.72*v))/10.2):0
 
+// The timetable describes particular jobs as well as poses. Choose
+// once per change of task, never while the person is en route.
+function task(act,pose){
+ if(!act||pose==='chat'||pose==='sit'||pose==='sup')return pose
+ if(/\b(nets?|gillnets?|mesh|floats)\b/i.test(act))return 'net'
+ if(/^smokes?( a pipe| pipe)?$/i.test(act))return 'smoke'
+ if(/^pours?|serves? (beer|tea|drink)/i.test(act))return 'pour'
+ if(/^waves? (to|at)|^greets?/i.test(act))return 'wave'
+ if(pose&&pose!=='stand')return pose
+ if(/check|inspect|test|weigh|count|measure|tall(y|ies)/i.test(act))return 'tally'
+ if(/stack|haul|load|lift|unpack|carr(y|ies)/i.test(act))return 'bear'
+ if(/oil|polish|grease|file|carve|fit|tie|coil|trim|shape|paint|repair/i.test(act))return 'mend'
+ if(/write|sketch|note|stud(y|ies)|book|list|plan/i.test(act))return 'read'
+ if(/chat|talk|argue|tell|sell|discuss|call/i.test(act))return 'chat'
+ if(/look|watch|wait|rest|survey|listen/i.test(act))return 'gaze'
+ if(/stoke|fire|light|warm/i.test(act))return 'warm'
+ return 'tend'
+}
+const needed={net:'netting',pour:'pitcher',smoke:'pipe',bear:'crate',read:'books'}
+function atWork(q,near){
+ const o=q.o
+ if(q.task!==o.act||q.pose!==o.pose){
+  q.task=o.act;q.pose=o.pose;q.job=o.tool&&o.pose?o.pose:task(o.act,o.pose)
+ }
+ const tool=near&&o.act&&!o.tool&&needed[q.job]
+ if(tool!==q.extra){
+  if(q.heldTool)q.heldTool.visible=false
+  q.extra=tool
+  if(tool){
+   const items=q.items??=new Map()
+   q.heldTool=items.get(tool)||given(q.group,tool)
+   if(q.heldTool){items.set(tool,q.heldTool);q.heldTool.visible=true}
+   else q.extra=null
+  }
+ }
+ return q.job
+}
+
 const young=new Set(['lad','cub','lass'])
 
 let own
 // Somebody who is only partly here. The edges hold longest and the feet not at all.
 function shade(from,u){
- const m=from.userData.remake(),before=m.onBeforeCompile;Object.assign(m,{transparent:true,opacity:.9,name:'Shade'});
- m.onBeforeCompile=s=>{
-  before.call(m,s)
-  if(u)Object.assign(s.uniforms,{vK:u.k,vPower:u.power,vHue:u.tint})
-  s.vertexShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFoot=transformed.y;vEye=mvPosition.xyz;vN=normalize(transformedNormal);')
-  s.fragmentShader='varying float vFoot;varying vec3 vEye,vN;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`float rim=1.-abs(dot(normalize(vN),normalize(vEye)));outgoingLight=vec3(dot(outgoingLight,vec3(.33)))*vec3(.62,.85,1.12)+vec3(.05,.12,.2)*diffuseColor.rgb*3.;outgoingLight=outgoingLight*(.9+2.6*rim*rim)+vec3(.03,.08,.15);diffuseColor.a*=(.42+.7*rim)*smoothstep(.02,.75,vFoot);\n#include <opaque_fragment>`)
-  // One who belongs to a vision comes and goes with it.
-  if(u)s.fragmentShader='uniform float vK,vPower;uniform vec3 vHue;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vHue*dot(gl_FragColor.rgb,vec3(.4)),.55)*vPower*1.5;gl_FragColor.a*=smoothstep(.3,.9,vK);\n#include <tonemapping_fragment>')
- }
- m.userData.own=true;m.customProgramCacheKey=()=>'shade'+(u?' of a vision':'');return m
+ const m=from.userData.remake()
+ Object.assign(m,{transparent:true,opacity:.9,name:'Shade'})
+ const rim=normalViewGeometry.dot(positionView.normalize()).abs().oneMinus()
+ m.kw={...m.kw,key:u?'vision':'shade',
+  cut:({alpha})=>{
+   const a=alpha.mul(rim.mul(.7).add(.42),smoothstep(.02,.75,varying(positionLocal.y)))
+   return u?a.mul(smoothstep(.3,.9,reference('value','float',u.k))):a
+  },
+  output:({colour})=>{
+   const c=colour.dot(vec3(.33)).mul(vec3(.62,.85,1.12)).add(vec3(.05,.12,.2).mul(diffuseColor.rgb,3))
+   const light=c.mul(rim.mul(rim,2.6).add(.9)).add(vec3(.03,.08,.15))
+   return u?mix(light,reference('value','vec3',u.tint).mul(light.dot(vec3(.4))),.55).mul(reference('value','float',u.power),1.5):light
+  }}
+ m.userData.own=true
+ return m
 }
-
 // People who live at the landmarks and along the roads. Those with rounds walk
 // their daily path by lake time; fixed actors keep to their spot and habit.
 // a faces along the plan's own angles. pose: stand, sit, lute, fiddle, drum,
@@ -39,7 +82,9 @@ function shade(from,u){
 export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
-  const scale=o.size||(women.has(o.as)?.95:1)
+  let seed=31
+  for(const c of String(kit.site.id)+o.id)seed=Math.imul(seed,31)+c.charCodeAt(0)>>>0
+  const scale=o.size||(women.has(o.as)?.95:1)*(o.person?.day?.length?.939+(seed%123)*.001:1)
   const rounds=!o.fixed&&!o.ghost&&o.boat===undefined&&hasRound(kit.site,o.id)
   kit.root.add(group)
   group.visible=false;group.matrixWorldAutoUpdate=false;group.children[0].castShadow=false
@@ -54,7 +99,7 @@ export function makeFolk(kit,list){
    veil.renderOrder=2;veil.bind(body.skeleton,body.bindMatrix);veil.boundingSphere=body.boundingSphere;group.add(veil)
   }else {
    const who=o.name||kit.site.id+'.'+o.id
-   hat=dressed(group,as,young.has(as)?o.dye??null:{...likeness(who,as,o.dye,o.family),singed:o.singed},who)
+   hat=outdoors(group,as,young.has(as)?o.dye??null:{...likeness(who,as,o.dye,o.family),singed:o.singed},who)
   }
   const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
   for(const [side,name,x=0,y=-.1,z=0,a=0,pitch=0,roll=0,s=1] of o.holds||[]){
@@ -65,7 +110,8 @@ export function makeFolk(kit,list){
   if(o.wears){const m=o.wears;b.chest.add(m)}
   if(o.tool)given(group,o.tool)
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
-  const q={o,veil,hat,key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
+  const inside=String(kit.site.id).startsWith('great-')||kit.site.id==='quest'&&['floor','bar','hearth'].includes(o.by)
+  const q={o,inside,veil,hat,person:{id:1+seed%211,paces:!!(rounds||o.walk)},key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
    free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance','waltz'].includes(o.pose)&&!o.holds?.length?1:0,
@@ -102,40 +148,43 @@ export function makeFolk(kit,list){
     if(q.rounds&&g.talking===q.key&&g.mode==='dialog'&&!(q.called>time)){
      g.report?.('justice',{op:'greet',key:q.key});q.called=time+3.5
     }
+    q.hat?.update(q.inside||o.indoors||o.sits||o.pose==='sit'||o.pose==='sup'||o.pose==='sleep',g.weather?.rain)
     const wound=g.w?.province?.casualties?.[q.key]?.wound
-    const k=time+i*2.7
+    const pose=atWork(q,d<34),k=time+(pose==='chat'?0:q.person.id*.37)
     const want=(o.a||0)+PI
-    if(q.rounds){
+    if(q.rounds||o.walk){
      if(fresh||!dt)q.yaw=want
      else{const dy=atan2(sin(want-q.yaw),cos(want-q.yaw));q.yaw+=dy*(1-exp(-dt*(o.speed>.05?9:7)))}
      group.rotation.y=q.yaw
     }else group.rotation.y=want
     const pace=q.rounds?walkParam((o.speed||0)/q.scale):(o.speed||0)
-    q.update(k,pace,0,false,o.actor||{id:i+31},t)
+    q.update(time+q.person.id*.37,pace,0,false,o.actor||q.person,t)
     if(wound){
      q.hit=t-(time-wound.time);q.wound=wound
      if(o.speed&&wound.part==='leg'&&time-wound.time<9)b.hips.position.y-=.08*max(0,sin((time-wound.time)*6))
     }
-    const talk=o.pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
-    if(!q.rounds)group.rotation.y=want
+    const talk=pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
     q.talk=talk
-    if(!o.pose){
+    if(!pose){
      if(!(o.speed>.05)){
       const say=talk?1:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
       b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
      }
-     mind(q,t,eye);flinch(q,t);continue
+     mind(q,t,eye,g.parley);flinch(q,t);continue
     }
-    if(o.pose==='waltz')o.time=time
-    if(poses[o.pose])poses[o.pose](b,k,q,o);else if(acts[o.pose])(q.work??=errand(group)).do(o.pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
-    if(o.tool)q.grasp(1,.85)
-    mind(q,t,eye);flinch(q,t)
+    if(pose==='waltz')o.time=time
+    if(poses[pose]&&pose!=='tend')poses[pose](b,k,q,o)
+    else if(acts[pose])(q.work??=errand(group)).do(pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
+    if(o.tool||q.extra)q.grasp(1,pose==='bear'?.48:.85)
+    if(pose==='net'||pose==='bear')q.grasp(-1,.44)
+    mind(q,t,eye,g.parley);flinch(q,t)
    }
   },
   dispose(){for(const q of all){q.leave?.();if(q.b.slate)q.b.slate.traverse(m=>{m.geometry?.dispose();for(const w of m.userData.own||[])w.dispose()});q.hat?.release();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
  }
 }
-const mind=(q,t,eye)=>{
+const mind=(q,t,eye,parley)=>{
+ parley?.regard?.(q.group,q.b.head)
  const dt=min(.1,max(0,t-(q.minded??t)));q.minded=t;if(!q.regard)return
  const p=q.at(),yaw=q.group.getWorldQuaternion(turned);if(!attend(q.parts??=partsOf(q.group),q.regard,dt,eye.x-p.x,eye.y-p.y-1.56,eye.z-p.z,atan2(2*(yaw.w*yaw.y+yaw.x*yaw.z),1-2*(yaw.y*yaw.y+yaw.x*yaw.x))))q.regard=null
 }
@@ -178,12 +227,8 @@ export const poses={
  },
  sing(b,t){const s=.5+.5*sin(t*.7);b.armR.rotation.set(.6+.5*s,0,-.5-.3*s);b.elbR.rotation.x=.5;b.armL.rotation.set(.35,0,.35+.2*s);b.elbL.rotation.x=.8;b.head.rotation.x=.16+.08*sin(t*3);b.chest.rotation.y=.2*sin(t*.6)},
  dance(b,t,q){
-  const s=sin(t*3.8),c=cos(t*3.8),h=Math.abs(s)
-  b.hips.position.y+=.05*h;b.hips.rotation.y=.35*s
-  b.armR.rotation.set(1.6+.5*s,0,-.7);b.armL.rotation.set(1.6-.5*s,0,.7);b.elbR.rotation.x=.9;b.elbL.rotation.x=.9
-  b.legs[0][0].rotation.x=max(0,s)*.7;b.legs[0][1].rotation.x=-max(0,s)*1.0;b.legs[1][0].rotation.x=max(0,-s)*.7;b.legs[1][1].rotation.x=-max(0,-s)*1.0
-  b.chest.rotation.z=.12*c;b.head.rotation.z=-.1*c
-  q.group.rotation.y+=.5*sin(t*.5)*.02
+  acts.dance(b,t)
+  q.grasp(-1,.35);q.grasp(1,.37)
  },
  // Closed waltz hold at 0.75 m: leader's left and follower's right hand joined
  // at shoulder height to the side, closed-side hand on the partner's upper arm

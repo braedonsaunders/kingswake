@@ -14,7 +14,7 @@ import {
 import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedMetalMaterial,sharedTimberMaterial,sharedBrickMaterial,
- sharedAppleMaterial,addApplePart,sharedSyrupMaterial
+ sharedAppleMaterial,addApplePart,sharedSyrupMaterial,addSculptedSmeltPart
 } from './stopArt.js'
 
 const {cos,sin,atan2,PI,max,min,abs,sqrt}=Math
@@ -226,7 +226,7 @@ export function evaporator(kit,pr){
 
 // Real-size Canada goose (1.60 m wingspan, ~1.06 m bill-to-tail). One modelled
 // bird drawn in a single InstancedMesh for the whole skein, with out-of-step
-// flapping in the vertex shader on both WebGL (onBeforeCompile) and WebGPU (kw).
+// flapping in the vertex shader.
 let gooseGeo
 function gooseShape(){
  if(gooseGeo)return gooseGeo
@@ -296,26 +296,7 @@ function gooseShape(){
 
 function makeGeeseMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Canada goose',vertexColors:true,roughness:.82})
- // WebGL vertex shader: out-of-step rhythmic Canada goose wingbeat (~3.6 Hz)
- // with shoulder/wrist lag, upstroke fold and brief glides.
- material.onBeforeCompile=shader=>{
-  shader.uniforms.wingTime=clock
-  shader.vertexShader='uniform float wingTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*12.9898+7.13)*43758.5)*6.28318;
-   float glide=smoothstep(-.65,-.05,sin(wingTime*(.34+.04*sin(seed))+seed*1.9));
-   float phase=wingTime*(21.5+2.1*sin(seed*2.7))+seed*3.1;
-   float reach=max(abs(position.x)-.06,0.),hand=max(abs(position.x)-.40,0.);
-   float arm=mix(.06,.56*sin(phase)+.06,glide);
-   float tip=mix(-.12+.02*sin(wingTime*1.8+seed),.72*sin(phase-.95)-.08,glide);
-   transformed.y+=reach*arm+hand*tip;
-   transformed.x-=sign(position.x)*(reach*arm*arm*.44+hand*glide*max(0.,cos(phase))*.26);
-   transformed.z+=hand*glide*max(0.,cos(phase))*.28;
-   if(abs(position.x)<.09&&position.z<.36)transformed.y-=.032*glide*sin(phase);
-  `)
- }
- material.customProgramCacheKey=()=>'canada-goose'
- // WebGPU TSL node hook: matching vertex deformation on the WebGPU renderer.
+ // Out-of-step wingbeat (~3.6 Hz) with shoulder and wrist lag, upstroke fold and brief glides.
  const now=uniform(clock.value)
  material.kw={key:'canada-goose',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(12.9898).add(7.13).sin().mul(43758.5).fract().mul(6.28318)
@@ -528,16 +509,6 @@ function smeltShape(){
 
 function makeSmeltMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Silver smelt',vertexColors:true,roughness:.18,metalness:.65,emissive:0x4b6e87,emissiveIntensity:.38})
- material.onBeforeCompile=shader=>{
-  shader.uniforms.swimTime=clock
-  shader.vertexShader='uniform float swimTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*19.13+3.7)*43758.5)*6.28318;
-   float tail=smoothstep(-.04,.16,position.z);
-   transformed.x+=tail*.032*sin(swimTime*15.5+seed-position.z*22.);
-  `)
- }
- material.customProgramCacheKey=()=>'silver-smelt'
  const now=uniform(clock.value)
  material.kw={key:'silver-smelt',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(19.13).add(3.7).sin().mul(43758.5).fract().mul(6.28318)
@@ -554,61 +525,225 @@ export function smeltRun(kit,pr){
  const jy=s.floors?.find(f=>f._prop?.id==='jetty')?.y??(kit.ground(0,54)-.05)
  const waterY=-s.y
  const b=kit.b.at(pr.x,jy,pr.z,pr.a||0)
- const cedar=0x6b4b32,cedarDark=0x4b3423,willow=0x8d6c47,silver=0xd8e8f2
 
- // Two overhanging cedar lantern davits clamped along the -X jetty rail.
+ const host=new T.Group()
+ host.name='Smelt dip rig'
+ host.position.set(pr.x,jy,pr.z)
+ host.rotation.y=pr.a||0
+ kit.root.add(host)
+
+ const disposables=[]
+ const woodMat=sharedTimberMaterial()
+ const metalMat=sharedMetalMaterial()
+ const wParts=[],mParts=[]
+
+ // 1. Two mortised weathered-cedar overhanging lantern davits + forged iron strap clamps
+ // and open wire-cage brass/tin hurricane river lanterns enclosing the warm glowing glass.
  for(const zOff of [-1.65,1.65]){
-  b.box('oak',cedar,-1.04,-.06,zOff,.11,2.38,.11,.85)
-  b.box('plain',iron,-1.04,.12,zOff,.15,.06,.15)
-  b.box('plain',iron,-1.04,.64,zOff,.15,.06,.15)
-  b.tube('oak',cedar,[[-1.04,2.16,zOff],[-1.72,2.36,zOff],[-2.34,2.34,zOff]],.045,7)
-  b.tube('oak',cedarDark,[[-1.04,1.52,zOff],[-1.68,2.24,zOff]],.036,6)
-  b.tube('plain',iron,[[-2.32,2.33,zOff],[-2.32,2.12,zOff]],.014,6)
+  // Main square-hewn upright cedar post & chamfered top cap.
+  const post=new T.BoxGeometry(0.115,2.42,0.115)
+  post.translate(-1.04,1.15,zOff)
+  addPart(wParts,post,0x73563c,(_,py)=>0.74+0.26*max(0,min(1,py/2.3)))
+  // Overhanging tapered cedar jib arm + mortised diagonal knee brace & dowel pins.
+  addPart(wParts,beamGeo([-1.04,2.24,zOff],[-2.34,2.34,zOff],0.048,0.036,8),0x7c5d41)
+  addPart(wParts,beamGeo([-1.04,1.48,zOff],[-1.72,2.28,zOff],0.040,0.036,8),0x5e4530)
+  // Forged satin-iron U-clamp mounting straps & bolt heads bolting the davit to the jetty rail.
+  for(const sy of [0.14,0.64]){
+   const strap=new T.BoxGeometry(0.155,0.056,0.155)
+   strap.translate(-1.04,sy,zOff)
+   addPart(mParts,strap,0x454444)
+   for(const f of sides){
+    const bolt=new T.CylinderGeometry(0.012,0.012,0.028,6)
+    bolt.rotateZ(PI/2)
+    bolt.translate(-0.955,sy,zOff+f*0.045)
+    addPart(mParts,bolt,0x6a645d)
+   }
+  }
+  // Forged iron lantern hook, hanging chain links & open wire-guard brass/tin hurricane lantern!
+  const hook=new T.TorusGeometry(0.038,0.008,6,12,PI*1.35)
+  hook.translate(-2.32,2.30,zOff)
+  addPart(mParts,hook,0x4a4846)
+  addPart(mParts,beamGeo([-2.32,2.28,zOff],[-2.32,2.14,zOff],0.009,0.009,6),0x484644)
+  // Stepped tin lantern chimney cap & dull-brass lower oil fount surrounding b.lamp glow core.
+  const hood=new T.CylinderGeometry(0.042,0.095,0.075,12)
+  hood.translate(-2.32,2.11,zOff)
+  addPart(mParts,hood,0x524f4c)
+  const fount=new T.CylinderGeometry(0.088,0.098,0.078,12)
+  fount.translate(-2.32,1.84,zOff)
+  addPart(mParts,fount,0xb2964f)
+  for(let g=0;g<4;g++){
+   const ga=g*PI/2+PI/4
+   addPart(mParts,beamGeo(
+    [-2.32+cos(ga)*0.086,1.87,zOff+sin(ga)*0.086],
+    [-2.32+cos(ga)*0.086,2.08,zOff+sin(ga)*0.086],
+    0.006,0.006,5
+   ),0xa88d4c)
+  }
+  // Keep warm glowing river lantern glass core + river surface light pool!
   b.lamp(-2.32,1.98,zOff,.78,{glow:5.5})
   const lp=b.point(-2.25,waterY-jy+1.35,zOff)
   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb85e,power:13,on:g=>(g.day??1)<.88?1:.55})
  }
- // Forked dip-net crutch on the rail + overflowing cedar smelt pail on the deck.
- b.box('oak',cedarDark,-1.05,0,0,.1,.94,.1,.85)
- b.box('oak',cedarDark,-1.05,.92,-.12,.08,.18,.06,.85)
- b.box('oak',cedarDark,-1.05,.92,.12,.08,.18,.06,.85)
- b.round('oak',cedar,-.76,.02,1.08,.24,.42,.21,12)
- b.round('plain',iron,-.76,.12,1.08,.235,.035,.235,12)
- b.round('plain',iron,-.76,.33,1.08,.25,.035,.25,12)
- for(let i=0;i<9;i++){
-  const ang=i*1.9,rad=.06+.11*((i*7)%5)/5
-  b.facets('plain',i%2?silver:0xb7cddb,-.76+rad*cos(ang),.43,.08+1+rad*sin(ang),.11,.028,.032,6)
+
+ // 2. Hand-notched weathered cedar Y-crutch fulcrum post with iron base cleat.
+ const crutchPost=new T.BoxGeometry(0.105,0.92,0.105)
+ crutchPost.translate(-1.05,0.46,0)
+ addPart(wParts,crutchPost,0x674c35,(_,py)=>0.72+0.28*max(0,min(1,py/0.92)))
+ for(const f of sides){
+  const fork=new T.BoxGeometry(0.095,0.22,0.052)
+  fork.rotateX(f*0.18)
+  fork.translate(-1.05,0.99,f*0.105)
+  addPart(wParts,fork,0x74573d)
+ }
+ const cleat=new T.BoxGeometry(0.18,0.055,0.18)
+ cleat.translate(-1.05,0.03,0)
+ addPart(mParts,cleat,0x494745)
+
+ // 3. Riveted galvanized-tin smelt bucket overflowing with 24 sculpted gleaming silver smelts!
+ const px=-0.76,pz=1.08
+ const pBody=new T.CylinderGeometry(0.225,0.182,0.38,22,1,true)
+ pBody.translate(px,0.19,pz)
+ addPart(mParts,pBody,0xa4abb0,(_,py)=>0.76+0.26*max(0,min(1,py/0.38)))
+ const pIn=new T.CylinderGeometry(0.220,0.178,0.37,18,1,true)
+ pIn.scale(-1,1,1)
+ pIn.translate(px,0.19,pz)
+ addPart(mParts,pIn,0x4b565e)
+ const pRim=new T.TorusGeometry(0.226,0.011,7,22)
+ pRim.rotateX(PI/2); pRim.translate(px,0.38,pz)
+ addPart(mParts,pRim,0xc0c6cb)
+ for(const sy of [0.11,0.28]){
+  const sr=0.182+(0.225-0.182)*(sy/0.38)+0.005
+  const sw=new T.TorusGeometry(sr,0.006,6,22)
+  sw.rotateX(PI/2); sw.translate(px,sy,pz)
+  addPart(mParts,sw,0xb5bcc1)
+ }
+ // Riveted side bail ears + drooping wire bail handle resting against bucket side.
+ for(const f of sides){
+  const ear=new T.BoxGeometry(0.022,0.052,0.034)
+  ear.translate(px+f*0.230,0.365,pz)
+  addPart(mParts,ear,0x767c82)
+ }
+ const bailC=new T.CatmullRomCurve3([
+  new T.Vector3(px-0.232,0.37,pz),
+  new T.Vector3(px-0.242,0.24,pz-0.16),
+  new T.Vector3(px,0.17,pz-0.25),
+  new T.Vector3(px+0.242,0.24,pz-0.16),
+  new T.Vector3(px+0.232,0.37,pz)
+ ])
+ addPart(mParts,new T.TubeGeometry(bailC,16,0.0065,6,false),0x5a5e63)
+ const grip=new T.CylinderGeometry(0.016,0.016,0.095,8)
+ grip.rotateZ(PI/2); grip.translate(px,0.17,pz-0.25)
+ addPart(wParts,grip,0x7c5736)
+ // Dark wet river-water bed inside the bucket beneath the brimming silver smelt catch.
+ const waterBed=new T.CircleGeometry(0.212,18)
+ waterBed.rotateX(-PI/2); waterBed.translate(px,0.345,pz)
+ addPart(mParts,waterBed,0x3c5261)
+ // 24 sculpted gleaming silver smelts heaped naturally across the pail top!
+ for(let i=0;i<24;i++){
+  const a=i*2.39996,rad=0.025+0.135*Math.sqrt(i/24)
+  const layer=i<10?0.376:i<18?0.398:0.418
+  addSculptedSmeltPart(mParts,{
+   x:px+cos(a)*rad,
+   y:layer+(i%3)*0.006,
+   z:pz+sin(a)*rad,
+   yaw:a+1.15+(i%5)*0.22,
+   pitch:(i%4-1.5)*0.14,
+   roll:0.45+(i%3)*0.35,
+   scale:0.86+(i%4)*0.08,
+   bend:(i%2?1:-1)*0.018
+  })
  }
 
- // Animated long-handled willow dip-net pivoted in the rail crutch.
- const pivot=b.point(-1.05,.94,0)
- const dipNet=(kit.moving||kit.part)(m=>{
-  // Peeled ash handle extending from jetty side (+0.65) out over river (-2.15).
-  m.tube('oak',willow,[[.65,.04,0],[-.85,0,0],[-2.12,-.04,0]],.026,8)
-  // Bent willow hoop (0.72 m diameter) centered at (-2.48, -0.04, 0).
-  const ring=[]
-  for(let i=0;i<=16;i++){
-   const a=i/16*2*PI
-   ring.push([-2.48+.36*cos(a),-.04,.36*sin(a)])
+ const staticWoodGeo=mergeParts(wParts)
+ const staticMetalGeo=mergeParts(mParts)
+ disposables.push(staticWoodGeo,staticMetalGeo)
+
+ const staticWoodMesh=new T.Mesh(staticWoodGeo,woodMat)
+ staticWoodMesh.castShadow=true
+ staticWoodMesh.receiveShadow=true
+ host.add(staticWoodMesh)
+
+ const staticMetalMesh=new T.Mesh(staticMetalGeo,metalMat)
+ staticMetalMesh.castShadow=false
+ staticMetalMesh.receiveShadow=true
+ host.add(staticMetalMesh)
+
+ // 4. Animated PBR willow dip-net pivoted in the cedar rail crutch (-1.05, 0.94, 0).
+ const dipNet=new T.Group()
+ dipNet.name='Willow dip net'
+ dipNet.position.set(-1.05,0.94,0)
+ host.add(dipNet)
+
+ const nwParts=[],nfParts=[]
+ // Tapered peeled-ash handle extending from jetty handgrip (+0.72) out over river (-2.12).
+ addPart(nwParts,beamGeo([0.72,0.04,0],[-2.12,-0.04,0],0.026,0.018,10),0x9f7c52)
+ // Hand-darkened rawhide grip wrap & double lashings joining the ash pole to the bent willow hoop!
+ addPart(nwParts,beamGeo([0.42,0.032,0],[0.68,0.039,0],0.0285,0.0275,10),0x5a3e28)
+ for(const lx of [-2.06,-2.11]){
+  const lash=new T.TorusGeometry(0.024,0.008,6,10)
+  lash.rotateY(PI/2); lash.translate(lx,-0.04,0)
+  addPart(nwParts,lash,0x6e5135)
+ }
+ // Steamed circular bent-willow hoop (0.76 m diameter) centered at (-2.50, -0.04, 0).
+ const hoopR=0.38,hoopX=-2.50,hoopY=-0.04
+ const hoopPts=[]
+ for(let i=0;i<=24;i++){
+  const a=i/24*2*PI
+  hoopPts.push(new T.Vector3(hoopX+hoopR*cos(a),hoopY,hoopR*sin(a)))
+ }
+ addPart(nwParts,new T.TubeGeometry(new T.CatmullRomCurve3(hoopPts,true),28,0.017,8,true),0x8f6b43)
+ // Fine curved woven-hemp twine mesh net bag (16 catenary meridians + 6 concentric horizontal rings!).
+ const bagDepth=0.50
+ for(let i=0;i<16;i++){
+  const a=i/16*2*PI
+  const mPts=[]
+  for(let k=0;k<=6;k++){
+   const u=k/6 // 0 at hoop rim, 1 at soft rounded sack bottom
+   const r=hoopR*cos(u*PI*0.48)
+   const y=hoopY-bagDepth*Math.pow(sin(u*PI*0.5),1.15)
+   mPts.push(new T.Vector3(hoopX+r*cos(a),y,r*sin(a)))
   }
-  m.tube('oak',willow,ring,.02,6)
-  // Woven net basket ribs & bottom mesh bag.
-  for(let i=0;i<8;i++){
-   const a=i/8*2*PI
-   m.tube('plain',0xc7b99b,[[-2.48+.35*cos(a),-.04,.35*sin(a)],[-2.48+.22*cos(a),-.32,.22*sin(a)],[-2.48,-.52,0]],.011,5)
+  addPart(nwParts,new T.TubeGeometry(new T.CatmullRomCurve3(mPts),8,0.0042,4,false),0xc7b99b)
+ }
+ for(let row=1;row<=5;row++){
+  const u=row/6
+  const r=hoopR*cos(u*PI*0.48)
+  const y=hoopY-bagDepth*Math.pow(sin(u*PI*0.5),1.15)
+  const rPts=[]
+  for(let i=0;i<=18;i++){
+   const a=i/18*2*PI
+   rPts.push(new T.Vector3(hoopX+r*cos(a),y,r*sin(a)))
   }
-  const midRing=[]
-  for(let i=0;i<=12;i++){
-   const a=i/12*2*PI
-   midRing.push([-2.48+.24*cos(a),-.28,.24*sin(a)])
-  }
-  m.tube('plain',0xc7b99b,midRing,.01,5)
-  // Gleaming silver smelt nestled inside the mesh bottom.
-  for(let i=0;i<6;i++){
-   const a=i*1.05
-   m.facets('plain',i%2?silver:0xaec8d9,-2.48+.1*cos(a),-.43+.02*(i%2),.1*sin(a),.11,.025,.03,6)
-  }
- },pivot[0],pivot[1],pivot[2],pr.a||0)
+  addPart(nwParts,new T.TubeGeometry(new T.CatmullRomCurve3(rPts,true),20,0.0038,4,true),0xbfb092)
+ }
+ // 11 sculpted gleaming silver smelts curled naturally in the bottom of the mesh dip-net!
+ for(let i=0;i<11;i++){
+  const a=i*2.15,rad=0.025+0.088*Math.sqrt(i/11)
+  addSculptedSmeltPart(nfParts,{
+   x:hoopX+cos(a)*rad,
+   y:hoopY-bagDepth+0.052+(i%3)*0.014,
+   z:sin(a)*rad,
+   yaw:a+0.9,
+   pitch:(i%3-1)*0.16,
+   roll:0.55+(i%2)*0.4,
+   scale:0.90+(i%3)*0.08,
+   bend:(i%2?1:-1)*0.022
+  })
+ }
+
+ const netWoodGeo=mergeParts(nwParts)
+ const netFishGeo=mergeParts(nfParts)
+ disposables.push(netWoodGeo,netFishGeo)
+
+ const netWoodMesh=new T.Mesh(netWoodGeo,woodMat)
+ netWoodMesh.castShadow=false
+ netWoodMesh.receiveShadow=true
+ dipNet.add(netWoodMesh)
+
+ const netFishMesh=new T.Mesh(netFishGeo,metalMat)
+ netFishMesh.castShadow=false
+ netFishMesh.receiveShadow=true
+ dipNet.add(netFishMesh)
 
  // Soft feathered golden lantern reflection shimmering on the dark Sturgeon River.
  let poolTex=null
@@ -642,10 +777,12 @@ export function smeltRun(kit,pr){
  mesh.boundingSphere=new T.Sphere(new T.Vector3(poolPos[0],waterY,poolPos[2]),6)
  kit.root.add(mesh)
  if(import.meta.env?.VITE_DIAG&&kit.g)kit.g.smeltSchool=mesh
- kit.close=()=>{
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
   mesh.removeFromParent();mesh.dispose();material.dispose()
   pool.removeFromParent();poolGeo.dispose();poolMat.dispose();poolTex?.dispose()
- }
+ })
 
  // Precompute stable per-fish lane offsets for the 64 smelt.
  const fish=Array.from({length:MAX_SMELT},(_,i)=>{
@@ -1043,19 +1180,6 @@ function makeIceMaterial(clock){
   transparent:true,
   opacity:.93
  })
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.iceTime=clock
-  shader.vertexShader='uniform float iceTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*17.31+2.1)*43758.5)*6.28318;
-   float bob=sin(iceTime*2.15+seed)*.020;
-   float rock=cos(iceTime*1.65+seed)*.028;
-   transformed.y+=bob+position.x*rock;
-  `)
- }
- material.customProgramCacheKey=()=>'ice-cakes-real'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'ice-cakes-real',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(17.31).add(2.1).sin().mul(43758.5).fract().mul(6.28318)
@@ -1318,19 +1442,6 @@ export function iceHarvest(kit,pr){
 // woven-wool tartan blanket with lifted corner & bent grass.
 function makeBerryMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Lowbush blueberries',vertexColors:true,roughness:.52,metalness:.04})
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.berryTime=clock
-  shader.vertexShader='uniform float berryTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*29.17+5.3)*43758.5)*6.28318;
-   float sway=sin(berryTime*2.4+seed)*.012;
-   transformed.x+=sway;
-   transformed.z+=cos(berryTime*2.1+seed)*.009;
-  `)
- }
- material.customProgramCacheKey=()=>'summit-berries-round'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'summit-berries-round',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(29.17).add(5.3).sin().mul(43758.5).fract().mul(6.28318)
@@ -1343,19 +1454,6 @@ function makeBerryMaterial(clock){
 
 function makeBushMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Lowbush blueberry twigs',vertexColors:true,roughness:.76,metalness:.02,side:T.DoubleSide})
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.bushTime=clock
-  shader.vertexShader='uniform float bushTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*19.73+1.9)*43758.5)*6.28318;
-   float lift=clamp(position.y*4.5,0.0,1.0);
-   transformed.x+=sin(bushTime*2.3+seed)*.014*lift;
-   transformed.z+=cos(bushTime*2.0+seed)*.010*lift;
-  `)
- }
- material.customProgramCacheKey=()=>'summit-berry-bushes'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'summit-berry-bushes',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(19.73).add(1.9).sin().mul(43758.5).fract().mul(6.28318)
@@ -1651,19 +1749,6 @@ function pennantShape(){
 function makePennantMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Box social bunting',vertexColors:true,roughness:.84,metalness:0,side:T.DoubleSide})
  skin(material,'hessian',{unit:.6,tone:[.92,.90,.86],own:.1,bump:.55,rough:.88})
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.buntTime=clock
-  shader.vertexShader='uniform float buntTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*41.7+3.1)*43758.5)*6.28318;
-   float hang=clamp(-position.y*3.0,0.0,1.0);
-   transformed.z+=sin(buntTime*4.4+seed)*0.085*hang;
-   transformed.x+=cos(buntTime*3.1+seed*1.3)*0.032*hang;
-  `)
- }
- material.customProgramCacheKey=()=>'box-social-bunting'
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:'box-social-bunting',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(41.7).add(3.1).sin().mul(43758.5).fract().mul(6.28318)
@@ -1885,18 +1970,6 @@ function makeIceLanternMaterial(clock){
   depthWrite:false,
   side:T.DoubleSide
  })
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
- material.onBeforeCompile=shader=>{
-  shader.uniforms.lanTime=clock
-  shader.vertexShader="uniform float lanTime;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*37.3+7.1)*43758.5)*6.28318;
-   float tip=smoothstep(0.12,0.40,position.y);
-   transformed.y+=sin(lanTime*3.2+seed)*0.004*tip;
-  `)
- }
- material.customProgramCacheKey=()=>"cove-ice-lanterns-frosted-v2"
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:"cove-ice-lanterns-frosted-v2",clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(37.3).add(7.1).sin().mul(43758.5).fract().mul(6.28318)
@@ -1913,20 +1986,6 @@ function makeIceLanternCoreMaterial(clock){
   color:new T.Color(4.2,3.8,3.0),
   vertexColors:true
  })
- // WebGL vertex shader: gentle live flicker ONLY on the flame tip (y > 0.172), wax stays still.
- material.onBeforeCompile=shader=>{
-  shader.uniforms.flameTime=clock
-  shader.vertexShader="uniform float flameTime;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*53.7+2.3)*43758.5)*6.28318;
-   float f=smoothstep(0.174,0.280,position.y);
-   transformed.x+=sin(flameTime*7.4+seed)*0.006*f;
-   transformed.z+=cos(flameTime*6.1+seed*1.4)*0.005*f;
-   transformed.y+=sin(flameTime*9.2+seed*2.1)*0.012*f;
-  `)
- }
- material.customProgramCacheKey=()=>"cove-ice-lantern-flames"
- // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
  const now=uniform(clock.value)
  material.kw={key:"cove-ice-lantern-flames",clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(53.7).add(2.3).sin().mul(43758.5).fract().mul(6.28318)

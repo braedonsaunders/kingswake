@@ -1,3 +1,4 @@
+import {hulls} from '../shared/navy.js'
 import {castOff} from './castOff.mjs'
 // The yard: the list of everything it builds, and three of them bought and taken out.
 // node tests/shipyard.mjs
@@ -9,7 +10,8 @@ const {page}=v,ship=()=>page.evaluate(()=>{const {hull,active,speed}=window.kw.p
 const until=async(f,t=9000)=>{const end=Date.now()+t;while(Date.now()<end){const s=await ship();if(f(s))return s;await wait(80)}throw Error('waited for '+f+' '+JSON.stringify(await ship()))}
 try{
  await v.until(s=>s.mode==='nav',60000);await wait(2000);await v.snap('1-list')
- const rows=await page.$$eval('.nv-yard aside section .nv-part',l=>l.map(e=>e.innerText.replace(/\s+/g,' ')));console.log(rows.join('\n'));assert.equal(rows.length,14)
+ const rows=await page.$$eval('.nv-yard aside section .nv-part',l=>l.map(e=>e.innerText.replace(/\s+/g,' ')));console.log(rows.join('\n'));assert.equal(rows.length,Object.keys(hulls).length)
+ for(const key in hulls)assert.equal(await page.locator(`[data-nav="fit/hull/${key}"]`).count(),1,key)
  for(const k of ['barge','alligator','longbarge','frigate']){await page.click(`[data-nav="fit/hull/${k}"]`);await wait(1700);await v.snap('2-'+k)}
  await page.click('[data-nav="fit/hull/alligator"]');await wait(500);assert.equal(await page.$('[data-nav="tab/rig"]'),null,'no sails to choose for a steamer')
  await page.click('[data-nav="apply"]');let s=await until(s=>s.hull==='alligator');assert.equal(s.gold,680)
