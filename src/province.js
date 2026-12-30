@@ -1,4 +1,5 @@
-import {assemble,nextTask} from './landing.js'
+import {rounds} from '../shared/steamers.js'
+import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
@@ -53,7 +54,7 @@ import {makeQuayRooms} from './quayRooms.js'
 import {makeGreatHalls} from './greatHalls.js'
 import {makeSteamer} from './steamer.js'
 import {makeSteamships} from './steamships.js'
-import {buildSteamer} from './steamship.js'
+import {buildSteamer,fleetSamples} from './steamship.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
@@ -96,11 +97,119 @@ function carryParcel(o,active,t){
  o.habit.do('bear',1,t,{})
  o.grasp(-1,.51);o.grasp(1,.51)
 }
-export async function province(renderer,chart,g,api){
- const scene=new T.Scene(),culled=new Map()
+const landingCamera=()=>new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
+function lampsFor(scene){
+ const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp)
+ // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
+ const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
+ return lamp
+}
+
+// A single detached scene, owned by the next crossing. Buildings and
+// trees can be made without a player or a running lake simulation.
+export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
+ const scene=new T.Scene(),camera=landingCamera()
+ const ready={scene,camera,quality,chart,dispose(){
+  ready.coast?.dispose?.()
+  ready.towns?.throng.dispose()
+  ready.forests?.dispose()
+  ready.stage?.dispose()
+  ready.graph?.dispose()
+ }}
+ try{
+  detail(quality)
+  await nextTask()
+  if(!atTitle())return ready
+  const sea=ready.sea=await highSeas(scene,chart,quality,renderer)
+  await nextTask()
+  if(!atTitle())return ready
+  ready.coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+  ready.stage=sceneStage(scene,renderer)
+  await nextTask()
+  if(!atTitle())return ready
+  ready.lamp=lampsFor(scene)
+  ready.towns=makePorts(scene,chart,quality,renderer)
+  await nextTask()
+  if(!atTitle())return ready
+  const compose=ready.compose=optics(renderer,camera,sea.uniforms,quality)
+  ready.graph=renderer.graph
+  await nextTask()
+  if(!atTitle())return ready
+  ready.forests=await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
+  if(!atTitle())return ready
+  await nextTask()
+  const town=ready.towns.prepare(x,z)
+  const trees=ready.forests.prepare(x,z)
+  // Work on the nearest buildings before spending the rest of the time
+  // on distant crowns. A partial ward is continued by the ordinary draw.
+  while(atTitle()&&!town.next().done)await nextTask()
+  if(!atTitle())return ready
+  do{
+   await nextTask()
+   if(!atTitle())return ready
+   ready.coast(x,z)
+  }while(ready.coast.stats().pending)
+  // Stream the stage buffers a slice at a time too. The culling pass
+  // would otherwise inherit all the unfinished uploads on the click.
+  async function upload(){
+   do{
+    await nextTask()
+    if(!atTitle())return
+    ready.stage.flush()
+   }while(ready.stage.pending)
+  }
+  await upload()
+  if(!atTitle())return ready
+  // Three includes the lights in its program key even at zero intensity.
+  // Install the same lamps and keep their owners. None of their updates
+  // runs until the lake has sent the player and the current time.
+  ready.sites=makeSites(scene,chart,g,quality,renderer)
+  await nextTask()
+  if(!atTitle())return ready
+  ready.battle=road(scene,chart,g)
+  ready.beacons=signals(scene,chart,g)
+  await nextTask()
+  if(!atTitle())return ready
+  ready.holds=makeHolds(scene,chart,g,ready.towns.throng,quality)
+  await nextTask()
+  if(!atTitle())return ready
+  ready.inland=stillWater(scene,chart,sea.uniforms,quality)
+  await nextTask()
+  if(!atTitle())return ready
+  ready.rapids=whitewater(scene,chart,quality,sea.uniforms)
+  await nextTask()
+  if(!atTitle())return ready
+  const samples=fleetSamples(rounds)
+  scene.add(samples)
+  camera.position.set(x,(y??Math.max(1,chart.height(x,z)))+1.7,z)
+  camera.rotation.y=-(yaw??chart.nearest(x,z)?.yaw??0)
+  camera.updateMatrixWorld()
+  sea.cast.follow(camera.position,new T.Vector3(.5,.7,.3).normalize())
+  const late=renderer.late
+  const draw=()=>{
+   const all=late.all
+   late.all=true
+   try{compose(scene,1,.016)}finally{late.all=all}
+  }
+  try{
+   await nextTask()
+   if(atTitle())await assemble(landingDraws(renderer,draw,null,true))
+  }finally{
+   samples.removeFromParent()
+   for(const mesh of samples.children)mesh.geometry.dispose()
+  }
+  if(atTitle())await assemble(buildSteamer())
+  while(atTitle()&&!trees.next().done)await nextTask()
+  if(atTitle())await upload()
+  return ready
+ }catch(e){ready.dispose();throw e}
+}
+
+export async function province(renderer,chart,g,api,ready){
+ const scene=ready?.scene||new T.Scene(),culled=new Map()
  let cavern,loadingCave
  let deepNow=false
- const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.18,18000)
+ const camera=ready?.camera||landingCamera()
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
  const quality=g.options.quality
  detail(quality)
@@ -112,16 +221,16 @@ export async function province(renderer,chart,g,api){
  const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
  g.scene=scene
  await nextTask()
- const sea=await highSeas(scene,chart,quality,renderer)
+ const sea=ready?.sea||await highSeas(scene,chart,quality,renderer)
  await nextTask()
- const coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+ const coast=ready?.coast||coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
- const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
- const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
+ const inland=ready?.inland||stillWater(scene,chart,sea.uniforms,quality),rapids=ready?.rapids||whitewater(scene,chart,quality,sea.uniforms)
+ const outposts=makeOutposts(scene,chart),battle=ready?.battle||road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
  await nextTask()
- const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
+ const sites=g.sites=ready?.sites||makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  await nextTask()
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer,quality);bringRides(renderer)
@@ -145,26 +254,24 @@ export async function province(renderer,chart,g,api){
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
  const isle=g.isle=makeManitou(scene,chart,g,sites.palette)
- const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
- // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
- const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
+ const lamp=ready?.lamp||lampsFor(scene);let shade=1
  await nextTask()
- const forests=await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
- const towns=makePorts(scene,chart,quality,renderer);g.towns=towns
+ const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
+ const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
  await nextTask()
- const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
+ const holds=g.holds=ready?.holds||makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
  await nextTask()
- const beacons=signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
+ const beacons=ready?.beacons||signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
  await nextTask()
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  await nextTask()
  const adapt=frameScale(quality,g.view)
- const compose=optics(renderer,camera,sea.uniforms,quality)
+ const compose=ready?.compose||optics(renderer,camera,sea.uniforms,quality)
  const lamps=g.lamps=makeLampfield(g)
  let anglingLoad
  const models=new Map(),crew=new Map()

@@ -346,6 +346,33 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   return bodies
  }
  const site=id=>{for(const [port,s] of sites)if(port.id===id)return s}
+ // Start the actual ward jobs. On a quick click landing() takes over at
+ // the next building. No clocks, trades, or simulated visitors run here.
+ function* prepare(x,z){
+  const port=chart.ports.find(p=>hypot(p.landX-x,p.landZ-z)<400)
+  if(!port)return
+  const s=settlement(scene,chart,port,quality),{d,people}=s,eye=d.local(x,z)
+  sites.set(port,s)
+  yield
+  if(hypot(port.landX-x,port.landZ-z)<165){
+   for(let i=0;i<d.npc.length;i++){
+    const who=actor(s,i,palette)
+    people.push(who)
+    if(hypot(d.npc[i].x-x,d.npc[i].z-z)<24)who.outfitted()
+    yield
+   }
+  }
+  for(const w of s.wards){
+   w.group.visible=w.center.distanceToPoint(w.point.set(eye.x,eye.z))<w.range
+   if(!w.group.visible)continue
+   w.job=bake(w.group,d,w.parts,w.stage,palette,w.fx)
+   do{w.done=w.job.next().done;yield}while(!w.done)
+  }
+  // A cache lookup may have added the face and clothes to the queue
+  // after the first call. Give the people on the pier priority again.
+  for(const [i,who] of people.entries())if(hypot(d.npc[i].x-x,d.npc[i].z-z)<24)who.outfitted()
+  mergeStatic(s,stage)
+ }
  // During the first draw, a nearby actor can still be an empty triangle.
  // Wait for a colour submission in view and a sewn body behind the player.
  const centre=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
@@ -580,5 +607,5 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    for(const w of site.wards)w.stones?.pick(visit)
   }
  }
- return Object.assign(update,{landing,arrived,near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
+ return Object.assign(update,{prepare,landing,arrived,near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
 }

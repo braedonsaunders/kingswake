@@ -1,3 +1,4 @@
+import {atTitle} from './landing.js'
 import {uploadedVertices} from './webgpu/staticBuffers.js'
 import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
@@ -51,7 +52,7 @@ function coastBuilder(land,n,edge){
   worker.postMessage({survey:land.snapshot(),n,edge})
   land.onStamp=(tx,ty,w,h,c,f)=>worker.postMessage({tile:[tx,ty,w,h,c.slice(),f.slice()]})
  }catch{stop()}
- return grid=>{
+ const send=grid=>{
   if(!ready||waiting.size>=8)return
   const id=++serial,request={}
   // Keep the small height grid until the reply so a failed worker can
@@ -60,6 +61,8 @@ function coastBuilder(land,n,edge){
   waiting.set(id,request)
   return request
  }
+ send.dispose=stop
+ return send
 }
 
 function shoreTileJob(chart,mat,x,z,size,n,net,send){
@@ -221,10 +224,10 @@ export function coasts(scene,chart,quality,sky,renderer){
   cx=x;cz=z;revision++;pending=false
   const until=performance.now()
   // Somebody is waiting to see what their spade did.
-  const allowance=renderer?.late?.people?12:240
+  const preview=atTitle(),allowance=preview?2:renderer?.late?.people?12:240
   strokes=until+(initial?allowance:8)
-  stream=initial?null:send
-  budget=until+(initial?allowance:until<rush?6:urgent?3.5:2)
+  stream=initial&&!preview?null:send
+  budget=until+(initial||preview?allowance:until<rush?6:urgent?3.5:2)
   urgent=false
   for(const mesh of draw)mesh.visible=false
   draw.length=0
@@ -244,6 +247,7 @@ export function coasts(scene,chart,quality,sky,renderer){
    }
   }
  }
+ refresh.dispose=send?.dispose
  refresh.stats=()=>({pending,chunks:store.size,visible:draw.length})
  return refresh
 }

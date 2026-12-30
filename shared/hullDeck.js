@@ -7,7 +7,7 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 // Each ship has her own break of deck. Height of the castle, centre of
 // the port stair, centre of the companion and boarding station along the rail.
 const breaks={
- swift:[1.04,-.69,.66,.65],mackinaw:[.94,-.86,.62,-1.12],
+ swift:[1.04,-.69,.66,.08],mackinaw:[.94,-.86,.62,-1.12],
  heron:[1.03,-.72,.71,-.3],schooner:[1.07,-.78,.78,1.23],
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
  barge:[.76,-.88,1.44,0],longbarge:[.81,-1.83,1.79,0],
@@ -34,7 +34,7 @@ export function form(hull){
 export function companion(hull){
  const f=form(hull),z=f.half*f.quarter,sill=f.sheer(f.quarter)+.035
  const x=f.door,w=f.beam<2.5?.51:f.tall?.64:.56,top=sill+2.07
- const floor=max(.04,min(sill-.42,f.floorY-2.12)),run=max(.82,(sill-floor)*1.15)
+ const floor=max(.04,min(sill-.42,f.floorY-2.12)),run=max(.79,(sill-floor)*1.15)
  const end=f.half-.26,low=f.floorY<top+.13
  return {f,x,w,z,sill,top,floor,run,end,low}
 }
@@ -50,7 +50,7 @@ export function gunMount(hull,side,i,battery){
  const h=hulls[hull]
  const [u,y,z]=muzzle(h,side<0?'left':'right',i)
  const [sx,sz]=battery==='drake'?[1.34,.82]:battery==='basilisk'?[.96,1.26]:[1,1]
- const scale=h.lower?1:h.B<4.5?.63:h.B<7?.79:.95
+ const scale=h.lower?1:h.plant==='liner'?.64:h.B<4.5?.63:h.B<7?.79:.95
  const x=u-side*(h.lower?.94:1.226*scale),inner=x-side*(.721*sz*scale+.025)
  const wall=side*(form(hull).width(z*2/h.L)-.17)
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v])
@@ -92,6 +92,7 @@ export function machinery(h){
 }
 export function windlass(hull){
  const h=hulls[hull],z=-.27*h.L
+ if(h.open||h.steam||hull==='swift')return
  return [z,z-.95,z+.95].find(q=>h.masts.every(([m])=>abs(q-m*h.L)>1.08)&&q>-.395*h.L+1.15&&(!h.house||q<(h.house.at-h.house.d)*h.L-.42))
 }
 const R=.26,plans=new Map()
@@ -112,7 +113,7 @@ export function hullPlan(hull){
  for(const q of [h.open,!h.plant&&h.house])if(q)solid[0].push([-B*q.w,B*q.w,L*(q.at-q.d),L*(q.at+q.d)])
  {const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
  const a=lowerDeck(hull)
- if(a)solid[0].push([a.x-.56,a.x+.56,a.z-a.run-.04,a.z])
+ if(a)solid[0].push([a.x-.56,a.x+.56,a.z-a.run,a.z])
  const hood=companion(hull)
  if(hood.low)solid[1].push([hood.x-hood.w-.08,hood.x+hood.w+.08,brk,brk+hood.run+.21])
  const wz=L*.38+.18;solid[1].push([-.2,.2,wz-.24,wz+.3],post(.74,wz-.02,.2))
@@ -242,24 +243,38 @@ export function shipHullHit(a,b,s,pad=0){
 // Sole above the keel, half breadth inside the frames, forward and aft
 // bulkheads, then the uppermost tread and the run towards the bow.
 const lower={
- swift:[-.77,.92,-3.15,3.3,0,1.08,1.56],
- heron:[-.66,1.09,-4.75,4.8,0,.28,1.8],
- schooner:[-.66,1.43,-6.25,6.5,0,1.6,2],
- scow:[-.71,1.38,-5,4.6,0,-2.92,1.47],
+ swift:[-.77,.92,-3.46,3.3,0,-1.7,1.56],
+ heron:[-.66,1.09,-4.75,4.8,0,-.29,1.8],
+ schooner:[-.66,1.43,-6.25,6.5,0,1.04,2],
+ scow:[-.71,1.38,-5.15,4.6,.12,-2.94,1.47],
  trader:[-.21,2.24,-5.5,5,0,1.45,2.2],
- barge:[-.6,1.94,-6.25,6.85,0,-3.01,1.69],
+ barge:[-.6,1.94,-6.25,6.85,0,-2.95,1.52],
  longbarge:[-.34,3.51,-9.5,9,0,-6.16,1.92],
  gunscow:[-.7,1.72,-4.9,4.8,0,.94,1.47],
- brig:[-.31,2.12,-6.4,6.55,0,1.26,2.2],
+ brig:[-.31,2.12,-6.4,6.55,0,.79,2.2],
  crown:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
  frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
- tug:[-.57,1.67,-5,4.9,0,-3.15,1.52],
- liner:[-.21,3.18,-10.4,9.86,0,8.16,2.29],
+ tug:[-.57,1.67,-5,4.9,0,-2.71,1.59],
+ liner:[-.21,3.18,-10.4,9.86,0,7.9,2.13],
  packet:[-.49,2.17,-8.6,8,0,-5.28,1.9]
 }
+const holds=new Map()
 export function lowerDeck(hull){
  const a=lower[hull]
  if(!a)return null
- const [y,w,start,end,x,z,run]=a
- return {y,w,start,end,x,z,run}
+ if(holds.has(hull))return holds.get(hull)
+ const [y,w,start,end,x,z,run]=a,f=form(hull)
+ const dir=hull==='swift'||hulls[hull].open||hull==='tug'||hull==='packet'?1:-1
+ const top=dir===1?z-run:z,foot=top+dir*run,lip=f.sheer(top/f.half)+.05
+ const fore=dir===1?foot+.21:start,aft=dir===1?end:foot-.21
+ const height=v=>lip+(y-lip)*max(0,min(1,(v-top)*dir/run))
+ const lane=max(.32,w-.86),side=w-.34
+ const places=[],add=(place,x,z,yaw,kind,up=0)=>places.push({place,x,y:y+up,z,yaw,kind})
+ add('landing',x,foot+dir*.58,dir===1?Math.PI:0,'stand')
+ add('hammock',-side,fore+1.13,0,'sleep',.77)
+ if(w>1.23)add('mess',side,fore+1.14,-Math.PI/2,'sit',.45)
+ if(aft-fore>4.7)add('galley',-lane+.13,aft-1,-Math.PI/2,hulls[hull].steam?'stoke':'cook')
+ const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places}
+ holds.set(hull,plan)
+ return plan
 }
