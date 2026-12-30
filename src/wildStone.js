@@ -1,5 +1,6 @@
 import {If,abs,add,clamp,dot,float,length,max,mix,mod,mul,positionView,property,smoothstep,sub,vec3} from 'three/tsl'
 import {uniform,texture as scan} from 'three/tsl'
+import {anchored} from './webgpu/land.js'
 import {earthMaps,soilStart} from './earth.js'
 import * as T from 'three'
 import {geologyFields} from './geologyFields.js'
@@ -55,22 +56,27 @@ export function granite(damage){
  const maps=stoneMaps(),minerals=maps.minerals.value,joints=maps.joints.value
  const strikeDamage=uniform(damage),slope=property('vec3'),roughness=property('float')
  earthMaps()
- const colour=({at:p,normal:landN})=>{
+ const colour=({at,normal:landN})=>{
+  const {origin,near:p}=anchored(at)
+  const sample=scale=>p.mul(scale).add(origin.mul(scale).fract())
   const weights=landN.mul(landN).toVar()
   weights.mulAssign(weights)
   weights.divAssign(max(dot(weights,vec3(1)),0.001))
-  const strike=vec3(p.x.sub(p.y.mul(.19)).add(p.z.mul(.17)),p.y.add(p.x.mul(.238)).sub(p.z.mul(.208)),p.z.add(p.y.mul(.26)).sub(p.x.mul(.22))).toVar()
-  const cloud=projectStone(minerals,strike.mul(vec3(.034,.049,.034)),weights).toVar()
+  const turn=p=>vec3(p.x.sub(p.y.mul(.19)).add(p.z.mul(.17)),p.y.add(p.x.mul(.238)).sub(p.z.mul(.208)),p.z.add(p.y.mul(.26)).sub(p.x.mul(.22))).toVar()
+  const strike=turn(p),base=turn(origin)
+  const layers=scale=>strike.mul(scale).add(base.mul(scale).fract())
+  const cloud=projectStone(minerals,layers(vec3(.034,.049,.034)),weights).toVar()
   strike.addAssign(vec3(mul(.78,cloud.r),mul(.68,cloud.r).add(mul(.19,cloud.a)),mul(.74,cloud.r)))
   const bedSlope=property('vec3')
   const fineSlope=property('vec3')
-  const bed=stratum(strike.mul(vec3(.046,.056,.046)),weights,bedSlope).toVar()
-  const rock=stratum(strike.mul(vec3(.17,.237,.17)).add(.63),weights,fineSlope).toVar()
+  const bed=stratum(layers(vec3(.046,.056,.046)),weights,bedSlope).toVar()
+  const rock=stratum(layers(vec3(.17,.237,.17)).add(.63),weights,fineSlope).toVar()
   // Cross-cutting steep faults break the inclined bedding into stacks.
-  const fault=projectStone(joints,vec3(strike.x.sub(mul(.36,p.y)),p.y.add(mul(.1,p.z)),strike.z.add(mul(.21,p.y))).mul(vec3(.071,.018,.071)).add(.32),weights).toVar()
+  const faultLine=(strike,p)=>vec3(strike.x.sub(mul(.36,p.y)),p.y.add(mul(.1,p.z)),strike.z.add(mul(.21,p.y))).mul(vec3(.071,.018,.071))
+  const fault=projectStone(joints,faultLine(strike,p).add(faultLine(base,origin).fract(),.32),weights).toVar()
   const crack=sub(1,smoothstep(.12,.43,fault.g.add(mul(.12,rock.g.sub(.5))))).toVar()
   const stoneSlope=mul(.78,bedSlope).add(mul(.31,fineSlope)).toVar()
-  const grit=projectStone(minerals,p.mul(.63),weights).toVar()
+  const grit=projectStone(minerals,sample(.63),weights).toVar()
   const grain=grit.b.sub(.5).toVar()
   const coarse=grit.a.sub(.5).toVar()
   const oxide=smoothstep(.26,.76,mul(.52,cloud.r).add(mul(.33,bed.a)).add(mul(.15,rock.a))).toVar()
@@ -96,15 +102,15 @@ export function granite(damage){
   granite.mulAssign(faces)
   const relief=rockRelief.toVar()
 
-  const chips=projectStone(joints,p.mul(vec3(.78,1.05,.78)).add(.71),weights).toVar()
-  const crystal=projectStone(minerals,p.mul(2.51),weights).toVar()
+  const chips=projectStone(joints,sample(vec3(.78,1.05,.78)).add(.71),weights).toVar()
+  const crystal=projectStone(minerals,sample(2.51),weights).toVar()
   const vein=sub(1,smoothstep(.006,.057,abs(grit.a.sub(.57).add(mul(.08,crystal.a.sub(.5)))))).toVar()
   const quartz=smoothstep(.48,.78,crystal.b.mul(.4).add(crystal.g.mul(.42)).add(chips.a.mul(.18))).toVar()
   granite.addAssign(vec3(.164,.153,.132).mul(quartz.add(vein.mul(smoothstep(.42,.7,chips.a)))))
   granite.mulAssign(add(.32,mul(1.23,chips.g)).mul(add(.67,mul(.6,crystal.b))))
   relief.addAssign(mul(.0008,crystal.g).add(mul(.002,chips.g)))
   If(strikeDamage.greaterThan(0),()=>{
-   const cleft=projectStone(joints,p.mul(vec3(.29,.36,.32)).add(.43),weights).toVar()
+   const cleft=projectStone(joints,sample(vec3(.29,.36,.32)).add(.43),weights).toVar()
    const width=smoothstep(.03,.91,strikeDamage).toVar()
    const split=sub(1,smoothstep(add(.16,width.mul(.24)),add(.24,width.mul(.26)),cleft.g.add(mul(.21,rock.a.sub(.5))))).toVar()
    const broken=smoothstep(sub(.62,width.mul(.54)),sub(.75,width.mul(.54)),grit.r).toVar()
@@ -117,7 +123,7 @@ export function granite(damage){
   // and carry the fractures.
   const worth=dot(granite,vec3(.2126,.7152,.0722)).toVar()
   const strain=clamp(granite.div(max(.02,worth)),.62,1.45).mul(add(.5,mul(2.2,smoothstep(.01,.42,worth)))).toVar()
-  const q=vec3(mod(p.x,48),p.y,mod(p.z,48)).toVar()
+  const q=p.add(mod(origin,48)).toVar()
   const {face,soilEnd,soilC,soilN,soilR}=soilStart(q.xz,length(positionView))
   const mossy=smoothstep(.45,.95,landN.y.add(mul(.5,cloud.r.sub(.5)))).mul(smoothstep(.4,.62,cloud.a)).toVar()
   face(8,q,landN,sub(1,mul(.8,mossy)),mix(vec3(.98,1.3,2.05),vec3(.78,1.17,2.1),smoothstep(.35,.65,cloud.b)).mul(strain))

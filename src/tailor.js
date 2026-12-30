@@ -309,7 +309,7 @@ export class Tailor{
   const beardAt=count;if(BLAYERS)count+=beardSrc.length*BLAYERS
   const trim=[],detail=head&&!crowd&&!farOnly&&count<65200?count:0
   let next=detail
-  if(detail)count+=32+18*8
+  if(detail)count+=32+27+18*8
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
   let sole=9
@@ -327,7 +327,7 @@ export class Tailor{
     if(['top','gown','coat'].includes(g.meta?.kind))for(let i=0;i<m;i++){
      const h=ss(throat-.12,throat+.015,P[i*3+1])*ss(.21,.13,abs(P[i*3]))
      if(!h)continue
-     const lift=h*(g.meta.kind==='gown'?.006:.0035)
+     const lift=h*(g.meta.kind==='gown'?.002:.0015)
      for(let j=0;j<3;j++){
       const v=q.on[i*3+j]*3,k=lift*q.w[i*3+j]*g.span.w/32767
       for(let d=0;d<3;d++)P[i*3+d]+=N[v+d]*k
@@ -443,7 +443,8 @@ export class Tailor{
      for(let j=0;j<beardSrc.length;j++){
       const src=beardSrc[j],se=headAt+src,e=beardAt+l*beardSrc.length+j
       const x=pos[se*3],y=pos[se*3+1],z=pos[se*3+2],nx=nor[se*4]/127,ny=nor[se*4+1]/127,nz=nor[se*4+2]/127
-      const bf=beardField(beard,x,y,z,mx,my,mz,ey),out=bf.out*f+(bf.m>.02?.0007*f:0),drop=bf.drop*f
+      const bf=beardField(beard,x,y,z,mx,my,mz,ey),out=bf.out*f+(bf.m>.02?.0007*f:0)
+      const drop=bf.drop*f*(1+.12*Math.sin(x*831+z*221)*f)
       pos[e*3]=x+nx*out;pos[e*3+1]=y+ny*out-drop;pos[e*3+2]=z+nz*out
       nor[e*4]=nor[se*4];nor[e*4+1]=nor[se*4+1];nor[e*4+2]=nor[se*4+2]
       uv[e*2]=bf.m;uv[e*2+1]=f
@@ -478,12 +479,22 @@ export class Tailor{
      front=pos[j+2];lip=pos[j+1]
     }
     if(front<1)for(let j=-4;j<4;j++){
-     const x=(j+.5)*.0063,h=.00145-abs(x)*.036,start=next
+     const x=(j+.5)*.005,h=.0028-abs(x)*.068,start=next
      for(const up of [1,0])for(const side of [-1,1]){
-      const a=x+side*.00315
-      point(a,lip+(up?.002:-h)+a*a*.8,front+.0035+a*a*22,a*23,0,-.85,(side+1)*.5,1-up,8)
+      const a=x+side*.0025
+      point(a,lip+(up?.002:-h)+a*a*.8,front+.0031+a*a*24,a*23,0,-.85,(side+1)*.5,1-up,8)
      }
      trim.push(start,start+1,start+2,start+1,start+3,start+2)
+    }
+    // The tongue lies over the floor of the mouth, behind the teeth.
+    // Carry it down with the jaw, leaving the tip a little higher.
+    if(front<1){
+     for(let j=0;j<3;j++)for(let i=-4;i<=4;i++){
+      const u=i/4,v=j/2,x=u*.015
+      const k=point(x,lip-.0019-v*.004+u*u*.001,front+.006-v*.001+u*u*.011,u*.46,.66-v*.63,-.84,(u+1)*.5,v,10)
+      open[k*4+1]=-round(19+v*15)
+      if(i>-4&&j)trim.push(k-10,k-9,k,k-10,k,k-1)
+     }
     }
     // Tapered wisps follow the scalp under the same hat as the head.
     // The three layers of beard carry shorter whiskers at the edge.
@@ -502,7 +513,7 @@ export class Tailor{
      }
      for(let k=start;k<start+6;k+=2)trim.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+1,k,k+2,k+3,k+1)
     }
-    if(!swap)for(let n=0;n<900&&next+8<=detail+32+12*8;n++){
+    if(!swap)for(let n=0;n<900&&next+8<=detail+32+27+12*8;n++){
      const i=(roll()*m)|0,v=headAt+i,y=pos[v*3+1]-eyM,z=pos[v*3+2]-ezM
      if(q.kind[i]>1||y<.018||y<.071&&z<.046||y<.046&&abs(pos[v*3])<.059)continue
      strand(v,false)
@@ -519,6 +530,18 @@ export class Tailor{
   }
   const rest=this.rest(V,sex,sole)
   marks.neck=this.mark(V,'neck');marks.fore=rest.head[8]*marks.neck[0]+rest.head[10]*marks.neck[2]+rest.head[14]
+  // An open collar can reveal the top of a shoulder when the head
+  // turns. Leave the supporting triangles underneath the rim.
+  if(detail)for(let j=0;j<a.at.length;j++){
+   const i=a.at[j]
+   if(V[3*i+1]<throat-.093||abs(V[3*i])>.191)continue
+   cover[i]=0
+   const w=ss(throat-.093,throat,V[3*i+1])
+   for(let k=0;k<3;k++){
+    const e=3*j+k
+    pos[e]+=(V[3*i+k]-pos[e])*w*.55
+   }
+  }
   const levels=[0,1,2].map(l=>{
    // Crowd bodies only use the two distant cuts. Skip the finest one
    // before remapping vertices, so its unique corners go away as well.

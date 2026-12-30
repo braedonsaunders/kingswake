@@ -1,3 +1,4 @@
+import {packedSnow} from './landSnow.js'
 import * as T from 'three/webgpu'
 import {iceHeight,plateSize,ragged} from '../../shared/ice.js'
 import {screenSize,screenCoordinate,cameraPosition,positionGeometry,Fn,uint,vec3,vec2,float,varying,property,array,ivec2,int,Loop,dot,If,Continue,select,smoothstep,dFdx,dFdy,sqrt,max,abs,length,sub,mix,vec4,Discard,clamp,min,add,div,bool,mul,step,fract,Break,pow,normalize} from 'three/tsl'
@@ -117,17 +118,20 @@ export function sheetMaterial(u,own){
   // --- What lies on the ice ---
   iceDx.assign(iceTurn(ax))
   iceDy.assign(iceTurn(ay))
-  const q=iceLay.add(iceTurn(rel)).toVar()
+  const local=iceTurn(rel).toVar(),q=iceLay.add(local).toVar()
+  const grain=span=>local.add(iceLay.mod(span))
   // Several sizes that never come round together, so that no patch is met twice.
   const t0=iceTex(q,vec2(1440,480)).toVar(),t1=iceTex(q.add(vec2(37,11)),vec2(450,144)).toVar(),t2=mix(iceTex(q,vec2(72,18)),vec4(.5),smoothstep(.7,3,px)).toVar()
   const land_=iceTex(q.yx.add(vec2(911,170)),vec2(4800,7200)).r.toVar(),mid=iceTex(q.add(vec2(5,71)),vec2(800,225)).r.toVar()
   const lay=add(.5,mul(.75,land_.sub(.5))).add(mul(.5,t0.b.sub(.5))).add(mul(.42,mid.sub(.5))).add(mul(.34,t1.r.sub(.5)).add(mul(.2,t1.b.sub(.5))).mul(sub(1,mul(.7,smoothstep(3,9,px))))).add(mul(.2,t2.r.sub(.5))).add(mul(.1,t2.g.sub(.5))).toVar()
   // Blown clear in long patches. Grey where the snow has soaked and frozen.
   const soft=add(.012,mul(.02,smoothstep(.3,6,px))).add(mul(.05,smoothstep(3,12,px))).toVar()
+  const scour=smoothstep(.53,.69,t2.b.mul(.67).add(t1.g.mul(.33))).mul(.18)
+  lay.subAssign(scour)
   const snow=smoothstep(sub(.375,soft),add(.375,soft),lay.sub(mul(.12,iceThaw)).sub(mul(.1,sub(1,smoothstep(.2,.75,iceLevel))))).toVar()
   const grey=smoothstep(.3,.385,lay.add(mul(.12,t2.b.sub(.5)))).toVar()
   const white=vec3(.86,.89,.93).mul(add(.93,sub(.24,mul(.16,smoothstep(3,9,px))).mul(t1.r.sub(.5))).add(mul(.2,t0.g.sub(.5))).add(mul(.16,t2.r.sub(.5)))).toVar()
-  const clear=mix(vec3(.052,.092,.112),vec3(.27,.335,.375),grey).mul(add(.8,mul(.5,t2.b))).toVar()
+  const clear=mix(vec3(.052,.092,.112),vec3(.19,.25,.295),grey).mul(add(.8,mul(.5,t2.b))).toVar()
   // From high up a bare patch is mostly the thin streaks of snow that lie on it.
   clear.assign(mix(clear,white.mul(.72),mul(.55,smoothstep(1.5,9,px))))
   If(snow.lessThan(.99).and(px.lessThan(1.1)),()=>{
@@ -143,7 +147,8 @@ export function sheetMaterial(u,own){
    r4.assign(abs(r4.mul(43.4)))
    clear.assign(mix(clear,vec3(.62,.7,.75),step(tie,.5).mul(sub(1,smoothstep(w,w.add(max(px,.03)),r4))).mul(min(1,div(.12,max(px,.001)))).mul(.85)))
   })
-  const skin=mix(clear,white,snow).toVar()
+  const heel=packedSnow(rel,cameraPosition.xz)
+  const skin=mix(clear,white.mul(heel.mul(vec3(.53,.44,.34)).oneMinus()),snow).toVar()
   const rough=mix(mix(.16,.5,grey),.97,snow).toVar()
   // Hard ridges the wind has carved, and the long low swells beyond them.
   const low=sub(1,smoothstep(1.2,6,px)).toVar(),fine=sub(1,smoothstep(.05,.42,px)).toVar()
@@ -154,13 +159,17 @@ export function sheetMaterial(u,own){
   })
   If(fine.greaterThan(.01),()=>{
    const h=iceLumps(q.add(vec2(3,7)),vec2(20,5),max(.09,px),vec4(0,.3,.7,0)).toVar()
-   tilt.addAssign(h.yz.mul(.17,fine).mul(add(.12,mul(.88,snow))))
+   // A shallow windward slope ends in a steep lip on the lee side.
+   const ridge=smoothstep(.43,.57,h.x).mul(snow).toVar()
+   tilt.addAssign(h.yz.mul(.17,fine).mul(add(.12,mul(.88,snow),ridge.mul(ridge.oneMinus(),6))))
    skin.mulAssign(add(1,h.x.sub(.5).mul(.18,fine).mul(snow)))
   })
   // At one's feet: crusts broken off at the lee side, and the grain of the snow.
   const feet=sub(1,smoothstep(.006,.05,px)).toVar()
   If(feet.greaterThan(.01),()=>{
-   const h=iceLumps(q.add(vec2(1,4)).add(t2.rb.sub(.5).mul(2)),vec2(5.2,2.1),max(.02,px),vec4(.45,0,.55,0)).toVar(),k=iceLumps(q,vec2(.83,.71),max(.004,px),vec4(0,.5,0,.5)).toVar()
+   // Choose whole repeats within the 14.4 km ice origin wrap.
+   const flake=vec2(14400/2769,14400/6857),grainSize=vec2(14400/17349,14400/20282)
+   const h=iceLumps(grain(flake).add(vec2(1,4)).add(t2.rb.sub(.5).mul(2)),flake,max(.02,px),vec4(.45,0,.55,0)).toVar(),k=iceLumps(grain(grainSize),grainSize,max(.004,px),vec4(0,.5,0,.5)).toVar()
    const crust=smoothstep(.46,.54,h.x).toVar()
    tilt.addAssign(h.yz.mul(.09).mul(add(.4,mul(1.6,crust).mul(crust.oneMinus()).mul(4))).add(k.yz.mul(.0045)).mul(feet).mul(add(.1,mul(.9,snow))))
    skin.mulAssign(add(1,crust.sub(.5).mul(.1).add(k.x.sub(.5).mul(.16)).mul(feet).mul(add(.25,mul(.75,snow)))))
