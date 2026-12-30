@@ -1,0 +1,308 @@
+import './counter.css'
+import {icon} from './icons.js'
+import {turntable} from './pack.js'
+import {pad,cap,buttonNames} from './pad.js'
+import {letters,leaveMenu} from './padMenu.js'
+import {zoom} from './zoom.js'
+import {asset} from './asset.js'
+
+const {min,max,floor}=Math
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const money=n=>n==null?'':esc(n)+' '+icon('gold')
+const short=s=>(s||'').match(/[^.!?]+[.!?]?/g)?.slice(0,2).join('')||''
+const art=i=>{
+ const k=String(i.art||i.id)
+ if(k.startsWith('<'))return k
+ const url=k.includes('/')?k:'/art/gear/'+k+'.webp'
+ return '<img alt="" draggable="false" src="'+esc(asset(url))+'">'
+}
+const button=(act,name,extra='')=>'<button type="button" data-ct="'+esc(act)+'" '+extra+'>'+name+'</button>'
+const here=b=>b?'aria-pressed="true"':'aria-pressed="false"'
+const labels={buy:'Buy',sell:'Sell',try:'Try on'}
+const holdTime=650
+
+// One counter for both sides of a deal. A changing source returns fresh data,
+// never DOM. Keep the clerk's replies and stock updates out of the search box.
+export function makeCounter(g,{modal,page,resume,turn}){
+ let root,grid,find,source,s,section,mode,order,rows,index,amount,model,showing,stamp,held,trying,compared,inTabs
+ const get=k=>root.querySelector('.ct-'+k)
+ const active=()=>g.mode==='dialog'&&!!root?.isConnected&&!root.parentElement.hidden
+ const item=()=>rows[index]
+ const sellable=i=>i.actions?.sell!==false&&(i.sell!=null||i.actions?.sell)&&i.have>=(i.lot||1)
+ const trade=(i,op)=>op==='sell'?sellable(i):i.actions?.buy!==false&&!i.onlySell
+ const label=(i,op)=>i.actions?.[op]||labels[op]
+ const price=(i,op,n)=>i.quote?i.quote(op,n):op==='sell'?i.sell==null?null:i.sell*n:i.price==null?null:i.price*n
+ function limit(i,op){
+  if(op==='sell')return min(floor(i.have/(i.lot||1)),i.want??Infinity)
+  const room=i.limit??i.stock??s.amounts?.at(-1)??1
+  return min(i.stock??room,room,i.quote||!i.price||s.purse==null?room:floor(s.purse/i.price))
+ }
+ function why(i,op,n){
+  if(op==='sell')return i.refuse||(!limit(i,op)?'Not wanted':i.quote&&!price(i,op,n)?'Too few':'')
+  return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough crowns':!limit(i,op)?'No room':'')
+ }
+ function open(data){
+  source=data;s=typeof data==='function'?data():data
+  section=s.section??0;mode=s.mode||'buy';order='kind';rows=[];index=0;amount=s.amounts?.[0]||1
+  inTabs=trying=compared=false;held=null;stamp=showing=''
+  page(s.page||'counter')
+  modal('','','')
+  root=document.querySelector('#dialog').firstElementChild
+  root.className='ct'
+  root.innerHTML=`<header><h2></h2><b class="ct-keeper"></b><span class="ct-line" role="status"></span><span class="ct-hours"></span><strong class="ct-purse"></strong>${button('close','×','aria-label="Close"')}</header>
+   <aside><div class="ct-modes"></div><nav class="ct-tabs"></nav><div class="ct-controls"></div></aside>
+   <main><div class="ct-tools"><label><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Find an item" aria-label="Search stock" maxlength="64"></label><span class="ct-count"></span>${button('sort','')}</div><div class="ct-grid"></div></main>
+   <section><div class="ct-picture"></div><div class="ct-detail"></div><div class="ct-actions"></div></section><footer class="ct-help"></footer>`
+  grid=get('grid');find=get('tools').querySelector('input')
+  find.oninput=()=>{section=0;list(true)}
+  grid.onscroll=count
+  root.onclick=e=>{
+   const b=e.target.closest('[data-ct]')
+   if(!b||b.disabled)return
+   const k=b.dataset.ct
+   if(k==='buy'||k==='sell'){
+    if(e.detail===0)act(k)
+    return
+   }
+   if(k==='close')close()
+   else if(k==='sort')sort()
+   else if(k==='try')act(k)
+   else if(k==='mode')switchTo(mode==='buy'?'sell':'buy')
+   else if(k==='less'||k==='more')step(k==='less'?-1:1)
+   else if(k==='compare'){compared=!compared;detail()}
+   else if(k.startsWith('control'))s.controls[+k.slice(7)].run(item(),step)
+   else if(k.startsWith('tab')){focusTabs(false);tab(+k.slice(3))}
+   else{focusTabs(false);select(+k)}
+  }
+  root.onpointerdown=e=>{
+   const b=e.target.closest('button'),op=b?.dataset.ct
+   if(e.button||b?.disabled||!['buy','sell'].includes(op))return
+   e.preventDefault();root.setPointerCapture(e.pointerId);start(op,'pointer')
+  }
+  root.onpointerup=e=>{
+   if(held?.from!=='pointer')return
+   if(document.elementFromPoint(e.clientX,e.clientY)?.closest('button')?.dataset.ct===held.op)release('pointer')
+   else cancel()
+  }
+  root.onpointercancel=cancel
+  refresh()
+  if(s.search&&!pad.on)find.focus()
+ }
+ function close(){
+  const back=s.on?.close
+  leaveMenu();cancel();root=null;source=null
+  if(back)back()
+  else resume()
+ }
+ function refresh(){
+  if(!active())return
+  const wide=innerWidth*zoom()>=2300
+  root.classList.toggle('ct-wide',wide)
+  const next=JSON.stringify([s.revision??s,pad.on,innerWidth,innerHeight,wide])
+  if(next===stamp)return
+  stamp=next
+  root.querySelector('h2').textContent=s.title
+  for(const k of ['keeper','line','hours'])get(k).textContent=s[k]||''
+  get('purse').innerHTML=s.purse==null?'':money(s.purse)
+  get('controls').innerHTML=(s.controls||[]).map((c,j)=>button('control'+j,(pad.on&&c.key?cap(c.key)+' ':'')+esc(c.label),c.disabled?'disabled':'')).join('')
+  list(false)
+ }
+ function count(){
+  const below=grid.scrollHeight-grid.scrollTop-grid.clientHeight>2
+  get('count').textContent=rows.length+(rows.length===1?' item':' items')+(below?'  ·  More ↓':'')
+ }
+ function list(reset){
+  const old=reset?null:item()?.id,query=find.value.trim().toLowerCase()
+  const groups=s.sections.map(t=>({...t,items:t.items.filter(i=>trade(i,mode)&&(!query||[i.name,i.id,t.name].join(' ').toLowerCase().includes(query)))}))
+  if(section>groups.length)section=0
+  const all=groups.flatMap(t=>t.searchOnly&&!query?[]:t.items)
+  if(s.recent?.length&&!query){
+   const rank=new Map(s.recent.map((id,j)=>[id,j]))
+   all.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity))
+  }
+  const tabs=[{name:s.all||'All',items:all},...groups]
+  rows=tabs[section].items
+  if(order==='name')rows.sort((a,b)=>a.name.localeCompare(b.name))
+  if(order==='price')rows.sort((a,b)=>price(a,mode,1)-price(b,mode,1))
+  if(s.search&&query){
+   const exact=i=>Number(String(i.id).toLowerCase().split(/[.:/]/).at(-1)===query)
+   rows.sort((a,b)=>exact(b)-exact(a))
+   if(s.limit)rows=rows.slice(0,s.limit)
+  }
+  get('modes').innerHTML=s.on?.sell&&s.on?.buy?['buy','sell'].map(k=>button('mode',esc(s.labels?.[k]||labels[k]),here(k===mode)+(k===mode?' disabled':''))).join(''):''
+  get('tabs').innerHTML=tabs.map((t,j)=>button('tab'+j,'<span>'+esc(t.name)+'</span><b>'+t.items.length+'</b>',here(j===section))).join('')
+  get('tools').lastElementChild.textContent='Sort · '+order+'  ↕'
+  const scroll=grid.scrollTop
+  grid.innerHTML=rows.map((i,j)=>{
+   const value=mode==='sell'?i.sell:i.price,bad=mode==='buy'&&i.price>s.purse
+   const offer=mode==='buy'&&(i.disabled||i.stock===0&&'Sold out')||i.badge
+   const lot=i.lot>1?' ×'+i.lot:''
+   return button(j,`<span class="ct-art">${art(i)}</span><span class="ct-name">${esc(i.name+lot)}</span><span class="ct-cost">${offer?esc(offer):money(value)}${i.unit?' / '+esc(i.unit):''}</span>${i.have?'<small>×'+esc(i.have)+'</small>':''}`,`class="ct-tile${bad?' costly':''}${offer?' marked':''}" data-item="${esc(i.id)}" title="${esc(i.name+lot)}"`)
+  }).join('')||'<p>'+(query?'No matches':mode==='sell'?'Nothing to sell here.':'Nothing on this shelf.')+'</p>'
+  s.paint?.(grid)
+  const at=rows.findIndex(i=>i.id===old)
+  grid.scrollTop=reset?0:scroll
+  select(at<0?reset?0:min(index,rows.length-1):at,at<0,reset)
+  count()
+ }
+ function select(j,reset=true,move=true){
+  if(reset){cancel();trying=compared=false}
+  index=max(0,min(j,rows.length-1))
+  if(reset)amount=s.amounts?.[0]||s.amount||1
+  grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+  const el=grid.children[index]
+  el?.setAttribute('aria-pressed','true')
+  if(move)el?.scrollIntoView({block:'nearest'})
+  detail()
+ }
+ function detail(){
+  const i=item(),host=get('picture'),text=get('detail')
+  if(!i){showing='';host.replaceChildren();text.replaceChildren();actions();return}
+  const style=trying?i.fit:i.model,key=JSON.stringify([i.id,style,i.grade,i.art])
+  if(key!==showing){
+   showing=key;host.replaceChildren()
+   if(style){
+    model??=turntable()
+    const p=style.player||g.p
+    model.attach(host,style.kind||style,p.gear,p,true)
+   }else{host.innerHTML=art(i);s.paint?.(host)}
+  }
+  const stats=(i.stats||[]).map(({name,value,compare,unit='',lower})=>{
+   const change=compare!=null&&value!==compare
+   const better=lower?value<compare:value>compare
+   return '<div>'+esc(name)+'<b>'+(compared&&compare!=null?esc(compare)+' → ':'')+esc(value+unit)+(change?'<em class="'+(better?'better':'worse')+'">'+(value>compare?' ↑':' ↓')+'</em>':'')+'</b></div>'
+  }).join('')
+  text.innerHTML=`<small>${esc([i.grade,i.stock!=null?i.stock+' in stock':'',i.have!=null?'You have '+i.have:''].filter(Boolean).join('   ·   '))}</small><h3>${esc(i.name)}${i.lot>1?' × '+esc(i.lot):''}</h3><div class="ct-stats">${stats}</div><p>${esc(short(i.text))}</p>`
+  text.scrollTop=0
+  actions()
+ }
+ function actions(){
+  const i=item(),box=get('actions')
+  const hint=(p,k,v)=>(pad.on?p.split(' ').map(cap).join(''):'<kbd>'+k+'</kbd>')+' '+esc(v)
+  const hints=[hint('LB RB','Q E',s.page?'Pages':'Sections'),hint('Left Right','← ↑ ↓ →','Choose')]
+  let html=''
+  if(i){
+   const n=max(1,limit(i,mode)),steps=s.amounts
+   if(!steps)amount=min(amount,n)
+   if(n>1||steps){
+    html+='<div class="ct-step">'+button('less','−','aria-label="Fewer"')+'<b>'+amount+(i.lot>1?' × '+esc(i.lot):'')+'</b>'+button('more','+','aria-label="More"')+'</div>'
+    hints.push(hint('LT RT','− +','Amount'))
+   }
+   for(const op of ['buy','sell']){
+    if(!s.on?.[op]||!trade(i,op)||mode==='sell'&&op==='buy')continue
+    const qty=min(amount,max(1,limit(i,op))),reason=why(i,op,qty),name=label(i,op)
+    const value=price(i,op,qty)
+    html+=button(op,esc(reason||name+(qty>1?' × '+qty:''))+(reason?'':money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
+    hints.push(hint(op==='buy'?'A':'X',op==='buy'?'Enter':'X',name))
+   }
+   const fit=i.fit||i.actions?.try,compare=i.stats?.some(v=>v.compare!=null)
+   if(fit||compare){
+    const name=fit?trying?'Take off':label(i,'try'):compared?'Hide comparison':'Compare'
+    html+=button(fit?'try':'compare',esc(name))
+    hints.push(hint('Y','Y',name))
+   }
+   if(n>1&&!steps)hints.push('Hold for all')
+  }
+  box.innerHTML=html
+  if(s.on?.sell&&s.on?.buy)hints.push(hint('Menu','Tab',mode==='sell'?'Buy list':'Sell list'))
+  hints.push(hint(s.search?'Y':'R3','/','Search'))
+  hints.push(hint('B','Esc','Back'))
+  get('help').innerHTML=hints.map(h=>'<span>'+h+'</span>').join('')
+ }
+ function act(op,all=false){
+  const i=item()
+  if(inTabs){focusTabs(false);return}
+  if(!i)return
+  if(op==='try'){
+   if(i.fit){trying=!trying;detail()}
+   else if(i.actions?.try)s.on?.try?.(i)
+   else{compared=!compared;detail()}
+   return
+  }
+  if(op==='buy'&&mode==='sell')op='sell'
+  const n=limit(i,op)
+  if(!trade(i,op)||why(i,op,all?n:min(amount,n)))return
+  s.on?.[op]?.(i,all?n:min(amount,n),all)
+ }
+ function cancel(){held=null;root?.style.removeProperty('--progress');root?.removeAttribute('data-hold')}
+ function start(op,from){
+  if(held||!item())return
+  held={op,from,time:performance.now(),id:item().id}
+  root.dataset.hold=op
+ }
+ function release(from){
+  if(held?.from!==from)return
+  const {op,id,time}=held
+  cancel()
+  if(active()&&item()?.id===id)act(op,!s.amounts&&performance.now()-time>=holdTime)
+ }
+ function step(d){
+  if(!item())return
+  const a=s.amounts,n=max(1,limit(item(),mode))
+  amount=a?a[max(0,min(a.length-1,a.indexOf(amount)+d))]:max(1,min(n,amount+d))
+  actions()
+ }
+ function tab(j){section=(j+s.sections.length+1)%(s.sections.length+1);list(true);get('tabs').children[section]?.scrollIntoView({block:'nearest'})}
+ function sort(){order={kind:'price',price:'name',name:'kind'}[order];list(true)}
+ function switchTo(k){mode=k;tab(0)}
+ function focusTabs(b){inTabs=b;root.classList.toggle('ct-in-tabs',b)}
+ function move(dx,dy){
+  const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length
+  if(inTabs){
+   if(dy)tab(section+dy)
+   if(dx>0)focusTabs(false)
+   return
+  }
+  if(dx<0&&index%cols===0)return focusTabs(true)
+  select(index+dx+dy*cols)
+ }
+ function key(e){
+  const k=e.code
+  if(e.target===find){
+   if(['Enter','Escape','ArrowDown'].includes(k)){
+    find.blur();e.preventDefault();focusTabs(false)
+    if(s.search&&k==='Enter'&&!e.repeat)act(mode)
+   }
+   return true
+  }
+  if(/^Arrow/.test(k))move(Number(k==='ArrowRight')-Number(k==='ArrowLeft'),Number(k==='ArrowDown')-Number(k==='ArrowUp'))
+  else if(k==='Minus'||k==='Equal')step(k==='Minus'?-1:1)
+  else if(e.repeat){e.preventDefault();return true}
+  else if(k==='KeyQ'||k==='KeyE'){if(s.page)return false;tab(section+(k==='KeyQ'?-1:1))}
+  else if(k==='Slash')find.focus()
+  else if(k==='KeyY')act('try')
+  else if(k==='KeyS')sort()
+  else if(k==='Tab'&&s.on?.sell&&s.on?.buy)switchTo(mode==='sell'?'buy':'sell')
+  else if(k==='Enter'||k==='KeyX')start(k==='Enter'?mode:'sell',k)
+  else return false
+  e.preventDefault();return true
+ }
+ function drive(x,y,again){
+  if(pad.hit(8))return close()
+  if(pad.hit(1))return inTabs?focusTabs(false):close()
+  for(const c of s.controls||[])if(c.key&&pad.hit(buttonNames.indexOf(c.key))){if(!c.disabled)c.run(item(),step);return}
+  if((s.search?pad.hit(3):pad.hit(11))){letters(find);return}
+  if(pad.hit(3)){act('try');return}
+  if(pad.hit(9)&&s.on?.sell&&s.on?.buy)switchTo(mode==='buy'?'sell':'buy')
+  const d=Number(pad.hit(5))-Number(pad.hit(4))
+  if(d)return s.page?turn(d):tab(section+d)
+  const z=Number(pad.down(7))-Number(pad.down(6))
+  if(again(z?'ctz'+z:x?'ctx'+x:y?'cty'+y:''))z?step(z):move(x,y)
+  for(const [k,op] of [[0,mode],[2,'sell']]){
+   if(pad.held(k)>=holdTime&&!s.amounts){pad.take(k);if(held?.id===item()?.id&&held?.op===op)act(op,true);cancel();return}
+   if(pad.tap(k,holdTime)){act(op);cancel();return}
+   if(pad.tap(k,Infinity)){act(op,!s.amounts);cancel();return}
+   if(pad.held(k)>0&&!held)start(op,'pad')
+  }
+ }
+ return {open,close,key,release,cancel,drive,get active(){return active()},
+  update(){
+   if(!active())return
+   if(typeof source==='function')s=source()
+   refresh()
+  },
+  render(){
+   if(held)root.style.setProperty('--progress',min(100,(performance.now()-held.time)*100/holdTime)+'%')
+   model?.render(g.clock)
+  }}
+}
