@@ -6,7 +6,7 @@ import {outpostError} from '../shared/lakeside.js'
 import {census} from '../shared/holds.js'
 import {townSteps,stepsHTML} from '../src/townSteps.js'
 
-const X=-18390,Z=2271,{sin,cos,PI,round}=Math
+const X=-18357,Z=2327,{sin,cos,PI,round}=Math
 test('a first town is walked through one step at a time, each ticked when it is done',()=>{
  const world=new World(null),p=world.add('k','Tester'),v=world.w.province;p.ship.active=false;p.goods.wood=2
  const plan=(kind,x,z,r=0)=>{p.travel={x:x+7,z,y:1,yaw:0,pitch:0,steps:0};const n=v.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return v.builds.length>n?v.builds.at(-1):null}

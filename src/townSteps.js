@@ -1,7 +1,7 @@
 // What to do next in a town, as a list with ticks. The first one says it a step at
 // a time, for somebody who has never done it: what to build, what to press, and who
 // is still waiting for work. Later on it is what the place needs to grow.
-import {goalsOf,grades,slotsOf,isKind} from '../shared/holds.js'
+import {goalsOf,grades,nextSettlers,slotsOf,isKind} from '../shared/holds.js'
 import {roleOf,groups} from '../shared/works.js'
 import {plans} from '../shared/rules.js'
 import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
@@ -25,9 +25,22 @@ function give(t,folk,stock){
  if(!free)return build(t.grade>0?['woodyard','fishery','garden']:yards,t,stock)
  return {hint:`${idle?`${first(idle)} has no work. `:''}Press ${key('G')}, open People, pick ${idle?first(idle):'somebody'} and choose ${plans[free.b.kind]?.name||'the yard'}`,at:idle}
 }
-const people=(t,stock)=>t.beds<=t.folk?build(['cabin'],t,stock):t.stock.food<Math.max(1,t.folk)?{hint:'Nobody sails to a place without food. Put some in the storeyard'}:{hint:'There is a bed and there is food. A boat will come by itself'}
+const {ceil,floor,max}=Math
+export function arrivals(h,d,t,now){
+ const o=nextSettlers(h,d,t,now)
+ const when=at=>{const sec=max(5,ceil((at-now)/5)*5);return sec<60?sec+' s':floor(sec/60)+' min'+(sec%60?' '+sec%60+' s':'')}
+ if(o.aboard)return o.aboard+' coming ashore in '+when(o.in)+'.'
+ if(o.need==='grade')return grades[h.grade+1]?'Full. Finish the list for '+grades[h.grade+1].name+' to make room.':'Every place in town is taken.'
+ if(o.need==='beds')return 'No spare beds. A cabin sleeps two.'
+ if(o.need==='food')return 'Waiting for food. Put '+o.short+' more '+(o.short===1?'ration':'rations')+' in the store.'
+ if(o.need==='mood')return 'Waiting for better news. Grant a wish or call a feast.'
+ if(o.need==='busy')return 'The next boat waits until the shore is clear.'
+ const who=o.seats===1?'One settler':o.seats+' settlers'
+ if(!d.folk.length&&o.in==null)return 'They have seen the smoke. The first boat sets out in '+when(o.at)+'.'
+ return who+(o.in==null?' due to set out in '+when(o.at):' due in about '+when(o.in))+'. '+(o.seats===1&&t.beds-d.folk.length===1&&grades[h.grade].most>d.folk.length+1?'Another bed could bring a second.':'Keep a ration for each person here.')
+}
 
-export function townSteps(h,d,t,stock=null){
+export function townSteps(h,d,t,stock=null,time=0){
  const folk=d.folk||[];t={...t,grade:h.grade}
  const next=grades[h.grade+1];if(!next)return null
  let list
@@ -36,7 +49,7 @@ export function townSteps(h,d,t,stock=null){
   const handCottage=cabin&&t.done.some(b=>b.kind==='room'&&(b.beds>0||b.ownBeds>0))&&!t.done.some(b=>b.kind==='cabin')
   list=[
    {id:'store',text:'Build a storeyard',done:store,how:()=>build(['store'],t,stock)},
-   {id:'folk',text:'Welcome the first settlers',done:folk.length>0,how:()=>d.boat&&!d.boat.ok?{hint:'Their boat is coming in. Follow the diamond',boat:true}:{hint:'They have seen the smoke. Their boat comes by itself'}},
+   {id:'folk',text:'Welcome the first settlers',done:folk.length>0,how:()=>({hint:arrivals(h,d,t,time),boat:!!d.boat})},
    {id:'cabin',text:handCottage?'Build a cottage, so that more can stay':'Build a cabin or cottage, so that more can stay',done:cabin,how:()=>build(['cabin'],t,stock)},
    {id:'yard',text:'Build a yard for them to work in',done:yard,how:()=>build(yards,t,stock)},
    {id:'work',text:'Give a settler work there',done:t.working>0,how:()=>folk.length?give(t,folk,stock):{hint:'As soon as somebody has arrived'}}
@@ -45,7 +58,7 @@ export function townSteps(h,d,t,stock=null){
   o.kind?build([o.kind],t,stock):
   o.id==='food'?build(['fishery','garden'],t,stock):
   o.id==='roofs'?build(['cabin'],t,stock):
-  /^folk/.test(o.id)?people(t,stock):
+  /^folk/.test(o.id)?t.beds<=t.folk&&!(d.boat?.k==='settlers'&&d.boat.in>time)?build(['cabin'],t,stock):{hint:arrivals(h,d,t,time)}:
   /^(jobs|work)/.test(o.id)?give(t,folk,stock):
   /^wishes/.test(o.id)?{hint:`Press ${key('G')} and open People to see what each of them wishes for`}:
   /^food/.test(o.id)?{hint:slotsOf(t.done,folk).some(s=>s.job==='fisher'||s.job==='grower')?'Fishers and growers fill it. You can put food in yourself':'Somebody has to bring it in. Build a fishing stage or a garden'}:{hint:''}}))

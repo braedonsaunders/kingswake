@@ -15,7 +15,7 @@ import {icon} from './icons.js'
 import {pad,buttonNames} from './pad.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
 import {makeRouteBook} from './routeBook.js'
-import {townSteps,stepsHTML} from './townSteps.js'
+import {townSteps,stepsHTML,arrivals} from './townSteps.js'
 import {wares} from '../shared/market.js'
 import {helloOf,dayOf,gifts,asks as favours} from '../shared/townLife.js'
 import {forecast} from '../shared/skies.js'
@@ -90,7 +90,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  // Somebody in particular, wherever they have got to.
  let looking=null
  const trade=makeRouteBook({g,send,chart})
- const pages=makeTownBook({g,send,slots,called,jobName,arrivals:(...a)=>arrivals(...a),trade,seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
+ const pages=makeTownBook({g,send,slots,called,jobName,arrivals:(h,d,t)=>arrivals(h,d,t,g.w.time),trade,seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
  function sought(){
   if(!looking)return null
   const d=data(looking.hold),q=d&&[...d.folk,...d.kids||[]].find(q=>q.id===looking.id),f=g.holds.live.get(looking.hold)?.folk.get(looking.id);if(!q||!g.walker||g.clock-looking.at>240)return looking=null
@@ -138,7 +138,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
   const {worn,wornRev,boat,trade,...life}=d,builds=g.w.province.builds
-  const key=JSON.stringify([tab,h.warning&&floor(g.w.time/5),tab==='companies'&&[g.w.factions,floor(g.w.time/5)],h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>(b.up?.count||'')+'/'+(b.makes||'')+':'+(b.joinRev||0)+':'+(b.furniture?.map(f=>f.id+'.'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')).join(','),(tab==='routes'||tab==='work')&&floor(g.w.time/10)])
+  const key=JSON.stringify([tab,(tab==='town'||h.warning)&&floor(g.w.time/5),tab==='companies'&&[g.w.factions,floor(g.w.time/5)],h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>(b.up?.count||'')+'/'+(b.makes||'')+':'+(b.joinRev||0)+':'+(b.furniture?.map(f=>f.id+'.'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')).join(','),(tab==='routes'||tab==='work')&&floor(g.w.time/10)])
   if(!force&&(key===last||dialog().querySelector('button:active')))return;last=key
   const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,list_=dialog().querySelector('.rt-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
   const typing=document.activeElement?.id==='hb-name'&&document.activeElement.value,focus=document.activeElement?.dataset?.hb
@@ -162,14 +162,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const r=pages.click(k,h,d);if(r==='leave')return resume();if(r)draw(true)
   }
  }
- function arrivals(h,d,t){
-  if(d.boat?.k==='settlers'&&!d.boat.ok&&g.w.time<d.boat.in)return 'A boat is on its way in.'
-  const n=d.folk.length;if(n>=grades[h.grade].most)return 'Full, for a '+grades[h.grade].name.toLowerCase()+'. Grow, and more will come.'
-  if(!n)return ''
-  if(t.beds<=n)return '<b>Nobody else will come until there is a bed for them.</b> A cabin sleeps two.'
-  if(h.stock.food<n)return '<b>Nobody sails to a place without food.</b> Put some by.'
-  return 'There is a bed waiting. A sail could turn in at any time.'
- }
+
 
  // ---- News ------------------------------------------------------------------
  // Whoever lights the fire says what the place is called.
@@ -266,7 +259,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const h=near();if(!h||!data(h.id))return null
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
-  const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h))
+  const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h),g.w.time)
   let text=''
   if(d.folk.length&&h.stock.food<1)text='Nobody has anything to eat'
   else if(d.matter)text='Something to settle  ·  <kbd>G</kbd>'

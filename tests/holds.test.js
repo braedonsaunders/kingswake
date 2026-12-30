@@ -6,13 +6,13 @@ import {World} from '../server/world.js'
 import {tickHolds,hearths} from '../server/holds.js'
 import {distance} from '../shared/rules.js'
 import {outpostError} from '../shared/lakeside.js'
-import {buildsOf,partOf,grades,wornBy,whereIs,reach,census,goalsOf,holdError,placeName,newcomer,wants,traits,jobs,helper} from '../shared/holds.js'
+import {buildsOf,partOf,grades,wornBy,whereIs,reach,census,nextSettlers,goalsOf,holdError,placeName,newcomer,wants,traits,jobs,helper} from '../shared/holds.js'
 import {works,roleOf,spotsOf,swath} from '../shared/works.js'
 import {roomNews} from '../shared/rooms.js'
 import {reserves} from '../shared/reserves.js'
 import {plans,inside} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+const X=-18357,Z=2327,{sin,cos,PI,round,hypot}=Math
 function setting(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Tester')
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
@@ -97,9 +97,27 @@ test('names, wishes and jobs hold together',()=>{
  assert.ok(helper.name)
 })
 test('there is room for many towns, and a plain answer when there is none left',()=>{
- const world=new World(null),v=world.w.province,at={kind:'camp',x:-18390,z:2271,r:0}
+ const world=new World(null),v=world.w.province,at={kind:'camp',x:X,z:Z,r:0}
  v.holds=Array.from({length:39},(_,i)=>({id:i+1,x:1e6+i*1000,z:0,name:'Far '+i,grade:0}))
  assert.equal(outpostError(v,world.atlas,at),'');v.holds.push({id:99,x:2e6,z:0,name:'Last',grade:0});assert.match(outpostError(v,world.atlas,at),/40 towns on the lake already/)
  v.holds=[];v.builds=Array.from({length:4999},(_,i)=>({id:i+1,kind:'lamp',x:1e6+i*9,z:0,r:0,done:true}))
  assert.equal(outpostError(v,world.atlas,at),'');v.builds.push({id:5000,kind:'lamp',x:2e6,z:0,r:0,done:true});assert.match(outpostError(v,world.atlas,at),/5,000 buildings/)
+})
+
+test('the packet forecast follows the actual food, mood, berth and bed limits',()=>{
+ const h={grade:1},d={next:123,folk:[{m:40},{m:40}],crossing:60},t={beds:2,stock:{food:0}}
+ const boat=()=>nextSettlers(h,d,t,100)
+ assert.equal(boat().need,'beds')
+ t.beds++
+ assert.equal(boat().short,2)
+ t.stock.food=2
+ assert.equal(boat().need,'mood')
+ d.folk[1].m++
+ assert.deepEqual(boat(),{at:125,seats:1,in:185})
+ t.beds++
+ d.boat={k:'trade',in:90,at:30,stay:45}
+ assert.deepEqual(boat(),{at:200,seats:2,in:260})
+ d.boat={k:'settlers',n:2,in:111}
+ t.stock.food=0
+ assert.deepEqual(boat(),{in:111,aboard:2})
 })

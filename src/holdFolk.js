@@ -414,6 +414,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(m.op==='pipe'||m.op==='tag'){const f=live.get(m.id)?.folk.get(m.q),k=m.op==='pipe'?m.k:m.ev==='go'?'tag':m.ev==='caught'?'lose':'win';if(f?.seen)g.sound?.bark('young',k,{id:voiceOf[f.q.k]??0,at:{x:f.x,y:f.y+1,z:f.z},r:26,rank:m.op==='tag'?2:1})}
   if((m.op==='spotted'||m.op==='nabbed')&&d){const f=live.get(m.id)?.folk.get(m.q);if(f?.seen)g.sound?.bark('magpie',m.op,{id:m.q==='t1'?0:1,at:{x:f.x,y:f.y+1.5,z:f.z},r:60,rank:3})}
   if(m.op==='boat'&&d)d.boat=m.boat
+  if(m.op==='came'&&d){d.next=m.next;d.crossing=m.crossing}
   if(m.op==='state'&&d)Object.assign(d,m.state)
   if(m.op==='log'&&d)(d.log??=[]).push(m.line)
   if(m.op==='tale'&&d)d.log=m.log
