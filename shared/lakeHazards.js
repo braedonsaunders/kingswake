@@ -2,6 +2,7 @@
 // boat hook use the same end of the same log on both sides of the wire.
 const {min,max,cos,sin,hypot}=Math
 export const hazards={
+ wagon:{id:'wagon',ttl:170,reach:7,shipReach:28,stormSafe:true,ask:'Take the axle line',warn:'Three knocks! Someone’s under that wagon. Slow down to save the mail.'},
  boom:{id:'boom',ttl:200,reach:8,shipReach:26,stormSafe:true,ask:'Hook the flagged end',warn:'Loose timber! Slow down or go round the flags.'}
 }
 export function boomArm(m,side,t){
@@ -20,6 +21,7 @@ export function hazardPoint(m,pos,t){
 }
 export function hazardPrompt(m,t){
  if(m.state==='safe')return ''
+ if(m.kind==='wagon'&&m.state==='lifting')return t>=m.lift+3.2?'Lift the canvas and pull them out':''
  if(m.held)return 'Secure the other end'
  return hazards[m.kind].ask
 }

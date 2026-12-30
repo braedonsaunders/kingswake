@@ -7,7 +7,9 @@ import {reward} from './goods.js'
 
 export function inSeason(kind,boat,time){
  if(!boat.isShip||boat.x<4200)return false
- return weatherAt(time,boat.x,boat.z).storm>=.8
+ const now=weatherAt(time,boat.x,boat.z).storm
+ if(kind==='wagon')return now<.65&&weatherAt(time-100,boat.x,boat.z).storm>=.8
+ return now>=.8
 }
 // Room to turn outside either flag, even for a ship already rounding
 // the bend. Check all the berths, including owners who have logged off.
@@ -41,6 +43,19 @@ export function help(world,p,pos,m,st,notify){
   st.live.set(m.id,{...m,...change,actAt:t})
   st.dirty=true
   notify(world,at.x,at.z,{type:'meeting',id:m.id,kind:m.kind,op:change.state,by:p.id,text,sound,x:at.x,z:at.z},180)
+ }
+ if(m.kind==='wagon'){
+  if(m.state==='idle'){
+   const soaked=Math.abs(pos.v)>4
+   return update({state:'lifting',lift:t,by:p.id,soaked,ttl:Math.max(m.ttl,t-m.t0+35)},
+    soaked?'Too fast! The mail went over. Hold the axle.':'The line is tight. The wagon’s coming round.','creak')
+  }
+  const first=world.active.get(m.by),pay=m.soaked?8:20
+  if(first&&first!==p)reward(world,first,{gold:pay/2})
+  reward(world,p,{gold:first&&first!==p?pay/2:pay})
+  const port=world.atlas.ports.reduce((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)<Math.hypot(b.x-at.x,b.z-at.z)?a:b)
+  update({state:'safe',ttl:t-m.t0+24},'“I was down to my last breath. Next stop, '+port.name+'!” '+(m.soaked?'Driver safe.':'Driver and mail safe.')+' '+pay+' crowns.','bell')
+  return
  }
  if(!m.held)return update({state:'holding',held:at.side,holdAt:t,by:p.id},'One end fast. Take the other flag.','creak')
  const first=world.active.get(m.by)

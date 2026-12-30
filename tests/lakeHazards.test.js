@@ -76,3 +76,32 @@ test('A gale after three clear minutes gives a fast packet over 300 metres of wa
  assert.equal(m?.kind,'boom')
  assert.ok(Math.hypot(a.ship.x-m.x0,a.ship.z-m.z0)>=300)
 })
+test('Three knocks after the gale lead to one rescue. An accomplice can open the flap',()=>{
+ const {w,a,b,m,act,live}=pair('wagon')
+ const pos={x:m.x0,z:m.z0,isShip:true}
+ assert.ok(inSeason('wagon',pos,890))
+ assert.ok(!inSeason('wagon',pos,770))
+ const gold=a.gold+b.gold
+ Object.assign(a.ship,pos,{speed:1})
+ act(a)
+ assert.equal(live().state,'lifting')
+ Object.assign(b.ship,pos)
+ act(b)
+ assert.equal(a.gold+b.gold,gold)
+ w.w.time+=4
+ act(b);act(b)
+ assert.equal(live().state,'safe')
+ assert.equal(a.gold+b.gold,gold+20)
+ assert.equal(a.gold,b.gold)
+})
+test('A rushed lift loses the mail. One rescuer can still save the driver',()=>{
+ const {w,a,m,act,live}=pair('wagon')
+ const gold=a.gold
+ Object.assign(a.ship,{x:m.x0,z:m.z0,speed:9})
+ act(a)
+ assert.ok(live().soaked)
+ w.w.time+=4
+ act(a)
+ assert.equal(live().state,'safe')
+ assert.equal(a.gold,gold+8)
+})
