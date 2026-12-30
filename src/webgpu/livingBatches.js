@@ -1,4 +1,4 @@
-import {Frustum,Matrix4,Mesh,Group,Sphere} from 'three/webgpu'
+import {DoubleSide,FrontSide,Frustum,Matrix4,Mesh,Group,Sphere} from 'three/webgpu'
 import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,int,vec4} from 'three/tsl'
 import {complexion,dye,wardrobe} from './livingCloth.js'
 import {livingStore,stride} from './livingStore.js'
@@ -48,7 +48,7 @@ const copy=(dst,at,src,start,n)=>{for(let j=0;j<n;j++)dst[at+j]=src[start+j]}
 export function livingBatches(scene,renderer,book){
  if(!renderer?.backend?.device||!scene.isScene)return
  const store=livingStore(renderer),{actors,bones,runs}=store,bits=new Uint32Array(actors.buffer)
- const root=new Group(),batches=new Map(),hidden=[],groups=[]
+ const root=new Group(),batches=new Map(),hidden=[],groups=[],figures=new Map()
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
@@ -58,7 +58,12 @@ export function livingBatches(scene,renderer,book){
   const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
   let b=batches.get(key)
   if(!b){
-   const mesh=new Mesh(store.geometry(),materialFor(o,store))
+   const material=page&&figures.get(m.side)||materialFor(o,store)
+   const mesh=new Mesh(store.geometry(),material)
+   if(page){
+    figures.set(m.side,material)
+    mesh.portrait=page.maps;mesh.locks=m.userData.uniforms.hairMap.value
+   }
    mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
    mesh.crowdType=type;mesh.name='Posed · '+type;mesh.receiveShadow=true;mesh.castShadow=true
    root.add(mesh)
@@ -195,7 +200,7 @@ export function livingBatches(scene,renderer,book){
   let at=0
   for(const [key,b] of batches){
    if(!b.lists.some(list=>list.length)){
-    if(frame-b.used>300){release(b);batches.delete(key)}
+    if(frame-b.used>300&&!warm.includes(b.mesh)){release(b);batches.delete(key)}
     continue
    }
    b.used=frame;groups.push(b)
@@ -214,12 +219,31 @@ export function livingBatches(scene,renderer,book){
   b.mesh.removeFromParent();b.mesh.dispose()
   // Only this view goes away. The other batches keep the same buffers.
   for(const key in geometry.attributes)geometry.deleteAttribute(key)
-  geometry.setIndex(null);geometry.dispose();material.dispose()
+  geometry.setIndex(null);geometry.dispose()
+  if(!b.mesh.portrait)material.dispose()
  }
  function restore(){
   if(!root.visible)return
   for(const o of hidden)o.layers.mask=o.living.mask
   root.visible=false
+ }
+ // The loading screen compiles the lake once. Give it both cuts of
+ // clothing with neutral maps, before any tailor or portrait is ready.
+ const warm=[]
+ for(const side of [FrontSide,DoubleSide]){
+  const material=book.fabric({})
+  material.side=material.shadowSide=side
+  const b=batch({living:{mode:4},material})
+  warm.push(b.mesh)
+ }
+ warm.push(batch({living:{mode:0},material:book.crowdCloth('town')}).mesh)
+ warm.push(batch({living:{mode:1,head:book.headSheet()},material:book.crowdCloth('heads')}).mesh)
+ const late=renderer.late,prepareLake=late.prepare
+ late.prepare=(world,camera)=>{
+  if(world!==scene)return prepareLake(world,camera)
+  root.visible=true
+  for(const mesh of warm)mesh.visible=true
+  try{return prepareLake(world,camera)}finally{root.visible=false}
  }
  const before=scene.onBeforeRender,after=scene.onAfterRender
  scene.onBeforeRender=function(r,s,c,...rest){
@@ -240,10 +264,12 @@ export function livingBatches(scene,renderer,book){
   after.call(this,r,...args)
  }
  return {step(){frame++},dispose(){
+  late.prepare=prepareLake
   scene.onBeforeRender=before;scene.onAfterRender=after
   root.removeFromParent()
   restore()
   for(const b of batches.values())release(b)
+  for(const material of figures.values())material.dispose()
   store.dispose()
  }}
 }
