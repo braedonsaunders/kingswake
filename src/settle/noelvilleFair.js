@@ -11,13 +11,9 @@ import {
   addCastBellParts
 } from '../wonders/stopArt.js'
 import { burning } from '../flames.js'
-import { seeded } from '../../shared/rules.js'
 import { hourOf } from '../../shared/settle/kit.js'
 import { spin } from '../../shared/wonders.js'
-import { fairWatch, fairLife } from '../../shared/fairLife.js'
 import { ringTossWave, strikerWave } from '../../shared/fairGames.js'
-import { outfit } from '../wardrobe.js'
-import { clips } from '../throng.js'
 
 const { PI, sin, cos, abs, min, max, hypot, atan2, pow } = Math
 
@@ -1827,45 +1823,10 @@ export function buildNoelvilleFair(kit) {
   deckMesh.matrixAutoUpdate = false
 
   // -------------------------------------------------------------------------
-  // K. LIVE 64-PERSON FAIRGROUND CROWD VIA SHARED g.towns.throng
-  //    (Exact thr_xch9yg66sk contract + 1.35 m standing-player clearance +
-  //     zero-alloc transforms & cached terrain heights for <= 1.5 ms CPU!)
-  // -------------------------------------------------------------------------
-  const company = fairWatch()
-  const activeHands = new Map()
   const yawSite = s.yaw || 0
   const siteCos = cos(yawSite), siteSin = sin(yawSite)
-  const danceSecs = clips.dance?.secs || 4.654
   const playerLocal = { x: 0, z: 0 }
-  const pwEuler = new T.Euler(0, 0, 0)
-  const pwScale = new T.Vector3(1, 1, 1)
-
-  const CROWD_WOMEN = new Set(['goodwife', 'maid', 'crone'])
-  function spawnHand(q, throng) {
-    const r = seeded(q.seed)
-    const isKid = q.as === 'lad' || q.as === 'lass' || q.as === 'cub'
-    const isWoman = CROWD_WOMEN.has(q.as)
-    // Collapse 17 roles into 4 shared Throng body archetypes (with style: 0) so all 64 fairgoers
-    // share just 4 GPU-instanced batches while keeping rich unique dyes, faces, hair, sizes & hats!
-    const crowdAs = (isWoman || q.as === 'lass') ? 'goodwife' : 'citizen'
-    const look = { ...outfit(crowdAs, r), style: 0 }
-    const size = isKid ? 0.72 : 0.94 + r() * 0.11
-    let hat = null
-    if (q.job === 'silly-fortune') hat = { name: 'tuque', tint: 0x47286a }
-    else if ((q.job === 'caller' || q.booth === 'ring' || q.seed % 4 === 0) && !isWoman && q.job !== 'silly-pie-boy') {
-      hat = { name: 'tuque', tint: q.seed % 3 === 0 ? 0x9b3126 : q.seed % 3 === 1 ? 0x294666 : 0x3b261b }
-    }
-    const hand = throng.add({ as: crowdAs, look, size, hat, detail: 2.0 })
-    hand.offset = q.pair != null ? 0 : r() * 6
-    return hand
-  }
-
-  function clearCrowd() {
-    for (const h of activeHands.values()) h.leave()
-    activeHands.clear()
-    for (const q of company) { q.hand = null; q._lx = 1e9; q._lz = 1e9 }
-  }
-
+  const pwEuler = new T.Euler(0, 0, 0), pwScale = new T.Vector3(1, 1, 1)
   let nextFairAudio = 6
   const prevTurn = kit.turn
   kit.turn = env => {
@@ -1890,9 +1851,10 @@ export function buildNoelvilleFair(kit) {
     barnabeEarL.rotation.x = flickL * 0.24
 
     // 3. Silly Scene 1: Wobbling oversized 2.3 m prize turnip
-    turnipGroup.rotation.z = sin(t * 2.2) * 0.11
-    turnipGroup.rotation.x = cos(t * 1.6) * 0.05
-    turnipGroup.position.x = -5.0 + sin(t * 1.4) * 0.07
+    turnipGroup.visible = g?.population?.live.get(s.id+'.fair61')?.clip === 'bear'
+    turnipGroup.rotation.z = sin(wTime * 2.2) * 0.11
+    turnipGroup.rotation.x = cos(wTime * 1.6) * 0.05
+    turnipGroup.position.x = -5.0 + sin(wTime * 1.4) * 0.08
 
     // 4. Silly Scene 2: Mystical pulsing crystal ball glow (culled when far across the midway)
     let pLoc = null
@@ -1970,43 +1932,9 @@ export function buildNoelvilleFair(kit) {
       else g.sound.emit(even ? 'clap' : 'pig', { at: { x: s.x + 9.2 * siteCos - 1.5 * siteSin, y: s.y + 1.2, z: s.z - 9.2 * siteSin - 1.5 * siteCos } })
     }
 
-    // 10. Update 64-person crowd through shared g.towns.throng (zero-alloc + player avoidance!)
-    const throng = g?.towns?.throng
-    const chart = g?.shore
-    if (!throng) return
-    if (d > 140) {
-      if (activeHands.size) clearCrowd()
-      return
-    }
-
-    for (let i = 0; i < company.length; i++) {
-      const q = company[i]
-      const p = q.pose
-      const visible = fairLife(q, wTime, p, t, pLoc)
-      if (!q.hand) {
-        if (!visible) continue
-        q.hand = spawnHand(q, throng)
-        activeHands.set(q.id, q.hand)
-        q._lx = 1e9; q._lz = 1e9
-      }
-      if (!visible) {
-        q.hand.hide()
-        continue
-      }
-      const wx = s.x + p.x * siteCos + p.z * siteSin
-      const wz = s.z - p.x * siteSin + p.z * siteCos
-      if (abs(wx - q._lx) > 0.02 || abs(wz - q._lz) > 0.02) {
-        q._lx = wx
-        q._lz = wz
-        q._wy = (chart ? chart.height(wx, wz) : s.y + ground(p.x, p.z)) + 0.055
-      }
-      const run = p.clip === 'dance' ? p.cycles * danceSecs : p.run
-      q.hand.put(wx, q._wy + (p.yOff || 0), wz, yawSite + p.a, p.clip, run, p.prop)
-    }
   }
 
   onKitClose(kit, () => {
-    clearCrowd()
     host.removeFromParent()
     for (const disp of disposables) disp.dispose()
   })

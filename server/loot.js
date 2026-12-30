@@ -139,6 +139,7 @@ export function tickLoot(world){
  const unsearched=new Map(bags.map(b=>[b.id,b]))
  for(let i=0;i<bodies.length;){
   const b=bodies[i]
+  if(b.carryAt<=w.time){bodies.splice(i,1);continue}
   carryBody(world,b)
   if(world.alone)b.at+=.1
   const bag=unsearched.get(b.id)
