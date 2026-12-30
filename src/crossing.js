@@ -191,7 +191,8 @@ export async function crossing(g,view,api){
   for(const o of g.players||[]){
    if(!friendly(o,g.p))continue
    const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
-   return {climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
+   const plank=way==='plank'&&gangway(chart,g.w.province,s).deck
+   return {plank,climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
   }
   return null
  }
@@ -508,7 +509,11 @@ export async function crossing(g,view,api){
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
-  const theirs=dry&&friendShip(q);if(theirs)add(2.4,null,{soft:true,...theirs})
+  // Looking up the plank, the captain on deck is often directly in the
+  // way. Offer the ship before a trade with the captain.
+  const theirs=dry&&friendShip(q)
+  if(theirs?.plank)add(3,theirs.plank,{ahead:true,...theirs})
+  else if(theirs)add(2.4,null,{soft:true,...theirs})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
   if(dry){

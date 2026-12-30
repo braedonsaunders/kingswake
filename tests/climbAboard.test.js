@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
-import {settle} from '../server/navy.js'
+import {settle,pullUp} from '../server/navy.js'
 import {offset,specs} from '../shared/navy.js'
 import {gangway} from '../shared/gangway.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
@@ -11,7 +11,7 @@ const two=(kin=true)=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),west=world.atlas.ports.find(p=>p.id==='west')
  // Iris has not bought a boat yet: that is no reason to be left in the water.
  a.first={s:3};b.first={s:0}
- for(const p of [a,b]){Object.assign(p.ship,{port:'west',active:false,x:west.x,z:west.z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:'west'})}
+ for(const p of [a,b]){pullUp(world,p.ship,west);p.travel=null;world.action(p,{type:'expedition',op:'land',port:'west'})}
  if(kin){world.action(a,{type:'clan',op:'invite',id:b.id});const c=world.w.clans?.[0];if(c)world.action(b,{type:'clan',op:'join',id:c.id});a.kin=[b.id];b.kin=[a.id]}
  const sail=()=>{helm(a);world.action(a,{type:'navy',op:'depart',rev:a.ship.rev,port:'west'});settle(world,a.ship);a.ship.grace=a.ship.ambush=1e9;Object.assign(a.ship,{anchor:true,speed:0,sail:0})}
  const up=()=>{said.length=0;world.action(b,{type:'mate',op:'aboard',id:a.id});return said.find(m=>m.type==='rejoin'&&m.only===b.id)}
