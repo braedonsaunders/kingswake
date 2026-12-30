@@ -740,11 +740,11 @@ export function lakeMaterial(u,quality,cast){
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
    alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(clearSky.oneMinus().mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
    const wet=heightAt.mul(.68).clamp(.05,.62).add(fine.g.sub(.5).mul(.042))
-   const film=beach.mul(smoothstep(0,.095,fringe).oneMinus(),smoothstep(-.008,.19,shore.add(wet)),exposed)
+   const wetSand=beach.mul(smoothstep(0,.095,fringe).oneMinus(),smoothstep(-.008,.19,shore.add(wet)),exposed)
    const shine=saturate(fresnel.mul(.24).add(.032))
    const sheen=mix(vec3(.006,.004,.002).mul(day),mirror,shine)
    const water=alpha.mul(mix(1,smoothstep(-.032,.096,fringe),beach))
-   result.assign(vec4(mix(colour,sheen,film),max(water,film.mul(.4))))
+   result.assign(vec4(mix(colour,sheen,wetSand),max(water,wetSand.mul(.4))))
   })
   return result
  })
