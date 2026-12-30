@@ -184,7 +184,7 @@ export function acknowledge(m,v,g,d,dt){
  const now=g.w.time,hit=v.wound
  if(hit){
   const age=now-hit.time
-  if(age>=0&&age<1.1){
+  if(!hit.ball&&age>=0&&age<1.1){
    const k=Math.sin(Math.PI*age/1.1)
    bones.chest.rotation.x+=.45*k;bones.chest.rotation.z+=.18*hit.side*k
   }

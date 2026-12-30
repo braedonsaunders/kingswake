@@ -1,3 +1,4 @@
+import {hitPerson} from './humanImpact.js'
 import {activeBell,drawBell} from './bell.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {barrel,obstacle,shotResult} from '../shared/cover.js'
@@ -448,7 +449,7 @@ function wounded(scene,w,p,near){
   const c=keys.get(id)
   if(!c)return
   const e=m.elements,x=e[12],z=e[14]
-  if(Math.hypot(p.x-x,p.z-z)<18)near.push({id,x,y:e[13],z,hp:c.hp,full:c.full||70,name:c.name||'',civilian:true})
+  if(Math.hypot(p.x-x,p.z-z)<18)near.push({id,x,y:e[13],z,hp:c.hp,full:c.full||57,name:c.name||'',civilian:true})
   keys.delete(id)
  }
  scene.traverseVisible(o=>{
@@ -817,7 +818,8 @@ export function makeCombat(scene,game) {
     }
     const local=m.id===game.p.id,told=local&&!m.early&&own.shown(m)||null
     if(told)m={...m,told}
-    if(!game.reduceCombat&&!told)answer(m)
+    if(!told&&m.wound?.ball&&!game.actorOf?.(m.enemy)&&!game.w.justice?.guards?.some(e=>e.id===m.enemy))hitPerson(scene,m,game.w.time,game.w.traffic)
+    else if(!game.reduceCombat&&!told)answer(m)
     bodies.event(m)
     const voiced=game.sound?.clash?.(m)
     if(!told&&(!voiced||local&&m.wound?.ball))ring(m)
