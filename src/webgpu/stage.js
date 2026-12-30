@@ -301,6 +301,7 @@ function warmLayouts(stage,renderer){
     for(const [name,a] of Object.entries(part.geometry.attributes)){
      g.setAttribute(name,new T.BufferAttribute(new Float32Array(3*a.itemSize),a.itemSize))
     }
+    g.userData.warmOnly=true
     const h=stage.add({geometry:g,material:part.material,leaves:part.leaves},{kind,levels:fade?[{until:1},{}]:[]})
     h.show(false)
     handles.set(key,h)

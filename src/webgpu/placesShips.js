@@ -1,4 +1,4 @@
-import {Fn,If,Loop,varying,cameraViewMatrix,uniform,uniformArray,positionGeometry,positionPrevious,attribute,screenCoordinate,screenSize,
+import {Fn,If,Loop,materialReference,varying,cameraViewMatrix,uniform,uniformArray,positionGeometry,positionPrevious,attribute,screenCoordinate,screenSize,
  vec2,vec3,vec4,float,mix,smoothstep,positionViewDirection,normalView,diffuseColor,materialEmissive} from 'three/tsl'
 
 const screenDoor=offset=>vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)).add(offset).dot(vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
@@ -56,7 +56,10 @@ export function sail(veil){
  }
 }
 
-const oilH=Fn(([q])=>{
+// Each lookup used to expand eight hashes in the calling graph. Keep
+// the arithmetic shared by the three scales of the painted board.
+const field=(name,make)=>Fn(([p])=>make(p)).setLayout({name,type:'float',inputs:[{name:'p',type:'vec3'}]})
+const oilH=field('shipOilHash',q=>{
  const p=q.mul(.1031).fract(),v=p.add(p.dot(p.zyx.add(31.32)))
  return v.x.add(v.y).mul(v.z).fract()
 })
@@ -66,16 +69,15 @@ export function grain3(p,hash){
  const layer=z=>mix(row(0,z),row(1,z),f.y)
  return mix(layer(0),layer(1),f.z)
 }
-const oil=Fn(([p])=>grain3(p,oilH))
-export function varnish(boarded){
- const p=positionGeometry
- return {key:boarded?'clapboards':'gloss',
+const oil=field('shipOil',p=>grain3(p,oilH))
+export function varnish(){
+ const p=positionGeometry,boarded=materialReference('userData.boarded','float')
+ return {key:'steamer finish',shared:true,tide:materialReference('userData.tide','float'),
   rough:({rough})=>rough.add(oil(p.mul(vec3(2.3,2.9,2.3))).sub(.5).mul(.16)),
   colour:({colour,uv})=>{
    const big=oil(p.mul(vec3(.9,1.7,.9))),fine=oil(p.mul(vec3(7,9,7)))
    const c=colour.mul(big.mul(.1).add(.93).sub(fine.mul(.04)),mix(vec3(1),vec3(.97,.95,.88),smoothstep(.55,.9,big).mul(.6)))
-   if(!boarded)return c
-   const k=uv.y.mul(11),f=k.fract(),w=k.fwidth(),show=smoothstep(.22,.7,w).oneMinus()
+   const k=uv.y.mul(11),f=k.fract(),w=k.fwidth(),show=smoothstep(.22,.7,w).oneMinus().mul(boarded)
    const under=smoothstep(0,w.add(.16),f).oneMinus().mul(.42).sub(smoothstep(.9,1,f).mul(.05))
    const row=k.floor(),u=uv.x.mul(.42).add(oilH(vec3(row,3.1,7.7)).mul(5))
    const joint=smoothstep(0,u.fwidth().add(.0016),float(.5).sub(u.fract().sub(.5).abs())).oneMinus().mul(.3)
