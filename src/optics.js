@@ -450,7 +450,7 @@ export function optics(renderer,camera,weather,quality){
       vec3 ray=viewTo*p;
       float d=length(ray),face=max(0.,dot(ray,lightDir)/d);
       float path=clamp((min(visibility,.00032)*d-.018)*1.45,0.,1.);
-      c=mix(c,kwAir*vec3(.79,.97,1.09),clearDay*path*(1.-path)*(.3+.39*face));
+      c=mix(c,kwAir*vec3(.79,.97,1.09),clearDay*path*(1.-.5*path)*(.5+.4*face));
      }
     #endif
     if(wall.w>.004&&z>0.)c=throughWall(c,p);
