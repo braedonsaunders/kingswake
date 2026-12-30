@@ -37,7 +37,7 @@ export function makeSites(scene,chart,g,quality){
   const walls=b.finish(palette)
   root.add(walls)
   freeze(walls)
-  if(b.fx.length){
+  if(Object.keys(b.fx).length){
    yield
    for(const air of atmosphere(b.fx))root.add(air)
   }
@@ -112,9 +112,10 @@ export function makeSites(scene,chart,g,quality){
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
    for(const l of entry.lights){
     const gap=Math.hypot(l.x-eye.x,l.z-eye.z,l.y+s.y-camera.position.y)
-    if(gap>24||!(l.on?.(g)??true))continue
+    const amp=l.on?+l.on(g):1
+    if(gap>24||amp<=0)continue
     // One on the lamp map shines from there after dark, the same from any distance.
-    const p=markAt(s,l),k=(1-T.MathUtils.smoothstep(gap,12,24))*(g.lamps?.lit(p.x,p.y,p.z)?1-g.lamps.dark:1)
+    const p=markAt(s,l),k=amp*(1-T.MathUtils.smoothstep(gap,12,24))*(g.lamps?.lit(p.x,p.y,p.z)?1-g.lamps.dark:1)
     if(k>.01)lit.push({l,s,k,v:k*(l.power||9)/(gap*gap+9)})
    }
   }

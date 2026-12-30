@@ -96,6 +96,7 @@ export function pigments(){
  // the light they let fall across the room.
  palette.stained=new T.MeshBasicMaterial({name:'Port · stained',vertexColors:true})
  palette.shaft=new T.MeshBasicMaterial({name:'Port · shaft',vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false})
+ palette.shade=new T.MeshBasicMaterial({name:'Port · shade',color:0x140d07,transparent:true,opacity:.17,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
  palette.clearPane=glazing({name:'Port · inn casements',clear:true})
  palette.pane=glazing({name:'Port · pane'})
  palette.lit=glazing({name:'Port · lit',color:0x6a675c})
