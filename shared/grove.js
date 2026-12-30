@@ -194,7 +194,7 @@ function measured(chart,i,j,tile,within){
   // The returns give the crown, not its species. White and red pines
   // dominate this reach. Keep the odd birch and maple among them.
   const w=c.forest(x,z),west=x<8000&&c.soil(x,z)==='rock'
-  const pine=west?min(.95,.81+.23*(w.pine+w.jack)):w.pine+w.jack
+  const pine=west?min(.925,.85+.2*(w.pine+w.jack)):w.pine+w.jack
   const form=west&&roll<.035?13:roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
    west?(roll<pine+(1-pine)*.68?1:2):choose(c,x,z,kind,c.nearWater(x,z),w.tall>15,roll,'',0,36,0)
   const id=(i+16384+(j+16384)*32768+k*cells).toString(36)
