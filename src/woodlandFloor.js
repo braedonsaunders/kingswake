@@ -50,6 +50,10 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const drift=stem.x.mul(.21).add(stem.z.mul(.17).sin().mul(2)).sin().mul(.5).add(.5)
   const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
   let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
+  // Reflected skylight on the ledge otherwise bleaches all three heaths
+  // to the same sage green. Juniper stays blue, blueberry warmer.
+  const heath=k.equal(23).select(vec3(.53,.71,.87),k.equal(22).select(vec3(.98,.88,.51),vec3(.73,.79,.54)))
+  dye=spray.w.lessThan(0).select(heath,dye)
   for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
@@ -127,8 +131,10 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     const away_=vec2(cosNode(a),sinNode(a)).mul(sub(1,mid)).toVar()
     axis.assign(vec2(sinNode(a).negate(),cosNode(a)))
     const reach=driftSeed.mul(.77).add(.32)
-    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(mix(reach,own.mul(.44).add(.66),mid)),axis.y.mul(u).mul(.69)))
-    shift.assign(away_.mul(reach,mul(.22,position.y).add(.1)))
+    // Let one side of a trailing shrub grow out past the centre.
+    const tip=mix(reach,own.mul(.62).add(.43),mid)
+    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(tip),axis.y.mul(u).mul(.69)))
+    shift.assign(away_.mul(reach,mul(.3,position.y).add(.1)))
    }).Else(()=>{
     If(petal.greaterThan(sides.sub(.5)),()=>{
      growth.assign(0)
@@ -241,7 +247,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const straw=ramp(.78,1.02,scan.r.div(scan.g.max(.001)))
   const leaf=scan.rgb.mul(tint,hashed?mix(vec3(1),vec3(.83,.79,1.08),straw):vec3(1))
   const light=scan.rgb.dot(vec3(.28,.63,.09))
-  return mix(leaf,vec3(.69,1,.41).mul(light.mul(1.12).add(.066),tint),rock.mul(.83))
+  return mix(leaf,vec3(.69,1,.41).mul(light.mul(1.12).add(.045),tint),rock.mul(.49))
  }
  const cut=()=>Fn(builder=>{
   stipple(seed).greaterThanEqual(keep).discard()
