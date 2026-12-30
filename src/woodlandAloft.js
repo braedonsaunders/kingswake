@@ -3,8 +3,8 @@ import {cards} from './woodlandCards.js'
 import {exposure,meadow} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,attribute,uniformArray,uniform,varyingProperty,positionPrevious,positionGeometry,positionView,positionWorld,cameraPosition,cameraViewMatrix,vec2,vec3,vec4,float,int,mix,smoothstep,step,texture} from 'three/tsl'
-import {treeDye,distantDye,winterDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
-import {groveCell,spacing} from '../shared/grove.js'
+import {spread,treeDye,distantDye,winterDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
+import {groveCell,pineCover,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
 import {plate,grassDye} from './foliage.js'
 import {stipple,live} from './webgpu/land.js'
@@ -52,7 +52,7 @@ function picture(air,light,shadow,count,cast,patches){
   const kind=pair(spray.xy),dye=pair(spray.zw)
   const id=kind.x.mul(255).add(.5).floor(),form=id.mod(16),idx=int(form)
   const meadowGrass=id.greaterThanEqual(64),blades=step(31.5,id.mod(64)),herb=step(15.5,id.mod(32))
-  const width=widths.element(idx).mul(count?dye.w.mul(2.5):1),s=stand.w,turn=kind.y.mul(6.2831853)
+  const width=widths.element(idx).mul(count?dye.w.mul(2.5):spray.z),s=stand.w,turn=kind.y.mul(6.2831853)
   const delta=stand.xyz.sub(cameraPosition).toVar()
   if(!cast){
    const lean=leans.element(idx).mul(.53)
@@ -155,11 +155,12 @@ function picture(air,light,shadow,count,cast,patches){
 
 // The two sets of four bytes fit in the same second row as the herbs.
 // Pairs of bytes keep their exact values even in a floating point buffer.
-function patch(t,patches,corners,material,stand,kind,dye){
+function patch(t,patches,corners,material,stand,kind,dye,widths){
  const props=new Float32Array(kind.length)
  for(let i=0;i<props.length;i+=4){
   props[i]=256*(kind[i]|0)+(kind[i+1]|0)
   props[i+1]=256*(kind[i+2]|0)+(kind[i+3]|0)
+  if(widths)props[i+2]=widths[i/4]
   if(dye){
    props[i+2]=256*(dye[i]|0)+(dye[i+1]|0)
    props[i+3]=256*(dye[i+2]|0)+(dye[i+3]|0)
@@ -203,7 +204,13 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
   let lo=Infinity,hi=-Infinity
   // Bushes first, then the grass and herbs between them, which are not drawn
   // so far out.
-  const lawn=[]
+  // Look through the crowns to the shrubs in the gaps. Sample the
+  // survey once per 20 m square, before making the distant ground cover.
+  const lawn=[],cover=new Float32Array(36)
+  if(t.i*span<8000)for(let k=0;k<36;k++){
+   const x=t.i*span+10+20*(k%6),z=t.j*span+10+20*Math.floor(k/6)
+   cover[k]=pineCover(country,x,z,country.kind(x,z),country.forest(x,z))
+  }
   const add=(x,y,z,a,b,herb)=>{
    const k=sprig.kind,c=dyes[k],spire=k===14||k===15,form=spire?spiry[a*4|0]:leafyForms[a*6|0]
    // Fewer than there are, so each stands for its neighbours as well.
@@ -216,6 +223,8 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
   for(let i=0;i<n*n;i++){
    if(i%64===63)yield
    const x=t.i*span+(i%n+rnd())*cell,z=t.j*span+(Math.floor(i/n)+rnd())*cell,pick=rnd(),size=rnd(),roll=rnd(),a=rnd(),b=rnd()
+   const shade=cover[Math.floor((x-t.i*span)/20)+6*Math.floor((z-t.j*span)/20)]
+   if(shade&&(a*33%1)<.72*shade)continue
    if(native.fast(x,z)<-2)continue
    const y=native.height(x,z)
    if(y<-1.2||reserved(native,x,z,0,true))continue
@@ -293,24 +302,26 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts='',plots=null
  const gone=new Set()
  function* plant(tile){
-  const stand=[],kind=[],cell=[]
+  const stand=[],kind=[],cell=[],widths=[]
   let bottom=Infinity,top=-Infinity
   for(let i=tile.i*grid;i<(tile.i+1)*grid;i++){
    for(let j=tile.j*grid;j<(tile.j+1)*grid;j++){
-    const n=groveCell(chart,i,j)
-    if(n?.type!=='tree')continue
-    stand.push(n.x,n.y,n.z,n.s)
-    const tone=treeTone(n)
-    kind.push(n.form,n.angle/6.2831853*255,Math.min(255,tone/1.4*255),(Math.sin(i*12.9898+j*78.233)*43758.5453%1+1)%1*255)
-    cell.push(i+16384+(j+16384)*32768)
-    bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
+    for(let n=groveCell(chart,i,j);n;n=n.next){
+     if(n.type!=='tree')continue
+     stand.push(n.x,n.y,n.z,n.s)
+     const tone=treeTone(n)
+     kind.push(n.form,n.angle/6.2831853*255,Math.min(255,tone/1.4*255),(Math.sin(i*12.9898+j*78.233)*43758.5453%1+1)%1*255)
+     widths.push(spread(n))
+     cell.push(n.diameter?parseInt(n.id,36):i+16384+(j+16384)*32768)
+     bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
+    }
    }
    yield
   }
   if(!cell.length)return null
   tile.sphere=new T.Sphere(new T.Vector3(tile.x,(bottom+top)/2,tile.z),Math.hypot(span*.71+22,(top-bottom)/2))
-  tile.cell=Int32Array.from(cell)
-  patch(tile,patches,corners,crowns,stand,kind)
+  tile.cell=Uint32Array.from(cell)
+  patch(tile,patches,corners,crowns,stand,kind,null,widths)
  }
  function drop(key,t){
   t.batch?.remove()

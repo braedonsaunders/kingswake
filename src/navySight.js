@@ -235,7 +235,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  for(const q of f.mines||[])if(range(s,q)<70)marker(q,1.8,gold,'Powder  ·  '+distanceLabel(range(s,q)))
  for(const q of f.wrecks)if(range(s,q)<440)marker(q,2.8,gold,'Salvage  ·  '+distanceLabel(range(s,q)))
  for(const q of game.w.province?.drift||[])if(range(s,q)<420)marker(q,3.4,gold,adrift[q.k].name+'  ·  '+distanceLabel(range(s,q)))
- const goal=s.route[0],freight=focus.freight,to=focus.berth||freight
+ const goal=focus.course===s.route&&s.route[0],freight=focus.freight,to=focus.berth||freight
  if(freight&&!s.pilotage){
   marker(to,focus.berth?3:9,cyan,freight.name+(focus.berth?' pier':' freight')+'  ·  '+distanceLabel(range(s,to)))
   diamond(mid+clamp(wrap(bearing(s,to)-view)/1.42,-1,1)*scale,top,cyan)
@@ -244,8 +244,14 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  const pinned=game.p.waypoint||game.lakePin,same=goal&&pinned&&s.route.length<2&&range(goal,pinned)<Math.max(60,range(s,pinned)*.06)
  const titled=document.body.classList.contains('titled')
  if(goal&&!same&&!titled&&(!freight||range(goal,freight)>60))marker(goal,8,gold,(s.pilot?'Pilot':'Course')+'  ·  '+distanceLabel(range(s,goal)))
- if(game.p.waypoint)diamond(mid+clamp(wrap(bearing(s,pinned)-view)/1.42,-1,1)*scale,top,gold)
- if(pinned&&(game.p.waypoint||range(s,pinned)>90))marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
+ const turn=focus.course?.[0]
+ if(pinned&&turn&&!titled){
+  const b=bearing(s,turn)
+  diamond(mid+clamp(wrap(b-view)/1.42,-1,1)*scale,top,gold)
+  if(range(s,turn)>20)label('Steer '+degrees(b),mid,top+58,gold,16)
+  if(!goal&&range(turn,pinned)>3&&range(s,turn)>20)marker(turn,10,gold,(focus.course.length>1?'Turn':'Landing')+'  ·  '+distanceLabel(range(s,turn)))
+ }
+ if(pinned&&(!turn||range(turn,pinned)<=3||range(s,turn)<=20)&&(game.p.waypoint||range(s,pinned)>90))marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
  const lean=game.drift?.pull(s)
  if(lean&&range(s,lean)>260)marker(lean,14,'#8fdcff','✦')
  if(!goal&&!game.p.race&&!titled&&focus.port!==freight&&range(s,focus.port)<1100&&range(s,focus.port)>65)marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(range(s,focus.port)))

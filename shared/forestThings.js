@@ -44,11 +44,18 @@ export function fall(chart,i,j){
  const side=a.water(x,z)?-1:1,nx=dx/l*side,nz=dz/l*side
  const u=x+nx*(.6-side*d),v=z+nz*(.6-side*d)
  if(shoreKind(c,u,v)!==0||a.height(u+nx*6,v+nz*6)<5||reserved(a,u,v,4))return
- const s=.75+1.3*rng(i,j,153),ang=Math.atan2(nx,nz),out=[]
- for(const sign of [-1,1]){
-  const w=sign>0?s:s*.61,X=u+nz*sign*w,Z=v-nx*sign*w,y=a.height(X,Z)
-  if(y<0||y>.85||c.lakeEdge(X,Z)>2)continue
-  out.push({x:X,z:Z,y:y-.12*w,ang,sx:w,sy:w*(.74+.37*rng(i+sign,j,155)),sz:w*.74,split:true})
+ // Leave long stretches of clean water. Where the wall has shed a
+ // block it may have tipped on end, or lie almost under the surface.
+ const roll=rng(i,j,153),s=1.52+1.7*roll,ang=Math.atan2(nx,nz),out=[]
+ const shelf=rng(i,j,157)<.42
+ for(const sign of [1,-1]){
+  if(sign<0&&rng(i,j,159)<.46)break
+  const w=sign>0?s:s*.53,offset=sign*w*.91
+  const X=u+nz*offset,Z=v-nx*offset,y=a.height(X,Z)
+  if(y<0||y>1.25||c.lakeEdge(X,Z)>2||reserved(a,X,Z,w+1))continue
+  const flat=sign>0&&shelf,sy=w*(flat?.46:.79+.43*rng(i+sign,j,155))
+  const tilt=flat?-.08:.54*(rng(i+sign,j,163)-.5)
+  out.push({x:X,z:Z,y:y-sy*.21,ang:ang+tilt,sx:w,sy,sz:w*.8,tilt,split:true})
  }
  return out
 }

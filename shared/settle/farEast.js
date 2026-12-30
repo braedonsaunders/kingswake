@@ -1,7 +1,7 @@
 // Far east of Lake Nipissing (x > 26000): Corvenne outskirts, Trout Lake portage,
 // North Bay summer shore, Callander Bay and the South Shore dairy country.
 export default [
- // === VILLAGES (3) ============================================================
+ // === VILLAGES (4) ============================================================
  {id:'portage-landing',size:'village',kind:'Ice and portage village',on:'shore',
   name:'Portage Landing',x:40930,z:-8400,yaw:0,r:60,
   text:'The smell of wet pine sawdust hits you before the roof of the icehouse does. Winter blocks cut out of Trout Lake sit buried here until August, waiting for the fish cars at Corvenne.',
@@ -814,6 +814,261 @@ export default [
      {do:'carry',parcel:'two cans of sweet cream',to:'callander-ice-wharf.tomas',text:'Marek Zielinski lifts a lid, smells the cold cream, and grins. "Still colder than the bay! Hamish’s cows beat the summer sun again. Tell him the cans come back on the morning timber wagon."',log:'Delivered the two cans of sweet cream to Marek Zielinski at Callander Point Boatyard.'}
     ],
     reward:{gold:22,oatcakes:2},after:'Made the barge with the cream still sweet! Even Fiona couldn’t find fault with that time.'}
+  ]
+ },
+
+ {id:'wasi-crossing',size:'village',kind:'Highway roadhouse and gorge crossing',on:'road',
+  name:'Wasi Crossing',x:42610,z:7180,yaw:0,r:68,
+  text:'A tall timber bell-tower rises off a bare granite knoll beside Highway 11, marking the last warm hearth and shoeing forge before the steep Wasi gorge grade. Teamsters pull off the gravel crown here to weigh hay, water horses, and listen for the wind-bell above the falls.',
+  buildings:[
+   {id:'inn',type:'inn',x:16,z:8,a:1.52,name:'The Cedar Hearth Roadhouse',paint:0x4b6b57,style:1,ridge:2.9,seed:61,open:true},
+   {id:'depot',type:'depot',x:26,z:-7,a:1.55,name:'Wasi Freight & Scale Office',paint:0x9b3e30,style:0,ridge:2.3,seed:63,open:true},
+   {id:'store',type:'store',x:23,z:22,a:2.1,name:'Marcotte Feed, Flour & Harness',paint:0xe0b96e,style:2,ridge:2.5,seed:67,open:true},
+   {id:'smithy',type:'smithy',x:-4,z:18,a:2.45,name:'Gorge Iron & Shoeing Forge',paint:0xa55343,style:1,ridge:2.1,seed:71,open:true},
+   {id:'mill',type:'mill',x:-23,z:-6,a:1.5,name:'Wasi Flume & Saw Mill',paint:0x5f7785,style:2,ridge:3.1,seed:73,open:true},
+   {id:'tower',type:'lookout',x:10,z:-10,a:1.57,w:3.6,d:3.6,h:10.4,ridge:1.9,name:'Wasi Gorge Bell-Tower',paint:0x9b3e30,seed:79,open:false},
+   {id:'barn',type:'barn',x:-14,z:-24,a:.1,name:'Crossing Team Barn',paint:0x9b3e30,style:0,ridge:3.6,seed:83,open:false},
+   {id:'stable',type:'stable',x:21,z:-24,a:.15,name:'Highway 11 Relay Stable',paint:0x4b6b57,style:1,ridge:2.8,seed:89,open:false},
+   {id:'bunkhouse',type:'bunkhouse',x:-15,z:4,a:1.52,name:'Teamsters’ Bunkhouse',paint:0x95aebc,style:2,ridge:2.1,seed:97,open:false},
+   {id:'cookhouse',type:'cookhouse',x:7,z:27,a:.05,name:'Roadhouse Bake-Kitchen',paint:0xf0e5ce,style:1,ridge:2.2,seed:101,open:false},
+   {id:'house1',type:'house',x:4,z:-27,a:-.15,name:'Bracken House',paint:0x95aebc,style:0,ridge:2.7,seed:103,open:false},
+   {id:'cabin1',type:'cabin',x:-22,z:16,a:.95,name:'Tierney Cottage',paint:0xe0b96e,style:2,ridge:2.0,seed:107,open:false},
+   {id:'icehouse',type:'icehouse',x:-28,z:-19,a:1.25,name:'Gorge Ice & Chute Shed',paint:0x4b6b57,style:0,ridge:1.9,seed:109,open:false},
+   {id:'cellar',type:'cellar',x:-14,z:28,a:.15,name:'Roadhouse Root Cellar',paint:0xd1d1c8,style:0,ridge:1.1,seed:113,open:false}
+  ],
+  props:[
+   {id:'road-sign',type:'sign',x:38,z:-15,a:1.4,fixed:true,text:'WASI CROSSING\nFEED · FORGE · ROOMS'},
+   {id:'scale-sign',type:'sign',x:32.5,z:-11.5,a:1.55,fixed:true,text:'WASI FREIGHT SCALE\nHONEST WEIGHT'},
+   {id:'bell-post',type:'lantern',x:13.8,z:-10.2,a:0,fixed:true},
+   {id:'hitch1',type:'hitch',x:25.5,z:12,a:1.55},
+   {id:'hitch2',type:'hitch',x:33,z:-2.5,a:1.55},
+   {id:'trough1',type:'trough',x:25,z:-18.5,a:.15},
+   {id:'trough2',type:'trough',x:27,z:13.5,a:1.55},
+   {id:'cart1',type:'cart',x:34,z:12,a:-.35},
+   {id:'cart2',type:'cart',x:-13,z:-12,a:.45},
+   {id:'sledge1',type:'sledge',x:-19,z:-18,a:.25},
+   {id:'crates1',type:'crates',x:31,z:15.5,a:-.2},
+   {id:'barrels1',type:'barrels',x:30.5,z:-11,a:0},
+   {id:'barrels2',type:'barrels',x:-17,z:10,a:.2},
+   {id:'bench1',type:'bench',x:23.2,z:2.5,a:1.55},
+   {id:'bench2',type:'bench',x:15,z:-7.5,a:1.2},
+   {id:'table1',type:'table',x:12,z:19.5,a:.2},
+   {id:'grindstone1',type:'grindstone',x:2.5,z:14.2,a:-.3},
+   {id:'sawhorse1',type:'sawhorse',x:-15,z:-4.5,a:.35},
+   {id:'woodpile1',type:'woodpile',x:-20,z:0,a:1.5},
+   {id:'woodpile2',type:'woodpile',x:10.5,z:22.5,a:.1},
+   {id:'woodpile3',type:'woodpile',x:-8,z:22,a:.4},
+   {id:'well',type:'well',x:7,z:6,a:0},
+   {id:'fire',type:'fire',x:4.5,z:1.5,a:0},
+   {id:'garden1',type:'garden',x:-1,z:27,a:0},
+   {id:'washing1',type:'washing',x:11,z:-22,a:.2},
+   {id:'flag',type:'flag',x:15,z:-13.5,a:0},
+   {type:'lantern',x:34,z:-13,a:0},
+   {type:'lantern',x:34,z:17,a:0},
+   {type:'lantern',x:23.5,z:11.5,a:0},
+   {type:'lantern',x:1.5,z:12.5,a:0},
+   {type:'lantern',x:-15.5,z:-7.5,a:0},
+   {type:'fence',x:-26,z:-30,to:[25,-30]},
+   {type:'fence',x:-28,z:22,to:[-22,31]}
+  ],
+  doings:[
+   {id:'gorge-bell',do:'ring',x:13.8,z:-10.2,reach:3.6,sound:'bell-ship',flag:'wasi-bell-rung',shared:true,
+    label:'Pull the Wasi Gorge bell-rope',
+    lines:['A heavy bronze note rolls out across Highway 11 and bounces back two seconds later off the Wasi granite gorge.','Orville tips his cap from the scale porch: "Clear as November frost! Every teamster from Callander heard that one."']},
+   {id:'check-scale',do:'measure',x:31.5,z:-10.5,reach:3.2,
+    label:'Step onto the Wasi freight scale',
+    lines:['The iron steelyard clicks twice, hesitates at a fresh file mark on the brass beam, then settles honest.','Orville squints at the notch: "Funny how that poise-weight only reads light when the Montreal buyer rides past."']},
+   {id:'hearth-bench',do:'rest',x:23.2,z:2.5,reach:3.0,
+    label:'Sit on the Cedar Hearth porch bench',
+    lines:['Woodsmoke, hot pea soup and dry cedar shavings drift off the roadhouse verandah while wind hums through the bell-tower stays.','Eileen calls out from the doorway: "Rest your boots a minute, friend. The grade south of here is no joke."']},
+   {id:'gorge-wind',do:'listen',x:-17.5,z:-11.5,reach:3.4,
+    label:'Listen to the Wasi gorge below the mill',
+    lines:['Through the spruce needles west of the mill yard, the falls rumble steady against bare pink granite.','When the wind swings west, spray mist chills the saw-shed wall before a single cloud clears the ridge.']}
+  ],
+  paths:[
+   [45,-18,30,-14,3.0],
+   [30,-14,31.5,-7,2.8],
+   [31.5,-7,27,4,2.8],
+   [27,4,30,16,2.8],
+   [30,16,45,16,3.0],
+   [27,4,22.5,8.3,3.0],
+   [30,16,28.4,18.8,2.6],
+   [30,-14,21,-18,2.2],
+   [21,-18,14,-13,2.0],
+   [14,-13,6,-22,1.8],
+   [6,-22,-10,-20,2.0],
+   [22.5,8.3,8,12,2.6],
+   [8,12,-1.5,14.8,2.4],
+   [-1.5,14.8,-10,4,2.2],
+   [-10,4,-18,-5.7,2.4],
+   [-18,-5.7,-14,-19,2.0],
+   [8,12,7,22,1.8],
+   [-1.5,14.8,-14,24,1.8],
+   [-10,4,-18,13,1.6]
+  ],
+  beasts:[
+   {kind:'horse',x:30,z:-23,n:3},
+   {kind:'ox',x:-8,z:-26,n:2},
+   {kind:'dog',x:21,z:4,n:1},
+   {kind:'hen',x:4,z:22,n:5},
+   {kind:'cat',x:19,z:11,n:1}
+  ],
+  finds:[
+   {id:'mile-tin',x:13,z:-12.5,y:.6,label:'Check the bell-tower watch tin',text:'Tucked behind a weathered timber brace: three dry matches, a brass tally-token from the old Nipissing stage line, and two silver coins.',give:{gold:4,oil:1}},
+   {id:'forge-roll',x:-1.2,z:20.8,y:.6,label:'Look inside the forge cooling keg',text:'An oiled rag wrapped around two hand-forged horseshoe wedges and a small leather pouch of boot grease.',give:{wedge:2,grease:1}}
+  ],
+  people:[
+   {id:'eileen',name:'Eileen Bracken',sex:'f',age:53,craft:'roadhouse innkeeper',voiceAfter:'2027-01-28',
+    looks:'iron-grey hair pinned neat, deep green wool shawl, brass ledger key at her belt',temper:'steady',
+    day:[[6,'bench1','sweeps inn verandah'],[10,'inn','tends roadhouse hearth'],[15,'table1','sorts kitchen stores'],[19,'inn','pours supper bowls'],[22,'home']],
+    home:'inn',
+    trade:{sells:{stew:3,tourtiere:4,peasoup:2,sprucebeer:2,oatcakes:2},buys:{meat:2,fish:2,berries:2}},
+    lines:{
+     hello:['Pull your boots off the gravel and come in out of the wind. Soup kettle never goes cold at Wasi Crossing.','My husband built this roadhouse out of squared pine when Highway 11 was still mud and corduroy. I am not handing it over to a Montreal timber clerk in spats.','If you heard the gorge bell ring without a hand on the rope, that was just the west wind off the falls.'],
+     again:['Back off the highway again? Good. The stew has more turnip and less water than yesterday.','Tell me if you spotted a black buggy waiting by the south turnout. That syndicate agent has been nosing round all week.'],
+     evening:['Lanterns go up on the turnout posts at dusk so the freight wagons do not miss the grade in the dark.'],
+     rain:['Wet gravel on the Wasi hill turns a four-horse team into a prayer meeting. Half the drivers end up at my hearth till morning.'],
+     winter:['Come January the frost pops the cedar nails like pistol shots, and every sleigh on the north road smells our pea soup half a mile out.'],
+     known:['Always a warm bowl and a dry peg by the stove for you, friend. You have done right by this crossing.'],
+     trouble:['Put that iron away right now! My porch is a roadhouse, not a bush-camp tavern!','Take that nonsense back onto the highway before I fetch Calum with a red-hot bar!'],
+     about:['Orville has watched that bell-tower since eighty-six; he knows every wagon axle on Highway 11 by its squeak.','Sylvie keeps our feed loft honest even when the wholesale wagons try to starve us out.']
+    }},
+   {id:'calum',name:'Calum Tierney',sex:'m',age:47,craft:'blacksmith',voiceAfter:'2027-01-28',
+    looks:'soot-dark forearms, wide leather apron, burnt flannel sleeves rolled past the elbow',temper:'gruff',
+    day:[[6,'grindstone1','dresses iron wedges'],[10,'smithy','forges wagon tires'],[15,'grindstone1','tempers horse shoes'],[19,'fire','drinks spruce beer'],[21,'home']],
+    home:'cabin1',
+    trade:{sells:{wedge:3,bar:6,tools:6,peg:1},buys:{ore:3,charcoal:2,wood:1}},
+    lines:{
+     hello:['Stand left of the doorway unless you fancy hot scale down your collar.','Every team coming up out of Wasi gorge throws a shoe on bare granite sooner or later. Keeps my bellows fat.','Good charcoal and clean iron bar, that is all a crossing forge asks for.'],
+     again:['Brought iron ore or just warming your knuckles by my slack-tub?','Damien chipped another cant-hook on hemlock knots. Third one since Tuesday.'],
+     evening:['Coke bed dies down slow. Best light in the village is a cooling forge against purple granite.'],
+     rain:['Rain hissing off a tin forge roof sounds like a whole camp frying bacon.'],
+     winter:['In minus thirty you warm the anvil face with a glowing bar first, or cold iron snaps like glass.'],
+     known:['Your gear holds an edge. Tell me if a wheel rim starts rattling on you.'],
+     trouble:['I have a four-pound rounding hammer in my right hand. Think twice!','Step out of my forge before you learn how fast hot iron moves!'],
+     about:['Eileen stood down two railway land-men in ninety-one with nothing but a broom and a tax receipt. My money is on her again.','Gideon has a calm hand with nervous Percherons, which saves my shins half the week.']
+    }},
+   {id:'sylvie',name:'Sylvie Marcotte',sex:'f',age:36,craft:'storekeeper',voiceAfter:'2027-01-28',
+    looks:'dark braid looped with red ribbon, chalk pencil tucked behind her ear, neat linen apron',temper:'brisk',
+    day:[[6,'crates1','counts grain sacks'],[10,'store','keeps feed counter'],[14,'crates1','checks harness leather'],[18,'bench1','tallies freight bills'],[21,'home']],
+    home:'store',
+    trade:{sells:{grain:2,bannock:2,oil:3,cloth:4,leather:4},buys:{furs:5,maple:3,berries:2}},
+    lines:{
+     hello:['Oats, lamp oil, stitched breeching straps, and dry bannock for the road. Step right inside.','That timber syndicate thinks if they dry up our flour wagon we will fold before snow flies. They do not know Eileen Bracken.','Clean maple sugar or winter furs? Lay them on the pine counter and I will weigh them straight.'],
+     again:['Need another sack of grain before the grade, or checking my harness pegs?','My pencil is sharp and my shelves are full, no thanks to the Montreal buyers.'],
+     evening:['One last sack of oats to tie off against the barn mice and I am bolting the shutters.'],
+     rain:['Everybody remembers they need lamp oil and oiled canvas the exact minute the clouds drop on the gorge.'],
+     winter:['We stack grain sacks right to the rafters in October so nobody on Highway 11 starves in a three-day blow.'],
+     known:['Saved you the freshest bannock off Nora’s tray. Honest customers deserve first pick.'],
+     trouble:['Out of my shop right now! Keep your hands clear of my counter!','Put that away before the whole crossing hears about it!'],
+     about:['Orville swears somebody filed a false notch on the freight scale beam last Tuesday night.','Nora bakes forty loaves a week and still finds time to chase the hens out of her turnips.']
+    }},
+   {id:'orville',name:'Orville Kester',sex:'m',age:62,trade:'bell-tower watchman',voiceAfter:'2027-01-28',
+    looks:'wind-chapped cheeks, brass pocket watch on a hemp cord, faded wool mackinaw',temper:'wry',
+    day:[[6,'bench2','watches highway grade'],[10,'depot','weighs freight wagons'],[14,'barrels1','checks bell-tower stays'],[18,'bench2','listens for gorge wind'],[21,'home']],
+    home:'depot',
+    lines:{
+     hello:['Climb up fifty feet in a north-west gale and you can see smoke from Callander Bay clean over the pines.','Give the gorge bell-rope a tug if you like. Folks on the highway know the sound means honest oats and hot soup.','I witnessed Martin Bracken sign the Crown patent for this lot in eighty-four. Let the syndicate chew on that.'],
+     again:['Wind’s veering west. Means mist off the falls before sundown.','Check the steelyard beam by my depot if you want a laugh. Somebody thinks I cannot read my own brass marks.'],
+     evening:['I hang the high lantern on the tower post before dark. Saves tired drivers from taking the ditch on the bend.'],
+     rain:['Heavy mist rolls straight up the Wasi gorge and rings my tin wind-vanes like a brass band.'],
+     winter:['Snow drifts waist-high against the north rail fence, but the granite knoll under the tower blows bare as a dinner plate.'],
+     known:['Good to see a steady boot on the knoll. That bell rang cleaner after you stopped by.'],
+     trouble:['Easy there! One yank on that bell-rope brings six teamsters and a blacksmith running!','Put that iron down. This is a peaceful crossing.'],
+     about:['Damien runs that flume saw like a fiddler, though he never oils the carriage until it shrieks.','Eileen has fed half this township on credit in bad winters. Nobody here is letting a syndicate push her out.']
+    }},
+   {id:'damien',name:'Damien Pelletier',sex:'m',age:29,trade:'flume sawyer and teamster',voiceAfter:'2027-01-28',
+    looks:'cedar shavings in his dark curls, red wool sash, broad shoulders',temper:'cheerful',
+    day:[[6,'sawhorse1','squares hemlock sills'],[10,'mill','saws gorge timber'],[14,'woodpile1','stacks green planks'],[18,'fire','plays mouth organ'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Keep clear of the log rollway unless you want pine sap on both knees!','We cut bridge plank and roadhouse sills down here on the lower granite shelf. Steep haul up to the highway, keeps the oxen honest.','You hear the gorge below the mill? Sounds like a freight train when the spring thaw hits.'],
+     again:['Still sawing, still sweeping shavings out of my collar. Want a look inside the saw shed?','Calum threatened to weld my cant-hook to my belt if I snap another handle.'],
+     evening:['Saw belt’s slipped off the pulley and the embers are up by the yard fire. Best hour of the twenty-four.'],
+     rain:['Wet bark slips easy on the skids. Good for rolling logs, bad for keeping your footing.'],
+     winter:['We skid squared white pine up the iced lane with two oxen and a lot of loud French prayers.'],
+     known:['Hey, good to see you back on the lower terrace! Take a breather by the fire.'],
+     trouble:['Whoa, easy friend! I am only holding a pine board here!','Take that back up to the road, not near my saw bench!'],
+     about:['Callum MacQuarrie up at the shingle mill buys half our clear cedar trimmings when the road is dry.','Gideon swears the big bay mare understands English better than half the freight clerks.']
+    }},
+   {id:'nora',name:'Nora Halstead',sex:'f',age:41,trade:'baker and laundress',voiceAfter:'2027-01-28',
+    looks:'flour dusted across her apron, rolled sleeves, quick warm laugh',temper:'warm',
+    day:[[5,'woodpile2','fires bake oven'],[10,'garden1','weeds turnip beds'],[14,'washing1','hangs roadhouse sheets'],[18,'table1','cools oatcake tins'],[21,'home']],
+    home:'cookhouse',
+    lines:{
+     hello:['Step around the garden stones, please. Took three springs to pick the granite cobbles out of this soil.','Oatcakes come out of the bake-kitchen at noon sharp. Blink and the teamsters leave nothing but crumbs.','Eileen runs the hearth and I run the oven. Together we keep Highway 11 fed.'],
+     again:['Smell cinnamon and spruce smoke? That means the second batch just cleared the damper.','If you see the hens near my cellar steps, shoo them back toward the yard.'],
+     evening:['Kitchen coals are banked for morning dough. Nothing finer than a cool breeze off the ridge after baking all day.'],
+     rain:['I always get the roadhouse sheets pegged tight ten minutes before a cloudbank sneaks over the pines.'],
+     winter:['My bake-kitchen is the warmest room between Callander and Powassan in January. Even the barn cat moves in.'],
+     known:['Always glad to see a familiar coat walk down the lane. Grab a warm oatcake off the tin.'],
+     trouble:['Put that away this instant! You will not frighten folks on my kitchen yard!','Leave us in peace! We have enough trouble with land-buyers without gunplay!'],
+     about:['Sylvie knows the price of every sack of oats from Toronto to North Bay without opening a book.','Orville pretends to be gruff, yet he leaves suet on the bell-tower rail for the winter jays.']
+    }},
+   {id:'gideon',name:'Gideon Marsh',sex:'m',age:22,trade:'relay hostler',voiceAfter:'2027-01-28',
+    looks:'straw stuck in his cap brim, leather harness punch on his hip, eager grin',temper:'earnest',
+    day:[[6,'trough1','waters relay teams'],[10,'cart1','greases wagon hubs'],[14,'trough2','rubs down horses'],[18,'cart2','feeds yoke oxen'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Whoa, easy around the grey gelding’s heels! He kicks at anyone wearing a stiff hat since that syndicate agent tried to pat him.','Fresh water in both troughs and dry oat-straw in the relay stalls. Best team stop on Highway 11.','Two more seasons saving my hostler wages and I am buying my own freight dray.'],
+     again:['Teams are watered and the traces are oiled. Quiet afternoon on the grade so far.','Did you ring the bell up on the knoll? Made the oxen lift both ears at once!'],
+     evening:['Horses are bedded down and munching clover hay. Quietest sound in the north.'],
+     rain:['Wet leather stretches and chafes if you do not wipe tallow over the collars right off the road.'],
+     winter:['Frost rimes the horses’ nostrils till they look like old whiskered judges from the courthouse.'],
+     known:['Good to see you back! The grey gelding did not even flatten his ears this time.'],
+     trouble:['Hey, do not spook the relay horses! Put that away!','Keep that iron away from my stable yard!'],
+     about:['Calum is teaching me how to clinch a shoe nail without pricking the hoof.','Damien plays a mean mouth organ by the yard fire once the mill saw stops humming.']
+    }}
+  ],
+  jobs:[
+   {id:'wasi-crossing.crooked-beam',giver:'eileen',title:'The Crooked Beam',kind:'mystery',
+    offer:'A Montreal timber syndicate buyer wants to buy Wasi Crossing for pennies, and all at once drivers on Highway 11 swear our freight scale weighs their hay short. My scale has been honest for twelve years. Check the weigh-beam pit beside the freight office, then talk to Orville and Sylvie and find out who tampered with it.',
+    ask:'Check the rigged freight scale',
+    steps:[
+     {do:'find',at:'wasi-crossing',x:31.5,z:-10.5,label:'Inspect the freight scale pit',text:'Wedged tight under the rear lever of the scale beam sits a fresh cast-iron shoeing wedge stamped with a Montreal freight mark, shaved to knock eighty pounds off every wagon load.',log:'Found a hidden iron wedge rigged beneath the Wasi freight scale beam.'},
+     {do:'ask',who:'wasi-crossing.orville',text:'Orville turns the wedge in his thumb. "I knew it! That syndicate clerk stopped his black buggy by my depot Tuesday dusk asking for lantern oil. Slipped this under the beam while my back was turned."',log:'Orville identifies the syndicate agent who rigged the scale Tuesday dusk.'},
+     {do:'ask',who:'wasi-crossing.sylvie',text:'Sylvie writes the proof straight into the crossing ledger. "Wait till the Highway 11 teamsters see this stamped wedge! Eileen’s roadhouse stays open, and that clerk can whistle for his bargain."',log:'Sylvie logged the tampered wedge to clear Wasi Crossing’s name.'}
+    ],
+    reward:{gold:18,stew:2},after:'You saved our honest name on the highway. Come back and talk to me next time you pass through; that syndicate will not stop at one dirty trick.'},
+   {id:'wasi-crossing.winter-stock',giver:'eileen',title:'Oats Before Freeze-Up',kind:'delivery',
+    offer:'With the scale trick exposed, the syndicate leaned on our wholesale freight wagon to skip Wasi Crossing. Carry my signed timber-trade voucher north up Highway 11 to Callum MacQuarrie at Wasi Shingle Mill so his cedar teams back-haul our flour, then bring grain and iron bar to Sylvie so our feed loft and forge stay stocked.',
+    ask:'Keep the crossing stocked',
+    steps:[
+     {do:'carry',parcel:'Eileen Bracken’s signed winter freight voucher',to:'wasi-shingle-mill.callum',
+      text:'Callum MacQuarrie reads Eileen’s voucher and spits in the sawdust. "Tell Eileen my shingle wagons will haul her flour sacks free of syndicate toll till May. Good neighbours beat Montreal clerks every winter."',
+      log:'Callum MacQuarrie agreed to back-haul Wasi Crossing’s winter flour.'},
+     {do:'bring',good:'grain',n:3,to:'wasi-crossing.sylvie',
+      text:'Sylvie hefts the grain sacks onto her bin platform with a broad grin. "That keeps the feed loft honest till snow flies! Take an iron bar down to Calum’s forge next so he can keep the relay teams shod."',
+      log:'Delivered grain sacks to Sylvie Marcotte’s feed store.'},
+     {do:'bring',good:'bar',n:1,to:'wasi-crossing.calum',
+      text:'Calum rings the iron bar once on his anvil horn and nods. "Clean stock. Tell Eileen the Highway 11 teams will not lose a shoe on my watch."',
+      log:'Delivered iron bar to Calum Tierney’s shoeing forge.'}
+    ],
+    reward:{gold:24,tourtiere:2},after:'Shelves are full and Calum’s forge is roaring again. Stop in one more time soon; that buyer just rode past waving an old piece of paper at my porch.'},
+   {id:'wasi-crossing.hearth-deed',giver:'eileen',title:'The Deed Under the Hearth',kind:'mystery',
+    offer:'That syndicate agent came back claiming my late husband mortgaged this crossing lot in eighty-nine. Pure ink and bluff, because our real Crown patent sits locked in the tin strongbox down in the root cellar. Fetch the patent box, check with Orville who witnessed the signing, and decide how we send that buyer packing for good.',
+    ask:'Find the Crown patent',
+    steps:[
+     {do:'find',at:'wasi-crossing',x:-14,z:25.2,label:'Open the tin strongbox by the root cellar',text:'Inside the dry oiled-canvas packet lies the 1884 Crown patent for Wasi Crossing in Martin and Eileen Bracken’s names, clean of any lien, with Orville Kester’s steady signature as witness.',log:'Recovered the clean 1884 Crown patent from the root cellar strongbox.'},
+     {do:'ask',who:'wasi-crossing.orville',text:'Orville taps the red wax seal with a proud grin. "Clear title, stamped at Toronto, and not one mortgage word on it! You want to ring my gorge bell and shame that clerk before every teamster on Highway 11, or nail a fresh claim-post quietly?"',log:'Orville verified the clean 1884 Crown patent.'},
+     {do:'choose',text:'You hold the clean 1884 Crown patent. Eileen is waiting on the Cedar Hearth verandah while the syndicate agent lingers by the highway sign.',
+      options:[
+       {say:'Ring the gorge bell and read the patent aloud before the Highway 11 teamsters.',then:[
+        {do:'ask',who:'wasi-crossing.eileen',text:'The bronze bell shakes the pines, six freight drivers crowd the turnout, and the syndicate buyer scrambles into his buggy before Orville finishes reading the date. Eileen laughs till her shoulders shake. "That is the last we see of spats on my gravel!"',log:'Rallied the Highway 11 teamsters and drove the syndicate buyer off for good.'}
+       ],end:'bell'},
+       {say:'Bring squared pine to set a boundary post and nail a copy of the patent straight to the porch.',then:[
+        {do:'bring',good:'wood',n:3,to:'wasi-crossing.eileen',text:'You sink a fresh pine corner post beside the turnout sign and tack the witnessed patent copy under Eileen’s eaves. The buyer reads three lines, folds his bogus lien, and turns his horse south without a word.',log:'Set the pine boundary post and ended the syndicate claim cleanly.'}
+       ],end:'post'}
+      ]}
+    ],
+    reward:{gold:28,cordial:2},after:'Wasi Crossing stays ours, honest and free of syndicate toll. Anytime you ride Highway 11, your supper bowl and a warm stall are on the house.'},
+   {id:'wasi-crossing.bell-stays',giver:'orville',title:'Wind-Stays for the Chute Bell',kind:'build',
+    offer:'Last week’s gale off the Wasi gorge rattled two diagonal braces loose on the east side of my bell-tower. The bell still rings, but the timbers groan whenever a north-west squall hits. Bring squared pine and wooden pins and tighten the tower stays.',
+    ask:'Brace the gorge bell-tower',
+    steps:[
+     {do:'mend',good:{wood:3,peg:2},at:'wasi-crossing',x:12.5,z:-10,label:'Brace the Wasi Gorge bell-tower stays',text:'You wedge fresh squared pine into the east mortise joints and drive oak pins tight through the corner posts. The tall tower stands solid against the gorge wind again.',log:'Braced the Wasi Gorge bell-tower stays.'}
+    ],
+    reward:{gold:16,oatcakes:2},after:'Not a creak left in her! Ring that bell anytime you come up Highway 11.'}
   ]
  },
 
@@ -2381,7 +2636,7 @@ export default [
 
  {id:'wasi-log-chute-bend',size:'stop',kind:'Winter sleigh rollers',on:'road',
   name:'Sleigh-Brake Rollers',x:42820,z:12480,yaw:0.59,r:16,
-  text:'Heavy peeled tamarack rollers lie half-buried in sand beside the steep Bellsound grade where winter teamsters wrapped brake chains around their sleigh runners to keep the load off the horses’ heels.',
+  text:'Heavy peeled tamarack rollers lie half-buried in granite gravel beside the steep Bellsound grade where winter teamsters wrapped brake chains around their sleigh runners to keep the load off the horses’ heels.',
   props:[{type:'woodpile',x:-2,z:-1,a:.3},{type:'sledge',x:3,z:0,a:-.4},{type:'stump',x:-4,z:2,a:0}],
   paths:[[0,-3,0,12,1.2]],
   finds:[{id:'rollers',x:-3,z:2,y:.6,label:'Lift the iron chain beside the stump',

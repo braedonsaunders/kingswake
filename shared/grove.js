@@ -1,6 +1,7 @@
-import {outcrops} from './resources.js'
+import {crownIndex} from './crowns.js'
+import {mineralAt,outcrops} from './resources.js'
 import {ports} from './harbors.js'
-import {shoreKind} from './shore.js'
+import {shoreKind,outcrop,shelfSoil} from './shore.js'
 import {at,field,seedAt} from './field.js'
 export {field,seedAt}
 import {caveClear} from './caves/index.js'
@@ -97,9 +98,26 @@ export function reserved(chart,x,z,pad=0,low=false){
  return false
 }
 
-// What stands here. The satellite's shares of the canopy are the odds, the
-// ground tilts them, and slow noise gathers each kind into its own stands.
-function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
+// The west arm survey averages a narrow tongue of forest with the
+// river, exposed stone and a broad modern highway corridor. The actual
+// track and the bridge approaches already have their own clearance.
+export function pineCover(c,x,z,kind,w){
+ if(x>=8000||kind!==0&&kind!==8&&kind!==10)return 0
+ const p=w.pine+w.jack
+ const wood=min(1,max(0,(p-.48)*4))*min(1,w.shut*2.3)
+ // Aerial observation at the narrows. Feather into the survey on all
+ // sides, keeping wetlands and bare slabs between the groups of pine.
+ const arm=max(0,min(1,1.65-((x+30980)**2+(z-2610)**2)/190000))
+ return (arm||wood)&&c.soil(x,z)==='rock'?max(arm,wood):0
+}
+function pineSize(form,size,v,wood){
+ if(!wood||form===13)return size
+ const pine=form===0||form===4||form===12
+ return size+wood*max(0,(pine?.98+.57*v:.57+.42*v)-size)
+}
+// The satellite gives the share of each family. The ground tilts
+// those odds and slow noise gathers each species into stands.
+function choose(c,x,z,kind,near,hill,roll,stand,str,edge,wood){
  const w=c.forest(x,z),soil=c.soil(x,z),wet=kind===2||near<9
  const nearLake=c.nearLake?.(x,z),rim=nearLake&&x<8000,thin=rim&&(kind===8||kind===0&&soil==='rock'&&edge<6)
  if(!stand){
@@ -116,18 +134,22 @@ function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
  // margin where shares fall short, then gather western pines onto rock.
  const p=w.pine+w.jack,d=w.spruce+w.cedar+w.fir+w.larch,gap=max(0,1-p-d-w.leaf)
  let pine=p+.04*gap,dark=d*(nearLake?.9:1)+.02*gap
- if(thin){pine=.8;dark=.07}
+ if(thin){pine=.77;dark=.07}
  else{
-  if(rim)pine*=.43
+  if(rim)pine*=.37
   else if(!nearLake)pine+=.025*w.leaf
   if(stand==='pine_rock')pine+=.16*str*max(0,1-pine-dark)
   if(stand==='hemlock_dark'||stand==='cedar_swamp')dark+=(stand==='hemlock_dark'?.79*str:.19*str)*max(0,1-pine-dark)
   if(stand==='sugar_bush'||stand==='birch_hill'){pine*=1-.35*str;dark*=1-.35*str}
  }
+ if(wood){
+  pine+=(.81-pine)*wood
+  dark+=(.09-dark)*wood
+ }
  // Clumps vary the species within each canopy family without changing
  // the family's share across the lake.
  if(roll<pine){
-  const r=roll/pine,jack=thin?.09:min(.75,w.jack/max(.05,p))
+  const r=roll/pine,jack=(1-.85*wood)*(thin?.09:min(.75,w.jack/max(.05,p)))
   if(r<jack)return 8
   const q=(r-jack)/(1-jack),red=(soil==='sand'||soil==='rock'?.37:.22)*field(x*.013,z*.013)
   return q<red?12:q<red+.24?4:0
@@ -151,7 +173,39 @@ function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
 }
 // Nothing stands on a wall, and a boulder lies only where it would not roll.
 const lean=(chart,x,z)=>hypot(chart.height(x+1.2,z)-chart.height(x-1.2,z),chart.height(x,z+1.2)-chart.height(x,z-1.2))/2.4
+// Keep the low 30 bits of the original stump id. The upper bits distinguish
+// separate leaders in a single cell, even if one is hidden by a building.
+const cells=32768*32768
+function measured(chart,i,j,tile,within){
+ const index=crownIndex(tile,spacing)
+ let b=index.head[i-index.i+(j-index.j)*index.stride],first=null
+ for(let k=0;b;b=index.next[b],k++){
+  const pos=index.pixel[b],code=index.shape[b]
+  const x=tile.x+pos%tile.width+.5,z=tile.z+floor(pos/tile.width)+.5
+  if(within&&!within(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
+  const y=chart.height(x,z)
+  if(y<.1||lean(chart,x,z)>1.65)continue
+  const c=chart.country,kind=c.kind(x,z)
+  if(kind===5||c.still(x,z)>y)continue
+  const height=3+(code&31),diameter=3+1.5*(code>>5),s=height/15
+  const roll=at(i+78,j-98+k*713),angle=6.2831853*at(i+4+k*389,j-327)
+  // The returns give the crown, not its species. White and red pines
+  // dominate this reach. Keep the odd birch and maple among them.
+  const w=c.forest(x,z),west=x<8000&&c.soil(x,z)==='rock'
+  const pine=west?min(.94,.77+.23*(w.pine+w.jack)):w.pine+w.jack
+  const form=roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
+   west?(roll<pine+(1-pine)*.68?1:2):choose(c,x,z,kind,c.nearWater(x,z),w.tall>15,roll,'',0,36,0)
+  const id=(i+16384+(j+16384)*32768+k*cells).toString(36)
+  first={id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,diameter,radius:stout[form]*s,form,stand:'',next:first}
+ }
+ return first
+}
 export function groveCell(chart,i,j,within){
+ const tile=chart.country?.crowns?.((i+.5)*spacing,(j+.5)*spacing)
+ if(tile?.trees){
+  const tree=measured(chart,i,j,tile,within)
+  if(tree)return tree
+ }
  const seed=seedAt(i,j)
  const x=(i+.115+.77*(seed&65535)/65536)*spacing
  const z=(j+.115+.77*(seed>>>16)/65536)*spacing
@@ -211,32 +265,51 @@ export function groveCell(chart,i,j,within){
   }
   // Roots find a footing in cracks almost at the water. Bare points
   // have a few old pines, while the bays close over with cedar.
-  const edgeM=pool===null&&y<6&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
+  const edgeM=pool===null&&y<20&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
   const shore=edgeM<19?shoreKind(c,x,z):null
   const ledge=shore!==null&&shore<2
-  if(ledge){
+  // Leave the supply of stone around a working forge open to miners.
+  const bare=ledge&&!workings(x,z)
+  const coverAtEdge=bare?shelfSoil(x,z,y,edgeM,outcrop(x,z,local)):0
+  const brow=bare&&y>=4&&y>.43*edgeM
+  const pineWood=pineCover(c,x,z,kind,w)
+  if(pineWood&&!nearSite&&!mineralAt(x,z,0)){
+   // Keep the tallest trees between the outcrops. A few older pines
+   // close the canopy over rock without a carpet of extra saplings.
+   p=max(p,pineWood*(.41+.22*(cover-.5)+.22*(v-.5)))
+   bank=max(bank,min(1,(y-.17)*1.9)*pineWood)
+  }
+  if(bare){
    bank=max(bank,min(1,(y-.17)*2.1))
    // The first rank follows folds in the stone. Fewer saplings
    // survive the spray on the lower ledges.
-   const wood=min(1,max(0,(edgeM+17*local-9)*.14))
-   const crowns=(kind===8?.13:.24)+.57*wood+.39*(v-.5)+.31*(cover-.4)
-   p=max(p,crowns*min(1,.4+.3*y))
+   const wood=max(coverAtEdge,min(1,max(0,(edgeM+17*local-9)*.14)))
+   const crowns=(kind===8?.13+.55*wood:.24+.64*wood)+.39*(v-.5)+.31*(cover-.4)
+   p=max(p,crowns*min(1,.4+.3*y+.44*coverAtEdge))
+   p*=1-.53*(1-coverAtEdge)*min(1,(19-edgeM)/8)
+   if(brow)p=max(p,.7+.34*local)
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
-   if((nearSite||edgeM<9||y>=6&&y<17&&c.lakeEdge?.(x,z)<9)&&lean(chart,x,z)>1.9)return null
+   if(tile?.trees)return null
+   if((nearSite||edgeM<9||brow)&&lean(chart,x,z)>(nearSite?1.9:1))return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
    const roll=at(i+78,j-98)
    const edgeTree=ledge&&at(i+33,j-7)<min(.94,(19-edgeM)*.095)*(stand==='pine_rock'?1:1-str*.85)
-   const form=drowned?13:choose(c,x,z,kind,near,hill,roll,stand,str,edgeM)
-   const growth=.35+.65*min(1,v*1.16)
+   let form=drowned?13:choose(c,x,z,kind,near,hill,roll,stand,str,edgeM,pineWood)
+   // In a damp seam it is often cedar that fills the dark conifer
+   // share of the survey, with spruce and fir on the higher ground.
+   if((form===3||form===7)&&edgeM<9&&coverAtEdge>.55&&local>.5&&stand!=='burn')form=11
+   if(brow&&form!==13&&roll<.47)form=v<.28?4:0
+   const growth=brow?.68+.38*v:.35+.65*min(1,v*1.16)
    // On a narrow island the height survey averages crowns with open
    // water. A pine that found soil above the wash can still grow tall.
    const canopy=.62+.5*min(1,w.tall/22)
    const site=ledge?max(.74+.19*min(1,edgeM/9),canopy*(kind===8?.88:1)):
     (kind===8?.5:kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*canopy
    const standScale=stand==='sugar_bush'?1+.14*str:stand==='hemlock_dark'?1+.15*str:stand==='cedar_swamp'?1-.12*str:stand==='burn'?(form===13?.82+.22*v:.58+.25*v):1
-   const s=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))*standScale
+   const size=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))*standScale
+   const s=pineSize(form,size,v,pineWood)
    // The photographs and the live tree share a bend along local X.
    // Turn it downhill. Paper birch and young pine bend the other way.
    let yaw=angle
@@ -252,13 +325,12 @@ export function groveCell(chart,i,j,within){
   else if(stand==='pine_rock')stony+=.75*str
   else if(stand==='sugar_bush'||stand==='beaver_meadow'||stand==='cedar_swamp')stony*=1-.45*str
   if(at(i-19,j)<(.18+shelf*.44)*min(stand==='boulder_field'?2.2:1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
-   const bare=ledge&&!workings(x,z)
    if((bare&&v<(shore===0?.62:.36))||lean(chart,x,z)>1)return null
    // Keep the large blocks in the cliff mesh. A loose stone should
    // fit between trunks and leave the approaches to camps open.
    if(bare&&reserved(chart,x,z,3.5))return null
    const s=bare?1.06+.48*v*v+.08*shelf:(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
-   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(bare?.32+.33*at(j,i+5):.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
+   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
   }
   return null
  }
@@ -285,7 +357,7 @@ export function groveCell(chart,i,j,within){
 // The reversible key lets the renderer invalidate one affected patch on
 // a state change without searching the live tree population for the id.
 export function groveOrigin(id){
- const key=parseInt(id,36)
+ const key=parseInt(id,36)%cells
  return {x:(key%32768-16384)*spacing,z:(floor(key/32768)-16384)*spacing}
 }
 
@@ -294,7 +366,10 @@ export function groveOrigin(id){
 const caches=new WeakMap()
 export function groveAt(chart,i,j){
  let cache=caches.get(chart)
- if(!cache)caches.set(chart,cache=new Map())
+ if(!cache||cache.stamp!==chart.country?.stamp){
+  caches.set(chart,cache=new Map())
+  cache.stamp=chart.country?.stamp
+ }
  const key=i+j*32768
  let n=cache.get(key)
  if(n===undefined){
@@ -306,7 +381,10 @@ export function groveAt(chart,i,j){
 }
 export function nearbyGrove(chart,x,z,radius=6){
  let cache=caches.get(chart)
- if(!cache)caches.set(chart,cache=new Map())
+ if(!cache||cache.stamp!==chart.country?.stamp){
+  caches.set(chart,cache=new Map())
+  cache.stamp=chart.country?.stamp
+ }
  const nodes=[]
  if(!Number.isFinite(x+z+radius))return nodes
  for(let i=floor((x-radius)/spacing);i<=floor((x+radius)/spacing);i++){
@@ -318,7 +396,7 @@ export function nearbyGrove(chart,x,z,radius=6){
     if(cache.size>=4096)cache.delete(cache.keys().next().value)
     cache.set(key,n)
    }
-   if(n&&(n.x-x)**2+(n.z-z)**2<=radius*radius)nodes.push(n)
+   for(;n;n=n.next)if((n.x-x)**2+(n.z-z)**2<=radius*radius)nodes.push(n)
   }
  }
  return nodes

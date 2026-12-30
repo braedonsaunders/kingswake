@@ -59,7 +59,7 @@ export function middleTrees(clock,patches,reach,end,air,count){
    const lift=hard.select(3.5,2.1),lean=side.mul(t.mul(47).sin(),1.7)
    const rise=mix(profile.x,lift.negate().add(15),t).add(v.mul(lift),lean)
    const h=wood.select(t,rise),size=stem.w.div(17.1)
-   const r=wood.select(profile.w.mul(t.mul(-.058).add(1)),profile.y.mul(taper))
+   const r=wood.select(profile.w.mul(t.mul(-.058).add(1)),profile.y.mul(taper,spray.y.abs().div(stem.w.mul(.84).div(1.14))))
    const axis=vec2(angle.cos(),angle.sin().negate()),across=vec2(axis.y.negate(),axis.x)
    const dir=axis.mul(p.x).add(across.mul(p.z))
    const offset=dir.mul(r).add(axis.mul(h.div(15).pow2(),profile.z))
@@ -81,7 +81,7 @@ export function middleTrees(clock,patches,reach,end,air,count){
   return point
  })()
  const output=()=>Fn(()=>{
-  const wood=uv().x.lessThan(0),bough=texture(map,sample).bias(-.32),d=stipple(mask.x)
+  const wood=uv().x.lessThan(0),bough=texture(map,sample).bias(clock.flight.mul(.74).sub(.32)),d=stipple(mask.x)
   d.lessThan(mask.y.mul(mask.z)).or(d.greaterThanEqual(mask.z)).or(wood.not().and(bough.a.lessThan(.32))).discard()
   const leaves=distantLeaf(bough.rgb,frost)
   return haze(wood.select(vec3(.15,.106,.078),leaves).mul(pigment),positionWorld)

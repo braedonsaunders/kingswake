@@ -19,7 +19,7 @@ import * as T from 'three'
 import './navy.css'
 import {realmTarget} from '../shared/realm.js'
 import {
- ammo,hulls,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ ammo,hulls,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -30,7 +30,7 @@ import {model,lookout} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {battleEffects} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
-import {approach,depthAt,heading,mapTools} from './navyChart.js'
+import {approach,pinCourse,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {inRoom} from '../shared/cabins.js'
@@ -1071,6 +1071,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const load=focus.bank?clamp(1-(s.ready[focus.bank]-g.w.time)/loadTime(s,focus.bank,h),0,1):0
   focus.plan=guns.draw(camera,s,aim&&{bank:focus.bank,target:focus.target,pick:focus.pick,load},enemies(),g.w.time,clock);focus.load=load
+  focus.course=pinCourse(chart,s,g.p.waypoint||g.lakePin)
   sight(get('bearings'),camera,s,g,cross,focus,viewYaw,labels)
   if(putting){if(beach(chart,s))putIn();else if(clock>putting||!s.anchor&&clock>putting-4)putting=0}
   if(nextHud>clock)return
@@ -1080,9 +1081,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   interact=op
   const close=foe&&range(s,foe)<320
   const flow=sailing(s,g.w.time,h),aground=s.aground
-  const heading=offset(s,0,-Math.max(48,s.speed*5))
+  const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
-  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
+  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
@@ -1098,12 +1099,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use','<button data-nav="work">'+post+'</button>')
   }
   ui.classList.toggle('nv-walking',!!deck.pos)
+  ui.classList.toggle('nv-at-wheel',deck.post?.job==='wheel')
   map.draw(get('dial'),s,g,true)
   if(s.hitAt&&s.hitAt!==felt){if(felt!==undefined)pad.rumble(1,.8,300);felt=s.hitAt}
   if(s.aground&&!stuck)pad.rumble(.8,.3,480)

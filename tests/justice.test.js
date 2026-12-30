@@ -5,7 +5,7 @@ import {district} from '../shared/streets.js'
 import {marches} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {reaction,sentence,watches} from '../shared/justice.js'
-import {justiceBlocked} from '../server/justice.js'
+import {justiceBlocked,wanted,jurisdiction} from '../server/justice.js'
 
 function crew(){
  const events=[]
@@ -437,4 +437,29 @@ test('justice phases clearly distinguish chased, searching, unpaid fine and acti
  assert.match(fine.short,/Fine/i)
  assert.notEqual(chased.label,searching.label)
  assert.notEqual(searching.label,fine.label)
+})
+
+test('an old warrant can be paid on the approach before the watch gives chase',()=>{
+ const {w,p,d}=crew()
+ p.gold=40
+ wanted(w,p,2,'piracy')
+ w.w.time+=30
+ const go=x=>{
+  const q=d.world(x,0)
+  Object.assign(p.travel,q,{y:w.atlas.height(q.x,q.z)})
+  tick(w,2)
+ }
+ go(Math.max(d.q,d.r)+28)
+ assert.equal(jurisdiction(w,p.travel),null)
+ assert.equal(p.justice.edge,d.port.name)
+ assert.ok(!p.justice.pursuit&&!p.justice.grab)
+ go(Math.max(d.q,d.r)+68)
+ assert.equal(p.justice.edge,null)
+ law(w,p,'pay')
+ assert.equal(p.gold,40)
+ go(Math.max(d.q,d.r)+28)
+ const fine=p.justice.fine
+ law(w,p,'pay')
+ assert.equal(p.gold,40-fine)
+ assert.equal(p.justice.level,0)
 })

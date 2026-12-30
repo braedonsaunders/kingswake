@@ -11,6 +11,12 @@ export const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
 export const offset=(a,x,z)=>({x:a.x+x*Math.cos(a.yaw)-z*Math.sin(a.yaw),z:a.z+x*Math.sin(a.yaw)+z*Math.cos(a.yaw)})
 export const nearest=(a,list)=>list.reduce((b,c)=>!b||range(a,b)>range(a,c)?c:b,null)
+// A cutter off the bow may be after another crew.
+export function pursuer(s,enemies){
+ let near=null
+ if(s?.active)for(const e of enemies)if(e.chasing===s.id&&e.hp>0&&(!near||range(s,e)<range(s,near)))near=e
+ return near
+}
 // kind: where she stands in the yard. draft: how much water she wants before she
 // drags. cut: how her lines differ from a plain ship's. open: a hold with the lid
 // off, as shares of her length and beam. steam: goes the same in any wind.
@@ -270,7 +276,7 @@ export function drive(s,h,flow,helm,dt){
  const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*astern(h,k))
  // Stopping is a matter of anchors and oars. Getting going is a matter of
  // weight: canvas can only pull so hard, however much of it there is.
- const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:clamp(.34*k+.16,.39,.57)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
+ const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:anchorDrag(k)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  const to=damp(v,anchor?0:push*drag,accel,dt)
  s.speed=v>=0&&to>v?Math.min(to,v+(s.burst?2.4:1.3)*k*dt*(h.plant==='tug'?1.65:1)):to
@@ -307,6 +313,19 @@ export function volley(s,bank,point,h=specs(s)){
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}
  })
  return {...aim,guns,mid}
+}
+
+const anchorDrag=k=>clamp(.34*k+.16,.39,.57)
+// A ship reaches a mark when it enters this circle. Give the helm
+// time to react before the server takes the mark off the chart.
+export const shipArrival=35
+// Allow two seconds to reach the anchor. At full speed drag is weakest,
+// so using it for the whole stop leaves a little water beyond the bow.
+export function brakeCue(chart,s,h,goal,pin){
+ if(s.anchor||s.aground||s.pilotage||s.speed<=2)return ''
+ const stop=s.speed*(2*(s.warp||1)+1/anchorDrag(Math.sqrt(22/h.mass)))+h.L/2
+ if(!channel(chart,s,offset(s,0,-stop),draught(h)+.25))return 'Shoals ahead'
+ return goal&&range(s,goal)<=stop+(pin&&range(pin,goal)<1?shipArrival:0)?'Destination close':''
 }
 
 export const draught=h=>h.draft??.7+h.L*.055

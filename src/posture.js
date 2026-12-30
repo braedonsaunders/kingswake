@@ -3,6 +3,7 @@ import {Vector3} from 'three'
 import {poses} from './folk.js'
 import {single,has} from './props.js'
 import {errand} from './errands.js'
+import {handcarPos,sawPos} from '../shared/pair.js'
 // What a friend is doing when they are not walking about: sitting on a bench,
 // kneeling over somebody, lying where they fell. Laid over the walking figure
 // after it has moved, and measured from the ground they stand on.
@@ -68,7 +69,7 @@ function afloat(o,b,t,{oars:m,bucket}){
 // Where the figure should be put, before it is posed: a seat is not where the
 // feet were, and the boards hold a person by the neck.
 export const placed=(p,q)=>{const d=p.doing;return d&&!p.down&&['sit','sleep'].includes(d.k)?{...q,x:d.x,z:d.z,yaw:d.yaw}:q}
-export function posture(o,p,t,q,thief){
+export function posture(o,p,t,q,thief,w){
  const b=handles(o),d=p.doing
  o.tale??={k:'',at:t}
  const k=p.down?'down':q?.rung?'climb':o.aboard?'row':p.lifting?'help':p.justice?.boards?'boards':d?.k||(p.tuneEnd>(o.time??0)?'lute':p.sign?'sign'+p.sign.n:'')
@@ -88,6 +89,8 @@ export function posture(o,p,t,q,thief){
  else if(k==='witness')poses.witness(b,t,o,{role:d?.track?.role||0})
  else if(k==='duet')poses.duet(b,t,o,{role:d?.track?.role||0})
  else if(k==='signal')poses.signal(b,t,o,{role:d?.track?.role||0})
+ else if(k==='handcar'){const hc=handcarPos(w?.province?.sites?.state?.[d?.track?.site+'.car'],o.time??t);poses.handcar(b,t,o,{role:d?.track?.role||0,beam:hc.beam,brake:hc.brake,scale:o.group?.scale?.y||1})}
+ else if(k==='saw'){const sw=sawPos(w?.province?.sites?.state?.[d?.track?.site+'.saw'],o.time??t);poses.saw(b,t,o,{role:d?.track?.role||0,sawX:sw.x,cut:sw.c,scale:o.group?.scale?.y||1})}
  else if(k==='row')afloat(o,b,t,o.aboard)
  else if(p.sign&&k==='sign'+p.sign.n){
   // Up out of whatever they stood like, and back down into it.

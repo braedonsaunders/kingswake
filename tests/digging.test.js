@@ -2,9 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
-import {expedition} from '../server/expedition.js'
+import {expedition,workOutposts} from '../server/expedition.js'
 import {digCheck,BEDROCK,PATCH_LIMIT,ARCHIVE_LIMIT} from '../shared/digging.js'
-import {square,realmLand} from '../shared/lakeside.js'
+import {give} from '../server/goods.js'
+import {caves} from '../shared/caves/index.js'
+import {digTarget} from '../shared/rules.js'
+import {deepVein} from '../shared/resources.js'
+import {square,realmLand,walkable} from '../shared/lakeside.js'
 
 const atlas=loadAtlas()
 
@@ -30,9 +34,9 @@ test('digCheck reports depth and reason before the first spade stroke',()=>{
  const q={x:0,y:2.0,z:0,yaw:0,pitch:-.8}
  const d=digCheck({atlas:land,v:{builds:[]},q,tool:'shovel',stroke:2})
  assert.equal(d.ok,true)
- assert.ok(d.depth>9&&d.depth<10)
+ assert.ok(d.depth>301&&d.depth<302)
  assert.match(d.prompt,/Up to \d+\.\d m down/)
- assert.match(d.prompt,/bedrock −7\.5 m below lake/)
+ assert.match(d.prompt,/bedrock −300 m below lake/)
  assert.match(d.prompt,/floods below/)
 
  // Grade mode tells how far down to your feet.
@@ -43,7 +47,7 @@ test('digCheck reports depth and reason before the first spade stroke',()=>{
 
 test('digCheck explains bedrock, blade narrowing, grade, foundation and patch limits with next steps',()=>{
  // Near bedrock: wide Bank blade blocked, Detail blade still fits.
- const near=digCheck({atlas:mockLand(-6.5),v:{builds:[]},q:{x:0,y:-6.5,z:0,yaw:0,pitch:-.8},tool:'shovel',stroke:2})
+ const near=digCheck({atlas:mockLand(BEDROCK+1),v:{builds:[]},q:{x:0,y:BEDROCK+1,z:0,yaw:0,pitch:-.8},tool:'shovel',stroke:2})
  assert.equal(near.ok,false)
  assert.equal(near.reason,'bedrock')
  assert.match(near.notice,/Detail|narrow/)
@@ -156,4 +160,119 @@ test('a high bank comes down to the height in one stroke, and a cliff is opened 
  const flat=(h)=>({height:(x,z)=>z<0?h:2,water:()=>false}),ask=(h)=>{const t=realmLand(flat(h));const d=digCheck({atlas:t,v:{builds:[]},q:{x:0,y:2,z:2,yaw:0,pitch:-.05},tool:'shovel',stroke:3});assert.ok(d.ok,d.prompt);t.apply(d.hit);return t}
  assert.ok(Math.abs(ask(5).height(0,-.4)-2)<.02)
  const t=ask(12);assert.equal(t.height(0,-.4),12);assert.ok(Math.abs(t.floor(0,2,-.4)-2)<.02);assert.ok(!t.solid(0,2+1.75,-.4))
+})
+
+test('earlier strokes keep both floors, the dam and the open pit through save and rejoin',()=>{
+ const x=-20992,z=384
+ const old=[
+  {x,y:-5,z,r:1.5},
+  {x,y:.8,z,r:1.25,level:-.6,lo:-.6,hi:1.5},
+  {x,y:-.3,z,r:.6,fill:true,level:-.3,lo:-1,hi:-.3},
+  {x:x+6,y:4,z,r:1.2,level:2,lo:2,hi:6}
+ ]
+ const save=new World().save()
+ save.earth=old
+ const read=save=>new World(JSON.parse(JSON.stringify(save)))
+ const first=read(save)
+ for(const game of [first,read(first.save())]){
+  assert.deepEqual(game.earth,old)
+  const t=game.atlas
+  assert.equal(t.floor(x,-6,z),-6.5)
+  assert.equal(t.floor(x,0,z),-.3)
+  assert.equal(t.floor(x+.9,0,z),-.6)
+  assert.equal(t.height(x+6,z),2)
+  assert.equal(t.height(x,z),atlas.height(x,z))
+  assert.ok(t.solid(x,-2,z)&&!t.solid(x,-4,z)&&t.solid(x,-.5,z)&&!t.solid(x,1,z))
+  assert.equal(t.water(x,z),false)
+ }
+})
+
+function mine(){
+ const world=new World(),p=world.add('a','Elm'),x=-20992,z=384
+ p.travel={x,z,y:world.atlas.height(x,z),steps:0,yaw:0,pitch:-1.2}
+ p.tool='shovel';p.ship.active=false
+ const use=stroke=>{world.w.time+=2;world.action(p,{type:'expedition',op:'attack',stroke})}
+ return {world,p,x,z,q:p.travel,use}
+}
+
+test('a full pack never stops a square shaft, including the last step, and rescue returns to daylight',()=>{
+ const {world,p,q,x,z,use}=mine(),t=world.atlas
+ while(give(p,{stone:1})){}
+ for(let i=0;i<160&&q.y>BEDROCK;i++){
+  const start=q.y
+  use(4)
+  assert.ok(walkable(t,q,x,z,world.w.province))
+  assert.equal(q.y,Math.max(BEDROCK,Math.round((start-2)*100)/100))
+  assert.ok(!q.swim)
+ }
+ assert.equal(q.y,BEDROCK)
+ assert.ok(!t.solid(x+.96,q.y+1,z+.96)&&t.solid(x+1.04,q.y+1,z))
+ const n=world.earth.length
+ use(4)
+ assert.equal(world.earth.length,n)
+ assert.ok(world.earth.some(e=>e.pocket))
+ const again=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(again.atlas.floor(x,-299,z),BEDROCK)
+ assert.ok(again.atlas.solid(x+1.04,-299,z))
+ q.pitch=0;p.tool='drill';p.gear.drill=true
+ use(2)
+ assert.ok(!t.solid(x,BEDROCK+.7,z-2))
+ assert.ok(t.solid(x,BEDROCK-.01,z-2))
+ q.rung={id:4}
+ expedition(world,p,{op:'free'})
+ assert.ok(q.y>0&&!q.rung&&!q.swim)
+ assert.ok(walkable(t,q,q.x,q.z,world.w.province))
+})
+
+test('walk down steps and a ramp beneath deep water without swimming through solid rock',()=>{
+ for(const stroke of [5,6]){
+  const {q,x,z}=mine(),t=realmLand({...atlas,height:()=>-15,water:()=>true})
+  q.y=-40
+  t.apply({x,z,y:-39,lo:-40,hi:-37,r:1.4})
+  for(let i=0;i<18;i++){
+   t.apply(digTarget(t,q,'shovel',stroke))
+   for(let j=0;j<14;j++){
+    const last=q.y
+    assert.ok(walkable(t,q,x,q.z-.1))
+    assert.ok(!q.swim&&Math.abs(last-q.y)<.4)
+   }
+  }
+  assert.ok(q.y< -46)
+  for(let i=0;i<252;i++)assert.ok(walkable(t,q,x,q.z+.1))
+  assert.equal(q.y,-40)
+ }
+})
+
+test('the fuse checks the whole crew again and spends powder only on a safe blast',()=>{
+ const {world,p,q,use}=mine(),other=world.add('b','Rowan')
+ p.goods.powder=2
+ use(7)
+ assert.equal(world.earth.length,0)
+ assert.equal(world.w.province.fuses.length,1)
+ other.travel={...q};q.x+=10
+ world.w.time+=5;workOutposts(world)
+ assert.equal(p.goods.powder,2)
+ assert.equal(world.earth.length,0)
+ q.x-=10;use(7);q.x+=10;other.travel=null
+ world.w.time+=4;workOutposts(world)
+ assert.equal(world.earth.length,0)
+ world.w.time++;workOutposts(world)
+ assert.equal(world.earth.length,1)
+ assert.equal(p.goods.powder,1)
+})
+
+test('a mining grade improves each hand tool, veins continue at depth and cave bounds stop the whole blade',()=>{
+ const t=mockLand(1),q={x:0,y:1,z:0,yaw:0,pitch:-1}
+ for(const tool of ['pick','drill']){
+  const radii=[0,20,80].map(skill=>digTarget(t,q,tool,3,undefined,undefined,skill).r)
+  assert.ok(radii[0]<radii[1]&&radii[1]<radii[2])
+ }
+ const seen=new Set()
+ for(let y=-1;y>=BEDROCK;y--)seen.add(deepVein(0,y,0,-y))
+ assert.equal(seen.size,5)
+ for(const c of caves){
+  const [a,,b]=c.bounds
+  const d=digCheck({atlas:t,q:{...q,x:c.x+a-.5,z:c.z+b},stroke:4,tool:'shovel'})
+  assert.equal(d.reason,'cave')
+ }
 })

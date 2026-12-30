@@ -1054,6 +1054,7 @@ function skipper(w,e,targets){
  // The one with everything in her makes for home, and only shoots at what follows.
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
  const shy=e.shy>now;if(shy){turn=wrap(bearing(e.from,e)-e.yaw);if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2;e.sail=3;e.tactic='Turning from the harbour guns'}
+ if(!shy&&!e.fat)e.chasing=s.id
  const h=specs(e)
  step(w,e,h,clamp(turn*2.5,-1,1)*(flagship(e)&&e.rig<=45?.19:1))
  // They will not fire into two hulls lashed together, with their own people on one.
@@ -1282,9 +1283,9 @@ function step(w,s,h,helm){
    if(met.material==='boom')ramBoom(w,s,met.hard)
    impact(w,s,met.hard,met.material,met.x,met.z)
    const hurt=bruise(met.hard)
-   if(met.ship&&hurt&&!ai&&Math.abs(s.speed)>2){
+   if(met.ship&&met.hard>.06&&!ai){
     const boat=trafficNear(w,s).find(b=>b.type==='moored'&&b.id===met.ship)
-    if(boat)damageBoat(w,w.active.get(s.id),{s:boat,ram:true,x:met.x,z:met.z},hurt)
+    if(boat)bumpBoat(w,s,boat,met,met.hard,hurt)
    }
    if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':met.material==='boom'?'Struck the boom.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
    else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Hold S or pull the left stick back to reverse.');s.nudge=now+9}
@@ -1358,6 +1359,27 @@ function impact(w,s,hard,material,x=s.x,z=s.z){
 const poseBefore=s=>({x:s.x,z:s.z,yaw:s.yaw})
 const civilian=v=>({L:v.L,B:v.B,mass:v.type==='steamer'?400:Math.max(2,v.L*v.B*.33)})
 
+// Keep scrapes out of the gunfire ledger. Otherwise the next shot looks
+// like a second hit and nobody reports it. A long rub is only one blow.
+const knocks=new WeakMap()
+function bumpBoat(w,s,v,at,hard,damage){
+ const p=w.active.get(s.id),now=w.w.time
+ if(!p||w.alone||v.of===p.id)return
+ let log=knocks.get(s)
+ if(!log)knocks.set(s,log=new Map())
+ const prev=log.get(v.key)
+ if(prev&&now-prev.touch<.5){prev.touch=now;return}
+ if(prev&&now-prev.at<2.5)return
+ for(const [key,o] of log)if(now-o.touch>60)log.delete(key)
+ const hits=prev?.hits.filter(t=>now-t<=60)||[]
+ if(damage&&Math.abs(s.speed)>2)hits.push(now)
+ log.set(v.key,{at:now,touch:now,hits})
+ // A square hit at forty knots is faster than a Tern under full sail.
+ if(damage&&(s.speed>=20&&hard>=20||hits.length>=3||v.type==='raider')){
+  damageBoat(w,p,{s:v,ram:true,x:at.x,z:at.z},damage)
+ }else msg(w,s,'Mind your bow!')
+}
+
 export function contact(w,s,v,civil=false,from=s,was=v){
  if(s.hp<=0||v.hp<=0||v.pilotage||!civil&&(s.board?.enemy===v.id||v.board?.enemy===s.id))return
  // Check the swept boxes before working out a pair's mass and fittings.
@@ -1373,9 +1395,10 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  }
  const material=civil?v.type:'hull'
  impact(w,s,c.closing,material,c.x,c.z)
+ if(civil&&v.type!=='wreck'&&c.closing>.06&&!s.board&&!s.lock)bumpBoat(w,s,v,c,c.prow?c.closing:0,c.b.damage)
  if(!civil&&v.id>0)impact(w,v,c.closing,'hull',c.x,c.z)
  const fixed=q=>q.anchor||q.board||q.lock||q.aground
- const anchor=fixed(s),other=civil||fixed(v),driving=Math.abs(s.speed)>2
+ const anchor=fixed(s),other=civil||fixed(v)
  const react=(q,r,m,wall)=>{
   const breaks=civil&&g.mass<m.mass*.5&&c.b.damage>=18+v.L*3.8&&v.type!=='wreck'
   const scale=wall&&!breaks?1+m.mass/(q===s?g:h).mass:1
@@ -1406,7 +1429,6 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  }
  struck(s,civil?null:v,c.a)
  if(!civil)struck(v,s,c.b)
- else if(driving&&v.type!=='wreck')damageBoat(w,w.active.get(s.id),{s:v,ram:true,x:c.x,z:c.z},c.b.damage)
 }
 // She does not vanish. She rolls, and goes, and they are all in the water.
 export const goingDown=9.6
@@ -1429,6 +1451,7 @@ export function tickNavy(world){
  const f=world.w.fleet,now=world.w.time
  const going=founder(world,now),players=combatants(world)
  const before=new Map()
+ for(const e of f.enemies)e.chasing=0
  for(const s of [...players,...f.enemies])before.set(s,poseBefore(s))
  tickCoves(world)
  tickPatrols(world,players)

@@ -109,7 +109,7 @@ export default [
    {id:'bridge',type:'footbridge',x:0,z:8,to:[0,32],w:2.0},
    {id:'north-wagon',type:'cart',x:0,z:5.4,a:0},
    {id:'south-wagon',type:'cart',x:0,z:34.6,a:3.14},
-   {id:'north-sign',type:'sign',x:3.4,z:5.8,a:-.2,text:'AFTER YOU'},
+   {id:'north-sign',type:'sign',custom:'after-you-post',x:3.4,z:5.8,a:-.2,text:'AFTER YOU'},
    {id:'south-sign',type:'sign',x:-3.4,z:34.2,a:2.94,text:'NO, AFTER YOU'},
    {id:'north-garden',type:'garden',x:-9.5,z:-11.5,a:.1},
    {id:'south-garden',type:'garden',x:9.5,z:51.5,a:-.1},
@@ -512,7 +512,7 @@ export default [
   props:[
    {id:'landing',type:'jetty',x:0,z:-15,to:[0,-32],w:1.8},
    {id:'sunset-bench',type:'bench',x:0,z:4,a:0},
-   {type:'stones',x:3.2,z:7.8,a:.4}
+   {type:'stones',custom:'warm-granite-shelf',x:3.2,z:7.8,a:.4}
   ],
   paths:[
    [0,-16,0,6,1.1],
@@ -632,7 +632,7 @@ export default [
    {id:'museum-jetty',type:'jetty',x:0,z:12,to:[0,26],w:1.8},
    {id:'fish-rack',type:'fishrack',x:-7.5,z:2.5,a:.4},
    {id:'gill-nets',type:'nets',x:7.5,z:1,a:-.3},
-   {id:'work-table',type:'table',x:-5.5,z:-2.5,a:.2},
+   {id:'work-table',type:'table',custom:'pike-curio-table',x:-5.5,z:-2.5,a:.2},
    {id:'shed-boat',type:'rowboat',x:6.5,z:9.5,a:-.4},
    {id:'museum-sign',type:'sign',x:-2.4,z:-11.5,a:.45,text:'PIKE MUSEUM · FOUND INSIDE'},
    {id:'pier-lamp',type:'lantern',x:1.3,z:25.2,a:0},
@@ -915,7 +915,7 @@ export default [
    {id:'east-cabin',type:'cabin',x:14,z:-2,a:1.57,name:'East Solitude',paint:0x6e5948,seed:86,open:true}
   ],
   props:[
-   {id:'shared-well',type:'well',x:0,z:-2,a:0},
+   {id:'shared-well',type:'well',custom:'hermits-slate-well',x:0,z:-2,a:0},
    {id:'shared-line',type:'washing',x:0,z:4.5,a:0},
    {id:'west-bench',type:'bench',x:-18.5,z:-2,a:-1.57},
    {id:'east-bench',type:'bench',x:18.5,z:-2,a:1.57},
@@ -1046,7 +1046,7 @@ export default [
   sight:[[0,26,14]],
   buildings:[],
   props:[
-   {id:'point-bench',type:'bench',x:0,z:3.5,a:0},
+   {id:'point-bench',type:'bench',custom:'cedar-point-bench',x:0,z:3.5,a:0},
    {type:'stones',x:4.8,z:1.2,a:.3}
   ],
   paths:[
@@ -1075,7 +1075,7 @@ export default [
   props:[
    {id:'ferry-jetty',type:'jetty',x:0,z:10,to:[0,18],w:2.2},
    {id:'ferry-skiff',type:'rowboat',x:3.8,z:15.5,a:.15},
-   {id:'ferry-sign',type:'sign',x:3.8,z:6.2,a:-.25,text:'DOG’S FERRY · PAY TOBY'},
+   {id:'ferry-sign',type:'sign',custom:'ferry-fare-post',x:3.8,z:6.2,a:-.25,text:'DOG’S FERRY · PAY TOBY'},
    {id:'ferry-flag',type:'flag',x:-3.6,z:8.5,a:0},
    {id:'shore-bench',type:'bench',x:5.2,z:-2.2,a:-.55},
    {type:'washing',x:-12.2,z:-3.5,a:.7},
@@ -1169,7 +1169,7 @@ export default [
   buildings:[],
   props:[
    {id:'council-table',type:'table',x:0,z:-2,a:0},
-   {id:'ballot-tin',type:'kettle',x:0,z:.6,a:0},
+   {id:'ballot-tin',type:'kettle',custom:'scarecrow-ballot-tin',x:0,z:.6,a:0},
    {id:'delegate-1',type:'scarecrow',x:0,z:-6.2,a:0},
    {id:'delegate-2',type:'scarecrow',x:-3.8,z:-5.2,a:.55},
    {id:'delegate-3',type:'scarecrow',x:3.8,z:-5.2,a:-.55},
@@ -1367,7 +1367,7 @@ export default [
    {id:'camp-bench',type:'bench',x:4.2,z:3.8,a:-.5},
    {type:'stones',x:-11.5,z:8.5,a:.6},
    {type:'stones',x:-7.8,z:2.2,a:.2},
-   {id:'chain-rail',type:'hitch',x:1.4,z:1.2,a:-.15},
+   {id:'chain-rail',type:'hitch',custom:'survey-chain-stakes',x:1.4,z:1.2,a:-.15},
    {type:'stones',x:-.6,z:1.2,a:.1},
    {type:'stones',x:3.4,z:1.2,a:.5},
    {type:'crates',x:-8.8,z:-4.5,a:.3}
@@ -1452,7 +1452,7 @@ export default [
   ],
   props:[
    {id:'bench-west',type:'bench',x:-5.2,z:1.8,a:0},
-   {id:'bench-mid',type:'bench',x:0,z:1.8,a:0},
+   {id:'bench-mid',type:'bench',custom:'porch-tea-bench',x:0,z:1.8,a:0},
    {id:'bench-east',type:'bench',x:5.2,z:1.8,a:0},
    {id:'porch-swing',type:'swing',x:-9.2,z:4.5,a:1.82},
    {id:'tea-kettle',type:'kettle',x:8.5,z:3.2,a:0},
