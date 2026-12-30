@@ -21,7 +21,8 @@ const boomNarrows={
   {id:'jetty',type:'jetty',x:0,z:15,to:[0,36]},
   {id:'slip',type:'bench',x:8,z:11,a:.2},
   {id:'crawling-pike',type:'raft',custom:'crawling-pike',x:12,z:10,a:.15},
-  {id:'gantry',type:'sign',x:-7,z:10,a:.2},
+  // Work between the uprights, clear of the sloping brace on the left.
+  {id:'gantry',type:'sign',x:-4.6,z:10,a:.2},
   {type:'canoe',x:-7,z:14,a:.4},
   {type:'rowboat',x:5,z:14,a:-.3},
   {id:'logs',type:'woodpile',x:8,z:5,a:.25},
