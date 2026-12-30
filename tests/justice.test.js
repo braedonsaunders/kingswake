@@ -29,7 +29,7 @@ const face=(q,t)=>Math.atan2(t.x-q.x,q.z-t.z)
 function assault({w,p,d},tool='sword'){
  if(tool==='bow')p.gear.bow=true
  if(tool==='pistol'){p.gear.pistol=true;p.loaded={pistol:true}}
- Object.assign(p.travel,d.world(1.6,35))
+ Object.assign(p.travel,d.world(1.6,d.tip-5))
  pose(w,p,tool,{yaw:face(p.travel,d.emissary)})
  shore(w,p,'attack')
  tick(w,2)
@@ -149,7 +149,7 @@ test('a cancelled cut, a missed shot and a facing-away cut do not count as conta
  for(const k of ['cancel','miss','back']){
   const {w,p,d}=crew()
   p.gear.bow=true
-  Object.assign(p.travel,d.world(1.6,35))
+  Object.assign(p.travel,d.world(1.6,d.tip-5))
   pose(w,p,k==='miss'?'bow':'sword',{yaw:face(p.travel,d.emissary)+(k==='back'?Math.PI:0),pitch:k==='miss'?1:0})
   shore(w,p,'attack')
   if(k==='cancel')w.action(p,{type:'combat',move:'dodge',right:1,fwd:0})

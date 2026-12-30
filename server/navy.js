@@ -35,7 +35,7 @@ import {
  draught,channel,plot,burst,loft,volley,pi,range,sailing,solution,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf
 } from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/realm.js'
-import {harbours,harbour,mooring,isOwn,dockTarget} from '../shared/harbours.js'
+import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
 import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
 import {gangway,atWheel} from '../shared/gangway.js'
@@ -131,8 +131,8 @@ function onDeck(world,s,receipt){
  }
  return true
 }
-const coming=o=>(o.ship?'The '+o.ship.name:'The packet')+' is coming in to the pier  ·  Give it a minute'
-const giving=o=>o.ship?'The '+o.ship.name+' is making way for you':'Waiting for the packet to clear the pier'
+const coming=o=>(o.ship?'The '+o.ship.name:'The packet boat')+' is in the way. Try again in a moment.'
+const giving=o=>o.ship?'The '+o.ship.name+' is making way for you':'Waiting for the packet boat to pass'
 // Her own hands take her off a pier and bring her back to one. While they are at
 // it she is where the plan says she is, and nobody else steers.
 function piloted(world,s,time=world.w.time){
@@ -297,7 +297,9 @@ function yard(world,p,a){
   }
   const peers=combatants(world).filter(q=>q!==s),first=p.first?.s===1
   Object.assign(s,lie(world,port,s))
-  const {plan,first:foe,late}=inTurn(world,s,port,(wait,foul)=>castOff(world.atlas,port,s,world.w.time,{still:first,wait,foul,land:world.w.province,ships:moored(world,s,true),taken:q=>peers.some(o=>range(o,q)<22)}))
+  // One's own first ship, still waiting off the end of the pier, is warped out of the way.
+  const mine=new Set((p.ships||[]).filter(o=>o.waiting).map(o=>o.id)),others=moored(world,s,true).filter(o=>!mine.has(o.id))
+  const {plan,first:foe,late}=inTurn(world,s,port,(wait,foul)=>castOff(world.atlas,port,s,world.w.time,{still:first,wait,foul,land:world.w.province,ships:others,taken:q=>peers.some(o=>range(o,q)<22)}))
   if(first&&plan)plan.still=true
   if(!plan){Object.assign(s,lie(world,port,s));return fail(coming(foe))}
   Object.assign(s,{port:port.id,active:true,x:plan.x,z:plan.z,yaw:plan.yaw,anchor:false,sail:0,canvas:0,
@@ -307,6 +309,27 @@ function yard(world,p,a){
   msg(world,s,'Cast off  ·  '+s.name+(late?'  ·  '+giving(foe):''),'canvas')
  }else return
  s.rev++
+}
+// In to the pier. If another boat is in the way she lies still where she is and
+// goes in by herself when the water is clear: nobody has to ask twice.
+function bringIn(world,s,port,again=false){
+ const now=world.w.time,{plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
+ if(!plan){
+  if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
+  hold(s);s.turnIn={port:port.id,next:now+2,until:again?s.turnIn.until:now+240}
+  if(!again)msg(world,s,(first.ship?'The '+first.ship.name:'The packet boat')+' is in the way. Your ship waits here and docks by itself when the way is clear.','bell-ship')
+  return
+ }
+ delete s.turnIn;hold(s);s.anchor=false;s.pilotage=plan;s.route=[];s.grace=Math.max(s.grace||0,now+20)
+ msg(world,s,'Docking at '+port.name+(late?'  ·  '+giving(first):''),'bell-ship')
+}
+// Whoever takes the wheel, weighs the anchor or meets an enemy gives up the turn.
+function awaitTurn(world,s){
+ const q=s.turnIn,now=world.w.time,port=portOf(world,q.port)
+ if(!port||!s.anchor||s.oars||s.sail||s.pilotage||now>q.until||danger(world,s,240)&&!sheltered(world,s))return delete s.turnIn
+ if(now<q.next)return
+ if(port.own&&!vacant(world,s,port)){delete s.turnIn;return msg(world,s,'Another ship took that pier.')}
+ bringIn(world,s,port,true)
 }
 function hold(s){
  s.passage=false;s.anchor=true;s.oars=s.sail=0;s.pilot=false
@@ -610,8 +633,8 @@ export function navyAction(world,p,a){
    if(Math.abs(s.speed)>13)return msg(world,s,'Slow to 25 knots or less to dock.')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
    westSlip(world,s,port)
-   const {plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}));if(!plan)return msg(world,s,first?coming(first):'No clear way in from here. Sail to open water in front of the pier and try again.');hold(s);s.anchor=false;s.pilotage=plan;s.route=[];s.grace=Math.max(s.grace||0,now+20)
-   msg(world,s,'Coming in to '+port.name+(late?'  ·  '+giving(first):''),'bell-ship');break
+   if(!port.own&&!pierside(world.atlas,port,s))return msg(world,s,s.second&&port.id==='west'?'The free berth at '+port.name+' is too short for this ship. Drop anchor and row ashore.':'The pier at '+port.name+' is too short for this ship. Drop anchor and row ashore.')
+   return bringIn(world,s,port)
   }
   case 'tow':return rescue(world,s,false)
  }
@@ -1378,6 +1401,7 @@ export function tickNavy(world){
    if(!s.burst)fx(world,s,'haul')
    s.burst=true;s.breath=Math.max(0,s.breath-dt/(burst.spend*(s.order==='sheet'?1.35:1)))
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
+  if(s.turnIn)awaitTurn(world,s)
   if(s.pilotage){piloted(world,s);continue}
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))

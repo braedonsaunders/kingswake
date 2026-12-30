@@ -5,6 +5,7 @@ import {World} from '../server/world.js'
 import {castOff,comeIn,pose,end,lasts,free,canvasOf,berthed,loose} from '../shared/pilotage.js'
 import {hulls,offset,range,wrap,specs,maxDock} from '../shared/navy.js'
 import {mooring} from '../shared/harbours.js'
+import {district} from '../shared/streets.js'
 import {gangway,atWheel} from '../shared/gangway.js'
 import {helm} from './helm.js'
 const {abs,hypot,max,sin,cos,PI}=Math,world=new World(),chart=world.atlas
@@ -26,6 +27,8 @@ test('from any side of the roads she finds her own way in and lies where she alw
  let warped=0,n=0
  for(const port of chart.ports)for(const hull of ['swift','schooner','trader','crown'])for(let i=0;i<8;i++){
   const a=i*PI/4,s={x:port.x+sin(a)*62,z:port.z-cos(a)*62,yaw:i*1.9,hull,fit:{},speed:i*1.6,canvas:1};if(chart.height(s.x,s.z)>-3)continue
+  // At a few towns that is where the pier is.
+  const D=district(chart,port),l=D.local(s.x,s.z);if(l.z<D.tip+12&&abs(l.x)<12)continue
   const p=comeIn(chart,port,s,9),e=end(p),lay=mooring(port,s,chart),what=hull+' into '+port.id+' from '+i;n++
   assert.ok(range(p,s)<.01,what);smooth(p,what);assert.ok(range(e,lay)<.8&&abs(wrap(e.yaw-lay.yaw))<.03,what+' lies '+range(e,lay)+' m off');assert.ok(lasts(p)<48)
   if(p.swing!=null)warped++

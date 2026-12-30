@@ -11,6 +11,9 @@ const {loadAtlas}=await import('../server/atlas.js'),{harbourWalls}=await import
 const {boatsOf,laneBoats,whereAt,craft,size}=await import('../shared/traffic.js'),{lanes}=await import('../shared/lanes.js')
 const chart=loadAtlas(),walls=harbourWalls(chart),pos={},ends={},seen=new Set()
 const worst=[]
+// The water beside the big pier belongs to whoever lies there: nobody cuts across it.
+const inBerth=(D,q,L)=>[-.5,-.25,0,.25,.5].some(k=>{const l=D.local(q.x+sin(q.yaw)*L*k,q.z-cos(q.yaw)*L*k);return l.x>2.2&&l.x<20.5&&l.z>8&&l.z<D.tip+.1})
+const {sin,cos,hypot}=Math
 for(const o of laneBoats(chart)){
  const key=o.a+'>'+o.b;if(seen.has(key+o.k))continue;seen.add(key+o.k)
  for(const how of o.k==='packet'?['wait','call']:['wait']){
@@ -18,9 +21,9 @@ for(const o of laneBoats(chart)){
  for(const e of [0,1]){
   const id=e?o.b:o.a,w=walls(id)
   // The half of her day that ends at this end of the lane, and the start of the next.
-  const at=T=>{const t=(e?0:o.P/2)+T-o.start;whereAt({...o,cut,calls:cut,force:how},t,pos);return w.hits(pos,craft[o.k],how==='call'?pos.head?.1:.7:1.6,!!pos.head)}
-  const L=craft[o.k].v,before=Math.min(o.run,240/L),fine=()=>{for(let T=o.run-before;T<o.run+o.stay+before;T+=.5)if(at(T))return false;return true}
-  let ok=false;for(let c=0;c<=260&&!ok;c+=10){cut[e]=c;ok=fine()}
+  const at=T=>{const t=(e?0:o.P/2)+T-o.start;whereAt({...o,cut,calls:cut,force:how},t,pos);return inBerth(w.d,pos,craft[o.k].L)||w.hits(pos,craft[o.k],how==='call'?pos.head?.1:.7:1.6,!!pos.head)}
+  const L=craft[o.k].v,before=Math.min(o.run,560/L),fine=()=>{let was=null;for(let T=o.run-before;T<o.run+o.stay+before;T+=.5){if(at(T))return false;if(was&&pos.head&&hypot(pos.x-was.x,pos.z-was.z)>3.15)return false;was={x:pos.x,z:pos.z}}return true}
+  let ok=false;for(let c=0;c<=460&&!ok;c+=10){cut[e]=c;ok=fine()}
   if(!ok){cut[e]=how==='call'?-1:0;worst.push(key+' '+o.k+' '+how+' '+id)}
  }
  if(cut[0]||cut[1])(ends[key]??={})[how==='call'?how:o.k]=[...cut]

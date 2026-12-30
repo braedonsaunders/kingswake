@@ -3,7 +3,7 @@ import test from 'node:test'
 import {World} from '../server/world.js'
 import {dockTarget,mooring} from '../shared/harbours.js'
 import {helmPrompt} from '../src/helmUse.js'
-import {settle} from '../server/navy.js'
+import {settle,tickNavy} from '../server/navy.js'
 import {specs,range,hulls,plot} from '../shared/navy.js'
 const w=new World(),chart=w.atlas,oak=chart.ports.find(p=>p.id==='oak')
 const p=w.add('a'.repeat(64),'Cole'),s=p.ship
@@ -18,6 +18,9 @@ test('Oakmere accepts the reported approaches even at anchor and facing away',()
   const offer=helmPrompt({g:{},s,chart,port:oak,captain:true,leaving:true})
   assert.equal(offer.op,'dock');assert.match(offer.text,/Dock at Oakmere/)
   act('dock',{port:offer.id})
+  // With the packet in the way she waits where she is, and then goes in by herself.
+  if(!s.pilotage)assert.ok(s.turnIn&&s.anchor)
+  for(let i=0;i<1500&&!s.pilotage;i++){w.w.time+=.1;tickNavy(w)}
   assert.equal(s.pilotage?.kind,'in')
   settle(w,s);assert.equal(s.port,'oak')
  }

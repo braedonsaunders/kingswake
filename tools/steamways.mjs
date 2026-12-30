@@ -39,12 +39,13 @@ function clear(h,o){
 }
 // She gathers way as she goes, and the faster she goes the wider she has to turn.
 const push=.13,quick=12.6,brisk=s=>min(quick,sqrt(2*push*max(0,s)))
+// The two narrowest circles are for a harbour where nothing wider will do.
 function swing(chart,p,q,clear,leaving){
  let best=null
- for(const R of [80,62,50,42])for(const c of turns(p,q,R)){
+ for(const R of [80,62,50,42,36,31]){if(R<42&&best)break;for(const c of turns(p,q,R)){
   if(best&&c.L>=best.L-(R<best.R?60:0))continue
   let ok=true,was=null;const n=ceil(c.L/9);for(let i=0;i<=n&&ok;i++){const s=c.L*i/n,o=c.at(s);ok=clear(o)&&wet(chart,o)&&(!was||abs(wrap(o.yaw-was.yaw))*n/c.L*2*brisk(slide+(leaving?s:c.L-s))<.385);was=o}
-  if(ok)best={...c,R}
+  if(ok)best={...c,R}}
  }
  return best
 }

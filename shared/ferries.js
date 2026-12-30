@@ -7,18 +7,20 @@ import {claimed} from './steamers.js'
 import {closed} from './layUp.js'
 const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
 // Seconds: how long she is at a town in all, when she is alongside, and when she goes.
-export const visit={all:110,in:24,out:70}
+export const visit={all:142,in:45,out:93}
 const soft=k=>k<=0?0:k>=1?1:k*k*(3-2*k)
 const known=new WeakMap()
-// Where she lies: across the head of the pier with her starboard side to it.
+// Where she lies: across the head of the pier with her starboard side to it, and
+// well over to the skiff's side, so that the water ships come and go by stays open.
+const berthX=-2.7
 export const ends=D=>{const pier=D.piers.filter(p=>!p.x).sort((a,b)=>b.front-a.front)[0];return {D,pier,front:pier.front,inn:D.lots.find(l=>l.room)}}
 export function headOf(chart,id){
  let m=known.get(chart);if(!m)known.set(chart,m=new Map());if(m.has(id))return m.get(id)
  let head=null
  const port=chart.ports.find(p=>p.id===id)
  if(port){
-  const D=district(chart.source||chart,port),{pier,inn}=ends(D),z=pier.front+2.3,p=D.world(0,z),q=D.world(-1,z)
-  let deep=true;for(const x of [-7,0,7]){const w=D.world(x,z);if(chart.height(w.x,w.z)>-1.1)deep=false}
+  const D=district(chart.source||chart,port),{pier,inn}=ends(D),z=pier.front+2.3,p=D.world(berthX,z),q=D.world(berthX-1,z)
+  let deep=true;for(const x of [-7,0,7].map(x=>x+berthX)){const w=D.world(x,z);if(chart.height(w.x,w.z)>-1.1)deep=false}
   if(deep)head={x:p.x,z:p.z,yaw:atan2(q.x-p.x,-(q.z-p.z)),D,front:pier.front,top:pier.end,pier,inn,id}
  }
  m.set(id,head);return head
@@ -79,7 +81,7 @@ export function nextIn(chart,list,id,time){
 }
 // The way a boat goes: round part of a circle, straight on, and round part of
 // another. Off the pier she can only turn to port, and she comes in from there.
-const R=8.5,run=6,turn=2*Math.PI,upto=a=>(a=mod(a,turn))>turn-1e-6?0:a
+const R=8.5,straight=6,turn=2*Math.PI,upto=a=>(a=mod(a,turn))>turn-1e-6?0:a
 function course(p,q,leaving){
  const h=o=>Math.PI/2-o.yaw,tp=h(p),tq=h(q),mid=(o,t,f)=>[o.x-f*R*sin(t),-o.z+f*R*cos(t)];let best=null
  for(const same of [true,false]){
@@ -103,7 +105,10 @@ export function call(head,t,a,b,out){
  let v=0
  if(t>=visit.in&&t<visit.out){out.x=head.x;out.z=head.z;out.yaw=head.yaw}
  else{
-  const going=t>=visit.out,T=going?visit.all-visit.out:visit.in,k=(going?t-visit.out:t)/T,c=going?course(on(head,run),b,true):course(a,on(head,-run),false)
+  // Coming along the shore from astern of where she will lie, she lines up early,
+  // so as not to cut the corner over a ship lying beside the pier.
+  const back=(head.x-a.x)*sin(head.yaw)-(head.z-a.z)*cos(head.yaw),out_=(a.x-head.x)*cos(head.yaw)+(a.z-head.z)*sin(head.yaw)
+  const going=t>=visit.out,run=!going&&back>30&&abs(out_)<34?24:straight,T=going?visit.all-visit.out:visit.in,k=(going?t-visit.out:t)/T,c=going?course(on(head,run),b,true):course(a,on(head,-run),false)
   const L=c.L+run,s=soft(k)*L;v=6*k*(1-k)*L/T
   if(going?s<run:s>c.L)Object.assign(out,on(head,going?s:s-L))
   else along(c,going?s-run:s,out)

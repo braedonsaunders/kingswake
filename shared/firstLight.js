@@ -113,6 +113,8 @@ export function nearClearing(chart,land,q,maxR=520){
 // when it is free, dry and walkable, otherwise the nearest verified dry shore.
 export function recommendedShore(chart,land,from){
  if(dryClearing(chart,land,shore.x,shore.z)&&landable(chart,land,shore.x,shore.z))return {...shore,y:chart.height(shore.x,shore.z)}
- const other=emptyShore(chart,land,from||shore)
+ // The search goes out in rays: from a few steps along, they fall on other shores.
+ const q=from||shore;let other=null
+ for(const [x,z] of [[0,0],[0,14],[14,0],[0,-14],[-14,0]])if(other=emptyShore(chart,land,{x:q.x+x,z:q.z+z}))break
  return other&&{...other,name:shore.name}
 }

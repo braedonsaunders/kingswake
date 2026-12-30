@@ -234,7 +234,7 @@ export function comeIn(chart,port,s,time,{wait=0,foul=()=>false,land,ships}={}){
  if(kept?.key!==key){
   // Bow first past the end of her berth and up to it, or, where a walk runs
   // across behind it, stern first from the lake.
-  const lanes=[]
+  const lanes=[],rings=[]
   for(const way of [1,-1])for(const more of [0,10,22,36]){
    const run=o.roads?0:back+more,e={...offset(out,0,way*run),yaw:B.yaw};let ok=true
    for(let l=0;l<=run&&ok;l+=2.5)ok=afloat(chart,o,{...offset(out,0,way*l),yaw:B.yaw},l<1?.05:.25)
@@ -242,13 +242,15 @@ export function comeIn(chart,port,s,time,{wait=0,foul=()=>false,land,ships}={}){
   }
   look:for(const R of [.85,.62,.45].map(k=>clamp(k*L,8,26)))for(const lane of lanes)for(const legs of ways(from,lane.e,R)){
    if(list.length>9)break look
-   // Nobody goes twice round the harbour to come alongside.
-   if(sum(legs)>hypot(lane.e.x-from.x,lane.e.z-from.z)+R*8)continue
+   // Nobody goes twice round the harbour to come alongside, and round it once
+   // only where there is no other way at all.
+   const spare=sum(legs)-hypot(lane.e.x-from.x,lane.e.z-from.z);if(spare>R*8)continue
    const runs=orders([...legs.map(([d,c])=>[1,d,c]),...(lane.run?[[lane.way,lane.run,0]]:[])],v),p=plan(runs)
-   if(clear(chart,o,p,0,p.runs.reduce((n,r)=>n+(r[0]===1||r[0]===-1?r[1]:0),0)))list.push(runs)
+   if(clear(chart,o,p,0,p.runs.reduce((n,r)=>n+(r[0]===1||r[0]===-1?r[1]:0),0)))(spare>R*4.6?rings:list).push(runs)
   }
   // The quickest first, and going astern only where it saves a good deal.
   const cost=l=>l.reduce((n,r)=>n+r[1]+(r[0]<0?5:0),0);list.sort((a,b)=>cost(a)-cost(b))
+  if(!list.length)list.push(...rings.sort((a,b)=>cost(a)-cost(b)).slice(0,3))
   if(!list.length){
    o.blocked=barriersAt(chart,o,land,ships,port,s)
    for(const lane of [...lanes].sort((a,b)=>a.run-b.run).filter((l,i,all)=>all.findIndex(q=>q.way===l.way)===i||l.run>back+20)){

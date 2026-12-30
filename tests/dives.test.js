@@ -80,7 +80,8 @@ test('the West Reach pilot’s chest is a short swim from the starting pier',()=
  const game=new World(),p=game.add('one','Gannet')
  const site=portFinds.find(s=>s.id==='west')
  const town=district(game.atlas,game.atlas.ports[0]),from=town.local(p.travel.x,p.travel.z),to=town.local(site.x,site.z)
- assert.ok(Math.hypot(to.x-from.x,to.z-from.z)<22)
+ // Off the side of the pier one starts on, a few steps back along the planks.
+ assert.ok(Math.abs(to.x)<22&&to.z>10&&to.z<town.tip+4,JSON.stringify(to))
  // Back along the pier, past the skiff, and in over the side.
  function move(u,v,depth){
   const at=town.world(u,v);game.action(p,{type:'expedition',op:'move',x:at.x,z:at.z,yaw:0,pitch:-.7,depth})

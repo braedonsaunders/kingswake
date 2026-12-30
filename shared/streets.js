@@ -222,23 +222,28 @@ export function survey(chart,port,bare=false){
   if(need>quay+(court-quay)*u)quay+=(need-quay-(court-quay)*u)/(1-u)
  }
  court=max(court,quay)
- const tip=rustic?32:id==='crown'?48:40
+ // The big pier is long enough for the longest hull on the lake to lie along it and
+ // leave the head to the packet and the steamers: everybody can dock everywhere.
+ // The small boats and the second piers stay in where the water is quiet.
+ const inner=rustic?32:id==='crown'?48:40,tip=id==='saint'?44:54 // Saint Jude has an island in front: a steamer could not come about off a longer one.
  const timber=rustic||id==='drift'
  const pierY=1.29
  deck(timber?'boards':'quay',0,q*2,8,-5,quay)
- function pier(x,w,reach){
+ function pier(x,w,reach,near=reach,was=x){
   const ramp=min(reach-6,max(15,8+(quay-pierY)*4))
   deck('pier',x,w,reach,ramp,pierY)
   deck('pier',x,w,ramp,8,pierY,quay)
   // A landing in each corner where the walk leaves the quay. People cut corners.
   for(const f of [-1,1])if(abs(x+f*(w/2+1.3))+1.3<=q)deck('knee',x+f*(w/2+1.29),2.6,10.5,7.99,quay-(quay-pierY)*2.5/(ramp-8),quay)
   for(const a of [-1,1])for(let j=0;j<2;j++){
-   const bx=x+a*(w/2+1.33),bz=reach-4.6-8.2*j
-   if(bz<16||height(bx,bz)>-.8||height(bx,bz-3)>-.5||random()<(x===0?.08:.26))continue
-   boats.push({x:bx,z:bz,side:a,rig:j===1&&a!==side,phase:random()*6.28})
+   const o=a*(w/2+1.33),bx=x+o,bz=near-4.6-8.2*j
+   if(bz<16||height(was+o,bz)>-.8||height(was+o,bz-3)>-.5||random()<(x===0?.08:.26))continue
+   const rig=j===1&&a!==side,phase=random()*6.28
+   // No small boat is left in the water where a ship comes to lie.
+   if((bx<4||bx>18.5)&&(x===was||height(bx,bz)<-.8&&height(bx,bz-3)<-.5))boats.push({x:bx,z:bz,side:a,rig,phase})
   }
  }
- pier(0,7.6,tip)
+ pier(0,7.6,tip,inner)
  // Bathing steps go down beside it, near the shore and between two of the posts:
  // the packet and the steamers want the head to themselves. The bottom tread stays
  // below the waterline, so that a swimmer can step up from any depth. They are on
@@ -249,8 +254,10 @@ export function survey(chart,port,bare=false){
  }
  for(const f of [-1,1]){
   const x=f*(q-6)
-  const reach=tip-(f===side?6:11)+random()*4
-  if(height(x,reach)<-.7&&(q>24||f!==side))pier(x,4.1,reach)
+  const reach=inner-(f===side?6:11)+random()*4
+  // In a narrow harbour the second pier stands at the very end of the quay, or on
+  // the other side of it, so that the broadest hull has room between the two.
+  if(height(x,reach)<-.7&&(q>24||f!==side))pier(q>24?x:(q<21?-1:f)*(q-2.1),4.1,reach,reach,x)
   cargo(f*5.9,5.8,quay)
   fire(f*3.1,tip-1.5,pierY)
   fire(f*3.7,6.3,quay)

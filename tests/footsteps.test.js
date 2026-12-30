@@ -99,8 +99,8 @@ test('small corrections blend the eye for 180 ms without cancelling a jump or tu
 import {jump} from '../shared/leap.js'
 test('jump clears a 1.06 m rail on both peers, at walking pace and running, but never a tall wall',()=>{
  for(const speed of [4.8,8.1])for(const high of [false,true]){
-  const {w,p,D,v,send,events}=pier(),a=D.world(0,26)
-  Object.assign(p.travel,a,{y:D.level(0,26),swim:false})
+  const {w,p,D,v,send,events}=pier(),a=D.world(0,D.tip-14)
+  Object.assign(p.travel,a,{y:D.level(0,D.tip-14),swim:false})
   const q={...p.travel},f=footsteps({walker:q})
   v.builds.push({x:a.x,z:a.z-speed*.38,y:q.y+(high?.9:0),kind:'rail',r:0,done:true})
   for(let i=0;i<53;i++){
