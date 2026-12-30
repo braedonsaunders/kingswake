@@ -59,9 +59,12 @@ function bring(k,{priority=PRI.URGENT,afterCurtain=false}={}){
    const ktx=transcoder(gpu),[raw,...sheets]=await Promise.all([
     fetch(asset('/guns/'+k+'.bin')).then(q=>{checkStale(q);if(!q.ok)throw Error(q.status);return q.arrayBuffer()}),
     ...['c','n','m'].map(s=>ktx.loadAsync('/guns/'+k+'.'+s+'.ktx2'))])
-   queueUpload(()=>{
-    ;['map','normalMap','metalnessMap'].forEach((s,i)=>adopt(r.material[s],sheets[i]))
-   })
+   // A gun can stay in the rack all day. Finish each background upload
+   // while it has its own slot so the decoded picture needn't wait too.
+   for(const [i,name] of ['map','normalMap','metalnessMap'].entries()){
+    const t=r.material[name]
+    queueUpload(()=>{adopt(t,sheets[i]);gpu.initTexture(t)},'gun:'+k+':'+name,{heavy:true})
+   }
    const total=new Uint32Array(raw,4,1)[0],whole=new Uint16Array(raw,8,count*8),signed=new Int16Array(raw,8,count*8),index=new Uint16Array(raw,8+count*16,total)
    const position=new Float32Array(count*3),normal=new Int16Array(count*3),uv=new Uint16Array(count*2)
    for(let i=0;i<count;i++){

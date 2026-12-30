@@ -169,6 +169,7 @@ function cavern(u,local){
   col.addAssign(point(spot.xyz.add(vec3(0,7.5,0)).sub(p)).mul(bounce,day.mul(16).add(4.5),spot.w))
  })
  const flick=time.mul(11.3).sin().mul(.04).add(1,time.mul(26.7).sin().mul(.025))
+ if(local)col.addAssign(base.mul(local.probes.sample(positionWorld,N),.45))
  const carried=local?local.shadows.carried(positionWorld,N):1
  col.addAssign(point(eye.add(eyeOff).sub(p)).mul(vec3(1,.55,.2),torch,flick,carried))
  eachLight(u,(lamp,tint)=>{

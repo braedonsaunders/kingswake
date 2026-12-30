@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {kinds,figured,measure,faceOf,heads,headNo,wide,garments} from './kinds.js'
-import {tailored,rigOf,tidy,touch} from './tailorShop.js'
+import {tailored,rigOf} from './tailorShop.js'
+import {ageModels,modelIndex,touch} from './modelCache.js'
 import {fabric,fetchCloth,bringCloth} from './cloth.js'
 import {bringHeads} from './heads.js'
 import {complete,packed,outfit,asLook} from './wardrobe.js'
@@ -20,10 +21,10 @@ const keyOf=l=>[l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.
 // and an outfit from the wardrobe says what everything looks like.
 // What one can see the inside of.
 const open=n=>wide.has(n)||['coat','over'].includes(garments[n].kind)
-const rail=new Map(),MOST=110
+const rail=modelIndex()
 export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)
- if(m){rail.delete(key);rail.set(key,m);return m}
+ if(m)return m
  const spec=measure(kind,l),cut=tailored(spec);fetchCloth([spec.sex==='m'?'m':'w',...spec.wear])
  const make=()=>{const q=fabric({face:spec.head,sex:spec.sex,hairStyle:spec.hairStyle,beard:spec.beard,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,look:l,remake:make});if(l.hat)capFor(q,l.hat)
   const grin=()=>{const k=cut.marks,u=q.userData.uniforms,[x=0,y=0,z=0]=k?.by||[];if(k?.mouth){u.grinAt.value.fromArray(k.mouth).add({x,y,z});u.beardAt.value.set(k.mouth[0]+x,k.mouth[1]+y,k.mouth[2]+z,spec.sex==='w'?1:0)}
@@ -33,7 +34,7 @@ export function dyed(kind,look){
    if(l.singed&&k?.eyes){const [ex,ey]=k.eyes[1];u.singe.value.set(ex+x+.003,ey+y+.0205,0,1)}}
   if(cut.ready)grin();else cut.waiting.push(grin)
   return q}
- rail.set(key,m=make());if(rail.size>MOST){const [k,o]=rail.entries().next().value;rail.delete(k);o.dispose()}
+ rail.set(key,m=make())
  return m
 }
 // Whoever has a name may have a hat to go with it. Gives back the hat, which has
@@ -55,16 +56,15 @@ export function wear(who,seed,look){
  let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619)
  body.material=dyed(kind,outfit(kind,()=>{h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9|0;return ((h^h>>>13)>>>0)/4294967296}));return who
 }
-const people=new Map(),none=new T.BufferGeometry();none.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));none.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.4);none.userData.shared=true
+const people=modelIndex(),none=new T.BufferGeometry();none.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));none.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.4);none.userData.shared=true
 export function person(kind){
  let p=people.get(kind);if(p)return p
- const material=dyed(kind,null),cut=material.userData.cut;cut.kept=true
+ const material=dyed(kind,null),cut=material.userData.cut
  p={kind,material,levels:cut.levels,get ready(){return cut.ready},waiting:cut.waiting};people.set(kind,p);return p
 }
 // Everybody in sight is measured from the camera that drew the last frame.
 const eye=new T.Vector3()
-let beat=0
-export const watchFrom=camera=>{eye.setFromMatrixPosition(camera.matrixWorld);if(++beat%240===0)tidy()}
+export const watchFrom=camera=>{eye.setFromMatrixPosition(camera.matrixWorld);ageModels()}
 export const away=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)
 // The shape for somebody at this distance. Until a new coat is finished they
 // keep the old one on.

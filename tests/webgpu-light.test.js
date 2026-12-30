@@ -233,3 +233,42 @@ test('Only the main eye moves the lamp cache when drawing both sun maps',async()
  nearbyLamps({scene,options:{quality:'low'}})
  sun.dispose()
 })
+
+test('The probe field updates one slice, reuses solid faces and resets after a jump',async t=>{
+ const {probeGrid}=await import('../src/webgpu/lightProbeGrid.js')
+ const {nearbyLamps}=await import('../src/webgpu/lightLamps.js')
+ const g={scene:new T.Scene(),options:{quality:'low'},shore:{height:()=>2}}
+ assert.equal(nearbyLamps(g),undefined)
+ const usage=globalThis.GPUBufferUsage
+ if(!usage){
+  globalThis.GPUBufferUsage={UNIFORM:1,COPY_DST:2,STORAGE:4}
+  t.after(()=>{delete globalThis.GPUBufferUsage})
+ }
+ const calls=[],target={},sun={maps:{near:{depthTexture:{}}},matrix:{value:new T.Matrix4()}}
+ const device={
+  queue:{submit(){},writeBuffer(dst){if(dst===target)calls.push('reset')}},
+  createBuffer:()=>({destroy(){}}),createShaderModule(){},createBindGroup(){},
+  createComputePipelineAsync:async()=>({getBindGroupLayout(){}}),
+  createCommandEncoder:()=>({clearBuffer(){},finish(){},beginComputePass:({label})=>({
+   setPipeline(){},setBindGroup(){},end(){},dispatchWorkgroups(x,y){calls.push([label,x,y])}
+  })})
+ }
+ const renderer={backend:{device,createStorageAttribute(){},get:()=>({buffer:target,texture:{createView(){}}})}}
+ const faces={upload:()=>({positions:{},colours:{}}),revision:0,count:36}
+ for(const [quality,width] of [['high',24],['balanced',16]]){
+  const eye=new T.Vector3(-53,4,18),probes=probeGrid(g,faces,quality)
+  const draw=()=>probes.update(renderer,eye,sun,[],false)
+  draw()
+  await new Promise(done=>setImmediate(done))
+  const walls=['walls',1,1],slice=['gather',width/8,width/8]
+  draw();draw()
+  assert.deepEqual(calls.splice(0),['reset',walls,slice,slice])
+  faces.revision++
+  draw()
+  assert.deepEqual(calls.splice(0),[walls,slice])
+  eye.z+=100
+  draw()
+  assert.deepEqual(calls.splice(0),['reset',walls,slice])
+  probes.dispose()
+ }
+})
