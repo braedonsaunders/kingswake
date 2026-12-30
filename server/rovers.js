@@ -12,6 +12,7 @@ function launch(world,r,state,i){
  const f=world.w.fleet,q=state.course,role=i?'pack':r.role,{hull,order,...fit}=rigs[role]
  const e=vessel(-++f.seq,station(q,i),hull),company=world.factions?.[r.faction]
  Object.assign(e.fit,fit,{crest:'star'})
+ if(r.id==='gate')e.fit.battery='basilisk'
  supply(e)
  Object.assign(e,{hunt:r.id,raidFit:role,post:i,faction:r.faction,colour:company?.colour,raidTrim:company?.trim,
   active:true,name:i?r.wing[i-1]||'Second Wind':r.name,company:1,order,quiet:true,yaw:q.yaw,speed:q.speed,
@@ -87,6 +88,14 @@ export function exposed(world,id,s){
 }
 function challenge(world,r,s,sheltered){
  const p=world.active.get(s.id),now=world.w.time
+ // A full smoke screen buys time to sail clear. Firing through it
+ // breaks concealment and lets a pursuer pick up the chase again.
+ const trail=watches.get(s)?.get(r.id)
+ if(trail&&s.shroud>0&&s.shroud<.3){trail.clear=now+18;trail.until=now}
+ if(trail?.clear>now){
+  if(Math.max(s.ready.left,s.ready.right,s.ready.deck)<=now)return false
+  trail.clear=0
+ }
  if(!p||p.travel||p.first?.s<2||!canHunt(world,s)||s.board||s.pilotage)return false
  if(sheltered(world,s))return false
  if(s.victories<2&&specs(s).guns<=2)return false
@@ -114,6 +123,13 @@ function steer(world,e,step,yaw,sail,tactic){
 }
 function cutter(world,e,s,step,d){
  const now=world.w.time
+ // The Snip shoots a line across the fleeing boat before she comes up.
+ if(e.hunt==='snip'&&d<185&&e.ready.deck<=now){
+  const f=world.w.fleet,mark=offset(s,0,-s.speed*d/96),a=bearing(e,mark)
+  f.shots.push({id:e.id,n:++f.seq,raid:e.hunt,bank:'deck',kind:'chain',i:0,x:e.x,y:3,z:e.z,yaw:a,
+   age:0,v:96,life:range(e,mark)/96+.06,arc:loft('chain',d),dmg:9})
+  e.ready.deck=now+12
+ }
  if(d>38||e.hooksFor!==s.id)e.hookAt=0
  if(d<32&&!e.hookAt){
   e.hookAt=now+3;e.hooksFor=s.id
@@ -130,20 +146,20 @@ function cutter(world,e,s,step,d){
 }
 // Once the tube flashes, the ball is committed to its landing place.
 function pitch(world,e,s,d){
- const {fleet:f,time}=world.w,raft=e.raidFit==='fire',v=raft?1:84
- const at=raft?e:offset(s,0,-s.speed*d/v),distance=raft?3:range(e,at)
- e.ready.deck=time+14
+ const {fleet:f,time}=world.w,raft=e.raidFit==='fire',fuse=raft&&d<28,v=fuse?1:raft?39:84
+ const at=fuse?e:offset(s,0,-s.speed*d/v),distance=fuse?3:range(e,at)
+ e.ready.deck=time+(raft?18:10)
  f.shots.push({id:e.id,n:++f.seq,raid:e.hunt,bank:'deck',kind:'pot',i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,at),
-  age:0,v,life:distance/v+.06,arc:raft?3:loft('pot',distance),dmg:raft?65:49,radius:raft?33:21})
- world.msg(raft?'Fuse lit! Get 35 m clear.':'Mortar away! Change course.','bell',s.id)
+  age:0,v,life:distance/v+.06,arc:fuse?3:loft('pot',distance),dmg:fuse?65:raft?30:49,radius:fuse?33:raft?15:21})
+ world.msg(fuse?'Fuse lit! Get 35 m clear.':raft?'Burning pitch! Turn away.':'Mortar away! Change course.','bell',s.id)
 }
 function closeAction(world,e,s,step,d){
  const now=world.w.time
  if(e.raidFit==='ram'){
   if(e.rush>now)return steer(world,e,step,e.line,3,'Charging straight ahead')
   const line=bearing(e,offset(s,0,-s.speed*d/20))
-  if(d<136&&abs(wrap(e.yaw-line))<.28&&!(e.rush+7>now)){
-   e.rush=now+8;e.line=line
+  if(d<170&&abs(wrap(e.yaw-line))<.24&&!(e.rush+7>now)){
+   e.rush=now+8;e.line=line;e.burst=true
    world.msg('Ram committed! Turn now.','bell',s.id)
   }
   return steer(world,e,step,line,3,'Lining up the ram')
@@ -157,33 +173,45 @@ function closeAction(world,e,s,step,d){
    pitch(world,e,s,d);e.run=true
    return
   }
+  if(d<172&&e.ready.deck<=now)pitch(world,e,s,d)
   return steer(world,e,step,bearing(e,s),3,'Bringing fire alongside')
  }
- if(d>43||e.hooksFor!==s.id||e.crew<16)e.hookAt=0
- if(d<36&&!e.hookAt&&e.crew>=16&&!(e.again>now)){
+ if(d>116||e.hooksFor!==s.id||e.crew<16)e.hookAt=0
+ if(d<102&&!e.hookAt&&e.crew>=16&&!(e.again>now)){
   e.hookAt=now+4;e.hooksFor=s.id
   world.msg('Boarders! Pull away or load grape.','bell',s.id)
  }
  if(e.hookAt&&now>=e.hookAt){
   const f=world.w.fleet
   f.events.push({id:e.id,n:++f.seq,kind:'grapple',t:now,x:e.x,z:e.z,ex:s.x,ez:s.z})
-  s.fouled=6;s.crew=Math.max(1,s.crew-(s.order==='steel'?1:4))
+  if(s.order!=='steel'){
+   s.fouled=6
+   s.ready.left=Math.max(now+5,s.ready.left);s.ready.right=Math.max(now+5,s.ready.right)
+  }
+  s.crew=Math.max(1,s.crew-(s.order==='steel'?1:4))
   e.hookAt=0;e.again=now+16
   world.msg('Hooks in the rigging. Marines at the rail!','bell',s.id)
  }
- steer(world,e,step,bearing(e,s),d<35?1:3,e.hookAt?'Boarding':e.crew<16?'Too few to board':'Closing to board')
+ steer(world,e,step,bearing(e,offset(s,0,-s.speed*min(6,d/18))),d<35?1:3,e.hookAt?'Boarding':e.crew<16?'Too few to board':'Closing to board')
 }
 export function roverOrders(world,e,targets,step,sheltered){
  const r=roverById.get(e.hunt),a=world.w.fleet.hunts[e.hunt],now=world.w.time
  const mortar=e.raidFit==='mortar'
+ e.burst=e.rush>now
  const s=!e.run&&e.hp>e.rating*.52&&nearest(e,targets.filter(o=>range(o,e)<(mortar?820:600)&&challenge(world,r,o,sheltered)))
  const hunt=s&&(e.free||s.id===a.grudge||watches.get(s).get(r.id).hostile)
  if(s&&range(e,s)<(mortar?570:hunt?510:360)){
   e.free=true;e.quiet=e.anchor=false
   const d=range(s,e)
+  // One hard pull to close before the second broadside. Chain shot
+  // stops it and a cutter cannot sprint away with the purse as well.
+  if(!mortar&&e.raidFit!=='pack'&&e.raidFit!=='dread'){
+   if(!(e.pull+30>now))e.pull=now+7
+   if(e.pull>now&&e.rig>60)e.burst=true
+  }
   if(e.raidFit==='cutter'){e.quarry=s.id;cutter(world,e,s,step,d);return []}
   if(e.raidFit!=='pack'&&e.raidFit!=='dread'){closeAction(world,e,s,step,d);return []}
-  if(e.post&&d>120){
+  if(e.post&&d>(r.id==='gate'?225:120)){
    const to=offset(s,e.post===1?-68:68,e.post===1?72:-60)
    steer(world,e,step,bearing(e,to),3,e.post===1?'Crossing astern':'Cutting across the bow')
    return []
@@ -193,7 +221,7 @@ export function roverOrders(world,e,targets,step,sheltered){
  if(e.quarry&&targets.some(o=>o.id===e.quarry&&o.shroud>0)){
   e.run=true;e.quarry=0
  }
- e.aimAt=e.hookAt=e.lowerAt=e.rush=0
+ e.aimAt=e.hookAt=e.lowerAt=e.rush=0;e.burst=false
  if(!e.free&&e.hp>e.rating*.52)return []
  e.free=true
  e.quiet=true
