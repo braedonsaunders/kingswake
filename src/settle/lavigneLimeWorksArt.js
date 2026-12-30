@@ -11,8 +11,6 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {LIME_ID,lavigneKilnState} from '../../shared/settle/lavigneLimeWorks.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
 
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math
 
@@ -655,131 +653,7 @@ function drawLimeCooperage(kit,bldg,y){
  })
 }
 
-// ── Throng Company: 16 midday workers + 8 evening kiln-watch burners,
 //    100% real src/propGrips.js held props, ZERO empty-hand bending! ──────────
-function makeLimeWorksCompany(kit){
- const s=kit.site
- const ground=kit.ground
- const slots=[]
- let built=false,released=false
- const specs=[
-  // Midday quarry & limestone charging crew
-  {id:'lw-pick-1',role:'citizen',x:12.6,z:11.6,a:-.6,clip:'dig',prop:'pick',mode:'day'},
-  {id:'lw-stone-1',role:'citizen',path:[[11.4,9.8],[8.8,5.8],[5.4,2.8],[8.8,5.8]],speed:.72,clip:'crate',prop:'stone1',mode:'day'},
-  {id:'lw-barrow-1',role:'citizen',path:[[9.5,8.2],[4.6,-5.8],[-3.5,-6.6],[3.8,-5.8]],speed:.88,clip:'barrow',prop:'wheelbarrow',mode:'day'},
-  // Kiln stokers & firewood hands (west/north of kiln)
-  {id:'lw-axe-1',role:'citizen',x:-7.6,z:4.4,a:1.2,clip:'chop',prop:'axe',mode:'day'},
-  {id:'lw-log-1',role:'citizen',path:[[-7.2,2.2],[-4.6,-4.2],[-2.1,-5.2],[-5.2,-2.2]],speed:.78,clip:'shoulder',prop:'log',mode:'all'},
-  {id:'lw-spade-1',role:'citizen',x:-2.3,z:-5.1,a:.45,clip:'dig',prop:'spade',mode:'all'},
-  // Slaking troughs & whitewash crew (west yard)
-  {id:'lw-spade-2',role:'goodwife',x:-10.2,z:-1.4,a:-.4,clip:'dig',prop:'spade',mode:'day'},
-  {id:'lw-pail-1',role:'goodwife',path:[[-13.4,-2.6],[-10.6,-4.8],[-7.8,-6.8],[-10.8,-4.6]],speed:.82,clip:'pail',prop:'bucket',mode:'day'},
-  {id:'lw-basket-1',role:'goodwife',x:-8.4,z:-7.8,a:1.15,clip:'chat',prop:'handbasket',mode:'day'},
-  // Cooperage & barrel loading crew (east yard)
-  {id:'lw-hammer-1',role:'citizen',x:11.6,z:-2.2,a:-1.4,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'lw-barrel-1',role:'citizen',path:[[11.8,-4.8],[7.2,-6.8],[3.8,-8.8],[8.2,-6.4]],speed:.68,clip:'walk',prop:'barrel',mode:'day'},
-  {id:'lw-tally-1',role:'citizen',x:8.4,z:-8.2,a:2.4,clip:'tally',prop:'books',mode:'day'},
-  // Highway 64 visitors & teamsters stopping for lime & sleigh-stones
-  {id:'lw-road-1',role:'goodwife',path:[[-8.5,-13.6],[-2.2,-12.5],[4.2,-12.2],[-2.2,-12.5]],speed:.95,clip:'walk',prop:'handbasket',mode:'day'},
-  {id:'lw-road-2',role:'citizen',x:-4.6,z:-10.4,a:-.35,clip:'chat',prop:'books',mode:'day'},
-  {id:'lw-road-3',role:'citizen',x:4.4,z:-10.6,a:-2.3,clip:'chat',prop:'bucket',mode:'day'},
-  {id:'lw-hearth-1',role:'citizen',x:3.4,z:-4.8,a:2.65,clip:'idle',prop:'bucket',mode:'all'},
-  // Evening kiln-watch crew (carrying warm lanterns around firebox & yard)
-  {id:'lw-eve-1',role:'citizen',x:-3.8,z:-7.6,a:.65,clip:'chat',prop:'lantern',mode:'eve'},
-  {id:'lw-eve-2',role:'citizen',path:[[-5.5,-8.8],[1.5,-8.2],[7.8,-6.6],[1.5,-8.2]],speed:.75,clip:'walk',prop:'lantern',mode:'eve'},
-  {id:'lw-eve-3',role:'goodwife',x:-9.6,z:-5.2,a:1.05,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'lw-eve-4',role:'citizen',x:9.2,z:-4.6,a:-1.65,clip:'idle',prop:'lantern',mode:'eve'}
- ]
- function ensure(throng){
-  if(built||released||!throng)return
-  built=true
-  for(let i=0;i<specs.length;i++){
-   const sp=specs[i]
-   const seedNum=9410+i*41
-   const r=seeded(seedNum)
-   const as=sp.role==='goodwife'?'goodwife':'citizen'
-   const look=outfit(as,r)
-   const hatPick=r()
-   const hat=as==='citizen'&&hatPick<.42
-    ?{name:'tuque',tint:[0x8c2f27,0x2f4b6a,0x4c6238,0x6e543a][i%4]}
-    :(as==='citizen'&&hatPick<.62?{name:'peaked',tint:0x363b42}:null)
-   const hand=throng.add({as,look,size:.95+r()*.10,hat})
-   hand.offset=(seedNum%997)/997
-   let totalLen=0
-   if(sp.path&&sp.path.length>=2){
-    for(let k=0;k<sp.path.length;k++){
-     const a=sp.path[k],b=sp.path[(k+1)%sp.path.length]
-     totalLen+=hypot(b[0]-a[0],b[1]-a[1])
-    }
-   }
-   const slot={...sp,hand,seedNum,totalLen,hidden:false}
-   if(!sp.path){
-    const w=kit.toWorld(sp.x,sp.z)
-    slot._wx=w.x;slot._wz=w.z;slot._wy=s.y+ground(sp.x,sp.z)
-   }
-   slots.push(slot)
-  }
- }
- function sampleLoop(path,totalLen,dist){
-  let d=((dist%totalLen)+totalLen)%totalLen
-  for(let k=0;k<path.length;k++){
-   const a=path[k],b=path[(k+1)%path.length]
-   const seg=hypot(b[0]-a[0],b[1]-a[1])
-   if(d<=seg||k===path.length-1){
-    const u=seg>1e-4?d/seg:0
-    return {x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:atan2(b[0]-a[0],b[1]-a[1])}
-   }
-   d-=seg
-  }
-  return {x:path[0][0],z:path[0][1],yaw:0}
- }
- return {
-  update(env){
-   if(released)return
-   const g=env?.g
-   const throng=g?.towns?.throng
-   if(!throng)return
-   ensure(throng)
-   const wTime=g?.w?.time??env?.t??0
-   const isEve=(env?.night??0)>.25||(env?.day??1)<.52
-   const px=g?.me?.x??g?.p?.x??1e9,pz=g?.me?.z??g?.p?.z??1e9
-   for(const slot of slots){
-    const active=slot.mode==='all'||(slot.mode==='day'?!isEve:isEve)
-    if(!active){
-     if(!slot.hidden){slot.hand.hide();slot.hidden=true}
-     continue
-    }
-    slot.hidden=false
-    let wx,wy,wz,yaw,clip=slot.clip||'idle',run=wTime
-    if(slot.path){
-     const dist=wTime*(slot.speed||.8)+(slot.seedNum%19)
-     const pt=sampleLoop(slot.path,slot.totalLen,dist)
-     const wp=kit.toWorld(pt.x,pt.z)
-     wx=wp.x;wz=wp.z;wy=s.y+ground(pt.x,pt.z);yaw=pt.yaw
-     run=dist
-    }else{
-     wx=slot._wx;wy=slot._wy;wz=slot._wz;yaw=slot.a||0
-     run=wTime
-    }
-    const dx=wx-px,dz=wz-pz,dp=hypot(dx,dz)
-    if(dp<1.25&&dp>1e-3){
-     const push=(1.25-dp)/dp
-     wx+=dx*push;wz+=dz*push
-    }
-    const held=(slot.id==='lw-spade-1'||slot.id==='lw-log-1'||slot.id==='lw-hearth-1')&&isEve?'lantern':(slot.prop||null)
-    if(held==='lantern'&&slot.clip==='dig')clip='idle'
-    if(held==='lantern'&&slot.clip==='shoulder')clip='walk'
-    slot.hand.put(wx,wy,wz,yaw,clip,run,held)
-   }
-  },
-  dispose(){
-   if(released)return
-   released=true
-   for(const slot of slots)slot.hand.leave()
-   slots.length=0
-  }
- }
-}
 
 // ── Main Hero Prop: 7.8 m Domed Shield-Granite Beehive Lime Kiln, Trestle,
 //    Slaking Troughs, Quarry Pile, Bilingual Signboard, Smoke & Steam! ────────
@@ -1176,7 +1050,6 @@ function drawLavigneBeehiveKiln(kit,pr){
  }
 
  // 11. Live Throng Workers Company (16 midday, 8 evening, 100% real held props!)
- const company=makeLimeWorksCompany(kit)
 
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
@@ -1220,11 +1093,9 @@ function drawLavigneBeehiveKiln(kit,pr){
    p.mesh.material.opacity=sin(u*PI)*(.30+steamBoost*.42)
   }
 
-  company.update(env)
  })
 
  onKitClose(kit,()=>{
-  company.dispose()
   host.removeFromParent()
   fireboxFire.geometry.dispose()
   for(const d of disposables)d?.dispose?.()

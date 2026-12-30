@@ -10,9 +10,6 @@ import {
 } from '../wonders/stopArt.js'
 import {floatPose} from '../../shared/sites.js'
 import {MIST_BOATS,MIST_DISPERSE_SECS,mistHookCycle,mistHookBoatPose} from '../../shared/mistHook.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
-import {women} from '../throng.js'
 
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math
 
@@ -827,30 +824,7 @@ function buildMistHook(kit){
  host.add(relic.grp)
 
  // ═══════════════════════════════════════════════════════════════════════
- // C. 23 SHARED-CROWD BOAT CREW via g.towns.throng (thr_xch9yg66sk rules!)
  // ═══════════════════════════════════════════════════════════════════════
- let crewList=null
- const crewSpot=new T.Vector3(),crewDir=new T.Vector3()
- function initBoatCrew(throng){
-  const list=[]
-  MIST_BOATS.forEach((spec,bi)=>{
-   spec.crew.forEach((c,ci)=>{
-    const seed=212041+bi*53+ci*19
-    const r=seeded(seed%99991+1);r()
-    const who=throng.add({
-     as:c.as,look:outfit(c.as,r),
-     size:women.has(c.as)?.94+r()*.05:.98+r()*.06,
-     thing:c.prop||null
-    })
-    who.offset=0
-    who.shotId=false
-    const cz=spec.kind==='bateau'?([-1.78,1.15,1.82][ci]??c.z):spec.kind==='tender'?([-1.32,1.65][ci]??c.z):c.z
-    list.push({bi,ci,z:cz,clip:c.clip,prop:c.prop||null,who,seed,intruder:!!spec.intruder})
-   })
-  })
-  return list
- }
-
  if(kit.lights){
   kit.lights.push(
    {x:0,y:4.8,z:bz,r:32,color:0xffb044,on:g=>mistHookCycle(g?.w?.time??0,g?.w?.province?.sites?.state).active?1.25:0},
@@ -895,10 +869,8 @@ function buildMistHook(kit){
    relic.canGroup.rotation.x=.14*cos(t*1.9)
   }
 
-  const throng=g?.towns?.throng
   if(!cycle.active){
    lastWarnStage=0
-   if(crewList)for(const e of crewList)e.who.hide()
    for(const wl of warmLights)wl.pl.intensity=0
    if(cycle.smell>.15&&g?.sound?.spelled&&wTime-lastSmellAt>42){
     const d=env.d??9999
@@ -983,7 +955,7 @@ function buildMistHook(kit){
    b.grp.visible=pose.visible
    if(!pose.visible){b.rope.visible=false;continue}
    const ph=b.idx*1.37+.4
-   const bobY=-.46-fp.y*.55+.065*sin(t*1.65+ph)
+   const bobY=-.46-fp.y*.55+.065*sin(wTime*1.65+ph)
    const pitch=.042*cos(t*1.25+ph)-fp.pitch*.72
    const roll=.060*sin(t*1.55+ph)-fp.roll*.72
    b.grp.position.set(pose.x,bobY,pose.z)
@@ -1038,27 +1010,6 @@ function buildMistHook(kit){
 
   heronCrate.visible=!!(cycle.hornCalled&&boatPoses[10]?.visible&&boatPoses[10].lashed)
 
-  // Place all 23 boat crew via g.towns.throng (non-rebased deckMat + transformDirection yaw, thr_xch9yg66sk rules!)
-  if(throng){
-   if(!crewList)crewList=initBoatCrew(throng)
-   const deckMat=(kit.root.parent&&kit.root.parent!==kit.scene?kit.root.parent:kit.root).matrix
-   for(const e of crewList){
-    const pose=boatPoses[e.bi]
-    if(!pose?.visible){e.who.hide();continue}
-    const ph=e.bi*1.37+.4
-    const bobY=-.46-fp.y*.55+.065*sin(t*1.65+ph)
-    const sinY=sin(pose.yaw),cosY=cos(pose.yaw)
-    const lx=pose.x+sinY*e.z+ringGroup.position.x
-    const lz=pose.z+cosY*e.z+ringGroup.position.z
-    const ly=bobY+.06
-    const localYaw=pose.lashed?atan2(pose.x+sinY*e.z,pose.z+cosY*e.z):pose.yaw+(e.ci%2?PI:0)
-    crewSpot.set(lx,ly,lz).applyMatrix4(deckMat)
-    crewDir.set(-sin(localYaw),0,-cos(localYaw)).transformDirection(deckMat)
-    const clip=pose.rowing>.2?'lean':e.clip
-    e.who.put(crewSpot.x,crewSpot.y,crewSpot.z,atan2(-crewDir.x,-crewDir.z),clip,wTime+e.seed*.07,e.prop)
-   }
-  }
-
   // HEARD BEFORE IT IS SEEN: Bell, Oars, Number-Calling Voices, Smell & Dispersal Boarding Warnings via spelled.cue!
   const dist=env.d??9999
   if(g?.sound&&dist<640){
@@ -1110,7 +1061,6 @@ function buildMistHook(kit){
  }
 
  onKitClose(kit,()=>{
-  if(crewList){for(const e of crewList)e.who.leave();crewList=null}
   host.removeFromParent()
   for(const d of disposables)d.dispose()
  })

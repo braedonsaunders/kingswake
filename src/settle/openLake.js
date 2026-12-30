@@ -12,10 +12,6 @@ import {rockMaterial} from '../wildRocks.js'
 import {windAt} from '../../shared/navy.js'
 import {floatPose} from '../../shared/sites.js'
 import {DIVE_BELL_X,DIVE_BELL_Z,DIVE_PUMP_X,DIVE_PUMP_Z,DIVE_MAX_DEPTH,divePos} from '../../shared/pair.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
-import {women} from '../throng.js'
-import {WALTZ_SPAN,waltzRise} from '../wonders/motion.js'
 
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math
 
@@ -533,7 +529,6 @@ function buildWanigan(kit){
   addBox(pParts,.05,1.25+sin(i)*.15,.22,5.6+sin(i*.9)*.06,.28,.55+i*.28,i%2?0x766c55:0x625a46)
  }
  addRopeCoil(wParts,2.2,4.2,.44,4,0xb89c6c)
-
 
  // Assemble static merged meshes
  const woodGeo=mergeParts(wParts),paintGeo=mergeParts(pParts),metalGeo=mergeParts(mParts)
@@ -2657,52 +2652,6 @@ function buildFloatingPavilion(kit){
  for(const [fx,fz] of [[-1.95,9.6],[1.95,9.6],[-1.95,11.6],[1.95,11.6]])foamPts.push([fx,fz,PI/2])
  const tickWaterRig=buildWaterlineRig(host,disposables,timberMat,metalMat,{fenders,foamPts,chains})
 
- // G. SHARED CROWD PATH (g.towns.throng): 9 waltzing couples, 4 wallflowers, 1 seasick rail-leaner, 1 counting chaperone at night; 7 daytime visitors!
- let crowdList=null
- const crowdSpot=new T.Vector3(),crowdDir=new T.Vector3()
- const DANCE_SECS=4.654 // clips.dance.secs in src/throng.js
- function initPavilionCrowd(throng){
-  const list=[]
-  const addGuest=(spec,seed)=>{
-   const r=seeded(seed%99991+1);r()
-   const as=spec.as
-   const who=throng.add({
-    as,look:outfit(as,r),
-    size:women.has(as)?.94+r()*.05:.98+r()*.06,
-    thing:spec.prop||null
-   })
-   who.offset=0
-   who.shotId=false
-   list.push({...spec,who,seed})
-  }
-  // 9 dancing couples (18 dancers): 6 on outer waltz ellipse, 3 on inner compass-rose ellipse!
-  const menKinds=['clerk','merchant','sailor','lord','rover','clerk','sailor','merchant','rover']
-  const womenKinds=['maid','goodwife','maid','captain','maid','goodwife','deckhand','maid','goodwife']
-  for(let c=0;c<9;c++){
-   const inner=c<3,idx=inner?c:c-3,total=inner?3:6
-   const off=(idx/total)*PI*2+(inner?.4:0)
-   const rx=inner?2.15:4.45,rz=inner?1.45:2.95,spd=inner?.31:.25
-   // Couple 0 also rehearses slowly by day!
-   addGuest({kind:'couple',couple:c,role:0,as:menKinds[c],off,rx,rz,spd,day:c===0},18941+c*37)
-   addGuest({kind:'couple',couple:c,role:1,as:womenKinds[c],off,rx,rz,spd,day:c===0},18942+c*37)
-  }
-  // 4 Wallflowers along the turned Victorian balustrade (two also chat/sip by day!)
-  const wallflowers=[
-   {as:'maid',x:-5.78,z:-.82,tx:0,tz:1.8,clip:'lean',day:false},
-   {as:'sailor',x:-5.52,z:3.65,tx:0,tz:1.8,clip:'sup',prop:'mug',day:true,dx:-4.8,dz:1.8,dtx:-5.4,dtz:1.6,dclip:'sup'},
-   {as:'goodwife',x:6.02,z:3.05,tx:0,tz:1.8,clip:'clap',day:true,dx:-4.6,dz:1.2,dtx:-5.1,dtz:1.7,dclip:'chat'},
-   {as:'clerk',x:4.28,z:5.35,tx:0,tz:1.8,clip:'clap',day:true,dx:6.1,dz:-1.1,dtx:9.0,dtz:-1.1,dclip:'lean'}
-  ]
-  wallflowers.forEach((w,i)=>addGuest({kind:'wall', ...w},19101+i*29))
-  // 1 Seasick guest hanging over the east rail facing out over the dark heaving waves!
-  addGuest({kind:'seasick',as:'clerk',x:6.95,z:-1.85,tx:10.5,tz:-1.85,day:false},19251)
-  // 1 Stately chaperone counting heads & couples from beside the west rail (tallies by day too!)
-  addGuest({kind:'chaperone',as:'crone',x:-4.35,z:4.55,tx:0,tz:1.9,clip:'tally',day:true,dx:2.6,dz:4.4,dtx:0,dtz:0,dclip:'tally'},19301)
-  // 1 Daytime-only curious visitor watching Hector mend the 11-pipe brass barrel-organ!
-  addGuest({kind:'daywatch',as:'rover',x:-.9,z:-2.2,tx:0,tz:-4.5,clip:'gaze',day:true},19351)
-  return list
- }
-
  // Warm evening/dusk lights illuminating the maple dance floor, bandstand & cupola!
  if(kit.lights){
   kit.lights.push(
@@ -2779,59 +2728,11 @@ function buildFloatingPavilion(kit){
   cornetGroup.visible=napping
   if(napping)napHat.rotation.x=.24+.04*sin(t*1.1)
 
-  // Shared GPU crowd on the heaving maple floor: 9 couples + wallflowers + seasick + chaperone at night; 7 folk by day!
-  const throng=g?.towns?.throng
-  if(throng){
-   if(!crowdList)crowdList=initPavilionCrowd(throng)
-   const evening=(night||0)>.16
-   // Use non-rebased absolute deck matrix (entry.root.matrix) so feet ride heave/pitch/roll in exact lake coordinates!
-   const deckMat=(kit.root.parent&&kit.root.parent!==kit.scene?kit.root.parent:kit.root).matrix
-   const hSpan=WALTZ_SPAN*.5
-   const rise=.055*waltzRise(wTime)
-   const placeGuest=(who,lx,ly,lz,localYaw,clip,runT,prop)=>{
-    crowdSpot.set(lx,ly,lz).applyMatrix4(deckMat)
-    crowdDir.set(-sin(localYaw),0,-cos(localYaw)).transformDirection(deckMat)
-    who.put(crowdSpot.x,crowdSpot.y,crowdSpot.z,atan2(-crowdDir.x,-crowdDir.z),clip,runT,prop)
-   }
-   for(const e of crowdList){
-    if(e.kind==='couple'){
-     if(!evening&&!e.day){e.who.hide();continue}
-     const spd=evening?e.spd:e.spd*.65
-     const a=wTime*spd+e.off
-     const cx=sin(a)*e.rx,cz=2.05+cos(a)*e.rz
-     const v=a+wTime*(evening?.88:.58)+PI*e.role
-     const lx=cx+sin(v)*hSpan,lz=cz+cos(v)*hSpan
-     // Beat-locked dance cycle from shared lake time with opposite-foot phase (+0.5 cycle) between partners!
-     const beatPhase=(wTime*(evening?1/DANCE_SECS:.65/DANCE_SECS))+e.role*.5+e.couple*.08
-     placeGuest(e.who,lx,rise,lz,v,'dance',beatPhase*DANCE_SECS,null)
-    }else if(e.kind==='wall'){
-     if(!evening&&!e.day){e.who.hide();continue}
-     const lx=evening?e.x:e.dx,lz=evening?e.z:e.dz
-     const tx=evening?e.tx:e.dtx,tz=evening?e.tz:e.dtz
-     const clip=evening?e.clip:e.dclip
-     placeGuest(e.who,lx,0,lz,atan2(-(tx-lx),-(tz-lz)),clip,wTime+e.seed*.1,e.prop||null)
-    }else if(e.kind==='seasick'){
-     if(!evening){e.who.hide();continue}
-     // Leaning over the east rail, swaying noticeably with the barrel roll!
-     const sway=.08*sin(t*2.1)
-     placeGuest(e.who,e.x+sway,0,e.z,atan2(-(e.tx-e.x),-(e.tz-e.z))+.14*sin(t*1.4),'crouch',wTime,null)
-    }else if(e.kind==='chaperone'){
-     const lx=evening?e.x:e.dx,lz=evening?e.z:e.dz
-     const tx=evening?e.tx:e.dtx,tz=evening?e.tz:e.dtz
-     placeGuest(e.who,lx,0,lz,atan2(-(tx-lx),-(tz-lz)),evening?e.clip:e.dclip,wTime+1.2,null)
-    }else if(e.kind==='daywatch'){
-     if(evening){e.who.hide();continue}
-     placeGuest(e.who,e.x,0,e.z,atan2(-(e.tx-e.x),-(e.tz-e.z)),e.clip,wTime+2.4,null)
-    }
-   }
-  }
-
   tickGulls(t)
   tickWaterRig(t,fp.y)
  }
 
  onKitClose(kit,()=>{
-  if(crowdList){for(const e of crowdList)e.who.leave();crowdList=null}
   host.removeFromParent()
   for(const d of disposables)d.dispose()
  })

@@ -1,5 +1,5 @@
+import {castPeople} from '../shared/population.js'
 import {protectionAt} from './kitOut.js'
-import {castsNear,worldPose} from '../shared/population.js'
 import {townAt} from '../shared/lakeside.js'
 import {siteBlocked} from '../shared/sites.js'
 import {isGun} from '../shared/arms.js'
@@ -101,15 +101,7 @@ export function streetPeople(d,w,players=[],crowd=false){
 }
 
 export function neighbours(world,q,crowd=false,reach=210){
- const w=world.w,v=w.province,out=[...passengers(world,q),...travellers(world,q)]
- const players=[]
- for(const p of world.active.values())if(p.travel&&!p.soar)players.push(p.travel)
- for(const c of castsNear(world.atlas,q,reach))for(const p of c.people){
-  const o=worldPose(c,p,w,world.atlas,{},players)
-  if(!o||hypot(o.x-q.x,o.z-q.z)>reach)continue
-  out.push({x:o.x,y:o.y,z:o.z,angle:o.a,key:p.key,name:p.name,seed:p.seed,as:p.as,
-   size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,walk:p.walk!==false,cast:true})
- }
+ const w=world.w,v=w.province,out=[...passengers(world,q),...travellers(world,q,false),...castPeople(world,q,reach)]
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
   const f=family(home)
@@ -177,7 +169,7 @@ function alarm(world,t,q,d,now,off,raised=false,aimed=false){
  c.raised=raised;c.brave=brave.has(t.role)||brave.has(t.as)
  c.face=atan2(t.x-q.x,t.z-q.z)
  c.hit=now+(raised?aimed?0:.18:min(.13,hypot(t.x-q.x,t.z-q.z)/340));c.alarm=now+(raised?6:9);c.dx=c.dz=0
- if(t.cast){c.ox=t.x;c.oz=t.z}
+ if(t.cast&&!t.mobile){c.ox=t.x;c.oz=t.z}
  if(t.walk&&!raised&&!c.brave){
   const a=off??atan2(t.x-q.x,t.z-q.z)
   for(const delta of [0,.88,-.88,1.6,-1.6]){
