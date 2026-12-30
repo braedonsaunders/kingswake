@@ -15,14 +15,6 @@ function leftBand(vh){
  let lo=56,hi=vh-56
  const q=document.getElementById('quest')
  if(q&&!q.hidden){const r=q.getBoundingClientRect();if(r.height>0&&r.bottom<vh*.45)lo=max(lo,r.bottom+12)}
- const l=document.getElementById('landfall')
- if(l&&!l.hidden&&l.classList.contains('on')){
-  const r=l.getBoundingClientRect()
-  if(r.height>0){
-   if(l.classList.contains('aside'))hi=min(hi,r.top-10)
-   else if(l.classList.contains('helm')&&r.bottom<vh*.55)lo=max(lo,r.bottom+12)
-  }
- }
  const p=document.getElementById('party')
  if(p&&p.childElementCount){const r=p.getBoundingClientRect();if(r.height>0)hi=min(hi,r.top-10)}
  const c=document.getElementById('company')
