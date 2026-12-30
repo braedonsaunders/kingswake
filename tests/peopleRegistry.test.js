@@ -91,7 +91,7 @@ test('a town story outranks a passer and a departed source no longer answers',()
 test('the recorder sees every new line and its assigned voice',()=>{
  const keys=new Set(script().map(q=>q.key))
  for(const {text,voice} of peopleScript())assert.ok(keys.has(lineKey(text,voice)))
- const sets='quilt hide fur mail lakeguard stove moose voyageur iceroad diver keeper trophy parade sturgeon goaler dairyman unknown'.split(' ')
+ const sets='quilt hide fur mail lakeguard stove moose voyageur iceroad diver keeper pike parade loon goaler beekeeper unknown'.split(' ')
  assert.equal(new Set(sets.map(tryOnReply)).size,sets.length)
  for(const make of sets)for(const voice of ['folk-3',...crewCast])assert.ok(keys.has(lineKey(tryOnReply(make),voice)))
  for(const key of ['musket','hat','rusty'])assert.ok(gearReply(key))
