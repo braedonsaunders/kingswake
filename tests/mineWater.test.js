@@ -116,3 +116,17 @@ test('a dry lip accepts the pump without making its operator dive',()=>{
  advanceWater(v.mine,crew,4)
  assert.ok(pool.level<-1)
 })
+
+test('the warning has running water at the breach and stops at the dam',async()=>{
+ const {Director}=await import('../src/audioDirector.js')
+ const {chart,v}=gallery(),director=new Director({emit(){}})
+ const g={walker:{x:0,y:-8,z:0},p:{},w:{province:v},day:1,weather:{}}
+ const sound=()=>director.look(g,{chart})
+ const leak=sound()
+ assert.equal(leak.plan['cave-falls'],.24)
+ assert.equal(leak.spots['cave-falls'].x,v.mine.leaks[0].x)
+ advanceWater(v.mine,crew,18)
+ assert.ok(sound().plan['cave-falls']>.5)
+ v.mine.leaks[0].sealed=true
+ assert.equal(sound().plan['cave-falls'],undefined)
+})

@@ -144,9 +144,14 @@ export function mineTool(chart,v,q,mode,pay,owner){
  let pump=mine.pumps.find(p=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<2.4&&inPool(pool,p.id))
  if(!pump){
   if(mode==='steam')return 'Fit a hand pump first'
+  const yaw=q.yaw||0
+  let x=q.x+Math.sin(yaw)*1.24,z=q.z-Math.cos(yaw)*1.24
+  let y=chart.floor(x,q.y,z)
+  if(Math.abs(y-q.y)>.6||chart.solid(x,y+1,z)){
+   x=q.x;z=q.z;y=q.y
+  }
   if(!pay({wood:2,ore:1}))return 'A hand pump needs 2 timber and 1 iron'
-  const x=q.x+Math.sin(q.yaw||0)*.74,z=q.z-Math.cos(q.yaw||0)*.74
-  pump={x,y:q.y,z,id,owner}
+  pump={x,y,z,yaw,id,owner}
   mine.pumps.push(pump)
  }
  if(mode==='steam'&&!pump.steam){
@@ -154,6 +159,7 @@ export function mineTool(chart,v,q,mode,pay,owner){
   pump.steam=true;pump.owner=owner
   return 'Steam pump running'
  }
+ pump.turn=(pump.turn||0)+1
  pool.level=Math.max(pool.floor,pool.level-.32)
  return pool.level===pool.floor?'Sump empty':'Water '+(-pool.level).toFixed(1)+' m below the lake'
 }

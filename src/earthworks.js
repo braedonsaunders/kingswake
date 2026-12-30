@@ -1,6 +1,8 @@
 import * as T from 'three/webgpu'
 import {brushAt,heading} from '../shared/rules.js'
-import {mineSurface,seep} from './webgpu/mineRock.js'
+import {Mason,brass,pigments,tau} from './portsMason.js'
+import {lathe,hash} from './timbers.js'
+import {mineSurface,seep,wetLine,castIron} from './webgpu/mineRock.js'
 import {inPool} from '../shared/mineWater.js'
 import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
 import {eyes} from '../shared/posture.js'
@@ -161,6 +163,102 @@ export function gauge(scene,t){
  }
 }
 
+// The engine room's foundry and joinery. A common suction barrel stands
+// on two oak sleepers. The steam chest replaces the pump handle.
+let enamel
+function pumpModel(steam){
+ const {palette}=pigments(),b=new Mason(),drive=new Mason(),rod=new Mason()
+ palette.cast=enamel??=castIron(palette.plain)
+ const iron=0x282726,steel=0x6e706c,edge=0x858079,paint=0x314645,red=0x642f24,leather=0x4c2b1b
+ const circle=(n,fn)=>{for(let i=0;i<n;i++)fn(Math.cos(tau*i/n),Math.sin(tau*i/n),i)}
+ const bolt=(x,y,z,r=.018)=>{
+  b.round('plain',iron,x,y,z,r*1.45,.006,r*1.45,12)
+  b.round('plain',steel,x,y+.006,z,r,.015,r,6)
+ }
+ const flange=(x,y,z,r)=>{
+  b.round('plain',iron,x,y,z,r,.035,r,24)
+  b.round('plain',steel,x,y+.031,z,r+.001,.004,r,24)
+  circle(8,(c,s)=>bolt(x+c*(r-.023),y+.035,z+s*(r-.023),.011))
+ }
+ const X=steam?-.22:0,W=steam?1.03:.62
+ for(const s of [-1,1]){
+  b.box('oak',0x734725,X,-.16,s*.22,W,.28,.14)
+  b.box('plain',iron,X,.105,s*.22,W-.04,.041,.16)
+  for(const side of [-1,1])bolt(X+side*(W*.5-.064),.146,s*.22)
+ }
+ b.box('cast',paint,0,.142,0,.41,.055,.52)
+ lathe(b,'cast',paint,0,.18,0,[[.19,0],[.19,.045],[.15,.08],[.112,.17],[.104,.36],[.131,.39],[.131,.65],[.101,.69],[.097,.73],[0,.73]],32)
+ for(const y of [.205,.553,.853])flange(0,y,0,y<.3?.194:.16)
+ for(const s of [-1,1]){
+  b.round('plain',steel,s*.137,.603,0,.009,.25)
+  b.beam('cast',paint,[s*.15,.25,0],[s*.104,.47,0],.036,.052)
+ }
+ // Oily packing under the rod. Fine chips on the shoulders of the casting.
+ for(const h of [.89,.923])b.round('brass',brass,0,h,0,.072,.023,.064,24)
+ b.round('plain',0x17130e,0,.945,0,.05,.013)
+ for(let i=0;i<34;i++){
+  const a=i*2.398,r=.132,h=.58+.23*hash(i,2)
+  b.at(Math.sin(a)*r,h,Math.cos(a)*r,a).box('plain',i%3?0x514d42:edge,0,0,0,.003+.019*hash(i),.002+.006*hash(i,1),.002)
+ }
+ rod.round('plain',steel,0,0,0,.024,.31,.024,16)
+ rod.round('plain',0x1b1712,0,.104,0,.025,.042,.025,16)
+ const hose=[[.098,.39,.012],[.24,.39,.012],[.32,.34,.01],[.37,.2,.004],[.47,.095,-.06],[.63,.064,-.21],[.69,.061,-.43],[.67,.018,-.62],[.65,-.24,-.69]]
+ b.tube('plain',0x211e1a,hose,.046,14)
+ for(let i=0;i<5;i++)b.tube('plain',i===0?steel:leather,[[.123+i*.021,.39,.012],[.142+i*.021,.39,.012]],.061,12)
+ b.tube('plain',iron,[[.09,.721,0],[.24,.721,0],[.31,.695,0],[.342,.636,0],[.342,.56,0]],.044,16)
+ b.round('brass',brass,.342,.566,0,.051,.025)
+ b.round('plain',0x100f0c,.342,.554,0,.038,.01)
+ const coil=Array.from({length:107},(_,i)=>[.101*Math.cos(i*.28),.366+i*.00125,.101*Math.sin(i*.28)])
+ b.cord(coil,.009,0x99764d)
+ for(let i=0;i<9;i++)b.round('plain',0x1b1610,.085*hash(i),.198,.12*hash(i,4),.035*hash(i,9),.002)
+ if(!steam){
+  for(const z of [-.046,.046])b.beam('cast',paint,[.09,.88,z],[.17,1.17,z],.043,.023)
+  drive.tube('plain',steel,[[0,0,-.086],[0,0,.086]],.033,12)
+  drive.beam('plain',iron,[.042,0,0],[-.38,0,0],.062,.047)
+  drive.tube('oak',0x945a32,[[-.29,0,0],[-.43,.028,0],[-.59,.085,0],[-.78,.11,0]],t=>.032+.009*Math.sin(t*6),14)
+  for(let i=0;i<9;i++)drive.tube('plain',i%3?leather:0x633e25,[[-.61-.019*i,.087+i*.0027,0],[-.628-.019*i,.0897+i*.0027,0]],.041,12)
+  drive.tube('brass',brass,[[-.284,0,0],[-.32,.006,0]],.047,14)
+ }else{
+  const x=-.43
+  lathe(b,'cast',red,x,.135,0,[[.21,0],[.216,.13],[.202,.22],[.2,.77],[.18,.83],[.12,.88],[.02,.9]],32)
+  for(const y of [.24,.52,.89]){
+   b.round('plain',iron,x,y,0,.217,.048,.217,32)
+   circle(20,(c,s)=>b.tube('plain',steel,[[x+c*.213,y+.024,s*.213],[x+c*.226,y+.024,s*.226]],.01,8))
+  }
+  lathe(b,'plain',iron,x,1,-.07,[[.1,0],[.082,.055],[.058,.089],[.058,.34],[.083,.364],[.083,.4],[.053,.4],[.053,.33]],24)
+  b.box('plain',iron,x,.214,.187,.28,.26,.068)
+  b.box('plain',0x171311,x,.243,.225,.23,.193,.041)
+  for(let i=-2;i<=2;i++)b.box('fire',0xff6414,x+.038*i,.27,.247,.017,.112,.008)
+  for(const y of [.26,.398])b.box('plain',steel,x-.132,y,.237,.081,.021,.027)
+  b.tube('plain',edge,[[x+.1,.39,.25],[x+.1,.39,.3],[x+.16,.39,.3]],.014)
+  b.tube('brass',brass,[[x,.8,.14],[x,1.089,.14],[x,1.089,.235]],.017,12)
+  const dial=b.at(x,1.09,.235)
+  dial.tube('brass',brass,[[0,0,-.07],[0,0,.01]],.108,32)
+  circle(32,(c,s,i)=>{
+   const a=(i+1)*tau/32
+   dial.face('plain',0xf2dfb9,[0,0,.009],[c*.097,s*.097,.009],[Math.cos(a)*.097,Math.sin(a)*.097,.009])
+   dial.face('brass',brass,[c*.108,s*.108,.01],[Math.cos(a)*.108,Math.sin(a)*.108,.01],[Math.cos(a)*.097,Math.sin(a)*.097,.009],[c*.097,s*.097,.009])
+  })
+  for(let i=-6;i<=6;i++){
+   const c=Math.sin(i*.37),s=Math.cos(i*.37)
+   dial.beam('plain',i>4?red:iron,[c*.068,s*.068,.012],[c*.088,s*.088,.012],.005)
+  }
+  dial.beam('cast',red,[-.014,-.012,.016],[.059,.035,.016],.008)
+  b.tube('brass',brass,[[x,.968,.01],[x,.992,.01],[-.24,1.05,.01],[-.12,1.208,.01],[0,1.23,.01]],.02,12)
+  for(const s of [-1,1])b.round('plain',steel,s*.091,.893,0,.013,.29)
+  b.round('cast',paint,0,1.15,0,.097,.18,.097,24)
+  flange(0,1.325,0,.113)
+  drive.box('plain',steel,0,0,0,.232,.062,.076)
+ }
+ const root=b.finish(palette),lever=drive.finish(palette),piston=rod.finish(palette)
+ root.add(lever,piston)
+ return {root,move(t){
+  if(steam)lever.position.set(0,1.055+.049*Math.sin(t),0)
+  else{lever.position.set(.17,1.17,0);lever.rotation.z=.22+.35*Math.sin(t)}
+  piston.position.y=lever.position.y-(steam?0:.17*Math.sin(lever.rotation.z))-.31
+ }}
+}
+
 // The lake surface stays above the roof. Only cuts intersecting a
 // connected pool get a patch of water, clipped by the rock itself.
 export function mineWorks(scene,chart){
@@ -170,13 +268,13 @@ export function mineWorks(scene,chart){
  const pools=new T.InstancedMesh(new T.CircleGeometry(1,28).rotateX(-Math.PI/2),mat,512)
  const shafts=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),mat,64)
  const parts=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0xb8b9bc,roughness:.72}),256)
- const cast=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,1,18),new T.MeshStandardMaterial({color:0xb8b9bc,roughness:.51,metalness:.21}),256)
- const drip=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshStandardMaterial({color:0xa4c7cb,roughness:.12}),96)
- const shapes=[pools,shafts,parts,cast,drip],pose=new T.Object3D(),colour=new T.Color()
+ const machines=new Map()
+ const vapour=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({color:0xced0c9,opacity:.036,transparent:true,depthWrite:false}),196)
+ const spray=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:0xdde8e4,opacity:.16,transparent:true,depthWrite:false}),480)
+ const drip=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshStandardMaterial({color:0xa4c7cb,roughness:.12}),420)
+ const shapes=[pools,shafts,parts,spray,drip,vapour],pose=new T.Object3D(),colour=new T.Color()
  group.add(...shapes)
- // The pipeline can be built at the first drip, before the first
- // pump exists. Give it the brass and iron colour attribute now.
- for(const mesh of [parts,cast])mesh.setColorAt(0,colour)
+ parts.setColorAt(0,colour)
  for(const mesh of shapes){
   mesh.frustumCulled=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -189,11 +287,13 @@ export function mineWorks(scene,chart){
  }
  return (mine,eye,time,light)=>{
   group.visible=false
-  seep.value.w=0
+  seep.value.w=wetLine.value.w=0
   if(!mine||eye.y>14)return
   const near=o=>Math.hypot(o.x-eye.x,o.y-eye.y,o.z-eye.z)<16
   for(const mesh of shapes)mesh.count=0
-  mat.kw.clock.value=time;mat.kw.power.value=light
+  mat.kw.clock.value=time
+  mat.kw.lamp.value.set(light.position.x,light.position.y,light.position.z,light.intensity)
+  const walls=[]
   const seen=new Set()
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    const cuts=chart.map.get(square(eye.x+16*i,eye.z+16*j))
@@ -205,8 +305,18 @@ export function mineWorks(scene,chart){
      const y=pool.level
      if(y<=pool.floor+.005||y<=strokeLow(e)||y>=strokeHigh(e)||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
      const r=e.box|| (e.hi===undefined?Math.sqrt(Math.max(0,e.r**2-(y-e.y)**2)):e.r)
+     const d=Math.hypot(e.x-eye.x,e.z-eye.z,y-eye.y)
+     walls.push({x:e.x,z:e.z,y,hi:strokeHigh(e),r,d})
      put(e.box?shafts:pools,e.x,y,e.z,r+.025,1,r+.025)
     }
+   }
+  }
+  walls.sort((a,b)=>a.d-b.d)
+  if(walls.length){
+   wetLine.value.set(eye.x,walls[0].y,eye.z,1)
+   for(const [i,wall] of mat.kw.cuts.entries()){
+    const o=walls[i]||walls[0]
+    wall.set(o.x,o.hi,o.z,o.r)
    }
   }
   let nearest=Infinity
@@ -219,30 +329,47 @@ export function mineWorks(scene,chart){
    }else{
     const d=Math.hypot(x-eye.x,y-eye.y,z-eye.z)
     if(d<nearest){nearest=d;seep.value.set(x,y,z,1)}
-    for(let i=0;i<9;i++){
-     const t=(time*.9+i*.41)%1
-     put(drip,x+.34*Math.cos(i*1.7),y-.12-4.9*t*t,z+.4*Math.sin(i*1.7),.012,.023+.06*t,.012)
+    const pool=mine.pools.find(p=>inPool(p,l.id)),fall=Math.min(10,y-(pool?.level??y-5))
+    if(fall<=0)continue
+    const rush=l.wait<=0
+    for(let j=0;j<(rush?6:2);j++){
+     const a=j*2.56,x0=x+.16*Math.cos(a),z0=z+.15*Math.sin(a)
+     for(let k=0;k<17;k++){
+      const d=(k+.5)/17,u=time*8-d*7+a
+      const r=(rush?.036:.012)*(1-.48*d)*(.85+.18*Math.sin(u))
+      put(spray,x0+.022*d*Math.cos(u),y-d*fall,z0+.022*d*Math.sin(u),r,fall*.046,r)
+     }
+    }
+    // Accelerate down the opening and break into a fan at the sump.
+    for(let i=0;i<(rush?116:43);i++){
+     const t=(time*Math.sqrt(4.9/fall)+hash(i,4))%1,offset=.11*Math.sin(i*1.7)+.23*Math.sign(Math.sin(i))
+     const u=x+offset*(.68+t),v=z+.11*Math.sin(i*.67)+.09*t*t
+     const r=(rush?.028:.013)*(.34+hash(i,3))
+     put(drip,u,y-fall*t*t,v,r,.02+t*.11,r)
+     if(i%3===0)put(spray,u,y-fall*t*t,v,r*1.54,.12+.12*t,r*1.54)
+     const a=(time*2.7+hash(i,2))%1
+     put(spray,x+offset+a*.36*Math.cos(i),y-fall+a*(1-a)*(.3+hash(i)),z+a*.4*Math.sin(i),r,.014,r)
     }
    }
   }
+  for(const m of machines.values())m.root.visible=false
   for(const p of mine.pumps){
    if(!near(p))continue
-   const {x,y,z}=p,iron=0x383c3b,brass=0xb18243
-   put(parts,x,y+.08,z,.52,.16,.54,0x845336)
-   put(cast,x,y+.57,z,.19,1.02,.19,iron)
-   for(const h of [.18,.3,.81,1.03])put(cast,x,y+h,z,.24,.055,.24,brass)
-   for(const i of [-1,1])for(const j of [-1,1])put(cast,x+i*.19,y+.17,z+j*.19,.047,.04,.047,iron)
-   put(parts,x+.18,y+.77,z,.36,.09,.1,iron)
-   put(cast,x+.34,y+.71,z,.105,.17,.105,iron)
-   put(cast,x+.34,y+.64,z,.13,.03,.13,brass)
-   if(p.steam){
-    put(cast,x-.29,y+.44,z,.38,.74,.38,0x78391f)
-    put(cast,x-.29,y+1,z,.14,.44,.14,iron)
-    for(const h of [.2,.68,.81])put(cast,x-.29,y+h,z,.39,.046,.39,brass)
-    put(cast,x-.29,y+1.19,z,.2,.07,.2,iron)
-   }else{
-    put(parts,x-.18,y+1.11,z,.66,.055,.066,iron)
-    put(parts,x-.42,y+1.11,z,.22,.079,.087,0x6f4328)
+   const key=p.x+','+p.y+','+p.z
+   let m=machines.get(key)
+   if(!m||m.steam!==p.steam){
+    if(m){group.remove(m.root);m.root.traverse(o=>o.geometry?.dispose())}
+    m=pumpModel(p.steam)
+    m.steam=p.steam;m.root.position.set(p.x,p.y,p.z);m.root.rotation.y=-(p.yaw||0)
+    group.add(m.root);machines.set(key,m)
+   }
+   m.root.visible=group.visible=true
+   if(m.turn!==p.turn){m.turn=p.turn;m.until=time+1.06}
+   const working=p.steam&&mine.pools.some(s=>inPool(s,p.id)&&(s.level>s.floor||mine.leaks.some(l=>!l.sealed&&!l.closed&&inPool(s,l.id))))
+   m.move(working?time*11:m.until>time?(m.until-time)*6:0)
+   if(working)for(let i=0;i<76;i++){
+    const t=(time*1.6+hash(i))%1,r=.008+t*.035
+    put(vapour,p.x+Math.sin(i*.56)*t*.15,1.12+p.y+t*.43,p.z+t*.12*Math.cos(i),r,r*1.68,r)
    }
   }
   for(const mesh of shapes)if(mesh.count){
