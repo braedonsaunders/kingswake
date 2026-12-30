@@ -1,3 +1,4 @@
+import {testingAction} from './testing.js'
 import {railAction} from './cities.js'
 import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
@@ -200,6 +201,7 @@ export class World{
  act(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
   const {w}=this,fail=text=>this.msg(text,'',p.id)
+  if(a.type==='testing')return testingAction(this,p,a)
   if(a.type==='say')return sayAction(this,p,a)
   if(a.type==='point')return pointAction(this,p,a)
   if(a.type==='waypoint')return waypointAction(this,p,a)

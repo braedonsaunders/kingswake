@@ -7,13 +7,13 @@ import {guns} from './arms.js'
 export const starter={axe:'Axe',pick:'Pick',shovel:'Shovel',sword:'Cutlass',hammer:'Hammer',lantern:'Lantern'}
 const others={...starter,bow:'Yew bow',steel:'Steel blade',drill:'Crank borer',bayonet:'Socket bayonet',glass:'Beacon lens'}
 const mass={axe:2,pick:2.5,shovel:2,sword:1.5,hammer:1.5,lantern:.5,steel:1.5,bow:1,drill:3,bayonet:.5,glass:.5,boardingaxe:2.5,spear:2,maul:4,knife:.5,musket:4,pistol:1.5,scatter:3.5,repeater:4,rifle:4.5}
-const keys=[...Object.keys(others),...Object.keys(arms),...Object.keys(guns),...Object.keys(armour).filter(k=>!armour[k].free)]
-export const stowable=k=>typeof k==='string'&&keys.includes(k)
+export const equipmentKeys=[...Object.keys(others),...Object.keys(arms),...Object.keys(guns),...Object.keys(armour).filter(k=>!armour[k].free)]
+export const stowable=k=>typeof k==='string'&&equipmentKeys.includes(k)
 export const gearName=k=>isArmour(k)?armour[k].name:arms[k]?.name||guns[k]?.name||others[k]||k
 export const gearWeight=k=>isArmour(k)?piecePower(k,1).weight:mass[k]||0
 export const hasGear=(p,k)=>!!p.gear?.[k]||!!p.issued?.[k]
-export const gearOf=p=>keys.filter(k=>hasGear(p,k))
-export const racked=b=>keys.filter(k=>b?.rack?.[k])
+export const gearOf=p=>equipmentKeys.filter(k=>hasGear(p,k))
+export const racked=b=>equipmentKeys.filter(k=>b?.rack?.[k])
 export function carriedWeight(p){
  let n=0
  for(const k in p.gear)if(p.gear[k]&&stowable(k))n+=gearWeight(k)
