@@ -588,7 +588,7 @@ function planYards(place,clear,dirt,solids){
     doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
    }
   }
-  if(NO_FENCE.has(b.type)||sp.shore){
+  if(b.yard===false||NO_FENCE.has(b.type)||sp.shore){
    clear.push({x:b.x,z:b.z,a,w:sp.w+(isStop?2.4:5.5),d:sp.d+(isStop?2.4:5.5)+(sp.porch||0),...cover})
    continue
   }

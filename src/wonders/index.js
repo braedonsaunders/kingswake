@@ -29,6 +29,8 @@ import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
 import {highTrestle} from './trestle.js'
 import {fallenPineSaw} from './pineSaw.js'
+import {wasiMillGorge,wasiWeighWagon} from './wasiGorge.js'
+import {laVaseDivideStone} from './divideCairn.js'
 import {registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
@@ -482,6 +484,9 @@ registerProp('ice-harvest',iceHarvest)
 registerProp('berry-picnic',berryPicnic)
 registerProp('box-social',boxSocial)
 registerProp('ice-promenade',icePromenade)
+registerProp('wasi-mill-gorge',wasiMillGorge)
+registerProp('wasi-weigh-wagon',wasiWeighWagon)
+registerProp('la-vase-divide-stone',laVaseDivideStone)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
