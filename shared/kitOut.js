@@ -1,0 +1,48 @@
+import {armour,isArmour,piecePower,places} from './armour.js'
+import {arms,arrows,edgeFactor,isWeapon,weaponDelay} from './weapons.js'
+import {guns,isGun,rounds} from './arms.js'
+import {gearName,stowable} from './equipment.js'
+import {bowRange} from './combat.js'
+
+export const slots={hand:'Hand',second:'Second weapon',...places}
+export const weapon=k=>k==='axe'||isWeapon(k)||isGun(k)
+export const fitsSlot=(k,at)=>stowable(k)&&(weapon(k)?at==='hand'||at==='second':isArmour(k)&&armour[k].at===at)
+export const slotOf=(kit,k)=>isArmour(k)?armour[k].at:kit?.hand&&!kit.second?'second':'hand'
+export const piece=(key,entry)=>({key,grade:entry[0],condition:entry[1]??100,issued:!!entry[2],loaded:entry[3]||0})
+export const entryOf=o=>[o.grade,o.condition,o.issued,o.loaded||0]
+export const inPack=(p,key)=>piece(key,[+p.gear?.[key]||1,p.condition?.[key],!p.gear?.[key],isGun(key)?rounds(p,key):0])
+export const labelOf=o=>(o.grade===3?'Masterwork ':o.grade===2?'Fine ':'')+gearName(o.key)
+export const arrowIn=stock=>arrows.find(k=>k!=='plain'&&stock?.[k]>0)
+export function attack(o,stock){
+ const k=o.key,edge=edgeFactor({gear:{[k]:o.grade},condition:{[k]:o.condition}},k)
+ if(isGun(k)){
+  const g=guns[k],ammo=(o.loaded||0)+Math.min(stock?.powder||0,stock?.shot||0)
+  return {weapon:k,kind:'firearm',range:g.range,reload:g.reload,damage:Math.round(g.damage*g.pellets*edge),ammo}
+ }
+ if(k==='bow')return {weapon:k,kind:'bow',range:bowRange,reload:.64,damage:Math.round(35*edge),ammo:arrows.reduce((n,a)=>n+(a==='plain'?0:stock?.[a]||0),0)}
+ return {weapon:k,kind:'melee',range:arms[k]?.reach||2.5,reload:weaponDelay(k,false),damage:Math.round((arms[k]?.damage||(k==='steel'?46:k==='axe'?24:29))*edge),ammo:Infinity}
+}
+export function protection(o){
+ const p=piecePower(o.key,o.grade)
+ if(armour[o.key].at==='shield')return {guard:Math.round(24*(1-p.breath)),shot:0}
+ return p
+}
+export function fighterKit(q,stock){
+ let guard=0,shot=0,use={weapon:null}
+ for(const at in places){
+  const o=q.kit?.[at];if(!o)continue
+  const p=protection(o);guard+=p.guard;shot+=p.shot
+ }
+ for(const at of ['hand','second']){
+  const o=q.kit?.[at];if(!o)continue
+  const hit=attack(o,stock)
+  if(hit.ammo>0){use={...hit,at};break}
+ }
+ return {...use,guard:Math.min(.75,guard/100),shot:Math.min(.75,shot/100)}
+}
+export function merit(o,stock){
+ if(!o)return 0
+ if(!weapon(o.key)){const p=protection(o);return p.guard+p.shot}
+ const a=attack(o,stock)
+ return a.ammo?a.damage/a.reload+a.range*.5:.01
+}
