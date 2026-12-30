@@ -1,15 +1,18 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Vector2} from 'three/webgpu'
 import {bands,gains,modes,probes,rate,rebuild,weather} from '../src/webgpu/lakeModes.js'
-import {lakeMotion} from '../src/webgpu/lakeMotion.js'
+import {waveTrain} from '../src/highseasFields.js'
+import {shelter} from '../src/webgpu/lakeShelter.js'
+import {origins,radius} from '../src/webgpu/lakeGrid.js'
 import {course} from '../src/webgpu/lakeCurrent.js'
 
 const tau=Math.PI*2
 function observer(){
- const layers=modes(),wind={value:new Vector2()},storm={value:1}
+ const layers=modes(),storm={value:1},calm={value:0}
  const fft={layers,update(t,dt,timing,w){rebuild(layers,w)}}
- return lakeMotion(null,'high',{wind,storm},fft)
+ const chart={ports:[],fast:()=>-9,height:()=>-9}
+ const train=waveTrain(chart,'high',{storm,calm},fft)
+ return {update:(camera,t,world)=>train.update(.1,camera,t,{},1,world),sample:train.wave}
 }
 
 test('a fixed observer and another arriving at 40 m/s agree within one millimetre',()=>{
@@ -20,7 +23,7 @@ test('a fixed observer and another arriving at 40 m/s agree within one millimetr
   a.update({position:{x,z}},i/10,time)
   b.update({position:{x:x-480+i*4,z}},i/10+637,time)
   for(let j=-3;j<=3;j++){
-   const left=a.sample(x+j,z,i/10,9),right=b.sample(x+j,z,i/10+637,9)
+   const left=a.sample(x+j,z,i/10),right=b.sample(x+j,z,i/10+637)
    worst=Math.max(worst,Math.abs(left-right))
   }
  }
@@ -46,6 +49,7 @@ test('each octave has its own dispersion clock and the tile bands do not overlap
 
 test('at least four fifths of wave energy travels inside the downwind 45 degree fan',()=>{
  const layers=modes()
+ let least=1
  for(let t=0;t<2400;t+=17){
   const w=weather(t)
   rebuild(layers,w)
@@ -56,9 +60,10 @@ test('at least four fifths of wave energy travels inside the downwind 45 degree 
     all+=energy
     if(q.nx*Math.sin(w.yaw)-q.nz*Math.cos(w.yaw)>=Math.SQRT1_2)along+=energy
    }
-   assert.ok(along/all>=.8,String(along/all))
+   least=Math.min(least,along/all)
   }
  }
+ assert.ok(least>=.8,String(least))
 })
 
 // Evaluate the full inverse Fourier sum directly at the four texels
@@ -101,4 +106,34 @@ test('a hull rides within 3 cm rms of the displaced High mesh in a one metre sea
  }
  const rms=Math.sqrt(error/count)
  assert.ok(rms<.03,String(rms))
+})
+
+test('a hull behind a headland feels the same shelter from either side of the inlet',()=>{
+ const chart={ports:[],fast:(x,z)=>x<-10&&z<3?4:-6}
+ const a=shelter(chart,{}),b=shelter(chart,{})
+ a.update(0,0,{x:1,y:0})
+ b.update(-500,20,{x:1,y:.12})
+ for(let i=0;i<100;i++){
+  const wind={x:1,y:.14+i*.001}
+  a.update(0,0,wind)
+  b.update(-500+4*i,20,wind)
+  assert.equal(a.sample(3.1,6.9),b.sample(3.1,6.9))
+ }
+ assert.ok(a.sample(3.1,2)<.5)
+})
+
+test('outer vertices join the parent on whole cells through negative and positive crossings',()=>{
+ for(const quality of ['low','balanced','high']){
+  const grid=origins(quality),h=radius(quality)
+  for(const x of [-30400.25,-.01,0,.25,30400.875]){
+   grid.place(x,-x)
+   for(let i=0;i<grid.rings.length-1;i++){
+    const a=grid.rings[i],b=grid.rings[i+1],step=.25*2**i
+    for(const side of [-h,h]){
+     assert.equal(a.x+step*(side-a.z),b.x+step*side)
+     assert.equal(a.y+step*(side-a.w),b.y+step*side)
+    }
+   }
+  }
+ }
 })

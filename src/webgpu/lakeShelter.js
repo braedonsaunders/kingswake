@@ -2,7 +2,7 @@ import {portsOf,underBank} from '../../shared/seaShelter.js'
 import {DataTexture,Vector4,LinearFilter,RedFormat,MathUtils} from 'three/webgpu'
 
 const {floor,min,max,round}=Math
-const {smoothstep,lerp}=MathUtils
+const {lerp}=MathUtils
 
 // Local shelter is much smaller than a fetch cell. Keep a second
 // survey on a fixed four metre lattice and sample it under each hull
@@ -17,15 +17,22 @@ export function shelter(chart,u){
  // The chart marks a port offshore where a ship arrives. Its small
  // boats lie between the landing and the head of the long pier.
  const harbours=portsOf(land)
- let left,top,lastX=0,lastZ=0
+ // A distant hull may be outside the visible patch. Its keel still
+ // samples the same four survey points as a passenger on that hull.
+ const beyond=new Map()
+ let left,top,lastX,lastZ,bearing
  function update(x,z,wind){
   const i=round(x/step)-24,j=round(z/step)-24
-  const turn=(wind.x-lastX)**2+(wind.y-lastZ)**2>.035
+  const sector=round(Math.atan2(wind.y,wind.x)*32/Math.PI),turn=sector!==bearing
   if(i!==left||j!==top||turn){
    const dx=i-left,dz=j-top,full=turn||!(Math.abs(dx)<n&&Math.abs(dz)<n)
-   if(full){lastX=wind.x;lastZ=wind.y}
+   if(turn){
+    bearing=sector
+    lastX=Math.cos(sector*Math.PI/32);lastZ=Math.sin(sector*Math.PI/32)
+    beyond.clear()
+   }
    left=i;top=j
-   const ports=harbours.filter(p=>Math.abs(p.x-x)<240&&Math.abs(p.z-z)<240)
+   const ports=harbours.filter(p=>Math.abs(p.x-x)<340&&Math.abs(p.z-z)<340)
    if(!full&&dz)mask.copyWithin(max(0,-dz*n),max(0,dz*n),n*n+min(0,dz*n))
    for(let b=0;b<n;b++){
     const row=b*n,all=full||b+dz<0||b+dz>=n
@@ -39,11 +46,21 @@ export function shelter(chart,u){
   }
   window.set((x/step-left+.5)/n,(z/step-top+.5)/n,1/span,0)
  }
- function sample(x,z,r){
-  if(r>=92)return 1
-  const a=x/step-left,b=z/step-top,i=floor(a),j=floor(b),k=i+j*n
-  const level=lerp(lerp(mask[k],mask[k+1],a-i),lerp(mask[k+n],mask[k+n+1],a-i),b-j)/255
-  return lerp(level,1,smoothstep(r,67,92))
+ function at(i,j){
+  const col=i-left,row=j-top
+  if(col>=0&&col<n&&row>=0&&row<n)return mask[col+row*n]
+  const key=i+65536*j
+  let level=beyond.get(key)
+  if(level===undefined){
+   if(beyond.size>=4096)beyond.clear()
+   level=round(255*underBank(land,harbours,i*step,j*step,lastX,lastZ))
+   beyond.set(key,level)
+  }
+  return level
+ }
+ function sample(x,z){
+  const a=x/step,b=z/step,i=floor(a),j=floor(b)
+  return lerp(lerp(at(i,j),at(i+1,j),a-i),lerp(at(i,j+1),at(i+1,j+1),a-i),b-j)/255
  }
  return {update,sample}
 }
