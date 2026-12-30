@@ -1,6 +1,8 @@
 // The close-up tools run inside a blank Vite page. Use the same WebGPU
 // device and material library as the lake, with each tool's own lights.
 import * as T from 'three/webgpu'
+import {mooring} from '../shared/harbours.js'
+import {vessel} from '../shared/navy.js'
 import {boot} from '../src/webgpu/boot.js'
 import {dressMaterials} from '../src/light.js'
 
@@ -42,8 +44,16 @@ export async function studio(width=innerWidth,height=innerHeight){
  return {T,r,photo,sheet,ready}
 }
 
+// The chart marks the deep water approach. Stretching a gangway from
+// there puts the foot of the plank far beyond the end of the hull.
+export function mooredShip(chart,port){
+ const s=vessel(1,port),{x,z,yaw}=mooring(port,s,chart)
+ return Object.assign(s,{x,z,yaw})
+}
+
 // A province drawn without the menus, keyboard, sound or a socket.
 export function stageWorld(g){
+ g.w.province.sites??={state:{},found:{},open:{}}
  g.w.fleet??={enemies:[],wrecks:[],shots:[]}
  g.p.gear??={};g.p.skills??={}
  return {
