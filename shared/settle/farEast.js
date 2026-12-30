@@ -239,7 +239,7 @@ export default [
      trouble:['Hey, don’t spook the horses! Leave them out of this!','Stop! You’ll stampede the whole stable!'],
      about:['Aldéric’s teaching me how to turn a horseshoe nail straight. Takes more wrist than you’d think.','Henri swears he once outran a wolf pack on snowshoes, though Lucette says it was two farm dogs.']
     }},
-   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,trade:'visiting ice-sawyer',days:[10,19],voiceAfter:'2027-01-28',
+   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,trade:'visiting ice-sawyer',days:[10,19],
     looks:'sheepskin winter mittens, ice-spud slung over his coat, frost riming his brows',temper:'patient',
     day:[[6,[.5,38.5],'watches canal'],[11,'ice-brazier','warms hands'],[14,[.5,38.5],'guides blocks'],[19,'ice-bench','drinks tea'],[22,'bunkhouse']],home:'bunkhouse',
     lines:{
@@ -252,7 +252,7 @@ export default [
      trouble:['Keep your distance from the open saw-cut unless you want a cold bath.'],
      about:['Every January Niilo and I lend Baptiste a week on the saw-canal in trade for sawdust and salt pork.']
     }},
-   {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'visiting ice-hauler',days:[10,19],voiceAfter:'2027-01-28',
+   {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'visiting ice-hauler',days:[10,19],
     looks:'wool toque pulled low, wet sawdust across his leather apron, iron pike-pole in hand',temper:'quiet',
     day:[[6,'chute','packs sawdust'],[10,[.6,39.8],'poles ice cakes'],[15,'ice-brazier','heats tea'],[20,'ice-bench','rests'],[22,'bunkhouse']],home:'bunkhouse',
     lines:{
@@ -925,7 +925,7 @@ export default [
    {id:'forge-roll',x:-1.2,z:21.5,y:.6,label:'Look inside the forge cooling keg',text:'An oiled rag wrapped around two hand-forged horseshoe wedges and a small leather pouch of boot grease.',give:{wedge:2,grease:1}}
   ],
   people:[
-   {id:'eileen',name:'Eileen Bracken',sex:'f',age:53,craft:'roadhouse innkeeper',voiceAfter:'2027-01-28',
+   {id:'eileen',name:'Eileen Bracken',sex:'f',age:53,craft:'roadhouse innkeeper',
     looks:'iron-grey hair pinned neat, deep green wool shawl, brass ledger key at her belt',temper:'steady',
     day:[[6,'bench1','sweeps inn verandah'],[10,'inn','tends roadhouse hearth'],[15,'table1','sorts kitchen stores'],[19,'inn','pours supper bowls'],[22,'home']],
     home:'inn',
@@ -940,7 +940,7 @@ export default [
      trouble:['Put that iron away right now! My porch is a roadhouse, not a bush-camp tavern!','Take that nonsense back onto the highway before I fetch Calum with a red-hot bar!'],
      about:['Orville has watched that bell-tower since eighty-six; he knows every wagon axle on Highway 11 by its squeak.','Sylvie keeps our feed loft honest even when the wholesale wagons try to starve us out.']
     }},
-   {id:'calum',name:'Calum Tierney',sex:'m',age:47,craft:'blacksmith',voiceAfter:'2027-01-28',
+   {id:'calum',name:'Calum Tierney',sex:'m',age:47,craft:'blacksmith',
     looks:'soot-dark forearms, wide leather apron, burnt flannel sleeves rolled past the elbow',temper:'gruff',
     day:[[6,'grindstone1','dresses iron wedges'],[10,'grindstone1','hammers wagon tires'],[14,'smithy','forges horse shoes'],[19,'fire','drinks spruce beer'],[21,'home']],
     home:'cabin1',
@@ -955,7 +955,7 @@ export default [
      trouble:['I have a four-pound rounding hammer in my right hand. Think twice!','Step out of my forge before you learn how fast hot iron moves!'],
      about:['Eileen stood down two railway land-men in ninety-one with nothing but a broom and a tax receipt. My money is on her again.','Gideon has a calm hand with nervous Percherons, which saves my shins half the week.']
     }},
-   {id:'sylvie',name:'Sylvie Marcotte',sex:'f',age:36,craft:'storekeeper',voiceAfter:'2027-01-28',
+   {id:'sylvie',name:'Sylvie Marcotte',sex:'f',age:36,craft:'storekeeper',
     looks:'dark braid looped with red ribbon, chalk pencil tucked behind her ear, neat linen apron',temper:'brisk',
     day:[[6,'crates1','counts grain sacks'],[10,'crates1','weighs oat sacks'],[14,'store','keeps feed counter'],[18,'bench1','tallies freight bills'],[21,'home']],
     home:'store',
@@ -970,7 +970,7 @@ export default [
      trouble:['Out of my shop right now! Keep your hands clear of my counter!','Put that away before the whole crossing hears about it!'],
      about:['Orville swears somebody filed a false notch on the freight scale beam last Tuesday night.','Nora bakes forty loaves a week and still finds time to chase the hens out of her turnips.']
     }},
-   {id:'orville',name:'Orville Kester',sex:'m',age:62,trade:'bell-tower watchman',voiceAfter:'2027-01-28',
+   {id:'orville',name:'Orville Kester',sex:'m',age:62,trade:'bell-tower watchman',
     looks:'wind-chapped cheeks, brass pocket watch on a hemp cord, faded wool mackinaw',temper:'wry',
     day:[[6,'bench2','watches highway grade'],[9,[35.0,1.6],'argues over freight scale'],[14,'depot','logs scale receipts'],[18,'bench2','listens for gorge wind'],[21,'home']],
     home:'depot',
@@ -984,7 +984,7 @@ export default [
      trouble:['Easy there! One yank on that bell-rope brings six teamsters and a blacksmith running!','Put that iron down. This is a peaceful crossing.'],
      about:['Damien runs that flume saw like a fiddler, though he never oils the carriage until it shrieks.','Eileen has fed half this township on credit in bad winters. Nobody here is letting a syndicate push her out.']
     }},
-   {id:'damien',name:'Damien Pelletier',sex:'m',age:29,trade:'flume sawyer and teamster',voiceAfter:'2027-01-28',
+   {id:'damien',name:'Damien Pelletier',sex:'m',age:29,trade:'flume sawyer and teamster',
     looks:'cedar shavings in his dark curls, red wool sash, broad shoulders',temper:'cheerful',
     day:[[6,'sawhorse1','squares hemlock sills'],[10,'sawhorse1','saws gorge planks'],[14,'mill','runs flume wheel'],[18,'fire','plays mouth organ'],[21,'home']],
     home:'bunkhouse',
@@ -998,7 +998,7 @@ export default [
      trouble:['Whoa, easy friend! I am only holding a pine board here!','Take that back up to the road, not near my saw bench!'],
      about:['Callum MacQuarrie up at the shingle mill buys half our clear cedar trimmings when the road is dry.','Gideon swears the big bay mare understands English better than half the freight clerks.']
     }},
-   {id:'nora',name:'Nora Halstead',sex:'f',age:41,trade:'baker and laundress',voiceAfter:'2027-01-28',
+   {id:'nora',name:'Nora Halstead',sex:'f',age:41,trade:'baker and laundress',
     looks:'flour dusted across her apron, rolled sleeves, quick warm laugh',temper:'warm',
     day:[[5,'woodpile2','fires bake oven'],[9,'washing1','hangs roadhouse washing'],[13,'garden1','weeds turnip beds'],[17,'table1','cools oatcake tins'],[21,'home']],
     home:'cookhouse',
@@ -1012,7 +1012,7 @@ export default [
      trouble:['Put that away this instant! You will not frighten folks on my kitchen yard!','Leave us in peace! We have enough trouble with land-buyers without gunplay!'],
      about:['Sylvie knows the price of every sack of oats from Toronto to North Bay without opening a book.','Orville pretends to be gruff, yet he leaves suet on the bell-tower rail for the winter jays.']
     }},
-   {id:'gideon',name:'Gideon Marsh',sex:'m',age:22,trade:'relay hostler',voiceAfter:'2027-01-28',
+   {id:'gideon',name:'Gideon Marsh',sex:'m',age:22,trade:'relay hostler',
     looks:'straw stuck in his cap brim, leather harness punch on his hip, eager grin',temper:'earnest',
     day:[[6,'trough1','waters relay teams'],[10,'trough2','tends freight teams'],[14,'cart1','greases wagon hubs'],[18,'cart2','feeds yoke oxen'],[21,'home']],
     home:'bunkhouse',
@@ -1026,7 +1026,7 @@ export default [
      trouble:['Hey, do not spook the relay horses! Put that away!','Keep that iron away from my stable yard!'],
      about:['Calum is teaching me how to clinch a shoe nail without pricking the hoof.','Damien plays a mean mouth organ by the yard fire once the mill saw stops humming.']
     }},
-   {id:'hilaire',name:'Hilaire Mercier',sex:'m',age:44,trade:'timber syndicate buyer',voiceAfter:'2027-01-28',
+   {id:'hilaire',name:'Hilaire Mercier',sex:'m',age:44,trade:'timber syndicate buyer',
     looks:'stiff black felt hat, buttoned wool frock coat, brass pocket ledger held high',temper:'sharp',
     day:[[7,[36.2,0.8],'disputes scale reading'],[13,[35.6,3.2],'inspects turnout yard'],[17,'bench1','writes syndicate notes'],[21,'home']],
     home:'inn',
@@ -1040,7 +1040,7 @@ export default [
      trouble:['Good heavens, put that away! I am a licensed buyer, not a bush ruffian!','Keep back! You will hear from our Toronto solicitors!'],
      about:['That old watchman Orville acts like he carved the Wasi gorge with his bare thumbnails.','Brisson can shout till his face turns purple; the beam does not lie!']
     }},
-   {id:'marcel',name:'Marcel Brisson',sex:'m',age:39,trade:'highway freight teamster',voiceAfter:'2027-01-28',
+   {id:'marcel',name:'Marcel Brisson',sex:'m',age:39,trade:'highway freight teamster',
     looks:'heavy wool vest, rawhide whip tucked in his belt, flushed cheeks and loud voice',temper:'blunt',
     day:[[7,[35.4,-1.4],'argues over hay weight'],[13,[32.2,6.5],'checks wagon straps'],[17,'fire','drinks hot tea'],[21,'home']],
     home:'bunkhouse',
@@ -1213,7 +1213,7 @@ export default [
     give:{bannock:2,gold:3}}
   ],
   people:[
-   {id:'placide',name:'Placide Bélisle',sex:'m',age:62,craft:'portage warden',voiceAfter:'2027-01-28',
+   {id:'placide',name:'Placide Bélisle',sex:'m',age:62,craft:'portage warden',
     looks:'white beard trimmed neat, resin-stained canvas vest, brass surveyor’s rule in his pocket',temper:'measured',
     day:[[6,'depot','heats spruce pitch'],[10,[-2.8,-31.0],'checks canoe seams'],[14,[0,33.5],'tends the divide stone'],[18,'inn','shares brigade supper'],[21,'home']],
     home:'house1',
@@ -1227,7 +1227,7 @@ export default [
      trouble:['Put that away before you nick a birchbark rib!','Peace on the height of land, friend. Neither river wants blood in it.'],
      about:['Léandre up at the chapel has kept the rainfall ledger since eighty-two and still beats everybody at checkers.','Nadine’s pea soup at the Auberge is the only reason eastbound crews stop arguing long enough to eat.']
     }},
-   {id:'nadine',name:'Nadine Verville',sex:'f',age:49,craft:'innkeeper',voiceAfter:'2027-01-28',
+   {id:'nadine',name:'Nadine Verville',sex:'f',age:49,craft:'innkeeper',
     looks:'crisp white apron over slate-blue wool, braided chestnut hair, warm laugh',temper:'warm',
     day:[[6,'cookhouse','bakes sourdough loaves'],[10,[-3.4,8.5],'greets midday brigades'],[14,'inn','serves portage soup'],[18,'inn','pours evening tea'],[22,'home']],
     home:'inn',
@@ -1242,7 +1242,7 @@ export default [
      trouble:['Not in my doorway, thank you kindly! Take your temper back down the hill.','Put that iron away before I fetch my cast-iron ladle!'],
      about:['Hervé across the porch sells honest oilskin, though he guards his maple sugar like Crown silver.','Solange teaches twelve children in the morning and maps every beaver pond on the divide in the afternoon.']
     }},
-   {id:'herve',name:'Hervé Chabot',sex:'m',age:54,craft:'outfitter',voiceAfter:'2027-01-28',
+   {id:'herve',name:'Hervé Chabot',sex:'m',age:54,craft:'outfitter',
     looks:'brass spectacles perched low, neat grey moustache, twine spool looped on his belt',temper:'dry',
     day:[[6,'crates1','checks freight bales'],[10,[-3.5,-9.5],'sorts portage stock'],[14,'store','keeps trade counter'],[18,'bench1','reads Ottawa gazette'],[21,'home']],
     home:'store',
@@ -1257,7 +1257,7 @@ export default [
      trouble:['Easy with that near my oil barrels, friend!','Put it up! I keep a heavy ash yardstick behind the counter.'],
      about:['Placide claims birchbark beats cedar-strip canoes, and he has been winning that argument for forty years.','Romuald across the street can shrink an iron tire onto a cartwheel before the kettle boils.']
     }},
-   {id:'leandre',name:'Léandre Labbé',sex:'m',age:67,craft:'bell-ringer and surveyor',voiceAfter:'2027-01-28',
+   {id:'leandre',name:'Léandre Labbé',sex:'m',age:67,craft:'bell-ringer and surveyor',
     looks:'black wool cassock coat dusted with chalk, silver hair, brass pocket compass on a chain',temper:'gentle',
     day:[[6,'chapel','sweeps stone steps'],[10,[1.6,41.5],'checks watershed rain-gauge'],[14,'chapel','tends altar brass'],[18,'bench3','watches western light'],[21,'home']],
     home:'house2',
@@ -1271,7 +1271,7 @@ export default [
      trouble:['Lower that at once, please. This hilltop has kept the peace since the first portage trail.','Put it away; anger carries poorly up a steep grade.'],
      about:['Solange Perron has the sharpest surveyor’s eye I have seen since the Crown crew came through in seventy-nine.','Placide Bélisle built half the cedar yokes still riding down to Mattawa.']
     }},
-   {id:'solange',name:'Solange Perron',sex:'f',age:33,craft:'schoolmistress and mail clerk',voiceAfter:'2027-01-28',
+   {id:'solange',name:'Solange Perron',sex:'f',age:33,craft:'schoolmistress and mail clerk',
     looks:'ink-stained fingertips, neat slate-blue shawl, rolled linen map under one arm',temper:'bright',
     day:[[6,'station','sorts morning mail'],[10,[3.6,-5.5],'posts portage slate'],[14,'school','teaches watershed maps'],[18,'bench2','sketches creek notes'],[21,'home']],
     home:'school',
@@ -1285,7 +1285,7 @@ export default [
      trouble:['Keep that out of my mail office, please!','Put that away before you frighten the schoolchildren!'],
      about:['Léandre keeps an 1858 brass plumb-bob in the chapel vestibule that still reads true to the hair.','Fabien and Yvette pretend they cannot stand each other, yet they always split the mail-bag weight down the middle.']
     }},
-   {id:'romuald',name:'Romuald Archambault',sex:'m',age:46,craft:'wheelwright and smith',voiceAfter:'2027-01-28',
+   {id:'romuald',name:'Romuald Archambault',sex:'m',age:46,craft:'wheelwright and smith',
     looks:'heavy leather apron, soot across his brow, thick forearms',temper:'blunt',
     day:[[6,'smithy','stokes forge coal'],[10,[2.9,-23.0],'fits iron cart tires'],[14,'smithy','forges skidway pins'],[18,'inn','drinks spruce beer'],[21,'home']],
     home:'cabin2',
@@ -1300,7 +1300,7 @@ export default [
      trouble:['Drop that before I come out with my three-pound rounding hammer!','No foolishness beside my forge fire!'],
      about:['Hervé across the street keeps me in coal oil and tobacco, and I keep his freight wagon rolling.','The lower canoe skidway is missing half its oak pins since spring frost heaved the sills.']
     }},
-   {id:'fabien',name:'Fabien Courtemanche',sex:'m',age:31,trade:'Ottawa brigade guide',voiceAfter:'2027-01-28',
+   {id:'fabien',name:'Fabien Courtemanche',sex:'m',age:31,trade:'Ottawa brigade guide',
     looks:'bright woven sash, rolled wool sleeves, quick grin and loud voice',temper:'boisterous',
     day:[[6,'bunkhouse','packs cedar paddles'],[10,[2.0,22.5],'argues skidway right-of-way'],[14,[4.6,36.2],'lashes eastbound canoe'],[18,'inn','sings Mattawa shanties'],[21,'home']],
     home:'bunkhouse',
@@ -1314,7 +1314,7 @@ export default [
      trouble:['Whoa, easy! A friendly portage quarrel does not call for steel!','Save that for the wolves, friend!'],
      about:['Yvette Provencher can out-walk half the men on this ridge, though do not tell her I admitted it.','Placide’s spruce-gum pitch held my bow seam tight through three miles of Mattawa whitewater.']
     }},
-   {id:'yvette',name:'Yvette Provencher',sex:'f',age:38,trade:'Nipissing freight guide',voiceAfter:'2027-01-28',
+   {id:'yvette',name:'Yvette Provencher',sex:'f',age:38,trade:'Nipissing freight guide',
     looks:'sturdy wool cap, flour-dusted sleeves, brass pocket watch on her waistcoat',temper:'spirited',
     day:[[6,'cookhouse','pulls morning loaves'],[10,[-2.0,22.5],'debates Fabien on the grade'],[14,[-4.6,36.2],'checks westbound packs'],[18,'table1','shares warm bread'],[21,'home']],
     home:'cabin1',
@@ -1328,7 +1328,7 @@ export default [
      trouble:['Put that down right now! We settle disputes with stopwatches and honest loaves here.','No iron on the portage street, friend!'],
      about:['Fabien talks twice as loud as he paddles, yet he was first to lend his dry coat when a mail boy fell in the creek last autumn.','Solange’s maps have saved our westbound crew two hours of portage mud every spring.']
     }},
-   {id:'gaspard',name:'Gaspard Dionne',sex:'m',age:43,trade:'pack-horse teamster',voiceAfter:'2027-01-28',
+   {id:'gaspard',name:'Gaspard Dionne',sex:'m',age:43,trade:'pack-horse teamster',
     looks:'mud-spattered leather gaiters, faded blue wool toque, brass currycomb tucked in his sash',temper:'easy',
     day:[[6,'stable','harnesses pack teams'],[10,[-1.4,-41.5],'cinches freight packs'],[14,[3.4,-33.0],'waters dray horses'],[18,'fire','mends leather breeching'],[21,'home']],
     home:'bunkhouse',
@@ -1342,7 +1342,7 @@ export default [
      trouble:['Whoa now, do not spook my pack mares with that iron!','Keep back from the teams, friend!'],
      about:['Romuald keeps every tire on this street tight enough to ring like a bell.','Émilie carries twice her weight in willow baskets without spilling one loaf.']
     }},
-   {id:'emilie',name:'Émilie Robitaille',sex:'f',age:29,trade:'basket weaver and canoe lasher',voiceAfter:'2027-01-28',
+   {id:'emilie',name:'Émilie Robitaille',sex:'f',age:29,trade:'basket weaver and canoe lasher',
     looks:'woven cedar-bark apron, red neckerchief, bundle of split ash ribs under one arm',temper:'lively',
     day:[[6,'depot','soaks ash canoe ribs'],[10,[2.2,-35.0],'delivers willow pack baskets'],[14,[-3.2,-18.0],'lashes portage thwarts'],[18,'bench1','weaves spruce-root ties'],[21,'home']],
     home:'cabin1',
@@ -1356,7 +1356,7 @@ export default [
      trouble:['Put that away right now! Plenty of folks on this street right beside us!','Keep your temper off our portage road!'],
      about:['Toussaint claims he can roll a salt-pork barrel uphill without resting once, though he always stops to chat outside Chabot’s door.','Solange’s pupils bring me bundles of sweetgrass from the east pond every June.']
     }},
-   {id:'toussaint',name:'Toussaint Gagnon',sex:'m',age:35,trade:'brigade barrel-roller and runner',voiceAfter:'2027-01-28',
+   {id:'toussaint',name:'Toussaint Gagnon',sex:'m',age:35,trade:'brigade barrel-roller and runner',
     looks:'rolled flannel sleeves, wide leather belt, cheeky grin dusted with road chalk',temper:'jovial',
     day:[[6,'crates1','rolls salt-pork casks'],[10,[-1.8,-27.5],'hauls freight up the street'],[14,[2.8,-8.5],'unloads mail pouches'],[18,'inn','tells brigade yarns'],[21,'home']],
     home:'bunkhouse',
@@ -1537,7 +1537,7 @@ export default [
     give:{wedge:2,gold:3}}
   ],
   people:[
-   {id:'hector',name:'Hector Paquette',sex:'m',age:58,craft:'station agent and telegrapher',voiceAfter:'2027-01-28',
+   {id:'hector',name:'Hector Paquette',sex:'m',age:58,craft:'station agent and telegrapher',
     looks:'green celluloid eyeshade, brass pocket watch chained across his waistcoat, ink-stained cuffs',temper:'crisp',
     day:[[6,'station','taps morning wire'],[10,[4.2,4.8],'checks semaphore orders'],[14,'station','stamps freight waybills'],[18,'bench2','compares pocket watches'],[21,'home']],
     home:'house1',
@@ -1551,7 +1551,7 @@ export default [
      trouble:['Put that iron away on company platform right now!','Step back from my ticket window with that weapon!'],
      about:['Cyprien Lemieux can balance a six-ton flatcar dead over the turntable kingpin by ear alone.','Noémie Castonguay ties a neater Royal Mail cinch than any clerk on the whole North Bay subdivision.']
     }},
-   {id:'cora',name:'Cora Halpenny',sex:'f',age:46,craft:'boarding-house keeper',voiceAfter:'2027-01-28',
+   {id:'cora',name:'Cora Halpenny',sex:'f',age:46,craft:'boarding-house keeper',
     looks:'warm mustard wool shawl, starched apron, cast-iron dinner triangle hanging from her porch',temper:'warm',
     day:[[6,'inn','stokes morning range'],[10,[9.8,-21.5],'airs boarding-house rugs'],[14,'inn','serves section-crew dinner'],[18,'inn','pours hot tea'],[22,'home']],
     home:'inn',
@@ -1566,7 +1566,7 @@ export default [
      trouble:['Not on my boarding-house steps! Put that away this instant!','Take that nonsense back out onto the highway!'],
      about:['Noémie across the lane stocks better tea and salt pork than half the big shops in North Bay.','Ewan MacAllister eats twice as much stew as any two brakemen and earns every bite at his anvil.']
     }},
-   {id:'barnaby',name:'Barnaby Quinton',sex:'m',age:51,craft:'water-tower pumpman',voiceAfter:'2027-01-28',
+   {id:'barnaby',name:'Barnaby Quinton',sex:'m',age:51,craft:'water-tower pumpman',
     looks:'soot-smudged canvas overalls, brass pressure gauge on his belt, oilcan tucked in his hip pocket',temper:'dry',
     day:[[6,'water-tower','checks tank frost-box'],[10,[-13.0,14.5],'oils spout pulley chains'],[14,'woodpile1','stacks boiler birch'],[18,'fire','smokes cedar pipe'],[21,'home']],
     home:'bunkhouse',
@@ -1580,7 +1580,7 @@ export default [
      trouble:['Easy with that iron near my boiler fittings!','Back off, friend! I carry a two-foot pipe wrench for stubborn valves.'],
      about:['Hector watches that telegraph key like a hawk watches a meadow mouse.','Cyprien’s crew built that granite turntable pit true to a sixteenth of an inch.']
     }},
-   {id:'cyprien',name:'Cyprien Lemieux',sex:'m',age:39,craft:'section foreman',voiceAfter:'2027-01-28',
+   {id:'cyprien',name:'Cyprien Lemieux',sex:'m',age:39,craft:'section foreman',
     looks:'heavy leather gauntlets, red plaid flannel shirt, railway spike hammer looped at his belt',temper:'hearty',
     day:[[6,'barn','checks tie flatcar'],[10,[17.2,18.8],'spins turntable bridge'],[14,[19.0,15.5],'checks turnout points'],[18,'inn','shares dinner yarn'],[21,'home']],
     home:'bunkhouse',
@@ -1594,7 +1594,7 @@ export default [
      trouble:['Whoa now! Put that iron up before my section crew comes out with six-foot lining bars!','No weapons in my turntable yard!'],
      about:['Ewan MacAllister can bend a cold steel fishplate straight without cracking a single bolt hole.','Octave Rancourt stacks milk cans faster than two men can roll them off the freight ramp.']
     }},
-   {id:'noemie',name:'Noémie Castonguay',sex:'f',age:32,craft:'storekeeper and postmistress',voiceAfter:'2027-01-28',
+   {id:'noemie',name:'Noémie Castonguay',sex:'f',age:32,craft:'storekeeper and postmistress',
     looks:'neat burgundy wool cardigan, brass post-scale key on a ribbon, keen humorous eyes',temper:'brisk',
     day:[[6,'store','sorts royal mail'],[10,[-8.8,-20.5],'weighs freight parcels'],[14,'store','keeps post counter'],[18,'bench3','tallies express bills'],[21,'home']],
     home:'store',
@@ -1609,7 +1609,7 @@ export default [
      trouble:['Out of my post office right now! Keep your hands off that weapon!','Put that away before Hector wires the North Bay constable!'],
      about:['Cora’s boarding house across the lane keeps every lonely brakeman cheerful through a three-day snowstorm.','Clémentine’s schoolchildren love watching the express hook snatch the mailbag at noon.']
     }},
-   {id:'ewan',name:'Ewan MacAllister',sex:'m',age:44,craft:'rail-bender and blacksmith',voiceAfter:'2027-01-28',
+   {id:'ewan',name:'Ewan MacAllister',sex:'m',age:44,craft:'rail-bender and blacksmith',
     looks:'charcoal-dusted leather apron, rolled wool sleeves, iron tongs resting against his knee',temper:'gruff',
     day:[[6,'smithy','fires rail-bender forge'],[10,[3.6,20.5],'hammers rail fishplates'],[14,'smithy','forges turnout wedges'],[18,'fire','drinks spruce beer'],[21,'home']],
     home:'cookhouse',
@@ -1624,7 +1624,7 @@ export default [
      trouble:['Drop that iron before you find out how heavy a railway spike-maul feels!','Step back from my forge door right now!'],
      about:['Barnaby treats that cedar water tank like a prized violin, and truthfully it runs sweeter than one.','Arthur Delorme talks twice as fast as he swings a shovel, yet he never misses a loose bolt.']
     }},
-   {id:'clementine',name:'Clémentine Ouellet',sex:'f',age:28,craft:'section schoolmistress',voiceAfter:'2027-01-28',
+   {id:'clementine',name:'Clémentine Ouellet',sex:'f',age:28,craft:'section schoolmistress',
     looks:'slate-green wool jacket, chalk-dusted fingers, neatly bound railway geography primer',temper:'bright',
     day:[[6,'school','opens classroom shutters'],[10,[25.5,-19.0],'chalks railway arithmetic'],[14,'school','teaches section children'],[18,'bench2','reads timetables'],[21,'home']],
     home:'cabin1',
@@ -1638,7 +1638,7 @@ export default [
      trouble:['Keep that far away from my schoolhouse steps, please!','Put that away right now! Children walk this lane!'],
      about:['Hector lends us old telegraph paper ribbons so the younger ones can practise their handwriting.','Noémie saves peppermint drops under her counter for whoever spells Saskatchewan right on the first try.']
     }},
-   {id:'octave',name:'Octave Rancourt',sex:'m',age:35,trade:'freight and ice-house clerk',voiceAfter:'2027-01-28',
+   {id:'octave',name:'Octave Rancourt',sex:'m',age:35,trade:'freight and ice-house clerk',
     looks:'canvas freight vest, brass tally pencil behind his ear, sawdust on his heavy boots',temper:'steady',
     day:[[6,'icehouse','packs milk-can ice'],[10,[14.2,3.6],'tallies platform crates'],[14,'depot','loads baggage shed'],[18,'table1','shares crew supper'],[21,'home']],
     home:'cabin2',
@@ -1652,7 +1652,7 @@ export default [
      trouble:['Whoa, easy with that around the freight deck!','Put that away! We run a quiet siding here!'],
      about:['Cyprien has the strongest back on the North Bay subdivision and the loudest laugh at supper.','Cora Halpenny keeps a warm pot of tea ready whenever the night freight drops late baggage.']
     }},
-   {id:'arthur',name:'Arthur Delorme',sex:'m',age:26,trade:'switchman and section hand',voiceAfter:'2027-01-28',
+   {id:'arthur',name:'Arthur Delorme',sex:'m',age:26,trade:'switchman and section hand',
     looks:'striped ticking railway cap, red signal kerchief at his throat, oilcan in his left hand',temper:'cheerful',
     day:[[6,'barn','oils switch lanterns'],[10,[-6.8,6.5],'checks mail-crane jaws'],[14,[11.5,11.5],'greases turnout points'],[18,'fire','plays tin whistle'],[21,'home']],
     home:'cabin2',

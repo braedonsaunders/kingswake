@@ -2718,7 +2718,7 @@ const clusters=[
   ],
   people:[
    {
-    id:'odilon',name:'Odilon Bélanger',sex:'m',age:56,craft:'camp cook',voiceAfter:'2027-01-28',
+    id:'odilon',name:'Odilon Bélanger',sex:'m',age:56,craft:'camp cook',
     looks:'flour-dusted apron tied over wool trousers, iron ladle tucked in his belt',temper:'proud',
     day:[[5,'cookhouse','stirs pea soup'],[11,'triangle-post','watches the water'],[12,'cookhouse','cooks dinner'],[18,'deck-bench','drinks tea'],[22,'cookhouse']],
     home:'cookhouse',
@@ -2748,7 +2748,7 @@ const clusters=[
     }
    },
    {
-    id:'callie',name:'Callie MacLeod',sex:'f',age:38,role:'boom boss',voiceAfter:'2027-01-28',
+    id:'callie',name:'Callie MacLeod',sex:'f',age:38,role:'boom boss',
     looks:'rolled flannel sleeves, brass tally rule on a lanyard, corked boots left by the shanty door',temper:'dry',
     day:[[6,[2.8,7.8],'checks the boom chains'],[12,'cookhouse','eats dinner'],[14,[2.4,6.6],'tends the windlass'],[19,'bunkhouse','keeps tally'],[22,'bunkhouse']],
     home:'bunkhouse',
@@ -2777,7 +2777,7 @@ const clusters=[
     }
    },
    {
-    id:'toby',name:'Toby Marsh',sex:'m',age:44,craft:'river smith',voiceAfter:'2027-01-28',
+    id:'toby',name:'Toby Marsh',sex:'m',age:44,craft:'river smith',
     looks:'soot-dark leather apron, scarred knuckles, wool cap pulled low over his ears',temper:'quiet',
     day:[[6,[-10.2,1.6],'hammers boom chains'],[12,'cookhouse','eats dinner'],[13,[-10.2,1.6],'forges iron dogs'],[18,'pier-lantern-w','trims the wicks'],[21,'bunkhouse']],
     home:'bunkhouse',
@@ -2879,7 +2879,7 @@ const clusters=[
   ],
   people:[
    {
-    id:'arthur',name:'Arthur Bell',sex:'m',age:63,role:'salvage diver',voiceAfter:'2027-01-28',
+    id:'arthur',name:'Arthur Bell',sex:'m',age:63,role:'salvage diver',
     looks:'heavy knit wool jersey, white side-whiskers, brass pocket barometer on a leather strap',temper:'measured',
     day:[[6,[1.2,6.4],'checks the diving rig'],[11,'chart-cabin','reads the charts'],[14,[-2.6,7.0],'watches the clear water'],[18,'deck-bench','rests his knees'],[21,'chart-cabin']],
     home:'chart-cabin',
@@ -2908,7 +2908,7 @@ const clusters=[
     }
    },
    {
-    id:'maren',name:'Maren Lindqvist',sex:'f',age:34,craft:'marine clerk',voiceAfter:'2027-01-28',
+    id:'maren',name:'Maren Lindqvist',sex:'f',age:34,craft:'marine clerk',
     looks:'navy oilskin coat, brass dividers tucked in her breast pocket, ink-stained cuffs',temper:'crisp',
     day:[[6,'chart-cabin','keeps the sounding ledger'],[10,[5.8,2.0],'watches the channel buoy'],[14,'chart-cabin','draws reef bearings'],[18,'buoy-post','checks the lantern'],[22,'chart-cabin']],
     home:'chart-cabin',
@@ -3032,7 +3032,7 @@ const clusters=[
    ],
    people:[
     {
-     id:'hector',name:'Hector Beaulieu',sex:'m',age:59,craft:'cooper & bandmaster',voiceAfter:'2027-01-28',
+     id:'hector',name:'Hector Beaulieu',sex:'m',age:59,craft:'cooper & bandmaster',
      looks:'rolled linen shirtsleeves, leather cooper apron over Sunday waistcoat, brass tuning fork in his pocket',temper:'warm',
      day:[[6,[.6,-3.6],'mends the barrel-organ'],[11,[4.8,2.4],'checks the barrel lashings'],[14,[-1.8,-2.8],'runs afternoon rehearsal'],[18,[0,-3.4],'conducts the dusk waltz'],[22,[.2,-3.4],'cranks the lantern waltz']],
      trade:{sells:{oil:36,sugar:28,cloth:46},buys:{fish:24,peg:28,wood:20}},
@@ -3061,7 +3061,7 @@ const clusters=[
      }
     },
     {
-     id:'celeste',name:'Céleste Moreau',sex:'f',age:31,craft:'dance mistress',voiceAfter:'2027-01-28',
+     id:'celeste',name:'Céleste Moreau',sex:'f',age:31,craft:'dance mistress',
      deals:[
       {
        say:'Have you heard rumours of a fog rendezvous out on the reach?',
@@ -3096,7 +3096,7 @@ const clusters=[
      }
     },
     {
-     id:'gaspard',name:'Gaspard Leduc',sex:'m',age:44,craft:'cornetist',voiceAfter:'2027-01-28',
+     id:'gaspard',name:'Gaspard Leduc',sex:'m',age:44,craft:'cornetist',
      looks:'tilted woven straw boater, unbuttoned navy band jacket, polished brass cornet slung on a cord',temper:'easygoing',
      day:[[6,'band-bench','asleep in the bandstand'],[17,[2.0,-3.2],'polishes his brass cornet'],[19,[2.2,-3.4],'plays cornet for the waltz'],[2,'band-bench','dozes after the last set']],
      lines:{
@@ -3183,7 +3183,7 @@ const clusters=[
    ],
    people:[
     {
-     id:'barnaby',name:'Barnaby Rook',sex:'m',age:56,craft:'fog-bell keeper',voiceAfter:'2027-01-28',
+     id:'barnaby',name:'Barnaby Rook',sex:'m',age:56,craft:'fog-bell keeper',
      looks:'dripping yellow oilskin coat, knitted wool watch cap, brass lanyard wrapped round one gloved fist',temper:'watchful',
      day:[[0,[.8,1.8],'tends the bronze fog-bell'],[12,[-.8,1.6],'chalks the blind-lot board']],
      lines:{
@@ -3211,7 +3211,7 @@ const clusters=[
      }
     },
     {
-     id:'mireille',name:'Mireille Vasseur',sex:'f',age:42,craft:'blind-lot broker',voiceAfter:'2027-01-28',
+     id:'mireille',name:'Mireille Vasseur',sex:'f',age:42,craft:'blind-lot broker',
      looks:'heavy charcoal wool shawl, fingerless mittens, chalk stub behind one ear, hooded tin bullseye lantern at her belt',temper:'sharp',
      day:[[0,[2.2,-.4],'calls blind lots from the east catwalk'],[12,[2.0,.6],'weighs unbranded kegs by hand']],
      deals:[
@@ -3256,7 +3256,7 @@ const clusters=[
      }
     },
     {
-     id:'verner',name:'Quiet Watcher (Inspector Verner)',sex:'m',age:47,craft:'uninvited customs watcher',voiceAfter:'2027-01-28',
+     id:'verner',name:'Quiet Watcher (Inspector Verner)',sex:'m',age:47,craft:'uninvited customs watcher',
      looks:'long dark-navy greatcoat with collar turned high, unlit black gig moored behind him, leather pocket ledger tucked beneath his cuff',temper:'guarded',
      day:[[0,[-3.6,-.2],'counts hulls beside the unlit black gig'],[12,[-3.5,.4],'jots boat lengths in a hidden notebook']],
      deals:[
@@ -5870,7 +5870,7 @@ const stops=[
    {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
   ],
   people:[
-   {id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'picnic accordionist',days:[85,92],voiceAfter:'2027-01-28',
+   {id:'lorenzo',name:'Aldo Marchetti',sex:'m',age:26,trade:'picnic accordionist',days:[85,92],
     looks:'purple berry stains on his thumbs, button accordion strapped across his chest, wide August grin',temper:'warm',
     day:[[7,'picnic-bench','plays summit tunes'],[12,'picnic-fire','stirs berry kettle'],[16,'picnic-bench','plays tarantella'],[20,'picnic-fire','rests by embers']],
     lines:{
@@ -5883,7 +5883,7 @@ const stops=[
      trouble:['Easy up here on the granite, friend! Mind the jam kettle!'],
      about:['My brother Bruno stayed down at the rock cut guarding the powder kegs, so I promised him two jars of summit jam.']
     }},
-   {id:'cyril',name:'Cyril Hawkes',sex:'m',age:22,trade:'survey rodman & weighmaster',days:[85,92],voiceAfter:'2027-01-28',
+   {id:'cyril',name:'Cyril Hawkes',sex:'m',age:22,trade:'survey rodman & weighmaster',days:[85,92],
     looks:'sunburned cheeks, survey notebook tucked in his belt, tin lard pail hanging from his wrist',temper:'earnest',
     day:[[7,'berry-board','checks steelyard'],[11,[0,-6.5],'scouts north ledge'],[15,'berry-board','tallies pails'],[19,'picnic-fire','tastes compote']],
     lines:{
