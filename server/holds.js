@@ -40,6 +40,7 @@ import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,tr
 import {thanks} from '../shared/firstLight.js'
 import {arrival,along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
+import {bearing} from '../shared/raids.js'
 import {later as raidLater,raidAction,parley,sweep} from './raids.js'
 import {tickBoat,beach} from './getaway.js'
 import {barriers,touching} from '../shared/fending.js'
@@ -709,7 +710,12 @@ function open(world,h){
  }
  // Up, whatever the hour. What they were doing is put down first.
  c.rouse=(q,what)=>{c.minds.get(q)?.run.return?.();delete q.held;c.minds.set(q,{run:(function*(){yield* what;yield* q.kid?play(world,c,q):c.life(q)})(),e:now()})}
- c.row=clear=>{const way=clear?seaway(chart,h,null,barriers(chart,h,440,world.w.province.builds,moored(world,null)))||(c.way??=seaway(chart,h)):c.way??=seaway(chart,h);return way&&iced(chart,way.p)?null:way}
+ c.row=(clear,landing,avoid)=>{
+  const near=clear&&barriers(chart,h,440,world.w.province.builds,moored(world,null))
+  let way=clear&&seaway(chart,h,landing,near,avoid)
+  if(!way&&!landing)way=c.way??=seaway(chart,h)
+  return way&&iced(chart,way.p)?null:way
+ }
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
  c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h)
  // A raid cut short by a restart is over. The next one is as far off as after any other.
@@ -736,10 +742,20 @@ function iced(chart,p){
  return false
 }
 // near: piers and moored ships to keep clear of.
-function seaway(chart,h,to,near){
+function seaway(chart,h,to,near,avoid){
  const step=9,n=38,wet=(x,z,d=.75)=>chart.water(x,z)&&chart.height(x,z)<-d&&!(near?.length&&touching(near,{x,z,yaw:0},{L:4,B:3})>0)
- let land=to||null
- for(let r=4;r<100&&!land;r+=2)for(let i=0;i<24;i++){const a=i*PI/12,x=h.x+r*sin(a),z=h.z+r*cos(a);if(wet(x,z,.42)){land={x,z,a};break}}
+ // A returning scout looks a little farther along the bank. Remember
+ // the nearest way in for a cove with only one usable beach.
+ let land=to,first
+ if(land&&near&&!wet(land.x,land.z,.4))return null
+ for(let r=4;r<100&&!land;r+=2)for(let i=0;i<24;i++){
+  const a=i*PI/12,x=h.x+r*sin(a),z=h.z+r*cos(a)
+  if(!wet(x,z,.42))continue
+  const q={x,z}
+  first??={q,r}
+  if(bearing(h,q)!==avoid||r>first.r+18){land=r>first.r+18?first.q:q;break}
+ }
+ land??=first?.q
  if(!land)return null
  const key=(i,j)=>i+j*200,at=(i,j)=>[land.x+i*step,land.z+j*step],from=new Map([[key(0,0),null]]),queue=[[0,0]];let end=null,best=-1
  for(let k=0;k<queue.length&&k<5200;k++){
