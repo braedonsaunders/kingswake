@@ -7,6 +7,17 @@ export const owl={value:0}
 
 export {carry,pace} from './webgpu/imageMotion.js'
 
+// A skeleton can have dozens of joints but only a hat and a tool to
+// draw. Bones have no draw or layer state to pass on to their children.
+class LowPipeline extends T.StandardDrawingPipeline{
+ project(object,camera,order,list,clip){
+  if(!object.visible)return
+  if(!object.isBone)return super.project(object,camera,order,list,clip)
+  const children=object.children
+  for(let i=0;i<children.length;i++)this.project(children[i],camera,order,list,clip)
+ }
+}
+
 // A town freezes its children before their first draw. When their parent
 // moves, carry the frozen children with it too, as on the old renderer.
 const baseUpdateWorld=T.Object3D.prototype.updateMatrixWorld
@@ -33,6 +44,7 @@ function updateVisibleWorld(obj,force,skipped){
  }
 }
 export function optics(renderer,camera,weather,quality){
+ if(quality==='low'&&!(renderer.drawingPipeline instanceof LowPipeline))renderer.drawingPipeline=new LowPipeline()
  for(const [name,value] of Object.entries(echoUniforms()))weather[name]??=value
  lampSight(weather,camera.position)
  weather.owl=owl
