@@ -8,9 +8,10 @@ import {spacing} from '../shared/grove.js'
 // marsh, meadow, field and bare rock, then sand or clay, leaf fall, depth of water and damp or exposed ledge.
 export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.(X,Z)??36){
  const k=4*i,m=country.mix(X,Z)
- let marsh=Math.min(1,m[1]+m[3]+m[4]),mead=Math.min(1,m[6]+m[10]*.85+m[7]*.5),rock=m[8]
+ let marsh=Math.min(1,m[1]+m[3]+m[4]),mead=Math.min(1,m[6]+m[7]*.5),rock=m[8]
  const f=country.forest(X,Z),leaf=f.leaf,needle=f.pine+f.jack+f.spruce+f.fir+f.cedar+f.larch,near=country.nearWater(X,Z)
  let litter=Math.min(1,leaf/(leaf+needle+.06)),shade=Math.min(1,f.shut*1.85)
+ const verge=m[10]*shade
  let damp=Math.min(1,m[2]*.8+(near<5?1-near/5:0))
  const st=standAt(country,X,Z,h,{w:f,near})
  if(st.strength>.2){
@@ -57,6 +58,10 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
   ledge+=(Math.max(bare,lip)-ledge)*w
   beach*=1-w
  }
+ // A road cell spans twenty metres. Keep the forest floor at the
+ // sides of the track, which the shader draws at its actual width.
+ shade=Math.max(shade,verge)
+ mead=Math.min(1,mead+m[10]*.85*(1-shade))
  // Grass gives way to fallen needles in the shade. Store the two
  // on opposite sides of neutral so the transition follows the trees.
  shade*=1-Math.max(mead,m[5],marsh,beach)
