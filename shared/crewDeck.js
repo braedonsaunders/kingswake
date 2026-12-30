@@ -1,5 +1,6 @@
 // Positions stay in the hull's own frame even during fast passage.
 import {form,hullPlan,stowage} from './hullDeck.js'
+import {chartDeck,wayTo} from './deckChart.js'
 import {hulls,gunAt} from './navy.js'
 const {hypot,abs,sin,cos,PI}=Math
 const decks=new Map()
@@ -45,7 +46,12 @@ export function crewDeck(hull){
  post('bail',0,stores.hole*L)
  post('watch',-B*.24,-L*.26,0,0)
  post('deck',0,-L*.395,0,0)
- const plan={B,start,posts,pacing:d.pacing}
+ // A post points at the thing in use. A place is where a pair of feet goes.
+ const places=posts.map(({job,i,yaw,at:{x,y,z}})=>({place:job+i,x,y,z,yaw,kind:job}))
+ // Build the walking chart only when a hand actually needs a route.
+ let chart
+ const way=(from,to)=>wayTo(chart??=chartDeck(d),from,to)
+ const plan={B,start,posts,pacing:d.pacing,places,way}
  decks.set(hull,plan);return plan
 }
 export const inReach=(q,o)=>abs(o.at.y-q.y)<.83&&hypot(o.x-q.x,o.z-q.z)<=o.reach
