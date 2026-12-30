@@ -1205,7 +1205,7 @@ function step(w,s,h,helm){
   }
   if(!s.route.length){
    const dock=dockTarget(chart,s,havens(w))
-   hold(s);msg(w,s,dock?.near?dock.port.name+' pier · '+Math.round(dock.distance)+' m · Ready to dock':'On station  ·  Anchor down','anchor')
+   hold(s);msg(w,s,dock?.near?dock.port.name+' pier · '+Math.round(dock.distance)+' m · Anchor down':'On station  ·  Anchor down','anchor')
   }else{
    const drift=flow.steam?0:Math.atan2(.5*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
    // Correct cross-track drift long before the end of an open-water
