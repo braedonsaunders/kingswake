@@ -1,3 +1,4 @@
+import {listed} from '../shared/getaway.js'
 import {rationsLeft} from './townSteps.js'
 import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight} from '../shared/reeds.js'
 import {assaults,within} from '../shared/raids.js'
@@ -85,7 +86,9 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   const onHand=suppliesAt(g.w,g.p,h)
   goalActions=new Map()
-  return `${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section><h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
+  const boat=d.boat
+  const chase=boat?.out&&boat.got&&!boat.sunk?`<div class="hb-matter"><h3>Leaving by boat</h3><p>Still aboard · ${safe(listed(boat.got))}. Stop the boat to get it back.</p></div>`:''
+  return `${chase}${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section><h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
    const act=!o.ok&&townGoalAction(o,h,d,t,onHand)
    const actBtn=act&&!(act.op==='book'&&act.tab==='town')?(goalActions.set(i,act),b_('go-goal/'+i,safe(act.label),'in')):''
    return `<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><div class="hb-goal-end">${o.of>1||!o.ok?`<b>${o.n} / ${o.of}</b>`:''}${actBtn}</div></div>`
