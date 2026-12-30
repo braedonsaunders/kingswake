@@ -1,4 +1,4 @@
-import {depth,packedSnow} from './landSnow.js'
+import {depth,packedSnow,windDrift} from './landSnow.js'
 import {Fn,positionPrevious,If,abs,add,cameraPosition,clamp,div,dot,exp,float,floor,fract,fwidth,length,mat2,max,min,mix,mul,normalize,positionView,select,sign,sin,smoothstep,step,sub,vec2,vec3} from 'three/tsl'
 import {vec4,Loop,attribute,uniform,uniformArray,varying,positionGeometry,normalGeometry,modelWorldMatrix,positionWorld,texture,property} from 'three/tsl'
 import {MeshStandardMaterial} from 'three/webgpu'
@@ -10,7 +10,7 @@ import {roadAt} from '../roads.js'
 import {soilStart,earthMaps,period} from '../earth.js'
 import {stoneMaps} from '../wildStone.js'
 import {trod} from '../trodden.js'
-import {anchored,live} from './land.js'
+import {anchored,live,whim} from './land.js'
 
 // Granite breaks into uneven blocks, each leaning its own way.
 function shards(q,cell){
@@ -56,7 +56,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  const {vault}=skyLight(sky),holes=uniformArray(cuts),axes=uniformArray(cutDirs)
  const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p)
  earthMaps()
- const slope=property('vec3'),roughness=property('float'),pool=property('float')
+ const slope=property('vec3'),roughness=property('float'),pool=property('float'),glint=property('float')
  const colour=()=>{
   const bank=positionWorld,bankNormal=tiles?.bankNormal??varying(normalGeometry)
   const base=modelWorldMatrix.element(3).xyz
@@ -339,7 +339,26 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soilC.mulAssign(mix(vec3(1),vec3(1.16,.86,.64),max(frost.x,frost.y)))
   soilC.mulAssign(mix(vec3(1),vec3(.93,1.25,.76),frost.w))
   const heel=packedSnow(near.xz,origin.xz)
-  const powder=vec3(.86,.89,.93).mul(add(.81,mul(.28,drift)),heel.mul(vec3(.53,.44,.34)).oneMinus())
+  const powder=vec3(.86,.89,.93).mul(add(.81,mul(.28,drift)),heel.mul(vec3(.53,.44,.34)).oneMinus()).toVar()
+  glint.assign(0)
+  If(snowCover.greaterThan(.005).and(range.lessThan(32)),()=>{
+   const crystal=mineral(uv(1.38)).toVar(),close=smoothstep(5,32,range).oneMinus()
+   const crust=needles.g.mul(.58).add(crystal.a.mul(.42)).sub(.5)
+   powder.mulAssign(crust.mul(.22,close).add(1))
+   // The slope of the compressed snow, in metres. Its edges catch
+   // the same low sun as the ripples the wind leaves between trees.
+   const mound=windDrift(near.xz,origin.xz)
+   const h=heel.mul(-.014).add(crust.mul(.0017),mound).toVar()
+   const dx=near.xz.dFdx(),dy=near.xz.dFdy()
+   const det=dx.x.mul(dy.y).sub(dx.y.mul(dy.x))
+   const rise=dy.mul(h.dFdx()).sub(dx.mul(h.dFdy())).mul(det.sign()).div(det.abs().max(.0000001)).clamp(-.65,.65)
+   soilN.addAssign(vec3(rise.y.negate(),0,rise.x).mul(close,snowCover,1.8))
+   // A few ice grains flash in direct sun. Fade them before the
+   // footprint exceeds one grain, or the snow crawls as we walk.
+   const grains=uv(.875).fract().mul(256).floor()
+   const sharp=smoothstep(.001,.0045,fwidth(near.xz).length()).oneMinus()
+   glint.assign(smoothstep(.969,.997,whim(grains)).mul(sharp,crystal.g,snowCover,sunDir.y.clamp()))
+  })
   soilC.assign(mix(soilC,powder,snowCover))
   soilN.mulAssign(snowCover.mul(.56).oneMinus())
   // No wave has wet the shore since the lake froze.
@@ -354,7 +373,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  mat.kw={key:'shore',colour,bump:()=>slope,rough:()=>roughness,
   finish:({reflectedLight,at})=>{
    const sun=mix(1,cloudShade(at.xz),cloudBand.y)
-   reflectedLight.directDiffuse.mulAssign(sun)
+   reflectedLight.directDiffuse.mulAssign(sun.mul(mix(vec3(1),vec3(1.095,1.035,.945),frost.z).add(glint)))
    reflectedLight.directSpecular.mulAssign(sun)
   },
   output:({at,colour})=>{

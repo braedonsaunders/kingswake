@@ -1,4 +1,4 @@
-import {weathering,foliage} from './seasonView.js'
+import {weathering,foliage,snowOn} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
@@ -44,11 +44,18 @@ function ringMap(){
 // The falling tree rotates about the saw kerf. At impact the lower
 // sawlog remains where the server put it, aligned with the last stroke.
 function timber(group,models,chart,wood){
+ snowOn(wood)
  const ends=group('Heartwood',new T.CircleGeometry(1,18).rotateX(-Math.PI/2),wood,512)
  const shell=new T.CylinderGeometry(.97,1.075,1,18,1,true)
  shell.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(shell.attributes.position.count*3).fill(1),3))
- const pine=group('Split logs',shell,models.pine,256,true)
- const birch=group('Birch logs',shell,models.birch,256,true)
+ // Split logs lie flat. Keep their snow off the shared upright boles.
+ function split(name,bark){
+  const m=bark.clone()
+  m.kw=bark.kw
+  snowOn(m,false,'log')
+  return group(name,shell,m,256,true)
+ }
+ const pine=split('Split logs',models.pine),birch=split('Birch logs',models.birch)
  const cut=group('Fresh axe cuts',new T.CylinderGeometry(1.01,1.01,1,13,1,true),wood,256)
  const fragment=group('Wood splinters',new T.TetrahedronGeometry(),new T.MeshLambertMaterial({color:0xe9b773}),960)
  const p=new T.Object3D(),v=new T.Vector3(),axis=new T.Vector3(),q=new T.Quaternion()

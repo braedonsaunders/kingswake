@@ -1,3 +1,4 @@
+import {snowOn} from './seasonView.js'
 import {seated} from './seats.js'
 import * as T from 'three/webgpu'
 import library from './library.js'
@@ -90,7 +91,10 @@ function layPropArr(arr,targets,k,layer,real,maxW=0,mipFrom=0,mipTo=Infinity,hal
 }
 
 const material=new T.MeshStandardMaterial({name:'Goods',metalness:1})
-if(page)material.kw=goods(sheets)
+if(page){
+ material.kw=goods(sheets)
+ snowOn(material,false,'goods')
+}
 
 // The one lamp that can go out by itself is the one being carried.
 export const flame={value:1}
