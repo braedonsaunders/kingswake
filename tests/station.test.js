@@ -168,6 +168,10 @@ test('a previous station save yields street plots without resettling the station
  try{
   settleCities(w,true)
   assert.ok(hotel.plot.gone&&!s.ledge.plot.gone)
+  assert.ok(!hotel.counter.when())
+  const errands=s.marks.find(m=>m.id==='parcels').talk.nodes.first.choices
+  assert.ok(!errands.find(c=>c.to==='hotel').when())
+  assert.ok(errands.find(c=>c.to==='cafe').when())
   assert.ok(s.street.some(b=>b.n&&!b.plot.gone))
   assert.deepEqual(w.people[1].travel,passenger)
   assert.deepEqual(w.earth,before)
@@ -212,13 +216,17 @@ test('all street batches build on the survey with finite vertices',async()=>{
  const {streetGround}=await import('../src/portsCitiesYard.js')
  const {Mason}=await import('../src/portsMason.js')
  const a=new World().atlas
- for(const row of [{front:true},{stock:true},{ground:true}]){
+ for(const row of [{front:true},{stock:true},{ground:true},{near:true,lots:s.street.filter(b=>b.bay)}]){
   const m=new Mason()
   const parts=row.ground?streetGround(m,s,a):stationBlocks(m,s,row,()=>{})
   assert.ok(Array.from(parts).length>1)
-  const g=m.batches.plain.geometry()
-  assert.ok(g.index.count>0&&g.attributes.position.array.every(Number.isFinite))
-  g.dispose()
+  assert.ok(m.batches.plain)
+  if(row.ground)assert.ok(m.batches.pave)
+  for(const batch of Object.values(m.batches)){
+   const g=batch.geometry()
+   assert.ok(g.index.count>0&&g.attributes.position.array.every(Number.isFinite))
+   g.dispose()
+  }
  }
 })
 test('lost property goes through three open doors and pays each bearer once',()=>{
