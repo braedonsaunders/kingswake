@@ -4,32 +4,28 @@ import {sides} from './portsMason.js'
 const {PI,ceil,abs}=Math
 const curb=0xc5c3b9,slate=0x686e70,coal=0x343939,board=0x909492
 const box=(f,c,...p)=>f.box('plain',c,...p)
-const bar=(f,c,...p)=>f.beam('plain',c,...p)
 
 // The ribbon bends with the cart road. Its graded surface is also the
 // height used for every footstep and carriage wheel.
-const line=[[-194,75],[-194,64],[-191,60],[-187,53],[-187,51],[-179,50],[-171,50],[-147,52],[-115,56],[-76,61],[16,73],[99,84],[130,88]]
-function* road(m,s,chart,tiles){
- const f=m.at(0,0,0,s.a)
- const left=[-5.9,-3.8,-3.54,3.54,3.8,5.9]
- let prev
- for(let i=1;i<line.length;i++){
-  const [u,v]=line[i-1],[x,z]=line[i],w=x-u,d=z-v,len=Math.hypot(w,d),n=ceil(len/1.45)
-  for(let j=i===1?0:1;j<=n;j++){
-   const a=u+w*j/n,b=v+d*j/n
-   const tile=tiles.find(t=>a>=t.u&&a<=t.u+t.w&&b>=t.v&&b<=t.v+t.d)
-   if(!tile||tile.plot.gone){prev=null;continue}
-   const row=left.map((l,k)=>{
-    const X=a-l*d/len,Z=b+l*w/len,p=from(s,X,Z)
-    return [X,chart.height(p.x,p.z)+(k===2||k===3?.119:.186),Z]
-   })
-   if(prev)for(let k=0;k<5;k++){
-    const color=k===2?slate:k===1||k===3?curb:0xabaeac
-    f.face('plain',color,prev[k+1],row[k+1],row[k],prev[k])
-   }
-   prev=row
-   if(j%8===7)yield
+function road(f,chart,b){
+ // Carry the grade across the old drainage ditches. Close both kerbs down
+ // into the yard so a shallow view along the street cannot see underneath.
+ const left=[-5.6,-3.34,-3.16,3.16,3.34,5.6]
+ const edge=(p,y)=>left.map((l,k)=>{
+  const q=from(p,l,0)
+  const top=k===2||k===3?y:k===0||k===5?Math.max(y+.086,chart.height(q.x,q.z)+.105):y+.1
+  return [q.x-b.x,top,q.z-b.z]
+ })
+ const skirt=(p,q)=>f.face('plain',slate,p,q,[q[0],q[1]-.68,q[2]],[p[0],p[1]-.68,p[2]])
+ for(const {start,end,slab} of b.strips||[]){
+  const a=edge(start,slab.y),c=edge(end,slab.to)
+  for(let k=0;k<5;k++){
+   const color=k===2?slate:k===1||k===3?curb:0xabaeac
+   f.face('plain',color,a[k],c[k],c[k+1],a[k+1])
+   skirt(a[k],a[k+1])
+   skirt(c[k+1],c[k])
   }
+  skirt(c[0],a[0]);skirt(a[5],c[5])
  }
 }
 
@@ -40,8 +36,12 @@ export function* streetGround(m,s,chart){
   const f=m.at(b.x-s.x,0,b.z-s.z,b.a),w=ceil(b.w/2),d=ceil(b.d/2)
   const row=i=>Array.from({length:w+1},(_,j)=>{
    const x=b.w*(j/w-.5),z=b.d*(i/d-.5),p=from(b,x,z)
-   return [x,chart.height(p.x,p.z)+.072,z]
+   const u=b.u+j*b.w/w,v=b.v+i*b.d/d
+   const h=chart.height(p.x,p.z)
+   const road=u>=-181&&v>42&&abs(v-(u< -145?52+(u+147)*.088:70.51+u*.13146))<5
+   return [x,h+(road?.036:.099),z]
   })
+  if(b.strips)road(m.at(b.x-s.x,0,b.z-s.z),chart,b)
   let prev=row(0)
   for(let i=1;i<=d;i++){
    const next=row(i)
@@ -56,7 +56,9 @@ export function* streetGround(m,s,chart){
    if(i%2===0)yield
   }
  }
- yield* road(m,s,chart,tiles)
+ const yard=m.at(0,s.y,0,s.a)
+ for(const [x,w] of [[-95,76],[133,152]])yard.box('plain',0x726e66,x,-.42,0,w,.33,36)
+ for(const side of sides)yard.box('plain',0x726e66,0,-.42,side*5,114,.33,9.6)
 }
 
 function garden(f,b){

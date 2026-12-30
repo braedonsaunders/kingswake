@@ -133,18 +133,45 @@ export function stationStreet(origin,part,ledge,track,path){
  }
  court(-219,18,396,58)
  court(-191,76,110,68)
+ court(-204,76,13,22)
  court(-81,76,118,40)
  court(37,76,92,48)
  court(-159,0,26,18)
  court(116,0,49,18)
  court(-121,-40,71,22)
  court(58,-46,107,28)
+ // Each piece belongs to the same protected parcel as the paving below.
+ const tiles=street.filter(b=>b.kind==='paving')
+ const roadLine=[[-177,50],[-171,50],[-147,52],[-115,56],[-76,61],[16,73],[99,84],[126,87.5]]
+ let prev
+ for(let i=1;i<roadLine.length;i++){
+  const [u,v]=roadLine[i-1],[x,z]=roadLine[i]
+  const n=Math.ceil(Math.hypot(x-u,z-v)/4)
+  for(let j=prev?1:0;j<=n;j++){
+   const X=u+(x-u)*j/n,Z=v+(z-v)*j/n,p=at(X,Z,atan2(x-u,z-v))
+   if(prev){
+    const b=tiles.find(b=>X>=b.u&&X<=b.u+b.w&&Z>=b.v&&Z<=b.v+b.d)
+    const dx=p.x-prev.x,dz=p.z-prev.z,a=atan2(dx,dz)
+    const slab={x:p.x-b.x-dx/2,z:p.z-b.z-dz/2,a,w:8.8,d:Math.hypot(dx,dz)+.06}
+    b.plot.floors.push(slab)
+    b.strips??=[]
+    b.strips.push({start:prev,end:p,slab})
+   }
+   prev=p
+  }
+ }
  return street
 }
 
 export function seatStreet(s,ground){
  for(const b of s.street){
-  if(b.kind==='paving')continue
+  if(b.kind==='paving'){
+   for(const {start,end,slab} of b.strips||[]){
+    slab.y=ground(start.x,start.z)+.12
+    slab.to=ground(end.x,end.z)+.12
+   }
+   continue
+  }
   if(b.work){
    b.y=b.plot.y=ground(b.x,b.z)+.13
    if(b.plot.shape.length)b.plot.shape[0].y=b.y-.18
