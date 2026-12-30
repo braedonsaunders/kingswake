@@ -68,7 +68,7 @@ export function spray(scene,u,quality,wave,chart){
  if(mist)mist.onBeforeRender=bow.onBeforeRender
  let fall=0,east=0,south=0,delay=0,reach=0
  return function update(dt,camera,helm,tracks){
-  if(mist)mist.visible=!u.submerged.value&&u.energy.value>1.21
+  if(mist)mist.visible=!u.submerged.value&&(u.energy.value>1.21||u.seaPower.value>.76)
   let count=0
   const here=camera.position,onDeck=helm.oars?'oars':!helm.ashore?'s'+helm.vessel?.id:null
   if(!u.submerged.value)for(const q of tracks){
