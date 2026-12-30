@@ -30,7 +30,7 @@ export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
 const neighbours=[[-1,0],[0,-1],[1,0],[0,1]]
 const editsAt=(map,x,z)=>map.get(square(x,z))
 // The bottom and the top of a stroke. Most are balls. The Grade leaves a column.
-export const strokeLow=e=>e.lo??e.y-e.r
+export const strokeLow=e=>e.lo??(!e.fill&&Number.isFinite(e.level)?Math.max(e.y-e.r,e.level):e.y-e.r)
 export const strokeHigh=e=>e.hi??e.y+e.r
 // Beyond this from its rim a stroke no longer counts.
 export const HALO=1.35
@@ -38,6 +38,7 @@ export const HALO=1.35
 // in its eight metres of rock, in the original order, with a halo.
 export const bandHeight=8
 const layer=(key,i)=>key+i*4294967296
+const bottomAt=(e,x,z)=>e.dx===undefined?e.lo:e.y+e.dx*(x-e.x)+e.dz*(z-e.z)
 const patch=(x,z)=>Math.floor(x/2)+Math.floor(z/2)*131072
 export function realmLand(chart,history=[]){
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
@@ -76,10 +77,10 @@ export function realmLand(chart,history=[]){
   let runs=[[-Infinity,base]]
   for(const e of edits){
    const d=e.r*e.r-(x-e.x)**2-(z-e.z)**2
-   if(d<=0)continue
+   if(d<=0||e.box&&Math.max(Math.abs(x-e.x),Math.abs(z-e.z))>=e.box)continue
    const len=Math.sqrt(d)
    let lo=e.y-len,hi=e.y+len
-   if(e.hi!==undefined){lo=e.lo;hi=e.hi}
+   if(e.hi!==undefined){lo=bottomAt(e,x,z);hi=e.hi}
    else if(Number.isFinite(e.level)){
     if(e.fill)hi=Math.min(hi,e.level)
     else lo=Math.max(lo,e.level)
@@ -112,7 +113,7 @@ export function realmLand(chart,history=[]){
   let phi=Math.max(y-base,air(x,y,z))
   const edits=bands.get(layer(patch(x,z),Math.floor(y/bandHeight)))
   if(edits)for(const e of edits){
-   let d=e.hi===undefined?e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2):Math.min(e.r-Math.sqrt((x-e.x)**2+(z-e.z)**2),y-e.lo,e.hi-y)
+   let d=e.hi===undefined?e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2):Math.min(e.box?e.box-Math.max(Math.abs(x-e.x),Math.abs(z-e.z)):e.r-Math.hypot(x-e.x,z-e.z),y-bottomAt(e,x,z),e.hi-y)
    if(d< -HALO)continue
    if(e.hi===undefined&&Number.isFinite(e.level))d=Math.min(d,(y-e.level)*(e.fill?-1:1))
    phi=e.fill?Math.min(phi,-d):Math.max(phi,d)
@@ -363,7 +364,9 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  const head=p.swim?.95:stature(p),under=Math.max(y,p.swim?(p.pool||0)-.59:y)
  if(siteOver(x,z,under+Math.min(.62,head*.5),under+head)&&!siteOver(p.x,p.z,p.y+Math.min(.62,head*.5),p.y+head))return false
  // A pond, or a river above the lake, has a level of its own.
- const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
+ // A gallery beneath an intact lake bed has a floor of its own.
+ const covered=chart.map.size&&editsAt(chart.map,x,z)&&chart.height(x,z)>y+.62
+ const lake=!covered&&y<-.01&&chart.water(x,z),pool=lake||covered?null:chart.still?.(x,z)??null
  const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.8),z))
  // Where the roof is too low to stand up under, one goes on swimming.
  const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))

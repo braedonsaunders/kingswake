@@ -1,17 +1,36 @@
 import {digTarget,fillTarget,distance,inside} from './rules.js'
+import {siteAt} from './sites.js'
+import {caves} from './caves/index.js'
+import {layerAt,strata} from './resources.js'
 import {reserveAt} from './reserves.js'
 import {townAt,square,strokeLow,strokeHigh} from './lakeside.js'
 
-export const BEDROCK=-7.5
+export const BEDROCK=-300
 export const PATCH_LIMIT=470
 export const ARCHIVE_LIMIT=32768
 
 // Check whether a spade or crank borer stroke can cut or fill here.
 // Gives a pre-stroke depth forecast with its reason, or what to do instead when blocked.
-export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCount=0,people=[],me}){
- const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level)
+export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,earthCount=0,people=[],me}){
+ const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level,skill)
  if(!hit)return {ok:false,reason:'aim',hit:null,depth:0,prompt:'',notice:'Aim at earth within reach'}
+ if(hit.box&&q.y>BEDROCK)hit.lo=Math.max(BEDROCK,hit.lo)
+ // At the last landing a level blow can still extend the gallery.
+ if(!fill&&hit.hi===undefined&&hit.y-hit.r<BEDROCK&&hit.y>BEDROCK+.2&&Math.abs(q.pitch)<.28)hit.level=BEDROCK
+ return checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me})
+}
+
+// Recheck a delayed stroke against today's buildings and crew.
+export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}){
  const low=strokeLow(hit),column=hit.hi!==undefined
+ const stop=(reason,prompt)=>({ok:false,reason,hit,depth:0,prompt,notice:prompt})
+ // Keep the approach clear while the Second Shaft is being surveyed.
+ if(hit.x>=-29025-hit.r&&hit.x<=-28970+hit.r&&hit.z>=2444-hit.r&&hit.z<=2494+hit.r)return stop('cave','Protected cave · Dig farther away')
+ for(const c of caves){
+  const [a,,b,d,,e]=c.bounds,x=hit.x-c.x,z=hit.z-c.z
+  if(x>=a-hit.r&&x<=d+hit.r&&z>=b-hit.r&&z<=e+hit.r)return stop('cave','Protected cave · Dig farther away')
+ }
+ if(siteAt(hit.x,hit.z,hit.r))return stop('site','Protected ground · Dig clear of this site')
  const own=reserveAt(hit.x,hit.z)
  if(own)return {ok:false,reason:'reserve',hit,depth:0,
   prompt:'Cannot dig here · '+own+' is reserve land · Dig outside the reserve',
@@ -44,7 +63,7 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCo
   return {ok:false,reason:'crew',hit,depth:0,prompt:'Someone is standing here · Step back or aim further away',notice:'Someone is standing here. Step back or aim further away.'}
  }
  if(people.some(u=>
-  u.ship&&distance(u.ship,hit)<11&&low<2)){
+  u.ship&&distance(u.ship,hit)<11&&low<2&&strokeHigh(hit)>-3)){
   return {ok:false,reason:'hull',hit,depth:0,
    prompt:'Cannot dig here · Ship hull or crew within 11 m · Move ship or step clear',
    notice:'Keep the crew and hull clear. Move the ship or dig more than 11 m from the hull.'}
@@ -55,7 +74,8 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCo
    notice:'Earthwork archive full (32,768 cuts). Build with timber or stone instead.'}
  }
  const changes=atlas.map?.get(square(hit.x,hit.z))
- if(changes?.length>PATCH_LIMIT){
+ const count=changes?.reduce((n,e)=>n+(!(strokeHigh(e)<low-8||strokeLow(e)>strokeHigh(hit)+8)?1:0),0)||0
+ if(count>=PATCH_LIMIT){
   return {ok:false,reason:'patch',hit,depth:0,
    prompt:'Patch limit reached (470 cuts here) · Step into fresh ground nearby',
    notice:'This 16 m patch is at its 470-cut limit. Step into fresh ground nearby, or use a wider blade (R or ]) elsewhere.'}
@@ -66,19 +86,22 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCo
    prompt:fill?'At grade · Step higher or press R to switch off Grade':'At grade (0 m down here) · Press R to switch off Grade or step lower',
    notice:fill?'Already at grade. Step higher or press R to switch off Grade to build higher.':'Already at grade. Press R to switch off Grade or step lower to dig deeper.'}
  }
- if(column?!fill&&low<BEDROCK:hit.y-hit.r<BEDROCK){
+ if(column?!fill&&low<BEDROCK:hit.y-hit.r<BEDROCK&&hit.level!==BEDROCK){
   const narrower=!fill&&tool==='shovel'&&hit.r>.5&&hit.y-.46>=BEDROCK
   return {ok:false,reason:'bedrock',hit,depth:0,
-   prompt:narrower?'Bedrock limit (−7.5 m) for this blade · Press R for Detail or [ to narrow':'Bedrock reached (−7.5 m below lake) · Dig sideways, move to higher ground, or fill',
-   notice:narrower?'Too close to bedrock (−7.5 m) for a '+(hit.r*2).toFixed(2)+' m blade. Press R for Detail or [ to narrow, or dig higher ground.':'Bedrock reached (−7.5 m below lake). Dig sideways, move to higher ground, or right-click to fill.'}
+   prompt:narrower?'Bedrock limit (−'+Math.abs(BEDROCK)+' m) for this blade · Press R for Detail or [ to narrow':'Bedrock reached (−'+Math.abs(BEDROCK)+' m below lake) · Dig sideways, move to higher ground, or fill',
+   notice:narrower?'Too close to bedrock (−'+Math.abs(BEDROCK)+' m) for a '+(hit.r*2).toFixed(2)+' m blade. Press R for Detail or [ to narrow, or dig higher ground.':'Bedrock reached (−'+Math.abs(BEDROCK)+' m below lake). Dig sideways, move to higher ground, or right-click to fill.'}
  }
- if(Number.isFinite(hit.level)){
+ if(Number.isFinite(hit.level)&&hit.level!==BEDROCK){
   const depth=Math.abs(hit.y-hit.level),far=depth.toFixed(depth<.1?2:1)+' m '
   return {ok:true,reason:'',hit,depth,
    prompt:(fill?'Fill ':'Cut ')+far+(fill?'up':'down')+(Number.isFinite(level)?' to the height you set':' to feet (Grade)'),notice:''}
  }
- const depth=Math.max(0,hit.y-BEDROCK),cutsLeft=PATCH_LIMIT-(changes?.length||0)
- const parts=['bedrock −7.5 m below lake']
+ const depth=Math.max(0,hit.y-BEDROCK),cutsLeft=PATCH_LIMIT-count
+ const cover=(atlas.source||atlas).height(hit.x,hit.z)-low
+ if(cover>3||hit.box||hit.dx!==undefined||column)return {ok:true,reason:'',hit,depth,
+  prompt:strata[layerAt(cover)]+' · '+Math.abs(low).toFixed(1)+' m '+(low<0?'below':'above')+' lake',notice:''}
+ const parts=['bedrock −'+Math.abs(BEDROCK)+' m below lake']
  if(hit.y>.15)parts.push('floods below '+hit.y.toFixed(1)+' m')
  if(cutsLeft<=90)parts.push(cutsLeft+' cuts left in patch')
  return {ok:true,reason:'',hit,depth,
