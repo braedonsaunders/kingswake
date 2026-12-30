@@ -24,7 +24,7 @@ function tilesFor(x,z,margin=1800){
 export function surveyQueue(){
  const pending=[]
  function advance(){
-  const end=performance.now()+2
+  const end=performance.now()+1.5
   do{
    const task=pending[0]
    try{
