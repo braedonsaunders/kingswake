@@ -57,7 +57,7 @@ export function lakeMaterial(u,quality,cast){
  const {river,seaPower,sweep,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap mirrorProject foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
- const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec2')
+ const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec3')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
  const {zenith,horizon}=inputs(u,'zenith horizon')
@@ -156,7 +156,16 @@ export function lakeMaterial(u,quality,cast){
   const {h,slope,tip}=w
   if(current){
    rest.assign(w.at);power.assign(w.power.mul(w.open))
-   heightAt.assign(w.gain);bottom.assign(soundings);openness.assign(w.open)
+   heightAt.assign(w.gain);bottom.assign(vec3(soundings,0));openness.assign(w.open)
+   // The survey is coarser than the mesh. Follow the reflected ray
+   // to the bank here, keeping the chart out of the fragment bindings.
+   If(aerial.greaterThan(0).and(r.lessThan(610)),()=>{
+    const path=p.div(cameraPosition.y.max(1))
+    const bank=h=>bed.sample(p.add(path.mul(h)).mul(surveyWindow.z).add(surveyWindow.xy)).level(0).g.mul(255).sub(84).mul(surveyWindow.w)
+    const low=smoothstep(-1.7,2.7,bank(9)).oneMinus()
+    const high=smoothstep(-2.4,2.2,bank(19)).oneMinus()
+    bottom.z.assign(low.mul(.46).add(high.mul(.2)))
+   })
    surf.assign(vec3(w.spill,w.tilt,w.spent.mul(w.open)).mul(inRiver.oneMinus()))
    If(w.run.greaterThan(0),()=>{slope.subAssign(bankSlope(p).mul(w.tilt))})
   }
@@ -374,23 +383,27 @@ export function lakeMaterial(u,quality,cast){
   })
   return hit
  })
- // From above, test the reflected ray at the rocks, the branches
- // and the crown. The greater the cover, the less sky reaches us.
+ // The chart supplies the low continuous band of the shore. The
+ // reflected trees above it reach further down the picture, with
+ // their tips softened by the spread of slopes across each pixel.
  const canopy=Fn(([from,way])=>{
   const {echoFrom,echoClip,echoReady,echoDepth}=inputs(u,'echoFrom echoClip echoReady echoDepth')
   const origin=echoFrom.mul(vec4(from,1)).toVar()
-  const reach=echoFrom.mul(vec4(way,0)).div(way.y.max(.1)).toVar()
+  const up=way.y.max(.12)
+  const reach=echoFrom.mul(vec4(way,0)).div(up).toVar()
   const shade=float(0).toVar(),near=echoClip.x,far=echoClip.y
-  for(const height of [3,8,15]){
-   const point=origin.add(reach.mul(height)).toVar()
+  for(const height of [4,9,14,20,27]){
+   // Facets facing the shore project the crowns farther down the lake.
+   const point=origin.add(reach.mul(height,1.19)).toVar()
    const uv=point.xy.div(point.w.max(.1)).mul(vec2(.5,-.5)).add(.5).toVar()
    const z=echoDepth.sample(uv).level(0).r.toVar()
    const depth=near.mul(far).div(far.sub(z.mul(far.sub(near))))
    const rim=min(uv,uv.oneMinus())
-   const hit=smoothstep(-2,7,point.w.sub(depth))
+   const hit=smoothstep(-2,12,point.w.sub(depth))
    shade.addAssign(hit.mul(step(.02,z),smoothstep(0,.03,min(rim.x,rim.y))))
   }
-  return smoothstep(.04,2.16,shade).mul(echoReady)
+  const trees=shade.mul(.26,echoReady).saturate()
+  return mix(bottom.z,1,trees.mul(.91))
  })
  // How much of a shore this ray meets, for the near bank and the one behind it.
  const woodsAt=(at,rise,range,fleck)=>shoreCover(banks.sample(at).setSampler(false).rg,rise,range,fleck,visibility)
@@ -407,11 +420,11 @@ export function lakeMaterial(u,quality,cast){
   // A patch seen from high up reflects a broad swath of sky. Average
   // the clouds before putting the much nearer tree silhouettes back.
   const grazing=exp(eye.y.abs().mul(-5))
-  const sky=mix(zenith,horizon,grazing.mul(.38).add(.62)).mul(grazing.pow2().mul(1.5).add(1))
+  const sky=mix(zenith,horizon,grazing.mul(.38).add(.62)).mul(grazing.pow2().mul(4.8).add(1))
   colour.assign(mix(colour,sky,aerial.mul(.94)))
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
-   const reflection=canopy(relative,d).mul(aerial,smoothstep(360,550,range).oneMinus())
-   colour.assign(mix(colour,vec3(.024,.025,.016),reflection.mul(.97)))
+   const shade=canopy(relative,d).mul(aerial,smoothstep(360,550,range).oneMinus())
+   colour.assign(mix(colour,vec3(.019,.021,.012),shade))
   })
   If(d.y.mul(range.mul(bankBound.y).oneMinus()).lessThanEqual(bankBound.x).or(harbourFade.greaterThan(0)),()=>{
    // Trace the bank in the reflected bearing. A slope disturbance moves
@@ -483,7 +496,7 @@ export function lakeMaterial(u,quality,cast){
   const range=length(relative).toVar()
   const eye=relative.negate().div(max(range,.001)).toVar()
   const r=length(p).toVar()
-  const bedDepth=vec2(bottom).toVar()
+  const bedDepth=bottom.xy.toVar()
   // Under a hill, or under the floor of a pond, there is no lake.
   If(bedDepth.y.lessThan(-4.6),()=>{
    Discard()
