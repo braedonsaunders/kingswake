@@ -118,10 +118,10 @@ export function woodland(scene,chart,quality='balanced',renderer){
  const forest=horizon(source,map,reach,quality,clock,patches)
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
- const above=forestAloft(root,chart,quality,reach,forest.mid)
+ const above=forestAloft(root,chart,quality,reach,forest.mid,gpu)
  const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach,stage)
  const plants=understory(chart,quality,clock,near.copse,patches)
- const scrub=scrubland(root,chart,quality,plants.band,above.parts)
+ const scrub=scrubland(root,chart,quality,plants.band,above.parts,gpu)
  const ground=ring(low,plants.span,plants.reach,plants.seed,patches)
  const brush=ring(low,60,plants.band,plants.thickets,patches),sward=ring(low,plants.wide,plants.out,plants.meadow,patches)
  const scatter=chips(stage,chart,quality,near.stone,clock)
@@ -381,7 +381,7 @@ export function woodland(scene,chart,quality='balanced',renderer){
  update.hush=clock.hush.value
  update.dispose=()=>{
   for(const stream of rings)stream.dispose()
-  patches.dispose();stage.dispose();features.dispose()
+  above.dispose();scrub.dispose();patches.dispose();stage.dispose();features.dispose()
  }
  return update
 }

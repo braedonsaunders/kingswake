@@ -3,9 +3,17 @@ import {skinKernel} from './livingSkin.js'
 
 // Remove unused corners at each level. In particular, a hat uses the entire
 // goods library as its source and a distant shirt shares the finest cut.
-const words=a=>a&&new Uint32Array(a.array.buffer,a.array.byteOffset,a.count)
+// Three widens unnormalised bytes to 32-bit integers in place on upload.
+// A fallback draw can happen before the compute pipeline is ready.
+function words(a){
+ if(!a)return
+ const v=a.array
+ if(v.BYTES_PER_ELEMENT===1)return new Uint32Array(v.buffer,v.byteOffset,a.count)
+ const out=new Uint32Array(a.count)
+ for(let i=0,k=0;i<a.count;i++,k+=4)out[i]=pack(v[k],v[k+1],v[k+2],v[k+3])
+ return out
+}
 const pack=(x,y,z,w)=>x&255|(y&255)<<8|(z&255)<<16|w<<24
-const byte=(a,i)=>Math.round(a.getComponent(i,0)*255)
 function compact(g){
  const {position:p,normal:n,part,uv,skinIndex,skinWeight,goodsTrait,blink,agape,color}=g.attributes
  const index=g.index?.array,count=index?.length||p.count,ids=new Map()
@@ -27,7 +35,8 @@ function compact(g){
   bits[o+7]=weight?.[i]??255
   bits[o+8]=joints?.[i]||0
   bits[o+9]=shut?.[i]||0;bits[o+10]=open?.[i]||0
-  bits[o+11]=color?pack(byte(color,i),Math.round(color.getY(i)*255),Math.round(color.getZ(i)*255),255):0xffffffff
+  if(g.morphAttributes.position)data[o+9]=g.morphAttributes.position[0].getY(i)-p.getY(i)
+  bits[o+11]=color?pack(Math.round(color.getX(i)*255),Math.round(color.getY(i)*255),Math.round(color.getZ(i)*255),255):0xffffffff
  }
  return {data,indices}
 }

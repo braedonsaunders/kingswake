@@ -47,7 +47,7 @@ export function livingBatches(scene,renderer,book){
  const store=livingStore(renderer),{actors,bones,runs}=store,bits=new Uint32Array(actors.buffer)
  const root=new Group(),batches=new Map(),hidden=[],groups=[]
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
- let frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
+ let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
   const key=mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
@@ -107,6 +107,7 @@ export function livingBatches(scene,renderer,book){
     joints++
    }
    copy(record.bones,0,m,0,size)
+   if(mode===5)actors[off+92]=o.morphTargetInfluences?.[0]||0
    if(mode===4){
     const u=o.material.userData.uniforms,s=skeleton.bones[20]?.scale
     if(s)for(let j=0;j<3;j++)actors[off+92+j]=Math.min(1,Math.max(0,s.getComponent(j)-1))
@@ -132,7 +133,7 @@ export function livingBatches(scene,renderer,book){
  function collect(o,eye,cast){
   const {mode,head}=o.living,g=o.geometry
   if(!g.attributes.normal||!g.attributes.position?.count||!o.layers.test(eye.layers))return
-  if(o.isSkinnedMesh&&(!g.attributes.skinIndex||o.skeleton.bones.length>64||g.morphAttributes.position||o.material.transparent||mode===4&&!o.material.userData.uniforms))return
+  if(o.isSkinnedMesh&&(!g.attributes.skinIndex||o.skeleton.bones.length>64||g.morphAttributes.position&&o.material.kw?.key!=='cat'||o.material.transparent||mode===4&&!o.material.userData.uniforms))return
   if(o.isSkinnedMesh&&joints+o.skeleton.bones.length>bones.length/32)return
   const instances=o.isInstancedMesh?o.count:1
   if(!instances||count+instances>store.limit)return
@@ -169,8 +170,10 @@ export function livingBatches(scene,renderer,book){
   project(view,eye)
   if(cast){
    project(shadow,camera)
-   const far=book.wide()
-   project(wide,far||camera)
+   // Only the first shadow refresh draws both maps.
+   if(firstShadow)project(wide,book.wide()||camera)
+   else wide.copy(shadow)
+   firstShadow=false
   }
   for(const ref of tracked){
    const o=ref.deref()
@@ -180,7 +183,7 @@ export function livingBatches(scene,renderer,book){
   let at=0
   for(const [key,b] of batches){
    if(!b.lists.some(list=>list.length)){
-    if(frame-b.used>300){b.mesh.removeFromParent();b.mesh.material.dispose();batches.delete(key)}
+    if(frame-b.used>300){release(b);batches.delete(key)}
     continue
    }
    b.used=frame;groups.push(b)
@@ -194,10 +197,23 @@ export function livingBatches(scene,renderer,book){
   }
   store.skin(count,joints,work)
  }
+ function release(b){
+  const {geometry,material}=b.mesh
+  b.mesh.removeFromParent();b.mesh.dispose()
+  // Only this view goes away. The other batches keep the same buffers.
+  for(const key in geometry.attributes)geometry.deleteAttribute(key)
+  geometry.setIndex(null);geometry.dispose();material.dispose()
+ }
+ function restore(){
+  if(!root.visible)return
+  for(const o of hidden)o.layers.mask=o.living.mask
+  root.visible=false
+ }
  const before=scene.onBeforeRender,after=scene.onAfterRender
  scene.onBeforeRender=function(r,s,c,...rest){
   before.call(this,r,s,c,...rest)
   if(r!==renderer||r._compilationPromises)return
+  restore()
   if(written!==frame){written=frame;prepare(c.sunEye||c,c)}
   for(const o of hidden){o.living.mask=o.layers.mask;o.layers.mask=0}
   for(const b of groups){
@@ -208,16 +224,14 @@ export function livingBatches(scene,renderer,book){
   root.visible=true
  }
  scene.onAfterRender=function(r,...args){
-  if(r===renderer&&root.visible){
-   for(const o of hidden)o.layers.mask=o.living.mask
-   root.visible=false
-  }
+  if(r===renderer)restore()
   after.call(this,r,...args)
  }
  return {step(){frame++},dispose(){
   scene.onBeforeRender=before;scene.onAfterRender=after
   root.removeFromParent()
-  for(const b of batches.values())b.mesh.material.dispose()
+  restore()
+  for(const b of batches.values())release(b)
   store.dispose()
  }}
 }

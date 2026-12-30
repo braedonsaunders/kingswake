@@ -89,6 +89,8 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   return mix(mix(c,vec3(.82,1.45,.36).mul(light),frost.w.mul(2.7).min(1)),
    vec3(.55,1.08,.8).mul(light).add(smoothstep(.06,.26,light).mul(.54)),frost.z)
  }
- base.kw={key:leaves?'sprays':'wood',place,colour,cut,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ // Behind the solid trunks and hills, draw the nearest cutouts first.
+ const order=leaves?(distant<1?5:dim<1?4:2):0
+ base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
  return base
 }

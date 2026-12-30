@@ -1,6 +1,5 @@
 import * as T from 'three/webgpu'
-import * as stage from './stage.js'
-const {shadowRevision=()=>0,hasMovingShadows=()=>false}=stage
+import {shadowRevision,hasMovingShadows} from './stage.js'
 
 // The stage knows when its still instances change. For ordinary meshes we
 // can check the visible set in three's own culling walk. Once a rigid mesh
