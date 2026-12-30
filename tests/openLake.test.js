@@ -13,19 +13,20 @@ import {seaPosts} from '../shared/rovers.js'
 import {siteAction} from '../server/places.js'
 import {tickDoing} from '../server/doing.js'
 import {diveInput} from '../server/pair.js'
-import {divePos,diveRiderLocal,DIVE_SECS,DIVE_MAX_DEPTH} from '../shared/pair.js'
+import {divePos,diveRiderLocal,DIVE_SECS,DIVE_MAX_DEPTH,pairOfferFor} from '../shared/pair.js'
+import {moving,waltzPose,WALTZ_SPAN} from '../src/wonders/motion.js'
 
 const atlas=loadAtlas()
 const chart=realmLand(atlas)
+const OPEN_LAKE_IDS=['wanigan-village','survey-barge','floating-pavilion']
 
-for(const id of ['wanigan-village','survey-barge']){
+for(const id of OPEN_LAKE_IDS){
  const s=siteById.get(id)
  if(s)seatSite(s,atlas.height)
 }
 
 test('Open-lake floating settlements sit in deep water with zero terrain mounds, 1.5 km visibility, and safe separation',()=>{
- const ids=['wanigan-village','survey-barge']
- for(const id of ids){
+ for(const id of OPEN_LAKE_IDS){
   const s=siteById.get(id)
   assert.ok(s,'site exists: '+id)
   assert.equal(s.settle.floating,true,id+' is floating')
@@ -38,16 +39,22 @@ test('Open-lake floating settlements sit in deep water with zero terrain mounds,
   assert.ok(Math.hypot(s.x-(-36000),s.z-12000)>3000,id+' > 3 km from river city')
   assert.ok(Math.hypot(s.x-(-2000),s.z-(-13500))>3000,id+' > 3 km from highway city')
   for(const post of seaPosts)assert.ok(Math.hypot(s.x-post.x,s.z-post.z)>1500,`${id} > 1.5 km clear of seaPost ${post.id}`)
-  assert.ok(Math.abs(s.y-.45)<.01,id+' floating deck datum at 0.45 m')
+  const expectedY=s.settle.y??.45
+  assert.ok(Math.abs(s.y-expectedY)<.01,`${id} floating deck datum matches settle.y (${s.y} vs ${expectedY})`)
   assert.ok((s.view||0)>=1500,id+' visible at 1.5 km')
   assert.ok(s.beacon&&s.beacon.length>=2,id+' has visible 1.5 km night beacons')
  }
  const wanigan=siteById.get('wanigan-village')
  assert.ok(wanigan.settle.beasts?.some(a=>a.kind==='pig'&&a.id==='wanigan-pig'),'wanigan carries a live cookhouse pig on deck')
+ const pav=siteById.get('floating-pavilion')
+ assert.equal(pav.settle.buildings.length,0,'floating pavilion has open colonnade silhouette with zero sheds')
+ assert.ok(pav.band&&pav.band.r>=500,'floating pavilion band carries >= 500 m over open water')
+ assert.ok(pav.band.night?.length>=2&&pav.band.day?.length>=1,'floating pavilion plays dusk/night waltzes and daytime rehearsal')
+ assert.ok(pav.beacon.some(b=>b.far&&b.reach>=1500&&b.y>=8),'floating pavilion cupola beacon visible >= 1.5 km across lake')
 })
 
 test('Floating decks heave and tilt with real waves and server/client height matches THREE YXZ Euler exactly',()=>{
- for(const id of ['wanigan-village','survey-barge']){
+ for(const id of OPEN_LAKE_IDS){
   const s=siteById.get(id)
   const ys=[]
   for(const t of [12.3,14.8,17.4,20.1,23.5,27.2]){
@@ -82,15 +89,17 @@ test('Floating decks support dry walking, open interiors, and skiff boarding fro
  const land={builds:[],sites:{found:{},open:{},state:{}}}
  for(const [id,deckPt,skiffLocal,yawOff] of [
   ['wanigan-village',[0,9.5],[0,12.6],Math.PI/2],
-  ['survey-barge',[6.6,2.0],[9.8,2.0],0]
+  ['survey-barge',[6.6,2.0],[9.8,2.0],0],
+  ['floating-pavilion',[0,10.0],[0,13.6],Math.PI/2]
  ]){
   const s=siteById.get(id)
+  const baseY=s.y
   const wp=toWorld(s,deckPt[0],deckPt[1])
-  const fy=siteFloor(wp.x,wp.z,.45,.62)
-  assert.ok(Math.abs(fy-.45)<.02,`${id} deck floor at 0.45 m (got ${fy})`)
-  // Swimmer in water (-0.59 m) can climb onto the 0.45 m floating deck (+1.1 m climb reach).
+  const fy=siteFloor(wp.x,wp.z,baseY,.62)
+  assert.ok(Math.abs(fy-baseY)<.02,`${id} deck floor at ${baseY} m (got ${fy})`)
+  // Swimmer in water (-0.59 m) can climb onto the floating deck (+1.1 m climb reach).
   const climbY=nearbyGround(chart,{x:wp.x,z:wp.z,y:-.59,swim:true},wp.x,wp.z,land)
-  assert.ok(climbY>=.44,`${id} swimmer can climb up onto deck (${climbY})`)
+  assert.ok(climbY>=baseY-.02,`${id} swimmer can climb up onto deck (${climbY} vs ${baseY})`)
   // Rowing skiff floats cleanly right alongside the boarding slip and can disembark onto dry deck!
   const skW=toWorld(s,skiffLocal[0],skiffLocal[1])
   const boat={x:skW.x,z:skW.z,yaw:-s.yaw+yawOff,y:0}
@@ -105,11 +114,17 @@ test('Floating decks support dry walking, open interiors, and skiff boarding fro
    assert.ok(q.y>=.5&&!q.swim,`${id}.${b.id} interior dry above water (y=${q.y})`)
   }
  }
+ // Circular maple dance floor centre on floating-pavilion is also dry and walkable.
+ const pav=siteById.get('floating-pavilion')
+ const centreW=toWorld(pav,0,0)
+ const qc={x:centreW.x,z:centreW.z,y:pav.y,swim:false,depth:0}
+ assert.equal(walkable(chart,qc,centreW.x,centreW.z,land),true,'floating-pavilion maple dance floor walkable')
+ assert.ok(qc.y>=pav.y-.02&&!qc.swim,'floating-pavilion dance floor dry above water')
 })
 
-test('All five residents are text-only, stay dry on deck all day, and carry multi-visit dialogue without em dashes',()=>{
+test('All open-lake residents are text-only, stay dry on deck all day, and carry multi-visit dialogue without em dashes',()=>{
  const hours=[100,400,650,950,1250] // 07:12, 10:12, 12:42, 15:42, 18:42
- for(const id of ['wanigan-village','survey-barge']){
+ for(const id of OPEN_LAKE_IDS){
   const s=siteById.get(id)
   assert.ok(s.settle.people.length>=2,id+' has residents')
   for(const p of s.settle.people){
@@ -133,18 +148,26 @@ test('All five residents are text-only, stay dry on deck all day, and carry mult
   const folk=settlePeople(s,()=>0,600,{rain:0,storm:0})
   assert.equal(folk.length,s.settle.people.length,id+' all folk active at noon')
  }
+ // Gaspard sleeps seated on the bandstand bench by day (noon) and stands at dusk (19:42 / t=1350).
+ const pav=siteById.get('floating-pavilion')
+ const gaspard=pav.settle.people.find(p=>p.id==='gaspard')
+ const noonAt=personAt(pav,gaspard,600,{rain:0,storm:0})
+ assert.equal(noonAt.seated,true,'Gaspard is seated/asleep on bandstand bench at noon')
+ assert.equal(noonAt.act,'asleep in the bandstand')
+ const duskAt=personAt(pav,gaspard,1350,{rain:0,storm:0})
+ assert.ok(!duskAt.seated,'Gaspard wakes up to play cornet at dusk')
 })
 
-test('Solo and two-player cooperative doings work on both floating settlements, including the 3-minute diving bell',()=>{
+test('Solo and two-player cooperative doings work on all three floating settlements, including diving bell and pavilion waltz',()=>{
  const world=new World(atlas)
  world.w.time=600
  const msgs=[]
  world.msg=(text,sound,only)=>msgs.push({text,sound,only})
  const makePlayer=(id,name,siteId,lx,lz)=>{
   const s=siteById.get(siteId),wp=toWorld(s,lx,lz)
-  const p={id,name,hp:100,maxHp:100,gold:100,goods:{},tales:[],heard:[],wonders:{},ways:[],odd:[],sights:[],
-   travel:{x:wp.x,z:wp.z,y:.45,yaw:0,swim:false,depth:0}}
-  world.active.set(id,p)
+  const p=world.add(id,name)
+  p.first={s:9};p.gold=100;p.goods={}
+  p.travel={x:wp.x,z:wp.z,y:s.y,yaw:0,pitch:0,steps:0,swim:false,depth:0}
   return p
  }
 
@@ -191,7 +214,6 @@ test('Solo and two-player cooperative doings work on both floating settlements, 
  assert.equal(p4.doing?.track?.role,1,'second player works the air pump on deck')
  assert.equal(st?.paired,true,'paired dive recorded on site state')
  assert.ok(Math.abs((st.until-st.start)-DIVE_SECS)<1,'dive lasts full 3 minutes (180 s)')
- // Beacon oil bonus is awarded when the bell reaches the sunken paddle-tug on the bottom!
 
  // Simulate 30 seconds of descent with pump hand pumping air -> reaches 12.6 m sunken tug & records discovery!
  for(let step=0;step<60;step++){
@@ -244,5 +266,59 @@ test('Solo and two-player cooperative doings work on both floating settlements, 
  world.w.time+=2;p3.travel.x=lp.x;p3.travel.z=lp.z
  siteAction(world,p3,{site:'survey-barge',mark:'do.cast-lead'})
  assert.equal(world.w.province.sites.state['survey-barge.cast-lead.at'],world.w.time)
+
+ // 7. The Cedar-Cask Pavilion: two-player partnered waltz riding real wave heave + solo fallback + daytime doings!
+ const pav=siteById.get('floating-pavilion')
+ const waltzMark=pav.marks.find(m=>m.id==='do.waltz')
+ const p5=makePlayer(5,'Claire','floating-pavilion',-.8,.6)
+ const p6=makePlayer(6,'Denis','floating-pavilion',1.6,1.2)
+ siteAction(world,p5,{site:'floating-pavilion',mark:'do.waltz'})
+ assert.ok(p5.pair,'first dancer opens handshake when a second player is on the pavilion')
+ const snap=world.snap()
+ const p6Snap=snap.players.find(p=>p.id===6)
+ const offer=pairOfferFor({p:p6Snap,w:snap.w,players:snap.players},p6Snap.travel,()=>{})
+ assert.equal(offer?.text,'Waltz with Claire','second player receives pavilion waltz prompt')
+ world.w.time+=1
+ siteAction(world,p6,{site:'floating-pavilion',mark:'do.waltz'})
+ assert.equal(p5.doing?.k,'dance','p5 starts two-player pavilion waltz')
+ assert.equal(p6.doing?.k,'dance','p6 starts two-player pavilion waltz')
+ assert.equal(p5.doing?.track?.pair,6,'paired pavilion waltz links p5 to p6')
+ assert.equal(p6.doing?.track?.pair,5,'paired pavilion waltz links p6 to p5')
+ assert.ok(p5.tales.includes('cedar-cask-waltz')&&p6.tales.includes('cedar-cask-waltz'),'both dancers record cedar-cask-waltz tale')
+
+ // Both waltzing partners hold closed waltz span face-to-face AND ride the heaving barrel floor!
+ const tWaltz=p5.doing.track.start+4.2
+ const pose5=moving(p5,tWaltz),pose6=moving(p6,tWaltz)
+ const span=Math.hypot(pose6.x-pose5.x,pose6.z-pose5.z)
+ assert.ok(Math.abs(span-WALTZ_SPAN)<1e-6,`pavilion waltz closed hold span (${span})`)
+ const waveY5=pav.y+floatHeightAt(pav,
+  (pose5.x-pav.x)*Math.cos(pav.yaw)-(pose5.z-pav.z)*Math.sin(pav.yaw),
+  (pose5.x-pav.x)*Math.sin(pav.yaw)+(pose5.z-pav.z)*Math.cos(pav.yaw),tWaltz)
+ // Verify wave heave shifts dancer height vs static pav.y over time!
+ const ysWaltz=[0,2.5,5.0,7.5].map(dt=>waltzPose(pav,waltzMark.doing,p5.doing.track,p5.doing.track.start+dt,0).y)
+ assert.ok(Math.max(...ysWaltz)-Math.min(...ysWaltz)>.02,'waltzPose rides real wave heave on floating pavilion')
+ assert.ok(Math.abs(pose5.y-pav.y)<.45&&Number.isFinite(waveY5),'waltz dancer stays on floating deck')
+
+ // Solo waltz fallback with Céleste Moreau when alone!
+ delete p5.doing;delete p6.doing
+ world.active.delete(6)
+ world.w.time+=5
+ siteAction(world,p5,{site:'floating-pavilion',mark:'do.waltz'})
+ assert.equal(p5.doing?.k,'dance','solo dancer starts immediately on pavilion')
+ assert.equal(p5.doing?.track?.solo,'celeste','Céleste Moreau partners solo dancer')
+ delete p5.doing
+
+ // Daytime pavilion activities: mend organ, daytime rehearsal, nudge sleeping Gaspard!
+ for(const [markId,lx,lz] of [
+  ['do.mend-organ',0,-4.2],
+  ['do.rehearse',-2.4,-3.2],
+  ['do.nudge-gaspard',2.4,-3.5]
+ ]){
+  world.w.time+=2
+  const wp=toWorld(pav,lx,lz)
+  p5.travel.x=wp.x;p5.travel.z=wp.z
+  siteAction(world,p5,{site:'floating-pavilion',mark:markId})
+  assert.equal(world.w.province.sites.state['floating-pavilion.'+markId.slice(3)+'.at'],world.w.time,`${markId} records animation timestamp`)
+ }
  tickDoing(world)
 })
