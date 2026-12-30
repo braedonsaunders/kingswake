@@ -16,6 +16,7 @@ import {siteBlocked} from '../shared/sites.js'
 import {isGun} from '../shared/arms.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {quayRoom} from '../shared/quayRoom.js'
+import {ballImpact} from '../shared/ballImpact.js'
 import {reaction} from './reactions.js'
 import {passengers,struckAboard} from './passengers.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -260,25 +261,31 @@ export function harm(world,p,t,n,d,list,clear,msg){
  }
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
+ if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part))
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
- if(t.friend&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
+ if(t.friend&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
   notify();c.until=now+20;(c.warnings??={})[p.id]=c.until
   world.msg('You hit a friend. Another hit will hurt them.','',p.id)
   return
  }
- if(c.back<=now){delete c.back;delete c.at;delete c.returned}
- const hp=c.full=t.saved?96:57
- c.hp=max(0,(c.heal>now?c.hp:hp)-n);c.heal=now+40
- notify(!c.hp&&!t.saved)
+ if(c.back<=now){delete c.back;delete c.at;delete c.returned;delete c.heal}
+ const hp=c.full=57
+ c.hp=max(0,(c.heal>now?min(hp,c.hp):hp)-n);c.heal=now+40
+ notify(!c.hp)
  const seen=witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){
   protection?.fallen()
-  c.back=now+(t.saved?DAY:DAY*2);c.by=p.id;c.at=now;c.saved=!!t.saved;delete c.returned
-  if(t.saved){
-   // A litter takes them away. Their job and quest record stay intact.
-   layDown(world,{...t,id:t.key,civilian:true}).carryAt=now+9
-   world.msg((t.name||'The shopkeeper')+' is hurt and will be back in one day.','',p.id)
+  c.back=now+DAY;c.by=p.id;c.at=now;c.saved=!!(t.saved||t.mobile||t.name);delete c.returned
+  if(t.mobile&&t.key.startsWith('road.')){
+   const ride=world.traffic?.get(Number(t.key.split('.')[1]))?.v
+   if(ride)t={...t,y:ride.y}
+  }
+  if(c.saved){
+   // Keep their job and journal intact. Returning must not refill a purse.
+   const body=layDown(world,{...t,id:t.key,civilian:true})
+   if(!seen)c.missing=body.id
+   if(t.name)world.msg(t.name+' died.','',p.id)
   }else{
    const bag=leaveLoot(world,{...t,id:t.key,civilian:true,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})
    if(!seen)c.missing=bag.id
@@ -286,8 +293,8 @@ export function harm(world,p,t,n,d,list,clear,msg){
  }
  // Someone who lives to tell the watch is a witness. A lone victim
  // killed outright cannot report their own death.
- if(seen||c.hp||t.saved){
-  const killed=!c.hp&&!t.saved
+ if(seen||c.hp){
+  const killed=!c.hp
   reportCrime(world,p,t,killed?'killing':'assault',killed?32:8,killed||p.justice?.level>=2?3:2)
   if(killed&&d&&p.justice?.towns?.[d.port.id])p.justice.towns[d.port.id].murder=now+3*DAY
   if(d&&p.justice){p.justice.pursuit=true;p.justice.grace=min(p.justice.grace,now+2.4)}
@@ -308,7 +315,24 @@ export function tickCitizens(world,clear,findTown){
     }
    }
   }
-  if(c.back&&w.time>=c.back&&!c.returned){
+  if(c.back&&!c.returned){
+   const body=v.bodies?.find(b=>b.actor===key)
+   if(w.time<c.back&&body){
+    let seen=false
+    for(const p of world.active.values()){
+     const q=p.travel||p.ship
+     if(q&&hypot(q.x-body.x,q.z-body.z)<110){seen=true;break}
+    }
+    if(seen)continue
+   }
+   if(body){
+    v.bodies.splice(v.bodies.indexOf(body),1)
+    const bag=v.loot?.find(o=>o.id===body.id)
+    if(bag){delete bag.body;bag.until=w.time+DAY}
+   }
+   delete c.missing
+   c.back=min(c.back,w.time)
+   delete c.hp;delete c.heal;delete c.alarm;delete c.wound
    c.returned=true
    if(!c.saved)(v.successors??={})[key]=++w.serial
   }

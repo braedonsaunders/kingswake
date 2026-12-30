@@ -96,6 +96,7 @@ export function makeCrowd(g){
   },
   // Word from the server that somebody who lives here was hit.
   struck(m){
+   if(m.wound?.ball)return
    if(m.impact)g.sound.clash({...m,kind:'smash',id:m.by,at:{...m.at,y:m.at.y+1.28}})
    const r=m.index!=null&&g.towns?.struck(m)
    if(!r){
