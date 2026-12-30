@@ -83,7 +83,8 @@ export function snowOn(m,grass=false,kind=''){
   const c=base.tint?base.tint(args):args.colour
   if(grass){
    const straw=c.dot(vec3(.39,.5,.11)).mul(vec3(1.52,1.03,.52))
-   return mix(mix(c,straw,frost.x.mul(.7).add(frost.y.mul(.65)).min(1)),vec3(.56,.63,.72),frost.z.mul(.83))
+   const winter=mix(straw,vec3(.61,.66,.7),face.y.abs().mul(.26).add(.09))
+   return mix(mix(c,straw,frost.x.mul(.7).add(frost.y.mul(.65)).min(1)),winter,frost.z)
   }
   let flakes=c.g.mul(.7).min(.09).add(.94)
   if(kind==='pave'||kind==='boardwood'||kind==='bridge'){
