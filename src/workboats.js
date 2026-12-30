@@ -48,10 +48,10 @@ export function openHold(root,b,k,{w,d,z,y}){
 }
 // --- Steam ---------------------------------------------------------------------
 const day={value:1}
-export function steamworks(root,b,k,[,paint,trim],deck,lights){
+export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
  const top=y+tall,open=k.h.plant==='launch',screw=open||k.h.plant==='tug'
- const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard())
+ const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie)
  if(!engine){
  const painted=(x,py,z,a,b2,c,col=cream)=>b.box('hull',col,x,py,z,a,b2,c)
  // The boiler house: white boards, a door at each end, and a window for every
@@ -113,9 +113,9 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights){
  // --- smoke
  const count=96,smoke=reek({day},count);root.add(smoke.mesh);smoke.mesh.geometry.instanceCount=0
  const born=Array.from({length:count},()=>null),mouth=new T.Vector3();let next=0,due=0,turn=0,last=null
- return {lampY:y+tall*.72,update(s,t,dt,far){
+ return {lampY:y+tall*.72,update(s,t,dt,far,wave){
   const way=s.speed||0;turn+=(way/R+(s.oars||0)*.9)*dt;wheel.rotation.x=-turn
-  if(engine)engine(s,turn,far)
+  if(engine)engine(s,turn,far,wave,t)
   const shown=!s.yard&&far<900&&s.hp>0;smoke.mesh.visible=shown;if(!shown)return
   let o=root;while(o.parent)o=o.parent;smoke.m.uniforms.density.value=o.fog?.density||0
   root.updateWorldMatrix(true,false);mouth.set(0,top+.1+high,fz).applyMatrix4(root.matrixWorld)

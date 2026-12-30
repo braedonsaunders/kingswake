@@ -1,3 +1,5 @@
+import {Vector3,Quaternion} from 'three/webgpu'
+import {ride} from './webgpu/lakeMotion.js'
 import {Mason,brass,sides,tau} from './portsMason.js'
 import {lathe,glaze} from './timbers.js'
 import {machinery} from '../shared/hullDeck.js'
@@ -20,7 +22,7 @@ function gauge(m,size,depth){
 }
 // Boiler, valve chest and crank occupy the centre of the space. Both long
 // sides open onto the walk, in the gaps left by the shared deck plan.
-export function engineRoom(root,b,h,y,top,paint,trim,palette){
+export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
  const {solids,x,z,r,bore:R,open,liner}=machinery(h),a=z-r*.58,d=z+r*.14
  const red=open?0xb96732:liner?0x244b59:claret
  for(const [l,u,f,t] of solids.slice(1)){
@@ -136,7 +138,7 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette){
   b.box('oak',buff,0,top+1.94,Z,span*2,.142,l*2+.72)
   b.box('deck',red,0,top+2.08,Z,span*2+.05,.055,l*2+.77)
  }
- let screw,raft
+ let screw,tow
  if(!liner){
   const blades=new Mason(),span=open?.3:.53
   for(let i=0;i<3;i++){
@@ -147,29 +149,42 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette){
  }
  if(h.plant==='tug'){
   // A charter tow is passed to the dock hands for the harbour manoeuvre.
-  const m=new Mason()
+  const m=new Mason(),lines=[],inv=new Quaternion(),end=new Vector3()
   for(const e of sides){
    b.tube('plain',black,[[e*.76,y-.15,z+r+.4],[e*.76,y+.94,z+r+.4]],.11,12)
    b.round('brass',brass,e*.76,y+.91,z+r+.4,.16,.06,.16,14)
-   m.cord([[e*.61,2.92,h.L*.5],[e*.97,1,h.L*.5+3],[e*1.55,.26,h.L*.5+7]],.039,walnut,6)
+   lines.push({tie:tie(.039),post:new Vector3(e*.61,2.92,h.L*.5),eye:new Vector3(e*1.55,.26,-3.5)})
    for(let i=0;i<6;i++){
     const u=e*(.17+.342*i)
-    m.tube('oak',i%2?0xa17348:0x7f5135,[[u,.033,16+i%3*.11],[u,.033,23-i%4*.095]],.169,9)
+    m.tube('oak',i%2?0xa17348:0x7f5135,[[u,.033,-3.5+i%3*.11],[u,.033,3.5-i%4*.095]],.169,9)
    }
   }
-  for(const v of [17,21.5])m.beam('oak',walnut,[-2,.18,v],[2,.18,v],.105,.134)
-  raft=m.finish(palette);root.add(raft)
+  for(const v of [-2.5,2])m.beam('oak',walnut,[-2,.18,v],[2,.18,v],.105,.134)
+  const raft=m.finish(palette)
+  root.add(raft)
+  // The logs can be in the trough when the tug is on the crest.
+  // Bring their independent pose back into the tug's frame for the lines.
+  tow=(s,wave,t)=>{
+   raft.visible=!!(s.active&&s.bill&&!s.pilotage&&!s.lost&&!s.yard)
+   if(raft.visible){
+    const yaw=s.yaw-(s.turn||0)*.45,x=s.x-19.5*sin(yaw),z=s.z+19.5*cos(yaw)
+    const motion=ride(wave,x,z,yaw,7,4,t)
+    inv.copy(root.quaternion).invert()
+    raft.position.set(x,motion.y,z).sub(root.position).applyQuaternion(inv)
+    raft.rotation.set(motion.pitch,-yaw,motion.roll,'YXZ')
+    raft.quaternion.premultiply(inv)
+    raft.updateMatrix()
+   }
+   for(const {tie,post,eye} of lines)tie(post,raft.visible?end.copy(eye).applyMatrix4(raft.matrix):post)
+  }
  }
- return (s,turn,far)=>{
+ return (s,turn,far,wave,t)=>{
   fly.visible=far<90;fly.rotation.x=-turn*(liner?2:3)
   for(let i=0;i<rods.length;i++){
    rods[i].visible=fly.visible
    rods[i].position.y=y+.31+.092*sin(fly.rotation.x+i*PI)
   }
   if(screw)screw.rotation.z=turn*7
-  if(raft){
-   raft.visible=!!(s.active&&s.bill&&!s.pilotage&&!s.lost&&!s.yard)
-   raft.rotation.y=(s.turn||0)*.45
-  }
+  tow?.(s,wave,t)
  }
 }

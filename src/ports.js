@@ -147,8 +147,8 @@ function mergeGeo(entries){
  g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
  return g
 }
-function unmerge(site){
- site.staged?.remove();site.staged=null
+function unmerge(site,keep){
+ site.staged?.remove(keep);site.staged=null
  if(site.mergeHidden){for(const m of site.mergeHidden)m.visible=true;site.mergeHidden=null}
  if(site.merged){
   site.merged.traverse(m=>{
@@ -165,7 +165,10 @@ function mergeStatic(site,stage){
  const pots=site.bustle?.pots?.length||0
  const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots+'|'+(site.sign?.board.id||0)
  if(site.mergeKey===key)return
- unmerge(site);site.mergeKey=key
+ // Only the incoming ward needs new uploads. Keep the handles of any
+ // walls and stock that are still here while rebuilding the other groups.
+ const keep=stage&&active.length?new Map():null
+ unmerge(site,keep);site.mergeKey=key
  if(!active.length)return
  const buckets=new Map(),goodsWards=[],airWards=[],still=[],shelves=[]
  const addMesh=(m,mat)=>{
@@ -198,7 +201,7 @@ function mergeStatic(site,stage){
  if(site.bustle?.pots)for(const p of site.bustle.pots)for(const m of p.pot.children)addMesh(m,p.pot.matrix)
  if(stage){
   if(site.sign)still.push(site.sign.board)
-  site.staged=stageSet(stage,site.quality,still,shelves)
+  site.staged=stageSet(stage,site.quality,still,shelves,keep)
  }
  const merged=new T.Group(),hidden=[]
  merged.name='Merged town';merged.matrixAutoUpdate=false;merged.matrixWorldAutoUpdate=false
@@ -233,6 +236,7 @@ function clear(group){
  group.traverse(m=>{
   if(m.isGoods)return
   if(m.release)return void m.release()
+  if(m.geometry?.userData.shared)return
   m.geometry?.dispose()
   if(m.material?.isNodeMaterial&&!m.userData.burning)m.material.dispose()
  })
@@ -508,6 +512,9 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     while(!w.done){
      if(performance.now()-start>budget)return
      w.done=w.job.next().done
+     // mergeStatic has already run. Avoid compiling and uploading these
+     // meshes for a single ordinary draw before it takes them next tick.
+     if(stage&&w.done)w.group.visible=false
     }
    }
   }

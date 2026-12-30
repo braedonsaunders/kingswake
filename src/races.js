@@ -82,7 +82,7 @@ export function makeRaces(scene,chart,g,palette){
   const folk=makeFolk(kit,[{id:'one',x:0,z:-.45,y:.3,a:-PI/2,as:['crone','elder','docker','goodwife'][site.index],dye:[0x7b2f25,0x2f5a50,0x3f5a6b,0x6b4a7a][site.index],pose:'sit',far:240},{id:'two',x:0,z:.75,y:.3,a:-PI/2,as:['clerk','maid','cook','elder'][site.index],dye:[0x3f5a6b,0x7a5a26,0x7b2f25,0x4d6b3a][site.index],pose:'sit',far:240}])
   const e={r,root,list,boat,folk,cheer:0};built.set(r.id,e);return e
  }
- function drop(e){e.folk.dispose();e.root.traverse(o=>{if(o.isGoods||o.userData.shared)return;o.geometry?.dispose();if(o.material?.name==='Far light')o.material.dispose()});e.root.removeFromParent();built.delete(e.r.id)}
+ function drop(e){e.folk.dispose();e.root.traverse(o=>{if(o.isGoods||o.userData.shared||o.geometry?.userData.shared)return;o.geometry?.dispose();if(o.material?.name==='Far light')o.material.dispose()});e.root.removeFromParent();built.delete(e.r.id)}
  // The best anybody has done, sailing the way they sailed it.
  function haunt(q,course){
   lay();if(!q?.path?.length)return

@@ -152,7 +152,7 @@ export function makeSteamer(scene,chart,g,palette){
   folk=makeFolk(kit,[[3.05,-4.6,PI/2,'cook'],[-3.05,-3.9,-PI/2,'maid'],[3.05,6.4,PI/2,'docker'],[-3.05,7.4,-PI/2,'elder'],[0,-8.3,PI,'captain'],[-3.05,11.6,-PI/2,'goodwife']].map(([x,z,a,as],i)=>({id:'hand'+i,x,z,y:4.3,a,as,ghost:true,pose:i%3===1?'lean':'cheer',far:240})))
  }
  function drop(){
-  folk.dispose();ship.root.traverse(o=>{if(o.isGoods||o.userData.shared)return;o.geometry?.dispose();if(o.material?.name==='Far light')o.material.dispose()})
+  folk.dispose();ship.root.traverse(o=>{if(o.isGoods||o.userData.shared||o.geometry?.userData.shared)return;o.geometry?.dispose();if(o.material?.name==='Far light')o.material.dispose()})
   for(const m of Object.values(ship.own))m.dispose()
   ship.root.removeFromParent();ship=folk=null
  }

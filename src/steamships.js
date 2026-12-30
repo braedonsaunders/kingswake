@@ -5,10 +5,10 @@ import {house} from '../shared/steamDeck.js'
 import {founder} from '../shared/marine.js'
 import {reek} from './reek.js'
 import * as T from 'three'
-import {ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
+import {rounds,ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
 import {windAt,apparentWind} from '../shared/navy.js'
 import {Y0,Y1,Y2,stacks,saloon,office,main,plank,aboard,toWorld,toShip} from '../shared/steamDeck.js'
-import {steamship,assemble,nameplate,BEAM,ensign,truck} from './steamship.js'
+import {fleetSamples,steamship,assemble,nameplate,BEAM,ensign,truck} from './steamship.js'
 import {wheel} from '../shared/steamDeck.js'
 import {carry} from './optics.js'
 import {makeSteamFolk} from './steamFolk.js'
@@ -64,12 +64,12 @@ function colours(colour){
  }
  return o
 }
-export function makeSteamships(scene,chart,g,throng,quality,u){
+export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
  const low=quality==='low',root=new T.Group();root.name='Steamers';root.matrixAutoUpdate=false;scene.add(root)
  const smoke=reek(u,puffs*steamers+wounds);smoke.mesh.matrixAutoUpdate=false;smoke.mesh.matrixWorldAutoUpdate=false;root.add(smoke.mesh)
  const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false,hist:null,sail:null})),past={},v=new T.Vector3()
  const folk=makeSteamFolk(g,throng,quality),times=timeBoard(root,chart,g)
- let kit=null,clock=null,told=false,smokeAt=-1e9
+ let kit=null,clock=null,told=false,smokeAt=-1e9,samples
  const names=new Map(),lead=l=>{let m=names.get(l.s.id);if(!m)names.set(l.s.id,m=nameplate(l.s.name,l.s.round.sash));return m}
  // The lake clock already interpolates between messages. Integrating
  // capped frame deltas again leaves a slower client astern.
@@ -100,10 +100,27 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   if(k!=='rooms')o.add(o.colours=colours(c))
   root.add(o);return o
  }
- function drop(l,k){const o=l[k];if(!o)return;o.traverse(q=>{if(q.isBatchedMesh)q.dispose?.();if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()});o.removeFromParent();l[k]=null}
+ function drop(l,k){
+  const o=l[k];if(!o)return
+  o.traverse(q=>{
+   // BatchedMesh.dispose also frees the shared library on every other ship.
+   if(q.isGoods)q.release()
+   else if(q.isBatchedMesh)q.dispose()
+   if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()
+  })
+  o.removeFromParent();l[k]=null
+ }
  function draw(dt,camera){
   const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
   told=false;kit??=steamship()
+  // Draw zero indices with the real world targets behind the curtain.
+  if(renderer?.late?.all){
+   if(!samples){samples=fleetSamples(rounds);root.add(samples)}
+  }else if(samples){
+   samples.removeFromParent()
+   for(const m of samples.children)m.geometry.dispose()
+   samples=null
+  }
   smoke.m.uniforms.density.value=scene.fog?.density||0
   for(const l of list){
    follow(chart,l,time,state(l.s),g.steam?.orders?.(l.s.id));if(l.sail)been(l,time)

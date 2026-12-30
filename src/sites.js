@@ -56,7 +56,13 @@ export function makeSites(scene,chart,g,quality,renderer){
  function drop(s,entry){
   entry.inside?.remove();entry.outside?.remove()
   entry.moves?.dispose?.()
-  entry.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose?.();m.geometry?.dispose()})
+  entry.root.traverse(m=>{
+   if(m.isGoods)return
+   if(m.release)return void m.release()
+   if(m.isInstancedMesh)m.dispose()
+   // A cut of the stock library borrows the buffers of every other cut.
+   if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()
+  })
   entry.root.removeFromParent();live.delete(s)
  }
  const state=()=>g.w?.province?.sites||{found:{},open:{},state:{}}
