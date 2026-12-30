@@ -77,7 +77,7 @@ function district(s,scene,chart,palette,stage,quality){
  // counters arrive a few doors at a time, before the next street corner.
  const front=s.lots.filter(b=>!b.plot.gone&&!b.civic)
  if(!s.house&&!s.rails)rows.push({at:s,range:1280,front:true,lots:front})
- const bands=new Map()
+ const bands=new Map(),dining=new Map()
  let clockRow
  for(const b of front){
   if(!b.bay&&(b.landmark||!b.mark&&b.ward!==1&&b.ward!==4&&b.ward!==0))continue
@@ -88,6 +88,7 @@ function district(s,scene,chart,palette,stage,quality){
    bands.set(key,row);rows.push(row)
   }
   row.lots.push(b)
+  if(b.trade)dining.set(b,row)
   if(b===clock)clockRow=row
  }
  // Give the boat time to warm the joinery before the shops come into view.
@@ -206,7 +207,7 @@ function district(s,scene,chart,palette,stage,quality){
   }
   row.job=null
  }
- return {root,pursuit,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
+ return {root,pursuit,dining,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -221,8 +222,9 @@ function district(s,scene,chart,palette,stage,quality){
     // shop before the opposite bank, even across a cell boundary.
     row.priority=row.wanted?1:0
     if(row.sky)row.priority=3
-    else if(!s.rails&&row.near&&min(d,ahead)<50){
-     for(const b of row.lots)if(b.mark){
+    else if(s.rails&&row.front)row.priority=2.75
+    else if(row.near&&min(d,ahead)<51){
+     for(const b of row.lots)if(b.mark||b.trade){
       const distance=min(range(b,eye),target?range(b,target):Infinity)
       if(distance<16)row.priority=Math.max(row.priority,2.5-distance/32)
      }
@@ -313,7 +315,7 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
  if(s.rails){
-  platformShift(s,night,time,place,rail)
+  platformShift(s,night,time,place,rail,site.dining)
   if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
  }
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)

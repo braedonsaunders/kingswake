@@ -487,7 +487,7 @@ export function* glassRoof(m,s,row,chart){
   yield* streetGround(m,s,chart)
  }
 }
-export function platformShift(s,night,time,place,state){
+export function platformShift(s,night,time,place,state,dining){
  if(s.ledge.plot.gone)return
  if(!s.track[0].plot.gone){
   const car=railPosition(s.rails.tram,time,state)
@@ -508,7 +508,8 @@ export function platformShift(s,night,time,place,state){
  for(const [i,b] of s.counters){
   if(b.plot.gone)continue
   if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
-  if(b.trade){
+  // Do not seat people in thin air on a chart jump.
+  if(b.trade&&(!dining||dining.get(b)?.made?.visible)){
    const at=(x,z)=>from(b,x,z-b.walk/2,b.y)
    if(b.trade==='cafe')for(const side of [-1,1])for(const chair of [-1,1]){
     if(night&&side>0)continue
