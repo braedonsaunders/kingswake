@@ -64,6 +64,7 @@ async function visit(page,quality,first){
   await page.keyboard.down('KeyW')
   await page.waitForTimeout(120)
   await page.keyboard.up('KeyW')
+  if(first)await page.waitForSelector('.mr-gone',{state:'detached',timeout:4500})
   await page.screenshot({path:out+'/'+tag+'.jpg',quality:92})
   if(process.env.CHECK!=='0'){
    await page.waitForFunction(()=>arrival.frames.at(-1)?.prompt,null,{timeout:3500})
