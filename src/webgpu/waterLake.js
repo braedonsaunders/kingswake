@@ -723,7 +723,7 @@ export function lakeMaterial(u,quality,cast){
    // the water clear between these short patches of spent bubbles.
    const feather=shoal.mul(sand,smoothstep(.52,.76,eddy.g),smoothstep(.54,.73,cells.r),smoothstep(.14,.58,energy),clearSky,.44)
    const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake,feather).toVar()
-   const net=foamMap.sample(rows.mul(vec2(78/256,151/256))).rgb.toVar()
+   const net=foamMap.sample(rows.mul(112/256)).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.
    const fringe=shore.add(slopeHeight.z,fine.r.sub(.5).mul(.11)).toVar()
@@ -766,9 +766,9 @@ export function lakeMaterial(u,quality,cast){
     const depth=white.add(sheet.mul(beach.mul(.24).add(.88)),spill.mul(.72)).toVar()
     const thick=smoothstep(.56,1.46,depth)
     const bead=small.r.mul(.39).add(tiny.r.mul(.26),small.b.mul(.32),tiny.b.mul(.21)).toVar()
-    // Wind combs out the spent wash. Distort and stretch the gaps
-    // in its direction while leaving the little bubbles round.
-    const stream=rows.mul(vec2(66/256,142/256))
+    // Fresh foam opens in round pockets. Stretch the older gaps
+    // where the crest leans under the wind, then let them close.
+    const stream=rows.sub(wind.mul(slopeHeight.z,.32)).mul(106/256)
      .add(vec2(surf.y.mul(.064).add(surf.z.mul(.12)),0))
     const torn=frothMap.sample(stream.add(tiny.ga.mul(.024),slopeHeight.xy.mul(beach,.22))).level(lod).toVar()
     const gaps=torn.g.mul(.78).add(small.g.mul(.47),tiny.g.mul(.24))

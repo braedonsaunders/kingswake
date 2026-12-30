@@ -94,7 +94,7 @@ export function windWaves(u){
     const lip=smoothstep(.17,.42,normal.length()).mul(gale)
     ripples.mulAssign(face.mul(.36).add(1,flight.mul(.29)),lip.mul(.63).oneMinus())
    }
-   const scale=power.element(i).mul(i<2?1:ripples.mul(i===2?.93:.72))
+   const scale=power.element(i).mul(i<2?1:ripples.mul(i===2?.93:mix(.72,.49,smoothstep(.33,.9,power.x))))
    const k=2*Math.PI/band.peak
    const retain=width2.mul(-k*k/24).exp()
    const level=width.mul(n/band.span).max(1).log2()
