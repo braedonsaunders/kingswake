@@ -1,6 +1,6 @@
 import {caves,caveById} from '../shared/caves/index.js'
-import {hollow,caveStep,caveDoorSolid} from '../shared/caves/ground.js'
-import {railCurve,cartPose,liftLevels,liftY} from '../shared/caves/rails.js'
+import {hollow,caveStep,caveDoorSolid,besideCart} from '../shared/caves/ground.js'
+import {railCurve,cartPose,cartDepth,liftLevels,liftY} from '../shared/caves/rails.js'
 import {armCaptain,heavy} from '../shared/heavy.js'
 import {fighters} from '../shared/combat.js'
 import {posture,eyes} from '../shared/posture.js'
@@ -46,20 +46,8 @@ function dismountCart(world,p,c,rail,st){
   if(!rec.riders[0]){rec.fwd=0;rec.brake=true}
  }
  if(q){
-  const pose=cartPose(c,rail,st)
-  // Step cleanly beside or behind the cart onto solid mine floor.
-  const opts=[[pose.tz,-pose.tx],[-pose.tz,pose.tx],[-pose.tx,-pose.tz],[pose.tx,pose.tz],[0,0]]
-  for(const [ox,oz] of opts){
-   const tx=pose.x+ox*1.15,tz=pose.z+oz*1.15
-   const s=hollow(tx,pose.y+.4,tz,1.0)
-   if(s){
-    const probe={...q,x:pose.x,y:pose.y+.1,z:pose.z,cart:null}
-    if(caveStep(probe,tx,tz,s,world.w.province)){
-     Object.assign(q,{x:probe.x,y:probe.y,z:probe.z,cave:c.id,cart:null,swim:false,pool:0,depth:0})
-     return
-    }
-   }
-  }
+  const spot=besideCart(q,cartPose(c,rail,st),world.w.province)
+  if(spot)Object.assign(q,spot)
   q.cart=null
  }
 }
@@ -231,12 +219,24 @@ function spawnCaveGang(world,c,st){
 }
 
 // Move an enemy horizontally inside a cave using shared SDF floor & door collision.
-function stepCaveEnemy(e,dx,dz,w){
+function stepCaveEnemy(e,dx,dz,w,steer=false){
  const tx=e.x+dx,tz=e.z+dz
  const s=hollow(tx,e.y,tz,.72)
  if(!s)return false
  const probe={x:e.x,y:e.y,z:e.z,cave:e.cave,posture:0,swim:false,depth:0}
- if(!caveStep(probe,tx,tz,s,w)||probe.swim)return false
+ if(!caveStep(probe,tx,tz,s,w)||probe.swim){
+  if(steer&&s.c.rails)for(const rail of s.c.rails){
+   if(!rail.cart)continue
+   const pose=cartPose(s.c,rail,w.caves?.[s.c.id])
+   if(cartDepth(pose,tx,e.y,tz)<=0)continue
+   // Sidestep at an end, then follow the long side until clear of the tub.
+   const {tx:u,tz:v}=pose,side=(e.x-pose.x)*v-(e.z-pose.z)*u
+   const along=Math.abs(side)>=.86*hypot(u,v),speed=hypot(dx,dz)
+   const step=speed*(along?sign(dx*u+dz*v):sign(side)||1)
+   return step!==0&&stepCaveEnemy(e,(along?u:v)*step,(along?v:-u)*step,w)
+  }
+  return false
+ }
  e.x=probe.x;e.y=probe.y;e.z=probe.z;e.walk=1
  return true
 }
@@ -306,7 +306,7 @@ export function tickCaveEnemy(game,e,players,{duel,visible}){
   if(d>.45){
    e.angle=atan2(-dx,-dz)
    const rate=min(d,1.25*.1)/d
-   if(!stepCaveEnemy(e,dx*rate,dz*rate,w))e.leg=(e.leg+1)%pts.length
+   if(!stepCaveEnemy(e,dx*rate,dz*rate,w,true))e.leg=(e.leg+1)%pts.length
   }else{
    e.wait??=now+2.2
    e.angle+=.04*sin(now*1.3+e.index)
@@ -322,7 +322,7 @@ export function tickCaveEnemy(game,e,players,{duel,visible}){
  const chase=speed=>{
   const dx=target.x-e.x,dz=target.z-e.z,len=hypot(dx,dz)||1,step=min(len,speed*.1)/len
   e.angle=atan2(-dx,-dz)
-  if(!stepCaveEnemy(e,dx*step,dz*step,w)){
+  if(!stepCaveEnemy(e,dx*step,dz*step,w,true)){
    // Try sliding around a pillar or timber corner.
    const px=-dz*step,pz=dx*step
    if(!stepCaveEnemy(e,px,pz,w))stepCaveEnemy(e,-px,-pz,w)
@@ -428,8 +428,28 @@ export function tickCaves(world){
    let s=rec.s+v*dt
    if(s<.4){s=.4;v=0}
    if(s>curve.len-.4){s=curve.len-.4;v=0}
-   rec.s=s;rec.v=abs(v)<.03&&!rec.fwd?0:v
-   const pose=cartPose(c,rail,st)
+   const old=rec.s
+   rec.s=s
+   let pose=cartPose(c,rail,st)
+   if(old!==s){
+    const inWay=q=>q.cave===c.id&&cartDepth(pose,q.x,q.y,q.z)>0
+    // Guards hear the wheels coming. Step off the track before the cart
+    // arrives, or stop the cart if the shoulder is blocked.
+    for(const e of w.enemies||[]){
+     if(e.hp<=0||e.cave!==c.id)continue
+     const dx=e.x-pose.x,dz=e.z-pose.z,side=dx*pose.tz-dz*pose.tx
+     const along=(dx*pose.tx+dz*pose.tz)*sign(v)
+     if(along>0&&along<4&&abs(side)<1.15&&abs(e.y-pose.y)<1.8){
+      const step=(sign(side)||1)*.34
+      stepCaveEnemy(e,pose.tz*step,-pose.tx*step,w)
+     }
+    }
+    if(nearPlayers.some(p=>!p.travel.cart&&inWay(p.travel))||w.enemies?.some(e=>e.hp>0&&inWay(e))){
+     rec.s=old;v=0
+     pose=cartPose(c,rail,st)
+    }
+   }
+   rec.v=abs(v)<.03&&!rec.fwd?0:v
    for(let i=0;i<2;i++){
     const id=rec.riders?.[i]
     if(!id)continue

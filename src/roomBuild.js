@@ -6,9 +6,9 @@ import {localPlayer} from './cabinUse.js'
 import {seesPiece} from './fixtureSight.js'
 import {suppliesAt} from '../shared/goods.js'
 import {mayBuild} from '../shared/stores.js'
-import {tech,learned,missing,furniture,extents,limit,snap,firstSpace,placementError,within,storeysOf} from '../shared/workshop.js'
+import {tech,learned,missing,furniture,extents,limit,snap,snapInside,firstSpace,placementError,within,storeysOf} from '../shared/workshop.js'
 
-const {abs,max,min,floor,hypot}=Math
+const {abs,max,min,hypot}=Math
 const ray=new T.Raycaster(),hit=new T.Vector3(),inverse=new T.Matrix4()
 export const ways={stores:'From stores',make:'Make',buy:'Buy'}
 export function roomBuilder(g,{send,pose}){
@@ -65,7 +65,6 @@ export function roomBuilder(g,{send,pose}){
    if(!o.r)o.r=firstSpace(b,o.kind,[]).r
   }
   const [u,v]=extents(o)
-  const mx=max(0,floor((limit(b)-u)*20)/20),mz=max(0,floor((limit(b)-v)*20)/20)
   // Past the wall, or straight ahead: as far along the floor as one is looking.
   const flat=hypot(d.x,d.z)||1,far=min(3.4,abs(d.y)>.02&&d.y*(b.y-e.y)>0?(b.y-e.y)/d.y*flat:3.4)
   const x=to?to.x:e.x+d.x/flat*far,z=to?to.z:e.z+d.z/flat*far
@@ -76,8 +75,7 @@ export function roomBuilder(g,{send,pose}){
    o.bay=null
    for(const bay of b.bays){
     const [l,r,a,d]=bay
-    const fit=(n,lo,hi)=>max(Math.ceil(lo*20-.001),min(Math.floor(hi*20+.001),Math.round(n*20)))/20
-    const X=fit(x,l+u,r-u),Z=fit(z,a+v,d-v)
+    const X=snapInside(x,l+u,r-u),Z=snapInside(z,a+v,d-v)
     if(X+u>r+.0001||Z+v>d+.0001)continue
     const gap=hypot(X-x,Z-z)
     if(gap<best){best=gap;o.bay=bay;o.x=X;o.z=Z}
@@ -88,7 +86,8 @@ export function roomBuilder(g,{send,pose}){
     return o
    }
   }else{
-   o.x=snap(max(b.x-mx,min(b.x+mx,x)));o.z=snap(max(b.z-mz,min(b.z+mz,z)))
+   const mx=max(0,limit(b)-u),mz=max(0,limit(b)-v)
+   o.x=snapInside(x,b.x-mx,b.x+mx);o.z=snapInside(z,b.z-mz,b.z+mz)
   }
   o.baseId=b.id;o.base=b;o.y=b.y;o.error=fault(b,o)
   return o

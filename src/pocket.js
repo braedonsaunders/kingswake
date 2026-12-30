@@ -23,6 +23,6 @@ export function pocketLine(w,p){
  const have=p.tool==='hammer'?suppliesAt(w,p):p.goods||{},meals=eatable.reduce((n,k)=>n+(p.goods?.[k]||0),0),{weight,free}=burden(p)
  const count=(title,sign,n,cls='')=>`<span title="${title}"${cls?` class="${cls}"`:''}>${sign}${n}</span>`
  return `<div class="stock">${inUse(p).map(k=>count(words[k]||ammo[k]?.brief||'Left',picture(k),have[k]||0,have[k]>0?'':'short')).join('')}${
-  weight>free*.85?count(weight>free?'Overloaded':'Pack',icon('furs'),round(weight)+'<small>/'+free+'</small>',weight>free?'short':''):''}${
+  weight>free*.85?count(weight>free?'Overloaded':'Pack',icon('furs'),'<b>'+round(weight)+'<small> / '+free+' lb</small></b>',weight>free?'short':''):''}${
   count(meals===1?'Meal':'Meals',icon('food'),meals,meals||(p.food??100)>45?'':'short')}${count('Crowns',icon('gold'),Math.floor(p.gold||0))}</div>`
 }

@@ -114,8 +114,7 @@ function cavern(u,local,mined,lake){
  const base=mined(vec3(0),N,grid,land,vec2(depth,0),vec4(0)).toVar()
  if(lake){
   const far=smoothstep(14,55,eye.sub(p).length())
-  const bed=p.y.mul(.76).add(grid.x.mul(.32),grid.z.mul(.2)).sin()
-  base.assign(mix(base,vec3(.105,.098,.09).mul(bed.mul(.14).add(1)),far.mul(.64)))
+  base.assign(mix(base,vec3(.105,.098,.09),far.mul(.64)))
   N.assign(mix(N,land,far.mul(.66)).normalize())
  }
  // Water lies in shallow hollows and climbs the foot of the wall at a pool.

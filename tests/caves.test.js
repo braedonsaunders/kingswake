@@ -5,12 +5,12 @@ import {caves,caveById,caveMouthSpot,caveClear} from '../shared/caves/index.js'
 import {survey} from '../shared/caves/stone.js'
 import {mesh as buildMesh} from '../shared/caves/mesh.js'
 import {hollow,caveStep,caveSafeSpot,caveRay,caveDoorSolid,caveLiftAt} from '../shared/caves/ground.js'
-import {cartPose,liftLevels,liftY} from '../shared/caves/rails.js'
+import {cartDepth,cartPose,liftLevels,liftY} from '../shared/caves/rails.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {reserveAt} from '../shared/reserves.js'
 import {DAY} from '../shared/skies.js'
 import {World} from '../server/world.js'
-import {caveState} from '../server/caves.js'
+import {caveState,tickCaveEnemy,tickCaves} from '../server/caves.js'
 import {carry} from '../server/marches.js'
 
 const {abs,hypot,min,max,floor,sqrt}=Math
@@ -151,7 +151,8 @@ test('bot walks every passage in both directions in Tally Lake and Copper Vein M
   // Test with doors open for full-passage traversal (closed door blocking is tested separately below).
   const openState={...w,caves:{...(w.caves||{}),[c.id]:{doors:Object.fromEntries((c.doors||[]).map(d=>[d.id,1])),pumps:Object.fromEntries((c.pumps||[]).map(p=>[p.id,1]))}}}
   for(let pi=0;pi<(c.passages||[]).length;pi++){
-   const pts=c.passages[pi].path
+   // Walk the shoulder of the haulage drift around the parked cart.
+   const pts=c.id==='westbay'&&pi===1?[[0,-5,15],[1.1,-5,19],[1.1,-5,23],[0,-5,46]]:c.passages[pi].path
    const isFallSpout=(c.falls||[]).some(f=>pts.some(pt=>hypot(pt[0]-f.at[0],pt[2]-f.at[2])<3.5&&abs(pt[1]-f.at[1])<3.5))
    if(isFallSpout)continue
    for(let i=1;i<pts.length;i++){
@@ -314,4 +315,28 @@ test('the turn below the mine gate is clear without clearing the woods beside it
  const c=caveById.get('secondShaft'),[dx,dz]=c.mouths[0].dir
  assert.ok(caveClear(c.x-21*dx,c.z-21*dz,2))
  assert.ok(!caveClear(c.x-21*dx-8*dz,c.z-21*dz+8*dx,2))
+})
+
+test('West Bay guards can pass the cart on either leg and it stops for foot traffic',()=>{
+ const c=caveById.get('westbay'),rail=c.rails[0],pose=cartPose(c,rail)
+ const e={x:pose.x,y:pose.y,z:pose.z+4,hp:70,cave:c.id,leg:0,index:1,patrol:[{x:pose.x,z:pose.z-4},{x:pose.x,z:pose.z+4}]}
+ const w={time:1,enemies:[e]}
+ for(const dest of e.patrol){
+  for(let i=0;i<130&&abs(e.z-dest.z)>.45;i++){
+   w.time+=.1
+   tickCaveEnemy({w},e,[],{})
+   assert.ok(cartDepth(pose,e.x,e.y,e.z)<=0)
+  }
+  assert.ok(abs(e.z-dest.z)<.45)
+ }
+ const rec={s:2,v:3,riders:[0,0]}
+ w.caves={westbay:{carts:{main:rec}}}
+ e.z=pose.z+1.45
+ tickCaves({w:{time:1,province:w},active:new Map()})
+ assert.equal(rec.s,2)
+ assert.equal(rec.v,0)
+ const saved=caveSafeSpot(null,{...pose.seats[0],cave:c.id,cart:{id:rail.id}},w)
+ assert.ok(saved.cave===c.id&&!saved.cart&&cartDepth(pose,saved.x,saved.y,saved.z)<=0)
+ const p={x:pose.x,y:pose.y,z:pose.z-1.5}
+ assert.equal(caveStep(p,p.x,p.z+.25,hollow(p.x,p.y,p.z+.25),w),false)
 })

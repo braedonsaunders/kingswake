@@ -276,7 +276,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   const info=piece(pack,k,c),dim=find&&!nameOf(k).toLowerCase().includes(find),pin=pack?p.belt.indexOf(hand):-1
   const worn=pack&&(isArmour(k)?wornOf(p,armour[k].at)===k:p.tool===hand)
   const file=k==='axe'&&(pack?p.gear.axe:!info.entry?.[2])?'oak':k
-  return `<button class="iv-cell${mine?' on':''}${worn?' held':''}${dim?' dim':''}" data-cell="${at}/${i}" data-key="${k}" aria-label="${nameOf(k)}, ${n}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+file+'.webp">'}<b>${n>1?'×'+n:info.grade>1?'★'.repeat(info.grade-1):''}</b><i>${info.used!=null?info.used+'%':num(n*weightOf(k))}</i>${worn?'<u>On</u>':pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
+  return `<button class="iv-cell${mine?' on':''}${worn?' held':''}${dim?' dim':''}" data-cell="${at}/${i}" data-key="${k}" aria-label="${nameOf(k)}, ${n}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+file+'.webp">'}<b>${n>1?'×'+n:info.grade>1?'★'.repeat(info.grade-1):''}</b><i>${weightOf(k)?num(n*weightOf(k))+' lb':''}</i>${info.used!=null&&info.used<100?`<em class="iv-fit${info.used<30?' bad':''}" title="Condition ${round(info.used)}%"><s style="width:${max(4,info.used)}%"></s></em>`:''}${worn?'<u>On</u>':pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
  }
  function piece(pack,k,c){
   if(!stowable(k))return {}
@@ -288,13 +288,16 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  const tool=(op,label,name,off)=>`<button class="iv-tool" data-iv="${op}" ${off?'disabled':''} title="${name}" aria-label="${name}">${sign(label)}</button>`
  function load(){
   const b=burden(g.p),A=side('pack');let w=0;for(const k in A.goods)w+=(A.goods[k]||0)*weightOf(k)
-  const heavy=w>b.free,full=w/b.most
-  return `<div class="iv-load${heavy?' heavy':''}" title="Above ${b.free} you walk slower. You can run until ${(b.free+b.most)/2} and always jump. Maximum ${b.most}."><span>${icon('stone')}<b>${num(w)}</b> of ${b.free}${heavy?`<em>${w>=b.most?'You cannot lift any more':'Overloaded, you walk slower'}</em>`:''}</span><i><s style="width:${min(100,full*100)}%"></s><q style="left:${b.free/b.most*100}%"></q></i></div>`
+  const heavy=w>b.free,full=w/b.most,over=w-b.free
+  // Where it all sits, so that the total can be believed: the same numbers as on the squares.
+  const parts=[['Goods',k=>!stowable(k)],['Weapons and tools',k=>stowable(k)&&!isArmour(k)],['Armour',isArmour]].map(([name,is])=>[name,Object.keys(A.goods).reduce((t,k)=>is(k)?t+(A.goods[k]||0)*weightOf(k):t,0)]).filter(o=>o[1]>0)
+  const most=heavy?Object.keys(A.goods).map(k=>[k,(A.goods[k]||0)*weightOf(k)]).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(o=>o[1]>0):[]
+  return `<div class="iv-load${heavy?' heavy':''}" title="Above ${b.free} lb you walk slower. You can run until ${(b.free+b.most)/2} lb and always jump. ${b.most} lb is the most you can lift."><span>${icon('stone')}<b>${num(w)}</b> of ${b.free} lb${heavy?`<em>${w>=b.most?'You cannot lift any more':num(over)+' lb too much, you walk slower'}</em>`:''}</span><i><s style="width:${min(100,full*100)}%"></s><q style="left:${b.free/b.most*100}%"></q></i><small>${parts.map(([name,n])=>name+' '+num(n)).join(' · ')}${most.length?' &nbsp; Heaviest: '+most.map(([k,n])=>nameOf(k)+' '+num(n)).join(', '):''}</small></div>`
  }
  const fill=c=>{
   const A=side('side'),n=Object.values(A.goods).reduce((t,n)=>t+n,0);let w=0;for(const k in A.goods)w+=(A.goods[k]||0)*weightOf(k)
   if(c.at==='loot')return {text:c.bag?.beast?'Carcass':c.bag?.body?'Body':'Loot bag',part:null}
-  if(c.weight)return {text:num(w)+' of '+c.weight+' weight',part:w/c.weight}
+  if(c.weight)return {text:num(w)+' of '+c.weight+' lb',part:w/c.weight}
   if(Number.isFinite(c.limit))return {text:n+' of '+c.limit+' pieces',part:c.limit?n/c.limit:1}
   if(c.at==='store')return {text:'Room for '+(Number.isFinite(c.each)?c.each:c.room?round((A.goods.wood||0)+c.room('wood')):'plenty')+' of each',part:null}
   return {text:n+(n===1?' piece':' pieces'),part:null}

@@ -185,6 +185,8 @@ export function furnitureCollision(b,x,y,z,pad=0){
 export const anyFurniture=b=>!!b.furniture?.length||!!b.upper&&Object.values(b.upper).some(l=>l.length)
 export const limit=b=>b.span??(b.kind==='deck'?1.18:2.07)
 export const snap=v=>Math.round(v*20)/20
+// Cabin walls can lie between grid lines. Round inwards at either wall.
+export const snapInside=(n,lo,hi)=>Math.max(Math.ceil(lo*20-.001),Math.min(Math.floor(hi*20+.001),Math.round(n*20)))/20
 export function placementError(b,f,people=[]){
  const [u,v]=extents(f),solid=furniture[f.kind].h>0
  if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
@@ -231,7 +233,9 @@ export function firstSpace(b,kind,people){
   }
   const x=snap(a-limit(b)+.025),z=snap(c-limit(b)+.025)
   for(let j=0;j<=-2*z+.001;j+=.1)for(let i=0;i<=-2*x+.001;i+=.1){
-   Object.assign(f,at(b,snap(x+i),snap(z+j)))
+   const p=at(b,snap(x+i),snap(z+j))
+   f.x=snapInside(p.x,b.x-limit(b)+u,b.x+limit(b)-u)
+   f.z=snapInside(p.z,b.z-limit(b)+v,b.z+limit(b)-v)
    if(!placementError(b,f,people))return f
   }
  }

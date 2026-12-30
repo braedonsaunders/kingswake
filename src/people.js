@@ -1063,6 +1063,8 @@ export function fitting(name) {
     }
     fittings.set(name,geometry);
   }
+  // First-person kit can arrive before the first dressed figure.
+  fabric ??= makeMaterial()
   const mesh=new THREE.Mesh(fittings.get(name),fabric);
   mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;
   return mesh;
@@ -1380,7 +1382,7 @@ export function makePerson(kind, as, aboard, carries) {
     const bashAge=now-actor.bashAt;
     const bash=bashAge>=0&&bashAge<.48?sin(PI*smoothstep(bashAge,0,.48)):0;
     const dodge=sin(PI*smoothstep(now-(actor.dodgeAt??-10),0,.47));
-    const swimmer=o.player&&(actor.travel?.swim?actor.travel:actor.swim?actor:null);
+    const swimmer=(o.player||actor.bank)&&(actor.travel?.swim?actor.travel:actor.swim?actor:null);
     const tool=swimmer?'hands':actor.tool==='sword'&&actor.gear?.steel?'steel':
       actor.tool==='axe'&&actor.gear?.axe?'hardwood':actor.tool||'sword';
     if(figure){

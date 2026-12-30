@@ -142,8 +142,8 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   said.innerHTML=`Preview of ${months[month-1]}. Only you see it, the lake's own date is still ${real.day} ${real.name}. To end it, open the menu ${pad.on?cap('Menu'):'<kbd>Esc</kbd>'}`
   void said.offsetWidth;said.className=g.mode==='nav'?'on sea':'on'
  }
- // One pause menu wherever you are. This is what it has up here that it has not below.
- const choices=()=>`<div class="pair">${h.btn('Set down here','soar-land')+h.btn('Back to where I was','soar-stop')}</div><div class="pair">${h.btn('Go to a place on the chart','book')+h.btn(names?'Hide the names':'Show the names','soar-names')}</div>${h.btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')}`
+ // One pause menu wherever you are. This is what it has to know from up here.
+ const choices=()=>({names}),preview=()=>g.p?.preview?months[g.p.preview-1]:''
  function trigger(k){
   if(k==='soar')return on?stop():start()
   if(k==='soar-stop')return stop()
@@ -203,5 +203,5 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   const s=(pad.down(5)?1:0)-(pad.down(4)?1:0);if(s)quick=clamp(quick*exp(s*dt*1.6),.08,12)
   if(pad.hit(1))land();if(pad.hit('book'))return g.inventory.open();if(pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))h.pause()
  }
- return {start,stop,hear,ending,choices,refused,land,go,step,press,trigger,wheel,draw,hands,leave,get approach(){return approach},get on(){return on},get body(){return body}}
+ return {start,stop,hear,ending,preview,choices,refused,land,go,step,press,trigger,wheel,draw,hands,leave,get approach(){return approach},get on(){return on},get body(){return body}}
 }
