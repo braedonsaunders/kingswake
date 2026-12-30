@@ -1,3 +1,4 @@
+import {walkable} from '../shared/lakeside.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -150,4 +151,15 @@ test('disconnect with a stranger in town and reload with goods in transit both r
  step(.1)
  assert.equal(d.stock[k],back)
  assert.ok(!call()&&!h.warning&&!d.boat)
+})
+
+test('a swimmer can board the Red Sluice jetty and reach the yard through a gap',()=>{
+ const world=new World(),c=byRoad.get('den-mouth'),v=world.w.province
+ const p={...campPoint(c,36.4,0),y:-.59,swim:true,depth:0}
+ for(let i=0;i<100;i++){
+  const u=36.2-i*.23,{x,z}=campPoint(c,u,0)
+  assert.ok(walkable(world.atlas,p,x,z,v,false),'jetty '+u)
+  if(u>25)assert.equal(p.y,.44)
+ }
+ assert.ok(!p.swim&&p.y>0)
 })

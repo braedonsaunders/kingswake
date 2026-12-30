@@ -167,7 +167,7 @@ function* pitch(scene,game,c){
  const b=new Mason(),kind=c.seed!=null?c.seed%6:c.rank%6
  const f=factions[c.faction],cloth=f?.colour||[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
  const line=c.bell&&new Mason()
- if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent)
+ if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent,base)
  if(!c.open&&!c.fort)yield* ridgeTent(b,ground,cloth,0,0,0)
  yield
  // --- the fire, and a kettle on its crane of three poles
@@ -344,4 +344,48 @@ function* pitch(scene,game,c){
   bannerTex.dispose();wind.material.dispose()
  }
  return run
+}
+
+// The boom has to be visible from the helm even before the crew goes ashore.
+// Keep the painted piles up when the rope is cut and the iron sinks.
+export function riverChain(scene,c){
+ let piles,boom
+ return (eye,state)=>{
+  const near=!state?.retired&&distance(eye,c)<245
+  if(near&&!piles){
+   const f=factions[c.faction],b=new Mason(),iron=new Mason()
+   for(const x of [19,41]){
+    for(const z of [8.63,9.37]){
+     b.round('bark',0x60402a,x,-5,z,.27,9.4,.23,10)
+     for(let j=0;j<5;j++)b.round('oak',j%2?f.trim:f.colour,x,2.2+j*.42,z,.27,.42,.27,10)
+    }
+    b.box('oak',0x482f1f,x,4.4,9,.68,.14,1.42)
+    b.round('brass',0x454039,x,1.1,9,.42,.88,.42,12)
+    b.box('canvas',f.colour,x,4.54,9,1.4,1.24,.07)
+    b.tube('canvas',f.trim,Array.from({length:25},(_,i)=>[x+.38*cos(i*tau/24),5.16+.38*sin(i*tau/24),9]),.078,6)
+   }
+   const level=x=>.62+.008*(x-30)**2
+   for(let i=0;i<55;i++){
+    const x=19.2+i*.4
+    iron.tube('brass',i%2?0x333538:0x71614d,Array.from({length:13},(_,j)=>{
+     const u=x+.27*cos(tau*j/12),v=.135*sin(tau*j/12)
+     return [u,level(u)+(i%2?v:0),9+(i%2?0:v)]
+    }),.047,6)
+   }
+   for(let x=21;x<41;x+=3){
+    const y=level(x)
+    iron.round('oak',0xce6e23,x,y-.27,9,.27,.57,.27,8)
+    iron.round('oak',f.trim,x,y-.09,9,.28,.19,.28,8)
+    iron.round('oak',0x593e2b,x,y+.26,9,.047,1.33,.047,7)
+    iron.box('canvas',f.colour,x,y+.94,9,.78,.64,.042)
+    iron.box('canvas',f.trim,x,y+1.14,9,.78,.15,.058)
+   }
+   piles=b.finish(yard());boom=iron.finish(yard());piles.add(boom)
+   piles.position.set(c.x,0,c.z);piles.rotation.y=c.facing;scene.add(piles)
+  }
+  if(piles){
+   piles.visible=near
+   boom.visible=!(state?.cut||state?.blown||state?.cleared)
+  }
+ }
 }

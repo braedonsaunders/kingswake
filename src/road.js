@@ -1,3 +1,4 @@
+import {riverChain} from './camps.js'
 import {livery,kit,wrap} from './bandColours.js'
 import {blaze,burning} from './flames.js'
 import {dogOf} from '../shared/dogs.js'
@@ -106,6 +107,7 @@ export function roadFighter(e){
 }
 
 export function road(scene,chart,g){
+ const sluice=marches.find(c=>c.kind==='mouth'),chain=riverChain(scene,sluice)
  const actors=new Map(),debris=impacts(scene,g)
  const light=new T.PointLight(0xff943a,0,6,1.6)
  scene.add(light)
@@ -127,6 +129,7 @@ export function road(scene,chart,g){
  g.actorOf=id=>actors.get(id)
  let combat
  function update(dt,camera){
+  chain(camera.position,g.w.province?.encounters?.[sluice.id])
   debris.update(dt)
   // From the helm, a friend over the rail can be watched but not helped.
   const p=g.walker||g.mode==='nav'&&(g.p.ship?.board?.foot||g.w.province.enemies?.some(e=>e.group?.startsWith?.('haven-')&&distance(e,camera.position)<90))&&camera.position

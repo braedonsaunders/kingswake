@@ -2,7 +2,7 @@ import {bridgeRise} from '../shared/outlaws.js'
 import {oak} from './portsMason.js'
 const {sin,cos}=Math
 // A pollarded tree marks the alarm. The rope and the runner meet here.
-export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
+export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base=0){
  const wood=(a,d,r)=>b.tube('bark',0x72543b,[a,d],r,8)
  if(c.bell){
   const [x,z]=c.bell,h=ground(x,z)
@@ -260,7 +260,7 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(const f of [-1,1])a.box('oak',oak,w>.5?f*w*.45:0,-.38,w>.5?0:f*d*.45,.52,4.74,.52)
   }
   if(kind==='jetty'){
-   const top=.45
+   const top=.28-y-base
    for(let i=-3;i<=5;i++){
     const px=i*2.4,gy=Math.min(ground(u+px,v-1.5),ground(u+px,v+1.5))-y
     const bot=Math.min(gy-.6,top-2.8)

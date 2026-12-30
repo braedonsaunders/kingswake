@@ -4,11 +4,12 @@ import {factions} from './factions.js'
 export const sizes=['Camp','Hideout','Stronghold']
 // A broad entrance, a breach on one flank and a second gate into the
 // strongroom. The gate and the breach change sides between forts.
-function fort(side){
+function fort(side,landing=false){
  return [
   ['gate',side===1?0:-2,14],['gate',0,-5],['hall',0,-9],
   ['pale',side===1?-9:-10,14,side===1?13:11,.45,3],['pale',side===1?9:8,14,side===1?13:15,.45,3],['pale',0,-15,31,.45,3],
-  ['pale',15.5*side,0,.45,29,3],['pale',-15.5*side,7,.45,14,3],['pale',-15.5*side,-9.5,.45,11,3],
+  ...landing?[['pale',15.5,-8.15,.45,12.7,3],['pale',15.5,8.15,.45,12.7,3]]:[['pale',15.5*side,0,.45,29,3]],
+  ['pale',-15.5*side,7,.45,14,3],['pale',-15.5*side,-9.5,.45,11,3],
   ['block',-5.5,-9,.44,8.4,4],['block',5.5,-9,.44,8.4,4],['block',0,-13,11,.44,4],
   ['block',-3.9,-5,3.4,.44,4],['block',3.9,-5,3.4,.44,4],['cache',0,-11.5,1,.66,.8]
  ]
@@ -79,7 +80,7 @@ export const outlawPlaces=[
   [['tower',6,6,3.4,3.4,4.6],['pale',-5.8,9,8.4,.45,2.4],['pale',5.8,9,8.4,.45,2.4],['pale',10,0,.45,18,2.4],['pale',-10,0,.45,18,2.4],['pale',3,-9,14,.45,2.4],['pale',-8.5,-9,3,.45,2.4],['kennel',-6,5,1.8,2,1.2],['cover',-3,6,1.8,1,1.1],['cover',5,-5,1.8,1,1.1],['ale',-6,-5,2,1,1.2],['tent',-6.6,-1.2,0,0,1.57],['tent',6.5,-1.5,0,0,-1.57],['tent',0,-6.2,0,0,0]],[[0,-4,3,-4],[1,7,3,5],[-3,4,-3,3,'cover'],[-6,-6,4,-6,'torch'],[3,11,-4,11,'lookout'],[5,-6,4,-7,'cover'],[-3,1,-4,-1],[4,1,7,1],[0,4,-2,2],[-2,-7,2,-7]]],
  // Three new strongholds (~15 min fights, 2-3 ways in, hazards, heavy captains, chests, home trophies).
  ['mouth',2,'Red Sluice','Smugglers palisaded the Sturgeon River mouth with a watchtower, a jetty and an armed sloop at anchor. Cut the bell rope before the sloop slips her cable, or blast the jetty kegs.','River-mouth contraband','fish','captain vanguard musketeer duelist corsair bandit mauler archer musketeer corsair vanguard outrider bandit duelist musketeer',
-  [...fort(1),['tower',12,11,3.4,3.4,4.6],['jetty',24,0],['powder',8,7,1.8,1,1.15],['awning',-10,-5,4.6,2.8,1.2],['skiff',11,-7],['cover',6,9,1.8,1,1.1],['cover',-6,7,1.8,1,1.1],['cover',9,-1,1.8,1,1.1],['tent',11.5,3.2,0,0,-1.57],['tent',-11.5,3.8,0,0,1.57],['tent',10.6,-9.5,0,0,-1.57]],
+  [...fort(1,true),['tower',12,11,3.4,3.4,4.6],['jetty',24,0],['powder',8,7,1.8,1,1.15],['awning',-10,-5,4.6,2.8,1.2],['skiff',11,-7],['cover',6,9,1.8,1,1.1],['cover',-6,7,1.8,1,1.1],['cover',9,-1,1.8,1,1.1],['tent',11.5,3.2,0,0,-1.57],['tent',-11.5,3.8,0,0,1.57],['tent',10.6,-9.5,0,0,-1.57]],
   [[0,-9,0,-6],[-4,-7,-3,-10],[4,-7,2,-6],[-9,4,-6,2,'torch'],[6,6,8,6,'cover'],[-1,4,3,5],[2,11,-3,10],[-6,6,-7,4,'cover'],[9,-2,12,-5,'cover'],[-4,17,4,17,'lookout'],[11,5,11,2],[5,-1,2,-2]]],
  ['depot',2,'High Skidway','Deserters dug a brass field gun into an old hilltop lumber depot covering the road. Flank the gun to spike it, or trip the stacked log chute to crush the gate squad.','Depot strongbox','tools','captain mauler vanguard musketeer duelist bandit outrider archer musketeer mauler corsair bandit vanguard duelist musketeer bandit',
   [...fort(-1),['fieldgun',0,12.5,2.2,2.4,1.5],['chute',-9,9,3.4,4.4,1.9],['mill',11,3,4.8,12,2],['logs',-10,-5,5,.66,.78],['cart',-10,1,2,1,1],['cover',-6,-3,1.8,1,1.1],['cover',6,6,1.8,1,1.1],['cover',5,11,1.8,1,1.1],['tent',-11.4,-10.4,0,0,1.57],['tent',.4,8.6,0,0,Math.PI],['tent',7.2,-11.4,0,0,-.4]],
