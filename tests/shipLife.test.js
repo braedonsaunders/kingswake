@@ -245,6 +245,10 @@ test('The three-decker has room for every gun party, including the six roving ha
  const s=ship('dreadnought',-5004),d=hullPlan(s.hull),posts=gunDivisions()
  assert.equal(posts.filter(p=>!p.row).length,48)
  assert.ok(posts.length+6<=s.crew)
+ assert.equal(new Set(posts.map(p=>p.number)).size,posts.length)
+ for(const side of [-1,1])for(const row of [0,1,2]){
+  assert.ok(posts.some(p=>p.side===side&&(p.row||0)===row&&p.number<=s.crew/2))
+ }
  for(const bank of ['left','right']){
   for(const row of [1,2])assert.equal(posts.filter(p=>p.row===row&&p.bank===bank).length,6)
   const guns=posts.filter(p=>p.role==='gun'&&p.bank===bank).map(p=>p.i)

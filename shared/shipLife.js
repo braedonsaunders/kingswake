@@ -574,6 +574,9 @@ export function gunDivisions(){
    posts.push({bank,side,i,x:x-side*1.04,y:y-1.024,z:z+side*.425,row,role:'port'})
   }
  }
+ // Muster across all decks in turn. Losing the last few names on
+ // the roll should not leave an entire bank or deck undefended.
+ posts.forEach((p,i)=>p.number=7+(29*i)%posts.length)
  return posts
 }
 
@@ -600,7 +603,7 @@ export function gunDetail(post,t,s,o){
     yaw+=progress<.38?PI:side*.34
     clip=trip>0&&trip<1?'walk':progress<.72?'lift':'heave'
     if(progress>.35&&progress<.65)prop='bucket'
-   }else clip=progress<.12?'crouch':progress<.37?'sweep':progress<.72?'lift':progress<.97?'heave':'gaze'
+   }else clip=progress<.12?'crouch':progress<.37?'heave':progress<.72?'lift':progress<.97?'heave':'gaze'
   }else{
    x-=side*at*(mate?1.36:1.08)
    clip=drill[(floor(age/13)+i+(mate?4:0))%drill.length]
@@ -624,5 +627,7 @@ export function gunDetail(post,t,s,o){
   if(o.night&&role==='officer')prop='lantern'
  }
  const y=port?post.y:post.z>divisions.half*divisions.quarter?divisions.floorY+.03:divisions.sheer(z/divisions.half)+.05
- return {x,y,z,yaw,clip,prop,run:clip==='walk'?age*(mate?.95:1.08):age,progress}
+ const run=clip==='walk'?age*(mate?.95:1.08):age
+ if(clip==='walk'&&prop)clip=prop==='sack'?'shoulder':'pail'
+ return {x,y,z,yaw,clip,prop,run,progress}
 }

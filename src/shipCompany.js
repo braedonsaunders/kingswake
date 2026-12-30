@@ -241,7 +241,50 @@ export function company(root,s,k,deck,detail,wheel){
 // captain close enough to examine gets the usual fully articulated body.
 function batteries(root,ship){
  const posts=gunDivisions(),v=new T.Vector3()
- const hide=()=>{for(const p of posts)p.hand?.hide()}
+ const gear=new Map(),grip=new T.Object3D(),left=new T.Vector3(),right=new T.Vector3()
+ const hide=()=>{
+  for(const p of posts)p.hand?.hide()
+  for(const m of gear.values())m.visible=false
+ }
+ function serve(throng,hand,q,yaw){
+  const f=q.progress
+  if(f<.12||f>=.72)return
+  const name=f<.37?'sponge':'load'
+  let m=gear.get(name)
+  if(!m){
+   const first=tool(name).children[0]
+   m=new T.InstancedMesh(first.geometry,first.material,posts.length)
+   m.frustumCulled=false;m.count=0;m.held=[]
+   // The man nearest the eye may have been promoted to a live rig
+   // since the deck moved. Use the wrist that is actually being drawn.
+   const local=new T.Matrix4(),wrists=new WeakMap()
+   m.onBeforeRender=()=>{
+    local.copy(root.matrixWorld).invert()
+    for(let i=0;i<m.count;i++){
+     const {hand,yaw}=m.held[i],actor=throng.actor(hand)
+     if(!actor)continue
+     const g=actor.group
+     let bone=wrists.get(g)
+     if(!bone){bone=g.getObjectByName('hand1');wrists.set(g,bone)}
+     grip.position.set(0,-.085,0).applyMatrix4(bone.matrixWorld).applyMatrix4(local)
+     grip.rotation.set(name==='sponge'?-.58:0,yaw,0,'YXZ')
+     grip.updateMatrix()
+     m.setMatrixAt(i,grip.matrix)
+    }
+    m.instanceMatrix.needsUpdate=true
+   }
+   gear.set(name,m);root.add(m)
+  }
+  if(!throng.palm(hand,1,left)||!throng.palm(hand,-1,right))return
+  grip.position.copy(left)
+  if(name==='load')grip.position.lerp(right,.5)
+  grip.position.applyAxisAngle(up,yaw)
+  grip.position.x+=q.x;grip.position.y+=q.y;grip.position.z+=q.z
+  grip.rotation.set(name==='sponge'?-.58:0,yaw,0,'YXZ')
+  grip.updateMatrix()
+  m.held[m.count]={hand,yaw}
+  m.setMatrixAt(m.count++,grip.matrix)
+ }
  root.release=()=>{for(const p of posts)p.hand?.leave()}
  function enrol(index,post){
   const as=post.role==='officer'?'cutthroat':index%3?'docker':'sailor'
@@ -256,9 +299,10 @@ function batteries(root,ship){
  return {hide,update(throng,s,t,o,players,guns,far,dt){
   if(!throng||s.hp<=0||!s.crew){hide();return}
   root.updateMatrix()
+  for(const m of gear.values())m.count=0
   for(let j=0;j<posts.length;j++){
    const post=posts[j]
-   if(j+7>s.crew||post.row&&(!o.fight||far>95)){
+   if(post.number>s.crew||post.row&&(!o.fight||far>95)){
     post.hand?.hide()
     continue
    }
@@ -284,7 +328,9 @@ function batteries(root,ship){
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
    hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
+   if(o.fight&&far<60&&post.role==='gun')serve(throng,hand,q,hand.a+s.yaw)
   }
+  for(const m of gear.values())m.visible=m.count>0
  }}
 }
 
