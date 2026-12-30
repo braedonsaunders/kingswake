@@ -211,12 +211,13 @@ export function groveCell(chart,i,j,within){
   }
   // Roots find a footing in cracks almost at the water. Bare points
   // have a few old pines, while the bays close over with cedar.
-  const edgeM=pool===null&&y<6&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
+  const edgeM=pool===null&&y<20&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
   const shore=edgeM<19?shoreKind(c,x,z):null
   const ledge=shore!==null&&shore<2
   // Leave the supply of stone around a working forge open to miners.
   const bare=ledge&&!workings(x,z)
   const coverAtEdge=bare?shelfSoil(x,z,y,edgeM,outcrop(x,z,local)):0
+  const brow=bare&&y>=4&&y>.43*edgeM
   if(bare){
    bank=max(bank,min(1,(y-.17)*2.1))
    // The first rank follows folds in the stone. Fewer saplings
@@ -225,9 +226,10 @@ export function groveCell(chart,i,j,within){
    const crowns=(kind===8?.13+.55*wood:.24+.64*wood)+.39*(v-.5)+.31*(cover-.4)
    p=max(p,crowns*min(1,.4+.3*y+.44*coverAtEdge))
    p*=1-.53*(1-coverAtEdge)*min(1,(19-edgeM)/8)
+   if(brow)p=max(p,.7+.34*local)
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
-   if((nearSite||edgeM<9||y>=6&&y<17&&c.lakeEdge?.(x,z)<9)&&lean(chart,x,z)>(nearSite?1.9:1))return null
+   if((nearSite||edgeM<9||brow)&&lean(chart,x,z)>(nearSite?1.9:1))return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
    const roll=at(i+78,j-98)
@@ -236,7 +238,8 @@ export function groveCell(chart,i,j,within){
    // In a damp seam it is often cedar that fills the dark conifer
    // share of the survey, with spruce and fir on the higher ground.
    if((form===3||form===7)&&edgeM<9&&coverAtEdge>.55&&local>.5&&stand!=='burn')form=11
-   const growth=.35+.65*min(1,v*1.16)
+   if(brow&&form!==13&&roll<.47)form=v<.28?4:0
+   const growth=brow?.68+.38*v:.35+.65*min(1,v*1.16)
    // On a narrow island the height survey averages crowns with open
    // water. A pine that found soil above the wash can still grow tall.
    const canopy=.62+.5*min(1,w.tall/22)
