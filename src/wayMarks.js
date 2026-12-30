@@ -119,7 +119,7 @@ export function makeWayMarks(scene,chart,palette,stage){
     e.job=e.b=null
    }
    if(e.moves.length){
-    const state=opening(w.time)
+    const state=opening(w,o.span)
     for(const h of e.moves)h.update(state)
    }
   }
