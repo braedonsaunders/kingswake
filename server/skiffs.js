@@ -4,10 +4,12 @@ import {distance} from '../shared/rules.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt} from '../shared/lakeside.js'
 import {roadThreat} from '../shared/marches.js'
-import {aground,hull,landing,launch,near,ownId,reachable,seats,shallows,slipOf,spotOn,whereIs} from '../shared/skiffs.js'
+import {seaAt} from '../shared/seaState.js'
+import {underBank,portsOf,firstCrossing} from '../shared/seaShelter.js'
+import {hull,landing,near,ownId,reachable,rowingPace,scoop,seats,shallows,slipOf,spotOn} from '../shared/skiffs.js'
 // Whose hands are on which oars. A skiff that nobody is in stays where she was
 // left; one that belongs to a town is fetched home once everybody has gone.
-const keep=600,top=10.5
+const keep=600,top=10.5,buckets=new WeakMap()
 const send=(world,p,o={})=>world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,...o})
 const others=(world,id,p)=>[...world.active.values()].filter(q=>q!==p&&q.travel?.row===id)
 const rower=(world,id)=>[...world.active.values()].find(q=>q.travel?.row===id&&!q.travel.seat)
@@ -25,6 +27,13 @@ export function skiffAction(world,p,a){
  if(!q||p.hp<=0||p.down||p.flight||q.deck)return
  const all=skiffs(world)
  if(a.op==='move')return q.row&&!q.seat?move(world,p,a):undefined
+ if(a.op==='bail'){
+  const s=q.row&&all[q.row]
+  if(!s||!s.bilge||distance(q,s)>3.2||now<(buckets.get(p)??0))return
+  buckets.set(p,now+1.25)
+  s.bilge=Math.max(0,s.bilge-scoop)
+  return world.emit({type:'skiff',op:'bail',id:q.row,by:p.id,x:s.x,z:s.z})
+ }
  if(a.op==='take'){
   if(q.row){
    // Changing places in a small boat is done sitting down.
@@ -36,10 +45,16 @@ export function skiffAction(world,p,a){
   const crew=others(world,a.id,p);if(crew.length>=seats.length)return notify('She is full')
   if(roadThreat(world.w,q)&&!q.swim&&distance(s,q)>2.6)return
   const seat=crew.some(o=>!o.travel.seat)?1:0
-  all[a.id]={x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,v:0,l:0,r:0,at:now,...(s.of?{of:s.of}:{}),...(s.cave?{cave:s.cave}:{})}
+  all[a.id]??={x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,v:0,l:0,r:0,at:now,...(s.of?{of:s.of}:{}),...(s.cave?{cave:s.cave}:{})}
+  if(!crew.length)all[a.id].v=all[a.id].l=all[a.id].r=0
   sit(world,p,a.id,all[a.id],seat);q.yaw=s.yaw;q.pitch=-.12;holdTool(p,'hands')
   p.walkAt=now;p.rowCredit=2;p.district=townAt(chart,q.x,q.z)?.port.id||''
   if(!seat&&!p.rowed){p.rowed=1}
+  if(!seat&&p.district&&!s.cave&&!s.y&&!bearingIce(chart,s.x,s.z)){
+   const off=spotOn(s,1200,0)
+   if(seaAt(off.x,off.z,now).height>.85&&(!p.firstWatch||firstCrossing(off.x,off.z)>.85))
+    notify('Dockhand  ·  Whitecaps past the point. Keep the islands on your windward side.')
+  }
   return send(world,p,{skiff:{op:'in',id:a.id,seat}})
  }
  if(a.op==='leave'){
@@ -70,7 +85,8 @@ function move(world,p,a){
  if(!s)return
  const {x,z,yaw}=a
  if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return
- const d=Math.hypot(x-s.x,z-s.z),credit=allowance(world,p,top,true)
+ const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
+ const credit=allowance(world,p,top*rowingPace(s,Math.atan2(dx,-dz)),true)
  if(d>credit.limit+.15)return correct(world,p,'row speed',s)
  credit.spend(d)
  const arm=v=>Number.isFinite(v)?Math.round(Math.max(-1,Math.min(1,v))*10)/10:0
@@ -87,22 +103,78 @@ export function rideSkiff(world,p,a){
  if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})
 }
 export function tickSkiffs(world){
- const all=world.w.province.skiffs;if(!all)return
- const now=world.w.time
+ const all=world.w.province.skiffs,now=world.w.time
+ const occupied=new Map()
  for(const p of world.active.values()){
-  const q=p.travel;if(!q?.row)continue
+  // Count time on the lake, never the hours away from it.
+  if(p.firstWatch&&Number.isInteger(now))p.firstWatch--
+  const q=p.travel;if(!q?.row||!all)continue
   const s=all[q.row]
   // Carried off by a balloon, a doctor or a magistrate, one is no longer in a boat.
   if(!s||p.flight||p.down||p.hp<=0||q.deck||Math.hypot(q.x-s.x,q.z-s.z)>3.2)leaveSkiff(p)
-  else if(q.seat){sit(world,p,q.row,s,q.seat);p.district=townAt(world.atlas,q.x,q.z)?.port.id||''}
+  else{
+   occupied.set(s,occupied.get(s)||!!p.firstWatch)
+   if(q.seat){sit(world,p,q.row,s,q.seat);p.district=townAt(world.atlas,q.x,q.z)?.port.id||''}
+  }
  }
+ if(!all)return
+ // Two forecasts at most in a tick, even when the whole fleet signs on.
+ const turns=Math.max(1,Math.ceil(occupied.size/2)),due=Math.round(now*10)%turns
+ let i=0
+ for(const [s,first] of occupied)weatherSkiff(world,s,first,i++%turns===due)
  if(Math.floor(now)%5||Math.floor(now)===Math.floor(now-.1))return
  for(const id in all){
-  const s=all[id];if([...world.active.values()].some(p=>p.travel?.row===id)){s.at=now;continue}
-  if(s.v){s.v=0;s.l=s.r=0}
+  const s=all[id];if(occupied.has(s)){s.at=now;continue}
   if(s.of)continue
+  if(s.v){s.v=0;s.l=s.r=0}
   const home=slipOf(world.atlas,id),afar=![...world.active.values()].some(p=>{const o=p.travel||p.ship;return o&&distance(o,s)<220})
   if(!home)delete all[id]
   else if(afar&&now-s.at>keep||distance(home,s)<.3&&now-s.at>30)delete all[id]
  }
+}
+// Keep the forecast with the occupied boat. An empty night
+// should leave no weather debt for the next crew.
+const memory=new WeakMap(),charts=new WeakMap()
+function sample(chart,s,now){
+ const land=chart.source||chart
+ let ports=charts.get(land)
+ if(!ports)charts.set(land,ports=portsOf(land))
+ const {height,direction,period}=seaAt(s.x,s.z,now)
+ const cover=underBank(land,ports,s.x,s.z,Math.sin(direction),-Math.cos(direction))
+ return {height:height*cover,direction,period}
+}
+export function weatherSkiff(world,s,first,due=true){
+ if(s.cave||s.y||!world.atlas)return
+ const time=world.w.time
+ let m=memory.get(s)
+ if(!m||time-m.last>.25||m.last>time){
+  m={last:time-.1,next:time,phase:0}
+  memory.set(s,m)
+ }
+ const dt=Math.min(.12,time-m.last)
+ if(dt<=0)return
+ m.last=time
+ if(due&&time>=m.next){
+  const q=sample(world.atlas,s,time)
+  m.next=time+1
+  m.height=bearingIce(world.atlas,s.x,s.z)?0:q.height
+  m.angle=q.direction
+  m.period=Math.max(1.8,q.period)
+ }
+ if(m.height==null)return
+ const cap=first?firstCrossing(s.x,s.z):Infinity
+ const target=Math.min(m.height,cap),k=1-Math.exp(-dt*(target<(m.h||0)?1.9:.68))
+ m.h=Math.min(cap,(m.h??target)+(target-(m.h??target))*k)
+ const turn=m.angle-(m.yaw??m.angle)
+ m.yaw=(m.yaw??m.angle)+Math.atan2(Math.sin(turn),Math.cos(turn))*k
+ s.sea=Math.round(m.h*100)/100
+ s.downwind=Math.round(m.yaw*1000)/1000
+ m.phase+=dt/m.period
+ if(m.phase>=1){
+  m.phase-=1
+  // A little water over the side, most when she lies across the sea.
+  const side=Math.abs(Math.sin(s.yaw-s.downwind))
+  if(s.sea>.76)s.bilge=Math.min(100,(s.bilge||0)+Math.round((s.sea-.76)*(6+side*6)))
+ }
+ if(s.bilge&&s.sea<.43)s.bilge=Math.max(0,s.bilge-1)
 }
