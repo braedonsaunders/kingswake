@@ -176,20 +176,23 @@ export function gpuStage(gpu,light,limits={}){
   return h
  }
  const measure=limits.measure||((name,run)=>run())
- function compute(encoder,pipeline,group,x,y=1){
+ // A dispatch can read the preceding dispatch's writes in the same
+ // compute pass. Only the intervening draw needs a pass boundary.
+ function begin(encoder,pipeline){
   const descriptor={}
   backend.initTimestampQuery(pipeline,descriptor)
-  const pass=encoder.beginComputePass(descriptor)
-  pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y);pass.end()
+  return encoder.beginComputePass(descriptor)
  }
- function dispatch(encoder,h,late){
+ function compute(pass,pipeline,group,x,y=1){
+  pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y)
+ }
+ function dispatch(pass,h,late){
   words[76]=late?1:0
   queue.writeBuffer(uniform,0,params)
-  if(!late)encoder.clearBuffer(stats)
-  compute(encoder,reset,init,Math.ceil(store.commands/64))
-  compute(encoder,cull,h.pyramids[h.next].group,Math.ceil(store.end/64))
+  compute(pass,reset,init,Math.ceil(store.commands/64))
+  compute(pass,cull,h.pyramids[h.next].group,Math.ceil(store.end/64))
   // The handful recovered on the second pass already have depth in front.
-  if(!late&&!active.shadow&&store.commands)compute(encoder,order,bins,store.commands)
+  if(!late&&!active.shadow&&store.commands)compute(pass,order,bins,store.commands)
  }
  function select({camera,depth,pass='colour'}){
   sync(pass==='shadow')
@@ -210,7 +213,10 @@ export function gpuStage(gpu,light,limits={}){
   words[77]=camera.stageShadow==='static'?1:camera.stageShadow==='dynamic'?2:0
   measure('cull',()=>{
    const encoder=device.createCommandEncoder()
-   dispatch(encoder,h,false)
+   encoder.clearBuffer(stats)
+   const work=begin(encoder,cull)
+   dispatch(work,h,false)
+   work.end()
    queue.submit([encoder.finish()])
   })
  }
@@ -236,14 +242,16 @@ export function gpuStage(gpu,light,limits={}){
   if(src){
    if(src.sampleCount!==1)throw Error('The depth pyramid needs a single sample')
    const encoder=device.createCommandEncoder()
+   const work=begin(encoder,reductions[0])
    measure('pyramid',()=>{
     if(src!==p.source){
      p.source=src
      p.steps[0].group=bind(reductions[0],[{binding:0,resource:src.createView({aspect:'depth-only'})},{binding:1,resource:p.steps[0].view}])
     }
-    for(const [i,s] of p.steps.entries())compute(encoder,reductions[i?1:0],s.group,s.x,s.y)
+    for(const [i,s] of p.steps.entries())compute(work,reductions[i?1:0],s.group,s.x,s.y)
    })
-   if(h.before)measure('recheck',()=>dispatch(encoder,h,true))
+   if(h.before)measure('recheck',()=>dispatch(work,h,true))
+   work.end()
    queue.submit([encoder.finish()])
    if(h.before&&!replay?.())measure('reveal',()=>renderer.render(scene,camera))
    h.before=params.slice(0,24);h.next=1-h.next
