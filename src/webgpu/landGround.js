@@ -61,7 +61,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  const firepit=uniform(pit),frost=uniform(exposure().value),dryGrass=live(meadow),rutWet=live(roads.uniforms.rutWet)
  const stride=uniform(roads.uniforms.stride.value)
  const {vault}=skyLight(sky),holes=uniformArray(cuts),axes=uniformArray(cutDirs)
- const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p)
+ const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p),joints=stoneMaps().joints.value
  earthMaps()
  const slope=property('vec3'),roughness=property('float'),pool=property('float'),glint=property('float')
  const colour=()=>{
@@ -380,7 +380,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const damp=max(sub(1,smoothstep(.02,.33,p.y.add(mul(.2,needles.r.sub(.5))))).mul(sub(1,min(1,sunk.mul(30)))),max(mire.mul(.45).mul(smoothstep(.62,.4,mid.g)),seep.mul(needles.g.mul(.32).add(.61)))).toVar()
   const back=ledge.mul(sub(1,steep)).toVar()
   const height=p.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
-  If(back.greaterThan(.01),()=>{
+  const chips=ledge.mul(smoothstep(-.3,.03,height),smoothstep(.92,2.9,height.add(mid.r.sub(.5))).oneMinus(),smoothstep(230,510,range).oneMinus()).toVar()
+  If(back.greaterThan(.01).and(chips.lessThan(.99)),()=>{
    // Ice scoured these backs smooth. A little mica remains in broad
    // bands between the joints. Use the same strike as the low bushes.
    const strike=wave(vec2(-.2628,.6744)).add(.5).toVar()
@@ -414,6 +415,26 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // The same stain and chalky high mark cross both projections.
   const wash=max(ledge,steep.mul(uncut,smoothstep(.01,.15,sunk).oneMinus())).toVar()
   If(wash.greaterThan(.01),()=>{
+   // Ice pries the lowest beds apart. The same fractures as the loose
+   // granite, here about two metres across with smaller chips between.
+   If(chips.greaterThan(.01),()=>{
+    const q=uv(.158).add(p.y.mul(vec2(-.072,.034)),mid.ra.mul(.073),needles.rg.mul(.012)).toVar()
+    const bed=texture(joints,q).bias(smoothstep(60,104,range).mul(-.58)).toVar()
+    // Look over the near lip into the crack. Use the original footprint
+    // for filtering so a sharp break does not blur the adjacent face.
+    If(range.lessThan(60),()=>{
+     const ray=bank.sub(cameraPosition).div(range.max(.1))
+     const slip=ray.xz.mul(smoothstep(24,60,range).oneMinus(),sub(.49,bed.g),.031)
+     bed.assign(texture(joints,q.add(slip)).grad(q.dFdx(),q.dFdy()))
+    })
+    const flecks=needles.a.mul(.55).add(needles.b.mul(.54),.4)
+    const stone=mix(vec3(.27,.251,.235),vec3(.57,.452,.411),mid.b).mul(mix(.04,1.26,smoothstep(.302,.581,bed.g)),flecks)
+    const moss=smoothstep(.466,.608,bed.a.mul(.29).add(mid.g.mul(.38),needles.r.mul(.33))).mul(smoothstep(-.18,.92,height.add(mid.r.sub(.5))))
+    const patch=mix(stone,mix(vec3(.028,.041,.009),vec3(.14,.158,.052),needles.g),moss)
+    soilC.assign(mix(soilC,patch,chips))
+    soilN.assign(mix(soilN,vec3(bed.r.negate().add(.502),0,bed.b.negate().add(.502)).mul(1.48),chips))
+    height.addAssign(bed.g.sub(.46).mul(.51).add(.208).mul(chips))
+   })
    const stain=smoothstep(.32,.45,height).oneMinus()
    const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
    soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.14)).mul(wash)))

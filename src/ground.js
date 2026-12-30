@@ -41,7 +41,9 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  if(tile&&pool===null){
   const w=coverage(tile,X,Z)*country.wild(X,Z)
   const bare=Math.min(1,measured(tile,X,Z,true)*1.55)
-  const lip=Math.max(0,1-edge/1.45)*(1-marsh)
+  // The trees hide the rock from the laser. Carry the ledge under
+  // the first roots, except on the low, flat mud of a reed bed.
+  const lip=Math.min(1,Math.max(0,(4.5-edge)/2.8))*(1-marsh)*(1-m[5])
   rock+=(bare-rock)*w
   ledge+=(Math.max(bare,lip)-ledge)*w
   beach*=1-w
