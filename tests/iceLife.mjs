@@ -42,10 +42,10 @@ for(const kind of (process.env.SHOTS||'plane,car,carriage,buggy,horse,hole,July,
    await until(s=>s.travel?.ride,5000)
    await pad.down('RT')
    if(kind==='plane'){
-    await pad.stick('L',0,1)
+    await pad.down('A')
     await untilDrive(q=>q.v>7&&q.onIce);await snap('run')
     await untilDrive(q=>q.air&&q.y>4)
-    await pad.stick('L',0,-.7);await pad.down('RT',0);await pad.down('LT')
+    await pad.down('A',0);await pad.down('RT',0);await pad.down('LT')
     await snap('flight')
     const landing=await untilDrive(q=>!q.air)
     assert(landing.onIce&&landing.hp===100,JSON.stringify(landing))
@@ -58,7 +58,7 @@ for(const kind of (process.env.SHOTS||'plane,car,carriage,buggy,horse,hole,July,
     assert(!q.swim&&q.y===iceHeight)
     await snap('dismounted')
     await pad.press('X');await until(s=>s.travel.ride,5000)
-    await pad.stick('L',0,1);await pad.down('RT')
+    await pad.down('A');await pad.down('RT')
     await untilDrive(q=>q.air&&q.y>3);await snap('takeoff')
    }else{
     const moving=await untilDrive(v=>v.z>(kind==='car'?613:412))

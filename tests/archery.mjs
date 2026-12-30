@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {marks,butts,file,lead,push,shown,clear} from '../shared/archery.js'
 const skill=+(process.env.SKILL||0)/1000,first=process.env.WON!=='1'
-const v=await voyage(process.env.NAME||'archery',({p,w,at})=>{
- w.time=+process.env.CLOCK||700;at('fleche',-9.6,-9.4,1.3,-1.2);p.keeps=['lute',...first?[]:['gilt']];p.name='Rowan'
+const v=await voyage(process.env.NAME||'archery',({p,w,beside})=>{
+ w.time=+process.env.CLOCK||700;beside('fleche','dibble',2,.5);p.keeps=['lute',...first?[]:['gilt']];p.name='Rowan'
 })
 const {page}=v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 async function aim(yaw,pitch){

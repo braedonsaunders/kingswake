@@ -228,6 +228,19 @@ function grade(t,bloom,meter,levels,u,low,portrait){
   c.assign(sharp.div(sharp.oneMinus()))
   If(u.lens.w.greaterThan(0),()=>{c.assign(mix(c,sample(portrait).rgb,smoothstep(0,.85,sample(t).a).mul(u.lens.w)))})
  }
+ // One short shower blown back from the stem. The beads refract the
+ // picture and gather a bright lower rim as they slide out of sight.
+ If(u.spray.x.greaterThan(.025),()=>{
+  const grid=screenCoordinate.div(screenSize.y).mul(13).add(u.spray.z)
+  const cell=floor(grid),seed=fract(sin(dot(cell,vec2(33.71,9.13))).mul(3657.2))
+  const centre=vec2(seed,fract(seed.mul(13.3))).mul(.56).add(.22)
+  const fall=u.spray.y.pow2().mul(seed,.45)
+  const d=fract(grid).sub(centre).sub(vec2(0,fall.min(.11)))
+  const q=d.mul(vec2(1,.86)).div(seed.mul(.154).add(.024))
+  const bead=smoothstep(.54,1.05,q.dot(q)).oneMinus().mul(u.spray.x,smoothstep(.35,.78,seed))
+  const bent=sample(t,st.sub(q.mul(.013))).rgb.add(q.y.max(0).pow2().mul(.18))
+  c.assign(mix(c,bent,bead.mul(.81)))
+ })
  const halo=sample(bloom).rgb.div(levels)
  c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)))
  // Keep a flame and the bright wood around it warm. Only the dim end
@@ -255,7 +268,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?3:6
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
- const u={lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
+ const u={spray:uniform(new T.Vector3()),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
@@ -392,6 +405,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    weather.echoFrom.value.multiplyMatrices(clipWas,scratch.makeTranslation(gone.x,gone.y,gone.z))
    weather.echoReady.value=u.fresh.value?0:1
   }
+  if(weather.sprayEye)u.spray.value.copy(weather.sprayEye.value)
   const focus=develop.lens
   if(!low&&focus?.k>0)u.lens.value.set(focus.from,focus.to,size.y*.0135*focus.k,focus.k)
   else u.lens.value.w=0

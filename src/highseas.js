@@ -91,10 +91,10 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const banks=floodMask(chart,u)
  const cuts=excavations(chart,u)
  const landing=harbour(scene,chart,u,quality)
- const hits=strikes(u),trails=makeTrails(renderer,quality,u)
- const trail=sternWake(quality,u)
+ const hits=strikes(u),trails=makeTrails(renderer,quality,u,field.wave)
+ const trail=sternWake(u,trails)
  Object.assign(u,iceUniforms())
- const roofs=overhead(renderer,scene,u),drops=spray(scene,u,quality,field.wave)
+ const roofs=overhead(renderer,scene,u),drops=spray(scene,u,quality,field.wave,chart)
  const mist=lakeSteam(scene,u,quality)
  const shoals=openShoals(scene,chart,u,quality)
  const mirror=lakeMirror(renderer,sky,quality)
@@ -131,11 +131,11 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   landing(camera)
   hits(t,camera,g,helm)
   if(!helm.ashore&&!helm.yard)for(const q of (helm.ships||[]).slice(1))trails.pass('s'+q.id,q.x,q.z,q.yaw,q.speed,q.length,q.beam)
-  trails.update(t,camera.position)
   // The shipyard supplies the live draft. Ashore only the saved,
   // moored ship is present.
   trail(t,camera,helm,helm.ashore?g.p?.ship:helm.vessel??g.p?.ship)
-  drops(dt,camera,helm)
+  const passing=trails.update(t,camera.position)
+  drops(dt,camera,helm,passing)
   roofs(dt,camera,!u.submerged.value&&u.rain.value>.002)
  }
  return {uniforms:u,update,trails,wave:field.wave,cast:sky.cast,ice}

@@ -5,7 +5,7 @@ import {once} from 'node:events'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {World} from '../server/world.js'
-import {siteById,toWorld,siteFloor} from '../shared/sites.js'
+import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 
 // Keep input tests ticking even with the Mac display asleep. Headless
 // Chrome can still batch callbacks. Measure pacing with nativeFrames in
@@ -21,7 +21,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,network,preload,headed=false,nativeFrames=false}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,source=false,network,preload,headed=false,nativeFrames=false}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -32,15 +32,37 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   const s=siteById.get(id),q=toWorld(s,x,z)
   ashore(q.x,q.z,y===undefined?Math.max(world.atlas.height(q.x,q.z),siteFloor(q.x,q.z,s.y+6)):s.y+y,yaw)
  }
- await setup({world,p,w:world.w,ashore,at})
+ // A keeper can leave the counter during the day. Start beside them
+ // on their round and use the same clock when turning to speak.
+ const beside=(id,mark,dx,dz)=>{
+  const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),q=m.at?.(world.w.time,world.w)||m
+  at(id,q.x+dx,q.z+dz,q.y,Math.atan2(-dx,dz)+s.yaw)
+ }
+ await setup({world,p,w:world.w,ashore,at,beside})
  writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
- const server=spawn(process.execPath,process.env.BUILT?[process.env.BUILT+'/server/index.js']:[...(preload?['--import',preload]:[]),'server/index.js','--dev'],{env:{...process.env,...(process.env.BUILT?{KINGSWAKE_BUILD:process.env.BUILT+'/dist'}:{}),PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit',...(process.env.BUILT?[]:['ipc'])]})
+ // The built server serves the release unchanged. Give its private
+ // process the same enemy placement and optional preload as a dev voyage.
+ // Tools which patch a source module before loading need Vite.
+ const built=!source&&process.env.BUILT,args=preload?['--import',preload]:[]
+ if(built)args.push('--import',new URL('./fleetFixture.mjs',import.meta.url).href,built+'/server/index.js')
+ else args.push('server/index.js','--dev')
+ const server=spawn(process.execPath,args,{env:{VITE_DIAG:'1',...process.env,KINGSWAKE_BUILD:built?built+'/dist':undefined,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit','ipc']})
  // A run that is cut short must not leave its server behind.
  for(const sig of ['SIGTERM','SIGINT','SIGALRM'])process.once(sig,()=>{server.kill();setTimeout(()=>process.exit(143),1500).unref()})
  process.once('exit',()=>server.kill())
  let line=''
  while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const browser=await chromium.launch({channel:'chrome',headless:!headed,args:nativeFrames?[]:['--ignore-gpu-blocklist',...steady]})
+ // A device that cannot start may never lift the loading screen.
+ // Close this browser and its private server even in that case.
+ async function close(){
+  try{await browser.close()}finally{
+   server.kill()
+   await Promise.race([once(server,'close'),wait(3000)])
+   rmSync(data,{recursive:true,force:true})
+  }
+ }
+ try{
  const errors=[]
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr})
  page.setDefaultTimeout(60000)
@@ -120,14 +142,14 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   },
   // Turn to a thing at a landmark, then put a hand to it.
   async use(id,mark,times=1){
-   const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),to=toWorld(s,m.x,m.z),q=(await state()).travel
+   const {travel:q,time}=await state(),s=siteById.get(id),m=s.marks.find(m=>m.id===mark),to=markAt(s,m,time,world.w)
    await v.face(Math.atan2(to.x-q.x,q.z-to.z),-.3)
    for(let i=0;i<times;i++){await v.key('KeyE');await wait(420)}
    return state()
   },
   // The same in a landmark's own measure.
   async stroll(id,points,o){let q;for(const [x,z] of points){const p=toWorld(siteById.get(id),x,z);q=await v.walk(p.x,p.z,o)}return q},
-  async close(){await browser.close();server.kill();await Promise.race([once(server,'close'),wait(3000)]);rmSync(data,{recursive:true,force:true})}
+  close
  }
  try{
   // A save from a lake that has been played may open with what happened meanwhile.
@@ -137,6 +159,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   }
   if(!await frame.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(width/2,height/2)
   await wait(500)
- }catch(e){await v.snap('failed');await v.close();throw e}
+ }catch(e){await v.snap('failed');throw e}
  return v
+ }catch(e){await close();throw e}
 }

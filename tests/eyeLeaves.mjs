@@ -3,7 +3,7 @@ import {voyage,wait} from './harness.mjs'
 import {nearbyGrove} from '../shared/grove.js'
 let pine
 const v=await voyage('eyeLeaves',({ashore,w,p,world})=>{
- pine=nearbyGrove(world.atlas,-24890,-5400,36).find(n=>n.name==='Old white pine'&&n.s>.7)
+ pine=nearbyGrove(world.atlas,-24996,-5293,36).find(n=>n.name==='Old white pine'&&n.s>.7)
  ashore(pine.x+1,pine.z+1,pine.y)
  w.time=675;p.first={s:8};p.district=''
 },{width:1280,height:720,quality:'high'})

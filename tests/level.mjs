@@ -48,7 +48,7 @@ try{
  await click('left')
  await until(s=>s.outposts.length===4)
  await aim(0,-.51)
- await press('RB')
+ await press('Down');await press('Down')
  const b=(await shot('block')).survey
  assert.equal(b.ghost.block,true)
  assert.equal(b.ghost.z,deck.z-3)
