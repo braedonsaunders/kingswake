@@ -1,3 +1,4 @@
+import {assaults} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms} from '../shared/factions.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
@@ -71,7 +72,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   const onHand=suppliesAt(g.w,g.p,h)
   goalActions=new Map()
-  return `${matter(h,d)}<div class="hb-two"><section>${n?wishes(h,d):''}<h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
+  return `${warning(h)}${matter(h,d)}<div class="hb-two"><section>${n?wishes(h,d):''}<h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
    const act=!o.ok&&townGoalAction(o,h,d,t,onHand)
    const actBtn=act&&!(act.op==='book'&&act.tab==='town')?(goalActions.set(i,act),b_('go-goal/'+i,safe(act.label),'in')):''
    return `<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><div class="hb-goal-end">${o.of>1||!o.ok?`<b>${o.n} / ${o.of}</b>`:''}${actBtn}</div></div>`
@@ -133,6 +134,21 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
 
  // A pin for each camp still standing. Put the ones the player has not yet
  // broken first, so a new watch is never mistaken for a new objective.
+ function warning(h){
+  const {w}=g,o=h.warning
+  if(!o)return ''
+  const f=factions[o.id],a=assaults[o.stage],q=g.walker
+  const ask=(op,label,off=false)=>b_('parley/'+o.id+'/'+op,label,'chip',off?'disabled':'')
+  const time=max(0,ceil((o.at-w.time)/5)*5)
+  const ally=companies.find(v=>w.factions[v.id].ties[allegiance(w,{id:h.owner})]?.ally&&!w.factions[v.id].gone)
+  const night=span(w.time)>=1390&&span(w.time)<=2290
+  return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${time?time+' s to launch':'Waiting for daylight and open water'}</small>
+   <h3>${a.name}</h3><p>${a.sign} at the town board. ${a.hint}</p>
+   <div class="hb-chips">${ask('talk','Talk · a day of peace')}${ask('pay','Pay '+cost({gold:o.price}),h.stock.gold<o.price)}
+   ${ask('bluff',o.tried?'Bluff failed':'Bluff',o.tried)}${ally?ask('help','Call '+ally.name):''}
+   ${o.camp?b_('siege','Mark siege camp','chip')+ask('burn','Burn supplies',!night||!q||distance(q,o.camp)>4):''}
+   </div><p class="hb-note">Or wait for the boat. Ambush it on the water or meet them on shore.</p></div>`
+ }
  function companyPage(h,d){
   const {w,p}=g,key=allegiance(w,p),all=w.factions
   if(!all)return ''
@@ -154,15 +170,17 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
     <p class="hb-note">Mark a camp · ${left.length} left to break</p>
     <div class="hb-chips">${left.map(c=>b_('camp/'+c.id,(c.id===f.seat?'★ ':'')+c.name,'chip')).join('')}</div></section>`
   })
-  return `<p>Break each camp once, including the leader’s ★. Taking the headquarters stops rebuilding. Attacking an ally breaks your pact.</p><div class="hb-two">${entries.join('')}</div>`
+  return warning(h)+`<p>Break each camp once, including the leader’s ★. Taking the headquarters stops rebuilding. Attacking an ally breaks your pact.</p><div class="hb-two">${entries.join('')}</div>`
  }
  const pages={companies:companyPage,town,folk,work,stores,routes:trade.routes,market:trade.market,tale}
- const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],['companies','Factions'],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
+ const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],['companies','Factions',h.warning],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
  // Everything a button can ask for. True when the page should be drawn again.
  function click(k,h,d){
   const [op,a,b]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})
   if(op!=='down'&&op!=='yes')sure=''
   const traded=trade.click(k,h);if(traded!==undefined)return traded
+  if(op==='parley'){say('parley',{company:a,say:b});return false}
+  if(op==='siege'&&h.warning?.camp){g.lakePin={...h.warning.camp,name:'Siege camp'};return 'leave'}
   if(op==='company'){say('company',{company:a,say:b});return false}
   if(op==='camp'){const c=byRoad.get(a);if(c){g.lakePin={name:c.name,x:c.x,z:c.z};return 'leave'}}
   if(op==='go-goal'){const act=goalActions.get(+a);if(act)g.goChecklist?.(act);return false}

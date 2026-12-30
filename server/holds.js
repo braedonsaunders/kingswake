@@ -10,7 +10,7 @@ import {iceState,bearingIce} from '../shared/ice.js'
 import {workerKey,absent} from '../shared/citizens.js'
 import {collect,feed} from './livestock.js'
 import {manages} from '../shared/goods.js'
-import {newStore,store,give,pay,exchange,unload,materials as resources} from './goods.js'
+import {newStore,deliver as returnSacks,store,give,pay,exchange,unload,materials as resources} from './goods.js'
 import {learned} from '../shared/workshop.js'
 import {vehicle} from '../shared/transport.js'
 import {restFloats} from '../shared/floatplane.js'
@@ -36,8 +36,8 @@ import {specs,beamOf} from '../shared/navy.js'
 import {maple,layOfLand,buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
-import {consider,tickCallers,landed,shoo,callOf} from './callers.js'
-import {later as raidLater,raidAction,sweep} from './raids.js'
+import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
+import {later as raidLater,raidAction,parley,sweep} from './raids.js'
 import {tickBoat,beach} from './getaway.js'
 import {barriers,touching} from '../shared/fending.js'
 import {moored} from './flotilla.js'
@@ -604,6 +604,7 @@ function open(world,h){
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
  c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h)
  // A raid cut short by a restart is over. The next one is as far off as after any other.
+ if(d.sacks){returnSacks(w,h,d.sacks);delete d.sacks}
  if(d.boat?.k==='raid')raidLater(d,world.w.time)
  if(d.boat?.k==='raid'||d.boat?.out)beach(world,h,d)
  mind.set(h.id,c);landings(world,c,true);return c
@@ -749,6 +750,7 @@ export function tickHolds(world){
  const second=floor(now)!==floor(now-.1),slow=second&&floor(now)%5===0
  for(const h of v.holds){
   const c=open(world,h),{d}=c;c.searches=0;c.alone=!!world.alone
+  if(c.call||h.warning)guardTown(world,c)
   if(second)refresh(world,c)
   if(slow)for(const b of c.last||[])if(b.done&&b.herd)collect(w,h,b)
   if(second){greet(world,c);fireBattery(world,c)}
@@ -865,6 +867,7 @@ export function holdAction(world,p,a){
  }
  if(a.op==='tag')return tagAction(world,p,a,c)
  if(a.op==='shoo')return shoo(world,p,c,!!a.hit)
+ if(a.op==='parley')return parley(world,p,c,a)
  if(a.op==='company')return bargain(world,p,c,a)
  if(a.op==='raid')return raidAction(world,p,c,a)
  if(lifeAction(world,p,a,c)){sendFolk(world,c);return}

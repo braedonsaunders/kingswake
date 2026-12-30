@@ -137,7 +137,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
   const {worn,wornRev,boat,trade,...life}=d,builds=g.w.province.builds
-  const key=JSON.stringify([tab,tab==='companies'&&[g.w.factions,floor(g.w.time/5)],h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>(b.up?.count||'')+'/'+(b.makes||'')+':'+(b.joinRev||0)+':'+(b.furniture?.map(f=>f.id+'.'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')).join(','),(tab==='routes'||tab==='work')&&floor(g.w.time/10)])
+  const key=JSON.stringify([tab,h.warning&&floor(g.w.time/5),tab==='companies'&&[g.w.factions,floor(g.w.time/5)],h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>(b.up?.count||'')+'/'+(b.makes||'')+':'+(b.joinRev||0)+':'+(b.furniture?.map(f=>f.id+'.'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')).join(','),(tab==='routes'||tab==='work')&&floor(g.w.time/10)])
   if(!force&&(key===last||dialog().querySelector('button:active')))return;last=key
   const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,list_=dialog().querySelector('.rt-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
   const typing=document.activeElement?.id==='hb-name'&&document.activeElement.value,focus=document.activeElement?.dataset?.hb

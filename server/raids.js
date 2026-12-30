@@ -1,3 +1,7 @@
+import {factions,companies,factionAt,allegiance} from '../shared/factions.js'
+import {manages} from '../shared/stores.js'
+import {factionEvent,support} from './factions.js'
+import {armCaptain} from '../shared/heavy.js'
 import {inFight,unseen} from './relief.js'
 import {reaction} from './reactions.js'
 import {store,give,pay,deliver} from './goods.js'
@@ -5,13 +9,13 @@ import {store,give,pay,deliver} from './goods.js'
 // if nobody can agree on anything, a run at the store. The town does what it can
 // for itself; whoever founded it is most of the difference.
 import {whereIs,lengthOf,DAY,span} from '../shared/holds.js'
-import {captain,company,worth,within,earshotOf,from,until,rowing,patience,filling,enough,share,armful,handsOf,crewOf,names,priceOf,settledOf,strength,needed,beaten,flagsMost} from '../shared/raids.js'
+import {assaults,captain,worth,within,earshotOf,from,until,rowing,patience,filling,enough,share,armful,handsOf,crewOf,names,priceOf,settledOf,strength,needed,beaten,flagsMost} from '../shared/raids.js'
 import {fighters} from '../shared/combat.js'
 import {distance} from '../shared/rules.js'
 import {lodging} from '../shared/holds.js'
 import {stepOf} from '../shared/rooms.js'
 import {doorway} from '../shared/foundation.js'
-import {fight,approach,place,visible,cover} from './combat.js'
+import {fight,approach,place,visible,cover,outlawOps} from './combat.js'
 import {listed,tell} from './callers.js'
 import {boatAt,hull} from '../shared/getaway.js'
 import {getaways,leaveBoat,manBoat,crewAfloat,pushOff,hurtBoat,giveBack,sum} from './getaway.js'
@@ -22,42 +26,132 @@ const facing=(a,b)=>atan2(-(b.x-a.x),-(b.z-a.z))
 const goods={wood:'timber',stone:'stone',food:'rations',ore:'iron',gold:'crowns'}
 // Everybody who could still get here, and where they are now.
 const where=p=>p.travel||p.ship
-const reachable=(world,h,r=earshotOf)=>[...world.active.values()].filter(p=>!p.flight&&p.hp>0&&!p.travel?.deck&&!p.resting&&distance(where(p),h)<r)
+const reachable=(world,h,r=earshotOf)=>[...world.active.values()].filter(p=>manages(h,p)&&!p.flight&&p.hp>0&&!p.travel?.deck&&!p.resting&&distance(where(p),h)<r)
 const manned=c=>c.near().filter(b=>b.done&&b.kind==='watchtower'&&c.d.folk.some(q=>q.j===b.id))
-const event=(world,c,ev,o={})=>world.emit({type:'hold',op:'raid',id:c.h.id,name:c.h.name,ev,...o})
+const event=(world,c,ev,o={})=>world.emit({type:'hold',op:'raid',id:c.h.id,name:c.h.name,ev,faction:c.call?.faction,...o})
 export const later=(d,now,k=1)=>{d.raidAt=round(now+DAY*(1.7+random())*k)}
 export {boatAt}
 
 // ---- Whether it is that sort of day ----------------------------------------
+const owner=h=>({id:h.owner})
+const council=(w,h,id)=>w.factions[id].ties[allegiance(w,owner(h))]
+function choose(world,c){
+ const {w}=world,{h,d}=c
+ // Grubb introduces himself first. After that the local company notices
+ // rich stores and weak walls. An unpaid score outranks easy pickings.
+ const local=factionAt(h.x,h.z),rich=d.stock.gold>=60||d.stock.food>=50
+ let best=0,plan
+ for(const f of companies){
+  const id=f.id,s=w.factions[id],r=council(w,h,id),grudge=r?.grudge||0
+  if(s.gone||s.beaten||r?.ally||r?.truce>w.time||s.men<2||s.stores<3||d.raid?.over&&(id==='grubb'||!grudge))continue
+  const score=id==='grubb'&&d.raid?.won>=beaten?300:grudge*20+(id==='grubb'&&!d.raid?.n?12:0)+(r?.step||0)*16+
+   (id===local&&(rich||!manned(c).length)?6:0)+(id==='grubb'?1:0)
+  if(score<=best)continue
+  best=score
+  const stage=id==='grubb'&&d.raid?.won>=beaten?0:min(6,max(r?.step||0,floor(grudge/2)))
+  plan={id,stage,grudge,price:priceOf(d.folk.length,(r?.paid||0)+stage)}
+ }
+ return plan
+}
+const clearSign=h=>{delete h.warning}
+function warn(world,c,plan){
+ const {h,d}=c,now=world.w.time
+ if(plan.stage===5){
+  // The tents go on dry ground, on the walkable side of the town.
+  for(let i=0;i<24;i++){
+   const a=i*2.4,x=h.x+sin(a)*49,z=h.z+cos(a)*49
+   if(!c.feet.free(x,z)||world.atlas.height(x,z)<.3||!c.feet.free(x+1,z+1)||!c.feet.free(x-1,z-1))continue
+   plan.camp={x:r1(x),z:r1(z)}
+   d.raidAt=round(now+DAY-span(now)+from+65)
+   break
+  }
+ }
+ h.warning={...plan,at:d.raidAt}
+ d.soon=1;event(world,c,'soon',{faction:plan.id,stage:plan.stage})
+}
+export function parley(world,p,c,a){
+ const {h,d,call}=c,{w}=world,plan=h.warning
+ if(!plan||a.company!==plan.id||call||!manages(h,p))return
+ const id=plan.id,f=factions[id],s=w.factions[id],key=allegiance(w,owner(h)),r=s.ties[key]??={mood:0,step:0}
+ if(s.gone)return
+ const say=t=>world.msg(t,'page',p.id)
+ if(a.say==='burn'){
+  if(!plan.camp||!p.travel||distance(p.travel,plan.camp)>4||span(w.time)<1390||span(w.time)>2290)return say('Go to the tents after dark.')
+  s.stores=max(0,s.stores-20);r.step=6
+  event(world,c,'burn',{camp:plan.camp})
+ }else if(a.say==='pay'){
+  if(!pay(store(w,h),{gold:plan.price}))return say('Not enough crowns in the store.')
+  rewarded(world,h,id,r)
+ }else if(a.say==='talk'){
+  // Always free. A truce leaves the same company in the field.
+  r.truce=w.time+DAY;r.grudge=0
+ }else if(a.say==='help'){
+  const ally=companies.find(o=>!w.factions[o.id].gone&&council(w,h,o.id)?.ally&&w.factions[o.id].men>=4)
+  if(!ally)return say('You need an ally with four hands.')
+  w.factions[ally.id].men-=3;s.men=max(0,s.men-4)
+ }else if(a.say==='bluff'){
+  if(plan.tried)return
+  plan.tried=true
+  if(strength({souls:d.folk.length,towers:manned(c).length,players:reachable(world,h,60).length})<needed(2+plan.stage))return say('They counted your watch. Try talking.')
+  r.step=min(6,plan.stage+1)
+ }else return
+ log(world,c,f.name+' turned back. '+({burn:'Their supplies went up in smoke.',pay:'We paid '+plan.price+' crowns.',help:'Our friends intercepted them.',talk:'We agreed to a day’s peace.',bluff:'They believed us.'})[a.say],'flag')
+ r.grudge=0;clearSign(h);delete d.soon;later(d,w.time,a.say==='pay'&&greedy(id)?.5:1)
+ say(f.name+' have turned back.')
+}
+const greedy=id=>id==='gull'||id==='cinder'
+function rewarded(world,h,id,r){
+ factionEvent(world,owner(h),id,'pay')
+ r.paid=(r.paid||0)+1;r.grudge=0
+ if(greedy(id))r.step=min(6,r.step+1)
+ else r.truce=world.w.time+DAY
+}
+
 export function expect(world,c){
  const {w}=world,{h,d}=c,now=w.time
- if(c.call||h.grade<1||d.folk.length<worth||d.raid?.over)return false
+ if(c.call||h.grade<1||d.folk.length<worth)return false
  d.raidAt??=round(now+DAY*(.2+random()*.16))
  const s=span(now);if(s<from||s>until||d.feast>now||d.boat)return false
  const near=reachable(world,h);if(!near.length)return false
  const far=min(...near.map(p=>distance(where(p),h)))
  // He left a card. Once somebody is back to read it, he does not take long.
  if(d.card===1){if(far>within*2)return false;d.card=2;d.raidAt=round(now+60+random()*80)}
- if(now<d.raidAt){if(!d.soon&&d.raidAt-now<150&&far<within*1.6){d.soon=1;event(world,c,'soon')}return false}
+ if(now<d.raidAt-150)return false
+ if(!h.warning){
+  const plan=choose(world,c)
+  if(!plan){d.raidAt=now+120;return false}
+  if(far>within*1.6)return false
+  d.raidAt=max(now+35,d.raidAt)
+  warn(world,c,plan)
+ }
+ const id=h.warning.id,state=w.factions[id],r=council(w,h,id)
+ if(state.gone||state.beaten||state.men<2||r?.ally||r?.truce>now){clearSign(h);delete d.soon;later(d,now);return false}
+ if(now<d.raidAt)return false
  return raid(world,c,far)
 }
 // Nobody at home and nobody to hear the horn: then he does not call at all. He
 // is a professional, and it would not be fair.
 export function cardLeft(world,c){
- const {d}=c,now=world.w.time;if(d.raid?.over||d.card||now<(d.raidAt??Infinity)||reachable(world,c.h).length)return ''
+ const {d}=c,now=world.w.time;if(world.w.factions.grubb.gone||d.raid?.over||d.card||now<(d.raidAt??Infinity)||reachable(world,c.h).length)return ''
  d.card=1;d.raidAt=round(now);return 'A person called Grubb came by about raiding us, and was told that you were out. He has left his card, and will try again.'
 }
 export function raid(world,c,far=0){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
- const way=c.row(true),L=way&&lengthOf(way.p);if(!way||L<40){d.raidAt=now+DAY;return false}
- delete d.card;delete d.soon
- const r=d.raid??={n:0,won:0},souls=d.folk.length,retire=r.won>=beaten,size=retire?1:handsOf(souls,r.n,reachable(world,h).length)
+ const way=c.row(true),L=way&&lengthOf(way.p);if(!way||L<40){d.raidAt=now+DAY;clearSign(h);delete d.soon;return false}
+ const plan=h.warning||choose(world,c);if(!plan)return false
+ const {id:faction,stage}=plan,s=w.factions[faction],key=allegiance(w,owner(h))
+ const ties=s.ties[key]??={mood:0,step:0}
+ delete d.card;delete d.soon;clearSign(h)
+ const r=d.raid??={n:0,won:0},souls=d.folk.length,retire=faction==='grubb'&&r.won>=beaten
+ const size=retire?1:min(7,s.men,max(stage?min(7,stage+3):2,handsOf(souls,faction==='grubb'?r.n:stage,reachable(world,h).length)))
+ const crew=stage?assaults[stage].crew.slice(0,size):crewOf(size)
+ if(!retire){s.stores=max(0,s.stores-3);ties.grudge=0}
  // Whoever is a long way off is given the time to come home.
  const wait=far>within?max(0,far/8.5-L/rowing):0,warned=manned(c).length||c.near().some(b=>b.done&&b.kind==='arch')
- d.boat={k:'raid',p:way.p,at:r1(now+wait),v:rowing,in:r1(now+wait+L/rowing),stay:900,n:size};world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
- const call=c.call={k:'raid',st:'sail',size,retire,shore:way.shore,men:[],at:now,price:priceOf(souls,r.n),settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
+ d.boat={k:'raid',faction,stage,p:way.p,at:r1(now+wait),v:rowing,in:r1(now+wait+L/rowing),stay:900,n:size};world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
+ const call=c.call={k:'raid',st:'sail',size,retire,faction,stage,crew,ties,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
   ring:warned||far>within?now+2:max(now+2,d.boat.in-34),militia:[],view:()=>view(c),step:step}
- manBoat(world,c,crewOf(size).map((k,i)=>({i,hp:fighters[k].hp})),why=>turnedBack(world,c,why));world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c);return true
+ manBoat(world,c,crew.map((k,i)=>({i,hp:fighters[k].hp})),why=>turnedBack(world,c,why));world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c);return true
 }
 // Stopped on the water, before a word was said.
 function turnedBack(world,c,why){
@@ -67,7 +161,7 @@ function turnedBack(world,c,why){
  call.down=why==='down'?call.size:0;call.why=why==='sunk'?'sunk':'full';call.st='go';finish(world,c)
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
-const view=({h,d,call})=>({k:'raid',st:call.st,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
+const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
  price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
 
 // ---- What the town does about it -------------------------------------------
@@ -154,12 +248,19 @@ export function landed(world,c){
   if(landing.length<call.size){call.tryLand=w.time+2;return}
   delete call.tryLand
  }
- crewOf(call.size).forEach((kind,i)=>{
+ call.crew.forEach((kind,i)=>{
   const hp=rowed?rowed.men[i].hp:fighters[kind].hp;if(!(hp>0))return void call.down++
   const q=landing[i]||place(area,s,i)||{x:s.x+(i%3)*.8,z:s.z+floor(i/3)*.8,y:max(.05,world.atlas.height(s.x,s.z))}
-  const e={...q,id:++w.serial,wild:true,calm:true,kind,group:'raid:'+h.id,index:i,name:i?names[kind]:captain,hp,angle:a,walk:0,wind:0,next:0,beat:0,...i?{}:{boss:true}}
+  const f=factions[call.faction],chief=!i&&call.stage===6
+  const e={...q,faction:f.id,chief,id:++w.serial,wild:true,calm:true,kind,group:'raid:'+h.id,index:i,name:i?names[kind]||fighters[kind].name:chief?f.leader:f.id==='grubb'?captain:f.name+' envoy',hp,angle:a,walk:0,wind:0,next:0,beat:0,...i?{}:{boss:true}}
+  if(chief){armCaptain(e,f.role);e.hp=round(e.hp*hp/fighters[kind].hp)}
+  if(i===1&&call.stage===2){e.special='climber';e.name='Ladder man'}
+  if(i===1&&call.stage===3){e.special='sapper';e.name='Sapper'}
+  if(i===2&&call.stage===5){e.special='medic';e.name='Field surgeon'}
+  if(i===3&&call.stage===6){e.special='bugler';e.name='Bugler'}
+  e.full??=e.hp
   const row=floor((i-1)/3),side=((i-1)%3-1)*1.7,ux=sin(a),uz=cos(a),spot=i?c.feet.stand(mid.x+ux*(2.6+row*1.8)+uz*side,mid.z+uz*(2.6+row*1.8)-ux*side,3)||mid:mid
-  v.enemies.push(e);call.men.push({e,hp,spot:{x:spot.x,z:spot.z},kind})
+  v.enemies.push(e);call.men.push({e,hp:e.hp,spot:{x:spot.x,z:spot.z},kind})
  })
  call.st='line';call.since=w.time;if(!call.rung)ring(world,c)
  // Shot at on the way in: nobody is going to line up and say good afternoon.
@@ -192,7 +293,8 @@ function walk(world,c,m,to,v,near=.7){
 }
 function carry(world,c,m){
  const {w}=world,{call}=c,k=m.want,room=floor(c.d.stock[k]||0),left=max(0,floor((call.had[k]||0)*share)-(call.lifted[k]||0)),n=min(room,armful,max(k==='ore'?1:2,left));if(left<1||n<1)return false
- pay(store(w,c.h),{[k]:n});call.lifted[k]=(call.lifted[k]||0)+n;m.load={[k]:n};m.e.load=1;m.e.name=names[m.kind]+' · '+n+' '+goods[k]
+ if(!pay(store(w,c.h),{[k]:n}))return false
+ c.d.sacks=call.lifted;call.lifted[k]=(call.lifted[k]||0)+n;m.load={[k]:n};m.e.load=1;m.e.name=(names[m.kind]||fighters[m.kind].name)+' · '+n+' '+goods[k]
  world.emit({type:'hold',op:'brought',id:c.h.id,q:0,goods:{[k]:-n},x:r1(m.e.x),z:r1(m.e.z)});return true
 }
 function drop(world,c,m){
@@ -200,12 +302,54 @@ function drop(world,c,m){
  for(const k in m.load){deliver(world.w,c.h,{[k]:m.load[k]});c.call.lifted[k]-=m.load[k]}
  world.emit({type:'hold',op:'brought',id:c.h.id,q:0,goods:m.load,x:r1(m.e.x),z:r1(m.e.z)});m.load=null;delete m.e.load;m.e.name=names[m.kind]||m.e.name
 }
+// A ladder or a powder charge opens a crossing for this party only. Choose
+// two clear feet on opposite sides of a real rampart. The wall survives.
+function wallRun(c){
+ const {call,h}=c,carrier=call.men.find(m=>m.e.special==='climber'||m.e.special==='sapper')
+ if(!carrier)return
+ const walls=c.near().filter(b=>b.done&&b.kind==='wall').sort((a,b)=>distance(a,carrier.e)-distance(b,carrier.e))
+ for(const b of walls){
+  const x=b.r%2?1:0,z=1-x,side=(carrier.e.x-b.x)*x+(carrier.e.z-b.z)*z>0?1:-1
+  const foot=n=>({x:b.x+x*n*side*1.25,z:b.z+z*n*side*1.25})
+  const start=foot(1),end=foot(-1)
+  if(distance(end,h)>distance(start,h)||!c.feet.free(start.x,start.z)||!c.feet.free(end.x,end.z))continue
+  carrier.wall={start,end,b:b.id};return
+ }
+}
+function crossWall(world,c,m,now){
+ const {e,wall}=m,{start,end}=wall
+ if(e.spent||!c.near().some(b=>b.id===wall.b)){delete m.wall;delete e.working;return false}
+ if(!e.working){
+  const at=walk(world,c,m,start,2.8,.6)
+  if(at===null){delete m.wall;return false}
+  if(!at)return true
+  e.walk=0;e.working=now+4;e.angle=facing(start,end)
+  event(world,c,'wall',{ladder:e.special==='climber'})
+ }
+ if(e.working>now)return true
+ delete e.working;delete m.wall;e.spent=true
+ const blast=e.special==='sapper'
+ if(blast)event(world,c,'blast')
+ for(const o of c.call.men){
+  if(!ashore(o)||o.e.wind||o!==m&&(!blast||distance(o.e,e)>4))continue
+  o.cross={from:{x:o.e.x,z:o.e.z,y:o.e.y},end,at:now,blast}
+ }
+ return true
+}
+function climb(world,m,now){
+ const {from,end,at,blast}=m.cross,t=min(1,(now-at)/(blast?1.1:2.6)),e=m.e
+ e.x=from.x+(end.x-from.x)*t;e.z=from.z+(end.z-from.z)*t
+ e.y=from.y+(world.atlas.height(end.x,end.z)-from.y)*t+sin(3.14159*t)*(blast?.3:3.1)
+ e.walk=1
+ if(t===1){delete m.cross;m.way=null}
+}
 function war(world,c,why='fight'){
  const {w}=world,{h,call}=c,now=w.time;if(call.st==='war')return
  if(call.retire)return leave(world,c,'no')
  call.st='war';call.began=now;call.lifted={};call.had={};const s=c.d.stock;for(const k in goods)call.had[k]=k==='gold'?s[k]*.8:s[k]
  const kinds=Object.keys(goods).filter(k=>call.had[k]*share>=1).sort((a,b)=>min(armful,call.had[b]*share)*(b==='gold'?2:1)-min(armful,call.had[a]*share)*(a==='gold'?2:1))
- let i=0;for(const m of call.men){const e=m.e;e.calm=false;e.next=now+.9+random();e.alert=0;if(m!==call.men[0]&&!['vanguard','archer'].includes(m.kind)&&kinds.length){m.want=kinds[i++%kinds.length];const t=c.depot(m.want==='gold'?'ore':m.want);m.goal={x:t.x+(i%3-1)*.6,z:t.z+.35*(i%2)}}}
+ let i=0;for(const m of call.men){const e=m.e;e.calm=false;e.next=now+.9+random();e.alert=0;if(m!==call.men[0]&&!['vanguard','archer','musketeer'].includes(m.kind)&&!['bugler','medic'].includes(e.special)&&kinds.length){m.want=kinds[i++%kinds.length];const t=c.depot(m.want==='gold'?'ore':m.want);m.goal={x:t.x+(i%3-1)*.6,z:t.z+.35*(i%2)}}}
+ if(call.stage===2||call.stage===3)wallRun(c)
  event(world,c,'war',{why});tell(world,c)
 }
 // Back to the boat, with whatever they are holding or without it.
@@ -245,8 +389,11 @@ function step(world,c,now){
    if(!ashore(m)||m.e.stun>now)continue
    const e=m.e;if(m.load&&e.hp<m.hp-14){drop(world,c,m);m.done=false}
    m.hp=e.hp
-   const foe=near.filter(p=>distance(p,e)<(m.load?2.5:e.sore>now?17:m===boss||!m.want?14:7.5)&&(m.on===p.id||m===boss||e.sore>now||(busy.get(p.id)||0)<2)&&(e.target===p.id||visible(area,e,p))).sort((a,b)=>distance(a,e)-distance(b,e))[0]
-   if(foe&&(foe.id===e.target||distance(foe,e)<9.2)){if(m.on!==foe.id){m.on=foe.id;busy.set(foe.id,(busy.get(foe.id)||0)+1)}m.way=null;m.victim=null;fight(area,e,{x:e.x,z:e.z,still:true},[foe]);continue}
+   if(m.cross){climb(world,m,now);continue}
+   if(m.wall&&crossWall(world,c,m,now))continue
+   if((e.special==='medic'||e.special==='bugler')&&support(area,e,near[0],call.men.filter(ashore).map(o=>o.e),outlawOps))continue
+   const foe=near.filter(p=>distance(p,e)<(m.load?2.5:e.sore>now?17:e.gun?21:m===boss||!m.want?14:7.5)&&(m.on===p.id||m===boss||e.sore>now||(busy.get(p.id)||0)<2)&&(e.target===p.id||visible(area,e,p))).sort((a,b)=>distance(a,e)-distance(b,e))[0]
+   if(foe&&(foe.id===e.target||distance(foe,e)<(e.gun?18:9.2))){if(m.on!==foe.id){m.on=foe.id;busy.set(foe.id,(busy.get(foe.id)||0)+1)}m.way=null;m.victim=null;fight(area,e,{x:e.x,z:e.z,still:true},[foe]);continue}
    m.on=0;if(e.target){e.target=0;e.wind=0}
    e.walk=0;e.guard=false
    if(foe){if(walk(world,c,m,foe,3)===null)m.way=null;continue}
@@ -281,6 +428,7 @@ function step(world,c,now){
 function away(world,c){
  const {call}=c,men=call.men.filter(m=>m.aboard).map(m=>({i:m.e.index,hp:max(1,m.e.hp),load:m.load||null})),got=sum(men),rich=Object.keys(got).length>0
  if(!c.d.boat||!men.length)return finish(world,c)
+ delete c.d.sacks
  pushOff(world,c,men,(why,left)=>{
   if(c.call!==call||call.st!=='away')return
   call.got=left;call.down+=men.filter(m=>m.fell).length;call.home=men.filter(m=>m.hp>0).length;call.why=why==='away'?'full':'spilt';finish(world,c)
@@ -306,23 +454,35 @@ function flag(d){d.flags=min(flagsMost,(d.flags||0)+1)}
 function finish(world,c){
  const {w}=world,{h,d,call}=c,now=w.time,r=d.raid,lost=Object.values(call.got).reduce((a,b)=>a+b,0)
  if(call.st==='over')return
+ const company=factions[call.faction].name,grubb=call.faction==='grubb',ties=call.ties,s=w.factions[call.faction]
+ delete d.sacks
  const why=call.why,ev=why==='full'?lost?call.down?'some':'lost':'won':why==='yield'?'won':why;let gold=0
  const all=(n,text)=>{for(const q of d.folk)lift(c,q,n,text,now)},won=['won','bluff','sunk','spilt'].includes(ev)
- if(won){r.won++;flag(d);gold=ev==='bluff'?6:8+4*call.size;give(store(w,c.h),{gold});all(ev==='bluff'?10:15,'We saw off the raiders')}
+ if(won){
+  if(grubb)r.won++
+  ties.step=min(6,call.stage+1)
+  s.men=max(0,s.men-max(1,call.down))
+  if(call.stage===6&&call.men[0]?.e.yield){
+   ties.truce=now+DAY*6;ties.step=0;s.beaten=true
+   world.msg(factions[call.faction].leader+' surrendered at '+h.name+'. The camps have lost their reinforcements.','victory')
+  }
+  flag(d);gold=ev==='bluff'?6:8+4*call.size;give(store(w,c.h),{gold});all(ev==='bluff'?10:15,'We saw off the raiders')}
  if(won&&lost){d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k]}
  if(ev==='won')log(world,c,company+' came for the store and went home without it.'+(call.down?' '+(call.down===1?'One of them':call.down+' of them')+' went home lying down.':'')+' They left the flag.','flag')
  if(ev==='bluff')log(world,c,company+' came for the store, counted us, and went home. They left the flag.','flag')
  if(ev==='sunk')log(world,c,company+' got as far as the bar. Their boat is still down there. Somebody swam out for the flag.','flag')
  if(ev==='spilt')log(world,c,company+' got as far as open water with our things, and no further.','flag')
- if(ev==='paid'){all(-4,'We paid them to go away');log(world,c,'We paid Grubb '+call.price+' crowns to go away. He wrote a receipt.','thieves')}
+ if(ev==='paid'){rewarded(world,h,call.faction,ties);all(-4,'We paid them to go away');log(world,c,'We paid '+company+' '+call.price+' crowns to go away.'+(grubb?' He wrote a receipt.':''),'thieves')}
+ if(ev==='peace'){ties.truce=now+DAY;log(world,c,company+' agreed to a day of peace.','flag')}
+ if(lost){s.stores=min(100,s.stores+lost);ties.step=max(0,call.stage-1)}
  if(ev==='settle'){r.over=1;all(2,'No more raiders');log(world,c,h.name+' is in the back of Grubb’s book now, with the lighthouses and the nuns.','flag')}
  if(ev==='some'||ev==='lost'){all(ev==='some'?1:-7,ev==='some'?'We gave them a fight':'They emptied the store');d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k];log(world,c,company+' went off with '+listed(call.got)+'.'+(call.down?' '+(call.down===1?'One of them':call.down+' of them')+' will be feeling it for a week.':''),'thieves')}
  if(ev==='no'){r.over=1;log(world,c,'Grubb asked for a bed, and was told no. He rowed off standing up.','thieves')}
- if(ev!=='no'&&ev!=='later'&&ev!=='took')r.n++
+ if(grubb&&ev!=='no'&&ev!=='later'&&ev!=='took')r.n++
  call.good=ev!=='lost';call.st='over'
  // He stays, and the borrowed boat is somebody else’s trouble.
  if(ev==='took')leaveBoat(world,c)
- if(!r.over)later(d,now,ev==='paid'?.7:ev==='later'?.3:1)
+ if(!r.over||!grubb)later(d,now,ev==='paid'&&greedy(call.faction)?.55:ev==='later'?.3:won&&call.stage<6?.65:1)
  event(world,c,ev,{took:lost?listed(call.got):'',down:call.down,men:call.size,gold,won:r.won,flags:d.flags||0});tellState(world,c);tell(world,c)
 }
 function end(world,c){c.call=null;tell(world,c)}
@@ -330,6 +490,7 @@ function end(world,c){c.call=null;tell(world,c)}
 // he puts back whatever they were carrying.
 export function standDown(world,c){
  const {w}=world,{h,d,call}=c
+ delete d.sacks
  giveBack(world,c)
  if(call.st!=='away'&&call.st!=='over')for(const m of call.men||[])if(m.load)deliver(w,h,m.load)
  sweep(world,h);if(d.boat?.k==='raid'){d.boat=null;world.emit({type:'hold',op:'boat',id:h.id,boat:null})}
@@ -358,15 +519,18 @@ export function raidAction(world,p,c,a){
   if(a.say==='take'){
    const m=call.men[0];m.aboard=true;w.province.enemies=w.province.enemies.filter(e=>e!==m.e)
    c.arrive(1,m.e);const s=d.folk.at(-1);Object.assign(s,{n:'Septimus Grubb',k:'brute',t:'old',grubb:1});c.dirty.add(s);d.raid.over=1
-   log(world,c,'Septimus Grubb, formerly of '+company+', has moved in. He asked where we keep the ledger.','came');for(const o of d.folk)lift(c,o,8,'Grubb is one of us now',now)
+   log(world,c,'Septimus Grubb, formerly of '+factions.grubb.name+', has moved in. He asked where we keep the ledger.','came');for(const o of d.folk)lift(c,o,8,'Grubb is one of us now',now)
    call.why='took';call.st='go';finish(world,c)
   }
   return
  }
+ if(a.say==='peace')return leave(world,c,'peace')
  if(a.say==='fight')return war(world,c,'fight')
  if(a.say==='pay'||a.say==='settle'){
+  if(a.say==='settle'&&call.faction!=='grubb')return
   const n=a.say==='pay'?call.price:call.settle;if(c.d.stock.gold<n)return
-  pay(store(w,c.h),{gold:n});say('said',{k:a.say==='pay'?'paid':'settle'});return leave(world,c,a.say==='pay'?'paid':'settle')
+  if(!pay(store(w,c.h),{gold:n}))return
+  say('said',{k:a.say==='pay'?'paid':'settle'});return leave(world,c,a.say==='pay'?'paid':'settle')
  }
  if(a.say==='count'){
   const o={souls:d.folk.length,towers:manned(c).length,players:reachable(world,h,60).length,dog:d.gifts?.includes('dog')?1:0},ok=strength(o)>=needed(call.size)

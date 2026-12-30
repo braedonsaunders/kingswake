@@ -71,3 +71,83 @@ test('every camp has a viable watch and the two specialists can be interrupted',
   assert.equal(horn.hp,45)
  }
 })
+
+import {tickHolds,hearths,prepareHolds} from '../server/holds.js'
+import {tickMarches} from '../server/marches.js'
+import {assaults} from '../shared/raids.js'
+import {struckRaid,boatAt} from '../server/raids.js'
+function town(){
+ const world=new World(),p=world.add('a','One'),{w}=world,v=w.province
+ p.travel={x:-18390,z:2277,y:world.atlas.height(-18390,2277),yaw:0,pitch:0,steps:0}
+ p.goods.wood=2
+ world.action(p,{type:'expedition',op:'plan',kind:'camp',x:-18390,z:2271,r:0})
+ const h=v.holds[0],d=v.hearths[h.id]
+ const step=(n,until)=>{
+  for(let i=0;i<n*10;i++){
+   w.time=Math.round((w.time+.1)*10)/10;tickHolds(world);tickMarches(world)
+   if(until?.())return true
+  }
+  return false
+ }
+ step(300,()=>d.folk.length>=2)
+ while(d.folk.length<5)d.folk.push({...d.folk[0],id:1000+d.folk.length,n:'Guard',j:0,h:0})
+ d.boat=null;d.next=d.callAt=1e9;w.time=DAY+300;d.raidAt=w.time
+ Object.assign(d.stock,{gold:100,wood:80,food:80,stone:60})
+ h.grade=1
+ const call=()=>hearths(world)[h.id].call
+ return {world,w,v,h,p,d,step,call}
+}
+test('a new fire stays quiet, a reprisal waits for an answer and a visitor cannot give one',()=>{
+ const {world,w,h,p,d,step,call}=town()
+ h.grade=0;world.factionEvent(p,'chain','payroll');step(10)
+ assert.ok(!h.warning&&!call())
+ h.grade=1;step(6)
+ assert.equal(h.warning.id,'chain')
+ const q=world.add('q','Visitor'),reply={type:'hold',hold:h.id,op:'parley',company:'chain',say:'talk'}
+ world.action(q,reply)
+ assert.ok(h.warning)
+ const before=d.stock.gold
+ world.action(p,reply)
+ assert.ok(!h.warning&&d.raidAt>w.time+DAY&&!call())
+ assert.equal(d.stock.gold,before)
+})
+test('each wave has a warning and a boat that can be intercepted',()=>{
+ const {world,w,h,p,d,step,call}=town()
+ world.factionEvent(p,'chain','strike')
+ const r=w.factions.chain.ties['p'+p.id]
+ for(let i=0;i<assaults.length;i++){
+  w.time=(Math.floor(w.time/DAY)+1)*DAY+300;d.raidAt=w.time
+  assert.ok(step(8,()=>h.warning),i)
+  assert.equal(h.warning.stage,i)
+  if(i===5)assert.ok(h.warning.camp)
+  if(i===5)w.time=d.raidAt
+  assert.ok(step(60,()=>call()?.k==='raid'),i)
+  assert.equal(call().stage,i)
+  const at=boatAt(d.boat,w.time)
+  assert.ok(struckRaid(world,null,{x:at.x,z:at.z}))
+  assert.equal(r.step,Math.min(6,i+1))
+  step(55,()=>!call()&&!d.boat)
+ }
+})
+test('disconnect with a stranger in town and reload with goods in transit both return the sacks',()=>{
+ const {world,h,p,d,w,step,call}=town()
+ const other=world.add('q','Visitor')
+ other.travel={...p.travel}
+ assert.ok(step(60,()=>call()?.k==='raid'))
+ assert.equal(call().faction,'grubb')
+ assert.ok(step(200,()=>call()?.st==='talk'))
+ const boss=w.province.enemies.find(e=>e.id===call().boss)
+ assert.equal(boss.name,'Captain Grubb')
+ Object.assign(p.travel,{x:boss.x,z:boss.z+1})
+ world.action(p,{type:'hold',hold:h.id,op:'raid',say:'fight'})
+ p.travel.x=h.x+70;other.travel.x=h.x+75
+ assert.ok(step(160,()=>d.sacks&&Object.values(d.sacks).some(n=>n>0)))
+ const [k,n]=Object.entries(d.sacks).find(([,n])=>n>0),back=d.stock[k]+n
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ prepareHolds(copy)
+ assert.equal(copy.w.province.hearths[h.id].stock[k],back)
+ world.remove(p)
+ step(.1)
+ assert.equal(d.stock[k],back)
+ assert.ok(!call()&&!h.warning&&!d.boat)
+})
