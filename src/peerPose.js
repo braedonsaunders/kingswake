@@ -1,5 +1,7 @@
 const {min,max,sin}=Math
 const step=(t,a,b)=>{const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+// The body already supplies both hands for these activities.
+export const pairedHands=d=>!!d&&(d.k==='dance'||d.k==='handcar'||d.k==='saw')&&(d.track?.pair!=null||!!d.track?.solo)
 export const handles=o=>o.b??={hips:o.bones.hips,chest:o.bones.chest,head:o.bones.head,armR:o.bones['arm-1'],elbR:o.bones['elbow-1'],handR:o.bones['hand-1'],armL:o.bones.arm1,elbL:o.bones.elbow1,handL:o.bones.hand1,
  legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>o.bones[n+f]))}
 // Hand over hand up a ladder, going by how high they are.
