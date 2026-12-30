@@ -53,7 +53,7 @@ export default [
   ],
   doings:[
    {id:'ice-board',do:'ledger',book:'ice',x:-2.4,z:32.2,fixed:true,label:'Read the Portage Ice Tally Board'},
-   {id:'haul-ice',do:'ice',x:-.6,z:44.5,days:[10,19],fixed:true,label:'Heave the ice tongs'},
+   {id:'haul-ice',do:'ice',x:-.6,z:46.2,days:[10,19],fixed:true,label:'Heave the ice tongs'},
    {id:'warm-tea',do:'rest',x:-2.1,z:34.6,days:[10,19],fixed:true,label:'Warm your mitts by the sawyers’ brazier',
     lines:['Pine smoke and boiled spruce tea cut straight through the January chill off Trout Lake.','Baptiste pours you half a tin mug of scalding tea while fresh sawdust drifts off the chute.']}
   ],
@@ -241,7 +241,7 @@ export default [
     }},
    {id:'oskar',name:'Oskar Salo',sex:'m',age:51,trade:'visiting ice-sawyer',days:[10,19],voiceAfter:'2027-01-28',
     looks:'sheepskin winter mittens, ice-spud slung over his coat, frost riming his brows',temper:'patient',
-    day:[[6,'jetty','watches canal'],[11,'ice-brazier','warms hands'],[14,'jetty','guides blocks'],[19,'ice-bench','drinks tea'],[22,'bunkhouse']],home:'bunkhouse',
+    day:[[6,[.5,38.5],'watches canal'],[11,'ice-brazier','warms hands'],[14,[.5,38.5],'guides blocks'],[19,'ice-bench','drinks tea'],[22,'bunkhouse']],home:'bunkhouse',
     lines:{
      hello:['Trout Lake freezes twenty inches clear by mid-January. Let the cloudy shore-slush float past and heave only when deep blue heart-ice slides under the tongs.','Walked over from Deep Copper Camp for the January cut. No trolling copper wire while the lake wears a roof.'],
      again:['Watch the canal from the west rail of the jetty. A thick blue three-hundred-pounder glows right through the dark water.'],
@@ -254,7 +254,7 @@ export default [
     }},
    {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'visiting ice-hauler',days:[10,19],voiceAfter:'2027-01-28',
     looks:'wool toque pulled low, wet sawdust across his leather apron, iron pike-pole in hand',temper:'quiet',
-    day:[[6,'chute','packs sawdust'],[10,'jetty','poles ice cakes'],[15,'ice-brazier','heats tea'],[20,'ice-bench','rests'],[22,'bunkhouse']],home:'bunkhouse',
+    day:[[6,'chute','packs sawdust'],[10,[.6,39.8],'poles ice cakes'],[15,'ice-brazier','heats tea'],[20,'ice-bench','rests'],[22,'bunkhouse']],home:'bunkhouse',
     lines:{
      hello:['Count the spacing between cakes riding down from the saw-pit. Pull too soon and the jaws splash empty water.','Good work for January shoulders. Better than sitting idle at Deep Copper Camp watching the stove.'],
      again:['Biggest blue block I saw today must have weighed three hundred and forty pounds if it weighed an ounce.'],

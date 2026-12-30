@@ -202,7 +202,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  }
  if(d.do==='ice'){
   const spec=SEASONAL_BOOKS.ice
-  if(!inDays(spec.days,w))return fail('The ice canal is closed until next January.')
+  if(!inDays(spec.days,w))return fail('The ice canal is closed until next winter.')
   const ck='ice.'+s.id+'.'+p.id
   if(world.cool.get(ck)>w.time)return fail('Let the tongs swing clear before the next heave.')
   world.cool.set(ck,w.time+2.4)

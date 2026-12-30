@@ -26,8 +26,8 @@ export function openLedger(g,site,mark,api,chosen){
      rows=row(esc(spec.fallback.name),`${spec.fallback.bestLb} lb cake (${spec.fallback.totalLb} lb cut)`)
     }
     const lead=open
-     ?`January Ice-Harvest. Walk out on the Portage Landing jetty, watch the sawn canal for thick glacier-blue heart-ice cakes, and heave the iron tongs on E. Packed into the icehouse so far: ${(totalLb/2000).toFixed(2)} tons.`
-     :'The Trout Lake ice canal is long melted and the sawdust loft is sealed for summer. Last January’s heaviest cakes stay chalked on the tally board.'
+     ?`Winter Ice-Harvest. Walk out on the Portage Landing jetty, watch the sawn canal for thick clear heart-ice cakes, and heave the iron tongs on E. Packed into the icehouse so far: ${(totalLb/2000).toFixed(2)} tons.`
+     :'The Trout Lake ice canal is long melted and the sawdust loft is sealed for summer. Last winter’s heaviest cakes stay chalked on the tally board.'
     const winLine=!open&&cur.lastWinner?`<p><i>Last winter’s harvest: ${(cur.lastWinner.totalLb/2000).toFixed(2)} tons cut, topped by <b>${esc(cur.lastWinner.name)}</b> (${cur.lastWinner.bestLb} lb cake).</i></p>`:''
     api.dialog('ledger')
     api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
