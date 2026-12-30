@@ -88,7 +88,36 @@ export function openLedger(g,site,mark,api,chosen){
    const winLine=!open&&cur.lastWinner?`<p><i>Last autumn’s pressing: ${cur.lastWinner.totalJugs} jugs in all, led by <b>${esc(cur.lastWinner.name)}</b> (${cur.lastWinner.jugs}).</i></p>`:''
    api.dialog('ledger')
    api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
-  }else{
+  }else if(kind==='social'){
+    const sorted=[...list].sort((a,b)=>(b.bestLb||0)-(a.bestLb||0))
+    const totalLb=Math.round(sorted.reduce((sum,e)=>sum+(e.totalLb||e.bestLb||0),0)*10)/10
+    const totalWon=sorted.reduce((sum,e)=>sum+(e.won||1),0)
+    if(sorted.length){
+     rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${Number(e.bestLb).toFixed(1)} lb hamper (${e.won||1} won)`)).join('')
+    }else{
+     rows=row(esc(spec.fallback.name),`${spec.fallback.bestLb.toFixed(1)} lb hamper (${spec.fallback.won} won)`)
+    }
+    const lead=open
+     ?`June Parish Box Social. Watch each ribbon-tied hamper hang from the brass spring-balance under the bunting arch, heft it on E to feel for honest pie or Barnabe’s hay decoy, then raise your hand to bid before the gavel falls. Parish tally: ${totalWon} ${totalWon===1?'hamper':'hampers'} (${totalLb.toFixed(1)} lb).`
+     :'The bunting ribbons are folded into the vestry chest and the sawhorse table is back in the horse shed. Last June’s heaviest supper hampers stay chalked on the parish board.'
+    const winLine=!open&&cur.lastWinner?`<p><i>Last June’s box social: ${cur.lastWinner.totalWon} hampers (${Number(cur.lastWinner.totalLb).toFixed(1)} lb), led by <b>${esc(cur.lastWinner.name)}</b> (${Number(cur.lastWinner.bestLb).toFixed(1)} lb).</i></p>`:''
+    api.dialog('ledger')
+    api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
+   }else if(kind==='lantern'){
+    const sorted=[...list].sort((a,b)=>(b.bestScore||0)-(a.bestScore||0)||(b.rounds||0)-(a.rounds||0))
+    const totalRounds=sorted.reduce((sum,e)=>sum+(e.rounds||1),0)
+    if(sorted.length){
+     rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${e.bestScore}/15 resonance (${e.rounds||1} ${(e.rounds||1)===1?'round':'rounds'})`)).join('')
+    }else{
+     rows=row(esc(spec.fallback.name),`${spec.fallback.bestScore}/15 resonance (${spec.fallback.rounds} rounds)`)
+    }
+    const lead=open
+     ?`December First-Ice Lantern Promenade. Follow the spruce boughs along the Harrow Cove shore and light all five frozen-shell lanterns on E. Pause when the black ice booms; catch the golden singing hum for full resonance. Completed cove circuits: ${totalRounds}.`
+     :'The frozen lantern shells melted back into Harrow Cove in April. Last December’s quietest walks stay inked on the Lantern Roll.'
+    const winLine=!open&&cur.lastWinner?`<p><i>Last winter’s promenade: ${cur.lastWinner.totalRounds} cove circuits, led by <b>${esc(cur.lastWinner.name)}</b> (${cur.lastWinner.bestScore}/15 resonance).</i></p>`:''
+    api.dialog('ledger')
+    api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
+   }else{
    const sorted=[...list].sort((a,b)=>b.count-a.count)
    const tobias=row('Tobias Lindholm','47 (crossed out) 62 (crossed out) 58?')
    rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${e.count} geese`)).join('')+tobias

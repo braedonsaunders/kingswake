@@ -16,7 +16,7 @@ export const yearTalk=[
  {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'Harrow Cove sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
 ]
 // Nobody talks of a happening that is not on the lake yet. Add its id here with the place itself.
-export const yearBuilt=new Set(['boil','goose','smelt','cider','ice','berry'])
+export const yearBuilt=new Set(['boil','goose','smelt','cider','ice','berry','social','lantern'])
 export function yearLine(town,w){
  if(!town||!w)return -1
  const d=dayOfYear(w)

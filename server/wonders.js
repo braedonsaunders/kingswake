@@ -7,7 +7,7 @@ import {calendar,dayOfYear} from '../shared/season.js'
 import {markAt,reachMark,siteById,siteAt} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
 import {reserveAt} from '../shared/reserves.js'
-import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch,iceCatch,berryPick} from '../shared/wonders.js'
+import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch,iceCatch,berryPick,boxAuction,iceSing,LANTERN_STATIONS} from '../shared/wonders.js'
 
 const floats=wonders.filter(s=>s.drift)
 export function waterStop(q,w){
@@ -123,7 +123,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    state[spec.key]=rec
    return say({sound:'page',book:'boil',pick:a.pick,line:who+' entered “'+b.text+'” in the boil-book.'})
   }
-  if(d.book==='smelt'||d.book==='cider'||d.book==='ice'||d.book==='berry')return fail('Earn your mark by doing the work, not by chalking the board.')
+  if(d.book==='smelt'||d.book==='cider'||d.book==='ice'||d.book==='berry'||d.book==='social'||d.book==='lantern')return fail('Earn your mark by doing the work, not by chalking the board.')
   if(d.book==='goose'){
    if(!Number.isInteger(a.count)||a.count<spec.min||a.count>spec.max)return fail('Pick a count between '+spec.min+' and '+spec.max+'.')
    list.push({id:p.id,name:who,count:a.count,day,at:w.time})
@@ -304,6 +304,109 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   state[s.id+'.'+d.id+'.at']=w.time
   const line='The brass steelyard dips to '+qt.toFixed(1)+' qt ('+picks+(picks===1?' pick':' picks')+'), and you tip the berries into the steaming picnic kettle! ('+totalQt.toFixed(1)+' qt for the summit.)'+(isBest?' Heaviest pail on the board.':'')
   return say({sound:'bell-ship',qt,picks,totalQt,best:isBest,line})
+ }
+ if(d.do==='heft'){
+  const spec=SEASONAL_BOOKS.social
+  if(!inDays(spec.days,w))return fail('The parish supper hampers are packed away until next June.')
+  const ck='heft.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Give the brass spring a moment to settle.')
+  world.cool.set(ck,w.time+1.2)
+  const auct=boxAuction(w.time)
+  const call=auct.stage==='once'?'Going once...':auct.stage==='twice'?'Going twice!':auct.stage==='last'?'Last call before the gavel!':'Next hamper coming onto the hook.'
+  const line='You heft the '+auct.ribbon.name+' basket on the brass spring. '+auct.clue+' ('+call+')'
+  return say({sound:'creak',lot:auct.lot,ribbon:auct.ribbon.id,tier:auct.tier,stage:auct.stage,line})
+ }
+ if(d.do==='bid'){
+  const spec=SEASONAL_BOOKS.social
+  if(!inDays(spec.days,w))return fail('The parish box social is over until next June.')
+  const ck='bid.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Let the parish auctioneer clear the last call.')
+  const auct=boxAuction(w.time)
+  if(auct.stage==='sold')return fail('Gavel just fell on that hamper. Watch the next ribbon go onto the brass hook.')
+  const yr=yearOf(w),day=Math.floor(dayOfYear(w)),who=String(p.name||'Traveller').slice(0,32)
+  let wonLots=state[s.id+'.wonLots']
+  if(!wonLots||wonLots.year!==yr)wonLots={year:yr,by:{}}
+  if(wonLots.by[p.id]===auct.lot)return fail('You already took this '+auct.ribbon.name+' hamper. Wait a few seconds for the next basket on the hook.')
+  world.cool.set(ck,w.time+3.5)
+  wonLots.by[p.id]=auct.lot
+  state[s.id+'.wonLots']=wonLots
+  let rec=state[spec.key]
+  if(!rec||rec.year!==yr){
+   const prev=rec?.entries?.length?pickWinner('social',rec.entries,rec.year):rec?.lastWinner||null
+   rec={year:yr,entries:[],lastWinner:prev}
+  }
+  const existing=rec.entries.find(e=>e.id===p.id)
+  const isBest=!existing||auct.lb>(existing.bestLb||0)
+  if(existing){
+   existing.name=who
+   existing.won=(existing.won||0)+1
+   existing.totalLb=Math.round(((existing.totalLb||0)+auct.lb)*10)/10
+   if(isBest){existing.bestLb=auct.lb;existing.day=day;existing.at=w.time}
+  }else{
+   rec.entries=[...rec.entries,{id:p.id,name:who,bestLb:auct.lb,totalLb:auct.lb,won:1,day,at:w.time}].slice(-24)
+  }
+  state[spec.key]=rec
+  state[s.id+'.socialLast']={at:w.time,lot:auct.lot,lb:auct.lb,tier:auct.tier,ribbon:auct.ribbon.id,who}
+  state[s.id+'.'+d.id+'.at']=w.time
+  const line=auct.tier==='heavy'
+   ?'Sold! The '+auct.ribbon.name+' hamper tips '+auct.lb.toFixed(1)+' lb: '+auct.contents+'! Eugenie strikes a chord on the harmonium.'+(isBest?' Heaviest basket on the St. Roch’s board!':'')
+   :auct.tier==='fair'
+    ?'Sold! The '+auct.ribbon.name+' hamper weighs '+auct.lb.toFixed(1)+' lb: '+auct.contents+'.'+(isBest?' Chalked on the parish board.':'')
+    :'Sold, and the whole yard bursts out laughing! Only '+auct.lb.toFixed(1)+' lb: '+auct.contents+'. Watch the brass spring sag lower next lot!'
+  return say({sound:auct.tier==='heavy'?'bell-ship':'wood',lot:auct.lot,lb:auct.lb,tier:auct.tier,ribbon:auct.ribbon.id,best:isBest,line})
+ }
+ if(d.do==='lantern'){
+  const spec=SEASONAL_BOOKS.lantern
+  if(!inDays(spec.days,w))return fail('The cove ice-lanterns are stored away until first freeze-up in December.')
+  const ck='lantern.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Cup the flame a breath before stepping to the next bough.')
+  world.cool.set(ck,w.time+1.5)
+  const yr=yearOf(w),day=Math.floor(dayOfYear(w)),who=String(p.name||'Traveller').slice(0,32)
+  const station=Number.isInteger(d.station)?d.station:0
+  const stName=LANTERN_STATIONS[station]||'Ice Lantern'
+  const sing=iceSing(w.time)
+  if(sing.state==='booming'){
+   return say({sound:'wood',snuffed:true,station,state:'booming',line:'The black ice booms underfoot at '+stName+' and gusts out your match. Stand still on the spruce boughs till the golden hum returns.'})
+  }
+  let prog=state[s.id+'.lanternRounds']
+  if(!prog||prog.year!==yr)prog={year:yr,by:{}}
+  const cur=prog.by[p.id]||{lit:[],score:0}
+  if(cur.lit.includes(station)){
+   return fail(stName+' is already glowing warm gold on your round ('+cur.lit.length+'/5 stations lit). Walk the spruce boughs to an unlit lantern.')
+  }
+  cur.lit=[...cur.lit,station]
+  cur.score=(cur.score||0)+sing.pts
+  const done=cur.lit.length>=5
+  let isBest=false,totalRounds=0,roundScore=cur.score
+  if(done){
+   delete prog.by[p.id]
+   let rec=state[spec.key]
+   if(!rec||rec.year!==yr){
+    const prev=rec?.entries?.length?pickWinner('lantern',rec.entries,rec.year):rec?.lastWinner||null
+    rec={year:yr,entries:[],lastWinner:prev}
+   }
+   const existing=rec.entries.find(e=>e.id===p.id)
+   isBest=!existing||roundScore>(existing.bestScore||0)
+   if(existing){
+    existing.name=who
+    existing.rounds=(existing.rounds||0)+1
+    if(isBest){existing.bestScore=roundScore;existing.day=day;existing.at=w.time}
+   }else{
+    rec.entries=[...rec.entries,{id:p.id,name:who,rounds:1,bestScore:roundScore,day,at:w.time}].slice(-24)
+   }
+   state[spec.key]=rec
+   totalRounds=rec.entries.reduce((sum,e)=>sum+(e.rounds||0),0)
+  }else{
+   prog.by[p.id]=cur
+  }
+  state[s.id+'.lanternRounds']=prog
+  state[s.id+'.lanternGlow']={at:w.time,station,litCount:done?5:cur.lit.length,who}
+  state[s.id+'.'+d.id+'.at']=w.time
+  const tone=sing.state==='singing'?'The ice shell rings clear gold as the wick catches (+3 resonance)':'The candle takes steady in clear frost (+2 resonance)'
+  const line=done
+   ?stName+' completes the cove ring! '+tone+'. Full 5-lantern promenade logged at '+roundScore+'/15 resonance ('+totalRounds+' cove '+(totalRounds===1?'round':'rounds')+').'+(isBest?' Brightest walk on the Lantern Roll!':'')
+   :stName+' glows bright through the frozen shell! '+tone+'. ('+cur.lit.length+'/5 stations lit on this walk.)'
+  return say({sound:done?'bell-ship':'fire',station,state:sing.state,pts:sing.pts,lit:done?5:cur.lit.length,done,score:roundScore,best:isBest,line})
  }
  if(m===s.bar){
   const book=w.province.sites,k=s.id+'.'+d.id

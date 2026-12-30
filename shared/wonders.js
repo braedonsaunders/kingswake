@@ -160,6 +160,77 @@ export function berryPick(time,patch=0){
  return {...f,qt}
 }
 
+// Deterministic St. Roch's Clearing Parish Box Social auction (days 62-69).
+// Every 28 s a ribbon-tied supper hamper hangs from the brass spring-balance
+// gallows. Heavy feast baskets visibly sag the spring and sway slowly, while
+// Barnabe's hay-stuffed decoys ride high and light.
+export const BOX_LOT_DT=28
+export const BOX_RIBBONS=[
+ {id:'crimson',name:'Crimson Ribbon',hex:0xb82e2a},
+ {id:'cobalt',name:'Cobalt Ribbon',hex:0x2a5496},
+ {id:'amber',name:'Amber Ribbon',hex:0xc88a24},
+ {id:'emerald',name:'Emerald Ribbon',hex:0x2e7548}
+]
+const BOX_HEAVY=[
+ {contents:'hot pork tourtiere, maple cream pie and a stoneware jar of shrub',clue:'Heavy as a cast-iron skillet; warm pastry scent and a glass jar clinking inside.'},
+ {contents:'smoked whitefish loaf, wild plum preserves and buttered scones',clue:'Solid and dense on the hook, dragging the brass pointer clean past four pounds.'},
+ {contents:'roast grouse pie, spiced apples and two loaves of honey bannock',clue:'Steaming right through the linen napkin; the wicker handles creak under the weight.'},
+ {contents:'glazed ham, pickled beets and a thick wedge of cheddar',clue:'Sinks the spring deep with a slow, honest pendulum swing.'}
+]
+const BOX_FAIR=[
+ {contents:'warm oatcakes, blueberry jam and a flask of sweet buttermilk',clue:'Fair picnic weight; smells of toasted oats and summer berries.'},
+ {contents:'rhubarb custard tart and four brown-sugar crullers',clue:'Balanced and steady in the hand, neither a feast nor a trick.'},
+ {contents:'sourdough boule, herb butter and crisp garden radishes',clue:'Honest lunch weight with a crusty loaf knocking the lid.'}
+]
+const BOX_DECOY=[
+ {contents:'Barnabe Ouellet’s timothy hay wrapped round two raw turnips',clue:'Suspiciously light: rustles like dry timothy hay tucked under lace.'},
+ {contents:'a hollow meringue shell and three painted pine cones',clue:'Bobs like a cork on the brass hook; barely nudges the spring.'},
+ {contents:'folded choir bulletins weighted with one smooth creek pebble',clue:'Rattles hollow when you lift the rim. Somebody is grinning behind the porch.'}
+]
+export function boxLot(lotIndex){
+ const n=Math.trunc(lotIndex||0)
+ const h=Math.imul(n^0x517cc1b7,2654435761)>>>0
+ const ribbon=BOX_RIBBONS[h&3]
+ const u=((h>>>2)&1023)/1023,v=((h>>>12)&1023)/1023
+ const tier=u<.36?'heavy':u<.72?'fair':'decoy'
+ const lb=tier==='heavy'
+  ?Math.round((4.0+v*1.8)*10)/10
+  :tier==='fair'
+   ?Math.round((2.6+v*1.1)*10)/10
+   :Math.round((1.2+v*.7)*10)/10
+ const pool=tier==='heavy'?BOX_HEAVY:tier==='fair'?BOX_FAIR:BOX_DECOY
+ const pick=pool[(h>>>22)%pool.length]
+ const sag=.08+((lb-1.2)/4.6)*.34
+ return {lot:n,ribbon,tier,lb,sag,contents:pick.contents,clue:pick.clue}
+}
+export function boxAuction(time){
+ const t=Number(time)||0
+ const lot=Math.floor(t/BOX_LOT_DT)
+ const elapsed=((t%BOX_LOT_DT)+BOX_LOT_DT)%BOX_LOT_DT
+ const stage=elapsed<16?'once':elapsed<22?'twice':elapsed<26?'last':'sold'
+ return {...boxLot(lot),elapsed,frac:elapsed/BOX_LOT_DT,stage}
+}
+
+// Deterministic Harrow Cove First-Ice Lantern Promenade resonance (days 134-141).
+// Black ice flexes and sings on a 19 s harmonic swell: calm glass (2 pts),
+// golden singing swell (3 pts), and a 3 s booming settle that snuffs a rushed match.
+export const ICE_SING_PERIOD=19
+export const LANTERN_STATIONS=[
+ 'West Spruce Turn','Cove Point Glass','Singing-Ice Crown','East Reed Lantern','Jetty Lantern Post'
+]
+export function iceSing(time){
+ const t=Number(time)||0
+ const cycle=((t%ICE_SING_PERIOD)+ICE_SING_PERIOD)%ICE_SING_PERIOD
+ const phase=cycle/ICE_SING_PERIOD
+ if(phase<.42)return {phase,state:'calm',intensity:.35+.15*Math.sin(phase/.42*PI),pts:2}
+ if(phase<.84){
+  const s=Math.sin((phase-.42)/.42*PI)
+  return {phase,state:'singing',intensity:.6+.4*s,pts:3}
+ }
+ const b=Math.sin((phase-.84)/.16*PI)
+ return {phase,state:'booming',intensity:b,pts:0}
+}
+
 export const SEASONAL_BOOKS={
  ice:{
   site:"portage-landing",key:"portage-landing.ice",days:[10,19],title:"Portage Ice Tally Board",
@@ -181,6 +252,10 @@ export const SEASONAL_BOOKS={
   site:'pike-rapids-mill',key:'pike-rapids-mill.smelt',days:[46,53],title:'Pike Rapids Smelt Board',
   fallback:{name:'Baptiste Larose',count:19}
  },
+ social:{
+  site:'st-rochs-folly',key:'st-rochs-folly.social',days:[62,69],title:'St. Roch’s Box Social Tally',
+  fallback:{name:'Marta McBride',bestLb:4.9,won:3,totalLb:13.4}
+ },
  berry:{
   site:"stop-granite-lookout",key:"stop-granite-lookout.berry",days:[85,92],title:"Summit Berry Tally",
   fallback:{name:"Cyril Hawkes",bestQt:6.8,totalQt:19.4}
@@ -194,6 +269,10 @@ export const SEASONAL_BOOKS={
   min:1,max:999,start:50,
   target:yr=>gooseFlight(yr).total,
   fallback:{name:'Neil Carmichael',count:73}
+ },
+ lantern:{
+  site:'harrow-cove',key:'harrow-cove.lantern',days:[134,141],title:'Harrow Cove Lantern Roll',
+  fallback:{name:'Simeon Galt',rounds:2,bestScore:13}
  }
 }
 export function pickWinner(kind,entries,yr){
@@ -222,6 +301,23 @@ export function pickWinner(kind,entries,yr){
   let best=entries[0],totalJugs=0
   for(const e of entries){totalJugs+=e.jugs||0;if((e.jugs||0)>(best.jugs||0))best=e}
   return {name:best.name,jugs:best.jugs||0,totalJugs,year:yr}
+ }
+ if(kind==='social'){
+  let best=entries[0],totalLb=0,totalWon=0
+  for(const e of entries){
+   totalLb=Math.round((totalLb+(e.totalLb||e.bestLb||0))*10)/10
+   totalWon+=e.won||1
+   if((e.bestLb||0)>(best.bestLb||0))best=e
+  }
+  return {name:best.name,bestLb:best.bestLb||0,won:best.won||1,totalLb,totalWon,year:yr}
+ }
+ if(kind==='lantern'){
+  let best=entries[0],totalRounds=0
+  for(const e of entries){
+   totalRounds+=e.rounds||1
+   if((e.bestScore||0)>(best.bestScore||0)||((e.bestScore||0)===(best.bestScore||0)&&(e.rounds||0)>(best.rounds||0)))best=e
+  }
+  return {name:best.name,rounds:best.rounds||1,bestScore:best.bestScore||0,totalRounds,year:yr}
  }
  const want=SEASONAL_BOOKS.goose.target(yr)
  let best=entries[0],gap=Math.abs(entries[0].count-want)

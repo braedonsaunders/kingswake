@@ -1,4 +1,4 @@
-import {planWonders,dairy,inDays,ledgerBook,available} from '../shared/wonders.js'
+import {planWonders,dairy,inDays,ledgerBook,available,boxLot,boxAuction,iceSing,BOX_LOT_DT,ICE_SING_PERIOD} from '../shared/wonders.js'
 import {lakeDay,yearDays,yearStartFor} from '../shared/season.js'
 import {gazette} from '../shared/gazette.js'
 import test from 'node:test'
@@ -973,4 +973,151 @@ test('Blueberry Fire-Tower Picnic (stop-granite-lookout, days 85-92) runs 4-ledg
  assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('Blueberry Fire-Tower Picnic is on')))
  const wAfter={...worldOnDay(93,12,0),province:w.province}
  assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Rowan')&&a.includes(expectedQt.toFixed(1)+' qt')))
+})
+
+
+test('Parish Box Social (st-rochs-folly, days 62-69) runs deterministic ribbon hampers, heft clues, live bids, visiting neighbours, deferred voices, and Gazette notices',async()=>{
+ const {script:audioScript}=await import('../tools/audio/script.mjs')
+ const {yearBuilt}=await import('../shared/strangers.js')
+ assert.ok(yearBuilt.has('social'))
+ const sr=siteById.get('st-rochs-folly'),wfc=siteById.get('wagon-family-camp'),qtr=siteById.get('quitting-time-rock')
+ assert.ok(sr&&wfc&&qtr)
+
+ // Deterministic lots cover heavy, fair, and decoy hampers, and heavy baskets visibly sag the brass spring further.
+ const lots=Array.from({length:40},(_,i)=>boxLot(i))
+ const heavy=lots.find(l=>l.tier==='heavy'),decoy=lots.find(l=>l.tier==='decoy')
+ assert.ok(heavy&&decoy)
+ assert.ok(heavy.lb>=4.0&&decoy.lb<=1.9)
+ assert.ok(heavy.sag>decoy.sag+.15)
+ const aOnce=boxAuction(heavy.lot*BOX_LOT_DT+4),aLast=boxAuction(heavy.lot*BOX_LOT_DT+24),aSold=boxAuction(heavy.lot*BOX_LOT_DT+27)
+ assert.equal(aOnce.stage,'once')
+ assert.equal(aLast.stage,'last')
+ assert.equal(aSold.stage,'sold')
+
+ // Visiting neighbours Marta McBride & Gilles Boudreau move cleanly for days 62-69.
+ const clear={rain:0,storm:0}
+ const jun=worldOnDay(65,12,0),oct=worldOnDay(110,12,0)
+ assert.equal(personAt(sr,sr.settle.people.find(p=>p.id==='marta'),jun.time,clear,jun).hidden,false)
+ assert.equal(personAt(sr,sr.settle.people.find(p=>p.id==='gilles'),jun.time,clear,jun).hidden,false)
+ assert.equal(personAt(wfc,wfc.settle.people.find(p=>p.id==='marta'),jun.time,clear,jun).hidden,true)
+ assert.equal(personAt(qtr,qtr.settle.people.find(p=>p.id==='gilles'),jun.time,clear,jun).hidden,true)
+ assert.equal(personAt(sr,sr.settle.people.find(p=>p.id==='marta'),oct.time,clear,oct).hidden,true)
+ assert.equal(personAt(wfc,wfc.settle.people.find(p=>p.id==='marta'),oct.time,clear,oct).hidden,false)
+ assert.equal(personAt(qtr,qtr.settle.people.find(p=>p.id==='gilles'),oct.time,clear,oct).hidden,false)
+
+ // Deferred voices add zero clips to tools/audio/script.mjs.
+ const clips=audioScript()
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.st-rochs-folly.marta.')))
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.st-rochs-folly.gilles.')))
+
+ // Live heft & bid flow on a heavy lot.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(65,12,0),world=makeWorld(w)
+ // Align time to a heavy lot in 'once' stage.
+ const baseLot=Math.floor(w.time/BOX_LOT_DT)
+ let targetLot=baseLot
+ while(boxLot(targetLot).tier!=='heavy')targetLot++
+ w.time=targetLot*BOX_LOT_DT+8
+ const wantLb=boxLot(targetLot).lb
+
+ const p1=guest('p1','Clara',sr,'heft-basket',w)
+ siteAction(world,p1,{site:sr.id,mark:'do.heft-basket'})
+ assert.ok(events.at(-1)?.line?.includes('brass spring'))
+
+ w.time+=1;p1.travel=stand(sr,'bid-basket',w)
+ siteAction(world,p1,{site:sr.id,mark:'do.bid-basket'})
+ const rec=ledgerBook('social',w).entries.find(e=>e.id==='p1')
+ assert.ok(rec&&Math.abs(rec.bestLb-wantLb)<.01&&rec.won===1)
+
+ // Winning the same lot twice is rejected.
+ w.time+=4
+ siteAction(world,p1,{site:sr.id,mark:'do.bid-basket'})
+ assert.equal(ledgerBook('social',w).entries.find(e=>e.id==='p1').won,1)
+
+ // Manual ledger write & off-season bid rejected.
+ siteAction(world,guest('p2','Cheat',sr,'social-board',w),{site:sr.id,mark:'do.social-board',count:99})
+ assert.equal(ledgerBook('social',w).entries.length,1)
+ const wOff={...worldOnDay(110,12,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p2','Late',sr,'bid-basket',wOff),{site:sr.id,mark:'do.bid-basket'})
+ assert.equal(ledgerBook('social',wOff).entries.length,1)
+
+ // Gazette notices: 2 days before (day 60), active (day 65), result after (day 70).
+ const gp={name:'Clara',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(60,12,0)).adverts.some(a=>a.includes('strings the bunting in two days')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('Parish Box Social is under way')))
+ const wAfter={...worldOnDay(70,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Clara')&&a.includes(wantLb.toFixed(1)+' lb')))
+})
+
+test('First-Ice Lantern Promenade (harrow-cove, days 134-141) runs singing-ice resonance, booming snuff, 5-station rounds, visiting neighbours, deferred voices, and Gazette notices',async()=>{
+ const {script:audioScript}=await import('../tools/audio/script.mjs')
+ const {yearBuilt,yearTalk}=await import('../shared/strangers.js')
+ assert.ok(yearBuilt.has('lantern'))
+ // All 8 yearly happenings are now built and active in yearBuilt!
+ for(const e of yearTalk)assert.ok(yearBuilt.has(e.id),e.id+' missing from yearBuilt')
+ const hc=siteById.get('harrow-cove'),sm=siteById.get('stump-movers'),iop=siteById.get('ice-out-post')
+ assert.ok(hc&&sm&&iop)
+
+ // Deterministic singing-ice resonance covers calm (2), singing (3), and booming (0).
+ assert.equal(iceSing(2).state,'calm')
+ assert.equal(iceSing(2).pts,2)
+ assert.equal(iceSing(12).state,'singing')
+ assert.equal(iceSing(12).pts,3)
+ assert.equal(iceSing(17.5).state,'booming')
+ assert.equal(iceSing(17.5).pts,0)
+
+ // Visiting neighbours Hannah Kell & Simeon Galt relocate cleanly for days 134-141.
+ const clear={rain:0,storm:0}
+ const dec=worldOnDay(137,15,0),jul=worldOnDay(75,15,0)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='hannah'),dec.time,clear,dec).hidden,false)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='simeon'),dec.time,clear,dec).hidden,false)
+ assert.equal(personAt(sm,sm.settle.people.find(p=>p.id==='hannah'),dec.time,clear,dec).hidden,true)
+ assert.equal(personAt(iop,iop.settle.people.find(p=>p.id==='simeon'),dec.time,clear,dec).hidden,true)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='hannah'),jul.time,clear,jul).hidden,true)
+ assert.equal(personAt(sm,sm.settle.people.find(p=>p.id==='hannah'),jul.time,clear,jul).hidden,false)
+ assert.equal(personAt(iop,iop.settle.people.find(p=>p.id==='simeon'),jul.time,clear,jul).hidden,false)
+
+ // Deferred voices add zero clips to tools/audio/script.mjs.
+ const clips=audioScript()
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.harrow-cove.hannah.')))
+ assert.ok(!clips.some(c=>c.id.startsWith('near.settle.harrow-cove.simeon.')))
+
+ // Live promenade walk: booming snuffs match (0 progress); lighting all 5 during singing logs 15/15.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(137,16,0),world=makeWorld(w)
+ const baseCy=Math.floor(w.time/ICE_SING_PERIOD)*ICE_SING_PERIOD
+ // Try lighting during booming window -> match snuffed, 0 stations lit.
+ w.time=baseCy+17.5
+ const p1=guest('p1','Nora',hc,'lantern-0',w)
+ siteAction(world,p1,{site:hc.id,mark:'do.lantern-0'})
+ assert.equal(w.province.sites.state['harrow-cove.lanternRounds']?.by?.p1,undefined)
+ assert.ok(events.at(-1)?.snuffed===true)
+
+ // Now light all 5 stations during singing swells -> 15/15 logged on Harrow Cove Lantern Roll.
+ for(let i=0;i<5;i++){
+  w.time=baseCy+(i+1)*ICE_SING_PERIOD+11.5
+  p1.travel=stand(hc,'lantern-'+i,w)
+  siteAction(world,p1,{site:hc.id,mark:'do.lantern-'+i})
+ }
+ const rec=ledgerBook('lantern',w).entries.find(e=>e.id==='p1')
+ assert.ok(rec&&rec.rounds===1&&rec.bestScore===15)
+ assert.equal(w.province.sites.state['harrow-cove.lanternRounds'].by.p1,undefined)
+
+ // Manual ledger write & off-season rejected.
+ siteAction(world,guest('p2','Cheat',hc,'lantern-board',w),{site:hc.id,mark:'do.lantern-board',count:99})
+ assert.equal(ledgerBook('lantern',w).entries.length,1)
+ const wOff={...worldOnDay(75,16,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p2','Summer',hc,'lantern-0',wOff),{site:hc.id,mark:'do.lantern-0'})
+ assert.equal(ledgerBook('lantern',wOff).entries.length,1)
+
+ // Gazette notices: 2 days before (day 132), active (day 137), result after (day 142).
+ const gp={name:'Nora',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(132,12,0)).adverts.some(a=>a.includes('freezing bucket-shells')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('Lantern Promenade is lit')))
+ const wAfter={...worldOnDay(142,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Nora')&&a.includes('15/15 resonance')))
 })

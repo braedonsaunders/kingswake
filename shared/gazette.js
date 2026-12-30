@@ -79,6 +79,10 @@ export function gazette(id,p,w,{friend='',tales={}}={}){
    '<b>Notice:</b> The spring smelt run reaches Pike Rapids Mill in two days. Lanterns are going up on the river jetty and Marta Lind is greasing the frypan.',
    '<b>Notice:</b> Silver smelt are running under the lanterns at Pike Rapids Mill. Bring a quick hand for the willow dip-net.',
    book=>{const win=book.winner;return win?'<b>Smelt Dip Result:</b> <b>'+esc(win.name)+'</b> topped the Pike Rapids board with '+win.count+' smelt in a single dip. Nobody left the mill bank hungry.':'<b>Smelt Dip Result:</b> '+SEASONAL_BOOKS.smelt.fallback.name+' topped the Pike Rapids board with '+SEASONAL_BOOKS.smelt.fallback.count+' smelt in one heave, and swore three more jumped back out.'}],
+  ['social',SEASONAL_BOOKS.social.days,
+   '<b>Notice:</b> St. Roch’s Clearing strings the bunting in two days for the June Parish Box Social. Marta McBride is baking tourtiere and Barnabe Ouellet is grinning suspiciously near the hayloft.',
+   '<b>Notice:</b> The Parish Box Social is under way at St. Roch’s Clearing. Watch the brass spring-balance sag under the ribbon hampers, heft before you bid, and beware Barnabe’s hay decoys.',
+   book=>{const win=book.winner;return win?'<b>Box Social Result:</b> St. Roch’s Clearing raised roof timber from '+win.totalWon+' supper '+(win.totalWon===1?'hamper':'hampers')+' ('+win.totalLb.toFixed(1)+' lb in all), topped by <b>'+esc(win.name)+'</b> with a '+win.bestLb.toFixed(1)+' lb ribbon basket.':'<b>Box Social Result:</b> '+SEASONAL_BOOKS.social.fallback.name+' carried off the heaviest ribbon hamper at St. Roch’s ('+SEASONAL_BOOKS.social.fallback.bestLb.toFixed(1)+' lb) while Barnabe’s hay decoy sold for two coppers.'}],
   ['berry',SEASONAL_BOOKS.berry.days,
    '<b>Notice:</b> The lowbush blueberries are turning indigo on Fire-Rangers’ Granite Knob in two days. Bring a tin lard pail and your climbing boots.',
    '<b>Notice:</b> The Blueberry Fire-Tower Picnic is on at Fire-Rangers’ Granite Knob. Scout the four sunlit ledges and hang your pail on the brass steelyard.',
@@ -90,7 +94,11 @@ export function gazette(id,p,w,{friend='',tales={}}={}){
   ['goose',SEASONAL_BOOKS.goose.days,
    '<b>Notice:</b> The autumn Goose Watch begins in two days off Goose Island Landing. Tobias Lindholm is sharpening his pencil; somebody had better keep the real count.',
    '<b>Notice:</b> The Goose Watch is on at Goose Island Landing. Skeins are crossing the point and the wharf tally board is open.',
-   gooseResult]
+   gooseResult],
+  ['lantern',SEASONAL_BOOKS.lantern.days,
+   '<b>Notice:</b> Harrow Cove is freezing bucket-shells for the First-Ice Lantern Promenade in two days. Simeon Galt is already testing the black ice along the cove rim.',
+   '<b>Notice:</b> The First-Ice Lantern Promenade is lit along Harrow Cove. Keep to the spruce boughs, pause when the black ice booms, and light all five stations in one clear round.',
+   book=>{const win=book.winner;return win?'<b>Lantern Promenade Result:</b> Walkers completed '+win.totalRounds+' glowing '+(win.totalRounds===1?'circuit':'circuits')+' across Harrow Cove, led by <b>'+esc(win.name)+'</b> at '+win.bestScore+'/15 resonance ('+win.rounds+(win.rounds===1?' round':' rounds')+').':'<b>Lantern Promenade Result:</b> '+SEASONAL_BOOKS.lantern.fallback.name+' led the First-Ice Promenade at Harrow Cove ('+SEASONAL_BOOKS.lantern.fallback.bestScore+'/15 resonance) before the December drifts closed the cove.'}]
  ]
  for(const [kind,[a,b],before,during,after] of events){
   if(inDays([wrapD(a-2),wrapD(a-1)],w))seasonal.push(before)

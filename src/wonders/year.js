@@ -2,7 +2,7 @@ import * as T from 'three'
 import {instanceIndex,float,uniform,smoothstep,mix,vec3} from 'three/tsl'
 import {Mason,sides,iron,brass} from '../portsMason.js'
 import {band,norm} from '../timbers.js'
-import {inDays,yearOf,gooseFlight,smeltWave,iceChannel,berryFlush} from '../../shared/wonders.js'
+import {inDays,yearOf,gooseFlight,smeltWave,iceChannel,berryFlush,boxAuction,iceSing} from '../../shared/wonders.js'
 
 const {cos,sin,atan2,PI,max,min,abs}=Math
 const black=0x221f1a,tin=0xa7a99f,brick=0x853927
@@ -1179,5 +1179,448 @@ export function berryPicnic(kit,pr){
   berries.visible=true
   berries.instanceMatrix.needsUpdate=true
   if(berries.instanceColor)berries.instanceColor.needsUpdate=true
+ }
+}
+
+
+// ── Parish Box Social (st-rochs-folly, days 62-69) ──
+// Single-draw fluttering bunting pennants and ribbon streamers across the chapel
+// forecourt, sawhorse supper table with four ribbon-tied hampers, and a live
+// brass spring-balance gallows that visibly sags under each lot's true weight.
+let pennantGeo
+function pennantShape(){
+ if(pennantGeo)return pennantGeo
+ const g=new T.BufferGeometry()
+ // Double-sided triangular bunting pennant pinned at y=0, tip down to y=-.34.
+ const pos=new Float32Array([
+  -.11,0,0,  .11,0,0,  0,-.34,0,
+   .11,0,0, -.11,0,0,  0,-.34,0
+ ])
+ const nrm=new Float32Array([
+  0,0,1, 0,0,1, 0,0,1,
+  0,0,-1, 0,0,-1, 0,0,-1
+ ])
+ const col=new Float32Array([
+  1,1,1, 1,1,1, .86,.86,.86,
+  1,1,1, 1,1,1, .86,.86,.86
+ ])
+ g.setAttribute('position',new T.BufferAttribute(pos,3))
+ g.setAttribute('normal',new T.BufferAttribute(nrm,3))
+ g.setAttribute('color',new T.BufferAttribute(col,3))
+ g.userData.shared=true
+ pennantGeo=g
+ return g
+}
+
+function makePennantMaterial(clock){
+ const material=new T.MeshStandardMaterial({name:'Box social bunting',vertexColors:true,roughness:.72,metalness:.02,side:T.DoubleSide})
+ // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.buntTime=clock
+  shader.vertexShader='uniform float buntTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   vec3 transformed=position;
+   float seed=fract(sin(float(gl_InstanceID)*41.7+3.1)*43758.5)*6.28318;
+   float hang=clamp(-position.y*3.0,0.0,1.0);
+   transformed.z+=sin(buntTime*4.4+seed)*0.085*hang;
+   transformed.x+=cos(buntTime*3.1+seed*1.3)*0.032*hang;
+  `)
+ }
+ material.customProgramCacheKey=()=>'box-social-bunting'
+ // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
+ const now=uniform(clock.value)
+ material.kw={key:'box-social-bunting',clock:now,place:({position:p})=>{
+  const seed=float(instanceIndex).mul(41.7).add(3.1).sin().mul(43758.5).fract().mul(6.28318)
+  const hang=p.y.negate().mul(3.0).clamp(0,1)
+  const dz=now.mul(4.4).add(seed).sin().mul(.085).mul(hang)
+  const dx=now.mul(3.1).add(seed.mul(1.3)).cos().mul(.032).mul(hang)
+  return p.add(vec3(dx,0,dz))
+ }}
+ return {material,gpuClock:now}
+}
+
+export function boxSocial(kit,pr){
+ const days=pr.days||[62,69]
+ const y0=kit.ground(pr.x,pr.z)
+ const b=kit.b.at(pr.x,y0,pr.z,pr.a||0)
+ const part=kit.moving||kit.part
+ const white=0xebe3d0,cedar=0x7c5534,oak=0x5f4027,wicker=0xbe9052,linen=0xf4ede0,gold=0xd9a038,hemp=0x8d7655,spruce=0x2c5636
+
+ // Whitewashed bunting arch posts spanning the chapel forecourt lane.
+ const posts=[[-3.7,0,3.25],[3.7,0,3.25],[-4.1,-3.2,2.55],[4.1,-3.2,2.55]]
+ for(const [px,pz,ph] of posts){
+  const py=kit.ground(pr.x+px,pr.z+pz)-y0
+  b.box('plain',white,px,py-.22,pz,.15,ph+.22,.15)
+  b.round('plain',gold,px,py+ph+.04,pz,.11,.13,.11,10)
+  b.round('plain',spruce,px,py+ph-.28,pz,.19,.16,.19,8)
+ }
+
+ // Catenary bunting cords strung overhead and along the sides.
+ const spans=[
+  [[-3.7,3.05,0],[3.7,3.05,0],.46,24],
+  [[-3.7,2.85,0],[-4.1,2.38,-3.2],.22,12],
+  [[3.7,2.85,0],[4.1,2.38,-3.2],.22,12],
+  [[-4.1,2.38,-3.2],[4.1,2.38,-3.2],.48,16]
+ ]
+ const pennantSpots=[]
+ for(const [p0,p1,dip,count] of spans){
+  const pts=[]
+  for(let i=0;i<=12;i++){
+   const u=i/12
+   pts.push([p0[0]+(p1[0]-p0[0])*u,p0[1]+(p1[1]-p0[1])*u-4*dip*u*(1-u),p0[2]+(p1[2]-p0[2])*u])
+  }
+  b.tube('plain',hemp,pts,.014,6)
+  const yaw=atan2(p1[2]-p0[2],p1[0]-p0[0])
+  for(let i=0;i<count;i++){
+   const u=(i+.5)/count
+   const x=p0[0]+(p1[0]-p0[0])*u
+   const y=p0[1]+(p1[1]-p0[1])*u-4*dip*u*(1-u)
+   const z=p0[2]+(p1[2]-p0[2])*u
+   pennantSpots.push({x,y,z,yaw,ci:(pennantSpots.length)%5})
+  }
+ }
+
+ // Sawhorse parish supper table tucked on the west side of the green (clear of centre road).
+ const tx=-2.55,tz=-1.65,ty=kit.ground(pr.x+tx,pr.z+tz)-y0
+ for(const sz of [-1.05,1.05]){
+  b.box('plain',oak,tx-.32,ty-.04,tz+sz,.08,.76,.08)
+  b.box('plain',oak,tx+.32,ty-.04,tz+sz,.08,.76,.08)
+  b.box('plain',cedar,tx,ty+.66,tz+sz,.84,.08,.10)
+ }
+ b.box('plain',cedar,tx,ty+.74,tz,.96,.055,2.78)
+ // Crisp white linen supper tablecloth with overhanging skirts.
+ b.box('plain',linen,tx,ty+.795,tz,1.02,.03,2.84)
+ b.box('plain',linen,tx-.51,ty+.56,tz,.025,.25,2.84)
+ b.box('plain',linen,tx+.51,ty+.56,tz,.025,.25,2.84)
+ b.box('plain',linen,tx,ty+.56,tz-1.42,1.02,.25,.025)
+ b.box('plain',linen,tx,ty+.56,tz+1.42,1.02,.25,.025)
+
+ // Four waiting ribbon-tied wicker supper hampers along the tablecloth.
+ const ribCols=[0xb82e2a,0x2a5496,0xc88a24,0x2e7548]
+ for(let i=0;i<4;i++){
+  const hz=tz-.95+i*.63,hx=tx+(i%2?.05:-.05),rc=ribCols[i]
+  b.box('plain',wicker,hx,ty+.82,hz,.36,.24,.28)
+  b.box('plain',0xcfa66a,hx,ty+1.06,hz,.39,.05,.31)
+  b.box('plain',rc,hx,ty+.94,hz,.38,.055,.30)
+  b.box('plain',rc,hx,ty+1.11,hz,.14,.065,.07)
+  b.tube('plain',wicker,[[hx-.15,ty+1.08,hz],[hx-.09,ty+1.26,hz],[hx+.09,ty+1.26,hz],[hx+.15,ty+1.08,hz]],.016,6)
+ }
+ // Glazed pie tin and stoneware shrub jug at the north end of the supper table.
+ b.round('plain',0xc87a38,tx+.24,ty+.82,tz-1.22,.14,.045,.12,12)
+ b.round('plain',0xb4997a,tx-.22,ty+.82,tz-1.22,.09,.24,.06,10)
+
+ // Brass spring-balance auction gallows & auctioneer podium on the east side.
+ const gx=2.15,gz=-1.65,gy=kit.ground(pr.x+gx,pr.z+gz)-y0
+ b.box('plain',oak,gx,gy-.18,gz,.16,2.52,.16)
+ b.box('plain',oak,gx-.42,gy+2.26,gz,.98,.11,.11)
+ b.box('plain',iron,gx-.82,gy+2.14,gz,.07,.16,.07)
+ // Whitewashed auctioneer podium right beside the gallows.
+ b.box('plain',white,gx+.48,gy-.04,gz,.56,1.02,.52)
+ b.box('plain',cedar,gx+.48,gy+.98,gz,.62,.06,.58)
+
+ // Animated hanging basket + stretching brass spring-balance (sags visibly under real lot weight).
+ const hookPt=b.point(gx-.82,gy+2.14,gz)
+ const hanger=part(m=>{
+  // Brass cylindrical spring housing + hanging rod + wicker supper hamper.
+  m.round('brass',brass,0,-.18,0,.048,.28,.048,10)
+  m.box('plain',iron,0,-.42,0,.024,.30,.024)
+  m.tube('plain',wicker,[[-.19,-.54,0],[-.12,-.36,0],[.12,-.36,0],[.19,-.54,0]],.018,6)
+  m.box('plain',wicker,0,-.82,0,.44,.28,.34)
+  m.box('plain',0xd2a86b,0,-.54,0,.47,.055,.37)
+  m.box('plain',linen,0,-.58,0,.46,.045,.36)
+ },hookPt[0],hookPt[1],hookPt[2])
+
+ // Separate ribbon band on the hanging hamper so its colour matches live boxAuction(wt) ribbon.
+ const ribBandGeo=new T.BoxGeometry(.48,.07,.38)
+ const ribBandMat=new T.MeshStandardMaterial({name:'Auction hamper ribbon',color:0xb82e2a,roughness:.58,metalness:.05})
+ const ribBand=new T.Mesh(ribBandGeo,ribBandMat)
+ ribBand.position.set(0,-.70,0)
+ hanger.add(ribBand)
+
+ // Animated auctioneer wooden gavel on the podium.
+ const gavPt=b.point(gx+.32,gy+1.06,gz)
+ const gavel=part(m=>{
+  m.box('plain',oak,0,0,0,.032,.032,.26)
+  m.round('plain',0x462a16,0,0,.13,.046,.14,.046,10)
+ },gavPt[0],gavPt[1],gavPt[2])
+
+ // Single-draw InstancedMesh of all 64 fluttering bunting pennants.
+ const clock={value:0}
+ const {material:pMat,gpuClock}=makePennantMaterial(clock)
+ const pennants=new T.InstancedMesh(pennantShape(),pMat,pennantSpots.length)
+ pennants.name='Box social bunting pennants'
+ pennants.frustumCulled=false
+ const pal=[new T.Color(0xc4312c),new T.Color(0x2e5ca4),new T.Color(0xd99b26),new T.Color(0x2e7a4b),new T.Color(0xf2e7ce)]
+ const dummy=new T.Object3D()
+ for(let i=0;i<pennantSpots.length;i++){
+  const sp=pennantSpots[i],wp=b.point(sp.x,sp.y,sp.z)
+  dummy.position.set(wp[0],wp[1],wp[2])
+  dummy.rotation.set(0,(pr.a||0)-sp.yaw,0)
+  dummy.scale.setScalar(1)
+  dummy.updateMatrix()
+  pennants.setMatrixAt(i,dummy.matrix)
+  pennants.setColorAt(i,pal[sp.ci])
+ }
+ pennants.instanceMatrix.needsUpdate=true
+ if(pennants.instanceColor)pennants.instanceColor.needsUpdate=true
+ pennants.count=0
+ pennants.visible=false
+ kit.root.add(pennants)
+
+ let localBidAt=-99
+ kit.onEvent?.(e=>{
+  const wt=kit.g?.w?.time??0
+  if(e.mark==='do.bid-basket')localBidAt=wt
+ })
+ kit.onHide=()=>{
+  pennants.visible=false;pennants.count=0
+ }
+
+ kit.turn=env=>{
+  const {g,d,state}=env
+  if(!inDays(days,g.w)||d>400){
+   pennants.visible=false;pennants.count=0
+   return
+  }
+  const t=g.clock,wt=g.w.time||0
+  clock.value=t;gpuClock.value=t
+  pennants.count=pennantSpots.length
+  pennants.visible=true
+
+  const auct=boxAuction(wt)
+  ribBandMat.color.setHex(auct.ribbon.hex)
+
+  // Heavy hampers visibly drag the brass spring down and sway slowly; light decoys ride high and bob quickly.
+  const weightBob=auct.tier==='heavy'?.016*sin(t*1.5):.028*sin(t*3.1)
+  hanger.position.set(hookPt[0],hookPt[1]-auct.sag+weightBob,hookPt[2])
+  const swayRate=auct.tier==='heavy'?1.2:auct.tier==='fair'?1.8:2.6
+  const swayAmp=auct.tier==='heavy'?.045:.09
+  hanger.rotation.z=swayAmp*sin(t*swayRate)
+
+  // Gavel cadence follows going-once / going-twice / last-call / recent winning bid.
+  const lastBid=max(localBidAt,state?.state?.['st-rochs-folly.socialLast']?.at??-99)
+  const bAge=wt-lastBid
+  if(bAge>=0&&bAge<1.6){
+   gavel.rotation.x=-.65*abs(sin(bAge*PI*2.5))
+  }else if(auct.stage==='last'){
+   gavel.rotation.x=-.55*abs(sin(t*6.0))
+  }else if(auct.stage==='twice'){
+   gavel.rotation.x=-.35*abs(sin(t*2.6))
+  }else if(auct.stage==='sold'){
+   gavel.rotation.x=0
+  }else{
+   gavel.rotation.x=-.12-.06*sin(t*1.4)
+  }
+ }
+}
+
+// ── First-Ice Lantern Promenade (harrow-cove, days 134-141) ──
+// Hand-frozen bucket ice-lantern shells with glowing tallow-candle cores drawn
+// in one InstancedMesh flanking the jetty approach, cove crescent, and outer
+// singing black-ice sheet, pulsing in exact sync with the ice resonance wave.
+let iceLanternGeo
+function iceLanternShape(){
+ if(iceLanternGeo)return iceLanternGeo
+ const b=new Mason()
+ // Evergreen pine-bough nest pad, warm glowing frozen ice cylinder, frosted snow lip & tallow flame.
+ b.round('plain',0x21442d,0,0,0,.30,.045,.28,8)
+ b.round('plain',0xf0be74,0,.04,0,.20,.38,.18,10)
+ b.round('plain',0xdcf0ff,0,.39,0,.19,.04,.17,10)
+ b.round('plain',0xffe896,0,.38,0,.08,.11,.03,8)
+ iceLanternGeo=b.batches.plain.geometry()
+ iceLanternGeo.userData.shared=true
+ return iceLanternGeo
+}
+
+function makeIceLanternMaterial(clock){
+ const material=new T.MeshStandardMaterial({
+  name:'Frozen cove ice-lanterns',
+  vertexColors:true,
+  roughness:.28,
+  metalness:.05,
+  emissive:new T.Color(0xd87a1c),
+  emissiveIntensity:1.05
+ })
+ // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.lanTime=clock
+  shader.vertexShader='uniform float lanTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   vec3 transformed=position;
+   float seed=fract(sin(float(gl_InstanceID)*37.3+7.1)*43758.5)*6.28318;
+   float tip=smoothstep(0.08,0.44,position.y);
+   transformed.y+=sin(lanTime*3.6+seed)*0.010*tip;
+  `)
+ }
+ material.customProgramCacheKey=()=>'cove-ice-lanterns'
+ // WebGPU TSL vertex shader (kept cleanly separate from WebGL onBeforeCompile above)
+ const now=uniform(clock.value)
+ material.kw={key:'cove-ice-lanterns',clock:now,place:({position:p})=>{
+  const seed=float(instanceIndex).mul(37.3).add(7.1).sin().mul(43758.5).fract().mul(6.28318)
+  const tip=smoothstep(float(.08),float(.44),p.y)
+  const dy=now.mul(3.6).add(seed).sin().mul(.010).mul(tip)
+  return p.add(vec3(0,dy,0))
+ }}
+ return {material,gpuClock:now}
+}
+
+const LANTERN_STOPS=[[-11.5,4.5],[-6.5,-3.5],[0,-5.5],[6.5,-3.5],[11.5,4.5]]
+const MAX_LANTERNS=44
+
+export function icePromenade(kit,pr){
+ const days=pr.days||[134,141]
+ const y0=kit.ground(pr.x,pr.z)
+ const b=kit.b.at(pr.x,y0,pr.z,pr.a||0)
+ const part=kit.moving||kit.part
+ const spruceA=0x21442d,spruceB=0x2d583b,cedar=0x6b472b,iceWall=0xc8e6fb
+
+ // Welcoming cedar-and-spruce lantern arch straddling the cove end of the boardwalk (clear width 2.9 m, headroom 2.55 m).
+ const archZ=.6,archY=kit.ground(pr.x,pr.z+archZ)-y0
+ for(const side of [-1,1]){
+  const ax=side*1.52,ay=kit.ground(pr.x+ax,pr.z+archZ)-y0
+  b.box('plain',cedar,ax,ay-.18,archZ,.13,3.08,.13)
+  // Evergreen spruce bough swags lashed at post shoulders.
+  b.round('plain',spruceA,ax,ay+2.58,archZ,.24,.30,.22,8)
+  b.round('plain',spruceB,ax,ay+2.36,archZ,.20,.22,.20,8)
+ }
+ // Overhead cedar lintel wrapped in evergreen boughs + three glowing amber archway lanterns.
+ b.box('plain',cedar,0,archY+2.86,archZ,3.34,.12,.14)
+ for(let k=-4;k<=4;k++){
+  b.round('plain',k%2?spruceA:spruceB,k*.36,archY+2.94,archZ,.22,.14,.18,7)
+ }
+ for(const lx of [-.92,0,.92]){
+  const drop=lx===0?.46:.34
+  b.box('plain',iron,lx,archY+2.86-drop,archZ,.025,drop,.025)
+  b.round('plain',iron,lx,archY+2.84-drop,archZ,.14,.05,.08,8)
+  b.round('lit',0xffc75c,lx,archY+2.56-drop,archZ,.11,.26,.10,8)
+  b.round('plain',iron,lx,archY+2.52-drop,archZ,.12,.04,.11,8)
+ }
+ if(kit.lights){
+  const ap=b.point(0,archY+2.35,archZ)
+  kit.lights.push({x:ap[0],y:ap[1],z:ap[2],colour:0xffb44c,power:16,on:g=>{
+   if(!inDays(days,g.w))return 0
+   const s=iceSing(g.w.time||0)
+   return s.state==='singing'?1.25:s.state==='booming'?.45:.92
+  }})
+ }
+
+ // Snow-packed cedar lantern stools flanking the boardwalk approach (z local +13.5 down to +2.5).
+ const jettyLanterns=[]
+ for(const jz of [13.5,10.8,8.1,5.4,2.7]){
+  for(const side of [-1,1]){
+   const jx=side*1.58,jy=kit.ground(pr.x+jx,pr.z+jz)-y0
+   // Low cedar plinth + evergreen bough collar so the ice-lantern sits visibly above the snow & jetty rail.
+   b.round('plain',cedar,jx,jy-.06,jz,.16,.58,.15,8)
+   b.round('plain',spruceA,jx,jy+.50,jz,.26,.07,.24,8)
+   jettyLanterns.push({x:jx,y:jy+.54,z:jz,s:1.06,phase:jz*.6+side})
+  }
+ }
+
+ // Dark shimmering black-ice mirror apron out along the cove rim (z local -10..-16.5).
+ const iceLevel=-kit.site.y+.04-y0
+ b.box('plain',0x16293a,0,iceLevel,-13.0,24,.04,7.5)
+ for(const fx of [-9,-3.5,2.5,8.5]){
+  b.box('plain',0x4c728d,fx,iceLevel+.025,-12.8+sin(fx)*.8,.06,.012,4.8)
+ }
+
+ // Five featured iron-hooded station lantern posts along the walkable crescent.
+ const flameGroups=[]
+ for(let si=0;si<LANTERN_STOPS.length;si++){
+  const [sx,sz]=LANTERN_STOPS[si]
+  const sy=kit.ground(pr.x+sx,pr.z+sz)-y0
+  // Layered evergreen spruce-bough nest + cedar wind-post + iron snow-hood + thick frozen lantern shell.
+  b.round('plain',spruceA,sx,sy+.01,sz,.68,.07,.62,10)
+  for(let k=0;k<5;k++){
+   const ka=k*1.25+si*.4
+   b.at(sx+.45*cos(ka),sy+.03,sz+.45*sin(ka),ka).box('plain',k%2?spruceA:spruceB,0,0,0,.16,.05,.46)
+  }
+  b.box('plain',cedar,sx+.38,sy-.12,sz,.09,1.38,.09)
+  b.box('plain',cedar,sx+.16,sy+1.18,sz,.52,.07,.07)
+  b.round('plain',iron,sx,sy+.96,sz,.24,.08,.09,8)
+  b.round('plain',iceWall,sx,sy+.06,sz,.25,.48,.23,12)
+
+  // Moving glowing flame spire inside each station lantern (surges golden during 'singing', ducks blue during 'booming').
+  const fp=b.point(sx,sy+.26,sz)
+  const flame=part(m=>{
+   m.round('lit',0xffd168,0,0,0,.105,.30,.028,8)
+  },fp[0],fp[1],fp[2])
+  flameGroups.push({mesh:flame,pt:fp})
+
+  if((si===1||si===2||si===3)&&kit.lights){
+   const lp=b.point(sx,sy+.72,sz)
+   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb854,power:14,on:g=>{
+    if(!inDays(days,g.w))return 0
+    const s=iceSing(g.w.time||0)
+    return s.state==='singing'?1.25:s.state==='booming'?.35:.85
+   }})
+  }
+ }
+
+ // Single-draw InstancedMesh of 44 hand-frozen cove ice-lanterns:
+ // 10 flanking the jetty avenue + 20 along the cove crescent + 14 on the singing black ice.
+ const lanternSpots=[...jettyLanterns]
+ for(let i=0;i<20;i++){
+  const u=i/19,ang=-PI*.72+u*PI*1.44
+  const rx=10.8*sin(ang),rz=-.2-6.6*cos(ang)
+  const ry=kit.ground(pr.x+rx,pr.z+rz)-y0
+  // Lift shore-crescent lanterns on low snow mounds so they shine clearly above winter grass.
+  b.round('plain',0xe2ebf2,rx,ry-.02,rz,.30,.24,.24,8)
+  lanternSpots.push({x:rx,y:ry+.20,z:rz,s:.96+.20*abs(sin(i*1.9)),phase:i*.73})
+ }
+ // Outer glowing ice-lantern arc resting directly on the singing black-ice cove sheet.
+ const outerN=MAX_LANTERNS-lanternSpots.length
+ for(let i=0;i<outerN;i++){
+  const u=(i+.5)/outerN,x=-10.5+u*21.0,z=-10.2-3.4*sin(u*PI)
+  lanternSpots.push({x,y:iceLevel+.04,z,s:1.08+.18*cos(i*2.3),phase:i*1.1+2.0})
+ }
+
+ const clock={value:0}
+ const {material:lMat,gpuClock}=makeIceLanternMaterial(clock)
+ const lanterns=new T.InstancedMesh(iceLanternShape(),lMat,lanternSpots.length)
+ lanterns.name='Harrow Cove frozen ice-lanterns'
+ lanterns.frustumCulled=false
+ const dummy=new T.Object3D()
+ const cGold=new T.Color(0xffe6a6),cCalm=new T.Color(0xf0d2a2),cBoom=new T.Color(0x88b8de),cTmp=new T.Color()
+ for(let i=0;i<lanternSpots.length;i++){
+  const sp=lanternSpots[i],wp=b.point(sp.x,sp.y,sp.z)
+  dummy.position.set(wp[0],wp[1],wp[2])
+  dummy.rotation.set(0,(pr.a||0)+sp.phase,0)
+  dummy.scale.setScalar(sp.s)
+  dummy.updateMatrix()
+  lanterns.setMatrixAt(i,dummy.matrix)
+  lanterns.setColorAt(i,cCalm)
+ }
+ lanterns.instanceMatrix.needsUpdate=true
+ if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true
+ lanterns.count=0
+ lanterns.visible=false
+ kit.root.add(lanterns)
+
+ kit.onHide=()=>{
+  lanterns.visible=false;lanterns.count=0
+ }
+
+ kit.turn=env=>{
+  const {g,d}=env
+  if(!inDays(days,g.w)||d>400){
+   lanterns.visible=false;lanterns.count=0
+   return
+  }
+  const t=g.clock,wt=g.w.time||0
+  clock.value=t;gpuClock.value=t
+  lanterns.count=lanternSpots.length
+  lanterns.visible=true
+
+  const sing=iceSing(wt)
+  // Visual resonance: bright warm gold in 'singing', steady warm amber in 'calm', ducked pale blue in 'booming'.
+  const flameH=sing.state==='singing'?1.18+.48*sing.intensity:sing.state==='calm'?.95+.08*sin(t*2.4):.42-.14*sing.intensity
+  lMat.emissiveIntensity=sing.state==='singing'?1.25+.55*sing.intensity:sing.state==='calm'?1.0:.28
+  cTmp.copy(sing.state==='singing'?cGold:sing.state==='calm'?cCalm:cBoom)
+  for(let i=0;i<lanternSpots.length;i++)lanterns.setColorAt(i,cTmp)
+  if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true
+
+  for(let i=0;i<flameGroups.length;i++){
+   const fg=flameGroups[i]
+   const flick=1+.08*sin(t*5.4+i*1.7)
+   fg.mesh.scale.set(flick,flameH*flick,flick)
+  }
  }
 }
