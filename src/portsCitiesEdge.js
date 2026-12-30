@@ -1,6 +1,6 @@
 import {from} from '../shared/plan.js'
 import {seeded} from '../shared/rules.js'
-import {Mason,iron,oak,sides,lime} from './portsMason.js'
+import {Mason,iron,oak,brass,sides,lime} from './portsMason.js'
 import {plant,crown} from './portsGreens.js'
 import {yardBlock} from './portsCitiesYard.js'
 import {bed,locomotive} from './portsCitiesStation.js'
@@ -131,6 +131,28 @@ export function* engineBay(f){
  bed(f.at(0,.02,4),21)
  locomotive(f.at(0,.02,1,PI),true)
  yield
+ // Until they fit the smoke box you can count the ends of the fire tubes.
+ const plate=f.at(0,2.21,6.65)
+ const disc=(c,x,y,z,r,n)=>plate.tube('plain',c,[[x,y,z-.015],[x,y,z],[x,y,z+.001]],t=>t===1?.001:r,n)
+ disc(0x98705a,0,0,.018,1,24)
+ for(let i=0;i<28;i++){
+  const a=i*PI/14
+  disc(0xb8a48a,.94*cos(a),.94*sin(a),.043,.031,7)
+ }
+ for(let j=-4;j<=4;j++){
+  for(let k=-4;k<=4;k++){
+   const y=j*.172,x=k*.2+(j%2)*.1
+   if(x*x+y*y>.58)continue
+   disc(0xc79a65,x,y,.048,.089,10)
+   disc(0x191917,x,y,.056,.067,10)
+  }
+  if(j%3===0)yield
+ }
+ for(const t of sides){
+  f.tube('brass',brass,[[1.12*t,1.14,6],[1.12*t,1.81,6],[1.12*t,1.98,5.83],[1.12*t,1.98,.6],[1.12*t,1.71,.33],[1.12*t,1.14,.33]],.046)
+  f.box('plain',0x8a3925,t*.82,.85,6.8,1.36,.27,.08)
+ }
+ yield
  for(let i=0;i<4;i++){
   const z=-4+i*5.26
   f.box('oak',oak,0,6.88,z,11.39,.39,.35)
@@ -156,6 +178,17 @@ export function* engineBay(f){
  stove.effect('halo',0,1.36,1.4,3.6)
  f.put('anvil',2.82,.04,9.22,PI/2)
  f.box('oak',oak,-4.31,0,3.8,1.17,1.08,9)
- for(let i=-3;i<=3;i++)f.put(i%2?'hammer':'hatchet',-4.36,1.12,3.76+i,.31*i,1,null,0,-PI/2)
+ f.put('ledger',-4.23,1.09,.41,.22,1.15,null,0,PI/2)
+ f.put('scrolls',-4.48,1.09,1.24,-.21)
+ for(let j=0;j<3;j++){
+  const z=1.98+j*.47
+  f.round('brass',brass,-4.57,1.08,z,.17,.07+j*.06)
+  f.round('plain',iron,-4.57,1.15+j*.06,z,.085,.012)
+  f.box('plain',iron,-4.09,1.08,z,.37,.08,.13)
+ }
+ f.put('hammer',-4.25,1.12,4.13,.67,1,null,0,-PI/2)
+ f.box('oak',clay,-4.33,1.08,5.81,.91,.21,1.67)
+ for(let k=-2;k<=2;k++)f.round('plain',iron,-4.35,1.29,5.81+k*.32,.081,.24+(k%3)*.061)
+ f.lamp(-4.53,1.58,7.55,1.06)
  yield
 }
