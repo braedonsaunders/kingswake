@@ -229,7 +229,7 @@ export function mapTools(chart){
  function* write(c,sx,sz,width,height){
   let n=0
   for(const [key,m]of memo){
-   if(!(++n%12))yield
+   if(!(++n%4))yield
    if(m.seen!==beat){m.k-=m.k*ease+.004;if(m.k<.02){memo.delete(key);continue}}
    const x=sx(m.o.x)+m.dx,y=sz(m.o.z)+m.dy
    if(x<-90||x>width+90||y<-30||y>height+30){memo.delete(key);continue}
@@ -344,6 +344,7 @@ export function mapTools(chart){
    if(dy!=null){text(post.name,x,y+dy,'#ffdda4',font);rects.push({x,y:y+dy,w,post})}
   }
   for(const {t,x,y,s,fort,mid,present} of pins){
+   yield
    if(t.berths){
     c.save();c.translate(x,y);c.scale(grow,grow)
     c.fillStyle='#1a100c';c.strokeStyle=present?'#ff7654':'#91cabb';c.lineWidth=2
@@ -387,6 +388,7 @@ export function mapTools(chart){
      }
      c.restore();continue
     }
+    yield
     const r=badge(c,kind,x,y,been,Math.round((view.zoom<4?.9:view.zoom<7?1.1:1.3)*grow*20)/20)
     rects.push({x,y:y+5,w:r,h:r-9,wonder:s})
     const nearHold=s.land?.big&&(game.w.province?.holds||[]).some(h=>(h.x-s.x)**2+(h.z-s.z)**2<400**2)
@@ -414,6 +416,7 @@ export function mapTools(chart){
   if(view.zoom>1.6)for(const q of caves){
    const x=sx(q.x),y=sz(q.z);if(x<10||x>width-10||y<24||y>height-10)continue
    const kind=q.kind==='Old mine'?'mine':'cave'
+   yield
    const r=badge(c,kind,x,y,true,Math.round((view.zoom<2.4?.85:view.zoom<5?1.05:1.25)*grow*20)/20)
    rects.push({x,y:y+5,w:r,h:r-9,cave:q})
    if(view.zoom>1.6){
@@ -438,6 +441,7 @@ export function mapTools(chart){
   // The coast and the road share the same patch of paper. Reserve all
   // their symbols first, then give the story and the forts first choice.
   for(const pin of pins.sort((a,b)=>b.rank-a.rank)){
+   yield
    if(!pin.show)continue
    const {t,x,y,fort,seen,rank}=pin
    const ink=!rank?'#ace8d9':seen?'#f2e6cc':fort?'#ffad93':'#ffcd96'
@@ -499,11 +503,19 @@ export function mapTools(chart){
   if(pending&&(start<inputUntil||map.x!==pending.x||map.z!==pending.z||map.zoom!==pending.zoom||pending.marks!==canvas.marks)){
    canvas.printing=null;canvas.stamp=null
   }
+  // Reading the canvas size after a transform can make Chrome lay out
+  // the whole page. The zoom and pan handlers already have the scale.
+  if(start<inputUntil&&canvas.letters&&paper&&!paper.failed){
+   canvas.letters.reuse(map,start)
+   paper.show(canvas,map,null,false,true)
+   canvas.settling=true
+   return true
+  }
   const job=canvas.printing?.job||paint(canvas,s,game,false,chosen,preview,hover)
   do{
    const step=job.next()
    if(step.done){canvas.printing=null;return step.value}
-  }while(performance.now()-start<2)
+  }while(performance.now()-start<1.4)
   canvas.printing??={job,x:map.x,z:map.z,zoom:map.zoom,marks:canvas.marks}
   return false
  }
@@ -525,7 +537,7 @@ export function mapTools(chart){
   if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
    canvas.width=width*ratio;canvas.height=height*ratio
   }
-  let c=canvas.getContext('2d')
+  let c
   const sx=x=>(x-a.x)*scale+mx,sz=z=>(z-a.z)*scale+my
   const gold='#ffd18a',cream='#f2e6cc',red='#ff7654',teal='#85f4e3'
   const text=(name,x,y,color=cream,font='18px "Barlow Condensed"')=>{
@@ -583,7 +595,7 @@ export function mapTools(chart){
    const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,!!job,layered].join('/')
    const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
    const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
-   if(moved&&canvas.viewKey)pauseUploads()
+   if(moved&&canvas.viewKey&&!canvas.settling)pauseUploads()
    canvas.viewKey=key;canvas.hover=hover
    const reuse=layered&&canvas.letters?.reuse(view,now)
    const moving=layered&&canvas.letters&&(now<inputUntil||canvas.letters.moving(now))
@@ -682,6 +694,8 @@ export function mapTools(chart){
    if(image.width!==canvas.width||image.height!==canvas.height){image.width=canvas.width;image.height=canvas.height}
    image.getContext('2d').drawImage(canvas,0,0)
   }
+  if(layered&&canvas.letters)yield
+  c=canvas.getContext('2d')
   c.setTransform(ratio,0,0,ratio,0,0)
   if(mini)coastMini()
   else if(layered){
@@ -699,6 +713,7 @@ export function mapTools(chart){
    c=page.c;mx=page.mx;my=page.my
    width+=2*mx;height+=2*my
    grid(measure())
+   yield
   }
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
@@ -815,6 +830,7 @@ export function mapTools(chart){
     rects.push({x:tx,y:ty,w,port})
    }
   }
+  if(layered)yield
   if(!mini)yield* name(c,{...view,width,height},width,height,sx,sz,rects,game,text,camps,townNames,edge,brow)
   if(!mini)yield* marks(c,canvas,scale,width,height,sx,sz,text)
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
@@ -1018,7 +1034,7 @@ export function mapTools(chart){
  // Leave the whole survey visible beside the open resource list.
  const fit=()=>map.inset&&map.width?Math.max(.25,1-map.inset/map.width):1
  function zoom(x,y,d){
-  if(d!==1)inputUntil=performance.now()+120
+  if(d!==1){inputUntil=performance.now()+120;pauseUploads()}
   const p=point(map,x,y),z=map.zoom
   map.zoom=clamp(map.zoom*d,fit(),100)
   if(map.scale)map.scale*=map.zoom/z
@@ -1043,7 +1059,7 @@ export function mapTools(chart){
   paper.prepare(view,chartRatio(view.width,low,devicePixelRatio))
  }
  function pan(dx,dz){
-  if(dx||dz)inputUntil=performance.now()+120
+  if(dx||dz){inputUntil=performance.now()+120;pauseUploads()}
   map.x=clamp(map.x-dx/map.scale,Math.min(minX,surveyEnds.west),easternLimit(-7600,maxX));map.z=clamp(map.z-dz/map.scale,Math.min(minZ,-19200),Math.max(maxZ,surveyEnds.south))
  }
  function select(x,y){
