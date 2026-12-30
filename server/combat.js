@@ -22,6 +22,7 @@ import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/w
 import {obscured,placeField,onFire} from './field.js'
 import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
+import {leavePair} from './pair.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
@@ -540,6 +541,7 @@ function defend(game,p,e,damage,move,from=e){
   interrupt(game,p,wound)
   p.hp-=n
   interruptEating(game.world,p,'hit')
+  leavePair(game.world,p,'attack')
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.

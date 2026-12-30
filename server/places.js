@@ -149,7 +149,7 @@ export function siteAction(world,p,a){
  if(!site||!q||p.hp<=0)return
  const {w}=world
  const mark=site.marks.find(m=>m.id===a.mark)
- if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+.5,w.time,w))return
+ if(!mark||!reachMark(q,site,mark,Math.max(mark.reach||2.4,mark.doing?.pair?.reach||0)+.5,w.time,w))return
  const book=w.province.sites,key=site.id+'.'+mark.id
  if(absent(w,key))return
  const fail=text=>world.msg(text,'',p.id)
@@ -157,6 +157,7 @@ export function siteAction(world,p,a){
  world.cool.set('site'+p.id,w.time+.3)
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
  if(mark.when&&!mark.when(book,isNight(w.time),w))return
+ if((mark.force||mark.go)&&(q.ride||q.row))return fail(q.ride?'Dismount first.':'Set foot on shore first.')
  if(mark.force)return forceDoor(world,p,site,mark)
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')

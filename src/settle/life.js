@@ -3,6 +3,8 @@
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals, night lamps, a running village child, and ambient village sounds.
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
+import {toLocal} from '../../shared/sites.js'
+import {waltzPose} from '../wonders/motion.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
@@ -18,6 +20,7 @@ import {makeDog} from '../dog.js'
 import {penBirds} from '../penBirds.js'
 import {single,has} from '../props.js'
 import {burning} from '../flames.js'
+import {registerQcSite,qcShoutFrom,qcReact} from '../quebecLife.js'
 
 const {sin,PI,hypot,min,max}=Math
 const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
@@ -132,7 +135,8 @@ export function* makeSettleLife(kit,boats=[]){
   return m
  })
 
- let lastServerShot=-1
+ const dropQc=registerQcSite({site:s,folk,kit})
+ let lastServerShot=-1,wasWet=null,prevEye=null,lastTool=null
  let nextGreetSound=0,chatTurn=null,chatting=0,nextWorkSound=4,nextBirdSound=9,nextBeastSound=15
 
  function triggerAlarm(t,fx,fz,g){
@@ -142,7 +146,9 @@ export function* makeSettleLife(kit,boats=[]){
    const dist=hypot(q.o.x-fx,q.o.z-fz)
    if(dist<bd){bd=dist;best=q}
   }
-  if(best){
+  const hit=kit.toWorld(fx,fz)
+  const qcSpoke=qcReact(g,'shot',g.walker||{x:hit.x,y:s.y,z:hit.z})
+  if(best&&!qcSpoke){
    const wp=kit.toWorld(best.o.x,best.o.z)
    g.sound?.bark('folk','drawn',{id:best.voice,at:{x:wp.x,y:s.y+best.o.y+1.5,z:wp.z},rank:2,rest:6})
   }
@@ -163,6 +169,14 @@ export function* makeSettleLife(kit,boats=[]){
    const night=hour>=21||hour<5.5
    const weather=weatherAt(time,s.x,s.z)
    const wet=(weather.rain||0)>.45||(weather.storm||0)>.55
+   const eyeW=eye?kit.toWorld(eye.x,eye.z):null
+   if(wasWet===false&&wet&&eyeW)qcReact(g,'rain',{x:eyeW.x,y:s.y+(eye.y||0),z:eyeW.z})
+   wasWet=wet
+   const moved=!!(eye&&prevEye&&hypot(eye.x-prevEye.x,eye.z-prevEye.z)>.03)
+   prevEye=eye?{x:eye.x,z:eye.z}:null
+   const tk=g.p?.tool,tc=tk?g.p?.condition?.[tk]:undefined
+   if(eyeW&&lastTool&&lastTool.k===tk&&lastTool.v>0&&tc!=null&&tc<=0)qcReact(g,'tool',{x:eyeW.x,y:s.y+(eye.y||0),z:eyeW.z})
+   lastTool=tk&&tc!=null?{k:tk,v:tc}:null
    dim(env)
    // Who hears a chat does not decide when it is said.
    const turn=turnOf(s.id+'chat',time,24);if(turn!==chatTurn){chatting=chatTurn===null?0:t+2;chatTurn=turn}
@@ -173,6 +187,8 @@ export function* makeSettleLife(kit,boats=[]){
    if(shot>lastServerShot&&alarmOn){lastServerShot=shot;triggerAlarm(t,0,0,g)}
 
    const poses=villagePoses(s,g.w||{time})
+   const soloTrack=[g.p,...(g.players||[])].find(pl=>pl?.doing?.track?.site===s.id&&pl.doing.track.solo)?.doing.track
+   const soloMark=soloTrack&&s.marks.find(m=>m.id===soloTrack.mark)
    const occupied=new Set()
    let bestWorker=null,bestWorkDist=42
    for(const [i,q] of folk.all.entries()){
@@ -183,7 +199,17 @@ export function* makeSettleLife(kit,boats=[]){
     }
     const at=poses.get(p.id),{held,panic,chat,first}=at
     if(at.building&&(at.indoors||at.hidden))occupied.add(at.building)
-    q.o.when=()=>!at.hidden
+    const dancing=soloTrack?.solo===p.id&&soloMark?.doing
+    q.o.when=()=>dancing||!at.hidden
+    if(dancing){
+     const w=waltzPose(s,dancing,soloTrack,time,1),loc=toLocal(s,w.x,w.z)
+     const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
+     const k=w.k
+     q.o.x=baseX+(loc.x-baseX)*k;q.o.z=baseZ+(loc.z-baseZ)*k;q.o.y=baseY+((w.y-s.y)-baseY)*k
+     q.o.a=PI-w.yaw-(s.yaw||0);q.o.pose='waltz';q.o.role=1;q.o.time=time;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
     if(at.hidden){
      q.o.speed=0;setTool(q,null)
      continue
@@ -204,6 +230,8 @@ export function* makeSettleLife(kit,boats=[]){
     q.o.a=ta;q.o.pose=pose;q.o.speed=speed;q.o.first=!!first;q.o.indoors=at.indoors
     q.o.turns=!moving&&!panic&&!chat
     const pd=eye?hypot(q.o.x-eye.x,q.o.z-eye.z):99
+    if(eye&&pd<1.15&&!q.bumped&&moved){q.bumped=true;qcShoutFrom(g,s,kit,q,'bump')}
+    else if(pd>1.45)q.bumped=false
     setTool(q,pd<34?tool:null)
     q.free=tool||pose==='fiddle'||pose==='lute'?0:pose?1:2
     q.group.position.set(q.o.x,q.o.y,q.o.z)
@@ -318,6 +346,7 @@ export function* makeSettleLife(kit,boats=[]){
    }
   },
   dispose(){
+   dropQc()
    for(const q of folk.all){
     if(q.tools)for(const m of q.tools.values())m.removeFromParent()
    }

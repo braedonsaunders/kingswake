@@ -1115,7 +1115,8 @@ function pressed(e){
  if(e.button===2){if(g.cook.choice&&g.cook.openChoice())return;guard=true;if(melee(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time))raiseGuard();if(g.p.tool==='shovel')attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=laying=false;grab=false}if(e.button===2)guard=false}
-document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(touch)pressed(e)})
+document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';g.touch=touch;document.body.classList.toggle('touch',touch);if(touch)pressed(e)})
+$('prompt')?.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&g.mode==='play'&&g.offered){e.preventDefault();e.stopPropagation();ocean.interact()}})
 document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')released(e)})
 document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
@@ -1212,7 +1213,7 @@ function press(k){
  }
  if(!view)return
  if(g.mode==='play'&&g.walker?.ride){
-  if(k==='KeyE')return g.transport.stop()
+  if(k==='KeyE')return ocean.interact()
   if(k==='KeyR')return g.transport.service()
   if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
@@ -1559,7 +1560,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

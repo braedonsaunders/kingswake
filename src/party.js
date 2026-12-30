@@ -14,6 +14,9 @@ export function makeParty(g,{send,note,held,place}){
  fallen.innerHTML='<div class="ring"><b></b></div><h3></h3><p></p><small></small><i class="quit"><u></u></i>'
  const [ring,title,line,hint,quit]=fallen.children,last=new Map()
  let helping=null,giving=0,was='',asked=-9
+ const syncHeight=()=>document.body.style.setProperty('--party',strip.offsetHeight+'px')
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncHeight).observe(strip)
+ addEventListener('resize',syncHeight)
  const away=o=>{const a=o.travel,q=g.walker;return a&&q?hypot(a.x-q.x,a.z-q.z):Infinity}
  const write=(e,t)=>{if(e.kw!==t)e.textContent=e.kw=t}
  // In a word or two, what somebody is doing just now.
@@ -49,7 +52,7 @@ export function makeParty(g,{send,note,held,place}){
   const html=list.map(o=>{const [say,cls]=doing(o),n=max(0,min(100,Math.round(o.hp)))
    return `<div class="${cls}"><b>${esc(o.name)}</b><span class="track"><i style="width:${n}%"></i></span><small>${say}</small></div>`}).join('')
   // What sits above the names is told how much room they take.
-  if(html!==was){strip.innerHTML=was=html;document.body.style.setProperty('--party',strip.offsetHeight+'px')}
+  if(html!==was){strip.innerHTML=was=html;syncHeight()}
  }
  // --- somebody down
  function near(){

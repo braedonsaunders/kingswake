@@ -17,7 +17,8 @@ import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
 
 import {from} from './plan.js'
-import {hourOf,routePoints,samplePolyline} from './settle/kit.js'
+import {hourOf,routePoints,samplePolyline,buildingSpec} from './settle/kit.js'
+import {applySiteReach} from './stopReach.js'
 import {weatherAt} from './skies.js'
 import {dayOfYear,lakeDay,yearDays,yearStartFor} from './season.js'
 
@@ -331,7 +332,7 @@ function landmark(s,pr,built){
   s.tall=22
   floor(0,0,12,12,.38)
   for(const x of [-1,1])for(const z of [-1,1])post(x*5.65,z*5.65,.54,17)
-  act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,lines:['A hand in the small of your back.','They have kept your place.']})
+  act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,reach:5.2,lines:['A hand in the small of your back.','They have kept your place.'],pair:{wait:10,reach:9.5,leave:6.8,resident:'beatrice',residentName:'Beatrice Cowl',verb:'Dance with',solo:'Dance with Beatrice Cowl',secs:24}})
   break
  case 'drowned-roof':
   s.tall=15
@@ -480,6 +481,8 @@ export function planWonders(s){
   const afloat=d.to&&['race','tow','row'].includes(d.do)
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
+  // The site learns its own height later, so this one is worked out when asked.
+  if(d.level!=null)Object.defineProperty(mark,'y',{get:()=>d.level-s.y,enumerable:true})
   s.marks.push(mark)
   // A pole across a path uses the ordinary fence footprint until lifted.
   if(d.do==='turn'&&d.id==='lift-bar'){
@@ -497,6 +500,7 @@ export function planWonders(s){
   if(d.first)s.knocker=mark
  }
  if(s.settle.on==='water')waterPlan(s)
+ applySiteReach(s,buildingSpec)
 }
 
 for(const s of settleSites)planWonders(s)

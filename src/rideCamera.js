@@ -23,10 +23,10 @@ export function pastBoards(boards,ax,ay,az,x,y,z,pad=.45){
 }
 export function rideCamera(g){
  let look=0,tilt=0,touched=-9,yaw=0,back=0,vback=0,high=0,vhigh=0,wide=0,shake=0,clear=0,close=1,fresh=true
- const self={inside:false,
-  start(v){look=tilt=0;yaw=v.yaw;back=vback=high=vhigh=wide=clear=0;fresh=true},
+ const self={inside:false,aim:0,
+  start(v){look=tilt=0;yaw=self.aim=v.yaw;back=vback=high=vhigh=wide=clear=0;fresh=true},
   swap(){self.inside=!self.inside;look=tilt=0;fresh=true},
-  turn(x,y){look=wrap(look+x);tilt=max(-.6,min(.5,tilt+y));touched=g.clock},
+  turn(x,y){look=wrap(look+x);tilt=max(-.6,min(.5,tilt+y));self.aim=wrap(yaw+look);touched=g.clock},
   pose(cam,chart,s,m,dt){
    const plane=s.kind==='plane',a=m.at,speed=abs(s.u),k=min(1,speed/(machines[s.kind].speed||40))
    // Left alone for a moment, it comes round behind again.
@@ -34,6 +34,7 @@ export function rideCamera(g){
    const going=speed>4&&s.u>0&&!s.air?max(-.5,min(.5,atan2(s.w||0,speed)))*.6:0
    if(fresh)yaw=a.yaw
    yaw+=wrap(a.yaw+going-yaw)*(1-exp(-dt*(plane?3.4:s.kind==='horse'?5.5:6.2)))
+   self.aim=wrap((self.inside?a.yaw:yaw)+look)
    shake=max(shake*exp(-dt*9),min(1,(s.knock||0)/9),plane?0:(s.bump||0)*.12)
    wide+=((k*(plane?9:s.kind==='car'?13:8))-wide)*(1-exp(-dt*2.6))
    if(self.inside){

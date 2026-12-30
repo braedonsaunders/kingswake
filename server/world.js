@@ -38,6 +38,7 @@ import {soarAction,tickSoar} from './soar.js'
 import {rejoin} from './rejoin.js'
 import {mateAction} from './mates.js'
 import {doingAction,tickDoing} from './doing.js'
+import {leavePair} from './pair.js'
 import {sayAction,pointAction,signAction,tickCompany} from './company.js'
 import {initBarter,barterAction,leaveBarter,tickBarter} from './barter.js'
 import {tidyLook} from '../shared/looks.js'
@@ -139,7 +140,7 @@ export class World{
   joinNavy(this,p)
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p);joinManitou(p)
-  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
+  p.race=null;p.soar=false;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.pair;delete p._pairHp;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship)p.ship.racing=false
   p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
@@ -149,7 +150,7 @@ export class World{
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p){leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p){leavePair(this,p,'disconnect');leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -158,7 +159,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
   const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,traffic:traffic(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
-  const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,...p})=>({...p,goodsQuay,deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -181,7 +182,7 @@ export class World{
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
   if(a.type==='cards')return cardAction(this,p,a)
   // From a seat you can still reach your pack and the trunk behind you.
-  if(p.travel?.ride&&!['transport','still','look','goods','belt','pack','use','wear'].includes(a.type))return
+  if(p.travel?.ride&&!['transport','still','look','goods','belt','pack','use','wear','site'].includes(a.type))return
   if(flightAction(this,p,a))return
   if(a.type==='justice')return justiceAction(this,p,a)
   if(justiceBlocked(this,p,a))return
