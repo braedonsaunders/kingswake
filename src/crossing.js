@@ -488,7 +488,11 @@ export async function crossing(g,view,api){
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
    if(!danger)g.herbs?.offer(q,add,send)
-   if(!danger)g.wild?.offer?.(q,add)
+   // A print at the lip of the hole must not hide the blade or
+   // follow the digger down the shaft.
+   if(!danger)g.wild?.offer?.(q,(score,sign,action)=>{
+    if(Math.abs(sign.y-q.y)<=2.1)add(score,sign,p.tool==='shovel'?{...action,soft:true}:action)
+   })
    const list=nearby(g.w,{...g.p,travel:q})
    for(const c of list){
     const open=()=>g.inventory.open(c)
