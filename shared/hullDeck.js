@@ -379,7 +379,9 @@ export function lowerDeck(hull){
   return true
  }
  const bays=fittingBays[hull].map(([left,right,first,last])=>[left,right,fore+first,fore+last])
- const plan={bays,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,spars,clear}
+ // Leave room for the beam under the lining when somebody jumps.
+ const roof=hulls[hull].H-.065,beam=roof-.082
+ const plan={bays,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,roof,beam,places,screens,mess,rooms,slings,spars,clear}
  holds.set(hull,plan)
  return plan
 }

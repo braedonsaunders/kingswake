@@ -1634,7 +1634,7 @@ export function companionway(root,b,s,palette,deck){
  root.add(shade)
  let room,freight,key
  function build(){
-  const m=new Mason(),roof=hulls[s.hull].H-.065,h=roof-y
+  const m=new Mason(),{roof,beam}=a,h=roof-y
   const near=foot-dir*.34,far=dir>0?aft:fore
   const edge=(near+far)/2,d=Math.abs(far-near)
   for(let i=0;i<Math.ceil(w*2/.18);i++){
@@ -1646,8 +1646,8 @@ export function companionway(root,b,s,palette,deck){
   // The shallow beams sit on the knees and hide the feet of the masts.
   for(let i=0;i<=Math.floor(d/1.08);i++){
    const v=far-dir*(i*1.08+.08)
-   m.box('oak',walnut,0,roof-.076,v,w*2,.059,.131)
-   m.box('oak',maple,0,roof-.082,v,w*2,.012,.044)
+   m.box('oak',walnut,0,beam+.006,v,w*2,.059,.131)
+   m.box('oak',maple,0,beam,v,w*2,.012,.044)
   }
   for(const e of [-1,1]){
    m.box('oak',oak,w*e,y,edge,.11,h+.07,d)
