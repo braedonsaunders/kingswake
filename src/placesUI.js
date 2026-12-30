@@ -1,4 +1,4 @@
-import {companyVoice,factions} from '../shared/factions.js'
+import {companyVoice,factions,vaultOrders} from '../shared/factions.js'
 import './places.css'
 import {belowRock} from '../shared/lakeside.js'
 import {words} from './pad.js'
@@ -103,6 +103,11 @@ export function makeAnnouncer(g){
    const line=m.key==='freed'?(m.line||'Thank you, friend. Take what they missed in my coat.'):{keep:'Give them a volley! I’ll take the door!',gate:'Shields up! Hold the pay chest!',mouth:'Hold the jetty! Signal the sloop!',depot:'Keep that brass gun singing! Hold the hill!',wreck:'Boarders on the sand! Clear the main deck!',spike:'They’ve spiked the gun! Rush the pit!',chute:'Timber! Clear the gate, the chute’s gone!',boiler:'Get back! The boiler’s going up!',trail:'I’ll take the book to the others!',seen:'There! By the trees!',challenge:'Hold right there! One more step and we fire!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!',fetch:'Fetch the captain! Trouble at the gate!',yield:'Hands up! Don’t shoot, I’m done!',flee:'Leave the chest! Back to the bush!',dog:'Quiet, hound! Somebody’s in the yard!'}[m.key]
    const by=m.name||(byRoad.get(m.camp)||havenById.get(m.camp))?.name,at={x:m.at.x,y:m.at.y+1.5,z:m.at.z}
    const id=g.w.province.encounters?.[m.camp]?.garrison||byRoad.get(m.camp)?.faction
+   if(id==='grubb'&&Object.hasOwn(vaultOrders,m.key)){
+    const {who,event,text}=vaultOrders[m.key]
+    if(!g.sound?.bark?.(who,event,{id:m.who,by,at,rank:3,r:65}))g.sound?.written?.(text,{by})
+    return
+   }
    if(id&&['challenge','seen','run','bell','flee','yield'].includes(m.key)){
     const {who,event}=companyVoice(id,m.key,m.who)
     if(!g.sound?.bark?.(who,event,{id:m.who,by:factions[id].name,at,rank:3,rest:3,r:90}))g.sound?.written?.(line,{by})

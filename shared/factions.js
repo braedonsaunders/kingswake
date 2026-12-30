@@ -76,3 +76,10 @@ export function companyVoice(id,key,n){
  const cast=voices[id]
  if(cast)return {who:cast[n%cast.length],event:'camp-'+id+'-'+key}
 }
+
+// Orders that give away a weakness. The same line is heard and subtitled.
+export const vaultOrders={
+ rope:{...companyVoice('grubb','rope',1),text:'Mind the bell rope! One cut and we’re on our own!'},
+ winded:{...companyVoice('grubb','winded',2),text:'Press on! Don’t let them step back for breath!'},
+ keep:{...companyVoice('grubb','keep',0),text:'Guard my left! If they parry the lunge I’m wide open!'}
+}

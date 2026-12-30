@@ -1,4 +1,4 @@
-import {companyVoice} from '../../shared/factions.js'
+import {companyVoice,vaultOrders} from '../../shared/factions.js'
 // What is shouted in a camp of outlaws once somebody has been seen. The key is
 // the one server/outlaws.js sends. Every voice has its own words for it.
 const four=['bandit-1','bandit-2','bandit-3','bandit-4']
@@ -25,7 +25,10 @@ const captains={
  wreck:['[commanding, shouting] Boarders on the sand! Clear the main deck!','[bellowing] They’re coming up the side! Kick the ladders down!','[coldly, loud] This wreck is mine. Throw them off it.']
 }
 const parts=(set,who)=>Object.entries(set).flatMap(([event,texts])=>texts.map((text,i)=>({who:who[i],event:'camp-'+event,file:'bark/'+who[i]+'/camp-'+event,text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text})))
-export const campShouts=()=>[...parts(camp,four),...parts(captains,['captain-1','captain-2','captain-3']),...companyShouts()]
+export const campShouts=()=>[...parts(camp,four),...parts(captains,['captain-1','captain-2','captain-3']),...companyShouts(),
+ ...Object.values(vaultOrders).map(({who,event,text})=>{
+  return {who,event,file:'bark/'+who+'/'+event,text,direct:'[shouting orders over a fight] '+text}
+ })]
 // Whoever was tied up speaks once, when the rope is off.
 const grateful={
  'Watchman’s clerk':'folk-2',Pedlar:'folk-1','Salt carter':'folk-3','Dispatch rider':'folk-4','Pay clerk':'folk-6','Ferry hand':'folk-1',

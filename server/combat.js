@@ -815,6 +815,10 @@ function aimAt(e,p){
 function release(game,e,p,stats){
   const now=game.w.time
   const rhythm=stance(game,p)
+  // A seasoned solo fighter can face three watches at once. Leave time
+  // to lower the shield and draw breath, even at the top fighting rank.
+  const alone=e.squad&&!e.deck&&!Array.from(game.active.values()).some(o=>o!==p&&o.hp>0&&!o.down&&distance(o,p)<32)
+  const recovery=alone?max(breath(p),p.stamina<40?1.85:1.1):breath(p)
   rhythm.previous=e.id
   e.wind=0;e.next=now+blows[e.move][1]*(e.kind==='duelist'?.76:e.kind==='mauler'?1.22:1);e.swung=now
   if(e.lastStand)e.next=now+.73
@@ -825,11 +829,11 @@ function release(game,e,p,stats){
     if(e.limp>now)e.aimX+=sin(e.id*17+e.beat)*.68
     e.gunReady=now+guns[e.gun].rest
     emit(game,'report',{id:e.id,at:point(e,1.46),gun:e.gun,yaw:-e.angle,pitch:0})
-    rhythm.pause=now+.55
+    rhythm.pause=now+(alone?recovery:.55)
     if(distance(e,p)<guns[e.gun].range&&distance(p,{x:e.aimX,z:e.aimZ})<(e.limp>now?.28:.74)&&visible(game,e,p))defend(game,p,e,e.danger==='marksman'?52:22,'shot')
     return
   }
-  rhythm.pause=now+(e.move==='arrow'?.5:breath(p))
+  rhythm.pause=now+(e.move==='arrow'&&!alone?.5:recovery)
   if(e.move==='arrow'){
     const origin=point(e,1.48),dx=e.aimX-e.x,dz=e.aimZ-e.z
     const t=max(.2,hypot(dx,dz)/17)

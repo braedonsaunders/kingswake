@@ -187,3 +187,14 @@ test('a cut before the pull ends the alarm even if the runner survives',()=>{
  for(let i=0;i<65;i++)step()
  assert.ok(s.cut&&s.silent&&!s.rang&&!s.sent&&runner.hp)
 })
+
+test('the reserve turns back when the entire watch has fallen after the bell',()=>{
+ const {c,s,w,a,step}=field()
+ const runner=a.w.enemies.find(e=>e.id===s.runner)
+ Object.assign(runner,campPoint(c,...c.bell))
+ for(let i=0;i<19;i++)step()
+ assert.ok(s.rang&&s.due>w.w.time)
+ for(const e of a.w.enemies)if(e.group===c.id)a.strike(e,{ally:true},e.hp)
+ step();step()
+ assert.ok(s.cleared&&!s.due&&!s.sent)
+})

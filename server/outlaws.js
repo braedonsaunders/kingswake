@@ -131,6 +131,12 @@ export function alarm(game,c,state,crew,p,ops){
   call(game,c,'bell',e)
   game.emit({type:'combat',kind:'alarm',at:{...bell,y:e.y+2},bell:true})
  }
+ // The reserve will not march into an empty yard. A routed watch
+ // used to leave the fight open until the entire alarm timed out.
+ if(state.due&&!crew.some(e=>e.hp>0&&!e.surrendered&&!e.fled)){
+  state.due=0;state.changed=now
+  return
+ }
  if(!state.due||now<state.due)return
  // Try different paths out of the woods. The last observer may have
  // turned since the bell. If all paths are watched, wait.
@@ -187,7 +193,7 @@ function watch(game,c,state,crew,players,ops){
    if(e.challenged!==p.id){
     e.challenged=p.id;e.challengeUntil=now+2.8;e.act='warn'
     e.angle=Math.atan2(e.x-p.x,e.z-p.z)
-    call(game,c,'challenge',e)
+    call(game,c,c.kind==='keep'&&!state.silent&&!state.rang?'rope':'challenge',e)
     continue
    }
    if(now<e.challengeUntil){
@@ -200,6 +206,9 @@ function watch(game,c,state,crew,players,ops){
    state.barkAt=now+6;call(game,c,'dog',e)
   }else if(e.command&&!state.order){
    state.order=true;call(game,c,e.command,e)
+  }else if(c.kind==='keep'&&p.stamina<25&&d<6&&!e.beast&&!(state.winded>now)){
+   state.winded=now+40
+   call(game,c,'winded',e)
   }else if(!state.hunt||state.hunt<=now)call(game,c,'seen',e)
   state.hunt=now+6;state.foe=p.id
   // A shout or dog bark carries across the camp and wakes sleepers in nearby tents.
