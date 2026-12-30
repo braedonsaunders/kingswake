@@ -8,6 +8,7 @@ import {atmosphere} from './portsAir.js'
 import {Mason} from './portsMason.js'
 import {solid,stageSet} from './webgpu/stageGoods.js'
 import {shell,facade,inside,signSheet} from './portsCitiesFronts.js'
+import {bell,tongue,gilt,clockwork} from './portsCitiesMetal.js'
 import {streets} from './portsCitiesGround.js'
 
 const {hypot,min,PI}=Math
@@ -18,21 +19,25 @@ function district(s,scene,chart,palette,stage,quality){
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
  const rows=[{at:s,range:10500},{at:s,range:s.r+1100,ground:true}]
- if(tower)rows.push({at:tower,range:630,clapper:true})
+ const clock=shops.find(b=>b.use==='clock')
+ let hands
+ if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
  if(shops.length){
   const at=shops[shops.length>>1]
   rows.push({at,range:740,front:true},{at,range:185,near:true})
  }
  function* raise(row){
   const m=new Mason()
-  if(row.clapper){
-   const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a)
-   f.round('plain',0x503c2b,0,1.8,8,.075,2,.075,8)
-   f.round('plain',0x8c6335,0,1.67,8,.22,.37,.19,10)
+  if(row.bell||row.clapper){
+   materials.gilt??=gilt()
+   const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a).at(0,0,8)
+   if(row.clapper)tongue(f)
+   else bell(f)
   }else if(row.ground)yield* streets(m,s,chart)
   else{
    if(row.near){
     materials.letters??=signSheet(s)
+    materials.gilt??=gilt()
     yield
    }
    for(const b of row.front||row.near?shops:s.lots){
@@ -65,7 +70,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.made?.removeFromParent()
   row.handles=row.made=row.job=null
  }
- return {root,people,shops,rows,update(eye,target,jobs,rung){
+ return {root,people,shops,rows,update(eye,target,jobs,rung,time){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -85,11 +90,19 @@ function district(s,scene,chart,palette,stage,quality){
    row.handles?.show(show)
    if(row===rows[0])connected=show
   }
+  if(clock){
+   const show=range(clock,eye)<24&&rows.at(-1).made?.visible
+   if(show&&!hands)hands=clockwork(root,clock)
+   hands?.update(time,!!show)
+  }
   return connected
  },dispose(){
   for(const row of rows)release(row)
   for(const q of people.values())q.leave()
   root.removeFromParent()
+  hands?.dispose()
+  materials.gilt?.map.dispose()
+  materials.gilt?.dispose()
   materials.letters?.map.dispose()
   materials.letters?.dispose()
  }}
@@ -166,7 +179,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
     continue
    }
    if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
-   const visible=site.update(eye,target,jobs,!!owner)
+   const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock)
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
   }
   if(!jobs.length)return

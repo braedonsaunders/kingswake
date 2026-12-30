@@ -68,7 +68,23 @@ function barrow(m,fish){
   const x=(i-2)*.65
   m.box('oak',honey,x,.86,0,.61,.085,1.21)
   if(fish)for(let j=-2;j<=2;j++)m.put(i%2?'perch':'trout',x,1,.21*j,0,1,null,PI/2)
-  else m.put(['apples','onions','carrots','cabbage','garlic'][i],x,.95,0,i,.97)
+  else{
+   for(const side of sides)m.box('oak',oak,x+side*.29,.94,0,.025,.113,1.2)
+   for(let j=0;j<3;j++){
+    const z=(j-1)*.363
+    if(i===0||i===4){
+     for(let k=0;k<14;k++){
+      const top=k>9
+      m.put(i?'pear':'apple',x+(k%5-2)*.098+(top?.04:0),top?1.052:.97,z+(top?0:k<5?-.073:.073),k*.92,1.18)
+     }
+    }else if(i===3){
+     for(const side of sides)m.put('cabbage',x+.132*side,.95,z,j+side,.93)
+     m.put('cabbage',x,1.11,z+.06,j,.82)
+    }else if(i===1){
+     for(let k=0;k<12;k++)m.put('potato',x+.129*(k%4-1.5),.955+.069*(k>=8),z+(k<4?-.08:k<8?.08:0),k*.97,1.15)
+    }else for(const side of sides)m.put('carrots',x+.131*side,.965,z,j*.83+side,.96)
+   }
+  }
  }
  m.put('scale',1.22,.96,-.43)
  m.put('basket',-2,0,.1)

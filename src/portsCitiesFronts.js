@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {brass,iron,oak,lime} from './portsMason.js'
+import {cases} from './portsCitiesMetal.js'
 import {picture,rug} from './prints.js'
 
 const {PI}=Math
@@ -18,7 +19,7 @@ export function signSheet(city){
  const signs=city.lots.filter(b=>b.mark)
  if(!signs.length)return
  const c=document.createElement('canvas')
- c.width=1024;c.height=96*signs.length
+ c.width=1024;c.height=96*signs.length+256
  const g=c.getContext('2d')
  g.textAlign='center';g.textBaseline='middle'
  for(const [i,b] of signs.entries()){
@@ -29,6 +30,18 @@ export function signSheet(city){
   for(const h of [9,86])g.fillRect(10,y+h,1004,2)
   b.sign=[1-(y+93)/c.height,1-(y+3)/c.height]
  }
+ const y=c.height-256
+ g.fillStyle='#f7e6c4';g.fillRect(0,y,c.width,256)
+ for(let j=0;j<8;j++)for(let i=0;i<32;i++){
+  g.fillStyle='#bf9267'
+  g.fillRect(i*32,y+j*32,1,32)
+  g.fillStyle='#476452'
+  g.beginPath();g.ellipse(i*32+11,y+j*32+18,7,3,.72,0,PI*2);g.fill()
+  g.beginPath();g.ellipse(i*32+21,y+j*32+18,7,3,-.72,0,PI*2);g.fill()
+  g.fillStyle='#a54b40'
+  g.beginPath();g.arc(i*32+16,y+j*32+11,4,0,PI*2);g.fill()
+ }
+ for(const b of signs)b.paper=255/c.height
  const map=new T.CanvasTexture(c)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  return new T.MeshStandardMaterial({name:'City lettering',map,roughness:.85})
@@ -80,14 +93,6 @@ export function shell(m,b){
     for(let i=-8;i<=8;i++)rail.box('plain',iron,i*.36,0,3.39,.051,1.12,.05)
     rail.box('plain',iron,0,.21,3.39,6.4,.07,.12)
    }
-   f.box('plain',oak,0,4.35,0,6.5,.56,.6)
-   f.round('plain',0x715233,0,2.13,0,1.34,.72,.82,24,false)
-   f.round('plain',0x93734d,0,2.85,0,.82,1.29,.63,24)
-   f.round('plain',brass,0,2.13,0,1.37,.1,1.36,24,false)
-   f.round('plain',0x543c27,0,2.85,0,.68,-.72,1.2,24,false)
-   f.round('plain',brass,0,2.13,0,1.2,-.002,1.37,24,false)
-   f.round('plain',0x705639,0,4.11,0,.38,.25,.38,12)
-   for(const y of [2.83,3.07,3.83])f.round('plain',brass,0,y,0,.87-(y-2.83)*.14,.055,.86-(y-2.83)*.14,24,false)
    f.box('plain',oak,-2.32,.03,2.21,1.17,.06,1.51)
    m.box('oak',0x4e3225,0,-.26,D+.1,3.22,4.26,.26)
    m.box('stone',lime,0,-.33,D+.43,4.25,.35,1.35)
@@ -200,7 +205,26 @@ export function inside(m,b){
  m.box('lime',0xf7e1bc,0,3.53,0,w,.08,d)
  for(let i=1;i<=3;i++){
   const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?W:D)-.16
-  f.box(timber?'oak':'lime',timber?0xb68966:wash,0,0,z,width,3.52,.04)
+  const colour={fish:0x86bbbf,baker:0xf6d893,smith:0x915335,inn:0x8c4838,bank:0x637668,clock:0x435b59,chandler:0x9a8064,store:0x91aaa3,press:0xa25343}
+  const dye=colour[use]??wash
+  f.box(timber?'oak':use==='smith'?'brick':'lime',dye,0,0,z,width,3.52,.04)
+  const p=f.at(0,0,z-.026,PI)
+  if(['hotel','tailor','books'].includes(use)){
+   p.face('letters',use==='tailor'?0xffc8c4:use==='books'?0xbcddda:0xfff2c9,[-width/2,.91,0],[width/2,.91,0],[width/2,3.53,0],[-width/2,3.53,0],1,[0,0,1,0,1,b.paper,0,b.paper])
+  }else if(use==='fish'||use==='baker'){
+   for(let j=0;j<11;j++)p.panel('plain',lime,0,.98+j*.247,.014,width,.018)
+   for(let x=-width/2;x<width/2;x+=.25)p.panel('plain',lime,x,.97,.014,.017,2.55)
+   p.panel('plain',c,0,2.95,.026,width,.069)
+  }else if(use==='bank'||use==='clock'||use==='inn'){
+   const n=Math.floor(width/(use==='bank'?1.19:.85))
+   for(let j=0;j<n;j++){
+    const x=width*((j+.5)/n-.5)
+    p.box('oak',c,x,1.09,0,width/n-.08,2.25,.06)
+    p.box('oak',dye,x,1.16,.027,width/n-.2,2.12,.048)
+   }
+  }else if(use!=='smith'){
+   for(let j=0;j<12;j++)p.box('oak',j%2?dye:wash,0,.97+j*.213,0,width,.206,.035)
+  }
   f.box('oak',c,0,.02,z-.04,width,.9,.08)
   f.box('oak',oak,0,.91,z-.07,width,.08,.13)
  }
@@ -244,7 +268,7 @@ export function inside(m,b){
  }
  for(const s of sides){
   const x=s*(W-1.05)
-  m.put(['press','books'].includes(use)?'bookshelf':'cabinet',x,0,-D+.72)
+  if(use!=='clock')m.put(['press','books'].includes(use)?'bookshelf':'cabinet',x,0,-D+.72)
   m.put('chair',x,0,D-1,-s*PI/2)
   if(use==='books'||use==='press')for(const u of use==='books'?[x,s*.98]:[x]){
    for(let j=0;j<5;j++){
@@ -280,8 +304,13 @@ export function inside(m,b){
   for(let i=-2;i<=2;i++)m.put(i%2?'hammer':'hatchet',i*.55,1.84,-back+.2,PI/2,1.2,null,0,PI)
   m.put('anvil',1.1,0,-D+1.5)
   m.put('grindstone',-1,0,-D+1.5)
- }else if(use==='books'||use==='clock'){
-  for(const side of sides)m.put(use==='clock'?'clock':'bookshelf',side*.98,0,-D+.7,0,1,use==='clock'&&side===-1?0xef5641:null)
+ }else if(use==='clock'){
+  cases(m,-D+.4)
+  m.put('clock',-W+.8,0,-D+1.45,PI/2)
+  m.put('clock',W-.8,0,-D+1.45,-PI/2,1.14)
+ }else if(use==='books'){
+  for(const side of sides)m.put('bookshelf',side*.98,0,-D+.7)
+
  }else if(use==='inn'||use==='baker'){
   if(use==='baker')for(let j=0;j<3;j++){
    m.box('oak',oak,0,1.16+j*.48,-back+.25,3,.09,.52)
