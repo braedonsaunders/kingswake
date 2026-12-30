@@ -18,7 +18,7 @@ test('rain drains through bridge boards without changing the other timbers',()=>
   const at=m.parent?.parent?.position
   if(at?.x===span.x&&at.z===span.z)meshes.push(m)
  }}
- const marks=makeWayMarks(scene,{height:()=>-2},{oak,rock,stone:rock,plain:oak,brass:oak,fire:oak},stage)
+ const marks=makeWayMarks(scene,{height:()=>-2},{oak,rock,stone:rock,dressed:rock,plain:oak,brass:oak,fire:oak},stage)
  let deck
  for(let i=0;i<100&&!deck;i++){
   marks.update(span,{time:0})
@@ -43,7 +43,10 @@ test('both drawn counterweights swing down clear of the bank and the leaves clea
    if(group.children.some(m=>m.material===palette.boardwood))leaves.push(item)
    return item
   }}
-  for(const _ of crossing({b:new Mason(),moves,palette,stage},o)){}
+  const b=new Mason()
+  for(const _ of crossing({b,moves,palette,stage},o)){}
+  // Each lift bearing already has individual stones and its own joints.
+  assert.ok(b.batches.dressed?.count>0,o.id)
   assert.equal(leaves.length,2,o.id)
   const point=new Vector3()
   for(const lift of [0,.5,1]){

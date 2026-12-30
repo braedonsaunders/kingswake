@@ -199,8 +199,8 @@ export function lookOver(w,e,s,step){
    const q=offset(s,0,-specs(s).L*.5-19),r=range(e,q)
    fleet.shots.push({id:e.id,n:++fleet.seq,bank:'deck',kind:'round',warning:true,i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,q),v:94,age:0,life:r/94+.06,arc:loft('round',r),dmg:0})
   }
-  const hail=e.haven?'Leave the chest and sail on!':e.smuggler?'Fire to chase the smuggler, or let her go.':'Nothing aboard worth the powder.'
-  w.msg(e.name+' · '+hail,'toll',s.id)
+  // The smuggler's invitation went out on first sight.
+  if(!e.smuggler)w.msg(e.name+(e.haven?' · Leave the chest and sail on!':' · Nothing aboard worth the powder.'),'toll',s.id)
  }
  if(watch.until>time){
   steer(w,e,step,watch.yaw,2,'Turning away')

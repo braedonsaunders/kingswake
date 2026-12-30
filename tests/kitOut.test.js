@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {harm,neighbours} from '../server/citizens.js'
+import {cast} from '../shared/population.js'
+import {workerKey} from '../shared/citizens.js'
 import {World} from '../server/world.js'
 import {fighterKit} from '../shared/kitOut.js'
-import {useRound,returnKit,recoverCrew} from '../server/kitOut.js'
+import {useRound,returnKit,recoverCrew,protectionAt,visitingWatch} from '../server/kitOut.js'
 import {orders,shipLife} from '../shared/shipLife.js'
 
 function home(){
@@ -107,6 +110,9 @@ test('A hand carries their own gun. A lost hand leaves it in the hold, separate 
  p.gear.pistol=1;p.loaded={pistol:4}
  give('pistol','hand','pack',target)
  assert.equal(s.outfits[0].kit.hand.loaded,4)
+ p.gear.coat=1
+ send('best',{...target,rev:s.outfits[0].kitRev})
+ assert.equal(s.outfits[0].kit.body.key,'coat')
  s.crew=0;recoverCrew(s)
  assert.equal(s.rack.pistol[3],4);assert.equal(s.kits,kits)
  assert.ok(!s.outfits[0])
@@ -133,4 +139,63 @@ test('A forged grade, changed source or wrong slot never moves an item',()=>{
   assert.match(send('give',{item,piece,slot:'hand',...more}).message,/changed/)
   assert.ok(!q.kit);assert.equal(p.gear.musket,1)
  }
+})
+
+test('A friend gets the same protection outside a raid and leaves the kit behind when carried off',()=>{
+ const {world,p,h,d,q,give,send}=home()
+ p.gear.coat=1;give('coat','body')
+ const key=workerKey(h.id,q.id),t=neighbours(world,p.travel).find(t=>t.key===key)
+ const hit=(n,kind)=>harm(world,p,t,n,null,[t],()=>true,{n,kind})
+ hit(20,'cut')
+ assert.equal(hit(20,'cut').hp,96-14)
+ assert.equal(hit(20,'pierce').hp,96-14-16)
+ assert.equal(hit(140,'pierce').hp,0)
+ assert.equal(d.rack.coat[0],1);assert.ok(!q.kit)
+ assert.ok(send('best').error)
+})
+test('The barge watch keeps its own kit by key, can defend the landing and cannot be stripped from afar',()=>{
+ const {world,p,d,h,v,send,c}=home(),{x,z}=p.travel
+ d.lines[81]={go:[x,z,x+40,z],back:[x+40,z,x,z],at:0,yaw:0}
+ const t=neighbours(world,p.travel).find(t=>t.boat&&t.friend)
+ assert.ok(t)
+ const key=t.key
+ p.travel={...p.travel,x:t.x,y:t.y,z:t.z}
+ p.gear.musket=3;d.stock.powder=d.stock.shot=1
+ const view=send('open',{key}),list=view.sources[0].pieces,item=list.findIndex(o=>o.key==='musket')
+ send('give',{item,slot:'hand',piece:list[item],key})
+ assert.equal(v.outfits[key].kit.hand.grade,3)
+ assert.equal(v.outfits[key].home,h.id)
+ c.call={}
+ const now=world.w.time,[friend]=visitingWatch(world,c,now)
+ assert.equal(friend.t.key,key)
+ assert.equal(friend.hit.weapon,'musket')
+ assert.ok(useRound(world,c,friend.q,friend.hit))
+ assert.equal(visitingWatch(world,c,now+1).length,0)
+ p.travel.z+=20
+ assert.ok(send('take',{key,slot:'hand',rev:1}).error)
+ assert.equal(p.gear.musket,undefined)
+ protectionAt(world,key,'cut').fallen()
+ assert.equal(d.rack.musket[0],3)
+})
+
+test('A friendly cast uses the saved population key and gets no second copy on a visit or reload',()=>{
+ const {world,p,c,v,send}=home(),{x,z}=p.travel,key='workparty.guard'
+ const people=['guard','child','stranger'].map((id,i)=>({id,x:1.6,z:i,seed:70+i,as:'settler',friend:i<2,kid:i===1}))
+ cast({id:'workparty',x,z,people})
+ for(const bad of ['workparty.child','workparty.stranger','workparty.unseen'])assert.ok(send('open',{key:bad}).error)
+ p.gear.musket=1;p.loaded={musket:1}
+ const list=send('open',{key}).sources[0].pieces,item=list.findIndex(o=>o.key==='musket')
+ send('give',{item,slot:'hand',piece:list[item],key})
+ const kit=v.outfits[key]
+ assert.equal(kit.kit.hand.loaded,1)
+ const saved=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.deepEqual(saved.w.province.outfits[key],kit)
+ c.call={}
+ const [guard]=visitingWatch(world,c,world.w.time)
+ assert.equal(guard.t.key,key)
+ assert.ok(useRound(world,c,guard.q,guard.hit))
+ assert.equal(c.dirty.size,0)
+ send('take',{slot:'hand',key,rev:kit.kitRev})
+ assert.ok(p.gear.musket&&!p.loaded.musket)
+ assert.deepEqual(kit.kit,{})
 })

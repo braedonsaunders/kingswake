@@ -14,6 +14,9 @@ export function footsteps(g){
  }
  function advance(chart,q,dx,dz,dt,v,options){
   const ship=besidePier(chart,v,g.p,q,v.berths),dock=ship===g.p.ship?g.dock():gangway(chart,v,ship),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*dt/.18))
+  // The arrival can reach us a frame before the ship is moored in the
+  // snapshot. Settling onto the lake here leaves a swimmer inside the hull.
+  if(!dock&&(q.aboard||q.gang)&&ship?.active)return
   const flight=q.aboard&&q.airTime?[dx,dz,q.airTime]:null
   for(let i=0;i<n;i++){
    if(!dockStep(dock,q,q.x+dx*dt/n,q.z+dz*dt/n,g.first.locked,flight))stride(chart,q,dx,dz,dt/n,v,options)
