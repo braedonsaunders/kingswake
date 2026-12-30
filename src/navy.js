@@ -4,7 +4,7 @@ import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
-import {helmPrompt,looking} from './helmUse.js'
+import {helmPrompt,looking,combatWatch} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
@@ -1026,6 +1026,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
  }
+ const watch=combatWatch()
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
  function putIn(){const s=ship();if(beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
@@ -1055,22 +1056,24 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const {op,text}=helmOffer||{}
   interact=op
   const close=foe&&range(s,foe)<320
+  const fight=watch(s,g.w.fleet.enemies,close?foe:null,tracked,g.w.time,clock,pad.on)
   const flow=sailing(s,g.w.time,h),aground=s.aground
   const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
-  const alert=s.pilotage?'':s.turnIn?'Waiting for a clear berth':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
+  const alert=s.pilotage?'':s.turnIn?'Waiting for a clear berth':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
+   fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':s.pilot?'Pilot steering  ·  P to cancel':'')
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
-   combat:[['RMB','Aim','LT'],['Tab','Orders','Wheel']],
+   combat:[['RMB','Aim','LT']],
    cabin:[['B','Furnish cabin','B']],
    walking:[['WASD','Move','LS'],['Shift','Run','L3']],
    fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
    pilot:[['P','Follow course','Wheel']],
    helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
-  const tip=escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+  const tip=focus.aimRange?focus.aimRange:close&&!fight.brief?'':escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
