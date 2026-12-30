@@ -306,7 +306,7 @@ function keeper(ship){
 }
 test('every opening bridge has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.deepEqual(crossings.filter(b=>b.road<roadLines.length).map(b=>b.id),[
+ assert.deepEqual(crossings.map(b=>b.id),[
   'bridge35.61','bridge35.217','bridge36.20','bridge45.290','bridge52.48',
   'bridge62.38','bridge63.451','bridge63.500','bridge64.648','bridge64.679',
   ...cityPreview?['bridge72.0']:[]
