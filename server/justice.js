@@ -970,6 +970,9 @@ export function finishJustice(w){
   delete flights[key]
  }
  w.watch.contacts.clear();w.watch.shot=null
+ // Patrol runs after combat takes its snapshot. Give the shot history
+ // the very same feet we send to the player this tick.
+ const frame=w.marches?.combat?.frames?.at(-1)
  for(const post of w.watch.posts.values()){
   if(!post.people.length&&!post.guards.some(g=>g.hp&&(g.target||g.trail?.length)))continue
   if(post.people.some(p=>jurisdiction(w,p.travel,33)===post.d))muster(w,post,now,(d,a,b)=>{
@@ -1000,6 +1003,7 @@ export function finishJustice(w){
   for(const g of post.guards){
    const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
    if(!post.people.some(p=>distance(g,p.travel)<215)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<215))continue
+   if(frame?.time===now)frame.points.set(id,{x,y,z})
    guards.push({id,x,y,z,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){
