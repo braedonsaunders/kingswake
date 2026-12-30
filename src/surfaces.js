@@ -3,7 +3,8 @@ import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js'
 import book from './materials.js'
 import {asset} from './asset.js'
 import {loadKtx2Progressive} from './ktxStream.js'
-import {PRI,delayDetail} from './streamQueue.js'
+import {PRI,delayDetail,isCurtain} from './streamQueue.js'
+import {nextTask} from './landing.js'
 
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
 // three keeps the tiling on the texture, but they all share one upload. Until
@@ -20,9 +21,16 @@ if(typeof window!=='undefined')window.__kwUploads=()=>({...uploadStats,queued:ur
 // (tiny low-res textures share a 3.5 ms budget; heavy hi-res uploads get a
 // dedicated frame) so a burst of decoded KTX2 surfaces never hitches (> 8 ms).
 export function sliceUploads(on=true){slicing=on}
+// Behind the curtain each large sheet still gets a separate task. Waiting
+// for a whole animation frame per sheet can hold up a nearby person's coat.
+function scheduleUpload(){
+ if(uploadScheduled)return
+ uploadScheduled=true
+ if(isCurtain())nextTask().then(drainUploads)
+ else requestAnimationFrame(drainUploads)
+}
 function drainUploads(){
- uploadScheduled=false
- if(!urgentUploads.length&&!uploadQueue.length)return
+ if(!urgentUploads.length&&!uploadQueue.length){uploadScheduled=false;return}
  const frameStart=performance.now()
  let lastLabel='',ran=0
  while(urgentUploads.length||uploadQueue.length){
@@ -41,13 +49,14 @@ function drainUploads(){
  uploadStats.lastMs=+dt.toFixed(2)
  if(dt>uploadStats.maxMs){uploadStats.maxMs=+dt.toFixed(2);uploadStats.maxLabel=lastLabel}
  if(dt>8)uploadStats.over8ms++
- if(urgentUploads.length||uploadQueue.length){uploadScheduled=true;requestAnimationFrame(drainUploads)}
+ uploadScheduled=false
+ if(urgentUploads.length||uploadQueue.length)scheduleUpload()
 }
 export function queueUpload(fn,label='',{urgent=false,heavy=false}={}){
  if(!slicing||typeof requestAnimationFrame!=='function')return fn()
  const q=urgent?urgentUploads:uploadQueue
  q.push({fn,label,heavy})
- if(!uploadScheduled){uploadScheduled=true;requestAnimationFrame(drainUploads)}
+ scheduleUpload()
 }
 const flat=(r,g,b,a,srgb)=>{
  const t=new T.CompressedTexture([{data:new Uint8Array([r,g,b,a]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)

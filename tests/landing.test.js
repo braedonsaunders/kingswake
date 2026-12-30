@@ -164,3 +164,34 @@ test('a new body between hidden passes gets its own task and holds the curtain',
  draw()
  assert.equal(drawn,1)
 })
+
+test('heavy sheets yield tasks while loading and wait for frames during play',async t=>{
+ const {sliceUploads,queueUpload}=await import('../src/surfaces.js')
+ const {setCurtain}=await import('../src/streamQueue.js')
+ const jobs=[],frames=[],done=[],scheduler=globalThis.scheduler,raf=globalThis.requestAnimationFrame
+ globalThis.scheduler={yield:()=>new Promise(r=>jobs.push(r))}
+ globalThis.requestAnimationFrame=f=>frames.push(f)
+ t.after(()=>{
+  sliceUploads(false)
+  setCurtain(false)
+  if(scheduler)globalThis.scheduler=scheduler;else delete globalThis.scheduler
+  if(raf)globalThis.requestAnimationFrame=raf;else delete globalThis.requestAnimationFrame
+ })
+ sliceUploads(true)
+ setCurtain(true)
+ for(let i=0;i<4;i++)queueUpload(()=>done.push(i),'sheet',{heavy:true})
+ assert.equal(jobs.length,1)
+ jobs.shift()()
+ await Promise.resolve()
+ assert.deepEqual(done,[0])
+ assert.equal(frames.length,0)
+ setCurtain(false)
+ jobs.shift()()
+ await Promise.resolve()
+ assert.deepEqual(done,[0,1])
+ assert.equal(jobs.length,0)
+ frames.shift()()
+ assert.deepEqual(done,[0,1,2])
+ frames.shift()()
+ assert.deepEqual(done,[0,1,2,3])
+})
