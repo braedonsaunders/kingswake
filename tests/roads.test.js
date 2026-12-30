@@ -9,7 +9,7 @@ import {siteById,toWorld,sites,roadStops} from '../shared/sites.js'
 import {driver} from './driver.mjs'
 import {loadAtlas} from '../server/atlas.js'
 import {ends} from '../shared/haulage.js'
-import {byRoad,progress} from '../shared/wayfarers.js'
+import {byRoad,progress,companyAt} from '../shared/wayfarers.js'
 import {reserveAt} from '../shared/reserves.js'
 import {placeWorld} from '../shared/jobs.js'
 import {radius,follow,station} from '../tools/lib/roadPlan.mjs'
@@ -305,10 +305,19 @@ function keeper(ship){
 }
 test('every opening bridge has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.deepEqual(crossings.map(b=>b.id),['bridge35.61','bridge35.217','bridge36.20','bridge63.451','bridge63.500','bridge64.679'])
+ assert.deepEqual(crossings.filter(b=>b.road<roadLines.length).map(b=>b.id),[
+  'bridge35.61','bridge35.217','bridge36.20','bridge45.290','bridge52.48',
+  'bridge62.38','bridge63.451','bridge63.500','bridge64.648','bridge64.679'
+ ])
  for(const b of crossings){
-  assert.ok(b.clearance>airDraft(hulls.launch))
   assert.equal(b.kind,'bascule')
+  if([45,52,64].includes(b.road)&&b.long<60){
+   // The shallow rivers take a cutter. Opening the road does not make
+   // them deep enough for a frigate.
+   assert.ok(plot(a,reach(b,24),reach(b,-24),hulls.swift).length,b.id)
+   continue
+  }
+  assert.ok(b.clearance>airDraft(hulls.launch))
   for(let i=-13;i<=13;i++){
    const q=bridgePoint(b,b.mid+i)
    assert.ok(!roadBlocked(q.x,q.z,b.level),b.id)
@@ -316,6 +325,17 @@ test('every opening bridge has a wet fairway, even with the road bed raised',()=
   }
   assert.ok(plot(a,reach(b,40),reach(b,-40),hulls.frigate).length,b.id)
  }
+})
+
+test('a rowing skiff can call the low bridge and row through its open leaves',async()=>{
+ const {floats}=await import('../shared/skiffs.js')
+ const b=crossings.find(b=>b.road===45),{w,tick}=keeper(),a=new World().atlas
+ const s=reach(b,0)
+ w.province.skiffs={one:{...reach(b,20),v:1}}
+ assert.ok(!floats(a,w.province,s))
+ tick(0);tick(13)
+ assert.ok(opening(w,b).green)
+ assert.ok(floats(a,w.province,s))
 })
 
 test('all seventeen hulls and both enemy flagships keep full speed through each fairway',()=>{
@@ -394,7 +414,7 @@ test('the bell rings and both peers ease an idle walker and horse clear before e
 })
 
 test('the keeper clears the full horse team and its rider even at a bend',()=>{
- for(const b of crossings)for(const dir of [1,-1]){
+ for(const b of crossings)if(byRoad.has(b.road))for(const dir of [1,-1]){
   const j={...byRoad.get(b.road)[0],period:0,kind:'carriage'}
   const along=b.at+b.mid-dir*2-21,phase=dir>0?along:2*j.length-along
   const a={j,phase,delay:0,lane:1,v:{...onRoad(j,phase),kind:j.kind,v:5}}
@@ -416,8 +436,25 @@ test('the keeper clears the full horse team and its rider even at a bend',()=>{
  }
 })
 
+test('a house on rollers, the racing mule and the moose all wait clear of a raised leaf',()=>{
+ for(const [id,number,time] of [['house','63.451'],['race','52.48',4520],['race','45.290',18913],['moose','64.679',24287]]){
+  const b=crossings.find(o=>o.id==='bridge'+number)
+  const {w,tick}=keeper(reach(b,95))
+  const start=time??(b.at+b.mid-21-2170)/.089
+  for(let i=0;i<=180;i++){
+   tick(start+i/10)
+   if(!opening(w,b).lift)continue
+   const q=companyAt(id,w)
+   for(const at of [q,q.mule,q.part?.(20.55)].filter(Boolean)){
+    assert.ok(Math.abs(roadAt(at.x,at.z).at-b.at-b.mid)>b.radius+1,number+' '+id)
+   }
+  }
+  assert.ok(opening(w,b).green,b.id)
+ }
+})
+
 test('wagons wait on either bank until the lane opens again',()=>{
- for(const b of crossings)for(const dir of [1,-1]){
+ for(const b of crossings)if(byRoad.has(b.road))for(const dir of [1,-1]){
   const {w,tick,p}=keeper(reach(b,110))
   tick(0);tick(14)
   const d=b.mid-dir*(b.radius+5),q=bridgePoint(b,d)
@@ -437,6 +474,18 @@ test('wagons wait on either bank until the lane opens again',()=>{
  }
 })
 
+
+test('a delayed walking report cannot put somebody beyond the gate',async()=>{
+ const {walkTo}=await import('../server/footsteps.js')
+ const events=[],world=new World(null,e=>events.push(e)),p=world.add('foot','Walker')
+ Object.assign(p.ship,reach(lift,99),{active:true,anchor:false})
+ p.travel=bridgePoint(lift,lift.left-6)
+ tickBridges(world)
+ const here={...p.travel}
+ walkTo(world,p,{...bridgePoint(lift,lift.left-4),yaw:0,pitch:0})
+ assert.deepEqual(p.travel,here)
+ assert.equal(events.at(-1).correction,'bridge')
+})
 
 test('the keeper sends the same command to new arrivals and leaves it out of the save',()=>{
  const world=new World(),p=world.add('pilot','Pilot')

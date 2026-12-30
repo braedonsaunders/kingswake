@@ -53,7 +53,7 @@ for(const [n,r] of roadLines.entries()){
  }
  for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
 }
-export const drawbridge=bridges.find(o=>o.road===64&&o.mid!==undefined)
+export const drawbridge=bridges.find(o=>o.road===64&&o.long>100)
 export const crossings=bridges.filter(o=>o.mid!==undefined)
 const marine=new Map()
 for(const o of bridges){
@@ -67,7 +67,7 @@ for(const o of bridges){
   o.gates=[o.left-5,o.right+5].map((d,i)=>({...bridgePoint(o,d),dir:i?-1:1}))
   // The northern cut and both highway crossings have shoals between
   // the piers. Keep the dredged reach local to these three channels.
-  if(o.radius===16){
+  if(o.approach&&o.radius===16){
    for(let i=small(o.channel.x-70);i<=small(o.channel.x+70);i++)for(let j=small(o.channel.z-70);j<=small(o.channel.z+70);j++){
     const k=key(i,j)
     if(!fine.has(k))fine.set(k,[])
@@ -78,7 +78,7 @@ for(const o of bridges){
    if(s.road===o.road&&s.at>=o.at&&s.at<o.at+o.long-.01){
     s.crossing=o
     // Stop the embankment at the stone abutment, clear of both fenders.
-    if(o.piers.length===2){
+    if(o.approach){
      s.bank0=s.at-o.at
      s.bank1=o.long-s.bank0
     }
@@ -254,12 +254,12 @@ export function roadFloor(x,z,y,step=.62,w){
 }
 // The same waterline obstacles stop a swimmer or a rowing skiff. The
 // skiff also needs room for a seated rower beneath the spring of an arch.
-export function bridgeBlocked(x,z,y,pad=.12,air=0){
+export function bridgeBlocked(x,z,y,pad=.12,air=0,w){
  const near=marine.get(key(cell(x),cell(z)))
  if(near)for(const o of near)for(const b of o.boxes){
   if(b.clearance!==undefined){
    if(!air)break
-   if(b.clearance>=air)continue
+   if(b.clearance>=air||b.leaf&&opening(w,o).green)continue
   }
   if(y>b.top||abs(x-b.x)>b.w+b.d+pad||abs(z-b.z)>b.w+b.d+pad)continue
   const dx=x-b.x,dz=z-b.z
@@ -272,25 +272,25 @@ export function bridgeBlocked(x,z,y,pad=.12,air=0){
 // standing still, even with no input packets, ends on the fixed road.
 const room={horse:1.44,buggy:4,carriage:4.86,car:2.15}
 export function clearSpan(o,q,state,station){
- if(q.swim||q.aboard||q.air||q.deck||q.y<o.channel.y-.85||q.y>o.channel.y+3)return
+ if(q.swim||q.aboard||q.air||q.deck||q.row||q.y<o.channel.y-.85||q.y>o.channel.y+3)return
  const at=roadAt(q.x,q.z)
  if(at?.road!==o.road||at.gap>o.w/2+.28)return
  const along=(station??at.at)-o.at-o.mid
- const pad=room[q.kind]||.82
+ const pad=room[q.kind]||1.38
  if(abs(along)>=o.radius+pad-.02)return
  const target=(o.radius+pad)*state.clear
  if(target>abs(along)){
   const dir=along<-.001?-1:1
   const u=(q.x-at.x)*cos(at.yaw)+(q.z-at.z)*sin(at.yaw)
   const spot=bridgePoint(o,o.mid+dir*target,-min(o.w/2-.48,max(.48-o.w/2,u)))
-  q.x=spot.x;q.z=spot.z;q.y=spot.y
+  q.x=spot.x;q.z=spot.z;q.y=max(spot.y,roadFloor(q.x,q.z,spot.y))
   if(q.kind)q.v=q.turn=0
   return o.at+o.mid+dir*target
  }
  return station??at.at
 }
 export function rideBridge(q,w){
- if(!w||q.y<5)return
+ if(!w||q.y<.8)return
  for(const o of marine.get(key(cell(q.x),cell(q.z)))||[]){
   if(!o.channel)continue
   const state=opening(w,o)
@@ -299,7 +299,7 @@ export function rideBridge(q,w){
 }
 export function roadBlocked(x,z,y,pad=.12,w,from){
  for(const o of marine.get(key(cell(x),cell(z)))||[]){
-  if(!o.channel||y<o.channel.y-1.7)continue
+  if(!o.channel||y<o.channel.y-.9)continue
   const state=opening(w,o)
   if(!state.blocked)continue
   for(const q of o.gates){

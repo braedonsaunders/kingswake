@@ -185,7 +185,8 @@ function watch(kit,o){
  // and both approaches through the three windows beside the brake.
  m.box('oak',0x49352b,-.27,-.25,0,3.38,.25,3.04)
  for(const f of sides){
-  m.beam('plain',joint,[-1.88,-2.51,f],[1.02,-.24,f],.18,.18)
+  m.box('plain',joint,-1.94,-1.58,f,.21,1.44,.2)
+  m.beam('plain',joint,[-1.94,-1.5,f],[1.02,-.27,f],.18,.18)
   m.box('plain',joint,-.27,-.41,f,3.38,.16,.17)
   for(let i=0;i<6;i++){
    m.box('boardwood',wood,0,i*.16,1.22*f,2.17,.154,.1)
@@ -293,11 +294,12 @@ function* bascule(kit,o){
    }
    // The counterweight hangs outside the pier and swings down with
    // the leaf. At full opening it clears the fender and the road.
+   const arm=min(1,o.radius/16,o.clearance/2.5)
    m.beam('plain',steel,[x,0,f*1.95],[heel,0,0],.25)
-   m.beam('plain',joint,[heel,0,f*.29],[heel,-.32,-f*2.75],.27)
-   m.beam('plain',steel,[heel,.31,0],[heel,.16,-f*2.73],.18)
-   for(let i=0;i<5;i++)m.box('plain',i===3?edge:joint,heel,-.99+.26*i,-f*2.53,.99,.249,1.42)
-   for(const j of sides)m.box('plain',steel,heel,-1.01,-f*2.53+j*.46,1.025,1.34,.09)
+   m.beam('plain',joint,[heel,0,f*.29],[heel,-.32,-f*2.75*arm],.27)
+   m.beam('plain',steel,[heel,.31,0],[heel,.16,-f*2.73*arm],.18)
+   for(let i=0;i<5;i++)m.box('plain',i===3?edge:joint,heel,-.99+.26*i,-f*2.53*arm,.99,.249,1.42*arm)
+   for(const j of sides)m.box('plain',steel,heel,-1.01,(-f*2.53+j*.46)*arm,1.025,1.34,.09)
    m.box('plain',ochre,heel,-.14,0,.53,.28,.32)
   }
   moving(kit,o,leaf,d,0,0,'lift',-f*leafAngle)

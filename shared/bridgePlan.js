@@ -11,6 +11,14 @@ const lifts={
  'bridge63.451':[21,16,8],
  'bridge63.500':[22,16,8]
 }
+// The other four lake channels carry boats on the existing soundings.
+// Leave the surveyed road and the banks at their original elevations.
+const channels={
+ 'bridge45.290':[20,11],
+ 'bridge52.48':[25,14],
+ 'bridge62.38':[31,18],
+ 'bridge64.648':[16.5,9.5]
+}
 // Carry the level deck out to the abutments. Let a 6% approach meet
 // the surveyed grade where it is already high enough on either side.
 export function liftApproach(n,S,y,spans){
@@ -33,10 +41,10 @@ export function bridgePlan(o){
  const S=[0]
  for(let i=1;i<o.p.length;i++)S.push(S[i-1]+hypot(o.p[i][0]-o.p[i-1][0],o.p[i][2]-o.p[i-1][2]))
  const air=min(...o.p.map(p=>p[1]))-o.level
- const plan=lifts[o.id]
+ const plan=lifts[o.id]||channels[o.id]
  if(plan){
   const [mid,r]=plan
-  return {S,kind:'bascule',mid,piers:[mid-r,mid+r],depth:.68}
+  return {S,kind:'bascule',mid,piers:[mid-r,mid+r],depth:.68,approach:!!lifts[o.id]}
  }
  if(o.road===64&&o.long>100){
   const mid=o.long/2
@@ -144,7 +152,7 @@ export function obstacles(o){
   boxes.push({x:q.x,z:q.z,top:q.y+3.2,w:1.29,d:1.51,a:-q.a,material:'bridge'})
  }
  // No half-box of fixed road may overhang a moving joint.
- const stops=o.channel?[0,o.left,o.right,o.long]:[0,o.long]
+ const stops=o.channel?[0,o.left,o.mid,o.right,o.long]:[0,o.long]
  for(let j=1;j<stops.length;j++){
   const length=stops[j]-stops[j-1],count=ceil(length/2)
   for(let i=0;i<count;i++){
@@ -152,7 +160,7 @@ export function obstacles(o){
    const t=s/o.long*(o.piers.length+1)%1
    const h=at.y-o.level+(o.kind==='arch'||o.kind==='culvert'?archSoffit(o,t):-o.depth)
    piece(s,o.w/2+.15,length/count/2,h)
-   if(j===2)Object.assign(boxes.at(-1),{leaf:o.radius-abs(s-o.mid),side:s<o.mid?-1:1})
+   if(j===2||j===3)Object.assign(boxes.at(-1),{leaf:o.radius-abs(s-o.mid),side:s<o.mid?-1:1})
   }
  }
  return boxes

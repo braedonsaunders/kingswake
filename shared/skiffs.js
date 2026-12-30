@@ -1,3 +1,4 @@
+import {bridgeTime} from './bridgePlan.js'
 import {bridgeBlocked} from './roads.js'
 import {caveNear,caveById} from './caves/index.js'
 import {hollow,air,cavePoolAt} from './caves/ground.js'
@@ -54,7 +55,7 @@ function wetAt(chart,land,x,z,level){
   for(const o of town.boats)if(abs(o.x-q.x)<.8&&abs(o.z-q.z)<2.1)return false
  }
  const l=levelAt(chart,x,z)
- if(l===null||abs(l-level)>.06||bridgeBlocked(x,z,level,.08,1.45))return false
+ if(l===null||abs(l-level)>.06||bridgeBlocked(x,z,level,.08,1.45,bridgeTime(land)))return false
  probe.x=x;probe.z=z;probe.y=level+1.45
  return nearbyGround(chart,probe,x,z,land)<level-hull.draft&&!siteBlocked(x,level,z,land?.sites)
 }
