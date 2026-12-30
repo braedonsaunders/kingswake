@@ -35,6 +35,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
  // ---- The town --------------------------------------------------------------
  function reeds(h,d){
   const r=d.reeds,page=chapter(r)
+  if(r?.end!=null)return `<div class="hb-matter"><small>Claire Roy · The boat in the reeds</small><h3>${r.end?'Free passage':'Evening school'}</h3><p>${ends[r.end].text}</p></div>`
   if(!page)return ''
   const q=destination(r),here=nearReeds(r,g.walker),read=page.at==='fire'
   const gate=connection(r,chart())||freight(r,chart())
@@ -206,7 +207,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const q=a==='gate'?connection(d.reeds,chart())||freight(d.reeds,chart()):destination(d.reeds)
    if(!q)return false
    if(a==='pin'||a==='gate')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
-   else say('reeds',{step:d.reeds.step,end:+a})
+   else{say('reeds',{step:d.reeds.step,end:+a});return false}
    return 'leave'
   }
   if(op==='settle'){say('settle',{n:+a});g.sound?.play('stamp',.7);return false}
