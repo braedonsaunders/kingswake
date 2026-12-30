@@ -78,6 +78,7 @@ export function tickPatrols(world,players){
    }
    for(const e of f.enemies)if(e.hunt&&!book[e.hunt]&&range(q,e)<620){
     book[e.hunt]=true
+    if(!p.travel&&q.hp<=q.rating*.2)continue
     world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
    }
    if(p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue

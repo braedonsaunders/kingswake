@@ -775,7 +775,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
  if(!prize&&!sailed){foundering(w,e);abandon(w,e)}
- if(!sailed)fx(w,e,prize?'prize':'sink')
+ if(!sailed)fx(w,e,prize?'prize':'sink',e.raidFit?{captain:e.post?'wing':e.hunt}:{})
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
   if(d){d.plundered=true;d.returns=w.w.time+seaDay}

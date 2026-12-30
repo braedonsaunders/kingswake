@@ -233,7 +233,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
 
 export async function province(renderer,chart,g,api,ready){
  const scene=ready?.scene||new T.Scene(),culled=new Map()
- let cavern,loadingCave,lastMistSmell=-999
+ let cavern,loadingCave,lastMistSmell=-999,lastMistFarBell=-999
  let deepNow=false
  const camera=ready?.camera||landingCamera()
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
@@ -315,7 +315,7 @@ export async function province(renderer,chart,g,api,ready){
  // Somebody else's ship runs on between one word of her and the next.
  function glide(m,s,dt){
   const plan=s.harbourPlan||s.pilotage
-  if(plan){const now=g.w.time+(g.line?.lag?.()||0),q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
+  if(plan){const now=g.w.time,q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
   const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=(s.active||s.eta)&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
   const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
   if(line){Object.assign(at,line);return {...s,...at}}
@@ -335,7 +335,7 @@ export async function province(renderer,chart,g,api,ready){
   // another ship casts off, avoiding two hulls flickering in place.
   if(!mine)fast.begin()
   const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
-  const now=g.w.time+(g.line?.lag?.()||0),fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
+  const now=g.w.time,fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
   flotsam(fleet,helm,now,g.clock)
   if(fleet&&helm.ashore){
    for(const ship of fleet.enemies)if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
@@ -435,7 +435,7 @@ export async function province(renderer,chart,g,api,ready){
   for(const s of leaving){
    const plan=s?.harbourPlan||s?.pilotage
    if(!plan||Math.hypot(helm.x-s.x,helm.z-s.z)>400)continue
-   const root=(!helm.ashore&&s.id===g.p.ship.id?g.hullOf?.(s.id):null)||models.get(s.id+fitKey(s)+(s.mascot||''))?.root,off=loose(plan,g.w.time+(g.line?.lag?.()||0)),at=berthed(plan)
+   const root=(!helm.ashore&&s.id===g.p.ship.id?g.hullOf?.(s.id):null)||models.get(s.id+fitKey(s)+(s.mascot||''))?.root,off=loose(plan,g.w.time),at=berthed(plan)
    if(root&&at.side&&off.lines<.999)fast.tie(s.id,{...s,active:false,x:at.x,z:at.z,yaw:at.yaw,port:plan.port||s.port},root,off)
   }
   fast.end()
@@ -573,9 +573,17 @@ export async function province(renderer,chart,g,api,ready){
   // The islands and Mist-Hook fog rendezvous have mist of their own.
   if(localMist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,localMist);sea.uniforms.wander.value=0}
   const mistNow=g.w?.time||0,mistDist=Math.hypot(camera.position.x-MIST_X,camera.position.z-MIST_Z)
-  if(mistDist<4600&&mistNow-lastMistSmell>90){
+  if(mistDist<4600){
    const mc=mistHookCycle(mistNow,g.w?.province?.sites?.state)
-   if(mc.smell>.18&&!mc.active){lastMistSmell=mistNow;g.sound?.captions?.cue('A cold drift of pine-pitch, wet wool, and burnt lamp-oil blows in from southeast of Gull Rock.',{x:MIST_X,y:2,z:MIST_Z},{secs:5.2})}
+   if(mc.smell>.18&&!mc.active&&mistNow-lastMistSmell>75){
+    lastMistSmell=mistNow
+    g.sound?.spelled?.cue('A cold drift of pine-pitch, wet wool, and burnt lamp-oil blows over the water',{x:MIST_X,y:2,z:MIST_Z},{secs:5.2})
+   }else if(mc.active&&mistDist>560&&mistDist<2200&&mistNow-lastMistFarBell>14){
+    lastMistFarBell=mistNow
+    const v=Math.max(.12,1-mistDist/2300)*.55
+    g.sound?.emit('bell',{at:{x:MIST_X,y:4,z:MIST_Z},v})
+    g.sound?.spelled?.cue('A slow bronze fog-bell tolls far out over the water',{x:MIST_X,y:4,z:MIST_Z},{suppress:['bell'],secs:5.0})
+   }
   }
   if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))

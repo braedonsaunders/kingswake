@@ -27,23 +27,52 @@ export function shaftLadder(chart,q){
  }
 }
 
-export function fitShaft(chart,v,q,owner,pay){
+export function ladderPlan(chart,v,q){
  const ladder=shaftLadder(chart,q)
  if(!ladder)return 'Face a shaft wall with a landing above'
- const list=v.shafts??=[]
- const other=list.find(l=>Math.hypot(l.x-ladder.x,l.z-ladder.z)<.35&&l.y1>=ladder.y0-.3&&l.y0<=ladder.y1+.3)
+ const other=v.shafts?.find(l=>Math.hypot(l.x-ladder.x,l.z-ladder.z)<.35&&l.y1>=ladder.y0-.3&&l.y0<=ladder.y1+.3)
  if(other&&other.y0<=ladder.y0+.05&&other.y1>=ladder.y1-.05)return 'The ladder already reaches here'
  const next=other?{...other,y0:Math.min(other.y0,ladder.y0),...ladder.y1>other.y1?{y1:ladder.y1,top:ladder.top}:{}}:ladder
  const old=other?Math.ceil((other.y1-other.y0)/5):0
  const wood=Math.ceil((next.y1-next.y0)/5)-old
+ return {other,next,wood}
+}
+
+export function fitShaft(chart,v,q,owner,pay){
+ const plan=ladderPlan(chart,v,q)
+ if(typeof plan==='string')return plan
+ const {other,next,wood}=plan
  if(wood&&!pay({wood}))return 'The ladder needs '+wood+' timber'
  if(other)Object.assign(other,next)
- else list.push({...next,owner,id:'shaft:'+list.length})
+ else{
+  const list=v.shafts??=[]
+  list.push({...next,owner,id:'shaft:'+list.length})
+ }
  return 'Ladder fitted · '+Math.round(next.y1-next.y0)+' m'
 }
 
 // Track follows a straight level floor. Stop before a corner, a step,
 // or a low roof, even when the person laying it cannot see the far end.
+export function trackPlan(chart,v,q){
+ const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
+ const {x,y,z}=q
+ let length=0
+ for(let i=0;i<=32;i++){
+  const a=x+dx*i,b=z+dz*i
+  if(chart.source.height(a,b)<y+2||Math.abs(chart.floor(a,y,b)-y)>.13)break
+  if(v.mineRails?.some(t=>Math.abs(t.y-y)<2&&trackDistance(t,a,b)<1.1))break
+  if(v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(a-t.x,b-t.z)<1.3))break
+  if(v.mineProps?.some(p=>Math.hypot(p.x-a,p.y-y,p.z-b)<1))break
+  if(v.builds.some(o=>Math.abs(o.y-y)<2&&o.kind!=='deck'&&Math.hypot(o.x-a,o.z-b)<2))break
+  if([-.55,0,.55].some(w=>[.25,1,2].some(h=>chart.solid(a+w*dz,y+h,b-w*dx))))break
+  if(i&&chart.ray({x:a-dx,y:y+1,z:b-dz},{x:dx,y:0,z:dz},1))break
+  length=i
+ }
+ if(length<3)return 'Face at least 3 m of level tunnel'
+ const wood=2+Math.ceil(length/4),ore=1+Math.ceil(length/8)
+ return {length,wood,ore}
+}
+
 export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false){
  if(mode==='ladder')return fitShaft(chart,v,q,owner,pay)
  const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
@@ -68,21 +97,9 @@ export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false){
   return 'Roof propped'
  }
  if(mode!=='track')return
- const {x,y,z}=q
- let length=0
- for(let i=0;i<=32;i++){
-  const a=x+dx*i,b=z+dz*i
-  if(chart.source.height(a,b)<y+2||Math.abs(chart.floor(a,y,b)-y)>.13)break
-  if(v.mineRails?.some(t=>Math.abs(t.y-y)<2&&trackDistance(t,a,b)<1.1))break
-  if(v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(a-t.x,b-t.z)<1.3))break
-  if(v.mineProps?.some(p=>Math.hypot(p.x-a,p.y-y,p.z-b)<1))break
-  if(v.builds.some(o=>Math.abs(o.y-y)<2&&o.kind!=='deck'&&Math.hypot(o.x-a,o.z-b)<2))break
-  if([-.55,0,.55].some(w=>[.25,1,2].some(h=>chart.solid(a+w*dz,y+h,b-w*dx))))break
-  if(i&&chart.ray({x:a-dx,y:y+1,z:b-dz},{x:dx,y:0,z:dz},1))break
-  length=i
- }
- if(length<3)return 'Face at least 3 m of level tunnel'
- const wood=2+Math.ceil(length/4),ore=1+Math.ceil(length/8)
+ const plan=trackPlan(chart,v,q)
+ if(typeof plan==='string')return plan
+ const {x,y,z}=q,{wood,ore,length}=plan
  if(!pay({wood,ore}))return 'Track and cart need '+wood+' timber and '+ore+' iron'
  const tracks=v.mineRails??=[]
  v.railId=(v.railId||0)+1

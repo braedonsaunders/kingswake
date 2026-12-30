@@ -613,3 +613,74 @@ test('A company truce stays the guns. Both captains report only one fight betwee
  assert.equal(volley().length,2)
  assert.equal(seen.length,2)
 })
+
+test('All nine skippers and the twenty-one regulars have their own recording cues',async()=>{
+ const {skipper,drop}=await import('../shared/seaTalk.js')
+ const {cast,script}=await import('../tools/audio/script.mjs')
+ const {lineKey}=await import('../src/soundbank.js')
+ const sheet=new Map(script().map(row=>[row.id,row]))
+ assert.deepEqual(Object.keys(skipper).sort(),rovers.map(r=>r.id).sort())
+ assert.equal(Object.keys(drop).length,21)
+ const voices=new Set()
+ let letters=0
+ for(const [group,people,count] of [['captain',skipper,7],['drop',drop,5]]){
+  for(const [id,{who,lines}] of Object.entries(people)){
+   voices.add(cast[who][0])
+   assert.equal(Object.keys(lines).length,count)
+   for(const [key,{text,how}] of Object.entries(lines)){
+    const row=sheet.get(group+'.'+id+'.'+key)
+    assert.equal(row.key,lineKey(text,who))
+    assert.equal(row.clips[0].who,who)
+    assert.equal(row.clips[0].direct,how)
+    assert.match(how,/^\[.+\] $/)
+    if(who.startsWith('qc-')||who==='Télesphore Cobb')assert.match(how,/Québécois/)
+    letters+=text.length+how.length
+   }
+  }
+ }
+ assert.equal(voices.size,30)
+ assert.ok(letters*.45<20000)
+})
+
+test('A squadron speaks once, remembers a return and strikes its colours with its own voice',()=>{
+ const {g,e,s,run,f}=meet('tongs','frigate',false,12)
+ const calls=()=>f.events.filter(q=>q.kind==='hail'&&q.captain==='tongs'&&q.id===s.id).map(q=>q.line)
+ g.companyStanding=()=>({grudge:0})
+ run(3)
+ assert.deepEqual(calls(),['hail'])
+ const near={x:s.x,z:s.z}
+ Object.assign(s,offset(e,1100,0))
+ run(140)
+ Object.assign(s,near)
+ run(3)
+ assert.deepEqual(calls(),['again'])
+ run(98)
+ e.hp=e.rating*.49
+ run(2)
+ assert.deepEqual(calls(),['hurt'])
+ defeat(g,e,s)
+ assert.ok(f.events.some(q=>q.kind==='sink'&&q.captain==='tongs'))
+})
+
+test('A cutter that has taken a purse calls back as she gets away',()=>{
+ const {s,e,p,f,run}=meet('needle')
+ run(99)
+ p.gold=100
+ Object.assign(s,offset(e,17,0))
+ e.hookAt=1;e.hooksFor=s.id
+ run(3)
+ assert.ok(e.run&&e.haul)
+ assert.equal(f.events.filter(q=>q.captain==='needle'&&q.line==='away').length,1)
+})
+
+test('A failing hull gets one Assize warning and still learns the chart mark',()=>{
+ const {g,s,p,run}=meet('assize','frigate',false,12)
+ s.hp=24
+ delete p.hunts.assize
+ const heard=[]
+ g.msg=line=>{if(line.includes('The Last Assize'))heard.push(line)}
+ g.companyStanding=()=>({grudge:0})
+ run(20)
+ assert.deepEqual(heard,['The Last Assize will only fight if you fire.'])
+ assert.ok(p.hunts.assize)
+})

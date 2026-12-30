@@ -1,4 +1,5 @@
 import {stoppedByChain} from '../shared/sluice.js'
+import {skipper} from '../shared/seaTalk.js'
 import {alongsidePost} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
@@ -814,7 +815,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(q.lost){if(main)own=null;return q}
   // Leaving a pier or coming in to one, she is wherever the plan says by now.
   if(q.pilotage){
-   const now=g.w.time+g.line.lag(),to=piloted(q.pilotage,now),near=range(mark,to)<6,k=near?1-Math.exp(-dt*9):1
+   const now=g.w.time,to=piloted(q.pilotage,now),near=range(mark,to)<6,k=near?1-Math.exp(-dt*9):1
    mark.x+=(to.x-mark.x)*k;mark.z+=(to.z-mark.z)*k;mark.yaw+=wrap(to.yaw-mark.yaw)*k
    Object.assign(mark,{rudder:clamp(to.turn*3,-1,1),canvas:canvasOf(q.pilotage,now,to),heel:0,turn:to.turn});if(main)own=null
    return {...q,x:mark.x,z:mark.z,yaw:mark.yaw,speed:to.speed,sway:to.sway,turn:to.turn,canvas:mark.canvas,rudder:mark.rudder,heel:0}
@@ -936,7 +937,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let watched=0,looked=0
  const smooth=(v,a,b)=>{const u=clamp((v-a)/Math.max(.01,b-a),0,1);return u*u*(3-2*u)}
  function attend(s,dt){
-  const p=s.pilotage,all=lasts(p),t=g.w.time+g.line.lag()-p.at,b=berthed(p)
+  const p=s.pilotage,all=lasts(p),t=g.w.time-p.at,b=berthed(p)
   if(watched!==p.at){watched=p.at;looked=viewYaw}
   if(!b.side){wantedAngle=.17;wantedTilt=.2;return}
   const beside=b.yaw-b.side*.95,after=piloted(p,p.at+all).yaw+.17
@@ -1097,7 +1098,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  let helmOffer
  function interaction(s,port){
-  if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
+  if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const post=mine()&&alongsidePost(s)
@@ -1143,8 +1144,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
   const uncharted=(g.p.waypoint||g.lakePin)&&!s.pilot&&!focus.course.length
+  // When the hull is failing, keep the next action in sight. The
+  // buttons stay live for touch, even as the general hints fall away.
+  const critical=close&&s.hp<=h.hp*.2&&!deck.pos
+  const save=critical?(fight.alert?.includes('Brace')&&!s.brace?fight.alert:s.repair?'Mending the hull':s.kits?'Hull low · '+(pad.on?'D-pad right':'R')+' to repair':'Hull low · Get clear'):''
   const alert=s.pilotage?'':s.turnIn?'Waiting for a clear berth':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   save||fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
@@ -1156,7 +1161,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    pilot:[['P','Follow course','Wheel']],
    helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
-  const tip=focus.aimRange?focus.aimRange:close&&!fight.brief?'':escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
@@ -1204,6 +1209,21 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   g.note?.('Prudence has gone quiet  ·  She is looking to '+(port<star?'port':'starboard'))
  }
  function portByConvoy(){return port(escort(g.w,g.p)?.target)}
+ let heard=0
+ function calls(s){
+  const list=g.w.fleet.events
+  if(!list.length||list.at(-1).n<=heard)return
+  for(const e of list){
+   if(e.n<=heard)continue
+   heard=e.n
+   const part=skipper[e.captain]
+   if(!part)continue
+   const key=e.line||'beaten'
+   if(e.line?e.id!==s.id:range(s,e)>650)continue
+   if(key.startsWith('taunt')&&s.hp<=specs(s).hp*.2)continue
+   g.sound?.words?.(part.lines[key].text,{by:part.by,voice:part.who,rank:key==='beaten'?4:2})
+  }
+ }
  // The seconds that really went by, where the rest of the picture allows only a tenth.
  let whole=.1,drew=0
  function update(dt,cam){
@@ -1212,6 +1232,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   if(!enabled)return {x:s.x,z:s.z,yaw:s.yaw,speed:0,yard:true,wind:windAt(g.w.time).yaw}
   if(active!==s.active||owner!==s.id)reset()
+  if(s.active&&!s.lost)calls(s)
   if(!!s.lost!==losing){
    losing=!!s.lost;ui.classList.toggle('nv-lost',losing)
    if(losing){
@@ -1286,7 +1307,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }
   }
   // A wreck still takes part in the scene, never in orders or targeting.
-  const afloat=ships.length,lakeTime=g.w.time+g.line.lag()
+  const afloat=ships.length,lakeTime=g.w.time
   if(!yard&&!winter)sinkingHulls(g.w.fleet,s,lakeTime,ships,q=>ships.push(position(q,dt)))
   for(const q of ships){
    const mark=marks.get(q.id)
