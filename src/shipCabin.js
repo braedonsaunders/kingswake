@@ -1795,7 +1795,10 @@ function stow(m,p,a,paint,cells,hull){
   for(let j=.119;j<h;j+=.201)frame.box('oak',j<.6?oak:paint,u,j,0,.043,.119,depth)
   frame.box('oak',maple,u,h,0,.056,.045,depth)
  }
- frame.cord([[-x,.433,z],[0,.332,z],[x,.433,z]],.017,cream,6)
+ // On the shallow shelves the line catches the foot of the tins.
+ // Run it below the drying rack so it doesn't rub against the catch.
+ if(a.w<1.2)frame.cord([[-x,.207,z],[0,.143,z],[x,.207,z]],.012,cream,6)
+ else frame.cord([[-x,.433,z],[0,.332,z],[x,.433,z]],.017,cream,6)
  const cols=Math.max(1,Math.round((length-.114)/.81)),rows=Math.max(1,Math.floor((depth-.08)/.72))
  const width=(length-.114)/cols,d=(depth-.084)/rows
  for(let row=0;row<rows;row++)for(let j=0;j<cols;j++){
@@ -1814,8 +1817,21 @@ function narrowLoad(m,kind,w){
   m.tube('brass',gilt,[[-w*.45,.474,0],[w*.45,.474,0]],.015,7)
   for(const e of [-1,1])m.box('oak',oak,e*w*.439,0,-.024,.033,.5,.058)
   for(let j=-1;j<=1;j++){
-   m.cord([[j*.192,.465,0],[j*.192,.391,0]],.007,cream)
-   m.put('perch',j*.192,.238,0,0,1.32,null,0,Math.PI/2)
+   const a=m.at(j*w*.251,j===0?0:.027,.016,j*.19)
+   const fin=0xda6128
+   for(const e of [-1,1]){
+    a.tube('plain',fin,[[0,.316,0],[e*.044,.376,0],[e*.067,.411,0]],t=>t===0?.013:t===1?.002:.025,8)
+   }
+   a.cord([[0,.47-(j===0?0:.027),-.016],[0,.338,0]],.008,cream)
+   oval(a,0xb4b983,0,.201,0,.072,.14,.046)
+   oval(a,0xffe1a2,.03,.188,0,.046,.107,.04,10)
+   oval(a,0x5a6b40,-.041,.206,0,.037,.117,.037,10)
+   for(let i=0;i<4;i++)oval(a,0x3b4931,-.026,.164+i*.033,.038,.054-i*.005,.009,.009,8)
+   oval(a,fin,.054,.16,.021,.037,.031,.01,8)
+   oval(a,fin,-.065,.233,0,.026,.053,.01,8)
+   oval(a,gilt,-.014,.106,.037,.022,.022,.01,8)
+   oval(a,0x1c1d19,-.014,.106,.044,.013,.013,.008,8)
+   a.round('canvas',cream,0,.321,0,.029,.019,.033,8)
   }
  }else if(kind==='oil'||kind==='powder'){
   for(const e of [-1,1]){
