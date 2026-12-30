@@ -1024,10 +1024,9 @@ const stCharlesCreamery={
 }
 
 const envOn=key=>(typeof process!=='undefined'&&process.env?.[key]==='1')||(typeof import.meta!=='undefined'&&import.meta.env?.['VITE_'+key]==='1')
-export const NOELVILLE_FAIR_ON=envOn('KW_NOELVILLE_FAIR')
 export const ST_CHARLES_CREAMERY_ON=envOn('KW_ST_CHARLES_CREAMERY')
 export default [
  daoustRidgeWaystation,
- ...(NOELVILLE_FAIR_ON?[noelvilleFairground]:[]),
+ noelvilleFairground,
  ...(ST_CHARLES_CREAMERY_ON?[stCharlesCreamery]:[])
 ]

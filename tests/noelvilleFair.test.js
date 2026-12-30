@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import '../shared/wonders.js'
 import { siteById, markAt } from '../shared/sites.js'
-import { NOELVILLE_FAIR_ON } from '../shared/settle/sw-country.js'
 import { reserveAt } from '../shared/reserves.js'
 import { script } from '../tools/audio/script.mjs'
 import { doWonder } from '../server/wonders.js'
@@ -11,11 +10,6 @@ import { fairWatch, fairLife } from '../shared/fairLife.js'
 import { ringTossWave, strikerWave, wrongFortune } from '../shared/fairGames.js'
 import { keeps } from '../shared/keeps.js'
 import { moving } from '../src/wonders/motion.js'
-
-test('Noelville Travelling Fair is absent from live site lists when switch is off', { skip: NOELVILLE_FAIR_ON }, () => {
-  assert.equal(siteById.get('noelville-fairground'), undefined, 'absent from siteById while parked')
-  assert.equal(script().filter(r => r.id.includes('noelville-fairground')).length, 0, 'absent from voice script while parked')
-})
 
 test('Noelville Fair crowd scheduler provides 50+ midday fairgoers, queues, kids, 3 silly scenes, paired evening dance, and >=1.2 m player clearance', () => {
   const company = fairWatch()
@@ -60,7 +54,7 @@ test('Noelville Fair crowd scheduler provides 50+ midday fairgoers, queues, kids
   assert.equal(pairedDancers, 18, 'all 18 dancers carry pair id for offset=0 lock-step')
 })
 
-test('Noelville Travelling Fair meets settlement, clearance, voice-ready, audio and zero-em-dash rules', { skip: !NOELVILLE_FAIR_ON }, () => {
+test('Noelville Travelling Fair meets settlement, clearance, voice-ready, audio and zero-em-dash rules', () => {
   const site = siteById.get('noelville-fairground')
   assert.ok(site, 'noelville-fairground registered in siteById')
   assert.equal(site.settle.size, 'village')
@@ -88,7 +82,7 @@ test('Noelville Travelling Fair meets settlement, clearance, voice-ready, audio 
   assert.equal(fairSrc.includes('throng.update'), false, 'never calls throng.update')
 })
 
-test('Rideable carousel, Ring Toss, High-Striker (solo & vs friend) with kept silly prizes, and always-wrong fortune teller', { skip: !NOELVILLE_FAIR_ON }, () => {
+test('Rideable carousel, Ring Toss, High-Striker (solo & vs friend) with kept silly prizes, and always-wrong fortune teller', () => {
   const site = siteById.get('noelville-fairground')
   const mkWorld = (time = 520) => {
     const msgs = [], emits = [], state = {}
