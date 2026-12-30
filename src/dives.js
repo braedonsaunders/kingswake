@@ -124,7 +124,7 @@ function seal(b){
  for(let i=0;i<8;i++){const a=i*PI/4,l=i%2?.07:.115,w=.02,p=[cos(a),sin(a)],y=.49;for(const f of sides)b.face('brass',f>0?gilt:brass,...(f>0?[[0,y+.016,.3],[p[0]*l,y+.002,.3+p[1]*l],[(p[0]-p[1])*w*.9,y,.3+(p[1]+p[0])*w*.9]]:[[0,y+.016,.3],[(p[0]+p[1])*w*.9,y,.3+(p[1]-p[0])*w*.9],[p[0]*l,y+.002,.3+p[1]*l]]))}
  b.tube('brass',worn,Array.from({length:15},(_,i)=>{const a=i/14*tau;return [.045*cos(a),.5+.0*a,.055+.045*sin(a)]}),.008,6)
 }
-const cast=draw=>{const b=new Mason();draw(b);return b.finish(yard())}
+const cast=(draw,palette=yard())=>{const b=new Mason();draw(b);return b.finish(palette)}
 
 function bubbles(){
  const geo=cloud(16)
@@ -143,19 +143,26 @@ function create(scene,site){
  root.rotation.y=site.yaw
  scene.add(root)
  const {kind}=site
- let loot,hinge
+ // Only the fitting, pearl or seal returns a glint through the silt.
+ // Keep the shipyard's brass alone and the wreck around it dark.
+ let loot,hinge,catchlight
+ if(kind!=='shell'){
+  const brass=yard().brass
+  catchlight=brass.clone();catchlight.kw=brass.kw
+  catchlight.emissive.setHex(0xffcb72)
+ }
  if(kind==='coffer'){
-  const crate=new T.Group()
-  hinge=cast(lid);hinge.position.set(0,.04+chest.H,-chest.D)
+  const crate=new T.Group(),fittings={...yard(),brass:catchlight}
+  hinge=cast(lid,fittings);hinge.position.set(0,.04+chest.H,-chest.D)
   loot=cast(hoard)
-  crate.add(cast(strongbox),hinge,loot)
+  crate.add(cast(strongbox,fittings),hinge,loot)
   crate.position.set(0,-.02,.02);crate.rotation.set(.05,0,-.07)
   bed.add(cast(wreck),crate)
- }else if(kind==='shell'){loot=pearl();bed.add(shell(),loot)}
- else{loot=cast(seal);bed.add(cast(chapel),loot)}
+ }else if(kind==='shell'){loot=pearl();catchlight=loot.material;bed.add(shell(),loot)}
+ else{loot=cast(seal,{...yard(),brass:catchlight});bed.add(cast(chapel),loot)}
  const cork=single('buoy'),plume=bubbles()
  root.add(bed,cork,plume)
- return {root,bed,loot,hinge,cork,plume}
+ return {root,bed,loot,hinge,cork,plume,catchlight}
 }
 
 export function diveSites(scene,terrain){
@@ -173,7 +180,7 @@ export function diveSites(scene,terrain){
     if(entry.art)entry.art.root.visible=false
     continue
    }
-   const {root,bed,loot,hinge,cork,plume}=entry.art??=create(scene,site)
+   const {root,bed,loot,hinge,cork,plume,catchlight}=entry.art??=create(scene,site)
    const claimed=!!g.w.salvage?.[site.id],time=g.clock+site.z
    root.visible=true
    bed.visible=d<16*16
@@ -184,6 +191,10 @@ export function diveSites(scene,terrain){
     bed.rotation.x=-Math.atan(terrain.height(site.x+dx,site.z+dz)-terrain.height(site.x-dx,site.z-dz))
    }
    cork.visible=!claimed
+   const range=Math.sqrt(d+(camera.position.y-y-.48)**2)
+   const light=Math.max(g.day??1,g.p.tool==='lantern'?.81:0)
+   const glint=(.065+1.55*T.MathUtils.smoothstep(range,2,8))*(1-T.MathUtils.smoothstep(range,8,11))
+   catchlight.emissiveIntensity=!claimed&&g.swimmer?.submerged?glint*light:0
    // A chest only shows its gold on the way to the surface.
    loot.visible=hinge?claimed&&g.clock-(entry.opened??=entry.seen?g.clock:-99)<5:!claimed
    entry.seen=true
