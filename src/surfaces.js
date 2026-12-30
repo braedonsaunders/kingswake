@@ -50,7 +50,7 @@ export function queueUpload(fn,label='',{urgent=false,heavy=false}={}){
 const flat=(r,g,b,a,srgb)=>{
  const t=new T.CompressedTexture([{data:new Uint8Array([r,g,b,a]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
  t.wrapS=t.wrapT=T.RepeatWrapping
- t.magFilter=t.LinearFilter;t.minFilter=t.LinearMipmapLinearFilter
+ t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
  t.anisotropy=8
  if(srgb)t.colorSpace=T.SRGBColorSpace
  t.needsUpdate=true
@@ -167,7 +167,7 @@ export function whenLoaded(name,f){
 export function sheaf(count,srgb,wrap=T.RepeatWrapping){
  const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*count).fill(128),width:1,height:1}],1,1,count,T.RGBAFormat,T.UnsignedByteType)
  t.wrapS=t.wrapT=wrap
- t.magFilter=t.LinearFilter;t.minFilter=t.LinearMipmapLinearFilter
+ t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
  t.anisotropy=8
  if(srgb)t.colorSpace=T.SRGBColorSpace
  t.needsUpdate=true

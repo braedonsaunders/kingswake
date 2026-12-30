@@ -14,7 +14,7 @@ const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).m
 const falls={shirt:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
 // For each garment: where its picture is, how it is woven, how many metres go into the picture, and how it falls.
 const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(w.layer??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
-const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=t.LinearFilter;t.minFilter=t.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
+const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
 export const cloths=[stack(),stack()];cloths[0].colorSpace=T.SRGBColorSpace
 const clothsHi=[stack(),stack()];clothsHi[0].colorSpace=T.SRGBColorSpace
 const formats=[null,null],formatsHi=[null,null],asked=new Set(),there=new Uint8Array(LAYERS),thereHi=new Uint8Array(LAYERS)
@@ -70,7 +70,7 @@ export function fetchCloth(list){
   }).catch(e=>console.warn('No cloth for '+n,e.message))
  }
 }
-const blankOf=srgb=>{const t=new T.CompressedTexture([{data:new Uint8Array(srgb?[150,118,100,255]:[128,128,128,128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType);t.magFilter=t.LinearFilter;t.minFilter=t.LinearMipmapLinearFilter;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
+const blankOf=srgb=>{const t=new T.CompressedTexture([{data:new Uint8Array(srgb?[150,118,100,255]:[128,128,128,128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
 export const nobody=[blankOf(true),blankOf(false)]
 const faces=new Map()
 let facesAsked=0
