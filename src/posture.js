@@ -38,12 +38,22 @@ function asleep(o,b,t){
 }
 const at=new Vector3(),way=new Vector3(),knuckles=new Vector3()
 // In a skiff, with an oar in each fist, or as a guest in the stern.
-function afloat(o,b,t,{oars:m}){
- poses.sit(b,t);if(!m){b.armL.rotation.x=.5;b.armR.rotation.x=.46;return}
- const s=sin(m.beat)*max(Math.abs(m.l),Math.abs(m.r))*(m.l+m.r<0?-1:1)
- b.chest.rotation.set(-.1-.24*s,0,0);b.head.rotation.set(.06+.2*s,.12*sin(t*.4),0);o.group.updateMatrixWorld(true)
- m.root.grips.forEach((g,i)=>{const e=i?1:-1;g.getWorldPosition(at);o.group.worldToLocal(at);o.grasp(e,1);
+function afloat(o,b,t,{oars:m,bucket}){
+ poses.sit(b,t)
+ const reach=bucket?.reach||0
+ if(!m){b.armL.rotation.x=.5;b.armR.rotation.x=.46}
+ if(!m&&!reach)return
+ const s=m?sin(m.beat)*max(Math.abs(m.l),Math.abs(m.r))*(m.l+m.r<0?-1:1):0
+ b.chest.rotation.set(-.1-.24*s-.18*reach,0,-.19*reach*(bucket?.side||0))
+ b.head.rotation.set(.06+.2*s,.12*sin(t*.4),0);o.group.updateMatrixWorld(true)
+ m?.root.grips.forEach((g,i)=>{const e=i?1:-1;g.getWorldPosition(at);o.group.worldToLocal(at);o.grasp(e,1)
   g.parent.getWorldPosition(way);o.group.worldToLocal(way);way.subVectors(at,way).normalize();o.hold(e,at,way,1,knuckles.set(-e*.12,-.42,-.9))})
+ if(reach){
+  const e=bucket.side
+  bucket.handle.getWorldPosition(at);o.group.worldToLocal(at)
+  o.hold(e,at,way.set(0,0,-1),reach,knuckles.set(-e*.21,-.93,-.17))
+  o.grasp(e,1)
+ }
 }
 // Where the figure should be put, before it is posed: a seat is not where the
 // feet were, and the boards hold a person by the neck.

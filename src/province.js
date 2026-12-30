@@ -109,7 +109,7 @@ export async function province(renderer,chart,g,api){
  warmLayout(scene,glowball(0xffffff))
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
- const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
+ const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send,sky:sea.uniforms})
  const fast=makeAlongside(scene,chart,g),self=makeOwnBody(scene,g)
  const herbs=g.herbs=makeHerbs(scene,chart,g,quality)
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
