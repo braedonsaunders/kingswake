@@ -726,6 +726,14 @@ function keepsakes(m,c,list){
   }
   rack.put('hat_fur',0,.429,.017,.43,1)
  }
+ if(trophy==='winch'){
+  display(['fishskull',.46],['tankard',.91],['pear',1.53])
+  const bite=m.at(.074,floor+.54,end-.256,Math.PI)
+  bite.box('oak',oak,0,0,0,1.15,.06,.38)
+  bite.put('windlass',0,.062,-.101,0,.531)
+  bite.put('coil',-.41,.064,.121,.71,.324)
+  bite.put('crow',.266,.062,.082,-.91,.88)
+ }
 }
 
 
