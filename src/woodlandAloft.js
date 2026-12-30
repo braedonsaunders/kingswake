@@ -100,9 +100,12 @@ function picture(air,light,shadow,count,cast,patches){
    coverage.mulAssign(frost.z.mul(herb.greaterThan(.5).select(.97,blades.greaterThan(.5).select(.8,.3))).oneMinus())
    tint.assign(mix(tint,vec3(1.52,1.03,.52).mul(tint.dot(vec3(.39,.5,.11))),frost.x.mul(.7).add(frost.y.mul(.65)).min(1)))
   }else{
-   coverage.assign(aloft.x.mul(smoothstep(aloft.y.mul(.8),aloft.y,range.add(seed.sub(.5).mul(.12,aloft.y))).oneMinus(),
+   coverage.assign(aloft.x.mul(smoothstep(aloft.y.mul(.66),aloft.y,range.add(seed.sub(.5).mul(.21,aloft.y))).oneMinus(),
     mix(smoothstep(aloft.z.sub(8),aloft.z.sub(3),range),1,smoothstep(.6,1,aloft.x))))
-   tint.assign(treeDye(form,turn).mul(kind.z,1.4))
+   // Unresolved holes in small crowns catch too much light. As
+   // crowns merge, let them take the shade of the stand behind.
+   const distance=smoothstep(aloft.y.mul(.4),aloft.y,range)
+   tint.assign(treeDye(form,turn).mul(kind.z,1.4,distance.mul(-.34).add(1)))
    const tree=form.mod(4)
    If(tree.equal(1).or(tree.equal(2)),()=>{
     coverage.mulAssign(frost.y.mul(.96).oneMinus())
