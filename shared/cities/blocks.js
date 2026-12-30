@@ -142,6 +142,10 @@ function plan(def){
    for(const horse of q.team)plot.solids.push({...horse,w:.94,d:3.03,y:-5,top:18})
    plot.solids.push({...q.bus,w:2.24,d:7.58,y:-5,top:18})
   }
+  if(q.ward===4){
+   q.rostrum={x:0,z:5.5,w:1.45,d:1.21}
+   plot.solids.push({...q.rostrum,y:-5,top:18})
+  }
   if(q.ward===4)for(const x of [-7,7])for(const z of [-12,-4,4,12]){
    q.stalls.push({x,z})
    plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18})

@@ -16,7 +16,7 @@ import {Mason} from './portsMason.js'
 import {solid,stageSet} from './webgpu/stageGoods.js'
 import {shell,facade,inside,signSheet} from './portsCitiesFronts.js'
 import {bell,tongue,gilt,clockwork} from './portsCitiesMetal.js'
-import {streets} from './portsCitiesGround.js'
+import {streets,marketGoods} from './portsCitiesGround.js'
 
 const {hypot,min,PI}=Math
 const range=(p,q)=>hypot(p.x-q.x,p.z-q.z)
@@ -50,6 +50,7 @@ function district(s,scene,chart,palette,stage,quality){
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
  const rows=[{at:s,range:10500,sky:true},{at:s,range:s.r+1100,ground:true}]
+ for(const q of s.squares)if(q.stalls.length&&!q.plot.gone)rows.push({at:q,range:96,stock:true})
  const rooms=s.lots.filter(b=>b.room&&!b.plot.gone)
  for(const at of rooms)if(at.civic)rows.push({at,range:78,inside:true})
  const civic=rooms.filter(b=>b.civic)
@@ -94,6 +95,9 @@ function district(s,scene,chart,palette,stage,quality){
    const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a).at(0,0,8)
    if(row.clapper)tongue(f)
    else bell(f)
+  }else if(row.stock){
+   const q=row.at
+   yield* marketGoods(m.at(q.x-s.x,0,q.z-s.z),q,chart)
   }else if(row.ground){
    materials.letters??=signSheet(s)
    yield
