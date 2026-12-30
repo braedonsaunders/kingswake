@@ -81,7 +81,7 @@ export function middleTrees(clock,patches,reach,end,air,count){
   return point
  })()
  const output=()=>Fn(()=>{
-  const wood=uv().x.lessThan(0),bough=texture(map,sample).bias(-.32),d=stipple(mask.x)
+  const wood=uv().x.lessThan(0),bough=texture(map,sample).bias(clock.flight.mul(.74).sub(.32)),d=stipple(mask.x)
   d.lessThan(mask.y.mul(mask.z)).or(d.greaterThanEqual(mask.z)).or(wood.not().and(bough.a.lessThan(.32))).discard()
   const leaves=distantLeaf(bough.rgb,frost)
   return haze(wood.select(vec3(.15,.106,.078),leaves).mul(pigment),positionWorld)
