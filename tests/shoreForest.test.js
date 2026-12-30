@@ -8,7 +8,7 @@ test('the planted pines and conifers follow the survey in each 11 km band',()=>{
  for(const ring of chart.coast)for(const p of ring)points[Math.floor(p[0]/11000)+4]?.push(p)
  let seed=2718,rim=0,white=0,rock=0
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
- // The furthest corner of a 4.5 m cell lies less than four metres
+ // The furthest corner of a 4.5 m cell lies less than six metres
  // from the sample. Draw shore stems within 120 m of a mapped vertex.
  for(const inland of [false,true])for(let band=0;band<8;band++){
   let n=0,pines=0,needles=0,survey=0,surveyConifers=0
@@ -19,7 +19,7 @@ test('the planted pines and conifers follow the survey in each 11 km band',()=>{
     x=11000*(band-4+random());z=32000*random()-16000
     if(chart.fast(x,z)<1||c.nearLake(x,z))continue
    }else{
-    const p=locations[Math.floor(random()*locations.length)],angle=random()*Math.PI*2,r=random()*116
+    const p=locations[Math.floor(random()*locations.length)],angle=random()*Math.PI*2,r=random()*114
     x=p[0]+r*Math.sin(angle);z=p[1]+r*Math.cos(angle)
    }
    const tree=groveCell(chart,Math.floor(x/spacing),Math.floor(z/spacing))

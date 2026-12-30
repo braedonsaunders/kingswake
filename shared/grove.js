@@ -99,10 +99,10 @@ function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
  // The survey averages over water as well as crowns. Restore a mixed
  // margin where shares fall short, then gather western pines onto rock.
  const p=w.pine+w.jack,d=w.spruce+w.cedar+w.fir+w.larch,gap=max(0,1-p-d-w.leaf)
- let pine=p+.09*gap,dark=d*(nearLake?.94:1)+.02*gap
+ let pine=p+.04*gap,dark=d*(nearLake?.9:1)+.02*gap
  if(thin){pine=.8;dark=.07}
  else{
-  if(rim)pine*=.57
+  if(rim)pine*=.43
   else if(!nearLake)pine+=.025*w.leaf
   if(stand==='pine_rock')pine+=.16*str*max(0,1-pine-dark)
   if(stand==='hemlock_dark'||stand==='cedar_swamp')dark+=(stand==='hemlock_dark'?.79*str:.19*str)*max(0,1-pine-dark)
@@ -207,7 +207,7 @@ export function groveCell(chart,i,j,within){
    p=max(p,crowns*min(1,.4+.3*y))
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
-   if(nearSite&&lean(chart,x,z)>1.9)return null
+   if((nearSite||edgeM<9||y>=6&&y<17&&c.lakeEdge?.(x,z)<9)&&lean(chart,x,z)>1.9)return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
    const roll=at(i+78,j-98)
