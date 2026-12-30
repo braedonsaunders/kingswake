@@ -48,6 +48,7 @@ import {tidyLook} from '../shared/looks.js'
 import {fallenAction,tickFallen,helpless} from './fallen.js'
 import {expedition,workOutposts,shelterCrew,ashore} from './expedition.js'
 import {resetCombat} from './combat.js'
+import {kitOut} from './kitOut.js'
 import {kitAction} from './kit.js'
 import {diveAction} from './dives.js'
 import {questAction} from './quests.js'
@@ -268,6 +269,7 @@ export class World{
   if(a.type==='tune')return tuneAction(this,p)
   if(a.type==='market')return marketAction(this,p,a)
   if(a.type==='livestock')return livestockAction(this,p,a)
+  if(a.type==='kitOut')return kitOut(this,p,a)
   if(a.type==='goods')return goodsAction(this,p,a)
   if(a.type==='first')return firstAction(this,p,a)
   if(a.type==='workshop')return workshopAction(this,p,a)

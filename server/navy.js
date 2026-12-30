@@ -1,3 +1,4 @@
+import {recoverCrew} from './kitOut.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
 import {callAt,carryPost} from './seaPosts.js'
@@ -1680,6 +1681,7 @@ function foundering(world,s){
 function founder(world,now){
  let going=false
  for(const s of new Set([...world.active.values()].map(p=>p.ship))){
+  if(s?.outfits)recoverCrew(s)
   if(s?.active&&charmed(world,s)){const h=specs(s);s.hp=h.hp;s.rig=100;s.fire=0;s.crew=h.hands}
   if(!s?.active||s.hp>0){if(s?.lost)s.lost=0;continue}
   going=true
