@@ -11,12 +11,22 @@ export const seaPosts=[
 
 export const rigs={
  cutter:{hull:'heron',paint:'night',rig:'lateen',cloth:'silk',deck:'bolt',order:'sheet'},
+ ram:{hull:'tug',paint:'night',frame:'beak',order:'sheet'},
+ fire:{hull:'scow',paint:'flame',deck:'pot',rig:'lateen',order:'sheet'},
+ mortar:{hull:'barge',paint:'ox',deck:'pot',frame:'iron',order:'gun'},
+ boarders:{hull:'crown',paint:'crow',hold:'hammocks',rig:'square',order:'steel'},
+ dread:{hull:'dreadnought',paint:'night',rig:'square',battery:'basilisk',frame:'iron',order:'gun'},
  pack:{hull:'gunscow',paint:'ox',rig:'lug',battery:'drake',deck:'falcon',order:'gun'}
 }
 export const rovers=[
  ['needle','The Needle','cutter','gull','float',42,1,'Keep clear of her hooks. A smoke screen fools her.',[[8550,-1900],[6100,1100],[6500,-2550],[10800,-3950]]],
  ['tongs','The Tongs','pack','chain','gaol',105,2,'Three gunboats. Cut the sails of the one coming round behind.',[[18400,-6850],[15100,-5770],[21300,-5910],[22100,-7910]],['Pincer','Anvil']],
  ['gate','The Lock','pack','grubb','boom',125,2,'They rake both sides of the channel. Strike one wing first.',[[31700,1150],[29400,-1300],[30850,-2300],[33100,1900]],['Latch','Bar']],
+ ['press','The Press Gang','boarders','gull','tap',145,2,'Packed with marines. Use grape before their hooks catch.',[[12300,1600],[9000,1500],[10700,-1800],[13500,750]]],
+ ['match','The Slow Match','fire','cinder','bones',85,1,'Fire raft. Stay clear of the burning pitch.',[[22000,2350],[21100,1100],[24600,3650],[22700,4700]]],
+ ['ox','The Iron Ox','ram','grubb','boom',120,2,'Steam ram. Turn hard when she commits.',[[32150,1200],[30900,2750],[28500,1100],[31600,-1700]]],
+ ['bellows','The Bellows','mortar','chain','keep',180,3,'Mortar. Change course at the flash. Get inside 120 m.',[[27050,-4520],[28400,-6000],[31700,-6800],[27900,-7700]]],
+ ['assize','The Last Assize','dread','grubb','gaol',420,4,'Three gun decks. Bring friends. Cross her stern between salvos.',[[18500,-6600],[15100,-5100],[22700,-2500],[21200,-7400]],['Writ','Summons']],
  ['snip','The Snip','cutter','gull','bones',60,1,'A thief in a great hurry. Make smoke when she throws hooks.',[[22450,2060],[24600,300],[20000,1320],[23700,4100]]]
 ].map(([id,name,role,faction,home,bounty,rank,story,points,wing=[]])=>{
  const stops=points.map(([x,z])=>({x,z}))
@@ -38,3 +48,5 @@ export const service={
 export const guards={gaol:'tongs',boom:'gate',keep:'bellows'}
 export const alongsidePost=s=>nearPost(s,37)
 export const served=(p,s,f,t)=>p.id==='tap'?s.roundAt>t:p.id==='float'?s.boughtAt>t:f.posts?.[p.id]>t
+
+export const gateEnds=[-15,15].map(d=>({...seaPosts.find(p=>p.id==='boom'),L:10,B:9,z:1100+d}))

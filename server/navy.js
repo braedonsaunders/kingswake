@@ -1,5 +1,5 @@
 import {stoppedByChain} from '../shared/sluice.js'
-import {nearPost} from '../shared/rovers.js'
+import {nearPost,gateEnds} from '../shared/rovers.js'
 import {callAt} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
@@ -699,9 +699,10 @@ function fire(world,s,bank,target,gunner,lower=false){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
-  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:lower?i+h.guns:i,kind,...from,y:lower?h.H-1.64:y,yaw,v,age:-i*.075,life:travel+.06,
+  const port=i+Number(lower)*h.guns
+  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
    end:i?to:undefined,
-   arc:loft(kind,d),dmg:lower?34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53:1)})
+   arc:loft(kind,d),dmg:lower?s.raidFit?13:34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53:1)})
  }
  const side=Math.sin(aim.yaw-s.yaw)
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
@@ -775,6 +776,10 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  const brace=v.brace>7?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
+ if(v.raidFit==='dread'&&attacker&&kind!=='chain'){
+  // Shot through the stern windows runs the length of a gun deck.
+  damage*=Math.cos(bearing(v,attacker)-v.yaw)<-.9?2.2:.65
+ }
  if(line)damage=lineHit(v,kind,x,z,damage)
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  if(v.haven||v.hunt){
@@ -845,9 +850,9 @@ function ballistics(w,ships){
    if(!b.battery&&b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(w.atlas.height(b.x,b.z)>(b.battery?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
-   if(b.kind!=='pot'){
+   if(!b.prey&&b.kind!=='pot'){
     for(const v of ships){
-     if(v.hp<=0||v.id*b.id>=0||range(v,b)>(v.raidFit==='dread'?33:flagship(v)?29:21)||b.raid&&!exposed(w,b.raid,v))continue
+     if(v.hp<=0||(b.rival?v.id!==b.rival:v.id*b.id>=0)||range(v,b)>(v.raidFit==='dread'?33:flagship(v)?29:21)||b.raid&&!exposed(w,b.raid,v))continue
      const h=specs(v),a=bearing(v,b)-v.yaw,d=range(v,b)
      if(b.alt<h.H+2.4&&(d*Math.sin(a)/(h.B*.53+1.2))**2+(d*Math.cos(a)/(h.L*.52+1))**2<1){
       hit(w,v,firer,b.dmg,b.kind,b.x,b.z,b);return false
@@ -856,7 +861,7 @@ function ballistics(w,ships){
    }
    if(age>=b.life-.06){
     if(b.kind==='pot'){
-     for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<14&&(!b.raid||exposed(w,b.raid,v)))hit(w,v,firer,b.dmg,'pot')
+     for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<(b.radius||14)&&(!b.raid||exposed(w,b.raid,v)))hit(w,v,firer,b.dmg,'pot')
      fx(w,b,'burst')
     }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
     return false
@@ -988,7 +993,7 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
- const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit?{distance:96,shot:e.post===1?'chain':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:96,shot:e.post===1?'chain':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)
@@ -1019,6 +1024,10 @@ function skipper(w,e,targets){
   lowerBattery(w,e,s,fire)
   if(e.phase==='hot'){e.aimAt=0;return}
  }
+ if(e.raidFit==='dread')lowerBattery(w,e,s,(world,ship,bank,mark)=>{
+  fire(world,ship,bank,mark,null,1)
+  fire(world,ship,bank,mark,null,2)
+ })
  if(d>330||!broad&&d>h.gun.reach){e.aimAt=0;return}
  const bank=sign<0?'left':'right'
  for(const side of [bank,'deck']){
@@ -1447,7 +1456,9 @@ export function tickNavy(world){
   for(let j=i+1;j<fleet.length;j++)contact(world,s,fleet[j],false,before.get(s),before.get(fleet[j]))
   if(!s.anchor&&!s.board&&!s.lock){
    const post=nearPost(s,145)
-   if(post)contact(world,s,post,true,before.get(s))
+   if(post?.id==='boom'&&f.posts?.boom>now){
+    for(const end of gateEnds)contact(world,s,end,true,before.get(s))
+   }else if(post)contact(world,s,post,true,before.get(s))
   }
   if(s.id>0&&!s.board&&!s.tow&&(!s.anchor||Math.abs(s.speed)>.1)&&world.w.province&&world.atlas.source){
    const from=before.get(s)||s,reach=range(from,s)+60

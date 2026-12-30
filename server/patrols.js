@@ -64,7 +64,11 @@ export function tickPatrols(world,players){
  }
  for(const e of f.enemies)if(e.hunt&&e.hp>0&&!e.lock){
   const r=huntById.get(e.hunt)
-  if(r.stops){cruise(world,e,r);continue}
+  if(r.stops){
+   cruise(world,e,r)
+   if(!e.iced&&!e.post&&!e.free&&!boardable(e)&&!(e.nextRaid>time)&&players.some(s=>range(s,e)<900&&canHunt(world,s)))ambush(world,e)
+   continue
+  }
   const at=patrolAt(r,time,e.post)
   if(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,at.x,at.z)){
    e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;continue
@@ -76,23 +80,45 @@ export function tickPatrols(world,players){
   if(r.id==='raid'&&players.some(s=>canHunt(world,s)&&range(s,e)<900))ambush(world,e)
  }
 }
+// A pirate's warning gun has a named target. A rower cutting across the
+// shot and a passenger on a packet can never become collateral damage.
+function skirmish(world,e,v,prey){
+ const f=world.w.fleet,d=range(e,v),speed=110,aim=offset(v,0,-v.speed*d/speed)
+ f.shots.push({id:e.id,n:++f.seq,...prey?{prey:v.key}:{rival:v.id},bank:'deck',kind:'round',i:0,x:e.x,y:2,z:e.z,
+  yaw:bearing(e,aim),age:0,v:speed,life:range(e,aim)/speed+.06,arc:loft('round',d),dmg:prey?14:22})
+}
 function ambush(world,e){
  const {w}=world
  if(e.nextRaid>w.time)return
- e.nextRaid=w.time+1
- const v=nearest(e,trafficNear(world,e).filter(q=>!q.own&&['trader','barge'].includes(q.type)&&!w.province.damageAtSea?.[q.key]?.sunk))
+ e.nextRaid=w.time+2
+ if(e.raidFit){
+  const rival=world.factions?.[e.faction]?.rival
+  const v=nearest(e,w.fleet.enemies.filter(q=>q!==e&&q.hp>0&&!q.lock&&!q.iced&&!boardable(q)&&range(q,e)<265&&
+   (q.company===5||rival&&q.faction===rival)))
+  if(v){
+   e.nextRaid=w.time+8;e.tactic='Engaging '+v.name
+   skirmish(world,e,v,false)
+   if(!v.free)skirmish(world,v,e,false)
+   return
+  }
+  if(!['boarders','pack','dread'].includes(e.raidFit))return
+ }
+ const v=nearest(e,trafficNear(world,e).filter(q=>!q.own&&['trader','barge','steamer'].includes(q.type)&&q.speed>0))
  if(!v||range(v,e)>245)return
- const f=w.fleet,d=range(e,v),speed=110,aim=offset(v,0,-v.speed*d/speed)
- e.victim=v.key;e.nextRaid=w.time+9;e.tactic='Firing on a merchant'
- f.shots.push({id:e.id,n:++f.seq,prey:v.key,bank:'deck',kind:'round',i:0,x:e.x,y:2,z:e.z,yaw:bearing(e,aim),age:0,v:speed,life:d/speed+.06,arc:loft('round',d),dmg:14})
+ e.victim=v.key;e.nextRaid=w.time+9;e.tactic='Firing on '+v.name
+ skirmish(world,e,v,true)
  for(const p of world.active.values())if(range(p.travel||p.ship,e)<700&&p.raidCall!==v.key){
-  p.raidCall=v.key;world.msg('A trader is under fire. Stop Jacob Pike before she sinks.','bell',p.id)
+  p.raidCall=v.key;world.msg(v.name+' calls for help! Stop '+e.name+' for 30 crowns.','bell',p.id)
  }
 }
 export function pirateShot(world,b){
  if(b.alt>5)return false
  const v=trafficNear(world,b).find(s=>s.key===b.prey)
  if(!v||range(v,b)>v.B*.6)return false
+ if(v.type==='steamer'){
+  for(const p of world.active.values())if(p.travel?.deck?.id===v.id||p.ship?.tow===v.id)return true
+  if(world.w.province.damageAtSea?.[v.key]?.damage>=450)return true
+ }
  return damageBoat(world,null,{s:v,x:b.x,z:b.z,pirate:true},b.dmg)
 }
 export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
@@ -102,6 +128,15 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
  if(!s||s.id<0||e.post)return
  const p=world.active.get(s.id)
  if(!p)return
+ if(r.stops){
+  state.grudge=p.id
+  world.factionEvent?.(p,r.faction,'win')
+  const next=nearest(e,captains.filter(o=>o.stops&&o.id!==r.id&&o.rank>=r.rank&&!p.hunts?.[o.id]&&!w.fleet.hunts[o.id]?.lost[0]))
+  if(next)(p.hunts??={})[next.id]=true
+  s.pennants=[...(s.pennants||[]).slice(-7),e.colour??0xcc4522]
+  if(e.raidFit==='dread')s.figurehead='eagle'
+  world.msg((e.raidFit==='dread'?'Eagle figurehead won. ':'')+'Flag hung in your cabin.'+(next?' '+next.name+' marked.':''),'success',p.id)
+ }
  divide(r.bounty)
  reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
  if(flagship(e)&&!s.owned.includes('warden')){
@@ -111,7 +146,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
  world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
  if(e.victim&&w.province.damageAtSea?.[e.victim]?.sunk==null){
   reward(world,p,{gold:30,food:6})
-  world.msg('The trader signals thanks and sends 30 crowns and six rations.','success',p.id)
+  world.msg('The rescued crew signals thanks and sends 30 crowns and six rations.','success',p.id)
  }
 }
 export function patrolOrders(world,e,targets,step,sheltered){
