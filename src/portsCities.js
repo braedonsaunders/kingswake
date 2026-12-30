@@ -201,6 +201,16 @@ function district(s,scene,chart,palette,stage,quality){
    }
    row.wanted=d<row.range&&(!row.clapper||rung)
    if(row.job||!row.made){
+    // A chart jump gives us just a few seconds. Fit out the destination
+    // shop before the opposite bank, even across a cell boundary.
+    row.priority=row.wanted?1:0
+    if(row.sky)row.priority=3
+    else if(!s.rails&&row.near&&min(d,ahead)<50){
+     for(const b of row.lots)if(b.mark){
+      const distance=min(range(b,eye),target?range(b,target):Infinity)
+      if(distance<16)row.priority=Math.max(row.priority,2.5-distance/32)
+     }
+    }
     row.job??=raise(row)
     jobs.push(row)
     if(row.sky)connected=false
@@ -362,7 +372,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }
   if(!jobs.length)return
-  jobs.sort((a,b)=>Number(b.wanted)-Number(a.wanted))
+  jobs.sort((a,b)=>b.priority-a.priority)
   const stop=performance.now()+.65
   for(const row of jobs){
    while(!row.job.next().done)if(performance.now()>=stop)return

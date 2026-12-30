@@ -95,7 +95,8 @@ export function shell(m,b){
    m.box('plain',c,side*(W+.98)/2,-4,D,W-.98,7.61,.3)
   }
   m.box('plain',c,0,2.65,D,2,.96,.3)
-  m.box('plain',0x635042,0,-4,0,w,3.99,d)
+  m.box('plain',0x635042,0,-4,0,w,3.88,d)
+  fittings(m,b)
  }else m.box('plain',c,0,-5,0,w,h+5,d)
  const cap=!b.civic&&(ward===3||ward===6||b.seed%5<3||landmark)
  m.box('plain',r,0,h,0,w+.38,.29,d+.35)
@@ -322,12 +323,33 @@ export function facade(m,b,near,vote){
 
 }
 
+// The floor and the solid counter are there as soon as the shop opens.
+// A chart jump can put you at the till before the stock has arrived.
+function fittings(m,b){
+ const {w,d,use,seed}=b,c=trim(b),timber=['smith','inn','chandler'].includes(use)
+ m.box('oak',0x9d6744,0,-.15,0,w,.15,d)
+ m.box('plain',0xeee3c8,0,3.53,0,w,.08,d)
+ for(let i=1;i<=3;i++){
+  const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?w:d)/2-.16
+  f.box('oak',c,0,.02,z-.04,width,.9,.08)
+  f.box('oak',oak,0,.91,z-.07,width,.08,.13)
+ }
+ m.box('oak',c,0,0,0,w*.53,.94,.77)
+ const slab=['bank','fish','baker'].includes(use)
+ m.box(slab?'marble':'oak',slab?0xcebfa5:timber?0x633e29:0xac774c,0,.94,0,w*.55,.11,.92)
+ const bays=2+seed%4
+ for(let j=0;j<bays;j++){
+  const step=w*.51/bays,x=(j+.5-bays/2)*step
+  m.box('oak',seed%2?oak:cream,x,.13,.4,step-.065,.59,.054)
+  m.box('oak',c,x,.18,.43,step-.15,.49,.024)
+  if(use==='bank'||use==='hotel')m.box('brass',brass,x,.53,.47,.18,.08,.04)
+ }
+}
+
 export function inside(m,b){
  const {w,d,use,seed}=b,D=d/2,W=w/2,c=trim(b)
  const timber=['smith','inn','chandler'].includes(use)
  const wash=[0xf4e5bd,0xdcb696,0xd3dfcd,0xbacbd2,0xe1d3ad][seed%5]
- m.box('oak',0x9d6744,0,-.15,0,w,.15,d)
- m.box('plain',0xeee3c8,0,3.53,0,w,.08,d)
  for(let i=1;i<=3;i++){
   const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?W:D)-.16
   const colour={fish:0x86bbbf,baker:0xf6d893,smith:0x915335,inn:0x8c4838,bank:0x637668,clock:0x435b59,chandler:0x9a8064,store:0x91aaa3,press:0xa25343,bath:0x8dd0bb,school:0x8db398,lamp:0xd49a57,brewer:0x7e352d,cooper:0x9b674d,post:0x405f79,sail:0x366481,flowers:0x699653}
@@ -350,22 +372,10 @@ export function inside(m,b){
   }else if(use!=='smith'){
    for(let j=0;j<12;j++)p.box('boards',j%2?dye:wash,0,.97+j*.213,0,width,.206,.035)
   }
-  f.box('oak',c,0,.02,z-.04,width,.9,.08)
-  f.box('oak',oak,0,.91,z-.07,width,.08,.13)
  }
  for(const s of sides){
   m.box('oak',oak,s*.94,0,D,.12,2.65,.45)
   m.box('oak',c,s*W*.7,.02,-D+1.4,.24,3.52,.24)
- }
- m.box('oak',c,0,0,0,w*.53,.94,.77)
- const slab=['bank','fish','baker'].includes(use)
- m.box(slab?'marble':'oak',slab?0xcebfa5:timber?0x633e29:0xac774c,0,.94,0,w*.55,.11,.92)
- const bays=2+seed%4
- for(let j=0;j<bays;j++){
-  const step=w*.51/bays,x=(j+.5-bays/2)*step
-  m.box('oak',seed%2?oak:cream,x,.13,.4,step-.065,.59,.054)
-  m.box('oak',c,x,.18,.43,step-.15,.49,.024)
-  if(use==='bank'||use==='hotel')m.box('brass',brass,x,.53,.47,.18,.08,.04)
  }
  if(timber)for(let i=-2;i<=2;i++)m.box('oak',oak,i*W*.37,3.3,0,.18,.25,d)
  m.box('brass',brass,0,.83,.395,w*.52,.032,.04)
