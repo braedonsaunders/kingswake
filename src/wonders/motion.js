@@ -1,4 +1,4 @@
-import {siteById,markAt,toWorld,floatHeightAt} from '../../shared/sites.js'
+import {siteById,markAt,toWorld,toLocal,floatHeightAt} from '../../shared/sites.js'
 import {spin,wonderHeight} from '../../shared/wonders.js'
 import {handcarRiderLocal,sawRiderLocal,diveRiderLocal} from '../../shared/pair.js'
 
@@ -30,15 +30,21 @@ export function liftDeck(kit,dt){
 // (0.75 m) with a 3/4 rise and fall, turning smoothly about each other.
 export function waltzPose(s,d,track,time,role=track.role||0){
  const o=d.centre||d
- const at=markAt(s,{...o,y:wonderHeight(s,o)})
+ const at=markAt(s,{...o,y:wonderHeight(s,o)},time)
  const a=(o.a||0)+(s.yaw||0),t=time-track.start
  const orb=a+time*.34+((track.slot||0)>>1)*PI/2
  const v=orb+time*.88+(role?PI:0)
- const R=1.95,h=WALTZ_SPAN/2
+ const R=d.radius??1.95,h=WALTZ_SPAN/2
+ const wx=at.x+R*sin(orb)+h*sin(v),wz=at.z+R*cos(orb)+h*cos(v)
+ let y=at.y+.055*waltzRise(time)
+ if(s.settle?.floating){
+  const loc=toLocal(s,wx,wz)
+  y=s.y+floatHeightAt(s,loc.x,loc.z,time)+(wonderHeight(s,o)||0)+.055*waltzRise(time)
+ }
  return {
-  x:at.x+R*sin(orb)+h*sin(v),
-  z:at.z+R*cos(orb)+h*cos(v),
-  y:at.y+.055*waltzRise(time),
+  x:wx,
+  z:wz,
+  y,
   yaw:-v,
   k:ease(t/.85)*ease((track.until-time)/.85)
  }

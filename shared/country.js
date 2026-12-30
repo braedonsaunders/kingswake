@@ -257,6 +257,8 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   // A corner every few metres would only catch a brook here and there.
   if(!land.coarse&&!pond_(c)&&findBrook(c,x,z)&&h>-.1){
    const {edge,half,level:L}=bed
+   // Like a pond bank, a raised brook bank ends at the lake. Keep the bed.
+   if(edge>=half&&lake?.(x,z))return g
    if(edge<half)h=min(h,L-.08-(.1+.34*min(1,half))*(1-(edge/half)**2))
    else{
     const wide=2.5+half+1.7*max(0,h-L),s=ease((edge-half)/wide)

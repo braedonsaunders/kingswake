@@ -15,7 +15,9 @@ export const rate=k=>sqrt(9.81*k)
 const ease=(x,a,b)=>{const s=max(0,min(1,(x-a)/(b-a)));return s*s*(3-2*s)}
 export const significant=h=>min(1.85,h*(1+.28*ease(h,.54,1.48)))
 export function gains(height,period,out){
- const h=significant(height),mid=min(.56,h*(.96-.76*ease(period,1.7,4.6)))
+ // In a gale keep the short, steep train running over the longer seas.
+ // Take its energy out of the swell so the forecast height stays put.
+ const h=significant(height),mid=min(.56,h*(.96-.76*ease(period,1.7,4.6)+.11*ease(h,1,1.65)))
  out[0]=sqrt(max(0,h*h-mid*mid))/bands[0].height
  out[1]=mid/bands[1].height
  out[2]=min(1,h*1.12)

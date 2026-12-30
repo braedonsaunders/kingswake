@@ -2942,10 +2942,180 @@ const clusters=[
     label:'Read the 1894 channel sounding ledger',
     text:'Department of Marine sounding sheets for the Goose-to-Manitou steamer track: bare granite reefs marked in fathoms, compass bearings to the November Light kept on the Goose Islands to the west after the loss of the John B. Fraser on 7 November 1893, and neat ink drawings of the sunken timber-tug Wahnapitae resting thirteen metres beneath this barge. Inside the folio sit a bottle of waterproof ink, a flask of lamp oil, and six crowns.',
     give:{ink:1,oil:1,gold:6}
-   }
-  ]
- }
-]
+    }
+   ]
+  },
+  {
+   id:'floating-pavilion',size:'cluster',kind:'Floating dance pavilion',on:'water',floating:true,
+   name:'The Cedar-Cask Pavilion',x:24500,z:1500,y:.48,yaw:.35,r:34,view:1600,
+   text:'An octagonal Victorian open-colonnade dance pavilion riding on twenty-four pitched cedar barrels in deep eastern water. By day its cooper mends the brass barrel-organ while the cornetist naps on the bandstand bench; at dusk thirty-two carnival lanterns and a glazed cupola light the waves and waltz music carries half a kilometre across the lake.',
+   decks:[
+    {x:0,z:0,r:8.6,y:0},
+    {x:0,z:10.0,w:3.8,d:4.8,y:0}
+   ],
+   beacons:[
+    {x:0,z:0,y:8.6,colour:0xffc864,size:19,night:true,far:true,reach:1700},
+    {x:-1.8,z:11.6,y:2.5,colour:0xffa852,size:4.8,night:true,flame:true},
+    {x:1.8,z:11.6,y:2.5,colour:0xffa852,size:4.8,night:true,flame:true}
+   ],
+   band:{x:0,y:2.8,z:-4.2,r:580,v:1.18,night:['lanterns','nipissing','tune-reel'],day:['tune-lake']},
+   buildings:[],
+   props:[
+    {id:'floating-pavilion',type:'raft',custom:'floating-pavilion',x:0,z:0,a:0,fixed:true},
+    {id:'band-bench',type:'bench',x:2.4,z:-3.7,a:-.42,fixed:true},
+    {id:'landing-lantern-w',type:'lantern',x:-1.8,z:11.6,a:0,fixed:true},
+    {id:'landing-lantern-e',type:'lantern',x:1.8,z:11.6,a:0,fixed:true},
+    {id:'refreshment-table',type:'table',x:-5.4,z:1.6,a:1.35,fixed:true},
+    {id:'side-bench',type:'bench',x:5.4,z:1.8,a:-1.35,fixed:true}
+   ],
+   paths:[
+    [0,11.6,0,1.5,1.6],
+    [0,1.5,0,-3.4,1.4],
+    [-4.8,1.6,4.8,1.6,1.4]
+   ],
+   doings:[
+    {
+     id:'waltz',do:'dance',x:0,z:.6,reach:4.5,radius:2.15,centre:{x:0,z:.6},flag:'cedar-cask-waltz',
+     label:'Take the maple floor for a waltz',fixed:true,sound:'step-wood',
+     pair:{
+      kind:'dance',wait:10,reach:10,leave:7,
+      resident:'celeste',residentName:'Céleste Moreau',
+      verb:'Waltz with',solo:'Waltz with Céleste Moreau',secs:26,sound:'step-wood',
+      tale:'cedar-cask-waltz',good:'oil',
+      waitMsg:'Stepping onto the maple floor. Waiting up to {wait} s for a partner, or press again to {solo}.'
+     },
+     lines:[
+      'Céleste takes your hand as the twenty-four barrels lift on a slow swell; three-four time feels twice as light when the floor rises under every turn.',
+      'You glide round the inlaid brass compass rose while the lantern garlands swing slow golden arcs over the varnished maple.',
+      'Even a daytime step rehearsal feels festive out here, with gulls banking above the cupola and cedar staves creaking on the beat.'
+     ],
+     again:[
+      'Your footwork already anticipates the lake roll. Céleste laughs and spins you cleanly past the refreshment table.',
+      'One more turn across the octagonal floor while the brass organ pipes answer across dark water.'
+     ]
+    },
+    {
+     id:'mend-organ',do:'pump',x:0,z:-4.2,reach:2.8,label:'Mend and crank the brass barrel-organ',fixed:true,sound:'bell-ship',
+     lines:[
+      'You seat a loose cedar flue pipe, pump the leather bellows, and turn the brass flywheel: eleven pipes open in a bright shivering waltz chord across the water.',
+      'A dab of beeswax on the pinned oak barrel frees a sticking brass tooth; the treble pipes ring true all the way to the east buoys.',
+      'Hector nods approvingly as the flywheel hums steady: clean wind pressure, dry valves, ready for dusk.'
+     ]
+    },
+    {
+     id:'rehearse',do:'ring',x:-2.4,z:-3.2,reach:2.8,label:'Tap the baton for a daytime rehearsal',fixed:true,sound:'step-wood',
+     lines:[
+      'One-two-three, one-two-three! You tap the brass baton on the music stand and Céleste counts out a crisp afternoon rehearsal against the lake swell.',
+      'Hector marks the bar line in pencil: hold the half-beat when a west roller lifts the starboard barrels, then glide on the drop.',
+      'The practice fiddle answers from the east rail; half a dozen gulls wheel low to see what the tapping is about.'
+     ]
+    },
+    {
+     id:'nudge-gaspard',do:'ring',x:2.4,z:-3.5,reach:2.8,label:'Nudge Gaspard on the bandstand bench',fixed:true,sound:'creak',
+     lines:[
+      'Gaspard lifts one brim of his straw boater: "Played till two for the timber boats. Wake me when the first cupola lamp catches, friend."',
+      'A brass cornet rolls softly against his boot as he mutters a three-four bar in his sleep and settles back into the velvet cushion.',
+      '"Check the third valve oil if you are up," Gaspard mumbles without opening his eyes. "A dry cornet carries half as far over water."'
+     ]
+    }
+   ],
+   people:[
+    {
+     id:'hector',name:'Hector Beaulieu',sex:'m',age:59,craft:'cooper & bandmaster',voiceAfter:'2027-01-28',
+     looks:'rolled linen shirtsleeves, leather cooper apron over Sunday waistcoat, brass tuning fork in his pocket',temper:'warm',
+     day:[[6,[.6,-3.6],'mends the barrel-organ'],[11,[4.8,2.4],'checks the barrel lashings'],[14,[-1.8,-2.8],'runs afternoon rehearsal'],[18,[0,-3.4],'conducts the dusk waltz'],[22,[.2,-3.4],'cranks the lantern waltz']],
+     trade:{sells:{oil:36,sugar:28,cloth:46},buys:{fish:24,peg:28,wood:20}},
+     lines:{
+      hello:[
+       'Welcome aboard The Cedar-Cask Pavilion! Twenty-four pitched white-cedar puncheons in two iron-hooped rings, and not one penny of shore rent.',
+       'Hector Beaulieu, cooper by trade and bandmaster by stubbornness. Step up to the barrel-organ if you want to help mend a flue pipe before sundown.',
+       'Come back at dusk when all thirty-two lanterns catch and the cupola glows like a warm lighthouse; you can hear our waltz half a kilometre across the water.'
+      ],
+      again:[
+       'Glad to see your skiff tied off again. The maple floor took two coats of linseed oil yesterday and dances like silk.',
+       'Bring a friend onto the floor anytime; two partners make the compass rose spin properly.'
+      ],
+      evening:['Every lantern is trimmed and the cupola glass is throwing gold straight across the swells. Take a partner onto the maple!'],
+      rain:['Our bell-cast octagonal roof throws rain clear past the outer rails; a dry waltz in a warm summer shower is the finest thing on Nipissing.'],
+      winter:['Before November freeze-up we haul the twenty-four barrels ashore and stack the gingerbread arches numbered one to eight.'],
+      known:['You know our beat and you have steady sea-legs on maple boards. Fair trades at the refreshment counter anytime.'],
+      trouble:[
+       'Leave iron weapons in your skiff! Nobody punctures my cedar barrels or spoils a waltz.',
+       'Put that away before the band stops playing and we cast your painter adrift.'
+      ],
+      about:[
+       'I built this pavilion in ninety-four after the shore landlords doubled dock fees and banned fiddles past ten. Out here in fourteen metres of water the only neighbour is the wind.',
+       'Every barrel beneath your boots is pitched tight with pine resin and bound in double iron hoops; she lifts and rolls gentle as a cradle.'
+      ]
+     }
+    },
+    {
+     id:'celeste',name:'Céleste Moreau',sex:'f',age:31,craft:'dance mistress',voiceAfter:'2027-01-28',
+     looks:'cream cotton blouse, pleated crimson skirt, fiddle tucked under one arm, ribbons pinned in her dark hair',temper:'lively',
+     day:[[6,[2.2,1.8],'rehearses waltz steps'],[10,[-4.6,1.4],'rosins her bow'],[14,[-2.0,-2.8],'calls daytime rehearsal'],[18,[.4,5.4],'greets evening boats'],[22,[2.0,1.6],'leads the night waltz']],
+     lines:{
+      hello:[
+       'Step straight onto the octagonal maple! If you brought a companion, press E together on the compass rose and we will play you a full waltz.',
+       'Céleste Moreau. If you sailed out solo, press twice and I will take the floor with you myself.',
+       'By day we rehearse footwork for the rolling barrels; by dusk the lanterns come alive and every boat within half a kilometre turns her helm toward the music.'
+      ],
+      again:[
+       'Back for another turn? Keep your knees soft on the crest of each swell and your turn stays smooth as glass.',
+       'Gaspard is still snoring on the bandstand bench if it is daylight, so tap the music stand to start a daytime rehearsal.'
+      ],
+      evening:['Listen to how clear the brass pipes carry over flat evening water! Come take the maple floor while the lanterns are bright.'],
+      rain:['Rain on the bell-cast shingle roof sounds like a snare drum keeping tempo for us. Step inside the colonnade and stay dry.'],
+      winter:['All winter I teach waltz steps in town parlours, counting the weeks until Hector launches the barrels again in May.'],
+      known:['Best dancer on the eastern lake! Whenever your lantern shows on the water we save you the opening waltz.'],
+      trouble:[
+       'This is a dance floor, not a tavern brawl. Put that away at once.',
+       'No blades under the lanterns. Step back to your boat if you want a fight.'
+      ],
+      about:[
+       'Waltzing on land is easy because the floorboards never move. Out here the barrels rock two degrees with every wave, and once you feel it you never want a stiff hall again.',
+       'When dusk settles, our glazed cupola sits eight metres above the lake so sailors spot the amber glow more than a kilometre away.'
+      ]
+     }
+    },
+    {
+     id:'gaspard',name:'Gaspard Leduc',sex:'m',age:44,craft:'cornetist',voiceAfter:'2027-01-28',
+     looks:'tilted woven straw boater, unbuttoned navy band jacket, polished brass cornet slung on a cord',temper:'easygoing',
+     day:[[6,'band-bench','asleep in the bandstand'],[17,[2.0,-3.2],'polishes his brass cornet'],[19,[2.2,-3.4],'plays cornet for the waltz'],[2,'band-bench','dozes after the last set']],
+     lines:{
+      hello:[
+       'Mmm? Oh, daylight already. Gaspard Leduc, first cornet and second napper. We played five encores last night for a pair of timber skiffs.',
+       'If the sun is high I am storing up breath on the bandstand bench. Come back at dusk and you will hear my brass bell half a kilometre down the east reach.',
+       'Hector lets visitors crank and mend the barrel-organ by day if you want to hear the pipes speak before sundown.'
+      ],
+      again:[
+       'Still waking up, friend. Did Hector get that third treble pipe seated properly yet?',
+       'At dusk the air cools over the lake and a single cornet note skips right across the water like a flat stone.'
+      ],
+      evening:['Wide awake now! Brass polished, valves oiled, and the lantern garlands glowing gold. Let us give the lake a proper waltz!'],
+      rain:['Best nap in the province is on this velvet bench with rain drumming on the cedar cupola overhead.'],
+      winter:['In winter I mend reeds and leather bellows by the stove, dreaming of open water and warm lantern glass.'],
+      known:['Always good to see a friend who knows both the daytime naps and the midnight waltzes.'],
+      trouble:[
+       'Easy there, do not dent my cornet bell. Put that weapon up.',
+       'Take that noise back to shore; this bench is for music and honest sleep.'
+      ],
+      about:[
+       'People ask why I sleep right in the bandstand all afternoon. Because the gentle barrel rock under these planks beats any featherbed on shore.',
+       'Hector built the curved cedar sounding-board behind us like a shell so every bar of brass and fiddle flies straight out across the water.'
+      ]
+     }
+    }
+   ],
+   finds:[
+    {
+     id:'tune-roll',x:-1.8,z:-4.2,y:.9,
+     label:'Read Hector’s 1894 barrel-organ tune roll',
+     text:'A pinned cedar-and-brass music roll inked in Hector Beaulieu’s careful hand: "Built June 1894 on twenty-four pitched cedar puncheons out past the east shoals, where no landlord can hush a fiddle. Rehearsals at two, organ-mending at noon, Gaspard asleep till five, lanterns lit at sundown." Tucked beside the brass tuning key are a flask of lamp oil, a parcel of maple sugar, and eight crowns.',
+     give:{oil:1,sugar:1,gold:8}
+    }
+   ]
+  }
+ ]
 
 const camps=[
  {

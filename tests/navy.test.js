@@ -438,6 +438,37 @@ test('quarterdeck mounts have independent reload and cannot be invoked as a forg
  }
 })
 
+test('a hot shot marks the struck side, a chain takes the mast, and repairs undo each',()=>{
+ const t=fixture(),{w,s,f,act}=t
+ launch(t);act('anchor')
+ function strike(kind){
+  f.shots.push({id:-210,x:s.x+4,z:s.z+1,y:1.1,yaw:-Math.PI/2,v:28,life:2,age:.1,arc:0,kind,dmg:12})
+  advance(w,1)
+ }
+ strike('hot')
+ const [side,y,z,r,before]=s.breaches[0]
+ assert.equal(side,1);assert.ok(y>.8&&y<1.1&&Math.abs(z-1)<.3&&r>.15)
+ assert.equal(before,s.rating);assert.ok(s.scorched&&s.fire)
+ s.rig=29;strike('chain')
+ assert.equal(s.mastAt,w.w.time);assert.equal(s.breaches.length,1)
+ s.fire=0;s.repair=7;advance(w,70)
+ assert.ok(!s.breaches);assert.equal(s.mastAt,undefined)
+ s.rig=100;advance(w,1);assert.ok(!s.scorched)
+})
+
+test('the sinking hull and floating spars outlive the salvage, never a captured ship',()=>{
+ const t=fixture(),{w,s,f}=t
+ launch(t);advance(w,2)
+ const e=enemy(f,82)
+ defeat(w,e,s)
+ const [lost]=f.foundering
+ assert.equal(lost.lost,w.w.time);assert.equal(lost.id,e.id);assert.equal(lost.hull,e.hull)
+ f.wrecks.length=0
+ advance(w,300);assert.equal(f.foundering.length,1)
+ advance(w,470);assert.equal(f.foundering,undefined)
+ defeat(w,enemy(f,92),s,true);assert.ok(!f.foundering)
+})
+
 test('a lost boarding fight returns a defeated player safely to the harbor',()=>{
  const t=fixture(),{w,s,act,f}=t
  launch(t);const e=enemy(f,22);e.lock=0;e.rig=5
@@ -447,7 +478,9 @@ test('a lost boarding fight returns a defeated player safely to the harbor',()=>
  s.hp=0;advance(w,1)
  // She goes down first, for as long as it takes to watch.
  assert.equal(s.board,null);assert.ok(s.hp<=0&&s.active);advance(w,20);assert.ok(s.active);assert.ok(s.lost)
- advance(w,80);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)
+ advance(w,80);assert.ok(s.active&&s.lost)
+ assert.equal(f.foundering[0].lost,s.lost)
+ advance(w,186);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)
 })
 test('whoever has seen enough of it may leave out the rest',()=>{
  const t=fixture(),{w,s,act}=t

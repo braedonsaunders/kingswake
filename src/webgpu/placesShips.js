@@ -26,16 +26,6 @@ export function scars(hurt,holed,shots){
   If(h.greaterThan(.01),()=>{
    const soot=char3(p.mul(.7)).mul(.6).add(char3(p.mul(2.3).add(4)).mul(.28),char3(p.mul(9)).mul(.12))
    c.mulAssign(mix(1,.1,smoothstep(.86,1.02,soot.add(h.mul(.5)))).mul(h.mul(.25).oneMinus()))
-   if(!holed)return
-   const k=vec3(1.05,1.25,.82),cell=p.mul(k).floor()
-   const r=cell.dot(vec3(12.9,78.2,37.7)).add(vec4(0,11.3,47.1,83.9)).sin().mul(43758.5).fract()
-   If(r.x.lessThan(h.mul(h,.62)),()=>{
-    const o=cell.add(.32,r.yzw.mul(.36)).div(k).sub(p).mul(vec3(.5,1,.72))
-    const jag=char3(p.mul(vec3(9,17,5))).sub(.5),d=o.length().add(jag.mul(.13)),w=r.y.mul(.13).add(.09)
-    const raw=vec3(.62,.43,.25).mul(char3(p.mul(vec3(7,46,3))).mul(.75).add(.55))
-    c.assign(mix(raw,c,smoothstep(w.mul(1.25),w.mul(2.1),d.add(o.y.abs().mul(.5)))))
-    c.assign(mix(vec3(.006,.005,.005),c,smoothstep(w.mul(.86),w.mul(1.08),d)))
-   })
   })
   // Recent hits stay exactly where the ball entered, even on a listing hull.
   if(holed)Loop(10,({i})=>{
