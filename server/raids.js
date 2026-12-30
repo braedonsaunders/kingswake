@@ -1,5 +1,5 @@
 import {fighterKit} from '../shared/kitOut.js'
-import {useRound,returnKit} from './kitOut.js'
+import {useRound,returnKit,visitingWatch} from './kitOut.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {factions,companies,factionAt,allegiance,between} from '../shared/factions.js'
 import {manages} from '../shared/stores.js'
@@ -621,6 +621,17 @@ function muster(world,c,now){
   if(call.men.every(m=>m.fell||m.aboard))return leave(world,c,'full')
   if(now-call.began>enough||!call.men.some(m=>ashore(m)&&m.want&&!m.done))return leave(world,c,'full')
   const busy=new Map();for(const m of call.men)if(ashore(m)&&m.on)busy.set(m.on,(busy.get(m.on)||0)+1)
+  if(area.combat&&near.length)for(const {q,t,hit} of visitingWatch(world,c,now)){
+   const m=targets(call).find(o=>distance(t,o.e)<=hit.range&&visible(area,t,o.e))
+   if(!m||!useRound(world,c,q,hit))continue
+   const e=m.e,from={x:t.x,y:t.y+1.45,z:t.z},ally={id:0,ally:true,skills:{fighting:0}}
+   q.ready=now+hit.reload+(hit.kind==='melee'?.55:.72)
+   if(hit.kind==='melee')area.strike(e,ally,hit.damage)
+   else{
+    cover(area,ally,from,{x:e.x,y:e.y+1.12,z:e.z},hit.damage)
+    if(hit.kind==='firearm')world.emit({type:'combat',shore:true,kind:'report',id:0,gun:hit.weapon,at:from,yaw:-facing(t,e),pitch:0})
+   }
+  }
   const aid=call.aid
   if(aid&&(w.factions[aid.faction].gone||!council(w,h,aid.faction)?.ally)){
    delete call.aid;tell(world,c)

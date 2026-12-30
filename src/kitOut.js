@@ -19,11 +19,15 @@ const tile=(o,stock)=>image(o)+'<span>'+labelOf(o)+'<small>'+effect(o,stock)+(o.
 const guard=n=>Math.round(n*100)+'%'
 export function makeEquipment(g,{send,modal,began,note}){
  let who,root,state,source,drag,waiting=false,serial=0
- const can=p=>p.hold!=null?!p.resident?.kid&&!p.resident?.dazed&&manages(g.w.province.holds?.find(h=>h.id===p.hold),g.p):p.ship!=null&&p.ship===g.p.ship.id&&!g.p.mate
+ function can(p){
+  if(p.hold!=null)return !p.resident?.kid&&!p.resident?.dazed&&manages(g.w.province.holds?.find(h=>h.id===p.hold),g.p)
+  if(p.ship!=null)return p.ship===g.p.ship.id&&!g.p.mate
+  return !!p.friend&&typeof p.id==='string'&&!p.population?.person?.kid
+ }
  const sendTo=(op,more={})=>{
   if(waiting)return
   waiting=true
-  send('kitOut',{op,hold:who.hold,ship:who.ship,index:who.index,serial,source,rev:state?.rev,...more})
+  send('kitOut',{op,key:who.hold==null&&who.ship==null?who.id:undefined,hold:who.hold,ship:who.ship,index:who.index,serial,source,rev:state?.rev,...more})
  }
  function open(p){
   who=p;state=source=root=null;serial++;waiting=false
@@ -45,7 +49,7 @@ export function makeEquipment(g,{send,modal,began,note}){
     <div class="ko-def"><span>${guard(f.guard)}<small>Blows stopped</small></span><span>${guard(f.shot)}<small>Shots stopped</small></span></div></header>
    <div class="ko-sides"><section><h3>Worn &amp; carried</h3><div class="ko-list">${cards}</div></section>
     <section><nav>${tabs}</nav><div class="ko-list ko-items">${list||'<p>No spare weapons or armour here.</p>'}</div></section></div>
-   <div class="ko-ammo">${state.ship?'Ship’s hold':'Town store'} · ${stock.powder||0} powder · ${stock.shot||0} shot · ${state.arrows} arrows <span>One powder and one shot per round.</span></div>
+   ${state.field?'<div class="ko-ammo">Only loaded rounds here. Town stores supply defenders during raids.</div>':`<div class="ko-ammo">${state.ship?'Ship’s hold':'Town store'} · ${stock.powder||0} powder · ${stock.shot||0} shot · ${state.arrows} arrows <span>One powder and one shot per round.</span></div>`}
    <footer><span aria-live="polite">${message?safe(message):pad.on?cap('A')+' Give or take back':'Click to give or take back. Drag to choose a hand.'}</span>
     ${armoury?'<button data-op="all">Equip everybody</button>':''}<button data-op="best">Best for them</button></footer>`
   root.querySelector('.ko-items').scrollTop=scroll
