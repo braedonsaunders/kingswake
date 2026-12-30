@@ -1,3 +1,5 @@
+import {routeTo,surveyCourse} from './chartCourse.js'
+export {approach} from './chartCourse.js'
 import {caves} from '../shared/caves/index.js'
 import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
@@ -51,51 +53,10 @@ export function depthAt(chart,q){
  const d=chart.sounding?.(q.x,q.z)
  return Number.isFinite(d)?Math.max(0,d):Math.max(0,-chart.height(q.x,q.z))
 }
-// An inland worksite belongs on the chart at its true position. The course
-// itself runs to nearby open water with room to turn and drop anchor.
-export function approach(chart,site,s){
- const possible=[]
- let reach=24000
- for(let i=0;i<72;i++){
-  const a=i*tau/72,dx=Math.sin(a),dz=Math.cos(a)
-  for(let d=8;d<reach;d+=d<650?7:Math.min(90,d*.012)){
-   const x=site.x+d*dx,z=site.z+dz*d
-   if(chart.fast&&chart.fast(x,z)>-2||chart.height(x,z)>-4.85||!chart.water(x,z))continue
-   const q={x,z,d}
-   possible.push(q)
-   reach=Math.min(reach,d+420)
-   break
-  }
- }
- const score=q=>q.d+range(q,s)*.045
- possible.sort((a,b)=>score(a)-score(b))
- const tried=[]
- for(const q of possible){
-  if(tried.some(p=>range(p,q)<85))continue
-  const route=plot(chart,s,q)
-  if(route.length&&route.length<=48){
-   // The survey clearance can deliberately understate a shallow bay.
-   // Walk down the final approach until 32 m short of the actual beach.
-   const at=d=>({x:q.x+(site.x-q.x)*d/q.d,z:q.z+(site.z-q.z)*d/q.d})
-   const need=draught(hulls[s.hull]||hulls.swift)
-   let wet=0
-   for(let i=2;i<Math.min(240,q.d+32);i+=2){
-    const p=at(i)
-    if(!chart.water(p.x,p.z)||chart.height(p.x,p.z)>-need)break
-    wet=i
-   }
-   const berth=at(Math.max(0,wet-32))
-   if(range(q,berth)>2&&route.length<48&&channel(chart,q,berth,need))route.push(berth)
-   return {point:{...route.at(-1),site,name:site.roomName||plans[site.kind]?.name||'Outpost'},route}
-  }
-  tried.push(q)
-  if(tried.length>=3)break
- }
- return null
-}
 // The chart and compass share one survey. Follow it until the next leg
 // opens up, or the helmsman takes us round the other side of an island.
 const courses=new WeakMap()
+export const plotting=chart=>!!courses.get(chart)?.pending
 export function pinCourse(chart,s,pin){
  // Only the pilot advances the ship's saved course. When steering by
  // hand a new pin can lead elsewhere without erasing that course.
@@ -106,6 +67,7 @@ export function pinCourse(chart,s,pin){
  // even a few metres can make the very same pin reachable.
  if(chart.height(s.x,s.z)>-need){courses.delete(chart);return []}
  if(!c||c.id!==s.id||c.hull!==s.hull||range(c.pin,pin)>(pin.track?20:0))c=null
+ if(c?.pending)return c.path
  if(c&&range(c.from,s)<(c.path[1]&&range(s,c.path[0])<48?2:12))return c.path
  if(c){
   const [next]=c.path
@@ -115,10 +77,14 @@ export function pinCourse(chart,s,pin){
   }else if(range(c.from,s)>100)c=null
  }
  if(!c){
-  let path=plot(chart,s,pin)
-  if(!path.length)path=approach(chart,pin,s)?.route||[]
-  c={id:s.id,hull:s.hull,pin:{x:pin.x,z:pin.z},from:{x:s.x,z:s.z},path}
+  c={id:s.id,hull:s.hull,pin:{x:pin.x,z:pin.z},from:{x:s.x,z:s.z},path:[]}
   courses.set(chart,c)
+  if(chart.paper?.course&&!chart.paper.failed){
+   c.pending=true
+   surveyCourse(chart,s,pin,true).then(path=>{c.path=path;c.pending=false})
+   return c.path
+  }
+  c.path=routeTo(chart,s,pin,true)
  }
  while(c.path.length>1&&range(s,c.path[0])<45&&channel(chart,s,c.path[1],need))c.path=c.path.slice(1)
  return c.path
@@ -594,7 +560,9 @@ export function mapTools(chart){
    if(job&&!idle)survey()
    const time=Math.floor(game.w.time*10),pin=game.p.waypoint||game.lakePin
    const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,!!job,layered].join('/')
-   const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
+   // The dotted course can arrive after the page has come to rest.
+   const course=courses.get(chart)?.path
+   const same=canvas.course===course&&canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
    const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
    if(moved&&canvas.viewKey&&!canvas.settling)pauseUploads()
    canvas.viewKey=key;canvas.hover=hover
@@ -616,7 +584,7 @@ export function mapTools(chart){
     return moved||pointed||sailing
    }
    if(!layered&&cache?.still&&same&&!sailing&&!moved&&ease===1){reading();return pointed}
-   canvas.stamp=stamp;canvas.entries=canvas.marks;canvas.preview=preview
+   canvas.course=course;canvas.stamp=stamp;canvas.entries=canvas.marks;canvas.preview=preview
    ease=layered||same&&!moved||now-clock>400?1:1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);clock=now;beat++
    if(!layered&&(cache?.key!==key||!cache.still)){
     tiles.work(4);lay=tiles.plan(a,b,scale)
@@ -719,7 +687,7 @@ export function mapTools(chart){
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
   const route=preview?.length?preview:s.route
-  const course=preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
+  const course=preview===false?[]:preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
   if(course.length){
    c.setLineDash(course===route?[5,4]:[2,4]);let prev=s
    if(!mini)c.lineDashOffset=-game.clock*6
