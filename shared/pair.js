@@ -157,7 +157,8 @@ export function divePos(st,time){
  if(!st||!(st.until>time)){
   return {
    active:false,drop:0,bellY:DIVE_REST_Y,air:1,flywheel:0,
-   bubbles:0,phase:'rest',remaining:0,paired:false
+   bubbles:0,phase:'rest',remaining:0,paired:false,
+   found:false,depthFrac:0,touchdown:false
   }
  }
  const t=time??st.at??0
@@ -177,9 +178,12 @@ export function divePos(st,time){
  const air=min(1,max(0,(st.air??.85)-dt*(st.paired?.014:0)))
  const flywheel=(st.pump||0)*1.9+(st.solo?age*2.6:age*.9)
  const bubbles=bellY<.25?min(1,.45+(st.paired?.45:.25)+(air>.5?.2:0)):0
+ const depthFrac=min(1,max(0,drop/DIVE_MAX_DEPTH))
+ const touchdown=drop>=DIVE_MAX_DEPTH-1.5
  return {
   active:true,drop,bellY,air,flywheel,bubbles,phase,
-  remaining:ceil(rem),paired:!!st.paired
+  remaining:ceil(rem),paired:!!st.paired,
+  found:!!st.found,depthFrac,touchdown
  }
 }
 

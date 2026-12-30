@@ -615,7 +615,7 @@ function startDive(world,host,guest,site,mark,cfg,tell){
  const hq=host.travel
  state[site.id+'.dive']={
   at:roundN(now,100),start:roundN(now,100),until:roundN(until,100),
-  depth:0,air:.86,pump:0,haul:0,paired:!!guest,solo:guest?'':cfg.resident
+  depth:0,air:.86,pump:0,haul:0,found:0,paired:!!guest,solo:guest?'':cfg.resident
  }
  diveMeta.set(world,{site:site.id,mark:mark.id,lastTick:now,foundSent:false,lowWarnAt:-99})
  if(guest){
@@ -638,7 +638,7 @@ function startDive(world,host,guest,site,mark,cfg,tell){
  return true
 }
 
-export function diveInput(world,p,op){
+export function diveInput(world,p,op,tell){
  const d=p?.doing,tr=d?.track
  if(d?.k!=='dive'||!tr)return false
  const state=world.w?.province?.sites?.state,st=state?.[tr.site+'.dive']
@@ -656,6 +656,29 @@ export function diveInput(world,p,op){
    if(tr.pair!=null){
     const other=world.active.get(tr.pair)
     if(other)world.msg(p.name+' tugs the copper signal line from below: keep the air pump turning!','bell-ship',other.id)
+   }
+  }
+  return true
+ }
+ if(op==='salvage'){
+  if(role!==0||st.found||(st.depth||0)<DIVE_MAX_DEPTH-1.5)return false
+  st.found=1
+  st.foundAt=roundN(now,100)
+  st.at=roundN(now,100)
+  world.emit({type:'site',site:tr.site,mark:tr.mark,op:'divesalvage',id:p.id})
+  const riders=diveRiders(world,tr.site)
+  for(const o of riders){
+   const first=grantOnce(world,o,'wahnapitae-log-tube','oil',tell)
+   const payGold=first?12:4
+   o.gold=(o.gold||0)+payGold
+   if(o.id===p.id){
+    world.msg(first
+     ?'You work the iron grapple through the bottom well and draw up the Wahnapitae’s sealed brass log-tube, stamped November 1884 (+12 crowns and a tin of beacon oil).'
+     :'You snag a stamped Lake Superior copper ingot from the Wahnapitae’s spilled cargo ledge (+4 crowns).','coin',o.id)
+   }else{
+    world.msg(first
+     ?p.name+' jerks the signal line twice from thirteen metres down: the Wahnapitae’s sealed brass log-tube is in the basket (+12 crowns and a tin of beacon oil).'
+     :p.name+' hooks a copper ingot off the wreck ledge below (+4 crowns).','coin',o.id)
    }
   }
   return true

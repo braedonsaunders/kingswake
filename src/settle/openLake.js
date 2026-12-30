@@ -10,7 +10,7 @@ import {
 import {rockMaterial} from '../wildRocks.js'
 import {windAt} from '../../shared/navy.js'
 import {floatPose} from '../../shared/sites.js'
-import {DIVE_BELL_X,DIVE_BELL_Z,DIVE_PUMP_X,DIVE_PUMP_Z,divePos} from '../../shared/pair.js'
+import {DIVE_BELL_X,DIVE_BELL_Z,DIVE_PUMP_X,DIVE_PUMP_Z,DIVE_MAX_DEPTH,divePos} from '../../shared/pair.js'
 
 const {PI,sin,cos,min,max,abs,hypot,atan2}=Math
 
@@ -790,6 +790,211 @@ function buildWanigan(kit){
  })
 }
 
+// Weathered painted wooden tug name board ("WAHNAPITAE · 1884") readable at 4-6 m through the bell porthole.
+function makeWahnapitaeBoardTex(){
+ const c=document.createElement('canvas');c.width=512;c.height=128
+ const g=c.getContext('2d')
+ const bg=g.createLinearGradient(0,0,0,128)
+ bg.addColorStop(0,'#17241e');bg.addColorStop(.55,'#141f1a');bg.addColorStop(1,'#1c271d')
+ g.fillStyle=bg;g.fillRect(0,0,512,128)
+ for(let y=0;y<128;y+=4){
+  g.fillStyle=y%8===0?'rgba(255,245,220,.05)':'rgba(0,0,0,.14)'
+  g.fillRect(0,y,512,2)
+ }
+ g.strokeStyle='rgba(226,194,120,.86)';g.lineWidth=4
+ g.strokeRect(10,10,492,108)
+ g.strokeStyle='rgba(226,194,120,.38)';g.lineWidth=1.5
+ g.strokeRect(17,17,478,94)
+ for(const [bx,by] of [[24,24],[488,24],[24,104],[488,104]]){
+  g.fillStyle='#967a44';g.beginPath();g.arc(bx,by,5,0,PI*2);g.fill()
+ }
+ g.textAlign='center';g.textBaseline='middle'
+ g.font='bold 58px Georgia, serif'
+ g.fillStyle='rgba(6,10,8,.9)';g.fillText('WAHNAPITAE',259,55)
+ g.fillStyle='#f6e8c2';g.fillText('WAHNAPITAE',256,52)
+ g.font='bold 21px Georgia, serif'
+ g.fillStyle='#d4c290';g.fillText('LAKE NIPISSING · 1884',256,95)
+ const alg=g.createLinearGradient(0,94,0,128)
+ alg.addColorStop(0,'rgba(44,68,46,0)');alg.addColorStop(1,'rgba(34,54,36,.44)')
+ g.fillStyle=alg;g.fillRect(0,94,512,34)
+ const tex=new T.CanvasTexture(c)
+ tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ return tex
+}
+
+// Brushed & riveted aged dark-brass interior bulkhead texture (authentic tarnished cabin plates, never flat yellow!).
+function makeAgedBrassTex(){
+ const c=document.createElement('canvas');c.width=256;c.height=256
+ const g=c.getContext('2d')
+ const gr=g.createLinearGradient(0,0,0,256)
+ gr.addColorStop(0,'#7b582c');gr.addColorStop(.48,'#6a4a24');gr.addColorStop(1,'#4d3418')
+ g.fillStyle=gr;g.fillRect(0,0,256,256)
+ const rng=makeRng(1884)
+ // Subtle hammered dimples & oil-rubbed tarnish mottling
+ for(let i=0;i<260;i++){
+  const x=rng()*256,y=rng()*256,r=4+rng()*14
+  g.fillStyle=rng()>.5?'rgba(220,175,98,.055)':'rgba(24,15,6,.085)'
+  g.beginPath();g.arc(x,y,r,0,PI*2);g.fill()
+ }
+ // Horizontal brushed grain & dark riveted panel seams
+ for(let y=0;y<256;y+=3){
+  g.fillStyle=y%6===0?'rgba(255,216,140,.03)':'rgba(18,10,4,.045)'
+  g.fillRect(0,y,256,1)
+ }
+ g.strokeStyle='rgba(20,12,4,.55)';g.lineWidth=3
+ g.strokeRect(2,2,252,124);g.strokeRect(2,128,252,126)
+ for(const sy of [12,118,138,244])for(let x=14;x<250;x+=28){
+  g.fillStyle='rgba(18,10,4,.55)';g.beginPath();g.arc(x+1,sy+1,3.4,0,PI*2);g.fill()
+  g.fillStyle='rgba(198,150,76,.65)';g.beginPath();g.arc(x,sy,3.0,0,PI*2);g.fill()
+ }
+ const tex=new T.CanvasTexture(c)
+ tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.repeat.set(4,2)
+ tex.colorSpace=T.SRGBColorSpace
+ return tex
+}
+
+// Brass depth & air-pressure dial mounted inside the dry diving bell beside the front porthole.
+function makeDepthGaugeTex(){
+ const c=document.createElement('canvas');c.width=256;c.height=256
+ const g=c.getContext('2d')
+ g.fillStyle='#241a10';g.fillRect(0,0,256,256)
+ const face=g.createRadialGradient(128,128,14,128,128,116)
+ face.addColorStop(0,'#e8dcb8');face.addColorStop(.78,'#c6b488');face.addColorStop(1,'#7d6b48')
+ g.fillStyle=face;g.beginPath();g.arc(128,128,114,0,PI*2);g.fill()
+ g.strokeStyle='#2c2116';g.lineWidth=5;g.beginPath();g.arc(128,128,108,0,PI*2);g.stroke()
+ for(let i=0;i<=16;i++){
+  const a=PI*.78+i*(PI*1.44/16),maj=i%4===0
+  g.strokeStyle=i>=13?'#7e2118':'#241c13';g.lineWidth=maj?4:2
+  g.beginPath()
+  g.moveTo(128+cos(a)*(maj?78:88),128+sin(a)*(maj?78:88))
+  g.lineTo(128+cos(a)*103,128+sin(a)*103);g.stroke()
+ }
+ g.fillStyle='#221a12';g.textAlign='center';g.font='bold 22px Georgia, serif'
+ g.fillText('DEPTH',128,88)
+ g.font='bold 16px Georgia, serif';g.fillText('42 FT · AIR',128,176)
+ g.strokeStyle='#7a1e16';g.lineWidth=5
+ g.beginPath();g.moveTo(128,128);g.lineTo(186,86);g.stroke()
+ g.fillStyle='#8c6930';g.beginPath();g.arc(128,128,11,0,PI*2);g.fill()
+ const tex=new T.CanvasTexture(c)
+ tex.colorSpace=T.SRGBColorSpace
+ return tex
+}
+
+// Soft striated volumetric underwater light-shaft texture (pure CanvasTexture, 100% WebGPU).
+function makeShaftTex(){
+ const c=document.createElement('canvas');c.width=128;c.height=256
+ const g=c.getContext('2d')
+ const img=g.createImageData(128,256),d=img.data
+ for(let y=0;y<256;y++){
+  const v=y/255
+  const vf=Math.min(1,v/.10)*Math.pow(1-v,1.05)
+  for(let x=0;x<128;x++){
+   const u=x/127
+   const edge=Math.pow(Math.sin(u*PI),2.0)
+   const streak=.62+.24*Math.sin(u*PI*5+.4)+.14*Math.sin(u*PI*11+1.7)
+   const a=Math.max(0,Math.min(1,edge*vf*streak))
+   const k=(y*128+x)*4
+   d[k]=210;d[k+1]=252;d[k+2]=240;d[k+3]=Math.round(a*255)
+  }
+ }
+ g.putImageData(img,0,0)
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+ return tex
+}
+
+// Soft organic bottom-silt cloud puff texture (zero square edges).
+function makeSiltTex(){
+ const c=document.createElement('canvas');c.width=128;c.height=128
+ const g=c.getContext('2d')
+ const gr=g.createRadialGradient(64,64,6,64,64,62)
+ gr.addColorStop(0,'rgba(154,138,96,.92)')
+ gr.addColorStop(.42,'rgba(118,108,74,.58)')
+ gr.addColorStop(.75,'rgba(84,80,58,.22)')
+ gr.addColorStop(1,'rgba(68,70,52,0)')
+ g.fillStyle=gr;g.fillRect(0,0,128,128)
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+ return tex
+}
+
+// Sculpted multi-part Lake Nipissing Lake Sturgeon (Acipenser fulvescens) with dorsal/lateral scutes,
+// flattened shovel snout, sensory barbels, swept tapered fins, and articulated heterocercal tail!
+function buildSturgeonModel(disposables){
+ const bodyParts=[],tailParts=[]
+ const prof=[
+  new T.Vector2(.003,1.18),new T.Vector2(.058,1.06),new T.Vector2(.108,.88),
+  new T.Vector2(.162,.60),new T.Vector2(.198,.24),new T.Vector2(.188,-.14),
+  new T.Vector2(.142,-.50),new T.Vector2(.088,-.80),new T.Vector2(.050,-1.02)
+ ]
+ const body=new T.LatheGeometry(prof,14)
+ body.rotateX(PI/2)
+ const bp=body.attributes.position
+ for(let i=0;i<bp.count;i++){
+  const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i)
+  const snoutFlat=z>.65?1-(z-.65)*.55:1
+  const ny=y<0?y*.58*snoutFlat:y*.88*snoutFlat
+  const nx=x*(z>.75?1.15:.90)
+  bp.setXYZ(i,nx,ny,z)
+ }
+ body.computeVertexNormals()
+ const fishShade=(x,y,z)=>{
+  const belly=y<-.03?1.48:y<.05?1.10:.74
+  const mottle=.90+.16*sin(z*9.2+x*11)*cos(z*5.4)
+  return belly*mottle
+ }
+ addPart(bodyParts,body,0x7b8062,fishShade)
+ // Dorsal & lateral rows of armored diamond bony scutes
+ for(let i=0;i<10;i++){
+  const z=.54-i*.15,r=i<4?.132+.010*i:.162-(i-4)*.017
+  const sc=new T.OctahedronGeometry(.036,0)
+  sc.scale(.62,.50,1.45);sc.translate(0,r,z)
+  addPart(bodyParts,sc,0xd8cca8)
+  if(i>=1&&i<=8){
+   for(const sx of [-1,1]){
+    const ls=new T.OctahedronGeometry(.026,0)
+    ls.scale(.40,.52,1.25);ls.translate(sx*(r+.015),.01,z-.04)
+    addPart(bodyParts,ls,0xc6bc98)
+   }
+  }
+ }
+ // Tapered swept organic pectoral, pelvic & dorsal fins (smooth tapered cones, zero blocky boxes!)
+ for(const sx of [-1,1]){
+  const pec=new T.ConeGeometry(.12,.38,5)
+  pec.scale(.20,1,.85);pec.rotateZ(-sx*1.38);pec.rotateY(-sx*.38);pec.translate(sx*.26,-.075,.28)
+  addPart(bodyParts,pec,0x6d7254)
+  const pel=new T.ConeGeometry(.075,.20,5)
+  pel.scale(.20,1,.80);pel.rotateZ(-sx*1.32);pel.rotateY(-sx*.35);pel.translate(sx*.14,-.08,-.36)
+  addPart(bodyParts,pel,0x696e52)
+  const iris=new T.SphereGeometry(.028,7,6);iris.translate(sx*.108,.036,.82)
+  addPart(bodyParts,iris,0xc8ae60)
+  const eye=new T.SphereGeometry(.018,6,6);eye.translate(sx*.122,.038,.83)
+  addPart(bodyParts,eye,0x141712)
+  for(const bz of [.92,.99]){
+   addPart(bodyParts,beamGeo([sx*(bz>.96?.028:.055),-.03,bz],[sx*(bz>.96?.038:.078),-.14,bz+.03],.007,.003,5),0xd4c8a2)
+  }
+ }
+ const dors=new T.ConeGeometry(.10,.26,5)
+ dors.scale(.20,1,.95);dors.rotateX(-.65);dors.translate(0,.16,-.56)
+ addPart(bodyParts,dors,0x666c50)
+
+ const upLobe=new T.ConeGeometry(.13,.60,5)
+ upLobe.scale(.22,1,.85);upLobe.rotateX(-1.12);upLobe.translate(0,.16,-.26)
+ addPart(tailParts,upLobe,0x74785b)
+ const loLobe=new T.ConeGeometry(.10,.34,5)
+ loLobe.scale(.22,1,.8);loLobe.rotateX(-2.15);loLobe.translate(0,-.09,-.15)
+ addPart(tailParts,loLobe,0xaba788)
+
+ const bGeo=mergeParts(bodyParts),tGeo=mergeParts(tailParts)
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.10})
+ disposables.push(bGeo,tGeo,mat)
+ return ()=>{
+  const g=new T.Group()
+  const bm=new T.Mesh(bGeo,mat),tm=new T.Mesh(tGeo,mat)
+  tm.position.set(0,0,-1.00)
+  g.add(bm,tm)
+  return {g,tail:tm}
+ }
+}
+
 // ── 2. MANITOU SHOAL SURVEY & DIVING TENDER (`survey-barge`) ──
 function buildSurveyBarge(kit){
  const {site:s,root,scene}=kit
@@ -949,60 +1154,101 @@ function buildSurveyBarge(kit){
   addPart(rMetalParts,beamGeo([wx,wy,wz],[wx+cos(a)*.66,wy+sin(a)*.36,wz+sin(a)*.48],.024,.02,6),0xaa843a,wet)
  }
 
- // 2. WORTH DIVING 13 METRES FOR: The 14 m Shield Granite Canyon & Sunken 1880s Paddle-Tug "Wahnapitae"!
- // Centered right around the diving bell's bottom landing zone (local x:1.0, z:10.6, y:-14.6..-9.8 m)!
- const fx0=DIVE_BELL_X,fz0=DIVE_BELL_Z,floorY=-12.8
- // Folded dark Shield granite canyon floor & dramatic flanking ledges.
+ // 2. WORTH DIVING 13 METRES FOR: Granite Canyon, Sunken Paddle-Tug "Wahnapitae" + Name Board, Light Shafts, Sturgeon & Salvage!
+ // floorY = -11.25 places the granite canyon floor right beneath the bell bottom landing (bellY = -11.05)!
+ const fx0=DIVE_BELL_X,fz0=DIVE_BELL_Z,floorY=-11.25
  for(const [rx,ry,rz,sx,sy,sz] of [
-  [fx0,floorY-.8,fz0,18,1.8,18],
-  [fx0-6.2,floorY+1.4,fz0+2.5,6.5,5.2,8.5],
-  [fx0+6.8,floorY+1.8,fz0+4.2,7.2,5.8,8.0],
-  [fx0+.5,floorY+2.4,fz0+9.2,13.0,6.2,5.5],
-  [fx0-3.2,floorY+.5,fz0+4.8,4.6,2.2,4.2]
+  [fx0,floorY-.82,fz0+1.5,20,1.65,20],
+  [fx0-6.2,floorY+1.5,fz0+3.2,6.5,5.4,9.0],
+  [fx0+6.6,floorY+1.7,fz0+4.0,7.0,5.8,8.5],
+  [fx0+.4,floorY+2.5,fz0+9.8,14.0,6.4,5.2],
+  [fx0-1.4,floorY+.24,fz0+3.1,2.8,.85,2.2]
  ]){
   const g=new T.DodecahedronGeometry(1,2),pos=g.attributes.position
   for(let i=0;i<pos.count;i++){
    const vx=pos.getX(i),vy=pos.getY(i),vz=pos.getZ(i)
-   const n=.86+.24*sin(vx*2.9+vz*3.1+rRng())
-   pos.setXYZ(i,vx*sx*.5*n,vy*sy*.5,vz*sz*.5*n)
+   const n=.88+.20*sin(vx*2.9+vz*3.1+rRng())
+   pos.setXYZ(i,vx*sx*.5*n,vy*sy*.5*(vy>0&&ry<floorY?.45:1),vz*sz*.5*n)
   }
-  g.translate(rx,ry,rz);addPart(rRockParts,g,0x49515a)
+  g.translate(rx,ry,rz);addPart(rRockParts,g,0x4c545d)
  }
- // Sunken timber paddle-tug "Wahnapitae" resting canted 4.8 m ahead of the diving bell window!
- const tx0=fx0+.4,ty0=floorY+.6,tz0=fz0+5.2
- // Broken oak keel, stern-post, canted deck & 9 curved hull ribs!
- addPart(rWoodParts,beamGeo([tx0-4.6,ty0-.2,tz0-.6],[tx0+4.2,ty0+.7,tz0+.8],.32,.26,8),0x524030)
- addBox(rWoodParts,6.2,.18,2.8,tx0-.2,ty0+.65,tz0+.1,0x5f4b38,null,.16)
- for(let i=0;i<9;i++){
-  const u=(i/8-.5)*7.6,rx=tx0+u,rz=tz0+u*.16
-  addPart(rWoodParts,beamGeo([rx,ty0,rz-1.5],[rx,ty0+2.1+sin(i*.6)*.45,rz-1.85],.11,.08,7),0x5d4936)
-  addPart(rWoodParts,beamGeo([rx,ty0,rz+1.5],[rx,ty0+1.9+cos(i*.5)*.4,rz+1.75],.11,.08,7),0x4e3d2d)
+
+ // Readable sunken 1880s wooden paddle-tug "WAHNAPITAE" resting 4.8 m directly ahead of the bell porthole!
+ // Note: looking +Z from the bell, +X is screen-LEFT and -X is screen-RIGHT!
+ const tugGroup=new T.Group()
+ tugGroup.position.set(fx0+.10,floorY+.12,fz0+4.95)
+ tugGroup.rotation.set(.04,.08,-.10)
+ bedrockHost.add(tugGroup)
+ const twParts=[],tmParts=[],tpParts=[]
+ addPart(twParts,beamGeo([-4.2,.10,0],[4.1,.25,0],.26,.22,8),0x4b3a2b)
+ addBox(twParts,7.0,.18,2.7,0,.78,.85,0x5a4634)
+ for(let sRow=0;sRow<7;sRow++){
+  const sy=.28+sRow*.23
+  const pCol=sRow%3===0?0x5c4734:sRow%2?0x68513c:0x4f3e2e
+  addBox(twParts,4.4,.20,.11,-.25,sy,-.42,pCol)
+  if(sRow!==2&&sRow!==3)addBox(twParts,2.2,.20,.11,2.95,sy,-.42,pCol)
  }
- // Towering 3.4 m spoked iron-and-oak side paddlewheel standing upright right outside the bell porthole!
- const pwx=tx0-1.9,pwy=ty0+1.9,pwz=tz0-1.55
- for(const dzOff of [-.38,.38]){
-  const pwRim=new T.TorusGeometry(1.65,.075,8,24);pwRim.rotateY(.22);pwRim.translate(pwx,pwy,pwz+dzOff)
-  addPart(rMetalParts,pwRim,0x49443e)
+ addBox(tpParts,7.2,.11,.16,0,1.82,-.46,0xd8ceba)
+ addBox(tpParts,7.2,.22,.13,0,1.98,-.44,0x27352e)
+ addPart(twParts,beamGeo([-3.5,.12,-.38],[-4.05,2.15,-.38],.14,.11,7),0x5a4634)
+ for(let i=0;i<11;i++){
+  const rx=-3.2+i*.64
+  addPart(twParts,beamGeo([rx,.18,-.28],[rx,2.12+sin(i*.5)*.16,-.32],.095,.075,6),0x483829)
+  addPart(twParts,beamGeo([rx,.18,1.95],[rx,1.95+cos(i*.5)*.2,2.1],.095,.075,6),0x3f3124)
  }
- addHorizCyl(rMetalParts,.28,.28,1.15,12,pwx,pwy,pwz,0x3c4340,null,PI/2,.22,0)
+ // Pilothouse frame, spoked brass helm & engine telegraph atop the deck (slightly right-of-center)
+ for(const [px2,pz2] of [[-1.65,.2],[-.15,.2],[-1.65,1.5],[-.15,1.5]]){
+  addBox(twParts,.13,1.55,.13,px2,.86,pz2,0x644e39)
+ }
+ addBox(tpParts,1.72,.12,1.52,-.9,2.38,.85,0x36443d)
+ addBox(tpParts,1.62,.58,.10,-.9,.92,.20,0xc6bca6)
+ const hRim=new T.TorusGeometry(.34,.032,7,16);hRim.translate(-.9,1.56,.46)
+ addPart(tmParts,hRim,0xb89248)
+ addCyl(tmParts,.14,.19,1.08,10,-2.15,.86,.45,0x8a723e)
+ addCyl(tmParts,.18,.18,.22,10,-2.15,1.92,.45,0x4c7866)
+ // Fallen riveted iron smokestack leaning aft from the boiler deck
+ addPart(tmParts,beamGeo([.45,.95,.95],[1.85,2.75,1.55],.34,.31,12),0x3b3532)
+ // Upright 3.1 m spoked iron-and-oak side paddlewheel on the left (+X = screen-LEFT) framing the name board!
+ const pwx=2.05,pwy=1.74,pwz=-.68
+ for(const dzOff of [-.34,.34]){
+  const pwRim=new T.TorusGeometry(1.48,.07,8,24);pwRim.translate(pwx,pwy,pwz+dzOff)
+  addPart(tmParts,pwRim,0x52483f)
+ }
+ addHorizCyl(tmParts,.24,.24,1.04,12,pwx,pwy,pwz,0x424a45,null,PI/2,0,0)
  for(let i=0;i<10;i++){
   const a=i*PI/5,ca=cos(a),sa=sin(a)
-  addPart(rMetalParts,beamGeo([pwx,pwy,pwz-.36],[pwx+ca*1.65,pwy+sa*1.65,pwz-.36],.045,.038,6),0x544a40)
-  addPart(rMetalParts,beamGeo([pwx,pwy,pwz+.36],[pwx+ca*1.65,pwy+sa*1.65,pwz+.36],.045,.038,6),0x544a40)
-  // Oak paddle float blades spanning the twin rims!
-  addBox(rWoodParts,.12,.38,.86,pwx+ca*1.58,pwy+sa*1.58-.19,pwz,0x6e563e,null,.22)
+  addPart(tmParts,beamGeo([pwx,pwy,pwz-.32],[pwx+ca*1.48,pwy+sa*1.48,pwz-.32],.042,.035,6),0x5a4e42)
+  addPart(tmParts,beamGeo([pwx,pwy,pwz+.32],[pwx+ca*1.48,pwy+sa*1.48,pwz+.32],.042,.035,6),0x5a4e42)
+  addBox(twParts,.11,.34,.76,pwx+ca*1.42,pwy+sa*1.42-.17,pwz,0x765c42)
  }
- // Tarnished brass ship's binnacle & engine telegraph still standing on the canted tug deck!
- addCyl(rMetalParts,.18,.24,1.28,10,tx0+1.4,ty0+.82,tz0-.2,0x7d6b3c)
- addCyl(rMetalParts,.22,.22,.24,10,tx0+1.4,ty0+2.05,tz0-.2,0x4a7564) // verdigris brass binnacle hood!
- // Spilled freight barrels & gleaming copper ingots scattered on the granite ledge right below the bell!
- for(let i=0;i<7;i++){
-  const ix=fx0-2.2+i*.75,iz=fz0+3.0+(i%3)*.55
-  addBox(rMetalParts,.44,.16,.20,ix,floorY+.42,iz,i%2?0xc47546:0xa65f38,null,i*.5) // gleaming copper ingots!
+ const twGeo=mergeParts(twParts),tmGeo=mergeParts(tmParts),tpGeo=mergeParts(tpParts)
+ disposables.push(twGeo,tmGeo,tpGeo)
+ tugGroup.add(new T.Mesh(twGeo,timberMat),new T.Mesh(tmGeo,metalMat),new T.Mesh(tpGeo,paintMat))
+
+ // Crisp weathered painted wooden NAME BOARD ("WAHNAPITAE · 1884") centered dead-ahead of the front porthole!
+ const boardTex=makeWahnapitaeBoardTex()
+ const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.55,metalness:.06,emissive:0x322918,emissiveIntensity:.34})
+ const boardBack=new T.Mesh(new T.BoxGeometry(2.32,.56,.08),timberMat)
+ boardBack.position.set(-.68,1.50,-.52)
+ const boardFace=new T.Mesh(new T.PlaneGeometry(2.24,.50),boardMat)
+ boardFace.position.set(-.68,1.50,-.565)
+ boardFace.rotation.y=PI
+ tugGroup.add(boardBack,boardFace)
+ disposables.push(boardTex,boardMat,boardBack.geometry,boardFace.geometry)
+
+ // Spilled freight barrels & copper ingots scattered along the granite canyon floor
+ for(let i=0;i<6;i++){
+  const ix=fx0-1.6+i*.58,iz=fz0+3.45+(i%2)*.42
+  addBox(rMetalParts,.40,.14,.18,ix,floorY+.28,iz,i%2?0xcc7c48:0xad6238,null,i*.45)
  }
- for(const [bx2,bz2] of [[fx0+2.8,fz0+2.6],[fx0+3.5,fz0+3.1],[fx0-3.2,fz0+3.1]]){
-  addHorizCyl(rWoodParts,.32,.30,.82,10,bx2,floorY+.38,bz2,0x634d38,null,0,bx2,PI/2)
+ for(const [bx2,bz2] of [[fx0+2.4,fz0+3.3],[fx0-2.5,fz0+3.5]]){
+  addHorizCyl(rWoodParts,.30,.28,.78,10,bx2,floorY+.30,bz2,0x664e38,null,0,bx2,PI/2)
  }
+ // Raised granite salvage ledge & open captain's chart-box visible cleanly in the lower-right of the porthole!
+ const slx=fx0-.88,sly=floorY+.78,slz=fz0+3.35
+ addBox(rRockParts,1.45,.66,1.15,slx,floorY+.06,slz,0x4c545d)
+ addBox(rWoodParts,.72,.26,.44,slx,sly-.10,slz,0x5a402a,null,.32)
+ addBox(rMetalParts,.76,.05,.46,slx,sly+.08,slz,0x8a6d38,null,.32)
 
  const rRockGeo=mergeParts(rRockParts),rMetalGeo=mergeParts(rMetalParts),rWoodGeo=mergeParts(rWoodParts)
  disposables.push(rRockGeo,rMetalGeo,rWoodGeo)
@@ -1011,21 +1257,97 @@ function buildSurveyBarge(kit){
  const rWoodM=new T.Mesh(rWoodGeo,timberMat);rWoodM.castShadow=true;rWoodM.receiveShadow=true
  bedrockHost.add(rRockM,rMetalM,rWoodM)
 
- // 3. Five Ancient Lake Nipissing Sturgeon (1.6-2.4 m!) gliding calmly past the diving bell portholes!
- const sturGeo=new T.ConeGeometry(.20,1.95,7);sturGeo.rotateX(-PI/2)
- const tailGeo=new T.ConeGeometry(.18,.62,5);tailGeo.rotateX(PI/2);tailGeo.translate(0,.04,-1.05)
- const finGeo=new T.BoxGeometry(.72,.04,.24);finGeo.translate(0,-.08,.22)
- const sturMat=new T.MeshStandardMaterial({color:0x6f7358,roughness:.42,metalness:.14})
- const bellyMat=new T.MeshStandardMaterial({color:0xb5b194,roughness:.5})
- disposables.push(sturGeo,tailGeo,finGeo,sturMat,bellyMat)
- const sturgeons=Array.from({length:5},(_,i)=>{
+ // SOMETHING TO FIND: The Wahnapitae's gleaming sealed brass log-tube resting on the open salvage box!
+ const findGroup=new T.Group()
+ findGroup.position.set(slx,sly+.26,slz-.05)
+ findGroup.rotation.set(.18,.42,-.10)
+ const fTubeMat=new T.MeshStandardMaterial({
+  color:0xe8bc5a,emissive:0x784e10,emissiveIntensity:.65,roughness:.26,metalness:.74
+ })
+ const fWaxMat=new T.MeshStandardMaterial({color:0x9c281e,emissive:0x420e08,emissiveIntensity:.45,roughness:.45})
+ const fTube=new T.Mesh(new T.CylinderGeometry(.078,.078,.54,14).rotateZ(PI/2),fTubeMat)
+ const fCap1=new T.Mesh(new T.CylinderGeometry(.092,.092,.085,14).rotateZ(PI/2).translate(-.27,0,0),fTubeMat)
+ const fCap2=new T.Mesh(new T.CylinderGeometry(.092,.092,.085,14).rotateZ(PI/2).translate(.27,0,0),fTubeMat)
+ const fSeal=new T.Mesh(new T.SphereGeometry(.044,8,8).translate(0,.075,0),fWaxMat)
+ const glintMat=new T.MeshBasicMaterial({
+  color:0xffe49c,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide
+ })
+ const glintA=new T.Mesh(new T.PlaneGeometry(.52,.085),glintMat)
+ const glintB=new T.Mesh(new T.PlaneGeometry(.085,.52),glintMat)
+ glintA.position.set(0,.10,-.09);glintB.position.set(0,.10,-.09)
+ findGroup.add(fTube,fCap1,fCap2,fSeal,glintA,glintB)
+ bedrockHost.add(findGroup)
+ disposables.push(fTubeMat,fWaxMat,glintMat,fTube.geometry,fCap1.geometry,fCap2.geometry,fSeal.geometry,glintA.geometry,glintB.geometry)
+
+ // Swaying deep-water lake pondweed fronds rooted beside the granite boulders
+ const weedGeo=new T.PlaneGeometry(.18,1.55,1,5);weedGeo.translate(0,.775,0)
+ const weedMat=new T.MeshStandardMaterial({color:0x3a523c,roughness:.85,side:T.DoubleSide})
+ disposables.push(weedGeo,weedMat)
+ const weeds=[
+  [fx0-2.1,floorY+.2,fz0+3.2,1.1],[fx0-1.7,floorY+.25,fz0+4.0,.9],[fx0+2.2,floorY+.2,fz0+3.6,1.2],
+  [fx0+1.7,floorY+.18,fz0+4.4,.95],[fx0-.2,floorY+.18,fz0+4.1,.85],[fx0-2.6,floorY+.22,fz0+4.6,1.3]
+ ].map(([wx2,wy2,wz2,sc],i)=>{
+  const wm=new T.Mesh(weedGeo,weedMat)
+  wm.position.set(wx2,wy2,wz2);wm.scale.setScalar(sc);wm.rotation.y=i*1.1
+  bedrockHost.add(wm);return {m:wm,ph:i*1.3}
+ })
+
+ // 3. VOLUMETRIC SHAFTS OF SUNLIGHT FROM ABOVE (strictly outside bell z >= fz0+3.2, angling away so NEVER clipping cabin!)
+ const shaftTex=makeShaftTex()
+ const shaftMat=new T.MeshBasicMaterial({
+  map:shaftTex,color:0xa8f0dc,transparent:true,opacity:.26,
+  blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false
+ })
+ disposables.push(shaftTex,shaftMat)
+ const shafts=[
+  {x:fx0-.7,z:fz0+3.8,w:2.2,h:12.6,tiltZ:.26,tiltX:.05,ph:0},
+  {x:fx0+1.3,z:fz0+4.5,w:2.6,h:12.8,tiltZ:.24,tiltX:.06,ph:1.1},
+  {x:fx0-2.0,z:fz0+5.2,w:2.4,h:12.6,tiltZ:.28,tiltX:.05,ph:2.3},
+  {x:fx0+.2,z:fz0+3.4,w:1.8,h:12.2,tiltZ:.22,tiltX:.04,ph:3.4},
+  {x:fx0+2.5,z:fz0+4.0,w:2.2,h:12.4,tiltZ:.27,tiltX:.05,ph:4.5},
+  {x:fx0-.8,z:fz0+6.2,w:3.2,h:13.0,tiltZ:.25,tiltX:.06,ph:5.2}
+ ].map(s0=>{
   const sg=new T.Group()
-  const body=new T.Mesh(sturGeo,sturMat),tail=new T.Mesh(tailGeo,bellyMat),fins=new T.Mesh(finGeo,sturMat)
-  sg.add(body,tail,fins)
-  const sc=.85+(i%3)*.22
-  sg.scale.set(sc,sc*.78,sc)
+  const pA=new T.Mesh(new T.PlaneGeometry(s0.w,s0.h),shaftMat)
+  const pB=new T.Mesh(new T.PlaneGeometry(s0.w,s0.h),shaftMat)
+  pB.rotation.y=PI/2.4
+  sg.add(pA,pB)
+  sg.position.set(s0.x,floorY+s0.h*.5+.2,s0.z)
+  sg.rotation.set(s0.tiltX,0,s0.tiltZ)
+  sg.visible=false
   bedrockHost.add(sg)
-  return {g:sg,tail,r:2.6+i*.95,y:floorY+1.95+(i%3)*.65,spd:(.24+(i%3)*.06)*(i%2?1:-1),ph:i*1.25+.4}
+  disposables.push(pA.geometry,pB.geometry)
+  return {...s0,g:sg}
+ })
+
+ // 4. TOUCHDOWN SILT CLOUD (billowing dark olive lake-bottom silt rising past lower window rim on touchdown!)
+ const siltTex=makeSiltTex()
+ const siltMat=new T.MeshBasicMaterial({
+  map:siltTex,color:0xa89b72,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide
+ })
+ const siltGeo=new T.PlaneGeometry(1.65,1.20)
+ disposables.push(siltTex,siltMat,siltGeo)
+ const siltPuffs=Array.from({length:30},(_,i)=>{
+  const m=new T.Mesh(siltGeo,siltMat)
+  m.visible=false
+  bedrockHost.add(m)
+  const ang=i<14?(-.52+(i/13)*1.04):(i*2.399)
+  const rad=i<14?(1.65+(i%4)*.32):(1.35+(i%5)*.45)
+  return {m,ang,rad,ph:i*.73,sc:.76+(i%4)*.26,front:i<14}
+ })
+
+ // 5. SCULPTED ANCIENT LAKE NIPISSING STURGEON with Hero 2.0 m Sturgeon passing cleanly in side-profile past the glass!
+ const makeSturgeon=buildSturgeonModel(disposables)
+ const sturgeons=[
+  {hero:true,sc:.78,cx:fx0-.34,cz:fz0+3.22,rx:2.30,rz:.55,y:floorY+.96,spd:.24,ph:1.48},
+  {hero:false,sc:.86,cx:fx0-.6,cz:fz0+4.1,rx:3.4,rz:1.6,y:floorY+2.55,spd:-.21,ph:.4},
+  {hero:false,sc:.82,cx:fx0+.8,cz:fz0+4.3,rx:3.8,rz:1.9,y:floorY+3.85,spd:.19,ph:2.9},
+  {hero:false,sc:.76,cx:fx0,cz:fz0+3.6,rx:4.0,rz:2.0,y:floorY+5.50,spd:-.23,ph:4.6}
+ ].map(cfg=>{
+  const st=makeSturgeon()
+  st.g.scale.setScalar(cfg.sc)
+  bedrockHost.add(st.g)
+  return {...cfg,...st}
  })
 
  // ── ANIMATED SUB-ASSEMBLIES ON THE TENDER ──
@@ -1053,10 +1375,12 @@ function buildSurveyBarge(kit){
  const buoyGlass=addLanternGlass(buoyGroup,0,7.18,0,2.05)
  host.add(buoyGroup)
 
- // B. DULL PATINATED COPPER-AND-BRASS DIVING BELL (Green verdigris seams, dents, 4 true open viewing windows & interior hanging lamp!)
+ // B. PATINATED COPPER-AND-BRASS DIVING BELL:
+ // Exterior = dull hammered copper & verdigris; Interior = warm oil-lamp-lit DARK AGED RIVETED BRASS (fog:false, zero corner gaps!)
  const divingBell=new T.Group()
  divingBell.position.set(dx,1.55,tipZ)
  const bellCuParts=[],bellVerdParts=[],bellIronParts=[]
+ const bellIntParts=[],bellIntTrimParts=[]
  const dentLathe=(prof,segs=24)=>{
   const g=new T.LatheGeometry(prof,segs),bPos=g.attributes.position
   for(let i=0;i<bPos.count;i++){
@@ -1070,36 +1394,65 @@ function buildSurveyBarge(kit){
   g.computeVertexNormals()
   return g
  }
- // 1. Lower riveted hammered-copper skirt (y = 0.00..0.64) + upper hammered-copper dome (y = 1.24..2.02),
- // leaving a true hollow waist (y = 0.64..1.24) spanned by 4 solid copper piers & 4 open glass viewing bays!
  const mott=(x,y,z)=>.86+.20*sin(x*7.1+y*5.4)*cos(z*6.3-y*4.8)
  addPart(bellCuParts,dentLathe([
-  new T.Vector2(.92,0),new T.Vector2(.94,.18),new T.Vector2(.84,.24),new T.Vector2(.80,.64)
+  new T.Vector2(.92,0),new T.Vector2(.94,.18),new T.Vector2(.84,.24),new T.Vector2(.80,.58)
  ]),0x6b4532,mott)
  addPart(bellCuParts,dentLathe([
-  new T.Vector2(.80,1.24),new T.Vector2(.74,1.52),new T.Vector2(.54,1.80),
+  new T.Vector2(.80,1.30),new T.Vector2(.74,1.54),new T.Vector2(.54,1.80),
   new T.Vector2(.24,1.96),new T.Vector2(.01,2.02)
  ]),0x684331,mott)
- // 4 curved riveted copper structural corner piers at 45, 135, 225, 315 deg (leaving 4 wide 52-deg open windows at 0, 90, 180, 270 deg!)
  for(let i=0;i<4;i++){
   const a=i*PI/2+PI/4
-  const pier=new T.CylinderGeometry(.805,.805,.62,8,1,true,a-.50,1.00)
+  const pier=new T.CylinderGeometry(.805,.805,.74,8,1,true,a-.36,.72)
   pier.translate(0,.94,0)
   addPart(bellCuParts,pier,0x694533)
-  // Interior dark iron backing rib on each pier
-  addPart(bellIronParts,beamGeo([sin(a)*.77,.62,cos(a)*.77],[sin(a)*.77,1.26,cos(a)*.77],.04,.04,6),0x2d3035)
  }
- // Interior diver wooden seat bench around lower skirt (visible from outside through the windows!)
- const bench=new T.TorusGeometry(.64,.08,7,18);bench.rotateX(PI/2);bench.translate(0,.34,0)
- addPart(bellCuParts,bench,0x5a422e)
 
- // Riveted horizontal seam bands & green verdigris patina pooled cleanly in the seams!
- for(const sy of [.24,.62,1.24,1.62]){
-  const sr=sy<.3?.86:sy<1.3?.815:.67
+ // 2. INTERIOR DRY-AIR AGED RIVETED BRASS CABIN LINER (r = 0.774, BackSide, fog:false, textured warm antique brass!)
+ const brassMott=(x,y,z)=>.84+.20*sin(x*10.5+y*8.2)*cos(z*9.4-y*6.8)
+ addPart(bellIntParts,new T.LatheGeometry([
+  new T.Vector2(.82,.04),new T.Vector2(.776,.22),new T.Vector2(.774,.59)
+ ],24),0x6c4c26,brassMott)
+ addPart(bellIntParts,new T.LatheGeometry([
+  new T.Vector2(.774,1.29),new T.Vector2(.71,1.52),new T.Vector2(.51,1.78),new T.Vector2(.22,1.93),new T.Vector2(.01,1.98)
+ ],24),0x725128,brassMott)
+ for(let i=0;i<4;i++){
+  const a=i*PI/2+PI/4
+  const iPier=new T.CylinderGeometry(.774,.774,.74,8,1,true,a-.36,.72)
+  iPier.translate(0,.94,0)
+  addPart(bellIntParts,iPier,0x745229,brassMott)
+  addPart(bellIntTrimParts,beamGeo([sin(a)*.754,.56,cos(a)*.754],[sin(a)*.754,1.32,cos(a)*.754],.028,.028,7),0x4f3518)
+  for(const ry of [.64,.79,.94,1.09,1.24]){
+   const rv=new T.SphereGeometry(.016,6,5);rv.translate(sin(a)*.738,ry,cos(a)*.738)
+   addPart(bellIntTrimParts,rv,0xa87d38)
+  }
+ }
+ // Horizontal riveted antique-brass bulkhead rings inside the bell
+ for(const sy of [.59,1.29,1.58]){
+  const sr=sy<1.4?.756:.67
+  const iRing=new T.TorusGeometry(sr,.022,8,24);iRing.rotateX(PI/2);iRing.translate(0,sy,0)
+  addPart(bellIntTrimParts,iRing,0x583c1c)
+  for(let r=0;r<20;r++){
+   const a=r*PI*2/20
+   const rv=new T.SphereGeometry(.015,5,5);rv.translate(sin(a)*(sr-.018),sy,cos(a)*(sr-.018))
+   addPart(bellIntTrimParts,rv,0xaa803b)
+  }
+ }
+ // Curved oak seat ring + coiled copper signal lanyard & brass pull-ring on starboard-forward pier
+ const bench=new T.TorusGeometry(.64,.082,8,20);bench.rotateX(PI/2);bench.translate(0,.34,0)
+ addPart(bellIntTrimParts,bench,0x4c3018)
+ addPart(bellIntTrimParts,beamGeo([-.46,.68,.56],[-.46,1.26,.56],.011,.011,6),0x7c5726)
+ const pullRing=new T.TorusGeometry(.044,.011,7,14);pullRing.rotateY(.62);pullRing.translate(-.46,.92,.55)
+ addPart(bellIntTrimParts,pullRing,0xb5883e)
+
+ // Exterior riveted horizontal seam bands & green verdigris patina
+ for(const sy of [.24,.58,1.30,1.62]){
+  const sr=sy<.3?.86:sy<1.32?.815:.67
   const ring=new T.TorusGeometry(sr,.022,8,24);ring.rotateX(PI/2);ring.translate(0,sy,0)
-  addPart(bellVerdParts,ring,0x3c5b50) // verdigris green seam collar!
+  addPart(bellVerdParts,ring,0x3c5b50)
   const strap=new T.TorusGeometry(sr+.014,.026,8,24);strap.rotateX(PI/2);strap.translate(0,sy+.042,0)
-  addPart(bellCuParts,strap,0x583b2c) // riveted copper overlap strap
+  addPart(bellCuParts,strap,0x583b2c)
   for(let r=0;r<16;r++){
    const a=r*PI*2/16
    const rv=new T.SphereGeometry(.022,5,5)
@@ -1107,53 +1460,122 @@ function buildSurveyBarge(kit){
    addPart(bellIronParts,rv,0x3a322d)
   }
  }
- // Heavy cast-iron ballast skirt ring + verdigris crown valve + lifting shackle bail.
  const skirtRing=new T.TorusGeometry(.93,.10,8,24);skirtRing.rotateX(PI/2);skirtRing.translate(0,.08,0)
  addPart(bellIronParts,skirtRing,0x2a2d32)
- addCyl(bellVerdParts,.26,.30,.12,14,0,1.94,0,0x39584d) // green patina crown collar
+ addCyl(bellVerdParts,.26,.30,.12,14,0,1.94,0,0x39584d)
  const bail=new T.TorusGeometry(.18,.04,8,14,PI);bail.translate(0,2.04,0)
- addPart(bellIronParts,beamGeo([0,1.22,0],[0,1.94,0],.014,.014,6),0x3a322d)
+ addPart(bellIronParts,beamGeo([0,1.38,0],[0,1.94,0],.014,.014,6),0x3a322d)
  addPart(bellIronParts,bail,0x33363b)
 
- // 4 open bolted brass viewing window frames with green verdigris seats & protective iron cross-bars!
+ // 4 wide bolted circular brass portholes (r = 0.35 m!) with flush riveted aged-brass spandrel masks -> ZERO corner gaps!
+ const bellMaskParts=[]
  for(let i=0;i<4;i++){
   const a=i*PI/2
-  const px2=sin(a)*.82,pz2=cos(a)*.82
-  const tx=cos(a)*.30,tz=-sin(a)*.30
-  // Green patina framing collar + tarnished brass bolted frame
-  const seat=new T.TorusGeometry(.28,.024,8,18);seat.rotateY(a);seat.translate(sin(a)*.80,.94,cos(a)*.80)
+  const px2=sin(a)*.81,pz2=cos(a)*.81
+  const ix2=sin(a)*.758,iz2=cos(a)*.758
+  const tx=cos(a)*.35,tz=-sin(a)*.35
+  // Circular riveted-brass spandrel plate flush at r=0.758 sealing all 4 corners cleanly around the circular viewport!
+  const mask=new T.RingGeometry(.34,.56,28);mask.rotateY(a+PI);mask.translate(sin(a)*.758,.94,cos(a)*.758)
+  addPart(bellMaskParts,mask,0x745229)
+  const maskOut=new T.RingGeometry(.34,.52,24);maskOut.rotateY(a);maskOut.translate(sin(a)*.792,.94,cos(a)*.792)
+  addPart(bellCuParts,maskOut,0x674331)
+
+  const seat=new T.TorusGeometry(.36,.024,8,22);seat.rotateY(a);seat.translate(sin(a)*.795,.94,cos(a)*.795)
   addPart(bellVerdParts,seat,0x3a594e)
-  const bezel=new T.TorusGeometry(.27,.040,8,20);bezel.rotateY(a);bezel.translate(px2,.94,pz2)
-  addPart(bellCuParts,bezel,0x947942)
-  // Thin protective wrought-iron cross-bars across the exterior glass (thin enough to look cleanly past!)
-  addPart(bellIronParts,beamGeo([px2-tx*.86,.94,pz2-tz*.86],[px2+tx*.86,.94,pz2+tz*.86],.012,.012,5),0x2a2d32)
-  addPart(bellIronParts,beamGeo([px2,.68,pz2],[px2,1.20,pz2],.012,.012,5),0x2a2d32)
+  const bezel=new T.TorusGeometry(.355,.040,8,24);bezel.rotateY(a);bezel.translate(px2,.94,pz2)
+  addPart(bellCuParts,bezel,0x8a703c)
+  const iBezel=new T.TorusGeometry(.348,.044,8,24);iBezel.rotateY(a);iBezel.translate(ix2,.94,iz2)
+  addPart(bellIntTrimParts,iBezel,0x8e662b)
+  for(let b=0;b<12;b++){
+   const ba=b*PI*2/12,bx3=cos(ba)*.368,by3=sin(ba)*.368
+   const bolt=new T.SphereGeometry(.015,5,5)
+   bolt.translate(ix2+cos(a)*bx3-sin(a)*.036,.94+by3,iz2-sin(a)*bx3-cos(a)*.036)
+   addPart(bellIntTrimParts,bolt,0xbd9044)
+  }
+  if(i!==0){
+   addPart(bellIronParts,beamGeo([px2-tx*.86,.94,pz2-tz*.86],[px2+tx*.86,.94,pz2+tz*.86],.011,.011,5),0x2a2d32)
+   addPart(bellIronParts,beamGeo([px2,.62,pz2],[px2,1.26,pz2],.011,.011,5),0x2a2d32)
+  }
  }
 
- const cuMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.54,side:T.DoubleSide})
+ const agedBrassTex=makeAgedBrassTex()
+ const cuMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.54,side:T.FrontSide})
  const verdMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.18})
+ const bellIntMat=new T.MeshStandardMaterial({
+  map:agedBrassTex,vertexColors:true,roughness:.54,metalness:.44,side:T.BackSide,fog:false,
+  emissive:0x2e1a07,emissiveIntensity:.24
+ })
+ const bellIntMaskMat=new T.MeshStandardMaterial({
+  map:agedBrassTex,vertexColors:true,roughness:.54,metalness:.44,side:T.FrontSide,fog:false,
+  emissive:0x2e1a07,emissiveIntensity:.24
+ })
+ const bellIntTrimMat=new T.MeshStandardMaterial({
+  vertexColors:true,roughness:.44,metalness:.54,fog:false,
+  emissive:0x241405,emissiveIntensity:.20
+ })
+ const bellBrassSolidMat=new T.MeshStandardMaterial({
+  color:0x8c6429,roughness:.42,metalness:.56,fog:false,
+  emissive:0x241405,emissiveIntensity:.20
+ })
  const bellCuGeo=mergeParts(bellCuParts),bellVerdGeo=mergeParts(bellVerdParts),bellIronGeo=mergeParts(bellIronParts)
- disposables.push(cuMat,verdMat,bellCuGeo,bellVerdGeo,bellIronGeo)
+ const bellIntGeo=mergeParts(bellIntParts),bellMaskGeo=mergeParts(bellMaskParts),bellIntTrimGeo=mergeParts(bellIntTrimParts)
+ disposables.push(agedBrassTex,cuMat,verdMat,bellIntMat,bellIntMaskMat,bellIntTrimMat,bellBrassSolidMat,bellCuGeo,bellVerdGeo,bellIronGeo,bellIntGeo,bellMaskGeo,bellIntTrimGeo)
  const bCuM=new T.Mesh(bellCuGeo,cuMat);bCuM.castShadow=true
- divingBell.add(bCuM,new T.Mesh(bellVerdGeo,verdMat),new T.Mesh(bellIronGeo,metalMat))
+ divingBell.add(
+  bCuM,new T.Mesh(bellVerdGeo,verdMat),new T.Mesh(bellIronGeo,metalMat),
+  new T.Mesh(bellIntGeo,bellIntMat),new T.Mesh(bellMaskGeo,bellIntMaskMat),new T.Mesh(bellIntTrimGeo,bellIntTrimMat)
+ )
 
- // Clear thick greenish-tinted observation glass band around the open window bays (truly see-through both ways!)
- const portPaneGeo=new T.CylinderGeometry(.795,.795,.56,24,1,true)
+ // Interior brass Depth / Air Pressure Gauge Dial mounted cleanly on port-forward pier
+ const gaugeTex=makeDepthGaugeTex()
+ const gaugeMat=new T.MeshStandardMaterial({
+  map:gaugeTex,roughness:.36,metalness:.10,fog:false,emissive:0x281e0c,emissiveIntensity:.22
+ })
+ const gaugeGroup=new T.Group()
+ gaugeGroup.position.set(.47,.97,.54)
+ gaugeGroup.lookAt(0,.94,-.06)
+ const gCase=new T.Mesh(new T.CylinderGeometry(.104,.108,.044,18).rotateX(PI/2),bellBrassSolidMat)
+ const gFace=new T.Mesh(new T.CircleGeometry(.090,18),gaugeMat)
+ gFace.position.z=.024
+ gaugeGroup.add(gCase,gFace)
+ divingBell.add(gaugeGroup)
+ disposables.push(gaugeTex,gaugeMat,gCase.geometry,gFace.geometry)
+
+ // Subtle thick observation glass band (fog:false)
+ const portPaneGeo=new T.CylinderGeometry(.785,.785,.68,24,1,true)
  portPaneGeo.translate(0,.94,0)
  const portPaneMat=new T.MeshBasicMaterial({
-  color:0x9ac7be,transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide
+  color:0xb8e0d8,transparent:true,opacity:.06,depthWrite:false,side:T.DoubleSide,fog:false
  })
  disposables.push(portPaneGeo,portPaneMat)
  divingBell.add(new T.Mesh(portPaneGeo,portPaneMat))
- // Real hanging interior brass ship's lantern (offset slightly to starboard-forward so it glows warmly from outside without blocking the diver's centre sightline!)
- const bellLamp=addLanternGlass(divingBell,0,1.24,.08,.75)
- const lCap=new T.Mesh(new T.ConeGeometry(.11,.08,10),metalMat);lCap.position.set(0,1.35,.08)
- const lBase=new T.Mesh(new T.CylinderGeometry(.09,.11,.05,10),metalMat);lBase.position.set(0,1.13,.08)
+
+ // Overhead interior brass ship's lantern (warm gentle oil-lamp glow!)
+ const bellLamp=addLanternGlass(divingBell,0,1.40,.22,.64)
+ bellLamp.mat.fog=false
+ const lCap=new T.Mesh(new T.ConeGeometry(.10,.07,10),bellBrassSolidMat);lCap.position.set(0,1.48,.22)
+ const lBase=new T.Mesh(new T.CylinderGeometry(.08,.10,.045,10),bellBrassSolidMat);lBase.position.set(0,1.31,.22)
  disposables.push(lCap.geometry,lBase.geometry);divingBell.add(lCap,lBase)
- // Forward underwater searchlight clear of the glass cylinder, illuminating the sunken paddle-tug, copper ingots & sturgeon!
- const bellLight=new T.PointLight(0xffcb78,0,36,1.2)
- bellLight.position.set(0,.62,2.25)
- divingBell.add(bellLight)
+
+ // Moody warm oil-lamp cabin light (gentle 3.8..5.2 intensity -> rich antique brass sheen, NEVER blown-out yellow!)
+ const bellCabinLight=new T.PointLight(0xffa43c,4.5,2.8,1.5)
+ bellCabinLight.position.set(0,1.24,.16)
+ divingBell.add(bellCabinLight)
+ const bellLight=new T.PointLight(0xffce78,0,24,1.3)
+ bellLight.position.set(0,.96,1.65)
+ const wreckLight=new T.PointLight(0xffd48c,0,16,1.18)
+ wreckLight.position.set(0,1.25,3.75)
+ divingBell.add(bellLight,wreckLight)
+ const beamConeGeo=new T.ConeGeometry(1.45,4.2,14,1,true)
+ beamConeGeo.rotateX(-PI/2);beamConeGeo.translate(0,0,2.1)
+ const beamConeMat=new T.MeshBasicMaterial({
+  map:shaftTex,color:0xffd896,transparent:true,opacity:0,
+  blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false
+ })
+ const beamCone=new T.Mesh(beamConeGeo,beamConeMat)
+ beamCone.position.set(0,.94,.85)
+ divingBell.add(beamCone)
+ disposables.push(beamConeGeo,beamConeMat)
  host.add(divingBell)
 
  // Vertical winch fall-cable + twin spinning air-pump flywheels
@@ -1188,16 +1610,19 @@ function buildSurveyBarge(kit){
  host.add(flagGroup)
  disposables.push(sfGeo,sfMat,diagGeo,diagMat)
 
- // Lively rising silver air bubbles breaking around the diving bell & underwater column!
- const bubGeo=new T.SphereGeometry(.042,7,7)
+ // Delicate shimmering silver air bubbles rising past the front porthole (small realistic spheres, 1.3-2.3 m out!)
+ const bubGeo=new T.SphereGeometry(.020,7,7)
  const bubMat=new T.MeshStandardMaterial({
-  color:0xf2fbff,emissive:0xa6dff5,emissiveIntensity:.32,
-  roughness:.18,metalness:.04,transparent:true,opacity:.62,depthWrite:false
+  color:0xe8fbff,emissive:0x9ce2f4,emissiveIntensity:.52,
+  roughness:.12,metalness:.08,transparent:true,opacity:.48,depthWrite:false,fog:false
  })
  disposables.push(bubGeo,bubMat)
- const bubbles=Array.from({length:48},(_,i)=>({
+ const bubbles=Array.from({length:72},(_,i)=>({
   m:(()=>{const m=new T.Mesh(bubGeo,bubMat);m.visible=false;host.add(m);return m})(),
-  ph:(i*.29)%1,ang:i*2.399,rad:.72+(i%9)*.10,sz:.42+(i%5)*.18,pop:(i%3===0)
+  ph:(i*.19)%1,
+  ang:i<34?(-.48+(i/33)*.96):(i*2.399),
+  rad:i<34?(1.35+(i%6)*.18):(.86+(i%8)*.12),
+  sz:.42+(i%5)*.22,pop:(i%3===0),front:i<34
  }))
 
  // Wind-leaning chart-cabin coal smoke + 6 circling gulls + working fenders, chains & waterline foam!
@@ -1229,10 +1654,8 @@ function buildSurveyBarge(kit){
   const wRel=(wind.yaw||0)-(s.yaw||0)
   const wx=sin(wRel),wz=cos(wRel)
 
-  // Derrick diver-down flag snaps downwind!
   flagGroup.rotation.y=atan2(-wz,wx)+.16*sin(t*3.3)
 
-  // Channel bell-buoy rocks independently on the swell + extra toll heave!
   const bAt=state?.state?.[s.id+'.ring-buoy.at']??-999
   const bAge=wTime-bAt
   const toll=bAge>=0&&bAge<10?Math.exp(-bAge*.24):0
@@ -1241,42 +1664,102 @@ function buildSurveyBarge(kit){
   buoyGroup.rotation.x=(.055+.08*toll)*cos(t*.95)-fp.pitch*.6
   buoyGlass.mat.emissiveIntensity=.45+2.5*night
 
-  // Playable 3-minute copper diving bell descent + interior lamp + underwater searchlight + bubbles!
+  // Playable 3-minute copper diving bell descent + antique lit brass inside + depth light falloff + shafts + silt + salvage!
   const dp=divePos(state?.state?.[s.id+'.dive'],wTime)
   const bellY=dp.bellY
+  const under=dp.active&&bellY<.25
+  const depthFrac=dp.depthFrac||0
+  const depthLight=Math.exp(min(0,bellY)*.085)
   divingBell.position.set(dx,bellY,tipZ)
   divingBell.rotation.z=.022*sin(t*1.3)*(1-min(1,dp.drop*.2))
   if(dp.active)flywheels.rotation.x=dp.flywheel
-  const lampPow=dp.active?2.2:.55+1.1*night
+
+  // Warm moody oil-lamp cabin glow (antique brass interior, never blown-out yellow!)
+  const lampPow=dp.active?1.65:.55+1.0*night
   bellLamp.mat.emissiveIntensity=lampPow
-  bellLight.intensity=dp.active&&bellY<-.5?54:0
-  // Turn on the bell's real underwater searchlight as it descends into the dark depths!
-  
+  bellCabinLight.intensity=dp.active?(3.8+1.6*depthFrac):(2.2+2.4*night)
+  bellIntMat.emissiveIntensity=dp.active?(.22+.12*depthFrac):.10
+  bellIntMaskMat.emissiveIntensity=bellIntMat.emissiveIntensity
+  bellIntTrimMat.emissiveIntensity=dp.active?(.18+.10*depthFrac):.08
+  bellBrassSolidMat.emissiveIntensity=bellIntTrimMat.emissiveIntensity
+
+  // Forward searchlight ramps up smoothly as natural light falls off with depth!
+  const lampOn=dp.active&&bellY<-.5
+  bellLight.intensity=lampOn?(16+36*depthFrac):0
+  wreckLight.intensity=lampOn?(16+42*depthFrac):0
+  beamCone.visible=lampOn&&depthFrac>.25
+  beamConeMat.opacity=lampOn?(.035*depthFrac):0
+
+  // Volumetric shafts of sunlight from above (bright turquoise-gold at 4 m, haunting dimmer rays at 13 m!)
+  const daySun=max(.08,1-(night||0))
+  shaftMat.opacity=under?(.36*depthLight*daySun):0
+  shaftMat.color.setRGB(.42+.34*depthLight,.76+.22*depthLight,.72+.18*depthLight)
+  for(const sh of shafts){
+   sh.g.visible=under&&shaftMat.opacity>.015
+   if(sh.g.visible){
+    sh.g.position.x=sh.x+.22*sin(t*.45+sh.ph)
+    sh.g.rotation.z=sh.tiltZ+.03*sin(t*.6+sh.ph)
+   }
+  }
+
+  // Touchdown silt cloud billowing softly up past the lower rim of the front porthole!
+  const siltAmt=under?max(0,min(1,(dp.drop-(DIVE_MAX_DEPTH-2.2))/1.6)):0
+  siltMat.opacity=siltAmt*(.56+.08*sin(t*.9))
+  for(const p of siltPuffs){
+   p.m.visible=siltAmt>.02
+   if(!p.m.visible)continue
+   const u=(t*.16+p.ph)%1
+   const spread=p.rad*(.84+.40*u)*(.72+.28*siltAmt)
+   const rise=p.front?(.56+.72*sin(u*PI)+.12*sin(t+p.ph)):(.38+1.05*u)
+   p.m.position.set(fx0+sin(p.ang)*spread+.16*sin(t*.7+p.ph),floorY+rise,fz0+cos(p.ang)*spread)
+   p.m.lookAt(fx0,bellY+.94,fz0)
+   const sc=p.sc*(.85+.42*u)
+   p.m.scale.set(sc,sc*.72,1)
+  }
+
+  // Interactive bottom salvage find (Wahnapitae brass log-tube) glinting softly until hooked!
+  findGroup.visible=!dp.found
+  if(findGroup.visible){
+   const tw=.5+.5*sin(t*3.8)
+   glintMat.opacity=.36+.48*tw
+   glintA.rotation.z=t*.6;glintB.rotation.z=t*.6
+   const gs=.78+.40*tw
+   glintA.scale.set(gs,gs,1);glintB.scale.set(gs,gs,1)
+  }
+
+  for(const w of weeds){
+   w.m.rotation.z=.14*sin(t*1.1+w.ph)
+   w.m.rotation.x=.08*cos(t*.85+w.ph)
+  }
 
   const topY=tipY-.46,botY=bellY+2.06,len=max(.2,topY-botY)
   bellCable.position.set(dx,(topY+botY)*.5,tipZ)
   bellCable.scale.set(1,len,1)
 
-  const bubOn=dp.active&&bellY<.25
+  // Delicate rising silver air bubbles past the front glass & around the bell skirt!
   for(const b of bubbles){
-   b.m.visible=bubOn
-   if(!bubOn)continue
-   const u=((t*(dp.paired?1.35:1.0)+b.ph)%1)
+   b.m.visible=under
+   if(!under)continue
+   const u=((t*(dp.paired?.88:.70)+b.ph)%1)
    const deepSpan=bellY<-1.8
-   const y=deepSpan?(bellY+.2+u*min(5.2,-.42-bellY)):(b.pop?(-.44+sin(u*PI)*.24):(-.47+u*.16))
-   const r=b.rad*(.82+.48*u)
-   b.m.position.set(dx+cos(b.ang+t*1.7)*r,y,tipZ+sin(b.ang+t*1.7)*r)
-   const sc=b.sz*(1-.38*u)
-   b.m.scale.set(sc,sc*(b.pop?1:.62),sc)
+   const y=deepSpan?(bellY+.08+u*min(3.4,-.35-bellY)):(b.pop?(-.44+sin(u*PI)*.24):(-.47+u*.16))
+   const wob=.10*sin(t*2.4+b.ph*9)
+   const ang=b.front?(b.ang+wob*.22):(b.ang+t*1.1)
+   const r=b.rad*(.94+.24*u)
+   b.m.position.set(dx+sin(ang)*r+wob,y,tipZ+cos(ang)*r)
+   const sc=b.sz*(.88+.35*sin(u*PI))
+   b.m.scale.set(sc,sc*(b.pop?1:.80),sc)
   }
 
-  // Ancient Lake Nipissing sturgeon gliding calmly past the sunken paddle-tug!
+  // Ancient Lake Nipissing sturgeon gliding calmly in side-profile past the front porthole & sunken paddle-tug!
   for(const st of sturgeons){
    const a=st.ph+t*st.spd
-   const sx=fx0+cos(a)*st.r,sz=fz0+2.8+sin(a)*st.r*.75
-   st.g.position.set(sx,st.y+.25*sin(t*.8+st.ph),sz)
-   st.g.rotation.y=atan2(-sin(a)*st.spd,cos(a)*st.spd*.75)
-   st.tail.rotation.y=.24*sin(t*3.2+st.ph)
+   const sx=st.cx+cos(a)*st.rx,sz=st.cz+sin(a)*st.rz
+   const vx=-sin(a)*st.rx*st.spd,vz=cos(a)*st.rz*st.spd
+   st.g.position.set(sx,st.y+.14*sin(t*.75+st.ph),sz)
+   st.g.rotation.y=atan2(vx,vz)
+   st.g.rotation.z=.05*sin(t*1.8+st.ph)
+   st.tail.rotation.y=.30*sin(t*3.1+st.ph)
   }
 
   tickCabinSmoke(t,wx,wz,1.0)
