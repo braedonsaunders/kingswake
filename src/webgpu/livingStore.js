@@ -18,18 +18,19 @@ const pack=(x,y,z,w)=>x&255|(y&255)<<8|(z&255)<<16|w<<24
 const pair=(x,y)=>Math.round(x*65535)|(Math.round(y*65535)<<16)
 function compact(g){
  const {position:p,normal:n,part,uv,skinIndex,skinWeight,goodsTrait,blink,agape,color}=g.attributes
- const index=g.index?.array,count=index?.length||p.count,ids=new Map()
+ const index=g.index?.array,count=index?.length||p.count,ids=new Uint32Array(p.count),used=new Uint32Array(Math.min(count,p.count))
+ let total=0
  const indices=new Uint32Array(count)
  for(let k=0;k<count;k++){
   const i=index?index[k]:k
-  if(!ids.has(i))ids.set(i,ids.size)
-  indices[k]=ids.get(i)
+  if(!ids[i]){used[total]=i;ids[i]=++total}
+  indices[k]=ids[i]-1
  }
- const data=new Float32Array(ids.size*10),bits=new Uint32Array(data.buffer)
+ const data=new Float32Array(total*10),bits=new Uint32Array(data.buffer)
  const slots=words(part||goodsTrait),joints=words(skinIndex),weight=words(skinWeight),shut=words(blink),open=words(agape)
  const normal=n.itemSize===4&&n.array instanceof Int8Array?words(n):null
- for(const [i,id] of ids){
-  const o=id*10
+ for(let id=0;id<total;id++){
+  const i=used[id],o=id*10
   data[o]=p.getX(i);data[o+1]=p.getY(i);data[o+2]=p.getZ(i)
   bits[o+3]=normal?normal[i]:pack(Math.round(n.getX(i)*127),Math.round(n.getY(i)*127),Math.round(n.getZ(i)*127),0)
   if(uv)bits[o+4]=pair(uv.getX(i),uv.getY(i))
@@ -128,8 +129,40 @@ export function livingStore(renderer){
   g.setIndex(index)
   return g
  }
- let pipeline,bindings,atlas,cache=new WeakMap(),first=0,next=0,recycle=false
+ let pipeline,bindings,atlas,first=0,next=0,tick=0
+ const cache=new Map()
+ let gaps=[]
+ // Keep hot sources where they are. Flushing the whole town when the
+ // next coat arrived used to re-upload every figure in a single frame.
+ function reclaim(age=2){
+  const left=[]
+  for(const [key,e] of cache){
+   if(e.tick<tick-age)cache.delete(key)
+   else left.push(e)
+  }
+  left.sort((a,b)=>a.first-b.first)
+  gaps=[]
+  first=next=0
+  for(const e of left){
+   if(e.first>first)gaps.push({first,next,n:e.first-first,size:e.start-next})
+   first=e.first+e.n;next=e.start+e.size
+  }
+ }
+ function reserve(n,size){
+  const i=gaps.findIndex(g=>g.n>=n&&g.size>=size)
+  if(i>=0){
+   const g=gaps[i],e={first:g.first,start:g.next}
+   g.first+=n;g.next+=size;g.n-=n;g.size-=size
+   if(!g.n||!g.size)gaps.splice(i,1)
+   return e
+  }
+  if(first+n>capacity||next+size>indexLimit)return null
+  const e={first,start:next}
+  first+=n;next+=size
+  return e
+ }
  const late=renderer.late
+ grow(5,0);grow(6,0)
  grow(2,actors.byteLength)
  backend.get(pose).buffer=tables[2]
  if(late)late.pending++
@@ -138,23 +171,27 @@ export function livingStore(renderer){
   .catch(e=>console.error('Crowd skinning',e.message)).finally(()=>{if(late)late.pending--})
  function begin(ledger){
   if(!pipeline)return false
-  if(recycle){cache=new WeakMap();first=next=0;recycle=false}
+  tick++
+  if(tick%120===0)reclaim(60)
   if(atlas!==ledger){atlas=ledger;bindings=null}
   return true
  }
  function source(g,head,id){
   const key=head?head.keys[id]??={}:g
   let entry=cache.get(key)
-  if(entry)return entry
+  if(entry){entry.tick=tick;return entry}
   const {data,indices:ix}=head?face(head,id):compact(g)
   const n=data.length/10
   if(n>65535)return null
-  if(first+n>capacity||next+ix.length>indexLimit){recycle=true;return null}
-  const packed=new Uint16Array(ix.length+(ix.length&1))
+  const size=ix.length+(ix.length&1)
+  entry=reserve(n,size)
+  if(!entry){reclaim();entry=reserve(n,size)}
+  if(!entry)return null
+  const packed=new Uint16Array(size)
   packed.set(ix)
-  pending.push({first,next,data,packed})
-  entry={first,n,start:next,count:ix.length}
-  first+=n;next+=packed.length;cache.set(key,entry)
+  pending.push({first:entry.first,next:entry.start,data,packed})
+  Object.assign(entry,{n,size,count:ix.length,tick})
+  cache.set(key,entry)
   return entry
  }
  function skin(n,joints,groups,points,indices){

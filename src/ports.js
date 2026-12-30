@@ -1,4 +1,4 @@
-import {solid,stageSet} from './webgpu/stageGoods.js'
+import {solid,stageSet,warmGoods} from './webgpu/stageGoods.js'
 import {sceneStage} from './webgpu/stage.js'
 import {vendorsOf,townKey,absent} from '../shared/citizens.js'
 import * as T from 'three'
@@ -231,7 +231,7 @@ function clear(group){
  group.clear()
 }
 function ward(site,parts,stage,range){
- const group=new T.Group();group.matrixAutoUpdate=false;group.matrixWorldAutoUpdate=false
+ const group=new T.Group();group.matrixAutoUpdate=false
  const center=new T.Box2()
  for(const p of parts){
   const r=Math.abs(cos(p.a||0)),s=Math.abs(sin(p.a||0))
@@ -240,7 +240,9 @@ function ward(site,parts,stage,range){
   center.expandByPoint({x:p.x+w,y:p.z+h})
  }
  const point=new T.Vector2()
- site.root.add(group);group.updateWorldMatrix(true,false)
+ // The stage may take the walls before the first scene walk. Give the
+ // ward its town transform before freezing it, even on a fast landing.
+ site.root.add(group);group.updateWorldMatrix(true,false,true);group.matrixWorldAutoUpdate=false
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
@@ -298,6 +300,24 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  const spoken=(g,port)=>{const who=g?.mode==='dialog'?String(g.talking||''):'';return who.startsWith(port.id+'.')?who.slice(port.id.length+1):who||null}
  const sites=new Map(),{palette,clock}=pigments()
  const stage=renderer?.gpu?sceneStage(scene,renderer):null
+ // Even an inland start should build the harbour shaders behind the
+ // loading screen. Zero visible instances still record the real pipelines
+ // with their normal lights, velocity targets and shadow cameras.
+ let warm
+ function prepare(){
+  if(!stage||warm===null)return
+  if(!warm&&renderer.late?.all){
+   const b=new Mason()
+   for(const [key,m] of Object.entries(palette))if(!m.transparent)b.box(key,0xffffff,0,0,0,1,1,1)
+   warm=b.finish(palette).children.filter(solid).map(m=>stage.add(m))
+   const goods=warmGoods(stage)
+   if(goods)warm.push(goods)
+   for(const handle of warm)handle.show(false)
+  }else if(warm&&!renderer.late.all){
+   for(const handle of warm)handle.remove()
+   warm=null
+  }
+ }
  // Keep a constant light count. The street's lanterns are on the lamp map, the
  // same from any distance. This one is the inn's fire by day, when that is out.
  const lamp=new T.PointLight(0xffab5c,0,12)
@@ -321,6 +341,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  let now=0
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
  const update=(dt,camera,g,helm)=>{
+  prepare()
   const {x,z}=camera.position,t=g.clock,defer=!!update.defer
   clock.value=t%3600;now=t
   day.value=g.day??1
@@ -506,6 +527,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // The drawn plans of whatever stands about here.
  const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
  const pending=()=>{
+  if(stage?.pending&&!stage.hidden)return true
   for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true
   return false
  }

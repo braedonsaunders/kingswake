@@ -14,7 +14,7 @@ const blank=()=>{const t=new T.CompressedTexture([{data:new Uint8Array([150,118,
 export function bringHeads(renderer){gpu=renderer}
 export function askHeads(){
  if(parcel||!gpu)return
- sheet=blank()
+ sheet??=blank()
  parcel=Promise.all([
   enqueue({key:'folk:heads-bin',priority:PRI.NEAR,afterCurtain:false,run:()=>fetch(asset('/folk/heads/all.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error(r.status);return unfold(r)})}),
   loadKtx2Progressive(transcoder(gpu),'/folk/heads/all.c.ktx2',{
@@ -34,6 +34,7 @@ function soup(l){
  const t=new T.DataTexture(d,LONG,H,T.RGBAFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return lists[l]={t,per}
 }
 const manes=heads.map(h=>new T.Vector4(...(h.mane||[.1,.1,.1]),h.mane?1:0))
+export const headSheet=()=>({sheet:sheet??=blank(),manes})
 export function crowdHeads(l,book,caps,lifts){
  const {t,per}=soup(l),geometry=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array(per*3),3)
  geometry.setAttribute('position',points);geometry.setAttribute('normal',points)
