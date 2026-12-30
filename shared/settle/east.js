@@ -3629,8 +3629,7 @@ const clusters=[
     {x:1.0,z:0.0,a:1.5707963,w:5.3,d:5.3,y:11.305,to:10.748}
    ],
    beacons:[
-    {x:1.17,z:0,y:12.82,colour:0xfff1cc,size:14,sweep:0.42,reach:2400},
-    {x:1.17,z:0,y:12.82,colour:0xff3b24,size:13,night:true}
+    {x:1.17,y:13.02,z:0,colour:0xffdea2,size:16,sweep:.32,reach:2000}
    ],
    paths:[
     [-4.6,-1.6,-4.6,3.8,1.2],

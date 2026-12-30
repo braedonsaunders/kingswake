@@ -5,7 +5,7 @@
 // walkable leaning keeper's room with shimmed dead-level table & painted-bubble spirit level,
 // interior spiral stairs up to the leaning octagonal lantern gallery, rotating Fresnel prism,
 // giant vertical brass plumb-bob, and live rolling physics for kegs & tins on the leaning floors.
-// Chimney smoke uses shared b.effect('smoke',...) and lamp/beam use shared site.beacons (src/beacons.js).
+// Chimney smoke uses shared kit.chimneys (src/settle/life.js -> src/flames.js) and lamp/beam use shared site.beacon (src/beacons.js).
 import * as T from 'three/webgpu'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
@@ -501,14 +501,16 @@ function buildListingRangeLight(kit){
  // Stacked alder firewood beside smokehouse
  for(let wi=0;wi<5;wi++)addCyl(smokeHouse,.07,.075,.92,7,mats.cedarShim,-2.12,.14+wi*.12,.55,PI/2,0,0)
 
- // --- SHARED CHIMNEY SMOKE (via kit.b.effect('smoke',...) -> src/portsAir.js -> src/flames.js) ---
- // Twin smokehouse stacks + keeper's room stove flue in exact site coordinates!
+ // --- SHARED CHIMNEY SMOKE (via kit.chimneys -> src/settle/life.js -> src/flames.js burning()) ---
+ // Twin alder smokehouse stacks (stoked:true) + keeper's room stove flue in exact settlement coordinates!
  const [s1x,s1y,s1z]=tiltToSite(-4.55-.85,5.42,-4.2-.15)
  const [s2x,s2y,s2z]=tiltToSite(-4.55+.85,5.22,-4.2-.15)
  const [s3x,s3y,s3z]=tiltToSite(-2.05,5.05,-1.15)
- b.effect('smoke',s1x,s1y,s1z,.36,.08)
- b.effect('smoke',s2x,s2y,s2z,.34,.08)
- b.effect('smoke',s3x,s3y,s3z,.24,.04)
+ if(kit.chimneys){
+  kit.chimneys.push({x:s1x,y:s1y,z:s1z,r:.38,stoked:true})
+  kit.chimneys.push({x:s2x,y:s2y,z:s2z,r:.38,stoked:true})
+  kit.chimneys.push({x:s3x,y:s3y,z:s3z,r:.26,always:true})
+ }
  // Warm firebox light inside smokehouse
  const [fx,fy,fz]=tiltToSite(-4.55,.55,-4.85)
  lights.push({x:fx,y:fy,z:fz,power:9,colour:0xff7a28})
@@ -854,7 +856,7 @@ function buildListingRangeLight(kit){
   kegState.lastShoveCount=shoveCount
 
   // Rotate Fresnel prism assembly smoothly (faster when brake released & red sector active!)
-  fresnel.rotation.y=t*(redActive?1.15:0.42)
+  fresnel.rotation.y=t*(redActive?1.15:0.32)
   // Animate cellar clockwork winch drum & raised counterweight
   winchDrum.rotation.x=t*(winchDone?1.4:0.18)
   counterWeight.position.y=winchDone?1.35:0.44+.06*sin(t*.8)

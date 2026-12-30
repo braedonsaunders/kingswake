@@ -79,7 +79,11 @@ test('Leaning floors truly tilt 6 degrees under player feet across crib, cellar,
 })
 
 test('Shared beacons, data-only residents, zero em dashes, zero voiceAfter, dry all day with zero jumps, and authentic French lines',()=>{
- assert.ok(Array.isArray(site.beacon)&&site.beacon.length===2,'uses shared site.beacon for white & red range beams')
+ assert.ok(Array.isArray(site.beacon)&&site.beacon.length===1,'uses shared single sweeping site.beacon')
+ assert.equal(site.beacon[0].colour,0xffdea2)
+ assert.equal(site.beacon[0].size,16)
+ assert.equal(site.beacon[0].sweep,0.32)
+ assert.equal(site.beacon[0].reach,2000)
  const people=site.settle.people
  assert.equal(people.length,3)
  for(const p of people){
