@@ -60,6 +60,8 @@ export function lakeMaterial(u,quality,cast){
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec2')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
+ const {zenith,horizon}=inputs(u,'zenith horizon')
+ const aerial=smoothstep(18,56,cameraPosition.y).mul(day)
  const {whitewater,suds}=frothAt(u)
  const foot=obstacles(u),race=varyingProperty('vec4'),{downstream}=inputs(u,'downstream')
  const echoTrace=reflections(u,quality==='high'?10:detailed?6:0)
@@ -372,6 +374,24 @@ export function lakeMaterial(u,quality,cast){
   })
   return hit
  })
+ // From above, test the reflected ray at the rocks, the branches
+ // and the crown. The greater the cover, the less sky reaches us.
+ const canopy=Fn(([from,way])=>{
+  const {echoFrom,echoClip,echoReady,echoDepth}=inputs(u,'echoFrom echoClip echoReady echoDepth')
+  const origin=echoFrom.mul(vec4(from,1)).toVar()
+  const reach=echoFrom.mul(vec4(way,0)).div(way.y.max(.1)).toVar()
+  const shade=float(0).toVar(),near=echoClip.x,far=echoClip.y
+  for(const height of [3,8,15]){
+   const point=origin.add(reach.mul(height)).toVar()
+   const uv=point.xy.div(point.w.max(.1)).mul(vec2(.5,-.5)).add(.5).toVar()
+   const z=echoDepth.sample(uv).level(0).r.toVar()
+   const depth=near.mul(far).div(far.sub(z.mul(far.sub(near))))
+   const rim=min(uv,uv.oneMinus())
+   const hit=smoothstep(-1,3,point.w.sub(depth))
+   shade.addAssign(hit.mul(step(.02,z),smoothstep(0,.03,min(rim.x,rim.y))))
+  }
+  return smoothstep(.06,2.75,shade).mul(echoReady)
+ })
  // How much of a shore this ray meets, for the near bank and the one behind it.
  const woodsAt=(at,rise,range,fleck)=>shoreCover(banks.sample(at).setSampler(false).rg,rise,range,fleck,visibility)
  const reflection=Fn(([ray,eye,range,fleck,blur])=>{
@@ -384,6 +404,14 @@ export function lakeMaterial(u,quality,cast){
   const colour=vec3(0).toVar()
   If(trust.greaterThan(0),()=>{colour.assign(mirrorMap.sample(uv).level(blur.mul(5.5).add(sweep.mul(2.7)).min(5)).rgb)})
   If(trust.lessThan(1),()=>{colour.assign(mix(vault(d),colour,trust))})
+  // A patch seen from high up reflects a broad swath of sky. Average
+  // the clouds before putting the much nearer tree silhouettes back.
+  const sky=mix(zenith,horizon,exp(eye.y.abs().mul(-4.5)).mul(.63).add(.34))
+  colour.assign(mix(colour,sky,aerial.mul(.94)))
+  if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
+   const reflection=canopy(relative,d).mul(aerial,smoothstep(360,550,range).oneMinus())
+   colour.assign(mix(colour,vec3(.024,.025,.016),reflection.mul(.97)))
+  })
   If(d.y.mul(range.mul(bankBound.y).oneMinus()).lessThanEqual(bankBound.x).or(harbourFade.greaterThan(0)),()=>{
    // Trace the bank in the reflected bearing. A slope disturbance moves
    // the point of reflection, but only distance beyond the water counts.
@@ -394,7 +422,11 @@ export function lakeMaterial(u,quality,cast){
    const columns=int(banks.size().x)
    const column=fract(az).mul(float(columns)).sub(.5).toVar(),between=smoothstep(0,1,fract(column)).toVar()
    const one=int(floor(column)).add(columns).mod(columns).toVar(),two=one.add(1).mod(columns).toVar()
-   const treeline=max(mix(woodsAt(ivec2(one,0),d.y,range,fleck),woodsAt(ivec2(two,0),d.y,range,fleck),between),mix(woodsAt(ivec2(one,1),d.y,range,fleck),woodsAt(ivec2(two,1),d.y,range,fleck),between)).mul(sub(1,smoothstep(25,90,range.mul(eye.y)))).toVar()
+   // Bank distances on the chart are horizontal, even in a steep dive.
+   const across=range.mul(length(eye.xz)).toVar()
+   const grade=d.y.div(length(d.xz).max(.1)).toVar()
+   const row=i=>mix(woodsAt(ivec2(one,i),grade,across,fleck),woodsAt(ivec2(two,i),grade,across,fleck),between)
+   const treeline=max(row(0),row(1)).mul(smoothstep(90,250,range.mul(eye.y)).oneMinus()).toVar()
    const woods=vec3(.024,.029,.015).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
    colour.assign(mix(colour,woods,treeline.mul(.95)))
    if(detailed){
@@ -564,8 +596,12 @@ export function lakeMaterial(u,quality,cast){
    // Schlick, eased off where unresolved waves turn facets towards the eye.
    const clearMirror=smoothstep(.09,.49,seaPower).oneMinus().mul(aloft.oneMinus())
    const fresnel=facing.oneMinus().pow(5).mul(blur.mul(-.32).add(.78,clearMirror.mul(.14))).add(.035).toVar()
-   // From above, the far side of every wavelet still carries some sky.
-   fresnel.addAssign(aloft.mul(add(.012,mul(.05,gust.g).mul(fetch))).mul(smoothstep(30,120,range)))
+   // The mean inclination carries the reflection from above. Keep a
+   // little of each crest and the fine stipple of the short waves.
+   const incidence=mix(facing,abs(eye.y),.77)
+   const matte=incidence.oneMinus().pow(5).mul(.57).add(.031)
+   const grain=fine.g.sub(.5).mul(2.4).add(cells.g.sub(.5).mul(.57)).clamp(-.43,.43)
+   fresnel.assign(mix(fresnel,matte.mul(grain.add(1)),aerial))
    // The chart can put a sand bar a couple of metres above the
    // coarse terrain. Keep those sunny shoals, never a deep lake bed.
    const shoal=smoothstep(.35,.97,depth).mul(smoothstep(1.45,2.1,depth).oneMinus(),smoothstep(3.7,4.7,shore).oneMinus())
@@ -586,7 +622,7 @@ export function lakeMaterial(u,quality,cast){
     const stones=smoothstep(.53,.62,a.b.mul(.42).add(b.b.mul(.3)).add(c.b.mul(.28))).toVar()
     const ground=mix(vec3(.31,.228,.112).mul(add(.72,mul(.56,c.g))),vec3(.105,.088,.06).mul(add(.45,mul(1.1,c.b))),stones.mul(.85)).toVar()
     ground.assign(mix(ground,vec3(.026,.034,.009).mul(add(.6,mul(.8,c.a))),weed.mul(.88)))
-    const through=exp(under.negate().mul(vec3(1.4,1.25,2.3))).toVar()
+    const through=exp(under.negate().mul(vec3(1.4,1.25,2.3),aerial.add(1))).toVar()
     const clear=ground.mul(through).add(vec3(.0038,.0051,.009).mul(through.oneMinus())).add(vec3(.012,.009,.004).mul(exp(under.negate().mul(.3))).mul(through.oneMinus())).toVar()
     body.assign(mix(body,clear.mul(add(1,mul(2.2,dot(slope,lightDir.xz)))),aloft))
    })
@@ -596,23 +632,16 @@ export function lakeMaterial(u,quality,cast){
    body.mulAssign(add(.41,mul(.59,sunlit)).mul(add(.83,mul(.34,gust.g))).mul(sub(1,mul(.56,storm))))
    body.mulAssign(add(.83,mul(.37,smoothstep(-.09,.11,dot(slope,lightDir.xz)))))
    const clearSky=smoothstep(.42,.85,storm).oneMinus().mul(rain.oneMinus(),frozen.oneMinus())
-   const clearSun=clearSky.mul(sunlit,day,smoothstep(.08,.37,lightDir.y))
    const sand=smoothstep(.12,.45,seen).mul(smoothstep(1.34,2.18,seen).oneMinus(),smoothstep(19,48,range).oneMinus())
    const thin=smoothstep(.14,.89,rise.add(slopeHeight.z.mul(.62)))
    const back=max(0,dot(eye.negate(),lightDir)).pow(3)
    body.addAssign(vec3(.042,.059,.043).mul(thin,back.mul(.83).add(.12),radiance,sunlit,storm.oneMinus()))
-   // The game meters the whole sky. Restore the lab's exposure on
-   // daylight glints without raising the floor in the shadows or at night.
-   // Use the same rippled wind rows for sky reflections from a
-   // plane and for the thin streaks that break up older whitecaps.
-   const rows=film
    // Sample along the drift as well as across it. The wake of a
    // broken crest lengthens downwind even when the bearing changes.
-   const drift=rows.add(twist.mul(.13)).div(8).toVar()
-   const line=turbulence.sample(drift).r.add(turbulence.sample(drift.sub(wind.mul(.086))).r).mul(.5).toVar()
-   const flash=aloft.mul(clearSun,smoothstep(52,148,range),smoothstep(900,2200,range).oneMinus())
-   const facet=smoothstep(.37,.68,line.add(gust.g.sub(.5).mul(.62)))
-   const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower)).add(1,flash.mul(facet.mul(.94).sub(.36)))
+   const rows=film.add(twist.mul(.16)).toVar()
+   const drift=rows.div(8).sub(wind.mul(.086))
+   const line=cells.r.add(turbulence.sample(drift).r).mul(.5).toVar()
+   const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower),aloft.oneMinus()).add(1)
    const colour=mix(body,mirror.mul(silver),fresnel).toVar()
    const halfRay=normalize(eye.add(lightDir)).toVar()
    const gloss=saturate(dot(normal,halfRay)).toVar()
@@ -622,7 +651,7 @@ export function lakeMaterial(u,quality,cast){
    // Let a broad unresolved highlight roll off before it washes out
    // an entire facet, especially when looking down from a moving eye.
    const sunlight=radiance.mul(glitter)
-   const shoulder=max(aloft,smoothstep(.06,.58,sweep)).mul(blur.mul(1.8).add(.5))
+   const shoulder=max(aloft,smoothstep(.06,.58,sweep)).mul(blur.mul(1.8).add(.5)).add(aerial.mul(58))
    colour.addAssign(sunlight.div(sunlight.mul(shoulder).add(1)))
    // The light used for shade is raised above the horizon at dusk.
    // Follow the actual disc here. The long facets carry the broken
