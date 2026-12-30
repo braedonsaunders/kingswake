@@ -1,4 +1,4 @@
-import {folkNear} from './crowd.js'
+import {dweller} from './crowd.js'
 import {absent,child,townKey,workerKey} from '../shared/citizens.js'
 import {holdVoice} from '../shared/holdTalk.js'
 import {crewCast} from '../shared/crewCalls.js'
@@ -25,14 +25,14 @@ export function peopleSources(g,register,registry){
   }
   return p
  }
- register({name:'Town',near(q,r,visit){
+ function town(q,r,visit){
   const t=g.townAt?.()
   if(!g.towns?.near||g.view?.renderer?.late?.people||g.opening?.active)return
   for(const b of g.towns.near(q.x,q.z,r)){
    const w=b.who
-   if(!w||w.populationKey!=null||w.who?.populationKey!=null||b.still||w.down||w.fear>.3||w.q?.kind==='champ')continue
+   if(!w||w.who?.populationKey!=null&&!w.q||b.still||w.down||w.fear>.3||w.q?.kind==='champ')continue
    const p=person(w),a=w.q
-   p.at=b;p.place=t?.port?.id;p.kind=a?.as||w.as;p.seed=w.voice??p.seed
+   p.at=g.population?.live.get(w.key)||b;p.place=t?.port?.id;p.kind=a?.as||w.as;p.seed=w.voice??p.seed
    p.doing=a?.clip||w.act;p.scene=a?.scene
    p.role=a?.kind==='walk'?a.job:a?.kind==='angler'?'angler':w.kind==='guard'?'guard':''
    p.busy=p.role==='porter'&&/crate|shoulder|barrow|pail/.test(w.who?.clip)
@@ -43,38 +43,50 @@ export function peopleSources(g,register,registry){
    }else if(w.role==='host'||w.role==='rival')continue
    visit(p)
   }
- }})
- register({name:'Inn',near(q,r,visit){
+ }
+ function inn(q,r,visit){
   const b=g.keeper?.bar()
   if(!b||hypot(b.x-q.x,b.z-q.z)>r)return
   const p=person(b.l)
   p.at=b;p.place=b.t.port.id;p.role='innkeeper';p.inn=b
   visit(p)
- }})
- register({name:'Story',near(q,r,visit){
+ }
+ function tale(q,r,visit){
   const story=g.quests?.ready(),f=story&&g.questFolk?.of(story)
   if(!f||absent(g.w,'quest.'+f.key))return
   const p=person(f.actor||f)
   p.at=f.at;p.quest=story;p.name=f.name;p.thing=f.thing;p.place=f.port
   visit(p)
- }})
- register({name:'Hold',near(q,r,visit){
+ }
+ function hold(q,r,visit){
   if(!g.holds)return
   for(const [id,l] of g.holds.live)for(const f of l.folk.values()){
-   if(f.who.populationKey!=null||!f.seen||f.who.flat||f.q.st||abs(f.x-q.x)>r||abs(f.z-q.z)>r)continue
+   if(!f.seen||f.who.flat||f.q.st||abs(f.x-q.x)>r||abs(f.z-q.z)>r)continue
    const p=person(f),o=f.q
    if(p.hold!==id){
     p.id=workerKey(id,o.id);p.hold=id;p.index=o.id;p.kind=o.k;p.name=o.n;p.seed=o.s;p.voice=holdVoice(o)
    }
+   p.at=g.population?.live.get(p.id)||f
    p.role=o.kid?'child':o.militia?'militia':'settler';p.doing=o.a;p.resident=o
    visit(p)
   }
- }})
+ }
  // The population driver owns position, availability and movement during
  // a conversation. Resolve from its live map, even for a named story page.
  function population(key){
-  const e=g.population?.live.get(key),w=e?.hand
-  if(!w?.shown||w.flat||w.down)return
+  const e=g.population?.live.get(key)
+  if(!e)return
+  if(e.group){
+   if(!e.group.visible||!e.group.parent)return
+   const w=dweller(key)||e,p=person(w)
+   if(p.quest)return
+   p.id=key;p.at=e
+   describe(p,e.person,w.job||e.clip)
+   p.place=e.cast.id;p.busy=!!e.person.tool
+   return p
+  }
+  const w=e.hand
+  if(!w?.shown||w.flat||w.down||w.far===1e9)return
   let p=actors.get(e)
   // A moving station can take a different passenger at the next stop.
   if(!p||p.id!==key){
@@ -96,25 +108,22 @@ export function peopleSources(g,register,registry){
   p.busy=!!w.prop||!['idle','walk','chat','hear','gaze'].includes(clip)
   return p
  }
- // Use the driver's nearby handles as a spatial index. A keyed hand
- // that left the population must disappear from the prompt as well.
+ // The live map includes the riders, landmark rigs and moving stations.
+ // Town duties and residents above add their own business to the same keys.
  register({name:'Population',near(q,r,visit){
+  town(q,r,visit);inn(q,r,visit);tale(q,r,visit);hold(q,r,visit)
+  if(g.population)for(const e of g.population.live.values()){
+   if(abs(e.x-q.x)>r||abs(e.z-q.z)>r||e.hand?.talk?.ship!=null)continue
+   const key=e.hand?.populationKey??e.key
+   if(typeof key!=='string'||key.startsWith('town.')||key.startsWith('worker.')||key.startsWith('street.'))continue
+   const p=population(key)
+   if(p&&p.at===e)visit(p)
+  }
+  // Boats sent out by a hold still carry a few unregistered hands.
   const crowd=g.towns?.throng
   for(const w of crowd?.closePeople||crowd?.people||[]){
-   if(!w.shown||w.flat||w.down||w.talk?.ship!=null||w.far===1e9||abs(w.x-q.x)>r||abs(w.z-q.z)>r)continue
-   if(w.populationKey!=null){
-    const p=population(w.populationKey)
-    if(p&&p.who===w)visit(p)
-   }else if(!w.resident&&!w.street)visit(describe(person(w),w.talk||w,w.clip))
-  }
-  // The remaining individually posed figures enrol until their cast moves.
-  for(const w of folkNear(q.x,q.z,r)){
-   if(w.populationKey!=null||g.population?.live.has(w.key))continue
-   const p=person(w)
-   if(p.quest)continue
-   p.at=w.at();p.kind=w.o.as;p.name=w.o.name;p.role=w.o.role||w.o.as
-   p.place??=w.key.split('.')[0];p.doing=w.job||w.o.pose;p.busy=!!w.o.tool
-   visit(p)
+   if(w.populationKey!=null||w.resident||w.street||!w.shown||w.flat||w.down||w.talk?.ship!=null||w.far===1e9||abs(w.x-q.x)>r||abs(w.z-q.z)>r)continue
+   visit(describe(person(w),w.talk||w,w.clip))
   }
  }})
  function shipHand(p,id,index){

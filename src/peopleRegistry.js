@@ -312,7 +312,7 @@ export function makePeople(g,{send,note}={}){
    if(!a.stay)g.resume()
    a.open(current)
   }})
-  return g.towns?.throng?.actor?.(p.who)
+  return p.population&&g.towns?.throng?.actor?.(p.who)
  }
  const api={near,each,action,options,extend,say,offer,alarm,home,welcome,served,update,register,audience,soaked:()=>{wet=g.clock}}
  const population=peopleSources(g,register,api)

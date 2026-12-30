@@ -7,6 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {makePeople} from '../src/peopleRegistry.js'
+import {enrol} from '../src/crowd.js'
 import {workerKey} from '../shared/citizens.js'
 import {gearReply,peopleScript,tryOnReply,noticed,remark,reply,introduction} from '../shared/peopleTalk.js'
 import {vessel} from '../shared/navy.js'
@@ -65,6 +66,8 @@ test('a resident appears once, with the worker key and the militia record used f
  const {g,api}=fixture()
  const q={k:'docker',militia:true,n:'A hand',id:7},who={resident:true,shown:true,x:0,y:0,z:-1,greet(){}}
  const f={...who,seen:true,q,who}
+ const key=who.populationKey=workerKey(32,7)
+ g.population={live:new Map([[key,{key,station:true,hand:who,person:{as:'docker'},x:0,y:0,z:-1}]])}
  g.holds={live:new Map([[32,{folk:new Map([[7,f]])}]]),titleOf:()=> 'Guard'}
  g.towns={throng:{closePeople:[who]}}
  let picked
@@ -410,4 +413,38 @@ test('a station handing over to a new passenger stops the new key only',()=>{
   offer.go()
  }
  assert.deepEqual(held,['packet.1','packet.2'])
+})
+
+test('individual landmark figures use the live position and keep their own gestures',()=>{
+ const {api,g,words}=fixture(),key='pier.player',group={visible:true,parent:{}}
+ const o={as:'sailor',name:'The fiddler',tool:'fiddle'}
+ const rig={key,group,o,hail(){this.playing=true},at:()=>({x:10,y:0,z:50})}
+ const leave=enrol(rig)
+ try{
+  const entry={key,person:o,group,cast:{id:'pier'},x:0,y:0,z:-2,clip:'fiddle'}
+  g.population={live:new Map([[key,entry]])}
+  const offer=api.offer(here)
+  assert.equal(offer.person.id,key)
+  assert.equal(offer.person.at,entry)
+  offer.go()
+  assert.ok(rig.playing)
+  assert.equal(words.length,1)
+  g.population.live.clear()
+  assert.ok(!api.offer(here))
+ }finally{leave()}
+})
+
+test('a street station keeps the original porter and his load',()=>{
+ const {api,g}=fixture(),key='street.west.1'
+ const hand={populationKey:key,street:true,shown:true,x:0,y:0,z:-2,clip:'crate'}
+ const actor={key,who:hand,q:{as:'docker',kind:'walk',job:'porter'}}
+ const entry={key,station:true,hand,person:{as:'docker'},x:0,y:0,z:-2}
+ g.population={live:new Map([[key,entry]])}
+ g.towns={near:()=>[{who:actor,x:0,y:0,z:-1}],throng:{closePeople:[hand]}}
+ const seen=[]
+ api.each(here,2.6,p=>seen.push(p))
+ assert.equal(seen.length,1)
+ assert.equal(seen[0].role,'porter')
+ assert.ok(seen[0].busy)
+ assert.equal(seen[0].at,entry)
 })
