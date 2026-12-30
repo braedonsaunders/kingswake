@@ -1,3 +1,4 @@
+import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
 import {reserveAt} from './reserves.js'
 import {hulls} from './navy.js'
@@ -302,6 +303,10 @@ export function outpostError(w,chart,b){
  const mine=Number.isFinite(b.mine)
  if(mine){
   if(isPier(b.kind)||b.kind==='camp'||b.kind==='slipway'||b.kind==='airSlip')return 'Choose a site on the surface'
+  const span=Math.hypot(sx,sz)/2
+  if(w.mineRails?.some(t=>Math.abs(t.y-site.y)<2&&trackDistance(t,b.x,b.z)<span+.65)
+   ||w.mineProps?.some(t=>Math.abs(t.y-site.y)<2&&distance(t,b)<span+.2)
+   ||w.shafts?.some(t=>t.y0<site.y+2&&t.y1>site.y-.4&&distance(t,b)<span+.35))return 'Leave the passage clear'
   const pool=poolAt(chart,w.mine,b.x,site.y+.15,b.z)
   if(pool&&pool.level>site.y+.05)return 'Pump out the water first'
  }
@@ -486,6 +491,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  if(w){
   const q={x,y:lift?Math.max(y,p.y+lift):y,z,posture:posture(p)}
   if(lift&&chart.solid(x,q.y+head-.08,z))return false
+  if(w.mineProps?.some(t=>Math.abs(y-t.y)<1.7&&distance(q,t)<.37&&distance(p,t)>distance(q,t)))return false
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
   // Keep the camera out of a bear's head without trapping somebody
   // already inside its reach. A dodge across its path stays free.
