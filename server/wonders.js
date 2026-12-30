@@ -8,6 +8,7 @@ import {markAt,reachMark,siteById,siteAt} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
 import {reserveAt} from '../shared/reserves.js'
 import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch,iceCatch,berryPick,boxAuction,iceSing,LANTERN_STATIONS} from '../shared/wonders.js'
+import {ringTossThrow,ringTossPrize,strikerHit,strikerPrize,wrongFortune} from '../shared/fairGames.js'
 
 const floats=wonders.filter(s=>s.drift)
 const beaten=new WeakMap()
@@ -409,6 +410,108 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    ?stName+' completes the cove ring! '+tone+'. Full 5-lantern promenade logged at '+roundScore+'/15 resonance ('+totalRounds+' cove '+(totalRounds===1?'round':'rounds')+').'+(isBest?' Brightest walk on the Lantern Roll!':'')
    :stName+' glows bright through the frozen shell! '+tone+'. ('+cur.lit.length+'/5 stations lit on this walk.)'
   return say({sound:done?'bell-ship':'fire',station,state:sing.state,pts:sing.pts,lit:done?5:cur.lit.length,done,score:roundScore,best:isBest,line})
+ }
+ if(d.do==='ringtoss'){
+  const ck='ringtoss.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Steady your wrist before the next ring.')
+  world.cool.set(ck,w.time+1.1)
+  const who=String(p.name||'Traveller').slice(0,32)
+  const shot=ringTossThrow(w.time)
+  let prog=state[s.id+'.ringRounds']
+  if(!prog)prog={by:{}}
+  const cur=prog.by[p.id]&&w.time-(prog.by[p.id].at||0)<45?prog.by[p.id]:{throws:0,hits:0,pts:0,at:w.time}
+  cur.throws+=1
+  if(shot.hit)cur.hits+=1
+  cur.pts+=shot.pts
+  cur.at=w.time
+  const done=cur.throws>=3
+  const hits=cur.hits,throws=cur.throws
+  let prize=null,newKeep=false,rivalNote=''
+  if(done){
+   delete prog.by[p.id]
+   const prevMatch=state[s.id+'.ringMatch']
+   let beatRival=false
+   if(prevMatch&&prevMatch.id!==p.id&&w.time-prevMatch.at<45){
+    beatRival=hits>prevMatch.hits||(hits===prevMatch.hits&&cur.pts>prevMatch.pts)
+    const tied=hits===prevMatch.hits&&cur.pts===prevMatch.pts
+    rivalNote=beatRival
+     ?' You beat '+prevMatch.name+' ('+hits+'/3 to '+prevMatch.hits+'/3)!'
+     :tied
+      ?' Dead tie with '+prevMatch.name+' at '+hits+'/3!'
+      :' '+prevMatch.name+' still holds the match at '+prevMatch.hits+'/3 to your '+hits+'/3.'
+    const other=world.active.get(prevMatch.id)
+    if(other)world.msg(who+' finished Noelville Ring Toss with '+hits+'/3 against your '+prevMatch.hits+'/3.',beatRival?'aww':'applause',other.id)
+    state[s.id+'.ringMatch']={id:p.id,name:who,hits,pts:cur.pts,at:w.time}
+   }else{
+    state[s.id+'.ringMatch']={id:p.id,name:who,hits,pts:cur.pts,at:w.time}
+    rivalNote=hits>=2?' Beats the barker\u2019s 2-of-3 par!':' Barker\u2019s par is 2/3.'
+   }
+   prize=ringTossPrize(hits,beatRival)
+   if(prize){
+    p.keeps??=[]
+    if(!p.keeps.includes(prize.keep)){p.keeps.push(prize.keep);newKeep=true;tell(world,p)}
+   }
+   if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
+  }else{
+   prog.by[p.id]=cur
+  }
+  state[s.id+'.ringRounds']=prog
+  state[s.id+'.ringtoss']={at:w.time,who,hit:shot.hit,tier:shot.tier,x:shot.x,throws,hits,done}
+  state[s.id+'.'+d.id+'.at']=w.time
+  const tossDesc=shot.tier==='bullseye'?'Clean ringer straight over the centre milk bottle!':shot.tier==='rim'?'The hemp ring bounces once and drops over a bottle neck!':'Clatter! The hemp ring skitters off the painted counter.'
+  const prizeNote=done&&prize?(newKeep?' You win and keep '+prize.name+' (added to your Keepsakes)!':' Prize earned: '+prize.name+'.'):''
+  const line=done
+   ?tossDesc+' Round finished: '+hits+'/3 ringers.'+rivalNote+prizeNote
+   :tossDesc+' ('+throws+'/3 thrown, '+hits+' landed. Watch the gliding ring for the next toss.)'
+  return say({sound:done?(hits>=2?'cheer':hits>=1?'applause':'aww'):(shot.hit?'coin':'clatter'),hit:shot.hit,tier:shot.tier,throws,hits,done,keep:prize?.keep||null,line})
+ }
+ if(d.do==='striker'){
+  const ck='striker.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Let the iron puck slide back down the wire.')
+  world.cool.set(ck,w.time+1.8)
+  const who=String(p.name||'Traveller').slice(0,32)
+  const res=strikerHit(w.time)
+  const prevMatch=state[s.id+'.strikerMatch']
+  let beatRival=false,rivalNote=''
+  if(prevMatch&&prevMatch.id!==p.id&&w.time-prevMatch.at<45){
+   beatRival=res.feet>prevMatch.feet
+   const tied=res.feet===prevMatch.feet
+   rivalNote=beatRival
+    ?' You beat '+prevMatch.name+' ('+res.feet.toFixed(1)+' ft to '+prevMatch.feet.toFixed(1)+' ft)!'
+    :tied
+     ?' Dead tie with '+prevMatch.name+' at '+res.feet.toFixed(1)+' ft!'
+     :' '+prevMatch.name+' still tops the board at '+prevMatch.feet.toFixed(1)+' ft.'
+   const other=world.active.get(prevMatch.id)
+   if(other)world.msg(who+' drove the High-Striker puck to '+res.feet.toFixed(1)+' ft against your '+prevMatch.feet.toFixed(1)+' ft.',beatRival?'aww':'applause',other.id)
+  }else{
+   beatRival=res.feet>=17.5
+   rivalNote=res.feet>=17.5?' Tops Hector Gagnon\u2019s 17.5 ft logger mark!':' Hector\u2019s standing mark is 17.5 ft.'
+  }
+  state[s.id+'.strikerMatch']={id:p.id,name:who,feet:res.feet,at:w.time}
+  const prize=strikerPrize(res.feet,res.bell,beatRival)
+  let newKeep=false
+  if(prize){
+   p.keeps??=[]
+   if(!p.keeps.includes(prize.keep)){p.keeps.push(prize.keep);newKeep=true;tell(world,p)}
+  }
+  if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
+  state[s.id+'.striker']={at:w.time,who,feet:res.feet,score:res.power,bell:res.bell,tier:res.tier}
+  state[s.id+'.'+d.id+'.at']=w.time
+  const swingDesc=res.bell
+   ?'CLANG! The iron puck rockets all the way up the wire and rings Hector\u2019s brass crown bell at '+res.feet.toFixed(1)+' ft!'
+   :res.tier==='high'
+    ?'THWACK! The puck climbs high to '+res.feet.toFixed(1)+' ft, rattling the top bolts!'
+    :res.tier==='mid'
+     ?'Solid whack! The iron puck shoots halfway up the board to '+res.feet.toFixed(1)+' ft.'
+     :'A polite thud. The puck hops to '+res.feet.toFixed(1)+' ft and slides meekly back down.'
+  const prizeNote=prize?(newKeep?' You win and keep '+prize.name+' (added to your Keepsakes)!':' Prize earned: '+prize.name+'.'):''
+  return say({sound:res.bell?'bell-town':res.tier==='high'?'applause':res.tier==='low'?'aww':'thump',feet:res.feet,score:res.power,bell:res.bell,keep:prize?.keep||null,line:swingDesc+rivalNote+prizeNote})
+ }
+ if(d.do==='fortune'){
+  const n=own[key]=(own[key]||0)+1
+  if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
+  const line=wrongFortune(w.time,weatherAt(w.time,s.x,s.z),n)
+  return say({sound:'page',line})
  }
  if(m===s.bar){
   const book=w.province.sites,k=s.id+'.'+d.id
