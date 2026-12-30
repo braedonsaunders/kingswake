@@ -43,7 +43,7 @@ export function mineRock(mat,lights,sight=uniform(0)){
     const light=delta.div(d.max(.04)),rim=slope.dot(light).clamp()
     const wet=moisture.add(rock.b.mul(2.2)).add(smoothstep(190,280,positionWorld.y.negate()).mul(.38)).clamp()
     const gleam=slope.dot(light.add(cameraPosition.sub(positionWorld).normalize()).normalize()).clamp().pow(46).mul(wet,.13)
-    const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(1.6))
+    const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(3.4))
     glow.addAssign(rock.mul(rim.mul(.84).add(.16)).add(gleam).mul(beam,vec3(1,.72,.47)))
    }
    return glow
@@ -63,16 +63,27 @@ export function mineRock(mat,lights,sight=uniform(0)){
  mat.kw.mined=(top,slope,grid,up,strata,landB)=>{
   const depth=strata.x.mul(8/9)
   const cut=smoothstep(.13,.5,depth)
-  const w=up.abs().pow3().toVar(),weights=w.div(w.x.add(w.y,w.z).max(.001)).toVar()
+  // The smooth normal leans across the edge of a cut. A projection
+  // almost parallel to the actual face would stretch a single texel
+  // into a streak there. Drop it before blending the three scans.
+  const dx=grid.dFdx(),dy=grid.dFdy(),area=dx.cross(dy).abs().toVar()
+  const face=area.div(area.length().max(1e-12)).toVar()
+  const w=up.abs().mul(smoothstep(vec3(.08),vec3(.56),face)).add(face.mul(.34)).pow3().toVar()
+  const weights=w.div(w.x.add(w.y,w.z).max(.001)).toVar()
   // Warp the scan over a longer repeat so cracks do not meet in rows.
   const q=grid.mul(2/3).toVar()
   q.addAssign(q.zxy.mul(Math.PI/4).sin().mul(.22).add(q.yzx.mul(Math.PI/2).sin().mul(.08)))
   const stone=vec3(0).toVar(),rough=vec3(0).toVar()
+  const close=smoothstep(.42,1.9,cameraPosition.sub(positionWorld).length()).oneMinus().toVar()
   const grain=(map,p)=>texture(map,p).depth(int(8))
   for(const [axis,weight] of [['zy',weights.x],['xz',weights.y],['xy',weights.z]]){
-   const p=q[axis],fine=p.yx.mul(6)
+   const p=q[axis],fine=p.yx.mul(8)
+   // At less than arm's length resolve the fractured grains on a
+   // second bias, so no one seam runs right across the near wall.
+   const flecks=grain(scan,vec2(p.x.add(p.y),p.x.sub(p.y)).mul(11)).r
+   const grit=mix(1,smoothstep(.066,.35,flecks).mul(1.25).add(.32),close)
    const chips=grain(scan,fine).rgb
-   stone.addAssign(grain(scan,p).rgb.mul(chips.mul(vec3(2.3,3.7,6.5)).add(.51),weight))
+   stone.addAssign(grain(scan,p).rgb.mul(chips.mul(vec3(2.3,3.7,6.5)).add(.51),weight,grit))
    const n=grain(relief,p).ra.sub(.5).add(grain(relief,fine).ar.sub(.5).mul(.52)).mul(weight)
    rough.addAssign(axis==='zy'?vec3(0,n.y,n.x):axis==='xz'?vec3(n.x,0,n.y):vec3(n,0))
   }
@@ -104,7 +115,7 @@ export function mineRock(mat,lights,sight=uniform(0)){
   const ore=landB.mul(smoothstep(7.5,8,depth))
   const streak=ore.x.mul(vec3(.78,.32,.08)).add(ore.y.mul(vec3(.26,.58,.38)),ore.z.mul(vec3(1.22,.04,.11)),ore.w.mul(vec3(.76,.65,.28)))
   const fleck=smoothstep(.45,.6,stone.r).mul(hot)
-  stone.mulAssign(tint)
+  stone.mulAssign(tint,close.mul(.14).oneMinus())
   // Short, angled tool marks catch light along one lip.
   const mark=grid.x.add(grid.z,grid.y.mul(.5)).mul(31).add(hinge.sin().mul(3)).sin()
   const nick=smoothstep(.81,.99,mark).mul(smoothstep(.72,.97,hinge.mul(4).add(q.y.mul(6)).sin()),cut)
