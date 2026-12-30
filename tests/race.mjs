@@ -5,7 +5,7 @@ import {raceById,gateAt} from '../shared/races.js'
 import {bearing,wrap} from '../shared/navy.js'
 const id=process.argv[2]||'town',c=raceById.get(id),[x,z,yaw]=c.gates[0],stop=+process.env.GATES||99
 const v=await voyage('race-'+id,({p,w,world})=>{
- const s=p.ship;p.travel=null;p.atYard=false;w.time=+process.env.CLOCK||860;p.keeps=['lute']
+ const s=p.ship;p.first={s:9};p.travel=null;p.atYard=false;w.time=+process.env.CLOCK||860;p.keeps=['lute']
  Object.assign(s,{active:true,anchor:false,sail:2,canvas:.6,x:x-Math.sin(yaw)*170,z:z+Math.cos(yaw)*170,yaw,speed:5,grace:1e9,ambush:1e9,total:0})
  const path=[];let a=0;for(let i=0;i<c.way.length;i++){const A=c.way[i],B=c.way[(i+1)%c.way.length],n=Math.max(1,Math.round(Math.hypot(B[0]-A[0],B[1]-A[1])/11.4));for(let k=0;k<n;k++)path.push([A[0]+(B[0]-A[0])*k/n,A[1]+(B[1]-A[1])*k/n,bearing({x:A[0],z:A[1]},{x:B[0],z:B[1]})])}
  w.province.races={[id]:[{name:'Jory',t:path.length,ship:'Gull'}]};world.ghosts={[id]:{name:'Jory',t:path.length,splits:c.gates.map((_,i)=>path.length*(i+1)/c.gates.length),path,hull:'heron',fit:{...s.fit}}}
