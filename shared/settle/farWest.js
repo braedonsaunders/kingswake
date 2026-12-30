@@ -2898,7 +2898,7 @@ const stiltsPortage = {
  buildings:[],
  props:[
   {id:'portage-canoe',type:'canoe',x:1.6,z:1.6,a:-.25},
-  {id:'stilt-sign',type:'sign',x:-1.8,z:-.4,a:.15,text:'BLUE PAIR: SHORT MEN'}
+  {id:'stilt-sign',type:'sign',custom:'portage-stilt-rack',x:-1.8,z:-.4,a:.15,text:'BLUE PAIR: SHORT MEN'}
  ],
  paths:[[-3.2,-6.5,-.6,.6,.65]],
  doings:[
@@ -3216,7 +3216,7 @@ const ironRungOutcrop = {
  name:'Iron-Rung Fire Bluff',x:-31300,z:-10560,yaw:0.86,r:15,
  text:'A high bald granite bluff overlooking miles of black spruce where timber fire-watchers leaded hand-forged iron climbing rungs straight up the cliff face to a wind-scoured lookout cairn.',
  props:[
-  {type:'stones',x:0,z:0,a:.1},
+  {type:'stones',custom:'iron-rung-outcrop',x:0,z:0,a:.1},
   {type:'sign',x:2,z:-1,a:-.2},
   {type:'lantern',x:-2,z:1,a:0}
  ],
@@ -3261,7 +3261,7 @@ const leaningTableRock = {
  name:'Leaning Table Rock',x:-41800,z:2500,yaw:-0.5,r:15,
  text:'A massive ice-shoved glacial erratic balanced dry on three fieldstone cobbles, forming a natural stone shelter packed neat underneath with split birch firewood.',
  props:[
-  {type:'stones',x:0,z:-1,a:.2},
+  {type:'stones',custom:'leaning-table-rock',x:0,z:-1,a:.2},
   {type:'woodpile',x:-1,z:1,a:.1},
   {type:'fire',x:2,z:2,a:0}
  ],
