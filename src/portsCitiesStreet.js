@@ -1,3 +1,4 @@
+import {yardBlock} from './portsCitiesYard.js'
 import {sides} from './portsMason.js'
 
 const {PI,sin,cos}=Math
@@ -31,7 +32,7 @@ function roof(f,w,d,h,type){
 function frontage(g,b){
  const {h,walk,roof:type}=b,d=b.d-walk,w=b.w-.14,z=d/2
  const f=g.at(0,0,-walk/2)
- const wall=[0x969b9b,0xb6b5af,0xaaada8,0xbfc1bf][type]
+ const wall=[0x898e90,0xb6b5af,0x9d9f9d,0xbfc1bf,0xaeb1af][b.bay%5]
  box(f,wall,0,-1.45,0,w,h+1.45,d)
  box(f,light,0,h-.46,0,w+.13,.46,d+.56)
  box(f,stone,0,3.85,z,w+.07,.42,.62)
@@ -52,14 +53,48 @@ function frontage(g,b){
  for(const x of [-6.5,-3.45,3.45,6.5])box(f,stone,x,0,z+2.53,.29,3.6,.29)
 }
 
-function bays(f,b){
- const w=b.w,z=b.d/2-b.walk,hotel=b.roof===3
- const n=hotel?7:Math.max(2,Math.round(w/3))
+function bays(f,b,sign){
+ const {w,h,bay,step}=b,z=b.d/2-b.walk,hotel=b.roof===3
+ const n=hotel?7:Math.max(2,Math.round(w/(2.8+bay%3*.54)))
+ const width=(w-.7)/n
  for(let i=0;i<n;i++){
-  const x=(i-(n-1)/2)*(w-.7)/n
+  const x=(i-(n-1)/2)*width
   const face=z+(hotel&&Math.abs(x)>8.8?1.4:0)
-  box(f,shadow,x,.22,face,(w-.7)/n-.38,3.22,.085)
-  for(let j=1;j<b.n;j++)box(f,slate,x,1.59+j*3.34,face,1.41,2.09,.083)
+  const deep=(i+bay)%3===0&&!hotel
+  const span=Math.min(width-.58,1.37+(i+bay)%3*.35)
+  box(f,shadow,x,.22,face,width-.38,i===bay%n?3.53:2.85,.11)
+  if(deep){
+   box(f,light,x,4.08,face,width-.17,h-4.52,1.45)
+   box(f,slate,x,h-.51,face,width-.11,.27,1.65)
+  }
+  for(let j=1;j<b.n;j++){
+   const y=4.83+(j-1)*step,F=face+(deep?.74:0)
+   box(f,slate,x,y,F,span,step*.62,.11)
+   if(span>1.85)box(f,stone,x,y,F+.08,.12,step*.62,.09)
+   if(!deep&&j===1&&(bay%2||hotel)){
+    box(f,light,x,y-.25,F+.47,width-.04,.19,1.19)
+    box(f,stone,x,y-.06,F+1,width-.08,.62,.13)
+    for(const side of sides)box(f,stone,x+side*(width-.16)/2,y-.06,F+.52,.09,.62,1.01)
+   }
+  }
+ }
+ for(const side of b.ends||[]){
+  const g=f.at(side*(w-.14)/2,0,-b.walk/2,side*PI/2),d=b.d-b.walk
+  const count=Math.max(2,Math.floor(d/3.3))
+  box(g,stone,0,3.85,0,d,.42,.62)
+  for(let i=0;i<count;i++){
+   const x=(i-(count-1)/2)*(d-.8)/count
+   box(g,shadow,x,.22,0,(d-.8)/count-.44,2.91,.11)
+   if(bay%2===0)for(let j=1;j<b.n;j++)box(g,slate,x,4.83+(j-1)*step,0,1.52,step*.63,.1)
+  }
+  if(bay%2)sign(g,10+bay%4,0,4.63,.13,d*.89,Math.min(3.7,h-5))
+ }
+ const rear=f.at(0,0,-b.d/2,PI)
+ if(b.kind==='yard'&&bay%3===0)sign(rear,10+bay%4,0,2.19,.14,w*.84,3.22)
+ else for(let i=0;i<n;i++){
+  const x=(i-(n-1)/2)*width
+  box(rear,shadow,x,.36,0,width*.54,2.38,.08)
+  for(let j=1;j<b.n;j++)box(rear,slate,x,4.83+(j-1)*step,0,1.21,1.76,.11)
  }
 }
 
@@ -106,17 +141,19 @@ function ramp(f,b){
  }
 }
 
-export function* stationBlocks(m,s,row){
+export function* stationBlocks(m,s,row,sign){
  for(const b of s.street){
-  if(b.plot.gone||b.stand&&row.front)continue
+  if(b.plot.gone||b.kind==='paving'||b.stand&&row.front)continue
+  if(b.work&&!!row.stock!==(b.kind==='square'||b.kind==='garden'))continue
   const f=m.at(b.x-s.x,b.y,b.z-s.z,b.a)
-  if(b.stand)stand(f,b)
+  if(b.work)yardBlock(f,b,roof,sign)
+  else if(b.stand)stand(f,b)
   else if(row.front){
    if(b.n)frontage(f,b)
   }else if(b.kind==='ramp')ramp(f,b)
   else{
    box(f,stone,0,-.66,(b.d-b.walk)/2,b.w,.66,b.walk)
-   bays(f,b)
+   bays(f,b,sign)
   }
   yield
  }

@@ -60,7 +60,7 @@ function district(s,scene,chart,palette,stage,quality){
   if(!s.end.plot.gone)rows.push({at:s.end,range:150,freight:true})
  }
  if(s.rails&&!s.ledge.plot.gone){
-  rows.push({at:s.office,range:3500,front:true},{at:s.court,range:178,stock:true},{at:s.office,range:87,inside:true})
+  rows.push({at:s.office,range:3500,front:true},{at:s.court,range:360,stock:true},{at:s.office,range:87,inside:true})
  }
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
@@ -89,11 +89,11 @@ function district(s,scene,chart,palette,stage,quality){
  // A wider return band keeps a turn at the harbour mouth from rebaking it.
  for(const row of rows)row.start=Math.max(row.range*1.24,row.near?340:row.inside||row.stock?260:0)
  function* raise(row){
-  const split=row.sky||row.ground||row.front,m=split?blocks():new Mason()
+  const split=row.sky||row.ground||row.front||s.rails&&row.stock,m=split?blocks():new Mason()
   if(s.rails){
    materials.letters??=railwaySigns()
    yield
-   yield* glassRoof(m,s,row)
+   yield* glassRoof(m,s,row,chart)
   }else if(s.house){
    materials.letters??=dockSigns()
    yield

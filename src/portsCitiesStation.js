@@ -1,3 +1,4 @@
+import {streetGround} from './portsCitiesYard.js'
 import {stationBlocks} from './portsCitiesStreet.js'
 import * as T from 'three'
 import {from} from '../shared/plan.js'
@@ -7,7 +8,7 @@ import {dockSigns,notice} from './portsCitiesDock.js'
 
 const {PI,cos,sin,hypot}=Math
 const green=0x184d48,black=0x1e2931,buff=0xeabb83,trim=0xf8e2b5,red=0x8b3428,verdigris=0x49786b
-const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS']
+const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL']
 export const railwaySigns=()=>dockSigns(names)
 const sign=(f,i,x,y,z,w,h)=>notice(f,i,x,y,z,w,h,names)
 function globe(f,x,h,z){
@@ -413,10 +414,10 @@ export function rollingStock(root,s,materials){
  }}
 }
 
-export function* glassRoof(m,s,row){
+export function* glassRoof(m,s,row,chart){
  if(s.ledge.plot.gone)return
  if(row.front||row.stock){
-  yield* stationBlocks(m,s,row)
+  yield* stationBlocks(m,s,row,sign)
  }else if(row.inside){
   parcels(m.at(s.office.x-s.x,s.y,s.office.z-s.z,s.a))
  }else if(row.sky){
@@ -427,6 +428,7 @@ export function* glassRoof(m,s,row){
   platforms(m.at(0,s.y,0,s.a),s)
   yield
   yield* approach(m,s)
+  yield* streetGround(m,s,chart)
  }
 }
 export function platformShift(s,night,time,place){

@@ -11,6 +11,7 @@ import {vehicle} from '../shared/transport.js'
 import {from} from '../shared/plan.js'
 import {reserveAt} from '../shared/reserves.js'
 import {walkable} from '../shared/lakeside.js'
+import {district} from '../shared/streets.js'
 
 const s=cities.find(s=>s.rails),{tram,train}=s.rails
 function board(world,key,line=tram,end=0){
@@ -174,4 +175,49 @@ test('a previous station save yields street plots without resettling the station
   settleCities(w,true)
   assert.deepEqual(w,saved)
  }finally{leavePlots([])}
+})
+test('the station street bends into the old stair and leads through the waterfront gate',()=>{
+ const w=new World(),a=w.atlas,d=district(a.source,a.ports.find(p=>p.id==='crown'))
+ const p=from(s,0,33,s.y)
+ const walk=q=>{
+  const start={...p},n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.16)
+  for(let j=1;j<=n;j++)assert.ok(walkable(a,p,start.x+(q.x-start.x)*j/n,start.z+(q.z-start.z)*j/n,w.w.province))
+ }
+ for(const [x,z] of [[0,70.5],[-76,61],[-114,56],[-148,52],[-178,50],[-187,51],[-193.7,64]])walk(from(s,x,z))
+ for(const [x,z] of [[39.06,-160],[39.06,-138],[40.6,-135],[40.6,-94],[0,-94],[0,-51],[0,-4],[0,2]])walk(d.world(x,z))
+ assert.ok(Math.abs(p.y-d.quay)<.1)
+})
+test('new street buildings leave old town plots free and preserve existing yards on load',()=>{
+ const w=new World(),a=w.atlas,d=district(a.source,a.ports.find(p=>p.id==='crown'))
+ const yard=s.street.find(b=>b.kind==='coal')
+ const v={cityPlan:4,vehicles:{},builds:[],wayGone:[]}
+ const earth=[{x:yard.x,z:yard.z,r:1}],old={earth,w:{province:v},people:{}}
+ for(const b of s.street)if(b.n||b.work&&!['square','paving'].includes(b.kind)){
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+   const p=from(b,i*b.w/4,j*b.d/4)
+   assert.ok(!d.reserved(p.x,p.z),b.id)
+  }
+ }
+ try{
+  settleCities(old,true)
+  assert.ok(yard.plot.gone&&!s.ledge.plot.gone)
+  assert.ok(s.street.every(b=>b.revision===5||!b.plot.gone))
+  const saved=structuredClone(old)
+  settleCities(old,true)
+  assert.deepEqual(old,saved)
+ }finally{leavePlots([])}
+})
+test('all street batches build on the survey with finite vertices',async()=>{
+ const {stationBlocks}=await import('../src/portsCitiesStreet.js')
+ const {streetGround}=await import('../src/portsCitiesYard.js')
+ const {Mason}=await import('../src/portsMason.js')
+ const a=new World().atlas
+ for(const row of [{front:true},{stock:true},{ground:true}]){
+  const m=new Mason()
+  const parts=row.ground?streetGround(m,s,a):stationBlocks(m,s,row,()=>{})
+  assert.ok(Array.from(parts).length>1)
+  const g=m.batches.plain.geometry()
+  assert.ok(g.index.count>0&&g.attributes.position.array.every(Number.isFinite))
+  g.dispose()
+ }
 })
