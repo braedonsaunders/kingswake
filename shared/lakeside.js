@@ -123,7 +123,14 @@ export function retainedGround(base,boxes){
   const t=Math.sqrt(d)/blend,old=base.heightBeforeSurvey(x,z)
   return old+(sample(x,z)-old)*t*t*(3-2*t)
  }
- return {...base,height:protect(base.height),fast:protect(base.fast||base.height)}
+ // A new crown beside a door can block the path even if the sill
+ // stayed put. Leave 1.5 m of the protected approach clear of trunks.
+ function treeFree(x,z){
+  const list=cells.get(square(x,z)),pad=walkUp-1.5
+  if(list)for(const [x0,z0,x1,z1] of list)if(x>=x0+pad&&x<=x1-pad&&z>=z0+pad&&z<=z1-pad)return true
+  return false
+ }
+ return {...base,treeFree,height:protect(base.height),fast:protect(base.fast||base.height)}
 }
 
 export function realmLand(base,history=[],boxes){
@@ -268,7 +275,9 @@ export function realmLand(base,history=[],boxes){
  }
  return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,replay,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
-export const belowRock=(chart,q)=>!!(chart?.map?.has(square(q.x,q.z))&&!q.cave&&q.y+1.9<chart.source.height(q.x,q.z)&&q.y+1.9<chart.height(q.x,q.z))
+// An open shaft still puts its climber out of reach of the surface.
+export const inDig=(chart,q,depth=1)=>!!(q&&!q.cave&&chart?.map?.has(square(q.x,q.z))&&q.y+depth<chart.source.height(q.x,q.z))
+export const belowRock=(chart,q)=>inDig(chart,q,1.9)&&q.y+1.9<chart.height(q.x,q.z)
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
  const radius=port.kind==='capital'?470:235

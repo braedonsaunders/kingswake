@@ -3,11 +3,11 @@
 // lake the drawing shows to either side.
 export const hoards={
  elbow:{name:'Where the lake bends its arm',x:-34504,z:-121,r:1500,gold:34,text:'It goes along quite straight for miles, and then it remembers something, and turns. I sat on the inside of the bend and ate my lunch. Then I buried the plate.'},
- oak:{name:'Not that Oak Island',x:-38696,z:-1982,r:1300,gold:46,text:'People have spent two hundred years and a great deal of money digging on an island of this name, somewhere else. Nobody has ever tried <i>this</i> one. I find that very funny. You will not need a pump.'},
+ oak:{name:'Not that Oak Island',x:-38694,z:-1984,r:1300,gold:46,text:'People have spent two hundred years and a great deal of money digging on an island of this name, somewhere else. Nobody has ever tried <i>this</i> one. I find that very funny. You will not need a pump.'},
  coopers:{name:'The barrel maker’s share',x:-37546,z:-3103,r:1200,gold:38,text:'Up the West Arm, past the narrow part, where a man once made barrels. He said he could never find a safe place to keep his money. He was standing on it at the time.'},
- littles:{name:'One of the small ones',x:-40855,z:-724,r:1100,gold:30,text:'There are several of them. They are all little. It is on the little one. No: the <i>other</i> little one.'},
+ littles:{name:'One of the small ones',x:-40866,z:-718,r:1100,gold:30,text:'There are several of them. They are all little. It is on the little one. No: the <i>other</i> little one.'},
  bigcut:{name:'The shortcut',x:-35487,z:4865,r:1400,gold:36,text:'There is a big one and there is a small one. The small one is quicker and the big one is prettier. I took the big one, twice, once each way, and dug a hole in between.'},
- playfair:{name:'A fair game',x:-27146,z:2577,r:1300,gold:32,text:'We played cards for it all night, out on the point, and nobody would admit to losing. So we put it in the ground. Whoever comes back for it first is the one who <i>needed</i> it.'},
+ playfair:{name:'A fair game',x:-27095,z:2520,r:1300,gold:32,text:'We played cards for it all night, out on the point, and nobody would admit to losing. So we put it in the ground. Whoever comes back for it first is the one who <i>needed</i> it.'},
  umbrella:{name:'For a rainy day',x:-16628,z:62,r:1100,gold:42,text:'It is the shape of what you hold over your head. I have been saving this for a rainy day, and then every time it rained I did not feel like rowing.'},
  gulls:{name:'Guarded by four hundred',x:-16450,z:-4459,r:1300,gold:40,text:'You will hear it before you see it. Wear a hat. I am quite serious about the hat.'},
  hardwood:{name:'The middle of three',x:-13407,z:-5616,r:1800,gold:38,text:'One to the west and one to the east, and the good trees all in the middle. We cut one down, and had a think, and stopped. The stump has the best view.'},
