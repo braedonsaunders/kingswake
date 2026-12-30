@@ -199,14 +199,14 @@ function net(b){
  }
 }
 function cards(b){
- b.box('oak',tar,0,.69,0,1.85,.1,1.02)
- b.box('canvas',0x145042,0,.79,0,1.74,.018,.93)
+ b.box('oak',tar,0,.653,0,1.85,.1,1.02)
+ b.box('canvas',0x145042,0,.753,0,1.74,.018,.93)
  for(const f of sides){
   b.box('worn',oak,0,.393,.85*f,1.92,.082,.39)
   for(const k of sides){
    b.box('oak',tar,.72*k,0,.85*f,.13,.4,.29)
-   b.box('oak',oak,.77*k,0,.39*f,.125,.7,.13)
-   const hand=b.at(k*.41,.809,.29*f,.17*f*k)
+   b.box('oak',oak,.77*k,0,.39*f,.125,.66,.13)
+   const hand=b.at(k*.41+.032*f,.772,.29*f,.21*f*k-.13*f)
    for(let i=-1;i<2;i++){
     const card=hand.at(.067*i,.004*(i+1),.016*i*i*f,.28*i*f)
     card.box('plain',0xf7e6c2,0,0,0,.099,.003,.146)
@@ -214,11 +214,11 @@ function cards(b){
    }
    for(let j=0;j<3;j++)hand.round('brass',0xcd9347,.055*j-.08,.001,-.15*f,.027,.012*(2+j+k),.027,10)
   }
-  b.put('tankard',.73*f,.81,-.14*f,f)
+  b.put('tankard',.73*f,.773,-.14*f,f)
  }
- b.put('candlestick',.12,.81,.03,0,.84)
- b.box('plain',0xd4bb9c,-.13,.81,0,.1,.064,.155)
- b.box('plain',0x8f2015,-.13,.874,0,.093,.004,.148)
+ b.put('candlestick',.12,.773,.03,0,.84)
+ b.box('plain',0xd4bb9c,-.13,.773,0,.1,.064,.155)
+ b.box('plain',0x8f2015,-.13,.837,0,.093,.004,.148)
 }
 function taproom(b){
  const r=b.at(0,1.8,0)
@@ -229,20 +229,21 @@ function taproom(b){
  for(const f of sides){
   net(r.at(f*3.33,0,-3.89,PI/2))
   r.put('barrel',f*3.08,.086,4.62,.12*f,.89)
-  r.put('bottle',f*3.08,1,4.62)
+  r.put('bottle',f*3.08,.862,4.62)
  }
  // A tally cut on the old mast for every unpaid round.
- const mast=r.at(1.58,0,-2.14,-.62)
+ const mast=r.at(1.47,0,-2.14,-.62)
  mast.round('oak',oak,0,.08,0,.228,3.36,.228,16)
  for(const y of [.14,.34,2.06,3.1])mast.round('plain',iron,0,y,0,.24,.078,.24,16)
  for(let i=0;i<6;i++){
   const y=.84+.152*i
-  for(let j=-2;j<2;j++)mast.at(0,y,0,.2*j).beam('plain',0xe6ae68,[0,0,.228],[.013,.104,.228],.011)
+  for(let j=-2;j<2;j++)mast.at(0,y,0,.2*j).beam('plain',0xbf8e56,[0,0,.228],[.013,.104,.228],.011)
   mast.beam('plain',honey,[-.091,.024,.219],[.065,.081,.233],.014)
  }
- for(let i=0;i<22;i++){
-  const x=1.86+.33*sin(i*2),z=2.09+.35*cos(i*7),d=.04+.26/(1+i*.3)
-  r.round('wetwood',0x694231,x,.085,z,d,.003,d,7)
+ // Spilled ale follows the seams in the floor.
+ for(let i=0;i<15;i++){
+  const x=2.19+.23*sin(i*2),z=1.86+.28*cos(i*7),d=.04+.32/(1+i*.28),y=.087+i*.00023
+  r.face('worn',0x604b42,[x-.043,y,z-d],[x-.07,y,z+d],[x+.047,y,z+d*.67],[x+.035,y,z-d*.6])
  }
  r.box('oak',0x884727,0,3.51,0,7.68,.2,19)
  for(const z of [-8,-5.6,-2.6,0,2.6,5.4,8]){
@@ -388,12 +389,23 @@ function market(b){
     w.box('canvas',c,x,2.98,2.46,.49,.46,.12)
    }
    if(i*f<0)net(w.at(0,.18,2.24))
-   for(let j=0;j<4;j++)w.put(['crate','fishbasket','sack','barrel','bolts'][(i+2+j)%5],j-1.42,1.13,1.31,j*.35,.75)
+   // Give the seller a step above the cargo. Keep the tall goods
+   // at the ends where they don't hide the hands taking payment.
+   w.box('worn',oak,0,0,2.08,2.68,.19,.55)
+   const end=i*f>0?1:-1
+   w.put(i<0?'barrel':'sack',-1.57*end,1.13,1.24,.35,.87)
+   w.put(i<0?'bolts':'fishbasket',1.35*end,1.13,1.28,-.27,1.04)
+   w.put(abs(i)===1?'scale':'handbasket',.87*end,1.13,.88,.07,.88)
+   w.put('ledger',-1.31*end,1.159,.64,.15,1,null,0,PI/2)
+   if(i>0)for(let j=0;j<4;j++)w.put('trout',1.52*end,1.175,.37+j*.17,.13*cos(j),.92,null,PI/2)
+   else for(let j=0;j<3;j++)w.put('bottle',1.51*end+.14*sin(j*4),1.13,.48+.17*j,j,.88)
    for(let j=-2;j<=2;j++){
-    w.put(j%2?'bottle':'mug',j*.44,1.13,.58,j*.7,.82)
-    const u=j*.49
-    for(let k=0;k<3;k++)w.round('plain',iron,u+k*.087,1.13,.31,.046,.076,.04,7)
-    if(i<0)w.beam('brass',iron,[u,1.17,.31],[u+.17,1.17,.31],.027)
+    const u=j*.42-.24*end,v=.42+.1*sin(j*11+f)
+    if(i<0){
+     for(const k of sides)w.round('plain',iron,u+k*.087,1.13,v,.048,.076,.04,7)
+     w.beam('brass',iron,[u-.087,1.17,v],[u+.087,1.17,v],.027)
+    }else for(let k=0;k<3;k++)w.round('plain',iron,u+k*.082,1.13,v,.046,.076,.04,7)
+    w.round('brass',0xbf8756,u+.055*cos(j),1.13,1.14+.07*sin(j),.033,.06+.016*j,.033,9)
    }
   }
  }
@@ -699,8 +711,8 @@ function watch(view,eye,time){
    if(post.id==='float'){
     for(const i of [-2,-1,1,2]){
      const z=i*4.34,y=deck.floor(0,z),j=i*f+(i*f<0?2:1)
-     add(['sailor','docker','merchant','goodwife'][j],f*1.59,y,z+(abs(i)===1?-.35*i:.84*sin(i*8+f)),-f*1.52,['lean','browse','hear','chat'][j])
-     add(['merchant','maid','sailor','cook'][j],f*4.08,y,z+.47*cos(i*4+f),f*1.51,['wave','tally','lift','chat'][j])
+     add(['sailor','docker','merchant','goodwife'][j],f*1.59,y,z+(abs(i)===1?-.69*i:.89*sin(i*8+f)),-f*1.52,['lean','browse','hear','chat'][j])
+     add(['merchant','maid','sailor','cook'][j],f*4.08,1.99,z+.27*cos(i*4+f),f*1.51,['wave','tally','lift','chat'][j])
     }
     add('deckhand',f*1.64,1.82,5.62,-1.86*f,'bring','sack')
     add('docker',f*1.51,1.82,-5.57,-1.3*f,'sup','tankard')
