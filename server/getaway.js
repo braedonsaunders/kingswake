@@ -2,8 +2,11 @@
 // can be shot at like any other: the ones at the oars, and the boat. Whoever is
 // hit lets go of his sack, and it floats. She rows until nobody can see her any
 // more, and not a yard less.
+import {whereIs} from '../shared/holds.js'
+import {recordOffence} from './reputation.js'
+import {log} from './townLife.js'
 import {deliver} from './goods.js'
-import {boatAt,hull,timber,seats,nearestSeat,pace,gone} from '../shared/getaway.js'
+import {boatAt,hull,timber,seats,seatAt,nearestSeat,pace,gone} from '../shared/getaway.js'
 import {barriers,touching} from '../shared/fending.js'
 import {moored} from './flotilla.js'
 const {hypot,round,min,max,abs,random}=Math
@@ -14,12 +17,70 @@ const tellBoat=(world,c)=>world.emit({type:'hold',op:'boat',id:c.h.id,boat:c.d.b
 export const sum=men=>{const got={};for(const m of men)for(const k in m.load||{})if(m.load[k]>0)got[k]=(got[k]||0)+m.load[k];return got}
 const some=o=>Object.keys(o).length>0
 // What everybody is told about her: who is in which seat, and what they have.
-function show(a){const {b,men}=a;b.men=men.map(m=>[m.i,m.hp>0?1:0,m.load?1:0]);const got=sum(men);if(some(got))b.got=got;else delete b.got}
+function show(a){const {b,men}=a;b.men=men.map(m=>[m.i,m.hp>0?1:0,m.load?1:0]);const got=sum(men);if(!a.docked&&some(got))b.got=got;else delete b.got}
 // men: [{i seat, hp, load}]. on(why, left): what became of them, said once.
 export function manBoat(world,c,men,on){
+ for(const m of men)m.id??=++world.w.serial
  const b=c.d.boat,a={c,b,men,on,timber,look:0};boats(world).set(c.h.id,a);show(a);return a
 }
 export const crewAfloat=(world,c)=>boats(world).get(c.h.id)
+// Change hands at the gunwale. A man waiting for the rest of the party
+// belongs to the boat already, even with the painter still tied.
+export function landCrew(world,c,foot=[],onFall){
+ const a=crewAfloat(world,c);if(!a)return
+ a.docked=true;a.men=[];a.foot=foot;a.onFall=onFall;show(a);tellBoat(world,c)
+}
+export function embark(world,c,m){
+ const a=crewAfloat(world,c);if(!a)return
+ a.men.push(m);a.men.sort((l,r)=>l.i-r.i);show(a);tellBoat(world,c)
+}
+// The walkers and seats are drawn by the town. Offer their actual positions
+// to the same blade, arrow and pellet tests as the party on the road.
+export function boatTargets(world,p){
+ const list=[],all=afloat.get(world);if(!all)return list
+ const now=world.w.time
+ for(const a of all.values()){
+  const {b,c}=a
+  if(c.d.boat!==b||b.sunk||now<b.at)continue
+  for(const m of a.foot||[]){
+   if(m.hp<=0||m.s_==='boat')continue
+   const {x,z,a:angle}=whereIs(m,now)
+   list.push({x,z,angle,y:max(0,world.atlas.height(x,z)),id:m.actor,hp:m.hp,name:m.n,kind:'bandit',surrendered:m.s_==='down'||m.s_==='free',passenger:{a,m,foot:true}})
+  }
+  if(!a.men.length)continue
+  const at=boatAt(b,now)
+  if(hypot(p.x-at.x,p.z-at.z)>350)continue
+  for(const m of a.men)if(m.hp>0){
+   const scale=b.k==='raid'?1.16:1,pos=seatAt(at,seats[b.k][m.i].map(n=>n*scale))
+   list.push({...pos,id:m.id,y:!m.i&&b.k==='raid'&&!b.out?.47:.03,angle:-at.yaw,boat:'h'+c.h.id,hp:m.hp,surrendered:m.surrendered,passenger:{a,m}})
+  }
+ }
+ return list
+}
+export function dishonour(world,q,e){
+ const p=world.active.get(q.id)
+ if(!p||q.ally||e.disgraced)return
+ e.disgraced=true
+ const town=world.atlas.nearest(e.x,e.z)
+ if(!recordOffence(world,p,town.id,'assault',16))return
+ const text=p.name+' struck someone who had given up. Word reached '+town.name+'.'
+ world.msg(text,'toll')
+ const h=world.w.province.holds?.find(h=>h.id===e.hold||e.group==='raid:'+h.id)
+ if(h)log(world,{h,d:world.w.province.hearths[h.id]},text,'thieves')
+}
+export function strikePassenger(world,q,e,n){
+ const {a,m,foot}=e.passenger
+ if(m.hp<=0)return
+ if(e.surrendered&&!m.disgraced){
+  dishonour(world,q,{...e,hold:a.c.h.id})
+  m.disgraced=true
+ }
+ if(foot){
+  m.hp=max(0,m.hp-n)
+  if(!m.hp)a.onFall(m,q,e)
+ }else woundSeat(world,a,m,n)
+ e.hp=m.hp
+}
 // Boats that can be shot at, for whatever is firing at things on the water.
 export function getaways(world){
  const out=[],now=world.w.time
@@ -78,13 +139,79 @@ function over(world,a,why){
  if(a.done)return
  a.done=why;a.on?.(why,sum(a.men))
 }
+// Look in all directions once per wreck. The home landing gives an upper
+// bound, including on a long chase out of sight of the harbour.
+function landfall(world,at,h){
+ let best=h,d=hypot(h.x-at.x,h.z-at.z)
+ for(let i=0;i<32;i++){
+  const dx=Math.sin(i*Math.PI/16),dz=Math.cos(i*Math.PI/16)
+  for(let r=2;r<d;r+=min(16,2+r*.06)){
+   const x=at.x+dx*r,z=at.z+dz*r
+   if(world.atlas.height(x,z)>.3){best={x,z};d=r;break}
+  }
+ }
+ return best
+}
+function abandon(world,a,at){
+ const {c,b,men}=a,bank=landfall(world,at,c.h)
+ for(const m of men)if(m.hp>0){
+  const {x,z}=seatAt(at,seats[b.k][m.i]),angle=Math.atan2(x-bank.x,z-bank.z)
+  const e={id:m.id,group:'wreck:'+c.h.id,hold:c.h.id,index:m.i,kind:m.kind||'bandit',name:m.name||'Castaway',faction:b.faction,
+   x,z,y:-.59,angle,hp:m.hp,wild:true,calm:true,walk:1,wind:0,beat:0,swim:true,
+   surrendered:m.surrendered,disgraced:m.disgraced,bank:{x:bank.x,z:bank.z}}
+  world.w.province.enemies.push(e)
+ }
+ a.men=[]
+}
+export function swimAshore(game,e,approach){
+ const {bank}=e,now=game.w.time
+ e.wind=e.target=e.walk=0
+ if(e.stun>now)return
+ if(bank.at==null){
+  const d=hypot(e.x-bank.x,e.z-bank.z),step=min(e.swim?.155:.22,d)/max(.01,d)
+  e.angle=Math.atan2(e.x-bank.x,e.z-bank.z)
+  e.x+=(bank.x-e.x)*step;e.z+=(bank.z-e.z)*step;e.walk=1
+  e.y=max(-.59,game.t.height(e.x,e.z))
+  e.swim=e.y<-.3
+  if(e.y<.08&&d>.22)return
+  delete e.swim
+  bank.at=now;bank.angle=e.angle+(e.index%3-1)*.63
+  e.surrendered||=e.hp<=18
+ }
+ if(!e.surrendered){
+  approach(game,e,{x:e.x-3*Math.sin(bank.angle),z:e.z-3*Math.cos(bank.angle)},3.4)
+  if(!e.walk)bank.angle+=1.4
+ }
+ if(e.surrendered){e.act='surrender';e.walk=0}
+ if(now>bank.at+12&&![...game.active.values()].some(p=>hypot(p.x-e.x,p.z-e.z)<210))e.hp=0
+}
 function sink(world,a){
  const {b,c}=a,now=world.w.time,at=boatAt(b,now)
- const crew=a.men.filter(m=>m.hp>0).length
- if(crew)(world.w.province.damageAtSea??={})['raid'+c.h.id]={...at,B:hull.B,L:hull.L,side:1,crew,sunk:now,returns:now+90,type:'crew'}
  a.timber=0;spill(world,a,a.men,at)
+ if(able(a))abandon(world,a,at)
  Object.assign(b,{sunk:1,ok:1,home:1,out:{p:[r1(at.x),r1(at.z)],at:r1(now),v:0,yaw:round(at.yaw*100)/100},till:r1(now+40)})
  show(a);tellBoat(world,c);over(world,a,'sunk')
+}
+function woundSeat(world,a,m,n){
+ const {b,c,men}=a,now=world.w.time,at=boatAt(b,now),load=m.load
+ a.struck=true;m.hp=max(0,m.hp-max(1,round(n)))
+ if(!m.hp){
+  m.fell=true;const wet=spill(world,a,[m],at),left=able(a)
+  if(a.docked){
+   if(c.d.sacks)for(const k in load)c.d.sacks[k]-=load[k]
+   const thief=a.foot?.find(o=>o.actor===m.id)
+   if(thief)thief.load=null
+   if(c.call?.k==='raid'){c.call.down++;c.call.home--}
+   show(a);tellBoat(world,c);return
+  }
+  // With the captain down, or hardly anybody left to row, they want to be
+  // lighter more than they want to be rich.
+  const quit=!a.quit&&(m.i===0&&b.k==='raid'||left<=men.length/3||!left);if(quit){a.quit=true;spill(world,a,men,at)}
+  if(b.out)steer(world,a)
+  show(a);tellBoat(world,c)
+  if(!left){if(!b.out)steer(world,a,[at.x,at.z]);b.till=r1(now+90);tellBoat(world,c);over(world,a,'down')}
+  else if((quit||wet)&&b.out&&!some(sum(men)))over(world,a,'light')
+ }
 }
 // Everything that can be thrown at a boat ends here. raw: what the shot would
 // have done to somebody ashore. A cannon ball does not look for anybody.
@@ -93,22 +220,15 @@ export function hurtBoat(world,p,hit,n,{raw=n,ball=false,fire=false,arrow=false}
  const {b,men,c}=a,now=world.w.time,at=boatAt(b,now),emit=(kind,o)=>world.emit({type:'combat',shore:true,kind,id:p?.id||0,enemy:0,...o})
  const place={x:r1(hit.x),y:r1(max(.5,hit.y??1)),z:r1(hit.z)}
  a.struck=true
- if(ball){sink(world,a);return true}
- const rowing=!!b.out||now<b.in,aim=rowing&&nearestSeat(b.k,men,at,hit)
+ if(ball&&!a.docked){sink(world,a);return true}
+ const rowing=!a.docked,aim=!ball&&nearestSeat(b.k,men,at,hit)
  if(aim&&aim.d<.75&&(hit.y??1)>.35){
-  const m=aim.m;m.hp=max(0,m.hp-round(raw));emit('pierce',{n:round(raw),at:place,fatal:!m.hp})
-  if(!m.hp){
-   m.fell=true;const wet=spill(world,a,[m],at),left=able(a)
-   // With the captain down, or hardly anybody left to row, they want to be
-   // lighter more than they want to be rich.
-   const quit=!a.quit&&(m.i===0&&b.k==='raid'||left<=men.length/3||!left);if(quit){a.quit=true;spill(world,a,men,at)}
-   if(b.out)steer(world,a)
-   show(a);tellBoat(world,c)
-   if(!left){if(!b.out)steer(world,a,[at.x,at.z]);b.till=r1(now+90);tellBoat(world,c);over(world,a,'down')}
-   else if((quit||wet)&&b.out&&!some(sum(men)))over(world,a,'light')
-  }
+  const m=aim.m
+  if(m.surrendered&&!m.disgraced&&p){dishonour(world,p,{...at,hold:c.h.id});m.disgraced=true}
+  woundSeat(world,a,m,raw)
+  emit('pierce',{n:round(raw),at:place,fatal:!m.hp})
  }else{
-  a.timber-=n+(fire?6:0);if(!arrow)emit('stick',{at:place,ground:true})
+  a.timber-=ball?timber:n+(fire?6:0);if(!arrow)emit('stick',{at:place,ground:true})
   if(a.timber<=0){if(rowing)sink(world,a);else if(!b.hole){b.hole=1;tellBoat(world,c)}}
  }
  return true
