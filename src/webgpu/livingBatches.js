@@ -89,7 +89,9 @@ export function livingBatches(scene,renderer,book){
    m.userData.hair?.seat(near)
   }
   const page=mode===4&&m.userData.portrait?.page
-  const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'?m.name:m.id):m.id
+  // Compute already carries each gull's wing clock. A new flock needs
+  // no new shader. The raven has different feathers and keeps its own.
+  const key=mode===6?'gull/'+m.color.getHex()+'/'+m.roughness:page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'?m.name:m.id):m.id
   let b=batches.get(key)
   if(!b){
    const coat=mode===5&&m.defines.KW_COAT&&(m.kw?.key||'plain')
@@ -125,6 +127,7 @@ export function livingBatches(scene,renderer,book){
      if(!c.sunEye&&r.info.render.drawCalls>calls)b.drawn=frame
     }
    }
+   if(mode===6)warm.push(mesh)
    batches.set(key,b)
   }
   return b

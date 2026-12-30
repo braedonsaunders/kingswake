@@ -556,7 +556,9 @@ export class Sound{
    // A browser that will not play sound yet must not leave the words standing.
    const end=()=>{clearTimeout(late);if(!source.onended)return;source.onended=null;q?q.drop():level.disconnect();item.wake=null;done()},late=setTimeout(end,(b.duration+2.5)*1000)
    item.wake=()=>setTimeout(end,260)
-   source.onended=()=>setTimeout(end,item.over?0:item.cry?0:breath(item,c))
+   // Leave a beat for the answering hand to take in the question.
+   const reply=item.crew&&item.clips.length>1&&c===item.clips[0]
+   source.onended=()=>setTimeout(end,item.over?0:reply?item.chat?280:115:item.cry?0:breath(item,c))
    source.start(ctx.currentTime+.01)
    if(item.asked!=null&&c.first){this.lastStartMs=performance.now()-item.asked;item.asked=null}
   })

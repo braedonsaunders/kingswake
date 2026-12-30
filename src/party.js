@@ -38,7 +38,7 @@ export function makeParty(g,{send,note,held,place}){
    if(q.swim)return ['In the water','']
    return [o.district&&o.district!==g.p.district?'In '+place(q,o.district):'','']
   }
-  if(s?.active){if(s.hp<=0)return ['Going down','bad'];if(s.hitAt&&t-s.hitAt<12)return ['Under fire','warn'];if(o.race)return ['Racing','']
+  if(s?.active){if(s.hp<=0)return ['Going down','bad'];if(s.hitAt&&t-s.hitAt<12)return ['Ship hit','warn'];if(o.race)return ['Racing','']
    return [s.id===g.p.ship?.id?helmOf(g.players,s)===o.id?'At the helm':aboard(o)?'On deck':'':s.anchor?'At anchor':'Under sail','']}
   return [o.atYard?'In the shipyard':'','']
  }

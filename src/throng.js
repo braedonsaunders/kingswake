@@ -51,6 +51,11 @@ const walks=['walk','ledger','crate','cradle','shoulder','sling','pail','barrow'
  surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],brandish:[2.6,16],
  fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skip:[.64,25],toss:[3,12]}
 export const clips={}
+// Routes measure metres on the street. The stride baked into a walk
+// stretches with the figure along its local Z axis. Other clips use seconds.
+export function strideOf(hand,clip,run){
+ return clips[clip]?.walk?run/(hand.breadth||hand.size||1):run
+}
 let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}
 clips.run={row:rows,frames:20,secs:2*PI/(4.65+5.1*flat),walk:true,gait:flat,step:pelt};rows+=20
@@ -545,22 +550,34 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.put(x,wagon.y+.036,z,stopped?atan2(x-o.x,z-o.z):-wagon.yaw,clip,stopped?time:o.phase/q.size)
   }
  }
- function update(dt,camera,t,origin=null,casualties){
-  // A little writing down every frame until everybody asked for is known.
-  if((baking||desk.length)&&(update.hurry||!update.defer)){
-   const deadline=performance.now()+(update.hurry?8:.35)
-   let turn=desk.length
-   while(performance.now()<deadline){
-    if(!baking){
-     if(!desk.length||turn--<=0)break
-     const job=desk.shift()
-     if(placed.get(job[0]).cut.ready)baking=startJot(...job)
-     else{desk.push(job);continue}
-    }
-    if(stepJot(baking,deadline))baking=null
-    else break
+ function writePoses(ms){
+  const deadline=performance.now()+ms
+  let turn=desk.length
+  while(performance.now()<deadline){
+   if(!baking){
+    if(!desk.length||turn--<=0)break
+    const job=desk.shift()
+    if(placed.get(job[0]).cut.ready)baking=startJot(...job)
+    else{desk.push(job);continue}
    }
+   if(stepJot(baking,deadline))baking=null
+   else break
   }
+ }
+ // Start the shared walk strips without putting anyone in the street.
+ // If the tailor is still cutting, the next real frame can take over.
+ function* prepareWalk(roles){
+  for(const as of roles){
+   placeOf(present(as,women.has(as)))
+   yield
+  }
+  while(baking||desk.some(([kind])=>placed.get(kind).cut.ready)){
+   writePoses(1)
+   yield
+  }
+ }
+ function update(dt,camera,t,origin=null,casualties){
+  if((baking||desk.length)&&(update.hurry||!update.defer))writePoses(update.hurry?8:.35)
   flushBones(renderer)
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
@@ -727,6 +744,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function prepareFlight(q){
   learn(q.kind,'run');learn(q.kind,'crouch');learn(q.kind,'surrender');learn(q.kind,'huddle')
  }
- const self={root,add,update,pose:skin?.step,prepareFlight,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
+ const self={root,add,update,pose:skin?.step,prepareFlight,prepareWalk,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
  crowds.add(self);return self
 }

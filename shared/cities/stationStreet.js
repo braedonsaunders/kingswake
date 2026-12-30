@@ -14,6 +14,11 @@ const deliveries=[
  ['shop','Up Hill Outfitters','Outfitter','I sell boots for climbing. The left ones come back down by rail. The right ones walk.',
   'sack of left boots','Seven lefts! That gives me three pairs and a spare if you walk in circles.',{say:'Buy a splitting wedge',cost:{gold:3},give:{wedge:1}}]
 ]
+const specials={
+ hotel:['Is breakfast included?','Breakfast is a knock at six. A second knock means the toast is on fire.','Order breakfast',2,'food'],
+ cafe:['What’s in the pie?','We call it yesterday’s special. Saves the cook having to remember.','Try the stew instead',3,'stew'],
+ shop:['Do the boots leak?','A little in the toes. I drill a hole in the heel to let it back out.','Buy a roll of cloth',5,'cloth']
+}
 export function streetCounters(street,marks,origin,open){
  const lost=marks.find(m=>m.id==='parcels').talk.nodes,parcels=lost.first.choices
  for(const [id,label,name,text,load,reply,sale] of deliveries){
@@ -21,8 +26,10 @@ export function streetCounters(street,marks,origin,open){
   const flag='glasshouse/parcels/first/'+parcels.length
   parcels.push({say:'Take the '+load+' to '+label,once:true,when:()=>!b.plot.gone,to:id})
   lost[id]={text:'Sign here. Read the label to me before you go. Last week a man delivered his own trousers.'}
+  const [say,answer,offer,gold,item]=specials[id]
   b.counter={id,label,talk:{name,nodes:{
-   first:{text,choices:[sale,{say:'Return the '+load,need:{flag},once:true,give:{gold:3},to:'home'}]},
+   first:{text,choices:[sale,{say:'Return the '+load,need:{flag},once:true,give:{gold:3},to:'home'},{say,to:'more'}]},
+   more:{text:answer,choices:[{say:offer,cost:{gold},give:{[item]:1}}]},
    home:{text:reply}
   }}}
  }

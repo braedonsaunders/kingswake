@@ -448,3 +448,49 @@ test('The chart keeper steps aside for someone fishing by the stern window',()=>
  makeRoom(s.hull,watch,[visitor],s)
  assert.ok(!watch[4].hidden&&watch[4].job==='wait'&&distance(watch[4],visitor)>.77)
 })
+
+test('the off watch uses the actual table, stove and sling and yields a booked seat',()=>{
+ const s=Object.assign(ship('frigate',1),{sail:2,canvas:2/3,anchor:false})
+ const d=lowerDeck(s.hull)
+ function at(t){
+  const o=orders(s,t),w=Array.from({length:9},(_,i)=>shipLife(s,t,i,o))
+  changeWatch(s,t,w,o)
+  return w
+ }
+ const w=at(720)
+ for(const [job,place] of [['patience','watch1'],['cook','galley'],['nap','hammock']]){
+  const p=d.places.find(p=>p.place===place),q=w.find(a=>a.job===job&&a.lower)
+  assert.ok(q?.below&&q.x===p.x&&q.z===p.z&&q.place===place,job)
+ }
+ const q=w.find(a=>a.job==='patience')
+ makeRoom(s.hull,w,[{place:q.place,x:q.x,y:d.y,z:q.z}],s)
+ assert.equal(q.job,'wait')
+ assert.ok(d.clear(q.x,q.z))
+ for(const bell of [610,890]){
+  let prev,stairs=0
+  for(let t=bell-36;t<bell+36;t+=.125){
+   const p=at(t)[7]
+   if(p.lower&&p.y>d.y+.03&&p.y<d.lip-.03)stairs++
+   if(prev)assert.ok(distance(p,prev)<.29,t)
+   prev=p
+  }
+  assert.ok(stairs>5)
+ }
+ s.order='gun'
+ assert.ok(at(720).every(q=>!q.lower))
+})
+
+test('the stoker sees a captain approaching the hatch before they reach the first tread',()=>{
+ for(const hull of ['packet','tug']){
+  const s=ship(hull,1),d=lowerDeck(hull),hand=Math.min(9,Math.floor(hulls[hull].hands/2))-1
+  let waits=0
+  for(let t=710;t<880;t+=.25){
+   const q=shipLife(s,t,hand)
+   if(q.down==null||Math.abs(q.z-d.top)>.55)continue
+   makeRoom(hull,[q],[{x:d.x,y:d.lip,z:d.top-d.dir*1.1}],s)
+   assert.ok(q.yielding,hull+' '+t)
+   waits++
+  }
+  assert.ok(waits)
+ }
+})

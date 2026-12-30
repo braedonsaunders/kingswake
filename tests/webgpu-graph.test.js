@@ -90,3 +90,26 @@ test('a scale change can carry the last complete world through the next draw',()
  assert.equal(released,true)
  graph.dispose()
 })
+
+test('a depth history needs just one raw colour and motion pair',()=>{
+ const graph=frameGraph({renderer:{}})
+ let previous
+ graph.target('colour',{})
+ graph.target('motion',{})
+ graph.target('depth',{depth:true,history:true})
+ graph.pass('world',{reads:[{name:'depth',before:true}],writes:['colour','motion','depth'],draw({write,read}){
+  const target=write('colour')
+  if(previous){
+   assert.equal(read('depth',{before:true}).value,previous.depthTexture)
+   assert.notEqual(target.depthTexture,previous.depthTexture)
+   assert.equal(target.texture,previous.texture)
+   assert.equal(target.textures[1],previous.textures[1])
+  }
+  previous=target
+ }})
+ graph.pass('present',{reads:['colour','motion'],draw(){}})
+ graph.resize(10,20)
+ graph.run();graph.run();graph.run()
+ assert.match(graph.describe(),/4800 bytes/)
+ graph.dispose()
+})

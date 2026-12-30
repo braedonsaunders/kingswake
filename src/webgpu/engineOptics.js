@@ -413,7 +413,7 @@ function postProcess(graph,renderer,u,high,air,viewZ,levels){
   for(const {job,result} of jobs){job.dispose();result.value.dispose();result.before?.value.dispose()}
   dispose()
  }
- return {grade:()=>grade(picture,from,meter,levels,u,false,portrait),resize(w,h,screen){
+ return {picture,grade:()=>grade(picture,from,meter,levels,u,false,portrait),resize(w,h,screen){
   for(const {job,group,size,scale,result} of jobs){
    const x=scale<0?Math.ceil(-scale*w):Math.max(1,Math.round(scale*screen.x))
    const y=scale<0?Math.ceil(-scale*h):Math.max(1,Math.round(scale*screen.y))
@@ -456,13 +456,12 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    renderer.render(scene,eye)
   }finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }
- graph.pass('world',{reads:[{name:'output',before:true},{name:'depth',before:true}],writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({read,write,frame}){
-  if(frame.history){
-   read('output',{before:true}).value=frame.history.texture
-   read('depth',{before:true}).value=frame.history.depthTexture
-  }
+ graph.pass('world',{reads:[{name:'depth',before:true}],writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({read,write,frame}){
+  if(frame.history)read('depth',{before:true}).value=frame.history.depthTexture
   if(weather.echo){
-   weather.echo.value=read('output',{before:true}).value
+   // A stay or a twig can vanish between two raw jitter samples.
+   // The last resolve is still intact until post swaps the pair.
+   if(post)weather.echo.value=post.picture.value
    weather.echoDepth.value=read('depth',{before:true}).value
   }
   renderer.setRenderTarget(write('output'))
@@ -517,14 +516,13 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const screen=oldWidth!==size.x||oldHeight!==size.y
   const resize=x!==w||y!==h||screen
   // Resolve and exposure live at display size. A change of internal
-  // scale leaves them intact. Keep the corresponding depth and colour
-  // too, so the lake never gets a frame with all the trees missing.
+  // scale leaves them intact. Carry the matching depth across too.
   const history=resize&&!screen&&!low?graph.takeHistory('output'):null
   u.oldJitter.value.set(u.jitter.value.x/(w||x),u.jitter.value.y/(h||y))
   graph.resize(size.x,size.y)
   if(resize){
    w=x;h=y
-   graph.target('output',{width:w,height:h,history:true})
+   graph.target('output',{width:w,height:h})
    graph.target('depth',{width:w,height:h,depth:true,history:true})
    if(!low){
     post.resize(w,h,size)
@@ -556,8 +554,9 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   clipNow.multiplyMatrices(camera.projectionMatrix,view)
   if(weather.echo){
    weather.echoFrom.value.multiplyMatrices(clipWas,scratch.makeTranslation(gone.x,gone.y,gone.z))
-   // Unlike the resolved picture, this is the jittered world pass.
+   // Trace against jittered depth. Undo the offset for resolved colour.
    const m=weather.echoFrom.value.elements,j=u.oldJitter.value
+   weather.echoShift?.value.copy(j)
    for(let i=0;i<16;i+=4){
     m[i]+=2*j.x*m[i+3]
     m[i+1]-=2*j.y*m[i+3]

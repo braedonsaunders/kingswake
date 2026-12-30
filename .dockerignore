@@ -6,7 +6,8 @@ dist*
 output
 shots
 docs
-tests
+tests/*
+!tests/bench.js
 deploy
 *.md
 .env*

@@ -393,6 +393,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
    const list=squarePadMoves(ref.at,ref.i)
    return `${what}<div class="iv-do iv-ways"><span>${list.map(([b,label])=>padWay(b,label)).join('')}</span></div>`
   }
+  if(look?.preview&&!sel)return `${what}<div class="iv-do">Point to an item to see its controls.</div>`
   const canSplit=n>1&&(!c||!(c.mayTake===false&&!mine)&&c.at!=='loot')
   const canPin=mine&&owns(g.p,hand)
   const moreBtn=`<button class="iv-way iv-way-btn" data-iv="more-open"><kbd>V</kbd>More</button>`
@@ -710,7 +711,13 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  function show_(target){
   // The press that opens the screen must never also act on the first square.
   pad.clear()
-  guide.length=0;origin=null;hover=null;want=target||null;sel=null;focused=null;look=null;more=false;carry=null;amount=0;find='';early=null;began()
+  guide.length=0;origin=null;hover=null;walking=false;want=target||null;sel=null;focused=null;look=null;more=false;carry=null;amount=0;find='';early=null;began()
+  // Preview an actual stack without selecting it for a drop or a quick slot.
+  // Making the full character here can stall the first opening.
+  if(!target&&!pad.on){
+   const i=side('pack').lay.findIndex(Boolean)
+   if(i>=0)look={at:'pack',i,preview:true}
+  }
   modal('Inventory','<div class="iv"></div>','',true)
   const shell=document.querySelector('#dialog .panel');shell.classList.add('iv-shell');root=shell.querySelector('.iv')
   root.addEventListener('pointerdown',start);root.addEventListener('contextmenu',e=>e.preventDefault())

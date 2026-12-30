@@ -8,7 +8,10 @@ import {rescue} from './foundering.js'
 import * as T from 'three'
 import {craft,around,whereAt,boatById} from '../shared/traffic.js'
 import {makeFerries} from './ferries.js'
-import {model,silhouette,variants} from './craft.js'
+import {bump,PRI} from './streamQueue.js'
+import {whenLoaded} from './surfaces.js'
+import {warmLayout} from './webgpu/warmLayout.js'
+import {model,palette,silhouette,variants} from './craft.js'
 import {oar,dispose} from './boatwright.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
@@ -47,7 +50,18 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  const low=quality==='low',high=quality==='high',reach=low?1500:high?3000:2300,fine=low?48:high?190:140,folk=low?12:high?46:30,close=low?2:high?9:6
  const root=new T.Group();root.name='Traffic';scene.add(root)
  const cloths=new Map(),far=new Map(),stuff=farMaterial(),lamps=lanterns(u),live=new Map();root.add(lamps.mesh)
- const tinted=i=>{let m=cloths.get(i);if(!m){const c=model('yawl',0).root.children.find(o=>o.userData.canvas).material;m=c.clone();m.defines={...c.defines};m.kw=c.kw;m.color.multiply(dyes[i]);cloths.set(i,m)}return m}
+ // Even an undefined kw property changes Three's shader key. Only
+ // the dye differs from the canvas we drew behind the curtain.
+ const tinted=i=>{
+  let m=cloths.get(i)
+  if(!m){
+   const c=palette().canvas
+   m=c.clone();m.defines={...c.defines}
+   if(c.kw)m.kw=c.kw
+   m.color.multiply(dyes[i]);cloths.set(i,m)
+  }
+  return m
+ }
  // The oars and paddles that are really in somebody's hands.
  const shaft=(L,o,flip)=>{const b=new Mason();oar(b,[0,0,0],[0,0,L],o);return b.batches.oak.geometry()}
  const blades={pair:[shaft(2.75,{r:.021,wide:.075}),2.75],paddle:[shaft(1.62,{r:.017,wide:.1}),1.62],sweep:[shaft(6.4,{r:.04,wide:.17}),6.4]},held={}
@@ -124,7 +138,28 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   l.touch=touch
   return push?[px,pz,push]:null
  }
+ let prepared=false
  function draw(dt,camera,t,time,helm){
+  // A vessel leaving sight releases its last draw. Keep one empty
+  // sample of each common surface for the next vessel over the horizon.
+  if(!prepared&&!helm?.ashore&&g.p?.ship?.active&&g.view?.renderer.late?.all){
+   prepared=true
+   const b=new Mason()
+   for(const key of ['canvas','oak','deck','hull'])b.box(key,0xffffff,0,0,0,1,1,1)
+   // Three includes the normal map format in the shader key. A draw
+   // with the plain placeholder won't match the compressed planks.
+   for(const m of [...b.finish(palette()).children]){
+    const name=m.material.normalMap?.name
+    if(!name){warmLayout(root,m);continue}
+    for(const k of ['c','n']){
+     const path='/materials/'+name+'.'+k+'.ktx2'
+     if(!bump('ktx-lo:'+path,PRI.FIRST))bump('ktx-full:'+path,PRI.FIRST)
+    }
+    whenLoaded(name,()=>{
+     if(m.parent!==root&&g.view?.renderer.late?.all)warmLayout(root,m)
+    })
+   }
+  }
   const {x:ex,y:ey,z:ez}=camera.position,day=g.day??1,dark=max(1-smooth(day,.28,.62),(g.fog?.inside||0)*.7),fogged=scene.fog?.density||0
   // Up in the air everything can be seen, so there is more of it to draw.
   const R=reach*(ey>120?1.5:1)

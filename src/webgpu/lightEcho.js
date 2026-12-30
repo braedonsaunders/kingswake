@@ -3,7 +3,7 @@ import {Fn,If,Loop,Break,float,vec2,vec3,vec4,min,smoothstep} from 'three/tsl'
 // Last frame's colour, depth and transform come from the history pass.
 // The ray and the transform are eye relative. WebGPU stores row zero at
 // the top, while the projected ray still counts from the bottom.
-export function echoTrace({echo,echoDepth,echoFrom,echoClip,echoReady},steps){
+export function echoTrace({echo,echoDepth,echoFrom,echoClip,echoReady,echoShift},steps){
  const project=p=>p.xy.mul(vec2(.5,-.5)).add(.5)
  function gap(p){
   const z=echoDepth.sample(project(p)).level(0).r
@@ -35,7 +35,7 @@ export function echoTrace({echo,echoDepth,echoFrom,echoClip,echoReady},steps){
      const hit=p.add(d.mul(far)),uv=project(hit),rim=min(uv,uv.oneMinus())
      const trust=smoothstep(0,.06,rim.x).mul(smoothstep(0,.05,rim.y),smoothstep(.8,1,far).oneMinus())
      const up=way.y.mul(reach,far,q.z).div(hit.z),clear=from.dot(from).mul(6e-5).add(.02)
-     result.assign(vec4(echo.sample(uv).level(0).rgb.min(24),trust.mul(smoothstep(clear.mul(.4),clear,up))))
+     result.assign(vec4(echo.sample(uv.sub(echoShift)).level(0).rgb.min(24),trust.mul(smoothstep(clear.mul(.4),clear,up))))
     })
    })
   })

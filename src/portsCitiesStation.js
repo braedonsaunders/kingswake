@@ -1,3 +1,4 @@
+import {rush} from './portsCitiesRush.js'
 import {streetGround} from './portsCitiesYard.js'
 import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
 import * as T from 'three'
@@ -8,8 +9,31 @@ import {dockSigns,notice} from './portsCitiesDock.js'
 
 const {PI,cos,sin,hypot}=Math
 const green=0x184d48,black=0x1e2931,buff=0xeabb83,trim=0xf8e2b5,red=0x8b3428,verdigris=0x49786b
-const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS']
-export const railwaySigns=()=>dockSigns(names,.5)
+const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS','Pies','Hat','Music']
+// Three two-colour handbills share the station sheet. Allow for the
+// long, narrow strip they occupy on the painted sign canvas.
+export function railwaySigns(){
+ return handbills(names,[['TWO PIES','FOR TWO','NO SHARING'],['LOST','A GOOD HAT','STILL MOVING'],['FIDDLE','TONIGHT','AT THE PINT']])
+}
+export function handbills(words,bills){
+ const sheet=dockSigns(words,.5),ctx=sheet.map.image.getContext('2d')
+ for(const [i,lines] of bills.entries()){
+  ctx.save()
+  ctx.translate(0,162*(51+i))
+  ctx.scale(9,1)
+  ctx.fillStyle='#f6dfae';ctx.fillRect(0,0,114,162)
+  ctx.strokeStyle='#35231e';ctx.lineWidth=2;ctx.strokeRect(5,5,104,152)
+  for(const [j,text] of lines.entries()){
+   ctx.font='bold '+[36,23,14][j]+'px Georgia'
+   ctx.fillStyle=j?'#332d22':'#963623'
+   ctx.fillText(text,57,[35,74,135][j],95)
+  }
+  ctx.fillRect(21,94,72,2)
+  ctx.fillRect(38,103,38,4)
+  ctx.restore()
+ }
+ return sheet
+}
 const sign=(f,i,x,y,z,w,h)=>notice(f,i,x,y,z,w,h,names)
 function globe(f,x,h,z){
  f.round('plain',green,x,0,z,.16,.48,.14,9)
@@ -20,6 +44,15 @@ function globe(f,x,h,z){
  f.effect('halo',x,h+.28,z,2.4)
 }
 
+export function clockFace(g){
+ for(let j=0;j<48;j++){
+  const a=j*PI/24,b=(j+1)*PI/24
+  const pt=(v,r,z)=>[sin(v)*r,16.22+cos(v)*r,z]
+  g.face('fire',0x988564,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
+  g.beam('brass',brass,pt(a,2.88,4.08),pt(b,2.88,4.08),.135,.13)
+  if(j%4===0)g.beam('plain',black,pt(a,2.23,4.11),pt(a,2.71,4.11),.145,.08)
+ }
+}
 function depot(f){
  f.box('pave',0xb3a99b,0,-.77,0,40,.77,12)
  for(const s of sides){
@@ -74,13 +107,7 @@ function depot(f){
    g.panel('lit',lime,x,8,4.1,1.2,3.71)
    for(let j=0;j<4;j++)g.box('plain',green,x,8.43+j*.88,4.15,1.38,.085,.11)
   }
-  for(let j=0;j<48;j++){
-   const a=j*PI/24,b=(j+1)*PI/24
-   const pt=(v,r,z)=>[sin(v)*r,16.22+cos(v)*r,z]
-   g.face('fire',0x988564,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
-   g.beam('brass',brass,pt(a,2.88,4.08),pt(b,2.88,4.08),.135,.13)
-   if(j%4===0)g.beam('plain',black,pt(a,2.23,4.11),pt(a,2.71,4.11),.145,.08)
-  }
+  clockFace(g)
   g.face('plain',verdigris,[-4.48,20.4,4.48],[4.48,20.4,4.48],[0,27.25,0])
   g.beam('brass',brass,[-4.48,20.38,4.48],[0,27.33,0],.16)
  }
@@ -395,13 +422,8 @@ export function rollingStock(root,s,materials){
   root.add(model)
   cars.push({line,model})
  }
- const dial=new T.Group(),hand=new T.Object3D()
  const tram=cars.find(c=>c.line===s.rails.tram)
- const hands=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:black}),tram?9:8)
- hands.frustumCulled=false
- dial.position.set(s.office.x-s.x,s.y+16.22,s.office.z-s.z)
- dial.rotation.y=s.a
- root.add(hands)
+ const clock=towerHands(root,s.office.x-s.x,s.y,s.office.z-s.z,s.a,tram)
  return {update(time,state,show,sound,eye){
   for(const {line,model} of cars){
    model.visible=show
@@ -415,11 +437,30 @@ export function rollingStock(root,s,materials){
     model.rang=time+4
    }
   }
+  clock.update(time,show)
+ },dispose(){
+  clock.dispose()
+  for(const {model:o} of cars){
+   o.removeFromParent()
+   o.traverse(m=>m.geometry?.dispose())
+  }
+ }}
+}
+
+// Both public clocks keep lake time. On the tram the ticket punch
+// rides the same instance buffer as the eight clock hands.
+export function towerHands(root,x,y,z,yaw,tram){
+ const dial=new T.Group(),hand=new T.Object3D()
+ const hands=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:black}),tram?9:8)
+ hands.frustumCulled=false
+ dial.position.set(x,y+16.22,z)
+ root.add(hands)
+ return {update(time,show){
   hands.visible=show
   if(show){
    for(let i=0;i<8;i++){
     const a=-(time+620)*2*PI/(i%2?100:1200),len=i%2?2.49:1.68
-    dial.rotation.y=s.a+(i>>1)*PI/2
+    dial.rotation.y=yaw+(i>>1)*PI/2
     dial.updateMatrix()
     hand.rotation.z=a
     hand.scale.set(.146,len,.076)
@@ -441,10 +482,6 @@ export function rollingStock(root,s,materials){
   }
  },dispose(){
   hands.geometry.dispose();hands.material.dispose();hands.dispose();hands.removeFromParent()
-  for(const {model:o} of cars){
-   o.removeFromParent()
-   o.traverse(m=>m.geometry?.dispose())
-  }
  }}
 }
 
@@ -465,7 +502,7 @@ export function* glassRoof(m,s,row,chart){
   yield* streetGround(m,s,chart)
  }
 }
-export function platformShift(s,night,time,place,state){
+export function platformShift(s,night,time,place,state,dining){
  if(s.ledge.plot.gone)return
  if(!s.track[0].plot.gone){
   const car=railPosition(s.rails.tram,time,state)
@@ -486,22 +523,28 @@ export function platformShift(s,night,time,place,state){
  for(const [i,b] of s.counters){
   if(b.plot.gone)continue
   if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
+  // Do not seat people in thin air on a chart jump.
+  if(b.trade&&(!dining||dining.get(b)?.made?.visible)){
+   const at=(x,z)=>from(b,x,z-b.walk/2,b.y)
+   if(b.trade==='cafe')for(const side of [-1,1])for(const chair of [-1,1]){
+    if(night&&side>0)continue
+    place(2000+side*3+chair,at(side*3.12,3.72+chair),b.a+(chair<0?PI:0),side*chair>0?'sailor':'goodwife',chair>0?'sit':'dine',null)
+   }
+   if(b.trade==='shop'&&!night){
+    place(2020,at(-1.56,1.53),b.a,'merchant','tally','books')
+    place(2021,at(2.34,1.23),b.a-PI/2,'lad','browse',null)
+   }
+   if(b.trade==='hotel'){
+    place(2030,at(-2.04,1.51),b.a,'captain','chat',null)
+    place(2031,at(3.36,2.86),b.a+PI/2,'maid','hear','handbasket')
+    place(2032,at(2.56,2.63),b.a-PI/2,'sailor','chat','sack')
+   }
+  }
   if(b.kiosk)place(150+i,from(b.kiosk,0,-.18,b.y),b.kiosk.a+PI,'merchant','chat','tankard')
   if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket')
   if(b.kind==='cab')place(150+i,from(b,1.44,1,b.y),b.a+PI/2,'sailor','chat',null)
  }
- // Follow the graded slabs on the two pavements. Keep to the shop side
- // of the lamp posts. A saved gap has no paving and no pedestrians.
- const route=s.route
- for(let i=0;i<(night?12:47);i++){
-  const t=(time*(.27+.012*(i%4))+i*16.71)%(route.length*2)
-  const u=t<route.length?t:route.length*2-t
-  const part=route[Math.min(route.length-1,Math.floor(u))]
-  if(!part||part.plot.gone)continue
-  const {start,end,slab}=part,k=u%1
-  const p=from({x:start.x+k*(end.x-start.x),z:start.z+k*(end.z-start.z),a:slab.a},(i%2?1:-1)*(4.36+i%3*.29),0,slab.y+k*(slab.to-slab.y)+.098)
-  place(500+i,p,slab.a+(t<route.length?PI:0),['clerk','goodwife','sailor','maid','docker'][i%5],'walk',night?'lantern':i%3?'handbasket':'books')
- }
+ rush(s,night,time,place)
  for(const x of [-10,10])place(20+x,from(s,x,24.68,s.y),s.a+PI,'clerk','tally','books')
  for(let i=0;i<(night?5:19);i++){
   const t=(time*(.96+.047*(i%6))+i*7.5)%136

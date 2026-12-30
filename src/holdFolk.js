@@ -21,7 +21,7 @@ import {enlist} from '../shared/traffic.js'
 import {vesselOf} from '../shared/barges.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {outfit} from './wardrobe.js'
-import {women} from './throng.js'
+import {women,strideOf} from './throng.js'
 import {stock,piece} from './props.js'
 import {blaze,burning} from './flames.js'
 import {wearIn,overgrow} from './trodden.js'
@@ -305,7 +305,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    if(abs(x-f.gx)+abs(z-f.gz)>.14||!f.seen||(f.stale=(f.stale||0)+1)>40){f.gy=near||!f.seen?nearbyGround(chart,{x,y:(f.seen?f.y:max(0,chart.height(x,z)))+.4,z},x,z,v):max(-.4,chart.height(x,z));f.gx=x;f.gz=z;f.stale=0}
    const [clip,prop]=held?['chat',null]:walking?looks[q.a]?.[0]&&['walk','run','crate','shoulder','sling','pail','barrow','haul'].includes(looks[q.a][0])?looks[q.a]:looks.walk:q.p||pos.stand?looks.idle:looks[q.a]||looks.idle
    f.y=f.seen?f.y+(f.gy-f.y)*(1-exp(-dt*12)):f.gy;f.a=a;f.x=x;f.z=z;f.seen=true;f.clip=clip
-   f.who.put(x,f.y,z,f.a,panic?.clip||clip||'idle',run,panic?null:prop)
+   const pose=panic?.clip||clip||'idle'
+   f.who.put(x,f.y,z,f.a,pose,strideOf(f.who,pose,run),panic?null:prop)
    if(!panic&&near&&!q.kid&&g.walker&&!held)hello(f,q,h,time)
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
