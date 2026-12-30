@@ -214,6 +214,20 @@ export const poses={
    q?.grasp?.(1,.52);q?.grasp?.(-1,.28)
   }
  },
+ witness(b,t,q,o){
+  const role=o?.role?1:0,s=sin(t*2.2)
+  if(!role){
+   b.chest.rotation.set(-.12,0,0);b.head.rotation.set(-.08+.05*s,0,0)
+   b.armR.rotation.set(.96+.06*s,.12,-.12);b.elbR.rotation.set(.48,-.22,0);b.handR.rotation.set(.14,0,0)
+   b.armL.rotation.set(.16,0,.08);b.elbL.rotation.set(.25,0,0)
+   q?.grasp?.(-1,.35);q?.grasp?.(1,.12)
+  }else{
+   b.chest.rotation.set(.02,0,0);b.head.rotation.set(.04+.04*s,.08*sin(t*1.1),0)
+   b.armR.rotation.set(1.48+.05*s,0,-.26);b.elbR.rotation.set(1.22,-.12,0);b.handR.rotation.set(-.14,0,0)
+   b.armL.rotation.set(.24,0,.18);b.elbL.rotation.set(.52,0,0)
+   q?.grasp?.(-1,.05);q?.grasp?.(1,.2)
+  }
+ },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
  cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},
  lean(b,t){b.chest.rotation.x=-.26;b.armL.rotation.x=.95;b.armR.rotation.x=.95;b.elbL.rotation.x=.75;b.elbR.rotation.x=.75;b.head.rotation.x=.12;b.head.rotation.y=.4*sin(t*.23)},
