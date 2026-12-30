@@ -5,8 +5,8 @@ import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
 import {groveCell,spacing,nearbyGrove} from '../shared/grove.js'
 import {rockPlanes,toJoint} from '../shared/rockPlanes.js'
 import {breaks,bushNear,eachShelf,heelDepth} from '../shared/forestThings.js'
-import {walkable,realmLand} from '../shared/lakeside.js'
-import {undergrowth,plant} from '../src/undergrowth.js'
+import {walkable,realmLand,square} from '../shared/lakeside.js'
+import {cutTuft,undergrowth,plant} from '../src/undergrowth.js'
 
 const ROUTES=[
  ['Tess (B)',-20351,-840,-20344,-2994],
@@ -104,6 +104,23 @@ test('what is drawn in a stand of bush stops a walker, and never beside a buildi
  }
  assert.ok(met>=4&&roots>0,met+' met, '+roots+' roots')
 })
+test('long blades clear a new shaft across a tile corner but stay above a tunnel',()=>{
+ const x=-20992,z=384,chart=realmLand({height:(u,v)=>5+.12*(v-z)})
+ const grass=(u,v,kind=0,width=.4)=>cutTuft(chart,chart.map.get(square(u,v)),u,chart.source.height(u,v),v,kind,width)
+ const shaft={x:x-.15,z:z-.15,y:5,r:Math.SQRT2,box:1,lo:2,hi:5.5}
+ chart.apply({...shaft,y:1,lo:0,hi:2})
+ assert.equal(grass(x,z),false)
+ chart.apply(shaft)
+ assert.equal(grass(x,z),true)
+ assert.equal(grass(x+1.4,z+1.4),true)
+ assert.equal(grass(x+1.4,z+1.4,4),false)
+ assert.equal(grass(x+1.8,z+1.8),false)
+ assert.equal(grass(x+1.8,z+1.8,23,3),true)
+ chart.replay([{x,z,y:5,r:1}])
+ assert.equal(grass(x+1.8,z),true)
+ assert.equal(grass(x+2.2,z),false)
+})
+
 test('the high ledges join the measured face and stop a walker at either end',()=>{
  const chart=loadAtlas(),[p]=rockPlanes()
  for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699],[-30845,2580]]){
