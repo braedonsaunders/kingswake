@@ -472,3 +472,12 @@ test('Daisy is in deep water at both sixes, facing home at the second',()=>{
   assert.equal(Math.sign(dairy(t+1,301).z-at.z),sign)
  }
 })
+
+test('The handcar, bell, wick and vane take their time from the lake',t=>{
+ const keys=['pump','ring-reef','trim-wick','spin-vane']
+ const {use,guest,world,s}=visit(t,null,keys.map(id=>({id,do:id==='ring-reef'?'ring':id==='trim-wick'?'light':'turn',x:0,z:1})))
+ for(const id of keys){
+  use(guest(1,id),id)
+  assert.equal(world.w.province.sites.state[s.id+'.'+id+'.at'],world.w.time)
+ }
+})

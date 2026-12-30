@@ -4,6 +4,7 @@ import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
+import {handcar,pikeVane,reefBell} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
 import {steeple} from './steeple.js'
@@ -93,7 +94,7 @@ registerProp('lifting-bar',(kit,pr)=>{
   arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
  }
 })
-const models={'apple-tree':apple,'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
+const models={handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
  models[pr.custom](m,far,kit)

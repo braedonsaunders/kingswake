@@ -108,6 +108,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines
+ if(['pump','spin-vane','ring-reef','trim-wick'].includes(d.id))state[s.id+'.'+d.id+'.at']=w.time
  if(d.id==='ring-six'||d.id==='hear-tail')state[s.id+'.stir']=w.time
  if(d.id==='light-lily')state[s.id+'.lit']=w.time
  if(d.do==='shout'&&typeof d.words==='string'){
