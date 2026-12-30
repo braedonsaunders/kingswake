@@ -206,6 +206,15 @@ test('Solo and two-player cooperative doings work on both floating settlements, 
  assert.equal(p4.goods.oil,1,'paired dive grants beacon oil bonus to pump hand')
  const rider0=diveRiderLocal(st,world.w.time,0)
  assert.ok(rider0.eyeY<-9.5,`diver rides dry inside underwater bell (eyeY=${rider0.eyeY.toFixed(1)} m)`)
+ assert.equal(dpBottom.touchdown,true,'touchdown flag set at bottom')
+ assert.equal(diveInput(world,p4,'salvage'),false,'pump hand cannot hook bottom salvage')
+ assert.equal(diveInput(world,p3,'salvage'),true,'diver hooks Wahnapitae sealed brass log-tube on bottom')
+ assert.equal(st.found,1,'site state marks bottom salvage found')
+ assert.ok(p3.tales.includes('wahnapitae-log-tube'),'diver records Wahnapitae brass log-tube tale')
+ assert.ok(p4.tales.includes('wahnapitae-log-tube'),'pump partner shares Wahnapitae log-tube discovery')
+ assert.equal(p3.gold,112,'diver earns +12 crowns for sealed brass log-tube')
+ assert.equal(p4.gold,112,'pump partner earns +12 crowns for sealed brass log-tube')
+ assert.equal(diveInput(world,p3,'salvage'),false,'cannot hook the same dive salvage twice')
 
  // Pump hand signals haul-up -> bell rises back to deck cleanly and both players finish dry!
  diveInput(world,p4,'haul')
