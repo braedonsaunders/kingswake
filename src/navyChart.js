@@ -765,8 +765,8 @@ export function mapTools(chart){
   }
   // The badges first, the ones nobody has been to underneath, and then every name on top.
   for(const {x,y,r,col,open}of [...tags].sort((a,b)=>a.open-b.open))open?harbour(x,y,r,col,'#fff7e2','#1d2a2a'):harbour(x,y,r*.9,'#1b2f30',col,'#e2c08c')
+  const step=18+clamp(Math.log2(view.zoom)*.9,0,3)
   function townNames(){
-   const step=18+clamp(Math.log2(view.zoom)*.9,0,3)
    for(const {port,x,y,r,col,current,open}of tags){
     const font='600 '+(current?step+2:step)+'px "Barlow Condensed"'
     c.font=font;const w=c.measureText(port.name).width/2+2
