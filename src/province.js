@@ -6,7 +6,7 @@ import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
 import {inDig} from '../shared/lakeside.js'
-import {mineEye,mineView,mineWorks,shaftWorks} from './earthworks.js'
+import {mineEye,overCut,mineView,mineWorks,shaftWorks} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
@@ -526,12 +526,14 @@ export async function province(renderer,chart,g,api,ready){
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
   // Clip the lantern to the belt to leave both hands free for a tool.
-  const working=helm.mine&&!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel'].includes(g.p.tool)
+  const tool=!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel'].includes(g.p.tool)
+  const mining=helm.mine||helm.ashore&&(tool||g.p?.tool==='lantern')&&overCut(chart,g.walker)
+  const working=mining&&tool
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
-  else if(helm.mine&&held&&!diving){
+  else if(mining&&held&&!diving){
    lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
    lamp.color.setHex(0xffd59f)
    lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)*(g.p.mineAir?.63+.22*Math.sin(g.clock*13)+.13*Math.sin(g.clock*23):1)
@@ -553,7 +555,7 @@ export async function province(renderer,chart,g,api,ready){
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
   const wick=(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.roofDust||ladders)&&(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
-  const underground=helm.mine?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick):0
+  const underground=mining?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick):0
   sea.uniforms.underground=underground
   sea.uniforms.beltLight=underground&&lamp.intensity>0
   if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)
