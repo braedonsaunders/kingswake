@@ -146,6 +146,24 @@ test('a reduction on the engine bell is never an order to start',async()=>{
  assert.deepEqual(log.map(q=>q.clips[0].file.split('-').at(-2)),['steam','stop'])
 })
 
+test('a cut voice keeps finite coordinates until its panner has faded',async()=>{
+ const {v,g,s,log,ship}=aboard()
+ await v.play('sail1')
+ const item=log[0],at=item.clips[0].at
+ assert.ok(v.spots.includes(at))
+ const before=[at.x,at.y,at.z]
+ g.p.travel={x:-30800,y:2,z:3800}
+ v.watch(g)
+ assert.ok(item.over)
+ assert.ok(v.spots.every(p=>p.away))
+ g.p.travel=null
+ v.watch(g)
+ v.deck(ship,[4,5,6,7].map(x=>({x,y:2,z:1})),{})
+ assert.deepEqual([at.x,at.y,at.z],before)
+ const param={set value(n){assert.ok(Number.isFinite(n))}}
+ s.follow({at,r:item.r,pan:{positionX:param,positionY:param,positionZ:param},tone:{frequency:param},level:{gain:param},v:1},true)
+})
+
 test('both halves of a conversation carry across the deck, night whispers stay close',async()=>{
  const {s,v,ship,log}=aboard()
  s.ear={x:ship.x,z:ship.z}

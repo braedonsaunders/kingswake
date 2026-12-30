@@ -86,7 +86,9 @@ export class CrewVoices{
   if(this.item)this.sound.stop(this.item)
   this.item=this.ship=this.last=null
   this.rich=false
-  for(const p of this.spots){p.away=true;p.speak=null;delete p.x}
+  // A fading voice still has a live panner for a quarter second.
+  // Leave it at its last position, even if we board another ship.
+  this.spots=crewCast.map(()=>({away:true}))
  }
  aboard(kind){return !!this.ship&&watches.has(kind)}
  // Old voice banks still have the single calls at the wheel.
