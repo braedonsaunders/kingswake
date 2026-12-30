@@ -20,15 +20,18 @@ const limit=()=>curtain?6:4
 // A warm cache can finish a whole chain of detail upgrades between
 // pictures. Leave room for the next draw, with a little progress even
 // on slow devices. Never hold up a voice or the ground underfoot.
-let allowance=Infinity,slow=0
-export function finishStreamFrame(ms){
+let allowance=Infinity,slow=0,loadingDetail=0
+export function finishStreamFrame(ms,gap=0){
  if(curtain||!curtainLiftedAt)return
- slow=ms>=15?(slow+1)%4:0
+ // A short callback can still miss a frame while the GPU is busy.
+ slow=ms>=15||gap>25?(slow+1)%4:0
  allowance=slow?0:ms<10?2:1
  if(queue.length)pump()
 }
 export const delayDetail=()=>!curtain&&slow!==0
-const detail=t=>t.track&&t.afterCurtain&&t.priority>PRI.FIRST
+// Tracking controls the progress display. Even untracked guns and
+// animal meshes cost a decode and several uploads on a cache hit.
+const detail=t=>t.afterCurtain&&t.priority>PRI.FIRST
 
 function notify(){
  if(!curtain&&!nearDoneAt&&startedNear>0&&finishedNear>=startedNear&&!hasPending(PRI.NEAR)){
@@ -50,7 +53,7 @@ function pickNext(){
  for(let i=0;i<queue.length;i++){
   const t=queue[i]
   if(curtain&&t.afterCurtain)continue
-  if(!allowance&&detail(t))continue
+  if(detail(t)&&(!allowance||loadingDetail>=(t.priority===PRI.BG?1:2)))continue
   if(urgentBusy>0&&t.priority>PRI.URGENT)continue
   if(best<0||t.priority<queue[best].priority||(t.priority===queue[best].priority&&t.order<queue[best].order))best=i
  }
@@ -62,7 +65,8 @@ function pump(){
   const idx=pickNext()
   if(idx<0)break
   const task=queue.splice(idx,1)[0]
-  if(detail(task))allowance--
+  const background=detail(task)
+  if(background){allowance--;loadingDetail++}
   if(task.key)byKey.delete(task.key)
   inFlight++
   if(task.track){
@@ -75,6 +79,7 @@ function pump(){
    e=>task.reject(e)
   ).finally(()=>{
    inFlight--
+   if(background)loadingDetail--
    if(task.track){
     finishedAll++
     if(task.priority<=PRI.NEAR)finishedNear++

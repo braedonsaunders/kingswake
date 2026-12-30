@@ -23,6 +23,7 @@ import {bell,tongue,gilt,clockwork} from './portsCitiesMetal.js'
 import {streets,marketGoods} from './portsCitiesGround.js'
 
 const {hypot,min,PI}=Math
+const skyline=10500
 const range=(p,q)=>hypot(p.x-q.x,p.z-q.z)
 // Keep a single upload gate for a connected skyline. The GPU can still
 // discard streets behind the camera. Lamps and stock share one draw list
@@ -53,7 +54,7 @@ function district(s,scene,chart,palette,stage,quality){
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
- const rows=[{at:s,range:10500,sky:true},{at:s,range:s.r+1100,ground:true}]
+ const rows=[{at:s,range:skyline,sky:true},{at:s,range:s.r+1100,ground:true}]
  for(const q of s.squares)if(q.stalls.length&&!q.plot.gone)rows.push({at:q,range:96,stock:true})
  const rooms=s.lots.filter(b=>b.room&&!b.plot.gone)
  for(const at of rooms)if(at.civic)rows.push({at,range:78,inside:true})
@@ -191,7 +192,21 @@ function district(s,scene,chart,palette,stage,quality){
   row.parts=row.made=row.job=null
   row.ready=false
  }
- return {root,pursuit,people,square,market,shops,rooms,civic,rows,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
+ // A quick Continue can interrupt any slice. Keep the iterator on
+ // the row so the landing can finish the same buildings and uploads.
+ function* prepare(){
+  const row=rows[0]
+  if(row.made&&!row.job)return
+  row.job??=raise(row)
+  let until=performance.now()+1
+  while(!row.job.next().done){
+   if(performance.now()<until)continue
+   yield
+   until=performance.now()+1
+  }
+  row.job=null
+ }
+ return {root,pursuit,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -349,6 +364,16 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
 export function makeCities(scene,chart,palette,throng,stage,quality){
  const live=new Map(),jobs=[]
  let heard
+ function visit(s){
+  let site=live.get(s)
+  if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
+  return site
+ }
+ // Deux is visible across the lake from the starting pier. Its skyline
+ // belongs to the first picture even when the shops are kilometres away.
+ function* prepare(eye){
+  for(const s of cities)if(range(eye,s)<skyline)yield* visit(s).prepare()
+ }
  function update(eye,g,target){
   if(!cities.length)return
   jobs.length=0
@@ -360,12 +385,12 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
   if(g.w?.province?.sites)heard=!!owner
   for(const s of cities){
    const d=range(eye,s)
-   let site=live.get(s)
    if(d>11800&&(!target||range(s,target)>11800)){
+    const site=live.get(s)
     if(site){site.dispose();live.delete(s)}
     continue
    }
-   if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
+   const site=visit(s)
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock,g)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam,g.w?.province?.rail)
    if(s.house||s.rails)continue
@@ -402,5 +427,5 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(range(p,eye)<b.d/2+.35)return {...p,y:b.y+2.39,shop:true}
   }
  }
- return {update,rooms,pending,lantern}
+ return {prepare,update,rooms,pending,lantern}
 }

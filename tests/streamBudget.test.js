@@ -28,3 +28,27 @@ test('cached detail shares the frame with uploads and never blocks urgent work',
  await f
  assert.equal(log.at(-1),'f')
 })
+
+test('untracked background decodes share the frame budget and an equipped item can overtake them',async()=>{
+ setCurtain(true)
+ const log=[]
+ let release
+ const first=enqueue({afterCurtain:true,priority:PRI.BG,run:()=>new Promise(resolve=>{log.push(1);release=resolve})})
+ const add=k=>enqueue({key:k,priority:PRI.BG,afterCurtain:true,run:()=>log.push(k)})
+ const second=add(2),third=add(3)
+ setCurtain(false)
+ await Promise.resolve()
+ finishStreamFrame(3,16)
+ await Promise.resolve()
+ assert.deepEqual(log,[1])
+ finishStreamFrame(3,60)
+ assert.ok(delayDetail())
+ assert.ok(bump(3))
+ await third
+ release()
+ await first
+ assert.deepEqual(log,[1,3])
+ finishStreamFrame(3,16)
+ await second
+ assert.deepEqual(log,[1,3,2])
+})

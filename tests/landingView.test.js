@@ -33,3 +33,26 @@ test('the first terrain draw uses the colour and roughness of each soil',()=>{
   assert.equal(bytes[i*4+3],Math.round(rough*255))
  }
 })
+
+test('Continue finishes the title skyline once and only shows the complete city',async t=>{
+ const {makeCities}=await import('../src/portsCities.js')
+ const {Mason}=await import('../src/portsMason.js')
+ t.mock.method(Mason.prototype,'finish',()=>new Group())
+ let tick=0
+ t.mock.method(performance,'now',()=>++tick)
+ const scene=new Scene(),eye={x:-22152,z:-445}
+ const city=makeCities(scene,{height:()=>1},{},null,null,'high')
+ assert.equal(city.prepare(eye).next().done,false)
+ const root=scene.children[0]
+ assert.equal(root.children.length,0)
+ const finish=city.prepare(eye)
+ while(!finish.next().done){}
+ assert.equal(scene.children.length,1)
+ assert.equal(root.children.length,1)
+ assert.equal(root.children[0].visible,false)
+ city.update(eye,{clock:110})
+ assert.equal(city.pending(),false)
+ assert.equal(root.children[0].visible,true)
+ assert.equal(city.prepare(eye).next().done,true)
+ assert.equal(root.children.length,1)
+})
