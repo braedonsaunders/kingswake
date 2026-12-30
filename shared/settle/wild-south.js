@@ -215,7 +215,7 @@ export default [
   people:[
    {id:'beatrice',name:'Beatrice Cowl',sex:'f',age:54,craft:'dance mistress',nightOnly:'clear',arrive:[-15,-9],
     looks:'pressed dark wool skirt, white gloves, hair pinned high with cedar combs',temper:'formal',
-    day:[[20,[6.8,-1.2],'calls sets'],[23,[6.8,1.6],'calls sets']],
+    day:[[20,[6.8,-1.2],'calls sets'],[23,[6.8,1.6],'calls sets'],[2,'punch-table','tends punch']],
     home:'shed',
     lines:{
      hello:[
@@ -248,7 +248,7 @@ export default [
     }},
    {id:'malcolm',name:'Malcolm Finlay',sex:'m',age:58,craft:'fiddler',nightOnly:'clear',arrive:[15,-9],
     looks:'rosin dust on his lapel, spectacles mended with wire, polished Sunday boots',temper:'cheerful',
-    day:[[20,[-6.8,-1.2],'fiddles'],[23,[-6.8,1.6],'fiddles']],
+    day:[[20,[-6.8,-1.2],'fiddles'],[23,[-6.8,1.6],'fiddles'],[2,'piano','tunes beside piano']],
     home:'shed',
     lines:{
      hello:[
