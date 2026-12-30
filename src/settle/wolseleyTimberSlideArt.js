@@ -172,68 +172,58 @@ let _stoneMat=null,_timberMat=null,_wetPlankMat=null,_whitewashMat=null,_shingle
 function sharedShieldStoneMat(){
  if(_stoneMat)return _stoneMat
  const rng=makeRng(91411)
+ // Massive rough-dressed squared granite crib blocks (big rectangular courses, deep mortar seams,
+ // mineral grain & waterline moss — distinct from small fieldstone rubble!)
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#c4c3be'
+  ctx.fillStyle='#5a5c5a'
   ctx.fillRect(0,0,W,H)
-  for(let i=0;i<1600;i++){
-   const g=172+Math.round(rng()*36)
-   ctx.fillStyle=`rgba(${g-2},${g},${g+3},0.22)`
-   ctx.fillRect(rng()*W,rng()*H,2+rng()*3,2+rng()*3)
-  }
-  const drawPolyStone=(cx,cy,rx,ry,verts,cr,cg,cb)=>{
-   const pts=[]
-   for(let k=0;k<verts;k++){
-    const ang=(k/verts)*PI*2+(rng()-.5)*.38
-    const rad=.78+rng()*.30
-    pts.push([cx+cos(ang)*rx*rad,cy+sin(ang)*ry*rad])
-   }
-   ctx.beginPath()
-   ctx.moveTo(pts[0][0],pts[0][1])
-   for(let k=1;k<pts.length;k++)ctx.lineTo(pts[k][0],pts[k][1])
-   ctx.closePath()
-   ctx.fillStyle=`rgb(${cr},${cg},${cb})`
-   ctx.fill()
-   const grad=ctx.createLinearGradient(cx,cy-ry,cx,cy+ry)
-   grad.addColorStop(0,'rgba(244,246,248,0.16)')
-   grad.addColorStop(.5,'rgba(128,128,128,0)')
-   grad.addColorStop(1,'rgba(36,40,44,0.28)')
-   ctx.fillStyle=grad
-   ctx.fill()
-   ctx.strokeStyle='rgba(64,66,68,0.44)'
-   ctx.lineWidth=1.5
-   ctx.stroke()
-  }
-  let y=4
-  while(y<H-10){
-   const bandH=36+Math.round(rng()*28)
-   let x=-8+Math.round(rng()*14)
-   while(x<W+14){
-    const isSpall=rng()<.26
-    const sw=isSpall?(26+rng()*28):(48+rng()*58)
-    const sh=isSpall?(bandH*.46+rng()*9):(bandH*(.76+rng()*.28))
-    const p=rng()
+  const courses=[128,124,132,128]
+  let y=0
+  for(let r=0;r<courses.length;r++){
+   const ch=courses[r]
+   let x=(r%2)*-84
+   while(x<W){
+    const bw=136+Math.round(rng()*92)
+    const gap=5
+    const rx=x+gap*.5,ry=y+gap*.5,rw=bw-gap,rh=ch-gap
+    const tone=rng()
     let cr,cg,cb
-    if(p<.62){
-     const base=132+Math.round(rng()*52)
-     cr=base+Math.round(rng()*5-3)
-     cg=base+Math.round(rng()*5-2)
-     cb=base+Math.round(rng()*6-1)
-    }else if(p<.86){
-     const base=144+Math.round(rng()*42)
-     cr=base-5;cg=base;cb=base+8
+    if(tone<.50){
+     const b=134+Math.round(rng()*34)
+     cr=b;cg=b+1;cb=b+3
+    }else if(tone<.78){
+     const b=112+Math.round(rng()*30)
+     cr=b-3;cg=b;cb=b+6
     }else{
-     const base=154+Math.round(rng()*32)
-     cr=base+6;cg=base+1;cb=base-1
+     const b=144+Math.round(rng()*26)
+     cr=b+6;cg=b+2;cb=b-3
     }
-    const cx=x+sw*.5,cy=y+sh*.5+(rng()-.5)*6
-    drawPolyStone(cx,cy,sw*.48,sh*.47,6+Math.floor(rng()*3),cr,cg,cb)
-    if(isSpall&&rng()<.72){
-     const b2=128+Math.round(rng()*44)
-     drawPolyStone(cx+(rng()-.5)*6,y+bandH*.75,sw*.44,bandH*.26,6,b2-2,b2,b2+3)
+    ctx.fillStyle=`rgb(${cr},${cg},${cb})`
+    ctx.fillRect(rx,ry,rw,rh)
+    // Hand-split quarry face shading & top/bottom chiseled bevel
+    const grad=ctx.createLinearGradient(rx,ry,rx,ry+rh)
+    grad.addColorStop(0,'rgba(240,242,244,0.18)')
+    grad.addColorStop(.14,'rgba(255,255,255,0.04)')
+    grad.addColorStop(.82,'rgba(30,32,34,0.06)')
+    grad.addColorStop(1,'rgba(24,26,28,0.30)')
+    ctx.fillStyle=grad
+    ctx.fillRect(rx,ry,rw,rh)
+    // Split-granite speckles & subtle moss streak near joints
+    for(let k=0;k<90;k++){
+     const v=70+Math.round(rng()*130)
+     ctx.fillStyle=`rgba(${v},${v},${v+2},0.18)`
+     ctx.fillRect(rx+rng()*rw,ry+rng()*rh,2+rng()*6,1.5+rng()*4)
     }
-    x+=sw+4+rng()*5
+    if(rng()<.38){
+     ctx.fillStyle='rgba(76,92,66,0.22)'
+     ctx.fillRect(rx+rng()*rw*.3,ry+rh-14,rw*(.35+rng()*.35),12)
+    }
+    ctx.strokeStyle='rgba(42,44,46,0.62)'
+    ctx.lineWidth=2.5
+    ctx.strokeRect(rx+.5,ry+.5,rw-1,rh-1)
+    x+=bw
    }
-   y+=bandH+3+rng()*4
+   y+=ch
   }
  },[1,1])
  _stoneMat=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.92,metalness:.03})
@@ -352,21 +342,21 @@ function sharedIronMat(){
 function sharedPineLogMat(){
  if(_pineLogMat)return _pineLogMat
  const rng=makeRng(91477)
+ // Waterlogged Nipissing white-pine & cedar boom logs: dark wet brown-grey bark & silvery driftwood grain
  const tex=makeCanvasTex(256,256,(ctx,W,H)=>{
-  // Warm peeled white-pine sawlog with golden-tan sapwood & rugged bark streaks
-  ctx.fillStyle='#b88e5e'
+  ctx.fillStyle='#7c7063'
   ctx.fillRect(0,0,W,H)
-  for(let i=0;i<420;i++){
+  for(let i=0;i<460;i++){
    const y=rng()*H,h=2+rng()*6
-   ctx.fillStyle=rng()<.42?'rgba(92,62,38,0.34)':'rgba(218,184,132,0.28)'
+   ctx.fillStyle=rng()<.48?'rgba(58,50,44,0.38)':'rgba(168,158,144,0.26)'
    ctx.fillRect(0,y,W,h)
   }
-  for(let i=0;i<160;i++){
-   ctx.fillStyle='rgba(66,44,26,0.30)'
-   ctx.fillRect(rng()*W,rng()*H,16+rng()*48,1.5+rng()*2)
+  for(let i=0;i<180;i++){
+   ctx.fillStyle='rgba(42,36,32,0.34)'
+   ctx.fillRect(rng()*W,rng()*H,18+rng()*52,1.5+rng()*2)
   }
  },[2.0,1.0])
- _pineLogMat=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.76,metalness:.05})
+ _pineLogMat=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.80,metalness:.04})
  return _pineLogMat
 }
 
@@ -382,112 +372,110 @@ function makeSoftPuffTex(r=244,g=246,b=248){
  })
 }
 
-// ── Layered 1024x1024 RGBA Yard Apron (bark mulch, granite gravel, skid ruts, puddles) ──
+// ── Localized Feathered Bark-Mulch, Mud-Rut, Chip-Pile & Tar-Soot Ground Patches ──
+// Replaces any plain beige sheet so native rocky shore & mossy hillside blend with real bark, chips, mud & ruts!
 function buildSlideYardApron(kit,host,disposables){
  const ground=kit.ground
  const rng=makeRng(91488)
- const tex=makeCanvasTex(1024,1024,(ctx,W,H)=>{
-  // Apron covers lx in [-12, +26] (38 m), lz in [-22, +22] (44 m)
-  const tx=lx=>(lx+12)/38*W
-  const tz=lz=>(lz+22)/44*H
-  ctx.fillStyle='#9d9687'
-  ctx.fillRect(0,0,W,H)
-  // Soft organic earth & moss mottling
-  for(let i=0;i<360;i++){
-   const gx=rng()*W,gy=rng()*H,gr=18+rng()*54
-   const v=130+Math.round(rng()*48)
-   const mg=ctx.createRadialGradient(gx,gy,2,gx,gy,gr)
-   mg.addColorStop(0,`rgba(${v+3},${v},${v-6},0.18)`)
-   mg.addColorStop(1,`rgba(${v+3},${v},${v-6},0)`)
-   ctx.fillStyle=mg
-   ctx.beginPath();ctx.arc(gx,gy,gr,0,PI*2);ctx.fill()
+ const addPatch=(cx,cz,w,d,yOff,drawFn)=>{
+  const tex=makeCanvasTex(256,256,(ctx,W,H)=>{
+   drawFn(ctx,W,H)
+   ctx.globalCompositeOperation='destination-in'
+   const m=ctx.createRadialGradient(W/2,H/2,W*.10,W/2,H/2,W*.49)
+   m.addColorStop(0,'rgba(255,255,255,1)')
+   m.addColorStop(.54,'rgba(255,255,255,0.72)')
+   m.addColorStop(.86,'rgba(255,255,255,0.16)')
+   m.addColorStop(1,'rgba(255,255,255,0)')
+   ctx.fillStyle=m;ctx.fillRect(0,0,W,H)
+   ctx.globalCompositeOperation='source-over'
+  })
+  const geo=new T.PlaneGeometry(w,d,Math.ceil(w),Math.ceil(d))
+  geo.rotateX(-PI/2)
+  geo.translate(cx,0,cz)
+  const pos=geo.attributes.position
+  for(let i=0;i<pos.count;i++){
+   const gx=pos.getX(i),gz=pos.getZ(i)
+   pos.setY(i,ground(gx,gz)+yOff)
   }
-  // Pine-bark & cedar sawdust beds around the slide cribbing & tally shed
-  for(const [bx,bz,rad] of [[-2.5,5.2,130],[0.5,-8.5,140],[1.5,8.5,145],[12.0,-4.5,130]]){
-   const bg=ctx.createRadialGradient(tx(bx),tz(bz),14,tx(bx),tz(bz),rad)
-   bg.addColorStop(0,'rgba(132,102,68,0.58)')
-   bg.addColorStop(.55,'rgba(138,112,78,0.28)')
-   bg.addColorStop(1,'rgba(138,112,78,0)')
-   ctx.fillStyle=bg
-   ctx.beginPath();ctx.arc(tx(bx),tz(bz),rad,0,PI*2);ctx.fill()
-  }
-  // Dark char & pine-tar smudge directly beneath the tar-kettle (-3.2, 5.2)
-  const tar=ctx.createRadialGradient(tx(-3.2),tz(5.2),10,tx(-3.2),tz(5.2),95)
-  tar.addColorStop(0,'rgba(44,40,36,0.78)')
-  tar.addColorStop(.55,'rgba(64,58,52,0.36)')
-  tar.addColorStop(1,'rgba(72,66,60,0)')
-  ctx.fillStyle=tar
-  ctx.beginPath();ctx.arc(tx(-3.2),tz(5.2),100,0,PI*2);ctx.fill()
-  // Smooth curved skid-road & handcart tracks connecting wharf, tally shed & shanty
-  const drawTrack=(pts,w=12,col='rgba(84,74,62,0.34)')=>{
-   for(const off of [-14,14]){
-    ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round'
-    ctx.beginPath()
-    const mapped=pts.map(([px,pz])=>[tx(px)+off,tz(pz)])
-    ctx.moveTo(mapped[0][0],mapped[0][1])
-    for(let i=1;i<mapped.length-1;i++){
-     const mx=(mapped[i][0]+mapped[i+1][0])*.5,my=(mapped[i][1]+mapped[i+1][1])*.5
-     ctx.quadraticCurveTo(mapped[i][0],mapped[i][1],mx,my)
-    }
-    const last=mapped[mapped.length-1]
-    ctx.lineTo(last[0],last[1])
-    ctx.stroke()
-   }
-  }
-  drawTrack([[-9.5,12.2],[-4.5,10.2],[0.8,8.5],[2.5,3.2],[-1.5,-5.8],[-0.5,-10.2]],11,'rgba(82,74,62,0.34)')
-  drawTrack([[1.2,-9.2],[9.5,-8.6],[18.5,-9.2],[24.5,-8.4]],10,'rgba(88,78,64,0.30)')
-  // Fine gravel & cedar-chip scatter (1..1.8 px, true Math.imul randomness!)
-  for(let i=0;i<11000;i++){
-   const x=rng()*W,y=rng()*H
-   ctx.fillStyle=rng()<.54?'rgba(208,204,196,0.28)':'rgba(76,66,54,0.28)'
-   ctx.fillRect(x,y,1+rng()*.8,1+rng()*.8)
-  }
-  // Smooth feathered edge alpha baked directly into RGBA (zero alphaMap!)
-  ctx.globalCompositeOperation='destination-in'
-  const mask=ctx.createRadialGradient(W*.44,H*.50,W*.22,W*.46,H*.50,W*.48)
-  mask.addColorStop(0,'rgba(255,255,255,1)')
-  mask.addColorStop(.70,'rgba(255,255,255,0.88)')
-  mask.addColorStop(1,'rgba(255,255,255,0)')
-  ctx.fillStyle=mask
-  ctx.fillRect(0,0,W,H)
-  ctx.globalCompositeOperation='source-over'
- })
- const geo=new T.PlaneGeometry(38,44,20,22)
- geo.rotateX(-PI/2)
- const pos=geo.attributes.position
- for(let i=0;i<pos.count;i++){
-  const gx=pos.getX(i)+7.0,gz=pos.getZ(i)
-  pos.setX(i,gx)
-  const gy=ground(gx,gz)
-  pos.setY(i,gy+.042)
+  geo.computeVertexNormals()
+  const mat=new T.MeshStandardMaterial({
+   map:tex,transparent:true,depthWrite:false,roughness:.95,metalness:.02,
+   polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
+  })
+  const mesh=new T.Mesh(geo,mat)
+  mesh.receiveShadow=true
+  host.add(mesh)
+  disposables.push(tex,geo,mat)
  }
- geo.computeVertexNormals()
- const mat=new T.MeshStandardMaterial({
-  map:tex,transparent:true,depthWrite:false,roughness:.94,metalness:.03,
-  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+ // 1. Dark wet churned mud & twin cart-ruts climbing from boat wharf up past tally shed (-4.2, 8.8)
+ addPatch(-4.2,8.8,13.5,11.5,.052,(ctx,W,H)=>{
+  const g=ctx.createRadialGradient(W/2,H/2,12,W/2,H/2,W*.48)
+  g.addColorStop(0,'rgba(76,63,50,0.88)')
+  g.addColorStop(.56,'rgba(96,80,64,0.52)')
+  g.addColorStop(1,'rgba(104,88,70,0)')
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+  // Twin dark muddy wheel-ruts & scattered bark chips
+  for(const off of [-18,18]){
+   ctx.strokeStyle='rgba(46,36,28,0.62)'
+   ctx.lineWidth=11;ctx.lineCap='round'
+   ctx.beginPath()
+   ctx.moveTo(28,H-42+off)
+   ctx.quadraticCurveTo(W*.48,H*.56+off,W-28,54+off)
+   ctx.stroke()
+  }
+  for(let i=0;i<1500;i++){
+   ctx.fillStyle=rng()<.55?'rgba(138,104,68,0.48)':'rgba(52,42,32,0.44)'
+   ctx.fillRect(rng()*W,rng()*H,1.5+rng()*3,1+rng()*1.8)
+  }
  })
- const mesh=new T.Mesh(geo,mat)
- mesh.receiveShadow=true
- host.add(mesh)
- disposables.push(tex,geo,mat)
-
- // Soft-feathered rainwater puddle in the yard near wharf head
+ // 2. Shredded pine-bark, wood-chips & dark tar-kettle soot below the lower chute (-3.8, 2.2)
+ addPatch(-3.8,2.2,11.5,10.0,.052,(ctx,W,H)=>{
+  const g=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.48)
+  g.addColorStop(0,'rgba(94,72,50,0.86)')
+  g.addColorStop(.55,'rgba(118,92,64,0.48)')
+  g.addColorStop(1,'rgba(118,92,64,0)')
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+  const soot=ctx.createRadialGradient(W*.46,H*.68,6,W*.46,H*.68,54)
+  soot.addColorStop(0,'rgba(32,28,25,0.82)')
+  soot.addColorStop(1,'rgba(32,28,25,0)')
+  ctx.fillStyle=soot;ctx.fillRect(0,0,W,H)
+  for(let i=0;i<1400;i++){
+   ctx.fillStyle=rng()<.48?'rgba(176,144,98,0.48)':'rgba(64,48,34,0.46)'
+   ctx.fillRect(rng()*W,rng()*H,1.6+rng()*3.2,1+rng()*1.8)
+  }
+ })
+ // 3. Muddy timber-skid bark bed beside the north shanty (-0.5, -8.5)
+ addPatch(-0.5,-8.5,11.5,10.0,.052,(ctx,W,H)=>{
+  const g=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.48)
+  g.addColorStop(0,'rgba(88,70,52,0.84)')
+  g.addColorStop(.58,'rgba(108,86,62,0.46)')
+  g.addColorStop(1,'rgba(108,86,62,0)')
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+  for(let i=0;i<1200;i++){
+   ctx.fillStyle=rng()<.5?'rgba(154,122,82,0.45)':'rgba(58,44,32,0.44)'
+   ctx.fillRect(rng()*W,rng()*H,1.5+rng()*3,1+rng()*1.8)
+  }
+ })
+ // 4. Soft-feathered rainwater puddle in the mud near wharf head
  const pudTex=makeCanvasTex(128,128,(ctx,W,H)=>{
   const g=ctx.createRadialGradient(W*.48,H*.50,8,W*.50,H*.50,W*.46)
-  g.addColorStop(0,'rgba(72,88,100,0.70)')
-  g.addColorStop(.58,'rgba(64,76,84,0.44)')
-  g.addColorStop(.85,'rgba(60,68,74,0.14)')
-  g.addColorStop(1,'rgba(60,68,74,0)')
+  g.addColorStop(0,'rgba(68,84,96,0.74)')
+  g.addColorStop(.58,'rgba(60,72,80,0.48)')
+  g.addColorStop(.85,'rgba(58,66,72,0.16)')
+  g.addColorStop(1,'rgba(58,66,72,0)')
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
  })
- const pg=new T.PlaneGeometry(2.3,1.5)
+ const pg=new T.PlaneGeometry(2.4,1.6)
  pg.rotateX(-PI/2);pg.rotateY(.28)
- pg.translate(-5.6,ground(-5.6,7.8)+.054,7.8)
- const pMat=new T.MeshStandardMaterial({map:pudTex,roughness:.10,metalness:.42,transparent:true,depthWrite:false})
- const pMesh=new T.Mesh(pg,pMat)
- pMesh.receiveShadow=true
- host.add(pMesh)
- disposables.push(pudTex,pg,pMat)
+ pg.translate(-5.6,ground(-5.6,7.8)+.058,7.8)
+ const pudMat=new T.MeshStandardMaterial({
+  map:pudTex,roughness:.10,metalness:.42,transparent:true,depthWrite:false,
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
+ })
+ const pudMesh=new T.Mesh(pg,pudMat)
+ pudMesh.receiveShadow=true
+ host.add(pudMesh)
+ disposables.push(pudTex,pg,pudMat)
 }
 
 // ── Custom Enterable Building 1: Cabane du Glisseur (Slide-Master's Shanty) ──
@@ -996,14 +984,14 @@ function drawWolseleyTimberSlide(kit){
    const u0=k/segs+.02,u1=(k+1)/segs-.02
    const p0=[ax+(bx-ax)*u0,.08,az+(bz-az)*u0]
    const p1=[ax+(bx-ax)*u1,.08,az+(bz-az)*u1]
-   addPart(wPineParts,beamGeo(p0,p1,.22,.22,7),0x9c7c56)
+   addPart(wPineParts,beamGeo(p0,p1,.22,.22,7),0x857c70)
    // Heavy iron chain link bridging gap
    addPart(wIronParts,beamGeo([ax+(bx-ax)*(u1-.02),.12,az+(bz-az)*(u1-.02)],[ax+(bx-ax)*(u1+.04),.12,az+(bz-az)*(u1+.04)],.055,.055,5),0x36383a)
   }
  }
  // 24 gently bobbing peeled white-pine sawlogs corralled inside the boom pond (1 InstancedMesh!)
  const N_BOOM_LOGS=24
- const boomLogGeo=paintGeo(new T.CylinderGeometry(.23,.25,4.6,8),0xd2aa76)
+ const boomLogGeo=paintGeo(new T.CylinderGeometry(.23,.25,4.6,8),0x9c9489)
  boomLogGeo.rotateZ(PI/2)
  const boomLogInst=new T.InstancedMesh(boomLogGeo,sharedPineLogMat(),N_BOOM_LOGS)
  boomLogInst.castShadow=false
