@@ -245,7 +245,7 @@ function platforms(f,s){
   for(let j=0;j<8;j++)g.put(j%3?'crate':'barrel',side*(13+j%3),0,Math.floor(j/3),.03*j)
  }
 }
-function bed(m,d,y=0,to=0,tram=false){
+export function bed(m,d,y=0,to=0,tram=false){
  const w=tram?8:4.31
  const beam=(c,x,h,b,k)=>m.beam('plain',c,[x,y+h,-d/2],[x,to+h,d/2],b,k)
  m.beam(tram?'pave':'stone',tram?0xb3a88e:0x61594f,[0,y-.29,-d/2],[0,to-.29,d/2],w,.53)
@@ -354,12 +354,14 @@ function coach(f,tram){
   f.box('plain',green,.22,1.78,-1.71,.19,.14,.053)
  }
 }
-function locomotive(f){
+export function locomotive(f,unfinished=false){
  f.box('plain',black,0,.81,0,3,.34,11.59)
- f.box('plain',green,0,1.14,3.62,2.97,1.3,4.04)
- f.box('plain',black,0,3.91,3.62,3.36,.24,4.38)
+ if(!unfinished){
+  f.box('plain',green,0,1.14,3.62,2.97,1.3,4.04)
+  f.box('plain',black,0,3.91,3.62,3.36,.24,4.38)
+ }
  for(const side of sides){
-  for(const z of [1.66,3.52,5.59])f.box('plain',green,side*1.38,2.41,z,.16,1.51,.16)
+  if(!unfinished)for(const z of [1.66,3.52,5.59])f.box('plain',green,side*1.38,2.41,z,.16,1.51,.16)
   for(const z of [-4.42,-2.65,-.88,.89,3,4.47])wheel(f,side*.76,.88,z,.74)
   f.box('plain',red,side*.91,.49,-1.7,.14,.15,5.79)
  }
@@ -369,6 +371,13 @@ function locomotive(f){
   f.face('plain',black,[0,2.19,-5.65],pt(i*PI/10),pt((i+1)*PI/10))
  }
  for(const z of [-5.61,-4.32,-2.1,.3,1.53])f.tube('brass',brass,[[0,2.19,z],[0,2.19,z+.085]],1.114,20)
+ if(unfinished){
+  for(const t of sides)for(const z of [-3.8,.89,4.42]){
+   f.box('oak',oak,1.24*t,.08,z,.37,.72,.54)
+   f.box('plain',red,1.24*t,.71,z,.51,.1,.58)
+  }
+  return
+ }
  f.round('plain',black,0,3.14,-4.46,.39,1.47,.61)
  f.round('brass',brass,0,3.11,-.84,.58,.77,.38)
  for(let i=0;i<20;i++){

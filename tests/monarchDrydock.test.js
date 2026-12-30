@@ -40,27 +40,28 @@ test('S.S. Monarch Drydock sits in the empty Lower French River gorge with clear
  assert.ok(minOther>3000,`sits in an empty Lower French River gorge gap (nearest site ${Math.round(minOther)} m)`)
  for(let k=0;k<16;k++){
   const a=k*Math.PI*2/16
-  const rx=site.x+Math.cos(a)*80,rz=site.z+Math.sin(a)*80
-  assert.equal(atlas.water(rx,rz),true,`navigable 80 m out at angle ${k}`)
+  const rx=site.x+Math.cos(a)*85,rz=site.z+Math.sin(a)*85
+  assert.equal(atlas.water(rx,rz),true,`navigable 85 m out at angle ${k}`)
  }
 })
 
-test('Stern wharf, caisson bridge, wing-walls, gangplanks, steamer deck, skiff landing, and all 3 residents stay dry all day',()=>{
+test('35 m drydock, 26 m steamer deck (engine room & aft saloon), skiff landing, and all 3 residents stay dry all day',()=>{
  const now=120
  const land={time:now,builds:[],province:{sites:{state:{}}}}
  const fp=floatPose(site,now)
  assert.ok(Number.isFinite(fp.y)&&Number.isFinite(fp.pitch)&&Number.isFinite(fp.roll),'valid floating pose')
 
  const walkPts=[
-  [0,11.4,-.32],
-  [0,9.3,0],
-  [-5.1,2.0,0],
-  [4.8,1.0,0],
-  [0,-9.5,0],
-  [-3.2,2.0,.36],
-  [3.1,-3.2,.36],
-  [0,2.0,.72],
-  [.9,3.8,.72]
+  [0,19.1,-.32],
+  [0,16.7,0],
+  [-6.2,4.4,0],
+  [6.0,-10.2,0],
+  [0,-16.5,0],
+  [-3.95,4.4,.36],
+  [3.95,-7.6,.36],
+  [-1.6,-.2,.72],
+  [-1.2,6.4,.72],
+  [0,10.6,.72]
  ]
  for(const [lx,lz,dy] of walkPts){
   const w=toWorld(site,lx,lz)
@@ -72,26 +73,26 @@ test('Stern wharf, caisson bridge, wing-walls, gangplanks, steamer deck, skiff l
   assert.ok(!q.swim&&q.y>=.35,`dry above water at (${lx},${lz})`)
  }
 
- // Smooth upward step chain from stern wharf -> caisson -> port wing-wall -> port gangplank -> S.S. Monarch deck!
- let curY=site.y-.32+floatHeightAt(site,0,11.4,now)
- for(const [lx,lz] of [[0,9.3],[-4.8,2.0],[-3.2,2.0],[-1.5,2.0]]){
+ // Smooth upward step chain from stern wharf -> caisson -> port wing-wall -> port gangplank -> S.S. Monarch saloon & engine room!
+ let curY=site.y-.32+floatHeightAt(site,0,19.1,now)
+ for(const [lx,lz] of [[0,16.7],[-6.0,4.4],[-3.95,4.4],[-1.8,4.4],[-1.6,-.2],[-1.2,6.4]]){
   const w=toWorld(site,lx,lz)
   const nextY=siteFloor(w.x,w.z,curY,.62,now)
   assert.ok(Number.isFinite(nextY)&&Math.abs(nextY-curY)<=.45,`smooth step to (${lx},${lz}): delta ${(nextY-curY).toFixed(2)} m`)
   curY=nextY
  }
 
- // Swimmer can climb straight onto stern skiff wharf, and skiff disembarks dry-shod!
- const landW=toWorld(site,0,12.2)
+ // Swimmer climbs onto stern wharf, and skiff moors & disembarks dry-shod!
+ const landW=toWorld(site,0,19.9)
  const climbY=nearbyGround(chart,{x:landW.x,z:landW.z,y:-.59,swim:true},landW.x,landW.z,land)
  assert.ok(climbY>=.28,`swimmer climbs onto stern wharf (${climbY})`)
- const skW=toWorld(site,0,14.2)
+ const skW=toWorld(site,0,22.0)
  const boat={x:skW.x,z:skW.z,yaw:-site.yaw+Math.PI/2,y:0}
  assert.equal(floats(chart,land,boat),true,'skiff floats cleanly alongside stern wharf')
  const step=landing(chart,land,boat,-site.yaw+Math.PI/2)
  assert.ok(step&&step.y>=.30,`player disembarks skiff dry-shod onto stern wharf (got ${step?.y})`)
 
- // All 3 residents stay dry & visible all day, valid trade goods, zero voiceAfter, zero em dashes
+ // All 3 residents stay dry & visible on their exact deck elevations all day, valid goods, French lines, zero voiceAfter, zero em dashes
  assert.equal(site.settle.people.length,3,'three residents aboard S.S. Monarch Drydock')
  const cargoSet=new Set(cargoKeys)
  const times=[100,400,650,950,1250]
@@ -112,12 +113,18 @@ test('Stern wharf, caisson bridge, wing-walls, gangplanks, steamer deck, skiff l
    }
   }
  }
+ // Verify real French phrases in Benoit's & Gilles's dialogue
+ const benoit=site.settle.people.find(p=>p.id==='benoit')
+ const gilles=site.settle.people.find(p=>p.id==='gilles')
+ assert.ok(JSON.stringify(benoit.lines).includes('Attention à la planche'),'Benoit includes authentic French')
+ assert.ok(JSON.stringify(gilles.lines).includes('N’écoute pas Benoit'),'Gilles includes authentic French')
+
  const folk=settlePeople(site,()=>0,600,{rain:0,storm:0})
  assert.equal(folk.length,3,'all three residents active at noon')
  assert.ok(!JSON.stringify(site.settle).includes('\u2014'),'site copy contains zero em dashes')
 })
 
-test('Two-player bell pour awards Monarch Bronze Bell-Test Striker keepsake; solo fallback, bilge pump & finds work',()=>{
+test('Two-player forward bow bell pour awards Monarch Bronze Bell-Test Striker keepsake; solo fallback, bilge pump & finds work',()=>{
  assert.ok(keeps['monarch-bell-clapper'],'monarch-bell-clapper keepsake registered')
  const world=new World(atlas)
  world.w.time=500
@@ -131,13 +138,13 @@ test('Two-player bell pour awards Monarch Bronze Bell-Test Striker keepsake; sol
   return p
  }
  // Bilge pump timed action
- const p0=makePlayer(10,'Pumper',-5.2,-3.8)
+ const p0=makePlayer(10,'Pumper',-6.2,-4.8)
  siteAction(world,p0,{site:'monarch-drydock',mark:'do.monarch-bilge-pump'})
  assert.equal(world.w.province.sites.state['monarch-drydock.monarch-bilge-pump.at'],500,'bilge pump records live timestamp')
 
- // Two-player foundry pour
- const p1=makePlayer(1,'Alice',4.9,-.8)
- const p2=makePlayer(2,'Bob',4.6,-.2)
+ // Two-player forward bow foundry pour
+ const p1=makePlayer(1,'Alice',5.6,-10.2)
+ const p2=makePlayer(2,'Bob',5.6,-9.6)
  siteAction(world,p1,{site:'monarch-drydock',mark:'do.monarch-bell-pour'})
  assert.ok(p1.pair,'p1 waits for second player at cupola bellows')
  siteAction(world,p2,{site:'monarch-drydock',mark:'do.monarch-bell-pour'})
@@ -151,12 +158,12 @@ test('Two-player bell pour awards Monarch Bronze Bell-Test Striker keepsake; sol
  // Solo fallback pairs with Gilles Pelletier
  world.active.delete(1);world.active.delete(2)
  world.w.time+=30
- const p3=makePlayer(3,'Charlie',4.9,-.8)
+ const p3=makePlayer(3,'Charlie',5.6,-10.2)
  siteAction(world,p3,{site:'monarch-drydock',mark:'do.monarch-bell-pour'})
  assert.ok(p3.doing&&p3.doing.track.solo==='gilles','solo fallback pairs with Gilles Pelletier')
 
  // Finds work cleanly
- const p4=makePlayer(4,'Scout',-5.5,5.4)
+ const p4=makePlayer(4,'Scout',-6.5,10.2)
  siteAction(world,p4,{site:'monarch-drydock',mark:'find.rivet-keg'})
  assert.equal(p4.gold,105,'rivet-keg grants 5 silver dollars')
  assert.equal(p4.goods.tools,1,'rivet-keg grants 1 tools')
