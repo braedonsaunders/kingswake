@@ -26,7 +26,7 @@ import {district} from '../shared/streets.js'
 import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
 import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
-import {model,lookout} from './shipwright.js'
+import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {battleEffects} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
@@ -45,6 +45,28 @@ const menu=mode=>!['helm','yard','board'].includes(mode)
 // From nothing to all of it, between two moments.
 const over=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 const cycle=(list,id)=>list[(list.indexOf(id)+1)%list.length]
+
+// A yellow streamer calls the hands to cover. A red one stays up
+// after the captain has turned back for a second attack.
+const cover=new T.MeshStandardMaterial({color:0xffc332,side:T.DoubleSide})
+const attack=new T.MeshStandardMaterial({color:0xe62314,side:T.DoubleSide})
+function signal(mark,s,time){
+ const up=s.hp>0&&!s.struck&&(s.second||s.brace>7)
+ if(!up&&!mark.signal)return
+ if(!mark.signal){
+  const h=hulls[s.hull],mast=h.masts.reduce((a,b)=>a[1]>b[1]?a:b)
+  const g=new T.Group()
+  g.position.set(0,mast[1]*.88,mast[0]*h.L)
+  mark.model.root.add(g)
+  mark.signal={g,cloth:sailcloth(g,cover,'flag',h.B*1.56,h.B*.42,false)}
+ }
+ const {g,cloth}=mark.signal
+ g.visible=up
+ if(!up)return
+ cloth.mesh.material=s.brace>7||s.repair>0?cover:attack
+ g.rotation.y=pi/2+s.yaw-windAt(time).yaw
+ cloth.draw(time,1,.86,1)
+}
 
 export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const ui=document.createElement('div')
@@ -361,10 +383,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   if(battery(deck.job)&&bank!==deck.job)return
   if(s.ready[bank]>g.w.time||s.brace>7)return
-  let target
+  let target,challenge
   if(aimPoint){
    if(!aim||!focus?.showArc||focus.bank!==bank)return
    target=focus.target
+   if(focus.pick?.hunt==='assize')challenge=focus.pick.id
   }else{
    const inArc=e=>{
     const a=solution(s,bank,e)
@@ -373,11 +396,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const list=enemies().filter(inArc)
    const best=list.find(e=>e.id===locked)||nearest(s,list)
    if(best){
+    if(best.hunt==='assize'&&locked===best.id)challenge=best.id
     target=lead(s,best,bank)
     if(!inArc(target))target={x:best.x,z:best.z}
    }
   }
-  act('fire',{bank,target});punch=bank==='deck'?.45:1;pad.rumble(bank==='deck'?.55:1,.6,bank==='deck'?160:330)
+  act('fire',{bank,target,challenge});punch=bank==='deck'?.45:1;pad.rumble(bank==='deck'?.55:1,.6,bank==='deck'?160:330)
  }
  const quiet=()=>g.clock<deaf||!!g.wounds?.busy?.()
  function press(code){
@@ -1240,6 +1264,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
    mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,g.w.time,people);mark.q=q
+   if(q.raidFit&&!q.post)signal(mark,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
    // Everybody in the water. She fills, leans the way she was hit, and goes by the stern.
    const lost=q.hp<=0&&q.lost;if(!lost){mark.sink=0;mark.gone=0}

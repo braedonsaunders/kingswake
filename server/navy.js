@@ -20,7 +20,7 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
-import {exposed} from './rovers.js'
+import {exposed,reinforce,callOut,challenged} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize} from './patrols.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
@@ -74,7 +74,7 @@ export function initNavy(world,chart){
  world.helms=new Map()
  const f=world.w.fleet??={seq:0,enemies:[],shots:[],wrecks:[],events:[]}
  f.mines??=[]
- for(const e of f.enemies){e.fit={...defaults,...e.fit};e.fouled??=0}
+ for(const e of f.enemies){e.fit={...defaults,...e.fit};e.fouled??=0;reinforce(e)}
 }
 export function joinNavy(world,p){
  const home=world.atlas.ports[0]
@@ -616,7 +616,7 @@ export function navyAction(world,p,a){
   case 'stern':return stern(world,s)
   case 'fire':
    if(!['left','right','deck'].includes(a.bank)||a.target!=null&&!point(a.target))return
-   fire(world,s,a.bank,a.target,p.id)
+   fire(world,s,a.bank,a.target,p.id,false,a.challenge)
    break
   case 'repair':
    if(s.repair>0)return msg(world,s,'The carpenters are already at it  ·  '+Math.ceil(s.repair)+'s')
@@ -712,7 +712,7 @@ function mines(w,ships){
 
 // Raking fire spreads along the broadside. The windlass and mortar train
 // independently. A range or target bearing is a request, never a hit report.
-function fire(world,s,bank,target,gunner,lower=false){
+function fire(world,s,bank,target,gunner,lower=false,challenge){
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
  if(!lower&&s.ready[bank]>now||s.brace>7||s.hp<=0)return
  let kind=lower?s.phase==='hot'?'hot':'round':deck?s.fit.deck:s.ammo
@@ -722,8 +722,10 @@ function fire(world,s,bank,target,gunner,lower=false){
  if(Math.abs(aim.angle)>traverse(bank)+.45)return
  if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
+ if(challenge)callOut(world,s,challenge,target)
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
  if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
+ const force=!npc?1:s.hunt==='assize'?.2:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
@@ -731,7 +733,7 @@ function fire(world,s,bank,target,gunner,lower=false){
   const port=i+Number(lower)*h.guns
   f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
    end:i?to:undefined,
-   arc:loft(kind,d),dmg:lower?s.raidFit?13:34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*(npc?s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53:1)})
+   arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*force})
  }
  const side=Math.sin(aim.yaw-s.yaw)
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
@@ -786,7 +788,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
     break
    }
    const handsNote=(lost?lost+(lost===1?' hand lost':' hands lost'):'no hands lost')+(joined?', +'+joined+' joined ('+killer.crew+' aboard)':'')
-   const kept=!sailed&&prizeHull(w,w.active.get(killer.id),e)
+   const kept=!sailed&&prizeHull(w,w.active.get(killer.id),e.raidFit?{...e,raidFit:null}:e)
    let fate=sailed?'  ·  sailed off as your ship':kept||'  ·  '+e.name+' stripped and scuttled'
    if(kept&&e.raidFit&&takeInTow(w,killer,e))fate='  ·  '+e.name+' in tow. Anchor to release.'
    trophy+='  ·  '+handsNote+fate
@@ -805,18 +807,20 @@ const note=(q,k,part,n)=>{if(n>0)q[part][k]=(q[part][k]||0)+n}
 const boarded=(w,v)=>{for(const p of w.active.values())if(p.ship?.board?.foot&&p.ship.board.enemy===v.id)return true}
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
+ if(v.hunt==='assize'&&attacker?.id>0&&!challenged(attacker))return
  const brace=v.brace>7?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
+ const covered=v.raidFit&&v.hp>v.rating*.24
  // The ram's iron nose turns aside a head-on shot. Sail past her
  // charge for a clear flank. On the flagship the weak spot is aft.
  const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
- const plated=v.raidFit==='ram'&&facing>.76||v.raidFit==='dread'&&facing>=-.9&&v.rig>55
- if(plated&&kind!=='chain'&&kind!=='grape'&&kind!=='ram')damage*=v.raidFit==='ram'?.16:.4
+ const plated=v.raidFit==='ram'&&facing>.76||v.raidFit==='dread'&&facing>=-.9
+ if(plated&&kind!=='chain'&&kind!=='grape'&&kind!=='ram')damage*=v.raidFit==='ram'?.16:v.rig>55?.4:.68
  if(v.raidFit==='dread'&&facing<-.9&&kind!=='chain')damage*=2.2
  if(line)damage=lineHit(v,kind,x,z,damage)
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  if(v.haven||v.hunt){
-  if(!closed&&!plated&&n>=12&&v.crew>1){
+  if(!closed&&!covered&&!plated&&n>=12&&v.crew>1){
    const lost=Math.min(v.crew-1,Math.ceil(n/35))
    v.crew-=lost;v.missing=(v.missing||0)+lost
    fx(w,v,'splash',{x,z})
@@ -833,6 +837,9 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
    if(p&&w.factionStanding?.(p,v.faction)?.ally)w.factionEvent?.(p,v.faction,'strike')
   }
  }
+ // The lookout sees the first splash. The hands brace for the rest
+ // of the volley, on the same nine-second clock as a player.
+ if(v.raidFit&&!v.brace&&ball&&attacker?.id>0)v.brace=9
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
  // Part of a hull hit can be recovered by bailing. No extra damage
  // for sailing alone and no unattended ship sinks from a leak.
@@ -840,7 +847,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
- if(!closed&&(kind==='bolt'&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
+ if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  if(kind==='hot'||kind==='pot'){
   if(!v.fire)v.embers=0
   if(kind==='hot'&&attacker&&flagship(attacker))v.embers=attacker.id
@@ -1034,7 +1041,7 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
- const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':e.hunt==='gate'&&!e.post?'hot':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)
@@ -1066,7 +1073,7 @@ function skipper(w,e,targets){
   lowerBattery(w,e,s,fire)
   if(e.phase==='hot'){e.aimAt=0;return}
  }
- if(e.raidFit==='dread')lowerBattery(w,e,s,(world,ship,bank,mark)=>{
+ if(e.raidFit==='dread'&&e.second)lowerBattery(w,e,s,(world,ship,bank,mark)=>{
   fire(world,ship,bank,mark,null,1)
   fire(world,ship,bank,mark,null,2)
  })
@@ -1427,7 +1434,7 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  last.set(key,now+2.5)
  const struck=(q,a,r)=>{
   if(charmed(w,q))return
-  hit(w,q,a,r.damage,'ram',c.x,c.z)
+  hit(w,q,a,a?.raidFit==='ram'&&a.rush>now?r.damage*2:r.damage,'ram',c.x,c.z)
   q.ramAt=now
  }
  struck(s,civil?null:v,c.a)
