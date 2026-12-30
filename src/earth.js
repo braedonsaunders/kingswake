@@ -49,6 +49,8 @@ export const earthGLSL=`
   }
   float high=dot(c.rgb,vec3(.2126,.7152,.0722))/soilLight[i];
   w*=mix(.12+high*high,1.,w*w);
+  // Damp moss stays muted under the brighter fronds.
+  if(layer==L_MOSS)tint*=vec3(.96,.91,1.24);
   soilC+=c.rgb*tint*w;
   soilN+=vec3(n.x,0.,n.y)*w;
   soilR+=c.a*w;

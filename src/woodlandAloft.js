@@ -1,8 +1,9 @@
 import {exposure,meadow} from './seasonView.js'
 import * as T from 'three'
-import {field,groveCell,groveOrigin,spacing} from '../shared/grove.js'
+import {treeDye,treeTone} from './woodlandColour.js'
+import {groveCell,groveOrigin,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
-import {plate} from './foliage.js'
+import {plate,grassDye} from './foliage.js'
 import {stipple} from './woodlandWind.js'
 import {cloudGLSL,cloudUniforms} from './cloudShade.js'
 import {seedAt,reserved} from '../shared/grove.js'
@@ -28,6 +29,7 @@ const common=/* glsl */`
  #define WIDTH(f) (widths[int(f)]*dye.w*2.5)
  #else
  #define WIDTH(f) widths[int(f)]
+ ${treeDye}
  #endif
  varying vec4 crownUV;
  varying float between;
@@ -41,6 +43,9 @@ const common=/* glsl */`
   return vec4(i,smoothstep(.22,.78,f-i),tall(W,looks[int(i)]),tall(W,looks[int(i)+1]));
  }
  void pictures(vec2 q,float form,float side,vec4 pick,float H){
+  #ifndef SCRUB
+  form=greenForm(form);
+  #endif
   float u=(form+.5+q.x*.494)*.0625;
   vec2 v=(vec2(pick.x,pick.x+1.)+side*4.+.5+clamp(q.y*H/pick.zw,-1.,1.)*.494)*.125;
   crownUV=vec4(u,v,0.);between=pick.y;
@@ -96,7 +101,7 @@ const vertex=common+/* glsl */`
    float w=W*s*1.1,h=9.8*s,up=h*cos(a)+w*1.5*sin(a);
    world=stand.xyz+vec3(0.,5.6*s-.04,0.)-cameraPosition+across*q.x*w+upward*(tuft.y*up-w*.75*sin(a));
    ground=world.xz;high.x=mix(.42,.95,tuft.y);tint=dye.rgb*kind.z*1.6;
-   if(meadowGrass>.5)tint*=mix(vec3(.52,1.09,.78),vec3(1.14,.93,.71),dryGrass);
+   if(meadowGrass>.5)tint*=${grassDye};
    tuft.z=fract(kind.y*7.+seed);
   }
   #ifdef KW_FROST
@@ -105,7 +110,7 @@ const vertex=common+/* glsl */`
    tint=mix(tint,dot(tint,vec3(.39,.5,.11))*vec3(1.52,1.03,.52),min(1.,frost.x*.7+frost.y*.65));
   #endif
   #else
-  tint=vec3(kind.z*1.4)*mix(vec3(1.07,.98,.9),vec3(.92,1.03,1.02),kind.w);
+  tint=kind.z*1.4*treeDye(form,turn);
   #ifdef KW_FROST
    float tree=mod(form,4.);
    if(tree==1.||tree==2.){
@@ -255,8 +260,8 @@ const shadeFragment=/* glsl */`
  }`
 
 // The colour of each low plant at a distance, in the order of herbNames.
-const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.095,.179,.064],[.247,.151,.059],[.255,.254,.012],[.2,.24,.115],[.12,.14,.05],[.087,.154,.037],[.217,.091,.022],[.09,.035,.025],[.135,.181,.051],[.162,.183,.057],[.036,.08,.024],[.06,.105,.038],
- [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.094,.08,.039],[.13,.11,.045],[.07,.125,.095],[.055,.1,.04],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.19,.12,.065],[.207,.245,.095],[.092,.18,.054]]
+const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.103,.163,.063],[.247,.151,.059],[.255,.254,.012],[.2,.24,.115],[.12,.14,.05],[.087,.154,.037],[.217,.091,.022],[.09,.035,.025],[.135,.181,.051],[.162,.183,.057],[.032,.072,.035],[.06,.097,.049],
+ [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.094,.08,.039],[.13,.11,.045],[.07,.125,.095],[.055,.1,.04],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.19,.12,.065],[.207,.245,.095],[.081,.159,.072]]
 // Grasses, reeds and rushes, wheat and cottongrass.
 const bladed=new Set([0,1,2,3,12,13,16,17,18,19,25,26,30])
 const leafyForms=[1,2,6,9,10,14],spiry=[3,7,11,7]
@@ -392,7 +397,7 @@ export function forestAloft(scene,chart,quality,detail,mid){
     const n=groveCell(chart,i,j)
     if(n?.type!=='tree')continue
     stand.push(n.x,n.y,n.z,n.s)
-    const tone=.74+.36*field(n.x*.17,n.z*.13)+.22*(field(n.x*.011+9,n.z*.013)-.5)
+    const tone=treeTone(n)
     kind.push(n.form,n.angle/6.2831853*255,Math.min(255,tone/1.4*255),(Math.sin(i*12.9898+j*78.233)*43758.5453%1+1)%1*255)
     cell.push(i+16384+(j+16384)*32768)
     bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)

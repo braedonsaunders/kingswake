@@ -289,7 +289,7 @@ export async function province(renderer,chart,g,api){
   const moved0=shadowFrom.distanceToSquared(camera.position)
   const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
   if(!isDeep){
-   g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y))
+   g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill'))
    g.safe('inland',()=>inland(camera))
    g.safe('rapids',()=>rapids(camera))
    g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))

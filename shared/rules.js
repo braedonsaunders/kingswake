@@ -94,14 +94,43 @@ export function spoilFor(stroke,width){
  if(brush===strokes[stroke])return [1,4,8,6][stroke]
  return Math.min(8,Math.max(1,Math.round(brush.r**2*4.5)))
 }
+// The Grade works on the whole column under the blade: whatever is missing below
+// the height is filled in, and whatever stands above it goes, in one stroke. How
+// deep a hole is makes no difference. lo and hi are the ends of that column.
+const rim=[[0,0]];for(let i=0;i<8;i++)for(const k of [.5,.9])rim.push([k*Math.sin(i*Math.PI/4),k*Math.cos(i*Math.PI/4)])
+const cm=v=>Math.round(v*100)/100
+function levelTarget(t,p,r,level,fill){
+ const eye={x:p.x,y:p.y+1.4,z:p.z},v=heading(p.yaw,p.pitch),reach=fill?6.5:5.7
+ const top=(x,z,y)=>t.floor?t.floor(x,y,z):t.height(x,z)
+ let at=t.ray(eye,v,reach)
+ // Over a hole they aim at the height it is to have, not at a bottom far below.
+ if(fill&&v.y<0&&eye.y>level){
+  const d=(eye.y-level)/-v.y,x=eye.x+v.x*d,z=eye.z+v.z*d
+  if(d<=reach&&(!at||d<Math.hypot(at.x-eye.x,at.y-eye.y,at.z-eye.z))&&top(x,z,level)<level-.04)at={x,y:level,z}
+ }
+ if(!at)return null
+ const {x,z}=at
+ if(fill){
+  let y=Infinity
+  for(const [a,b] of rim)y=Math.min(y,top(x+a*r,z+b*r,level))
+  if(y>=level-.04)return {x,y:Math.max(at.y,level),z,r,fill:true,level}
+  return {x,y,z,r,fill:true,level,lo:cm(y-.6),hi:level}
+ }
+ let y=-Infinity,open=-Infinity
+ for(const [a,b] of rim){y=Math.max(y,top(x+a*r,z+b*r,at.y+r));open=Math.max(open,t.height(x+a*r,z+b*r))}
+ if(y<=level+.04)return {x,y:Math.min(at.y,level),z,r,level}
+ // A bank comes down whole. Into a high hillside it is a passage one can stand up in.
+ const hi=open-level<=4?open+.3:Math.max(at.y+r,level+2.3)
+ return {x,y:Math.min(y,hi),z,r,level,lo:level,hi:cm(hi)}
+}
 // level: a height that was set for the grade. Without one it is where they stand.
 export function digTarget(t,p,tool,stroke=2,width,level=p.y){
  const brush=brushAt(stroke,width)
  const r=tool==='drill'?2.15:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
+ if(brush.level&&tool!=='drill')return levelTarget(t,p,r,level)
  const hit=t.ray(eye,v,5.7)
  if(!hit)return null
- if(brush.level&&tool!=='drill')return {x:hit.x,y:hit.y,z:hit.z,r,level}
  const d=tool==='drill'||stroke===2&&r>=1?.46:r<.45?.04:-r*.2
  return {x:hit.x+v.x*d,y:hit.y+v.y*d,z:hit.z+v.z*d,r}
 }
@@ -111,13 +140,13 @@ export function fillTarget(t,p,stroke=2,width,level=p.y){
  const brush=brushAt(stroke,width)
  const eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
+ if(brush.level)return levelTarget(t,p,brush.fill,level,true)
  const h=t.ray(eye,v,6.5)
  if(!h)return null
  const {x,y,z}=h,d=.16
  const dx=t.density(x+d,y,z)-t.density(x-d,y,z)
  const dy=t.density(x,y+d,z)-t.density(x,y-d,z)
  const dz=t.density(x,y,z+d)-t.density(x,y,z-d)
- if(brush.level)return {x,y,z,r:brush.fill,fill:true,level}
  const scale=(brush.fill-brush.depth)/(Math.hypot(dx,dy,dz)||1)
  return {x:x-dx*scale,y:y-dy*scale,z:z-dz*scale,r:brush.fill,fill:true}
 }

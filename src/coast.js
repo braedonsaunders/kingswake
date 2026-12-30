@@ -1,11 +1,12 @@
 import {cuts,cutDirs} from './caves/cut.js'
 import {weatherAt} from '../shared/skies.js'
 import {vaultGLSL} from './highseasSky.js'
+import {cloudGLSL,cloudUniforms} from './cloudShade.js'
 import {exposure,meadow} from './seasonView.js'
 import {roadMap,roadGLSL} from './roads.js'
 import * as T from 'three'
 import {earthGLSL,earthUniforms,period} from './earth.js'
-import {bankTile} from './bank.js'
+import {bankGround} from './bank.js'
 import {dressPoint} from './ground.js'
 import {square} from '../shared/lakeside.js'
 import {stoneMaps,geology} from './wildStone.js'
@@ -48,6 +49,8 @@ function shoreMaterial(chart,firepit,roads,sky){
  const varying='varying vec3 bank, bankNormal, grid; varying vec2 strata; varying vec4 landA,landB;\n'
  const frost=exposure(mat)
  mat.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,cloudUniforms)
+  shader.fragmentShader=cloudGLSL+shader.fragmentShader
   for(const key of ['sunDir','moonDir','horizon','zenith','gold','storm','day'])shader.uniforms[key]=sky[key]
   shader.uniforms.caveCuts={value:cuts}
   shader.uniforms.caveCutDir={value:cutDirs}
@@ -278,6 +281,12 @@ function shoreMaterial(chart,firepit,roads,sky){
     normal=normalize(mat3(viewMatrix)*mix(landN+soilN*(1.05-.8*away),vec3(0.,1.,0.),puddle));`)
    .replace('#include <roughnessmap_fragment>',`
     float roughnessFactor=mix(mix(clamp(soilR*1.15,.3,1.),.3,damp*.8),.39,rimMud);`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    #ifdef USE_SHADOWMAP
+     float sunlight=mix(1.,cloudShade(p.xz-cameraPosition.xz),cloudBand.y);
+     reflectedLight.directDiffuse*=sunlight;
+     reflectedLight.directSpecular*=sunlight;
+    #endif`)
    .replace('#include <opaque_fragment>',`
     if(puddle>.001){
      vec3 ray=reflect(normalize(p-cameraPosition),vec3(0.,1.,0.));
@@ -397,10 +406,11 @@ export function coasts(scene,chart,quality,sky){
  root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
  scene.add(root);root.updateMatrixWorld(true)
  const attach=m=>{m.visible=false;root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false}
+ const place=m=>{m.updateMatrix();m.matrixWorldAutoUpdate=true;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}
  const store=new Map(),draw=[]
  let far=12288
  const lod=quality==='high'?.88:quality==='low'?.46:.56
- let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0
+ let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0,spade=false,rush=0,strokes=0
  function visit(x,z,size){
   const dx=Math.max(0,x-cx,cx-x-size),dz=Math.max(0,z-cz,cz-z-size)
   const dist=dx*dx+dz*dz
@@ -409,9 +419,18 @@ export function coasts(scene,chart,quality,sky){
   let tile=store.get(key)
   const edits=size===16?chart.map?.get(square(x,z)):null
   const stamp=edits&&edits.length*16+(chart.map.has(square(x+16,z))?1:0)+(chart.map.has(square(x-16,z))?2:0)+(chart.map.has(square(x,z-16))?4:0)+(chart.map.has(square(x,z+16))?8:0)
-  if(tile&&stamp!==tile.revision){
-   if(tile.mesh){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
-   tile=null
+  // Ground that has been dug since. What was there stays in sight until the new
+  // shape is ready, and what lies underfoot does not wait for its turn.
+  if(edits&&(!tile||stamp!==tile.revision)){
+   if(performance.now()>(dist<900?strokes:budget)){
+    pending=true;if(dist<14400)urgent=true
+    if(!tile?.mesh)return false
+   }else{
+    const bank=tile?.bank||bankGround(chart,mat,x,z),mesh=bank.update(edits)
+    if(tile&&!tile.bank&&tile.mesh){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
+    if(tile?.bank)place(mesh);else attach(mesh)
+    tile={bank,mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
+   }
   }
   if(tile&&tile.job){
    tile.last=revision
@@ -423,26 +442,21 @@ export function coasts(scene,chart,quality,sky){
   }
   if(!tile){
    if(performance.now()>budget){pending=true;if(dist<14400)urgent=true;return false}
-   if(edits){
-    const mesh=bankTile(chart,mat,x,z,edits)
-    tile={mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
-    if(mesh)attach(mesh)
+   const job=shoreTileJob(chart,mat,x,z,size,n,net)
+   const out=job(budget)
+   if(out){
+    tile={mesh:out.mesh,canCast:out.canCast,revision:stamp,last:revision};store.set(key,tile)
+    if(out.mesh)attach(out.mesh)
    }else{
-    const job=shoreTileJob(chart,mat,x,z,size,n,net)
-    const out=job(budget)
-    if(out){
-     tile={mesh:out.mesh,canCast:out.canCast,revision:stamp,last:revision};store.set(key,tile)
-     if(out.mesh)attach(out.mesh)
-    }else{
-     tile={mesh:null,job,canCast:false,revision:stamp,last:revision};store.set(key,tile)
-     pending=true;if(dist<14400)urgent=true;return false
-    }
+    tile={mesh:null,job,canCast:false,revision:stamp,last:revision};store.set(key,tile)
+    pending=true;if(dist<14400)urgent=true;return false
    }
   }
   tile.last=revision
   let show=true
-  // Only split 32 m leaves down to 16 m when terrain edits exist in that square.
-  const hasEdit=size===32&&chart.map&&(chart.map.has(square(x,z))||chart.map.has(square(x+16,z))||chart.map.has(square(x,z+16))||chart.map.has(square(x+16,z+16)))
+  // Only split 32 m leaves down to 16 m when terrain edits exist in that square,
+  // or when somebody stands there with a spade: then it is ready before they dig.
+  const hasEdit=size===32&&chart.map&&(chart.map.has(square(x,z))||chart.map.has(square(x+16,z))||chart.map.has(square(x,z+16))||chart.map.has(square(x+16,z+16)))||size===32&&spade&&dist<64
   if(size>32&&dist<size*size*lod*lod||hasEdit&&dist<3600){
    const s=size/2,first=draw.length
    // The ground underfoot comes first.
@@ -459,11 +473,13 @@ export function coasts(scene,chart,quality,sky){
   }
   return true
  }
- function refresh(x,z,initial=false,up=0){
+ function refresh(x,z,initial=false,up=0,digging=false){
   // Sample the passing shower even when we have just arrived.
   const now=sky.drift.value
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
-  if(!pending&&chart.version===lastVersion&&Math.abs(x-cx)+Math.abs(z-cz)<7)return
+  if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(x-cx)+Math.abs(z-cz)<7)return
+  if(chart.version!==lastVersion)rush=performance.now()+900
+  spade=digging
   roads.update(x,z)
   const camp=chart.camps?.find(c=>Math.abs(c.x-x)<180&&Math.abs(c.z-z)<180)
   if(camp)firepit.set(camp.x,camp.z,Math.cos(camp.facing),Math.sin(camp.facing))
@@ -472,7 +488,9 @@ export function coasts(scene,chart,quality,sky){
   if(Math.abs(x-cx)+Math.abs(z-cz)>2200)initial=true
   cx=x;cz=z;revision++;pending=false
   const until=performance.now()
-  budget=until+(initial?240:urgent?3.5:2)
+  // Somebody is waiting to see what their spade did.
+  strokes=until+(initial?240:8)
+  budget=until+(initial?240:until<rush?6:urgent?3.5:2)
   urgent=false
   for(const mesh of draw)mesh.visible=false
   draw.length=0

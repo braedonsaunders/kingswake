@@ -1,7 +1,7 @@
 import {meadow} from './seasonView.js'
 import * as T from 'three'
 import {pruning} from './canopy.js'
-import {leafy} from './foliage.js'
+import {leafy,grassDye} from './foliage.js'
 import {whim} from './woodlandWind.js'
 
 export const tau=Math.PI*2
@@ -88,7 +88,7 @@ function animate(material,clock,kind){
         .replace('worldPosition = instanceMatrix * worldPosition;', '$&\nworldPosition.xyz += drift;'))
     if(kind==='BLADE'&&material.isMeshLambertMaterial){
       shader.uniforms.dryGrass=meadow
-      shader.vertexShader='uniform float dryGrass;\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=mix(vec3(.56,1.09,.8),vec3(1.24,.9,.7),dryGrass);')
+      shader.vertexShader='uniform float dryGrass;\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*='+grassDye+';')
     }
     if(kind==='WOOD'||kind==='BOWS'){
       shader.uniforms.survey=clock.survey

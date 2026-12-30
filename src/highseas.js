@@ -7,6 +7,7 @@ import {windAt} from '../shared/navy.js'
 import * as T from 'three'
 import {waveCount,waveTrain,excavations} from './highseasFields.js'
 import {weather,weatherGLSL} from './highseasSky.js'
+import {cloudField,cloudUniforms} from './cloudShade.js'
 import {floodMask} from './flood.js'
 import {strikes,strikesGLSL} from './highseasFleet.js'
 import {makeTrails,trailsGLSL} from './trails.js'
@@ -148,7 +149,7 @@ const vertex=shared+iceGLSL+`
  }
 `
 
-const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLSL+`
+const fragment=shared+weatherGLSL+cloudField+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLSL+`
  #include <logdepthbuf_pars_fragment>
  #include <packing>
  #include <bsdfs>
@@ -348,8 +349,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   float sunlit=1.;
   if(r<86.)sunlit=mix(lakeShadow(),1.,smoothstep(66.,86.,r));
   sunlit*=exposed;
-  float cloud=texture2D(turbulence,clouds+p*vec2(.000164,.000215)+cloudPoint(sunDir)).r;
-  sunlit*=1.-.62*smoothstep(50.,390.,range)*smoothstep(.54,.69,cloud);
+  sunlit*=cloudSun(turbulence,p,range,.62);
   // The hull cuts a broad, broken patch out of the reflected sky.
   vec2 reflectedDir=vec2(dot(reflected.xz,vec2(-ship.w,ship.z)),dot(reflected.xz,ship.zw));
   float occlusion=reflectBoat(mirror,local,reflectedDir,reflected.y,cells.g);
@@ -404,6 +404,7 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
   float gloss=saturate(dot(normal,halfRay));
   float blur=smoothstep(12.,160.,range);
   float glitter=pow(gloss,mix(1970.,253.,blur))*mix(4.8,.64,blur)+pow(gloss,108.)*.162;
+  sunlit*=cloudBand.z;
   glitter*=sunlit*(1.-occlusion);
   colour+=radiance*glitter;
   colour*=1.-.54*contact;
@@ -542,7 +543,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
  Object.assign(u,iceUniforms())
  const material=new T.ShaderMaterial({
   name:'Nipissing • open water',lights:true,
-  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...u},
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...u,...cloudUniforms},
   // The softer filter costs two more textures than a card has room for here.
   defines:{LAKE_PCF:1,...quality==='low'?{ECONOMY:1}:{ECHO_STEPS:quality==='high'?22:14}},
   vertexShader:vertex,fragmentShader:fragment,transparent:true,
@@ -572,7 +573,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   mist.visible=!wet
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
-  const energy=sky.update(dt,camera,g.w?.time??t,helm)
+  const energy=sky.update(dt,camera,g.w?.time??t,helm,g.roofed||g.walker?.cave)
   shoals(camera.position,t)
   field.update(dt,camera,t,helm,energy)
   banks(camera)

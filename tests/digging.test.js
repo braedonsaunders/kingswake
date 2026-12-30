@@ -4,7 +4,7 @@ import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {expedition} from '../server/expedition.js'
 import {digCheck,BEDROCK,PATCH_LIMIT,ARCHIVE_LIMIT} from '../shared/digging.js'
-import {square} from '../shared/lakeside.js'
+import {square,realmLand} from '../shared/lakeside.js'
 
 const atlas=loadAtlas()
 
@@ -132,4 +132,28 @@ test('the lake levels a rough patch to the height that was asked for, and to no 
  for(let k=0;k<3;k++)for(let x=-3;x<=3;x+=1)for(let z=-3;z<=3;z+=1){go(x0+x,z0+z,true,H);go(x0+x,z0+z,false,H)}
  assert.ok(rough()<.05,'still '+rough()+' off')
  const n=world.earth.length;go(x0,z0,true,H+500);assert.ok(world.earth.length===n||world.earth.at(-1).level<H+2)
+})
+test('one stroke fills a deep hole to the height, from the rim and from the bottom, and nobody is buried',()=>{
+ const world=new World(),p=world.add('a','Elm'),t=world.atlas,x0=-21000,z0=383,H=Math.round(t.height(x0,z0)*100)/100
+ p.first={s:9};p.tool='shovel';p.goods.stone=0
+ const dig=e=>{t.apply(e);world.earth.push(e)},go=(fill,level)=>{world.w.time+=1;world.action(p,{type:'expedition',op:'attack',fill,stroke:3,width:300,level})}
+ for(let y=H;y>H-4;y-=.8)for(const x of [-1.6,0,1.6])for(const z of [-1.6,0,1.6])dig({x:x0+x,y,z:z0+z,r:1.45})
+ assert.ok(t.height(x0,z0)<H-4,'a hole of four metres')
+ // From the rim, aimed at where the ground should be.
+ p.travel={x:x0,z:z0+4,y:t.height(x0,z0+4),yaw:0,pitch:-.36,steps:0}
+ const n=world.earth.length;go(true,H);assert.equal(world.earth.length,n+1)
+ assert.ok(Math.abs(t.height(x0,z0+.3)-H)<.02,'filled to '+(t.height(x0,z0+.3)-H))
+ // Down in the hole: up with the ground, a step at a time.
+ for(let y=H;y>H-4;y-=.8)for(const x of [-1.6,0,1.6])for(const z of [-1.6,0,1.6])dig({x:x0+x,y,z:z0+z,r:1.45})
+ const low=t.height(x0,z0);p.travel={x:x0,z:z0,y:low,yaw:0,pitch:-1.2,steps:0};let steps=0
+ while(p.travel.y<H-.03&&steps<40){const was=p.travel.y;go(true,H);p.travel.y=t.floor(p.travel.x,was,p.travel.z);assert.ok(p.travel.y-was<.5&&p.travel.y>=was,'step of '+(p.travel.y-was));steps++}
+ assert.ok(Math.abs(p.travel.y-H)<.03&&steps<14,steps+' steps to '+(p.travel.y-H))
+ // Everybody else is still left alone.
+ const q=world.add('b','Rowan');q.travel={...p.travel,x:x0,z:z0};for(const x of [0])dig({x:x0,y:H-1,z:z0,r:1.45})
+ q.travel.y=t.height(x0,z0);p.travel={x:x0,z:z0+4,y:t.height(x0,z0+4),yaw:0,pitch:-.36,steps:0};const m=world.earth.length;go(true,H);assert.equal(world.earth.length,m)
+})
+test('a high bank comes down to the height in one stroke, and a cliff is opened high enough to walk into',()=>{
+ const flat=(h)=>({height:(x,z)=>z<0?h:2,water:()=>false}),ask=(h)=>{const t=realmLand(flat(h));const d=digCheck({atlas:t,v:{builds:[]},q:{x:0,y:2,z:2,yaw:0,pitch:-.05},tool:'shovel',stroke:3});assert.ok(d.ok,d.prompt);t.apply(d.hit);return t}
+ assert.ok(Math.abs(ask(5).height(0,-.4)-2)<.02)
+ const t=ask(12);assert.equal(t.height(0,-.4),12);assert.ok(Math.abs(t.floor(0,2,-.4)-2)<.02);assert.ok(!t.solid(0,2+1.75,-.4))
 })

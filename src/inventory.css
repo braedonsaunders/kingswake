@@ -73,6 +73,9 @@
 .iv-cell span.iv-coins{inset:8% 12% 20%;color:#ffce72;background:none;pointer-events:none}
 .iv-coins .icon{width:100%;height:100%;filter:drop-shadow(0 2px 4px #0009)}
 .iv-till{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 8px}.iv-till .iv-gold{margin-right:auto}.iv-till .iv-act{padding:4px 10px;font-size:15px}
+/* With the town's crowns above them the goods still get all the room there is,
+   and that side is no taller than the pack beside it. */
+.iv-side:has(>.iv-till){grid-template-rows:36px 38px auto minmax(0,1fr);height:0;min-height:100%!important}.iv-side:has(>.iv-till) .iv-grid{height:auto!important}.iv-till{margin:0}
 .iv-bar .loot-all{white-space:nowrap;font-size:16px;padding:4px 12px}
 
 /* Scale once, at the game frame. Only item rows scroll. The belt, actions,
