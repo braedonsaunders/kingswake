@@ -137,6 +137,7 @@ export function lakeModel(base,surface,sunlight){
   }
   indirect(builder.context,surface,lit,fill)
   finish.call(this,builder)
+  surface.finish?.({reflectedLight:builder.context.reflectedLight,normal:normalWorld,at:positionWorld,room:surface.room})
  }
  return base
 }

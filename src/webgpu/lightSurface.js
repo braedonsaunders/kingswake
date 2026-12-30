@@ -22,7 +22,7 @@ export function surface(m){
  const physical=!!m.isMeshStandardMaterial,lambert=!!m.isMeshLambertMaterial
  const shadowNormal=m.side===BackSide?normalWorldGeometry.negate():normalWorldGeometry
  const normal=negateOnBackSide(normalWorldGeometry)
- const state={flags,lambert,physical,shadowNormal}
+ const state={flags,lambert,physical,shadowNormal,finish:hooks.finish}
  if(hooks.glow)m.emissiveNode=hooks.glow({at,uv:coords})
  if(flags.KW_PACKED&&m.normalMap){
   const xy=materialReference('normalMap','texture').ra.mul(2).sub(1)
@@ -71,6 +71,7 @@ export function weather(m,state,builder){
  state.room=shelter(state.physical?at.add(wall.mul(.4)):at).toVar()
  if(!state.physical)return
  const normal=normalView.transformNormalByInverseViewMatrix(cameraViewMatrix)
+ const metal=m.kw?.metal?m.metalnessNode=m.kw.metal({metal:materialMetalness,at,normal,uv:uv()}).toVar():materialMetalness
  let rough=state.rough||materialRoughness
  if(m.kw?.rough)rough=m.kw.rough({rough,at,normal})
  const r=m.roughnessNode=rough.toVar(),pool=state.pool=float(0).toVar()
@@ -87,7 +88,7 @@ export function weather(m,state,builder){
     pool.mulAssign(smoothstep(0,.18,at.y).mul(smoothstep(0,.04,sunk).oneMinus()))
    }
   }
-  diffuseColor.rgb.mulAssign(soak.mul(.5,materialMetalness.oneMinus()).oneMinus().mul(pool.mul(.5).oneMinus()))
+  diffuseColor.rgb.mulAssign(soak.mul(.5,metal.oneMinus()).oneMinus().mul(pool.mul(.5).oneMinus()))
   r.assign(mix(mix(r,r.min(.36),soak.mul(.8)),.05,pool))
   normalView.assign(mix(normalView,flat,pool.mul(.94)).normalize())
  })

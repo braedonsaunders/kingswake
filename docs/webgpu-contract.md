@@ -43,9 +43,12 @@ material.kw={
  place:({position,normal})=>…,     // in the object's space, before the instance's own transform
  colour:({colour,at,normal,uv})=>…,
  rough:({rough,at,normal})=>…,
+ metal:({metal,at,normal,uv})=>…,  // float before wetness
  bump:({normal,at,uv})=>…,
  cut:({alpha,uv})=>…,
  glow:({at,uv})=>…,
+ finish:({reflectedLight,at,normal,room})=>{…}, // assign to the light terms after indirect light
+ output:({colour,alpha,at,normal,uv})=>…,       // return RGB before fog, alpha is preserved
 }
 ```
 

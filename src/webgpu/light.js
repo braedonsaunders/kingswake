@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {Fn,vec4,positionWorld} from 'three/tsl'
+import {Fn,vec4,positionWorld,normalWorld,uv} from 'three/tsl'
 import {daylight,lightData,kw,grainMap,lampMap,haze} from './lightField.js'
 import {lakeModel} from './lightModel.js'
 import {surface,weather,place,bump} from './lightSurface.js'
@@ -35,6 +35,10 @@ function dress(Base){
   setupLightingModel(builder){
    const model=super.setupLightingModel(builder)
    return this.isMeshBasicMaterial?model:lakeModel(model,this.surface,sunlight)
+  }
+  setupOutput(builder,out){
+   if(this.kw?.output)out=vec4(this.kw.output({colour:out.rgb,alpha:out.a,normal:normalWorld,at:positionWorld,uv:uv()}),out.a)
+   return super.setupOutput(builder,out)
   }
   setupFog(builder,colour){
    if(this.isMeshBasicMaterial||this.defines?.KW_NO_VIEW||builder.scene.fogNode||!builder.scene.fog)return super.setupFog(builder,colour)
