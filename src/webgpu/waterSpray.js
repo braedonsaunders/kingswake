@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {positionGeometry,cameraPosition,cameraViewMatrix,cameraWorldMatrix,cameraProjectionMatrix,positionPrevious,positionLocal,screenSize,instanceIndex,modelViewMatrix,varying,vec2,uniform,Fn,vec4,varyingProperty,property,attribute,step,add,mul,ceil,div,fract,sqrt,mix,mat3,vec3,clamp,max,sin,sub,smoothstep,dot,select,length,abs,float,If,normalize,floor,Loop,pow,mod} from 'three/tsl'
+import {iceField} from './waterIce.js'
 import {swell} from './lakeWaves.js'
 import {frames} from './land.js'
 import {inputs,painted,read} from './water.js'
@@ -127,7 +128,7 @@ export function fallingRain(u){
 }
 
 export function spindrift(u){
- const sample=swell(u)
+ const sample=swell(u),{iceStill,iceBelow}=iceField(u),iceLevel=read(u.iceLevel)
  const {train,detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'train detailWindow coast pointScale energy wind turbulence day flash')
  const opacity=varyingProperty('float'),diameter=property('float')
  const seed=attribute('seed','vec3'),life=attribute('life','float'),across=varyingProperty('vec2'),patchUV=varyingProperty('vec2')
@@ -138,18 +139,19 @@ export function spindrift(u){
   const age=fract(seed.z.add(time.mul(rate))).toVar()
   const t=age.div(rate).toVar()
   const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
-  const depth=sounding.x
+  const depth=max(sounding.x,sounding.y)
   const {h,tip}=sample(train,p,dist,sounding.y,t,p.y.add(cameraPosition.z))
   const radius=smoothstep(3,8,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
   const exposed=smoothstep(.136,.309,tip).mul(smoothstep(1.2,4,depth)).toVar()
   const blow=smoothstep(1.19,1.83,energy).mul(exposed,radius).toVar()
+  If(iceLevel.greaterThanEqual(.055),()=>{blow.mulAssign(iceStill(iceBelow(p)).div(.94).oneMinus())})
   p.addAssign(wind.mul(energy,t).mul(add(1.02,mul(2.9,life))))
   h.addAssign(add(.11,age.mul(age.oneMinus()).mul(add(1.08,mul(1.53,life)))))
   const view=mat3(cameraViewMatrix).mul(vec3(p.x,h.sub(cameraPosition.y),p.y)).toVar()
   const drift=mat3(cameraViewMatrix).mul(vec3(wind.x,.39,wind.y)).toVar()
   across.assign(normalize(vec2(drift.x,drift.y.negate()).add(vec2(.0001))))
   patchUV.assign(seed.xy.add(vec2(float(-.09).mul(age),0)))
-  opacity.assign(sin(mul(3.14159,age)).mul(blow).mul(sub(.27,mul(.1,age))))
+  opacity.assign(sin(mul(3.14159,age)).mul(blow).mul(sub(.18,mul(.07,age))))
   diameter.assign(select(opacity.greaterThan(.001),clamp(pointScale.mul(add(168,mul(667,age))).div(max(1,view.z.negate())),2,145),1))
   return view
  }

@@ -195,7 +195,8 @@ export function diveSites(scene,terrain){
    }
    plume.visible=!claimed&&bed.visible&&camera.position.y<.65
    if(claimed)continue
-   cork.position.set(.48+.072*sin(time*1.6),.028*sin(time*4.2),.14)
+   const dx=.48+.072*sin(time*1.6),c=cos(site.yaw),s=sin(site.yaw)
+   cork.position.set(dx,g.seaWave?.(site.x+c*dx+s*.14,site.z-s*dx+c*.14,g.clock)??0,.14)
    cork.rotation.set(.14*cos(2*time),time*.42,.17*sin(2.7*time))
    if(!plume.visible)continue
    const {centre:p,before}=plume.geometry.attributes

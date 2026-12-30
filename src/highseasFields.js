@@ -311,22 +311,24 @@ export function waveTrain(chart,quality,u,fft){
   // Match the grid's distance filter. At long range, waves shorter
   // than the triangles are represented by normals only.
   if(r>1600)return 0
-  let y=0
-  for(const {q,omega,k} of waves){
-   if(r*k>=111)break
-   const a=dx*q.x+dz*q.y+q.z-omega*(t-time)
-   const v=sin(a)
-   y+=q.w*(1-smoothstep(r*k,36,111))*(v+.09*(2*v*v-1))
-  }
-  const blend=smoothstep(r,24,38)
-  const depth=r>=38?bed.depth(x,z):lerp(coast.depth(x,z),bed.depth(x,z),blend)
-  y*=.1+.9*smoothstep(depth,-.03,4.2)
+  const blend=smoothstep(r,24,38),river=lake?smoothstep(u.calm.value,.48,.81):1
   const shore=r<38?lerp(coast.depth(x,z,1),bed.depth(x,z,1),blend):10
-  if(r<38){
-   const amp=.054*u.energy.value*(1-smoothstep(Math.abs(shore),.14,1.43))*(1-blend)
-   y-=amp*sin(7*shore+(t%256)*tau*(102/256))
+  let y=0
+  if(river){
+   for(const {q,omega,k} of waves){
+    if(r*k>=111)break
+    const a=dx*q.x+dz*q.y+q.z-omega*(t-time)
+    const v=sin(a)
+    y+=q.w*(1-smoothstep(r*k,36,111))*(v+.09*(2*v*v-1))
+   }
+   const depth=r>=38?bed.depth(x,z):lerp(coast.depth(x,z),bed.depth(x,z),blend)
+   y*=.1+.9*smoothstep(depth,-.03,4.2)
+   if(r<38){
+    const amp=.054*u.energy.value*(1-smoothstep(Math.abs(shore),.14,1.43))*(1-blend)
+    y-=amp*sin(7*shore+(t%256)*tau*(102/256))
+   }
   }
-  if(lake)y=lerp(lake.sample(x,z,t,shore),y,smoothstep(u.calm.value,.48,.81))
+  if(river<1)y=lerp(lake.sample(x,z,t,shore),y,river)
   const swell=Math.max(0,(swellAt(chart,x,z)-.06)/.94)
   return y*swell-.13*(1-swell)
  }
