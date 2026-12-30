@@ -1,5 +1,5 @@
 import {middleTrees} from './woodlandBoughs.js'
-import {distantDye,distantLeaf,treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
+import {winterDye,distantDye,distantLeaf,treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -78,8 +78,8 @@ function material(map,distances,air,group,clock,patches){
   // A negative shade marks a charred stand. The snags stay silver
   // through autumn, with rust showing in the brush underneath.
   const tone=group?portrait.w.lessThan(0).select(vec3(1.5,.82,.74),base):base
-  pigment.assign(light.mul(.3183,portrait.w.abs(),tone,mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face),season))
-  coverage.assign(life.mul(hard.select(frost.y.mul(.98).oneMinus(),1)))
+  pigment.assign(light.mul(.3183,portrait.w.abs(),winterDye(tone.mul(season),hard,frost),mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face)))
+  coverage.assign(life.mul(hard.select(frost.y.mul(.84).oneMinus(),1)))
   return moving(clock.time,time=>{
    const tilt=axis.mul(rise,1.14,lean).div(17.1).add(heading.mul(sway(stand.xz,h.mul(y),time)))
    const d=offset.add(islet.select(tilt,vec2(0)))

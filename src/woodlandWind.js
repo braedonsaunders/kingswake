@@ -1,3 +1,5 @@
+import {paint,stroke} from './wildPlants.js'
+import {streetRandom} from '../shared/streets.js'
 import {needles} from './needles.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -144,4 +146,38 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   return haze(colour.mul(sky.add(sunlight.mul(sun)),1/Math.PI),at)
  }
  return base
+}
+
+// One spray of twigs. Keep the fine forks in the alpha channel so
+// they merge into a veil at a distance instead of costing more wood.
+let brush
+function twigMap(){
+ return brush??=paint(512,512,c=>{
+  const r=streetRandom(249)
+  c.lineCap='round'
+  function twig(x,y,a,l,w,n){
+   const u=x+l*Math.sin(a),v=y-l*Math.cos(a)
+   stroke(c,'#ffffff',w,x,y,u,v)
+   if(!n)return
+   const side=r()>.5?1:-1
+   twig(u,v,a*.87+side*.19,l*.74,w*.69,n-1)
+   for(const f of [-1,1]){
+    if(n<3&&f===side)continue
+    const t=.29+.66*r()
+    twig(x+(u-x)*t,y+(v-y)*t,a*.68+f*(.38+.56*r()),l*(.56+.21*r()),w*.64,n-1)
+   }
+  }
+  twig(256,512,0,139,8,5)
+ })
+}
+export function twigMaterial(wood){
+ const m=new T.MeshBasicMaterial({name:'Winter twigs',side:T.DoubleSide,alphaTest:.27,fog:false})
+ const spring=uniform(exposure().value).w
+ const cut=({uv})=>wood.kw.cut({alpha:texture(twigMap(),uv).a,uv})
+ m.kw={key:'winter twigs',order:3,place:wood.kw.place,cut,output:({at})=>{
+  const light=fill(.69).add(sunlight.mul(.37))
+  const buds=smoothstep(.27,.94,uv().y).mul(spring)
+  return haze(mix(vec3(.105,.071,.053),vec3(.32,.44,.09),buds).mul(light,.3183),at)
+ }}
+ return m
 }

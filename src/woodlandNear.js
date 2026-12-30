@@ -1,4 +1,4 @@
-import {weathering,foliage,snowOn} from './seasonView.js'
+import {weathering,foliage,naked,snowOn} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
@@ -247,11 +247,12 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
   for(const tile of cells){
    for(const n of tile.nodes){
     if(n.type!=='tree'||n.buried||felled[n.id]||(n.x-x)**2+(n.z-z)**2>radius*radius||excluded(n))continue
-    const put=models.trees[n.form]
+    const bare=naked(n),put=(bare?models.winter:models.trees)[n.form]
     const i=put(pose(n),n.tone,n.tone,n.tone,n.prune)
     if(i===undefined)continue
-    n.row=i;n.stamp=stamp
-    foliage(put.crown,n,n.tone,n.amber??=sin(n.angle*4))
+    n.row=i;n.stamp=stamp;n.batch=put
+    if(bare)put.crown(n.pose,n.tone,n.tone,n.tone)
+    else foliage(put.crown,n,n.tone,n.amber??=sin(n.angle*4))
    }
   }
   wide.end()
@@ -317,7 +318,7 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
     if(hits&&showLog(n,null,hits,g,distance))moving=true
     const cut=!!hits&&distance<close*close
     if(cut)cuts.show(n,hits)
-    if(cut||n.carved)models.trees[n.form].bark(n.row,cut?0:n.tone)
+    if(cut||n.carved)n.batch.bark(n.row,cut?0:n.tone)
     n.carved=cut
    }
   }

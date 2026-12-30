@@ -23,6 +23,9 @@ export function treeDye(form,angle){
 export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
 
 // The last true boughs and the portraits of them share the same seasons.
+export function winterDye(dye,hard,frost){
+ return mix(dye,vec3(1.48,.83,.72),hard.select(frost.y,0))
+}
 export function distantDye(kind,hard,frost){
  const autumn=mix(vec3(1),kind.equal(1).select(vec3(4.3,1.15,.31),vec3(4.7,.47,.38)),frost.x)
  return hard.select(autumn.mul(vec3(.24,.4,0).mul(frost.w).add(1)),vec3(.5,.17,.72).mul(frost.z).add(1))
