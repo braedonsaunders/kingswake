@@ -1,7 +1,7 @@
 import {shelter,noise} from './webgpu/lightField.js'
 import {anchored,localDrift} from './webgpu/land.js'
 import {packedSnow} from './webgpu/landSnow.js'
-import {Fn,If,float,positionWorld,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
+import {Fn,If,float,vec2,positionWorld,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
 import {Vector4} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
@@ -55,7 +55,19 @@ export function snowOn(m,grass=false,kind=''){
  if(roof)dust=smoothstep(.055,.43,face.y).mul(smoothstep(.015,.52,frost.z))
  if(kind==='slate'){
   const cool=smoothstep(.54,1.2,coord.length().add(coord.y.mul(6).sin().mul(.12)))
-  dust=ice.select(1,dust.mul(cool))
+  // Snow slips down the steep hips in loose sheets. Use roof metres
+  // so the exposed streaks run from ridge to eave on either end.
+  const slope=dust
+  dust=Fn(()=>{
+   const cover=slope.toVar()
+   If(frost.z.greaterThan(.02).and(face.y.greaterThan(.01)).and(face.y.lessThan(.43)),()=>{
+    const bank=noise.sample(uv().mul(vec2(1.23,.32)).add(coord.yx.mul(.019))).level(1)
+    const sheet=bank.r.add(bank.g.sub(.5).mul(.44),face.y.mul(.29))
+    const hold=smoothstep(.36,.57,sheet).mul(smoothstep(.06,.88,frost.z),.91)
+    cover.assign(cover.max(hold))
+   })
+   return ice.select(1,cover.mul(cool))
+  })().toVar()
  }
  if(kind==='boardwood'){
   const path=coord.x.add(coord.y.mul(.89).sin().mul(.13),coord.y.mul(4.6).sin().mul(.045))
