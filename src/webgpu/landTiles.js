@@ -1,5 +1,7 @@
+import {depth} from './landSnow.js'
+import {exposure} from '../seasonView.js'
 import * as T from 'three/webgpu'
-import {Fn,attribute,positionPrevious,storage,uint,uintBitsToFloat,unpackSnorm2x16,unpackUnorm4x8,varyingProperty,vec3} from 'three/tsl'
+import {Fn,uniform,attribute,positionPrevious,storage,uint,uintBitsToFloat,unpackSnorm2x16,unpackUnorm4x8,varyingProperty,vec3} from 'three/tsl'
 import {period} from '../earth.js'
 import {sceneStage} from './stage.js'
 import {pool} from './stageStore.js'
@@ -34,6 +36,7 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  g.setIndex(new T.BufferAttribute(net.indices,1))
  const r=1/Math.sqrt(3)
  g.boundingBox=new T.Box3(new T.Vector3(-r,-r,-r),new T.Vector3(r,r,r))
+ const frost=uniform(exposure().value)
  const grid=varyingProperty('vec3'),bankNormal=varyingProperty('vec3')
  const landA=varyingProperty('vec4'),landB=varyingProperty('vec4')
  const mat=shoreMaterial(pit,roads,sky,{grid,bankNormal,landA,landB})
@@ -43,10 +46,11 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  mat.kw.place=({position,normal,stem,matrix})=>Fn(builder=>{
   const row=field.element(uint(stem.x.add(attribute('sampleIndex','float')))).toVar()
   const h=uintBitsToFloat(row.x),xz=position.xz.mul(stem.y),centre=matrix.element(3)
-  const p=vec3(xz.x,h.sub(centre.y),xz.y).div(matrix.element(0).x)
+  const way=unpackSnorm2x16(row.y),up=way.dot(way).oneMinus().max(0).sqrt()
+  const snow=depth(vec3(xz.x.add(centre.x),h,xz.y.add(centre.z)),up,frost.z)
+  const p=vec3(xz.x,h.add(snow).sub(centre.y),xz.y).div(matrix.element(0).x)
   if(builder.material.colorWrite){
-   const way=unpackSnorm2x16(row.y)
-   normal.assign(vec3(way.x,way.dot(way).oneMinus().max(0).sqrt(),way.y))
+   normal.assign(vec3(way.x,up,way.y))
    bankNormal.assign(normal)
    landA.assign(unpackUnorm4x8(row.z))
    landB.assign(unpackUnorm4x8(row.w))

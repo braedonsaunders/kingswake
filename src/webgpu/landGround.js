@@ -1,4 +1,5 @@
-import {If,abs,add,cameraPosition,clamp,div,dot,exp,float,floor,fract,fwidth,length,mat2,max,min,mix,mul,normalize,positionView,select,sign,sin,smoothstep,step,sub,vec2,vec3} from 'three/tsl'
+import {depth,packedSnow} from './landSnow.js'
+import {Fn,positionPrevious,If,abs,add,cameraPosition,clamp,div,dot,exp,float,floor,fract,fwidth,length,mat2,max,min,mix,mul,normalize,positionView,select,sign,sin,smoothstep,step,sub,vec2,vec3} from 'three/tsl'
 import {vec4,Loop,attribute,uniform,uniformArray,varying,positionGeometry,normalGeometry,modelWorldMatrix,positionWorld,texture,property} from 'three/tsl'
 import {MeshStandardMaterial} from 'three/webgpu'
 import {cuts,cutDirs} from '../caves/cut.js'
@@ -337,7 +338,10 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const snowCover=smoothstep(.33,.82,landN.y).mul(smoothstep(-.02,.075,p.y)).mul(smoothstep(.01,.74,frost.z.mul(drift))).toVar()
   soilC.mulAssign(mix(vec3(1),vec3(1.16,.86,.64),max(frost.x,frost.y)))
   soilC.mulAssign(mix(vec3(1),vec3(.93,1.25,.76),frost.w))
-  soilC.assign(mix(soilC,vec3(.86,.89,.93).mul(add(.81,mul(.28,drift))),snowCover))
+  const heel=packedSnow(near.xz,origin.xz)
+  const powder=vec3(.86,.89,.93).mul(add(.81,mul(.28,drift)),heel.mul(vec3(.53,.44,.34)).oneMinus())
+  soilC.assign(mix(soilC,powder,snowCover))
+  soilN.mulAssign(snowCover.mul(.56).oneMinus())
   // No wave has wet the shore since the lake froze.
   damp.mulAssign(sub(1,snowCover))
   puddle.mulAssign(sub(1,snowCover))
@@ -363,5 +367,11 @@ export function shoreMaterial(pit,roads,sky,tiles){
    return road
   }
  }
+ if(!tiles)mat.kw.place=({position,normal})=>Fn(builder=>{
+  const at=modelWorldMatrix.mul(vec4(position,1))
+  const p=position.add(vec3(0,depth(at,normal.y,frost.z),0))
+  if(builder.needsPreviousData())positionPrevious.assign(p)
+  return p
+ })()
  return mat
 }

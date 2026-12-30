@@ -75,7 +75,10 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
     drift=drift.add(heading.mul(wind).add(vec2(heading.y,heading.x.negate()).mul(flicker,.53)).mul(tip,.128))
    }
    const d=drift.add(part,prune(at.xz.add(drift).sub(root.xz),branchRoom))
-   const bent=p.add(localDrift(m,vec3(d.x,drift.dot(drift).mul(-.14).sub(part.dot(part).mul(.34)),d.y)))
+   let lift=drift.dot(drift).mul(-.14).sub(part.dot(part).mul(.34))
+   // Snow builds on the broad back of each spray and weighs down the tip.
+   if(leaves)lift=lift.add(tip.mul(-.14).add(.057).mul(frost.z,smoothstep(.1,1,h)))
+   const bent=p.add(localDrift(m,vec3(d.x,lift,d.y)))
    return instanceColour?instanceColour.g.equal(0).select(vec3(0),bent):bent
   })
  })()
@@ -101,9 +104,10 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   // of the sheet. Taper those corners before they read as rectangles.
   const q=uv.mul(4).fract().sub(.5)
   const corners=smoothstep(.11,.32,q.dot(q).add(whim(q.mul(23).floor()).sub(.5).mul(.12))).mul(smoothstep(144,900,d2))
-  if(small)return alpha.mul(corners.oneMinus())
+  const thick=frost.z.mul(.13).add(1)
+  if(small)return alpha.mul(corners.oneMinus(),thick)
   const close=spray(uv,alpha,true).mul(smoothstep(.16,2.56,d2),slim.oneMinus())
-  return d2.lessThan(784).select(close,alpha).mul(corners.oneMinus())
+  return d2.lessThan(784).select(close,alpha).mul(corners.oneMinus(),thick)
  })()
  const colour=({colour,uv,at,normal})=>{
   if(!leaves)return moss({colour,at,normal},tint)
