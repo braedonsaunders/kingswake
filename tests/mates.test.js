@@ -140,6 +140,8 @@ test('one optional job per shipmate, both gun banks, sail trim, pumping and repa
  }
  s.hp-=60;s.fire=9;s.flood=5;const hp=s.hp
  job('bail');ticks(10);assert.ok(s.fire<7&&s.hp>=hp-.001&&s.flood<4)
+ ticks(24);assert.equal(s.flood,0)
+ const dry=s.hp;ticks(10);assert.equal(s.hp,dry)
  job('mend');nav(b,'repair');ticks(36);assert.equal(s.repair,0)
  job('watch');ticks(2);assert.ok(s.spotted)
  nav(a,'wheel');ticks(1);assert.equal(helmsman(world,s),b.id);assert.ok(!s.stations&&!s.spotted)
