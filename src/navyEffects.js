@@ -197,7 +197,12 @@ export function battleEffects(scene,g,marks){
    if(k>.22&&!['sand','ice'].includes(e.material))shatter(x,.65,z,cos(s.yaw),sin(s.yaw),Math.ceil(18*k),.3+.4*k,null)
    if(['pier','boom','sand','rock'].includes(e.material)||e.hard>2.5)qcReact(g,'dock',{x,y:e.y||0,z})
   }else if(kind==='smoke'){
-   for(let i=0;i<34;i++)puff(SMOKE,x+rnd()*5,.7+random()*2,z+rnd()*5,rnd()*8,random()*1.6,rnd()*8,powder,2.4+random()*2.6,7+random()*5,{alpha:.92,grow:1.9})
+   // Let the dense billows lift clear of the surface. A ragged fringe of
+   // smaller wisps drifts out below them instead of a wall cut by the water.
+   for(let i=0;i<34;i++){
+    const low=i%3===0,a=random()*tau,v=low?6:3,r=random()*v,k=low?.8+random():1.9+random()*2
+    puff(SMOKE,x+r*cos(a),k*(.74+random()*.48),z+r*sin(a),v*cos(a),low?.35:1+random()*1.8,v*sin(a),powder,k,low?4+random()*3:8+random()*4,{alpha:low?.32:.74,grow:1.55,lift:low?.36:1.25})
+   }
   }else if(kind==='claw'){
    play('grapple')
    for(let i=0;i<6;i++)puff(SMOKE,e.ex+rnd()*5,1.8,e.ez+rnd()*4,rnd()*3,1,rnd()*3,grey,.7,1.1,{alpha:.4})

@@ -1,3 +1,5 @@
+import {bridgeTime} from './bridgePlan.js'
+import {stoppedByChain} from './sluice.js'
 import {bridgeBlocked} from './roads.js'
 import {caveNear,caveById} from './caves/index.js'
 import {hollow,air,cavePoolAt} from './caves/ground.js'
@@ -54,7 +56,7 @@ function wetAt(chart,land,x,z,level){
   for(const o of town.boats)if(abs(o.x-q.x)<.8&&abs(o.z-q.z)<2.1)return false
  }
  const l=levelAt(chart,x,z)
- if(l===null||abs(l-level)>.06||bridgeBlocked(x,z,level,.08,1.45))return false
+ if(l===null||abs(l-level)>.06||bridgeBlocked(x,z,level,.08,1.45,bridgeTime(land)))return false
  probe.x=x;probe.z=z;probe.y=level+1.45
  return nearbyGround(chart,probe,x,z,land)<level-hull.draft&&!siteBlocked(x,level,z,land?.sites)
 }
@@ -129,6 +131,7 @@ export function glide(b,dt,chart,land,fend,flow=null){
   const share=top/max(top,hypot(vx,vz));vx*=share;vz*=share
  }
  const was=aground(chart,land,b),q={x:b.x+vx*dt,z:b.z+vz*dt,yaw:b.yaw+b.w*dt,y:b.y}
+ if(stoppedByChain(land,b,q,hull)){b.vx=b.vz=0;b.yaw=q.yaw;return}
  const at=aground(chart,land,q)
  if(at.n<=was.n&&(!at.n||at.n<was.n||hypot(b.vx,b.vz)>.01))Object.assign(b,q)
  if(at.n&&at.n>=was.n){

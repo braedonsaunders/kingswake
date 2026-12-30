@@ -1,9 +1,10 @@
+import {surveySheets} from './surveySheets.js'
 import {chartPaper} from './chartPaper.js'
 import {assemble} from './landing.js'
 import {decodeAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {asset,checkStale} from './asset.js'
-import {enqueue,PRI,withUrgent} from './streamQueue.js'
+import {bump,enqueue,PRI,withUrgent} from './streamQueue.js'
 
 const TX=8,TZ=4,NX=5120,NZ=2304,STEP=20,TW=NX/TX,TH=NZ/TZ,HX=NX*STEP/2,HZ=NZ*STEP/2
 let atlas
@@ -18,6 +19,28 @@ function tilesFor(x,z,margin=1800){
  return out
 }
 
+// A run of cached downloads can finish in one turn. Give all the
+// incoming settlements a single allowance, with landings first.
+export function surveyQueue(){
+ const pending=[]
+ function advance(){
+  const end=performance.now()+1.5
+  do{
+   const task=pending[0]
+   try{
+    const step=task.parts.next()
+    if(step.done){pending.shift();task.resolve(step.value)}
+   }catch(error){pending.shift();task.reject(error)}
+  }while(pending.length&&performance.now()<end)
+  if(pending.length)requestAnimationFrame(advance)
+ }
+ return (parts,priority)=>new Promise((resolve,reject)=>{
+  pending.push({parts,priority,resolve,reject})
+  if(pending.length===1)requestAnimationFrame(advance)
+  else pending.sort((a,b)=>a.priority-b.priority)
+ })
+}
+
 async function readGzip(name){
  const r=checkStale(await fetch(asset('/lake/'+name)))
  if(!r.ok)throw Error('The coastal chart failed to load')
@@ -30,23 +53,23 @@ async function readBin(path){
  return r.arrayBuffer()
 }
 
-// Loads either the spatially tiled survey (built game) or falls back to monolithic
-// shore.bin + land.bin (dev server / tests). When tiled, the starting square(s)
+// Loads either the spatially tiled survey (built game) or falls back to
+// the original survey files (dev server / tests). When tiled, the starting square(s)
 // around (startX, startZ) are fetched in parallel with lake/base.bin so physics
 // and heights are 100% identical to the server before the curtain lifts.
 export function loadAtlas(startX=-22152,startZ=-445){
  return atlas??=(async()=>{
   const hasTiled=asset('/lake/base.bin').startsWith('/v/')
   if(!hasTiled){
-   const [lake,land]=await Promise.all([readGzip('shore.bin'),readGzip('land.bin')])
-   const chart=decodeAtlas(lake,decodeCountry(land))
-   return Object.assign(chart,{
-    paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin']}),
+   const [lake,land,laser]=await Promise.all([readGzip('shore.bin'),readGzip('land.bin'),readGzip('narrows.bin')])
+   const chart=decodeAtlas(lake,decodeCountry(land,null,laser))
+   return surveySheets(Object.assign(chart,{
+    paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin','/lake/narrows.bin']}),
     hasAt:()=>true,
     ensureAt:()=>Promise.resolve(),
     prefetchNear:()=>{},
     streamAround:()=>{}
-   })
+   }),startX,startZ,readGzip)
   }
 
   const initial=tilesFor(startX,startZ,2000)
@@ -65,7 +88,7 @@ export function loadAtlas(startX=-22152,startZ=-445){
   chart.paper=paper
   for(const tb of tileBufs)paper?.tile(tb)
 
-  const tilePromises=new Map()
+  const seat=surveyQueue(),tilePromises=new Map()
   for(const [tx,ty] of initial)tilePromises.set(`${tx}_${ty}`,Promise.resolve())
 
   function fetchTile(tx,ty,priority=PRI.TOWN,afterCurtain=false,urgent=false){
@@ -74,7 +97,7 @@ export function loadAtlas(startX=-22152,startZ=-445){
    if(tilePromises.has(id)){
     if(priority<=PRI.NEAR){
      // Promote queued tile if player moved/teleported toward it
-     enqueue({key:'lake:t_'+id,priority,afterCurtain:false,run:()=>readBin(`/lake/t_${id}.bin`)})
+     bump('lake:t_'+id,priority)
     }
     return tilePromises.get(id)
    }
@@ -82,8 +105,11 @@ export function loadAtlas(startX=-22152,startZ=-445){
     key:'lake:t_'+id,priority,afterCurtain,track:afterCurtain,
     run:()=>readBin(`/lake/t_${id}.bin`)
    })
-   const p=(urgent?withUrgent(load):load()).then(buf=>{
-    if(!chart.tileLoaded[ty*TX+tx]){chart.applyTile(buf,true);paper?.tile(buf)}
+   const p=(urgent?withUrgent(load):load()).then(async buf=>{
+    if(!chart.tileLoaded[ty*TX+tx]){
+     await seat(chart.tileSteps(buf),priority)
+     paper?.tile(buf)
+    }
    }).catch(e=>{
     tilePromises.delete(id)
     throw e
@@ -120,6 +146,6 @@ export function loadAtlas(startX=-22152,startZ=-445){
    }
   }
 
-  return Object.assign(chart,{ensureAt,prefetchNear,streamAround})
+  return surveySheets(Object.assign(chart,{ensureAt,prefetchNear,streamAround}),startX,startZ,readGzip)
  })().catch(e=>{atlas=undefined;throw e})
 }

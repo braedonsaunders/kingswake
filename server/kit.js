@@ -11,6 +11,8 @@ import {treat} from './medicine.js'
 
 const eatJobs=new WeakMap()
 const isFood=k=>k==='trailbread'||k==='stew'||Object.hasOwn(portions,k)||isMeal(k)
+// A few seconds of walking can take a fraction off a full bar.
+const full=(p,k)=>p.food>=(k==='food'?95:100)
 const fightEatTime=1.8,fightEatCool=18,fightEatCap=2,fightReset=15
 export const inFight=(w,p)=>!!(p?.travel&&roadThreat(w,p.travel,22)||p?.fightAt>w.time-10||p?.justice?.pursuit)
 
@@ -36,12 +38,12 @@ function finishFood(game,p,k,spend,combat){
   if(p.hp<100)p.heal={left:Math.max(32,p.heal?.left||0),rate:Math.max(6.4,p.heal?.rate||0)}
   game.msg('Trail bread  ·  '+p.name,'food',p.id)
  }else{
-  if(k==='stew'?p.fed>w.time&&p.food>=95:p.food>=100)return game.msg('Already well fed','',p.id)
+  if(k==='stew'?p.fed>w.time&&p.food>=95:full(p,k))return game.msg('Already well fed','',p.id)
   if(!take())return
   const before=p.food
   p.food=Math.min(100,p.food+(portions[k]||65))
   if(k==='stew')p.fed=w.time+120
-  game.msg('Food +'+Math.ceil(p.food-before),'food',p.id)
+  game.msg('Food +'+(Math.ceil(p.food)-Math.ceil(before)),'food',p.id)
  }
  if(spent&&combat){
   const prev=p.ateInFight
@@ -96,7 +98,7 @@ export function kitAction(game,p,a){
   if(isFood(k)){
    if(k==='trailbread'&&p.hp>=100&&p.food>99)return game.msg('Already well fed','',p.id)
    if(k==='stew'&&p.fed>w.time&&p.food>=95)return game.msg('Already well fed','',p.id)
-   if(Object.hasOwn(portions,k)&&p.food>=100)return game.msg('Already well fed','',p.id)
+   if(Object.hasOwn(portions,k)&&full(p,k))return game.msg('Already well fed','',p.id)
    if(!inFight(w,p))return finishFood(game,p,k,spend,false)
    if((a.at||'pack')==='pack'&&!(p.goods?.[k]>0))return
    if(p.eating)return game.msg('Already eating','',p.id)

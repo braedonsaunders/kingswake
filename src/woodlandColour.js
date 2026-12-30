@@ -1,14 +1,23 @@
+import {crownWidth} from './crowns.js'
 import {Vector3,Color} from 'three/webgpu'
 import {uniformArray,uniform,int,vec3,mix,smoothstep} from 'three/tsl'
 import {field} from '../shared/grove.js'
 
-// Multipliers for the photographed sprays, in treeNames order. The blue in
-// the needles is easily lost in the yellow light coming through a bough.
+// The crown survey gives occupied diameter. Leave the transparent
+// outer quarter of the portrait free and share the scale across levels.
+export function spread(n){
+ // Young open-grown pines keep broad skirts almost to the ground.
+ if(n.young)return 1.65
+ return n.diameter?Math.min(1.95,Math.max(.54,n.diameter/(1.5*crownWidth[n.form]*n.s))):1
+}
+
+// Multipliers for the photographed sprays, in treeNames order. The old white
+// pine and the younger red pine have the same olive cast in the sun.
 export const summer=[
- [1.04,.92,1.46],[1.13,.99,1.26],[1.07,.94,1.28],[.82,.83,1.48],
- [1.01,.91,1.38],[1.18,.97,1.19],[1.12,.93,1.23],[.88,.85,1.39],
- [.99,.91,1.29],[1.09,.97,1.33],[1.09,.92,1.21],[.94,.88,1.27],
- [1.05,.92,1.32],[1.36,.87,1.08],[1.06,.95,1.26],[1.03,.94,1.22]
+ [1.31,1.16,.88],[1.12,.88,.75],[1.13,.9,.76],[.82,.83,1.48],
+ [1.27,1.09,.82],[1.18,.97,1.19],[1.12,.93,1.23],[.88,.85,1.39],
+ [1.24,.97,.92],[1.09,.97,1.33],[1.09,.92,1.21],[.94,.88,1.27],
+ [1.25,1.09,.8],[1.36,.87,1.08],[1.06,.95,1.26],[1.03,.94,1.22]
 ]
 // One slow change across a slope. The quicker one belongs to the individual
 // stem and travels with its angle, even on the small islands in the skyline.
@@ -21,7 +30,11 @@ const dyes=uniformArray(summer.map(rgb=>new Vector3(...rgb)))
 // light level is already in the portrait, including on small islands.
 export function treeDye(form,angle,tone){
  const amber=angle.mul(4).sin().mul(.74).add(tone.sub(.93).mul(2.35))
- return dyes.element(int(form.clamp(0,15))).mul(vec3(.29,.11,-.21).mul(amber).add(1))
+ // Orientation survives every level, even the byte in the aerial view.
+ // Use it to keep a few rusty crowns on the same pines at any distance.
+ const pine=form.mod(4).equal(0)
+ const live=dyes.element(int(form.clamp(0,15))).mul(vec3(.29,.11,-.21).mul(amber,pine.select(.38,1)).add(1))
+ return pine.and(angle.lessThan(.148)).select(vec3(1.89,.79,.54),live)
 }
 export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
 

@@ -31,6 +31,7 @@ import {sayAt} from './throng.js'
 import './style.css'
 import './opening.css'
 import {makeOpening} from './opening.js'
+import {BEDROCK} from '../shared/digging.js'
 import {heading,goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
 import {makePenBook} from './penBook.js'
 import {waterHUD} from './swimming.js'
@@ -1154,6 +1155,7 @@ document.addEventListener('pointermove',e=>{
  if(g.mode==='survey'&&!g.survey.first&&!g.survey.due&&e.target===view?.canvas&&(!pad.on||e.isTrusted)){g.survey.startAim=false;g.survey.mx=e.clientX;g.survey.my=e.clientY}
 })
 function adjustBlade(dir){
+ if(strokes[g.stroke].hint)return
  const base=g.width??Math.round(strokes[g.stroke].r*40)*5
  g.width=clamp(base+dir*5,70,320)
 }
@@ -1165,10 +1167,10 @@ g.setGrade=()=>{
  if(!grading()||!g.walker)return false
  if(g.gradeAt()!==undefined){g.level=null;note('Height follows your feet');return true}
  const q=g.walker,hit=ocean?.chart.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),6.5),y=Math.round((hit?.y??q.y)*100)/100
- g.level={x:q.x,z:q.z,y};note('Height set at '+y.toFixed(1)+' m above the lake');return true
+ g.level={x:q.x,z:q.z,y};note('Height set at '+Math.abs(y).toFixed(1)+' m '+(y<0?'below':'above')+' the lake');return true
 }
 // By ten centimetres. False when there is no height to change.
-g.nudgeGrade=dir=>{if(!grading()||g.gradeAt()===undefined)return false;g.level.y=Math.round(clamp(g.level.y+dir*.1,-7,250)*100)/100;return true}
+g.nudgeGrade=dir=>{if(!grading()||g.gradeAt()===undefined)return false;g.level.y=Math.round(clamp(g.level.y+dir*.1,BEDROCK,250)*100)/100;return true}
 const wheelStep=makeWheel()
 document.addEventListener('wheel',e=>{
  const step=wheelStep(e,g.mode+(g.mode==='survey'&&g.survey.palette?'+':''))
@@ -1299,7 +1301,7 @@ function press(k){
   g.width=undefined
   g.stroke=(g.stroke+1)%strokes.length
   const brush=brushAt(g.stroke,g.width)
-  note(brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
+  note(brush.hint?brush.name+' · '+brush.hint:brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
  }
  if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}

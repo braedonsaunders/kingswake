@@ -1,3 +1,4 @@
+import {support,enlist,taken,reoccupy,factionEvent} from './factions.js'
 import {campPoint,fighters,shelter} from '../shared/combat.js'
 import {campTask,coverSpots,prisonerPoint} from '../shared/campLife.js'
 import {rope} from '../shared/bell.js'
@@ -41,6 +42,7 @@ function add(game,c,state,i,point){
  }
  if(kind==='wolf')Object.assign(e,{beast:true,scale:.8,yaw:-e.angle})
  if(boss&&captainRole(c))armCaptain(e,captainRole(c))
+ enlist(game.world,c,e)
  e.full=e.hp
  w.enemies.push(e)
  return e
@@ -56,7 +58,11 @@ export function cutRope(game,p,reach,clear,camps=[...hideouts,...marches,...cove
   q.y=game.t.height(q.x,q.z)
   if(Math.abs(p.y-q.y)>1.55||!clear(game,p,q))continue
   s.silent=s.cut=true;s.pull=0;s.changed=game.w.time
-  game.msg(c.berths?'Bell rope cut · Ships won’t be warned':'Bell rope cut · No reserves','cloth',p.id)
+  if(c.bellCaptive&&!s.freed){
+   s.freed=true;s.freedAt=game.w.time
+   factionEvent(game.world,p,s.garrison||c.faction,'rescue')
+   game.msg('Bell rope cut · Quarry hand freed · No reserves','success',p.id)
+  }else game.msg(c.berths?'Bell rope cut · Ships won’t be warned':'Bell rope cut · No reserves','cloth',p.id)
   return true
  }
 }
@@ -72,6 +78,7 @@ export function freePrisoner(game,p,campId){
  const marks=12+(c.rank||1)*6
  const real=game.world?.active?.get(p.id)
  if(real){
+  factionEvent(game.world,real,s.garrison||c.faction,'rescue')
   real.gold=(real.gold||0)+marks
   real.goods??={};real.goods.dressing=(real.goods.dressing||0)+1
  }
@@ -107,7 +114,7 @@ export function alarm(game,c,state,crew,p,ops){
  const now=game.w.time,bell=rope(c)
  bell.y=game.t.height(bell.x,bell.z)
  if(!state.runner&&c.reserve){
-  const e=crew.filter(e=>!e.beast&&!e.leader&&!e.fled&&!e.surrendered&&(!e.squad||e.target)&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
+  const e=crew.filter(e=>!e.beast&&!e.leader&&!e.special&&!e.fled&&!e.surrendered&&(!e.squad||e.target)&&!e.wind&&e.task!=='coward').sort((a,b)=>distance(b,bell)-distance(a,bell))[0]
   if(!e)return
   ops.wake?.(e,now)
   state.runner=e.id;state.ringer=e.name;call(game,c,'run',e)
@@ -139,6 +146,7 @@ export function alarm(game,c,state,crew,p,ops){
   }else{
    const kind=c.members[c.members.length-1]||'bandit',fa=fighters[kind]
    e={...q,id:++game.w.serial,wild:true,kind,group:c.id,index:c.members.length+state.sent++,name:fa.name,hp:fa.hp,full:fa.hp,gun:fa.gun,angle:c.facing+Math.PI,walk:0,wind:0,next:now+.7,beat:0}
+   enlist(game.world,c,e);e.full=e.hp
    game.w.enemies.push(e)
   }
   e.alert=e.sore=now+42;e.target=p.id;e.relief=now+45
@@ -216,15 +224,22 @@ function watch(game,c,state,crew,players,ops){
    state.caller=0
   }else ops.approach(game,caller,captain,4.1)
  }
+ // The handler points the dog round the side. Defeat the handler and
+ // the dog runs home, so it never has to be killed to take the camp.
+ const handler=c.size&&c.dog&&crew.find(e=>e.special==='handler'&&!e.surrendered&&!e.fled)
  const liveCount=crew.filter(e=>!e.beast&&!e.fled&&!e.surrendered).length
  for(const e of crew){
-  if(e.beast)e.yaw=-e.angle
+  if(e.beast){
+   e.yaw=-e.angle
+   if(c.size&&c.dog&&!handler){e.fled=true;e.target=e.wind=0;continue}
+  }
   if(e.surrendered||e.fled||e.act==='warn')continue
   if(e.stun>now||e.id===state.caller||e.id===state.runner&&!state.silent&&!state.rang&&target&&state.hunt>now)continue
   const p=players.find(p=>p.id===e.target)
   if(e.relief&&distance(e,c)>c.radius+10&&e.relief>now){
    ops.approach(game,e,c,4.3);continue
   }
+  if(e.special&&support(game,e,p,crew,ops))continue
   if(e.task==='coward'&&(p||e.escape)){
    if(!e.escape){
     const next=hideouts.filter(o=>o!==c&&!game.w.encounters[o.id]?.cleared).sort((a,b)=>distance(a,c)-distance(b,c))[0]
@@ -272,6 +287,10 @@ function watch(game,c,state,crew,players,ops){
      e.wind=0;e.swung=now;e.next=now+1.7
      if(d<1.67&&ops.sight(game,e,p,.9))ops.defend(game,p,e,10,'knife')
     }
+   }else if(handler&&handler.target===p.id&&d>4&&d<14){
+    const a=Math.atan2(handler.x-p.x,handler.z-p.z)+(e.id%2?1.6:-1.6)
+    const flank={x:p.x+sin(a)*2.5,z:p.z+cos(a)*2.5}
+    ops.approach(game,e,ops.ground(game,flank.x,flank.z)?flank:p,5)
    }else if(d>1.34)ops.approach(game,e,p,5)
    else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54}
    continue
@@ -303,10 +322,10 @@ function watch(game,c,state,crew,players,ops){
 export function occupy(game,c,players,ops){
  const {w}=game,now=w.time,s=w.encounters[c.id]??={}
  if(s.retired)return
+ if(s.garrison)c={...c,faction:s.garrison}
  const near=players.filter(p=>distance(p,c)<150&&!p.deck)
  if(s.cleared&&s.back<=now&&!near.length&&![...game.world.active.values()].some(p=>distance(p.travel||p.ship,c)<195)){
-  w.enemies=w.enemies.filter(e=>e.group!==c.id)
-  w.encounters[c.id]={discovered:true,round:s.round+1}
+  reoccupy(game,c,s)
   return
  }
  if(!near.length){
@@ -367,6 +386,7 @@ export function occupy(game,c,players,ops){
  const crew=w.enemies.filter(e=>e.group===c.id&&e.hp>0)
  if(!s.cleared&&!crew.some(e=>!e.fled&&!e.surrendered)&&!s.due){
   s.cleared=true;s.still=now+1.3;s.back=now+(3+c.size)*DAY
+  taken(game,c,q)
   game.msg(c.name+' taken  ·  '+(c.chest?'Search the strongroom':'Search the chest by the fire'),'success',q.id)
  }
  if(s.cleared){
@@ -381,7 +401,7 @@ export function occupy(game,c,players,ops){
   }
   return
  }
- const awake=near.filter(o=>distance(o,c)<100&&!shelter(w,o))
+ const awake=near.filter(o=>distance(o,c)<100&&!shelter(w,o)&&o.cave!=='secondShaft'&&!game.world?.factionStanding?.(o,c.faction)?.ally)
  if(awake.length)watch(game,c,s,crew,awake,ops)
  else for(const e of crew)e.target=e.wind=e.walk=0
 }

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
-import {groveCell,spacing} from '../shared/grove.js'
+import {groveCell,spacing,groveOrigin,nearbyGrove} from '../shared/grove.js'
+import {crownWidth} from '../src/crowns.js'
 
 test('the planted pines and conifers follow the survey in each 11 km band',()=>{
  const chart=loadAtlas(),c=chart.country,points=Array.from({length:8},()=>[])
@@ -47,4 +48,67 @@ test('the planted pines and conifers follow the survey in each 11 km band',()=>{
  assert.ok(rock>1000)
  assert.ok(rim/rock>=.7&&rim/rock<=.85,'western rock pine '+rim+'/'+rock)
  assert.ok(white>rim*.6&&white<rim*.95,'white pine '+white+'/'+rim)
+})
+
+test('without laser returns white and red pine close over both banks and the island at the West Arm narrows',()=>{
+ const atlas=loadAtlas(),chart={...atlas,country:{...atlas.country,crowns:null}}
+ // Use the same fifteen-metre crown radii as the aerial portraits.
+ // Count the inner three quarters, leaving out the transparent fringe.
+ for(const [x0,x1,z0,z1] of [[-31000,-30865,2630,2780],[-31000,-30865,2435,2570],[-30875,-30780,2590,2680]]){
+  let trees=0,pines=0,dry=0,shade=0
+  const covered=new Set()
+  for(let i=Math.floor((x0-12)/spacing);i*spacing<=x1+12;i++)for(let j=Math.floor((z0-12)/spacing);j*spacing<=z1+12;j++){
+   const t=groveCell(chart,i,j)
+   if(t?.type!=='tree'||t.form===13)continue
+   if(t.x>=x0&&t.x<x1&&t.z>=z0&&t.z<z1){
+    trees++
+    if(t.form===0||t.form===4||t.form===12)pines++
+   }
+   const r=.75*crownWidth[t.form]*t.height/15
+   for(let x=Math.ceil(t.x-r);x<=t.x+r;x++)for(let z=Math.ceil(t.z-r);z<=t.z+r;z++){
+    if((x-t.x)**2+(z-t.z)**2<r*r)covered.add(x+65536*z)
+   }
+  }
+  for(let x=x0;x<x1;x+=2)for(let z=z0;z<z1;z+=2){
+   if(chart.height(x,z)<1)continue
+   dry++
+   if(covered.has(x+65536*z))shade++
+  }
+  assert.ok(pines/trees>.65&&pines/trees<.95,'white and red pines '+pines+'/'+trees)
+  assert.ok(shade/dry>.7,'crown cover '+shade+'/'+dry)
+ }
+})
+
+test('the laser survey keeps the real leaders including pairs in one cell',()=>{
+ const chart=loadAtlas(),tile=chart.country.crowns(-31029,2604)
+ const seen=new Set()
+ let leaders=0,pairs=0,pine=0,young=0,snags=0,rust=0
+ for(let i=Math.floor(tile.x/spacing);i*spacing<tile.x+tile.width;i++)for(let j=Math.floor(tile.z/spacing);j*spacing<tile.z+tile.height;j++){
+  for(let n=groveCell(chart,i,j);n;n=n.next){
+   if(n.young){
+    assert.ok(n.height>=1.4&&n.height<=7.5&&!n.diameter)
+    young++
+   }
+   if(!n.diameter)continue
+   if(n.form===13)snags++
+   if(n.form%4===0&&n.angle<.148)rust++
+   assert.equal(n.x,Math.floor(n.x)+.5)
+   assert.equal(n.z,Math.floor(n.z)+.5)
+   assert.ok(n.height>=3&&n.height<=34&&n.diameter>=3&&n.diameter<=13.5)
+   assert.deepEqual(groveOrigin(n.id),{x:i*spacing,z:j*spacing})
+   assert.ok(!seen.has(n.id))
+   seen.add(n.id)
+   leaders++
+   if(n.form===0||n.form===4||n.form===12)pine++
+   if(n.next){
+    pairs++
+    assert.ok(nearbyGrove(chart,n.x,n.z,7).some(q=>q.id===n.next.id))
+   }
+  }
+ }
+ assert.ok(leaders>13000&&leaders<15000&&pairs>100)
+ assert.ok(pine/leaders>.8)
+ assert.ok(young>leaders*.2&&young<leaders)
+ assert.ok(snags>leaders*.01&&snags<leaders*.05)
+ assert.ok(rust>pine*.015&&rust<pine*.035)
 })

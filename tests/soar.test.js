@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tidings,heed} from '../shared/tidings.js'
+import {canTrade} from '../shared/barter.js'
 import {whereabouts} from '../shared/crewmates.js'
 
 const pose={x:-18390,y:12,z:2271,yaw:1,pitch:-.15,speed:0}
@@ -133,4 +134,15 @@ test('take-off starts at the feet and a repeated snapshot does not stop a pass',
  assert.equal(knees.y,7);assert.ok(knees.bend>.8)
  w.time+=.25
  assert.equal(draw(),undefined);assert.equal(paths.size,0)
+})
+
+test('a walker can trade with a friend at the same spot only while they are on the ground',()=>{
+ const {b,send,watch,tell}=together()
+ assert.ok(canTrade(watch().other))
+ send(b,'up',pose);tell()
+ const flyer=watch().other
+ assert.ok(flyer.travel)
+ assert.ok(!canTrade(flyer))
+ send(b,'down');tell()
+ assert.ok(canTrade(watch().other))
 })

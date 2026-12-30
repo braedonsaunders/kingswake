@@ -9,8 +9,8 @@ import {sunDir,haze} from './webgpu/lightField.js'
 
 // Each column holds the first live limb, the radius of the crown, the
 // lean of the leader and the thickness of the bole at fifteen metres.
-const forms=uniformArray([5,3,3,2.6,6,3,3,1.5,4,5,3,.7,6,3,3,2].map((y,i)=>
- new T.Vector4(y,crownWidth[i],crownLean[i],[.38,.2,.33,.25][i%4])))
+const forms=uniformArray([1.6,3,3,2.6,3.6,3,3,1.5,4,5,3,.7,3.5,3,3,2].map((y,i)=>
+ new T.Vector4(y,crownWidth[i],crownLean[i],i===8?.26:[.15,.2,.33,.25][i%4])))
 
 // A tapered bole with whorls of sprays. Store directions in the horizontal
 // plane and the height within the live crown. They never turn with the eye.
@@ -55,11 +55,11 @@ export function middleTrees(clock,patches,reach,end,air,count){
   If(range.greaterThan(reach-5.5).and(range.lessThan(end)).and(stem.w.greaterThan(0)).and(aloft.x.lessThan(1)),()=>{
    const profile=forms.element(int(form)),kind=form.mod(4),hard=kind.equal(1).or(kind.equal(2)).and(form.notEqual(13))
    const wood=uv().x.lessThan(0),t=p.y,v=uv().y,side=uv().x.sub(.5)
-   const taper=kind.equal(3).select(t.mul(-.85).add(.99),t.pow2().mul(-.57).add(.94))
+   const taper=kind.equal(3).select(t.mul(-.85).add(.99),kind.equal(0).select(t.mul(-.8).add(.96),t.pow2().mul(-.57).add(.94)))
    const lift=hard.select(3.5,2.1),lean=side.mul(t.mul(47).sin(),1.7)
    const rise=mix(profile.x,lift.negate().add(15),t).add(v.mul(lift),lean)
    const h=wood.select(t,rise),size=stem.w.div(17.1)
-   const r=wood.select(profile.w.mul(t.mul(-.058).add(1)),profile.y.mul(taper))
+   const r=wood.select(profile.w.mul(t.mul(-.058).add(1)),profile.y.mul(taper,spray.y.abs().div(stem.w.mul(.84).div(1.14))))
    const axis=vec2(angle.cos(),angle.sin().negate()),across=vec2(axis.y.negate(),axis.x)
    const dir=axis.mul(p.x).add(across.mul(p.z))
    const offset=dir.mul(r).add(axis.mul(h.div(15).pow2(),profile.z))
@@ -81,10 +81,10 @@ export function middleTrees(clock,patches,reach,end,air,count){
   return point
  })()
  const output=()=>Fn(()=>{
-  const wood=uv().x.lessThan(0),bough=texture(map,sample).bias(-.32),d=stipple(mask.x)
+  const wood=uv().x.lessThan(0),bough=texture(map,sample).bias(clock.flight.mul(.74).sub(.32)),d=stipple(mask.x)
   d.lessThan(mask.y.mul(mask.z)).or(d.greaterThanEqual(mask.z)).or(wood.not().and(bough.a.lessThan(.32))).discard()
   const leaves=distantLeaf(bough.rgb,frost)
-  return haze(wood.select(vec3(.15,.106,.078),leaves).mul(pigment),positionWorld)
+  return haze(wood.select(vec3(.22,.177,.139),leaves).mul(pigment),positionWorld)
  })()
  material.kw={key:material.name,order:7,place,output}
  return {geometry:whorls(count),material}

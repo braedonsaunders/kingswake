@@ -16,8 +16,8 @@ import {moorage,berthOf} from '../shared/works.js'
 import {newcomer,DAY,buildsOf,holdError} from '../shared/holds.js'
 
 const locations=[
- [-19100,2354,[[-19040,2300,2],[-19150,2312,2],[-19120,2324,2]]],
- [-18520,2180,[[-18590,2096,2],[-18480,2108,3],[-18530,2156,2]]]
+ [-19100,2354,[[-19040,2298,2],[-19150,2310,2],[-19124,2316,2]]],
+ [-18520,2180,[[-18586,2098,2],[-18484,2108,3],[-18530,2156,2]]]
 ]
 const keys=[...cargoKeys,'gold']
 function lake(saved){

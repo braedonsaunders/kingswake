@@ -50,19 +50,20 @@ function rayClear(chart,ex,ey,ez,ax,ty,az,felled,builds,brushAt,snow){
   if(ci===li&&cj===lj)continue
   li=ci;lj=cj
   for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
-   const n=groveAt(src,ci+di,cj+dj)
-   if(!n||felled?.[n.id])continue
-   const vx=n.x-ex,vz=n.z-ez,t=(vx*dx+vz*dz)*invD2
-   if(t<=.02||t>=.97)continue
-   const perp=hypot(vx-dx*t,vz-dz*t),ry=ey+dy*t
-   if(n.type==='rock'){
-    if(perp<n.radius&&ry<n.y+n.height)return false
-   }else{
-    if(perp<n.radius+.07&&ry>=n.y&&ry<=n.y+n.height)return false
-    const sk=skirts[n.form]
-    if(sk){
-     const low=n.y+sk[0]*n.s,reach=sk[1]*n.s
-     if(ry>=low&&ry<=n.y+n.height*.75&&perp<reach*.72)return false
+   for(let n=groveAt(src,ci+di,cj+dj);n;n=n.next){
+    if(felled?.[n.id])continue
+    const vx=n.x-ex,vz=n.z-ez,t=(vx*dx+vz*dz)*invD2
+    if(t<=.02||t>=.97)continue
+    const perp=hypot(vx-dx*t,vz-dz*t),ry=ey+dy*t
+    if(n.type==='rock'){
+     if(perp<n.radius&&ry<n.y+n.height)return false
+    }else{
+     if(perp<n.radius+.07&&ry>=n.y&&ry<=n.y+n.height)return false
+     const sk=skirts[n.form]
+     if(sk){
+      const low=n.y+sk[0]*n.s,reach=sk[1]*n.s
+      if(ry>=low&&ry<=n.y+n.height*.75&&perp<reach*.72)return false
+     }
     }
    }
   }
