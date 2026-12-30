@@ -1,3 +1,4 @@
+import {followActor} from './webgpu/livingBatches.js'
 import {attribute,positionPrevious,uniform,smoothstep,vec2,vec3} from 'three/tsl'
 import * as T from 'three'
 import {single,whenReady} from './props.js'
@@ -30,6 +31,7 @@ export function penBirds(root,kind,limit=36){
    return step(attribute('pose','vec4'))
   }}
   mesh=new T.InstancedMesh(geo,mat,limit);mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true
+  followActor(mesh,7,{axis:axis.value,centre:centre.value,size:size.value})
   root.add(mesh)
  })
  const local=new T.Object3D()

@@ -1,0 +1,223 @@
+import {Frustum,Matrix4,Mesh,Group,Sphere} from 'three/webgpu'
+import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,int,vec4} from 'three/tsl'
+import {complexion,dye} from './livingCloth.js'
+import {livingStore,stride} from './livingStore.js'
+
+// The original meshes still carry the hit tests, bones and attachments.
+// Only the renderer sees their replacements, between the two scene hooks.
+const tracked=new Set(),history=new WeakMap()
+export function followActor(object,mode,options={}){
+ object.living={mode,...options}
+ tracked.add(new WeakRef(object))
+}
+function present(o,scene){
+ for(let p=o;p;p=p.parent){
+  if(!p.visible)return false
+  if(p===scene)return true
+ }
+ return false
+}
+const place=()=>{
+ positionPrevious.assign(attribute('atLast','vec3'))
+ return attribute('atNow','vec3')
+}
+function materialFor(o){
+ const source=o.material,{mode,head}=o.living
+ // A figure's userData includes the tailor's meshes, which must not be cloned.
+ const m=new source.constructor().copy(Object.assign(Object.create(source),{userData:{}}))
+ m.defines={...source.defines}
+ let kw=source.kw
+ if(head){
+  const id=int(attribute('who','vec3').x.add(.5)),d=attribute('dyeing','vec4')
+  kw=complexion({face:{value:head.sheet}},{p:varying(positionGeometry),part:attribute('part','vec4'),uv:uv(),
+   hair:varying(uniformArray(head.manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))})
+ }
+ if(mode===2||mode===3)m.vertexColors=true
+ m.kw={...kw,key:'posed '+(kw?.key||'plain'),place}
+ return m
+}
+const clip=new Matrix4(),local=new Matrix4(),world=new Matrix4(),bounds=new Sphere()
+const view=new Frustum(),shadow=new Frustum(),wide=new Frustum()
+const project=(f,c)=>f.setFromProjectionMatrix(clip.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse),c.coordinateSystem,c.reversedDepth)
+const modes=['bodies','heads','goods','goods','people','animals','birds','birds']
+const copy=(dst,at,src,start,n)=>{for(let j=0;j<n;j++)dst[at+j]=src[start+j]}
+
+export function livingBatches(scene,renderer,book){
+ if(!renderer?.backend?.device||!scene.isScene)return
+ const store=livingStore(renderer),{actors,bones,runs}=store,bits=new Uint32Array(actors.buffer)
+ const root=new Group(),batches=new Map(),hidden=[],groups=[]
+ root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
+ let frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
+ function batch(o){
+  const {mode}=o.living,type=modes[mode],m=o.material
+  const key=mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
+  let b=batches.get(key)
+  if(!b){
+   const mesh=new Mesh(store.geometry(),materialFor(o))
+   mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
+   mesh.crowdType=type;mesh.name='Posed · '+type;mesh.receiveShadow=true;mesh.castShadow=true
+   root.add(mesh)
+   b={mesh,lists:[[],[],[]],used:0}
+   batches.set(key,b)
+  }
+  return b
+ }
+ function add(o,i,b,mode,entry,pass){
+  const {dyn}=o.userData,opts=o.living,n=entry.n
+  const id=count++,off=id*stride
+  bits[off]=entry.first;bits[off+1]=n;bits[off+2]=entry.start;bits[off+3]=entry.count
+  bits[off+4]=points;bits[off+6]=mode
+  bits[off+7]=mode===0?21:mode===1?2:o.skeleton?.bones.length||1
+  actors.fill(0,off+40,off+stride)
+  actors.fill(1,off+72,off+76)
+  const who=opts.members?.[i]||o
+  let records=history.get(who)
+  if(!records)history.set(who,records=new Map())
+  const key=opts.members?o.name:i
+  let record=records.get(key)
+  if(!record){record={tick:-2,data:new Float32Array(28)};records.set(key,record)}
+  const prev=record.data,live=record.tick===frame-1
+  world.toArray(actors,off+8)
+  if(mode<=3){
+   const a=dyn.array,k=i*dyn.stride
+   copy(actors,off+40,a,k,8)
+   actors[off+42]+=book.now.value*a[k+3]
+   if(mode<=1){
+    copy(actors,off+72,a,k+8,7)
+    if(mode===1){
+     const {caps,lifts}=opts.head,hat=a[k+14]-1
+     lifts[a[k+13]].toArray(actors,off+88)
+     if(hat>=0){caps.at[hat].toArray(actors,off+80);caps.room[hat].toArray(actors,off+84);actors[off+91]=caps.low[hat]}
+    }
+   }else{
+    opts.grip.toArray(actors,off+56);actors[off+77]=a[k+8]
+    if(o.instanceColor)copy(actors,off+72,o.instanceColor.array,i*3,3)
+   }
+  }else if(mode<=5){
+   const skeleton=o.skeleton,m=skeleton.boneMatrices,size=skeleton.bones.length*16
+   actors[off+77]=joints
+   // Three can replace the array with a larger, square bone texture.
+   // Never record the padding, only the joints of the current skeleton.
+   const same=live&&record.bones?.length===size
+   if(record.bones?.length!==size)record.bones=new Float32Array(size)
+   skeleton.update()
+   for(let k=0;k<size;k+=16){
+    copy(bones,joints*32,m,k,16)
+    copy(bones,joints*32+16,same?record.bones:m,k,16)
+    joints++
+   }
+   copy(record.bones,0,m,0,size)
+   if(mode===4){
+    const u=o.material.userData.uniforms,s=skeleton.bones[20]?.scale
+    if(s)for(let j=0;j<3;j++)actors[off+92+j]=Math.min(1,Math.max(0,s.getComponent(j)-1))
+    u.grinAt.value.toArray(actors,off+100)
+    if(u.capTop.value<90){
+     u.capAt.value.toArray(actors,off+80);u.capRoom.value.toArray(actors,off+84);actors[off+91]=u.capLow.value
+    }
+   }
+  }else if(mode===6){
+   actors[off+76]=i;actors[off+92]=opts.clock.value
+  }else{
+   opts.axis.toArray(actors,off+80);opts.centre.toArray(actors,off+82);opts.size.toArray(actors,off+84)
+   copy(actors,off+92,o.geometry.attributes.pose.array,i*4,4)
+  }
+  copy(actors,off+24,live?prev:actors,live?0:off+8,16)
+  copy(actors,off+48,live?prev:actors,live?16:off+40,8)
+  copy(actors,off+96,live?prev:actors,live?24:off+92,4)
+  copy(prev,0,actors,off+8,16);copy(prev,16,actors,off+40,8);copy(prev,24,actors,off+92,4);record.tick=frame
+  for(let j=0;j<n;j+=64)runs[work++]=(id<<16)|(j>>6)
+  b.lists[pass].push(off)
+  points+=n;indices+=entry.count
+ }
+ function collect(o,eye,cast){
+  const {mode,head}=o.living,g=o.geometry
+  if(!g.attributes.normal||!g.attributes.position?.count||!o.layers.test(eye.layers))return
+  if(o.isSkinnedMesh&&(!g.attributes.skinIndex||o.skeleton.bones.length>64||g.morphAttributes.position||o.material.transparent||mode===4&&!o.material.userData.uniforms))return
+  if(o.isSkinnedMesh&&joints+o.skeleton.bones.length>bones.length/32)return
+  const instances=o.isInstancedMesh?o.count:1
+  if(!instances||count+instances>store.limit)return
+  const start=count,v=points,c=indices,w=work
+  let b
+  for(let i=0;i<instances;i++){
+   if(o.isInstancedMesh){
+    o.getMatrixAt(i,local);world.multiplyMatrices(o.matrixWorld,local)
+    bounds.center.set(0,1,0);bounds.radius=mode===2||mode===3?3.5:2.5
+   }else{
+    world.copy(o.matrixWorld);bounds.copy(o.boundingSphere)
+   }
+   bounds.applyMatrix4(world)
+   const seen=view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||wide.intersectsSphere(bounds))
+   if(!seen&&!shade)continue
+   const entry=store.source(g,head,head&&g.attributes.who.getX(i))
+   if(!entry||points+entry.n>store.capacity||indices+entry.count>store.indexLimit){
+    if(b)for(const list of b.lists)while(list.at(-1)>=start*stride)list.pop()
+    count=start;points=v;indices=c;work=w
+    return
+   }
+   b??=batch(o)
+   add(o,i,b,mode,entry,seen?shade?1:0:2)
+  }
+  hidden.push(o)
+ }
+ function prepare(eye,camera){
+  hidden.length=groups.length=0;points=indices=joints=count=work=0
+  for(const b of batches.values()){b.mesh.visible=false;for(const list of b.lists)list.length=0}
+  const texture=book.bones
+  if(!renderer.backend.get(texture).texture)renderer.initTexture(texture)
+  if(!store.begin(renderer.backend.get(texture).texture))return
+  const cast=!!camera.sunEye
+  project(view,eye)
+  if(cast){
+   project(shadow,camera)
+   const far=book.wide()
+   project(wide,far||camera)
+  }
+  for(const ref of tracked){
+   const o=ref.deref()
+   if(!o){tracked.delete(ref);continue}
+   if(present(o,scene))collect(o,eye,cast)
+  }
+  let at=0
+  for(const [key,b] of batches){
+   if(!b.lists.some(list=>list.length)){
+    if(frame-b.used>300){b.mesh.removeFromParent();b.mesh.material.dispose();batches.delete(key)}
+    continue
+   }
+   b.used=frame;groups.push(b)
+   b.start=at
+   for(let k=0;k<3;k++){
+    for(const off of b.lists[k]){bits[off+5]=at;at+=bits[off+3]}
+    if(k===0)b.dark=at
+    if(k===1)b.end=at
+   }
+   b.last=at
+  }
+  store.skin(count,joints,work)
+ }
+ const before=scene.onBeforeRender,after=scene.onAfterRender
+ scene.onBeforeRender=function(r,s,c,...rest){
+  before.call(this,r,s,c,...rest)
+  if(r!==renderer||r._compilationPromises)return
+  if(written!==frame){written=frame;prepare(c.sunEye||c,c)}
+  for(const o of hidden){o.living.mask=o.layers.mask;o.layers.mask=0}
+  for(const b of groups){
+   const start=c.sunEye?b.dark:b.start,end=c.sunEye?b.last:b.end
+   b.mesh.visible=end>start
+   b.mesh.geometry.setDrawRange(start,end-start)
+  }
+  root.visible=true
+ }
+ scene.onAfterRender=function(r,...args){
+  if(r===renderer&&root.visible){
+   for(const o of hidden)o.layers.mask=o.living.mask
+   root.visible=false
+  }
+  after.call(this,r,...args)
+ }
+ return {step(){frame++},dispose(){
+  scene.onBeforeRender=before;scene.onAfterRender=after
+  root.removeFromParent()
+  for(const b of batches.values())b.mesh.material.dispose()
+  store.dispose()
+ }}
+}

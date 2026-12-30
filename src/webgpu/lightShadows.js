@@ -3,6 +3,7 @@ import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textur
  screenCoordinate,screenSize,uv,materialReference} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
 import {place} from './lightSurface.js'
+import {shadowCache} from './lightShadowCache.js'
 
 const size=2048
 function target(){
@@ -94,11 +95,12 @@ function camera(light,half,depth){
 
 export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=128,depth=222}={}){
  const near=target(),far=target(),wide=new T.DirectionalLight(),extra=new Set(),casters=new WeakMap()
+ const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
  const matrix=uniform(new T.Matrix4()).setGroup(renderGroup)
  const settings=uniform(new T.Vector3()).setGroup(renderGroup)
  const inverse=new T.Matrix4(),relative=new T.Matrix4(),drawnWide=new T.Matrix4()
  const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
- const at=new T.Vector3(1e6,0,0),dir=new T.Vector3()
+ const at=new T.Vector3(),dir=new T.Vector3(),origin=new T.Vector3(),ray=new T.Vector3()
  let due=true,first=true,deferred=false,ready=false
  camera(key,span,depth)
  camera(wide,reach,640)
@@ -116,11 +118,16 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   light.shadow.updateMatrices(light)
  }
  function follow(focus,sun,half=span){
-  if(half!==key.shadow.camera.right)camera(key,half,depth)
   xAxis.crossVectors(up,sun).normalize()
   yAxis.crossVectors(sun,xAxis)
-  snap(key,focus,sun,half,depth/2)
-  if(at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
+  // A step need not slide the whole map. Leave the eye in the central
+  // eighth and move the sun by about a texel at half the map radius.
+  if(!ready||origin.distanceToSquared(focus)>(half/8)**2||ray.dot(sun)<.9999995||half!==key.shadow.camera.right){
+   if(half!==key.shadow.camera.right)camera(key,half,depth)
+   origin.copy(focus);ray.copy(sun)
+   snap(key,focus,sun,half,depth/2)
+  }
+  if(!ready||at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
    at.copy(focus);dir.copy(sun)
    snap(wide,focus,sun,reach,320)
    due=true
@@ -132,23 +139,32 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   shadow.camera.layers.mask=eye.layers.mask
   shadow.camera.sunEye=eye
   renderer.setRenderTarget(target)
-  renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
-   if(!object.castShadow&&!(light===wide&&extra.has(object)))return
-   let m=casters.get(source)
-   if(!m||m.sourceVersion!==source.version){
-    if(m)m.dispose()
-    m=new Caster(source);m.sourceVersion=source.version
-    casters.set(source,m)
-   }
-   m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest
-   renderer.renderObject(object,scene,cam,geometry,m,group,lights,clip)
+  const cache=light===wide?distant:close
+  cache.draw(renderer,scene,light,(stage,clear,accept)=>{
+   shadow.camera.stageShadow=stage
+   renderer.autoClear=clear
+   renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
+    if(!object.isStageBatch){
+     if(!object.castShadow&&!(light===wide&&extra.has(object)))return
+     if(!accept(object,geometry,source))return
+    }
+    let m=casters.get(source)
+    if(!m||m.sourceVersion!==source.version){
+     if(m)m.dispose()
+     m=new Caster(source);m.sourceVersion=source.version
+     casters.set(source,m)
+    }
+    m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest
+    renderer.renderObject(object,scene,cam,geometry,m,group,lights,clip)
+   })
+   renderer.render(scene,shadow.camera)
   })
-  renderer.render(scene,shadow.camera)
  }
  // A frame graph can skip the near pass when the eye and casters stand
  // still. If both keep moving, give a deferred far pass the next frame.
  function draw(scene,eye,nearDue=true){
   if(!ready)return
+  if(distant.dirty(scene,renderer))due=true
   const redraw=first||nearDue&&!deferred,redrawWide=first||due&&!redraw
   if(!redraw&&!redrawWide)return
   const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
@@ -175,5 +191,5 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   far(mesh){extra.add(mesh);return mesh},
   refresh(){due=true},
   sample:(at,normal)=>filter({near,far,matrix,settings},at,normal),
-  dispose(){near.dispose();far.dispose();extra.clear()}}
+  dispose(){close.dispose();distant.dispose();near.dispose();far.dispose();extra.clear()}}
 }

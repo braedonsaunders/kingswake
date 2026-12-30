@@ -1,7 +1,7 @@
 import {attribute,varying,vec3,int,mat4} from 'three/tsl'
 import {matrix} from './webgpu/land.js'
 import {snowOn,weathering} from './seasonView.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {streetRandom} from '../shared/streets.js'
 import {reserved} from '../shared/grove.js'
 import {leafy,sward} from './foliage.js'
@@ -127,7 +127,7 @@ function duff(){
  return m
 }
 
-export function bedding(group,chart){
+export function bedding(root,chart,quality){
  // Laid over the ground at sixteen places, or a flat patch would cut into every hump.
  const inner=.56,spots=Array.from({length:16},(_,k)=>{const a=(k%8)*tau/8;return [cos(a)*(k<8?inner:1),sin(a)*(k<8?inner:1)]}),pos=[0,0,0],uv=[.5,.5],index=[]
  for(const [u,v] of spots){pos.push(u,0,v);uv.push(.5+u/2,.5-v/2)}
@@ -143,8 +143,17 @@ export function bedding(group,chart){
   const y=heights.element(k.div(int(4))).element(k.mod(int(4))).div(fade.max(.001))
   return vec3(position.x,slot.lessThan(.5).select(0,y),position.z)
  }}
- const layer=group('Pine duff',g,mat,room),m=new T.Matrix4()
- return function anchor(n,distance){
+ // This translucent layer must draw after the ground, outside the opaque stage.
+ const mesh=new T.InstancedMesh(g,mat,room),m=new T.Matrix4(),color=new T.Color()
+ mesh.name='Pine duff'
+ mesh.renderOrder=-12
+ mesh.frustumCulled=false
+ mesh.receiveShadow=quality!=='low'
+ mesh.instanceMatrix=new T.StorageInstancedBufferAttribute(mesh.instanceMatrix.array,16).setUsage(T.DynamicDrawUsage)
+ mesh.setColorAt(0,color)
+ mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+ root.add(mesh)
+ function anchor(n,distance){
   const stone=n.type==='rock',r=stone?n.s*1.72:.71+3.51*n.radius
   if(distance>20*20||n.y<.07)return
   const {x,y,z}=n,C=cos(n.angle),S=sin(n.angle)
@@ -154,9 +163,15 @@ export function bedding(group,chart){
   }
   const {dx,dz}=n.gradient,c=r*C,s=r*S,fade=1-T.MathUtils.smoothstep(distance,14**2,20**2);if(fade<.02)return
   m.set(c,0,-s,x,c*dx+s*dz,fade,c*dz-s*dx,y+.024,s,0,c,z,0,0,0,1)
-  const i=stone?layer(m,.34,.48,.59):layer(m);if(i===undefined)return
-  lie.array.set(n.gradient.lie,16*i);lie.needsUpdate=true
+  if(mesh.count===room)return
+  mesh.setMatrixAt(mesh.count,m)
+  mesh.setColorAt(mesh.count,stone?color.setRGB(.34,.48,.59):color.setRGB(1,1,1))
+  lie.array.set(n.gradient.lie,16*mesh.count++)
  }
+ return {anchor,begin(){mesh.count=0},end(){
+  mesh.visible=mesh.count>0
+  if(mesh.visible)for(const a of [mesh.instanceMatrix,mesh.instanceColor,lie])a.needsUpdate=true
+ }}
 }
 
 // A fruiting body has a fluted skirt, pale gills and a sunken amber cap.
