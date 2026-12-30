@@ -172,8 +172,8 @@ function ledgeGeometry(variant){
     const turn=max(0,abs(x)-.78)*4.5
     const chip=sin(17*x+variant*4+side)*.12
     const front=z+max(0,taper)*.56+turn+(split?.22:0)+warp+nick+chip*max(0,1-abs(y))
-    const inset=side===(variant===1?-1:1)?.33:0
-    return [x+cut+y*.024,y*.91+warp+nick,z===heelDepth?z:max(-1,front+inset),c*(split?.68:1)]
+    const inset=side===(variant===1?-1:1)?.58:0
+    return [x+cut+y*.024,y*(.91-.43*inset)+warp+nick,z===heelDepth?z:max(-1,front+inset),c*(split?.68:1)]
    })
    for(let k=0;k<row.length;k++){
     const j=(k+1)%row.length
