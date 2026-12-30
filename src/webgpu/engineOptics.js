@@ -201,10 +201,11 @@ function expose(t,meter,u){
  })
  const light=exp(sum.div(n)),auto=clamp(pow(float(.215).div(light),.52),.74,2.3)
  const stop=auto.sub(u.clearDay.mul(.12,max(0,auto.sub(1.16))))
- const night=mix(clamp(stop,.92,1.2),stop,u.day)
+ // The eye opens slowly in shade. A passing lamp closes it faster.
+ const night=mix(clamp(auto.mul(1.07),1.05,2.04),stop,u.day)
  const want=mix(night,mix(1.2,.86,u.day),u.dusk).mul(u.owl.mul(1.9).mul(u.day.oneMinus()).add(1))
  const was=sample(meter,vec2(.5)).r
- return vec4(u.fresh.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,1.1))).oneMinus())))
+ return vec4(u.fresh.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,mix(.34,1.1,u.day)))).oneMinus())))
 }
 // Columns, because mat3 reads plain numbers row by row.
 function curve(c){
@@ -228,10 +229,17 @@ function grade(t,bloom,meter,levels,u,low,portrait){
   If(u.lens.w.greaterThan(0),()=>{c.assign(mix(c,sample(portrait).rgb,smoothstep(0,.85,sample(t).a).mul(u.lens.w)))})
  }
  const halo=sample(bloom).rgb.div(levels)
- c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)).mul(sample(meter,vec2(.5)).r.mul(1.06)))
+ c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)))
+ // Keep a flame and the bright wood around it warm. Only the dim end
+ // of the curve gets the blue shift and the extra stop of adaptation.
+ const warm=smoothstep(.05,.23,c.r.sub(c.b))
+ const shade=u.day.oneMinus().mul(smoothstep(.035,.34,luma(c)).oneMinus(),warm.mul(.74).oneMinus()).toVar()
+ const gain=sample(meter,vec2(.5)).r
+ c.mulAssign(mix(min(gain,1.2),gain,u.day.add(shade)).mul(1.06))
  const lum=luma(c).toVar(),tint=mix(vec3(.93,.99,1.10),vec3(1.03,1,.965),smoothstep(.012,.42,lum))
  c.mulAssign(mix(vec3(.93,.99,1.09),tint,u.day))
- c.assign(max(vec3(0),mix(vec3(lum),c,1.09)))
+ c.assign(max(vec3(0),mix(vec3(lum),c,mix(1.09,.57,shade))))
+ c.mulAssign(vec3(.08,.21,.39).mul(shade).add(1))
  let lift=vec3(u.day.mul(.55))
  if(!low)lift=lift.sub(vec3(.43,.35,.22).mul(u.clearDay,smoothstep(.012,.063,lum)))
  c.mulAssign(lift.mul(exp(lum.mul(-9))).add(1))
@@ -240,13 +248,12 @@ function grade(t,bloom,meter,levels,u,low,portrait){
  const top=peak(c),white=curve(vec3(top)).r,kept=c.div(max(top,.0001)).mul(white)
  c.assign(mix(curve(c),mix(kept,vec3(white),smoothstep(1,14,top)),.38))
  const srgb=mix(c.mul(12.92),pow(max(c,0),vec3(1/2.4)).mul(1.055).sub(.055),c.greaterThan(.0031308))
- const grain=dither(screenCoordinate.add(u.frame.mul(17)),u.frame).sub(.5)
- return vec4(srgb.add(grain.mul(u.day.oneMinus().mul(.0055).mul(smoothstep(0,.35,lum).oneMinus()).add(.004))),1)
+ return vec4(srgb,1)
 }
 
 export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?3:6
- // The grade writes sRGB itself, with grain measured in display values.
+ // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  const u={lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
