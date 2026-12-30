@@ -31,7 +31,9 @@ function wall(q,mineral,joints){
  // the undercut stays dark and water runs down from the open joints.
  const high=smoothstep(3,5.4,q.y).toVar()
  If(high.greaterThan(0),()=>{
-  const shelf=texture(joints,vec2(q.x.div(48),q.y.div(13).sub(q.x.div(48))).add(vein.ra.mul(.031),wash.bg.mul(.105))).toVar()
+  // The projecting shelves rise 15 cm per metre along the face.
+  // A full 7.2 m bed in 48 m keeps this dip across tile boundaries.
+  const shelf=texture(joints,vec2(q.x.div(48),q.y.div(7.2).sub(q.x.div(48))).add(vein.ra.mul(.031),wash.bg.mul(.105))).toVar()
   const run=mineral(vec2(q.x.div(12),q.y.div(42)).add(vein.rg.mul(.062))).toVar()
   const lip=shelf.b.sub(.502).mul(3.1).clamp(-1,1)
   const open=high.mul(smoothstep(.44,.69,wash.b.mul(.63).add(vein.r.mul(.37)))).toVar()
