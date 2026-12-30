@@ -142,4 +142,47 @@ fn world(m:mat4x4f,scale:f32,s:vec4f)->vec4f{
   if(late){atomicAdd(&stats.recovered,1u);}
  }
  if(!late){pending[i]=waiting|select(0u,2u,seen);}
+}
+
+// One workgroup per indirect draw. Count the runs before overwriting
+// the list, keeping the original instance and its level fade together.
+// Bound local storage to 8 KiB of rows. In very large crowds each run
+// of 1024 is sorted independently. Bins double in depth from 16 metres.
+var<workgroup> lanes:array<atomic<u32>,8>;
+var<workgroup> rows:array<vec2u,1024>;
+var<workgroup> size:u32;
+@compute @workgroup_size(64) fn nearFirst(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+ let d=group.x;
+ if(lane==0u){size=atomicLoad(&draws[d].count);}
+ let n=workgroupUniformLoad(&size);
+ if(n<4u){return;}
+ let part=spans[d];
+ for(var start=0u;start<n;start+=1024u){
+  if(lane<8u){atomicStore(&lanes[lane],0u);}
+  workgroupBarrier();
+  let run=min(n-start,1024u);
+  for(var j=lane;j<run;j+=64u){
+   let entry=visible[part.list+start+j];
+   let p=pose[entry&0xffffffu]*vec4f(part.sphere.xyz,1.);
+   let z=(view.now.clip*p).w;
+   let bin=clamp(i32(firstLeadingBit(u32(max(z,1.))))-3,0,7);
+   let rank=atomicAdd(&lanes[bin],1u);
+   rows[j]=vec2u(entry,(u32(bin)<<16u)|rank);
+  }
+  storageBarrier();
+  workgroupBarrier();
+  var offset=0u;
+  if(lane<8u){
+   for(var b=0u;b<lane;b++){offset+=atomicLoad(&lanes[b]);}
+  }
+  workgroupBarrier();
+  if(lane<8u){atomicStore(&lanes[lane],offset);}
+  workgroupBarrier();
+  for(var j=lane;j<run;j+=64u){
+   let item=rows[j];
+   let index=atomicLoad(&lanes[item.y>>16u])+(item.y&65535u);
+   visible[part.list+start+index]=item.x;
+  }
+  workgroupBarrier();
+ }
 }`

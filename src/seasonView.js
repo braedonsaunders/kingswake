@@ -1,4 +1,6 @@
-import {attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
+import {anchored} from './webgpu/land.js'
+import {packedSnow} from './webgpu/landSnow.js'
+import {Fn,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
 import {Vector4} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
@@ -58,9 +60,23 @@ export function snowOn(m,grass=false,kind=''){
    const straw=c.dot(vec3(.39,.5,.11)).mul(vec3(1.52,1.03,.52))
    return mix(mix(c,straw,frost.x.mul(.7).add(frost.y.mul(.65)).min(1)),vec3(.56,.63,.72),frost.z.mul(.83))
   }
-  const flakes=c.g.mul(.7).min(.09).add(.94)
+  let flakes=c.g.mul(.7).min(.09).add(.94)
+  if(kind==='pave'||kind==='boardwood'||kind==='bridge'){
+   const {near,origin}=anchored(args.at)
+   flakes=flakes.mul(packedSnow(near.xz,origin.xz).mul(.46).oneMinus())
+  }
   return mix(c,vec3(.96,.965,.97).mul(flakes),dust.mul(.965))
  }}
+ // On town roofs the second UV runs up from the eave. Leave the
+ // outer edge touching its board and lift both slopes to the ridge.
+ if(!base.place&&(kind==='slate'||/^House · (roof|slate)$/.test(m.name))){
+  m.kw.place=({position,normal})=>Fn(builder=>{
+   const bank=kind==='slate'?smoothstep(0,1,uv().y).mul(smoothstep(.14,.55,normal.y)):.38
+   const p=position.add(vec3(0,smoothstep(.02,.95,frost.z).mul(.09,bank),0))
+   if(builder.needsPreviousData())positionPrevious.assign(p)
+   return p
+  })()
+ }
  if(!grass)m.kw.bump=args=>mix(base.bump?base.bump(args):args.normal,face,dust.mul(.67)).normalize()
 }
 // The snag carries bare twigs on its sheet all year.

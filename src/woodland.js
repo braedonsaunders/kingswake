@@ -1,3 +1,5 @@
+import {trail} from './webgpu/landSnow.js'
+import {weathering} from './seasonView.js'
 import {sceneStage} from './webgpu/stage.js'
 import {cards} from './woodlandCards.js'
 import {grove} from './woodlandStage.js'
@@ -112,6 +114,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
  for(const p of source.ports)district(source,p)
  const map=plate('portraits')
  const reach=quality==='low'?66:quality==='high'?165:128
+ const tracks=trail()
  const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
  clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
  clock.heading={value:new T.Vector2(1,0)}
@@ -305,6 +308,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
   const {x,z}=camera.position,province=g.w?.province
   clock.time.value=g.clock%3600
   clock.contact.value.copy(camera.position)
+  tracks.update(g,x,z,weathering.snow)
   // A few nearby bodies lay the grass over as they pass.
   let count=0
   if(g.players?.length>1)for(const other of g.players){
@@ -398,6 +402,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
  })
  update.hush=clock.hush.value
  update.dispose=()=>{
+  tracks.clear()
   for(const stream of rings)stream.dispose()
   above.dispose();scrub.dispose();patches.dispose();stage.dispose()
  }
