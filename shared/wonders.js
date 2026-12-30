@@ -571,6 +571,7 @@ export function planWonders(s){
   s.dirt=(s.settle.paths||[]).map(p=>[...p])
  }
  for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
+ for(const [x,z,r] of s.settle.bare||[])s.clear.push({x,z,r})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
   // On the oars the bow reaches the jetty well before the rower.

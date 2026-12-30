@@ -3123,17 +3123,19 @@ export default [
   ]},
 
  {id:'stop-eel-weir',size:'stop',kind:'Stone fish weir',on:'shore',
-  name:'Willow-Wattle Fish Weir',x:-21915,z:-1205,yaw:2.88,r:15,
-  text:'Low V-shaped lines of stacked river cobbles and woven willow hurdles jut from the creek mouth into clear shallows, channelling pickerel and eels straight toward a basket trap.',
+  name:'Willow-Wattle Fish Weir',x:-21100,z:-680,yaw:1.96,r:15,
+  sight:[[0,20,18],[0,-12,12]],
+  bare:[[-1.5,2.0,2.6],[0.8,1.8,2.2]],
+  text:'Low V-shaped lines of stacked river cobbles and woven willow hurdles jut from the shore into clear shallows, channelling pickerel and eels straight toward a basket trap.',
   buildings:[],
   props:[
-   {type:'stones',x:0,z:2,a:.1},
-   {type:'nets',custom:'eel-weir-creel',x:-3,z:0,a:-.4},
-   {type:'fishrack',x:4,z:-1,a:.2}
+   {type:'stones',x:1.0,z:1.6,a:.1},
+   {type:'nets',custom:'eel-weir-creel',x:-1.5,z:2.0,a:-.25},
+   {type:'fishrack',x:3.2,z:-1.4,a:.2}
   ],
-  paths:[[0,-2,0,24,1.1]],
+  paths:[[0,-1.5,0,-10,1.0]],
   finds:[
-   {id:'eel-weir-basket',x:-3,z:0,y:.6,label:'Lift the woven willow creel',text:'Two fat fresh pickerel flop inside the wet willow trap alongside a dry packet of braided twine and spit-roasted fish left on the smoking rack.',give:{fish:3,spitfish:1}}
+   {id:'eel-weir-basket',x:-1.5,z:2.0,y:.6,label:'Lift the woven willow creel',text:'Two fat fresh pickerel flop inside the wet willow trap alongside a dry packet of braided twine and spit-roasted fish left on the smoking rack.',give:{fish:3,spitfish:1}}
   ]},
 
  {id:'stop-lighthouse-lens',size:'stop',kind:'Shoal beacon post',on:'island',
