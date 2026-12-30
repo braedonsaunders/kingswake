@@ -257,7 +257,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
    const zero=()=>float(0).toVar()
    s={rgb:vec3(0).toVar(),skin:zero(),gloss:zero(),steel:zero(),nap:zero(),bare:zero(),mane:zero(),wet:zero(),deep:float(1).toVar(),rise:zero(),tilt:vec2(0).toVar()}
    s.flush=zero()
-   if(maps){
+   if(u.eye){
     s.glint=zero();s.bounce=vec3(0).toVar()
    }
    const part=attribute('part','vec4')
@@ -268,7 +268,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
     const head=part.x.greaterThan(254.5)
     If(head,()=>face(s,u,sample,true)).Else(()=>body(s,u,sample,true))
     If(s.skin.greaterThan(.5),()=>{
-     if(maps){
+     if(u.eye){
       // The portrait and the body have different painted necks. Both
       // meet at the same unshaded skin colour across the welded ring.
       const p=data.p,below=u.beardAt.y.sub(p.y)
@@ -277,7 +277,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
       s.bare.assign(max(s.bare,neck))
      }
      pores(s,u,data.p,head)
-     if(maps)If(u.beardAt.w.greaterThan(1.5),()=>{
+     if(u.eye)If(u.beardAt.w.greaterThan(1.5),()=>{
       const p=data.p,x=p.x.abs(),below=u.beardAt.y.sub(p.y)
       // A high linen front and a doubled stand collar. Follow the dip
       // of the throat and keep the placket centred over the sternum.

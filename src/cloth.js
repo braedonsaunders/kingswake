@@ -58,13 +58,14 @@ function bringForward(base){
   if(!bump('ktx-lo:'+path)&&!bump('ktx-full:'+path))bump('ktx-hi:'+path)
  }
 }
-export function outfitted(material){
+export function outfitted(material,closeUp=false){
  const {portrait,hair,outfit}=material.userData
  if(!gpu||!outfit)return true
  let ready=true
  for(const f of [portrait,hair]){
-  if(!f?.id||f.street)continue
-  f.seat(true)
+  if(!f?.id)continue
+  if(closeUp||!f.street)f.seat(true)
+  if(f.street)continue
   bringForward('/folk/heads/'+f.id)
   ready=false
  }
@@ -229,11 +230,14 @@ export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,si
  const m=new T.MeshStandardMaterial({name:'Figure · '+name,metalness:0,shadowSide:T.FrontSide}),vats=vatsFor(dyes,h?.skin||[1,1,1],tan),sun=new T.Vector4(...sunned(tan),1)
  const bNo=beardNo[beard]||0,swap=hairStyle&&hairStyle!==face?1:0,skinLayer=(sex?sex==='w':face?.startsWith('w'))?1:0
  const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},hairMap:{value:hf?hf.map:nobody[0]},skinUV:{value:new T.Vector2(.25,.26)},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},hairMane:{value:new T.Vector4(...(hMane||[.1,.1,.1]),hMane?1:0)},hairCut:{value:new T.Vector4(h?.marks?.eyes?.[0]?.[1]||.82,h?.marks?.mid?.[2]||-.13,swap,bNo)},beardAt:{value:new T.Vector4(...(h?.marks?.mouth||[0,.75,-.15]),skinLayer)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},glove:{value:new T.Vector4(...(glove==null?[0,0,0]:lin(glove).toArray()),glove==null?0:1)},grinAt:{value:new T.Vector3(0,-9,0)},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
+ // In the mirror there is no crowd record to supply the measurements.
+ own.eye={value:new T.Vector3(...(h?.marks?.eyes?.[1]||[0,0,0]))}
+ own.age={value:h?.age??1}
+ own.gaze={value:new T.Vector3(0,0,1)}
+ own.detail={value:1}
  m.defines={...m.defines,KW_FIGURE:1};m.userData.uniforms=own;m.userData.vats=vats
  m.userData.portrait=f
  if(hf)m.userData.hair=hf
- // Individual draws outside the batched crowd include the mirror.
- m.onBeforeRender=()=>{f.seat?.(true);hf?.seat(true)}
  m.kw=complexion(own)
  return m
 }
