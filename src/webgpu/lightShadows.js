@@ -8,7 +8,7 @@ import {shadowCache} from './lightShadowCache.js'
 // Each cascade keeps its own projection binding. With a shared camera
 // uniform a recorded near draw could replay the far camera's projection.
 function projection(){
- return {casters:new WeakMap(),clip:uniform(new T.Matrix4()).setGroup(renderGroup)}
+ return {casters:new WeakMap(),opaque:new Map(),clip:uniform(new T.Matrix4()).setGroup(renderGroup)}
 }
 
 function target(size){
@@ -70,10 +70,12 @@ function filter({near,far,matrix,settings},at,normal){
  return mix(1,lit,settings.z)
 }
 
+const sideOf=m=>m.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][m.side]
+
 class Caster extends T.NodeMaterial{
  constructor(source,clip){
   super()
-  this.side=source.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][source.side]
+  this.side=sideOf(source)
   this.fog=this.colorWrite=false
   this.sunClip=clip
   this.kw=source.kw
@@ -101,6 +103,30 @@ class Caster extends T.NodeMaterial{
   place(this.kw)
   return super.setupPosition(builder)
  }
+}
+
+// Plain opaque walls and people need only their position and cull side.
+// Keep custom vertex work, cutouts and the two sun projections separate.
+function caster(view,source){
+ const {casters,opaque,clip}=view
+ if(!source.alphaTest&&!source.positionNode&&!source.displacementMap&&(!source.kw?.place||source.kw.stageLayout)){
+  const side=sideOf(source),layout=source.kw?.stageLayout,key=(layout||'plain')+'/'+side
+  let m=opaque.get(key)
+  if(!m){
+   // Keep no reference to the first wall or its textures.
+   m=new Caster({shadowSide:side,alphaTest:0,kw:layout?source.kw:null},clip)
+   opaque.set(key,m)
+  }
+  return m
+ }
+ let m=casters.get(source)
+ if(!m||m.sourceVersion!==source.version){
+  if(m)m.dispose()
+  m=new Caster(source,clip);m.sourceVersion=source.version
+  casters.set(source,m)
+ }
+ m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest
+ return m
 }
 
 function camera(light,half,depth,size){
@@ -170,7 +196,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   shadow.camera.layers.mask=eye.layers.mask
   shadow.camera.sunEye=eye
   renderer.setRenderTarget(target)
-  const cache=light===wide?distant:close,{casters,clip:sunClip}=light===wide?remote:local
+  const cache=light===wide?distant:close,view=light===wide?remote:local
   cache.draw(renderer,scene,light,(stage,clear,accept)=>{
    shadow.camera.stageShadow=stage
    renderer.autoClear=clear
@@ -179,14 +205,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
      if(!object.castShadow&&!(light===wide&&extra.has(object)))return
      if(!accept(object,geometry,source))return
     }
-    let m=casters.get(source)
-    if(!m||m.sourceVersion!==source.version){
-     if(m)m.dispose()
-     m=new Caster(source,sunClip);m.sourceVersion=source.version
-     casters.set(source,m)
-    }
-    m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest
-    renderer.renderObject(object,scene,cam,geometry,m,group,lights,clip)
+    renderer.renderObject(object,scene,cam,geometry,caster(view,source),group,lights,clip)
    })
    renderer.render(scene,shadow.camera)
   })
@@ -222,5 +241,8 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   far(mesh){extra.add(mesh);return mesh},
   refresh(){due=true},
   sample:(at,normal)=>filter({near,far,matrix,settings},at,normal),
-  dispose(){close.dispose();distant.dispose();near.dispose();far.dispose();extra.clear()}}
+  dispose(){
+   for(const view of [local,remote])for(const m of view.opaque.values())m.dispose()
+   close.dispose();distant.dispose();near.dispose();far.dispose();extra.clear()
+  }}
 }
