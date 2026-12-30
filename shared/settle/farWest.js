@@ -2807,7 +2807,7 @@ const spyglassTripod = {
  name:'Spyglass Tripod',x:-38026,z:-1709,yaw:0.79,r:15,
  text:'A crooked cedar tripod lashed with wire holding a weathered brass spyglass aimed across West Arm squarely at a rival lumber company’s cordwood landing.',
  props:[
-  {type:'telescope',x:0,z:0,a:0},
+  {type:'telescope',custom:'watchman-spyglass-tripod',x:0,z:0,a:0},
   {type:'bench',x:-2,z:-1,a:.2},
   {type:'crates',x:2,z:-1,a:-.3},
   {type:'lantern',x:1,z:-2,a:0}
@@ -3126,7 +3126,7 @@ const runawayOxHollow = {
  sight:[[0,22,16]],
  buildings:[],
  props:[
-  {type:'barrels',x:-2.2,z:-.6,a:.3}
+  {type:'barrels',custom:'ox-cider-barrel',x:-2.2,z:-.6,a:.3}
  ],
  paths:[[4.8,9.5,1.2,1.8,.65]],
  beasts:[
