@@ -81,6 +81,8 @@ export function* makeSettleLife(kit,boats=[]){
   const want=name||null
   if(q.toolNow===want)return
   if(q.toolNow&&q.tools.has(q.toolNow))q.tools.get(q.toolNow).visible=false
+  if(q.bow)q.bow.visible=want==='fiddle'
+  if(want==='fiddle'&&!q.bow)q.bow=given(q.group,'fiddlebow')
   q.toolNow=want
   q.o.tool=want
   if(!want)return
@@ -302,12 +304,13 @@ export function* makeSettleLife(kit,boats=[]){
     const ty=at.elevated?(at.y??ground(tx,tz)):ground(tx,tz)
     q.o.x=tx;q.o.z=tz;q.o.y=ty
     q.o.a=ta;q.o.pose=pose;q.o.act=moving||panic||chat||held?null:at.act||null;q.o.speed=speed;q.o.first=!!first;q.o.indoors=at.indoors
+    q.o.sits=at.seated?.5:0
     q.o.turns=!moving&&!panic&&!chat
     const pd=eye?hypot(q.o.x-eye.x,q.o.z-eye.z):99
     if(eye&&pd<1.15&&!q.bumped&&moved){q.bumped=true;qcShoutFrom(g,s,kit,q,'bump')}
     else if(pd>1.45)q.bumped=false
     setTool(q,pd<34?tool:null)
-    q.free=tool||pose==='fiddle'||pose==='lute'?0:pose?1:2
+    q.free=tool||pose==='fiddle'||pose==='lute'||pose==='accordion'?0:pose?1:2
     q.group.position.set(q.o.x,q.o.y,q.o.z)
 
     // Greet approaching player when calm (wave/hat-touch/nod + occasional voice bark).
@@ -422,6 +425,7 @@ export function* makeSettleLife(kit,boats=[]){
   dispose(){
    dropQc()
    for(const q of folk.all){
+    q.bow?.removeFromParent()
     if(q.tools)for(const m of q.tools.values())m.removeFromParent()
    }
    folk.dispose();flocks.dispose()

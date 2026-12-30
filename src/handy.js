@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {single,has} from './props.js'
+import {upright} from './propGrips.js'
 // Whatever somebody has in a hand while they talk. The words say that they point
 // with a spoon, and it is a poor sort of spoon that is only in the words.
 const {PI,min}=Math
@@ -27,11 +28,10 @@ export function slate(lines=[],w=.3,h=.225){
 }
 // In a closed fist with the thumb up. How far the middle of it is from the palm,
 // how high the hand takes it, and how it is turned: [reach, grip, turn, size].
-const grips={jug:[.1,.15,PI],pitcher:[.095,.15,PI],mug:[.07,.065,PI],tankard:[.1,.085,PI],goblet:[.026,.08,0],beaker:[.026,.08,0],hammer:[.022,.07,PI/2],ledger:[.112,.13,PI/2],slate:[.148,.02,0]}
 export function fist(name,{s=1,lines,left=false}={}){
  const at=new T.Group();at.position.set(.012,-.085,0);at.name='In hand'
  if(name==='spoon'){const m=has(name)&&single(name);if(!m)return null;m.scale.setScalar(1.3*s);m.position.set(.012,-.05,-.12);m.rotation.set(PI-.45,0,PI/2);at.add(m);return at}
- const [reach,grip,turn]=grips[name],m=name==='slate'?slate(lines,.25,.19):has(name)&&single(name);if(!m)return null
+ const [reach,grip,turn]=upright[name],m=name==='slate'?slate(lines,.25,.19):has(name)&&single(name);if(!m)return null
  const up=new T.Group();up.rotation.x=-PI/2;m.scale.setScalar(s);m.rotation.y=left?PI-turn:turn;m.position.set((left?-reach:reach)*s,-grip*s,0);if(left)at.position.x*=-1;up.add(m);at.add(up);return at
 }
 // What each innkeeper has hold of when there is somebody at the bar.
