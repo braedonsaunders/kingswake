@@ -192,7 +192,7 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
  const reach=quality==='high'?620:low?300:460,step=quality==='high'?2.5:low?4:3
  const aloft={value:new T.Vector3(1,reach,from)}
  const blades=quality==='high'?9:low?5:7
- const tiles=new Map(),pending=[],patches=cards(stage,quality==='high'?12288:low?1024:5120)
+ const tiles=new Map(),pending=[],patches=cards(stage,quality==='high'?13312:low?2048:6144)
  const crowns=picture(aloft,sunAt,shade,blades,false,patches)
  if(!low)patches.shadows(root,tiles,picture(aloft,sunAt,shade,blades,true,patches),corners)
  let sx=Infinity,sz=Infinity
@@ -282,7 +282,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  scene.add(root)
  const grid=56,span=grid*spacing,full=quality==='high'?1900:quality==='low'?950:1500
  const aloft={value:new T.Vector3(0,full,detail)},sunAt={value:new T.Vector3(0,1,0)},shade={value:new T.Color(.5,.54,.62)}
- const patches=cards(stage,quality==='high'?26624:quality==='low'?10240:20480)
+ const patches=cards(stage,quality==='high'?28672:quality==='low'?11264:20480)
  const crowns=picture(aloft,sunAt,shade,0,false,patches)
  const corners=new T.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3)
  const tiles=new Map(),pending=[]
