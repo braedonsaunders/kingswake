@@ -84,7 +84,7 @@ In this order. Found in a two-player playtest on 29 December.
 - A reason to ride a road twice, such as carrying flour.
 - People at the small stops that have nobody.
 - Boulders come through the firebox at the Bear Landing Griddle.
-- Check that the livery keeper sells horses again after giving advice.
+- ~~Check that the livery keeper sells horses again after giving advice.~~ He does: what is left to ask comes back under the answer.
 - Look inside the village buildings, and fix props that are out of place.
 - A heavier load test, and the two outdated tests. `play.mjs` is one.
 
