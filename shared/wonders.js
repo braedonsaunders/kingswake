@@ -126,6 +126,8 @@ function landmark(s,pr,built){
  case 'doors':break
  default:return
  }
+ const glow={'mary-bright':6.4,'grand-stair':16,carousel:4,pickerel:3.4,'ice-hill':4.8,doors:1,'drowned-roof':2.4,ballroom:5}[pr.custom]
+ if(glow)(s.beacon??=[]).push({...from(pr,0,pr.custom==='pickerel'?3.47:0),get y(){return (pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr))+glow},night:true,far:true,size:7,colour:['ice-hill','drowned-roof'].includes(pr.custom)?0x81dcff:0xffb966})
  s.view=Math.max(s.view,520+Math.hypot(pr.x,pr.z)*1.7)
  if(pr.custom!=='drowned-roof')s.clear.push({x:pr.x,z:pr.z,r:pr.custom==='doors'?16:10,lawn:true})
 }
