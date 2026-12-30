@@ -52,8 +52,8 @@ export function snowOn(m,grass=false,kind=''){
  }
  if(kind==='bridge')dust=dust.mul(smoothstep(.1,.36,coord.x.abs().sub(.79).abs()).mul(.58).add(.42))
  if(kind==='deck')dust=dust.mul(.48)
- m.kw={...base,key:(base.key||'')+(grass?' grass':' roof ')+kind,colour:args=>{
-  const c=base.colour?base.colour(args):args.colour
+ m.kw={...base,key:(base.key||'')+(grass?' grass':' roof ')+kind,tint:args=>{
+  const c=base.tint?base.tint(args):args.colour
   if(grass){
    const straw=c.dot(vec3(.39,.5,.11)).mul(vec3(1.52,1.03,.52))
    return mix(mix(c,straw,frost.x.mul(.7).add(frost.y.mul(.65)).min(1)),vec3(.56,.63,.72),frost.z.mul(.83))
