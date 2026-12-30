@@ -24,24 +24,27 @@ const holdTime=650
 // One counter for both sides of a deal. A changing source returns fresh data,
 // never DOM. Keep the clerk's replies and stock updates out of the search box.
 export function makeCounter(g,{modal,page,resume,turn}){
- let root,grid,find,source,s,section,mode,order,rows,index,amount,model,showing,stamp,held,trying,compared
+ let root,grid,find,source,s,section,mode,order,rows,index,amount,model,showing,stamp,held,trying,compared,inTabs
  const get=k=>root.querySelector('.ct-'+k)
  const active=()=>g.mode==='dialog'&&!!root?.isConnected&&!root.parentElement.hidden
  const item=()=>rows[index]
  const sellable=i=>i.actions?.sell!==false&&(i.sell!=null||i.actions?.sell)&&i.have>=(i.lot||1)
  const trade=(i,op)=>op==='sell'?sellable(i):i.actions?.buy!==false&&!i.onlySell
  const label=(i,op)=>i.actions?.[op]||labels[op]
- const price=(i,op,n)=>i.quote?i.quote(op,n):op==='sell'?i.sell*n:i.price==null?null:i.price*n
+ const price=(i,op,n)=>i.quote?i.quote(op,n):op==='sell'?i.sell==null?null:i.sell*n:i.price==null?null:i.price*n
  function limit(i,op){
   if(op==='sell')return min(floor(i.have/(i.lot||1)),i.want??Infinity)
   const room=i.limit??i.stock??s.amounts?.at(-1)??1
   return min(i.stock??room,room,i.quote||!i.price||s.purse==null?room:floor(s.purse/i.price))
  }
- const why=(i,op,n)=>op==='sell'?i.refuse||(!limit(i,op)?'Not wanted':''):i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough crowns':!limit(i,op)?'No room':'')
+ function why(i,op,n){
+  if(op==='sell')return i.refuse||(!limit(i,op)?'Not wanted':i.quote&&!price(i,op,n)?'Too few':'')
+  return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough crowns':!limit(i,op)?'No room':'')
+ }
  function open(data){
   source=data;s=typeof data==='function'?data():data
   section=s.section??0;mode=s.mode||'buy';order='kind';rows=[];index=0;amount=s.amounts?.[0]||1
-  trying=compared=false;held=null;stamp=showing=''
+  inTabs=trying=compared=false;held=null;stamp=showing=''
   page(s.page||'counter')
   modal('','','')
   root=document.querySelector('#dialog').firstElementChild
@@ -67,9 +70,9 @@ export function makeCounter(g,{modal,page,resume,turn}){
    else if(k==='mode')switchTo(mode==='buy'?'sell':'buy')
    else if(k==='less'||k==='more')step(k==='less'?-1:1)
    else if(k==='compare'){compared=!compared;detail()}
-   else if(k.startsWith('control'))s.controls[+k.slice(7)].run()
-   else if(k.startsWith('tab'))tab(+k.slice(3))
-   else select(+k)
+   else if(k.startsWith('control'))s.controls[+k.slice(7)].run(item(),step)
+   else if(k.startsWith('tab')){focusTabs(false);tab(+k.slice(3))}
+   else{focusTabs(false);select(+k)}
   }
   root.onpointerdown=e=>{
    const b=e.target.closest('button'),op=b?.dataset.ct
@@ -95,7 +98,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   if(!active())return
   const wide=innerWidth*zoom()>=2300
   root.classList.toggle('ct-wide',wide)
-  const next=JSON.stringify([s,pad.on,innerWidth,innerHeight,wide])
+  const next=JSON.stringify([s.revision??s,pad.on,innerWidth,innerHeight,wide])
   if(next===stamp)return
   stamp=next
   root.querySelector('h2').textContent=s.title
@@ -112,11 +115,20 @@ export function makeCounter(g,{modal,page,resume,turn}){
   const old=reset?null:item()?.id,query=find.value.trim().toLowerCase()
   const groups=s.sections.map(t=>({...t,items:t.items.filter(i=>trade(i,mode)&&(!query||[i.name,i.id,t.name].join(' ').toLowerCase().includes(query)))}))
   if(section>groups.length)section=0
-  const all=groups.flatMap(t=>t.items)
+  const all=groups.flatMap(t=>t.searchOnly&&!query?[]:t.items)
+  if(s.recent?.length&&!query){
+   const rank=new Map(s.recent.map((id,j)=>[id,j]))
+   all.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity))
+  }
   const tabs=[{name:s.all||'All',items:all},...groups]
   rows=tabs[section].items
   if(order==='name')rows.sort((a,b)=>a.name.localeCompare(b.name))
   if(order==='price')rows.sort((a,b)=>price(a,mode,1)-price(b,mode,1))
+  if(s.search&&query){
+   const exact=i=>Number(String(i.id).toLowerCase().split(/[.:/]/).at(-1)===query)
+   rows.sort((a,b)=>exact(b)-exact(a))
+   if(s.limit)rows=rows.slice(0,s.limit)
+  }
   get('modes').innerHTML=s.on?.sell&&s.on?.buy?['buy','sell'].map(k=>button('mode',esc(s.labels?.[k]||labels[k]),here(k===mode)+(k===mode?' disabled':''))).join(''):''
   get('tabs').innerHTML=tabs.map((t,j)=>button('tab'+j,'<span>'+esc(t.name)+'</span><b>'+t.items.length+'</b>',here(j===section))).join('')
   get('tools').lastElementChild.textContent='Sort · '+order+'  ↕'
@@ -134,8 +146,9 @@ export function makeCounter(g,{modal,page,resume,turn}){
   count()
  }
  function select(j,reset=true,move=true){
-  if(reset){cancel();amount=s.amounts?.[0]||1;trying=compared=false}
+  if(reset){cancel();trying=compared=false}
   index=max(0,min(j,rows.length-1))
+  if(reset)amount=s.amounts?.[0]||s.amount||1
   grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
   const el=grid.children[index]
   el?.setAttribute('aria-pressed','true')
@@ -198,6 +211,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
  }
  function act(op,all=false){
   const i=item()
+  if(inTabs){focusTabs(false);return}
   if(!i)return
   if(op==='try'){
    if(i.fit){trying=!trying;detail()}
@@ -206,8 +220,8 @@ export function makeCounter(g,{modal,page,resume,turn}){
    return
   }
   if(op==='buy'&&mode==='sell')op='sell'
-  if(!trade(i,op)||why(i,op,amount))return
   const n=limit(i,op)
+  if(!trade(i,op)||why(i,op,all?n:min(amount,n)))return
   s.on?.[op]?.(i,all?n:min(amount,n),all)
  }
  function cancel(){held=null;root?.style.removeProperty('--progress');root?.removeAttribute('data-hold')}
@@ -231,11 +245,24 @@ export function makeCounter(g,{modal,page,resume,turn}){
  function tab(j){section=(j+s.sections.length+1)%(s.sections.length+1);list(true);get('tabs').children[section]?.scrollIntoView({block:'nearest'})}
  function sort(){order={kind:'price',price:'name',name:'kind'}[order];list(true)}
  function switchTo(k){mode=k;tab(0)}
- function move(dx,dy){select(index+dx+dy*getComputedStyle(grid).gridTemplateColumns.split(' ').length)}
+ function focusTabs(b){inTabs=b;root.classList.toggle('ct-in-tabs',b)}
+ function move(dx,dy){
+  const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length
+  if(inTabs){
+   if(dy)tab(section+dy)
+   if(dx>0)focusTabs(false)
+   return
+  }
+  if(dx<0&&index%cols===0)return focusTabs(true)
+  select(index+dx+dy*cols)
+ }
  function key(e){
   const k=e.code
   if(e.target===find){
-   if(['Enter','Escape','ArrowDown'].includes(k)){find.blur();e.preventDefault()}
+   if(['Enter','Escape','ArrowDown'].includes(k)){
+    find.blur();e.preventDefault();focusTabs(false)
+    if(s.search&&k==='Enter'&&!e.repeat)act(mode)
+   }
    return true
   }
   if(/^Arrow/.test(k))move(Number(k==='ArrowRight')-Number(k==='ArrowLeft'),Number(k==='ArrowDown')-Number(k==='ArrowUp'))
@@ -251,9 +278,10 @@ export function makeCounter(g,{modal,page,resume,turn}){
   e.preventDefault();return true
  }
  function drive(x,y,again){
-  if(pad.hit(1)||pad.hit(8))return close()
-  for(const c of s.controls||[])if(c.key&&pad.hit(buttonNames.indexOf(c.key))){if(!c.disabled)c.run();return}
-  if(pad.hit(11)||s.search&&pad.hit(3)){letters(find);return}
+  if(pad.hit(8))return close()
+  if(pad.hit(1))return inTabs?focusTabs(false):close()
+  for(const c of s.controls||[])if(c.key&&pad.hit(buttonNames.indexOf(c.key))){if(!c.disabled)c.run(item(),step);return}
+  if((s.search?pad.hit(3):pad.hit(11))){letters(find);return}
   if(pad.hit(3)){act('try');return}
   if(pad.hit(9)&&s.on?.sell&&s.on?.buy)switchTo(mode==='buy'?'sell':'buy')
   const d=Number(pad.hit(5))-Number(pad.hit(4))

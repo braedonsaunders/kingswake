@@ -73,3 +73,5 @@ body.ledger-on .ct{height:calc(100dvh - 52px)}
 @media(max-width:1080px){.ct{--cell:117px;--high:122px;grid-template-columns:130px minmax(0,1fr) 260px;font-size:16px}.ct-count{display:none}.ct-help{gap:.3em .65em}.ct-tools label{max-width:none}.ct aside,.ct main,.ct section{gap:6px}}
 @media(max-width:800px){.ct{grid-template-columns:minmax(0,1fr) 235px;grid-template-rows:auto auto minmax(0,1fr) auto}.ct aside{grid-column:1/-1;flex-direction:row;margin-bottom:0}.ct-tabs,.ct-controls{display:flex;white-space:nowrap}.ct-tabs button,.ct-controls button{min-width:max-content}.ct-hours,.ct header b{display:none}.ct header h2{max-width:46%}}
 @media(max-height:650px){.ct{--gap:9px;--high:114px}.ct header,.ct-help{padding:5px 0}.ct-picture{min-height:62px}.ct-detail p{font-size:.8em}}
+.ct-in-tabs .ct-tabs [aria-pressed=true]{box-shadow:inset 4px 0 var(--gold);background:#755e377d}
+.ct-in-tabs .ct-tile[aria-pressed=true]{box-shadow:none;border-color:var(--rim)}
