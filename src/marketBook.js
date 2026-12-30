@@ -12,6 +12,7 @@ const place=id=>shores[id].name
 const nearest=(id,k,as)=>Object.keys(trades).filter(i=>i!==id&&role(i,k)===as).sort((a,b)=>distanceKm(id,a)-distanceKm(id,b))[0]
 const ago=n=>n<1?'today':n<2?'yesterday':n+' days ago'
 function hint(w,p,id,r,have){
+ if(wares[r.k].depth)return 'Wanted here · '+wares[r.k].from
  const way=(i,s)=>s+' '+place(i)+', '+round(distanceKm(id,i))+' km'
  if(r.role==='makes'){
   const top=best(p,r.k,id),here=costs(w,id,r.k,lot)

@@ -206,6 +206,32 @@ Object.assign(make,{
   billet(0,-.45,-.24,.04,.36,0xf3dcae);billet(.02,-.45,.27,-.05,.35,0xecd09c);billet(-.02,-.1,.02,.03,.36,0xf7e4bd)
   for(const x of[-.32,.3])b.cord(Array.from({length:37},(_,i)=>{const a=i/36*tau;return [x,-.13+.42*sin(a)*(1-.18*max(0,-sin(a))),.6*cos(a)*(1-.42*max(0,sin(a)))]}),.0175,0xcfa968)
  },
+ mouldstone(b){
+  // The dark channels between the ribs are the impressions for the pour.
+  const m=b.at(0,0,0,-.46)
+  m.box('plain',0x66947e,0,-.26,0,1.12,.32,.8)
+  for(const f of sides)m.box('plain',0x85ab90,f*.51,.06,0,.1,.14,.8)
+  for(let i=0;i<4;i++)m.box('plain',0x94bfa5,0,.06,(i-1.5)*.24,.92,.14,.08)
+  for(let i=0;i<3;i++)m.box('plain',0x305747,0,.06,(i-1)*.24,.92,.015,.16)
+  for(let j=0;j<4;j++)m.tube('plain',0xc0dac4,Array.from({length:11},(_,i)=>[(j-1.7)*.26+i*.017,-.231+i*.026+.012*sin(i*1.2+j),.401]),t=>.003+.009*sin(t*PI),4)
+ },
+ wheelstone(b){
+  // Leave a hole for the spindle. Fresh garnets still stand proud of the rim.
+  lathe(b,'plain',0x774049,0,0,0,[[.102,.12],[.102,-.12],[.46,-.12],[.52,-.07],[.52,.07],[.46,.12],[.102,.12]],32)
+  for(let i=0;i<21;i++){
+   const a=i*2.4,r=.16+.28*((i*7)%19)/19
+   garnet(b,r*cos(a),.12,r*sin(a),.05+.03*sin(i*3.1),a,i%3?0xb72d44:0xe3564d)
+  }
+ },
+ concentrate(b){
+  // Washed grains in a battered iron pan.
+  lathe(b,'brass',0x353337,0,0,0,[[.001,-.21],[.31,-.21],[.53,.07],[.55,.12],[.5,.12],[.29,-.16],[.001,-.16]],24)
+  lump(b,0,-.028,0,.47,.2,i=>i%3?0x453c2b:0x746743,.43)
+  for(let i=0;i<17;i++){
+   const a=i*2.4,r=.39*sqrt(i/17)
+   garnet(b,r*cos(a),.17-r*.37,r*sin(a),.084+.022*sin(i*5),a,i%3?0xd3af56:0x807448)
+  }
+ },
  garnet(b){
   lump(b,-.1,-.12,-.08,.5,1.4,(i,k)=>[0x8b8a86,0x77767a,0x9b9790,0x6b6a6d][(i*3+k)%4],.86)
   for(const [x,y,z,r,a,c] of [[-.3,.1,.27,.17,.4,0x8c1226],[-.02,.2,.25,.21,1.7,0x9d1a2f],[.2,.02,.27,.14,2.6,0x7a0f20],[-.16,-.14,.38,.15,.9,0xa3203a],[.08,-.2,.38,.12,2.1,0x8c1226],[-.1,.28,-.02,.13,.3,0x7a0f20],[.3,.16,.02,.12,1.1,0x9d1a2f]])garnet(b,x,y,z,r,a,c)

@@ -35,7 +35,7 @@ import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
 import {inside,distance,plans,goods,reach,spoilFor,strokes,miningGrade,structureCollision,underMallet} from '../shared/rules.js'
 import {beside} from './rejoin.js'
-import {deepVein,mineralsBelow,layerAt} from '../shared/resources.js'
+import {deepVein,mineralsBelow,layerAt,deepFinds,deposit,seamDelay} from '../shared/resources.js'
 import {digCheck,checkStroke} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -492,7 +492,7 @@ function workShore(world,p,a,notify){
 // What it is good for, once, the first time somebody has one in their hands.
 export function learn(world,p,k){
  if(p.seen?.[k])return
- (p.seen??={})[k]=1;world.msg(finds[k].name+' · '+lessons[k],'page',p.id)
+ (p.seen??={})[k]=1;world.msg((finds[k]||deepFinds[k]).name+' · '+lessons[k],'page',p.id)
 }
 function cutEarth(world,p,hit){
  const {atlas,earth}=world
@@ -508,16 +508,19 @@ function cutEarth(world,p,hit){
   p.mineLightShown=true
   world.msg('Keep a lantern on your belt to dig by its light. Build a lamp post with 1 timber and 1 iron.','',p.id)
  }
- const key=[x,y,z].map(a=>Math.floor(a/3)).join(',')
- const changes=atlas.map.get(square(x,z))
- // An ore pocket is paid once, even after backfilling it.
- const ore=mineralsBelow[deepVein(x,y,z,depth)]
- if(ore&&!changes?.some(e=>e.pocket===key)){
-  hit.pocket=key
-  world.emit({type:'shoreHit',at:{x,y,z},sound:'metal',only:p.id})
-  reward(world,p,{[ore]:depth>140?2:1})
-  if(ore!=='ore')learn(world,p,ore)
-  world.msg('Found '+(findNames[ore]||'iron ore'),'success',p.id)
+ // At depth even a rich seam gives a single piece. Take time to
+ // free it, and leave it there if the pack is full.
+ const deep=y< -60,key=[x,y,z].map(a=>Math.floor(a/3)).join(',')
+ const lode=deposit(earth,x,y,z,depth)
+ const ore=deep?lode?.ore:mineralsBelow[deepVein(x,y,z,depth)]
+ if(ore&&(deep?gather(world,p,{[ore]:1}):!atlas.map.get(square(x,z))?.some(e=>e.pocket===key))){
+  hit.pocket=lode?.pocket||key
+  if(deep)world.cool.set(p.id,Math.max(world.w.time,world.cool.get(p.id)||0)+seamDelay)
+  else reward(world,p,{[ore]:depth>140?2:1})
+  const sound=ore==='mouldstone'?'stone':ore==='wheelstone'?'shatter':'metal'
+  world.emit({type:'shoreHit',at:{x,y,z},sound,only:p.id})
+  if(ore!=='ore'&&!p.seen?.[ore])learn(world,p,ore)
+  else world.msg('Found '+(findNames[ore]||'iron ore'),'success',p.id)
  }
  p.skills.mining++
  add(hit)
