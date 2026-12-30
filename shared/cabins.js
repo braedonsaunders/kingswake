@@ -5,6 +5,7 @@ import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
+ dreadnought:{paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
  twodeck:{paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
  alligator:{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d,panes:3,steel:true,lights:[.753,.901]},
  tug:{trophy:'logging',paint:0x89392b,cloth:0x434f4d,lining:0xf2dcb3,strake:0xd9a742,panes:3,steel:true,lights:[.683,.803]},
@@ -43,7 +44,8 @@ export function cabinOf(hull){
   const a=f.half*glass.lights[i],b=f.half*glass.lights[i+1]
   lights.push({a,b,y:Math.max(f.sheer(b/f.half)+.15,floor+1.07),head:ceiling-.2})
  }
- const plan={glass,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const counter=min(f.sheer(1),floor+.91)
+ const plan={glass,counter,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan

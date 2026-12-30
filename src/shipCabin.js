@@ -110,17 +110,17 @@ function entrance(root,b,c,palette){
 // face, so the lake and the wake remain visible right to the edge of the seat.
 function gallery(b,c){
  const {f,wide,floor,ceiling,end,glass:{panes,paint}}=c
- const sill=Math.max(f.sheer(1)+.16,floor+.84),head=ceiling-.11
+ const sill=Math.max(c.counter+.16,floor+.84),head=ceiling-.11
  const u=2*wide/panes,depth=x=>f.half+.025+.17*(1-(x/wide)**2)
  b.box('oak',oak,0,floor,end,2*wide+.12,sill-floor,.105)
  b.box('oak',maple,0,sill-.072,(end+f.half)/2,wide*2,.074,.52)
  b.box('oak',walnut,0,head,(end+f.half)/2,wide*2,.21,.64)
- for(const e of [-1,1])b.box('plain',paint,e*(wide+.075),f.sheer(1),f.half-.076,.23,f.floorY-f.sheer(1),.34)
+ for(const e of [-1,1])b.box('plain',paint,e*(wide+.075),c.counter,f.half-.076,.23,f.floorY-c.counter,.34)
  for(let i=0;i<panes;i++){
   const x=-wide+u*(i+.5),l=depth(x-u*.5),r=depth(x+u*.5)
   const m=b.at(x,sill,(l+r)/2,Math.atan2(l-r,u)),w=Math.hypot(l-r,u),h=head-sill
   m.panel('glass',0xc8e6ef,0,0,0,w,h)
-  m.box('oak',paint,0,f.sheer(1)-sill,0,w+.025,sill-f.sheer(1),.18)
+  m.box('oak',paint,0,c.counter-sill,0,w+.025,sill-c.counter,.18)
   m.box('oak',paint,0,h,0,w+.025,.215,.18)
   for(const y of [0,h]){
    m.box('oak',cream,0,y-.036,0,w+.02,.073,.144)
@@ -774,8 +774,8 @@ export function shipCabin(root,b,s,palette,lights=[]){
  const cut=z+run+.18
  if(low){
   const rise=top+.13-H
-  for(const a of [L-.05,R+.05])b.box('oak',oak,a,H-.05,(z+cut)/2,.095,rise+.05,cut-z)
-  panel(L-.09,R+.09,H-.05,top+.13,cut)
+  for(const a of [L-.05,R+.05])b.box('oak',oak,a,ceiling,(z+cut)/2,.104,rise+.1,cut-z)
+  panel(L-.09,R+.09,ceiling,top+.13,cut)
   b.box('oak',walnut,x,top+.13,(z+cut)/2,w*2+.29,.08,cut-z+.24)
   for(const a of [L,R])b.box('brass',gilt,a,top+.21,(z+cut)/2,.045,.025,cut-z+.16)
  }
@@ -826,10 +826,11 @@ export function shipCabin(root,b,s,palette,lights=[]){
    b.box('oak',walnut,l,floor,a,.105,ceiling-floor,.1)
    for(const h of [.1,.97])b.beam('oak',maple,[l*.974,floor+h,a],[r*.974,floor+h,d],.07,.065)
   }
-  if(!low||a>cut){
+  if(!low||a>=cut){
    b.box('oak',walnut,0,ceiling-.082,a,A*2,.19,.116)
    b.box('plain',cream,0,ceiling,(a+d)/2,2*A,.074,d-a)
   }else{
+   if(d>cut)b.box('plain',cream,x,ceiling,(cut+d)/2,w*2,.074,d-cut)
    for(const [l,r] of [[-A,L],[R,A]])if(r>l)b.box('plain',cream,(l+r)/2,ceiling,(a+d)/2,r-l,.074,d-a)
   }
  }
@@ -846,7 +847,8 @@ export function shipCabin(root,b,s,palette,lights=[]){
   move(swing(ship.cabinOpen,ship.cabinMotion))
   if(far>f.half+12){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
   if(contents)contents.visible=contents.matrixWorldAutoUpdate=true
-  const list=cabinBase(ship).furniture,key=list.map(f=>f.id+'/'+f.rev).join(',')
+  const list=cabinBase(ship).furniture,prizes=ship.pennants
+  const key=list.map(f=>f.id+'/'+f.rev).join(',')+'|'+(prizes?.join(',')||'')
   if(pet&&far<10){
    pet.nap(t)
    cup.rotation.z=-root.rotation.z+.068*Math.sin(t*2.04)
@@ -876,6 +878,20 @@ export function shipCabin(root,b,s,palette,lights=[]){
   }
   if(s.hull==='frigate')chartRoom(m,c,list)
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
+  // Fly the last captures over the inside of the companion bulkhead.
+  if(prizes?.length){
+   const colours=prizes.slice(-8),left=-W+.19,right=L-.18
+   const gap=Math.min(.47,(right-left)/colours.length),v=z+.114
+   const row=colours.length*gap,u=(right+left-row)/2
+   const cord=i=>[u+i*gap,ceiling-.132-.094*Math.sin(i*Math.PI/colours.length),v]
+   m.cord(Array.from({length:colours.length+1},(_,i)=>cord(i)),.013,maple,6)
+   for(const i of [0,colours.length])m.beam('brass',gilt,cord(i),[cord(i)[0],ceiling-.132,z],.029)
+   colours.forEach((colour,i)=>{
+    const a=cord(i+.066),b=cord(i+.932),tip=[(a[0]+b[0])/2,b[1]-.375,v+.029]
+    m.face('canvas',colour,a,tip,b)
+    m.beam('brass',gilt,a,b,.017)
+   })
+  }
   contents=m.finish(palette)
   if(s.hull==='swift'){
    pet=tabby(c,palette)
@@ -1073,6 +1089,17 @@ export function companionway(root,b,s,palette,deck){
     stove.put('bucket',-.98,0,0,0,.85)
    }
   }
+  if(s.hull==='brig'||s.hull==='gunscow'){
+   const arms=m.at(0,y,fore+.093)
+   arms.box('oak',walnut,0,.351,0,1.66,1.367,.058)
+   arms.box('plain',0x792824,0,.405,.029,1.554,1.263,.024)
+   for(const e of [-1,1]){
+    arms.put('sabre',e*.555,.472,.072,-.07,1.42,null,0,e*.921)
+    arms.put('shiplamp',e*.963,1.157,.141,0,.913)
+    arms.box('oak',maple,e*.963,1.109,.08,.239,.048,.288)
+   }
+   arms.put('shield',0,.552,.132,0,.644)
+  }
   if(hulls[s.hull].kind==='war'&&d>4){
    const rack=m.at(w-.37,y,aft-1.05,-Math.PI/2)
    rack.box('plain',0x642e2a,0,.88,-.17,1.7,.55,.085)
@@ -1147,9 +1174,13 @@ export function companionway(root,b,s,palette,deck){
   }
   let i=0
   const war=hulls[s.hull].kind==='war'
-  const stop=a.rooms.length?fore+9.41:aft-(war?2.38:.39)
+  // On the two short gunboats the magazine fills the entire starboard
+  // side after the mess. Stow freight to port, beyond the hammock.
+  const port=war&&aft-fore<5
+  const stop=a.rooms.length?fore+9.41:aft-(port?1.53:war?2.38:.41)
+  const side=port?-1:1
   const roof=hulls[s.hull].H-.114
-  for(let v=a.rooms.length?fore+7.29:fore+(w>1.23?2.797:1.28);v<stop&&i<cargo.length;v+=.86){
+  for(let v=fore+(a.rooms.length?7.29:port?2.59:w>1.23?2.797:1.28);v<stop&&i<cargo.length;v+=.86){
    if(a.screens.some(z=>Math.abs(z-v)<.438))continue
    // The lamps hang half a metre below the beams.
    const lamp=fore+.86+3.2*Math.round((v-fore-.86)/3.2)
@@ -1160,14 +1191,14 @@ export function companionway(root,b,s,palette,deck){
     const {name,scale,low,high}=cargo[i]
     const base=at+(at>y?.041:0)
     if(base+high-low>limit)break
-    if(base>y)m.box('oak',maple,u,at,v,bay,.041,.783)
-    m.put(name,u,base-low,v,0,scale)
+    if(base>y)m.box('oak',maple,side*u,at,v,bay,.041,.783)
+    m.put(name,side*u,base-low,v,0,scale)
     at=base+high-low
     i++
    }
    if(at>y)for(const e of [-1,1]){
-    m.box('oak',walnut,u-bay*.5,y,v+e*.376,.038,at-y,.048)
-    m.beam('oak',maple,[u-bay*.5,at,v+e*.376],[w-.044,at,v+e*.376],.041)
+    m.box('oak',walnut,side*(u-bay*.5),y,v+e*.376,.038,at-y,.048)
+    m.beam('oak',maple,[side*(u-bay*.5),at,v+e*.376],[side*(w-.044),at,v+e*.376],.041)
    }
   }
   if(i){freight=m.finish(palette);room.add(freight)}
