@@ -2,7 +2,9 @@ import {planWonders} from '../shared/wonders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
-import {siteById,markAt} from '../shared/sites.js'
+import {siteById,markAt,reachMark} from '../shared/sites.js'
+import {loadAtlas} from '../server/atlas.js'
+import {afloat} from './walks.js'
 import {siteAction} from '../server/places.js'
 import {moving} from '../src/wonders/motion.js'
 import {doingAction,tickDoing} from '../server/doing.js'
@@ -408,4 +410,28 @@ test('An earlier visit has no invented date and an old rumour has no mark',()=>{
  assert.ok(oddPage(p,{time:100}).includes('Earlier'))
  assert.ok(!found(p,siteById.get('camp')))
  assert.ok(found(p,siteById.get('nightglass')))
+})
+
+test('Every place adrift keeps to deep water, and a rower alongside reaches all of it',()=>{
+ const atlas=loadAtlas()
+ assert.ok(afloat.length)
+ for(const s of afloat){
+  const book={province:{sites:{state:{}}}},period=s.settle.period||2400
+  for(let t=0;t<period;t+=5){
+   const at=s.drift(t,book)
+   for(let a=0;a<8;a++){
+    const x=at.x+Math.sin(a*Math.PI/4)*7,z=at.z+Math.cos(a*Math.PI/4)*7
+    assert.ok(atlas.height(x,z)<-1.2,`${s.id} runs aground after ${t} s`)
+   }
+  }
+  assert.ok(s.marks.length,s.id)
+  for(let t=0;t<period;t+=60){
+   const at=s.drift(t,book)
+   for(const m of s.marks){
+    // A skiff lies about four metres from the middle of what it calls on.
+    const near=Array.from({length:24},(_,a)=>({x:at.x+Math.sin(a*Math.PI/12)*4,z:at.z+Math.cos(a*Math.PI/12)*4,y:0}))
+    assert.ok(near.some(q=>reachMark(q,s,m,undefined,t,book)),s.id+'.'+m.id+' is out of reach from a boat')
+   }
+  }
+ }
 })
