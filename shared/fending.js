@@ -61,6 +61,7 @@ export function barriers(chart,q,reach,works,ships,skip){
   for(const quay of c.quays)if(!quay.plot.gone){
    near(quay.wall)
    if(quay.boat)near(quay.boat)
+   if(quay.landing)near(quay.landing.wall)
   }
  }
  const port=chart.source&&chart.nearest?.(q.x,q.z)

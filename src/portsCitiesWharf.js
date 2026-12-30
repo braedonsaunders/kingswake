@@ -4,8 +4,7 @@ import {boat,oar} from './portsGreatWork.js'
 import {crown} from './portsGreens.js'
 
 const {sin,cos,PI}=Math
-export function moored(m,q){
- const x=q.w*.19
+export function moored(m,x){
  const skiff=boat(m,x,-.3,4.46,6.7,2.08,.91,[0x413e35,0x234547,0x426462,0xe0be88,0x893922],{a:PI/2})
  oar(skiff,[-.66,.4,-2.1],[.38,.65,1.47])
  skiff.put('coil',0,.32,-1.59)
@@ -49,7 +48,7 @@ function drying(m){
  m.put('fishbasket',-1.61,0,.44)
 }
 
-function tree(m,i){
+export function tree(m,i){
  m.box('stone',0x514031,0,-.06,0,1.49,.095,1.49)
  for(let j=-7;j<=7;j++)if(Math.abs(j)>1)m.box('plain',iron,j*.1,.036,0,.05,.039,1.45)
  for(const s of sides)m.box('plain',iron,0,.034,.7*s,1.5,.051,.095)
@@ -108,4 +107,92 @@ export function dressing(m,t){
  if(i===3||i===10)m.put('wagon',0,1,-20.1,PI/2,.74)
  if(i===0||i===5||i===8)for(let j=0;j<6;j++)m.put('crate',j%3-1,.81*(j/3|0),-14.61,j*.02,.8)
  if(i===4||i===9)washing(m.at(i===4?-3:-5,6.6,-33.1,PI*.04))
+}
+
+export function berth(m,l){
+ const {kind,steps}=l
+ if(kind==='skiff')return moored(m,0)
+ if(kind==='barge'){
+  const b=boat(m,0,-.5,5.6,15,4.1,1.64,[iron,0x613730,0x4e3936,0x383b38,0x315657],{a:PI/2})
+  b.box('oak',oak,0,1.04,0,3.49,.27,7.3)
+  b.box('canvas',0x827465,0,1.31,-1.41,3.17,1.19,4.12)
+  for(let j=-3;j<=3;j++){
+   const z=j*.63-1.41
+   b.cord([[-1.77,1.23,z],[-1.59,2.53,z],[1.59,2.53,z],[1.77,1.23,z]],.034)
+  }
+  for(let i=0;i<8;i++)b.put('crate',i%3-1,1.32+Math.floor(i/6),1.37+(i%6>2?1.15:0),i*.021,.95)
+  for(const s of sides)m.cord([[s*6,1.06,5.6],[s*6.7,.84,4],[s*7.9,1.63,2.59]],.049)
+  return
+ }
+ for(const t of steps){
+  const h=kind==='stairs'?t.y+2:.28
+  m.box(kind==='stairs'?'stone':'oak',kind==='stairs'?0xb2a79c:oak,0,t.y-h,t.z,t.w,h,t.d)
+ }
+ for(const s of sides){
+  if(kind==='slip'){
+   m.beam('oak',honey,[s*.61,1.53,3],[s*.61,-.41,11],.13,.18)
+   m.round('oak',oak,s*1.88,-1,3.47,.14,3.21,.14,7)
+  }else{
+   const end=kind==='stage'?9.03:7.63
+   for(const z of [3.39,end]){
+    const x=s*(z===end?l.w/2-.19:steps[0].w/2-.17)
+    m.round('oak',oak,x,-3,z,.14,z===end?4.21:5.23,.14,8)
+    m.round('plain',iron,x,z===end?1:2.03,z,.15,.11,.15,8)
+   }
+  }
+ }
+ if(kind==='slip'){
+  // Lean the hull on its runners, keel parallel to the two rails.
+  const pt=(s,z,j)=>[s*(1-(z/3.23)**2)*[.12,.88,1][j],.58-.243*z+.019*z*z+j*.41,7+z]
+  for(const side of sides)for(let i=-8;i<8;i++)for(let j=0;j<2;j++){
+   const a=i*.4,b=a+.4
+   const A=pt(side,a,j),B=pt(side,a,j+1),C=pt(side,b,j+1),D=pt(side,b,j)
+   m.face('oak',j?0x883428:iron,A,B,C,D)
+   m.face('oak',oak,D,C,B,A)
+   if(j)m.beam('oak',lime,B,C,.061)
+  }
+  for(const z of [-1.32,0,1.32])m.beam('oak',honey,pt(-1,z,1),pt(1,z,1),.06,.32)
+  m.cord([[-1.88,2.14,3.47],[0,2.39,3.91],[1.88,2.14,3.47]],.035)
+ }else if(kind==='stage'){
+  for(const s of sides){
+   m.box('plain',iron,s*3,-.22,7.3,2.4,.52,3.33)
+   m.put('coil',s*4.45,.55,7.86)
+  }
+  m.put('fishbasket',-3.6,.55,6.2)
+ }
+}
+
+export function garden(m,t,i){
+ const {w,d,shed}=t
+ m.box('stone',0x908574,0,-8,0,w,7.94,d)
+ m.box('plain',0x686737,0,-.06,0,w,.06,d)
+ for(const s of sides){
+  m.box('stone',lime,0,-.14,s*(d/2-.18),w+.15,.24,.44)
+  for(let x=-w/2+.4;x<w/2;x+=2.13)m.box('oak',oak,x,0,s*(d/2-.16),.12,.83,.12)
+  for(const y of [.26,.66])m.box('oak',honey,0,y,s*(d/2-.16),w,.1,.08)
+ }
+ for(let j=0;j<3;j++){
+  const x=(j-1)*1.04
+  m.box('plain',0x513827,x,0,0,.87,.17,4.48)
+  for(let k=0;k<7;k++)m.put('cabbage',x,.17,(k-3)*.59,j+k,1.46)
+ }
+ for(const s of sides)m.round('oak',oak,w*.27+s*3.5,0,0,.065,2.91,.065,6)
+ washing(m.at(w*.27,2.9,0))
+ crown(m.at(w*.33,0,-d*.32),seeded(i+684),12,4.6,.13)
+ if(!shed){
+  crown(m.at(-w*.28,0,0),seeded(i+224),12,6.1,.17)
+  m.put('bench',-w*.28,0,-1.55,PI)
+  return
+ }
+ const g=m.at(-w*.29,0,0,PI)
+ g.box('oak',i===2?0x833b2b:0x4d6964,0,0,0,5,2.71,4)
+ for(const s of sides){
+  const f=g.at(0,0,0,s>0?0:PI)
+  f.face('oak',oak,[-2.5,2.7,2],[2.5,2.7,2],[0,3.9,2])
+  f.face('slate',0x635852,[0,3.93,2.2],[2.77,2.61,2.2],[2.77,2.61,-2.2],[0,3.93,-2.2])
+  g.box('oak',honey,s*.63,0,2.04,1.21,2.43,.08)
+  g.beam('oak',oak,[s*.12,.12,2.13],[s*1.14,2.27,2.13],.12)
+  g.box('oak',lime,s*2.4,0,2,.12,2.79,.15)
+ }
+ g.put('barrel',1.91,0,2.55)
 }

@@ -172,6 +172,14 @@ function assembly(s,site,throng,chart,eye,time){
    place(901+j,from(b,x,-4.8,b.y),b.a+PI,j%2?'sailor':'goodwife','chat',null)
   }
  }
+ for(const [i,t] of s.walks.entries())if(!t.plot.gone&&!t.q.plot.gone&&range(t.plot,eye)<80){
+  const n=t.plot.floors.length,N=night?1:4
+  for(let j=0;j<N;j++){
+   const v=((time*(1.2+j*.066)/t.d+i*.42+j*.5)%2+2)%2,u=v<1?v:2-v
+   const p=from(t.plot,(v<1?-1:1)*.54,(u-.5)*t.d,t.plot.floors[min(n-1,Math.floor(n*u))].y)
+   place(10051+i*5+j,p,v<1?PI:0,['captain','goodwife','sailor','maid'][j],'walk',night?'lantern':j%2?'handbasket':'bucket')
+  }
+ }
  for(const q of s.squares)if(!q.plot.gone&&range(q,eye)<92&&q.ward!==3){
   const market=q.ward===4,n=night?3:market?21:15
   for(let i=0;i<n;i++){

@@ -1,4 +1,4 @@
-import {moored,dressing} from './portsCitiesWharf.js'
+import {moored,dressing,tree,berth,garden} from './portsCitiesWharf.js'
 import {from} from '../shared/plan.js'
 import {iron,brass,oak,lime,sides} from './portsMason.js'
 
@@ -35,15 +35,28 @@ function quay(m,q){
  const f=cos(q.a)*q.dz+sin(q.a)*q.dx>0?m:m.at(0,0,0,PI)
  f.box('stone',cap,0,y-.28,d/2-.16,w+.24,.32,.62)
  f.box('stone',0x534f41,0,-1,d/2,.02+w,1.36,.14)
- const n=ceil(w/7)
+ const l=q.landing
+ if(l)berth(f.at(l.x,0,0),l)
+ // Nothing above the coping under a moving leaf or the keeper's box.
+ const clear=x=>{
+  const u=q.x+Math.sign(q.dz)*cos(q.a)*x+q.dx*2.7
+  return Math.abs(u+229)>7.3&&Math.abs(u+3)>9
+ }
+ const n=ceil(w/(l?5.1:8.7))
  for(let i=0;i<n;i++){
   const x=w*((i+.5)/n-.5)
+  if(!clear(x)||l&&l.steps.length&&Math.abs(x-l.x)<l.w/2+.41)continue
   f.box('oak',wood,x,-1.4,d/2+.08,.25,2.68,.23)
   for(const y of [.44,1.09])f.box('plain',iron,x,y,d/2+.08,.29,.085,.25)
+  if(l&&i%2){
+   f.round('oak',wood,x,y-.3,d/2-.2,.17,.83,.14,8)
+   f.round('plain',iron,x,y+.29,d/2-.2,.16,.12,.16,8)
+   continue
+  }
   f.round('plain',iron,x,y+.04,d/2-.2,.125,.32,.1,7)
   f.box('plain',iron,x,y+.32,d/2-.2,.47,.1,.16)
  }
- if(q.w>24)lamp(f,-w*.33,y,d/2-.94)
+ if(q.w>24&&clear(-w*.33))lamp(f,-w*.33,y,d/2-.94)
  if(q.ferry){
   m.round('oak',0x9c3127,0,y,0,.17,3.2,.16,10)
   for(const h of [.5,1.31,2.12,2.93])m.round('plain',lime,0,y+h,0,.176,.22,.171,10)
@@ -56,7 +69,7 @@ function quay(m,q){
   }
  }
  if(q.boat){
-  moored(f,q)
+  moored(f,q.w*.19)
   f.put('bench',w*.2,y,-1.6)
   f.put('coil',-w*.3,y,1.55)
   f.put('barrel',-w*.2,y,-1.71)
@@ -116,6 +129,35 @@ export function* streets(m,s,chart){
    g.beam('stone',cap,l,r,.14,.23)
   }
   dressing(m.at(t.x,1.5,0),t)
+  yield
+ }
+ for(const [i,t] of s.walks.entries())if(!t.plot.gone&&!t.q.plot.gone){
+  const m0=m.at(t.x,0,t.plot.z-s.z)
+  const steps=t.plot.floors
+  for(const [j,k] of steps.entries()){
+   m0.box('stone',stone,0,k.y-1.42,k.z,k.w,1.32,k.d)
+   m0.box('pave',cap,0,k.y-.1,k.z,k.w,.1,k.d)
+   for(const side of sides)m0.box('stone',cap,(k.w/2-.085)*side,k.y-.33,k.z,.27,.53,k.d)
+   if(j%7===0)yield
+  }
+  for(const side of sides){
+   const mid=steps[steps.length>>1],x=(t.w/2+1.85)*side
+   m0.box('stone',stone,x,mid.y-2.3,mid.z,3.33,2.62,3.36)
+   m0.box('stone',cap,x,mid.y+.32,mid.z,3.53,.18,3.53)
+   tree(m0.at(x,mid.y+.5,mid.z),i+(side>0?1:0))
+   const q=steps[1]
+   lamp(m0,side*(t.w/2-.29),q.y,q.z)
+  }
+  const q=steps.at(-2)
+  m0.put('bench',.32*t.w,q.y,q.z,-PI/2)
+  if(i===2||i===1){
+   m0.put('wagon',1.11,steps[1].y,steps[1].z,0,.72)
+   for(let j=0;j<3;j++)m0.put('crate',-.27*t.w,steps[1].y+.59*j,steps[1].z,j*.07,.67)
+  }
+  yield
+ }
+ for(const [i,t] of s.gardens.entries())if(!t.plot.gone){
+  garden(m.at(t.x,t.plot.y,t.z),t,i)
   yield
  }
  for(const q of s.quays)if(!q.plot.gone){

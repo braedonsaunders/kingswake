@@ -267,17 +267,17 @@ export function inside(m,b){
  m.box('plain',0xeee3c8,0,3.53,0,w,.08,d)
  for(let i=1;i<=3;i++){
   const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?W:D)-.16
-  const colour={fish:0x86bbbf,baker:0xf6d893,smith:0x915335,inn:0x8c4838,bank:0x637668,clock:0x435b59,chandler:0x9a8064,store:0x91aaa3,press:0xa25343}
+  const colour={fish:0x86bbbf,baker:0xf6d893,smith:0x915335,inn:0x8c4838,bank:0x637668,clock:0x435b59,chandler:0x9a8064,store:0x91aaa3,press:0xa25343,bath:0x8dd0bb,school:0x8db398,lamp:0xd49a57,brewer:0x7e352d,cooper:0x9b674d,post:0x405f79,sail:0x366481,flowers:0x699653}
   const dye=colour[use]??wash
   f.box(use==='smith'?'brick':timber?'boards':'lime',dye,0,0,z,width,3.52,.04)
   const p=f.at(0,0,z-.026,PI)
-  if(['hotel','tailor','books'].includes(use)){
+  if(['hotel','tailor','books','flowers'].includes(use)){
    p.face('letters',use==='tailor'?0xffc8c4:use==='books'?0xbcddda:0xfff2c9,[-width/2,.91,0],[width/2,.91,0],[width/2,3.53,0],[-width/2,3.53,0],1,[0,0,1,0,1,b.paper,0,b.paper])
-  }else if(use==='fish'||use==='baker'){
+  }else if(use==='fish'||use==='baker'||use==='bath'){
    for(let j=0;j<11;j++)p.panel('plain',lime,0,.98+j*.247,.014,width,.018)
    for(let x=-width/2;x<width/2;x+=.25)p.panel('plain',lime,x,.97,.014,.017,2.55)
    p.panel('plain',c,0,2.95,.026,width,.069)
-  }else if(use==='bank'||use==='clock'||use==='inn'){
+  }else if(use==='bank'||use==='clock'||use==='inn'||use==='school'||use==='post'){
    const n=Math.floor(width/(use==='bank'?1.19:.85))
    for(let j=0;j<n;j++){
     const x=width*((j+.5)/n-.5)
@@ -306,14 +306,14 @@ export function inside(m,b){
  }
  if(timber)for(let i=-2;i<=2;i++)m.box('oak',oak,i*W*.37,3.3,0,.18,.25,d)
  m.box('brass',brass,0,.83,.395,w*.52,.032,.04)
- if(!timber)m.put('ledger',.25,1.085,0,.15,.94,null,0,PI/2)
- else m.put('jug',.29,1.055,0,.5,.87)
+ if(!timber&&use!=='flowers')m.put('ledger',.25,1.085,0,.15,.94,null,0,PI/2)
+ else if(timber)m.put('jug',.29,1.055,0,.5,.87)
  const stock={store:'bolts',bank:'gold',baker:'loaf',fish:'perch',press:'scrolls',books:'books',tailor:'hat_felt',clock:'compass',inn:'tankard',chandler:'coil',smith:'hammer',hotel:'bell',school:'books',bath:'jug',cooper:'hammer',brewer:'tankard',lamp:'shiplamp',sail:'coil',post:'scrolls',flowers:'urnflowers'}
  if(use==='fish'){
   m.put('fishbasket',.98,1.06,0)
   for(let j=0;j<3;j++)m.put('perch',.86+j*.12,1.28,0,PI/2,1.4,null,PI/2)
  }else if(use==='smith')m.put('hammer',.82,1.105,.06,.12,1.25,null,0,-PI/2)
- else m.put(stock[use],1.09,1.06,0,0,.9)
+ else if(use!=='flowers'&&use!=='cooper'&&use!=='brewer')m.put(stock[use],1.09,1.06,0,0,.9)
  m.put('candlestick',-1.15,1.06,0)
  m.put('chandelier',0,2.55,1.24,0,1.1)
  m.effect('halo',0,2.7,1.24,3.2)
@@ -398,7 +398,11 @@ export function inside(m,b){
  }else if(use==='cooper'||use==='brewer'){
   const brew=use==='brewer'
   for(let i=-2;i<=2;i++)m.put(brew?'keg':'barrel',i*.94,0,-D+1.2,0,.93)
-  for(let i=0;i<6;i++)m.put(brew?'tankard':'hammer',i*.34-.88,1.07,.27,.45*i,.72)
+  if(brew)for(let i=0;i<5;i++)m.put('tankard',i*.39-.81,1.07,.31,.45*i,.72)
+  else{
+   m.put('hammer',-.57,1.093,-.08,.2,1.12,null,0,-PI/2)
+   m.put('barrel',1.26,0,-1.8,0,1.32)
+  }
   for(let j=0;j<3;j++)m.round('plain',iron,-1.51,.17+j*.23,-D+2.4,.46,.044,.46,18,false)
  }else if(use==='lamp'){
   for(let j=0;j<3;j++){

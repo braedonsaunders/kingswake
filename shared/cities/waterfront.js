@@ -42,3 +42,30 @@ export function northQuay(){
   return {x,w:12,z:-16,end:Math.min(edge(x-6),edge(x),edge(x+6)),index:i}
  })
 }
+
+// Distances along each coping as seen from the street looking out.
+// Both the hull test and the landing underfoot use these same timbers.
+const berths={
+ 0:'stage',1:'barge',7:'stairs',9:'stage',14:'skiff',16:'stairs',19:'barge',21:'skiff',
+ 22:'slip',23:'skiff',27:'barge',28:'stairs',29:'slip',31:'stage',34:'skiff',35:'barge',36:'stairs',37:'skiff'
+}
+export function landing(q,i){
+ const kind=berths[i]
+ if(!kind)return
+ const x=i===7||i===9?-10:0
+ const [w,d,z]=kind==='barge'?[15,4.1,5.6]:kind==='skiff'?[6.7,2.08,4.46]:
+  kind==='stage'?[11,6.2,6.1]:kind==='slip'?[4.6,8,7]:[3.6,4.8,5.4]
+ const steps=[]
+ if(kind==='stage'||kind==='stairs'||kind==='slip'){
+  const n=kind==='stage'?6:kind==='slip'?20:12
+  for(let j=0;j<n;j++)steps.push({z:3+(j+.5)*.4,y:1.5-(j+1)*(kind==='slip'?.097:.16),w:kind==='stage'?2:w,d:.4})
+  if(kind==='stage')steps.push({z:7.3,y:.54,w,d:3.8})
+ }
+ return {kind,x,z,w,d,steps}
+}
+
+// Leave the wide ferry stair open between the allotments.
+export const yards=[
+ [-191,57,22,9],[-149,53,22,17],[-108,58,30,16],[-61,69,22,6],
+ [57,42,18,8],[74,34,11,9],[110,21,19,11],[139,10,23,13]
+]

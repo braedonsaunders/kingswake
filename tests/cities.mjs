@@ -204,3 +204,44 @@ test('twenty shops and five public rooms include a south bank postal round',()=>
  p.hp=42;visit('bath')
  assert.equal(p.hp,67)
 })
+
+test('the south ferry discharges onto six stepped walks without a high last step',()=>{
+ const bank=city.walks
+ assert.equal(bank.length,6)
+ assert.ok(bank.some(t=>t.q.ferry))
+ for(const {plot:p} of bank){
+  let last=1.5
+  for(const f of p.floors){
+   assert.ok(Math.abs(f.y-last)<=.181)
+   assert.ok(!siteBlocked(p.x,f.y,p.z+f.z))
+   assert.equal(siteFloor(p.x,p.z+f.z,f.y),f.y)
+   last=f.y
+  }
+ }
+})
+
+test('the new landings meet the water and leave both bascules clear',()=>{
+ const seen=new Set()
+ for(const q of city.quays)if(q.landing){
+  const {kind,wall,steps,x}=q.landing
+  seen.add(kind)
+  const p={x:q.plot.x,z:q.plot.z,a:q.a+(q.dz<0?Math.PI:0)}
+  assert.ok(barriers({source:a},wall,1).includes(wall))
+  for(const step of steps){
+   const v=from(p,x,step.z)
+   assert.equal(siteFloor(v.x,v.z,step.y),step.y)
+  }
+  for(const id of ['bridge63.500','bridge72.0']){
+   const o=crossings.find(b=>b.id===id),[u,,v]=o.p[0],[k,,l]=o.p.at(-1)
+   assert.ok(!overlap({x:o.x,z:o.z,a:Math.atan2(k-u,l-v),w:26,d:90},
+    {...wall,w:wall.w*2,d:wall.d*2,a:-wall.a}),q.id)
+  }
+ }
+ assert.equal(seen.size,5)
+ for(const g of city.gardens){
+  const p={x:g.plot.x,z:g.plot.z,w:g.w,d:g.d,a:0}
+  assert.ok(!city.lots.some(b=>overlap(p,b)))
+  assert.ok(!city.streets.some(s=>overlap(p,s.path)))
+  assert.equal(siteFloor(p.x,p.z,g.plot.y),g.plot.y)
+ }
+})

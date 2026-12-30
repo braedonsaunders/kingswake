@@ -1,6 +1,6 @@
 import {publicRoom} from './civic.js'
 import {belfry,ferry} from './clapper.js'
-import {cityPreview,roadHeight,northQuay} from './waterfront.js'
+import {cityPreview,roadHeight,northQuay,landing,yards} from './waterfront.js'
 import {layout,deux} from './plan.js'
 import {from,block,room} from '../plan.js'
 import {counter} from './counters.js'
@@ -28,6 +28,14 @@ function plan(def){
   if(q.x>-181&&q.x<-20&&q.z<0&&!q.timber){
    const at=from(q,q.w*.19,4.46)
    q.boat={x:x+at.x,z:z+at.z,w:3.35,d:1.04,a:-q.a,material:'pier'}
+  }
+  const l=id==='deux'&&landing(q,plots.length)
+  if(l){
+   const o={x:0,z:0,a:q.a+(q.dz<0?Math.PI:0)}
+   const at=from(o,l.x,l.z)
+   q.landing=l
+   l.wall={x:p.x+at.x,z:p.z+at.z,w:l.w/2,d:l.d/2,a:-q.a,material:'pier'}
+   for(const t of l.steps)p.floors.push({...from(o,l.x,t.z),a:o.a,w:t.w,d:t.d,y:t.y})
   }
   // Bring the back of the quay up to the walk. End the fill inside the
   // stone face, before it could change a sounding in the channel.
@@ -67,6 +75,32 @@ function plan(def){
   for(let j=0;j<5;j++)p.floors.push({x:0,z:-18+(j+.5)*.4,w:t.w,d:.4,y:2.5-.2*j})
   p.floors.push({x:0,z:(t.end+t.z)/2,w:t.w,d:t.end-t.z,y:1.5})
   plots.push(p)
+ }
+ // Broad steps between the lower landing and the shops. The bare ribs
+ // of the slope remain between them and the ferry keeps a clear exit.
+ const walks=[]
+ if(id==='deux')for(const u of [-166,-131,-85,-32,36,88]){
+  const q=quays.find(q=>q.dz<0&&Math.abs(q.x-u)<=cos(q.a)*q.w/2)
+  const road=streets.slice(33,42).find(r=>r.u>x+u)
+  const low=q.z-Math.tan(q.a)*(u-q.x)+1.32
+  const high=road.z-z-Math.tan(road.a)*(x+u-road.x)-3.36
+  const d=high-low,w=q.ferry?7:4.32
+  const plot=footprint(x+u,z+(high+low)/2,d/2+9)
+  plot.clear.push({x:0,z:0,w:w+4,d})
+  plot.shape.push({x:0,z:0,w:w+.14,d,fall:1.18})
+  walks.push({id:id+'.steps'+walks.length,plot,low,high,q,w,d,x:u})
+  plots.push(plot)
+ }
+ const gardens=[]
+ if(id==='deux')for(const [u,v,w,d] of yards){
+  const plot=footprint(x+u,z+v,hypot(w,d)/2+4)
+  const shed=gardens.length%2===0
+  plot.clear.push({x:0,z:0,w:w+2,d:d+2})
+  plot.shape.push({x:0,z:0,w,d,fall:.95})
+  plot.floors.push({x:0,z:0,w,d,y:0})
+  if(shed)plot.solids.push({x:-w*.29,z:0,w:5,d:4,y:0,top:3.9})
+  gardens.push({id:id+'.garden'+gardens.length,plot,x:u,z:v,w,d,shed})
+  plots.push(plot)
  }
  let r=0
  for(const b of lots){
@@ -119,32 +153,45 @@ function plan(def){
  // always wins over the neighbour's verge.
  plots.sort((a,b)=>+!!a.floors.length-+!!b.floors.length)
  const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:max(...marks.map(m=>hypot(m.x,m.z)))+5,far:'A city on two banks',city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
- return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,terrace,plots,marks}
+ return {id,name,x,z,r,city:def,site,streets,lots,squares,quays,terrace,walks,gardens,plots,marks}
 }
 export const cities=cityPreview?[deux].map(plan):[]
 export function seatCities(ground,changed){
- for(const city of cities)if(!changed||changed(city))for(const b of city.lots){
-  const y=b.mark&&b.street<=25&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1
-  b.y=b.plot.y=y
-  b.plot.shape[0].y=y-.095
-  if(b.desk){
-   b.desk.y=y
-   b.room.y0=y-.2;b.room.y1=y+b.civic.top
+ for(const city of cities)if(!changed||changed(city)){
+  for(const {plot:p,d} of city.gardens){
+   p.y=max(1.78,ground(p.x,p.z+d*.38))
+   p.shape[0].y=p.y-.1
   }
-  if(b.tower){
-   const {up,down,bell,top,bottom}=b.tower
-   up.y=bottom.y=y
-   down.y=bell.y=top.y=y+b.h+15
+  for(const t of city.walks){
+   const {plot:p,high,w,d}=t,y=ground(p.x,city.z+high),rise=y-1.5
+   const n=max(3,ceil(rise/.18)+1)
+   Object.assign(p.shape[0],{slope:rise/d,y:1.5+rise*.5-.19})
+   p.floors.length=0
+   for(let j=0;j<n;j++)p.floors.push({x:0,z:d*((j+.5)/n-.5),w,d:d/n,y:1.5+rise*j/(n-1)})
   }
-  if(b.mark){
-   b.plot.shape[1].y=y-.45
-   b.mark.y=y
-   b.room.y0=y-.15;b.room.y1=y+3.65
+  for(const b of city.lots){
+   const y=b.mark&&b.street<=25&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1
+   b.y=b.plot.y=y
+   b.plot.shape[0].y=y-.095
+   if(b.desk){
+    b.desk.y=y
+    b.room.y0=y-.2;b.room.y1=y+b.civic.top
+   }
+   if(b.tower){
+    const {up,down,bell,top,bottom}=b.tower
+    up.y=bottom.y=y
+    down.y=bell.y=top.y=y+b.h+15
+   }
+   if(b.mark){
+    b.plot.shape[1].y=y-.45
+    b.mark.y=y
+    b.room.y0=y-.15;b.room.y1=y+3.65
+   }
   }
  }
 }
 // The lake book remembers an old claim even after its owner takes it down.
 export function leavePlots(ids){
  const leave=new Set(ids)
- for(const s of cities)for(const b of [...s.lots,...s.quays,...s.terrace,...s.squares])b.plot.gone=leave.has(b.id)
+ for(const s of cities)for(const b of [...s.lots,...s.quays,...s.terrace,...s.squares,...s.walks,...s.gardens])b.plot.gone=leave.has(b.id)||!!b.q?.plot.gone
 }
