@@ -18,6 +18,28 @@ class LowPipeline extends T.StandardDrawingPipeline{
  }
 }
 
+// In r188 disposing a geometry clears its vertex state but the renderer
+// still owns the draw, its mesh and all its parents. Sweep a little after
+// each frame. A whole district can leave in one step and the next one
+// may use the very same material and buffers.
+function sweepDraws(renderer){
+ let cursor
+ return scene=>{
+  const draws=renderer._objects?._renderObjects
+  if(!draws||renderer.late?.pending)return
+  cursor??=draws.values()
+  for(let i=0;i<64;i++){
+   const draw=cursor.next().value
+   if(!draw){cursor=null;break}
+   // The stage parks its warmed batches off scene between uses.
+   if(draw.scene!==scene||draw.object.isStageBatch)continue
+   let root=draw.object
+   while(root.parent)root=root.parent
+   if(!root.isScene)draw.dispose()
+  }
+ }
+}
+
 // A town freezes its children before their first draw. When their parent
 // moves, carry the frozen children with it too, as on the old renderer.
 const baseUpdateWorld=T.Object3D.prototype.updateMatrixWorld
@@ -50,6 +72,7 @@ export function optics(renderer,camera,weather,quality){
  weather.owl=owl
  const develop=engineOptics(renderer.gpu,camera,weather,quality)
  renderer.graph=develop.graph
+ const sweep=sweepDraws(renderer)
  const skipped=quality==='low'?[]:null
  function compose(scene,...args){
   develop.lens=compose.lens
@@ -58,6 +81,7 @@ export function optics(renderer,camera,weather,quality){
    if(skipped)view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
    if(auto){updateVisibleWorld(scene,false,skipped);scene.matrixWorldAutoUpdate=false}
    develop(scene,...args)
+   sweep(scene)
   }finally{
    scene.matrixWorldAutoUpdate=auto
    if(skipped){for(const obj of skipped)obj.visible=true;skipped.length=0}
