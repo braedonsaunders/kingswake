@@ -87,10 +87,28 @@ test('Scollard toll-gate handles foot, horse, motor, friend, non-payment/bluff, 
  assert.equal(bluffPass.barOpens,true)
  assert.equal(bluffPass.kind,'royal-mail-pass')
 
- // Walking around the north end of the gate: muddy boots + hidden cowbell + bar stays down
- const bypass=scollardTollDecision('walk-around',{gold:10})
+ // Gallop on horseback: 2-crown speeding fine, locked down if broke
+ const gallop=scollardTollDecision('pay',{vehicleKind:'horse',speed:12,gold:5})
+ assert.equal(gallop.paid,2)
+ assert.equal(gallop.kind,'horse-gallop')
+ assert.equal(gallop.barOpens,true)
+ const gallopBroke=scollardTollDecision('pay',{vehicleKind:'horse',speed:12,gold:1})
+ assert.equal(gallopBroke.barOpens,false)
+
+ // Tenth crossing: permanent copper regular pass (free!)
+ const tenth=scollardTollDecision('pay',{vehicleKind:'car',crossings:10,gold:0})
+ assert.equal(tenth.paid,0)
+ assert.equal(tenth.barOpens,true)
+ assert.equal(tenth.kind,'tenth-regular')
+ assert.equal(tenth.flag,'scollard-regular-pass')
+
+ // Walking around the north end of the gate: muddy boots + cowbell + cheeky 2-crown mud-find on first try only!
+ const bypass=scollardTollDecision('walk-around',{gold:10,alreadyCaughtInDitch:false})
  assert.equal(bypass.barOpens,false)
  assert.equal(bypass.muddyBoots,true)
+ assert.equal(bypass.rewardGold,2)
  assert.equal(bypass.sound,'bell')
  assert.equal(bypass.flag,'scollard-ditch-caught')
+ const bypassAgain=scollardTollDecision('walk-around',{gold:10,alreadyCaughtInDitch:true})
+ assert.equal(bypassAgain.rewardGold,0)
 })
