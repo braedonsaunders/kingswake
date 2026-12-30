@@ -59,6 +59,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
   if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go,reason})
  }
  if(captain&&s.aground&&!s.poled)return {op:'pole',text:'Pole off the shoal'}
+ if(captain&&s.turnIn)return
  if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
  if(beaten){

@@ -67,3 +67,9 @@ test('boarding a steamer is close, hailing takes aim, and a whistle still reache
  ship.at.z=-32
  assert.equal(visible(false),ship)
 })
+
+test('waiting for a berth does not invite the captain to dock again',()=>{
+ const dock={near:true,port:{name:'West Reach',id:'west'},distance:22}
+ assert.equal(prompt({dock}).op,'dock')
+ assert.equal(prompt({dock,s:{...s,turnIn:{port:'west'}}}),undefined)
+})
