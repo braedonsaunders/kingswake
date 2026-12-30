@@ -12,13 +12,8 @@ const vec = (x,y,z) => new T.Vector3(x,y,z)
 // A slab has split down the middle. The two sides still fit at the
 // foot, but one has settled lower, exposing a dark face in the gap.
 function splitBlock(k){
- const pos=[],col=[],r=seeded(510+k)
- const tri=(a,b,c,side)=>{
-  for(const p of side>0?[a,b,c]:[a,c,b]){
-   pos.push(p[0],p[1],p[2])
-   col.push(p[3],p[3],p[3])
-  }
- }
+ const faces=[],r=seeded(510+k)
+ const tri=(a,b,c,side)=>faces.push(side>0?[a,b,c]:[a,c,b])
  const seam=[-.31,.23,.04][k]
  for(const side of [-1,1]){
   const top=side===1?.89-.16*k:.64+.145*k
@@ -33,22 +28,64 @@ function splitBlock(k){
     const h=y*top+angle*z+(r()-.5)*(y===1?.07:.19)-.145*u*u
     return [x,h,z,(u===0&&y<1?.39:1)*(y<0?.45:.94+.1*r())]
    })
+   const centre=[seam*.5+side*.37,y*top,0,1]
    for(let i=0;i<row.length;i++){
     const j=(i+1)%row.length
     if(last){
      tri(last[i],last[j],row[i],side)
      tri(row[i],last[j],row[j],side)
     }
-    if(y===1||y===-1)tri([seam*.5+side*.37,y*top,0,1],row[i],row[j],side*y)
+    if(y===1||y===-1)tri(centre,row[i],row[j],side*y)
    }
    last=row
   }
  }
+ // Wear a narrow bevel around the split and the exposed rim. Both
+ // faces share the same nick, even when it cuts deep into the corner.
+ const corners=new Map(),pos=[],col=[]
+ for(const f of faces)for(let i=0;i<3;i++){
+  const a=f[i],b=f[(i+1)%3],c=f[(i+2)%3]
+  if(!corners.has(a))corners.set(a,new Map())
+  corners.get(a).set(b,{opposite:c})
+ }
+ const worn=new Map()
+ for(const [a,around] of corners){
+  const ring=[...around.keys()]
+  worn.set(a,a.map((x,i)=>x*.76+.24*ring.reduce((s,q)=>s+q[i],0)/ring.length))
+  for(const [b,e] of around){
+   if(e.p)continue
+   const other=corners.get(b).get(a),c=e.opposite,d=other.opposite
+   const nick=Math.min(a[1],b[1])>.1&&r()<.14
+   const t=nick?.21:.083
+   const p=a.map((x,i)=>(x+b[i])*(.5-t)+(c[i]+d[i])*t)
+   if(nick){
+    p[1]-=.058
+    p[3]*=.69
+    p[4]=1
+   }
+   e.p=other.p=p
+  }
+ }
+ const edge=(a,b)=>corners.get(a).get(b).p
+ const face=(...points)=>{
+  for(const p of points){
+   pos.push(p[0],p[1],p[2])
+   // Grey-green lichen takes hold in old chips.
+   const v=p[3]
+   col.push(p[4]?v*.84:v,v,p[4]?v*.73:v)
+  }
+ }
+ for(const [a,b,c] of faces){
+  const ab=edge(a,b),bc=edge(b,c),ca=edge(c,a)
+  face(worn.get(a),ab,ca)
+  face(worn.get(b),bc,ab)
+  face(worn.get(c),ca,bc)
+  face(ab,bc,ca)
+ }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('color',new T.Float32BufferAttribute(col,3))
- // Rub down the chipped corners but leave a sharp edge at the break.
- return toCreasedNormals(g,1.08)
+ return toCreasedNormals(g,1.32)
 }
 
 export function bankBlocks(group,mat){
