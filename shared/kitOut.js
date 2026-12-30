@@ -10,6 +10,12 @@ export const fitsSlot=(k,at)=>stowable(k)&&(weapon(k)?at==='hand'||at==='second'
 export const slotOf=(kit,k)=>isArmour(k)?armour[k].at:kit?.hand&&!kit.second?'second':'hand'
 export const piece=(key,entry)=>({key,grade:entry[0],condition:entry[1]??100,issued:!!entry[2],loaded:entry[3]||0})
 export const entryOf=o=>[o.grade,o.condition,o.issued,o.loaded||0]
+// Only one of each pattern fits on a rack. Show the next one as soon as it clears.
+export function refillRack(owner,key){
+ if(owner.rack?.[key])return
+ const i=owner.spares?.findIndex(o=>o.key===key)??-1
+ if(i>=0)(owner.rack??={})[key]=entryOf(owner.spares.splice(i,1)[0])
+}
 export const inPack=(p,key)=>piece(key,[+p.gear?.[key]||1,p.condition?.[key],!p.gear?.[key],isGun(key)?rounds(p,key):0])
 export const labelOf=o=>(o.grade===3?'Masterwork ':o.grade===2?'Fine ':'')+gearName(o.key)
 export const arrowIn=stock=>arrows.find(k=>k!=='plain'&&stock?.[k]>0)

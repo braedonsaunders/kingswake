@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene} from 'three'
 import {answering} from '../src/greetings.js'
-import {makeStrangers} from '../src/strangers.js'
+import {makePeople} from '../src/peopleRegistry.js'
 import {makeThrong} from '../src/throng.js'
 
 test('a passer stops to answer even if the street clock takes them behind the listener',()=>{
@@ -21,7 +21,7 @@ test('a passer stops to answer even if the street clock takes them behind the li
 test('the greeting goes to the stranger in view even as another passes behind',()=>{
  const at=z=>({x:0,y:0,z,who:{guest:true}}),front=at(-1.2),back=at(.56)
  const g={walker:{x:0,y:0,z:0,yaw:0},townAt:()=>({npc:[]}),towns:{near:()=>[back,front]},p:{}}
- assert.equal(makeStrangers(g,{}).near().who,front.who)
+ assert.equal(makePeople(g,{}).near().who,front.who)
 })
 
 test('the schedule cannot hide or release somebody mid reply',()=>{

@@ -17,15 +17,6 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
  const way=(x,z)=>{const q=g.walker,d=hypot(x-q.x,z-q.z);return (d>950?(d/1000).toFixed(1)+' km ':round(d/50)*50+' m ')+['north','north-east','east','south-east','south','south-west','west','north-west'][round(atan2(x-q.x,q.z-z)/PI*4+8)%8]+' of here'}
  let on=null,last=null,told=''
  const bar=()=>{const t=g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const v=g.towns?.vendor?.(t.port.id);if(absent(g.w,townKey(t.port.id,v)))return null;return {t,l,...t.world(l.x+l.room.host.x,l.z+l.room.host.z),y:l.y,index:v}}
- // Across the counter, and looking at them.
- function near(){
-  const q=g.walker;if(!q||q.swim||q.lift||g.p.flight)return null
-  const b=bar();if(!b||Math.abs(q.y-b.y)>2)return null
-  const at=b.t.local(q.x,q.z)
-  if(Math.abs(at.x-b.l.x)>b.l.w/2||Math.abs(at.z-b.l.z)>b.l.d/2+.3)return null
-  const dx=b.x-q.x,dz=b.z-q.z,d=hypot(dx,dz)
-  const aim=(dx*sin(q.yaw)-dz*cos(q.yaw))/d;return d<3.7&&aim>.8?{...keeperOf(b.t.port.id),bar:b,aim}:null
- }
  const mark=k=>{
   const purse=g.p.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.quests.leads?.()[0],day=((g.w.time%2400)+2400)%2400,guest=g.p.quests&&hospitality(g.p.quests,k.id)
   const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[]),{say:'Is there a mirror? <span class="lr-note">Change how you look</span>',op:'mirror'}]
@@ -65,12 +56,12 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   if(c.op==='bed'){resume();setTimeout(()=>send('inn',{op:'bed',till:c.till}),120);return true}
   send('inn',{op:c.op});return true
  }
- function talk(k=near()){
+ function open(k){
   if(!k)return false
   on=k;const been=g.p.inns?.[k.id]?.n;last=null;told='';send('inn',{op:'hello'});show(been?'again':'first');return true
  }
  function event(m){
-  if(m.op==='bite'){g.strangers?.served(m.k);g.sound?.play('coin',.6);return}
+  if(m.op==='bite'){g.people?.served(m.k);g.sound?.play('coin',.6);return}
   if(m.op==='cheer'){g.towns?.cheer?.(m.id);g.sound?.play('cheer',.8);return}
   if(m.news){
    const e=m.news[0]==='~'&&echoById.get(m.news.slice(1)),s=!e&&siteById.get(m.news)
@@ -88,5 +79,5 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   if(!on||g.mode!=='dialog'||!/keeper$/.test(g.talking||''))return
   last=barTalk.more;show({meal:'eat',news:'news',dry:'dry',round:'round'}[m.op])
  }
- return {near,talk,event,sat,prompt:k=>`${k.name}  ·  Innkeeper`}
+ return {bar,open,event,sat}
 }

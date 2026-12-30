@@ -1,18 +1,17 @@
-import {folkNear} from './crowd.js'
 import {mannerOf} from './greetings.js'
 // Play something in the street and people stop for it. First one of them, who has
 // time anyway, and then the others, because the first one did. If it is played to
 // the end they clap, and then they remember what they were on their way to.
 const {hypot,random,floor}=Math,REACH=9,MOST=7
-export function makeAudience(g){
+export function listeners(g,each){
  let tune=null,next=0,asked=0;const there=new Map(),claps=[]
  function about(q){
   const list=[]
-  for(const b of g.towns?.near(q.x,q.z,REACH)||[]){
-   const w=b.who;if(!w?.hail||w.down||w.fear>.2||w.kind==='guard'||w.q?.kind==='champ'||Math.abs(b.y-(q.y||0))>2.5)continue
-   list.push({w,d:hypot(b.x-q.x,b.z-q.z),as:w.q?.as||w.as,b})
-  }
-  for(const w of folkNear(q.x,q.z,REACH+3))if(w.group.visible&&!w.ghost&&!['lute','fiddle','drum','sleep'].includes(w.o.pose))list.push({w,d:hypot(w.at().x-q.x,w.at().z-q.z),as:w.o.as,b:w.at()})
+  each(q,REACH+3,p=>{
+   const w=p.who
+   if(!w.hail||w.down||w.fear>.2||p.role==='guard'||['lute','fiddle','drum','sleep'].includes(p.doing))return
+   list.push({w,d:hypot(p.at.x-q.x,p.at.z-q.z),as:p.kind,b:p.at})
+  })
   return list.filter(o=>o.d<REACH+3&&o.d>.5).sort((a,b)=>a.d-b.d)
  }
  const listen=(o,first)=>{const secs=4.6+random()*1.8,k=random();there.set(o.w,g.clock+secs-.5);o.w.hail(secs,g.clock,{hears:true,far:REACH+4,manner:mannerOf({as:o.as}),smile:.75,gesture:first?k<.5?'nods':'chin':k<.45?'sway':k<.8?'beat':'nods'})}

@@ -1,4 +1,4 @@
-import {crowdVoice,passing,makeRoom} from './bustle.js'
+import {passing,makeRoom} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
 import * as T from 'three'
 import {reaction} from '../shared/justice.js'
@@ -393,7 +393,7 @@ export function actor(site,i,palette,successor=0){
   const dt=t-last
   if(escape&&dist<15){
    const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)
-   crowdVoice(g,d.port.id,f,now,d.port.landX+c*pos.x-s*pos.z,pos.y,d.port.landZ+s*pos.x+c*pos.z,lady)
+   g.people?.alarm(d.port.id,f,now,d.port.landX+c*pos.x-s*pos.z,pos.y,d.port.landZ+s*pos.x+c*pos.z,lady)
   }
   const threat=danger(d,group.position,g)
   const target=escape?walk?.16:.84:heldUp?1:threat?.strength||0

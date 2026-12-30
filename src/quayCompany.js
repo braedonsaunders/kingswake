@@ -8,7 +8,7 @@ import {strideOf} from './throng.js'
 const {abs,min}=Math
 const plans=new WeakMap()
 
-function join(q,site,throng,detail){
+function join(s,q,site,throng,detail){
  if(q.as==='dog'){
   const dog=makeDog({name:'Wharf dog',coat:0xb06834,collar:0x983928,seed:7,size:.88})
   site.root.add(dog.group)
@@ -23,6 +23,7 @@ function join(q,site,throng,detail){
  else if(q.job==='speech')hat={name:'topper',tint:0x34251c}
  else if(as==='docker'&&q.seed%3)hat={name:'tuque',tint:q.seed%2?0x953b29:0x2e3946}
  const hand=throng.add({as,look,size,hat,detail})
+ hand.talk={place:s.id,kind:as,activity:q.job,seed:q.seed}
  hand.offset=rnd()*6
  return hand
 }
@@ -107,7 +108,7 @@ export function passing(s,site,throng,chart,eye,time,quality){
   }
   if(!q.hand){
    // Keep the instanced figure until the player can see the face.
-   q.hand=join(q,site,throng,low?2:3)
+   q.hand=join(s,q,site,throng,low?2:3)
    site.people.set(q.id,q.hand)
   }
   const {dog}=q.hand
@@ -190,7 +191,7 @@ export function marketCompany(s,site,throng,chart,eye,time,quality){
   const x=square.x+p.x,z=square.z+p.z,d=(p.x-dx)**2+(p.z-dz)**2
   q.period=period(d,low,q.hand)
   if(!q.hand){
-   q.hand=q.as==='dog'?thief(site):join(q,site,throng,low?2:3)
+   q.hand=q.as==='dog'?thief(site):join(s,q,site,throng,low?2:3)
    site.market.set(q.id,q.hand)
   }
   if(!q.y||x!==q.lastX||z!==q.lastZ){

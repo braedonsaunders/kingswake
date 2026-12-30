@@ -32,6 +32,7 @@ import {lotTalk,hail} from '../../shared/firstLight.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
 import {pending as watch} from './watch.mjs'
+import {peopleScript} from '../../shared/peopleTalk.js'
 import {greetings} from '../../shared/strangers.js'
 import {campShouts,freed} from './outlaws.mjs'
 import {camps} from '../../shared/marches.js'
@@ -186,6 +187,7 @@ export function script(){
  people(cast,add,tell,spoken)
  // Good day, from anybody at all.
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
+ for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice)
  for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,how[q.id.split('-')[0]]||'')
  for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
  seaScript(add)
