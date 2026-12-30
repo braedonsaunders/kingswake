@@ -581,7 +581,10 @@ export class Sound{
   for(const stage of [this.main,this.street])for(const q of stage.on){
    if(!q.meter||q.over||!q.wake)continue
    const d=this.wave??=new Float32Array(1024);q.meter.getFloatTimeDomainData(d);let s=0;for(let i=0;i<1024;i++)s+=d[i]*d[i]
-   list.push({at:q.at,page:q.group==='page',text:q.clip.text,done:clamp((this.ctx.currentTime-q.since)/q.clip.seconds),v:q.clip.who==='narrator'?0:clamp((Math.sqrt(s/1024)-.012)*6.5)})
+   const v=q.clip.who==='narrator'?0:clamp((Math.sqrt(s/1024)-.012)*6.5)
+   // At a crowded pier the closest mouth could belong to somebody ashore.
+   if(q.crew){q.at.speak?.(v);continue}
+   list.push({at:q.at,page:q.group==='page',text:q.clip.text,done:clamp((this.ctx.currentTime-q.since)/q.clip.seconds),v})
   }
   return list
  }

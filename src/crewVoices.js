@@ -13,12 +13,13 @@ export class CrewVoices{
   this.heard=new Map()
   this.spots=crewCast.map(()=>({}))
  }
- deck(s,watch,o){
+ deck(s,watch,o,folk){
   if(this.ship?.id!==s.id)return
   const c=cos(s.yaw),r=sin(s.yaw)
   for(let i=0;i<this.spots.length;i++){
    const p=this.spots[i],q=watch[i]
    p.away=!q||q.hidden||q.job==='sleep'||q.job==='nap'
+   p.speak=p.away?null:folk?.[i]?.speak
    if(!q)continue
    p.x=s.x+q.x*c-q.z*r;p.z=s.z+q.z*c+q.x*r;p.y=q.y+1.45
   }
@@ -33,11 +34,15 @@ export class CrewVoices{
   const near=q&&p.travel&&hypot(p.travel.x-q.x,p.travel.z-q.z)<(hulls[q.hull]?.L||12)*.7+4
   const swim=near&&p.travel.swim,aboard=q&&(q.active&&!p.travel||near&&p.travel.aboard)
   const same=q&&was?.id===q.id
+  // The money may have changed hands ashore. Compare against what the
+  // captain carried off the ship, even after a long walk through town.
+  if(!aboard&&same&&was.aboard)this.purse={id:q.id,gold:was.gold}
   if(!aboard){
    if(same&&was.aboard&&(q.lost||swim)){
     this.play(q.lost?'lost':'overboard',{rank:3})
-    was.aboard=false
-   }else if(!same||!near&&!q.lost)this.leave()
+   }else if(this.ship&&(!same||!near&&!q.lost))this.leave()
+   if(same)was.aboard=false
+   if(!p)this.purse=null
    return
   }
   if(!same&&this.ship)this.leave()
@@ -53,11 +58,11 @@ export class CrewVoices{
   const left=g.players?.some(a=>a.id!==p.id&&a.ship?.id===q.id&&a.travel&&!a.travel.aboard&&
    !a.travel.deck&&hypot(a.travel.x-q.x,a.travel.z-q.z)>18)
   const n=this.last={id:q.id,aboard,turn,left,crew:q.crew,fire:q.fire,flood:q.flood,order:q.order,sail:q.sail,
-   lost:q.lost||q.hp<=0,mast:q.mastAt,seq:events?.at(-1)?.n||0,gold:p.gold,anchor:q.anchor}
-  if(!same||was.lost)return
-  if(p.gold>=was.gold+30)this.rich=true
-  if(this.rich&&q.anchor&&!this.busy){this.rich=false;this.play('rich')}
-  if(!was.aboard)return
+   lost:q.lost||q.hp<=0,mast:q.mastAt,seq:events?.at(-1)?.n||0,gold:p.gold}
+  if(this.purse?.id===q.id&&p.gold>=this.purse.gold+30||same&&p.gold>=was.gold+30)this.rich=true
+  this.purse=null
+  if(this.rich&&q.anchor&&!this.busy&&this.spots.some(p=>!p.away&&p.x!=null)){this.rich=false;this.play('rich')}
+  if(!same||was.lost||!was.aboard)return
   if(n.lost){this.play('lost',{rank:4});return}
   if(n.mast!=null&&was.mast==null)this.play('mast',{rank:3})
   if(n.fire&&!was.fire&&!g.helm)this.play('fire',{rank:3})
@@ -77,12 +82,11 @@ export class CrewVoices{
   if(this.item)this.sound.stop(this.item)
   this.item=this.ship=this.last=null
   this.rich=false
-  for(const p of this.spots)p.away=true
+  for(const p of this.spots){p.away=true;p.speak=null;delete p.x}
  }
  // Old voice banks still have the single calls at the wheel.
  redirect(kind,event,opts){
   if(!this.ship||!['bosun','gunner','topman'].includes(kind)||opts.single)return false
-  if(event==='idle')return true
   if(!Object.hasOwn(crewCalls,event))return false
   this.play(event,opts,()=>this.sound.bark(kind,event,{...opts,single:true}))
   return true
@@ -90,7 +94,7 @@ export class CrewVoices{
  remark(line){
   const day=floor(this.time/2400)%4,spoon=crewCalls.spoon[day]
   if(!this.ship||!this.sound.master||!spoon)return false
-  const dry=line.startsWith('Shall I')
+  const dry=crewCalls.dry[0][1].endsWith(line)
   if(dry||spoon[1].endsWith(line))this.play(dry?'dry':'spoon',{take:day})
   return !!this.sound.voiceList?.barks?.bosun?.[crewKey('spoon',0)]
  }
@@ -104,6 +108,10 @@ export class CrewVoices{
    const i=(start+j)%pairs.length,slots=[...pairs[i][0]].map(Number)
    if(slots.some(k=>k>=min(q.crew,hulls[q.hull]?.hands||0)))continue
    if(chat&&slots.some(k=>this.spots[k].away))continue
+   if(chat&&slots.some(k=>{
+    const p=this.spots[k],ear=s.ear
+    return ear&&hypot(p.x-ear.x,p.z-ear.z)>15
+   }))continue
    key=crewKey(event,i)
    if(this.heard.get(key)>asked-1200000)continue
    roles=slots

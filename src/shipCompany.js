@@ -200,7 +200,7 @@ export function company(root,s,k,deck,detail,wheel){
   }
   if(list?.viewer?.ship?.id===s.id&&!list.viewer.travel){
    const voices=list.sound?.crewVoices
-   voices?.deck(s,watch,o)
+   voices?.deck(s,watch,o,folk)
    if(line&&line!==remark&&!voices?.remark(line))list.note?.(line)
   }
   remark=line

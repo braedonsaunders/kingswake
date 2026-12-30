@@ -91,3 +91,29 @@ test('watch reactions follow the ship and captain, including the first fall into
   assert.ok(log[0]?.clips[0].file.includes('aboard-'+event+'-'),event)
  }
 })
+test('The watch remembers what the captain had when they went ashore',async()=>{
+ const {v,g,ship,log}=aboard()
+ g.p.travel={x:65,z:150};v.watch(g)
+ g.p.gold+=80;v.watch(g)
+ g.p.travel=null;v.watch(g)
+ v.deck(ship,[0,1,2,3].map(x=>({x,y:1,z:0})),{})
+ v.watch(g);await settled()
+ assert.ok(log[0].clips[0].file.includes('aboard-rich-'))
+})
+test('The speaking hand moves their own mouth and a distant hand keeps small talk to themselves',async()=>{
+ const {s,v,g,ship,log}=aboard()
+ const heard=[]
+ v.deck(ship,[0,1,2,3].map(x=>({x,y:1,z:0})),{},[0,1,2,3].map(i=>({speak:v=>heard.push([i,v])})))
+ s.ear={x:64,z:10}
+ await v.play('chat')
+ assert.equal(log.length,0)
+ s.ear={x:23,z:10}
+ await v.play('spoon',{take:0})
+ const item=log[0]
+ for(const clip of item.clips){
+  Object.assign(item,{clip,at:clip.at,wake(){},meter:{getFloatTimeDomainData(d){d.fill(.3)}}})
+  assert.deepEqual(s.mouths(),[])
+ }
+ assert.deepEqual(heard,[[0,1],[1,1]])
+ v.watch(g)
+})
