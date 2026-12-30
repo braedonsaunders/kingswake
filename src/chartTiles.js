@@ -37,7 +37,8 @@ function make(chart){
  const sample=chart.fast||chart.height,tiles=new Map(),top=6,most=180
  let job=null,want=[],round=0,moving=false
  const key=(L,i,j)=>L+'/'+i+'/'+j,side=L=>N*2**L
- const sheet=()=>{const c=document.createElement('canvas');c.width=c.height=E;return c}
+ const worker=typeof document==='undefined'
+ const sheet=()=>{if(worker)return new OffscreenCanvas(E,E);const c=document.createElement('canvas');c.width=c.height=E;return c}
  function* paint(t){
   const k=2**t.L,x0=t.i*side(t.L)-k,z0=t.j*side(t.L)-k,noise=woods()
   const dry=new ImageData(E,E),wet=chart.sounding?new ImageData(E,E):null,D=dry.data,W=wet?.data
@@ -115,7 +116,7 @@ function make(chart){
   const L=clamp(Math.floor(Math.log2(1.75/scale)),-2,top),now=performance.now(),[i0,i1,j0,j1]=span(L,a,b),s=side(L),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2
   const under=new Set(),over=[];want=base();moving=false
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
-   const t=tiles.get(key(L,i,j)),k=t?.ready?clamp((now-t.born)/220,0,1):0
+   const t=tiles.get(key(L,i,j)),k=t?.ready?worker?1:clamp((now-t.born)/220,0,1):0
    if(t)t.used=round
    if(!t)want.push({L,i,j,d:Math.hypot((i+.5)*s-mx,(j+.5)*s-mz)})
    if(k<1){
