@@ -95,3 +95,23 @@ test('the new survey leaves each saved dig, boat and building untouched and reti
   assert.ok(s.quays.every(q=>q.plot.gone))
  }finally{leavePlots([])}
 })
+
+test('the freight gang stays at work while passengers follow the actual steamer call',async()=>{
+ const {dockShift}=await import('../src/portsCitiesDock.js')
+ const {callsAt,stay}=await import('../shared/steamers.js')
+ const roster=(time,state)=>{
+  const people=new Set()
+  dockShift(s,false,time,(id,q)=>{
+   if(Math.hypot(q.x-s.end.x,q.z-s.end.z)>40)return
+   assert.ok(!siteBlocked(q.x,q.y,q.z),'dock hand '+id)
+   people.add(id)
+  },state)
+  return people.size
+ }
+ const {at,ship}=callsAt('crown',0,{},1)[0]
+ const gang=roster(at-1)
+ assert.ok(gang>=10&&gang<=15)
+ assert.equal(roster(at+1),gang+6)
+ assert.equal(roster(at+stay+1),gang)
+ assert.equal(roster(at+1,{[ship.id]:{drive:true}}),gang)
+})
