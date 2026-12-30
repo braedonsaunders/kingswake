@@ -26,6 +26,7 @@ import {nearby} from '../shared/goods.js'
 import {rideDust} from './rideDust.js'
 import {pad} from './pad.js'
 import {airmail} from './airmail.js'
+import {qcReact} from './quebecLife.js'
 const {cos,sin,abs,min,max,hypot,atan2}=Math
 // Whatever you drive, you drive here: a hundred and more small steps of
 // shared/driving.js or shared/flying.js in every frame, and the picture is of
@@ -38,7 +39,7 @@ export function transport(g,{note,send}){
   }
  })
  const drawn=new Map(),panel=ridePanel(g,{skip:skipLesson}),chase=rideCamera(g),sound=rideSound(g),mail=airmail(g)
- let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9
+ let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9,stuckFor=0
  const list=()=>Object.values(g.w.province.vehicles||{})
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
  const take=id=>send('transport',{op:'take',id})
@@ -147,6 +148,10 @@ export function transport(g,{note,send}){
    crash(s,s.knock,s.material)
   }else if(s.bump>.3&&!plane){pad.rumble?.(.1*s.bump,.25*s.bump,40);if(s.bump>.55&&g.clock-bumped>.4){bumped=g.clock;lastForce=0;g.sound.emit(v.kind==='horse'?'hoof':'ride-bump',{v:min(1,s.bump*.7),at:{x:s.x,y:s.y,z:s.z}})}}
   if(s.skid>.45&&g.clock-skidded>.3&&!plane){skidded=g.clock;g.sound.emit('ride-skid',{v:.3+.6*s.skid,rate:.9+.2*Math.random(),at:{x:s.x,y:s.y,z:s.z}})}
+  if(v.kind==='horse'&&(s.knock>.12||s.skid>.45||(abs(s.u)>6.5&&s.bump>.35)))qcReact(g,'horse',{x:s.x,y:s.y,z:s.z})
+  if(!plane&&v.kind!=='horse'){
+   if((s.spin>.5||s.wade>.25)&&abs(s.u)<.85&&abs(c.go)>.3){stuckFor+=dt;if(stuckFor>.6){stuckFor=0;qcReact(g,'stuck',{x:s.x,y:s.y,z:s.z})}}else stuckFor=0
+  }
   if(leaving&&abs(s.u)<.7&&!s.air){leaving=0;leaveWait=false;tell(v,s,true);send('transport',{op:'stop'})}
   tell(v,s)
   g.pace=0

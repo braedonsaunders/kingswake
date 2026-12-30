@@ -556,21 +556,21 @@ const villages=[
     trade:{sells:{grain:18,food:20,oatcakes:68,peasoup:56},buys:{wood:22,furs:65,hide:160}},
     lines:{
      hello:[
-      'Two tons of timothy and forty bushels of oats, weighed dry. No wet bales on my ticket.',
-      'Every shanty camp on the north shore eats what this clay grows. Pity the clerks forget that come spring.',
-      'If you’re hauling south, I’ve got grain sacks priced to move.'
+      'Two tons of timothy and forty bushels of oats, weighed bone-dry! No wet bales on my scale ticket, pas question!',
+      'Every shanty camp on the north shore eats what this clay grows, câlisse! Pity the clerks forget come April.',
+      'Hauling south, mon vieux? I’ve got clean grain sacks priced to move right now.'
      ],
      again:[
-      'Prices haven’t dropped since Tuesday, and neither has the mud.',
-      'Heard the navvies east of here are hungry for oats. Good news for my third notebook.'
+      'Prices didn’t drop since Tuesday, mon ami, and neither did the mud on the north road, tabarnac!',
+      'Heard the navvies east of here are hungry for oats. Good news for my third ledger book, eh!'
      ],
-     evening:['Done with tallying for today. Even a broker needs a bowl of pea soup.'],
-     rain:['Tarps over the hay stacks! Rain in a fresh bale will heat up and burn a barn down.'],
-     winter:['Winter is payday on the sled roads. Six teams a day past my gate.'],
+     evening:['Done tallying for today, close the light. Even a hay broker deserves a hot bowl of pea soup.'],
+     rain:['Tarps over the hay stacks, vite! Rain inside a fresh bale heats up and burns a whole barn down, ostie!'],
+     winter:['Winter is payday on the sled roads when it makes cold! Six teams a day right past my gate!'],
      known:['You’ve got a straight back and honest weights. I’ll give you my best grain quote.'],
      trouble:[
-      'Keep your hands off my scale and your iron in your coat.',
-      'Try robbing a hay broker and see how fast the teamsters lock the gate.'
+      'Keep your hands off my scale and your iron in your coat, crisse!',
+      'Try robbing a hay broker, tabarnac, and see how fast the teamsters lock the gate!'
      ],
      about:[
       'Dugald rings that bell loud enough to curdle milk, but it does make the contractors nervous.',

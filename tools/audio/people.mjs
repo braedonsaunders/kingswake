@@ -69,7 +69,7 @@ export function people(cast,add,tell,spoken){
   if(!who)continue
   for(const [node,page] of Object.entries(m.talk.nodes))if(page.text.includes('“'))told('place.'+s.id+'.'+m.id+'.'+node,page.text,who)
  }
- neighbours((id,text,who,voice,file)=>add('near.'+id,text,who,voice,undefined,'',file),lend)
+ neighbours((id,text,who,voice,file,how='')=>add('near.'+id,text,who,voice,undefined,how,file),lend)
  for(const d of dealerById.values())if(yards[d.who])for(const k of saysOf(d.kind))add('dealer.'+d.id.replace('.','-')+'.'+k,dealerSays[k],d.who,d.who)
 
  for(const [town,l] of Object.entries(company)){
