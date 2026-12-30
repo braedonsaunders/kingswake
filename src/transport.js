@@ -315,6 +315,7 @@ export function transport(g,{note,send}){
  }
  // In the seat the trunk is the first thing the pack opens beside itself.
  const trunk=()=>current()&&!current().air?nearby(g.w,{...g.p,travel:g.walker}).find(c=>c.vehicle&&c.id===g.walker.ride):undefined
- const self={moving:false,mail,trunk,hold,offer,stop,floats,event,ran,service(){if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'});if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const canReach=q=>{const v=current();return !!q?.ride&&!!v&&v.kind!=='plane'&&!v.air&&abs(mine?.s?.u??v.v??0)<2.2}
+ const self={moving:false,mail,trunk,hold,offer,stop,floats,event,ran,canReach,aim:()=>chase.aim,service(){if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'});if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

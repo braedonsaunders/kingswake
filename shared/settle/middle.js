@@ -1955,7 +1955,7 @@ export default [
   props:[
    {type:'stump',x:0,z:0,a:0},{type:'kettle',x:1,z:1,a:.4},{type:'woodpile',x:-3,z:-2,a:.2},{type:'crates',x:3,z:-1,a:-.3}
   ],
-  paths:[[0,-5,0,6,.9]],
+  paths:[[0,0,0,6,.9]],
   finds:[
    {id:'tally',x:1,z:1,y:.7,label:'Reach inside the pay kettle',text:'Wrapped in greased oilcloth under a false bottom is a pencil note: "Moved the brass wage tin six miles east along the north road past Brinecourt to the ditched handcar where the grade swings south." A pinch of tea and a coin rattle in the cloth.',give:{gold:3,willowtea:1}}
   ]
@@ -2345,7 +2345,7 @@ export default [
    {type:'footbridge',x:0,z:3,to:[0,-3]},{type:'stump',x:2.6,z:3.2,a:0},
    {type:'sign',x:3.2,z:4.5,a:.15,text:'BRIDGE TOLL\nONE BUTTON OR A GOOD LIE'},{type:'stones',x:-2.5,z:2.5,a:.4}
   ],
-  paths:[[0,-6,0,9,1.1]],
+  paths:[[0,3,0,9,1.1],[0,3,2,2.4,1.0]],
   finds:[
    {id:'tolltin',x:3,z:2,y:.8,label:'Shake the shingle toll-box',text:'Inside are eleven bone buttons, a brass waistcoat pin, and three copper coins wrapped in a paper reading "Bridge is dry, paid anyway."',give:{gold:3,cloth:1}}
   ]

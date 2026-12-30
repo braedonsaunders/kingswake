@@ -3182,7 +3182,7 @@ const ironRungOutcrop = {
  ],
  paths:[[0,-2,0,10,1.0]],
  finds:[
-  {id:'firewatch-ration',x:.9,z:7,y:.4,label:'Open the lookout’s dry signal locker',text:'Protected from snowmelt inside an iron tin sit a bar of trail pemmican and two flasks of signal-lantern oil.',give:{pemmican:1,oil:2}}
+  {id:'firewatch-ration',x:.9,z:1.2,y:.4,label:'Open the lookout’s dry signal locker',text:'Protected from snowmelt inside an iron tin sit a bar of trail pemmican and two flasks of signal-lantern oil.',give:{pemmican:1,oil:2}}
  ]
 }
 
