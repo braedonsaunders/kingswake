@@ -305,6 +305,37 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
  }
 })
 
+test('A rolling hull skips its tiny faces until the scale or the wood changes',async()=>{
+ const {localFaces}=await import('../src/webgpu/lightBlockers.js')
+ const scene=new T.Scene(),eye=new T.Vector3(),geo=new T.BufferGeometry()
+ const data=new T.InterleavedBuffer(new Float32Array([0,0,0,.1,0,0,0,.1,0,0,1,0]),3)
+ const p=new T.InterleavedBufferAttribute(data,3,0)
+ geo.setAttribute('position',p)
+ geo.setIndex([...Array.from({length:1024},()=>[0,1,2]).flat(),0,1,3])
+ const hull=new T.Mesh(geo),faces=localFaces({scene})
+ hull.castShadow=true;scene.add(hull)
+ function rebuild(){
+  hull.updateMatrixWorld()
+  for(let i=0;i<12;i++)faces.update(eye)
+  return faces.count/3
+ }
+ assert.equal(rebuild(),1)
+ const read=p.getX
+ let reads=0
+ p.getX=function(i){reads++;return read.call(this,i)}
+ hull.rotation.z=.23
+ assert.equal(rebuild(),1)
+ assert.equal(reads,3)
+ hull.scale.setScalar(2)
+ assert.equal(rebuild(),1025)
+ hull.scale.setScalar(1)
+ assert.equal(rebuild(),1)
+ p.setY(2,.4);p.needsUpdate=true
+ assert.equal(rebuild(),1025)
+ geo.index.setX(2,0);geo.index.needsUpdate=true
+ assert.equal(rebuild(),1024)
+})
+
 test('Moving one solid reuses the stationary faces even when the first item goes away',async()=>{
  const {localFaces}=await import('../src/webgpu/lightBlockers.js')
  const scene=new T.Scene(),eye=new T.Vector3()
