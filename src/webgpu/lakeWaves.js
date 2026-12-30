@@ -1,4 +1,4 @@
-import {Loop,If,float,vec2,dot,max,min,mix,smoothstep} from 'three/tsl'
+import {cameraPosition,Loop,If,float,vec2,dot,max,min,mix,smoothstep} from 'three/tsl'
 import {bands} from './lakeSpectrum.js'
 import {inputs} from './water.js'
 
@@ -19,11 +19,26 @@ export function swell(u){
    slope.subAssign(q.xy.mul(a,phase.cos(),s.mul(harmonic,4).add(1)))
    tip.addAssign(a.mul(k,s))
   })
-  const phase=swash.x.sub(swash.y.mul(age)).add(shore.mul(5),z.mul(.45).sin().mul(.5),z.mul(.21))
-  const push=phase.sin().mul(.5).add(.5),run=near.mul(smoothstep(.03,.92,shore).oneMinus())
-  h.assign(mix(h,push.pow2().mul(1.1).sub(.1).mul(min(.34,gain.mul(.42))),run))
-  slope.mulAssign(run.mul(.78).oneMinus())
-  return {h,slope,tip,gain,run}
+  // Refraction turns the final crests along the depth contours. Their
+  // spacing shortens in the last metre. The front leans up the beach,
+  // then drains more slowly through the foam left by the previous wave.
+  const run=near.mul(smoothstep(.48,1.94,shore).oneMinus()).toVar()
+  const tilt=float(0).toVar(),spill=float(0).toVar()
+  If(run.greaterThan(0),()=>{
+   const x=p.x.add(cameraPosition.x),along=x.mul(.13).add(z.mul(.21))
+   const shallow=max(0,shore).mul(-2).exp()
+   const phase=swash.x.sub(swash.y.mul(age)).add(shore.mul(5.4),shallow.oneMinus().mul(1.1),along,along.mul(2.4).sin().mul(.47),x.mul(.72).sub(z.mul(.46)).sin().mul(.31))
+   const s=phase.sin().toVar(),c=phase.cos().toVar(),push=s.mul(.5).add(.5)
+   const peak=s.add(s.pow2().mul(2).sub(1).mul(.22),s.mul(c,.3))
+   const depth=smoothstep(.02,.46,shore),strength=min(.38,gain.mul(.51))
+   const surge=push.pow2().mul(1.1).sub(.1)
+   h.assign(mix(h,mix(surge,peak,depth).mul(strength),run))
+   const lean=c.add(s.mul(c,.88),c.pow2().sub(s.pow2()).mul(.3))
+   tilt.assign(mix(push.mul(c,1.1),lean,depth).mul(strength,run,shallow.mul(2.2).add(5.4)))
+   spill.assign(smoothstep(.18,1.12,peak).mul(run,smoothstep(.08,.36,gain)))
+   slope.mulAssign(run.mul(.83).oneMinus())
+  })
+  return {h,slope,tip,gain,run,tilt,spill}
  }
 }
 
