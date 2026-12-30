@@ -33,6 +33,7 @@ import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
 import {makeSplashes} from './splashes.js'
 import {makeDragonflies} from './dragonflies.js'
 import {makeDrift} from './drift.js'
+import {makeWaterMeetings} from './waterMeetings.js'
 import {makeManitou} from './manitou.js'
 import {makeBalloons} from './balloons.js'
 import {makeAdmirers} from './admirer.js'
@@ -104,6 +105,7 @@ export async function province(renderer,chart,g,api){
  const herbs=g.herbs=makeHerbs(scene,chart,g,quality)
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
+ const meetings=g.meetings=makeWaterMeetings(scene,chart,g,sites.palette,api.send)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
  const buoys=g.races=makeRaces(scene,chart,g,sites.palette),asking=g.questFolk=makeQuestFolk(scene,chart,g),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g),bell=g.toll=makeTollBell(scene,chart,g),handiwork=g.handiwork=makeHandiwork(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
@@ -229,7 +231,7 @@ export async function province(renderer,chart,g,api){
    g.safe('battery',()=>batteries(camera))
    g.safe('outposts',()=>outposts.update(g,camera))
    g.safe('travellers',()=>shows.update(dt,camera))
-   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('water meetings',()=>meetings.update(dt,camera,sea.wave));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
    if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
    g.safe('herbs',()=>herbs.update(camera))
    g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
