@@ -8,11 +8,9 @@ try{
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}))
  await page.goto(url+'/blank')
  const drawn=await page.evaluate(async({WHO,LOD,VIEW,KIND,ZOOM,AT,ONLY,CARRY,ACT,STEP,LOOT,FACES})=>{
-  await import('/src/light.js')
-  const {T,preview}=await import('/tools/preview.js')
+  const {T,r,photo}=await (await import('/tests/studio.mjs')).studio()
   const {dressFigures,nearness,wear}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js')
-  const r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
-  r.toneMapping=T.ACESFilmicToneMapping;dressFigures(r)
+  dressFigures(r)
   const s=new T.Scene();s.background=new T.Color(0x77726a)
   s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.4));const k=new T.DirectionalLight(0xfff0d8,4);k.position.set(3,5,-6);s.add(k);const k2=k.clone();k2.position.set(-4,3,7);k2.intensity=2;s.add(k2)
   const GAP=+AT>1.5?.5:1.15
@@ -54,7 +52,7 @@ try{
   if(LOOT){const {loadProps,whenReady}=await import('/src/props.js'),{shouldered}=await import('/src/throng.js');loadProps(r);await new Promise(f=>whenReady(f));const {errand}=await import('/src/errands.js');for(const a of cast){a.group.getObjectByName('chest').add(shouldered(LOOT));a.grasp(1,.2);errand(a.group).do('sling',1,1,{since:1})}}
   const tris=cast.map(a=>{a.group.getObjectByName('hips').visible=true;const b=a.group.children[0];nearness('',b);b.geometry=b.material.userData.cut.levels[+LOD];return b.geometry.index.count/3})
   const w=poses.length*GAP/2/ZOOM,h=w*innerHeight/innerWidth,c=new T.OrthographicCamera(-w,w,h,-h,.1,40);c.position.set(0,+AT,-12);c.lookAt(0,+AT,0)
-  r.render(s,c);r.render(s,c)
+  photo(s,c)
   return tris[0]
  },{WHO,LOD,VIEW,KIND,ZOOM,AT,ONLY,CARRY,ACT,STEP,LOOT,FACES})
  console.log(drawn,'triangles')

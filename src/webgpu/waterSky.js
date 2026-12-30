@@ -16,7 +16,10 @@ export function skyLight(u,auroraSteps=5){
   const sky=mix(zenith,rim,exp(up.negate().mul(sub(7.65,warm.mul(1.72))))).toVar()
   const flame=mix(vec3(1,.87,.67),vec3(1,.35,.09),gold).toVar()
   sky.addAssign(glow.mul(flame).mul(add(.22,gold.mul(.81)).add(mul(.84,exp(solar.negate().mul(6))))).mul(sub(1,mul(.91,storm))))
-  sky.addAssign(vec3(.08,.155,.31).mul(day.oneMinus()).mul(exp(lunar.negate().mul(4))))
+  const phase=dot(sunDir,moonDir).oneMinus().mul(.5)
+  sky.addAssign(vec3(.08,.155,.31).mul(day.oneMinus(),phase,exp(lunar.negate().mul(4))))
+  // A strip of grey cloud reflected at grazing angles in a night squall.
+  sky.addAssign(vec3(.022,.025,.03).mul(day.oneMinus(),storm,exp(up.mul(-11))))
   return sky
  })
  const weatherAt=Fn(([uv])=>{
@@ -200,7 +203,8 @@ export function skyMaterial(u,quality){
  const skyColour=Fn(([d])=>{
   const up=max(0,d.y).toVar()
   const solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
-  const glare=pow(max(0,dot(d,lightDir)),9).toVar()
+  const lit=dot(sunDir,moonDir).oneMinus().mul(.5).clamp()
+  const glare=pow(max(0,dot(d,lightDir)),9).mul(mix(lit,1,day)).toVar()
   const heat=gold.mul(add(.44,mul(.56,glare))).toVar()
   const base=vault(d).toVar()
   If(day.lessThan(.99).and(d.y.greaterThan(0)),()=>{
@@ -265,14 +269,18 @@ export function skyMaterial(u,quality){
   const pin=sub(1,smoothstep(.019,.022,solar)).toVar()
   result.addAssign(radiance.mul(add(.064,mul(.94,clear))).mul(sunup).mul(mul(.85,exp(solar.negate().mul(18))).add(mul(1.99,exp(solar.negate().mul(47))))))
   result.addAssign(vec3(16,10,5).mul(pin,sunup).mul(add(.025,mul(.975,clear))).mul(rain.oneMinus()))
-  If(lunar.lessThan(.22),()=>{
+  If(lunar.lessThan(.22).and(moonDir.y.greaterThan(-.03)),()=>{
    const east=normalize(cross(moonDir,vec3(0,1,0))).toVar()
    const st=vec2(dot(d,east),dot(d,cross(east,moonDir))).mul(35).toVar()
    const rock=turbulence.sample(st.mul(.23)).toVar()
    const maria=smoothstep(.41,.64,rock.r.add(mul(.16,rock.g))).toVar()
-   const phase=clamp(add(.69,mul(.58,st.x)).add(mul(.28,st.y)),0,1).toVar()
+   // Light a sphere in the direction of the actual sun. The terminator
+   // turns with the sky and the bright limb always faces the sun.
+   const normal=east.mul(st.x).add(cross(east,moonDir).mul(st.y)).sub(moonDir.mul(sqrt(max(0,dot(st,st).oneMinus()))))
+   const cosine=dot(normal,sunDir)
+   const phase=smoothstep(-.045,.045,cosine).mul(cosine.clamp().mul(.38).add(.62))
    const moon=vec3(1.03,1.48,2.05).mul(phase).mul(add(.73,mul(.43,rock.g)).sub(mul(.54,maria))).toVar()
-   result.addAssign(moon.mul(sub(1,smoothstep(.027,.029,lunar))).add(vec3(.21,.43,.86).mul(exp(lunar.negate().mul(23)))).mul(clear))
+   result.addAssign(moon.mul(sub(1,smoothstep(.027,.029,lunar))).add(vec3(.21,.43,.86).mul(lit,exp(lunar.negate().mul(23)))).mul(clear))
   })
   // Rain shafts hang below the base and drift across the far shore.
   // Sample along the azimuth, retaining parallax as a squall overtakes us.

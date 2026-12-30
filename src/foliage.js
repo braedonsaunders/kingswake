@@ -14,7 +14,8 @@ export function plate(name){
  t=new T.CompressedTexture([{data:new Uint8Array(4),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
  t.name=name
  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
- t.anisotropy=8
+ // The most oblique sprays already disappear edge-on.
+ t.anisotropy=name==='sprays'?2:8
  // Foam is a set of three masks that tile; everything else is a picture.
  if(name==='foam')t.wrapS=t.wrapT=T.RepeatWrapping
  t.colorSpace=name==='foam'||name==='crowns.n'?T.NoColorSpace:T.SRGBColorSpace

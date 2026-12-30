@@ -12,3 +12,71 @@ export function graphics(name=''){
  return known={name:plain(name),rank:rank(name),software:/swiftshader|basic render|llvmpipe/i.test(name),windows:/Win/.test(navigator.userAgentData?.platform||navigator.platform||'')}
 }
 export const suits=({rank})=>rank?'balanced':'low'
+
+// Muting the title film before the first game must not save an untested
+// graphics setting. A choice in Settings always takes precedence.
+let pending=false
+export function loadOptions(raw=localStorage.kwOptions,chip=graphics()){
+ let saved
+ try{saved=JSON.parse(raw)}catch{}
+ const settings={controlHints:'brief',volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...saved}
+ const quality=String(settings.quality||'').toLowerCase()
+ pending=!['medium','performance','high','balanced','low'].includes(quality)
+ settings.quality=quality==='medium'?'balanced':quality==='performance'?'low':['high','balanced','low'].includes(quality)?quality:suits(chip)
+ if(settings.resolution!=null)settings.resolution=['auto','full','75','50'].includes(String(settings.resolution))?String(settings.resolution):'auto'
+ return settings
+}
+export function saveOptions(settings,chosen=false){
+ if(chosen)pending=false
+ localStorage.kwOptions=JSON.stringify(pending?{...settings,quality:undefined}:settings)
+}
+export async function firstQuality(device,settings){
+ if(!pending)return
+ const chip=graphics(),quality=await measureQuality(device,chip)
+ if(!pending)return
+ settings.quality=quality
+ saveOptions(settings,true)
+}
+
+// A full-screen pass with dependent arithmetic, followed by the GPU fence.
+// Measure batches after a warm-up so shader compilation doesn't set quality.
+// No timestamp queries are needed on the player's device.
+async function measureQuality(device,chip){
+ let target
+ try{
+  const {queue}=device
+  const module=device.createShaderModule({code:`
+   @vertex fn vertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+    let p=vec2f(f32((i<<1u)&2u),f32(i&2u));
+    return vec4f(p*2.-1.,0.,1.);
+   }
+   @fragment fn fragment(@builtin(position) p:vec4f)->@location(0) vec4f{
+    var c=fract(p.xyxy*vec4f(.017,.013,.023,.037));
+    for(var i=0;i<24;i++){c=fract(c.yzwx*c.wzyx*2.7+c*.93);}
+    return c;
+   }`})
+  const format='rgba16float'
+  const pipeline=await device.createRenderPipelineAsync({layout:'auto',vertex:{module,entryPoint:'vertex'},
+   fragment:{module,entryPoint:'fragment',targets:[{format}]}})
+  target=device.createTexture({size:[1024,512],format,usage:GPUTextureUsage.RENDER_ATTACHMENT})
+  const view=target.createView()
+  async function draw(n){
+   const encoder=device.createCommandEncoder()
+   for(let i=0;i<n;i++){
+    const pass=encoder.beginRenderPass({colorAttachments:[{view,loadOp:'clear',storeOp:'store'}]})
+    pass.setPipeline(pipeline)
+    pass.draw(3)
+    pass.end()
+   }
+   const cmd=encoder.finish(),start=performance.now()
+   queue.submit([cmd])
+   await queue.onSubmittedWorkDone()
+   return performance.now()-start
+  }
+  await draw(1)
+  const ms=Math.min(await draw(4),await draw(4))
+  if(ms>=6||!chip.rank)return 'low'
+  return ms<1.6&&chip.rank===2?'high':'balanced'
+ }catch{return suits(chip)}
+ finally{target?.destroy()}
+}

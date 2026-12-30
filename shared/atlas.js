@@ -157,7 +157,7 @@ export function decodeAtlas(buffer,country=null,tiled=null){
   return winner
  }
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
- country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
+ country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
  // Only now does the ground lie as it will. A place seated before this floats.
  seatSettle(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
  // The lie of the land before anybody cut a road through it. Towns and farms

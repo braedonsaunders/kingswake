@@ -32,11 +32,13 @@ try{
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))
  page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|useProgram|403/.test(m.text())&&console.log(m.text().slice(0,1400)))
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(url)
  await page.evaluate(async({w,p,quality})=>{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
-  const g=window.g={safe:(k,f)=>f(),quests:{current(){return null}},w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
+  const {stageWorld}=await import('/tests/studio.mjs')
+  const g=window.g=stageWorld({w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,clean:true,sound:{near(n){g.heard.push(n)}}})
   const [{province},{loadAtlas},{realmLand},wild]=await Promise.all([at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/wildlife.js')])
   const view=g.view=await viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g,{send(){}});view.mount();g.hold=view.hold;p.tool='hands'
   let s

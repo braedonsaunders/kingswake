@@ -145,7 +145,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
  const keys=()=>g.walker?.seat?(pad.on?[]:[['K','Fish'],['T','Spyglass']]):pad.on?[[cap('LS'),'Row and turn'],[cap('L3'),'Long strokes']]:[['W','Pull'],['A','D','Turn'],['S','Back water'],['Shift','Long strokes'],['K','Fish'],['T','Spyglass']]
  function event(m){if(m.op==='launch'){g.sound?.emit?.('splash',{v:.8,at:{x:m.x,y:0,z:m.z}});g.ripple?.(m.x,m.z,2.2,{wet:2})}}
  // For the wake, the friends and the hands.
- const under=()=>{const q=rowing(),m=q&&drawn.get(q.row);if(!m)return null;const b=m.at,v=q.seat?all()[q.row]?.v||0:boat?hypot(boat.vx,boat.vz):0;return {x:b.x,z:b.z,yaw:b.yaw,speed:v,length:hull.L*.96,beam:hull.B}}
+ const under=()=>{const q=rowing(),m=q&&drawn.get(q.row);if(!m)return null;const b=m.at,v=q.seat?all()[q.row]?.v||0:boat?hypot(boat.vx,boat.vz):0;return {x:b.x,z:b.z,yaw:b.yaw,speed:v,length:hull.L,beam:hull.B,skiff:m.root}}
  const seatOf=p=>{const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09,-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?null:m,neck:collar}}
  const mine=()=>{const q=rowing();return q&&!q.seat?drawn.get(q.row):null}
  return {update,step,pose,entry,carried,offer,keys,event,under,seatOf,mine,get boat(){return boat},drawn}

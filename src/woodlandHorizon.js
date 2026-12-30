@@ -6,7 +6,8 @@ import * as T from 'three/webgpu'
 import {Fn,uniform,uniformArray,varyingProperty,positionGeometry,positionWorld,cameraPosition,vec2,vec3,vec4,int,float,mix,smoothstep,step,texture} from 'three/tsl'
 import {field,groveCell,reserved,seedAt,spacing} from '../shared/grove.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
-import {sunDir,haze} from './webgpu/lightField.js'
+import {standAt} from '../shared/forestStand.js'
+import {sunDir,haze,cloudShade} from './webgpu/lightField.js'
 import {streetRandom} from '../shared/streets.js'
 import {crownLean} from './crowns.js'
 
@@ -15,6 +16,12 @@ const stands=uniformArray([
  [1.01,.92,1.29],[.97,.89,1.28],[1.03,.92,1.36],[1.07,.94,1.26]
 ].map(c=>new T.Vector3(...c)))
 const leans=uniformArray(crownLean)
+// Fullest width and width at the leader, including a border for the
+// smaller mip levels. Forest skyline strips still use the whole quad.
+const outlines=uniformArray([
+ [.91,.65],[.81,.58],[1,.79],[.63,.27],[1,.84],[.81,.58],[1,.79],[.79,.33],
+ [.65,.32],[.63,.55],[1,.88],[.54,.22],[.7,.55],[.34,.19],[1,.92],[.48,.21]
+].map(c=>new T.Vector2(...c)))
 
 // Light both sides of each rounded crown at its vertices. The portrait
 // carries the self-shadow and transmitted colour.
@@ -29,7 +36,9 @@ function material(map,distances,air,group,clock,patches){
   const delta=stand.xyz.sub(cameraPosition),range=delta.xz.length()
   seed.assign(stand.xz.dot(vec2(.5271,.3263)).fract())
   const right=vec3(delta.z.negate(),0,delta.x).div(range.max(.01))
-  const h=stand.w,sx=positionGeometry.x,y=positionGeometry.y,id=portrait.x,angle=portrait.z
+  const h=stand.w,y=positionGeometry.y,id=portrait.x,angle=portrait.z
+  const width=group?null:outlines.element(int(id))
+  const sx=group?positionGeometry.x:positionGeometry.x.mul(mix(width.x,width.y,y))
   const islet=group?id.greaterThanEqual(8):float(1).equal(1)
   const form=group?id.sub(8).max(0):id,f=greenForm(form)
   const single=vec2(f.mod(8).add(.5,sx).mul(.125),step(7.5,f).negate().add(2,y).div(3))
@@ -37,8 +46,10 @@ function material(map,distances,air,group,clock,patches){
   const down=delta.y.negate().div(range.max(1)).clamp(0,1.5)
   if(group){
    const outer=smoothstep(-70,0,range.sub(limits.z.mul(mix(.78,1,seed)))).oneMinus(),mid=mix(limits.y,aloft.y,aloft.x)
-   const belt=mix(mix(islet.select(.5,.54),.8,aloft.x),mix(islet.select(.68,.84),islet.select(.96,.99),aloft.x),seed)
-   life=outer.mul(smoothstep(-16,0,range.sub(mid.mul(belt))))
+   const belt=mix(mix(islet.select(.5,.54),.67,aloft.x),mix(islet.select(.68,.84),.98,aloft.x),seed)
+   // Feather over a few stand widths, so the edge of the aerial
+   // photographs never describes a circle round the observer.
+   life=outer.mul(smoothstep(mix(-16,-120,aloft.x),mix(0,85,aloft.x),range.sub(mid.mul(belt))))
    leafUV.assign(islet.select(single,vec2(id.mod(4).add(.5,sx).mul(.25),step(3.5,id).oneMinus().add(y).div(6))))
    foot=islet.select(.034,.28)
    top=islet.select(0,smoothstep(.1,.37,down).mul(aloft.x))
@@ -59,11 +70,15 @@ function material(map,distances,air,group,clock,patches){
   const lift=rise.mul(lie.pow2().mul(.72).oneMinus().sqrt())
   const world=stand.xyz.add(right.mul(sx,portrait.y))
   const normal=vec3(0,.78,0).add(right.mul(sx,portrait.y.sign(),1.37)).sub(delta.normalize().mul(.48)).normalize()
-  const light=fill(.79).add(sunlight.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
+  const sun=group?sunlight.mul(cloudShade(stand.xz)):sunlight
+  const light=fill(.79).add(sun.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
   const dye=treeDye(form,angle),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
   const face=mix(y,.76,top),species=id.mod(4),hard=species.equal(1).or(species.equal(2)).and(form.notEqual(13))
   const season=distantDye(species,hard,frost)
-  pigment.assign(light.mul(.3183,portrait.w,base,mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face),season))
+  // A negative shade marks a charred stand. The snags stay silver
+  // through autumn, with rust showing in the brush underneath.
+  const tone=group?portrait.w.lessThan(0).select(vec3(1.5,.82,.74),base):base
+  pigment.assign(light.mul(.3183,portrait.w.abs(),tone,mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face),season))
   coverage.assign(life.mul(hard.select(frost.y.mul(.98).oneMinus(),1)))
   return moving(clock.time,time=>{
    const tilt=axis.mul(rise,1.14,lean).div(17.1).add(heading.mul(sway(stand.xz,h.mul(y),time)))
@@ -151,8 +166,8 @@ function contains(b,x,z){
 
 // The picture that suits a far stand: which of the eight groves it is, or
 // none at all over fields, marsh, ponds and bare rock.
-const stand={form:0,tall:0}
-function standing(c,x,z,roll,pick){
+const stand={form:0,tall:0,tone:1}
+function standing(c,x,z,y,roll,pick){
  const m=c.mix(x,z),w=c.forest(x,z)
  const wooded=m[0]*(.45+.75*w.shut)+m[2]*.75+m[7]*.5+m[10]*.16+m[8]*(.12+.35*w.shut)+m[3]*.12+m[4]*.18+m[6]*.05
  if(roll>wooded*1.25||c.still(x,z)!==null)return false
@@ -161,6 +176,22 @@ function standing(c,x,z,roll,pick){
  stand.form=m[2]+m[3]+m[4]>.5||w.cedar+w.larch>.42&&share<.5?5:share>.62?w.tall>15.5&&w.shut>.6?clump>.5?2:7:clump>.62?7:clump>.36?1:4:
   share>.36?clump>.6?7:clump>.32?0:1:w.spruce+w.fir>w.pine+w.jack?3:w.jack>w.pine*.8&&clump>.45?4:clump>.45?6:0
  stand.tall=(13+.95*w.tall)*(1-.34*Math.min(1,low))
+ stand.tone=1
+ // Use the same survey as the trees underfoot. Open ground should
+ // show between crowns in the barrens, burns and beaver meadows.
+ const {kind,strength:s}=standAt(c,x,z,y,{w})
+ if(kind==='burn'){
+  if(pick<s*.56)return false
+  stand.form=4
+  stand.tone=-(1-.45*s)
+  stand.tall*=1-.33*s
+ }else if(kind==='blowdown'||kind==='beaver_meadow'||kind==='boulder_field'){
+  if(pick<s*(kind==='beaver_meadow'?.68:.4))return false
+  stand.tall*=1-.25*s
+ }else if(kind==='hemlock_dark'){
+  stand.tone=1-.22*s
+  if(pick<s*.68)stand.form=3
+ }else if(kind==='birch_hill'&&pick<s*.65)stand.form=1
  return true
 }
 function mark(n,values,props,offshore=false){
@@ -220,11 +251,11 @@ export function horizon(chart,map,detail,quality,clock,patches){
     if(boxes?.some(b=>contains(b,x,z)))continue
     const patch=field(x*.006,z*.006),shade=.68+field(x*.011+9,z*.013)*.46
     const country=chart.country
-    if(country&&!standing(country,x,z,random(),random()))continue
+    if(country&&!standing(country,x,z,y,random(),random()))continue
     const size=country?stand.tall*(.86+.4*random()):(24+random()*13)*(.77+.34*patch)
     const width=cell*(1.45+random()*.71)*(y<1.51?.68:coarse>5.5?1.11:1)
     values.push(x,y,z,size)
-    props.push(country?stand.form:random()<.53?0:patch>.72?2:patch>.58?1:3,random()<.5?width:-width,random()*2-1,shade)
+    props.push(country?stand.form:random()<.53?0:patch>.72?2:patch>.58?1:3,random()<.5?width:-width,random()*2-1,country?shade*stand.tone:shade)
     bottom=Math.min(bottom,y-size*.28);top=Math.max(top,y+size)
    }
    if(i%2===0)yield

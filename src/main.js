@@ -70,8 +70,7 @@ import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {frameMeter} from './performance.js'
-import {graphics} from './gpu.js'
-import {preferences} from './preferences.js'
+import {graphics,loadOptions,saveOptions} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
@@ -124,7 +123,7 @@ const write=(id,html)=>{if(pad.on)html=id==='prompt'||id==='swimkeys'?prompted(h
 const show=(id,v)=>$(id).hidden=!v
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const earlyFront=globalThis.__kwFront||null
-const settings=earlyFront?.settings||preferences(localStorage.kwOptions)
+const settings=earlyFront?.settings||loadOptions()
 const sound=new Sound(settings)
 const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
@@ -139,7 +138,7 @@ for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
 watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)})
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
-const save=()=>localStorage.kwOptions=JSON.stringify(settings)
+const save=()=>saveOptions(settings)
 // Flying is for looking round and for building. It is not part of the voyage, so
 // nobody meets it who has not asked for it.
 const wings=()=>document.body.classList.toggle('flying',!!settings.flying)
@@ -638,7 +637,7 @@ function options(){
   if(el.id==='quality')hint()
   if(el.id==='resolution'){view?.refit();if(view)view.pace=0;drawn()}
   if(el.id==='uiSize'){save();if(inside)parent.kwFit()}
-  save();sound.volume();if(el.id==='flying'){wings();$('preview-month').hidden=!settings.flying}
+  saveOptions(settings,el.id==='quality');sound.volume();if(el.id==='flying'){wings();$('preview-month').hidden=!settings.flying}
   if(el.id==='vibration')pad.rumble(.5,.6,200)
  })
 }

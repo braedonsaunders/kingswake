@@ -18,14 +18,14 @@ test('its name reads like a name',()=>{
 })
 
 test('a returning player keeps picture settings, controls and volume',async()=>{
- const {preferences}=await import('../src/preferences.js')
+ const {loadOptions}=await import('../src/gpu.js')
  for(const [name,quality] of [['low','low'],['balanced','balanced'],['high','high'],['medium','balanced'],['Performance','low']]){
   const old={quality:name,buttons:{use:'KeyU'},volume:0,invert:true,uiSize:115,resolution:'75',captions:'always',music:30,mute:false}
-  const settings=preferences(JSON.stringify(old),{rank:0})
+  const settings=loadOptions(JSON.stringify(old),{rank:0})
   for(const [key,value] of Object.entries({...old,quality}))assert.deepEqual(settings[key],value)
  }
- assert.equal(preferences('{',{rank:0}).quality,'low')
- assert.equal(preferences('{"quality":"broken"}',{rank:2}).quality,'balanced')
+ assert.equal(loadOptions('{',{rank:0}).quality,'low')
+ assert.equal(loadOptions('{"quality":"broken"}',{rank:2}).quality,'balanced')
 })
 
 test('the built page holds every asset until the graphics check passes',async()=>{
