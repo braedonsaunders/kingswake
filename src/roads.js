@@ -57,9 +57,9 @@ export function roadMap(){
 }
 // For the ground's own shader. cart is what the picture says about this spot.
 
-export function roadAt(roads,p){
+export function roadAt(roads,p,base){
  const centre=uniform(roads.roadCentre.value),map=roads.roadbed.value
- const q=p.sub(centre.xy).div(NEAR).add(.5),r=p.sub(centre.zw).div(FAR).add(.5)
+ const q=p.sub(centre.xy.sub(base)).div(NEAR).add(.5),r=p.sub(centre.zw.sub(base)).div(FAR).add(.5)
  const edge=at=>at.x.sub(.5).abs().max(at.y.sub(.5).abs())
  const roadNear=smoothstep(.4,.48,edge(q)).oneMinus()
  const uv=(at,offset)=>vec2(at.x,at.y.clamp(.002,.998).mul(.5).add(offset))

@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {Fn,uniform,attribute,vec2,vec3,vec4,mix,smoothstep,positionGeometry,modelWorldMatrix,modelViewMatrix,cameraWorldMatrix,
  cameraProjectionMatrix,screenSize,varying,varyingProperty,step} from 'three/tsl'
-import {moving,live} from './land.js'
+import {moving,live,anchored} from './land.js'
 
 function wn(p){
  const i=p.floor(),f=p.fract(),w=f.mul(f,f.mul(-2).add(3))
@@ -23,7 +23,8 @@ export function waterfall(clock){
  return {key:'falls',colour:()=>mix(vec3(.052,.056,.034),mix(vec3(.3,.36,.36),vec3(.72,.78,.8),smoothstep(.42,.8,thick.add(beads.sub(.5).mul(.12)))),white),
   cut:()=>edge.mul(mix(.5,.97,white),gap.oneMinus(),c.g),rough:()=>mix(.12,.6,white),glow:()=>vec3(.012,.018,.02).mul(white),
   bump:({at,normal})=>{
-   const along=at.dFdx().negate(),down=at.dFdy().negate(),u=down.cross(normal),v=normal.cross(along),d=along.dot(u)
+   const {near}=anchored(at)
+   const along=near.dFdx().negate(),down=near.dFdy().negate(),u=down.cross(normal),v=normal.cross(along),d=along.dot(u)
    const g=u.mul(thick.dFdx()).add(v.mul(thick.dFdy())).mul(d.sign(),mix(.16,.42,drop)),limit=d.abs().mul(1.4)
    return normal.mul(d.abs()).sub(g.clamp(limit.negate(),limit)).normalize()
   }}
