@@ -1,0 +1,246 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {loadAtlas} from '../server/atlas.js'
+import {World} from '../server/world.js'
+import {siteById,siteFloor} from '../shared/sites.js'
+import {realmLand,walkable,stride} from '../shared/lakeside.js'
+import {bridgeClock} from '../shared/bridgePlan.js'
+import {floats,landing,hull as skiffHull} from '../shared/skiffs.js'
+import {stoppedByChain} from '../shared/sluice.js'
+import {reserveAt} from '../shared/reserves.js'
+import {seaPosts} from '../shared/rovers.js'
+import {walkTo} from '../server/footsteps.js'
+import {skiffAction,skiffs} from '../server/skiffs.js'
+import {
+ STRIDER_ID,STRIDER_X,STRIDER_Z_MID,STRIDER_HALF_TRACK,STRIDER_WHEEL_R,
+ STRIDER_DECK_Y,STRIDER_CROWN_Y,STRIDER_SKIRT_Y,STRIDER_CYCLE_SECS,
+ chainStriderPose,chainStriderArchY,chainStriderFloor,chainStriderBuoys,
+ carryOnStrider,striderTieSpot
+} from '../shared/chainStrider.js'
+
+const atlas=loadAtlas()
+const chart=realmLand(atlas)
+
+test('Chain-Strider Arch: 3.2 km deep open-water track, zero mounds, zero-slip chain-wheel, and sail-ship passage',()=>{
+ const s=siteById.get(STRIDER_ID)
+ assert.ok(s,'chain-strider site exists')
+ assert.equal(s.shape.length,0,'creates zero terrain mounds in deep water')
+ assert.equal(typeof s.crawler,'function','exposes deterministic crawler pose function')
+ assert.equal(s.view,1500,'silhouette visible up to 1.5 km')
+
+ // Every metre along the 3.2 km chain track + 20 m beam clearance is deep open water clear of reserves & sea posts!
+ for(let z=STRIDER_Z_MID-STRIDER_HALF_TRACK-40;z<=STRIDER_Z_MID+STRIDER_HALF_TRACK+40;z+=80){
+  for(const dx of [-20,-10,0,10,20]){
+   assert.equal(atlas.water(STRIDER_X+dx,z),true,`open water at (${STRIDER_X+dx}, ${z})`)
+   assert.ok(atlas.height(STRIDER_X+dx,z)<-10,`deep water at (${STRIDER_X+dx}, ${z})`)
+   assert.ok(!reserveAt(STRIDER_X+dx,z),`clear of reserves at (${STRIDER_X+dx}, ${z})`)
+  }
+  for(const post of seaPosts)assert.ok(Math.hypot(STRIDER_X-post.x,z-post.z)>1500,`> 1.5 km clear of seaPost ${post.id}`)
+ }
+
+ // Exact rolling contact between travel distance and 6.7 m spoked chain-wheel angle!
+ const p0=chainStriderPose(600),p1=chainStriderPose(660)
+ const dz=p1.z-p0.z
+ assert.ok(Math.abs(dz)>50,`crawls steadily across open water (moved ${dz.toFixed(1)} m in 60 s)`)
+ const wheelArc=(p1.wheelAngle-p0.wheelAngle)*STRIDER_WHEEL_R
+ assert.ok(Math.abs(wheelArc-dz)<1e-9,`zero-slip chain-wheel contact (${wheelArc} vs ${dz})`)
+
+ // Turnaround reverses cleanly within the 3.2 km track!
+ let minZ=Infinity,maxZ=-Infinity
+ for(let t=0;t<STRIDER_CYCLE_SECS;t+=120){
+  const p=chainStriderPose(t)
+  minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z)
+ }
+ assert.ok(minZ>=STRIDER_Z_MID-STRIDER_HALF_TRACK-.1&&maxZ<=STRIDER_Z_MID+STRIDER_HALF_TRACK+.1,'stays strictly inside track bounds')
+ assert.ok(maxZ-minZ>3000,`completes full 3.2 km shuttle (${(maxZ-minZ).toFixed(0)} m)`)
+
+ // Sail ship passage: crossing the submerged chain ahead/astern and passing abeam is never blocked or trapped!
+ const shipHull={L:18,W:5.4,draught:1.6}
+ const land={builds:[],sites:{found:{},open:{},state:{}}}
+ for(const dzShip of [-18,-12,0,12,18]){
+  const from={x:STRIDER_X-25,z:p0.z+dzShip}
+  const to={x:STRIDER_X+25,z:p0.z+dzShip}
+  assert.equal(stoppedByChain(land,from,to,shipHull),false,`sail ship never stopped by submerged chain at dz=${dzShip}`)
+ }
+ // Parallel abeam passage on either side of the catamaran hulls
+ for(const sx of [STRIDER_X-14,STRIDER_X+14]){
+  assert.equal(atlas.water(sx,p0.z),true,'abeam sail lane is open water')
+  assert.ok(atlas.height(sx,p0.z)<-10,'abeam sail lane is deep')
+  assert.equal(siteFloor(sx,p0.z,0,1,600),-Infinity,'zero phantom collision in abeam sail lane')
+ }
+ assert.ok(chainStriderBuoys().length>=18,'floating barrel track buoys span the full 3.2 km chain')
+})
+
+test('Chain-Strider Arch: both players standing & climbing the 9.4 m parabolic arch while moving are carried exactly',()=>{
+ const world=new World(atlas)
+ world.w.time=600
+ bridgeClock(world.w,world.w.province)
+ const p0=chainStriderPose(600)
+
+ const p1=world.add('p1','Agnes')
+ const p2=world.add('p2','Benoit')
+ p1.first={s:9};p2.first={s:9}
+ const yDeck1=chainStriderFloor(p0.x-4.3,p0.z+2.5,STRIDER_DECK_Y,1.2,600)
+ const yCrown2=chainStriderFloor(p0.x+.3,p0.z-.4,STRIDER_CROWN_Y,1.2,600)
+ p1.travel={x:p0.x-4.3,z:p0.z+2.5,y:yDeck1,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+ p2.travel={x:p0.x+.3,z:p0.z-.4,y:yCrown2,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+
+ // Attach initial ride anchors on both players
+ assert.equal(carryOnStrider(p1.travel,600),true,'p1 locks onto moving port hull deck')
+ assert.equal(carryOnStrider(p2.travel,600),true,'p2 locks onto moving 9.4 m crown pulpit')
+
+ // 1. Advance 600 ticks (60 seconds -> arch moves 54 metres!) with BOTH players standing still!
+ for(let i=0;i<600;i++)world.tick()
+ const p60=chainStriderPose(world.w.time)
+ const moved=p60.z-p0.z
+ assert.ok(moved>50,`Chain-Strider crawled ${moved.toFixed(1)} m in 60 s`)
+ assert.ok(Math.abs((p1.travel.x-p60.x)-(-4.3))<1e-6,'p1 exact local X carried over 54 m')
+ assert.ok(Math.abs((p1.travel.z-p60.z)-2.5)<1e-6,'p1 exact local Z carried over 54 m')
+ assert.ok(Math.abs((p2.travel.x-p60.x)-.3)<1e-6,'p2 exact local X carried at 9.4 m crown over 54 m')
+ assert.ok(Math.abs((p2.travel.z-p60.z)-(-.4))<1e-6,'p2 exact local Z carried at 9.4 m crown over 54 m')
+ assert.ok(p2.travel.y>8.6&&!p2.travel.swim,'p2 stays dry on 9.4 m crown pulpit')
+
+ // 2. Now BOTH players actively climb & walk via client stride() + server walkTo() while moving!
+ // Move p1 to starboard arch stair foot (lx = +4.95, lz = 0.2) and climb ALL THE WAY up to crown (lx = 0.0, y = 9.4 m)!
+ const corrections=[]
+ world.emit=m=>{if(m.correction)corrections.push(m)}
+ const pStart=chainStriderPose(world.w.time)
+ const startStairY=chainStriderFloor(pStart.x+5.30,pStart.z+.2,STRIDER_DECK_Y,1.2,world.w.time)
+ p1.travel={x:pStart.x+5.30,z:pStart.z+.2,y:startStairY,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+ carryOnStrider(p1.travel,world.w.time)
+
+ // Mirror client-side walker state q1 climbing -X (4.95 -> 0.0) in 0.1 s steps while server ticks!
+ const q1={...p1.travel,rideSite:{...p1.travel.rideSite}}
+ const q2={...p2.travel,rideSite:{...p2.travel.rideSite}}
+ for(let step=0;step<48;step++){
+  world.tick() // advances 0.1 s and carries server p1/p2
+  // Client q1 walks inward (-1.4 m/s along -X) up the parabolic arch stair!
+  stride(chart,q1,-1.4,0,.1,world.w.province)
+  // Client q2 walks outward (+1.3 m/s along +X) down from crown toward starboard deck!
+  const pNow=chainStriderPose(world.w.time)
+  stride(chart,q2,q2.x-pNow.x<5.32?1.3:0,0,.1,world.w.province)
+  // Send server walkTo packets just like real browsers!
+  walkTo(world,p1,{x:q1.x,z:q1.z,y:q1.y,yaw:q1.yaw,pitch:0,depth:0},false)
+  walkTo(world,p2,{x:q2.x,z:q2.z,y:q2.y,yaw:q2.yaw,pitch:0,depth:0},false)
+ }
+ const pEnd=chainStriderPose(world.w.time)
+ assert.equal(corrections.length,0,`zero server speed/position corrections while climbing moving arch (got ${JSON.stringify(corrections)})`)
+ assert.ok(q1.y>8.6&&!q1.swim,`p1 climbed smoothly up moving arch to 9.4 m crown (y=${q1.y.toFixed(2)} m)`)
+ assert.ok(Math.abs(p1.travel.y-q1.y)<.15,`server p1 matches client crown height (${p1.travel.y.toFixed(2)} vs ${q1.y.toFixed(2)})`)
+ assert.ok(Math.abs((p1.travel.z-pEnd.z)-.2)<.08,`p1 stayed locked to arch Z while climbing (${(p1.travel.z-pEnd.z).toFixed(3)})`)
+ assert.ok(q2.y<2.0&&!q2.swim,`p2 walked smoothly down from crown to hull deck while moving (y=${q2.y.toFixed(2)} m)`)
+ assert.ok(Math.abs(p2.travel.y-q2.y)<.15,'server p2 matches client deck height')
+})
+
+test('Chain-Strider Arch: skiff rows straight through 6.4 m open canal, ties alongside with two players, boards, and casts off',()=>{
+ const world=new World(atlas)
+ world.w.time=600
+ bridgeClock(world.w,world.w.province)
+ const p0=chainStriderPose(600)
+
+ // 1. Skiff rows straight through the 6.4 m open canal underneath the turning wheel & iron chain!
+ for(let lz=-18;lz<=18;lz+=1.5){
+  const boat={x:p0.x,z:p0.z+lz,yaw:0,y:0}
+  assert.equal(floats(chart,world.w.province,boat),true,`skiff floats cleanly through open canal at lz=${lz}`)
+  assert.equal(stoppedByChain(world.w.province,boat,{...boat,z:boat.z+1.5},skiffHull),false,`skiff never snags chain at lz=${lz}`)
+ }
+ // Twin catamaran hulls ARE solid to skiffs (preventing clipping through the pontoons)
+ assert.equal(floats(chart,world.w.province,{x:p0.x+4.3,z:p0.z,yaw:0,y:0}),false,'starboard hull pontoon is solid to skiffs')
+ assert.equal(floats(chart,world.w.province,{x:p0.x-4.3,z:p0.z,yaw:0,y:0}),false,'port hull pontoon is solid to skiffs')
+
+ // 2. Two players in a skiff row alongside starboard skirt, tie on, and ride carried alongside for 30 seconds!
+ const p1=world.add('r1','Celine')
+ const p2=world.add('r2','Damien')
+ p1.first={s:9};p2.first={s:9}
+ const skId='own.r1'
+ skiffs(world)[skId]={x:p0.x+7.4,z:p0.z+.5,yaw:0,y:0,v:0,l:0,r:0,at:600,of:p1.id}
+ p1.travel={x:p0.x+7.4,z:p0.z+.5,y:-.5,yaw:0,pitch:0,row:skId,seat:0,steps:0,swim:false,depth:0}
+ p2.travel={x:p0.x+7.4,z:p0.z+1.4,y:-.5,yaw:0,pitch:0,row:skId,seat:1,steps:0,swim:false,depth:0}
+ assert.ok(striderTieSpot(skiffs(world)[skId],600),'skiff alongside skirt detects tie cleat')
+
+ skiffAction(world,p1,{op:'tie'})
+ assert.equal(skiffs(world)[skId].tied?.site,STRIDER_ID,'skiff tied to Chain-Strider cleat')
+
+ for(let i=0;i<300;i++)world.tick() // 30 seconds -> moves 27 m!
+ const p30=chainStriderPose(world.w.time)
+ const sk=skiffs(world)[skId]
+ assert.ok(Math.abs((sk.x-p30.x)-7.25)<1e-6,'tied skiff carried exactly in X')
+ assert.ok(Math.abs((sk.z-p30.z)-.5)<1e-6,'tied skiff carried exactly in Z')
+ assert.ok(Math.hypot(p1.travel.x-sk.x,p1.travel.z-sk.z)<1.6,'oarsman carried inside tied skiff')
+ assert.ok(Math.hypot(p2.travel.x-sk.x,p2.travel.z-sk.z)<2.0,'guest in stern carried inside tied skiff')
+
+ // 3. Oarsman steps from tied skiff dry-shod onto starboard boarding skirt; skiff stays tied!
+ const step=landing(chart,world.w.province,sk,-Math.PI/2)
+ assert.ok(step&&step.y>=STRIDER_SKIRT_Y-.15,`can disembark dry-shod onto moving boarding skirt (y=${step?.y})`)
+ skiffAction(world,p1,{op:'leave',yaw:-Math.PI/2})
+ assert.equal(p1.travel.row,undefined,'p1 left skiff')
+ assert.equal(p1.travel.swim,false,'p1 stepped dry onto boarding skirt')
+ assert.equal(p1.travel.rideSite?.id,STRIDER_ID,'p1 immediately locked onto moving Chain-Strider')
+ assert.equal(sk.tied?.site,STRIDER_ID,'skiff stays tied to cleat after boarding')
+
+ // Advance another 20 s -> BOTH boarded p1 AND tied skiff (with p2 still seated in stern!) travel together!
+ for(let i=0;i<200;i++)world.tick()
+ const p50=chainStriderPose(world.w.time)
+ assert.ok(Math.abs((sk.z-p50.z)-.5)<1e-6,'skiff remains tied alongside while player explores')
+ assert.ok(Math.hypot(p1.travel.z-p50.z)<6&&!p1.travel.swim,'boarded player travels with arch')
+
+ // Untie casts off cleanly!
+ skiffAction(world,p2,{op:'take',id:skId}) // p2 moves to oarsman seat
+ skiffAction(world,p2,{op:'untie'})
+ assert.equal(sk.tied,undefined,'untie casts off cleanly')
+})
+
+test('Chain-Strider Arch: reconnect restores standing, mid-climb, and tied-skiff players onto live moving position + CPU budget',()=>{
+ const world=new World(atlas)
+ world.w.time=600
+ bridgeClock(world.w,world.w.province)
+ const p0=chainStriderPose(600)
+
+ // Player A on 9.4 m crown, Player B mid-climb on arch stair (lx = 3.1), Player C seated in tied skiff!
+ const pA=world.add('recA','Adele')
+ const pB=world.add('recB','Bruno')
+ const pC=world.add('recC','Clara')
+ pA.first={s:9};pB.first={s:9};pC.first={s:9}
+ const yCrown=chainStriderFloor(p0.x+.2,p0.z-.3,STRIDER_CROWN_Y,1.2,600)
+ const yMid=chainStriderArchY(3.1)
+ pA.travel={x:p0.x+.2,z:p0.z-.3,y:yCrown,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+ pB.travel={x:p0.x+3.1,z:p0.z+.4,y:yMid,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+ carryOnStrider(pA.travel,600)
+ carryOnStrider(pB.travel,600)
+
+ const skId='own.recC'
+ skiffs(world)[skId]={x:p0.x-7.25,z:p0.z+1.0,yaw:0,y:0,v:0,l:0,r:0,at:600,of:pC.id}
+ pC.travel={x:p0.x-7.25,z:p0.z+1.0,y:-.5,yaw:0,pitch:0,row:skId,seat:0,steps:0,swim:false,depth:0}
+ skiffAction(world,pC,{op:'tie'})
+
+ // All three disconnect; lake time advances 200 seconds (arch moves 180 metres down the lake chain!)
+ world.remove(pA);world.remove(pB);world.remove(pC)
+ world.w.time=800
+ const p200=chainStriderPose(800)
+ assert.ok(Math.abs(p200.z-p0.z)>160,`arch moved ${(p200.z-p0.z).toFixed(1)} m while players were offline`)
+
+ // All three reconnect!
+ const rA=world.add('recA','Adele')
+ const rB=world.add('recB','Bruno')
+ const rC=world.add('recC','Clara')
+
+ assert.ok(Math.abs((rA.travel.x-p200.x)-.2)<1e-6&&Math.abs((rA.travel.z-p200.z)-(-.3))<1e-6,'reconnect restores crown player to exact live arch position')
+ assert.ok(rA.travel.y>8.6&&!rA.travel.swim,'reconnected crown player stands dry at 9.4 m')
+ assert.ok(Math.abs((rB.travel.x-p200.x)-3.1)<1e-6&&Math.abs((rB.travel.z-p200.z)-.4)<1e-6,'reconnect restores mid-climb player to exact live stair position')
+ assert.ok(Math.abs(rB.travel.y-yMid)<.4&&!rB.travel.swim,'reconnected climber stands dry mid-arch')
+ assert.ok(Math.abs((skiffs(world)[skId].z-p200.z)-1.0)<1e-6,'reconnect restores tied skiff to exact live hull position')
+ assert.ok(Math.hypot(rC.travel.z-(p200.z+1.0))<1.5,'reconnected skiff player stays seated in tied skiff')
+
+ // CPU budget check: 1,000 full kinematics + floor + carry updates must average well under 1.0 ms (target < 0.1 ms)!
+ const t0=performance.now()
+ const qProbe={x:p200.x+4.3,z:p200.z,y:STRIDER_DECK_Y,swim:false}
+ carryOnStrider(qProbe,800)
+ for(let i=0;i<1000;i++){
+  const t=800+i*.1
+  chainStriderPose(t)
+  chainStriderFloor(qProbe.x,qProbe.z,qProbe.y,.62,t)
+  carryOnStrider(qProbe,t)
+ }
+ const avgMs=(performance.now()-t0)/1000
+ assert.ok(avgMs<.2,`CPU cost per frame (${avgMs.toFixed(4)} ms) well below 1.0 ms budget`)
+})

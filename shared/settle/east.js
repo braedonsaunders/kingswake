@@ -3,6 +3,7 @@
 // Historical references in comments where real facts from docs/history.md are used.
 
 import {mistHookCycle,mistHookHintText,MIST_X,MIST_Z} from '../mistHook.js'
+import {STRIDER_ID,STRIDER_X,STRIDER_Z_MID,chainStriderPose} from '../chainStrider.js'
 
 const villages=[
  {
@@ -3315,6 +3316,18 @@ const clusters=[
      ]
     }
    ]
+  },
+  {
+   id:STRIDER_ID,size:'cluster',kind:'Moving twin-hull chain crawler',on:'water',floating:true,noBeacon:true,
+   crawler:(t,w)=>chainStriderPose(t,w?.province?.sites?.state),
+   name:'The Chain-Strider Arch',x:STRIDER_X,z:STRIDER_Z_MID,y:0,yaw:0,r:24,view:1500,
+   text:'A twin-hulled parabolic timber arch hauling itself hand-over-hand across deep Lake Nipissing along a submerged iron chain.',
+   buildings:[],
+   props:[
+    {id:STRIDER_ID,type:'raft',custom:STRIDER_ID,x:0,z:0,a:0,fixed:true}
+   ],
+   people:[],
+   finds:[]
   }
  ]
 

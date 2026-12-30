@@ -10,6 +10,7 @@ import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {mistHookCycle} from './mistHook.js'
+import {STRIDER_ID,chainStriderPose,chainStriderFloor,chainStriderOver,carryOnStrider} from './chainStrider.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -203,7 +204,8 @@ function floatDeck(s){
  }
  return d
 }
-export function floatPose(s,time){
+export function floatPose(s,time,state){
+ if(s?.id===STRIDER_ID)return chainStriderPose(time,state)
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {x:s?.x||0,y:0,z:s?.z||0,yaw:-(s?.yaw||0),pitch:0,roll:0}
  return floatingPose(floatDeck(s),time)
 }
@@ -214,6 +216,7 @@ export function floatHeightAt(s,lx,lz,time){
 const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle(time,state).active
 export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
+ if(carryOnStrider(q,time,state))return true
  for(const s of sitesNear(q.x,q.z)){
   if(!s.settle?.floating||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
   const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
@@ -227,7 +230,7 @@ export function rideFloatingSite(q,time,state){
  return false
 }
 export function siteFloor(x,z,y,step=.62,time,state){
- let best=-Infinity
+ let best=chainStriderFloor(x,z,y,step,time,state)
  for(const s of groundSites(x,z)){
   if(s.gone||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
@@ -241,7 +244,8 @@ export function siteFloor(x,z,y,step=.62,time,state){
  return best
 }
 // A floor that is too low to stand under and too high to step onto.
-export function siteOver(x,z,lo,hi){
+export function siteOver(x,z,lo,hi,time,state){
+ if(chainStriderOver(x,z,lo,hi,time,state))return true
  for(const s of groundSites(x,z)){
   if(s.gone)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue

@@ -1396,7 +1396,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  const view=max({village:660,cluster:520,camp:380,stop:340}[place.size]||480,place.view||0)
  const site={
   id:place.id,settle:place,seed,build:'settle',way:true,small:true,
-  ...(place.uncharted?{uncharted:true,secret:true}:{}),...(place.fogOnly?{fogOnly:true}:{}),
+  ...(place.uncharted?{uncharted:true,secret:true}:{}),...(place.fogOnly?{fogOnly:true}:{}),...(place.crawler?{crawler:place.crawler}:{}),
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
   shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,...(place.band?{band:place.band}:{}),
