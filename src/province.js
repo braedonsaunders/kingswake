@@ -311,6 +311,16 @@ export async function province(renderer,chart,g,api,ready){
  const lamps=g.lamps=makeLampfield(g)
  let anglingLoad
  const models=new Map(),crew=new Map()
+ // Going over the rail changes the camera, not the ship. Take ownership
+ // of the models already in the scene until they leave the normal view.
+ function keepHull(id,m,s){
+  if(!s?.active||s.lost||s.id!==id)return false
+  const key=id+fitKey(s)+(s.mascot||'')
+  if(models.has(key))return false
+  m.veil(0)
+  models.set(key,m)
+  return true
+ }
  const flotsam=wreckField(scene,sea.wave,id=>g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship,sea.trails.wreck)
  g.drawnHull=id=>{
   const s=g.players.find(o=>o.ship?.id===id)?.ship
@@ -354,7 +364,7 @@ export async function province(renderer,chart,g,api,ready){
    const s=mine?null:p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
    if(s?.active&&s.id!==g.p.ship?.id&&privateIce(g))continue
-   if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
+   if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||!s.active&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
     if(!s.active)moored.add(berthKey(s))
     // An early rescue can put her back at her berth while the old hull is still going down.
     const rescued=s.lost&&p.berthed&&crewAtPier.some(o=>o.ship?.id===s.id&&!o.ship.active)
@@ -855,6 +865,6 @@ export async function province(renderer,chart,g,api,ready){
   }
  }
  await Promise.all([surfacesReady,propsReady,plantsReady,carried])
- return {scene,camera,render,onFoot,sea,coast,battle}
+ return {scene,camera,render,onFoot,sea,coast,battle,keepHull}
 }
 export {T as engine}

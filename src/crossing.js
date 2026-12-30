@@ -273,7 +273,13 @@ export async function crossing(g,view,api){
   if(m.travel){
    const entering=!g.walker||g.mode==='nav'||g.navPaused
    g.navPaused=false
-   if(entering){if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()};const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
+   if(entering){
+    if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
+    const over=m.boarders?.op==='over'
+    if(over)g.boarders.leap(m,env.camera)
+    navy?.close(over?g.boarders.keep:m.travel.fall?env.keepHull:null)
+    env.camera.clearViewOffset()
+   }
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0
     g.swimmer.vertical=0
@@ -300,8 +306,12 @@ export async function crossing(g,view,api){
     nextStep=g.walker.steps+1.45
     g.helm=null
     if(g.mode==='loading')view.renderer.late.people=view.renderer.late.all=true
-    const landing=env.onFoot(.016,g.walker,true)
-    if(landing)await landing
+    // A jump continues in the next frame. Drawing in this socket callback
+    // would compile the first water-level view synchronously, then draw twice.
+    if(!f||g.mode==='loading'){
+     const landing=env.onFoot(.016,g.walker,true)
+     if(landing)await landing
+    }
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }
