@@ -124,32 +124,50 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
   const sea=ready.sea=await highSeas(scene,chart,quality,renderer)
   await nextTask()
   if(!atTitle())return ready
-  ready.coast=coasts(scene,chart,quality,sea.uniforms,renderer)
-  ready.stage=sceneStage(scene,renderer)
-  await nextTask()
+  // Each yield gives the film and the keyboard another turn. If
+  // Start intervenes, province keeps the parts already installed.
+  function* fixtures(){
+   ready.coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+   yield
+   ready.stage=sceneStage(scene,renderer)
+   yield
+   ready.lamp=lampsFor(scene)
+   ready.towns=makePorts(scene,chart,quality,renderer)
+   yield
+   ready.compose=optics(renderer,camera,sea.uniforms,quality)
+   ready.graph=renderer.graph
+   yield
+   // Three includes the lights in its program key even at zero
+   // intensity. Keep their owners, but never tick them on the title.
+   ready.sites=makeSites(scene,chart,g,quality,renderer)
+   yield
+   ready.battle=road(scene,chart,g)
+   yield
+   ready.beacons=signals(scene,chart,g)
+   yield
+   ready.holds=makeHolds(scene,chart,g,ready.towns.throng,quality)
+   yield
+   ready.inland=stillWater(scene,chart,sea.uniforms,quality)
+   yield
+   ready.rapids=whitewater(scene,chart,quality,sea.uniforms)
+   yield
+   ready.traffic=makeTraffic(scene,chart,g,ready.towns.throng,quality,sea.uniforms)
+   yield
+   ready.line=makeSteamships(scene,chart,g,ready.towns.throng,quality,sea.uniforms,renderer)
+   yield
+   // Ask for the ground underfoot now. The rest of the shoreline
+   // can wait until the shared shaders are in flight.
+   ready.coast(x,z)
+   yield
+   // A partial ward is continued by the ordinary landing.
+   yield* ready.towns.prepare(x,z)
+  }
+  const parts=fixtures()
+  while(atTitle()&&!parts.next().done)await nextTask()
   if(!atTitle())return ready
-  ready.lamp=lampsFor(scene)
-  ready.towns=makePorts(scene,chart,quality,renderer)
-  await nextTask()
-  if(!atTitle())return ready
-  const compose=ready.compose=optics(renderer,camera,sea.uniforms,quality)
-  ready.graph=renderer.graph
   await nextTask()
   if(!atTitle())return ready
   ready.forests=await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
-  if(!atTitle())return ready
-  await nextTask()
-  const town=ready.towns.prepare(x,z)
-  const trees=ready.forests.prepare(x,z)
-  // Work on the nearest buildings before spending the rest of the time
-  // on distant crowns. A partial ward is continued by the ordinary draw.
-  while(atTitle()&&!town.next().done)await nextTask()
-  if(!atTitle())return ready
-  do{
-   await nextTask()
-   if(!atTitle())return ready
-   ready.coast(x,z)
-  }while(ready.coast.stats().pending)
   // Stream the stage buffers a slice at a time too. The culling pass
   // would otherwise inherit all the unfinished uploads on the click.
   async function upload(){
@@ -161,23 +179,6 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
   }
   await upload()
   if(!atTitle())return ready
-  // Three includes the lights in its program key even at zero intensity.
-  // Install the same lamps and keep their owners. None of their updates
-  // runs until the lake has sent the player and the current time.
-  ready.sites=makeSites(scene,chart,g,quality,renderer)
-  await nextTask()
-  if(!atTitle())return ready
-  ready.battle=road(scene,chart,g)
-  ready.beacons=signals(scene,chart,g)
-  await nextTask()
-  if(!atTitle())return ready
-  ready.holds=makeHolds(scene,chart,g,ready.towns.throng,quality)
-  await nextTask()
-  if(!atTitle())return ready
-  ready.inland=stillWater(scene,chart,sea.uniforms,quality)
-  await nextTask()
-  if(!atTitle())return ready
-  ready.rapids=whitewater(scene,chart,quality,sea.uniforms)
   await nextTask()
   if(!atTitle())return ready
   const samples=fleetSamples(rounds)
@@ -190,7 +191,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
   const draw=()=>{
    const all=late.all
    late.all=true
-   try{compose(scene,1,.016)}finally{late.all=all}
+   try{ready.compose(scene,1,.016)}finally{late.all=all}
   }
   try{
    await nextTask()
@@ -199,7 +200,12 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    samples.removeFromParent()
    for(const mesh of samples.children)mesh.geometry.dispose()
   }
+  while(atTitle()&&ready.coast.stats().pending){
+   await nextTask()
+   if(atTitle())ready.coast(x,z)
+  }
   if(atTitle())await assemble(buildSteamer())
+  const trees=ready.forests.prepare(x,z)
   while(atTitle()&&!trees.next().done)await nextTask()
   if(atTitle())await upload()
   return ready
@@ -262,13 +268,13 @@ export async function province(renderer,chart,g,api,ready){
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
  await nextTask()
  const holds=g.holds=ready?.holds||makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
- const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
+ const traffic=g.traffic=ready?.traffic||makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
  await nextTask()
  const beacons=ready?.beacons||signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
  await nextTask()
- const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
+ const line=g.steamers=ready?.line||makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  await nextTask()
