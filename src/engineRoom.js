@@ -20,6 +20,34 @@ function gauge(m,size,depth){
  }
  m.beam('plain',claret,[0,0,depth+.01],[.066,.052,depth+.01],.012)
 }
+// Open the sight line through the house. Only the lower panels and the
+// head of each sash are solid, with narrow joints in the painted boards.
+export function wheelhouse(b,x,z,w,d,y,h,paint){
+ const sill=h*.359,head=h-.198
+ const wall=(face,length,n)=>{
+  const pitch=length/n,joints=Math.ceil(length/.156)
+  face.box('plain',paint,0,0,0,length,sill,.096)
+  for(let i=1;i<joints;i++)face.box('plain',0x172f33,length*(i/joints-.5),.071,0,.009,sill-.084,.104)
+  for(const v of [.034,sill-.091])face.box('plain',buff,0,v,0,length,.048,.127)
+  face.box('oak',walnut,0,sill-.046,0,length,.062,.196)
+  face.box('plain',buff,0,head,0,length,h-head,.107)
+  face.box('plain',paint,0,h-.071,0,length,.052,.142)
+  face.panel('glass',0xbcd3d8,0,sill,0,length,head-sill)
+  for(let i=0;i<=n;i++)face.box('plain',buff,i*pitch-length/2,sill,0,.066,head-sill,.109)
+  face.box('plain',buff,0,head-.285,0,length,.041,.087)
+ }
+ for(const e of sides){
+  wall(b.at(x,y,z+e*d,e>0?0:PI),w*2,5)
+  wall(b.at(x+e*w,y,z,e*PI/2),d*2,Math.round(2*d/.993))
+  b.box('oak',walnut,x,y+h-.11,z+e*d*.34,2*w,.116,.109)
+ }
+ const stand=b.at(x,y,z-d+.691,PI)
+ stand.box('oak',walnut,0,0,0,.592,.947,.361)
+ stand.box('brass',brass,0,.912,0,.642,.048,.413)
+ stand.put('compass',.141,.963,0,.1,1.031)
+ stand.put('helm',0,.286,-.261,0,.913)
+ stand.put('shiplamp',-.188,.966,0,0,.81)
+}
 // Boiler, valve chest and crank occupy the centre of the space. Both long
 // sides open onto the walk, in the gaps left by the shared deck plan.
 export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
@@ -27,12 +55,25 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
  const red=open?0xb96732:liner?0x244b59:claret
  for(const [l,u,f,t] of solids.slice(1)){
   if(t-f<.15){
-   b.box('hull',buff,0,y,(f+t)/2,u-l,top-y,t-f)
+   if(liner){
+    const face=b.at(0,y,(f+t)/2)
+    const w=(u-l)/5
+    face.box('plain',red,0,0,0,u-l,.777,t-f)
+    face.box('plain',buff,0,1.993,0,u-l,top-y-1.993,t-f)
+    for(let j=-2;j<=2;j++){
+     const pane=face.at(j*w,.777,0)
+     pane.panel('glass',0xbad3df,0,0,0,w,1.216)
+     for(const e of sides)pane.box('plain',buff,e*(w/2-.023),0,0,.046,1.22,.116)
+     pane.box('plain',buff,0,.81,0,w,.037,.103)
+     pane.box('oak',walnut,0,-.06,0,w,.062,.238)
+     for(const v of [-.656,-.149])pane.box('brass',brass,0,v,0,w-.072,.018,.146)
+    }
+   }else b.box('hull',buff,0,y,(f+t)/2,u-l,top-y,t-f)
    for(const e of sides)b.box('oak',walnut,e*x*.93,y,(f+t)/2,.09,top-y,.17)
    continue
   }
   for(const [a,bottom] of [[0,.91],[1.76,top-y-1.76]]){
-   b.box('hull',buff,(l+u)/2,y+a,(f+t)/2,u-l,bottom,t-f)
+   b.box(liner?'plain':'hull',buff,(l+u)/2,y+a,(f+t)/2,u-l,bottom,t-f)
   }
   const side=Math.sign(l),n=Math.max(1,Math.round((t-f)/1.15))
   for(let i=0;i<n;i++){
@@ -104,18 +145,20 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
  if(!open){
   const l=liner?r-.43:1.2,w=liner?x-.17:x*.84,Z=liner?z:z-r+.83
   // Forward pilothouse on the tug, full-length gallery on the passenger boat.
-  b.box('hull',liner?buff:walnut,0,top+.12,Z,2*w,1.84,l*2)
+  if(liner)wheelhouse(b,0,Z,w,l,top+.12,1.82,red)
+  else b.box('hull',walnut,0,top+.12,Z,2*w,1.84,l*2)
   for(const e of sides){
-   const n=liner?11:3
-   for(let i=0;i<n;i++){
-    const wall=b.at(w*e,top+.12,Z+l*((i+.5)*2/n-1),e*PI/2)
-    wall.box('oak',red,0,.5,.024,2*l/n-.072,1.23,.06)
-    glaze(wall,0,.59,.065,2*l/n-.18,1.03)
-    wall.box('oak',buff,0,1.29,.075,2*l/n-.08,.038,.044)
-   }
-   const front=b.at(0,top+.12,Z+e*l,e<0?PI:0)
-   for(let i=-2;i<=2;i++)glaze(front,w*i*.38,.63,.015,w*.31,.97)
-   if(liner){
+   if(!liner){
+    const n=3
+    for(let i=0;i<n;i++){
+     const wall=b.at(w*e,top+.12,Z+l*((i+.5)*2/n-1),e*PI/2)
+     wall.box('oak',red,0,.5,.024,2*l/n-.072,1.23,.06)
+     glaze(wall,0,.59,.065,2*l/n-.18,1.03)
+     wall.box('oak',buff,0,1.29,.075,2*l/n-.08,.038,.044)
+    }
+    const front=b.at(0,top+.12,Z+e*l,e<0?PI:0)
+    for(let i=-2;i<=2;i++)glaze(front,w*i*.38,.63,.015,w*.31,.97)
+   }else{
     b.box('deck',0xc49970,e*(x+.36),top+.055,Z,1.24,.07,r*2+.12)
     for(let i=0;i<=22;i++)b.box('oak',buff,e*(x+.93),top+.1,Z-r+2*r*i/22,.05,.95,.05)
     for(const v of [.38,.7,1.03])b.box('oak',v===1.03?walnut:buff,e*(x+.93),top+v,Z,.065,.055,r*2)
@@ -124,7 +167,7 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
   if(liner){
    // Clerestory, ventilation cowls and a low railing above the saloon.
    b.box('oak',walnut,0,top+2.12,z+r*.29,2.24,.43,r*.97)
-   b.box('hull',buff,0,top+2.55,z+r*.29,2.41,.1,r*1.04)
+   b.box('plain',buff,0,top+2.55,z+r*.29,2.41,.1,r*1.04)
    for(const e of sides){
     for(let i=-3;i<=3;i++)glaze(b.at(e*1.13,top+2.17,z+r*.29+i*.81,e*PI/2),0,0,.01,.68,.29)
     for(const f of [-.55,.78]){

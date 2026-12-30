@@ -12,12 +12,33 @@ const size={width:+(process.env.W||1600),height:+(process.env.H||900),dpr:+(proc
 const say=(...a)=>console.log(...a.map(o=>typeof o==='string'?o:JSON.stringify(o)))
 async function run(name,setup,play){
  if(!part(name))return
- const v=await voyage('steam-'+name,setup,size)
+ let atSea=false
+ const v=await voyage('steam-'+name,o=>{setup(o);atSea=!o.p.travel&&o.p.ship.active},size)
  const tell=()=>v.page.evaluate(()=>({...JSON.parse(window.render_game_to_text()).steam,prompt:document.getElementById('prompt')?.textContent,gold:window.kw?.p.gold,sub:document.getElementById('subtitle')?.hidden?'':document.getElementById('subtitle')?.textContent}))
- try{await play({...v,tell})}finally{say(name,'errors',v.errors.length,v.errors.slice(0,3).map(e=>String(e).slice(0,300)));await v.close()}
+ try{
+  if(atSea)await v.until(s=>s.nav?.page==='helm'&&s.player.ship.active,5000)
+  await play({...v,tell})
+ }finally{say(name,'errors',v.errors.length,v.errors.slice(0,3).map(e=>String(e).slice(0,300)));await v.close()}
 }
 const pier=T=>({world,p,ashore,w})=>{w.time=T;p.gold=40;const s=steamAt(A,S,T),q=toWorld(s,9,plank.z),h=headOf(A,s.port);ashore(q.x,q.z,h.top,s.yaw-Math.PI/2);p.district=s.port}
-const afloat=(T,more)=>({world,p,w})=>{w.time=T;p.gold=40;const s=steamAt(A,S,T),q=toWorld(s,-34,0);p.travel=null;p.atYard=false;Object.assign(p.ship,{active:true,x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sail:2,canvas:.6,anchor:false});more?.({world,p,w,s})}
+// Approach from astern. The helm offers the steamer only in sight,
+// and a hail and a crossing need different distances from her rail.
+const afloat=(T,x=-13,z=34)=>({p,w})=>{
+ w.time=T;p.first={s:9};p.gold=40;p.travel=null;p.atYard=false
+ const s=steamAt(A,S,T)
+ Object.assign(p.ship,toWorld(s,x,z),{active:true,yaw:s.yaw,speed:s.speed,sail:2,canvas:.6,anchor:false})
+}
+async function alongside(v){
+ // A screenshot can take long enough to sail past the rail. Check the
+ // offer after the picture, with room for the crew to act on it.
+ await wait(3800);await v.snap('1-alongside')
+ await v.page.waitForFunction(()=>{
+  const a=kw.steamers.list.find(l=>l.s.id==='augusta')?.at,s=kw.p.ship
+  return a&&Math.hypot(s.x-a.x,s.z-a.z)<47&&/board the .*Augusta/i.test(document.getElementById('nv-use')?.textContent)
+ },null,{timeout:14000})
+ await v.key('KeyF',90)
+ await v.until(s=>s.travel?.deck?.id==='augusta'&&s.player.ship.tow==='augusta',15000)
+}
 const aboard=(T,x,z,y,yaw,more)=>({world,p,w})=>{w.time=T;p.gold=40;const s=steamAt(A,S,T),q=toWorld(s,x,z);p.travel={x:q.x,z:q.z,y,yaw:s.yaw+yaw,pitch:-.05,steps:0,deck:{id:'augusta',x,z,y,yaw}};p.district='';p.line={paid:'augusta'};more?.({world,p,w,s})}
 await run('pier',pier(16),async v=>{
  await wait(2500);say(await v.tell());await v.snap('1-pier');await v.key('KeyE',90);await wait(1800);say(await v.tell());await v.snap('2-aboard')
@@ -46,14 +67,14 @@ await run('steel',aboard(560,0,2,4.72,Math.PI,({p})=>{p.tool='sword'}),async v=>
  await wait(2500);say(await v.tell());await v.key('KeyR');await wait(3200);await v.snap('1-steel');await wait(4500);await v.snap('2-alarm');say(await v.tell());await wait(6000);await v.snap('3-guards');say(await v.page.evaluate(()=>window.kw.w.province.enemies.map(e=>[e.kind,e.hp,+e.deck?.x.toFixed(1),+e.deck?.z.toFixed(1),+e.deck?.y.toFixed(1)])))
 })
 await run('sea',afloat(560),async v=>{
- await wait(9000);await v.snap('1-alongside');await v.key('KeyF',90);await wait(2200);say(await v.tell());await v.snap('2-aboard');await wait(5000)
+ await alongside(v);await wait(2200);say(await v.tell());await v.snap('2-aboard');await wait(5000)
  say(await v.page.evaluate(()=>({tow:window.kw.p.ship.tow,ship:[window.kw.p.ship.x,window.kw.p.ship.z]})));await v.page.evaluate(()=>{const g=window.kw;g.night.pose=c=>{const s=g.steamers.list.find(l=>l.s.id==='augusta').at,w=(x,z)=>[s.x+x*Math.cos(s.yaw)-z*Math.sin(s.yaw),s.z+x*Math.sin(s.yaw)+z*Math.cos(s.yaw)],a=w(-34,-40),b=w(-7,0);c.position.set(a[0],13,a[1]);c.lookAt(b[0],4,b[1]);return true}});await wait(1500);await v.snap('3-tow');await v.page.evaluate(()=>{window.kw.night.pose=()=>false});await wait(300);await v.key('KeyE',90);await wait(3500);say(await v.tell());await v.snap('4-back');await v.key('KeyW',400);await wait(6000);say(await v.page.evaluate(()=>({mode:window.kw.mode,yard:window.kw.p.atYard,ship:[window.kw.p.ship.x,window.kw.p.ship.z,window.kw.p.ship.speed,window.kw.p.ship.active]})));await v.snap('5-sailing')
 })
 // Aboard from one's own ship, a walk, and home again.
 await run('back',afloat(560),async v=>{
- await wait(9000);await v.key('KeyF',90);await wait(3000);say(await v.tell());await v.snap('1-aboard')
+ await alongside(v);await wait(3000);say(await v.tell());await v.snap('1-aboard')
  for(let i=0;i<30;i++){const d=await v.page.evaluate(()=>window.kw.walker.deck&&{x:window.kw.walker.deck.x,z:window.kw.walker.deck.z,yaw:window.kw.walker.deck.yaw});if(!d)break;if(/Back aboard/.test((await v.tell()).prompt||''))break;await v.page.evaluate(([x,z])=>{const g=window.kw,d=g.walker.deck,a=Math.atan2(x-d.x,-(z-d.z));g.walker.yaw+=Math.atan2(Math.sin(a-d.yaw),Math.cos(a-d.yaw))},[-6.4,plank.z]);await v.key('KeyW',160)}
- say(await v.tell());await v.snap('2-gate');await v.key('KeyE',90);if(process.env.TWICE)await v.key('KeyE',90);await wait(2500);await v.snap('3-home')
+ say(await v.tell());await v.snap('2-gate');await v.key('KeyE',90);if(process.env.TWICE)await v.key('KeyE',90);await v.until(s=>s.nav?.page==='helm'&&!s.player.ship.tow,6000);await wait(1000);await v.snap('3-home')
  say(await v.page.evaluate(()=>({mode:window.kw.mode,walker:!!window.kw.walker,travel:window.kw.p.travel,active:window.kw.p.ship.active,speed:window.kw.p.ship.speed,open:document.body.className})));await v.key('KeyW',400);await wait(2500);await v.snap('4-sailing')
 })
 // The same, after a look at the dials. Escape has to give the feet back, and not twice.
@@ -65,12 +86,16 @@ await run('dial',aboard(out(540)-3,-1.4,-6.6,1.9,-1.1,({p,s})=>{const q=toWorld(
  if(a.mode!=='nav'||a.walker||!(a.speed>0))process.exitCode=1
 })
 // From off her side, where the rooms are not drawn and the windows are only panes.
-await run('off',afloat(560,({p,s})=>{const q=toWorld(s,-(+(process.env.R||85)),12);Object.assign(p.ship,{x:q.x,z:q.z})}),async v=>{
+await run('off',afloat(560,-(+(process.env.R||85)),12),async v=>{
  const look=(R,h,x,y,z)=>v.page.evaluate(([R,h,x,y,z])=>{const g=window.kw;g.night.pose=c=>{const s=g.steamers.list.find(l=>l.s.id==='augusta').at,w=(x,z)=>[s.x+x*Math.cos(s.yaw)-z*Math.sin(s.yaw),s.z+x*Math.sin(s.yaw)+z*Math.cos(s.yaw)],a=w(-R,z-4),b=w(x,z);c.position.set(a[0],h,a[1]);c.lookAt(b[0],y,b[1])}},[R,h,x,y,z])
  await look(76,7,0,3,-8);await wait(1500);await v.snap('1-off');await look(42,5,0,8,-14);await wait(900);await v.snap('2-bow');await look(20,3.4,-5,2.4,-7);await wait(900);await v.snap('3-near');await look(13,8.5,0,6,23);await wait(900);await v.snap('4-ensign')
 })
-await run('hail',afloat(560,({p,s})=>{const q=toWorld(s,-150,-30);Object.assign(p.ship,{x:q.x,z:q.z})}),async v=>{
- await wait(3500);say(await v.tell());await v.snap('1-far');await v.key('KeyF',90);await wait(16000);say(await v.tell());await v.snap('2-stopped')
+await run('hail',afloat(560,-12,65),async v=>{
+ await wait(3500);say(await v.tell());await v.snap('1-far')
+ await v.page.waitForFunction(()=>/Hail the .*Augusta/.test(document.getElementById('nv-use')?.textContent),null,{timeout:20000})
+ await v.key('KeyF',90)
+ await v.page.waitForFunction(()=>kw.w.province.steam?.augusta?.hailed>kw.w.time,null,{timeout:5000})
+ await wait(16000);say(await v.tell());await v.snap('2-stopped')
 })
 
 const dusk=[['aft',0,13.2,4.72,.35,-.04],['saloon',0,-6.2,4.72,Math.PI,-.05],['prom',4.2,-9.8,4.72,Math.PI-.1,-.05],['office',1.8,-8.6,1.9,1.35,-.1],['bow',.4,-12.7,4.72,0,-.05],['roof',3.9,11.4,7.5,.35,-.12]]

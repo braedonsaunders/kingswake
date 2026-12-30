@@ -183,9 +183,18 @@ export function weather(scene,quality,renderer){
   const air=u.air.value.setRGB(.034,.068,.12)
   air.lerp(tint.setRGB(.531,.716,.89),day).lerp(tint.setRGB(.943,.51,.414),gold*.55).lerp(tint.setRGB(.58,.36,.29),dusk*.75)
   air.lerp(tint.setRGB(.258,.25,.218).multiplyScalar(.115+.885*day),ceiling).addScalar(flash*.17)
+  // Average an exponential layer of mist along the ray down to the
+  // lake. Rain still cuts the view short, but mostly near the ground.
+  const height=camera.position.y,high=smoothstep(height,60,300)
+  // The clear-day veil in the final pass only reaches pixels with scene
+  // depth. Ease it out before it can trace a line across the survey.
+  u.clearDay.value*=1-high
+  const depth=Math.max(height,1)/275,layer=-Math.expm1(-depth)/depth
+  const surface=.000236+.000099*cloud+.00048*storm+.0021*fog*fog
+  const sky=.000024+layer*(.000157+.000027*cloud+.00016*storm+.00016*fog)
+  air.lerp(tint.setRGB(.36-.218*ceiling,.562-.363*ceiling,.826-.528*ceiling).multiplyScalar(.095+.905*day).addScalar(flash*.17),high)
   scene.fog.color.copy(air)
-  // The haze lies on the water. From high up there is less of it to look through.
-  scene.fog.density=u.visibility.value=(.000236+.000099*cloud+.00048*storm+.0021*fog*fog)*(1-.62*smoothstep(camera.position.y,70,1300)*(1-.6*smoothstep(camera.position.y,1700,3200)))
+  scene.fog.density=u.visibility.value=lerp(surface,sky,high)
   if(u.submerged.value){
    const strength=(.19+.81*day)*(1-.55*storm)*Math.exp(.077*camera.position.y)
    air.setRGB(.006,.093,.108).multiplyScalar(strength)

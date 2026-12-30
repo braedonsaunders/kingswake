@@ -3,7 +3,7 @@ import {Mason,sides,tau,iron,brass} from './portsMason.js'
 import {single,has} from './props.js'
 import {lathe,moulding,scale,wale,rail,hash} from './timbers.js'
 import {yard,oiled,dark,cream,tarred} from './shipwright.js'
-import {engineRoom} from './engineRoom.js'
+import {engineRoom,wheelhouse} from './engineRoom.js'
 import {reek} from './reek.js'
 import {loadOf,holdLimit} from '../shared/goods.js'
 // What the boats that work for a living carry besides sails: a hold with the lid
@@ -52,7 +52,8 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
  const top=y+tall,open=k.h.plant==='launch',screw=open||k.h.plant==='tug'
  const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie)
- if(!engine){
+ if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x354568)
+ else if(!engine){
  const painted=(x,py,z,a,b2,c,col=cream)=>b.box('hull',col,x,py,z,a,b2,c)
  // The boiler house: white boards, a door at each end, and a window for every
  // face that wants to look out.
@@ -90,7 +91,16 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   for(const x of [x0+.08,x1-.08])for(let i=0;i<n;i++){const a=i*tau/n,c=(i+1)*tau/n;turning.beam('oak',0x9a3b28,[f*x,0,0],[f*x,R*.96*sin(a),R*.96*cos(a)],.06,.09);for(const q of [.5,.9])turning.beam('plain',black,[f*x,R*q*sin(a),R*q*cos(a)],[f*x,R*q*sin(c),R*q*cos(c)],.05,.06)}
   for(let i=0;i<n;i++){const a=i*tau/n;turning.beam('oak',0xb5654a,[f*mid,R*.76*sin(a),R*.76*cos(a)],[f*mid,R*sin(a),R*cos(a)],wide-.1,.06)}
  }
- turning.beam('plain',black,[-x1,0,0],[x1,0,0],big?.24:.16);wheel.add(turning.finish(yard()))
+ // Each paddle has its own shaft. Stop it at the journal in the side
+ // instead of sending the iron straight through the passenger saloon.
+ for(const e of sides){
+  const seat=x0-.71,h=big?.24:.16
+  turning.beam('plain',black,[e*seat,0,0],[e*x1,0,0],h)
+  b.box('plain',black,e*seat,cy-.32,hz,.33,.64,.61)
+  b.tube('brass',brass,[[e*(seat-.181),cy,hz],[e*(seat+.24),cy,hz]],h*.88,16)
+  for(const v of [-1,1])b.box('oak',dark,e*seat,cy-.49,hz+v*.258,.38,.96,.081)
+ }
+ wheel.add(turning.finish(yard()))
  // Boxes over them, with a sunburst on the face, and guards fore and aft.
  const rim=R+.18,seg=22,floorA=Math.asin(min(.95,max(-.6,(deckY-cy)/rim)))
  for(const f of sides){

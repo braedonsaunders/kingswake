@@ -2,7 +2,7 @@ import {dressPoint} from './ground.js'
 
 // Ordinary ground goes straight into the four words read by landTiles.
 // The deep floor alone needs a separate mesh for the diver's camera.
-export function shoreGrid(land,n,edge,{samples,x,z,size,deep}){
+export function shoreGrid(land,n,edge,{samples,shore,x,z,size,deep}){
  const step=size/n,m=n+3,row=n+1,base=row*row,count=base+edge.length
  const dy=2*step,drop=Math.min(58,1.4*step+.45)
  const packed=deep?null:new Uint32Array(count*4)
@@ -18,7 +18,7 @@ export function shoreGrid(land,n,edge,{samples,x,z,size,deep}){
     const idx=(j+1)*m+i+1,h=samples[idx]
     const dx=samples[idx-1]-samples[idx+1],dz=samples[idx-m]-samples[idx+m]
     const inv=1/Math.sqrt(dx*dx+dy*dy+dz*dz)
-    if(land)dressPoint(a,b,deep?k:0,x+i*step,v,h,land,step>8)
+    if(land)dressPoint(a,b,deep?k:0,x+i*step,v,h,land,step>8,shore?28-shore[idx]/8:28)
     if(deep){
      vs[k*3]=i*step;vs[k*3+1]=h;vs[k*3+2]=j*step
      ns[k*3]=dx*inv;ns[k*3+1]=dy*inv;ns[k*3+2]=dz*inv
