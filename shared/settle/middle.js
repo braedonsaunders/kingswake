@@ -2049,70 +2049,53 @@ export default [
    {id:'chainhook',x:3,z:-1,y:.7,label:'Gather the spare gear by the tripod',text:'Coiled beside the broken link are two sound iron spikes, three oak pegs, and a tin of tallow grease left for the next attempt.',give:{spikes:2,peg:3,grease:1}}
   ]
  },
- {id:'ox-yoke-fence',size:'stop',kind:'Yoke-timber road gate',on:'road',name:'Ox-Yoke Fence',x:-7200,z:2200,yaw:0.17,r:15,
-  text:'Six retired maple ox yokes wired end to end into a massive roadside gate that takes two stout backs or one determined ox to swing.',
-  props:[
-   {type:'fence',x:0,z:0,a:0},{type:'sign',x:3,z:1,a:-.2,text:'OPEN IF YOU CAN LIFT IT'},
-   {type:'trough',x:-3,z:2,a:.1},{type:'hitch',x:3,z:-2,a:0}
-  ],
-  paths:[[0,0,0,9,1.0]],
-  finds:[
-   {id:'yokepin',x:0,z:0,y:.9,label:'Check the wire pocket on the centre yoke',text:'Whoever built the gate tucked a spare leather harness strap, a brass bell, and two silver coins inside the bow slot for anybody who actually shuts it after them.',give:{leather:2,gold:2}}
-  ]
+ {id:'ox-yoke-fence',size:'stop',kind:'Yoke-timber ridge gate',on:'bush',name:'Ox-Yoke Fence',x:3450,z:9000,yaw:2.618,r:15,
+  text:'Six weathered maple ox yokes wired end to end across a high deer trail in the deep south pines, with no fence on either side.',
+  props:[{type:'fence',x:0,z:0,a:0},{type:'sign',x:3,z:1,a:-0.2,text:'SHUT IT AFTER YOU'},{type:'trough',x:-3,z:2,a:0.1},{type:'hitch',x:3,z:-2,a:0}],
+  paths:[[0,0,0,9,1]],
+  finds:[{id:'yokepin',x:0,z:0,y:0.9,label:'Check the wire pocket on the centre yoke',
+   text:'Somebody dragged six heavy yokes three miles into the bush just to hang a proper gate on a deer path. Inside the centre bow slot sit two spare harness straps and two silver coins for anyone who latches it.',
+   give:{leather:2,gold:2}}]
  },
- {id:'potash-kettle-pit',size:'stop',kind:'Cracked potash kettle',on:'road',name:'Potash-Kettle Pit',x:-3840,z:3180,yaw:-2.67,r:15,
-  text:'A five-hundred-pound cast-iron potash cauldron cracked down one cheek and tipped on its ear to make a rain-proof kennel full of dry bracken.',
-  props:[
-   {type:'kettle',x:0,z:0,a:.6},{type:'woodpile',x:-3,z:-1,a:.3},{type:'stones',x:2,z:-2,a:0},{type:'bench',x:3,z:2,a:-.4}
-  ],
-  paths:[[0,0,0,9,1.0]],
-  finds:[
-   {id:'kennelstash',x:0,z:0,y:.6,label:'Reach behind the dry bracken',text:'No hound is home today, only a neat bundle of dry charcoal, a wrapped heel of salt meat, and a spare iron wedge propped under the rim.',give:{charcoal:2,meat:1,wedge:1}}
-  ]
+ {id:'potash-kettle-pit',size:'stop',kind:'Cracked potash kettle',on:'bush',name:'Potash-Kettle Pit',x:5700,z:9000,yaw:0.524,r:15,
+  text:'A five-hundred-pound iron potash cauldron wedged between two granite ridges miles from any clearing, tipped on its cheek to keep dry wood out of the snow.',
+  props:[{type:'kettle',x:0,z:0,a:0.6},{type:'woodpile',x:-3,z:-1,a:0.3},{type:'stones',x:2,z:-2,a:0},{type:'bench',x:3,z:2,a:-0.4}],
+  paths:[[0,0,0,9,1]],
+  finds:[{id:'kennelstash',x:0,z:0,y:0.6,label:'Reach beneath the iron rim',
+   text:'A timber cruiser left this pot here after a sleigh runner broke in ninety-one and turned it into a winter cache. Inside are two sacks of dry charcoal, a wrapped heel of salt meat, and a spare iron wedge.',
+   give:{charcoal:2,meat:1,wedge:1}}]
  },
- {id:'corduroy-sample',size:'stop',kind:'Bedrock corduroy',on:'road',name:'Corduroy Sample',x:-680,z:2700,yaw:3.14,r:15,
-  text:'Twelve peeled tamarack logs laid with military neatness across ten yards of perfectly dry granite bedrock, where no mud has ever stood.',
-  props:[
-   {type:'woodpile',x:0,z:0,a:0},{type:'sawhorse',x:-3,z:-1,a:.4},
-   {type:'sign',x:3,z:2,a:-.2,text:'CONTRACT PAID BY THE YARD'},{type:'stump',x:3,z:-2,a:0}
-  ],
-  paths:[[0,0,0,9,1.0]],
-  finds:[
-   {id:'tallystick',x:-3,z:-1,y:.7,label:'Inspect the notched contractor’s bundle',text:'Under the end log sits a surveyor’s chalk box, three split cedar pegs, and two fresh timber cuts nobody came back to count.',give:{wood:2,peg:3}}
-  ]
+ {id:'corduroy-sample',size:'stop',kind:'Bedrock corduroy',on:'bush',name:'Corduroy Sample',x:-10050,z:9350,yaw:0,r:15,
+  text:'Twelve peeled tamarack logs laid with surveyor’s precision across ten yards of dry highland granite, miles from any road.',
+  props:[{type:'woodpile',x:0,z:0,a:0},{type:'sawhorse',x:-3,z:-1,a:0.4},{type:'sign',x:3,z:2,a:-0.2,text:'CONTRACT PAID BY THE YARD'},{type:'stump',x:3,z:-2,a:0}],
+  paths:[[0,0,0,9,1]],
+  finds:[{id:'tallystick',x:-3,z:-1,y:0.7,label:'Inspect the notched contractor’s bundle',
+   text:'The road gang ran out of township money before the gravel ever reached this ridge, so their sample stretch sits alone in the pines. Beneath the end log lie three cedar pegs and two sound tamarack cuts.',
+   give:{wood:2,peg:3}}]
  },
- {id:'mile-stone-argument',size:'stop',kind:'Disputed mile boards',on:'road',name:'Mile-Stone Argument',x:200,z:2740,yaw:3.14,r:15,
-  text:'Two painted signboards planted three feet apart: the left says "RED KILNS 3 MILES", the right says "RED KILNS 5 MILES", and a third plank beneath reads "DEPENDS ON THE HORSE."',
-  props:[
-   {type:'sign',x:-1,z:0,a:.1,text:'RED KILNS 3 MILES\nDEPENDS ON THE HORSE'},
-   {type:'sign',x:2,z:0,a:-.1,text:'RED KILNS 5 MILES\nASK THE MARE'},
-   {type:'stones',x:0,z:-2,a:.3},{type:'bench',x:0,z:2,a:0}
-  ],
-  paths:[[0,0,0,9,1.0]],
-  finds:[
-   {id:'wagerjar',x:0,z:-2,y:.6,label:'Unscrew the pickle jar between the posts',text:'Inside is a folded bet between two teamsters over the true chainage, plus four coins left in escrow until someone measures it sober.',give:{gold:4}}
-  ]
+ {id:'mile-stone-argument',size:'stop',kind:'Disputed mile boards',on:'bush',name:'Mile-Stone Argument',x:-1500,z:9000,yaw:0,r:15,
+  text:'Two painted signboards planted three feet apart in the middle of the trackless bush: one points north for the lake, the other points slightly east.',
+  props:[{type:'sign',x:-1,z:0,a:0.1,text:'LAKE NIPISSING 4 MILES\nBY MY COMPASS'},{type:'sign',x:2,z:0,a:-0.1,text:'LAKE NIPISSING 6 MILES\nBY YOUR LEGS'},{type:'stones',x:0,z:-2,a:0.3},{type:'bench',x:0,z:2,a:0}],
+  paths:[[0,0,0,9,1]],
+  finds:[{id:'wagerjar',x:0,z:-2,y:0.6,label:'Unscrew the pickle jar between the posts',
+   text:'Two cruisers argued for an hour over the bearing out of this hollow, staked four coins in a glass jar, and walked off in different directions to prove it.',
+   give:{gold:4}}]
  },
- {id:'butter-churn-stump',size:'stop',kind:'Sapling butter churn',on:'road',name:'Butter-Churn Stump',x:2290,z:2830,yaw:-0.09,r:15,
-  text:'A tall cedar dasher churn lashed to a hollow stump with its handle wired to a springy birch sapling so every breeze does half the churning.',
-  props:[
-   {type:'barrels',x:0,z:0,a:0},{type:'stump',x:2,z:-1,a:.3},{type:'bench',x:-2,z:1,a:.4},
-   {type:'sign',x:2,z:2,a:-.2,text:'WAIT FOR A WEST WIND'}
-  ],
-  paths:[[0,0,0,9,1.0]],
-  finds:[
-   {id:'churncrock',x:0,z:0,y:.8,label:'Lift the clean cloth beside the churn',text:'The cream is long gone, but the farmer’s cooling box holds two honeyed oatcakes, a twist of maple sugar, and a small glass of berry cordial.',give:{oatcakes:2,maple:1,cordial:1}}
-  ]
+ {id:'butter-churn-stump',size:'stop',kind:'Sapling butter churn',on:'bush',name:'Butter-Churn Stump',x:7050,z:9700,yaw:2.094,r:15,
+  text:'A tall cedar dasher churn lashed to a hollow pine stump on a breezy south knoll, its handle wired to a springy birch sapling.',
+  props:[{type:'barrels',x:0,z:0,a:0},{type:'stump',x:2,z:-1,a:0.3},{type:'bench',x:-2,z:1,a:0.4},{type:'sign',x:2,z:2,a:-0.2,text:'WAIT FOR A WEST WIND'}],
+  paths:[[0,0,0,9,1]],
+  finds:[{id:'churncrock',x:0,z:0,y:0.8,label:'Lift the clean cloth beside the churn',
+   text:'Whoever hauled a dairy churn up onto this ridge clearly had time on their hands. In the shaded tin beneath the stump sit two oatcakes, a twist of maple sugar, and a small bottle of berry cordial.',
+   give:{oatcakes:2,maple:1,cordial:1}}]
  },
- {id:'tallow-dipping-rack',size:'stop',kind:'Candle-dipping wheel',on:'road',name:'Tallow-Dipping Rack',x:-8760,z:2180,yaw:0,r:15,
-  text:'A spoked wooden dipping wheel hung with a dozen bent tallow candles above a ring of cold firestones and an empty rendering pot.',
-  props:[
-   {type:'kettle',x:0,z:0,a:0},{type:'fire',x:0,z:1,a:0},{type:'table',x:3,z:-1,a:.2},{type:'woodpile',x:-3,z:-1,a:.5}
-  ],
-  paths:[[0,0,0,9,1.0]],
-  finds:[
-   {id:'tallowtin',x:3,z:-1,y:.8,label:'Open the candlemaker’s box',text:'Packed in clean birch bark are two jars of clear rendering grease, a hank of linen wick cloth, and a bright brass snuffing box.',give:{grease:2,cloth:1,gold:2}}
-  ]
+ {id:'tallow-dipping-rack',size:'stop',kind:'Candle-dipping wheel',on:'bush',name:'Tallow-Dipping Rack',x:300,z:9000,yaw:0,r:15,
+  text:'A spoked wooden dipping wheel hung with pale tallow candles in a quiet hemlock hollow, above a ring of cold firestones.',
+  props:[{type:'kettle',x:0,z:0,a:0},{type:'fire',x:0,z:1,a:0},{type:'table',x:3,z:-1,a:0.2},{type:'woodpile',x:-3,z:-1,a:0.5}],
+  paths:[[0,0,0,9,1]],
+  finds:[{id:'tallowtin',x:3,z:-1,y:0.8,label:'Open the candlemaker’s box',
+   text:'Packed out here in clean birchbark where bears could not smell the rendering pot: two jars of clear grease, a hank of linen wick cloth, and two coins tucked under the lid.',
+   give:{grease:2,cloth:1,gold:2}}]
  },
 
  // 11 Other Bush Stops
