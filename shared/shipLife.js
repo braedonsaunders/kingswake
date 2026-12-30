@@ -1,4 +1,4 @@
-import {hulls,clamp,bearing,loadTime} from './navy.js'
+import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin} from './cabins.js'
 import {crewDeck} from './crewDeck.js'
@@ -85,6 +85,7 @@ export function watches(hull){
   let path
   if(i===2)path=route(a,-width(.72)+.78,L*.36,1)
   else if(i<2)path=route(a,side*(width(mz/half)-.72),mz+.38,0)
+  else if(hull==='dreadnought'&&i<6)path=route(a,x-side*1.88,gz-.1,0)
   else path=route(a,side*(B*.45-.45),gz+(i%3?1:-1)*L*.15,0)
   if(!path){
    // The smallest launches have room for only a few working parties.
@@ -437,7 +438,9 @@ export function changeWatch(s,t,watch,o){
 function clearPassage(hull,q,watch){
  const d=hullPlan(hull)
  for(const p of watch){
-  if(!p||p.hidden||p.cabin||p.lower||p.height||distance(q,p)>1)continue
+  // A hand waiting for the bell is still on the open deck. Leave
+  // the approach clear even if their next destination is below.
+  if(!p||p.hidden||p.cabin||p.lower&&(p.below||p.job!=='wait')||p.height||distance(q,p)>1)continue
   const side=(p.x-q.x)*cos(q.yaw)-(p.z-q.z)*sin(q.yaw)<0?-1:1
   let best,score=distance(q,p)
   for(const a of [0,-.75,.75,PI,-1.57,1.57,-2.37,2.37]){
@@ -545,4 +548,86 @@ export function cabinWatch(s,t,watch,o,players){
    break
   }
  }
+}
+
+// Six hands already have individual routes to the first, middle and
+// last gun on each side. Fill in the rest of the three-decker by pairs.
+// The two enclosed batteries share the remaining watch between ports.
+export function gunDivisions(){
+ const h=hulls.dreadnought,posts=[]
+ for(const side of [-1,1]){
+  const bank=side<0?'left':'right'
+  for(let i=0;i<h.guns;i++){
+   const {z,rope}=gunMount('dreadnought',side,i,'basilisk')
+   const x=rope[3][0]-side*.52
+   if(i!==0&&i!==6&&i!==11)posts.push({bank,side,i,x,z,role:'gun'})
+   posts.push({bank,side,i,x:x-side*1.05,z:z+(i===11?1.36:1.12),role:'mate'})
+  }
+  posts.push({bank,side,x:side*2.23,z:-20.8,role:'bow'},
+   {bank,side,x:side*3.62,z:23.2,role:'officer'},
+   {bank,side,x:side*2.11,z:26,role:'signal'})
+ }
+ for(let row=1;row<=2;row++)for(const side of [-1,1]){
+  const bank=side<0?'left':'right'
+  for(let i=h.guns*row+row%2;i<h.guns*(row+1);i+=2){
+   const [x,y,z]=muzzle(h,bank,i)
+   posts.push({bank,side,i,x:x-side*1.04,y:y-1.024,z:z+side*.425,row,role:'port'})
+  }
+ }
+ // Muster across all decks in turn. Losing the last few names on
+ // the roll should not leave an entire bank or deck undefended.
+ posts.forEach((p,i)=>p.number=7+(29*i)%posts.length)
+ return posts
+}
+
+const drill=['gaze','tally','mend','sweep','chat','hear','hammer','lean']
+const divisions=form('dreadnought')
+export function gunDetail(post,t,s,o){
+ const {side,bank,i=0,role}=post
+ const age=t+abs(s.id%79)+i*3.75+side*3+(role==='mate'?8.3:0),phase=age%26
+ let x=post.x,z=post.z,yaw=-side*PI/2,clip='gaze',prop=null
+ const port=role==='port',mate=role==='mate'
+ const progress=o.fight?clamp(1-((s.ready?.[bank]||0)-t)/o.load,0,1):1
+ if(port){
+  // Duck for the discharge, then rise to check the fall of shot.
+  clip=progress<.23?'crouch':progress<.71?'heave':i%3?'idle':'shout'
+  yaw+=.09*sin(age)
+ }else if(role==='gun'||mate){
+  const at=clamp(min(phase-7,21-phase)*.6,0,1)
+  if(o.fight){
+   const run=clamp((progress-.72)*4,0,1)
+   x-=side*(1-run)*.35
+   if(mate){
+    const trip=clamp(min(progress-.08,.68-progress)*3.5,0,1)
+    x-=side*trip*1.25
+    yaw+=progress<.38?PI:side*.34
+    clip=trip>0&&trip<1?'walk':progress<.72?'lift':'heave'
+    if(progress>.35&&progress<.65)prop='bucket'
+   }else clip=progress<.12?'crouch':progress<.37?'heave':progress<.72?'lift':progress<.97?'heave':'gaze'
+  }else{
+   x-=side*at*(mate?1.36:1.08)
+   clip=drill[(floor(age/13)+i+(mate?4:0))%drill.length]
+   if(at>0&&at<1){
+    clip='walk'
+    if(phase<13)yaw+=PI
+    if(mate)prop=i%2?'bucket':'sack'
+   }else if(clip==='chat'||clip==='hear')yaw+=mate?side*.72:PI+side*.72
+   else if(clip==='sweep')prop='broom'
+   else if(clip==='hammer')prop='hammer'
+   else if(clip==='mend')prop='netting'
+  }
+ }else{
+  const dz=clamp(min(phase-6,22-phase)*1.08,0,4.21)
+  z+=role==='signal'?dz*.42:dz
+  if(dz>0&&dz<4.21){yaw=phase<13?PI:0;clip='walk'}
+  else{
+   yaw=role==='signal'?side*1.2:side*.38
+   clip=o.fight?role==='signal'?'wave':'shout':phase<13?'gaze':'tally'
+  }
+  if(o.night&&role==='officer')prop='lantern'
+ }
+ const y=port?post.y:post.z>divisions.half*divisions.quarter?divisions.floorY+.03:divisions.sheer(z/divisions.half)+.05
+ const run=clip==='walk'?age*(mate?.95:1.08):age
+ if(clip==='walk'&&prop)clip=prop==='sack'?'shoulder':'pail'
+ return {x,y,z,yaw,clip,prop,run,progress}
 }

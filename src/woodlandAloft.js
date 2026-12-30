@@ -98,6 +98,10 @@ function picture(air,light,shadow,count,cast,patches){
     tint.assign(dye.rgb.mul(kind.z,1.6,meadowGrass.select(grassDye(dry),vec3(1))))
     tuft.z.assign(kind.y.mul(7).add(seed).fract())
    })
+   // Shrubs rise out of their roots during the handover. Screen
+   // stippling reads as a net on the small dark spires by the water.
+   world.assign(mix(stand.xyz.sub(cameraPosition),world,coverage.sqrt()))
+   coverage.assign(step(.01,coverage))
    coverage.mulAssign(frost.z.mul(herb.greaterThan(.5).select(.97,blades.greaterThan(.5).select(.8,.3))).oneMinus())
    tint.assign(mix(tint,vec3(1.52,1.03,.52).mul(tint.dot(vec3(.39,.5,.11))),frost.x.mul(.7).add(frost.y.mul(.65)).min(1)))
   }else{
@@ -108,7 +112,9 @@ function picture(air,light,shadow,count,cast,patches){
    const distance=smoothstep(aloft.y.mul(.4),aloft.y,range)
    const tree=form.mod(4),hard=tree.equal(1).or(tree.equal(2)).and(form.notEqual(13)),tone=kind.z.mul(1.4)
    const dye=treeDye(form,turn,tone).mul(distantDye(form,hard,frost,tone))
-   tint.assign(winterDye(dye,hard,frost).mul(tone,distance.mul(-.34).add(1)))
+   // Open-grown trees on the low rock take skylight from both sides.
+   const rim=smoothstep(.4,4,stand.y).oneMinus().mul(.32).add(1)
+   tint.assign(winterDye(dye,hard,frost).mul(tone,rim,distance.mul(-.34).add(1)))
    coverage.mulAssign(hard.select(frost.y.mul(.84).oneMinus(),1))
   }
   const p=local(coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition)))
@@ -133,12 +139,12 @@ function picture(air,light,shadow,count,cast,patches){
   alpha.mul(lod.mul(.16).add(1)).lessThan(.46).or(stipple(seed).lessThan(coverage.oneMinus())).discard()
   let paint=a.rgb.mul(wa).add(b.rgb.mul(wb)).div(alpha)
   const value=paint.dot(vec3(.3,.6,.1))
-  if(count)paint=blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(value))
+  if(count)paint=blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(value.mul(.74).add(.039)))
   else{
    // The picture already holds the shade within a branch. Let the
    // normal light the crown without burying its inner needles twice.
-   const leaf=value.div(value.add(.14)).mul(.175).add(.054)
-   paint=mix(paint,vec3(.73,1,.55).mul(leaf),.82)
+   const leaf=value.div(value.add(.14)).mul(.063).add(.052)
+   paint=mix(paint,vec3(.77,1,.46).mul(leaf),.95)
   }
   paint=paint.mul(tint)
   paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
@@ -146,10 +152,10 @@ function picture(air,light,shadow,count,cast,patches){
   let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
   if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
   const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
-  const sky=mix(count?.34:.72,1,open).mul(normal.y.mul(count?.38:.22).add(count?.62:.78))
+  const sky=mix(count?.62:.87,1,open).mul(normal.y.mul(count?.38:.13).add(count?.62:.87))
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
-  const light=fill(normal.y.mul(.5).add(.5)).mul(sky).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.65).add(count?.14:.24).max(0))))
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.24).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.27).add(count?.14:.47).max(0))))
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
   return haze(paint.mul(light,1/Math.PI),positionWorld)
  })()
@@ -236,7 +242,7 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
    const y=native.height(x,z)
    if(y<-1.2||reserved(native,x,z,0,true))continue
    if(undergrowth(country,x,z,y,true,pick,size,roll))add(x,y,z,a,b)
-   else lawn.push(x,y,z,a,b,pick,size,roll)
+   else if(!shade||b>.64*shade)lawn.push(x,y,z,a,b,pick,size,roll)
   }
   t.bushes=stand.length/4
   for(let i=0;i<lawn.length;i+=8){

@@ -1,5 +1,5 @@
 import {rovers,roverById,rigs} from '../shared/rovers.js'
-import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,supply,loft} from '../shared/navy.js'
+import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,supply,loft,windAt} from '../shared/navy.js'
 import {bearingIce} from '../shared/ice.js'
 import {pay,reward} from './goods.js'
 import {canHunt} from './anchorages.js'
@@ -8,6 +8,17 @@ const {abs,min}=Math
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
 const courseOf=r=>({x:r.x,z:r.z,yaw:bearing(r,r.stops[1]),speed:0,to:1})
 const station=(q,i)=>i?offset(q,i===1?-72:72,58):q
+// Old saves have a fraction of the ordinary ship left. Keep that
+// fraction, including on ships which have sailed out of sight.
+const ratings={needle:570,snip:550,match:625,press:1320,bellows:1320,ox:780,tongs:900,gate:780,assize:2430}
+export function reinforce(e){
+ if(!e.raidFit||!roverById.has(e.hunt))return
+ const rating=!e.post&&ratings[e.hunt]
+ if(!rating||rating===e.rating)return
+ e.hp=e.hp>0?Math.max(1,Math.round(e.hp*rating/(e.rating||specs(e).hp))):0
+ e.rating=rating
+}
+const veteran=s=>s?.active&&s.hp>0&&s.victories>=8&&specs(s).guns>=9
 function launch(world,r,state,i){
  const f=world.w.fleet,q=state.course,role=i?'pack':r.role,{hull,order,...fit}=rigs[role]
  const e=vessel(-++f.seq,station(q,i),hull),company=world.factions?.[r.faction]
@@ -17,6 +28,7 @@ function launch(world,r,state,i){
  Object.assign(e,{hunt:r.id,raidFit:role,post:i,faction:r.faction,colour:company?.colour,raidTrim:company?.trim,
   active:true,name:i?r.wing[i-1]||'Second Wind':r.name,company:1,order,quiet:true,yaw:q.yaw,speed:q.speed,
   anchor:!q.speed,sail:q.speed?2:0,canvas:q.speed?.67:0},state.saved[i])
+ reinforce(e)
  delete state.saved[i]
  f.enemies.push(e)
 }
@@ -46,14 +58,14 @@ export function musterRovers(world,people,ice,last){
   const live=f.enemies.filter(e=>e.hunt===r.id)
   if(a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge}
   for(const e of live)if(!e.lock&&!near(e,people,2280)){
-   a.saved[e.post]={id:e.id,hp:e.hp,crew:e.crew,rig:e.rig,mag:e.mag,missing:e.missing||0,haul:e.haul,refit:time+60+range(e,r)/9}
+   a.saved[e.post]={id:e.id,hp:e.hp,rating:e.rating,second:e.second,crew:e.crew,rig:e.rig,mag:e.mag,missing:e.missing||0,haul:e.haul,refit:time+60+range(e,r)/9}
    f.enemies.splice(f.enemies.indexOf(e),1)
   }
   if(w.factions?.[r.faction]?.gone)continue
   const q=a.course
   if(ice||bearingIce(atlas,q.x,q.z))continue
   if(!live.length)underway(r,a,time,last==null?0:clamp(time-last,0,2))
-  if(!live.length&&r.rank===4&&people.filter(p=>!p.travel&&p.ship?.active&&range(q,p.ship)<2100).length<2)continue
+  if(!live.length&&r.rank===4&&!people.some(p=>!p.travel&&veteran(p.ship)&&range(q,p.ship)<2100)&&people.filter(p=>!p.travel&&p.ship?.active&&range(q,p.ship)<2100).length<2)continue
   if(!near(q,people,2100)||near(q,people,1700)&&last!=null)continue
   const wings=r.wing.length||Number(!!a.grudge)
   for(let i=0;i<=wings;i++){
@@ -84,7 +96,21 @@ export function cruise(world,e,r){
 const watches=new WeakMap()
 export function exposed(world,id,s){
  const at=watches.get(s)?.get(id),t=world.w.time
- return !world.active.get(s.id)?.travel&&at&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage
+ return !world.active.get(s.id)?.travel&&at&&(!at.invited||at.accepted)&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage
+}
+// Only a deliberate, aimed shot at the marked three-decker accepts the
+// invitation. A passing frigate can fire at another ship in peace.
+export function challenged(s){
+ const at=watches.get(s)?.get('assize')
+ return at&&(!at.invited||at.accepted)
+}
+export function callOut(world,s,id,target){
+ const at=watches.get(s)?.get('assize'),now=world.w.time
+ if(!at?.invited||at.accepted||at.offered+1>now||at.until<now||!veteran(s)||!target)return
+ const e=world.w.fleet.enemies.find(o=>o.id===id&&o.hunt==='assize')
+ if(!e||range(e,target)>60||range(e,s)>405||!canHunt(world,s)||at.sheltered(world,s))return
+ at.accepted=true
+ world.msg('Challenge accepted. Cut her sails or rake the stern.','bell',s.id)
 }
 function challenge(world,r,s,sheltered){
  const p=world.active.get(s.id),now=world.w.time
@@ -101,19 +127,23 @@ function challenge(world,r,s,sheltered){
  if(s.victories<2&&specs(s).guns<=2)return false
  if(r.rank>1&&s.victories<4&&specs(s).guns<4)return false
  if(r.rank>=3&&s.victories<8&&specs(s).guns<6)return false
- if(r.rank===4&&![...world.active.values()].some(o=>o!==p&&!o.travel&&o.ship?.active&&range(s,o.ship)<680))return false
+ const invited=r.rank===4&&veteran(s)
+ if(r.rank===4&&!invited&&![...world.active.values()].some(o=>o.ship!==s&&!o.travel&&o.ship?.active&&o.ship.hp>0&&range(s,o.ship)<680))return false
  const standing=world.factionStanding?.(p,r.faction),grudge=world.w.fleet.hunts[r.id].grudge===p.id
  if(world.w.factions?.[r.faction]?.gone||standing?.gone||standing?.ally||!grudge&&standing?.mood>=25)return false
  let book=watches.get(s)
  if(!book)watches.set(s,book=new Map())
  let at=book.get(r.id)
- if(!at||at.until<now){
-  book.set(r.id,at={sheltered,hostile:standing?.mood<=-25,ready:now+9,until:now+12})
-  s.passage=false
-  for(const o of world.active.values())if(o.ship===s&&!o.travel)world.msg(r.name+(grudge?' remembers you. ':at.hostile?' is hunting you. ':' · ')+r.story,'toll',o.id)
+ if(!at||at.until<now||invited!==at.invited&&!at.accepted){
+  book.set(r.id,at={sheltered,invited,offered:now,hostile:standing?.mood<=-25,ready:now+9,until:now+12})
+  if(invited)world.msg('The Last Assize. Aim and fire to fight. Sail past to decline.','toll',s.id)
+  else{
+   s.passage=false
+   for(const o of world.active.values())if(o.ship===s&&!o.travel)world.msg(r.name+(grudge?' remembers you. ':at.hostile?' is hunting you. ':' · ')+r.story,'toll',o.id)
+  }
  }
  at.until=now+12
- return at.ready<=now
+ return (!at.invited||at.accepted)&&at.ready<=now
 }
 function steer(world,e,step,yaw,sail,tactic){
  const rel=wrap(yaw-e.yaw),ahead=offset(e,0,-60)
@@ -132,7 +162,7 @@ function cutter(world,e,s,step,d){
  }
  if(d>38||e.hooksFor!==s.id)e.hookAt=0
  if(d<32&&!e.hookAt){
-  e.hookAt=now+3;e.hooksFor=s.id
+  e.hookAt=now+(e.second?1.8:3);e.hooksFor=s.id
   world.msg('Hooks out! Make smoke or pull away.','bell',s.id)
  }
  if(e.hookAt&&now>=e.hookAt){
@@ -146,27 +176,40 @@ function cutter(world,e,s,step,d){
 }
 // Once the tube flashes, the ball is committed to its landing place.
 function pitch(world,e,s,d){
- const {fleet:f,time}=world.w,raft=e.raidFit==='fire',fuse=raft&&d<28,v=fuse?1:raft?39:84
+ const {fleet:f,time}=world.w,raft=e.raidFit==='fire',fuse=raft&&d<28,v=fuse?e.second?1.6:1:raft?39:84
  const at=fuse?e:offset(s,0,-s.speed*d/v),distance=fuse?3:range(e,at)
- e.ready.deck=time+(raft?18:10)
+ e.ready.deck=time+(raft?e.second?8:18:e.second?6:10)
  f.shots.push({id:e.id,n:++f.seq,raid:e.hunt,bank:'deck',kind:'pot',i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,at),
-  age:0,v,life:distance/v+.06,arc:fuse?3:loft('pot',distance),dmg:fuse?65:raft?30:49,radius:fuse?33:raft?15:21})
+  age:0,v,life:distance/v+.06,arc:fuse?3:loft('pot',distance),dmg:fuse?65:raft?30:42,radius:fuse?33:raft?15:21})
  world.msg(fuse?'Fuse lit! Get 35 m clear.':raft?'Burning pitch! Turn away.':'Mortar away! Change course.','bell',s.id)
 }
 function closeAction(world,e,s,step,d){
  const now=world.w.time
  if(e.raidFit==='ram'){
+  // After a strike the tug has to clear the other keel to have
+  // another run. Turn hard across the wake instead of pinning her.
+  if(d<28&&!(e.clearAt>now)&&(!(e.rush>now)||e.ramAt>now-2)){
+   e.clearAt=now+8;e.rush=now
+   e.line=wrap(e.yaw+(wrap(bearing(e,s)-e.yaw)>0?-1:1)*2.12)
+  }
+  if(e.clearAt>now+4){
+   e.sail=0;e.oars=-1;e.tactic='Full astern'
+   return step(world,e,specs(e),0)
+  }
+  if(e.clearAt>now)return steer(world,e,step,e.line,3,'Clearing the bow')
   if(e.rush>now)return steer(world,e,step,e.line,3,'Charging straight ahead')
   const line=bearing(e,offset(s,0,-s.speed*d/20))
-  if(d<170&&abs(wrap(e.yaw-line))<.24&&!(e.rush+7>now)){
-   e.rush=now+8;e.line=line;e.burst=true
+  if(d<170&&abs(wrap(e.yaw-line))<.24&&!(e.rush+(e.second?3:7)>now)){
+   e.rush=now+(e.second?5:8);e.line=line;e.burst=true
    world.msg('Ram committed! Turn now.','bell',s.id)
   }
   return steer(world,e,step,line,3,'Lining up the ram')
  }
  if(e.raidFit==='mortar'){
   if(d>=120&&d<=560&&e.ready.deck<=now)pitch(world,e,s,d)
-  return steer(world,e,step,d<270?bearing(s,e):bearing(e,s),d>460||d<270?3:1,d<120?'Too close to fire':'Keeping mortar range')
+  // Turn back to load after each stand at long range.
+  const off=d<(e.second?183:206)
+  return steer(world,e,step,off?bearing(s,e):bearing(e,s),d>460||off?3:1,d<120?'Too close to fire':'Keeping mortar range')
  }
  if(e.raidFit==='fire'){
   if(d<28){
@@ -178,7 +221,7 @@ function closeAction(world,e,s,step,d){
  }
  if(d>116||e.hooksFor!==s.id||e.crew<16)e.hookAt=0
  if(d<102&&!e.hookAt&&e.crew>=16&&!(e.again>now)){
-  e.hookAt=now+4;e.hooksFor=s.id
+  e.hookAt=now+(e.second?2:4);e.hooksFor=s.id
   world.msg('Boarders! Pull away or load grape.','bell',s.id)
  }
  if(e.hookAt&&now>=e.hookAt){
@@ -186,23 +229,63 @@ function closeAction(world,e,s,step,d){
   f.events.push({id:e.id,n:++f.seq,kind:'grapple',t:now,x:e.x,z:e.z,ex:s.x,ez:s.z})
   if(s.order!=='steel'){
    s.fouled=6
+   // The boats at the rail leave a burning pot at the waterline.
+   f.shots.push({id:e.id,n:++f.seq,raid:e.hunt,bank:'deck',kind:'pot',i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,s),
+    age:0,v:74,life:d/74+.06,arc:loft('pot',d),dmg:65,radius:16})
    s.ready.left=Math.max(now+5,s.ready.left);s.ready.right=Math.max(now+5,s.ready.right)
   }
   s.crew=Math.max(1,s.crew-(s.order==='steel'?1:4))
   e.hookAt=0;e.again=now+16
-  world.msg('Hooks in the rigging. Marines at the rail!','bell',s.id)
+  world.msg(s.order==='steel'?'Marines drove the boarders back!':'Hooks in the rigging! Fire at the rail!','bell',s.id)
  }
  steer(world,e,step,bearing(e,offset(s,0,-s.speed*min(6,d/18))),d<35?1:3,e.hookAt?'Boarding':e.crew<16?'Too few to board':'Closing to board')
+}
+const secondCall={
+ cutter:'Hooks again! Keep your distance.',fire:'Short fuse! Turn away.',boarders:'Second watch on deck! Load grape.',
+ pack:'Hot shot! Brace for the broadside.',ram:'Ram turning! Aim for the flank.',
+ mortar:'Faster mortar fire! Change course.',dread:'Lower ports open! Rake the stern.'
+}
+// Put the damaged side out of reach, favour a beam wind and leave
+// enough water to complete the turn. Never tack into a shoal to do it.
+function breakAway(world,e,s){
+ const side=wrap(bearing(e,s)-e.yaw)>0?1:-1,wind=windAt(world.w.time).yaw
+ const out=bearing(s,e),room=e.raidFit==='dread'?235:96
+ let best=-Infinity,yaw=out
+ for(const a of [out+side*.86,out-side*.86,out,e.yaw+side*1.4,e.yaw-side*1.4]){
+  const q=offset({...e,yaw:a},0,-room),depth=-world.atlas.height(q.x,q.z)
+  const score=(depth<4?-10:0)+Math.cos(a-out)+.8*Math.abs(Math.sin(a-wind))+.6*side*Math.sin(a-out)
+  if(score>best){best=score;yaw=a}
+ }
+ return yaw
+}
+function rally(world,e,s,step){
+ const {time,fleet}=world.w,role=e.raidFit
+ if(!e.post&&!e.second&&e.hp<=e.rating*.53){
+  e.second=true;e.aimAt=e.lowerAt=e.hookAt=e.rush=0
+  e.wear=breakAway(world,e,s)
+  e.repair=role==='pack'?6:5;e.fire=0
+  e.smokeUntil=time+e.repair+2;e.brace=9
+  for(const o of world.active.values())if(!o.travel&&o.ship?.active&&range(e,o.ship)<650)
+   world.msg(e.name+' repairs under smoke. '+secondCall[role],'bell',o.id)
+  fleet.events.push({n:++fleet.seq,t:time,id:e.id,kind:'smoke',x:e.x,z:e.z})
+ }
+ if(e.smokeUntil>time){
+  e.burst=e.rig>55
+  steer(world,e,step,e.wear,3,'Turning under smoke to repair')
+  return true
+ }
+ return false
 }
 export function roverOrders(world,e,targets,step,sheltered){
  const r=roverById.get(e.hunt),a=world.w.fleet.hunts[e.hunt],now=world.w.time
  const mortar=e.raidFit==='mortar'
  e.burst=e.rush>now
- const s=!e.run&&e.hp>e.rating*.52&&nearest(e,targets.filter(o=>range(o,e)<(mortar?820:600)&&challenge(world,r,o,sheltered)))
+ const s=!e.run&&e.hp>e.rating*.2&&nearest(e,targets.filter(o=>range(o,e)<(mortar?820:600)&&challenge(world,r,o,sheltered)))
  const hunt=s&&(e.free||s.id===a.grudge||watches.get(s).get(r.id).hostile)
  if(s&&range(e,s)<(mortar?570:hunt?510:360)){
   e.free=true;e.quiet=e.anchor=false
   const d=range(s,e)
+  if(rally(world,e,s,step))return []
   // One hard pull to close before the second broadside. Chain shot
   // stops it and a cutter cannot sprint away with the purse as well.
   if(!mortar&&e.raidFit!=='pack'&&e.raidFit!=='dread'){
@@ -211,6 +294,14 @@ export function roverOrders(world,e,targets,step,sheltered){
   }
   if(e.raidFit==='cutter'){e.quarry=s.id;cutter(world,e,s,step,d);return []}
   if(e.raidFit!=='pack'&&e.raidFit!=='dread'){closeAction(world,e,s,step,d);return []}
+  if(r.role==='dread'&&e.post){
+   const lead=world.w.fleet.enemies.find(q=>q.hunt===e.hunt&&!q.post)
+   if(lead&&!lead.second&&lead.hp>0){
+    const to=offset(lead,e.post===1?-115:115,90)
+    steer(world,e,step,bearing(e,to),range(e,to)>55?2:1,'Screening the flagship')
+    return []
+   }
+  }
   if(e.post&&d>(r.id==='gate'?225:120)){
    const to=offset(s,e.post===1?-68:68,e.post===1?72:-60)
    steer(world,e,step,bearing(e,to),3,e.post===1?'Crossing astern':'Cutting across the bow')
@@ -231,7 +322,7 @@ export function roverOrders(world,e,targets,step,sheltered){
   e.anchor=true;e.speed=e.sway=e.turn=e.sail=e.canvas=0;e.tactic='Refitting'
   e.dock??=now+60
   if(e.dock<=now){
-   supply(e);e.dock=null;e.run=false;e.haul=null;e.missing=0;e.last=0
+   supply(e);e.dock=null;e.run=false;e.second=false;e.oars=0;e.haul=null;e.missing=0;e.last=0
   }
  }else if(!back&&d<2&&abs(wrap(a.course.yaw-e.yaw))<.3)e.free=false
  else steer(world,e,step,bearing(e,home),back||d>70?3:1,back?'Running for home':'Rejoining the fleet')

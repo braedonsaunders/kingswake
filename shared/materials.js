@@ -1,4 +1,4 @@
-import {mineralAt} from './resources.js'
+import {mineralAt,deepFinds} from './resources.js'
 import {lakeDay} from './season.js'
 // The better stuff. Anybody can make a plain thing out of what lies about. To
 // have it fine, or as good as it gets, somebody has to go and find one of these.
@@ -12,8 +12,8 @@ export const finds={
  moosehide:{name:'Moose hide',base:780,weight:3,from:'Hunting moose'},
  bearskin:{name:'Bear skin',base:1100,weight:4,from:'Hunting bears'}
 }
-export const findNames=Object.fromEntries(Object.entries(finds).map(([k,o])=>[k,o.name.toLowerCase()]))
-export const findWeights=Object.fromEntries(Object.entries(finds).map(([k,o])=>[k,o.weight]))
+export const findNames=Object.fromEntries(Object.entries({...finds,...deepFinds}).map(([k,o])=>[k,o.name.toLowerCase()]))
+export const findWeights=Object.fromEntries(Object.entries({...finds,...deepFinds}).map(([k,o])=>[k,o.weight]))
 // ---- Which rocks ----------------------------------------------------------------
 export const seams={
  garnet:{name:'Garnet gneiss',gives:2},
@@ -55,6 +55,9 @@ export function betterOf(cost,grade,k,big=false){
 }
 // ---- And what else they are good for ------------------------------------------------
 export const recipes={
+ deepcast:['kiln','Cast a full mould','forge',{mouldstone:1,ore:2,wood:1},'bar',8,'Cast eight steel billets at once in a single block of soapstone.'],
+ wheel:['bench','Dress a grinding wheel','arms',{wheelstone:1},'edge',1800,'Sharpen a sword or bow for 30 minutes with a garnet grinding wheel.'],
+ richsteel:['kiln','Smelt rich nickel','arms',{concentrate:1,bar:1},'nsteel',2,'Makes two nickel steel billets with only one steel billet.'],
  nsteel:['kiln','Nickel steel','arms',{nickel:1,bar:2},'nsteel',2,'Hard, bright and slow to rust. The best armour and blades are made of it.'],
  mould:['kiln','Cast in soapstone','forge',{ore:2,wood:1,soapstone:1},'bar',6,'A soapstone mould loses nothing. Six billets for two iron.'],
  mouldshot:['gunsmith','Moulded shot','locks',{ore:1,soapstone:1},'shot',30,'Thirty rounds from one iron, out of a soapstone mould.'],
@@ -65,6 +68,9 @@ export const recipes={
 }
 // Said once, to whoever has just found their first.
 export const lessons={
+ mouldstone:'Cast eight billets at a furnace with two iron and one timber.',
+ wheelstone:'Use a weapons bench to sharpen your sword and bow for 30 minutes.',
+ concentrate:'Smelt with one billet at a furnace for two nickel steel.',
  maple:'Used to improve bows, axes, spears and shields. Also makes eight pins.',
  garnet:'Used to improve steel armour and blades. Also keeps an edge for 15 minutes.',
  soapstone:'Used as a mould. Six billets from two iron or 30 shot from one iron.',

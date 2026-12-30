@@ -42,8 +42,21 @@ export function counter(city,b){
  }
  const nodes={first:{text,choices}}
  story(kind,nodes)
- if(kind==='bath')choices.push({say:'Take a hot bath',cost:{gold:2},heal:25,to:'steam'})
- if(kind==='bath')nodes.steam={text:'Ça fait du bien ! You feel better. That boot is still here.'}
+ if(kind==='bath'){
+  const boot={say:'Fish the boot out of the tub',flag:'deux-boot',need:{not:'deux-boot'},to:'boot'}
+  choices.push({say:'Take a hot bath',cost:{gold:2},heal:25,to:'steam'},boot)
+  nodes.steam={text:'Ça fait du bien ! You feel better. The tub squeaks when you move your toes.',choices:[boot]}
+  nodes.boot={text:'Au Cercle de Fer. The cooper’s stamp is on the heel. Try two doors east.'}
+  nodes.found={opens:true,need:{flag:'deux-boot'},text:'Plus de bottes dans le bain ! No boots in the bath! The cooper gets his own hook now.',choices}
+ }else if(kind==='cooper'){
+  const need={flag:'deux-boot',not:'deux-shod'}
+  const fit={say:'Tap the hoop down evenly',need,once:true,flag:'deux-shod',give:{gold:4},to:'dry'}
+  choices.push({say:'Return the boot',need,to:'hoop'})
+  nodes.hoop={text:'Ma botte ! My boot! Help me fix this leaky tub for four crowns. One side of the hoop sits high.',choices:[
+   {say:'Hit the low side',need,to:'wet'},fit]}
+  nodes.wet={text:'Un autre trou ! Another leak. Even the boot’s full now.',choices:[fit]}
+  nodes.dry={text:'Ça tient ! It holds water. So does the boot. Here’s your pay.'}
+ }
  if(kind==='post'){
   choices.push({say:'Take the letter to the school',flag:'deux-letter',to:'carry',need:{not:'deux-letter'}},
    {say:'Return the signed envelope',give:{gold:6},once:true,to:'paid',need:{flag:'deux-delivered'}})

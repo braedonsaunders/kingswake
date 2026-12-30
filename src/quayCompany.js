@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {quayWatch,quayLife} from '../shared/quayLife.js'
+import {quayWatch,quayLife,marketWatch,marketLife} from '../shared/quayLife.js'
 import {seeded} from '../shared/rules.js'
 import {outfit} from './wardrobe.js'
 import {makeDog} from './dog.js'
@@ -14,8 +14,13 @@ function join(q,site,throng){
   return {dog,leave(){dog.group.removeFromParent();dog.dispose()}}
  }
  const rnd=seeded(q.seed),as=q.as,look=outfit(as,rnd)
- const size=as==='lad'?.74:.94+rnd()*.11
- const hat=as==='docker'&&q.seed%3?{name:'tuque',tint:q.seed%2?0x953b29:0x2e3946}:null
+ const size=as==='lad'||as==='lass'||as==='cub'?.74:.94+rnd()*.11
+ if(q.job==='police'){look.top=0x253442;look.bottom=0x222936}
+ if(q.job==='speech'){look.style=1;look.second=0x63352e}
+ let hat=null
+ if(q.job==='police')hat={name:'peaked',tint:0x202b3d}
+ else if(q.job==='speech')hat={name:'topper',tint:0x34251c}
+ else if(as==='docker'&&q.seed%3)hat={name:'tuque',tint:q.seed%2?0x953b29:0x2e3946}
  const hand=throng.add({as,look,size,hat})
  hand.offset=rnd()*6
  return hand
@@ -96,5 +101,80 @@ export function passing(s,site,throng,chart,eye,time){
   plan.ropes.draw(s,throng)
  }else if(plan.ropes){
   plan.ropes.leave();site.people.delete('painters');plan.ropes=null
+ }
+}
+
+const markets=new WeakMap()
+function thief(site){
+ const dog=makeDog({name:'Market dog',coat:0x573621,points:0x311e17,patch:.39,collar:0x304c59,seed:13,size:1.04})
+ const links=new T.InstancedMesh(new T.CapsuleGeometry(.05,.115,3,7),new T.MeshStandardMaterial({color:0xa3432e}),4)
+ links.position.set(-.013,-.074,-.208)
+ links.frustumCulled=false
+ dog.bones.head.add(links)
+ site.root.add(dog.group)
+ const segment=new T.Object3D()
+ function bite(n,time){
+  links.visible=n>0
+  if(!n)return
+  const sway=.12*Math.sin(time*12)
+  let x=0,y=0
+  for(let i=0;i<n;i++){
+   const angle=i===0?Math.PI/2:i===1?.47+sway:i===2?-.21+sway:-.58+sway
+   const dx=.103*Math.sin(angle),dy=-.103*Math.cos(angle)
+   segment.position.set(x+dx,y+dy,-.015*i)
+   segment.rotation.z=angle
+   segment.updateMatrix()
+   links.setMatrixAt(i,segment.matrix)
+   if(i>0){x+=dx*2;y+=dy*2}
+   else x+=dx
+  }
+  links.count=n;links.instanceMatrix.needsUpdate=true
+ }
+ return {dog,bite,leave(){
+  links.geometry.dispose();links.material.dispose();links.dispose()
+  dog.group.removeFromParent();dog.dispose()
+ }}
+}
+
+export function marketCompany(s,site,throng,chart,eye,time){
+ const square=s.squares.find(q=>q.ward===4)
+ if(!square)return
+ let watch=markets.get(site)
+ if(!watch){watch=marketWatch(square);markets.set(site,watch)}
+ const dx=eye.x-square.x,dz=eye.z-square.z
+ if(square.plot.gone||dx*dx+dz*dz>80**2){
+  if(site.market.size){
+   for(const q of watch)q.hand=null
+   for(const hand of site.market.values())hand.leave()
+   site.market.clear()
+  }
+  return
+ }
+ for(const q of watch){
+  const p=q.pose,dt=time-q.last
+  if(dt>=0&&dt<q.period)continue
+  q.last=time
+  if(!marketLife(q,time,p)){
+   if(q.hand){q.hand.leave();site.market.delete(q.id);q.hand=null}
+   q.period=.26
+   continue
+  }
+  const x=square.x+p.x,z=square.z+p.z,d=(p.x-dx)**2+(p.z-dz)**2
+  q.period=d<28**2?0:d<54**2?1/24:1/12
+  if(!q.hand){
+   q.hand=q.as==='dog'?thief(site):join(q,site,throng)
+   site.market.set(q.id,q.hand)
+  }
+  if(!q.y||x!==q.lastX||z!==q.lastZ){
+   q.y=chart.height(x,z)+(q.job==='speech'?.52:.065)
+   q.lastX=x;q.lastZ=z
+  }
+  const {dog}=q.hand
+  if(dog){
+   dog.group.position.set(x-s.x,q.y,z-s.z)
+   dog.group.rotation.y=p.a
+   dog.update(time,min(.1,abs(dt)||.016),p.speed,{graze:+p.eating,joy:p.links?1:.35},Math.sqrt(d))
+   q.hand.bite(p.links,time)
+  }else q.hand.put(x,q.y,z,p.a,p.clip,p.run,p.prop)
  }
 }

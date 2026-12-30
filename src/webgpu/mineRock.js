@@ -114,6 +114,9 @@ export function mineRock(mat,lights,sight=uniform(0)){
   tint=mix(tint,vec3(1.26,1.97,3.55),quartz.mul(smoothstep(164,201,depth),.92))
   const ore=landB.mul(smoothstep(7.5,8,depth))
   const streak=ore.x.mul(vec3(.78,.32,.08)).add(ore.y.mul(vec3(.26,.58,.38)),ore.z.mul(vec3(1.22,.04,.11)),ore.w.mul(vec3(.76,.65,.28)))
+  // A rich fracture carries a little iron as well as its own mineral.
+  const rich=ore.x.mul(ore.y.add(ore.z,ore.w),2,smoothstep(60,60.2,positionWorld.y.negate()))
+  const crystal=smoothstep(.19,.44,stone.r.add(fine.mul(.13))).toVar()
   const fleck=smoothstep(.45,.6,stone.r).mul(hot)
   stone.mulAssign(tint,close.mul(.14).oneMinus())
   // Short, angled tool marks catch light along one lip.
@@ -128,6 +131,8 @@ export function mineRock(mat,lights,sight=uniform(0)){
   stone.mulAssign(moisture.mul(.57).oneMinus())
   stone.addAssign(vec3(.57,.22,.06).mul(fleck))
   stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r)))
+  const chips=vec3(.33,.93,.77).mul(ore.y).add(vec3(1.7,.16,.29).mul(ore.z),vec3(1.8,1.43,.58).mul(ore.w))
+  stone.addAssign(chips.mul(rich,crystal.mul(.24).add(.028)))
   slope.assign(mix(slope,up.add(rough.mul(1.85)).normalize(),cut).normalize())
   const look=cameraPosition.sub(positionWorld).normalize()
   edgeLight.assign(slope.dot(look).abs().mul(.024).add(.006).mul(stone.r.mul(3).add(.42).clamp(.4,1.4)))
