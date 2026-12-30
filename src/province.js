@@ -3,6 +3,7 @@ import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
+import {mineEye,mineView} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
@@ -241,6 +242,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const sea=ready?.sea||await highSeas(scene,chart,quality,renderer)
  await nextTask()
+ const enclosed=mineView(chart)
  const coast=ready?.coast||coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
  const inland=ready?.inland||stillWater(scene,chart,sea.uniforms,quality),rapids=ready?.rapids||whitewater(scene,chart,quality,sea.uniforms)
@@ -426,7 +428,11 @@ export async function province(renderer,chart,g,api,ready){
  function* picture(dt,helm,landing){
   seasonView(g.w)
   renderer.info.reset()
-  const under=caveDeep(g.walker),isDeep=!!under?.deep
+  const under=caveDeep(g.walker),mine=helm.mine&&enclosed(camera),isDeep=!!(under?.deep||mine)
+  if(mine){
+   g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,true,null,true))
+   g.safe('outposts',()=>outposts.inspect(g,camera))
+  }
   if(cavern)cavern(camera,sea.uniforms)
   else if(!loadingCave&&caves.some(c=>Math.abs(c.x-camera.position.x)<520&&Math.abs(c.z-camera.position.z)<640)){
    loadingCave=enqueue({priority:PRI.NEAR,run:()=>import('./caves/view.js')})
@@ -622,7 +628,7 @@ export async function province(renderer,chart,g,api,ready){
    towns.throng.pose?.()
    deepNow=true
    for(const o of scene.children){
-    const keep=o.isLight||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under.hasSky)||o===sea.uniforms.keyLight?.target
+    const keep=o.isLight||mine&&o.userData.mineKeep||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under?.hasSky)||o===sea.uniforms.keyLight?.target
     if(!keep&&o.visible){culled.set(o,true);o.visible=false}
    }
   }else if(deepNow){
@@ -746,8 +752,9 @@ export async function province(renderer,chart,g,api,ready){
   // until the neighbours have passed through it with their pipelines ready.
   const late=renderer.late
   const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
+  const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&g.mode!=='survey'&&mineEye(chart,camera,q)
   camera.updateProjectionMatrix()
-  const starting=render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
   if(starting)return starting
   if(late?.people){
    if(late.nextGroup){late.nextGroup();return}
