@@ -105,6 +105,23 @@ test('the shrubs by both landings vary in height and leave open ground',()=>{
  }
 })
 
+test('low plants at Pitch-Kettle Cove favour soil over the adjoining granite',()=>{
+ const chart=loadAtlas(),c=chart.country,a=new Uint8Array(4),b=new Uint8Array(4)
+ const bare=[0,0],soil=[0,0]
+ for(let i=-26;i<=26;i++)for(let j=-26;j<=26;j++){
+  const x=-35004+i*.5,z=-3024+j*.5,y=chart.height(x,z)
+  if(y<.21||y>.84||c.lakeEdge(x,z)>6)continue
+  dressPoint(a,b,0,x,z,y,c)
+  const rock=128-b[3]
+  if(rock>12&&rock<70)continue
+  const band=rock>=70?bare:soil
+  band[0]++
+  if(undergrowth(c,x,z,y,false,at(i+83,j),at(i,j+47),at(i+4,j+24)))band[1]++
+ }
+ assert.ok(bare[0]>20&&soil[0]>20,JSON.stringify([bare,soil]))
+ assert.ok(soil[1]/soil[0]>bare[1]/bare[0]+.22,JSON.stringify([bare,soil]))
+})
+
 test('the rice bed has tall heads, short rushes and gaps at the same stage of growth',()=>{
  const chart=loadAtlas(),c=chart.country,z=1503
  let rice=0,rush=0,open=0
