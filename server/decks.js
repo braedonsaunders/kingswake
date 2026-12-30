@@ -62,9 +62,9 @@ export function deckStep(world,p,a,s,pacing,leave){
 }
 
 // Once clear of the rail the feet keep both the ship's speed and the stride.
-export function transfer(world,p){
+export function transfer(world,p,more){
  p.walkAt=world.w.time;p.walkCredit=2;p.district='';p.atYard=false
- world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false})
+ world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,...more})
 }
 export function castOffDeck(world,p,s,d,{vx,vz,vy}){
  const at=toWorld(s,d.x,d.z),v=toWorld({x:0,z:0,yaw:s.yaw},vx+(s.sway||0)-d.z*(s.turn||0),vz-(s.speed||0)+d.x*(s.turn||0))
@@ -72,7 +72,7 @@ export function castOffDeck(world,p,s,d,{vx,vz,vy}){
  if(s===p.ship&&s.wheel===-1)Object.assign(s,{anchor:true,sail:0,speed:0,turn:0,sway:0})
  transfer(world,p)
 }
-export function landOnDeck(world,p,q,deck){
+export function landOnDeck(world,p,q,deck,more){
  if(!deck){
   const list=landings(world.atlas,world.w,world.active.values(),q)
   deck=crossedDeck(list,q)
@@ -88,7 +88,7 @@ export function landOnDeck(world,p,q,deck){
   q.deck={...d,id,...hull?{hull,visitor:s.id}:{}}
   standOn(p,s)
  }
- transfer(world,p);return true
+ transfer(world,p,more);return true
 }
 export function falling(world,p){
  const q=p.travel,hit=landFall(q,.1,world.atlas,world.w,world.active.values())
