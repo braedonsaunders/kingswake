@@ -7,10 +7,10 @@ export function dye(v,other){
  const c=vec3(v.div(65536),v.div(256),v).mod(256).floor().div(255)
  return v.lessThan(0).select(other,vec4(c.mul(c.mul(c.mul(.305306).add(.682171)).add(.012523)),1))
 }
-function tint(u,part,fine){
+function tint(u,part,fine,row){
  const slot=part.y
  if(fine)return part.x.greaterThan(254.5).and(part.w.equal(3)).select(u.sun,u.vats.element(int(slot.min(6).add(.5))))
- const d=attribute('dyeing','vec4'),who=attribute('who','vec3')
+ const d=row?row(18):attribute('dyeing','vec4'),who=row?row(19):attribute('who','vec3')
  return slot.lessThan(.5).select(vec4(u.skins.element(int(who.x.add(.5))),1),
   slot.lessThan(1.5).select(dye(d.x,vec4(.45,.39,.26,1)),
   slot.lessThan(2.5).select(dye(d.y,vec4(.095,.053,.027,1)),
@@ -82,7 +82,7 @@ function finish({reflectedLight:l,at,normal},s){
  l.indirectSpecular.mulAssign(s.deep.lessThan(1).select(0,s.mane.mul(.8).oneMinus()))
 }
 
-export function complexion(own,headData=null){
+export function complexion(own,headData=null,row=null){
  const fine=!!own.vats,u={}
  for(const [key,item] of Object.entries(own)){
   const v=item.value
@@ -95,7 +95,7 @@ export function complexion(own,headData=null){
    const zero=()=>float(0).toVar()
    s={rgb:vec3(0).toVar(),skin:zero(),gloss:zero(),steel:zero(),nap:zero(),bare:zero(),mane:zero(),wet:zero(),deep:float(1).toVar(),rise:zero(),tilt:vec2(0).toVar()}
    const part=attribute('part','vec4')
-   const data=headData||{part,p:varying(positionGeometry),uv,vat:varying(tint(u,part,fine)),hair:u.mane}
+   const data=headData||{part,p:varying(positionGeometry),uv,vat:varying(tint(u,part,fine,row)),hair:u.mane}
    const sample={...data,dx:data.uv.dFdx().toVar(),dy:data.uv.dFdy().toVar()}
    if(headData)face(s,u,sample,false)
    else if(fine){
