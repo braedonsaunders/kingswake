@@ -1,0 +1,241 @@
+import * as T from 'three/webgpu'
+import {Fn,Discard,attribute,cameraProjectionMatrix,cameraViewMatrix,float,fract,instanceIndex,positionGeometry,screenCoordinate,storage,texture,transformNormal,uint,unpackHalf2x16,varyingProperty,vec2,vec3,vec4} from 'three/tsl'
+import {stageStore} from './stageStore.js'
+import {culling,reduceDepth} from './stageCull.js'
+
+// One node material per batch. The draw number travels with the vertex so
+// firstInstance can stay zero on every browser, even with many indirect offsets.
+function dress({material:m,kind},buffers,light,depth){
+ const out=new T.MeshBasicNodeMaterial(),blend=kind==='blend'
+ out.side=m.side
+ out.transparent=blend&&!depth
+ out.forceSinglePass=true
+ out.depthWrite=!blend||depth
+ out.colorWrite=!depth
+ const pose=storage(buffers.pose,'mat4').toReadOnly(),list=storage(buffers.list,'uint').toReadOnly()
+ const spans=storage(buffers.spans,'uvec4').toReadOnly()
+ const uv=varyingProperty('vec2'),tint=varyingProperty('vec4'),at=varyingProperty('vec3')
+ const normal=varyingProperty('vec3'),fade=varyingProperty('float')
+ out.vertexNode=Fn(()=>{
+  const d=attribute('batch','uint')
+  const start=spans.element(d.mul(uint(2)).add(uint(1))).w
+  const entry=list.element(start.add(instanceIndex)).toVar()
+  const matrix=pose.element(entry.bitAnd(uint(0xffffff))).toVar()
+  const axis=attribute('axis','vec4').xyz
+  const local=m.kw?.place?.({position:positionGeometry,normal:axis,matrix})||positionGeometry
+  const world=matrix.mul(vec4(local,1)).toVar()
+  at.assign(world.xyz)
+  normal.assign(transformNormal(axis,matrix))
+  uv.assign(unpackHalf2x16(attribute('texel','uint')))
+  tint.assign(attribute('tint','vec4').mul(vec4(255/127,255/127,255/127,1)))
+  fade.assign(float(entry.shiftRight(uint(24))))
+  return cameraProjectionMatrix.mul(cameraViewMatrix).mul(world)
+ })()
+ out.fragmentNode=Fn(()=>{
+  const tex=m.map?texture(m.map,uv):vec4(1)
+  const alpha=tex.a.mul(tint.a).mul(m.opacity)
+  const noise=fract(fract(screenCoordinate.xy.dot(vec2(.06711056,.00583715))).mul(52.9829189))
+  const cut=fade.round().mod(128).div(127)
+  Discard(fade.lessThan(127.5).select(noise.greaterThanEqual(cut),noise.lessThan(cut)))
+  if(m.alphaTest)Discard(alpha.lessThan(m.alphaTest))
+  if(depth)return vec4(0)
+  const n=normal.normalize()
+  let colour=tex.rgb.mul(vec3(...m.color.toArray())).mul(tint.rgb)
+  if(m.kw?.colour)colour=m.kw.colour({colour,at,normal:n,uv})
+  if(light?.sunlight)colour=colour.mul(light.sunlight(at,n))
+  if(light?.haze)colour=light.haze(colour,at)
+  return vec4(colour,blend?alpha:float(1))
+ })()
+ return out
+}
+
+// The graph supplies the render target. Its ordinary single-sample depth
+// texture is read between draws. Consecutive cull/draw pairs may use
+// different cameras (including orthographic lights), with separate histories.
+export function gpuStage(gpu,light,limits={}){
+ const {renderer,device}=gpu,{backend}=renderer,{queue}=device
+ const store=stageStore(limits),uploads=[],owned=[],attributes=[]
+ const usage=GPUBufferUsage
+ let bytes=0
+ function buffer(size,flags){
+  const b=device.createBuffer({size,usage:flags})
+  owned.push(b);bytes+=size
+  return b
+ }
+ function attach(a,table){
+  if(a.isIndirectStorageBufferAttribute)backend.createIndirectStorageAttribute(a)
+  else if(a.isStorageBufferAttribute)backend.createStorageAttribute(a)
+  else if(table===store.elements)backend.createIndexAttribute(a)
+  else backend.createAttribute(a)
+  attributes.push(a)
+  const b=backend.get(a).buffer
+  bytes+=b.size
+  if(table)uploads.push([table,b])
+  return a
+ }
+ const vertex={}
+ for(const [key,t] of Object.entries(store.attributes))vertex[key]=attach(new T.BufferAttribute(t.array,t.stride,key==='axis'||key==='tint'),t)
+ const index=attach(new T.BufferAttribute(store.elements.array,1),store.elements)
+ const args=attach(new T.IndirectStorageBufferAttribute(store.draws,5))
+ const buffers={
+  pose:attach(new T.StorageBufferAttribute(store.poses.array,16),store.poses),
+  spans:attach(new T.StorageBufferAttribute(store.spans.array,4),store.spans),
+  list:attach(new T.StorageBufferAttribute(store.visible,1,Uint32Array))
+ }
+ function table(t){
+  const b=buffer(t.array.byteLength,usage.STORAGE|usage.COPY_DST)
+  uploads.push([t,b])
+  return b
+ }
+ const uniform=buffer(320,usage.UNIFORM|usage.COPY_DST)
+ const stats=buffer(16,usage.STORAGE|usage.COPY_SRC|usage.COPY_DST)
+ const readbacks=Array.from({length:6},()=>buffer(16,usage.COPY_DST|usage.MAP_READ))
+ const bindings=[uniform,backend.get(buffers.pose).buffer,table(store.objects),table(store.lod),backend.get(buffers.spans).buffer,
+  backend.get(args).buffer,backend.get(buffers.list).buffer,buffer(store.instances*4,usage.STORAGE),stats]
+ const bind=(pipeline,entries)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries})
+ const storageBindings=bindings.map((buffer,binding)=>({binding,resource:{buffer}}))
+ const compile=(module,entryPoint='main')=>device.createComputePipeline({layout:'auto',compute:{module,entryPoint}})
+ const module=device.createShaderModule({code:culling})
+ const reset=compile(module,'reset'),cull=compile(module)
+ const init=bind(reset,[0,4,5].map(i=>storageBindings[i]))
+ const reductions=[true,false].map(first=>compile(device.createShaderModule({code:reduceDepth(first)})))
+ const histories=new Map(),scenes=[new T.Scene(),new T.Scene()],batches=new Map()
+ const clip=new T.Matrix4(),frustum=new T.Frustum(),params=new Float32Array(80),words=new Uint32Array(params.buffer)
+ let revision=-1,active
+ const latest={},empty={seen:0,triangles:0,draws:0,recovered:0}
+ function sync(){
+  if(revision!==store.revision){
+   for(const [key,b] of batches)if(!store.batches.has(key)){
+    for(const mesh of b.meshes){mesh.removeFromParent();mesh.material.dispose()}
+    // The attributes are shared by every other geometry.
+    b.geometry.attributes={};b.geometry.setIndex(null);b.geometry.dispose()
+    batches.delete(key)
+   }
+   for(const [key,b] of store.batches){
+    if(!batches.has(key)){
+     const geometry=new T.BufferGeometry().setIndex(index)
+     for(const [name,a] of Object.entries(vertex))geometry.setAttribute(name,a)
+     const meshes=scenes.map((scene,i)=>{
+      const mesh=new T.Mesh(geometry,dress(b,buffers,light,!!i))
+      mesh.frustumCulled=false
+      mesh.matrixAutoUpdate=false
+      scene.add(mesh)
+      return mesh
+     })
+     batches.set(key,{geometry,meshes})
+    }
+    batches.get(key).geometry.setIndirect(args,[...b.offsets])
+   }
+   revision=store.revision
+  }
+  for(const [t,b] of uploads)t.flush((a,start,n)=>queue.writeBuffer(b,start*a.BYTES_PER_ELEMENT,a,start,n))
+ }
+ function history(camera,width,height){
+  let h=histories.get(camera)
+  if(h&&h.width===width&&h.height===height)return h
+  h?.dispose()
+  const w=Math.max(1,width>>1),y=Math.max(1,height>>1),mips=Math.floor(Math.log2(Math.max(w,y)))+1
+  const pyramids=Array.from({length:2},()=>{
+   const t=device.createTexture({size:[w,y],mipLevelCount:mips,format:'r32uint',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING})
+   let size=0
+   const steps=Array.from({length:mips},(_,i)=>{
+    const x=Math.max(1,w>>i),z=Math.max(1,y>>i)
+    size+=x*z*4
+    return {view:t.createView({baseMipLevel:i,mipLevelCount:1}),x:Math.ceil(x/8),y:Math.ceil(z/8)}
+   })
+   bytes+=size
+   return {t,size,view:t.createView(),steps}
+  })
+  for(const [i,p] of pyramids.entries()){
+   p.group=bind(cull,[...storageBindings,{binding:9,resource:pyramids[1-i].view},{binding:10,resource:p.view}])
+   for(const [j,step] of p.steps.entries())if(j)step.group=bind(reductions[1],[{binding:0,resource:p.steps[j-1].view},{binding:1,resource:step.view}])
+  }
+  h={width,height,pyramids,next:0,before:null,dispose(){for(const p of pyramids){bytes-=p.size;p.t.destroy()}}}
+  histories.set(camera,h)
+  return h
+ }
+ const measure=limits.measure||((name,run)=>run())
+ function compute(encoder,pipeline,group,x,y=1){
+  const descriptor={}
+  backend.initTimestampQuery(pipeline,descriptor)
+  const pass=encoder.beginComputePass(descriptor)
+  pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y);pass.end()
+ }
+ function dispatch(encoder,h,late){
+  words[76]=late?1:0
+  queue.writeBuffer(uniform,0,params)
+  if(!late)encoder.clearBuffer(stats)
+  compute(encoder,reset,init,Math.ceil(store.commands/64))
+  compute(encoder,cull,h.pyramids[h.next].group,Math.ceil(store.end/64))
+ }
+ function select({camera,depth,pass='colour'}){
+  sync()
+  if(camera.coordinateSystem!==T.WebGPUCoordinateSystem){camera.coordinateSystem=T.WebGPUCoordinateSystem;camera.updateProjectionMatrix()}
+  camera.updateMatrixWorld()
+  const target=renderer.getRenderTarget()
+  depth=depth?.value||depth||target?.depthTexture
+  const width=depth?.width||target?.width||renderer.domElement.width,height=depth?.height||target?.height||renderer.domElement.height
+  const h=history(camera,width,height)
+  active={camera,depth,h,shadow:pass==='shadow'}
+  const p=camera.projectionMatrix.elements
+  clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(params)
+  params.set([p[0],p[5],height,camera.isPerspectiveCamera?1:0,Math.abs(p[10]),width,height,0],16)
+  if(h.before)params.set(h.before,24)
+  frustum.setFromProjectionMatrix(clip,T.WebGPUCoordinateSystem)
+  frustum.planes.forEach((plane,i)=>{plane.normal.toArray(params,48+4*i);params[51+4*i]=plane.constant})
+  words.set([store.end,store.commands,depth&&h.before?1:0,active.shadow?1:0],72)
+  measure('cull',()=>{
+   const encoder=device.createCommandEncoder()
+   dispatch(encoder,h,false)
+   queue.submit([encoder.finish()])
+  })
+ }
+ function read(pass){
+  const b=readbacks.find(b=>b.mapState==='unmapped')
+  if(!b)return
+  const encoder=device.createCommandEncoder()
+  encoder.copyBufferToBuffer(stats,0,b,0,16)
+  queue.submit([encoder.finish()])
+  b.mapAsync(GPUMapMode.READ).then(()=>{
+   const [seen,draws,triangles,recovered]=new Uint32Array(b.getMappedRange())
+   latest[pass]={seen,draws,triangles,recovered}
+   b.unmap()
+  },()=>{})
+ }
+ function draw({camera,pass='colour'}){
+  if(active?.camera!==camera||active.shadow!==(pass==='shadow'))select({camera,pass,depth:active?.camera===camera?active.depth:null})
+  const {depth,h}=active,p=h.pyramids[h.next],scene=scenes[pass==='colour'?0:1]
+  active=null
+  measure(pass,()=>renderer.render(scene,camera))
+  const src=depth?.isTexture?backend.get(depth).texture:depth
+  if(src){
+   if(src.sampleCount!==1)throw Error('The depth pyramid needs a single sample')
+   const encoder=device.createCommandEncoder()
+   measure('pyramid',()=>{
+    if(src!==p.source){
+     p.source=src
+     p.steps[0].group=bind(reductions[0],[{binding:0,resource:src.createView({aspect:'depth-only'})},{binding:1,resource:p.steps[0].view}])
+    }
+    for(const [i,s] of p.steps.entries())compute(encoder,reductions[i?1:0],s.group,s.x,s.y)
+   })
+   if(h.before)measure('recheck',()=>dispatch(encoder,h,true))
+   queue.submit([encoder.finish()])
+   if(h.before)measure('reveal',()=>renderer.render(scene,camera))
+   h.before=params.slice(0,24);h.next=1-h.next
+  }else h.before=null
+  read(pass)
+ }
+ function dispose(){
+  for(const h of histories.values())h.dispose()
+  histories.clear()
+  for(const {geometry,meshes} of batches.values()){
+   for(const m of meshes)m.material.dispose()
+   geometry.dispose()
+  }
+  for(const a of attributes){a.dispose();backend.get(a).buffer?.destroy()}
+  for(const b of owned)b.destroy()
+ }
+ return {add:store.add,crowd:store.crowd,cull:select,draw,dispose,flush:sync,
+  counts:(pass='colour')=>({...latest[pass]||empty,instances:store.count,bytes,
+   encoded:[...batches.values()].reduce((n,b)=>n+b.geometry.indirectOffset.length,0),batches:batches.size})}
+}
