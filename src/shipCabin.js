@@ -376,6 +376,35 @@ function chartRoom(m,c,list){
  }
 }
 
+function keepsakes(m,c){
+ const {floor,box,bed,glass:{trophy,paint,cloth},end,wide}=c
+ if(trophy==='regatta'){
+  // Four wins at the narrows, and a pennant for the one time she came second.
+  const cups=m.at(0,floor+.65,end-.093,Math.PI)
+  cups.box('oak',maple,0,0,0,1.27,.055,.196)
+  for(const e of [-.46,-.154,.154,.46])cups.put('chalice',e,.055,0,0,1.11)
+  cups.face('canvas',cloth,[-.12,.37,.06],[.22,.47,.06],[-.12,.565,.06])
+  cups.box('brass',gilt,-.127,.04,.053,.02,.54,.022)
+ }
+ const display=([name,size],[left,a],[right,b])=>{
+  const tray=m.at(box.x,floor+.62,box.z,Math.PI)
+  tray.put(name,0,0,0,.51,size)
+  const over=m.at(bed.x,floor+1.19,end-.415,Math.PI)
+  over.box('oak',paint,0,0,0,.833,.062,.33)
+  for(const e of [-1,1]){
+   over.beam('oak',maple,[e*.331,-.27,-.14],[e*.331,0,.109],.038)
+   over.box('brass',gilt,e*.382,.057,.127,.021,.093,.021)
+  }
+  over.box('brass',gilt,0,.146,.127,.789,.021,.021)
+  over.put(left,-.19,.063,0,-.25,a)
+  over.put(right,.19,.063,0,.46,b)
+  m.put('shiplamp',box.x,floor+1.39,end-.159,.43,.681)
+  rug(m,'kilim',0,floor,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
+ }
+ // Keepsakes from her last passage.
+}
+
+
 function sideLight(b,c,side,a,d,A,D,light){
  const {y,head}=light,h=head-y
  const t=b.at(side*(A+D)/2,y,(a+d)/2,Math.atan2(d-a,side*(A-D))-Math.PI)
@@ -519,7 +548,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   else{
    furnish(m.at(c.bed.x,floor,c.bed.z),'cot')
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
-   if(c.glass)windowSeat(m,c)
+   if(c.glass){windowSeat(m,c);keepsakes(m,c)}
   }
   if(c.glass?.table){
    chartRoom(m,c,list)
