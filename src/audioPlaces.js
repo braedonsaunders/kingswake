@@ -1,3 +1,5 @@
+import {tavern} from './soundbank.js'
+import {postDecks} from '../shared/seaDecks.js'
 import {bearingIce} from '../shared/ice.js'
 import {sites,toWorld,toLocal} from '../shared/sites.js'
 import {rapids} from '../shared/rapids.js'
@@ -29,6 +31,11 @@ export const placeTracks=[...new Set(beds.flatMap(e=>[...e.s.band?.night||[],...
 
 // Reads where the listener is, fills the plan, and returns the music of the place.
 export function hearPlaces(p,g,{put,night,storm,open,land}){
+ if(g.walker?.floatPost==='tap'){
+  const {x,z}=postDecks.get('tap'),at={x,y:3,z:z-3,r:32}
+  put('tavern',.65,at);put('fire',.21,{...at,z:z-7,r:12})
+  return {tracks:tavern.evening,at,v:1,quiet:true,soon:true}
+ }
  const book=g.w.province?.sites,opened=(s,k)=>!k||!!book?.open?.[s.id+'.'+k],now=w=>!w||(w==='night'?night>.5:night<.5)
  let best=0,music=null
  const loudest={}

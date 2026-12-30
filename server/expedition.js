@@ -1,3 +1,4 @@
+import {postAction} from './seaPosts.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
@@ -77,6 +78,7 @@ export function ashore(world,p,joining=false){
  expedition(world,p,{op:'land'});return !!p.travel
 }
 export function expedition(world,p,a){
+ if(p.travel?.floatPost)return postAction(world,p,a)
  const chart=world.atlas,s=p.ship
  const notify=text=>world.msg(text,'',p.id)
  const send=(haul=false,rowing=false)=>world.emit({type:'expedition',haul,...(rowing?{rowing}:{}),only:p.id,travel:p.travel,district:p.district,atYard:p.atYard})
