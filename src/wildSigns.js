@@ -3,6 +3,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {signsAround,signLabel,describeSign} from '../shared/wildSigns.js'
 import {herdById,roam,activeHerd} from '../shared/wildlife.js'
 import {seasonAt} from '../shared/season.js'
+import {inside} from '../shared/rules.js'
+
+// Hoofprints follow the ground, even when a floor has since gone over it.
+export function trackInReach(builds,q,t){
+ if(abs(t.y-q.y)>2.1)return false
+ return !builds.some(b=>b.kind==='deck'&&b.done&&abs(b.y-q.y)<2.1&&(inside(b,q)||inside(b,t)))
+}
 
 // Physical field signs in the bush: rubbed bark, beaver-cut stumps with chips,
 // droppings, scattered feathers and pressed grass beds. One InstancedMesh per
@@ -131,9 +138,9 @@ export function makeWildSigns(root,chart,g){
      g.sound?.near('step-forest',s,q,.55)
     }})
    }
-   if(trackNear){
+   if(trackNear&&trackInReach(g.w.province.builds,q,trackNear)){
     const t=trackNear
-    add(.78,t,{text:signLabel(t),go:()=>{
+    add(.78,t,{soft:true,text:signLabel(t),go:()=>{
      const at=liveFor(t,live,clock)
      g.note?.(describeSign(t,at,snow))
      g.sound?.near(snow>.25?'step-grass':'step-forest',t,q,.5)
