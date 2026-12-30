@@ -36,6 +36,7 @@ export const keeps={
  'mist-hook-blind-chart':{name:'Blind-Channel Soundings',text:'Twelve private lead-line depths through the east shoals pencilled on greased sailcloth. No harbour master has ever seen a copy.'},
  'mist-hook-cipher-slip':{name:'Unsigned Debt Receipt',text:'No surname, no wax crest, only a chalked figure fourteen and the damp smell of birchbark and pine-pitch.'},
  'mist-hook-customs-pass':{name:'Customs Amnesty Chit',text:'A folded Crown Excise slip signed in dark ink by Inspector Verner. It waives wharf inspection once, provided nobody asks about a black gig in the fog.'},
+ 'chain-strider-plumb':{name:'A provisional arrival ticket',text:'Stamped ARRIVING TUESDAY in smeared purple ink and wired to a two-pound brass sounding-plumb so it cannot blow off the deck. Captain Calk crossed out the date eleven times and wrote SOON in the margin.'},
  'fair-kazoo':{name:'A tin midway kazoo',text:'Won at the cobalt Ring Toss tent in Noelville. Hum into the wide end and every dog within forty paces cocks its head.'},
  'fair-turnip':{name:'An enormous felt turnip',text:'Stuffed with buckwheat hulls and sewn in Noelville purple flannel. Far too large for any coat pocket, yet it somehow travels everywhere with you.'},
  'fair-crown':{name:'A gilded paper crown',text:'Three straight ringers at the Noelville Ring Toss. Slightly crooked, held together with flour paste and parish pride.'},

@@ -12,6 +12,7 @@ import './middle.js'
 import './east.js'
 import {distantOpenLake} from './openLake.js'
 import {distantMistHook} from './mistHookArt.js'
+import {distantChainStrider} from './chainStriderArt.js'
 import {distantNoelvilleFair} from './noelvilleFair.js'
 import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
@@ -31,6 +32,7 @@ export function distantSettle(b,s){
  distantWonders(b,s)
  distantOpenLake(b,s)
  distantMistHook(b,s)
+ distantChainStrider(b,s)
  distantNoelvilleFair(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
