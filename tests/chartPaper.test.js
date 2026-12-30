@@ -12,7 +12,8 @@ test('the chart backs each CSS pixel with at most one on Low, or one and a half 
 
 test('the names and the ships follow the paper under the pointer, including the last wheel step',()=>{
  const context={setTransform(){},clearRect(){}},layers=[]
- const canvas={after(...all){layers.push(...all)}}
+ const surface={style:{},append(...all){layers.push(...all)},remove(){layers.length=0}}
+ const canvas={surface,sheet:{canvas:{parentNode:surface}}}
  globalThis.document={createElement:()=>({style:{},getContext:()=>context,remove(){layers.splice(layers.indexOf(this),1)}})}
  try{
   const view={width:1400,height:800,x:200,z:-120,scale:.5}
@@ -29,6 +30,27 @@ test('the names and the ships follow the paper under the pointer, including the 
   assert.equal(name.x,755)
   assert.equal(contacts[0].x,710)
   const shifted={...view,x:280,z:-140}
+  assert(sheet.slide(shifted))
+  assert.equal(surface.style.transform,'translate3d(-40px,10px,0) scale(1)')
+  assert.equal(name.x,755)
+  const ink=layers[1].style.transform
+  sheet.hit(shifted)
+  assert.equal(name.x,715)
+  assert.equal(layers[1].style.transform,ink)
+  sheet.settle(shifted)
+  const zoomed={...shifted,scale:1}
+  assert(sheet.slide(zoomed))
+  assert.equal(surface.style.transform,'translate3d(-700px,-400px,0) scale(2)')
+  sheet.hit(zoomed)
+  assert.equal(name.x,730)
+  assert.equal(name.w,120)
+  assert.equal(contacts[0].x,640)
+  canvas.sheet.canvas.parentNode=null
+  assert.equal(sheet.slide(view),false)
+  canvas.sheet.canvas.parentNode=surface
+  sheet.settle(view)
+  assert.equal(surface.style.transform,'')
+  assert.equal(name.x,755)
   assert(sheet.reuse(shifted,130))
   assert.equal(name.x,715);assert.equal(name.y,430)
   assert.equal(contacts[0].x,670)
@@ -80,7 +102,7 @@ test('only the newest chart sheet reaches the glass and the names get a frame of
  const paperCanvas=()=>({
   style:{},
   getContext:()=>({transferFromImageBitmap:image=>shown.push(image.id)}),
-  after(other){other.parentNode=parent}
+  prepend(other){other.parentNode=this},after(other){other.parentNode=this.parentNode}
  })
  globalThis.OffscreenCanvas=class{transferToImageBitmap(){}}
  globalThis.Worker=class{

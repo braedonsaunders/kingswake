@@ -162,7 +162,7 @@ export function mapTools(chart){
   }
   idle(go,{timeout:120})
  }
- let inputUntil=0
+ let inputUntil=0,sliding
  const map={x:(minX+maxX)/2,z:(minZ+maxZ)/2,zoom:1}
  const dial={x:0,z:0,zoom:1}
  const point=(view,x,y)=>({x:view.x+(x-view.width/2)/view.scale,z:view.z+(y-view.height/2)/view.scale})
@@ -469,14 +469,16 @@ export function mapTools(chart){
   if(pending&&(start<inputUntil||map.x!==pending.x||map.z!==pending.z||map.zoom!==pending.zoom||pending.marks!==canvas.marks)){
    canvas.printing=null;canvas.stamp=null
   }
-  // Reading the canvas size after a transform can make Chrome lay out
-  // the whole page. The zoom and pan handlers already have the scale.
-  if(start<inputUntil&&canvas.letters&&paper&&!paper.failed){
-   const key=[map.x,map.z,map.scale].join('/'),changed=canvas.viewKey!==key||canvas.hover!==hover
-   canvas.viewKey=key;canvas.hover=hover;canvas.settling=true
-   canvas.letters.reuse(map,start)
-   paper.show(canvas,map,null,false,true)
-   return changed
+  if(start<inputUntil&&paper&&!paper.failed&&canvas.letters?.slide(map)){
+   if(!sliding)canvas.reading?.remove()
+   sliding=canvas.letters
+   canvas.hover=hover;canvas.settling=true
+   game.chartHand=inputUntil
+   return true
+  }
+  if(sliding){
+   sliding.settle(map)
+   sliding=null
   }
   const job=canvas.printing?.job||paint(canvas,s,game,false,chosen,preview,hover)
   do{
@@ -622,7 +624,7 @@ export function mapTools(chart){
    if(layered)c.clearRect(0,0,width,height)
    else ground.draw(c,width,height,a,b,scale,ratio,lay)
    const shade=c.createRadialGradient(width*.47,height*.5,20,width*.5,height*.5,width*.6)
-   shade.addColorStop(0,'#06131d00');shade.addColorStop(.62,'#04161714');shade.addColorStop(1,'#010a0ea8')
+   shade.addColorStop(0,'#06131d00');shade.addColorStop(.62,'#04161714');shade.addColorStop(1,layered?'#010a0e44':'#010a0ea8')
    c.fillStyle=shade;c.fillRect(0,0,width,height)
    const step=measure()
    if(!layered)grid(step)
@@ -1009,7 +1011,7 @@ export function mapTools(chart){
  // Leave the whole survey visible beside the open resource list.
  const fit=()=>map.inset&&map.width?Math.max(.25,1-map.inset/map.width):1
  function zoom(x,y,d){
-  if(d!==1){inputUntil=performance.now()+120;pauseUploads()}
+  if(d!==1){inputUntil=performance.now()+90;pauseUploads()}
   const p=point(map,x,y),z=map.zoom
   map.zoom=clamp(map.zoom*d,fit(),100)
   if(map.scale)map.scale*=map.zoom/z
@@ -1037,10 +1039,11 @@ export function mapTools(chart){
   paper.prepare({x,z,width,height,scale:scaleAt(width,height,zoom)},chartRatio(width,low,devicePixelRatio))
  }
  function pan(dx,dz){
-  if(dx||dz){inputUntil=performance.now()+120;pauseUploads()}
+  if(dx||dz){inputUntil=performance.now()+90;pauseUploads()}
   map.x=clamp(map.x-dx/map.scale,Math.min(minX,surveyEnds.west),easternLimit(-7600,maxX));map.z=clamp(map.z-dz/map.scale,Math.min(minZ,-19200),Math.max(maxZ,surveyEnds.south))
  }
  function select(x,y){
+  sliding?.hit(map)
   const p=point(map,x,y),port=nearest(p,chart.ports),pier=piers.find(q=>Math.hypot(q.landX-p.x,q.landZ-p.z)*map.scale<hand()||range(q,p)*map.scale<hand())
   if(pier)return pier
   const label=labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<12+(r.h||0))
@@ -1057,7 +1060,10 @@ export function mapTools(chart){
  }
  // How near the pointer has to be to a thing to mean it.
  function hand(){return 17*grow}
- const named=(x,y)=>labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<13+(r.h||0))
+ function named(x,y){
+  sliding?.hit(map)
+  return labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<13+(r.h||0))
+ }
  function marked(x,y,m){
   if(!m)return false
   const dx=x-map.width/2-(m.x-map.x)*map.scale,dy=y-map.height/2-(m.z-map.z)*map.scale
