@@ -4,7 +4,7 @@ import book from './materials.js'
 import {asset} from './asset.js'
 import {loadKtx2Progressive} from './ktxStream.js'
 import {PRI,delayDetail,isCurtain} from './streamQueue.js'
-import {nextTask} from './landing.js'
+import {atTitle,nextTask} from './landing.js'
 
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
 // three keeps the tiling on the texture, but they all share one upload. Until
@@ -42,7 +42,7 @@ function drainUploads(){
   try{item.fn()}catch(e){console.warn('Upload failed '+item.label,e)}
   ran++
   uploadStats.jobs++
-  if(item.heavy||performance.now()-frameStart>=BUDGET_MS)break
+  if(atTitle()||item.heavy||performance.now()-frameStart>=BUDGET_MS)break
  }
  const dt=performance.now()-frameStart
  uploadStats.slices++

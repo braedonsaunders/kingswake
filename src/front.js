@@ -1,5 +1,6 @@
 // Lightweight title shell: renders the front page, account form, film and
 // controls immediately, then streams main.js in idle time or on first action.
+import {beginTitle,nextTask,endTitle} from './landing.js'
 import {titleFilm} from './titleFilm.js'
 import {makeAccount} from './account.js'
 import {graphics,loadOptions,saveOptions} from './gpu.js'
@@ -54,6 +55,7 @@ const account=makeAccount({
  changed(){if(hooks)hooks.changed();else renderMenu()}
 })
 function showLoading(){
+ endTitle()
  $('front').hidden=true;film.show(false);$('loading').hidden=false
 }
 function bootMain(){
@@ -69,6 +71,7 @@ function bootMain(){
 const onPadWake=()=>{if(!hooks)bootMain()}
 const checkPad=()=>{
  if(hooks){clearInterval(padPoll);padPoll=0;return}
+ if(document.hidden)return
  for(const c of navigator.getGamepads?.()||[])if(c&&c.connected!==false&&c.buttons.length>=6){
   if(c.buttons.some(x=>x.pressed||x.value>.45)||c.axes.slice(0,4).some(x=>Math.abs(x)>.5))padWoke=true
   bootMain()
@@ -93,10 +96,8 @@ const onSoundClick=()=>{
  settings.mute=!settings.mute;save();wakeAudio()
  $('sound').innerHTML=soundIcon(!!settings.mute);document.body.classList.toggle('muted',!!settings.mute)
 }
-const onTyping=e=>{if(!hooks&&e.target?.matches?.('#who input'))bootMain()}
 const onKey=e=>{if(!hooks&&e.altKey&&e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fullscreen()}}
 $('front').addEventListener('click',onFrontClick)
-$('front').addEventListener('focusin',onTyping)
 $('sound').addEventListener('click',onSoundClick)
 whole.addEventListener('fullscreenchange',syncFullscreen)
 whole.addEventListener('webkitfullscreenchange',syncFullscreen)
@@ -109,7 +110,6 @@ globalThis.__kwFront={
   hooks=next
   clearInterval(padPoll);padPoll=0
   $('front').removeEventListener('click',onFrontClick)
-  $('front').removeEventListener('focusin',onTyping)
   $('sound').removeEventListener('click',onSoundClick)
   whole.removeEventListener('fullscreenchange',syncFullscreen)
   whole.removeEventListener('webkitfullscreenchange',syncFullscreen)
@@ -128,13 +128,14 @@ film.show(true)
 
 if(sessionStorage.kwBack)bootMain()
 else{
+ beginTitle(settings.quality==='low')
  checkPad()
  if(!padWoke)padPoll=setInterval(checkPad,40)
  // Keep the first title paint uncontested, then preload the game in idle time.
  const schedule=()=>requestAnimationFrame(()=>{
   if(booting)return
-  if(globalThis.requestIdleCallback)requestIdleCallback(bootMain,{timeout:1200})
-  else idleTimer=setTimeout(bootMain,50)
+  if(globalThis.requestIdleCallback)requestIdleCallback(()=>nextTask().then(bootMain),{timeout:1200})
+  else idleTimer=setTimeout(()=>nextTask().then(bootMain),50)
  })
  if(document.readyState==='complete')schedule()
  else window.addEventListener('load',schedule,{once:true})

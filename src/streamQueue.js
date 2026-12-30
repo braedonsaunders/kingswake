@@ -1,6 +1,7 @@
 // One priority queue for every streamed asset after (and during) the first view.
 // Yields immediately to cold voice clips and urgent player-proximity fetches so
 // HTTP/1.1 connections never stall speech or the square underfoot.
+import {atTitle,nextTask} from './landing.js'
 export const PRI={URGENT:0,FIRST:1,NEAR:2,TOWN:3,BG:4}
 
 const queue=[]
@@ -68,7 +69,8 @@ function pump(){
    startedAll++
    if(task.priority<=PRI.NEAR)startedNear++
   }
-  Promise.resolve().then(task.run).then(
+  const start=atTitle()?nextTask():Promise.resolve()
+  start.then(task.run).then(
    v=>task.resolve(v),
    e=>task.reject(e)
   ).finally(()=>{

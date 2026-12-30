@@ -195,3 +195,38 @@ test('heavy sheets yield tasks while loading and wait for frames during play',as
  frames.shift()()
  assert.deepEqual(done,[0,1,2,3])
 })
+
+test('title work stops on input or a hidden tab and Play takes over the queue',async t=>{
+ const {beginTitle,endTitle,atTitle,nextTask}=await import('../src/landing.js')
+ const saved=['window','document','scheduler','requestAnimationFrame'].map(k=>[k,globalThis[k]])
+ const jobs=[],frames=[],done=[]
+ let time=0
+ t.mock.method(performance,'now',()=>time)
+ globalThis.window=new EventTarget()
+ globalThis.document=Object.assign(new EventTarget(),{hidden:true})
+ globalThis.scheduler={postTask:fn=>jobs.push(fn)}
+ globalThis.requestAnimationFrame=fn=>frames.push(fn)
+ t.after(()=>{
+  endTitle()
+  for(const [k,value] of saved)if(value===undefined)delete globalThis[k];else globalThis[k]=value
+ })
+ beginTitle(true)
+ const turn=n=>nextTask().then(()=>{done.push(n);time+=5})
+ const settled=Promise.all([turn(1),turn(2),turn(3)])
+ assert.equal(jobs.length,0)
+ time+=3600000
+ document.hidden=false
+ document.dispatchEvent(new Event('visibilitychange'))
+ assert.equal(jobs.length,1)
+ jobs.shift()()
+ await Promise.resolve()
+ assert.deepEqual(done,[1])
+ assert.equal(frames.length,1)
+ window.dispatchEvent(new Event('keydown'))
+ frames.shift()()
+ assert.equal(jobs.length,0)
+ endTitle()
+ await settled
+ assert.deepEqual(done,[1,2,3])
+ assert.ok(!atTitle())
+})
