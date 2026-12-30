@@ -406,12 +406,12 @@ function work(p,q,t,far){
   }
  }else if(job==='nap'){
   // On the back, hips in the dip, shoulders and feet up the two slopes.
-  b.hips.rotation.set(pi/2,0,.015);b.hips.position.set(0,q.below?.16:.145,.045)
-  b.chest.rotation.x=(q.below?-.45:-.17)+.017*sin(t*1.4);b.head.rotation.x=-.16
+  b.hips.rotation.set(pi/2,0,.015);b.hips.position.set(0,q.hammock?.16:.145,.045)
+  b.chest.rotation.x=(q.hammock?-.45:q.below?-.06:-.17)+.017*sin(t*1.4);b.head.rotation.x=-.16
   for(const e of sides){
    b['arm'+e].rotation.set(.23,.42*e,-e*.09)
    b['elbow'+e].rotation.x=.89
-   b['thigh'+e].rotation.x=q.below?.69:.19;b['calf'+e].rotation.x=q.below?-.48:-.32
+   b['thigh'+e].rotation.x=q.hammock?.69:.19;b['calf'+e].rotation.x=q.hammock?-.48:-.32
   }
  }else if(job==='cards'||job==='deal'){
   const play=smoothstep(sin(q.time*1.34+(job==='deal'?pi:0)),.12,.92)
