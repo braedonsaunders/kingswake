@@ -9,12 +9,8 @@ import { script } from '../tools/audio/script.mjs'
 import { pairAction, leavePair } from '../server/pair.js'
 import { pairConfig } from '../shared/pair.js'
 
-test('St-Charles Stone Creamery is absent from live site lists when switch is off', { skip: ST_CHARLES_CREAMERY_ON }, () => {
-  assert.equal(siteById.get('st-charles-creamery'), undefined, 'absent from siteById while parked')
-  assert.equal(script().filter(r => r.id.includes('st-charles-creamery')).length, 0, 'absent from voice script while parked')
-})
-
-test('St-Charles Stone Creamery meets settlement, clearance, voiceAfter and zero-em-dash rules', { skip: !ST_CHARLES_CREAMERY_ON }, () => {
+test('St-Charles Stone Creamery is ON by default, built into a stone bank cellar, voiced, with Verner Siding rivalry', () => {
+  assert.equal(ST_CHARLES_CREAMERY_ON, true, 'ST_CHARLES_CREAMERY_ON is true by default')
   const site = siteById.get('st-charles-creamery')
   assert.ok(site, 'st-charles-creamery registered in siteById')
   assert.equal(site.settle.size, 'village')
@@ -24,23 +20,32 @@ test('St-Charles Stone Creamery meets settlement, clearance, voiceAfter and zero
   assert.ok(Math.hypot(site.x + 30703, site.z - 3919) > 3000, '> 3 km clear of SW Hwy 64 river city')
   assert.ok(Math.hypot(site.x + 1997, site.z + 13280) > 3000, '> 3 km clear of Sturgeon crossing city')
   const st = site.settle
+  const house = (st.buildings || []).find(b => b.id === 'creamery-house')
+  assert.ok(house && house.custom === 'creamery-stone-house' && house.open, 'bespoke enterable two-storey stone creamery & cellar present')
+  assert.ok(house.y < 0, 'stone creamery cellar floor sits below yard level into the bank')
   const openBuildings = (st.buildings || []).filter(b => b.open)
-  assert.ok(openBuildings.length >= 5, 'at least 5 enterable buildings')
+  assert.ok(openBuildings.length >= 3, 'at least 3 enterable buildings (stone cellar, inn, tinsmith)')
   assert.equal(st.people.length, 4, '4 residents')
   for (const p of st.people) {
-    assert.ok(p.voiceAfter, 'resident held back from recording via voiceAfter: ' + p.id)
+    assert.equal(p.voiceAfter, undefined, 'voiceAfter removed for recording: ' + p.id)
   }
-  assert.equal(script().filter(r => r.id.includes('st-charles-creamery')).length, 0, '0 voiced lines added')
+  assert.ok(script().filter(r => r.id.includes('st-charles-creamery')).length >= 12, 'voiced lines emitted for recording')
+  const germaine = st.people.find(p => p.id === 'germaine')
+  assert.ok(germaine, 'head cheesemaker germaine present for Verner Siding cross-errand')
+  const germaineText = JSON.stringify(germaine.lines)
+  assert.ok(germaineText.includes('Verner Siding') && germaineText.includes('barn ornament'), 'Germaine speaks agreed Verner Siding rivalry lines')
   assert.ok((st.jobs || []).length >= 2, 'at least 2 multi-step jobs')
-  assert.ok((st.doings || []).length >= 6, 'at least 6 interactive doings')
-  // Strict zero em-dash check on both settlement and prop builder files
+  assert.ok((st.doings || []).length >= 8, 'at least 8 interactive doings including cellar racks & Verner note')
+  // Strict zero em-dash check across settlement, custom renderer and prop builder files
   const swSrc = readFileSync(new URL('../shared/settle/sw-country.js', import.meta.url), 'utf8')
   const propsSrc = readFileSync(new URL('../src/wonders/swPropsC.js', import.meta.url), 'utf8')
+  const crSrc = readFileSync(new URL('../src/settle/stCharlesCreamery.js', import.meta.url), 'utf8')
   assert.equal(swSrc.includes('\u2014'), false, 'zero em dashes in sw-country.js')
   assert.equal(propsSrc.includes('\u2014'), false, 'zero em dashes in swPropsC.js')
+  assert.equal(crSrc.includes('\u2014'), false, 'zero em dashes in stCharlesCreamery.js')
 })
 
-test('Two-player Curd Press turn works solo with Rémi and paired with a second player', { skip: !ST_CHARLES_CREAMERY_ON }, () => {
+test('Two-player Curd Press turn works solo with Rémi and paired with a second player', () => {
   const site = siteById.get('st-charles-creamery')
   const mark = site.marks.find(m => m.id === 'do.press-turn')
   assert.ok(mark, 'do.press-turn mark present')
