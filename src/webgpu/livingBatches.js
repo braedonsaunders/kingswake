@@ -75,7 +75,11 @@ export function livingBatches(scene,renderer,book){
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
-  if(mode===4)m.userData.portrait?.seat?.(m.side)
+  if(mode===4){
+   const near=bounds.center.distanceToSquared(cameraAt)<36
+   m.userData.portrait?.seat?.(near)
+   m.userData.hair?.seat(near)
+  }
   const page=mode===4&&m.userData.portrait?.page
   const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'?m.name:m.id):m.id
   let b=batches.get(key)
