@@ -1,5 +1,5 @@
 import {Vector3} from 'three'
-import {longest,tidy,signs,meets} from '../shared/company.js'
+import {longest,tidy,signs,meets,sight} from '../shared/company.js'
 import {apart} from '../shared/crewmates.js'
 import './company.css'
 // Talking to the others on the lake, waving to them, and pointing at things.
@@ -26,7 +26,9 @@ export function makeCompany(g,{send,note,page,chart}){
  // What is being looked at, or for a ship the water along the view.
  function point(){
   const land=chart();if(!camera||!land)return
-  camera.getWorldDirection(look);const at=meets(land.height,camera.position,look)
+  // Keep the ground in pointing range even at the flight ceiling.
+  const range=g.mode==='fly'?hypot(sight,camera.position.y):sight
+  camera.getWorldDirection(look);const at=meets(land.height,camera.position,look,range)
   if(!at)return note('Nothing there to mark')
   // The same spot again takes the mark away.
   const own=g.p.ping;if(own&&hypot(own.x-at.x,own.z-at.z)<max(3,hypot(at.x-camera.position.x,at.z-camera.position.z)*.04))return send('point',{op:'off'})
@@ -84,7 +86,7 @@ export function makeCompany(g,{send,note,page,chart}){
    keep.add(o.id);let t=pins.get(o.id)
    if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small><i></i>';marks.append(el);pins.set(o.id,t={el,name:el.children[0],far:el.children[1],n:0})}
    if(t.n!==q.n){t.n=q.n;t.el.classList.remove('new');void t.el.offsetWidth;t.el.classList.add('new')}
-   const d=hypot(q.x-eye.position.x,q.z-eye.position.z);v.set(q.x,q.y+.25,q.z).project(eye)
+   const d=hypot(q.x-eye.position.x,q.z-eye.position.z,g.mode==='fly'?q.y-eye.position.y:0);v.set(q.x,q.y+.25,q.z).project(eye)
    const seen=v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<.95
    if(!seen){eye.getWorldDirection(look);v.x=look.x*(q.z-eye.position.z)-look.z*(q.x-eye.position.x)>0?.985:-.985;v.y=0}
    t.el.classList.toggle('off',!seen);t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.9,min(.9,v.y)))*50).toFixed(3)}vh) translate(${seen?-50:v.x>0?-100:0}%,-100%)`

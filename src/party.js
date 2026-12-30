@@ -86,7 +86,7 @@ export function makeParty(g,{send,note,held,place}){
   document.body.classList.toggle('fallen',!!d)
   if(!d){giving=0;return}
   const left=max(0,d.until-g.w.time),by=d.by&&g.players.find(p=>p.id===d.by),near=mates(g).filter(o=>!o.down&&!o.soar&&o.hp>0).map(o=>[o,away(o)]).filter(([,k])=>k<1e4).sort((a,b)=>a[1]-b[1])[0]
-  const mate=!near&&g.walker?.deck?.hull&&mates(g).find(o=>!o.down&&o.hp>0&&!o.travel&&o.ship?.id===g.p.ship?.id)
+  const mate=!near&&g.walker?.deck?.hull&&mates(g).find(o=>!o.down&&!o.soar&&o.hp>0&&!o.travel&&o.ship?.id===g.p.ship?.id)
   ring.style.setProperty('--k',by?d.k:left/hold);ring.classList.toggle('help',!!by);write(ring.firstChild,by?'':String(ceil(left)))
   write(title,by?by.name+' has you':'You are down')
   write(line,by?'Hold still':near?near[0].name+(near[1]<4?' is right beside you':' is '+apart(near[1])+' away'):mate?mate.name+' is aboard '+mate.ship.name+' and can climb back over':'There is nobody left to come')
