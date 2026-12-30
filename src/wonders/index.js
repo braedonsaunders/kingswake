@@ -1,6 +1,7 @@
 import {stakeRate} from './voices.js'
 import {liftDeck} from './motion.js'
 import {instruments} from './instruments.js'
+import {postMarks} from './postMarks.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
@@ -118,13 +119,13 @@ export function wonderLife(kit,life){
   }
  }
  const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit),tools=instruments(kit)
- const animal=woodland(kit)
- if(!animal&&!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
+ const animal=woodland(kit),mail=postMarks(kit)
+ if(!animal&&!glass&&!mail&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
-  dispose(){animal?.dispose();glass?.dispose();kit.close?.();life.dispose?.()},
+  dispose(){animal?.dispose();glass?.dispose();mail?.dispose?.();kit.close?.();life.dispose?.()},
   update(env){
    if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
-   life.update(env);animal?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
+   life.update(env);animal?.update(env);mail?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
