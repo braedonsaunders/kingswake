@@ -217,8 +217,9 @@ export function makePad(g,h){
    }
    if(pad.hit(9)){if(inv.padDo('Menu',at))pad.rumble(.05,.2,34);return}
    for(const [b,name] of [[2,'X'],[3,'Y'],[6,'LT'],[7,'RT'],[11,'R3']])if(pad.hit(b)&&inv.padDo(name,at)){pad.rumble(.05,.22,38);return}
-   // With two panels open, LB/RB always jump between the two panels.
-   if(root.querySelector('[data-grid=side]')&&(pad.hit(4)||pad.hit(5))&&inv.padSide()){pad.rumble(0,.15,30);return}
+   // The bumpers belong to the pages. Over to the trunk or the chest is the stick
+   // past the last column, or the same stick pressed in.
+   if(root.querySelector('[data-grid=side]')&&pad.hit(10)&&inv.padSide()){pad.rumble(0,.15,30);return}
    ivMove=(dx,dy)=>inv.padMove(dx,dy)
   }
   if(root.querySelector('#q-book')&&!menuHas().keys){
@@ -279,7 +280,7 @@ export function makePad(g,h){
    const side=!!document.querySelector('#dialog [data-grid=side]')
    const actA=!onCell&&m.find(q=>q[0]==='A')
    const bulk=m.filter(q=>q[0]==='LT'||q[0]==='RT')
-   b=hint([actA&&[actA[0],actA[1]],...bulk.map(q=>[q[0],q[1]]),side?['LB RB','Switch side']:document.querySelector('#ledger:not([hidden])')&&['LB RB','Pages'],['B','Close']])
+   b=hint([actA&&[actA[0],actA[1]],...bulk.map(q=>[q[0],q[1]]),side&&['L3','Switch side'],document.querySelector('#ledger:not([hidden])')&&['LB RB','Pages'],['B','Close']])
   }
   else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]'),mir=!!document.querySelector('#dialog.mirror:not([hidden])'),cols=!!document.querySelector('#dialog:not([hidden]) .settings-grid'),adj=!!document.activeElement?.matches?.('select,input[type=range]');b=m.keys?'':hint([['A','Choose'],adj&&['Left Right','Adjust'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],cols&&['LB RB','Column'],(spin||mir)&&['RS','Turn'],mir&&['LT RT','Zoom'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}
