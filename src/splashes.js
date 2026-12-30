@@ -24,7 +24,8 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   const age=t.sub(go.x).div(go.y)
   splash.assign(vec3(p.xz,age))
   const radius=age.clamp().sqrt().mul(.9).add(.22).mul(from.w,step(0,age),step(age,1))
-  return p.mul(radius).add(from.xyz)
+  const delta=p.xz.mul(radius)
+  return vec3(delta.x,delta.dot(go.zw),delta.y).add(from.xyz)
  },s=>{
   const r=s.xy.length(),t=s.z,w=t.mul(.05).add(.05)
   const ridge=x=>r.sub(x).div(w).pow2().negate().exp()
@@ -39,16 +40,33 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   return centre.add(mat3(cameraWorldMatrix).mul(vec3(p.xy.mul(vec2(.8,1.25),from.w,live),0)))
  },s=>s.xy.dot(s.xy).pow2().oneMinus().max(0).mul(.8,s.z)))
  for(const m of [ring,drop]){m.frustumCulled=false;m.renderOrder=5;m.visible=false;m.name=m.material.name;scene.add(m)}
+ const drift=new Uint8Array(rings)
  const put=(P,a,b)=>{P.a.setXYZW(P.i,...a);P.b.setXYZW(P.i,...b);P.i=(P.i+1)%P.n;P.a.needsUpdate=P.b.needsUpdate=true}
  return {
   // size is about how far the rings run, in metres. wet: how many drops.
-  at(x,z,size=1,{wet=1,y=wave(x,z)}={}){
+  at(x,z,size=1,{wet=1,y}={}){
+   drift[R.i]=y==null?1:0
+   y??=wave(x,z)
    const t=clock.value,life=1.3+.5*size
    put(R,[x,y+.045,z,size*1.25],[t,life,0,0]);R.until=max(R.until,t+life)
    const n=Math.round((quality==='low'?6:13)*wet*sqrt(size))
    for(let i=0;i<n;i++){const a=random()*2*PI,v=(.4+random())*sqrt(size);put(D,[x+.1*size*sin(a),y+.03,z+.1*size*cos(a),(.012+.02*random())*(.6+.5*size)],[v*sin(a),1.4+2.4*random()*sqrt(size),v*cos(a),t])}
-   D.until=t+1.6
+   if(n)D.until=t+1.6
   },
-  update(dt){clock.value+=dt;ring.visible=clock.value<R.until;drop.visible=clock.value<D.until}
+  update(dt){
+   const t=clock.value+=dt
+   ring.visible=t<R.until;drop.visible=t<D.until
+   if(!ring.visible)return
+   // An oar puddle or a duck's rings heave and tilt with the passing
+   // crest. Leave splashes with an explicit height on their own pond.
+   for(let i=0;i<rings;i++){
+    if(!drift[i]||t>R.b.getX(i)+R.b.getY(i))continue
+    const x=R.a.getX(i),z=R.a.getZ(i),h=wave(x,z),r=R.a.getW(i)*.6
+    R.a.setY(i,h+.034)
+    R.b.setZ(i,(wave(x+r,z)-wave(x-r,z))/(2*r))
+    R.b.setW(i,(wave(x,z+r)-wave(x,z-r))/(2*r))
+   }
+   R.a.needsUpdate=R.b.needsUpdate=true
+  }
  }
 }

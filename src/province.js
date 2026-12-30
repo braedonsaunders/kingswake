@@ -164,7 +164,7 @@ export async function province(renderer,chart,g,api){
      const m=model(s,false)
      scene.add(m.root);models.set(id,m)
     }
-    if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&Math.abs(q.speed||0)>.3){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
+    if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
     if(!drawn&&!s.active){
      const hull=models.get(id).root,d=g.w.province.damageAtSea?.['m'+s.id]
      flood(hull,d,g.w.time,10)
@@ -187,7 +187,12 @@ export async function province(renderer,chart,g,api){
    other.pace=(other.pace||0)+(Math.min(1,(way||other.spot?.tread||{v:0}).v*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
    const stride=other.pace<.02?0:other.pace;if(!way)other.tread=null
    other.group.position.copy(way||q)
-   if(p.travel.swim&&!p.travel.cave&&!p.travel.pool)other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
+   if(p.travel.swim&&!p.travel.cave&&!p.travel.pool){
+    other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
+    if(stride>.1&&!(p.travel.depth>.2)&&g.clock>(other.stroke||0)){
+     g.ripple(q.x,q.z,.57,{wet:.16});other.stroke=g.clock+.62
+    }
+   }
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-q.yaw,0)
    other.aboard=aboard
    other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||

@@ -45,30 +45,34 @@ function drift(name,fly,colour,cells,diameter,coverage){
 }
 
 export function bowMist(u){
- const {energy,wind,drive,size,impact,pointScale,radiance,day,storm}=inputs(u,'energy wind drive size impact pointScale radiance day storm')
+ const {energy,wind,plumes,jets,breaks,pointScale,radiance,day,storm}=inputs(u,'energy wind plumes jets breaks pointScale radiance day storm')
  const opacity=varyingProperty('float'),diameter=property('float')
  const seed=attribute('seed','vec3'),jet=attribute('jet','vec2'),shine=varyingProperty('float')
- const fly=(time,ship)=>{
+ const id=instanceIndex.div(u.plumeSize).toUint()
+ const fly=time=>{
+  const ship=plumes.element(id),size=jets.element(id),impact=breaks.element(id)
+  const slam=impact.z,head=slam.mul(impact.w)
   const side=step(.5,seed.x).mul(2).sub(1).toVar()
   const mist=step(.827,jet.x).toVar()
-  const power=add(.76,mul(.24,impact.z)).mul(drive).toVar()
+  const power=size.z.mul(.74).add(slam.mul(.93)).toVar()
   // Keep the frequency fixed for each droplet. Changing its frequency
   // with every impact would also change its age by time * deltaRate.
-  const v=add(1.04,mul(2.75,seed.z)).add(mist.mul(.41)).toVar()
+  const v=add(1.04,mul(2.75,seed.z)).add(mist.mul(.41),step(.55,jet.y).mul(3.45)).toVar()
   const rate=ceil(div(256 * 4.905,v)).div(256).toVar()
   const t=fract(seed.y.add(time.mul(rate))).toVar()
   const age=t.div(rate).toVar()
-  const h=v.mul(age).sub(mul(4.905,age).mul(age)).mul(add(.36,mul(.75,power))).toVar()
+  const high=step(.55,jet.y)
+  const h=v.mul(age).sub(mul(4.905,age).mul(age)).mul(add(.44,mul(.41,power))).toVar()
   const aft=add(.057,mul(.34,jet.y)).toVar()
   const normal=vec2(ship.w.negate(),ship.z).mul(side).toVar()
   const width=size.y.mul(add(.074,mul(1.1,sqrt(aft))).add(mul(.43,aft))).toVar()
-  const xz=ship.xy.add(ship.zw.mul(size.x.mul(aft.oneMinus()).sub(age.mul(add(1.5,mul(4.4,power)))))).toVar()
-  xz.addAssign(normal.mul(width.add(age.mul(add(.72,jet.x.mul(3.72))).mul(power))))
+  const xz=ship.xy.add(ship.zw.mul(size.x.mul(aft.oneMinus()).sub(age.mul(size.w.min(17).mul(.68).add(1,head.mul(3.6)))))).toVar()
+  xz.addAssign(normal.mul(width.add(age.mul(add(.72,jet.x.mul(3.72))).mul(power)).mul(high.mul(head,t,1.28).oneMinus())))
   xz.addAssign(wind.mul(age,age).mul(energy).mul(add(.43,mul(1.54,mist))))
   const y=mix(impact.x,impact.y,step(0,side)).add(mul(.11,power)).add(h).toVar()
   const eye=mat3(cameraViewMatrix).mul(vec3(xz.x,y.sub(cameraPosition.y),xz.y)).toVar()
   diameter.assign(clamp(pointScale.mul(add(7,mul(15,seed.z)).add(mist.mul(add(73,mul(163,t))))).div(max(1,eye.z.negate())),1,pointScale.mul(mix(8,46,mist))))
-  opacity.assign(sin(mul(3.14159,t)).mul(power).mul(mix(add(.32,mul(.5,jet.x)),.056,mist)))
+  opacity.assign(sin(mul(3.14159,t)).mul(power,mix(1,slam,high),mix(add(.32,mul(.5,jet.x)),.078,mist)))
   shine.assign(mist.oneMinus().mul(seed.z,seed.z))
   return eye
  }
@@ -78,7 +82,7 @@ export function bowMist(u){
   const c=vec3(.55,.81,.83).mul(add(.12,mul(.88,day))).mul(sub(1,mul(.44,storm))).add(radiance.mul(add(.32,shine.mul(.54)))).toVar()
   return vec4(c,opacity.mul(fade))
  })
- return drift('Windblown spray',fly,paint(),[u.time,u.ship],diameter)
+ return drift('Windblown spray',fly,paint(),[u.time],diameter)
 }
 
 export function fallingRain(u){
