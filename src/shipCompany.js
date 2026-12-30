@@ -1,7 +1,11 @@
 import * as T from 'three/webgpu'
-import {pi,clamp,damp,gunAt,wrap} from '../shared/navy.js'
+import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {sides} from './portsMason.js'
+import {shipLife} from '../shared/shipLife.js'
+import {given} from './throng.js'
+import {single} from './props.js'
+import {errand} from './errands.js'
+import {Mason,pigments,sides} from './portsMason.js'
 import {hash} from './timbers.js'
 import {present,wear} from './figures.js'
 import {angleRod} from './rodGrip.js'
@@ -13,21 +17,10 @@ const {sin,cos,abs,min,floor}=Math
 const {smoothstep,lerp}=T.MathUtils
 const palm=new T.Vector3(),along=new T.Vector3()
 export function company(root,s,k,deck,detail,wheel){
- const {B,H,L,hands,half,width,floorY,guns}=k,foe=s.id<0,folk=[]
+ const {B,hands,half,width,floorY}=k,foe=s.id<0,folk=[]
  const own=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'],their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
  const count=min(detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
- const y=(x,z)=>deck.deck(x,z/half)
- // Somebody stands at the wheel, then the stations are filled in order of
- // need. They come up on deck one at a time, once anybody can see them.
  let helmsman
- const gunZ=i=>gunAt(k.h,i),spots=[]
- const main=k.masts.reduce((a,b)=>a[1]>b[1]?a:b)[0]*L
- const at=(task,x,z,yaw)=>spots.push({task,x,z,yaw})
- const gunner=(side,i,e)=>at('gun',side*(B*.48+.65-1.23-.86),gunZ(i)+e*.42,-side*pi/2)
- const hauler=(side,z)=>{const q=z/half;at('haul',side*(width(q)-.72),z,-side*pi/2)}
- hauler(1,main+.3);gunner(-1,0,1);at('watch',-.42,-L*.33,.2);at('walk',k.h.open||k.h.house?width(0)-.75:B*.17,-L*.1,0);gunner(1,guns-1,-1);hauler(-1,main+.35)
- if(guns>2)gunner(-1,guns-1,1);else hauler(1,main-.7)
- gunner(1,0,1);at('guard',-width(.75)+.9,half*.7,pi*.7)
  let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
  const setCast=(g,v)=>g.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=v}})
  function muster(){
@@ -36,13 +29,14 @@ export function company(root,s,k,deck,detail,wheel){
    helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false);root.add(helmsman.group)
    return
   }
-  const i=folk.length,a=spots[i%spots.length],as=(foe?their:own)[i],woman=as==='deckhand'
-  const armed=a.task==='guard'
-  const p=makePerson(foe&&armed?'raider':armed?'guard':'settler',present(armed&&!foe?'guard':as,woman),true)
-  p.group.position.set(a.x,a.task==='guard'?floorY+.02:y(a.x,a.z),a.z);p.group.rotation.y=a.yaw;p.group.scale.setScalar(woman?.95:.97+.05*hash(i,3))
-  if(!armed)wear(p,`${count}:${i}`)
+  const i=folk.length,as=(foe?their:own)[i],woman=as==='deckhand'
+  const p=makePerson('settler',present(as,woman),true)
+  p.group.scale.setScalar((woman?.93:.96)+.08*hash(i,s.id))
+  wear(p,s.id+':'+i)
   if(!crewCast)setCast(p.group,false)
-  root.add(p.group);folk.push({...a,...p,i})
+  root.add(p.group)
+  p.act=errand(p.group);p.path={};p.actor={id:i+1,tool:'hands'}
+  folk.push(p)
  }
  const hold=(p,side,x,y,z,dx,dy,dz,w=1)=>p.hold(side,palm.set(x,y,z),along.set(dx,dy,dz),w)
  // Real people: whoever has the wheel, and friends standing by it.
@@ -132,42 +126,84 @@ export function company(root,s,k,deck,detail,wheel){
    }
   }
   if(hide)return
-  const st=s.stations,sight=list?.sight
-  const yielded=p=>!!st&&((p.task==='gun'||p.task==='haul')&&(p.x<0?!!st.left:!!st.right)||p.task==='watch'&&!!st.deck)
+  const players=[]
+  for(const o of list?.others||[])players.push(o.deckhand||friends.get(o.id).group.position)
   folk.forEach((p,i)=>{
-   const g=p.group
-   let walking=0,back=false
-   if(p.task==='walk'){
-    // Up and down the lee side, with a pause at either end to look about.
-    const run=L*.3,time=run/1.05,rest=3.4,q=(t+i*7)%(2*(time+rest)),u=min(1,(q>time+rest?q-time-rest:q)/time),z=-L*.12+(q>time+rest?1-u:u)*run*.8
-    back=q>time+rest;walking=u<1?smoothstep(u,0,.04)*(1-smoothstep(u,.96,1)):0
-    g.position.z=z;g.position.y=y(g.position.x,z)
-   }
-   const shown=s.hp>0&&i<s.crew&&!yielded(p)&&!blocksSight(sight,g.position.x,g.position.z)&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
-   g.visible=g.matrixWorldAutoUpdate=shown
-   if(!shown)return
-   const id=i*2.3+1,busy=s.repair>0&&p.task!=='gun'||s.board||s.lock
-   g.rotation.z=-roll*.4*cos(g.rotation.y);g.rotation.x=roll*.4*sin(g.rotation.y)
-   if(p.task==='walk'){
-    const want=walking>.05?(back?0:pi):(back?0:pi)+1.3*sin(t*.4)
-    g.rotation.y+=wrap(want-g.rotation.y)*(1-Math.exp(-stepDt*5))
-    p.update(t,.55*walking,busy?.5+.5*sin(t*5):0,false,{id:i+1},t)
-    return
-   }
-   p.update(t,0,busy&&p.task!=='watch'?(t*1.1+i*.37)%1:0,p.task==='guard'&&!!s.board,{id:i+1},t)
-   if(p.task==='haul'){
-    // Hand over hand on a fall, harder while the yards are being worked.
-    const work=.35+.65*clamp(abs(s.turn||0)*4,0,1),c=t*1.9*(.4+work*.6)+id
-    for(const e of sides){const q=.5+.5*sin(c+(e>0?0:pi));hold(p,e,e*.03,1.12+.42*q*(.3+.7*work)+(e>0?.12:0),-.42+.05*q,0,-1,-.25)}
-   }else if(p.task==='gun'){
-    const work=s.order==='gun'?1:.25,c=t*2.1+id,q=sin(c)*work
-    hold(p,-1,-.14,.98+.03*q,-.44-.1*q,.25,-.3,-1);hold(p,1,.2,.94,-.42-.1*q,-.3,-.35,-1)
-   }else if(p.task==='watch'){
-    const lift=smoothstep(sin(t*.23+id),.35,.6)
-    if(lift>0)hold(p,-1,-.06,1.62,-.2,.9,.25,-.35,lift)
-   }
+   const g=p.group,q=s.hp>0&&i<s.crew&&shipLife(s,t,i,players)
+   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&!blocksSight(list?.sight,q.x,q.z)
+   if(!g.visible)return
+   g.position.set(q.x,q.y,q.z)
+   const yaw=p.path.px==null?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
+   g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
+   p.path.x=q.x;p.path.z=q.z;p.path.yaw=-yaw
+   p.update(t,q.walk,0,false,p.actor,t,null,p.path)
+   work(p,q,t+i*2.3,far)
+   if(q.look!=null)p.bones.head.rotation.y=clamp(wrap(q.look-yaw),-.95,.95)
   })
  }}
 }
 // Where a friend stands who is not steering: to one side of the wheel, and then the other.
 export const berth=(i,half,width)=>[(i%2?-1:1)*min(1.45,width(.72)-.55),.95-(i>>1)*1.1]
+
+const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
+function tool(name){
+ if(!tools.has(name)){
+  const b=new Mason()
+  if(name==='mop'){
+   b.tube('plain',0xbc8548,[[0,0,0],[0,1.56,0]],.019,8)
+   b.round('plain',0x72563b,0,.085,0,.056,.085,.056,10)
+   for(let j=0;j<20;j++){
+    const a=j*pi*.1,x=sin(a),z=cos(a),r=.12+.09*hash(j)
+    b.tube('plain',j%2?0xe9d9ae:0xb4ad96,[[.04*x,.1,.04*z],[.065*x,.03,.065*z],[r*x,.01,r*z]],.02,5)
+   }
+  }
+  const model=b.finish(pigments().palette)
+  for(const m of model.children)m.geometry.userData.shared=true
+  tools.set(name,model)
+ }
+ return tools.get(name).clone()
+}
+function work(p,q,t,far){
+ const {bones:b,group:g}=p,job=q.job,near=far<40
+ const show=near?job:''
+ if(p.show!==show){
+  p.show=show
+  p.gear?.removeFromParent();p.other?.removeFromParent()
+  p.gear=p.other=null
+  if(show==='swab'){
+   g.add(p.gear=tool('mop'),p.other=single('bucket'))
+   p.other.scale.setScalar(.74);p.other.position.set(.38,0,-.06)
+  }else if(show==='cask'){
+   g.add(p.gear=single('barrel'));p.gear.scale.setScalar(.56)
+  }else if(show==='coil'){
+   g.add(p.gear=single('coil'));p.gear.scale.setScalar(.89);p.gear.rotation.x=pi/2
+  }else if(show==='pipe'||show==='tune')p.gear=given(g,job==='pipe'?'pipe':'lute')
+ }
+ const grip=(s,x,y,z,dx,dy,dz)=>{
+  p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
+ }
+ if(!near){if(!q.walk)p.act.do('watch',1,t);return}
+ if(job==='swab'){
+  const u=sin(t*2.65),v=cos(t*2.65),x=.36*u,z=-.72-.19*v
+  b.chest.rotation.x-=.21-.09*v;b.chest.rotation.y+=.24*u;b.head.rotation.x-=.24
+  const m=p.gear
+  m.position.set(x,.005,z)
+  end.set(.08-x,1.31,-.24-z).normalize()
+  m.quaternion.setFromUnitVectors(up,end)
+  for(const e of sides){
+   palm.copy(m.position).addScaledVector(end,e===1?1.39:1.04)
+   grip(e,palm.x,palm.y,palm.z,end.x,end.y,end.z)
+  }
+ }else if(job==='cask'){
+  const y=b.hips.position.y+.09
+  b.chest.rotation.x+=.09
+  p.gear.position.set(0,y-.24,-.366)
+  for(const e of sides)grip(e,e*.19,y-.04,-.4,-e,.36,0)
+ }else if(job==='coil'){
+  const a=t*3.1,u=sin(a),v=cos(a)
+  b.head.rotation.x-=.28;b.chest.rotation.x-=.12;b.chest.rotation.y+=.15*u
+  p.gear.position.set(.05,1+.04*v,-.48)
+  grip(1,.16,1.23+.04*v,-.4,-1,.2,0)
+  grip(-1,-.11+.19*u,1.12+.19*v,-.39-.075*u,.5,.8,-.4)
+ }else p.act.do(job==='tune'?'lute':'smoke',1,t)
+}
