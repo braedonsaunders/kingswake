@@ -121,6 +121,11 @@ function occupied(c,ship,x,z){
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
  if(c.glass?.arch&&!ship.furniture?.length&&abs(abs(x)-1.766)<.272&&abs(z-c.end+3.147)<.274)return true
+ if(ship.hull==='liner'&&!ship.furniture?.length){
+  if(abs(x-.435)<1.01&&abs(z-c.end+.872)<.531||abs(x-.435)<.404&&abs(z-c.end+1.545)<.39)return true
+  if(abs(abs(x)-2.609)<.554&&abs(z-c.z-2.88)<1.58)return true
+  if(abs(abs(x)-2.087)<.257&&[1.007,4.22].some(v=>abs(z-c.z-v)<.257))return true
+ }
  if(ship.hull==='frigate'&&abs(x-c.box.x+.788)<.51&&abs(z-c.end+.912)<.46)return true
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)

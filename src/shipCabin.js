@@ -3,6 +3,7 @@ import {form,lowerDeck} from '../shared/hullDeck.js'
 import {hulls} from '../shared/navy.js'
 import {angle,swing} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
+import library from './library.js'
 import {cabinBase,cabinOf,chartTable,stateStep} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {bump,PRI} from './streamQueue.js'
@@ -934,10 +935,10 @@ function passengerDeck(m,a,roof){
  // the middle is kept clear right through to the stokehold.
  for(const {e,x,z} of a.rooms){
   const side=m.at(x,y,z,e>0?-Math.PI/2:Math.PI/2)
-  side.box('plain',0x31514c,-.98,0,0,2.18,.37,1.47)
-  side.box('canvas',0xf0e3bf,-.98,.37,0,2.17,.161,1.47)
-  side.box('canvas',0x984635,-.82,.526,0,1.81,.075,1.48)
-  for(const j of [-.34,.34])side.box('canvas',cream,-1.83,.53,j,.41,.137,.58)
+  side.box('plain',0x31514c,-.98,0,-.295,2.18,.37,.941)
+  side.box('canvas',0xf0e3bf,-.98,.37,-.295,2.17,.161,.942)
+  side.box('canvas',0x984635,-.82,.526,-.295,1.81,.075,.946)
+  side.box('canvas',cream,-1.83,.53,-.295,.41,.137,.71)
   for(const v of [-2.24,.32]){
    side.box('plain',cream,v,0,0,.09,roof-y,2.02)
    side.box('oak',walnut,v,0,.97,.15,roof-y,.15)
@@ -1097,6 +1098,20 @@ export function companionway(root,b,s,palette,deck){
    rack.box('brass',gilt,0,.57,.22,1.64,.06,.042)
   }
   if(s.hull==='crown'){
+   // Fold the sail across a rack alongside the sewing bench.
+   const rack=m.at(-1.317,y,fore+4.393)
+   for(const e of [-1,1]){
+    rack.box('oak',walnut,0,0,e*.854,.085,1.388,.093)
+    rack.box('oak',maple,0,0,e*.854,.73,.084,.12)
+    rack.beam('oak',oak,[0,.5,e*.854],[0,.096,e*.517],.062)
+   }
+   rack.box('oak',oak,0,1.316,0,.11,.07,1.84)
+   for(let j=0;j<12;j++){
+    const z=(j-5.5)*.124
+    rack.box('canvas',j%2?cream:0xe9cea9,0,.289+.095*Math.sin(j*.72),z,.162,1.114-.095*Math.sin(j*.72),.125)
+   }
+   rack.box('canvas',0x984039,0,.904,0,.164,.091,1.49)
+   rack.put('coil',.205,0,.221,0,.636)
    const locker=m.at(-w+.38,y,fore+4.24,Math.PI/2)
    for(let j=0;j<4;j++){
     const h=.065+j*.474
@@ -1116,6 +1131,7 @@ export function companionway(root,b,s,palette,deck){
   if(a.rooms.length)passengerDeck(m,a,roof)
   const glow=y+h-.5
   for(let v=fore+.86;v<aft;v+=3.2){
+   m.box('brass',gilt,w-.22,glow+.388,v,.026,.12,.027)
    m.put('shiplamp',w-.22,glow,v,.3,.82)
    m.box('fire',0xffaa53,w-.22,glow+.12,v,.096,.153,.096)
   }
@@ -1130,16 +1146,31 @@ export function companionway(root,b,s,palette,deck){
    freight.removeFromParent()
    freight.children.forEach(o=>o.release?.())
   }
-  const m=new Mason()
-  let i=0
-  if(ship.bill)goods.push(['freight',ship.bill.cargo*100])
+  const m=new Mason(),cargo=[]
+  if(ship.bill?.cargo)goods.push(['freight',ship.bill.cargo*100])
+  // Containers in one bay travel together. The bearing surfaces below
+  // are measured to the lip of each model so cases sit on other cases.
+  const packs={grain:'grain',wood:'woodpile',fish:'fishbasket',oil:'barrel',food:'sack',powder:'keg',cloth:'bedroll'}
   for(const [kind,count] of goods){
-   const name=({grain:'grain',wood:'woodpile',fish:'fishbasket',oil:'barrel',food:'sack',powder:'keg',cloth:'bedroll'})[kind]||'crate'
-   for(let j=0;j<count/100&&i<14;j++){
-    const v=a.rooms.length?fore+7.26+i*.69:fore+2.83+i*.69
-    if(a.rooms.length&&v>fore+9.23)break
-    if(v>aft-(hulls[s.hull].kind==='war'?2.15:.36))break
-    if(!a.screens.some(z=>Math.abs(z-v)<.49))m.put(name,w-.39,y,v,.14,.65)
+   const name=packs[kind]||'crate',{low,high}=library.props[name]
+   const scale=Math.min(1,(w<1.2?.391:.55)/(high[0]-low[0]),.742/(high[2]-low[2]))
+   for(let j=0;j<count/100&&cargo.length<48;j++)cargo.push({name,scale,low:low[1]*scale,high:high[1]*scale})
+  }
+  let i=0
+  const war=hulls[s.hull].kind==='war'
+  const stop=a.rooms.length?fore+9.41:aft-(war?2.38:.39)
+  const roof=hulls[s.hull].H-.114
+  for(let v=a.rooms.length?fore+7.29:fore+(w>1.23?2.797:1.28);v<stop&&i<cargo.length;v+=.86){
+   if(a.screens.some(z=>Math.abs(z-v)<.438))continue
+   // The lamps hang half a metre below the beams.
+   const lamp=fore+.86+3.2*Math.round((v-fore-.86)/3.2)
+   const limit=roof-(Math.abs(v-lamp)<.48?.504:0)
+   let at=y
+   while(i<cargo.length){
+    const {name,scale,low,high}=cargo[i]
+    if(at+high-low>limit)break
+    m.put(name,w-(w<1.2?.299:.404),at-low,v,0,scale)
+    at+=high-low
     i++
    }
   }
@@ -1152,7 +1183,8 @@ export function companionway(root,b,s,palette,deck){
   observe(camera){
    if(!camera.isPerspectiveCamera)return
    root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
-   inside=Math.abs(eye.x)<w+.24&&eye.z>=a.start&&eye.z<=a.end&&eye.y<lip+1.91&&eye.y>y
+   const hatch=Math.abs(eye.x-x)<1.28&&Math.abs(eye.z-mid)<run*.5+1.52
+   inside=Math.abs(eye.x)<w+.24&&eye.z>=a.start&&eye.z<=a.end&&eye.y>y&&eye.y<(hatch?lip+1.91:lip)
   },
   update(ship,far){
    if(far>hulls[s.hull].L*.6+4)inside=false
