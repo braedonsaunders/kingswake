@@ -1,5 +1,6 @@
 import {enqueue,PRI} from './streamQueue.js'
 import {caveDeep} from '../shared/caves/ground.js'
+import {hideStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
@@ -312,6 +313,7 @@ export async function province(renderer,chart,g,api){
    g.safe('moorings',()=>moorings(dt,helm))
   }
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
+  if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
    deepNow=true
    for(const o of scene.children){
