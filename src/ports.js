@@ -231,7 +231,7 @@ function clear(group){
  group.clear()
 }
 function ward(site,parts,stage,range){
- const group=new T.Group();group.matrixAutoUpdate=false;group.matrixWorldAutoUpdate=false
+ const group=new T.Group();group.matrixAutoUpdate=false
  const center=new T.Box2()
  for(const p of parts){
   const r=Math.abs(cos(p.a||0)),s=Math.abs(sin(p.a||0))
@@ -240,7 +240,9 @@ function ward(site,parts,stage,range){
   center.expandByPoint({x:p.x+w,y:p.z+h})
  }
  const point=new T.Vector2()
- site.root.add(group);group.updateWorldMatrix(true,false)
+ // The stage may take the walls before the first scene walk. Give the
+ // ward its town transform before freezing it, even on a fast landing.
+ site.root.add(group);group.updateWorldMatrix(true,false,true);group.matrixWorldAutoUpdate=false
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
