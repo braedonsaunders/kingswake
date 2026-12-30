@@ -2378,7 +2378,7 @@ export default [
     trade:{sells:{bar:5,nsteel:12,tools:7,oil:4},buys:{food:3,peasoup:4,cordial:5}},
     lines:{
      hello:['Nipissing swallows three good scows a decade and spits half their brass on Goose Reef if you dare dive cold.','Armand wants my salvaged brass steam manifold? Bring two steel billets, or boot three thugs off my east ledge!','Mind the rusty spikes in the driftwood pile. Lockjaw is a miserable way to spend July.'],
-     again:['Calm water lets you spot sunken iron twelve feet down over white sand. Today is chop, so we sort bolts on land.','Got steel billets or hot food? Island salvage burns through biscuits faster than coal.'],
+     again:['Calm water lets you spot sunken iron twelve feet down over pale granite ledges. Today is chop, so we sort bolts on land.','Got steel billets or hot food? Island salvage burns through biscuits faster than coal.'],
      evening:['Driftwood burns green and blue from old copper hull-paint. Gives Hector over at Boompoint fits in his fire tower!'],
      rain:['Squall off the open east lake hits this rock first. Double-peg the tent or sleep under the raft.'],
      winter:['We drag our brass haul across the ice to Lamp in January and live like kings till May.'],
@@ -2411,7 +2411,7 @@ export default [
      rain:['Water runs straight through our lean-to when the wind blows south, so I curl up beside the crates like a hound.'],
      winter:['Next spring Redge says we are raising the sunken sawmill engine off Cache Bay!'],
      known:['Wait till Armand bolts that brass manifold onto the Mudhen! I want to hear her blow!'],
-     trouble:['Hey! Captain! Ole! We got trouble on the beach!','Don’t touch the boat!'],
+     trouble:['Hey! Captain! Ole! We got trouble on the shore!','Don’t touch the boat!'],
      about:['Tommy Walsh on Gander Island trades me smoked fish for shiny brass screws we pull off wrecks.','Hector Fraser at Boompoint waves his fire-horn at us whenever we build a big driftwood blaze.']
     }}
   ]},
@@ -2704,7 +2704,7 @@ export default [
    buildings:[],
    props:[
     {type:'barrels',x:-2.4,z:0,a:.2},
-    {type:'table',x:2.4,z:0,a:-.1},
+    {type:'table',custom:'bush-cider-press',x:2.4,z:0,a:-.1},
     {type:'crates',x:0,z:-3,a:.4},
     {type:'lantern',x:-2.4,z:2.6,a:0}
    ],
@@ -3128,7 +3128,7 @@ export default [
   buildings:[],
   props:[
    {type:'stones',x:0,z:2,a:.1},
-   {type:'nets',x:-3,z:0,a:-.4},
+   {type:'nets',custom:'eel-weir-creel',x:-3,z:0,a:-.4},
    {type:'fishrack',x:4,z:-1,a:.2}
   ],
   paths:[[0,-2,0,24,1.1]],
@@ -3251,7 +3251,7 @@ export default [
 
  {id:'stop-barge-keel',size:'stop',kind:'Wrecked scow ribs',on:'island',
   name:'Old Scow Ribs',x:-13600,z:-2375,yaw:2.88,r:15,
-  text:'The sun-silvered oak ribs of a retired timber scow curve out of the gravel beach like a stranded whale, fitted with a neat driftwood bench and fire-ring by passing boatmen.',
+  text:'The sun-silvered oak ribs of a retired timber scow curve out of the granite cobble shore like a stranded whale, fitted with a neat driftwood bench and fire-ring by passing boatmen.',
   buildings:[],
   props:[
    {type:'bench',x:0,z:0,a:.2},

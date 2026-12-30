@@ -12,6 +12,7 @@ import {reels,churn,candles} from './shorework.js'
 import {barberStump,choirShell,pikeNotchPost,oxCollarPost,snowGaugeMast,shoalBeaconLens,railAnvilForge,shingleHorse,sleighRunners,whirlpoolKeg} from './weakStops.js'
 import {boiler,cedarPipe} from './steam.js'
 import {quittingWatchRock,gooseWatchGlass,portageStiltRack,leaningTableRock,ironRungOutcrop,copperWashBoiler} from './plainProps.js'
+import {rootCellar,mapleArchKettle,bushCiderPress,eelWeirCreel,blueberryBarrenLedge} from './plainPropsB.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
@@ -480,6 +481,7 @@ const models={
  'ox-collar-post':oxCollarPost,'snow-gauge-mast':snowGaugeMast,'shoal-beacon-lens':shoalBeaconLens,
  'rail-anvil-forge':railAnvilForge,'south-shingle-horse':shingleHorse,'sleigh-runners':sleighRunners,
  'whirlpool-keg':whirlpoolKeg,'quitting-watch-rock':quittingWatchRock,'portage-stilt-rack':portageStiltRack,'leaning-table-rock':leaningTableRock,'iron-rung-outcrop':ironRungOutcrop,'copper-wash-boiler':copperWashBoiler,
+ 'root-cellar':rootCellar,'maple-arch-kettle':mapleArchKettle,'bush-cider-press':bushCiderPress,'eel-weir-creel':eelWeirCreel,'blueberry-barren-ledge':blueberryBarrenLedge,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,

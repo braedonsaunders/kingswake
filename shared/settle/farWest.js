@@ -3199,7 +3199,7 @@ const finnishChoirStage = {
 const canoeBuildingBed = {
  id:'canoe-building-bed',size:'stop',kind:'Canoe-builder’s bed',on:'bush',
  name:'Canoe-Building Bed',x:-30620,z:-6860,yaw:-1.14,r:15,
- text:'A flat sandy clearing beside a quiet northern tarn ringed with twenty driven white-cedar bending stakes where bush builders shaped birchbark hulls from clear winter trees.',
+ text:'A flat pine-needle clearing beside a quiet northern tarn ringed with twenty driven white-cedar bending stakes where bush builders shaped birchbark hulls from clear winter trees.',
  props:[
   {type:'woodpile',x:-2,z:-1,a:.2},
   {type:'sawhorse',x:2,z:0,a:-.3},
@@ -3231,7 +3231,7 @@ const blueberryBarren = {
  name:'Burnt-Ridge Blueberry Barren',x:-41400,z:-7400,yaw:-0.06,r:15,
  text:'An open sun-baked granite ridge swept clean by an old bush fire and carpeted waist-low in heavy blue wild berries, with two woven ash picking baskets resting on a flat rock.',
  props:[
-  {type:'crates',x:0,z:0,a:.2},
+  {type:'crates',custom:'blueberry-barren-ledge',x:0,z:0,a:.2},
   {type:'stones',x:-2,z:-1,a:.1},
   {type:'bench',x:2,z:1,a:-.2}
  ],
@@ -3274,9 +3274,9 @@ const leaningTableRock = {
 const abandonedRootCellar = {
  id:'abandoned-root-cellar',size:'stop',kind:'Ridge root cellar',on:'bush',
  name:'Old Ridge Root Cellar',x:-39400,z:9000,yaw:-1.34,r:15,
- text:'An intact dry-stone root cellar cut into a burnt sandy ridge north of Noëlville, its heavy cedar plank door still latched tight with a carved maple toggle.',
+ text:'An intact dry-stone root cellar cut into a burnt granite ridge north of Noëlville, its heavy cedar plank door still latched tight with a carved maple toggle.',
  props:[
-  {type:'stones',x:0,z:-1,a:.1},
+  {type:'stones',custom:'root-cellar',x:0,z:-1,a:.1},
   {type:'barrels',x:-2,z:1,a:.2},
   {type:'crates',x:2,z:1,a:-.2}
  ],
@@ -3293,7 +3293,7 @@ const mapleArchStones = {
  sight:[[0,22,16]],
  buildings:[],
  props:[
-  {id:'syrup-kettle',type:'kettle',x:0,z:0,a:0},
+  {id:'syrup-kettle',type:'kettle',custom:'maple-arch-kettle',x:0,z:0,a:0},
   {id:'birch-rick',type:'woodpile',x:-3.0,z:-1.0,a:.3}
  ],
  paths:[[5.4,9.2,1.4,1.6,.75]],
