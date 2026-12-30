@@ -61,6 +61,7 @@ function coastBuilder(land,n,edge){
   waiting.set(id,request)
   return request
  }
+ send.queued=()=>waiting.size
  send.dispose=stop
  return send
 }
@@ -248,6 +249,6 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
  }
  refresh.dispose=send?.dispose
- refresh.stats=()=>({pending,chunks:store.size,visible:draw.length})
+ refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0})
  return refresh
 }
