@@ -2,19 +2,19 @@ import {addReaches,waterJoin} from './mattawa.js'
 // The country behind the shore: every pond and river above the lake, every
 // creek, and what grows on which ground. All of it is surveyed; the sources
 // are in docs/geography.md. Baked by tools/bake-land.py.
-import {field} from './grove.js'
+import {field} from './field.js'
 
 export const covers=['forest','marsh','swamp','fen','bog','field','meadow','thicket','rock','beach','road']
 export const soils=['none','rock','sand','clay','gravel','peat','till']
 export const waterKinds=['Lake','Pond','River','Beaver pond','Reservoir','Bog pool']
 const {floor,min,max,abs,sqrt}=Math
 const nx=5120,nz=2304,step=20,hx=nx*step/2,hz=nz*step/2
+const plane=(nx>>2)*(nz>>2)
 const cell=96,coarse=960,reach=40
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
 export function decodeCountry(buffer,tiled=null){
  let head,block,cover,canopy
- const plane=(nx>>2)*(nz>>2)
  if(tiled){
   ({head,block,cover,canopy}=tiled)
  }else{
@@ -62,6 +62,13 @@ export function decodeCountry(buffer,tiled=null){
   for(let j=0;j<levels.length;j++)levels[j]=falls[f++]/20
   streams.push({id:i,name:called[i]?head.names[called[i]-1]:'',points:p,levels,half:widths[i]/40,box:box([p])})
  })
+ addReaches(waters)
+ return surveyCountry({waters,streams,cover,canopy,quiet:[]})
+}
+
+// The coast worker needs the survey and the town clearings, but has
+// its own moving cache of nearby brooks and pond edges.
+export function surveyCountry({waters,streams,cover,canopy,quiet}){
  function index(list){
   const map=new Map()
   for(const w of list)for(let i=floor((w.box[0]-reach)/coarse);i<=floor((w.box[2]+reach)/coarse);i++)
@@ -72,9 +79,7 @@ export function decodeCountry(buffer,tiled=null){
    }
   return map
  }
- addReaches(waters)
  const ponds=index(waters),brooks=index(streams)
- const quiet=[]
  // Built ground keeps its own shape. No brook runs through a town square.
  function settle(places){
   quiet.push(...places)
@@ -322,8 +327,10 @@ export function decodeCountry(buffer,tiled=null){
    canopy.set(tCan.subarray(p*ctPlane+y*ctw,p*ctPlane+(y+1)*ctw),p*plane+(cy0+y)*cnx+cx0)
   }
   sx=NaN
+  land.onStamp?.(tx,ty,tw,th,tCov,tCan)
  }
  const land={coarse:false,waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
+  snapshot:()=>({waters,streams,cover,canopy,quiet}),
   // The bare survey, square edges and all, for drawing charts from.
   survey:(x,z)=>code(x,z)&15,
   cover:(x,z)=>covers[spot(x,z)&15],kind:(x,z)=>spot(x,z)&15,soil:(x,z)=>soils[spot(x,z)>>4]}
