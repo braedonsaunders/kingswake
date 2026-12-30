@@ -162,6 +162,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const night=span(w.time)>=1390&&span(w.time)<=2290
   return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${due}</small>
    <h3>${a.name}</h3><p>${a.sign} at the town board. ${o.first?'Talk for peace or make the captain yield.':a.hint}</p>
+   <p class="hb-note">Talk costs nothing and gives a day of peace. Paying improves relations but raises the next demand.${o.id==='gull'||o.id==='cinder'?' This company comes back sooner if paid.':''}</p>
    <div class="hb-chips">${ask('talk','Talk · a day of peace')}${ask('pay','Pay '+cost({gold:o.price}),h.stock.gold<o.price)}
    ${ask('bluff',o.tried?'Bluff failed':'Bluff',o.tried)}${ally?ask('help','Call '+ally.name):''}
    ${o.camp?b_('siege','Mark siege camp','chip')+ask('burn','Burn supplies',!night||!q||distance(q,o.camp)>4):''}
