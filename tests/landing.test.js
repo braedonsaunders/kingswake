@@ -103,6 +103,28 @@ test('empty samples yield to visible objects and retire without compiling dispos
  assert.equal(renderer._renderObjectDirect,direct)
 })
 
+test('the world prepares empty colour layouts before the first turn toward town',()=>{
+ const eye={},sun={sunEye:eye},calls=[],lightsNode={getLights:()=>[],setLights(){}}
+ const renderer={late:{pending:0},shadowMap:{enabled:false},
+  _createObjectPipeline(object,material,scene,camera){
+   this._compilationPromises.push({object,material,scene,camera,lightsNode,precompilationState:{}})
+  },
+  _beginPreCompile(){},_finishPreCompile(){},
+  _objects:{get:(object,material,scene,camera)=>({camera,getBindings:()=>[]})},
+  _nodes:{updateBefore(){},updateAfter(){},updateForRender(){}},
+  _geometries:{updateForRender(){}},_bindings:{updateForRender(){}},
+  _pipelines:{getForRender(work){calls.push(work.camera)}}
+ }
+ const object={geometry:Object.assign(new EventTarget(),{drawRange:{count:0}})}
+ const material=new EventTarget()
+ const steps=landingDraws(renderer,()=>{
+  for(const camera of [sun,eye])renderer._renderObjectDirect(object,material,{},camera)
+ },eye)
+ while(!steps.next().done){}
+ assert.deepEqual(calls,[eye])
+ assert.ok(renderer.late.background)
+})
+
 test('a resized world retires old attachments while the hidden stage waits',()=>{
  const depth={},colour={},valid=new Set([depth,colour]),built=[],pipelines=[]
  const context={depthTexture:depth,textures:[colour]},lightsNode={getLights:()=>[],setLights(){}}
