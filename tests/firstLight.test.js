@@ -190,3 +190,24 @@ test('A rower is sent to the nearest good shore and a ship across the bay, both 
  assert.ok(/nearest good clearing/i.test(fenTip.text),`expected nearest clearing hint: ${fenTip.text}`)
  assert.ok(fenTip.target,'should set compass target to nearest good clearing')
 })
+
+test('people arriving together have separate places on the pier within earshot of Osric',()=>{
+ const {world,p}=newcomer(),crew=[p]
+ for(let i=1;i<5;i++)crew.push(world.add('crew'+i,'Crew '+i))
+ const start={...p.travel}
+ for(const [i,q] of crew.entries()){
+  for(const o of crew.slice(0,i))assert.ok(distance(q.travel,o.travel)>1)
+  assert.equal(q.travel.y,start.y)
+  assert.equal(q.district,'west')
+  finishSale(world,q);assert.equal(q.first.s,1)
+ }
+ assert.deepEqual(start,p.travel)
+})
+test('a saved newcomer sharing a plank on rejoin moves once, without displacing anyone already there',()=>{
+ const {world,p}=newcomer(),q=world.add('other','Other'),start={...p.travel}
+ world.remove(q);q.travel={...start}
+ const back=world.add('other','Other')
+ assert.deepEqual(p.travel,start)
+ assert.ok(distance(back.travel,start)>1)
+ finishSale(world,back);assert.equal(back.first.s,1)
+})
