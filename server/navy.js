@@ -141,7 +141,7 @@ function onDeck(world,s,receipt,crew){
    {...(atWheel(g,q)?q:g.deck),yaw:to?bearing(g.helm,to):s.yaw}
   p.travel={...place,aboard:true,pitch:-.05,steps:0}
   p.atYard=false;p.district='';p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=1.5
-  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt})
+  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt:p.id===s.id?receipt:undefined})
  }
  return true
 }
@@ -172,9 +172,9 @@ function piloted(world,s,time=world.w.time){
  // Somebody took the pier up while she was on her way in.
  if(!port){hold(s);return}
  const crew=hands(world,s).map(p=>[p,deckhand(world,p)])
- const receipt=berth(world,s,port)
+ const receipt=berth(world,s,port,crew)
  s.wheel=s.asked=0
- if(!onDeck(world,s,receipt,crew)&&receipt)msg(world,s,receipt,'coin')
+ if(!onDeck(world,s,receipt,crew)&&receipt)world.msg(receipt,'coin',s.id)
 }
 // All of it at once, for whoever is leaving and for the tests.
 export function settle(world,s){if(s?.pilotage)piloted(world,s,1e12)}
@@ -209,14 +209,26 @@ export function layBy(world,s,o){
  }
  return false
 }
-function berth(world,s,port){
+// The freight belongs to the owner. A first call belongs to each sailor
+// who made the crossing, even on a ship that knows the port already.
+function firstCall(ship,port){
+ if(ship.known.includes(port.id))return 0
+ ship.known.push(port.id)
+ return port.own?0:18
+}
+function berth(world,s,port,crew=[]){
  port=slipFor(world,s,port)||port
- const fresh=!s.known.includes(port.id)
+ const arrived=crew.map(([p])=>p).filter(p=>p.own&&aboard(p)&&p.hp>0)
  still(s)
  Object.assign(s,{...lie(world,port,s),port:port.id,active:false,route:[],rev:s.rev+1})
  supply(s)
- let reward=0
- if(fresh){s.known.push(port.id);if(!port.own)reward=18}
+ const notify=(p,n)=>world.msg((port.own?'Home  ·  ':n?'New port  ·  ':'Moored  ·  ')+port.name+(n?'  ·  +'+crowns(n)+' for your first call':'  ·  Ship restored'),n?'coin':'haul',p.id)
+ for(const guest of arrived){
+  const n=firstCall(guest.own,port)
+  if(n)credit(guest,{gold:n})
+  notify(guest,n)
+ }
+ let reward=firstCall(s,port)
  let receipt
  if(s.bill?.to===port.id){
   receipt='Freight delivered to '+port.name+' · '+crowns(s.bill.pay)+(reward?' + '+reward+' first call = '+crowns(reward+s.bill.pay):'')
@@ -229,7 +241,7 @@ function berth(world,s,port){
   if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
   return receipt
  }
- msg(world,s,(port.own?'Home  ·  ':fresh?'New port  ·  ':'Moored  ·  ')+port.name+(reward?'  ·  +'+crowns(reward):'  ·  Ship restored'),reward?'coin':'haul')
+ notify(owner,reward)
  if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
 }
 function rescue(world,s,lost){

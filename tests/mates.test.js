@@ -232,3 +232,28 @@ test('the lookout finds water round a shoal and shares the mark until the ship p
  nav(b,'sound');assert.ok(s.spotted.reading)
  nav(b,'station',{job:'trim'});assert.equal(s.spotted,undefined)
 })
+test('a sailor earns a personal first call even on a familiar freight run',()=>{
+ const {world,a,b,nav,land,join,out,port,said}=crew()
+ land(a,'west');land(b,'west');join(b,a)
+ const before=a.gold,gold=b.gold
+ a.ship.known.push('elm')
+ const run=()=>{
+  out(a,'west')
+  Object.assign(a.ship,{x:port('elm').x+20,z:port('elm').z,speed:1,bill:{from:'west',to:'elm',pay:23}})
+  said.length=0
+  for(let i=0;i<40&&a.ship.active;i++){nav(a,'dock');if(a.ship.active)world.w.time+=20}
+  assert.equal(a.ship.active,false)
+  assert.ok(said.some(m=>m.only===a.id&&m.receipt?.includes('23 crowns')))
+  assert.ok(!said.some(m=>m.only===b.id&&m.receipt))
+ }
+ run()
+ assert.equal(a.gold,before+23)
+ assert.equal(b.gold,gold+18)
+ assert.ok(b.own.known.includes('elm'))
+ assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('+18 crowns for your first call')))
+ pullUp(world,a.ship,port('west'))
+ run()
+ assert.equal(a.gold,before+46)
+ assert.equal(b.gold,gold+18)
+ assert.ok(!said.some(m=>m.only===b.id&&m.text?.includes('crowns')))
+})
