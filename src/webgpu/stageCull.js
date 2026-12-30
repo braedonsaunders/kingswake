@@ -29,7 +29,7 @@ struct Camera {
  now:View, before:View,
  planes:array<vec4f,6>,
  count:u32, commands:u32, history:u32, shadow:u32,
- late:u32,
+ late:u32, split:u32,
 }
 struct Model { sphere:vec4f, pixels:vec4f, start:vec4f, end:vec4f, sun:vec4f }
 struct Span { sphere:vec4f, n:u32, first:u32, base:u32, list:u32 }
@@ -101,6 +101,7 @@ fn world(m:mat4x4f,scale:f32,s:vec4f)->vec4f{
  if(late && (pending[i]&1u)==0u){return;}
  let obj=objects[i];
  if(obj.y==0u || (view.shadow!=0u && (obj.y&2u)==0u)){return;}
+ if(view.split!=0u && ((obj.y&16u)!=0u)!=(view.split==2u)){return;}
  let model=models[obj.x];
  let m=pose[i];
  let scale=max(length(m[0].xyz),max(length(m[1].xyz),length(m[2].xyz)));
