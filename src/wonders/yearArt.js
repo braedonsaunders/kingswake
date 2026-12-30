@@ -121,11 +121,17 @@ export function cutIceMaps(){
    ctx.stroke()
   }
 
-  // Irregular granular snow cap along top border (y=0..0.20*h) with chipped frosty scallops.
-  for(let i=0;i<90;i++){
-   const sx=R()*w,sy=h*(0.06+R()*0.13),sr=4+R()*14
-   ctx.fillStyle=`rgba(232,239,244,${0.25+R()*0.38})`
-   ctx.beginPath();ctx.ellipse(sx,sy,sr*1.4,sr*0.65,0,0,PI*2);ctx.fill()
+  // Rich wind-packed granular snow cap across top border (y=0..0.20*h) matching real snow up close.
+  for(let i=0;i<420;i++){
+   const sx=R()*w,sy=h*R()*0.19,sr=2+R()*10
+   const cool=R()<0.48
+   ctx.fillStyle=cool?`rgba(182,198,210,${0.14+R()*0.22})`:`rgba(244,248,252,${0.22+R()*0.40})`
+   ctx.beginPath();ctx.ellipse(sx,sy,sr*1.4,sr*0.75,0,0,PI*2);ctx.fill()
+  }
+  for(let i=0;i<600;i++){
+   const sx=R()*w,sy=h*R()*0.18
+   ctx.fillStyle=R()<0.5?`rgba(255,255,255,${0.25+R()*0.35})`:`rgba(150,168,180,${0.14+R()*0.18})`
+   ctx.fillRect(sx,sy,1.5,1.5)
   }
  },{srgb:true})
 
@@ -865,110 +871,248 @@ export function makeWovenHamper(ribbonHex=0xb82e2a,{scale=1}={}){
 }
 
 // ── 6. Hand-Frozen Translucent Lake-Ice Lantern (Harrow Cove Promenade) ──
-// Cool pale frosted bucket ice shell with frozen air-bubble streaks and chipped
-// rim; warm amber candlelight radiates ONLY from the recessed core behind the ice!
+// Nearly colourless grey-blue frozen bucket lake ice with white air-bubble strata,
+// smooth uneven melted rim, glossy sculpted frozen drips clinging down the outside,
+// and a separate opaque inner tallow candle + bright glowing flame visible RIGHT
+// THROUGH the translucent cold ice wall (brightest near the flame, fading cleanly
+// to clear cold ice at the rim).
 let frostedLanternMapsCache
 export function frostedIceLanternMaps(){
  if(frostedLanternMapsCache)return frostedLanternMapsCache
  const R=rng(827)
- const map=makeCanvas(256,256,(ctx,w,h)=>{
-  // Top rim (y=0) = cold frosty snow-white ice; middle = cool grey-blue translucent ice; bottom = dark iced spruce collar.
+ const map=makeCanvas(512,512,(ctx,w,h)=>{
+  // Canvas y=0 is UV v=1 (cold clear uneven rim), y=h is UV v=0 (thicker frosted base).
   const g=ctx.createLinearGradient(0,0,0,h)
-  g.addColorStop(0.00,'#dde8ef')
-  g.addColorStop(0.16,'#b8ccd8')
-  g.addColorStop(0.55,'#9db6c4')
-  g.addColorStop(0.88,'#78919e')
-  g.addColorStop(1.00,'#4f636b')
+  g.addColorStop(0.00,"#e2ecf2") // cold clear frosty ice lip
+  g.addColorStop(0.16,"#bfd0da") // pale near-colourless grey-blue ice
+  g.addColorStop(0.48,"#96adb7") // cool lake-ice body with faint greenish slate
+  g.addColorStop(0.82,"#748d97") // thicker darker lower ice wall
+  g.addColorStop(1.00,"#58717b") // wet cold ice base
   ctx.fillStyle=g
   ctx.fillRect(0,0,w,h)
-  // Vertical frozen water-bucket air-bubble streaks & icy frost crystals.
-  for(let i=0;i<160;i++){
-   const x=R()*w,y=h*(0.06+R()*0.86),ry=4+R()*22,rx=1+R()*2.6
-   ctx.fillStyle=`rgba(232,242,248,${0.18+R()*0.36})`
-   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
+
+  // Horizontal trapped white air-bubble bands & elongated freeze-crystal streaks.
+  for(const [by,bh,al] of [[0.14,0.04,0.34],[0.38,0.05,0.28],[0.68,0.05,0.30]]){
+   for(let i=0;i<160;i++){
+    const x=R()*w,y=h*(by+(R()-0.5)*bh*2),rx=1+R()*2.4,ry=3+R()*11
+    ctx.fillStyle=`rgba(240,248,252,${al*(0.35+R()*0.8)})`
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
+   }
   }
-  // Subtle frozen crack lines.
-  for(let i=0;i<14;i++){
-   let x=R()*w,y=h*(0.15+R()*0.65)
-   ctx.strokeStyle='rgba(235,245,250,0.28)'
-   ctx.lineWidth=0.8
+  // Delicate vertical frozen water-drip streaks & crystalline micro-fractures.
+  for(let i=0;i<54;i++){
+   let x=R()*w,y=h*(0.03+R()*0.65)
+   ctx.strokeStyle=`rgba(236,246,252,${0.18+R()*0.24})`
+   ctx.lineWidth=0.7+R()*0.9
    ctx.beginPath();ctx.moveTo(x,y)
-   for(let s=0;s<3;s++){x+=(R()-0.5)*24;y+=(R()-0.4)*18;ctx.lineTo(x,y)}
+   for(let s=0;s<3;s++){x+=(R()-0.5)*14;y+=12+R()*28;ctx.lineTo(x,y)}
    ctx.stroke()
   }
  },{srgb:true})
 
- // Emissive map: warm glowing candle heart strictly concentrated in the middle interior!
- // Top rim & thick base stay cold dark blue-white ice, never neon orange plastic!
- const emissiveMap=makeCanvas(256,256,(ctx,w,h)=>{
-  ctx.fillStyle='#000000'
-  ctx.fillRect(0,0,w,h)
-  const g=ctx.createLinearGradient(0,h*0.14,0,h*0.88)
-  g.addColorStop(0.00,'#060402')
-  g.addColorStop(0.24,'#6e3a10')
-  g.addColorStop(0.52,'#e89430')
-  g.addColorStop(0.76,'#7a3c0e')
-  g.addColorStop(1.00,'#080502')
+ // Emissive map: warm candle-scatter brightest right beside the inner flame (y=0.48..0.72),
+ // fading smoothly to ZERO (#000000 -> pure cold clear grey-blue ice!) across the upper
+ // wall, uneven rim, and frozen drips (y=0.00..0.28).
+ const emissiveMap=makeCanvas(512,512,(ctx,w,h)=>{
+  const g=ctx.createLinearGradient(0,0,0,h)
+  g.addColorStop(0.00,"#000000") // cold clear ice rim & frozen drips (zero orange!)
+  g.addColorStop(0.24,"#000000") // cold upper wall
+  g.addColorStop(0.37,"#381502") // gentle warm scatter fading upward
+  g.addColorStop(0.52,"#e88422") // warm golden-amber glow around flame
+  g.addColorStop(0.64,"#ffbe4d") // brightest honey-gold heart right beside flame
+  g.addColorStop(0.79,"#9e4309") // dimmer thicker lower wall
+  g.addColorStop(0.94,"#1c0801") // cold frosted base
+  g.addColorStop(1.00,"#000000")
   ctx.fillStyle=g
   ctx.fillRect(0,0,w,h)
-  // Modulate glow slightly by internal ice-thickness / bubble clouds.
-  for(let i=0;i<90;i++){
-   const x=R()*w,y=h*(0.24+R()*0.52),r=4+R()*16
-   ctx.fillStyle=R()<0.55?'rgba(0,0,0,0.26)':'rgba(255,210,120,0.18)'
-   ctx.beginPath();ctx.ellipse(x,y,r*0.6,r*1.2,0,0,PI*2);ctx.fill()
+  // Vertical frozen drip thickness & trapped bubble shadows refracting the candle light.
+  for(let i=0;i<150;i++){
+   const x=R()*w,y=h*(0.36+R()*0.50),rx=3+R()*12,ry=8+R()*28
+   ctx.fillStyle=R()<0.58?"rgba(0,0,0,0.28)":"rgba(255,216,130,0.16)"
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
   }
  },{srgb:true})
 
- const bumpMap=makeCanvas(256,256,(ctx,w,h)=>{
-  ctx.fillStyle='#808080'
+ const bumpMap=makeCanvas(512,512,(ctx,w,h)=>{
+  ctx.fillStyle="#808080"
   ctx.fillRect(0,0,w,h)
-  for(let i=0;i<220;i++){
-   const x=R()*w,y=R()*h,r=1.5+R()*6,v=Math.round(80+R()*95)
-   ctx.fillStyle=`rgba(${v},${v},${v},0.35)`
-   ctx.beginPath();ctx.ellipse(x,y,r*0.5,r*1.4,0,0,PI*2);ctx.fill()
+  // Smooth vertical frozen melt-drip ridges & subtle trapped-bubble dimples.
+  for(let i=0;i<260;i++){
+   const x=R()*w,y=R()*h,rx=2+R()*6,ry=8+R()*32,v=Math.round(92+R()*72)
+   ctx.fillStyle=`rgba(${v},${v},${v},0.32)`
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
   }
  },{srgb:false})
 
- frostedLanternMapsCache={map,emissiveMap,bumpMap}
+ const roughnessMap=makeCanvas(512,512,(ctx,w,h)=>{
+  // Glassy wet frozen ice (roughness ~0.18-0.36) with slightly frostier bubble strata.
+  ctx.fillStyle="#343434"
+  ctx.fillRect(0,0,w,h)
+  for(const [by,bh] of [[0.14,0.05],[0.38,0.06],[0.68,0.06]]){
+   const fg=ctx.createLinearGradient(0,h*(by-bh),0,h*(by+bh))
+   fg.addColorStop(0,"rgba(115,115,115,0)")
+   fg.addColorStop(0.5,"rgba(115,115,115,0.55)")
+   fg.addColorStop(1,"rgba(115,115,115,0)")
+   ctx.fillStyle=fg
+   ctx.fillRect(0,h*(by-bh),w,h*bh*2)
+  }
+ },{srgb:false})
+
+ frostedLanternMapsCache={map,emissiveMap,bumpMap,roughnessMap}
  return frostedLanternMapsCache
 }
 
-// Hand-frozen bucket ice-lantern shell (hollow slightly tapered thick ice wall
-// with organic wavy melted/chipped rim and inner candle glow depth).
+// Smooth 32-segment hollow hand-frozen bucket lake-ice shell with organic uneven
+// melted rim and glossy rounded frozen drip beads clinging down the outside.
+// Normals are computed WHILE INDEXED so the ice keeps silky glassy highlights!
 let frostedLanternGeoCache
 export function frostedIceLanternGeo(){
  if(frostedLanternGeoCache)return frostedLanternGeoCache
- // Lathe profile of a hollow frozen bucket-shell (outer wall -> wavy icy rim -> inner hollow cavity).
+ const parts=[]
+
+ // 1. Smooth hollow frozen bucket shell (thicker frosty base, thinner uneven melted rim).
  const pts=[
   new T.Vector2(0.001,0.00),
-  new T.Vector2(0.165,0.00),
-  new T.Vector2(0.185,0.12),
-  new T.Vector2(0.195,0.28),
-  new T.Vector2(0.188,0.38),
-  new T.Vector2(0.162,0.40), // frosty rounded upper lip
-  new T.Vector2(0.135,0.37),
-  new T.Vector2(0.122,0.16), // inner candle hollow
-  new T.Vector2(0.080,0.08),
-  new T.Vector2(0.001,0.08)
+  new T.Vector2(0.158,0.00),
+  new T.Vector2(0.172,0.05),
+  new T.Vector2(0.180,0.14),
+  new T.Vector2(0.184,0.24),
+  new T.Vector2(0.178,0.34),
+  new T.Vector2(0.166,0.385),
+  new T.Vector2(0.152,0.392), // smooth rounded melted rim crest
+  new T.Vector2(0.138,0.372),
+  new T.Vector2(0.132,0.26),
+  new T.Vector2(0.124,0.13),
+  new T.Vector2(0.098,0.068),
+  new T.Vector2(0.001,0.062)
  ]
- const g=new T.LatheGeometry(pts,14)
- const pos=g.attributes.position,uv=g.attributes.uv
+ const shell=new T.LatheGeometry(pts,32)
+ const pos=shell.attributes.position,uv=shell.attributes.uv
  const col=new Float32Array(pos.count*3)
  for(let i=0;i<pos.count;i++){
   let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
   const a=Math.atan2(z,x),r=Math.hypot(x,z)
-  // Irregular frozen melt-lip at top & slight hand-frozen bucket organic irregularity.
-  if(y>0.30)y+=0.016*sin(a*3+0.5)+0.009*cos(a*5-0.8)
-  const bump=1+0.035*sin(a*4+y*9)
-  pos.setXYZ(i,x*bump,y,z*bump)
-  uv.setXY(i,(a/PI+1)*0.5,max(0.01,min(0.99,y/0.41)))
-  // Inner hollow catches warmer light; outer frosted rim stays crisp pale ice.
-  const inner=r<0.132&&y>0.07&&y<0.36
-  col[i*3]=inner?1.0:0.92;col[i*3+1]=inner?0.96:0.96;col[i*3+2]=inner?0.88:1.0
+  // Graceful natural uneven melted rim (low warm-air saddle on one side + gentle waves).
+  if(y>0.24){
+   const u=max(0,min(1,(y-0.24)/0.16))
+   const wave=0.024*sin(a*2+0.6)+0.015*cos(a*3-0.8)+0.008*sin(a*5+1.1)
+   y+=wave*u*u
+  }
+  // Subtle organic hand-frozen wall thickness undulation (never faceted spikes).
+  const wallBump=1+0.028*sin(a*3+y*7.5)+0.016*cos(a*5-y*5.5)
+  pos.setXYZ(i,x*wallBump,y,z*wallBump)
+  // Map height cleanly across v = 0.0..1.0 (base v=0, uneven rim v=0.98).
+  const v=max(0.01,min(0.99,y/0.415))
+  uv.setXY(i,(a/PI+1)*0.5,v)
+  const inner=r<0.136&&y>0.06&&y<0.34
+  col[i*3]=inner?1.0:0.95;col[i*3+1]=inner?0.98:0.98;col[i*3+2]=inner?0.94:1.0
  }
- g.setAttribute('color',new T.BufferAttribute(col,3))
- g.computeVertexNormals()
- g.userData.shared=true
- frostedLanternGeoCache=g
- return g
+ shell.setAttribute("color",new T.BufferAttribute(col,3))
+ shell.computeVertexNormals() // Smooth curved normals BEFORE toNonIndexed!
+ parts.push(ensureNonIndexedColored(shell))
+ shell.dispose()
+
+ // 2. Fourteen smooth glossy rounded frozen drip beads hugging the outside rim & upper wall.
+ const R=rng(839)
+ for(let d=0;d<14;d++){
+  const a=d*(PI*2/14)+(R()-0.5)*0.22
+  const dripLen=0.055+R()*0.115
+  const dripR=0.009+R()*0.007
+  const rimWave=0.024*sin(a*2+0.6)+0.015*cos(a*3-0.8)+0.008*sin(a*5+1.1)
+  const topY=0.372+rimWave*0.85
+  const rOut=0.175*(1+0.028*sin(a*3+topY*7.5)+0.016*cos(a*5-topY*5.5))
+  // Rounded glossy icicle teardrop profile (bulbous frozen bead at bottom, blended into rim at top).
+  const dPts=[
+   new T.Vector2(0.001,0.0),
+   new T.Vector2(dripR*0.72,dripLen*0.07),
+   new T.Vector2(dripR*0.95,dripLen*0.18),
+   new T.Vector2(dripR*0.82,dripLen*0.42),
+   new T.Vector2(dripR*0.76,dripLen*0.75),
+   new T.Vector2(dripR*0.92,dripLen*0.95),
+   new T.Vector2(0.001,dripLen)
+  ]
+  const drip=new T.LatheGeometry(dPts,10)
+  drip.scale(1.0,1.0,0.62) // flattened against the outer ice wall
+  drip.rotateY(-a+PI/2)
+  drip.translate(cos(a)*rOut,topY-dripLen,sin(a)*rOut)
+  drip.computeVertexNormals() // Smooth glassy drip normals BEFORE toNonIndexed!
+  const dNon=ensureNonIndexedColored(drip,0xe4f0f6)
+  const duv=dNon.attributes.uv
+  // Map drips strictly into cold clear upper-ice UV band (v = 0.84..0.96 -> zero orange glow!).
+  for(let k=0;k<duv.count;k++)duv.setXY(k,0.5,0.88)
+  parts.push(dNon)
+  drip.dispose()
+ }
+
+ // Do NOT call merged.computeVertexNormals() on non-indexed geometry (would flatten curved ice!).
+ const merged=mergeGeometries(parts,false)
+ for(const p of parts)p.dispose()
+ merged.userData.shared=true
+ frostedLanternGeoCache=merged
+ return merged
+}
+
+// Separate opaque inner ivory tallow candle + wick + bright glowing teardrop flame
+// rendered BEFORE the translucent lake-ice shell so the real warm flame shines clearly
+// right through the frosted ice wall and is directly visible inside the hollow cavity!
+let lanternCoreGeoCache
+export function iceLanternCoreGeo(){
+ if(lanternCoreGeoCache)return lanternCoreGeoCache
+ const parts=[]
+
+ // 1. Cream tallow candle stub sitting on the inner ice floor (y = 0.062..0.168),
+ // vertex-shaded warm amber-ivory at the melted top pool down to shaded cream at base.
+ const wax=new T.CylinderGeometry(0.031,0.035,0.106,14)
+ wax.translate(0,0.115,0)
+ wax.computeVertexNormals()
+ const waxNon=ensureNonIndexedColored(wax,0xffffff,(_,py)=>{
+  const u=max(0,min(1,(py-0.062)/0.106))
+  return 0.45+0.55*u
+ })
+ // Tint wax warm cream-amber (brighter golden wax glow right beneath the flame).
+ const wc=waxNon.attributes.color,wp=waxNon.attributes.position
+ for(let i=0;i<wp.count;i++){
+  const u=max(0,min(1,(wp.getY(i)-0.062)/0.106))
+  wc.setXYZ(i, 0.56+0.44*u, 0.44+0.44*u, 0.30+0.26*u)
+ }
+ parts.push(waxNon)
+ wax.dispose()
+
+ // 2. Tiny charred cotton wick rising out of the melted wax pool.
+ const wick=new T.CylinderGeometry(0.0028,0.0032,0.016,6)
+ wick.translate(0,0.172,0)
+ wick.computeVertexNormals()
+ parts.push(ensureNonIndexedColored(wick,0x2a1b10))
+ wick.dispose()
+
+ // 3. Sculpted glowing candle flame teardrop (y = 0.174..0.282, centered right in the lantern belly!).
+ // Vertex-colored incandescent white-gold heart -> bright honey yellow -> warm orange flame tip.
+ const flPts=[
+  new T.Vector2(0.001,0.174),
+  new T.Vector2(0.015,0.184),
+  new T.Vector2(0.025,0.206),
+  new T.Vector2(0.022,0.236),
+  new T.Vector2(0.012,0.264),
+  new T.Vector2(0.001,0.284)
+ ]
+ const flame=new T.LatheGeometry(flPts,14)
+ flame.computeVertexNormals()
+ const flNon=ensureNonIndexedColored(flame,0xffffff)
+ const fc=flNon.attributes.color,fp=flNon.attributes.position
+ for(let i=0;i<fp.count;i++){
+  const u=max(0,min(1,(fp.getY(i)-0.174)/0.110))
+  // Base blue-white wick glow -> incandescent cream-white core -> golden orange tip.
+  const r=1.0
+  const g=u<0.45 ? 0.92+0.07*(1-abs(u-0.25)*3) : max(0.42, 0.96-(u-0.45)*0.98)
+  const b=u<0.35 ? 0.72+0.24*(1-u/0.35) : max(0.08, 0.70-(u-0.35)*1.05)
+  fc.setXYZ(i,r,g,b)
+ }
+ parts.push(flNon)
+ flame.dispose()
+
+ const merged=mergeGeometries(parts,false)
+ for(const p of parts)p.dispose()
+ merged.userData.shared=true
+ lanternCoreGeoCache=merged
+ return merged
 }
