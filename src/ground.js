@@ -1,5 +1,13 @@
 import {shoreKind} from '../shared/shore.js'
 import {standAt} from '../shared/forestStand.js'
+import {field} from '../shared/field.js'
+
+// Pockets of soil follow the same breaks in the canopy as groveCell.
+// They run down to the water in sheltered folds, leaving the knobs bare.
+export function shelfSoil(x,z,h,edge){
+ const cover=field(x*.049,z*.049)
+ return Math.min(1,Math.max(0,(edge+14*cover-10)/6),Math.max(0,(h-.54)*1.6))
+}
 
 // What kind of ground each corner of a terrain tile is, for the shader:
 // marsh, meadow, field and bare rock, then sand or clay, leaf fall, depth of water and damp or exposed ledge.
@@ -30,7 +38,11 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
   const rim=Math.min(1,(26-edge)/13,(7-h)/2)
   if(kind===3)marsh=Math.max(marsh,rim)
   else if(kind===4)beach=-rim
-  else if(kind<2)ledge=rim*(1-Math.max(marsh,m[5],beach,damp))
+  else if(kind<2){
+   const earth=shelfSoil(X,Z,h,edge)
+   ledge=rim*(1-Math.max(marsh,m[5],beach,damp))*(1-earth)
+   rock*=1-.77*earth*rim
+  }
  }
  a[k]=255*marsh;a[k+1]=255*mead;a[k+2]=255*m[5];a[k+3]=255*rock
  b[k]=128+Math.round(127*beach);b[k+1]=255*litter

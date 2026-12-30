@@ -1,4 +1,5 @@
 import {shoreKind} from '../shared/shore.js'
+import {shelfSoil} from './ground.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
@@ -100,12 +101,12 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  // trail along seams above the stain, in low mats sheltered from wind.
  if(plant.shield&&kind!==5&&kind!==10){
   const split=abs(Math.sin(.6744*z-.2628*x+field(x*.12,z*.12)))
-  const seam=1-ease(split,.075,.26),earth=ease(edgeM,12,22)
+  const seam=1-ease(split,.075,.26),earth=shelfSoil(x,z,y,edgeM)
   const cover=ease(y,.53,1.7)*max(seam,earth)*ease(.58*damp+.42*patch,.31,.64)
-  if(pick>cover*(bush?.46:.58))return false
+  if(pick>cover*(bush?.31:.26))return false
   if(bush&&earth>.28&&tint>.48&&pick<.19)return say(pine,.81+2.17*scale,1.18+scale,.69+.26*patch)
-  if(bush&&tint<.54)return say(juniper,.29+.43*scale,1.1+.87*scale,.76+.28*tint)
-  if(bush||tint>.61)return say(blueberry,.23+.38*scale,.72+.44*scale,.75+.34*patch)
+  if(bush&&tint<.54)return say(juniper,.36+.54*scale,1.5+1.2*scale,.76+.28*tint)
+  if(bush||tint>.61)return say(blueberry,.28+.42*scale,.85+.55*scale,.75+.34*patch)
   return say(tint<.33?fescue:bent,.14+.25*scale,.51+.34*scale,.83+.21*patch)
  }
  const nearWater=kind===5||depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
