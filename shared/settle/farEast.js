@@ -23,7 +23,7 @@ export default [
    {id:'sledge1',type:'sledge',x:-13,z:19,a:.45},
    {id:'sawhorse1',type:'sawhorse',x:-11,z:14,a:.2},
    {id:'crates1',type:'crates',x:5,z:15,a:.15},
-   {id:'barrels1',type:'barrels',x:12,z:16,a:0},
+   {id:'barrels1',type:'barrels',x:8.6,z:15.6,a:0},
    {id:'bench1',type:'bench',x:6,z:18,a:-.25},
    {id:'cart1',type:'cart',x:3,z:3,a:.35},
    {id:'table1',type:'table',x:-7,z:2,a:.3},
@@ -35,7 +35,7 @@ export default [
    {id:'hitch',type:'hitch',x:5,z:11,a:0},
    {id:'well',type:'well',x:0,z:-4,a:0},
    {id:'fire',type:'fire',x:-3,z:-8,a:0},
-   {id:'canoe1',type:'canoe',x:-4,z:30,a:.25},
+   {id:'canoe1',type:'canoe',x:-6.3,z:30,a:.25},
    {type:'canoe',x:7,z:30,a:-.35},
    {type:'rowboat',x:17,z:30,a:.15},
    {type:'barrels',x:-10,z:-8,a:0},
@@ -108,7 +108,7 @@ export default [
      about:['That lower ice-chute trestle has been groaning since the April frost came out.','Lydia keeps a clean soup kettle, though she’d boil a boot if you left it near her stove.']
     }},
    {id:'henri',name:'Henri Deschamps',sex:'m',age:64,trade:'retired portage courier',looks:'wiry and bent slightly forward, red sash knotted tight, white whiskers',temper:'boastful',
-    day:[[6,'jetty','watches Trout mist'],[10,'bench1','whittles ash paddles'],[14,'canoe1','caulks birch seams'],[18,[-5,-8],'boils camp tea'],[21,'home']],
+    day:[[6,'jetty','watches Trout mist'],[10,'bench1','whittles ash paddles'],[14,[-4.85,29.7],'caulks birch seams'],[18,[-5,-8],'boils camp tea'],[21,'home']],
     home:'cabin2',
     lines:{
      hello:['Forty-two minutes from here to La Vase with sixty pounds of mail. Beat that, tabarnac, and dinner’s on me.','Young fellows think a wagon road means they’re tough. Try carrying a freight canoe through alder mud in May.','Sit down if you want a true story. Stand up if you’re in a hurry like the railway people.'],
@@ -188,7 +188,7 @@ export default [
      about:['Béatrice keeps yelling at me about harness on her clothesline. Where else am I supposed to dry a collar?','That innkeeper down at Sunshade Cove pays cash on the barrelhead for cold clear blocks.']
     }},
    {id:'norman',name:'Norman MacLeod',sex:'m',age:53,trade:'skiff builder',looks:'grey muttonchops, cedar shavings stuck to his waistcoat, calloused thumbs',temper:'gruff',
-    day:[[6,'canoe1','checks skiff ribs'],[10,'barrels1','pitches oakum seams'],[14,'jetty','hauls skiff painters'],[18,'barrels1','oils brass rowlocks'],[21,'home']],
+    day:[[6,[-4.85,29.7],'checks skiff ribs'],[10,'barrels1','pitches oakum seams'],[14,'jetty','hauls skiff painters'],[18,'barrels1','oils brass rowlocks'],[21,'home']],
     home:'bunkhouse',
     lines:{
      hello:['Step off that cedar strip before you crack it. Took me three days to find a board without a knot.','A Trout Lake skiff needs flare in the bow and honesty in the seams. None of those flat-bottomed tubs.','Look all you want, just don’t lean on the fresh varnish.'],
