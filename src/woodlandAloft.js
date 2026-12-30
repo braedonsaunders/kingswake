@@ -1,8 +1,9 @@
+import {cards} from './woodlandCards.js'
 import {exposure,meadow} from './seasonView.js'
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,attribute,uniformArray,uniform,varyingProperty,positionGeometry,positionView,positionWorld,cameraPosition,cameraViewMatrix,vec2,vec3,vec4,float,int,mix,smoothstep,step,texture} from 'three/tsl'
+import {Fn,If,Loop,attribute,uniformArray,uniform,varyingProperty,positionPrevious,positionGeometry,positionView,positionWorld,cameraPosition,cameraViewMatrix,vec2,vec3,vec4,float,int,mix,smoothstep,step,texture} from 'three/tsl'
 import {treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
-import {groveCell,groveOrigin,spacing} from '../shared/grove.js'
+import {groveCell,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
 import {plate,grassDye} from './foliage.js'
 import {stipple,live} from './webgpu/land.js'
@@ -33,18 +34,21 @@ function fan(p,n,count){
  return alpha
 }
 
-function picture(air,light,shadow,count,cast){
- const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide,fog:false})
+function picture(air,light,shadow,count,cast,patches){
+ const Material=cast?T.MeshBasicNodeMaterial:T.MeshBasicMaterial
+ const m=new Material({side:T.DoubleSide,fog:false})
  m.name=(cast?'Shadows of crowns':'Crowns from above')+(count?' • scrub':'')
  if(cast)Object.assign(m,{depthWrite:false,transparent:true,blending:T.CustomBlending,blendEquation:T.AddEquation,
   blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor})
  const aloft=uniform(air.value),sun=uniform(light.value),shade=uniform(shadow.value),frost=uniform(exposure().value)
- const stand=attribute('stand','vec4'),kind=attribute('kind','vec4'),dye=attribute('dye','vec4')
  const sheet=plate('crowns.c'),faces=plate('crowns.n'),dry=live(meadow)
  const crown=varyingProperty('vec3'),between=varyingProperty('float'),coverage=varyingProperty('float'),seed=varyingProperty('float')
  const across=varyingProperty('vec3'),up=varyingProperty('vec3'),toward=varyingProperty('vec3')
  const tint=varyingProperty('vec3'),high=varyingProperty('float'),tuft=varyingProperty('vec3')
- m.positionNode=Fn(()=>{
+ const place=args=>Fn(builder=>{
+  const {stem:stand,spray,local}=patches.read(args)
+  const pair=p=>vec4(p.x.div(256).floor(),p.x.mod(256),p.y.div(256).floor(),p.y.mod(256)).div(255)
+  const kind=pair(spray.xy),dye=pair(spray.zw)
   const id=kind.x.mul(255).add(.5).floor(),form=id.mod(16),idx=int(form)
   const meadowGrass=id.greaterThanEqual(64),blades=step(31.5,id.mod(64)),herb=step(15.5,id.mod(32))
   const width=widths.element(idx).mul(count?dye.w.mul(2.5):1),s=stand.w,turn=kind.y.mul(6.2831853)
@@ -75,7 +79,7 @@ function picture(air,light,shadow,count,cast){
    // Bring the shadow forward over a hummock without changing its projection.
    const depth=cameraViewMatrix.mul(vec4(world,0)).z.negate()
    const scale=depth.greaterThan(1).select(float(3).div(depth).min(.2).oneMinus(),1)
-   return s.lessThanEqual(0).or(coverage.lessThanEqual(0)).select(stand.xyz,world.mul(scale).add(cameraPosition))
+   return local(s.lessThanEqual(0).or(coverage.lessThanEqual(0)).select(stand.xyz,world.mul(scale).add(cameraPosition)))
   }
   seed.assign(stand.xz.dot(vec2(.5271,.3263)).fract())
   const world=delta.add(across.mul(q.x,width).add(up.mul(q.y,h)).mul(s)).toVar()
@@ -106,9 +110,11 @@ function picture(air,light,shadow,count,cast){
     tint.mulAssign(vec3(.24,.4,0).mul(frost.w).add(1))
    })
   }
-  return coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition))
+  const p=local(coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition)))
+  if(builder.needsPreviousData())positionPrevious.assign(p)
+  return p
  })()
- m.outputNode=Fn(()=>{
+ const output=()=>Fn(()=>{
   const a=texture(sheet,crown.xy).bias(cast?.5:-.5),b=texture(sheet,crown.xz).bias(cast?.5:-.5)
   if(cast){
    const alpha=smoothstep(.12,.6,mix(a.a,b.a,between)).mul(coverage,.66)
@@ -137,9 +143,35 @@ function picture(air,light,shadow,count,cast){
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
   const light=fill(normal.y.mul(.5).add(.5)).mul(sky).add(sunlight.mul(direct,back.add(lit.mul(.86).add(.14).max(0))))
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
-  return vec4(haze(paint.mul(light,1/Math.PI),positionWorld),1)
+  return haze(paint.mul(light,1/Math.PI),positionWorld)
  })()
+ if(cast){
+  m.positionNode=place({stem:attribute('shadowRow','vec2')})
+  m.outputNode=output()
+ }else m.kw={key:m.name,order:count?7:9,place,output}
  return m
+}
+
+// The two sets of four bytes fit in the same second row as the herbs.
+// Pairs of bytes keep their exact values even in a floating point buffer.
+function patch(t,patches,corners,material,stand,kind,dye){
+ const props=new Float32Array(kind.length)
+ for(let i=0;i<props.length;i+=4){
+  props[i]=256*(kind[i]|0)+(kind[i+1]|0)
+  props[i+1]=256*(kind[i+2]|0)+(kind[i+3]|0)
+  if(dye){
+   props[i+2]=256*(dye[i]|0)+(dye[i+1]|0)
+   props[i+3]=256*(dye[i+2]|0)+(dye[i+3]|0)
+  }
+ }
+ const g=t.trees=new T.InstancedBufferGeometry()
+ t.stand=new T.InstancedBufferAttribute(new Float32Array(stand),4)
+ t.sizes=Float32Array.from({length:t.stand.count},(_,i)=>stand[i*4+3])
+ g.setIndex([0,1,2,2,1,3]);g.setAttribute('position',corners)
+ g.setAttribute('stand',t.stand);g.setAttribute('portrait',new T.InstancedBufferAttribute(props,4))
+ g.instanceCount=t.stand.count;g.boundingSphere=t.sphere
+ t.batch=patches.add(new T.Mesh(g,material))
+ t.stale=true
 }
 
 // The colour of each low plant at a distance, in the order of herbNames.
@@ -152,7 +184,7 @@ const leafyForms=[1,2,6,9,10,14],spiry=[3,7,11,7]
 // blueberry, alder, bracken, sedge. Beyond the reach of the leaf by leaf ones
 // each bush is one picture of a small tree up to its neck in the ground, in
 // its own colour, lit like the crowns and with its own shadow.
-export function scrubland(scene,chart,quality,from,{corners,sunAt,shade}){
+export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
  const root=new T.Group()
  root.name='Scrub across the way'
  scene.add(root)
@@ -160,8 +192,9 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade}){
  const reach=quality==='high'?620:low?300:460,step=quality==='high'?2.5:low?4:3
  const aloft={value:new T.Vector3(1,reach,from)}
  const blades=quality==='high'?9:low?5:7
- const crowns=picture(aloft,sunAt,shade,blades,false),shadows=picture(aloft,sunAt,shade,blades,true)
- const tiles=new Map(),pending=[]
+ const tiles=new Map(),pending=[],patches=cards(stage,quality==='high'?13312:low?2048:6144)
+ const crowns=picture(aloft,sunAt,shade,blades,false,patches)
+ if(!low)patches.shadows(root,tiles,picture(aloft,sunAt,shade,blades,true,patches),corners)
  let sx=Infinity,sz=Infinity
  function* sow(t){
   const stand=[],kind=[],dye=[],rnd=streetRandom(seedAt(t.i+77,t.j-31)),n=Math.round(span/step),cell=span/n
@@ -194,21 +227,13 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade}){
    if(undergrowth(country,x,z,y,false,pick,size,roll))add(x,y,z,a,b,true)
   }
   if(!stand.length)return
-  const at=new T.InstancedBufferAttribute(new Float32Array(stand),4),kinds=new T.InstancedBufferAttribute(new Uint8Array(kind),4,true),dyed=new T.InstancedBufferAttribute(new Uint8Array(dye),4,true)
-  t.sizes=Float32Array.from({length:at.count},(_,i)=>stand[i*4+3]);t.stand=at;t.stale=true
-  const sphere=new T.Sphere(new T.Vector3(t.x,(lo+hi)/2,t.z),Math.hypot(span*.71+4,(hi-lo)/2))
-  t.meshes=(low?[crowns]:[crowns,shadows]).map((m,i)=>{
-   const g=new T.InstancedBufferGeometry()
-   g.setIndex([0,1,2,2,1,3]);g.setAttribute('position',corners);g.setAttribute('stand',at);g.setAttribute('kind',kinds);g.setAttribute('dye',dyed)
-   g.instanceCount=at.count;g.boundingSphere=sphere
-   const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.renderOrder=i?1:2;mesh.matrixAutoUpdate=false
-   root.add(mesh)
-   return mesh
-  })
+  t.sphere=new T.Sphere(new T.Vector3(t.x,(lo+hi)/2,t.z),Math.hypot(span*.71+4,(hi-lo)/2))
+  patch(t,patches,corners,crowns,stand,kind,dye)
+  t.shadow=!low
  }
- const drop=(key,t)=>{for(const m of t.meshes||[]){root.remove(m);m.geometry.dispose()}tiles.delete(key)}
+ const drop=(key,t)=>{t.batch?.remove();tiles.delete(key)}
  return {
-  root,tiles,
+  root,tiles,dispose(){for(const [key,t] of tiles)drop(key,t);patches.dispose()},
   update(camera,excluded,stamp,until){
    if(!country)return
    const {x,z}=camera.position,far=(x-sx)**2+(z-sz)**2
@@ -234,9 +259,9 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade}){
    }
    let spare=3
    for(const t of tiles.values()){
-    if(t.meshes){
+    if(t.batch){
      const all=Math.hypot(t.x-x,t.z-z)<reach*.6+span*.71
-     if(all!==t.all){t.all=all;for(const m of t.meshes){m.geometry.instanceCount=all?t.sizes.length:t.bushes;m.visible=m.geometry.instanceCount>0}}
+     if(all!==t.all){t.all=all;t.trees.instanceCount=all?t.sizes.length:t.bushes;t.batch.sync(true)}
     }
     if(!t.stand||!t.stale&&t.stamp===stamp||--spare<0)continue
     t.stale=false;t.stamp=stamp
@@ -244,21 +269,24 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade}){
      const s=excluded({x:t.stand.getX(k),z:t.stand.getZ(k)})?0:t.sizes[k]
      if(s!==t.stand.getW(k)){t.stand.setW(k,s);t.stand.needsUpdate=true}
     }
+    t.batch.sync(true)
    }
   },
   stats:()=>({tiles:tiles.size,pending:pending.length,bushes:[...tiles.values()].reduce((s,t)=>s+(t.sizes?.length||0),0)})
  }
 }
 
-export function forestAloft(scene,chart,quality,detail,mid){
+export function forestAloft(scene,chart,quality,detail,mid,stage){
  const root=new T.Group()
  root.name='Forest from the air';root.visible=false
  scene.add(root)
  const grid=56,span=grid*spacing,full=quality==='high'?1900:quality==='low'?950:1500
  const aloft={value:new T.Vector3(0,full,detail)},sunAt={value:new T.Vector3(0,1,0)},shade={value:new T.Color(.5,.54,.62)}
- const crowns=picture(aloft,sunAt,shade,0,false),shadows=picture(aloft,sunAt,shade,0,true)
+ const patches=cards(stage,quality==='high'?28672:quality==='low'?11264:20480)
+ const crowns=picture(aloft,sunAt,shade,0,false,patches)
  const corners=new T.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3)
  const tiles=new Map(),pending=[]
+ patches.shadows(root,tiles,picture(aloft,sunAt,shade,0,true,patches),corners)
  let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts='',plots=null
  const gone=new Set()
  function* plant(tile){
@@ -277,22 +305,12 @@ export function forestAloft(scene,chart,quality,detail,mid){
    if(i%2)yield
   }
   if(!cell.length)return null
-  const sphere=new T.Sphere(new T.Vector3(tile.x,(bottom+top)/2,tile.z),Math.hypot(span*.71+22,(top-bottom)/2))
-  const a=new T.InstancedBufferAttribute(new Float32Array(stand),4),b=new T.InstancedBufferAttribute(new Uint8Array(kind),4,true)
-  tile.sizes=Float32Array.from(cell,(_,i)=>stand[i*4+3]);tile.cell=Int32Array.from(cell);tile.stand=a
-  const mesh=(material,order)=>{
-   const g=new T.InstancedBufferGeometry()
-   g.setIndex([0,1,2,2,1,3]);g.setAttribute('position',corners);g.setAttribute('stand',a);g.setAttribute('kind',b)
-   g.instanceCount=cell.length;g.boundingSphere=sphere
-   const m=new T.Mesh(g,material);m.name=material.name;m.renderOrder=order;m.matrixAutoUpdate=false
-   root.add(m)
-   return m
-  }
-  tile.trees=mesh(crowns,2);tile.shadow=mesh(shadows,1)
-  tile.stale=true
+  tile.sphere=new T.Sphere(new T.Vector3(tile.x,(bottom+top)/2,tile.z),Math.hypot(span*.71+22,(top-bottom)/2))
+  tile.cell=Int32Array.from(cell)
+  patch(tile,patches,corners,crowns,stand,kind)
  }
  function drop(key,t){
-  for(const m of [t.trees,t.shadow])if(m){root.remove(m);m.geometry.dispose()}
+  t.batch?.remove()
   tiles.delete(key)
  }
  function scan(x,z){
@@ -332,6 +350,7 @@ export function forestAloft(scene,chart,quality,detail,mid){
  // How far the crowns reach, and how much they have taken over from the
  // pictures below: 0 on the ground, 1 well above the tree tops.
  const q={air:0,reach:0,root,parts:{corners,sunAt,shade}}
+ q.dispose=()=>{for(const [key,t] of tiles)drop(key,t);patches.dispose()}
  q.update=(dt,camera,cut,built,excluded,early)=>{
   const {x,y,z}=camera.position,up=y-Math.max(0,chart.fast(x,z)),now=(x-px)**2+(z-pz)**2>200*200
   px=x;pz=z
@@ -355,9 +374,11 @@ export function forestAloft(scene,chart,quality,detail,mid){
   if(Math.abs(q.air-want)<.004)q.air=want
   q.reach=ready
   root.visible=q.air>0
-  if(!root.visible)return q
   aloft.value.set(q.air,ready,detail)
-  for(const t of tiles.values())if(t.shadow)t.shadow.visible=Math.hypot(t.x-x,t.z-z)<900+span*.71&&shade.value.g<.97
+  for(const t of tiles.values())if(t.batch){
+   t.batch.sync(root.visible)
+   t.shadow=root.visible&&Math.hypot(t.x-x,t.z-z)<900+span*.71&&shade.value.g<.97
+  }
   return q
  }
  // What is left of the light in the shade of a tree: the sky's share of it.

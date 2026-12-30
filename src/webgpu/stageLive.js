@@ -54,11 +54,11 @@ function dressed(batch,buffers){
  m.color=source.color
  if(source.emissive)m.emissive=source.emissive
  m.defines=source.defines
- const leaves=batch.parts.values().next().value.p.leaves
+ const part=batch.parts.values().next().value,leaves=part.p.leaves
  const pose=storage(buffers.pose,'mat4').toReadOnly(),list=storage(buffers.list,'uint').toReadOnly()
  const spans=storage(buffers.spans,'uvec4').toReadOnly(),fields=storage(buffers.fields,'vec4').toReadOnly()
  const dye=varyingProperty('vec3'),fade=varyingProperty('float')
- m.alphaTest=source.alphaTest||.000001
+ if(part.fade)m.alphaTest=source.alphaTest||.000001
  m.kw={...kw,key:'stage '+(kw.key||'plain'),
   place:({position,normal})=>Fn(builder=>{
    const d=attribute('stageDraw','uint'),start=spans.element(d.mul(uint(2)).add(uint(1))).w
@@ -67,7 +67,7 @@ function dressed(batch,buffers){
    const lane=i=>fields.element(id.mul(uint(5)).add(uint(i)))
    const instanceColour=lane(leaves?1:0).xyz
    dye.assign(instanceColour)
-   fade.assign(float(entry.shiftRight(uint(24))))
+   if(part.fade)fade.assign(float(entry.shiftRight(uint(24))))
    const point=(kw.place?kw.place({position,normal,matrix,instanceColour,branchRoom:lane(2),stem:lane(3),spray:lane(4)}):position).toVar()
    if(builder.needsPreviousData())positionPrevious.assign(matrix.mul(vec4(positionPrevious,1)).xyz)
    if(builder.hasGeometryAttribute('normal'))normal.assign(transformNormal(normal,matrix))
@@ -77,7 +77,7 @@ function dressed(batch,buffers){
    const colour=args.colour.mul(dye)
    return kw.tint?kw.tint({...args,colour}):colour
   },
-  cut:args=>Fn(()=>{
+  cut:!part.fade?kw.cut:args=>Fn(()=>{
    const alpha=kw.cut?kw.cut(args):args.alpha
    const noise=fract(fract(screenCoordinate.xy.dot(vec2(.06711056,.00583715))).mul(52.9829189))
    const cut=fade.round().mod(128).div(127)
@@ -124,13 +124,16 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
    mesh.onAfterRender=uploadedVertices
    mesh.isStageBatch=true
    mesh.name=b.material.name
-   mesh.renderOrder=b.material.kw?.order||0
+   // A bundle records the insertion order. Draw solid walls and ground
+   // before any fragment with discard, so they can reject hidden foliage.
+   mesh.renderOrder=b.material.kw?.order??(mesh.material.alphaTest?10:0)
    mesh.castShadow=mesh.receiveShadow=true
    mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=mesh.frustumCulled=false
    group.add(mesh)
    batches.set(key,{geometry,mesh,source:b,version:b.material.version,parts:[...b.parts.values()]})
    group.needsUpdate=true
   }
+  group.children.sort((a,b)=>a.renderOrder-b.renderOrder)
  }
  // Prints and a few other atlases swap the whole texture after loading.
  // A newly compiled material must see the replacement even if its geometry

@@ -20,7 +20,7 @@ import {forestFeatures} from './forestFeatures.js'
 // tile, including when an inlet is much more expensive than open water.
 function ring(root,span,radius,create,patches){
  const cache=new Map()
- let sx=Infinity,sz=Infinity,revision=0
+ let sx=Infinity,sz=Infinity,revision=0,changed=false,visible
  const pending=[]
  function scan(x,z,active=true){
   if(!active){
@@ -36,7 +36,7 @@ function ring(root,span,radius,create,patches){
    return
   }
   if((x-sx)**2+(z-sz)**2<(.09*span)**2)return
-  sx=x;sz=z
+  sx=x;sz=z;changed=true
   pending.length=0
   const limit=radius+span*.86
   for(let i=Math.floor((x-limit)/span);i<=Math.floor((x+limit)/span);i++){
@@ -76,7 +76,7 @@ function ring(root,span,radius,create,patches){
    t.work=null
    t.mesh=step.value
    if(t.mesh){
-    t.batch=patches.add(t.mesh)
+    t.batch=patches.add(t.mesh);changed=true
     // Tufts that were not ready in time come up one by one all over the tile.
     if(t.mesh.geometry.isInstancedBufferGeometry&&t.heights){t.all=t.mesh.geometry.instanceCount;t.since=performance.now();young.add(t)}
    }
@@ -85,14 +85,17 @@ function ring(root,span,radius,create,patches){
  }
  const young=new Set()
  function grow(now){
+  if(young.size)changed=true
   for(const t of young){
    const k=Math.min(1,(now-t.since)/900)
    if(t.mesh.geometry.instanceCount!==undefined)t.mesh.geometry.instanceCount=Math.ceil(t.all*k*k*(3-2*k))
    if(k===1||cache.get(t.i+65536*t.j)!==t)young.delete(t)
   }
  }
- function sync(){
-  for(const t of cache.values())t.batch?.sync(root.visible)
+ function sync(moved){
+  if(!moved&&!changed&&visible===root.visible)return
+  visible=root.visible;changed=false
+  for(const t of cache.values())t.batch?.sync(visible)
  }
  function dispose(){for(const t of cache.values())t.batch?.remove()}
  return {scan,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
@@ -118,10 +121,10 @@ export function woodland(scene,chart,quality='balanced',renderer){
  const forest=horizon(source,map,reach,quality,clock,patches)
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
- const above=forestAloft(root,chart,quality,reach,forest.mid)
+ const above=forestAloft(root,chart,quality,reach,forest.mid,gpu)
  const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach,stage)
  const plants=understory(chart,quality,clock,near.copse,patches)
- const scrub=scrubland(root,chart,quality,plants.band,above.parts)
+ const scrub=scrubland(root,chart,quality,plants.band,above.parts,gpu)
  const ground=ring(low,plants.span,plants.reach,plants.seed,patches)
  const brush=ring(low,60,plants.band,plants.thickets,patches),sward=ring(low,plants.wide,plants.out,plants.meadow,patches)
  const scatter=chips(stage,chart,quality,near.stone,clock)
@@ -130,7 +133,7 @@ export function woodland(scene,chart,quality='balanced',renderer){
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
  const rings=[stands,ridge,brush,ground,sward]
  let stamp='',revision=0,lastEarth=-1,lastPlot='',plots=[]
- let lastX=Infinity,lastZ=Infinity
+ let lastX=Infinity,lastZ=Infinity,lastCover=-1
  let cut={}
  const cell=(x,z)=>Math.floor(x/32)+8192*Math.floor(z/32)
  const estate=new Map(),harvested=new Map(),skyline=new Map()
@@ -363,12 +366,19 @@ export function woodland(scene,chart,quality='balanced',renderer){
   // Island chains need more skyline work than mainland. Return the
   // unused portion of the ground budget after the near rings are ready.
   if(ridge.pending.length)ridge.fill(start+1.94)
-  clearPlants(ground,x,z)
-  clearPlants(brush,x,z)
-  clearPlants(sward,x,z)
-  clearTrees()
+  // A turn in place changes neither the plant masks nor the shadow range.
+  // A new stand can hide grass under a rock in an already finished tile.
+  const cover=revision+stands.revision+ground.revision+brush.revision+sward.revision
+  const moved=delta>0||cover!==lastCover
+  if(moved){
+   lastCover=cover
+   clearPlants(ground,x,z)
+   clearPlants(brush,x,z)
+   clearPlants(sward,x,z)
+   clearTrees()
+  }
   clearRidge()
-  for(const stream of rings)stream.sync()
+  for(const stream of rings)stream.sync(moved)
   near.update(camera,g,stands,excluded,revision,brush,ground)
   features.update(camera,bare,revision)
   scatter(x,z,ground,bare,revision)
@@ -381,7 +391,7 @@ export function woodland(scene,chart,quality='balanced',renderer){
  update.hush=clock.hush.value
  update.dispose=()=>{
   for(const stream of rings)stream.dispose()
-  patches.dispose();stage.dispose();features.dispose()
+  above.dispose();scrub.dispose();patches.dispose();stage.dispose();features.dispose()
  }
  return update
 }

@@ -7,7 +7,7 @@ const ease=(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 // The long band has no repeat distance. Take one direction and frequency
 // from each strip of the spectrum and give its phase to both ship and lake.
 // The shorter FFT waves already account for part of the measured height.
-export function trainAt(sea,shortHeight,quality){
+export function trainAt(sea,shortHeight,quality,field,eyeX,eyeZ){
  const count={low:10,balanced:16,high:24}[quality]
  const rng=seeded(7971),depth=max(.6,sea.depth),peak=tau/max(1.62,sea.period)
  const last=sqrt(9.81*tau/3.01*tanh(depth*tau/3.01))
@@ -34,7 +34,8 @@ export function trainAt(sea,shortHeight,quality){
  function update(t){
   for(const {q,phase,omega} of waves)q.z=(phase-omega*t)%tau
  }
- function sample(x,z,gain=1){
+ function sample(x,z){
+  const gain=min(2,field.sample(eyeX+x,eyeZ+z).height/max(.001,sea.height))
   const r=hypot(x,z)
   let height=0
   for(const {q,k} of waves){
@@ -43,5 +44,5 @@ export function trainAt(sea,shortHeight,quality){
   }
   return height*gain
  }
- return {train,update,sample}
+ return {train,update,sample,wave:(x,z)=>sample(x-eyeX,z-eyeZ)}
 }

@@ -103,14 +103,14 @@ function shoreTileJob(chart,mat,x,z,size,n,net){
 // Coarse parents remain live while their children stream. Reusing parent
 // tiles for subsequent turns and a discard margin around the player prevents
 // a burst of terrain generation when the helm swings back to the shore.
-export function coasts(scene,chart,quality,sky){
+export function coasts(scene,chart,quality,sky,renderer){
  // Double vertices per tile and match the center-distance split ratio so vertex
  // spacing stays slightly finer than before with ~3x fewer terrain draw calls.
  const n=quality==='high'?64:quality==='low'?32:48
  const firepit=new T.Vector4(1e5,1e5,1,0)
  const roads=roadMap(),net=topology(n)
  roads.uniforms.rutWet={value:0}
- const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,n,net,firepit,roads,sky)
+ const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  const root=new T.Group()
  root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
  scene.add(root);root.updateMatrixWorld(true)

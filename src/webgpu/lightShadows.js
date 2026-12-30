@@ -117,17 +117,26 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   light.updateMatrixWorld();light.target.updateMatrixWorld()
   light.shadow.updateMatrices(light)
  }
+ // The depth row of an orthographic projection points away from the sun.
+ // Check what was actually drawn, even if the last pass was deferred.
+ function alignment(matrix,sun,range){
+  const e=matrix.elements
+  return -(e[2]*sun.x+e[6]*sun.y+e[10]*sun.z)*(range-1)
+ }
  function follow(focus,sun,half=span){
+  // Sleep and leaving a cave can change the light between two frames.
+  // In that case neither map can wait for the ordinary cadence.
+  if(!first&&(alignment(matrix.value,sun,depth)<.99996||alignment(drawnWide,sun,640)<.99984))first=true
   xAxis.crossVectors(up,sun).normalize()
   yAxis.crossVectors(sun,xAxis)
   // A step need not slide the whole map. Leave the eye in the central
   // eighth and move the sun by about a texel at half the map radius.
-  if(!ready||origin.distanceToSquared(focus)>(half/8)**2||ray.dot(sun)<.9999995||half!==key.shadow.camera.right){
+  if(first||origin.distanceToSquared(focus)>(half/8)**2||ray.dot(sun)<.9999995||half!==key.shadow.camera.right){
    if(half!==key.shadow.camera.right)camera(key,half,depth)
    origin.copy(focus);ray.copy(sun)
    snap(key,focus,sun,half,depth/2)
   }
-  if(!ready||at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
+  if(first||at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
    at.copy(focus);dir.copy(sun)
    snap(wide,focus,sun,reach,320)
    due=true
