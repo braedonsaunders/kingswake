@@ -178,6 +178,7 @@ export function lakeMaterial(u,quality,cast){
     const q=river.element(i).toVar()
     const k=length(q.xy).toVar()
     const phase=dot(q.xy,p).add(q.z).toVar()
+    if(!current)phase.addAssign(sqrt(k.mul(9.81)).mul(age))
     const s=sin(phase).toVar()
     const band=sub(1,smoothstep(36,111,r.mul(k))).toVar()
     const a=q.w.mul(gain).toVar()

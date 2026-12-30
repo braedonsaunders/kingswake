@@ -185,3 +185,20 @@ test('hulls and wakes ask for the same instant across a ripple wrap and a stalle
   }
  }
 })
+
+test('a turning wind cannot sweep river wave phase around the survey origin',()=>{
+ const u={storm:{value:0},calm:{value:1}},layers=modes()
+ const fft={layers,update(t,dt,timing,w){rebuild(layers,w)}}
+ const train=waveTrain({ports:[],fast:()=>-8,height:()=>-8},'high',u,fft)
+ const camera={position:{x:-30778,z:2634}}
+ for(const world of [375,580,900]){
+  train.update(0,camera,21,{},1,world)
+  const old=u.river.value.map(q=>q.clone())
+  train.update(1/60,camera,21+1/60,{},1,world+1/60)
+  for(const [i,q] of u.river.value.entries()){
+   const diff=old[i].z-q.z,omega=rate(Math.hypot(q.x,q.y))
+   const pace=60*Math.atan2(Math.sin(diff),Math.cos(diff))/omega
+   assert.ok(Math.abs(1-pace)<.00001,world+' band '+i+' at '+pace)
+  }
+ }
+})
