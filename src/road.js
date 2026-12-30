@@ -14,6 +14,7 @@ import {makeCombat,dodgeStep} from './combat.js'
 import {outfitCaptain} from './heavy.js'
 import {heavy,signature} from '../shared/heavy.js'
 import {makePerson} from './people.js'
+import {dressArmour} from './armourFit.js'
 import {wear,master,dressed} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
@@ -95,7 +96,11 @@ function applyCampAct(a,e,t){
 
 export function roadFighter(e){
  if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
- if(e.sailor&&e.as&&!e.danger)return master(makePerson(e.kind,e.as),e.id)
+ if(e.sailor&&e.as&&!e.danger){
+  const a=master(makePerson(e.kind,e.as),e.id)
+  if(e.worn)dressArmour(a,e)
+  return a
+ }
  const as=e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
  const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
  if(e.danger)outfitCaptain(a,e,as)
@@ -106,6 +111,7 @@ export function roadFighter(e){
   wrap(a,look,dressed(a.group,kind,livery(look,kind)))
  }else wear(a,e.id,colours[e.command]||e.boss&&looksLike)
  if(e.special)kit(a,e)
+ if(e.worn)dressArmour(a,e)
  return a
 }
 
