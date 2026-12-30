@@ -468,9 +468,13 @@ export async function province(renderer,chart,g,api){
   if(q.ride)g.transport.camera(camera,chart)
   if(q.deck)g.steam?.camera(camera,chart,dt)
   const rowing=g.tender?.pose(camera,dt)
-  const arrival=rowing?0:g.opening?.camera(camera)||0
+  // The opening flies away from the pier. Keep the player's own view
+  // until the neighbours have passed through it with their pipelines ready.
+  const late=renderer.late
+  const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
   camera.updateProjectionMatrix()
   render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  if(late?.people&&!late.pending&&(deepNow||towns.arrived(q,camera)))late.people=false
  }
  await Promise.all([surfacesReady,propsReady,plantsReady,carried])
  return {scene,camera,render,onFoot,sea,coast,battle}
