@@ -113,7 +113,9 @@ export function weather(scene,quality,renderer){
   u.sheltered.value=!!sheltered
   const twilight=smoothstep(sun.y,-.22,.22)
   const day=u.day.value=smoothstep(sun.y,-.2,.31)
-  const gold=u.gold.value=smoothstep(sun.y,-.17,.11)*(1-smoothstep(sun.y,.35-.29*cold,.78-.6*cold))
+  // The path through the air depends on elevation in every season.
+  // Start warming below 18 degrees and reach full gold at 8 degrees.
+  const gold=u.gold.value=smoothstep(sun.y,-.17,.11)*(1-smoothstep(sun.y,sin(8*PI/180),sin(18*PI/180)))
   const dusk=u.dusk.value=smoothstep(seconds,daylight*.665,daylight-130)*(1-smoothstep(seconds,daylight,daylight+100))*gold
   lightBearing(light,sun,moon,twilight)
 

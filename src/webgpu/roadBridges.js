@@ -112,7 +112,7 @@ function clearance(b,o){
  if(reserveAt(o.x,o.z))return
  const low=min(...o.p.map(p=>p[1]))-o.level-o.depth
  const label=(Math.floor(low*10)/10).toFixed(1)+'M'
- const at=o.kind==='bascule'?o.piers[1]-2:o.long/2
+ const at=o.long/2
  for(const f of sides){
   const m=frame(b,o,at).at(f*(o.w/2+.37),0,0,f*Math.PI/2)
   m.box('plain',joint,0,-.54,0,1.86,.63,.14)
@@ -120,7 +120,8 @@ function clearance(b,o){
  }
 }
 export function* crossing(kit,o){
- if(o.kind==='through'||o.kind==='arch'||o.kind==='bascule')clearance(kit.b,o)
+ if(o.kind==='lift')return yield* vertical(kit,o)
+ if(o.kind==='through'||o.kind==='arch')clearance(kit.b,o)
  if(o.kind==='bascule')return yield* bascule(kit,o)
  const {b}=kit
  yield* floor(b,o,0,o.long)
@@ -144,17 +145,22 @@ export function warmBridges(stage,palette){
 function moving(kit,o,b,d,u,h,axis,angle){
  const {stage,palette,moves}=kit,q=bridgePoint(o,d,u,h)
  const origin=new T.Vector3(q.x,q.y,q.z)
- const dir=axis!=='lift'?new T.Vector3(Math.sin(q.a),0,Math.cos(q.a)):new T.Vector3(Math.cos(q.a),0,-Math.sin(q.a))
+ const dir=axis==='gate'||axis==='exit'||axis==='rail'?new T.Vector3(Math.sin(q.a),0,Math.cos(q.a)):new T.Vector3(Math.cos(q.a),0,-Math.sin(q.a))
  const pivot=new T.Matrix4().makeTranslation(...origin.toArray()),rotation=new T.Matrix4(),pose=new T.Matrix4(),offset=new T.Matrix4().makeTranslation(o.x-q.x,-q.y,o.z-q.z)
  const part=b.finish(palette)
  const handle=stage.add(part,{kind:'moves',shadow:true})
  let last
  moves.push({
   update(state){
-   const t=axis==='lift'?state.lift:1-state[axis]
-   if(t===last)return
-   last=t
-   handle.move(pose.copy(pivot).multiply(rotation.makeRotationAxis(dir,t*angle)).multiply(offset))
+   const t=axis==='gate'||axis==='exit'?1-state[axis]:state.lift
+   const now=axis==='rail'?state.exit+t:t
+   if(now===last)return
+   last=now
+   if(axis==='hoist')rotation.makeTranslation(0,t*angle,0)
+   else if(axis==='rope')rotation.makeScale(1,1+t*angle,1)
+   else if(axis==='rail')rotation.makeRotationAxis(dir,(1-state.exit)*angle).setPosition(0,t*o.travel,0)
+   else rotation.makeRotationAxis(dir,t*angle)
+   handle.move(pose.copy(pivot).multiply(rotation).multiply(offset))
   },
   remove(){handle.remove();for(const m of part.children)m.geometry.dispose()}
  })
@@ -211,17 +217,159 @@ function* bascule(kit,o){
   moving(kit,o,leaf,d,0,0,'lift',-f*1.42)
   // Shut the entering lane first. The other arm stays up for people
   // already crossing to leave the bridge on their right.
-  const stop=d-f*5,post=frame(b,o,stop)
-  for(const g of sides){
-   const gate=new Mason(),arm=frame(gate,o,stop)
-   post.box('plain',joint,-g*width,0,0,.32,1.45,.37)
-   for(let i=0;i<6;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,g*(-width+(i+.5)*o.w/12),1,0,o.w/12,.23,.12)
-   moving(kit,o,gate,stop,-g*width,1.12,g===f?'gate':'exit',g*Math.PI/2)
+  gates(kit,o,d,f)
+ }
+ lodge(b,o)
+ signals(kit,o)
+}
+// Leave the road clear and hang a single enamel board facing each approach.
+function signals(kit,o){
+ const {b}=kit,r=o.w/2
+ const label=(Math.floor(o.clearance*10)/10).toFixed(1)+'M DOWN'
+ for(const side of sides){
+  const board=frame(b,o,o.left-1.7).at(side*(r+2.54),0,0,side*Math.PI/2)
+  for(const x of [-1.6,1.6])board.box('plain',joint,x,2.69,-.68,.12,.15,1.36)
+  board.box('plain',joint,0,2.1,0,4.85,1.48,.17)
+  for(const y of [2.17,3.45])board.box('plain',ochre,0,y,.095,4.67,.05,.02)
+  enamel(board.at(0,0,.095),label,3.12,3.44,.44)
+  enamel(board.at(0,0,.095),'OPENS FOR SHIPS',2.57,4.43,.35)
+  for(const at of [o.left,o.right]){
+   const post=frame(b,o,at)
+   const x=side*(r+2.22)
+   post.box('plain',joint,side*(r+1.5),-.3,0,2.09,.35,.69)
+   post.box('plain',joint,x,0,0,.23,1.64,.26)
+   post.box('plain',joint,x,1,0,.87,.86,.59)
+   post.box('plain',ochre,x,1.83,0,1,.1,.72)
   }
  }
- const q=frame(b,o,l-7)
- keeper(q,o.w/2+2.5)
- q.box('stone',0xab9e84,o.w/2+2.5,o.level-bridgePoint(o,l-7).y-5,0,2.7,bridgePoint(o,l-7).y-o.level+4.45,3.5)
+ for(const green of [false,true]){
+  const bulbs=new Mason()
+  for(const at of [o.left,o.right])for(const side of sides){
+   const m=frame(bulbs,o,at)
+   m.box('fire',green?0x13ff74:0xff1007,side*(r+2.69),1.09,0,.26,.68,.54)
+  }
+  const part=bulbs.finish(kit.palette)
+  part.position.set(o.x,0,o.z);part.updateMatrixWorld()
+  const handle=kit.stage.add(part,{shadow:false})
+  let lit
+  kit.moves.push({
+   update(state){if(lit!==state.green){lit=state.green;handle.show(green===lit)}},
+   remove(){handle.remove();for(const m of part.children)m.geometry.dispose()}
+  })
+ }
+}
+function gates(kit,o,d,f){
+ const stop=d-f*5,post=frame(kit.b,o,stop),width=o.w/2
+ for(const g of sides){
+  const gate=new Mason(),arm=frame(gate,o,stop)
+  post.box('plain',joint,-g*width,0,0,.32,1.45,.37)
+  for(let i=0;i<6;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,g*(-width+(i+.5)*o.w/12),1,0,o.w/12,.23,.12)
+  moving(kit,o,gate,stop,-g*width,1.12,g===f?'gate':'exit',g*Math.PI/2)
+  if(o.travel){
+   const rail=new Mason(),m=frame(rail,o,d+f*.22)
+   m.box('plain',ochre,-g*width/2,.94,0,width,.17,.1)
+   moving(kit,o,rail,d+f*.22,-g*width,1.025,'rail',g*Math.PI/2)
+  }
+ }
+}
+function lodge(b,o){
+ const m=frame(b,o,o.left-7),x=o.w/2+2.5
+ keeper(m,x)
+ m.box('stone',0xab9e84,x,o.level-m.y-5,0,2.7,m.y-o.level+4.45,3.5)
+ lantern(m,x-1.87,2.36)
+}
+function* tower(kit,o,d,f,iron,trim,height,weights,ropes,returns){
+ const {b}=kit,m=frame(b,o,d),w=o.w/2+1.12,H=height
+ const wheel=new Mason(),hub=frame(wheel,o,d)
+ const centre=-1.68*f
+ pier(b,o,d)
+ m.box('stone',0xa9a18b,0,o.level-m.y-4,centre,w*2+1.4,m.y-o.level+3.37,4.12)
+ m.box('stone',0xc8bca0,0,-.72,centre,w*2+1.66,.55,4.35)
+ for(const side of sides){
+  const x=w*side
+  // Piles and rubbing strakes reach past the cutwaters.
+  for(let i=0;i<5;i++){
+   const u=(w-1.2+i*.81)*side
+   m.round('boardwood',deck[i],u,o.level-m.y-4,1.32*f,.21,5.45,.19,7)
+  }
+  for(const y of [.24,.94])m.box('boardwood',0x75472a,side*(w+.42),o.level-m.y+y,1.52*f,4.03,.32,.25)
+  const step=(H-1.35)/9
+  for(const z of [0,-3.36*f]){
+   m.box('plain',iron,x,-.22,z,.42,H+.22,.48)
+   for(const g of sides)m.box('plain',trim,x+g*.24,-.22,z,.064,H+.22,.66)
+   m.box('plain',joint,x,0,z,.83,1.57,.86)
+   for(const y of [.15,1.36])m.box('plain',ochre,x,y,z,.86,.14,.89)
+  }
+  for(let j=0;j<9;j++){
+   const y=step*j
+   for(const k of sides){
+    const z=centre+k*1.68
+    m.beam('plain',iron,[x,y,z],[x,y+step,2*centre-z],.22,.2)
+    m.box('plain',joint,x,y,z,.59,.66,.84)
+    for(const v of [-.16,.16])for(const u of [-.29,.29])m.box('plain',bolt,x+side*.31,y+.29+v,z+u,.05,.075,.075)
+   }
+   m.box('plain',trim,x,y,centre,.23,.25,3.36)
+  }
+  // One groove to the span, the other fall to the cast iron weight.
+  const wt=frame(weights,o,d)
+  wt.box('plain',joint,x,H-5.2,-f*3.36,1.58,3.89,1.17)
+  for(let i=0;i<6;i++)wt.box('plain',i===5?ochre:iron,x,H-5.14+i*.61,-f*3.36,1.67,.13,1.3)
+  for(const g of sides){
+   frame(ropes,o,d).box('plain',joint,x+g*.105,1.45,0,.08,H-1.45,.08)
+   frame(returns,o,d).box('plain',joint,x+g*.105,H-1.4,-f*3.36,.08,1.4,.08)
+  }
+  const at=j=>[x,H+1.68*Math.sin(Math.PI*j/12),centre+1.68*Math.cos(Math.PI*j/12)]
+  for(let j=0;j<24;j++){
+   hub.beam('plain',trim,at(j),at(j+1),.29,.22)
+   if(!(j%3))hub.beam('plain',ochre,[x,H,centre],at(j),.16,.14)
+  }
+  hub.box('plain',joint,x,H-.29,centre,.9,.58,.58)
+  yield
+ }
+ for(const z of [0,-f*3.36]){
+  for(const y of [H-3.8,H-1.36])m.box('plain',iron,0,y,z,w*2,.44,.46)
+  for(let j=0;j<6;j++)m.beam('plain',trim,[(j/3-1)*w,H-(j%2?1.15:3.6),z],[((j+1)/3-1)*w,H-(j%2?3.6:1.15),z],.21)
+ }
+ m.box('plain',iron,0,H-1.18,centre,w*2+1,.42,4.94)
+ m.box('plain',trim,0,H-.76,centre,w*2+1.3,.17,5.09)
+ for(const side of sides)lantern(m.at(0,0,centre),side*(w-1),H-.6)
+ if(o.road===36){
+  m.box('boardwood',0x994b34,0,H-.59,centre,4.13,2.74,3.93)
+  for(const g of sides){
+   for(const x of [-1,0,1])m.box('fire',0xe8ab64,x,H+.27,centre+g*1.99,.78,1.03,.08)
+   m.beam('plain',iron,[0,H+3.34,centre],[g*2.54,H+2.08,centre],.28,4.67)
+  }
+ }else for(const g of sides)m.beam('plain',iron,[0,H+1.91,centre],[g*(w-.52),H-.54,centre],.29,.4)
+ moving(kit,o,wheel,d+centre,0,H,'wheel',-f*o.travel/1.68)
+ gates(kit,o,d,f)
+}
+function* vertical(kit,o){
+ const {b}=kit,span=new Mason(),weights=new Mason(),ropes=new Mason(),returns=new Mason()
+ const iron=o.road===36?0x294c4b:o.id==='bridge35.217'?0x843c2d:steel
+ const trim=o.road===36?0x678a79:o.id==='bridge35.217'?0xbe7550:edge
+ const H=o.travel+7.6
+ yield* floor(b,o,0,o.left)
+ yield* floor(b,o,o.right,o.long)
+ for(const [a,z] of [[0,o.left],[o.right,o.long]])if(z-a>12){
+  const count=ceil((z-a)/3.1)
+  for(const f of sides){
+   const p=(i,y)=>point(o,a+(z-a)*i/count,f*(o.w/2-.07),y)
+   for(let j=0;j<count;j++){
+    b.beam('plain',iron,p(j,1.83),p(j+1,1.83),.18)
+    b.beam('plain',iron,p(j,0),p(j,1.83),.17)
+    b.beam('plain',trim,p(j,j%2?1.83:0),p(j+1,j%2?0:1.83),.13)
+   }
+  }
+ }
+ yield* floor(span,o,o.left,o.right)
+ yield* through(span,o,o.left,o.right)
+ for(const [d,f] of [[o.left,1],[o.right,-1]])yield* tower(kit,o,d,f,iron,trim,H,weights,ropes,returns)
+ lodge(b,o)
+ signals(kit,o)
+ moving(kit,o,span,o.mid,0,0,'hoist',o.travel)
+ moving(kit,o,weights,o.mid,0,0,'hoist',-o.travel)
+ moving(kit,o,ropes,o.mid,0,H,'rope',-o.travel/(H-1.45))
+ moving(kit,o,returns,o.mid,0,H,'rope',o.travel/1.4)
 }
 // Each masonry bay has a clear opening at the crown. Follow the surveyed
 // deck over it so the springing can meet different heights on either bank.
@@ -318,7 +466,9 @@ function king(b,o){
 const figures={
  0:'1001091A4A59514010',1:'0330 305A 1A5A',2:'0110405153090A5A',3:'0050254556594A0A',4:'404A 400757',
  5:'5000044455594A1A09',6:'5001091A4A5956450405',7:'00501A',8:'1040515445040110 044556594A1A090604',9:'594A1A 5551401001041555',
- T:'0060 303A',M:'0A0035606A','.':'090A'
+ ' ':'',D:'0A00105061695A0A',O:'1001091A5A69615010',W:'000A366A60',N:'0A006A60',
+ P:'0A005061645505',E:'60000A6A 0555',S:'601001041556696A0A',F:'0A0060 0555',R:'0A005061645505 256A',
+ H:'000A 606A 0565',I:'0060 303A 0A6A',T:'0060 303A',M:'0A0035606A','.':'090A'
 }
 export function enamel(m,value,y,w,h,colour=0xffe9ab){
  const chars=[...value],unit=w/(chars.length*8),u=h/10
