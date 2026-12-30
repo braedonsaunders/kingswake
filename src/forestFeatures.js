@@ -153,7 +153,7 @@ function ledgeGeometry(variant){
   }
  }
  const seam=breaks[variant]
- const section=[[-1,heelDepth,.64],[-.96,.27,.72],[-.69,-.37,.92],[.04,-.58,.94],[.23,-.76,.71],[.37,-1,1.03],[.55,-.78,1.06],[.74,-.27,1.09],[1,.84,1.04],[.44,heelDepth,.88]]
+ const section=[[-1,heelDepth,.64],[-.99,.38,.52],[-.71,-.28,.62],[-.37,-.72,.69],[-.21,-.88,.86],[.38,-1,.97],[.61,-.81,1.03],[.74,-.27,1.04],[1,.84,1.04],[.44,heelDepth,.88]]
  for(const side of [-1,1]){
   let last
   const from=side<0?-1:seam,to=side<0?seam:1
@@ -169,8 +169,9 @@ function ledgeGeometry(variant){
     // Return both outer ends into the wall. Leave only the middle
     // of a projecting layer exposed to the sky on its underside.
     const turn=max(0,abs(x)-.61)*3.9
-    const front=z+max(0,taper)*.92+turn+(split?.11:0)+warp+nick
-    const depth=side===1&&variant!==1?.68:1
+    const chip=sin(17*x+variant*4+side)*.12
+    const front=z+max(0,taper)*.85+turn+(split?.18:0)+warp+nick+chip*max(0,1-abs(y))
+    const depth=side===1&&variant!==1?.82:1
     return [x+cut+y*.024,y*(.84-.28*max(taper,0))+warp+nick,z===heelDepth?z:max(-1,front*depth),c*(split?.68:1)]
    })
    for(let k=0;k<row.length;k++){
@@ -400,6 +401,12 @@ export function forestFeatures(stage,chart,quality,stone){
    const c=cos(t.ang),s=sin(t.ang)
    plate.set(c*t.sx,0,s*t.sz,t.x,t.dip*t.sx,t.sy,0,t.y,-s*t.sx,0,c*t.sz,t.z,0,0,0,1)
    beds[t.variant](plate)
+  },t=>{
+   // The skiff sees loose chips. From above, only the blocks need
+   // a silhouette. Cull the small ones before filling the draw list.
+   const d=(t.x-x)**2+(t.z-z)**2+camera.position.y**2
+   if(d>(t.sx*235)**2||excluded&&excluded(t))return
+   shore(t.x,t.y,t.z,t.sx,t.sy,t.sz,t.ang,t.variant)
   })
   end()
   if(cache.size>360){
