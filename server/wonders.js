@@ -150,8 +150,10 @@ export function crossLine(world,p,tell){
  if(Math.hypot(q.x-c.x,q.z-c.z)>5)return
  delete p.course
  if(s.drift){
-  const t=world.w.time
-  world.w.province.sites.state[s.id+'.drift']={pause:t,until:t+180,delay:t}
+  // Leave the tow where it came to rest. Snapping to the waypoint
+  // here would drive her straight through the boat that brought her.
+  const t=world.w.time,{x,z,yaw}=s.drift(t,world.w)
+  world.w.province.sites.state[s.id+'.drift']={pause:t,until:t+180,delay:t,moored:{x,z,yaw}}
  }
  if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
  const stamp=d.do==='race'?' '+(world.w.time-c.start).toFixed(1)+' seconds.':''

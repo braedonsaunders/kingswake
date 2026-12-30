@@ -65,6 +65,14 @@ function landmark(s,pr,built){
   act('tow','tow','Take his boat in tow',[0,1.8,0],{reach:5,to:{x:0,z:0},lines:'He draws the coat over his ears.',finish:'“Leave him by the steps, please.”'})
   act('board','board','Sit in the stern',[0,-1.6,0],{reach:4,lines:'He makes room without waking.'})
   break
+ case 'cord-map':
+  s.clear.push({...from(pr,0,0),a,w:43,d:19,lawn:true})
+  break
+ case 'echo-rock':
+  s.tall=21
+  for(let i=-6;i<=6;i++)post(i*2.25,.065*(i*2.25)**2,2.32,18)
+  for(const f of [-1,1])for(let i=0;i<12;i++)post(f*(7+.67*i),7+i*.64,1.6,1.3)
+  break
  case 'goose':
   for(const f of [-1,1])post(f*3,0,.16,1.5)
   act('biscuit','bribe','Offer a biscuit',[0,1,0],{cost:{food:1},sound:'goose',short:'She inspects the empty hand.',lines:['She lifts the bar.','She counts the crumbs.']})
@@ -73,9 +81,10 @@ function landmark(s,pr,built){
   wall(0,1,2.8,8.9,1.76)
   wall(0,1,2.8,2.4,4.7)
   for(const f of [-1,1])wall(f*1.37,3.84,.12,3.36,4.8,1.75)
-  floor(0,3.85,2.75,3.4,1.8)
-  climb('enter','Climb into the mouth',[0,6.6,0],[0,3.38,1.8,PI/2])
-  climb('leave','Climb down',[0,5,1.8],[0,6.6,0])
+  floor(0,4.07,1.88,3.85,1.8)
+  floor(0,7.4,1.58,2.9,1.8,0)
+  climb('enter','Climb into the mouth',[0,8.16,0],[0,3.38,1.8,PI/2])
+  climb('leave','Climb down',[0,3.45,1.8],[0,8.98,0])
   act('measure','measure','Check the length',[2,5,0],{lines:'The one he put back was {feet} feet long.',feet:39})
   break
  case 'grand-stair':
@@ -124,6 +133,7 @@ function landmark(s,pr,built){
   break
  case 'drowned-roof':
   s.tall=15
+  ;(s.beacon??=[]).push({...from(pr,0,4.35),get y(){return .09-s.y},night:true,flame:true,size:5,colour:0x67d4c2})
   break
  case 'ice-hill':
   wall(0,-2,8.1,9,4.9)
@@ -182,7 +192,12 @@ function waterPlan(s){
   }
   const t=time-(state?.delay||0)-(state?Math.min(time,state.until)-state.pause:0)
   const {x,z}=samplePolyline(loop,len*((t%period+period)%period)/period)
-  return {x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z,yaw:s.yaw}
+  const at={x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z,yaw:s.yaw}
+  if(state?.moored&&time<state.until+24){
+   const k=Math.max(0,(time-state.until)/24),b=state.moored,a=at.yaw-b.yaw
+   return {x:b.x+k*(at.x-b.x),z:b.z+k*(at.z-b.z),yaw:b.yaw+k*Math.atan2(sin(a),cos(a))}
+  }
+  return at
  }
  for(const m of s.marks){
   const d=m.doing

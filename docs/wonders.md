@@ -23,7 +23,7 @@ doings:[
 | --- | --- | --- |
 | goose | 7 × 4 | Bar across X at z=0, goose faces +Z at (0,1). Override doing biscuit for her reply or price. Default cost is one food. Any bribe opens the road for 15 seconds |
 | doors | 26 × 26 | Twenty-three freestanding doors in rings. Approach from +Z. door-1 through door-23, one knocks first |
-| pickerel | 6 × 15 | Nose +Z, board at (2,5), climb from (0,6.6) and back. measure, enter, leave |
+| pickerel | 6 × 18 | Nose +Z, board at (2,5), walk up from (0,8.85) or climb from (0,8.16) and back. measure, enter, leave |
 | grand-stair | 8 × 10 | Five flights, up from (-1.5,3), fourth landing at +Z. Walk up freely. Supply clerk and booking |
 | inland-light | 8 × 9 | climb from (0,3.88). ascend, descend |
 | mary-bright | 8 × 17 | Bow +Z, board from (3.25,0). board, disembark, watch |
@@ -61,3 +61,8 @@ doings:[{id:'board',lines:['“Keep your thumb there.”','“You may take your 
 ## The Slow Echo
 
 Give each possible shout its own place to stand a few steps apart. Each is a fixed choice, for example `{id:'ferry',do:'shout',words:'Hold the ferry!',x:3,z:0,lines:'The water goes on running.'}`. Omit the label for a prompt quoting the exact words. Others hear the call. One full lake day later the gorge gives it back to anyone within 14 m of a shouting place. No action needed. It keeps the last 32 calls for a day after they fall due. No typed words are accepted.
+
+## Survey and gorge
+
+* `custom:'cord-map'` lays out forty metres of shore between red and white survey poles. Allow 44 × 20 m of fairly level ground. The tripod is at (4,4), the approach from +Z. Add your own doing and surveyor.
+* `custom:'echo-rock'` gives a dry gorge a granite wall. The rock spans x from -16 to 16. The wings run out to z=16. Stand between them at (0,8), facing -Z. Leave 36 × 24 m. Give it your own shout marks.

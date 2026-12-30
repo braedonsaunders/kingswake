@@ -24,10 +24,10 @@ export function lamps(kit){
   let glass,tick,rgb=[4.2,1.8,.44]
   switch(pr.custom){
   case 'doors':{
-   const lamp=cast(0,0,0,4)
-   glass=b=>b.box('plain',white,0,0,0,1.14,.044,.38)
+   const lamp=cast(0,0,0,8)
+   glass=b=>b.box('plain',white,0,0,0,1.14,.055,.52)
    tick=(group,t)=>{
-    const o=doors[(Math.floor((t+1020)/2400)*7)%doors.length],p=from(pr,o.x,o.z),y=wonderHeight(s,p)
+    const o=doors[((Math.floor((t+1800)/2400)+22)*7)%doors.length],p=from(pr,o.x,o.z),y=wonderHeight(s,p)
     group.position.set(p.x,y+.068,p.z)
     group.rotation.y=m.a+o.a
     Object.assign(lamp,from({...p,a:group.rotation.y},0,.45),{y:y+.26})
@@ -69,7 +69,7 @@ export function lamps(kit){
    glass=b=>b.round('plain',white,0,4.25,3.42,.22,.32,.15)
    break
   case 'drowned-roof':
-   cast(0,-.28,3,28,0x8ee1d4)
+   cast(0,-.14,4.6,42,0x8ee1d4)
    glass=b=>b.round('plain',white,0,-.62,2,.52,.46,.32)
    rgb=[.38,1.4,1.25]
    break
