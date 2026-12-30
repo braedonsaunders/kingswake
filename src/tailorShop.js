@@ -36,8 +36,12 @@ export function tailored(spec){
  const key=keyOf(spec);let c=made.get(key);if(c){c.used=++turn;return c}
  c={key,sex:spec.sex,ready:false,levels:[empty(),empty(),empty()],inverses:null,waiting:[],used:++turn};made.set(key,c);if(!page)return c
  hand({...spec,wear:spec.wear.map(n=>[n,garmentNo(n),{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}])}).then(r=>{
-  const put=(g,k,a,w,norm)=>g.setAttribute(k,a),A={position:new T.BufferAttribute(r.position,3),normal:new T.BufferAttribute(r.normal,4,true),uv:new T.BufferAttribute(r.uv,2),skinIndex:new T.BufferAttribute(r.skinIndex,4),skinWeight:new T.BufferAttribute(r.skinWeight,4,true),part:new T.BufferAttribute(r.part,4),blink:new T.BufferAttribute(r.blink,4,true),agape:new T.BufferAttribute(r.agape,4,true)}
-  r.levels.forEach((ix,l)=>{const g=c.levels[l];g.deleteAttribute('position');for(const k in A)put(g,k,A[k]);g.setIndex(new T.BufferAttribute(ix,1));g.userData.shared=true})
+  const A={position:new T.BufferAttribute(r.position,3),normal:new T.BufferAttribute(r.normal,4,true),uv:new T.BufferAttribute(r.uv,2),skinIndex:new T.BufferAttribute(r.skinIndex,4),skinWeight:new T.BufferAttribute(r.skinWeight,4,true),part:new T.BufferAttribute(r.part,4)}
+  if(r.blink){
+   A.blink=new T.BufferAttribute(r.blink,4,true)
+   A.agape=new T.BufferAttribute(r.agape,4,true)
+  }
+  r.levels.forEach((ix,l)=>{const g=c.levels[l];g.deleteAttribute('position');for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new T.BufferAttribute(ix,1));g.userData.shared=true})
   // From the way the tailor's dummy stands to the way a skeleton rests.
   const rig=rigOf(spec.sex);c.inverses=Object.entries(rig).map(([n,[,x,y,z]])=>{const m=new T.Matrix4().fromArray(r.rest[n]||r.rest.head);return new T.Matrix4().makeTranslation(-x*.01,-y*.01,-z*.01).multiply(m)})
   c.rest=r.rest;c.marks=r.marks;c.lift=r.lift;c.ready=true;for(const f of c.waiting.splice(0))f(c)
