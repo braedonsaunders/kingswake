@@ -275,11 +275,24 @@ export const acts={
  },
  clap(b,t){const s=.5+.5*sin(t*9.2);b.chest.rotation.z+=.03*sin(t*2.3);b.head.rotation.x+=.03;arms(b,.72,1.35,.34+.2*s)},
  cheer(b,t){const s=.5+.5*sin(t*6.1),u=ease(sin(t*.7),-.2,.3);b.hips.position.y+=.03*s*u;b.head.rotation.x+=.14*u;arms(b,.7+1.25*u+.3*s*u,.9+.85*u-.75*s*u,.1,.5+.5*(1-u),1.2-.3*s,.2)},
- // Round on the spot, a knee up on every beat.
  dance(b,t){
-  const w=t*5.4,s=sin(w),l=max(0,s),r=max(0,-s);b.hips.position.y+=.035*Math.abs(cos(w))-.02;b.hips.rotation.y=.24*sin(w*.5);b.chest.rotation.z+=.07*s;b.head.rotation.z=-.06*s
-  b.legs[1][0].rotation.x+=.75*l;b.legs[1][1].rotation.x-=1.05*l;b.legs[0][0].rotation.x+=.75*r;b.legs[0][1].rotation.x-=1.05*r
-  arms(b,.5+.9*ease(sin(w*.25),-.3,.3),1.2,.1,.5+.9*ease(-sin(w*.25),-.3,.3),1.2,.1)
+  const {armR=b.R?.a,armL=b.L?.a,elbR=b.R?.e,elbL=b.L?.e}=b
+  // Three pairs of steps in the crowd's loop. The planted sole stays put
+  // while the hips follow the weight and the free toe brushes forward.
+  const beat=t*(6*PI/4.654),s=sin(beat),c=cos(beat),rock=.095*s,rise=.5-.5*cos(2*beat)
+  const height=.899+.027*rise
+  b.hips.position.set(rock,height,0);b.hips.rotation.set(0,0,0)
+  for(const [i,[leg,knee,foot]] of b.legs.entries()){
+   const side=i?1:-1,lift=max(0,-side*s)**2,x=.047*side*lift-rock,y=height-.08-.115*lift,z=.156*lift
+   const reach=Math.hypot(y,z),bend=Math.acos(min(1,Math.hypot(x,reach)/.86)),roll=Math.atan2(x,reach),swing=Math.atan2(z,y)
+   leg.rotation.set(swing+bend,0,roll)
+   knee.rotation.set(-2*bend,0,0)
+   foot.rotation.set(bend-swing-.24*lift,-side*.11,-roll)
+  }
+  b.chest.rotation.set(-.08+.05*rise,.27*c,.09*s)
+  b.head.rotation.set(.07*cos(2*beat),-.14*c,-.12*s)
+  armR.rotation.set(.36+.34*s,-.26,-.42-.19*c);elbR.rotation.set(.93+.32*c,-.36,0)
+  armL.rotation.set(.36-.34*s,.26,.42-.19*c);elbL.rotation.set(.93-.32*c,.36,0)
  },
  lute(b,t){
   const s=sin(t*2*PI/.567),n=sin(t*2*PI/3.4),m=sin(t*2*PI/1.7);b.chest.rotation.z+=.05*n;b.head.rotation.x-=.12;b.head.rotation.z=.08*n;b.hips.rotation.y=.12*sin(t*2*PI/3.4+1)
@@ -397,12 +410,12 @@ export function errand(group){
  const all=[b.hips,b.chest,b.head,...Object.values(b.R),...Object.values(b.L),...b.legs.flat()],was=all.map(()=>new Quaternion())
  const api={last:null,do(act,w,t,o){
   const pose=acts[act];if(!pose)return
-  const y=b.hips.position.y
+  const {x,y,z}=b.hips.position
   if(w<=.995)for(const [i,q] of all.entries())was[i].copy(q.quaternion)
   pose(b,t,o)
   if(act==='chat'){const n=floor((o.since)/3.4);api.last={turn:o.turn?.turn,n,mine:(n%2===0)===!!o.first,mate:o.turn?.mate}}
   if(w>.995)return
-  b.hips.position.y=y+(b.hips.position.y-y)*w
+  b.hips.position.lerp(flat.set(x,y,z),1-w)
   for(const [i,q] of all.entries())q.quaternion.copy(was[i].slerp(q.quaternion,w))
  }}
  return api
