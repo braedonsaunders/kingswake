@@ -1,4 +1,7 @@
 import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
+import {positionGeometry,varying,vec2,vec3,mix,smoothstep} from 'three/tsl'
+import {noise} from './webgpu/lightField.js'
+import {anchored} from './webgpu/land.js'
 import {snowOn} from './seasonView.js'
 import {seated} from './seats.js'
 import * as T from 'three'
@@ -33,6 +36,23 @@ const scans={
  bark:['pine',{unit:[1,1],tone:[.36,.31,.26],own:.4,bump:1.3}],
  rock:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
  moss:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
+}
+// Feet polish the way up from the quay. The rougher stones along
+// the sides keep a little moss and catch straw from passing carts.
+function cobbles({colour,at,normal}){
+ const {uv}=anchored(at),street=varying(positionGeometry.x)
+ const wear=noise.sample(uv(.073)),grit=noise.sample(uv(.51))
+ const pass=smoothstep(.41,2.48,street.add(wear.r.sub(.5).mul(2.6),grit.g.mul(.21)).abs()).oneMinus()
+ const up=smoothstep(.37,.89,normal.y)
+ const path=pass.mul(up)
+ const gap=smoothstep(.105,.36,colour.g).oneMinus()
+ const moss=smoothstep(.48,.71,wear.b.add(grit.g.sub(.5).mul(.41))).mul(gap,path.mul(.86).oneMinus())
+ const face=colour.mul(wear.r.mul(.41).add(.78,grit.r.sub(.5).mul(.29),path.mul(.12)))
+ const green=mix(face,face.mul(vec3(.59,.8,.32)).add(vec3(.008,.014,.004)),moss.mul(.8))
+ // A straw is thinner than a pixel beyond the first few metres.
+ const straw=noise.sample(uv(vec2(.132,2.05)).add(uv(vec2(-.61,.034)).yx))
+ const chaff=smoothstep(.72,.88,straw.g).mul(smoothstep(.55,.68,wear.g),up,path.mul(.77).oneMinus())
+ return mix(green,vec3(.56,.357,.122),chaff.mul(.67))
 }
 let shared
 export function pigments(){
@@ -93,6 +113,10 @@ export function pigments(){
  palette.boardwood=palette.oak.clone()
  palette.boardwood.name='Port · dock boards'
  palette.boardwood.kw=palette.oak.kw
+ palette.pave.kw={key:'quay',colour:cobbles,rough:({rough,normal})=>{
+  const path=smoothstep(.4,2.3,varying(positionGeometry.x).abs()).oneMinus()
+  return rough.mul(path.mul(normal.y.max(0),.26).oneMinus())
+ }}
  for(const key of ['slate','pave','boardwood','oak'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}
@@ -229,10 +253,10 @@ export class Mason{
  panel(m,c,x,y,z,w,h,shade=1){
   this.face(m,c,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],shade)
  }
- box(m,color,x,y,z,w,h,d,shade=.82,topUV){
+ box(m,color,x,y,z,w,h,d,shade=.82,topUV,frontUV){
   const l=x-w/2,r=x+w/2,f=z+d/2,k=z-d/2,t=y+h
   const a=[l,y,f],b=[r,y,f],c=[r,t,f],e=[l,t,f],i=[l,y,k],j=[r,y,k],n=[r,t,k],o=[l,t,k]
-  this.face(m,color,a,b,c,e,shade);this.face(m,color,j,i,o,n,shade)
+  this.face(m,color,a,b,c,e,shade,frontUV);this.face(m,color,j,i,o,n,shade,frontUV)
   this.face(m,color,b,j,n,c,shade);this.face(m,color,i,a,e,o,shade)
   this.face(m,color,e,c,n,o,1,topUV);this.face(m,color,i,j,b,a)
  }

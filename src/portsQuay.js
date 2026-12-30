@@ -142,12 +142,16 @@ export function deck(b,p,stage,town){
    }
   }
   if(stairs){
-   const n=max(1,ceil(Math.abs(h)/.165)),step=d/n
+   const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
    for(let j=0;j<n;j++){
     const v=h*(j+.5)/n,u=z-(j+.5)*step
-    const a=(j*.323)%1,t=(j*.715)%1,r=w/4.3,s=step/4.3
-    b.box('pave',paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.82,[a,t,a+r,t,a+r,t+s,a,t+s])
-    b.box('stone',lime,0,v-.082,u+step/2,w,.094,.086)
+    // Start each course on a different stone, including the narrow
+    // nosing. Carry the cut over the corner onto the vertical face.
+    const a=rand(),t=rand(),r=w/4.3*(.93+.14*rand()),s=step/4.3
+    const cut=(h,r)=>{const l=t+min(0,h),u=t+max(0,h);return [a,l,a+r,l,a+r,u,a,u]}
+    b.box('pave',paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),cut(s,r),cut(-.28/4.3,r))
+    const length=w/4.7*(.89+.22*rand())
+    b.box('stone',rand()<.23?0xdacbb0:lime,0,v-.082,u+step/2,w,.094,.086,.82,cut(.086/4.7,length),cut(-.094/4.7,length))
    }
   }
   for(const f of sides){
