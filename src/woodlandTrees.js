@@ -90,7 +90,12 @@ function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,
  }
  for(let j=0;j<=steps;j++){
   const t=j/steps
-  for(const edge of [-1,1]){
+  // Cut away clear corners of the atlas. Preserve the UVs across the
+  // narrower tip and leave room for fans on the nearest white pine.
+  const tip=form===9||form===11||form===14||form===12?.94:form===2?.89:.81
+  const top=steps===1?tip:form===0||form===4?.67:.57
+  const side=j===steps?top:j===0&&steps>1?.89:1
+  for(const edge of [-side,side]){
    const point=set(V(),to,across,width,bow,steps,t,edge)
    q.set((point.x-crown.x)/crown.r,(point.y-crown.y)/crown.h,(point.z-crown.z)/crown.r)
    const deep=min(1.15,q.length())

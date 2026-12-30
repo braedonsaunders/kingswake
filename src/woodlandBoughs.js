@@ -27,7 +27,8 @@ function whorls(n){
  }
  for(let j=0;j<n;j++){
   const i=pos.length/3,a=j*2.39996,t=(j+.5)/n
-  for(const v of [0,1])for(const u of [0,1]){
+  for(const v of [0,1])for(const edge of [-1,1]){
+   const u=.5+edge*(v?.46:.5)
    const side=(u-.5)*(1.09+.25*Math.cos(a*3)),out=v*.82-.06
    pos.push(Math.cos(a)*out-Math.sin(a)*side,t,Math.sin(a)*out+Math.cos(a)*side)
    tex.push(u,v)

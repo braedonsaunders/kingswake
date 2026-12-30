@@ -15,6 +15,12 @@ const stands=uniformArray([
  [1.01,.92,1.29],[.97,.89,1.28],[1.03,.92,1.36],[1.07,.94,1.26]
 ].map(c=>new T.Vector3(...c)))
 const leans=uniformArray(crownLean)
+// Fullest width and width at the leader, including a border for the
+// smaller mip levels. Forest skyline strips still use the whole quad.
+const outlines=uniformArray([
+ [.91,.65],[.81,.58],[1,.79],[.63,.27],[1,.84],[.81,.58],[1,.79],[.79,.33],
+ [.65,.32],[.63,.55],[1,.88],[.54,.22],[.7,.55],[.34,.19],[1,.92],[.48,.21]
+].map(c=>new T.Vector2(...c)))
 
 // Light both sides of each rounded crown at its vertices. The portrait
 // carries the self-shadow and transmitted colour.
@@ -29,7 +35,9 @@ function material(map,distances,air,group,clock,patches){
   const delta=stand.xyz.sub(cameraPosition),range=delta.xz.length()
   seed.assign(stand.xz.dot(vec2(.5271,.3263)).fract())
   const right=vec3(delta.z.negate(),0,delta.x).div(range.max(.01))
-  const h=stand.w,sx=positionGeometry.x,y=positionGeometry.y,id=portrait.x,angle=portrait.z
+  const h=stand.w,y=positionGeometry.y,id=portrait.x,angle=portrait.z
+  const width=group?null:outlines.element(int(id))
+  const sx=group?positionGeometry.x:positionGeometry.x.mul(mix(width.x,width.y,y))
   const islet=group?id.greaterThanEqual(8):float(1).equal(1)
   const form=group?id.sub(8).max(0):id,f=greenForm(form)
   const single=vec2(f.mod(8).add(.5,sx).mul(.125),step(7.5,f).negate().add(2,y).div(3))
