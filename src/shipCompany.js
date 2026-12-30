@@ -2,7 +2,6 @@ import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
 import {shipLife} from '../shared/shipLife.js'
-import {given} from './throng.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
 import {Mason,pigments,sides} from './portsMason.js'
@@ -187,9 +186,9 @@ function tool(name){
   const b=new Mason()
   if(name==='scarf'){
    const red=0x9a3929
-   b.tube('plain',red,Array.from({length:17},(_,i)=>[.106*sin(i*pi/8),.398-.032*cos(i*pi/8),-.116*cos(i*pi/8)]),.025,8)
-   b.round('plain',red,0,.331,-.143,.036,.058,.029)
-   for(const e of sides)b.tube('plain',red,[[0,.35,-.135],[e*.046,.29,-.152],[e*.062,.255+.016*e,-.162]],v=>.021-.015*v,6)
+   b.tube('plain',red,Array.from({length:17},(_,i)=>[.093*sin(i*pi/8),.44-.024*cos(i*pi/8),-.109*cos(i*pi/8)]),.019,8)
+   b.round('plain',red,0,.388,-.125,.019,.032,.021)
+   for(const e of sides)b.tube('plain',red,[[0,.401,-.125],[e*.012,.375,-.144],[e*.017,.33+.011*e,-.149]],v=>.014-.008*v,6)
   }else if(name==='pipe'){
    b.tube('plain',0x553729,[[0,0,0],[-.012,.004,.06],[-.04,.015,.134]],.006,8)
    b.round('plain',0x713719,0,-.014,0,.017,.048,.023,12)
@@ -209,6 +208,17 @@ function tool(name){
   }else if(name==='lead'){
    b.round('plain',0x444544,0,-.13,0,.028,.14,.02,8)
    b.round('plain',0x9a7334,0,-.03,0,.025,.01,.025,8)
+  }else if(name==='mallet'){
+   b.tube('plain',0xc38c56,[[0,0,0],[0,.29,0]],.017,8)
+   b.tube('plain',0x855431,[[-.096,.26,0],[.096,.26,0]],.053,10)
+   for(const e of sides)b.tube('plain',0x4d4842,[[e*.064,.26,0],[e*.08,.26,0]],.055,10)
+  }else if(name==='iron'){
+   b.tube('plain',0x635953,[[0,0,0],[0,.21,0]],.014,7)
+   b.box('plain',0x827973,0,.21,0,.06,.032,.012)
+  }else if(name==='rod'){
+   const points=Array.from({length:9},(_,j)=>[0,j*.36,-.007*j*j])
+   b.tube('plain',0xad8556,points,v=>.017-.014*v,7)
+   b.tube('plain',0x4d382a,[[0,0,0],[0,.34,0]],.019,7)
   }else if(name==='mop'){
    b.tube('plain',0xbc8548,[[0,0,0],[0,1.56,0]],.019,8)
    b.round('plain',0x72563b,0,.085,0,.056,.085,.056,10)
@@ -223,7 +233,20 @@ function tool(name){
  }
  return tools.get(name).clone()
 }
-const carried={net:'netting',angle:'rod',tune:'lute',hammer:'hammer',read:'books',stir:'pan',sweep:'broom',bring:'basket'}
+// The hands are in the same frame as the town's working poses.
+// Mount light props at the grip, so the arm carries the tool through the stroke.
+function carry(b,name,joint,x,y,z,tilt=0,turn=0,roll=0,size=1){
+ const m=['mallet','iron','rod'].includes(name)?tool(name):single(name)
+ const grip=new T.Group()
+ grip.rotation.set(tilt,turn,roll);grip.position.y=joint==='chest'?0:-.085
+ m.position.set(x,y,z);grip.add(m);grip.scale.setScalar(size);b[joint].add(grip)
+ return grip
+}
+const carried={
+ angle:['rod','hand1',0,-.22,0,-2.1],tune:['lute','chest',.03,-.335,-.2,0,0,1.05,.95],
+ hammer:['hammer','hand1',0,-.07,0,-1.75,pi/2],read:['ledger','hand1',-.036,-.08,-.012,.1],
+ stir:['pan','hand1',0,-.02,.17,1.05]
+}
 function work(p,q,t,far){
  const {bones:b,group:g}=p,job=q.job,near=far<40
  const show=near?job:''
@@ -243,8 +266,8 @@ function work(p,q,t,far){
   }else if(show==='haul'||show==='sound'){
    g.add(p.gear=tool('line'),p.other=tool(show==='sound'?'lead':'line'))
   }else if(show==='caulk'){
-   p.gear=given(g,'mallet');p.other=given(g,'caulker')
-  }else if(carried[show])p.gear=given(g,carried[show])
+   p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
+  }else if(carried[show])p.gear=carry(b,...carried[show])
  }
  const grip=(s,x,y,z,dx,dy,dz)=>{
   p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
