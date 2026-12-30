@@ -267,7 +267,7 @@ export function undergroundStream({clock,lamp},river){
 // change abruptly across an edge and the fine inclusions continue
 // through it. Both go dark together when the light leaves the room.
 export function quartzGlass(lamp){
- const mat=new MeshBasicMaterial({name:'Quartz',vertexColors:true,transparent:true,opacity:.78,depthWrite:false,side:DoubleSide,fog:false})
+ const mat=new MeshBasicMaterial({name:'Quartz',vertexColors:true,transparent:true,opacity:.61,depthWrite:false,side:DoubleSide,fog:false})
  mat.forceSinglePass=true
  mat.kw={key:'mine quartz',colour:({normal})=>{
   const p=varying(positionGeometry),eye=cameraPosition.sub(positionWorld).normalize()
@@ -281,8 +281,8 @@ export function quartzGlass(lamp){
   const catchLight=glint.add(edge.mul(.27),smoothstep(.82,.9,grain).mul(.32))
   const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(3.4))
   const tip=attribute('uv','vec2').y
-  const inside=smoothstep(.58,1,tip).mul(milk.mul(.24).add(.1),edge.mul(.51).add(.49))
-  return cloud.mul(tip.mul(.29).oneMinus()).add(catchLight).mul(vec3(1,.91,.78)).add(vec3(1,.88,.65).mul(inside)).mul(beam)
+  const inside=smoothstep(.69,.99,tip).mul(milk.mul(.39).add(.14),edge.mul(.4).add(.6))
+  return cloud.mul(tip.mul(.29).oneMinus()).add(catchLight).mul(vec3(1,.91,.78)).add(vec3(1,.83,.56).mul(inside)).mul(beam)
  }}
  return mat
 }
