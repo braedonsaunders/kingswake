@@ -5,6 +5,7 @@ import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
+ liner:{steel:true,trophy:'supper',paint:0x245848,cloth:0x8c3939,lining:0xffedd5,strake:0xfff2d3,panes:8,table:[1.55,3.35,1.51,2.63],lights:[.658,.73,.749,.826,.841,.93]},
  brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[.94,1.89,1,1.4],lights:[.684,.78,.812,.923]},
  crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[1.46,2.29,1.91,1.65],lights:[.646,.729,.76,.837,.869,.956]},
  swift:{paint:0x375e61,cloth:0x476c74,panes:3},
@@ -88,7 +89,7 @@ function descend(a,q,X,Z){
 // The chart table unships whenever an owner uses its floor for a fitting.
 export function chartTable(c,list){
  if(!c.glass?.table)return
- const [x,back,w,d]=c.glass.table,z=c.end-back,chairs=c.glass.trophy==='pike'?.31:0
+ const [x,back,w,d]=c.glass.table,z=c.end-back,chairs=c.glass.trophy==='pike'||c.glass.trophy==='supper'?.31:0
  if(list.some(f=>{
   if(!furniture[f.kind]?.h)return false
   const [u,v]=extents(f)
