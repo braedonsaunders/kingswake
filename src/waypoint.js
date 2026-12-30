@@ -1,4 +1,11 @@
 import {pad} from './pad.js'
+import {kinds} from '../shared/gazetteer.js'
+
+// Shops, inns and vehicles have pins too, but no entry in the gazetteer.
+export function placeCard(q){
+ if(!q.id)return {...q,kindName:'Waypoint'}
+ return {...q,key:'p.'+q.id,place:true,kindName:kinds[q.kind]}
+}
 
 // The same mark is used by the Lake Book and the helm. It is separate from
 // temporary quest clues and from the pilot's instructions to change course.

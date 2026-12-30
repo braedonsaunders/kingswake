@@ -6,13 +6,13 @@ import './lakemap.css'
 import {pad,cap} from './pad.js'
 import {icon} from './icons.js'
 import {besideMark,chartKeys,parts,order,rail} from './chartCard.js'
-import {chartControls,mark,sameMark} from './waypoint.js'
+import {chartControls,mark,sameMark,placeCard} from './waypoint.js'
 import {callsAt,rounds,shipOf} from '../shared/steamers.js'
 import {most} from '../shared/archery.js'
 import {stolen,stolenById} from '../shared/magpies.js'
 import {racers,marbleRanks} from '../shared/youngsters.js'
 import {races,raceById,cupNames,clock} from '../shared/races.js'
-import {places,ranks,nextRank} from '../shared/places.js'
+import {places,ranks,nextRank,placeById} from '../shared/places.js'
 import {kinds} from '../shared/gazetteer.js'
 import {oddPage,found} from './wonders/book.js'
 import {oddThings} from '../shared/wonders.js'
@@ -272,7 +272,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(best)return read(best.key)
   const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<tools.hand())
   if(q.track)return {...q,kindName:{steamer:'Steamer',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
-  if(hit?.place)return read('p.'+hit.place.id)
+  if(hit?.place)return placeCard(hit.place)
   if(hit?.wonder)return read('s.'+hit.wonder.id)
   if(hit?.cave)return read('c.'+hit.cave.id)
   if(hit?.echo)return read('e.'+hit.echo.id)
@@ -293,7 +293,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const [kind,id]=[key[0],key.slice(2)]
   if(kind==='u')chosen={...survey.find(q=>q.key===key),resource:true}
   if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:'Town'}}
-  if(kind==='p'){const q=places.find(q=>q.id===id);chosen={...q,place:true,kindName:kinds[q.kind]}}
+  if(kind==='p'){const q=placeById.get(id);if(q)chosen=placeCard(q)}
   if(kind==='c'){const q=caveById.get(id);if(q)chosen={id,name:q.name,x:q.x,z:q.z,kindName:q.kind,text:q.text}}
   if(kind==='s'){
    const s=sites.find(s=>s.id===id),met=found(g.p,s)
