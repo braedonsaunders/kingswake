@@ -3,7 +3,7 @@ import * as T from 'three'
 import {transcoder,layerView,queueUpload} from './surfaces.js'
 import {heads,garments,headNo} from './kinds.js'
 import {loadKtx2Progressive} from './ktxStream.js'
-import {PRI,isCurtain} from './streamQueue.js'
+import {PRI,isCurtain,bump} from './streamQueue.js'
 // What everybody is made of, as far as the light can tell: skin, hair, and all
 // the cloth there is on the lake in one stack of pictures. Each corner knows
 // which garment it belongs to and which vat that garment came out of, so a dye
@@ -48,6 +48,33 @@ function layArr(arr,targets,k,layer,real,maxW=0){
   const width=Math.ceil(m.width/block)*block,rows=Math.ceil(m.height/block)
   gpu.backend.device.queue.writeTexture({texture:targets[k],origin:[0,0,layer],mipLevel},m.data,{bytesPerRow:m.data.byteLength/rows},[width,rows*block,1])
  })
+}
+// Most clothing can wait for the opening to finish. A person already
+// beside the player needs both maps before then. A cache hit can queue
+// the full transcode under a different key from the first visit.
+function bringForward(base){
+ for(const suffix of ['.c.ktx2','.n.ktx2']){
+  const path=base+suffix
+  if(!bump('ktx-lo:'+path)&&!bump('ktx-full:'+path))bump('ktx-hi:'+path)
+ }
+}
+export function outfitted(material){
+ const {portrait,hair,outfit}=material.userData
+ if(!gpu||!outfit)return true
+ let ready=true
+ for(const f of [portrait,hair]){
+  if(!f?.id||f.street)continue
+  f.seat(true)
+  bringForward('/folk/heads/'+f.id)
+  ready=false
+ }
+ for(const n of outfit){
+  const skin=n==='m'||n==='w',layer=skin?(n==='m'?0:1):layerOf(n)
+  if(layer==null||there[layer]||thereHi[layer])continue
+  bringForward(skin?'/folk/skin-'+n:'/folk/wear/'+n)
+  ready=false
+ }
+ return ready
 }
 // Fetches the pictures of whatever is about to be worn (256px prefix first via PRI.FIRST, full 1024px after).
 export function fetchCloth(list){

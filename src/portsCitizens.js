@@ -6,6 +6,7 @@ import {Mason,sides,tau,brass,gilt,honey,oak,lime} from './portsMason.js'
 import {has,size,single} from './props.js'
 import {band,lathe,norm} from './timbers.js'
 import {plumb} from './plumb.js'
+import {outfitted} from './cloth.js'
 import {submitted} from './webgpu/livingBatches.js'
 import {outdoors,dyed,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
@@ -292,7 +293,7 @@ export function actor(site,i,palette,successor=0){
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
  // Before the tailor finishes the geometry is a single empty triangle.
  const prepared=()=>group.visible&&body.visible&&body.geometry.attributes.position.count>3
- return {group,key,successor,speak,guest,prepared,ready:()=>prepared()&&submitted(body),dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,key,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
