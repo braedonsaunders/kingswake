@@ -108,19 +108,24 @@ export function mapTools(chart){
   if(sig!==bayKey){bayKey=sig;bayMap=roomMap(builds,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45})}
   return bayMap
  }
- function survey(){
-  if(paths)return
-  const start=performance.now()
-  paths=chart.coast.map(ring=>{
+ // A full chart has thousands of rings. Trace a few at a time on
+ // shore. Opening the map finishes the same job before its first draw.
+ function* traceChart(){
+  paths=[]
+  for(const ring of chart.coast){
    const path=new Path2D()
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
-   for(const [x,z] of ring){
+   for(let i=0;i<ring.length;i++){
+    if(i&&!(i%2048))yield
+    const [x,z]=ring[i]
     x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)
     path.lineTo(x,z)
    }
    path.closePath()
-   return {path,x0,x1,z0,z1}
-  })
+   paths.push({path,x0,x1,z0,z1})
+   if(!(paths.length%16))yield
+  }
+  yield
   roads=roadLines.flatMap(r=>{
    if(!r.wide)return [[r.number,r[2],r[3]]]
    const [a,b]=r.wide,p=r[3]
@@ -132,22 +137,34 @@ export function mapTools(chart){
   })
   roads.sort((a,b)=>(a.number?1:0)-(b.number?1:0))
   if(!land_)return
-  ponds=land_.waters.filter(w=>!w.gone).map(w=>{
+  yield
+  for(const w of land_.waters){
+   if(w.gone)continue
    const path=new Path2D()
    for(const p of w.rings){path.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)path.lineTo(p[i],p[i+1]);path.closePath()}
-   return {path,x0:w.box[0],z0:w.box[1],x1:w.box[2],z1:w.box[3],size:Math.sqrt(w.area),name:w.name,kind:w.kind,w}
-  })
-  brooks=land_.streams.map(q=>{
+   ponds.push({path,x0:w.box[0],z0:w.box[1],x1:w.box[2],z1:w.box[3],size:Math.sqrt(w.area),name:w.name,kind:w.kind,w})
+   if(!(ponds.length%16))yield
+  }
+  for(const q of land_.streams){
    const path=new Path2D(),p=q.points
    path.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)path.lineTo(p[i],p[i+1])
-   return {path,x0:q.box[0],z0:q.box[1],x1:q.box[2],z1:q.box[3],half:q.half,name:q.name,points:p}
-  })
+   brooks.push({path,x0:q.box[0],z0:q.box[1],x1:q.box[2],z1:q.box[3],half:q.half,name:q.name,points:p})
+   if(!(brooks.length%32))yield
+  }
   // One label for each named water: the largest piece, or the middle of the
   // longest run of a creek. Nothing smaller than its own name is worth it.
   const best=new Map()
-  for(const q of ponds)if(q.name){const k=q.name+Math.round(q.x0/9000);if(!(best.get(k)?.size>q.size))best.set(k,{name:q.name,size:q.size,...middle(q.w)})}
+  for(const q of ponds)if(q.name){const k=q.name+Math.round(q.x0/9000);if(!(best.get(k)?.size>q.size)){best.set(k,{name:q.name,size:q.size,...middle(q.w)});yield}}
   for(const q of brooks)if(q.name){const k=q.name,l=Math.hypot(q.x1-q.x0,q.z1-q.z0),n=q.points.length>>2;if(!(best.get(k)?.size>l*.3))best.set(k,{name:q.name,size:l*.3,x:q.points[2*n],z:q.points[2*n+1],creek:true})}
   names=[...best.values()].filter(q=>!places.some(p=>p.name===q.name&&Math.hypot(p.x-q.x,p.z-q.z)<Math.max(4000,q.size*1.5))).sort((a,b)=>b.size-a.size)
+ }
+ let job=traceChart()
+ function survey(ms=Infinity){
+  if(!job)return
+  const start=performance.now()
+  do{
+   if(job.next().done){job=null;break}
+  }while(performance.now()-start<ms)
   performance.measure('ship.chart',{start})
  }
  // A point well inside the water, to hang its name on.
@@ -167,7 +184,14 @@ export function mapTools(chart){
  }
  // Drawn up while nobody is waiting for it.
  const idle=window.requestIdleCallback
- if(idle){const go=()=>{if(!paths)survey();else if(tiles.warm(4))return;idle(go)};idle(go)}
+ if(idle){
+  const go=deadline=>{
+   if(job)survey(deadline.didTimeout?1:Math.min(2,deadline.timeRemaining()))
+   else if(tiles.warm(4))return
+   idle(go,job?{timeout:120}:undefined)
+  }
+  idle(go,{timeout:120})
+ }
  const map={x:(minX+maxX)/2,z:(minZ+maxZ)/2,zoom:1}
  const dial={x:0,z:0,zoom:1}
  const point=(view,x,y)=>({x:view.x+(x-view.width/2)/view.scale,z:view.z+(y-view.height/2)/view.scale})
