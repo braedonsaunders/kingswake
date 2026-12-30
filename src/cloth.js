@@ -92,7 +92,9 @@ const faces=new Map(),pages=new Map()
 function portrait(f,c,n){
  adopt(f.map,c);adopt(f.normal,n);f.ready=true
  f.page=null
- if(f.side!=null)seat(f,f.side)
+ // Hair or a close-up can upload the individual map before the first
+ // crowd draw. Fill the atlas while its decoded pixels are still here.
+ seat(f,f.side??T.FrontSide)
 }
 function seat(f,side){
  if(f.page&&f.page!==blankPage)return
