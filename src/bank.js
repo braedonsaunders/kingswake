@@ -216,7 +216,7 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
 export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z),rock=mat){
  const mesh=new T.Group(),ground=new Float32Array(SIZE*SIZE)
  const bands=new Map(),shown=new Map()
- let low=Infinity,high=-Infinity,done=0
+ let low=Infinity,high=-Infinity,done=0,lastCut
  for(let j=-1,k=0;j<=n;j++)for(let i=-1;i<=n;i++,k++){
   const h=ground[k]=chart.source.height(x+i*unit,z+j*unit)
   low=Math.min(low,h);high=Math.max(high,h)
@@ -227,6 +227,12 @@ export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z),rock=mat){
   mesh.remove(s.mesh);s.mesh.geometry.dispose();shown.delete(i)
  }
  function update(edits,eye=0,inside=false,all=false){
+  if(done&&edits[done-1]!==lastCut){
+   for(const [i,s] of shown)release(i,s)
+   bands.clear();done=0
+   for(let i=first;i<=last;i++)bands.set(i,[])
+  }
+  lastCut=edits.at(-1)
   for(;done<edits.length;done++){
    const e=edits[done],lo=Math.floor((strokeLow(e)-2)/bandHeight),hi=Math.floor((strokeHigh(e)+2)/bandHeight)
    for(let i=lo;i<=hi;i++){
