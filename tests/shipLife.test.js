@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vessel,hulls,loadTime} from '../shared/navy.js'
 import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
-import {shipLife,watches,orders,makeRoom,companyLife} from '../shared/shipLife.js'
+import {shipLife,watches,orders,makeRoom,companyLife,cabinWatch} from '../shared/shipLife.js'
 
 const ship=(hull,id=7)=>vessel(id,{x:-17000,z:1500},hull)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -161,6 +161,32 @@ test('Goshawk crews face the slung tables and Northern Star uses her passenger b
    const q=night.find(p=>p.job==='nap'&&distance(a,p)<.01)
    assert.ok(q,a.place)
    assert.equal(q.hammock,a.place.startsWith('hammock'))
+  }
+ }
+})
+
+test('The six cabin watches follow the ship clock and make room for a refit',()=>{
+ const expected={frigate:['reckon','apple','log'],crown:['feed','petition','tally'],liner:['flowers','greet','tally'],schooner:['wind','pennants','nap'],brig:['muster','prize','study'],packet:['letters','doze','tally']}
+ for(const [hull,duties] of Object.entries(expected)){
+  const s=ship(hull,1)
+  for(const [i,t] of [90,hull==='packet'?864:hull==='crown'?745:1220,1750].entries()){
+   const o=orders(s,t),at=()=>{
+    const watch=Array.from({length:5},(_,j)=>shipLife(s,t,j,o))
+    const piano=cabinWatch(s,t,watch,o,[])
+    return {watch,piano}
+   }
+   s.cabinOpen=false
+   assert.equal(at().watch[4].hidden,true,hull)
+   s.cabinOpen=true
+   const {watch,piano}=at()
+   assert.equal(watch[4].job,duties[i],hull)
+   assert.equal(watch[4].hidden,false)
+   assert.equal(!!piano,hull==='liner'&&i===1)
+   assert.equal(!!watch[4].goose,hull==='crown')
+   assert.deepEqual(at().watch[4],watch[4])
+   s.furniture=[{id:5,kind:'bench',x:0,z:watch[4].z}]
+   assert.ok(!at().watch[4].cabin)
+   delete s.furniture
   }
  }
 })

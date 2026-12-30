@@ -1,5 +1,6 @@
 import {hulls,clamp,bearing,loadTime} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
+import {cabinOf,chartTable,stateStep,inCabin} from './cabins.js'
 import {weatherAt} from './skies.js'
 
 const {abs,sin,cos,hypot,atan2,floor,round,min,max,PI}=Math
@@ -250,7 +251,7 @@ export function makeRoom(hull,watch,players){
  const d=hullPlan(hull)
  for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
-  if(q.lower||q.height){
+  if(q.cabin||q.lower||q.height){
    if(players.some(p=>distance(q,p)<.55))q.hidden=true
    continue
   }
@@ -356,7 +357,7 @@ export function companyLife(s,t,watch,o){
  const time=(t+abs(s.id)*3.7)%84,cards=time<24
  if(!cards&&(time<40||time>51))return
  const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
- const resting=p=>p&&!p.walk&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
+ const resting=p=>p&&!p.walk&&!p.cabin&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
  for(let i=0;i<watch.length;i++){
   const a=watch[i]
   if(!resting(a))continue
@@ -377,6 +378,69 @@ export function companyLife(s,t,watch,o){
     if(c){face(c,a);c.job='chat';c.first=false;c.since=time-40}
    }
    return
+  }
+ }
+}
+
+// The fourth and fifth hands take the cabin watch. A captain who has
+// replaced a desk or lifted a platform gets the hands back on deck.
+const cabins=new Set(['frigate','crown','liner','schooner','brig','packet'])
+export function cabinWatch(s,t,watch,o,players){
+ if(!cabins.has(s.hull)||o.fight||s.fire||o.repair||s.flood||!watch[4])return
+ const c=cabinOf(s.hull),list=s.furniture||c.fitted,{end,bed,box}=c
+ if(list.some(p=>p.id>=0)||s.hull==='liner'&&list.length)return
+ const table=chartTable(c,list)
+ if(!table&&s.hull!=='liner')return
+ const hour=t%2400,night=hour>1530&&hour<2280,dawn=hour<225||hour>=2280
+ const visitor=players.find(p=>inCabin(c,p)),open=!!(s.cabinOpen||visitor)
+ function post(i,job,x,z,yaw,up=0){
+  const q=watch[i]
+  if(!q)return
+  Object.assign(q,{x,z,y:c.floor+stateStep(c,list,z)+up,yaw,job,walk:0,wet:false,below:false,hidden:!open,cabin:true,lower:false})
+  if(visitor&&job!=='nap'){
+   q.look=atan2(x-visitor.x,z-visitor.z)
+  }
+  return q
+ }
+ switch(s.hull){
+  case 'frigate':{
+   // Dividers at noon. After supper, an apple has been promoted
+   // to the rank of paperweight.
+   post(4,night?'log':hour<510?'reckon':hour>1050?'apple':'chart',-.84,table.z-.23,-PI/2)
+   break
+  }
+  case 'crown':{
+   const q=post(4,night?'tally':hour<610||hour>1180?'feed':'petition',box.x-.76,end-1.04,0)
+   const peck=t%18
+   q.peck=clamp(min(peck-11,15-peck)*1.7,0,1)
+   q.yaw=-(PI-.81)*(q.job==='feed'?1:q.peck)
+   q.goose={x:box.x-.043,z:box.z,y:q.y+.624}
+   break
+  }
+  case 'liner':{
+   const evening=hour>=1120&&hour<1490
+   post(4,night?'tally':hour<850?'flowers':'greet',-1.36,end-2.07,.23)
+   post(3,evening?'piano':'study',.435,end-1.545,PI)
+   return evening
+  }
+  case 'schooner':
+   if(night)post(4,'nap',bed.x,bed.z,0,.588)
+   else{
+    const toBed=clamp(1-min(abs(hour-1530),abs(hour-2280))/1.65,0,1)
+    const x=table.x-.81,z=table.z+.27
+    if(toBed){
+     const q=post(4,'walk',x+(bed.x-x)*toBed,z+(bed.z-z)*toBed,hour<1800?PI*.74:-PI*.26,.588*max(0,toBed*2-1))
+     q.walk=.56
+    }else post(4,dawn?'wind':hour>970?'pennants':'course',x,z,dawn?-.71:hour>970?PI:-PI/2)
+   }
+   break
+  case 'brig':
+   post(4,night?'study':hour<420?'muster':'prize',table.x,table.z-.63,hour<420?1.56:PI)
+   break
+  case 'packet':{
+   const doze=hour>750&&hour<1030
+   post(4,doze?'doze':night?'tally':'letters',table.x,table.z+.83,0)
+   break
   }
  }
 }

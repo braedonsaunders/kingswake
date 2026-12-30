@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {shipLife,orders,makeRoom,companyLife} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch} from '../shared/shipLife.js'
+import {cabinOf,inCabin,shipLocal} from '../shared/cabins.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
 import {Mason,pigments,sides} from './portsMason.js'
@@ -21,7 +22,7 @@ export function company(root,s,k,deck,detail,wheel){
  const {B,hands,half,width,floorY}=k,foe=s.id<0,folk=[]
  const own=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'],their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
  const count=min(detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
- let helmsman
+ let helmsman,goose,lastNote=-1,visiting=false
  let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
  const setCast=(g,v)=>g.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=v}})
  function muster(){
@@ -36,7 +37,7 @@ export function company(root,s,k,deck,detail,wheel){
   const kind=p.group.children[0].material.userData.kind
   let n=0
   p.kind=kind;p.look=outfit(kind,()=>hash(++n+i*11,s.id))
-  p.index=i
+  p.index=i;p.hull=s.hull
   dressForDeck(p,false,foe)
   if(i===2||i===5)p.bones.chest.add(p.scarf=tool('scarf'))
   if(!crewCast)setCast(p.group,false)
@@ -144,6 +145,29 @@ export function company(root,s,k,deck,detail,wheel){
   }
   const o=orders(s,t,list,day)
   const watch=folk.map((p,i)=>s.hp>0&&i<s.crew&&shipLife(s,t,i,o,p.last))
+  const playing=cabinWatch(s,t,watch,o,players)
+  if(playing&&far<32)lastNote=playPiano(list?.sound,t,far,lastNote)
+  const host=watch[4]
+  if(host?.cabin){
+   const me=list?.viewer
+   const here=me&&(me.ship?.id===s.id&&me.deckhand||shipLocal(s,me.travel))
+   const inside=!!here&&inCabin(cabinOf(s.hull),here)
+   if(inside&&!visiting){
+    if(playing)list.note?.('A piano in the saloon')
+    if(host.job==='doze')list.note?.('The post can wait')
+   }
+   visiting=inside
+  }else visiting=false
+  if(host?.goose&&!host.hidden){
+   if(!goose){
+    goose=single('goose');goose.scale.setScalar(.703)
+    root.add(goose)
+   }
+   const a=host.goose,peck=(host.job==='feed'||host.peck)?.5+.5*sin(t*5.3):0
+   goose.position.set(a.x-.093*peck,a.y,a.z-.074*peck)
+   goose.rotation.set(.51*peck,pi+.51+.22*sin(t*1.47),.061*sin(t*3.5),'YXZ')
+   goose.visible=goose.matrixWorldAutoUpdate=true
+  }else if(goose)goose.visible=goose.matrixWorldAutoUpdate=false
   makeRoom(s.hull,watch,players)
   companyLife(s,t,watch,o)
   folk.forEach((p,i)=>{
@@ -162,9 +186,9 @@ export function company(root,s,k,deck,detail,wheel){
    const yaw=p.path.px==null?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
    g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
    p.path.x=q.x;p.path.z=q.z;p.path.yaw=-yaw
-   p.actor.act=q.job==='nap'?'sleep':null
+   p.actor.act=(q.job==='nap'||q.job==='doze')?'sleep':null
    p.update(t,q.walk,0,false,p.actor,t,null,p.path)
-   if(far<40&&p.wet!==q.wet)dressForDeck(p,q.wet,foe)
+   if(far<40&&(p.wet!==q.wet||p.cabin!==!!q.cabin))dressForDeck(p,q.wet,foe,!!q.cabin)
    // The head already casts the cap's shadow. Tiny fittings should
    // not cost another set of shadow draws for a whole harbour.
    const hat=p.cap?.children[0]
@@ -179,7 +203,11 @@ export function company(root,s,k,deck,detail,wheel){
     p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,.41,glance)
     p.bones.head.rotation.y+=glance*.36*(i%2?1:-1)
    }
-   if(q.look!=null)p.bones.head.rotation.y=clamp(wrap(q.look-yaw),-.95,.95)
+   if(q.look!=null){
+    const up=q.cabin?smoothstep(sin(t*.97+i),-.1,.57):1
+    p.bones.head.rotation.y=lerp(p.bones.head.rotation.y,clamp(wrap(q.look-yaw),-.95,.95),up)
+    p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,q.cabin?.12:0,up)
+   }
   })
  }}
 }
@@ -188,14 +216,20 @@ export const berth=(i,half,width)=>[(i%2?-1:1)*min(1.45,width(.72)-.55),.95-(i>>
 
 const shirts=['gansey workpants boots','stripes trousers boots','shirt workpants boots','shirt workpants','overalls boots','gansey trousers boots','cable trousers boots','shirt workpants boots','smock workpants boots']
 const colours=[0x244056,0xd8ceb6,0xb59e80,0x829bac,0x45535d,0x854736,0x5a624d,0xbeac91,0x444449]
-function dressForDeck(p,wet,foe){
+const uniforms={frigate:0x1b3550,crown:0x543251,liner:0x264640,schooner:0x28646b,brig:0x233c59,packet:0x3b485e}
+function dressForDeck(p,wet,foe,cabin=false){
  const {kind,index:i,look}=p
- p.wet=wet
+ p.wet=wet;p.cabin=cabin
  const wear=wet?['shirt','jacket','workpants','boots']:shirts[i].split(' ')
  const hat=wet?'souwester':['peaked','tuque','peaked',null,'felt','peaked','tuque',null,'peaked'][i]
- const l={...look,wear,top:foe?0x503a34:colours[i],bottom:[0x574732,0x373940,0x645344,0x3d4852][i%4],second:wet?0xa06f2c:0x343c42}
+ const l={...look,wear,hair:[0x2b1e13,0x754936,0x312213,0x241811,0x544839,0x3e2818,0xaba392,0x885631,0x645c54][i],top:foe?0x503a34:colours[i],bottom:[0x574732,0x373940,0x645344,0x3d4852][i%4],second:wet?0xa06f2c:0x343c42}
+ if(cabin){
+  l.wear=p.hull==='schooner'?['stripes','trousers','boots']:p.hull==='liner'||p.hull==='packet'?['waistcoat','shoes']:['shirt','frock','trousers','shoes']
+  l.top=p.hull==='schooner'?0xead6b5:0xf8edd7;l.second=uniforms[p.hull];l.bottom=0x313339
+  if(p.hull==='liner'&&i===3)l.second=0x742938
+ }
  if(!fits(kind,l))l.hairStyle=kind==='deckhand'?'w08':'m04'
- if(hat)l.hat={name:hat,tint:wet?0xb38035:i%2?0x803426:0x323634,lean:(i%3-1)*.05}
+ if(hat&&(!cabin||p.hull==='frigate'||p.hull==='brig'))l.hat={name:hat,tint:wet?0xb38035:i%2?0x803426:0x323634,lean:(i%3-1)*.05}
  p.cap?.removeFromParent();p.cap?.release()
  p.cap=clothe(p.group,kind,l)
 }
@@ -205,7 +239,18 @@ const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
 function tool(name){
  if(!tools.has(name)){
   const b=new Mason()
-  if(name==='scarf'){
+  if(name==='telltale'){
+   b.tube('plain',0x8e5728,[[0,-.075,0],[0,.15,0]],.008,6)
+   for(const e of sides)b.tube('plain',e>0?0xc13b24:0xe6c381,[[0,.09+e*.043,0],[.081,.08+e*.04,-.02],[.16,.04+e*.036,.023],[.273,.058+e*.034,.05]],.012,5)
+  }else if(name==='pen'){
+   b.tube('plain',0x593b21,[[0,-.075,0],[0,.17,0]],.007,7)
+   b.tube('plain',0xcf9841,[[0,-.086,0],[0,-.061,0]],.006,7)
+   b.tube('plain',0xf2e3c9,[[0,.082,0],[0,.151,0],[.023,.241,0]],u=>.015*sin(pi*u)+.002,6)
+  }else if(name==='mail'){
+   b.box('plain',0xf3e5bc,0,0,0,.188,.006,.131)
+   for(const e of sides)b.tube('plain',0xbfad89,[[e*.091,.005,-.062],[0,.005,.019]],.002,4)
+   b.round('plain',0x9d3027,0,.006,.017,.012,.004,.012,8)
+  }else if(name==='scarf'){
    const red=0x9a3929
    b.tube('plain',red,Array.from({length:17},(_,i)=>[.093*sin(i*pi/8),.44-.024*cos(i*pi/8),-.109*cos(i*pi/8)]),.019,8)
    b.round('plain',red,0,.388,-.125,.019,.032,.021)
@@ -340,7 +385,12 @@ function work(p,q,t,far){
   p.show=show
   p.gear?.removeFromParent();p.other?.removeFromParent()
   p.gear=p.other=null
-  if(show==='swab'){
+  if(show==='wind')g.add(p.gear=tool('telltale'))
+  else if(show==='apple')g.add(p.gear=tool('pen'),p.other=single('apple'))
+  else if(show==='letters'||show==='petition')g.add(p.gear=tool('mail'))
+  else if(['log','prize','chart','course','reckon'].includes(show))g.add(p.gear=tool('pen'))
+  else if(show==='flowers'||show==='feed'||show==='study')g.add(p.gear=single(show==='feed'?'loaf':show==='study'?'ledger':'flowers'))
+  else if(show==='swab'){
    g.add(p.gear=tool('mop'),p.other=single('bucket'))
    p.other.scale.setScalar(.74);p.other.position.set(.38,0,-.06)
   }else if(show==='cask'){
@@ -359,7 +409,7 @@ function work(p,q,t,far){
    }else if(show==='paint'){
     g.add(p.other=single('bucket'));p.other.scale.setScalar(.63);p.other.position.set(-.36,0,-.2)
    }
-  }else if(show==='nap'&&!q.below){
+  }else if(show==='nap'&&!q.below&&!q.cabin){
    g.add(p.gear=single('coil'));p.gear.position.z=.62
   }else if(show==='eat'){
    p.gear=carry(b,...carried.eat)
@@ -381,6 +431,7 @@ function work(p,q,t,far){
   p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
  }
  if(!near){if(!q.walk)p.act.do('watch',1,t);return}
+ if(q.cabin&&job!=='nap'){cabinPose(p,q,t,grip);return}
  if(q.progress!=null){
   // Stay below the breech as she comes in. Sponge, pass the round
   // forward, then both shoulders go into running out the carriage.
@@ -410,7 +461,8 @@ function work(p,q,t,far){
   b.chest.rotation.x=(q.hammock?-.45:q.below?-.06:-.17)+.017*sin(t*1.4);b.head.rotation.x=-.16
   for(const e of sides){
    b['arm'+e].rotation.set(.23,.42*e,-e*.09)
-   b['elbow'+e].rotation.x=.89
+   b['elbow'+e].rotation.x=q.cabin?.53:.89
+   if(q.cabin)p.grasp(e,.56)
    b['thigh'+e].rotation.x=q.hammock?.69:.19;b['calf'+e].rotation.x=q.hammock?-.48:-.32
   }
  }else if(job==='cards'||job==='deal'){
@@ -546,4 +598,104 @@ function work(p,q,t,far){
    p.grasp(1,.95);p.grasp(-1,.85)
   }
  }
+}
+
+// The steward knows one little dance. The two hands and the hammers
+// follow the lake clock, even if two listeners arrive on different bars.
+const tune=[67,71,74,76,74,71,69,72,76,79,78,74,71,67,69,74,72,69,66,69,74,71,69,67]
+const bass=[43,48,47,38]
+function playPiano(sound,t,far,last){
+ const beat=floor(t*3.6)
+ if(last===beat||!sound?.music||sound.ctx.state!=='running'||!sound.options.music||sound.options.mute)return beat
+ const ctx=sound.ctx,now=ctx.currentTime
+ // The high partials die out first, leaving the string to ring.
+ const strike=(key,gain)=>{
+  const v=gain*(1-smoothstep(far,4,32))*sound.options.music/100
+  for(const [ratio,weight,ring] of [[1,1,1.39],[2.002,.51,.83],[3.007,.24,.52],[5.02,.16,.22]]){
+   const note=ctx.createOscillator(),level=ctx.createGain()
+   note.frequency.value=440*2**((key-69)/12)*ratio
+   level.gain.setValueAtTime(0,now)
+   level.gain.linearRampToValueAtTime(v*weight,now+.006)
+   level.gain.exponentialRampToValueAtTime(.000001,now+ring)
+   note.connect(level).connect(sound.music)
+   note.start(now);note.stop(now+ring)
+  }
+ }
+ strike(tune[beat%24],beat%3?.016:.024)
+ if(beat%3===0)strike(bass[floor(beat/6)%4]+(beat%6?12:0),.017)
+ return beat
+}
+function cabinPose(p,q,t,grip){
+ const {bones:b,gear:m}=p,{job}=q
+ const habit=smoothstep(sin(q.time*.42),.72,.96)
+ const sit=['apple','chart','log','reckon','prize','muster','study','piano'].includes(job)
+ if(sit)p.act.do('sit',1,t)
+ const point=(e,x,y,z)=>grip(e,x,y,z,0,0,-1)
+ const rest=(e,x,y,z)=>p.hold(e,palm.set(x,y,z),along.set(0,0,-1))
+ if(job==='piano'){
+  const beat=q.time*3.6,k=floor(beat),lift=sin(pi*(beat-k))
+  b.chest.rotation.x=-.26+.044*sin(beat);b.head.rotation.x=-.28;b.head.rotation.y=.15*sin(beat*.31)
+  const key=i=>tune[i%24]
+  const x=.13+(lerp(key(k),key(k+1),smoothstep(beat-k,.43,.96))-71)*.019
+  rest(1,x,.797+.049*lift,-.51)
+  // Even the little flourish gets an extravagant finish.
+  rest(-1,-.22+.043*cos(beat),.791+.029*lift+(k%24===23?.23*lift:0),-.492)
+  p.grasp(1,.28);p.grasp(-1,.26)
+ }else if(job==='flowers'||job==='feed'){
+  const smell=job==='flowers'?habit:0,flinch=job==='feed'?q.peck:0
+  b.chest.rotation.x=-.16+.27*flinch-.14*smell;b.head.rotation.x=-.25+.26*flinch-.21*smell
+  const y=1.01+.21*smell+.17*flinch,z=-.37+.15*smell
+  for(const e of sides)grip(e,e*.079,y,z,0,1,0)
+  m.scale.setScalar(job==='feed'?.65:1)
+  m.position.set(0,y-.066,z)
+ }else if(job==='petition'||job==='letters'){
+  const offer=.5+.5*sin(t*1.56)
+  b.chest.rotation.x=-.24-.17*offer;b.head.rotation.x=-.37
+  const pull=job==='petition'?q.peck:0
+  point(1,.1,1.11-.074*offer+.31*pull,-.36-.17*offer)
+  m.position.copy(fist(b,1));m.rotation.x=.5-.46*offer
+  // The postmaster tries each seal twice.
+  point(-1,-.106,.997+.122*abs(sin(5*t)),-.45)
+  b.head.rotation.y+=.45*pull
+ }else if(job==='doze'){
+  const startle=smoothstep(sin(t*.65),.87,.98)
+  crouch(b,.14*(1-startle))
+  b.chest.rotation.x=-.85+.74*startle;b.head.rotation.x=-.42+.72*startle
+  for(const e of sides)rest(e,.14*e,1-.05*startle,-.57)
+ }else if(job==='study'){
+  b.head.rotation.x=-.31;b.chest.rotation.x=-.18
+  for(const e of sides)point(e,.118*e,.91,-.33)
+  m.rotation.set(0,pi/2,.17);m.position.set(0,.81,-.34);m.scale.setScalar(.78)
+ }else if(job==='apple'||job==='log'||job==='chart'||job==='prize'||job==='course'||job==='reckon'){
+  const check=habit*(job==='prize'||job==='apple'?1:0),z=job==='course'?-.52:-.441
+  b.chest.rotation.x=(sit?-.32:-.77)+.17*check
+  b.head.rotation.x=-.31+.22*check;b.head.rotation.y=.11*sin(t*1.9)
+  const u=.082*sin(t*2.35)+.018*sin(t*16)
+  grip(1,.1+u,.927+.012*sin(t*17)+check*.27,z+.14*check,0,1,0)
+  m.position.copy(fist(b,1));m.rotation.z=.24+.17*sin(t*8)+.52*check
+  m.rotation.x=.18*cos(t*7)
+  // The officer measures his moustache with the quill.
+  if(job==='prize'&&check)b.head.rotation.z=-.17*check
+  if(job==='apple'){
+   rest(-1,-.18,.868+check*.37,z+.06+check*.21)
+   p.grasp(-1,.72)
+   p.other.position.copy(fist(b,-1)).add(end.set(.025,-.014,-.021))
+  }else rest(-1,-.18,.86,z+.06)
+ }else if(job==='muster'){
+  b.chest.rotation.y=.2;b.head.rotation.y=.16
+  rest(-1,-.19,1.04+.08*sin(t*2),-.64);p.grasp(-1,.59)
+  rest(1,.16,.69,-.23)
+ }else if(job==='wind'){
+  b.head.rotation.x=.09
+  grip(1,.06,1.68-.25*habit,-.32,0,1,0)
+  m.position.copy(fist(b,1));m.rotation.set(.06,.43*sin(t*8),.077*cos(t*12))
+ }else if(job==='pennants'){
+  // Five pennants. Count to six, then start all over again.
+  const a=(floor(t*1.2)%6-2.5)*.117
+  b.head.rotation.set(.41,-a,0)
+  rest(1,a,1.79,-.42)
+ }else if(job==='greet'){
+  p.act.do('wave',1,t)
+  b.chest.rotation.x-=habit*.56
+ }else p.act.do(job,1,t,q)
 }
