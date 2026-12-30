@@ -202,7 +202,7 @@ export function skyMaterial(u,quality){
   })
   return spill
  })
- function upperSky(d,up,uv,p,shapes,flakes,ceiling){
+ function upperSky(d,up,uv,p,shapes,ceiling){
   const solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
   const lit=dot(sunDir,moonDir).oneMinus().mul(.5).clamp()
   const glare=pow(max(0,dot(d,lightDir)),9).mul(mix(lit,1,day)).toVar()
@@ -218,6 +218,7 @@ export function skyMaterial(u,quality){
    base.addAssign(boreal(d,fract(mul(52.9829189,fract(dot(pixel.add(mul(97,fract(drift.mul(13.71)))),vec2(.06711056,.00583715)))))).mul(day.oneMinus()))
   })
   const weather=max(ceiling,weatherAt(uv)).toVar()
+  const flakes=turbulence.sample(p.mul(9).add(mul(.034,shapes.gb)).sub(shear)).toVar()
   const edge=cloudLight(heat).toVar(),shade=cloudShade().toVar()
   // High, wind-combed ice streaks. The lower bank has a flat, dark lifting
   // condensation level and rounded, rising columns above it.
@@ -288,7 +289,6 @@ export function skyMaterial(u,quality){
   const uv=cloudPoint(d).toVar(),p=uv.add(clouds).toVar()
   const ceiling=smoothstep(.035,.64,storm).toVar()
   const shapes=turbulence.sample(p.mul(2).add(shear)).toVar()
-  const flakes=turbulence.sample(p.mul(9).add(mul(.034,shapes.gb)).sub(shear)).toVar()
   // The outer edge is visible beyond the open water before the rain
   // reaches the eye. Look along the front to see the break behind it.
   const az=d.xz.div(max(length(d.xz),.001)).toVar()
@@ -296,16 +296,20 @@ export function skyMaterial(u,quality){
   const bank=max(ceiling,approaching.mul(smoothstep(.09,.58,up).oneMinus())).toVar()
   const result=vec3(0).toVar()
   // The low deck hides the sun, stars and high clouds completely.
-  If(bank.lessThan(1),()=>{result.assign(upperSky(d,up,uv,p,shapes,flakes,ceiling))})
+  If(bank.lessThan(1),()=>{result.assign(upperSky(d,up,uv,p,shapes,ceiling))})
   const fall=az.mul(.38).add(clouds,vec2(.083,-.06).mul(up)).toVar()
-  const sheet=turbulence.sample(fall).toVar()
+  const sheet=turbulence.sample(fall).level(1.6).toVar()
+  // The green channel erodes the tops of sunlit clouds. Under the
+  // deck those tiny holes flicker like grit. Warp the larger billows
+  // by a slow layer and filter out windswept detail at the horizon.
+  const curl=turbulence.sample(p.mul(1.7).add(shear,vec2(shapes.b,sheet.b).mul(.044))).level(2.35).toVar()
   // Rags on the lip travel with the low cloud. Light under the edge
   // picks out individual curtains of rain against the distant shore.
-  const shelf=up.add(sheet.r.sub(.5).mul(.13),flakes.g.sub(.5).mul(.037),shapes.r.sub(.5).mul(.066))
+  const shelf=up.add(sheet.r.sub(.5).mul(.11),curl.b.sub(.5).mul(.051),curl.r.sub(.5).mul(.075))
   const lid=smoothstep(.035,.18,shelf).toVar()
-  const folds=shapes.r.mul(.76).add(flakes.g.mul(.24)).toVar()
+  const folds=curl.r.mul(.73).add(curl.b.mul(.27)).toVar()
   const baseLight=vec3(.085,.109,.144).mul(day.mul(.88).add(.12),folds.mul(1.45).add(.14),rain.mul(-.41).add(1))
-  const shaft=smoothstep(.25,.77,sheet.r.add(sheet.g.sub(.5).mul(.14)))
+  const shaft=smoothstep(.25,.77,sheet.r.add(sheet.b.sub(.5).mul(.14)))
   const streaks=shaft.mul(smoothstep(.016,.18,up).oneMinus(),approaching).toVar()
   const gap=air.mul(vec3(1.1,1.07,.98),streaks.mul(-.54).add(1))
   const shelfLight=mix(gap,baseLight,lid).add(vec3(.25,.33,.57).mul(flash))
