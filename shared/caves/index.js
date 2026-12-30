@@ -1,8 +1,9 @@
+import secondShaft from './secondShaft.js'
 import tally from './tally.js'
 import westbay from './westbay.js'
 import {mouthBasis} from './stone.js'
 const {abs,hypot,min,max}=Math
-export const caves=[tally,westbay]
+export const caves=[tally,westbay,secondShaft]
 export const caveById=new Map(caves.map(c=>[c.id,c]))
 const squares=new Map(),key=(x,z)=>Math.floor(x/128)+65536*Math.floor(z/128)
 for(const c of caves){

@@ -324,6 +324,7 @@ export function outpostError(w,chart,b){
 }
 // How many buildings there can be on the whole lake, whoever put them there.
 export const room=5000
+const sluice=camps.find(c=>c.kind==='mouth')
 const ridge=camps.find(c=>c.kind==='crag')
 export function ropeWalk(chart,w,x,z,y){
  return ridge&&!w?.encounters?.[ridge.id]?.retired?bridgeFloor(chart,ridge,x,z,y):-Infinity
@@ -334,6 +335,11 @@ export function nearbyGround(chart,p,x,z,w){
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
  y=Math.max(y,ropeWalk(chart,w,x,z,p.y))
+ // The jetty at Red Sluice is low enough for a swimmer to climb out.
+ if(Math.abs(x-sluice.x)<38&&Math.abs(z-sluice.z)<38&&p.y>=-.69&&!w?.encounters?.[sluice.id]?.retired){
+  const dx=x-sluice.x,dz=z-sluice.z,a=Math.cos(sluice.facing),b=Math.sin(sluice.facing),u=a*dx-b*dz
+  if(u>=16.2&&u<=36.3&&Math.abs(b*dx+a*dz)<1.65)y=Math.max(y,.44)
+ }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
  y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
