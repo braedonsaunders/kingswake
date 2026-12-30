@@ -319,10 +319,10 @@ function yard(world,p,a){
 // In to the pier. If another boat is in the way she lies still where she is and
 // goes in by herself when the water is clear: nobody has to ask twice.
 function bringIn(world,s,port,again=false){
- const now=world.w.time,{plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
+ const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
  if(!plan){
   if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
-  hold(s);s.turnIn={port:port.id,next:now+2,until:again?s.turnIn.until:now+240}
+  hold(s);s.turnIn={port:port.id,next:now+2,clearAt:again?s.turnIn.clearAt:clearAt,until:again?s.turnIn.until:now+240}
   if(!again)msg(world,s,(first.ship?'The '+first.ship.name:'The packet boat')+' is in the way. Your ship waits here and docks by itself when the way is clear.','bell-ship')
   return
  }
