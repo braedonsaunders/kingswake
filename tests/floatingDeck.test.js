@@ -20,6 +20,7 @@ test('Two clocks sample the same sloping deck, including across a weather bounda
 test('Site dimensions, heave and tilt use the same water and the same pivot as hulls',()=>{
  const site={x:21200,z:-6800,length:32,beam:14,heave:.72,tilt:.81}
  const deck={...site,L:32,B:14},t=1482.4
+ assert.equal(floatingPoint({...site,floor:1.6},5,8,null).y,1.6)
  assert.equal(floatingHeightAt(site,5,8,t),floatingPoint(deck,5,8,t).y)
  assert.ok(Number.isFinite(floatingPose(site,t).sea))
  assert.equal(floatingHeightAt({...site,tilt:0},5,8,t),floatingPose(site,t).y)
