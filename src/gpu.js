@@ -46,26 +46,35 @@ async function chooseQuality(device,settings){
 }
 
 // Give resolution time to settle before trading detail for speed. Ignore
-// the first few seconds of a visit, background tabs and isolated long frames.
+// the first second of a visit, background tabs and isolated long frames.
 // Only step down automatically. A deliberate choice in Settings always wins.
-export function watchPace(settings){
- let settle=5,time=0,count=0,late=0,bad=0
+export function watchPace(settings,adjust){
+ let settle=1,time=0,count=0,late=0,bad=0,step=0
  return dt=>{
-  if(!settings.autoQuality||settings.quality==='low'||dt<.002||dt>.15)return
+  if(!settings.autoQuality){
+   if(step)adjust?.(step=0)
+   return
+  }
+  if(dt<.002||dt>.15||step===3&&settings.quality==='low')return
   if(settle>0){settle-=dt;return}
   time+=dt;count++
   if(dt>.021)late++
-  if(time<3)return
+  if(time<1)return
   bad=time/count>.019&&late>count*.15?bad+1:0
   time=count=late=0
-  if(bad<3)return
-  settle=5;bad=0
+  // Resolution reacts first. Then spend one more slow second on
+  // each of shadows, distant vegetation and the sky in the lake.
+  if(bad>step+1&&step<3){step++;adjust?.(step)}
+  if(bad<4||settings.quality==='low')return
+  settle=1;bad=0
   return settings.quality==='high'?'balanced':'low'
  }
 }
 
 export function preset(chip,ms){
- if(ms>=6||!chip.rank)return 'low'
+ // Device limits describe the API. Only use a memory size if the
+ // adapter actually advertises it alongside its model.
+ if(ms>=6||!chip.rank||/\brtx ?(2050|30[45]0)|\b(4 ?gi?b|4096 ?mi?b)\b/i.test(chip.name))return 'low'
  // Chromium may disclose just the vendor or the GPU family. A family can
  // include both desktop cards and small laptop parts. Start in the middle.
  const family=/^(nvidia|amd|intel)( (ampere|ada|turing|rdna\d*|gen\d+))?$/i.test(chip.name)
