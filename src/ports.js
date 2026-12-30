@@ -286,7 +286,14 @@ function settlement(scene,chart,port,quality){
  if(inn)site.lamps.push({type:'hearth',x:inn.x+inn.room.hearth.x,z:inn.z+inn.room.hearth.z,y:inn.y+.032})
  const inner=d.lots.filter(p=>p.great)
  const parts=[...d.decks,...d.watches,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
- ward(site,parts,0,4800)
+ // Beyond the roofs, a traveller can still steer by the same towers
+ // and spires. Keep their original silhouettes on both sides of town.
+ const beacon=p=>p.type==='tower'||p.type==='monument'||p.type==='gate'
+ if(quality==='low')ward(site,parts,0,4800)
+ else{
+  ward(site,parts.filter(p=>!beacon(p)),0,4800)
+  ward(site,parts.filter(beacon),0,quality==='high'?9300:7300)
+ }
  const capital=port.kind==='capital',low=quality==='low'
  const street=parts.filter(p=>p.use!=='outskirts')
  const outskirts=parts.filter(p=>p.use==='outskirts')
@@ -311,6 +318,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // town as well: west.market.
  const spoken=(g,port)=>{const who=g?.mode==='dialog'?String(g.talking||''):'';return who.startsWith(port.id+'.')?who.slice(port.id.length+1):who||null}
  const sites=new Map(),{palette,clock}=pigments()
+ const reach=quality==='high'?9500:quality==='low'?4600:7500
  const stage=renderer?.gpu?sceneStage(scene,renderer):null
  // Even an inland start should prepare the harbour shaders.
  if(stage){
@@ -358,11 +366,11 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   for(const port of chart.ports){
    const distance=hypot(port.landX-x,port.landZ-z)
    let site=sites.get(port)
-   if(distance>4600){
+   if(distance>reach){
     if(site?.staged)unmerge(site)
     if(site?.root.visible)for(const w of site.wards)w.stones?.show(false)
     if(site){site.root.visible=false;site.root.matrixWorldAutoUpdate=false}
-    if(site&&distance>4900){
+    if(site&&distance>reach+300){
      unmerge(site)
      for(const w of site.wards){w.stones?.remove();clear(w.group)}
      disposeWharf(site)

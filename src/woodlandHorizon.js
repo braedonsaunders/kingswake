@@ -48,7 +48,7 @@ function material(map,distances,air,group,clock,patches){
   let life,foot,top=float(0)
   const down=delta.y.negate().div(range.max(1)).clamp(0,1.5)
   if(group){
-   const outer=smoothstep(-70,0,range.sub(limits.z.mul(mix(.78,1,seed)))).oneMinus(),mid=mix(limits.y,aloft.y,aloft.x)
+   const outer=smoothstep(-670,0,range.sub(limits.z.mul(mix(.86,1,seed)))).oneMinus(),mid=mix(limits.y,aloft.y,aloft.x)
    const belt=mix(mix(islet.select(.5,.54),.67,aloft.x),mix(islet.select(.68,.84),.98,aloft.x),seed)
    // Feather over a few stand widths, so the edge of the aerial
    // photographs never describes a circle round the observer.
@@ -83,7 +83,13 @@ function material(map,distances,air,group,clock,patches){
   // through autumn, with rust showing in the brush underneath.
   const tone=group?portrait.w.lessThan(0).select(vec3(1.5,.82,.74),base):base
   pigment.assign(light.mul(.3183,portrait.w.abs(),winterDye(tone.mul(season),hard,frost),mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face)))
-  coverage.assign(life.mul(hard.select(frost.y.mul(.84).oneMinus(),1)))
+  // Out on the far shore a hardwood crown covers only a few pixels.
+  // Trade the holes between twigs for the pale colour of snow seen
+  // through them, or the whole hillside sparkles against the ice.
+  const bare=hard.select(frost.y,0)
+  const veil=group?bare.mul(smoothstep(680,1680,range)):float(0)
+  if(group)pigment.mulAssign(mix(vec3(1),vec3(1.28,1.16,1.24),veil))
+  coverage.assign(life.mul(bare.sub(veil).mul(.84).oneMinus()))
   return moving(clock.time,time=>{
    const tilt=axis.mul(rise,1.14,lean).div(17.1).add(heading.mul(sway(stand.xz,h.mul(y),time)))
    const d=offset.add(islet.select(tilt,vec2(0)))
@@ -109,6 +115,7 @@ function material(map,distances,air,group,clock,patches){
    // out over the ground. Break them up in the photograph's frame.
    const q=overhead.xy.mul(2).fract()
    const edge=q.x.sub(.5).abs().mul(1.38).max(q.y.mul(-.76).add(.79))
+    .max(q.y.sub(.79).mul(2.4))
    const bite=noise.sample(overhead.xy.add(seed)).level(1).g
    const fray=smoothstep(.49,.71,edge.add(bite.sub(.5).mul(.41)))
    const cut=overhead.w.lessThan(8).select(fray,0)
@@ -215,7 +222,7 @@ function mark(n,values,props,offshore=false){
 
 export function horizon(chart,map,detail,quality,clock,patches){
  const low=quality==='low',high=quality==='high'
- const far=high?5600:low?4230:4930,mid=high?530:low?355:462
+ const far=high?9600:low?4230:7700,mid=high?530:low?355:462
  const end=high?320:low?104:228
  const limits=new T.Vector3(end,mid,far),aloft=new T.Vector3(0,mid,0)
  const masses=material(map,limits,aloft,true,clock,patches),singles=material(map,limits,aloft,false,clock,patches)
@@ -223,7 +230,7 @@ export function horizon(chart,map,detail,quality,clock,patches){
  patches.warm(portrait,singles)
  patches.warm(portrait,masses)
  patches.warm(boughs.geometry,boughs.material)
- const cell=low?45:38
+ const cell=low?45:high?42:46
  const grid=28
  const islets=isletIndex(chart,cell*grid)
  function* skyline(tile){
@@ -264,7 +271,7 @@ export function horizon(chart,map,detail,quality,clock,patches){
     const country=chart.country
     if(country&&!standing(country,x,z,y,random(),random()))continue
     const size=country?stand.tall*(.86+.4*random()):(24+random()*13)*(.77+.34*patch)
-    const width=cell*(1.45+random()*.71)*(y<1.51?.68:coarse>5.5?1.11:1)
+    const width=cell*(1.42+random()*.77)*(y<1.51?.68:coarse>5.5?1.11:1)
     values.push(x,y,z,size)
     props.push(country?stand.form:random()<.53?0:patch>.72?2:patch>.58?1:3,random()<.5?width:-width,random()*2-1,country?shade*stand.tone:shade)
     bottom=Math.min(bottom,y-size*.28);top=Math.max(top,y+size)

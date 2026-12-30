@@ -297,7 +297,15 @@ export function shoreMaterial(pit,roads,sky,tiles){
   If(away.greaterThan(0).or(aloft.greaterThan(0)),()=>{
    distant.assign(mix(distant,mix(vec3(.115,.12,.042),mix(vec3(.030,.052,.019),vec3(.085,.058,.017),smoothstep(.52,.66,mid.b)).mul(add(.45,mul(1.05,needles.r))),smoothstep(1.1,3.4,p.y.add(mul(1.6,mid.r.sub(.5))))).mul(add(.7,mul(.6,mid.g))),aloft))
    // Each kind of country keeps its own colour to the horizon.
-   distant.assign(mix(distant,mix(vec3(.034,.058,.026),mix(vec3(.12,.115,.026),vec3(.2,.105,.022),smoothstep(.42,.62,mid.a.mul(.6).add(cover.r.mul(.4)))),leafy.mul(.75)).mul(add(.5,mul(.85,mid.r))),.75))
+   // Where the crowns thin out, carry the same leaf colour down the
+   // slope. Birch and maple turn together, with the spruce still dark.
+   const patch=smoothstep(.42,.62,mid.a.mul(.6).add(cover.r.mul(.4)))
+   const leaf=mix(vec3(.071,.108,.032),vec3(.112,.133,.042),patch)
+   const buds=mix(leaf,vec3(.14,.188,.061),frost.w)
+   const autumn=mix(vec3(.32,.165,.024),vec3(.31,.061,.018),patch)
+   const crown=mix(mix(buds,autumn,frost.x),vec3(.079,.065,.052),frost.y)
+   const canopy=mix(vec3(.028,.056,.031),crown,leafy.mul(.85))
+   distant.assign(mix(distant,canopy.mul(add(.5,mul(.85,mid.r))),.75))
    // The bare shield has a grain. Ice ground it along its bands, pink and grey,
    // and pines stand in rows wherever a crack runs through it.
    const run=dot(p.xz,vec2(.62,.79)).toVar()
