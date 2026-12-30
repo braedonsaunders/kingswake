@@ -1,3 +1,4 @@
+import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
@@ -321,8 +322,21 @@ function completeJob(world,p,id,book,rec,flat,job){
  shareResult(world,p,id,bundle,flat,job)
 }
 
-function advance(world,p,id,book,rec,step){
- const job=jobById(id)
+// Somebody beside you who is just as far with it goes on with you. A choice is
+// each person's own, a run against the clock is too, and a hunt or a fight has
+// already been counted for everybody by the time it gets here.
+const alone=new Set(['choose','reach','hunt','clear'])
+const path=rec=>(rec?.b||[]).join()
+function abreast(world,p,id,rec,step){
+ return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
+}
+export function offerJob(world,p,id,list=beside(world,p,85)){
+ const job=jobById(id);let n=0
+ for(const o of list)if(!o.jobs?.open?.[id]&&!o.jobs?.done?.[id]){n++;world.emit({type:'job',op:'offer',only:o.id,id,title:job.title,by:p.id,name:p.name})}
+ return n
+}
+function advance(world,p,id,book,rec,step,led=null){
+ const job=jobById(id),with_=led?[]:abreast(world,p,id,rec,step)
  clearHunt(world,p.id,id)
  clearEnemies(world,p.id,id)
  clearEscort(world,p.id,id)
@@ -335,7 +349,13 @@ function advance(world,p,id,book,rec,step){
  const next=flat.list[rec.s]
  enterStep(world,p,id,rec,next)
  book.rev++
- world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step?.log||'',next:next?.do||''})
+ world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step?.log||'',next:next?.do||'',...(led&&{by:led.name})})
+ for(const o of with_){
+  const mine=o.jobs.open[id]
+  if(step.do==='carry'){clearParcel(world,o,id);delete mine.d}
+  advance(world,o,id,o.jobs,mine,step,p)
+  world.msg(p.name+' went on with '+job.title+', and you with them.','page',o.id)
+ }
 }
 
 export function onJobHuntKill(world,killer,animal){
@@ -443,7 +463,31 @@ export function jobAction(world,p,a){
   enterStep(world,p,id,rec,flat.list[0])
   book.rev++
   world.emit({type:'job',op:'accept',only:p.id,id,title:job.title})
+  offerJob(world,p,id)
   return
+ }
+
+ if(op==='share'){
+  if(!book.open[id])return
+  const to=world.active.get(a.to),n=to&&beside(world,p,85).includes(to)?offerJob(world,p,id,[to]):0
+  return world.msg(n?to.name+' can join '+job.title+' now.':'Only a clan member beside you, who does not have it yet, can join.','',p.id)
+ }
+
+ // They start where their friend has got to, with their own part still to do.
+ if(op==='join'){
+  if(book.open[id]||book.done[id])return
+  if(!p.travel||p.travel.swim)return fail('Stand on land first.')
+  const friend=beside(world,p,85).filter(o=>o.jobs?.open?.[id])[0]
+  if(!friend)return fail('Stand beside somebody who is doing it.')
+  const from=friend.jobs.open[id],flat=flattenSteps(job.steps,from.b||[])
+  p.jobs=book
+  const rec=book.open[id]={s:from.s||0,b:[...from.b||[]],n:0}
+  book.track=id
+  clearOtherTrack(p)
+  enterStep(world,p,id,rec,flat.list[rec.s])
+  book.rev++
+  world.emit({type:'job',op:'accept',only:p.id,id,title:job.title,by:friend.name})
+  return world.msg(p.name+' has joined '+job.title+'.','success',friend.id)
  }
 
  // Allow a clanmate to pick up or drop a friend's parcel even without the job open.

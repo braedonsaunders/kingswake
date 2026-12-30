@@ -872,3 +872,31 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
  assert(playedJobs>=25,'expected >=25 playable region jobs, got '+playedJobs)
  assert(playedBranches>=30,'expected >=30 playable branches, got '+playedBranches)
 })
+
+test('A clan friend is offered the quest, joins where you have got to, and goes on with you until there is a choice',()=>{
+ const {game,p,b,w,messages}=fixture(),id='test_ledger',offers=()=>messages.filter(m=>m.type==='job'&&m.op==='offer'&&m.only===b.id).length
+ const near=()=>{b.travel={...p.travel,x:p.travel.x+3}}
+ moveToJob(game,p,id);near();game.action(p,pkt(p,id,'accept'));assert.equal(offers(),0,'a stranger is not asked')
+ reject(game,b,pkt(b,id,'join'))
+ game.action(p,pkt(p,id,'abandon'));p.kin=[b.id];b.kin=[p.id];moveToJob(game,p,id);near();game.action(p,pkt(p,id,'accept'));assert.equal(offers(),1)
+ assert.ok(!b.jobs?.open?.[id],'nobody is signed up without saying yes')
+ b.travel={...p.travel,x:p.travel.x+300};reject(game,b,pkt(b,id,'join'))
+ // The first step is done alone. Whoever joins later starts at the second.
+ moveToJob(game,p,id);game.action(p,pkt(p,id,'step'));assert.equal(p.jobs.open[id].s,1)
+ near();game.action(p,pkt(p,id,'share',{to:b.id}));assert.equal(offers(),2)
+ game.action(b,pkt(b,id,'join'));assert.equal(b.jobs.open[id].s,1);assert.equal(b.jobs.track,id)
+ moveToJob(game,p,id);near();game.action(p,pkt(p,id,'step'));assert.equal(p.jobs.open[id].s,2);assert.equal(b.jobs.open[id].s,2,'both have asked Bram')
+ // What to say to Maren is up to each of them, but whoever is there shares the thanks.
+ const was=b.gold;moveToJob(game,p,id);near();game.action(p,pkt(p,id,'step',{choice:1}));assert.equal(p.jobs.open[id].s,3);assert.equal(b.jobs.open[id].s,2)
+ game.action(b,pkt(b,id,'step',{choice:1}));assert.equal(b.jobs.open[id].s,3)
+ moveToJob(game,p,id);near();game.action(p,pkt(p,id,'step'));assert.ok(p.jobs.done[id]&&b.jobs.done[id]);assert.ok(b.gold>was);const paid=b.gold
+ reject(game,b,pkt(b,id,'join'));assert.equal(b.gold,paid)
+ assert.ok(w.province.jobs)
+})
+
+test('Someone far off, or on another step, is not carried along',()=>{
+ const {game,p,b}=fixture(),id='test_ledger';p.kin=[b.id];b.kin=[p.id]
+ moveToJob(game,p,id);b.travel={...p.travel};game.action(p,pkt(p,id,'accept'));game.action(b,pkt(b,id,'join'))
+ b.travel={...p.travel,x:p.travel.x+400};moveToJob(game,p,id);game.action(p,pkt(p,id,'step'));assert.equal(b.jobs.open[id].s,0)
+ b.travel={...p.travel};moveToJob(game,p,id);game.action(p,pkt(p,id,'step'));assert.equal(p.jobs.open[id].s,2);assert.equal(b.jobs.open[id].s,0)
+})

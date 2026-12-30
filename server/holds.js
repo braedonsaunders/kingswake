@@ -1,3 +1,4 @@
+import {beside} from './together.js'
 import {castOff as fishingCast,duration as tripTime} from '../shared/fishingTrip.js'
 import {enlist,fireBattery} from './shoreGun.js'
 import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resourcesAt,specialists} from '../shared/industry.js'
@@ -49,9 +50,10 @@ const detail=(v,h)=>(v.hearths??={})[h.id]??={stock:newStore(),lines:{},board:{}
 
 // ---- Founding --------------------------------------------------------------
 export function found(world,p,b){
- if(p.first&&p.first.s<2){
-  if(p.first.s===0)p.first.owed=true
-  Object.assign(p.first,{s:2,h:b.id})
+ // A fire lit together is the first fire of everybody standing at it.
+ for(const o of [p,...beside(world,p,60)])if(o.first&&o.first.s<2){
+  if(o.first.s===0)o.first.owed=true
+  Object.assign(o.first,{s:2,h:b.id})
  }
  const v=world.w.province,list=v.holds??=[],{name}=placeName(b.x,b.z,list.map(h=>h.name))
  const h={id:b.id,name,x:b.x,z:b.z,grade:0,owner:p.id,with:[],born:round(world.w.time)};list.push(h)

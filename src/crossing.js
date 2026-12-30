@@ -377,7 +377,8 @@ export async function crossing(g,view,api){
    for(const o of g.players||[]){
     if(o.id===g.p.id||!o.travel||o.down||!(o.hp>0))continue
     if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
-    const d=distance(o.travel,q),inc=pending?.other===o.id
+    const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
+    if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
     else if(d<=5)add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }

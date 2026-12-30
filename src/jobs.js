@@ -273,7 +273,14 @@ export function createJobs(g,api){
   return best
  }
 
+ // Something a friend has taken on, and there is still time to say yes to.
+ const offered=new Map()
+ const invited=()=>{const b=state();for(const [id,o] of offered)if(b.open?.[id]||b.done?.[id]||performance.now()>o.until)offered.delete(id);return [...offered.values()]}
  function event(m){
+  if(m.op==='offer'){
+   offered.set(m.id,{...m,until:performance.now()+300000})
+   g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:'Side quest',time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
+  }
   if(m.op==='done'&&g.mode!=='dialog'){
    const gain=bundleText(m.reward)
    g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',time:7,note:gain?'Received '+gain:''})
@@ -284,6 +291,8 @@ export function createJobs(g,api){
   state,pinned:()=>!!trackedEntry(),guide,pin,list,offer,talkPerson,event,
   track:id=>sendOp(id,'track'),
   abandon:id=>sendOp(id,'abandon'),
+  titleOf:id=>readJob(id,state())?.job.title,
+  invited,join:id=>sendOp(id,'join'),share:(id,to)=>sendOp(id,'share',{to}),
   choose:(id,choice)=>sendOp(id,'step',{choice}),
   dropParcel:id=>sendOp(id,'dropParcel'),
   pickupParcel:id=>sendOp(id,'pickupParcel'),
