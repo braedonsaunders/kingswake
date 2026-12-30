@@ -2097,25 +2097,86 @@ export default [
     again:['The white bark has swallowed another slice of the beam: {feet} inches off the grass and still climbing.']}
   ]
  },
- {id:'root-cellar-hatch',size:'stop',kind:'Orphan root cellar',on:'bush',name:'Root-Cellar Hatch',x:-9540,z:3800,yaw:0,r:15,
-  text:'A fieldstone cellar mound standing all alone in second-growth maple, its cedar hatch still bolted tight against porcupines.',
+ {id:'root-cellar-hatch',size:'stop',kind:'Orphan root cellar',on:'bush',wild:true,name:'Root-Cellar Hatch',x:-9540,z:3800,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A fieldstone cellar mound standing alone in second-growth maple, its cedar hatch bolted tight against porcupines.',
   props:[
-   {type:'stones',x:0,z:0,a:0},{type:'crates',x:2,z:1,a:.3},{type:'barrels',x:-2,z:1,a:-.2},
-   {type:'sign',x:0,z:3,a:0,text:'SHUT THE HATCH\nSKUNKS DON’T PAY RENT'}
+   {id:'mound',type:'stones',x:0,z:0,a:0},{id:'seedbin',type:'crates',x:2,z:1,a:.3},{id:'casks',type:'barrels',x:-2,z:1,a:-.2},
+   {id:'notice',type:'sign',x:0,z:3,a:0,text:'SHUT THE HATCH\nSKUNKS DON’T PAY RENT'}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,1,2,1,.9]],
   finds:[
    {id:'slatenote',x:2,z:1,y:.7,label:'Lift the slate off the seed bin',text:'Chalked on the underside of the slate: "Moved the grafted whips six and a half miles southeast onto the high gravel ridge deep in the spruce. Bring a jug in autumn." Two dry oatcakes and a sugar twist sit in a tin.',give:{oatcakes:2,sugar:1,gold:2}}
+  ],
+  doings:[
+   {id:'knock-hatch',do:'knock',x:0,z:1.2,y:.7,answer:1,sound:'wood',label:'Rap the bolted cedar hatch',
+    lines:['The dry cedar rings hollow over cold stone. Two heartbeats later, something small taps once against the underside.'],
+    again:['One neat answering tap comes back sooner this time, as though the cellar tenant knows your bootstep. Knocks counted: {all}.'],
+    rain:['Rain drums steady on the fieldstone mound while a dry scrape answers from beneath the latch.'],
+    night:['Your knock drops straight into the dark cellar; a quiet rustle shifts the straw below.'],
+    flag:'cellar-knocked'},
+   {id:'listen-cellar',do:'listen',x:-.9,z:1.1,y:.6,sound:'squirrel',
+    needs:'cellar-knocked',shut:'Rap the cedar hatch first to hear whether the cellar is empty.',
+    label:'Put an ear to the cellar crack',
+    lines:['Cool root-earth air rises through the seam, along with the tiny dry click of claws settling back into old turnip crates.'],
+    again:['Only calm breathing and the smell of cedar bark and frost-sweet dirt. Whatever lives downstairs is staying put.']}
   ]
  },
- {id:'grafted-apple-tree',size:'stop',kind:'Bush orchard',on:'bush',name:'Grafted Apple Tree',x:-2460,z:11540,yaw:0,r:15,
-  text:'Three gnarled apple trees thriving improbably inside a sunlit pocket of black spruce, fenced against deer with woven cedar poles.',
+ {id:'grafted-apple-tree',size:'stop',kind:'Bush orchard',on:'bush',wild:true,name:'Grafted Apple Tree',x:-2460,z:11540,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'Three gnarled apple trees thriving inside a sunlit pocket of black spruce, fenced against deer with woven cedar poles.',
   props:[
-   {type:'garden',x:0,z:0,a:0},{type:'bench',x:3,z:2,a:-.4},{type:'barrels',x:-3,z:1,a:.3},{type:'fence',x:0,z:-3,a:0}
+   {id:'orchard',type:'garden',x:0,z:0,a:0},{id:'seat',type:'bench',x:3,z:2,a:-.4},
+   {id:'casks',type:'barrels',x:-3,z:1,a:.3},{id:'rail',type:'fence',x:0,z:-3,a:0}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,1,3,2,.9],[0,1,-3,1,.9]],
   finds:[
    {id:'ciderjug',x:-3,z:1,y:.8,label:'Check the cool barrel behind the fence',text:'Tucked in damp moss are two bottles of sharp orchard cordial, three maple cakes, two bags of sugar, and six silver coins left by some grateful traveller who came before you.',give:{gold:6,maple:3,cordial:2,sugar:2}}
+  ],
+  people:[
+   {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',
+    looks:'pruning knife looped to his belt, grey wool waistcoat, twigs caught in his cap band',temper:'warm',
+    day:[[6,'orchard','checks grafts'],[11,'casks','turns moss'],[15,'seat','whittles scions'],[19,'orchard','mends cedar fence']],
+    lines:{
+     hello:[
+      'Keep the cedar gate shut behind you. Every white-tail in two townships knows these branches drop sweet fruit.',
+      'Fameuse scions set onto wild crabapple rootstock back in eighty-six. Nobody believed apples would hold ten miles deep in black spruce.'
+     ],
+     again:[
+      'Back for another windfall? The sun-side limb ripened twice as red since your last walk through.',
+      'Take a seat on the tamarack bench. Apples taste better when you do not eat them in a hurry.'
+     ],
+     evening:[
+      'Dusk cools the gravel hollow fast and locks the sugar right into the skins.'
+     ],
+     rain:[
+      'Soft rain swells the late fruit without bruising it. Best afternoon to sit dry under spruce boughs.'
+     ],
+     winter:[
+      'Wrapped every trunk in birch bark against the hares. Come April those buds will wake like nothing happened.'
+     ],
+     known:[
+      'You remembered the latch. Help yourself to a red one off the south bough.'
+     ],
+     trouble:[
+      'A porcupine climbed the eastern tree last autumn and dropped twenty clean apples straight onto my hat.'
+     ],
+     about:[
+      'Cleared no meadow, built no barn, just carried three tin tubes of live twigs in my coat pocket and found warm gravel.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'taste-apple',do:'feed',x:.8,z:1.2,y:.9,sound:'food',label:'Pick a frost-sweet windfall from the grass',
+    lines:['Crisp skin, sharp green juice, and a sudden smell of late-September sun right in the middle of the black spruce.'],
+    again:['Sweeter than the first visit; the cool nights have turned the pips dark. Windfalls shared here: {all}.'],
+    winter:['Frozen hard as a marble until you warm a cheek of it in your palm, then pure honeyed cider.'],
+    flag:'apple-tasted'},
+   {id:'rest-orchard',do:'sit',x:3,z:2,y:.48,a:-.4,
+    needs:'apple-tasted',shut:'Try one of Caleb’s apples first; he watches to see if you wince at the tartness.',
+    label:'Sit in the pocket of warm sun',
+    lines:['Spruce needles hush the wind outside the cedar rails while red apples knock softly overhead.'],
+    again:['You sit long enough for a chickadee to drop onto the fence rail and study your boots.']}
   ]
  },
 
@@ -2269,26 +2330,54 @@ export default [
   ]
  },
  {id:'mile-stone-argument',size:'stop',kind:'Disputed mile boards',on:'road',name:'Mile-Stone Argument',x:200,z:2740,yaw:3.14,r:15,
-  text:'Two painted signboards planted three feet apart: the left says "RED KILNS 3 MILES", the right says "RED KILNS 5 MILES", and a third plank beneath reads "DEPENDS ON THE HORSE."',
+  text:'Two painted mile boards stand three feet apart: one promises Red Kilns in three miles, the other in five.',
   props:[
-   {type:'sign',x:-1,z:0,a:.1,text:'RED KILNS 3 MILES\nDEPENDS ON THE HORSE'},
-   {type:'sign',x:2,z:0,a:-.1,text:'RED KILNS 5 MILES\nASK THE MARE'},
-   {type:'stones',x:0,z:-2,a:.3},{type:'bench',x:0,z:2,a:0}
+   {id:'threeboard',type:'sign',x:-1,z:0,a:.1,text:'RED KILNS 3 MILES\nDEPENDS ON THE HORSE'},
+   {id:'fiveboard',type:'sign',x:2,z:0,a:-.1,text:'RED KILNS 5 MILES\nASK THE MARE'},
+   {id:'marker',type:'stones',x:0,z:-2,a:.3},{id:'seat',type:'bench',x:0,z:2,a:0}
   ],
-  paths:[[0,0,0,9,1.0]],
+  beasts:[{kind:'horse',x:-3.2,z:-1.4,n:1}],
+  paths:[[0,0,0,9,1.0],[-1,0,2,0,.9],[0,0,-3.2,-1.4,.9]],
   finds:[
    {id:'wagerjar',x:0,z:-2,y:.6,label:'Unscrew the pickle jar between the posts',text:'Inside is a folded bet between two teamsters over the true chainage, plus four coins left in escrow until someone measures it sober.',give:{gold:4}}
+  ],
+  doings:[
+   {id:'vote-three',do:'vote',x:-1,z:1.2,y:1.0,sound:'wood',label:'Notch the Three-Mile board',
+    lines:['You add a crisp knife-tick below THREE MILES. Optimists on record: {all}.'],
+    again:['You deepen your notch on the short-road post; the five-mile board looks sulky beside it. Votes for three miles: {all}.'],
+    flag:'mile-judged'},
+   {id:'vote-five',do:'vote',x:2,z:1.2,y:1.0,sound:'wood',label:'Notch the Five-Mile board',
+    lines:['You cut a neat tally under FIVE MILES. Teamsters who walked it in mud: {all}.'],
+    again:['Another score for the long count. Every loaded wagon agrees with you by noon. Votes for five miles: {all}.'],
+    flag:'mile-judged'},
+   {id:'ask-mare',do:'feed',x:-2.6,z:-.5,y:1.0,sound:'horse',
+    needs:'mile-judged',shut:'Back one of the two mile boards first before you consult the horse.',
+    label:'Offer verge clover to the grey mare',
+    lines:['She takes the clover neat off your palm, blows warm air down your sleeve, and nods exactly four times.'],
+    again:['The mare chews calmly between both boards and refuses to give either teamster the satisfaction.']}
   ]
  },
  {id:'butter-churn-stump',size:'stop',kind:'Sapling butter churn',on:'road',name:'Butter-Churn Stump',x:2290,z:2830,yaw:-0.09,r:15,
-  text:'A tall cedar dasher churn lashed to a hollow stump with its handle wired to a springy birch sapling so every breeze does half the churning.',
+  text:'A tall cedar dasher churn lashed to a hollow stump, wired to a springy birch sapling so every breeze does half the work.',
   props:[
-   {type:'barrels',x:0,z:0,a:0},{type:'stump',x:2,z:-1,a:.3},{type:'bench',x:-2,z:1,a:.4},
-   {type:'sign',x:2,z:2,a:-.2,text:'WAIT FOR A WEST WIND'}
+   {id:'churn',type:'barrels',x:0,z:0,a:0},{id:'stump',type:'stump',x:2,z:-1,a:.3},{id:'seat',type:'bench',x:-2,z:1,a:.4},
+   {id:'notice',type:'sign',x:2,z:2,a:-.2,text:'WAIT FOR A WEST WIND'}
   ],
-  paths:[[0,0,0,9,1.0]],
+  paths:[[0,0,0,9,1.0],[0,0,-2,1,.9]],
   finds:[
    {id:'churncrock',x:0,z:0,y:.8,label:'Lift the clean cloth beside the churn',text:'The cream is long gone, but the farmer’s cooling box holds two honeyed oatcakes, a twist of maple sugar, and a small glass of berry cordial.',give:{oatcakes:2,maple:1,cordial:1}}
+  ],
+  doings:[
+   {id:'pump-churn',do:'turn',x:0,z:1.2,y:.9,sound:'creak',label:'Pull the birch spring-pole',
+    lines:['The supple birch bends and snaps back with a clean wooden thump, sending the cedar dasher dancing three strokes on its own.'],
+    again:['The dry rawhide lashings sing smoother now; the dasher rebounds five brisk strokes before resting. Churn strokes lent: {all}.'],
+    rain:['Wet bark squeaks loud as the pole springs up, throwing a mist of drops across the stump.'],
+    flag:'churn-pulled'},
+   {id:'rest-churn',do:'sit',x:-2,z:1,y:.48,a:.4,sound:'gust',
+    needs:'churn-pulled',shut:'Test the birch spring-pole first to see how the rigging works.',
+    label:'Sit and wait for a west puff',
+    lines:['A gust lifts off the south clearing, bends the birch crown two inches, and gives the churn one polite stroke without you lifting a finger.'],
+    again:['Every ten breaths the west wind lends another half-stroke, keeping unhurried country time.']}
   ]
  },
  {id:'tallow-dipping-rack',size:'stop',kind:'Candle-dipping wheel',on:'road',name:'Tallow-Dipping Rack',x:-8760,z:2180,yaw:0,r:15,
@@ -2370,35 +2459,109 @@ export default [
    {id:'sparedcomb',x:0,z:0,y:.6,label:'Lift the untouched lower frame',text:'Still sealed in golden wax and sticky as summer: two pounds of wild clover sweetness, a clean smokers’ tin of pine gum, and a jar of honeyed tonic.',give:{sugar:2,gum:2,tonic:1}}
   ]
  },
- {id:'maple-spile-grove',size:'stop',kind:'Forgotten sugarbush',on:'bush',name:'Maple-Spile Grove',x:-6300,z:12200,yaw:0,r:15,
-  text:'A southwest ridge of rock maples still wearing tilted birch-bark sap buckets months past thaw, with a cast boiling kettle half buried in bracken far from any road.',
+ {id:'maple-spile-grove',size:'stop',kind:'Forgotten sugarbush',on:'bush',wild:true,name:'Maple-Spile Grove',x:-6300,z:12200,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'Rock maples still wearing tilted birch-bark sap buckets months past thaw, beside a cast kettle sunken in bracken.',
   props:[
-   {type:'kettle',x:0,z:0,a:.2},{type:'barrels',x:-2,z:1,a:.5},{type:'woodpile',x:3,z:-1,a:-.1},{type:'stump',x:2,z:2,a:0}
+   {id:'kettle',type:'kettle',x:0,z:0,a:.2},{id:'sapcask',type:'barrels',x:-2,z:1,a:.5},
+   {id:'cordwood',type:'woodpile',x:3,z:-1,a:-.1},{id:'seat',type:'bench',x:2,z:2,a:-.5}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-2,1,.9],[0,0,2,2,.9]],
   finds:[
    {id:'brassspile',x:-2,z:1,y:.7,label:'Search the upturned sap cask',text:'Dry under the stave bottom sit three cakes of dark maple sugar, a bright brass spile left by a bush sugarer, and a folded cedar tapping mallet.',give:{maple:3,gold:2,tools:1}}
+  ],
+  doings:[
+   {id:'tap-spile',do:'listen',x:-1.5,z:1.6,y:.8,sound:'plop',label:'Listen at the cedar spiles',
+    lines:['Inside the shaded birch bucket a single cool drop rings clear against dry bark, sweet as spring thaw.'],
+    again:['Two maples answer in uneven thirds now, slow and bright under the high green leaves.'],
+    winter:['Frost locks the spiles in thin glass icicles that chime faint when the ridge wind shifts.'],
+    flag:'spile-heard'},
+   {id:'stir-kettle',do:'turn',x:0,z:1.1,y:.7,sound:'metal',
+    needs:'spile-heard',shut:'Check the birch buckets first to see whether the grove still drips.',
+    label:'Sweep the maple kettle rim',
+    lines:['You brush dry pine needles off the black iron belly; a warm smell of scorched sugar still clings to the cast rim.'],
+    again:['The wide iron basin shines cleaner under your hand, ready whenever the next thaw brings a crew back. Clearings made: {all}.']}
   ]
  },
- {id:'birch-hearth-ring',size:'stop',kind:'Collier’s hearth ring',on:'bush',name:'Charcoal-Pit Ring',x:7200,z:12200,yaw:0,r:15,
-  text:'A wide black circle of packed turf and birch-ash on the southeast upland where a bush collier slow-burned forty cords of hardwood miles off the timber tracks.',
+ {id:'birch-hearth-ring',size:'stop',kind:'Collier’s hearth ring',on:'bush',wild:true,name:'Charcoal-Pit Ring',x:7200,z:12200,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A wide black circle of packed turf and birch ash on the southeast upland where forty cords slow-burned into smithing coal.',
   props:[
-   {type:'fire',x:0,z:0,a:0},{type:'woodpile',x:-3,z:-2,a:.4},{type:'barrels',x:3,z:1,a:-.3},{type:'stones',x:-2,z:2,a:.1}
+   {id:'ring',type:'fire',x:0,z:0,a:0},{id:'cordwood',type:'woodpile',x:-3,z:-2,a:.4},
+   {id:'ashcask',type:'barrels',x:3,z:1,a:-.3},{id:'turf',type:'stones',x:-2,z:2,a:.1}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-2,2,.9],[0,0,3,1,.9]],
   finds:[
    {id:'colliercache',x:3,z:1,y:.7,label:'Open the collier’s ash-proof barrel',text:'Packed tight with hard smithing charcoal, a dry flint-and-steel pouch, and two stout iron wedges left beside the raking pole.',give:{charcoal:4,wedge:2}}
+  ],
+  people:[
+   {id:'maren',name:'Maren Trelawney',sex:'f',age:46,craft:'collier',
+    looks:'soot-dark woollen sleeves, iron raking hook over one shoulder, sharp grey eyes',temper:'brisk',
+    day:[[5,'ring','checks vents'],[10,'cordwood','stacks birch'],[15,'ashcask','sifts coal'],[20,'ring','banks turf']],
+    lines:{
+     hello:[
+      'Keep your boots off the turf skirt. One crack lets in a draft, and three weeks of good birch turns to worthless white ash.',
+      'A blacksmith only hears his anvil, never the quiet week it took to turn green hardwood into singing black coal.'
+     ],
+     again:[
+      'Smoke stayed thin and blue since you were here last. Best colour a collier ever asks for.',
+      'Lend a hand with a sod if you see an amber leak on the lee side.'
+     ],
+     evening:[
+      'Night shows every pinhole glow that daylight hides. That is when a pit earns its keep.'
+     ],
+     rain:[
+      'Steady rain keeps the sod cap heavy and tight. Best friend a slow burn ever had.'
+     ],
+     winter:[
+      'Snow melts ten feet clean around my hearth ring. Half the foxes in the bush sleep on the warm rim.'
+     ],
+     known:[
+      'Good eye for a draft. You did not stamp once near the skirt.'
+     ],
+     trouble:[
+      'A teamster wanted fast coal last month and poked the crown open. Cost him a scorched eyebrow and me four cords.'
+     ],
+     about:[
+      'Learned pit-burning from my grandfather near Marmora. Patience is nine-tenths of the trade; damp turf is the rest.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'rake-ring',do:'turn',x:0,z:1.3,y:.6,sound:'sizzle',label:'Pack a damp sod over a smoking seam',
+    lines:['The thin orange slit hisses once under the cool turf and settles back to a lazy thread of blue smoke.'],
+    again:['Maren nods across the ring; the seam holds tight without a flicker. Seams stopped here: {all}.'],
+    night:['The tiny ember eye winks shut under the sod, leaving only warm black earth under the stars.'],
+    flag:'pit-banked'},
+   {id:'check-smoke',do:'listen',x:-1.6,z:1.6,y:.6,sound:'hiss',
+    needs:'pit-banked',shut:'Stop the open seam in the turf first before the stack catches.',
+    label:'Listen to the slow burn beneath the turf',
+    lines:['Deep inside the mound, stacked birch billets tick softly as they shrink into hard ringing charcoal.'],
+    again:['The hidden timber breathes steady and even, smelling faintly of toasted bark and damp moss.']}
   ]
  },
- {id:'surveyors-stone-pile',size:'stop',kind:'Granite survey cairn',on:'bush',name:'Surveyor’s Stone Pile',x:-10900,z:8200,yaw:0,r:15,
-  text:'A crisp four-sided pyramid of split granite stacked beneath a stripped birch tripod in the deep southwest bush where a meridian line ended in spruce.',
+ {id:'surveyors-stone-pile',size:'stop',kind:'Granite survey cairn',on:'bush',wild:true,name:'Surveyor’s Stone Pile',x:-10900,z:8200,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A four-sided pyramid of split granite stacked beneath a stripped birch tripod where a meridian line ended in spruce.',
   props:[
-   {type:'stones',x:0,z:0,a:0},{type:'telescope',x:2,z:1,a:-.5},{type:'stump',x:-3,z:-1,a:0},
-   {type:'sign',x:0,z:3,a:0,text:'CONCESSION IV\nDO NOT MOVE ROCKS'}
+   {id:'cairn',type:'stones',x:0,z:0,a:0},{id:'transit',type:'telescope',x:2,z:1,a:-.5},{id:'stump',type:'stump',x:-3,z:-1,a:0},
+   {id:'notice',type:'sign',x:0,z:3,a:0,text:'CONCESSION IV\nDO NOT MOVE ROCKS'}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,1,2,1,.9]],
   finds:[
    {id:'plumbtin',x:0,z:0,y:.7,label:'Unscrew the brass tube at the cairn’s foot',text:'Contains a stamped copper township washer, a stick of red survey chalk, and five silver coins sealed inside for the next chainman who checks the blazed line.',give:{gold:5,ink:1,peg:2}}
+  ],
+  doings:[
+   {id:'sight-line',do:'measure',x:2,z:1.8,y:1.1,sound:'metal',label:'Sight south through the brass transit',
+    lines:['Through the spider-hair glass, three axe-blazes line up dead true down a narrow green corridor of black spruce.'],
+    again:['Not a single blaze has drifted off the hair since last visit. Bearing check {n} matches Concession IV to the second.'],
+    rain:['Rain beads on the hood, yet the blazed spruce trunks gleam bright as chalk down the cut.'],
+    flag:'line-sighted'},
+   {id:'check-plumb',do:'sign-on',x:.8,z:.9,y:.8,feet:18,sound:'stone',
+    needs:'line-sighted',shut:'Sight the blazed line through the brass transit first.',
+    label:'Check the plumb bob and tally the cairn',
+    lines:['The brass weight hangs dead centre over the chipped granite cross. Chainmen tallied at this corner: {feet}.'],
+    again:['Plumb and unmoved by frost or bear. Tally stands at {feet} honest checks.']}
   ]
  },
  {id:'abandoned-sleigh-runners',size:'stop',kind:'Stranded logging sleigh',on:'bush',name:'Abandoned Sleigh Runners',x:-400,z:-14620,yaw:0,r:15,
@@ -2411,24 +2574,57 @@ export default [
    {id:'sleighbox',x:1,z:2,y:.6,label:'Lift the lid of the teamster’s chest',text:'Still dry inside the sleigh box: a heavy iron chain bar, a bottle of pine-tar hoof dressing, and a roll of oiled woollen cloth.',give:{bar:1,dressing:2,cloth:1}}
   ]
  },
- {id:'wolfer-deadfall-row',size:'stop',kind:'Sprung deadfalls',on:'bush',name:'Wolfer’s Deadfall Row',x:-8100,z:14900,yaw:0,r:15,
-  text:'Three heavy log deadfalls set along a far southwest deer runway, every single trigger neatly sprung with a dry white-pine cone by someone who plainly preferred the wolves.',
+ {id:'wolfer-deadfall-row',size:'stop',kind:'Sprung deadfalls',on:'bush',wild:true,name:'Wolfer’s Deadfall Row',x:-8100,z:14900,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'Heavy log deadfalls along a southwest deer runway, every trigger wedged harmless with a dry white-pine cone.',
   props:[
-   {type:'trap',x:0,z:0,a:.2},{type:'trap',x:3,z:-1,a:-.4},{type:'woodpile',x:-3,z:1,a:.5},{type:'stump',x:-1,z:-2,a:0}
+   {id:'deadfall-a',type:'trap',x:0,z:0,a:.2},{id:'deadfall-b',type:'trap',x:3,z:-1,a:-.4},
+   {id:'logs',type:'woodpile',x:-3,z:1,a:.5},{id:'stump',type:'stump',x:-1,z:-2,a:0},
+   {id:'seat',type:'bench',x:-2.4,z:-2.2,a:.6}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-2.4,-2.2,.9]],
   finds:[
    {id:'trapperpack',x:-1,z:-2,y:.7,label:'Check the canvas bag hung out of reach',text:'Left behind when the wolfer packed out for good: two unused steel snares, a cured pelt, and a note pinned to a cone reading "Try farming."',give:{snare:2,pelt:1,gold:2}}
+  ],
+  doings:[
+   {id:'wedge-cone',do:'turn',x:0,z:1.2,y:.7,sound:'snap',label:'Wedge a fresh pine cone under the trigger',
+    lines:['The dry cone snaps tight beneath the notched stick, keeping the heavy spruce log safely down on the moss.'],
+    again:['Moss is already creeping over the old trap beam. Cones wedged along this runway: {all}.'],
+    flag:'trap-sprung'},
+   {id:'listen-runway',do:'listen',x:-2.4,z:-2.2,y:.5,sound:'wolf',
+    needs:'trap-sprung',shut:'Make sure the trigger log is wedged safe first.',
+    label:'Sit quiet beside the deer runway',
+    lines:['Far down the cedar swale a single low howl rises, pauses, and is answered from the western ridge.'],
+    again:['Fresh doe prints cross cleanly right over the moss-grown beam; nobody hunts this draw now.'],
+    night:['Two long notes carry across the cold stars from the spruce hollow, closer than by day, and fade without hurry.']}
   ]
  },
- {id:'piano-in-the-alders',size:'stop',kind:'Stranded parlour piano',on:'bush',name:'Piano in the Alders',x:5400,z:14000,yaw:0,r:15,
-  text:'A walnut upright piano standing squarely on cedar skids in an eastern alder swale, abandoned when an early thaw broke up a winter tote road. Middle C and G still ring clear.',
+ {id:'piano-in-the-alders',size:'stop',kind:'Stranded parlour piano',on:'bush',wild:true,name:'Piano in the Alders',x:5400,z:14000,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A walnut upright standing square on cedar skids in an alder swale where a winter tote road thawed out from under it.',
   props:[
-   {type:'piano',x:0,z:0,a:.3},{type:'bench',x:0,z:2,a:.3},{type:'crates',x:-3,z:-1,a:-.2},{type:'lantern',x:2,z:0,a:0}
+   {id:'upright',type:'piano',x:0,z:0,a:.3},{id:'stool',type:'bench',x:0,z:2,a:.3},
+   {id:'packing',type:'crates',x:-3,z:-1,a:-.2},{id:'lamp',type:'lantern',x:2,z:0,a:0}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,1,2,0,.9]],
   finds:[
    {id:'pianobench',x:0,z:2,y:.6,label:'Lift the hinged piano stool',text:'Dry under a sheet of green baize sit a book of Scots reels, a tuning wrench, a small bottle of cordial, and six silver coins tucked inside a hymnal.',give:{gold:6,cordial:1,tools:1}}
+  ],
+  doings:[
+   {id:'key-low',do:'play',x:-.9,z:1.1,y:.85,note:0,order:1,label:'Strike low C on the walnut upright',
+    lines:['The damp felt hammer lifts slow and sends a warm round C rolling into the wet alders.'],
+    again:['The bass string speaks clearer after being woken; dry alder leaves shiver on the lid.']},
+   {id:'key-mid',do:'play',x:0,z:1.1,y:.85,note:4,order:2,label:'Strike middle E',
+    lines:['Middle E rings sweet and bright, holding almost as true as a parlour in Kingston.'],
+    again:['Middle E answers the bass note cleanly, lifting right above the brook hush.']},
+   {id:'key-high',do:'play',x:.9,z:1.1,y:.85,note:7,order:3,label:'Strike high G',
+    lines:['High G pings thin and silver among the spruce tops.'],
+    again:['The top wire wakes clear and steady. Notes played in the swale: {all}.'],
+    finish:'Low C, E and G bloom together out across the alder swale, and a white-throated sparrow answers from the spruce on the very same fifth.'},
+   {id:'light-piano-lamp',do:'light',x:2,z:.9,y:.9,sound:'match',label:'Light the piano lantern',
+    lines:['A warm brass flame catches inside the chimney and throws gold across the yellowed ivory keys.'],
+    again:['The lantern glass warms fast; moths gather around the walnut music desk while the keys gleam.'],
+    night:['Amber light spills across the keys and turns the dark alder swale into an open-air parlour.']}
   ]
  },
  {id:'kettle-on-a-tripod',size:'stop',kind:'Walnut-dye kettle',on:'bush',name:'Kettle on a Tripod',x:-10540,z:-12940,yaw:0,r:15,
@@ -2441,15 +2637,61 @@ export default [
    {id:'dyebundle',x:3,z:1,y:.7,label:'Check the dry cloth cask',text:'Inside are two bolts of homespun dyed clean walnut brown, a pinch of yarrow for fixing colour, and a stoneware vial of dark ink.',give:{cloth:2,yarrow:2,ink:1}}
   ]
  },
- {id:'split-cedar-maze',size:'stop',kind:'Enclosed boulder',on:'bush',name:'Split-Cedar Maze',x:0,z:11300,yaw:0,r:15,
-  text:'An absurdly neat snake-rail cedar fence laid twelve panels around in a tight spiral on a south pine flat, enclosing nothing whatsoever except one stubborn pink granite boulder.',
+ {id:'split-cedar-maze',size:'stop',kind:'Enclosed boulder',on:'bush',wild:true,name:'Split-Cedar Maze',x:0,z:11300,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A neat snake-rail cedar fence laid in a tight spiral on a pine flat, enclosing nothing at all except one stubborn pink boulder.',
   props:[
-   {type:'stones',x:0,z:0,a:0},{type:'fence',x:0,z:3,a:0},{type:'fence',x:3,z:0,a:1.57},{type:'fence',x:-3,z:0,a:1.57},
-   {type:'sign',x:2,z:3,a:-.2,text:'IF IT WON’T LEAVE\nFENCE IT IN'}
+   {id:'boulder',type:'stones',x:0,z:0,a:0},{id:'south-rail',type:'fence',x:0,z:3,a:0},
+   {id:'east-rail',type:'fence',x:3,z:0,a:1.57},{id:'west-rail',type:'fence',x:-3,z:0,a:1.57},
+   {id:'notice',type:'sign',x:2,z:3,a:-.2,text:'IF IT WON’T LEAVE\nFENCE IT IN'}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,2,3,.9],[0,0,-2.2,1.2,.9]],
   finds:[
    {id:'rockprize',x:0,z:0,y:.8,label:'Check the tin wired to the boulder’s crown',text:'A dry biscuit tin holds a folded poem cursing Ontario glacial stone, four silver coins, and a small soapstone carving of a cow.',give:{gold:4,soapstone:1}}
+  ],
+  people:[
+   {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',
+    looks:'stubby white whiskers, cedar splinters stuck in his wool braces, pocket chalk in hand',temper:'stubborn',
+    day:[[6,'south-rail','checks rails'],[10,'boulder','measures chalk line'],[15,'west-rail','wedges stakes'],[19,'notice','reads his own sign']],
+    lines:{
+     hello:[
+      'Three teams of oxen broke two chains trying to roll that pink lump off my claim in ninety-one. So I fenced the brute instead.',
+      'Step clean over the bottom rail if you want to inspect the prisoner. It has not gained half an inch on me in twelve years.'
+     ],
+     again:[
+      'Still right where I left it. Checked my chalk mark on the west stake at sunrise and again at noon.',
+      'People laugh till they try ploughing Shield granite. Good cedar rails beat bad language every time.'
+     ],
+     evening:[
+      'Warm rock holds the sun till nine o’clock. Only useful thing that boulder has done since the glaciers dropped it.'
+     ],
+     rain:[
+      'Wet pink feldspar shines like a parlour mantel, which only makes it look smugger inside my fence.'
+     ],
+     winter:[
+      'Frost heaves half the posts in the township, so I reset the spiral every May just to show the stone who runs this flat.'
+     ],
+     known:[
+      'Back to check the prisoner? Give it a knock and see if it has thought better of sitting here.'
+     ],
+     trouble:[
+      'A grouse nested behind the east rail last spring and acted like she owned the whole jail.'
+     ],
+     about:[
+      'Twelve split-cedar panels, twenty-four stakes, and one thirty-ton trespasser kept strictly within bounds.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'knock-boulder',do:'knock',x:0,z:1.2,y:.8,sound:'stone',label:'Rap the fenced pink boulder',
+    lines:['Dead solid granite. Not a tremor, not an echo, and not an eighth of an inch closer to leaving Oswald’s flat.'],
+    again:['Oswald checks his chalk mark on the nearest rail and nods grimly: still zero movement. Inspections logged: {all}.'],
+    flag:'rock-checked'},
+   {id:'pace-spiral',do:'measure',x:2.2,z:2.2,y:.8,feet:12,sound:'wood',
+    needs:'rock-checked',shut:'Inspect the prisoner in the middle first.',
+    label:'Check the cedar spiral rails',
+    lines:['Every split rail sits tight in its notches. {feet} panels standing plumb around one unrepentant rock.'],
+    again:['You tap a loose cedar rider back into its fork; {feet} panels squared up tight for another season.']}
   ]
  },
  {id:'tamarack-whistle-bench',size:'stop',kind:'Echo bench',on:'bush',name:'Tamarack Whistle Bench',x:3600,z:13100,yaw:0,r:15,
