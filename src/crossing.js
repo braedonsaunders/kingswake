@@ -1,3 +1,5 @@
+import {railway} from '../shared/cities/blocks.js'
+import {railPosition,seatPassenger} from '../shared/cities/station.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
 import {floatingStep} from '../shared/floatingDeck.js'
 import {seaView,leanAtPost} from './seaPosts.js'
@@ -358,7 +360,9 @@ export async function crossing(g,view,api){
  }
  // A show on the road or the water can be hailed from a long way off, so it has
  // to wait for whatever is at hand: a wheel, a door, somebody being looked at.
+ const leaveCar=()=>send('site',{site:'glasshouse',mark:'step-off'})
  function offer(danger){
+  if(g.walker?.rail)return {text:'Step off at the trackside',go:leaveCar}
   const own=atHand(danger),q=g.walker
   if(own&&!own.soft||!q||g.odd.busy||danger||q.ride||g.p.doing)return own
   return pairOfferFor(g,q,send)||g.shows?.offer(q,send)||own
@@ -690,6 +694,14 @@ export async function crossing(g,view,api){
   const q=g.walker
   syncCart(q)
   g.lean=input
+  if(q.rail){
+   const line=railway?.[q.rail.id]
+   if(line)seatPassenger(q,railPosition(line,g.w.time,g.w.province.rail))
+   if(input.jump&&!wasJump)leaveCar()
+   wasJump=input.jump;vx=vz=jump=g.pace=q.lift=0
+   if(g.clock-last>.1)pose()
+   return
+  }
   if(q.fall){fallStep(q,dt);q.y=Math.max(-.59,q.y);return}
   if(q.ride){vx=vz=jump=0;return}
   if(slip){

@@ -668,3 +668,22 @@ test('Nobody sits on air, stands with their head through a roof, or spends the d
  }
  assert.deepEqual([...new Set(air)],[]);assert.deepEqual([...new Set(low)],[]);assert.deepEqual(still,[])
 })
+
+test('a survey can pause between walks without publishing half a day',()=>{
+ const s=planPlace(sampleVillage()),ground=(x,z)=>4+.03*(x-s.x)
+ const mark=s.marks.find(m=>m.personId)
+ seatSite(s,ground)
+ const expected=[mark.x,mark.y,mark.z]
+ seatSite(s,ground)
+ const steps=mark.plan()
+ assert.equal(steps.next().done,false)
+ assert.ok([...steps].length>1)
+ assert.deepEqual([mark.x,mark.y,mark.z],expected)
+ // A walker can arrive while the survey is still catching up.
+ seatSite(s,ground)
+ const interrupted=mark.plan()
+ interrupted.next()
+ assert.deepEqual([mark.x,mark.y,mark.z],expected)
+ while(!interrupted.next().done){}
+ assert.deepEqual([mark.x,mark.y,mark.z],expected)
+})

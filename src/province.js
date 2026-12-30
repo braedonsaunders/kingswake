@@ -1,3 +1,5 @@
+import {railway} from '../shared/cities/blocks.js'
+import {railCompanion} from '../shared/cities/station.js'
 import {rounds} from '../shared/steamers.js'
 import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
@@ -375,7 +377,8 @@ export async function province(renderer,chart,g,api,ready){
    const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   const trackAt=!air&&!aboard&&moving(p,g.w.time,g.w)
+   const rail=here.rail&&railway&&railCompanion(here,railway[here.rail.id],g.w)
+   const trackAt=rail||!air&&!aboard&&moving(p,g.w.time,g.w)
    let q=air||aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
@@ -411,9 +414,9 @@ export async function province(renderer,chart,g,api,ready){
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
-   const busy=air||p.doing||p.down||p.lifting||aboard
+   const busy=air||rail||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
-   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   const actor=rail?{...p,travel:q,tool:'hands',doing:{k:'sit',y:here.y+.67}}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief,g.w)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
@@ -636,7 +639,9 @@ export async function province(renderer,chart,g,api,ready){
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
   const moved0=shadowFrom.distanceToSquared(camera.position)
-  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
+  const gap=sailing?(dt>.024?2:1):renderer.gpu.detailStep>=1?6:dt>.024?4:1
+  const needsSun=(moved,frames)=>moved>64||frames>=gap&&(sailing||g.clock>=shadowAt||moved>16)
+  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&needsSun(moved0,shadowGap+1)
   if(!isDeep){
    if(landing)yield
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill',g.soar?.approach))
@@ -709,7 +714,7 @@ export async function province(renderer,chart,g,api,ready){
   shadowGap++
   const moved=shadowFrom.distanceToSquared(camera.position)
   // Under load, skip a frame or three so shadow passes cannot lock in a slow-frame spiral.
-  const wantShadow=moved>64||(sailing?shadowGap>=(dt>.024?2:1):shadowGap>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved>16))
+  const wantShadow=needsSun(moved,shadowGap)
   g.shadowRan=renderer.shadowMap.enabled&&wantShadow
   if(g.shadowRan){
    renderer.shadowMap.needsUpdate=true

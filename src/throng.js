@@ -363,7 +363,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  // Nobody holds out their arms for something that has not been fetched yet.
  const doing=q=>!q.prop||!grips[q.prop]||!firm.has(q.clip)||thing(q.prop)?q.clip:clips[q.clip].walk?'walk':'idle'
  // Somebody. put() says where they are and what they are at; the rest follows.
- function add({as='sailor',look=null,size=1,thing:prop=null,hat}={}){
+ function add({as='sailor',look=null,size=1,thing:prop=null,hat,detail=close}={}){
   const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look)
   const automatic=hat===undefined
   let worn=hatWeather(lightData[11])
@@ -371,7 +371,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // Use the same breadth on either side of the handover. The distant
   // suits share one cut per trade, so vary the frame beneath it too.
   const breadth=size*(1+(look.shape?.[1]||0)*.082)
-  const q={kind,look,colour,size,breadth,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const q={kind,look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   if(automatic)q.dress=weather=>{
    if(worn===weather)return
    worn=weather
@@ -501,7 +501,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     if(a[o+11]!==(v=fround(col[3]))){a[o+11]=v;dd=true}
     if(a[o+12]!==(v=fround(q.face))){a[o+12]=v;dd=true}
     if(a[o+13]!==(v=fround(q.row))){a[o+13]=v;dd=true}
-    if(a[o+14]!==(v=fround(q.flat?0:q.capped))){a[o+14]=v;dd=true}
+    if(a[o+14]!==(v=fround(q.flat||q.far>=q.hatRange?0:q.capped))){a[o+14]=v;dd=true}
    }else if(u.held){
     if(a[o+8]!==(v=fround(place.palm+(u.hand||0)))){a[o+8]=v;dd=true}
    }
@@ -560,6 +560,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const q of people){
    if(q.taper)q.taper.visible=false
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
+   // Outside the view a quay hand can still cast a shadow or carry
+   // a light. Past both ranges there is no pose or tool to prepare.
+   if(q.detail<close&&q.far<=reach&&q.far>max(shadow,12)&&q.prop!=='lantern'){
+    sphere.center.set(q.x,q.y+1,q.z)
+    if(!frustum.intersectsSphere(sphere))q.far=1e9
+   }
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
    // A passer-by needs both the shared walking rig and the right coat.
    // Allow for the eye height when catching the edge of the 12 m circle.
@@ -591,7 +597,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step)+q.offset:(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
    const wound=casualties?.[q.shotId]?.wound
    q.wound=wound&&t-wound.time<9?wound:null
-   if(q.far<close+1.5||q.wound&&q.far<24)near.push(q)
+   if(q.far<q.detail+1.5||q.wound&&q.far<24)near.push(q)
    if(q.far<90&&!doubles.has(q)){const dx=q.x-q.px,dy=q.y-q.py,dz=q.z-q.pz;if(dx*dx+dy*dy+dz*dz>1e-7){const e=root.matrixWorld.elements,p=clash.copy(root.matrixWorld).setPosition(0,0,0),v=grow.set(q.x,q.y,q.z).applyMatrix4(p),d=stepped.set(dx,dy,dz).applyMatrix4(p);pace(v.x+e[12],v.y+e[13],v.z+e[14],d.x,d.y,d.z,1.95*q.size,.5)}}
    q.px=q.x;q.py=q.y;q.pz=q.z
    if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
@@ -600,7 +606,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // Pace crowd-to-actor promotions (at most one per non-shadow frame) so a group
   // stepping within close range cannot trigger several makePerson builds at once.
   chosen.clear();let promoted=0
-  for(const q of near)if(chosen.size<most&&(q.wound||q.far<close+(doubles.has(q)?1.5:0))&&sewn(q)){
+  for(const q of near)if(chosen.size<most&&(q.wound||q.far<q.detail+(doubles.has(q)?1.5:0))&&sewn(q)){
    if(!doubles.has(q)){if(!update.hurry&&(update.defer||promoted>=1))continue;promoted++}
    chosen.add(q)
   }
@@ -612,15 +618,15 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    sphere.center.set(q.x,q.y+1,q.z);const inView=frustum.intersectsSphere(sphere)
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
-   const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
+   const m=body(q.kind,q.style,q.far<q.fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth,q.size,q.breadth));here.setPosition(q.x,q.y,q.z)
    m.shotIds[m.count]=little(q)?false:q.shotId
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
    shown++;q.drawn=true
-   if(inView&&q.hat&&!q.flat&&q.far<reach*.7){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){writeCol(p.mesh,p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place,true)}}
+   if(inView&&q.hat&&!q.flat&&q.far<reach*.7&&q.far<q.hatRange){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){writeCol(p.mesh,p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place,true)}}
    // What fills both arms is there for as long as the arms are.
-   if(q.prop&&q.far<reach*(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?1:.55)){
+   if(q.prop&&q.far<(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?reach:min(reach*.55,q.prop==='lantern'?reach:q.hatRange))){
     const p=thing(q.prop)
     if(p&&(inView||p.mesh.userData.canCast&&q.far<shadow)&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));writeMat(p.mesh,p.mesh.count++,clash,q,inView)}else write(p.mesh,p.mesh.count++,q,place,inView)}
     const o=p?.g.also&&thing(p.g.also);if(o&&(inView||o.mesh.userData.canCast&&q.far<shadow)&&o.mesh.count<64)write(o.mesh,o.mesh.count++,q,place,inView)

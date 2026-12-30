@@ -309,5 +309,5 @@ export function horizon(chart,map,detail,quality,clock,patches){
   if(mesh)mesh.boughs=boughs
   return mesh
  }
- return {skyline,woodlot,aloft,mid,range:mid+14,far,midSpan:grid*spacing,farSpan:grid*cell}
+ return {skyline,woodlot,aloft,mid,limits,range:mid+14,far,midSpan:grid*spacing,farSpan:grid*cell}
 }
