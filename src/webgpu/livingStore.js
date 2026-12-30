@@ -1,3 +1,4 @@
+import {inView} from '../modelCache.js'
 import {Sphere,BufferGeometry,InterleavedBuffer,InterleavedBufferAttribute,StorageBufferAttribute} from 'three/webgpu'
 import {storage,attribute,int} from 'three/tsl'
 import {skinKernel} from './livingSkin.js'
@@ -177,6 +178,7 @@ export function livingStore(renderer){
   return true
  }
  function source(g,head,id){
+  if(!head)inView(g)
   const key=head?head.keys[id]??={}:g
   let entry=cache.get(key)
   if(entry){entry.tick=tick;return entry}

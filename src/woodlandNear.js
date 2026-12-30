@@ -192,7 +192,11 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
   return slabs.map(g=>group('Fractured granite',g,broken,24,true))
  })
  const bank=low?63:high?114:97
- const ores={};for(const k in seams){const m=new T.MeshStandardMaterial({name:'Seam · '+k,vertexColors:true,...studStuff[k]});ores[k]=[0,1,2,3,4,5].map(i=>{let put;return (...a)=>(put??=group('Seam · '+k,studs(k,112+i,i%3===2),m,24,true))(...a)})}
+ const ores={}
+ for(const k in seams){
+  const m=new T.MeshStandardMaterial({name:'Seam · '+k,vertexColors:true,...studStuff[k]})
+  ores[k]=[0,1,2,3,4,5].map(i=>group(m.name,studs(k,112+i,i%3===2),m,24,true))
+ }
  const distant=stones(1).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
  let cx=Infinity,cz=Infinity,last='',moving=false
