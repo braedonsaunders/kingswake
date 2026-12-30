@@ -368,7 +368,7 @@ export default [
   id:'windmill-carousel',size:'cluster',kind:'Wind carousel',on:'bush',wild:true,
   name:'The Windmill Carousel',x:42880,z:-15280,yaw:0,r:32,
   text:'A wooden carousel turns slowly among the highland pines, twelve painted mounts rising and dipping beneath faded bunting, with one striped zebra facing south.',
-  sight:[[0,22,12],[-10,18,10]],
+  sight:[[0,22,12],[-27,61,7]],
   buildings:[],
   props:[
    {id:'merry',type:'sign',custom:'carousel',x:0,z:0,a:0},

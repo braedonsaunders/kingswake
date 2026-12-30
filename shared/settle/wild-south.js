@@ -3,7 +3,7 @@
 export default [
  {id:'inland-light',size:'cluster',kind:'Inland lighthouse',on:'bush',
   name:'The Inland Light',x:7350,z:8000,yaw:3.14,r:42,
-  sight:[[0,26,12]],
+  sight:[[0,26,12],[-3,68,7]],
   text:'A white tower stands above the pines, three kilometres from the water. The lamp is turning.',
   buildings:[
    {id:'keeper-house',type:'cabin',x:-9.5,z:2,a:.35,name:'Keeper’s Quarters',paint:0xe8e2d5,seed:12,open:true},
@@ -82,7 +82,7 @@ export default [
 
  {id:'mary-bright',size:'cluster',kind:'Grounded steamer',on:'bush',
   name:'The Mary Bright',x:-7000,z:9500,yaw:.6,r:44,
-  sight:[[0,26,16]],
+  sight:[[0,26,16],[2,68,8]],
   text:'A wooden steamer sits upright among the red pines, four hundred metres from the river. Smoke rises from her funnel.',
   buildings:[
    {id:'coal-shed',type:'hut',x:15,z:4.5,a:-.4,name:'Bunker Shed',paint:0x4a433c,seed:22}
