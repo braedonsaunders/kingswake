@@ -15,9 +15,9 @@ export function reactionAt(w,key){
  const t=w.time-c.hit
  if(c.ox==null&&(c.raised||c.brave))return {x:0,z:0,a:c.face,clip:c.brave?'shout':t<.28?'gaze':'surrender',run:t}
  if(c.ox!=null){
-  const d=Math.hypot(c.dx,c.dz),step=Math.min(d,Math.max(0,t-.26)*3.6)
+  const d=Math.hypot(c.dx,c.dz),step=Math.min(d,Math.max(0,t-.12)*4.3)
   const u=d?step/d:0,back=Math.max(0,1-(c.alarm-w.time)/3)
-  const clip=c.brave?'shout':t<.28?'gaze':c.raised?'surrender':step<d?'run':'crouch'
+  const clip=c.brave?'shout':c.raised?t<.18?'gaze':'surrender':t<.12?'huddle':step<d?'run':'crouch'
   return {ox:c.ox,oz:c.oz,x:c.dx*u,z:c.dz*u,returning:back,
    a:clip==='run'?Math.atan2(-c.dx,-c.dz):c.face,clip,run:clip==='run'?step:t}
  }

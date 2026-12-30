@@ -15,10 +15,9 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)},clean
 const swoop=[[21,13,10.5],[8.5,5.6,3.9],[1.25,.42,1.36],[4.6,-4.4,2.7],[15,-13,8],[34,-21,14]]
 const sorry=['It feels as if somebody had let go of your collar.','The lid shuts by itself, but politely.','You and the box are getting to know each other.','There is a small label on the box now, with your name on it.']
 export function makeManitou(scene,chart,g,palette){
- const el=document.createElement('div');el.id='mishap';el.setAttribute('role','status');document.body.append(el)
- const queue=[],clock={value:0};let on=null,needle=0,said=0,flame=1,wet=0,left=false,mist=0,north=0,howl=20,was=null,vx=0,vz=0,bird=null,bough=null,drop=null
+ const queue=[],clock={value:0};let on=null,needle=0,flame=1,wet=0,left=false,mist=0,north=0,howl=20,was=null,vx=0,vz=0,bird=null,bough=null,drop=null
  const free=()=>g.mode==='play'&&!g.parley?.busy&&!g.wounds?.on&&!g.odd?.busy&&!g.night?.aloft&&g.walker&&!g.walker.deck
- function say(text,time=2.6+text.length*.052){el.innerHTML=text;el.classList.add('on');said=g.clock+time}
+ const say=text=>g.places.say('',text,{now:true})
  const at=(f,r,y=1.2)=>{const q=g.walker,s=sin(q.yaw),c=cos(q.yaw);return {x:q.x+f*s+r*c,y:q.y+y,z:q.z-f*c+r*s}}
  const later=(ms,go)=>setTimeout(()=>{if(g.walker)go()},ms)
  const sound=(key,where,v=1)=>g.sound?.emit(key,{at:where,v})
@@ -69,7 +68,6 @@ export function makeManitou(scene,chart,g,palette){
  // --- every frame
  function update(dt,camera){
   const q=g.walker;clock.value+=dt
-  el.hidden=g.mode!=='play'||!!g.clean||!!g.parley?.busy;if(said&&g.clock>said){said=0;el.classList.remove('on')}
   if(q){if(was){const k=1-exp(-dt*6);vx+=((q.x-was.x)/max(dt,.004)-vx)*k;vz+=((q.z-was.z)/max(dt,.004)-vz)*k;if(hypot(vx,vz)>9)vx=vz=0}was={x:q.x,z:q.z}}else{was=null;wet=mist=north=0;queue.length=0;on=null}
   if(on){on.t+=dt;if(on.t>on.long+1.2)on=null}
   else if(queue.length&&free())begin(queue.shift())
@@ -124,5 +122,5 @@ export function makeManitou(scene,chart,g,palette){
  return {update,pose,event,step,heading,say,
   get flame(){return flame},get mist(){return mist>0?.9*ease(46-mist,0,4)*ease(mist,0,9):0},get wet(){return wet},
   isle:()=>g.walker&&isleAt(g.walker.x,g.walker.z),
-  dispose(){el.remove();bird?.dispose();bird?.loot.removeFromParent();bough?.removeFromParent()}}
+  dispose(){bird?.dispose();bird?.loot.removeFromParent();bough?.removeFromParent()}}
 }

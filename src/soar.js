@@ -20,7 +20,6 @@ export function makeSoar(g,h){
  const root=document.createElement('div');root.id='soar';root.hidden=true
  root.innerHTML='<canvas></canvas><div class="at"></div><div class="keys"></div>'
  document.body.append(root)
- const said=document.createElement('div');said.id='month-preview';document.body.append(said)
 const godly=document.createElement('div');godly.id='god-mode';godly.textContent='God mode is on';godly.hidden=true;document.body.append(godly)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
  let approach=null,on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,marks=null,asked=0,reported=0,down=null
@@ -142,10 +141,11 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   // Whoever cannot be hurt is told so for as long as it lasts, or every fight looks broken.
   godly.hidden=!g.p.god||!['play','nav','fly','survey'].includes(g.mode);godly.className=g.mode==='nav'?'sea':''
   const month=g.p.preview||0;if(month===shown)return
-  shown=month;said.className='';if(!month)return
+  shown=month;if(!month)return
   const real=calendar({time:g.w.time,yearStart:g.w.lakeYear})
-  said.innerHTML=`Preview of ${months[month-1]}. Only you see it, the lake's own date is still ${real.day} ${real.name}. To end it, open the menu ${pad.on?cap('Menu'):'<kbd>Esc</kbd>'}`
-  void said.offsetWidth;said.className=g.mode==='nav'?'on sea':'on'
+  g.places.say(months[month-1]+' preview','Only you see it. The lake’s date is '+real.day+' '+real.name+'.',{
+   note:'Open the menu to end the preview',valid:()=>g.p.preview===month
+  })
  }
  // One pause menu wherever you are. This is what it has to know from up here.
  const choices=()=>({names}),preview=()=>g.p?.preview?months[g.p.preview-1]:''

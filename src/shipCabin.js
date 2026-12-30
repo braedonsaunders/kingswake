@@ -5,7 +5,7 @@ import {extents} from '../shared/workshop.js'
 import {angle,swing,doorTime} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
 import library from './library.js'
-import {cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep} from '../shared/cabins.js'
+import {cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {bump,PRI} from './streamQueue.js'
 import {picture,rug,on} from './prints.js'
@@ -625,6 +625,72 @@ function racer(m,c,list){
  keepsakes(m,c)
 }
 
+// A compass let into the boards of the two aisles. Each point has a
+// light and a dark half, with longer tips on the cardinal bearings.
+function windRose(m){
+ for(const [r,y,c] of [[1.09,0,walnut],[1.04,.004,gilt],[1,.008,0x27303b]]){
+  m.round('plain',c,0,y,0,r,.004,r,48)
+ }
+ for(let i=0;i<32;i++){
+  const a=m.at(0,.014,0,i*Math.PI/16)
+  a.box('brass',gilt,0,0,.943,.021,.003,i%4?.068:.107)
+  if(i%2)continue
+  const r=i%4?.412:i%8?.617:.862
+  a.face('plain',cream,[-.042,0,.212],[0,0,r],[0,0,0])
+  a.face('plain',i===16?0xb73324:oak,[0,0,0],[0,0,r],[.042,0,.212])
+ }
+ m.round('brass',gilt,0,.014,0,.094,.006,.094,16)
+}
+
+function signalLockers(m,c){
+ const {floor,glass:{cloth}}=c
+ rug(m,'rug',0,floor,23.84,4.91,7.62)
+ for(const {x,z,w,d,kind} of plottingRoom){
+  const yaw=-Math.sign(x)*Math.PI/2
+  if(kind==='chair'){
+   armchair(m,x,floor,z,cloth,yaw)
+   continue
+  }
+  windRose(m.at(x*.66,floor,z-.8))
+  const a=m.at(x,floor,z,yaw)
+  a.box('oak',walnut,0,.052,0,d-.09,.768,w-.08)
+  a.box('oak',maple,0,.82,0,d,.074,w)
+  for(const y of [.06,.439,.81])a.box('brass',gilt,0,y,.395,d-.042,.026,.042)
+  for(let i=0;i<6;i++){
+   const u=(i-2.5)*.642
+   for(const y of [.104,.474]){
+    if(kind==='signals'&&y>.4){
+     a.box('plain',0x211a19,u,y,.391,.591,.314,.014)
+     for(let j=0;j<3;j++)a.box('canvas',[cloth,cream,0x274562,gilt][(j+i)%4],u,y+.083*j,.377,.551-j*.032,.085,.135-j*.018)
+    }else{
+     a.box('oak',oak,u,y,.395,.602,.313,.028)
+     a.box('brass',gilt,u,y+.137,.426,.153,.044,.048)
+    }
+   }
+  }
+  a.put('scrolls',-1.46,.894,0,.19,1.28)
+  if(kind==='signals'){
+   for(let i=0;i<9;i++){
+    const b=a.at(.79+i*.117,.894,0)
+    b.box('canvas',[cloth,walnut,0x2a4a3b][i%3],0,0,0,.113,.394,.297)
+    for(const y of [.062,.265,.318])b.box('brass',gilt,0,y,.149,.111,.018,.009)
+   }
+   a.put('shiplamp',-.26,.894,0,0,.87)
+  }else{
+   // The brass telescope points out across the lake on a swivel.
+   a.round('brass',gilt,0,.894,0,.222,.069,.151,16)
+   a.round('plain',walnut,0,.958,0,.065,.334,.042,12)
+   const b=a.at(0,1.37,0,.895)
+   for(const [z,v,r,col] of [[-.84,.14,.142,gilt],[.14,.52,.105,walnut],[.52,.79,.062,gilt],[.79,.85,.073,0x282426],[-.88,-.79,.16,walnut]]){
+    b.tube('plain',col,[[0,-z*.17,z],[0,-v*.17,v]],r,14)
+   }
+   oval(b,0x253c45,0,.147,-.858,.154,.154,.023,12)
+   oval(b,0x182433,0,-.143,.838,.071,.071,.019,10)
+   a.put('compass',1.49,.894,.05,-.5,1.32)
+  }
+ }
+}
+
 // The blockading captain plots the next attack in miniature. His counterpart
 // on the two-decker expects his officers to dress for dinner.
 function flagship(m,c,list){
@@ -655,6 +721,7 @@ function flagship(m,c,list){
  const table=chartTable(c,list)
  if(!table)return
  const {w,d,x,z}=table,t=m.at(x,floor,z)
+ if(iron&&!list.length)signalLockers(m,c)
  if(!iron&&!ownRug(list))rug(t,'rug',0,0,0,4.6,7.35)
  for(const e of [-1,1]){
   for(const f of [-1,1]){
@@ -1728,7 +1795,10 @@ function stow(m,p,a,paint,cells,hull){
   for(let j=.119;j<h;j+=.201)frame.box('oak',j<.6?oak:paint,u,j,0,.043,.119,depth)
   frame.box('oak',maple,u,h,0,.056,.045,depth)
  }
- frame.cord([[-x,.433,z],[0,.332,z],[x,.433,z]],.017,cream,6)
+ // On the shallow shelves the line catches the foot of the tins.
+ // Run it below the drying rack so it doesn't rub against the catch.
+ if(a.w<1.2)frame.cord([[-x,.207,z],[0,.143,z],[x,.207,z]],.012,cream,6)
+ else frame.cord([[-x,.433,z],[0,.332,z],[x,.433,z]],.017,cream,6)
  const cols=Math.max(1,Math.round((length-.114)/.81)),rows=Math.max(1,Math.floor((depth-.08)/.72))
  const width=(length-.114)/cols,d=(depth-.084)/rows
  for(let row=0;row<rows;row++)for(let j=0;j<cols;j++){
@@ -1747,8 +1817,21 @@ function narrowLoad(m,kind,w){
   m.tube('brass',gilt,[[-w*.45,.474,0],[w*.45,.474,0]],.015,7)
   for(const e of [-1,1])m.box('oak',oak,e*w*.439,0,-.024,.033,.5,.058)
   for(let j=-1;j<=1;j++){
-   m.cord([[j*.192,.465,0],[j*.192,.391,0]],.007,cream)
-   m.put('perch',j*.192,.238,0,0,1.32,null,0,Math.PI/2)
+   const a=m.at(j*w*.251,j===0?0:.027,.016,j*.19)
+   const fin=0xda6128
+   for(const e of [-1,1]){
+    a.tube('plain',fin,[[0,.316,0],[e*.044,.376,0],[e*.067,.411,0]],t=>t===0?.013:t===1?.002:.025,8)
+   }
+   a.cord([[0,.47-(j===0?0:.027),-.016],[0,.338,0]],.008,cream)
+   oval(a,0xb4b983,0,.201,0,.072,.14,.046)
+   oval(a,0xffe1a2,.03,.188,0,.046,.107,.04,10)
+   oval(a,0x5a6b40,-.041,.206,0,.037,.117,.037,10)
+   for(let i=0;i<4;i++)oval(a,0x3b4931,-.026,.164+i*.033,.038,.054-i*.005,.009,.009,8)
+   oval(a,fin,.054,.16,.021,.037,.031,.01,8)
+   oval(a,fin,-.065,.233,0,.026,.053,.01,8)
+   oval(a,gilt,-.014,.106,.037,.022,.022,.01,8)
+   oval(a,0x1c1d19,-.014,.106,.044,.013,.013,.008,8)
+   a.round('canvas',cream,0,.321,0,.029,.019,.033,8)
   }
  }else if(kind==='oil'||kind==='powder'){
   for(const e of [-1,1]){

@@ -413,6 +413,18 @@ function landmark(s,pr,built){
   climb('ascend','Climb to the lantern',[0,3.88,0],[0,2.4,20])
   climb('descend','Go down the tower',[0,2.4,20],[0,3.88,0])
   break
+ case 'wolseley-lookout-tower':
+  s.tall=14
+  floor(0,0,5.20,5.20,10.09)
+  for(const f of [-1,1]){
+   wall(f*2.54,0,.12,5.20,11.20,10.09)
+   wall(0,f*2.54,5.20,.12,11.20,10.09)
+  }
+  wall(0,0,3.02,3.02,12.6,10.09)
+  for(const sx of [-2.45,2.45])for(const sz of [-2.45,2.45])post(sx,sz,.40,3.2)
+  climb('climb-tower','Climb the lookout tower stairs to the heliograph catwalk',[0,2.85,0],[0,2.02,10.09,-1.47])
+  climb('descend-tower','Climb down the lookout tower stairs',[0,2.02,10.09],[0,2.95,0])
+  break
  case 'mary-bright':
   s.tall=12
   wall(0,-.25,4.5,12,2.75)

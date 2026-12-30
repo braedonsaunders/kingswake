@@ -1,4 +1,4 @@
-import {villagePoses,villageChildSpec,villageChildAt} from './villager.js'
+import {castPeople} from './population.js'
 // Placement and daily appearance belong to the simulation. The display
 // supplies the optional hand props, which never affect contact.
 import {boathouse as B,fry,dockTop} from './siteCamp.js'
@@ -10,7 +10,7 @@ import {tower as K,basins} from './sitesEast.js'
 import {stand as lift} from './siteBalloons.js'
 import {isNight} from './talk.js'
 import {siteById,sitesNear,toWorld} from './sites.js'
-import {settlePeople,roleOf} from './settle/kit.js'
+import {settlePeople} from './settle/kit.js'
 import {siteFolkAt,hasRound} from './siteRounds.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
@@ -83,26 +83,12 @@ export function sitePeople(id,G,{crew=[],time,law}={}){
   default:{const s=siteById.get(id);return s?.settle?settlePeople(s,G,time,undefined,law):s?.folk||[]}
  }
 }
-export function travellers(world,q){
- const out=[],time=world.w.time
+export function travellers(world,q,villages=true){
+ const out=villages?castPeople(world,q,210,true):[],time=world.w.time
  for(const site of sitesNear(q.x,q.z)){
   if(site.echo||Math.hypot(q.x-site.x,q.z-site.z)>site.r+155)continue
   const G=(x,z)=>{const w=toWorld(site,x,z);return world.atlas.height(w.x,w.z)-site.y}
-  if(site.settle){
-   const poses=villagePoses(site,world.w)
-   for(const p of site.settle.people||[]){
-    const at=poses.get(p.id)
-    if(at.hidden)continue
-    out.push({...toWorld(site,at.x,at.z),y:site.y+(at.elevated&&at.y!=null?at.y:G(at.x,at.z)),
-     angle:(at.a||0)+PI+(site.yaw||0),as:roleOf(p),name:p.name,walk:true,key:site.id+'.'+p.id,saved:true})
-   }
-   const kid=villageChildSpec(site),cat=kid&&villageChildAt(site,world.w)
-   if(cat&&!cat.hidden){
-    out.push({...toWorld(site,cat.x,cat.z),y:site.y+G(cat.x,cat.z),
-     angle:(cat.a||0)+PI+(site.yaw||0),as:kid.as,name:kid.name,size:kid.size,kid:true,walk:true,key:site.id+'.'+kid.id})
-   }
-   continue
-  }
+  if(site.settle)continue
   for(const t of sitePeople(site.id,G,{time})){
    if(t.when&&!t.when(null,+isNight(time)))continue
    const rounds=!t.fixed&&hasRound(site,t.id)
