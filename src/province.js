@@ -73,11 +73,23 @@ import {makeHolds} from './holdFolk.js'
 import {dimPlans} from './foundation.js'
 import {makeTraffic} from './traffic.js'
 import {makeEchoes} from './echoes.js'
+import {angleRod} from './rodGrip.js'
+import {given} from './throng.js'
+import {errand} from './errands.js'
 import {posture,placed} from './posture.js'
+import {airborne,pivot} from './peerPose.js'
 import {dressGuns} from './firearms.js'
 import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
+function carryParcel(o,active,t){
+ if(active)o.parcel??=given(o.group,'crate')
+ if(o.parcel)o.parcel.visible=active
+ if(!active||!o.parcel)return
+ o.habit??=errand(o.group)
+ o.habit.do('bear',1,t,{})
+ o.grasp(-1,.51);o.grasp(1,.51)
+}
 export async function province(renderer,chart,g,api){
  const scene=new T.Scene(),culled=new Map()
  let cavern,loadingCave
@@ -131,6 +143,7 @@ export async function province(renderer,chart,g,api){
  const adapt=frameScale(quality,g.view)
  const compose=optics(renderer,camera,sea.uniforms,quality)
  const lamps=g.lamps=makeLampfield(g)
+ let anglingLoad
  const models=new Map(),crew=new Map()
  g.drawnHull=id=>{
   const s=g.players.find(o=>o.ship?.id===id)?.ship
@@ -180,8 +193,16 @@ export async function province(renderer,chart,g,api){
    }
    if(p.id===g.p.id||!p.travel||p.travel.ride||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
-   const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
-   const aboard=!p.doing?.track&&skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=aboard||moving(p,g.w.time)||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
+   const deck=p.travel.deck,aboard=!p.doing?.track&&skiffs.seatOf(p)
+   // Sample the walk in deck coordinates before the ship adds this
+   // frame's roll and heave. Nobody marches to keep up with the hull.
+   let q=aboard||moving(p,g.w.time)
+   const spot=deck&&(crew.get(p.id)?.spot||{})
+   if(!q&&deck){
+    const step=tread(spot,deck,g.w,3,deck.lift),on=g.steam.stand(deck,step.x,step.y+step.lift,step.z)
+    q=placed(p,{...p.travel,x:on.x,y:on.y,z:on.z,yaw:g.steam.poseOf(deck.id).yaw+step.yaw})
+   }
+   q??=placed(p,p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
@@ -189,23 +210,36 @@ export async function province(renderer,chart,g,api){
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=deck||aboard?null:tread(other,q,g.w)
-   other.spot=deck?other.spot||{x:deck.x,z:deck.z}:null
-   other.pace=(other.pace||0)+(Math.min(1,(way||other.spot?.tread||{v:0}).v*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
-   const stride=other.pace<.02?0:other.pace;if(!way)other.tread=null
+   const way=deck||aboard?null:tread(other,q,g.w,3,p.jump)
+   other.spot=spot
+   const path=way||spot?.tread
+   other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
+   const stride=other.pace<.02?0:other.pace
+   if(!way)other.tread=null
    other.group.position.copy(way||q)
+   if(way)other.group.position.y+=way.lift
    if(p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
     if(stride>.1&&!(p.travel.depth>.2)&&g.clock>(other.stroke||0)){
      g.ripple(q.x,q.z,.57,{wet:.16});other.stroke=g.clock+.62
     }
    }
-   if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-q.yaw,0)
+   if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-(way?.yaw??q.yaw),0)
    other.aboard=aboard
    other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
     Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
-   other.time=g.w.time;other.update(g.clock,p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
+   other.time=g.w.time
+   const busy=p.doing||p.down||p.lifting||aboard
+   const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
+   const actor=busy||p.fishing?{...p,tool:'hands'}:p
+   other.update(g.clock,busy?0:stride,swing,!!p.guard,actor,g.w.time,null,path)
+   posture(other,p,g.clock,p.travel,g.thief)
+   if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
+   else if(path)path.heading=path.yaw
+   if(!busy&&path?.lift)airborne(other,path.lift)
+   if(p.fishing)angleRod(other,p.fishing,g.clock)
+   if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
   // Anybody just leaving or just coming in, and what is still between her and the pier.
   const leaving=new Set([helm.ashore?null:g.p.ship,...crewAtPier.map(p=>p.ship)])
@@ -393,6 +427,9 @@ export async function province(renderer,chart,g,api){
   }
   g.renderScale=adapt(dt,g.mode)
   g.workshop?.draw(scene,camera)
+  if(g.angling&&!g.angling.ready&&g.players.some(p=>p.fishing&&p.id!==g.p.id)){
+   anglingLoad??=g.angling.fetch().catch(()=>{anglingLoad=null})
+  }
   g.angling?.draw(scene,camera,sea.wave)
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
