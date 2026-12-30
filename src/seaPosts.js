@@ -13,6 +13,26 @@ import {nearPost} from '../shared/rovers.js'
 
 const tar=0x312426,green=0x126065,gold=0xfec66b,red=0x992e26
 const {abs,sin,cos,PI}=Math
+// A narrow band of bubbles breaks up towards the lake. Share one small
+// mask across all the landings, including the two sides of a hull.
+let bubbles
+function froth(){
+ if(bubbles)return bubbles
+ const canvas=document.createElement('canvas')
+ canvas.width=256;canvas.height=96
+ const c=canvas.getContext('2d')
+ c.fillStyle='#dfefea';c.strokeStyle='#ebffff'
+ for(let i=1;i<=940;i++){
+  const x=128+126*sin(i*72.1),v=abs(sin(i*13.6)),y=14+v*v*(52+23*cos(.065*x))
+  c.beginPath();c.arc(x,y,.64+2.3*abs(cos(i*.81)),0,2*PI)
+  c.globalAlpha=(1-v*.87)*.67
+  if(i%3)c.fill()
+  else c.stroke()
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ return bubbles=new T.MeshBasicMaterial({name:'Waterline',map,transparent:true,depthWrite:false,side:T.DoubleSide})
+}
 // The wet strake runs through the troughs. Break up the line of scum
 // with short streaks and trailing weed, leaving gaps between the flecks.
 function wash(b,x,z,n){
@@ -22,8 +42,9 @@ function wash(b,x,z,n){
    const h=.08+.15*abs(cos(q*.7))
    b.beam('plain',i%2?0x536633:0x3a4a2e,[a,.17,v],[a+.045,-h,v+.14*cos(q)],.047)
   }
-  if(cos(q*.2)<-.09)continue
-  b.beam('plain',i%3?0xa6b9aa:0xe9ebdb,[a,.055,v],[a+.17+.16*sin(q),.035,v+.21],.018,.064)
+  if(i%5)continue
+  const r=.27+.18*abs(cos(q)),h=.031+.022*sin(q)
+  b.face('foam',0xffffff,[a-.05,h,v],[a-.05,h,v+.98],[a+r,0,v+.98],[a+r,0,v],1,[0,1,1,1,1,0,0,0])
  }
 }
 // A ship that never puts to sea. Build the hull, rail and coach roof as a
@@ -332,6 +353,13 @@ function gate(b,open){
    }
   }
   w.box('deck',oak,0,1.8,0,8.75,.2,9.42)
+  // Both end links bear on an iron pin through the two cheeks.
+  for(const k of sides){
+   w.box('hull',tar,k*.62,1.85,-4.36*f,.46,2.13,.68)
+   w.beam('oak',oak,[k*.62,2,-3*f],[k*.62,3.55,-4.29*f],.38)
+   for(const y of [2.1,3.73])w.box('plain',iron,k*.62,y,-4.36*f,.52,.16,.74)
+  }
+  w.tube('plain',iron,[[-1.07,3.25,-4.36*f],[1.07,3.25,-4.36*f]],.16,12)
   for(const k of sides){
    for(const z of [-3.05,3.05]){
     w.box('oak',tar,k*2.08,2,z,.41,8.04,.41)
@@ -359,7 +387,7 @@ function gate(b,open){
   else w.box('canvas',green,0,12.1,0,4.9,1.76,.08)
  }
  if(!open)for(let i=-12;i<=12;i++){
-  const z=i*.83,y=1.25+.02*z*z
+  const z=i*.867,y=1.25+.0184*z*z
   b.tube('brass',iron,Array.from({length:13},(_,k)=>[i%2?.34*cos(k*PI/6):0,y+(i%2?0:.34*cos(k*PI/6)),z+.69*sin(k*PI/6)]),.135,7)
  }
 }
@@ -414,6 +442,7 @@ function gangplanks(b,deck){
 }
 function watch(view,eye,time){
  const {post,root,open,deck}=view,p=floatingPose(deck,time)
+ if(view.print&&!view.print.visible)view.print.visible=view.print.material.map.image.width>1
  root.position.set(p.x,p.y,p.z)
  root.rotation.set(p.pitch,-p.yaw,p.roll,'YXZ')
  if(time===view.at||open&&['bones','gaol'].includes(post.id))return
@@ -437,7 +466,7 @@ function watch(view,eye,time){
    add('merchant',1.34,1.93,7.4,1.25,'sup','tankard',true)
    add('deckhand',-2.38,1.9,-3.4,-PI/2,'lute','lute',true)
    add('maid',2.4,1.9,-3.4,PI/2,'clap',null,true)
-   add('sailor',-1.65,1.9,-2.35,-.45,'sup','tankard',true)
+   add('sailor',-2.77,1.9,-2.02,-.45,'sup','tankard',true)
    add('docker',1.72,1.9,-4.24,1.8,'dance',null,true)
    for(const f of sides)for(const k of sides)add((f>0?['merchant','sailor']:['docker','goodwife'])[k>0?1:0],f*2.39,1.86,2.85+k*.87,k>0?0:PI,'dine',null,true)
   }
@@ -470,7 +499,8 @@ function watch(view,eye,time){
  }
 }
 function finish(b,sign){
- const root=b.finish(sign?{...yard(),letters:sign}:yard())
+ const root=b.finish({...yard(),letters:sign,foam:froth()})
+ for(const m of root.children)if(m.material===bubbles)m.castShadow=false
  const lights=Object.entries(b.fx).flatMap(([key,list])=>list.map(a=>[key,...a]))
  if(lights.length)root.add(burning(lights))
  return root
@@ -500,7 +530,11 @@ export function seaView(scene,eye,fleet,time){
   if(post.id==='bones'){hull.position.y=-.82;hull.rotation.z=-.09;hull.rotation.x=-.035}
   root.add(hull)
  }
- const view={post,deck,open,root,sign,works}
+ // The atlas can still be on the way in. Leave the floor bare until
+ // the rug has a pattern instead of rendering the single loading texel.
+ const print=sign&&hull.children.find(o=>o.material===yard().print)
+ if(print)print.visible=false
+ const view={post,deck,open,root,sign,works,print}
  scene.add(root);shown.set(scene,view)
  watch(view,eye,time)
 }
