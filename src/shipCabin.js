@@ -28,7 +28,8 @@ function watertight(door,u,w,paint){
   const ring=[]
   for(let j=0;j<32;j++){
    const outer=i=>p(i,.495/Math.max(Math.abs(Math.cos(i*Math.PI/16)),Math.abs(Math.sin(i*Math.PI/16))),.026)
-   m.face('plain',paint,...[p(j,.264,.026),outer(j),outer(j+1),p(j+1,.264,.026)].slice()[e===1?'slice':'reverse']())
+   const q=[p(j,.264,.026),outer(j),outer(j+1),p(j+1,.264,.026)]
+   m.face('plain',paint,...(e===1?q:q.reverse()))
    ring.push(p(j,.259,.044))
   }
   m.tube('brass',gilt,[...ring,ring[0]],.037,10)
@@ -136,6 +137,7 @@ function gallery(b,c){
 function windowSeat(m,c){
  const {end,floor,glass:{cloth,paint},bed,box}=c
  const left=bed.x+.47,right=box.x-.47,width=right-left
+ if(width<.22)return
  const seat=m.at((left+right)/2,floor,end-.21)
  seat.box('plain',paint,0,0,0,width,.43,.42)
  seat.box('oak',maple,0,.4,0,width+.03,.05,.47)
@@ -332,7 +334,6 @@ function chartRoom(m,c,list){
   royal.put('goblet',.38,0,-.08,.6,.88)
   for(const e of [-1,1]){
    m.put('candelabra',e*.95,floor+1.258,end+.132,e*.25,1.28)
-   m.put('swag',e*1.26,ceiling-.22,end-.19,0,.72)
   }
   m.put('chandelier',.01,ceiling-.74,c.centre+.14,.17,.85)
  }
@@ -399,7 +400,7 @@ function keepsakes(m,c){
   over.put(left,-.19,.063,0,-.25,a)
   over.put(right,.19,.063,0,.46,b)
   m.put('shiplamp',box.x,floor+1.39,end-.159,.43,.681)
-  rug(m,'kilim',0,floor,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
+  if(!c.glass.table)rug(m,'kilim',0,floor,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
  }
  if(trophy==='mail'){
   // A sorting rack for the mails and a gull who has decided to stay.
@@ -411,7 +412,6 @@ function keepsakes(m,c){
  }
  if(trophy==='catch')display(['fishbasket',0.49],['perch',0.91],['tankard',0.82])
  if(trophy==='dispatch')display(['scrolls',0.68],['ledger',0.55],['hat_peaked',0.83])
- // Keepsakes from her last passage.
 }
 
 
@@ -425,7 +425,7 @@ function sideLight(b,c,side,a,d,A,D,light){
   t.box('brass',gilt,0,y+.012,0,w+.14,.019,.55)
  }
  for(const e of [-1,1])t.box('plain',cream,e*(w/2-.035),0,0,.08,h,.42)
- for(const e of [-1,0,1])t.box('plain',cream,e*w/4,0,0,.034,h,.25)
+ for(const e of [-1,0,1])t.box('plain',cream,e*w/4,0,0,.026,h,.062)
  t.box('plain',cream,0,h*.55,0,w,.034,.25)
 }
 
@@ -531,13 +531,12 @@ export function shipCabin(root,b,s,palette,lights=[]){
   b.put('shiplamp',X,y-.5*q,Z,e*2,q)
   lights.push(['wick',X,y-.4*q,Z,.05*q,.1*q],['halo',X,y-.25*q,Z,1.7])
  }
- let contents,last,pet,cup,light
- const update=(ship,dt,far,t,day)=>{
+ let contents,last,pet,cup
+ const update=(ship,dt,far,t)=>{
   move(swing(ship.cabinOpen,ship.cabinMotion))
-  if(far>48){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
+  if(far>f.half+12){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
   if(contents)contents.visible=contents.matrixWorldAutoUpdate=true
   const list=cabinBase(ship).furniture,key=list.map(f=>f.id+'/'+f.rev).join(',')
-  if(light)light.visible=day>.5
   if(pet&&far<10){
    pet.nap(t)
    cup.rotation.z=-root.rotation.z+.068*Math.sin(t*2.04)
@@ -560,19 +559,10 @@ export function shipCabin(root,b,s,palette,lights=[]){
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
    if(c.glass){windowSeat(m,c);keepsakes(m,c)}
   }
-  if(c.glass?.table){
-   chartRoom(m,c,list)
-   // Light through the stern lights between the bars of the sash.
-   for(let i=-2;i<=2;i++)for(let j=0;j<2;j++){
-    const p=m.at(i*wide*.281+.19*j,floor+.041,end-1.12-j*.62,.12),u=wide*.13
-    p.face('shaft',0xffe6ad,[-u,0,.28],[u,0,.28],[u,0,-.28],[-u,0,-.28],.093)
-   }
-  }
-  else if(c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
+  if(c.glass?.table)chartRoom(m,c,list)
+  else if(!c.glass&&c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   contents=m.finish(palette)
-  light=contents.children.find(o=>o.material===palette.shaft)
-  if(light)light.visible=day>.5
   if(s.hull==='swift'){
    pet=tabby(c,palette)
    const mug=new Mason()
@@ -620,11 +610,12 @@ function passengerDeck(m,a,roof){
 export function companionway(root,b,s,palette,deck){
  const a=lowerDeck(s.hull)
  if(!a)return
+ const {half}=form(s.hull)
  const {w,y,x,z,run,lip,top,foot,dir,fore,aft,lane}=a
  const n=Math.ceil((lip-y)/.205),mid=z-run/2
  for(const e of [-1,1]){
   const u=x+e*.553
-  b.beam('oak',walnut,[u,deck(u,top/form(s.hull).half)-.035,top],[u,deck(u,foot/form(s.hull).half)-.035,foot],.085,.18)
+  b.beam('oak',walnut,[u,deck(u,top/half)-.035,top],[u,deck(u,foot/half)-.035,foot],.085,.18)
   b.box('brass',gilt,u,lip+.04,mid,.041,.022,run)
   b.box('oak',oak,x+e*.56,y,mid,.075,lip-y,run+.03)
  }
@@ -651,7 +642,7 @@ export function companionway(root,b,s,palette,deck){
  root.add(shade)
  let room,freight,key
  function build(){
-  const m=new Mason(),length=aft-fore,centre=(fore+aft)/2,roof=hulls[s.hull].H-.065,h=roof-y
+  const m=new Mason(),roof=hulls[s.hull].H-.065,h=roof-y
   const near=foot-dir*.34,far=dir>0?aft:fore
   const edge=(near+far)/2,d=Math.abs(far-near)
   for(let i=0;i<Math.ceil(w*2/.18);i++){
@@ -659,7 +650,7 @@ export function companionway(root,b,s,palette,deck){
    m.box('oak',i%2?0xa4794f:0xb4885c,-w+dx*(i+.5),y-.07,edge,dx-.002,.07,d)
   }
   m.box('oak',oak,0,y,far,2*w,h+.08,.12)
-  m.box('oak',walnut,0,roof,centre,w*2,.07,length+.45)
+  m.box('plain',0x80624a,0,roof-.018,edge,w*2,.044,d+.11)
   for(const e of [-1,1]){
    m.box('oak',oak,w*e,y,edge,.11,h+.07,d)
    const l=e<0?-w:x+.52,r=e<0?x-.52:w
@@ -763,7 +754,7 @@ export function companionway(root,b,s,palette,deck){
   let i=0
   if(ship.bill)goods.push(['freight',ship.bill.cargo*100])
   for(const [kind,count] of goods){
-   const name=({grain:'grain',wood:'deadwood',fish:'fishbasket',oil:'barrel',food:'sack',powder:'keg',cloth:'bedroll'})[kind]||'crate'
+   const name=({grain:'grain',wood:'woodpile',fish:'fishbasket',oil:'barrel',food:'sack',powder:'keg',cloth:'bedroll'})[kind]||'crate'
    for(let j=0;j<count/100&&i<14;j++){
     const v=a.rooms.length?fore+7.26+i*.69:fore+2.83+i*.69
     if(a.rooms.length&&v>fore+9.23)break

@@ -30,11 +30,18 @@ export function form(hull){
  const stairs=h.lower?[{x:stair,w:.56},{x:-stair,w:.56}]:[{x:stair,w:.54}]
  return {tall,door,gang,plain:!!c.plain,keel:c.keel??1,flat:c.flat??.57,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
 }
-// The hatch can be a cargo well, a companion or a flush grating.
+// Distance down to the sole and length of the companion. A shallow boat
+// borrows some of her headroom from the hood above the quarterdeck.
+const flights={
+ swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
+ scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
+ gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
+ launch:[1.02,1.09],tug:[1.02,1.19],liner:[.5,.92],alligator:[1.2,1.42],packet:[.78,.93]
+}
 export function companion(hull){
  const f=form(hull),z=f.half*f.quarter,sill=f.sheer(f.quarter)+.035
  const x=f.door,w=f.beam<2.5?.51:f.tall?.64:.56,top=sill+2.07
- const floor=max(.04,min(sill-.42,f.floorY-2.12)),run=max(.79,(sill-floor)*1.15)
+ const [drop,run]=flights[hull]||[.42,.79],floor=max(.04,min(sill-drop,f.floorY-2.12))
  const end=f.half-.26,low=f.floorY<top+.13
  return {f,x,w,z,sill,top,floor,run,end,low}
 }
@@ -260,8 +267,8 @@ const lower={
  brig:[-.31,2.12,-6.4,6.55,0,.79,2.2],
  crown:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
  frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
- tug:[-.57,1.67,-5,4.9,0,-2.71,1.59],
- liner:[-.21,3.18,-10.4,9.86,0,7.9,2.13],
+ tug:[-.57,1.67,-5,4.9,0,-3.14,1.59],
+ liner:[-.21,3.18,-10.4,9.86,0,8.04,2.13],
  packet:[-.49,2.17,-8.6,8,0,-5.28,1.9]
 }
 const holds=new Map()

@@ -348,7 +348,8 @@ function decks(b,s,k,ports){
   }
   moulding(b,'oak',oiled,[[from-.06,floorY+.76,z+.05],[to+.06,floorY+.76,z+.05]],[0,0,1],scale(rail,.72,.9))
  }
- // Main hatch: coaming, grating, and the dark below it.
+ // The bottom of the open well sits on top of the lower deck beams.
+ // openHold measures its load from .55 below the upper rim.
  const {w,d,hole,x=0,open,flush}=stowage(s.hull),hz=L*hole,hy=deck(0,hz/half)-.005
  const m=b.at(x,hy,hz),lip=flush?.02:.15
  if(!open&&!a){
@@ -358,7 +359,7 @@ function decks(b,s,k,ports){
   for(let i=1;i<nx;i++)m.box('oak',oiled,-w+w*2*i/nx,lip*.65,0,.05,.04,d*2-.1)
   for(let i=1;i<nz;i++)m.box('oak',oiled,0,lip*.7,-d+d*2*i/nz,w*2-.1,.04,.05)
  }
- return {deck,quarterZ:z,run:flight,hold:open?{w,d,z:hz,y:hy}:null}
+ return {deck,quarterZ:z,run:flight,hold:open?{w,d,z:hz,y:hy+.55}:null}
 }
 
 function bow(b,s,k){
@@ -1202,7 +1203,7 @@ export function model(s,detail=true,lamps){
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
-   room.update(s,dt,far,t,day);lower?.update(s,far)
+   room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    const stage=clamp(floor((100-s.rig)/24),0,4)
    if(stage!==tears){
