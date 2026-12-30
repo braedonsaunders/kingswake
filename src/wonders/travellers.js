@@ -7,6 +7,7 @@ import {likeness} from '../visages.js'
 import {Mason,brass,iron,oak,lime,sides} from '../portsMason.js'
 
 const {PI,sin,cos,abs,hypot,min,max}=Math
+const palm=new T.Vector3(),along=new T.Vector3()
 const red=0xb52e21,blue=0x1f5164,gold=0xffbc40,green=0x256158
 function place(group,p){
  group.position.set(p.x,p.y+.036,p.z)
@@ -31,7 +32,7 @@ function company(scene,palette,build){
   return b
  }
  function person(parent,as,tint,x,y,z){
-  const p=makePerson('settler',as),hat=dressed(p.group,as,likeness(as+tint,as,tint),as)
+  const p=makePerson('settler',as),hat=dressed(p.group,as,likeness(as+tint+':'+x+','+z,as,tint),as)
   p.group.shotId=false
   parent.add(p.group);p.group.position.set(x,y,z)
   release.push(()=>{hat?.release?.();p.group.children[0]?.skeleton?.dispose()})
@@ -73,6 +74,16 @@ function caravan(m,c){
   m.beam('plain',oak,[f*.49,.8,-1.9],[f*.49,1.07,-4.52],.068)
   m.box('plain',gold,f*.885,.95,1.956,.1,1.8,.12)
  }
+ for(const f of sides){
+  const cap=m.at(0,2.71,f>0?2.18:-2.04,f>0?0:PI)
+  for(let i=0;i<10;i++){
+   const a=i*PI/10,b=a+PI/10
+   cap.face('plain',c,[0,-.04,0],[1.15*cos(a),.57*sin(a),0],[1.15*cos(b),.57*sin(b),0])
+  }
+  cap.box('plain',gold,0,-.049,0,2.31,.086,.078)
+  cap.facets('plain',gold,0,.04,.03,.17,.35,.012,6)
+ }
+ sash(m.at(0,0,-1.73,PI),0,1.36,.85,.92)
  m.box('plain',green,0,1,1.968,.87,1.64,.07)
  sash(m.at(0,0,2.01),0,1.77,.49,.55)
  for(let i=0;i<10;i++){
@@ -124,7 +135,7 @@ function circus({root,part,beast,person}){
   walker.group.rotation.z=sin(t*2.2)*.115
   walker.beat(t*4.3)
   walker.update(t,o.act<32?.48:0,0,false,{tool:'hands'})
-  for(const f of sides)walker.bones['arm'+f].rotation.x=.68
+  for(const f of sides)walker.hold(f,palm.set(.36*f,1.08,-.28),along.set(1,0,0))
  }
 }
 function cottage(m){
@@ -134,7 +145,7 @@ function cottage(m){
   const side=m.at(f*1.64,.77,-.52,f*PI/2)
   for(let i=0;i<16;i++)side.box('plain',0xf1c36b,0,i*.16,0,4.94,.018,.04)
   for(const x of [-1.43,0,1.43])sash(side,x,.75,.76,1.16)
-  const end=m.at(0,3.36,f>0?1.97:-3.01,f>0?0:PI)
+  const end=m.at(0,3.36,f>0?2.97:-3.01,f>0?0:PI)
   end.face('plain',0xeeb555,[-1.68,0,0],[1.68,0,0],[0,1.28,0])
   sash(end,0,.13,.55,.64)
   m.beam('plain',blue,[f*1.94,3.21,-.14],[0,4.68,-.14],.17,6.34)
@@ -143,6 +154,8 @@ function cottage(m){
   m.box('plain',green,f*1.17,1.47,3,.83,.087,.1)
   for(let i=0;i<5;i++)m.box('plain',lime,f*(.78+.19*i),.71,3,.058,.78,.06)
  }
+ m.box('plain',lime,0,3.31,2.95,3.45,.145,.17)
+ m.box('plain',oak,0,3.32,2.48,3.31,.065,1.03)
  m.box('plain',green,0,.73,1.98,.91,2.15,.11)
  sash(m.at(0,1.78,2.04),0,0,.63,.85)
  m.box('plain',0x873b2c,.86,3.63,.4,.55,1.63,.55)
@@ -157,7 +170,13 @@ function house({root,part,beast,person}){
  family[1].group.scale.setScalar(.73)
  const rollers=Array.from({length:7},()=>part(home,m=>{
   m.tube('plain',oak,[[-1.84,0,0],[1.84,0,0]],.21,12)
-  for(const f of sides)m.beam('plain',lime,[f*1.84,-.12,0],[f*1.84,.12,0],.028)
+  for(const f of sides){
+   for(let j=0;j<12;j++){
+    const a=j*PI/6,b=a+PI/6
+    m.face('plain',0xc79154,[f*1.84,0,0],[f*1.84,.21*cos(a),f*.21*sin(a)],[f*1.84,.21*cos(b),f*.21*sin(b)])
+   }
+   m.beam('plain',oak,[f*1.84,.018,0],[f*1.84,.15,.046],.018)
+  }
  }))
  const line=Array.from({length:6},(_,i)=>part(home,m=>{
   const c=[lime,blue,lime,red,lime,gold][i]
@@ -200,13 +219,15 @@ function moose({root,beast}){
 function postman({root,part,person}){
  const p=person(root,'clerk',blue,0,0,0)
  part(p.bones.chest,m=>{
-  m.box('plain',oak,.23,-.42,.17,.38,.32,.2)
+  m.box('plain',oak,.31,-.42,.08,.32,.35,.29)
+  m.box('plain',0x65402c,.31,-.32,.08,.34,.17,.31)
   m.beam('plain',oak,[-.2,.26,0],[.34,-.27,.03],.044)
   m.box('plain',gold,.23,-.33,.28,.06,.044,.025)
  })
  part(p.bones['elbow1'],m=>{
-  m.box('plain',lime,0,-.36,0,.31,.174,.023)
-  m.facets('plain',red,0,-.29,-.018,.033,.05,.03,6)
+  m.box('plain',lime,0,-.43,0,.32,.22,.023)
+  for(const f of sides)m.beam('plain',oak,[f*.15,-.225,-.014],[0,-.37,-.014],.008)
+  m.facets('plain',red,0,-.38,-.018,.033,.05,.03,6)
  })
  return (o,t)=>{
   place(root,o)
@@ -261,7 +282,8 @@ function band({root,part,person}){
  })
  let lastBeat
  const players=[0,1,2,3,4].map(i=>{
-  const p=person(root,'guard',red,i?i%2?-1:1:0,i?.77:1.09,i?i<3?-.49:1.23:-2)
+  const p=person(root,i===2?'sailor':'guard',red,i?i%2?-1:1:0,i?.77:1.09,i?i<3?-.49:1.23:-2)
+  if(!i)p.group.scale.setScalar(.88)
   const horn=part(p.bones.chest,m=>{
    m.tube('brass',brass,[[0,0,-.09],[0,0,-.49],[0,-.18,-.53],[0,-.18,-.24],[0,-.07,-.19],[0,.04,-.32],[0,.04,-.83]],.026)
    m.tube('brass',brass,[[0,.04,-.83],[0,.04,-1.13]],k=>.04+(i?.14:.32)*k*k,16)
@@ -277,11 +299,15 @@ function band({root,part,person}){
   for(const [i,{p,horn}] of players.entries()){
    const play=o.solo?!i:o.playing
    p.update(t+i,0,0,false,{tool:'hands'})
+   if(!i){
+    const step=min(1,max(0,o.age*2),max(0,(31-o.age)*2))
+    p.group.position.y=.77+.32*step
+    p.group.position.z=-1.18-.82*step
+   }
    p.group.rotation.y=.18*sin(t*3+i)
    horn.rotation.x=play?.19+.12*sin(t*3+i):-1.01
    for(const f of sides){
-    p.bones['arm'+f].rotation.x=play?.88:.28
-    p.bones['elbow'+f].rotation.x=play?1.22:.5
+    p.hold(f,palm.set(f*.06,play?1.42:.99,f>0?-.43:-.34),along.set(0,0,-1))
    }
   }
   if(d<210&&beat!==lastBeat&&(o.solo||o.playing)&&step<15){
@@ -320,8 +346,7 @@ function race({root,part,beast,person}){
   high.rotation.x=-a;low.rotation.x=-a*3.69
   rider.update(t,0,0,false,{tool:'hands'})
   for(const f of sides){
-   rider.bones['arm'+f].rotation.x=.82
-   rider.bones['elbow'+f].rotation.x=.53
+   rider.hold(f,palm.set(.25*f,1.05,-.26),along.set(1,0,0))
    rider.bones['thigh'+f].rotation.x=.54+f*.37*cos(a)
    rider.bones['calf'+f].rotation.x=-.88+f*.42*sin(a)
   }
