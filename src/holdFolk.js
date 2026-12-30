@@ -1,4 +1,5 @@
-import {stationHand,reactFigure} from './population.js'
+import {stationHand} from './population.js'
+import {reactFigure} from './reactFigure.js'
 import {wearTownKit} from './kitOutWear.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {companies,factions} from '../shared/factions.js'

@@ -1,5 +1,5 @@
 import {absent,reactionAt} from '../shared/citizens.js'
-import {reactFigure} from './population.js'
+import {reactFigure} from './reactFigure.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {reek} from './reek.js'
 import * as T from 'three'
