@@ -1,3 +1,4 @@
+import {loaf} from './portsCitiesWindows.js'
 import {high} from './props.js'
 import {plant} from './portsGreens.js'
 import {poster} from './portsCitiesVote.js'
@@ -160,7 +161,8 @@ export function* marketGoods(m,q,chart){
     // Bread and cider sellers hang their price samples in small baskets.
     f.cord([[x,2.22,1.1],[x,h+.28,1.1]],.014)
     f.put('handbasket',x,h,1.1,0,.71)
-    f.put(i===1?'loaf':'apple',x,h+.07,1.1,0,i===1?.57:1.24)
+    if(i===1)loaf(f,x,h+.07,1.1,0,1,.6)
+    else f.put('apple',x,h+.07,1.1,0,1.24)
    }else{
     const item={0:'herbs',2:'trout',5:'garlic',6:'jug',7:'hat_straw'}[i]
     const roll=i===2||i===7?PI/2:0
@@ -174,7 +176,9 @@ export function* marketGoods(m,q,chart){
    for(let k=0;k<n;k++){
     const x=((k+.5)/n-.5)*3.71,a=sin(k*13+j*21)*.19
     const item=stock[i][i===2?j:(Math.floor(k*.5)+j)%4]
-    if(i===2){
+    if(item==='loaf'){
+     for(const t of sides)loaf(f,x,y,z+t*.133,a,k+j,.88)
+    }else if(i===2){
      for(let l=-1;l<=1;l++)f.put(item,x,y+.036,z+l*.18,a,.88,null,PI/2)
     }else if(i===3){
      f.put(item,x,y+(item==='ham'?.186:0),z,a,.9)
@@ -198,7 +202,10 @@ export function* marketGoods(m,q,chart){
   for(const side of sides){
    const x=2.48*side,y=.065+high('crate')*(i%2?2:1)
    const goods=['pumpkin','loaf','fishbasket','ham','apples','cheese','vase','hat_topper'][i]
-   for(const z of [-.27,.27])f.put(goods,x,y+(i===3?.15:0),z,z,i===2||i===3?.72:1.14)
+   for(const z of [-.27,.27]){
+    if(goods==='loaf')loaf(f,x,y,z,z,side+1)
+    else f.put(goods,x,y+(i===3?.15:0),z,z,i===2||i===3?.72:1.14)
+   }
   }
  }
 }

@@ -610,6 +610,10 @@ export const oddThings=new Map(`the-pickerel|tin|The sign measures the other fis
 after-you|wheels|Both drivers are still giving way.
 the-doors|knock|One door was expecting me.
 miss-pells-school|school|The pupil took off his hat.
+first-bell|school|The first bell gives you eight kilometres.
+tin-dipper|water|The cup was cold before the water reached it.
+lesson-outside|wood|The thrush has had lessons.
+bee-linen|hives|The sleeves were occupied.
 the-warm-rock|water|The stone kept the afternoon.
 the-steeple|steeple|The front pews are under water.
 pike-museum|wood|The boot has a catalogue number.

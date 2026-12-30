@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {rounds} from '../shared/rounds.js'
-import {survey,whereabouts} from '../src/bustle.js'
+import {Group} from 'three'
+import {makeBustle,survey,whereabouts} from '../src/bustle.js'
 
 const atlas=loadAtlas(),plan=d=>{const s=survey(d);for(;;){const r=s.next();if(r.done)return r.value}}
 const towns=atlas.ports.map(p=>{const d=district(atlas,p);return {p,d,...plan(d)}})
@@ -75,4 +76,19 @@ test('the approach to a public doorway is free of market tables and stools',()=>
    assert.ok(ahead<0||ahead>5||Math.abs(x-o.x)>half+.35,d.port.id+' '+k)
   }
  }
+})
+
+test('the title prepares each trade once without putting actors on the street',()=>{
+ const {d,list}=towns[0],seen=[]
+ const site={root:new Group(),d}
+ const crowd=makeBustle(site,{*prepareWalk(roles){for(const as of roles){seen.push(as);yield}}})
+ const job=crowd.prepare()
+ assert.equal(job.next().done,false)
+ assert.equal(crowd.here.length,0)
+ while(!job.next().done){}
+ assert.deepEqual(seen,[...new Set(list.map(q=>q.as))])
+ assert.equal(crowd.here.length,0)
+ assert.equal(crowd.ready,false)
+ crowd.dispose()
+ assert.equal(site.root.children.length,0)
 })

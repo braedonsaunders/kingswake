@@ -541,6 +541,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  }
  if(inOrder&&!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
  if(inOrder&&d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
+ if(d.do==='drink')p.stamina=100
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){
   const k=d.do==='dance'?'dance':'sit'

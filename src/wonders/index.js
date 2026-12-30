@@ -20,7 +20,7 @@ import {heliotropeTower,heliotropeVane,waystationSign} from './swPropsA.js'
 import {fairgroundCapstan,fairgroundBellStriker,fairgroundGate} from './swPropsB.js'
 import {creameryWindmill,creameryCheesePress,creameryMilkStand} from './swPropsC.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
-import {apple,woodland} from './woodland.js'
+import {shirts,apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
 import {steeple} from './steeple.js'
 import {hill} from './ice.js'
@@ -36,7 +36,8 @@ import {wasiMillGorge,wasiWeighWagon} from './wasiGorge.js'
 import {laVaseDivideStone,laVaseStreetWear} from './divideCairn.js'
 import {yellekWaterTower,yellekTurntable,yellekSidingTrack} from './yellekRail.js'
 import {vernerCheeseGallows,vernerFailedPlans,vernerYardQueue,vernerVatHall} from './vernerCheese.js'
-import {registerProp} from '../settle/registry.js'
+import {escarpmentTower,escarpmentYard} from './escarpmentTower.js'
+import {registerBuilding,registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
 import {from} from '../../shared/plan.js'
@@ -197,6 +198,7 @@ function buildDoors(kit,pr){
   for(const d of disposables)d.dispose()
  })
 }
+registerProp('bee-shirts',shirts)
 registerProp('doors',(kit,pr)=>buildDoors(kit,pr))
 // Leave room to walk between the four voices. The first, third, fifth
 // and last boxes stand at the four taps marked out by the beekeeper.
@@ -500,6 +502,8 @@ registerProp('verner-cheese-gallows',vernerCheeseGallows)
 registerProp('verner-failed-plans',vernerFailedPlans)
 registerProp('verner-yard-queue',vernerYardQueue)
 registerProp('verner-vat-hall',vernerVatHall)
+registerBuilding('escarpment-tower',escarpmentTower)
+registerProp('escarpment-yard',escarpmentYard)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,

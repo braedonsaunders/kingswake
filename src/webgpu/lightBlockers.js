@@ -8,13 +8,33 @@ export function localFaces(g){
  const a=new Vector3(),b=new Vector3(),c=new Vector3(),u=new Vector3(),v=new Vector3()
  const vertices=new Float32Array(9*65536),colours=new Uint32Array(65536)
  let count=0,ready=0,job,budget,frame=0,revision=-1,serial=0,known=new Map()
- function triangle(rgb){
+ // On a rigid hull the same small fittings miss the area cut every
+ // time the ship moves. Keep one byte per face on the large meshes.
+ const small=new WeakMap()
+ function fittings(geo,matrix,start,end){
+  if(end-start<3072)return
+  const e=matrix.elements
+  for(let j=0;j<12;j+=4)if(Math.abs(e[j]**2+e[j+1]**2+e[j+2]**2-1)>1e-8)return
+  if(Math.abs(Math.abs(matrix.determinant())-1)>1e-8)return
+  const p=geo.attributes.position,index=geo.index,version=p.data?.version??p.version
+  const last=small.get(geo)
+  if(last&&last.p===p&&last.version===version&&last.index===index&&last.order===index?.version&&last.start===start&&last.end===end)return last.bits
+  const bits=new Uint8Array((end-start)/3)
+  small.set(geo,{p,version,index,order:index?.version,start,end,bits})
+  return bits
+ }
+ function triangle(tint,k,plain,bits,face){
   if(count>=vertices.length||Math.min(a.x,b.x,c.x)>centre.x+22||Math.max(a.x,b.x,c.x)<centre.x-22||
    Math.min(a.z,b.z,c.z)>centre.z+22||Math.max(a.z,b.z,c.z)<centre.z-22||
    Math.min(a.y,b.y,c.y)>centre.y+15||Math.max(a.y,b.y,c.y)<centre.y-12)return
   // A nail head should neither occlude a lantern nor fill the buffer.
-  if(u.subVectors(b,a).cross(v.subVectors(c,a)).lengthSq()<.0004)return
-  colours[count/9]=rgb
+  const area=u.subVectors(b,a).cross(v.subVectors(c,a)).lengthSq()
+  if(area<.0004){
+   // Recheck borderline faces in case the transform rounds differently.
+   if(bits&&area<.00039)bits[face]=1
+   return
+  }
+  colours[count/9]=tint?.array?.length?channel(tint.getX(k))|(channel(tint.getY(k))<<8)|(channel(tint.getZ(k))<<16):plain
   a.toArray(vertices,count);b.toArray(vertices,count+3);c.toArray(vertices,count+6)
   count+=9
  }
@@ -24,14 +44,15 @@ export function localFaces(g){
   const tint=geo.attributes.color,colour=m.material?.color
   const plain=colour&&colour.r+colour.g+colour.b<2.9?channel(colour.r)|(channel(colour.g)<<8)|(channel(colour.b)<<16):0x677986
   const end=Math.min(start+length,index?.length??p.count)
-  for(let i=start;i+2<end&&count<vertices.length;i+=3){
+  const bits=m.isGoods?null:fittings(geo,matrix,start,end)
+  for(let i=start,face=0;i+2<end&&count<vertices.length;i+=3,face++){
    if(--budget===0){budget=2048;yield}
+   if(bits?.[face])continue
    a.fromBufferAttribute(p,index?index[i]:i).applyMatrix4(matrix)
    b.fromBufferAttribute(p,index?index[i+1]:i+1).applyMatrix4(matrix)
    c.fromBufferAttribute(p,index?index[i+2]:i+2).applyMatrix4(matrix)
    const k=index?index[i]:i
-   const rgb=tint?.array?.length?channel(tint.getX(k))|(channel(tint.getY(k))<<8)|(channel(tint.getZ(k))<<16):plain
-   triangle(rgb)
+   triangle(tint,k,plain,bits,face)
   }
  }
  function* append(m,world){
@@ -114,15 +135,15 @@ export function localFaces(g){
    if(!geo.boundingSphere)geo.computeBoundingSphere()
    const bound=m.boundingSphere||geo.boundingSphere
    if(!bound||sphere.copy(bound).applyMatrix4(m.matrixWorld).distanceToPoint(centre)>26)return
-   const last=known.get(m)
+   const last=known.get(m),position=p.data?.version??p.version
    if(last&&last.geo===geo&&last.pose.equals(m.matrixWorld)&&last.indices===geo.index?.version&&
-    last.instances===m.instanceMatrix?.version&&last.position===p.version&&last.broken===m.broken?.size&&
+    last.instances===m.instanceMatrix?.version&&last.position===position&&last.broken===m.broken?.size&&
     last.start===geo.drawRange.start&&last.count===geo.drawRange.count){
     next.set(m,last);return
    }
    dirty=true
    next.set(m,{geo,pose:m.matrixWorld.clone(),indices:geo.index?.version,instances:m.instanceMatrix?.version,
-    start:geo.drawRange.start,count:geo.drawRange.count,position:p.version,broken:m.broken?.size})
+    start:geo.drawRange.start,count:geo.drawRange.count,position,broken:m.broken?.size})
   }
   scene.traverseVisible(visit)
   if(!g.walker?.cave){g.towns?.pick?.(visit);g.sites?.pick?.(visit)}
