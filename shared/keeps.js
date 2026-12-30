@@ -46,7 +46,8 @@ export const keeps={
  'fair-crown':{name:'A gilded paper crown',text:'Three straight ringers at the Noelville Ring Toss. Slightly crooked, held together with flour paste and parish pride.'},
  'fair-egg':{name:'A jar of pickled fairground eggs',text:'Consolation prize from the Noelville High-Striker. Hector swears they are from last August; the brine glows faintly amber by lantern light.'},
  'fair-rosette':{name:'A ridiculous blue rosette',text:'As wide as a dinner plate, trailing three feet of silk ribbon stamped CHAMPION OF THE HWY 535 MALLET.'},
- 'fair-pin':{name:'A crooked top-hat tin pin',text:'Rang Hector Gagnon’s sawmill-gong crown bell clean out to Highway 535. Bent slightly from the concussion.'}
+ 'fair-pin':{name:'A crooked top-hat tin pin',text:'Rang Hector Gagnon’s sawmill-gong crown bell clean out to Highway 535. Bent slightly from the concussion.'},
+ 'lavigne-sleigh-stone':{name:'A warm granite sleigh-stone',text:'Lifted off Gervais Richer’s Lavigne beehive lime kiln hearth ledge and wrapped in grey flannel. Still holds the dry cedar warmth of a four-day burn.'}
 }
 // The three things anybody can play on a lute with one honest string.
 export const tunes=[{id:'tune-road',name:'The Voyageur Channel',t:46},{id:'tune-lake',name:'Calm as Glass',t:51},{id:'tune-reel',name:'Six Foot Swells',t:44}]
