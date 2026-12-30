@@ -341,23 +341,28 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // During the first draw, a nearby actor can still be an empty triangle.
  // Wait for a colour submission in view and a sewn body behind the player.
  const centre=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
- function arrived(q,camera){
+ function arrived(q,camera,wait){
+  let complete=true
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
   function ready(actor,x,y,z){
    if(hypot(x-q.x,z-q.z)>12||Math.abs(y-q.y)>12)return true
+   if(wait&&actor.outfitted&&!actor.outfitted())complete=false
    if(actor.ready())return true
    return actor.prepared()&&!frustum.containsPoint(centre.set(x,y+1,z))
   }
   for(const [port,site] of sites){
    if(!site.root.visible||hypot(q.x-port.landX,q.z-port.landZ)>470)continue
-   for(const n of site.d.npc.slice(site.people.length))if(hypot(n.x-q.x,n.z-q.z)<=12)return false
+   for(let i=site.people.length;i<site.d.npc.length;i++){
+    const n=site.d.npc[i]
+    if(hypot(n.x-q.x,n.z-q.z)<=12)complete=false
+   }
    for(const actor of site.people)if(actor.group.visible){
     const p=actor.group.position,{x,z}=site.d.world(p.x,p.z)
-    if(!ready(actor,x,p.y,z))return false
+    if(!ready(actor,x,p.y,z))complete=false
    }
   }
-  for(const actor of throng.feet())if(!ready(actor,actor.x,actor.y,actor.z))return false
-  return true
+  for(const actor of throng.feet())if(!ready(actor,actor.x,actor.y,actor.z))complete=false
+  return complete
  }
  const person=(id,index)=>{const s=site(id),q=s?.people[index];if(!q)return null;const {position:p}=q.group;return {...s.d.world(p.x,p.z),y:p.y,visible:q.group.visible,actor:q}}
  let now=0

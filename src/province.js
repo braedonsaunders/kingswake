@@ -410,7 +410,7 @@ export async function province(renderer,chart,g,api){
   g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
   g.scope.draw(camera)
  }
- let eye=-1000
+ let eye=-1000,landingAt=0
  let falling=0
  function onFoot(dt,q,firstLanding=false){
   const floor=q.y
@@ -474,7 +474,13 @@ export async function province(renderer,chart,g,api){
   const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
   camera.updateProjectionMatrix()
   render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
-  if(late?.people&&!late.pending&&(deepNow||towns.arrived(q,camera)))late.people=false
+  if(late?.people){
+   const waiting=performance.now()-(landingAt||=performance.now())<12000
+   if((deepNow||towns.arrived(q,camera,waiting))&&(!late.pending||!waiting)){
+    late.people=false
+    landingAt=0
+   }
+  }
  }
  await Promise.all([surfacesReady,propsReady,plantsReady,carried])
  return {scene,camera,render,onFoot,sea,coast,battle}
