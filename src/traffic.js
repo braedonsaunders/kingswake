@@ -1,4 +1,4 @@
-import {stationHand} from './population.js'
+import {stationHand} from './stationHand.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {distantBoats} from './webgpu/placesShips.js'
 import {lanternLight} from './webgpu/placesEffects.js'
