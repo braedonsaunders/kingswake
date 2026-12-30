@@ -1,6 +1,5 @@
 import {readdirSync,readFileSync,writeFileSync} from 'node:fs'
-import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {relative,resolve,sep} from 'node:path'
 import {PNG} from 'playwright-core/lib/utilsBundle'
 
 // Mean and worst 5% tile mean in 100 × OKLab, minimum brightness SSIM.
@@ -67,7 +66,7 @@ export function compare(a,b){
   if(fail)process.exitCode=1
   const label=(fail?'FAIL ':'PASS ')+name+' '+msg
   const images=Number.isFinite(score)?paths.map((p,i)=>{
-   const url=pathToFileURL(p).href
+   const url=relative(b,p).split(sep).map(encodeURIComponent).join('/')
    return '<a href="'+url+'"><img alt="'+['A','B','8× difference'][i]+'" src="'+url+'"></a>'
   }).join(''):''
   rows.push({score,label,html:'<h2 class="'+(fail?'bad':'')+'">'+label+'</h2><div>'+images+'</div>'})
