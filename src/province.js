@@ -53,6 +53,7 @@ import {makeQuayRooms} from './quayRooms.js'
 import {makeGreatHalls} from './greatHalls.js'
 import {makeSteamer} from './steamer.js'
 import {makeSteamships} from './steamships.js'
+import {buildSteamer} from './steamship.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
@@ -76,6 +77,7 @@ import {makePorts} from './ports.js'
 import {makeHolds} from './holdFolk.js'
 import {dimPlans} from './foundation.js'
 import {makeTraffic} from './traffic.js'
+import {laneBoats} from '../shared/traffic.js'
 import {makeEchoes} from './echoes.js'
 import {angleRod} from './rodGrip.js'
 import {given} from './throng.js'
@@ -110,7 +112,9 @@ export async function province(renderer,chart,g,api){
  const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
  g.scene=scene
  await nextTask()
- const sea=await highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+ const sea=await highSeas(scene,chart,quality,renderer)
+ await nextTask()
+ const coast=coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
  const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
@@ -145,7 +149,8 @@ export async function province(renderer,chart,g,api){
  // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
  await nextTask()
- const forests=woodland(scene,chart,quality,renderer,sea.uniforms),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
+ const forests=await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
+ const towns=makePorts(scene,chart,quality,renderer);g.towns=towns
  await nextTask()
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
@@ -276,6 +281,10 @@ export async function province(renderer,chart,g,api){
  const lastPlace=new T.Vector3(Infinity,0,0),lastLook=new T.Quaternion()
  let placeTime=0,wildTime=0,nextPlace=true
  const hearWonders=wonderSounds(g)
+ // Keep the same error boundary as a normal frame across yields.
+ function* steps(name,job){
+  while(g.safe(name,()=>job.next())?.done===false)yield
+ }
  function render(dt,helm){
   // Only the first landing has unfinished work between turns. During
   // play the entire view stays in one call, including the sun and lake.
@@ -319,13 +328,18 @@ export async function province(renderer,chart,g,api){
     g.safe('battery',()=>batteries(camera))
     g.safe('outposts',()=>outposts.update(g,camera))
     if(landing)yield
-    g.safe('sites',()=>sites.update(elapsed,camera));g.safe('way marks',()=>marks.update(camera.position,g.w))
+    if(landing)yield* steps('sites',sites.landing(elapsed,camera))
+    else g.safe('sites',()=>sites.update(elapsed,camera))
+    g.safe('way marks',()=>marks.update(camera.position,g.w))
     if(landing)yield
-    g.safe('farms',()=>farms.update(elapsed,camera));g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
+    if(landing&&farms.landing)yield* steps('farms',farms.landing(elapsed,camera))
+    else g.safe('farms',()=>farms.update(elapsed,camera))
+    g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
    }
    if(both||!nextPlace){
     const elapsed=wildTime;wildTime=0
     if(landing)yield
+    if(landing&&!g.stilled)yield* steps('wildlife',wildlife.survey(camera.position))
     if(!g.stilled)g.safe('wildlife',()=>wildlife.update(elapsed,camera))
     g.safe('herbs',()=>herbs.update(camera))
     g.safe('dragonflies',()=>flies.update(elapsed,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
@@ -423,12 +437,21 @@ export async function province(renderer,chart,g,api){
    g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
    // Before the towns: the crowd they share is drawn at the end of theirs.
    dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
-   if(landing)yield
+   if(landing){
+    // The lake-wide shipping lanes and the local boats each survey
+    // the bottom. Keep their first passes in separate tasks.
+    yield
+    g.safe('traffic',()=>laneBoats(chart))
+    yield
+   }
    g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
-   if(landing)yield
+   if(landing){
+    yield
+    yield* steps('steamers',buildSteamer())
+   }
    g.safe('steamers',()=>line.update(dt,camera,helm))
    towns.defer=shadowDue
-   if(landing)yield* towns.landing(dt,camera,g,helm)
+   if(landing)yield* steps('towns',towns.landing(dt,camera,g,helm))
    else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    if(landing)yield
