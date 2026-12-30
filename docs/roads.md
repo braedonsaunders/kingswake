@@ -62,7 +62,7 @@ Highway 17 follows the north shore through Nipissing 10 on its surveyed line. Th
 
 The old roads keep their numbers. On three stretches where the two lines were within 60 m, they share one 4.9 m bed. The rest of the old roads between Brinecourt, Rookhaven, Corvenne and Bellsound are 3.6 m wide. An optional pair of indices at the end of a row gives the start and end of its shared stretch. Rows 52 to 58 join the old roads on both ends. The town names there give the direction of travel. A junction can lie partway along another route. The gates, camp paths, villages, stops and dealers stay put. The mile readings in landPlaces record the original survey.
 
-The National Road Network gives four water crossings on this leg. From west to east they are the Sturgeon (57 m), Little Sturgeon (72 m), Laronde (15 m) and La Vase (81 m, averaged between the carriageways). The last structure also crosses the railway. The survey gives no deck elevations. We leave at least 4.5 m above the game water to the road surface, including an allowance for the beams. The other 33 small crossings use the banks and levels of streams in the atlas. Their spans are estimates. All use the existing timber bridge until the new bridge art is ready.
+The National Road Network gives four water crossings on this leg. From west to east they are the Sturgeon (57 m), Little Sturgeon (72 m), Laronde (15 m) and La Vase (81 m, averaged between the carriageways). The last structure also crosses the railway. The survey gives no deck elevations. We leave at least 4.5 m above the game water to the road surface, including an allowance for the beams. The other 33 small crossings use the banks and levels of streams in the atlas. Their spans are estimates.
 
 The shortest route between two doors, including the approaches, is `wagonDistance(a,b)` in `shared/roads.js`, in metres. It includes the five paths off the main roads. The fourteen towns already connected by wagon remain connected. The four ports without an intertown road still need water access. Journey clocks read the length of each road. New freight offers use the road distance for pay and estimated driving seconds. Disconnected doors keep the old estimate. Accepted loads retain the quoted price.
 
@@ -86,6 +86,16 @@ No surveyed road reaches any of the four remaining ports. The closest NRN segmen
 | Saint Orra | 1,714 m |
 | White Stair | 7,096 m |
 | Ashen Spit | 1,598 m |
+
+## Crossings in the WebGPU game
+
+The positions and lengths come from the survey. The structures, keeper and timetable belong to Kingswake. The old bridge on the way out of West Reach bears a five ton plate. The old road out of Bellsound runs through the red covered bridge. Longer spans carry riveted steel trusses. Shorter ones use masonry arches where there is room to spring an arch, king posts on low ground, and log crossings or vaulted culverts on the creeks.
+
+On Highway 535 the keeper raises two leaves over the West Arm every three game hours. From the start of each 300 second cycle the gates close at 100 seconds. The road has 65 seconds to clear after the arms come down. The leaves rise from 170 to 182 seconds. They start down at 232 seconds, are seated at 244 seconds and the gates are clear again at 250 seconds. The cycle uses the lake clock, so saving and loading a world does not reset the bridge.
+
+The water-facing boards give metres under the closed deck at still water, rounded down. The figure for an arch is at its crown. Clearance decreases towards its sides. The hull test allows for the tallest mast, even under bare poles. The weight plate is a period detail. These are game dimensions only.
+
+`shared/bridgePlan.js` supplies the stations, piers and timing to the stage and the simulation. `shared/roadVerge.js` supplies both the visible and solid posts. The stage uses the same paint and masonry batches as the towns, with separate moving parts for each gate and leaf. The two halves of the green channel in the nearby road texture distinguish numbered gravel roads from the old rutted beds.
 
 ## Rebuilding the roads
 
