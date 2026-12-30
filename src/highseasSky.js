@@ -159,5 +159,5 @@ export function weather(scene,quality,renderer){
   cast.follow(center,light)
   return .79+.34*cloud+.11*sin(world*.043+x*.0026)+.86*storm+.049*(wind.speed-10)
  }
- return {uniforms:u,update,cast}
+ return {uniforms:u,update,cast,dome}
 }
