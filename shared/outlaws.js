@@ -45,7 +45,7 @@ export const outlawPlaces=[
   [['char',-6,7,8,.54,2.8],['char',6,7,8,.54,2.8],['char',-10,0,.48,14,2.6],['char',10,0,.48,14,2.8],['char',-4,-7,12,.48,2.6],['char',8,-7,4,.48,2.3],['chimney',-7,-4,2,2,5],['cover',3,4,1.8,1,1.1],['cover',-5,4,1.8,1,1.1],['ale',6,-4,2,1,1],['tent',-1.2,-.5,0,0,0],['tent',6.8,-.2,0,0,-1.57]],[[4,-5,4,1],[3,3,6,4,'cover'],[0,9,5,10],[-6,1,-7,4,'torch'],[-5,3,-4,1,'cover'],[-1,-5,3,-4]]],
  ['crag',1,'The Rope Walk','Poachers string a footbridge over the rocks. Cross above their heads or circle the foot of the ridge.','Illicit hides','leather','outrider archer musketeer mauler duelist bandit bandit corsair',
   [['bridge',6,0],['rock',3.6,0,2,8,2.2],['rock',8.5,0,2,8,2.2],['awning',-7,-4,4,3,1.2],['cover',-5,5,1.8,1,1.1],['cover',6,-7,1.8,1,1.1],['rack',-9,1,3,.7,2],['tent',-9.8,-1.8,0,0,1.4],['tent',-1.2,7.6,0,0,3]],[[6,8,6,11,'lookout'],[3,-7,1,-5,'cover'],[-5,4,-6,3,'cover'],[-3,-4,-4,-1],[-8,6,-9,4],[1,-8,-5,-8,'torch']]],
- ['quarry',1,'The Red Kegs','The Gulls walled in the quarry. Slip through the east breach or take the gate. One shot can set off the red kegs.','Quarry wages','tools','vanguard musketeer bandit mauler duelist musketeer outrider bandit corsair vanguard archer bandit',
+ ['quarry',1,'The Red Kegs','The Gulls walled in the quarry. Slip through the east breach or take the gate. Cut the bell rope to free the quarry hand.','Quarry wages','tools','vanguard musketeer bandit mauler duelist musketeer outrider bandit corsair vanguard archer bandit',
   [['gate',0,13],['pale',-7.5,13,10.4,.45,3],['pale',7.5,13,10.4,.45,3],['pale',-12.5,0,.45,26,3],
    ['pale',12.5,7.5,.45,11,3],['pale',12.5,-7.5,.45,11,3],['pale',0,-13,25,.45,3],['tower',9,9,3.4,3.4,4.6],
    ['powder',4,4,1.8,1,1.15],['crane',6,1,1,1,5],['rock',-8,0,3,9,3],['rock',8,-5,4,6,2.6],['rock',-2,-8,8,3,2.3],['cart',-4,-4,2,1,1],['cover',-4,6,1.8,1,1.1],['cover',5,-4,1.8,1,1.1],['tent',-.4,-3.5,0,0,0],['tent',-8.8,6.2,0,0,1.2]],[[3,2,4,0],[-4,5,-3,3,'cover'],[4,6,5,8,'torch'],[6,5.8,6,7],[-5,0,-4,-2],[5,-5,3,-6,'cover'],[0,10,-6,10,'lookout'],[10,2,10,-1],[3,10,6,8],[-10,-6,-7,-8]]],
@@ -160,12 +160,13 @@ export function campSite(row,at,ports){
  const members=party.split(' '),bell=[-4.2,2.4],reserve=Math.min(kind==='mine'||kind==='quarry'?5:size+1,members.length-2)
  const open=size>0||['cards','farm','still','river','toll','lantern','marsh','birch'].includes(kind)
  const dog=campDogs[kind]||null
- const prisoner=campPrisoners[kind==='quarry'?'mine':kind]||null
+ const prisoner=campPrisoners[kind]||null
+ const bellCaptive=kind==='quarry'?[-3.2,4.2]:null
  const trophy=campTrophies[kind]||null
  const chest=size===2?[0,-11.5]:null
  const sloop=kind==='mouth'?{x:x+Math.cos(facing)*52,z:z-Math.sin(facing)*52,yaw:facing+Math.PI/2}:null
  const number=Math.max(0,outlawPlaces.indexOf(row))
- return {number,chest,dog,prisoner,trophy,sloop,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
+ return {number,chest,dog,prisoner,bellCaptive,trophy,sloop,open,id:'den-'+kind,kind,size,name,story,prize,port,rank,seed,members,bell,reserve,objects,posts,
   x,z,facing,radius,effect:'Recovered goods sell at the harbour',reward:{[trade]:3+rank+size}}
 }
 export function blockedBy(c,u,v,y,shot,state){

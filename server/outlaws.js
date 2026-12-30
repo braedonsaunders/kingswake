@@ -58,7 +58,11 @@ export function cutRope(game,p,reach,clear,camps=[...hideouts,...marches,...cove
   q.y=game.t.height(q.x,q.z)
   if(Math.abs(p.y-q.y)>1.55||!clear(game,p,q))continue
   s.silent=s.cut=true;s.pull=0;s.changed=game.w.time
-  game.msg(c.berths?'Bell rope cut · Ships won’t be warned':'Bell rope cut · No reserves','cloth',p.id)
+  if(c.bellCaptive&&!s.freed){
+   s.freed=true;s.freedAt=game.w.time
+   factionEvent(game.world,p,s.garrison||c.faction,'rescue')
+   game.msg('Bell rope cut · Quarry hand freed · No reserves','success',p.id)
+  }else game.msg(c.berths?'Bell rope cut · Ships won’t be warned':'Bell rope cut · No reserves','cloth',p.id)
   return true
  }
 }
@@ -74,7 +78,7 @@ export function freePrisoner(game,p,campId){
  const marks=12+(c.rank||1)*6
  const real=game.world?.active?.get(p.id)
  if(real){
-  factionEvent(game.world,real,c.faction,'rescue')
+  factionEvent(game.world,real,s.garrison||c.faction,'rescue')
   real.gold=(real.gold||0)+marks
   real.goods??={};real.goods.dressing=(real.goods.dressing||0)+1
  }

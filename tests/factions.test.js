@@ -6,7 +6,8 @@ import {camps,byRoad} from '../shared/marches.js'
 import {companies} from '../shared/factions.js'
 import {DAY} from '../shared/holds.js'
 import {campPoint} from '../shared/combat.js'
-import {occupy} from '../server/outlaws.js'
+import {rope} from '../shared/bell.js'
+import {occupy,cutRope} from '../server/outlaws.js'
 import {outlawOps} from '../server/combat.js'
 import {taken,reoccupy,support,muster} from '../server/factions.js'
 
@@ -254,4 +255,16 @@ test('a district cleared on an older lake does not need a second last battle',()
  assert.equal(seat.looted,false)
  assert.equal(seat.back,undefined)
  assert.ok(seat.spawned)
+})
+
+test('cutting the quarry bell frees its captive once and costs the Gulls a hand',()=>{
+ const world=new World(),p=world.add('a','One'),g=world.marches,c=byRoad.get('den-quarry')
+ const s=g.w.encounters[c.id],q={id:p.id,...rope(c)},company=world.w.factions[c.faction]
+ q.y=g.t.height(q.x,q.z)
+ s.spawned=true
+ const men=company.men
+ assert.ok(cutRope(g,q,2,()=>true,[c]))
+ assert.ok(s.freed&&s.cut)
+ assert.ok(!cutRope(g,q,2,()=>true,[c]))
+ assert.equal(company.men,men-1)
 })

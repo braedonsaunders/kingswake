@@ -238,8 +238,9 @@ function* pitch(scene,game,c){
  const cord=c.bell&&line?.finish(palette)
  if(cord)root.add(cord)
  let captive,capLug,freedLocal=null
- if(c.prisoner){
-  const [bx,bz]=c.prisoner,by=ground(bx,bz)
+ const bound=c.prisoner||c.bellCaptive
+ if(bound){
+  const [bx,bz]=bound,by=ground(bx,bz)
   b.tube('bark',0x6e523a,[[bx,by-.2,bz],[bx,by+1.55,bz]],.085,8)
   for(let k=0;k<4;k++)b.cord([[bx-.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz+.1],[bx+.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz-.1],[bx-.1,by+.55+k*.08,bz]],.016,0xd8be8b)
   const seed=c.id.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),7)
@@ -318,9 +319,9 @@ function* pitch(scene,game,c){
   if(gunSpike)gunSpike.visible=!!state.gunSpiked
   flames.visible=!state.cleared
   if(captive){
-   if(!state.freed){
+   if(!state.freed&&!(c.bellCaptive&&state.cleared)){
     freedLocal=null;captive.group.visible=true
-    const [bx,bz]=c.prisoner
+    const [bx,bz]=bound
     captive.group.position.set(bx,ground(bx,bz),bz+.32)
     captive.update(w.time,0,0,false,{act:'bound'},w.time)
     capLug.do('crouch',1,clock,{since:clock})
@@ -329,7 +330,7 @@ function* pitch(scene,game,c){
     const gone=clock-freedLocal
     captive.group.visible=gone>=0&&gone<6
     if(captive.group.visible){
-     const [bx,bz]=c.prisoner,nx=bx+gone*.6,nz=bz+.32+gone*1.45
+     const [bx,bz]=bound,nx=bx+gone*.6,nz=bz+.32+gone*1.45
      captive.group.position.set(nx,ground(nx,nz),nz);captive.group.rotation.y=.38
      captive.update(w.time,1,0,false,{},w.time)
     }
