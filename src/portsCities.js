@@ -178,7 +178,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.parts=row.made=row.job=null
   row.ready=false
  }
- return {root,people,square,market,shops,rooms,civic,rows,update(eye,target,jobs,rung,time,g){
+ return {root,people,square,market,shops,rooms,civic,rows,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -262,7 +262,7 @@ function assembly(s,site,throng,chart,eye,time,steam){
   if(range(eye,p)>66)return
   let person=site.square.get(i)
   if(!person){
-   person=throng.add({as,look:outfit(as,seeded(427+i))})
+   person=throng.add({as,detail:site.detail,look:outfit(as,seeded(427+i))})
    site.square.set(i,person)
   }
   used.add(i)
