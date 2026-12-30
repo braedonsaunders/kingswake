@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vessel,hulls,loadTime} from '../shared/navy.js'
 import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
-import {shipLife,watches,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
+import {shipLife,watches,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail} from '../shared/shipLife.js'
 
 const ship=(hull,id=7)=>vessel(id,{x:-17000,z:1500},hull)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -237,6 +237,32 @@ test('A hand waiting for the bell leaves a lane for the earlier watch',()=>{
    makeRoom(hull,watch,[])
    assert.equal(watch[j].job,'wait')
    assert.ok(distance(watch[i],watch[j])>.7,hull+' '+t)
+  }
+ }
+})
+
+test('The three-decker has room for every gun party, including the six roving hands',()=>{
+ const s=ship('dreadnought',-5004),d=hullPlan(s.hull),posts=gunDivisions()
+ assert.equal(posts.filter(p=>!p.row).length,48)
+ assert.ok(posts.length+6<=s.crew)
+ for(const bank of ['left','right']){
+  for(const row of [1,2])assert.equal(posts.filter(p=>p.row===row&&p.bank===bank).length,6)
+  const guns=posts.filter(p=>p.role==='gun'&&p.bank===bank).map(p=>p.i)
+  for(const track of watches(s.hull).slice(0,6))if(track.bank===bank)guns.push(track.gun)
+  assert.equal(new Set(guns).size,12)
+ }
+ for(const order of ['sheet','gun']){
+  s.order=order
+  for(let t=600;t<662;t+=.35){
+   s.ready=order==='gun'?{left:t+t%5,right:t+t%4}:{}
+   const o=orders(s,t),hands=Array.from({length:6},(_,i)=>shipLife(s,t,i,o))
+   for(const p of posts){
+    const q=gunDetail(p,t,s,o)
+    if(p.row)continue
+    assert.ok(d.free(q.x,q.z,q.y))
+    assert.ok(hands.every(a=>distance(q,a)>.87))
+    hands.push(q)
+   }
   }
  }
 })

@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail} from '../shared/shipLife.js'
 import {cabinOf,inCabin,shipLocal} from '../shared/cabins.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
@@ -21,7 +21,8 @@ const palm=new T.Vector3(),along=new T.Vector3()
 export function company(root,s,k,deck,detail,wheel){
  const {B,hands,half,width,floorY}=k,foe=s.id<0,folk=[]
  const own=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'],their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
- const count=min(detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
+ const division=s.hull==='dreadnought'?batteries(root,s):null
+ const count=min(division?6:detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
  let helmsman,goose,lastNote=-1,visiting=false
  let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
  const setCast=(g,v)=>g.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=v}})
@@ -113,6 +114,7 @@ export function company(root,s,k,deck,detail,wheel){
   const hHide=who?partyHide:hide
   helmsman.group.visible=helmsman.group.matrixWorldAutoUpdate=s.wheel!==-1&&!hHide&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
   if(hide){
+   division?.hide()
    if(!wasHide){for(const p of folk)p.group.visible=p.group.matrixWorldAutoUpdate=false;wasHide=true}
    if(!helmsman.group.visible)return
   }else wasHide=false
@@ -182,6 +184,7 @@ export function company(root,s,k,deck,detail,wheel){
   changeWatch(s,t,watch,o)
   makeRoom(s.hull,watch,players)
   companyLife(s,t,watch,o)
+  division?.update(list?.throng,s,t,o,players,guns,far,stepDt)
   folk.forEach((p,i)=>{
    const g=p.group,q=watch[i],previous=g.visible&&p.last
    p.last=q
@@ -231,6 +234,57 @@ export function company(root,s,k,deck,detail,wheel){
    }
    if(p.ease)blendPose(p,stepDt)
   })
+ }}
+}
+
+// Share the port's instanced figures and baked joint poses. A gun
+// captain close enough to examine gets the usual fully articulated body.
+function batteries(root,ship){
+ const posts=gunDivisions(),v=new T.Vector3()
+ const hide=()=>{for(const p of posts)p.hand?.hide()}
+ root.release=()=>{for(const p of posts)p.hand?.leave()}
+ function enrol(index,post){
+  const as=post.role==='officer'?'cutthroat':index%3?'docker':'sailor'
+  let n=0
+  const look=outfit(as,()=>hash(index*7+(++n),ship.id))
+  look.style=as==='docker'?0:1
+  look.top=[0xa09579,0x973c2d,0xc3b797,0x324352,0x87634a][index%5]
+  look.bottom=index%2?0x433e35:0x243044
+  const hat=index%4===0?null:{name:index%3?'tuque':'peaked',tint:index%2?0x733428:0x292e33}
+  return {as,look,hat,size:post.row?.82:.92+.12*hash(index,ship.id)}
+ }
+ return {hide,update(throng,s,t,o,players,guns,far,dt){
+  if(!throng||s.hp<=0||!s.crew){hide();return}
+  root.updateMatrix()
+  for(let j=0;j<posts.length;j++){
+   const post=posts[j]
+   if(j+7>s.crew||post.row&&(!o.fight||far>95)){
+    post.hand?.hide()
+    continue
+   }
+   const q=gunDetail(post,t,s,o)
+   if(post.role==='gun'&&guns){
+    const g=post.gun??=guns.find(a=>a.i===post.i&&a.bank===post.bank)
+    const slide=.36*(1-smoothstep(q.progress,.72,.97))
+    if(g&&g.runIn!==slide){g.runIn=slide;g.moving=true}
+   }
+   // Leave the next gun's crew their lane. Step straight inboard or
+   // outboard when a boarder comes down this one.
+   if(!post.row){
+    const e=post.side,reach=post.role==='mate'?1.6:1.1
+    for(const p of players)if(abs(p.z-q.z)<.84&&Math.hypot(p.x-q.x,p.z-q.z,p.y-q.y)<.88){
+     const out=(p.x-post.x)*e
+     q.x=post.x+e*(out<-.9?0:-reach)
+    }
+    if(post.hand?.shown)q.x=post.lastX+clamp(q.x-post.lastX,-2.8*dt,2.8*dt)
+    post.lastX=q.x
+   }
+   const hand=post.hand??=throng.add(enrol(j,post))
+   hand.offset=j*1.93%7
+   const a=q.yaw-s.yaw
+   v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
+   hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
+  }
  }}
 }
 
