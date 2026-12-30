@@ -171,3 +171,17 @@ test('all four phases keep their pace through a minute of 100 ms jitter',()=>{
   }
  }finally{performance.now=real}
 })
+
+test('hulls and wakes ask for the same instant across a ripple wrap and a stalled frame',()=>{
+ const u={storm:{value:0},calm:{value:1}},chart={ports:[],fast:()=>-.32,height:()=>-.32}
+ const train=waveTrain(chart,'high',u)
+ const camera={position:{x:30400,z:-2800}}
+ for(const [local,world] of [[3,511.96],[3.1,512.23],[3.2,512.23]]){
+  train.update(.1,camera,local,{},1,world)
+  for(const lead of [0,.18]){
+   const hull=train.wave(30401,-2800,local+lead)
+   const wake=train.worldWave(30401,-2800,world+lead)
+   assert.ok(Number.isFinite(hull)&&Math.abs(hull-wake)<1e-9)
+  }
+ }
+})

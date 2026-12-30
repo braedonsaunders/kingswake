@@ -141,7 +141,7 @@ export async function ripples({renderer,device},sea,quality){
  const across=build(east,[initial,rows,time]),along=build(south,[rows,surface])
  const finish=build(breakers,[surface,foam,view,step]),filter=filters(target,n,device,mips)
  const clock=new Float32Array([0,0,0,0,...bands.map(b=>b.chop)]),flow=new Float32Array(20)
- let epoch,previous,frame=0
+ let epoch,previous
  function update(t,dt,timestamps,wind=weather(t)){
   if(wind.start!==epoch){
    rebuild(layers,wind,data,n)
@@ -152,9 +152,11 @@ export async function ripples({renderer,device},sea,quality){
   const elapsed=previous==null?0:t-previous
   previous=t
   const jump=elapsed<0||elapsed>.5
-  const active=quality==='high'||jump||frame++%2===0?count:count-1
-  for(let i=0;i<active;i++){
-   const span=bands[i].span,delta=Math.max(0,elapsed)*(i===3&&quality!=='high'?2:1)
+  // A skipped short band holds the reflections still for a frame,
+  // then jumps two frames. All bands share this exact foam step.
+  const delta=Math.max(0,elapsed)
+  for(let i=0;i<count;i++){
+   const span=bands[i].span
    const drift=wind.speed*delta*.031*n/span
    flow.set([.5*n/span,drift*Math.sin(wind.yaw),-drift*Math.cos(wind.yaw),jump?0:Math.exp(-delta*(.47+i*.32))],4*i)
   }
@@ -164,8 +166,8 @@ export async function ripples({renderer,device},sea,quality){
   // the temporal resolve, even when the grid stepped over a cell.
   for(let i=0;i<2;i++)encoder.copyTextureToTexture({texture:target,origin:[0,0,2*i]},{texture:target,origin:[0,0,2*count+i]},[n,n,1])
   const pass=encoder.beginComputePass({timestampWrites:timestamps})
-  across(pass,active);along(pass,active);finish(pass,active);filter(pass,active)
-  for(let i=0;i<active;i++)flow[16+i]=1-flow[16+i]
+  across(pass,count);along(pass,count);finish(pass,count);filter(pass,count)
+  for(let i=0;i<count;i++)flow[16+i]=1-flow[16+i]
   pass.end();device.queue.submit([encoder.finish()])
  }
  return {texture,count,update,layers,shortHeight:Math.hypot(bands[2].height,bands[3].height)}
