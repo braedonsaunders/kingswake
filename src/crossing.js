@@ -428,10 +428,11 @@ export async function crossing(g,view,api){
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
    const pos=shipLocal(p.ship,q),cabin=pos&&cabinOffer(g,{...pos,pitch:q.pitch,posture:q.posture});if(cabin)return cabin
-   if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return null
+   if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return g.strangers.aboard(pos)
    const dock=g.dock()
    if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
    if(dock&&g.p.ship.waiting&&distance(q,dock.deck)<1.8)return {text:'Climb down to the water',go:()=>transfer('downLadder')}
+   const hand=g.strangers.aboard(pos);if(hand)return hand
    if(dock?.distant)return {soft:distance(q,dock.deck)>1.8,text:'Row back to the pier',go:()=>transfer('returnPier')}
    return null
   }
@@ -653,6 +654,11 @@ export async function crossing(g,view,api){
   const due=g.quests.ready();if(due?.record&&!g.questFolk?.of(due))add(2.55,null,{text:due.page.task,go:()=>g.quests.talk(due)})
   const seat=g.seats.near()
   if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.5,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
+  // A greeting fills an otherwise empty prompt. A nearby door, counter or
+  // quest always keeps its own action, even in a full crowd.
+  if((!best||best.soft)&&!g.doorstep.near()){
+   const hello=g.strangers.street(q);if(hello)return hello
+  }
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}

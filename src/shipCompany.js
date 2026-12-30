@@ -137,6 +137,7 @@ export function company(root,s,k,deck,detail,wheel){
    }
   }
   if(hide)return
+  if(list?.throng&&list.viewer?.ship?.id===s.id&&list.throng.crew?.folk!==folk)list.throng.crew={id:s.id,folk}
   const players=[]
   for(const o of list?.others||[])players.push(o.deckhand||friends.get(o.id).group.position)
   // At a pier the captain is still a walker on shore, in lake coordinates.
@@ -261,6 +262,13 @@ export function company(root,s,k,deck,detail,wheel){
     }
    }
    if(p.ease)blendPose(p,stepDt)
+   if(p.hello){
+    const h=p.hello,k=smoothstep(h.secs,0,.45)
+    const turn=wrap(Math.atan2(v.x-h.x,v.z-h.z)-yaw)
+    p.bones.head.rotation.y=lerp(p.bones.head.rotation.y,clamp(turn,-1.1,1.1),k)
+    p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,-.22*sin(h.secs*7),k)
+    if((h.secs-=stepDt)<=0)p.hello=null
+   }
   })
  }}
 }
@@ -388,6 +396,8 @@ function batteries(root,ship){
     post.lastX=q.x
    }
    const hand=post.hand??=throng.add(enrol(j,post))
+   const talk=hand.talk||={ship:s.id,kind:hand.kind,activity:post.role,seed:j,name:'A deckhand'}
+   talk.x=q.x;talk.y=q.y;talk.z=q.z
    hand.offset=j*1.93%7
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)

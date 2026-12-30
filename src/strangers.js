@@ -1,3 +1,4 @@
+import {makePassingTalk} from './passingTalk.js'
 import {armedTool} from '../shared/arms.js'
 import {behind} from './sightline.js'
 import {greet,called,voiceOf,yearLine} from '../shared/strangers.js'
@@ -97,5 +98,5 @@ export function makeStrangers(g,{send,note}){
   if(!b)return;const by=called(about(b));b.who.hail?.(3,g.clock,{off:hypot(b.x-g.walker.x,b.z-g.walker.z),manner:mannerOf(about(b)),smile:.8})
   if(!await g.sound?.say(text,{voice:'folk-'+((b.who.voice??0)+1),at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,wait:1,by})&&!g.sound?.words?.(text,{by,secs:3}))note(by+': '+text)
  }
- return {near,use,served,update,verb:b=>{const k=sells(b);return k?'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'):plays(b)?'Drop a crown in the bowl':'Greet  ·  '+called(about(b))},soaked:()=>{wet=g.clock}}
+ return {...makePassingTalk(g,note),near,use,served,update,verb:b=>{const k=sells(b);return k?'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'):plays(b)?'Drop a crown in the bowl':'Greet  ·  '+called(about(b))},soaked:()=>{wet=g.clock}}
 }
