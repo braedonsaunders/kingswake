@@ -15,7 +15,7 @@ const corner=varying(positionGeometry.xy.mul(vec2(1,-1)).add(.5))
 
 // Sample the very same path twice for velocity. Write the varyings for
 // the current frame last, leaving them in place for the colour pass.
-function drift(name,fly,colour,cells,diameter){
+function drift(name,fly,colour,cells,diameter,coverage){
  const m=painted(name,{transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
  const past=cells.map(cell=>{
   if(typeof cell.value==='number')return frames(cell).y
@@ -27,9 +27,14 @@ function drift(name,fly,colour,cells,diameter){
  })
  const now=cells.map(read)
  m.vertexNode=Fn(builder=>{
-  if(builder.needsPreviousData())positionPrevious.assign(cameraWorldMatrix.mul(vec4(fly(...past),1)).xyz)
+  const prev=builder.needsPreviousData()?fly(...past).toVar():null
   const eye=fly(...now)
   positionLocal.assign(cameraWorldMatrix.mul(vec4(eye,1)).xyz)
+  if(prev){
+   // A nearly transparent streak should not drag the sky behind it.
+   const was=coverage?mix(eye,prev,coverage):prev
+   positionPrevious.assign(cameraWorldMatrix.mul(vec4(was,1)).xyz)
+  }
   const clip=cameraProjectionMatrix.mul(vec4(eye,1)).toVar()
   if(diameter)clip.xy.addAssign(positionGeometry.xy.mul(2,diameter,clip.w).div(screenSize))
   return clip
@@ -118,7 +123,7 @@ export function fallingRain(u){
   const c=vec3(.49,.626,.764).mul(add(.2,mul(.8,day)).add(flash)).toVar()
   return vec4(c,opacity.mul(fade))
  })
- return drift('Driving rain',fly,paint(),[u.rainOffset])
+ return drift('Driving rain',fly,paint(),[u.rainOffset],null,opacity)
 }
 
 export function spindrift(u){

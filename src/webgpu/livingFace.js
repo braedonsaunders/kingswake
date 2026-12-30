@@ -121,17 +121,24 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   locks(sample,w.greaterThan(4.5).select(sample.a.oneMinus(),sample.a),u.hairMane,.38)
  }).Else(base)
  else base()
- if(!fine)return
  // Only the light that fits through the lips reaches the teeth.
  const light=part.z.div(255)
  If(light.lessThan(.97),()=>{
   skin.assign(0)
-  const tooth=step(.03,.11,lum(tex.rgb)).mul(step(.16,.36,light)),x=p.x.abs(),corner=step(.024,.003,x)
-  const gap=x.div(.0065).add(step(.0065,.018,x).mul(.18)).mul(3.14159).sin().abs()
-  const gum=step(.01,.018,p.y.sub(u.beardAt.y)).mul(.36).oneMinus()
-  const cavity=tex.rgb.mul(1.15).add(vec3(.052,.012,.01)),ivory=tex.rgb.mul(1.25).add(vec3(.07,.058,.042)).mul(vec3(1,.95,.86),gap.pow(.36).mul(.54).add(.46),corner.mul(.42).add(.58),gum)
-  rgb.assign(mix(cavity,ivory,tooth))
-  deep.assign(mix(light.sqrt().mul(.32).add(.26),light.sqrt().mul(.46,corner.mul(.45).add(.55)).add(.32),tooth))
-  rise.addAssign(gap.sqrt().mul(.0011).sub(.00055).mul(tooth))
+  const mouth=teeth(tex.rgb,p,light,fine?u.beardAt.y:null)
+  rgb.assign(mouth.colour)
+  deep.assign(mouth.depth)
+  if(fine)rise.addAssign(mouth.rise)
  }).Else(()=>{rgb.mulAssign(mix(.34,1,light))})
+}
+
+export function teeth(base,p,light,lip){
+ const tooth=step(.03,.11,lum(base)).mul(step(.16,.36,light)),x=p.x.abs(),corner=step(.024,.003,x)
+ const gap=x.div(.0065).add(step(.0065,.018,x).mul(.18)).mul(3.14159).sin().abs()
+ const gum=lip?step(.01,.018,p.y.sub(lip)).mul(.36).oneMinus():1
+ const groove=gap.pow(.36).mul(.54).add(.46)
+ const cavity=base.mul(1.15).add(vec3(.052,.012,.01)),ivory=base.mul(1.25).add(vec3(.07,.058,.042)).mul(vec3(1,.95,.86),groove,corner.mul(.42).add(.58),gum)
+ return {colour:mix(cavity,ivory,tooth),
+  depth:mix(light.sqrt().mul(.32).add(.26),light.sqrt().mul(.46,corner.mul(.45).add(.55)).add(.32),tooth),
+  rise:gap.sqrt().mul(.0011).sub(.00055).mul(tooth)}
 }

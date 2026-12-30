@@ -1,5 +1,28 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {Fn,vec3,vec4,float,max,uniform,attribute,positionGeometry,modelViewMatrix,positionPrevious,velocity,varying} from 'three/tsl'
 import {sites,toWorld} from '../shared/sites.js'
+
+function light(name,power,tint){
+ const m=new T.NodeMaterial()
+ m.name=name
+ m.transparent=true;m.depthWrite=m.fog=false;m.blending=T.AdditiveBlending
+ m.uniforms={power,tint}
+ return m
+}
+
+// Express the offset of a camera-facing card in the object's frame, so
+// three can apply both the current and previous transforms for motion.
+function billboard(place){
+ return Fn(builder=>{
+  function at(view){
+   const {centre,offset}=place(view)
+   const along=v=>offset.dot(v).div(v.dot(v).max(1e-10))
+   return centre.add(vec3(along(view.element(0).xyz),along(view.element(1).xyz),along(view.element(2).xyz)))
+  }
+  if(builder.needsPreviousData())positionPrevious.assign(at(velocity.previousCameraViewMatrix.mul(velocity.previousModelWorldMatrix)))
+  return at(modelViewMatrix)
+ })()
+}
 
 // Lights that carry. A lit tower is seen from the far shore long before any of
 // its stone is, so these are drawn on their own at any distance.
@@ -10,26 +33,38 @@ export function beacon({length=2600,colour=[.55,1,.92],spread=.028}={}){
  const long=18,wide=6,at=(f,i,j)=>{const t=(i/long)**1.6;v.push(f*(3+length*t),0,0);s.push(t,j/wide*2-1)}
  for(const f of [-1,1])for(let i=0;i<long;i++)for(let j=0;j<wide;j++)for(const [p,q] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])at(f,i+p,j+q)
  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('along',new T.Float32BufferAttribute(s,2))
- const m=new T.ShaderMaterial({name:'Beacon',transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{power:{value:0},tint:{value:new T.Color(...colour)}},
-  vertexShader:`attribute vec2 along;varying vec2 q;varying float fade;void main(){q=along;
-   vec3 a=(modelMatrix*vec4(position,1.)).xyz,o=(modelMatrix*vec4(0.,0.,0.,1.)).xyz,d=normalize(a-o),e=normalize(cross(d,normalize(a-cameraPosition)));
-   float w=(.9+${spread.toFixed(4)}*${length.toFixed(1)}*along.x)*along.y;fade=pow(max(0.,dot(normalize(cameraPosition-o),d)),24.);
-   gl_Position=projectionMatrix*viewMatrix*vec4(a+e*w,1.);}`,
-  fragmentShader:`uniform float power;uniform vec3 tint;varying vec2 q;varying float fade;void main(){float e=1.-q.y*q.y;float a=e*e*(pow(1.-q.x,2.2)*.5+.02*(1.-q.x))*(1.+5.*fade)*power;gl_FragColor=vec4(tint*a,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   }`})
+ const power=uniform(0),tint=uniform(new T.Color(...colour)),m=light('Beacon',power,tint)
+ m.side=T.DoubleSide
+ const q=attribute('along','vec2'),fan=uniform(Number(spread.toFixed(4))*Number(length.toFixed(1)))
+ const axis=view=>view.element(0).xyz.normalize().mul(positionGeometry.x.sign())
+ m.positionNode=billboard(view=>{
+  const ray=view.mul(vec4(positionGeometry,1)).xyz.normalize(),side=axis(view).cross(ray).normalize()
+  return {centre:positionGeometry,offset:side.mul(fan.mul(q.x).add(.9),q.y)}
+ })
+ const fade=varying(modelViewMatrix.element(3).xyz.negate().normalize().dot(axis(modelViewMatrix)).max(0).pow(24))
+ const u=q.x.oneMinus(),a=q.y.pow2().oneMinus().pow2().mul(u.pow(2.2).mul(.5).add(u.mul(.02)),fade.mul(5).add(1),power)
+ m.outputNode=vec4(tint.mul(a),1)
  const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6;o.name='Beacon'
  return o
 }
 // A light that stays the size of a star however far off it is.
+function halo(power,tint,size,centre){
+ const m=light('Far light',power,tint),q=positionGeometry.xy
+ m.positionNode=billboard(view=>{
+  const v=view.mul(vec4(centre,1)).xyz,w=max(size,v.z.mul(-.011))
+  const offset=vec3(q.mul(w,.985),0).sub(v.mul(.015))
+  return {centre,offset:power.greaterThan(.0005).select(offset,vec3(0))}
+ })
+ m.outputNode=Fn(()=>{
+  const d=q.dot(q).mul(4)
+  d.greaterThan(1).discard()
+  const a=float(.045).div(d.add(.03)).sub(.0437).max(0).mul(power)
+  return vec4(tint.mul(a,1.6).add(a.pow2().mul(.8)),1)
+ })()
+ return m
+}
 export function glowball(hex,size=15){
- const m=new T.ShaderMaterial({name:'Far light',transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{power:{value:0},tint:{value:new T.Color(hex)}},
-  vertexShader:`varying vec2 q;void main(){q=position.xy;vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.);float w=max(${size.toFixed(1)},-v.z*.011);v.xy+=position.xy*w;v.xyz*=.985;gl_Position=projectionMatrix*v;}`,
-  fragmentShader:`uniform float power;uniform vec3 tint;varying vec2 q;void main(){float d=dot(q,q)*4.;if(d>1.)discard;float a=max(0.,.045/(d+.03)-.0437)*power;gl_FragColor=vec4(tint*a*1.6+vec3(a*a*.8),1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   }`})
+ const m=halo(uniform(0),uniform(new T.Color(hex)),uniform(size),vec3(0))
  const o=new T.Mesh(new T.PlaneGeometry(1,1),m);o.frustumCulled=false;o.renderOrder=6;o.name='Far light'
  return o
 }
@@ -53,14 +88,7 @@ export function makeBeacons(scene,g){
  geo.setAttribute('size',new T.InstancedBufferAttribute(size,1))
  const powAttr=new T.InstancedBufferAttribute(pow,1);powAttr.setUsage(T.DynamicDrawUsage)
  geo.setAttribute('power',powAttr)
- const mat=new T.ShaderMaterial({name:'Far light',transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:`attribute vec3 at,tint;attribute float size,power;varying vec2 q;varying vec3 vTint;varying float vPower;void main(){
-   if(power<=.0005){gl_Position=vec4(2.,2.,2.,1.);return;}
-   q=position.xy;vTint=tint;vPower=power;vec4 v=modelViewMatrix*vec4(at,1.);float w=max(size,-v.z*.011);v.xy+=position.xy*w;v.xyz*=.985;gl_Position=projectionMatrix*v;}`,
-  fragmentShader:`varying vec2 q;varying vec3 vTint;varying float vPower;void main(){float d=dot(q,q)*4.;if(d>1.)discard;float a=max(0.,.045/(d+.03)-.0437)*vPower;gl_FragColor=vec4(vTint*a*1.6+vec3(a*a*.8),1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   }`})
+ const mat=halo(attribute('power','float'),attribute('tint','vec3'),attribute('size','float'),attribute('at','vec3'))
  const halos=new T.Mesh(geo,mat);halos.frustumCulled=false;halos.renderOrder=6;halos.name='Far lights';halos.matrixAutoUpdate=false
  if(n)scene.add(halos)
  return (dt,eye)=>{

@@ -118,7 +118,7 @@ async function expose(shot){
   window.advanceTime(0)
   const pending=r.late?.sweep?.()??r.late?.pending
   const stream=window.__kwStream?.()
-  quiet=pending||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
+  quiet=pending||g.towns?.pending?.()||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
   // The light buffer's fifth row ends in kwFrame, a 64-frame noise cycle.
   // WebGPU jitters over 12 or 24 frames. Finish whole cycles and wait
   // for the last submitted image before asking Chrome to capture it.

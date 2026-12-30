@@ -494,5 +494,9 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  }
  // The drawn plans of whatever stands about here.
  const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
- return Object.assign(update,{near,rooms,plans,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
+ const pending=()=>{
+  for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true
+  return false
+ }
+ return Object.assign(update,{near,rooms,plans,pending,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
 }

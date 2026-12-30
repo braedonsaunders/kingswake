@@ -1,8 +1,6 @@
-import {WebGLRenderer,WebGLRenderTarget} from 'three'
 import * as T from 'three/webgpu'
 import {boot} from '../../src/webgpu/boot.js'
-import * as before from './lightReference.js'
-import * as after from '../../src/webgpu/light.js'
+import * as field from '../../src/webgpu/light.js'
 import {shore} from './lightScene.js'
 import {masonry} from '../../src/webgpu/lightExamples.js'
 
@@ -28,13 +26,13 @@ function populate(field){
  lampMap.needsUpdate=true
 }
 
-function world(gl,renderer){
- const field=gl?before:after,key=new T.DirectionalLight()
+function world(renderer,automatic){
+ const key=new T.DirectionalLight()
  key.castShadow=true;key.shadow.normalBias=.026;key.shadow.bias=-.00016
  const camera=new T.PerspectiveCamera(45,width/height,.08,300)
- const {scene,sky,point,glass}=shore(gl,key)
- const target=new (gl?WebGLRenderTarget:T.RenderTarget)(width,height,{type:T.HalfFloatType})
- const shadows=gl?field.sunShadow(renderer,key,{span:28,reach:128}):field.sharedLight(renderer,{key}).shadows
+ const {scene,sky,point,glass}=shore(key)
+ const target=new T.RenderTarget(width,height,{type:T.HalfFloatType})
+ const shadows=automatic?field.sunShadow(renderer,key,{span:28,reach:128}):field.sharedLight(renderer,{key}).shadows
  populate(field)
  renderer.autoClear=true
  renderer.setRenderTarget(target)
@@ -68,25 +66,17 @@ function world(gl,renderer){
   field.setMover(1,-2,1.23,3,1.28,{x:0,z:-1,slope:-.08,length:5})
  }
  function draw(near=true){
-  if(gl)renderer.shadowMap.needsUpdate=near
-  else{
-   // Several views can finish in one browser frame. Each one needs fresh
-   // light colours, which three otherwise updates once per animation tick.
-   renderer.updateFrame(1/60)
-   shadows.draw(scene,camera,near)
-  }
+  renderer.setRenderTarget(target)
+  renderer.updateFrame(1/60)
+  if(automatic)renderer.shadowMap.needsUpdate=near
+  else shadows.draw(scene,camera,near)
   renderer.render(scene,camera)
  }
  async function read(){
-  let pixels
-  if(gl){
-   pixels=new Uint16Array(width*height*4)
-   renderer.readRenderTargetPixels(target,0,0,width,height,pixels)
-  }else pixels=await renderer.readRenderTargetPixelsAsync(target,0,0,width,height)
+  const pixels=await renderer.readRenderTargetPixelsAsync(target,0,0,width,height)
   const data=new Float32Array(width*height*3)
   for(let i=0;i<width*height;i++){
-   const j=gl?(height-1-Math.floor(i/width))*width+i%width:i
-   for(let c=0;c<3;c++)data[3*i+c]=T.DataUtils.fromHalfFloat(pixels[4*j+c])
+   for(let c=0;c<3;c++)data[3*i+c]=T.DataUtils.fromHalfFloat(pixels[4*i+c])
   }
   return data
  }
@@ -155,17 +145,15 @@ async function forty(renderer,device){
 
 async function run(){
  const {renderer,device,faults}=await boot({width,height})
- const gl=new WebGLRenderer({antialias:false})
  try{
-  gl.shadowMap.enabled=true;gl.shadowMap.autoUpdate=false
   renderer.frameAutoUpdate=false
-  after.dressMaterials(renderer)
+  field.dressMaterials(renderer)
   const batch=await forty(renderer,device)
-  const a=world(true,gl),b=world(false,renderer),results=[]
+  const a=world(renderer,false),b=world(renderer,true),results=[]
   for(const [i,name] of views.entries()){
-   a.set(i);b.set(i)
-   // Let the deferred far map catch up before comparing either renderer.
-   a.draw();b.draw();a.draw(false);b.draw(false)
+   // Let the deferred far map catch up in both scenes. They share the
+   // lighting buffer, so each scene must finish before the next starts.
+   for(const scene of [a,b]){scene.set(i);scene.draw();scene.draw(false)}
    results.push(compare(name,await a.read(),await b.read()))
   }
   b.set(0);b.draw();await device.queue.onSubmittedWorkDone()
@@ -175,7 +163,7 @@ async function run(){
   const ms=(performance.now()-start)/12
   status.textContent='40 packed materials · '+batch.pipelines+' pipeline(s) · '+batch.distinctReds+' distinct red values'
   return {results,batch,ms,faults}
- }finally{renderer.dispose();gl.dispose()}
+ }finally{renderer.dispose()}
 }
 const limit=setTimeout(()=>fail(Error('Light comparison timed out')),60000)
 function fail(e){

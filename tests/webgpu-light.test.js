@@ -1,32 +1,38 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
-import * as gl from '../lab/webgpu/lightReference.js'
 import * as gpu from '../src/webgpu/light.js'
 import {makeLampfield} from '../src/lampfield.js'
 
-test('The clock, six rooms, lamps, movers and grain agree byte for byte',()=>{
+test('The clock, six rooms, lamps and movers keep their slots in the shared buffer',()=>{
  const u={}
  for(const [k,value] of Object.entries({day:.8,rain:.92,submerged:0,gold:.31,
   lightDir:new T.Vector3(1,2,3).normalize(),radiance:new T.Color(.67,.47,.36),
   zenith:new T.Color(.2,.3,.4),horizon:new T.Color(.8,.7,.6),air:new T.Color(.33,.25,.24)}))u[k]={value}
  const indoor=Array.from({length:7},(_,i)=>({x:i,z:i+1,a:i*.5,w:4,d:3,y0:1,y1:7,gable:i,pane:i*.1}))
  const options={indoor,sun:.7,sky:.6,tint:[.5,.8,.7]}
- for(const l of [gl,gpu]){
-  l.setLamps(50,12,.77,4)
-  l.setDeck(-19,31,.82,.25)
-  for(let i=0;i<4;i++)l.setMover(i,1,2,3,i,i%2?{x:1,z:0,slope:-.1,length:12}:null)
- }
+ gpu.setLamps(50,12,.77,4)
+ gpu.setDeck(-19,31,.82,.25)
+ for(let i=0;i<4;i++)gpu.setMover(i,1,2,3,i,i%2?{x:1,z:0,slope:-.1,length:12}:null)
  assert.equal(gpu.kw.value,gpu.lightData)
  assert.equal(gpu.kw.bufferCount,41)
  assert.equal(gpu.deckMap.data,gpu.lampMap.image.data)
- assert.equal(gpu.lampMap.image.height,gl.lampMap.image.height)
- assert.deepEqual(gpu.grainMap.image.data,gl.lightUniforms().kwGrain.value.image.data)
- for(const [dt,rain,under] of [[1,.9,0],[12,.9,0],[2,.1,0],[1,.1,1]]){
+ assert.equal(gpu.lampMap.image.height,960)
+ // Check the entire seeded grain tile against the original bake.
+ assert.equal(gpu.grainMap.image.data.reduce((s,v)=>Math.imul(s,31)+v|0,0),657835865)
+ const check=(slot,...values)=>assert.deepEqual(gpu.lightData.slice(slot*4,slot*4+values.length),new Float32Array(values))
+ for(const [dt,rain,under,wet,frame] of [[1,.9,0,.09,1],[12,.9,0,.9,2],[2,.1,0,.878,3],[1,.1,1,0,4]]){
   u.rain.value=rain;u.submerged.value=under
-  assert.deepEqual(gpu.daylight(u,dt,1030,options),gl.daylight(u,dt,1030,options))
-  assert.deepEqual(gpu.lightData,gl.lightData)
-  assert.equal(gpu.lightData[23],6)
+  assert.deepEqual(gpu.daylight(u,dt,1030,options),{wet,frame})
+  check(0,...u.lightDir.value.toArray(),.8,.67*.7*.5,.47*.7*.8,.36*.7*.7,.31)
+  check(2,.2*.6*.5,.3*.6*.8,.4*.6*.7,wet,.8*.6*.5,.7*.6*.8,.6*.6*.7,6)
+  check(5,.33,.25,.24,6,50,12,.77,4)
+  for(let i=0;i<6;i++)check(13+i*3,i,i+1,Math.cos(i*.5),Math.sin(i*.5),4,3,1,7,i,i*.1,0,0)
+  for(let i=0;i<4;i++){
+   check(31+i,1,2,3,i)
+   check(37+i,...(i%2?[1,-.1,0,12]:[0,0,0,0]))
+  }
+  check(35,-19,31,Math.cos(.82),Math.sin(.82),.25,0,0,0)
  }
 })
 
