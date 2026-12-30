@@ -185,7 +185,20 @@ export function dressHorse(animal,ridden){
    return true
   }
  })
- return d=>{let changed=false;for(const show of pieces)if(show(d))changed=true;return changed}
+ // A nearby rider can be on screen long before the town has finished
+ // loading. Bring the horse and the first set of tack up with them.
+ let close=false
+ return d=>{
+  if(!close&&d<20){
+   close=true
+   bump('beast:horse',PRI.FIRST)
+   bump('ride:bridle:2',PRI.FIRST)
+   bump(ridden?'ride:saddle:2':'ride:harness:2',PRI.FIRST)
+  }
+  let changed=false
+  for(const show of pieces)if(show(d))changed=true
+  return changed
+ }
 }
 // Glass stays bright even when the camera is inside the halo. All lenses
 // on one vehicle share a draw. They never enter either sun shadow pass.
