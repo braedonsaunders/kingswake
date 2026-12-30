@@ -1,5 +1,5 @@
 import {weatherAt} from '../shared/skies.js'
-import {bowStrike,wetBoards,greenWater} from './webgpu/lakeWake.js'
+import {bowStrike,wetBoards,greenWater,scuppers} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {rubbed,scars,sail} from './webgpu/placesShips.js'
 import * as T from 'three'
@@ -139,6 +139,13 @@ function planking(b,s,k){
   if(H>1.8)moulding(b,'oak',black?pitch:dark,sweep(.63),out,scale(wale,1+.1*H),{ends:false})
   moulding(b,'oak',dark,stations.map(t=>outer(side,t,0,.02)),out,scale(wale,1),{ends:false})
   moulding(b,gilt,trim,stations.map(t=>outer(side,t,.1,.012)),out,scale(bead,.72),{ends:false})
+  // A short iron lip throws the water clear of the wale.
+  for(const t of scuppers){
+   const lip=(e,h,d)=>outer(side,t+e*.13/half,h,d)
+   b.beam('plain',iron,lip(-1,.026,.078),lip(1,.026,.078),.041,.129)
+   b.beam('plain',0x1e1918,lip(-1,.071,.05),lip(1,.071,.05),.087,.026)
+   for(const e of sides)b.beam('plain',iron,lip(e,.024,.078),lip(e,.117,.078),.126,.029)
+  }
   if(glass?.strake){
    const boot=stations.slice(1).map(t=>{
     const a=skinAt(side,t,0)[1],u=(.13-a)/(sheer(t)-a)

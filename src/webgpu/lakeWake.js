@@ -33,6 +33,8 @@ export function wetBoards(m,spray,half){
  return m
 }
 
+export const scuppers=[-.732,-.577,-.351]
+
 // The breaking lip starts at the actual gunwale. Water which made it
 // over the rail takes a moment to find the scuppers in the waist.
 export function greenWater(k){
@@ -43,14 +45,14 @@ export function greenWater(k){
    const mist=i%5===0,flight=.71+random()*.58
    sites.push(...p,h)
    paths.push(-p[0]*(.38+random())+1.3*(random()-.5),4.905*flight*flight,flight*(2.1+random()*3),Math.round(256/flight)/256)
-   seeds.push(random(),mist?.47+random()*.88:.031+random()**3*.144,+mist,0)
+   seeds.push(random(),mist?.34+random()*.623:.023+random()**3*.123,+mist,0)
   }
   for(let i=0;i<168;i++){
-   const t=[-.72,-.56,-.32][i%3]+(random()-.5)*.29/k.half,p=k.outer(side,t,.072,.094)
+   const t=scuppers[i%3]+(random()-.5)*.20/k.half,p=k.outer(side,t,.072,.132)
    const flight=Math.sqrt((p[1]+.34)/4.905)
    sites.push(...p,p[1]+.34)
-   paths.push(side*flight*(.47+random()*.69),p[1]+.34,flight*(.28+random()*.41),Math.round(256/flight)/256)
-   seeds.push(random(),.041+random()*.09,0,1)
+   paths.push(side*flight*(.36+random()**2*.78),p[1]+.34,flight*(.28+random()*.41),Math.round(256/flight)/256)
+   seeds.push(random(),.027+random()*.052,0,1)
   }
  }
  const geo=cloud(sites.length/4)
@@ -60,17 +62,18 @@ export function greenWater(k){
  const site=attribute('site','vec4'),path=attribute('path','vec4'),seed=attribute('seed','vec4')
  material.positionNode=moving(clock,time=>{
   const mist=seed.z,drain=seed.w,f=path.w.mul(time).add(seed.x).fract().toVar()
-  const power=mix(state.x,state.y,drain)
+  const slosh=time.mul(Math.PI*440/256).add(site.z.mul(3.8),site.x.mul(1.4)).sin().mul(.43).add(.67)
+  const power=mix(state.x,state.y.mul(slosh),drain)
   const arc=path.y.mul(f,f.oneMinus()),wind=state.z.mul(f,f,mist.add(.4),drain.oneMinus())
   const p=site.xyz.add(vec3(path.x.mul(f).add(wind),arc.sub(site.w.mul(f)),path.z.mul(f))).toVar()
   const view=mat3(modelViewMatrix)
   const speed=view.mul(vec3(path.x,path.y.mul(f.mul(-2).add(1)).sub(site.w),path.z))
   const axis=speed.xy.add(.001).normalize()
   const span=seed.y.mul(f.mul(mist).add(1))
-  const trail=span.add(speed.xy.length().mul(.018,drain.mul(2.2).add(1),mist.oneMinus()))
+  const trail=span.add(speed.xy.length().mul(.018,drain.mul(3.8).add(1),mist.oneMinus()))
   const offset=axis.mul(positionGeometry.y,trail).add(vec2(axis.y,axis.x.negate()).mul(positionGeometry.x,span))
   const depth=modelViewMatrix.mul(vec4(p,1)).z.negate()
-  alpha.assign(power.mul(mix(.89,.133,mist),smoothstep(0,.09,f),smoothstep(.76,1,f).oneMinus(),smoothstep(.25,1.24,depth)))
+  alpha.assign(power.mul(mix(.76,.042,mist),smoothstep(0,.09,f),smoothstep(.76,1,f).oneMinus(),smoothstep(.25,1.24,depth)))
   return p.add(vec3(offset,0).mul(view))
  })
  const q=varying(positionGeometry.xy.mul(2))
