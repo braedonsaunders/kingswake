@@ -4,6 +4,7 @@ import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,seep,wetLine,castIron} from './webgpu/mineRock.js'
 import {trackDistance,freightAt} from '../shared/mineWorks.js'
+import {mineCrew} from './mineCrew.js'
 import {chambers} from './mineChambers.js'
 import {inPool} from '../shared/mineWater.js'
 import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
@@ -412,7 +413,7 @@ export function shaftWorks(scene){
  const section=timber.finish(palette)
  const copies=[],gear=pitGear(scene,palette)
  return (v,eye,g)=>{
-  gear(v,eye,g)
+  const light=gear(v,eye,g)
   let used=0
   for(const l of v.shafts||[]){
    if(Math.hypot(l.x-eye.x,l.z-eye.z)>25||l.y0>eye.y+24||l.y1<eye.y-24)continue
@@ -430,6 +431,7 @@ export function shaftWorks(scene){
   }
   for(let i=used;i<copies.length;i++)copies[i].visible=false
   group.visible=used>0
+  return light
  }
 }
 
@@ -512,7 +514,7 @@ function pitGear(scene,palette){
   }
  }
  const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0xb39773}),52)
- const pose=new T.Object3D()
+ const pose=new T.Object3D(),crew=mineCrew(root)
  dust.frustumCulled=false;root.add(dust)
  return (v,eye,g)=>{
   for(const set of stock.values())set.used=0
@@ -566,5 +568,6 @@ function pitGear(scene,palette){
    dust.instanceMatrix.needsUpdate=true
   }
   dust.visible=dust.count>0
+  return crew(v,eye,g)
  }
 }

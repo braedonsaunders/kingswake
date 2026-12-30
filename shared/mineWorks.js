@@ -170,7 +170,7 @@ export function wallSample(chart,earth,t){
   const sample=deposit(earth,x,y,z,depth)
   if(!sample||!checkStroke({atlas:chart,hit:{x,y,z,r:.08}}).ok)continue
   const cut=chart.map.get(square(x,z))?.find(e=>!e.fill&&strokeLow(e)<y&&strokeHigh(e)>y&&Math.hypot(e.x-x,e.z-z)<e.r+.03)
-  if(cut)return {...sample,cut,x,y,z,depth,at:i}
+  if(cut)return {...sample,cut,x,y,z,depth,at:i,side,reach:Math.hypot(x-at.x,z-at.z)}
  }
 }
 
@@ -180,4 +180,23 @@ export function freightAt(t,time){
  const f=t.freight
  if(!f||time>f.start+f.duration+.5)return t.at
  return f.from+(f.to-f.from)*Math.min(1,Math.max(0,(time-f.start)/f.duration))
+}
+
+// A shift has one clock, including the short walk between the two
+// platforms. A late arrival sees the same stroke as everyone else.
+export function minerAt(t,l,time){
+ const c=t.crew
+ if(!c||!l||time>c.start+c.duration+.6)return
+ const {side,stage}=c,elapsed=time-c.start
+ if(stage==='cage')return {x:l.x,y:freightAt(l,time)+.05,z:l.z,a:-l.yaw}
+ const d=freightAt(t,time),along=Math.atan2(-t.dx,-t.dz)
+ const reach=Math.max(.6,Math.min(1.34,c.reach-.96))
+ const x=t.x+d*t.dx-side*t.dz*reach,z=t.z+d*t.dz+side*t.dx*reach
+ if(stage==='pick'){
+  const step=c.aside!==undefined?c.step*Math.max(0,Math.min(1,(time-c.aside)*3,1+(c.wait-time)*3)):0
+  return {x:x+t.dx*step,y:t.y,z:z+t.dz*step,a:Math.atan2(side*t.dz,-side*t.dx),pick:c.aside===undefined,step}
+ }
+ if(stage==='cart')return {x:t.x+d*t.dx,y:t.y+.51,z:t.z+d*t.dz,a:along+(t.freight?.loaded?Math.PI:0),sit:true}
+ const out=stage==='out',f=Math.max(0,Math.min(1,elapsed/c.duration)),k=out?f:1-f
+ return {x:l.x+(x-l.x)*k,y:t.y,z:l.z+(z-l.z)*k,a:Math.atan2(l.x-x,l.z-z)+(out?0:Math.PI),walk:true}
 }

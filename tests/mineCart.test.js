@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {industryTown,run} from './industryTown.mjs'
-import {mineRoute,wallSample} from '../shared/mineWorks.js'
+import {tidings,heed} from '../shared/tidings.js'
+import {mineRoute,wallSample,minerAt} from '../shared/mineWorks.js'
 import {deposit} from '../shared/resources.js'
 import {nearestLadder,mount} from '../shared/ladders.js'
 
@@ -106,4 +107,53 @@ test('a flooded track stops the run and pumping it dry makes it usable again',()
  assert.ok(!mineRoute(atlas,v,mine,world.earth).track)
  pool.level=pool.floor
  assert.equal(mineRoute(atlas,v,mine,world.earth).track,track)
+})
+
+test('one miner rides down, steps aside for either visitor and stops on a flood',()=>{
+ const {world,p,v,h,d,mine,track,lift}=pit()
+ const visitor=world.add('two','Visitor')
+ assert.ok(run(world,400,()=>track.crew?.stage==='cage'))
+ const q=d.folk.find(q=>q.j===mine.id)
+ assert.equal(track.crew.q,q.id)
+ assert.equal(track.crew.h,h.id)
+ run(world,3)
+ const at=minerAt(track,lift,world.w.time)
+ assert.ok(at.y<lift.y1&&at.y>lift.y0)
+ const book=tidings()
+ book.look(world.snap())
+ const first=heed(null,JSON.parse(JSON.stringify(book.welcome(book.view(p.id)))))
+ assert.ok(run(world,60,()=>track.crew?.stage==='pick'))
+ const face=minerAt(track,lift,world.w.time)
+ assert.ok(face.pick)
+ visitor.travel={x:face.x,y:face.y,z:face.z,yaw:0,pitch:0,steps:0}
+ run(world,.8)
+ book.look(world.snap())
+ const here=heed(first,JSON.parse(book.since(first.rev,book.view(p.id))))
+ const join=heed(null,JSON.parse(JSON.stringify(book.welcome(book.view(visitor.id)))))
+ const spot=({w})=>minerAt(w.province.mineRails[0],w.province.shafts[0],w.time)
+ assert.deepEqual(spot(here),spot(join))
+ assert.ok(!spot(here).pick)
+ assert.ok(Math.abs(spot(here).x-face.x)>.8)
+ visitor.travel.x-=4
+ run(world,2)
+ assert.ok(minerAt(track,lift,world.w.time).pick)
+ v.mine={leaks:[],pumps:[],pools:[{floor:track.y,level:track.y+1,runs:[0,world.earth.length-1]}]}
+ run(world,1.4)
+ assert.equal(track.crew,undefined)
+ assert.ok(!q.haul)
+})
+
+test('two assigned miners split the windlass and face and a restart clears the ride',()=>{
+ const {world,d,mine,track,lift,order}=pit()
+ order('assign',{id:d.folk[1].id,to:mine.id})
+ assert.ok(run(world,400,()=>track.crew?.stage==='pick'))
+ const hands=d.folk.filter(q=>q.j===mine.id)
+ assert.equal(hands.length,2)
+ const rim=hands.find(q=>q.id!==track.crew.q)
+ assert.equal(rim.a,'lift')
+ assert.ok(Math.hypot(rim.x-lift.top.x,rim.z-lift.top.z)<2)
+ const restored=new World(JSON.parse(JSON.stringify(world.save())))
+ run(restored,1)
+ assert.equal(restored.w.province.mineRails[0].crew,undefined)
+ assert.ok(!restored.earth.some(e=>e.worked))
 })
