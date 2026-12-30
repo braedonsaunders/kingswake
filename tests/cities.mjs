@@ -10,6 +10,7 @@ import {overlap} from '../shared/cities/plan.js'
 import {from} from '../shared/plan.js'
 import {siteBlocked,siteFloor,markAt} from '../shared/sites.js'
 import {barriers,touching,airDraft} from '../shared/fending.js'
+import {bridgeClock,raised} from '../shared/bridgePlan.js'
 import {crossings,roadFloor} from '../shared/roads.js'
 import {hulls} from '../shared/navy.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -51,7 +52,15 @@ test('a visitor can walk from both pavements to every counter',()=>{
 
 test('the low crossing meets the steps and clears the tallest player mast when raised',()=>{
  const o=crossings.find(b=>b.id==='bridge72.0')
- assert.ok(o.clearance+o.travel>Math.max(...Object.values(hulls).map(airDraft))+8)
+ assert.equal(o.kind,'bascule')
+ const s={x:o.channel.x,z:o.channel.z,yaw:-Math.PI/2-o.channel.a}
+ const tallest=Object.values(hulls).sort((a,b)=>airDraft(b)-airDraft(a))[0]
+ const w={time:0,province:{builds:[]},lifts:{}}
+ bridgeClock(w)
+ const contact=()=>touching(barriers({source:a},s,tallest.L+5,w.province.builds),s,tallest)
+ assert.ok(contact()>0)
+ w.lifts[o.id]={at:raised,rate:0,since:0}
+ assert.equal(contact(),0)
  for(const p of [o.p[0],o.p.at(-1)]){
   assert.equal(roadFloor(p[0],p[2],p[1]),p[1])
   assert.equal(siteFloor(p[0],p[2]+Math.sign(p[2]-o.z)*.18,p[1]),p[1])
