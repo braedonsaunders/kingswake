@@ -1,3 +1,4 @@
+import {mountArmour} from './webgpu/armour.js'
 import {makePerson} from './people.js'
 import {dyed,dressed as wearHatOf} from './figures.js'
 import {wearGlasses} from './glasses.js'
@@ -16,7 +17,8 @@ export function dressed(p,first){
 export const bodyOf=l=>l.sex==='w'?'captain':'rover'
 export function paint(o,l){
  o.sig=lookKey(l);o.hat?.removeFromParent();o.hat?.release?.();o.glasses?.removeFromParent();o.glasses?.release?.()
- o.hat=l.hat?wearHatOf(o.group,bodyOf(l),l):(o.group.children[0].material=dyed(bodyOf(l),l),null)
+ o.hat=l.hat&&!l.forgedHat?wearHatOf(o.group,bodyOf(l),l):(o.group.children[0].material=dyed(bodyOf(l),l),null)
+ mountArmour(o,l)
  o.glasses=l.glasses?wearGlasses(o.group,l.glasses):null
  o.size=1+.07*(l.body?.tall||0);o.group.scale.setScalar(o.size)
 }

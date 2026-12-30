@@ -10,7 +10,8 @@ export function stow(p,b,k){
  if(b.rack?.[k])return 'There is one of those in there already.'
  const grade=isArmour(k)?gradeOf(p,k):weaponGrade(p,k)||1
  const used=p.condition?.[k]
- const entry=[grade]
+ const entry=[Math.max(grade,p.reservedGear?.[k]||0)]
+ if(p.reservedGear)delete p.reservedGear[k]
  if(used!=null)entry.push(used)
  if(!p.gear[k])entry[2]=true
  ;(b.rack??={})[k]=entry
