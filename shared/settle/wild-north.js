@@ -1050,5 +1050,111 @@ export default [
   ],
   people:[],
   finds:[]
+ },
+ {
+  id:'quiet-choir',size:'cluster',kind:'Woodland choir',on:'bush',
+  name:'The Quiet Choir',x:43440,z:15140,yaw:0,r:32,
+  text:'An open cedar pavilion sits in the pines with a scarred upright piano and four hung iron chimes tuned to a clean chord.',
+  sight:[[0,24,14]],
+  buildings:[
+   {id:'pavilion',type:'bandstand',x:0,z:-4.5,a:0,name:'Choir Pavilion',paint:0x69503b,seed:161,open:true},
+   {id:'hut',type:'hut',x:-10.5,z:-5.5,a:.35,name:'Music Shed',paint:0x574d44,seed:162,open:true}
+  ],
+  props:[
+   {id:'piano',type:'piano',x:0,z:-4.5,a:0},
+   {id:'bench1',type:'bench',x:-4.5,z:4.5,a:3.14},
+   {id:'bench2',type:'bench',x:4.5,z:4.5,a:3.14},
+   {id:'sign',type:'sign',x:6.8,z:9.2,a:0,text:'REHEARSAL · HUM LOW · PLAY 1 TO 4'},
+   {id:'lantern1',type:'lantern',x:-3.8,z:-1.2,a:0},
+   {id:'lantern2',type:'lantern',x:3.8,z:-1.2,a:0},
+   {id:'flag',type:'flag',x:-7.2,z:4.5,a:0,colour:0x8c5a2b},
+   {id:'fire',type:'fire',x:-9.5,z:2.5,a:0},
+   {type:'crates',x:-12.8,z:-2.5,a:.2}
+  ],
+  paths:[
+   [0,22,0,4.5,1.6],
+   [0,4.5,0,-1.5,1.4],
+   [-4.5,4.5,-10.5,-3.5,1.2]
+  ],
+  doings:[
+   {id:'chime-1',do:'play',note:0,order:1,x:-3,z:1.2,y:1.1,label:'Strike chime 1 (low C)',
+    lines:['A warm low C settles into the pine needles and holds.']},
+   {id:'chime-2',do:'play',note:2,order:2,x:-1,z:1.2,y:1.1,label:'Strike chime 2 (D)',
+    lines:['A clean D answers the first note.']},
+   {id:'chime-3',do:'play',note:4,order:3,x:1,z:1.2,y:1.1,label:'Strike chime 3 (E)',
+    lines:['The third chime brightens across the clearing.']},
+   {id:'chime-4',do:'play',note:7,order:4,x:3,z:1.2,y:1.1,label:'Strike chime 4 (G)',
+    flag:'sang-choir',
+    lines:['A clear high G rings out above the benches.'],
+    finish:'All four chimes ring together in order, and Dorcas hums the harmony right through the last pine needle.'},
+   {id:'hymnal',do:'sign-on',x:0,z:-4.5,y:1.0,label:'Sign the choir attendance book',
+    needs:'sang-choir',shut:'Ring chimes 1 through 4 in order first so Dorcas knows your pitch.',
+    lines:[
+     'Dorcas enters your name under Altos and Tenors with a neat pencilled star.',
+     'Your name sits beside three woodcutters and a ferryman who only comes on Thursdays.'
+    ]}
+  ],
+  finds:[
+   {id:'tuning-fork',x:-12.8,z:-2.5,y:.75,label:'Open the velvet hymn box',
+    text:'Fourteen ink-stained tune sheets tied with red twine, each marked in the top margin: "Hum gently. Callander vestry objected to full lungs in ’91. Out here the spruce takes the echo cleanly." A spare jar of throat salve sits inside.',
+    give:{salve:1}}
+  ],
+  people:[
+   {
+    id:'fawcett',name:'Dorcas Fawcett',sex:'f',age:54,craft:'choir mistress',
+    looks:'knitted wool cape, pitch pipe on a black cord, bright attentive eyes',temper:'warm',
+    day:[[6,'hut','copies music'],[10,'piano','tunes chimes'],[15,'bench1','leads humming'],[19,'fire','brews tea'],[22,'home']],
+    home:'hut',
+    lines:{
+     hello:[
+      'Welcome! Try the four chimes along the front rail from left to right when you catch your breath. We moved rehearsal out into the pines after the vestry said our bass section shook the plaster off the south wall, and honestly the acoustics out here are twice as kind.',
+      'No need to sing loud if you are shy. Half our regulars only hum in their chest while the chimes carry the air.'
+     ],
+     again:[
+      'Oh, lovely to see you back! The damper on the third chime loosened after yesterday’s dew, so it rings almost twice as long today.',
+      'Sit on the front bench whenever you like and catch the breeze through the pavilion.'
+     ],
+     evening:['Dusk is our favourite practice hour. When the robins settle, you can hear the high G carry half a mile down the hollow.'],
+     rain:['Step right under the pavilion roof. Rain on cedar shingles keeps better time than half my tenors.'],
+     winter:['Cold brass rings sharper in January, so we pitch everything down a step and drink hot spruce tea between verses.'],
+     known:['Your name is in the attendance book now. Feel free to touch the piano keys whenever you pass through.'],
+     trouble:['Please put that away. Nothing spoils a chord faster than rough noise.'],
+     about:[
+      'My uncle hauled that upright piano up the ridge on a winter logging sleigh in ninety-two, and it only lost one ivory on the whole climb.',
+      'Every Thursday evening three lumbermen walk over from the east camp just to hum Old Hundredth under their breath.'
+     ]
+    }
+   }
+  ]
+ },
+ {
+  id:'lone-apple-tree',size:'stop',kind:'Shore point',on:'shore',wild:true,
+  name:'Fern Point',x:26980,z:11320,yaw:.79,r:24,
+  text:'A mossy fern headland rises above the eastern bay, with one bench turned southeast toward the morning mist.',
+  sight:[[0,26,16]],
+  buildings:[],
+  props:[
+   {id:'bench',type:'bench',x:0,z:5.5,a:0}
+  ],
+  paths:[
+   [0,-14,0,5.5,1.0]
+  ],
+  people:[],
+  finds:[]
+ },
+ {
+  id:'birch-cathedral',size:'stop',kind:'North shore',on:'shore',wild:true,
+  name:'North Point',x:-7440,z:-10720,yaw:.79,r:24,
+  text:'Shore rock and reeds overlook open Lake Nipissing from a quiet northern point, with a single bench facing the dawn.',
+  sight:[[0,26,16]],
+  buildings:[],
+  props:[
+   {id:'bench',type:'bench',x:0,z:5.5,a:0}
+  ],
+  paths:[
+   [0,-14,0,5.5,1.0]
+  ],
+  people:[],
+  finds:[]
  }
 ]
