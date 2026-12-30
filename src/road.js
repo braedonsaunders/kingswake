@@ -212,15 +212,12 @@ export function road(scene,chart,g){
    }
    a.armour?.(e,g.clock)
    a.signal?.(e,g.clock)
-   if(e.deck){
-    a.group.rotation.y=e.angle
-    // On a floor that moves, it is the place on the floor that is made smooth.
-    const d=actorStep(a.planks??={},e.deck,g.w)
-    g.steam.stand(e.deck,d.x,d.y,d.z,a.group.position)
-   }else{
-    const at=actorStep(a,e,g.w)
-    a.group.position.copy(at);a.group.rotation.y=at.angle??e.angle
-   }
+   // On a moving floor only the footsteps interpolate. The hull carries
+   // them through this frame's roll, even when no new step has arrived.
+   const at=actorStep(a,e.deck||e,g.w,e.id)
+   if(e.deck)g.steam.stand(e.deck,at.x,at.y,at.z,a.group.position)
+   else a.group.position.copy(at)
+   a.group.rotation.y=at.angle??e.angle
    // What somebody is making off with.
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    // Night-only handheld sentry lantern (hidden by day and in combat).
@@ -228,8 +225,8 @@ export function road(scene,chart,g){
    if(showLamp&&!a.lamp)attachLantern(a)
    if(a.lamp)a.lamp.visible=showLamp
    const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
-   if(e.beast)a.update(g.w.time,dt,e.walk*4,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.w.time,e.act==='sleep'?0:e.walk||0,cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
+   if(e.beast)a.update(g.w.time,dt,at.speed,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
+   else a.update(g.w.time,e.act==='sleep'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
    applyCampAct(a,e,g.clock)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    if(a.lamp?.visible)a.lamp.parent.getWorldQuaternion(a.lamp.quaternion).invert()
