@@ -1,0 +1,117 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {loadAtlas} from '../server/atlas.js'
+import {siteById,siteLawn,toWorld} from '../shared/sites.js'
+import {dressPoint} from '../src/ground.js'
+import {herbNames,plant,undergrowth} from '../src/undergrowth.js'
+import {yardApron,yardPool} from '../src/settle/yard.js'
+import {roadMap} from '../src/roads.js'
+import {Mason} from '../src/portsMason.js'
+import {deck} from '../src/portsQuay.js'
+
+test('the grain and its furrows end inland of the Veuve River',()=>{
+ const chart=loadAtlas(),c=chart.country,a=new Uint8Array(4),b=new Uint8Array(4)
+ const sample=z=>{
+  const x=-14317,y=chart.height(x,z)
+  dressPoint(a,b,0,x,z,y,c)
+  assert.ok(undergrowth(c,x,z,y,false,.33,.5,.47))
+  return herbNames[plant.kind]
+ }
+ assert.equal(sample(-16996),'sedge')
+ assert.equal(a[2],0)
+ assert.notEqual(sample(-16998),'wheat')
+ assert.ok(a[2]>0&&a[2]<128)
+ assert.equal(sample(-17005),'wheat')
+ assert.ok(a[2]>245)
+})
+
+test('the ramp boards meet the same plane all the way up to the quay',()=>{
+ const b=new Mason(),d=7,rise=1.28
+ deck(b,{type:'pier',x:0,z:11.5,w:7.6,d,y:1.29,end:1.29+rise},1,{port:{id:'west'}})
+ const {position:p,normal:n}=b.batches.boardwood.geometry().attributes
+ let tops=0
+ for(let i=0;i<p.count;i++)if(n.getY(i)>.9){
+  tops++
+  assert.ok(Math.abs(p.getY(i)-(d/2-p.getZ(i))*rise/d)<.002)
+ }
+ assert.ok(tops>70)
+})
+
+test('painted yards lose their edge and follow the dip by the lime works',()=>{
+ const chart=loadAtlas(),s=siteById.get('lavigne-lime-works')
+ const ground=(x,z)=>{
+  const p=toWorld(s,x,z)
+  return chart.height(p.x,p.z)-s.y
+ }
+ const g=yardApron(ground,52,40)
+ const {position:p,color:c}=g.attributes
+ let centre=0,fringe=0,dip=0
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i),a=c.getW(i)
+  const edge=Math.min(26-Math.abs(x),20-Math.abs(z))
+  if(edge<.01)assert.ok(a<.001)
+  if(edge>0&&edge<5&&a>.05&&a<.4)fringe++
+  if(edge>12&&a>.5)centre++
+  if(z===-14&&Math.abs(x)<4){
+   dip++
+   assert.ok(Math.abs(p.getY(i)-ground(x,z))<.05)
+   assert.ok(p.getY(i)>ground(x,z))
+  }
+ }
+ assert.ok(dip>=7&&centre>100&&fringe>50)
+ g.dispose()
+})
+
+test('a puddle fades up the slope before it reaches the rim',()=>{
+ const g=yardPool((x,z)=>.16*x,0,0,3,2,0)
+ const {position:p,color:c}=g.attributes
+ let dry=0,wet=0
+ for(let i=0;i<p.count;i++){
+  if(Math.abs(p.getX(i))>.5){
+   assert.equal(c.getW(i),0)
+   dry++
+  }
+  if(Math.abs(p.getX(i))<.05&&c.getW(i)>.4)wet++
+ }
+ assert.ok(wet&&dry)
+ g.dispose()
+})
+
+test('the highway at the lime works has a packed centre and two graded shoulders',()=>{
+ loadAtlas()
+ const r=roadMap()
+ r.update(-26152,-6504)
+ const map=r.uniforms.roadbed.value,{data,width}=map.image
+ // Walk north to south across the highway, away from the entrance.
+ const levels=[]
+ for(let i=-18;i<=18;i++)levels.push(data[((width/2+i)*width+width/2)*2])
+ const slope=a=>a.filter(t=>t>0&&t<255).length
+ assert.equal(levels[0],0)
+ assert.equal(levels.at(-1),0)
+ assert.ok(levels.includes(255))
+ assert.ok(slope(levels.slice(0,levels.indexOf(255)))>=3)
+ assert.ok(slope(levels.slice(levels.lastIndexOf(255)))>=3)
+ map.dispose()
+})
+
+test('the path at a small stop gets a verge without mowing the whole sightline',()=>{
+ const s=siteById.get('first-bell')
+ const path=s.clear.find(o=>o.path&&!o.sight&&!o.lawn)
+ const at=toWorld(s,path.x0+path.r+.36,path.z0)
+ assert.equal(siteLawn(at.x,at.z,[s]),false)
+ assert.equal(siteLawn(at.x,at.z,[s],.65),true)
+ const wild=toWorld(s,path.x0+path.r+2,path.z0)
+ assert.equal(siteLawn(wild.x,wild.z,[s],.65),false)
+})
+
+test('grass thins at the edge of paths at large yards and small roadside stops alike',()=>{
+ for(const id of ['still-bay-shelf','daoust-ridge-waystation','noelville-fairground','st-charles-creamery','west-arm-ferry','lavigne-lime-works','first-bell','tin-dipper','lesson-outside','bee-linen']){
+  const s=siteById.get(id)
+  let fringe=0
+  for(let i=-36;i<=36;i++)for(let j=-36;j<=36;j++){
+   const {x,z}=toWorld(s,i,j)
+   if(siteLawn(x,z,[s],.85)&&!siteLawn(x,z,[s],-.65))fringe++
+  }
+  assert.ok(fringe>5,id)
+ }
+})

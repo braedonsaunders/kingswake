@@ -11,6 +11,11 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  let marsh=Math.min(1,m[1]+m[3]+m[4]),mead=Math.min(1,m[6]+m[7]*.5),rock=m[8]
  const f=country.forest(X,Z),leaf=f.leaf,needle=f.pine+f.jack+f.spruce+f.fir+f.cedar+f.larch,near=country.nearWater(X,Z)
  let litter=Math.min(1,leaf/(leaf+needle+.06)),shade=Math.min(1,f.shut*1.85)
+ // The crop map spans the whole river bend. Stop the furrows at
+ // the wet bank where the standing grain gives way to sedge.
+ const margin=Math.min(near,edge)
+ const crop=m[5]*Math.min(1,Math.max(0,(margin-1.35)/3))
+ mead=Math.min(1,mead+(m[5]-crop)*.77)
  const verge=m[10]*shade
  let damp=Math.min(1,m[2]*.8+(near<5?1-near/5:0))
  const st=standAt(country,X,Z,h,{w:f,near})
@@ -32,7 +37,7 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  if(pool===null&&edge<26&&near>2&&h<7){
   const kind=shoreKind(country,X,Z)
   const rim=Math.min(1,(26-edge)/13,(7-h)/2)
-  if(kind===3)marsh=Math.max(marsh,rim)
+  if(kind===3)marsh=Math.max(marsh,rim*Math.min(1,Math.max(0,(1.38-h)*1.4)))
   else if(kind===4)beach=-rim
   else if(kind<2){
    const earth=shelfSoil(X,Z,h,edge)
@@ -66,7 +71,7 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  // Grass gives way to fallen needles in the shade. Store the two
  // on opposite sides of neutral so the transition follows the trees.
  shade*=1-Math.max(mead,m[5],marsh,beach)
- a[k]=255*marsh;a[k+1]=128+Math.round(127*(mead-shade));a[k+2]=255*m[5];a[k+3]=255*rock
+ a[k]=255*marsh;a[k+1]=128+Math.round(127*(mead-shade));a[k+2]=255*crop;a[k+3]=255*rock
  b[k]=128+Math.round(127*beach);b[k+1]=255*litter
  // How deep it lies under a pond or a brook, in quarters of ten metres.
  b[k+2]=pool===null?0:far?255:255*Math.min(1,Math.max(0,pool-h)/2.5)
