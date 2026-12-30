@@ -6,13 +6,14 @@ import {inputs,painted} from './webgpu/water.js'
 import {advect,course,obstacles} from './webgpu/lakeCurrent.js'
 import {frothAt,reflections} from './webgpu/waterFoam.js'
 import {skyLight} from './webgpu/waterSky.js'
+import {warmLayout} from './webgpu/warmLayout.js'
 
 // Water that is not the lake: ponds and lakes among the hills, rivers on
 // their way down, and brooks. The bed is the ground itself, stained darker
 // the deeper it lies, so this surface only has to be a mirror with a skin of
 // foam where it runs fast.
-function pondMaterial(u,quality){
- const detailed=quality!=='low'
+function pondMaterial(u,quality,nearby){
+ const detailed=nearby&&quality!=='low'
  const {time,energy,wind,pattern,driftUV,ripples,turbulence,clouds,gold,storm,day,lightDir,radiance,visibility,air}=inputs(u,'time energy wind pattern driftUV ripples turbulence clouds gold storm day lightDir radiance visibility air')
  // Shingle is placed with the ground cover. Only the nearest few
  // stones can show a standing wave or split the stream.
@@ -21,7 +22,7 @@ function pondMaterial(u,quality){
  const brookReach=uniform(quality==='low'?480:quality==='high'?1050:760)
  const {whitewater,suds}=frothAt(u),foot=obstacles(u)
  const {vault,weatherAt,densityFloor,cloudShade,cloudLight}=skyLight(u)
- const echoTrace=reflections(u,quality==='high'?18:detailed?12:0)
+ const echoTrace=detailed&&reflections(u,quality==='high'?18:12)
  const run=varying(attribute('flow','vec4')),relative=varyingProperty('vec3')
  const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const m=painted('Ponds and brooks',{transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
@@ -154,7 +155,15 @@ function pack(points,flow,index){
 export function stillWater(scene,chart,uniforms,quality='balanced'){
  const country=(chart.source||chart).country
  if(!country)return Object.assign(()=>{},{stats:()=>({})})
- const material=pondMaterial(uniforms,quality)
+ const material=pondMaterial(uniforms,quality,true)
+ const distant=quality==='low'?material:pondMaterial(uniforms,quality,false)
+ // Past 240 m only the sky and the wooded bank can show. Leave the
+ // changing colour and depth out of those tiles' bindings entirely.
+ if(distant!==material){
+  const sample=pack([0,0,0],[0,0,0,0],[0,0,0])
+  warmLayout(scene,mesh(sample,material,0,0))
+  warmLayout(scene,mesh(sample.clone(),distant,0,0))
+ }
  const root=new T.Group();root.name='Inland waters';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false;scene.add(root);root.updateMatrixWorld(true)
  const span=3072,reach=quality==='low'?5200:quality==='high'?11000:8000,near=quality==='low'?520:quality==='high'?1100:800
  const tiles=new Map(),big=[]
@@ -220,11 +229,20 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
  }
  const work=[]
  let px=Infinity,pz=Infinity,first=true
+ function dress(m){
+  if(distant===material)return
+  const {center,radius}=m.geometry.boundingSphere
+  // The next distance check can be 60 m away. Change the material
+  // outside that margin in both directions to avoid a visible seam.
+  const d=Math.hypot(m.position.x+center.x-px,m.position.z+center.z-pz)-radius
+  m.material=d>300?distant:material
+ }
  function drop(t,key){const m=t[key];if(m){root.remove(m);m.geometry.dispose()}t[key]=null}
  function update(camera){
   const {x,z}=camera.position
   if(Math.abs(x-px)+Math.abs(z-pz)>60){
    px=x;pz=z
+   for(const m of root.children)dress(m)
    for(const t of all){
     const d=Math.hypot(t.x-x,t.z-z)-(t.r||span*.71)
     if(d<reach){if(!t.mesh&&!t.busy&&t.ponds.length){t.busy=true;work.push({t,key:'mesh',d,run:ponds(t)})}}
@@ -243,6 +261,7 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
    job.t[job.key==='mesh'?'busy':'on']=false
    if(!step.value||job.t[job.key])continue
    const m=mesh(step.value,material,job.t.x,job.t.z)
+   dress(m)
    job.t[job.key]=m;root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
   }
  }
