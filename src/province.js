@@ -3,7 +3,7 @@ import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
-import {mineEye,mineView} from './earthworks.js'
+import {mineEye,mineView,mineWorks} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
@@ -245,6 +245,7 @@ export async function province(renderer,chart,g,api,ready){
  const sea=ready?.sea||await highSeas(scene,chart,quality,renderer)
  await nextTask()
  const enclosed=mineView(chart)
+ let sump
  const coast=ready?.coast||coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
  const inland=ready?.inland||stillWater(scene,chart,sea.uniforms,quality),rapids=ready?.rapids||whitewater(scene,chart,quality,sea.uniforms)
@@ -530,6 +531,7 @@ export async function province(renderer,chart,g,api,ready){
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
   if(helm.mine)coast.light(lamp,g.w.province.builds)
+  if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp.intensity)
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
@@ -546,6 +548,11 @@ export async function province(renderer,chart,g,api,ready){
   if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
   if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
+  // The camera can be below the lake and still have a dry roof.
+  if(helm.mine&&!g.swimmer?.submerged){
+   camera.layers.disable(1)
+   sea.uniforms.submerged.value=sea.uniforms.swimming.value=0
+  }
   g.day=sea.uniforms.day.value
   let inside=indoors(camera.position)
   // A house across the green does not make it dark out here.

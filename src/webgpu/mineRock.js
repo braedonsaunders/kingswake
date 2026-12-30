@@ -4,6 +4,8 @@ import {day,zenith} from './lightField.js'
 import {earthMaps} from '../earth.js'
 import {horizons} from '../../shared/resources.js'
 
+export const seep=uniform(new Vector4(0,0,0,0))
+
 // The bank has its own local coordinates. A downward normal needs the
 // horizontal scan just as much as an upward one does. A second, finer
 // pass keeps the grain when the eye is a hand's breadth from a wall.
@@ -79,6 +81,9 @@ export function mineRock(mat,lights){
   const mark=grid.x.add(grid.z,grid.y.mul(.5)).mul(31).add(hinge.sin().mul(3)).sin()
   const nick=smoothstep(.81,.99,mark).mul(smoothstep(.72,.97,hinge.mul(4).add(q.y.mul(6)).sin()),cut)
   stone.mulAssign(nick.mul(.31).oneMinus())
+  const leak=positionWorld.sub(seep.xyz)
+  const damp=smoothstep(1,2.6,leak.mul(vec3(1,.55,1)).length().add(rough.x.mul(.6))).oneMinus().mul(seep.w,cut)
+  stone.mulAssign(mix(vec3(1),vec3(.36,.54,.69),damp))
   stone.addAssign(vec3(.57,.22,.06).mul(fleck))
   stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r)))
   slope.assign(mix(slope,up.add(rough.mul(1.85)).normalize(),cut).normalize())
@@ -103,4 +108,18 @@ export function shaftSky(){
   return inside.select(mix(night,sky,smoothstep(.07,.35,day)),vec3(.0002))
  }}
  return {mat,hole:hole.value}
+}
+
+// A lamp leaves a narrow, rippling reflection on the sump.
+export function mineSurface(){
+ const mat=new MeshBasicMaterial({side:DoubleSide,fog:false})
+ const clock=uniform(0),power=uniform(0)
+ mat.kw={key:'mine surface',clock,power,colour:()=>{
+  const p=positionWorld,ray=cameraPosition.sub(p),d=ray.length().toVar()
+  const wave=p.x.mul(13).add(p.z.mul(8),clock.mul(2)).sin().add(p.x.mul(3).sub(p.z.mul(23),clock).sin())
+  const glint=ray.y.abs().div(d.max(.01)).add(wave.mul(.038)).clamp().pow(26)
+  const light=power.mul(.055).div(d.mul(d).add(1))
+  return vec3(.036,.086,.097).mul(wave.mul(.16).add(1)).add(vec3(1,.82,.54).mul(glint)).mul(light)
+ }}
+ return mat
 }

@@ -1,3 +1,4 @@
+import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
 import {reverse} from '../shared/swing.js'
@@ -338,6 +339,7 @@ function workShore(world,p,a,notify){
  }
  if(k==='shovel'||k==='drill'||k==='pick'&&!aimGrove(atlas.source,q,v.felled)){
   const stroke=k==='shovel'&&Number.isInteger(a.stroke)&&strokes[a.stroke]?a.stroke:2
+  if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.abs(a.level-q.y)<40?Math.round(a.level*100)/100:undefined
   const skill=p.skills.mining
@@ -428,6 +430,7 @@ function cutEarth(world,p,hit){
  const add=e=>{
   stampGround(atlas,e)
   atlas.apply(e);earth.push(e)
+  if(floodCut(atlas,earth,world.w.province,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
   world.emit({type:'earth',e,index:earth.length,id:p.id})
  }
  if(hit.fill)return add(hit)
@@ -473,9 +476,29 @@ function fuses(world,v){
  }
  if(!v.fuses.length)delete v.fuses
 }
+// No elapsed wall time. A crew returning after a long absence gets
+// exactly the warning and water level it had when it left.
+function mineWater(world,v){
+ const {atlas,active}=world
+ advanceWater(v.mine,active,.1)
+ for(const p of active.values()){
+  const q=p.travel
+  if(!q||q.cave||q.y>=0||q.deck||q.aboard||q.row)continue
+  const pool=poolAt(atlas,v.mine,q.x,q.y+.25,q.z)
+  if(!pool||pool.level<q.y+1.12)continue
+  const to=surfaceExit(atlas,q,v)
+  delete q.rung;delete q.wade;delete q.pool
+  Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0})
+  p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=3
+  p.district=townAt(atlas,q.x,q.z)?.port.id||''
+  world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
+  world.msg('Rising water · Hauled out with your gear','',p.id)
+ }
+}
 export function workOutposts(world){
  const v=world.w.province
  if(v.fuses)fuses(world,v)
+ if(v.mine)mineWater(world,v)
  guardDoors(world)
  const night=['night','morning'].includes(partOf(world.w.time))
  const folk=[]
