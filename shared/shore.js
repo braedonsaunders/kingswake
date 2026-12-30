@@ -1,14 +1,19 @@
+import {field} from './field.js'
+
 // The shore is narrower than the soil polygons. Sand in the subsoil does
 // not make a beach. Keep these windows on the surveyed water's edge.
+// Ring 0 is the mainland. A circle alone catches neighbouring rocky islets.
 export const beaches=[
  // North Bay waterfront south to the La Vase
  {x:34050,z:-7300,r:900},{x:35000,z:-5900,r:1200},{x:35900,z:-4000,r:1300},{x:36700,z:-2100,r:1100},
  // Callander Narrows and Centennial Park
  {x:37665,z:5006,r:480},{x:41823,z:1522,r:180},
+ // Short pocket in Frank’s Bay between two rocky points
+ {x:7715,z:5120,r:65},
  // The south-facing beach below the narrow neck of Great Manitou
- {x:25950,z:-3850,r:186},
+ {x:25950,z:-3850,r:186,ring:128},
  // Sandy and Little Sandy. Leave the reed beds at the western end alone.
- {x:1371,z:801,r:1700,wide:46},{x:5342,z:2004,r:560}
+ {x:1371,z:801,r:1700,ring:295},{x:5342,z:2004,r:223,ring:285}
 ]
 
 export const shoreNames=['granite','boulders','sand','marsh','clay']
@@ -30,4 +35,43 @@ export function shoreKind(country,x,z){
  if(soil==='clay')return 4
  if(soil==='gravel'||soil==='till'||soil==='sand')return 1
  return 0
+}
+
+// Blend neighbouring survey cells so neither the lip nor a cliff ends at
+// a square edge. Reuse this weight for the four corners of every query.
+export function shield(country,fast){
+ function stone(x,z){
+  const kind=shoreKind(country,x,z)
+  return kind===0?1:kind===1?.4:0
+ }
+ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+ let i,j,a,b,c,d,stamp
+ function weight(x,z){
+  const u=Math.floor(x/20)*20,v=Math.floor(z/20)*20
+  if(i!==u||j!==v||stamp!==country.stamp){
+   stamp=country.stamp
+   i=u;j=v
+   a=stone(i,j);b=stone(i+20,j);c=stone(i,j+20);d=stone(i+20,j+20)
+  }
+  const s=smooth((x-i)/20),t=smooth((z-j)/20)
+  return (a+(b-a)*s)*(1-t)+(c+(d-c)*s)*t
+ }
+ return (x,z,edge,h)=>{
+  const w=weight(x,z)*country.wild(x,z)
+  if(!w)return h
+  // The elevation grid straddles open water. Read a cell back into the
+  // hill to find high banks. Never lift a flat island into a cliff.
+  const rise=Math.max(fast(x+22,z),fast(x-22,z),fast(x,z+22),fast(x,z-22))
+  const tall=smooth((rise-4.5)/5)
+  const u=.9*x+.44*z,v=.9*z-.44*x
+  const swell=field(u*.027,v*.077)
+  const lip=(.9+2.7*swell)*(1-1/(1+edge*(.17+.08*swell)))
+  // Long joints cross the grain at a shallow angle. Keep a common plane
+  // on either side and cut a dark cleft between them.
+  const seam=Math.abs(Math.sin(v*.72+.06*u+field(x*.12,z*.12)))
+  const crack=(1-smooth(seam/.31))*smooth(edge)*(.15+.38*tall)
+  const wall=smooth((edge-.3-2.3*swell)/2.6)*Math.min(15,rise*.86)
+  const shelf=lip+(wall-.8*lip)*tall-crack
+  return h+(Math.max(.04*edge,shelf)-h)*w*(1-smooth((edge-6)/30))
+ }
 }
