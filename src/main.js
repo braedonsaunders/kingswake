@@ -380,6 +380,8 @@ function unveil(ms){
  setTimeout(()=>{
   el.classList.remove('lifting');if(g.mode==='loading'||veiled)return
   el.hidden=true;curtain=false;document.body.classList.remove('veiled')
+  // Only consecutive failed reloads should send a player back to the menu.
+  if(ws?.readyState===1){delete sessionStorage.kwTries;delete sessionStorage.kwLost}
   sliceUploads(true);setCurtain(false);preloadDeferred()
   const pos=g.walker||g.p?.travel||g.p?.ship
   if(pos&&ocean?.chart?.streamAround)ocean.chart.streamAround(pos.x??-22152,pos.z??-445)
@@ -1332,7 +1334,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
-warmStone()
+warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
 // the lake connection and supplies the current people and earth edits.
 sliceUploads(true)

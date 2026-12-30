@@ -1544,7 +1544,14 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  const h=specs(s),g=civil?civilian(v):specs(v)
  const c=swept(s,h,v,g,from,was)
  if(!c)return
+ let along=0,otherAlong=0
  if(c.t<1){
+  // Stop at the first touch, but let the hulls slide along the tangent.
+  // Rewinding that part too pins a fast ship against a slower bow.
+  if(!civil){
+   along=(s.x-c.p.x)*c.nz-(s.z-c.p.z)*c.nx
+   otherAlong=(v.x-c.q.x)*c.nz-(v.z-c.q.z)*c.nx
+  }
   Object.assign(s,poseBefore(c.p))
   if(!civil)Object.assign(v,poseBefore(c.q))
  }
@@ -1557,8 +1564,14 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  const react=(q,r,m,wall)=>{
   const breaks=civil&&g.mass<m.mass*.5&&c.b.damage>=18+v.L*3.8&&v.type!=='wreck'
   const scale=wall&&!breaks?1+m.mass/(q===s?g:h).mass:1
-  const d=clamp(r.shift*scale,-1.65,1.65)
-  const to={x:q.x+c.nx*d,z:q.z+c.nz*d}
+  // Leave a millimetre of daylight. Rounding two touching keels back
+  // into each other can rewind both ships to the start of every tick.
+  const d=clamp(r.shift*scale+Math.sign(r.shift)*.001,-1.65,1.65)
+  const to={x:q.x+c.nx*d,z:q.z+c.nz*d},slide=q===s?along:otherAlong
+  if(slide&&Math.abs(slide)<3){
+   const end={x:to.x+c.nz*slide,z:to.z-c.nx*slide}
+   if(!grounded(w.atlas,end,m,q.yaw)&&!stoppedByChain(w.w.province,q,end,m))Object.assign(to,end)
+  }
   if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
   q.speed+=r.dv*scale
   q.sway+=r.drift*scale

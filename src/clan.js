@@ -34,7 +34,12 @@ export function makeClan(g,{modal,btn,send,note,escaped,began,open}){
   if(open()&&key!==stamp()&&document.activeElement?.id!=='clan-name')page()
  }
  const asks=()=>asksFor(g.w,g.p)
- const canAsk=id=>{const c=clanOf(g.w,g.p);return id!==g.p.id&&!c?.with.includes(id)&&!c?.asked.some(o=>o.id===id)&&(c?c.with.length+c.asked.length:1)<most}
+ const canAsk=id=>{
+  const c=clanOf(g.w,g.p)
+  if(id===g.p.id)return false
+  if(!c)return !asks().some(o=>o.with.includes(id))
+  return !c.with.includes(id)&&!c.asked.some(o=>o.id===id)&&c.with.length+c.asked.length<most
+ }
  function page(){
   const c=clanOf(g.w,g.p),lead=c?.lead===g.p.id,row=(who,note,buttons='')=>`<div class="cl-row"><strong>${who}</strong><small>${note}</small><span>${buttons}</span></div>`
   began();key=stamp()

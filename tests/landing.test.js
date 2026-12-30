@@ -327,3 +327,38 @@ test('a turn can use a shader surveyed behind the starting camera',()=>{
  renderer._renderObjectDirect(object,material,null,eye)
  assert.deepEqual(calls,['build','draw'])
 })
+
+test('a late title frame gives idle time back only once and still respects visibility',async t=>{
+ const {beginTitle,endTitle,nextTask}=await import('../src/landing.js')
+ const saved=['window','document','scheduler','requestAnimationFrame','cancelAnimationFrame'].map(k=>[k,globalThis[k]])
+ let now=0,frame
+ const jobs=[],done=[]
+ t.mock.timers.enable({apis:['setTimeout']})
+ t.mock.method(performance,'now',()=>now)
+ globalThis.window=new EventTarget()
+ globalThis.document=new EventTarget()
+ globalThis.scheduler={postTask:f=>jobs.push(f)}
+ globalThis.requestAnimationFrame=f=>{frame=f;return 1}
+ globalThis.cancelAnimationFrame=()=>{frame=null}
+ t.after(()=>{
+  endTitle()
+  for(const [k,v] of saved)if(v===undefined)delete globalThis[k];else globalThis[k]=v
+ })
+ beginTitle(true)
+ const turns=[1,2,3].map(i=>nextTask().then(()=>{done.push(i);now+=5}))
+ jobs.shift()()
+ await Promise.resolve()
+ assert.ok(frame)
+ t.mock.timers.tick(35)
+ assert.equal(frame,null)
+ assert.equal(jobs.length,1)
+ jobs.shift()()
+ await Promise.resolve()
+ document.hidden=true
+ t.mock.timers.tick(35)
+ assert.equal(jobs.length,0)
+ assert.deepEqual(done,[1,2])
+ endTitle()
+ await Promise.all(turns)
+ assert.deepEqual(done,[1,2,3])
+})

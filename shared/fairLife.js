@@ -19,8 +19,8 @@ const INNER_LOOP = [
   [5.2, 4.5], [4.8, 13.0], [2.6, 20.5], [0.0, 22.8]
 ]
 const OUTER_LOOP = [
-  [-1.8, 25.5], [-4.4, 18.0], [-6.0, 9.5], [-5.8, -1.5],
-  [-5.6, -10.0], [0.0, -14.2], [5.6, -10.0], [5.8, -1.5],
+  [-1.8, 25.5], [-4.4, 18.0], [-6.0, 9.5], [-5.6, -1.5],
+  [-5.6, -10.0], [0.0, -14.2], [5.6, -10.0], [5.6, -1.5],
   [6.0, 9.5], [4.4, 18.0], [1.8, 25.5]
 ]
 
@@ -50,6 +50,27 @@ function sampleLoop(pts, totalLen, dist, out) {
     }
     d -= seg
   }
+}
+
+// Keep walkers, dancers, and midway spectators at least minDist (~1.35 m) clear
+// of a standing player so nobody steps into the player's face.
+export function avoidPlayer(out, playerLocal, seed = 1, minDist = 1.55) {
+  if (!playerLocal) return
+  const dx = out.x - playerLocal.x
+  const dz = out.z - playerLocal.z
+  const d = hypot(dx, dz)
+  if (d >= minDist) return
+  let ux, uz
+  if (d > 0.04) {
+    ux = dx / d
+    uz = dz / d
+  } else {
+    const a = ((seed * 2.39996) % (PI * 2) + PI * 2) % (PI * 2)
+    ux = cos(a)
+    uz = sin(a)
+  }
+  out.x = playerLocal.x + ux * minDist
+  out.z = playerLocal.z + uz * minDist
 }
 
 export function fairWatch() {
@@ -103,24 +124,24 @@ export function fairWatch() {
   const queues = [
     // Ring Toss queue (west side, leaving counter centre open for players & toss sightline!)
     { x: -6.8, z: 11.5, a: -1.8, clip: 'chat', q: 'ring' },
-    { x: -6.2, z: 12.3, a: -2.1, clip: 'gaze', q: 'ring' },
-    { x: -5.7, z: 13.1, a: -2.3, clip: 'idle', q: 'ring' },
+    { x: -6.2, z: 12.4, a: -2.1, clip: 'gaze', q: 'ring' },
+    { x: -5.7, z: 13.3, a: -2.3, clip: 'idle', q: 'ring' },
     { x: -6.8, z: 8.6, a: -1.1, clip: 'clap', q: 'ring' },
     // High-Striker queue (east side, watching the mallet & puck!)
     { x: 6.7, z: 10.6, a: PI / 2, clip: 'cheer', q: 'striker' },
-    { x: 6.1, z: 11.5, a: 2.0, clip: 'clap', q: 'striker' },
-    { x: 5.6, z: 12.4, a: 2.2, clip: 'gaze', q: 'striker' },
-    { x: 6.5, z: 9.4, a: 1.2, clip: 'chat', q: 'striker' },
+    { x: 6.0, z: 11.6, a: 2.0, clip: 'clap', q: 'striker' },
+    { x: 5.4, z: 10.9, a: 1.8, clip: 'gaze', q: 'striker' },
+    { x: 6.5, z: 9.3, a: 1.2, clip: 'chat', q: 'striker' },
     // Pie & Cider long-table queue
-    { x: -7.1, z: -0.6, a: -PI / 2, clip: 'browse', q: 'pie' },
-    { x: -7.1, z: -2.2, a: -PI / 2, clip: 'chat', q: 'pie' },
-    { x: -6.5, z: -3.2, a: -2.1, clip: 'gaze', q: 'pie' },
-    { x: -6.8, z: 0.6, a: -1.1, clip: 'idle', q: 'pie' },
+    { x: -7.0, z: -0.5, a: -PI / 2, clip: 'browse', q: 'pie' },
+    { x: -7.0, z: -2.1, a: -PI / 2, clip: 'chat', q: 'pie' },
+    { x: -6.4, z: -3.3, a: -2.1, clip: 'gaze', q: 'pie' },
+    { x: -6.8, z: 0.8, a: -1.1, clip: 'idle', q: 'pie' },
     // Carousel boarding stairs queue (facing carousel front at z = +2.8)
     { x: -0.7, z: 4.1, a: PI, clip: 'gaze', q: 'carousel' },
-    { x: 0.5, z: 4.4, a: -2.9, clip: 'chat', q: 'carousel' },
-    { x: -1.2, z: 5.2, a: 2.8, clip: 'clap', q: 'carousel' },
-    { x: 0.2, z: 5.6, a: PI, clip: 'idle', q: 'carousel' }
+    { x: 0.6, z: 4.4, a: -2.9, clip: 'chat', q: 'carousel' },
+    { x: -1.2, z: 5.3, a: 2.8, clip: 'clap', q: 'carousel' },
+    { x: 0.2, z: 5.7, a: PI, clip: 'idle', q: 'carousel' }
   ]
   for (let i = 0; i < queues.length; i++) {
     const isDancePair = i >= 12 // last 4 form pairs 7 & 8 (18 evening dancers total!)
@@ -137,11 +158,11 @@ export function fairWatch() {
     })
   }
 
-  // 4. 7 Spectators at Barnabe's Pig Pen, Cider Stand, & Entrance Arch (some rest off-duty late evening!)
+  // 4. 7 Spectators at Barnabe's Pig Pen, Cider Stand, & Entrance Arch (cleanly spaced >= 1.25 m!)
   const watchers = [
-    { x: 6.8, z: -3.2, a: 1.15, clip: 'gaze', offEvening: false },
-    { x: 6.8, z: 0.4, a: 2.0, clip: 'clap', offEvening: false },
-    { x: 7.4, z: 0.6, a: 2.4, clip: 'chat', offEvening: false },
+    { x: 6.4, z: -3.3, a: 1.15, clip: 'gaze', offEvening: false },
+    { x: 6.6, z: 0.9, a: 2.15, clip: 'clap', offEvening: false },
+    { x: 7.7, z: 1.4, a: 2.55, clip: 'chat', offEvening: false },
     { x: -4.2, z: 16.0, a: -PI / 2, clip: 'sup', offEvening: false },
     { x: 4.2, z: 15.6, a: PI / 2, clip: 'chat', offEvening: true },
     { x: -2.5, z: 21.8, a: 0.4, clip: 'wave', offEvening: true },
@@ -159,7 +180,7 @@ export function fairWatch() {
     })
   }
 
-  // 5. 3 Fiddle & Dance Stage Musicians (standing on raised stage yOff = +0.72!)
+  // 5. 3 Fiddle & Dance Stage Musicians (standing on raised stage yOff = +0.74!)
   const musicians = [
     { x: -2.1, z: -17.3, a: 0.14, as: 'artisan', clip: 'fiddle', prop: 'fiddle', role: 'fiddler' },
     { x: 0.0, z: -16.6, a: 0.0, as: 'merchant', clip: 'cheer', prop: null, role: 'caller' },
@@ -182,11 +203,11 @@ export function fairWatch() {
     { mode: 'orbit', cx: 0, cz: -2.5, r: 6.4, spd: 0.34, ph: 0.78 },
     { mode: 'orbit', cx: 0, cz: 15.0, r: 3.0, spd: -0.46, ph: 1.5 },
     { mode: 'orbit', cx: 0, cz: 15.0, r: 3.2, spd: -0.46, ph: 1.95 },
-    { mode: 'stand', x: 6.9, z: -1.8, a: PI / 2, clip: 'cheer' },       // cheering at Barnabe!
-    { mode: 'stand', x: 5.4, z: 5.8, a: PI / 2, clip: 'gaze' },         // gazing at pinwheel cart!
-    { mode: 'stand', x: 5.3, z: 6.6, a: 1.2, clip: 'wave' },            // friend at pinwheel cart!
-    { mode: 'stand', x: -1.7, z: 4.5, a: 2.7, clip: 'cheer' },          // excited for carousel!
-    { mode: 'stand', x: 4.7, z: 16.4, a: 1.8, clip: 'gaze' }            // eyeing candied apples!
+    { mode: 'stand', x: 6.7, z: -1.7, a: PI / 2, clip: 'cheer' },       // cheering at Barnabe!
+    { mode: 'stand', x: 5.4, z: 5.6, a: PI / 2, clip: 'gaze' },         // gazing at pinwheel cart!
+    { mode: 'stand', x: 5.2, z: 6.8, a: 1.2, clip: 'wave' },            // friend at pinwheel cart!
+    { mode: 'stand', x: -1.7, z: 4.6, a: 2.7, clip: 'cheer' },          // excited for carousel!
+    { mode: 'stand', x: 4.7, z: 16.5, a: 1.8, clip: 'gaze' }            // eyeing candied apples!
   ]
   for (let i = 0; i < kidSpecs.length; i++) {
     add({
@@ -239,8 +260,10 @@ export function fairWatch() {
 }
 
 // Compute live local pose for one fairground person.
+// Optional playerLocal ({x, z} in fair-local coords) keeps walkers, dancers,
+// queues, kids, and spectators >= 1.35 m clear of a standing player.
 // Returns true if active, false when off-duty (caller invokes hand.hide()).
-export function fairLife(q, worldTime, out, motionT = worldTime) {
+export function fairLife(q, worldTime, out, motionT = worldTime, playerLocal = null) {
   const wT = Number(worldTime) || 0
   const t = Number(motionT) || 0
   const h = hourOf(wT)
@@ -249,9 +272,8 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
   out.prop = null
   out.cycles = 0
 
-  // THREE SILLY SCENES (always present day & evening so players always find them!)
+  // THREE SILLY SCENES (fixed vignettes, always present day & evening)
   if (q.job === 'silly-turnip') {
-    // Wobbling side-to-side under the weight of the giant 2.3 m stuffed turnip!
     const wobble = sin(t * 2.2) * 0.14
     out.x = q.x + sin(t * 1.4) * 0.08
     out.z = q.z
@@ -269,7 +291,6 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
     return true
   }
   if (q.job === 'silly-pie-boy') {
-    // Slumped in utter blueberry regret behind the pie tent!
     out.x = q.x
     out.z = q.z
     out.a = q.a
@@ -278,18 +299,14 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
     return true
   }
 
-  // Stage musicians: warm up softly midday, live energetic fiddle reel at evening!
+  // Stage musicians take the footlit stage in the evening (yOff = +0.74)
   if (q.job === 'music') {
+    if (!evening) return false
     out.x = q.x
     out.z = q.z
     out.a = q.a + sin(t * 1.3 + q.seed) * 0.1
-    if (evening) {
-      out.clip = q.role === 'fiddler' ? 'fiddle' : ((Math.floor(t / 3.5) % 2) ? 'cheer' : 'clap')
-      out.prop = q.prop || null
-    } else {
-      out.clip = q.role === 'fiddler' ? 'lute' : 'chat'
-      out.prop = q.prop || null
-    }
+    out.clip = q.role === 'fiddler' ? 'fiddle' : ((Math.floor(t / 3.5) % 2) ? 'cheer' : 'clap')
+    out.prop = q.prop || null
     out.run = t
     return true
   }
@@ -304,32 +321,45 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
       const partner = q.danceIdx & 1
       const col = (pair % 3) - 1
       const row = Math.floor(pair / 3)
-      const cx = col * 3.1
-      const cz = -10.0 - row * 1.95
-      // Smooth paired square-dance orbit & swing (partners stay face-to-face!)
+      let cx = col * 3.1
+      let cz = -10.3 - row * 1.95
+      // If a standing player steps near a couple's ring, gently yield the whole couple's centre
+      // so both partners stay face-to-face AND >= 1.35 m clear of the player!
+      if (playerLocal) {
+        const cdx = cx - playerLocal.x, cdz = cz - playerLocal.z
+        const cd = hypot(cdx, cdz)
+        const minRing = 2.22 // 1.35 m player clearance + 0.67 m dance orbit radius
+        if (cd < minRing) {
+          const ux = cd > 0.04 ? cdx / cd : cos(pair * 1.7)
+          const uz = cd > 0.04 ? cdz / cd : sin(pair * 1.7)
+          cx = playerLocal.x + ux * minRing
+          cz = playerLocal.z + uz * minRing
+        }
+      }
       const orbitAngle = t * 0.92 + pair * 1.05 + partner * PI
       const r = 0.66
       out.x = cx + sin(orbitAngle) * r
       out.z = cz + cos(orbitAngle) * r
       out.a = atan2(cx - out.x, cz - out.z)
       out.clip = 'dance'
-      // Continuous dance cycles (multiplied by clips.dance.secs in renderer!)
       out.cycles = t * 0.36
       out.run = t
+      avoidPlayer(out, playerLocal, q.seed, 1.55)
       return true
     }
 
     if (q.eveningRole === 'watch-dance') {
-      // Semi-circle of cheering, clapping neighbours flanking the dance floor!
       const k = q.watchIdx || 0
-      const frac = (k % 15) / 14
-      const ang = -1.25 + frac * 2.5
+      const side = (k % 2 === 0) ? -1 : 1
+      const slot = Math.floor((k % 16) / 2) / 7
+      const ang = side * (0.48 + slot * 0.88)
       const rad = 5.6 + (k % 2) * 1.15
       out.x = sin(ang) * rad
       out.z = -12.0 + cos(ang) * rad
       out.a = atan2(-out.x, -16.8 - out.z)
       out.clip = (k % 3 === 0) ? 'clap' : (k % 3 === 1) ? 'cheer' : 'gaze'
       out.run = t
+      avoidPlayer(out, playerLocal, q.seed, 1.55)
       return true
     }
 
@@ -338,10 +368,11 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
       sampleLoop(q.loop || INNER_LOOP, q.loopLen || INNER_LEN, dist, out)
       out.clip = 'walk'
       out.run = dist
+      avoidPlayer(out, playerLocal, q.seed, 1.55)
       return true
     }
 
-    // Barkers stay at lit striped booths
+    // Barkers stay behind lit striped booths
     out.x = q.x
     out.z = q.z
     out.a = q.a + sin(t * 0.55 + q.seed) * 0.14
@@ -356,6 +387,7 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
     sampleLoop(q.loop, q.loopLen, dist, out)
     out.clip = 'walk'
     out.run = dist
+    avoidPlayer(out, playerLocal, q.seed, 1.55)
     return true
   }
 
@@ -368,6 +400,7 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
       out.a = atan2(cos(a) * sgn, -sin(a) * sgn)
       out.clip = 'run'
       out.run = Math.abs(t * q.spd * q.r)
+      avoidPlayer(out, playerLocal, q.seed, 1.55)
       return true
     }
     out.x = q.x
@@ -375,14 +408,16 @@ export function fairLife(q, worldTime, out, motionT = worldTime) {
     out.a = q.a + sin(t * 1.1 + q.seed) * 0.18
     out.clip = q.clip
     out.run = t
+    avoidPlayer(out, playerLocal, q.seed, 1.55)
     return true
   }
 
-  // Barkers, queues, and spectators at midday
+  // Barkers stay behind booth counters; queues & spectators yield politely to a standing player
   out.x = q.x
   out.z = q.z
   out.a = q.a + sin(t * 0.65 + q.seed) * 0.14
   out.clip = q.clip || 'chat'
   out.run = t
+  if (q.job !== 'barker') avoidPlayer(out, playerLocal, q.seed, 1.55)
   return true
 }

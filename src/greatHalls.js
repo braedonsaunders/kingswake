@@ -14,7 +14,6 @@ import {DAY} from '../shared/quayRooms.js'
 // The great halls, for whoever has walked in: the people in them, the one thing
 // in each that is there to be touched, and the big chair.
 const {hypot,sin,cos,abs,atan2,min,max,floor,PI}=Math
-const lute=[[1,'lute',.05,-.12,-.06,PI*.5,.2,1.2,1]]
 // Something small that moves, and how to be rid of it again.
 const make=(g,draw)=>{const b=new Mason({},{});draw(b);const o=b.finish(g.sites.palette);return [o,()=>{o.removeFromParent();o.traverse(m=>{if(m.isMesh&&m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()})}]}
 const word=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve']
@@ -31,7 +30,7 @@ export function makeGreatHalls(scene,chart,g){
   const room={id:port.id,port,q,town,lot,root,o,at:(x,y,z)=>({...town.world(lot.x+x,lot.z+z),y:lot.y+y}),local:p=>{const k=town.local(p.x,p.z);return {x:k.x-lot.x,z:k.z-lot.z}},own:[],touches:touches[port.id]||[]}
   room.folk=makeFolk({root,site:{id:'great-'+port.id,yaw:turn},toWorld:(x,z)=>town.world(lot.x+x,lot.z+z)},(company[port.id]||[]).map(([id,name,as,dye,x,z,lx,lz,pose,lines,more={}],i)=>({
    id,name,x,z,y:more.y||0,a:atan2(x-lx,z-lz)-PI,far:95,lines,pose:pose||undefined,turns:!pose||pose==='lean',size:more.size,...(more.guard?{kind:'guard',as:'guard',carries:'halberd'}:{as,dye}),
-   ...(more.sits?{sits:more.sits}:{}),...(more.lute?{holds:lute}:{}),
+   ...(more.sits?{sits:more.sits}:{}),...(more.lute?{tool:'lute'}:{}),
    // By night only the ones who have nowhere better to be.
    when:(_,night)=>more.guard||i%2===0||night<.75})))
   if(port.id==='bell')peal(room);if(port.id==='veil')afloat(room)

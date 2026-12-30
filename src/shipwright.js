@@ -1659,7 +1659,14 @@ export function model(s,detail=true,lamps){
  crewman(root,b,s,k)
  const cuts=standing(b,fine,s,k,made)
  const hull=freezeLocal(b.finish(palette));root.add(hull)
- if(lower)hull.children[0].onBeforeRender=(renderer,scene,camera)=>lower.observe(camera)
+ const eye=new T.Vector3(),plan=cabinOf(s.hull),opacity=panes.opacity
+ let inside=false
+ hull.children[0].onBeforeRender=(renderer,scene,camera)=>{
+  if(!camera.isPerspectiveCamera)return
+  root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
+  lower?.observe(eye)
+  inside=eye.z>plan.z-.22&&eye.z<plan.end+.23&&abs(eye.x)<k.beam&&eye.y>plan.floor&&eye.y<plan.ceiling+.12
+ }
  const small=freezeLocal(fine.finish(palette));root.add(small)
  const fire=burning(lights);fire.matrixAutoUpdate=false;root.add(fire)
  const crew=company(root,s,k,deck,detail,gear.wheel),gloves=detail?gauntlets(root,gear.wheel,lookout(k,s.hull)):null
@@ -1703,7 +1710,11 @@ export function model(s,detail=true,lamps){
     tears=stage
    }
    hurt.value=1-clamp(s.hp/k.hp,0,1)
-   panes.emissiveIntensity=s.unlit?0:max(0,.64-day)*2.2
+   // Let somebody at the window see the night outside. Only the
+   // observer on the quay sees the glow of the room through the glass.
+   if(far>k.half+8)inside=false
+   panes.emissiveIntensity=s.unlit||inside?0:max(0,.64-day)*2.2
+   panes.opacity=inside?opacity*.43:opacity
    cabin.emissiveIntensity=s.unlit?0:.12+1.5*(1-day)
    small.visible=small.matrixWorldAutoUpdate=far<110
    fire.visible=fire.matrixWorldAutoUpdate=!s.unlit&&day<.75
@@ -1731,7 +1742,7 @@ export function model(s,detail=true,lamps){
     if(!wash&&hit>.11){
      wash=greenWater(k);root.add(wash.mesh);own.push(wash.mesh.material,wash.sheet.material)
     }
-    wash?.update(t,dt,hit,sin(a),day,near)
+    wash?.update(worldTime,dt,hit,sin(a),day,near)
    }
    pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,trim,dt)
    const calm=s.mascot==='wilson'?.58:1

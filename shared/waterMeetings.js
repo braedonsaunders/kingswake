@@ -1,3 +1,4 @@
+import {hazards,hazardPrompt,canHelp} from './lakeHazards.js'
 import {DAY} from './skies.js'
 import {seaAt} from './seaState.js'
 
@@ -22,7 +23,7 @@ export const MAX_STORM_WAVE=2.2
 export const TEARAFT_SOLO_DELAY=2.5
 export const isMeetingNight=t=>{const s=((t%DAY)+DAY)%DAY;return s>=1460&&s<=2360}
 
-export const ACTIVE_MEETING_KINDS=['moose','loon','sofa','mailbox','hat','mist','lanterns','tearaft','beaver','kite']
+export const ACTIVE_MEETING_KINDS=['moose','loon','sofa','mailbox','hat','mist','lanterns','tearaft','beaver','kite',...Object.keys(hazards)]
 
 const COMPASS=['north','north-east','east','south-east','south','south-west','west','north-west']
 export function compassOf(dx,dz){
@@ -32,6 +33,7 @@ export function compassOf(dx,dz){
 }
 
 export const MEETING_KINDS={
+ ...hazards,
  moose:{
   id:'moose',
   stormSafe:false,
@@ -253,6 +255,7 @@ export const meetingSea=(w,x,z)=>seaAt(x,z,w?.time||0).height
 export function meetingPrompt(m,isShip=false,playerId=0,t=0){
  const def=MEETING_KINDS[m?.kind]
  if(!def)return ''
+ if(hazards[m.kind])return hazardPrompt(m,t)
  if(m.kind==='sofa'){
   if(m.state!=='idle'||m.hailed)return ''
   return isShip?(def.shipAsk||def.ask):def.ask
@@ -645,6 +648,7 @@ export function meetingAt(m,t,out={}){
 
 export function canMeetAction(m,pos,t,isShip=false,playerId=0){
  if(!m||!pos)return false
+ if(hazards[m.kind])return canHelp(m,pos,t,isShip)
  if(m.kind==='sofa'){
   if(m.state!=='idle'||m.hailed)return false
  }else if(m.kind==='hat'){

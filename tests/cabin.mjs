@@ -38,7 +38,7 @@ try{
   await v.face(s.yaw-.98,-.35)
   await wait(450);await v.snap('port')
   await v.face(s.yaw+Math.PI*.62,-.5)
-  await key('b');await wait(1200);await v.snap('furnish')
+  await key('b');await wait(2600);await v.snap('furnish')
   assert.equal((await v.state()).mode,'survey')
   await put(i=>v.face(s.yaw+Math.PI*.62+i*.45,-.5));await v.snap('placed')
   await key('Escape');await wait(300);assert.equal((await v.state()).mode,'play')

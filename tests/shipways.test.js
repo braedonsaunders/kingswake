@@ -201,3 +201,30 @@ test('The after deck keeps a way from each stair to the wheel, stores and colour
   for(const q of [d.chest,d.colours,{x:0,z:d.L*.38+.91}])assert.ok(d.spots.some(p=>p.l===1&&hypot(q.x-p.x,q.z-p.z)<.45),hull+' after deck')
  }
 })
+
+test('The officers’ tables give way to a workshop and a saved sailor steps clear of them',()=>{
+ for(const hull of ['dreadnought','twodeck']){
+  const ship={hull},c=cabinOf(hull),b=cabinBase(ship),t=chartTable(c,b.furniture)
+  const at={x:t.x,y:c.floor,z:t.z},q=safeAboard(ship,at)
+  assert.ok(abs(q.x-t.x)>=t.w/2+.16,hull)
+  assert.equal(safeAboard(ship,q),q,hull)
+  const bench={kind:'bench',x:-1.5,z:b.z+.61,r:0,id:4,rev:7}
+  assert.equal(placementError(b,bench),'',hull)
+  ship.furniture=[bench]
+  assert.equal(chartTable(c,ship.furniture),undefined,hull)
+  assert.equal(refitCabin(ship),ship,hull)
+  assert.equal(safeAboard(ship,at),at,hull)
+ }
+})
+
+test('Moose carries spare spars clear of the crew, both landings and the passage to the stove',()=>{
+ const ship={hull:'longbarge'},a=lowerDeck(ship.hull),{x,z,half}=a.spars
+ for(const p of a.places)assert.ok(a.clear(p.x,p.z),p.place)
+ for(const u of [-.45,0,.45])for(let v=a.fore;v<=a.aft;v+=.1)assert.ok(a.clear(u,v))
+ for(const e of [-1,1]){
+  for(const v of [z-half,z,z+half])assert.equal(a.clear(e*x,v),false)
+  const q=safeAboard(ship,{x:e*x,y:a.y,z})
+  assert.ok(a.clear(q.x,q.z)&&abs(e*x-q.x)<.74)
+  assert.equal(safeAboard(ship,q),q)
+ }
+})

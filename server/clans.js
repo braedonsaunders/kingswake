@@ -1,4 +1,4 @@
-import {clanOf,most} from '../shared/clans.js'
+import {asksFor,clanOf,most} from '../shared/clans.js'
 import {cleanName,keyOf} from './crew.js'
 
 // Everybody who has a character here, by number. Whoever is away can be asked
@@ -23,6 +23,8 @@ export function clanAction(world,p,a){
  if(a.op==='invite'){
   const o=Number.isSafeInteger(a.id)?all.find(q=>q.id===a.id):all.find(q=>keyOf(q.name)===keyOf(cleanName(a.name)))
   if(!o||o===p)return no('Choose another player on this lake.')
+  // Two invitations sent together would put each friend in a separate clan.
+  if(!c&&asksFor(w,p).some(k=>k.with.includes(o.id)))return no('You are already invited to this clan. Open Clan to join.')
   if(c?.with.includes(o.id))return no(o.name+' is already in your clan.')
   if(c?.asked.some(q=>q.id===o.id))return no(o.name+' already has an invitation.')
   if(c&&c.with.length+c.asked.length>=most)return no('A clan can have '+most+' members.')
