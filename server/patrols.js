@@ -1,5 +1,6 @@
 import {musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
-import {hunts,captains,huntById,patrolAt,formation} from '../shared/patrols.js'
+import {hunts,captains,huntById,patrolAt,formation,nextCaptain,challengeFrom} from '../shared/patrols.js'
+import {rovers} from '../shared/rovers.js'
 import {day,laidUp} from '../shared/traffic.js'
 import {bearingIce} from '../shared/ice.js'
 import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft,supply,flagship} from '../shared/navy.js'
@@ -32,6 +33,10 @@ export function tickPatrols(world,players){
  const last=pace.get(world)
  if(!(last<=time&&time-last<1)){
   pace.set(world,time)
+  if(f.salutes){
+   f.salutes=f.salutes.filter(q=>q.until>time)
+   if(!f.salutes.length)delete f.salutes
+  }
   const ice=laidUp(atlas,time),all=f.hunts??={}
   musterRovers(world,people,ice,last)
   for(const r of hunts){
@@ -51,6 +56,14 @@ export function tickPatrols(world,players){
   }
   for(const p of people){
    const q=p.travel||p.ship,book=p.hunts??={}
+   if(p.answerAt&&time>=p.answerAt){
+    delete p.answerAt
+    const next=nextCaptain(w,p)
+    if(next){
+     book[next.id]=true
+     world.msg(challengeFrom(next)+' Course marked.','toll',p.id)
+    }
+   }
    for(const e of f.enemies)if(e.hunt&&!book[e.hunt]&&range(q,e)<620){
     book[e.hunt]=true
     world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
@@ -130,6 +143,9 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
  if(!p)return
  if(r.stops){
   state.grudge=p.id
+  w.fleet.lastCaptain=r.id
+  const salute={at:w.time+2,until:w.time+10,x:e.x,z:e.z,colour:e.colour??0xcc4522}
+  ;(w.fleet.salutes??=[]).push(salute)
   const team=crew?.length?crew:[p],cargo=3+Math.floor(w.time/day)%4
   divide(r.bounty)
   for(const [i,o] of team.entries()){
@@ -138,12 +154,26 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
    if(tools)reward(world,o,{tools})
    const mine=o.own||o.ship,flags=o.seaFlags??={}
    if(flags[r.id]==null){
-    flags[r.id]=e.colour??0xcc4522
+    flags[r.id]=salute.colour
+    o.lastCaptain=r.id
+    const next=nextCaptain(w,o)
+    if(next){(o.hunts??={})[next.id]=true;o.answerAt=w.time+7}
+    if(!salute.shores&&rovers.every(q=>flags[q.id]!=null)){
+     // All nine colours rise together over each occupied stretch of water.
+     salute.shores=[]
+     for(const hand of world.active.values()){
+      const at=hand.air||hand.travel||hand.ship
+      if(at&&!salute.shores.some(q=>range(q,at)<180))salute.shores.push({x:at.x,z:at.z})
+     }
+     salute.colours=Object.values(flags)
+     salute.until=w.time+28
+     world.msg('All nine captains beaten! Watch the sky over the lake.','bell')
+    }
     mine.pennants=[...(mine.pennants||[]).slice(-8),flags[r.id]]
    }
    if(e.raidFit==='dread')mine.figurehead='eagle'
    const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)
-   world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+' tools':'')+'. Flag in your cabin.','haul',o.id)
+   world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+' tools':'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
   }
  }else{
   divide(r.bounty)

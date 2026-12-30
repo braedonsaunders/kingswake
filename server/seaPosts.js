@@ -3,6 +3,7 @@ import {atPost,postDecks} from '../shared/seaDecks.js'
 import {floatingPoint,floatingStep} from '../shared/floatingDeck.js'
 import {allowance,correct} from './footsteps.js'
 import {day} from '../shared/traffic.js'
+import {nextCaptain} from '../shared/patrols.js'
 import {range,nearest,missing,specs} from '../shared/navy.js'
 import {pay,reward,hold,pack,prize} from './goods.js'
 import {hands,aboard,tell} from './mates.js'
@@ -43,10 +44,12 @@ export function carryPost(world,p){
 }
 function rumour(world,p){
  const list=rovers.filter(r=>!world.w.factions?.[r.faction]?.gone&&!world.w.fleet.hunts?.[r.id]?.lost[0])
- const tip=nearest(p.ship,list.filter(r=>!p.hunts?.[r.id]))||nearest(p.ship,list)
+ const last=roverById.get(world.w.fleet.lastCaptain||p.lastCaptain)
+ if(p.seaFlags&&rovers.every(r=>p.seaFlags[r.id]!=null))return tell(world,p.ship,'Nine flags! Even the smugglers drink to you.','bell')
+ const tip=nextCaptain(world.w,p)||nearest(p.ship,list.filter(r=>!p.hunts?.[r.id]))||nearest(p.ship,list)
  if(!tip)return tell(world,p.ship,'Quiet water for once.')
  for(const o of hands(world,p.ship))(o.hunts??={})[tip.id]=true
- tell(world,p.ship,tip.name+' marked. '+tip.story,'toll')
+ tell(world,p.ship,(last?last.name+' is beaten. ':'')+tip.name+' marked. '+tip.story,'toll')
 }
 export function postAction(world,p,a){
  const q=p.travel,s=p.ship,id=q.floatPost,deck=postDecks.get(id),now=world.w.time,f=world.w.fleet
