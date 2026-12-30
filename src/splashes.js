@@ -1,4 +1,4 @@
-import {vec2,vec3,mat3,attribute,varyingProperty,step,smoothstep,cameraWorldMatrix} from 'three/tsl'
+import {vec2,vec3,mat3,attribute,varyingProperty,step,smoothstep,cameraWorldMatrix,atan,mix} from 'three/tsl'
 import {moving} from './webgpu/land.js'
 import * as T from 'three/webgpu'
 
@@ -20,8 +20,12 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   m.kw={key:name,place:({position:p})=>moving(clock,t=>place(t,p,from,go,splash)),cut:()=>opacity(splash)}
   return m
  }
+ const turns=new T.InstancedBufferAttribute(new Float32Array(rings),1).setUsage(T.DynamicDrawUsage)
+ R.g.setAttribute('spin',turns)
+ const spin=varyingProperty('float')
  const ring=new T.Mesh(R.g,material('Rings',(t,p,from,go,splash)=>{
   const age=t.sub(go.x).div(go.y)
+  spin.assign(attribute('spin','float'))
   splash.assign(vec3(p.xz,age))
   const radius=age.clamp().sqrt().mul(.9).add(.22).mul(from.w,step(0,age),step(age,1))
   const delta=p.xz.mul(radius)
@@ -31,7 +35,12 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   const ridge=x=>r.sub(x).div(w).pow2().negate().exp()
   const a=ridge(.93).add(ridge(.66).mul(.7,step(.12,t)),ridge(.4).mul(.5,step(.25,t)))
   const splash=smoothstep(.5,0,r).mul(.8,t.mul(2.6).min(1).oneMinus().pow2())
-  return a.add(splash).mul(.62,t.oneMinus().max(0).pow(1.4)).clamp()
+  // Two broken curls unwind in opposite senses at the oars. Ducks
+  // and swimming strokes leave the ordinary spreading rings.
+  const angle=atan(s.y,s.x).mul(spin).sub(t.mul(4))
+  const curl=angle.mul(2).add(r.mul(15),s.x.mul(8).sin()).cos()
+  const eddy=smoothstep(.23,.97,curl).mul(smoothstep(.94,.39,r),angle.sin().mul(.21).add(.5))
+  return mix(a,eddy,spin.abs()).add(splash).mul(.62,t.oneMinus().max(0).pow(1.4)).clamp()
  }))
  const drop=new T.Mesh(D.g,material('Drops',(t,p,from,go,splash)=>{
   const age=t.sub(go.w),centre=from.xyz.add(vec3(go.x,go.y.sub(age.mul(4.9)),go.z).mul(age))
@@ -44,8 +53,9 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
  const put=(P,a,b)=>{P.a.setXYZW(P.i,...a);P.b.setXYZW(P.i,...b);P.i=(P.i+1)%P.n;P.a.needsUpdate=P.b.needsUpdate=true}
  return {
   // size is about how far the rings run, in metres. wet: how many drops.
-  at(x,z,size=1,{wet=1,y}={}){
+  at(x,z,size=1,{wet=1,y,spin=0}={}){
    drift[R.i]=y==null?1:0
+   turns.setX(R.i,spin);turns.needsUpdate=true
    y??=wave(x,z)
    const t=clock.value,life=1.3+.5*size
    put(R,[x,y+.045,z,size*1.25],[t,life,0,0]);R.until=max(R.until,t+life)
