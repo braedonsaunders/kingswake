@@ -1898,16 +1898,17 @@ export default [
    [
     0,
     22,
-    12
+    8
    ]
   ],
   props: [
    {
     id: "car",
-    type: "cart",
+    type: "sign",
+    custom: "handcar",
     x: 0,
     z: 0,
-    a: 1.35
+    a: 0
    },
    {
     id: "sign",
@@ -1924,7 +1925,7 @@ export default [
     -2,
     0,
     12,
-    1.3
+    0.8
    ]
   ],
   doings: [
@@ -2707,29 +2708,22 @@ export default [
    [
     0,
     22,
-    14
+    8
    ],
    [
     0,
     -18,
-    12
+    8
    ]
   ],
   props: [
    {
     id: "vane",
-    type: "flag",
+    type: "sign",
+    custom: "pike-vane",
     x: 0,
-    z: -0.2,
-    a: 0,
-    colour: 6253429
-   },
-   {
-    id: "stones",
-    type: "stones",
-    x: 0.2,
-    z: 0.8,
-    a: 0.3
+    z: 0,
+    a: 0
    },
    {
     id: "bench",
@@ -2745,7 +2739,7 @@ export default [
     -4,
     0,
     6,
-    1.1
+    0.8
    ]
   ],
   doings: [
@@ -2753,7 +2747,7 @@ export default [
     id: "spin-vane",
     do: "turn",
     x: 0,
-    z: 0.8,
+    z: 1.2,
     y: 1.1,
     label: "Spin the sheet-iron pike into the wind",
     flag: "spun-iron-vane",
@@ -2768,7 +2762,7 @@ export default [
     x: -2.8,
     z: -0.4,
     label: "Sit on the leeward bench and watch the iron pike",
-    needs: "spun-vane",
+    needs: "spun-iron-vane",
     shut: "Spin the sheet-iron pike first so you can tell which breeze holds.",
     lines: [
      "The iron fish settles nose-into the lake chop while whitecaps comb the gravel shoal below.",

@@ -4451,26 +4451,27 @@ const stops=[
    [
     0,
     20,
-    14
+    8
    ],
    [
     0,
     -18,
-    12
+    8
    ]
   ],
   props: [
    {
-    id: "lantern",
-    type: "lantern",
+    id: "bell",
+    type: "sign",
+    custom: "reef-bell",
     x: 0,
-    z: 0.8,
+    z: 0,
     a: 0
    },
    {
     id: "stones",
     type: "stones",
-    x: -1.8,
+    x: -2.2,
     z: -0.4,
     a: 0.3
    }
@@ -4481,7 +4482,7 @@ const stops=[
     -4,
     0,
     6,
-    1.1
+    0.8
    ]
   ],
   doings: [
@@ -4489,7 +4490,7 @@ const stops=[
     id: "ring-reef",
     do: "ring",
     x: 0,
-    z: 1.4,
+    z: 1.3,
     y: 1.1,
     shared: true,
     label: "Strike the fog-warning iron on the post",
@@ -4504,7 +4505,7 @@ const stops=[
     id: "trim-wick",
     do: "light",
     x: 0.6,
-    z: 0.8,
+    z: 1.1,
     y: 1.2,
     label: "Trim the reef lantern wick and top the oil",
     needs: "rang-fog-rock",
