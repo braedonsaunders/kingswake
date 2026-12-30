@@ -87,9 +87,9 @@ function district(s,scene,chart,palette,stage,quality){
    }
   }else if(row.inside){
    const b=row.at
-   if(b.landmark==='hall'&&!materials.letters){materials.letters=signSheet(s);yield}
+   if((b.landmark==='hall'||b.landmark==='market')&&!materials.letters){materials.letters=signSheet(s);yield}
    if(b.tower&&!materials.leadlight){windows(materials);yield}
-   publicInside(m.at(b.x-s.x,b.y,b.z-s.z,b.a),b)
+   publicInside(m.at(b.x-s.x,b.y,b.z-s.z,b.a),b,s.vote)
   }else if(row.bell||row.clapper){
    materials.gilt??=gilt()
    const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a).at(0,0,8)
@@ -292,6 +292,10 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
  }
  function rooms(eye,out){
   for(const site of live.values())for(const b of site.rooms)if(range(b,eye)<60){
+   if(b.suite){
+    const {x,y,z,w,d,h}=b.suite
+    out.push({...from(b,x,z),a:b.a,w:w/2,d:d/2,y0:b.y+y-.2,y1:b.y+y+h})
+   }
    out.push({x:b.x,z:b.z,a:b.a,w:b.w/2,d:b.d/2,y0:b.room.y0,y1:b.room.y1})
   }
  }

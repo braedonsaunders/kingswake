@@ -107,7 +107,10 @@ function plan(def){
   b.id=id+'.'+b.street+'-'+b.k
   const plot=footprint(b.x,b.z,hypot(b.w,b.d)/2+3),o={x:0,z:0,a:b.a,w:b.w,d:b.d}
   b.plot=plot
-  plot.clear.push({...o,w:b.w+3,d:b.d+3})
+  // A wide pine crown can reach through the back wall and over a desk.
+  const verge=b.landmark?12:3
+  plot.clear.push({...o,w:b.w+verge,d:b.d+verge})
+  if(b.landmark)plot.r=hypot(b.w+verge,b.d+verge)/2
   plot.shape.push({...o,w:b.w+.35,d:b.d+.35,turn:[cos(b.a),sin(b.a)],fall:1.65})
   if(id==='deux')publicRoom(b,pin,marks)
   const desk=counter(def,b)
@@ -195,6 +198,11 @@ export function seatCities(ground,changed){
    if(b.desk){
     b.desk.y=y
     b.room.y0=y-.2;b.room.y1=y+b.civic.top
+   }
+   if(b.suite){
+    const {up,down,lower,upper,bed}=b.suite
+    lower.y=up.y=y
+    upper.y=down.y=bed.y=y+b.suite.y
    }
    if(b.tower){
     const {up,down,bell,top,bottom}=b.tower
