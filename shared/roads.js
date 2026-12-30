@@ -2,6 +2,7 @@ import {bridgePlan,bridgePoint,opening,obstacles,liftApproach,relative} from './
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
+import {ferryRoad} from './cities/waterfront.js'
 import {rows,posts as rawPosts} from './roadLines.js'
 const {hypot,min,max,abs,floor,exp,sin,cos}=Math
 const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
@@ -24,7 +25,8 @@ const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,sm
 // Metres of bank beyond the shoulder, at the most.
 const REACH=9.4,SHOULDER=.9,put=(map,k,s)=>{const l=map.get(k);l?l.push(s):map.set(k,[s])}
 export const bridges=[]
-for(const [n,r] of roadLines.entries()){
+// Include the footbridge in the deck survey, outside the wagon network.
+for(const [n,r] of [...roadLines,ferryRoad].entries()){
  const [from,to,base,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
  for(let i=1;i<N;i++)S[i]=S[i-1]+hypot(line[2*i]-line[2*i-2],line[2*i+1]-line[2*i-1])
  r.S=S;r.length_=S[N-1]

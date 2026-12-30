@@ -305,7 +305,7 @@ function keeper(ship){
 }
 test('every lift has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.deepEqual(crossings.filter(b=>b.travel).map(b=>b.id),['bridge35.61','bridge35.217','bridge36.20','bridge63.451','bridge63.500'])
+ assert.deepEqual(crossings.filter(b=>b.travel).map(b=>b.id),['bridge35.61','bridge35.217','bridge36.20','bridge63.451','bridge63.500','bridge72.0'])
  for(const b of crossings){
   assert.ok(b.clearance>airDraft(hulls.launch))
   if(b.travel)assert.ok(b.clearance+b.travel>=32)

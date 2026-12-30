@@ -1,0 +1,24 @@
+// Distances from the surveyed centre of Deux-Rives. Keep the middle of
+// the narrows free, even where one bank makes a sharp turn.
+const north=[[-352,-10],[-318,-18],[-283,-24],[-241,-16],[-206,0],[-181,2],[-156,-7],[-134,-2],[-92,-6],[-72,-11],[-26,-1],[-14,5]]
+const east=[[9,-1],[21,-8],[40,-31],[62,-58],[79,-66],[97,-41],[121,-56],[148,-48],[168,-60],[198,-83],[234,-84],[298,-103]]
+const south=[[-352,54],[-310,81],[-267,49],[-222,42],[-194,46],[-163,35],[-143,32],[-123,41],[-100,35],[-69,52],[-48,62],[-18,36]]
+const point=[[11,35],[44,33],[74,19],[108,1],[147,-16],[169,-18]]
+export const riverBanks=[north,east,south,point]
+export const footbridge={x:-229,north:-29,south:70,deck:7.1}
+export const river={x:-30700,z:3900}
+const {x,deck}=footbridge
+export const ferryRoad=['','',2.9,[river.x+x,river.z+footbridge.north,river.x+x,river.z+footbridge.south],[deck,deck],[[0,1,0]]]
+
+export function waterfront(){
+ const pieces=[]
+ for(const [i,line] of riverBanks.entries()){
+  const sign=i<2?1:-1
+  for(let j=1;j<line.length;j++){
+   const [x,z]=line[j-1],[u,v]=line[j],w=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x)
+   const dx=sign*Math.sin(a),dz=sign*Math.cos(a)
+   pieces.push({x:(x+u)/2-3*dx,z:(z+v)/2-3*dz,a,w:w+.45,d:6,dx,dz,y:1.5})
+  }
+ }
+ return pieces
+}
