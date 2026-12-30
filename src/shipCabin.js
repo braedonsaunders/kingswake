@@ -392,7 +392,6 @@ function stateRoom(m,c,list){
  const banner=tester.at(0,0,-1.154,Math.PI)
  picture(banner,'hanging',0,h*.56,.032,1.013,1.38)
  furnish(m.at(box.x,y,box.z),'chest')
- m.put('goose',box.x-.043,y+.624,box.z,Math.PI+.51,.703)
  const table=chartTable(c,list)
  if(table){
   const t=m.at(table.x,y,table.z)
@@ -415,10 +414,18 @@ function stateRoom(m,c,list){
   const x=e*1.766,z=end-3.147
   m.round('plain',paint,x,floor,z,.078,ceiling-floor,.106,16)
   for(const v of [floor,floor+.116,ceiling-.415,ceiling-.285])m.round('brass',gilt,x,v,z,.131,.094,.146,12)
-  for(let j=0;j<16;j++){
-   const t=j/15
-   m.beam('canvas',cloth,[x-e*t*1.769,ceiling-.146,z],[x-e*t*1.769,ceiling-.145-.456*Math.sin(t*Math.PI),z],.134,.105)
+  const hem=[]
+  for(let j=0;j<=32;j++){
+   const t=j/32,u=x*(1-t),v=z+.036*Math.sin(t*Math.PI*12)
+   const high=[u,ceiling-.098,v],low=[u,ceiling-.197-.409*Math.sin(t*Math.PI),v]
+   if(j){
+    const prev=hem[j-1],above=[prev[0],ceiling-.098,prev[2]]
+    m.face('canvas',cloth,prev,low,high,above)
+    m.face('canvas',cloth,above,high,low,prev)
+   }
+   hem.push(low)
   }
+  m.tube('brass',gilt,hem,.014,6)
   m.put('candelabra',x,floor+1.378,z-.161,.1,1.11)
   m.box('oak',maple,x,floor+1.335,z-.133,.218,.043,.257)
  }
