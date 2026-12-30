@@ -1,4 +1,5 @@
 import {stoppedByChain} from '../shared/sluice.js'
+import {skipper} from '../shared/seaTalk.js'
 import {alongsidePost} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
@@ -1143,8 +1144,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
   const uncharted=(g.p.waypoint||g.lakePin)&&!s.pilot&&!focus.course.length
+  // When the hull is failing, keep the next action in sight. The
+  // buttons stay live for touch, even as the general hints fall away.
+  const critical=close&&s.hp<=h.hp*.2&&!deck.pos
+  const save=critical?(fight.alert?.includes('Brace')&&!s.brace?fight.alert:s.repair?'Mending the hull':s.kits?'Hull low · '+(pad.on?'D-pad right':'R')+' to repair':'Hull low · Get clear'):''
   const alert=s.pilotage?'':s.turnIn?'Waiting for a clear berth':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   save||fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
@@ -1156,7 +1161,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    pilot:[['P','Follow course','Wheel']],
    helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
-  const tip=focus.aimRange?focus.aimRange:close&&!fight.brief?'':escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
@@ -1204,6 +1209,21 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   g.note?.('Prudence has gone quiet  ·  She is looking to '+(port<star?'port':'starboard'))
  }
  function portByConvoy(){return port(escort(g.w,g.p)?.target)}
+ let heard=0
+ function calls(s){
+  const list=g.w.fleet.events
+  if(!list.length||list.at(-1).n<=heard)return
+  for(const e of list){
+   if(e.n<=heard)continue
+   heard=e.n
+   const part=skipper[e.captain]
+   if(!part)continue
+   const key=e.line||'beaten'
+   if(e.line?e.id!==s.id:range(s,e)>650)continue
+   if(key.startsWith('taunt')&&s.hp<=specs(s).hp*.2)continue
+   g.sound?.words?.(part.lines[key].text,{by:part.by,voice:part.who,rank:key==='beaten'?4:2})
+  }
+ }
  // The seconds that really went by, where the rest of the picture allows only a tenth.
  let whole=.1,drew=0
  function update(dt,cam){
@@ -1212,6 +1232,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   if(!enabled)return {x:s.x,z:s.z,yaw:s.yaw,speed:0,yard:true,wind:windAt(g.w.time).yaw}
   if(active!==s.active||owner!==s.id)reset()
+  if(s.active&&!s.lost)calls(s)
   if(!!s.lost!==losing){
    losing=!!s.lost;ui.classList.toggle('nv-lost',losing)
    if(losing){

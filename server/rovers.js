@@ -192,6 +192,12 @@ export function lookOver(w,e,s,step){
  }
  return false
 }
+// A warning is addressed to one ship. Her mates hear the same words,
+// even when an escort was the first to see them.
+function hail(world,r,s,line){
+ const {fleet:f,time}=world.w
+ f.events.push({n:++f.seq,t:time,id:s.id,x:s.x,z:s.z,kind:'hail',captain:r.id,line})
+}
 function challenge(world,r,s,sheltered){
  const p=world.active.get(s.id),now=world.w.time
  // A full smoke screen buys time to sail clear. Firing through it
@@ -220,8 +226,10 @@ function challenge(world,r,s,sheltered){
  if(!book)watches.set(s,book=new Map())
  let at=book.get(r.id)
  if(!at||at.until<now||invited!==at.invited&&!at.accepted){
+  const again=grudge||at||p.seaFlags?.[r.id]!=null
   book.set(r.id,at={sheltered,invited,faction:r.faction,offered:now,hostile:standing?.mood<=-25,ready:joined?now:now+9,until:now+12})
-  if(invited)world.msg('The Last Assize. Aim and fire to fight. Sail past to decline.','toll',s.id)
+  if(!world.w.fleet.hunts[r.id].lost[0])hail(world,r,s,again?'again':'hail')
+  if(invited)world.msg(s.hp<=s.rating*.2?'The Last Assize will only fight if you fire.':'The Last Assize. Aim and fire to fight. Sail past to decline.','toll',s.id)
   else{
    s.passage=false
    for(const o of world.active.values())if(o.ship===s&&!o.travel)world.msg(r.name+(grudge?' remembers you. ':at.hostile?' is hunting you. ':' · ')+r.story,'toll',o.id)
@@ -376,6 +384,17 @@ export function roverOrders(world,e,targets,step,sheltered){
  if(s&&range(e,s)<(mortar?570:hunt?510:360)){
   e.free=true;e.quiet=e.anchor=false
   const d=range(s,e)
+  if(!e.post){
+   const watch=watches.get(s).get(r.id)
+   if(!e.second&&e.hp<=e.rating*.53){
+    hail(world,r,s,'hurt')
+    watch.pause=now+7
+   }else if(!watch.taunted&&now>watch.ready+3&&!(watch.pause>now)){
+    hail(world,r,s,'taunt');watch.taunted=now
+   }else if(watch.taunted&&!watch.answered&&now>watch.taunted+12&&!(watch.pause>now)&&(r.role!=='dread'||e.second)){
+    hail(world,r,s,'taunt2');watch.answered=true
+   }
+  }
   if(rally(world,e,s,step))return []
   // One hard pull to close before the second broadside. Chain shot
   // stops it and a cutter cannot sprint away with the purse as well.
@@ -401,7 +420,7 @@ export function roverOrders(world,e,targets,step,sheltered){
   return [s]
  }
  if(e.quarry&&targets.some(o=>o.id===e.quarry&&o.shroud>0)){
-  e.run=true;e.quarry=0
+  e.run=true
  }
  e.aimAt=e.hookAt=e.lowerAt=e.rush=0;e.burst=false
  if(!e.free&&e.hp>e.rating*.52)return []
@@ -409,11 +428,15 @@ export function roverOrders(world,e,targets,step,sheltered){
  e.quiet=true
  const back=e.run||e.hp<=e.rating*.52,home=station(back?{...r,yaw:a.course.yaw}:a.course,e.post),d=range(e,home)
  if(back&&e.last>0)a.grudge=e.last
+ if(back&&!e.post&&e.tactic!=='Running for home'&&e.tactic!=='Refitting'){
+  const chased=targets.find(s=>s.id===(e.quarry||e.last)&&range(s,e)<620)
+  if(chased)hail(world,r,chased,'away')
+ }
  if(back&&d<42){
   e.anchor=true;e.speed=e.sway=e.turn=e.sail=e.canvas=0;e.tactic='Refitting'
   e.dock??=now+60
   if(e.dock<=now){
-   supply(e);e.dock=null;e.run=false;e.second=false;e.oars=0;e.haul=null;e.missing=0;e.last=0
+   supply(e);e.dock=null;e.run=false;e.quarry=0;e.second=false;e.oars=0;e.haul=null;e.missing=0;e.last=0
   }
  }else if(!back&&d<2&&abs(wrap(a.course.yaw-e.yaw))<.3)e.free=false
  else steer(world,e,step,bearing(e,home),back||d>70?3:1,back?'Running for home':'Rejoining the fleet')

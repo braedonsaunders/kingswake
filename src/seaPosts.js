@@ -13,6 +13,7 @@ import {makePerson} from './people.js'
 import {Mason,sides,iron,brass,oak,honey} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {dispose} from './boatwright.js'
+import {drop} from '../shared/seaTalk.js'
 import {nearPost} from '../shared/rovers.js'
 
 const tar=0x312426,green=0x126065,gold=0xfec66b,red=0x992e26
@@ -651,6 +652,39 @@ function wheeling(view,time){
  view.birds.done()
 }
 const spot=new T.Vector3()
+// One voice at a time. Favour the person being looked at, and keep
+// the talk in its own room. A second visit earns a different greeting.
+const visits=new WeakMap()
+function listen(view,q,time){
+ const {sound,post}=view
+ if(!sound)return
+ if(q.floatPost!=='tap'){view.round=null;return}
+ let regulars=visits.get(sound)
+ if(!view.round){
+  view.round=new Map()
+  if(!regulars)visits.set(sound,regulars=new Set())
+ }
+ if(view.nextWord>time)return
+ view.nextWord=time+.3
+ const u=q.x-post.x,v=q.z-post.z,out=abs(u)>3.8
+ let best=3.8,who
+ for(const o of view.folk){
+  if(out===o.inside||!out&&(v>5.4)!==(o.z>5.4))continue
+  const dx=o.x-u,dz=o.z-v,d=Math.hypot(dx,dz),face=dx*sin(q.yaw)-dz*cos(q.yaw)
+  const last=view.round.get(o.seat)
+  if(d>3.5||face<-.15||last?.next>time)continue
+  const score=d-.65*face
+  if(score<best){best=score;who=o}
+ }
+ if(!who)return
+ const seat=who.seat,part=drop[seat],last=view.round.get(seat)
+ const key=!last?regulars.has(seat)?'familiar':'hello':last.key==='passing'?'tip':last.key==='tip'?'rude':'passing'
+ regulars.add(seat)
+ view.round.set(seat,{key,next:time+(key==='rude'?90:16)})
+ const at={x:post.x+who.x,y:q.y+1.5,z:post.z+who.z}
+ sound.words?.(part.lines[key].text,{at,voice:part.who,by:part.by,rank:1})
+ view.nextWord=time+7
+}
 function watch(view,eye,time){
  const {post,root,open,deck}=view,p=floatingPose(deck,time)
  if(view.print&&!view.print.visible)view.print.visible=view.print.material.map.image.width>1
@@ -670,17 +704,18 @@ function watch(view,eye,time){
  if(!near&&!view.folk)return
  if(!view.folk){
   const folk=view.folk=[]
-  function add(as,x,y,z,face,job,prop,inside=false){
+  function add(as,x,y,z,face,job,prop,inside=false,seat){
    // Share the town's crowd and animation atlas. Only the sleeping
    // docker needs a pose of his own, folded over the table.
    if(view.throng&&job!=='sleep'&&(post.id==='tap'||post.id==='float')){
     const rnd=seeded(713+folk.length*17)
     rnd()
     const who=view.throng.add({as,look:outfit(as,rnd),thing:prop||null,hat:inside?null:undefined})
-    folk.push({who,x,y,z,face,job,inside,phase:folk.length*1.42})
+    folk.push({who,x,y,z,face,job,inside,seat,phase:folk.length*1.42})
     return
    }
    const o=makePerson('settler',as,true)
+   if(seat)Object.assign(o,{x,y,z,seat})
    o.group.position.set(x,y,z)
    o.group.rotation.y=face
    o.actor={id:folk.length+1,tool:'hands'}
@@ -690,24 +725,24 @@ function watch(view,eye,time){
    folk.push(o);root.add(o.group)
   }
   if(post.id==='tap'){
-   add('cook',0,1.91,-7.94,PI,'wave',null,true)
-   add('sailor',-1.24,1.91,-7.94,PI,'sup','tankard',true)
-   add('merchant',1.79,1.91,-8.03,2.89,'tally',null,true)
-   add('deckhand',1.21,1.9,-6.07,-.14,'chat',null,true)
-   add('sailor',2.32,1.9,-5.81,.62,'sup','tankard',true)
-   add('raider',-.76,1.93,8.94,0,'lean',null,true)
-   add('merchant',1.34,1.93,7.4,1.25,'sup','tankard',true)
-   add('deckhand',-2.83,2.02,-4.11,-1.92,'lute','lute',true)
-   add('sailor',-2.81,2.02,-2.83,-1.5,'fiddle','fiddle',true)
-   add('maid',-1.58,1.9,-4.48,1.94,'clap',null,true)
-   add('docker',-1.63,1.9,-2.25,1.03,'dance',null,true)
+   add('cook',0,1.91,-7.94,PI,'wave',null,true,'cook')
+   add('sailor',-1.24,1.91,-7.94,PI,'sup','tankard',true,'mug')
+   add('merchant',1.79,1.91,-8.03,2.89,'tally',null,true,'slate')
+   add('deckhand',1.21,1.9,-6.07,-.14,'chat',null,true,'runner')
+   add('sailor',2.32,1.9,-5.81,.62,'sup','tankard',true,'salt')
+   add('raider',-.76,1.93,8.94,0,'lean',null,true,'smuggler')
+   add('merchant',1.34,1.93,7.4,1.25,'sup','tankard',true,'broker')
+   add('deckhand',-2.83,2.02,-4.11,-1.92,'lute','lute',true,'lute')
+   add('sailor',-2.81,2.02,-2.83,-1.5,'fiddle','fiddle',true,'fiddle')
+   add('maid',-1.58,1.9,-4.48,1.94,'clap',null,true,'clap')
+   add('docker',-1.63,1.9,-2.25,1.03,'dance',null,true,'dance')
    for(const f of sides)for(const k of sides){
-    add((f>0?['merchant','sailor']:['captain','docker'])[k>0?1:0],2.38+.41*k,1.884,-3.4+f*.85,f>0?0:PI,'dine',null,true)
-    add((f>0?['docker','sailor']:['merchant','goodwife'])[k>0?1:0],f*2.39,1.86,2.85+k*.87,k>0?0:PI,f>0&&k<0?'sleep':'dine',null,true)
+    add((f>0?['merchant','sailor']:['captain','docker'])[k>0?1:0],2.38+.41*k,1.884,-3.4+f*.85,f>0?0:PI,'dine',null,true,f>0?k>0?'flush':'stake':k>0?'knave':'deal')
+    add((f>0?['docker','sailor']:['merchant','goodwife'])[k>0?1:0],f*2.39,1.86,2.85+k*.87,k>0?0:PI,f>0&&k<0?'sleep':'dine',null,true,f>0?k>0?'soup':'sleep':k>0?'widow':'stew')
    }
   }
   for(const f of sides){
-   if(post.id==='tap')add('docker',f*4.64,1.82,-2.24,-f*PI/2,'sup','tankard')
+   if(post.id==='tap')add('docker',f*4.64,1.82,-2.24,-f*PI/2,'sup','tankard',false,f>0?'starboard':'port')
    if(post.id==='float'){
     for(const i of [-2,-1,1,2]){
      const z=i*4.34,y=deck.floor(0,z),j=i*f+(i*f<0?2:1)
@@ -726,6 +761,7 @@ function watch(view,eye,time){
    if(post.id==='keep')add('deckhand',f*13.05,2,-2.9,-f*PI/2,'sup','tankard')
   }
  }
+ if(post.id==='tap')listen(view,eye,time)
  if(view.at>time-(d<625?.04:.12)&&time>view.at&&near===view.near)return
  view.at=time;view.near=near
  for(const o of view.folk){
@@ -831,7 +867,7 @@ function salute(scene,eye,list,time){
  if(n){sparks.instanceMatrix.needsUpdate=true;sparks.instanceColor.needsUpdate=true}
 }
 const shown=new WeakMap()
-export function seaView(scene,eye,fleet,time,throng){
+export function seaView(scene,eye,fleet,time,throng,sound){
  if(fleet?.salutes||salutes.has(scene))salute(scene,eye,fleet?.salutes,time)
  const old=shown.get(scene),post=eye&&nearPost(eye,2300)
  if(!post&&!old)return
@@ -861,7 +897,7 @@ export function seaView(scene,eye,fleet,time,throng){
  // the rug has a pattern instead of rendering the single loading texel.
  const print=sign&&hull.children.find(o=>o.material===yard().print)
  if(print)print.visible=false
- const view={post,deck,open,root,sign,works,print,throng}
+ const view={post,deck,open,root,sign,works,print,throng,sound}
  scene.add(root);shown.set(scene,view)
  watch(view,eye,time)
 }
