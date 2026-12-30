@@ -46,7 +46,7 @@ export function evaporator(kit,pr){
 
 // Real-size Canada goose (1.60 m wingspan, ~1.06 m bill-to-tail). One modelled
 // bird drawn in a single InstancedMesh for the whole skein, with out-of-step
-// flapping in the vertex shader on both WebGL (onBeforeCompile) and WebGPU (kw).
+// flapping in the vertex shader.
 let gooseGeo
 function gooseShape(){
  if(gooseGeo)return gooseGeo
@@ -116,26 +116,7 @@ function gooseShape(){
 
 function makeGeeseMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Canada goose',vertexColors:true,roughness:.82})
- // WebGL vertex shader: out-of-step rhythmic Canada goose wingbeat (~3.6 Hz)
- // with shoulder/wrist lag, upstroke fold and brief glides.
- material.onBeforeCompile=shader=>{
-  shader.uniforms.wingTime=clock
-  shader.vertexShader='uniform float wingTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float seed=fract(sin(float(gl_InstanceID)*12.9898+7.13)*43758.5)*6.28318;
-   float glide=smoothstep(-.65,-.05,sin(wingTime*(.34+.04*sin(seed))+seed*1.9));
-   float phase=wingTime*(21.5+2.1*sin(seed*2.7))+seed*3.1;
-   float reach=max(abs(position.x)-.06,0.),hand=max(abs(position.x)-.40,0.);
-   float arm=mix(.06,.56*sin(phase)+.06,glide);
-   float tip=mix(-.12+.02*sin(wingTime*1.8+seed),.72*sin(phase-.95)-.08,glide);
-   transformed.y+=reach*arm+hand*tip;
-   transformed.x-=sign(position.x)*(reach*arm*arm*.44+hand*glide*max(0.,cos(phase))*.26);
-   transformed.z+=hand*glide*max(0.,cos(phase))*.28;
-   if(abs(position.x)<.09&&position.z<.36)transformed.y-=.032*glide*sin(phase);
-  `)
- }
- material.customProgramCacheKey=()=>'canada-goose'
- // WebGPU TSL node hook: matching vertex deformation on the WebGPU renderer.
+ // Out-of-step wingbeat (~3.6 Hz) with shoulder and wrist lag, upstroke fold and brief glides.
  const now=uniform(clock.value)
  material.kw={key:'canada-goose',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(12.9898).add(7.13).sin().mul(43758.5).fract().mul(6.28318)
