@@ -802,13 +802,13 @@ function bedside(m,c,left,right){
   wall.tube('brass',gilt,[[-.482,.088,.14],[.482,.088,.14]],.018,9)
   return
  }
- wall.box('oak',paint,0,0,0,1.072,.053,.321)
- for(const e of [-1,1]){
-  for(const v of [-.116,.127])wall.round('brass',gilt,e*.489,.05,v,.012,ceiling-floor-1.21,.012,6)
-  wall.box('oak',maple,e*.499,.053,0,.046,.128,.318)
- }
- wall.box('brass',gilt,0,.138,.127,1.036,.022,.022)
  if(trophy==='catch'){
+  wall.box('oak',paint,0,0,0,1.072,.053,.321)
+  for(const e of [-1,1]){
+   for(const v of [-.116,.127])wall.round('brass',gilt,e*.489,.05,v,.012,ceiling-floor-1.21,.012,6)
+   wall.box('oak',maple,e*.499,.053,0,.046,.128,.318)
+  }
+  wall.box('brass',gilt,0,.138,.127,1.036,.022,.022)
   // Cork floats and a net still dripping over the foot of the bunk.
   const net=(i,j)=>[(i-5)*.088,-.079-.064*j-.131*Math.sin(i*Math.PI/10),-.054+.038*Math.cos(i*.65+j*.45)]
   for(const i of [0,10])wall.cord([net(i,0),[(i-5)*.088,.018,-.054]],.011,cream,5)
@@ -818,20 +818,38 @@ function bedside(m,c,left,right){
   }
   for(let j=0;j<=4;j++)wall.cord(Array.from({length:11},(_,i)=>net(i,j)),.006,cream,4)
  }else if(trophy==='dispatch'){
-  wall.box('oak',walnut,0,.053,-.146,.986,.491,.027)
+  // The dispatch bag hangs by its shoulder strap. The flap folds
+  // out to make a writing board for receipts.
+  wall.box('oak',walnut,0,0,0,1.021,.054,.364)
+  wall.box('canvas',0x753d25,0,.053,-.146,.986,.491,.036)
+  for(const e of [-1,1]){
+   wall.beam('oak',walnut,[e*.466,.496,-.144],[e*.191,top,-.136],.048)
+   wall.cord([[e*.482,.387,-.128],[e*.482,.047,.171]],.011,cream,5)
+   wall.round('brass',gilt,e*.482,.046,.171,.023,.021,.023,9)
+  }
   for(let i=-2;i<=2;i++){
    const x=i*.18
    wall.box('canvas',paint,x,.219,-.109,.171,.31,.032)
    wall.box('plain',cream,x,.243,-.076,.151,.214-(i%2)*.031,.046)
-   wall.box('brass',gilt,x,.334,-.043,.159,.028,.019)
+   wall.box('canvas',i%2?0x854123:0x9b562d,x,.213,-.043,.178,.143,.031)
+   wall.box('brass',gilt,x,.286,-.019,.056,.026,.012)
   }
  }else if(trophy==='tea'){
+  // Two round tea trays share a single stem and hang level in a swell.
+  wall.round('brass',gilt,0,-.027,0,.023,top+.027,.023,10)
+  wall.round('brass',gilt,0,top-.055,0,.073,.055,.084,10)
+  wall.tube('brass',gilt,[[-.265,.011,0],[.265,.011,0]],.025,8)
   for(const e of [-1,1]){
-   const x=e*.241
+   const x=e*.256
+   wall.round('oak',paint,x,.009,0,.177,.045,.213,16)
+   for(const h of [.048,.099])wall.tube('brass',gilt,Array.from({length:17},(_,j)=>[x+.207*Math.sin(j*Math.PI/8),h,.207*Math.cos(j*Math.PI/8)]),.009,6)
+   for(const v of [-1,1]){
+    wall.round('brass',gilt,x,.05,v*.207,.012,.063,.012,7)
+    wall.tube('brass',gilt,[[x,.103,v*.207],[0,top-.074,0]],.008,6)
+   }
    wall.tube('brass',gilt,[[x,0,0],[x,-.087,0],[x,-.087,.052],[x,-.051,.057]],.009,6)
    wall.put('mug',x,-.18,-.044,-Math.PI/2,1.02)
   }
-
  }
 }
 
@@ -1067,7 +1085,7 @@ function curios(m,c,s,palette,contents){
   turn(small,(o,u)=>{o.position.x+=u*.228})
  }else if(hull==='brig'){
   small.put('owl',0,0,0,Math.PI+.32,.91)
-  turn(small,(o,u,k)=>{o.rotation.y=-1.16*u;o.position.y+=.069*Math.abs(sin(PI*u));o.rotation.z=.141*u*sin(13*k)})
+  turn(small,(o,u,k)=>{o.rotation.y=1.03*u;o.position.y+=.069*sin(PI*u);o.rotation.z=.17*sin(PI*u)*sin(13*k)})
  }else if(hull==='crown'){
   base.round('brass',gilt,0,0,0,.116,.056,.076,18)
   base.round('brass',gilt,0,.054,0,.076,.119,.144,18)
