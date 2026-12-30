@@ -3,12 +3,12 @@ import {Vector3,Color} from 'three/webgpu'
 import {uniformArray,uniform,int,vec3,mix,smoothstep} from 'three/tsl'
 import {field} from '../shared/grove.js'
 
-// The crown survey gives occupied diameter. Leave the transparent
-// outer quarter of the portrait free and share the scale across levels.
+// A measured crown includes its outer sprays. Fit the occupied span
+// of the sheet and keep the same width down to the individual boughs.
 export function spread(n){
  // Young open-grown pines keep broad skirts almost to the ground.
  if(n.young)return 1.65
- return n.diameter?Math.min(1.95,Math.max(.54,n.diameter/(1.5*crownWidth[n.form]*n.s))):1
+ return n.diameter?Math.min(1.38,Math.max(.54,n.diameter/(1.82*crownWidth[n.form]*n.s))):1
 }
 
 // Multipliers for the photographed sprays, in treeNames order. The old white

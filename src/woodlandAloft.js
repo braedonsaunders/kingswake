@@ -143,8 +143,10 @@ function picture(air,light,shadow,count,cast,patches){
   else{
    // The picture already holds the shade within a branch. Let the
    // normal light the crown without burying its inner needles twice.
-   const leaf=value.div(value.add(.14)).mul(.063).add(.052)
-   paint=mix(paint,vec3(.77,1,.46).mul(leaf),.95)
+   // The inner forks sit in shade. Tips catch light above them,
+   // with broken coverage where individual twigs meet the sky.
+   const leaf=value.div(value.add(.1)).mul(.12).add(.033)
+   paint=mix(paint,vec3(.76,1,.42).mul(leaf),.9)
   }
   paint=paint.mul(tint)
   paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
@@ -152,10 +154,10 @@ function picture(air,light,shadow,count,cast,patches){
   let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
   if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
   const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
-  const sky=mix(count?.62:.87,1,open).mul(normal.y.mul(count?.38:.13).add(count?.62:.87))
+  const sky=mix(count?.62:.73,1,open).mul(normal.y.mul(count?.38:.13).add(count?.62:.73))
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
-  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.24).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.27).add(count?.14:.47).max(0))))
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.24).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.33).add(count?.14:.46).max(0))))
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
   return haze(paint.mul(light,1/Math.PI),positionWorld)
  })()
