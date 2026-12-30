@@ -1,7 +1,7 @@
 import {angle,swing} from './swing.js'
-import {furnitureCollision,furniture,atStation} from './workshop.js'
-import {hulls} from './navy.js'
-import {form,hullPlan,companion} from './hullDeck.js'
+import {furnitureCollision,furniture,atStation,placementError} from './workshop.js'
+import {hulls,offset} from './navy.js'
+import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 // The stern narrows towards the counter. Small ships need a raised companion
@@ -15,7 +15,9 @@ export function cabinOf(hull){
  const centre=z+.27+span
  const fitted=span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
  if(span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
- const plan={top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const sliding=f.beam<2.65
+ const glass=hull==='swift'?{paint:0x375e61,cloth:0x476c74,panes:3}:null
+ const plan={glass,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan
@@ -43,15 +45,44 @@ export function cabinUse(s,q){
  }
  if(near(c,1.83))return s.cabinOpen?'close':'open'
 }
+// From outside the opening is a coaming. The open end takes you below as
+// soon as you step between its cheeks. Reconstruct the level from height
+// as the moored walk stores world coordinates, without a deck number.
+function descend(a,q,X,Z){
+ const {top,foot,x,dir,lip,y,height,fore,aft,lane}=a
+ const shaft=(u,v)=>abs(u-x)<.36&&(v-top)*dir>=-.34&&(v-foot)*dir<=0
+ const stairs=shaft(q.x,q.z)&&abs(q.y-height(q.z))<.35
+ const below=abs(q.y-y)<.23&&q.z>=fore-.22&&q.z<=aft+.22
+ if(!stairs&&!below&&!(shaft(X,Z)&&(q.z-top)*dir<=-.22&&abs(q.y-lip)<.22))return false
+ for(const [u,v] of [[X,Z],[q.x,Z],[X,q.z]]){
+  if(u===q.x&&v===q.z)continue
+  if(stairs&&(v-top)*dir<-.34){
+   Object.assign(q,{x:u,y:lip,z:v,level:0})
+   break
+  }
+  if(shaft(u,v)&&abs(q.y-height(v))<.4){
+   Object.assign(q,{x:u,y:height(v),z:v,level:2.5})
+   break
+  }
+  if((v-foot)*dir>=0&&abs(q.y-y)<.4&&v>=fore-.22&&v<=aft+.22&&
+   (abs(u)<lane||abs(u-x)<.36&&abs(v-foot)<.75)){
+   Object.assign(q,{x:u,y,z:v,level:3})
+   break
+  }
+ }
+ return true
+}
+
 // Keep a cabin floor and the weather deck distinct even on the smallest
 // packet. One stair is the only route between the cabin and the waist.
 export function paceCabin(hull,q,dx,dz,open=false,ship){
- const c=cabinOf(hull),d=hullPlan(hull)
- const k=swing(open,ship?.cabinMotion),tip=c.x-c.w+2*c.w*cos(angle*k)
+ const c=cabinOf(hull),d=hullPlan(hull),a=lowerDeck(hull)
+ const k=swing(open,ship?.cabinMotion),tip=c.x-c.w+2*c.w*(c.sliding?1-k:cos(angle*k))
  const clear=x=>k>.99||x>tip+.13
  const steps=Math.max(1,Math.ceil(hypot(dx,dz)/.15))
  for(let i=0;i<steps;i++){
   const X=q.x+dx/steps,Z=q.z+dz/steps
+  if(a&&descend(a,q,X,Z))continue
   const below=inCabin(c,q),door=q.y<c.sill+.16&&abs(X-c.x)<c.w-.13
   if(!below&&(!door||!clear(X)||Z<c.z-.32||q.z>c.z)){
    // No walking through the companion hood from above.
@@ -110,4 +141,78 @@ export function ladderSide(s,q){
  const local=shipLocal(s,{...q,aboard:true}),f=form(s.hull)
  if(abs(local.z)>f.half+2.8||abs(local.x)>f.width(max(-1,min(1,local.z/f.half)))+3.4)return 0
  return local.x<0?-1:1
+}
+
+// Old fittings use absolute ship coordinates. Leave everything that still
+// fits alone, including its id, contents, ownership and revision.
+export function refitCabin(ship){
+ if(!ship?.furniture?.length||!hulls[ship.hull])return ship
+ const b=cabinBase(ship),fixed=[],loose=[]
+ for(const f of b.furniture){
+  if(!furniture[f.kind]||!placementError({...b,furniture:fixed},f))fixed.push(f)
+  else loose.push(f)
+ }
+ if(!loose.length)return ship
+ b.furniture=fixed
+ const moved=new Map()
+ for(const f of loose){
+  let best=null,score=Infinity
+  for(const r of [f.r,(f.r+1)%4]){
+   const q={...f,r}
+   for(let i=-Math.round(b.span*20);i<=Math.round(b.span*20);i++){
+    q.x=i/20
+    if(abs(q.x-f.x)>score)continue
+    for(let j=Math.ceil((b.z-b.span)*20);j<=(b.z+b.span)*20;j++){
+     q.z=j/20
+     const d=hypot(q.x-f.x,q.z-f.z)
+     if(d>=score||placementError(b,q))continue
+     best={...q};score=d
+    }
+   }
+  }
+  // A full room may have nowhere to turn a large piece. It must still
+  // belong to its owner and be available to put back into stores.
+  fixed.push(best||f)
+  if(best)moved.set(f,best)
+ }
+ return {...ship,furniture:ship.furniture.map(f=>moved.get(f)||f)}
+}
+
+// Work in ship coordinates even for a moored ship saved in lake metres.
+export function safeAboard(s,q){
+ if(!q||!hulls[s?.hull])return q
+ const d=hullPlan(s.hull),c=cabinOf(s.hull),a=lowerDeck(s.hull)
+ if(a&&abs(q.y-a.y)<.1&&abs(q.x)<=a.lane&&q.z>a.fore-.22&&q.z<a.aft+.22)return q
+ if(a&&abs(q.x-a.x)<.36&&q.z>=a.z-a.run&&q.z<=a.z&&abs(q.y-a.height(q.z))<.2)return q
+ let nearest,score=Infinity
+ const consider=(x,y,z)=>{
+  const dist=hypot(x-q.x,y-q.y,z-q.z)
+  if(dist<score){score=dist;nearest={...q,x,y,z}}
+ }
+ if(inCabin(c,q)&&q.z>c.z){
+  const base=cabinBase(s)
+  const inside=(x,z)=>{
+   if(abs(x)>c.f.width(z/d.half)-.38||z<c.z+.23||z>c.end-.16)return
+   const shaft=abs(x-c.x)<c.w-.13
+   if(z<c.z+c.run-.18&&!shaft&&abs(x-c.x)<c.w+.12)return
+   if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return
+   const y=shaft?c.height(z):c.floor
+   if(!furnitureCollision(base,x,y,z,.19))consider(x,y,z)
+  }
+  inside(q.x,q.z)
+  if(!nearest)for(let z=c.z+.24;z<c.end-.15;z+=.05)for(let x=-d.B/2;x<d.B/2;x+=.05)inside(x,z)
+ }else{
+  const f=d.free(q.x,q.z,q.y)
+  if(f)consider(q.x,f[0],q.z)
+ }
+ if(!nearest)for(const o of d.spots)consider(o.x,o.y,o.z)
+ return score<.001?q:nearest||q
+}
+export function restoreCabins(p){
+ for(const key of ['ship','own'])if(p[key])p[key]=refitCabin(p[key])
+ if(p.ships)p.ships=p.ships.map(refitCabin)
+ const s=p.ship,q=p.travel
+ if(!s||!q?.aboard||q.gang||q.swim||q.deck||q.fall)return
+ const local=shipLocal(s,q),at=safeAboard(s,local)
+ if(local!==at)Object.assign(q,offset(s,at.x,at.z),{y:at.y})
 }
