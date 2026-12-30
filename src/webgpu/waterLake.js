@@ -489,7 +489,11 @@ export function lakeMaterial(u,quality,cast){
    const local=smoothstep(2,9,across).oneMinus().mul(smoothstep(.16,.47,d.y))
    colour.assign(mix(colour,woods,treeline.mul(.95,shade.oneMinus(),local.oneMinus())))
    if(detailed){
-    const still=smoothstep(.09,.48,seaPower).oneMinus().mul(smoothstep(25,74,range).oneMinus(),smoothstep(.08,.3,sweep).oneMinus())
+    // A calm reach can show the opposite wood far beyond the near
+    // ledges. Follow that narrow silhouette out to the far bank, so
+    // the chart's flat shade never replaces the reflected trunks.
+    const farBank=treeline.mul(smoothstep(150,365,range).oneMinus(),smoothstep(8,25,cameraPosition.y).oneMinus())
+    const still=smoothstep(.09,.48,seaPower).oneMinus().mul(max(smoothstep(25,74,range).oneMinus(),farBank),smoothstep(.08,.3,sweep).oneMinus())
     If(still.greaterThan(.01).and(d.y.greaterThan(.004)),()=>{
      const distance=sill.pow2().mul(5000)
      // Over the ledge the first dry chart cell jumps from a nearby
