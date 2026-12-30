@@ -322,13 +322,12 @@ function workShore(world,p,a,notify){
  if(k==='shovel'||k==='drill'){
   const stroke=k==='shovel'&&Number.isInteger(a.stroke)&&a.stroke>=0&&a.stroke<=3?a.stroke:2
   const fill=k==='shovel'&&a.fill===true
-  if(fill&&!have(materials(w,p),{stone:1}))return notify('One stone needed for fill')
   const width=k==='shovel'?a.width:undefined
   const check=digCheck({atlas,v,q,tool:k,stroke,width,fill,earthCount:world.earth.length,people:[...world.active.values()]})
   if(!check.ok)return notify(check.notice)
   const {hit}=check
-  if(fill)pay(materials(w,p),{stone:1})
-  else{
+  // What was dug out can be put back, or a bank raised, for nothing.
+  if(!fill){
    const spoil=(p.spoil||0)+spoilFor(stroke,width)
    if(spoil>=8&&!gather(world,p,{stone:1}))return
    p.spoil=spoil>=8?spoil-8:spoil

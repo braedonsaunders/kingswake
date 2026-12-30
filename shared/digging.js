@@ -58,7 +58,7 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,fill=false,earthCount=0,
   const narrower=!fill&&tool==='shovel'&&hit.r>.5&&hit.y-.46>=BEDROCK
   return {ok:false,reason:'bedrock',hit,depth:0,
    prompt:narrower?'Bedrock limit (−7.5 m) for this blade · Press R for Detail or [ to narrow':'Bedrock reached (−7.5 m below lake) · Dig sideways, move to higher ground, or fill',
-   notice:narrower?'Too close to bedrock (−7.5 m) for a '+(hit.r*2).toFixed(2)+' m blade. Press R for Detail or [ to narrow, or dig higher ground.':'Bedrock reached (−7.5 m below lake). Dig sideways, move to higher ground, or right-click to fill with stone.'}
+   notice:narrower?'Too close to bedrock (−7.5 m) for a '+(hit.r*2).toFixed(2)+' m blade. Press R for Detail or [ to narrow, or dig higher ground.':'Bedrock reached (−7.5 m below lake). Dig sideways, move to higher ground, or right-click to fill.'}
  }
  if(Number.isFinite(hit.level)){
   const depth=Math.max(0,hit.y-q.y)
