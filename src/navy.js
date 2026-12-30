@@ -1,4 +1,5 @@
 import {stoppedByChain} from '../shared/sluice.js'
+import {skipper} from '../shared/seaTalk.js'
 import {alongsidePost} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
@@ -1208,6 +1209,21 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   g.note?.('Prudence has gone quiet  ·  She is looking to '+(port<star?'port':'starboard'))
  }
  function portByConvoy(){return port(escort(g.w,g.p)?.target)}
+ let heard=0
+ function calls(s){
+  const list=g.w.fleet.events
+  if(!list.length||list.at(-1).n<=heard)return
+  for(const e of list){
+   if(e.n<=heard)continue
+   heard=e.n
+   const part=skipper[e.captain]
+   if(!part)continue
+   const key=e.line||'beaten'
+   if(e.line?e.id!==s.id:range(s,e)>650)continue
+   if(key.startsWith('taunt')&&s.hp<=specs(s).hp*.2)continue
+   g.sound?.words?.(part.lines[key].text,{by:part.by,voice:part.who,rank:key==='beaten'?4:2})
+  }
+ }
  // The seconds that really went by, where the rest of the picture allows only a tenth.
  let whole=.1,drew=0
  function update(dt,cam){
@@ -1216,6 +1232,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   if(!enabled)return {x:s.x,z:s.z,yaw:s.yaw,speed:0,yard:true,wind:windAt(g.w.time).yaw}
   if(active!==s.active||owner!==s.id)reset()
+  if(s.active&&!s.lost)calls(s)
   if(!!s.lost!==losing){
    losing=!!s.lost;ui.classList.toggle('nv-lost',losing)
    if(losing){
