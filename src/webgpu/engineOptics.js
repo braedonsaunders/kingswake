@@ -2,6 +2,8 @@ import * as T from 'three/webgpu'
 import {Fn,Loop,If,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,textureSize} from 'three/tsl'
+import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
+import {sharedLight} from './light.js'
 import {frameGraph} from './graph.js'
 
 const HAND=.02
@@ -72,9 +74,9 @@ function eye(q,z,u){
  const inv=z.lessThan(0).select(u.handInverse,u.inverse)
  return vec3(q.mul(2).sub(1).mul(inv,vec2(1,-1)),-1).mul(abs(z))
 }
-function combine(image,lin,shade,z,raw,u){
+function combine(image,lin,shade,z,raw,u,air,quality){
  const seen=sample(image),c=seen.rgb.toVar(),px=pixel(lin)
- If(z.lessThan(110),()=>{
+ if(shade)If(z.lessThan(110).and(raw.lessThan(1)),()=>{
   const grid=st.div(px).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(px)
   const sum=float(0).toVar(),n=float(0).toVar()
   for(let j=0;j<4;j++){
@@ -85,12 +87,7 @@ function combine(image,lin,shade,z,raw,u){
   const ao=sum.div(n),l=luma(c),tint=c.div(max(l,.0001)),many=max(vec3(ao),tint.mul(ao.oneMinus()).mul(.34).add(1).mul(ao))
   c.mulAssign(mix(many,vec3(1),smoothstep(.5,2.6,l).mul(.55)))
  })
- // Blue air builds up sooner than the thick haze on the horizon.
- If(u.under.lessThan(.5).and(u.clearDay.greaterThan(0)).and(raw.lessThan(1)).and(z.greaterThan(35)),()=>{
-  const ray=u.viewTo.mul(eye(st,z,u)),d=length(ray),face=max(0,dot(ray,u.lightDir).div(d))
-  const path=clamp(min(u.visibility,.00032).mul(d).sub(.018).mul(1.45),0,1)
-  c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
- })
+ if(air)atmosphere(c,eye(st,z,u),z,raw,lin,air,u,quality)
  return vec4(max(c,0),seen.a)
 }
 
@@ -227,9 +224,13 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const u={viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter'])u[k]=uniform(new T.Vector2())
+ const air=weather.turbulence?.value?airUniforms(u,weather):null
+ const shadows=air&&!low?sharedLight(renderer).shadows:null
  const buffers=mrt({output,velocity}).setClearColor('velocity',0,0)
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
- let w,h,turn=0
+ const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
+ const gone=new T.Vector3(),went=new T.Vector3()
+ let w,h,turn=0,wentIn=.016
  function draw(scene,eye,held){
   if(eye.coordinateSystem!==T.WebGPUCoordinateSystem){eye.coordinateSystem=T.WebGPUCoordinateSystem;eye.updateProjectionMatrix()}
   const clip=held?u.handClip:u.clip,inverse=held?u.handInverse:u.inverse
@@ -245,7 +246,11 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   try{renderer.render(scene,eye)}
   finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }
- graph.pass('world',{writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({write,frame}){
+ graph.pass('world',{reads:[{name:'output',before:true},{name:'depth',before:true}],writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({read,write,frame}){
+  if(weather.echo){
+   weather.echo.value=read('output',{before:true}).value
+   weather.echoDepth.value=read('depth',{before:true}).value
+  }
   renderer.setRenderTarget(write('output'))
   renderer.setMRT(low?null:buffers)
   if(renderer.late){renderer.late.world=write('output');renderer.late.buffers=renderer.getMRT()}
@@ -272,12 +277,21 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    quad.render(renderer)
   }})
  }
- const picture=low?'output':'picture'
+ const picture=low?'mixed':'picture'
+ pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(sample(r('depth')).r)))
  if(!low){
-  pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(sample(r('depth')).r)))
   pass('contact',['linear'],'shade',.6,r=>contact(r('linear'),u,quality==='high'))
   pass('soften',['linear','shade'],'soft',.15,r=>soften(r('linear'),r('shade')))
-  pass('combine',['output','linear','soft','depth'],'mixed',.3,r=>combine(r('output'),r('linear'),r('soft'),viewZ(sample(r('depth')).r),sample(r('depth')).r,u))
+ }
+ if(air){
+  pass('shafts',['linear'],'beams',.4,r=>shafts(r('linear'),u,shadows,quality==='high'))
+  pass('calm',['linear','beams'],'air',.1,r=>calm(r('linear'),r('beams')))
+ }
+ pass('combine',['output','linear','depth',...low?[]:['soft'],...air?['air']:[]],'mixed',.3,r=>{
+  const raw=sample(r('depth')).r
+  return combine(r('output'),r('linear'),!low&&r('soft'),viewZ(raw),raw,u,air&&r('air'),quality)
+ })
+ if(!low){
   graph.target('picture',{history:true})
   pass('resolve',['mixed','depth','velocity',{name:'picture',before:true}],'picture',.8,r=>resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u))
  }
@@ -305,29 +319,50 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   graph.resize(size.x,size.y)
   if(resize){
    w=x;h=y
-   graph.target('output',{width:w,height:h})
-   graph.target('depth',{width:w,height:h,depth:true})
+   graph.target('output',{width:w,height:h,history:true})
+   graph.target('depth',{width:w,height:h,depth:true,history:true})
+   const half={width:Math.ceil(w/2),height:Math.ceil(h/2)}
+   graph.target('linear',{...half,format:'r32float'})
+   if(air)for(const name of ['beams','air'])graph.target(name,{width:Math.ceil(w/4),height:Math.ceil(h/4)})
+   graph.target('mixed',{width:w,height:h})
    if(!low){
     graph.target('velocity',{width:w,height:h,format:'rg16float',nearest:true})
-    const half={width:Math.ceil(w/2),height:Math.ceil(h/2)}
-    graph.target('linear',{...half,format:'r32float'})
     for(const name of ['shade','soft'])graph.target(name,{...half,format:'r8unorm'})
-    graph.target('mixed',{width:w,height:h})
    }
   }
   const under=weather.submerged?.value??0
-  u.fresh.value=resize||under!==u.under.value||previous.distanceTo(camera.position)>5?1:0
+  gone.copy(camera.position).sub(previous)
+  const jump=gone.distanceTo(went.multiplyScalar(dt/Math.max(.001,wentIn)))
+  u.fresh.value=resize||under!==u.under.value||jump>5+.6*went.length()?1:0
+  if(u.fresh.value)went.set(0,0,0);else went.copy(gone)
+  wentIn=dt
+  const far=camera.far
+  if(under)camera.far=32
+  if(under||camera.coordinateSystem!==T.WebGPUCoordinateSystem){
+   camera.coordinateSystem=T.WebGPUCoordinateSystem;camera.updateProjectionMatrix()
+  }
   camera.updateMatrixWorld(true)
   u.viewTo.value.setFromMatrix4(camera.matrixWorld)
   u.clearDay.value=weather.clearDay?.value??0;u.visibility.value=weather.visibility?.value??0
   if(weather.lightDir)u.lightDir.value.copy(weather.lightDir.value)
   if(weather.air)u.air.value.copy(weather.air.value)
+  view.extractRotation(camera.matrixWorldInverse)
+  clipNow.multiplyMatrices(camera.projectionMatrix,view)
+  if(weather.echo){
+   weather.echoFrom.value.multiplyMatrices(clipWas,scratch.makeTranslation(gone.x,gone.y,gone.z))
+   weather.echoReady.value=u.fresh.value?0:1
+  }
   previous.copy(camera.position)
   u.under.value=under;u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
   u.owl.value=weather.owl?.value??0;u.dt.value=Math.min(.1,dt);u.frame.value=turn
   turn=(turn+1)%(scale<.75?24:12)
   u.jitter.value.set(low?0:.5-halton(turn+1,2),low?0:halton(turn+1,3)-.5)
-  graph.run({scene,hold})
+  air?.(camera)
+  try{graph.run({scene,hold})}finally{
+   clipWas.copy(clipNow)
+   if(weather.echo)weather.echoClip.value.set(camera.near,camera.far)
+   if(under){camera.far=far;camera.updateProjectionMatrix()}
+  }
  }
  develop.graph=graph
  return develop

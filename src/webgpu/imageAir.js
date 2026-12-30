@@ -1,0 +1,203 @@
+import * as T from 'three/webgpu'
+import {If,Loop,Break,float,vec2,vec3,vec4,mat4,uniform,texture,screenUV as st,screenCoordinate,screenSize,
+ mix,min,max,abs,dot,length,normalize,fract,floor,smoothstep,refract,textureSize} from 'three/tsl'
+import {row,noise,shelter,dither,rim} from './lightField.js'
+import {sway,swayed} from '../../shared/fog.js'
+
+const jitter=()=>dither(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)))
+const tap=(t,q=st)=>t.sample(q).level(0)
+const sun=u=>refract(u.lightDir.negate(),vec3(0,1,0),.75).negate()
+const overhead=(q,s)=>q.xz.sub(s.xz.mul(q.y.div(s.y)))
+const flip=q=>vec2(q.x,q.y.oneMinus())
+
+export function airUniforms(u,weather){
+ const white=new T.Color(.86,.9,.93),direction=new T.Vector3()
+ Object.assign(u,{at:uniform(new T.Vector3()),waterEye:uniform(new T.Vector3()),disk:uniform(new T.Vector3()),
+  radiance:uniform(new T.Color()),wallTint:uniform(new T.Color()),wall:uniform(new T.Vector4()),
+  drift:uniform(0),wander:uniform(0),gold:uniform(0),field:texture(weather.turbulence.value)})
+ return camera=>{
+  const {x,y,z}=camera.position,m=camera.projectionMatrix.elements
+  u.at.value.copy(camera.position);u.waterEye.value.set(x%128,y,z%128)
+  u.drift.value=weather.drift.value;u.wander.value=weather.wander?.value??0;u.gold.value=weather.gold.value
+  u.radiance.value.copy(weather.radiance.value)
+  if(weather.wall)u.wall.value.copy(weather.wall.value)
+  u.wallTint.value.copy(u.air.value).lerp(white,.55*u.day.value*(1-.75*u.gold.value)).multiplyScalar((.55+.42*u.day.value)*(1-.8*u.dusk.value))
+  direction.copy(weather.sunDir.value).transformDirection(camera.matrixWorldInverse)
+  const along=Math.max(.1,-direction.z)
+  u.disk.value.set(.5+.5*direction.x*m[0]/along,.5-.5*direction.y*m[5]/along,T.MathUtils.smoothstep(-direction.z,.7,.94)*u.day.value)
+ }
+}
+
+// Both margins lean with the bank seen by the boat. The noise breaks the
+// roof into heads and opens windows in it when looking down from the air.
+function throughWall(c,p,u,steps){
+ const {wall,at,drift,wander,lightDir}=u
+ const field=(q,lod)=>u.field.sample(q).level(lod)
+ const lean=z=>sway.reduce((v,[a,b,k])=>v.add(z.mul(b).add(k).sin().mul(a)),float(0)).mul(wander)
+ function heads(q,lod){
+  const a=field(q.mul(.0013),lod).rg,mid=field(q.yx.mul(.0047).add(a.g.mul(.06),.37),lod).r
+  const hill=n=>abs(n.mul(2).sub(1)).oneMinus()
+  return hill(a.r).mul(42).add(hill(mid).mul(24)).sub(41)
+ }
+ function bank(q,lod){
+  const front=wall.y.add(lean(q.z)),back=wall.x.add(lean(q.z.add(3100))),along=q.x.sub(front)
+  const face=min(q.x.sub(back),front.sub(q.x)).toVar(),roof=wall.z.mul(.82).sub(q.y).toVar()
+  const high=smoothstep(64,180,at.y).mul(wander)
+  If(high.greaterThan(0),()=>{
+   const uv=vec2(q.z,q.x.sub(wall.y).sub(drift.mul(.45))).mul(.00019)
+   const curl=field(uv,lod).rg.sub(.5),cell=field(uv.mul(2.3).add(curl.mul(.045)),lod).g.sub(.5)
+   const gaps=smoothstep(.03,.38,curl.x.add(cell.mul(.57)))
+   face.subAssign(high.mul(gaps.mul(420).add(66,cell.mul(120))))
+   roof.subAssign(high.mul(gaps.mul(87).add(8,cell.mul(31))))
+  })
+  const deep=min(face,roof).toVar(),heap=float(0).toVar()
+  If(face.lessThan(roof.add(60)),()=>{
+   heap.assign(heads(vec2(q.z,q.y.mul(1.3).sub(drift.mul(1.4))),lod))
+   face.addAssign(heap)
+  })
+  If(roof.lessThan(deep.add(60)),()=>{
+   const k=heads(vec2(q.z,along.sub(drift.mul(.6))).mul(.8),lod)
+   heap.assign(face.lessThan(roof.add(k)).select(heap,k))
+   roof.addAssign(k.mul(.8).add(field(vec2(q.z,along.mul(.3)).mul(.00031),0).r.sub(.52).mul(58),
+    field(vec2(q.z,along.mul(.4)).mul(.00097).add(.3),0).g.sub(.5).mul(34)))
+  })
+  const h=roof.sub(face).mul(.5/16).add(.5).saturate()
+  return vec2(mix(roof,face,h).sub(h.mul(16,h.oneMinus())),heap)
+ }
+ const d=u.viewTo.mul(normalize(p)),safe=x=>abs(x).lessThan(.00001).select(.00001,x)
+ const room=wander.mul(swayed).add(34),a=wall.x.sub(room).div(safe(d.x)),b=wall.y.add(room).div(safe(d.x))
+ const bottom=at.y.add(3).negate().div(safe(d.y)),top=wall.z.mul(1.5).sub(at.y).div(safe(d.y))
+ const lo=max(max(0,min(a,b)),min(bottom,top)),hi=min(min(min(length(p),16000),max(a,b)),max(bottom,top))
+ If(hi.greaterThan(lo),()=>{
+  const up=normalize(lightDir.mul(vec3(1.1,.5,1.1)).add(vec3(0,.5,0)))
+  const t=lo.toVar(),veil=float(1).toVar(),glow=vec3(0).toVar(),lod=lo.mul(.0011).log2().clamp(0,3)
+  const halo=max(0,dot(d,lightDir)).pow(5),above=smoothstep(76,170,at.y).mul(wander)
+  Loop(steps,({i})=>{
+   const q=d.mul(t).add(vec3(0,at.yz)).toVar(),shape=bank(q,lod).toVar(),s=shape.x,far=smoothstep(90,520,t)
+   const stride=max(6,abs(s).mul(.62)).add(t.mul(.008)).mul(i.equal(0).select(jitter().mul(.65).add(.35),1))
+   const step=min(stride,hi.sub(t)).toVar(),k=smoothstep(-3,mix(28,12,far),s).mul(mix(.036,.13,far),wall.w).toVar()
+   If(above.greaterThan(0),()=>{
+    const thick=smoothstep(0,330,min(q.x.sub(wall.x),wall.y.sub(q.x)).add(lean(q.z).mul(.48)))
+    k.mulAssign(mix(1,thick.mul(.095).add(.028).mul(smoothstep(0,wall.z.mul(.95),q.y).oneMinus()),above))
+   })
+   If(k.greaterThan(.0002),()=>{
+    const fold=smoothstep(-26,24,shape.y),away=s.sub(bank(q.add(up.mul(20)),lod).x)
+    const lit=smoothstep(-8,30,away),tall=q.y.div(wall.z).saturate()
+    const fog=u.wallTint.mul(tall.mul(.24).add(.44,lit.mul(.5,tall.mul(.65).add(.35))),fold.mul(.4).add(.66))
+    const light=u.radiance.mul(lit.mul(.035).add(halo.mul(.1,smoothstep(10,60,s).mul(.7).oneMinus())))
+    const pass=k.mul(step).negate().exp()
+    glow.addAssign(fog.add(light).mul(veil,pass.oneMinus()));veil.mulAssign(pass)
+    If(veil.lessThan(.015),()=>{Break()})
+   })
+   t.addAssign(step)
+   If(t.greaterThanEqual(hi),()=>{Break()})
+  })
+  c.assign(glow.div(max(.001,veil.oneMinus())).mul(veil.oneMinus()).add(c.mul(veil)))
+ })
+}
+
+// Stop at the first surface. A ray samples both shadow cascades in the
+// same coordinates as the surface shaders, including the feathered rim.
+export function shafts(lin,u,shadows,high){
+ const z=tap(lin).r,depth=z.lessThan(0).select(200,min(z,200))
+ const p=vec3(st.mul(2).sub(1).mul(u.inverse,vec2(1,-1)),-1).mul(depth)
+ const ray=normalize(p),dir=u.viewTo.mul(ray),len=length(p),turn=jitter(),out=vec4(0).toVar()
+ If(u.under.greaterThan(.5),()=>{
+  const s=sun(u),origin=overhead(u.waterEye,s).add(vec2(.137,-.081).mul(u.drift)),axis=overhead(dir,s)
+  const n=high?20:12,distance=min(len,15),sum=float(0).toVar()
+  Loop(n,({i})=>{
+   const t=float(i).add(turn).mul(distance).div(n),q=origin.add(axis.mul(t))
+   const field=u.field.sample(q.div(16)).level(.3)
+   const focus=smoothstep(.58,.87,field.b.add(field.g.sub(.5).mul(.49))),y=u.waterEye.y.add(dir.y.mul(t))
+   sum.addAssign(focus.mul(min(0,y).mul(.155).sub(t.mul(.159)).exp()))
+  })
+  out.a.assign(sum.mul(distance.div(n),max(0,dot(dir,s)).pow(2).mul(.53).add(.17)))
+ }).Else(()=>{
+  const light=vec3(0).toVar()
+  if(shadows){
+   const n=high?16:10,reach=min(len,85),face=max(0,dot(dir,u.lightDir)),sum=float(0).toVar()
+   const phase=face.pow(7).mul(.5).add(.055,face.pow(2).mul(.3))
+   const a=shadows.matrix.mul(vec4(u.at,1)),b=shadows.matrix.mul(vec4(dir,0)),wide=mat4(row(8),row(9),row(10),row(11))
+   Loop(n,({i})=>{
+    const f=float(i).add(turn).div(n),t=reach.mul(f,f),dt=reach.mul(f.mul(2).add(.02)).div(n)
+    const q=a.add(b.mul(t)).xyz,edge=rim(q.xy.sub(.5)),lit=float(1).toVar()
+    If(edge.lessThan(.495),()=>{lit.assign(texture(shadows.maps.near.depthTexture,flip(q.xy)).compare(q.z.sub(.0004)))})
+    If(edge.greaterThan(.44),()=>{
+     const w=wide.mul(vec4(q,1)),e=rim(w.xy.sub(.5)),far=float(1).toVar()
+     If(e.lessThan(.495),()=>{far.assign(texture(shadows.maps.far.depthTexture,flip(w.xy)).compare(w.z.sub(.001)))})
+     lit.assign(mix(lit,mix(far,1,smoothstep(.42,.495,e)),smoothstep(.44,.495,edge)))
+    })
+    const at=u.at.add(dir.mul(t)),grain=tap(noise,fract(at.xz.div(37).add(row(3).w.mul(.004)))).r
+    const dust=at.y.sub(2).max(0).mul(-.05).exp().mul(grain.mul(.6).add(.7)).toVar()
+    If(row(5).w.greaterThan(0),()=>{dust.mulAssign(mix(5,1,shelter(at).x))})
+    sum.addAssign(lit.mul(dust,dt,t.mul(-.012).exp()))
+   })
+   const gain=u.gold.mul(3.2).add(1,smoothstep(.1,.5,u.lightDir.y).oneMinus().mul(1.6))
+   light.assign(u.radiance.mul(sum,.0014,gain,phase,4))
+  }
+  If(u.disk.z.greaterThan(.001),()=>{
+   const way=u.disk.xy.sub(st),far=length(way.mul(u.inverse)),streak=float(0).toVar()
+   Loop(12,({i})=>{
+    const f=float(i).add(turn).div(12)
+    streak.addAssign(smoothstep(24,108,tap(lin,st.add(way.mul(f,.86))).r).mul(f.mul(.72).oneMinus()))
+   })
+   light.addAssign(u.radiance.mul(mix(.05,.11,u.gold),streak,u.disk.z,.13,far.mul(-4.1).exp(),smoothstep(.4,6,abs(z))))
+  })
+  out.assign(vec4(light.mul(z.lessThan(0).select(.035,1)),0))
+ })
+ return out
+}
+
+export function calm(lin,source){
+ const z=tap(lin).r,n=float(1).toVar(),sum=tap(source).toVar()
+ for(let i=0;i<8;i++){
+  const a=i*.785398,q=st.add(vec2(Math.cos(a),-Math.sin(a)).mul(i%2?2.7:1.5).div(screenSize))
+  const w=max(.02,abs(tap(lin,q).r.sub(z)).div(abs(z).mul(.2).add(.2)).oneMinus())
+  sum.addAssign(tap(source,q).mul(w));n.addAssign(w)
+ }
+ return sum.div(n)
+}
+
+function lightInAir(lin,air,z){
+ const cell=vec2(2).div(vec2(textureSize(lin))),grid=st.div(cell).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(cell)
+ const sum=vec4(0).toVar(),n=float(0).toVar(),far=min(z,90)
+ for(let j=0;j<4;j++){
+  const o=vec2(j&1,j>>1),q=base.add(o.mul(cell)),b=mix(f.oneMinus(),f,o),d=tap(lin,q).r
+  const delta=d.lessThan(0).select(40,abs(min(d,90).sub(far)).div(far.mul(.12).add(.5)))
+  const w=b.x.mul(b.y).add(.002).div(delta.add(.02))
+  sum.addAssign(tap(air,q).mul(w));n.addAssign(w)
+ }
+ return z.lessThan(0).select(vec4(0),sum.div(n))
+}
+
+export function atmosphere(c,p,z,raw,lin,air,u,quality){
+ const beam=lightInAir(lin,air,z)
+ If(u.under.greaterThan(.5),()=>{
+  const path=u.viewTo.mul(p),ray=normalize(path),d=length(path),point=u.waterEye.add(path),s=sun(u)
+  const sunbeam=mix(vec3(.59,1,.87),vec3(1,.81,.43),u.gold).mul(u.day,min(1,u.radiance.r.mul(.72)))
+  const uv=overhead(point,s).div(4)
+  const a=tap(u.field,uv.add(vec2(.014,-.009).mul(u.drift)))
+  const b=tap(u.field,uv.yx.mul(.75).add(a.rb.mul(.038),vec2(-.007,.013).mul(u.drift)))
+  const veins=abs(vec2(a.b.add(b.r.mul(.17)),b.b.add(a.r.mul(.19))).sub(.59))
+  const caustic=min(veins.x,veins.y).mul(-36).exp()
+  const bed=smoothstep(.08,.49,point.y.negate()).mul(smoothstep(4,13,d).oneMinus())
+  const glow=max(0,point.y.negate()).mul(-.135).exp()
+  c.mulAssign(sunbeam.mul(vec3(1.8,1,.59),bed,glow,a.r.mul(.51).add(caustic.mul(2.7))).add(1))
+  If(z.greaterThan(0),()=>{
+   const deep=max(0,u.waterEye.y.negate()),face=max(0,dot(ray,s)),up=smoothstep(-.55,.73,ray.y)
+   const colour=mix(vec3(.002,.021,.035),vec3(.023,.204,.201),up).add(sunbeam.mul(.13,face.pow(5)))
+   const scatter=colour.mul(deep.mul(-.081).exp(),u.day.mul(.71).add(.29))
+   const trans=vec3(-.167,-.105,-.083).mul(max(0,d.sub(.71))).exp()
+   c.mulAssign(vec3(-.108,-.052,-.031).mul(min(deep,max(0,point.y.negate()))).exp())
+   c.assign(mix(scatter,c,trans).add(sunbeam.mul(.2,beam.a,smoothstep(.13,1.8,d))))
+  })
+ }).Else(()=>{
+  c.addAssign(beam.rgb)
+  if(quality!=='low')If(u.clearDay.greaterThan(0).and(raw.lessThan(1)).and(z.greaterThan(35)),()=>{
+   const ray=u.viewTo.mul(p),d=length(ray),face=max(0,dot(ray,u.lightDir).div(d))
+   const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45).saturate()
+   c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
+  })
+  If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,u,quality==='high'?20:quality==='low'?8:14))
+ })
+}
