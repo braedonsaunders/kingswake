@@ -76,11 +76,37 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0')
 export function makeLakebook(g,{modal,resume,note,chart}){
  let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
- const stamp=()=>JSON.stringify([tab,drawer,pad.on,chosen?.quay||chosen?.track?Math.floor((g.w?.time||0)/5):0,g.p.places?.length,g.p.sights?.length,g.p.odd?.length,g.p.oddDays?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length,g.p.waypoint?.x,chosen?.name,chosen?.key])
- let last=''
+ const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.places?.length,g.p.sights?.length,g.p.odd?.length,g.p.oddDays?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
+ let last='',check=0
  const el=k=>document.getElementById('lb-'+k)
  // What has no place on the lake opens out where it stands in the list.
- function row(o,been,extra){const on=chosen?.key===o.key;return `<button class="lb-row ${been?'been':''} ${on?'on':''}" ${on?'autofocus':''} data-lb="see/${o.key}"><b style="font-weight:400">${o.name}</b><span>${extra}</span></button>`+(on&&chosen.x===undefined?`<div class="lb-note" id="lb-note">${told(chosen,true)}</div>`:'')}
+ function row(o,been,extra){
+  return `<button class="lb-row ${been?'been':''}" data-lb="see/${o.key}"><b style="font-weight:400">${o.name}</b><span>${extra}</span></button>`
+ }
+ // Changing the selection should leave the other rows and the scroll position alone.
+ function selectRow(side){
+  const old=side.querySelector('.on')
+  if(old){
+   old.classList.remove('on')
+   if(old.detail!==undefined)old.lastElementChild.textContent=old.detail
+  }
+  side.querySelector('[autofocus]')?.removeAttribute('autofocus')
+  el('note')?.remove()
+  const pick=chosen?.key&&side.querySelector('[data-lb="see/'+CSS.escape(chosen.key)+'"]')
+  if(pick){
+   pick.classList.add('on')
+   if(chosen.x===undefined){
+    pick.insertAdjacentHTML('afterend',`<div class="lb-note" id="lb-note">${told(chosen,true)}</div>`)
+    const canvas=el('note').querySelector('canvas')
+    if(canvas&&chosen.paint)chosen.paint(canvas)
+   }else if(chosen.resource){
+    pick.detail??=pick.lastElementChild.textContent
+    pick.lastElementChild.innerHTML=(pad.on?cap('A'):'')+(sameMark(g.p.waypoint,chosen)?'Clear waypoint':'Set waypoint')
+   }
+  }
+  const focus=pick||side.querySelector('button')
+  focus?.setAttribute('autofocus','')
+ }
  const words={storm:'a blow',clear:'clearing',fog:'fog, from the west',lights:'the lights, after dark'}
  const soon=s=>s<45?'any minute':s<100?'in a minute or so':'in about '+Math.round(s/60)+' minutes'
  function weather(){const q=self(),f=forecast(g.w.time,q.x,q.z);return (f.now==='storm'?'Go in.':'Fair, for now.')+(f.next.length?' Next: '+f.next.map(o=>words[o.what]+' '+soon(o.in)).join(', then ')+'.':' And staying that way.')}
@@ -97,7 +123,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(tab==='legend')return legend()
   if(tab==='resources')return Object.entries(resources).map(([k,[name,tint]])=>
    '<h3><span style="color:'+tint+'">◆</span> '+name+'</h3>'+survey.filter(q=>q.k===k).map(q=>
-    row({key:q.key,name:q.siteName},true,chosen?.key===q.key?(pad.on?cap('A'):'')+(sameMark(g.p.waypoint,q)?'Clear waypoint':'Set waypoint'):(q.length?q.length+' m seam · ':'')+far(q)+' away')).join('')).join('')
+    row({key:q.key,name:q.siteName},true,(q.length?q.length+' m seam · ':'')+far(q)+' away')).join('')).join('')
   if(tab==='places'){
    const groups=new Map(regions.map(([k])=>[k,[]]))
    for(const q of places)groups.get(region(q)).push(q)
@@ -145,7 +171,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   return `<h3>Keepsakes · ${(p.keeps||[]).length} / ${Object.keys(keeps).length}</h3>`+((p.keeps||[]).map(k=>keeps[k]&&row({name:keeps[k].name,key:'k.'+k},true,keeps[k].use?'Useful':'Keepsake')).join('')||'<p class="desc">Your pockets are empty.</p>')+`<h3>Stolen goods · ${(p.returned||[]).length} / ${stolen.length} brought home</h3>`+((p.hauled||[]).map(k=>row({name:stolenById[k].name,key:'t.'+k},p.returned?.includes(k),p.returned?.includes(k)?'Back home':'For '+chart().ports.find(q=>q.id===stolenById[k].port).name)).join('')||'<p class="desc">A family of thieves works the lanes, under black and white sails. Whatever is missing, they have it.</p>')
  }
  // Every part of the book counts its own things.
- function part(k){
+ function counts(){
   const p=g.p,n=(p.echoes||[]).length,heard=listeners.find(r=>r.n>n),ear=[...listeners].reverse().find(r=>r.n<=n),known=(p.places||[]).length,next=nextRank(known),prev=[...ranks].reverse().find(r=>r.n<=known)
   return {
    places:[known,places.length,'waters named',prev?prev.title:'New to the lake','Sail to a water and its name is yours.',next&&next.n-known+' more to '+next.title],
@@ -161,9 +187,9 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    races:[races.filter(r=>p.cups?.[r.id]===3).length,races.length,'gold cups','Contests','Races on the water, races down the pier, and a row of straw targets.'],
    resources:[0,0,'','Resources','Choose a site to see it on the map. The shaded areas show where to look. Smaller deposits occur elsewhere.'],
    legend:[0,0,'','Map symbols','What everything on this map stands for.']
-  }[k]
+  }
  }
- const tally=k=>{const [n,all]=part(k);return k==='legend'||k==='resources'||k==='oddities'?'':all?n+'/'+all:'0'}
+ const tally=(k,allParts=counts())=>{const [n,all]=allParts[k];return k==='legend'||k==='resources'||k==='oddities'?'':all?n+'/'+all:'0'}
  const sign=(svg,name,what='')=>`<div class="lb-sign"><svg viewBox="-14 -14 28 28" aria-hidden="true">${svg}</svg><b>${name}</b><span>${what}</span></div>`
  function legend(){
   const dot=(r,f,s='#1a1816',w=2)=>`<circle r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,anchor=(f,ring,ink)=>`<circle r="12.5" fill="${f}" stroke="${ring}" stroke-width="1.8"/><g transform="scale(.76)" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"><circle cy="-7.6" r="2.2"/><path d="M0 -5.2V8.400M-4.400 -2.200H4.400M-7.600 1.800Q-6.400 8.200 0 8.800 6.400 8.200 7.600 1.800"/></g>`,house=(f,s)=>`<path d="M-7 6V-2L0 -9 7 -2V6Z" fill="${f}" stroke="${s}" stroke-width="1.6"/>`
@@ -211,27 +237,38 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    (o.x===undefined?'':`<div class="row"><button class="secondary small" autofocus data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${o.resource?'<button class="secondary small" data-lb="uses">Uses</button>':g.walker&&!g.walker.deck&&!g.first.locked?'<button class="secondary small" data-lb="ships">Send for a ship</button>':''}${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`))
  }
  function paint(){
-  const panel=el('map')?.closest('.lakebook'),key=stamp()
-  if(!panel||key===last)return
+  const now=performance.now()
+  if(last&&now<check)return
+  check=now+100
+  const page=edition(),key=[page,g.p.waypoint?.x,g.p.waypoint?.z,chosen?.name,chosen?.key,chosen?.quay||chosen?.track?Math.floor(g.w.time/5):0].join('/')
+  if(key===last)return
   last=key
-  const side=el('list'),top=side.dataset.tab===tab?side.scrollTop:0,[n,all,unit,name,text,more]=part(tab)
+  const canvas=el('map'),panel=canvas.closest('.lakebook'),side=el('list')
+  shown=null
+  if(side.edition===page){if(drawer)selectRow(side);canvas.stamp=null;return}
+  side.edition=page
+  const pages=counts(),top=side.dataset.tab===tab?side.scrollTop:0,[n,all,unit,name,text,more]=pages[tab]
   panel.classList.toggle('open',drawer)
-  for(const b of panel.querySelectorAll('.lb-rail button')){const k=b.dataset.lb.slice(4),on=drawer&&k===tab;b.classList.toggle('active',on);b.setAttribute('aria-expanded',on);b.querySelector('b').textContent=tally(k)}
+  for(const b of panel.querySelectorAll('.lb-rail button')){
+   const k=b.dataset.lb.slice(4),on=drawer&&k===tab,count=b.querySelector('b'),value=tally(k,pages)
+   b.classList.toggle('active',on);b.setAttribute('aria-expanded',on)
+   if(count.textContent!==value)count.textContent=value
+  }
   side.dataset.tab=tab
   if(drawer){
    el('head').innerHTML=`<div class="turn">${pad.on?cap('LB'):''}<h2>${parts[tab]}</h2>${pad.on?cap('RB'):''}<button data-lb="shut" class="lb-shut" aria-label="Close this list">‹</button></div>`+(unit?`<small>${name===parts[tab]?'':name+' · '}${n} of ${all} ${unit}${more?' · '+more:''}</small><div class="lb-bar"><i style="width:${all?n/all*100:0}%"></i></div>`:'')+`<p>${text}</p>`
-   side.innerHTML=list();side.scrollTop=top
-   const canvas=el('note')?.querySelector('canvas');if(canvas&&chosen?.paint)chosen.paint(canvas)
-   if(!side.querySelector('[autofocus]'))side.querySelector('button')?.setAttribute('autofocus','')
-  }else side.innerHTML=''
-  const canvas=el('map');canvas.marks=marks();canvas.drawer=drawer;shown=null
+   side.innerHTML=list()
+   selectRow(side)
+   side.scrollTop=top
+  }else side.replaceChildren()
+  canvas.marks=marks();canvas.drawer=drawer
  }
  // The card goes with whatever is picked out, or with what is being pointed at.
  function card(canvas){
-  const box=el('card'),h=canvas.clientHeight,free={left:drawer?RAIL+DRAWER+10:RAIL+10,right:14,top:TOP+8,bottom:BOTTOM+10},crosshair=pad.on&&!drawer&&!canvas.buttons
+  const box=el('card'),h=tools.map.height,free={left:drawer?RAIL+DRAWER+10:RAIL+10,right:14,top:TOP+8,bottom:BOTTOM+10},crosshair=pad.on&&!drawer&&!canvas.buttons
   const m=tools.map,held=crosshair&&chosen?.x!==undefined&&Math.hypot(chosen.x-m.x,chosen.z-m.z)*m.scale<tools.hand()
   // What has been picked out keeps its card for as long as the cross is on it.
-  const at=drag||held?null:crosshair?{x:canvas.clientWidth/2,y:h/2}:hover,q=at&&thing(at.x,at.y),same=q&&chosen&&(q.key?q.key===chosen.key:sameMark(q,chosen)),id=q&&!same?q.key||q.name:null
+  const at=drag||held?null:crosshair?{x:m.width/2,y:h/2}:hover,q=at&&thing(at.x,at.y),same=q&&chosen&&(q.key?q.key===chosen.key:sameMark(q,chosen)),id=q&&!same?q.key||q.name:null
   if(id!==peeking){peeking=id;peekAt=performance.now();if(!id)peek=null}
   if(id&&performance.now()-peekAt>170)peek=q
   const o=peek||(chosen?.x===undefined?null:chosen);canvas.told=false
@@ -251,6 +288,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const canvas=el('map')
   if(!canvas?.clientWidth)return void(raf=0)
   raf=requestAnimationFrame(draw)
+  canvas.track()
   paint()
   const s=g.p.ship,me=self(),m=tools.map,now=performance.now(),dt=Math.min(.05,(now-tick)/1000);tick=now
   // Something under way keeps its card beside it.
@@ -263,12 +301,12 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const changed=tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
   // How wide the paper is only shows once it has been drawn.
   if(home){const to=typeof home==="object"?home:me;home=false;Object.assign(m,over(to,m.zoom))}
-  if(changed||peeking&&shown!==peeking)card(canvas)
+  if((changed||peeking&&shown!==peeking)&&(!drag||shown||chosen))card(canvas)
   prompts(canvas)
  }
  // The named thing under a point of the glass, if there is one.
  function thing(x,y){
-  const m=tools.map,w=el('map').clientWidth/2,h=el('map').clientHeight/2
+  const m=tools.map,w=m.width/2,h=m.height/2
   let best=null,near=tools.hand();for(const q of el('map').marks||[]){const d=Math.hypot(w+(q.x-m.x)*m.scale-x,h+(q.z-m.z)*m.scale-y);if(d<near){near=d;best=q}}
   if(best)return read(best.key)
   const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<tools.hand())
@@ -323,7 +361,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   return chosen
  }
  function pick(key,center=true){
-  chosen=read(key);peek=null
+  chosen=read(key);peek=null;last=''
   if(key[0]==='e'){const e=echoById.get(key.slice(2));if(e?._h&&!e._loaded)ensureEchoText(e).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
   else if(key[0]==='s'){const s=sites.find(o=>o.id===key.slice(2));if(s?.settle?._h&&!s.settle._loaded||s?.land?._h&&!s.land._loaded)ensureSiteText(s).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
   if(center&&chosen?.x!==undefined&&tools){
@@ -427,15 +465,21 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(op==='sail'){mark(g,chosen);resume();g.sailTo?.(chosen)}
    if(op==='off'||op==='see'||op==='pin')last=''
   }
-  const canvas=el('map'),spot=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
-  canvas.onpointerdown=e=>{glide=null;drag={...spot(e),far:0};canvas.setPointerCapture(e.pointerId)}
-  canvas.onpointermove=e=>{
-   const p=spot(e);hover=p
+  const canvas=el('map'),spot=e=>({x:e.clientX,y:e.clientY})
+  let pending
+  canvas.track=()=>{
+   if(!pending)return
+   const p=hover=pending
+   pending=null
    if(!drag)return
    drag.far+=Math.hypot(p.x-drag.x,p.y-drag.y)
    tools.pan(p.x-drag.x,p.y-drag.y);drag.x=p.x;drag.y=p.y
   }
+  canvas.onpointerdown=e=>{glide=null;pending=null;drag={...spot(e),far:0};canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointermove=e=>{pending=spot(e)}
+  canvas.onpointercancel=()=>drag=pending=hover=null
   canvas.onpointerup=e=>{
+   canvas.track()
    const p=spot(e),still=drag?.far<5
    drag=null
    if(!still)return
@@ -466,8 +510,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(way){turn(order[(order.indexOf(tab)+way+order.length)%order.length]);pad.rumble(0,.2,40);return true}
    return false
   }
-  canvas.onpointerleave=()=>hover=null
-  canvas.onwheel=e=>{glide=null;const p=spot(e);tools.zoom(p.x,p.y,Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.002));e.preventDefault()}
+  canvas.onpointerleave=()=>pending=hover=null
+  canvas.onwheel=e=>{canvas.track();glide=null;const p=spot(e);tools.zoom(p.x,p.y,Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.002));e.preventDefault()}
   if(!raf)draw()
   if(view?.resourceKey){
    paint()

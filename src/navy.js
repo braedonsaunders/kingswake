@@ -116,7 +116,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   nextHud=0
  }
  function show(mode){
-  keys.clear();drag=null;burst=false;lower();page=mode;confirm=false;g.desk=menu(mode)
+  keys.clear();drag=chartMove=null;burst=false;lower();page=mode;confirm=false;g.desk=menu(mode)
   paint()
   if(mode==='helm')grip()
   else if(document.pointerLockElement){calm=performance.now()+500;document.exitPointerLock()}
@@ -470,6 +470,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(page==='helm'&&(e.button!==0||aim))return
   const plotting=e.target===get('map')
   if(plotting||page==='yard'||page==='helm'){
+   chartMove=null
    drag={...mouse,plotting,moved:0,button:e.button}
    if(page==='helm'){
     e.preventDefault()
@@ -478,7 +479,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
  }
  // The first click after coming back only takes hold of the mouse.
- let deaf=0
+ let deaf=0,chartMove
  function move(e){
   if(g.angling.rail)return
   const last=mouse
@@ -494,8 +495,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   if(page==='map'){
-   const p=get('map').getBoundingClientRect()
-   hover={x:e.clientX-p.left,y:e.clientY-p.top}
+   chartMove=mouse;return
   }
   if(page==='helm'&&!drag&&e.pointerType===undefined){
    if(g.scope.on||!mx&&!my)return
@@ -506,8 +506,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!drag)return
   const dx=mouse.x-drag.x,dy=mouse.y-drag.y
   drag.moved+=Math.hypot(dx,dy)
-  if(drag.plotting)map.pan(dx,dy)
-  else{
+  if(!drag.plotting){
    const scale=.005*sensitivity
    wantedAngle+=dx*scale*(page==='yard'?-1:1)
    wantedTilt=clamp(wantedTilt+dy*scale*flip,travel===1?-.5:.035,1.31)
@@ -515,7 +514,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   Object.assign(drag,mouse)
  }
+ function trackChart(){
+  if(!chartMove)return
+  hover=chartMove;chartMove=null
+  if(!drag?.plotting)return
+  const dx=hover.x-drag.x,dy=hover.y-drag.y
+  drag.moved+=Math.hypot(dx,dy);map.pan(dx,dy);Object.assign(drag,hover)
+ }
  function endDrag(e){
+  if(page==='map')trackChart()
   if(e.button===2&&aim?.source==='mouse')lower()
   if(e.button===0)holdFire=false
   if(!drag||drag.button!==e.button)return
@@ -535,8 +542,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(e.target.closest('aside,.nv-guide,.nv-wheel'))return
   if(page==='map'){
-   const p=get('map').getBoundingClientRect()
-   map.zoom(e.clientX-p.left,e.clientY-p.top,Math.exp(-clamp(e.deltaY,-300,300)*.002))
+   trackChart()
+   map.zoom(e.clientX,e.clientY,Math.exp(-clamp(e.deltaY,-300,300)*.002))
   }else if(!menu(page)){
    wantedZoom=clamp(wantedZoom*Math.exp(e.deltaY*.001),page==='yard'?.38:.49,2.48)
   }
@@ -1142,6 +1149,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // A boarding or sinking can still close the chart. While it covers
   // the glass there is no call to pose the crew, guns, sails or camera.
   if(page==='map'){
+   trackChart()
    const canvas=get('map')
    canvas.frame={left:76,top:0,bottom:18}
    if(map.draw(canvas,s,g,false,selected,routePreview,hover))chartCard(canvas)
