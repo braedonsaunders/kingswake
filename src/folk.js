@@ -34,7 +34,7 @@ function shade(from,u){
 // People who live at the landmarks and along the roads. Those with rounds walk
 // their daily path by lake time; fixed actors keep to their spot and habit.
 // a faces along the plan's own angles. pose: stand, sit, lute, fiddle, drum,
-// sing, dance, clap, lean, tend, sleep.
+// sing, dance, waltz, clap, lean, tend, sleep.
 export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
@@ -67,7 +67,7 @@ export function makeFolk(kit,list){
   const q={o,veil,hat,key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
-   free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
+   free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance','waltz'].includes(o.pose)&&!o.holds?.length?1:0,
    hail(secs,at,{gesture,smile=.6,manner,off}={}){if(o.ghost)return;if(!gestures[gesture]||gestures[gesture][1]>q.free)gesture=chooseGesture(manner,q.free,undefined,undefined,off);q.regard={secs,smile,k:q.regard?.k||0,side:i%2?1:-1,gesture}}}
   group.shotId=o.ghost||child(o)?false:q.key
   q.leave=enrol(q)
@@ -182,6 +182,15 @@ export const poses={
   b.legs[0][0].rotation.x=max(0,s)*.7;b.legs[0][1].rotation.x=-max(0,s)*1.0;b.legs[1][0].rotation.x=max(0,-s)*.7;b.legs[1][1].rotation.x=-max(0,-s)*1.0
   b.chest.rotation.z=.12*c;b.head.rotation.z=-.1*c
   q.group.rotation.y+=.5*sin(t*.5)*.02
+ },
+ // Open waltz frame: arms held out at shoulder/waist height so partners meet eye to eye.
+ waltz(b,t){
+  const s=sin(t*3.2),c=cos(t*3.2),h=Math.abs(s)
+  b.hips.position.y+=.035*h;b.hips.rotation.y=.12*s
+  b.armR.rotation.set(.96+.08*s,0,-.34);b.elbR.rotation.set(.54,-.22,0)
+  b.armL.rotation.set(1.12-.08*s,0,.44);b.elbL.rotation.set(.64,.22,0)
+  b.legs[0][0].rotation.x=max(0,s)*.42;b.legs[0][1].rotation.x=-max(0,s)*.65;b.legs[1][0].rotation.x=max(0,-s)*.42;b.legs[1][1].rotation.x=-max(0,-s)*.65
+  b.chest.rotation.z=.06*c;b.head.rotation.set(.04,.06*s,-.05*c)
  },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
  cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},

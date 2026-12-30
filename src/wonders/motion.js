@@ -17,6 +17,24 @@ export function liftDeck(kit,dt){
  root.updateMatrix()
 }
 
+// A partnered waltz orbits inside the ballroom ring while keeping both
+// dancers face to face across a steady 1.56 m span.
+export function waltzPose(s,d,track,time,role=track.role||0){
+ const o=d.centre||d
+ const at=markAt(s,{...o,y:wonderHeight(s,o)})
+ const a=(o.a||0)+(s.yaw||0),t=time-track.start
+ const orb=a+time*.38+((track.slot||0)>>1)*PI/2
+ const v=orb+time*.85+(role?PI:0)
+ const R=1.85,h=.78
+ return {
+  x:at.x+R*sin(orb)+h*sin(v),
+  z:at.z+R*cos(orb)+h*cos(v),
+  y:at.y+.045*sin(t*4.2),
+  yaw:-v,
+  k:ease(t/.85)*ease((track.until-time)/.85)
+ }
+}
+
 // Both eyes follow the same horse, even when somebody joins halfway round.
 // Feet stay at the mounting block. Stepping off cannot carry you through a wall.
 export function moving(p,time){
@@ -27,6 +45,11 @@ export function moving(p,time){
  if(!d)return
  const o=d.centre||d,q=p.travel,t=time-start
  if(d.do==='board')return {...track.berth,y:track.berth.y+(heave.get(s)||0),k:1}
+ if(d.do==='dance'&&(track.pair!=null||track.solo)){
+  const w=waltzPose(s,d,track,time,track.role||0)
+  const mix=(x,v)=>x+(v-x)*w.k
+  return {x:mix(q.x,w.x),z:mix(q.z,w.z),y:mix(q.y,w.y),yaw:w.yaw,k:w.k}
+ }
  const at=markAt(s,{...o,y:wonderHeight(s,o)})
  const k=ease(t/.85)*ease((until-time)/.85),a=(o.a||0)+s.yaw
  let angle=a,r=d.radius??1.2,y=0,turn=0
@@ -50,8 +73,9 @@ export function moving(p,time){
 export function movingEye(g,camera,q){
  const at=moving(g.p,g.w.time)
  if(!at)return
- const {x,y,z,k}=at,sit=g.p.doing.k==='sit'
+ const {x,y,z,k}=at,sit=g.p.doing.k==='sit',waltz=g.p.doing.k==='dance'&&(g.p.doing.track?.pair!=null||!!g.p.doing.track?.solo)
  camera.position.set(x,y+1.6-(sit?.46:0)*k,z)
  const turn=g.p.doing.track.berth?0:at.yaw-q.yaw
- camera.rotation.set(q.pitch-.16*k,-q.yaw-k*Math.atan2(sin(turn),cos(turn)),0,'YXZ')
+ const pitch=waltz?q.pitch*(1-.65*k)-.04*k:q.pitch-.16*k
+ camera.rotation.set(pitch,-q.yaw-k*Math.atan2(sin(turn),cos(turn)),0,'YXZ')
 }
