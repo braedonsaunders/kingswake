@@ -148,7 +148,9 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    if(rnd()<.45)continue;const x=p.x+f*(p.w/2-.42);if(!map.at(round((p.x+f*(p.w/2-1))/cell),round(z/cell))||!room(x,z,.55))continue
    taken.push([x,z,.7]);const sat=rnd()<.4;if(sat)goods.push(['stool',x-f*.02,p.y,z,0,1,0]);goods.push(['bucket',x-f*.1,p.y,z+.72,0,.8,0])
    const as=rnd()<.3?'crone':deal(men)
-   list.push({as,look:dress(as),size:1,kind:'angler',x,z,rise:0,a:-f*PI/2,clip:'angle',thing:'rod',on:-120+rnd()*170,off:1420+rnd()*330,door:doors[floor(rnd()*doors.length)]||home})
+   // The first line off the pier belongs to a child, home before dusk.
+   const angler=list.some(q=>q.kind==='angler')?as:young[abs(d.seed)%young.length]
+   list.push({as:angler,look:dress(angler),size:angler===as?1:.73,kind:'angler',x,z,rise:0,a:-f*PI/2,clip:'angle',thing:'rod',on:-120+rnd()*170,off:1420+rnd()*330,door:doors[floor(rnd()*doors.length)]||home})
   }}
  yield
  // From here on people walk round what the others have set down, where there is room to.
@@ -332,9 +334,11 @@ export function whereabouts(q,time){
  if(q.kind==='tag'&&hour>q.on&&hour<q.off){
   // Round and round, then all of them out of breath at once, then back the other way.
   const t=time+q.shift,beat=26,k=floor(t/beat),s=t-k*beat,full=2*PI*(k%3?3:4),ease=min(1,s/17),u=ease*ease*(3-2*ease)*.35+ease*.65,way=k%2?-1:1,start=way>0?0:full
-  const lead=q.i/q.n*2*PI*.62+.28*sin(t*.41+q.i*2.1),at=start+way*full*u+lead,r=q.r+.35*sin(t*.7+q.i*1.7),x=q.x+r*cos(at),z=q.z+r*sin(at)
-  if(s<17.02&&s>.02)return {x,z,a:atan2(sin(at)*way,-cos(at)*way),clip:'run',run:full*u*q.r/q.size,thing:null,walking:false,quick:true}
-  return {x,z,a:atan2(x-q.x,z-q.z),clip:['cheer','clap','hear','wave','chat'][(k+q.i)%5],run:s-17,thing:null}
+  // Fan out from the front step, and plant both feet between races.
+  const moving=sin(ease*PI),lead=q.i/q.n*2*PI+.18*moving*sin(t*.41+q.i*2.1),at=start+way*full*u+lead
+  const r=(q.r+.28*moving*sin(t*.7+q.i*1.7))*min(1,(hour-q.on)/2.4,(q.off-hour)/2.4),x=q.x+r*cos(at),z=q.z+r*sin(at)
+  if(s<17.02&&s>.02)return {x,z,a:atan2(sin(at)*way,-cos(at)*way),clip:'run',run:full*u*q.r/q.size,thing:null,walking:false,quick:true,hoop:q.i===0&&k%2===0}
+  return {x,z,a:atan2(x-q.x,z-q.z),clip:['cheer','clap','hear','wave','chat'][(k+q.i)%5],run:s-17,thing:null,play:k}
  }
  if(q.kind==='walk'&&!q.home)return null
  const walk=q.home?q.home.length/1.15:0

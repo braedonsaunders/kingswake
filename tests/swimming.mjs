@@ -1,5 +1,6 @@
 // Chrome against a disposable lake only. Covers swimming, diving, salvage and climbing out again.
-import {skipOpening} from './skipOpening.mjs'
+import {sale,face} from './castOff.mjs'
+import {portFinds} from '../shared/dives.js'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -26,37 +27,38 @@ try{
  }
  const key=k=>page.keyboard.press(k)
  const travel=async(k,fn)=>{
-  await page.keyboard.down(k);await wait(fn);await page.keyboard.up(k)
+  await page.keyboard.down(k)
+  try{await wait(fn)}finally{await page.keyboard.up(k)}
   await page.waitForTimeout(245)
  }
  await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  await page.fill('#pass','red canoe')
  await page.fill('#name','Maren')
  await page.click('#start-btn')
- await wait(o=>o.travel&&o.mode==='play')
- await skipOpening(page)
+ await sale(page)
  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(720,405)
- const face=async(yaw,pitch)=>{
-  await page.waitForTimeout(280)
-  await page.evaluate(([yaw,pitch])=>{
-   const p=JSON.parse(render_game_to_text()).travel
-   document.dispatchEvent(new PointerEvent('pointermove',{movementX:0,movementY:0}))
-   document.dispatchEvent(new PointerEvent('pointermove',{movementX:Math.round((yaw-p.yaw)/.0021),movementY:Math.round((p.pitch-pitch)/.0021)}))
-  },[yaw,pitch])
- }
- await face(0,0)
- // Nobody walks off a quay by accident. It takes a leap.
- await page.keyboard.down('w');await page.waitForTimeout(1900);await page.keyboard.press('Space',{delay:220})
- await wait(o=>o.travel.z<376);await page.keyboard.up('w')
- await face(0,-.71)
- await travel('x',o=>o.swim.depth>3.6)
+ // Walk along the pier until the chest is abeam, then leap over the edge.
+ const chest=portFinds.find(o=>o.id==='west'),{yaw}=(await state()).player.ship
+ await face(page,yaw,0)
+ await travel('w',({travel:q})=>(chest.x-q.x)*Math.sin(yaw)-(chest.z-q.z)*Math.cos(yaw)<.4)
+ const p=(await state()).travel,bearing=Math.atan2(chest.x-p.x,p.z-chest.z)
+ await face(page,bearing,0)
+ await page.keyboard.down('w')
+ try{
+  await page.waitForTimeout(1150);await page.keyboard.press('Space',{delay:220})
+  await wait(({travel:q})=>q.swim&&Math.hypot(q.x-chest.x,q.z-chest.z)<.8)
+ }finally{await page.keyboard.up('w')}
+ await face(page,bearing,-.71)
+ // Depth starts at the swimmer's resting position, already below the
+ // surface. Dive right to the bed, over 3.6 metres below lake level.
+ await travel('x',o=>o.travel.y< -3.6&&o.swim.depth===o.swim.floor)
  await wait(o=>o.prompt.includes('pilot'))
  await snap('pilot')
  await key('e')
  await wait(o=>o.salvage?.west)
  await travel('Space',o=>o.swim.depth<.03)
- await face(Math.PI,.1)
- await travel('w',o=>o.prompt.includes('Pull up'))
+ await face(page,bearing+Math.PI,.1)
+ await travel('w',o=>o.prompt.includes('Climb up'))
  await snap('edge')
  await key('e')
  await wait(o=>!o.swim.active&&o.travel.y>1)
@@ -70,7 +72,7 @@ try{
 }catch(e){
  const page=browser.contexts()[0]?.pages()[0]
  if(page){
-  console.log(await page.evaluate(()=>{const o=JSON.parse(render_game_to_text());return [o.travel,o.prompt,o.swim]}))
+  console.log(await page.evaluate(()=>{if(!window.render_game_to_text)return;const o=JSON.parse(render_game_to_text());return [o.travel,o.prompt,o.swim]}))
   if(out)await page.screenshot({path:out+'/problem.jpg'})
  }
  throw e

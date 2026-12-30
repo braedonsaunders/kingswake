@@ -81,15 +81,14 @@ function init(){
 async function expose(shot){
  window.holdView=true
  const g=window.kw,r=window.KWR
- const lightData=r.isWebGPURenderer?null:(await import('/src/light.js')).lightData
  const {place:{x,y,z},yaw,pitch,fov,time,yearStart}=shot
  window.seedView()
- // Terrain and woodland yield unfinished tiles on a wall-clock budget.
+ // Terrain, woodland and towns yield unfinished work on a wall-clock budget.
  // Let them finish synchronously and age new grass on the stepped clock.
  if(!g.clean){
   const safe=g.safe
   g.safe=Object.assign((name,fn,otherwise)=>{
-   if(name!=='coast'&&name!=='forests')return safe(name,fn,otherwise)
+   if(name!=='coast'&&name!=='forests'&&name!=='towns')return safe(name,fn,otherwise)
    const now=performance.now
    performance.now=()=>g.clock*1000
    try{return safe(name,fn,otherwise)}finally{performance.now=now}
@@ -118,11 +117,13 @@ async function expose(shot){
   window.advanceTime(0)
   const pending=r.late?.sweep?.()??r.late?.pending
   const stream=window.__kwStream?.()
-  quiet=pending||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
-  // The light buffer's fifth row ends in kwFrame, a 64-frame noise cycle.
-  if(i>=59&&quiet>=20&&(lightData?lightData[19]===0:(i+1)%64===0)){
-   const {calls,drawCalls,triangles}=r.info.render
-   return {calls:drawCalls??calls,triangles,frames:i+1}
+  quiet=pending||g.towns?.pending?.()||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
+  // WebGPU jitters over 12 or 24 frames. Finish whole cycles and wait
+  // for the last submitted image before asking Chrome to capture it.
+  if(i>=59&&quiet>=20&&(i+1)%24===0){
+   await r.backend.device.queue.onSubmittedWorkDone()
+   const {drawCalls,triangles}=r.info.render
+   return {calls:drawCalls,triangles,frames:i+1,renderer:'webgpu'}
   }
   await new Promise(done=>setTimeout(done,1))
  }
@@ -145,10 +146,26 @@ async function record(folder,{quality='high',size='1440x860',only}){
    if(!Object.hasOwn(shots,k))throw Error('Unknown view '+k)
    return shots[k]
   })
+  // Rooms and towns only look for newcomers when the clock advances.
+  // Keep each view's recorded time even for an out-of-order selection.
+  list.sort((a,b)=>a.start-b.start)
   p.first={s:9}
   w.time=580
   ashore(-25000,-2500)
- },{width,height,quality,init,options:{resolution:'full'}})
+ },{width,height,quality,init,async before(page){
+  // Switching renderers can invalidate Vite's prebundled three modules on
+  // the first navigation. Retry just those stale dependency requests.
+  await page.route('**/node_modules/.vite/deps/**',async route=>{
+   let response=await route.fetch()
+   if(response.status()===504&&response.statusText()==='Outdated Optimize Dep'){
+    const url=new URL(route.request().url())
+    url.searchParams.delete('v')
+    response=await route.fetch({url:url.href})
+   }
+   await route.fulfill({response})
+  })
+  page.on('console',m=>{if(m.text().startsWith('WebGPU stand-in'))console.log(m.text())})
+ },options:{resolution:'full'}})
  try{
   await v.page.addStyleTag({content:'body *{visibility:hidden!important}canvas.view{visibility:visible!important}'})
   await v.page.evaluate(()=>window.KWR.domElement.classList.add('view'))

@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {Mason,sides,iron,brass,oak,honey} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {dispose} from './boatwright.js'

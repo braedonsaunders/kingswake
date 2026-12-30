@@ -5,7 +5,7 @@ import {voyage,wait} from './harness.mjs'
 import {steamerAt} from '../shared/steamer.js'
 import {fogAt} from '../shared/fog.js'
 const which=(process.argv[2]||'burning,november,fog').split(',')
-const at=(x,z,yaw,clock,more={})=>({p,w})=>{p.travel=null;p.atYard=false;w.time=clock;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.5,x,z,yaw,speed:4,grace:1e9,ambush:1e9,total:0});p.keeps=['lute'];more.set?.(w,p)}
+const at=(x,z,yaw,clock,more={})=>({p,w})=>{p.first={s:9};p.travel=null;p.atYard=false;w.time=clock;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.5,x,z,yaw,speed:4,grace:1e9,ambush:1e9,total:0});p.keeps=['lute'];more.set?.(w,p)}
 async function play(name,setup,run){
  const v=await voyage('sky-'+name,setup)
  try{await v.page.waitForFunction(()=>JSON.parse(render_game_to_text()).nav,null,{timeout:60000});await wait(1500);await run(v);assert.deepEqual(v.errors,[]);console.log('ok',name)}
@@ -28,9 +28,11 @@ if(which.includes('november')){
  })
 }
 if(which.includes('fog')){
- const t=420,f=fogAt(t,-8000),x=f.front-420
- await play('fog',at(x,-4000,Math.PI/2+.4,t),async v=>{
+ // Stay inside the dense bank for the full 34 s before it thins at dawn.
+ const t=365,z=-2000,x=fogAt(t,-8000,z).front-650
+ await play('fog',at(x,z,Math.PI/2+.4,t,{set:(w,p)=>Object.assign(p.ship,{sail:1,canvas:1/3})}),async v=>{
   await v.snap('in');await v.until(s=>s.steamer.fog,80000);for(let i=0;i<9;i++){await wait(5000);await v.snap('cross'+i)}
-  await seen(v,'lantern',30000);await v.snap('book')
+  // The entry is made when she vanishes, up to 92 s after the hail.
+  await seen(v,'lantern',55000);await v.snap('book')
  })
 }

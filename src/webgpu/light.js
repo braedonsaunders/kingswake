@@ -1,0 +1,150 @@
+import * as T from 'three/webgpu'
+import {Fn,vec4,positionWorld,normalWorld,uv,specularColor,diffuseColor} from 'three/tsl'
+import {daylight,lightData,kw,grainMap,lampMap,haze} from './lightField.js'
+import {lampScene} from './lightLamps.js'
+import {lakeModel} from './lightModel.js'
+import {surface,weather,place,bump} from './lightSurface.js'
+import {sunShadow as cascades} from './lightShadows.js'
+
+export * from './lightField.js'
+export {echoTrace} from './lightEcho.js'
+
+const worlds=new WeakMap(),scenes=new WeakMap()
+export const sunMaps={near:null,far:null}
+export const sunlight=Fn(([at,normal],{renderer,scene})=>(scenes.get(scene)||sharedLight(renderer).shadows).sample(at,normal))
+
+// Static references let the bundler discard unrelated Three exports.
+const types={Standard:T.MeshStandardNodeMaterial,Physical:T.MeshPhysicalNodeMaterial,
+ Lambert:T.MeshLambertNodeMaterial,Phong:T.MeshPhongNodeMaterial,Basic:T.MeshBasicNodeMaterial}
+const flags=['KW_PACKED','KW_LEAF','SPRAYS','KW_CLOTH','KW_COAT','KW_FIGURE','KW_DRAINED','KW_BANK','KW_NO_VIEW']
+
+function dress(Base){
+ return class LakeMaterial extends Base{
+  setupPosition(builder){
+   place(this.kw)
+   return super.setupPosition(builder)
+  }
+  setupDiffuseColor(builder){
+   this.surface=surface(this)
+   super.setupDiffuseColor(builder)
+   if(this.kw?.tint)diffuseColor.rgb.assign(this.kw.tint({colour:diffuseColor.rgb,at:positionWorld,uv:uv()}))
+  }
+  setupNormal(builder){
+   return bump(super.setupNormal(builder),this.kw)
+  }
+  setupVariants(builder){
+   if(!this.isMeshBasicMaterial)weather(this,this.surface,builder)
+   super.setupVariants(builder)
+   if(this.kw?.specular)specularColor.assign(this.kw.specular({specular:specularColor,at:positionWorld,uv:uv()}))
+  }
+  setupLightingModel(builder){
+   const model=super.setupLightingModel(builder)
+   return this.isMeshBasicMaterial?model:lakeModel(model,this.surface,sunlight)
+  }
+  setupOutput(builder,out){
+   if(this.kw?.output)out=vec4(this.kw.output({colour:out.rgb,alpha:out.a,normal:normalWorld,at:positionWorld,uv:uv()}),out.a)
+   return super.setupOutput(builder,out)
+  }
+  setupFog(builder,colour){
+   if(this.isMeshBasicMaterial||this.defines?.KW_NO_VIEW||builder.scene.fogNode||!builder.scene.fog)return super.setupFog(builder,colour)
+   return vec4(haze(colour.rgb,positionWorld),colour.a)
+  }
+ }
+}
+
+// RenderObject looks at the original material before NodeLibrary converts
+// it. Its key treats every plain object (including defines) as "{}". Give
+// it the flags explicitly. A hook can close over its own uniform nodes, so
+// give it its own bindings. Three still shares pipelines by generated WGSL.
+const prepared=new WeakMap()
+function prepare(m){
+ if(!m||m.isNodeMaterial||prepared.get(m)===m.version)return
+ prepared.set(m,m.version)
+ if(!m.defines&&!m.kw){delete m.kwProgram;return}
+ const bits=flags.filter(f=>m.defines?.[f]).join(',')
+ // A hook using only material references can share its graph. The
+ // stage's transform and storage bindings still belong to its layout.
+ const id=m.kw?.shared&&!m.kw.place?'shared':m.kw?.stageLayout??m.id
+ m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+id:bits
+}
+
+const dressed=new WeakSet()
+export function dressMaterials(renderer){
+ if(dressed.has(renderer))return
+ dressed.add(renderer)
+ const {library}=renderer
+ for(const type in types){
+  const name='Mesh'+type+'Material'
+  library.materialNodes.delete(name)
+  library.addMaterial(dress(types[type]),name)
+ }
+ const draw=renderer.getRenderObjectFunction()||renderer.renderObject
+ renderer.setRenderObjectFunction(function(object,scene,camera,geometry,material,group,lights,clip,id){
+  prepare(material)
+  draw.call(renderer,object,scene,camera,geometry,material,group,lights,clip,id)
+ })
+}
+
+// Call shadows.draw(scene,camera,nearDue) before colour. When using
+// compileAsync, prepare the scene first since compilation skips draw hooks.
+export function sharedLight(renderer,{key,...options}={}){
+ if(worlds.has(renderer))return worlds.get(renderer)
+ dressMaterials(renderer)
+ if(!key){
+  key=new T.DirectionalLight()
+  key.castShadow=true
+  key.shadow.normalBias=.026
+  key.shadow.bias=-.00016
+ }
+ renderer.shadowMap.enabled=false
+ const shadows=cascades(renderer,key,options)
+ const light={key,daylight,kw,data:lightData,grainMap,lampMap,shadows,
+  prepare(scene){
+   scene.traverse(({material:m})=>Array.isArray(m)?m.forEach(prepare):prepare(m))
+  },
+  dispose(){shadows.dispose();worlds.delete(renderer)}}
+ worlds.set(renderer,light)
+ return light
+}
+
+// The lake and the portrait studio have different suns. Keep the maps with
+// the scene that drew them. Hands share the main scene's maps.
+const connected=new WeakSet()
+export function sunShadow(renderer,key,options){
+ const light=sharedLight(renderer,{key,...options})
+ const cast=light.key===key?light.shadows:cascades(renderer,key,options)
+ key.shadow.map=cast.maps.near
+ if(light.key===key)Object.assign(sunMaps,cast.maps)
+ const follow=cast.follow
+ cast.follow=(...args)=>{
+  follow(...args)
+  if(key.parent)scenes.set(key.parent,cast)
+ }
+ if(connected.has(renderer))return cast
+ connected.add(renderer)
+ // The province schedules the near pass on shadowMap. Keep three's
+ // automatic shadow pass off while building and drawing the actual scene.
+ const schedule=renderer.shadowMap,draw=renderer.render,compile=renderer.compileAsync
+ schedule.enabled=key.castShadow
+ renderer.render=function(scene,camera,...rest){
+  const enabled=schedule.enabled
+  schedule.enabled=false
+  try{
+   const shadows=scenes.get(scene)
+   if(enabled&&shadows?.key.castShadow&&camera!==shadows.key.shadow.camera&&camera!==shadows.wide.shadow.camera){
+    shadows.draw(scene,camera,schedule.needsUpdate)
+    schedule.needsUpdate=false
+    // A nested sun pass would move the lamp cache to the sun and back.
+    lampScene(scene)?.draw(renderer,camera.position,shadows)
+   }
+   return draw.call(this,scene,camera,...rest)
+  }finally{schedule.enabled=enabled}
+ }
+ renderer.compileAsync=function(scene,...rest){
+  light.prepare(scene)
+  const enabled=schedule.enabled
+  schedule.enabled=false
+  try{return compile.call(this,scene,...rest)}finally{schedule.enabled=enabled}
+ }
+ return cast
+}

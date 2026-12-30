@@ -58,7 +58,15 @@ function caller(req){
 }
 // Anybody may look at the front page. Only somebody we know gets on the lake,
 // and somebody new is asked for a word first, when there is one.
-const accounts=makeAccounts({file:resolve(dir,'accounts.json'),word:process.env.KINGSWAKE_PASSWORD,open,caller,here:key=>room?[...room.clients].filter(c=>c.key!==key).map(c=>c.p.name):[]})
+const accounts=makeAccounts({file:resolve(dir,'accounts.json'),word:process.env.KINGSWAKE_PASSWORD,open,caller,
+ here:key=>room?[...room.clients].filter(c=>c.key!==key).map(c=>c.p.name):[],
+ position(key){
+  const people=room?.world.people
+  if(!people||!Object.hasOwn(people,key))return
+  const p=people[key]
+  return p.travel||p.ship
+ }
+})
 httpServer.on('upgrade',(req,sock,head)=>{
  if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin)return sock.destroy()
  let who=null;try{who=accounts.knows(req)}catch(e){console.error('Nobody could be let on',e.message)}

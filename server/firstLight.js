@@ -16,6 +16,11 @@ export function firstAction(world,p,a){
  if(a.op!=='lot'||!page.choices.some(c=>c.lot))return
  if(p.first.owed){delete p.first.owed;delete p.first.page}
  else p.first={s:1}
+ // Signing for the boat also makes a captain eligible for bounties.
+ // Give Osric and the deckhand time to finish before posting either one.
+ const later=world.w.time+90
+ p.lastNotice=Math.max(p.lastNotice||0,later)
+ p.huntNotice=Math.max(p.huntNotice||0,later)
  p.first.welcomed=false
  award(world,p,gift)
  world.emit({type:'first',only:p.id,op:'lot',gift})

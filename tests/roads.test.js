@@ -14,6 +14,13 @@ import {reserveAt} from '../shared/reserves.js'
 import {placeWorld} from '../shared/jobs.js'
 import {radius,follow,station} from '../tools/lib/roadPlan.mjs'
 
+import {crossings,crossesGate,rideBridge} from '../shared/roads.js'
+import {bridgePoint,opening,bridgeClock,bridgeStates,relative} from '../shared/bridgePlan.js'
+import {tickBridges,advance} from '../server/wayfarers.js'
+import {hulls,plot,supply} from '../shared/navy.js'
+import {airDraft,barriers,touching} from '../shared/fending.js'
+import {station as onRoad} from '../shared/wayfarers.js'
+
 test('a roadster crosses the long bridge out of West Reach at speed both ways',()=>{
  const r=roadLines.find(([a,b])=>a==='west'&&b==='lamp'),l=r[3],[start,finish]=r[5][0]
  for(const dir of [1,-1]){
@@ -281,4 +288,193 @@ test('the Sturgeon banks slope down to a clear channel',()=>{
   }
  }
  for(let x=b.x-13;x<=b.x+13;x++)assert.ok(a.height(x,b.z)<-.3)
+})
+
+const lift=crossings.find(b=>b.road===36)
+function reach(b,d,hull='swift',speed=8){
+ const {x,z,a}=b.channel
+ return {hull,hp:1,x:x+Math.cos(a)*d,z:z-Math.sin(a)*d,yaw:-Math.PI/2-a,speed}
+}
+function keeper(ship){
+ const w={time:0,province:{builds:[],vehicles:{}},fleet:{enemies:[]}}
+ bridgeClock(w)
+ const p={id:1,ship}
+ const world={w,active:new Map([[1,p]]),msg(){this.bells++},bells:0}
+ const tick=t=>{w.time=t;tickBridges(world)}
+ return {w,world,p,tick}
+}
+test('every lift has a wet fairway, even with the road bed raised',()=>{
+ const a=loadAtlas()
+ assert.deepEqual(crossings.filter(b=>b.travel).map(b=>b.id),['bridge35.61','bridge35.217','bridge36.20','bridge63.451','bridge63.500'])
+ for(const b of crossings){
+  assert.ok(b.clearance>airDraft(hulls.launch))
+  if(b.travel)assert.ok(b.clearance+b.travel>=32)
+  for(let i=-13;i<=13;i++){
+   const q=bridgePoint(b,b.mid+i)
+   assert.ok(!roadBlocked(q.x,q.z,b.level),b.id)
+   assert.ok(a.height(q.x,q.z)<-2.74,b.id)
+  }
+  assert.ok(plot(a,reach(b,40),reach(b,-40),hulls.frigate).length,b.id)
+ }
+})
+
+test('all seventeen hulls and the enemy flagship keep full speed through each fairway',()=>{
+ assert.equal(Object.keys(hulls).length,17)
+ for(const b of crossings)for(const hull of [...Object.keys(hulls),'twodeck']){
+  const h=hulls[hull],s=reach(b,0,hull,h.speed)
+  const {tick,w,world}=keeper(s)
+  const opens=airDraft(h)>b.clearance
+  const near=()=>barriers({source:{}},s,h.L+5,w.province.builds)
+  if(hull==='twodeck'){world.active.set(1,{id:1,travel:bridgePoint(b,0)});w.fleet.enemies.push(s)}
+  assert.equal(touching(near(),s,h)>0,opens)
+  for(let i=0;i<=225;i++){
+   const d=(18-i/10)*h.speed
+   Object.assign(s,reach(b,d,hull,h.speed))
+   tick(i/10)
+   if(Math.abs(d)>h.L/2+6)continue
+   assert.equal(opening(w,b).green,opens,b.id+' '+hull)
+   assert.equal(touching(near(),s,h),0,b.id+' '+hull)
+  }
+  assert.equal(world.bells>0,opens,b.id+' '+hull)
+  tick(30);tick(50)
+  assert.equal(opening(w,b).blocked,false)
+ }
+})
+
+test('two captains, one turning away and one stopped beneath the deck',()=>{
+ const s=reach(lift,95),{w,tick,world}=keeper(s)
+ s.anchor=true
+ tick(5)
+ assert.ok(!opening(w,lift).blocked)
+ s.anchor=false
+ tick(6);tick(8)
+ assert.equal(opening(w,lift).gate,1)
+ assert.equal(opening(w,lift).lift,0)
+ const next=reach(lift,-85,'frigate',-6)
+ w.fleet.enemies.push(next)
+ s.speed=-8
+ tick(9);tick(19)
+ assert.ok(opening(w,lift).green)
+ Object.assign(next,reach(lift,0,'frigate',0),{anchor:true})
+ tick(24);tick(62)
+ assert.ok(opening(w,lift).green)
+ Object.assign(next,reach(lift,75,'frigate',0))
+ tick(70);tick(90)
+ assert.ok(!opening(w,lift).blocked)
+})
+
+test('an idle walker and horse ride the lift and the hinged bridge waits for an exit',()=>{
+ for(const b of [lift,crossings.find(b=>b.kind==='bascule')]){
+  const {w,tick,p}=keeper(reach(b,110))
+  const q=p.travel=bridgePoint(b,b.mid)
+  const v=w.province.vehicles[1]={...q,kind:'horse'}
+  tick(0);tick(.9);tick(5)
+  if(!b.travel){
+   assert.equal(opening(w,b).lift,0)
+   p.travel=null
+   delete w.province.vehicles[1]
+   tick(6);tick(20)
+   assert.equal(roadFloor(q.x,q.z,9,.62,w),-Infinity)
+   continue
+  }
+  assert.ok(v.y>b.channel.y)
+  assert.equal(v.y,q.y)
+  const copy={time:w.time,lifts:structuredClone(bridgeStates(w))},other={...q,y:b.channel.y}
+  assert.ok(rideBridge(other,copy))
+  assert.equal(other.y,q.y)
+  tick(13)
+  assert.equal(q.y,roadFloor(q.x,q.z,Infinity,.62,w))
+  assert.ok(crossesGate(q,bridgePoint(b,b.right+1,0,b.travel),w))
+  p.ship.speed=-8
+  tick(18);tick(26);tick(31)
+  assert.equal(q.y,b.channel.y)
+  assert.equal(v.y,q.y)
+ }
+})
+
+test('wagons wait on either bank until the lane opens again',()=>{
+ for(const b of [lift,crossings.find(b=>b.kind==='bascule')])for(const dir of [1,-1]){
+  const {w,tick,p}=keeper(reach(b,110))
+  tick(0);tick(14)
+  const d=b.mid-dir*(b.radius+5),q=bridgePoint(b,d)
+  assert.ok(roadBlocked(q.x,q.z,q.y,.12,w))
+  const inside=bridgePoint(b,d+dir*2,dir),outside=bridgePoint(b,d-dir*2,dir)
+  assert.ok(!crossesGate(inside,outside,w))
+  assert.ok(crossesGate(outside,inside,w))
+  const j=byRoad.get(b.road)[0],along=b.at+d-dir*8-21-(j.base||0),phase=dir>0?along:2*j.length-along
+  const a={j:{...j,period:0},phase,delay:0,lane:1,v:{...onRoad(j,phase),kind:'carriage',v:5}}
+  for(let i=0;i<100;i++)advance(a,[],[],w,.1)
+  assert.ok(a.v.v<1e-7)
+  assert.ok((a.v.at-b.at-d)*dir<0)
+  p.ship.speed=-8
+  tick(20);tick(34)
+  for(let i=0;i<100;i++)advance(a,[],[],w,.1)
+  assert.ok((a.v.at-b.at-d)*dir>0)
+ }
+})
+
+
+test('the keeper sends the same command to new arrivals and leaves it out of the save',()=>{
+ const world=new World(),p=world.add('pilot','Pilot')
+ Object.assign(p.ship,reach(lift,104),{anchor:false,active:true})
+ tickBridges(world)
+ world.w.time+=6
+ tickBridges(world)
+ const at=opening(world.w,lift)
+ assert.ok(at.lift>0&&at.lift<1)
+ assert.deepEqual(opening(world.snap().w,lift),at)
+ assert.deepEqual(opening(structuredClone(world.snap().w),lift),at)
+ assert.equal(world.save().w.lifts,undefined)
+})
+
+test('the chart brings an off-centre course between the fenders before passing through',()=>{
+ const a=loadAtlas(),from=bridgePoint(lift,lift.mid+18,85),to=bridgePoint(lift,lift.mid+18,-85)
+ const path=plot(a,from,to,hulls.frigate)
+ assert.ok(path.length>=3)
+ let p=from
+ for(const q of path){
+  const yaw=Math.atan2(q.x-p.x,p.z-q.z)
+  for(let i=0;i<=100;i++){
+   const at={x:p.x+(q.x-p.x)*i/100,z:p.z+(q.z-p.z)*i/100,yaw}
+   assert.equal(touching(barriers({source:{}},at,45,null,null,at),at,hulls.frigate),0)
+  }
+  p=q
+ }
+})
+
+
+test('from Thornweir every ship under full canvas clears the lift without a knock',()=>{
+ for(const [hull,h] of Object.entries(hulls)){
+  const world=new World(),p=world.add('pilot','Pilot'),s=p.ship
+  p.first={s:9};p.travel=null;world.w.time=330
+  Object.assign(s,reach(lift,116,hull,h.speed),{anchor:false,active:true,port:'',grace:1e6,ambush:1e9,sail:3,canvas:1})
+  supply(s)
+  for(let i=0;i<250&&relative(lift,s).across>=-30;i++){
+   world.tick()
+   assert.ok(!s.aground&&s.hp===h.hp,hull)
+   assert.ok(s.speed>0,hull)
+  }
+  assert.ok(relative(lift,s).across< -30,hull)
+ }
+})
+
+test('bridge bearings leave the roadway clear and no post stands beside a reserve',async()=>{
+ const {bridgePoint}=await import('../shared/bridgePlan.js')
+ const {junctions,verge,vergeBlocked}=await import('../shared/roadVerge.js')
+ const a=loadAtlas()
+ assert.equal(bridges.filter(b=>b.kind==='covered').length,1)
+ assert.equal(bridges.filter(b=>b.kind==='pony').length,1)
+ for(const b of bridges)for(const d of b.piers){
+  const p=bridgePoint(b,d)
+  assert.ok(!roadBlocked(p.x,p.z,p.y),b.id)
+  assert.ok(roadBlocked(p.x,p.z,b.level),b.id)
+ }
+ assert.deepEqual([...new Set(junctions.map(q=>q.number))].sort((a,b)=>a-b),[11,17,64,534,535,654])
+ const tiles=new Set()
+ for(const r of roadLines.filter(isRoad))for(let i=0;i<r[3].length;i+=2)tiles.add([Math.floor(r[3][i]/256),Math.floor(r[3][i+1]/256)].join(','))
+ for(const tile of tiles)for(const q of verge(a,...tile.split(',').map(Number))){
+  assert.ok(!track(q.x,q.z,.38))
+  assert.ok(!reserveAt(q.x,q.z))
+  assert.ok(vergeBlocked(a,q.x,q.z,q.y))
+ }
 })

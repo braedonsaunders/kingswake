@@ -3,18 +3,20 @@
 import {chromium} from 'playwright'
 import {writeFileSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181/',towns=(process.env.TOWNS||'west').split(','),step=+process.env.STEP||.45,gap=+process.env.GAP||.012
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:900,height:560}});page.setDefaultTimeout(600000)
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,900)))
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(url)
  await page.evaluate(async quality=>{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js'),{World}=await at('/server/world.js').catch(()=>({}));await warmStone()
   const {vessel}=await at('/shared/navy.js'),{loadAtlas}=await at('/src/atlas.js'),{realmLand}=await at('/shared/lakeside.js'),chart=realmLand(await loadAtlas(),[])
-  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g={safe:(k,f)=>f(),w:{time:700,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,homeEdits:[],earth:[],sound:{play(){},near(){},say(){},bark(){},emit(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
-  const {province,engine:T}=await at('/src/province.js'),{district}=await at('/shared/streets.js'),view=viewport(g),env=await province(view.renderer,chart,g);view.mount();g.hold=view.hold
+  const {stageWorld}=await import('/tests/studio.mjs')
+  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g=stageWorld({w:{time:700,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,homeEdits:[],clean:true})
+  const {province,engine:T}=await at('/src/province.js'),{district}=await at('/shared/streets.js'),view=g.view=await viewport(g),env=await province(view.renderer,chart,g,{send(){}});view.mount();g.hold=view.hold
   window.flips=async(id,x,z,a,b)=>{
    const port=chart.ports.find(q=>q.id===id),d=district(chart,port),yaw=port.yaw+a,W=900,H=560
    const put=t=>{const p=d.world(x+Math.sin(a)*t,z-Math.cos(a)*t);g.walker={x:p.x,z:p.z,y:d.ground(p.x,p.z),yaw,pitch:b,steps:0,lift:0}}
@@ -32,9 +34,15 @@ try{
    for(let i=0;i<220;i++){g.clock+=.02;env.onFoot(i<150?0:.02,g.walker);if(i%4===0)await new Promise(r=>setTimeout(r,14))}
    const list=[];env.scene.updateMatrixWorld()
    const box=new T.Box3(),around=new T.Box3().setFromCenterAndSize(new T.Vector3(q.x,5,q.z),new T.Vector3(320,60,320))
-   env.scene.traverseVisible(o=>{if(!o.isMesh||!o.geometry?.attributes?.position||o.isSkinnedMesh)return;const m=[].concat(o.material)[0];if(!m||m.colorWrite===false||m.depthWrite===false)return
+   function visit(o){
+    if(!o.isMesh||o.isStageBatch||!o.geometry?.attributes?.position?.array?.length||o.isSkinnedMesh)return
+    const m=[].concat(o.material)[0];if(!m||m.colorWrite===false||m.depthWrite===false)return
     if(!o.isInstancedMesh){box.setFromObject(o);if(!box.intersectsBox(around)||/water|sea|sky/i.test(o.name+m.name))return}
-    list.push(o)})
+    list.push(o)
+   }
+   // Staged walls and paving retain their triangles for picking.
+   env.scene.traverseVisible(visit)
+   g.towns.pick(visit);g.sites.pick(visit)
    // Every upward triangle, hashed by the metre.
    const cells=new Map(),A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),n=new T.Vector3(),e=new T.Vector3(),M=new T.Matrix4();let tris=0
    for(const [w,o] of list.entries()){

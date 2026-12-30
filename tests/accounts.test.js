@@ -67,3 +67,18 @@ test('a list of people that cannot be read is left alone',async t=>{
  const d=await door(t),{Cookie}=await d.say('new',{name:'Rowan',password:'two oars'});await new Promise(r=>setTimeout(r,20));writeFileSync(d.file,'{"half');d.again()
  assert.equal((await d.say('new',{name:'Iris',password:'two oars'})).status,500);assert.equal((await fetch(d.at+'/me',{headers:{Cookie}})).status,500);assert.equal(readFileSync(d.file,'utf8'),'{"half')
 })
+
+test('the title can locate only the signed-in player and only on the map',async t=>{
+ const points={north:{x:10,z:30,gear:['rope']},south:{x:-8,z:0,company:2}}
+ const keys=[]
+ const d=await door(t,{position:key=>{keys.push(key);return points[key]}})
+ assert.equal((await d.me()).position,undefined)
+ assert.equal((await d.me('kw_me=invalid')).position,undefined)
+ assert.deepEqual(keys,[])
+ const a=await d.say('new',{name:'North',password:'two oars'})
+ const b=await d.say('new',{name:'South',password:'two oars'})
+ assert.deepEqual((await d.me(a.Cookie)).position,{x:10,z:30})
+ assert.deepEqual((await d.me(b.Cookie)).position,{x:-8,z:0})
+ delete points.north
+ assert.equal((await d.me(a.Cookie)).position,undefined)
+})

@@ -200,7 +200,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const id=l.s.id,q=g.walker,n=noted(id),t=g.w.time
   if(e.role==='captain'){
    const place=g.shore?.nearest?.(q.x,q.z),side=place&&place.id!==l.at.port?`That is ${place.name} ${wrap(atan2(place.x-q.x,q.z-place.z)-l.at.yaw)>0?'to starboard':'to port'}, ${(hypot(place.x-q.x,place.z-q.z)/1000).toFixed(1)} kilometres. `:''
-   return {first:{text:aboard.captain.first,tail:l.s.name,choices:[
+   return {first:{text:aboard.captain.first,tail:g.seaWave?.height?.(q.x,q.z)>.85?'A short sea today. We’ll take the lee where we can.':l.s.name,choices:[
      ...(atHelm(q.deck)&&!state(id)?.drive?.pilot?[{say:'I’ll take the wheel.',pilot:true}]:[]),{say:'Where are we?',to:'where'},{say:'Tell me something about the lake.',to:'yarn'},{say:'Who is Barnaby Thripp?',to:'thripp'},{say:'May I blow the whistle?',extra:t-blown<20?'when she has her breath back':'“Go on, then.”',whistle:true}],leave:'Leave the wheelhouse to its work'},
     where:{text:aboard.captain.where,tail:side+next(l),choices:[{say:'And after that?',to:'round'},{say:'Thank you.',to:'first'}]},
     round:{text:aboard.captain.round,tail:l.s.round.stops.map(town).join('  ·  ')+'  ·  and '+town(l.s.round.stops[0])+' again',choices:[{say:'Thank you.',to:'first'}]},

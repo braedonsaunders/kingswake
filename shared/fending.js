@@ -1,3 +1,5 @@
+import {bridgeBarriers} from './roads.js'
+import {bridgeTime} from './bridgePlan.js'
 // What a hull can touch along a shore: town piers, piers and boards people have
 // built out over the water, and ships that are tied up. A hull is measured as
 // she is drawn, narrow at the bow, and not as the box she would be sold in. She
@@ -49,9 +51,11 @@ function builtOver(chart,works){
  standing.set(works,{n:works.length,list});return list
 }
 // Everything within reach of a place. ships: hulls that are not going anywhere,
-// each with L and B. skip: herself.
+// each with L and B. A pilot surveying a route supplies the ship to
+// omit and sees the raised channel. A moving hull sees the actual steel.
 export function barriers(chart,q,reach,works,ships,skip){
  const out=[],near=b=>{const r=reach+hypot(b.w,b.d);if(abs(b.x-q.x)<r&&abs(b.z-q.z)<r)out.push(b)}
+ if(chart.source)bridgeBarriers(q.x,q.z,reach,bridgeTime(works),near,!!skip)
  const port=chart.source&&chart.nearest?.(q.x,q.z)
  if(port&&abs(port.landX-q.x)<200+reach&&abs(port.landZ-q.z)<200+reach)waterfront(chart,port).forEach(near)
  if(works){
@@ -79,23 +83,25 @@ function into(b,x,z,r){
  else{nu=0;nv=v<0?-1:1;depth=r+b.d-abs(v)}
  return {depth,nx:nu*c-nv*s,nz:nu*s+nv*c}
 }
+// Height above still water, including the tallest mast with canvas down.
+export const airDraft=h=>(h.H||0)+max(.85,...(h.masts||[]).map(m=>m[1]))
 // The deepest a hull is into anything, or 0. pad keeps her that much further off.
 export function touching(list,q,h,yaw=q.yaw,pad=0){
  let deep=0;if(!list.length)return deep
- const s=sin(yaw),c=cos(yaw)
- for(const [l,r] of shape(h)){const x=q.x-s*l,z=q.z+c*l;for(const b of list){const k=into(b,x,z,r+pad);if(k&&k.depth>deep)deep=k.depth}}
+ const s=sin(yaw),c=cos(yaw),air=airDraft(h)
+ for(const [l,r] of shape(h)){const x=q.x-s*l,z=q.z+c*l;for(const b of list){if(b.clearance>=air)continue;const k=into(b,x,z,r+pad);if(k&&k.depth>deep)deep=k.depth}}
  return deep
 }
 // Put her back outside whatever she has touched and take off only the way that
 // was going into it. Returns how hard it was, in metres a second, or 0.
 export function fend(list,s,h){
  if(!list.length)return null
- const astern=s.speed<0,keel=shape(h),inertia=h.L*h.L*.11;let hard=0,met=null
+ const air=airDraft(h),astern=s.speed<0,keel=shape(h),inertia=h.L*h.L*.11;let hard=0,met=null
  for(let pass=0;pass<4;pass++){
   const sn=sin(s.yaw),c=cos(s.yaw);let worst=null
   for(const [l,r] of keel){
    const x=s.x-sn*l,z=s.z+c*l
-   for(const b of list){const k=into(b,x,z,r);if(k&&(!worst||k.depth>worst.depth))worst={...k,ship:b.ship,material:b.material||'pier',x:x-k.nx*r,z:z-k.nz*r}}
+   for(const b of list){if(b.clearance>=air)continue;const k=into(b,x,z,r);if(k&&(!worst||k.depth>worst.depth))worst={...k,ship:b.ship,material:b.material||'pier',x:x-k.nx*r,z:z-k.nz*r}}
   }
   if(!worst||worst.depth<.004)break
   const {nx,nz,depth}=worst,rx=(worst.x-s.x)*c+(worst.z-s.z)*sn,rl=(worst.x-s.x)*sn-(worst.z-s.z)*c

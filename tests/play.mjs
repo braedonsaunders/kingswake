@@ -16,7 +16,7 @@ const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process
 process.once('exit',()=>server.kill())
 let said='',port,home
 while(!(port=said.match(/listening on (\d+)/)?.[1]))said+=(await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 const page=await browser.newPage({viewport:{width:1280,height:760}})
 page.on('pageerror',e=>/WebSocket/.test(e.message)||errors.push(e.stack.slice(0,600)))
 page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text()))errors.push(m.text().slice(0,300))})
@@ -30,6 +30,7 @@ try{
  await page.goto('http://127.0.0.1:'+port+'/');await wait(700)
  await step('landfall',async()=>{
   await page.fill('#pass','red canoe');await page.fill('#name','Rowan');await page.click('#start-btn')
+  await page.waitForFunction(()=>window.render_game_to_text&&document.querySelector('#loading')?.hidden,null,{timeout:60000})
   const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');home=s.travel;assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await sale(page)
  })
  await step('walked',async()=>{

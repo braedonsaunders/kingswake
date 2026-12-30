@@ -19,15 +19,15 @@ try{
  await wait(2500)
  if(part!=='skiff'){
   await v.snap('arrive');console.log('arrive',await text())
-  await stand(-1.5,37.5,5,31);await v.snap('head')
-  await stand(-2.6,24,5,31,-.02);await v.snap('along')
-  await stand(1,31.6,6,31.6,-.12);await v.snap('plank');const t=await text();console.log('plank',t)
+  await stand(-1.5,at.foot+6,5,at.foot);await v.snap('head')
+  await stand(-2.6,at.foot-7.6,5,at.foot,-.02);await v.snap('along')
+  await stand(1,at.foot,6,at.foot,-.12);await v.snap('plank');const t=await text();console.log('plank',t)
   assert.match(t.prompt,/Go aboard/);assert.match(t.quest,/is waiting/)
   await stand(12,6.4,6,30,.0);await v.snap('quay')
  }
  if(part!=='ship'){
   const o=D.local(slip.x,slip.z);await stand(-2.9,o.z,o.x,o.z,-.5);const s=await text();console.log('skiff',s);await v.snap('skiff');assert.match(s.prompt,/Take the oars/)
-  await v.key('KeyE');await v.until(s=>s.travel?.row,8000);await wait(1500);const r=await text();console.log('rowing',r);await v.snap('rowing');assert.match(r.quest,/Nobody lives on that shore/)
+  await v.key('KeyE');await v.until(s=>s.travel?.row,8000);await wait(1500);const r=await text();console.log('rowing',r);await v.snap('rowing');assert.match(r.quest,/Empty dry shore [0-9]+ m off\. Row over and light the fire/)
   const metres=await page.evaluate(()=>{const {lakePin:p,walker:q}=window.kw;return Math.hypot(q.x-p.x,q.z-p.z)})
   assert.ok(metres<900);assert.ok(r.quest.includes(Math.round(metres/10)*10+' m'))
   await v.key('KeyL');await page.locator('#q-book [data-q="tab Active"]').click()
@@ -39,7 +39,7 @@ try{
  }
  if(part!=='skiff'){
   if((await v.state()).travel?.row){await v.key('KeyE');await wait(1500)}
-  await stand(1,31.6,6,31.6,-.12);await v.key('KeyE');await castOff(page);const s=await v.until(s=>s.mode==='nav'&&s.nav?.ship?.active,20000);await wait(1200);await v.snap('away');console.log('away',s.nav.ship.port,hypot(s.nav.ship.x-at.x,s.nav.ship.z-at.z).toFixed(0)+' m off')
+  await stand(1,at.foot,6,at.foot,-.12);await v.key('KeyE');await castOff(page);const s=await v.until(s=>s.mode==='nav'&&s.nav?.ship?.active,20000);await wait(1200);await v.snap('away');console.log('away',s.nav.ship.port,hypot(s.nav.ship.x-at.x,s.nav.ship.z-at.z).toFixed(0)+' m off')
  }
  assert.deepEqual(v.errors,[]);console.log('pierside ok')
 }finally{await v.close()}

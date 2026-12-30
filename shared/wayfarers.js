@@ -175,7 +175,10 @@ export function companyAt(id,w){
  return otherCompany(id,t,days,hour,last,age)
 }
 export function canHelpCompany(q,o){
- if(!q||!o||o.age<({circus:32,race:37,band:31,moose:38}[o.id]||12)||Math.abs(q.y-o.y)>4||reserveAt(q.x,q.z)||reserveAt(o.x,o.z))return false
+ // A concert can be close enough to hear from the wheel or the ladder.
+ // Leave the use button to the ship until both feet are back on the pier.
+ if(!q||!o||q.aboard||q.gang||q.deck||q.swim)return false
+ if(o.age<({circus:32,race:37,band:31,moose:38}[o.id]||12)||Math.abs(q.y-o.y)>4||reserveAt(q.x,q.z)||reserveAt(o.x,o.z))return false
  if(o.packet||o.id==='moose'&&!o.wait)return false
  if(o.id==='band')return Math.hypot(q.x-o.x,q.z-o.z)<17
  if(o.id==='circus')return [-2,-1,0,1,2].some(i=>{const p=o.part(i);return Math.hypot(q.x-p.x,q.z-p.z)<6})

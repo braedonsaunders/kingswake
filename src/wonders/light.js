@@ -39,8 +39,8 @@ export function light(m,far,kit){
  for(const y of [.4,1.98])m.box('plain',iron,-.38,y,3.51,.67,.09,.043)
  m.round('brass',brass,.52,1,3.54,.07,.12)
  const [x,y,z]=m.point(.3,2.52,3.88)
- kit.lights.push({x,y,z,power:10,colour:0xffb054})
+ kit.lights.push({wonder:true,x,y,z,power:10,colour:0xffb054})
  m.box('plain',iron,0,2.59,3.55,.62,.07,.62)
  m.round('brass',brass,0,2.5,3.69,.14,.12,.23)
- kit.lights.push({x:m.x,y:m.y+22.2,z:m.z,power:48,colour:0xffc16e})
+ kit.lights.push({wonder:true,x:m.x,y:m.y+22.2,z:m.z,power:48,colour:0xffc16e})
 }

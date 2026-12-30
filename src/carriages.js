@@ -6,7 +6,7 @@ import {paintCar} from './dealers.js'
 import {makeBeast} from './beasts.js'
 import {carry} from './optics.js'
 import {machines,seats} from '../shared/transport.js'
-import {dressed} from './dress.js'
+import {dressed,eldest,same} from './dress.js'
 import {fits,ride,sit,take,dressHorse,harnessPoint} from './rides.js'
 const {sin,cos,PI,abs}=Math
 const oak=0x874123,wood=0x552b1a,hide=0x482019,iron=0x24252a,brass=0xe5b45d,paint=0x164340,rim=0xa15224
@@ -197,11 +197,13 @@ export function coach(kind,look){
   if(!places)return
   for(const [i,seat] of places.entries()){
    const p=list.find(p=>p.travel?.ride===id&&p.travel.passenger===i+1)
-   if(p?.id!==seat.id){
+   const original=p&&eldest(list,p)
+   if(p?.id!==seat.id||p&&!same(seat.model,p,original)){
+    seat.model?.hat?.release?.()
     seat.model?.group.removeFromParent()
     seat.id=p?.id;seat.model=null
     if(p){
-     const model=seat.model=dressed(p,false)
+     const model=seat.model=dressed(p,original)
      model.group.name='passenger-'+p.id
      root.add(model.group)
      carry(model.group,.32,1.87,.44,.28)
@@ -221,7 +223,7 @@ export function coach(kind,look){
  const seat=vector(),rise=vector()
  let person,steering=0,leaning=0,still=0,lastSwing=NaN
  let lx=NaN,ly=NaN,lz=NaN,lrx=NaN,lry=NaN,lrz=NaN
- function update(p,t,dt,v,d,day,first){
+ function update(p,t,dt,v,d,day,first,players){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
   const steaming=steam?.update(t,p?Math.max(.4,speed):0,day)
   steering+=((v.steer||0)-steering)*(1-Math.exp(-dt*17))
@@ -264,7 +266,8 @@ export function coach(kind,look){
    }
    if(spec.helm)base.turn('helm',o=>{const ry=-steering*2.6;if(o.rotation.y!==ry){o.rotation.y=ry;dirty=true}})
   }
-  if(person&&!p){person.hat?.release?.();person.group.removeFromParent();person=null;dirty=true}
+  const original=players&&p&&eldest(players,p)
+  if(person&&(!p||players&&!same(person,p,original))){person.hat?.release?.();person.group.removeFromParent();person=null;dirty=true}
   if(!p){
    // Parked vehicles whose pose and horse bones did not change skip matrix walks.
    still=dirty?0:still+1
@@ -272,7 +275,7 @@ export function coach(kind,look){
    return
   }
   still=0;root.matrixWorldAutoUpdate=true
-  if(!person){person=dressed(p,false);root.add(person.group)}
+  if(!person){person=dressed(p,!!original);root.add(person.group)}
   person.update(t,0,0,false,{...p,tool:'hands',travel:null})
   const b=person.bones;leaning+=((horse?-steering*.064:-(v.turn||0)*speed*.012)-leaning)*(1-Math.exp(-dt*6))
   if(horse){

@@ -1077,7 +1077,7 @@ function lookout(w,s,h){
  const v=Math.hypot(s.speed,s.sway),reach=6+v*v/8,chart=w.atlas,need=draught(h)
  const others=[...new Set([...w.active.values()].map(o=>o.ship).concat(w.w.fleet.enemies))].filter(o=>o&&o!==s&&o.hp>0&&(o.active||o.id<0)).map(o=>({...specs(o),...o}))
  if(chart.source&&w.w.province)others.push(...trafficNear(w,s))
- const shore=barriers(chart,s,reach+h.L,w.w.province?.builds,moored(w,s))
+ const shore=barriers(chart,s,reach+h.L,w.w.province?.builds,moored(w,s),s)
  guardBoom(w,s,shore)
  const boats=barriers({},s,reach+h.L,null,others)
  const along=v?s.speed/v:1,side=v?s.sway/v:0

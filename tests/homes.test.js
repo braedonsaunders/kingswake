@@ -69,9 +69,12 @@ test('the main, reflection and shadow passes restore shared buffers after distan
       distant+=count;
       m.onAfterRender();
       assert.equal(g.drawRange.count,Infinity);
-      m.onBeforeShadow(null,m,camera,camera,g);
+      // The sun's camera carries the eye it draws for.
+      const sun=new PerspectiveCamera();
+      sun.sunEye=camera;
+      m.onBeforeRender(null,null,sun,g);
       assert.equal(g.drawRange.count,count);
-      m.onAfterShadow();
+      m.onAfterRender();
       assert.equal(g.drawRange.count,Infinity);
       camera.zoom=2.5;
       m.onBeforeRender(null,null,camera,g);

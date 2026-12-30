@@ -89,7 +89,7 @@ export function makeFirst(g,{converse,send,note,chart}){
     return {title:'First light',text:d>45?'Empty dry shore '+span(d)+' off. Row over and light the fire':'Step ashore here, and press B to light the fire',target:{...to,y:chart().height(to.x,to.z)+1.5},action:mapAct}
    }
    mark(to)
-   if(q.swim)return {title:'First light',text:g.canBoard?.()?'Climb aboard '+g.p.ship.name+' or swim back to the pier.':west()?'Swim to the side of the pier and pull yourself up':'Swim for the shore',action:mapAct}
+   if(q.swim)return {swim:true,title:'First light',text:g.canBoard?.()?'Climb aboard '+g.p.ship.name+' or swim back to the pier.':west()?'Swim to the side of the pier and pull yourself up':'Swim for the shore',action:mapAct}
    if(q.gang)return {title:'First light',text:'Walk up the plank and follow the steps to the wheel.',target:g.dock()?.helm,action:mapAct}
    if(west()){
     const sh=g.p.ship,side=sh.active||sh.port!=='west'?null:g.shipSide()

@@ -1,7 +1,7 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {caves} from '../../shared/caves/index.js'
 import {mouthBasis} from '../../shared/caves/stone.js'
-import {stoneMaps,geology} from '../wildStone.js'
+import {shaft,waterfall,cavePool,caveStone} from '../webgpu/lightCaves.js'
 import {reveal} from './cut.js'
 import {caveLampLit} from './play.js'
 import {buildMineTimbers,buildRails,buildLifts,buildPumps,buildDoors,buildMineGlow} from './mineView.js'
@@ -158,33 +158,7 @@ function buildSkylights(c){
   const geo=new T.CylinderGeometry(sh.r*.88,sh.r*2.25,H,24,1,true)
   // Pivot at the top oculus so tilting along sunDir swings the beam across the cavern below.
   geo.translate(0,-H*.5,0)
-  const mat=new T.ShaderMaterial({
-   transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-   uniforms:{time:{value:0},day:{value:1},col:{value:new T.Color(0xfff0d0)},strength:{value:1}},
-   vertexShader:`
-    varying vec2 vUv;varying vec3 vNorm,vView;
-    void main(){
-     vUv=uv;
-     vec4 mv=modelViewMatrix*vec4(position,1.);
-     vNorm=normalize(normalMatrix*normal);
-     vView=normalize(-mv.xyz);
-     gl_Position=projectionMatrix*mv;
-    }
-   `,
-   fragmentShader:`
-    varying vec2 vUv;varying vec3 vNorm,vView;
-    uniform float time,day,strength;uniform vec3 col;
-    void main(){
-     float edge=pow(abs(dot(vNorm,vView)),1.65);
-     float topFade=smoothstep(1.,.82,vUv.y);
-     float botFade=smoothstep(0.,.24,vUv.y);
-     float streaks=.76+.24*sin(vUv.x*31.4+vUv.y*6.-time*.28)*cos(vUv.x*18.8-time*.18);
-     float dust=.86+.14*sin(vUv.y*28.+time*.65+vUv.x*12.);
-     float alpha=edge*topFade*botFade*streaks*dust*strength;
-     gl_FragColor=vec4(col*alpha,alpha);
-    }
-   `
-  })
+  const mat=shaft()
   const m=new T.Mesh(geo,mat)
   m.position.set(sh.x,topY,sh.z)
   m.renderOrder=12
@@ -252,31 +226,7 @@ function buildFalls(c){
     pos.setXYZ(i,lx,ly,lz)
    }
    geo.computeVertexNormals()
-   const mat=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,
-    uniforms:{time:{value:0},day:{value:1}},
-    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`
-     varying vec2 vUv;uniform float time,day;
-     float n(vec2 p){return sin(p.x)*cos(p.y);}
-     void main(){
-      float t=time*${layer?'2.6':'2.1'};
-      vec2 p=vec2(vUv.x*14.,vUv.y*12.+t);
-      float s1=.5+.5*n(p+vec2(0.,sin(p.x*1.7)));
-      float s2=.5+.5*n(p*2.3+vec2(1.4,t*1.2));
-      float streak=smoothstep(.24,.88,s1*.62+s2*.38);
-      float edge=smoothstep(0.,.18,vUv.x)*smoothstep(1.,.82,vUv.x);
-      float foam=max(streak,smoothstep(.28,0.,vUv.y)*.85+smoothstep(.88,1.,vUv.y)*.45);
-      float lit=.32+.68*day;
-      vec3 dark=vec3(.06,.11,.16)*lit,white=vec3(.68,.78,.86)*lit;
-      vec3 col=mix(dark,white,foam);
-      float topFade=smoothstep(1.,.86,vUv.y);float alpha=edge*topFade*(${layer?.38:.58}+.34*foam);
-      gl_FragColor=vec4(col,alpha);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-     }
-    `
-   })
+   const mat=waterfall(layer)
    const mesh=new T.Mesh(geo,mat);mesh.renderOrder=8
    group.add(mesh);mats.push(mat)
   }
@@ -605,57 +555,7 @@ function buildPools(c,lamps,lampCols){
  const group=new T.Group(),mats=[],entries=[]
  for(const p of list){
   const geo=new T.PlaneGeometry(p.rx*2,p.rz*2,1,1);geo.rotateX(-PI/2)
-  const mat=new T.ShaderMaterial({
-   transparent:true,depthWrite:false,
-   uniforms:{
-    time:{value:0},day:{value:1},eye:{value:new T.Vector3()},
-    skySpot:{value:new T.Vector4(0,-999,0,0)},
-    lamps:{value:lamps},lampCols:{value:lampCols}
-   },
-   vertexShader:`varying vec3 wp;void main(){wp=position+vec3(${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)});gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`
-    varying vec3 wp;uniform float time,day;uniform vec3 eye;uniform vec4 skySpot;
-    uniform vec4 lamps[20];uniform vec3 lampCols[20];
-    void main(){
-     vec2 q=wp.xz;
-     float r1=sin(q.x*3.4+time*1.05)*cos(q.y*3.0-time*.85);
-     float r2=sin((q.x*.8-q.y*1.1)*5.7-time*1.5)*.5;
-     float r3=cos((q.x*1.3+q.y*.7)*8.9+time*1.9)*.25;
-     vec3 N=normalize(vec3(.026*(r1+r2+r3),1.,.026*(r2-r1+r3)));
-     vec3 V=normalize(eye-wp);
-     float ndv=max(0.,dot(N,V)),fres=pow(1.-ndv,4.2);
-     vec3 col=vec3(.0016,.0026,.0038)+vec3(.011,.018,.026)*fres;
-     // Skylight pool reflection (sunlit blue-gold shimmer by day, crisp moonlight & star glints at night).
-     if(skySpot.w>0.){
-      vec3 toS=vec3(skySpot.x,skySpot.y+26.,skySpot.z)-wp;
-      float sd=length(wp.xz-skySpot.xz);
-      float pool=exp(-sd*sd*.0085);
-      vec3 sL=normalize(toS);
-      float spec=pow(max(0.,dot(N,normalize(sL+V))),72.);
-      vec3 dayCol=vec3(.24,.38,.52),nightCol=vec3(.08,.14,.28);
-      col+=mix(nightCol,dayCol,day)*pool*(.16+fres*.65+spec*1.8)*skySpot.w;
-      // Subtle star sparkles reflected on black lake water at night under the oculus.
-      float star=pow(max(0.,sin(q.x*13.7+r1*2.)*cos(q.y*14.3-r2*2.)),28.)*(1.-day)*pool;
-      col+=vec3(.55,.72,1.)*star*1.4;
-     }
-     for(int i=0;i<20;i++)if(lamps[i].w>0.){
-      vec3 toL=lamps[i].xyz-wp;
-      float d2=dot(toL,toL),d=sqrt(d2)+.01;
-      vec3 L=toL/d;
-      float spec=pow(max(0.,dot(N,normalize(L+V))),92.)/(1.+.045*d2);
-      float sheen=pow(max(0.,dot(N,normalize(L+V))),14.)/(1.+.11*d2)*.055;
-      col+=lampCols[i]*(spec*2.6+sheen)*lamps[i].w*.14;
-     }
-     vec3 pL=normalize(eye+vec3(.25,-.1,0.)-wp);
-     float pd2=dot(eye-wp,eye-wp);
-     col+=vec3(1.,.62,.28)*pow(max(0.,dot(N,normalize(pL+V))),80.)/(1.+.08*pd2)*.75;
-     float alpha=clamp(.58+.38*fres,0.,.94);
-     gl_FragColor=vec4(col,alpha);
-     #include <tonemapping_fragment>
-     #include <colorspace_fragment>
-    }
-   `
-  })
+  const mat=cavePool(p,lamps,lampCols)
   const m=new T.Mesh(geo,mat);m.position.set(p.x,p.y,p.z)
   group.add(m);mats.push(mat);entries.push({p,m})
  }
@@ -732,145 +632,7 @@ function gneiss(c,lamps,lampCols,exterior=false){
   const e=mList[i];mouths[i].set(e[0],e[1],e[2],e[3])
  }
  const poolY=c.pools?.[0]?.y??-999
- return new T.ShaderMaterial({
-  uniforms:{
-   ...stoneMaps(),
-   eye:{value:new T.Vector3()},
-   eyeOff:{value:new T.Vector3(.26,-.24,-.06)},
-   day:{value:1},
-   time:{value:0},
-   torch:{value:0},
-   poolY:{value:poolY},
-   exterior:{value:exterior?1:0},
-   skySpot:{value:new T.Vector4(0,-999,0,0)},
-   lamps:{value:lamps},
-   lampCols:{value:lampCols},
-   mouths:{value:mouths}
-  },
-  vertexShader:`
-   varying vec3 at,n;
-   void main(){
-    at=position;n=normal;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-   }
-  `,
-  fragmentShader:geology+`
-   varying vec3 at,n;
-   uniform float day,time,torch,poolY,exterior;
-   uniform vec3 eye,eyeOff;
-   uniform vec4 lamps[20],mouths[4],skySpot;
-   uniform vec3 lampCols[20];
-   vec3 pointLight(vec3 toL,vec3 N,vec3 V,vec3 albedo,float gloss,float specPow){
-    float d2=dot(toL,toL),d=sqrt(d2)+.001;
-    vec3 L=toL/d;
-    float ndl=max(0.,dot(N,L));
-    float wrap=max(0.,(dot(N,L)+.16)/1.16);
-    float spec=pow(max(0.,dot(N,normalize(L+V))),specPow)*gloss;
-    float att=1./(1.+.13*d+.16*d2);
-    return (albedo*(.14*wrap+.86*ndl)+vec3(spec))*att;
-   }
-   void main(){
-    vec3 p=at,landN=normalize(n);
-    vec3 weights=landN*landN;weights*=weights;weights/=max(dot(weights,vec3(1.)),.001);
-    vec3 strike=vec3(p.x-p.y*.19+p.z*.17,p.y+p.x*.24-p.z*.21,p.z+p.y*.26-p.x*.22);
-    vec4 cloud=projectStone(minerals,strike*vec3(.042,.06,.042),weights);
-    strike+=vec3(.78*cloud.r,.68*cloud.r+.19*cloud.a,.74*cloud.r);
-    vec3 bedSlope,fineSlope;
-    vec4 bed=stratum(strike*vec3(.058,.072,.058),weights,bedSlope);
-    vec4 rock=stratum(strike*vec3(.22,.28,.22)+.63,weights,fineSlope);
-    vec4 fault=projectStone(joints,vec3(strike.x-.34*p.y,p.y+.1*p.z,strike.z+.22*p.y)*vec3(.085,.028,.085)+.32,weights);
-    vec4 grit=projectStone(minerals,p*.72,weights);
-    vec4 fine=projectStone(minerals,p*2.9,weights);
-    float grain=grit.b-.5,crack=1.-smoothstep(.08,.36,fault.g+.14*(rock.g-.5));
-    float oxide=smoothstep(.32,.80,.48*cloud.r+.34*bed.a+.18*rock.a);
-    float lamina=smoothstep(.20,.78,cloud.a*.46+rock.a*.36+grit.a*.18);
-    float mica=smoothstep(.68,.84,fine.g*.58+grit.b*.42);
-    float vein=smoothstep(.76,.92,rock.a*.62+cloud.r*.38)*smoothstep(.35,.7,bed.g);
-    vec3 base=mix(vec3(.036,.042,.054),vec3(.095,.078,.072),oxide);
-    base*=.58+.60*lamina+.24*grain-.15*mica;
-    base+=vec3(.13,.125,.12)*vein*.55+vec3(.07,.065,.06)*smoothstep(.78,.95,grit.b);
-    float faces=(.20+1.22*bed.g)*(.56+.72*rock.g)*(.78+.36*fault.g-.58*crack*smoothstep(.16,.70,bed.a));
-    base*=clamp(faces,.16,1.15);
-    vec3 stoneSlope=.82*bedSlope+.38*fineSlope;
-    vec3 N=normalize(landN-stoneSlope*(exterior>.5?.55:.74));
-    float rel=bed.g*.44+rock.g*.34+grit.a*.14+fine.b*.08;
-    vec3 dp1=dFdx(at),dp2=dFdy(at);
-    vec3 r1=cross(dp2,N),r2=cross(N,dp1);
-    float det=dot(dp1,r1);
-    if(abs(det)>1e-7){
-     vec3 grad=(dFdx(rel)*r1+dFdy(rel)*r2)*sign(det);
-     N=normalize(N-grad/max(abs(det),length(grad)*4.8)*.52);
-    }
-    float isFloor=smoothstep(.64,.86,landN.y)*(1.-exterior);
-    vec3 gravel=mix(vec3(.028,.027,.025),vec3(.062,.056,.048),smoothstep(.24,.76,grit.r*.55+fine.a*.45));
-    base=mix(base,gravel*(.76+.48*fine.b),isFloor*.82);
-    float nearWater=1.-smoothstep(-.1,2.4,p.y-poolY);
-    float seepage=smoothstep(.52,.70,fault.a+.08*grain)*(1.-smoothstep(.22,.62,abs(landN.y)))*(1.-exterior*.7);
-    float wet=clamp(max(nearWater,seepage*.85),0.,1.);
-    float flowstone=smoothstep(.70,.86,fault.a*bed.a+.14*grit.r)*(1.-smoothstep(.2,.58,abs(landN.y)))*(1.-exterior);
-    base=mix(base,vec3(.13,.115,.095),flowstone*.44);
-    base*=mix(1.,.54,wet);
-    // Daylight from mouths & skylight shafts, plus moving ground skylight pool.
-    float dayReach=0.;
-    vec3 dayVec=vec3(0.,1.,0.);
-    for(int i=0;i<4;i++)if(mouths[i].w>0.){
-     vec3 toM=mouths[i].xyz-at;
-     float dist=length(toM);
-     float reach=exp(-max(0.,dist-mouths[i].w*.45)*.16);
-     if(reach>dayReach){dayReach=reach;dayVec=normalize(toM+vec3(0.,.9,0.));}
-    }
-    float spotReach=0.;
-    if(skySpot.w>0.){
-     float sd=length(at.xz-skySpot.xz);
-     float cone=exp(-sd*sd*.0085)*smoothstep(-32.,-24.,at.y);
-     spotReach=cone*skySpot.w;
-     if(spotReach>dayReach){dayVec=normalize(vec3(skySpot.x-at.x*.2,14.,skySpot.z-at.z*.2)-at+vec3(0.,18.,0.));}
-    }
-    float extTop=exterior*smoothstep(-.18,.42,landN.y)*smoothstep(-.35,.55,at.y-mouths[0].y+2.);
-    dayReach=max(dayReach,extTop);
-    // Moss on exterior boulders, sunlit mouth thresholds, AND the skylight-bathed central islet!
-    float isletMoss=smoothstep(.48,.78,landN.y)*smoothstep(.15,.7,spotReach)*(1.-exterior);
-    float mossAllow=exterior>.5?smoothstep(.42,.76,landN.y):max(isletMoss,smoothstep(.45,.78,landN.y)*smoothstep(.35,.82,dayReach));
-    float mossMask=mossAllow*smoothstep(.34,.68,cloud.r*.55+grit.g*.45);
-    float lichenMask=mossAllow*smoothstep(.55,.75,grit.r*.5+rock.a*.5)*(1.-mossMask);
-    vec3 mossCol=mix(vec3(.042,.075,.024),vec3(.095,.138,.044),grit.b);
-    vec3 lichenCol=vec3(.15,.17,.13)*(.8+.4*fine.a);
-    base=mix(base,mossCol,mossMask*(exterior>.5?.88:.65));
-    base=mix(base,lichenCol,lichenMask*.52);
-    float gloss=(.05+.58*mica+.55*wet)*(1.-mossMask*.92);
-    float specPow=mix(38.,92.,max(wet,mica));
-    vec3 V=normalize(eye-at);
-    // Cathedral cool ambient (brighter near skylight & mouths, deep slate-blue in far shadows).
-    vec3 skyAmb=mix(vec3(.012,.018,.028),vec3(.13,.19,.26)*(.22+.78*day),max(dayReach,spotReach*.7));
-    float hemi=.5+.5*N.y;
-    vec3 col=base*skyAmb*hemi;
-    vec3 sunL=normalize(mix(dayVec,vec3(.38,.82,.42),extTop));
-    float sunDiff=max(0.,dot(N,sunL));
-    vec3 sunCol=mix(vec3(.14,.22,.38),vec3(1.12,1.02,.84),day);
-    float litReach=max(dayReach,spotReach);
-    col+=base*sunCol*sunDiff*litReach*(extTop>.5?1.15:.85);
-    col+=vec3(pow(max(0.,dot(N,normalize(sunL+V))),specPow)*gloss*.32)*sunCol*litReach;
-    // Direct skylight column bounce lighting the surrounding cathedral walls & pillars.
-    if(skySpot.w>0.){
-     vec3 bCol=mix(vec3(.16,.28,.54),vec3(.78,.88,1.),day);
-     col+=pointLight(vec3(skySpot.x,skySpot.y+7.5,skySpot.z)-at,N,V,base,gloss,specPow)*bCol*(day*16.+4.5)*skySpot.w;
-    }
-    float flick=1.+.04*sin(time*11.3)+.025*sin(time*26.7);
-    col+=pointLight(eye+eyeOff-at,N,V,base,gloss,specPow)*vec3(1.,.55,.20)*torch*flick;
-    for(int i=0;i<20;i++)if(lamps[i].w>0.){
-     float f=lampCols[i].r>.8?flick:1.;
-     col+=pointLight(lamps[i].xyz-at,N,V,base,gloss,specPow)*lampCols[i]*lamps[i].w*f;
-    }
-    float dist=length(eye-at);
-    float fogAmt=(1.-exp(-dist*(exterior>.5?.0012:.016)))*(1.-extTop*.9);
-    vec3 fogCol=mix(vec3(.006,.011,.020),vec3(.06,.095,.14)*(.22+.78*day),max(dayReach,spotReach)*.55);
-    col=mix(col,fogCol,fogAmt);
-    gl_FragColor=vec4(col,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }
-  `
- })
+ return caveStone(lamps,lampCols,mouths,poolY,exterior)
 }
 
 export function underground(scene,chart,g){

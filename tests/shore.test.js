@@ -1,0 +1,45 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {loadAtlas} from '../server/atlas.js'
+import {beaches,shoreKind,shoreNames} from '../shared/shore.js'
+
+test('all lake rings have a bank, and only known beaches have sand',()=>{
+ const {coast,country}=loadAtlas(),hits=new Set(),kinds=new Set()
+ let total=0,sand=0
+ for(const [index,ring] of coast.entries())for(const [x,z] of ring){
+  const kind=shoreKind(country,x,z)
+  assert.ok(shoreNames[kind])
+  kinds.add(kind)
+  total++
+  if(kind!==2)continue
+  sand++
+  const beach=beaches.find(b=>(b.ring??0)===index&&Math.hypot(x-b.x,z-b.z)<b.r+80)
+  assert.ok(beach,'unlisted sand at '+x+', '+z)
+  hits.add(beach)
+ }
+ assert.equal(kinds.size,shoreNames.length)
+ assert.equal(hits.size,beaches.length)
+ assert.ok(sand<total*.02)
+})
+
+test('the south beach of Great Manitou leaves its north point rocky and the reeds of the West Arm stand in mud',()=>{
+ const {country}=loadAtlas()
+ assert.equal(shoreKind(country,7704,5105),2)
+ assert.equal(shoreKind(country,25945,-3920),2)
+ assert.equal(shoreKind(country,25534,-4552),0)
+ assert.equal(shoreKind(country,-33703,678),3)
+ assert.equal(shoreKind(country,-17952,423),0)
+})
+
+test('the lake edge stays put, the shelf rolls up and the high bank stands above it',()=>{
+ const a=loadAtlas(),c=a.country
+ const [x,z]=a.coast[128][0]
+ assert.equal(c.lakeEdge(x,z),0)
+ assert.equal(c.lakeEdge(0,0),36)
+ const high=a.height(-12660,14134)
+ assert.ok(high>8&&high<16)
+ assert.ok(c.lastEdge>4&&c.lastEdge<8)
+ assert.ok(a.height(-12660,14124)<0)
+ const low=a.height(28310,6652)
+ assert.ok(low>1&&low<5)
+})

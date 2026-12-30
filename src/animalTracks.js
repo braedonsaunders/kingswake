@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {quarry} from '../shared/hunt.js'
 import {floats} from '../shared/flush.js'
 import {Mason} from './portsMason.js'
@@ -56,6 +57,9 @@ export function baskingLog(root,h,palette){
 const size={deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
 const colMud=new T.Color(0x281c14),colSnow=new T.Color(0x4d6078),colMix=new T.Color()
 export function signs(root,chart){
+ const coat=new T.MeshBasicMaterial({color:0x281c14,transparent:true,opacity:.68,depthWrite:false})
+ const disk=()=>new T.CircleGeometry(1,9).rotateX(-Math.PI/2)
+ warmLayout(root,new T.InstancedMesh(disk(),coat,1))
  let bed,shade,next=0,nearTrack=null
  const stamp=new T.Object3D(),country=chart.source?.country||chart.country
  const update=(live,eye,now,snow=0)=>{
@@ -74,8 +78,7 @@ export function signs(root,chart){
    const x=p.x+c*dx,z=p.z+s*dx,y=chart.height(x,z)
    if(y<=0||n>756)return
    if(!bed){
-    const coat=new T.MeshBasicMaterial({color:0x281c14,transparent:true,opacity:.68,depthWrite:false})
-    bed=new T.InstancedMesh(new T.CircleGeometry(1,9).rotateX(-Math.PI/2),coat,768)
+    bed=new T.InstancedMesh(disk(),coat,768)
     bed.frustumCulled=false;bed.name='Animal tracks';root.add(bed)
    }
    const slope=atan2(chart.height(x+s*.08,z-c*.08)-y,.08)

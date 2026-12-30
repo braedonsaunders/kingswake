@@ -47,10 +47,14 @@ jobs:
           build-args: RELEASE=${{ steps.name.outputs.tag }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:cache
           cache-to: type=registry,ref=${{ env.IMAGE }}:cache,mode=max,image-manifest=true,oci-mediatypes=true
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Play it once, as strictly as it will run
         run: |
           docker run -d --name game --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /data:uid=1000,gid=1000 -p 8080:8080 "$IMAGE@${{ steps.push.outputs.digest }}"
           node deploy/smoke.mjs http://127.0.0.1:8080 "${{ steps.name.outputs.tag }}" || { docker logs game; exit 1; }
+          node tests/webgpu-entry.mjs http://127.0.0.1:8080
           docker stop -t 20 game; test "$(docker inspect -f '{{.State.ExitCode}}' game)" = 0
           docker run -d --name shut --read-only --cap-drop ALL --tmpfs /data:uid=1000,gid=1000 -e KINGSWAKE_PASSWORD='two oars' -p 8081:8080 "$IMAGE@${{ steps.push.outputs.digest }}"
           node deploy/smoke.mjs http://127.0.0.1:8081 && KINGSWAKE_PASSWORD='two oars' node deploy/smoke.mjs http://127.0.0.1:8081 || { docker logs shut; exit 1; }

@@ -1,3 +1,4 @@
+import {texture,uniform} from 'three/tsl'
 // Ground that people live on. One soft map of where it has been walked bare,
 // a metre to the texel, read by the earth itself and by whatever grows there.
 import * as T from 'three'
@@ -88,8 +89,12 @@ export function bareAt(x,z){
 // Where the grass holds out against the feet, in patches.
 const patchy=(x,z)=>.5+.11*Math.sin(x*.83+1.7*Math.sin(z*.31))+.11*Math.cos(z*.97+1.3*Math.sin(x*.43))
 export const isBare=(x,z)=>!!home&&bareAt(x,z)>patchy(x,z)
-export const treadGLSL=`
- uniform sampler2D treadMap;uniform vec4 treadAt;
- float trod(vec2 p){if(treadAt.w<.5)return 0.;vec2 q=(p-treadAt.xy)*treadAt.z+.5;float b=any(lessThan(q,vec2(.004)))||any(greaterThan(q,vec2(.996)))?0.:texture2D(treadMap,q).r;
-  return b<.01?0.:b+.5-(.5+.11*sin(p.x*.83+1.7*sin(p.y*.31))+.11*cos(p.y*.97+1.3*sin(p.x*.43)));}
-`
+
+export function trod(local,base){
+ const at=uniform(trodden.treadAt.value),q=local.sub(at.xy.sub(base)).mul(at.z).add(.5)
+ const b=texture(map,q).r,edge=q.x.sub(.5).abs().max(q.y.sub(.5).abs())
+ const phase=(u,b,k)=>u.mul(k).add(b.mul(k).mod(2*Math.PI))
+ const x=phase(local.x,base.x,.83).add(phase(local.y,base.y,.31).sin().mul(1.7)).sin()
+ const y=phase(local.y,base.y,.97).add(phase(local.x,base.x,.43).sin().mul(1.3)).cos()
+ return at.w.lessThan(.5).or(edge.greaterThan(.496)).or(b.lessThan(.01)).select(0,b.sub(x.add(y).mul(.11)))
+}

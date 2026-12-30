@@ -1,12 +1,16 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {makeFisher} from './fishingBirds.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
+import {flock} from './gulls.js'
+import {instanced} from './props.js'
+import {lotAt,lotEdge} from '../shared/farmland.js'
 import {makeBeast,dressBeasts} from './beasts.js'
 import {flies,floats,passage,passing} from '../shared/flush.js'
-import {makeHeron,makeEagle} from './wildfowl.js'
+import {makeHeron,makeEagle,warmBirds} from './wildfowl.js'
 import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {walled} from './sightline.js'
@@ -19,12 +23,106 @@ const wrap=a=>atan2(sin(a),cos(a))
 const voices={loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
 const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
+// The birds above the wake and in the furrows have no hunt tracks.
+// Keep one pair in each place and use the same models as the harbour.
+function followers(root,g,chart,country){
+ const time={value:0},gulls=flock(2,time),place=new T.Object3D()
+ gulls.mesh.boundingSphere=new T.Sphere(new T.Vector3(0,7,0),115)
+ gulls.mesh.visible=false
+ root.add(gulls.mesh)
+ let crows,field=null,behind=95,heading=0
+ function furrow(q){
+  if(!country||field&&hypot(field.x-q.x,field.z-q.z)<64)return
+  field=null
+  // Pick a fixed patch within each square, well clear of the hedge.
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const x=(floor(q.x/54)+i+.31)*54,z=(floor(q.z/54)+j+.67)*54
+   if(hypot(x-q.x,z-q.z)>51||lotAt(x,z).crop!==4||country.mix(x,z)[5]<.85||lotEdge(x,z)<9)continue
+   if(groundClear(x,z)&&groundClear(x+2.3,z-1.2)){
+    field={x,z,y:[chart.height(x,z),chart.height(x+2.3,z-1.2)]}
+    if(!crows){crows=instanced('crow',2);root.add(crows)}
+    return
+   }
+  }
+ }
+ function groundClear(x,z){
+  return chart.height(x,z)>1&&!country.yard?.(x,z)&&country.nearWater(x,z)>3&&roomForAnimal(g.w.province.builds||[],x,z)
+ }
+ return (dt,q,scan,season)=>{
+  const day=(g.day??1)>.2,ship=!g.walker&&g.p?.ship
+  const moving=ship?.active&&!ship.anchor&&abs(ship.speed)>1&&day&&season.ice<.2
+  if(scan&&day&&g.walker&&season.snow<.3)furrow(q)
+  if(crows){
+   crows.visible=!!(field&&day&&g.walker&&season.snow<.3)
+   if(crows.visible){
+    const {x,y,z}=field
+    for(let i=0;i<2;i++){
+     const a=g.clock*2.3+i*3.8
+     place.position.set(x+i*2.3,y[i],z-i*1.2)
+     place.rotation.set(-.47*max(0,sin(a*2))**3,i*2.7+.35*sin(a*.45),0,'YXZ')
+     place.updateMatrix();crows.setMatrixAt(i,place.matrix)
+    }
+    crows.commit()
+   }
+  }
+  // Approach from astern. On losing the wake, fall back out of sight.
+  if(!ship?.active||hypot(ship.x-q.x,ship.z-q.z)>130)behind=95
+  else behind=min(95,max(24,behind+dt*(moving?-8:6)))
+  gulls.mesh.visible=behind<95
+  if(!gulls.mesh.visible)return
+  if(behind>92)heading=ship.yaw
+  heading+=wrap(ship.yaw-heading)*min(1,dt*1.4)
+  const u=sin(heading),v=cos(heading),clock=time.value=g.clock
+  gulls.mesh.position.set(ship.x,0,ship.z)
+  for(let i=0;i<2;i++){
+   const t=clock*(.58+i*.09)+3.2*i,s=sin(t),c=cos(t)
+   const along=behind+9*c+4*i,side=13*s
+   const turn=atan2(7.6*c,(ship.speed||0)+5.2*s)
+   gulls.place(i,side*v-along*u,6+1.8*sin(.73*t)+3*i,side*u+along*v,-heading-turn,.11*cos(.73*t),-.36*s,min(1,(95-behind)/24))
+  }
+  gulls.done()
+ }
+}
+
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ warmBirds(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
+ const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
+ // A basking log is often the first oak and moss outside town. Draw
+ // neither surface, but prepare both with the real scene and lights.
+ const sample=baskingLog(root,{x:0,z:0,log:{kind:'moss',y:0,yaw:0}},palette)
+ for(const mesh of sample.children){
+  mesh.geometry=mesh.geometry.clone()
+  warmLayout(sample,mesh)
+ }
+ // A first scan of a new row can settle four patches at once. Look
+ // ahead along the direction of travel, one patch per idle callback.
+ // A zero-radius lookup fills the shared herd cache without spawning.
+ const ahead=[]
+ let idle=false,lastX,lastZ
+ function settleAhead(deadline){
+  idle=false
+  if(!ahead.length||!deadline.didTimeout&&deadline.timeRemaining()<3)return
+  const [x,z]=ahead.pop()
+  herds(chart,x,z,0)
+ }
+ function planAhead(q,radius){
+  const dx=q.x-lastX,dz=q.z-lastZ,d=hypot(dx,dz)
+  lastX=q.x;lastZ=q.z
+  if(!(d>1)||!globalThis.requestIdleCallback)return
+  const x=q.x+dx/d*140,z=q.z+dz/d*140
+  // The grid in shared/wildlife.js is 560 metres across.
+  const cell=v=>floor(v/560)
+  ahead.length=0
+  for(let i=cell(x-radius);i<=cell(x+radius);i++)for(let j=cell(z-radius);j<=cell(z+radius);j++){
+   if(i>=cell(q.x-radius)&&i<=cell(q.x+radius)&&j>=cell(q.z-radius)&&j<=cell(q.z+radius))continue
+   ahead.push([(i+.5)*560,(j+.5)*560])
+  }
+ }
  // Zero-alloc undergrowth height estimate matching woodlandFloor density.
  function brushAt(x,z,y,snow){
   if(!country||snow>.65)return 0
@@ -44,7 +142,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=beastScale(h,k)
-  body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey})
+  body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
   body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}
   root.add(body.group)
@@ -110,7 +208,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,e.speed,{
-   rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?1:0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
+   rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d)
@@ -136,18 +234,31 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  let clock=null
  return {live,
+  // Prime one herd cell at a time before the first scan, the same as
+  // when we look ahead of a moving player.
+  *survey(q){
+   const r=passing(g.w,g.w.province.taken||{})?1700:g.scope?.on?1020:710
+   for(let i=floor((q.x-r)/560);i<=floor((q.x+r)/560);i++)for(let j=floor((q.z-r)/560);j<=floor((q.z+r)/560);j++){
+    herds(chart,(i+.5)*560,(j+.5)*560,0)
+    yield
+   }
+  },
   // Whether anything that bites is about, within r metres.
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   offer(q,add){fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)},
   update(dt,camera){
-   const w=g.w.time,{tracks={},taken={}}=g.w.province,snow=seasonAt(g.w).snow
+   const w=g.w.time,{tracks={},taken={}}=g.w.province,season=seasonAt(g.w),snow=season.snow
    clock=w
    const q=camera.position,me=g.walker,far=me?230:430
-   if(g.clock>nextScan||zoom!==!!g.scope?.on){
+   const scan=g.clock>nextScan||zoom!==!!g.scope?.on
+   birdsAtWork?.(dt,q,scan,season)
+   if(scan){
     zoom=!!g.scope?.on
     nextScan=g.clock+.7
     const crossing=passing(g.w,taken)
-    near=herds(chart,q.x,q.z,crossing?1700:zoom?1020:710)
+    const radius=crossing?1700:zoom?1020:710
+    near=herds(chart,q.x,q.z,radius)
+    planAhead(q,radius)
     builds=(g.w.province.builds||[]).filter(b=>abs(b.x-q.x)<far+125&&abs(b.z-q.z)<far+125)
     const want=[],keep=new Set(),banks=new Set()
     for(const h of near){
@@ -219,9 +330,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0&&!inSight(a,q,camera,snow))drop(id,a)
     scanned=true
    }
+   if(!idle&&ahead.length){idle=true;requestIdleCallback(settleAhead,{timeout:120})}
    prints(live,q,clock,snow)
    fieldSigns.update(q,clock)
    for(const [id,a] of live){
+    if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
     if(tracks[id]?.fell!=null){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}

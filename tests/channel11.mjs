@@ -8,7 +8,8 @@ const v=await voyage('channel11',({p,w})=>{
 const {page,key,snap}=v
 try{
  await key('KeyM');await wait(700)
- await page.mouse.click(336,357)
+ await page.click('[data-nav="resetmap"]')
+ await wait(600);await page.mouse.click(336,357)
  await page.click('[data-nav="follow"]',{timeout:5000})
  const notice=page.locator('#nv-route-error')
  await notice.waitFor({state:'visible',timeout:3000})
@@ -26,8 +27,9 @@ try{
  const start=await page.evaluate(()=>kw.w.yearStart)
  await page.locator('#flying').check({timeout:4000})
  await month.selectOption('1',{timeout:4000})
- await wait(600);await snap('settings')
- assert.equal(await page.evaluate(()=>Number(kw.options.preview)),1)
+ await page.waitForFunction(()=>kw.p.preview===1,null,{timeout:4000})
+ await snap('settings')
+ assert.equal(await page.evaluate(()=>Number(kw.p.preview)),1)
  assert.equal(await page.evaluate(()=>kw.w.yearStart),start)
  await page.locator('#flying').uncheck({timeout:4000})
  assert.equal(await month.isVisible(),false)

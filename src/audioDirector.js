@@ -6,7 +6,7 @@ import {armedTool} from '../shared/arms.js'
 import {townAt} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
 import {towns} from '../shared/realm.js'
-import {hulls} from '../shared/navy.js'
+import {hulls,windAt} from '../shared/navy.js'
 import {tavern,watchVoice,fierce} from './soundbank.js'
 import {quarry} from '../shared/hunt.js'
 import {hearPlaces} from './audioPlaces.js'
@@ -32,13 +32,23 @@ const someone=(p,near,far,up=1.6)=>{const a=random()*2*PI,d=between(near,far);re
 // round about has frozen over and has nothing to say.
 const rings=[1.2,2.5,4,6,9,13,20,32,48]
 export function lakeBy(chart,p){
- let edge=99,wet=0,hard=0
+ let edge=99,wet=0,hard=0,breaker
  if(chart){
   const h=(x,z)=>chart.height(x,z),dry=h(p.x,p.z)>-.05
-  for(const r of rings){for(let i=0;i<12&&edge>r;i++){const x=p.x+r*sin(i*PI/6),z=p.z+r*cos(i*PI/6);if(h(x,z)>-.05!==dry&&(!dry||!chart.water||chart.water(x,z)))edge=r}if(edge<99)break}
+  for(const r of rings){
+   for(let i=0;i<12&&edge>r;i++){
+    const dx=sin(i*PI/6),dz=cos(i*PI/6),x=p.x+r*dx,z=p.z+r*dz
+    if((h(x,z)>-.05)===dry||dry&&chart.water&&!chart.water(x,z))continue
+    edge=r
+    // Listen just seaward of the beach, where the lip pitches over.
+    const k=dry?1.4:-1.4
+    breaker={x:x+k*dx,z:z+k*dz,y:0,r:19}
+   }
+   if(edge<99)break
+  }
   for(const r of [30,80,150])for(let i=0;i<8;i++){const x=p.x+r*sin(i*PI/4),z=p.z+r*cos(i*PI/4);if(h(x,z)<-.3){wet++;if(bearingIce(chart,x,z))hard++}}
  }
- return {edge,dry:!chart||chart.height(p.x,p.z)>-.05,ice:wet?hard/wet:0}
+ return {edge,breaker,dry:!chart||chart.height(p.x,p.z)>-.05,ice:wet?hard/wet:0}
 }
 const reeds=(chart,p)=>{if(!chart)return 0;let n=0;for(let i=0;i<8;i++)if(chart.height(p.x+90*Math.sin(i*Math.PI/4),p.z+90*Math.cos(i*Math.PI/4))>-.4)n++;return n?Math.min(.5,.15+n*.1):0}
 export class Director{
@@ -110,7 +120,34 @@ export class Director{
   // A few feet from the edge it can be heard, ten paces up the beach it cannot.
   // Aboard anything that floats there is no beach under her at all.
   const beach=afloat?0:clamp(1-(hypot(by.edge,max(0,(p.y||0)-2))-1.2)/6.5)
-  put('shore',.3*beach*beach*open*loose)
+  const wave=g.seaWave,b=by.breaker
+  const high=wave?.height?.(p.x,p.z),sea=clamp((high??storm*1.4)/1.45)
+  const reach=afloat?1:clamp(1-off/36)
+  if(beach&&loose){
+   const height=b&&wave?.height?.(b.x,b.z)
+   const crest=height&&wave(b.x,b.z,g.clock)
+   const surf=height==null?.3:.06+clamp(height*1.6)*(.31+.26*clamp(.5+crest/max(.1,height)))
+   put('shore',surf*beach*beach*open*loose,b)
+  }
+  if(reach&&loose&&!tunnel){
+   const wind=clamp((windAt(g.w.time).speed-6)/7)
+   put('swell',(.11+.36*sea)*reach*sea*open*loose)
+   put('gale',(.09*wind+.35*storm)*reach*(.14+.86*sea)*open*loose)
+   const boat=ship||walker?.row&&g.skiffs?.under()
+   if(boat&&!boat.yard&&wave&&sea>.04&&!submerged){
+    const v=abs(boat.speed||0),k=sin(boat.yaw),l=-cos(boat.yaw),stem=(boat.length||4.2)*.43
+    const x=boat.x+stem*k,z=boat.z+stem*l
+    const h=wave(x,z,g.clock),rise=h-wave(x-k*v*.16,z-l*v*.16,g.clock-.16)
+    const impact=clamp((rise-.048)*3.7)
+    const at={x,y:h,z,r:stem*3+8}
+    if(impact>.12&&this.due('hull slap',now,.55,1.2)){
+     s.emit('splash',{v:(.22+.53*impact)*loose,rate:stem>6?.68:1.03,at})
+     if(impact>.51)s.emit('creak',{v:.34*impact,rate:.78,delay:.09,at})
+    }
+    put('bow',clamp(v/9)*(.092+impact*.14)*loose,at)
+    put('wash',clamp(v/12)*(.07+.12*sea)*loose)
+   }
+  }
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   // A cedar swamp drips, and swallows everything else.
@@ -137,7 +174,6 @@ export class Director{
    else if(roofed)put('rain-roof',rain*.42)
    else{put('rain',rain*.34*open);put('rain-water',rain*.24*wet*open)}
    put('squall',storm*.26*open)
-   if(ship)put('gale',storm*.4),put('swell',storm*.42)
    if(flash>.065&&now>(this.thunder||0)){
     // One flash, one clap. It is as far off for the person beside you.
     const cell=Math.floor(g.w.time/29),of=(k,a,b)=>a+(b-a)*lot('thunder',cell,k),close=storm>.6&&lot('thunder',cell)<.34
@@ -238,9 +274,8 @@ export class Director{
   const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
   put('lap',.12*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
   put('rigging',yard?.07:.08+.12*speed+.1*storm)
-  // She lifts and settles, and the water along her comes and goes with it. The
-  // wind and the timbers are louder than the lake until she is really moving.
-  const surge=1+.24*sin(now*.83)+.14*sin(now*.47+1.3)
+  // The rush along the side rises and falls with the actual heave.
+  const surge=1+clamp(g.seaWave?.(ship.x,ship.z,g.clock)||0,-1,1)*.36
   put('bow',.1*Math.sqrt(speed)*(1-.35*speed)*surge);put('wash',(.13*speed*speed+.012*speed+.1*rush)*(.6+.4*surge))
   // A steamer is heard before anything else on her is.
   const steam=!!hulls[q.hull]?.steam

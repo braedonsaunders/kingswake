@@ -2,19 +2,19 @@ import {addReaches,waterJoin} from './mattawa.js'
 // The country behind the shore: every pond and river above the lake, every
 // creek, and what grows on which ground. All of it is surveyed; the sources
 // are in docs/geography.md. Baked by tools/bake-land.py.
-import {field} from './grove.js'
+import {field} from './field.js'
 
 export const covers=['forest','marsh','swamp','fen','bog','field','meadow','thicket','rock','beach','road']
 export const soils=['none','rock','sand','clay','gravel','peat','till']
 export const waterKinds=['Lake','Pond','River','Beaver pond','Reservoir','Bog pool']
 const {floor,min,max,abs,sqrt}=Math
 const nx=5120,nz=2304,step=20,hx=nx*step/2,hz=nz*step/2
+const plane=(nx>>2)*(nz>>2)
 const cell=96,coarse=960,reach=40
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
 export function decodeCountry(buffer,tiled=null){
  let head,block,cover,canopy
- const plane=(nx>>2)*(nz>>2)
  if(tiled){
   ({head,block,cover,canopy}=tiled)
  }else{
@@ -62,6 +62,13 @@ export function decodeCountry(buffer,tiled=null){
   for(let j=0;j<levels.length;j++)levels[j]=falls[f++]/20
   streams.push({id:i,name:called[i]?head.names[called[i]-1]:'',points:p,levels,half:widths[i]/40,box:box([p])})
  })
+ addReaches(waters)
+ return surveyCountry({waters,streams,cover,canopy,quiet:[]})
+}
+
+// The coast worker needs the survey and the town clearings, but has
+// its own moving cache of nearby brooks and pond edges.
+export function surveyCountry({waters,streams,cover,canopy,quiet}){
  function index(list){
   const map=new Map()
   for(const w of list)for(let i=floor((w.box[0]-reach)/coarse);i<=floor((w.box[2]+reach)/coarse);i++)
@@ -72,9 +79,7 @@ export function decodeCountry(buffer,tiled=null){
    }
   return map
  }
- addReaches(waters)
  const ponds=index(waters),brooks=index(streams)
- const quiet=[]
  // Built ground keeps its own shape. No brook runs through a town square.
  function settle(places){
   quiet.push(...places)
@@ -252,31 +257,30 @@ export function decodeCountry(buffer,tiled=null){
   const c=at_(x,z)
   return (c.base||c.edges)&&(findPond(c,x,z),pond.w)||findBrook(c,x,z)&&bed.edge<bed.half+1&&bed.s||null
  }
- // Sand. The survey of the woods is too coarse to see a beach, so lay one
- // along the lake wherever it did see one, where the ground behind is sand,
- // and along the shores that everybody here knows the beaches of.
+ // Old surveys marked gently sloping shores over sand or gravel as beaches.
+ // Keep the soil nibble but only lay sand on confirmed runs of shoreline.
  function strand(coast,known){
+  for(let i=0;i<cover.length;i++)if((cover[i]&15)===9)cover[i]=cover[i]&240|8
   const paint=[]
-  for(const ring of coast)for(let i=1;i<ring.length;i++){
-   const [ax,az]=ring[i-1],[bx,bz]=ring[i],n=max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/16))
-   for(let k=0;k<n;k++){
-    const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n
-    let r=0,sand=0,wet=0
-    for(let a=0;a<9;a++){
-     const q=code(x+(a?34*Math.sin(a*.785):0),z+(a?34*Math.cos(a*.785):0)),c=q&15
-     if(c===9)r=max(r,38)
-     if(q>>4===2)sand++
-     if(c>0&&c<5)wet++
+  for(const s of known){
+   const ring=coast[s.ring??0]
+   for(let i=1;i<ring.length;i++){
+    const [ax,az]=ring[i-1],[bx,bz]=ring[i]
+    if(max(ax,bx)<s.x-s.r||min(ax,bx)>s.x+s.r||max(az,bz)<s.z-s.r||min(az,bz)>s.z+s.r)continue
+    const n=max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/16))
+    for(let k=0;k<n;k++){
+     const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n
+     if((x-s.x)**2+(z-s.z)**2<s.r*s.r)paint.push(x,z,s.ring?26:40)
     }
-    if(!wet&&sand>1&&field(x*.0045+3,z*.0045)>.42)r=max(r,30)
-    if(!wet)for(const s of known)if(Math.hypot(x-s.x,z-s.z)<s.r)r=max(r,s.wide||40)
-    if(r)paint.push(x,z,r)
    }
   }
   for(let q=0;q<paint.length;q+=3){
    const x=paint[q]+hx,z=paint[q+1]+hz,r=paint[q+2]
    for(let j=max(0,floor((z-r)/step));j<=min(nz-1,floor((z+r)/step));j++)for(let i=max(0,floor((x-r)/step));i<=min(nx-1,floor((x+r)/step));i++)
-    if(Math.hypot((i+.5)*step-x,(j+.5)*step-z)<r&&(cover[j*nx+i]&15)!==10)cover[j*nx+i]=9|2<<4
+    if(((i+.5)*step-x)**2+((j+.5)*step-z)**2<r*r){
+     const at=j*nx+i,c=cover[at]&15
+     if(c===0||c>4&&c!==10)cover[at]=9|2<<4
+    }
   }
   sx=NaN
   return paint.length/3
@@ -322,8 +326,11 @@ export function decodeCountry(buffer,tiled=null){
    canopy.set(tCan.subarray(p*ctPlane+y*ctw,p*ctPlane+(y+1)*ctw),p*plane+(cy0+y)*cnx+cx0)
   }
   sx=NaN
+  land.stamp++
+  land.onStamp?.(tx,ty,tw,th,tCov,tCan)
  }
- const land={coarse:false,waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
+ const land={coarse:false,stamp:0,wild:(x,z)=>hush(at_(x,z),x,z),waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
+  snapshot:()=>({waters,streams,cover,canopy,quiet}),
   // The bare survey, square edges and all, for drawing charts from.
   survey:(x,z)=>code(x,z)&15,
   cover:(x,z)=>covers[spot(x,z)&15],kind:(x,z)=>spot(x,z)&15,soil:(x,z)=>soils[spot(x,z)>>4]}

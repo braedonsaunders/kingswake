@@ -1,3 +1,4 @@
+import {vec3,mix} from 'three/tsl'
 import * as T from 'three'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {loadKtx2Progressive} from './ktxStream.js'
@@ -13,7 +14,8 @@ export function plate(name){
  t=new T.CompressedTexture([{data:new Uint8Array(4),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
  t.name=name
  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
- t.anisotropy=8
+ // The most oblique sprays already disappear edge-on.
+ t.anisotropy=name==='sprays'?2:8
  // Foam is a set of three masks that tile; everything else is a picture.
  if(name==='foam')t.wrapS=t.wrapT=T.RepeatWrapping
  t.colorSpace=name==='foam'||name==='crowns.n'?T.NoColorSpace:T.SRGBColorSpace
@@ -22,19 +24,6 @@ export function plate(name){
  return t
 }
 let ready
-export const foamGLSL=`
- uniform sampler2D foamMap;
- // White water breaks up into the picture's lace as it thins, instead of
- // fading: froth is how much of it there is, from 0 to 1.
- float suds(vec2 uv,vec2 drift,float froth){
-  vec3 a=texture2D(foamMap,uv/4.+drift).rgb;
-  vec3 b=texture2D(foamMap,uv.yx/8.-drift.yx*.5).rgb;
-  float thick=smoothstep(.35,1.,froth);
-  float web=mix(max(a.r*.8,b.g),max(max(a.b,b.b*.9),a.r*.7),thick);
-  float edge=1.02-1.12*clamp(froth,0.,1.);
-  return smoothstep(edge,edge+.42,web+.08)*smoothstep(0.,.1,froth);
- }
-`
 const folders={flame:'effects',foam:'effects'}
 const NEAR_PLANTS=new Set(['sprays'])
 export function loadPlants(renderer){
@@ -75,7 +64,7 @@ export function leafy(m){
 }
 
 // From the blades underfoot to the distant meadow, the stems turn together.
-export const grassDye='mix(vec3(.61,1.01,.98),vec3(1.16,.93,.81),dryGrass)'
+export const grassDye=dry=>mix(vec3(.61,1.01,.98),vec3(1.16,.93,.81),dry)
 
 // A tuft of real blades one unit wide and tall, for the grass underfoot. They
 // spring from their own roots, lean out, and bend over at the tip. Colour
@@ -86,8 +75,8 @@ export function sward(seed,count=22,{width=.03,reach=.42,wild=1}={}){
  const position=[],normal=[],color=[],index=[]
  for(let i=0;i<count;i++){
   const a=i*2.39996+rnd()*.8,r=reach*Math.sqrt((i+rnd())/count),x=Math.cos(a)*r,z=Math.sin(a)*r
-  const b=a+(rnd()-.5)*2.2,c=Math.cos(b),s=Math.sin(b)
-  const h=(.5+.5*rnd())*(1-.42*r/reach),lean=(.1+.42*rnd())*wild*h,w=width*(.55+.6*rnd())
+  const b=rnd()*Math.PI*2,c=Math.cos(b),s=Math.sin(b)
+  const h=.35+.58*rnd(),lean=(.056+.38*rnd())*wild*h,w=width*(.55+.6*rnd())
   const turn=b+Math.PI/2+(rnd()-.5)*1.3,u=Math.cos(turn),v=Math.sin(turn)
   const dry=rnd()<.13,shade=.72+.5*rnd(),at=position.length/3
   const root=dry?[.032,.022,.011]:[.01,.016,.007],tip=dry?[.48,.29,.135]:[.16+.085*rnd(),.27,.076]

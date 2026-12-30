@@ -1,10 +1,14 @@
 import {cabinOf,inCabin,paceCabin} from './cabins.js'
+import {lowerDeck} from './hullDeck.js'
+import {hulls} from './navy.js'
 import {jump,rise} from './leap.js'
 import {overside,Y0,Y1,Y2,prom,roof} from './steamDeck.js'
 const {abs,min,max,hypot}=Math
 
 export function headroom(hull,q){
  if(hull){
+  const a=lowerDeck(hull)
+  if(a&&q.y<a.lip-.35&&q.z>=a.start&&q.z<=a.end)return max(.08,hulls[hull].H-.065-q.y-1.78)
   const c=cabinOf(hull)
   return inCabin(c,q)?max(.08,c.ceiling-q.y-1.78):Infinity
  }
