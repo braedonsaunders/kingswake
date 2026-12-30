@@ -393,7 +393,7 @@ function bow(b,s,k){
   b.round('brass',brass,0,y-.063*scale,-half-.59*scale,.281*scale,.112*scale,.329*scale,14)
   b.put('eagle',0,y+.048*scale,-half-.59*scale,pi,scale)
  }
- if(k.h.plant){
+ if(k.h.steam){
   for(const e of sides){
    const at=k.skinAt(e,-.84,.88,.045)
    b.tube('plain',iron,[at,add(at,[e*.095,0,-.04])],.11,12)
@@ -458,7 +458,7 @@ function standing(b,fine,s,k,made){
   const {z,height,r,forestay}=made[i],position=masts[i][0],t=position*2
   const foot=t>quarter?floorY:H,neck=[0,height*.72,z],top=[0,height,z]
   const stays=shrouds(s.hull,[position,height]),gauge=clamp(.006+height*.00067,.014,.025)
-  if(k.h.plant){
+  if(k.h.steam){
    b.tube('oak',honey,[[0,foot-.12,z],neck,top],f=>r*(1.08-.58*f),14)
    for(const a of [foot,foot+.25,height-.14])b.round('brass',brass,0,a,z,r*1.21,.085,r*1.21,12)
    for(const line of stays)b.cord(line,.016,tarred,6)
@@ -848,7 +848,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
   const parent=index?root:fore
   const wide=min(height*.75,B*2.2)
   flag([0,height-.02,z-r*1.4],plain,wide*(coloursOfWar?.52:.38),height*(coloursOfWar?.087:.066),parent)
-  if(k.h.plant)return
+  if(k.h.steam)return
   const tiers=rig==='square'?[[.67,.4,1],[.923,.243,.77]]:rig==='lateen'?[[.94,.68,1.12]]:[[.9,.619,1]]
   tiers.forEach(([level,size,w],tier)=>{
    const W=wide*w,Y=height*level,S=height*size,late=rig==='lateen',group=new T.Group()
@@ -1645,7 +1645,7 @@ export function model(s,detail=true,lamps){
  const room=shipCabin(root,b,s,palette,lights),lower=companionway(root,b,s,palette,deck.deck)
  const made=k.masts.map(([p,height],i)=>{
   const z=k.L*p,r=.05+height*.0074
-  return {z,height,r,forestay:i||k.h.plant?null:[[0,height*.97,z-r*1.4],[0,k.H+2.68,-k.L*.727]]}
+  return {z,height,r,forestay:i||k.h.steam?null:[[0,height*.97,z-r*1.4],[0,k.H+2.68,-k.L*.727]]}
  })
  const linesPool=tetherPool(root)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)

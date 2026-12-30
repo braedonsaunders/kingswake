@@ -101,6 +101,11 @@ test('A lower companion can be walked down, turned on and climbed back up',()=>{
  }
 })
 
+test('The after signal mast leaves a full stride above Northern Star’s hatch',()=>{
+ const a=lowerDeck('liner'),d=hullPlan('liner')
+ for(let v=.36;v<=1.74;v+=.06)for(const u of [-.23,0,.23])assert.ok(d.free(a.x+u,a.top-a.dir*v,a.lip))
+})
+
 test('A shoulder against either jamb guides a forward stride onto the lower stair',()=>{
  for(const hull of Object.keys(hulls)){
   const a=lowerDeck(hull)
