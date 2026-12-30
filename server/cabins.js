@@ -14,7 +14,7 @@ export function cabinAction(world,p,{op}){
   Object.assign(s,{wheel:-1,asked:0,oars:0,turn:0,rudder:0,passage:false,pilot:false})
   const q=deckhand(world,p),wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
   const z=Math.min(hullPlan(s.hull).half-.52,wheel.z+1.08)
-  Object.assign(q,{x:wheel.at.x,y:wheel.at.y,z,level:1,yaw:0})
+  Object.assign(q,{x:wheel.at.x,y:wheel.at.y,z,level:1,yaw:Math.atan2(wheel.x-wheel.at.x,z-wheel.z)})
   return
  }
  if(op==='climb'){
@@ -34,7 +34,7 @@ export function cabinAction(world,p,{op}){
  if(op==='open'||op==='close'){
   const c=cabinOf(s.hull)
   const occupied=()=>hands(world,s).some(o=>{
-   const at=local(o)
+   const at=!o.soar&&local(o)
    return at&&Math.abs(at.x-c.x)<c.w&&Math.abs(at.z-c.z)<.34&&at.y<c.sill+.16
   })
   if(op==='close'&&occupied())return no('Step clear of the doorway first.')

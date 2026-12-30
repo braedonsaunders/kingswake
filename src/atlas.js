@@ -30,18 +30,18 @@ async function readBin(path){
  return r.arrayBuffer()
 }
 
-// Loads either the spatially tiled survey (built game) or falls back to monolithic
-// shore.bin + land.bin (dev server / tests). When tiled, the starting square(s)
+// Loads either the spatially tiled survey (built game) or falls back to
+// the original survey files (dev server / tests). When tiled, the starting square(s)
 // around (startX, startZ) are fetched in parallel with lake/base.bin so physics
 // and heights are 100% identical to the server before the curtain lifts.
 export function loadAtlas(startX=-22152,startZ=-445){
  return atlas??=(async()=>{
   const hasTiled=asset('/lake/base.bin').startsWith('/v/')
   if(!hasTiled){
-   const [lake,land]=await Promise.all([readGzip('shore.bin'),readGzip('land.bin')])
-   const chart=decodeAtlas(lake,decodeCountry(land))
+   const [lake,land,laser]=await Promise.all([readGzip('shore.bin'),readGzip('land.bin'),readGzip('narrows.bin')])
+   const chart=decodeAtlas(lake,decodeCountry(land,null,laser))
    return Object.assign(chart,{
-    paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin']}),
+    paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin','/lake/narrows.bin']}),
     hasAt:()=>true,
     ensureAt:()=>Promise.resolve(),
     prefetchNear:()=>{},

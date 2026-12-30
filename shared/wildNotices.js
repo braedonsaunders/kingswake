@@ -490,9 +490,9 @@ export const wildNotices=[
  {
   id:'singing-bar',towns:['drift','kiln'],kind:'Notice',
   head:'West Wind Needed',
-  body:'Walk or pull south-east from Driftwood or west from Red Kilns to the pale sand spit west of Hunters Bay, just north of Weedy Bay Spearers. When a west breeze crosses the wet sand, tap the three cedar stakes in order.',
+  body:'Walk or pull south-east from Driftwood or west from Red Kilns to the low granite shelf west of Hunters Bay, just north of Weedy Bay Spearers. When a west breeze crosses the wet rock, tap the three cedar stakes in order.',
   by:'A. Truelove',
-  note:'A singing sand spit south-east of Driftwood, west of Hunters Bay.',
+  note:'A singing granite shelf south-east of Driftwood, west of Hunters Bay.',
   refs:[{town:'drift',dir:'south-east'},{town:'kiln',dir:'west'},{water:'Hunters Bay',dir:'west'},{landmark:'Weedy Bay Spearers',dir:'north'}]
  },
  {
@@ -542,6 +542,22 @@ export const wildNotices=[
   by:'The Township Clerk',
   note:'The weather hangs from a red frame on the lonely road beyond the Raccoon’s Deadfall.',
   refs:[{town:'pine',dir:'south-east'},{town:'bell',dir:'south'},{landmark:'The Raccoon’s Deadfall',dir:'south'}]
+ },
+ {
+  id:'trestle-handcar',towns:['salt','saint'],kind:'Railway Notice',
+  head:'Handcar, One, Needs Two',
+  body:'The section handcar on the High Trestle north of Brinecourt goes out over the lake and back if both people pump. If one of you only waves, it does not count.',
+  by:'The Section Foreman',
+  note:'A railway trestle runs out over the lake north of Brinecourt, with a handcar for two.',
+  refs:[{town:'salt',dir:'north'},{town:'saint',dir:'east'}]
+ },
+ {
+  id:'fallen-pine-saw',towns:['salt','saint'],kind:'Road Notice',
+  head:'Road Closed by One Pine',
+  body:'The bush road north of Brinecourt is shut until somebody saws the tree. The saw is already in it, and so was my cousin’s patience.',
+  by:'H. Beaudoin, Sawyer',
+  note:'A great pine lies across the bush road north of Brinecourt, with a two-handed saw in it.',
+  refs:[{town:'salt',dir:'north'},{town:'saint',dir:'east'}]
  }
 ]
 

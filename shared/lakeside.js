@@ -1,3 +1,5 @@
+import {poolAt} from './mineWater.js'
+import {hulls} from './navy.js'
 import {vergeBlocked} from './roadVerge.js'
 import {bridgeTime,bridgeClock} from './bridgePlan.js'
 import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
@@ -30,15 +32,105 @@ export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
 const neighbours=[[-1,0],[0,-1],[1,0],[0,1]]
 const editsAt=(map,x,z)=>map.get(square(x,z))
 // The bottom and the top of a stroke. Most are balls. The Grade leaves a column.
-export const strokeLow=e=>e.lo??e.y-e.r
+export const strokeLow=e=>e.lo??(!e.fill&&Number.isFinite(e.level)?Math.max(e.y-e.r,e.level):e.y-e.r)
 export const strokeHigh=e=>e.hi??e.y+e.r
 // Beyond this from its rim a stroke no longer counts.
 export const HALO=1.35
+// Floors need the full column. A point query only needs the strokes
+// in its eight metres of rock, in the original order, with a halo.
+export const bandHeight=8
+const layer=(key,i)=>key+i*4294967296
+const bottomAt=(e,x,z)=>e.dx===undefined?e.lo:e.y+e.dx*(x-e.x)+e.dz*(z-e.z)
 const patch=(x,z)=>Math.floor(x/2)+Math.floor(z/2)*131072
-export function realmLand(chart,history=[]){
- const map=new Map(),flooded=new Map(),local=new Map()
+
+// A survey must not move the floor under a house or close the top of
+// a shaft. Freeze the whole footprint and an approach to every door.
+// The same anonymous rectangles are used on both sides of the wire.
+const walkUp=5,blend=12
+export function stampGround(chart,o){
+ if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.z))return
+ const v=chart.surveyAt?.(o.x,o.z)||0
+ if(v)o.survey=v
+ else delete o.survey
+}
+
+export function oldGround(chart,land,people,earth,previous=[]){
+ const boxes=previous.slice(),seen=new Set(boxes.map(b=>b.join()))
+ if(!chart.surveyAt||!chart.heightBeforeSurvey)return boxes
+ function hold(o,dx=0,dz=dx,box){
+  if(!Number.isFinite(o?.x)||!Number.isFinite(o.z))return
+  const {x0=o.x-dx,x1=o.x+dx,z0=o.z-dz,z1=o.z+dz}=box||{}
+  const v=o.survey||0
+  if(v>=chart.surveyVersion)return
+  const b=[x0-walkUp,z0-walkUp,x1+walkUp,z1+walkUp],key=b.join()
+  if(seen.has(key))return
+  seen.add(key)
+  // A long wharf can start on one survey and end on the next.
+  for(let x=b[0];x<b[2]+8;x+=8)for(let z=b[1];z<b[3]+8;z+=8){
+   if(chart.surveyAt(Math.min(x,b[2]),Math.min(z,b[3]))<=v)continue
+   boxes.push(b)
+   return
+  }
+ }
+ for(const b of land.builds){
+  const [w,d]=plans[b.kind]?size(b):[2,2]
+  let box
+  if(isPier(b.kind))box=jettyBox(b)
+  if(b.stage){
+   const [x,z,a,len]=b.stage,X=x+Math.sin(a)*(len+2),Z=z+Math.cos(a)*(len+2)
+   box={x0:Math.min(b.x-w/2,x-3,X-3),x1:Math.max(b.x+w/2,x+3,X+3),z0:Math.min(b.z-d/2,z-3,Z-3),z1:Math.max(b.z+d/2,z+3,Z+3)}
+  }
+  hold(b,w/2,d/2,box)
+ }
+ for(const e of earth)hold(e,e.r+HALO)
+ for(const set of [land.graves,land.buoys,land.chests,land.crops,land.camps,land.slips])if(set)for(const item of Object.values(set))hold(item,1)
+ for(const p of Object.values(people)){
+  hold(p.travel)
+  for(const ship of [p.own||p.ship,...p.ships||[]]){
+   if(!ship||ship.eta||ship.active&&!ship.anchor&&!ship.waiting)continue
+   const {L=22,B=6}=hulls[ship.hull]||{},c=Math.abs(Math.cos(ship.yaw||0)),s=Math.abs(Math.sin(ship.yaw||0))
+   hold(ship,(L*s+B*c)/2,(L*c+B*s)/2)
+  }
+ }
+ return boxes
+}
+
+export function retainedGround(base,boxes){
+ if(!boxes?.length||!base.heightBeforeSurvey)return base
+ const cells=new Map()
+ for(const b of boxes){
+  const [x0,z0,x1,z1]=b
+  for(let i=Math.floor((x0-blend)/16);i<=Math.floor((x1+blend)/16);i++)for(let j=Math.floor((z0-blend)/16);j<=Math.floor((z1+blend)/16);j++){
+   const key=square(i*16,j*16)
+   if(!cells.has(key))cells.set(key,[])
+   cells.get(key).push(b)
+  }
+ }
+ // Distance to the union, never a sum of weights. Two neighbours and
+ // the path between their doors stay on one unbroken piece of ground.
+ const protect=sample=>(x,z)=>{
+  const list=cells.get(square(x,z))
+  if(!list)return sample(x,z)
+  let d=blend*blend
+  for(const [x0,z0,x1,z1] of list){
+   const dx=Math.max(0,x0-x,x-x1),dz=Math.max(0,z0-z,z-z1)
+   d=Math.min(d,dx*dx+dz*dz)
+   if(!d)return base.heightBeforeSurvey(x,z)
+  }
+  if(d>=blend*blend)return sample(x,z)
+  const t=Math.sqrt(d)/blend,old=base.heightBeforeSurvey(x,z)
+  return old+(sample(x,z)-old)*t*t*(3-2*t)
+ }
+ return {...base,height:protect(base.height),fast:protect(base.fast||base.height)}
+}
+
+export function realmLand(base,history=[],boxes){
+ const chart=retainedGround(base,boxes)
+ const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
+ const numbers=new WeakMap()
  let version=0
  function apply(e){
+  numbers.set(e,version)
   const r=e.r+2
   for(let i=Math.floor((e.x-r)/16);i<=Math.floor((e.x+r)/16);i++)
    for(let j=Math.floor((e.z-r)/16);j<=Math.floor((e.z+r)/16);j++){
@@ -48,10 +140,14 @@ export function realmLand(chart,history=[]){
    }
   // Once more in squares of 2 m, for whoever asks about a single point: ground
   // that was worked for an hour has hundreds of strokes and a dozen in one place.
-  const s=e.r+HALO
+  const s=e.r+HALO,lo=Math.floor((strokeLow(e)-HALO)/bandHeight),hi=Math.floor((strokeHigh(e)+HALO)/bandHeight)
   for(let i=Math.floor((e.x-s)/2);i<=Math.floor((e.x+s)/2);i++)for(let j=Math.floor((e.z-s)/2);j<=Math.floor((e.z+s)/2);j++){
    const key=i+j*131072,list=local.get(key)
    if(list)list.push(e);else local.set(key,[e])
+   for(let b=lo;b<=hi;b++){
+    const id=layer(key,b),slice=bands.get(id)
+    if(slice)slice.push(e);else bands.set(id,[e])
+   }
   }
   if(strokeLow(e)<=0&&strokeHigh(e)>=0)flooded.clear()
   version++
@@ -68,10 +164,10 @@ export function realmLand(chart,history=[]){
   let runs=[[-Infinity,base]]
   for(const e of edits){
    const d=e.r*e.r-(x-e.x)**2-(z-e.z)**2
-   if(d<=0)continue
+   if(d<=0||e.box&&Math.max(Math.abs(x-e.x),Math.abs(z-e.z))>=e.box)continue
    const len=Math.sqrt(d)
    let lo=e.y-len,hi=e.y+len
-   if(e.hi!==undefined){lo=e.lo;hi=e.hi}
+   if(e.hi!==undefined){lo=bottomAt(e,x,z);hi=e.hi}
    else if(Number.isFinite(e.level)){
     if(e.fill)hi=Math.min(hi,e.level)
     else lo=Math.max(lo,e.level)
@@ -102,9 +198,9 @@ export function realmLand(chart,history=[]){
  }
  function density(x,y,z,base=chart.height(x,z)){
   let phi=Math.max(y-base,air(x,y,z))
-  const edits=local.get(patch(x,z))
+  const edits=bands.get(layer(patch(x,z),Math.floor(y/bandHeight)))
   if(edits)for(const e of edits){
-   let d=e.hi===undefined?e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2):Math.min(e.r-Math.sqrt((x-e.x)**2+(z-e.z)**2),y-e.lo,e.hi-y)
+   let d=e.hi===undefined?e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2):Math.min(e.box?e.box-Math.max(Math.abs(x-e.x),Math.abs(z-e.z)):e.r-Math.hypot(x-e.x,z-e.z),y-bottomAt(e,x,z),e.hi-y)
    if(d< -HALO)continue
    if(e.hi===undefined&&Number.isFinite(e.level))d=Math.min(d,(y-e.level)*(e.fill?-1:1))
    phi=e.fill?Math.min(phi,-d):Math.max(phi,d)
@@ -161,7 +257,7 @@ export function realmLand(chart,history=[]){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps:camps.concat(coves),source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
@@ -231,6 +327,7 @@ export function outpostError(w,chart,b){
 }
 // How many buildings there can be on the whole lake, whoever put them there.
 export const room=5000
+const sluice=camps.find(c=>c.kind==='mouth')
 const ridge=camps.find(c=>c.kind==='crag')
 export function ropeWalk(chart,w,x,z,y){
  return ridge&&!w?.encounters?.[ridge.id]?.retired?bridgeFloor(chart,ridge,x,z,y):-Infinity
@@ -241,6 +338,11 @@ export function nearbyGround(chart,p,x,z,w){
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
  y=Math.max(y,ropeWalk(chart,w,x,z,p.y))
+ // The jetty at Red Sluice is low enough for a swimmer to climb out.
+ if(Math.abs(x-sluice.x)<38&&Math.abs(z-sluice.z)<38&&p.y>=-.69&&!w?.encounters?.[sluice.id]?.retired){
+  const dx=x-sluice.x,dz=z-sluice.z,a=Math.cos(sluice.facing),b=Math.sin(sluice.facing),u=a*dx-b*dz
+  if(u>=16.2&&u<=36.3&&Math.abs(b*dx+a*dz)<1.65)y=Math.max(y,.44)
+ }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
  y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
@@ -355,7 +457,13 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  const head=p.swim?.95:stature(p),under=Math.max(y,p.swim?(p.pool||0)-.59:y)
  if(siteOver(x,z,under+Math.min(.62,head*.5),under+head)&&!siteOver(p.x,p.z,p.y+Math.min(.62,head*.5),p.y+head))return false
  // A pond, or a river above the lake, has a level of its own.
- const lake=y<-.01&&chart.water(x,z),pool=lake?null:chart.still?.(x,z)??null
+ // A gallery beneath an intact lake bed has a floor of its own.
+ const covered=chart.map.size&&editsAt(chart.map,x,z)&&chart.height(x,z)>y+.62
+ const sump=w?.mine&&poolAt(chart,w.mine,x,y+.25,z)
+ const lake=!covered&&!sump&&y<-.01&&chart.water(x,z)
+ const pool=sump?sump.level:lake||covered?null:chart.still?.(x,z)??null
+ // Never put a swimmer on the far side of the roof of a drowned gallery.
+ if(sump&&pool>y+1&&chart.ray({x,y:y+.35,z},{x:0,y:1,z:0},Math.min(3,pool-y+.15)))return false
  const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.8),z))
  // Where the roof is too low to stand up under, one goes on swimming.
  const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))

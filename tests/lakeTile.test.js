@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync,brotliCompressSync,constants} from 'node:zlib'
+import {loadAtlas} from '../server/atlas.js'
+import {surveyCountry} from '../shared/country.js'
+import {dressPoint} from '../src/ground.js'
 import {assemble} from '../src/landing.js'
 import {decodeAtlas,decodeTiledAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
@@ -100,6 +103,39 @@ test('sliced arrival applies both sides of the starting seam before returning th
  for(const z of [1,2])reference.applyTile(bytes('t_2_'+z),false)
  reference._reseat()
  for(let z=-1000;z<=1000;z+=20)assert.equal(chart.height(-22152,z),reference.height(-22152,z))
+})
+
+test('the laser shore lands with its crowns and keeps its old foundations and navigable channel',()=>{
+ const files=buildLakeSplit(pub,cache)
+ const buffer=name=>{
+  const b=files['/lake/'+name+'.bin']
+  return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+ }
+ const server=loadAtlas(),client=decodeTiledAtlas(buffer('base'))
+ const x=-30818.5,z=2514.5
+ assert.equal(client.surveyAt(x,z),0)
+ const stamp=client.country.stamp,tile=buffer('t_1_2')
+ client.applyTile(tile)
+ structuredClone(tile,{transfer:[tile]})
+ assert.equal(client.country.stamp,stamp+1)
+ assert.equal(client.surveyAt(x,z),1)
+ assert.equal(client.surveyAt(x+2000,z),0)
+ assert.equal(client.height(x,z),7.75)
+ assert.ok(client.heightBeforeSurvey(x,z)<4)
+ assert.ok(client.country.crowns(x,z).trees.length>1000)
+ assert.deepEqual(client.country.crowns(x,z).trees,server.country.crowns(x,z).trees)
+ const land=surveyCountry(structuredClone(client.country.snapshot()))
+ const a=new Uint8Array(4),b=new Uint8Array(4)
+ dressPoint(a,b,0,x,z,client.height(x,z),land)
+ assert.ok(a[3]>220&&b[3]<30)
+ for(const [u,v] of [[-31700,2260],[-31606,2710],[-31029,2604]]){
+  assert.equal(client.height(u,v),server.heightBeforeSurvey(u,v))
+ }
+ assert.ok(client.height(-31029,2604)<=-3.7)
+ for(let u=-31729;u<=-30329;u+=13.125)for(let v=1904;v<=3304;v+=23.75){
+  assert.equal(client.height(u,v),server.height(u,v))
+  assert.equal(client.heightBeforeSurvey(u,v),server.heightBeforeSurvey(u,v))
+ }
 })
 
 test('props.lo.bin and props.hi.bin reconstruct every prop LOD without duplicate vertices',()=>{

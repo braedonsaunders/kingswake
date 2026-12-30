@@ -316,6 +316,53 @@ export const poses={
    q?.grasp?.(-1,.65);q?.grasp?.(1,.2)
   }
  },
+ // Pumping the High Trestle handcar opposite a partner: both hands locked onto
+ // the rocking wooden crossbar via IK, flexing knees and leaning into each stroke.
+ handcar(b,t,q,o){
+  const role=o?.role?1:0,beam=o?.beam??0,brake=o?.brake?1:0,scale=o?.scale||q?.scale||1,inv=1/scale
+  const side=role?-1:1
+  const barY=1.12+side*.66*sin(beam)
+  const barFwd=1.02-.66*cos(beam)
+  const crouch=max(0,(1.12-barY)/.36)
+  b.hips.position.y-=.09*crouch
+  b.hips.rotation.set(.12*crouch,0,0)
+  b.chest.rotation.set(-.18-.28*crouch,0,0)
+  b.head.rotation.set(.14+.18*crouch,0,0)
+  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
+  tr.rotation.set(.28*crouch-.06,0,-.05);cr.rotation.x=-.46*crouch;fr.rotation.x=.14*crouch
+  tl.rotation.set(.28*crouch+.06,0,.05);cl.rotation.x=-.46*crouch;fl.rotation.x=.14*crouch
+  const at=(x,y,z)=>[x*inv,y*inv,z*inv]
+  const gy=barY,gz=-barFwd
+  put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.26,gy,gz),{on:null,way:[0,-.25,-.96],palm:[0,-1,0],elbow:[-.65,-.65,.38]})
+  if(brake&&!role){
+   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.42,1.02,-.32),{on:null,way:[.25,-.2,-.94],palm:[-.85,-.4,0],elbow:[.75,-.55,.35]})
+  }else{
+   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.26,gy,gz),{on:null,way:[0,-.25,-.96],palm:[0,-1,0],elbow:[.65,-.65,.38]})
+  }
+  q?.grasp?.(-1,.92);q?.grasp?.(1,.92)
+ },
+ // Pulling a two-handled crosscut saw across the Fallen Pine: both hands
+ // locked onto the upright beechwood handle via IK, flexing smoothly as the kerf deepens.
+ saw(b,t,q,o){
+  const role=o?.role?1:0,sawX=o?.sawX??0,cut=o?.cut??0,scale=o?.scale||q?.scale||1,inv=1/scale
+  const handleY=1.18-cut*.82
+  const sawyerX=(role?1.32:-1.32)+sawX*.5,handleX=(role?1.02:-1.02)+sawX
+  const reach=max(.18,min(.48,Math.abs(handleX-sawyerX)))
+  const lean=max(0,(reach-.38)*.72)+max(0,(1.05-handleY)*.55)
+  const crouch=max(0,(1.08-handleY)/.55)
+  b.hips.position.y-=.12*crouch
+  b.hips.rotation.set(.16*crouch,role?.14:-.14,0)
+  b.chest.rotation.set(-.18-.38*lean,role?-.12:.12,0)
+  b.head.rotation.set(.12+.22*lean,0,0)
+  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
+  tr.rotation.set(.34*crouch+.14,0,-.06);cr.rotation.x=-.52*crouch-.12;fr.rotation.x=.14*crouch
+  tl.rotation.set(.34*crouch-.16,0,.06);cl.rotation.x=-.44*crouch-.08;fl.rotation.x=.12*crouch
+  const at=(x,y,z)=>[x*inv,y*inv,z*inv]
+  const hy=max(.42,handleY)
+  put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.04,hy+.05,-reach),{on:null,way:[.22,0,-.96],palm:[1,0,0],elbow:[-.65,-.45,.38]})
+  put({a:b.armL,e:b.elbL,h:b.handL},1,at(.04,hy-.05,-reach),{on:null,way:[-.22,0,-.96],palm:[-1,0,0],elbow:[.65,-.45,.38]})
+  q?.grasp?.(-1,.95);q?.grasp?.(1,.95)
+ },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
  cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},
  lean(b,t){b.chest.rotation.x=-.26;b.armL.rotation.x=.95;b.armR.rotation.x=.95;b.elbL.rotation.x=.75;b.elbR.rotation.x=.75;b.head.rotation.x=.12;b.head.rotation.y=.4*sin(t*.23)},

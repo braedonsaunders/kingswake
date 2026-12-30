@@ -70,9 +70,17 @@ function survey(){
  for(const q of [...veins,...outcrops,...stands,...towns]){
   const half=(q.length||0)/2,r=(q.near??(q.length?q.width||0:62))+48,X=half*Math.abs(q.dx||0)+r,Z=half*Math.abs(q.dz||0)+r
   for(let i=floor((q.x-X)/TILE);i<=floor((q.x+X)/TILE);i++)for(let j=floor((q.z-Z)/TILE);j<=floor((q.z+Z)/TILE);j++){
-   const k=i+j*4096;let l=marks.get(k);if(!l)marks.set(k,l=[]);l.push({x:q.x,z:q.z,dx:q.dx||0,dz:q.dz||0,half,r})
+   const k=i+j*4096;let l=marks.get(k);if(!l)marks.set(k,l=[]);l.push({x:q.x,z:q.z,dx:q.dx||0,dz:q.dz||0,half,r,trees:stands.includes(q)?q.k:null})
   }
  }
+}
+// Inside a charted stand the surveyor identified the actual timber,
+// even where a whole canopy pixel groups it with other species.
+export function timberAt(x,z){
+ if(!marks)survey()
+ const l=marks.get(floor(x/TILE)+floor(z/TILE)*4096)
+ if(l)for(const q of l)if(q.trees&&(x-q.x)**2+(z-q.z)**2<62*62)return q.trees
+ return null
 }
 function surveyed(x,z){
  if(!marks)survey()
@@ -117,6 +125,14 @@ export function standAt(c,x,z,y=4,hint=null){
  // 8: hemlock_dark — deep cool dark fir/spruce/cedar roof with bare duff.
  fit[8]=kind===1||kind===6||kind===8?0:.24+conifer*.72+(w.shut>.45?.22:0)+(kind===2?.12:0)
 
+ // A patch of noise can collect trees already here into a stand. It
+ // cannot put a sugar bush over pine or a dark fir wood over hardwoods.
+ fit[3]*=ease(y,2,6)
+ fit[0]*=ease(w.cedar+w.larch+conifer*.3,.04,.17)
+ fit[1]*=ease(pines,.09,.27)
+ fit[2]*=ease(w.leaf,.29,.54)
+ fit[6]*=ease(w.leaf,.48,.72)
+ fit[8]*=ease(conifer,.14,.28)
  sampleWave(x,z)
  let best=-1,bestScore=0,secondScore=0
  for(let i=0;i<N;i++){

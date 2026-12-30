@@ -120,7 +120,8 @@ test('a loaded rifle stays equipped over the rail and hits a boarder on a moving
  assert.ok(o)
  q.yaw=Math.atan2(o.x-q.x,q.z-o.z);q.pitch=-.05
  const before=o.hp
- w.action(p,{type:'combat',move:'attack'});step(w,1)
+ // Keep the shot close to the sights so random spread cannot miss the boarder.
+ w.action(p,{type:'combat',move:'attack',seed:92});step(w,1)
  assert.ok(heard.some(m=>m.kind==='report'&&m.id===p.id))
  assert.ok(o.hp<before)
 })

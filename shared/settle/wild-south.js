@@ -54,7 +54,7 @@ export default [
       'Step up to the gallery if you like. I left the brass shutter unlatched on the west side.'
      ],
      trouble:[
-      'There is a sandbar out on the lake that hums in a west wind, and half the timber boats steer by that instead of a proper light.',
+      'There is a granite shoal out on the south bay that hums in a west wind, and half the timber boats steer by that instead of a proper light.',
       'And somebody grounded a whole steamer in the pines west of here and never filed a notice.'
      ],
      about:[
@@ -854,7 +854,7 @@ export default [
       'You have a steady hand on the crank. Feel free to use the brass telescope whenever you stop by.'
      ],
      trouble:[
-      'Half the boats passing this point are listening for that humming sandbar east of here instead of a proper horn.'
+      'Half the boats passing this point are listening for that humming granite shoal east of here instead of a proper horn.'
      ],
      about:[
       'My late husband dragged the bellows up from North Bay on a hand-sledge in eighty-six. It has never missed a foggy morning since.'
@@ -1131,7 +1131,7 @@ export default [
       'Your sighting at the stick matched my pocket tables within a sixteenth. Step up to the board and set the evening arrow.'
      ],
      trouble:[
-      'A schoolmaster from North Bay sat on my bench for two hours drawing circles in the sand to prove the water only sloshes in a west gale, and missed the afternoon ebb completely.'
+      'A schoolmaster from North Bay sat on my bench for two hours drawing circles in the dust to prove the water only sloshes in a west gale, and missed the afternoon ebb completely.'
      ],
      about:[
       'My father kept the harbour tables in Halifax for thirty years, and I brought his brass dividers straight west when I married.'
@@ -1151,10 +1151,10 @@ export default [
   ]
  },
 
- {id:'singing-bar',size:'stop',kind:'Singing sandbar',on:'shore',wild:true,
+ {id:'singing-bar',size:'stop',kind:'Singing granite shoal',on:'shore',wild:true,
   name:'The Bar That Sings',x:-1640,z:4600,yaw:.79,r:34,
   sight:[[0,22,12],[-14,-6,9]],
-  text:'A pale sand spit stretches into the south bay past a shoulder of grey boulders. Three tuned cedar stakes stand along the edge where the west wind hums across the wet sand.',
+  text:'A low shelf of smooth grey granite stretches into the south bay past a shoulder of boulders. Three tuned cedar stakes stand along the water’s edge where the west wind hums across the wet rock.',
   buildings:[],
   props:[
    {id:'bar-stones',type:'stones',x:-6.5,z:-2.5,a:.4},
@@ -1170,7 +1170,7 @@ export default [
     give:{wood:2}}
   ],
   people:[
-   {id:'alvin',name:'Alvin Truelove',sex:'m',age:39,craft:'sandbar listener',
+   {id:'alvin',name:'Alvin Truelove',sex:'m',age:39,craft:'shoal listener',
     looks:'sun-faded linen shirt, bare ankles above rolled wool trousers, cedar whistle on a leather string',temper:'peaceful',
     day:[[6,[0,6.5],'listens to wind'],[11,'bench','carves reeds'],[16,'bar-stones','tunes stakes'],[19,'camp-fire','tends driftwood'],[22,'bench','rests by embers']],
     lines:{
@@ -1183,40 +1183,40 @@ export default [
       'Try the three cedar stakes from west to east when you have a minute. They match the shoal’s own chord.'
      ],
      evening:[
-      'Best hour of the twenty-four right here. When the sun drops behind the west islands, the sandbar keeps humming after the breeze settles.'
+      'Best hour of the twenty-four right here. When the sun drops behind the west islands, the granite shelf keeps humming after the breeze settles.'
      ],
      rain:[
-      'Warm summer rain makes the wet sand ring a whole tone lower. Pull your collar up beside the stones and listen with me.'
+      'Warm summer rain makes the wet granite ring a whole tone lower. Pull your collar up beside the stones and listen with me.'
      ],
      winter:[
       'Even under January snow the wind across the point makes a clean soft whistle through the dry sedge.'
      ],
      known:[
-      'You caught the whole chord cleanly! Step down onto the wet sand now and hear the bay carry it back.'
+      'You caught the whole chord cleanly! Step down onto the wet rock now and hear the bay carry it back.'
      ],
      trouble:[
       'Nothing to complain about at all. The gulls borrowed half my lunch bread yesterday, and they looked hungry enough to need it.'
      ],
      about:[
-      'I came out here five summers back to mend a gill net, sat down to hear the wind on the sand, and saw no good reason to pack up.'
+      'I came out here five summers back to mend a gill net, sat down to hear the wind on the granite shoal, and saw no good reason to pack up.'
      ]
     }}
   ],
   doings:[
    {id:'stake-low',do:'play',x:-3.2,z:7.0,note:0,order:1,label:'Tap the west cedar stake (low)',
-    lines:['A warm low tone rises off the damp sand and hangs over the shallow water.']},
+    lines:['A warm low tone rises off the wet granite and hangs over the shallow water.']},
    {id:'stake-mid',do:'play',x:0,z:7.4,note:7,order:2,label:'Tap the middle cedar stake',
     lines:['A clear fifth rings out along the spit, lifting right into the west breeze.']},
    {id:'stake-high',do:'play',x:3.2,z:7.0,note:12,order:3,label:'Tap the east cedar stake (high)',
     lines:['The bright upper note carries over the bay.'],
-    finish:'All three notes meet the low hum of the wet sandbar and swell together into one clear chord across the water.',
+    finish:'All three notes meet the low hum of the wet granite shelf and swell together into one clear chord across the water.',
     flag:'bar-tuned'},
    {id:'listen-bar',do:'listen',x:0,z:8.8,
     needs:'bar-tuned',shut:'Sound the three cedar stakes in order from west to east first to wake the bar.',
-    label:'Listen on the wet sand spit',
-    lines:['Under your boots the whole sandbank hums steady and warm, carrying out toward the open islands.'],
+    label:'Listen on the wet granite shelf',
+    lines:['Under your boots the whole granite shelf hums steady and warm, carrying out toward the open islands.'],
     night:['Stars double in the calm wash while the shoal holds one long golden note.'],
-    again:['The west breeze strokes the wet sand and answers with the same gentle hum.']}
+    again:['The west breeze strokes the wet rock and answers with the same gentle hum.']}
   ]
  },
 
@@ -1297,7 +1297,7 @@ export default [
  },
 
  {id:'net-float-chime',size:'stop',kind:'Glass-float arch',on:'shore',wild:true,
-  name:'The Net-Float Chime',x:6003,z:5425,yaw:3.93,r:26,
+  name:'The Net-Float Chime',x:6002.5,z:5424.5,yaw:3.93,r:26,
   sight:[[0,14,12],[0,-8,8]],
   text:'Two bleached white-pine roots arch high above the South Bay water, strung with eleven netted glass fishing floats in sea-green, amber and cobalt.',
   buildings:[],

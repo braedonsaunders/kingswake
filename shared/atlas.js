@@ -7,6 +7,7 @@ import {seatCities} from './cities/blocks.js'
 import {seatSettle,seatSteps} from './settle/kit.js'
 import {decodeCountry} from './country.js'
 
+import {readRelief,coverage,measured} from './lidar.js'
 import {beaches,shield} from './shore.js'
 
 export {beaches}
@@ -155,8 +156,25 @@ function* readAtlas(buffer,country,tiled){
   }
   return Math.sqrt(best)
  }
+ // Thin soil on exposed rock extends much farther than the wave wash.
+ // Test a survey cell once for all its trunks, including on tiny islands.
+ const rim=new Map()
+ function nearLake(x,z){
+  const i=Math.floor(x/20),j=Math.floor(z/20),id=i+j*8192
+  if(rim.has(id))return rim.get(id)
+  x=i*20+10;z=j*20+10
+  let near=false
+  for(let u=Math.floor((x-150)/cell);!near&&u<=Math.floor((x+150)/cell);u++)
+   for(let v=Math.floor((z-150)/cell);!near&&v<=Math.floor((z+150)/cell);v++){
+    const edges=squares.get(key(u,v))
+    if(edges)for(const e of edges)if(squaredDistance(e,x,z)<150*150){near=true;break}
+   }
+  if(rim.size>=8192)rim.clear()
+  rim.set(id,near)
+  return near
+ }
  const relief=country&&shield(country,fast)
- if(country)Object.assign(country,{lakeEdge,lastEdge:36})
+ if(country)Object.assign(country,{lakeEdge,nearLake,lastEdge:36})
  function height(x,z){
   const sample=fast(x,z),d=lakeEdge(x,z)
   if(country)country.lastEdge=d
@@ -177,17 +195,32 @@ function* readAtlas(buffer,country,tiled){
  }
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
  country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.city&&!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
+ const original=country?(x,z)=>country.shape(x,z,height(x,z)):height
+ const surveyAt=(x,z)=>country?.crowns(x,z)?1:0
+ const heightBeforeSurvey=(x,z)=>grade(x,z,mould(x,z,original(x,z)))
+ function ground(x,z){
+  const tile=country?.crowns(x,z)
+  if(!tile)return original(x,z)
+  const d=country.lastEdge=lakeEdge(x,z)
+  // The laser sees the surface of the water. Keep the lake outline,
+  // the sounding below it and the old bed of each brook and pond.
+  if(water(x,z))return original(x,z)
+  const weight=coverage(tile,x,z)*country.wild(x,z)*Math.min(1,country.nearWater(x,z)/8)
+  if(!weight)return original(x,z)
+  const rise=Math.max(Math.min(.14,d*.07),measured(tile,x,z))*Math.min(1,d/1.5)
+  return weight===1?rise:rise*weight+original(x,z)*(1-weight)
+ }
  // Only now does the ground lie as it will. A place seated before this floats.
- const baseGround=country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z))
+ const baseGround=(x,z)=>grade(x,z,ground(x,z))
  yield* seatSteps(baseGround)
  seatCities(baseGround)
  // The lie of the land before anybody cut a road through it. Towns and farms
  // are laid out on this, so that a new road never moves a house.
- const raw=country?(x,z)=>mould(x,z,country.shape(x,z,height(x,z))):(x,z)=>mould(x,z,height(x,z))
+ const raw=(x,z)=>mould(x,z,ground(x,z))
  const shaped=(x,z)=>grade(x,z,raw(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
- return {ports,coast,country,still,height:shaped,raw,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
   water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
   _reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
 }
@@ -291,7 +324,9 @@ export function* tiledSurvey(baseBuf,initial=[]){
     if(bed){ab+=tb[sRow+x];bed[dRow+x]=ab}
    }
   }
-  country.stampTile(tx,ty,w,h,tcov,tcan)
+  // The chart worker takes ownership of tileBuf after this call.
+  p+=tcan.byteLength
+  country.stampTile(tx,ty,w,h,tcov,tcan,p<tileBuf.byteLength?readRelief(tileBuf.slice(p)):null)
   loaded[ty*TX+tx]=1
   if(reseat){
    // Cover samples wander by up to 17.5 m and interpolate across

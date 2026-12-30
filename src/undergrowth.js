@@ -1,4 +1,5 @@
-import {shoreKind} from '../shared/shore.js'
+import {measured} from '../shared/lidar.js'
+import {shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
@@ -41,7 +42,7 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  let kind=0,sum=0
  for(;kind<10;kind++)if((sum+=m[kind])>=roll)break
  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058),tint=field(x*.089+23,z*.14-16)
- const edgeM=lake&&y<6&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
+ const edgeM=lake&&y<19&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
  const margin=edgeM<22?shoreKind(c,x,z):null
  plant.shield=margin!==null&&margin<2
  const wet=margin===3?1:m[1]+m[3]+m[4]+m[2]*.5
@@ -92,6 +93,19 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   return false
  }
  if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
+ // Keep the smooth backs clear. Low juniper and blueberry follow the
+ // edge of the exposed rock, with sweet gale at the water.
+ const tile=c.crowns?.(x,z)
+ if(tile&&lake&&kind!==5&&kind!==10){
+  const stone=measured(tile,x,z,true)
+  if(stone>.58)return false
+  if(stone>.19){
+   plant.shield=true
+   if(pick>(.58-stone)*(bush?.81:.29))return false
+   if(y<.56)return say(gale,.38+.58*scale,.72+1.2*damp,.7+.22*patch)
+   return say(tint<.46?juniper:blueberry,.19+.37*scale,.8+1.54*damp,.57+.27*patch)
+  }
+ }
  if(margin===3&&y<.57){
   if(y<.25&&bush)return say(reeds,1.1+.9*scale,1+scale,.83+.24*patch)
   return pick<.79&&say(sedge,.4+.44*scale,.74+.5*scale,.78+.27*patch)
@@ -100,12 +114,21 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  // trail along seams above the stain, in low mats sheltered from wind.
  if(plant.shield&&kind!==5&&kind!==10){
   const split=abs(Math.sin(.6744*z-.2628*x+field(x*.12,z*.12)))
-  const seam=1-ease(split,.075,.26),earth=ease(edgeM,12,22)
-  const cover=ease(y,.53,1.7)*max(seam,earth)*ease(.58*damp+.42*patch,.31,.64)
-  if(pick>cover*(bush?.46:.58))return false
-  if(bush&&earth>.28&&tint>.48&&pick<.19)return say(pine,.81+2.17*scale,1.18+scale,.69+.26*patch)
-  if(bush&&tint<.54)return say(juniper,.29+.43*scale,1.1+.87*scale,.76+.28*tint)
-  if(bush||tint>.61)return say(blueberry,.23+.38*scale,.72+.44*scale,.75+.34*patch)
+  const seam=1-ease(split,.075,.26),earth=shelfSoil(x,z,y,edgeM)
+  const cover=max(seam*ease(y,.52,1.38),earth*ease(y,.07,.4))
+  // A lower tier of young trees and sprawling juniper closes the
+  // spaces below the old pines. Let the bare points interrupt it.
+  if(bush){
+   if(pick>cover*(.54+.38*damp))return false
+   if(earth>.35&&pick<.36&&y>.23){
+    const h=1.2+3.6*scale
+    return say(tint<.37?spruce:pine,h,h*(.81+.56*damp),.58+.27*patch)
+   }
+   if(tint<.62)return say(juniper,.55+.86*scale,2.4+1.86*scale,.55+.29*tint)
+   return say(blueberry,.43+.66*scale,1.48+1.05*scale,.62+.31*patch)
+  }
+  if(pick>cover*.14*ease(.58*damp+.42*patch,.31,.64))return false
+  if(tint>.61)return say(blueberry,.28+.42*scale,.85+.55*scale,.75+.34*patch)
   return say(tint<.33?fescue:bent,.14+.25*scale,.51+.34*scale,.83+.21*patch)
  }
  const nearWater=kind===5||depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99

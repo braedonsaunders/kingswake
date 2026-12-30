@@ -662,13 +662,15 @@ beaver-dusk|water|A wake went upstream in the dusk.
 lending-raft|pages|The library went downwind.
 mr-amory|sleep|Mr. Amory was not available.
 tide-table|water|Four tides a day. I saw one of them.
-singing-bar|sand|The sand held a single note.
+singing-bar|water|The wet granite held a single note.
 reed-mirror|leaves|Only the tips of the reeds moved.
 chaudiere-gong|tin|One bang for fog. No bacon came.
 decoy-committee|wood|All in favour nodded.
 net-float-chime|wind|Eleven floats, one slow chord.
 up-ended-skiff|water|It was exactly skiff o’clock.
 weather-stone|gate|Still there. No tornado.
+trestle-handcar|wheels|We pumped a railway out over the lake.
+fallen-pine-saw|wood|It takes two to open that road.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.
 camp|wood|A little smoke above Round Bay.

@@ -95,6 +95,9 @@ export function livingBatches(scene,renderer,book){
    const coat=mode===5&&m.defines.KW_COAT&&(m.kw?.key||'plain')
    const material=page&&figures.get(m.side)||coat&&coats.get(coat)||materialFor(o,store,faces.sheet)
    const mesh=new Mesh(store.geometry(),material)
+   // A late warm-up sample can join after prepare has set the ranges.
+   // Never draw the capacity of a shared buffer as a figure.
+   mesh.geometry.setDrawRange(0,0)
    if(coat){
     // The fur shader reads the material references at draw time. A new
     // species needs its own maps and tint, but the same shader graph.

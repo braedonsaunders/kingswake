@@ -3,6 +3,7 @@ import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
+import {mineEye,mineView,mineWorks} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
@@ -14,6 +15,8 @@ import {eyes} from '../shared/posture.js'
 import {berthKey} from '../shared/flotilla.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
+import {stream} from './airCloth.js'
+import {flightPath,flying} from './air.js'
 import {tread} from './tread.js'
 import {makeLampfield} from './lampfield.js'
 import {burnLamps} from './lamplit.js'
@@ -241,6 +244,8 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const sea=ready?.sea||await highSeas(scene,chart,quality,renderer)
  await nextTask()
+ const enclosed=mineView(chart)
+ let sump
  const coast=ready?.coast||coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
  const inland=ready?.inland||stillWater(scene,chart,sea.uniforms,quality),rapids=ready?.rapids||whitewater(scene,chart,quality,sea.uniforms)
@@ -312,6 +317,12 @@ export async function province(renderer,chart,g,api,ready){
   else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
   return {...s,...at,steady:!s.active&&!s.eta}
  }
+ const paths=new Map()
+ function leaveCrew(id){
+  const o=crew.get(id)
+  o.loose?.cloth?.dispose();o.hat?.release?.();o.glasses?.release?.()
+  scene.remove(o.group);crew.delete(id)
+ }
  function moorings(dt,helm){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
@@ -341,13 +352,13 @@ export async function province(renderer,chart,g,api,ready){
      if(d?.sunk==null&&!s.eta)fast.tie(id,s,hull)
     }
    }
-   const air=p.air,here=air||p.travel
+   const air=paths.get(p.id),here=air||p.travel
    if(p.id===g.p.id||!here||here.ride||p.flight||Math.hypot(helm.x-here.x,helm.z-here.z,air?camera.position.y-here.y:0)>(air?300:150))continue
    visible.add(p.id)
    const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   const trackAt=!air&&!aboard&&moving(p,g.w.time)
+   const trackAt=!air&&!aboard&&moving(p,g.w.time,g.w)
    let q=air||aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
@@ -355,14 +366,14 @@ export async function province(renderer,chart,g,api,ready){
     q=placed(p,{...p.travel,x:on.x,y:on.y,z:on.z,yaw:g.steam.poseOf(deck.id).yaw+step.yaw})
    }
    q??=placed(p,p.travel)
-   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
+   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first))leaveCrew(p.id)
    if(!crew.has(p.id)){
     const other=dressed(p,first)
     other.group.position.set(q.x,q.y,q.z);other.group.userData.caveKeep=true
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=deck||aboard||trackAt?null:tread(other,q,g.w,air?Infinity:3,air?0:p.jump)
+   const way=air||deck||aboard||trackAt?null:tread(other,q,g.w,3,p.jump)
    other.spot=spot
    const path=way||spot?.tread
    other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
@@ -378,16 +389,18 @@ export async function province(renderer,chart,g,api,ready){
    }
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-(way?.yaw??q.yaw),0)
    other.aboard=aboard
-   const meAt=g.p.doing?.track?moving(g.p,g.w.time)||g.walker:g.walker
+   const meAt=g.p.doing?.track?moving(g.p,g.w.time,g.w)||g.walker:g.walker
    other.group.visible=!p.resting&&(g.mode==='survey'||!meAt||Math.abs(q.y-meAt.y)>1.75||
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
    const busy=air||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
-   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing?{...p,tool:'hands'}:p
-   other.update(g.clock,busy?0:stride,swing,!!p.guard,actor,g.w.time,null,path)
-   posture(other,actor,g.clock,here,g.thief)
+   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
+   posture(other,actor,g.clock,here,g.thief,g.w)
+   if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
+   else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
    else if(path)path.heading=path.yaw
    if(!busy&&path?.lift)airborne(other,path.lift)
@@ -404,7 +417,7 @@ export async function province(renderer,chart,g,api,ready){
   }
   fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
-  for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
+  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
  }
  // On foot, let the two sets of surrounding scenery take turns on
  // Low. Keep elapsed time and update both on a turn or a change of place.
@@ -426,7 +439,11 @@ export async function province(renderer,chart,g,api,ready){
  function* picture(dt,helm,landing){
   seasonView(g.w)
   renderer.info.reset()
-  const under=caveDeep(g.walker),isDeep=!!under?.deep
+  const under=caveDeep(g.walker),mine=helm.mine&&enclosed(camera),isDeep=!!(under?.deep||mine)
+  if(mine){
+   g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,true,null,true))
+   g.safe('outposts',()=>outposts.inspect(g,camera))
+  }
   if(cavern)cavern(camera,sea.uniforms)
   else if(!loadingCave&&caves.some(c=>Math.abs(c.x-camera.position.x)<520&&Math.abs(c.z-camera.position.z)<640)){
    loadingCave=enqueue({priority:PRI.NEAR,run:()=>import('./caves/view.js')})
@@ -486,11 +503,18 @@ export async function province(renderer,chart,g,api,ready){
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
-  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
+  // Clip the lantern to the belt to leave both hands free for a tool.
+  const working=helm.mine&&!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel'].includes(g.p.tool)
+  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
-  else if(diving){
+  else if(helm.mine&&held&&!diving){
+   lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
+   lamp.color.setHex(0xffd59f)
+   lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)
+   lamp.distance=18
+  }else if(diving){
    // The glass is close to the diver. Let the stonework and fish
    // catch its light and cast shadows just as they do on land.
    lamp.position.set(.4,-.17,-.34).applyQuaternion(camera.quaternion).add(camera.position)
@@ -506,10 +530,14 @@ export async function province(renderer,chart,g,api,ready){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
+  if(helm.mine)coast.light(lamp,g.w.province.builds)
+  if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
-  g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
+  for(const id of paths.keys())if(!g.players.some(o=>o.id===id))paths.delete(id)
+  for(const o of g.players)if(o.id!==g.p.id)flightPath(paths,o,g.w,dt)
+  g.safe('tags',()=>g.tags?.update(dt,camera,paths));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
   camera.userData.hairWind=g.roofed?null:sea.uniforms.wind.value
   watchFrom(camera,quality)
   g.safe('dives',()=>dives(g,camera))
@@ -520,6 +548,11 @@ export async function province(renderer,chart,g,api,ready){
   if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
   if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
+  // The camera can be below the lake and still have a dry roof.
+  if(helm.mine&&!g.swimmer?.submerged){
+   camera.layers.disable(1)
+   sea.uniforms.submerged.value=sea.uniforms.swimming.value=0
+  }
   g.day=sea.uniforms.day.value
   let inside=indoors(camera.position)
   // A house across the green does not make it dark out here.
@@ -618,9 +651,11 @@ export async function province(renderer,chart,g,api,ready){
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
+   // Towns have stopped updating, but the people underground still move.
+   towns.throng.pose?.()
    deepNow=true
    for(const o of scene.children){
-    const keep=o.isLight||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under.hasSky)||o===sea.uniforms.keyLight?.target
+    const keep=o.isLight||mine&&o.userData.mineKeep||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under?.hasSky)||o===sea.uniforms.keyLight?.target
     if(!keep&&o.visible){culled.set(o,true);o.visible=false}
    }
   }else if(deepNow){
@@ -674,6 +709,13 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
+  // The final image adds shafts of sunlight to the air, even in a
+  // room with no sky. The next sky update restores the outdoor values.
+  if(mine){
+   sea.uniforms.radiance.value.multiplyScalar(0)
+   sea.uniforms.sheltered.value=true
+   sea.uniforms.clearDay.value=sea.uniforms.wall.value.w=0
+  }
   compose.lens=g.parley?.lens
   const draw=()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   if(landing){
@@ -744,8 +786,9 @@ export async function province(renderer,chart,g,api,ready){
   // until the neighbours have passed through it with their pipelines ready.
   const late=renderer.late
   const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
+  const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&g.mode!=='survey'&&mineEye(chart,camera,q)
   camera.updateProjectionMatrix()
-  const starting=render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
   if(starting)return starting
   if(late?.people){
    if(late.nextGroup){late.nextGroup();return}

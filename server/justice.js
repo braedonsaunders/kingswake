@@ -90,7 +90,7 @@ export function justiceAction(w,p,a){
  if(a?.op==='greet')return greet(w,p,a.key)
  if(a?.op==='free'||a?.op==='cover')return help(w,p,a)
  if(!active(w,p)||!p.justice?.level||held(w,p)||!['pay','surrender'].includes(a?.op))return
- const town=jurisdiction(w,p.travel)||!p.travel.swim&&[...w.watch.posts.values()].find(post=>post.hunts.has(p.id)&&post.guards.some(g=>g.hp&&g.target===p.id&&distance(g,p.travel)<16))?.d
+ const town=jurisdiction(w,p.travel,a.op==='pay'&&!p.travel.swim&&!p.travel.row?watchMargin:0)||!p.travel.swim&&[...w.watch.posts.values()].find(post=>post.hunts.has(p.id)&&post.guards.some(g=>g.hp&&g.target===p.id&&distance(g,p.travel)<16))?.d
  if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)
  if(a.op==='pay'){
   // Holding out a purse is putting the sword away. settle sees to the hands.
@@ -102,6 +102,7 @@ export function justiceAction(w,p,a){
 
 // The edge of the surveyed streets, not the much larger map discovery
 // radius. Several outlaw camps are inside that discovery circle.
+const watchMargin=33
 export function jurisdiction(w,q,margin=0){
  if(!margin&&q.swim||q.deck)return null
  const d=townAt(w.atlas,q.x,q.z)
@@ -679,7 +680,7 @@ function patrol(w,post,g,now,engaged){
  }
  if(now<g.swung+.37)return
  const close=r<2.23&&abs(q.y-g.y)<1.55&&sight(post,g,q)
- if(j.pursuit&&!q.swim&&close&&p.hp<=9&&!(j.grabCool>now)){
+ if(j.pursuit&&!q.swim&&close&&p.hp<=9&&!(j.grace>now)&&!(j.grabCool>now)){
   beginGrab(w,post,g,p,now)
   return
  }
@@ -799,7 +800,8 @@ export function prepareJustice(w){
  }
  for(const p of w.active.values()){
   if(!p.travel||p.soar)continue
-  const d=jurisdiction(w,p.travel,33)
+  const d=jurisdiction(w,p.travel,watchMargin)
+  if(p.justice?.level)p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null
   if(d){station(w,d).people.push(p);survey(d)}
   if(p.justice?.duration&&p.justice.until<=now){
    p.justice.duration=0;if(p.justice.boards)release(w,p);else{p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding}

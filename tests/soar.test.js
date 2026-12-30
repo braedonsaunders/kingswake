@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tidings,heed} from '../shared/tidings.js'
+import {canTrade} from '../shared/barter.js'
 import {whereabouts} from '../shared/crewmates.js'
 
 const pose={x:-18390,y:12,z:2271,yaw:1,pitch:-.15,speed:0}
@@ -59,4 +60,89 @@ test('a report cannot move the ground position, enter a save or outrun the contr
  assert.equal(saved.people.swift.soar,undefined);assert.equal(saved.people.swift.air,undefined)
  world.remove(b);const back=world.add('swift','Swift')
  assert.equal(back.soar,false);assert.deepEqual(back.travel,start)
+})
+
+test('a flyer can send a wave, speech and a ping but is out of the fight',()=>{
+ const {world,b,send,tell,watch}=together(),start={...b.travel},events=[]
+ world.emit=m=>events.push(m)
+ world.tick();assert.ok(world.marches.active.has(b.id))
+ send(b,'up',pose)
+ world.action(b,{type:'say',text:'Over here'})
+ world.action(b,{type:'point',x:pose.x,z:pose.z})
+ world.action(b,{type:'sign',k:'wave'})
+ world.action(b,{type:'expedition',op:'move',x:pose.x+2,y:pose.y,z:pose.z,yaw:0,pitch:0})
+ send(b,'view',{...pose,x:pose.x+1})
+ world.tick();tell()
+ const {other}=watch()
+ assert.ok(events.some(m=>m.type==='say'&&m.text==='Over here'))
+ assert.equal(other.ping.x,pose.x);assert.equal(other.sign.k,'wave')
+ assert.ok(!world.marches.active.has(b.id));assert.equal(b.travel.x,start.x)
+ const {hp,food}=b
+ b.hp-=10;b.food-=5
+ world.tick()
+ assert.equal(b.hp,hp);assert.equal(b.food,food)
+ send(b,'land',pose);world.tick();tell()
+ assert.equal(watch().other.air,undefined);assert.ok(world.marches.active.has(b.id))
+})
+
+test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn across the yaw wrap',async()=>{
+ const {flightPath}=await import('../src/air.js')
+ const paths=new Map(),p={id:1},w={}
+ let last
+ for(let frame=0;frame<90;frame++){
+  w.time=frame/60
+  const packet=Math.floor((w.time-.15)*10+1e-8)
+  if(packet<0)continue
+  w.stamp=packet/10
+  p.air={...pose,x:packet*1000,yaw:packet%2?Math.PI-.03:-Math.PI+.03,speed:10000}
+  const q=flightPath(paths,p,w,1/60)
+  if(w.time>.26){
+   assert.ok(Math.abs(q.x-last-10000/60)<.001)
+   assert.ok(Math.abs(Math.cos(q.yaw)+1)<.001)
+  }
+  last=q.x
+ }
+ p.travel={...pose,x:last+1,y:1};delete p.air
+ assert.equal(flightPath(paths,p,w,1/60).x,last)
+ w.time+=.22
+ const midway=flightPath(paths,p,w,1/60)
+ assert.ok(midway.y<pose.y&&midway.y>1&&midway.pitch<0)
+ w.time+=1
+ assert.equal(flightPath(paths,p,w,1/60),undefined)
+})
+
+test('take-off starts at the feet and a repeated snapshot does not stop a pass',async()=>{
+ const {flightPath}=await import('../src/air.js')
+ const paths=new Map(),p={id:1,travel:{...pose,y:7},air:pose},w={time:0,stamp:0}
+ const draw=()=>flightPath(paths,p,w,.016)
+ assert.equal(draw().y,7)
+ w.time=w.stamp=.2
+ assert.ok(draw().y>7&&draw().y<12)
+ w.time=w.stamp=.4
+ assert.equal(draw().y,12)
+ p.air={...pose,speed:100,x:pose.x+10}
+ w.time=w.stamp=.5;draw()
+ w.time=w.stamp=.6;draw()
+ p.air={...p.air,x:pose.x+30}
+ w.time=w.stamp=.7;draw()
+ w.time=.8
+ assert.equal(draw().x,pose.x+15)
+ delete p.air
+ draw()
+ w.time+=.61
+ const knees=draw()
+ assert.equal(knees.y,7);assert.ok(knees.bend>.8)
+ w.time+=.25
+ assert.equal(draw(),undefined);assert.equal(paths.size,0)
+})
+
+test('a walker can trade with a friend at the same spot only while they are on the ground',()=>{
+ const {b,send,watch,tell}=together()
+ assert.ok(canTrade(watch().other))
+ send(b,'up',pose);tell()
+ const flyer=watch().other
+ assert.ok(flyer.travel)
+ assert.ok(!canTrade(flyer))
+ send(b,'down');tell()
+ assert.ok(canTrade(watch().other))
 })

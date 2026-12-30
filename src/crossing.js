@@ -1,3 +1,4 @@
+import {seaView} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
@@ -29,8 +30,10 @@ import {quickFood} from '../shared/consume.js'
 import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
+import {canTrade} from '../shared/barter.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
 import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen} from '../shared/pair.js'
+import {siteById} from '../shared/sites.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
@@ -52,7 +55,7 @@ import {sites} from '../shared/sites.js'
 import {buildersFor} from './wonders.js'
 import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
-import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
+import {distance,inside,plans,strokes,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
@@ -125,12 +128,14 @@ export async function crossing(g,view,api){
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
  preparing=null
- const reuse=ready&&ready.quality===g.options.quality&&ready.chart.source===base
+ // The title's coast was made without the player's saved ground.
+ const boxes=g.w.province.oldGround
+ const reuse=!boxes?.length&&ready&&ready.quality===g.options.quality&&ready.chart.source===base
  if(ready&&!reuse){
   ready.dispose()
   view.renderer.shadowMap.enabled=g.options.quality!=='low'
  }
- const chart=reuse?ready.chart:realmLand(base)
+ const chart=reuse?ready.chart:realmLand(base,[],boxes)
  for(const edit of g.earth)chart.apply(edit)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
@@ -190,7 +195,8 @@ export async function crossing(g,view,api){
   for(const o of g.players||[]){
    if(!friendly(o,g.p))continue
    const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
-   return {climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
+   const plank=way==='plank'&&gangway(chart,g.w.province,s).deck
+   return {plank,climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
   }
   return null
  }
@@ -352,7 +358,11 @@ export async function crossing(g,view,api){
  function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
-  if(p.doing?.track)return {text:['witness','duet','signal'].includes(p.doing.k)?'Step away':'Step off',go:()=>send('doing')}
+  if(p.doing?.track){
+   if(p.doing.k==='handcar')return {text:'Step off <span class="hint">W / Space pump · S brake</span>',go:()=>send('doing')}
+   if(p.doing.k==='saw')return {text:'Step away <span class="hint">W / Space pull</span>',go:()=>send('doing')}
+   return {text:['witness','duet','signal'].includes(p.doing.k)?'Step away':'Step off',go:()=>send('doing')}
+  }
   syncCart(q)
   const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
@@ -479,10 +489,13 @@ export async function crossing(g,view,api){
   if(!danger&&!q.swim&&!q.row&&g.barter){
    const pending=g.barter.pending()
    for(const o of g.players||[]){
-    if(o.id===g.p.id||!o.travel||o.down||!(o.hp>0))continue
+    if(o.id===g.p.id||!o.travel||!canTrade(o))continue
     if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
+    // A friend on the other side of a door should not take the handle
+    // away from you. The same goes for a bed or chest under the sight.
+    if(fixture)continue
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
     else if(!first&&d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
@@ -503,7 +516,11 @@ export async function crossing(g,view,api){
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
-  const theirs=dry&&friendShip(q);if(theirs)add(2.4,null,{soft:true,...theirs})
+  // Looking up the plank, the captain on deck is often directly in the
+  // way. Offer the ship before a trade with the captain.
+  const theirs=dry&&friendShip(q)
+  if(theirs?.plank)add(3,theirs.plank,{ahead:true,...theirs})
+  else if(theirs)add(2.4,null,{soft:true,...theirs})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
   if(dry){
@@ -612,7 +629,7 @@ export async function crossing(g,view,api){
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
  // with no way out of it they squeeze past, an arm's length or two and no more.
- let shove=0,gone=0,slip=null,stepOff=0
+ let shove=0,gone=0,slip=null,stepOff=0,wasPump=false,pumpHold=0,wasBrake=false,hcStart=-1
  function budge(input,step,dt){
   if(Math.hypot(input.fwd,input.right)<.3||g.walker.swim){shove=gone=0;return}
   shove+=dt;gone+=step
@@ -660,10 +677,40 @@ export async function crossing(g,view,api){
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
   if(g.p.doing?.track){
    const tr=g.p.doing.track
+   if(g.p.doing.k==='saw'){
+    if(tr.start!==hcStart){
+     hcStart=tr.start;wasPump=false;pumpHold=0;wasBrake=false
+     const st=siteById.get(tr.site)
+     if(st){q.yaw=tr.role?-Math.PI/2-(st.yaw||0):Math.PI/2-(st.yaw||0);q.pitch=-.14}
+    }
+    const pullHeld=!!(input.jump||input.fwd>.45)
+    if(pullHeld&&!wasPump){send('doing',{k:'pull'});pumpHold=0}
+    else if(pullHeld){pumpHold+=dt;if(pumpHold>=.72){pumpHold=0;send('doing',{k:'pull'})}}
+    else pumpHold=0
+    wasPump=pullHeld
+    if(Math.abs(input.right)>.6||input.fwd<-.6){stepOff+=dt;if(stepOff>.42){stepOff=0;send('doing')}}else stepOff=0
+    vx=vz=jump=0;g.pace=0;q.lift=0;return
+   }
+      if(g.p.doing.k==='handcar'){
+    if(tr.start!==hcStart){
+     hcStart=tr.start;wasPump=false;pumpHold=0;wasBrake=false
+     const st=siteById.get(tr.site)
+     if(st){q.yaw=tr.role?-(st.yaw||0):-(st.yaw||0)-Math.PI;q.pitch=-.07}
+    }
+    const pumpHeld=!!(input.jump||input.fwd>.45)
+    if(pumpHeld&&!wasPump){send('doing',{k:'pump'});pumpHold=0}
+    else if(pumpHeld){pumpHold+=dt;if(pumpHold>=.64){pumpHold=0;send('doing',{k:'pump'})}}
+    else pumpHold=0
+    wasPump=pumpHeld
+    const brakeHeld=input.fwd<-.45
+    if(brakeHeld!==wasBrake){wasBrake=brakeHeld;send('doing',{k:'brake',on:brakeHeld?1:0})}
+    if(Math.abs(input.right)>.6){stepOff+=dt;if(stepOff>.42){stepOff=0;send('doing')}}else stepOff=0
+    vx=vz=jump=0;g.pace=0;q.lift=0;return
+   }
    if((tr.pair!=null||tr.solo)&&Math.hypot(input.fwd,input.right)>.5){stepOff+=dt;if(stepOff>.35){stepOff=0;send('doing')}}else stepOff=0
    vx=vz=jump=0;g.pace=0;q.lift=0;return
   }
-  stepOff=0
+  stepOff=0;wasPump=false;pumpHold=0;wasBrake=false;hcStart=-1
   if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
   if(g.haul){
    const h=g.haul
@@ -740,7 +787,9 @@ export async function crossing(g,view,api){
    const town=townAt(chart,x,z)
    const pool=chart.still(q.x,q.z)
    const wade=q.wade||0;if(wade>.1)g.ripple?.(q.x+vx*.05,q.z+vz*.05,.3+.5*Math.min(1,wade),{y:q.y+wade,wet:wade<.7?.8:.3})
-   g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87);g.isle?.step()
+   if(!q.cave&&chart.source.height(q.x,q.z)>q.y+2.4)g.sound.step('stone',.87)
+   else g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)
+   g.isle?.step()
    nextStep=q.steps+1.85
   }
   if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
@@ -807,15 +856,16 @@ export async function crossing(g,view,api){
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
   g.digBlocked=false;g.digAt=null
-  if(!boating&&(p.tool==='shovel'||p.tool==='drill')){
-   const head=p.tool==='shovel'?strokes[g.stroke].name+' &nbsp; '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m':'Crank borer'
+  if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
+   const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
+   const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
    const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
-   const ask=fill=>digCheck({atlas:chart,v,q,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
-   let d=ask(false)
+   const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
+   let d=p.tool==='shovel'&&brush.water?{ok:true}:ask(false)
    // Below the grade it is a fill that is wanted, and over a hole there may be
    // no ground within reach at all.
    if(grade&&(d.reason==='grade'||!d.hit)){const up=ask(true);if(up.ok||!d.hit)d=up}
-   if(grade)g.digAt=d.hit
+   g.digAt=d.hit
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
   }
@@ -823,6 +873,16 @@ export async function crossing(g,view,api){
    const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
    prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
     :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
+  }
+  if(v.mine)for(const leak of v.mine.leaks){
+   if(leak.closed||leak.sealed||Math.hypot(q.x-leak.x,q.y+1-leak.y,q.z-leak.z)>12)continue
+   prompt+='<br>'+(leak.wait>0?'Seeping · '+Math.ceil(leak.wait)+' s to flood':'Flooding')+' · Fit a plank dam or get out'
+   if(g.clock>(g.mineDrip||0)){g.mineDrip=g.clock+.82;g.sound.play('plop',.66)}
+   break
+  }
+  for(const fuse of v.fuses||[]){
+   const h=fuse.hit,r=Math.hypot(q.x-h.x,q.y+1-h.y,q.z-h.z)
+   if(r<12)prompt='Blast in '+Math.max(0,Math.ceil(fuse.at-w.time))+' s · '+(r<6?'Stand back 6 m':'Clear')
   }
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
@@ -839,7 +899,8 @@ export async function crossing(g,view,api){
   if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
-  document.getElementById('prompt').style.top=q.ride?'84%':''
+  // At this distance the ordinary prompt covers the dancer's mouth.
+  document.getElementById('prompt').style.top=q.ride?'84%':p.doing?.k==='dance'?'71%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
@@ -899,6 +960,7 @@ export async function crossing(g,view,api){
    g.safe('navy',()=>navy.update(dt,env.camera))
    return
   }
+  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time)
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){

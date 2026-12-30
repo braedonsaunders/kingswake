@@ -4,7 +4,10 @@ import {windAt} from '../../shared/navy.js'
 const {PI,cos,sin,sqrt,exp,log,floor,round,max,min,hypot}=Math,tau=2*PI
 export const bands=[
  {span:337,long:200,short:13,peak:31,count:260,height:1.6,chop:2.58},
- {span:73,long:13,short:3,peak:8,count:196,height:.49,chop:1.85},
+ // In flight the middle band carries most of the visible slope.
+ // Fit more crests before the tile repeats, with over two samples
+ // per 3 m wave even on the 128-wide grid.
+ {span:181,long:13,short:3,peak:8,count:196,height:.49,chop:1.85},
  {span:17,long:3,short:.61,peak:1.74,count:1280,height:.081,chop:1.43},
  {span:3.7,long:.61,short:.095,peak:.31,count:2700,height:.018,chop:1.21}
 ]

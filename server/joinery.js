@@ -41,7 +41,7 @@ export function joineryAction(world,p,a){
   }
   const under=b.y+lift*levelOf(a.slot)
   for(const player of world.active.values()){
-    const u=player.travel
+    const u=!(player.soar&&a.kind==='toggle')&&player.travel
     if(!u||Math.abs(u.x-b.x)>10||Math.abs(u.z-b.z)>10)continue
     if(inTheWay(b,next,a.slot,u))return fail('Somebody is standing there')
     if(floorSlot(a.slot)&&old&&u.y>under+.14&&u.y<under+lift+1&&Math.max(Math.abs(u.x-b.x),Math.abs(u.z-b.z))<=1.5)return fail('Clear the upper floor first')
@@ -56,7 +56,7 @@ export function joineryAction(world,p,a){
   if(a.kind==='toggle'){part.motion=reverse(old.open,old.motion);delete part.byFolk}
   if(a.kind==='toggle'&&!part.open)guardDoor(world,part.motion,reopen=>{
     if(b.joinery?.[a.slot]!==part)return true
-    for(const player of world.active.values())if(player.travel&&inTheWay(b,b,a.slot,player.travel)){
+    for(const player of world.active.values())if(!player.soar&&player.travel&&inTheWay(b,b,a.slot,player.travel)){
       part.motion=reopen();part.open=true;b.joinRev++;return true
     }
   })
