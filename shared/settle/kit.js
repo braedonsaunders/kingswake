@@ -1445,7 +1445,7 @@ export function seatSite(s,baseHeight){
  }
 }
 
-export function seatSettle(baseHeight){
+export function seatSettle(baseHeight,changed){
  baseGround=baseHeight
- for(const s of seatedSites)seatSite(s,baseHeight)
+ for(const s of seatedSites)if(!changed||changed(s))seatSite(s,baseHeight)
 }

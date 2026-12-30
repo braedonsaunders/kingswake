@@ -169,7 +169,7 @@ export function decodeAtlas(buffer,country=null,tiled=null){
  const baseGround=country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z))
  return {ports,coast,country,still,height:shaped,raw,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
   water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
-  _reseat:()=>seatSettle(baseGround)}
+  _reseat:changed=>seatSettle(baseGround,changed)}
 }
 
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into
@@ -268,7 +268,16 @@ export function decodeTiledAtlas(baseBuf){
   }
   country.stampTile(tx,ty,w,h,tcov,tcan)
   loaded[ty*TX+tx]=1
-  if(reseat)chart._reseat()
+  if(reseat){
+   // Cover samples wander by up to 17.5 m and interpolate across
+   // a cell boundary. Include both sides of the seam and the whole
+   // footprint of any settlement that touches this tile.
+   const x=x0*step-hx,z=y0*step-hz,edge=step*2
+   chart._reseat(s=>{
+    const r=(s.reach??s.r)+edge
+    return s.x+r>=x&&s.x-r<=x+w*step&&s.z+r>=z&&s.z-r<=z+h*step
+   })
+  }
   return [tx,ty]
  }
 
