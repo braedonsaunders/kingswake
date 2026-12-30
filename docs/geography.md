@@ -16,6 +16,14 @@ The West Arm crossing uses the July 2020 West Nipissing bare-earth and surface g
 
 Run `python3 tools/lidar.py` with NumPy and rasterio to rebuild `public/lake/narrows.bin`. It reads just the 1,400 m square centred at game coordinates (−31,029, 2,604) in NAD83 / UTM 17N, with 195.32 m as the channel surface. The original lake polygon, soundings, road grades and settlement clearings remain in use. Heights have 5 cm increments and 1 m spacing on the banks and bare outcrops, 4 m under woodland. The difference between the two grids supplies tree heights and an estimate of exposed rock. No building models are taken from the surface grid.
 
+## Shore survey
+
+Around the lake and down the French River, the banks and islands use Natural Resources Canada’s CanElevation HRDEM bare ground and surface grids. The 2020 Lake Nipissing survey is the primary source. The 2020 West Nipissing, 2021 Espanola and 2019 Parry Sound surveys fill gaps. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
+From the repository root, run `python3 tools/lidar_lake.py` with NumPy, rasterio and Shapely to cache the source windows under `output/lidar/shore`. Then run `python3 tools/lidar_lake.py pack` to write `public/lake/relief` and `shared/laserIndex.js`. Use an empty cache when the lake outline or the source surveys change.
+
+Each sheet spans 2,304 m. The survey covers islands and a strip about 130 m inland. It keeps metre samples along the shore, two metre samples on the first ledge and exposed rock, and eight metre samples farther back under trees. Heights are in decimetres above the local water level. The river drops through several pools, so the packer measures water levels across sheet boundaries before bringing each reach to the game's common water plane. It keeps crown positions and sizes, with no surface imagery or building models. The finer Highway 64 survey takes precedence at the crossing.
+
 ## Rebuilding the atlas
 
 The included binary runs offline. No external service is needed during play. To refresh it, use a Python environment with NumPy, SciPy, pyproj, rasterio and Shapely 2.1 or newer, and an empty cache folder.

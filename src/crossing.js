@@ -1,3 +1,5 @@
+import {postDecks,atPost} from '../shared/seaDecks.js'
+import {floatingStep} from '../shared/floatingDeck.js'
 import {seaView} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
@@ -117,7 +119,7 @@ export function survey(p){
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
-  if(!s.gone&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
+  if(!s.gone&&!s.city&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
  }
  return atlas
 }
@@ -359,6 +361,10 @@ export async function crossing(g,view,api){
  function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
+  if(q.floatPost){
+   const offer=atPost(q,p.ship,g.w.fleet,g.w.time)
+   return offer&&{text:offer.text,go:()=>{pose();move('visit',{key:offer.key})}}
+  }
   if(p.doing?.track){
    if(p.doing.k==='handcar')return {text:'Step off <span class="hint">W / Space pump · S brake</span>',go:()=>send('doing')}
    if(p.doing.k==='saw')return {text:'Step away <span class="hint">W / Space pull</span>',go:()=>send('doing')}
@@ -753,6 +759,20 @@ export async function crossing(g,view,api){
   if(q.lift&&q.aboard)q.lift=Math.min(q.lift,headroom(g.p.ship.hull,shipLocal(g.p.ship,q)))
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
+  if(q.floatPost){
+   const deck=postDecks.get(q.floatPost),now=g.w.time
+   if(!floatingStep(deck,q,x+vx*dt,z+vz*dt,now)){
+    floatingStep(deck,q,x+vx*dt,z,now)
+    g.footsteps.mark(q)
+    floatingStep(deck,q,q.x,z+vz*dt,now)
+   }
+   g.footsteps.mark(q)
+   const step=Math.hypot(q.x-x,q.z-z)
+   leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
+   if(q.steps>nextStep&&!q.lift){g.sound.play('wood',.7);nextStep=q.steps+1.85}
+   if(g.clock-last>.074)pose()
+   return
+  }
   if(q.deck){
    const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
    q.velocity=[u*Math.cos(a)+w*Math.sin(a),w*Math.cos(a)-u*Math.sin(a)]
@@ -803,7 +823,7 @@ export async function crossing(g,view,api){
   q.underground=chart.height(q.x,q.z)>q.y+2.1
   const goal=realmObjective(w,p,town)
   const point=chart.nearest(q.x,q.z)
-  const name=deck?g.steam.where(q):town?town.port.name:'The wilds  ·  '+point.name
+  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.steam.where(q):town?town.port.name:'The wilds  ·  '+point.name
   const hunt=byRoad.get(g.hunt)
   if(hunt&&v.encounters?.[hunt.id]?.looted)g.hunt=''
   const danger=roadThreat(w,q)

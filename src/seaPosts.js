@@ -1,4 +1,10 @@
 import * as T from 'three/webgpu'
+import {floatingPose} from '../shared/floatingDeck.js'
+import {postDecks} from '../shared/seaDecks.js'
+import {errand} from './errands.js'
+import {given} from './throng.js'
+import {burning} from './flames.js'
+import {rug,picture} from './prints.js'
 import {makePerson} from './people.js'
 import {Mason,sides,iron,brass,oak,honey} from './portsMason.js'
 import {yard} from './shipwright.js'
@@ -7,6 +13,40 @@ import {nearPost} from '../shared/rovers.js'
 
 const tar=0x312426,green=0x126065,gold=0xfec66b,red=0x992e26
 const {abs,sin,cos,PI}=Math
+// A narrow band of bubbles breaks up towards the lake. Share one small
+// mask across all the landings, including the two sides of a hull.
+let bubbles
+function froth(){
+ if(bubbles)return bubbles
+ const canvas=document.createElement('canvas')
+ canvas.width=256;canvas.height=96
+ const c=canvas.getContext('2d')
+ c.fillStyle='#dfefea';c.strokeStyle='#ebffff'
+ for(let i=1;i<=940;i++){
+  const x=128+126*sin(i*72.1),v=abs(sin(i*13.6)),y=14+v*v*(52+23*cos(.065*x))
+  c.beginPath();c.arc(x,y,.64+2.3*abs(cos(i*.81)),0,2*PI)
+  c.globalAlpha=(1-v*.87)*.67
+  if(i%3)c.fill()
+  else c.stroke()
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ return bubbles=new T.MeshBasicMaterial({name:'Waterline',map,transparent:true,depthWrite:false,side:T.DoubleSide})
+}
+// The wet strake runs through the troughs. Break up the line of scum
+// with short streaks and trailing weed, leaving gaps between the flecks.
+function wash(b,x,z,n){
+ for(let i=0;i<n;i++){
+  const q=i*37.47+z,a=x+.047*sin(q),v=z+i*.19
+  if(sin(q*1.5)>.22){
+   const h=.08+.15*abs(cos(q*.7))
+   b.beam('plain',i%2?0x536633:0x3a4a2e,[a,.17,v],[a+.045,-h,v+.14*cos(q)],.047)
+  }
+  if(i%5)continue
+  const r=.27+.18*abs(cos(q)),h=.031+.022*sin(q)
+  b.face('foam',0xffffff,[a-.05,h,v],[a-.05,h,v+.98],[a+r,0,v+.98],[a+r,0,v],1,[0,1,1,1,1,0,0,0])
+ }
+}
 // A ship that never puts to sea. Build the hull, rail and coach roof as a
 // handful of batches. Everything is measured up from the waterline.
 function hulk(b,paint){
@@ -27,6 +67,10 @@ function hulk(b,paint){
    }
   }
   b.face('deck',honey,plank(a,-1,10),plank(c,-1,10),plank(c,1,10),plank(a,1,10))
+ }
+ for(const f of sides)for(let i=-18;i<18;i+=2){
+  const w=b.at(f*(width((i+1)/21)*.94+.02),0,i+1,f>0?0:PI)
+  wash(w,0,-1,11)
  }
  for(const f of sides)b.box('oak',paint,0,-1,f*20.93,f>0?7.5:.45,4,.24)
 }
@@ -61,27 +105,94 @@ function board(b,name){
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  return new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0x55361e})
 }
+// Leave daylight through the lower lights. Each casement has a sill on
+// both sides and iron pins through the corners of the frame.
+function casement(w,x,y,z,width,height){
+ w.box('glass',0xc0b899,x,y,z,width,height,.027)
+ for(const f of sides){
+  w.box('oak',oak,x+f*width/2,y-.05,z,.09,height+.14,.17)
+  w.box('oak',honey,x,y+(f>0?height:-.08),z,width+.21,.09,.29)
+  for(const h of [.06,height-.08])w.box('brass',iron,x+f*width/2,y+h,z,.054,.056,.19)
+ }
+ w.box('oak',honey,x,y+height*.48,z,width,.044,.082)
+ for(const f of sides)w.box('oak',oak,x+f*width/6,y,z,.042,height,.09)
+}
+function taproom(b){
+ const r=b.at(0,1.8,0)
+ r.box('deck',honey,0,-.06,0,7.55,.145,18.9)
+ rug(r,'kilim',0,.09,-.85,2.54,9.7)
+ r.box('oak',0x884727,0,3.51,0,7.68,.2,19)
+ for(const z of [-8,-5.6,-2.6,0,2.6,5.4,8]){
+  r.box('oak',tar,0,3.22,z,7.68,.3,.23)
+  for(const f of sides){
+   r.beam('oak',oak,[f*3.66,2.4,z],[f*2.84,3.26,z],.18)
+   if(z)r.lamp(f*2,3.21,z,.98,{glow:2.3})
+  }
+ }
+ for(const f of sides){
+  r.box('oak',oak,0,0,f*9.5,7.67,5.47,.22)
+  r.box('oak',0x713622,f*2.43,0,5.4,2.77,3.46,.2)
+  r.box('oak',tar,f*1.07,0,5.4,.19,2.67,.31)
+  picture(r.at(0,0,5.25,PI),f<0?'pilot':'hanging',f*2.39,1.66,0,1.38,1.94)
+  const t=r.at(f*2.39,.05,2.85)
+  t.put('roundtable',0,0,0,0,.78)
+  for(const k of sides){
+   t.put('stool',0,0,k*.87)
+   t.put('bowl',0,.79,k*.32)
+   t.put('tankard',k*.26,.79,k*.27,k)
+  }
+  t.put('loaf',.18,.79,0,1,.7)
+  t.put('candlestick',-.28,.79,0,.6,.82)
+  const a=r.at(f*2.63,.08,7.76)
+  for(let i=-1;i<=1;i++)a.put(i?'crate':'barrel',0,0,i*.85,i*.1,.93)
+  a.put('sack',.15,.86,.65,0,.76)
+ }
+ r.box('oak',tar,0,2.6,5.4,2.23,.92,.27)
+ // A chart table behind the partition. No two captains agree on the course.
+ const back=r.at(0,0,9.34,PI)
+ picture(back,'chart',0,1.92,0,3.5,2.1)
+ r.box('oak',oak,0,.03,8.57,3.08,.91,.82)
+ r.box('deck',honey,0,.94,8.57,3.25,.12,1)
+ for(const [k,x] of [['compass',-.6],['gold',.94],['lantern',-1.19]])r.put(k,x,1.06,8.56,x*.35)
+ r.put('ledger',.41,1.09,8.56,.25,1,null,0,PI/2)
+ r.effect('halo',-1.19,1.34,8.56,2.1)
+ r.put('brazier',-2.86,.09,-5.73,0,1.04)
+ r.fire(-2.86,1.06,-5.73,.49,.56,{halo:2.48})
+ r.round('plain',iron,-2.86,1.75,-5.73,.6,.54,.18)
+ r.round('plain',iron,-2.86,2.27,-5.73,.18,1.4)
+ const bar=r.at(0,0,-7)
+ bar.box('oak',oak,0,.04,0,6.52,1,.72)
+ bar.box('deck',honey,0,1.04,0,6.78,.15,.99)
+ for(let i=-7;i<=7;i++){
+  bar.box('oak',i%2?green:0x184649,i*.43,.09,.37,.4,.91,.06)
+  bar.put(i%3?'tankard':'bowl',i*.39,1.19,.13+.12*cos(i*9),i)
+ }
+ for(const y of [.16,.9])bar.box('oak',honey,0,y,.43,6.54,.09,.08)
+ for(let i=0;i<3;i++){
+  const h=.68+i*.72
+  bar.box('oak',honey,0,h,-2.12,6.95,.12,.45)
+  for(let j=-9;j<=9;j++)bar.put(['pitcher','bottle','jar','bottle','mug'][(j+10+i)%5],j*.345,h+.12,-2.1,j,.85+.2*sin(i*4+j))
+ }
+ bar.put('stockpot',2.52,1.19,-.16,0,.72)
+ bar.put('keg',-2.52,1.19,-.12,0,.67)
+ for(const f of sides)bar.lamp(f*1.4,2.49,-.12,1.15)
+}
 function tavern(b){
  hulk(b,green)
- b.box('oak',green,0,1.75,0,7.6,5.42,19)
+ taproom(b)
  for(const f of sides){
   const w=b.at(f*3.82,1.8,0,f*PI/2)
   w.box('oak',tar,0,3.36,0,20,.26,1.1)
+  w.box('oak',green,0,3.57,0,19,1.86,.2)
   for(let i=-4;i<=4;i++){
-   const x=i*2.08
-   w.box('oak',tar,x-.99,0,.04,.17,5.4,.16)
-   if(!i){
-    w.box('oak',oak,0,0,.04,1.66,2.65,.14)
-    for(const y of [.42,2.14])w.box('plain',iron,0,y,.13,1.57,.12,.05)
-    w.round('brass',brass,.53,1.1,.23,.09,.16)
-    continue
-   }
-   for(const y of abs(i)<3?[.85]:[.85,3.94]){
-    w.box('oak',tar,x,y,.04,1.59,1.17,.14)
-    w.panel('fire',i%3?0xffb75e:0xc96d35,x,y+.1,.12,1.38,.95)
-    w.box('oak',honey,x,y+.54,.14,1.5,.075,.07)
-    for(const u of [-.24,.24])w.box('oak',honey,x+u,y+.05,.14,.07,1.04,.07)
-   }
+   const x=i*2.1
+   w.box('oak',tar,x-1.05,0,.04,.17,5.4,.26)
+   w.box('oak',green,x,2.38,0,2.1,1.02,.22)
+   if(!i)continue
+   w.box('oak',green,x,0,0,2.1,.88,.2)
+   for(const k of sides)w.box('oak',green,x+k*.91,.88,0,.3,1.5,.2)
+   casement(w,x,.88,0,1.5,1.5)
+   if(abs(i)>2)casement(w,x,3.94,.14,1.5,1.07)
    if(abs(i)%2)w.lamp(x-.94,2.87,.31,1.4)
   }
   for(let i=0;i<7;i++){
@@ -124,7 +235,7 @@ function fort(b){
  b.facets('oak',red,0,9,0,5,6.5,4.9,8)
  for(let i=0;i<8;i++){
   const w=b.at(0,0,0,(i+.5)*PI/4)
-  w.panel('fire',0xe69846,0,12.6,4.62,2.4,1.5)
+  casement(w,0,12.6,4.63,2.4,1.5)
   for(const x of [-1.37,0,1.37])w.box('oak',tar,x,12.15,4.64,.13,2.4,.1)
  }
  b.facets('slate',0x394156,0,15.44,0,6.3,5.6,.48,8)
@@ -138,7 +249,8 @@ function market(b){
   for(const z of [-13,13])b.round('oak',tar,f*2.8,1.8,z,.2,11,.12)
   festoon(b,f*2.8,12.6,-13,13,12.6,green)
   for(let i=-2;i<=2;i++){
-   const w=b.at(2*f,1.8,i*4.34,PI*f/2),paint=[green,red,0x753060][Math.abs(i)]
+   if(!i)continue
+   const w=b.at(2*f,1.8,i*4.34,PI*f/2),paint=i<0?red:0x573069
    w.box('oak',oak,0,0,1,4,1,1.4)
    w.box('deck',honey,0,.98,1,4.2,.15,1.63)
    for(const x of [-2,2]){
@@ -150,33 +262,66 @@ function market(b){
     w.beam('canvas',c,[x,4.46,-2],[x,3.39,2.46],.49,.14)
     w.box('canvas',c,x,2.98,2.46,.49,.46,.12)
    }
-   for(let j=0;j<4;j++)w.put(['crate','fishbasket','sack','barrel','bolts'][(i+2+j)%5],j-.15-1.42,1.13,1,j*.35,.8)
+   for(let j=0;j<4;j++)w.put(['crate','fishbasket','sack','barrel','bolts'][(i+2+j)%5],j-1.42,1.13,1.31,j*.35,.75)
+   for(let j=-2;j<=2;j++){
+    w.put(j%2?'bottle':'mug',j*.44,1.13,.58,j*.7,.82)
+    const u=j*.49
+    for(let k=0;k<3;k++)w.round('plain',iron,u+k*.087,1.13,.31,.046,.076,.04,7)
+    if(i<0)w.beam('brass',iron,[u,1.17,.31],[u+.17,1.17,.31],.027)
+   }
   }
  }
 }
 function jail(b,open){
  hulk(b,0x344e69)
- b.box('oak',tar,0,1.74,0,4.72,4.9,23)
  b.box('oak',tar,0,6.39,0,7.86,.31,23)
  for(const f of sides){
   const w=b.at(f*3.65,1.8,0,PI*f/2)
+  b.box('oak',tar,0,1.74,f*6.35,4.72,4.9,10.2)
+  b.box('oak',oak,0,1.8,f*1.23,7.51,4.62,.18)
+  b.lamp(f*2.85,4.7,0,1.45)
   for(let i=-4;i<=4;i++){
+   if(!i)continue
    const x=i*2.54
    w.box('oak',0x4f3326,x,.01,-1.23,2.55,4.62,.15)
    w.box('oak',tar,x-1.22,.01,-.57,.18,4.62,1.54)
    w.box('oak',tar,x,3.28,-.57,2.54,1.34,1.54)
-   w.panel('fire',0x613917,x,1.03,-1.12,1.37,1.13)
-   for(const j of [-1,0,1])w.box('plain',iron,x+j*.39,1,-1.09,.08,1.22,.05)
+   w.put('sack',x+.68,.13,-.7,i,.7)
+   if(i%2)w.lamp(x,3,-.96,.88)
    if(!open){
-    for(let j=-4;j<=4;j++)w.round('plain',iron,x+j*.23,0,.21,.056,3.42)
-    for(const y of [.06,1.63,3.23])w.box('brass',y===1.63?brass:iron,x,y,.19,2.35,.1,.14)
+    for(let j=-4;j<=4;j++)w.round('plain',0x392f29,x+j*.23,0,.21,.043,3.42)
+    for(const y of [.06,1.46,3.23]){
+     w.box('plain',iron,x,y,.21,2.35,.096,.13)
+     for(let k=-4;k<=4;k+=2)w.box('brass',0x747070,x+k*.23,y+.023,.29,.049,.05,.034)
+    }
+    for(const y of [.41,2.78]){
+     w.round('plain',iron,x-1.08,y,.26,.081,.28)
+     w.box('plain',iron,x-.94,y+.09,.25,.35,.096,.095)
+    }
+    w.box('plain',0x393431,x+.92,1.25,.32,.22,.29,.15)
+    w.box('plain',0x14100d,x+.92,1.33,.401,.026,.07,.017)
+    w.tube('brass',0x9e8061,[[x+.92,1.41,.393],[x+.92,1.41,.413]],.047,10)
+    w.tube('plain',0x18100e,[[x+.92,1.41,.412],[x+.92,1.41,.418]],.022,10)
    }
   }
   for(const z of [-10,10]){
-   b.box('oak',0x37405b,0,6.64,z,4.6,3.55,4)
-   b.box('slate',tar,0,10.18,z,5,.4,4.6)
-   b.box('fire',gold,2.32*f,8.62,z,.05,.87,2.2)
+   if(f>0){
+    b.box('oak',0x37405b,0,6.64,z,4.6,3.55,4)
+    b.box('slate',tar,0,10.18,z,5,.4,4.6)
+   }
+   casement(b.at(2.34*f,8.38,z,PI*f/2),0,0,0,2.2,1.12)
   }
+ }
+ const rack=b.at(0,2.09,13.6)
+ rack.box('oak',oak,0,0,0,.21,2.1,.21)
+ rack.box('oak',honey,0,1.84,0,1.65,.21,.18)
+ rack.lamp(-.53,1.86,0,1.08)
+ rack.tube('brass',brass,Array.from({length:17},(_,k)=>[.47+.14*cos(k*PI/8),1.69+.14*sin(k*PI/8),-.12]),.02,7)
+ for(let i=-1;i<=1;i++){
+  const x=.47+i*.091,y=1.23+i*.047
+  rack.tube('brass',iron,Array.from({length:13},(_,j)=>[x,1.58+.052*cos(j*PI/6),-.14+.052*sin(j*PI/6)]),.012,7)
+  rack.round('brass',iron,x,y,-.14,.017,1.54-y)
+  for(const h of [.026,.066])rack.box('brass',iron,x+.021,y+h,-.14,.065,.021,.031)
  }
  b.round('oak',tar,0,6.5,0,.22,14,.12)
  b.box('canvas',open?0xffffff:0x244a85,2.5,17,0,5,3,.08)
@@ -184,18 +329,65 @@ function jail(b,open){
 function gate(b,open){
  for(const f of sides){
   const w=b.at(0,0,15*f)
-  w.box('oak',tar,0,-1.9,0,9,3.9,10)
-  for(let j=-3;j<=3;j++)for(const k of sides)w.round('oak',oak,4.5*k,-.6,j*1.38,.47,3.12)
-  w.box('oak',red,0,2,0,6,7.7,6)
-  w.box('oak',gold,0,8.2,0,6.3,.49,6.3)
-  w.box('oak',tar,0,9.7,0,8,.5,8)
-  for(const x of [-2.85,2.85])for(const z of [-2.85,2.85])w.box('oak',oak,x,10,z,.3,3,.3)
-  w.facets('slate',0x3a4149,0,13,0,6,4,.12,4)
-  w.round('fire',open?0x6fff47:red,0,10.35,0,.94,2.3)
-  for(const k of sides)w.put('navalgun',k*3.48,2,2*f,PI*k/2,1.25)
+  // A cross-laid crib full of stone, above it an open gun platform.
+  for(let j=0;j<5;j++){
+   const y=-.84+j*.54
+   for(const k of sides){
+    w.beam('hull',j<3?tar:oak,[3.86*k,y,-4.9],[3.86*k,y,4.9],.38,.28)
+    w.beam('hull',j<3?tar:honey,[-4.36,y+.23,4.38*k],[4.36,y+.23,4.38*k],.29,.36)
+   }
+  }
+  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+   const h=sin(i*31+j*8.4),t=cos(j*2-i*.78)
+   w.facets('rock',h<0?0x817f80:0xad9987,i*.81+.13*h,-.9,j*.95,.78,2.65+.24*t,.47+.12*h,6)
+  }
+  for(const k of sides){
+   const logs=w.at(4.08*k,0,0,k>0?0:PI)
+   wash(logs,.09,-4.26,46)
+   for(let j=-4;j<=4;j++){
+    logs.facets('rock',j%2?0x88796f:0xa5a095,-.32,-.15,j*.93,.46,1.56+.17*cos(j*8),.44,7)
+    if(!(j%2)){
+     logs.round('hull',tar,.21,-1.27,j*1.06,.21,3.24)
+     for(const h of [.66,1.43])logs.round('plain',iron,.21,h,j*1.06,.23,.13)
+    }
+   }
+  }
+  w.box('deck',oak,0,1.8,0,8.75,.2,9.42)
+  // Both end links bear on an iron pin through the two cheeks.
+  for(const k of sides){
+   w.box('hull',tar,k*.62,1.85,-4.36*f,.46,2.13,.68)
+   w.beam('oak',oak,[k*.62,2,-3*f],[k*.62,3.55,-4.29*f],.38)
+   for(const y of [2.1,3.73])w.box('plain',iron,k*.62,y,-4.36*f,.52,.16,.74)
+  }
+  w.tube('plain',iron,[[-1.07,3.25,-4.36*f],[1.07,3.25,-4.36*f]],.16,12)
+  for(const k of sides){
+   for(const z of [-3.05,3.05]){
+    w.box('oak',tar,k*2.08,2,z,.41,8.04,.41)
+    w.box('oak',red,k*2.08,7.81,z,.56,1.8,.56)
+    for(const y of [2.1,5.7,8.24,9.55])w.box('plain',iron,k*2.08,y,z,.62,.22,.6)
+    w.beam('oak',oak,[-k*2.06,2.2,z],[k*2.06,6.48,z],.24)
+   }
+   w.beam('oak',oak,[k*2.05,2,-3],[k*2.05,7,3],.3)
+   w.beam('oak',oak,[k*2.05,7,-3],[k*2.05,2,3],.3)
+   w.box('oak',red,k*2.13,6.41,0,.35,.59,6.73)
+   w.box('canvas',open?green:red,k*2.34,7.3,0,.083,2.02,3.14)
+   w.box('canvas',gold,k*2.39,7.6,0,.06,.12,3.09)
+   w.put('navalgun',k*1.11,6.9,2.8*f,f===1?0:PI,1.14)
+   w.lamp(k*2.69,6.45,2.85,1.57)
+  }
+  w.box('deck',honey,0,6.57,0,6.65,.31,7.75)
+  w.box('oak',tar,0,9.8,0,6.65,.43,7.74)
+  for(const k of sides)for(const z of [-3.05,3.05]){
+   w.box('oak',oak,k*2.59,10.2,z,.33,5.02,.33)
+   w.beam('oak',honey,[k*2.59,13.5,z],[k*1.14,15.2,z],.24)
+  }
+  w.facets('slate',0x3a4149,0,15,0,5.98,3.02,.28,4)
+  w.put('brazier',0,10.21,0,0,3.05)
+  if(!open)w.fire(0,13.04,0,1.85,2.43,{n:11,sparks:true,smoke:.46,halo:9})
+  else w.box('canvas',green,0,12.1,0,4.9,1.76,.08)
  }
  if(!open)for(let i=-12;i<=12;i++){
-  const z=i*.83,y=1.25+.02*z*z
+  const z=i*.867,y=1.25+.0184*z*z
   b.tube('brass',iron,Array.from({length:13},(_,k)=>[i%2?.34*cos(k*PI/6):0,y+(i%2?0:.34*cos(k*PI/6)),z+.69*sin(k*PI/6)]),.135,7)
  }
 }
@@ -205,44 +397,113 @@ function wreck(b,open){
  b.beam('oak',honey,[-6,8,-10],[9,10,-11],.32)
  b.beam('oak',tar,[0,2,7],[-7,5,14],.45)
  for(const f of sides)for(let i=-5;i<=5;i++){
+  if(!i)continue
   const x=f*(3.6+.13*i)
   b.beam('oak',oak,[x,1.65,i*2],[x*1.28,3.82+sin(i*3.6+f),i*2+.6],.23)
  }
- for(let i=0;i<7;i++)b.put(i%2?'barrel':'crate',-2.6,2,i*1.4-4,i*.3,1.4)
+ for(let i=-3;i<=3;i++)if(i)b.put(i%2?'barrel':'crate',-2.6,1.84,i*1.64,i*.3,1.4)
  if(!open){
   b.put('case',1.2,1.95,-1,.17,2.6)
   b.put('gold',1.2,3,-1,.3,2)
  }
 }
-// The keeper and traders stay at their posts. When the cell doors open
-// or the box is lifted there is nobody left to hail from that deck.
+function gangplanks(b,deck){
+ const {edge,berth}=deck
+ for(const f of sides){
+  const y=deck.floor(edge*f,0)
+  for(let i=-3;i<=3;i++)b.box('deck',i%2?oak:honey,f*(edge+1.64),y-.135,i*.245,4.06,.15,.238)
+  for(const k of sides){
+   const z=k*.88
+   for(let i=0;i<=3;i++){
+    const x=f*(edge+i*1.12)
+    b.round('oak',tar,x,y-.6,z,.081,1.61)
+    for(const h of [.53,.91])b.round('oak',honey,x,y+h,z,.092,.07)
+    if(i===3)b.lamp(x,y+1.51,z,1,{glow:2})
+   }
+   for(const h of [.58,.95])b.beam('oak',honey,[f*edge,y+h,z],[f*berth,y+h,z],.057)
+   b.beam('oak',tar,[f*edge,y-.22,z],[f*berth,y-.22,z],.24)
+  }
+  if(deck.id==='keep'||deck.id==='boom'){
+   const fort=deck.id==='keep',x=fort?14:3.75
+   b.box('deck',honey,f*x,1.65,0,fort?4.1:2.59,.35,fort?12:9)
+   for(const z of [-3,-1,1,3])b.round('hull',tar,f*(edge-.4),-1.5,z,.33,3.18)
+   wash(b.at(f*edge,0,0,f>0?0:PI),0,-4,43)
+   if(fort){
+    b.put('keg',x*f,2,-5.3)
+    b.put('case',(x-.93)*f,2,-5.22,.12,1.7)
+    b.put('navalgun',x*f,2,4.6,PI*f/2,.92)
+   }else b.put('capstan',x*f,2,-3.95,0,.69)
+   for(const k of sides){
+    b.round('hull',tar,f*edge,-1.6,4*k,.27,4.5)
+    b.put('coil',f*(edge-.4),2,3*k)
+   }
+  }
+ }
+}
 function watch(view,eye,time){
- const {post,root,open}=view
- if(post.id==='boom'||post.id==='keep'||open||time===view.at)return
- const near=(post.x-eye.x)**2+(post.z-eye.z)**2<190**2
+ const {post,root,open,deck}=view,p=floatingPose(deck,time)
+ if(view.print&&!view.print.visible)view.print.visible=view.print.material.map.image.width>1
+ root.position.set(p.x,p.y,p.z)
+ root.rotation.set(p.pitch,-p.yaw,p.roll,'YXZ')
+ if(time===view.at||open&&['bones','gaol'].includes(post.id))return
+ const d=(post.x-eye.x)**2+(post.z-eye.z)**2,near=d<185**2
  if(!near&&!view.folk)return
  if(!view.folk){
   const folk=view.folk=[]
-  function add(as,x,y,z,face){
+  function add(as,x,y,z,face,job,prop,inside=false){
    const o=makePerson('settler',as,true)
    o.group.position.set(x,y,z)
    o.group.rotation.y=face
    o.actor={id:folk.length+1,tool:'hands'}
+   o.act=errand(o.group);o.job=job;o.inside=inside
+   if(prop)given(o.group,prop)
    folk.push(o);root.add(o.group)
   }
+  if(post.id==='tap'){
+   add('cook',0,1.91,-7.94,PI,'wave',null,true)
+   add('sailor',-1.24,1.91,-7.94,PI,'sup','tankard',true)
+   add('raider',-.76,1.93,8.94,0,'lean',null,true)
+   add('merchant',1.34,1.93,7.4,1.25,'sup','tankard',true)
+   add('deckhand',-2.38,1.9,-3.4,-PI/2,'lute','lute',true)
+   add('maid',2.4,1.9,-3.4,PI/2,'clap',null,true)
+   add('sailor',-2.77,1.9,-2.02,-.45,'sup','tankard',true)
+   add('docker',1.72,1.9,-4.24,1.8,'dance',null,true)
+   for(const f of sides)for(const k of sides)add((f>0?['merchant','sailor']:['docker','goodwife'])[k>0?1:0],f*2.39,1.86,2.85+k*.87,k>0?0:PI,'dine',null,true)
+  }
   for(const f of sides){
-   if(post.id==='tap')add('cook',f*4.56,1.81,-2.1,-f*PI/2)
-   if(post.id==='float')for(let i=-1;i<=1;i++)add(['docker','sailor','deckhand'][i+1],f*1.67,1.81,i*4.34,-f*PI/2)
-   if(post.id==='gaol')for(let i=-1;i<=1;i++)add('sailor',f*3.03,1.81,i*5.08,-f*PI/2)
-   if(post.id==='bones')add('raider',-.88,1.81,f*2.68,-PI/2)
+   if(post.id==='tap')add('docker',f*4.64,1.82,-2.24,-f*PI/2,'sup','tankard')
+   if(post.id==='float'){
+    add(f>0?'sailor':'docker',f*1.63,1.86,-8.68,-f*PI/2,'lean')
+    add(f>0?'docker':'merchant',f*1.69,1.81,-4.34,f*PI/2,'wave')
+    add(f>0?'merchant':'goodwife',f*1.67,1.81,4.34,f*PI/2,'sup','tankard')
+    add(f>0?'goodwife':'sailor',f*1.61,1.86,8.68,-f*PI/2,'lean')
+   }
+   if(post.id==='gaol')for(const i of [-3,-1,1,3])add(i>0?'sailor':'docker',f*3.03,1.81,i*2.54+.27,-f*PI/2,i>0?'lean':'wave')
+   if(post.id==='bones')add('raider',-.88,deck.floor(-.88,f*2.68),f*2.68,PI/2,'lean')
+   if(post.id==='boom'){
+    add('raider',f*3.7,2,2.7,-f*PI/2,'wave')
+    add('sailor',f*2.55,6.88,-30,-f*PI/2,'sup','tankard')
+   }
+   if(post.id==='keep')add('deckhand',f*13.05,2,-2.9,-f*PI/2,'sup','tankard')
   }
  }
- if(view.at>time-.12&&time>view.at&&near===view.near)return
+ if(view.at>time-(d<625?.04:.12)&&time>view.at&&near===view.near)return
  view.at=time;view.near=near
  for(const o of view.folk){
-  o.group.visible=near
-  if(near)o.update(time+o.actor.id,0,0,false,o.actor,time)
+  o.group.visible=near&&(!o.inside||d<45**2)
+  if(o.group.visible){
+   const t=time+o.actor.id*1.42
+   o.update(t,0,0,false,o.actor,time)
+   o.act.do(o.job,1,t,o.actor)
+  }
  }
+}
+function finish(b,sign){
+ const root=b.finish({...yard(),letters:sign,foam:froth()})
+ for(const m of root.children)if(m.material===bubbles)m.castShadow=false
+ const lights=Object.entries(b.fx).flatMap(([key,list])=>list.map(a=>[key,...a]))
+ if(lights.length)root.add(burning(lights))
+ return root
 }
 const build={tap:tavern,keep:fort,gaol:jail,float:market,bones:wreck,boom:gate}
 const shown=new WeakMap()
@@ -253,13 +514,27 @@ export function seaView(scene,eye,fleet,time){
  if(old){
   if(old.post===post&&old.open===open)return watch(old,eye,time)
   if(old.sign){old.sign.map.dispose();old.sign.dispose()}
+  if(old.works)dispose(old.works)
   dispose(old.root);shown.delete(scene)
  }
  if(!post)return
- const b=new Mason()
+ const deck=postDecks.get(post.id),b=new Mason(),pier=new Mason()
+ gangplanks(pier,deck)
  build[post.id](b,open)
- const sign=post.id==='tap'&&board(b,post.name),root=b.finish(sign?{...yard(),letters:sign}:yard())
- if(post.id==='bones'){root.position.y=-1.7;root.rotation.z=-.28;root.rotation.x=.09}
- root.position.x=post.x;root.position.z=post.z
- scene.add(root);shown.set(scene,{post,open,root,sign})
+ const sign=post.id==='tap'&&board(b,post.name),hull=finish(b,sign),root=finish(pier)
+ // Fixed stone and cribwork. Only their timber landings heave.
+ const works=post.id==='keep'||post.id==='boom'?hull:null
+ if(works){
+  works.position.set(post.x,0,post.z);scene.add(works)
+ }else{
+  if(post.id==='bones'){hull.position.y=-.82;hull.rotation.z=-.09;hull.rotation.x=-.035}
+  root.add(hull)
+ }
+ // The atlas can still be on the way in. Leave the floor bare until
+ // the rug has a pattern instead of rendering the single loading texel.
+ const print=sign&&hull.children.find(o=>o.material===yard().print)
+ if(print)print.visible=false
+ const view={post,deck,open,root,sign,works,print}
+ scene.add(root);shown.set(scene,view)
+ watch(view,eye,time)
 }

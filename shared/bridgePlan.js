@@ -9,7 +9,16 @@ const lifts={
  'bridge35.217':[36,18,7.4],
  'bridge35.61':[20,16,7.25],
  'bridge63.451':[21,16,8],
- 'bridge63.500':[22,16,8]
+ 'bridge63.500':[22,16,8],
+ 'bridge72.0':[45,19,7.1]
+}
+// The other four lake channels carry boats on the existing soundings.
+// Leave the surveyed road and the banks at their original elevations.
+const channels={
+ 'bridge45.290':[20,11],
+ 'bridge52.48':[25,14],
+ 'bridge62.38':[31,18],
+ 'bridge64.648':[16.5,9.5]
 }
 // Carry the level deck out to the abutments. Let a 6% approach meet
 // the surveyed grade where it is already high enough on either side.
@@ -33,10 +42,10 @@ export function bridgePlan(o){
  const S=[0]
  for(let i=1;i<o.p.length;i++)S.push(S[i-1]+hypot(o.p[i][0]-o.p[i-1][0],o.p[i][2]-o.p[i-1][2]))
  const air=min(...o.p.map(p=>p[1]))-o.level
- const plan=lifts[o.id]
+ const plan=lifts[o.id]||channels[o.id]
  if(plan){
-  const [mid,r,top]=plan
-  return {S,kind:'lift',mid,piers:[mid-r,mid+r],depth:.68,travel:45+o.level+.68-top}
+  const [mid,r]=plan
+  return {S,kind:'bascule',mid,piers:[mid-r,mid+r],depth:.68,approach:!!lifts[o.id]}
  }
  if(o.road===64&&o.long>100){
   const mid=o.long/2
@@ -79,20 +88,21 @@ export function bridgeStates(w){
 export function setBridges(w,lifts){
  motors.set(w,lifts)
 }
-export const raised=12,warning=2.5
+export const raised=12,warning=2.5,leafAngle=Math.PI*.48
 const ramp=(t,start,d)=>{
  const k=min(1,max(0,(t-start)/d))
  return k*k*(3-2*k)
 }
 export function position(m,time){
- return m?min(raised,max(0,m.at+(time-m.since)*m.rate)):0
+ return m?min(m.hold ? .95 : raised,max(0,m.at+(time-m.since)*m.rate)):0
 }
-const shut={gate:0,exit:0,lift:0,blocked:false,green:false}
+const shut={gate:0,exit:0,lift:0,blocked:false,green:false,clear:0}
 export function opening(w,o){
  const m=bridgeStates(w)?.[o.id]
  if(!m)return shut
  const t=position(m,w.time)
- return {gate:ramp(t,.3,1.45),exit:ramp(t,1,1.25),lift:ramp(t,warning,raised-warning),blocked:t>0||m.rate>0,green:t===raised&&m.rate>=0}
+ const clear=m.hold?ramp(w.time,m.since+.35,6.4):1
+ return {gate:ramp(t,.12,.8),exit:ramp(t,1,1.25),lift:ramp(t,warning,raised-warning),blocked:t>0||m.rate>0,green:t===raised&&m.rate>=0,clear}
 }
 export function liftRoom(o,d,dir,w){
  if(!opening(w,o).blocked)return Infinity
@@ -138,18 +148,12 @@ export function obstacles(o){
   piece(d,o.w/2+.35,1.04)
   piece(d,o.w/2+1.03,.55)
  }
- if(o.kind==='lift'){
-  for(const d of o.piers){
-   piece(d,o.w/2+3.2,1.65)
-   piece(d+(d<o.mid?-1.68:1.68),o.w/2+1.82,2.06)
-  }
- }
  if(o.channel){
-  const q=bridgePoint(o,o.left-7,o.w/2+2.5)
-  boxes.push({x:q.x,z:q.z,top:q.y+3.95,w:1.35,d:1.75,a:-q.a,material:'bridge'})
+  const q=o.booth
+  boxes.push({x:q.x,z:q.z,top:q.y+3.2,w:1.29,d:1.51,a:-q.a,material:'bridge'})
  }
  // No half-box of fixed road may overhang a moving joint.
- const stops=o.channel?[0,o.left,o.right,o.long]:[0,o.long]
+ const stops=o.channel?[0,o.left,o.mid,o.right,o.long]:[0,o.long]
  for(let j=1;j<stops.length;j++){
   const length=stops[j]-stops[j-1],count=ceil(length/2)
   for(let i=0;i<count;i++){
@@ -157,7 +161,7 @@ export function obstacles(o){
    const t=s/o.long*(o.piers.length+1)%1
    const h=at.y-o.level+(o.kind==='arch'||o.kind==='culvert'?archSoffit(o,t):-o.depth)
    piece(s,o.w/2+.15,length/count/2,h)
-   if(j===2)Object.assign(boxes.at(-1),{leaf:o.radius-abs(s-o.mid),side:s<o.mid?-1:1})
+   if(j===2||j===3)Object.assign(boxes.at(-1),{leaf:o.radius-abs(s-o.mid),side:s<o.mid?-1:1})
   }
  }
  return boxes

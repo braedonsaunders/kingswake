@@ -25,11 +25,11 @@ export const treeNames=['Eastern white pine','Paper birch','Sugar maple','Black 
  'Jack pine','Trembling aspen','Red oak','White cedar','Red pine','Drowned snag','American elm','Tamarack']
 // Height against a full-grown stem, and thickness against its height.
 const tall=[1.5,.97,1.1,1.05,1.55,1.05,.95,1.08,.95,1.12,1.0,.8,1.35,.8,1.2,1.0]
-const stout=[.383,.192,.336,.25,.42,.24,.3,.25,.26,.2,.36,.27,.34,.24,.4,.24]
+const stout=[.14,.192,.336,.25,.18,.24,.3,.25,.26,.2,.36,.27,.15,.24,.4,.24]
 const {floor,min,max,hypot}=Math
 // How thick each kind is drawn at the chest, against its height, and for those that
 // are green to the ground: how high the lowest boughs hang and how far they reach.
-const bole=[.383,.192,.336,.25,.383,.192,.336,.25,.26,.2,.36,.27,.34,.24,.4,.22]
+const bole=[.14,.192,.336,.25,.18,.192,.336,.25,.26,.2,.36,.27,.15,.24,.4,.22]
 export const skirts={3:[2.5,2.3,.5],7:[1.6,3.1,.5],8:[4,2.2,.4],11:[.7,2,.55],15:[1.8,2,.4]}
 // How near to the middle of it anybody gets. A trunk stops you at the bark, with
 // room for a face. Young fir and cedar stop you half way in, where the boughs are.
@@ -37,6 +37,8 @@ export function bulk(n){
  if(n.type==='rock')return n.radius+.11
  if(n.bulk)return n.bulk
  const s=n.s,k=skirts[n.form],trunk=max(n.radius,bole[n.form]*s)+.3
+ // On a short old white pine the leaning upper trunk is at eye level.
+ if(n.form===4)return n.bulk=max(.39,trunk)
  return n.bulk=k?max(trunk,k[1]*k[2]*s*min(1,max(0,(1.5-k[0]*s)/.8))+.1):trunk
 }
 // How deep in the boughs of a tree somebody is, from 0 to 1.
@@ -192,8 +194,10 @@ function measured(chart,i,j,tile,within){
   // The returns give the crown, not its species. White and red pines
   // dominate this reach. Keep the odd birch and maple among them.
   const w=c.forest(x,z),west=x<8000&&c.soil(x,z)==='rock'
-  const pine=west?min(.94,.77+.23*(w.pine+w.jack)):w.pine+w.jack
-  const form=roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
+  const pine=west?min(.95,.81+.23*(w.pine+w.jack)):w.pine+w.jack
+  const near=c.nearWater(x,z),st=tile.cells&&standAt(c,x,z,y,{kind,w,near})
+  const form=st?choose(c,x,z,kind,near,w.tall>15,roll,st.strength>.12?st.kind:'',st.strength,c.lakeEdge(x,z),pineCover(c,x,z,kind,w)):
+   west&&roll<.035?13:roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
    west?(roll<pine+(1-pine)*.68?1:2):choose(c,x,z,kind,c.nearWater(x,z),w.tall>15,roll,'',0,36,0)
   const id=(i+16384+(j+16384)*32768+k*cells).toString(36)
   first={id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,diameter,radius:stout[form]*s,form,stand:'',next:first}
@@ -241,6 +245,19 @@ export function groveCell(chart,i,j,within){
    return {id,type:'tree',name:treeNames[grows],x,y,z,s,angle,height:15*s,radius:stout[grows]*s,form:grows}
   }
   if(yardAt(chart,x,z,3))return null
+  // A first return only sees the tallest leader. Let young trees
+  // colonise the spaces between crowns, leaving open rock clear.
+  if(tile?.trees&&!tile.cells&&pool===null&&y>.32&&chance<.62&&(kind===0||kind===8||kind===7)){
+   const b=crownIndex(tile,spacing),k=i-b.i+(j-b.j)*b.stride
+   // Young growth fills the sunlit openings at the foot of the
+   // bank. A closed stand leaves less light beneath its leaders.
+   const light=y<12&&c.lakeEdge(x,z)<24?.62:.16
+   if(!b.head[k]&&b.near[k]&&chance<light*min(1,.48*b.near[k])&&lean(chart,x,z)<.85&&!mineralAt(x,z,0)){
+    const form=at(i+18,j-27)<.77?0:11
+    const height=1.4+6.1*v,s=height/15
+    return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,radius:stout[form]*s,form,stand:'',young:true}
+   }
+  }
   // Cedar and black ash stand with their feet in the water.
   bank=max(bank,m[2]*min(1,max(0,(y-.04)*6)))
   const woods=.34+.5*shut+(cover-.5)*.9,edge=4*m[0]*(m[5]+m[6])

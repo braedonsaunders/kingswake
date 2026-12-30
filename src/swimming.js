@@ -103,7 +103,10 @@ export function swimPrompt(g){
  if(s.pond)return s.sprint?'':'<kbd>Shift</kbd> Swim faster'
  if(s.diving&&s.floor<.55)return 'Shallows  ·  Swim farther out to dive'
  if(s.submerged)return '<kbd>Space</kbd> Surface &nbsp; · &nbsp; <kbd>X</kbd> Dive'
- return '<kbd>X</kbd> Dive &nbsp; · &nbsp; <kbd>Shift</kbd> Swim faster'
+ const ship=g.p.ship
+ if(ship?.eta>g.w.time)return 'Ship arriving in '+Math.ceil(ship.eta-g.w.time)+' s'
+ const far=ship&&g.walker&&!g.first?.locked&&!g.p.mate&&(!ship.active||ship.anchor)&&Math.hypot(g.walker.x-ship.x,g.walker.z-ship.z)>250
+ return '<kbd>X</kbd> Dive &nbsp; · &nbsp; <kbd>Shift</kbd> Swim faster'+(far?' &nbsp; · &nbsp; <kbd>N</kbd> Recall ship':'')
 }
 export function waterHUD(g){
  const s=g.swimmer,el=document.getElementById('swimming')

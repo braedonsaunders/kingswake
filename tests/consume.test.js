@@ -163,3 +163,11 @@ test('a nearly full bar keeps its ration both on the road and in a fight',()=>{
  assert.equal(p.goods.food,7)
  assert.equal(p.food,92)
 })
+
+test('a ration reports the change on the food bar when hunger is fractional',()=>{
+ const log=[],world=new World(null,m=>log.push(m)),p=world.add('cook','Cook')
+ p.food=39.001;p.goods.food=1
+ world.action(p,{type:'use',at:'pack',kind:'food'})
+ assert.equal(Math.ceil(p.food),72)
+ assert.ok(log.some(m=>m.text==='Food +32'))
+})

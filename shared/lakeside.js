@@ -402,7 +402,7 @@ export function dryshod(chart,q,dx,dz,dt,w,strict){
 // slid along, then round anything narrow enough to step round, such as a post.
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const x=q.x,z=q.z,clock=bridgeTime(w)
- rideBridge(q,clock)
+ if(rideBridge(q,clock))return
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
  if(w?.builds?.length>24){
   const reach=Math.max(2,Math.hypot(dx,dz)*dt+2),near=[]

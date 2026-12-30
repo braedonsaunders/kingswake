@@ -1,6 +1,6 @@
 import {stoppedByChain} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
-import {callAt} from './seaPosts.js'
+import {callAt,carryPost} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
 import {holdAt,manages} from '../shared/stores.js'
@@ -111,7 +111,7 @@ function still(s){
 }
 export function leaveNavy(world,p){
  if(!p.ship)return
- if(p.travel?.deck?.hull)p.travel=null
+ if(p.travel?.deck?.hull||p.travel?.floatPost)p.travel=null
  if(!p.mate)settle(world,p.ship)
  release(p.ship,p.id)
  if(p.mate)signOff(world,p)
@@ -331,7 +331,8 @@ function bringIn(world,s,port,again=false){
 // Whoever takes the wheel, weighs the anchor or meets an enemy gives up the turn.
 function awaitTurn(world,s){
  const q=s.turnIn,now=world.w.time,port=portOf(world,q.port)
- if(!port||!s.anchor||s.oars||s.sail||s.pilotage||now>q.until||danger(world,s,240)&&!sheltered(world,s))return delete s.turnIn
+ if(!port||!s.anchor||s.oars||s.sail||s.pilotage||danger(world,s,240)&&!sheltered(world,s))return delete s.turnIn
+ if(now>q.until){delete s.turnIn;return msg(world,s,'Berth still blocked. Try docking again.')}
  if(now<q.next)return
  if(port.own&&!vacant(world,s,port)){delete s.turnIn;return msg(world,s,'Another ship took that pier.')}
  bringIn(world,s,port,true)
@@ -1448,6 +1449,7 @@ function founder(world,now){
 }
 export function tickNavy(world){
  tickWrecks(world)
+ for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
  const f=world.w.fleet,now=world.w.time
  const going=founder(world,now),players=combatants(world)
  const before=new Map()

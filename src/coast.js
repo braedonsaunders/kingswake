@@ -38,7 +38,7 @@ function coastBuilder(land,n,edge){
  let worker,ready=false,serial=0
  function stop(){
   worker?.terminate()
-  land.onStamp=null
+  land.onStamp=land.onSheet=null
   ready=false
   for(const request of waiting.values())request.failed=true
   waiting.clear()
@@ -52,6 +52,7 @@ function coastBuilder(land,n,edge){
    waiting.delete(data.id)
   }
   worker.postMessage({survey:land.snapshot(),n,edge})
+  land.onSheet=sheet=>worker.postMessage({sheet})
   land.onStamp=(tx,ty,w,h,c,f,tile)=>worker.postMessage({tile:[tx,ty,w,h,c.slice(),f.slice(),tile]})
  }catch{stop()}
  const send=grid=>{
