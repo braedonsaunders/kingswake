@@ -39,16 +39,7 @@ const fittings={
  mail:'Hear that? That’s me nodding.',
  lakeguard:'I’ll need a proper salute.',
  stove:'Where does the coal go?',
- moose:'I’ll go sideways through the door.',
- voyageur:'All I need now is a canoe.',
- iceroad:'I can feel my toes again.',
- diver:'Can you hear me in here?',
- keeper:'I’ll take the first watch.',
- pike:'Mind the scales. They bite.',
- parade:'Nobody sit on my tails.',
- loon:'I can do the call, too.',
- goaler:'Take your best shot.',
- beekeeper:'Can they get in at the cuffs?',
+ storm:'I’ll take the wet watch.',
  other:'A little snug. I’ll manage.'
 }
 export const tryOnReply=make=>Object.hasOwn(fittings,make)?fittings[make]:fittings.other

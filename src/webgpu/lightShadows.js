@@ -50,7 +50,9 @@ function filter({near,far,matrix,settings},at,normal){
   const sum=float(0).toVar(),n=float(0).toVar()
   Loop(4,({i})=>{
    const a=turn.add(float(i).mul(1.5708))
-   const uv=p.xy.add(circle(a).mul(row(12).z,float(i).mul(.2).add(.35)))
+   // Start on the light ray. A ring alone misses a rail or a rope
+   // even at the centre of its shadow, depending on the rotation.
+   const uv=p.xy.add(circle(a).mul(row(12).z,float(i).pow2().div(9)))
    // The same depth attachment serves both raw and comparison reads.
    const depth=textureLoad(near.depthTexture,ivec2(flip(uv).mul(size).clamp(0,size-1)))
    If(depth.lessThan(z),()=>{sum.addAssign(depth);n.addAssign(1)})
