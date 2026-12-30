@@ -180,7 +180,7 @@ export function transport(g,{note,send}){
  }
  // What rolls up to somebody moves them aside, before the lake has to.
  function shove(chart,v,d){
-  const q=g.walker;if(d>8||!q||q.ride||q.deck||q.aboard||q.row||q.swim)return d<12
+  const q=g.walker;if(d>8||!q||g.soar?.on||q.ride||q.deck||q.aboard||q.row||q.swim)return d<12
   const to=aside(v,q.x,q.z,q.y);if(!to)return true
   crash(v,abs(v.v),'person')
   const step={...q,ride:v.id};if(walkable(chart,step,to.x,to.z,g.w.province)&&!step.swim){q.x=step.x;q.y=step.y;q.z=step.z}

@@ -34,6 +34,8 @@ test('flight from the saddle moves the rider on both screens and leaves the hors
  assert.equal(b.travel.ride,v.id)
  v.v=5;v.turn=.3
  send(b,'up',pose)
+ world.action(b,{type:'sign',k:'wave'})
+ world.action(b,{type:'transport',op:'stop'})
  assert.equal(v.v,0);assert.equal(v.turn,0)
  assert.equal(driverOf(v,[a,b]),b)
  const paths=new Map()
@@ -42,6 +44,7 @@ test('flight from the saddle moves the rider on both screens and leaves the hors
   b.soar.at-=100;send(b,'view',q);tell()
   const rider=watch().other
   assert.deepEqual(whereabouts(rider),q)
+  assert.equal(rider.sign?.k,'wave')
   assert.deepEqual(fly().other.travel,a.travel)
   flightPath(paths,rider,world.w,.1)
  }
