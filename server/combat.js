@@ -13,6 +13,7 @@ import {volley,tally} from '../shared/shot.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
 import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
+import {ballImpact} from '../shared/ballImpact.js'
 import {eyes,posture,stature} from '../shared/posture.js'
 import {edgeOf,gap,impactTime} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
@@ -132,7 +133,7 @@ function rouse(game,e,p){
 }
 // One of them at a time, and somebody new to it is given time to breathe.
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
-function impact(game,e,p,n,kind,at,force=0,gun){
+function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.hp<=0)return
   // Only a guard close enough to step between them can take a blow.
   // A bash, a counter or a shot from behind gets past the shield.
@@ -140,7 +141,7 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     const guard=game.w.enemies.find(o=>o.id===e.escort)
     if(guard&&guard.hp>0&&!(guard.stun>game.w.time||guard.open>game.w.time)&&distance(e,guard)<2.6&&dot(guard,p,guard.angle)>0){
       guard.braced=game.w.time+.19
-      return impact(game,guard,p,n,kind,point(guard,1.15),force,gun)
+      return impact(game,guard,p,n,kind,point(guard,1.15),force,gun,origin)
     }
   }
   if(e.wings){
@@ -171,7 +172,23 @@ function impact(game,e,p,n,kind,at,force=0,gun){
   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
   const head=gun&&(e.danger?(at.part?at.part==='head':at.y-e.y>1.5*e.size):wound.part==='head')
   if(head&&distance(e,p)<9&&!e.beast&&!e.danger)n=max(154,n)
-  if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
+  if(gun&&!e.beast&&!e.contact){
+    const now=game.w.time
+    Object.assign(wound,ballImpact(e,origin,at,n,wound.part))
+    if(e.limpSide&&!(e.limp>now))delete e.limpSide
+    if(!e.danger||head||e.open>now)recoil(e,wound,now)
+    else{
+      // A plate that stopped the ball returned above. Even a heavy
+      // needs to recover his aim when a shot gets through.
+      e.wound=wound
+      if(wound.hard)stun(e,now,max((e.stun||0)-now,.14+.22*wound.ball))
+    }
+    if(wound.part==='leg'&&wound.hard){
+      e.limp=max(e.limp||0,now+4+6*wound.ball)
+      e.limpSide=wound.side
+    }
+    force*=wound.hard?.82:.25
+  }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
@@ -188,9 +205,9 @@ function impact(game,e,p,n,kind,at,force=0,gun){
     e.alert=time+5
   }
   if(force&&e.wild){
-    const d=max(.2,distance(p,e))
-    e.pushX=at.fling?at.fling.x*force:(e.x-p.x)*force/d
-    e.pushZ=at.fling?at.fling.z*force:(e.z-p.z)*force/d
+    const d=max(.2,distance(p,e)),along=at.fling||wound.ball&&wound
+    e.pushX=force*(along?along.x:(e.x-p.x)/d)
+    e.pushZ=force*(along?along.z:(e.z-p.z)/d)
   }
   game.strike(e,p,n)
   if(e.danger&&!e.lastStand&&e.hp>0&&e.hp<=e.full/3){
@@ -1244,7 +1261,7 @@ function discharge(game,shot){
  for(const [e,{hit,n,head}] of hits){
   const worth=Math.round(n)
   if(e.spar===p.id){sparHit(game,p,e,worth,'shot');continue}
-  if(e.wild&&!e.danger)stun(e,game.w.time,head?.85:.54)
-  impact(game,e,p,worth,'pierce',hit,.2+.5*min(1,worth/100),gun)
+  if(e.wild&&!e.danger&&(e.beast||e.contact))stun(e,game.w.time,head?.85:.54)
+  impact(game,e,p,worth,'pierce',hit,.2+.5*min(1,worth/100),gun,origin)
  }
 }
