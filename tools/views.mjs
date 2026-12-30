@@ -1,0 +1,176 @@
+// One private lake and one page for the whole roll.
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {parseArgs} from 'node:util'
+import {district} from '../shared/streets.js'
+import {calendar,dateLine,yearStartFor} from '../shared/season.js'
+import {weatherAt} from '../shared/skies.js'
+import {fogAt} from '../shared/fog.js'
+import {vehicle} from '../shared/transport.js'
+import {supply,windAt} from '../shared/navy.js'
+import {compare} from './lib/viewsCompare.mjs'
+
+function views({atlas,w},p){
+ const town=id=>district(atlas.source,atlas.ports.find(p=>p.id===id))
+ const west=town('west'),oak=town('oak')
+ const ground=(x,z,yaw=0,pitch=-.08)=>[x,atlas.height(x,z)+1.65,z,yaw,pitch]
+ function street(d,u,v){
+  const {x,z}=d.world(u,v)
+  return [x,d.ground(x,z)+1.65,z,d.yaw,-.06]
+ }
+ const shots={}
+ function add(name,[x,y,z,yaw,pitch],time=580,month=7,fov=70){
+  const yearStart=yearStartFor(time,month,5),w={time,yearStart}
+  shots[name]={name,start:30+Object.keys(shots).length*4,place:{x,y,z},yaw,pitch,fov,...w,clock:dateLine(w),season:calendar(w).season,weather:{fog:fogAt(time,x,z).inside,...weatherAt(time,x,z),wind:windAt(time)}}
+ }
+ function room(l,u,v,angle,pitch){
+  const {x,z}=west.world(l.x+u,l.z+v)
+  return [x,l.y+1.65,z,west.yaw+angle,pitch]
+ }
+ const n=west.npc[0]
+ add('street',street(west,1.2,-4))
+ add('face',[n.x+Math.sin(n.yaw)*1.3,n.y+1.61,n.z-Math.cos(n.yaw)*1.3,n.yaw+Math.PI,0],580,7,34)
+ add('hall',room(west.lots.find(l=>l.hall),0,2.35,0,-.27))
+ add('fire',room(west.lots.find(l=>l.room),-.7,1.7,-.69,-.22),1760)
+ add('lamps',street(west,-1.2,24),1790)
+ add('harbour',street(oak,0,oak.tip-4))
+ add('village',ground(-13102,-13984,.12))
+ const car={x:-22005.4,z:-889.6,yaw:.461,side:1}
+ const id=++w.serial
+ w.province.vehicles={[id]:vehicle(id,'car',p.id,{...car,y:atlas.height(car.x,car.z)})}
+ add('road',ground(car.x-5,car.z+3,1,-.15))
+ const pen={id:++w.serial,kind:'sheepfold',owner:p.id,x:-20388,z:3607,y:atlas.height(-20388,3607),r:0,done:true,count:1,total:1,paid:{},cost:{},herd:{n:10,at:580,birth:7580,fed:2980}}
+ w.province.builds.push(pen)
+ add('sheep',ground(pen.x,pen.z+4,0,-.23))
+ add('forest',ground(-25000,-2500))
+ add('rocks',[13157,2.45,-5487,-.38,-.22])
+ add('beach',ground(1371,1076,1.82,-.17))
+ add('cave',[29287,76.66,-12100,-.86,-.16])
+ add('underwater',[-7939.435,-2.94,-12352.124,2.5,-.15])
+ Object.assign(p.ship,{active:true,port:'',hull:'brig',x:-20968,z:486,yaw:0,sail:2,canvas:1,speed:0,anchor:true,grace:1e9,ambush:1e9})
+ supply(p.ship)
+ add('deck',[-20966.7,5.1,495,-.12,-.2])
+ add('ship',[-20930,4.2,505,-1.107,.15],720,7,44)
+ add('fog',[-20930,4.2,505,-1.107,.09],7427)
+ add('lake',[0,2,0,.4,-.08],700)
+ add('waves',[0,2,0,.4,-.08],490)
+ add('stars',[0,2,0,.4,.34],6590)
+ add('dusk',[-21196,3.2,452,.72,-.05],1312)
+ add('air',[-21810,310,80,-.55,-.43])
+ add('autumn',ground(-22001,-899,.15,-.03),580,10)
+ add('winter',street(west,0,18),580,1)
+ return shots
+}
+
+function init(){
+ let seed=42
+ window.seedView=()=>{seed=42}
+ Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ // Leave texture uploads running when the main frame loop stops.
+ const raf=requestAnimationFrame.bind(window)
+ window.requestAnimationFrame=f=>raf(t=>{if(!window.holdView||f.name!=='frame')f(t)})
+ const Socket=window.WebSocket
+ window.WebSocket=class extends Socket{
+  constructor(...args){
+   super(...args)
+   this.addEventListener('message',e=>{if(window.holdView)e.stopImmediatePropagation()})
+  }
+ }
+}
+
+async function expose(shot){
+ window.holdView=true
+ const g=window.kw,r=window.KWR
+ const lightData=r.isWebGPURenderer?null:(await import('/src/light.js')).lightData
+ const {place:{x,y,z},yaw,pitch,fov,time,yearStart}=shot
+ window.seedView()
+ // Terrain and woodland yield unfinished tiles on a wall-clock budget.
+ // Let them finish synchronously and age new grass on the stepped clock.
+ if(!g.clean){
+  const safe=g.safe
+  g.safe=Object.assign((name,fn,otherwise)=>{
+   if(name!=='coast'&&name!=='forests')return safe(name,fn,otherwise)
+   const now=performance.now
+   performance.now=()=>g.clock*1000
+   try{return safe(name,fn,otherwise)}finally{performance.now=now}
+  },safe)
+ }
+ g.clean=true
+ g.mode=shot.name==='face'?'dialog':'play'
+ g.talking=shot.name==='face'?'west.market':null
+ g.walker.cave=shot.name==='cave'?'tally':null
+ g.p.tool=g.walker.cave?'lantern':'hands'
+ g.swimmer=y<0?{active:true,submerged:true,eye:y,roll:0}:null
+ // Stop tick before it walks the player or sends their position.
+ g.workshop.update=()=>true
+ Object.assign(g.w,{time,yearStart,stamp:time})
+ Object.assign(g.walker,{x,y:y-1.65,z,yaw,pitch,steps:0})
+ g.night.pose=c=>{
+  c.position.set(x,y,z)
+  c.rotation.set(pitch,-yaw,0,'YXZ')
+  c.fov=fov
+  return true
+ }
+ let quiet=0
+ for(let i=0;i<768;i++){
+  g.clock=shot.start+Math.min(60,i)*.016
+  if(g.talking)g.towns.person('west',0)?.actor.speak?.(.55)
+  window.advanceTime(0)
+  const pending=r.late?.sweep?.()??r.late?.pending
+  const stream=window.__kwStream?.()
+  quiet=pending||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
+  // The light buffer's fifth row ends in kwFrame, a 64-frame noise cycle.
+  if(i>=59&&quiet>=20&&(lightData?lightData[19]===0:(i+1)%64===0)){
+   const {calls,drawCalls,triangles}=r.info.render
+   return {calls:drawCalls??calls,triangles,frames:i+1}
+  }
+  await new Promise(done=>setTimeout(done,1))
+ }
+ throw Error('View did not settle: '+shot.name)
+}
+
+async function record(folder,{quality='high',size='1440x860',only}){
+ process.env.VITE_DIAG='1'
+ const {voyage}=await import('../tests/harness.mjs')
+ const [width,height]=size.split('x').map(Number)
+ if(!/^\d+x\d+$/.test(size)||!width||!height||!['low','balanced','high'].includes(quality))throw Error('Invalid size or quality')
+ const dir=resolve(folder)
+ mkdirSync(dir,{recursive:true})
+ let list
+ const started=Date.now()
+ const v=await voyage('views',({world,p,w,ashore})=>{
+  const shots=views(world,p)
+  const names=only?.split(',')||Object.keys(shots)
+  list=names.map(k=>{
+   if(!Object.hasOwn(shots,k))throw Error('Unknown view '+k)
+   return shots[k]
+  })
+  p.first={s:9}
+  w.time=580
+  ashore(-25000,-2500)
+ },{width,height,quality,init,options:{resolution:'full'}})
+ try{
+  await v.page.addStyleTag({content:'body *{visibility:hidden!important}canvas.view{visibility:visible!important}'})
+  await v.page.evaluate(()=>window.KWR.domElement.classList.add('view'))
+  const settle=shot=>Promise.race([v.page.evaluate(expose,shot),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+shot.name)),45000).unref())])
+  // The first shadow maps can be made before the houses arrive. Move the
+  // sun after loading so both cascades see the finished street.
+  const first=list[0]
+  await settle({...first,time:first.time-100,start:first.start-2})
+  for(const shot of list){
+   const stats=await settle(shot)
+   const path=dir+'/'+shot.name
+   await v.page.screenshot({path:path+'.png'})
+   const errors=v.errors.splice(0)
+   writeFileSync(path+'.json',JSON.stringify({...shot,quality,size,...stats,errors},null,1)+'\n')
+   console.log(shot.name,stats,errors)
+   if(errors.length)process.exitCode=1
+  }
+ }finally{await v.close()}
+ console.log(list.length,'views in',(Date.now()-started)/1000,'seconds')
+}
+
+const {positionals:[op,a,b],values}=parseArgs({allowPositionals:true,options:{only:{type:'string'},quality:{type:'string'},size:{type:'string'}}})
+if(op==='compare'&&a&&b)compare(a,b)
+else if(op==='record'&&a&&!b)await record(a,values)
+else throw Error('Use record <folder> [--only street,forest] [--quality high] [--size 1440x860] or compare <A> <B>')
