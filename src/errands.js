@@ -307,6 +307,29 @@ export const acts={
   put(b.R,-1,[-.17,.815,-.4],{on:null,way:[.55,-.05,-.83],palm:[0,-1,0],elbow:[-.8,-.6,.2]})
   put(b.L,1,[.17-.13*up,.83+.37*up,-.41+.19*up],{on:null,way:[-.5,.05+.35*up,-.8+.5*up],palm:[-.6*up,-1+.9*up,.4*up],elbow:[.8,-.6,.2]})
  },
+ // The speaker keeps one elbow tucked in. A listener has time for a sip.
+ taproom(b,t,{reach,scale,turn,first,since}){
+  const s=since/3.4,n=floor(s),mine=(n%2===0)===!!first,f=s-n
+  const beat=ease(f,0,.18)*(1-ease(f,.72,1)),say=mine?beat:0
+  const laugh=!mine&&sin(t*.49)>.8?beat*ease(sin(t*.49),.8,1):0
+  const sip=mine?0:beat*ease(sin(t*.42),.52,.97),tip=ease(sip,.68,1)
+  b.hips.rotation.z=.022*sin(t*.73)
+  b.chest.rotation.x+=laugh*.09-(reach?.17:.04)-say*.045
+  b.head.rotation.x+=tip*.14+say*.045*sin(t*5.1)-(!mine?beat*.08*(.5+.5*cos(t*5)):0)+laugh*(.14+.05*sin(t*15))
+  b.head.rotation.y+=(reach?max(-.67,min(.67,turn)):.05*sin(t))*(1-sip)
+  b.head.rotation.z+=.045*sin(t*.9)
+  put(b.L,1,[.19-.103*sip,.10+.4*sip,-.29+.05*sip],{way:[-.72-.1*sip,-.12+.1*sip,-.68],thumb:[0,1-.45*tip,.12+.75*tip],elbow:[.75,-.65,.1]})
+  if(reach){
+   const a=max(-.23,min(.23,turn)),x=-.22
+   const z=(.36-reach+x*scale*sin(a))/(scale*cos(a))
+   put(b.R,-1,[x,1.154/scale,z],{on:null,way:[.25,-.04,-1],palm:[0,-1,0]})
+  }else{
+   const up=say*(.35+.18*cos(t*4)+.45*ease(sin(t*.24),.94,1))
+   b.R.a.rotation.set(.08+.19*up,.02,-.08-.1*up)
+   b.R.e.rotation.set(.34+.88*up,.12,0)
+   b.R.h.rotation.set(-.06,.54*up,0)
+  }
+ },
  // On their feet with a mug: upright, and now and then up and over.
  sup(b,t){
   const c=t/7.2%1,up=ease(c,.5,.62)*(1-ease(c,.76,.88)),tip=ease(c,.58,.66)*(1-ease(c,.72,.78));b.hips.rotation.z=.03*sin(t*.87);b.chest.rotation.x+=.03+.05*up;b.head.rotation.x+=.13*tip;b.head.rotation.y=.36*sin(t*.43)*(1-up)

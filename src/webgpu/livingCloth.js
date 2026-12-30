@@ -19,7 +19,7 @@ function tint(u,part,fine,row){
   slot.lessThan(3.5).select(dye(d.z,vec4(.1,.07,.042,1)),
   slot.lessThan(5.5).select(vec4(1,1,1,0),vec4(.64,.58,.44,1))))))
 }
-const jersey=Object.keys(garments).indexOf('stripes')+2
+const jersey=Object.keys(garments).indexOf('stripes')+2,frock=Object.keys(garments).indexOf('frock')+2
 function body(s,u,{part,p,uv,dx,dy,vat},fine){
  const {rgb,skin,gloss,steel,nap,tilt}=s
  const of=u.cloths.element(int(part.x.add(.5))),layer=int(of.x.add(.5)),slot=part.y
@@ -57,7 +57,13 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const close=step(6.5,3.5,positionView.length()),plain=rgb.toVar()
    If(close.greaterThan(0),()=>{
     If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
+    const base=rgb.mul(1).toVar()
     detail(s,p,uv,of,part.w.div(255))
+    // Fulled coat cloth has a smooth nap above the threads.
+    If(part.x.equal(frock),()=>{
+     tilt.mulAssign(.32)
+     rgb.assign(mix(base,rgb,.32))
+    })
    })
    // The turned inside of a collar gets diffuse light reflected by
    // the neck. Its painted underside can be black on the cloth sheet.

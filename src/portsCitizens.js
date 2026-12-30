@@ -262,7 +262,8 @@ export function actor(site,i,palette,successor=0){
  const palm=group.getObjectByName('hand-1')
  if(token){token.visible=false;palm.add(token)}
  const wiping={a:hand,e:elbow,h:palm},resting={a:carry,e:forearm,h:wrist}
- const loaded=wrist.children.some(child=>!child.isBone)
+ const load=wrist.children.filter(child=>!child.isBone),loaded=load.length>0
+ let drink
  const temperament=Math.abs((d.seed+i*17)%5)
  if(guest||fishing){
   group.position.set(stall.x,stall.y,stall.z)
@@ -360,6 +361,15 @@ export function actor(site,i,palette,successor=0){
   // A visitor at the bar may be on an ordinary street route.
   const inside=room&&Math.abs(group.position.x-room.x)<room.w/2&&Math.abs(group.position.z-room.z)<room.d/2
   hat.update(inside||!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g?.weather?.rain)
+  const supper=p?.indoors&&!blow&&!escape
+  if(supper&&!drink&&has('tankard')){
+   drink=fist('tankard',{left:true})
+   wrist.add(drink)
+  }
+  if(drink){
+   drink.visible=!!supper
+   for(const o of load)o.visible=!supper
+  }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
   group.visible=dist<(low?85:130)
   if(!group.visible){group.matrixWorldAutoUpdate=false;fear=0;last=-1;nextAt=0;return false}
@@ -391,6 +401,18 @@ export function actor(site,i,palette,successor=0){
   if(hurt===2)return true
   if(escape&&!hurt){
    if(!walk&&escape.clip!=='gaze')habit.do(escape.clip,1,t+i,{since:escape.run})
+   return true
+  }
+  if(supper&&!fear){
+   // From the bar face to the near edge is just over forty centimetres.
+   // Keep the middle free for the customer speaking to the keeper.
+   const bar=room.room.bar,x=p.x-room.x-bar.x,z=p.z-room.z-bar.z
+   const reach=x*sin(bar.a)+z*cos(bar.a),across=x*cos(bar.a)-z*sin(bar.a)
+   const lean=reach>.82&&reach<1.19&&Math.abs(across)<bar.w/2+.06
+   const turn=atan2(sin(p.a-bar.a),cos(p.a-bar.a))
+   if(lean)group.rotation.y=bar.a+T.MathUtils.clamp(turn,-.23,.23)
+   habit.do('taproom',1,t+i*2.3,{reach:lean?reach:0,scale:group.scale.x,turn,first:p.errand?.first,since:p.since})
+   grasp(1,1);grasp(-1,.14);busy=0
    return true
   }
   if(p){
