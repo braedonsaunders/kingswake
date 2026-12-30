@@ -1706,7 +1706,14 @@ export function model(s,detail=true,lamps){
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
-   if(g){g.kick=1;g.aim=yaw+root.rotation.y;if(g.idx!=null)g.moving=true}
+   if(!g)return
+   g.kick=1;g.aim=yaw+root.rotation.y
+   if(g.idx==null)return
+   g.moving=true
+   // Bow trucks can be shorter than the nominal gun. Light the mouth
+   // of the barrel actually on screen, before the carriage recoils.
+   guns.broad.getMatrixAt(g.idx,gunMat)
+   return root.localToWorld(new T.Vector3(0,.66,-1.226).applyMatrix4(gunMat))
   },
   struck(x,force=1){
    blow=clamp(blow*Math.exp(-since*2.4)*cos(since*7.5)+x*force*.05*(34/(16+k.mass))**.6,-.13,.13);since=0
