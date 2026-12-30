@@ -50,7 +50,7 @@ try{
  await wait(800)
 
  // 1. Rowan faces Iris on the quay and presses E to start trading.
- assert.ok(await until(()=>a.$eval('#prompt',e=>e.textContent.includes('Iris'))),'Rowan sees Iris prompt')
+ assert.ok(await until(()=>a.$eval('#prompt',e=>e.textContent.includes('Trade with Iris'))),'Rowan sees Trade with Iris prompt')
  await a.keyboard.press('KeyE')
  assert.ok(await until(()=>a.$eval('#dialog',e=>!!e.querySelector('.ct-grid')&&e.textContent.includes('Iris'))),'Rowan opens trade modal')
 
