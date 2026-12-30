@@ -368,6 +368,7 @@ export async function crossing(g,view,api){
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
+  const yard=g.planeYard?.near();if(yard)add(.92,yard,{focus:true,text:g.planeYard.prompt(yard),go:()=>g.planeYard.open(yard)})
   const echo=g.echoes.at()
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
   if(!danger&&!q.swim&&!q.row&&g.barter){

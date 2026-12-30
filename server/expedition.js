@@ -171,6 +171,7 @@ export function expedition(world,p,a){
   const seat=b.kind==='camp'&&land.holds?.find(h=>h.id===b.id)
   if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
   if(b.herd)return notify('Empty the pen before taking it down.')
+   if(b.kind==='airSlip'&&b.planeStage>0)return notify('Finish and launch the floatplane on the slipway first.')
   if(seat){
    if(land.builds.some(o=>o.herd&&holdAt(land,o.x,o.z)===seat))return notify('Empty the pens first.')
    if(seat.owner!==p.id)return notify('Only the owner can remove the fire.')

@@ -1,0 +1,23 @@
+.py-body{display:flex;flex-direction:column;gap:14px;min-width:min(480px,84vw)}
+.py-steps{display:flex;flex-direction:column;gap:8px}
+.py-step{display:flex;align-items:flex-start;gap:11px;padding:9px 11px;border:1px solid #c2a16838;background:#09171a80;color:#b8c4bc}
+.py-step.done{border-color:#88c99966;background:#10292066;color:#d6ead8}
+.py-step.now{border-color:#e4be73;background:#29221288;color:#fff4d8}
+.py-step>span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--small);border:1px solid currentColor}
+.py-step strong{display:block;font:600 15px var(--small);letter-spacing:.04em}
+.py-step small{display:block;font:400 13px/1.4 Lora,serif;opacity:.88;margin-top:2px}
+.py-need h4,.py-launch h4{margin:0 0 8px;font:600 14px var(--small);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.py-costs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.py-cost{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:#22383b90;border:1px solid #c2a16844;font:500 14px var(--small);color:#e6ede8}
+.py-cost img,.py-cost svg{width:20px;height:20px;object-fit:contain}
+.py-cost b{color:#9cdec8;font-weight:600}
+.py-cost.short{border-color:#d4775566}
+.py-cost.short b{color:#ffab88}
+.py-warn,.py-note{margin:6px 0 10px;font:400 13px/1.45 Lora,serif;color:#ffbd99}
+.py-name{display:flex;align-items:center;gap:10px;margin-bottom:10px;font:500 14px var(--small);color:var(--gold)}
+.py-name input{flex:1;padding:6px 10px;background:#0a181b;border:1px solid #c2a16866;color:#fff4d8;font:500 15px var(--small)}
+.py-paints{display:flex;align-items:center;gap:12px;margin-bottom:12px;font:500 14px var(--small);color:var(--gold)}
+.py-paints>div{display:flex;gap:7px}
+.py-swatch{width:24px;height:24px;border-radius:50%;background:var(--c);border:2px solid #ffffff33;cursor:pointer}
+.py-swatch.on{border-color:#fff4d8;box-shadow:0 0 0 2px #d7b269}
+.py-actions{display:flex;gap:10px;align-items:center}

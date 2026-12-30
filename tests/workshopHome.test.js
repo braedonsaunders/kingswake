@@ -112,7 +112,7 @@ test('Every trade reachable from raw goods on one small deck, including master t
  for(const k of ['fire','salt','join','fibre','herb','hides'])act('study',k)
  make('cast',30);make('spin',12);make('extract',6);make('tan',14)
  for(const k of ['traps','feasts'])act('study',k)
- for(const k of ['forge','arms','letters','tonic'])act('study',k)
+ for(const k of ['forge','arms','letters','tonic','flight'])act('study',k)
  make('ink',3);make('maps')
  act('study','master');act('study','locks')
  assert.ok(Object.keys(tech).every(k=>learned(ws,k)))

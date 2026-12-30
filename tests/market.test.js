@@ -100,8 +100,9 @@ const counterOf=async()=>{
 }
 test('the pack holds all market wares and the crafted supplies, including dishes',async()=>{
  const {supplies}=await import('../shared/kit.js')
+ const {planeParts}=await import('../shared/planeCraft.js')
  const {cargoKeys}=await counterOf()
- assert.deepEqual([...cargoKeys].sort(),[...wareKeys,...Object.keys(supplies)].sort())
+ assert.deepEqual([...cargoKeys].sort(),[...wareKeys,...Object.keys(supplies),...Object.keys(planeParts)].sort())
 })
 test('a purchase goes into the ship at the pier first, and only what fits is sold',async()=>{
  const {marketAction,world,said,make,loadOf,holdLimit}=await counterOf(),p=make('ann'),n=holdLimit(p.ship)+10;p.gold=5000
