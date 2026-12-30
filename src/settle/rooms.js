@@ -75,13 +75,15 @@ export function interiorLook(b,look,place,seed){
 
  // A brick exterior shows brick or plaster+wainscot inside — never raw red wood.
  if(ext==='brick'){
-  const fullBrick=t==='smithy'||t==='mill'||(seed%3===0)
+  const showBrick=t==='smithy'||t==='mill'||(seed%3===0)
+  const rawLower=showBrick&&(t==='smithy'||t==='mill')
+  const brickCol=[0x7d4c3e,0x8a5848,0x72463a][seed%3]
   return {
-   upper:fullBrick?'brick':'plaster',
-   lower:fullBrick?'brick':'wainscot',
-   upperCol:fullBrick?0xb66c56:plasterCol,
+   upper:showBrick?'brick':'plaster',
+   lower:rawLower?'brick':'wainscot',
+   upperCol:showBrick?brickCol:plasterCol,
    wainCol:t==='chapel'?0x5e4029:wainCol,
-   wainH:fullBrick?0:1.05,
+   wainH:rawLower?0:1.05,
    trimCol,beamCol:0x4a3322,ceilCol:0x6b5038,floors,
    floorKind:t==='smithy'||(t==='inn'&&seed%2===0)?'flags':'boards',
    curtains:['house','inn','school','cabin'].includes(t),
@@ -399,6 +401,8 @@ export function roomShell(kit,m,b,sp,ctx){
      wf.panel('lime',s%2?il.paperPair.a:il.paperPair.b,(p0+p1)/2,y,.002,p1-p0,H,.94)
     }
    })
+  }else if(il.upper==='brick'&&il.lower!=='brick'){
+   wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>wf.panel('brick',il.upperCol,x,y,.002,W,H,.86))
   }else if(il.upper==='boards'){
    wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>wf.panel('oak',il.upperCol,x,y,.002,W,H,.84))
   }
@@ -945,6 +949,277 @@ function furnishStore(kit,m,b,sp,ctx,il){
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
 }
 
+
+// --- Inn / Tavern Builder ---
+
+const BOTTLE_COLS=[0x2a5c36,0x7d4c1e,0x6e2426,0x274566,0x9e6a26,0x334f2c]
+
+// Row of gleaming turned glass bottles along a tavern back-bar shelf.
+function bottleRow(m,x,y,z,w,seed){
+ const n=max(4,min(8,floor(w/.11))),step=w/n
+ for(let i=0;i<n;i++){
+  const bx=x-w/2+(i+.5)*step,bh=.18+.06*((i+seed)%3),c=BOTTLE_COLS[(i*3+seed)%BOTTLE_COLS.length]
+  m.round('plain',c,bx,y,z,.034,bh*.68,.034,8)
+  m.round('plain',c,bx,y+bh*.66,z,.015,bh*.34,.015,6)
+  m.round('oak',0x8f6b47,bx,y+bh*.98,z,.013,.022,.013,6)
+  if((i+seed)%2===0)m.round('lime',paper,bx,y+bh*.26,z,.036,.06,.036,8)
+ }
+}
+
+// Fanned playing cards, draw deck, and brass coin pot on a tavern table (geometric, no text).
+function cardGame(m,x,y,z,seed){
+ const card=(cx,cz,a,pip)=>{
+  const g=m.at(cx,y+.004,cz,a)
+  g.box('lime',0xf2e9d5,0,0,0,.065,.004,.092,.96)
+  g.box('canvas',pip,0,.003,0,.02,.003,.026,.92)
+ }
+ // Neat draw deck + upturned card + stacked brass coins in the middle
+ m.box('lime',0xe8dcc2,x,y+.002,z,.066,.024,.094,.92)
+ m.box('canvas',0x7d2926,x,y+.026,z,.062,.004,.088,.9)
+ card(x+.11,z+.02,.35,0x9e2a24)
+ card(x-.11,z-.04,-.25,0x22201e)
+ // Two fanned hands on opposite sides of the table
+ for(let i=-1;i<=1;i++){
+  card(x-.24+i*.045,z+.24+abs(i)*.01,i*.28+(seed%3)*.1,i===0?0x9e2a24:0x22201e)
+  card(x+.22+i*.045,z-.25-abs(i)*.01,PI+i*.25,i===0?0x22201e:0x9e2a24)
+ }
+ // Small brass coin stacks beside the pot
+ for(let c=0;c<4;c++)m.round('brass',gilt,x+.02+c*.034,y+.002,z+.12+(c%2)*.02,.015,.006+.005*(c%3),.015,8)
+}
+
+// Timber staircase rising to upstairs guest rooms with turned balusters & braided hemp rope across bottom.
+function innStair(m,x0,x1,z,fy,topY,il){
+ const run=x1-x0,sw=.82,steps=10,rise=(topY-fy)/steps,tread=run/steps
+ contactShadow(m,(x0+x1)/2,z,run,sw,fy,.06)
+ // Twin sloped oak stringers
+ for(const f of sides){
+  m.beam('oak',walnut,[x0,fy+.08,z+f*(sw/2-.04)],[x1,topY-.06,z+f*(sw/2-.04)],.07,.2)
+ }
+ // Solid risers & overhanging honey-oak treads
+ for(let i=0;i<steps;i++){
+  const sx=x0+(i+.5)*tread,sy=fy+i*rise
+  m.box('oak',0x5a3e28,sx-tread*.45,sy,z,.04,rise,sw-.08,.78)
+  m.box('oak',honey,sx,sy+rise-.04,z,tread+.05,.045,sw-.04,.9)
+  // Under-stair dark panelled spandrel wall on the higher half
+  if(i>=3)m.box('oak',0x4d3421,sx,fy,z,tread+.01,sy-fy,sw-.12,.76)
+ }
+ // Upper landing deck with panelled drop apron & railing
+ const landW=.68,landX=x1+landW/2-.06
+ m.box('oak',walnut,landX,topY-.14,z,landW,.14,sw+.1,.82)
+ m.box('oak',honey,landX,topY-.02,z,landW+.06,.045,sw+.14,.92)
+ // Inner handrail & turned oak balusters facing the tavern room (-z side)
+ const rz=z-sw/2+.04
+ m.beam('oak',honey,[x0,fy+.96,rz],[x1,topY+.88,rz],.065,.055)
+ m.box('oak',honey,landX,topY+.86,rz,landW,.055,.065,.92)
+ for(let i=1;i<steps;i++){
+  const bx=x0+i*tread,by=fy+i*rise
+  m.round('oak',0x735032,bx,by,rz,.022,.88,.022,6)
+ }
+ for(const fx of [-.22,.02,.24])m.round('oak',0x735032,landX+fx,topY,rz,.022,.86,.022,6)
+ // Two sturdy bottom newel posts with turned finials + sagging braided hemp rope across foot of stair!
+ for(const f of sides){
+  const pz=z+f*(sw/2-.02)
+  m.box('oak',walnut,x0-.03,fy,pz,.12,1.06,.12,.86)
+  lathe(m,'oak',honey,x0-.03,fy+1.06,pz,[[.065,0],[.055,.04],[.072,.09],[.045,.15],[.001,.18]],8)
+  m.round('brass',gilt,x0-.03,fy+.78,pz-f*.07,.022,.026,.022,6)
+ }
+ m.tube('hemp',0xc8b086,[
+  [x0-.03,fy+.78,z-sw/2+.06],
+  [x0-.04,fy+.69,z-sw*.18],
+  [x0-.04,fy+.66,z],
+  [x0-.04,fy+.69,z+sw*.18],
+  [x0-.03,fy+.78,z+sw/2-.06]
+ ],.024,8)
+}
+
+function furnishInn(kit,m,b,sp,ctx,il){
+ const {w,d,h}=sp,X=w/2-.42,Z=d/2-.42,fy=.08,wallIn=.14
+ const {seed,ridge,frontGable,gambrel,hearth}=ctx
+ const bx=-X*.35,barW=w*.44,barZ=-Z+.9,by=fy+1.09
+
+ // 1. Panelled tavern bar with brass footrail, keg, tankards, bottles & flat guest register
+ contactShadow(m,bx,barZ,barW,.76,fy,.08)
+ m.box('oak',walnut,bx,fy,barZ,barW,1.02,.68,.84)
+ m.box('oak',0x452f1e,bx,fy,barZ+.02,barW+.04,.1,.72,.78)
+ const bf=m.at(bx,fy,barZ+.345),bbays=max(3,min(5,round(barW/1.05))),bbw=(barW-.16)/bbays
+ for(let i=0;i<bbays;i++){
+  const fx=-(barW-.16)/2+(i+.5)*bbw
+  fielded(bf,0x704c30,fx-bbw*.42,fx+bbw*.42,.15,.94,0,.04)
+ }
+ // Overhanging elm bar top + gleaming brass footrail on brackets
+ m.box('oak',honey,bx,fy+1.02,barZ,barW+.16,.07,0.82,.94)
+ m.box('brass',brass,bx,fy+1.045,barZ+.415,barW+.16,.024,.018,.94)
+ m.tube('brass',brass,[[bx-barW*.46,fy+.16,barZ+.47],[bx+barW*.46,fy+.16,barZ+.47]],.018,8)
+ for(const fx of [-.42,-.14,.14,.42]){
+  m.tube('brass',brass,[[bx+fx*barW,fy+.01,barZ+.47],[bx+fx*barW,fy+.16,barZ+.47]],.014,6)
+  m.tube('brass',brass,[[bx+fx*barW,fy+.16,barZ+.35],[bx+fx*barW,fy+.16,barZ+.47]],.014,6)
+ }
+ // Bar counter items: oak keg on cradle, bottles, tankards, mugs, cheese, ledger & candles
+ m.put('keg',bx-barW*.34,by,barZ-.02,.25,.95)
+ m.box('brass',gilt,bx-barW*.34,by+.14,barZ+.24,.03,.03,.1,.95)
+ m.put('bottle',bx-barW*.14,by,barZ-.12,.2,1);m.put('bottle',bx-barW*.08,by,barZ-.18,-.3,.92)
+ m.put('tankard',bx+.02,by,barZ+.08,.5,1);m.put('mug',bx+.14,by,barZ+.14,-.4,.95)
+ m.put('cheese',bx+barW*.22,by,barZ-.06,.1,.9);m.put('bowl',bx+barW*.12,by,barZ-.12,0,.85)
+ m.put('ledger',bx+barW*.35,by+.01,barZ+.06,-.12,.8,null,0,-PI/2)
+ taper(m,bx-barW*.22,by,barZ-.16,.9,1.1);taper(m,bx+barW*.28,by,barZ-.18,.88,2.2)
+
+ // 2. Back-bar bottle dresser with framed mirror & glowing bottle rows (leaves aisle for keeper at z=-Z+.14)
+ const backZ=-d/2+wallIn,backW=m.at(bx,0,backZ,0),dw=min(barW+.2,4.4),dd=.32
+ contactShadow(m,bx,backZ+dd/2,dw,dd,fy,.05)
+ backW.box('oak',walnut,0,fy,dd/2,dw,.82,dd,.82)
+ backW.box('oak',honey,0,fy+.82,dd/2+.02,dw+.08,.045,dd+.05,.92)
+ backW.panel('oak',0x4f3622,0,fy+.86,.02,dw-.06,1.62,.76)
+ for(const fx of [-.5,-.22,.22,.5])backW.box('oak',walnut,fx*dw,fy,dd/2,.055,2.52,dd,.84)
+ backW.box('oak',walnut,0,fy+2.48,dd/2+.03,dw+.14,.1,dd+.09,.88)
+ backW.box('oak',honey,0,fy+2.56,dd/2+.05,dw+.2,.05,dd+.12,.92)
+ // Central dark-oak back-bar bay with framed tavern print & extra bottle shelf
+ const mw=dw*.42
+ backW.box('oak',0x452f1e,0,fy+.86,.035,mw-.08,1.62,.025,.76)
+ framedPrint(backW,['hanging','chart','kilim'][seed%3],0,fy+1.82,.045,mw-.36,.84,walnut)
+ backW.box('oak',honey,0,fy+1.26,dd/2,mw-.06,.04,dd-.02,.88)
+ bottleRow(backW,0,fy+1.3,.17,mw-.14,seed+43)
+ for(const sy of [fy+.88,fy+1.36,fy+1.84,fy+2.26]){
+  for(const side of sides){
+   const sx=side*dw*.36,sw=dw*.26
+   backW.box('oak',honey,sx,sy,dd/2,sw,.04,dd-.02,.88)
+   if(sy<fy+1.9)bottleRow(backW,sx,sy+.04,.17,sw-.08,seed+(side>0?11:3)+round(sy*10))
+   else{
+    for(const k of [-1,1]){
+     const p=['tankard','jug','mug','pitcher','plates','pewter'][abs(round(sy*10)+k+seed)%6]
+     if(has(p))backW.put(p,sx+k*sw*.24,sy+.04,.17,k*.3,.88)
+    }
+   }
+  }
+ }
+ // Bottle row on the mirror ledge too
+ bottleRow(backW,0,fy+.865,.18,mw-.14,seed+29)
+ // Overhead wrought-iron bar beam with hanging herbs & lanterns
+ const brY=max(2.38,h-.38)
+ for(const f of sides){
+  const rx=bx+f*barW*.38,topY=roofHeightAt(rx,barZ+.08,w,d,h,ridge,frontGable,gambrel)
+  m.tube('plain',0x242220,[[rx,topY-.06,barZ+.08],[rx,brY,barZ+.08]],.013,6)
+ }
+ m.tube('plain',0x242220,[[bx-barW*.42,brY,barZ+.08],[bx+barW*.42,brY,barZ+.08]],.016,6)
+ m.lamp(bx-barW*.24,brY-.16,barZ+.08,.78,{glow:3.0})
+ m.lamp(bx+barW*.24,brY-.16,barZ+.08,.78,{glow:3.0})
+ if(has('herbs'))m.put('herbs',bx,brY-.48,barZ+.08,.2,.85)
+
+ // 3. Grand stone/brick hearth fireplace with roaring fire, mantel clock, fender & hearth rug
+ const hx=hearth?hearth.x:X*.5,hz=hearth?hearth.z:-Z+.32
+ const ry=roofHeightAt(hx,hz,w,d,h,ridge,frontGable,gambrel)
+ const hMat=(il.lower==='brick'||seed%2===0)?'brick':'rock'
+ const hCol=hMat==='brick'?0x764336:0x867e72,hCol2=hMat==='brick'?0x693b30:0x7a7368
+ // Stone hearth slab + wrought-iron fender rail
+ contactShadow(m,hx,hz+.24,2.35,1.2,fy,.06)
+ m.box('rock',0x6e675e,hx,fy,hz+.28,2.32,.06,1.16,.84)
+ m.box('rock',0x857e72,hx,fy+.045,hz+.28,2.18,.025,1.06,.92)
+ m.tube('plain',0x22201e,[[hx-1.0,fy+.15,hz+.44],[hx-1.0,fy+.15,hz+.78],[hx+1.0,fy+.15,hz+.78],[hx+1.0,fy+.15,hz+.44]],.016,6)
+ for(const fx of [-1,0,1])m.round('brass',brass,hx+fx*1.0,fy+.15,hz+.78,.024,.04,.024,6)
+ // Fireplace jambs, dark soot firebox, lintel, and full-height tapered chimney breast into roof
+ for(const f of sides)m.box(hMat,f<0?hCol:hCol2,hx+f*.72,fy+.06,hz,.48,1.28,.82,.84)
+ m.box('plain',0x1d1a17,hx,fy+.06,hz-.22,.98,1.08,.28,.7)
+ m.box(hMat,hCol,hx,fy+1.34,hz,1.92,.66,.82,.86)
+ m.box(hMat,hCol2,hx,fy+2.0,hz-.04,1.28,max(.7,ry-(fy+2.0)+.16),.72,.82)
+ // Heavy carved oak mantelpiece beam projecting cleanly PROUD of the chimney face (hz+.45)
+ m.box('oak',walnut,hx,fy+1.3,hz+.44,2.16,.14,.28,.86)
+ m.box('oak',honey,hx,fy+1.43,hz+.46,2.24,.055,.32,.94)
+ for(const f of sides)m.box('oak',walnut,hx+f*.86,fy+1.16,hz+.46,.12,.16,.22,.82)
+ // Victorian mahogany mantel clock (30cm tall, clear of the framed print above!)
+ m.box('oak',walnut,hx,fy+1.49,hz+.48,.34,.05,.18,.86)
+ m.box('oak',0x4a2f1c,hx,fy+1.54,hz+.48,.26,.22,.15,.88)
+ m.round('oak',0x4a2f1c,hx,fy+1.74,hz+.48,.13,.04,.14,10)
+ m.panel('brass',gilt,hx,fy+1.58,hz+.56,.16,.16,.96)
+ m.panel('lime',paper,hx,fy+1.595,hz+.565,.13,.13,.98)
+ m.box('plain',0x1d1b19,hx,fy+1.655,hz+.572,.012,.048,.006,.8)
+ m.box('plain',0x1d1b19,hx+.02,fy+1.655,hz+.572,.04,.01,.006,.8)
+ for(const f of sides){
+  lathe(m,'brass',brass,hx+f*.82,fy+1.49,hz+.5,[[.06,0],[.025,.05],[.02,.16],[.045,.2],[.001,.21]],8)
+  taper(m,hx+f*.82,fy+1.7,hz+.5,.78,f*1.4)
+ }
+ if(has('plates'))m.put('plates',hx-.44,fy+1.49,hz+.48,.1,.82)
+ if(has('jug'))m.put('jug',hx+.44,fy+1.49,hz+.48,-.3,.82)
+ framedPrint(m.at(hx,0,hz+.34,0),['hanging','chart','kilim'][(seed+1)%3],0,fy+2.42,.01,.94,.68,walnut)
+ // Iron andirons, horizontal split firewood logs, roaring animated fire & glowing embers
+ for(const f of sides){
+  m.box('plain',0x22201e,hx+f*.28,fy+.08,hz+.16,.05,.24,.38,.75)
+  m.round('brass',brass,hx+f*.28,fy+.31,hz+.33,.032,.04,.032,6)
+ }
+ m.round('fire',0xff6e1a,hx,fy+.09,hz+.22,.3,.07,.2,10)
+ m.beam('oak',0x332114,[hx-.34,fy+.17,hz+.18],[hx+.34,fy+.17,hz+.24],.085,.085)
+ m.beam('oak',0x2b1b10,[hx-.3,fy+.24,hz+.26],[hx+.3,fy+.2,hz+.14],.08,.08)
+ m.fire(hx,fy+.24,hz+.24,1.2)
+ m.effect('ember',hx,fy+.16,hz+.26,.64,.28)
+ m.effect('halo',hx,fy+.62,hz+.42,2.8)
+ m.put('woodpile',hx+1.36,fy,hz+.18,PI/2,.78)
+ // Warm woven hearth rug in front of the fender
+ wovenRug(m,['kilim','rug','faded'][(seed+2)%3],hx,fy,hz+1.32,1.95,1.05,0)
+
+ // 4. Two tavern tables with panelled wall settles, half-finished meals & playing cards (exact placesIn coords!)
+ const mealSide=seed%2?1:-1
+ for(const f of sides){
+  const tx=f*(X-.98),tz=Z*.15,ty=fy+.78,tw=.86,tl=1.88
+  contactShadow(m,tx,tz,tw,tl,fy,.07)
+  // Heavy trestle tavern table
+  m.box('oak',0x6e4c30,tx,fy+.72,tz,tw,.065,tl,.9)
+  m.box('oak',walnut,tx,fy+.22,tz,.09,.09,tl-.48,.8)
+  for(const g of sides){
+   m.box('oak',walnut,tx,fy,tz+g*(tl/2-.24),tw-.12,.1,.14,.8)
+   m.box('oak',0x5e4028,tx,fy+.1,tz+g*(tl/2-.24),.14,.62,.14,.82)
+  }
+  // High-backed panelled oak wall settle on outer side (exact placesIn own:true seat!)
+  const sx=f*(X-.35)
+  contactShadow(m,sx,tz,.44,tl-.12,fy,.05)
+  m.box('oak',0x765234,sx,fy+.42,tz,.42,.055,tl-.14,.88)
+  m.box('oak',walnut,sx+f*.18,fy,tz,.06,1.06,tl-.12,.82)
+  m.box('oak',honey,sx+f*.18,fy+1.06,tz,.08,.05,tl-.08,.92)
+  for(const g of sides)m.box('oak',walnut,sx,fy,tz+g*(tl/2-.12),.46,.76,.07,.82)
+  m.seat(sx,fy+.46,tz,-f*PI/2,1.5,'bench')
+
+  // Table dressing: one table set with half-finished supper, the other with playing cards & drinks
+  if(f===mealSide){
+   m.face('canvas',il.accentCol,[tx-.2,ty+.003,tz+tl*.42],[tx+.2,ty+.003,tz+tl*.42],[tx+.2,ty+.003,tz-tl*.42],[tx-.2,ty+.003,tz-tl*.42],.9)
+   m.put('plates',tx-.14,ty,tz-.42,.2,.88);m.put('bowl',tx+.16,ty,tz-.32,-.3,.9)
+   m.put('loaf',tx-.04,ty,tz+.06,.4,.92);m.put('cheese',tx+.18,ty,tz+.18,-.2,.88)
+   m.put('dish',tx-.16,ty,tz+.44,.1,.86);m.put('tankard',tx+.18,ty,tz-.54,.7,.95)
+   m.put('mug',tx-.18,ty,tz+.24,-.4,.92);m.put('bottle',tx+.06,ty,tz-.12,.1,.94)
+   if(has('spoon'))m.put('spoon',tx+.02,ty+.01,tz-.34,.6,.9)
+   taper(m,tx-.02,ty,tz+.32,.86,0)
+  }else{
+   cardGame(m,tx,ty,tz+.02,seed)
+   m.put('tankard',tx-.22,ty,tz-.54,.4,.96);m.put('mug',tx+.2,ty,tz+.52,-.5,.94)
+   m.put('bottle',tx+.24,ty,tz-.42,.2,.96);m.put('bowl',tx-.2,ty,tz+.56,0,.85)
+   taper(m,tx+.04,ty,tz-.52,.86,1.8)
+  }
+ }
+ // Central woven tavern carpet runner
+ wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,Z*.14,min(2.6,w*.26),2.2,0)
+
+ // 5. Timber stair to upstairs guest rooms with braided hemp rope across bottom (front-right bay, clear of all paths!)
+ if(w>=8.2&&d>=6.4){
+  const stX0=max(sp.door/2+.75,1.65),stX1=min(w/2-wallIn-.65,4.35),stZ=d/2-wallIn-.95
+  if(stX1-stX0>=1.8)innStair(m,stX0,stX1,stZ,fy,min(2.45,h-.7),il)
+ }
+
+ // 6. Coat-peg rack with wool cloaks & hats by front door + framed prints on clear walls
+ const frontW=m.at(0,0,d/2-wallIn,PI)
+ coatRack(frontW,w/2-1.85,fy,.01,seed,4)
+ framedPrint(m.at(-w/2+wallIn,0,0,PI/2),['chart','pilot','hanging'][seed%3],0,fy+1.72,.01,.98,.7,il.trimCol)
+
+ // 7. Overhead wrought-iron & oak wheel chandelier + warm tavern evening light
+ const chZ=Z*.12,chY=h-.24,topY=roofHeightAt(0,chZ,w,d,h,ridge,frontGable,gambrel)
+ m.tube('plain',0x242220,[[0,topY-.06,chZ],[0,chY+.42,chZ]],.016,6)
+ const rCh=.58
+ for(let i=0;i<6;i++){
+  const a0=i*PI/3,a1=(i+1)*PI/3
+  m.beam('oak',walnut,[cos(a0)*rCh,chY,chZ+sin(a0)*rCh],[cos(a1)*rCh,chY,chZ+sin(a1)*rCh],.06,.05)
+  if(i%2===0)m.tube('plain',0x242220,[[0,chY+.42,chZ],[cos(a0)*rCh,chY+.02,chZ+sin(a0)*rCh]],.01,5)
+  taper(m,cos(a0)*rCh,chY+.03,chZ+sin(a0)*rCh,.74,i*.9)
+ }
+ m.lamp(0,chY-.1,chZ,.9,{glow:3.8})
+ const lp=m.point(0,h-.55,-Z*.05)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:8.5,on:g=>.58+.92*(1-(g.day??1))})
+}
+
 // --- Temporary legacy fallback for other building types (upgraded in Milestones 2..5) ---
 
 function furnishLegacy(kit,m,b,sp,ctx){
@@ -1126,6 +1401,7 @@ export function furnishRoom(kit,m,b,sp,ctx){
 
  if(b.type==='chapel')furnishChapel(kit,m,b,sp,rc,il)
  else if(b.type==='store')furnishStore(kit,m,b,sp,rc,il)
+ else if(b.type==='inn')furnishInn(kit,m,b,sp,rc,il)
  else furnishLegacy(kit,m,b,sp,rc)
 
  // Everybody the lake sits down in here has something to sit on.
