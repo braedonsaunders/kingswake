@@ -1,7 +1,8 @@
 // Leave the r188 BRDFs, their energy compensation and the light units in
 // three's hands. Feed them the same irradiance and radiance as the lake.
 import {If,Loop,Break,float,vec3,mix,smoothstep,max,step,
- normalView,normalWorld,positionWorld,positionViewDirection,cameraWorldMatrix,diffuseColor,roughness} from 'three/tsl'
+ normalView,normalWorld,positionWorld,positionViewDirection,cameraWorldMatrix,diffuseColor,roughness,
+ clearcoatNormalView,clearcoatRoughness,retroreflectivity} from 'three/tsl'
 import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,bounce,sunDir} from './lightField.js'
 
 // The constants that set the balance of daylight, shelter and lamplight.
@@ -86,6 +87,23 @@ function leaf({lightDirection:L,lightColor,reflectedLight},{flags,mapUV}){
  reflectedLight.directDiffuse.addAssign(lightColor.mul(wrap,diffuseColor.rgb,1/Math.PI))
 }
 
+// The old patch replaced only the base reflection. Lacquer and
+// retroreflection still see three's hemisphere with zero pixel width.
+function reflectedSky(builder,ray,N,r){
+ const R=mix(ray,N,r.pow4()).normalize().transformDirection(cameraWorldMatrix)
+ const alpha=r.pow2(),width=alpha.mul(2).div(alpha.add(1))
+ let sum=vec3(0)
+ for(const node of builder.lightsNode.getLightNodes(builder)){
+  if(node.light?.isAmbientLight)sum=sum.add(node.colorNode)
+  if(node.light?.isHemisphereLight){
+   const y=R.dot(node.lightDirectionNode),lobe=width.pow2().mul(y.pow2().oneMinus())
+   const weight=y.div(y.pow2().add(lobe).sqrt().mul(2).max(.0002)).add(.5).clamp()
+   sum=sum.add(mix(node.groundColorNode,node.colorNode,weight))
+  }
+ }
+ return sum.div(Math.PI)
+}
+
 // A model instance belongs to one builder. Keep the physical variants
 // (clearcoat, sheen, etc.) selected by the source material.
 export function lakeModel(base,surface,sunlight){
@@ -110,6 +128,13 @@ export function lakeModel(base,surface,sunlight){
   else direct.call(this,sample,builder)
  }
  base.indirect=function(builder){
+  if(this.clearcoat){
+   const ray=positionViewDirection.negate().reflect(clearcoatNormalView)
+   this.clearcoatRadiance.addAssign(reflectedSky(builder,ray,clearcoatNormalView,clearcoatRoughness))
+  }
+  if(this.retroreflection){
+   builder.context.radiance.addAssign(reflectedSky(builder,positionViewDirection,normalView,roughness).mul(retroreflectivity.clamp()))
+  }
   indirect(builder.context,surface,lit,fill)
   finish.call(this,builder)
  }

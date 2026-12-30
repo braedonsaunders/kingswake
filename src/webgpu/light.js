@@ -51,7 +51,7 @@ const prepared=new WeakMap()
 function prepare(m){
  if(!m||m.isNodeMaterial||prepared.get(m)===m.version)return
  prepared.set(m,m.version)
- if(!m.defines&&!m.kw)return
+ if(!m.defines&&!m.kw){delete m.kwProgram;return}
  const bits=flags.filter(f=>m.defines?.[f]).join(',')
  m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+m.id:bits
 }
@@ -75,7 +75,7 @@ export function dressMaterials(renderer){
 
 // Call shadows.draw(scene,camera,nearDue) before colour. When using
 // compileAsync, prepare the scene first since compilation skips draw hooks.
-export function sharedLight(renderer,{key, ...options}={}){
+export function sharedLight(renderer,{key,...options}={}){
  if(worlds.has(renderer))return worlds.get(renderer)
  dressMaterials(renderer)
  if(!key){
