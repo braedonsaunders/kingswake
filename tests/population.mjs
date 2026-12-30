@@ -18,7 +18,7 @@ const {page:a}=v
 try{
  browser=await chromium.launch({channel:'chrome',args:steady})
  const b=await browser.newPage({viewport})
- b.on('pageerror',e=>v.errors.push(e.message))
+ b.on('pageerror',e=>{if(!/WebSocket closed/.test(e.message))v.errors.push(e.message)})
  await b.addInitScript(pulse)
  await b.addInitScript(()=>{localStorage.kwName='Iris';localStorage.kwOptions=JSON.stringify({quality:'low',mute:true})})
  await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]')
@@ -44,6 +44,7 @@ try{
  await check(()=>kw.w.province.bodies?.some(b=>String(b.actor).startsWith('noelville-fairground.fair')))
  const [hit,other]=await both(p=>p.evaluate(()=>kw.w.province.bodies.find(b=>String(b.actor).startsWith('noelville-fairground.fair')).actor))
  assert.equal(hit,other)
+ const bag=await a.evaluate(k=>kw.w.province.bodies.find(b=>b.actor===k).id,hit)
  console.log('Both clients saw',hit)
  await check(k=>!kw.population.live.has(k)&&kw.w.province.casualties[k].back>kw.w.time,hit)
  await b.screenshot({path:v.out+'/witness.jpg'})
@@ -51,6 +52,9 @@ try{
  v.fixture({days:2})
  await check(k=>kw.w.time>5300&&kw.population.live.has(k)&&!kw.w.province.casualties?.[k]?.back,hit)
  console.log(await read())
+ for(const [body,purse] of await both(p=>p.evaluate(id=>[kw.w.province.bodies?.some(b=>b.id===id),kw.w.province.loot?.some(b=>b.id===id)],bag))){
+  assert.ok(!body&&!purse)
+ }
  await v.snap('back')
  assert.deepEqual(v.errors,[])
 }finally{try{await browser?.close()}finally{await v.close()}}

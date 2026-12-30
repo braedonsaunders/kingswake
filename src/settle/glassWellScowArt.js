@@ -13,8 +13,6 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
 import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
-import {women} from '../throng.js'
 
 const PI=Math.PI,sinM=Math.sin,cosM=Math.cos,atan2=Math.atan2,min=Math.min,maxM=Math.max
 
@@ -1352,29 +1350,6 @@ function buildGlassWellScow(kit){
   smokePuffs.push({m:sp,mat:smat,phase:i/7})
  }
 
- // ── 9. SHARED CROWD (g.towns.throng) ──
- let crowdList=null
- const crowdSpot=new T.Vector3(),crowdDir=new T.Vector3()
- function initScowCrowd(throng){
-  const list=[]
-  const addGuest=(spec,seed)=>{
-   const r=seeded(seed%99991+1);r()
-   const who=throng.add({
-    as:spec.as,look:outfit(spec.as,r),
-    size:women.has(spec.as)?.95+r()*.04:.99+r()*.05,
-    thing:spec.prop||null
-   })
-   who.offset=0
-   who.shotId=false
-   list.push({...spec,who,seed})
-  }
-  addGuest({kind:'viewer',as:'clerk',x:-2.78,z:1.25,tx:0,tz:-.15,clip:'lean',alt:'gaze'},31201)
-  addGuest({kind:'viewer',as:'merchant',x:2.78,z:1.65,tx:-.15,tz:-.10,clip:'gaze',alt:'lean'},31247)
-  addGuest({kind:'winch',as:'deckhand',x:4.25,z:-.22,tx:3.55,tz:-.20,clip:'tend',alt:'tally'},31289)
-  addGuest({kind:'helm',as:'rover',x:1.85,z:-4.15,tx:1.75,tz:-5.20,clip:'browse',alt:'chat'},31327)
-  return list
- }
-
  // Real warm WebGPU point lights (proper colour/power/reach schema; pit light is strictly OFF before reveal!)
  let pitLightFrac=0
  if(kit.lights){
@@ -1571,27 +1546,9 @@ function buildGlassWellScow(kit){
    }
   }
 
-  // Shared GPU crowd placed in exact absolute floating-deck coordinates!
-  const throng=g?.towns?.throng
-  if(throng){
-   if(!crowdList)crowdList=initScowCrowd(throng)
-   const deckMat=(kit.root.parent&&kit.root.parent!==kit.scene?kit.root.parent:kit.root).matrix
-   const placeGuest=(who,lx,ly,lz,localYaw,clip,runT,prop)=>{
-    crowdSpot.set(lx,ly,lz).applyMatrix4(deckMat)
-    crowdDir.set(-sinM(localYaw),0,-cosM(localYaw)).transformDirection(deckMat)
-    who.put(crowdSpot.x,crowdSpot.y,crowdSpot.z,atan2(-crowdDir.x,-crowdDir.z),clip,runT,prop)
-   }
-   for(const e of crowdList){
-    const yaw=atan2(-(e.tx-e.x),-(e.tz-e.z))
-    const turn=((Math.floor(wTime*.18)+e.seed)%3)
-    const clip=turn===0&&e.alt?e.alt:e.clip
-    placeGuest(e.who,e.x,0,e.z,yaw,clip,wTime+e.seed*.07,e.prop||null)
-   }
-  }
  }
 
  onKitClose(kit,()=>{
-  if(crowdList){for(const e of crowdList)e.who.leave();crowdList=null}
   host.removeFromParent()
   for(const d of disposables)d.dispose()
  })
