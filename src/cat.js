@@ -8,7 +8,7 @@ const {sin,cos,abs,min,max,PI,exp}=Math,soft=T.MathUtils.smoothstep
 const coats=[
  [0x948574,0x483a2e,0x9da542], // mackerel
  [0x282326,0x201d1d,0xcb9139],
- [0x362821,0xac6731,0xc3ab54],
+ [0x483c37,0xa36a40,0xa89556],
  [0xf0e8da,0x64646a,0x8aa963],
  [0xdf964d,0xac5421,0xc48a3b]
 ]
@@ -25,8 +25,10 @@ function shape(src){
   const head=soft(-z,.24,.43)*soft(y,.52,.7),f=head*.4636,Z=z+.36
   ;[x,z]=[x*cos(f)-Z*sin(f)-head*.0246,x*sin(f)+Z*cos(f)-.36]
   const face=soft(-z,.28,.45)*soft(y,.55,.7)
-  x*=.87-.08*soft(-z,.03,.24)*soft(y,.4,.6)
-  y+=.028*soft(y,.26,.43)*(1-soft(y,.45,.6))*(1-soft(abs(z-.09),.05,.24))
+  const leg=1-soft(y,.25,.54),axis=Math.sign(x)*(z>0?.117:.083)
+  x-=.24*(x-axis)*leg
+  x*=.88-.14*soft(-z,.03,.24)*soft(y,.4,.6)
+  y-=.012*soft(y,.26,.43)*(1-soft(y,.45,.6))*(1-soft(abs(z-.09),.05,.24))
   x*=1-.58*face;y+=(.785-y)*.87*face;z+=(-.432-z)*.87*face
   if((x<.012&&y<.49&&z>.508-.06*soft(y,.18,.36))||b.getX(i)===tail||b.getX(i)===tail+1){
    b.setXYZW(i,0,0,0,0);weights.setXYZW(i,1,0,0,0)
@@ -46,7 +48,7 @@ function shape(src){
 let levels
 export function catCoat(id){
  const source=coatOf('wolf'),m=another({material:source}),[base,mark]=coats[id]
- m.map=source.map;m.normalMap=source.normalMap
+ m.map=source.map;m.normalMap=source.normalMap;m.normalScale.set(.27,-.27)
  const baseFur=uniform(new T.Color(base)),points=uniform(new T.Color(mark)),coat=uniform(id)
  m.kw={key:'cat',markings:markings(baseFur,points,coat),colour:({colour})=>{
   const p=varying(positionGeometry),x=p.x.abs(),y=p.y,z=p.z,lum=colour.dot(vec3(.3,.55,.15))
@@ -57,7 +59,7 @@ export function catCoat(id){
   const brow=x.mul(157).add(y.sub(.8).mul(17),fleck).cos()
   const stripes=mix(mix(y.mul(85).add(fleck).cos(),flank,ramp(.28,.53,y)),mix(y.mul(148).add(x.mul(53),fleck).sin(),brow,ramp(.79,.84,y)),face)
   const tabby=ramp(.15,.95,stripes).mul(.74)
-  const patch=ramp(.52,.8,z.mul(33).add(x.mul(34)).sin().mul(y.mul(23).add(p.x.mul(28)).cos()).add(fleck.mul(.6),p.x))
+  const patch=ramp(.27,.84,z.mul(16).add(x.mul(14),fleck.mul(.52)).sin().mul(y.mul(15).add(p.x.mul(21)).cos()).add(fleck.mul(.37),p.x,hair.mul(.06)))
   const back=ramp(.48,.6,y.add(fleck.mul(.05),z.mul(23).add(p.x.mul(15)).sin().mul(.12))).mul(tabby.mul(.22).oneMinus())
   const mask=coat.equal(2).select(patch,coat.equal(3).select(back,tabby))
   const bib=ramp(.025,.067,y.add(fleck.mul(.009))).oneMinus().max(ramp(.22,.32,z.negate()).mul(ramp(.7,.764,y.add(fleck.mul(.008))).oneMinus(),ramp(.055,.115,x).oneMinus()))
@@ -77,7 +79,7 @@ nap.kw={key:'cat nap',colour:({colour})=>{
 }}
 const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.24})
 function features(id){
- const [base,mark,iris]=coats[id],light=id===1?0x494345:id===2?0xb5804d:0xf3e5ce
+ const [base,mark,iris]=coats[id],light=id===1?0x494345:id===2?0xad8769:0xf3e5ce
  const parts=[],col=new T.Color()
  function add(g,paint){
   g.deleteAttribute('uv')
@@ -91,12 +93,19 @@ function features(id){
  }
  const finish=()=>mergeGeometries(parts.splice(0))
  function oval(x,y,z,w,h,d,c,roll=0,turn=0){
-  add(new T.SphereGeometry(1,20,12).scale(w,h,d).rotateZ(roll).rotateY(turn).translate(x,y,z),c)
+  add(new T.SphereGeometry(1,16,10).scale(w,h,d).rotateZ(roll).rotateY(turn).translate(x,y,z),c)
  }
  function loft(rows,n,at,paint){
   const v=[],ix=[]
   const sections=[]
-  for(let j=1;j<rows.length;j++)for(let k=0;k<5;k++)sections.push(rows[j].map((v,h)=>rows[j-1][h]+(v-rows[j-1][h])*k/5))
+  // Round the brow and cheek between the measured sections.
+  for(let j=1;j<rows.length;j++)for(let k=0;k<3;k++){
+   const t=k/3
+   sections.push(rows[j].map((c,h)=>{
+    const a=rows[max(0,j-2)][h],b=rows[j-1][h],d=rows[min(rows.length-1,j+1)][h]
+    return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+   }))
+  }
   sections.push(rows.at(-1))
   for(let j=0;j<sections.length;j++)for(let i=0;i<n;i++){
    const t=i*2*PI/n,p=j*n+i,q=j*n+(i+1)%n
@@ -108,10 +117,13 @@ function features(id){
   add(g,paint)
  }
  const line=(points,r,c)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),8,r,5),c)
- loft([[-.114,.008,-.119,.012],[-.104,.043,-.103,.071],[-.085,.071,-.069,.125],[-.061,.107,-.043,.157],[-.036,.124,-.034,.166],[-.009,.126,-.029,.16],[.016,.121,-.03,.152],[.045,.117,-.029,.14],[.077,.103,-.028,.119],[.096,.077,-.022,.094],[.109,.043,-.023,.056],[.112,.001,-.03,.001]],80,
+ loft([[-.114,.008,-.119,.012],[-.104,.043,-.103,.071],[-.085,.071,-.069,.125],[-.061,.107,-.043,.157],[-.036,.124,-.034,.166],[-.009,.126,-.029,.16],[.016,.121,-.03,.152],[.045,.117,-.029,.14],[.077,.103,-.028,.119],[.096,.077,-.022,.094],[.109,.043,-.023,.056],[.112,.001,-.03,.001]],56,
   (y,w,z,d,s,c)=>[w*s,y,z+d*c+.013*max(0,-c)*exp(-(((abs(w*s)-.057)/.036)**2+(y/.031)**2))],
   (x,y,z)=>{
-   if(id===2)return sin(37*x+sin(42*y))+sin(33*z+64*y)>.69?mark:base
+   if(id===2){
+    const w=sin(19*x+22*z+sin(41*y))+sin(37*z-16*y)+.32*sin(341*x-185*y)
+    return y<-.067&&z<-.14?light:w>.36?mark:base
+   }
    if(id===3)return y>-.037&&abs(x)>.017+.13*y?mark:base
    if(y<-.073||y<-.032&&abs(x)<.065&&z<-.17)return light
    if(abs(x)>.04&&abs(y-(abs(x)-.055)*.28)<.019&&z<-.109)return mark
@@ -120,11 +132,11 @@ function features(id){
   })
  const ink=0x161215
  for(const s of [-1,1]){
-  loft([[.047,.086,.054,.055],[.076,.094,.057,.046],[.104,.104,.048,.033],[.14,.119,.031,.022],[.171,.132,.014,.011],[.184,.136,.003,.004]],32,
+  loft([[.047,.086,.054,.055],[.076,.094,.057,.046],[.104,.104,.048,.033],[.136,.113,.031,.022],[.16,.121,.015,.011],[.169,.123,.003,.004]],32,
    (y,x,w,d,u,v)=>[s*(x+w*u),y,-.04+.32*w*u+d*v+(v<0?.032*v*v*(1-(y-.047)/.137):0)],
-   (x,y,z)=>y>.162||abs(x)>.146?mark:z<-.041+.3*(abs(x)-.1)&&y>.08?(abs(x)<.087?light:0xb57c70):id===3?mark:base)
+   (x,y,z)=>y>.162||abs(x)>.146?mark:z<-.041+.3*(abs(x)-.1)&&y>.08?(abs(x)<.087?light:0x955f50):id===3?mark:base)
   for(let i=0;i<7;i++)line([[s*(.064+.005*i),.075,-.092],[s*(.077+.005*i),.096,-.079],[s*(.102+.004*i),.12+i*.004,-.059]],.0013,light)
-  oval(s*.023,-.053,-.186,.038,.025,.024,light,s*.14)
+  oval(s*.023,-.053,-.186,.036,.024,.025,light,s*.14)
   for(let j=0;j<5;j++){
    const y=-.036-j*.006
    line([[s*.039,y,-.204],[s*.095,y+.016-j*.002,-.226],[s*(.187+j*.01),y+.018-j*.011,-.218+j*.012]],.00086,0xe2d4b8)
@@ -137,10 +149,10 @@ function features(id){
  line([[0,-.04,-.212],[0,-.053,-.209],[0,-.069,-.203]],.002,ink)
  const head=finish()
  for(const s of [-1,1]){
-  oval(.054*s,0,-.16,.034,.023,.014,ink,s*.32,-s*.48)
-  oval(.054*s,0,-.164,.026,.019,.014,iris,s*.3,-s*.48)
-  oval(.054*s,0,-.177,.008,.018,.004,0x080707,0,-s*.48)
-  oval(.055*s-.006,.009,-.178,.004,.003,.003,0xffffef)
+  oval(.054*s,.002,-.161,.031,.021,.011,ink,s*.26,-s*.52)
+  oval(.055*s,.002,-.163,.025,.016,.012,iris,s*.25,-s*.52)
+  oval(.059*s,.002,-.173,.005,.015,.003,0x080707,0,-s*.52)
+  oval(.061*s-.005,.01,-.177,.003,.002,.002,0xffffef)
  }
  return {head,eyes:finish()}
 }
@@ -150,7 +162,7 @@ function brush(id){
  const [base,mark]=coats[id],rows=32,sides=10,g=new T.BufferGeometry(),idx=[],rgb=[]
  const a=new T.Color(base),b=new T.Color(mark),colour=new T.Color()
  for(let i=0;i<=rows;i++){
-  colour.copy(a).lerp(b,i>28?1:.88*soft(cos(i*1.37),-.24,.7))
+  colour.copy(a).lerp(b,i>28?1:(id===2?.42:.72)*soft(cos(i*1.27+.5*sin(i*.46)),-.24,.7))
   for(let j=0;j<sides;j++){
    const u=i*sides+j,v=i*sides+(j+1)%sides
    rgb.push(...colour.toArray())
@@ -164,20 +176,20 @@ function brush(id){
  function curl(hips,t,sit,lie,arch,walk){
   const [root,hock,bend,mid,toe,tip]=points
   root.set(-.014,-.036,.076).applyQuaternion(hips.quaternion).add(hips.position)
-  const rest=min(1,sit+lie),free=1-rest,upward=1+.08*sin(t*2)-.45*walk+.09*arch
+  const rest=min(1,sit+lie),free=1-rest,upward=.867+.08*sin(t*2)-.31*walk+.09*arch
   hock.set(-.074,max(.07,root.y+.09*free-.1*rest),root.z+.134)
-  bend.set(-.206+.16*free,.085+free*(.79-.28*walk),.49+.24*free)
-  mid.set(-.224,.045+free*upward,.19+.68*free)
-  toe.set(-.208,.039+free*(upward+.13),-.23+1.16*free)
-  tip.set(.097+.06*sin(t*2.1),.039+free*(upward+.19)+.025*max(0,sin(t*3)),-.36+1.23*free)
+  bend.set(-.206+.15*free,.085+free*(.77-.28*walk),.49+.21*free)
+  mid.set(-.224+.16*free,.045+free*upward,.19+.57*free)
+  toe.set(-.208+.16*free,.039+free*(upward+.137),-.23+.95*free)
+  tip.set(.097-.105*free+.038*sin(t*2.1),.039+free*(upward+.18)+.025*max(0,sin(t*3)),-.36+.974*free)
   for(let i=1;i<6;i++){
    const v=points[i]
-   v.x+=free*(.15+.27*sin(t*2.3-i*.38))*i/5
+   v.x+=free*(.04+.13*sin(t*2.3-i*.38))*i/5
    v.z+=lie*(.05*i)+sit*.005*i
   }
   up.set(1,0,0)
   for(let i=0;i<=rows;i++){
-   const k=i===rows?1:i===rows-1?.989:i===rows-2?.972:i/(rows-1),r=(.045-.016*k+.012*arch)*Math.sqrt(1-soft(k,.975,1)**2)
+   const k=i===rows?1:i===rows-1?.989:i===rows-2?.972:i/(rows-1),r=(.039-.013*k+.012*arch)*Math.sqrt(1-soft(k,.975,1)**2)
    line.getPoint(k,p);line.getTangent(k,along)
    side.crossVectors(along,up).normalize();up.crossVectors(side,along).normalize()
    for(let j=0;j<sides;j++){
@@ -190,8 +202,9 @@ function brush(id){
  }
  return {m,curl}
 }
+const pace={walk:.55,run:3.8,swing:.436,roll:.028}
 export function makeCat(id){
- const b=makeBeast('wolf',{scale:.41,seed:id*.17}),{mesh,group,bones:B}=b
+ const b=makeBeast('wolf',{scale:.41,seed:id*.17,pace}),{mesh,group,bones:B}=b
  if(!skins.has(id))skins.set(id,{...features(id),coat:catCoat(id)})
  const skin=skins.get(id),head=new T.Mesh(skin.head,nap),eyes=new T.Mesh(skin.eyes,glass),tailHair=brush(id)
  group.name='Cat';mesh.material=skin.coat
