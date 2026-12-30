@@ -7,7 +7,7 @@ export const factions={
  pines:{id:'pines',name:'The Split Pines',leader:'Nan Sawtooth',colour:0x175c40,trim:0xe3f2b2,mark:'pine',rival:'cinder',seat:'den-mine',x:-29022,z:2469,
   hair:0x29231b,skin:2,role:'hammer',want:'wood',fear:'fire',temper:'Patient',tactic:'Dogs find you. Axemen come round behind.',quip:'I count the rings before I take a man’s word.'},
  chain:{id:'chain',name:'The Chain Gang',leader:'Lockjaw Bell',colour:0x244a85,trim:0xf1eff2,mark:'ring',rival:'grubb',seat:'den-mouth',x:-6180,z:-10680,
-  hair:0x969797,skin:0,role:'axe',want:'ore',fear:'a cut rope',temper:'Exacting',tactic:'Shields lead. Cut the bell rope before the reserves come.',quip:'We charge by the link. Mind the long way round.'},
+  hair:0x969797,skin:0,role:'axe',want:'ore',fear:'a cut rope',temper:'Exacting',tactic:'Shields lead. Cut the bell rope before the reserves come.',quip:'On charge au maillon. Take the long way round and it costs you double.'},
  cinder:{id:'cinder',name:'Cinder Lodge',leader:'Old Kiln',colour:0xe99a24,trim:0x34251c,mark:'cross',rival:'pines',seat:'den-depot',x:-3974,z:3259,
   hair:0x40251a,skin:3,role:'hammer',want:'stone',fear:'wet powder',temper:'Greedy',tactic:'Stop the powder carriers before they reach the wall.',quip:'Our last treasurer is still coming down.'},
  gull:{id:'gull',name:'The Laughing Gulls',leader:'Kit Squall',colour:0x562f72,trim:0xffc9bf,mark:'wing',rival:'chain',seat:'den-wreck',x:14900,z:-1200,

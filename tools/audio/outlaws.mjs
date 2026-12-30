@@ -70,16 +70,16 @@ const companies={
   boast:['I built my first cabin with one arm in a sling. Door’s a little high.', 'Nan taught me to walk quiet. I’ve stepped on three owls.', 'I beat a beaver in a cutting race. He got me on the hauling.']
  },
  chain:{
-  challenge:['Un instant. Toll first, then we lift the chain.', 'Arrête là! You want through, you pay Bell.', 'Just there, mon ami. I can count your pockets from here.'],
-  seen:['By the post! Somebody’s slipping through!', 'Ostie! How’d that one get past us?', 'Hé! There goes our money!'],
-  run:['Get to the bell! Vite!', 'I’ve got the rope! Cover me!', 'Ring it, câlisse! They’re through!'],
-  bell:['Debout! Both watches to the gate!', 'Tabarnak! Everybody up!', 'À moi! Get down here and earn your cut!'],
-  attack:['Close the gap!', 'Prends ça, mon tabarnak!', 'This one’s for Bell!'],
-  flee:['Décroche! Let’s go!', 'Crisse, I’m getting out of here!', 'Lâche ça! Run!'],
-  yield:['C’est fini. I’m putting it down.', 'Correct, correct! I give up!', 'I’m done. Doucement, it’s my good arm.'],
-  bargain:['One price for passage. A better price for silence.', 'You tell me what peace is worth. I’ll tell you what Bell said.', 'Pay now, we go home. Nobody has to know how cheap.'],
-  idle:['I charged a fellow both ways. He’d only come back for his hat.', 'A priest paid me with a blessing. Câlisse, I’ve been lucky since.', 'I can tell by the clink if you’re a crown short. Try me.'],
-  boast:['I held up a steamer with six feet of chain. Fog did the rest.', 'Bell bet I couldn’t collect from my own mother. She still owes me.', 'I sold a man his own anchor. He tipped me for finding it.']
+  challenge:['Halte là! Pas un sou, pas de passage. Toll first.', 'Hé, toé! On passe pas gratis chez Bell.', 'Reste là, mon ami. I can count your pockets from here.'],
+  seen:['À gauche du poteau! I see you!', 'Ostie, y en a un dans la cour!', 'Hé! Notre argent s’en va à pied!'],
+  run:['La cloche! Garde la corde! Don’t let them cut it!', 'Couvre-moé, j’m’en vais sonner!', 'La corde, câlisse! Vite!'],
+  bell:['Debout, les gars! Both watches to the gate!', 'Tout le monde dehors, tabarnak!', 'Venez donc gagner votre part!'],
+  attack:['Serrez les rangs!', 'Tiens, mon tabarnak!', 'Celle-là, c’est pour Bell!'],
+  flee:['Décrochez! Back to the boats!', 'Crisse, j’sacre mon camp!', 'Lâche le sac! Sauve-toé!'],
+  yield:['J’dépose mon arme. Easy now.', 'C’est beau, c’est beau! J’me rends!', 'Doucement! C’est mon bon bras.'],
+  bargain:['On vient jaser. Pay the toll and we’ll turn back.', 'Combien pour avoir la paix? Bell says you can afford it.', 'Ça reste entre nous. Pay up and I’ll say we got lost.'],
+  idle:['J’y ai chargé le retour aussi. He’d only come back for his hat.', 'Le curé m’a payé avec une bénédiction. Câlisse, ça marche!', 'Il manque une piastre. Don’t look in the bag. I heard it.'],
+  boast:['Six pieds de chaîne, pis j’ai arrêté un vapeur. The fog helped.', 'Bell disait que j’oserais pas faire payer ma mère. A m’a payé en claques.', 'J’y ai vendu sa propre ancre. Pis y m’a donné un pourboire!']
  },
  cinder:{
   challenge:['Far enough. Show me both hands. Slowly.', 'Stop there! You carrying a light?', 'Stay outside till I know what’s in that bag.'],
