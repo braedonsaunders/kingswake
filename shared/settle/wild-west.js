@@ -16,14 +16,14 @@ export default [
    {id:'paint-drums',type:'barrels',x:-8.2,z:-3.2,a:.3},
    {type:'crates',x:-12.8,z:-2.8,a:-.2},
    {type:'woodpile',x:-14.5,z:-10.5,a:.9},
-   {type:'lantern',x:-7.5,z:3.5,a:0},
+   {type:'lantern',x:-8.6,z:4.8,a:0},
    {type:'lantern',x:6.5,z:3.5,a:0},
    {type:'stones',x:10.5,z:-5.5,a:.4}
   ],
   paths:[
    [0,38,0,7,1.8],
-   [0,7,-5.3,1.1,1.6],
-   [-11,-5,-5.3,1.1,1.4],
+   [0,7,-7.4,1.8,1.6],
+   [-11,-5,-7.4,1.8,1.4],
    [0,7,5.5,7.5,1.2]
   ],
   doings:[
