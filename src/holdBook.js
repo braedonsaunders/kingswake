@@ -293,11 +293,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  function tell(){
   const who=seeking();if(who)return who
   const h=near();if(!h||!data(h.id))return null
-  if(g.p.first?.h===h.id&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))){
+  // Osric clears first.h as soon as the settlers step ashore.
+  if((!tentUntil||g.clock<tentUntil)&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
+   (g.p.first?.h===h.id||g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id)){
    const camp=g.w.province.builds.find(b=>b.id===h.id),tent=camp&&tentOf(camp)
    if(tent){
     tentUntil||=g.clock+10
-    if(g.clock<tentUntil)return {title:'First night',text:'There is a bedroll in the tent beside the fire. Face it to sleep until dawn.',target:{...tent,y:chart().height(tent.x,tent.z)+1}}
+    return {title:'First night',text:'There is a bedroll in the tent beside the fire. Face it to sleep until dawn.',target:{...tent,y:chart().height(tent.x,tent.z)+1}}
    }
   }
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
