@@ -1273,6 +1273,12 @@ export function model(s,detail=true,lamps){
    const calm=s.mascot==='wilson'?.58:1
    roll=damp(roll,s.heel*(.4+.6*calm)+calm*motion.roll*(.87-.38*weight)+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),trim*.92,dt)
    root.position.set(x,damp(root.position.y,motion.y,trim+1.4,dt),z)
+   if(s.steady&&!s.active&&s.port&&!s.yard){
+    // A fender takes the inshore shove before the lines check her.
+    const across=max(-.045,.14*Math.tanh(6*roll+2*root.position.y)),along=.16*Math.tanh(pitch*9)
+    root.position.x+=across*cos(yaw)+along*sin(yaw)
+    root.position.z+=across*sin(yaw)-along*cos(yaw)
+   }
    since+=dt;const shove=since<2.4?blow*Math.exp(-since*2.4)*cos(since*7.5):0
    root.rotation.set(pitch,-yaw,roll+shove,'YXZ')
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}

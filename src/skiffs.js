@@ -17,7 +17,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
  const crewOf=id=>(g.players||[]).filter(p=>p.id!==g.p.id&&p.travel?.row===id)
  // --- Afloat ------------------------------------------------------------------
  function settle(m,at,dt){
-  // Four points of the swell give her trim. She is light, and lies to all of it.
+  // The ends and sides give her trim. The weight sits amidships.
   const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>at.cave?.012*sin((at.x+s*u)*.8+(at.z-c*u)*.7+(g.clock||0)*1.3):wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*(10-(m.load||0)*.84))
   const lift=(bow+aft+r+l+2*h(0,0))/6,load=m.load||0
   m.lift=m.lift===undefined?lift:m.lift+(lift-m.lift)*k

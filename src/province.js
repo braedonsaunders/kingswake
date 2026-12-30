@@ -366,6 +366,14 @@ export async function province(renderer,chart,g,api){
     const root=g.drawnHull(d.visitor)
     if(root)camera.rotation.y=root.rotation.y-d.yaw
    }
+   if(!d.hull&&!g.options.steadyDeck){
+    const r=g.steamers.list.find(l=>l.s.id===d.id)?.near?.rotation
+    if(r){
+     const c=Math.cos(d.yaw),s=Math.sin(d.yaw)
+     camera.rotation.z+=(r.z*c-r.x*s)*.28
+     camera.rotation.x+=(r.x*c+r.z*s)*.18
+    }
+   }
    camera.updateMatrixWorld()
    inside=indoors(camera.position)
   }
@@ -445,7 +453,7 @@ export async function province(renderer,chart,g,api){
   if(g.wounds?.on)g.wounds.pose(camera,floor)
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
-  isle.pose(camera,dt);if(q.deck?.hull)g.boarders.lean(camera);g.boarders?.pose(camera)
+  isle.pose(camera,dt);if(q.deck?.hull&&!g.options.steadyDeck)g.boarders.lean(camera);g.boarders?.pose(camera)
   if(g.night?.pose(camera))eye=-1000
   g.transport.draw(scene,chart,dt,q)
   if(q.ride)g.transport.camera(camera,chart)

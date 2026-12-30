@@ -53,6 +53,11 @@ export function makeAlongside(scene,chart,g){
   // The nearest post beyond each end of her.
   const big=D.piers.filter(p=>p.x===at.centre),posts=big.flatMap(p=>moorings(p).map(t=>({z:p.front-t,y:p.y+.42+(p.end-p.y)*(t-.26)/p.d})))
   const lines=[-1,1].map(e=>{const u=e*.8,z=at.lz+e*(h.L/2+1.2),p=posts.reduce((a,b)=>abs(a.z-z)<abs(b.z-z)?a:b),w=D.world(at.rim-.23,p.z);return {from:new T.Vector3(-f.width(u)*.97,f.sheer(u)+f.wall(u)*.55,u*f.half),to:new T.Vector3(w.x,p.y,w.z)}})
+  for(const line of lines){
+   v.copy(line.from).applyAxisAngle(up,-s.yaw)
+   v.x+=s.x;v.z+=s.z
+   line.rest=v.distanceTo(line.to)
+  }
   scene.add(root);return {...rig,rope,lines}
  }
  function ladder(s){
@@ -86,10 +91,12 @@ export function makeAlongside(scene,chart,g){
    q.way.rotation.set(Math.asin(rise/q.L*(1-p)),atan2(v.x,v.z),0,'YXZ');q.steps.visible=p<.5
    if(!q.rope)return
    q.rope.visible=l<.98
-   q.lines.forEach(({from,to},i)=>{
+   q.lines.forEach(({from,to,rest},i)=>{
     a.copy(from);root.localToWorld(a);v.copy(a)
     // Let go, the end of it drops off the post and is hauled in over the side.
-    end.lerpVectors(to,v,l*.96);end.y-=sin(PI*min(1,l*1.15))*.9;const sag=.1+.035*a.distanceTo(end)+l*.5
+    const slack=max(.005,.038+.007*rest+rest-a.distanceTo(to))
+    const sag=min(.72,Math.sqrt(.375*rest*slack))*(1-l)+l*.5
+    end.lerpVectors(to,v,l*.96);end.y-=sin(PI*min(1,l*1.15))*.9
     for(let j=1;j<=bends;j++){
      b.lerpVectors(v,end,j/bends);b.y-=sag*sin(j*PI/bends);o.position.lerpVectors(a,b,.5)
      const l=b.distanceTo(a);o.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());o.scale.set(1,l+.01,1);o.updateMatrix();q.rope.setMatrixAt(i*bends+j-1,o.matrix);a.copy(b)
