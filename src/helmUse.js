@@ -42,6 +42,16 @@ export function landingName(g,chart,q,port){
  if(near?.name&&range(q,near)<600)return near.name
  return placeAt(q.x,q.z)?.name||''
 }
+// Aim for the land inside the pin, not the pin itself. The fire can be
+// quite a way up the bank. Use the same spokes and reach as the F prompt.
+export function rowCloser(chart,s,pin){
+ const yaw=pin&&range(s,pin)<240?Math.atan2(pin.x-s.x,s.z-pin.z):s.yaw
+ const mid=Math.round(yaw*20/PI)
+ for(let m=0;m<=120;m+=10)for(const n of [0,-1,1]){
+  const a=(mid+n)*PI/20,d=helmRange.beach+m
+  if(!chart.water(s.x+d*sin(a),s.z-d*cos(a)))return m
+ }
+}
 export function shoreAhead(s,chart,yaw,look){
  // The server samples along 40 spokes. Give the nearest dry sample in
  // front of us priority, even while looking back from the stern.

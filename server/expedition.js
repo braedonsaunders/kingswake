@@ -15,7 +15,7 @@ import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {gangway,canBoard,boardPoint,pierPoint,atWheel} from '../shared/gangway.js'
-import {offset,specs,range} from '../shared/navy.js'
+import {offset,specs,range,beach} from '../shared/navy.js'
 import {walkTo} from './footsteps.js'
 import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,reward,emptyGoods,spillChest} from './goods.js'
@@ -139,7 +139,12 @@ export function expedition(world,p,a){
   let point
   if(s.active){
    delete p.yardFrom
-   if(!fleet.canLand?.(world,p))return notify('Drop anchor clear of danger near a shore')
+   if(!fleet.canLand?.(world,p)){
+    if(!s.anchor)return notify('Drop anchor clear of danger near a shore')
+    if(s.fire||s.board)return notify('Make the ship safe before going ashore.')
+    if(Math.abs(s.speed)>.65)return notify('Wait for the ship to stop.')
+    return notify(beach(chart,s)?'Lose the pursuit before going ashore.':'Row closer to land.')
+   }
    point=findBeach(chart,s)
    if(!point)return notify('No sheltered landing here. Move within 60 m of shore.')
   }else{

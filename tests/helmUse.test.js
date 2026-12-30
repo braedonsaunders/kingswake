@@ -82,3 +82,11 @@ test('a target gets three seconds of help but another hunter can still warn of a
  assert.deepEqual(watch(ship,[e,{...other,chasing:12}],e,e,102,7,true),{brief:false,alert:''})
  assert.match(watch(ship,[e,other],e,e,102,8,true).alert,/Brace now/)
 })
+
+test('the oars lead to the range of the landing prompt, short of the inland mark',async()=>{
+ const {rowCloser}=await import('../src/helmUse.js')
+ const target=at(95),coast={...chart,water:(x,z)=>z>-69}
+ assert.equal(rowCloser(coast,s,target),30)
+ assert.equal(rowCloser(coast,{...s,z:-30},target),0)
+ assert.equal(rowCloser(chart,s,target),undefined)
+})
