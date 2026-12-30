@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail} from '../shared/shipLife.js'
 import {cabinOf,inCabin,shipLocal} from '../shared/cabins.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
@@ -21,7 +21,8 @@ const palm=new T.Vector3(),along=new T.Vector3()
 export function company(root,s,k,deck,detail,wheel){
  const {B,hands,half,width,floorY}=k,foe=s.id<0,folk=[]
  const own=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'],their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
- const count=min(detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
+ const division=s.hull==='dreadnought'?batteries(root,s):null
+ const count=min(division?6:detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
  let helmsman,goose,lastNote=-1,visiting=false
  let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
  const setCast=(g,v)=>g.traverse(o=>{if(o.isMesh){if(o.userData.casts===undefined)o.userData.casts=o.castShadow;if(o.userData.casts)o.castShadow=v}})
@@ -113,6 +114,7 @@ export function company(root,s,k,deck,detail,wheel){
   const hHide=who?partyHide:hide
   helmsman.group.visible=helmsman.group.matrixWorldAutoUpdate=s.wheel!==-1&&!hHide&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
   if(hide){
+   division?.hide()
    if(!wasHide){for(const p of folk)p.group.visible=p.group.matrixWorldAutoUpdate=false;wasHide=true}
    if(!helmsman.group.visible)return
   }else wasHide=false
@@ -160,17 +162,29 @@ export function company(root,s,k,deck,detail,wheel){
   }else visiting=false
   if(host?.goose&&!host.hidden&&far<=half+12){
    if(!goose){
-    goose=single('goose');goose.scale.setScalar(.703)
+    goose=tool('gander')
+    goose.neck=tool('neck');goose.bill=tool('bill')
+    goose.add(goose.neck);goose.neck.add(goose.bill)
+    goose.neck.position.set(0,.194,-.122)
+    goose.bill.position.set(0,.286,-.088)
     root.add(goose)
    }
    const a=host.goose,peck=(host.job==='feed'||host.peck)?.5+.5*sin(t*5.3):0
-   goose.position.set(a.x-.093*peck,a.y,a.z-.074*peck)
-   goose.rotation.set(.51*peck,pi+.51+.22*sin(t*1.47),.061*sin(t*3.5),'YXZ')
+   // Two indignant calls whenever the governor stops feeding him.
+   const phase=t%18,cry=phase>=14.08&&phase<14.83?(phase-14.08)%.4:1
+   const gape=cry<.31?sin(pi*cry/.31):0
+   if(gape&&!goose.calling&&far<15)honk(list?.sound,far)
+   goose.calling=gape>0
+   goose.position.set(a.x,a.y,a.z)
+   goose.rotation.y=.82+.17*sin(t*1.31)
+   goose.neck.rotation.set(.21*gape-1.12*peck,.32*sin(t*2),.084*cos(t*3),'YXZ')
+   goose.bill.rotation.x=-gape*.52
    goose.visible=goose.matrixWorldAutoUpdate=true
   }else if(goose)goose.visible=goose.matrixWorldAutoUpdate=false
   changeWatch(s,t,watch,o)
   makeRoom(s.hull,watch,players)
   companyLife(s,t,watch,o)
+  division?.update(list?.throng,s,t,o,players,guns,far,stepDt)
   folk.forEach((p,i)=>{
    const g=p.group,q=watch[i],previous=g.visible&&p.last
    p.last=q
@@ -223,6 +237,103 @@ export function company(root,s,k,deck,detail,wheel){
  }}
 }
 
+// Share the port's instanced figures and baked joint poses. A gun
+// captain close enough to examine gets the usual fully articulated body.
+function batteries(root,ship){
+ const posts=gunDivisions(),v=new T.Vector3()
+ const gear=new Map(),grip=new T.Object3D(),left=new T.Vector3(),right=new T.Vector3()
+ const hide=()=>{
+  for(const p of posts)p.hand?.hide()
+  for(const m of gear.values())m.visible=false
+ }
+ function serve(throng,hand,q,yaw){
+  const f=q.progress
+  if(f<.12||f>=.72)return
+  const name=f<.37?'sponge':'load'
+  let m=gear.get(name)
+  if(!m){
+   const first=tool(name).children[0]
+   m=new T.InstancedMesh(first.geometry,first.material,posts.length)
+   m.frustumCulled=false;m.count=0;m.held=[]
+   // The man nearest the eye may have been promoted to a live rig
+   // since the deck moved. Use the wrist that is actually being drawn.
+   const local=new T.Matrix4(),wrists=new WeakMap()
+   m.onBeforeRender=()=>{
+    local.copy(root.matrixWorld).invert()
+    for(let i=0;i<m.count;i++){
+     const {hand,yaw}=m.held[i],actor=throng.actor(hand)
+     if(!actor)continue
+     const g=actor.group
+     let bone=wrists.get(g)
+     if(!bone){bone=g.getObjectByName('hand1');wrists.set(g,bone)}
+     grip.position.set(0,-.085,0).applyMatrix4(bone.matrixWorld).applyMatrix4(local)
+     grip.rotation.set(name==='sponge'?-.58:0,yaw,0,'YXZ')
+     grip.updateMatrix()
+     m.setMatrixAt(i,grip.matrix)
+    }
+    m.instanceMatrix.needsUpdate=true
+   }
+   gear.set(name,m);root.add(m)
+  }
+  if(!throng.palm(hand,1,left)||!throng.palm(hand,-1,right))return
+  grip.position.copy(left)
+  if(name==='load')grip.position.lerp(right,.5)
+  grip.position.applyAxisAngle(up,yaw)
+  grip.position.x+=q.x;grip.position.y+=q.y;grip.position.z+=q.z
+  grip.rotation.set(name==='sponge'?-.58:0,yaw,0,'YXZ')
+  grip.updateMatrix()
+  m.held[m.count]={hand,yaw}
+  m.setMatrixAt(m.count++,grip.matrix)
+ }
+ root.release=()=>{for(const p of posts)p.hand?.leave()}
+ function enrol(index,post){
+  const as=post.role==='officer'?'cutthroat':index%3?'docker':'sailor'
+  let n=0
+  const look=outfit(as,()=>hash(index*7+(++n),ship.id))
+  look.style=as==='docker'?0:1
+  look.top=[0xa09579,0x973c2d,0xc3b797,0x324352,0x87634a][index%5]
+  look.bottom=index%2?0x433e35:0x243044
+  const hat=index%4===0?null:{name:index%3?'tuque':'peaked',tint:index%2?0x733428:0x292e33}
+  return {as,look,hat,size:post.row?.82:.92+.12*hash(index,ship.id)}
+ }
+ return {hide,update(throng,s,t,o,players,guns,far,dt){
+  if(!throng||s.hp<=0||!s.crew){hide();return}
+  root.updateMatrix()
+  for(const m of gear.values())m.count=0
+  for(let j=0;j<posts.length;j++){
+   const post=posts[j]
+   if(post.number>s.crew||post.row&&(!o.fight||far>95)){
+    post.hand?.hide()
+    continue
+   }
+   const q=gunDetail(post,t,s,o)
+   if(post.role==='gun'&&guns){
+    const g=post.gun??=guns.find(a=>a.i===post.i&&a.bank===post.bank)
+    const slide=.36*(1-smoothstep(q.progress,.72,.97))
+    if(g&&g.runIn!==slide){g.runIn=slide;g.moving=true}
+   }
+   // Leave the next gun's crew their lane. Step straight inboard or
+   // outboard when a boarder comes down this one.
+   if(!post.row){
+    const e=post.side,reach=post.role==='mate'?1.6:1.1
+    for(const p of players)if(abs(p.z-q.z)<.84&&Math.hypot(p.x-q.x,p.z-q.z,p.y-q.y)<.88){
+     const out=(p.x-post.x)*e
+     q.x=post.x+e*(out<-.9?0:-reach)
+    }
+    if(post.hand?.shown)q.x=post.lastX+clamp(q.x-post.lastX,-2.8*dt,2.8*dt)
+    post.lastX=q.x
+   }
+   const hand=post.hand??=throng.add(enrol(j,post))
+   hand.offset=j*1.93%7
+   const a=q.yaw-s.yaw
+   v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
+   hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
+   if(o.fight&&far<60&&post.role==='gun')serve(throng,hand,q,hand.a+s.yaw)
+  }
+  for(const m of gear.values())m.visible=m.count>0
+ }}
+}
+
 // Save a pose only at a change of occupation. The joints move through
 // the shortest arc even when a hand turns round or stands up from a seat.
 function takePose(p){
@@ -268,7 +379,29 @@ const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
 function tool(name){
  if(!tools.has(name)){
   const b=new Mason()
-  if(name==='telltale'){
+  if(name==='gander'){
+   for(const e of sides){
+    b.tube('plain',0xe38825,[[e*.056,.012,0],[e*.056,.15,0]],.013,7)
+    b.round('plain',0xf0982e,e*.056,.015,-.033,.036,.013,.059,9)
+   }
+   b.round('plain',0xfffdf2,0,.163,0,.111,.114,.197,18)
+   b.tube('plain',0xf3f2e8,[[0,.176,.092],[0,.195,.17],[0,.25,.26]],u=>.075-.063*u,10)
+   for(const e of sides){
+    b.round('plain',0xdcdedb,e*.083,.188,.023,.045,.08,.158,14)
+    for(let j=0;j<4;j++)b.round('plain',j%2?0xecebdf:0xfbf8ed,e*(.108-.005*j),.153+j*.021,.072+.014*j,.016,.023,.10,9)
+   }
+  }else if(name==='neck'){
+   b.tube('plain',0xfffced,[[0,-.033,0],[0,.042,-.025],[0,.11,-.03],[0,.194,-.016],[0,.27,-.034],[0,.308,-.05]],u=>.041+.028*(1-u)**4,14)
+   b.round('plain',0xfffdf3,0,.303,-.056,.053,.058,.072,16)
+   b.round('plain',0xf89523,0,.294,-.134,.031,.02,.056,11)
+   for(const e of sides){
+    b.round('plain',0x241a14,e*.049,.317,-.083,.009,.01,.01,9)
+    b.round('plain',0xffffff,e*.056,.321,-.086,.003,.003,.003,7)
+    b.round('plain',0x6d431a,e*.021,.308,-.139,.004,.003,.008,7)
+   }
+  }else if(name==='bill'){
+   b.round('plain',0xb64a0f,0,-.011,-.045,.029,.011,.051,10)
+  }else if(name==='telltale'){
    b.tube('plain',0x8e5728,[[0,-.075,0],[0,.15,0]],.008,6)
    for(const e of sides)b.tube('plain',e>0?0xc13b24:0xe6c381,[[0,.09+e*.043,0],[.081,.08+e*.04,-.02],[.16,.04+e*.036,.023],[.273,.058+e*.034,.05]],.012,5)
   }else if(name==='dividers'){
@@ -631,6 +764,20 @@ function work(p,q,t,far){
    p.grasp(1,.95);p.grasp(-1,.85)
   }
  }
+}
+
+function honk(sound,far){
+ if(!sound?.fx||sound.options.mute||sound.ctx.state!=='running')return
+ const c=sound.ctx,t=c.currentTime,reed=c.createOscillator(),beak=c.createBiquadFilter(),level=c.createGain()
+ reed.type='sawtooth';reed.frequency.setValueAtTime(314,t)
+ reed.frequency.linearRampToValueAtTime(414,t+.063)
+ reed.frequency.exponentialRampToValueAtTime(261,t+.31)
+ beak.type='bandpass';beak.frequency.value=1190;beak.Q.value=3
+ level.gain.setValueAtTime(0,t)
+ level.gain.linearRampToValueAtTime(.088*(1-far/15),t+.04)
+ level.gain.exponentialRampToValueAtTime(.00001,t+.315)
+ reed.connect(beak).connect(level).connect(sound.fx)
+ reed.start(t);reed.stop(t+.32)
 }
 
 // The steward knows one little dance. The two hands and the hammers

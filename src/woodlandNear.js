@@ -1,4 +1,4 @@
-import {spread} from './woodlandColour.js'
+import {spread,rustAngle} from './woodlandColour.js'
 import {weathering,foliage,naked,snowOn} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {bedding,leafFall} from './woodlandLitter.js'
@@ -264,7 +264,8 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
     if(i===undefined)continue
     n.row=i;n.stamp=stamp;n.batch=put
     if(bare)put.crown(n.pose,n.tone,n.tone,n.tone)
-    else foliage(put.crown,n,n.tone,n.amber??=.74*sin(n.angle*4)+(n.tone-.93)*2.35)
+    else if(n.form%4===0&&n.angle<rustAngle)put.crown(n.pose,n.tone*1.2,n.tone*.8,n.tone*.77)
+    else foliage(put.crown,n,n.tone,n.amber??=(.74*sin(n.angle*4)+(n.tone-.93)*2.35)*(n.form%4===0?.38:1))
    }
   }
   wide.end()

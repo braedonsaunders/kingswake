@@ -11,7 +11,7 @@ export function holdMask(u){
   room.x=0
   const deck=g.walker?.deck
   const ship=deck?.visitor?{id:deck.visitor,hull:deck.hull}:helm.vessel??g.p?.ship
-  if(!ship||helm.gone)return
+  if(!ship||ship.lost||helm.gone)return
   const root=(!helm.ashore&&helm.aboardRoot)||g.drawnHull?.(ship.id)||g.hullRoot?.(ship.id)
   if(!root?.visible)return
   const {x,y,z}=camera.position

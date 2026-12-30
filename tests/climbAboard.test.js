@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
-import {settle} from '../server/navy.js'
+import {settle,pullUp} from '../server/navy.js'
 import {offset,specs} from '../shared/navy.js'
 import {gangway} from '../shared/gangway.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
@@ -11,7 +11,7 @@ const two=(kin=true)=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),west=world.atlas.ports.find(p=>p.id==='west')
  // Iris has not bought a boat yet: that is no reason to be left in the water.
  a.first={s:3};b.first={s:0}
- for(const p of [a,b]){Object.assign(p.ship,{port:'west',active:false,x:west.x,z:west.z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:'west'})}
+ for(const p of [a,b]){pullUp(world,p.ship,west);p.travel=null;world.action(p,{type:'expedition',op:'land',port:'west'})}
  if(kin){world.action(a,{type:'clan',op:'invite',id:b.id});const c=world.w.clans?.[0];if(c)world.action(b,{type:'clan',op:'join',id:c.id});a.kin=[b.id];b.kin=[a.id]}
  const sail=()=>{helm(a);world.action(a,{type:'navy',op:'depart',rev:a.ship.rev,port:'west'});settle(world,a.ship);a.ship.grace=a.ship.ambush=1e9;Object.assign(a.ship,{anchor:true,speed:0,sail:0})}
  const up=()=>{said.length=0;world.action(b,{type:'mate',op:'aboard',id:a.id});return said.find(m=>m.type==='rejoin'&&m.only===b.id)}
@@ -51,4 +51,25 @@ test('a ship of their own left out on the lake is moored, and they are told wher
  Object.assign(own,{active:true,anchor:true,x:a.ship.x+60,z:a.ship.z,hp:own.hp||100});put(1,{swim:true,depth:0})
  assert.equal(up()?.where,'sea');assert.ok(!own.active&&b.own===own)
  assert.ok(said.some(m=>m.only===b.id&&m.text?.startsWith(own.name+' is moored at ')),JSON.stringify(said.map(m=>m.text)))
+})
+test('leaving a moored crew puts you back at the foot of their plank, even on reload',()=>{
+ for(const how of ['leave','captain','reload','restart']){
+  const {world,a,b,up,said}=two()
+  b.first={s:9}
+  const g=gangway(world.atlas,world.w.province,a.ship)
+  b.travel={...g.foot,yaw:0,pitch:0,steps:0}
+  assert.equal(up()?.where,'foot')
+  assert.ok(b.travel.aboard)
+  assert.ok(Math.hypot(b.own.x-g.deck.x,b.own.z-g.deck.z)>10)
+  let p=b
+  said.length=0
+  if(how==='leave')world.action(b,{type:'mate',op:'leave'})
+  if(how==='captain')world.remove(a)
+  if(how==='reload'){world.remove(b);p=world.add('b'.repeat(64),b.name)}
+  if(how==='restart')p=new World(JSON.parse(JSON.stringify(world.save()))).add('b'.repeat(64),b.name)
+  assert.equal(p.ship.id,p.id,how)
+  assert.ok(!p.mate&&!p.travel.aboard&&!p.travel.gang,how)
+  assert.ok(Math.hypot(p.travel.x-g.foot.x,p.travel.z-g.foot.z)<.01,how)
+  if(how==='leave'||how==='captain')assert.ok(said.some(m=>m.type==='rejoin'&&m.only===b.id&&m.where==='foot'&&m.ship===p.id))
+ }
 })

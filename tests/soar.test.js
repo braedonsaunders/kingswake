@@ -1,13 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {stampGround} from '../shared/lakeside.js'
 import {World} from '../server/world.js'
 import {tidings,heed} from '../shared/tidings.js'
+import {canTrade} from '../shared/barter.js'
 import {whereabouts} from '../shared/crewmates.js'
 
 const pose={x:-18390,y:12,z:2271,yaw:1,pitch:-.15,speed:0}
 function together(){
  const world=new World(),a=world.add('watch','Watch'),b=world.add('swift','Swift')
  for(const p of [a,b])p.travel={x:pose.x,z:pose.z,y:world.atlas.height(pose.x,pose.z),yaw:0,pitch:0,steps:0}
+ for(const p of [a,b])stampGround(world.atlas,p.travel)
  const news=tidings(),send=(p,op,q)=>world.action(p,{type:'soar',op,...q})
  news.look(world.snap())
  function client(p){
@@ -133,4 +136,15 @@ test('take-off starts at the feet and a repeated snapshot does not stop a pass',
  assert.equal(knees.y,7);assert.ok(knees.bend>.8)
  w.time+=.25
  assert.equal(draw(),undefined);assert.equal(paths.size,0)
+})
+
+test('a walker can trade with a friend at the same spot only while they are on the ground',()=>{
+ const {b,send,watch,tell}=together()
+ assert.ok(canTrade(watch().other))
+ send(b,'up',pose);tell()
+ const flyer=watch().other
+ assert.ok(flyer.travel)
+ assert.ok(!canTrade(flyer))
+ send(b,'down');tell()
+ assert.ok(canTrade(watch().other))
 })

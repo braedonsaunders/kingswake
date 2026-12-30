@@ -3,7 +3,8 @@ import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
-import {mineEye,mineView} from './earthworks.js'
+import {inDig} from '../shared/lakeside.js'
+import {mineEye,mineView,mineWorks,shaftWorks} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
@@ -245,6 +246,7 @@ export async function province(renderer,chart,g,api,ready){
  const sea=ready?.sea||await highSeas(scene,chart,quality,renderer)
  await nextTask()
  const enclosed=mineView(chart)
+ let sump,ladders
  const coast=ready?.coast||coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
  const inland=ready?.inland||stillWater(scene,chart,sea.uniforms,quality),rapids=ready?.rapids||whitewater(scene,chart,quality,sea.uniforms)
@@ -322,16 +324,17 @@ export async function province(renderer,chart,g,api,ready){
   o.loose?.cloth?.dispose();o.hat?.release?.();o.glasses?.release?.()
   scene.remove(o.group);crew.delete(id)
  }
- function moorings(dt,helm){
+ function moorings(dt,helm,mine=false){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
   // another ship casts off, avoiding two hulls flickering in place.
-  fast.begin()
-  const crewAtPier=helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
-  if(helm.ashore)for(const ship of g.w.fleet.enemies)if((ship.haven||ship.hunt)&&ship.hp>0)crewAtPier.push({ship,berthed:true})
-  for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
+  if(!mine)fast.begin()
+  const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
+  if(!mine&&helm.ashore)for(const ship of g.w.fleet.enemies)if((ship.haven||ship.hunt)&&ship.hp>0)crewAtPier.push({ship,berthed:true})
+  if(!mine)for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
   for(const p of crewAtPier){
-   const s=p.ship
+   if(mine&&(!inDig(chart,p.travel)||Math.hypot(p.travel.x-helm.x,p.travel.y-camera.position.y,p.travel.z-helm.z)>36))continue
+   const s=mine?null:p.ship
    // The one under the helm is drawn there, and two friends aboard are one ship.
    if(s?.active&&s.id!==g.p.ship?.id&&privateIce(g))continue
    if(s&&!g.boarders?.holds(s.id)&&(p.berthed||helm.ashore||(!s.active||p.travel)&&s.id!==g.p.ship?.id)&&(s.active||!moored.has(berthKey(s)))&&Math.hypot(helm.x-s.x,helm.z-s.z)<900){
@@ -395,7 +398,7 @@ export async function province(renderer,chart,g,api,ready){
    other.time=g.w.time
    const busy=air||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
-   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing?{...p,tool:'hands'}:p
+   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief,g.w)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
@@ -406,6 +409,8 @@ export async function province(renderer,chart,g,api,ready){
    if(!air&&p.fishing)angleRod(other,p.fishing,g.clock)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
+  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
+  if(mine)return
   // Anybody just leaving or just coming in, and what is still between her and the pier.
   const leaving=new Set([helm.ashore?null:g.p.ship,...crewAtPier.map(p=>p.ship)])
   for(const s of leaving){
@@ -416,7 +421,6 @@ export async function province(renderer,chart,g,api,ready){
   }
   fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
-  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
  }
  // On foot, let the two sets of surrounding scenery take turns on
  // Low. Keep elapsed time and update both on a turn or a change of place.
@@ -441,7 +445,7 @@ export async function province(renderer,chart,g,api,ready){
   const under=caveDeep(g.walker),mine=helm.mine&&enclosed(camera),isDeep=!!(under?.deep||mine)
   if(mine){
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,true,null,true))
-   g.safe('outposts',()=>outposts.inspect(g,camera))
+   g.safe('outposts',()=>{outposts.update(g,camera,true);outposts.inspect(g,camera)})
   }
   if(cavern)cavern(camera,sea.uniforms)
   else if(!loadingCave&&caves.some(c=>Math.abs(c.x-camera.position.x)<520&&Math.abs(c.z-camera.position.z)<640)){
@@ -529,7 +533,11 @@ export async function province(renderer,chart,g,api,ready){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
-  if(helm.mine)coast.light(lamp,g.w.province.builds)
+  const underground=helm.mine?coast.light(lamp,g.w.province.builds,camera.position,g.clock):0
+  sea.uniforms.underground=underground
+  sea.uniforms.beltLight=underground&&lamp.intensity>0
+  if(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.roofDust||ladders)(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
+  if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
@@ -546,6 +554,11 @@ export async function province(renderer,chart,g,api,ready){
   if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
   if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
+  // The camera can be below the lake and still have a dry roof.
+  if(helm.mine&&!g.swimmer?.submerged){
+   camera.layers.disable(1)
+   sea.uniforms.submerged.value=sea.uniforms.swimming.value=0
+  }
   g.day=sea.uniforms.day.value
   let inside=indoors(camera.position)
   // A house across the green does not make it dark out here.
@@ -639,8 +652,8 @@ export async function province(renderer,chart,g,api,ready){
    }else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    if(landing)yield
-   g.safe('moorings',()=>moorings(dt,helm))
   }
+  if(!isDeep||mine)g.safe('moorings',()=>moorings(dt,helm,mine))
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
@@ -701,6 +714,10 @@ export async function province(renderer,chart,g,api,ready){
   if(landing)yield
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
+  if(underground){
+   sea.uniforms.keyLight.intensity*=1-underground
+   sea.uniforms.fillLight.intensity*=1-underground
+  }
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
   // The final image adds shafts of sunlight to the air, even in a
   // room with no sky. The next sky update restores the outdoor values.
@@ -740,6 +757,7 @@ export async function province(renderer,chart,g,api,ready){
    camera.rotation.x+=.21*Math.sin(Math.PI*2*t)-.21*Math.sin(Math.PI*t)
    camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
   }
+  if(q.floatPost)g.postLean(camera,q)
   if(q.row)g.skiffs.pose(camera,q,dt)
   g.footsteps?.ease(camera)
   // A hand on each stile: the weight goes from one side to the other.
@@ -779,7 +797,7 @@ export async function province(renderer,chart,g,api,ready){
   // until the neighbours have passed through it with their pipelines ready.
   const late=renderer.late
   const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
-  const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&g.mode!=='survey'&&mineEye(chart,camera,q)
+  const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&(g.mode!=='survey'||g.survey.first)&&mineEye(chart,camera,q)
   camera.updateProjectionMatrix()
   const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
   if(starting)return starting

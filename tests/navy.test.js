@@ -5,8 +5,9 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
-import {approach,depthAt} from '../src/navyChart.js'
+import {pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
+import {shore} from '../shared/firstLight.js'
+import {approach,pinCourse,depthAt} from '../src/navyChart.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
 const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
@@ -622,4 +623,75 @@ test('a ship on a sandbank backs off it, and cannot be driven further on',()=>{
   for(let i=0;i<150;i++){act('helm',{helm:.1,oars:-1});advance(w,1)}
   assert.ok(!s.aground,'still on the bank');assert.ok(s.z>start+9,'only got to '+s.z.toFixed(1))
  }
+})
+
+test('a pursuit follows the chosen ship and clears when the hunter turns away',()=>{
+ const t=fixture(),{s,w,f}=t
+ launch(t);w.helms.get(s.id).calm=0
+ Object.assign(s,{x:1500,z:0,anchor:true,speed:0})
+ const e=enemy(f,1620)
+ Object.assign(e,{lock:0,name:'The Long Account',company:5})
+ advance(w,1)
+ assert.equal(pursuer(s,f.enemies),e)
+ assert.equal(pursuer({...s,id:7},f.enemies),null)
+ s.shroud=10;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),null)
+ s.shroud=0;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),e)
+ e.shy=50;e.from=pier;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),null)
+})
+
+test('the first bearing clears the headland and advances without setting the pilot',()=>{
+ const chart=loadAtlas(),s={active:true,x:-22102.51,z:-364.73,hull:'swift',route:[]},need=draught(hulls.swift)
+ assert.equal(channel(chart,s,shore,need),false)
+ const path=pinCourse(chart,s,shore)
+ assert.ok(path.length>1&&range(path.at(-1),shore)<100)
+ assert.ok(path.every((q,i)=>channel(chart,path[i-1]||s,q,need)))
+ assert.equal(pinCourse(chart,{...s,x:s.x+.3},{...shore}),path)
+ const next=pinCourse(chart,{...s,...path[0]},shore)
+ assert.equal(next[0],path[1])
+ assert.deepEqual(pinCourse(chart,s,path[1]).at(-1),path[1])
+ assert.deepEqual(pinCourse(chart,s,null),[])
+ assert.deepEqual(s.route,[])
+ s.route=[{x:-16900,z:1250}]
+ assert.deepEqual(pinCourse(chart,s,shore),path)
+ assert.equal(pinCourse(chart,{...s,pilot:true},shore),s.route)
+ assert.equal(pinCourse(chart,s,null),s.route)
+})
+
+test('the anchor cue catches a narrow shoal and a pin at speed but rests at anchor',()=>{
+ const s={x:0,z:0,yaw:0,speed:14},h=hulls.swift,pin={x:0,z:-45}
+ const reef={height:(x,z)=>Math.abs(z+36)<2?-draught(h)+.1:-10}
+ assert.equal(brakeCue(reef,s,h),'Shoals ahead')
+ assert.equal(brakeCue(blue,s,h,pin),'Destination close')
+ assert.equal(brakeCue(blue,s,h,{...pin,z:-150}),'')
+ assert.equal(brakeCue(blue,{...s,speed:3},h,pin,pin),'Destination close')
+ assert.equal(brakeCue(reef,{...s,speed:3},h,pin),'')
+ assert.equal(brakeCue(reef,{...s,anchor:true},h,pin),'')
+})
+
+test('backing out of Button Bay restores the route to West Reach as soon as the keel clears',()=>{
+ const chart=loadAtlas(),pin=chart.ports.find(h=>h.id==='west')
+ const s={active:true,id:2,hull:'swift',x:-19778.455,z:-711.185,route:[]}
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+ const deep={...s,x:-19790.969,z:-703.906}
+ assert.ok(range(s,deep)<15)
+ assert.ok(pinCourse(chart,deep,pin).length>1)
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+})
+
+test('after a bow strike the raider backs clear and comes round for another broadside',()=>{
+ const t=fixture(),{act,w,s,f}=t
+ launch(t);act('anchor');s.z=-1500;f.seq=2;act('challenge')
+ const e=f.enemies[0]
+ Object.assign(e,{company:2,x:s.x+1,z:s.z+10,yaw:0,speed:0,anchor:false,ramAt:w.w.time})
+ let backed=false,clear=false,returned=false
+ for(let i=0;i<420&&s.active;i++){
+  advance(w,1)
+  if(e.oars<0&&e.speed<0)backed=true
+  if(range(e,s)>50)clear=true
+  if(clear&&e.tactic==='Turning guns'&&e.aimAt>w.w.time)returned=true
+ }
+ assert.ok(backed&&clear&&returned)
 })

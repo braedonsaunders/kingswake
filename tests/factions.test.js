@@ -1,0 +1,270 @@
+import {walkable} from '../shared/lakeside.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {camps,byRoad} from '../shared/marches.js'
+import {companies} from '../shared/factions.js'
+import {DAY} from '../shared/holds.js'
+import {campPoint} from '../shared/combat.js'
+import {rope} from '../shared/bell.js'
+import {occupy,cutRope} from '../server/outlaws.js'
+import {outlawOps} from '../server/combat.js'
+import {taken,reoccupy,support,muster} from '../server/factions.js'
+
+test('the sea and the land have the same friends, even after loading an old lake',()=>{
+ const old=new World().save()
+ delete old.w.factions
+ const world=new World(old),p=world.add('a','One'),q=world.add('b','Two'),r=world.add('c','Three')
+ world.w.clans=[{id:17,with:[p.id,q.id],lead:p.id,asked:[]}]
+ world.factionEvent(p,'chain','payroll')
+ assert.equal(world.factionStanding(q,'chain').mood,-18)
+ assert.equal(world.factionStanding(r,'chain').mood,0)
+ assert.ok(world.factionStanding(q,'gull').mood>0)
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(copy.factionStanding(q,'chain').mood,-18)
+})
+test('the watch returns at a price until its headquarters falls, then the last flag goes for good',()=>{
+ const events=[],world=new World(undefined,m=>events.push(m)),p=world.add('a','One'),w=world.w
+ for(const f of companies){
+  const home=byRoad.get(f.seat),list=camps.filter(c=>c.faction===f.id&&c!==home),s=w.factions[f.id]
+  assert.equal(home.faction,f.id)
+  assert.equal(list.length+1,s.held)
+  const clear=c=>{
+   const e=w.province.encounters[c.id]
+   e.cleared=true;taken(world.marches,c,p)
+   return e
+  }
+  const first=list.shift(),stores=s.stores
+  reoccupy(world.marches,first,clear(first))
+  assert.ok(s.stores<stores&&w.province.encounters[first.id].broken)
+  const base=clear(home)
+  reoccupy(world.marches,home,base)
+  const deputy=w.province.encounters[home.id]
+  assert.equal(deputy.round,1)
+  deputy.cleared=true
+  reoccupy(world.marches,home,deputy)
+  assert.equal(w.province.encounters[home.id],deputy)
+  assert.ok(!s.gone)
+  for(const c of list)clear(c)
+  assert.ok(s.gone)
+  assert.equal(s.held,0)
+  assert.ok(w.province.encounters[first.id].cleared)
+ }
+ assert.equal(events.filter(m=>m.ev==='fallen').length,5)
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ copy.add('a','One');copy.w.time+=10*DAY;muster(copy)
+ for(const s of Object.values(copy.w.factions))assert.ok(s.gone&&!s.men&&!s.held)
+})
+test('every camp has a viable watch and the two specialists can be interrupted',()=>{
+ const world=new World(),p=world.add('a','One'),a=world.marches
+ world.w.time=550
+ for(const c of camps.filter(c=>c.size)){
+  const q=p.travel={...campPoint(c,0,32),id:p.id,yaw:-c.facing,hp:100}
+  q.y=a.t.height(q.x,q.z)
+  occupy(a,c,[q],outlawOps)
+  const crew=a.w.enemies.filter(e=>e.group===c.id)
+  assert.ok(crew.length,c.id)
+  const horn=crew.find(e=>e.special==='bugler'),medic=crew.find(e=>e.special==='medic')
+  assert.ok(medic&&horn,c.id)
+  assert.ok(support(a,horn,q,crew,outlawOps))
+  a.strike(horn,q,1)
+  assert.ok(horn.spent&&!horn.working)
+  Object.assign(horn,{x:medic.x,z:medic.z,hp:10})
+  assert.ok(support(a,medic,q,crew,outlawOps))
+  assert.equal(horn.hp,10)
+  world.w.time+=2.1
+  support(a,medic,q,crew,outlawOps)
+  assert.equal(horn.hp,45)
+ }
+})
+
+import {tickHolds,hearths,prepareHolds} from '../server/holds.js'
+import {tickMarches} from '../server/marches.js'
+import {assaults} from '../shared/raids.js'
+import {struckRaid,boatAt} from '../server/raids.js'
+function town(){
+ const world=new World(),p=world.add('a','One'),{w}=world,v=w.province
+ p.travel={x:-18350,z:2237,y:world.atlas.height(-18350,2237),yaw:0,pitch:0,steps:0}
+ p.goods.wood=2
+ world.action(p,{type:'expedition',op:'plan',kind:'camp',x:-18350,z:2231,r:0})
+ const h=v.holds[0],d=v.hearths[h.id]
+ const step=(n,until)=>{
+  for(let i=0;i<n*10;i++){
+   w.time=Math.round((w.time+.1)*10)/10;tickHolds(world);tickMarches(world)
+   if(until?.())return true
+  }
+  return false
+ }
+ step(300,()=>d.folk.length>=2)
+ while(d.folk.length<5)d.folk.push({...d.folk[0],id:1000+d.folk.length,n:'Guard',j:0,h:0})
+ d.boat=null;d.next=d.callAt=1e9;w.time=DAY+300;d.raidAt=w.time
+ Object.assign(d.stock,{gold:100,wood:80,food:80,stone:60})
+ h.grade=1
+ const call=()=>hearths(world)[h.id].call
+ return {world,w,v,h,p,d,step,call}
+}
+test('a new fire stays quiet, a reprisal waits for an answer and a visitor cannot give one',()=>{
+ const {world,w,h,p,d,step,call}=town()
+ h.grade=0;world.factionEvent(p,'chain','payroll');step(10)
+ assert.ok(!h.warning&&!call())
+ h.grade=1;step(6)
+ assert.equal(h.warning.id,'chain')
+ const q=world.add('q','Visitor'),reply={type:'hold',hold:h.id,op:'parley',company:'chain',say:'talk'}
+ world.action(q,reply)
+ assert.ok(h.warning)
+ const before=d.stock.gold
+ world.action(p,reply)
+ assert.ok(!h.warning&&d.raidAt>w.time+DAY&&!call())
+ assert.equal(d.stock.gold,before)
+})
+test('each wave has a warning and a boat that can be intercepted',()=>{
+ const {world,w,h,p,d,step,call}=town()
+ world.factionEvent(p,'chain','strike')
+ const r=w.factions.chain.ties['p'+p.id]
+ for(let i=0;i<assaults.length;i++){
+  w.time=(Math.floor(w.time/DAY)+1)*DAY+300;d.raidAt=w.time
+  assert.ok(step(8,()=>h.warning),i)
+  assert.equal(h.warning.stage,i)
+  if(i===5)assert.ok(h.warning.camp)
+  if(i===5)w.time=d.raidAt
+  assert.ok(step(60,()=>call()?.k==='raid'),i)
+  assert.equal(call().stage,i)
+  const at=boatAt(d.boat,w.time)
+  assert.ok(struckRaid(world,null,{x:at.x,z:at.z}))
+  assert.equal(r.step,Math.min(6,i+1))
+  step(55,()=>!call()&&!d.boat)
+ }
+})
+test('disconnect with a stranger in town and reload with goods in transit both return the sacks',()=>{
+ const {world,h,p,d,w,step,call}=town()
+ const other=world.add('q','Visitor')
+ other.travel={...p.travel}
+ assert.ok(step(60,()=>call()?.k==='raid'))
+ assert.equal(call().faction,'grubb')
+ assert.ok(step(200,()=>call()?.st==='talk'))
+ const boss=w.province.enemies.find(e=>e.id===call().boss)
+ assert.equal(boss.name,'Captain Grubb')
+ Object.assign(p.travel,{x:boss.x,z:boss.z+1})
+ world.action(p,{type:'hold',hold:h.id,op:'raid',say:'fight'})
+ p.travel.x=h.x+70;other.travel.x=h.x+75
+ assert.ok(step(160,()=>d.sacks&&Object.values(d.sacks).some(n=>n>0)))
+ const [k,n]=Object.entries(d.sacks).find(([,n])=>n>0),back=d.stock[k]+n
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ prepareHolds(copy)
+ assert.equal(copy.w.province.hearths[h.id].stock[k],back)
+ world.remove(p)
+ step(.1)
+ assert.equal(d.stock[k],back)
+ assert.ok(!call()&&!h.warning&&!d.boat)
+})
+
+test('a swimmer can board the Red Sluice jetty and reach the yard through a gap',()=>{
+ const world=new World(),c=byRoad.get('den-mouth'),v=world.w.province
+ const p={...campPoint(c,36.4,0),y:-.59,swim:true,depth:0}
+ for(let i=0;i<100;i++){
+  const u=36.2-i*.23,{x,z}=campPoint(c,u,0)
+  assert.ok(walkable(world.atlas,p,x,z,v,false),'jetty '+u)
+  if(u>25)assert.equal(p.y,.44)
+ }
+ assert.ok(!p.swim&&p.y>0)
+})
+
+test('both portals and the two underground rooms of the Second Shaft connect on foot',()=>{
+ const world=new World(),c=byRoad.get('den-mine'),v=world.w.province
+ const p={...campPoint(c,0,-9),y:4.25}
+ const to=(s,u=0)=>{
+  const {x,z}=campPoint(c,u,-s)
+  assert.ok(walkable(world.atlas,p,x,z,v,false),'shaft '+[s,u,p.y])
+ }
+ for(let i=90;i<=470;i++){
+  to(i/10)
+  if(i===250||i===310){
+   const side=i===250?1:-1
+   for(let j=1;j<=90;j++)to(i/10,side*j/10)
+   assert.equal(p.cave,'secondShaft')
+   assert.ok(p.y>.2&&p.y<.7)
+   for(let j=89;j>=0;j--)to(i/10,side*j/10)
+  }
+ }
+ assert.ok(!p.cave&&p.y>3)
+ for(let i=469;i>=90;i--)to(i/10)
+ assert.ok(!p.cave&&p.y>4)
+})
+
+test('two allies striking the same guard each lose their own pact and bring a reprisal forward',()=>{
+ const {world,w,p,d,step,h}=town(),visitor=world.add('b','Two'),s=w.factions.pines
+ const e={faction:'pines',id:872,hp:100}
+ d.raidAt=w.time+DAY
+ for(const q of [visitor,p]){
+  s.ties['p'+q.id]={ally:true,mood:30,step:0}
+  world.marches.strike(e,q,1)
+  assert.ok(!world.factionStanding(q,'pines').ally)
+  assert.equal(d.raidAt,w.time+(q===visitor?DAY:180))
+ }
+ step(45,()=>h.warning)
+ assert.equal(h.warning.id,'pines')
+})
+
+test('a rival can occupy one empty hideout after three days, without taking the roads or reviving its old owners',()=>{
+ const world=new World(),p=world.add('a','One'),{w}=world
+ w.time=500
+ for(const c of camps.filter(c=>c.faction==='gull')){
+  const e=w.province.encounters[c.id]
+  e.cleared=e.looted=true
+  taken(world.marches,c,p)
+ }
+ const s=w.factions.gull
+ assert.ok(s.gone)
+ w.time+=2*DAY;muster(world);assert.ok(!s.inroad)
+ w.time+=DAY;muster(world)
+ const c=byRoad.get(s.inroad),state=w.province.encounters[c.id]
+ assert.equal(state.garrison,'grubb')
+ assert.ok(c.radius&&c.id!=='den-wreck')
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(copy.w.factions.gull.held,0)
+ assert.equal(copy.w.factions.grubb.held,w.factions.grubb.held)
+ const q=p.travel={...campPoint(c,0,32),id:p.id,yaw:-c.facing,hp:100}
+ q.y=world.atlas.height(q.x,q.z)
+ occupy(world.marches,c,[q],outlawOps)
+ assert.ok(w.province.enemies.some(e=>e.group===c.id&&e.faction==='grubb'))
+})
+
+test('taking down the handler lets the yard dog escape',()=>{
+ const world=new World(),p=world.add('a','One'),c=byRoad.get('den-mill')
+ const q=p.travel={...campPoint(c,0,17),id:p.id,yaw:-c.facing,hp:100}
+ q.y=world.atlas.height(q.x,q.z)
+ world.w.time=700
+ const step=()=>occupy(world.marches,c,[q],outlawOps)
+ step()
+ const crew=world.w.province.enemies.filter(e=>e.group===c.id)
+ const dog=crew.find(e=>e.beast),handler=crew.find(e=>e.special==='handler')
+ world.marches.strike(handler,q,handler.hp)
+ world.w.time+=.1;step()
+ assert.ok(dog.fled&&dog.hp>0&&!dog.wind)
+})
+
+test('a district cleared on an older lake does not need a second last battle',()=>{
+ const old=new World().save()
+ delete old.w.factions
+ for(const c of camps)if(c.faction==='chain'){
+  old.w.province.encounters[c.id]={cleared:true,looted:false,back:500}
+ }
+ const restored=new World(old),v=restored.w.province
+ assert.ok(restored.w.factions.chain.gone)
+ const seat=v.encounters['den-mouth']
+ assert.equal(seat.looted,false)
+ assert.equal(seat.back,undefined)
+ assert.ok(seat.spawned)
+})
+
+test('cutting the quarry bell frees its captive once and costs the Gulls a hand',()=>{
+ const world=new World(),p=world.add('a','One'),g=world.marches,c=byRoad.get('den-quarry')
+ const s=g.w.encounters[c.id],q={id:p.id,...rope(c)},company=world.w.factions[c.faction]
+ q.y=g.t.height(q.x,q.z)
+ s.spawned=true
+ const men=company.men
+ assert.ok(cutRope(g,q,2,()=>true,[c]))
+ assert.ok(s.freed&&s.cut)
+ assert.ok(!cutRope(g,q,2,()=>true,[c]))
+ assert.equal(company.men,men-1)
+})

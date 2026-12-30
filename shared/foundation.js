@@ -45,7 +45,32 @@ export const deepest=1.25
 // none where the ground is low enough already.
 const quarters=[[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]]
 export const grading=(b,site,t)=>quarters.filter(([u,v])=>[-1,0,1].some(i=>[-1,0,1].some(j=>t.height(b.x+u+i,b.z+v+j)>site.y-.3))).map(([u,v])=>({x:b.x+u,z:b.z+v,y:Math.round((site.y+.6)*100)/100,r:2.15,level:Math.round((site.y-.3)*100)/100}))
+// Use the same floor the builder stands on, even if there is another
+// floor or a house directly overhead. Never use a client-supplied height.
+function mineFooting(b,t,plan){
+ const {w,d,cost}=plan
+ const head=b.kind==='lamp'?2.45:b.kind==='deck'?.16:b.kind==='gardenBench'||b.kind.endsWith('Chest')?1:homes[b.kind]?.top??(b.kind==='canopy'?3.7:2.8)
+ let high=-Infinity,low=Infinity
+ const feet=[]
+ const nx=Math.ceil(w*2),nz=Math.ceil(d*2)
+ for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+  const q=at(b,w*(i/nx-.5),d*(j/nz-.5))
+  const y=t.floor(q.x,b.mine,q.z)
+  high=Math.max(high,y);low=Math.min(low,y)
+  feet.push(q)
+ }
+ const y=b.on?b.floor:Number.isFinite(b.datum)?b.datum:high+(b.block?.3:b.kind==='deck'?.11:.01)
+ const site={y,cost}
+ if(!b.on&&b.kind!=='wall'&&(b.block||homes[b.kind]))site.baseDepth=Math.max(.45,Math.ceil((y-low+.28)*4)/4)
+ if(b.block)site.cost={wood:2,stone:3+Math.ceil(site.baseDepth*2)}
+ if(!Number.isFinite(y)||Math.abs(y-b.mine)>1.2||high-low>1.4||y<high-.04)return {...site,error:'Level the rock under the plan'}
+ for(const q of feet)for(let dy=.08;dy<=head+.25;dy+=.3)
+  if(t.solid(q.x,y+Math.min(dy,head),q.z))return {...site,error:'Clear the wall or ceiling first'}
+ return site
+}
+
 export function footing(b,t,plan){
+ if(Number.isFinite(b.mine))return mineFooting(b,t,plan)
  const {w,d,cost}=plan
  if(b.on){
   const drop=homes[b.kind]&&b.kind!=='wall'?b.floor-b.ledge:0

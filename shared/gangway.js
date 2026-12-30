@@ -70,6 +70,11 @@ export function canBoard(g,q,s){
  if(g.foot)return abs(q.y-g.foot.y)<.9&&hypot(g.foot.x-q.x,g.foot.z-q.z)<(g.at?L/2+3:12.6)
  return !!g.distant&&hypot(g.distant.x-q.x,g.distant.z-q.z)<7
 }
+export function pierPoint(g){
+ const to=g?.foot||g?.distant
+ if(!to)return null
+ return {x:to.x,z:to.z,y:to.y,yaw:g.foot?atan2(to.x-g.deck.x,g.deck.z-to.z):to.yaw,pitch:-.05,steps:0}
+}
 export function boardPoint(g){
  return {...g.deck,aboard:true,yaw:atan2(g.helm.x-g.deck.x,g.deck.z-g.helm.z),pitch:-.05,steps:0}
 }

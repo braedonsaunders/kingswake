@@ -1,3 +1,4 @@
+import {chapter,destination,nearReeds} from '../shared/reeds.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
@@ -15,7 +16,7 @@ import {icon} from './icons.js'
 import {pad,buttonNames} from './pad.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
 import {makeRouteBook} from './routeBook.js'
-import {townSteps,stepsHTML} from './townSteps.js'
+import {townSteps,stepsHTML,arrivals} from './townSteps.js'
 import {wares} from '../shared/market.js'
 import {helloOf,dayOf,gifts,asks as favours} from '../shared/townLife.js'
 import {forecast} from '../shared/skies.js'
@@ -90,7 +91,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  // Somebody in particular, wherever they have got to.
  let looking=null
  const trade=makeRouteBook({g,send,chart})
- const pages=makeTownBook({g,send,slots,called,jobName,arrivals:(...a)=>arrivals(...a),trade,seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
+ const pages=makeTownBook({g,send,slots,called,jobName,arrivals:(h,d,t)=>arrivals(h,d,t,g.w.time),trade,seek(id,q){looking={hold:id,id:q,at:g.clock};resume();note('Follow the round mark')}})
  function sought(){
   if(!looking)return null
   const d=data(looking.hold),q=d&&[...d.folk,...d.kids||[]].find(q=>q.id===looking.id),f=g.holds.live.get(looking.hold)?.folk.get(looking.id);if(!q||!g.walker||g.clock-looking.at>240)return looking=null
@@ -138,7 +139,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(page==='morning')return
   const h=hold(open),d=data(open);if(!h||!d)return resume()
   const {worn,wornRev,boat,trade,...life}=d,builds=g.w.province.builds
-  const key=JSON.stringify([tab,h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>(b.up?.count||'')+'/'+(b.makes||'')+':'+(b.joinRev||0)+':'+(b.furniture?.map(f=>f.id+'.'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')).join(','),(tab==='routes'||tab==='work')&&floor(g.w.time/10)])
+  const key=JSON.stringify([tab,(tab==='town'||h.warning)&&floor(g.w.time/5),tab==='companies'&&[g.w.factions,floor(g.w.time/5)],h,g.players.map(p=>p.name),{...life,folk:d.folk.map(q=>[q.id,q.j,q.h,q.g,q.m,q.wed,q.ups])},!!boat,Object.values(h.stock).map(floor),builds.length,builds.map(b=>b.done?b.level||0:b.count).join(''),builds.map(b=>(b.up?.count||'')+'/'+(b.makes||'')+':'+(b.joinRev||0)+':'+(b.furniture?.map(f=>f.id+'.'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')).join(','),(tab==='routes'||tab==='work')&&floor(g.w.time/10)])
   if(!force&&(key===last||dialog().querySelector('button:active')))return;last=key
   const t=state(h),scroll=dialog().querySelector('.hb-body')?.scrollTop||0,list_=dialog().querySelector('.rt-body')?.scrollTop||0,names=pages.tabs(h,d,t);if(!names.some(([k])=>k===tab))tab='town'
   const typing=document.activeElement?.id==='hb-name'&&document.activeElement.value,focus=document.activeElement?.dataset?.hb
@@ -162,14 +163,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const r=pages.click(k,h,d);if(r==='leave')return resume();if(r)draw(true)
   }
  }
- function arrivals(h,d,t){
-  if(d.boat?.k==='settlers'&&!d.boat.ok&&g.w.time<d.boat.in)return 'A boat is on its way in.'
-  const n=d.folk.length;if(n>=grades[h.grade].most)return 'Full, for a '+grades[h.grade].name.toLowerCase()+'. Grow, and more will come.'
-  if(!n)return ''
-  if(t.beds<=n)return '<b>Nobody else will come until there is a bed for them.</b> A cabin sleeps two.'
-  if(h.stock.food<n)return '<b>Nobody sails to a place without food.</b> Put some by.'
-  return 'There is a bed waiting. A sail could turn in at any time.'
- }
+
 
  // ---- News ------------------------------------------------------------------
  // Whoever lights the fire says what the place is called.
@@ -187,6 +181,14 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   form.onsubmit=e=>{e.preventDefault();const name=input.value.replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim();const chosen=name.length>1?name:was;done=true;send('hold',{hold:h.id,op:'rename',name:chosen,christen:true});resume();tell(chosen)}
   // Closing the page keeps the name it has.
   const wait=setInterval(()=>{if(done||!form.isConnected){clearInterval(wait);end()}},300)
+ }
+ function reeds(q){
+  for(const h of g.w.province.holds||[]){
+   const r=data(h.id)?.reeds
+   if(!r||!nearReeds(r,q)||!manages(h,g.p))continue
+   const {action,at}=chapter(r),step=r.step
+   return {text:action,go:()=>at==='fire'?book(h.id,'town'):send('hold',{hold:h.id,op:'reeds',step})}
+  }
  }
  const pendingFound=new Map()
  const bookKey=()=>pad.on?'Hold '+buttonNames[pad.map.wheel]+' · Town book':'G · Town book'
@@ -217,10 +219,20 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    return
   }
   if(m.op==='dawn'){dawned=m;if(!g.resting&&close)say('Day '+m.day+' in '+m.name,m.news[0]||(m.cold?'It was a cold night. The woodpile is empty.':m.hungry?'There is nothing for breakfast.':''),{kind:'Morning',note:[m.asks?m.asks+(m.asks===1?' thing':' things')+' asked for today':'',bookKey()].filter(Boolean).join('  ·  '),time:6.5});return}
+  if(m.op==='reeds'&&(close||m.by===g.p.id)){
+   const r=data(h.id)?.reeds
+   if(m.by===g.p.id&&r){
+    const pin=destination(r)
+    if(pin&&(!g.p.waypoint||['boat','school','hives','quay','fire'].some(k=>distance(g.p.waypoint,r[k])<1)))send('waypoint',{op:'set',x:pin.x,z:pin.z,name:pin.name})
+    else if(!pin&&g.p.waypoint&&distance(g.p.waypoint,h)<1)send('waypoint',{op:'clear'})
+   }
+   say(m.title,m.text,{kind:safe(h.name),note:chapter(r)?.hint,time:11,now:m.by===g.p.id})
+   g.sound?.play('page',.7)
+  }
   if(!close&&!['grade','left','wed','matter'].includes(m.op))return
   if(m.op==='tag'&&m.by===g.p.id&&m.ev!=='go'){const q=d_(h).kids?.find(q=>q.id===m.q);if(q)note(m.ev==='caught'?'Caught '+firstOf(q)+(m.gift?'  ·  They give you '+m.gift:''):firstOf(q)+' got away')}
   if(m.op==='matter'){say(m.title,'Two of them have fallen out over it. They would like to know what you think.',{kind:'Something to settle in '+m.name,note:bookKey(),time:7});g.sound?.play('page',.7)}
-  if(m.op==='settled'){say(m.title,m.text,{kind:'Settled',time:7});g.sound?.play('page',.6)}
+  if(m.op==='settled'){say(m.title,m.text,{kind:'Settled',time:7,note:m.afloat?bookKey()+'  ·  The boat in the reeds':''});g.sound?.play('page',.6)}
   if(m.op==='asked'){say(m.name.split(' ')[0]+' is pleased','“'+m.text+'”',{kind:'Asked for, and done',note:'+'+m.gold+' crowns',time:6});g.sound?.play('success',.7)}
   if(m.op==='halfway')note(favours[m.ask.k]&&m.ask.k==='tale'?'That is a story for the fire at '+h.name:'They will want to hear about that at home');
   if(m.op==='gift'){const o=gifts.find(o=>o.id===m.gift);say(o.name,o.text,{big:true,kind:'From everybody in '+m.name,time:9});g.sound?.play('victory',.7)}
@@ -266,7 +278,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const h=near();if(!h||!data(h.id))return null
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
-  const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h))
+  const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h),g.w.time)
   let text=''
   if(d.folk.length&&h.stock.food<1)text='Nobody has anything to eat'
   else if(d.matter)text='Something to settle  ·  <kbd>G</kbd>'
@@ -341,5 +353,5 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
   write('build-soil',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }
- return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,shelves,planLabel,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
+ return {reeds,short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,shelves,planLabel,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
 }

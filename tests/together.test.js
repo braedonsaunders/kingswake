@@ -141,7 +141,7 @@ test('a road party answers once and has only one reward and one purse',()=>{
 })
 
 test('a second caller cannot turn or release the worker and each friend gets their own warning',()=>{
- const {world,a,b}=pair(),w=world.w,x=-18390,z=2271
+ const {world,a,b}=pair(),w=world.w,x=-18350,z=2231
  w.time=700
  a.travel={x,z:z+6,y:world.atlas.height(x,z+6),steps:0,yaw:0,pitch:0};a.goods.wood=2
  world.action(a,{type:'expedition',op:'plan',kind:'camp',x,z,r:0})

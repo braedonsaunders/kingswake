@@ -181,7 +181,7 @@ test('earlier strokes keep both floors, the dam and the open pit through save an
   assert.equal(t.floor(x,0,z),-.3)
   assert.equal(t.floor(x+.9,0,z),-.6)
   assert.equal(t.height(x+6,z),2)
-  assert.equal(t.height(x,z),atlas.height(x,z))
+  assert.equal(t.height(x,z),atlas.heightBeforeSurvey(x,z)) // an old mine keeps the ground it was dug in
   assert.ok(t.solid(x,-2,z)&&!t.solid(x,-4,z)&&t.solid(x,-.5,z)&&!t.solid(x,1,z))
   assert.equal(t.water(x,z),false)
  }

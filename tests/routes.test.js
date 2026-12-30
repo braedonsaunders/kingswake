@@ -33,6 +33,13 @@ test('a route has two ends, a landing at both, and goods that are sold there',()
 test('nobody can empty a market by buying and selling back',()=>{
  const d=store({gold:5000,...Object.fromEntries(wareKeys.map(k=>[k,900]))})
  for(const k of wareKeys){
+  if(['mouldstone','wheelstone','concentrate'].includes(k)){
+   assert.ok(!setPrice(d,k,{sell:wares[k].base}))
+   assert.ok(setPrice(d,k,{buy:wares[k].base,to:2000}))
+   assert.equal(forSale(d,k),0)
+   assert.equal(asksFor(d,k,10),null)
+   continue
+  }
   assert.ok(!setPrice(d,k,{sell:wares[k].base,buy:wares[k].base}));assert.ok(setPrice(d,k,{sell:wares[k].base,buy:wares[k].base-1,to:2000}))
   for(const n of [1,3,7,50,99,100,640])assert.ok(givesFor(d,k,n)<=asksFor(d,k,n),k+n)
   const [low,high]=bounds(k);setPrice(d,k,{sell:1e9,buy:.001});assert.deepEqual([priceOf(d,k).sell,priceOf(d,k).buy],[high,low])
@@ -52,4 +59,12 @@ test('no place can make everything',()=>{
  for(const [kind,list] of Object.entries(makes)){assert.equal(madeAt({kind}),list[0]);for(const k of list)assert.equal(makeError(kind,k,rich),'')}
  assert.match(makeError('woodyard','sugar',poor),/maples/);assert.match(makeError('fishery','fish',poor),/shallow/);assert.match(makeError('garden','grain',poor),/soil/);assert.match(makeError('garden','cloth',rich),/Nobody/)
  const all=new Set(['stone','ore',...Object.values(makes).flat()]);assert.ok(!all.has('cloth')&&!all.has('furs'))
+})
+
+test('no harbour or town can send a barge to fetch a deep find',()=>{
+ const a={id:1},b={id:2,x:0,z:0},v={holds:[a,b],builds:[{kind:'wharf',done:true,x:0,z:0}]}
+ for(const bring of ['mouldstone','wheelstone','concentrate'])for(const to of [townId(b),...Object.keys(trades)]){
+  assert.ok(!fetchable(to).includes(bring))
+  assert.ok(routeError(v,a,{to,send:'best',bring}))
+ }
 })

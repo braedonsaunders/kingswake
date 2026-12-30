@@ -123,7 +123,7 @@ const kinds={
  // Green lace to the ground, turned up at every tip.
  11:{radius:.27,count:86,low:.75,high:14.5,spread:f=>.3+2.05*(1-f)**.72,rise:(f,r)=>.35+.5*f+.4*(r()-.5),bow:-.34,size:1.02,bark:hide([1.15,.98,.86])},
  // A clean orange bole, and all its needles at the top in round tufts.
- 12:{radius:.34,count:40,low:7.1,high:14.4,spread:f=>2.9*sqrt(max(.1,1-((f-.28)/.8)**2)),rise:(f,r)=>.35+1.1*f+.7*(r()-.5),bow:-.18,size:1.12,stubs:7,
+ 12:{radius:.15,count:44,low:3.5,high:14.4,spread:f=>2.9*sqrt(max(.1,1-((f-.28)/.8)**2)),rise:(f,r)=>.35+1.1*f+.7*(r()-.5),bow:-.18,size:1.12,stubs:7,
   bark:y=>{const k=min(1,max(0,(y-1.2)/6));return [1.18+.55*k,.93+.1*k,.8-.16*k]}},
  // Drowned or burnt, and silver ever since.
  13:{radius:.24,count:17,low:3.1,high:11.4,wobble:.22,spread:(f,r)=>(2.1-1.3*f)*(.4+.9*r()),rise:(f,r)=>-.35+.9*(r()-.5),bow:-.2,size:.7,stubs:14,broken:12.2,bark:hide([1.05,1.07,1.12],.86)},
@@ -156,11 +156,11 @@ export function shape(form,level,twigs){
  // An elm is all fork and fountain. It has nothing to spare.
  const close=level===2,away=level===0&&!own?.vase
  const kind=own?.like??form%4,sheet=own?.sheet??(form===5||form===6?form-4:form),pine=kind===0,spruce=kind===3,birch=!own&&kind===1||form===9,hardwood=birch||kind===2
- const large=form>=4&&!own,fir=form===7,dead=form===13
+ const tiered=form===0||form===4||form===12,large=form>=4&&!own,fir=form===7,dead=form===13
  // What the next plainer model of this tree does with the same boughs.
  const further=level?level-1:null,awayNext=further===0&&!own?.vase,folds=further!==null&&!(level===1&&own?.vase)
  const leaves=strips(folds),wood=strips(folds)
- const baseRadius=own?.radius??[.383,.192,.336,.25][kind]
+ const baseRadius=own?.radius??(pine?(large?.18:.14):[.383,.192,.336,.25][kind])
  const lean=crownLean[form]??.2,wobble=own?.wobble??0,top=own?.broken??14.9
  function spine(y){
   const t=max(0,y/15)
@@ -217,32 +217,37 @@ export function shape(form,level,twigs){
  const bend=vase?[0,.3,.6,.92]:[0,.49,.87]
  const count=own?.count??(hardwood?22:pine?49:68)
  // Where the live crown sits, for the light on it.
- const lowest=own?own.low:hardwood?4.2:pine?(large?6.2:5.3):fir?1.6:3,highest=(own?own.high:hardwood?15.6:15)+(vase?5:0)
+ const lowest=own?own.low:hardwood?4.2:pine?(large?3.6:1.6):fir?1.6:3,highest=(own?own.high:hardwood?15.6:15)+(vase?5:0)
  const middle=spine((lowest+highest)/2)
  // Wide, flat sprays have more of their area at the tips. Centre the
  // colour shift on their own mean so a tree keeps its colour as it folds.
  const mean=hardwood?(close?.68:.70):(close?.7:.78)
  const crown={mean,tint:summer[own?.sheet??form],x:middle.x,y:middle.y-(hardwood?.4:1.6),z:middle.z,h:(highest-lowest)/2+(hardwood?.7:1.9),
-  r:own?.r?own.r:hardwood?(vase?5.4:birch?3.3:4.5)*(own?1:1):pine?3.9:fir?3:2.4,...hardwood?{k:.72,c:.62,u:.2,d:.3}:{k:.5,c:.55,u:.42,d:.42}}
+  r:own?.r?own.r:hardwood?(vase?5.4:birch?3.3:4.5)*(own?1:1):pine?3.9:fir?3:2.4,...hardwood?{k:.72,c:.62,u:.2,d:.55}:{k:.5,c:.55,u:.42,d:tiered?.78:.42}}
  for(let j=0;j<count;j++){
   const f=j/count
   const a=j*2.399+.68*r(),out=V(cos(a),0,sin(a)),side=V(-sin(a),0,cos(a))
-  // Prevailing wind leaves an old white pine with outstretched, layered
-  // boughs. Balsam fir sweeps up from well below the spruce's crown.
-  const whorl=pine&&!own?.31*sin(f*38+.35*sin(f*17)):0
-  const y=own?own.low+(own.high-own.low)*f:hardwood?2.95+10.27*f:pine?(large?6.38:5.45)+(large?8.24:9.19)*f+whorl:fir?1.75+12.91*f:3.28+11.38*f
-  const from=spine(y+(r()-.5)*(pine?.36:.65))
-  const spread=own?own.spread(f,r):pine?4.21-2.88*f**2:fir?3.64-3.02*f:spruce?2.71-2.14*f:birch?3.1-1.91*f*f:4.01-2.19*f*f
-  const exposure=large&&pine?.89+.39*cos(a):1
+  // Several limbs share each year's growth. Keep the leaders fine
+  // and leave daylight between the older, nearly horizontal fans.
+  const tier=tiered?Math.floor(j/5)/Math.floor((count-1)/5):f
+  const y=tiered?lowest+(14.75-lowest)*tier+.25*sin(17*tier+.8*cos(a)):
+   own?own.low+(own.high-own.low)*f:hardwood?2.65+10.57*f:fir?1.75+12.91*f:3.28+11.38*f
+  const from=spine(y+(r()-.5)*(tiered?.58:.65))
+  // Long windward plumes flank the broken leaders of a white pine.
+  // Red pine holds a smaller rounded crown higher up the bole.
+  const spread=form===12?3.14*sqrt(max(.09,1-((tier-.59)/.58)**2)):
+   tiered?3.94*sqrt(max(.07,1-((tier-.31)/.74)**2))*(.96+.1*sin(21*tier+.6)):
+   own?own.spread(f,r):fir?3.64-3.02*f:spruce?2.71-2.14*f:birch?3.1-6.1*(f-.46)**2:4.01-7.4*(f-.46)**2
+  const exposure=tiered&&form!==12?.94+(large?.29:.19)*cos(a)+.08*sin(3*a):1
   // Nothing at the very top is old enough to be long. One flat bough up there
   // sits on the tree like a hat.
   const crest=hardwood||dead?0:max(0,(f-.72)/.28)
   const radius=spread*exposure*(.58+.56*r())*(1-.5*crest)
-  const rise=own?own.rise(f,r):hardwood?(2.47+r()*2.4)*(1-.48*f):pine?.04+.82*f+.57*(r()-.5):fir?.07+.75*f+.63*(r()-.5):-.98+1.79*f+.6*(r()-.5)
-  const curve=(r()-.5)*radius*.49,bow=own?own.bow*(1-f*.6):hardwood?.42:(pine?-.66:fir?-.27:-.49)*(1-f)
+  const rise=tiered?.2+.65*tier+.52*(r()-.5)+(j%5===1&&tier>.55&&tier<.9?1.52:0):own?own.rise(f,r):hardwood?(2.47+r()*2.4)*(1-.48*f):fir?.07+.75*f+.63*(r()-.5):-.98+1.79*f+.6*(r()-.5)
+  const curve=(r()-.5)*radius*.49,bow=tiered?-.34*(1-.56*tier):own?own.bow*(1-f*.6):hardwood?.42:(pine?-.66:fir?-.27:-.49)*(1-f)
   const at=vase?t=>from.clone().addScaledVector(out,radius*t**1.75).addScaledVector(side,curve*t*t).addScaledVector(up,rise*(t-.18*t*t*t)):
    t=>from.clone().addScaledVector(out,radius*t).addScaledVector(side,curve*t*t).addScaledVector(up,rise*t+4*bow*t*(1-t))
-  const tilt=(r()-.5)*(pine?1.06:1.49),light=(.69+.54*r())*(.69+.47*f)*(dead?1.1:1)
+  const tilt=(r()-.5)*(tiered?.8:1.49),light=tiered?(.94+.37*r())*(.89+.23*f):(.69+.54*r())*(.69+.47*f)*(dead?1.1:1)
   // The heart of this bough's own tuft of leaves.
   const clump=at(hardwood?.72:.6);clump.y-=hardwood?.35:.5
   const thick=(vase?.21:hardwood?.149:.096)*(1-.68*f)*(own?.fine??1)
@@ -265,7 +270,7 @@ export function shape(form,level,twigs){
    // leaves and not along the edges of flat fans.
    for(let k=0;k<(vase?28:26);k++){
     const u=vase?.55+.47*r():.3+.72*r(),dir=k%2?-1:1,start=at(u)
-    const size=(birch?.98:1.22)*(own?.size??1)*(.6+.7*r())*(1.18-.36*f)
+    const size=(birch?.94:1.12)*(own?.size??1)*(.6+.7*r())*(1.18-.36*f)
     const lift=vase?-.34+r()*.9:birch&&k%3===0?-.62:-.3+r()*1.25
     const face=V((start.x-crown.x)/crown.r,(start.y-crown.y)/crown.h+.12,(start.z-crown.z)/crown.r).normalize()
     face.addScaledVector(side,(r()-.5)*2).addScaledVector(up,(r()-.5)*2).normalize()
@@ -290,12 +295,12 @@ export function shape(form,level,twigs){
     branchCard(leaves,start,to,across,out,width,bow_,sheet,light,steps,crown,clump,.14,folds?has(further)?like(further):null:undefined)
    }
   }else{
-   const size=(.74+.47*radius)*(own?.size??1)*(1-.34*crest)
+   const size=(.74+.47*radius)*(tiered?.94:own?.size??1)*(1-.34*crest)
    const main=l=>l||j%2===0||own||fir,whole=at(1.12),broad=rolled(side,tilt),like=l=>[whole,broad,size*(l===2?1:l===0?own||fir?1.42:1.95:1.24),bow,l===2?3:1]
    if(main(level))branchCard(leaves,from,whole,broad,out,like(level)[2],bow,sheet,light,like(level)[4],crown,clump,0,folds?main(further)?like(further):null:undefined)
    if(!dead)for(const dir of [-1,1]){
     const end=at(.83+r()*.23).addScaledVector(side,dir*size*.45)
-    end.y+=r()*.77-.21
+    end.y+=tiered?r()*.36-.08:r()*.77-.21
     if(fir)end.y+=.2
     const has=l=>l===2||l===1&&(j+(dir>0?1:0))%2===0
     if(has(level)){const flat=rolled(side,tilt+dir*1.19);branchCard(leaves,at(.21),end,flat,out,size*.86,bow*.65,sheet,light*(fir?1.33:1.13),close?2:1,crown,clump,0,folds?has(further)?[end,flat,size*.86,bow*.65,1]:null:undefined)}
@@ -305,7 +310,7 @@ export function shape(form,level,twigs){
  // The leader: this year's growth, straight up out of the middle.
  if(!hardwood&&!dead&&!vase)for(let k=0;k<(away?2:3);k++){
   const a=k*1.05+form,side=V(cos(a),0,sin(a)),h=(own?own.high:pine?14.6:14.7)-1.5
-  branchCard(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),pine&&!own?1.25:.86,0,sheet,1.12,1,crown,spine(h),0,folds&&further===0&&k===2?null:undefined)
+  branchCard(leaves,spine(h),spine(h+2.2).add(V(.12*sin(a*3),0,.12*cos(a*3))),side,V(-sin(a),0,cos(a)),tiered?.82:.86,0,sheet,1.12,1,crown,spine(h),0,folds&&further===0&&k===2?null:undefined)
  }
  const body=wood.finish()
  // Keep the trunk and roots solid when the eye passes through a branch.

@@ -1,3 +1,4 @@
+import {settleCities} from './cities.js'
 // The yards beside the roads: buying, selling, having one's own fetched, and
 // everybody keeping out from under the wheels.
 import {absent} from '../shared/citizens.js'
@@ -153,9 +154,10 @@ export const layout=4+sites.filter(s=>s.land).length
 export function initDealers(world,saved){
  const land=world.w.province
  if(saved&&land.roadside!==layout){
-  const lost=sites.filter(s=>s.way&&(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||(land.holds||[]).some(h=>hypot(h.x-s.x,h.z-s.z)<120))).map(s=>s.id)
+  const lost=sites.filter(s=>s.way&&!s.city&&(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||(land.holds||[]).some(h=>hypot(h.x-s.x,h.z-s.z)<120))).map(s=>s.id)
   if(lost.length)land.wayGone=[...new Set([...(land.wayGone||[]),...lost])]
  }
+ settleCities(world,saved)
  retire(land.wayGone||[])
  if(saved&&land.roadside!==layout){
   for(const v of Object.values(land.vehicles))if(v.kind!=='plane'&&machines[v.kind])standClear(world,v)
@@ -173,7 +175,7 @@ export function initDealers(world,saved){
 }
 function standClear(world,v){
  const {atlas}=world,land=world.w.province,others=Object.values(land.vehicles).filter(o=>o!==v)
- const near=sites.some(s=>s.way&&!s.gone&&abs(s.x-v.x)<s.r+6&&abs(s.z-v.z)<s.r+6),road=track(v.x,v.z,1)
+ const near=sites.some(s=>s.way&&!s.city&&!s.gone&&abs(s.x-v.x)<s.r+6&&abs(s.z-v.z)<s.r+6),road=track(v.x,v.z,1)
  if(!near&&!road||!siteBlocked(v.x,v.y,v.z,land.sites)&&!pressed(land,v.x,v.z,v.y,{ride:v.id})&&abs(v.y-atlas.height(v.x,v.z))<.25)return
  const fits=q=>{q.y=atlas.height(q.x,q.z);return q.y>.3&&!track(q.x,q.z,2.4)&&!others.some(o=>overlap(o,q,.4))&&fitsOnLand(atlas,land,q,{...q},true)}
  for(let r=0;r<70;r+=1.5)for(let j=0,n=r?ceil(2*PI*r/2.2):1;j<n;j++){

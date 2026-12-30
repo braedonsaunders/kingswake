@@ -1,3 +1,4 @@
+import {initFactions,muster,factionEvent} from './factions.js'
 import {caveById,caveMouthSpot} from '../shared/caves/index.js'
 import {leaveLoot,tickLoot} from './loot.js'
 import {tickField} from './field.js'
@@ -15,7 +16,7 @@ import {district} from '../shared/streets.js'
 import {portOf} from './navy.js'
 import {planks} from '../shared/harbours.js'
 import {findBeach} from '../shared/expedition.js'
-import {townAt} from '../shared/lakeside.js'
+import {townAt,inDig} from '../shared/lakeside.js'
 import {loose} from './archery.js'
 import {guardTick,putOff} from './steamers.js'
 import {boarderTick,thrownBack} from './boarders.js'
@@ -61,6 +62,8 @@ export function initMarches(world){
   },
   strike(e,q,n){
    if(e.contact||e.hp<=0||e.yield)return
+   if(e.working){delete e.working;e.spent=true}
+   if(e.faction&&!q.ally&&q.id&&!e.group?.startsWith?.('raid:'))factionEvent(world,q,e.faction,'strike')
    e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)
    // Some of them know when they have had enough.
    if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}
@@ -73,6 +76,7 @@ export function initMarches(world){
   // One thing to be told, for everybody who was there.
   spoils(c,who,haul){
    const p=world.active.get(who.id),marks=haul?.marks??6+c.rank*3,goods=haul?.goods||c.reward
+   if(c.faction)factionEvent(world,p,c.faction,'payroll')
    reward(world,p,{...goods,gold:(goods.gold||0)+marks})
    if(haul?.weapon){
     const k=haul.weapon,grade=Math.max(2,+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,100):null
@@ -94,6 +98,7 @@ export function initMarches(world){
  }
  initHunt(area)
  initCombat(area)
+ initFactions(world)
  initJustice(world)
 }
 // The ferryman takes whoever fell back to the nearest safe pier.
@@ -142,7 +147,7 @@ export function leaveRoad(world,p){
  resetCombat(area,p)
 }
 export function marchAction(world,p,a){
- if(!p.travel||p.travel.swim||p.hp<=0)return
+ if(!p.travel||p.travel.swim||p.hp<=0||inDig(world.atlas,p.travel,1.9))return
  const area=world.marches,q=avatar(p)
  area.active.set(p.id,q)
  const {combat}=area,cuts=combat.cuts.length,shots=combat.shots.length
@@ -182,10 +187,11 @@ function neighbourhood(builds){
  return (x,z)=>cells.get(Math.floor(x/128)*1024+Math.floor(z/128))||empty
 }
 export function tickMarches(world){
+ muster(world)
  tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){
-  if(p.travel&&!p.flight&&!p.soar){
+  if(p.travel&&!p.flight&&!p.soar&&!inDig(world.atlas,p.travel,1.9)){
    const q=avatar(p),last=(area.steps??=new Map()).get(p.id)
    if(last&&distance(q,last)>.05)q.moving=w.time
    area.steps.set(p.id,{x:q.x,z:q.z});area.active.set(p.id,q)

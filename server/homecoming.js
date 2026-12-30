@@ -52,5 +52,10 @@ export function homecoming(world,p,now=Date.now()){
  const lines=(v.holds||[]).flatMap(h=>(v.hearths?.[h.id]?.log||[]).filter(o=>o[0]>l.t&&told.has(o[2])).map(o=>({t:o[0],at:h.name,text:o[1]}))).sort((a,b)=>b.t-a.t).slice(0,4).reverse().map(({at,text})=>({at,text}))
  const folk=count(world)-l.folk,said=(world.said||[]).filter(m=>m.id!==p.id&&m.at>l.at).slice(-6).map(({name,text})=>({name,text}))
  if(!others.length&&!built.length&&!lines.length&&!folk&&!said.length&&!Object.keys(stock).length)return null
- return {hours:round((now-l.at)/36e5),days:floor((w.time-l.t)/2400),others:others.slice(0,5),built,stock,folk,lines,said}
+ // A full granary across the lake cannot feed this town tonight.
+ const stores=(v.holds||[]).filter(h=>manages(h,p)).map(h=>{
+  const d=v.hearths[h.id]
+  return {name:h.name,people:d.folk.length,food:floor(d.stock.food)}
+ }).filter(o=>o.people).sort((a,b)=>a.food/a.people-b.food/b.people)
+ return {stores:stores.length>1?stores.slice(0,3):undefined,hours:round((now-l.at)/36e5),days:floor((w.time-l.t)/2400),others:others.slice(0,5),built,stock,folk,lines,said}
 }

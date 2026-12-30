@@ -118,3 +118,30 @@ test('the birds stay above the shaft and a bigger room returns a longer echo',()
  chart.apply({x:0,z:0,y:-99,r:5})
  assert.ok(director.look(g,{chart}).cave>shaft.cave)
 })
+
+test('the end of a loaded stretch of stairs does not uncover the underside of the map',()=>{
+ const chart=realmLand({height:()=>5}),camera=new PerspectiveCamera(68,1.78,.04,18000)
+ const hidden=mineView(chart)
+ for(let j=0;j<55;j++){
+  const z=j*1.41,y=-13.13+j*.36
+  chart.apply({x:0,z,y:y+1,r:1.45,lo:y,hi:y+2.65})
+ }
+ camera.position.set(0,-11.46,0)
+ camera.rotation.set(.12,Math.PI,0,'YXZ')
+ assert.ok(hidden(camera))
+ camera.position.set(0,3.8,60)
+ assert.equal(hidden(camera),false)
+})
+
+test('the lake can be heard through the roof and a climbing miner catches their breath',()=>{
+ const sounds=[],director=new Director({emit:key=>sounds.push(key)})
+ const walker={x:0,y:-12,z:0},chart=realmLand({height:()=>-4,water:()=>true})
+ chart.apply({x:0,z:0,y:-11,r:1.5,lo:-12,hi:-9})
+ const g={walker,pace:.8,p:{},w:{province:{}}}
+ director.at['miner-breath']=0
+ const room=director.look(g,{chart})
+ assert.ok(room.plan.wash>0&&room.spots.wash.y>walker.y)
+ assert.ok(sounds.some(s=>s.startsWith('winded-')))
+ walker.rung={e:'track'}
+ assert.ok(director.look(g,{chart}).plan['ride-board'])
+})

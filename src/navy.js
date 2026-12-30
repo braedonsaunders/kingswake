@@ -1,10 +1,12 @@
+import {stoppedByChain} from '../shared/sluice.js'
+import {alongsidePost} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
 import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
-import {helmPrompt,looking} from './helmUse.js'
+import {helmPrompt,looking,combatWatch} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
@@ -17,18 +19,18 @@ import * as T from 'three'
 import './navy.css'
 import {realmTarget} from '../shared/realm.js'
 import {
- ammo,hulls,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ ammo,hulls,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
 import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
-import {model,lookout} from './shipwright.js'
+import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {battleEffects} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
-import {approach,depthAt,heading,mapTools} from './navyChart.js'
+import {approach,pinCourse,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {inRoom} from '../shared/cabins.js'
@@ -43,6 +45,28 @@ const menu=mode=>!['helm','yard','board'].includes(mode)
 // From nothing to all of it, between two moments.
 const over=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 const cycle=(list,id)=>list[(list.indexOf(id)+1)%list.length]
+
+// A yellow streamer calls the hands to cover. A red one stays up
+// after the captain has turned back for a second attack.
+const cover=new T.MeshStandardMaterial({color:0xffc332,side:T.DoubleSide})
+const attack=new T.MeshStandardMaterial({color:0xe62314,side:T.DoubleSide})
+function signal(mark,s,time){
+ const up=s.hp>0&&!s.struck&&(s.second||s.brace>7)
+ if(!up&&!mark.signal)return
+ if(!mark.signal){
+  const h=hulls[s.hull],mast=h.masts.reduce((a,b)=>a[1]>b[1]?a:b)
+  const g=new T.Group()
+  g.position.set(0,mast[1]*.88,mast[0]*h.L)
+  mark.model.root.add(g)
+  mark.signal={g,cloth:sailcloth(g,cover,'flag',h.B*1.56,h.B*.42,false)}
+ }
+ const {g,cloth}=mark.signal
+ g.visible=up
+ if(!up)return
+ cloth.mesh.material=s.brace>7||s.repair>0?cover:attack
+ g.rotation.y=pi/2+s.yaw-windAt(time).yaw
+ cloth.draw(time,1,.86,1)
+}
 
 export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const ui=document.createElement('div')
@@ -77,7 +101,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
  let aim=null,queued=false,suspended=false,nextReef=0,nextTrim=0,routePreview=[],hover,planOrigin
- let anchorDown,checkAt=-10,checkSpeed=0
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const steady=()=>reduce.matches||g.options?.steadyDeck
+ let volley,anchorDown,checkAt=-10,checkSpeed=0
  let sheer=0,own=null,burst=false,punch=0,calm=0,held=false,fromShore=0,lastYaw=null,winded=0
  let sailFov=60,pins=false,lock='',viewHeight=0,viewAlong=0,aside=0,lastTurn=0,counter
  function frameYard(i){
@@ -130,7 +156,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship();own=null
   active=s.active;owner=s.id;version=s.rev;opened=clock;snap=true;mouse=centre();selected=null
   anchorDown=s.anchor;checkAt=-10
-  travel=0;manual=0;locked=0;focus=null;interact=null;helmOffer=null;staged=null;pins=false
+  travel=0;manual=0;locked=0;volley=null;focus=null;interact=null;helmOffer=null;staged=null;pins=false
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
   }else{
@@ -238,6 +264,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
     if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
+    if(now.op==='post')return act('post',{id:now.id})
     if(now.op==='land')putIn()
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
@@ -280,7 +307,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'lock':
     locked=locked?0:nearby()?.id||0
     if(aim&&locked){const e=enemies().find(q=>q.id===locked);aim.wanted=bearing(local,e);aim.range=range(local,e)}
-    if(!locked)manual=0
+    manual=0;volley=null
     return
   }
  }
@@ -324,15 +351,19 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   get('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['M','Close']]:canvas.buttons?[['A','Choose'],['LS','Back to map'],['LB RB','Next port'],['B','Close']]:[['A',here?'Clear waypoint':'Set waypoint'],['LS','Move'],['LT RT','Zoom'],['X','My ship'],['LB RB','Next port'],['Pad','Course'],['Y','Collections'],['B','Close']])
  }
  function recenter(){
-  lower();locked=0;manual=0;drag=null
+  lower();locked=0;manual=0;volley=null;drag=null
   wantedAngle=travel===0?.2:0
   wantedTilt=[.24,.13,.79][travel]
  }
  function raise(source){
   if(page!=='helm'||aim||!local||suspended)return
   // Whoever is near the middle of the view is who the captain means.
-  const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),e=enemies().find(q=>q.id===locked)||enemies().filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
+  const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),ships=enemies()
+  const ahead=ships.filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
+  const e=ships.find(q=>q.id===locked)||ahead||(!steady()&&clock>manual&&!drag&&
+   nearest(local,ships.filter(q=>!q.quiet&&range(local,q)<265&&Math.abs(Math.sin(bearing(local,q)-local.yaw))>.8)))
   const yaw=e?bearing(local,e):viewYaw
+  if(camera&&!steady()&&travel===0)bridge={t:clock,at:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov}
   aim={source,yaw:viewYaw,wanted:yaw,range:e?range(local,e):120,zoom:1,close:1}
   drag=null;focus=null;nextHud=0
   ui.classList.add('nv-aim')
@@ -341,13 +372,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function nearer(on=!aim?.near){if(aim){aim.near=on;pad.rumble(0,.18,40)}}
  function lower(){
   // Lowering the glass leaves the captain looking the same way.
-  if(aim&&local){wantedAngle=angle=wrap(aim.yaw-local.yaw);manual=clock+4}
+  if(aim&&local){
+   if(camera&&!steady()&&travel===0)bridge={t:clock,at:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov}
+   wantedAngle=angle=wrap(aim.yaw-local.yaw);manual=clock+4;volley=null
+  }
   aim=null;focus=null;queued=holdFire=false;nextHud=0
   ui.classList.remove('nv-aim')
  }
  function swivel(dx,dy){
   if(!dx&&!dy)return
   aim.wanted+=dx
+  locked=0;aim.free=clock+.55
   aim.range=clamp(aim.range*Math.exp(-dy),14,380)
  }
  function trigger(){
@@ -358,10 +393,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   if(battery(deck.job)&&bank!==deck.job)return
   if(s.ready[bank]>g.w.time||s.brace>7)return
-  let target
+  let target,challenge
   if(aimPoint){
    if(!aim||!focus?.showArc||focus.bank!==bank)return
    target=focus.target
+   if(focus.pick?.hunt==='assize')challenge=focus.pick.id
   }else{
    const inArc=e=>{
     const a=solution(s,bank,e)
@@ -370,11 +406,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const list=enemies().filter(inArc)
    const best=list.find(e=>e.id===locked)||nearest(s,list)
    if(best){
+    if(bank!=='deck'&&!aim&&!drag&&clock>manual&&!locked&&!steady())volley={id:best.id,until:clock+3.5}
+    if(best.hunt==='assize'&&locked===best.id)challenge=best.id
     target=lead(s,best,bank)
     if(!inArc(target))target={x:best.x,z:best.z}
    }
   }
-  act('fire',{bank,target});punch=bank==='deck'?.45:1;pad.rumble(bank==='deck'?.55:1,.6,bank==='deck'?160:330)
+  act('fire',{bank,target,challenge});punch=bank==='deck'?.45:1;pad.rumble(bank==='deck'?.55:1,.6,bank==='deck'?160:330)
  }
  const quiet=()=>g.clock<deaf||!!g.wounds?.busy?.()
  function press(code){
@@ -617,6 +655,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   for(const [id,m] of marks)if(!keep?.(id,m.model))m.model.dispose()
   marks.clear()
   convoy.reset()
+  if(hawser){hawser.material.dispose();dispose(hawser);hawser=null}
   if(slipway){dispose(slipway);slipway=null}
  }
  // The same helm from a controller. Pages with buttons on them are driven
@@ -754,13 +793,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const start=performance.now(),m=model(s,true,g.lamps)
   m.root.visible=false;m.root.matrixWorldAutoUpdate=false
   scene.add(m.root)
-  marks.set(s.id,{model:m,key:fitKey(s)+(s.mascot||'')+'*',x:s.x,z:s.z,yaw:s.yaw})
+  marks.set(s.id,{model:m,key:fitKey(s)+'*',x:s.x,z:s.z,yaw:s.yaw})
   performance.measure('ship.model',{start})
   if(!window.requestIdleCallback)map.survey()
  }
  function position(q,dt,main=false){
   if(dt>.0999)dt=whole
-  let mark=marks.get(q.id),key=fitKey(q)+(q.mascot||'')+(main?'*':'')
+  let mark=marks.get(q.id),key=fitKey(q)+(main?'*':'')
   if(mark?.key!==key){
    mark?.model.dispose()
    const m=g.boarders?.give(q.id)||model(q,main,g.lamps)
@@ -791,6 +830,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    for(let i=0;i<parts;i++){
     const yaw=sim.yaw
     to=drive(sim,h,flow,turning.helm,dt/parts)
+    if(stoppedByChain(g.w.province,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
     ice=throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
     if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
     if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})
@@ -845,7 +885,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function sightCamera(s,h,dt){
   if(camera.view?.enabled)camera.clearViewOffset()
   // The sight stays with whoever it is on while both hulls move.
-  const pick=focus?.pick&&enemies().find(q=>q.id===focus.pick.id)
+  const pick=!(aim.free>clock)&&focus?.pick&&enemies().find(q=>q.id===focus.pick.id)
   if(pick){
    const a=bearing(s,pick),d=range(s,pick)
    if(aim.on===pick.id){aim.wanted+=wrap(a-aim.was);aim.range=clamp(aim.range+(d-aim.far),14,380)}
@@ -866,14 +906,22 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const yaw=viewYaw=aim.yaw,rel=yaw-s.yaw,c=Math.abs(Math.cos(rel)),n=Math.abs(Math.sin(rel))
   // Broadside she is narrow, over the bow she is long: stand off accordingly.
-  const back=n*(h.B*.62+3.4)+c*(h.L*.36+3),lift=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+marks.get(s.id).model.root.position.y*.3
+  // Step clear of the shrouds for a broadside. Keep the point on
+  // the water under the sight as the eye moves past the quarter.
+  const wide=steady()?0:smooth(n,.52,.9)*smooth(aim.close,.43,.98)
+  const base=n*(h.B*.62+3.4)+c*(h.L*.36+3),rise=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+marks.get(s.id).model.root.position.y*.3
+  const reach=h.L*(1.58+.65*Math.max(0,1.4-camera.aspect))/aim.zoom
+  const back=base+(reach-base)*wide,lift=rise+(reach*.38-rise)*wide
+  const rail=gap(h)*h.L*Math.sin(rel)+c*(Math.cos(rel)>0?-1:1)*h.B*.72
+  const side=rail+(.62*h.L*Math.sin(rel)-rail)*wide
   aim.back=damp(aim.back??back,back,7,dt);aim.height=damp(aim.height??lift,lift,5,dt)
-  const from=offset({...s,yaw},(aim.side=damp(aim.side??0,gap(h)*h.L*Math.sin(rel)+c*(Math.cos(rel)>0?-1:1)*h.B*.72,6,dt)),aim.back)
+  aim.side=damp(aim.side??side,side,7,dt)
+  const from=offset({...s,yaw},aim.side,aim.back)
   const height=Math.max(aim.height,chart.height(from.x,from.z)+1.4)
-  const pitch=Math.atan2(height,Math.max(6,aim.range+aim.back))
+  const ahead=Math.max(6,aim.range+aim.back),pitch=Math.atan2(height,Math.hypot(ahead,aim.side*wide))
   aim.pitch=damp(aim.pitch??pitch,pitch,20,dt)
   camera.position.set(from.x-Math.sin(yaw)*punch*.5,height+punch*.12,from.z+Math.cos(yaw)*punch*.5)
-  camera.rotation.set(-aim.pitch+punch*.012,-yaw,s.heel*.12,'YXZ')
+  camera.rotation.set(-aim.pitch+punch*.012,-yaw+Math.atan2(aim.side*wide,ahead),s.heel*.12,'YXZ')
   camera.fov=damp(camera.fov,clamp((g.options?.fov||72)*.74,46,62)*aim.zoom*aim.close,12,dt)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
@@ -933,13 +981,22 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   const boardingTarget=s.board&&enemies().find(q=>q.id===s.board.enemy)
-  const yard=!s.active,top=Math.max(...h.masts.map(m=>m[1])),enemy=enemies().find(q=>q.id===locked)
+  if(volley&&(clock>=volley.until||clock<manual||drag||travel!==0))volley=null
+  const yard=!s.active,top=Math.max(...h.masts.map(m=>m[1]))
+  const track=locked||volley?.id,enemy=track&&enemies().find(q=>q.id===track)
+  const frame=enemy&&travel===0&&!steady()&&!glass()&&!drag&&clock>manual&&range(s,enemy)<520
   if(!yard){
    if(boardingTarget){
     wantedAngle=wrap(bearing(s,boardingTarget)-s.yaw+pi/2)
     wantedTilt=.51;travel=0
    }else if(s.pilotage&&travel!==1&&!drag&&clock>manual)attend(s,dt)
-   else if(!drag&&clock>manual){
+   else if(frame){
+    // Keep the enemy just off the tallest mast. Looking away cancels
+    // the track on either a mouse or a stick.
+    const rel=wrap(bearing(s,enemy)-s.yaw)
+    wantedAngle=wrap(rel-Math.sign(Math.sin(rel))*smooth(Math.abs(Math.sin(rel)),.1,.8)*(.37+.18*(1-smooth(range(s,enemy),25,120))))
+    wantedTilt=.38
+   }else if(!drag&&clock>manual){
     // Follow the turn with a little inertia, then settle onto the wake.
     wantedAngle=travel===0?.17-clamp(s.turn*.34,-.3,.3):0
     wantedTilt=[.22,.13,.79][travel]
@@ -951,7 +1008,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   lastYaw=s.yaw
   // Something is showing itself off the bow. Look at it, unless there are other plans.
   if(g.gaze){if(drag||enemy||boardingTarget)g.gaze=null;else if(travel!==1||clock>=manual){wantedAngle=wrap(bearing(s,g.gaze)-s.yaw);wantedTilt=.1}}
-  const k=snap?1:1-Math.exp(-dt*(drag||clock<manual?24:enemy?7:g.gaze?1.5:4.2))
+  const k=snap?1:1-Math.exp(-dt*(drag||clock<manual?24:frame?5.5:g.gaze?1.5:4.2))
   angle+=wrap(wantedAngle-angle)*k;tilt+=(wantedTilt-tilt)*k;zoom+=(wantedZoom-zoom)*k
   const y=viewYaw=s.yaw+angle,L=h.L,portrait=innerWidth<=660
   const focus={x:s.x,z:s.z}
@@ -1019,13 +1076,34 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  let bridge
+ let hawser
+ function towLine(s){
+  const o=s.hawser&&g.w.province.berths?.find(q=>q.uid===s.hawser)
+  if(!o||range(o,s)>95){if(hawser)hawser.visible=false;return}
+  if(!hawser){
+   hawser=new T.Mesh(new T.CylinderGeometry(.082,.082,1,6).rotateX(pi/2),new T.MeshStandardMaterial({color:0xb88c51}))
+   scene.add(hawser)
+  }
+  const h=hulls[s.hull],k=hulls[o.hull],a=offset(s,0,h.L*.48),b=offset(o,0,-k.L*.48)
+  hawser.visible=true
+  hawser.position.set((a.x+b.x)*.5,(h.H+k.H)*.5,(a.z+b.z)*.5)
+  hawser.lookAt(b.x,k.H,b.z)
+  hawser.scale.z=Math.hypot(a.x-b.x,a.z-b.z,h.H-k.H)
+ }
  let helmOffer
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
+  if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
+  const post=mine()&&alongsidePost(s)
+  if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
+   if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
+   return {op:'post',id:post.id,text:'Make fast at '+post.name}
+  }
   return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
  }
+ const watch=combatWatch()
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
  function putIn(){const s=ship();if(beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
@@ -1046,6 +1124,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const load=focus.bank?clamp(1-(s.ready[focus.bank]-g.w.time)/loadTime(s,focus.bank,h),0,1):0
   focus.plan=guns.draw(camera,s,aim&&{bank:focus.bank,target:focus.target,pick:focus.pick,load},enemies(),g.w.time,clock);focus.load=load
+  focus.course=pinCourse(chart,s,g.p.waypoint||g.lakePin)
   sight(get('bearings'),camera,s,g,cross,focus,viewYaw,labels)
   if(putting){if(beach(chart,s))putIn();else if(clock>putting||!s.anchor&&clock>putting-4)putting=0}
   if(nextHud>clock)return
@@ -1054,31 +1133,35 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const {op,text}=helmOffer||{}
   interact=op
   const close=foe&&range(s,foe)<320
+  const fight=watch(s,g.w.fleet.enemies,close?foe:null,tracked,g.w.time,clock,pad.on)
   const flow=sailing(s,g.w.time,h),aground=s.aground
-  const heading=offset(s,0,-Math.max(48,s.speed*5))
+  const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
-  const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':s.speed>2&&chart.height(heading.x,heading.z)>-.8?'Shoals ahead  ·  Space to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
+  const uncharted=(g.p.waypoint||g.lakePin)&&!s.pilot&&!focus.course.length
+  const alert=s.pilotage?'':s.turnIn?'Waiting for a clear berth':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
+   fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
-   combat:[['RMB','Aim','LT'],['Tab','Orders','Wheel']],
+   combat:[['RMB','Aim','LT']],
    cabin:[['B','Furnish cabin','B']],
    walking:[['WASD','Move','LS'],['Shift','Run','L3']],
    fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
    pilot:[['P','Follow course','Wheel']],
    helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
-  const tip=escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+  const tip=focus.aimRange?focus.aimRange:close&&!fight.brief?'':escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use','<button data-nav="work">'+post+'</button>')
   }
   ui.classList.toggle('nv-walking',!!deck.pos)
+  ui.classList.toggle('nv-at-wheel',deck.post?.job==='wheel')
   map.draw(get('dial'),s,g,true)
   if(s.hitAt&&s.hitAt!==felt){if(felt!==undefined)pad.rumble(1,.8,300);felt=s.hitAt}
   if(s.aground&&!stuck)pad.rumble(.8,.3,480)
@@ -1186,6 +1269,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    slipway=slip(h);slipway.name=q.hull;scene.add(slipway)
   }else if(!yard&&slipway){dispose(slipway);slipway=null}
   local=position(q,dt,true)
+  if(s.hawser||hawser)towLine(local)
   const ships=[local]
   const winter=privateIce(g)
   if(!yard&&!winter){
@@ -1208,6 +1292,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
    mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,g.w.time,people);mark.q=q
+   if(q.raidFit&&!q.post)signal(mark,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
    // Everybody in the water. She fills, leans the way she was hit, and goes by the stern.
    const lost=q.hp<=0&&q.lost;if(!lost){mark.sink=0;mark.gone=0}

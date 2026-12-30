@@ -7,6 +7,8 @@ self.onmessage=({data})=>{
   land=surveyCountry(data.survey)
   n=data.n;edge=data.edge
   self.postMessage({ready:true})
+ }else if(data.sheet){
+  land.addSheet(data.sheet)
  }else if(data.tile){
   land.stampTile(...data.tile)
  }else{

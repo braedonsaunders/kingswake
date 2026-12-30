@@ -197,8 +197,10 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
  })
  const rainbow=Fn(([d])=>{
   const at=degrees(acos(clamp(dot(d,sunDir.negate()),-1,1))).toVar()
-  const one=exp(pow(at.sub(vec3(42.3,41.35,40.45)).div(vec3(.62,.6,.66)),vec3(2)).negate()).toVar()
-  const two=exp(pow(at.sub(vec3(50.4,51.6,52.9)).div(vec3(1.1)),vec3(2)).negate()).toVar()
+  // The angular offsets change sign across each arc. Square them by
+  // multiplication since a negative base is outside the domain of pow.
+  const one=exp(at.sub(vec3(42.3,41.35,40.45)).div(vec3(.62,.6,.66)).pow2().negate()).toVar()
+  const two=exp(at.sub(vec3(50.4,51.6,52.9)).div(1.1).pow2().negate()).toVar()
   const inner=smoothstep(42.6,39,at).mul(sub(1,smoothstep(39,20,at).mul(.75))).toVar()
   return one.mul(vec3(1,.82,.95)).add(two.mul(.2)).add(inner.mul(.085)).mul(smoothstep(-.02,.06,d.y))
  })

@@ -37,10 +37,10 @@ function distToHighway(x,z,num){
  return best
 }
 
-test('all 67 wild places have exactly one written notice and valid ids',()=>{
+test('all 69 wild places have exactly one written notice and valid ids',()=>{
  const allWild=[...wildWest,...wildNorth,...wildSouth]
- assert.equal(allWild.length,67)
- assert.equal(wildNotices.length,67)
+ assert.equal(allWild.length,69)
+ assert.equal(wildNotices.length,69)
  const wildIds=new Set(allWild.map(s=>s.id))
  const seen=new Set()
  for(const n of wildNotices){

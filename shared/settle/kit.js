@@ -415,7 +415,15 @@ function bldgOverlap(a,b,pad=0){
 
 // Pull overly sparse village/cluster plans inward so houses read as a street (~12-14 m spacing)
 // while keeping shore buildings, jetties, road approaches and axis landmarks intact.
+function onDeck(site,x,z,pad=.55){
+ return (site.floors||[]).some(f=>{
+  const dx=x-f.x,dz=z-f.z,ca=cos(f.a||0),sa=sin(f.a||0)
+  const lx=ca*dx-sa*dz,lz=sa*dx+ca*dz
+  return f.r?hypot(lx,lz)<f.r-pad:abs(lx)<(f.w||0)/2-pad&&abs(lz)<(f.d||0)/2-pad
+ })
+}
 function tightenPlan(place){
+ if(place.floating)return place
  const buildings=place.buildings||[]
  const landB=buildings.filter(b=>!buildingSpec(b).shore)
  if(landB.length<3)return place
@@ -512,7 +520,7 @@ function streetSpots(site){
  if(site._streetSpots)return site._streetSpots
  const place=site.settle,paths=place.paths||[],buildings=place.buildings||[]
  const boxes=buildings.map(b=>{const sp=buildingSpec(b);return {x:b.x,z:b.z,a:b.a||0,w:sp.w+2.2,d:sp.d+2.2+(sp.porch||0)}})
- const clearSpot=(x,z)=>!boxes.some(o=>bldgOverlap(o,{x,z,a:0,w:1.2,d:1.2},0))&&hypot(x,z)<(place.r||45)-3
+ const clearSpot=(x,z)=>!boxes.some(o=>bldgOverlap(o,{x,z,a:0,w:1.2,d:1.2},0))&&hypot(x,z)<(place.r||45)-3&&(!place.floating||onDeck(site,x,z,.75))
  const spots=[]
  const sorted=[...paths].sort((a,b)=>hypot(b[2]-b[0],b[3]-b[1])-hypot(a[2]-a[0],a[3]-a[1]))
  for(const [x0,z0,x1,z1,hw] of sorted.slice(0,4)){
@@ -588,7 +596,7 @@ function planYards(place,clear,dirt,solids){
     doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
    }
   }
-  if(NO_FENCE.has(b.type)||sp.shore){
+  if(b.yard===false||NO_FENCE.has(b.type)||sp.shore){
    clear.push({x:b.x,z:b.z,a,w:sp.w+(isStop?2.4:5.5),d:sp.d+(isStop?2.4:5.5)+(sp.porch||0),...cover})
    continue
   }
@@ -1012,6 +1020,7 @@ function bumps(site,x,z,pad){
 // Room to stand: outside every house, clear of what is in the way, dry, level.
 function standable(site,x,z,y0){
  if(hypot(x,z)>(site.r||45)+6||houseBoxes(site).some(o=>within(o,x,z,.45))||bumps(site,x,z,.32))return false
+ if(site.settle?.floating&&!onDeck(site,x,z,.55))return false
  const y=site._ground?.(x,z);if(y==null)return true
  return abs(y-y0)<1.3&&(site.y||0)+y>.25
 }
@@ -1219,7 +1228,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const b of buildings){
   const sp=buildingSpec(b),a=b.a||0,by=b.y||0,o={x:b.x,z:b.z,a,y:by}
   tall=max(tall,sp.h+sp.ridge+1.5)
-  if(!sp.shore){
+  if(!sp.shore&&!place.floating){
    shape.push({x:b.x,z:b.z,w:sp.w+2.4,d:sp.d+2.4+(sp.porch||0),y:(place.y??0)+by,fall:3.4,_b:b})
   }
   clear.push({x:b.x,z:b.z,w:sp.w+(isStop?2.4:4),d:sp.d+(isStop?2.4:4)+(sp.porch||0),...cover})
@@ -1313,8 +1322,13 @@ export function planPlace(rawPlace,{register=false}={}) {
    solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }
  }
+ // Walkable floating decks & optional rail coamings for moored open-water settlements.
+ if(place.floating){
+  for(const dk of place.decks||[])floors.push({x:dk.x||0,z:dk.z||0,a:dk.a||0,...(dk.r?{r:dk.r}:{w:dk.w,d:dk.d}),y:dk.y||0,_float:true})
+  for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:true})
+ }
  // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
- planYards(place,clear,dirt,solids)
+ if(!place.floating)planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
  if(place.size==='village'||people.length>=5){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
@@ -1340,7 +1354,7 @@ export function planPlace(rawPlace,{register=false}={}) {
   }
  }
  // Guarantee villages and settled clusters have a dog and backyard hens even if unauthored.
- if(place.size==='village'||(place.size==='cluster'&&buildings.length>=3)){
+ if(!place.floating&&(place.size==='village'||(place.size==='cluster'&&buildings.length>=3))){
   if(!settleBeasts.some(bs=>bs.kind==='dog')){
    const p0=place.paths?.[0]
    const dx=p0?(p0[0]+p0[2])*.5:2,dz=p0?(p0[1]+p0[3])*.5:4
@@ -1357,16 +1371,16 @@ export function planPlace(rawPlace,{register=false}={}) {
    }
   }
  }
- const view={village:660,cluster:520,camp:380,stop:340}[place.size]||480
+ const view=max({village:660,cluster:520,camp:380,stop:340}[place.size]||480,place.view||0)
  const site={
   id:place.id,settle:place,seed,build:'settle',way:true,small:true,
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
-  shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,
-  beacon:place.size==='village'||place.size==='cluster'?[(()=>{
+  shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,...(place.band?{band:place.band}:{}),
+  beacon:place.beacons?.length?place.beacons.map(o=>({...o})):(place.size==='village'||place.size==='cluster'?[(()=>{
    const lm=props.find(pr=>pr.type==='fire'||pr.type==='lantern')||buildings.find(b=>b.type==='inn'||b.type==='store'||b.type==='chapel')||buildings[0]
    return {x:lm?.x||0,z:lm?.z||0,y:lm?.type==='fire'?1.2:2.8,colour:0xffaa55,size:place.size==='village'?2.8:2.0,night:true,far:true}
-  })()]:null
+  })()]:null)
  }
  // People marks: dynamic position from personAt(site, person, time).
  for(const p of people){
@@ -1378,7 +1392,7 @@ export function planPlace(rawPlace,{register=false}={}) {
   marks.push({
    id:p.id,personId:p.id,reach:3.2,
    get x(){return position().x},get z(){return position().z},get y(){return position().y||0},
-   seat(){mid=personAt(site,p,600)},
+   seat(){mid=undefined},plan:position,
    label:'Talk to '+p.name,talk,
    at(time,w){return personAt(site,p,time,undefined,w)},
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
@@ -1398,15 +1412,21 @@ export const groundBase=(x,z)=>baseGround?baseGround(x,z):0
 export function seatSite(s,baseHeight){
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  const world=(x,z)=>[s.x+c*x+n*z,s.z-n*x+c*z]
- if(s.settle.y==null)s.y=baseHeight(s.x,s.z)
- else s.y=s.settle.y
- s._ground=(x,z)=>{const [wx,wz]=world(x,z);return baseHeight(wx,wz)-s.y}
- for(const b of s.settle.buildings||[]){
-  if(b.y!=null){b._y=b.y;continue}
-  const sp=buildingSpec(b),[wx,wz]=world(b.x,b.z)
-  const h=baseHeight(wx,wz)
-  b._y=(sp.shore?max(.4,h):h)-s.y
-  if(b._src)b._src._y=b._y
+ if(s.settle.floating){
+  s.y=s.settle.y??.45
+  s._ground=()=>0
+  for(const b of s.settle.buildings||[]){b._y=b.y??0;if(b._src)b._src._y=b._y}
+ }else{
+  if(s.settle.y==null)s.y=baseHeight(s.x,s.z)
+  else s.y=s.settle.y
+  s._ground=(x,z)=>{const [wx,wz]=world(x,z);return baseHeight(wx,wz)-s.y}
+  for(const b of s.settle.buildings||[]){
+   if(b.y!=null){b._y=b.y;continue}
+   const sp=buildingSpec(b),[wx,wz]=world(b.x,b.z)
+   const h=baseHeight(wx,wz)
+   b._y=(sp.shore?max(.4,h):h)-s.y
+   if(b._src)b._src._y=b._y
+  }
  }
  for(const sh of s.shape)if(sh._b)sh.y=s.y+(sh._b._y||0)-.02
  // The ground was levelled for one house after another, and the last of them
@@ -1414,7 +1434,7 @@ export function seatSite(s,baseHeight){
  // each keeps what is under its own roof, and the step lies between them.
  for(let i=s.shape.length;i--;)if(s.shape[i]._own)s.shape.splice(i,1)
  const pads=s.shape.filter(o=>o._b)
- for(const b of s.settle.buildings||[]){
+ if(!s.settle.floating)for(const b of s.settle.buildings||[]){
   const sp=buildingSpec(b),y=b._y||0;if(sp.tower)continue
   const r=hypot(sp.w,sp.d)/2
   if(!sp.shore&&!pads.some(o=>o._b!==b&&abs((o._b._y||0)-y)>.05&&hypot(max(0,abs(b.x-o.x)-o.w/2),max(0,abs(b.z-o.z)-o.d/2))<r+o.fall))continue
@@ -1458,7 +1478,14 @@ export function seatSite(s,baseHeight){
 
 export function* seatSteps(baseHeight,changed){
  baseGround=baseHeight
- for(const s of seatedSites)if(!changed||changed(s)){seatSite(s,baseHeight);yield}
+ for(const s of seatedSites)if(!changed||changed(s)){
+  // Move the whole village in one turn. A day's walk can take longer
+  // than all the houses, so prepare the new routes one person at a time.
+  // Until then the position getters can plan a walk on first use.
+  seatSite(s,baseHeight)
+  yield
+  for(const m of s.marks)if(m.personId){m.plan();yield}
+ }
 }
 export function seatSettle(baseHeight,changed){
  const steps=seatSteps(baseHeight,changed)
