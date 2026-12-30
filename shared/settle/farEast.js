@@ -2242,14 +2242,22 @@ export default [
    give:{gold:2,oatcakes:1}}]
  },
 
- {id:'milk-can-two',size:'stop',kind:'Stray milk can',on:'road',
-  name:'The Butter-Paddle Stone',x:36560,z:6560,yaw:-2.78,r:16,
-  text:'A second bright tin milk can balances on a flat roadside boulder beside a wooden butter-paddle jammed upright in the turf, its handle aimed northwest toward the South Shore sand.',
-  props:[{type:'stones',x:0,z:0,a:0},{type:'barrels',x:2,z:0,a:-.2},{type:'stump',x:-3,z:-1,a:0}],
+ {id:'milk-can-two',size:'stop',kind:'Stray milk can',on:'road',wild:true,name:'The Butter-Paddle Stone',x:36560,z:6560,yaw:-2.78,r:16,
+  text:'A bright tin milk can balances on a flat roadside boulder beside an upright butter-paddle and two wandering hens.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'stone',type:'stones',x:0,z:0,a:0},{id:'can',type:'barrels',x:2,z:0,a:-0.2},{id:'stump',type:'stump',x:-3,z:-1,a:0}
+  ],
+  beasts:[{kind:'hen',x:2.6,z:1.8,n:2}],
   paths:[[0,-2,0,12,1.2]],
-  finds:[{id:'can2',x:2,z:1,y:.7,label:'Check the note tucked under Milk Can #2',
-   text:'Pencil on brown butcher paper: "MARE TURNED OFF THE ROAD HERE HEADING TWO MILES NORTHWEST FOR THE SOUTH SHORE BEACH GRASS. ONE CAN STILL FULL OF CREAM IF THE SKUNKS HAVEN’T FOUND IT." A jar of clover honey sits safe inside.',
-   give:{gold:3,maple:1}}]
+  doings:[
+   {id:'thump-can',do:'ring',x:2,z:0.9,y:0.8,label:'Thump the bright tin milk can on the boulder',flag:'thumped-milk-can',
+    lines:['A cheerful hollow bong echoes down the gravel verge. Both speckled hens lift their heads in unison.','The tin lid rattles twice and settles square on the collar.']},
+   {id:'call-bessie',do:'call',x:0,z:1.2,label:'Call northwest along the butter-paddle’s line',needs:'thumped-milk-can',
+    shut:'Thump the tin milk can first to see if it rings empty.',
+    lines:['Your call carries toward the South Shore grass. No runaway mare answers, though both hens cluck sympathetically.','A faint rustle moves in the roadside clover and turns out to be a chipmunk.']}
+  ],
+  finds:[{id:'can2',x:2,z:1,y:0.7,label:'Check the note tucked under Milk Can #2',text:'Pencil on brown butcher paper: "MARE TURNED OFF THE ROAD HERE HEADING TWO MILES NORTHWEST FOR THE SOUTH SHORE BEACH GRASS. ONE CAN STILL FULL OF CREAM IF THE SKUNKS HAVEN’T FOUND IT." A jar of clover honey sits safe inside.',give:{gold:3,maple:1}}]
  },
 
  {id:'milk-can-three',size:'stop',kind:'Stray milk can',on:'shore',
@@ -2345,14 +2353,37 @@ export default [
    give:{berries:3,yarrow:1}}]
  },
 
- {id:'telegraph-spool-pile',size:'stop',kind:'Telegraph reel',on:'road',
-  name:'Linemen’s Wire Reel',x:40200,z:-2000,yaw:-0.96,r:16,
-  text:'A six-foot oak telegraph-wire spool lies flat on the verge like a giant round lunch table. Green glass pole insulators glint in the grass beside a coil of galvanized tie-wire.',
-  props:[{type:'table',x:0,z:0,a:0},{type:'bench',x:-3,z:1,a:.3},{type:'crates',x:3,z:-1,a:-.2},{type:'barrels',x:-2,z:-3,a:0}],
+ {id:'telegraph-spool-pile',size:'stop',kind:'Telegraph reel',on:'road',wild:true,name:'Linemen’s Wire Reel',x:40200,z:-2000,yaw:-0.96,r:16,
+  text:'A six-foot oak telegraph reel lies flat on the road verge like a round table, green glass insulators glinting in the grass.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'reel',type:'table',x:0,z:0,a:0},{id:'bench',type:'bench',x:-3,z:1,a:0.3},
+   {id:'crates',type:'crates',x:3,z:-1,a:-0.2},{id:'barrels',type:'barrels',x:-2,z:-3,a:0}
+  ],
   paths:[[0,-3,0,12,1.2]],
-  finds:[{id:'spool',x:3,z:0,y:.6,label:'Search the lineman’s wire crate',
-   text:'Tucked under spare glass insulators sit a pair of iron nippers, a roll of stout bell-wire ready for a camp tripbell, and two silver shillings.',
-   give:{tripbell:1,gold:2}}]
+  doings:[
+   {id:'spin-reel',do:'turn',x:0,z:1.0,y:0.8,label:'Heave the rim of the oak wire reel',flag:'spun-wire-reel',
+    lines:['The heavy flange turns an inch over dry pine needles and stops with a soft wooden groan.','Two green glass insulators clink together in the grass beside your boot.']},
+   {id:'hear-strand',do:'listen',x:2.6,z:-0.2,y:0.7,label:'Pluck the loose galvanized tie-wire and listen',needs:'spun-wire-reel',
+    shut:'Try shifting the oak reel first to loosen the tail of wire.',
+    lines:['The stiff strand gives one crisp banjo twang and hums softly in the road breeze.','Zenas nods from the bench as if he just copied a clean dispatch from Pembroke.']}
+  ],
+  finds:[{id:'spool',x:3,z:0,y:0.6,label:'Search the lineman’s wire crate',text:'Tucked under spare glass insulators sit a pair of iron nippers, a roll of stout bell-wire ready for a camp tripbell, and two silver shillings.',give:{tripbell:1,gold:2}}],
+  people:[{
+   id:'loomer',name:'Zenas Loomer',sex:'m',age:66,craft:'retired telegrapher',
+   looks:'green glass insulator in his palm, worn vest, tapping fingers on his knee',temper:'rambling',
+   day:[[6,'reel','checks wire'],[11,'bench','taps morse'],[16,'crates','sorts glass'],[19,'bench','watches road']],
+   lines:{
+    hello:['Mind those green glass cups in the grass! Back in eighty-eight we strung forty miles of gauge-nine iron from Mattawa before the frost broke, and my partner swore a blue jay could imitate a brass sounder better than the junior clerk at Chalk River, who later married a baker’s daughter and moved to Hull, though what bread costs in Hull now I could not tell you.','Good seasoned oak in that spool. Makes a grand lunch table.'],
+    again:['Back by the wire reel! I was just tapping out the old nine o’clock time signal on the rim, same as we used to send down the valley before the railway put in the second line, or was it the third line?','Pick up one of those green insulators and hold it to the sun. Prettiest glass in Ontario.'],
+    evening:['At dusk you can still hear the main line poles singing half a mile north when the air cools.'],
+    rain:['Wet insulators leak half the current straight down the cedar post. Worst nights an operator ever worked.'],
+    winter:['Sleet coats iron wire thick as your wrist until a whole span snaps like a rifle shot.'],
+    known:['Heard that tie-wire ring just now. Clean pitch, almost like an E-flat key.'],
+    trouble:['Whoa there, put that away. You will crack the last whole Hemingray glass in the crate.'],
+    about:['Folks think messages travel silent, only every wire remembers the wind that blew over it.']
+   }
+  }]
  },
 
  {id:'callander-lime-pit',size:'stop',kind:'Old lime kiln pit',on:'road',
@@ -2412,14 +2443,22 @@ export default [
   finds:[{id:'fingerpost',x:3,z:-1,y:0.6,label:'Look in the surveyor’s chalk tin on the stump',text:'Someone left a polite correction note, a pocket compass needle, and four crowns in a tobacco tin for whichever road-boss finally sets the post straight.',give:{gold:4,ink:1}}]
  },
 
- {id:'pinefast-sawdust-hill',size:'stop',kind:'Old sawdust mound',on:'road',
-  name:'The Warm Sawdust Cone',x:29240,z:9960,yaw:1.39,r:16,
-  text:'A golden cone of pine sawdust from an 1880s portable shingle mill still smells faintly of resin and holds gentle warmth down in its core. A rusty crosscut saw leans against a cedar stump.',
-  props:[{type:'sawhorse',x:-2,z:0,a:.3},{type:'woodpile',x:3,z:-2,a:-.2},{type:'stump',x:1,z:2,a:0},{type:'crates',x:-4,z:-2,a:.4}],
+ {id:'pinefast-sawdust-hill',size:'stop',kind:'Old sawdust mound',on:'road',wild:true,name:'The Warm Sawdust Cone',x:29240,z:9960,yaw:1.39,r:16,
+  text:'A golden shingle-mill sawdust heap still smells of fresh pine resin and holds gentle warmth down in its core.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'horse',type:'sawhorse',x:-2,z:0,a:0.3},{id:'wood',type:'woodpile',x:3,z:-2,a:-0.2},
+   {id:'stump',type:'stump',x:1,z:2,a:0},{id:'crates',type:'crates',x:-4,z:-2,a:0.4}
+  ],
   paths:[[0,-3,0,13,1.2]],
-  finds:[{id:'sawdust',x:-3,z:-1,y:.6,label:'Brush the dry sawdust off the saw-filer’s box',
-   text:'A steel saw-set, a vial of lamp oil, and three dry seasoned pine billets ready for camp repairs.',
-   give:{oil:1,wood:3,gold:2}}]
+  doings:[
+   {id:'probe-cone',do:'measure',x:0,z:1.2,feet:4,shared:true,label:'Sink a cedar rod into the warm sawdust core',flag:'probed-sawdust',
+    lines:['Four feet down the rod comes back warm as fresh bread and sticky with pine pitch. Tested by {all} travellers.','A sweet breath of cedar and resin lifts off the yellow heap as the shavings settle.']},
+   {id:'sit-sawdust',do:'sit',x:1,z:2,a:0,y:0.48,label:'Sit on the cedar stump in the resin warmth',needs:'probed-sawdust',
+    shut:'Test the warmth of the sawdust cone first.',
+    lines:['Soft golden dust cushions your heels while a rusty crosscut blade gleams gently beside the sawhorse.','Warm pine air hangs right around the stump even when a cool breeze crosses the road.']}
+  ],
+  finds:[{id:'sawdust',x:-3,z:-1,y:0.6,label:'Brush the dry sawdust off the saw-filer’s box',text:'A steel saw-set, a vial of lamp oil, and three dry seasoned pine billets ready for camp repairs.',give:{oil:1,wood:3,gold:2}}]
  },
 
  {id:'nipissing-stage-stone',size:'stop',kind:'Stagecoach mounting block',on:'road',wild:true,name:'Rosseau Mounting Block',x:29780,z:13680,yaw:1.55,r:16,
@@ -2473,15 +2512,23 @@ export default [
  },
 
  // === STOPS: BUSH (12 MORE, TOTAL 15 BUSH) ===================================
- {id:'escarpment-hawk-ledge',size:'stop',kind:'Escarpment lookout',on:'bush',
-  name:'Surveyor’s Hawk Tripod',x:31780,z:-11890,yaw:2.10,r:16,
-  text:'A bare granite shelf high on the North Bay escarpment holds a braced timber lookout tower built for triangulation over Lake Nipissing. Broad-winged hawks ride the updraft right past the railing.',
+ {id:'escarpment-hawk-ledge',size:'stop',kind:'Escarpment lookout',on:'bush',wild:true,name:'Surveyor’s Hawk Tripod',x:31780,z:-11890,yaw:2.1,r:16,
+  text:'A bare escarpment shelf holds a braced timber lookout and brass telescope where broad-winged hawks ride the updraft.',
+  sight:[[0,14,14]],
   buildings:[{id:'tower',type:'lookout',x:0,z:-2,a:0,seed:301}],
-  props:[{type:'telescope',x:4,z:2,a:0},{type:'stones',x:-4,z:2,a:.3},{type:'bench',x:4,z:-2,a:-.4}],
+  props:[
+   {id:'glass',type:'telescope',x:4,z:2,a:0},{id:'stones',type:'stones',x:-4,z:2,a:0.3},
+   {id:'bench',type:'bench',x:4,z:-2,a:-0.4},{id:'flag',type:'flag',x:-4.2,z:-1.5,a:0,colour:0x3f6b7d}
+  ],
   paths:[[0,-2,0,12,1.2]],
-  finds:[{id:'hawkbox',x:4,z:1,y:.7,label:'Open the surveyor’s brass sighting case',
-   text:'A clean chamois lens cloth, a pocket bottle of juniper cordial for cold hill mornings, and four crowns tucked behind the bearing card.',
-   give:{cordial:1,cloth:1,gold:4}}]
+  doings:[
+   {id:'swing-glass',do:'turn',x:4,z:2.9,y:1.3,label:'Swing the brass telescope along the escarpment',flag:'turned-hawk-glass',
+    lines:['Lake Nipissing opens out like hammered pewter below the pines, every island clean against the far shore.','A broad-winged hawk glides straight through the brass ring without flapping once.']},
+   {id:'call-updraft',do:'call',x:-2.5,z:2.2,label:'Call out into the escarpment updraft',needs:'turned-hawk-glass',
+    shut:'Sight through the surveyor’s glass first to see the drop below the ledge.',
+    lines:['Your shout sails off the granite shelf and returns faintly from the treetops far beneath.','The blue wind flag snaps taut above the rocks.']}
+  ],
+  finds:[{id:'hawkbox',x:4,z:1,y:0.7,label:'Open the surveyor’s brass sighting case',text:'A clean chamois lens cloth, a pocket bottle of juniper cordial for cold hill mornings, and four crowns tucked behind the bearing card.',give:{cordial:1,cloth:1,gold:4}}]
  },
 
  {id:'trout-portage-canoe-rest',size:'stop',kind:'Portage canoe rest',on:'bush',
@@ -2534,14 +2581,21 @@ export default [
    give:{broadhead:2,gold:3}}]
  },
 
- {id:'wind-chime-spruce',size:'stop',kind:'Fog-bell sawblades',on:'bush',
-  name:'The Fog-Bell Sawblades',x:40500,z:6520,yaw:0.32,r:16,
-  text:'Six retired crosscut sawblades hang by baling wire from the boughs of a tall ridge spruce so they chime with a low iron clang whenever a breeze rises, guiding lost cutters back out of fog.',
-  props:[{type:'stump',x:0,z:0,a:0},{type:'bench',x:3,z:1,a:-.3},{type:'fire',x:-2,z:2,a:0}],
+ {id:'wind-chime-spruce',size:'stop',kind:'Fog-bell sawblades',on:'bush',wild:true,name:'The Fog-Bell Sawblades',x:40500,z:6520,yaw:0.32,r:16,
+  text:'Six retired crosscut sawblades hang by baling wire in a ridge spruce, clanging softly whenever a breeze lifts.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'stump',type:'stump',x:0,z:0,a:0},{id:'bench',type:'bench',x:3,z:1,a:-0.3},{id:'fire',type:'fire',x:-2,z:2,a:0}
+  ],
   paths:[[0,-4,0,12,1.1]],
-  finds:[{id:'sawchime',x:0,z:1,y:.6,label:'Check the tin lunch pail hung on the lower limb',
-   text:'A dry striker bolt, a twist of birch-bark tinder, a tin of strong juniper tonic, and two shillings left for whoever replaces a snapped wire.',
-   give:{tonic:1,gold:2}}]
+  doings:[
+   {id:'blade-low',do:'play',note:2,x:0,z:0.9,y:1.2,label:'Strike the longest hanging sawblade',flag:'struck-fog-blade',
+    lines:['A deep, clean steel note trembles through the spruce needles and carries a quarter mile down the ridge.','The five-foot blade swings gently on its wire, humming long after your knuckles leave the teeth.']},
+   {id:'blade-high',do:'play',note:7,x:1.4,z:0.9,y:1.2,label:'Strike the short upper sawblade to answer it',needs:'struck-fog-blade',
+    shut:'Strike the long blade first so you can hear the ridge answer.',
+    lines:['A bright fifth rings out above the deep hum, turning the whole spruce into an iron bell-tower.','Both blades sway together while sparks drift lazily off the small ridge fire.']}
+  ],
+  finds:[{id:'sawchime',x:0,z:1,y:0.6,label:'Check the tin lunch pail hung on the lower limb',text:'A dry striker bolt, a twist of birch-bark tinder, a tin of strong juniper tonic, and two shillings left for whoever replaces a snapped wire.',give:{tonic:1,gold:2}}]
  },
 
  {id:'root-cellar-hops',size:'stop',kind:'Abandoned root cellar',on:'bush',
@@ -2575,14 +2629,37 @@ export default [
    give:{maple:2,peg:1}}]
  },
 
- {id:'trapper-deadfall-line',size:'stop',kind:'Trapper’s deadfall',on:'bush',
-  name:'The Raccoon’s Deadfall',x:34500,z:14425,yaw:6.03,r:16,
-  text:'A weathered log deadfall stands propped safely open with a forked stick and a birchbark note tacked to the trigger: "SPRUNG TWICE BY THE SAME RACCOON. KEEP THE BAIT."',
-  props:[{type:'trap',x:0,z:0,a:.2},{type:'sign',x:-2,z:1,a:.3},{type:'hides',x:3,z:-2,a:-.2},{type:'stump',x:-3,z:-2,a:0}],
+ {id:'trapper-deadfall-line',size:'stop',kind:'Trapper’s deadfall',on:'bush',wild:true,name:'The Raccoon’s Deadfall',x:34500,z:14425,yaw:6.03,r:16,
+  text:'A log deadfall stands propped safely open beside a birchbark note: SPRUNG TWICE BY THE SAME RACCOON. KEEP THE BAIT.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'trap',type:'trap',x:0,z:0,a:0.2},{id:'sign',type:'sign',x:-2,z:1,a:0.3,text:'SPRUNG TWICE BY SAME RACCOON'},
+   {id:'hides',type:'hides',x:3,z:-2,a:-0.2},{id:'stump',type:'stump',x:-3,z:-2,a:0}
+  ],
   paths:[[0,-4,0,12,1.1]],
-  finds:[{id:'deadfallbox',x:0,z:1,y:.5,label:'Pick up the retired trapper’s snare bundle',
-   text:'A coiled brass wire snare, a neatly carved figure-four deadfall trigger, and a cured muskrat pelt the raccoon apparently disdained.',
-   give:{snare:1,deadfall:1,pelt:1}}]
+  doings:[
+   {id:'leave-crumb',do:'feed',x:0,z:0.9,y:0.5,label:'Set a crumb on the propped trigger stick',flag:'fed-raccoon-trap',
+    lines:['The log stays firmly wedged open. Whoever springs traps round here has earned a free lunch.','Abigail watches from the hides and shakes her head with quiet amusement.']},
+   {id:'hear-paws',do:'listen',x:-2.4,z:-1.0,label:'Stand still and listen to the cedar brush',needs:'fed-raccoon-trap',
+    shut:'Leave a small offering on the propped stick first.',
+    lines:['Small clever paws rustle behind the moss-covered stump, waiting patiently for your boots to turn away.','A sharp chitter answers from the cedar roots, clearly unimpressed by wooden engineering.']}
+  ],
+  finds:[{id:'deadfallbox',x:0,z:1,y:0.5,label:'Pick up the retired trapper’s snare bundle',text:'A coiled brass wire snare, a neatly carved figure-four deadfall trigger, and a cured muskrat pelt the raccoon apparently disdained.',give:{snare:1,deadfall:1,pelt:1}}],
+  people:[{
+   id:'spidle',name:'Abigail Spidle',sex:'f',age:48,craft:'bush trapper',
+   looks:'frayed wool toque, sharp amused eyes, figure-four sticks tucked in her belt',temper:'inquisitive',
+   day:[[6,'trap','checks trigger'],[11,'hides','scrapes cedar'],[16,'stump','whittles pegs'],[19,'trap','watches brush']],
+   lines:{
+    hello:['Have you ever seen a raccoon pull a figure-four trigger from the back side with both front paws? How do you outsmart a beast with cleaner thumbs than half the county?','Did you read my birchbark note, or did you think I forgot how to set a notch?'],
+    again:['Back to check on our masked neighbour? Did you hear him rattling behind the stump just now?','Would you bother resetting a deadfall for a creature that leaves neatly peeled apple cores on the cross-bar?'],
+    evening:['Isn’t twilight his favourite hour? Do you see those two bright eyes watching us from the cedar roots?'],
+    rain:['Does wet cedar ever trigger cleanly? Why do I even keep the frame propped in drizzle?'],
+    winter:['Where do you suppose he sleeps through January? Do you think he dreams about my smoked fish?'],
+    known:['You left him a crumb on the stick, didn’t you? Are you encouraging his habits?'],
+    trouble:['What is that for? Are you trying to settle a score with a twenty-pound raccoon?'],
+    about:['Thirty seasons on the trapline and who beats me flat? One grey-masked thief with a sweet tooth. Can you credit it?']
+   }
+  }]
  },
 
  {id:'hematite-test-trench',size:'stop',kind:'Iron claim trench',on:'bush',
@@ -2606,14 +2683,21 @@ export default [
    give:{spirit:1,peg:2,gold:2}}]
  },
 
- {id:'north-bay-bathing-steps',size:'stop',kind:'Bathing beach steps',on:'shore',
-  name:'Four Whitewashed Steps',x:34700,z:-5925,yaw:-1.57,r:16,
-  text:'Four neat whitewashed cedar steps lead down onto the warm North Bay sand beside a painted coat-post holding a forgotten straw boater with a faded blue ribbon.',
-  props:[{type:'bench',x:-2,z:0,a:.2},{type:'sign',x:2,z:1,a:-.1},{type:'washing',x:-4,z:-2,a:.3}],
+ {id:'north-bay-bathing-steps',size:'stop',kind:'Bathing beach steps',on:'shore',wild:true,name:'Four Whitewashed Steps',x:34700,z:-5925,yaw:-1.57,r:16,
+  text:'Whitewashed cedar steps lead down onto warm North Bay sand beside a fluttering linen line and a forgotten straw boater.',
+  sight:[[0,14,14]],
+  props:[
+   {id:'bench',type:'bench',x:-2,z:0,a:0.2},{id:'sign',type:'sign',x:2,z:1,a:-0.1,text:'BATHING STEPS · MIND THE HAT'},{id:'washing',type:'washing',x:-4,z:-2,a:0.3}
+  ],
   paths:[[0,-3,0,14,1.2]],
-  finds:[{id:'boater',x:2,z:2,y:.9,label:'Check the ribbon pocket in the straw boater',
-   text:'A neatly folded linen bath towel, a bottle of rosewater tonic, and three silver shillings left inside the hatband.',
-   give:{cloth:1,tonic:1,gold:3}}]
+  doings:[
+   {id:'sit-steps',do:'sit',x:-2,z:0,a:0.2,y:0.48,label:'Sit on the whitewashed cedar bench facing the bay',flag:'sat-bathing-steps',
+    lines:['Clean lake air lifts the pale linen on the line while ripples wash gently up the warm sand.','The straw boater tilts slightly on its coat-post as a gust crosses the point.']},
+   {id:'wave-steamers',do:'wave',x:0.8,z:2.0,label:'Wave out toward the North Bay water',needs:'sat-bathing-steps',
+    shut:'Rest a moment on the cedar bench first.',
+    lines:['White foam curls along the distant steamer track as a gull banks overhead.','The blue ribbon on the boater flutters briskly in answer.']}
+  ],
+  finds:[{id:'boater',x:2,z:2,y:0.9,label:'Check the ribbon pocket in the straw boater',text:'A neatly folded linen bath towel, a bottle of rosewater tonic, and three silver shillings left inside the hatband.',give:{cloth:1,tonic:1,gold:3}}]
  },
 
  {id:'lavase-reed-blind',size:'stop',kind:'Duck-hunter’s blind',on:'shore',
@@ -2626,14 +2710,23 @@ export default [
    give:{powder:1,shot:2,gold:2}}]
  },
 
- {id:'calder-stone-beacon',size:'stop',kind:'Island navigation cairn',on:'island',
-  name:'Calder Shoal Daymark',x:26960,z:-3465,yaw:-2.88,r:16,
-  text:'A tall whitewashed stone navigation cairn marks the rocky western point of Calder Island where steam tugs swing clear of the submerged shoal. An iron lantern bracket juts from the top stone.',
-  props:[{type:'stones',x:0,z:0,a:0},{type:'crates',x:2,z:0,a:.2},{type:'lantern',x:0,z:1,a:0},{type:'flag',x:-2,z:-2,a:.2},{type:'rowboat',x:4,z:6,a:-.3}],
+ {id:'calder-stone-beacon',size:'stop',kind:'Island navigation cairn',on:'island',wild:true,name:'Calder Shoal Daymark',x:26960,z:-3465,yaw:-2.88,r:16,
+  text:'A tall whitewashed stone cairn marks Calder Island’s rocky western point where steam tugs clear the submerged shoal.',
+  sight:[[0,14,14]],
+  props:[
+   {id:'cairn',type:'stones',x:0,z:0,a:0},{id:'crates',type:'crates',x:2,z:0,a:0.2},
+   {id:'lantern',type:'lantern',x:0,z:1,a:0},{id:'flag',type:'flag',x:-2,z:-2,a:0.2,colour:0xd9d2c3},
+   {id:'boat',type:'rowboat',x:4,z:6,a:-0.3}
+  ],
   paths:[[0,-2,0,12,1.2]],
-  finds:[{id:'beacon',x:1,z:1,y:.6,label:'Open the lighthouse tender’s oil tin',
-   text:'A full can of clean lamp oil, dry cotton wicks, and five gold crowns sealed in a tin tagged "For keeping Calder lit in October gales."',
-   give:{oil:2,gold:5}}]
+  doings:[
+   {id:'trim-daymark',do:'light',x:0,z:1.9,y:1.1,shared:true,label:'Trim and light the Calder Shoal lantern',flag:'lit-calder-beacon',
+    lines:['The brass wick catches bright against the whitewashed stone. Lit by {all} passing islanders.','Warm oil light answers the grey chop off the western shoal.']},
+   {id:'wave-tugs',do:'wave',x:-1.5,z:2.5,label:'Wave from the cairn toward the tug channel',needs:'lit-calder-beacon',
+    shut:'Trim the shoal lantern first so passing craft can read the point.',
+    lines:['The pale daymark flag snaps briskly above the rocks while clear open water stretches west.','A white tern wheels once round the lantern bracket and drops toward the waves.']}
+  ],
+  finds:[{id:'beacon',x:1,z:1,y:0.6,label:'Open the lighthouse tender’s oil tin',text:'A full can of clean lamp oil, dry cotton wicks, and five gold crowns sealed in a tin tagged "For keeping Calder lit in October gales."',give:{oil:2,gold:5}}]
  },
 
  {id:'callander-volcano-rock',size:'stop',kind:'Geological landmark',on:'island',
@@ -2646,14 +2739,37 @@ export default [
    give:{soapstone:1,garnet:2,gold:2}}]
  },
 
- {id:'callander-driftwood-piano',size:'stop',kind:'Shipwrecked beach piano',on:'shore',
-  name:'The Beach Upright Piano',x:38100,z:3800,yaw:2.36,r:16,
-  text:'A salt-bleached upright parlour piano sits squarely on the dry Callander shingle where a summer cottage barge lost it in a squall. Red squirrels have packed the treble strings full of spruce cones.',
-  props:[{type:'piano',x:0,z:0,a:0},{type:'bench',x:0,z:2,a:0},{type:'crates',x:-3,z:-1,a:.3},{type:'lantern',x:2,z:0,a:0}],
+ {id:'callander-driftwood-piano',size:'stop',kind:'Shipwrecked beach piano',on:'shore',wild:true,name:'The Beach Upright Piano',x:38100,z:3800,yaw:2.36,r:16,
+  text:'A salt-bleached upright parlour piano sits on dry Callander shingle where a cottage barge lost it, spruce cones packed in the strings.',
+  sight:[[0,14,14]],
+  props:[
+   {id:'piano',type:'piano',x:0,z:0,a:0},{id:'bench',type:'bench',x:0,z:2,a:0},
+   {id:'crates',type:'crates',x:-3,z:-1,a:0.3},{id:'lantern',type:'lantern',x:2,z:0,a:0}
+  ],
   paths:[[0,-3,0,14,2.2],[-4,1,4,1,4.2]],
-  finds:[{id:'pianobench',x:0,z:2,y:.6,label:'Lift the hinged piano bench lid',
-   text:'Inside, miraculously dry under wax sheet music for "The Maple Leaf Forever," sit six gold crowns, a brass tuning key, and a bottle of juniper cordial.',
-   give:{gold:6,cordial:1}}]
+  doings:[
+   {id:'beach-c',do:'play',note:0,x:0,z:1.2,y:0.9,label:'Press middle C on the salt-bleached upright',flag:'played-beach-piano',
+    lines:['Two dry spruce cones rattle down the soundboard while a warm, slightly flat C carries out over the waves.','The ivory clicks under your finger and Owen beams like he is sitting in Massey Hall.']},
+   {id:'beach-e',do:'play',note:4,x:0.8,z:1.2,y:0.9,label:'Strike the bright E above it',needs:'played-beach-piano',
+    shut:'Try middle C first to shake the squirrels’ spruce cones loose.',
+    lines:['A surprisingly clear open E rings across Callander Bay, answering the lap of water on shingle.','A gull lifts off the rocks ten paces east and glides right across the harmony.']}
+  ],
+  finds:[{id:'pianobench',x:0,z:2,y:0.6,label:'Lift the hinged piano bench lid',text:'Inside, miraculously dry under wax sheet music for "The Maple Leaf Forever," sit six gold crowns, a brass tuning key, and a bottle of juniper cordial.',give:{gold:6,cordial:1}}],
+  people:[{
+   id:'macwhirter',name:'Owen MacWhirter',sex:'m',age:59,craft:'piano tuner',
+   looks:'brass tuning hammer in his vest pocket, wind-tousled hair, radiant smile',temper:'cheerful',
+   day:[[6,'piano','clears cones'],[11,'bench','tunes strings'],[16,'crates','oils felts'],[19,'lantern','plays dusk air']],
+   lines:{
+    hello:['Come right up and try the middle octave! I cleared half a bushel of spruce cones out of the bass bridge this morning and she sings sweeter than any parlour upright in North Bay.','Nothing like lake air to keep a spruce soundboard lively.'],
+    again:['Oh, wonderful to see you back on the shingle! The upper E held its pitch straight through last night’s dew.','Sit right down on the bench whenever you want to play a hymn for the water.'],
+    evening:['I light the lantern at six and play slow Scottish airs while the water goes glassy. Best concert hall in the province.'],
+    rain:['I throw an oiled canvas sheet over the lid in a shower and wait it out by the crates. Raindrops on the case keep lovely time.'],
+    winter:['Snowbanks hold the legs steady as marble, and frost pulls the treble strings right up to concert pitch!'],
+    known:['What a lovely clean E you struck! She really wakes up when somebody plays with a firm hand.'],
+    trouble:['Oh dear, put that away please. Felt hammers are sensitive souls.'],
+    about:['The barge captain offered me five dollars to chop it up for firewood, and I gave him two dollars instead to leave it right where it landed.']
+   }
+  }]
  },
 
  {id:'south-shore-skiff-ribs',size:'stop',kind:'Beached skiff ribs',on:'shore',
@@ -2666,13 +2782,21 @@ export default [
    give:{whitefish:1,peg:2,gold:3}}]
  },
 
- {id:'south-bay-loon-point',size:'stop',kind:'Island camp point',on:'island',
-  name:'Crossed-Paddle Point',x:27640,z:10040,yaw:2.09,r:16,
-  text:'A warm slab of flat South Bay granite holds a neat stone fire-ring, two weathered cedar paddles crossed above a dry birchbark shelter-pile, and an unbroken view west toward the French River islands.',
-  props:[{type:'fire',x:0,z:0,a:0},{type:'stones',x:-2,z:-2,a:.2},{type:'canoe',x:3,z:5,a:-.4},{type:'woodpile',x:-3,z:2,a:.3}],
+ {id:'south-bay-loon-point',size:'stop',kind:'Island camp point',on:'island',wild:true,name:'Crossed-Paddle Point',x:27640,z:10040,yaw:2.09,r:16,
+  text:'Warm South Bay granite holds a stone fire-ring, a cedar bench, and a clean view west toward the French River islands.',
+  sight:[[0,14,14]],
+  props:[
+   {id:'fire',type:'fire',x:0,z:0,a:0},{id:'stones',type:'stones',x:-2,z:-2,a:0.2},
+   {id:'bench',type:'bench',x:-2.4,z:1.8,a:0.3},{id:'canoe',type:'canoe',x:3,z:5,a:-0.4},{id:'wood',type:'woodpile',x:-3,z:-0.2,a:0.3}
+  ],
   paths:[[0,-3,0,14,1.2]],
-  finds:[{id:'loonpoint',x:-2,z:-1,y:.4,label:'Check the stone tea-cache beside the hearth',
-   text:'A blackened billy-can stuffed with dry juniper berries, two strips of venison jerky, a healing poultice, and three silver shillings.',
-   give:{juniper:2,venison:1,poultice:1,gold:3}}]
+  doings:[
+   {id:'sit-point',do:'sit',x:-2.4,z:1.8,a:0.3,y:0.48,label:'Sit on the granite point facing west',flag:'sat-loon-point',
+    lines:['Flat sun-warmed rock drops straight into dark South Bay water, with spruce islands lined clear along the horizon.','Cedar embers pop softly behind you while the lake breeze cools your collar.']},
+   {id:'call-loon',do:'call',x:0.6,z:2.5,label:'Send a low loon call across South Bay',needs:'sat-loon-point',
+    shut:'Sit quietly on the point first until the bay settles.',
+    lines:['Your call drifts cleanly over the calm surface. Five seconds later a real loon answers from the far island channel.','Small ripples tap the ribs of the pulled-up canoe while the far water turns silver.']}
+  ],
+  finds:[{id:'loonpoint',x:-2,z:-1,y:0.4,label:'Check the stone tea-cache beside the hearth',text:'A blackened billy-can stuffed with dry juniper berries, two strips of venison jerky, a healing poultice, and three silver shillings.',give:{juniper:2,venison:1,poultice:1,gold:3}}]
  }
 ]
