@@ -41,7 +41,7 @@ export function governmentDock(footprint){
  const span=(head-8-knee)/11
  for(let i=0;i<11;i++)section(0,knee+(i+.5)*span,10,span+.012)
  const end=section(0,head,68,16)
- end.plot.solids.push(block(local,-13,0,6,2.2,2.7),block(local,15,0,3.8,3.8,6))
+ end.plot.solids.push(block(local,-13,0,6,2.2,2.7),{...from(local,15,0),r:1.84,y:0,top:6})
  for(const q of quays)if(q!==end)for(const side of [-1,1]){
   q.plot.solids.push(block(local,side*4.89,0,.15,q.d,10))
  }
