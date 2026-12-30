@@ -303,12 +303,12 @@ function keeper(ship){
  const tick=t=>{w.time=t;tickBridges(world)}
  return {w,world,p,tick}
 }
-test('every lift has a wet fairway, even with the road bed raised',()=>{
+test('every opening bridge has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.deepEqual(crossings.filter(b=>b.travel).map(b=>b.id),['bridge35.61','bridge35.217','bridge36.20','bridge63.451','bridge63.500'])
+ assert.deepEqual(crossings.map(b=>b.id),['bridge35.61','bridge35.217','bridge36.20','bridge63.451','bridge63.500','bridge64.679'])
  for(const b of crossings){
   assert.ok(b.clearance>airDraft(hulls.launch))
-  if(b.travel)assert.ok(b.clearance+b.travel>=32)
+  assert.equal(b.kind,'bascule')
   for(let i=-13;i<=13;i++){
    const q=bridgePoint(b,b.mid+i)
    assert.ok(!roadBlocked(q.x,q.z,b.level),b.id)
@@ -318,14 +318,14 @@ test('every lift has a wet fairway, even with the road bed raised',()=>{
  }
 })
 
-test('all seventeen hulls and the enemy flagship keep full speed through each fairway',()=>{
+test('all seventeen hulls and both enemy flagships keep full speed through each fairway',()=>{
  assert.equal(Object.keys(hulls).length,17)
- for(const b of crossings)for(const hull of [...Object.keys(hulls),'twodeck']){
+ for(const b of crossings)for(const hull of [...Object.keys(hulls),'twodeck','dreadnought']){
   const h=hulls[hull],s=reach(b,0,hull,h.speed)
   const {tick,w,world}=keeper(s)
   const opens=airDraft(h)>b.clearance
   const near=()=>barriers({source:{}},s,h.L+5,w.province.builds)
-  if(hull==='twodeck'){world.active.set(1,{id:1,travel:bridgePoint(b,0)});w.fleet.enemies.push(s)}
+  if(h.enemy){world.active.set(1,{id:1,travel:bridgePoint(b,0)});w.fleet.enemies.push(s)}
   assert.equal(touching(near(),s,h)>0,opens)
   for(let i=0;i<=225;i++){
    const d=(18-i/10)*h.speed
@@ -363,37 +363,61 @@ test('two captains, one turning away and one stopped beneath the deck',()=>{
  assert.ok(!opening(w,lift).blocked)
 })
 
-test('an idle walker and horse ride the lift and the hinged bridge waits for an exit',()=>{
- for(const b of [lift,crossings.find(b=>b.kind==='bascule')]){
-  const {w,tick,p}=keeper(reach(b,110))
-  const q=p.travel=bridgePoint(b,b.mid)
-  const v=w.province.vehicles[1]={...q,kind:'horse'}
-  tick(0);tick(.9);tick(5)
-  if(!b.travel){
-   assert.equal(opening(w,b).lift,0)
-   p.travel=null
-   delete w.province.vehicles[1]
-   tick(6);tick(20)
-   assert.equal(roadFloor(q.x,q.z,9,.62,w),-Infinity)
-   continue
+test('the bell rings and both peers ease an idle walker and horse clear before either leaf rises',()=>{
+ for(const b of crossings){
+  const {w,tick,p,world}=keeper(reach(b,174,'frigate',11))
+  const q=p.travel=bridgePoint(b,b.mid-.25),v=w.province.vehicles[1]={...bridgePoint(b,b.mid+.25),kind:'horse'}
+  const other={...q},horse={...v}
+  let lifted=false
+  for(let i=0;i<165;i++){
+   const x=q.x,z=q.z
+   Object.assign(p.ship,reach(b,174-1.1*i,'frigate',11))
+   tick(i/10)
+   const copy={time:w.time,lifts:structuredClone(bridgeStates(w))}
+   rideBridge(other,copy);rideBridge(horse,copy)
+   assert.ok(Math.hypot(q.x-other.x,q.z-other.z,v.x-horse.x,v.z-horse.z)<.01,b.id)
+   assert.ok(Math.hypot(q.x-x,q.z-z)<.72,b.id)
+   const state=opening(w,b)
+   if(i===0)assert.equal(world.bells,1)
+   if(state.lift){
+    lifted=true
+    assert.equal(state.exit,1)
+    assert.equal(state.gate,1)
+    assert.ok(roadAt(q.x,q.z).at<b.at+b.left-.6,b.id)
+    assert.ok(roadAt(v.x,v.z).at>b.at+b.right+1,b.id)
+    assert.equal(roadFloor(b.channel.x,b.channel.z,9,.62,w),-Infinity)
+   }
+   for(const at of [q,v])assert.ok(Math.abs(at.y-roadFloor(at.x,at.z,9,.62,w))<.05,b.id)
   }
-  assert.ok(v.y>b.channel.y)
-  assert.equal(v.y,q.y)
-  const copy={time:w.time,lifts:structuredClone(bridgeStates(w))},other={...q,y:b.channel.y}
-  assert.ok(rideBridge(other,copy))
-  assert.equal(other.y,q.y)
-  tick(13)
-  assert.equal(q.y,roadFloor(q.x,q.z,Infinity,.62,w))
-  assert.ok(crossesGate(q,bridgePoint(b,b.right+1,0,b.travel),w))
-  p.ship.speed=-8
-  tick(18);tick(26);tick(31)
-  assert.equal(q.y,b.channel.y)
-  assert.equal(v.y,q.y)
+  assert.ok(lifted&&opening(w,b).green,b.id)
+ }
+})
+
+test('the keeper clears the full horse team and its rider even at a bend',()=>{
+ for(const b of crossings)for(const dir of [1,-1]){
+  const j={...byRoad.get(b.road)[0],period:0,kind:'carriage'}
+  const along=b.at+b.mid-dir*2-21,phase=dir>0?along:2*j.length-along
+  const a={j,phase,delay:0,lane:1,v:{...onRoad(j,phase),kind:j.kind,v:5}}
+  const {w,tick,p,world}=keeper(reach(b,212,'frigate',11))
+  world.traffic=new Map([[j.id,a]])
+  const horse=w.province.vehicles[1]=vehicle(1,'horse',p.id,{...bridgePoint(b,b.mid+dir*3,1),yaw:0})
+  p.travel=travelSeat(horse)
+  for(let i=0;i<190;i++){
+   Object.assign(p.ship,reach(b,212-1.1*i,'frigate',11))
+   tick(i/10)
+   assert.deepEqual(p.travel,travelSeat(horse))
+   if(!opening(w,b).lift)continue
+   assert.ok((b.at+b.mid-a.v.at)*dir>b.radius+4.55,b.id)
+   assert.ok((roadAt(horse.x,horse.z).at-b.at-b.mid)*dir>b.radius+1,b.id)
+   assert.equal(onRoad(j,a.phase).x,a.v.x)
+   advance(a,[],[],w,.1)
+  }
+  assert.ok(opening(w,b).green,b.id)
  }
 })
 
 test('wagons wait on either bank until the lane opens again',()=>{
- for(const b of [lift,crossings.find(b=>b.kind==='bascule')])for(const dir of [1,-1]){
+ for(const b of crossings)for(const dir of [1,-1]){
   const {w,tick,p}=keeper(reach(b,110))
   tick(0);tick(14)
   const d=b.mid-dir*(b.radius+5),q=bridgePoint(b,d)

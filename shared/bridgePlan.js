@@ -35,8 +35,8 @@ export function bridgePlan(o){
  const air=min(...o.p.map(p=>p[1]))-o.level
  const plan=lifts[o.id]
  if(plan){
-  const [mid,r,top]=plan
-  return {S,kind:'lift',mid,piers:[mid-r,mid+r],depth:.68,travel:45+o.level+.68-top}
+  const [mid,r]=plan
+  return {S,kind:'bascule',mid,piers:[mid-r,mid+r],depth:.68}
  }
  if(o.road===64&&o.long>100){
   const mid=o.long/2
@@ -79,20 +79,21 @@ export function bridgeStates(w){
 export function setBridges(w,lifts){
  motors.set(w,lifts)
 }
-export const raised=12,warning=2.5
+export const raised=12,warning=2.5,leafAngle=Math.PI*.48
 const ramp=(t,start,d)=>{
  const k=min(1,max(0,(t-start)/d))
  return k*k*(3-2*k)
 }
 export function position(m,time){
- return m?min(raised,max(0,m.at+(time-m.since)*m.rate)):0
+ return m?min(m.hold ? .95 : raised,max(0,m.at+(time-m.since)*m.rate)):0
 }
-const shut={gate:0,exit:0,lift:0,blocked:false,green:false}
+const shut={gate:0,exit:0,lift:0,blocked:false,green:false,clear:0}
 export function opening(w,o){
  const m=bridgeStates(w)?.[o.id]
  if(!m)return shut
  const t=position(m,w.time)
- return {gate:ramp(t,.3,1.45),exit:ramp(t,1,1.25),lift:ramp(t,warning,raised-warning),blocked:t>0||m.rate>0,green:t===raised&&m.rate>=0}
+ const clear=m.hold?ramp(w.time,m.since+.35,6.4):1
+ return {gate:ramp(t,.12,.8),exit:ramp(t,1,1.25),lift:ramp(t,warning,raised-warning),blocked:t>0||m.rate>0,green:t===raised&&m.rate>=0,clear}
 }
 export function liftRoom(o,d,dir,w){
  if(!opening(w,o).blocked)return Infinity
@@ -138,15 +139,9 @@ export function obstacles(o){
   piece(d,o.w/2+.35,1.04)
   piece(d,o.w/2+1.03,.55)
  }
- if(o.kind==='lift'){
-  for(const d of o.piers){
-   piece(d,o.w/2+3.2,1.65)
-   piece(d+(d<o.mid?-1.68:1.68),o.w/2+1.82,2.06)
-  }
- }
  if(o.channel){
-  const q=bridgePoint(o,o.left-7,o.w/2+2.5)
-  boxes.push({x:q.x,z:q.z,top:q.y+3.95,w:1.35,d:1.75,a:-q.a,material:'bridge'})
+  const q=o.booth
+  boxes.push({x:q.x,z:q.z,top:q.y+3.2,w:1.29,d:1.51,a:-q.a,material:'bridge'})
  }
  // No half-box of fixed road may overhang a moving joint.
  const stops=o.channel?[0,o.left,o.right,o.long]:[0,o.long]

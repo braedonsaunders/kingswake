@@ -1,7 +1,9 @@
 import {verge} from '../../shared/roadVerge.js'
 import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
-import {bridgePoint,archSoffit} from '../../shared/bridgePlan.js'
+import {makePerson} from '../people.js'
+import {wear} from '../figures.js'
+import {bridgePoint,archSoffit,leafAngle} from '../../shared/bridgePlan.js'
 import {reserveAt} from '../../shared/reserves.js'
 
 const {min,max,round,ceil}=Math
@@ -41,8 +43,24 @@ function pier(b,o,d){
 function* floor(b,o,start,end){
  const n=round((end-start)/.25),step=(end-start)/n
  for(let i=0;i<n;i++){
-  const m=frame(b,o,start+(i+.5)*step)
-  m.box('boardwood',deck[(i*7+o.road)%6],0,-.12,0,o.w,.12,step-.008)
+  const c=deck[(i*7+o.road)%6],d=start+(i+.5)*step
+  if(o.channel&&o.p.length>2){
+   // Fan the boards through a bend. Square ends would leave daylight
+   // at the outer rail where the survey changes bearing.
+   const rim=(s,f)=>{
+    const p=bridgePoint(o,s),a=bridgePoint(o,s-1),z=bridgePoint(o,s+1)
+    const t=Math.atan2(z.x-a.x,z.z-a.z)
+    return [p.x-o.x+Math.cos(t)*f*o.w/2,p.y,p.z-o.z-Math.sin(t)*f*o.w/2]
+   }
+   const a=d-step*.5+.004,z=d+step*.5-.004
+   const top=[rim(a,1),rim(a,-1),rim(z,-1),rim(z,1)],base=top.map(([x,y,z])=>[x,y-.12,z])
+   b.face('boardwood',c,...top)
+   for(let j=0;j<4;j++){
+    const k=(j+1)%4
+    b.face('boardwood',c,top[k],top[j],base[j],base[k])
+   }
+   b.face('boardwood',c,...base.reverse())
+  }else frame(b,o,d).box('boardwood',c,0,-.12,0,o.w,.12,step-.008)
   if(i%64===63)yield
  }
  const wood=o.kind==='king'||o.kind==='covered'
@@ -120,7 +138,6 @@ function clearance(b,o){
  }
 }
 export function* crossing(kit,o){
- if(o.kind==='lift')return yield* vertical(kit,o)
  if(o.kind==='through'||o.kind==='arch')clearance(kit.b,o)
  if(o.kind==='bascule')return yield* bascule(kit,o)
  const {b}=kit
@@ -145,7 +162,7 @@ export function warmBridges(stage,palette){
 function moving(kit,o,b,d,u,h,axis,angle){
  const {stage,palette,moves}=kit,q=bridgePoint(o,d,u,h)
  const origin=new T.Vector3(q.x,q.y,q.z)
- const dir=axis==='gate'||axis==='exit'||axis==='rail'?new T.Vector3(Math.sin(q.a),0,Math.cos(q.a)):new T.Vector3(Math.cos(q.a),0,-Math.sin(q.a))
+ const dir=axis==='gate'||axis==='exit'?new T.Vector3(Math.sin(q.a),0,Math.cos(q.a)):new T.Vector3(Math.cos(q.a),0,-Math.sin(q.a))
  const pivot=new T.Matrix4().makeTranslation(...origin.toArray()),rotation=new T.Matrix4(),pose=new T.Matrix4(),offset=new T.Matrix4().makeTranslation(o.x-q.x,-q.y,o.z-q.z)
  const part=b.finish(palette)
  const handle=stage.add(part,{kind:'moves',shadow:true})
@@ -153,73 +170,140 @@ function moving(kit,o,b,d,u,h,axis,angle){
  moves.push({
   update(state){
    const t=axis==='gate'||axis==='exit'?1-state[axis]:state.lift
-   const now=axis==='rail'?state.exit+t:t
-   if(now===last)return
-   last=now
-   if(axis==='hoist')rotation.makeTranslation(0,t*angle,0)
-   else if(axis==='rope')rotation.makeScale(1,1+t*angle,1)
-   else if(axis==='rail')rotation.makeRotationAxis(dir,(1-state.exit)*angle).setPosition(0,t*o.travel,0)
-   else rotation.makeRotationAxis(dir,t*angle)
+   if(t===last)return
+   last=t
+   rotation.makeRotationAxis(dir,t*angle)
    handle.move(pose.copy(pivot).multiply(rotation).multiply(offset))
   },
   remove(){handle.remove();for(const m of part.children)m.geometry.dispose()}
  })
 }
-function keeper(m,x){
- m.box('plain',joint,x,-.58,0,4.1,.48,4.6)
- m.box('boardwood',0x873e29,x,-.1,0,3.6,2.96,4)
+function watch(kit,o){
+ const {x,y,z,a}=o.booth,m=kit.b.at(x-o.x,y,z-o.z,a)
+ const wood=0x924f36,cream=0xeadbb6,tar=0x373d3e
+ // A porch cantilevered off the abutment. The keeper can see the road
+ // and both approaches through the three windows beside the brake.
+ m.box('oak',0x49352b,-.27,-.25,0,3.38,.25,3.04)
  for(const f of sides){
-  m.box('plain',0xeddbb3,x,1.1,2*f,2.7,1.25,.09)
-  for(const g of sides){
-   m.box('fire',0xf9b448,x+g*.64,1.19,2.06*f,1.18,1.06,.04)
-   m.box('plain',joint,x+g*.64,1.19,2.1*f,.045,1.06,.05)
+  m.beam('plain',joint,[-1.88,-2.51,f],[1.02,-.24,f],.18,.18)
+  m.box('plain',joint,-.27,-.41,f,3.38,.16,.17)
+  for(let i=0;i<6;i++){
+   m.box('boardwood',wood,0,i*.16,1.22*f,2.17,.154,.1)
+   m.box('boardwood',wood,1.03*f,i*.16,0,.1,.154,2.4)
   }
-  m.box('plain',joint,x,1.76,2.1*f,2.53,.052,.05)
-  m.box('plain',joint,x,1.04,2.11*f,2.85,.086,.33)
-  m.box('boardwood',0xe6d6ac,x+1.78*f,.04,0,.13,2.86,.18)
-  m.beam('plain',joint,[x,3.85,0],[x+2.25*f,2.72,0],.19,4.7)
-  m.face('boardwood',0x873e29,[x-1.8*f,2.85,2*f],[x+1.8*f,2.85,2*f],[x,3.82,2*f])
+  // Sills, sash bars and the strip of clapboards under the eaves.
+  for(const [r,w] of [[m.at(0,0,f*1.22),2.15],[m.at(f*1.03,0,0,Math.PI/2),2.4]]){
+   r.box('oak',cream,0,.94,0,w,.095,.19)
+   r.box('oak',wood,0,2.02,0,w,.24,.13)
+   r.box('oak',cream,0,1.8,0,w,.036,.059)
+   for(const j of sides)r.box('oak',cream,j*w*.24,1.02,0,.036,1.02,.06)
+  }
+  for(const j of sides)m.box('oak',cream,j*1.04,0,f*1.2,.105,2.26,.105)
+  m.beam('plain',tar,[0,2.59,0],[f*1.39,2.18,0],.14,2.92)
+  m.face('oak',wood,[-1.11*f,2.24,1.22*f],[1.11*f,2.24,1.22*f],[0,2.59,1.22*f])
  }
- m.box('boardwood',0x674331,x-1.84,.02,0,.12,2.34,1.02)
- m.box('plain',0xd7cab7,x-1.89,1.37,0,.06,.76,.65)
- m.box('plain',0x824022,x+1.34,3,1,.4,1.4,.48)
- m.box('plain',joint,x+1.34,4.4,1,.55,.15,.61)
+ m.box('oak',0x52372a,-1.092,0,-.59,.055,1.04,.81)
+ for(const f of sides){
+  m.box('oak',cream,-1.11,0,-.59+.38*f,.08,2.05,.066)
+  m.box('oak',cream,-1.12,.56+f*.39,-.59,.043,.055,.64)
+ }
+ m.box('brass',ochre,-1.14,.83,-.32,.08,.07,.057)
+ m.box('oak',0x795139,-.61,.87,.54,.63,.11,1.13)
+ m.box('plain',joint,-.66,.98,.51,.43,.14,.58)
+ m.beam('plain',joint,[-.64,1.09,.53],[-.43,1.33,.53],.04)
+ m.round('plain',tar,.68,0,-.67,.29,.91,.27,10)
+ m.round('plain',joint,.68,.91,-.67,.092,2.23,.092,9)
+ m.round('plain',tar,.68,3.14,-.67,.16,.11,.16,9)
+ lantern(m.at(0,0,1.36),-.92,1.04)
+ // Bell on a bracket at the road window.
+ m.box('oak',tar,-1.31,2.13,.72,.62,.09,.1)
+ m.round('brass',ochre,-1.52,1.84,.72,.177,.24,.082,12)
+ m.round('brass',ochre,-1.52,1.8,.72,.206,.044,.187,12)
+ m.round('plain',joint,-1.52,1.75,.72,.036,.09,.036,7)
+ let person
+ kit.moves.push({
+  update(state,time,range){
+   if(range>125){
+    if(person)person.group.visible=false
+    return
+   }
+   if(!person){
+    person=wear(makePerson('settler','docker'),o.id)
+    person.group.position.set(...m.point(-.13,.01,.28))
+    kit.root.add(person.group)
+   }
+   const {group,bones}=person
+   group.visible=true
+   group.rotation.y=a+1.91+.58*state.gate
+   person.update(time)
+   bones.head.rotation.y+=.57*Math.sin(time*.93)
+   bones.head.rotation.x+=.12*state.gate
+  },
+  remove(){person?.group.removeFromParent();person?.group.children[0].skeleton.dispose()}
+ })
+}
+function bearing(b,o,d,f){
+ const m=frame(b,o,d),height=m.y-o.level,r=o.w/2+.22
+ // Stagger the joints and leave individual granite faces proud of the pier.
+ const grey=[0x918482,0x958787,0xa69a92,0x8e8581,0xaba19b]
+ const n=ceil((height+2)/.64),h=(height+2-o.depth)/n
+ for(let i=0;i<n;i++){
+  const y=-height-2+i*h,k=i%2?5:4
+  for(let j=0;j<k;j++){
+   const u=(j+.5)*2*r/k-r
+   m.box('rock',grey[(i*3+j*2)%5],u,y,0,2*r/k+.01,h+.006,1.52+.05*((i*7+j*3)%4))
+  }
+ }
+ m.box('stone',0xb9aca1,0,-o.depth-.25,0,2*r+.3,.26,1.94)
+ for(const g of sides){
+  for(const a of [-.57,.51]){
+   m.round('boardwood',0x614332,g*(r+a),-height-3,f*.93,.148,4.61,.137,8)
+  }
+  for(const y of [.32,1.04])m.box('oak',0x76503b,g*r,y-height,f*1.08,1.72,.22,.16)
+  const x=g*(r-.13)
+  m.box('plain',joint,x,-.69,0,.47,1.21,1.12)
+  m.box('plain',steel,x,.52,0,.5,.12,1.17)
+  m.tube('plain',edge,[[x,0,0],[x+g*1.15,0,0]],.19,10)
+ }
 }
 function* bascule(kit,o){
- const {b}=kit,[a,l,r,z]=o.piers
- for(const d of o.piers)pier(b,o,d)
- yield* floor(b,o,0,l)
- yield* floor(b,o,r,o.long)
- yield* through(b,o,a,l-3)
- yield* through(b,o,r+3,z)
+ const {b}=kit,{left,right,mid}=o
+ yield* floor(b,o,0,left)
+ yield* floor(b,o,right,o.long)
+ if(o.piers.length===4){
+  const a=o.piers[0],z=o.piers[3]
+  pier(b,o,a);pier(b,o,z)
+  yield* through(b,o,a,left-3)
+  yield* through(b,o,right+3,z)
+ }
  for(const f of sides){
-  const d=f===1?l:r,m=frame(b,o,d),width=o.w/2
-  const leaf=new Mason(),end=o.long/2
-  yield* floor(leaf,o,min(d,end),max(d,end))
+  const d=f===1?left:right,leaf=new Mason(),m=frame(leaf,o,d)
+  bearing(b,o,d,f)
+  yield* floor(leaf,o,min(d,mid),max(d,mid))
+  const count=ceil(o.radius/2.25),step=o.radius/count
   for(const g of sides){
-   const x=g*(width+.1)
-   m.box('plain',joint,x,-.8,0,.64,2.14,.84)
-   m.box('plain',ochre,x,.56,0,.68,.34,.87)
-   const at=t=>point(o,d+t*f,x,2.44-t*.101)
-   leaf.beam('plain',steel,at(0),at(17),.31,.28)
-   for(let i=0;i<8;i++){
-    const s=i*17/8
-    leaf.beam('plain',edge,at(s),point(o,d+f*(s+17/8),x,.18),.13)
-    leaf.beam('plain',steel,at(s),point(o,d+s*f,x,0),.14)
+   const x=g*(o.w/2+.045),heel=x+g*.95
+   for(let i=0;i<count;i++){
+    const from=d+f*i*step,to=from+f*step
+    const run=(h,w,t,c)=>leaf.beam('plain',c,point(o,from,x,h),point(o,to,x,h),w,t)
+    run(-.38,.15,.54,steel)
+    run(-.61,.22,.083,joint)
+    run(-.128,.22,.071,edge)
+    frame(leaf,o,from).box('plain',joint,x,-.6,0,.213,.5,.091)
    }
-   // The heels descend beside the fixed girders as the leaves lift.
-   const heel=x+g*.77
-   leaf.beam('plain',joint,at(0),point(o,d-2.25*f,heel,0),.4)
-   leaf.beam('plain',edge,point(o,d+2*f,x,0),point(o,d-2.25*f,heel,0),.36)
-   frame(leaf,o,d-2.25*f).box('plain',joint,heel,-.82,0,.72,1.36,1.55)
-   lantern(m,x,1.34)
+   // The counterweight hangs outside the pier and swings down with
+   // the leaf. At full opening it clears the fender and the road.
+   m.beam('plain',steel,[x,0,f*1.95],[heel,0,0],.25)
+   m.beam('plain',joint,[heel,0,f*.29],[heel,-.32,-f*2.75],.27)
+   m.beam('plain',steel,[heel,.31,0],[heel,.16,-f*2.73],.18)
+   for(let i=0;i<5;i++)m.box('plain',i===3?edge:joint,heel,-.99+.26*i,-f*2.53,.99,.249,1.42)
+   for(const j of sides)m.box('plain',steel,heel,-1.01,-f*2.53+j*.46,1.025,1.34,.09)
+   m.box('plain',ochre,heel,-.14,0,.53,.28,.32)
   }
-  moving(kit,o,leaf,d,0,0,'lift',-f*1.42)
-  // Shut the entering lane first. The other arm stays up for people
-  // already crossing to leave the bridge on their right.
+  moving(kit,o,leaf,d,0,0,'lift',-f*leafAngle)
   gates(kit,o,d,f)
  }
- lodge(b,o)
+ watch(kit,o)
  signals(kit,o)
 }
 // Leave the road clear and hang a single enamel board facing each approach.
@@ -227,26 +311,26 @@ function signals(kit,o){
  const {b}=kit,r=o.w/2
  const label=(Math.floor(o.clearance*10)/10).toFixed(1)+'M DOWN'
  for(const side of sides){
-  const board=frame(b,o,o.left-1.7).at(side*(r+2.54),0,0,side*Math.PI/2)
-  for(const x of [-1.6,1.6])board.box('plain',joint,x,2.69,-.68,.12,.15,1.36)
-  board.box('plain',joint,0,2.1,0,4.85,1.48,.17)
-  for(const y of [2.17,3.45])board.box('plain',ochre,0,y,.095,4.67,.05,.02)
-  enamel(board.at(0,0,.095),label,3.12,3.44,.44)
-  enamel(board.at(0,0,.095),'OPENS FOR SHIPS',2.57,4.43,.35)
+  const board=frame(b,o,o.left-2.67).at(side*(r+.32),0,0,side*Math.PI/2)
+  board.box('plain',joint,0,0,0,.12,1.18,.13)
+  board.box('plain',joint,0,.46,0,3.37,.96,.14)
+  for(const y of [.50,1.36])board.box('plain',ochre,0,y,.08,3.28,.031,.02)
+  enamel(board.at(0,0,.081),label,1.12,2.34,.27)
+  enamel(board.at(0,0,.081),'OPENS FOR SHIPS',.74,3.04,.23)
   for(const at of [o.left,o.right]){
    const post=frame(b,o,at)
-   const x=side*(r+2.22)
-   post.box('plain',joint,side*(r+1.5),-.3,0,2.09,.35,.69)
-   post.box('plain',joint,x,0,0,.23,1.64,.26)
-   post.box('plain',joint,x,1,0,.87,.86,.59)
-   post.box('plain',ochre,x,1.83,0,1,.1,.72)
+   const x=side*(r+.29)
+   post.box('plain',joint,x,.55,0,.62,.17,.69)
+   post.box('plain',joint,x,.71,0,.19,.46,.2)
+   post.box('plain',joint,x,.95,0,.49,.62,.47)
+   post.box('plain',ochre,x,1.55,0,.61,.075,.59)
   }
  }
  for(const green of [false,true]){
   const bulbs=new Mason()
   for(const at of [o.left,o.right])for(const side of sides){
    const m=frame(bulbs,o,at)
-   m.box('fire',green?0x13ff74:0xff1007,side*(r+2.69),1.09,0,.26,.68,.54)
+   m.box('fire',green?0x13ff74:0xff1007,side*(r+.57),1.04,0,.17,.42,.3)
   }
   const part=bulbs.finish(kit.palette)
   part.position.set(o.x,0,o.z);part.updateMatrixWorld()
@@ -265,111 +349,7 @@ function gates(kit,o,d,f){
   post.box('plain',joint,-g*width,0,0,.32,1.45,.37)
   for(let i=0;i<6;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,g*(-width+(i+.5)*o.w/12),1,0,o.w/12,.23,.12)
   moving(kit,o,gate,stop,-g*width,1.12,g===f?'gate':'exit',g*Math.PI/2)
-  if(o.travel){
-   const rail=new Mason(),m=frame(rail,o,d+f*.22)
-   m.box('plain',ochre,-g*width/2,.94,0,width,.17,.1)
-   moving(kit,o,rail,d+f*.22,-g*width,1.025,'rail',g*Math.PI/2)
-  }
  }
-}
-function lodge(b,o){
- const m=frame(b,o,o.left-7),x=o.w/2+2.5
- keeper(m,x)
- m.box('stone',0xab9e84,x,o.level-m.y-5,0,2.7,m.y-o.level+4.45,3.5)
- lantern(m,x-1.87,2.36)
-}
-function* tower(kit,o,d,f,iron,trim,height,weights,ropes,returns){
- const {b}=kit,m=frame(b,o,d),w=o.w/2+1.12,H=height
- const wheel=new Mason(),hub=frame(wheel,o,d)
- const centre=-1.68*f
- pier(b,o,d)
- m.box('stone',0xa9a18b,0,o.level-m.y-4,centre,w*2+1.4,m.y-o.level+3.37,4.12)
- m.box('stone',0xc8bca0,0,-.72,centre,w*2+1.66,.55,4.35)
- for(const side of sides){
-  const x=w*side
-  // Piles and rubbing strakes reach past the cutwaters.
-  for(let i=0;i<5;i++){
-   const u=(w-1.2+i*.81)*side
-   m.round('boardwood',deck[i],u,o.level-m.y-4,1.32*f,.21,5.45,.19,7)
-  }
-  for(const y of [.24,.94])m.box('boardwood',0x75472a,side*(w+.42),o.level-m.y+y,1.52*f,4.03,.32,.25)
-  const step=(H-1.35)/9
-  for(const z of [0,-3.36*f]){
-   m.box('plain',iron,x,-.22,z,.42,H+.22,.48)
-   for(const g of sides)m.box('plain',trim,x+g*.24,-.22,z,.064,H+.22,.66)
-   m.box('plain',joint,x,0,z,.83,1.57,.86)
-   for(const y of [.15,1.36])m.box('plain',ochre,x,y,z,.86,.14,.89)
-  }
-  for(let j=0;j<9;j++){
-   const y=step*j
-   for(const k of sides){
-    const z=centre+k*1.68
-    m.beam('plain',iron,[x,y,z],[x,y+step,2*centre-z],.22,.2)
-    m.box('plain',joint,x,y,z,.59,.66,.84)
-    for(const v of [-.16,.16])for(const u of [-.29,.29])m.box('plain',bolt,x+side*.31,y+.29+v,z+u,.05,.075,.075)
-   }
-   m.box('plain',trim,x,y,centre,.23,.25,3.36)
-  }
-  // One groove to the span, the other fall to the cast iron weight.
-  const wt=frame(weights,o,d)
-  wt.box('plain',joint,x,H-5.2,-f*3.36,1.58,3.89,1.17)
-  for(let i=0;i<6;i++)wt.box('plain',i===5?ochre:iron,x,H-5.14+i*.61,-f*3.36,1.67,.13,1.3)
-  for(const g of sides){
-   frame(ropes,o,d).box('plain',joint,x+g*.105,1.45,0,.08,H-1.45,.08)
-   frame(returns,o,d).box('plain',joint,x+g*.105,H-1.4,-f*3.36,.08,1.4,.08)
-  }
-  const at=j=>[x,H+1.68*Math.sin(Math.PI*j/12),centre+1.68*Math.cos(Math.PI*j/12)]
-  for(let j=0;j<24;j++){
-   hub.beam('plain',trim,at(j),at(j+1),.29,.22)
-   if(!(j%3))hub.beam('plain',ochre,[x,H,centre],at(j),.16,.14)
-  }
-  hub.box('plain',joint,x,H-.29,centre,.9,.58,.58)
-  yield
- }
- for(const z of [0,-f*3.36]){
-  for(const y of [H-3.8,H-1.36])m.box('plain',iron,0,y,z,w*2,.44,.46)
-  for(let j=0;j<6;j++)m.beam('plain',trim,[(j/3-1)*w,H-(j%2?1.15:3.6),z],[((j+1)/3-1)*w,H-(j%2?3.6:1.15),z],.21)
- }
- m.box('plain',iron,0,H-1.18,centre,w*2+1,.42,4.94)
- m.box('plain',trim,0,H-.76,centre,w*2+1.3,.17,5.09)
- for(const side of sides)lantern(m.at(0,0,centre),side*(w-1),H-.6)
- if(o.road===36){
-  m.box('boardwood',0x994b34,0,H-.59,centre,4.13,2.74,3.93)
-  for(const g of sides){
-   for(const x of [-1,0,1])m.box('fire',0xe8ab64,x,H+.27,centre+g*1.99,.78,1.03,.08)
-   m.beam('plain',iron,[0,H+3.34,centre],[g*2.54,H+2.08,centre],.28,4.67)
-  }
- }else for(const g of sides)m.beam('plain',iron,[0,H+1.91,centre],[g*(w-.52),H-.54,centre],.29,.4)
- moving(kit,o,wheel,d+centre,0,H,'wheel',-f*o.travel/1.68)
- gates(kit,o,d,f)
-}
-function* vertical(kit,o){
- const {b}=kit,span=new Mason(),weights=new Mason(),ropes=new Mason(),returns=new Mason()
- const iron=o.road===36?0x294c4b:o.id==='bridge35.217'?0x843c2d:steel
- const trim=o.road===36?0x678a79:o.id==='bridge35.217'?0xbe7550:edge
- const H=o.travel+7.6
- yield* floor(b,o,0,o.left)
- yield* floor(b,o,o.right,o.long)
- for(const [a,z] of [[0,o.left],[o.right,o.long]])if(z-a>12){
-  const count=ceil((z-a)/3.1)
-  for(const f of sides){
-   const p=(i,y)=>point(o,a+(z-a)*i/count,f*(o.w/2-.07),y)
-   for(let j=0;j<count;j++){
-    b.beam('plain',iron,p(j,1.83),p(j+1,1.83),.18)
-    b.beam('plain',iron,p(j,0),p(j,1.83),.17)
-    b.beam('plain',trim,p(j,j%2?1.83:0),p(j+1,j%2?0:1.83),.13)
-   }
-  }
- }
- yield* floor(span,o,o.left,o.right)
- yield* through(span,o,o.left,o.right)
- for(const [d,f] of [[o.left,1],[o.right,-1]])yield* tower(kit,o,d,f,iron,trim,H,weights,ropes,returns)
- lodge(b,o)
- signals(kit,o)
- moving(kit,o,span,o.mid,0,0,'hoist',o.travel)
- moving(kit,o,weights,o.mid,0,0,'hoist',-o.travel)
- moving(kit,o,ropes,o.mid,0,H,'rope',-o.travel/(H-1.45))
- moving(kit,o,returns,o.mid,0,H,'rope',o.travel/1.4)
 }
 // Each masonry bay has a clear opening at the crown. Follow the surveyed
 // deck over it so the springing can meet different heights on either bank.

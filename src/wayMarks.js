@@ -120,7 +120,7 @@ export function makeWayMarks(scene,chart,palette,stage){
    }
    if(e.moves.length){
     const state=opening(w,o.span)
-    for(const h of e.moves)h.update(state)
+    for(const h of e.moves)h.update(state,w.time,d)
    }
   }
  }}
