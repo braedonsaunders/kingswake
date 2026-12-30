@@ -9,6 +9,7 @@ import {lay} from './cordage.js'
 import {moorings} from '../shared/streets.js'
 import {rings} from '../shared/fronts.js'
 const {PI,sin,cos}=Math
+const fleetFrustum=new T.Frustum(),fleetProj=new T.Matrix4(),fleetEye=new T.Vector3()
 
 // The fishing yawls and ferries of a town, riding on their warps. Hulls are
 // instances of two boats, and each has its own gear aboard.
@@ -16,6 +17,12 @@ export function moor(site,palette,l){
  const list=[]
  const master=new T.Group();master.matrixAutoUpdate=false
  site.root.add(master);master.updateWorldMatrix(true,false);master.matrixWorldAutoUpdate=false
+ let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9
+ for(const b of site.d.boats){
+  if(b.x<minX)minX=b.x;if(b.x>maxX)maxX=b.x
+  if(b.z<minZ)minZ=b.z;if(b.z>maxZ)maxZ=b.z
+ }
+ const boatBox=site.d.boats.length?new T.Box3(new T.Vector3(minX-6,-2,minZ-6),new T.Vector3(maxX+6,10,maxZ+6)):null
  // Take each warp to the nearest actual piling on this side of its
  // berth. Both ends of the yawl move with the same transform as the hull.
  const posts=[],piles=[]
@@ -84,18 +91,29 @@ export function moor(site,palette,l){
  const p=new T.Object3D(),stream=new T.Matrix4(),pivot=new T.Matrix4().makeTranslation(0,0,.78)
  let last=-1
  return {
-  update(t,eye,w){
+  update(t,eye,w,camera){
    const dist=Math.hypot(eye.x,eye.z)
    master.visible=dist<580
    if(!master.visible){master.matrixWorldAutoUpdate=false;last=-1;return}
-   if(last>=0&&dist>90&&t>=last&&t-last<.05){master.matrixWorldAutoUpdate=false;return}
-   last=t;let anyLoad=false
+   let inView=true
+   if(last>=0&&boatBox&&camera){
+    const edge=boatBox.distanceToPoint(fleetEye.set(eye.x,2,eye.z))
+    if(edge>20){
+     fleetFrustum.setFromProjectionMatrix(fleetProj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(site.root.matrixWorld))
+     inView=fleetFrustum.intersectsBox(boatBox)
+    }
+   }
+   if(last>=0&&inView&&dist>90&&t>=last&&t-last<.05){master.matrixWorldAutoUpdate=false;return}
+   if(inView)last=t
+   let anyLoad=false
    const cast=dist<190
-   rope.visible=Math.hypot(eye.x,eye.z-31)<128&&ends.size>0
+   rope.visible=inView&&Math.hypot(eye.x,eye.z-31)<128&&ends.size>0
    warp=0
    for(const {meshes,boats,keys,goods,loads} of list){
     for(let i=0;i<boats.length;i++){
      const {x,z,phase,side,rig}=boats[i]
+     const near=Math.hypot(eye.x-x,eye.z-z)<70
+     if(!inView&&!near&&!loads[i])continue
      const wave=t*1.88+phase
      p.position.set(x+side*(.12+.07*cos(wave*.69)),.06+.073*sin(wave),z+.094*sin(wave*.44))
      p.rotation.set(.021*sin(wave*.93),.024*cos(wave*.46)+(side===1?PI:0),.043*sin(wave*1.24),'YXZ')
@@ -108,6 +126,12 @@ export function moor(site,palette,l){
       if(d.sunk!=null&&w.time>d.sunk+9)p.scale.setScalar(0)
      }
      p.updateMatrix()
+     if(near&&!loads[i]){
+      const load=loads[i]=lading(rig,i,goods)
+      load.matrixAutoUpdate=false;master.add(load)
+     }
+     if(loads[i]){loads[i].visible=near;loads[i].matrixWorldAutoUpdate=near;if(near){anyLoad=true;loads[i].matrix.copy(p.matrix);loads[i].matrixWorldNeedsUpdate=true}}
+     if(!inView)continue
      if(rope.visible&&d?.sunk==null)tie(boats[i],p.matrix)
      if(rig){
       // +X on the flag, -Z on the chart. Undo the town's -yaw, the
@@ -115,18 +139,12 @@ export function moor(site,palette,l){
       const angle=PI/2-(site.wind??0)+site.d.yaw-p.rotation.y-.16
       stream.makeRotationY(angle).setPosition(0,0,-.78).multiply(pivot).premultiply(p.matrix)
      }
-     const near=Math.hypot(eye.x-x,eye.z-z)<70
-     if(near&&!loads[i]){
-      const load=loads[i]=lading(rig,i,goods)
-      load.matrixAutoUpdate=false;master.add(load)
-     }
-     if(loads[i]){loads[i].visible=near;loads[i].matrixWorldAutoUpdate=near;if(near){anyLoad=true;loads[i].matrix.copy(p.matrix);loads[i].matrixWorldNeedsUpdate=true}}
      for(const mesh of meshes)mesh.setMatrixAt(i,mesh.material===palette.flag?stream:p.matrix)
     }
-    for(const mesh of meshes){mesh.castShadow=cast;mesh.instanceMatrix.needsUpdate=true}
+    if(inView)for(const mesh of meshes){mesh.castShadow=cast;mesh.instanceMatrix.needsUpdate=true}
    }
    master.matrixWorldAutoUpdate=anyLoad
-   rope.count=warp;if(rope.visible)rope.instanceMatrix.needsUpdate=true
+   if(inView){rope.count=warp;if(rope.visible)rope.instanceMatrix.needsUpdate=true}
   },
   dispose(){
    for(const m of master.children)if(m.isInstancedMesh){m.geometry.dispose();m.dispose()}

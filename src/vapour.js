@@ -122,6 +122,6 @@ export function vapour(count,{close=false}={}){
  return {mesh,begin(){n=0},add(kind,x,y,z,size,seed,u,alpha,color,heat=0,tall=1){
   if(n>=count)return
   lists.site.setXYZW(n,x,y,z,size);lists.look.setXYZW(n,kind,seed,u,alpha);lists.dye.setXYZW(n,color[0],color[1],color[2],heat);lists.tall.setX(n++,tall)
- },end(){geo.instanceCount=n;mesh.visible=n>0;for(const a of Object.values(lists)){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}},
+ },end(){geo.instanceCount=n;mesh.visible=n>0;if(!n)return;for(const a of Object.values(lists)){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}},
  dispose(){geo.dispose();material.dispose()}}
 }

@@ -2,6 +2,9 @@ import * as T from 'three'
 import {burning} from './flames.js'
 import {flock} from './gulls.js'
 
+const {fround}=Math
+const gullFrustum=new T.Frustum(),gullProj=new T.Matrix4(),gullWorld=new T.Sphere()
+
 // Everything that burns or smokes in one ward.
 export function atmosphere(fx){
  const list=[]
@@ -47,6 +50,7 @@ export function softShadows(root,d,actors){
  if(hall)for(const q of hall.hall.solid)sites.push({x:hall.x+q.x,y:hall.y,z:hall.z+q.z,w:q.w,d:q.d,a:0})
  const m=new T.InstancedMesh(geo,mat,actors+sites.length)
  m.name='Ground occlusion'
+ m.instanceMatrix.setUsage(T.DynamicDrawUsage)
  const p=new T.Object3D()
  // A shadow ends where the floor does. Hung out over the water beside a pier it
  // looks like more pier.
@@ -67,7 +71,8 @@ export function softShadows(root,d,actors){
   rims.set([x-rim(x,z,-1,0,R||X),z-rim(x,z,0,-1,R||Z),x+rim(x,z,1,0,R||X),z+rim(x,z,0,1,R||Z)],i*4)
   m.setMatrixAt(i++,p.matrix)
  }
- const start=i
+ const start=i,ma=m.instanceMatrix.array
+ let uploaded=false,init=start,minD=1e9,maxD=-1
  return {
   update(actors){
    let i=start
@@ -79,9 +84,23 @@ export function softShadows(root,d,actors){
     p.position.set(x,y+.034+(slope>.08?.057:0),z)
     p.scale.set(1.48,1,1.36)
     p.updateMatrix()
-    m.setMatrixAt(i++,p.matrix)
+    const o=i*16,e=p.matrix.elements
+    let dirty=i>=init
+    if(dirty)init=i+1
+    for(let k=0;k<16;k++){const v=fround(e[k]);if(ma[o+k]!==v){ma[o+k]=v;dirty=true}}
+    if(dirty){if(i<minD)minD=i;if(i>maxD)maxD=i}
+    i++
    }
-   m.count=i;m.instanceMatrix.needsUpdate=true
+   m.count=i
+   if(!uploaded){
+    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,i*16);m.instanceMatrix.needsUpdate=true
+    uploaded=true;minD=1e9;maxD=-1;return
+   }
+   if(minD<i){
+    const hi=Math.min(maxD,i-1)
+    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(minD*16,(hi-minD+1)*16);m.instanceMatrix.needsUpdate=true
+    if(maxD>hi)minD=hi+1;else{minD=1e9;maxD=-1}
+   }
   },
   dispose(){m.removeFromParent();m.dispose();mat.dispose();geo.dispose()}
  }
@@ -90,13 +109,17 @@ export function softShadows(root,d,actors){
 // Gulls lift over the ship channel, wheel into the turn and coast home.
 export function gulls(site,clock,day){
  const {cos,sin}=Math,n=site.d.port.kind==='capital'?15:10,birds=flock(n,clock)
- birds.mesh.boundingSphere=new T.Sphere(new T.Vector3(0,18,45),85)
+ birds.mesh.boundingSphere=new T.Sphere(new T.Vector3(0,18,41),58)
  site.root.add(birds.mesh);birds.mesh.updateWorldMatrix(true,false);birds.mesh.matrixAutoUpdate=false;birds.mesh.matrixWorldAutoUpdate=false
  const shift=site.d.seed%127
  return {
-  update(t,eye){
+  update(t,eye,camera){
    birds.mesh.visible=day.value>.12&&Math.hypot(eye.x,eye.z-45)<440
    if(!birds.mesh.visible)return
+   if(camera){
+    gullFrustum.setFromProjectionMatrix(gullProj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(site.root.matrixWorld))
+    if(!gullFrustum.intersectsSphere(birds.mesh.boundingSphere))return
+   }
    for(let i=0;i<n;i++){
     const u=t+shift+5.61*i,r=26+11.32*(i%3),d=17+2.3*(i%5)
     const a=u*(.152+i%4*.024)+i*.43,turn=i%3?-1:1

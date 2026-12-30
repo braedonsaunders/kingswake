@@ -20,7 +20,7 @@ import {single,has} from './props.js'
 import {makeCarried} from './carried.js'
 import {attend,partsOf,chooseGesture} from './greetings.js'
 import {pace} from './optics.js'
-const {PI,min,max,floor,hypot,sin,cos,sqrt,atan2}=Math
+const {PI,min,max,floor,hypot,sin,cos,sqrt,atan2,fround}=Math
 export const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 export const young=['lad','cub','lass','lad','lass','cub']
 // Metres covered by one turn of the legs at a walk.
@@ -133,16 +133,23 @@ function placeOf(kind){
  return p
 }
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
+const crowdClock={value:0}
 const pose=`
  uniform highp sampler2D crowdBones;
+ uniform float crowdTime;
  attribute vec4 beat; attribute vec4 fade;
  mat4 crowdBone(float i,float row,float lane){
   ivec2 p=ivec2(int(lane*${LANE}.+i*3.+.5),int(row+.5));
   vec4 a=texelFetch(crowdBones,p,0),b=texelFetch(crowdBones,p+ivec2(1,0),0),c=texelFetch(crowdBones,p+ivec2(2,0),0);
   return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);
  }
- mat4 crowdAt(float i,vec3 q){float f=floor(q.z),k=q.z-f,n=q.y;return crowdBone(i,q.x+mod(f,n),beat.w)*(1.-k)+crowdBone(i,q.x+mod(f+1.,n),beat.w)*k;}
- mat4 crowdJoint(float i){mat4 m=crowdAt(i,beat.xyz);if(fade.w>.002)m=m*(1.-fade.w)+crowdAt(i,fade.xyz)*fade.w;return m;}
+ mat4 crowdAt(float i,float row,float n,float t,float lane){float f=floor(t),k=t-f;return crowdBone(i,row+mod(f,n),lane)*(1.-k)+crowdBone(i,row+mod(f+1.,n),lane)*k;}
+ mat4 crowdJoint(float i){
+  int pk=int(beat.x+.5);float lane=float(pk-(pk/8)*8),row=float(pk/8);
+  mat4 m=crowdAt(i,row,beat.y,beat.z+crowdTime*beat.w,lane);
+  if(fade.w>.002)m=m*(1.-fade.w)+crowdAt(i,fade.x,fade.y,fade.z,lane)*fade.w;
+  return m;
+ }
 `
 const skinned=`${pose}
  attribute vec4 skinIndex,skinWeight;
@@ -160,7 +167,7 @@ const held=`${pose}
 const hung=`${pose}
  uniform mat4 crowdGrip; attribute float palm;
  mat4 crowdPose(){mat4 m=mat4(1.);m[3]=vec4((crowdJoint(palm)*vec4(-.023,-.077,0.,1.)).xyz,1.);return m*crowdGrip;}`
-const uniforms={crowdBones:{get value(){return ledger()}}}
+const uniforms={crowdBones:{get value(){return ledger()}},crowdTime:crowdClock}
 // Makes any material stand where the crowd stands.
 function join(material,head,extra={},key='',cap=null){
  const before=material.onBeforeCompile,name=material.customProgramCacheKey
@@ -262,7 +269,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const low=quality==='low',reach=low?120:quality==='high'?260:190,fine=low?13:26,shadow=low?0:quality==='high'?34:24
  const people=new Set(),bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count,holder=root){
-  const m=make(count);m.frustumCulled=false;m.matrixAutoUpdate=false;m.count=0;m.userData.room=count;m.userData.canCast=m.castShadow;m.userData.near=false
+  const m=make(count);m.frustumCulled=true;m.boundingSphere=new T.Sphere();m.matrixAutoUpdate=false;m.count=0
+  const u=m.userData;u.room=count;u.canCast=m.castShadow;u.near=false;u.inView=false;u.pad=holder===thingRoot?3.5:2.5
+  u.matMin=1e9;u.matMax=-1;u.matInit=0;u.dynMin=1e9;u.dynMax=-1;u.dynInit=0;u.colMin=1e9;u.colMax=-1;u.colInit=0
+  u.minX=u.minY=u.minZ=1e9;u.maxX=u.maxY=u.maxZ=-1e9
   // Pack dynamic per-instance pose/dye attributes into one interleaved buffer so
   // each batch uploads a single compact range instead of 4-5 full-buffer subdatas.
   if(m.userData.dyed){
@@ -298,17 +308,19 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   m.shotCrowd=(i,root)=>{
    const {beat,fade}=m.geometry.attributes,place=placeOf(kind),s=place.man.group.children[0].skeleton
    const bones={},blend=fade.getW(i)
-   function sample(track,j){
-    const t=track.getZ(i),a=floor(t),f=t-a,n=track.getY(i),base=track.getX(i)
-    const at=k=>((base+k%n)*WIDE+place.lane*LANE+j*3)*4
+   function sample(base,n,t,j){
+    const a=floor(t),f=t-a
+    const at=k=>((base+((k%n)+n)%n)*WIDE+place.lane*LANE+j*3)*4
     const x=at(a),y=at(a+1),matrix=new T.Matrix4()
     for(let r=0;r<12;r++)matrix.elements[(r%4)*4+floor(r/4)]=wide(store[x+r])*(1-f)+wide(store[y+r])*f
     return matrix
    }
+   const base=floor((beat.getX(i)+.5)/8),bn=beat.getY(i),bt=beat.getZ(i)+crowdClock.value*beat.getW(i)
+   const fb=fade.getX(i),fn=fade.getY(i),ft=fade.getZ(i)
    for(const [j,b] of s.bones.entries()){
-    const mat=sample(beat,j)
+    const mat=sample(base,bn,bt,j)
     if(blend>.002){
-     const other=sample(fade,j)
+     const other=sample(fb,fn,ft,j)
      for(let r=0;r<16;r++)mat.elements[r]+=(other.elements[r]-mat.elements[r])*blend
     }
     bones[b.name]={matrixWorld:mat.multiply(s.boneInverses[j].clone().invert()).premultiply(root)}
@@ -351,7 +363,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  // Somebody. put() says where they are and what they are at; the rest follows.
  function add({as='sailor',look=null,size=1,thing:prop=null,hat}={}){
   const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look);if(hat===undefined)hat=hatFor(kind,look)
-  const q={kind,look,colour,size,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const q={kind,look,colour,size,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
@@ -407,21 +419,60 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   d.fresh=false
  }
  const chosen=new Set(),shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
- function write(m,i,q,place){
-  m.setMatrixAt(i,here)
-  if(q.far<shadow)m.userData.near=true
-  const c=q.seen,dyn=m.userData.dyn,f=q.phase*c.frames
+ let epoch=null,prevCt=0
+ function writeMat(m,i,mat,q,inView){
+  const u=m.userData,ma=m.instanceMatrix.array,mo=i*16,e=mat.elements
+  let md=i>=u.matInit
+  if(md)u.matInit=i+1
+  for(let k=0;k<16;k++){const v=fround(e[k]);if(ma[mo+k]!==v){ma[mo+k]=v;md=true}}
+  if(md){if(i<u.matMin)u.matMin=i;if(i>u.matMax)u.matMax=i}
+  if(q.far<shadow)u.near=true
+  if(inView)u.inView=true
+  if(q.x<u.minX)u.minX=q.x;if(q.x>u.maxX)u.maxX=q.x
+  if(q.y<u.minY)u.minY=q.y;if(q.y>u.maxY)u.maxY=q.y
+  if(q.z<u.minZ)u.minZ=q.z;if(q.z>u.maxZ)u.maxZ=q.z
+ }
+ function writeCol(m,i,c){
+  const u=m.userData,ca=m.instanceColor.array,co=i*3,r=fround(c.r),g=fround(c.g),b=fround(c.b)
+  let cd=i>=u.colInit
+  if(cd)u.colInit=i+1
+  if(ca[co]!==r){ca[co]=r;cd=true}
+  if(ca[co+1]!==g){ca[co+1]=g;cd=true}
+  if(ca[co+2]!==b){ca[co+2]=b;cd=true}
+  if(cd){if(i<u.colMin)u.colMin=i;if(i>u.colMax)u.colMax=i}
+ }
+ function write(m,i,q,place,inView){
+  writeMat(m,i,here,q,inView)
+  const u=m.userData,dyn=u.dyn
   if(dyn){
-   const a=dyn.array,o=i*dyn.stride
-   a[o]=place.row+c.row;a[o+1]=c.frames;a[o+2]=f;a[o+3]=place.lane
-   if(q.left>0&&q.last&&place.knows.has(q.last)){const k=clips[q.last],e=q.left*q.left*(3-2*q.left);a[o+4]=place.row+k.row;a[o+5]=k.frames;a[o+6]=q.lastPhase*k.frames;a[o+7]=e}else a[o+7]=0
-   if(m.userData.dyed){
+   const a=dyn.array,o=i*dyn.stride,c=q.seen
+   let dd=i>=u.dynInit
+   if(dd)u.dynInit=i+1
+   let v
+   if(a[o]!==(v=fround((place.row+c.row)*8+place.lane))){a[o]=v;dd=true}
+   if(a[o+1]!==(v=fround(c.frames))){a[o+1]=v;dd=true}
+   if(a[o+2]!==(v=fround(q.base))){a[o+2]=v;dd=true}
+   if(a[o+3]!==(v=fround(q.rate))){a[o+3]=v;dd=true}
+   if(q.left>0&&q.last&&place.knows.has(q.last)){
+    const k=clips[q.last],e=q.left*q.left*(3-2*q.left)
+    if(a[o+4]!==(v=fround(place.row+k.row))){a[o+4]=v;dd=true}
+    if(a[o+5]!==(v=fround(k.frames))){a[o+5]=v;dd=true}
+    if(a[o+6]!==(v=fround(q.lastPhase*k.frames))){a[o+6]=v;dd=true}
+    if(a[o+7]!==(v=fround(e))){a[o+7]=v;dd=true}
+   }else if(a[o+7]!==0){a[o+7]=0;dd=true}
+   if(u.dyed){
     const col=q.colour
-    a[o+8]=col[0];a[o+9]=col[1];a[o+10]=col[2];a[o+11]=col[3]
-    a[o+12]=q.face;a[o+13]=q.row;a[o+14]=q.flat?0:q.capped
-   }else if(m.userData.held){
-    a[o+8]=place.palm+(m.userData.hand||0)
+    if(a[o+8]!==(v=fround(col[0]))){a[o+8]=v;dd=true}
+    if(a[o+9]!==(v=fround(col[1]))){a[o+9]=v;dd=true}
+    if(a[o+10]!==(v=fround(col[2]))){a[o+10]=v;dd=true}
+    if(a[o+11]!==(v=fround(col[3]))){a[o+11]=v;dd=true}
+    if(a[o+12]!==(v=fround(q.face))){a[o+12]=v;dd=true}
+    if(a[o+13]!==(v=fround(q.row))){a[o+13]=v;dd=true}
+    if(a[o+14]!==(v=fround(q.flat?0:q.capped))){a[o+14]=v;dd=true}
+   }else if(u.held){
+    if(a[o+8]!==(v=fround(place.palm+(u.hand||0)))){a[o+8]=v;dd=true}
    }
+   if(dd){if(i<u.dynMin)u.dynMin=i;if(i>u.dynMax)u.dynMax=i}
   }
  }
  function update(dt,camera,t,origin=null,casualties){
@@ -444,9 +495,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
-  for(const m of bodies.values()){m.count=0;m.userData.near=false}
-  for(const m of crowns)if(m){m.count=0;m.userData.near=false}
-  for(const q of things.values())if(q.mesh){q.mesh.count=0;q.mesh.userData.near=false}
+  if(epoch===null||Math.abs(t-epoch)>3600){epoch=floor(t);prevCt=t-epoch}
+  const ct=crowdClock.value=t-epoch,dCt=ct-prevCt;prevCt=ct
+  const reset=m=>{const u=m.userData;m.count=0;u.near=false;u.inView=false;u.minX=u.minY=u.minZ=1e9;u.maxX=u.maxY=u.maxZ=-1e9}
+  for(const m of bodies.values())reset(m)
+  for(const m of crowns)if(m)reset(m)
+  for(const q of things.values())if(q.mesh)reset(q.mesh)
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
    if(q.taper)q.taper.visible=false
@@ -454,6 +508,24 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
    q.phase=((c.walk?q.run/(c.step||step):(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
+   const want=q.phase*c.frames
+   let diff=((q.base+ct*q.rate-want)%c.frames+c.frames)%c.frames
+   if(diff>c.frames*.5)diff-=c.frames
+   if(q.ancClip!==name||q.ancEpoch!==epoch||Math.abs(diff)>.12){
+    let rate=0
+    if(c.walk){
+     if(dCt>1e-4&&q.prevClip===name){
+      const dr=(q.run-q.prevRun)/dCt
+      if(dr>.02&&dr<10)rate=dr/(c.step||step)*c.frames
+     }
+    }else if(q.run!==q.prevRun||dt===0&&q.rate>0){
+     rate=c.frames/c.secs
+    }
+    q.rate=rate
+    q.base=((want-ct*rate)%c.frames+c.frames)%c.frames
+    q.ancClip=name;q.ancEpoch=epoch
+   }
+   q.prevRun=q.run;q.prevClip=name
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step):(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
    const wound=casualties?.[q.shotId]?.wound
    q.wound=wound&&t-wound.time<9?wound:null
@@ -475,17 +547,21 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const q of people){
    if(q.far>reach)continue
    if(chosen.has(q)){double(q,t,dt);shown++;q.drawn=true;continue}
-   sphere.center.set(q.x,q.y+1,q.z);if(q.far>68&&!frustum.intersectsSphere(sphere))continue
+   sphere.center.set(q.x,q.y+1,q.z);const inView=frustum.intersectsSphere(sphere)
+   if(!inView&&q.far>68)continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
    m.shotIds[m.count]=q.shotId
-   write(m,m.count++,q,place);write(h,h.count++,q,place);shown++;q.drawn=true
-   if(q.hat&&!q.flat&&q.far<reach*.7){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){p.mesh.setColorAt(p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place)}}
+   write(m,m.count++,q,place,inView)
+   if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
+   shown++;q.drawn=true
+   if(inView&&q.hat&&!q.flat&&q.far<reach*.7){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){writeCol(p.mesh,p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place,true)}}
    // What fills both arms is there for as long as the arms are.
    if(q.prop&&q.far<reach*(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?1:.55)){
-    const p=thing(q.prop);if(p&&p.mesh.count<64){if(p.g.ground){if(q.far<shadow)p.mesh.userData.near=true;clash.copy(here).multiply(grasped(q.prop));p.mesh.setMatrixAt(p.mesh.count++,clash)}else write(p.mesh,p.mesh.count++,q,place)}
-    const o=p?.g.also&&thing(p.g.also);if(o&&o.mesh.count<64)write(o.mesh,o.mesh.count++,q,place)
+    const p=thing(q.prop)
+    if(p&&(inView||p.mesh.userData.canCast&&q.far<shadow)&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));writeMat(p.mesh,p.mesh.count++,clash,q,inView)}else write(p.mesh,p.mesh.count++,q,place,inView)}
+    const o=p?.g.also&&thing(p.g.also);if(o&&(inView||o.mesh.userData.canCast&&q.far<shadow)&&o.mesh.count<64)write(o.mesh,o.mesh.count++,q,place,inView)
     if(p&&q.lit&&q.prop==='lamppole'&&palm(q,-1,q.taper.position,true)){
      if(q.taper.parent!==root)root.add(q.taper)
      q.taper.position.applyMatrix4(here);q.taper.visible=true
@@ -494,13 +570,34 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   carried.done()
   const flush=m=>{
+   const u=m.userData
    m.visible=m.count>0
-   m.castShadow=m.visible&&m.userData.canCast&&m.userData.near
+   m.castShadow=m.visible&&u.canCast&&u.near
    if(!m.count)return
-   m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16);m.instanceMatrix.needsUpdate=true
-   const dyn=m.userData.dyn
-   if(dyn){dyn.clearUpdateRanges();dyn.addUpdateRange(0,m.count*dyn.stride);dyn.needsUpdate=true}
-   if(m.instanceColor){m.instanceColor.clearUpdateRanges();m.instanceColor.addUpdateRange(0,m.count*3);m.instanceColor.needsUpdate=true}
+   if(!u.inView&&!m.castShadow){
+    m.boundingSphere.center.set(0,-1e6,0);m.boundingSphere.radius=0
+    return
+   }
+   const rx=(u.maxX-u.minX)*.5,ry=(u.maxY-u.minY)*.5,rz=(u.maxZ-u.minZ)*.5
+   m.boundingSphere.center.set((u.minX+u.maxX)*.5,(u.minY+u.maxY)*.5+1,(u.minZ+u.maxZ)*.5)
+   m.boundingSphere.radius=sqrt(rx*rx+ry*ry+rz*rz)+u.pad
+   const n=m.count
+   if(u.matMin<n){
+    const hi=min(u.matMax,n-1)
+    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(u.matMin*16,(hi-u.matMin+1)*16);m.instanceMatrix.needsUpdate=true
+    if(u.matMax>hi)u.matMin=hi+1;else{u.matMin=1e9;u.matMax=-1}
+   }
+   const dyn=u.dyn
+   if(dyn&&u.dynMin<n){
+    const hi=min(u.dynMax,n-1)
+    dyn.clearUpdateRanges();dyn.addUpdateRange(u.dynMin*dyn.stride,(hi-u.dynMin+1)*dyn.stride);dyn.needsUpdate=true
+    if(u.dynMax>hi)u.dynMin=hi+1;else{u.dynMin=1e9;u.dynMax=-1}
+   }
+   if(m.instanceColor&&u.colMin<n){
+    const hi=min(u.colMax,n-1)
+    m.instanceColor.clearUpdateRanges();m.instanceColor.addUpdateRange(u.colMin*3,(hi-u.colMin+1)*3);m.instanceColor.needsUpdate=true
+    if(u.colMax>hi)u.colMin=hi+1;else{u.colMin=1e9;u.colMax=-1}
+   }
   }
   for(const m of bodies.values())flush(m);for(const m of crowns)if(m)flush(m);for(const q of things.values())if(q.mesh)flush(q.mesh)
   update.shown=shown

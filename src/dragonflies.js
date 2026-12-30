@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Dragonflies over the shallows on a warm day: they hang in the air, think, and
 // are somewhere else. One of them will sit on your float if you keep still.
-const {sin,cos,PI,abs,hypot,atan2,random,min,max,exp}=Math
+const {sin,cos,PI,abs,hypot,atan2,random,min,max,exp,fround}=Math
 const dyes=[0x2f7fd0,0x3fae6a,0xc23a2c,0xd09a2a,0x3aa7b8]
 let bodies,sails
 function shapes(){
@@ -49,13 +49,13 @@ export function makeDragonflies(scene,chart,g,quality){
  // Over the shallows or the reeds, never far up the bank.
  const timber=(x,z)=>{const d=g.townAt?.(),p=d?.local(x,z);return !!p&&d.piers.some(b=>abs(p.x-b.x)<b.w/2+1.2&&p.z>b.back-1&&p.z<b.front+1)}
  function spot(q,reach){for(let t=0;t<9;t++){const a=random()*2*PI,r=2+reach*random(),x=q.x+r*sin(a),z=q.z+r*cos(a),y=chart.height(x,z);if(y>-2.2&&y<.95&&!timber(x,z))return [x,max(0,y)+.35+1.1*random()*random()+(y>.1?.35:0),z]}return null}
- let next=0,here=0
+ let next=0,here=0,stillInit=false
  return {root,all,update(dt,camera,out){
   clock.value=(clock.value+dt)%1000
   const q=camera.position
   if(g.clock>next){next=g.clock+1;here=out&&q.y<14?1:0}
   if(!here){if(root.visible&&all.every(e=>e.out))root.visible=false;else if(!root.visible)return}
-  let shown=0
+  let shown=0,stillDirty=!stillInit
   for(const [i,e] of all.entries()){
    const d=hypot(e.x-q.x,e.z-q.z)
    if(e.out||d>26){e.out=true;if(here){e.wait-=dt;if(e.wait<=0){const p=spot(q,17);if(p){[e.x,e.y,e.z]=[e.tx,e.ty,e.tz]=p;e.out=false;e.wait=random()*2}else e.wait=1+random()}}}
@@ -78,10 +78,13 @@ export function makeDragonflies(scene,chart,g,quality){
     o.position.set(e.x+idle*sin(clock.value*7+i),e.y+idle*sin(clock.value*9+i*2),e.z);o.rotation.set(e.sit?.22:min(0,-v*.03),-e.yaw,0,'YXZ');o.scale.setScalar(e.size)
    }
    if(e.out)o.scale.setScalar(0);else shown++
-   o.updateMatrix();body.setMatrixAt(i,o.matrix);wing.setMatrixAt(i,o.matrix);still.setX(i,e.rest)
+   o.updateMatrix();body.setMatrixAt(i,o.matrix);wing.setMatrixAt(i,o.matrix)
+   const r=fround(e.rest)
+   if(still.array[i]!==r){still.array[i]=r;stillDirty=true}
   }
   root.visible=shown>0
   if(!shown)return
-  body.instanceMatrix.needsUpdate=wing.instanceMatrix.needsUpdate=still.needsUpdate=true
+  body.instanceMatrix.needsUpdate=wing.instanceMatrix.needsUpdate=true
+  if(stillDirty){still.needsUpdate=true;stillInit=true}
  }}
 }

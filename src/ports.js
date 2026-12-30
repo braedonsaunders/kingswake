@@ -381,11 +381,11 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     if(!site.fleet&&(first||performance.now()-start<budget))site.fleet=moor(site,palette,site.l)
     if(site.fleet){
      site.wind=windAt(g.w?.time??t).yaw
-     site.fleet.update(t,eye,g.w)
+     site.fleet.update(g.w?.time??t,eye,g.w,camera)
      site.hoist??=hoist(site,palette)
      site.hoist.update(t)
      if(distance<440)site.flock??=gulls(site,clock,day)
-     site.flock?.update(t,eye)
+     site.flock?.update(t,eye,camera)
      const won=!!g.w?.realm?.seals?.[port.id]
      if(!site.charter||site.sealed!==won){
       if(site.charter){clear(site.charter);site.charter.removeFromParent()}

@@ -16,22 +16,24 @@ function quills(scene,n){
  const sticks=new T.InstancedMesh(join(rod,tip),wood,n),fins=new T.InstancedMesh(join(fin(0),fin(1),fin(2)),feather,n)
  // What the eye keeps of something that has just gone past.
  const streak=new T.InstancedMesh(new T.CylinderGeometry(.013,.002,1,6,1,true),new T.MeshBasicMaterial({name:'Streak',transparent:true,opacity:.3,depthWrite:false,blending:T.AdditiveBlending,color:0xfff1cf}),12);streak.geometry.translate(0,-.5,0)
- for(const m of [sticks,fins,streak]){m.frustumCulled=false;m.count=0;m.name='Arrows';scene.add(m)}
+ for(const m of [sticks,fins,streak]){m.frustumCulled=false;m.count=0;m.visible=false;m.name='Arrows';scene.add(m)}
  sticks.castShadow=true
  return {sticks,fins,streak}
 }
 // Rings that open on the water, and what was thrown up.
 function splashes(scene){
  const ring=new T.InstancedMesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({name:'Ripple',transparent:true,opacity:.5,depthWrite:false,color:0xdff1f2}),24),drop=new T.InstancedMesh(new T.SphereGeometry(1,6,5),new T.MeshBasicMaterial({name:'Drops',color:0xe9f6f7,transparent:true,opacity:.85}),160)
- ring.geometry.rotateX(-PI/2);const c=new T.Color(1,1,1);for(const m of [ring,drop]){m.frustumCulled=false;m.count=0;scene.add(m);for(let i=0;i<m.instanceMatrix.count;i++)m.setColorAt(i,c)}
+ ring.geometry.rotateX(-PI/2);const c=new T.Color(1,1,1);for(const m of [ring,drop]){m.frustumCulled=false;m.count=0;m.visible=false;scene.add(m);for(let i=0;i<m.instanceMatrix.count;i++)m.setColorAt(i,c)}
  const list=[],bits=[],o=new T.Object3D()
  return {at(p,colour,n=14,up=3.4){if(!colour)list.push({p,t:0});for(let i=0;i<n;i++){const a=Math.random()*6.28,r=Math.random();bits.push({p:p.clone(),v:new T.Vector3(sin(a)*r*1.1,up*(.5+Math.random()*.6),cos(a)*r*1.1),t:0,s:.018+.026*Math.random(),c:colour})}if(bits.length>160)bits.splice(0,bits.length-160)},
   update(dt){
    let n=0;for(let i=list.length-1;i>=0;i--)if((list[i].t+=dt)>1.7)list.splice(i,1)
    for(const q of list)for(const k of [0,.28]){const t=q.t-k;if(t<0||n>=24)continue;o.position.set(q.p.x,.07,q.p.z);o.rotation.set(0,0,0);o.scale.setScalar(.12+1.15*t);o.updateMatrix();ring.setMatrixAt(n,o.matrix);ring.setColorAt(n++,c.setScalar(max(0,1-t/1.4)*.9))}
-   ring.count=n;ring.instanceMatrix.needsUpdate=true;if(ring.instanceColor)ring.instanceColor.needsUpdate=true
+   ring.count=n;ring.visible=n>0
+   if(n){ring.instanceMatrix.clearUpdateRanges();ring.instanceMatrix.addUpdateRange(0,n*16);ring.instanceMatrix.needsUpdate=true;if(ring.instanceColor){ring.instanceColor.clearUpdateRanges();ring.instanceColor.addUpdateRange(0,n*3);ring.instanceColor.needsUpdate=true}}
    n=0;for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.t+=dt;b.v.y-=9.8*dt;b.p.addScaledVector(b.v,dt);if(b.t>1.1||b.p.y<0){bits.splice(i,1);continue}o.position.copy(b.p);o.scale.setScalar(b.s*(1-b.t*.6));o.updateMatrix();drop.setMatrixAt(n,o.matrix);drop.setColorAt(n++,c.setHex(b.c||0xffffff))}
-   drop.count=n;drop.instanceMatrix.needsUpdate=true;if(drop.instanceColor)drop.instanceColor.needsUpdate=true
+   drop.count=n;drop.visible=n>0
+   if(n){drop.instanceMatrix.clearUpdateRanges();drop.instanceMatrix.addUpdateRange(0,n*16);drop.instanceMatrix.needsUpdate=true;if(drop.instanceColor){drop.instanceColor.clearUpdateRanges();drop.instanceColor.addUpdateRange(0,n*3);drop.instanceColor.needsUpdate=true}}
   }}
 }
 
@@ -148,8 +150,9 @@ export function makeArchery(scene,g){
    if(k<12){o.scale.set(1.6,min(6,t*41)*.8,1.6);o.position.addScaledVector(w,-.7);o.updateMatrix();q.streak.setMatrixAt(k++,o.matrix)}
   }
   if(d<900)for(const h of stuck){if(!h.mark){put(h.m,h.c);continue}const F=frame(h.mark,h.part);if(!F||h.mark.many&&!file(now)[h.part].out)continue;put(m4.multiplyMatrices(F,h.m),h.c)}
-  for(const m of [q.sticks,q.fins]){m.count=n;m.visible=!!n;m.instanceMatrix.needsUpdate=true}if(q.fins.instanceColor)q.fins.instanceColor.needsUpdate=true
-  q.streak.count=k;q.streak.visible=!!k;q.streak.instanceMatrix.needsUpdate=true
+  for(const m of [q.sticks,q.fins]){m.count=n;m.visible=!!n;if(n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n*16);m.instanceMatrix.needsUpdate=true}}
+  if(n&&q.fins.instanceColor){q.fins.instanceColor.clearUpdateRanges();q.fins.instanceColor.addUpdateRange(0,n*3);q.fins.instanceColor.needsUpdate=true}
+  q.streak.count=k;q.streak.visible=!!k;if(k){q.streak.instanceMatrix.clearUpdateRanges();q.streak.instanceMatrix.addUpdateRange(0,k*16);q.streak.instanceMatrix.needsUpdate=true}
   spray.update(dt)
   for(let i=pops.length-1;i>=0;i--){const a=pops[i];a.t+=dt;if(a.t>1.9){a.d.remove();pops.splice(i,1);continue}v.copy(a.p);v.y+=.5;v.project(camera);a.d.hidden=v.z>1;a.d.style.left=(v.x+1)*50+'%';a.d.style.top=(1-v.y)*50-a.t*2.2+'%';a.d.style.opacity=1-smooth(a.t,1.2,1.9)}
   // --- the card

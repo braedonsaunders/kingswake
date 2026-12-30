@@ -245,7 +245,7 @@ export function actor(site,i,palette,successor=0){
  const chest=group.getObjectByName('chest'),head=group.getObjectByName('head')
  const carry=group.getObjectByName('arm1'),wrist=group.getObjectByName('hand1'),forearm=group.getObjectByName('elbow1')
  const hand=group.getObjectByName('arm-1'),elbow=group.getObjectByName('elbow-1')
- let stride=0,last=-1,nextAt=0,angle=group.rotation.y
+ let stride=0,last=-1,lastNow=-1,nextAt=0,angle=group.rotation.y
  group.shotId=townKey(d.port.id,i)
  group.name=profile.name||kind
  const guest=!!stall?.guest
@@ -304,17 +304,17 @@ export function actor(site,i,palette,successor=0){
    if(regard&&group.visible&&!blow){const q=group.position;if(!attend(parts??=partsOf(group),regard,max(0,min(.1,t-before)),eye.x-q.x,(eye.y??q.y)-q.y,eye.z-q.z,group.rotation.y))regard=null}
   },
   move(t,eye,talking,g){
-  if(last>=0&&t>=last&&t<nextAt&&group.visible&&!blow&&!regard&&!talking&&!g?.w?.province?.justice?.flights?.[key]&&hypot(eye.x-group.position.x,eye.z-group.position.z)>36){
+  const now=g?.w?.time??t,farSkip=path?72:36
+  if(last>=0&&now>=lastNow&&now<nextAt&&group.visible&&!blow&&!regard&&!talking&&!g?.w?.province?.justice?.flights?.[key]&&hypot(eye.x-group.position.x,eye.z-group.position.z)>farSkip){
    group.matrixWorldAutoUpdate=false
    return false
   }
   const guard=kind==='guard'
   if(guard&&g?.w?.province?.justice?.guards?.some(a=>a.port===d.port.id)){
-   group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0
+   group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;lastNow=-1;nextAt=0
    return false
   }
   let walk=0
-  const now=g?.w?.time??t
   const shop=stall?.shop&&g.w.shops?.[stall.shop],robbery=shop?.alarm,heldUp=robbery&&now-robbery.at<3.6
   if(stall&&(!atPost(stall,now)||stall.shop&&(!site.open?.has(stall.shop)||shop?.until>now&&!heldUp))){
    group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false
@@ -374,11 +374,11 @@ export function actor(site,i,palette,successor=0){
   }
   if(walk&&!guard&&cos(group.rotation.y-bearing)<0)walk=min(1,walk+.25*cover)
   body.castShadow=dist<33
-  nextAt=dist>36?t+(dist>65?.08:.045)+(last<0?(i%5)*.016:0):0
+  nextAt=dist>farSkip?now+(dist>65?.08:.045)+(last<0?(i%5)*.016:0):0
   angle=group.rotation.y
   const hurt=blow&&felt(t)
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
-  last=t
+  last=t;lastNow=now
   if(hurt===2)return true
   if(escape&&!hurt){
    if(!walk&&escape.clip!=='gaze')habit.do(escape.clip,1,t+i,{since:escape.run})
