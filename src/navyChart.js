@@ -225,8 +225,10 @@ export function mapTools(chart){
   return {x,y,m}
  }
  // Everything that has been hung, and whatever is on its way out.
- function write(c,sx,sz,width,height){
+ function* write(c,sx,sz,width,height){
+  let n=0
   for(const [key,m]of memo){
+   if(!(++n%12))yield
    if(m.seen!==beat){m.k-=m.k*ease+.004;if(m.k<.02){memo.delete(key);continue}}
    const x=sx(m.o.x)+m.dx,y=sz(m.o.z)+m.dy
    if(x<-90||x>width+90||y<-30||y>height+30){memo.delete(key);continue}
@@ -236,11 +238,12 @@ export function mapTools(chart){
  }
  const first=list=>{const kept=[],rest=[];for(const q of list)(memo.get(q[0])?.seen===beat-1?kept:rest).push(q);return kept.concat(rest)}
  // The lakes and creeks inland, each once there is room to write it.
- function waters(c,view,width,height,sx,sz,text,room,rects){
+ function* waters(c,view,width,height,sx,sz,text,room,rects){
   let all=0
   for(const [key,q]of first(names.filter(q=>q.size*view.scale>=(q.creek?34:15)).map(q=>['w.'+q.name+q.x,q]))){
    const X=sx(q.x),Y=sz(q.z)
    if(X<20||X>width-20||Y<20||Y>height-20)continue
+   yield
    const big=q.size*view.scale>90,size=big?19:16.5,font='italic '+size+'px Lora, Georgia, serif'
    c.font=font;const w=c.measureText(q.name).width/2+2
    const at=hang(key,{x:q.x,z:q.z,X,Y,spots:[5,22,-12],at:d=>[X,Y+d],write:(x,y,k)=>{c.globalAlpha=k;text(q.name,x,y,'#a8cfd2',font)}},(x,y)=>room(x,y,w,size*.55))
@@ -251,10 +254,11 @@ export function mapTools(chart){
  // on any lake chart. The great bays show first and the coves as you close in.
  // Choose a visible stretch of each highway, leaving room for towns
  // and the open book. A long highway can carry another shield further on.
- function shields(c,view,sx,sz,rects,edge,brow){
+ function* shields(c,view,sx,sz,rects,edge,brow){
   const placed=[],{width,height}=view
   for(const r of roads){
    if(!r.number||sx(r.x1)<edge||sx(r.x0)>width||sz(r.z1)<brow||sz(r.z0)>height)continue
+   yield
    const p=r.path,w=r.number>99?16:13
    let gap=0
    for(let i=2;i<p.length;i+=2){
@@ -317,7 +321,7 @@ export function mapTools(chart){
   const captain=seen?(s?.lost?.[0]?'Captain defeated':captainAt(t,s?.round||0))+' · ':''
   return (present?captain+campStrength(t,s):'Empty')+(t.fort?(enc?.looted?' · Taken':enc?.cleared?' · Unlocked':' · Fortified'):'')
  }
- function name(c,view,width,height,sx,sz,rects,game,text,{story,pins},townNames,edge=0,brow=0){
+ function* name(c,view,width,height,sx,sz,rects,game,text,{story,pins},townNames,edge=0,brow=0){
   const p=game.p
   const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
   const detail=clamp((view.zoom-1.25)/1.15,0,1)
@@ -365,7 +369,9 @@ export function mapTools(chart){
    c.save();c.strokeStyle='#ffda84';c.lineWidth=2.5;c.beginPath();c.arc(o.x,o.y-5,o.w+4,0,tau);c.stroke();c.restore()
   }
   const dense=view.scale*1000
+  let count=0
   for(const s of wonders){
+   if(!(++count%48))yield
    if(s.uncharted||s.drift||!all&&oddThings.has(s.id)&&!found(p,s))continue
    const active=story.has('site.'+s.id)
    if(!detail&&!active)continue
@@ -403,7 +409,7 @@ export function mapTools(chart){
     if(at)rects.push({x,y:at.y,w,wonder:s})
    }
   }
-  shields(c,view,sx,sz,rects,edge,brow)
+  yield* shields(c,view,sx,sz,rects,edge,brow)
   if(view.zoom>1.6)for(const q of caves){
    const x=sx(q.x),y=sz(q.z);if(x<10||x>width-10||y<24||y>height-10)continue
    const kind=q.kind==='Old mine'?'mine':'cave'
@@ -425,7 +431,9 @@ export function mapTools(chart){
    c.restore();rects.push({x,y:y+5,w:9*grow,echo:e})
    if(met&&view.zoom>5){const font='500 18px "Barlow Condensed"';c.font=font;const w=c.measureText(e.name).width/2,at=hang('e.'+e.id,{x:e.sx,z:e.sz,X:x,Y:y,spots:[11*grow+17,-11*grow-6],at:d=>[x,y+d],write:(x,y,k)=>{c.globalAlpha=k;text(e.name,x,y,'#cfe8df',font)}},(x,y)=>room(x,y,w));if(at)rects.push({x,y:at.y,w,echo:e})}
   }
+  yield
   townNames()
+  yield
   // The coast and the road share the same patch of paper. Reserve all
   // their symbols first, then give the story and the forts first choice.
   for(const pin of pins.sort((a,b)=>b.rank-a.rank)){
@@ -446,11 +454,12 @@ export function mapTools(chart){
   }
   for(const rank of [3,2,1]){
    // As many names as there is room for, and never one on top of another.
-   if(dense<[0,52,17,0][rank]){if(rank===1)waters(c,view,width,height,sx,sz,text,room,rects);break}
-   if(rank===1)waters(c,view,width,height,sx,sz,text,room,rects)
+   if(dense<[0,52,17,0][rank]){if(rank===1)yield* waters(c,view,width,height,sx,sz,text,room,rects);break}
+   if(rank===1)yield* waters(c,view,width,height,sx,sz,text,room,rects)
    for(const [key,q]of first(places.filter(q=>q.weight===rank&&!(twins.has(q.id)&&seen.includes(twins.get(q.id)))).map(q=>['p.'+q.id,q]))){
     const X=sx(q.x),Y=sz(q.z)
     if(X<edge+20||X>width-20||Y<brow+20||Y>height-20)continue
+    yield
     const mouth=q.kind==='river',wet=!['village','isle','cape','cliff','falls','rock','beach'].includes(q.kind),big=rank===3&&!mouth
     const label=big&&wet?q.name.toUpperCase():q.name,size=big?Math.min(25,17+dense*.12):rank===2?18.5:17
     const font=(wet?'italic ':'')+size+'px Lora, Georgia, serif',gap=big&&wet?'3px':'0px'
@@ -464,12 +473,14 @@ export function mapTools(chart){
     if(at)rects.push({x:at.x,y:at.y,w,place:q})
    }
   }
-  write(c,sx,sz,width,height)
+  yield* write(c,sx,sz,width,height)
  }
  // Everything in the part of the book that lies open. A filled mark has been
  // seen, an open one has not, and a broken ring is only a place to start looking.
- function marks(c,canvas,scale,width,height,sx,sz,text){
+ function* marks(c,canvas,scale,width,height,sx,sz,text){
+  let n=0
   for(const m of canvas.marks||[]){
+   if(!(++n%20))yield
    const x=sx(m.x),y=sz(m.z)
    const pad=m.resource?Math.max(20,(m.length||124)*scale*.6):20
    if(x<-pad||x>width+pad||y<-pad||y>height+pad)continue
@@ -479,7 +490,23 @@ export function mapTools(chart){
    c.beginPath();c.arc(x,y,(m.been?9:7.8)*grow,0,tau);c.fillStyle=m.been?m.tint||'#ffd18a':'#0c2226d0';c.fill();c.strokeStyle=m.been?'#1a1208':'#ecd9b0';c.stroke()
   }
  }
+ // At rest a crowded shore can take several frames to letter. A
+ // gesture takes precedence and cancels an unfinished layout.
  function draw(canvas,s,game,mini=false,chosen,preview,hover){
+  if(mini)return paint(canvas,s,game,true).next().value
+  const start=performance.now(),pending=canvas.printing
+  if(pending&&(start<inputUntil||map.x!==pending.x||map.z!==pending.z||map.zoom!==pending.zoom||pending.marks!==canvas.marks)){
+   canvas.printing=null;canvas.stamp=null
+  }
+  const job=canvas.printing?.job||paint(canvas,s,game,false,chosen,preview,hover)
+  do{
+   const step=job.next()
+   if(step.done){canvas.printing=null;return step.value}
+  }while(performance.now()-start<2)
+  canvas.printing??={job,x:map.x,z:map.z,zoom:map.zoom,marks:canvas.marks}
+  return false
+ }
+ function* paint(canvas,s,game,mini,chosen,preview,hover){
   const view=mini?dial:map
   let width=canvas.clientWidth,height=canvas.clientHeight,mx=0,my=0
   const ratio=mini?Math.min(2*enlarged(),devicePixelRatio):chartRatio(width,game.options?.quality==='low',devicePixelRatio)
@@ -666,6 +693,7 @@ export function mapTools(chart){
     coast()
     if(canvas.chartPress)chartAim(c,canvas,width,height)
    }
+   yield
    const page=canvas.letters.start(view,ratio)
    c=page.c;mx=page.mx;my=page.my
    width+=2*mx;height+=2*my
@@ -715,6 +743,7 @@ export function mapTools(chart){
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
   const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
+  if(layered)yield
   const camps=!mini&&campPins(game,view,width,height,sx,sz,rects)
   // A tankard over the inn of whichever town one is in, a horseshoe at each
   // livery, a wheel at each motor works and the player's own parked vehicles.
@@ -785,9 +814,10 @@ export function mapTools(chart){
     rects.push({x:tx,y:ty,w,port})
    }
   }
-  if(!mini)name(c,{...view,width,height},width,height,sx,sz,rects,game,text,camps,townNames,edge,brow)
-  if(!mini)marks(c,canvas,scale,width,height,sx,sz,text)
+  if(!mini)yield* name(c,{...view,width,height},width,height,sx,sz,rects,game,text,camps,townNames,edge,brow)
+  if(!mini)yield* marks(c,canvas,scale,width,height,sx,sz,text)
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
+  if(layered)yield
   const homes=game.w.province?.holds||[];if(!mini)piers=harbours(game.w.province)
   for(const h of homes){
    const x=sx(h.x),y=sz(h.z)

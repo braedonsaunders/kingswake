@@ -13,7 +13,7 @@ test('the chart backs each CSS pixel with at most one on Low, or one and a half 
 test('the names and the ships follow the paper under the pointer, including the last wheel step',()=>{
  const context={setTransform(){},clearRect(){}},layers=[]
  const canvas={after(...all){layers.push(...all)}}
- globalThis.document={createElement:()=>({style:{},getContext:()=>context})}
+ globalThis.document={createElement:()=>({style:{},getContext:()=>context,replaceWith(other){layers[layers.indexOf(this)]=other}})}
  try{
   const view={width:1400,height:800,x:200,z:-120,scale:.5}
   const sheet=lettering(canvas)
@@ -50,6 +50,16 @@ test('the names and the ships follow the paper under the pointer, including the 
   assert.equal(sheet.reuse(far,820),false)
   assert.equal(sheet.moving(820),false)
   assert.equal(prints,2)
+  const prior=layers[1]
+  sheet.start(far,1)
+  // A second movement interrupts the unfinished layout.
+  assert(sheet.reuse(shifted,830))
+  assert.equal(layers[1],prior)
+  assert.equal(name.x,715)
+  sheet.start(shifted,1)
+  sheet.finish(shifted,[],contacts,()=>{},710)
+  assert.notEqual(layers[1],prior)
+  assert.equal(layers[1].style.transform,layers[0].style.transform)
   assert.equal(prints,2)
  }finally{delete globalThis.document}
 })
