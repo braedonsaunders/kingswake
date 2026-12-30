@@ -16,9 +16,11 @@ for(let i=0;i<bottom.length;i+=width)for(let j=i+1;j<i+width;j++)bottom[j]+=bott
 const rays=96,per=rays/16,half=per*2,turn=2*Math.PI/rays
 const dx=[],dz=[],weights=[],lengths=[],depths=[]
 for(let i=0;i<rays;i++){dx.push(-Math.sin(i*turn));dz.push(Math.cos(i*turn))}
+// Wind waves spread around the dominant bearing. Give the centre
+// of the fan more weight so a narrow channel still has a direction.
 let sum=0
 for(let j=-half;j<=half;j++){
- const w=Math.cos(j*turn)*(Math.abs(j)===half?.5:1)
+ const w=Math.cos(j*turn)**4*(Math.abs(j)===half?.5:1)
  weights.push(w);sum+=w
 }
 const mask=new Uint8Array(256*115/8),bytes=[]
