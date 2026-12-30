@@ -1815,7 +1815,22 @@ export function companionway(root,b,s,palette,deck){
  hood.box('plain',0x221812,x,y,foot+dir*.09,1.12,lip-y,.08)
  const shade=hood.finish(palette)
  root.add(shade)
- let room,freight,key
+ let room,freight,key,cover
+ // Captains batten the grating before the boarders come across.
+ function batten(){
+  const m=new Mason().at(x,lip,mid)
+  const n=Math.ceil(run/.208)
+  for(let j=0;j<n;j++)m.box('oak',j%2?oak:maple,0,-.046,(j+.5)*run/n-run/2,1.043,.082,run/n-.005)
+  for(const u of [-.38,.38]){
+   m.box('plain',0x383838,u,.036,0,.093,.023,run)
+   for(const e of [-1,1])m.round('brass',gilt,u,.059,e*(run/2-.093),.023,.011,.023,7)
+  }
+  m.box('oak',paint,0,.063,0,1.11,.093,.186)
+  for(const u of [-.486,.486])m.box('brass',gilt,u,.06,0,.076,.111,.199)
+  for(const e of [-1,1])m.beam('plain',0x383838,[e*.491,.17,0],[e*.542,.35,dir*run*.5],.036)
+  cover=m.finish(palette)
+  root.add(cover)
+ }
  function build(){
   const m=new Mason(),{roof,beam}=a,h=roof-y
   const near=foot-dir*.34,far=dir>0?aft:fore
@@ -2038,7 +2053,10 @@ export function companionway(root,b,s,palette,deck){
     Math.abs(eye.x)<w+.24&&eye.z>=a.start&&eye.z<=a.end&&eye.y<lip)
   },
   update(ship,far){
-   if(far>hulls[s.hull].L*.6+4)inside=false
+   const barred=ship.lock&&!ship.cabinOpen
+   if(barred&&!cover)batten()
+   if(cover)cover.visible=!!barred
+   if(barred||far>hulls[s.hull].L*.6+4)inside=false
    shade.visible=!inside
    if(inside){
     if(!room){room=build();root.add(room)}
