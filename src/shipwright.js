@@ -1,4 +1,5 @@
-import {bowStrike,wetBoards} from './webgpu/lakeWake.js'
+import {weatherAt} from '../shared/skies.js'
+import {bowStrike,wetBoards,greenWater} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {rubbed,scars,sail} from './webgpu/placesShips.js'
 import * as T from 'three'
@@ -1668,7 +1669,7 @@ export function model(s,detail=true,lamps){
  // A heavy ship takes longer to answer, especially across the beam.
  const weight=clamp(Math.cbrt(k.mass/180),.18,1.25),trim=7.7-3.9*weight
  const damage=battleDamage(root,k,sail.fore,made[0],cuts,[hull,small],shots.value)
- let pitch=0,roll=0,heave=0,tears=0,pyre,blow=0,since=9,cast=true,smallCast=true
+ let pitch=0,roll=0,heave=0,tears=0,pyre,wash,blow=0,since=9,cast=true,smallCast=true
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
@@ -1715,6 +1716,16 @@ export function model(s,detail=true,lamps){
    const motion=ride(wave,x,z,yaw,k.L,k.B,t)
    const strike=far<125?bowStrike(wave,x,z,yaw,s.speed,k.L,t):0
    spray.wet=max(spray.wet*Math.exp(-dt*.72),strike)
+   const near=far<115&&!s.lost&&!s.yard&&!s.anchor
+   if(wash||near&&strike>.12){
+    const gale=near&&strike>.12?weatherAt(worldTime,x,z).storm:0
+    const a=windAt(worldTime).yaw-yaw
+    const hit=gale*smoothstep(strike,.12,.78)*(.68-.32*cos(a))
+    if(!wash&&hit>.11){
+     wash=greenWater(k);root.add(wash.mesh);own.push(wash.mesh.material)
+    }
+    wash?.update(t,dt,hit,sin(a),day,near)
+   }
    pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,trim,dt)
    const calm=s.mascot==='wilson'?.58:1
    const side=damage(s,worldTime),water=clamp((s.flood||0)*3/k.hp,0,hurt.value)

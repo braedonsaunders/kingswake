@@ -1,4 +1,9 @@
-import {positionGeometry,smoothstep,mix,uniform} from 'three/tsl'
+import * as T from 'three/webgpu'
+import {positionGeometry,smoothstep,mix,uniform,attribute,Fn,mat3,modelViewMatrix,varying,varyingProperty,vec2,vec3,vec4} from 'three/tsl'
+import {seeded} from '../../shared/rules.js'
+import {moving} from './land.js'
+import {painted} from './water.js'
+import {cloud} from './waterSpray.js'
 
 const {sin,cos,abs,min,max}=Math
 
@@ -26,4 +31,63 @@ export function wetBoards(m,spray,half){
   colour:q=>(base.colour?.(q)??q.colour).mul(band.mul(-.38).add(1)),
   rough:q=>mix(base.rough?.(q)??q.rough,.23,band)}
  return m
+}
+
+// The breaking lip starts at the actual gunwale. Water which made it
+// over the rail takes a moment to find the scuppers in the waist.
+export function greenWater(k){
+ const random=seeded(327),sites=[],paths=[],seeds=[]
+ for(const side of [-1,1]){
+  for(let i=0;i<360;i++){
+   const t=-.977+.179*random(),h=k.wall(t),p=k.outer(side,t,h,.055)
+   const mist=i%5===0,flight=.71+random()*.58
+   sites.push(...p,h)
+   paths.push(-p[0]*(.38+random())+1.3*(random()-.5),4.905*flight*flight,flight*(2.1+random()*3),Math.round(256/flight)/256)
+   seeds.push(random(),mist?.47+random()*.88:.031+random()**3*.144,+mist,0)
+  }
+  for(let i=0;i<168;i++){
+   const t=[-.72,-.56,-.32][i%3]+(random()-.5)*.29/k.half,p=k.outer(side,t,.072,.094)
+   const flight=Math.sqrt((p[1]+.34)/4.905)
+   sites.push(...p,p[1]+.34)
+   paths.push(side*flight*(.47+random()*.69),p[1]+.34,flight*(.28+random()*.41),Math.round(256/flight)/256)
+   seeds.push(random(),.041+random()*.09,0,1)
+  }
+ }
+ const geo=cloud(sites.length/4)
+ for(const [name,list] of [['site',sites],['path',paths],['seed',seeds]])geo.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(list),4))
+ const material=painted('Green water',{transparent:true,depthWrite:false})
+ const clock={value:0},state=uniform(new T.Vector4()),alpha=varyingProperty('float')
+ const site=attribute('site','vec4'),path=attribute('path','vec4'),seed=attribute('seed','vec4')
+ material.positionNode=moving(clock,time=>{
+  const mist=seed.z,drain=seed.w,f=path.w.mul(time).add(seed.x).fract().toVar()
+  const power=mix(state.x,state.y,drain)
+  const arc=path.y.mul(f,f.oneMinus()),wind=state.z.mul(f,f,mist.add(.4),drain.oneMinus())
+  const p=site.xyz.add(vec3(path.x.mul(f).add(wind),arc.sub(site.w.mul(f)),path.z.mul(f))).toVar()
+  const view=mat3(modelViewMatrix)
+  const speed=view.mul(vec3(path.x,path.y.mul(f.mul(-2).add(1)).sub(site.w),path.z))
+  const axis=speed.xy.add(.001).normalize()
+  const span=seed.y.mul(f.mul(mist).add(1))
+  const trail=span.add(speed.xy.length().mul(.018,drain.mul(2.2).add(1),mist.oneMinus()))
+  const offset=axis.mul(positionGeometry.y,trail).add(vec2(axis.y,axis.x.negate()).mul(positionGeometry.x,span))
+  const depth=modelViewMatrix.mul(vec4(p,1)).z.negate()
+  alpha.assign(power.mul(mix(.89,.133,mist),smoothstep(0,.09,f),smoothstep(.76,1,f).oneMinus(),smoothstep(.25,1.24,depth)))
+  return p.add(vec3(offset,0).mul(view))
+ })
+ const q=varying(positionGeometry.xy.mul(2))
+ material.outputNode=Fn(()=>{
+  const a=q.dot(q).oneMinus().max(0).pow2().mul(alpha)
+  a.lessThan(.003).discard()
+  return vec4(vec3(.67,.78,.79).mul(state.w),a)
+ })()
+ const mesh=new T.Mesh(geo,material)
+ mesh.name='Green water';mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.renderOrder=-6
+ let pressure=0,drain=0
+ function update(t,dt,hit,cross,day,near){
+  pressure=max(hit,pressure*Math.exp(-dt*3.6))
+  drain+=(pressure-drain)*(1-Math.exp(-dt*(pressure>drain?2.4:.83)))
+  mesh.visible=near&&max(pressure,drain)>.032
+  clock.value=t%256
+  state.value.set(pressure,drain,cross*1.37,.044+day*.83)
+ }
+ return {mesh,update}
 }
