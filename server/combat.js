@@ -1077,7 +1077,9 @@ export function tickCombat(game){
   for(const id of combat.stances.keys())if(!game.active.has(id))combat.stances.delete(id)
   for(const p of players){
     const state=stance(game,p)
-    maintain(game,p)
+    if(p.spar&&!partner(game,p))endSpar(game,p)
+    if(p.challenge?.until<w.time)p.challenge=null
+    advanceReload(game,p)
     if(!(state.rest>w.time))p.stamina=min(100,p.stamina+(state.guard?.4:2.3)*(p.fed>w.time?1.35:1)*breathing(p)*(benefit(p,'breath')?1.3:1))
   }
   if(game.hunt)survey(game,players)
@@ -1190,13 +1192,11 @@ function sparHit(game,p,q,n,move){
  for(const a of [p,q])game.msg(q.name+' · '+max(0,s.score)+' / 100','',a.id)
  if(s.score<=0)endSpar(game,p,p.name)
 }
-function maintain(game,p){
+export function advanceReload(game,p){
  const now=game.w.time,r=p.reload
- if(p.spar&&!partner(game,p))endSpar(game,p)
- if(p.challenge?.until<now)p.challenge=null
  // Loading is a consequence of holding the gun. No single packet has to survive.
  const k=p.tool
- if(!isGun(k)||!p.gear?.[k]||p.swim||p.row||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
+ if(!isGun(k)||!p.gear?.[k]||p.swim||p.row||p.ride||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
   if(r)p.reload=null
   return
  }
@@ -1232,7 +1232,7 @@ function gunAction(game,p,state,a){
  const k=p.tool,g=guns[k],now=game.w.time,have=rounds(p,k)
  // Whoever fired has shown the shot already, and waits to hear that it was counted.
  if(a.move==='attack'&&Number.isSafeInteger(a.shot))p.shot=a.shot
- if(!p.gear[k]||p.swim||p.row)return
+ if(!p.gear[k]||p.swim||p.row||p.ride||p.rung)return
  if(a.move==='reload'){
   if(!p.reload&&have<g.holds)startLoading(game,p,k,now)
   return
