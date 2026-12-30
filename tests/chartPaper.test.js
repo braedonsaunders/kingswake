@@ -102,6 +102,16 @@ test('only the newest chart sheet reaches the glass and the names get a frame of
   sheet.show(canvas,far,1)
   assert.equal(first,canvas.detail.canvas)
   assert.deepEqual(shown,[0,2,3])
+  // Back at the wheel, ask before the pilot unfolds the chart.
+  sheet.prepare(view,1)
+  sheet.prepare({...view,x:12},1)
+  assert.equal(posted.length,3)
+  send(4)
+  const helm={...canvas,sheet:null}
+  sheet.show(helm,view,1,true)
+  assert.equal(helm.detail.canvas,first)
+  assert.deepEqual(shown,[0,2,3,4])
+  assert.equal(posted.length,3)
  }finally{
   delete globalThis.Worker
   delete globalThis.OffscreenCanvas

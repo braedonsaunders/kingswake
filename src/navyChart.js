@@ -134,6 +134,7 @@ function companyFlags(w){
 }
 export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
+ const scaleAt=(width,height,zoom)=>.94*zoom*Math.min(width/(maxX-minX),height/(maxZ-minZ))
  const contacts=[]
  const paper=chart.paper,tiles=chartTiles(chart),memo=new Map(),berths=new Map()
  let grow=1,ground,roads=[],names=[],cache,miniCache,bayKey="",bayMap=new Map(),labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
@@ -515,7 +516,7 @@ export function mapTools(chart){
    survey()
    if(job)return
   }
-  const scale=mini?width/(s.passage?3800:940):.94*view.zoom*Math.min(width/(maxX-minX),height/(maxZ-minZ))
+  const scale=mini?width/(s.passage?3800:940):scaleAt(width,height,view.zoom)
   if(mini){view.x=s.x;view.z=s.z}
   Object.assign(view,{width,height,scale})
   // Whatever stands on the chart grows a little as one leans in.
@@ -1024,13 +1025,22 @@ export function mapTools(chart){
   map.x=p.x-(p.x-map.x)*z/map.zoom;map.z=p.z-(p.z-map.z)*z/map.zoom
   if(map.zoom===fit())center()
  }
- function center(s,race){
-  map.x=s?.x??(minX+maxX)/2;map.z=s?.z??(minZ+maxZ)/2;map.zoom=s?8:fit()
-  if(!s&&map.inset&&map.width)map.x-=map.inset/2*(maxX-minX)/(.94*map.width*map.zoom)
+ function center(s,race,view=map){
+  view.x=s?.x??(minX+maxX)/2;view.z=s?.z??(minZ+maxZ)/2;view.zoom=s?8:fit()
+  if(!s&&view.inset&&view.width)view.x-=view.inset/2*(maxX-minX)/(.94*view.width*view.zoom)
   // In a race the chart opens on the course.
   const c=race&&raceById.get(race.id)
   if(c){const xs=c.gates.map(q=>q[0]),zs=c.gates.map(q=>q[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...zs)-Math.min(...zs)
-   map.x=(Math.max(...xs)+Math.min(...xs))/2;map.z=(Math.max(...zs)+Math.min(...zs))/2;map.zoom=clamp(.72*Math.min((maxX-minX)/w,(maxZ-minZ)/h),1,60)}
+   view.x=(Math.max(...xs)+Math.min(...xs))/2;view.z=(Math.max(...zs)+Math.min(...zs))/2;view.zoom=clamp(.72*Math.min((maxX-minX)/w,(maxZ-minZ)/h),1,60)}
+ }
+ // Prepare the view the helm opens on without changing a chart that
+ // someone is still reading. The worker keeps it until we sail off it.
+ function prepare(s,race,low){
+  if(!paper)return
+  const view={width:innerWidth,height:innerHeight}
+  center(race?null:s,race,view)
+  view.scale=scaleAt(view.width,view.height,view.zoom)
+  paper.prepare(view,chartRatio(view.width,low,devicePixelRatio))
  }
  function pan(dx,dz){
   if(dx||dz)inputUntil=performance.now()+120
@@ -1076,5 +1086,5 @@ export function mapTools(chart){
   if(q)return {name:q.name,x:q.x,z:q.z}
   return {name:'Waypoint',x:clamp(raw.x,minX,easternLimit(raw.z,maxX)),z:clamp(raw.z,minZ,maxZ)}
  }
- return {draw,survey,pan,zoom,hand,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
+ return {draw,survey,prepare,pan,zoom,hand,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
 }

@@ -33,7 +33,17 @@ export function chartPaper(survey){
   }
  }
  worker.postMessage(survey)
+ function prepare({width,height,x,z,scale},ratio){
+  if(failed)return
+  const [mx,my]=margin(width,height,ratio)
+  if(!asked||asked.width!==width||asked.height!==height||asked.ratio!==ratio||asked.scale!==scale||
+   Math.abs(asked.x-x)*scale>mx*.9||Math.abs(asked.z-z)*scale>my*.9){
+   asked={width,height,x,z,scale,ratio}
+   worker.postMessage({view:{...asked,width:width+mx*2,height:height+my*2}})
+  }
+ }
  return {
+  prepare,
   tile(tile){if(!failed)worker.postMessage({tile},[tile])},
   get failed(){return failed},
   get ready(){return !!whole},
@@ -44,13 +54,14 @@ export function chartPaper(survey){
     c.style.transform='translate3d('+u+'px,'+v+'px,0) scale('+k+')'
    }
    if(!whole)return
-   if(canvas.sheet!==whole||whole.canvas.parentNode!==canvas.parentNode){
+   const opening=canvas.sheet!==whole||whole.canvas.parentNode!==canvas.parentNode
+   if(opening){
     canvas.before(whole.canvas)
     canvas.sheet=whole;canvas.lastScale=0
    }
    // Never present a large new bitmap on the frame that repaints the
    // labels. Keep the same canvas attached throughout the drag.
-   if(waiting&&!moving&&!inking){
+   if(waiting&&!moving&&(opening||!inking)){
     near=mount(near?.canvas||document.createElement('canvas'),waiting)
     waiting=null
    }
@@ -58,14 +69,7 @@ export function chartPaper(survey){
    canvas.detail=near
    // During a gesture even a completed bitmap waits. The overview
    // underneath covers the water beyond the edge of the last sheet.
-   if(!moving){
-    const [mx,my]=margin(width,height,ratio)
-    if(!asked||asked.width!==width||asked.height!==height||asked.ratio!==ratio||asked.scale!==scale||
-     Math.abs(asked.x-x)*scale>mx*.9||Math.abs(asked.z-z)*scale>my*.9){
-     asked={width,height,x,z,scale,ratio}
-     worker.postMessage({view:{...asked,width:width+mx*2,height:height+my*2}})
-    }
-   }
+   if(!moving)prepare(view,ratio)
    if(canvas.lastX!==x||canvas.lastZ!==z||canvas.lastScale!==scale||canvas.lastWidth!==width||canvas.lastHeight!==height||canvas.placed!==near){
     canvas.lastX=x;canvas.lastZ=z;canvas.lastScale=scale;canvas.lastWidth=width;canvas.lastHeight=height;canvas.placed=near
     place(whole)
