@@ -216,12 +216,12 @@ export function inside(m,b){
  const timber=['smith','inn','chandler'].includes(use)
  const wash=[0xf4e5bd,0xdcb696,0xd3dfcd,0xbacbd2,0xe1d3ad][seed%5]
  m.box('oak',0x9d6744,0,-.15,0,w,.15,d)
- m.box('lime',0xf7e1bc,0,3.53,0,w,.08,d)
+ m.box('plain',0xeee3c8,0,3.53,0,w,.08,d)
  for(let i=1;i<=3;i++){
   const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?W:D)-.16
   const colour={fish:0x86bbbf,baker:0xf6d893,smith:0x915335,inn:0x8c4838,bank:0x637668,clock:0x435b59,chandler:0x9a8064,store:0x91aaa3,press:0xa25343}
   const dye=colour[use]??wash
-  f.box(timber?'oak':use==='smith'?'brick':'lime',dye,0,0,z,width,3.52,.04)
+  f.box(use==='smith'?'brick':timber?'boards':'lime',dye,0,0,z,width,3.52,.04)
   const p=f.at(0,0,z-.026,PI)
   if(['hotel','tailor','books'].includes(use)){
    p.face('letters',use==='tailor'?0xffc8c4:use==='books'?0xbcddda:0xfff2c9,[-width/2,.91,0],[width/2,.91,0],[width/2,3.53,0],[-width/2,3.53,0],1,[0,0,1,0,1,b.paper,0,b.paper])
@@ -233,11 +233,11 @@ export function inside(m,b){
    const n=Math.floor(width/(use==='bank'?1.19:.85))
    for(let j=0;j<n;j++){
     const x=width*((j+.5)/n-.5)
-    p.box('oak',c,x,1.09,0,width/n-.08,2.25,.06)
-    p.box('oak',dye,x,1.16,.027,width/n-.2,2.12,.048)
+    p.box('boards',c,x,1.09,0,width/n-.08,2.25,.06)
+    p.box('boards',dye,x,1.16,.027,width/n-.2,2.12,.048)
    }
   }else if(use!=='smith'){
-   for(let j=0;j<12;j++)p.box('oak',j%2?dye:wash,0,.97+j*.213,0,width,.206,.035)
+   for(let j=0;j<12;j++)p.box('boards',j%2?dye:wash,0,.97+j*.213,0,width,.206,.035)
   }
   f.box('oak',c,0,.02,z-.04,width,.9,.08)
   f.box('oak',oak,0,.91,z-.07,width,.08,.13)

@@ -1,3 +1,5 @@
+import {skin} from './surfaces.js'
+import {windows} from './portsCitiesGlass.js'
 import {publicInside,civicTrim} from './portsCitiesCivic.js'
 import * as T from 'three'
 import {cities} from '../shared/cities/blocks.js'
@@ -42,6 +44,7 @@ function district(s,scene,chart,palette,stage,quality){
    }
   }else if(row.inside){
    const b=row.at
+   if(b.tower&&!materials.leadlight){windows(materials);yield}
    publicInside(m.at(b.x-s.x,b.y,b.z-s.z,b.a),b)
   }else if(row.bell||row.clapper){
    materials.gilt??=gilt()
@@ -51,6 +54,7 @@ function district(s,scene,chart,palette,stage,quality){
   }else if(row.ground)yield* streets(m,s,chart)
   else{
    if(row.near){
+    materials.boards??=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
     materials.letters??=signSheet(s)
     materials.gilt??=gilt()
     yield
@@ -117,6 +121,10 @@ function district(s,scene,chart,palette,stage,quality){
   for(const q of square.values())q.leave()
   root.removeFromParent()
   hands?.dispose()
+  materials.leadlight?.map.dispose()
+  materials.leadlight?.dispose()
+  materials.sunpatch?.dispose()
+  materials.boards?.dispose()
   materials.gilt?.map.dispose()
   materials.gilt?.dispose()
   materials.letters?.map.dispose()
@@ -124,6 +132,11 @@ function district(s,scene,chart,palette,stage,quality){
  }}
 }
 
+const counterWork={
+ hotel:['tally','books'],press:['read','books'],store:['lift','bolts'],bank:['tally','books'],
+ baker:['stir',null],books:['read','books'],tailor:['mend',null],fish:['chat','trout'],
+ clock:['mend',null],inn:['sup','tankard'],chandler:['caulk',null],smith:['hammer','hammer']
+}
 // The two shifts pass each other on the quay. Use lake time so a late
 // arrival sees the same people walking in the same direction.
 function passing(s,site,throng,chart,eye,time){
@@ -170,7 +183,8 @@ function passing(s,site,throng,chart,eye,time){
  }
  for(const b of site.shops)if(range(b,eye)<37){
   const p=from(b,0,-1)
-  show(b.id,b.seed,p.x,b.y,p.z,b.a+PI,'idle',time+b.seed)
+  const [act,held]=counterWork[b.use]||['tally','books']
+  show(b.id,b.seed,p.x,b.y,p.z,b.a+PI,act,time+b.seed,held)
  }
  for(const [id,q] of site.people)if(!used.has(id)){q.leave();site.people.delete(id)}
 }
@@ -193,7 +207,8 @@ function assembly(s,site,throng,chart,eye,time){
   const k=b.landmark
   if(night&&k!=='hotel'&&k!=='theatre')continue
   const host=k==='hotel'||k==='theatre'?'maid':k==='market'?'goodwife':'captain'
-  place(b.seed,from(b,-.41,b.civic.z-1,b.y),b.a+PI,host,'idle',null)
+  const [act,held]=k==='church'?['read','books']:k==='market'?['browse','basket']:k==='theatre'?['chat',null]:['tally','books']
+  place(b.seed,from(b,-.41,b.civic.z-1,b.y),b.a+PI,host,act,held)
   if(k==='market')for(let j=0;j<6;j++){
    const x=(j<3?-1:1)*(b.w/2-2.71-(j%3)*3.58)
    place(901+j,from(b,x,-4.8,b.y),b.a+PI,j%2?'sailor':'goodwife','chat',null)

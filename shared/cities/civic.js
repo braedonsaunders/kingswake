@@ -6,7 +6,7 @@ import {block,room,from} from '../plan.js'
 const plans={
  church:['Notre-Dame-des-Deux-Rives',10,4.2,-8,'Le registre des mariages. The same couple signed twice. Once in each parish, to keep both mothers happy.'],
  hall:['Hôtel de ville',7.2,7,-2,'Une seule ville. One city, two sets of minutes. The south clerk insists the meeting never happened.'],
- theatre:['Théâtre des Traversées',7.4,3.4,3.8,'Ce soir, Le maire et le canard. Tonight, The Mayor and the Duck. The duck plays both parts.'],
+ theatre:['Théâtre des Traversées',11.74,3.4,3.8,'Ce soir, Le maire et le canard. Tonight, The Mayor and the Duck. The duck plays both parts.'],
  market:['Halles du Marché',6,4,-1.5,'Tout est frais. Everything is fresh, including this morning’s scandal.'],
  hotel:['Grand Hôtel',5.6,5.8,-1,'La suite donne sur le marché. Our best suite overlooks the market. The onion auction starts at five.']
 }
@@ -28,7 +28,7 @@ function pages(kind,text){
  }else if(kind==='hotel')first.choices.push({say:'Stay until morning',bed:true,cost:{gold:5}})
  else{
   first.choices.push({say:'Raise the curtain',to:'firstAct'})
-  nodes.firstAct={text:'The mayor waddles to the lectern. “I have ordered a bridge across this pond.” A voice cries, “It’s a puddle!”',choices:[
+  nodes.firstAct={text:'The mayor waddles to the lectern. “I have ordered a bridge across this pond.” “It’s a puddle!” “My little girl painted it. Be polite.”',choices:[
    {say:'Applaud the bridge',to:'bridge'},{say:'Call for the duck',to:'duck'}]}
   nodes.bridge={text:'“Adopté !” The mayor lays his hat over the puddle. The whole council walks across it. Curtain.'}
   nodes.duck={text:'“Coin, coin !” The duck drinks the puddle. The minister of bridges resigns. Curtain.'}
@@ -44,13 +44,14 @@ export function publicRoom(b,pin,marks){
  plot.floors.push(walls.floor)
  plot.solids.push(...walls.solids,block(o,0,z,width,.94,1.09))
  const benches=[]
- const seat=(x,z,w)=>{
-  benches.push({x,z,w})
-  plot.solids.push(block(o,x,z,w,.72,1))
+ const seat=(x,z,w,y)=>{
+  benches.push({x,z,w,y})
+  if(y)plot.floors.push({...from(o,x,z),a,w,d:1.57,y})
+  plot.solids.push(block(o,x,z,w,.72,1+y))
  }
  if(k==='church'||k==='theatre'){
   const nave=k==='church'
-  for(const side of [-1,1])for(let i=0;i<(nave?10:5);i++)seat(side*(nave?4.75:6.5),nave?-4+i*1.86:-4.7+i*1.57,nave?6.1:9.4)
+  for(const side of [-1,1])for(let i=0;i<(nave?10:5);i++)seat(side*(nave?4.75:6.5),nave?-4+i*1.86:-4.7+i*1.57,nave?6.1:9.4,nave?0:i*.19)
  }
  if(k==='church')plot.solids.push(block(o,-8.55,13.72,3.7,1.2,top))
  if(k==='theatre')plot.solids.push(block(o,0,-d/2+2.03,w,4.08,1.21))
