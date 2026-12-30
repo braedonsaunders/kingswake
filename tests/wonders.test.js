@@ -283,3 +283,70 @@ test('A roller adds six metres to the shared journey without a jump',()=>{
  w.time+=2400
  assert.equal(companyAt('house',w).phase-companyAt('house',{time:w.time}).phase,6)
 })
+
+test('The concert visits every harbour and makes room for a solo',()=>{
+ const ports=new Set()
+ for(let i=0;i<19;i++){
+  const {w,world,p,heard}=encounter('band',1300+i*2400)
+  const c=p.travel
+  assert.equal(c.playing,true)
+  assert.ok(!reserveAt(c.x,c.z))
+  ports.add(c.port)
+  helpCompany(world,p,'band')
+  assert.equal(companyAt('band',w).solo,true)
+  assert.deepEqual(heard,[1,2])
+ }
+ assert.equal(ports.size,18)
+})
+test('A willow branch clears the road and a call puts the mule ahead',()=>{
+ const {w,world,p}=encounter('moose',140)
+ assert.equal(p.travel.wait,true)
+ helpCompany(world,p,'moose')
+ w.time+=4
+ const q=companyAt('moose',w)
+ assert.ok(!q.wait&&Math.hypot(q.x-p.travel.x,q.z-p.travel.z)>2.5)
+ const race=encounter('race',535)
+ helpCompany(race.world,race.p,'race')
+ race.w.time+=4
+ assert.ok(companyAt('race',race.w).lead>6)
+})
+test('The letter carrier takes the same turn for everybody',()=>{
+ const {world,w,p}=encounter('postman',535)
+ helpCompany(world,p,'postman')
+ const turn=companyAt('postman',w)
+ assert.equal(turn.phase,p.travel.phase)
+ assert.equal(turn.x,p.travel.x)
+ assert.equal(turn.z,p.travel.z)
+ assert.equal(turn.dir,-p.travel.dir)
+ w.time+=6
+ assert.ok(companyAt('postman',w).phase<turn.phase)
+})
+test('Going round again never sends a wagon or a racer across country',()=>{
+ for(const id of ['circus','race']){
+  let prev=companyAt(id,{time:0})
+  for(let t=1;t<=33000;t++){
+   const q=companyAt(id,{time:t})
+   assert.ok(Math.hypot(q.x-prev.x,q.z-prev.z)<9)
+   if(reserveAt(q.x,q.z))assert.equal(canHelpCompany(q,q),false)
+   prev=q
+  }
+ }
+})
+
+import {start,tickTraffic} from '../server/wayfarers.js'
+import {roadLines} from '../shared/roads.js'
+test('A driver waits at the moose and goes on when she steps away',()=>{
+ const {w,world,p}=encounter('moose',140),here=p.travel
+ const car=start({id:-42,kind:'car',role:'proud',road:64,length:roadLines[64].length_-42,speed:4,phase:here.at-21-10},0)
+ world.traffic=new Map([[car.j.id,car]])
+ world.beats=1
+ world.active.delete(2)
+ p.travel={x:here.x+5,y:here.y,z:here.z}
+ const run=n=>{for(let i=0;i<n;i++){w.time+=.1;tickTraffic(world)}}
+ run(40)
+ assert.equal(car.v.v,0)
+ assert.ok(car.v.at<here.at)
+ helpCompany(world,p,'moose')
+ run(70)
+ assert.ok(car.v.at>here.at)
+})

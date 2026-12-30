@@ -168,6 +168,7 @@ export function helpCompany(world,p,id){
  if(!canHelpCompany(p.travel,o)||roadThreat(w,p.travel))return
  const state=w.province.sites.state,key='road.'+id,entry={at:w.time}
  if(id==='house')entry.gain=(state[key]?.gain||0)+6
+ if(id==='postman')Object.assign(entry,{dir:-o.dir,phase:o.phase})
  state[key]=entry
  for(const q of world.active.values()){
   const v=q.travel

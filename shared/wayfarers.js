@@ -152,7 +152,7 @@ const camp=i=>{
  const n=pitches.length,k=mod(i,n+back.length)
  return k<n?pitches[k]:show.length*2-back[k-n]
 }
-export const companies=['circus','house']
+export const companies=['circus','house','band','moose','race','postman']
 export function companyAt(id,w){
  const t=w.time,days=floor((t-180)/2400),hour=mod(t-180,2400)
  const last=w.province?.sites?.state?.['road.'+id],age=t-(last?.at??-1e5)
@@ -172,9 +172,129 @@ export function companyAt(id,w){
   return {...part(0),id,phase,part,age,v:.089+(age<12?3*age/12*(1-age/12):0),
    ask:'Put a fresh roller under the house',answer:'Easy at the back. There’s a cake in.',sound:'wood'}
  }
+ return otherCompany(id,t,days,hour,last,age)
 }
 export function canHelpCompany(q,o){
- if(!q||!o||o.age<(o.id==='circus'?32:12)||Math.abs(q.y-o.y)>4||reserveAt(q.x,q.z)||reserveAt(o.x,o.z))return false
+ if(!q||!o||o.age<({circus:32,race:37,band:31,moose:38}[o.id]||12)||Math.abs(q.y-o.y)>4||reserveAt(q.x,q.z)||reserveAt(o.x,o.z))return false
+ if(o.packet||o.id==='moose'&&!o.wait)return false
+ if(o.id==='band')return Math.hypot(q.x-o.x,q.z-o.z)<17
  if(o.id==='circus')return [-2,-1,0,1,2].some(i=>{const p=o.part(i);return Math.hypot(q.x-p.x,q.z-p.z)<6})
  return Math.hypot(q.x-o.x,q.z-o.z)<7
+}
+
+// The concert boat uses the packet lanes. Leave the middle of the pier
+// to the ferry and play off its right hand end.
+import {lanes} from './lanes.js'
+const tour='west oak veil thorn west cairn lamp saint salt ash rook white crown bell pine tarn kiln drift elm'.split(' ')
+function passage(a,b,concert=false){
+ const [from,,line]=lanes.find(([u,v])=>u===a&&v===b||u===b&&v===a)
+ const p=[],S=[]
+ let length=0
+ for(let i=0;i<line.length;i+=2){
+  const k=from===a?i:line.length-2-i
+  p.push(line[k],line[k+1])
+ }
+ // The waiting places sit a boat length off the packet track.
+ if(concert){
+  const seats={west:[-22117,-398],oak:[-26890,979],veil:[-28610,609],thorn:[-28192,3414],cairn:[-19277,-3171],elm:[-15300,1439],
+   lamp:[-15984,-7921],saint:[-7947,-12347],salt:[-2158,-9007],kiln:[5065,2652],rook:[12141,-12605],white:[25054,-3247],
+   crown:[33126,-8438],bell:[41269,1420],pine:[28361,9184],tarn:[16776,4101],drift:[-5929,1646],ash:[7421,-7668]}
+  p.unshift(...seats[a]);p.push(...seats[b])
+ }
+ if(!concert&&a==='tarn')p.unshift(16784,4110)
+ if(!concert&&b==='west')p.push(-22128.4,-396.3)
+ for(let i=0;i<p.length;i+=2){
+  if(i)length+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1])
+  S.push(length)
+ }
+ const r=[a,b,0,p,new Float32Array(S.length),[]]
+ r.S=S
+ return {length,at(d){
+  const q=point(r,d,{})
+  point(r,max(0,d-4),left);point(r,min(length,d+4),right)
+  q.yaw=atan2(right.x-left.x,left.z-right.z)
+  return q
+ }}
+}
+let gigs
+function concert(day,hour){
+ gigs??=tour.map((a,i)=>passage(a,tour[(i+1)%tour.length],true))
+ const n=mod(day,tour.length),leg=gigs[n],k=min(1,hour/1030)
+ return {...leg.at(leg.length*k),port:tour[(n+1)%tour.length],playing:k===1&&hour<1610,v:k<1?leg.length/1030:0}
+}
+const crossing=trail(64),delivery=trail(69)
+function otherCompany(id,t,days,hour,last,age){
+ if(id==='moose'){
+  const step=mod(t,185),aside=ease(age/3)*ease((38-age)/4)
+  const start=900+floor(t/185)*146
+  const detour=k=>{
+   for(let offset=0;offset<=80;offset+=8)if(!station(crossing,k+offset,0).bridge)return offset
+   return -80
+  }
+  const a=start+detour(start),b=start+146+detour(start+146)
+  const phase=a+(b-a)*clamp(step/100)
+  const p=station(crossing,phase,aside*2.53)
+  return {...p,id,age,v:step<100?(b-a)/100:0,aside,wait:step>=100&&aside<.68,
+   ask:'Shake the willow at the verge',answer:'The coachman puts his watch away.',sound:'wood'}
+ }
+ if(id==='postman'){
+  const dir=last?.dir||1,phase=last?last.phase+dir*1.48*max(0,age-1):2720+t*1.48
+  const p=station(delivery,phase,1.85)
+  p.yaw+=(dir<0?PI:0)-(last?PI*(1-ease(age)):0)
+  return {...p,id,age,phase,dir,v:age<1?0:1.48,ask:'“The yellow house with a red chimney?”  ·  Point back up the road',
+   answer:last?'It was here on Tuesday. I saw the washing.':'There’s only the one letter. I’ve worn out two bags.',sound:'page'}
+ }
+ if(id==='band'){
+  const p=concert(days,hour)
+  return {...p,id,age,solo:age<31,ask:'Ask to hear the bass horn',answer:'The little fellow stands on his case.',sound:'bell-ship'}
+ }
+ if(id==='race'){
+  const phase=t*5.4+13000,p=circuit(phase)
+  const lead=(3.8*sin(t*.047)+10*ease(age/4)*ease((37-age)/6))*p.room
+  const mule=circuit(phase+lead)
+  return {...p,id,age,mule,lead,v:5.4,ask:'Call “Come on, Daisy”',answer:'She had understood they were going for a walk.',sound:'horse'}
+ }
+}
+
+// Through the gate and down the centre of the pier. Keep the changes
+// of grade at the steps between the town's streets.
+function portage(a,b,y){
+ const length=Math.hypot(b.x-a.x,b.z-a.z)
+ return {length,ramp:true,at(d){
+  const k=d/length,u=k*(y.length-1),i=min(y.length-2,floor(u))
+  return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,y:y[i]+(y[i+1]-y[i])*(u-i)}
+ }}
+}
+// The southern road ends short of a circuit. Both fares are paid all
+// the way to West, including one bicycle at the rate for a trunk.
+let course
+function lap(){
+ const legs=[]
+ for(const [i,a=0,b=roadLines[i].length_] of [
+  [39,0,17951],[40,0,18151.6],[52],[53],[41,1842.6,6126.4],[54],[55],[56],
+  [42,21315.3,21711.3],[57],[43,3836,8539.8],[58,0,5731.9],[65],[67],[44,7175.8,17675.5],[45]
+ ]){
+  const r=roadLines[i]
+  legs.push({length:b-a,at:d=>point(r,a+d,{})})
+ }
+ const east={x:16784,z:4110},west={x:-22128.4,z:-396.3}
+ legs.push(portage(legs.at(-1).at(legs.at(-1).length),east,[6.8,6.8,6.6,7.7,7.7,7.6,4.9,4.9,4.9,4,2.1,1.7,1.4,1.3,1.3,1.3,1.3]))
+ for(const [a,b] of [['tarn','kiln'],['kiln','drift'],['drift','west']])legs.push({...passage(a,b),packet:true})
+ legs.push(portage(west,legs[0].at(0),[1.3,1.3,1.3,1.3,1.4,2.1,2.4,4.6,6.1,6.1,6.1,7.2,7.2,7.2,6.9,7.3,7.5]))
+ return {legs,length:legs.reduce((l,q)=>l+q.length,0)}
+}
+function circuit(d){
+ const {legs,length}=course??=lap()
+ d=mod(d,length)
+ for(const leg of legs){
+  if(d>leg.length){d-=leg.length;continue}
+  const p=leg.at(d)
+  if(leg.packet)return {...p,packet:true,room:0}
+  // Come alongside to board together.
+  p.room=leg.ramp?ease(min(d,leg.length-d)/28):1
+  const a=leg.at(max(0,d-2)),b=leg.at(min(leg.length,d+2))
+  p.yaw=atan2(b.x-a.x,a.z-b.z)
+  p.pitch=atan2(b.y-a.y,4)
+  return p
+ }
 }

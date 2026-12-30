@@ -189,7 +189,146 @@ function house({root,part,beast,person}){
   }
  }
 }
-const builders={circus,house}
+function moose({root,beast}){
+ const b=beast(root,'moose',1,0,0,0,1.12)
+ return (o,t,dt,d)=>{
+  place(root,o)
+  b.group.rotation.y=-o.aside*PI*.5
+  b.update(t,dt,o.v,{graze:o.aside,look:sin(t*.44)},d)
+ }
+}
+function postman({root,part,person}){
+ const p=person(root,'clerk',blue,0,0,0)
+ part(p.bones.chest,m=>{
+  m.box('plain',oak,.23,-.42,.17,.38,.32,.2)
+  m.beam('plain',oak,[-.2,.26,0],[.34,-.27,.03],.044)
+  m.box('plain',gold,.23,-.33,.28,.06,.044,.025)
+ })
+ part(p.bones['elbow1'],m=>{
+  m.box('plain',lime,0,-.36,0,.31,.174,.023)
+  m.facets('plain',red,0,-.29,-.018,.033,.05,.03,6)
+ })
+ return (o,t)=>{
+  place(root,o)
+  p.beat(t*6)
+  p.update(t,min(1,o.v*.6),0,false,{tool:'hands'})
+  p.bones.arm1.rotation.x=1.06+.36*sin(t*3.5)
+  p.bones.elbow1.rotation.x=1.16
+ }
+}
+function hull(m,w,l){
+ m.box('plain',blue,0,-.74,0,w,1.34,l)
+ m.box('plain',red,0,.34,0,w+.05,.11,l+.05)
+ m.box('plain',oak,0,.59,0,w+.16,.18,l+.16)
+ for(const f of sides){
+  for(let j=-2;j<=2;j++)m.box('plain',lime,f*w*.5,.76,j*l*.25,.068,.78,.068)
+  m.box('plain',lime,f*w*.5,1.53,0,.09,.087,l)
+ }
+}
+// Each player hears the beat that has just arrived. Do not replay a
+// missed bar at once when a rider comes over the hill above the quay.
+function brassNote(sound,o,pitch,length,volume){
+ const c=sound?.ctx
+ if(!sound?.master||c.state!=='running')return
+ const voice=c.createOscillator(),tone=c.createBiquadFilter(),level=c.createGain()
+ const start=c.currentTime,hz=146.83*2**(pitch/12)
+ voice.type='sawtooth'
+ voice.frequency.setValueAtTime(hz*.983,start)
+ voice.frequency.exponentialRampToValueAtTime(hz,start+.043)
+ tone.type='lowpass'
+ tone.frequency.setValueAtTime(hz*2,start)
+ tone.frequency.linearRampToValueAtTime(hz*5,start+.075)
+ tone.frequency.linearRampToValueAtTime(hz*1.8,start+length)
+ level.gain.setValueAtTime(0,start)
+ level.gain.linearRampToValueAtTime(volume,start+.052)
+ level.gain.exponentialRampToValueAtTime(.0001,start+length)
+ voice.connect(tone).connect(level)
+ const source=sound.place(level,o,{r:230,air:.33,near:false})
+ voice.onended=()=>{voice.disconnect();tone.disconnect();source.drop()}
+ voice.start();voice.stop(start+length)
+}
+function band({root,part,person}){
+ part(root,m=>{
+  hull(m,4.5,10)
+  for(const x of sides)for(const z of sides){
+   m.round('plain',gold,x*2,.76,z*2.9,.071,3.28)
+   pennant(m.at(x*2,4,z*2.9),red,1.28)
+  }
+  for(let j=-5;j<=5;j++)for(const f of sides)m.beam('plain',j%2?lime:red,[f*2.32,3.84,j*.59],[0,4.58,j*.59],.098,.59)
+  m.round('plain',iron,0,.77,4,.33,3.65)
+  m.round('plain',red,0,3.72,4,.34,.46)
+  m.box('plain',oak,0,.77,-2,1,.32,.84)
+ })
+ let lastBeat
+ const players=[0,1,2,3,4].map(i=>{
+  const p=person(root,'guard',red,i?i%2?-1:1:0,i?.77:1.09,i?i<3?-.49:1.23:-2)
+  const horn=part(p.bones.chest,m=>{
+   m.tube('brass',brass,[[0,0,-.09],[0,0,-.49],[0,-.18,-.53],[0,-.18,-.24],[0,-.07,-.19],[0,.04,-.32],[0,.04,-.83]],.026)
+   m.tube('brass',brass,[[0,.04,-.83],[0,.04,-1.13]],k=>.04+(i?.14:.32)*k*k,16)
+   for(let j=0;j<3;j++)m.round('brass',brass,0,-.12,-.34-j*.058,.018,.23)
+  },0,.4,0)
+  return {p,horn}
+ })
+ return (o,t,dt,d,g)=>{
+  place(root,o)
+  root.rotation.z=.025*sin(t*1.12)
+  root.position.y+=.084*sin(t*1.37)
+  const beat=Math.floor(t*3),step=beat%24
+  for(const [i,{p,horn}] of players.entries()){
+   const play=o.solo?!i:o.playing
+   p.update(t+i,0,0,false,{tool:'hands'})
+   p.group.rotation.y=.18*sin(t*3+i)
+   horn.rotation.x=play?.19+.12*sin(t*3+i):-1.01
+   for(const f of sides){
+    p.bones['arm'+f].rotation.x=play?.88:.28
+    p.bones['elbow'+f].rotation.x=play?1.22:.5
+   }
+  }
+  if(d<210&&beat!==lastBeat&&(o.solo||o.playing)&&step<15){
+   lastBeat=beat
+   const note=[0,4,9,7,2,4,0,7,9,14,11,7,4,5,2][step]
+   brassNote(g.sound,o,note+(o.solo?0:12),step%3===0?.68:.44,.14)
+   if(!o.solo&&step%3===0){
+    brassNote(g.sound,o,[0,7,0,7,2][step/3],.93,.13)
+    brassNote(g.sound,o,note+5,.81,.076)
+   }
+  }
+ }
+}
+function race({root,part,beast,person}){
+ const bike=part(root,m=>{
+  for(const f of sides)m.beam('plain',iron,[f*.11,.84,0],[f*.11,1.86,0],.032)
+  m.tube('plain',blue,[[0,.24,1.12],[0,1.24,.78],[0,1.66,.47],[0,1.72,0]],.042)
+  m.beam('plain',oak,[-.34,1.86,0],[.34,1.86,0],.048)
+  m.box('plain',oak,0,1.71,.28,.28,.07,.36)
+ })
+ const high=part(bike,m=>wheel(m,.81,23),0,.85,0),low=part(bike,m=>wheel(m,.19),0,.23,1.12)
+ const rider=person(bike,'sailor',red,0,.81,.26)
+ const mule=beast(root,'horse',2,0,0,0,.82)
+ part(mule.bones.head,m=>{
+  for(const f of sides)m.beam('plain',0x483229,[f*.064,.12,0],[f*.14,.44,.078],.067)
+ })
+ const boat=part(root,m=>hull(m,3.9,6))
+ return (o,t,dt,d)=>{
+  const p=o.mule
+  boat.visible=!!o.packet
+  if(o.packet)place(boat,o)
+  place(bike,o);place(mule.group,o.packet?o:p)
+  bike.translateX(-.91);mule.group.translateX(.91)
+  if(o.packet){bike.position.y=mule.group.position.y=.82;mule.group.translateZ(-.47)}
+  const a=o.packet?0:t*6.35
+  high.rotation.x=-a;low.rotation.x=-a*3.69
+  rider.update(t,0,0,false,{tool:'hands'})
+  for(const f of sides){
+   rider.bones['arm'+f].rotation.x=.82
+   rider.bones['elbow'+f].rotation.x=.53
+   rider.bones['thigh'+f].rotation.x=.54+f*.37*cos(a)
+   rider.bones['calf'+f].rotation.x=-.88+f*.42*sin(a)
+  }
+  mule.update(t,dt,o.packet?0:o.v,{look:.26*sin(t)},d)
+ }
+}
+const builders={circus,house,moose,band,postman,race}
 export function processions(g,scene,palette){
  const live=new Map(),next=new Map()
  return {
@@ -207,7 +346,11 @@ export function processions(g,scene,palette){
     c.o=o
     c.move(o,t,dt,d,g)
     const beat=Math.floor(t/13)
-    if(c.beat!==beat&&d<70&&g.walker){c.beat=beat;g.sound?.near(o.sound,o,g.walker)}
+    if(c.beat!==beat&&d<90){
+     c.beat=beat
+     const cue={house:'moo',race:'hoof-road',moose:'blow',postman:'guard-whistle'}[id]||o.sound
+     g.sound?.emit(cue,{at:o,r:100,v:.65})
+    }
    }
   },
   offer(q,send){
