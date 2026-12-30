@@ -74,6 +74,32 @@ export function gooseFlight(year){
  return {year:Math.trunc(year||0),skeins,total,duration}
 }
 
+// Deterministic silver smelt run under the Pike Rapids jetty lanterns.
+// Every 13.5 s a bright dense shoal surges through the golden pool for ~3.5 s,
+// then thins to scattered stragglers. Shared by client visual and server catch.
+export function smeltWave(time){
+ const t=Number(time)||0,period=13.5
+ const cyc=Math.floor(t/period),u=((t%period)+period)%period
+ const peak=5.2+1.8*sin(cyc*2.17+.7)
+ const density=Math.exp(-(((u-peak)/1.85)**2))
+ return {density,peak,u,cyc,running:density>.42}
+}
+export function smeltCatch(time){
+ const w=smeltWave(time)
+ const h=Math.imul(Math.floor((Number(time)||0)*2)^0x517cc1b7,2654435761)>>>0
+ const jitter=(h%5)-2 // -2..+2 natural variation
+ if(w.density>=.78){
+  const count=Math.max(19,Math.min(31,Math.round(21+w.density*8)+jitter))
+  return {count,tier:'run',density:w.density}
+ }
+ if(w.density>=.42){
+  const count=Math.max(8,Math.min(18,Math.round(9+(w.density-.42)/.36*8)+jitter))
+  return {count,tier:'edge',density:w.density}
+ }
+ const count=Math.max(1,Math.min(5,Math.round(1+w.density*6)+(h%2)))
+ return {count,tier:'thin',density:w.density}
+}
+
 export const SEASONAL_BOOKS={
  boil:{
   site:'sugar-camp',key:'sugar-camp.boil',days:[26,33],title:'The Charron Boil-Book',
@@ -86,6 +112,14 @@ export const SEASONAL_BOOKS={
    {text:'112 gallons and a spoon standing upright on its own',score:112}
   ],
   fallback:{name:'Gérard Charron',text:'38 gallons, sworn on a wet shingle',score:38}
+ },
+ smelt:{
+  site:'pike-rapids-mill',key:'pike-rapids-mill.smelt',days:[46,53],title:'Pike Rapids Smelt Board',
+  fallback:{name:'Baptiste Larose',count:19}
+ },
+ cider:{
+  site:'mclennan-clearing',key:'mclennan-clearing.cider',days:[98,105],title:'McLennan Cider Keg Tally',
+  fallback:{name:'Caleb Braddock',jugs:6}
  },
  goose:{
   site:'goose-island-landing',key:'goose-island-landing.goose',days:[112,119],title:'Goose Island Wharf Tally',
@@ -100,6 +134,16 @@ export function pickWinner(kind,entries,yr){
   let best=entries[0]
   for(const e of entries)if(e.score>best.score)best=e
   return {name:best.name,pick:best.pick,score:best.score,text:SEASONAL_BOOKS.boil.boasts[best.pick]?.text||'',year:yr}
+ }
+ if(kind==='smelt'){
+  let best=entries[0]
+  for(const e of entries)if(e.count>best.count)best=e
+  return {name:best.name,count:best.count,year:yr}
+ }
+ if(kind==='cider'){
+  let best=entries[0],totalJugs=0
+  for(const e of entries){totalJugs+=e.jugs||0;if((e.jugs||0)>(best.jugs||0))best=e}
+  return {name:best.name,jugs:best.jugs||0,totalJugs,year:yr}
  }
  const want=SEASONAL_BOOKS.goose.target(yr)
  let best=entries[0],gap=Math.abs(entries[0].count-want)
@@ -359,6 +403,8 @@ export function planWonders(s){
   const afloat=d.to&&['race','tow','row'].includes(d.do)
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
+  // The site learns its own height later, so this one is worked out when asked.
+  if(d.level!=null)Object.defineProperty(mark,'y',{get:()=>d.level-s.y,enumerable:true})
   s.marks.push(mark)
   // A pole across a path uses the ordinary fence footprint until lifted.
   if(d.do==='turn'&&d.id==='lift-bar'){

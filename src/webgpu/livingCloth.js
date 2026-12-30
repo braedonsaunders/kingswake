@@ -243,7 +243,9 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
   // actual tile seen across the street, then bring out the detail.
   u.sheet=sheet
   u.tile=vec2(row(15).y.mod(8),row(15).y.div(8).floor())
-  u.detail=step(10,7,positionView.length())
+  // A friend never becomes a crowd instance. Keep their own portrait
+  // and dyes out on the lake, even if no town has loaded the sheet.
+  u.detail=step(10,7,positionView.length()).max(row(15).z)
   u.eye=row(14);u.age=row(15).x;u.gaze=row(10)
   const detail=row(40)
   u.skinUV=detail.xy;u.layer=int(detail.z.add(.5))

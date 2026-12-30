@@ -326,7 +326,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const ribbon=roadFar.mul(uncut).toVar()
   ribbon.assign(max(ribbon.mul(sub(1,roadNear)),max(way.mul(roadNear),ribbon.mul(.8)).mul(away)))
   soilC.assign(mix(soilC,vec3(.27,.205,.13).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
-  const damp=max(sub(1,smoothstep(.02,.33,p.y.add(mul(.2,needles.r.sub(.5))))).mul(sub(1,min(1,sunk.mul(30)))),max(mire.mul(.45).mul(smoothstep(.62,.4,mid.g)),seep.mul(.5))).toVar()
+  const damp=max(sub(1,smoothstep(.02,.33,p.y.add(mul(.2,needles.r.sub(.5))))).mul(sub(1,min(1,sunk.mul(30)))),max(mire.mul(.45).mul(smoothstep(.62,.4,mid.g)),seep.mul(needles.g.mul(.32).add(.61)))).toVar()
   // Pond water is weak tea.
   If(sunk.greaterThan(.004),()=>{
    soilC.mulAssign(mix(1,.62,min(1,sunk.mul(14))).mul(exp(sunk.negate().mul(vec3(.8,1.15,2.1)))).mul(sub(1,mul(.4,away))))
