@@ -37,13 +37,10 @@ function material(source){
 // Exercise the same layout as the stock shelves, including their fade,
 // without staging a copy of the entire library.
 export function warmGoods(stage){
- const mesh=single('bench').children[0]
- if(!mesh?.geometry.attributes.goodsTrait)return
- const geometry=new T.BufferGeometry()
- for(const [key,a] of Object.entries(mesh.geometry.attributes)){
-  geometry.setAttribute(key,new T.BufferAttribute(new Float32Array(3*a.itemSize),a.itemSize))
- }
- return stage.add({geometry,material:material(mesh.material)},{levels:[{until:1},{}]})
+ whenReady(()=>{
+  const mesh=single('bench').children[0]
+  if(mesh?.geometry.attributes.goodsTrait)stage.warm(mesh.geometry,material(mesh.material),{levels:[{until:1},{}]})
+ })
 }
 
 function stageGoods(stage,mesh,quality){
