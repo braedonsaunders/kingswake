@@ -61,7 +61,7 @@ export function lakeMaterial(u,quality,cast){
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
  const {zenith,horizon}=inputs(u,'zenith horizon')
- const aerial=smoothstep(18,56,cameraPosition.y).mul(day)
+ const aerial=smoothstep(6,37,cameraPosition.y).mul(day)
  const {whitewater,suds}=frothAt(u)
  const foot=obstacles(u),race=varyingProperty('vec4'),{downstream}=inputs(u,'downstream')
  const echoTrace=reflections(u,quality==='high'?10:detailed?6:0)
@@ -387,10 +387,10 @@ export function lakeMaterial(u,quality,cast){
    const z=echoDepth.sample(uv).level(0).r.toVar()
    const depth=near.mul(far).div(far.sub(z.mul(far.sub(near))))
    const rim=min(uv,uv.oneMinus())
-   const hit=smoothstep(-1,3,point.w.sub(depth))
+   const hit=smoothstep(-2,7,point.w.sub(depth))
    shade.addAssign(hit.mul(step(.02,z),smoothstep(0,.03,min(rim.x,rim.y))))
   }
-  return smoothstep(.06,2.75,shade).mul(echoReady)
+  return smoothstep(.04,2.16,shade).mul(echoReady)
  })
  // How much of a shore this ray meets, for the near bank and the one behind it.
  const woodsAt=(at,rise,range,fleck)=>shoreCover(banks.sample(at).setSampler(false).rg,rise,range,fleck,visibility)
@@ -406,7 +406,8 @@ export function lakeMaterial(u,quality,cast){
   If(trust.lessThan(1),()=>{colour.assign(mix(vault(d),colour,trust))})
   // A patch seen from high up reflects a broad swath of sky. Average
   // the clouds before putting the much nearer tree silhouettes back.
-  const sky=mix(zenith,horizon,exp(eye.y.abs().mul(-4.5)).mul(.63).add(.34))
+  const grazing=exp(eye.y.abs().mul(-5))
+  const sky=mix(zenith,horizon,grazing.mul(.38).add(.62)).mul(grazing.pow2().mul(1.5).add(1))
   colour.assign(mix(colour,sky,aerial.mul(.94)))
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
    const reflection=canopy(relative,d).mul(aerial,smoothstep(360,550,range).oneMinus())
@@ -599,8 +600,8 @@ export function lakeMaterial(u,quality,cast){
    // The mean inclination carries the reflection from above. Keep a
    // little of each crest and the fine stipple of the short waves.
    const incidence=mix(facing,abs(eye.y),.77)
-   const matte=incidence.oneMinus().pow(5).mul(.57).add(.031)
-   const grain=fine.g.sub(.5).mul(2.4).add(cells.g.sub(.5).mul(.57)).clamp(-.43,.43)
+   const matte=incidence.oneMinus().pow(5).mul(.72).add(.045)
+   const grain=chop.grain.mul(energy.min(1)).clamp(-.38,.38)
    fresnel.assign(mix(fresnel,matte.mul(grain.add(1)),aerial))
    // The chart can put a sand bar a couple of metres above the
    // coarse terrain. Keep those sunny shoals, never a deep lake bed.
@@ -622,7 +623,9 @@ export function lakeMaterial(u,quality,cast){
     const stones=smoothstep(.53,.62,a.b.mul(.42).add(b.b.mul(.3)).add(c.b.mul(.28))).toVar()
     const ground=mix(vec3(.31,.228,.112).mul(add(.72,mul(.56,c.g))),vec3(.105,.088,.06).mul(add(.45,mul(1.1,c.b))),stones.mul(.85)).toVar()
     ground.assign(mix(ground,vec3(.026,.034,.009).mul(add(.6,mul(.8,c.a))),weed.mul(.88)))
-    const through=exp(under.negate().mul(vec3(1.4,1.25,2.3),aerial.add(1))).toVar()
+    // A distant sounding straddles rock and water. Avoid painting a
+    // pale shelf over the channel when only part of that cell is dry.
+    const through=exp(under.negate().mul(vec3(1.4,1.25,2.3),aerial.add(1))).mul(aerial.mul(.95).oneMinus()).toVar()
     const clear=ground.mul(through).add(vec3(.0038,.0051,.009).mul(through.oneMinus())).add(vec3(.012,.009,.004).mul(exp(under.negate().mul(.3))).mul(through.oneMinus())).toVar()
     body.assign(mix(body,clear.mul(add(1,mul(2.2,dot(slope,lightDir.xz)))),aloft))
    })
@@ -815,7 +818,7 @@ export function lakeMaterial(u,quality,cast){
    const wetSand=beach.mul(smoothstep(0,.095,fringe).oneMinus(),smoothstep(-.008,.19,shore.add(wet)),exposed)
    const shine=saturate(fresnel.mul(.24).add(.032))
    const sheen=mix(vec3(.006,.004,.002).mul(day),mirror,shine)
-   const water=alpha.mul(mix(1,smoothstep(-.032,.096,fringe),beach))
+   const water=max(alpha,aerial).mul(mix(1,smoothstep(-.032,.096,fringe),beach))
    result.assign(vec4(mix(colour,sheen,wetSand),max(water,wetSand.mul(.4))))
   })
   return result

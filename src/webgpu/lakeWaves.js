@@ -82,7 +82,7 @@ export function windWaves(u){
   const width2=dot(dx,dx).add(dot(dy,dy),travel.pow2()).toVar()
   const width=width2.max(1e-9).sqrt().toVar()
   const ripples=gust.mul(.55).add(.57).mul(smoothstep(-.35,.14,elevation).mul(.51).add(.49)).toVar()
-  const normal=vec2(0).toVar(),lost=float(0).toVar(),foam=float(0).toVar()
+  const normal=vec2(0).toVar(),lost=float(0).toVar(),foam=float(0).toVar(),grain=float(0).toVar()
   for(const [i,band] of bands.entries()){
    // The wind ruffles the weather face before spilling over the
    // ridge. Keep the trough to leeward broad and dark.
@@ -103,13 +103,16 @@ export function windWaves(u){
    const at=i<2?p:mix(p,facePoint,i===2?.62:.91)
    const q=tile(at,i,i*2+1,level).toVar()
    const mean=q.xy.mul(retain).toVar()
+   // The short waves still stipple the sky in sheltered water. Use
+   // their filtered slopes before scaling down the height in the lee.
+   if(i>=2)grain.addAssign(dot(mean,wind).mul(i===2?.58:2.85))
    normal.subAssign(mean.mul(scale))
    lost.addAssign(max(0,q.w.sub(dot(mean,mean))).mul(scale.pow2()))
    foam.addAssign(q.z.mul(scale,[1,.64,.2,.04][i]))
   }
   const water=ice.oneMinus().mul(river.oneMinus())
   const rough=lost.sqrt().mul(3.2,water).saturate()
-  return {slope:normal.mul(water),rough,foam:foam.mul(water)}
+  return {slope:normal.mul(water),rough,foam:foam.mul(water),grain:grain.mul(water)}
  }
  const displace=(p,r,w,river)=>w.shift.mul(river.oneMinus())
  return {textureAt,displace}
