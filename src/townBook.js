@@ -1,6 +1,6 @@
 import {listed} from '../shared/getaway.js'
 import {assaults,scoutNote,within} from '../shared/raids.js'
-import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
+import {allegiance,companies,lastFlags,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
 import {rationsLeft,foodOutlook} from './townSteps.js'
 import {chapter,destination,nearReeds,ends,letter,connection,travelNote,freight,wayside} from '../shared/reeds.js'
 import {camps,byRoad} from '../shared/marches.js'
@@ -221,7 +221,10 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const posts=camps.filter(c=>state(c).garrison===f.id&&!state(c).cleared&&!state(c).retired)
    const button=(op,label,off=false)=>b_('company/'+f.id+'/'+op,label,'chip',off?'disabled':'')
    const head=crest(f)+' '+f.name
-   if(s.gone)return `<section><h3>${head}</h3><p>Day ${s.fell} · ${safe(w.roll?.[s.by]||'A traveller')} took the last flag. The roads are quiet.</p></section>`
+   if(s.gone){
+    const last=byRoad.get(s.last)
+    return `<section><h3>${head}</h3><p>Day ${s.fell} · ${safe(w.roll?.[s.by]||'A traveller')} took the last flag${last?' at '+safe(last.name):''}.</p><p>${lastFlags[f.id]}</p></section>`
+   }
    const task=!client&&commission(w,f,camps)
    const foes=live.filter(o=>o!==f),plot=sendWord===f.id
    const sendTo=o=>{

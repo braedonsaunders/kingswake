@@ -5,6 +5,8 @@ import {World} from '../server/world.js'
 import {tidings,heed} from '../shared/tidings.js'
 import {canTrade} from '../shared/barter.js'
 import {whereabouts} from '../shared/crewmates.js'
+import {vehicle,travelSeat,driverOf} from '../shared/transport.js'
+import {flightPath} from '../src/air.js'
 
 const pose={x:-18390,y:12,z:2271,yaw:1,pitch:-.15,speed:0}
 function together(){
@@ -24,6 +26,48 @@ function together(){
  const watch=client(a),fly=client(b)
  return {world,a,b,send,watch,fly,tell:()=>news.look(world.snap())}
 }
+test('flight from the saddle moves the rider on both screens and leaves the horse behind',()=>{
+ const {world,a,b,send,watch,fly,tell}=together()
+ const v=vehicle(++world.w.serial,'horse',b.id,b.travel)
+ world.w.province.vehicles={[v.id]:v}
+ world.action(b,{type:'transport',op:'take',id:v.id})
+ assert.equal(b.travel.ride,v.id)
+ v.v=5;v.turn=.3
+ send(b,'up',pose)
+ world.action(b,{type:'sign',k:'wave'})
+ world.action(b,{type:'transport',op:'stop'})
+ assert.equal(v.v,0);assert.equal(v.turn,0)
+ assert.equal(driverOf(v,[a,b]),b)
+ const paths=new Map()
+ for(const dx of [5,20,40]){
+  const q={...pose,x:pose.x+dx,speed:30}
+  b.soar.at-=100;send(b,'view',q);tell()
+  const rider=watch().other
+  assert.deepEqual(whereabouts(rider),q)
+  assert.equal(rider.sign?.k,'wave')
+  assert.deepEqual(fly().other.travel,a.travel)
+  flightPath(paths,rider,world.w,.1)
+ }
+ send(b,'down');tell()
+ const back=watch().other
+ assert.equal(back.travel.ride,v.id);assert.ok(!back.soar)
+ flightPath(paths,back,world.w,.1)
+ assert.ok(!paths.has(b.id))
+ send(b,'up',pose);send(b,'land',{...pose,x:pose.x+7});tell()
+ assert.ok(!watch().other.travel.ride)
+ assert.equal(driverOf(v,[a,b]),null)
+})
+test('a passenger can fly without stopping the carriage or losing the seat',()=>{
+ const {world,a,b,send,tell,watch}=together()
+ const v=vehicle(++world.w.serial,'carriage',a.id,a.travel)
+ world.w.province.vehicles={[v.id]:v}
+ a.travel=travelSeat(v);b.travel=travelSeat(v,1);v.v=6
+ send(b,'up',pose);tell()
+ assert.deepEqual(watch().other.air,pose)
+ assert.equal(v.v,6)
+ send(b,'down');tell()
+ assert.equal(watch().other.travel.passenger,1)
+})
 test('two clients see the same flight above a walker and across the lake',()=>{
  const {world,a,b,send,watch,fly,tell}=together(),start={...b.travel}
  send(b,'up',pose);tell()
@@ -87,8 +131,7 @@ test('a flyer can send a wave, speech and a ping but is out of the fight',()=>{
  assert.equal(watch().other.air,undefined);assert.ok(world.marches.active.has(b.id))
 })
 
-test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn across the yaw wrap',async()=>{
- const {flightPath}=await import('../src/air.js')
+test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn across the yaw wrap',()=>{
  const paths=new Map(),p={id:1},w={}
  let last
  for(let frame=0;frame<90;frame++){
@@ -113,8 +156,7 @@ test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn acro
  assert.equal(flightPath(paths,p,w,1/60),undefined)
 })
 
-test('take-off starts at the feet and a repeated snapshot does not stop a pass',async()=>{
- const {flightPath}=await import('../src/air.js')
+test('take-off starts at the feet and a repeated snapshot does not stop a pass',()=>{
  const paths=new Map(),p={id:1,travel:{...pose,y:7},air:pose},w={time:0,stamp:0}
  const draw=()=>flightPath(paths,p,w,.016)
  assert.equal(draw().y,7)

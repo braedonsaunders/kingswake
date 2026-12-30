@@ -13,7 +13,7 @@ export function flightPath(paths,p,w,dt){
  let s=paths.get(id)
  if(!air&&!s)return
  if(!air){
-  if(!travel||hypot(travel.x-s.x,travel.z-s.z)>620+.35*(s.down||s).speed){paths.delete(id);return}
+  if(!travel||travel.ride||hypot(travel.x-s.x,travel.z-s.z)>620+.35*(s.down||s).speed){paths.delete(id);return}
   if(!s.down){
    s.down={x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,speed:s.speed}
    s.duration=min(1.3,.68+Math.abs(s.y-travel.y)*.018);s.start=w.time

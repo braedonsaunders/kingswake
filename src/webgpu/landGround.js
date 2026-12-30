@@ -279,7 +279,11 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
   const cart=cartTrack.toVar()
-  const way=smoothstep(.16,.8,cart.x.add(mul(.42,mid.r.sub(.5))).add(mul(.3,needles.r.sub(.5)))).mul(uncut).toVar()
+  // Wear back the shoulders in patches. Both ends of the blend
+  // stay fixed so no gravel leaks into an untouched clearing.
+  const wear=mid.r.sub(.5).mul(.94).add(needles.r.sub(.5).mul(.56),mid.g.sub(.5).mul(.46))
+  const fringe=cart.x.mul(cart.x.oneMinus(),3.6)
+  const way=smoothstep(.045,.94,cart.x.add(wear.mul(fringe))).mul(uncut).toVar()
   const type=cart.y.mul(255).sub(127).toVar()
   const gravel=type.greaterThan(0).toVar()
   const off=sub(5,abs(type).div(25.4)).toVar()
@@ -289,8 +293,9 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const crown=float(0).toVar()
   If(way.greaterThan(.01),()=>{
    const worked=smoothstep(.3,.7,mid.b.mul(.5).add(broad.g.mul(.5))).toVar()
-   rut.assign(sub(1,smoothstep(.1,.36,abs(off.sub(.79).add(mul(.14,needles.g.sub(.5)))))).mul(way).mul(mix(.5,1,worked)))
-   crown.assign(sub(1,smoothstep(.2,.62,off.add(mul(.5,needles.r.sub(.5))))).mul(step(off,.98)).mul(smoothstep(.36,.6,broad.r.mul(.55).add(mid.g.mul(.45)).add(.12))).mul(way))
+   const wheel=off.add(mid.g.sub(.5).mul(.32),needles.g.sub(.5).mul(.21)).toVar()
+   rut.assign(sub(1,smoothstep(.085,.42,abs(wheel.sub(.79)))).mul(way,mix(.22,.91,worked)))
+   crown.assign(sub(1,smoothstep(.09,.65,wheel)).mul(smoothstep(.35,.68,broad.r.mul(.35).add(mid.g.mul(.48),needles.r.mul(.17)))).mul(way))
    If(gravel,()=>{
     crown.assign(0)
     rut.mulAssign(.33)

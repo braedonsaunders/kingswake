@@ -327,33 +327,30 @@ function buildBats(c){
  }
 }
 
-// Hanging stalactite & wet calcite formations on cathedral ceiling ribs (skipping skylight openings).
-function buildStalactites(c,survey){
- const geos=[]
- const skies=(c.shafts||[]).filter(sh=>sh.sky)
- const addCluster=(cx,cz,rx,rz,yApprox,seed,n)=>{
-  for(let k=0;k<n;k++){
-   const a=hash(k,seed,1)*PI*2,d=.22+.72*hash(k,seed,2)
-   const x=cx+cos(a)*rx*d,z=cz+sin(a)*rz*d
-   if(skies.some(sh=>hypot(x-sh.x,z-sh.z)<sh.r+2.8))continue
-   const sp=survey.span(x,yApprox,z)
-   if(!sp||!Number.isFinite(sp.hi)||sp.hi-sp.lo<4.2)continue
-   const big=sp.hi-sp.lo>15
-   const len=(big?1.2+2.6*hash(k,seed,3):.5+1.3*hash(k,seed,3))
-   const rad=(big?.16+.28*hash(k,seed,4):.08+.15*hash(k,seed,4))
-   const cone=new T.ConeGeometry(rad,len,7,2)
-   cone.rotateX(PI)
-   const p=cone.attributes.position
-   for(let i=0;i<p.count;i++){
-    const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i)
-    const j=1+.18*sin(vy*5+k*3.1)
-    p.setXYZ(i,x+vx*j,sp.hi-.06+vy-len*.42,z+vz*j)
+// The high vault sheds slabs along the bedding. Broad uneven shoulders
+// disappear into the ceiling, leaving a broken lip above the water.
+function vaultRibs(c,survey){
+ const geos=[],skies=(c.shafts||[]).filter(sh=>sh.sky)
+ for(const r of c.rooms||[]){
+  if(r.shape!=='vault')continue
+  for(let i=0;i<12;i++){
+   const a=i*2.4,d=.48+.42*hash(i,r.z,1)
+   const x=r.x+cos(a)*r.rx*d,z=r.z+sin(a)*r.rz*d
+   if(skies.some(sh=>hypot(x-sh.x,z-sh.z)<sh.r+3.5))continue
+   const sp=survey.span(x,r.y+1.5,z)
+   if(!sp||!Number.isFinite(sp.hi)||sp.hi-sp.lo<6)continue
+   const w=.8+hash(i,r.z,2),h=.55+.85*hash(i,r.z,3)
+   const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position
+   for(let j=0;j<p.count;j++){
+    const u=p.getX(j),v=p.getY(j),t=p.getZ(j)
+    const fault=.14*sin(u*8+i)+.09*cos(t*7+i)
+    p.setXYZ(j,w*(u+.34*v),h*(max(-.7,v)+fault+.18*t),w*.59*t)
    }
-   cone.computeVertexNormals()
-   geos.push(cone)
+   g.rotateY(.37+.23*sin(i)).translate(x,sp.hi+.08,z)
+   g.computeVertexNormals()
+   geos.push(g)
   }
  }
- for(const [i,r] of (c.rooms||[]).entries())if(r.h>=6)addCluster(r.x,r.z,r.rx*.82,r.rz*.82,r.y+1.5,11+i*17,r.h>18?36:18)
  return geos.length?mergeGeos(geos):null
 }
 
@@ -709,7 +706,7 @@ export function underground(scene,chart,g){
    }
    import('../../shared/caves/stone.js').then(({survey})=>{
     if(current!==c||!root)return
-    const stGeo=buildStalactites(c,survey(c))
+    const stGeo=vaultRibs(c,survey(c))
     if(stGeo)root.add(new T.Mesh(stGeo,rock))
    })
    const crystals=buildCrystals(c);if(crystals)root.add(crystals)

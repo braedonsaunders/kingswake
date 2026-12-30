@@ -7,9 +7,13 @@ import {yard} from './shipwright.js'
 import {lookingAt} from './buildRemove.js'
 import {furnish} from './furnishings.js'
 import {buildGhost} from './buildGhost.js'
+import {needSurface} from './surfaces.js'
+
+const brickwork=kind=>kind==='kiln'||kind==='pot'||kind==='still'
 
 // A piece on its own, for the catalogue and the floor plan.
 export function model(kind,lit=true){
+ if(brickwork(kind))needSurface('brick')
  const b=new Mason()
  furnish(b,kind)
  const root=b.finish(yard()),fires=lit?flames(b.fx):[]
@@ -84,6 +88,7 @@ export function drawFurniture(g){
    if(b.done&&dx*dx+dz*dz<256){
     for(const h of panelHearths(b))consider(h.x,h.y+.75,h.z,18)
     for(const s of storeysOf(b))for(const f of s.furniture||[]){
+     if(brickwork(f.kind))needSurface('brick')
      if(f.kind==='brazen')consider(f.x,s.y+1.05,f.z,15)
      else if(f.kind==='pot')consider(f.x,s.y+.95,f.z,11)
      else if(furniture[f.kind].group==='Lighting')consider(f.x,s.y+1.28,f.z,7)

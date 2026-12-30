@@ -51,7 +51,8 @@ export const keeps={
  'lavigne-sleigh-stone':{name:'A warm granite sleigh-stone',text:'Lifted off Gervais Richer’s Lavigne beehive lime kiln hearth ledge and wrapped in grey flannel. Still holds the dry cedar warmth of a four-day burn.'},
  'mill-race-key':{name:'The Drowned Miller’s Brass Sluice-Key',text:'A heavy cast-brass gate key stamped 1864, hauled out of the sunken French River mill-race by two pairs of hands on Bea Corbeau’s glass-well grapple. Still smells faintly of wet pine resin and misplaced optimism.'},
  'wolseley-scaling-stamp':{name:'A Wolseley timber-scaling hammer-stamp',text:'Forged iron cut with a crisp W-crown mark off Delphine Chouinard’s tally bench at the Wolseley Timber-Slide. Smells faintly of hot pine-tar and wet white pine.'},
- 'monarch-bell-clapper':{name:'The S.S. Monarch Bronze Bell-Test Striker',text:'A thumb-worn cast-bronze tuning striker from Gilles Pelletier’s floating foundry on the Lower French River, stamped MONARCH TRY NO. 7 - STILL FLAT along the handle. Tap it on any rail and it rings a clear, stubborn D-flat.'}
+ 'monarch-bell-clapper':{name:'The S.S. Monarch Bronze Bell-Test Striker',text:'A thumb-worn cast-bronze tuning striker from Gilles Pelletier’s floating foundry on the Lower French River, stamped MONARCH TRY NO. 7 - STILL FLAT along the handle. Tap it on any rail and it rings a clear, stubborn D-flat.'},
+ 'casimir-raker-gauge':{name:'A stamped brass Casimir raker-tooth gauge',text:'Pocket-sized filed brass gauge stamped CASIMIR 1906 off Wilfrid Leduc’s saw-filing shelf on Highway 535. Keeps crosscut raker teeth one sixty-fourth below the cutters.'}
 }
 // The three things anybody can play on a lute with one honest string.
 export const tunes=[{id:'tune-road',name:'The Voyageur Channel',t:46},{id:'tune-lake',name:'Calm as Glass',t:51},{id:'tune-reel',name:'Six Foot Swells',t:44}]

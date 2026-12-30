@@ -38,9 +38,11 @@ function pier(b,p,stage,l){
    [0x9d7e5b,0x8e7155,0x977758,0xaa8d6b,0x9e8266]
   for(let i=0;i<n;i++){
    const u=z-(i+.5)*d/n,v=(z-u)*slope
-   const a=rng()*2,t=rng()*2,j=w/(2.7+rng()*.8),k=.16+rng()*.09
-   const wood=stock[floor(rng()*5)]
-   b.box('boardwood',wood,(rng()-.5)*.05,v-.209,u,w+.04*cos(i*23),.21,d/n-.016,.8,[a,t,a+j,t,a+j,t+k,a,t+k])
+   const a=rng()*2,t=rng()*2,j=w/(2.7+rng()*.8),k=.071+rng()*.036
+   // Follow the gangway. Level boards exposed a dark riser across
+   // every joint between the water and the top of the quay.
+   const wood=stock[floor(rng()*5)],depth=d/n-.009-.004*sin(i*2.73+t)
+   b.box('boardwood',wood,(rng()-.5)*.05,v-.209,u,w+.04*cos(i*23),.21,depth,.8,[a,t,a+j,t,a+j,t+k,a,t+k],null,depth*slope)
    for(const f of sides){
     const x=f*(w*.5-.53)
     b.box('plain',iron,x,v+.004,u,.047,.006,.045)
@@ -71,8 +73,12 @@ function knee(b,p,stage){
   b.beam('oak',soot,[-w/2,-.4,z-.2],[w/2,-.4,z-.2],.3,.34)
   b.face('boardwood',oak,[-w/2,-.065,z],[w/2,-.065,z],[w/2,end-y-.065,-z],[-w/2,end-y-.065,-z])
  }else if(stage===1){
-  const n=ceil(d/.31),rng=streetRandom(floor(p.x*91)+771)
-  for(let i=0;i<n;i++){const u=z-(i+.5)*d/n,a=rng()*2,t=rng()*2;b.box('boardwood',[0x9d7e5b,0x8e7155,0x977758,0xaa8d6b][floor(rng()*4)],0,(z-u)*slope-.2,u,w+.03*cos(i*19),.21,d/n-.014,.8,[a,t,a+.9,t,a+.9,t+.2,a,t+.2])}
+  const n=ceil(d/.31),rng=streetRandom(floor(p.x*91)+771),depth=d/n-.01
+  for(let i=0;i<n;i++){
+   const u=z-(i+.5)*d/n,a=rng()*2,t=rng()*2
+   const wood=[0x9d7e5b,0x8e7155,0x977758,0xaa8d6b][floor(rng()*4)]
+   b.box('boardwood',wood,0,(z-u)*slope-.2,u,w+.03*cos(i*19),.21,depth,.8,[a,t,a+.9,t,a+.9,t+.09,a,t+.09],null,depth*slope)
+  }
   // A kerb, so that a foot finds the edge before the water does.
   b.beam('oak',honey,[-w/2,.075,z-.08],[w/2,.075,z-.08],.15,.15)
  }

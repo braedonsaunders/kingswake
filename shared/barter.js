@@ -1,5 +1,6 @@
 // Player-to-player trading rules shared by server and client.
 import {cargoKeys,cargoNames} from './goods.js'
+import {crowns,rations} from './purse.js'
 
 // A flyer still has a safe place on the ground. Nobody is there to trade.
 export const canTrade=p=>!!p&&p.hp>0&&!p.down&&!p.flight&&!p.soar&&!(p.justice?.until>0&&p.justice.boards)
@@ -24,7 +25,7 @@ export const bundleEmpty=o=>!o||Object.keys(cleanBundle(o)).length===0
 
 export function bundleSummary(o){
  const clean=cleanBundle(o)
- const parts=Object.entries(clean).map(([k,n])=>`${n} ${itemName(k)}`)
+ const parts=Object.entries(clean).map(([k,n])=>k==='gold'?crowns(n):k==='food'?rations(n):`${n} ${itemName(k)}`)
  return parts.length?parts.join(', '):'Nothing'
 }
 

@@ -39,9 +39,10 @@ export function roadMap(){
   x=Math.round(x);z=Math.round(z);centre.x=x;centre.y=z
   let dirty=false,drewNear=false
   const clearNear=()=>{if(!nearEmpty){buf16.fill(blank,0,n*n);dirty=true}}
-  for(const s of spans(x,z,NEAR/2))if(!s.bridge){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,.9,s.r>2.4?1:(s.r>1.4?-1:0))}
-  // Give long wide village streets (>= 18 m long, >= 2.8 m half-width) cart-track ruts, grassy middle crown & puddles!
-  for(const [u,v,dx,dz,r] of trodden(x,z,NEAR/2)){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,u,v,dx,dz,r,1.6,r>=2.8&&dx*dx+dz*dz>=324?-1:0)}
+  for(const s of spans(x,z,NEAR/2))if(!s.bridge){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,min(2.18,s.r*1.15),s.r>2.4?1:(s.r>1.4?-1:0))}
+  // Only long village streets carry a wheel track. The same soft
+  // shoulder follows all the short walks to the steps and gates.
+  for(const [u,v,dx,dz,r] of trodden(x,z,NEAR/2)){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,u,v,dx,dz,r,min(2.65,r*1.48),r>=2.8&&dx*dx+dz*dz>=324?-1:0)}
   if(drewNear){nearEmpty=false;dirty=true}
   else if(!nearEmpty){buf16.fill(blank,0,n*n);nearEmpty=true;dirty=true}
   if(max(abs(x-centre.z),abs(z-centre.w))>240){

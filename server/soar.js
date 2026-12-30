@@ -37,6 +37,12 @@ export function soarAction(world,p,a){
  if(a.op==='view')return view(p,a)
  if(a.op==='up'){
   if(p.soar)return
+  // Keep the seat for the flight back. A passenger leaves the driver in control.
+  if(p.travel?.ride){
+   const v=world.w.province.vehicles?.[p.travel.ride]||world.traffic?.get(p.travel.ride)?.v
+   if(!v||v.kind==='plane')return no('Step out before flying')
+   if(!p.travel.passenger)v.v=v.turn=0
+  }
   if(s?.active&&!p.travel&&(s.board||s.hp<=0))return no(s.board?'Not with hooks across':'Not while she is going down')
   leaveAngling(world,p);if(p.race)stopRace(world,p,'left')
   const steers=s?.active&&!p.travel&&helmsman(world,s)===p.id

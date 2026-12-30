@@ -162,14 +162,14 @@
  "Thessaly Finch": ["cQWdyYIWaFhWoQVFHxTW","f","innkeeper, Ashen Spit, as Pip Cole"],
  "Dr. Larch": ["Ky9j3wxFbp3dSAdrkOEv","f","studies noises, as Iris Quill"],
  "Zeb": ["thYWTC3ObLUgoeN0sEv3","m","not on the island, as Dar Willet"],
- "qc-felix": ["RBhYSNMNu6b2CGZ9Fn1M","m","Québécois, everyman"],
- "qc-pierre": ["SLhJQg3VdZI7WdEazpYM","m","Québécois, dry"],
+ "qc-felix": ["4a0Khp1o5b79lIkuf4ia","m","Québécois, everyman",1.05],
+ "qc-pierre": ["u7WgLXI5u2QREYzkAB18","m","Québécois, dry",0.95],
  "qc-don": ["4a0Khp1o5b79lIkuf4ia","m","Québécois, older, nasal, sarcastic"],
- "qc-darren": ["SiR4zZ1flVz0NT6S7XGX","m","Québécois, fifties"],
- "qc-louis": ["j9RedbMRSNQ74PyikQwD","m","Québécois, young"],
- "qc-old": ["s6w9aeDifUqNIV5QeIBE","m","Québécois, old and gentle"],
- "qc-maude": ["2CjvGoUw3yLswYUbWLpH","f","Québécois, brisk"],
- "qc-myriam": ["I7qs7sGMuqqIuJ1AE3eT","f","Québécois, young"],
- "qc-kasandra": ["GMiYOSKrjrtKjU1G8xyM","f","Québécois, sharp"],
- "qc-julie": ["noFfZd5hWSczK22nwc12","f","Québécois, mature or old woman"]
+ "qc-darren": ["u7WgLXI5u2QREYzkAB18","m","Québécois, fifties"],
+ "qc-louis": ["u7WgLXI5u2QREYzkAB18","m","Québécois, young",1.06],
+ "qc-old": ["4a0Khp1o5b79lIkuf4ia","m","Québécois, old and gentle",0.94],
+ "qc-maude": ["1hIScOW98xkqE5ttC10C","f","Québécois, brisk"],
+ "qc-myriam": ["xNtG3W2oqJs0cJZuTyBc","f","Québécois, young",1.05],
+ "qc-kasandra": ["xNtG3W2oqJs0cJZuTyBc","f","Québécois, sharp"],
+ "qc-julie": ["1hIScOW98xkqE5ttC10C","f","Québécois, mature or old woman",0.95]
 }

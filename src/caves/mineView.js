@@ -173,6 +173,23 @@ export function buildMineTimbers(c){
  return g
 }
 
+// Water runs down the seams and leaves the lower part of the tub rusty.
+function cartIron(){
+ const cv=document.createElement('canvas');cv.width=256;cv.height=128
+ const ctx=cv.getContext('2d'),pixels=ctx.createImageData(256,128)
+ for(let x=0;x<256;x++)for(let y=0;y<128;y++){
+  const i=(y*256+x)*4,grain=hash(x,y,31),streak=hash(x,0,13)
+  const wet=.16*sin(x*.22+y*.04)+.11*cos(x*.53+y*.12)+.18*streak
+  const rust=max(0,min(1,3*(wet+y/128+.21*grain-1)))
+  const grey=76+grain*51+streak*26+12*sin(x*.1+y*.05)
+  pixels.data.set([grey+45*rust,grey-38*rust,grey+5-74*rust,255],i)
+ }
+ ctx.putImageData(pixels,0,0)
+ const map=new T.CanvasTexture(cv)
+ map.colorSpace=T.SRGBColorSpace
+ return map
+}
+
 // Merged parallel steel I-rails + crossties + animated 2-seat iron mine cart with brake lever & headlamp.
 export function buildRails(c){
  if(!c.rails?.length)return null
@@ -200,24 +217,40 @@ export function buildRails(c){
   // Animated 2-seat iron ore mine cart.
   if(r.cart){
    const cart=new T.Group()
-   const bodyMat=new T.MeshStandardMaterial({color:0x42464c,roughness:.52,metalness:.74})
+   const bodyMat=new T.MeshStandardMaterial({color:0x50565d,map:cartIron(),roughness:.71,metalness:.44})
    const trimMat=new T.MeshStandardMaterial({color:0x967554,map:tex,roughness:.86,metalness:.06})
    const wheelMat=new T.MeshStandardMaterial({color:0x272a30,roughness:.46,metalness:.86})
    const lampMat=new T.MeshBasicMaterial({color:0xffd98a})
-   // Flared steel tub (floor + 4 walls + oak bench seats).
-   const bed=new T.Mesh(new T.BoxGeometry(1.06,.12,1.92),bodyMat);bed.position.y=.38;cart.add(bed)
-   for(const sx of [-.52,.52]){
-    const side=new T.Mesh(new T.BoxGeometry(.07,.62,1.94),bodyMat)
-    side.position.set(sx,.68,0);side.rotation.z=sx>0?-.14:.14;cart.add(side)
+   // A rolled lip on the tub, riveted straps, oak footboards and a
+   // grab rail at the back. Batch by finish so the rivets ride for free.
+   const iron=[],oak=[],rim=[]
+   const box=(a,x,y,z,w,h,d,roll=0)=>pushBox(a,w,h,d,x,y,z,0,0,roll)
+   const stud=(x,y,z)=>rim.push(new T.SphereGeometry(.021,7,5).translate(x,y,z))
+   box(iron,0,.35,0,1.06,.13,1.92)
+   for(let i=-3;i<=3;i++)box(oak,.128*i,.427,0,.122,.035,1.82)
+   for(const sign of [-1,1]){
+    const sx=sign*.52,sz=sign*.95
+    box(iron,sx,.68,0,.07,.62,1.94,-sign*.14)
+    box(iron,0,.68,sz,1.12,.62,.07)
+    box(rim,.564*sign,.99,0,.1,.06,2.02)
+    box(rim,0,.99,sz,1.1,.06,.106)
+    for(const z of [-.84,0,.84]){
+     box(rim,.563*sign,.676,z,.024,.61,.094,-sign*.14)
+     for(const y of [.45,.68,.91])stud(sign*(.575+.14*(y-.68)),y,z)
+    }
+    for(const x of [-.45,.45]){
+     box(rim,x,.68,sign*.992,.084,.61,.024)
+     for(const y of [.45,.68,.91])stud(x,y,sign*1.006)
+    }
+    box(rim,.24*sign,.84,-1.05,.04,.045,.17)
    }
-   for(const sz of [-.95,.95]){
-    const end=new T.Mesh(new T.BoxGeometry(1.12,.62,.07),bodyMat)
-    end.position.set(0,.68,sz);cart.add(end)
-   }
-   // Two oak rider benches (front driver + rear passenger).
-   for(const sz of [.36,-.44]){
-    const bench=new T.Mesh(new T.BoxGeometry(.96,.07,.32),trimMat)
-    bench.position.set(0,.56,sz);cart.add(bench)
+   rim.push(new T.CylinderGeometry(.024,.024,.52,10).rotateZ(PI/2).translate(0,.84,-1.125))
+   rim.push(new T.CylinderGeometry(.135,.135,.14,14).rotateX(PI/2).translate(0,.84,1.04))
+   for(const z of [.36,-.44])for(const side of [-1,1])box(oak,0,.56,z+.083*side,.96,.07,.158)
+   const edgeMat=new T.MeshStandardMaterial({color:0x736e67,map:bodyMat.map,roughness:.5,metalness:.65})
+   for(const [parts,mat] of [[iron,bodyMat],[oak,trimMat],[rim,edgeMat]]){
+    cart.add(new T.Mesh(mergeGeometries(parts),mat))
+    for(const geo of parts)geo.dispose()
    }
    // Interactive hand brake lever (pulls back when braking).
    const brakePivot=new T.Group();brakePivot.position.set(.44,.52,.52)
@@ -225,7 +258,7 @@ export function buildRails(c){
    const grip=new T.Mesh(new T.CylinderGeometry(.038,.038,.14,7),trimMat);grip.position.y=.62;brakePivot.add(grip)
    cart.add(brakePivot)
    // Front brass headlamp glow + non-shadow sweeping headlight so timbers & rails gleam as you ride!
-   const bulb=new T.Mesh(new T.SphereGeometry(.09,8,6),lampMat);bulb.position.set(0,.88,1.0);cart.add(bulb)
+   const bulb=new T.Mesh(new T.SphereGeometry(.09,8,6),lampMat);bulb.position.set(0,.84,1.1);cart.add(bulb)
    const headLight=new T.PointLight(0xffb454,5.5,16,1.6);headLight.castShadow=false;headLight.position.set(0,1.05,1.3);cart.add(headLight)
    // 4 flanged iron wheels.
    const wheels=[],wGeo=new T.CylinderGeometry(.21,.21,.08,14);wGeo.rotateZ(PI/2)

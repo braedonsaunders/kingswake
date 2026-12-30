@@ -82,10 +82,10 @@ def call(method, path, body=None):
             time.sleep(3 + attempt)
 
 
-def speak(voice, text, path, model='eleven_v4', settings=None):
+def speak(voice, text, path, model='eleven_v4', settings=None, language='en'):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(call('POST', f'/v1/text-to-speech/{voice}?output_format=mp3_44100_128', {
-        'text': text, 'model_id': model, 'voice_settings': settings or {'stability': .5}, 'language_code': 'en'}))
+        'text': text, 'model_id': model, 'voice_settings': settings or {'stability': .5}, 'language_code': language}))
 
 
 def effect(text, seconds, path, loop=False, influence=.45):

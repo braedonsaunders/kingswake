@@ -12,7 +12,9 @@ const v=await voyage('foundered-crew',({world,p,w})=>{
  const q=world.add('iris','Iris');w.time=700
  p.first={s:9};q.first={s:9};p.gold=60;q.gold=60
  const port=world.atlas.ports.find(o=>o.id==='west'),sp=district(world.atlas.source,port).spawn
- Object.assign(p.ship,{active:false,port:'west'})
+ // Raiders spare a new crew, and a working battery drives them off at the pier.
+ Object.assign(p.ship,{active:false,port:'west',victories:2})
+ w.fleet.batteries={west:{until:w.time+300}}
  p.travel=null;p.atYard=true;p.district=''
  Object.assign(q.ship,{active:false,port:'west'})
  q.travel={...sp,pitch:0,steps:0};q.atYard=false;q.district='west'
@@ -46,7 +48,7 @@ async function sideBySide(name){
 
 try{
  await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]')
- for(let i=0;i<150;i++){const s=await st(b).catch(()=>({}));if(s.mode==='play')break;await wait(200)}
+ await b.waitForFunction(()=>window.render_game_to_text&&document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:70000,polling:150})
  await b.keyboard.press('Escape');await wait(400)
  await b.locator('button',{hasText:'Sail with Rowan'}).click()
  for(let i=0;i<80;i++){if((await st(b)).mode==='nav')break;await wait(150)}
