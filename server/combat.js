@@ -134,6 +134,15 @@ function rouse(game,e,p){
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.hp<=0)return
+  // Only a guard close enough to step between them can take a blow.
+  // A bash, a counter or a shot from behind gets past the shield.
+  if(e.escort&&kind!=='counter'&&kind!=='riposte'&&kind!=='ram'&&kind!=='smash'){
+    const guard=game.w.enemies.find(o=>o.id===e.escort)
+    if(guard&&guard.hp>0&&!(guard.stun>game.w.time||guard.open>game.w.time)&&distance(e,guard)<2.6&&dot(guard,p,guard.angle)>0){
+      guard.braced=game.w.time+.19
+      return impact(game,guard,p,n,kind,point(guard,1.15),force,gun)
+    }
+  }
   if(e.wings){
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
    hitPlane(game.world,e,p,n,at,wound)

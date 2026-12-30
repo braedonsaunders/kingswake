@@ -133,10 +133,10 @@ test('a preview is seen and stood upon by one person, stays through a restart, a
  assert(under(seen,()=>bearingIce(chart,floe.x,floe.z)))
  // The same January on the server as in the picture (src/seasonView.js).
  assert.equal(seen.year,yearStartFor(w.time,1,7))
- // Set down out on the lake: one of them on the ice, the other on the shore.
+ // Set down out on the lake: one of them on the ice, the other in July water.
  for(const p of [a,b]){world.action(p,{type:'soar',op:'up'});world.action(p,{type:'soar',op:'land',x:floe.x,z:floe.z,yaw:0})}
  assert.equal(a.travel.y,iceHeight);assert(Math.hypot(a.travel.x-floe.x,a.travel.z-floe.z)<12)
- assert(!chart.water(b.travel.x,b.travel.z))
+ assert(b.travel.swim&&Math.hypot(b.travel.x-floe.x,b.travel.z-floe.z)<12)
  for(let i=0;i<80;i++)world.tick()
  assert(a.onIce&&!a.travel.swim&&a.travel.y===iceHeight)
  // Nobody's date has moved.

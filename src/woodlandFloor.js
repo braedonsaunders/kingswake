@@ -52,7 +52,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
-  tint.assign(tone.mul(dye,spray.w.lessThan(0).select(1.14,spray.w),drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
+  tint.assign(tone.mul(dye,spray.w.lessThan(0).select(.96,spray.w),drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
   const trampled=float(0).toVar()
   If(rank.and(distance(eye.xz,stem.xz).lessThan(10)),()=>{
    trampled.assign(clock.swath.sample(stem.xz))
@@ -250,7 +250,11 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const size=grain.greaterThan(.5).select(vec2(384,512),vec2(2048,4096))
   const fx=tile.dFdx().mul(size),fy=tile.dFdy().mul(size)
   const x=fx.dot(fx),y=fy.dot(fy),footprint=x.min(y).max(x.max(y).div(64))
-  const a=scan.a.mul(footprint.max(1).log2().mul(.12).add(1))
+  // The outermost texels of a frond meet bare rock. Lose the square
+  // edge first, especially where two leaves cross in silhouette.
+  const rim=tile.mul(vec2(4,8)).fract().sub(.5).abs()
+  const margin=ramp(.415,.497,rim.x.max(rim.y)).mul(rock)
+  const a=scan.a.mul(margin.oneMinus(),footprint.max(1).log2().mul(.12).add(1))
   if(!hashed)return a.mul(ramp(12,43,d2.sqrt()).mul(.81).add(1))
   const chance=screenCoordinate.dot(vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
   const mip=ramp(.4,1.9,x.max(y).max(1).log2().mul(.5))
@@ -259,7 +263,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  // Scattered skylight reaches the shaded leaves above pale granite.
  const finish=({reflectedLight})=>{
   reflectedLight.indirectDiffuse.mulAssign(vec3(1.46,1.18,.72).mul(rock).add(1))
-  reflectedLight.directDiffuse.mulAssign(rock.mul(-.32).add(1))
+  reflectedLight.directDiffuse.mulAssign(rock.mul(-.44).add(1))
  }
  base.kw={key:hashed?'meadow':'herbs',order:from?6:end>60?4:3,place,colour,cut,finish,bump:({normal})=>mix(normal.mul(faceDirection),vec3(0,1,0),rock.mul(.77)).normalize()}
  snowOn(base,true)

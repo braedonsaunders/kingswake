@@ -149,6 +149,19 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  if(tile&&lake&&kind!==5&&kind!==10&&!(margin===3&&kind===6)){
   const stone=granite?back:measured(tile,x,z,true)
   if(stone>.58)return false
+  if(granite&&bush&&edgeM<9&&y<5){
+   // Low thickets lean out over the lake. Leave the high backs of
+   // rock open and put young pines in deeper pockets among the shrubs.
+   const soil=1-ease(stone,.17,.56)
+   if(pick<soil*(.56+.42*damp)*ease(y,.07,.34)){
+    plant.shield=true
+    if(y>.47&&roll<.24*soil){
+     const h=1.38+scale*3.23
+     return say(pine,h,h*(.96+.35*damp),.87+.28*patch)
+    }
+    return say(tint<.48?juniper:blueberry,.57+1.18*scale,1.95+2.2*damp,.76+.25*patch)
+   }
+  }
   if(stone>.19){
    plant.shield=true
    if(pick>(.58-stone)*(granite?(bush?1.48:.54):(bush?.81:.29)))return false

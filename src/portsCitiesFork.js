@@ -1,3 +1,4 @@
+import {edgeBlocks,engineBay} from './portsCitiesEdge.js'
 import {from} from '../shared/plan.js'
 import {oak,iron,brass,lime,sides} from './portsMason.js'
 import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
@@ -28,7 +29,14 @@ const box=(f,c,...args)=>f.box('plain',c,...args)
 // The clock rises out of the central engine bay. Both side bays have
 // arched lights, a dark roof and a blackened stack at the back.
 function* works(f){
- f.box('brick',buff,0,-2,0,35,13,30)
+ f.box('brick',buff,-5.8,-2,0,23.4,13,30)
+ f.box('brick',buff,11.6,-2,-11,11.8,13,8)
+ f.box('brick',buff,17.29,-2,0,.42,13,30)
+ f.box('brick',buff,11.6,6.56,14.84,11.8,4.44,.32)
+ f.box('oak',coal,11.6,10.72,0,11.8,.28,30)
+ f.box('pave',0x84634b,11.6,-2,0,11.8,2,30)
+ for(const side of sides)f.box('brick',buff,11.6+4.73*side,-2,14.8,2.09,8.7,.42)
+
  for(let i=-1;i<=1;i++){
   const g=f.at(i*11.6,0,0)
   for(const t of sides){
@@ -39,15 +47,23 @@ function* works(f){
     h.beam('plain',cream,[6.08*side,10.94,15.42],[0,14.44,15.42],.31)
     h.box('brick',red,4.99*side,0,15,.89,11,.68)
    }
-   h.panel('plain',coal,0,0,15.03,7.4,6.68)
+   const open=i===1&&t>0
+   if(!open)h.panel('plain',coal,0,0,15.03,7.4,6.68)
    h.arch(0,6.6,15.12,3.7,.49,.52,cream)
    for(let j=-4;j<=4;j++){
     const x=j*.8,l=6.53+Math.sqrt(13.69-(Math.abs(x)+.39)**2)
-    box(h,ink,x,3.86,15.08,.81,l-3.86,.16)
-    h.panel('lit',lime,x,4.1,15.18,.68,l-4.19)
+    const y=open?5.95:3.86
+    box(h,ink,x,y,15.08,.81,l-y,.16)
+    h.panel('lit',lime,x,y+.24,15.18,.68,l-y-.33)
    }
-   for(let j=0;j<6;j++)box(h,ink,0,4.8+j*.84,15.19,Math.min(7.35,2*Math.sqrt(13.69-Math.max(0,j*.84-1.8)**2)),.09,.09)
+   for(let j=open?2:0;j<6;j++)box(h,ink,0,4.8+j*.84,15.19,Math.min(7.35,2*Math.sqrt(13.69-Math.max(0,j*.84-1.8)**2)),.09,.09)
    for(const j of sides){
+    if(open){
+     const door=h.at(j*3.65,0,15.35,-j*PI*.09)
+     door.box('oak',pine,j*.92,.01,0,1.79,5.93,.21)
+     for(const y of [.46,2.84,5.28])box(door,iron,j*.93,y,.13,1.79,.13,.08)
+     continue
+    }
     h.box('oak',i?pine:red,j*1.79,.04,15.12,3.49,3.82,.16)
     h.beam('plain',coal,[j*.2,3.7,15.24],[j*3.43,.16,15.24],.17)
    }
@@ -56,6 +72,7 @@ function* works(f){
    const h=g.at(0,0,-10)
    h.round('brick',0x9f5338,0,7,0,1.72,26+i*3,.98,16)
    for(let j=0;j<6;j++)h.round('plain',iron,0,14+j*2.9,0,1.62-j*.09,.19,1.62-j*.09,16)
+   h.effect('smoke',0,34.5+i*3,0,.9,.14)
    h.round('brick',coal,0,32+i*3,0,1.25,2.34,1.25,16)
    h.round('plain',ink,0,34.25+i*3,0,1.34,.28,1.34,16)
   }
@@ -207,7 +224,7 @@ function parcel(f){
 }
 function* market(f,b){
  sign(f,3,2.5,5.14,18.26,10.83,1.49)
- for(const x of [-26,22]){
+ for(const x of [-26]){
   f.put('wagon',x,0,-12,.34,1.15)
   for(const side of sides)f.put('sack',x+side*.38,.86,-12,.25)
  }
@@ -282,6 +299,7 @@ export function* forkStreet(m,s,row,chart){
   if(!q.plot.gone)yield* canopy(here(q),q)
   return
  }
+ if(row.ground||row.stock)yield* edgeBlocks(m,s,row,chart)
  if(row.ground){
   if(!q.plot.gone){
    const f=here(q)
@@ -296,7 +314,7 @@ export function* forkStreet(m,s,row,chart){
    }
   }
   if(!b.plot.gone)yield* approach(here(b),b,chart,35,6)
-  for(const shop of s.street)if(!shop.plot.gone){
+  for(const shop of s.street)if(!shop.plot.gone&&!shop.q){
    const f=here(shop)
    yield* approach(f,shop,chart,shop.w,shop.approach)
    f.box('stone',0xc6b798,0,-.66,shop.d/2,shop.w,.69,.24)
@@ -307,6 +325,7 @@ export function* forkStreet(m,s,row,chart){
  if(row.stock){
   if(!b.plot.gone){
    const f=here(b)
+   yield* engineBay(f.at(11.6,0,0))
    sign(f,0,0,11.98,15.59,10.63,1.88)
    sign(f,1,0,10.43,15.57,15,1.52)
    sign(f,2,0,2.78,15.43,4.3,.77)
@@ -327,9 +346,19 @@ export function* forkStreet(m,s,row,chart){
  yield* stationBlocks(m,s,row,sign)
 }
 
-export function atMarket(s,night,time,place,dining){
+export function atMarket(s,night,time,place,dining,chart){
  const {works:b,market:q}=s
  if(!b.plot.gone)place(1,from(b,0,16.4,b.desk.y),b.a+PI,'clerk','tally','books')
+ if(!b.plot.gone&&!night){
+  place(2,from(b,14.4,10.06,b.y),b.a,'merchant','hammer','hammer')
+  place(3,from(b,8.91,4.18,b.y),b.a+PI/2,'clerk','tally','books')
+ }
+ if(chart)for(let i=0;i<(night?3:13);i++){
+  const x=-18+i*5.32,k=(time*(1.12+.04*(i%3))+i*5.1)%20
+  const p=from(s,x,(k<10?k:20-k)-5)
+  p.y=chart.height(p.x,p.z)+.099
+  place(200+i,p,s.a+(k<10?PI:0),i%2?'goodwife':'merchant','walk',night?'lantern':i%2?'basket':'sack')
+ }
  if(!q.plot.gone){
   for(const [i,t] of q.stalls.entries()){
    place(14+i,from(q,t.x,t.z-1.27,q.y),q.a+PI,i%2?'goodwife':'merchant',i%2?'chat':'tally',i%2?null:'books')

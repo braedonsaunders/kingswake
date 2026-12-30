@@ -9,11 +9,13 @@ Takes stay outside the repo. A take is kept while its text, direction and voice 
 """
 import concurrent.futures as pool, difflib, json, re, subprocess, sys, threading
 import numpy as np
-import eleven
+import eleven, quebec as accent
 from eleven import GAME, WORK
 from hear import db, frames, load, measure
 
 TAKES, OUT = WORK / 'takes', GAME / 'public/sound/voice'
+FRENCH = .2  # the takes the owner approved scored .26 to .60, half of the old ones 0.00
+TURNS = 2
 _ears, _model = threading.Lock(), None
 NUMBERS = dict(zip('0 1 2 3 4 5 6 7 8 9 10 12 20 30'.split(),
                    'zero one two three four five six seven eight nine ten twelve twenty thirty'.split()))
@@ -48,7 +50,7 @@ def good(take, text, shout, french=False):
     doubled = len(words(take['heard'])) > 1.45 * len(words(text)) + 3
     # The listener only knows English. Half of what a Québécois says it has never heard before.
     least = .5 if french else .6 if shout or len(text) < 28 else .86
-    return take['score'] >= least and 3 < pace < 30 and not doubled
+    return take['score'] >= least and 3 < pace < 30 and not doubled and take.get('french', 1) >= FRENCH and take.get('clear', True)
 
 
 def paths(clip):
@@ -58,18 +60,29 @@ def paths(clip):
 def record(clip, voice, shout, again=False):
     sound, note = paths(clip)
     words_ = clip['direct'] if shout else clip['direct'] + clip['text']  # a cry is written with its tags
-    want = {'voice': voice, 'said': words_}
     old = json.loads(note.read_text()) if note.exists() else None
+    how = accent.recipe(voice) if quebec(clip) else None
+    if quebec(clip) and not how:  # no approved voice yet: the old take stays, and nothing is spent
+        if old and sound.exists(): return old
+        raise RuntimeError('a Québécois without an approved voice (quebec.json)')
+    say = lambda turn: accent.spoken(clip['text'], turn, accent.mood(clip['direct']), not shout) if how else words_
+    want = {'voice': voice, 'said': say(0)}
     if old and not again and all(old[k] == want[k] for k in want) and sound.exists():
         return old
     best = None
-    for turn in range(2 if quebec(clip) else 3):
+    for turn in range(TURNS if how else 3):
         trial = sound.with_suffix(f'.{turn}.mp3')
         if again or turn or not trial.exists():  # a take left by a stopped run is used
-            eleven.speak(voice, words_, trial, settings={'stability': .35 if shout and turn == 0 else .5})
+            eleven.speak(voice, say(turn), trial, language='fr' if how else 'en',
+                         settings={'stability': 0.} if how else {'stability': .35 if shout and turn == 0 else .5})
         heard = transcribe(trial)
         take = {**want, 'heard': heard, 'score': round(likeness(clip['text'], heard), 3), **measure(trial)}
-        if best is None or take['score'] > best['score']:
+        take['tries'] = turn + 1
+        if how and accent.is_french(clip['text']): take['score'] = 1.  # the first listener knows no French
+        if how: take['french'], take['half'], take['clear'] = *accent.french(load(trial)), accent.clear(load(trial, 44100))
+        # Among French takes the one that sounds most French wins, as long as its words came through.
+        rank = lambda t: (t['score'] >= .5, t['clear'], min(t['french'], .6), t['half']) if how else t['score']
+        if best is None or rank(take) > rank(best):
             best = take
             trial.replace(sound)
         else:
@@ -79,11 +92,13 @@ def record(clip, voice, shout, again=False):
     return best
 
 
-def master(source, target, shout):
+def master(source, target, shout, pitch=1):
     """Trims, evens the level between speakers and encodes. Returns the length in seconds."""
     rate = 44100
     raw = load(source, rate)
     chain = 'highpass=f=65'
+    # Two people with one actor: a little lower and slower, or higher and quicker. Played at another speed, so nothing is lost.
+    if pitch != 1: chain += f',asetrate={round(rate * pitch)},aresample={rate}'
     if db(np.percentile(frames(raw, 1102), 6)) > -52: chain += ',afftdn=nr=12:nf=-42'
     w = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(source), '-af', chain, '-ac', '1', '-ar', str(rate),
                                       '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).copy()
@@ -113,7 +128,8 @@ def build(script):
         stamp = target.with_suffix('.mp3')
         keep.add(target)
         if not stamp.exists() or stamp.stat().st_mtime < source.stat().st_mtime or '--master' in sys.argv:
-            return master(source, target, shout)
+            cast = script['cast'][clip['who']]
+            return master(source, target, shout, cast[3] if len(cast) > 3 else 1)
         return round(float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(target)],
                                           capture_output=True, text=True).stdout), 2)
     with pool.ThreadPoolExecutor(6) as crew:
