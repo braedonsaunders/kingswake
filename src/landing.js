@@ -7,14 +7,24 @@ export function beginTitle(low){
  if(title)return
  const events=['keydown','input','pointerdown','pointermove','wheel','touchstart']
  const pending=[],limit=low||navigator.hardwareConcurrency<=4?4:8
- let scheduled=false,quiet=0,spent=0,timer
+ let scheduled=false,quiet=0,spent=0,timer,frame
+ function resume(){
+  clearTimeout(timer)
+  globalThis.cancelAnimationFrame?.(frame)
+  spent=0;scheduled=false;schedule()
+ }
  function pause(){quiet=performance.now()+180}
  function schedule(){
   if(!title||scheduled||!pending.length||document.hidden)return
   scheduled=true
   const wait=quiet-performance.now()
   if(wait>0)timer=setTimeout(run,wait)
-  else if(spent>=limit)requestAnimationFrame(()=>{spent=0;scheduled=false;schedule()})
+  else if(spent>=limit){
+   // A slow compositor can leave the CPU idle for several film frames.
+   // Offer one more background slice after two missed refreshes.
+   frame=requestAnimationFrame(resume)
+   timer=setTimeout(resume,34)
+  }
   else if(globalThis.scheduler?.postTask)scheduler.postTask(run,{priority:'background'})
   else setTimeout(run,0)
  }
@@ -34,6 +44,7 @@ export function beginTitle(low){
   wait:()=>new Promise(done=>{pending.push(done);schedule()}),
   end(){
    clearTimeout(timer)
+   globalThis.cancelAnimationFrame?.(frame)
    document.removeEventListener('visibilitychange',visibility)
    for(const e of events)window.removeEventListener(e,pause,true)
    for(const done of pending.splice(0))done()

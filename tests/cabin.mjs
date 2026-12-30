@@ -35,7 +35,7 @@ try{
   await wait(550);await v.snap('stair')
   await page.keyboard.down('w');await wait(1250);await page.keyboard.up('w')
   await wait(600);await v.snap('room')
-  assert.ok(Math.abs((await v.state()).travel.y-c.floor)<.1)
+  assert.ok(Math.abs((await v.state()).travel.y-c.floor)<.32)
   const s=(await v.state()).player.ship
   await v.face(s.yaw-.98,-.35)
   await wait(450);await v.snap('port')

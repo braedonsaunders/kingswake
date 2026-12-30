@@ -8,8 +8,8 @@ function clock(w,key){
  const law=w.province?.justice
  return law?.flights?.[key]?.resume??streetTime(law,key,w.time)
 }
-export function streetPose(d,w,key,q,n){
- const time=clock(w,key),at=t=>whereabouts(q,t)
+export function streetPose(d,w,key,q,n,until=Infinity){
+ const time=Math.min(until,clock(w,key)),at=t=>whereabouts(q,t)
  if(q.go)return dash(q,time)
  if(['water','lamps','wright','call'].includes(q.kind))return at(time)
  const p=sheltered(d,key,time,at,{key:n+q.x*3||n,slow:slow(q.as),own:q.lane&&q.home||null,

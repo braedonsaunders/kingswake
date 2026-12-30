@@ -33,6 +33,9 @@ export function titleFilm(box){
   showing=on
   on=on&&!document.hidden
   clearTimeout(rest)
+  // Pausing still lets the browser fill its video buffer. Give the line
+  // to the survey on Play. Only a brief tab switch keeps the film.
+  if(!showing)return end()
   if(!on){film?.pause();rest=setTimeout(end,4000);return}
   if(film)film.play().catch(()=>{})
   else if(!spare())rest=setTimeout(begin,document.readyState==='complete'?60:900)

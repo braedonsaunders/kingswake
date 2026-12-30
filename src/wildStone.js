@@ -3,6 +3,8 @@ import {uniform,texture as scan} from 'three/tsl'
 import {anchored} from './webgpu/land.js'
 import {earthMaps,soilStart} from './earth.js'
 import * as T from 'three'
+import {directions,stones} from './rockMesh.js'
+import {nextTask} from './landing.js'
 import {geologyFields} from './geologyFields.js'
 
 const side=512
@@ -24,14 +26,22 @@ function install([rock,grain]){
  if(maps)return
  maps={joints:{value:texture(rock)},minerals:{value:texture(grain)}}
 }
-export function warmStone(){
+export function warmStone(quality){
  if(maps||typeof Worker==='undefined')return
  return ready??=new Promise(resolve=>{
   let worker
   const done=()=>{worker?.terminate();resolve()}
   try{
    worker=new Worker(new URL('./geologyWorker.js',import.meta.url),{type:'module'})
-   worker.onmessage=event=>{install(event.data);done()}
+   // Let the shaders use the fields immediately. If Play beats the
+   // worker to a stone, the synchronous generator makes the same mesh.
+   worker.onmessage=event=>{
+    install(event.data)
+    resolve()
+    if(!quality)return done()
+    worker.onmessage=e=>{stones(e.data);done()}
+    nextTask().then(()=>worker.postMessage(directions(quality==='low'?8:14))).catch(done)
+   }
    worker.onerror=done
   }catch{done()}
  })
