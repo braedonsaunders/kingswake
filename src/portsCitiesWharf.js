@@ -106,7 +106,6 @@ export function dressing(m,t){
  if(i===4||i===9)barrow(m.at(0,1,-19.18),i===4)
  if(i===2||i===7||i===12)tree(m.at(0,1,-19.22),i)
  if(i===3||i===10)m.put('wagon',0,1,-20.1,PI/2,.74)
- if(i===5)m.put('dog',1,1,-19.56,-1.2)
  if(i===0||i===5||i===8)for(let j=0;j<6;j++)m.put('crate',j%3-1,.81*(j/3|0),-14.61,j*.02,.8)
  if(i===4||i===9)washing(m.at(i===4?-3:-5,6.6,-33.1,PI*.04))
 }
