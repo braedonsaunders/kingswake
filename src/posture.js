@@ -73,6 +73,8 @@ export function posture(o,p,t,q,thief){
   else poses.dance(b,t,o)
  }
  else if(k==='witness')poses.witness(b,t,o,{role:d?.track?.role||0})
+ else if(k==='duet')poses.duet(b,t,o,{role:d?.track?.role||0})
+ else if(k==='signal')poses.signal(b,t,o,{role:d?.track?.role||0})
  else if(k==='row')afloat(o,b,t,o.aboard)
  else if(p.sign&&k==='sign'+p.sign.n){
   // Up out of whatever they stood like, and back down into it.
