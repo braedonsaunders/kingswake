@@ -281,7 +281,7 @@ export function waveTrain(chart,quality,u,fft){
  const lake=fft&&lakeMotion(chart,quality,u,fft),lee=fft&&shelter(chart,u)
  if(lake)u.river={value:waves.map(w=>w.q)}
  let cx=0,cz=0,heading=0,time,localWindX=0,localWindZ=0,exposure=1
- function update(dt,camera,t,helm,energy,world=t){
+ function update(dt,camera,t,helm,energy,world=t,first=false){
   const {x,z}=camera.position
   const dx=x-cx,dz=z-cz
   const jump=time===undefined||dx*dx+dz*dz>40000||Math.abs(t-time)>2
@@ -313,7 +313,7 @@ export function waveTrain(chart,quality,u,fft){
    const phase=jump?kx*x+kz*z+w.phase-w.omega*t:q.z+q.x*dx+q.y*dz-w.omega*(t-time)
    q.set(kx,kz,phase%tau,w.height*energy)
   }
-  lake?.update(camera,t,world)
+  lake?.update(camera,t,world,first)
   lee?.update(x,z,wind)
   time=t;cx=x;cz=z
  }
