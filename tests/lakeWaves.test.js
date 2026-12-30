@@ -35,6 +35,8 @@ test('a fixed observer and another arriving at 40 m/s agree within one millimetr
 
 test('each octave has its own dispersion clock and the tile bands do not overlap',()=>{
  const waves=modes().flat()
+ // A longer repeat must still fit on the Low and Balanced grids.
+ for(const {span,short} of bands)assert.ok(span/short<128/2)
  for(const w of waves){
   const {short,long}=bands[w.band],length=tau/Math.hypot(w.kx,w.kz)
   assert.ok(length>=short&&length<long)
