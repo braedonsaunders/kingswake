@@ -200,3 +200,20 @@ test('Allied ships pass safely. A beaten captain remembers who took the flag',()
  assert.equal(f.hunts.needle.grudge,p.id)
  assert.ok(p.ships.some(o=>o.hull==='heron'))
 })
+
+test('A captured cutter follows the tow, then stays at anchor when released',()=>{
+ const {g,p,s,e,run}=meet('needle')
+ Object.assign(e,offset(s,0,30),{yaw:s.yaw})
+ defeat(g,e,s,true)
+ const o=p.ships.find(q=>q.hull==='heron')
+ assert.equal(s.hawser,o.uid)
+ assert.ok(o.waiting&&!o.active)
+ const start=o.z
+ s.z-=30;run(10)
+ assert.ok(o.z<start&&range(s,o)<53)
+ g.action(p,{type:'navy',op:'releasePrize'})
+ const at=o.z
+ assert.equal(s.hawser,undefined)
+ s.z-=30;run(4)
+ assert.equal(o.z,at)
+})

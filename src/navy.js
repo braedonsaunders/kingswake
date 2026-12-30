@@ -620,6 +620,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   for(const [id,m] of marks)if(!keep?.(id,m.model))m.model.dispose()
   marks.clear()
   convoy.reset()
+  if(hawser){hawser.material.dispose();dispose(hawser);hawser=null}
   if(slipway){dispose(slipway);slipway=null}
  }
  // The same helm from a controller. Pages with buttons on them are driven
@@ -1023,10 +1024,25 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  let bridge
+ let hawser
+ function towLine(s){
+  const o=s.hawser&&g.w.province.berths?.find(q=>q.uid===s.hawser)
+  if(!o||range(o,s)>95){if(hawser)hawser.visible=false;return}
+  if(!hawser){
+   hawser=new T.Mesh(new T.CylinderGeometry(.082,.082,1,6).rotateX(pi/2),new T.MeshStandardMaterial({color:0xb88c51}))
+   scene.add(hawser)
+  }
+  const h=hulls[s.hull],k=hulls[o.hull],a=offset(s,0,h.L*.48),b=offset(o,0,-k.L*.48)
+  hawser.visible=true
+  hawser.position.set((a.x+b.x)*.5,(h.H+k.H)*.5,(a.z+b.z)*.5)
+  hawser.lookAt(b.x,k.H,b.z)
+  hawser.scale.z=Math.hypot(a.x-b.x,a.z-b.z,h.H-k.H)
+ }
  let helmOffer
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
+  if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
@@ -1195,6 +1211,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    slipway=slip(h);slipway.name=q.hull;scene.add(slipway)
   }else if(!yard&&slipway){dispose(slipway);slipway=null}
   local=position(q,dt,true)
+  if(s.hawser||hawser)towLine(local)
   const ships=[local]
   const winter=privateIce(g)
   if(!yard&&!winter){

@@ -18,7 +18,7 @@ import {nearbyGrove} from '../shared/grove.js'
 import {bearingIce,iceState} from '../shared/ice.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
-import {fitsPier} from '../shared/flotilla.js'
+import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
 import {exposed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize} from './patrols.js'
@@ -472,6 +472,32 @@ function buyShot(world,p,s,kind){
  if(cost)debit(p,{gold:cost})
  return {cost,text:Object.entries(got).map(([k,n])=>'+'+n+' '+ammo[k].name.toLowerCase()).join(', ')}
 }
+// A sound prize stays on her own keel. Leave slack for the first turn
+// alongside. At the first obstruction she drops anchor on the safe side.
+function takeInTow(world,s,e){
+ const p=world.active.get(s.id),o=p?.ships?.at(-1)
+ if(!o||s.hawser||o.hull!==e.hull||range(s,e)>65||!floatable(world.atlas,e,specs(o)))return false
+ Object.assign(o,{x:e.x,z:e.z,yaw:e.yaw,waiting:true,port:s.port})
+ delete o.rented
+ s.hawser=o.uid
+ return true
+}
+function letGo(world,s){
+ if(!s.hawser)return
+ delete s.hawser
+ msg(world,s,'Tow released. Your prize is at anchor.','anchor')
+}
+function towPrize(world,s,h){
+ const p=world.active.get(s.id),o=p?.ships?.find(q=>q.uid===s.hawser),land=world.w.province
+ if(!o||!o.waiting||o.eta||o.active||s.board||s.hp<=0||s.pilotage||s.tow||range(s,o)>90||land.damageAtSea?.['m'+o.id]?.sunk!=null)return letGo(world,s)
+ for(const q of world.active.values())if(q.travel?.deck?.visitor===o.id)return letGo(world,s)
+ const g=specs(o),slack=(h.L+g.L)*.5+22,d=range(o,s)
+ if(d<=slack)return
+ const a=bearing(o,s),yaw=wrap(o.yaw+clamp(wrap(a-o.yaw),-.08,.08)),to={...offset({x:o.x,z:o.z,yaw:a},0,-Math.min(3,d-slack)),yaw}
+ if(nearPost(to,g.L*.5+15)||!floatable(world.atlas,to,g)||bearingIce(world.atlas,to.x,to.z)||stoppedByChain(land,o,to,g)||
+  hitsPier(world.atlas,o,to,g,yaw,o.yaw,land.builds,moored(world,o,true)))return letGo(world,s)
+ Object.assign(o,to)
+}
 function loot(world,s){
  const f=world.w.fleet,q=nearest(s,f.wrecks)
  if(!q||range(s,q)>42)return msg(world,s,'Bring the wreck within 42 m')
@@ -485,7 +511,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post'])
+const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -555,7 +581,9 @@ export function navyAction(world,p,a){
    else hold(s)
    msg(world,s,s.anchor?'Dropping anchor':'Weighing anchor','anchor')
    break
+  case 'releasePrize':return letGo(world,s)
   case 'passage':
+   if(s.hawser)return msg(world,s,'Release your tow before fast passage.')
    if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
    s.passage=!s.passage
    if(s.passage){s.anchor=false;s.sail=3}
@@ -757,7 +785,9 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
     break
    }
    const handsNote=(lost?lost+(lost===1?' hand lost':' hands lost'):'no hands lost')+(joined?', +'+joined+' joined ('+killer.crew+' aboard)':'')
-   const fate=sailed?'  ·  sailed off as your ship':prizeHull(w,w.active.get(killer.id),e)||'  ·  '+e.name+' stripped and scuttled'
+   const kept=!sailed&&prizeHull(w,w.active.get(killer.id),e)
+   let fate=sailed?'  ·  sailed off as your ship':kept||'  ·  '+e.name+' stripped and scuttled'
+   if(kept&&e.raidFit&&takeInTow(w,killer,e))fate='  ·  '+e.name+' in tow. Anchor to release.'
    trophy+='  ·  '+handsNote+fate
   }
   msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(others.length?part:reward)+trophy,'success')
@@ -1428,11 +1458,12 @@ export function tickNavy(world){
    s.burst=true;s.breath=Math.max(0,s.breath-dt/(burst.spend*(s.order==='sheet'?1.35:1)))
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
   if(s.turnIn)awaitTurn(world,s)
-  if(s.pilotage){piloted(world,s);continue}
+  if(s.pilotage){if(s.hawser)letGo(world,s);piloted(world,s);continue}
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
   stations(world,s,h,dt)
   seenBy(world,world.active.get(helmsman(world,s))||p,()=>step(world,s,h,c.helm))
+  if(s.hawser)towPrize(world,s,h)
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
   if(p?.first?.s<2)s.ambush=Math.max(s.ambush,s.total+900)
