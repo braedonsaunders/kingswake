@@ -9,7 +9,8 @@ const lifts={
  'bridge35.217':[36,18,7.4],
  'bridge35.61':[20,16,7.25],
  'bridge63.451':[21,16,8],
- 'bridge63.500':[22,16,8]
+ 'bridge63.500':[22,16,8],
+ 'bridge72.0':[45,19,7.1]
 }
 // Carry the level deck out to the abutments. Let a 6% approach meet
 // the surveyed grade where it is already high enough on either side.
