@@ -114,12 +114,12 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
   world.msg('The trader signals thanks and sends 30 crowns and six rations.','success',p.id)
  }
 }
-export function patrolOrders(world,e,targets,step){
+export function patrolOrders(world,e,targets,step,sheltered){
  if(e.iced)return []
  if(boardable(e))return targets
- if(e.raidFit)return roverOrders(world,e,targets,step)
+ if(e.raidFit)return roverOrders(world,e,targets,step,sheltered)
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
- const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!(e.hunt==='toll'&&q.tollUntil>time)))
+ const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)))
  if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands 12 crowns. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
  const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){

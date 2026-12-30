@@ -79,9 +79,10 @@ export function exposed(world,id,s){
  const at=watches.get(s)?.get(id),t=world.w.time
  return !world.active.get(s.id)?.travel&&at&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage
 }
-function challenge(world,r,s){
+function challenge(world,r,s,sheltered){
  const p=world.active.get(s.id),now=world.w.time
  if(!p||p.travel||p.first?.s<2||!canHunt(world,s)||s.board||s.pilotage)return false
+ if(sheltered(world,s))return false
  if(s.victories<2&&specs(s).guns<=2)return false
  if(r.rank>1&&s.victories<4&&specs(s).guns<4)return false
  let book=watches.get(s)
@@ -117,19 +118,22 @@ function cutter(world,e,s,step,d){
  }
  steer(world,e,step,bearing(e,offset(s,0,19)),d<32?1:3,e.hookAt?'Throwing hooks':'Coming up astern')
 }
-export function roverOrders(world,e,targets,step){
+export function roverOrders(world,e,targets,step,sheltered){
  const r=roverById.get(e.hunt),a=world.w.fleet.hunts[e.hunt],now=world.w.time
- const s=nearest(e,targets.filter(o=>range(o,e)<600&&challenge(world,r,o)))
+ const s=nearest(e,targets.filter(o=>range(o,e)<600&&challenge(world,r,o,sheltered)))
  if(s&&range(e,s)<(e.free?510:360)&&!e.run&&e.hp>e.rating*.52){
   e.free=true;e.quiet=false
   const d=range(s,e)
-  if(e.raidFit==='cutter'){cutter(world,e,s,step,d);return []}
+  if(e.raidFit==='cutter'){e.quarry=s.id;cutter(world,e,s,step,d);return []}
   if(e.post&&d>120){
    const to=offset(s,e.post===1?-68:68,e.post===1?72:-60)
    steer(world,e,step,bearing(e,to),3,e.post===1?'Crossing astern':'Cutting across the bow')
    return []
   }
   return [s]
+ }
+ if(e.quarry&&targets.some(o=>o.id===e.quarry&&o.shroud>0)){
+  e.run=true;e.quarry=0
  }
  e.aimAt=e.hookAt=0
  if(!e.free)return []

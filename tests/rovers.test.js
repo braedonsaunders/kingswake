@@ -48,7 +48,7 @@ test('A passing crew gets time to turn back. A green crew beside it is safe from
  run(1)
  assert.equal(o.hp,o.rating)
 })
-test('Smoke breaks the cutter’s hooks. An unattended purse stays shut. A captured cutter gives the money back',()=>{
+test('Smoke breaks the cutter’s hooks and sends her home',()=>{
  const {g,p,s,e,run}=meet('needle')
  p.gold=100
  run(94)
@@ -57,7 +57,15 @@ test('Smoke breaks the cutter’s hooks. An unattended purse stays shut. A captu
  assert.ok(e.hookAt>g.w.time)
  s.shroud=10;run(3)
  assert.ok(!e.hookAt)
- s.shroud=0;p.travel={x:s.x,z:s.z,swim:true}
+ run(110)
+ assert.ok(e.run&&e.quiet&&!e.hookAt)
+ assert.equal(p.gold,100)
+})
+test('The cutter cannot rob a swimmer and an armed crew can get its purse back',()=>{
+ const {g,p,s,e,run}=meet('needle')
+ const beside=()=>Object.assign(s,offset(e,0,-19),{yaw:e.yaw})
+ p.gold=100;run(94)
+ p.travel={x:s.x,z:s.z,swim:true}
  run(38)
  assert.equal(p.gold,100)
  p.travel=null
@@ -66,4 +74,17 @@ test('Smoke breaks the cutter’s hooks. An unattended purse stays shut. A captu
  defeat(g,e,s,true)
  assert.ok(p.gold>=100+roverById.get('needle').bounty)
  assert.equal(g.w.fleet.hunts.needle.lost[0],true)
+})
+
+test('A captain in harbour or ashore is never fair game, even with a veteran crew',()=>{
+ const {g,p,s,e,run}=meet('needle')
+ const port={...g.atlas.ports[0],x:s.x,z:s.z}
+ g.atlas.ports.push(port)
+ try{
+  run(120)
+  assert.ok(!exposed(g,e.hunt,s)&&!e.free)
+ }finally{g.atlas.ports.pop()}
+ p.travel={x:s.x,z:s.z}
+ run(120)
+ assert.ok(!exposed(g,e.hunt,s)&&!e.free)
 })

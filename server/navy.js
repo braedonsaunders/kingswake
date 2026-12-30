@@ -958,7 +958,7 @@ function skipper(w,e,targets){
  if(e.merchant){e.hp=0;return}
  if(e.hunt){
   if(e.lock)e.lock=0
-  targets=patrolOrders(w,e,targets,step)
+  targets=patrolOrders(w,e,targets,step,sheltered)
   if(!targets.length)return
  }
  if(e.haven){
