@@ -1,5 +1,5 @@
 import {DoubleSide,FrontSide,Frustum,Matrix4,Mesh,Group,Sphere} from 'three/webgpu'
-import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,int,vec4} from 'three/tsl'
+import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,uniformTexture,normalMap,cameraViewMatrix,int,vec2,vec3,vec4} from 'three/tsl'
 import {complexion,dye,wardrobe} from './livingCloth.js'
 import {livingStore,stride} from './livingStore.js'
 
@@ -36,6 +36,16 @@ function materialFor(o,store){
  if(mode===4&&page)kw=complexion(source.userData.uniforms,null,store.row(),page.maps)
  if(mode===0)kw=source.userData.posedCloth(store.row())
  if(mode===2||mode===3)m.vertexColors=true
+ if(mode===5&&kw?.key==='fur'){
+  // Three keys normalMap by format. Bind the packed coat like a portrait
+  // so replacing a blank map with a compressed one keeps the warm graph.
+  const map=uniformTexture(m.normalMap).onObjectUpdate(({object})=>object.coatNormal)
+  m.normalMap=null
+  kw={...kw,bump:()=>{
+   const xy=map.ra.mul(2).sub(1),z=xy.dot(xy).oneMinus().max(.04).sqrt()
+   return normalMap(vec3(xy,z).mul(.5).add(.5),vec2(m.normalScale)).transformNormalByInverseViewMatrix(cameraViewMatrix)
+  }}
+ }
  m.kw={...kw,key:'posed '+(kw?.key||'plain'),place}
  return m
 }
@@ -65,9 +75,10 @@ export function livingBatches(scene,renderer,book){
    if(coat){
     // The fur shader reads the material references at draw time. A new
     // species needs its own maps and tint, but the same shader graph.
+    mesh.coatNormal=m.normalMap
     fur=material
     mesh.onBeforeRender=()=>{
-     material.map=m.map;material.normalMap=m.normalMap
+     material.map=m.map
      material.color.copy(m.color)
     }
    }
