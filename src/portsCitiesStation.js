@@ -1,5 +1,5 @@
 import {streetGround} from './portsCitiesYard.js'
-import {stationBlocks} from './portsCitiesStreet.js'
+import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
 import * as T from 'three'
 import {from} from '../shared/plan.js'
 import {railPosition} from '../shared/cities/station.js'
@@ -8,8 +8,8 @@ import {dockSigns,notice} from './portsCitiesDock.js'
 
 const {PI,cos,sin,hypot}=Math
 const green=0x184d48,black=0x1e2931,buff=0xeabb83,trim=0xf8e2b5,red=0x8b3428,verdigris=0x49786b
-const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL']
-export const railwaySigns=()=>dockSigns(names)
+const names=['GLASSHOUSE STATION','LOST PROPERTY','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns]
+export const railwaySigns=()=>dockSigns(names,.5)
 const sign=(f,i,x,y,z,w,h)=>notice(f,i,x,y,z,w,h,names)
 function globe(f,x,h,z){
  f.round('plain',green,x,0,z,.16,.48,.14,9)
@@ -77,7 +77,7 @@ function depot(f){
   for(let j=0;j<48;j++){
    const a=j*PI/24,b=(j+1)*PI/24
    const pt=(v,r,z)=>[sin(v)*r,16.22+cos(v)*r,z]
-   g.face('stained',trim,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
+   g.face('fire',0x988564,[0,16.22,4.05],pt(b,2.9,4.05),pt(a,2.9,4.05))
    g.beam('brass',brass,pt(a,2.88,4.08),pt(b,2.88,4.08),.135,.13)
    if(j%4===0)g.beam('plain',black,pt(a,2.23,4.11),pt(a,2.71,4.11),.145,.08)
   }
@@ -327,7 +327,10 @@ function locomotive(f){
  for(let i=0;i<20;i++){
   const pt=(a,r)=>[sin(a)*r,2.19+cos(a)*r,-5.72]
   f.beam('brass',brass,pt(i*PI/10,.82),pt((i+1)*PI/10,.82),.054)
-  if(i%2===0)f.box('plain',iron,...pt(i*PI/10,.69),.097,.081,.079)
+  if(i%2===0){
+   const [x,y]=pt(i*PI/10,.69)
+   f.tube('plain',iron,[[x,y,-5.65],[x,y,-5.76],[x,y,-5.78]],t=>t===1?.001:.064,9)
+  }
  }
  f.box('brass',brass,0,1.98,-5.77,.32,.42,.13)
  f.box('plain',black,0,3.12,-5.5,.72,.82,.91)
@@ -416,7 +419,7 @@ export function rollingStock(root,s,materials){
 
 export function* glassRoof(m,s,row,chart){
  if(s.ledge.plot.gone)return
- if(row.front||row.stock){
+ if(row.front||row.stock||row.near){
   yield* stationBlocks(m,s,row,sign)
  }else if(row.inside){
   parcels(m.at(s.office.x-s.x,s.y,s.office.z-s.z,s.a))
@@ -431,8 +434,35 @@ export function* glassRoof(m,s,row,chart){
   yield* streetGround(m,s,chart)
  }
 }
-export function platformShift(s,night,time,place){
+export function platformShift(s,night,time,place,state){
  if(s.ledge.plot.gone)return
+ const express=railPosition(s.rails.train,time,state)
+ const near=hypot(express.x-s.x,express.z-s.z)
+ const crowd=night?2:6+Math.max(0,15-Math.floor(near/4))
+ for(let i=0;i<crowd;i++){
+  const t=(time*(.96+.041*(i%5))+i*7.2)%36
+  const x=(i%2?1:-1)*(.43+i%5*.68)
+  place(100+i,from(s,x,t<18?29+t:65-t,s.y),s.a+(t<18?PI:0),['maid','sailor','merchant','docker'][i%4],'walk',i%2?'handbasket':'books')
+ }
+ for(const [i,b] of s.street.entries()){
+  if(b.plot.gone)continue
+  if(b.trade)place(150+i,from(b,-.32,-b.walk/2-1.19,b.y),b.a+PI,b.trade==='cafe'?'goodwife':'clerk','tally','books')
+  if(b.kind==='square')place(150+i,from(b,.01,5.2,b.y),b.a+PI/2,'merchant','chat','bottle')
+  if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket')
+  if(b.kind==='cab')place(150+i,from(b,1.44,1,b.y),b.a+PI/2,'sailor','chat',null)
+ }
+ // Follow the graded slabs on the two pavements. Keep to the shop side
+ // of the lamp posts. A saved gap has no paving and no pedestrians.
+ const route=s.route
+ for(let i=0;i<(night?12:47);i++){
+  const t=(time*(.27+.012*(i%4))+i*16.71)%(route.length*2)
+  const u=t<route.length?t:route.length*2-t
+  const part=route[Math.min(route.length-1,Math.floor(u))]
+  if(!part||part.plot.gone)continue
+  const {start,end,slab}=part,k=u%1
+  const p=from({x:start.x+k*(end.x-start.x),z:start.z+k*(end.z-start.z),a:slab.a},(i%2?1:-1)*(4.36+i%3*.29),0,slab.y+k*(slab.to-slab.y)+.098)
+  place(500+i,p,slab.a+(t<route.length?PI:0),['clerk','goodwife','sailor','maid','docker'][i%5],'walk',night?'lantern':i%3?'handbasket':'books')
+ }
  for(const x of [-10,10])place(20+x,from(s,x,24.68,s.y),s.a+PI,'clerk','tally','books')
  for(let i=0;i<(night?5:19);i++){
   const t=(time*(.96+.047*(i%6))+i*7.5)%136

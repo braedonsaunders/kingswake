@@ -65,6 +65,7 @@ function district(s,scene,chart,palette,stage,quality){
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
  const teams=new Map()
+ const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
  let hands,rolling
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
@@ -75,7 +76,7 @@ function district(s,scene,chart,palette,stage,quality){
  const bands=new Map()
  let clockRow
  for(const b of front){
-  if(b.landmark||!b.mark&&b.ward!==1&&b.ward!==4&&b.ward!==0)continue
+  if(!b.bay&&(b.landmark||!b.mark&&b.ward!==1&&b.ward!==4&&b.ward!==0))continue
   const x=Math.round((b.x-s.x)/48),z=Math.round((b.z-s.z)/48),key=x+z*64
   let row=bands.get(key)
   if(!row){
@@ -205,7 +206,7 @@ function district(s,scene,chart,palette,stage,quality){
    if(row===rows[0])connected=show
   }
   let harnessed=false
-  for(const q of s.squares)if(q.team&&!q.plot.gone){
+  for(const q of carriages)if(q.team&&!q.plot.gone){
    const d=range(q,eye),show=connected&&rows[1].made?.visible&&d<175
    for(const [i,o] of q.team.entries()){
     let horse=teams.get(o)
@@ -214,7 +215,8 @@ function district(s,scene,chart,palette,stage,quality){
      harnessed=true
      horse=makeBeast('horse',{seed:.32+i*.46})
      horse.tack=dressHorse(horse,false)
-     horse.group.position.set(q.x-s.x+o.x,chart.height(q.x+o.x,q.z+o.z)+.07,q.z-s.z+o.z)
+     horse.group.position.set(q.x-s.x+o.x,q.stand?q.y:chart.height(q.x+o.x,q.z+o.z)+.07,q.z-s.z+o.z)
+     horse.group.rotation.y=o.a||0
      teams.set(o,horse)
      root.add(horse.group)
     }
@@ -258,7 +260,7 @@ function district(s,scene,chart,palette,stage,quality){
 
 // Council and market keep different hours from the quay. The actor
 // handles go back to the same pool as the people in the harbour towns.
-function assembly(s,site,throng,chart,eye,time,steam){
+function assembly(s,site,throng,chart,eye,time,steam,rail){
  const hour=hourOf(time),night=hour>1480||hour<0,used=new Set()
  const place=(i,p,a,as,clip,held)=>{
   if(range(eye,p)>66)return
@@ -270,7 +272,7 @@ function assembly(s,site,throng,chart,eye,time,steam){
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
- if(s.rails)platformShift(s,night,time,place)
+ if(s.rails)platformShift(s,night,time,place,rail)
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
@@ -337,7 +339,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    }
    if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock,g)
-   if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam)
+   if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam,g.w?.province?.rail)
    if(s.house||s.rails)continue
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
@@ -357,7 +359,8 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
     const {x,y,z,w,d,h}=b.suite
     out.push({...from(b,x,z),a:b.a,w:w/2,d:d/2,y0:b.y+y-.2,y1:b.y+y+h})
    }
-   out.push({x:b.x,z:b.z,a:b.a,w:b.w/2,d:b.d/2,y0:b.room.y0,y1:b.room.y1})
+   const walk=b.trade?b.walk:0
+   out.push({...from(b,0,-walk/2),a:b.a,w:b.w/2,d:(b.d-walk)/2,y0:b.room.y0,y1:b.room.y1})
   }
  }
  function pending(){

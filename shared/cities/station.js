@@ -68,6 +68,8 @@ export function glasshouse(footprint){
  lane.q=ledge
  lane.plot.floors.push({x:0,z:0,a:origin.a,w:5,d:12,y:0})
  const street=stationStreet(origin,part,ledge,track,path)
+ const route=street.flatMap(b=>b.strips?.map(strip=>({...strip,plot:b.plot}))||[])
+ route.sort((a,b)=>a.start.x-b.start.x)
  streetCounters(street,marks,origin,open)
  const tram={id:'tram',run:48,pause:14,half:4.5,width:1.31,step:2.56}
  const train={id:'train',run:28,pause:19,half:19,width:1.68,step:4.8}
@@ -79,7 +81,7 @@ export function glasshouse(footprint){
   marks.push(m)
  }
  const site={id:'glasshouse',name:'Glasshouse Station',x:origin.x,z:origin.z,y:0,yaw:0,r:360,far:'A railway under glass',city:true,pinOnly:true,marks,kind:'Station',way:true,small:true,line:'Trains on the south side. Over the bridge for Kite Hill.'}
- return {id:site.id,name:site.name,...origin,r:370,revision:3,rails,bridge,ledge,office,court,lane,path,track,street,site,plots,marks,lots,quays:[],squares:[],gardens:[],walks:[],terrace:[]}
+ return {id:site.id,name:site.name,...origin,r:370,revision:3,rails,bridge,ledge,office,court,lane,path,track,street,route,site,plots,marks,lots,quays:[],squares:[],gardens:[],walks:[],terrace:[]}
 }
 
 export function seatStation(s,ground){
