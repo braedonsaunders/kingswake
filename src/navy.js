@@ -1,3 +1,4 @@
+import {stoppedByChain} from '../shared/sluice.js'
 import {alongsidePost,service,served} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
@@ -793,6 +794,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    for(let i=0;i<parts;i++){
     const yaw=sim.yaw
     to=drive(sim,h,flow,turning.helm,dt/parts)
+    if(stoppedByChain(g.w.province,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
     ice=throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
     if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
     if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})

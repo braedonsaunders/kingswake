@@ -1,3 +1,4 @@
+import {stoppedByChain} from '../shared/sluice.js'
 import {nearPost} from '../shared/rovers.js'
 import {callAt} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
@@ -1226,6 +1227,7 @@ function step(w,s,h,helm){
     break
    }
   }
+  if(stoppedByChain(w.w.province,s,q,h)){hold(s);s.speed=s.sway=0;break}
   // Along a pier or a moored ship she leans, turns off and slides on. The
   // sails stay up and nobody lets go of an anchor.
   const at={x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sway:s.sway,turn:s.turn},met=shore.length&&fend(shore,at,h)

@@ -102,3 +102,30 @@ test('The keeper feeds an anchored crew once and cannot be paid from open water'
  assert.equal(p.hp,80)
  assert.ok(s.roundAt>g.w.time&&Object.keys(p.hunts).length>1)
 })
+
+import {skiffAction,skiffs} from '../server/skiffs.js'
+import {byRoad} from '../shared/marches.js'
+import {campPoint} from '../shared/combat.js'
+import {stoppedByChain} from '../shared/sluice.js'
+test('A long stroke cannot skip the chain. Boats inside can leave, and the cut chain lets both ways through',()=>{
+ const g=new World(),p=g.add('row','Rower'),camp=byRoad.get('den-mouth')
+ const at=v=>campPoint(camp,30,v),out=at(15),inside=at(3)
+ const b=skiffs(g).boat={...out,yaw:camp.facing}
+ p.travel={...out,row:'boat',seat:0}
+ const row=q=>{
+  p.walkAt=g.w.time-10
+  skiffAction(g,p,{op:'move',...q,yaw:b.yaw,look:0,pitch:0})
+ }
+ row(inside)
+ assert.equal(range(b,out),0)
+ assert.equal(p.travel.row,'boat')
+ assert.equal(p.hp,100)
+ Object.assign(b,inside);row(out)
+ assert.ok(range(b,out)<.001)
+ assert.ok(stoppedByChain(g.w.province,b,inside,{L:14,B:4}))
+ g.w.province.encounters[camp.id]={cut:true}
+ row(inside)
+ assert.ok(range(b,inside)<.001)
+ row(out)
+ assert.ok(range(b,out)<.001)
+})
