@@ -1,9 +1,10 @@
 import {seated} from './seats.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import library from './library.js'
-import {transcoder,sheaf,packPages,applyPacked,queueUpload} from './surfaces.js'
+import {transcoder,sheaf,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
-import {lamplit,kindled,lampGLSL} from './lamplit.js'
+import {goods} from './webgpu/lightGoods.js'
+import {uniformTexture} from 'three/tsl'
 import {hatCut,trimHat} from './hatCut.js'
 import {loadKtx2Progressive} from './ktxStream.js'
 import {enqueue,PRI} from './streamQueue.js'
@@ -42,20 +43,21 @@ const normalHi=page?sheaf(library.sheets,false,T.ClampToEdgeWrapping):null
 const hiThere=new Uint8Array(library.sheets)
 const hiMask=page?new T.DataTexture(hiThere,library.sheets,1,T.RedFormat,T.UnsignedByteType):null
 if(hiMask){hiMask.minFilter=hiMask.magFilter=T.NearestFilter;hiMask.needsUpdate=true}
-const goodsUniforms={goodsC:{value:colour},goodsN:{value:normal},goodsCHi:{value:colourHi},goodsNHi:{value:normalHi},goodsHi:{value:hiMask}}
+const sheets=page&&{colour:uniformTexture(colour),normal:uniformTexture(normal),colourHi:uniformTexture(colourHi),normalHi:uniformTexture(normalHi),hiMask}
 
 let propGpu=null
-const loFormats=[null,null],loArrays=[colour,normal]
-const hiFormats=[null,null],hiArrays=[colourHi,normalHi]
+const loTargets=[null,null],loArrays=[colour,normal]
+const hiTargets=[null,null],hiArrays=[colourHi,normalHi]
 let hiDone=0
-function roomPropArr(arr,fmts,k,like,mips){
- const t=arr[k],gl=propGpu.getContext(),was=gl.texStorage3D
+function roomPropArr(arr,targets,k,like,mips){
+ const t=arr[k]
  t.dispose()
  t.mipmaps=mips.map(m=>({data:null,width:m.width,height:m.height}))
  t.image={width:mips[0].width,height:mips[0].height,depth:library.sheets}
  t.format=like.format;t.type=like.type;t.source.dataReady=false;t.needsUpdate=true
- gl.texStorage3D=function(target,levels,format,...a){fmts[k]=format;return was.call(gl,target,levels,format,...a)}
- try{propGpu.initTexture(t)}finally{delete gl.texStorage3D}
+ // Allocate once without building a second copy of the whole library.
+ propGpu._textures.updateTexture(t)
+ targets[k]=propGpu.backend.get(t).texture
 }
 function canSplitHalf(tex,m){
  if(!m||m.width<2048||m.height<2048||(m.data.byteLength&1))return false
@@ -64,19 +66,16 @@ function canSplitHalf(tex,m){
  const bpb=m.data.byteLength/blocks
  return bpb===8||bpb===16
 }
-function layPropArr(arr,fmts,k,layer,real,maxW=0,mipFrom=0,mipTo=Infinity,half=0){
+function layPropArr(arr,targets,k,layer,real,maxW=0,mipFrom=0,mipTo=Infinity,half=0){
  let mips=real.mipmaps
  if(maxW>0){const idx=mips.findIndex(m=>m.width<=maxW);if(idx>0)mips=mips.slice(idx)}
- if(fmts[k]==null)roomPropArr(arr,fmts,k,real,mips)
+ if(targets[k]==null)roomPropArr(arr,targets,k,real,mips)
  else{
   const tw=arr[k].image.width
   if(mips[0].width>tw){const idx=mips.findIndex(m=>m.width<=tw);if(idx>0)mips=mips.slice(idx)}
   if(mips[0].width!==tw)return
  }
- const gl=propGpu.getContext(),t=arr[k]
- propGpu.state.activeTexture(gl.TEXTURE0)
- propGpu.state.bindTexture(gl.TEXTURE_2D_ARRAY,propGpu.properties.get(t).__webglTexture)
- propGpu.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);propGpu.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);propGpu.state.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+ const block=arr[k].format===T.RGBAFormat?1:4
  const end=Math.min(mips.length,mipTo)
  for(let l=mipFrom;l<end;l++){
   const m=mips[l]
@@ -84,43 +83,15 @@ function layPropArr(arr,fmts,k,layer,real,maxW=0,mipFrom=0,mipTo=Infinity,half=0
   const y=half===2?h:0
   const halfBytes=m.data.byteLength>>1
   const data=half===1?m.data.subarray(0,halfBytes):half===2?m.data.subarray(halfBytes):m.data
-  if(t.format===T.RGBAFormat)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,l,0,y,layer,m.width,h,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
-  else gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY,l,0,y,layer,m.width,h,1,fmts[k],data)
+  // WebGPU copies whole compression blocks even in the last two mip levels.
+  const width=Math.ceil(m.width/block)*block,rows=Math.ceil(h/block)
+  propGpu.backend.device.queue.writeTexture({texture:targets[k],origin:[0,y,layer],mipLevel:l},data,
+   {bytesPerRow:data.byteLength/rows},[width,rows*block,1])
  }
- propGpu.state.unbindTexture()
 }
 
 const material=new T.MeshStandardMaterial({name:'Goods',metalness:1})
-material.onBeforeCompile=shader=>{
- Object.assign(shader.uniforms,goodsUniforms)
- shader.uniforms.lamplit=lamplit;shader.uniforms.lampStreet=kindled.street;shader.uniforms.lampReach=kindled.reach
- shader.vertexShader='attribute vec4 trait; varying vec3 vGoods; varying vec2 vTrait;\n'+lampGLSL+shader.vertexShader
-  .replace('#include <begin_vertex>',`#include <begin_vertex>
-   vGoods=vec3(uv,trait.x);vTrait=trait.yz/255.;
-   #ifdef USE_BATCHING
-    // Lanterns of a street burn when somebody has been round to light them.
-    if(trait.w>0.&&trait.z>0.)vTrait.y*=lampBurns((modelMatrix*batchingMatrix*vec4(transformed,1.)).xyz);
-   #endif`)
- shader.fragmentShader='precision mediump sampler2DArray; uniform float lamplit; uniform sampler2DArray goodsC,goodsN,goodsCHi,goodsNHi; uniform sampler2D goodsHi; varying vec3 vGoods; varying vec2 vTrait;\n'+shader.fragmentShader
-  .replace('#include <map_fragment>',`
-   vec3 page=vec3(vGoods.xy,floor(vGoods.z+.5));
-   float goodsSt=texelFetch(goodsHi,ivec2(int(page.z),0),0).r;
-   vec4 goods=goodsSt>.75?texture(goodsCHi,page,-.4):goodsSt>.25?texture(goodsC,page,-.4):vec4(.15,.1,.065,.85);
-   diffuseColor.rgb*=goods.rgb;`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(goods.a,.09,1.);')
-  .replace('#include <metalnessmap_fragment>','float metalnessFactor=min(.55,vTrait.x);')
-  .replace('#include <normal_fragment_maps>',`
-   if(goodsSt>.25){
-    vec2 xy=(goodsSt>.75?texture(goodsNHi,page,-.3):texture(goodsN,page,-.3)).ra*2.-1.;
-    vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);
-    vec2 s0=dFdx(vGoods.xy),s1=dFdy(vGoods.xy);
-    vec3 u=cross(q1,normal)*s0.x+cross(normal,q0)*s1.x,v=cross(q1,normal)*s0.y+cross(normal,q0)*s1.y;
-    float m=max(dot(u,u),dot(v,v));
-    // Sheets run down the page, so v grows downwards.
-    if(m>0.)normal=normalize(normal*sqrt(max(.05,1.-dot(xy,xy)))+(u*xy.x-v*xy.y)*inversesqrt(m));
-   }`)
-  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vTrait.y*vec3(2.6,1.25,.42)*(.25+goods.rgb)*lamplit;')
-}
+if(page)material.kw=goods(sheets)
 
 // The one lamp that can go out by itself is the one being carried.
 export const flame={value:1}
@@ -128,8 +99,7 @@ let carried
 const inHand=()=>{
  if(carried)return carried
  carried=new T.MeshStandardMaterial({name:'Goods in hand',metalness:1})
- carried.onBeforeCompile=shader=>{material.onBeforeCompile(shader);shader.uniforms.flame=flame;shader.fragmentShader='uniform float flame;\n'+shader.fragmentShader.replace('vTrait.y*vec3(2.6','flame*vTrait.y*vec3(2.6')}
- carried.customProgramCacheKey=()=>'goods in hand'
+ if(page)carried.kw=goods(sheets,{flame})
  return carried
 }
 
@@ -143,8 +113,7 @@ let worn
 const sleeved=()=>{
  if(worn)return worn
  worn=new T.MeshStandardMaterial({name:'Own sleeve',metalness:1})
- worn.onBeforeCompile=shader=>{material.onBeforeCompile(shader);shader.uniforms.vat=vat;shader.fragmentShader='uniform vec4 vat;\n'+shader.fragmentShader.replace('diffuseColor.rgb*=goods.rgb;','diffuseColor.rgb*=goods.rgb;{float l=dot(goods.rgb,vec3(.24,.68,.08)),k=vat.w*smoothstep(.004,.03,goods.b-goods.r);diffuseColor.rgb=mix(diffuseColor.rgb,min(vat.rgb*l*13.,vec3(.8)),k);}')}
- worn.customProgramCacheKey=()=>'own sleeve'
+ if(page)worn.kw=goods(sheets,{vat})
  return worn
 }
 
@@ -154,27 +123,7 @@ let gloved
 const buckskin=()=>{
  if(gloved)return gloved
  gloved=new T.MeshStandardMaterial({name:'Own gloves',metalness:1})
- gloved.onBeforeCompile=shader=>{
-  material.onBeforeCompile(shader)
-  shader.vertexShader='varying vec3 vHide;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHide=position*100.;')
-  shader.fragmentShader=`varying vec3 vHide;
-   float hideAt(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-   float hide(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
-    return mix(mix(mix(hideAt(i),hideAt(i+o.yxx),f.x),mix(hideAt(i+o.xyx),hideAt(i+o.yyx),f.x),f.y),mix(mix(hideAt(i+o.xxy),hideAt(i+o.yxy),f.x),mix(hideAt(i+o.xyy),hideAt(i+o.yyy),f.x),f.y),f.z);}
-   float grainOf(vec3 p){return hide(p*9.)*.5+hide(p*23.)*.5;}
-`+shader.fragmentShader
-   .replace('diffuseColor.rgb*=goods.rgb;',`
-    float l=dot(goods.rgb,vec3(.2126,.7152,.0722)),worn=hide(vHide*.55)*.6+hide(vHide*1.7)*.4,grain=grainOf(vHide);
-    vec3 skin=mix(vec3(.13,.058,.024),vec3(.43,.255,.125),smoothstep(.01,.12,l+.05*(worn-.5)));
-    diffuseColor.rgb*=skin*(.82+.24*grain)*(.8+.42*worn);`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=.82-.14*grain;')
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
-   .replace('#include <lights_physical_fragment>',`
-    {vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);float h0=dFdx(grain),h1=dFdy(grain);vec3 R1=cross(q1,normal),R2=cross(normal,q0);float det=dot(q0,R1);
-     normal=normalize(abs(det)*normal-sign(det)*(h0*R1+h1*R2)*.0007);}
-    #include <lights_physical_fragment>`)
- }
- gloved.customProgramCacheKey=()=>'own gloves'
+ if(page)gloved.kw=goods(sheets,{gloves:true})
  return gloved
 }
 
@@ -192,7 +141,7 @@ class Goods extends T.BatchedMesh{
   this.name='Goods'
   this.geometry=geometry
   this._geometryInitialized=true
-  this.sortObjects=false
+  this.sortObjects=this.perObjectFrustumCulled=false
   this.castShadow=this.receiveShadow=true
   // Bounding sphere covers every item with margin; let main and shadow passes cull distant batches.
   this.frustumCulled=true
@@ -224,6 +173,20 @@ class Goods extends T.BatchedMesh{
   this._main={tex:this._indirectTexture,starts:this._multiDrawStarts,counts:this._multiDrawCounts,count:0,uploaded:false,clip:new Float64Array(16),ex:NaN,ey:0,ez:0,fine:0,broken:0}
   this._shad=null
  }
+ // Keep our own visibility and detail choices. Adjacent copies of one
+ // model can share an indexed draw on the GPU.
+ _updateDrawParameters(){
+  let n=0
+  for(let i=0;i<this._multiDrawCount;i++){
+   const start=this._multiDrawStarts[i],count=this._multiDrawCounts[i]
+   if(n&&this._mergedDrawStarts[n-1]===start&&this._mergedDrawCounts[n-1]===count)this._mergedDrawInstanceCounts[n-1]++
+   else{
+    this._mergedDrawStarts[n]=start;this._mergedDrawCounts[n]=count
+    this._mergedDrawInstanceCounts[n++]=1
+   }
+  }
+  this._mergedDrawCount=n;this._multiDrawBytesPerElement=4
+ }
  _slot(shadow){
   if(!shadow)return this._main
   if(this._shad)return this._shad
@@ -231,12 +194,13 @@ class Goods extends T.BatchedMesh{
   const tex=new T.DataTexture(new Uint32Array(width*height),width,height,T.RedIntegerFormat,T.UnsignedIntType)
   return this._shad={tex,starts:new Int32Array(this._main.starts.length),counts:new Int32Array(this._main.counts.length),count:0,uploaded:false,clip:new Float64Array(16),ex:NaN,ey:0,ez:0,fine:0,broken:0}
  }
- onBeforeRender(renderer,scene,camera){this.pick(camera,!scene)}
- onBeforeShadow(renderer,object,camera,shadowCamera){eye.setFromMatrixPosition(camera.matrixWorld);this.pick(shadowCamera,true)}
+ onBeforeRender(renderer,scene,camera){
+  eye.setFromMatrixPosition((camera.sunEye||camera).matrixWorld)
+  this.pick(camera,!!camera.sunEye)
+ }
  pick(camera,shadow){
   // Given back already, and still on somebody's table for the rest of this frame.
   if(!this._indirectTexture)return
-  if(!shadow)eye.setFromMatrixPosition(camera.matrixWorld)
   local.copy(eye).applyMatrix4(inverse.copy(this.matrixWorld).invert())
   const slot=this._slot(shadow)
   this._indirectTexture=slot.tex;this._multiDrawStarts=slot.starts;this._multiDrawCounts=slot.counts
@@ -304,7 +268,7 @@ function applyGeometry(position,normals,trait,uv,index){
  geometry.dispose()
  geometry.setAttribute('position',new T.BufferAttribute(position,3))
  geometry.setAttribute('normal',new T.BufferAttribute(normals,4,true))
- geometry.setAttribute('trait',new T.BufferAttribute(trait,4))
+ geometry.setAttribute('goodsTrait',new T.BufferAttribute(trait,4))
  geometry.setAttribute('uv',new T.BufferAttribute(uv,2,true))
  geometry.setIndex(new T.BufferAttribute(index,1))
  geometry.userData.shared=true
@@ -328,22 +292,22 @@ export function loadProps(renderer){
   const binUrl=useSplit?'/props/props.lo.bin':'/props/props.bin'
   const binPromise=enqueue({key:'props-bin',priority:PRI.NEAR,afterCurtain:false,run:()=>fetch(asset(binUrl)).then(r=>{checkStale(r);if(!r.ok)throw Error('props '+r.status);return r.arrayBuffer()})})
   function uploadHi(i,hc,hn){
-   if(hiFormats[0]==null)queueUpload(()=>{if(hiFormats[0]==null)roomPropArr(hiArrays,hiFormats,0,hc,hc.mipmaps)},'prop-room-hi-c',{heavy:true})
+   if(hiTargets[0]==null)queueUpload(()=>{if(hiTargets[0]==null)roomPropArr(hiArrays,hiTargets,0,hc,hc.mipmaps)},'prop-room-hi-c',{heavy:true})
    if(canSplitHalf(hc,hc.mipmaps[0])){
-    queueUpload(()=>{layPropArr(hiArrays,hiFormats,0,i,hc,0,0,1,1)},'prop-hi-c0a:'+i,{heavy:true})
-    queueUpload(()=>{layPropArr(hiArrays,hiFormats,0,i,hc,0,0,1,2)},'prop-hi-c0b:'+i,{heavy:true})
+    queueUpload(()=>{layPropArr(hiArrays,hiTargets,0,i,hc,0,0,1,1)},'prop-hi-c0a:'+i,{heavy:true})
+    queueUpload(()=>{layPropArr(hiArrays,hiTargets,0,i,hc,0,0,1,2)},'prop-hi-c0b:'+i,{heavy:true})
    }else{
-    queueUpload(()=>{layPropArr(hiArrays,hiFormats,0,i,hc,0,0,1)},'prop-hi-c0:'+i,{heavy:true})
+    queueUpload(()=>{layPropArr(hiArrays,hiTargets,0,i,hc,0,0,1)},'prop-hi-c0:'+i,{heavy:true})
    }
-   queueUpload(()=>{layPropArr(hiArrays,hiFormats,0,i,hc,0,1);hc.dispose()},'prop-hi-c1:'+i,{heavy:true})
-   if(hiFormats[1]==null)queueUpload(()=>{if(hiFormats[1]==null)roomPropArr(hiArrays,hiFormats,1,hn,hn.mipmaps)},'prop-room-hi-n',{heavy:true})
-   queueUpload(()=>{layPropArr(hiArrays,hiFormats,1,i,hn,0,0,1)},'prop-hi-n0:'+i,{heavy:true})
+   queueUpload(()=>{layPropArr(hiArrays,hiTargets,0,i,hc,0,1);hc.dispose()},'prop-hi-c1:'+i,{heavy:true})
+   if(hiTargets[1]==null)queueUpload(()=>{if(hiTargets[1]==null)roomPropArr(hiArrays,hiTargets,1,hn,hn.mipmaps)},'prop-room-hi-n',{heavy:true})
+   queueUpload(()=>{layPropArr(hiArrays,hiTargets,1,i,hn,0,0,1)},'prop-hi-n0:'+i,{heavy:true})
    queueUpload(()=>{
-    layPropArr(hiArrays,hiFormats,1,i,hn,0,1);hn.dispose()
+    layPropArr(hiArrays,hiTargets,1,i,hn,0,1);hn.dispose()
     hiThere[i]=255;hiMask.needsUpdate=true
     if(++hiDone===library.sheets){
-     goodsUniforms.goodsC.value=colourHi
-     goodsUniforms.goodsN.value=normalHi
+     sheets.colour.value=colourHi
+     sheets.normal.value=normalHi
      colour.dispose();normal.dispose()
     }
    },'prop-hi-n1:'+i,{heavy:true})
@@ -357,9 +321,9 @@ export function loadProps(renderer){
     if(rc.full&&rn.full){
      uploadHi(i,rc.tex,rn.tex)
     }else{
-     queueUpload(()=>{layPropArr(loArrays,loFormats,0,i,rc.tex,256);if(!rc.full)rc.tex.dispose()},'prop-lo-c:'+i,{urgent:true})
+     queueUpload(()=>{layPropArr(loArrays,loTargets,0,i,rc.tex,256);if(!rc.full)rc.tex.dispose()},'prop-lo-c:'+i,{urgent:true})
      queueUpload(()=>{
-      layPropArr(loArrays,loFormats,1,i,rn.tex,256);if(!rn.full)rn.tex.dispose()
+      layPropArr(loArrays,loTargets,1,i,rn.tex,256);if(!rn.full)rn.tex.dispose()
       if(hiThere[i]<128){hiThere[i]=128;hiMask.needsUpdate=true}
      },'prop-lo-n:'+i,{urgent:true})
      Promise.all([rc.upgrade,rn.upgrade]).then(([hc,hn])=>uploadHi(i,hc,hn))
@@ -476,18 +440,7 @@ let wet
 function stained(){
  if(wet)return wet
  wet=new T.MeshStandardMaterial({name:'Blade',metalness:1})
- wet.onBeforeCompile=shader=>{
-  material.onBeforeCompile(shader)
-  shader.uniforms.stain=stain
-  shader.vertexShader='varying vec3 edgePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nedgePos=position;')
-  shader.fragmentShader='uniform float stain; varying vec3 edgePos;\n'+shader.fragmentShader.replace('diffuseColor.rgb*=goods.rgb;',`
-   diffuseColor.rgb*=goods.rgb;
-   float s=edgePos.x+edgePos.z, h=edgePos.y;
-   float smear=smoothstep(.27,.63,h+.11*sin(430.*s+21.*h)+.05*sin(780.*s-51.*h));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.006,.003),smear*stain);
-   goods.a=mix(goods.a,.23,smear*stain);`)
- }
- wet.customProgramCacheKey=()=>'wet blade'
+ if(page)wet.kw=goods(sheets,{stain})
  return wet
 }
 function geometryOf(name,close=false,above=null){
