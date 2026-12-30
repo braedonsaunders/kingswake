@@ -1572,7 +1572,7 @@ const clusters=[
    {type:'crates',x:6,z:16,a:-.25},
    {type:'bench',x:-5,z:18,a:.2},
    {id:'goose-skein',type:'flag',custom:'goose-skein',days:[112,119],x:0,z:26,a:0},
-   {id:'watch-glass',type:'telescope',days:[112,119],x:3.2,z:23.2,a:0},
+   {id:'watch-glass',type:'telescope',custom:'goose-watch-glass',days:[112,119],x:3.2,z:23.2,a:0},
    {id:'watch-bench',type:'bench',days:[112,119],x:5.5,z:22.8,a:-.3}
   ],
   doings:[

@@ -1225,3 +1225,50 @@ export function addSculptedSmeltPart(parts,{x=0,y=0,z=0,yaw=0,pitch=0,roll=0,sca
  addPart(parts,tail,0x9fb8c9)
 }
 function powClamp(u,p){return Math.pow(max(0,min(1,u)),p)}
+
+
+// ── 18. Shared Painted Cedar Stilt-Rack Signboard Material (stilts-portage) ──
+let stiltSignMatCache
+export function sharedStiltSignMaterial(){
+ if(stiltSignMatCache)return stiltSignMatCache
+ const R=rng(971)
+ const map=makeCanvas(512,256,(ctx,w,h)=>{
+  const bg=ctx.createLinearGradient(0,0,0,h)
+  bg.addColorStop(0,'#4f3d2d')
+  bg.addColorStop(0.5,'#453425')
+  bg.addColorStop(1,'#3a2b1f')
+  ctx.fillStyle=bg
+  ctx.fillRect(0,0,w,h)
+  for(let y=0;y<h;y++){
+   const v=Math.round(58+sin(y*0.14)*8+R()*14)
+   ctx.fillStyle='rgba('+(v+14)+','+(v+2)+','+(v-10)+',0.28)'
+   ctx.fillRect(0,y,w,1)
+  }
+  ctx.fillStyle='rgba(24,16,10,0.58)'
+  ctx.fillRect(0,h*0.5-2,w,4)
+  ctx.fillStyle='rgba(232,223,200,0.92)'
+  ctx.font='bold 40px Georgia, serif'
+  ctx.textAlign='center'; ctx.textBaseline='middle'
+  ctx.fillText('BLUE PAIR: SHORT MEN',w*0.5,h*0.30)
+  ctx.fillStyle='rgba(206,196,172,0.85)'
+  ctx.font='bold 27px Georgia, serif'
+  ctx.fillText('LONG CEDAR: DEEP BOG',w*0.5,h*0.72)
+  for(let i=0;i<90;i++){
+   const x=R()*w,y=R()*h,r=2+R()*7
+   ctx.fillStyle=R()<0.6?'rgba(62,48,34,0.28)':'rgba(44,34,24,0.22)'
+   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+  }
+  for(const [nx,ny] of [[24,24],[w-24,24],[24,h-24],[w-24,h-24]]){
+   ctx.fillStyle='#2a2420'
+   ctx.beginPath();ctx.arc(nx,ny,7,0,PI*2);ctx.fill()
+  }
+ },{srgb:true,wrap:T.ClampToEdgeWrapping})
+ stiltSignMatCache=new T.MeshStandardMaterial({
+  name:'Shared portage stilt signboard',
+  map,
+  roughness:0.86,
+  metalness:0.04
+ })
+ stiltSignMatCache.userData.shared=true
+ return stiltSignMatCache
+}
