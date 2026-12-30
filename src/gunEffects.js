@@ -68,7 +68,7 @@ export function gunEffects(scene,game,{puff,bits,drops}){
    d.set(sin(h)*cos(v),sin(v),-cos(h)*cos(v))
    let far=m.far[i]||g.range,kind=what
    // The lake is a floor as well, but not to the server.
-   if(d.y<0&&at.y>0&&what!=='b'){const w=-at.y/d.y;if(w<=far+.6&&game.t.water(at.x+d.x*w,at.z+d.z*w)){far=w;kind='water'}}
+   if(d.y<0&&at.y>0&&what!=='b'){const w=-at.y/d.y;if(w<(what==='-'?far+.6:far-.05)&&game.t.water(at.x+d.x*w,at.z+d.z*w)){far=w;kind='water'}}
    if(what!=='b'&&m.low?.[i]==null&&(i%4===0)){
     // Whatever furniture of the towns stands in the way, that only this side knows of.
     const hit=game.debris?.({at,yaw:h,pitch:v,reach:kind==='-'?g.range:far+.05});if(hit){far=hit;kind='-'}

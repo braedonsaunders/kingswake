@@ -54,7 +54,7 @@ export function trafficNear(world,q){
  for(const [owner,s] of shipsOf(world)){
   if(!s||s.active||s.hp<=0||occupied.has(berthKey(s)))continue
   occupied.add(berthKey(s))
-  add('m'+s.id,s,'moored',{...specs(s),name:s.name},{id:s.id,of:owner.id})
+  add('m'+s.id,s,'moored',{...specs(s),name:s.name},{id:s.id,of:owner.id,hull:s.hull})
  }
  cache.set(world,{time:w.time,x:q.x,z:q.z,list})
  return list
@@ -64,7 +64,7 @@ export function boatTrace(world,p,a,b,pad=0,steam=true){
  let best
  for(const s of trafficNear(world,a)){
   if(!steam&&s.type==='steamer'||wreck(world.w.province,s.key)?.sunk!=null)continue
-  if(s.type==='moored'&&p.travel?.aboard&&p.ship?.id===s.id||s.type==='rowboat'&&p.travel?.row===s.id||s.type==='steamer'&&p.travel?.deck?.id===s.id)continue
+  if(s.type==='rowboat'&&p.travel?.row===s.id||s.type==='moored'&&!s.hull&&p.travel?.aboard&&p.ship?.id===s.id)continue
   if(abs(s.x-a.x)>abs(b.x-a.x)+s.L+pad||abs(s.z-a.z)>abs(b.z-a.z)+s.L+pad)continue
   const u=hullHit(a,b,s,pad)
   if(u!=null&&(!best||u<best.u))best={s,u,x:a.x+(b.x-a.x)*u,y:(a.y||0)+((b.y||0)-(a.y||0))*u,z:a.z+(b.z-a.z)*u}

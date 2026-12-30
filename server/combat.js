@@ -91,8 +91,12 @@ function bodyBlocked(game,q){
 // ray uses the volumetric lattice, including player-cut tunnels and banks.
 export function visible(game,a,b){
   // A player's own deck is a hand of cards. Only a ship's has a name.
-  if(a.deck?.id||b.deck?.id)return a.deck?.id===b.deck?.id&&(a.deck.hull?hullPlan(a.deck.hull).unwalled:unwalled)(a.deck,b.deck)
-  return !obscured(game,a,b)&&!obstacle(game,point(a,a.beast?bodyHeight(a)*.77:1.41),point(b,b.beast?bodyHeight(b)*.77:1.19))
+  const A=point(a,a.beast?bodyHeight(a)*.77:1.41),B=point(b,b.beast?bodyHeight(b)*.77:1.19)
+  if(a.deck?.id||b.deck?.id){
+   if(a.deck?.id===b.deck?.id&&(a.deck.hull?hullPlan(a.deck.hull).unwalled:unwalled)(a.deck,b.deck))return true
+   return !obscured(game,a,b)&&!obstacle(game,A,B)&&!boatTrace(game.world,a,A,B)
+  }
+  return !obscured(game,a,b)&&!obstacle(game,A,B)
 }
 export function stun(e,now,duration){
   e.stun=now+duration
@@ -1072,8 +1076,8 @@ const partner=(game,p)=>{
 }
 function opponents(game,p){
  const q=partner(game,p)
- const targets=p.ally||p.deck||!game.hunt?game.w.enemies:game.w.enemies.concat(Object.values(game.hunt.animals))
- const road=!p.ally&&!p.deck&&game.world?.traffic?.size?roadTargets(game.world,p):[]
+ const targets=p.ally||!game.hunt?game.w.enemies:game.w.enemies.concat(Object.values(game.hunt.animals))
+ const road=!p.ally&&game.world?.traffic?.size?roadTargets(game.world,p):[]
  return road.length?targets.concat(road,q?[q]:[]):q?[...targets,q]:targets
 }
 function challenge(game,p,id){
@@ -1187,7 +1191,7 @@ function discharge(game,shot){
   const end={x:origin.x+sin(h)*cos(v)*g.range,y:origin.y+sin(v)*g.range,z:origin.z-cos(h)*cos(v)*g.range}
   let best,e
   for(const {e:o,at,bones} of targets){
-   if(o.hp<=0||(p.deck?.id||o.deck?.id)&&!visible(game,p,o))continue
+   if(o.hp<=0)continue
    const hit=bones?bodyHit(origin,end,bones):intercept(origin,end,at)
    if(hit&&(!best||hit.u<best.u)){best=hit;e=o}
   }
@@ -1198,7 +1202,9 @@ function discharge(game,shot){
   }
   const boat=boatTrace(game.world,p,origin,best||end)
   if(boat&&boat.s.key!==e?.boat&&(!e||boat.u<.99)){
-   if(!obstacle(game,origin,boat)){
+   const wall=obstacle(game,origin,boat)
+   if(wall){ignite(game,p,wall,impact,defend);far.push(mark(origin,wall));what+=wall.what||'g';continue}
+   if(p.deck?.id!==boat.s.id&&!(boat.s.type==='moored'&&p.aboard&&p.ship?.id===boat.s.id)){
     const previous=hitBoats.get(boat.s.key)
     hitBoats.set(boat.s.key,{boat,n:(previous?.n||0)+g.damage*.21*conditionFactor(p,gun)})
    }

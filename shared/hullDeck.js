@@ -136,3 +136,52 @@ export const wayBetween=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*3
 // A ship that has been boarded, and the word for her deck.
 export const deckId=e=>'e:'+e.id
 export const shipOfDeck=(fleet,id)=>fleet?.enemies?.find(e=>'e:'+e.id===id)
+
+// Ray against the drawn hull, bulwark and deckhouse of any ship in hulls.js.
+// Open air over the waist and quarterdeck stays clear so people aboard can be hit.
+export function shipHullHit(a,b,s,pad=0){
+ const h=hulls[s.hull]
+ if(!h)return null
+ const k=form(s.hull),c=Math.cos(s.yaw),sn=Math.sin(s.yaw)
+ const ax=(a.x-s.x)*c+(a.z-s.z)*sn,az=(a.z-s.z)*c-(a.x-s.x)*sn,ay=(a.y||0)-(s.y||0)
+ const bx=(b.x-s.x)*c+(b.z-s.z)*sn,bz=(b.z-s.z)*c-(b.x-s.x)*sn,by=(b.y||0)-(s.y||0)
+ const dx=bx-ax,dy=by-ay,dz=bz-az
+ const top=k.floorY+(h.house?2.5:k.waist+1.2)+pad
+ let near=0,far=1
+ for(const [v,step,lo,hi] of [[ax,dx,-k.beam-pad,k.beam+pad],[az,dz,-k.half-pad,k.half+pad],[ay,dy,-(h.draft||1.2)-pad,top]]){
+  if(abs(step)<1e-6){if(v<lo||v>hi)return null;continue}
+  const u=(lo-v)/step,w=(hi-v)/step
+  near=max(near,min(u,w));far=min(far,max(u,w))
+  if(near>far)return null
+ }
+ const mach=h.plant?machinery(h):null,brk=k.half*k.quarter
+ const hit=(x,y,z)=>{
+  const t=max(-1,min(1,z/k.half)),w=k.width(t),sh=k.sheer(t),ax_=abs(x)
+  if(ax_<=w+pad&&z>=-k.half-pad&&z<=k.half+pad){
+   const deck=z>=brk?k.floorY:sh
+   if(y<=deck+pad)return true
+   if(y<=sh+k.wall(t)+pad&&(ax_>=w-.18-pad||z>=k.half-.18-pad||z<=-k.half*.92+pad))return true
+  }
+  if(mach&&y>=sh&&y<=sh+2.35+pad){
+   if(mach.solids.some(([x0,x1,z0,z1])=>x>=x0-pad&&x<=x1+pad&&z>=z0-pad&&z<=z1+pad))return true
+  }else if(h.house&&!h.plant&&y>=sh&&y<=sh+2.35+pad){
+   const {at,w:hw,d:hd}=h.house
+   if(ax_<=h.B*hw+pad&&z>=h.L*(at-hd)-pad&&z<=h.L*(at+hd)+pad)return true
+  }
+  return false
+ }
+ const len=hypot(dx,dy,dz)
+ if(len<1e-4)return hit(ax,ay,az)?0:null
+ const step=.08/len,start=max(near,.05/len)
+ let prev=start
+ for(let t=start;t<=far+1e-7;t=min(far,t+step)){
+  if(hit(ax+dx*t,ay+dy*t,az+dz*t)){
+   let lo=prev,hi=t
+   for(let i=0;i<5;i++){const m=(lo+hi)*.5;if(hit(ax+dx*m,ay+dy*m,az+dz*m))hi=m;else lo=m}
+   return hi
+  }
+  prev=t
+  if(t>=far)break
+ }
+ return null
+}

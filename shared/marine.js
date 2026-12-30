@@ -1,3 +1,5 @@
+import {steamHit} from './steamDeck.js'
+import {shipHullHit} from './hullDeck.js'
 // Only deviations from a scheduled voyage are saved. A frightened crew
 // rows hard, then gradually falls back to the timetable.
 export const wreck=(province,key)=>province?.damageAtSea?.[key]
@@ -14,6 +16,8 @@ export function founder(d,time,depth=4){
 // Intersect a finite shot segment with an oriented hull including the sides
 // above the water. The result is the first contact on the segment.
 export function hullHit(a,b,s,pad=0){
+ if(s.type==='steamer')return steamHit(a,b,s,pad)
+ if(s.hull)return shipHullHit(a,b,s,pad)
  const f=Math.cos(s.yaw),g=Math.sin(s.yaw),x=a.x-s.x,z=a.z-s.z,dx=b.x-a.x,dz=b.z-a.z
  let near=0,far=1
  for(const [v,step,r] of [[x*f+z*g,dx*f+dz*g,s.B*.5+pad],[z*f-x*g,dz*f-dx*g,s.L*.5+pad],[(a.y||0)-(s.y||0)-s.H*.46,(b.y||0)-(a.y||0),s.H*.54+pad]]){

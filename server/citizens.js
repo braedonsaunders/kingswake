@@ -94,8 +94,8 @@ export function streetPeople(d,w,players=[],crowd=false){
 }
 
 export function neighbours(world,q){
- const w=world.w,v=w.province,out=q.deck?passengers(world,q):travellers(world,q)
- const home=!q.deck&&homeNear(world.atlas.source,q.x,q.z)
+ const w=world.w,v=w.province,out=[...passengers(world,q),...travellers(world,q)]
+ const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
   const f=family(home)
   for(const id of ['man','wife','elder']){
@@ -105,7 +105,7 @@ export function neighbours(world,q){
    out.push({x,z,y:at.y??world.atlas.height(x,z),as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
   }
  }
- if(!q.deck)for(const s of trafficNear(world,q)){
+ for(const s of trafficNear(world,q)){
   const type=seats[s.type]
   if(!type||hypot(q.x-s.x,q.z-s.z)>155)continue
   const stations=type[s.seed%type.length]||type[0]

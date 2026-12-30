@@ -1,26 +1,32 @@
 import {muster,passengerAt,station} from '../shared/steamCrew.js'
 import {spot} from '../shared/steamFear.js'
 import {toWorld} from '../shared/steamDeck.js'
+import {ships} from '../shared/steamers.js'
 import {roster,DAY} from '../shared/steamLife.js'
 import {hourOf} from '../shared/attend.js'
 import {alarm,poseOf} from './steamers.js'
 
-export function passengers(world,q){
- const id=q.deck?.id
- if(!id||q.deck.hull)return []
- const {time,province:v}=world.w,b=v.steam?.[id],s=poseOf(world,id),out=[],hour=hourOf(time)
- const loud=b?.alarm?.until>time
- function add(token,as,seed,at){
-  if(b?.lost?.includes(token)||!at)return
-  const {x,z,y,a}=at
-  out.push({...toWorld(s,x,z),y,as,seed,angle:a-s.yaw,token,deck:{id,x,z,y},key:'steam.'+id+'.'+token})
+const {hypot}=Math
+export function passengers(world,q,reach=155){
+ const {time,province:v}=world.w,out=[],hour=hourOf(time),onId=q.deck&&!q.deck.hull?q.deck.id:null
+ for(const ship of ships){
+  const id=ship.id
+  if(v.damageAtSea?.['s'+id]?.sunk!=null)continue
+  const s=poseOf(world,id)
+  if(id!==onId&&hypot(s.x-q.x,s.z-q.z)>reach)continue
+  const b=v.steam?.[id],loud=b?.alarm?.until>time
+  function add(token,as,seed,at){
+   if(b?.lost?.includes(token)||!at)return
+   const {x,z,y,a}=at
+   out.push({...toWorld(s,x,z),y,as,seed,angle:a-s.yaw,token,deck:{id,x,z,y},key:'steam.'+id+'.'+token})
+  }
+  for(const [i,m] of muster(id).entries()){
+   if((m.role==='fiddler'||m.role==='player')&&(hour<430||hour>1560))continue
+   const at=spot(station(id,m,b,time))
+   add(m.key,m.as,s.ship.n*61+11+i*17,at)
+  }
+  for(const p of roster(id,s,time,{loud}))add(p.i+'/'+p.key,p.as,p.seed,passengerAt(id,p,b,time))
  }
- for(const [i,m] of muster(id).entries()){
-  if((m.role==='fiddler'||m.role==='player')&&(hour<430||hour>1560))continue
-  const at=spot(station(id,m,b,time))
-  add(m.key,m.as,s.ship.n*61+11+i*17,at)
- }
- for(const p of roster(id,s,time,{loud}))add(p.i+'/'+p.key,p.as,p.seed,passengerAt(id,p,b,time))
  return out
 }
 export function struckAboard(world,p,t,down){

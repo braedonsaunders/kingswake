@@ -221,8 +221,9 @@ const posts=[[0,-9.4,Y1],[3.9,12.4,Y1],[-3.9,2.4,Y1],[2.2,13.4,Y1],[-2.1,-16.4,Y
 export function alarm(world,p,id,why){
  const {w}=world,b=page(w,id);if(b.alarm&&b.alarm.until>w.time){b.alarm.until=max(b.alarm.until,w.time+60);return}
  delete b.passage
- const q=p.travel.deck;b.alarm={until:w.time+170,by:p.id,why};b.fear={at:w.time,x:round(q.x*10)/10,z:round(q.z*10)/10,y:q.y};delete b.held;b.angry=w.time+420;heave(world,id,120,why,p.id)
- const s=poseOf(world,id),many=b.white>w.time?0:(s.ship.round.id==='long'?4:3)-(b.wheel>w.time?1:0)
+ const s=poseOf(world,id),src=p.travel||p.ship,q=p.travel?.deck?.id===id?p.travel.deck:{...toShip(s,src.x,src.z),y:p.travel?.y??Y0}
+ b.alarm={until:w.time+170,by:p.id,why};b.fear={at:w.time,x:round(q.x*10)/10,z:round(q.z*10)/10,y:q.y};delete b.held;b.angry=w.time+420;heave(world,id,120,why,p.id)
+ const many=b.white>w.time?0:(s.ship.round.id==='long'?4:3)-(b.wheel>w.time?1:0)
  const free_=posts.map(([x,z,y])=>[x,z,y,hypot(x-q.x,z-q.z)+abs(y-q.y)*4]).sort((a,b)=>b[3]-a[3]).filter(o=>o[3]>5)
  for(let i=0;i<many;i++){
   const [x,z,y0]=free_[i%free_.length],f=standing(x,z,y0+.2),kind=watchmen[i],at=toWorld(s,x,z)

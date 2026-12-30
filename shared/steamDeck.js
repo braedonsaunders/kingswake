@@ -127,3 +127,109 @@ export const aboard={plank:{x:5.9,z:-7.2},captain:{x:0,z:-8.35},box:{x:-2.5,z:-5
 // port side another ship of beam B is kept on a line.
 export const alongside=(s,o)=>{const l=toShip(s,o.x,o.z);return hypot(max(0,abs(l.x)-7.5),max(0,abs(l.z)-23))}
 export const lay=B=>-(8.1+B/2)
+
+// Drawn solid geometry of a Thripp steamer in her local frame (bow -z, starboard +x, water 0).
+// Open rails, doorways and open windows stay clear so shots stop only on drawn hull, decks, walls and houses.
+const openWin=(v,mid,hw,y,sill,head)=>abs(v-mid)<hw&&y>sill&&y<head
+export function steamSolid(x,y,z,pad=0){
+ const ax=abs(x)
+ // Below-deck hull and solid main-deck bulwark ring (open inside the deck).
+ if(z>=-23.4-pad&&z<=23+pad&&y>=-1.35-pad){
+  const hz=half(z),sz=sheer(z)
+  if(ax<=hz+pad){
+   if(y<=sz+pad)return true
+   if(y<=sz+.65+pad&&(ax>=hz-.14-pad||z>=22.84-pad||z<=-22.5+pad))return true
+  }
+ }
+ // Main deck guard overhang floor slabs (open rails above).
+ if(y>=Y0-.3-pad&&y<=Y0+.04+pad&&ax<=guardX+pad&&guards.some(([a,b])=>z>=a-pad&&z<=b+pad))return true
+ // Paddle wheel boxes.
+ if(ax>=wheel.x0-.12-pad&&ax<=wheel.x1+.12+pad&&y>=Y0-.5-pad&&hypot(y-wheel.y,z-wheel.z)<=wheel.box+.06+pad)return true
+ // Promenade and roof deck slabs.
+ if(y>=Y1-.26-pad&&y<=Y1+.04+pad&&ax<=prom.x+pad&&z>=prom.z0-pad&&z<=prom.z1+pad)return true
+ if(y>=Y2-.26-pad&&y<=Y2+.04+pad&&ax<=roof.x+pad&&z>=roof.z0-pad&&z<=roof.z1+pad)return true
+ // Main deck house: solid freight/engine aft of office; walled office forward with starboard door and open windows.
+ if(y>=Y0&&y<=Y1-.16+pad){
+  if(ax<=main.x+pad&&z>=office.z1-pad&&z<=main.z1+pad)return true
+  if(z>=main.z0-.08-pad&&z<=office.z1+pad&&ax<=main.x+.08+pad){
+   if(abs(z-main.z0)<=.08+pad&&ax<=main.x+pad){
+    const open=openWin(x,0,.4,y,Y0+.85,Y0+2.2)||openWin(x,1.93,.4,y,Y0+.85,Y0+2.2)
+    if(!open)return true
+   }
+   if(abs(x+main.x)<=.08+pad&&z>=main.z0&&z<=office.z1){
+    if(!openWin(z,-9,.4,y,Y0+.85,Y0+2.2))return true
+   }
+   if(abs(x-main.x)<=.08+pad&&z>=main.z0&&z<=office.z1){
+    const inDoor=z>office.door[0]&&z<office.door[1]&&y<Y0+2.12
+    if(!inDoor)return true
+   }
+  }
+ }
+ // Promenade saloon: side walls with 11 open windows, end walls with centre doorway and 2 flank windows, engine trunk and stacks.
+ if(y>=Y1&&y<=Y2-.16+pad){
+  if(ax<=.85+pad&&abs(z)<=1.35+pad)return true
+  if(stacks.some(([sx,sz])=>hypot(x-sx,z-sz)<=stackR+pad))return true
+  const E=saloon.z1-saloon.z0
+  if(abs(ax-saloon.x)<=.08+pad&&z>=saloon.z0-pad&&z<=saloon.z1+pad){
+   let open=false
+   if(y>Y1+.72&&y<Y1+2.2){
+    const i=Math.floor((z-saloon.z0)/E*11)
+    if(i>=0&&i<11&&abs(z-(saloon.z0+E*(i+.5)/11))<.56)open=true
+   }
+   if(!open)return true
+  }
+  if((abs(z-saloon.z0)<=.08+pad||abs(z-saloon.z1)<=.08+pad)&&ax<=saloon.x+pad){
+   const open=ax<saloon.door&&y<Y1+2.2||openWin(ax,1.9,.475,y,Y1+.72,Y1+2.2)
+   if(!open)return true
+  }
+ }
+ // Roof deck: wheelhouse (open windows and aft doorway), wheelhouse cap, funnels, skylight, lifeboats.
+ if(y>=Y2){
+  const mid=(house.z0+house.z1)/2
+  if(y<=Y2+2.5+pad&&z>=house.z0-.08-pad&&z<=house.z1+.08+pad&&ax<=house.x+.08+pad){
+   if(abs(z-house.z0)<=.08+pad&&ax<=house.x+pad){
+    const open=y>Y2+.95&&y<Y2+2.15&&(abs(x)<.44||abs(ax-1)<.44)
+    if(!open)return true
+   }
+   if(abs(z-house.z1)<=.08+pad&&ax<=house.x+pad){
+    const open=ax<house.door&&y<Y2+2.1||openWin(ax,1.02,.31,y,Y2+.95,Y2+2.15)
+    if(!open)return true
+   }
+   if(abs(ax-house.x)<=.08+pad&&z>=house.z0&&z<=house.z1){
+    const open=openWin(abs(z-mid),.66,.525,y,Y2+.95,Y2+2.15)
+    if(!open)return true
+   }
+  }
+  if(y>Y2+2.5&&y<=Y2+3.45+pad&&ax<=house.x+.35+pad&&z>=house.z0-.35-pad&&z<=house.z1+.35+pad)return true
+  if(y<=Y2+7.6+pad&&stacks.some(([sx,sz])=>hypot(x-sx,z-sz)<=.68+pad))return true
+  if(y<=Y2+.86+pad&&ax<=.85+pad&&z>=6.5-pad&&z<=10.7+pad)return true
+  if(y>=Y2+.4-pad&&y<=Y2+1.25+pad&&ax>=2.73-pad&&ax<=4.37+pad&&z>=3.55-pad&&z<=8.45+pad)return true
+ }
+ return false
+}
+export function steamHit(a,b,s,pad=0){
+ const la=toShip(s,a.x,a.z),lb=toShip(s,b.x,b.z)
+ const ay=(a.y||0)-(s.y||0),by=(b.y||0)-(s.y||0)
+ const dx=lb.x-la.x,dy=by-ay,dz=lb.z-la.z
+ let near=0,far=1
+ for(const [v,step,lo,hi] of [[la.x,dx,-7.45-pad,7.45+pad],[la.z,dz,-23.9-pad,23.1+pad],[ay,dy,-1.35-pad,Y2+8.15+pad]]){
+  if(abs(step)<1e-6){if(v<lo||v>hi)return null;continue}
+  const u=(lo-v)/step,w=(hi-v)/step
+  near=max(near,min(u,w));far=min(far,max(u,w))
+  if(near>far)return null
+ }
+ const len=hypot(dx,dy,dz)
+ if(len<1e-4)return steamSolid(la.x,ay,la.z,pad)?0:null
+ const step=.08/len,start=max(near,.05/len)
+ let prev=start
+ for(let t=start;t<=far+1e-7;t=min(far,t+step)){
+  if(steamSolid(la.x+dx*t,ay+dy*t,la.z+dz*t,pad)){
+   let lo=prev,hi=t
+   for(let i=0;i<5;i++){const m=(lo+hi)*.5;if(steamSolid(la.x+dx*m,ay+dy*m,la.z+dz*m,pad))hi=m;else lo=m}
+   return hi
+  }
+  prev=t
+  if(t>=far)break
+ }
+ return null
+}
