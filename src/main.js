@@ -1312,7 +1312,7 @@ warmStone()
 // connection out of the title, and let a quick join take over immediately.
 sliceUploads(true)
 Promise.all([prepareRenderer(),import('./crossing.js')]).then(([renderer,m])=>{
- m.prepareLanding(renderer,()=>!view&&g.mode==='menu')
+ m.prepareLanding(renderer,settings,()=>!view&&g.mode==='menu')
 }).catch(()=>{})
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0

@@ -1,3 +1,4 @@
+import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
@@ -70,8 +71,9 @@ import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
-export function prepareLanding(renderer,atTitle){
- const steps=[loadPlants,loadSurfaces,loadProps,dressFigures]
+export function prepareLanding(renderer,options,atTitle){
+ warmRipples(renderer.gpu.device,options.quality).catch(()=>{})
+ const steps=[loadPlants,loadSurfaces,loadProps]
  function next(){
   if(!atTitle()||!steps.length)return
   const run=()=>{

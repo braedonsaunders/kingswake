@@ -21,3 +21,19 @@ test('the stage reuses all five title pipelines on the same device',async()=>{
  assert.deepEqual(cold,pipes)
  assert.equal(stagePipelines(other),cold)
 })
+
+test('wave transforms share a pending compile only on the same device and quality',async()=>{
+ const {warmRipples}=await import('../src/webgpu/lakeSpectrum.js')
+ const device={createShaderModule:d=>d,createComputePipelineAsync:async d=>d.compute}
+ const a=warmRipples(device,'balanced')
+ assert.equal(warmRipples(device,'balanced'),a)
+ const {east,n,count}=await a
+ assert.equal(n,128)
+ assert.equal(count,2)
+ assert.notEqual((await warmRipples({...device},'balanced')).east,east)
+ const high=await warmRipples(device,'high')
+ assert.equal(high.n,256)
+ assert.equal(high.count,3)
+ assert.notEqual(high.east.module.code,east.module.code)
+ assert.equal((await warmRipples(device,'low')).count,1)
+})
