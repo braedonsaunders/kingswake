@@ -164,11 +164,18 @@ function keeper(m,x){
  m.box('boardwood',0x873e29,x,-.1,0,3.6,2.96,4)
  for(const f of sides){
   m.box('plain',0xeddbb3,x,1.1,2*f,2.7,1.25,.09)
-  for(const g of sides)m.box('fire',0xf9b448,x+g*.64,1.19,2.06*f,1.18,1.06,.04)
+  for(const g of sides){
+   m.box('fire',0xf9b448,x+g*.64,1.19,2.06*f,1.18,1.06,.04)
+   m.box('plain',joint,x+g*.64,1.19,2.1*f,.045,1.06,.05)
+  }
+  m.box('plain',joint,x,1.76,2.1*f,2.53,.052,.05)
+  m.box('plain',joint,x,1.04,2.11*f,2.85,.086,.33)
   m.box('boardwood',0xe6d6ac,x+1.78*f,.04,0,.13,2.86,.18)
   m.beam('plain',joint,[x,3.85,0],[x+2.25*f,2.72,0],.19,4.7)
   m.face('boardwood',0x873e29,[x-1.8*f,2.85,2*f],[x+1.8*f,2.85,2*f],[x,3.82,2*f])
  }
+ m.box('boardwood',0x674331,x-1.84,.02,0,.12,2.34,1.02)
+ m.box('plain',0xd7cab7,x-1.89,1.37,0,.06,.76,.65)
  m.box('plain',0x824022,x+1.34,3,1,.4,1.4,.48)
  m.box('plain',joint,x+1.34,4.4,1,.55,.15,.61)
 }
@@ -194,7 +201,11 @@ function* bascule(kit,o){
     leaf.beam('plain',edge,at(s),point(o,d+f*(s+17/8),x,.18),.13)
     leaf.beam('plain',steel,at(s),point(o,d+s*f,x,0),.14)
    }
-   leaf.beam('plain',joint,at(0),point(o,d-2*f,x,0),.4)
+   // The heels descend beside the fixed girders as the leaves lift.
+   const heel=x+g*.77
+   leaf.beam('plain',joint,at(0),point(o,d-2.25*f,heel,0),.4)
+   leaf.beam('plain',edge,point(o,d+2*f,x,0),point(o,d-2.25*f,heel,0),.36)
+   frame(leaf,o,d-2.25*f).box('plain',joint,heel,-.82,0,.72,1.36,1.55)
    lantern(m,x,1.34)
   }
   moving(kit,o,leaf,d,0,0,'lift',-f*1.42)
@@ -203,9 +214,9 @@ function* bascule(kit,o){
   for(let i=0;i<12;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,-width+(i+.5)*o.w/12,1,0,o.w/12,.23,.12)
   moving(kit,o,gate,stop,-width,1.12,'gate',Math.PI/2)
  }
- const q=frame(b,o,l-3)
- keeper(q,o.w/2+2.1)
- q.box('stone',0xab9e84,o.w/2+2.1,o.level-bridgePoint(o,l-3).y-5,0,2.7,bridgePoint(o,l-3).y-o.level+4.45,3.5)
+ const q=frame(b,o,l-7)
+ keeper(q,o.w/2+2.5)
+ q.box('stone',0xab9e84,o.w/2+2.5,o.level-bridgePoint(o,l-7).y-5,0,2.7,bridgePoint(o,l-7).y-o.level+4.45,3.5)
 }
 // Each masonry bay has a clear opening at the crown. Follow the surveyed
 // deck over it so the springing can meet different heights on either bank.

@@ -160,6 +160,21 @@ export function roadFloor(x,z,y,step=.62,time=0){
  }
  return top
 }
+// The same waterline obstacles stop a swimmer or a rowing skiff. The
+// skiff also needs room for a seated rower beneath the spring of an arch.
+export function bridgeBlocked(x,z,y,pad=.12,air=0){
+ const near=marine.get(key(cell(x),cell(z)))
+ if(near)for(const o of near)for(const b of o.boxes){
+  if(b.clearance!==undefined){
+   if(!air)break
+   if(b.clearance>=air)continue
+  }
+  if(y>b.top||abs(x-b.x)>b.w+b.d+pad||abs(z-b.z)>b.w+b.d+pad)continue
+  const dx=x-b.x,dz=z-b.z
+  if(abs(dx*cos(b.a)+dz*sin(b.a))<b.w+pad&&abs(dz*cos(b.a)-dx*sin(b.a))<b.d+pad)return true
+ }
+ return false
+}
 export function roadBlocked(x,z,y,pad=.12,time=0){
  if(drawbridge&&abs(x-drawbridge.x)<36&&abs(z-drawbridge.z)<36&&opening(time).blocked){
   for(const q of gates){
@@ -167,16 +182,7 @@ export function roadBlocked(x,z,y,pad=.12,time=0){
    if(abs(y-q.y)<1.7&&abs(a*cos(q.a)-b*sin(q.a))<drawbridge.w/2+pad&&abs(a*sin(q.a)+b*cos(q.a))<.48+pad)return true
   }
  }
- const near=marine.get(key(cell(x),cell(z)))
- if(near)for(const o of near){
-  for(const b of o.boxes){
-   if(b.clearance!==undefined)break
-   if(abs(x-b.x)>b.w+b.d+pad||abs(z-b.z)>b.w+b.d+pad)continue
-   if(y>b.top)continue
-   const dx=x-b.x,dz=z-b.z
-   if(abs(dx*cos(b.a)+dz*sin(b.a))<b.w+pad&&abs(dz*cos(b.a)-dx*sin(b.a))<b.d+pad)return true
-  }
- }
+ if(bridgeBlocked(x,z,y,pad))return true
  for(const p of posts)if(abs(p[0]-x)<.5&&abs(p[1]-z)<.5&&hypot(p[0]-x,p[1]-z)<.16+pad)return true
  const list=fine.get(key(small(x),small(z)))
  if(list)for(const s of list)if(s.bridge){

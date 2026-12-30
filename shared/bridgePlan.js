@@ -69,7 +69,7 @@ export function obstacles(o){
   piece(d,o.w/2+1.03,.55)
  }
  if(o.kind==='bascule'){
-  const q=bridgePoint(o,o.piers[1]-3,o.w/2+2.1)
+  const q=bridgePoint(o,o.piers[1]-7,o.w/2+2.5)
   boxes.push({x:q.x,z:q.z,top:q.y+3.95,w:1.35,d:1.75,a:-q.a,material:'bridge'})
  }
  const count=ceil(o.long/2)
