@@ -701,6 +701,13 @@ function keepsakes(m,c,list){
   }
   rug(m,'faded',-.514,floor,c.centre+.213,1.4,4.51)
  }
+ if(trophy==='ordnance'){
+  display(['helmet',.91],['mug',.86],['hat_kettle',.86])
+  const sight=m.at(0,floor+.532,end-.216,Math.PI)
+  sight.box('oak',walnut,0,0,0,.991,.099,.413)
+  sight.put('navalgun',.11,.101,0,Math.PI/2,.359)
+  for(let j=-2;j<=2;j++)sight.round('brass',gilt,j*.117,.078,.207,.024,.043,.024,9)
+ }
 }
 
 
