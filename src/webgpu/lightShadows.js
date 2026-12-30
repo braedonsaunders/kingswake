@@ -130,6 +130,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  function pass(scene,eye,light,target){
   const shadow=light.shadow
   shadow.camera.layers.mask=eye.layers.mask
+  shadow.camera.sunEye=eye
   renderer.setRenderTarget(target)
   renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
    if(!object.castShadow&&!(light===wide&&extra.has(object)))return
