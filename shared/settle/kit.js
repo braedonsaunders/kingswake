@@ -542,15 +542,19 @@ function streetSpots(site){
 // door-to-street dirt path, fence/hedge on 2-3 sides, woodpile, privy, garden, laundry & tools.
 function planYards(place,clear,dirt,solids){
  const buildings=place.buildings||[],props=place.props||[],paths=place.paths||[],finds=place.finds||[]
- const r=place.r||45
+ const r=place.r||45,isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
  const boxes=buildings.map(b=>{const sp=buildingSpec(b);return {b,sp,x:b.x,z:b.z,a:b.a||0,w:sp.w,d:sp.d+(sp.porch||0)}})
- for(const [x0,z0,x1,z1,hw] of paths){
-  clear.push({x0,z0,x1,z1,r:hw+2.8,lawn:true,path:true})
+ for(const [x0,z0,x1,z1,hw=1] of paths){
+  clear.push({x0,z0,x1,z1,r:(isStop?min(hw,.8):hw)+(isStop?2.2:2.8),...cover,path:true})
  }
  if(paths.length){
   const p0=paths[0],farEnd=hypot(p0[0],p0[1])>hypot(p0[2],p0[3])?[p0[0],p0[1]]:[p0[2],p0[3]]
+  if(isStop&&!(place.sight&&place.sight.length)){
+   const L=hypot(farEnd[0],farEnd[1])||1,reach=max(L,28)
+   clear.push({x0:farEnd[0]/L*reach,z0:farEnd[1]/L*reach,x1:0,z1:0,r:3.2,sight:true})
+  }
   for(const lm of [...buildings.filter(b=>b.custom||['chapel','bandstand','mill','lookout'].includes(b.type)),...props.filter(pr=>pr.custom)]){
-   clear.push({x0:farEnd[0],z0:farEnd[1],x1:lm.x,z1:lm.z,r:4.2,lawn:true})
+   clear.push({x0:farEnd[0],z0:farEnd[1],x1:lm.x,z1:lm.z,r:isStop?3.2:4.2,...cover})
   }
  }
  const doorPaths=[]
@@ -565,7 +569,7 @@ function planYards(place,clear,dirt,solids){
   const rng=(k)=>{const v=sin(bSeed*17.3+k*91.7)*43758.5453;return v-floor(v)}
   const doorOut=from(o,0,sp.d/2+sp.porch+.45)
   const apronL=from(o,-.7,sp.d/2+sp.porch+.8),apronR=from(o,.7,sp.d/2+sp.porch+.8)
-  dirt.push([apronL.x,apronL.z,apronR.x,apronR.z,1.35])
+  dirt.push([apronL.x,apronL.z,apronR.x,apronR.z,isStop?.8:1.35])
   if(paths.length){
    let best=null
    for(const [x0,z0,x1,z1] of paths){
@@ -573,13 +577,13 @@ function planYards(place,clear,dirt,solids){
     if(!best||c.d<best.d)best=c
    }
    if(best&&best.d>1.0&&best.d<26){
-    dirt.push([doorOut.x,doorOut.z,best.x,best.z,.9])
-    clear.push({x0:doorOut.x,z0:doorOut.z,x1:best.x,z1:best.z,r:1.7,lawn:true,path:true})
+    dirt.push([doorOut.x,doorOut.z,best.x,best.z,isStop?.75:.9])
+    clear.push({x0:doorOut.x,z0:doorOut.z,x1:best.x,z1:best.z,r:1.7,...cover,path:true})
     doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
    }
   }
   if(NO_FENCE.has(b.type)||sp.shore){
-   clear.push({x:b.x,z:b.z,a,w:sp.w+5.5,d:sp.d+5.5+(sp.porch||0),lawn:true})
+   clear.push({x:b.x,z:b.z,a,w:sp.w+(isStop?2.4:5.5),d:sp.d+(isStop?2.4:5.5)+(sp.porch||0),...cover})
    continue
   }
   let left=3.2+rng(1)*1.5,right=3.2+rng(2)*1.5,back=3.8+rng(3)*1.8,front=sp.porch+2.6+rng(4)*1.1
@@ -610,7 +614,7 @@ function planYards(place,clear,dirt,solids){
   }
   const yw=sp.w+left+right,yd=sp.d+back+front
   const yc=from(o,(right-left)/2,(front-back)/2)
-  clear.push({x:yc.x,z:yc.z,a,w:yw+1.8,d:yd+1.8,lawn:true})
+  clear.push({x:yc.x,z:yc.z,a,w:yw+1.8,d:yd+1.8,...cover})
   clear.push({x:b.x,z:b.z,a,w:sp.w+2.0,d:sp.d+2.0+(sp.porch||0)})
 
   const taken=[]
@@ -1199,10 +1203,11 @@ const seatedSites=[]
 export function planPlace(rawPlace,{register=false}={}) {
  const place=tightenPlan(rawPlace)
  const seed=seedOf(place.id),buildings=place.buildings||[],props=place.props||[],people=place.people||[],finds=place.finds||[]
- const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(p=>[...p])
+ const isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
+ const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(([x0,z0,x1,z1,w=1])=>[x0,z0,x1,z1,isStop?min(w,.8):w])
  let tall=5
- // Keep trees out of the heart of a settlement while leaving grass.
- clear.push({x:0,z:0,r:min(place.r||45,14),lawn:true})
+ // Keep trees out of the heart while leaving wild undergrowth right up to stops.
+ clear.push(isStop?{x:0,z:0,r:min(place.r||15,3.2),sight:true}:{x:0,z:0,r:min(place.r||45,14),lawn:true})
  // Buildings: pads, rooms/solids, porches, lookout decks.
  for(const b of buildings){
   const sp=buildingSpec(b),a=b.a||0,by=b.y||0,o={x:b.x,z:b.z,a,y:by}
@@ -1210,11 +1215,11 @@ export function planPlace(rawPlace,{register=false}={}) {
   if(!sp.shore){
    shape.push({x:b.x,z:b.z,w:sp.w+2.4,d:sp.d+2.4+(sp.porch||0),y:(place.y??0)+by,fall:3.4,_b:b})
   }
-  clear.push({x:b.x,z:b.z,w:sp.w+4,d:sp.d+4+(sp.porch||0),lawn:true})
+  clear.push({x:b.x,z:b.z,w:sp.w+(isStop?2.4:4),d:sp.d+(isStop?2.4:4)+(sp.porch||0),...cover})
   clear.push({x:b.x,z:b.z,w:sp.w+1.6,d:sp.d+1.6})
   // Also keep trees back from the front doorway.
   const front=from(o,0,sp.d/2+sp.porch+2)
-  clear.push({x:front.x,z:front.z,r:3.2,lawn:true})
+  clear.push({x:front.x,z:front.z,r:isStop?2.4:3.2,...cover})
   if(sp.tower){
    const top=sp.h
    const deck={x:b.x,z:b.z,a,w:sp.w,d:sp.d,y:by+top,_y0:top,_b:b}
@@ -1268,7 +1273,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  }
  // Props: clearings, walkable jetties & footbridges, modest solids, spatial fire sound.
  for(const pr of props){
-  clear.push({x:pr.x,z:pr.z,r:2.2,lawn:true})
+  clear.push({x:pr.x,z:pr.z,r:isStop?1.8:2.2,...cover})
   if(pr.type==='fire')sounds.push({key:'fire',x:pr.x,z:pr.z,y:1,r:16,v:.36})
   const built=LANDMARKS[pr.custom]
   if(built){
@@ -1284,7 +1289,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    const mx=(pr.x+x1)/2,mz=(pr.z+z1)/2
    const y=pr.type==='jetty'?.45:0
    floors.push({x:mx,z:mz,a,w,d:L+.4,y,_prop:pr})
-   clear.push({x0:pr.x,z0:pr.z,x1,z1,r:w/2+1.2,lawn:true,path:true})
+   clear.push({x0:pr.x,z0:pr.z,x1,z1,r:w/2+1.2,...cover,path:true})
   }else if(pr.type==='fence'&&Array.isArray(pr.to)){
    const [x1,z1]=pr.to,dx=x1-pr.x,dz=z1-pr.z,L=hypot(dx,dz)||1,a=atan2(dx,dz)
    solids.push({x:(pr.x+x1)/2,z:(pr.z+z1)/2,a,w:.22,d:L,y:0,top:1.15,_prop:pr})
