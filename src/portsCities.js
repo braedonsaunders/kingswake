@@ -1,3 +1,5 @@
+import {makeBeast} from './beasts.js'
+import {dressHorse} from './rides.js'
 import {promenade} from '../shared/cities/promenade.js'
 import {passing} from './quayCompany.js'
 import {skin} from './surfaces.js'
@@ -52,6 +54,7 @@ function district(s,scene,chart,palette,stage,quality){
  for(const at of rooms)if(at.civic)rows.push({at,range:78,inside:true})
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
+ const teams=new Map()
  const clock=shops.find(b=>b.use==='clock')
  let hands
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
@@ -153,6 +156,27 @@ function district(s,scene,chart,palette,stage,quality){
    row.handles?.show(show)
    if(row===rows[0])connected=show
   }
+  for(const q of s.squares)if(q.team&&!q.plot.gone){
+   const d=range(q,eye),show=connected&&rows[1].made?.visible&&d<175
+   for(const [i,o] of q.team.entries()){
+    let horse=teams.get(o)
+    if(!show){
+     if(horse)horse.group.visible=false
+     continue
+    }
+    if(!horse){
+     horse=makeBeast('horse',{seed:.32+i*.46})
+     horse.tack=dressHorse(horse,false)
+     horse.group.position.set(q.x-s.x+o.x,chart.height(q.x+o.x,q.z+o.z)+.07,q.z-s.z+o.z)
+     teams.set(o,horse)
+     root.add(horse.group)
+    }
+    horse.group.visible=true
+    horse.update(time+6*i,min(.1,Math.abs(time-(horse.last??time))),0,{look:.37*Math.sin(time*.57+3*i)},d)
+    horse.last=time
+    horse.tack(d)
+   }
+  }
   if(clock){
    const show=range(clock,eye)<24&&clockRow.made?.visible
    if(show&&!hands)hands=clockwork(root,clock)
@@ -164,6 +188,7 @@ function district(s,scene,chart,palette,stage,quality){
   for(const q of people.values())q.leave()
   for(const q of square.values())q.leave()
   root.removeFromParent()
+  for(const horse of teams.values())horse.dispose()
   hands?.dispose()
   materials.leadlight?.map.dispose()
   materials.leadlight?.dispose()

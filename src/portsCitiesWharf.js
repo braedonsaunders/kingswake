@@ -274,14 +274,25 @@ export function* garden(m,t,i){
 // identical so the driver can change ends at the market.
 export function omnibus(m,vote,market){
  const green=0x224a42
- m.box('oak',green,0,.62,0,2.21,.32,7.46)
- m.box('oak',green,0,.94,0,2.13,.83,5.48)
- m.box('oak',lime,0,2.89,0,2.31,.26,7.72)
+ // The near end of the pole is pinned below the driver's platform.
+ m.beam('plain',oak,[0,.73,-3.46],[0,1.12,-6.77],.114)
+ m.box('plain',iron,0,.82,-4.08,2.26,.11,.13)
+ for(const s of sides){
+  m.box('brass',brass,s*.66,.85,-4.11,.92,.081,.14)
+  for(const v of sides){
+   const x=s*.66+v*.392
+   m.cord([[x,.86,-4.13],[x,.87,-5.32],[x,1.14,-6.54]],.034,0x422418)
+  }
+  m.cord([[s*.22,1.73,-3.72],[s*.99,1.45,-5.54],[s*.94,1.67,-6.56]],.019,0x422418)
+ }
+ m.box('plain',green,0,.62,0,2.21,.32,7.46)
+ m.box('plain',green,0,.94,0,2.13,.83,5.48)
+ m.box('plain',lime,0,2.89,0,2.31,.26,7.72)
  m.box('plain',iron,0,3.15,0,2.34,.1,7.8)
- m.box('oak',green,0,3.25,0,1.69,.19,5.63)
+ m.box('plain',green,0,3.25,0,1.69,.19,5.63)
  for(const s of sides){
   const f=m.at(0,0,0,s<0?PI:0)
-  f.box('oak',green,0,.91,3.68,2.12,.79,.13)
+  f.box('plain',green,0,.91,3.68,2.12,.79,.13)
   destination(f.at(0,2.72,3.92),vote,market)
   poster(f.at(0,.93,3.82),vote)
   f.box('plain',brass,0,1.71,3.68,2.14,.06,.15)
@@ -289,18 +300,22 @@ export function omnibus(m,vote,market){
    f.round('brass',brass,u,1.75,3.68,.043,1.14,.043,8)
    f.box('plain',iron,u*.81,1.19,3.76,.29,.33,.18)
    f.panel('lit',lime,u*.81,1.26,3.86,.21,.22)
-   f.box('oak',oak,u*.96,.36,3.13,.58,.16,.89)
-   f.box('oak',lime,u*.96,.9,2.72,.12,2.03,.12)
-   f.box('oak',oak,u*.72,1.14,0,.41,.21,4.95)
+   f.box('plain',oak,u*.96,.36,3.13,.58,.16,.89)
+   f.box('plain',lime,u*.96,.9,2.72,.12,2.03,.12)
+   f.box('plain',oak,u*.72,1.14,0,.41,.21,4.95)
   }
   const side=m.at(0,0,0,s*PI/2)
+  for(let i=-2;i<=2;i++){
+   side.box('plain',0x34645b,i*1.05,1.13,1.081,.94,.39,.027)
+   for(const y of [1.13,1.5])side.box('brass',brass,i*1.05,y,1.099,.94,.021,.016)
+  }
   for(const y of [1.03,1.62])side.box('brass',brass,0,y,1.08,5.42,.042,.05)
-  for(let i=-3;i<=3;i++)side.box('oak',lime,i*.89,1.76,1.02,.1,1.16,.14)
+  for(let i=-3;i<=3;i++)side.box('plain',lime,i*.89,1.76,1.02,.1,1.16,.14)
   for(const x of [-2.21,2.21]){
    const point=i=>[x+.56*sin(i*PI/10),.58+.56*cos(i*PI/10),.97]
    for(let j=0;j<20;j++){
     side.beam('plain',iron,point(j),point(j+1),.106,.178)
-    if(j%2===0)side.beam('oak',green,[x,.58,.97],point(j),.075)
+    if(j%2===0)side.beam('plain',green,[x,.58,.97],point(j),.075)
    }
    side.tube('brass',brass,[[x,.58,.83],[x,.58,1.13]],.138,10)
   }

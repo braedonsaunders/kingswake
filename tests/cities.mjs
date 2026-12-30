@@ -270,6 +270,12 @@ test('the duck and the hat share one ballot, and the count pays once through eit
 })
 
 test('both public squares and the quay have separate shifts with clear routes',()=>{
+ const market=city.squares.find(q=>q.ward===4)
+ assert.equal(market.stalls.length,8)
+ for(const q of city.squares)if(q.bus){
+  assert.equal(q.team.length,2)
+  for(const {x,z} of q.team)assert.ok(siteBlocked(q.x+x,a.height(q.x+x,q.z+z),q.z+z))
+ }
  const watch=quayWatch(city,city.lots.filter(b=>b.mark))
  const outside=t=>watch.filter(q=>q.job!=='clerk'&&quayLife(q,t,{})).length
  assert.ok(outside(395)>=25&&outside(1670)<outside(395))
