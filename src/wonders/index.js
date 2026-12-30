@@ -1,3 +1,4 @@
+import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
 import {goose} from './goose.js'
@@ -44,7 +45,7 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
-const models={'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
+const models={'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
  models[pr.custom](m,far,kit)

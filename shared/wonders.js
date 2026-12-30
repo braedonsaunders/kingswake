@@ -65,6 +65,14 @@ function landmark(s,pr,built){
   act('tow','tow','Take his boat in tow',[0,1.8,0],{reach:5,to:{x:0,z:0},lines:'He draws the coat over his ears.',finish:'“Leave him by the steps, please.”'})
   act('board','board','Sit in the stern',[0,-1.6,0],{reach:4,lines:'He makes room without waking.'})
   break
+ case 'cord-map':
+  s.clear.push({...from(pr,0,0),a,w:43,d:19,lawn:true})
+  break
+ case 'echo-rock':
+  s.tall=21
+  for(let i=-6;i<=6;i++)post(i*2.25,.065*(i*2.25)**2,2.32,18)
+  for(const f of [-1,1])for(let i=0;i<12;i++)post(f*(7+.67*i),7+i*.64,1.6,1.3)
+  break
  case 'goose':
   for(const f of [-1,1])post(f*3,0,.16,1.5)
   act('biscuit','bribe','Offer a biscuit',[0,1,0],{cost:{food:1},sound:'goose',short:'She inspects the empty hand.',lines:['She lifts the bar.','She counts the crumbs.']})

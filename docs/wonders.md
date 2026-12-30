@@ -61,3 +61,8 @@ doings:[{id:'board',lines:['“Keep your thumb there.”','“You may take your 
 ## The Slow Echo
 
 Give each possible shout its own place to stand a few steps apart. Each is a fixed choice, for example `{id:'ferry',do:'shout',words:'Hold the ferry!',x:3,z:0,lines:'The water goes on running.'}`. Omit the label for a prompt quoting the exact words. Others hear the call. One full lake day later the gorge gives it back to anyone within 14 m of a shouting place. No action needed. It keeps the last 32 calls for a day after they fall due. No typed words are accepted.
+
+## Survey and gorge
+
+* `custom:'cord-map'` lays out forty metres of shore between red and white survey poles. Allow 44 × 20 m of fairly level ground. The tripod is at (4,4), the approach from +Z. Add your own doing and surveyor.
+* `custom:'echo-rock'` gives a dry gorge a granite wall. The rock spans x from -16 to 16. The wings run out to z=16. Stand between them at (0,8), facing -Z. Leave 36 × 24 m. Give it your own shout marks.
