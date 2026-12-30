@@ -2,7 +2,7 @@ import {kinds,garments,styleOf,facesFor} from './kinds.js'
 // What everybody has in the chest at the foot of the bed, and the vats it was
 // dyed in. A person has a shirt or a gown, something on their legs, perhaps
 // something over it, and a head of hair; each of them takes a dye of its own.
-const wool={linen:0xd6cab0,cream:0xc4b18c,oat:0xa8916c,stone:0x8b8880,slate:0x55595e,coal:0x37383c,walnut:0x57412e,tan:0x86673f,rust:0x8c4627,madder:0x8b2f28,wine:0x5b2331,ochre:0xb0812b,moss:0x5f6a37,pine:0x33472f,teal:0x2e5858,indigo:0x2b3e61,sky:0x6c8aa0,plum:0x573f5d,rose:0xa3666a,straw:0xc2a35a}
+const wool={linen:0xd6cab0,cream:0xc4b18c,oat:0xa8916c,stone:0x8b8880,slate:0x55595e,coal:0x37383c,walnut:0x57412e,tan:0x86673f,rust:0x8c4627,madder:0x8b2f28,wine:0x5b2331,ochre:0x906f48,moss:0x5f6a37,pine:0x33472f,teal:0x2e5858,indigo:0x2b3e61,sky:0x6c8aa0,plum:0x573f5d,rose:0xa3666a,straw:0xc2a35a}
 // Plant dyes on homespun: never quite as loud as the name of the colour.
 const mute=h=>{const c=[h>>16,h>>8&255,h&255],g=c[0]*.3+c[1]*.59+c[2]*.11;return c.reduce((n,v)=>n*256+Math.round((g+(v-g)*.66)*.84),0)}
 const of=s=>s.split(' ').map(n=>mute(wool[n]))

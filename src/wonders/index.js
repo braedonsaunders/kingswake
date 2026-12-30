@@ -1,11 +1,13 @@
 import {stakeRate} from './voices.js'
 import {liftDeck} from './motion.js'
 import {instruments} from './instruments.js'
+import {postMarks} from './postMarks.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
 import {evaporator,skein} from './year.js'
 import {reels,churn,candles} from './shorework.js'
+import {barberStump,choirShell,pikeNotchPost,oxCollarPost,snowGaugeMast,shoalBeaconLens,railAnvilForge,shingleHorse,sleighRunners,whirlpoolKeg} from './weakStops.js'
 import {boiler,cedarPipe} from './steam.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
@@ -19,7 +21,7 @@ import {light} from './light.js'
 import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
 import {registerProp} from '../settle/registry.js'
-import {doors,oddThings,wonderHeight} from '../../shared/wonders.js'
+import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
 import {from} from '../../shared/plan.js'
 import {markAt} from '../../shared/sites.js'
@@ -97,11 +99,15 @@ registerProp('lifting-bar',(kit,pr)=>{
   arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
  }
 })
-// These live with the dated props, out of the year-round skyline.
+// Near props only: dated seasonal props never enter the year-round distant batch.
 registerProp('maple-evaporator',evaporator)
 registerProp('goose-skein',skein)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
+ 'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
+ 'ox-collar-post':oxCollarPost,'snow-gauge-mast':snowGaugeMast,'shoal-beacon-lens':shoalBeaconLens,
+ 'rail-anvil-forge':railAnvilForge,'south-shingle-horse':shingleHorse,'sleigh-runners':sleighRunners,
+ 'whirlpool-keg':whirlpoolKeg,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,
@@ -115,6 +121,7 @@ function model(b,s,pr,far,kit){
 for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))
 export function distantWonders(b,s){
  for(const pr of s.settle.props||[]){
+  if(pr.days)continue
   if(pr.custom==='doors')field(b,s,pr,true)
   else if(Object.hasOwn(models,pr.custom))model(b,s,pr,true)
  }
@@ -131,20 +138,27 @@ export function wonderLife(kit,life){
   }
  }
  const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit),tools=instruments(kit)
- const animal=woodland(kit)
- if(!animal&&!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
+ const animal=woodland(kit),mail=postMarks(kit)
+ if(!animal&&!glass&&!mail&&!kit.turn&&!kit.seasonal?.length&&!s.marks.some(m=>m.doing))return life
  return {
   // The stage owns the glass. Its palette lasts across visits.
-  dispose(){animal?.dispose();kit.close?.();life.dispose?.()},
+  dispose(){animal?.dispose();mail?.dispose?.();kit.close?.();life.dispose?.()},
   update(env){
    if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
-   life.update(env);animal?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
+   if(kit.seasonal)for(const o of kit.seasonal){
+    const on=inDays(o.days,env.g.w)&&env.d<=400
+    if(o.group.visible&&!on)o.hide?.(env)
+    o.group.visible=on
+    if(on)for(const fn of o.ticks)fn(env)
+   }
+   life.update(env);animal?.update(env);mail?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
    }
   },
   event(e){
+   if(kit.seasonalEvents)for(const fn of kit.seasonalEvents)fn(e)
    const m=s.marks.find(m=>m.id===e.mark),d=m?.doing,q=g.walker
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
@@ -157,6 +171,27 @@ export function wonderLife(kit,life){
     }
     g.sound?.emit('metal',{at,v:.25,rate:bronze?.68:.44})
    }
+   if(d.id==='whistle-reel'){
+    g.sound?.emit('bell-ship',{at,rate:1.35,v:.4,delay:.05,r:90,tune:true})
+    g.sound?.emit('bell-ship',{at,rate:1.52,v:.32,delay:.18,r:90,tune:true})
+    g.sound?.emit('dog-bark',{at,v:.58,delay:.45,r:90})
+   }
+   if(d.id==='sing-louder'||d.id==='call-sauna'){
+    const triad=d.id==='sing-louder'?[.75,.94,1.12]:[.84,1.05,1.26]
+    for(const [i,rate] of triad.entries()){
+     g.sound?.emit('note0',{at,rate,v:.22,delay:i*.08,tune:true})
+     g.sound?.emit('note0',{at,rate,v:.13,delay:.72+i*.08,tune:true})
+    }
+   }
+   if(d.id==='check-notch')g.sound?.emit('raven',{at,v:.45,delay:.38,r:120})
+   if(d.id==='read-snow-mark')g.sound?.emit('metal',{at,rate:1.24,v:.4,delay:.35,r:80,tune:true})
+   if(d.id==='trim-beacon')g.sound?.emit('gull',{at,v:.42,delay:.52,r:140})
+   if(d.id==='ring-rail'){
+    g.sound?.emit('parry',{at,rate:1.32,v:.5,delay:0,r:140,tune:true})
+    g.sound?.emit('metal',{at,rate:1.48,v:.36,delay:.08,r:140,tune:true})
+   }
+   if(d.id==='pace-runners')g.sound?.emit('bell-ship',{at,rate:1.65,v:.38,delay:.22,r:90,tune:true})
+   if(d.id==='pull-chain')g.sound?.emit('splash',{at,v:.52,delay:.38,r:90})
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
    tools?.strike(m)
    if(d.do==='play'&&d.note!=null){

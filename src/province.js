@@ -100,7 +100,7 @@ export async function province(renderer,chart,g,api){
  g.ports=chart.ports
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
- dressBeasts(renderer);bringRides(renderer)
+ dressBeasts(renderer,quality);bringRides(renderer)
  warmHarness(scene);warmStandard(scene)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
@@ -304,9 +304,13 @@ export async function province(renderer,chart,g,api){
   const {rain,storm,flash,visibility}=sea.uniforms
   if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
    // Subtle stand-specific light and damp mist when walking through the bush.
-   const inBush=helm.ashore&&!isDeep&&!g.swimmer?.active&&g.mode==='play'&&!covered()&&camera.position.y-Math.max(0,chart.fast(camera.position.x,camera.position.z))<22
-   const st=inBush&&chart.country?standAt(chart.country,camera.position.x,camera.position.z,camera.position.y):null
-   const L=st?.strength>.1?STAND_LIGHT[st.kind]:STAND_LIGHT.mixed,sw=st?.strength||0
+   // A skiff still uses the walking camera. The forest survey extends
+   // out into the lake, but its swamp mist must stop at the bank.
+   const inBush=helm.ashore&&!isDeep&&!g.swimmer?.active&&g.mode==='play'&&!covered()
+   const bankHeight=inBush?chart.fast(camera.position.x,camera.position.z):0
+   const coverAtEye=bankHeight>0?T.MathUtils.smoothstep(bankHeight,0,1.4)*(1-T.MathUtils.smoothstep(camera.position.y-bankHeight,14,22)):0
+   const st=coverAtEye&&chart.country?standAt(chart.country,camera.position.x,camera.position.z,camera.position.y):null
+   const L=st?.strength>.1?STAND_LIGHT[st.kind]:STAND_LIGHT.mixed,sw=(st?.strength||0)*coverAtEye
    const trSun=1+(L.sun-1)*sw,trSky=1+(L.sky-1)*sw,trR=1+(L.tint[0]-1)*sw,trG=1+(L.tint[1]-1)*sw,trB=1+(L.tint[2]-1)*sw
    const ar=(L.albedo>>16&255)/255,ag=(L.albedo>>8&255)/255,ab=(L.albedo&255)/255
    mood.sun=T.MathUtils.damp(mood.sun,trSun,2.2,dt);mood.sky=T.MathUtils.damp(mood.sky,trSky,2.2,dt)
@@ -366,6 +370,14 @@ export async function province(renderer,chart,g,api){
     const root=g.drawnHull(d.visitor)
     if(root)camera.rotation.y=root.rotation.y-d.yaw
    }
+   if(!d.hull&&!g.options.steadyDeck){
+    const r=g.steamers.list.find(l=>l.s.id===d.id)?.near?.rotation
+    if(r){
+     const c=Math.cos(d.yaw),s=Math.sin(d.yaw)
+     camera.rotation.z+=(r.z*c-r.x*s)*.28
+     camera.rotation.x+=(r.x*c+r.z*s)*.18
+    }
+   }
    camera.updateMatrixWorld()
    inside=indoors(camera.position)
   }
@@ -416,7 +428,7 @@ export async function province(renderer,chart,g,api){
    camera.rotation.x+=.21*Math.sin(Math.PI*2*t)-.21*Math.sin(Math.PI*t)
    camera.rotation.z+=.047*Math.sin(2*Math.PI*t)
   }
-  if(q.row)g.skiffs.pose(camera,q)
+  if(q.row)g.skiffs.pose(camera,q,dt)
   g.footsteps?.ease(camera)
   // A hand on each stile: the weight goes from one side to the other.
   if(q.rung){const s=Math.sin(q.y*5.2);camera.rotation.z+=.016*s;camera.position.y+=.02*Math.abs(s)}
@@ -445,7 +457,7 @@ export async function province(renderer,chart,g,api){
   if(g.wounds?.on)g.wounds.pose(camera,floor)
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.odd?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
-  isle.pose(camera,dt);if(q.deck?.hull)g.boarders.lean(camera);g.boarders?.pose(camera)
+  isle.pose(camera,dt);if(q.deck?.hull&&!g.options.steadyDeck)g.boarders.lean(camera);g.boarders?.pose(camera)
   if(g.night?.pose(camera))eye=-1000
   g.transport.draw(scene,chart,dt,q)
   if(q.ride)g.transport.camera(camera,chart)

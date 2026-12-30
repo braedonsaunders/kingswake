@@ -122,7 +122,8 @@ export function probeGrid(g,faces,quality){
  const extent=vec3(24,12,24),map=storage(volume,'vec4',volume.count).toReadOnly()
  const centre=new T.Vector3(),anchor=uniform(centre).setGroup(renderGroup)
  const frame=new Float32Array(32+20*4),land=new Float32Array(width*width)
- let state,old=-1,slice=0
+ const sampled=new Float32Array(frame.length)
+ let state,deferred=false,old=-1,slice=0,remaining=0,surveyed=0,version,cave
  function setup(renderer,depth){
   renderer.backend.createStorageAttribute(volume)
   const {backend}=renderer,{device}=backend
@@ -138,9 +139,8 @@ export function probeGrid(g,faces,quality){
    const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint}})
    const entries=items.flatMap((item,binding)=>item?[{binding,resource:item.createView?item.createView({mipLevelCount:1}):{buffer:item}}]:[])
    const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries})
-   return (encoder,x,y=1)=>{
-    const pass=encoder.beginComputePass({label:entryPoint})
-    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y);pass.end()
+   return (pass,x,y=1)=>{
+    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y)
    }
   }
   Promise.all([build('walls',[params,voxels,gpu.positions,gpu.colours]),
@@ -168,11 +168,15 @@ export function probeGrid(g,faces,quality){
   }
   return n
  }
- function update(renderer,eye,sun,lights,enabled){
+ function update(renderer,eye,sun,lights,enabled,lampsChanged=false){
   if(!state)state=setup(renderer,sun.maps.near.depthTexture)
   if(!state.gather)return
   const {device,params,voxels,terrain,walls,gather,target}=state
   const jump=old<0||centre.distanceToSquared(eye)>64
+  // Leave the lamp atlas this frame when its casters change. A moving
+  // lantern must not starve the probes, and a new room needs light now.
+  deferred=lampsChanged&&!deferred&&!jump
+  if(deferred)return
   const moved=jump||centre.distanceToSquared(eye)>step*step*4
   if(moved){
    centre.copy(eye).divideScalar(step).round().multiplyScalar(step)
@@ -186,22 +190,43 @@ export function probeGrid(g,faces,quality){
   frame.set(lightData.subarray(0,8),20)
   // Only daylight admitted by a mouth reaches a buried wall.
   if(g.walker?.cave)frame.fill(0,24,27)
-  frame.set([slice,sources(g.scene,lights,enabled)],28)
+  const n=sources(g.scene,lights,enabled),rebuild=moved||old!==faces.revision
+  if(moved||version!==g.shore.version||cave!==g.walker?.cave){
+   surveyed=0
+   version=g.shore.version;cave=g.walker?.cave
+  }
+  // Stop after a complete sweep in steady light. Compare against the last
+  // sweep's starting values so even a slowly moving sun eventually wakes it.
+  let changed=rebuild||!surveyed||sampled[29]!==n
+  for(let i=20;!changed&&i<27;i++)changed=Math.abs(frame[i]-sampled[i])>(i<23?.003:.012)
+  for(let i=32;!changed&&i<32+n*4;i++)changed=Math.abs(frame[i]-sampled[i])>(i%4===3?.25:.03)
+  frame[28]=slice;frame[29]=n
+  if(changed){
+   sampled.set(frame)
+   remaining=width
+  }
+  if(!remaining)return
+  remaining--
   device.queue.writeBuffer(params,0,frame)
   const wrap=n=>(Math.round(n/step)%width+width)%width,z=(wrap(frame[18])+slice)%width
-  const start=wrap(frame[16])
-  for(let x=0;x<width;x++){
-   land[z*width+(start+x)%width]=g.walker?.cave?-1e5:g.shore.height(frame[16]+(x+.5)*step,frame[18]+(slice+.5)*step)
+  if(!(surveyed&1<<slice)){
+   const start=wrap(frame[16])
+   for(let x=0;x<width;x++){
+    land[z*width+(start+x)%width]=cave?-1e5:g.shore.height(frame[16]+(x+.5)*step,frame[18]+(slice+.5)*step)
+   }
+   device.queue.writeBuffer(terrain,z*width*4,land,z*width,width)
+   surveyed|=1<<slice
   }
-  device.queue.writeBuffer(terrain,z*width*4,land,z*width,width)
   const encoder=device.createCommandEncoder()
-  if(moved||old!==faces.revision){
+  if(rebuild){
    old=faces.revision
    faces.upload(device)
    encoder.clearBuffer(voxels)
-   if(faces.count)walls(encoder,Math.ceil(faces.count/192))
   }
-  gather(encoder,width/8,height/4)
+  const pass=encoder.beginComputePass({label:'Bounced light'})
+  if(rebuild&&faces.count)walls(pass,Math.ceil(faces.count/192))
+  gather(pass,width/8,height/4)
+  pass.end()
   device.queue.submit([encoder.finish()])
   slice=(slice+1)%width
  }

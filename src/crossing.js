@@ -1,4 +1,5 @@
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
+import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {fallStep,headroom} from '../shared/deckJump.js'
@@ -123,12 +124,20 @@ export async function crossing(g,view,api){
   if(g.p.ship.active)return api.board()
   if(g.canBoard())transfer('board')
  }
+ // Put the last stroke on the wire before asking to climb. Once
+ // aboard, a late swimming packet can pull us back over the side.
+ function takeHold(go){
+  if(boarding>g.clock)return
+  if(g.walker?.swim)pose()
+  boarding=g.clock+3
+  go()
+ }
  // A clan friend's ship lying near enough to get aboard.
  function friendShip(q){
   for(const o of g.players||[]){
    if(!friendly(o,g.p))continue
    const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
-   return {text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go(){if(boarding>g.clock)return;boarding=g.clock+3;send('mate',{op:'aboard',id:o.id})}}
+   return {text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
   }
   return null
  }
@@ -247,6 +256,7 @@ export async function crossing(g,view,api){
  // be carried away is asked of the server.
  async function handle({site,mark}){
   if(site.small&&!site.way&&g.odd.use(site,mark))return
+ if(mark.doing?.do==='ledger')return openLedger(g,site,mark,api)
   if(site.settle&&mark.talk&&g.jobs?.talkPerson(site.id,mark.id,mark.face,()=>api.converse(site,mark)))return
   if(mark.talk)return api.converse(site,mark)
   if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded)){try{await ensureSiteText(site)}catch{return}}
@@ -275,12 +285,17 @@ export async function crossing(g,view,api){
    if(!sc&&g.p?.travel){q.x=g.p.travel.x;q.y=g.p.travel.y;q.z=g.p.travel.z;q.cave=g.p.travel.cave}
   }
  }
+ // A show on the road or the water can be hailed from a long way off, so it has
+ // to wait for whatever is at hand: a wheel, a door, somebody being looked at.
  function offer(danger){
+  const own=atHand(danger),q=g.walker
+  if(own&&!own.soft||!q||g.odd.busy||danger||q.ride||g.p.doing)return own
+  return g.shows?.offer(q,send)||own
+ }
+ function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
   if(p.doing?.track)return {text:'Step off',go:()=>send('doing')}
-  const company=!danger&&!q.ride&&!p.doing&&g.shows?.offer(q,send)
-  if(company)return company
   syncCart(q)
   const ride=g.transport.offer(q)
   if(ride)return ride
@@ -291,7 +306,7 @@ export async function crossing(g,view,api){
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   const bag=lootOffer(g,chart,q);if(bag)return bag
   if(q.deck)return g.steam.offer(q)
-  if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>send('cabin',{op:'climb'})}
+  if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
    const pos=shipLocal(p.ship,q),cabin=pos&&cabinOffer(g,{...pos,pitch:q.pitch,posture:q.posture});if(cabin)return cabin
@@ -448,7 +463,8 @@ export async function crossing(g,view,api){
     }
    }
   }
-  const skiff=g.skiffs.entry(q);if(skiff)add(dry?1.6:3.2,dry?skiff:null,skiff)
+  const skiff=g.skiffs.entry(q)
+  if(skiff)add(dry?1.6:3.2,dry?skiff:null,q.swim?{...skiff,go:()=>takeHold(skiff.go)}:skiff)
   if(danger||!dry)return best
   const board=g.steamers?.times.near(q)
   if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})

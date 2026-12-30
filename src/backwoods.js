@@ -169,10 +169,10 @@ export function crib(b,x,z,w,d,y0,y1,{r=.15,seed=1}={}){
  const m=max(2,round(w*d*.9));for(let i=0;i<m*2;i++)boulder(b,x+(hash(i,seed)-.5)*(w-.5),y0+(y1-y0)*(.2+.62*(i/(m*2))),z+(hash(i+9,seed)-.5)*(d-.5),.7+.4*hash(i,2),.55,.7,{seed:i+seed,fine:1,planes:10,moss:0,tint:0x9c968b})
 }
 // Planks from a to b, w wide with their tops at y, on posts or on cribs.
-export function dock(b,a,c,w,y,ground,{cribs=0,posts=2.6,seed=1,worn=grey,rail=0,y1=y}={}){
+export function dock(b,a,c,w,y,ground,{cribs=0,posts=2.6,seed=1,worn=grey,rail=0,y1=y,skip=-1}={}){
  const L=hypot(c[0]-a[0],c[1]-a[1]),t=Math.atan2(c[0]-a[0],c[1]-a[1]),m=b.at(a[0],0,a[1],t),n=round(L/.2),Y=s=>y+(y1-y)*s/L
  const bed=(u,s)=>{const x=a[0]+cos(t)*u+sin(t)*s,z=a[1]-sin(t)*u+cos(t)*s;return ground(x,z)}
- for(let i=0;i<n;i++){const s=(i+.5)*L/n;m.at(0,0,s,(hash(i,seed)-.5)*.012).box('oak',worn[floor(hash(i,seed+3)*4)],(hash(i,5)-.5)*.05,Y(s)-.05,0,w+.06*hash(i,8),.05,L/n-.012,.75)}
+ for(let i=0;i<n;i++){if(i===skip)continue;const s=(i+.5)*L/n;m.at(0,0,s,(hash(i,seed)-.5)*.012).box('oak',worn[floor(hash(i,seed+3)*4)],(hash(i,5)-.5)*.05,Y(s)-.05,0,w+.06*hash(i,8),.05,L/n-.012,.75)}
  for(const f of [-1,1])m.beam('oak',0x6b6256,[f*(w/2-.15),y-.14,0],[f*(w/2-.15),y1-.14,L],.12,.17)
  if(cribs)for(let s=1;s<L;s+=cribs){const g=min(bed(0,s),bed(-w/2,s),bed(w/2,s));if(g<Y(s)-.5)crib(m,0,s,w-.3,min(2,cribs*.45),g-.2,Y(s)-.22,{seed:round(s)})}
  else for(let s=.4;s<=L;s+=posts)for(const f of [-1,1]){const g=bed(f*w/2,s);log(m,[f*w/2,g-.4,s],[f*w/2,Y(s)+(rail?1:.35*hash(s,f+2)),s],.085,{tint:grey[floor(hash(s,f+4)*4)]})}

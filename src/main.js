@@ -271,21 +271,22 @@ g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.shops=makeShops(g,{send,note,modal,page:()=>menuPage='shop',active:()=>menuPage==='shop'&&g.mode==='dialog'})
-g.doorstep=makeDoors(g,{send,note,show:showNotices})
+g.doorstep=makeDoors(g,{send,note,show:showNotices,letter})
 function warrantArm(k){
  if(!k)return ''
  const label=k==='steel'?'Steel blade':title({gear:{}},k)
  return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
 }
-function showNotices(name,{trade,steamer,jobs,bills=[]}){
+function showNotices(name,{trade,steamer,jobs,bills=[],mail=[]}){
  menuPage='letter'
+ const post=mail.length?'<div class="shore-town">Mail waiting for you<small>Post from the lake</small></div>'+mail.map(m=>'<div class="card road-entry"><div class="label">'+escaped(m.from)+' · '+escaped(m.place)+'</div><strong>'+escaped(m.head)+'</strong><span class="desc">'+escaped(m.summary)+'</span>'+btn(m.read?'Read again':'Read letter','post/'+m.id,'small')+'</div>').join(''):''
  const pinned=bills.length?'<div class="shore-town">Pinned by the gate<small>Noted in your Lake Book</small></div>'+bills.map(b=>'<div class="card road-entry"><div class="label">'+escaped(b.kind)+'</div><strong>'+escaped(b.head)+'</strong><span class="desc">'+escaped(b.body)+'</span><span class="hint">'+escaped(b.by)+'</span></div>').join(''):''
  const notices=jobs.map((q,i)=>{
   const km=(distance(g.walker,q)/1000).toFixed(1)
   return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
  }).join('')
- const head=pinned&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
- modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
+ const head=(post||pinned)&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
+ modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+post+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
 g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
 g.seats=makeSeats(g,{send,note})
@@ -611,7 +612,7 @@ function options(){
  <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
  <div class="hint">${view?'Only you see this month, in the air and on the ground. You can walk on its ice. The date of the lake stays the same for everybody.':'You can choose a month once you are on the lake.'}</div></div>
  </div>
- <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('vibration','Controller vibration')}
+ <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('steadyDeck','Reduce boat motion')+tick('vibration','Controller vibration')}
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label>
  <h3>Buttons &amp; keys</h3><label class="pick"><span>Control hints</span><select id="controlHints"><option value="brief">Brief</option><option value="always">Always</option><option value="off">Off</option></select></label>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('controlHints').value=settings.controlHints
@@ -1042,6 +1043,7 @@ function trigger(k){
  else if(k.startsWith('confirm-')){ocean.move('salvage',{id:+k.slice(8)});journal('Settlement')}
  else if(k==='queue')journal('Settlement')
  else if(k.startsWith('notice/')){g.doorstep.choose(+k.slice(7));resume()}
+ else if(k.startsWith('post/')){g.doorstep.openLetter(k.slice(5))}
  else if(k.startsWith('road/')){
   const c=byRoad.get(k.slice(5))
   if(!c)return

@@ -2,7 +2,7 @@ import {BackSide} from 'three/webgpu'
 import {If,vec2,vec3,vec4,float,mix,smoothstep,min,max,uv,attribute,materialReference,uniformTexture,
  positionLocal,normalLocal,positionWorld,normalWorldGeometry,normalView,normalViewGeometry,
  cameraViewMatrix,negateOnBackSide,normalMap,materialMetalness,materialRoughness,diffuseColor} from 'three/tsl'
-import {noise,shelter,wetness,worldBias} from './lightField.js'
+import {noise,roomLight,wetness,worldBias} from './lightField.js'
 
 // Run before three applies bones, batching and instance matrices. Shadow
 // casters and the colour pass must see the very same bent branch.
@@ -68,7 +68,7 @@ export function bump(node,kw){
 export function weather(m,state,builder){
  const at=positionWorld,flat=builder.isFlatShading()?normalViewGeometry:negateOnBackSide(normalViewGeometry)
  const wall=flat.transformNormalByInverseViewMatrix(cameraViewMatrix)
- state.room=shelter(state.physical?at.add(wall.mul(.4)):at).toVar()
+ state.room=roomLight(state.physical?at.add(wall.mul(.4)):at).toVar()
  if(!state.physical)return
  const normal=normalView.transformNormalByInverseViewMatrix(cameraViewMatrix)
  const metal=m.kw?.metal?m.metalnessNode=m.kw.metal({metal:materialMetalness,at,normal,uv:uv()}).toVar():materialMetalness

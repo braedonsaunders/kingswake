@@ -1,6 +1,6 @@
 import {complexion} from './webgpu/livingCloth.js'
 import * as T from 'three'
-import {transcoder,adopt,copyMips,queueUpload} from './surfaces.js'
+import {transcoder,layerView,queueUpload} from './surfaces.js'
 import {heads,garments,headNo} from './kinds.js'
 import {loadKtx2Progressive} from './ktxStream.js'
 import {PRI,isCurtain} from './streamQueue.js'
@@ -12,9 +12,12 @@ let gpu
 export const bringCloth=renderer=>{gpu=renderer}
 const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather','mail','quilt','fur']
 // How the plain ones fall, which nobody has painted: 1 gathered linen, 2 a laced bodice, 3 a skirt, 4 an apron out of the press, 5 trousers.
-const falls={shirt:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
+// The jersey sheet paints the same broad rings over the torso and
+// the sleeves. Work its fine chest stripes into plain cloth instead.
+const layerOf=n=>n==='stripes'?null:garments[n]?.layer
+const falls={shirt:1,stripes:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
 // For each garment: where its picture is, how it is woven, how many metres go into the picture, and how it falls.
-const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(w.layer??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
+const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(layerOf(n)??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
 const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
 export const cloths=[stack(),stack()];cloths[0].colorSpace=T.SRGBColorSpace
 const clothsHi=[stack(),stack()];clothsHi[0].colorSpace=T.SRGBColorSpace
@@ -50,7 +53,7 @@ function layArr(arr,targets,k,layer,real,maxW=0){
 export function fetchCloth(list){
  if(!gpu)return
  for(const n of list){
-  if(asked.has(n))continue;asked.add(n);const skin=n==='m'||n==='w',layer=skin?(n==='m'?0:1):garments[n]?.layer;if(layer==null)continue
+  if(asked.has(n))continue;asked.add(n);const skin=n==='m'||n==='w',layer=skin?(n==='m'?0:1):layerOf(n);if(layer==null)continue
   const u=skin?'/folk/skin-'+n:'/folk/wear/'+n,k=transcoder(gpu)
   const defer=!skin&&isCurtain()
   const opts={priorityLow:PRI.FIRST,priorityFull:skin?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
@@ -86,27 +89,12 @@ const blankPage={maps:nobody.map(t=>{
  m.colorSpace=t.colorSpace;m.needsUpdate=true
  return m
 })}
-const faces=new Map(),pages=new Map()
-// Pack portraits as they arrive. A low-resolution face can be drawn while
-// the full picture is still travelling, on a page of its own resolution.
-function portrait(f,c,n){
- adopt(f.map,c);adopt(f.normal,n);f.ready=true
- f.page=null
- // Hair or a close-up can upload the individual map before the first
- // crowd draw. Fill the atlas while its decoded pixels are still here.
- seat(f,f.side??T.FrontSide)
-}
-function seat(f,side){
- if(f.page&&f.page!==blankPage)return
- f.side=side
- const {map:c,normal:n}=f
- if(!f.ready){
-  f.map.onUpdate?.()
-  f.page=blankPage;f.layer=0
-  return
- }
- if(!gpu?.backend?.device)return
- const key=[side,c.image.width,n.image.width,c.format,n.format].join('/'),depth=8
+const faces=new Map(),pages=new Map(),close=[]
+// Keep a street view of everyone who has arrived. Only the nearest
+// people need the two finest colour levels. A close-up can borrow a
+// layer from somebody who has gone, without moving any other face.
+function fill(c,n,depth){
+ const key=[c.image.width,n.image.width,c.format,n.format,depth].join('/')
  let page=pages.get(key)
  if(!page||page.used===depth){
   const maps=[stack(),stack()],targets=[]
@@ -117,42 +105,80 @@ function seat(f,side){
   }
   page={maps,targets,used:0};pages.set(key,page)
  }
- const layer=page.used++
+ return {page,layer:page.used++,key}
+}
+function write({page,layer},c,n){
  layArr(page.maps,page.targets,0,layer,c)
  layArr(page.maps,page.targets,1,layer,n)
- // A close-up or a different hairstyle may need one head on its own.
- // Copy it back out of this page on demand instead of keeping both sets
- // of colour and normal mips on the CPU for every townsperson.
- for(const [i,t] of [c,n].entries()){
-  t.mipmaps=t.mipmaps.map(({width,height})=>({data:null,width,height}))
-  t.source.dataReady=false
-  t.onUpdate=()=>{
-   const {backend}=gpu,encoder=backend.device.createCommandEncoder()
-   copyMips(encoder,page.targets[i],backend.get(t).texture,t.mipmaps,layer)
-   backend.device.queue.submit([encoder.finish()])
-  }
+}
+function street(t){
+ const skip=t.mipmaps.findIndex(m=>m.width<=512)
+ if(skip<=0)return t
+ const mipmaps=t.mipmaps.slice(skip),{width,height}=mipmaps[0]
+ return {image:{width,height},format:t.format,type:t.type,mipmaps}
+}
+function portrait(f,c,n,full){
+ if(!gpu?.backend?.device)return
+ const colour=street(c),normal=street(n)
+ if(!f.street||f.street.page.maps[0].image.width!==colour.image.width){
+  f.street=fill(colour,normal,8)
+  write(f.street,colour,normal)
  }
+ f.large=colour!==c
+ if(full&&f.large&&f.near!=null&&gpu.info.calls-f.near<=60){
+  const key=[c.image.width,n.image.width,c.format,n.format,4].join('/')
+  let slot
+  for(const s of close)if(s.key===key&&gpu.info.calls-s.face.near>60&&(!slot||s.face.near<slot.face.near))slot=s
+  if(slot){
+   const old=slot.face
+   old.detail=null
+   point(old,old.street)
+  }else{
+   slot=fill(c,n,4)
+   close.push(slot)
+  }
+  write(slot,c,n)
+  slot.face=f;f.detail=slot
+ }
+ f.full=full
+ point(f,f.detail||f.street)
+}
+function point(f,{page,layer}){
  f.page=page;f.layer=layer
+ // A single head or another person's hair can sample its own layer
+ // directly. The atlas owns the allocation and all its mip levels.
+ for(const [i,t] of [f.map,f.normal].entries())layerView(t,page.maps[i],page.targets[i],layer)
+}
+function seat(f,near){
+ if(near)f.near=gpu.info.calls
+ if(!f.street){
+  if(!f.loading)loadFace(f.id,f,f.order)
+  f.page=blankPage;f.layer=0
+ }else if(near&&f.full&&f.large&&!f.detail&&!f.loading){
+  loadFace(f.id,f,f.order)
+ }
 }
 let facesAsked=0
 export function faceMaps(id){
  let f=faces.get(id);if(f)return f
- f={map:blankOf(true),normal:blankOf(false),ready:false,seat(side){seat(this,side)}};faces.set(id,f);if(!gpu)return f
+ f={id,map:blankOf(true),normal:blankOf(false),seat(near){seat(this,near)}};faces.set(id,f);if(!gpu)return f
  // Most townspeople stay in the crowd atlas. Beyond the first few
  // faces, wait until the close-up material actually needs this head.
- const n=++facesAsked
+ const n=f.order=++facesAsked
  if(n<=4)loadFace(id,f,n)
- else f.map.onUpdate=()=>{f.map.onUpdate=null;loadFace(id,f,n)}
+ else f.map.onUpdate=()=>{if(!f.loading)loadFace(id,f,n)}
  return f
 }
 function loadFace(id,f,n){
+ f.loading=true
  const u='/folk/heads/'+id,k=transcoder(gpu),defer=isCurtain()&&n>4
- const opts={priorityLow:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
+ const opts={skipLow:!!f.street,priorityLow:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
  Promise.all([loadKtx2Progressive(k,u+'.c.ktx2',opts),loadKtx2Progressive(k,u+'.n.ktx2',opts)]).then(([rc,rn])=>{
-  queueUpload(()=>{portrait(f,rc.tex,rn.tex)},'face-lo:'+id,{urgent:true})
-  if(!rc.full||!rn.full){
+  const full=rc.full&&rn.full
+  queueUpload(()=>{portrait(f,rc.tex,rn.tex,full);f.loading=!full},'face-lo:'+id,{urgent:true})
+  if(!full){
    Promise.all([rc.upgrade,rn.upgrade]).then(([hc,hn])=>{
-    queueUpload(()=>{portrait(f,hc,hn)},'face-hi:'+id,{heavy:true})
+    queueUpload(()=>{portrait(f,hc,hn,true);f.loading=false},'face-hi:'+id,{heavy:true})
    })
   }
  }).catch(e=>console.warn('No face '+id,e.message))
@@ -178,6 +204,9 @@ export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,si
  const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},hairMap:{value:hf?hf.map:nobody[0]},skinUV:{value:new T.Vector2(.25,.26)},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},hairMane:{value:new T.Vector4(...(hMane||[.1,.1,.1]),hMane?1:0)},hairCut:{value:new T.Vector4(h?.marks?.eyes?.[0]?.[1]||.82,h?.marks?.mid?.[2]||-.13,swap,bNo)},beardAt:{value:new T.Vector4(...(h?.marks?.mouth||[0,.75,-.15]),skinLayer)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},glove:{value:new T.Vector4(...(glove==null?[0,0,0]:lin(glove).toArray()),glove==null?0:1)},grinAt:{value:new T.Vector3(0,-9,0)},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
  m.defines={...m.defines,KW_FIGURE:1};m.userData.uniforms=own;m.userData.vats=vats
  m.userData.portrait=f
+ if(hf)m.userData.hair=hf
+ // Individual draws outside the batched crowd include the mirror.
+ m.onBeforeRender=()=>{f.seat?.(true);hf?.seat(true)}
  m.kw=complexion(own)
  return m
 }

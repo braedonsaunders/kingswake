@@ -1,3 +1,4 @@
+import {markings} from './webgpu/livingBatches.js'
 import {uniform,vec3,mix,smoothstep} from 'three/tsl'
 // Talking to whoever sells horses, motors and the flying boat: what stands in
 // the yard, what one's own would fetch, and having it brought here.
@@ -139,7 +140,7 @@ export function wayOut(id,v){
 export function coated(from,coat){
  const c=from.clone(),[hide,mane]=coats[coat].map(rgb=>uniform(new Color(...rgb)))
  c.defines={...from.defines}
- c.kw={...from.kw,key:'horse coat',colour:({colour})=>{
+ c.kw={...from.kw,key:'horse coat',markings:markings(hide,mane),colour:({colour})=>{
   const l=colour.dot(vec3(.3,.59,.11)),k=mix(mane.mul(l.mul(22).add(.55)),hide.mul(l.mul(.65/.13).add(.35)),smoothstep(.018,.075,l))
   return mix(k.min(.92),colour,smoothstep(.34,.6,l))
  }}

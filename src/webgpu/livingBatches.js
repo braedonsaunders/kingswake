@@ -23,7 +23,14 @@ const place=()=>{
  positionPrevious.assign(attribute('atNow','vec3').add(attribute('motion','vec4').xyz))
  return attribute('atNow','vec3')
 }
-function materialFor(o,store){
+// All the animals of one kind share a graph. Keep their individual
+// markings on the object, including when the first coat was a sample.
+export function markings(...nodes){
+ const dyes=nodes.map(n=>n.value)
+ nodes.forEach((n,i)=>n.onObjectUpdate(({object})=>object.markings?.[i]??dyes[i]))
+ return dyes
+}
+function materialFor(o,store,sheet){
  const source=o.material,{mode,head}=o.living
  // A figure's userData includes the tailor's meshes, which must not be cloned.
  const m=new source.constructor().copy(Object.assign(Object.create(source),{userData:{}}))
@@ -35,7 +42,7 @@ function materialFor(o,store){
    hair:varying(uniformArray(head.manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))})
  }
  const page=source.userData.portrait?.page
- if(mode===4&&page)kw=complexion(source.userData.uniforms,null,store.row(),page.maps)
+ if(mode===4&&page)kw=complexion(source.userData.uniforms,null,store.row(),page.maps,sheet)
  if(mode===0)kw=source.userData.posedCloth(store.row())
  if(mode===2||mode===3)m.vertexColors=true
  if(mode===5&&source.defines.KW_COAT){
@@ -60,6 +67,7 @@ const copy=(dst,at,src,start,n)=>{for(let j=0;j<n;j++)dst[at+j]=src[start+j]}
 
 export function livingBatches(scene,renderer,book){
  if(!renderer?.backend?.device||!scene.isScene)return
+ const faces=book.headSheet()
  const store=livingStore(renderer),{actors,bones,runs}=store,bits=new Uint32Array(actors.buffer)
  const root=new Group(),batches=new Map(),hidden=[],groups=[],figures=new Map()
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
@@ -67,18 +75,22 @@ export function livingBatches(scene,renderer,book){
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
-  if(mode===4)m.userData.portrait?.seat?.(m.side)
+  if(mode===4){
+   const near=bounds.center.distanceToSquared(cameraAt)<36
+   m.userData.portrait?.seat?.(near)
+   m.userData.hair?.seat(near)
+  }
   const page=mode===4&&m.userData.portrait?.page
-  const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
+  const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'?m.name:m.id):m.id
   let b=batches.get(key)
   if(!b){
    const coat=mode===5&&m.defines.KW_COAT&&(m.kw?.key||'plain')
-   const material=page&&figures.get(m.side)||coat&&coats.get(coat)||materialFor(o,store)
+   const material=page&&figures.get(m.side)||coat&&coats.get(coat)||materialFor(o,store,faces.sheet)
    const mesh=new Mesh(store.geometry(),material)
    if(coat){
     // The fur shader reads the material references at draw time. A new
     // species needs its own maps and tint, but the same shader graph.
-    mesh.coatNormal=m.normalMap
+    mesh.coatNormal=m.normalMap;mesh.markings=m.kw?.markings
     coats.set(coat,material)
     mesh.onBeforeRender=()=>{
      material.map=m.map
@@ -119,6 +131,10 @@ export function livingBatches(scene,renderer,book){
    actors[off+42]+=book.now.value*a[k+3]
    if(mode<=1){
     copy(actors,off+72,a,k+8,7)
+    if(mode===0&&who.seen?.walk){
+     const t=who.phase*6.283185
+     actors[off+95]=.74*(.82*Math.cos(t)+.36*Math.sin(t))
+    }
     if(mode===1){
      const {caps,lifts}=opts.head,hat=a[k+14]-1
      lifts[a[k+13]].toArray(actors,off+88)
@@ -146,13 +162,16 @@ export function livingBatches(scene,renderer,book){
    if(mode===4){
     const u=o.material.userData.uniforms,s=skeleton.bones[20]?.scale
     if(s)for(let j=0;j<3;j++)actors[off+92+j]=Math.min(1,Math.max(0,s.getComponent(j)-1))
+    actors[off+95]=o.userData.hem||0
     u.grinAt.value.toArray(actors,off+100)
     // Close figures have no grip matrix. Its first row holds the two
     // eye centres reflected about the nose, measured on this head.
     const data=o.material.userData,eye=data.cut?.marks?.eyes?.[1]
     if(eye){
      actors.set(eye,off+56)
-     actors[off+60]=heads[headNo(faceOf(data.kind,data.look))]?.age??1
+     const id=headNo(faceOf(data.kind,data.look))
+     actors[off+60]=heads[id]?.age??1
+     actors[off+61]=id
      const head=skeleton.bones[2].matrixWorld
      gaze.setFromMatrixPosition(head)
      const distance=Math.max(.2,gaze.distanceTo(cameraAt))
@@ -275,7 +294,7 @@ export function livingBatches(scene,renderer,book){
  }
  // The loading screen compiles the lake once. Give it both cuts of
  // clothing with neutral maps, before any tailor or portrait is ready.
- const warm=[]
+ const warm=[],hat=book.warmHat(root)
  for(const side of [FrontSide,DoubleSide]){
   const material=book.fabric({})
   material.side=material.shadowSide=side
@@ -283,8 +302,15 @@ export function livingBatches(scene,renderer,book){
   warm.push(b.mesh)
  }
  warm.push(batch({living:{mode:0},material:book.crowdCloth('town')}).mesh)
- warm.push(batch({living:{mode:1,head:book.headSheet()},material:book.crowdCloth('heads')}).mesh)
- for(const kind of ['horse','bear','beaver'])warm.push(batch({living:{mode:5},material:book.coatOf(kind)}).mesh)
+ warm.push(batch({living:{mode:1,head:faces},material:book.crowdCloth('heads')}).mesh)
+ for(const material of book.coats())warm.push(batch({living:{mode:5},material}).mesh)
+ // A basket is double sided and woven in vertex colours. Neither
+ // the hanging lantern nor the packed hammer can warm that layout.
+ for(const source of [book.basketCloth,book.iron]){
+  const material=source.clone()
+  material.kw={key:'hung '+source.name}
+  warm.push(batch({living:{mode:3},material}).mesh)
+ }
  let sample=book.single('hammer')
  // Zero-index draws build the colour and shadow variants with exactly
  // the targets and lighting that will be used after the curtain lifts.
@@ -316,7 +342,8 @@ export function livingBatches(scene,renderer,book){
    b.mesh.visible=end>start
    b.mesh.geometry.setDrawRange(start,end-start)
   }
-  if(r.late?.all)warmPass()
+  hat.visible=!!r.late?.all
+  if(hat.visible)warmPass()
   root.visible=true
  }
  scene.onAfterRender=function(r,...args){

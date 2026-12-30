@@ -12,7 +12,9 @@ function projection(){
 }
 
 function target(size){
- const depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+ // Even the wider orthographic view spans less than a centimetre
+ // per depth step, comfortably inside the receiver bias.
+ const depthTexture=new T.DepthTexture(size,size,T.UnsignedShortType)
  depthTexture.compareFunction=T.LessEqualCompare
  depthTexture.magFilter=depthTexture.minFilter=T.LinearFilter
  return new T.RenderTarget(size,size,{depthTexture,format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter})

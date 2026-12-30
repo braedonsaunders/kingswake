@@ -95,15 +95,16 @@ fn express(v:Vertex,part:vec4f,live:vec3f,grin:vec3f,eye:vec4f,look:vec3f)->vec3
  }
  return p;
 }
-fn flap(p:vec3f,g:f32,t:f32)->vec3f{
+fn flap(p:vec3f,g:f32,t:f32)->vec4f{
  let beat=smoothstep(-.25,.45,sin(t*(.42+.05*sin(g))+g*2.3));
  let phase=t*(12.5+1.6*sin(g*3.))+g;
- let reach=max(abs(p.x)-.05,0.);let hand=max(abs(p.x)-.46,0.);
- let arm=.12+.58*sin(phase)*beat;
- let tip=mix(-.16+.03*sin(t*2.+g),.75*sin(phase-1.05)-.1,beat);
- let fold=hand*beat*max(0.,cos(phase));
- let dip=select(0.,.028*beat*sin(phase),abs(p.x)<.09&&p.z<.42);
- return p+vec3f(-sign(p.x)*(reach*arm*arm*.42+fold*.3),reach*arm+hand*tip-dip,fold*.35);
+ let reach=max(abs(p.x)-.077,0.);let hand=clamp(reach-.26,0.,.2);
+ let outer=max(reach-.46,0.)+2.5*hand*hand;let inner=reach-outer;
+ let arm=.08+.57*sin(phase)*beat;let fold=beat*max(0.,cos(phase));
+ let tip=arm+mix(-.13+.04*sin(t*2.+g),.49*sin(phase-1.1)-.1,beat);
+ let span=outer*(1.-.25*fold);
+ let angle=mix(arm,tip,hand*5.)*sign(p.x)*smoothstep(0.,.08,reach);
+ return vec4f(p+vec3f(sign(p.x)*(inner*cos(arm)+span*cos(tip)-reach),inner*sin(arm)+span*sin(tip)-.022*beat*sin(phase),outer*fold*.46),angle);
 }
 fn stepBird(p:vec3f,pose:vec4f,axis:vec4f,size:vec3f)->vec3f{
  let h=p.y/size.x;
@@ -142,6 +143,7 @@ var<workgroup> joints:array<Pair,64>;
  let v=points[a.source.x+i];
  let part=round(unpack4x8unorm(v.part)*255.);
  var p=vec3f(v.point[0],v.point[1],v.point[2]);var old=p;
+ var normal=unpack4x8snorm(v.normal).xyz;
  var pair=joints[0];
  if(kind==0u||kind==1u||kind==4u||kind==5u){
   let ids=(vec4u(v.joints)>>vec4u(0,8,16,24))&vec4u(255);
@@ -169,13 +171,23 @@ var<workgroup> joints:array<Pair,64>;
   p.y+=bitcast<f32>(v.blink)*a.live.x;old.y+=bitcast<f32>(v.blink)*a.was.x;
  }else if(kind==6u){
   let g=fract(sin(a.who.x*12.9898)*43758.5)*6.283;
-  p=flap(p,g,a.live.x);old=flap(old,g,a.was.x);
+  let wing=flap(p,g,a.live.x);
+  p=wing.xyz;old=flap(old,g,a.was.x).xyz;
+  let c=cos(wing.w);let s=sin(wing.w);
+  normal=vec3f(c*normal.x-s*normal.y,c*normal.y+s*normal.x,normal.z);
  }else if(kind==7u){
   p=stepBird(p,a.live,a.capAt,a.room.xyz);old=stepBird(old,a.was,a.capAt,a.room.xyz);
  }
+ if((a.live.w!=0.||a.was.w!=0.)&&(kind==0u||kind==4u)&&part.x>1.5&&part.x<254.5&&p.y<.08){
+  // Hems trail the leg, then swing through as the foot comes to rest.
+  // The same displacement on the last pose belongs in the velocity pass.
+  let hem=smoothstep(.08,.44,-p.y)*(1.-smoothstep(.58,.92,-p.y))*(1.-smoothstep(0.,170.,part.w));
+  let swing=vec3f(.007,0.,sign(p.x)*.023)*hem;
+  p+=swing*a.live.w;old+=swing*a.was.w;
+ }
  let world=(pair.now*vec4f(p,1)).xyz;
  let last=(pair.last*vec4f(old,1)).xyz;
- let n=(pair.now*vec4f(unpack4x8snorm(v.normal).xyz,0)).xyz;
+ let n=(pair.now*vec4f(normal,0)).xyz;
  let o=(a.dest.x+i)*11u;
  let delta=last-world;
  outPoints[o]=bitcast<u32>(world.x);

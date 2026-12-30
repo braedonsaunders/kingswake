@@ -1,8 +1,9 @@
+import {markings} from './webgpu/livingBatches.js'
 import {uniform,vec3,mix,smoothstep as ramp,varying,positionGeometry} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import book from './wildCast.js'
-import {beast,another,makeBeast} from './beasts.js'
+import {coatOf,beast,another,makeBeast} from './beasts.js'
 const {sin,cos,abs,min,max,PI,exp}=Math,soft=T.MathUtils.smoothstep
 const coats=[
  [0x948574,0x483a2e,0x9da542], // mackerel
@@ -43,11 +44,11 @@ function shape(src){
  return g
 }
 let levels
-function fur(id){
- const source=beast('wolf'),m=another(source),[base,mark]=coats[id]
- m.map=source.material.map;m.normalMap=source.material.normalMap
+export function catCoat(id){
+ const source=coatOf('wolf'),m=another({material:source}),[base,mark]=coats[id]
+ m.map=source.map;m.normalMap=source.normalMap
  const baseFur=uniform(new T.Color(base)),points=uniform(new T.Color(mark)),coat=uniform(id)
- m.kw={key:'cat',colour:({colour})=>{
+ m.kw={key:'cat',markings:markings(baseFur,points,coat),colour:({colour})=>{
   const p=varying(positionGeometry),x=p.x.abs(),y=p.y,z=p.z,lum=colour.dot(vec3(.3,.55,.15))
   const hair=p.x.mul(430).add(y.mul(260),z.mul(88).sin().mul(3)).sin().add(y.mul(855).add(p.x.mul(580),z.mul(170).sin()).sin())
   const face=ramp(.35,.47,z.negate()).mul(ramp(.59,.68,y))
@@ -191,7 +192,7 @@ function brush(id){
 }
 export function makeCat(id){
  const b=makeBeast('wolf',{scale:.41,seed:id*.17}),{mesh,group,bones:B}=b
- if(!skins.has(id))skins.set(id,{...features(id),coat:fur(id)})
+ if(!skins.has(id))skins.set(id,{...features(id),coat:catCoat(id)})
  const skin=skins.get(id),head=new T.Mesh(skin.head,nap),eyes=new T.Mesh(skin.eyes,glass),tailHair=brush(id)
  group.name='Cat';mesh.material=skin.coat
  B.head.add(head,eyes);mesh.add(tailHair.m)

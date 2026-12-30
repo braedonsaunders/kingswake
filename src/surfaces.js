@@ -71,13 +71,27 @@ export function adopt(t,real){
  // Bump the texture alone. Marking the source would upload it once per use.
  t.version++
 }
+// Three asks an external texture for a view at binding time. Narrow
+// that view to one layer so a single material samples the very same
+// blocks as the ground or the crowd. The array alone owns the pixels.
+export function layerView(t,array,texture,layer){
+ const {width,height,mipLevelCount,format}=texture
+ t.dispose()
+ t.source=new T.Source({width,height})
+ t.mipmaps=array.mipmaps
+ t.type=array.type;t.format=array.format
+ t.isExternalTexture=true;t.onUpdate=null
+ t.sourceTexture={width,height,mipLevelCount,format,depthOrArrayLayers:1,
+  createView:()=>texture.createView({dimension:'2d',baseArrayLayer:layer,arrayLayerCount:1})}
+ t.version++
+}
 // All tilings share the scan's GPU allocation. Only the sampler and
 // repeat are local to a material. The offline art tools load plain maps.
 function tile(t,real){
  adopt(t,real)
  if(!gpu)return
  t.isExternalTexture=true
- t.sourceTexture=gpu.backend.get(real).texture
+ t.sourceTexture=real.sourceTexture||gpu.backend.get(real).texture
 }
 function set(name){
  let s=sets.get(name)
@@ -196,9 +210,8 @@ export function sheaf(count,srgb,wrap=T.RepeatWrapping){
  t.needsUpdate=true
  return t
 }
-// A compressed mip occupies whole blocks even at 1x1. Both the ground
-// atlas and an individual portrait can take their pixels from another map.
-export function copyMips(encoder,source,target,mips,from=0,to=0,skip=0){
+// A compressed mip occupies whole blocks even at 1x1.
+function copyMips(encoder,source,target,mips,from=0,to=0,skip=0){
  const block=source.format.startsWith('rgba')?1:4
  for(const [mipLevel,{width,height}] of mips.entries()){
   encoder.copyTextureToTexture({texture:source,mipLevel:mipLevel+skip,origin:[0,0,from]},
@@ -231,7 +244,20 @@ export function layers(names){
   boundW=minW
   // Read the latest scans when the upload runs. A low-resolution
   // allocation may have been replaced since the job was queued.
-  out.forEach((t,k)=>queueUpload(()=>assemble(t,got.map(g=>g[k])),'layers:'+k,{urgent:minW<=256,heavy:minW>256}))
+  out.forEach((t,k)=>queueUpload(()=>{
+   const pages=got.map(g=>g[k])
+   if(t.image.width>=Math.min(...pages.map(p=>p.image.width)))return
+   assemble(t,pages)
+   // The small prefix can still be replaced. Only share the final
+   // array, once no layer will need to be copied into a larger one.
+   if(!names.every(name=>set(name).full))return
+   const texture=gpu.backend.get(t).texture
+   for(const [i,p] of pages.entries()){
+    if(p.image.width!==texture.width)continue
+    layerView(p,t,texture,i)
+    for(const pair of set(names[i]).uses)tile(pair[k],p)
+   }
+  },'layers:'+k,{urgent:minW<=256,heavy:minW>256}))
  }))
  return out
 }

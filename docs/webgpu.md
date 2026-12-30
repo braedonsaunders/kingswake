@@ -29,6 +29,93 @@ The table compares the merged tree at `e95f32ed` with the switch, using the same
 
 Search the built scripts for `webgl2`, `isWebGLRenderTarget` and a separate `three.module` chunk. All three are absent after the switch. The stage already constructed its own WebGPU backend before this change. Resolving bare three imports to the same WebGPU entry removed the remaining separate chunk. Some shared three.js utilities still test the renderer or backend type. The old sky module, browser timing probes and offline tools contributed no bytes to the game bundle.
 
+## Joining and walking
+
+These measurements compare the local production builds of the live WebGL game (`b346d1db`) and the WebGPU switch (`bc1cb6af`). Both ran on the same machine in exclusive slots, with headless Chrome at 1440 × 860, Balanced, sound muted. The server served precompressed files on loopback. Local used full speed. The other link used Chrome's 100 Mbit/s setting and 20 ms latency. No other browser or build in the queue ran at the same time.
+
+Each of three paired runs started each build with a fresh Chrome profile, including a cold browser shader cache. The operating system's driver cache was left alone. After joining a new account, the script skipped the opening and accepted the initial appearance as soon as possible. It then closed the page, opened another in the same profile and chose Continue. The clock runs from the join or Continue click until forward input moves the character by more than 3 cm. The title can start loading before that click. The build order was WebGL first, then WebGPU first, then WebGL first again. Times are seconds. MB is the median network transfer through the end of the fade, including the title. A rounded 0.00 can still include a few hundred bytes. The measurements predate the manual frame change and the extended lifetime of sampled textures.
+
+| Link | Build | Visit | Run 1 | Run 2 | Run 3 | Median | MB |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Local | WebGL | First | 5.96 | 4.95 | 5.44 | 5.44 | 17.04 |
+| Local | WebGL | Return | 4.89 | 3.65 | 3.79 | 3.79 | 0.00 |
+| Local | WebGPU | First | 6.65 | 6.30 | 6.26 | 6.30 | 18.60 |
+| Local | WebGPU | Return | 5.89 | 5.87 | 6.39 | 5.89 | 0.00 |
+| 100 | WebGL | First | 6.94 | 6.41 | 7.29 | 6.94 | 17.04 |
+| 100 | WebGL | Return | 4.00 | 3.62 | 4.28 | 4.00 | 0.52 |
+| 100 | WebGPU | First | 6.66 | 7.01 | 7.26 | 7.01 | 14.70 |
+| 100 | WebGPU | Return | 4.73 | 4.72 | 5.15 | 4.73 | 4.07 |
+
+At 100 Mbit/s the median first visit took 0.07 s longer on WebGPU. Two of three returns beat five seconds. At full speed the median first visit took 0.86 s longer and all three returns exceeded five seconds. The biggest gap on a local return was between landing and the fade, 2.51 s on WebGPU against 0.57 s on WebGL. During that wait the renderer draws behind the loading screen until four quiet frames pass. Across the 12 WebGPU visits the longest callback before the fade took 0.91 to 1.14 s, so the loading picture can still freeze briefly.
+
+### Where the time goes
+
+The following durations are medians of individual phases. They need not sum to the median join time. “To socket” includes account handling and any remaining main module load. “Welcome” includes opening the connection and receiving the saved state. “To decode” includes the remaining wait for the survey. “Survey and assets” ends when the scene is ready to mount. “First landing” ends when the game has placed the player and returned from its initial draw. The remaining hidden frames prepare the view, then the loading screen fades. “To movement” covers any character setup and the first step.
+
+| Link | Build | Visit | To socket | Welcome | To decode | Survey and assets | First landing | Hidden frames | Fade | To movement |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local | WebGL | First | 0.04 | 0.06 | 0.10 | 0.56 | 1.58 | 1.20 | 0.43 | 1.51 |
+| Local | WebGL | Return | 0.32 | 0.09 | 0.11 | 0.56 | 1.44 | 0.57 | 0.44 | 0.18 |
+| Local | WebGPU | First | 0.08 | 0.09 | 0.03 | 0.61 | 1.66 | 2.18 | 0.43 | 1.20 |
+| Local | WebGPU | Return | 0.38 | 0.03 | 0.05 | 0.65 | 1.63 | 2.51 | 0.42 | 0.43 |
+| 100 | WebGL | First | 0.52 | 0.17 | 0.71 | 1.21 | 1.68 | 1.40 | 0.44 | 0.87 |
+| 100 | WebGL | Return | 0.33 | 0.08 | 0.10 | 0.62 | 1.44 | 0.88 | 0.45 | 0.14 |
+| 100 | WebGPU | First | 1.18 | 0.09 | 0.44 | 0.59 | 1.49 | 1.98 | 0.42 | 0.86 |
+| 100 | WebGPU | Return | 0.34 | 0.05 | 0.04 | 0.63 | 1.48 | 1.62 | 0.48 | 0.21 |
+
+### Timeline
+
+| Link | Build | Visit | JS and chart | Main | Scene JS | Base and props | Survey | Scene to landing |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local | WebGL | First | −0.37–−0.34 | −0.13 | 0.17 | 0.18–0.82 | 0.22–0.46 | 0.46–2.57 |
+| Local | WebGL | Return | 0.00–0.02 | 0.28 | 0.48 | 0.49–1.09 | 0.54–0.77 | 0.77–2.55 |
+| Local | WebGPU | First | −0.35–−0.28 | −0.10 | 0.20 | −0.32–0.82 | 0.23–0.43 | 0.43–2.50 |
+| Local | WebGPU | Return | 0.00–0.16 | 0.37 | 0.70 | 0.12–1.10 | 0.47–0.69 | 0.71–2.75 |
+| 100 | WebGL | First | −0.10–0.25 | 0.47 | 0.91 | 0.91–2.54 | 1.41–1.62 | 1.62–4.24 |
+| 100 | WebGL | Return | 0.00–0.02 | 0.28 | 0.48 | 0.49–1.11 | 0.52–0.76 | 0.76–2.55 |
+| 100 | WebGPU | First | −0.10–0.95 | 1.17 | 1.42 | 0.60–2.27 | 1.68–1.90 | 1.90–3.74 |
+| 100 | WebGPU | Return | 0.00–0.11 | 0.33 | 0.63 | 0.08–1.03 | 0.41–0.63 | 0.64–2.51 |
+
+| Link | Build | Visit | Texture calls | Pipeline calls | First draw | Fade | Ready |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Local | WebGL | First | 0.13–3.95 | 1.90–3.35 | 1.91 | 3.54 | 3.97 |
+| Local | WebGL | Return | 0.44–3.57 | 2.07–3.41 | 2.07 | 3.12 | 3.57 |
+| Local | WebGPU | First | 1.13–5.17 | 0.20–5.25 | 2.50 | 4.74 | 5.18 |
+| Local | WebGPU | Return | 1.41–5.66 | 0.44–5.44 | 2.75 | 5.26 | 5.68 |
+| 100 | WebGL | First | 0.73–6.08 | 3.57–6.08 | 3.58 | 5.64 | 6.08 |
+| 100 | WebGL | Return | 0.44–3.82 | 2.05–3.61 | 2.06 | 3.43 | 3.88 |
+| 100 | WebGPU | First | 2.55–6.10 | 1.27–5.24 | 3.74 | 5.71 | 6.13 |
+| 100 | WebGPU | Return | 1.31–4.52 | 0.38–4.53 | 2.51 | 4.11 | 4.55 |
+
+Each timeline shows median timestamps relative to the click. Negative values mean that work started on the title screen. The spans overlap. “JS and chart” runs from requesting the game to the last initial script or chart response. Main marks entry into the main module after dependency evaluation. Scene JS marks readiness of the crossing module. Streaming parse and evaluation overlap the downloads, so these timestamps cannot isolate parser CPU time. “Base and props” covers the survey overview, starting tiles and low detail props. Survey covers decoding the overview and applying the starting tiles. Scene to landing includes assembling the world, attaching the view and rendering the first hidden frame.
+
+Texture calls cover the first to last observed upload calls through the fade. Pipeline calls cover WebGL program linking or WebGPU pipeline creation, including async completion of requests started before the end of the fade. These intervals include unrelated work between calls. They do not measure time spent on the GPU. First draw is the first WebGL indexed draw or WebGPU canvas texture acquisition. Fade marks the first reveal and Ready the removal of the loading screen. Walking also includes the opening skip and character confirmation on first visits.
+
+### Checking travel
+
+Run `FAIL_ON_PIPELINE=1 CPU=1 SIZE=1440x860 QUALITY=balanced SECS=5 TRIPS=fly-low,west-market,horse-road node tools/frames.mjs` to fail if the renderer requests a pipeline during the measured trips. The check includes work between callbacks. The JSON output includes the names in `pipelineNames`. Three.js can still build a material graph on the CPU when the GPU pipeline already exists. The five-second window begins after the harness prepares the trip.
+
+| Trip | Callbacks over 25 ms before → after | Longest callback in ms before → after | Pipeline requests before → after |
+| --- | ---: | ---: | ---: |
+| Low flight | 16 → 0 | 47.6 → 20.1 | 3 → 0 |
+| West Reach market | 29 → 0 | 49.8 → 17.5 | 3 → 0 |
+| Horse on the road | 0 → 0 | 11.6 → 8.2 | 1 → 0 |
+
+These are individual development runs at the settings above, before the travel changes and at `bc1cb6af`. Other changes landed between runs. Callback length measures CPU work inside the animation callback. The longest gaps between frames were still 70.9, 47.2 and 68.1 ms respectively in the second run.
+
+### Texture lifetime after leaving town
+
+A submitted frame can finish while another camera still has a recorded draw that uses the old texture. At `a49782e7` the retirement queue drops its reference to a sampled asset after the replacement frame and queue fence. WebGPU can then release it once the last binding goes away. Transient targets still get an explicit destroy at the fence.
+
+A Low development run at 1440 × 860 flew from West Reach to open water twice, more than 5 km from every port. At each stop the probe waited for submitted work, requested garbage collection and counted texture payloads once per allocation, including those reachable through bind groups and render bundles. These estimates include compressed blocks, mip levels, samples and layers. They measure reachability and cannot establish physical GPU residency. The elapsed times are approximate because other work was running.
+
+| Leg | Town MiB | Open water MiB | Released MiB | New MiB |
+| --- | ---: | ---: | ---: | ---: |
+| First departure | 771.64 | 773.06 | 13.33 | 14.75 |
+| Repeat departure | 786.15 | 773.07 | 13.08 | 0.00 |
+
+The 8 MiB sign cleared on both departures. The first flight loaded additional assets. On the repeat flight the drop was visible by 3.22 s and held at 5.90 s. Six extra 12 × 12 RGBA32Float textures remained reachable through bindings or bundles between the two open-water samples, totalling 13.5 KiB. No validation errors were observed.
+
 ## Original migration plan
 
 The December 2026 plan and its baseline follow for comparison. Its performance targets and branch instructions describe development work.

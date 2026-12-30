@@ -2433,14 +2433,13 @@ const liarsStump = {
  text:'A bleached white-pine snag stands in an upland clearing with axe notches cut all the way up its flank for West Arm pike. A lantern hangs on a nail beside the bench.',
  sight:[[0,22,12]],
  props:[
-  {type:'stump',x:0,z:0,a:0},
-  {type:'sign',x:2.6,z:1.2,a:-.2,text:'Liar’s Stump: 9 ft'},
+  {type:'stump',custom:'pike-notch-post',x:0,z:0,a:0},
   {type:'bench',x:-2.6,z:1.2,a:.25},
   {type:'lantern',x:2.2,z:-1.4,a:0}
  ],
  paths:[[0,-2,0,12,1.2]],
  doings:[
-  {id:'check-notch',do:'measure',x:0,z:1.6,feet:9,label:'Measure the highest pike notch',
+  {id:'check-notch',do:'measure',x:0,z:1.6,sound:'split',feet:9,label:'Measure the highest pike notch',
    lines:[
     'The top axe-cut sits at {feet} feet. Fresh wood shavings lie in the moss below it.',
     'Nine feet was last summer. Somebody brought a ladder and carried it to {feet} feet.'
@@ -2473,15 +2472,15 @@ const runawayOxCollar = {
  text:'A chewed birch ox-yoke hangs from a snapped fence rail right off the road beside an apology nailed in pencil. A lean red hound watches the southern treeline.',
  sight:[[0,22,18]],
  props:[
-  {id:'yoke-post',type:'fence',x:-2.4,z:8.2,to:[1.0,8.2]},
-  {id:'apology-sign',type:'sign',x:1.7,z:9.0,a:-.1,text:'HECTOR BOLTED SOUTH · WHISTLE A REEL'}
+  {id:'yoke-post',type:'hitch',custom:'ox-collar-post',x:.2,z:8.6,a:0},
+  {id:'apology-sign',type:'sign',x:2.4,z:9.2,a:-.15,text:'HECTOR BOLTED SOUTH · WHISTLE A REEL'}
  ],
  paths:[[-.4,9.6,-1.4,16,.7]],
  beasts:[
-  {kind:'dog',x:-1.0,z:10.0,n:1,a:.5}
+  {kind:'dog',x:-1.3,z:9.8,n:1,a:.5}
  ],
  doings:[
-  {id:'whistle-reel',do:'call',x:.2,z:10.2,sound:'note',flag:'hector-called',heard:'runaway-ox-hollow',
+  {id:'whistle-reel',do:'call',x:.2,z:10.6,sound:'note',flag:'hector-called',heard:'runaway-ox-hollow',
    label:'Whistle a fiddle reel toward the trees',
    lines:[
     'The red hound perks both ears and trots three paces south-southeast, sniffing a drag-mark of split cedar bark.',
@@ -2492,7 +2491,7 @@ const runawayOxCollar = {
    night:'Your whistle carries clear across the dark timber; two distant branches snap down the southern slope.'}
  ],
  finds:[
-  {id:'ox-collar-strap',x:0,z:8.8,y:.5,label:'Unbuckle the frayed ox-yoke strap',text:'Beneath the pencilled note hangs a salvageable strip of oiled harness leather and a clear trail of hoofprints heading south-southeast down the Thornweir road.',give:{leather:1}}
+  {id:'ox-collar-strap',x:-2.0,z:8.4,y:.5,label:'Unbuckle the frayed ox-yoke strap',text:'Beneath the pencilled note hangs a salvageable strip of oiled harness leather and a clear trail of hoofprints heading south-southeast down the Thornweir road.',give:{leather:1}}
  ]
 }
 
@@ -2503,13 +2502,13 @@ const haircutStump = {
  sight:[[0,22,16]],
  buildings:[],
  props:[
-  {id:'barber-block',type:'stump',x:0,z:0,a:0},
+  {id:'barber-block',type:'stump',custom:'barber-stump',x:0,z:0,a:0},
   {id:'towel-line',type:'washing',x:0,z:-2.8,a:0},
   {id:'wait-bench',type:'bench',x:-2.8,z:1.2,a:.35}
  ],
  paths:[[-4.5,8.5,-1.2,1.4,.75]],
  doings:[
-  {id:'take-trim',do:'sit',x:0,z:0,a:0,y:.62,flag:'bush-trimmed',
+  {id:'take-trim',do:'sit',x:0,z:.9,a:0,y:.68,sound:'shears',flag:'bush-trimmed',
    label:'Sit on the barber block',
    lines:[
     'Cold shears snip clean above both ears while the linen towels snap in the breeze behind you.',
@@ -2520,7 +2519,7 @@ const haircutStump = {
    night:'By starlight he trims by silhouette alone and swears it is straighter than noon.'}
  ],
  finds:[
-  {id:'barber-salve',x:0,z:1,y:.6,label:'Inspect the tin shelf under the cracked mirror',text:'Left beside a worn razor hone sit a clean linen shaving cloth and a jar of soothing spruce salve.',give:{salve:1,cloth:1}}
+  {id:'barber-salve',x:-1.9,z:.2,y:.6,label:'Inspect the tin shelf under the cracked mirror',text:'Left beside a worn razor hone sit a clean linen shaving cloth and a jar of soothing spruce salve.',give:{salve:1,cloth:1}}
  ],
  people:[
   {id:'milos',name:'Miloš Kovač',sex:'m',age:46,craft:'bush barber',
@@ -2739,27 +2738,27 @@ const pianoCrateReef = {
  id:'piano-crate-reef',size:'stop',kind:'Stranded piano',on:'island',
  name:'Piano-Crate Reef',x:-40976,z:-449,yaw:3.53,r:16,
  text:'An upright parlour piano sits tilted beside its splintered shipping crate on the bare granite waterline of West Arm. Lake wind hums softly across the open strings.',
- sight:[[0,20,18],[0,-16,12]],
+ sight:[[0,20,18],[0,-38,9],[0,-16,12]],
  buildings:[],
  props:[
-  {id:'reef-piano',type:'piano',x:0,z:0,a:0},
-  {type:'crates',x:-2.2,z:-.8,a:.4}
+  {id:'reef-piano',type:'piano',x:0,z:0,a:2.95,tilt:.14,open:true},
+  {type:'crates',x:-2.3,z:.2,a:.35}
  ],
- paths:[[0,-5.5,.6,-1.6,.55]],
+ paths:[[0,-5.5,.2,-1.5,.55]],
  doings:[
-  {id:'key-bass',do:'play',x:-1.0,z:1.2,note:0,order:1,sound:'note',
+  {id:'key-bass',do:'play',x:.75,z:-1.1,note:0,order:1,sound:'note',
    label:'Strike the low bass key',
    lines:['A deep brass note rolls straight across the water and lifts two gulls off the shoal.']},
-  {id:'key-mid',do:'play',x:0,z:1.4,note:4,order:2,sound:'note',
+  {id:'key-mid',do:'play',x:0,z:-1.25,note:4,order:2,sound:'note',
    label:'Strike the middle ivory',
    lines:['The middle wire answers clean and dry over the lap of the waves.']},
-  {id:'key-high',do:'play',x:1.0,z:1.2,note:7,order:3,sound:'note',flag:'reef-chord',shared:true,
+  {id:'key-high',do:'play',x:-.75,z:-1.1,note:7,order:3,sound:'note',flag:'reef-chord',shared:true,
    label:'Strike the high treble key',
    lines:['A bright high chime rings out, slightly sharp from the sun on the water.'],
    finish:'All three strings catch together in a warm parlour chord across West Arm. The damp bass string settles a quarter-tone truer on visit {all}.'}
  ],
  finds:[
-  {id:'piano-bench-pouch',x:1,z:1,y:.5,label:'Lift the warped lid of the piano keyboard',text:'Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Thornweir hall deposit.',give:{gold:10,cloth:1}}
+  {id:'piano-bench-pouch',x:-.95,z:-.9,y:.5,label:'Lift the warped lid of the piano keyboard',text:'Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Thornweir hall deposit.',give:{gold:10,cloth:1}}
  ]
 }
 
@@ -2828,7 +2827,7 @@ const alligatorBoiler = {
  id:'alligator-boiler',size:'stop',kind:'Steam-tug relic',on:'shore',
  name:'Stranded Alligator Boiler',x:-33229,z:-3003,yaw:0.39,r:16,
  text:'The riveted copper-and-iron boiler of an 1880s steam warping-tug lies half-cradled in bare granite right at the water’s edge like a stranded whale.',
- sight:[[0,20,18],[0,-16,14]],
+ sight:[[0,20,18],[0,-40,9],[0,-16,14]],
  buildings:[],
  props:[
   {id:'tug-boiler',type:'still',custom:'tug-boiler',x:0,z:.6,a:.18},
@@ -3116,21 +3115,19 @@ const finnishChoirStage = {
  sight:[[0,22,16]],
  buildings:[],
  props:[
-  {type:'stones',x:0,z:-2.6,a:0},
-  {type:'stones',x:-3.2,z:-1.4,a:.5},
-  {type:'stones',x:3.2,z:-1.4,a:-.5},
+  {type:'stones',custom:'choir-shell',x:0,z:0,a:0},
   {id:'choir-west',type:'bench',x:-2.2,z:1.6,a:.25},
   {id:'choir-east',type:'bench',x:2.2,z:1.6,a:-.25}
  ],
  paths:[[-5.2,9.0,-.8,2.2,.75]],
  doings:[
-  {id:'sing-louder',do:'shout',words:'Laula kovempaa!',x:-1.6,z:.2,
+  {id:'sing-louder',do:'shout',words:'Laula kovempaa!',x:-.4,z:1.2,sound:'gust',
    lines:['The granite boulders throw your bass straight back through the spruce and hold it for tomorrow’s singers.']},
-  {id:'call-sauna',do:'shout',words:'Sauna on kuuma!',x:1.6,z:.2,
+  {id:'call-sauna',do:'shout',words:'Sauna on kuuma!',x:1.6,z:.6,sound:'gust',
    lines:['Every tree on the ridge rings once; Väinö nods and says the stone remembers a good chorus a full lake day.']}
  ],
  finds:[
-  {id:'choir-songbook-tin',x:0,z:0,y:.5,label:'Open the choir-master’s tin on the stone ledge',text:'Wrapped carefully beside hand-copied Kalevala hymn sheets sit a bottle of ink and a celebratory flask of berry cordial.',give:{cordial:1,ink:1}}
+  {id:'choir-songbook-tin',x:2.5,z:-.8,y:.5,label:'Open the choir-master’s tin on the stone ledge',text:'Wrapped carefully beside hand-copied Kalevala hymn sheets sit a bottle of ink and a celebratory flask of berry cordial.',give:{cordial:1,ink:1}}
  ],
  people:[
   {id:'vaino',name:'Väinö Koskinen',sex:'m',age:64,craft:'choir tenor',

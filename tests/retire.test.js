@@ -14,31 +14,32 @@ test('texture swaps wait for a complete replacement frame and its queue fence',a
  }}
  const late={pending:1}
  retireTextures({late,backend:{device:{queue},textureUtils:utils,get:key=>records.get(key)}})
- const swap=(data,shared=false)=>{
-  const key={}
+ const swap=(data,key={},shared=false)=>{
   records.set(key,data)
   utils.destroyTexture(key,shared)
   assert.ok(!records.has(key))
  }
- swap({texture:t('default')},true)
- swap({texture:t('external'),externalTexture:true})
+ swap({texture:t('default')},{isRenderTargetTexture:true},true)
+ swap({texture:t('external'),externalTexture:true},{isRenderTargetTexture:true})
  swap({texture:{...t('placeholder'),width:1,height:1,depthOrArrayLayers:28}})
+ // Even the intermediate full-sized sheet can survive in an old draw.
+ swap({texture:{...t('herbs'),width:512,height:512}})
  const sample=t('samples')
- swap({texture:t('sheet'),msaaTexture:sample,msaaTextures:[sample,t('layer')]})
+ swap({texture:t('colour'),msaaTexture:sample,msaaTextures:[sample,t('layer')]},{isRenderTargetTexture:true})
  late.submitted();late.submitted()
  assert.equal(frames.length,0)
  late.pending=0
  late.submitted()
- swap({texture:t('second')})
+ swap({texture:t('depth')},{isDepthTexture:true})
  late.submitted()
  assert.deepEqual(released,[])
  frames.shift()()
  await Promise.resolve()
- assert.deepEqual(released,['sheet','samples','layer'])
+ assert.deepEqual(released,['colour','samples','layer'])
  late.submitted()
  frames.shift()()
  await Promise.resolve()
- assert.equal(released.at(-1),'second')
+ assert.deepEqual(released,['colour','samples','layer','depth'])
  late.submitted()
  assert.equal(frames.length,0)
 })

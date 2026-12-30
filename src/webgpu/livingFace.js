@@ -90,6 +90,10 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
  const {rgb,skin,mane,nap,wet,bare,deep,rise}=s,w=part.w
  const portrait=at=>u.layer?texture(u.face,at).depth(u.layer):texture(u.face,at)
  const tex=portrait(uv).grad(dx,dy).toVar()
+ if(u.sheet)If(u.detail.lessThan(1).and(w.lessThan(3.5)),()=>{
+  const distant=texture(u.sheet,uv.add(u.tile).div(8)).grad(dx.div(8),dy.div(8))
+  tex.assign(mix(distant,tex,u.detail))
+ })
  const locks=(sample,cov,dye,threshold)=>{
   if(fine&&u.eye){
    const edge=grit(vec2(p.x.add(p.z.mul(.61)).mul(1190),p.y.mul(93))).sub(.5)
@@ -111,11 +115,11 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
    const pigment=tex.rgb.mul(.24).add(vec3(.037,.026,.016)).mul(fibre.mul(.68).add(.62),ring).add(.006)
    const white=tex.rgb.mul(.31).add(.052).min(vec3(.24,.21,.185))
    const eye=mix(white,mix(pigment,vec3(.003,.002,.002),pupil),iris)
-   rgb.assign(eye.mul(mix(.96,.28,step(-.002,.004,q.y))))
+   rgb.assign(mix(tex.rgb,eye.mul(mix(.96,.28,step(-.002,.004,q.y))),u.detail))
    s.glint.assign(step(.00145,.00032,d).mul(u.gaze.z,.47))
   }
  }).ElseIf(w.lessThan(2.5),()=>locks(tex,tex.a,hair,.42)).Else(()=>{
-  rgb.assign(fine?tex.rgb.mul(vat.rgb):tex.rgb)
+  rgb.assign(fine?mix(tex.rgb,tex.rgb.mul(vat.rgb),u.detail??1):tex.rgb)
   const fuzz=tex.a.oneMinus(),hue=fine?u.vats.element(4):vat
   let keep=fuzz
   if(fine){
@@ -134,7 +138,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
     const stubble=u.hairCut.w.lessThan(1.5)
     const across=atan(p.x,u.beardAt.z.add(.08).sub(p.z))
     const grain=grit(vec2(across.mul(155).add(p.y.mul(264)),p.y.mul(490)))
-    const amount=stubble.select(mask.mul(grain.mul(.27).add(.22)),mask.mul(mask,.48))
+    const amount=stubble.select(mask.mul(grain.mul(.27).add(.22)),mask.mul(mask,.48)).mul(u.detail??1)
     rgb.assign(mix(rgb,beardColour(u).mul(stubble.select(.9,.75)),amount))
     skin.mulAssign(amount.mul(stubble.select(.55,1)).oneMinus())
    })

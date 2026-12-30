@@ -1,5 +1,5 @@
 import {middleTrees} from './woodlandBoughs.js'
-import {distantDye,distantLeaf,treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
+import {winterDye,distantDye,distantLeaf,treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -7,7 +7,7 @@ import {Fn,uniform,uniformArray,varyingProperty,positionGeometry,positionWorld,c
 import {field,groveCell,reserved,seedAt,spacing} from '../shared/grove.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
 import {standAt} from '../shared/forestStand.js'
-import {sunDir,haze,cloudShade} from './webgpu/lightField.js'
+import {sunDir,haze,cloudShade,noise} from './webgpu/lightField.js'
 import {streetRandom} from '../shared/streets.js'
 import {crownLean} from './crowns.js'
 
@@ -15,6 +15,9 @@ const stands=uniformArray([
  [.99,.90,1.42],[1.10,.96,1.30],[1.10,.94,1.25],[.87,.85,1.42],
  [1.01,.92,1.29],[.97,.89,1.28],[1.03,.92,1.36],[1.07,.94,1.26]
 ].map(c=>new T.Vector3(...c)))
+// The eight group photographs are mixtures, not the first eight
+// individual trees. Use the dominant species of each for its season.
+const leaders=uniformArray([0,1,2,3,8,11,12,10])
 const leans=uniformArray(crownLean)
 // Fullest width and width at the leader, including a border for the
 // smaller mip levels. Forest skyline strips still use the whole quad.
@@ -49,16 +52,16 @@ function material(map,distances,air,group,clock,patches){
    const belt=mix(mix(islet.select(.5,.54),.67,aloft.x),mix(islet.select(.68,.84),.98,aloft.x),seed)
    // Feather over a few stand widths, so the edge of the aerial
    // photographs never describes a circle round the observer.
-   life=outer.mul(smoothstep(mix(-16,-120,aloft.x),mix(0,85,aloft.x),range.sub(mid.mul(belt))))
+   life=outer.mul(smoothstep(mix(-43,-120,aloft.x),mix(23,85,aloft.x),range.sub(mid.mul(belt))))
    leafUV.assign(islet.select(single,vec2(id.mod(4).add(.5,sx).mul(.25),step(3.5,id).oneMinus().add(y).div(6))))
-   foot=islet.select(.034,.28)
+   foot=islet.select(.034,.307)
    top=islet.select(0,smoothstep(.1,.37,down).mul(aloft.x))
    const radial=vec2(right.z,right.x.negate()),clump=seed.mul(4).floor()
    overhead.assign(vec4(vec2(sx.add(.5),y).add(vec2(clump.mod(2),clump.mul(.5).floor())).mul(.5),top,id))
    lightAxis.assign(vec2(sunDir.dot(right),sunDir.xz.dot(radial)))
   }else{
    const inner=smoothstep(limits.x.sub(19),limits.x,range.add(angle.mul(2).sin().mul(3)))
-   const outer=smoothstep(-16,0,range.sub(limits.y.mul(mix(.7,1,seed)))).oneMinus()
+   const outer=smoothstep(-47,0,range.sub(limits.y.mul(mix(.79,1,seed)))).oneMinus()
    life=inner.mul(outer,aloft.x.oneMinus(),surveyCut(stand.xz,survey,eye).mul(smoothstep(.02,.21,y)).oneMinus())
    leafUV.assign(single)
    foot=float(.034)
@@ -72,14 +75,15 @@ function material(map,distances,air,group,clock,patches){
   const normal=vec3(0,.78,0).add(right.mul(sx,portrait.y.sign(),1.37)).sub(delta.normalize().mul(.48)).normalize()
   const sun=group?sunlight.mul(cloudShade(stand.xz)):sunlight
   const light=fill(.79).add(sun.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
-  const dye=treeDye(form,angle),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
-  const face=mix(y,.76,top),species=id.mod(4),hard=species.equal(1).or(species.equal(2)).and(form.notEqual(13))
-  const season=distantDye(species,hard,frost)
+  const dye=treeDye(form,angle,portrait.w.abs()),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
+  const kind=group?islet.select(form,leaders.element(int(id.min(7)))):form
+  const face=mix(y,.76,top),species=kind.mod(4),hard=species.equal(1).or(species.equal(2)).and(kind.notEqual(13))
+  const season=distantDye(kind,hard,frost,portrait.w.abs())
   // A negative shade marks a charred stand. The snags stay silver
   // through autumn, with rust showing in the brush underneath.
   const tone=group?portrait.w.lessThan(0).select(vec3(1.5,.82,.74),base):base
-  pigment.assign(light.mul(.3183,portrait.w.abs(),tone,mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face),season))
-  coverage.assign(life.mul(hard.select(frost.y.mul(.98).oneMinus(),1)))
+  pigment.assign(light.mul(.3183,portrait.w.abs(),winterDye(tone.mul(season),hard,frost),mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face)))
+  coverage.assign(life.mul(hard.select(frost.y.mul(.84).oneMinus(),1)))
   return moving(clock.time,time=>{
    const tilt=axis.mul(rise,1.14,lean).div(17.1).add(heading.mul(sway(stand.xz,h.mul(y),time)))
    const d=offset.add(islet.select(tilt,vec2(0)))
@@ -101,7 +105,14 @@ function material(map,distances,air,group,clock,patches){
    const crown=texture(tops,overhead.xy),kind=overhead.w.mod(4)
    const hue=mix(vec3(.033,.1,.037),vec3(.082,.176,.031),step(.5,kind).mul(step(kind,2.5)))
    const tone=crown.r.mul(1.34).div(crown.a.max(.2)).sub(.16).add(crown.gb.sub(crown.a.mul(.5)).dot(lightAxis).mul(.58)).max(.12)
-   texel=mix(scan,vec4(hue.mul(tone),crown.a),overhead.z)
+   // Seen across a slope the rectangular ends of a grove can jut
+   // out over the ground. Break them up in the photograph's frame.
+   const q=overhead.xy.mul(2).fract()
+   const edge=q.x.sub(.5).abs().mul(1.38).max(q.y.mul(-.76).add(.79))
+   const bite=noise.sample(overhead.xy.add(seed)).level(1).g
+   const fray=smoothstep(.49,.71,edge.add(bite.sub(.5).mul(.41)))
+   const cut=overhead.w.lessThan(8).select(fray,0)
+   texel=mix(vec4(scan.rgb,scan.a.mul(cut.oneMinus())),vec4(hue.mul(tone),crown.a),overhead.z)
   }
   texel.a.mul(lod.mul(.2).add(1)).lessThan(.42).or(stipple(seed).greaterThanEqual(coverage)).discard()
   const leaf=distantLeaf(texel.rgb,frost)

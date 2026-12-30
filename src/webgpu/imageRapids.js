@@ -23,13 +23,17 @@ export function current(u){
   const ribbons=turbulence.sample(q.mul(vec2(.084,.61)).add(warp.mul(.28)).sub(drift(.109375))).b
   const amount=rush.y.mul(ribbons.mul(.53).add(.66)).add(warp.x.mul(.92),eddy.y.mul(.76))
   const bubbles=suds(q.add(warp.mul(.67),eddy.mul(.25)),drift(-.375),amount)
-  const froth=bubbles.mul(.65).add(smoothstep(.37,1.28,amount).mul(.54)).saturate()
+  // Each standing wave spills into the darker trough downstream.
+  // Keep fine threads running on after the dense white lip breaks up.
+  const cords=turbulence.sample(q.mul(vec2(.23,1.91)).sub(drift(.34375)).add(warp.mul(.34))).g
+  const lip=smoothstep(.04,.33,rush.x).mul(smoothstep(.23,.75,rush.y))
+  const froth=bubbles.mul(.56).add(smoothstep(.4,1.25,amount).mul(.51),lip.mul(.25),smoothstep(.41,.84,cords).mul(rush.y,.38)).saturate()
   const flat=normalize(cross(positionView.dFdx(),positionView.dFdy())),eye=normalize(positionView.negate())
   const n=normalize(dot(eye,flat).lessThan(0).select(flat.negate(),flat).add(vec3(warp.x.add(eddy.x),eddy.y,warp.y).mul(.56)))
   const light=cameraViewMatrix.mul(vec4(lightDir,0)).xyz,shine=dot(eye.negate().reflect(n),light).saturate().pow(42)
   const fresnel=max(0,dot(eye,n)).oneMinus().pow(3)
-  const water=mix(vec3(.016,.069,.06),vec3(.095,.262,.237),amount.mul(.85).add(warp.y).saturate()).add(vec3(.39,.55,.7).mul(fresnel),shine.mul(.7))
-  const foam=vec3(.77,.89,.91).mul(dot(n,light).mul(.2).add(.88,eddy.x.mul(.39)))
+  const water=mix(vec3(.011,.026,.023),vec3(.074,.124,.08),amount.mul(.85).add(warp.y).saturate()).add(vec3(.32,.41,.47).mul(fresnel),shine.mul(.7))
+  const foam=vec3(.76,.8,.77).mul(dot(n,light).mul(.26).add(.81,eddy.x.mul(.4),cords.sub(.5).mul(.34)))
   const col=mix(water,foam,froth).mul(mix(vec3(.066,.107,.173),vec3(1),day),storm.mul(.36).oneMinus())
   const alpha=rush.z.mul(froth.mul(.72).add(.36,rush.x.mul(1.65)).saturate())
   alpha.lessThan(.025).discard()
@@ -45,9 +49,9 @@ export function spindrift(u){
   const point=at.add(vec3(launch.x.sub(1.5),launch.y.mul(2.78,t.oneMinus()),launch.x.add(.55)).mul(t))
   return {point,light(range){
    const fade=t.mul(3.14159).sin().mul(smoothstep(35,115,range).oneMinus())
-   return [launch.z.mul(launch.z,130).add(18).mul(fade).div(max(.75,range)).clamp(1,35),fade]
+   return [launch.z.mul(launch.z,61).add(11).mul(fade).div(max(.75,range)).clamp(1,9),fade]
   }}
- },(fade,q)=>vec4(vec3(.83,.92,.97).mul(day.mul(.94).add(.06)),smoothstep(.04,1,q.length()).oneMinus().mul(fade,.48)),{width:3,blending:NormalBlending})
+ },(fade,q)=>vec4(vec3(.83,.92,.97).mul(day.mul(.94).add(.06)),smoothstep(.04,1,q.mul(vec2(2.6,1)).length()).oneMinus().mul(fade,.35)),{width:3,blending:NormalBlending})
 }
 
 export function pot(sea){

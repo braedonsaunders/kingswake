@@ -25,7 +25,7 @@ const where=p=>p.travel||p.ship
 const reachable=(world,h,r=earshotOf)=>[...world.active.values()].filter(p=>!p.flight&&p.hp>0&&!p.travel?.deck&&!p.resting&&distance(where(p),h)<r)
 const manned=c=>c.near().filter(b=>b.done&&b.kind==='watchtower'&&c.d.folk.some(q=>q.j===b.id))
 const event=(world,c,ev,o={})=>world.emit({type:'hold',op:'raid',id:c.h.id,name:c.h.name,ev,...o})
-const later=(d,now,k=1)=>{d.raidAt=round(now+DAY*(1.7+random())*k)}
+export const later=(d,now,k=1)=>{d.raidAt=round(now+DAY*(1.7+random())*k)}
 export {boatAt}
 
 // ---- Whether it is that sort of day ----------------------------------------

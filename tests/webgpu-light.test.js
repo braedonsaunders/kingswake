@@ -248,27 +248,36 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
  const device={
   queue:{submit(){},writeBuffer(dst){if(dst===target)calls.push('reset')}},
   createBuffer:()=>({destroy(){}}),createShaderModule(){},createBindGroup(){},
-  createComputePipelineAsync:async()=>({getBindGroupLayout(){}}),
-  createCommandEncoder:()=>({clearBuffer(){},finish(){},beginComputePass:({label})=>({
-   setPipeline(){},setBindGroup(){},end(){},dispatchWorkgroups(x,y){calls.push([label,x,y])}
+  createComputePipelineAsync:async({compute})=>({name:compute.entryPoint,getBindGroupLayout(){}}),
+  createCommandEncoder:()=>({clearBuffer(){},finish(){},beginComputePass:()=>({
+   setPipeline(p){this.name=p.name},setBindGroup(){},end(){calls.push('end')},dispatchWorkgroups(x,y){calls.push([this.name,x,y])}
   })})
  }
  const renderer={backend:{device,createStorageAttribute(){},get:()=>({buffer:target,texture:{createView(){}}})}}
  const faces={upload:()=>({positions:{},colours:{}}),revision:0,count:36}
  for(const [quality,width] of [['high',24],['balanced',16]]){
   const eye=new T.Vector3(-53,4,18),probes=probeGrid(g,faces,quality)
-  const draw=()=>probes.update(renderer,eye,sun,[],false)
+  const draw=busy=>probes.update(renderer,eye,sun,[],false,busy)
   draw()
   await new Promise(done=>setImmediate(done))
   const walls=['walls',1,1],slice=['gather',width/8,width/8]
   draw();draw()
-  assert.deepEqual(calls.splice(0),['reset',walls,slice,slice])
+  assert.deepEqual(calls.splice(0),['reset',walls,slice,'end',slice,'end'])
   faces.revision++
-  draw()
-  assert.deepEqual(calls.splice(0),[walls,slice])
+  draw(true)
+  assert.deepEqual(calls,[])
+  draw(true)
+  assert.deepEqual(calls.splice(0),[walls,slice,'end'])
   eye.z+=100
+  draw(true)
+  assert.deepEqual(calls.splice(0),['reset',walls,slice,'end'])
+  for(let i=1;i<width;i++)draw()
+  assert.equal(calls.splice(0).length,2*(width-1))
   draw()
-  assert.deepEqual(calls.splice(0),['reset',walls,slice])
+  assert.deepEqual(calls,[])
+  g.shore.version=width
+  draw()
+  assert.deepEqual(calls.splice(0),[slice,'end'])
   probes.dispose()
  }
 })
@@ -356,4 +365,31 @@ test('Automatic High starts at 1440p on a 4K screen and backs off from the actua
   delete globalThis.innerHeight
   delete globalThis.document
  }
+})
+
+test('Taproom windows follow the plan and the stern windows travel with the ship',async()=>{
+ const {roomSource,roomOpenings}=await import('../src/webgpu/lightRooms.js')
+ const {cabinOf}=await import('../shared/cabins.js')
+ const scene=new T.Scene(),root=new T.Group(),ship={id:1,hull:'frigate',x:11,z:16}
+ root.position.set(11,1,16)
+ root.rotation.set(.03,-.5,-.04,'YXZ')
+ const plan={world:(x,z)=>({x,z}),lots:[{x:5,z:8,room:{endWall:-1,door:2.2}},{x:11,z:8,hall:{door:3}}]}
+ const g={scene,p:{ship},towns:{plans:()=>[plan]},drawnHull:()=>root,walker:{x:11,z:20}}
+ roomSource(g)
+ const rooms=()=>roomOpenings(scene,[{x:5,z:8},{x:11,z:8}])
+ const [aft,inn,hall]=rooms()
+ assert.equal(inn.windows,-2)
+ assert.equal(inn.opening,1.1)
+ assert.equal(hall.opening,1.5)
+ const c=cabinOf(ship.hull),v=root.localToWorld(new T.Vector3(0,c.floor,(c.z+c.end)/2))
+ assert.equal(aft.x,v.x)
+ assert.equal(aft.z,v.z)
+ assert.equal(aft.windows,3)
+ assert.equal(aft.opening,c.span)
+ root.position.z+=2
+ ship.unlit=true
+ assert.equal(rooms()[0].z,v.z+2)
+ assert.equal(rooms()[0].opening,-c.span)
+ g.walker.x+=100
+ assert.equal(rooms().length,2)
 })

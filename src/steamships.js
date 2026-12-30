@@ -149,7 +149,11 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
     }
    }
    if(l.rooms&&inside)l.rooms.visible=l.rooms.matrixWorldAutoUpdate=true
-   const motion=ride(g.seaWave,at.x,at.z,at.yaw,47,14.4,g.clock)
+   const water=ride(g.seaWave,at.x,at.z,at.yaw,47,14.4,g.clock)
+   const motion=l.motion??=water
+   motion.y=T.MathUtils.damp(motion.y,water.y,5,dt)
+   motion.pitch=T.MathUtils.damp(motion.pitch,water.pitch,4,dt)
+   motion.roll=T.MathUtils.damp(motion.roll,water.roll,3,dt)
    for(const o of [l.near,l.far,l.rooms])if(o?.visible){
     const a=founder(l.damage,time,10)
     o.position.set(at.x,motion.y-a.drop,at.z);o.rotation.set(motion.pitch,-at.yaw,a.roll+motion.roll*.38,'YXZ')
