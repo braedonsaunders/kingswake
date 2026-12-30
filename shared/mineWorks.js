@@ -188,7 +188,7 @@ export function minerAt(t,l,time){
  const c=t.crew
  if(!c||!l||time>c.start+c.duration+.6)return
  const {side,stage}=c,elapsed=time-c.start
- if(stage==='cage')return {x:l.x,y:freightAt(l,time)+.05,z:l.z,a:-l.yaw}
+ if(stage==='cage')return {x:l.x,y:freightAt(l,time)+.05,z:l.z,a:Math.atan2(l.x-t.x,l.z-t.z)}
  const d=freightAt(t,time),along=Math.atan2(-t.dx,-t.dz)
  const reach=Math.max(.6,Math.min(1.34,c.reach-.96))
  const x=t.x+d*t.dx-side*t.dz*reach,z=t.z+d*t.dz+side*t.dx*reach

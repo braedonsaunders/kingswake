@@ -412,13 +412,13 @@ export function coasts(scene,chart,quality,sky,renderer){
   lastLit=now
   lights[0].set(lamp.position.x,lamp.position.y,lamp.position.z,lamp.intensity*.32)
   let i=1,lit=lamp.intensity>0
-  const add=(x,y,z)=>{
+  const add=(x,y,z,power=10)=>{
    const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,d=Math.hypot(dx,dy,dz)
    if(d>14||chart.ray(eye,{x:dx,y:dy,z:dz},d-.15))return
    if(d<7)lit=true
-   lights[i++].set(x,y,z,10)
+   lights[i++].set(x,y,z,power)
   }
-  if(wick)add(wick.x,wick.y,wick.z)
+  if(wick)add(wick.x,wick.y,wick.z,4.6)
   for(const b of builds){
    if(!b.done||Math.abs(b.y-eye.y)>16||Math.abs(b.x-eye.x)>17||Math.abs(b.z-eye.z)>17)continue
    if(b.kind==='lamp')add(b.x,b.y+1.89,b.z)
