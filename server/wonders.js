@@ -4,7 +4,7 @@ import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
 import {calendar} from '../shared/season.js'
 import {markAt,reachMark,siteById} from '../shared/sites.js'
-import {wonderHeight} from '../shared/wonders.js'
+import {spin,wonderHeight} from '../shared/wonders.js'
 
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
@@ -14,6 +14,22 @@ export function knockFirst(world,p,s){
  world.emit({type:'site',site:s.id,mark:s.knocker.id,sound:'wood',line:'Somebody knocks first.',answer:1})
 }
 
+// Choose one of the horses passing the mounting step. Two hands on E in
+// the same instant should not put two people in the same saddle.
+function seat(world,s,m){
+ const used=new Set()
+ for(const p of world.active.values()){
+  const r=p.doing?.track
+  if(r?.site===s.id&&r.mark===m.id)used.add(r.slot)
+ }
+ if(used.size&&m.doing.do==='slide')return
+ const first=m.doing.do==='ride'?-Math.round(spin(world.w.time)*4/Math.PI):0
+ for(const i of [0,1,-1,2,-2,3,-3,4]){
+  const k=((first+i)%8+8)%8
+  if(!used.has(k))return k
+ }
+}
+
 export function doWonder(world,p,s,m,{say,fail,tell}){
  const d=m.doing,{w}=world,q=p.travel,key=s.id+'.'+m.id
  if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard||q.ride)return
@@ -21,6 +37,8 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  const secs={ride:13.6,slide:4.65,dance:9.3}[d.do]
  if((secs||d.do==='sit'||d.to&&!course)&&(q.swim||q.row))return fail('Set foot on shore first.')
  if(course&&!q.row)return fail('Bring a rowboat.')
+ const slot=secs?seat(world,s,m):undefined
+ if(secs&&slot==null)return fail('There is no room just now.')
  if(d.needs&&!p.tales.includes(d.needs))return fail(d.shut||'Something is missing.')
  if(d.cost&&!pay(p,d.cost))return fail(d.short||'You have not brought enough.')
  const own=p.wonders??={},state=w.province.sites.state
@@ -43,7 +61,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){
   const k=d.do==='dance'?'dance':'sit'
-  p.doing={k,x:q.x,y:q.y+.45,z:q.z,yaw:q.yaw,track:{site:s.id,mark:m.id,start:w.time,until:w.time+secs}}
+  p.doing={k,x:q.x,y:q.y+.45,z:q.z,yaw:q.yaw,track:{site:s.id,mark:m.id,slot,start:w.time,until:w.time+secs}}
  }
  if(course){
   const {x,z}=markAt(s,d.to)
