@@ -44,12 +44,16 @@ export function carryPost(world,p){
 }
 function rumour(world,p){
  const list=rovers.filter(r=>!world.w.factions?.[r.faction]?.gone&&!world.w.fleet.hunts?.[r.id]?.lost[0])
- const last=roverById.get(world.w.fleet.lastCaptain||p.lastCaptain)
- if(p.seaFlags&&rovers.every(r=>p.seaFlags[r.id]!=null))return tell(world,p.ship,'Nine flags! Even the smugglers drink to you.','bell')
- const tip=nextCaptain(world.w,p)||nearest(p.ship,list.filter(r=>!p.hunts?.[r.id]))||nearest(p.ship,list)
- if(!tip)return tell(world,p.ship,'Quiet water for once.')
- for(const o of hands(world,p.ship))(o.hunts??={})[tip.id]=true
- tell(world,p.ship,(last?last.name+' is beaten. ':'')+tip.name+' marked. '+tip.story,'toll')
+ // The same conversation can give two shipmates different news.
+ for(const o of hands(world,p.ship)){
+  const last=roverById.get(world.w.fleet.lastCaptain||o.lastCaptain)
+  const news=world.readRumour?.(o)??(last?last.name+' is beaten.':'')
+  const tip=nextCaptain(world.w,o)||nearest(o.ship,list.filter(r=>!o.hunts?.[r.id]))||nearest(o.ship,list)
+  const all=o.seaFlags&&rovers.every(r=>o.seaFlags[r.id]!=null)
+  if(!all&&tip)(o.hunts??={})[tip.id]=true
+  const line=all?'Nine flags! Even the smugglers drink to you.':tip?tip.name+' marked. '+tip.story:'Quiet water for once.'
+  world.msg((news?news+' ':'')+line,all?'bell':'toll',o.id)
+ }
 }
 export function postAction(world,p,a){
  const q=p.travel,s=p.ship,id=q.floatPost,deck=postDecks.get(id),now=world.w.time,f=world.w.fleet

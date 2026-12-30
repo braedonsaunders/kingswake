@@ -95,8 +95,8 @@ export function cruise(world,e,r){
 // crossing a line of fire does not inherit the first ship's warning.
 const watches=new WeakMap()
 export function exposed(world,id,s){
- const at=watches.get(s)?.get(id),t=world.w.time
- return !world.active.get(s.id)?.travel&&at&&(!at.invited||at.accepted)&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage
+ const at=watches.get(s)?.get(id),t=world.w.time,p=world.active.get(s.id)
+ return !p?.travel&&at&&(!at.invited||at.accepted)&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage&&!(world.factionStanding?.(p,at.faction)?.truce>t)
 }
 // Only a deliberate, aimed shot at the marked three-decker accepts the
 // invitation. A passing frigate can fire at another ship in peace.
@@ -212,12 +212,15 @@ function challenge(world,r,s,sheltered){
  const invited=r.rank===4&&veteran(s)
  if(r.rank===4&&!joined&&!invited&&![...world.active.values()].some(o=>o.ship!==s&&!o.travel&&o.ship?.active&&o.ship.hp>0&&range(s,o.ship)<680))return false
  const standing=world.factionStanding?.(p,r.faction),grudge=world.w.fleet.hunts[r.id].grudge===p.id
- if(world.w.factions?.[r.faction]?.gone||standing?.gone||standing?.ally||!grudge&&standing?.mood>=25)return false
+ if(world.w.factions?.[r.faction]?.gone||standing?.gone||standing?.ally||standing?.truce>now||!grudge&&standing?.mood>=25){
+  watches.get(s)?.delete(r.id)
+  return false
+ }
  let book=watches.get(s)
  if(!book)watches.set(s,book=new Map())
  let at=book.get(r.id)
  if(!at||at.until<now||invited!==at.invited&&!at.accepted){
-  book.set(r.id,at={sheltered,invited,offered:now,hostile:standing?.mood<=-25,ready:joined?now:now+9,until:now+12})
+  book.set(r.id,at={sheltered,invited,faction:r.faction,offered:now,hostile:standing?.mood<=-25,ready:joined?now:now+9,until:now+12})
   if(invited)world.msg('The Last Assize. Aim and fire to fight. Sail past to decline.','toll',s.id)
   else{
    s.passage=false

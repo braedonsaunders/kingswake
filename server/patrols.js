@@ -112,15 +112,32 @@ function skirmish(world,e,v,prey){
  f.shots.push({id:e.id,n:++f.seq,...prey?{prey:v.key}:{rival:v.id},bank:'deck',kind:'round',i:0,x:e.x,y:2,z:e.z,
   yaw:bearing(e,aim),age:0,v:speed,life:range(e,aim)/speed+.06,arc:loft('round',d),dmg:prey?14:22})
 }
+// One fight, even if two escorts and a flagship all open fire.
+// After two missed volleys the ships have parted company.
+const exchanges=new WeakMap()
+export function rivals(world,a,b){
+ if(!a?.faction||!b?.faction||a.faction===b.faction)return false
+ const pact=world.companyStanding?.(a.faction,b.faction)
+ if(pact)return !(pact.truce>world.w.time)&&pact.grudge>0
+ return world.factions?.[a.faction]?.rival===b.faction||world.factions?.[b.faction]?.rival===a.faction
+}
+function exchangeFire(world,a,b){
+ if(!world.companyEvent||!b.faction)return
+ let fights=exchanges.get(world)
+ if(!fights)exchanges.set(world,fights=new Map())
+ const pair=[a.hunt,b.hunt].sort().join('/')
+ if(!(fights.get(pair)>world.w.time))world.companyEvent(a.faction,b.faction,'fight')
+ fights.set(pair,world.w.time+18)
+}
 function ambush(world,e){
  const {w}=world
  if(e.nextRaid>w.time)return
  e.nextRaid=w.time+2
  if(e.raidFit){
-  const rival=world.factions?.[e.faction]?.rival
   const v=nearest(e,w.fleet.enemies.filter(q=>q!==e&&q.hp>0&&!q.lock&&!q.iced&&!boardable(q)&&range(q,e)<265&&
-   (q.company===5||rival&&q.faction===rival)))
+   (q.company===5||rivals(world,e,q))))
   if(v){
+   exchangeFire(world,e,v)
    e.nextRaid=w.time+8;e.tactic='Engaging '+v.name
    skirmish(world,e,v,false)
    if(!v.free){skirmish(world,v,e,false);v.nextRaid=w.time+8}
@@ -187,6 +204,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
    const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)
    world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+(tools===1?' tool':' tools'):'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
   }
+  world.rumour?.(r.name+' is beaten.')
  }else{
   divide(r.bounty)
   reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})

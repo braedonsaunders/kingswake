@@ -21,7 +21,7 @@ import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
 import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,lookOver} from './rovers.js'
-import {tickPatrols,patrolOrders,pirateShot,huntPrize} from './patrols.js'
+import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
 import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
@@ -901,9 +901,9 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
    }
   }
   if(v.haven)ring(w,v.haven)
-  if(v.raidFit&&attacker?.id>0&&v.last!==attacker.id){
-   const p=w.active.get(attacker.id)
-   if(p&&w.factionStanding?.(p,v.faction)?.ally)w.factionEvent?.(p,v.faction,'strike')
+  if(v.raidFit&&attacker?.id>0){
+   const p=w.active.get(attacker.id),standing=p&&w.factionStanding?.(p,v.faction)
+   if(standing?.ally||standing?.truce>w.w.time)w.factionEvent?.(p,v.faction,'strike')
   }
  }
  // The lookout sees the first splash. The hands brace for the rest
@@ -974,6 +974,7 @@ function ballistics(w,ships){
    if(!b.warning&&!b.prey&&b.kind!=='pot'){
     for(const v of ships){
      if(v.hp<=0||(b.rival?v.id!==b.rival:v.id*b.id>=0)||range(v,b)>(v.raidFit==='dread'?33:flagship(v)?29:21)||b.raid&&!exposed(w,b.raid,v)||v.id>0&&firer&&spared(w,firer,v))continue
+     if(b.rival&&firer?.faction&&v.faction&&!rivals(w,firer,v))continue
      const h=specs(v),a=bearing(v,b)-v.yaw,d=range(v,b)
      if(b.alt<h.H+2.4&&(d*Math.sin(a)/(h.B*.53+1.2))**2+(d*Math.cos(a)/(h.L*.52+1))**2<1){
       hit(w,v,firer,b.dmg,b.kind,b.x,b.z,b);return false

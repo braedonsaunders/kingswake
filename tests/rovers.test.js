@@ -400,6 +400,9 @@ test('The ram turns shot on her bow but a broadside through the flank bites',()=
 test('A passing veteran has to accept the Assize by aiming and firing after the warning',()=>{
  const {g,p,s,e,run,fleet}=meet('assize','frigate',false,12)
  assert.equal(fleet.length,3)
+ // Pincer starts 201 m away. Keep the companies at peace so that
+ // the test measures only the passing frigate's shot.
+ g.companyStanding=()=>({grudge:2,truce:g.w.time+60})
  let warned=false
  g.msg=t=>{if(t.includes('Sail past'))warned=true}
  run(118)
@@ -518,9 +521,17 @@ test('A cove sentry warns a passing trader without hitting her or blaming the ne
 test('The nine colours survive a save. The chart, notices and the Last Drop tell the same story',async()=>{
  const {nextCaptain}=await import('../shared/patrols.js'),{notices}=await import('../shared/notices.js')
  const {g,p,s,f,run,e}=meet('needle')
- const news=[]
+ const news=[],heard=new Set()
+ let rumour
+ g.rumour=t=>rumour=t
+ g.readRumour=o=>{
+  if(heard.has(o.id))return ''
+  heard.add(o.id)
+  return rumour
+ }
  g.msg=t=>news.push(t)
  defeat(g,e,s)
+ assert.equal(rumour,'The Needle is beaten.')
  assert.equal(nextCaptain(g.w,p).id,'snip')
  assert.ok(p.hunts.snip)
  run(86)
@@ -531,6 +542,8 @@ test('The nine colours survive a save. The chart, notices and the Last Drop tell
  g.action(p,{type:'navy',op:'post',id:'tap'})
  walk(g,p,0,0);walk(g,p,0,7.5);visit(g,p,'tip')
  assert.ok(news.some(t=>t.includes('The Needle is beaten. The Snip marked.')))
+ visit(g,p,'tip')
+ assert.ok(news.at(-1).startsWith('The Snip marked.'))
  for(let i=1;i<9;i++){
   const r=nextCaptain(g.w,p)
   const ship=vessel(-++f.seq,r,r.hull)
@@ -561,4 +574,42 @@ test('A duel follows the calling captain across a save and leaves her neighbour 
  const hunter=copy.w.fleet.enemies.find(o=>o.id===foe.id)
  assert.ok(!spared(copy,hunter,again.ship)&&spared(copy,hunter,guest.ship))
  assert.ok(!JSON.stringify(copy.snap().players).includes('fight.boat.'))
+})
+
+test('A truce takes the crew out of a fight and earns a fresh warning when it expires',()=>{
+ const {g,e,s,run}=meet('needle')
+ let truce=0
+ g.factionStanding=()=>({truce})
+ run(97)
+ assert.ok(exposed(g,e.hunt,s))
+ truce=g.w.time+4
+ assert.ok(!exposed(g,e.hunt,s))
+ run(55)
+ assert.ok(!exposed(g,e.hunt,s))
+ run(90)
+ assert.ok(exposed(g,e.hunt,s))
+})
+
+test('A company truce stays the guns. Both captains report only one fight between them',()=>{
+ const {g,e,s,f}=meet('needle')
+ const other=vessel(-++f.seq,offset(e,120,0),'crown')
+ Object.assign(other,{active:true,hunt:'press',faction:'chain',raidFit:'boarders',post:0})
+ f.enemies.push(other)
+ const course=f.hunts.press.course
+ Object.assign(course,{x:other.x,z:other.z,wait:g.w.time+120})
+ f.hunts.needle.course.wait=g.w.time+120
+ const seen=[]
+ let truce=g.w.time+5,grudge=2
+ g.companyStanding=()=>({truce,grudge})
+ g.companyEvent=(a,b,op)=>seen.push([a,b,op])
+ const volley=()=>{g.w.time+=2.5;f.shots=[];tickPatrols(g,[s]);return f.shots.filter(b=>b.rival)}
+ assert.equal(volley().length,0)
+ assert.equal(volley().length,2)
+ for(let i=0;i<7;i++)volley()
+ assert.deepEqual(seen,[['gull','chain','fight']])
+ grudge=0
+ for(let i=0;i<9;i++)assert.equal(volley().length,0)
+ grudge=1
+ assert.equal(volley().length,2)
+ assert.equal(seen.length,2)
 })
