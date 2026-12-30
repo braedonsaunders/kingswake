@@ -168,7 +168,7 @@ function ledgeGeometry(variant){
   }
  }
  const seam=breaks[variant]
- const section=[[-1,heelDepth,.64],[-.97,.6,.54],[-.51,.12,.58],[-.22,-.28,.49],[-.13,-.86,.69],[.46,-.76,.91],[.61,-.53,.98],[.86,.05,1],[1,1.29,.94],[.44,heelDepth,.88]]
+ const section=[[-1,heelDepth,.64],[-.97,.46,.54],[-.51,.1,.58],[-.16,-.24,.49],[-.09,-.45,.69],[.13,-.41,.91],[.19,-.32,.98],[.53,.39,1],[1,1.29,.94],[.44,heelDepth,.88]]
  for(const side of [-1,1]){
   let last
   const from=side<0?-1:seam,to=side<0?seam:1
@@ -183,14 +183,16 @@ function ledgeGeometry(variant){
     const cut=split?.061*y+side*(.012+.01*y):0
     // Return both outer ends into the wall. Leave only the middle
     // of a projecting layer exposed to the sky on its underside.
-    const turn=max(0,abs(x)-.32)*2.26
+    const turn=max(0,abs(x)-.26)*1.92
     const chip=sin(17*x+variant*4+side)*.12
-    const front=z+max(0,taper)*.56+turn+(split?.22:0)+warp+nick+chip*max(0,1-abs(y))
-    const inset=side===(variant===1?-1:1)?.58:0
+    const front=z+max(0,taper)*.56+turn+(split?.17:0)+warp+nick+chip*max(0,1-abs(y))
+    const inset=side===(variant===1?-1:1)?.28:0
     // The lower edge runs out on a diagonal. Leave only a broken
     // tooth of the harder half where the other half has fallen away.
-    const bevel=max(0,-y)*(.35+turn)+max(0,y-.45)*.69
-    const high=y*(.87-.43*inset)+warp+nick-turn*.22*(1-abs(y))
+    const bevel=max(0,-y)*(.24+turn)+max(0,y-.39)*.69
+    // Keep the heel buried. The visible bed thins away from the split,
+    // so the last bit of its upper face runs flush into the slope.
+    const high=y*(.78-.46*inset)-abs(x-seam)*max(0,y)*.31+warp+nick-turn*.16*(1-abs(y))
     return [x+cut+y*.07,high,z===heelDepth?z:min(heelDepth-.1,max(-1,front+inset+bevel)),c*(split?.68:1)]
    })
    for(let k=0;k<row.length;k++){
