@@ -277,9 +277,9 @@ const spectrum=[
 
 export function waveTrain(chart,quality,u,fft){
  const coast=soundings(chart,true),bed=soundings(chart,false),trees=banks(chart,quality)
- const waves=spectrum.map(([length,height,offset,phase])=>{
+ const waves=spectrum.flatMap(([length,height,offset,phase])=>{
   const k=tau/length
-  return {k,height,offset,phase,omega:Math.sqrt(9.81*k),q:new T.Vector4()}
+  return Array.from({length:fft?2:1},(_,next)=>({k,height,offset,phase,next,omega:Math.sqrt(9.81*k),q:new T.Vector4()}))
  })
  const wind=new T.Vector2(1,0),origin=new T.Vector2(),travel=new T.Vector2()
  Object.assign(u,{
@@ -315,9 +315,14 @@ export function waveTrain(chart,quality,u,fft){
   travel.set(travel.x%256,travel.y%256)
   origin.set(x%1024,z%1024)
   u.energy.value=energy
+  // Turning a wave vector about the survey origin sweeps the West
+  // Arm through hundreds of crests a second. Pass the energy between
+  // fixed bearings, just as the open lake does in the FFT.
   for(const w of waves){
-   const q=w.q,a=heading+w.offset,kx=w.k*sin(a),kz=-w.k*cos(a)
-   q.set(kx,kz,(kx*x+kz*z+w.phase-w.omega*world)%tau,w.height*energy)
+   const bearing=air?(w.next?air.b:air.a):heading
+   const weight=air?(w.next?air.f:1-air.f):1
+   const q=w.q,a=bearing+w.offset,kx=w.k*sin(a),kz=-w.k*cos(a)
+   q.set(kx,kz,(kx*x+kz*z+w.phase-w.omega*world)%tau,w.height*energy*weight)
   }
   lee?.update(x,z,wind)
   time=t;cx=x;cz=z
