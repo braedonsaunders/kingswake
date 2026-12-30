@@ -70,7 +70,7 @@ function shoreTileJob(chart,mat,x,z,size,n,net,send){
  const step=size/n,m=n+3,count=(n+1)**2+net.edge.length
  const samples=new Float32Array(m*m)
  const near=step<=8,land=(chart.source||chart).country
- let high=-Infinity,j=-1,build,request
+ let high=-Infinity,j=-1,build,request,shore
  return function work(until){
   if(request&&!request.failed)return request.mesh?{mesh:request.mesh,canCast:size<=256}:null
   if(land)land.coarse=step>2
@@ -82,13 +82,19 @@ function shoreTileJob(chart,mat,x,z,size,n,net,send){
      const h=near?chart.height(x+step*i,v):chart.fast(x+step*i,v)
      if(h>high)high=h
      samples[k]=h
+     // The worker knows the soils but not the lake outline. The last
+     // height lookup already measured this point against that outline.
+     if(near&&h<7&&land?.lastEdge<28){
+      shore??=new Uint8Array(m*m)
+      shore[k]=Math.round((28-land.lastEdge)*8)
+     }
     }
     if(((j+1)&3)===3&&j<n+1&&performance.now()>until){j++;return null}
    }
    const deep=high< -4
    if(deep&&size>32)return {mesh:null,canCast:false}
    if(!build){
-    const grid={samples,x,z,size,deep}
+    const grid={samples,shore,x,z,size,deep}
     if(!deep&&!request&&send){
      request=send(grid)
      if(request)return null
