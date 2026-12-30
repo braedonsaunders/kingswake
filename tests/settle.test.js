@@ -239,6 +239,12 @@ test('Automatic house yards, lawn clipping, plan tightening and daytime street l
  // Site lawn clearing stops crops & tall weeds inside yards.
  assert.equal(siteLawn(s.x+b0.x,s.z+b0.z,[s]),true,'yard ground is clipped lawn')
  assert.equal(siteLawn(s.x+200,s.z+200,[s]),false,'distant wilderness is not clipped lawn')
+ // Roadside and bush stops keep wild undergrowth right up to the props with a narrow footpath and sight line.
+ const stop=planPlace({id:'test-stop',name:'Test Stop',size:'stop',kind:'Test',on:'bush',x:9000,z:9000,yaw:0,r:15,text:'Test.',buildings:[],props:[{id:'p',type:'stump',x:0,z:0,a:0}],paths:[[0,0,0,12,2.4]],beasts:[],people:[],finds:[],jobs:[]})
+ assert.equal(siteLawn(stop.x,stop.z,[stop]),false,'stop does not mow a bare lawn circle')
+ assert.ok(stop.clear.every(c=>!c.lawn),'stop clearings use sight lines rather than lawns')
+ assert.ok(stop.clear.some(c=>c.x===0&&c.z===0&&c.r<=3.5&&c.sight),'stop clears at most 5-7 m around its centre')
+ assert.ok(stop.dirt.every(d=>d[4]<=.85),'stop footpath stays narrow')
  // Daytime outdoor promotion puts >= 1/3 residents outdoors including a talking pair.
  const noon=600
  const spots=s.settle.people.map(p=>personAt(s,p,noon,{rain:0,storm:0}))
