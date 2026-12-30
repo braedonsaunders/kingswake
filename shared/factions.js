@@ -1,0 +1,23 @@
+// Invented companies. The five headquarters divide the survey into districts.
+// Keep this independent of the chart so a boat can ask whose water it is.
+export const factions={
+ grubb:{id:'grubb',name:'Grubb & Company',leader:'Septimus Grubb',colour:0x8c3023,trim:0xffdc8a,mark:'bars',rival:'gull',seat:'den-keep',x:39898,z:5506,
+  hair:0xa8481f,skin:1,role:'blade',want:'food',fear:'a good head count',temper:'Polite',tactic:'They count your watch before they run for the store.',quip:'A receipt is a little flag of truce.'},
+ pines:{id:'pines',name:'The Split Pines',leader:'Nan Sawtooth',colour:0x175c40,trim:0xe3f2b2,mark:'pine',rival:'cinder',seat:'den-mine',x:-29022,z:2469,
+  hair:0x29231b,skin:2,role:'hammer',want:'wood',fear:'fire',temper:'Patient',tactic:'Dogs find you. Axemen come round behind.',quip:'I count the rings before I take a man’s word.'},
+ chain:{id:'chain',name:'The Chain Gang',leader:'Lockjaw Bell',colour:0x244a85,trim:0xf1eff2,mark:'ring',rival:'grubb',seat:'den-mouth',x:-6180,z:-10680,
+  hair:0x969797,skin:0,role:'axe',want:'ore',fear:'a cut rope',temper:'Exacting',tactic:'Shields lead. Cut the bell rope before the reserves come.',quip:'We charge by the link. Mind the long way round.'},
+ cinder:{id:'cinder',name:'Cinder Lodge',leader:'Old Kiln',colour:0xe99a24,trim:0x34251c,mark:'cross',rival:'pines',seat:'den-depot',x:-3974,z:3259,
+  hair:0x40251a,skin:3,role:'hammer',want:'stone',fear:'wet powder',temper:'Greedy',tactic:'Stop the powder carriers before they reach the wall.',quip:'Our last treasurer is still coming down.'},
+ gull:{id:'gull',name:'The Laughing Gulls',leader:'Kit Squall',colour:0x562f72,trim:0xffc9bf,mark:'wing',rival:'chain',seat:'den-wreck',x:14900,z:-1200,
+  hair:0xe9c076,skin:1,role:'marksman',want:'food',fear:'close quarters',temper:'Fickle',tactic:'Keep moving until the smoke clears. Rush the guns.',quip:'I’ll swear on any book you like. I can’t read.'}
+}
+export const companies=Object.values(factions)
+export function factionAt(x,z){
+ let d=Infinity,id
+ for(const f of companies){
+  const r=(x-f.x)**2+(z-f.z)**2
+  if(r<d){d=r;id=f.id}
+ }
+ return id
+}
