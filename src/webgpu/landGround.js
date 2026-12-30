@@ -17,7 +17,7 @@ function shards(q,cell){
  const g=q.div(cell),c=g.floor(),f=g.sub(c)
  const a=float(9).toVar(),b=float(9).toVar(),id=vec2(0).toVar()
  Loop(9,({i})=>{
-  const o=vec2(float(i).mod(3),float(i).div(3).floor()).sub(1),p=c.add(o).mod(period/4)
+  const o=vec2(float(i).mod(3),float(i).div(3).floor()).sub(1),p=c.add(o).mod(vec2(period).div(cell))
   const h=vec2(p.dot(vec2(127.1,311.7)),p.dot(vec2(269.5,183.3))).sin().mul(43758.5453).fract()
   const d=o.add(.06,h.yx.mul(.88)).sub(f).abs()
   const m=d.x.mul(h.x.mul(-.5).add(1.1)).max(d.y.mul(h.y.mul(.5).add(.75)))
@@ -31,22 +31,28 @@ function shards(q,cell){
 }
 
 function wall(q,mineral){
- const n=mineral(q.div(24)).rb.sub(.5),r=q.add(n.mul(vec2(2.6,1.7)),vec2(q.y.mul(1.0472).sin().mul(.35),0))
- const big=shards(r,vec2(4,8)),bit=shards(r.add(n.yx),vec2(1.5,2))
- const loose=smoothstep(-.1,.22,big.x.add(n.x))
- const crack=smoothstep(0,.045,big.z).oneMinus().max(smoothstep(0,.07,bit.z).oneMinus().mul(loose,.6)).mul(smoothstep(-.22,.12,n.y.add(bit.y.mul(.4))))
- return vec4(big.xy.mul(vec2(1.25,.8)).add(bit.xy.mul(vec2(.75,.6),loose.mul(.75).add(.25))),big.y.mul(.5).add(bit.x.mul(.35,loose)),crack)
+ // A few long joints cut through the smooth face. Water runs down
+ // from the top in dark streaks, crossing the pink bands of feldspar.
+ const wash=mineral(q.div(vec2(24,48))).toVar()
+ const vein=mineral(q.div(24)).toVar()
+ const r=q.add(vein.rb.sub(.5).mul(vec2(.82,.56)),vec2(q.y.mul(.28),0))
+ const block=shards(r,vec2(12,8)).toVar()
+ const split=smoothstep(.002,.024,block.z).oneMinus().mul(smoothstep(.23,.51,vein.a))
+ const dark=smoothstep(.49,.77,wash.g.mul(.57).add(vein.b.mul(.43)))
+ const iron=smoothstep(.36,.76,vein.r.mul(.62).add(wash.b.mul(.38),block.y.mul(.26)))
+ return vec4(block.x,block.y,iron,split.mul(.79).max(dark.mul(.62)))
 }
 
 function fracture(q,way,w,range,soilN,soilC,mineral){
  const e=way.xz.abs().pow4(),f=e.div(e.x.add(e.y,.0001)),a=vec4(0).toVar(),b=vec4(0).toVar()
- If(f.x.greaterThan(.05),()=>{a.assign(wall(q.zy,mineral))})
- If(f.y.greaterThan(.05),()=>{b.assign(wall(q.xy,mineral))})
- const near=smoothstep(220,640,range).oneMinus().mul(w)
- soilN.addAssign(vec3(0,a.y,a.x).mul(f.x).add(vec3(b.xy,0).mul(f.y)).mul(near))
- const stain=mineral(vec2(f.x.greaterThan(f.y).select(q.z,q.x),q.y.mul(.86)).div(12)).g
- const tint=mix(vec3(.62,.6,.6),vec3(1.16,1.06,.98),smoothstep(.36,.6,stain))
- soilC.mulAssign(mix(vec3(1),tint.mul(f.dot(vec2(a.z,b.z)).mul(.5).add(1),f.dot(vec2(a.w,b.w)).mul(.6).oneMinus()),near))
+ If(f.x.greaterThan(.02),()=>{a.assign(wall(q.zy,mineral))})
+ If(f.y.greaterThan(.02),()=>{b.assign(wall(q.xy,mineral))})
+ const near=smoothstep(220,640,range).oneMinus().mul(w).toVar()
+ const tilt=vec3(0,a.y,a.x).mul(f.x).add(vec3(b.xy,0).mul(f.y))
+ soilN.assign(mix(soilN,tilt.mul(.36).add(soilN.mul(.16)),near))
+ const pink=f.dot(vec2(a.z,b.z)),stain=f.dot(vec2(a.w,b.w))
+ const stone=mix(vec3(.135,.149,.172),vec3(.287,.218,.195),pink)
+ soilC.assign(mix(soilC,mix(stone,soilC,.28).mul(stain.oneMinus()),near))
 }
 
 export function shoreMaterial(pit,roads,sky,tiles){
@@ -125,10 +131,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
    face(8,grid,landN,steep.mul(.75),mix(vec3(.8,1.08,1.7),vec3(1.15,1.61,2.72),shelf))
    const moss=smoothstep(.16,.58,landN.y).mul(smoothstep(.45,.6,mid.a),sub(1,shelf))
    face(9,grid,landN,steep.mul(moss,.8),vec3(.8,.82,.86))
-   const broken=steep.mul(sub(1,shelf))
-   If(broken.greaterThan(.02),()=>{
-    fracture(grid,landN,broken,range,soilN,soilC,mineral)
-   })
   })
   left.subAssign(steep)
   const dug=sub(1,uncut).mul(left).toVar()
@@ -273,6 +275,9 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soil(9,left.mul(cushion).mul(sub(1,mul(.6,leafy))).mul(1.1),vec3(.62,.86,.3))
   soil(0,left.mul(sub(1,litter.mul(forest))).mul(sub(1,forest)).mul(.9),grassLight.mul(vec3(.74,.84,.5)))
   soilEnd()
+  If(steep.greaterThan(.02).and(range.lessThan(640)),()=>{
+   fracture(grid,landN,steep,range,soilN,soilC,mineral)
+  })
   If(turned.greaterThan(.01),()=>{
    // Turned earth: a crest and a trench every two feet, and the light on one side of each.
    const sunside=vec2(.6).toVar()
@@ -399,11 +404,12 @@ export function shoreMaterial(pit,roads,sky,tiles){
    soilN.assign(mix(soilN,vec3(needles.r.sub(.5),0,needles.g.sub(.5)).mul(.21),back))
   })
   // The same stain and chalky high mark cross both projections.
-  If(ledge.greaterThan(.01),()=>{
+  const wash=max(ledge,steep.mul(uncut,smoothstep(.01,.15,sunk).oneMinus())).toVar()
+  If(wash.greaterThan(.01),()=>{
    const stain=smoothstep(.32,.45,height).oneMinus()
    const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
-   soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.14)).mul(ledge)))
-   soilR.assign(mix(soilR,.58,ledge))
+   soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.14)).mul(wash)))
+   soilR.assign(mix(soilR,.58,wash))
   })
   // Pond water is weak tea.
   If(sunk.greaterThan(.004),()=>{
