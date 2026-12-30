@@ -30,6 +30,7 @@ import {quickFood} from '../shared/consume.js'
 import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
+import {canTrade} from '../shared/barter.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
 import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen} from '../shared/pair.js'
 import {siteById} from '../shared/sites.js'
@@ -194,7 +195,8 @@ export async function crossing(g,view,api){
   for(const o of g.players||[]){
    if(!friendly(o,g.p))continue
    const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
-   return {climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
+   const plank=way==='plank'&&gangway(chart,g.w.province,s).deck
+   return {plank,climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
   }
   return null
  }
@@ -487,10 +489,13 @@ export async function crossing(g,view,api){
   if(!danger&&!q.swim&&!q.row&&g.barter){
    const pending=g.barter.pending()
    for(const o of g.players||[]){
-    if(o.id===g.p.id||!o.travel||o.down||!(o.hp>0))continue
+    if(o.id===g.p.id||!o.travel||!canTrade(o))continue
     if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
+    // A friend on the other side of a door should not take the handle
+    // away from you. The same goes for a bed or chest under the sight.
+    if(fixture)continue
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
     else if(!first&&d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
@@ -511,7 +516,11 @@ export async function crossing(g,view,api){
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
-  const theirs=dry&&friendShip(q);if(theirs)add(2.4,null,{soft:true,...theirs})
+  // Looking up the plank, the captain on deck is often directly in the
+  // way. Offer the ship before a trade with the captain.
+  const theirs=dry&&friendShip(q)
+  if(theirs?.plank)add(3,theirs.plank,{ahead:true,...theirs})
+  else if(theirs)add(2.4,null,{soft:true,...theirs})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
   if(dry){
