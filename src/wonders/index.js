@@ -14,6 +14,7 @@ import {boiler,cedarPipe} from './steam.js'
 import {quittingWatchRock,gooseWatchGlass,portageStiltRack,leaningTableRock,ironRungOutcrop,copperWashBoiler} from './plainProps.js'
 import {rootCellar,mapleArchKettle,bushCiderPress,eelWeirCreel,blueberryBarrenLedge} from './plainPropsB.js'
 import {wagerBiscuitTin,echoMegaphoneSeat,heronShelfBench,tinCanMilepost,tincanPointBench} from './plainPropsC.js'
+import {scarecrowBallotTin,surveyChainStakes,pikeCurioTable,warmGraniteShelf,cedarPointBench} from './plainPropsD.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
@@ -484,6 +485,7 @@ const models={
  'whirlpool-keg':whirlpoolKeg,'quitting-watch-rock':quittingWatchRock,'portage-stilt-rack':portageStiltRack,'leaning-table-rock':leaningTableRock,'iron-rung-outcrop':ironRungOutcrop,'copper-wash-boiler':copperWashBoiler,
  'root-cellar':rootCellar,'maple-arch-kettle':mapleArchKettle,'bush-cider-press':bushCiderPress,'eel-weir-creel':eelWeirCreel,'blueberry-barren-ledge':blueberryBarrenLedge,
  'wager-biscuit-tin':wagerBiscuitTin,'echo-megaphone-seat':echoMegaphoneSeat,'heron-shelf-bench':heronShelfBench,'tin-can-milepost':tinCanMilepost,'tincan-point-bench':tincanPointBench,
+ 'scarecrow-ballot-tin':scarecrowBallotTin,'survey-chain-stakes':surveyChainStakes,'pike-curio-table':pikeCurioTable,'warm-granite-shelf':warmGraniteShelf,'cedar-point-bench':cedarPointBench,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,
