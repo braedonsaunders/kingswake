@@ -30,11 +30,18 @@ export function form(hull){
  const stairs=h.lower?[{x:stair,w:.56},{x:-stair,w:.56}]:[{x:stair,w:.54}]
  return {tall,door,gang,plain:!!c.plain,keel:c.keel??1,flat:c.flat??.57,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
 }
-// The hatch can be a cargo well, a companion or a flush grating.
+// Distance down to the sole and length of the companion. A shallow boat
+// borrows some of her headroom from the hood above the quarterdeck.
+const flights={
+ swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
+ scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
+ gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
+ launch:[1.02,1.09],tug:[1.02,1.19],liner:[.5,.92],alligator:[1.2,1.42],packet:[.78,.93]
+}
 export function companion(hull){
  const f=form(hull),z=f.half*f.quarter,sill=f.sheer(f.quarter)+.035
  const x=f.door,w=f.beam<2.5?.51:f.tall?.64:.56,top=sill+2.07
- const floor=max(.04,min(sill-.42,f.floorY-2.12)),run=max(.79,(sill-floor)*1.15)
+ const [drop,run]=flights[hull]||[.42,.79],floor=max(.04,min(sill-drop,f.floorY-2.12))
  const end=f.half-.26,low=f.floorY<top+.13
  return {f,x,w,z,sill,top,floor,run,end,low}
 }
@@ -107,6 +114,10 @@ export function hullPlan(hull){
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
   const {rope,z}=gunMount(hull,side,i,'basilisk'),tip=rope[3][0]
   solid[0].push([min(side*B/2,tip),max(side*B/2,tip),z-.53,z+.53])
+ }
+ if(hull==='frigate'){
+  solid[0].push([-.71,.71,-7.08,-2.38],post(1.39,-1.31,.36),post(.64,brk-.39,.19),post(2.4,brk-.39,.19))
+  solid[1].push([1.92,2.76,11.39,12.75],[-2.98,-1.96,12.16,13.74])
  }
  const wind=windlass(hull)
  if(wind)solid[0].push([-.88*cw,.88*cw,wind-.57*cw,wind+.18*cw])
@@ -256,8 +267,8 @@ const lower={
  brig:[-.31,2.12,-6.4,6.55,0,.79,2.2],
  crown:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
  frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
- tug:[-.57,1.67,-5,4.9,0,-2.71,1.59],
- liner:[-.21,3.18,-10.4,9.86,0,7.9,2.13],
+ tug:[-.57,1.67,-5,4.9,0,-3.14,1.59],
+ liner:[-.21,3.18,-10.4,9.86,0,8.04,2.13],
  packet:[-.49,2.17,-8.6,8,0,-5.28,1.9]
 }
 const holds=new Map()
@@ -274,7 +285,7 @@ export function lowerDeck(hull){
  const places=[],add=(place,x,z,yaw,kind,up=0)=>places.push({place,x,y:y+up,z,yaw,kind})
  add('landing',x,foot+dir*.58,dir===1?Math.PI:0,'stand')
  add('hammock',-side,fore+1.13,0,'sleep',.77)
- if(aft-fore>6.35)add('hammock2',-side,fore+3.35,0,'sleep',.77)
+ if(aft-fore>6.35&&hull!=='crown')add('hammock2',-side,fore+3.35,0,'sleep',.77)
  if(w>1.23)add('mess',side,fore+1.14,-Math.PI/2,'sit',.45)
  if(aft-fore>4.7)add('galley',-lane+.13,aft-1,-Math.PI/2,hulls[hull].steam?'stoke':'cook')
  const screens=[]
@@ -283,8 +294,33 @@ export function lowerDeck(hull){
   if(aft-fore>8.2)screens.push(aft-2.35)
  }
  const mess=w>2.4&&screens.length?{x:w-1.65,z:screens[0]-.53}:null
- const clear=(u,v)=>!(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)
- const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,clear}
+ const slings=[]
+ if(hull==='frigate')for(const e of [-1,1]){
+  const x=e*1.54,z=fore+6.89
+  slings.push({x,z})
+  add('watch'+e,x-e*.602,z,e*Math.PI/2,'sit',.46)
+ }
+ const rooms=[]
+ if(hull==='liner')for(const e of [-1,1]){
+  const x=e*(w-.98),z=fore+6.23
+  rooms.push({x,z,e})
+  add('cabin'+e,x,z-e*.91,e===1?Math.PI:0,'sleep',.61)
+  add('saloon'+e,x,fore+10.11,Math.PI,'sit',.49)
+ }
+ const clear=(u,v)=>{
+  if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
+  if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
+  if(slings.some(p=>abs(u-p.x)<.89&&abs(v-p.z)<1.34))return false
+  for(const {x,z,e} of rooms){
+   const across=(v-z)*e
+   if(abs(x-u)<1.17&&across> -2.43&&across<.51){
+    if(across<-.61||across>.12||abs(x-u)<.91)return false
+   }
+   if(abs(x-u)<.77&&abs(v-fore-10.94)<1.34)return false
+  }
+  return true
+ }
+ const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,clear}
  holds.set(hull,plan)
  return plan
 }
