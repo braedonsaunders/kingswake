@@ -20,15 +20,18 @@ const WHITE=0xf4efe2,CREAM=0xe9dcc0,SHADE=0xcfc6b2,RED=0x6d2c22,BLACK=0x24211f,G
 let paints
 // White lead and oil, laid on every spring over last year's. Close to, a wall is
 // boards with a shadow under each; the sun finds the brush marks.
-function gloss(name,boarded,o={}){
+function gloss(name,boarded,tide,o={}){
  const m=new T.MeshStandardMaterial({name:'Steamer · '+name,vertexColors:true,roughness:.46,...o})
- m.kw=varnish(boarded)
- return m
+ // A dyed sash is dry. Only the cabin boards have seams.
+ m.userData.boarded=Number(boarded)
+ m.userData.tide=Number(tide)
+ m.kw=varnish()
+ return wetBoards(m)
 }
 export function palette(){
  if(paints)return paints
  const y=yard(),wood=(name,o,k)=>skin(new T.MeshStandardMaterial({vertexColors:true,roughness:.62,name:'Steamer · '+name,...k}),'planks',{unit:[1.8,1.8],...o})
- return paints={...y,white:wetBoards(gloss('paint',false)),clap:wetBoards(gloss('boards',true)),sash:gloss('sash',false,{roughness:.38}),lead:wood('roof',{tone:[.8,.8,.78],own:.12,bump:.6})}
+ return paints={...y,white:gloss('paint',false,true),clap:gloss('boards',true,true),sash:gloss('sash',false,false,{roughness:.38}),lead:wood('roof',{tone:[.8,.8,.78],own:.12,bump:.6})}
 }
 const copies=new Map(),dyed=(k,c,f=1)=>{const key=k+c;let m=copies.get(key);if(!m){const o=palette()[k];m=o.clone();if(o.defines)m.defines={...o.defines};m.kw=o.kw;m.color=o.color.clone().multiply(new T.Color(c)).multiplyScalar(f);copies.set(key,m)}return m}
 

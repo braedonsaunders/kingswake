@@ -62,7 +62,10 @@ function prepare(m){
  prepared.set(m,m.version)
  if(!m.defines&&!m.kw){delete m.kwProgram;return}
  const bits=flags.filter(f=>m.defines?.[f]).join(',')
- m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+(m.kw.stageLayout??m.id):bits
+ // A hook using only material references can share its graph. The
+ // stage's transform and storage bindings still belong to its layout.
+ const id=m.kw?.shared&&!m.kw.place?'shared':m.kw?.stageLayout??m.id
+ m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+id:bits
 }
 
 const dressed=new WeakSet()
