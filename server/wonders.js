@@ -54,6 +54,7 @@ export function listenForEcho(world,p,s){
  world.emit({type:'site',only:p.id,id:p.id,site:s.id,mark:call.id,line:words(s,call),sound:'gust'})
 }
 
+const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top'])
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
  const key='knock.'+s.id
@@ -108,7 +109,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines
- if(['pump','spin-vane','ring-reef','trim-wick'].includes(d.id))state[s.id+'.'+d.id+'.at']=w.time
+ if(timed.has(d.id))state[s.id+'.'+d.id+'.at']=w.time
  if(d.id==='ring-six'||d.id==='hear-tail')state[s.id+'.stir']=w.time
  if(d.id==='light-lily')state[s.id+'.lit']=w.time
  if(d.do==='shout'&&typeof d.words==='string'){
@@ -144,7 +145,8 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
  }
  const feet=(d.feet??12)+(d.shared?all:n)-1
- say({sound:d.do==='play'&&d.note!=null?'':d.sound||sounds[d.do]||'wood',answer:d.answer,chord:!!(d.order&&d.finish&&inOrder),n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
+ const local=d.do==='play'&&d.note!=null||d.id==='clang-firebox'||d.id==='pull-mudhen'
+ say({sound:local?'':d.sound||sounds[d.do]||'wood',answer:d.answer,chord:!!(d.order&&d.finish&&inOrder),n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
 }
 
 // A crossing is finished in the same skiff. Nobody gets a free trip overland.
