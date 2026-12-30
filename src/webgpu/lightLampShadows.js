@@ -18,13 +18,12 @@ const shade=`
  return vec4f(select(-1.,3.,i==1u),select(-1.,3.,i==2u),1.,1.);
 }`
 
-function setup(device,depth,capacity){
+function setup(device,depth,positions){
  const module=device.createShaderModule({code:shade,label:'Lantern depth'})
  const pipeline=(entryPoint,depthCompare,buffers=[])=>device.createRenderPipelineAsync({
   layout:'auto',vertex:{module,entryPoint,buffers},depthStencil:{format:depth.format,depthWriteEnabled:true,depthCompare}
  })
  const sources=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
- const positions=device.createBuffer({size:capacity,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
  const state={device,view:depth.createView(),sources,positions}
  Promise.all([pipeline('clear','always'),pipeline('face','less',[{arrayStride:12,attributes:[{shaderLocation:0,format:'float32x3',offset:0}]}])]).then(([clear,faces])=>{
   state.clear=clear;state.faces=faces
@@ -41,20 +40,19 @@ export function lampShadows(quality,blockers){
  const locations=new Float32Array(24),cache=Array.from({length:rows},()=>new T.Vector3(Infinity,0,0))
  const torch=uniform(new T.Vector4()).setGroup(renderGroup)
  let state,uploaded=-1,active=0
- function update(renderer,eye,clusters,hand,enabled){
+ function update(renderer,clusters,hand,enabled){
   const {table,lights}=clusters,n=enabled?Math.min(rows-(hand?1:0),lights.length):0
   torch.value.w=active=0
   if(!state){
    renderer.initTexture(depth)
-   state=setup(renderer.backend.device,renderer.backend.get(depth).texture,blockers.vertices.byteLength)
+   state=setup(renderer.backend.device,renderer.backend.get(depth).texture,blockers.upload(renderer.backend.device).positions)
   }
   if(!state.group||!n&&!hand)return
-  blockers.update(eye)
   const {device,positions,sources,view,clear,faces,group}=state
   if(uploaded!==blockers.revision){
    uploaded=blockers.revision
    for(const p of cache)p.x=Infinity
-   if(blockers.count)device.queue.writeBuffer(positions,0,blockers.vertices,0,3*blockers.count)
+   blockers.upload(device)
   }
   const dirty=[]
   function put(i,p){
@@ -123,7 +121,7 @@ export function lampShadows(quality,blockers){
   return lit
  }
  function dispose(){
-  depth.dispose();state?.positions.destroy();state?.sources.destroy()
+  depth.dispose();state?.sources.destroy()
  }
  return {update,visibility,carried,dispose,get active(){return active}}
 }
