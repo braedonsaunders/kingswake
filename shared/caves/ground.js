@@ -1,6 +1,6 @@
 import {caveNear,caveById,caveMouthSpot} from './index.js'
 import {survey,mouthBasis} from './stone.js'
-import {liftY} from './rails.js'
+import {liftY,cartPose,cartDepth} from './rails.js'
 import {stature} from '../posture.js'
 const {abs,hypot,max,min}=Math
 
@@ -103,6 +103,12 @@ export function caveStep(p,x,z,s,w){
  const y=swim?water-.59-depth:lo,h=swim?1.02:stature(p)
  if(y>p.y+(p.swim?1.24:.65)&&!swim||y+h>hi)return false
  if(caveDoorSolid(c,x,y+h*.5,z,w))return false
+ if(!p.cart&&c.rails)for(const rail of c.rails){
+  if(!rail.cart)continue
+  const pose=cartPose(c,rail,w?.caves?.[c.id]),depth=cartDepth(pose,x,y,z)
+  // An old save may start under the tub. Let it step out.
+  if(depth>0&&depth>=cartDepth(pose,p.x,p.y,p.z))return false
+ }
  const open=nearOpenMouth(c,x,z)
  const lowBank=swim&&air(x,water+1.05,z)>.25&&air(x,water+1.6,z)>.45
  const clearance=p.posture||swim?.14:.2
