@@ -3,6 +3,7 @@ import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
+import {mineEye,mineView} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
@@ -14,6 +15,8 @@ import {eyes} from '../shared/posture.js'
 import {berthKey} from '../shared/flotilla.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
+import {stream} from './airCloth.js'
+import {flightPath,flying} from './air.js'
 import {tread} from './tread.js'
 import {makeLampfield} from './lampfield.js'
 import {burnLamps} from './lamplit.js'
@@ -241,6 +244,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const sea=ready?.sea||await highSeas(scene,chart,quality,renderer)
  await nextTask()
+ const enclosed=mineView(chart)
  const coast=ready?.coast||coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
  const inland=ready?.inland||stillWater(scene,chart,sea.uniforms,quality),rapids=ready?.rapids||whitewater(scene,chart,quality,sea.uniforms)
@@ -312,6 +316,12 @@ export async function province(renderer,chart,g,api,ready){
   else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
   return {...s,...at,steady:!s.active&&!s.eta}
  }
+ const paths=new Map()
+ function leaveCrew(id){
+  const o=crew.get(id)
+  o.loose?.cloth?.dispose();o.hat?.release?.();o.glasses?.release?.()
+  scene.remove(o.group);crew.delete(id)
+ }
  function moorings(dt,helm){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
@@ -341,7 +351,7 @@ export async function province(renderer,chart,g,api,ready){
      if(d?.sunk==null&&!s.eta)fast.tie(id,s,hull)
     }
    }
-   const air=p.air,here=air||p.travel
+   const air=paths.get(p.id),here=air||p.travel
    if(p.id===g.p.id||!here||here.ride||p.flight||Math.hypot(helm.x-here.x,helm.z-here.z,air?camera.position.y-here.y:0)>(air?300:150))continue
    visible.add(p.id)
    const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
@@ -355,14 +365,14 @@ export async function province(renderer,chart,g,api,ready){
     q=placed(p,{...p.travel,x:on.x,y:on.y,z:on.z,yaw:g.steam.poseOf(deck.id).yaw+step.yaw})
    }
    q??=placed(p,p.travel)
-   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
+   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first))leaveCrew(p.id)
    if(!crew.has(p.id)){
     const other=dressed(p,first)
     other.group.position.set(q.x,q.y,q.z);other.group.userData.caveKeep=true
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=deck||aboard||trackAt?null:tread(other,q,g.w,air?Infinity:3,air?0:p.jump)
+   const way=air||deck||aboard||trackAt?null:tread(other,q,g.w,3,p.jump)
    other.spot=spot
    const path=way||spot?.tread
    other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
@@ -386,8 +396,10 @@ export async function province(renderer,chart,g,api,ready){
    const busy=air||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
    const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing?{...p,tool:'hands'}:p
-   other.update(g.clock,busy?0:stride,swing,!!p.guard,actor,g.w.time,null,path)
+   other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief)
+   if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
+   else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
    else if(path)path.heading=path.yaw
    if(!busy&&path?.lift)airborne(other,path.lift)
@@ -404,7 +416,7 @@ export async function province(renderer,chart,g,api,ready){
   }
   fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
-  for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
+  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
  }
  // On foot, let the two sets of surrounding scenery take turns on
  // Low. Keep elapsed time and update both on a turn or a change of place.
@@ -426,7 +438,11 @@ export async function province(renderer,chart,g,api,ready){
  function* picture(dt,helm,landing){
   seasonView(g.w)
   renderer.info.reset()
-  const under=caveDeep(g.walker),isDeep=!!under?.deep
+  const under=caveDeep(g.walker),mine=helm.mine&&enclosed(camera),isDeep=!!(under?.deep||mine)
+  if(mine){
+   g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,true,null,true))
+   g.safe('outposts',()=>outposts.inspect(g,camera))
+  }
   if(cavern)cavern(camera,sea.uniforms)
   else if(!loadingCave&&caves.some(c=>Math.abs(c.x-camera.position.x)<520&&Math.abs(c.z-camera.position.z)<640)){
    loadingCave=enqueue({priority:PRI.NEAR,run:()=>import('./caves/view.js')})
@@ -509,7 +525,9 @@ export async function province(renderer,chart,g,api,ready){
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
-  g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
+  for(const id of paths.keys())if(!g.players.some(o=>o.id===id))paths.delete(id)
+  for(const o of g.players)if(o.id!==g.p.id)flightPath(paths,o,g.w,dt)
+  g.safe('tags',()=>g.tags?.update(dt,camera,paths));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
   camera.userData.hairWind=g.roofed?null:sea.uniforms.wind.value
   watchFrom(camera,quality)
   g.safe('dives',()=>dives(g,camera))
@@ -618,9 +636,11 @@ export async function province(renderer,chart,g,api,ready){
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
+   // Towns have stopped updating, but the people underground still move.
+   towns.throng.pose?.()
    deepNow=true
    for(const o of scene.children){
-    const keep=o.isLight||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under.hasSky)||o===sea.uniforms.keyLight?.target
+    const keep=o.isLight||mine&&o.userData.mineKeep||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under?.hasSky)||o===sea.uniforms.keyLight?.target
     if(!keep&&o.visible){culled.set(o,true);o.visible=false}
    }
   }else if(deepNow){
@@ -744,8 +764,9 @@ export async function province(renderer,chart,g,api,ready){
   // until the neighbours have passed through it with their pipelines ready.
   const late=renderer.late
   const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
+  const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&g.mode!=='survey'&&mineEye(chart,camera,q)
   camera.updateProjectionMatrix()
-  const starting=render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
   if(starting)return starting
   if(late?.people){
    if(late.nextGroup){late.nextGroup();return}
