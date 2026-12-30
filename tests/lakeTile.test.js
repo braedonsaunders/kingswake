@@ -188,6 +188,12 @@ test('West Arm sheets stream only on approach and both sides of a join match the
  assert.equal(client.surveyAt(x,z),1)
  assert.ok(client.height(x,z-8)>8)
  assert.ok(client.height(x,z+4)<0)
+ // A nearby pond used to put a three metre wall across open water.
+ assert.ok(client.heightBeforeSurvey(-39860,-1690)>3)
+ for(let v=-1699;v<-1680;v+=.25){
+  assert.ok(client.water(-39860,v))
+  assert.ok(client.height(-39860,v)<0)
+ }
  assert.equal(client.surveyAt(-39535,-257),0)
  await client.ensureAt(-36864,0,100)
  const worker=surveyCountry(structuredClone(client.country.snapshot()))

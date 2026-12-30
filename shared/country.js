@@ -218,7 +218,7 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   return share
  }
  // The shape of the ground close to. h is the surveyed height above the lake.
- function shape(x,z,h){
+ function shape(x,z,h,lake){
   const c=at_(x,z),k=hush(c,x,z)
   if(k<=0)return h
   const g=h,m=mix(x,z)
@@ -241,6 +241,9 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   // And goes on under water at the same easy slope.
   if(m[9]>.01&&h<0&&h>-4)h*=1-m[9]*.55*ease((4+h)/3)
   if((c.base||c.edges)&&findPond(c,x,z)){
+   // A pond above the lake cannot grow a bank out across a channel.
+   // Saved foundations still call shape without this mask.
+   if(!pond.w&&lake?.(x,z))return g
    const L=pond.level
    if(pond.w)h=L-.06-min(pond.w.deep,3.4+pond.throat*.004,pond.edge*(pond.w.kind==='Bog pool'?.3:.17))
    else{

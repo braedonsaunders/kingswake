@@ -200,11 +200,11 @@ function* readAtlas(buffer,country,tiled){
  const heightBeforeSurvey=(x,z)=>grade(x,z,mould(x,z,original(x,z)))
  function ground(x,z){
   const tile=country?.crowns(x,z)
-  if(!tile)return original(x,z)
+  if(!tile)return country?country.shape(x,z,height(x,z),water):height(x,z)
   const d=country.lastEdge=lakeEdge(x,z)
   // The laser sees the surface of the water. Keep the lake outline,
   // the sounding below it and the old bed of each brook and pond.
-  if(water(x,z))return tile.cells&&d<8?height(x,z):original(x,z)
+  if(water(x,z))return country.shape(x,z,height(x,z),water)
   const near=country.nearWater(x,z)
   // A pond bank behind a point must not raise the front of the
   // point across the waterline. Keep actual pond and creek beds.
