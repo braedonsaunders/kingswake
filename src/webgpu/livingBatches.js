@@ -1,5 +1,7 @@
-import {DoubleSide,FrontSide,Frustum,Matrix4,Mesh,Group,Sphere} from 'three/webgpu'
+import {DoubleSide,FrontSide,Frustum,Matrix4,Mesh,Group,Sphere,Vector3} from 'three/webgpu'
 import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,uniformTexture,normalMap,cameraViewMatrix,int,vec2,vec3,vec4} from 'three/tsl'
+import {lightData} from './lightField.js'
+import {heads,headNo,faceOf} from '../kinds.js'
 import {complexion,dye,wardrobe} from './livingCloth.js'
 import {livingStore,stride} from './livingStore.js'
 
@@ -49,6 +51,7 @@ function materialFor(o,store){
  m.kw={...kw,key:'posed '+(kw?.key||'plain'),place}
  return m
 }
+const cameraAt=new Vector3(),gaze=new Vector3()
 const clip=new Matrix4(),local=new Matrix4(),world=new Matrix4(),bounds=new Sphere()
 const view=new Frustum(),shadow=new Frustum(),wide=new Frustum()
 const project=(f,c)=>f.setFromProjectionMatrix(clip.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse),c.coordinateSystem,c.reversedDepth)
@@ -144,6 +147,26 @@ export function livingBatches(scene,renderer,book){
     const u=o.material.userData.uniforms,s=skeleton.bones[20]?.scale
     if(s)for(let j=0;j<3;j++)actors[off+92+j]=Math.min(1,Math.max(0,s.getComponent(j)-1))
     u.grinAt.value.toArray(actors,off+100)
+    // Close figures have no grip matrix. Its first row holds the two
+    // eye centres reflected about the nose, measured on this head.
+    const data=o.material.userData,eye=data.cut?.marks?.eyes?.[1]
+    if(eye){
+     actors.set(eye,off+56)
+     actors[off+60]=heads[headNo(faceOf(data.kind,data.look))]?.age??1
+     const head=skeleton.bones[2].matrixWorld
+     gaze.setFromMatrixPosition(head)
+     const distance=Math.max(.2,gaze.distanceTo(cameraAt))
+     if(distance<6){
+      gaze.copy(cameraAt).applyMatrix4(local.copy(head).invert())
+      const k=Math.max(0,Math.min(1,(6-distance)*.45))*Math.max(0,Math.min(1,-gaze.z*2))
+      actors[off+40]=k*Math.max(-.35,Math.min(.35,gaze.x/distance))
+      actors[off+41]=k*Math.max(-.22,Math.min(.22,(gaze.y-.14)/distance))
+      actors[off+42]=k
+      const a=head.elements,sun=Math.max(0,-a[8]*lightData[0]-a[9]*lightData[1]-a[10]*lightData[2])
+      const shade=.18+.09*sun*Math.min(1,lightData[4])+.16*actors[off+94]
+      actors[off+92]+=shade*(1-actors[off+92])*k
+     }
+    }
     if(o.material.userData.portrait?.page){
      let at=off+104
      for(const vat of u.vats.value){vat.toArray(actors,at);at+=4}
@@ -206,6 +229,7 @@ export function livingBatches(scene,renderer,book){
   if(!renderer.backend.get(texture).texture)renderer.initTexture(texture)
   if(!store.begin(renderer.backend.get(texture).texture))return
   const cast=!!camera.sunEye
+  cameraAt.setFromMatrixPosition(eye.matrixWorld)
   project(view,eye)
   if(cast){
    project(shadow,camera)

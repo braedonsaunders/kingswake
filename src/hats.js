@@ -1,7 +1,9 @@
 import {hatCut} from './hatCut.js'
 import * as T from 'three'
 import {heads,headNo,faceOf,kinds} from './kinds.js'
-import {piece,stock} from './props.js'
+import {piece,stock,whenReady} from './props.js'
+import {uniform,mix,vec3,smoothstep} from 'three/tsl'
+import {exposure} from './seasonView.js'
 import {rigOf} from './tailorShop.js'
 import {BUILD} from './rig.js'
 
@@ -58,9 +60,39 @@ export function capFor(material,hat){
  if(cut.ready)set();else cut.waiting.push(set)
 }
 const lay=(o,marks,sex,name,lean=0)=>{const q=block(marks,name),k=BUILD[sex].head,rig=rigOf(sex).head,neck=marks.neck;o.position.set((q.x-neck[0])*k,(q.y-neck[1])*k,(q.z-neck[2])*k+(marks.fore||0));o.rotation.set(q.tip,0,lean);o.scale.setScalar(k)}
+// A close hat has its own draw. Leave the town's shared goods alone.
+let hatMaterial
+function settled(hat){
+ const m=hat.children[0]
+ if(!m?.material.kw)return
+ if(!hatMaterial){
+  const base=m.material.kw,snow=uniform(exposure().value).z
+  hatMaterial=m.material.clone()
+  hatMaterial.defines={...m.material.defines}
+  hatMaterial.kw={...base,key:'hat',colour:args=>{
+   const on=smoothstep(.5,.93,args.normal.y).mul(snow,.84)
+   return mix(base.colour(args),vec3(.74,.8,.88),on)
+  }}
+ }
+ m.material=hatMaterial
+}
+// Use the same batched goods layout as the first hat on a close head.
+export function warmHat(root){
+ const sample=stock([piece('hat_felt',0,0,0)])
+ root.add(sample)
+ whenReady(()=>{
+  settled(sample)
+  const m=sample.children[0]
+  if(!m)return
+  m.frustumCulled=false
+  m.onBeforeRender=()=>{m._multiDrawCount=0}
+  m.onAfterRender=(r,s,c)=>{if(!c.sunEye&&!r._compilationPromises)sample.visible=false}
+ })
+}
 export function wearHat(group,kind,hat){
  const head=group.getObjectByName('head'),cut=group.children[0].material.userData.cut;if(!head||!cut)return null
  const o=stock([piece('hat_'+hat.name,0,0,0,hat.turn||0,1,hat.tint)]);o.visible=false;head.add(o)
+ whenReady(()=>settled(o))
  const set=()=>{if(!cut.marks?.eyes)return;lay(o,cut.marks,cut.sex,hat.name,hat.lean||0);o.scale.multiplyScalar(block(cut.marks,hat.name).s);o.visible=true};if(cut.ready)set();else cut.waiting.push(set)
  return o
 }

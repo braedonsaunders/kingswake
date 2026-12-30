@@ -307,6 +307,9 @@ export class Tailor{
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
   const hairAt=count;if(hairHead)count+=hairHead.a.on.length/3
   const beardAt=count;if(BLAYERS)count+=beardSrc.length*BLAYERS
+  const trim=[],detail=head&&!crowd&&!farOnly&&count<65200?count:0
+  let next=detail
+  if(detail)count+=32+18*8
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
   let sole=9
@@ -316,6 +319,42 @@ export class Tailor{
   const sum=new Float32Array(32),hipY=V[this.b.marks.thigh1[0]*3+1]+.02,kneeY=this.mark(V,'calf1')[1],LEFT=3,RIGHT=11
   cut.forEach(({g,P,m,rank},c)=>{
    const q=g.a,s=starts[c],rim=this.rim(g,P,m),arm=g.meta?.wide?this.sleeves(g,P,m,arms,broad-.075):null,GN=new Float32Array(m*3),t=q.t0,wl=q.weld
+   // Smooth the neckline before calculating normals. Move only the boundary
+   // of the opening, leaving the points of the lapel and folds intact.
+   if(!crowd){
+    // Keep the edge clear of the shoulder as the head turns. Use the
+    // interpolated body normal so both sides of a folded collar move together.
+    if(['top','gown','coat'].includes(g.meta?.kind))for(let i=0;i<m;i++){
+     const h=ss(throat-.12,throat+.015,P[i*3+1])*ss(.21,.13,abs(P[i*3]))
+     if(!h)continue
+     const lift=h*(g.meta.kind==='gown'?.006:.0035)
+     for(let j=0;j<3;j++){
+      const v=q.on[i*3+j]*3,k=lift*q.w[i*3+j]*g.span.w/32767
+      for(let d=0;d<3;d++)P[i*3+d]+=N[v+d]*k
+     }
+    }
+    const ends=new Map()
+    for(let i=0;i<t.length;i+=3)for(let j=0;j<3;j++){
+     const x=t[i+j],y=t[i+(j+1)%3]
+     if(rim[x]||rim[y]||P[x*3+1]<throat-.12||abs(P[x*3])>.153)continue
+     for(const [a,b] of [[x,y],[y,x]]){
+      if(!ends.has(wl[a]))ends.set(wl[a],new Map())
+      ends.get(wl[a]).set(wl[b],b)
+     }
+    }
+    if(ends.size){
+     const raw=P.slice()
+     for(let i=0;i<m;i++){
+      const edge=ends.get(wl[i])
+      if(edge?.size!==2)continue
+      const [a,b]=edge.values()
+      for(let j=0;j<3;j++){
+       const mid=(raw[a*3+j]+raw[b*3+j])*.5
+       P[i*3+j]+=max(-.003,min(.003,(mid-raw[i*3+j])*.48))
+      }
+     }
+    }
+   }
    for(let i=0;i<t.length;i+=3){const p=t[i]*3,o=t[i+1]*3,r=t[i+2]*3,x=P[o]-P[p],y=P[o+1]-P[p+1],z=P[o+2]-P[p+2],u=P[r]-P[p],v=P[r+1]-P[p+1],w=P[r+2]-P[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [wl[t[i]]*3,wl[t[i+1]]*3,wl[t[i+2]]*3]){GN[k]+=nx;GN[k+1]+=ny;GN[k+2]+=nz}}
    for(let i=0;i<m;i++){
     const e=s+i,k0=wl[i]*3,l=hypot(GN[k0],GN[k0+1],GN[k0+2])||1;for(let k=0;k<3;k++)pos[e*3+k]=P[i*3+k];face(e,GN[k0]/l,GN[k0+1]/l,GN[k0+2]/l);uv[e*2]=q.uv[i*2]/32767*4;uv[e*2+1]=q.uv[i*2+1]/32767*4;sole=min(sole,P[i*3+1])
@@ -423,6 +462,56 @@ export class Tailor{
     if(abs(x)>.058&&dy>-.008&&dy<.018&&dz>.065&&dz<.120)earZ=max(earZ,z)
     if(z<mzM){const fd=hypot(x,dy-.012);if(fd<foreD){foreD=fd;foreUV=[uv[e*2],uv[e*2+1]]}}
    }
+   if(detail){
+    // At conversation distance give the mouth a shallow dental arch
+    // behind its measured upper lip. Keep every crown below the gum.
+    let lip=0,front=Infinity
+    const point=(x,y,z,nx,ny,nz,u,v,kind)=>{
+     const i=next++
+     pos.set([x,y,z],i*3);face(i,nx,ny,nz);uv.set([u,v],i*2)
+     ji[i*4]=2;jw[i*4]=255;part.set([255,0,255,kind],i*4)
+     return i
+    }
+    for(let i=0;i<m;i++){
+     const j=(headAt+i)*3
+     if(q.kind[i]<100||abs(pos[j])>.009||q.open[i*3+1]<-8||pos[j+2]>=front)continue
+     front=pos[j+2];lip=pos[j+1]
+    }
+    if(front<1)for(let j=-4;j<4;j++){
+     const x=(j+.5)*.0063,h=.00145-abs(x)*.036,start=next
+     for(const up of [1,0])for(const side of [-1,1]){
+      const a=x+side*.00315
+      point(a,lip+(up?.002:-h)+a*a*.8,front+.0035+a*a*22,a*23,0,-.85,(side+1)*.5,1-up,8)
+     }
+     trim.push(start,start+1,start+2,start+1,start+3,start+2)
+    }
+    // Tapered wisps follow the scalp under the same hat as the head.
+    // The three layers of beard carry shorter whiskers at the edge.
+    let seed=341
+    const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+    const strand=(i,beard)=>{
+     const j=i*3,w=i*4,x=pos[j],y=pos[j+1],z=pos[j+2],nx=nor[w]/127,ny=nor[w+1]/127,nz=nor[w+2]/127
+     const height=roll()*.002+.0011,length=roll()*.007+.009
+     const dx=beard?.002*(roll()-.5):Math.sign(x+.021)*length*.42*(1-abs(nx))
+     const dy=beard?-length*.62:-length*(.22+roll()*.32),dz=beard?.001:length*.7
+     const start=next
+     for(const t of [0,.33,.66,1])for(const side of [-1,1]){
+      const r=side*.00072*(1-.72*t),out=height*Math.sin(t*2.9)-.00025
+      const k=point(x+t*dx+nx*out+r*(1-abs(nx)),y+t*dy+ny*out+(beard?0:r*abs(nx)),z+t*dz+nz*out-r*nx,nx,ny,nz,(side+1)/2,t,beard?9:7)
+      if(beard)for(let b=0;b<3;b++)open[k*4+b]=open[w+b]
+     }
+     for(let k=start;k<start+6;k+=2)trim.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+1,k,k+2,k+3,k+1)
+    }
+    if(!swap)for(let n=0;n<900&&next+8<=detail+32+12*8;n++){
+     const i=(roll()*m)|0,v=headAt+i,y=pos[v*3+1]-eyM,z=pos[v*3+2]-ezM
+     if(q.kind[i]>1||y<.018||y<.071&&z<.046||y<.046&&abs(pos[v*3])<.059)continue
+     strand(v,false)
+    }
+    if(BLAYERS)for(let n=0;n<6;n++){
+     const i=beardAt+2*beardSrc.length+((roll()*beardSrc.length)|0)
+     if(uv[i*2]>.42)strand(i,true)
+    }
+   }
    const limX=sex==='w'?[.064,.074]:[.068,.078]
    const glass={bridgeZ:bridgeZ<5?bridgeZ:ezM-.02,templeX:max(limX[0],min(limX[1],templeX?templeX-.004:.072)),earZ:earZ>-5?min(earZ,ezM+.112):ezM+.105}
    const hatMarks=hairHead?{wide:hairHead.marks.wide,front:hairHead.marks.front+by[2],back:hairHead.marks.back+by[2]}:hairStyle==='bald'?{wide:.152,front:head.marks.front+by[2],back:midZ+by[2]+.165}:{front:head.marks.front+by[2],back:head.marks.back+by[2]}
@@ -456,6 +545,7 @@ export class Tailor{
     const bt=beardTris[l],layers=l===2?1:BLAYERS
     for(let b=0;b<layers;b++){const off=beardAt+b*beardSrc.length;for(let i=0;i<bt.length;i+=3)idx.push(off+beardMap[bt[i]],off+beardMap[bt[i+1]],off+beardMap[bt[i+2]])}
    }
+   if(!l)idx.push(...trim)
    return Uint16Array.from(idx)
   })
   // Leave out every point that nothing uses.
