@@ -1,3 +1,4 @@
+import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
 import {indoorsAt} from '../shared/indoorPeople.js'
 import {buildsOf} from '../shared/holds.js'
 import {roadTargets} from './wayfarers.js'
@@ -66,6 +67,12 @@ export function streetPeople(d,w,players=[],crowd=false){
  const {profiles,day,shops,plan}=survey(d,true),now=w.time,out=[]
  attend(d,now,'',w.province.justice)
  const room=quayRoom(d,w,shops,players)
+ const prisoner=prisonerAt(d,w,players)
+ if(prisoner)out.push(prisoner)
+ for(const r of w.province.rogues||[]){
+  const at=rogueAt(r)
+  if(at&&at.key!==prisoner?.key&&hypot(r.x-d.port.landX,r.z-d.port.landZ)<470)out.push(at)
+ }
  for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:-n.yaw})
  for(const {index,k,kind} of day.who){
   const key=profiles[index].key

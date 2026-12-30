@@ -1,3 +1,6 @@
+import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
+import {absent,reactionAt} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
 import './cutpurse.css'
 import * as T from 'three'
 import {tread} from './tread.js'
@@ -8,7 +11,7 @@ import {single,has} from './props.js'
 import {rogues,cries,pages,held,grab,empty} from '../shared/cutpurse.js'
 import {townAt} from '../shared/lakeside.js'
 import {words,feel} from './pad.js'
-import {culprits,inBoards,wet,itch,thanks} from '../shared/pillory.js'
+import {culprits,wet,itch,thanks} from '../shared/pillory.js'
 import {visage} from './visages.js'
 const {sin,cos,PI,abs,min,max,hypot,atan2,exp,random,round}=Math
 const wrap=a=>atan2(sin(a),cos(a)),any=a=>a[Math.floor(random()*a.length)]
@@ -111,6 +114,8 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   const t=g.clock,now=g.w.time,q=g.walker,list=g.w.province?.rogues||[],keep=new Set(),eye=camera.position
   let runner=null
   for(const r of list){
+   const contact=rogueAt(r)
+   if(!contact||absent(g.w,contact.key))continue
    keep.add(r.who);let e=all.get(r.who)
    if(!e){e=person(r.who);all.set(r.who,e);e.group.position.set(r.x,r.y,r.z);e.group.rotation.y=r.angle}
    const p=e.group.position,s=tread(e,r,g.w,7);p.set(s.x,s.y,s.z)
@@ -122,6 +127,10 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    e.down+=((r.state==='down'&&!word?1:0)-e.down)*min(1,dt*(word?3.4:7));if(e.down>.02)sitting(e,t,e.down)
    else if(r.state==='run'){e.b.chest.rotation.x-=.16;e.b.armL.rotation.set(.5,0,.1);e.b.elbL.rotation.x=1.6;e.grasp(1,1);e.b.head.rotation.y=.7*max(0,sin(t*.9))**6}
    else if(r.shy&&!word){e.b.head.rotation.x=.34;e.b.head.rotation.y=.2*sin(t*.7);e.b.armR.rotation.set(.1,0,-.05)}
+   e.group.shotId=contact.key
+   const fear=reactionAt(g.w,contact.key)
+   if(fear){e.group.rotation.y=fear.a;reactFigure(e,fear)}
+   if(e.group.visible)g.population?.track(contact.key,contact,e.group,p.x,p.y,p.z,e.group.rotation.y,fear?.clip||r.state)
    if(e.sack)e.sack.visible=r.state==='run'||r.state==='down'
    if(r.state==='run'){
     if(!runner||hypot(r.x-(q?.x||0),r.z-(q?.z||0))<runner.d)runner={r,e,d:q?hypot(r.x-q.x,r.z-q.z):99}
@@ -131,6 +140,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   // Taken away, or let go, while the last word is still being said: they stay for
   // that, and then they are seen to leave.
   for(const [k,e] of all)if(!keep.has(k)&&e!==prisoner){
+   if(absent(g.w,'rogue.'+k)){lose(e);all.delete(k);continue}
    const word=listening(e),p=e.group.position;e.r=null;if(word)e.spoken=t;if(!e.group.visible||e.spoken===undefined||t-e.spoken>4.5){lose(e);all.delete(k);continue}
    const eyes=g.parley.eyes,off=atan2(p.x-(q?.x??eyes.x),p.z-(q?.z??eyes.z)),go=!word&&t-e.spoken>.5
    e.group.rotation.y+=wrap((word?atan2(p.x-eyes.x,p.z-eyes.z):off+PI)-e.group.rotation.y)*(1-exp(-6*dt));if(go){const y=nearbyFloor(p.x+sin(off)*2*dt,p.z+cos(off)*2*dt,p.y);p.x+=sin(off)*2*dt;p.z+=cos(off)*2*dt;p.y+=(y-p.y)*min(1,dt*9)}
@@ -157,10 +167,17 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   if(mine){serve(dt,t);vacant=true}else if(term)term=null
   // Nobody else is put in while one is still rubbing one's neck beside it.
   if(vacant&&!mine&&(!town||hypot(town.boards.x-q.x,town.boards.z-q.z)>24))vacant=false
-  const who=town&&!vacant?held(g.w.province.thieves,town.port.id,now)||(inBoards(now)&&culprits[town.port.id]?'local:'+town.port.id:null):null
+  const contact=town&&!vacant&&prisonerAt(town,g.w,g.players||[]),who=contact?.who
   if(prisoner&&prisoner.who!==who){lose(prisoner);prisoner=null}
   if(who&&!prisoner){prisoner=person(who);prisoner.sway=random()*9}
-  if(prisoner){const w=town.boards,f=PI-w.yaw,d=hypot(w.x-eye.x,w.z-eye.z);prisoner.group.position.set(w.x+.5*sin(w.yaw),w.y,w.z-.5*cos(w.yaw));prisoner.group.rotation.y=f;prisoner.group.visible=d<110;prisoner.body.castShadow=d<30;prisoner.update(t+prisoner.sway,0,0,false,{id:9},now);locked(prisoner,t,w)}
+  if(prisoner){
+   const {key,x,y,z,angle}=contact,d=hypot(x-eye.x,z-eye.z),group=prisoner.group
+   group.shotId=key;group.position.set(x,y,z);group.rotation.y=angle;group.visible=d<110
+   prisoner.body.castShadow=d<30;prisoner.update(t+prisoner.sway,0,0,false,{id:9},now);locked(prisoner,t,town.boards)
+   const fear=reactionAt(g.w,key)
+   if(fear)prisoner.b.head.rotation.x+=.33
+   if(group.visible)g.population?.track(key,contact,group,x,y,z,angle,'stocks')
+  }
   for(let i=pears.length-1;i>=0;i--){const s=pears[i];s.t+=dt;const k=min(1,s.t/s.T);s.m.position.lerpVectors(s.a,s.b,k);s.m.position.y+=.55*sin(k*PI);s.m.rotation.x+=dt*11;s.m.rotation.z+=dt*7
    if(k>=1&&!s.hit){s.hit=true;s.m.visible=false;if(prisoner)prisoner.hit=t+.7;if(s.me&&term)term.jolt=1;g.sound?.near?.('splutter',s.b,g.walker||s.b);g.sound?.near?.('plop',s.b,g.walker||s.b)}
    if(s.t>s.T+.2){s.m.removeFromParent();pears.splice(i,1)}}
@@ -228,7 +245,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   }
   const w=town?.boards;if(!w)return null
   const d=hypot(w.x-q.x,w.z-q.z);if(d>3.7||abs(wrap(atan2(w.x-q.x,q.z-w.z)-q.yaw))>.55)return null
-  return {who:held(g.w.province.thieves,town.port.id,g.w.time),kind:'boards',local:prisoner?.local}
+  return {who:prisoner&&held(g.w.province.thieves,town.port.id,g.w.time),kind:'boards',local:prisoner?.local}
  }
  const prompt=e=>e.local?e.local.name+'  ·  In the stocks':e.kind==='run'?'Grab hold of '+rogues[e.who].name:e.kind==='down'?rogues[e.who].name+'  ·  Decide':e.who?rogues[e.who].name+'  ·  In the stocks':'The stocks'
  function use(e){
