@@ -216,6 +216,26 @@ export function below(s,q){
  const a=q&&s&&lowerDeck(s.hull)
  return !!a&&abs(q.y-a.y)<.1&&q.z>=a.fore-.22&&q.z<=a.aft+.22&&abs(q.x)<a.w
 }
+// The hands sit beside a table and stand in front of a stove. Aim at
+// the object, but reserve the crew place that goes with it.
+export function belowActivities(s,q){
+ if(!s.active||!below(s,q))return []
+ const a=lowerDeck(s.hull),offers=[]
+ for(const p of a.places){
+  if(p.kind==='stand')continue
+  const bed=p.kind==='sleep',cook=p.place==='galley'
+  const table=p.place==='mess'?(a.mess||{x:p.x,z:p.z+.581}):p.place.startsWith('watch')?a.slings.find(o=>o.x*p.x>0):null
+  const x=cook?-a.w+.31:table?.x??p.x
+  const z=table?.z??(p.place.startsWith('saloon')?a.fore+10.94:p.z)
+  const dx=x-q.x,dz=z-q.z,d=hypot(dx,dz)
+  if(d>2.16||dx*sin(q.yaw)-dz*cos(q.yaw)<d*.29)continue
+  if(a.screens.some(v=>(z-v)*(q.z-v)<0&&abs(q.x+dx*(v-q.z)/dz)>.72))continue
+  if(!bed&&!cook&&!s.crew)continue
+  offers.push({x,z,y:cook?a.y+.1:bed?p.y-.18:a.y+.36,d,place:p.place,
+   op:bed?'sleep':cook?'stew':'deal',text:bed?'Sleep until morning':cook?'Cook stew · 3 rations':'Play cards',r:bed?.36:.44,h:cook?.94:.65,depth:bed?.95:.49})
+ }
+ return offers.sort((a,b)=>a.d-b.d)
+}
 export function lowerBase(s){
  const a=lowerDeck(s.hull)
  if(!a)return

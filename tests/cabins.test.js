@@ -9,7 +9,7 @@ import {strideDeck} from '../shared/deckJump.js'
 import {crewDeck,facingPost} from '../shared/crewDeck.js'
 import {deckhand,pace} from '../server/stations.js'
 import {hulls,vessel} from '../shared/navy.js'
-import {hullPlan} from '../shared/hullDeck.js'
+import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
 import {cabinOffer} from '../src/cabinUse.js'
 import {keepsake,safeAboard,stateStep,cabinOf,cabinBase,paceCabin,inRoom,cabinUse} from '../shared/cabins.js'
 import {firstSpace,placementError} from '../shared/workshop.js'
@@ -185,4 +185,44 @@ test('Every captain has a different working keepsake with room to stand and use 
   found.go()
   assert.equal(s.keepsakeAt,at,hull)
  }
+})
+test('The crew can play, cook and sleep below while a friend keeps steering',()=>{
+ const {g,p,s,q}=sailing('frigate'),friend=g.add('b','B')
+ Object.assign(friend,{ship:s,mate:p.id,travel:null,atYard:false})
+ s.wheel=friend.id
+ const a=lowerDeck(s.hull)
+ const go=(place,op)=>{
+  const t=a.places.find(h=>h.place===place)
+  Object.assign(q,{x:0,y:a.y,z:t.z,yaw:Math.sign(t.x)*Math.PI/2,level:3})
+  if(place==='mess')q.x=a.mess.x-.92
+  if(place==='galley')q.x=-a.w+1.38
+  if(place==='hammock')q.x=t.x+1.12
+  g.action(p,{type:'cabin',place,op})
+ }
+ const gold=p.gold
+ go('mess','deal')
+ assert.equal(q.place,'mess')
+ const t=g.tables.get(p.id)
+ assert.equal(t.stake,0)
+ assert.equal(t.m.seats[1].name,'Deckhand')
+ g.action(p,{type:'cards',op:'leave'})
+ assert.equal(g.tables.size,0)
+ assert.equal(p.gold,gold)
+ p.goods.food=6
+ const before=p.goods.stew||0
+ go('galley','stew')
+ assert.equal(q.place,'galley')
+ assert.equal(p.goods.food,3)
+ assert.equal(p.goods.stew,before+2)
+ go('galley','stew')
+ assert.equal(p.goods.food,3)
+ g.w.time+=4
+ assert.equal(deckhand(g,p).place,undefined)
+ go('hammock','sleep')
+ assert.equal(p.resting,'ship:'+s.id)
+ assert.equal(q.place,'hammock')
+ assert.equal(s.wheel,friend.id)
+ assert.ok(!s.anchor&&s.speed>0&&!g.rest)
+ delete p.resting
+ assert.equal(deckhand(g,p).place,undefined)
 })

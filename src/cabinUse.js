@@ -1,6 +1,6 @@
 import {moving} from '../shared/swing.js'
 import {sight,seesPiece} from './fixtureSight.js'
-import {nearKeepsake,cabinOf,cabinBase,cabinPiece,cabinUse,inRoom,shipLocal} from '../shared/cabins.js'
+import {belowActivities,nearKeepsake,cabinOf,cabinBase,cabinPiece,cabinUse,inRoom,shipLocal} from '../shared/cabins.js'
 import {furniture} from '../shared/workshop.js'
 import {nearby} from '../shared/goods.js'
 
@@ -19,6 +19,9 @@ export function shipWorkshop(g,q=localPlayer(g.p),f){
 export function cabinOffer(g,q){
  const s=g.p.ship,a=nearKeepsake(s,q)
  if(a&&sight(q,a,a.y,a.r,a.h,a.r))return {text:a.text,go:()=>g.report('cabin',{op:'keepsake'})}
+ for(const o of belowActivities(s,q)){
+  if(sight(q,o,o.y,o.r,o.h,o.depth))return {text:o.text,go:()=>g.report('cabin',{op:o.op,place:o.place})}
+ }
  const op=cabinUse(s,q)
  if(!op)return
  const f=op==='piece'?cabinPiece(s,q):null,c=cabinOf(s.hull)

@@ -1378,6 +1378,17 @@ function tradeLocker(m,hull){
  }
 }
 
+// Leave a hand face up beside the pack so the game is easy to find.
+function playingCards(m){
+ m.box('plain',cream,.098,0,0,.072,.032,.107)
+ m.box('plain',0x313e61,.098,.032,0,.064,.003,.098)
+ for(let i=0;i<3;i++){
+  const q=m.at(-.116+.048*i,.004*i,0,.26-i*.31)
+  q.box('plain',cream,0,0,0,.069,.006,.108)
+  q.box('plain',i%2?0x253843:0xb13728,-.017,.006,-.034,.011,.002,.012)
+  q.at(-.008,0,0,.78).box('plain',i%2?0x253843:0xb13728,0,.006,0,.018,.002,.018)
+ }
+}
 function messTables(m,a,roof){
  for(const {x,z} of a.slings){
   const t=m.at(x,a.y,z),h=roof-a.y
@@ -1394,7 +1405,7 @@ function messTables(m,a,roof){
    t.put('mug',e*.217,.806,-e*.66,.72,1.13)
    t.put('bowl',e*.179,.806,e*.4,e*.17,.77)
   }
-  t.put('cheese',0,.806,.066,.71,.64)
+  playingCards(t.at(0,.805,.048,.28))
   t.put('loaf',.01,.806,.81,-.33,.8)
   t.put('pitcher',-.13,.806,-.38,0,1.12)
   t.put('shiplamp',0,h-.58,.023,0,1.13)
@@ -1422,6 +1433,7 @@ function passengerDeck(m,a,roof){
   const lounge=m.at(x,y,fore+10.94)
   lounge.put('roundtable',0,0,0,0,.84)
   lounge.put('flowers',0,.846,0,.2,.94)
+  playingCards(lounge.at(0,.847,-.274))
   lounge.put('mug',.21,.851,.23,-.4,.86)
   for(const j of [-1,1])armchair(lounge,0,0,j*.829,0x405f54,j>0?Math.PI:0)
   lounge.put('chandelier',0,roof-y-.61,0,.7,.7)
@@ -1506,6 +1518,10 @@ export function companionway(root,b,s,palette,deck){
    }else if(p.kind==='sit'){
     o.box('oak',oak,0,-.45,0,.49,.44,1.68)
     o.box('canvas',0x486966,0,-.02,0,.5,.07,1.7)
+    if(!a.mess){
+     o.box('oak',maple,0,.05,.581,.449,.048,.409)
+     playingCards(o.at(0,.099,.581,.19))
+    }
    }
   }
   for(const v of a.screens){
@@ -1536,7 +1552,7 @@ export function companionway(root,b,s,palette,deck){
     const mess=m.at(a.mess.x,y,a.mess.z)
     mess.box('oak',maple,0,.722,0,.75,.058,.81)
     for(const e of [-1,1])mess.box('oak',walnut,0,0,e*.31,.59,.73,.075)
-    mess.put('bowl',0,.78,0,0,.92)
+    playingCards(mess.at(0,.782,0,.27))
     mess.put('mug',.19,.78,.23,-1,.94)
     mess.put('loaf',-.13,.78,-.23,-.44,.76)
    }
@@ -1553,8 +1569,8 @@ export function companionway(root,b,s,palette,deck){
     stove.box('brass',gilt,e,.46,.259,.28,.021,.038)
    }
    stove.round('plain',0x2b2928,-width*.32,.7,-.06,.095,h-.7,.095,12)
-   if(!firing)stove.put('stockpot',.115,.725,.026,0,.57)
-   else{
+   stove.put('stockpot',.115,.725,.026,0,.57)
+   if(firing){
     stove.tube('brass',gilt,[[.56,.7,0],[.56,h-.25,0],[.13,h-.25,0],[.13,h,0]],.044,8)
     stove.put('bucket',-.98,0,0,0,.85)
    }
