@@ -161,7 +161,7 @@ export function siteAction(world,p,a){
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
- if(mark.doing)return doWonder(world,p,site,mark,{say,fail,tell})
+ if(mark.doing)return doWonder(world,p,site,mark,{say,fail,tell,a})
  if(site.small&&!site.way&&curioAction(world,p,site,mark,{say,fail,tell}))return
  if(mark.talk){
   const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?node.choices[a.choice]:null

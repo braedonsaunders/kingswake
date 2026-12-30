@@ -1548,7 +1548,7 @@ const clusters=[
 
  {
   id:'goose-island-landing',size:'cluster',kind:'Island ferry landing',on:'island',
-  name:'Goose Island Landing',x:15240,z:-1140,yaw:3.4,r:26,
+  name:'Goose Island Landing',x:15240,z:-1140,yaw:3.4,r:26,sight:[[0,42,34]],
   text:'A low granite shelf right in the middle of Lake Nipissing, stacked six feet deep with dry steamer cordwood. The iron bell on the wharf calls the scow from either shore.',
   buildings:[
    {id:'slip',type:'boathouse',x:0,z:10,a:0,name:'Goose Island Fuel & Ferry',paint:0x4b5c63,seed:44,open:true},
@@ -1570,7 +1570,17 @@ const clusters=[
    {type:'barrels',x:7,z:14,a:0},
    {type:'barrels',x:-6,z:15,a:.2},
    {type:'crates',x:6,z:16,a:-.25},
-   {type:'bench',x:-5,z:18,a:.2}
+   {type:'bench',x:-5,z:18,a:.2},
+   {id:'goose-skein',type:'flag',custom:'goose-skein',days:[112,119],x:0,z:26,a:0},
+   {id:'watch-glass',type:'telescope',days:[112,119],x:3.2,z:23.2,a:0},
+   {id:'watch-bench',type:'bench',days:[112,119],x:5.5,z:22.8,a:-.3}
+  ],
+  doings:[
+   {id:'goose-tally',do:'ledger',book:'goose',x:-2.6,z:23.4,label:'Check the Goose Island Wharf Tally'},
+   {id:'count-geese',do:'listen',days:[112,119],x:3.2,z:22.5,label:'Start the watch',sound:'goose',
+    lines:[
+     'Watch started: five skeins coming down from the north. Count them before Tobias loses track.'
+    ]}
   ],
   paths:[
    [0,-8,0,25,1.8],
@@ -1696,6 +1706,64 @@ const clusters=[
      about:[
       'Those scow-raiders off Little Manitou stole three barrels of slaked lime last week. Bold fools.',
       'Maggie’s lake chowder is worth paddling six miles against a headwind.'
+     ]
+    }
+   },
+   {
+    id:'tobias',name:'Tobias Lindholm',sex:'m',age:61,craft:'lake whitefish netter',days:[112,119],
+    looks:'chalk dust on his mittens, wool scarf wound twice, neck craned skyward',temper:'philosophical',
+    day:[[6,'jetty','counts geese aloud'],[11,'watch-glass','loses count at forty-seven'],[15,'watch-bench','argues over the wharf tally'],[21,'home']],
+    home:'slip',
+    lines:{
+     hello:[
+      'Forty-five, forty-six, forty-seven... hold on, that straggler on the left wing doubled back! Now I have to start at one again!',
+      'Walked over from our west camp for the October flight. Chalk your own count on the wharf board if your eyes beat mine.',
+      'Every autumn they turn south right over Duncan’s woodpile, and every autumn Petrus ruins my sum at thirty-nine.'
+     ],
+     again:[
+      'Quiet a second! Fifty-one, fifty-two... no, that speck was a gull off Manitou. Blast it!',
+      'Did you put your number on the wharf tally yet? Best eye on the island wins a line in the Gazette.'
+     ],
+     evening:['Even after sunset you can hear them barking high in the dark over South Bay.'],
+     rain:['Geese fly lower in October rain, which ought to make counting simpler and somehow never does.'],
+     winter:['Once the last skein clears Callander, the frost locks our west cove inside a fortnight.'],
+     known:['Steady eyes on you! Take a turn at the brass glass before the next V clears the piling.'],
+     trouble:[
+      'Put that away! You will scatter the whole flight before I reach sixty!',
+      'Not on Goose Watch week! Keep your peace on this wharf!'
+     ],
+     about:[
+      'Petrus sneezes at thirty-eight on purpose every single year just to break my tally.',
+      'Duncan lets us sleep in the boathouse loft during the flight so we do not miss the dawn skeins.'
+     ]
+    }
+   },
+   {
+    id:'petrus',name:'Petrus Lindholm',sex:'m',age:57,trade:'lake fisherman',days:[112,119],
+    looks:'heavy pea-coat buttoned to the chin, folded arms, stub of wharf chalk',temper:'blunt',
+    day:[[6,'watch-bench','corrects Tobias’s count'],[11,'jetty','watches the south channel'],[16,'watch-glass','checks the second skein'],[21,'home']],
+    home:'slip',
+    lines:{
+     hello:[
+      'Tobias has crossed out three numbers since breakfast and blamed two gulls and a cloud. Go chalk an honest count on the board.',
+      'We left the nets dry on the west rock for a week. Nobody fishes while the whole sky is honking south.',
+      'Watch the trailing V when they swing past the jetty; half the folks here only count the lead wing.'
+     ],
+     again:[
+      'Still watching? Tobias just tried counting the same black duck twice.',
+      'Look through the spyglass by the piling if the October glare hides the high flock.'
+     ],
+     evening:['Cold air off the east channel once dusk settles. Time for Maggie’s stove and a fresh argument.'],
+     rain:['Squalls push the skeins right down past the boathouse ridge. Good spectacle, wet collar.'],
+     winter:['When the last goose passes, I oil the ice-chisels. Simple calendar, never lies.'],
+     known:['Good to see somebody who can hold a count past fifty without waving both arms.'],
+     trouble:[
+      'Keep your hands clear of the spyglass and your temper off this pier!',
+      'Step back before Sven throws you off the cordwood dock!'
+     ],
+     about:[
+      'I do not sneeze on purpose at thirty-eight. Tobias simply refuses to count past his own boots.',
+      'Neil Carmichael swears he counted seventy-three last year, though I think he counted Duncan’s ducks.'
      ]
     }
    }
@@ -3782,7 +3850,7 @@ const camps=[
   paths:[[-2,-3,3,6,1.1]],
   people:[
    {
-    id:'tobias',name:'Tobias Lindholm',sex:'m',age:61,craft:'lake whitefish netter',
+    id:'tobias',name:'Tobias Lindholm',sex:'m',age:61,craft:'lake whitefish netter',days:[120,111],
     looks:'white wool sweater, pipe clenched in teeth, crinkled sea-eyes',temper:'philosophical',
     day:[[6,'nets','clears whitefish mesh'],[12,'fire','simmers fish chowder'],[14,'skiff','caulks cedar seams'],[21,'shelter']],
     home:'shelter',
@@ -3812,7 +3880,7 @@ const camps=[
     }
    },
    {
-    id:'petrus',name:'Petrus Lindholm',sex:'m',age:57,trade:'lake fisherman',
+    id:'petrus',name:'Petrus Lindholm',sex:'m',age:57,trade:'lake fisherman',days:[120,111],
     looks:'patched pea-coat, heavy oarsman’s wrists, blunt scowl',temper:'blunt',
     day:[[6,'skiff','scrapes dried weeds'],[12,'fire','eats fish chowder'],[14,'nets','weights lead-line'],[21,'shelter']],
     home:'shelter',
@@ -4141,9 +4209,10 @@ const stops=[
    {
     id: "keg",
     type: "barrels",
-    x: -1.8,
-    z: -0.4,
-    a: 0.1
+    custom: "whirlpool-keg",
+    x: 0,
+    z: 0,
+    a: 0
    },
    {
     id: "stump",
@@ -4166,9 +4235,10 @@ const stops=[
    {
     id: "pull-chain",
     do: "turn",
-    x: -1.8,
-    z: 0.4,
+    x: 0,
+    z: 1.9,
     y: 0.7,
+    sound: "chain-fly",
     shared: true,
     label: "Haul the iron chain slack on the marker keg",
     flag: "hauled-keg",
@@ -4194,8 +4264,8 @@ const stops=[
   finds: [
    {
     id: "wager-clue-2",
-    x: -1.8,
-    z: 0.5,
+    x: -2.4,
+    z: -0.6,
     label: "Pull the waxed bung from the keg",
     text: "Inside the dry float sits a note wrapped in oiled canvas: \"Too easy! Hauled the real pot two and three-quarter miles west-southwest inland from Whirlpool Point up the birch crest to the double-notched wager stump, flying my red driver’s sash on a pole. First man up takes the silver!\" Two jugs of spruce beer and tallow remain.",
     give: {

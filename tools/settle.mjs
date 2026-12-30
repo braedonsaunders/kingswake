@@ -26,6 +26,13 @@ const ANIMALS=new Set([...Object.keys(creatures),...BEAST_KINDS])
 const ID_RE=/^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 const normLine=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim()
+const validDays=d=>Array.isArray(d)&&d.length===2&&d.every(n=>Number.isInteger(n)&&n>=0&&n<144)
+function daysOverlap(a,b){
+ if(!validDays(a)||!validDays(b))return true
+ const has=(r,d)=>r[0]<=r[1]?d>=r[0]&&d<=r[1]:d>=r[0]||d<=r[1]
+ for(let d=0;d<144;d++)if(has(a,d)&&has(b,d))return true
+ return false
+}
 
 // Precompute gate points (port centres, land landings, port clearings and road gates).
 function buildGatePoints(){
@@ -432,9 +439,18 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    const [wx,wz]=toWorld(place,pr.x,pr.z)
    const rs=reserveAt(wx,wz)
    if(rs)add(pc,`on reserve "${rs}"`)
+   if(pr.days!=null&&!validDays(pr.days))add(pc,'days must be [start,end] integers in 0..143')
    if((pr.type==='jetty'||pr.type==='footbridge')&&(!Array.isArray(pr.to)||pr.to.length<2||!Number.isFinite(pr.to[0])||!Number.isFinite(pr.to[1]))){
     add(pc,`${pr.type} requires to:[x,z]`)
    }
+  }
+  for(const [di,d] of (place.doings||[]).entries()){
+   const dc=`${pid}.doing[${d?.id||di}]`
+   if(!d||typeof d!=='object'){add(dc,'doing must be an object');continue}
+   if(d.days!=null&&!validDays(d.days))add(dc,'days must be [start,end] integers in 0..143')
+   checkText(dc,d.label)
+   const lines=Array.isArray(d.lines)?d.lines:(typeof d.lines==='string'?[d.lines]:[])
+   for(const [li,ln] of lines.entries())checkText(`${dc}.lines[${li}]`,ln)
   }
 
   // 7. Beasts
@@ -454,15 +470,19 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    if(!p.id||typeof p.id!=='string'||!ID_RE.test(p.id))add(fc,'person id must be lower-case with dashes')
    else if(folkIds.has(p.id))add(fc,'duplicate person id')
    else folkIds.add(p.id)
+   if(p.days!=null&&!validDays(p.days))add(fc,'days must be [start,end] integers in 0..143')
    if(!p.name||typeof p.name!=='string')add(fc,'missing person name')
    else{
     const nn=normLine(p.name),loc=`${region||'?'}/${pid}.${p.id||fi}`
-    if(seenPersonNames.has(nn))add(fc,`duplicate person name "${p.name}" (already in ${seenPersonNames.get(nn)})`)
-    else if(onlyRegion&&(allPersonNames.get(nn)||[]).some(o=>o.person!==p&&o.region!==region)){
-     const o=allPersonNames.get(nn).find(x=>x.person!==p&&x.region!==region)
+    const prev=seenPersonNames.get(nn)||[]
+    const clash=prev.find(x=>daysOverlap(x.days,p.days))
+    if(clash)add(fc,`duplicate person name "${p.name}" (already in ${clash.loc})`)
+    else if(onlyRegion&&(allPersonNames.get(nn)||[]).some(o=>o.person!==p&&o.region!==region&&daysOverlap(o.person.days,p.days))){
+     const o=allPersonNames.get(nn).find(x=>x.person!==p&&x.region!==region&&daysOverlap(x.person.days,p.days))
      add(fc,`duplicate person name "${p.name}" (also in ${o.region}/${o.placeId}.${o.personId})`)
-     seenPersonNames.set(nn,loc)
-    }else seenPersonNames.set(nn,loc)
+    }
+    prev.push({loc,days:p.days})
+    seenPersonNames.set(nn,prev)
    }
    if(p.sex&&p.sex!=='m'&&p.sex!=='f')add(fc,`invalid sex "${p.sex}"`)
    if(p.age!=null&&(!Number.isFinite(p.age)||p.age<5||p.age>110))add(fc,`invalid age ${p.age}`)
