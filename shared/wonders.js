@@ -17,6 +17,7 @@ import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
 
 import {from} from './plan.js'
+import {routePoints,samplePolyline} from './settle/kit.js'
 import {weatherAt} from './skies.js'
 
 const {sin,cos,PI}=Math
@@ -57,13 +58,33 @@ function landmark(s,pr,built){
  const act=(id,verb,label,at,opts={})=>built.set(id,{id,do:verb,label,...point(at),...opts})
  const climb=(id,label,at,to)=>act(id,'climb',label,at,{to:point(to)})
  switch(pr.custom){
+ case 'lending-raft':
+  act('board','board','Go aboard and borrow a book',[0,1.7,0],{reach:5,lines:['A sprig of cedar marks the place.','The sprig has kept its colour.'],sound:'page'})
+  break
+ case 'sleeper':
+  act('tow','tow','Take his boat in tow',[0,1.8,0],{reach:5,to:{x:0,z:0},lines:'He draws the coat over his ears.',finish:'“Leave him by the steps, please.”'})
+  act('board','board','Sit in the stern',[0,-1.6,0],{reach:4,lines:'He makes room without waking.'})
+  break
+ case 'cord-map':
+  s.clear.push({...from(pr,0,0),a,w:43,d:19,lawn:true})
+  break
+ case 'echo-rock':
+  s.tall=21
+  for(let i=-6;i<=6;i++)post(i*2.25,.065*(i*2.25)**2,2.32,18)
+  for(const f of [-1,1])for(let i=0;i<12;i++)post(f*(7+.67*i),7+i*.64,1.6,1.3)
+  break
+ case 'goose':
+  for(const f of [-1,1])post(f*3,0,.16,1.5)
+  act('biscuit','bribe','Offer a biscuit',[0,1,0],{cost:{food:1},sound:'goose',short:'She inspects the empty hand.',lines:['She lifts the bar.','She counts the crumbs.']})
+  break
  case 'pickerel':
   wall(0,1,2.8,8.9,1.76)
   wall(0,1,2.8,2.4,4.7)
   for(const f of [-1,1])wall(f*1.37,3.84,.12,3.36,4.8,1.75)
-  floor(0,3.85,2.75,3.4,1.8)
-  climb('enter','Climb into the mouth',[0,6.6,0],[0,3.38,1.8,PI/2])
-  climb('leave','Climb down',[0,5,1.8],[0,6.6,0])
+  floor(0,4.07,1.88,3.85,1.8)
+  floor(0,7.4,1.58,2.9,1.8,0)
+  climb('enter','Climb into the mouth',[0,8.16,0],[0,3.38,1.8,PI/2])
+  climb('leave','Climb down',[0,3.45,1.8],[0,8.98,0])
   act('measure','measure','Check the length',[2,5,0],{lines:'The one he put back was {feet} feet long.',feet:39})
   break
  case 'grand-stair':
@@ -112,6 +133,7 @@ function landmark(s,pr,built){
   break
  case 'drowned-roof':
   s.tall=15
+  ;(s.beacon??=[]).push({...from(pr,0,4.35),get y(){return .09-s.y},night:true,flame:true,size:5,colour:0x67d4c2})
   break
  case 'ice-hill':
   wall(0,-2,8.1,9,4.9)
@@ -121,13 +143,81 @@ function landmark(s,pr,built){
  case 'doors':break
  default:return
  }
+ const glow={'mary-bright':6.4,'grand-stair':16,carousel:4,pickerel:3.4,'ice-hill':4.8,doors:1,'drowned-roof':2.4,ballroom:5}[pr.custom]
+ if(glow)(s.beacon??=[]).push({...from(pr,0,pr.custom==='pickerel'?3.47:0),get y(){return (pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr))+glow},night:true,far:true,size:7,colour:['ice-hill','drowned-roof'].includes(pr.custom)?0x81dcff:0xffb966})
  s.view=Math.max(s.view,520+Math.hypot(pr.x,pr.z)*1.7)
  if(pr.custom!=='drowned-roof')s.clear.push({x:pr.x,z:pr.z,r:pr.custom==='doors'?16:10,lawn:true})
 }
 
+// The same walk in both directions. Take the last dry steps under the
+// trees, so even a squall doesn't whisk a guest off the dance floor.
+function nightGuest(s,p,time,intention){
+ const dusk=Math.floor((time-1380)/2400)*2400+1380
+ let since=time-dusk,left=900-since
+ const hidden={x:0,y:0,z:0,hidden:true}
+ if(left<=0)return hidden
+ if(p.nightOnly==='clear'||p.clear){
+  if(s._dry?.dusk!==dusk){
+   const spans=[]
+   let start
+   for(let t=dusk;t<=dusk+900;t+=4){
+    if(t<dusk+900&&weatherAt(t,s.x,s.z).rain<.1)start??=t
+    else if(start!=null){spans.push([start,t]);start=null}
+   }
+   s._dry={dusk,spans}
+  }
+  const window=s._dry.spans.find(([a,b])=>time>=a&&time<b)
+  if(!window)return hidden
+  since=time-window[0];left=window[1]-time
+ }
+ const {spot,pose,tool,act}=intention(s,p,20,false)
+ const [x,z]=p.arrive||s._entry,way=routePoints(s,{x,z},spot)
+ const distance=Math.min(since,left)*1.42,step=samplePolyline(way,distance)
+ if(distance>=step.len)return {...spot,pose,tool,act,moving:false}
+ return {...step,y:s._ground?.(step.x,step.z)??0,a:step.a+(left<since?PI:0),moving:true,hidden:false,act:'walking',tool:'lantern'}
+}
+
+// A water stop is anchored on the chart at its first waypoint. Its real
+// position belongs to a particular lake, never to the shared plan.
+function waterPlan(s){
+ const points=s.settle.waypoints?.length?s.settle.waypoints:[[0,0]],loop=[...points,points[0]]
+ const {len}=samplePolyline(loop,0),period=s.settle.period||2400
+ s.settle.wild=true
+ s.clear=[];s.dirt=[];s.beacon=null
+ s.drift=(time,w)=>{
+  const state=w?.province?.sites?.state?.[s.id+'.drift']
+  if(state?.boat&&time<state.until){
+   const b=w.province.skiffs?.[state.boat]
+   if(b)return {x:b.x-6*sin(b.yaw),z:b.z+6*cos(b.yaw),yaw:PI-b.yaw,towed:true}
+  }
+  const t=time-(state?.delay||0)-(state?Math.min(time,state.until)-state.pause:0)
+  const {x,z}=samplePolyline(loop,len*((t%period+period)%period)/period)
+  const at={x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z,yaw:s.yaw}
+  if(state?.moored&&time<state.until+24){
+   const k=Math.max(0,(time-state.until)/24),b=state.moored,a=at.yaw-b.yaw
+   return {x:b.x+k*(at.x-b.x),z:b.z+k*(at.z-b.z),yaw:b.yaw+k*Math.atan2(sin(a),cos(a))}
+  }
+  return at
+ }
+ for(const m of s.marks){
+  const d=m.doing
+  if(!d)continue
+  m.at=(time,w)=>{
+   const q=s.drift(time,w),p=from({...q,a:q.yaw},d.x,d.z)
+   const x=p.x-s.x,z=p.z-s.z
+   return {x:s.c*x-s.n*z,z:s.n*x+s.c*z,y:(d.level??.36)-s.y}
+  }
+ }
+}
+
 export function planWonders(s){
+ if(s.settle.people?.some(p=>p.nightOnly)){
+  s.nightGuest=nightGuest
+  const ends=(s.settle.paths||[]).flatMap(([a,b,c,d])=>[[a,b],[c,d]])
+  s._entry=ends.sort((a,b)=>Math.hypot(...b)-Math.hypot(...a))[0]||[0,32]
+ }
  const {props=[],doings=[]}=s.settle
- if(!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
+ if(s.settle.on!=='water'&&!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
  const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
@@ -150,8 +240,13 @@ export function planWonders(s){
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
   s.marks.push(mark)
+  if(d.do==='shout'&&typeof d.words==='string'){
+   mark.label=d.label||'Shout “'+d.words+'”'
+   ;(s.calls??=[]).push(mark)
+  }
   if(d.first)s.knocker=mark
  }
+ if(s.settle.on==='water')waterPlan(s)
 }
 
 for(const s of settleSites)planWonders(s)

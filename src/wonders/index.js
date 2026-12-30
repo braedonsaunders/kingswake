@@ -1,3 +1,7 @@
+import {survey,cliff} from './survey.js'
+import {raft,sleeper} from './flotilla.js'
+import {lamps} from './lamps.js'
+import {goose} from './goose.js'
 import {steeple} from './steeple.js'
 import {hill} from './ice.js'
 import {ballroom} from './ballroom.js'
@@ -41,9 +45,9 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
-const models={'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
+const models={'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
- const m=b.at(pr.x,pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
+ const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
  models[pr.custom](m,far,kit)
 }
 for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))
@@ -56,11 +60,12 @@ export function distantWonders(b,s){
 
 export function wonderLife(kit,life){
  const {site:s,g}=kit,echo=[]
- if(!kit.turn&&!s.marks.some(m=>m.doing))return life
+ const glass=lamps(kit)
+ if(!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
-  dispose(){kit.close?.();life.dispose?.()},
+  dispose(){glass?.dispose();kit.close?.();life.dispose?.()},
   update(env){
-   life.update(env);kit.turn?.(env)
+   life.update(env);kit.turn?.(env);glass?.update(env)
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
@@ -73,7 +78,8 @@ export function wonderLife(kit,life){
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
    if(d.do==='play'&&d.note!=null)g.sound?.emit('note0',{at,tune:true,rate:2**(d.note/12)})
    if(me&&d.do==='sit')g.odd.sit({...at,top:at.y,yaw:PI-(d.a||0)-s.yaw})
-   if(e.line)g.places.say(s.name,e.line,{time:4,now:true})
+   if(e.call&&!me)g.places.say(s.name,e.call,{time:3,now:true})
+   if(e.line&&(d.do!=='shout'||me))g.places.say(s.name,e.line,{time:4,now:true})
    for(let i=0;i<e.answer;i++)echo.push({at,t:g.clock+.58+i*.26})
   }
  }

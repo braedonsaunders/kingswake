@@ -1,7 +1,7 @@
 import {sides,iron,brass} from '../portsMason.js'
 
 const frost=0xdbf7fa,blue=0x7cb5c4,amber=0xdaaa63
-export function hill(m,far){
+function cakes(m,far){
  // Cakes from the lake packed in courses, with a warm blanket of sawdust.
  for(let j=0;j<6;j++){
   const n=9-Math.floor(j*.65),z=2.88-j*.33
@@ -14,6 +14,18 @@ export function hill(m,far){
    }
    b.box('plain',blue,0,0,0,1,.99,1.66)
   }
+ }
+}
+export function hill(m,far,kit){
+ if(kit){
+  const blocks=kit.part(b=>cakes(b,false),m.x,m.y,m.z,m.a)
+  const mesh=blocks.children[0],mat=mesh.material=mesh.material.clone()
+  mat.emissive.setRGB(.025,.235,.6)
+  kit.turn=({night})=>{mat.emissiveIntensity=night}
+  kit.close=()=>mat.dispose()
+ }else cakes(m,far)
+ for(let j=0;j<6;j++){
+  const n=9-Math.floor(j*.65),z=2.88-j*.33
   if(j%2===0||j===5){
    m.box('plain',amber,0,j+.97,-2,n+.12,.26,2*z+3.18)
    if(!far)for(let i=0;i<40;i++){
