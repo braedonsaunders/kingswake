@@ -2,7 +2,7 @@
 // the short steps inside the rail, are in the ship's frame.
 import {paceCabin,inRoom} from './cabins.js'
 import {offset,specs} from './navy.js'
-import {hullPlan,form,wayOut,plankFoot} from './hullDeck.js'
+import {hullPlan,form,waysOut,plankFoot} from './hullDeck.js'
 import {crewDeck,inReach} from './crewDeck.js'
 import {pierside,harbour,leadAt} from './harbours.js'
 import {district} from './streets.js'
@@ -13,7 +13,17 @@ const local=(s,q)=>{
  const a=cos(s.yaw),b=sin(s.yaw),x=q.x-s.x,z=q.z-s.z
  return {x:x*a+z*b,z:z*a-x*b,y:q.y}
 }
-const far=b=>sizeOf(b).head/2-.9
+function homeFoot(b,s,f){
+ const size=sizeOf(b),far=size.head/2-.9,lead=leadAt(b,specs(s))
+ // A long ship can overhang the end of a finger pier. Use the next
+ // opening aft instead of clamping the stair against a gun.
+ const ways=waysOut(s.hull),way=ways.find(z=>abs(lead-z)<=far)??ways[0]
+ const along=(b.way<0?-1:1)*max(-far,min(far,lead-way))
+ // Big ships rig an accommodation stair right across the pier head.
+ const depth=size.deep+(b.finger?b.jetty||0:0)
+ const back=max(1.5,min(depth-.46,(f.sheer(0)+f.wall(0)-b.y)*.86))
+ return {...jettyEnd(b,along,back),y:b.y}
+}
 export function gangway(chart,v,s){
  if(!s||s.active||s.eta||s.hp<=0||v?.damageAtSea?.['m'+s.id]?.sunk!=null)return null
  let cache=plans.get(chart)
@@ -23,10 +33,7 @@ export function gangway(chart,v,s){
  const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
  if(!port)return null
  const at=!s.waiting&&!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
- const own=!s.waiting&&port.own
- // Big ships rig an accommodation stair right across the pier head.
- const back=own?max(1.5,min(sizeOf(own).deep+(own.finger?own.jetty||0:0)-.46,(f.sheer(0)+f.wall(0)-own.y)*.86)):0
- const foot=own?{...jettyEnd(own,(own.way<0?-1:1)*max(-far(own),min(far(own),leadAt(own,specs(s))-wayOut(s.hull))),back),y:own.y}:at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
+ const foot=!s.waiting&&port.own?homeFoot(port.own,s,f):at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
  const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.
