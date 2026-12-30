@@ -43,7 +43,8 @@ export function cabinOf(hull){
   const a=f.half*glass.lights[i],b=f.half*glass.lights[i+1]
   lights.push({a,b,y:Math.max(f.sheer(b/f.half)+.15,floor+1.07),head:ceiling-.2})
  }
- const plan={glass,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const counter=min(f.sheer(1),floor+.91)
+ const plan={glass,counter,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan

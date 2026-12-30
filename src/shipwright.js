@@ -69,7 +69,7 @@ function lines(s){
 
 function planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
- const {glass,lights}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
+ const {glass,lights,counter}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
  const paint=s.fit.paint==='dawn'&&glass?.strake?glass.paint:dye
  const stations=Array.from({length:39},(_,i)=>{const f=i/38;return -1+2*(.62*f*f+.38*f)})
  const rows=clamp(round((2*H+B*.42)/.2),15,30)
@@ -184,15 +184,18 @@ function planking(b,s,k){
  }
  // The transom: planked across, tumbling home to the taffrail.
  const W=width(1),lift=y=>.012*max(0,y-H),back=y=>half+.015+lift(y)
- const under=[...Array(rows).keys()].filter(j=>k.skinAt(1,1,j/rows)[1]<sheer(1))
+ // The counter drops below the rail on the shallow workboats. Stop
+ // the sternpost and transom planks at the foot of the glass.
+ const keel=skinAt(1,1,0)[1],limit=(counter-keel)/(sheer(1)-keel)
+ const under=[...Array(rows).keys()].filter(j=>k.skinAt(1,1,j/rows)[1]<counter)
  for(const j of under){
-  const u=j/rows,v=(j+1)/rows
+  const u=j/rows,v=min((j+1)/rows,limit)
   band(b,'hull',1,(q,e)=>{const p=skinAt(q?1:-1,1,e?v:u);p[2]+=.012;return [p,[0,-.1,1],p[0]/1.8+hash(j),(j*5%13+.05+.9*e)/13,p[1]<.15?pitch:grain[j%5],e?.8:1]})
  }
  // Fashion pieces close the corners, and the sternpost carries the rudder.
  for(const side of sides)moulding(b,'oak',dark,under.concat(rows).filter(j=>j/rows>.08).map(j=>add(skinAt(side,1,min(1,j/rows)),[-side*.02,0,.01])),[side,0,0],[[-.07,-.07],[.05,-.07],[.05,.05],[-.07,.05]],{up:[0,0,1]})
- b.face('hull',dark,[-.09,-H*.95,half+.03],[.09,-H*.95,half+.03],[.09,sheer(1),half+.05],[-.09,sheer(1),half+.05])
- for(const e of sides){const q=[[e*.09,-H*.95,half+.03],[e*.09,-H*.95,half*.9],[e*.09,sheer(1),half-.03],[e*.09,sheer(1),half+.05]];b.face('hull',dark,...(e>0?q:q.reverse()),.8)}
+ b.face('hull',dark,[-.09,-H*.95,half+.03],[.09,-H*.95,half+.03],[.09,counter,half+.05],[-.09,counter,half+.05])
+ for(const e of sides){const q=[[e*.09,-H*.95,half+.03],[e*.09,-H*.95,half*.9],[e*.09,counter,half-.03],[e*.09,counter,half+.05]];b.face('hull',dark,...(e>0?q:q.reverse()),.8)}
  const crown=x=>floorY+.98+(tall?.42:.3)*cos(pi*x/(W*2))**2,edge=y=>W-.03*(y-sheer(1))
  const base=floorY-.13
  const full=ceil((crown(0)-base)/.19)
@@ -208,8 +211,8 @@ function planking(b,s,k){
  moulding(b,'oak',oiled,across(crown,17,-.045),[0,0,1],scale(rail,1.05,1.2))
  moulding(b,gilt,trim,across(x=>crown(x)-.13,17,.01),[0,0,1],scale(bead,1.1),{ends:false})
  moulding(b,gilt,trim,across(floorY+.02,3,.01),[0,0,1],scale(bead,1.2),{ends:false})
- moulding(b,'oak',dark,across(sheer(1)-.02,3,.02),[0,0,1],scale(wale,1.5))
- moulding(b,gilt,trim,across(sheer(1)+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
+ moulding(b,'oak',dark,across(counter-.02,3,.02),[0,0,1],scale(wale,1.5))
+ moulding(b,gilt,trim,across(counter+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
  if(glass?.table){
   for(const e of sides){
    for(const h of [floorY+.18,sheer(1)-.12]){
@@ -1024,7 +1027,7 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
 }
 
 function nameboard(root,b,s,k,back){
- const {H,L,B,floorY,sheer}=k,w=k.width(1)*1.15,h=.2+B*.03,y=sheer(1)-.24-h/2,z=k.half+.07
+ const {H,L,B,floorY,sheer}=k,w=k.width(1)*1.15,h=.2+B*.03,y=cabinOf(s.hull).counter-.24-h/2,z=k.half+.07
  const c=document.createElement('canvas');c.width=1024;c.height=128
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,roughness:.55,metalness:.1,name:'Ship · name'}))

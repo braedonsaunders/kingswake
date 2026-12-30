@@ -110,17 +110,17 @@ function entrance(root,b,c,palette){
 // face, so the lake and the wake remain visible right to the edge of the seat.
 function gallery(b,c){
  const {f,wide,floor,ceiling,end,glass:{panes,paint}}=c
- const sill=Math.max(f.sheer(1)+.16,floor+.84),head=ceiling-.11
+ const sill=Math.max(c.counter+.16,floor+.84),head=ceiling-.11
  const u=2*wide/panes,depth=x=>f.half+.025+.17*(1-(x/wide)**2)
  b.box('oak',oak,0,floor,end,2*wide+.12,sill-floor,.105)
  b.box('oak',maple,0,sill-.072,(end+f.half)/2,wide*2,.074,.52)
  b.box('oak',walnut,0,head,(end+f.half)/2,wide*2,.21,.64)
- for(const e of [-1,1])b.box('plain',paint,e*(wide+.075),f.sheer(1),f.half-.076,.23,f.floorY-f.sheer(1),.34)
+ for(const e of [-1,1])b.box('plain',paint,e*(wide+.075),c.counter,f.half-.076,.23,f.floorY-c.counter,.34)
  for(let i=0;i<panes;i++){
   const x=-wide+u*(i+.5),l=depth(x-u*.5),r=depth(x+u*.5)
   const m=b.at(x,sill,(l+r)/2,Math.atan2(l-r,u)),w=Math.hypot(l-r,u),h=head-sill
   m.panel('glass',0xc8e6ef,0,0,0,w,h)
-  m.box('oak',paint,0,f.sheer(1)-sill,0,w+.025,sill-f.sheer(1),.18)
+  m.box('oak',paint,0,c.counter-sill,0,w+.025,sill-c.counter,.18)
   m.box('oak',paint,0,h,0,w+.025,.215,.18)
   for(const y of [0,h]){
    m.box('oak',cream,0,y-.036,0,w+.02,.073,.144)
