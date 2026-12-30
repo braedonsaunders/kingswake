@@ -32,7 +32,7 @@ export function survey(m,far,kit){
  for(let i=0;i<200;i++){
   const x=i*.2-20,j=floor(i/20),z=shore[j]+(shore[j+1]-shore[j])*(i%20)/20+.055*sin(i*27)
   const r=.123+.023*sin(8*i)
-  m.facets('stone',[0xa0a39a,0x777876,0xc7c2aa,0xdfded3][i%4],x,ground(x,z)-.038,z,r,.138+.044*sin(i),r*.68,6)
+  m.facets('rock',[0xa0a39a,0x777876,0xc7c2aa,0xdfded3][i%4],x,ground(x,z)-.038,z,r,.138+.044*sin(i),r*.68,6)
   if(i%2===0)m.facets('plain',0x558c97,x,ground(x,z+.33),z+.33,.113,.048,.088,5)
  }
  const b=m.at(4,ground(4,4),4)
@@ -51,17 +51,28 @@ export function cliff(m,far){
  for(let i=-6;i<=6;i++){
   const x=i*2.25,z=.065*x*x,h=15+sin(i*8)*1.6+2*cos(i*3.4)
   let base=-2
-  for(let j=0;j<4;j++){
-   const H=h/4+.6*cos(i*13+j*8),d=z-j*.49
-   m.facets('stone',[0x615b57,0x696769,0x807973,0x716863][(i+j+8)%4],x,base,d,2.45,H+.6,2.1,6)
-   base+=H
-   if(!far){
-    m.facets('stone',0x98978a,x-.44,base,d+1.59,.96,.42,.87,5)
-    m.beam('plain',0xbeb6a3,[x-.62,base-.18,d+2.22],[x+.42,base+.24,d+2.14],.12)
+  const ring=(j,y)=>Array.from({length:8},(_,k)=>{
+   const a=k*Math.PI/4+.09*sin(k*4+i),r=2.69-.15*j+.26*sin(i*7+k*6.7+j*2)
+   return [x+r*sin(a)+.18*sin(j*6+i),y+.49*sin(i*2+k*4.8+j),z+r*cos(a)-j*.52]
+  })
+  let low=ring(0,base)
+  for(let j=0;j<5;j++){
+   base+=h/5+.52*cos(i*13+j*8)
+   const high=ring(j+1,base)
+   for(let k=0;k<8;k++){
+    const n=(k+1)%8,c=[0x746f68,0x888582,0x9c938b,0x817a71][(i+j+k+8)%4]
+    m.face('rock',c,low[k],low[n],high[k])
+    m.face('rock',c,high[k],low[n],high[n])
+    if(j===4)m.face('rock',0x77754f,high[k],high[n],[x,base,z-2.5])
    }
+   if(!far&&sin(i*5+j*8)>.37){
+    const [u,v,w]=high[0]
+    m.facets('rock',0x716e55,u,v-.61,w-.39,.97,.65,.65,6)
+   }
+   low=high
   }
   if(i%3)continue
-  for(let j=0;j<4;j++)m.facets('plain',0x294f43,x,base+j*.88,z-1.3,1.5-.252*j,2.6,.02,7)
+  for(let j=0;j<5;j++)m.facets('plain',0x294f43,x,base+j*.58,z-2,1.38-.204*j,2.08,.02,7)
  }
- for(const f of sides)for(let i=0;i<12;i++)m.facets('stone',0x87837c,f*(7+.67*i),-.55,7+i*.64,1.8,1.55+.4*sin(i),.8,6)
+ for(const f of sides)for(let i=0;i<12;i++)m.facets('rock',0x87837c,f*(7+.67*i),-.55,7+i*.64,1.68+.23*cos(i),1.62+.58*sin(i),.56+.31*sin(i*7),6)
 }

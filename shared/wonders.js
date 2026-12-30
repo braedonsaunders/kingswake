@@ -132,6 +132,7 @@ function landmark(s,pr,built){
   break
  case 'drowned-roof':
   s.tall=15
+  ;(s.beacon??=[]).push({...from(pr,0,4.35),get y(){return .09-s.y},night:true,flame:true,size:5,colour:0x67d4c2})
   break
  case 'ice-hill':
   wall(0,-2,8.1,9,4.9)
