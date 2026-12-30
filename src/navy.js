@@ -50,18 +50,23 @@ const cycle=(list,id)=>list[(list.indexOf(id)+1)%list.length]
 const cover=new T.MeshStandardMaterial({color:0xffc332,side:T.DoubleSide})
 const attack=new T.MeshStandardMaterial({color:0xe62314,side:T.DoubleSide})
 function signal(mark,s,time){
- const up=s.hp>0&&!s.struck&&(s.second||s.brace>7)
+ const fallen=s.lost?clamp((time-s.lost)/4,0,1):0
+ // A single-masted boat loses her signal with the spar. The ensign
+ // still comes down on the stern staff as she settles.
+ const broken=s.mastAt!=null&&time>=s.mastAt&&hulls[s.hull].masts.length===1
+ const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.second||s.brace>7))
  if(!up&&!mark.signal)return
  if(!mark.signal){
-  const h=hulls[s.hull],mast=h.masts.reduce((a,b)=>a[1]>b[1]?a:b)
+  const h=hulls[s.hull],mast=h.masts.at(-1)
   const g=new T.Group()
   g.position.set(0,mast[1]*.88,mast[0]*h.L)
   mark.model.root.add(g)
-  mark.signal={g,cloth:sailcloth(g,cover,'flag',h.B*1.56,h.B*.42,false)}
+  mark.signal={g,height:g.position.y,cloth:sailcloth(g,cover,'flag',h.B*1.56,h.B*.42,false)}
  }
  const {g,cloth}=mark.signal
  g.visible=up
  if(!up)return
+ g.position.y=mark.signal.height*(1-.79*fallen)
  cloth.mesh.material=s.brace>7||s.repair>0?cover:attack
  g.rotation.y=pi/2+s.yaw-windAt(time).yaw
  cloth.draw(time,1,.86,1)

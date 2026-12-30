@@ -758,8 +758,81 @@ function finish(b,sign){
  return root
 }
 const build={tap:tavern,keep:fort,gaol:jail,float:market,bones:wreck,boom:gate}
+// A ship strikes her colours with three rockets. When the last flag
+// falls, nine volleys answer her around the lake. Work from the lake
+// clock so a slow frame never delays the next burst for just one crew.
+const salutes=new WeakMap()
+function salute(scene,eye,list,time){
+ let show=salutes.get(scene)
+ if(!list||!eye){
+  if(show){
+   const {sparks}=show
+   scene.remove(sparks);sparks.geometry.dispose();sparks.material.dispose();sparks.dispose()
+   salutes.delete(scene)
+  }
+  return
+ }
+ if(!show){
+  const material=new T.MeshBasicMaterial({toneMapped:false,fog:false,transparent:true,depthWrite:false})
+  const sparks=new T.InstancedMesh(new T.OctahedronGeometry(1),material,2400)
+  sparks.frustumCulled=false;sparks.count=0;sparks.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  sparks.setColorAt(0,new T.Color())
+  sparks.instanceColor.setUsage(T.DynamicDrawUsage)
+  show={sparks,matrix:new T.Matrix4(),tint:new T.Color()}
+  scene.add(sparks);salutes.set(scene,show)
+ }
+ const {sparks,matrix,tint}=show
+ let n=0
+ function spark(x,y,z,r,c){
+  if(n>=2400||r<.02)return
+  sparks.setMatrixAt(n,matrix.makeScale(r,r,r).setPosition(x,y,z))
+  sparks.setColorAt(n++,tint.setHex(c).multiplyScalar(2.6))
+ }
+ function rocket(x,z,t,colour,seed,size){
+  if(t<0||t>3.55)return
+  const drift=5*sin(seed),u=t-1.16
+  if(u<.2)for(let j=0;j<18;j++){
+   const a=t-.015*j
+   if(a>=0&&a<=1.16)spark(x+drift*a*size,5+size*a*(22-6*a),z,size*(.55-.028*j),j<3?0xfff2ab:0xff9234)
+  }
+  if(u<0)return
+  x+=drift*1.16*size
+  for(let k=0;k<38;k++){
+   const a=k*2.4+seed,v=1-2*(k+.5)/38,d=Math.sqrt(1-v*v)
+   const speed=7+3*sin(k*17+seed),life=1.8+.49*sin(k*8+seed)
+   for(let j=0;j<4;j++){
+    const b=u-.058*j
+    if(b<0||b>life)continue
+    const reach=size*speed*b*(1-.15*b),r=size*(.54-.092*j)*(1-(b/life)**3)
+    const y=5+17.45*size+v*reach-size*2.6*b*b
+    if(y>1)spark(x+d*cos(a)*reach,y,z+d*sin(a)*reach,r,k%4&&j<3?colour:0xffda78)
+   }
+  }
+ }
+ for(const q of list){
+  const t=time-q.at
+  if(t<0||time>q.until)continue
+  if(t<6&&Math.hypot(q.x-eye.x,q.z-eye.z)<1200)
+   for(let i=0;i<3;i++)rocket(q.x+12*(i-1),q.z,t-i*.77,i===1?0xffbc42:q.colour,i*4.3,1.12)
+  if(!q.shores)continue
+  for(const at of q.shores){
+   if(Math.hypot(at.x-eye.x,at.z-eye.z)>850)continue
+   for(let i=0;i<9;i++){
+    const elapsed=t-2.6-i*2.35
+    if(elapsed<0||elapsed>4.3)continue
+    for(let j=0;j<6;j++){
+     const a=i*.73+j*PI/3
+     rocket(at.x+225*sin(a),at.z+225*cos(a),elapsed-j*.117,q.colours[i],a,2.6+.46*sin(i+j))
+    }
+   }
+  }
+ }
+ sparks.count=n;sparks.visible=n>0
+ if(n){sparks.instanceMatrix.needsUpdate=true;sparks.instanceColor.needsUpdate=true}
+}
 const shown=new WeakMap()
 export function seaView(scene,eye,fleet,time,throng){
+ if(fleet?.salutes||salutes.has(scene))salute(scene,eye,fleet?.salutes,time)
  const old=shown.get(scene),post=eye&&nearPost(eye,2300)
  if(!post&&!old)return
  const open=!!post&&fleet?.posts?.[post.id]>time

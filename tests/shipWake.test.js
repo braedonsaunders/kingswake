@@ -4,6 +4,7 @@ import {hulls,sinkingTime} from '../shared/navy.js'
 import {form} from '../shared/hullDeck.js'
 import {Scene} from 'three'
 import {sinkingHulls,wreckField} from '../src/navyEffects.js'
+import {makeTrails} from '../src/trails.js'
 import {bowStrike,greenWater} from '../src/webgpu/lakeWake.js'
 
 test('A new observer sees the hull once until the same end of the plunge',()=>{
@@ -29,7 +30,7 @@ test('Only the rising face breaks over the rail and the scuppers run on after th
  for(const name of Object.getOwnPropertyNames(hulls)){
   const f=form(name)
   const wash=greenWater({...f,outer:(side,t,y,pad)=>[side*(f.width(t)-f.inward(y)+pad),f.sheer(t)+y,t*f.half]})
-  const {mesh,update}=wash,{site,seed}=mesh.geometry.attributes
+  const {mesh,sheet,update}=wash,{site,seed}=mesh.geometry.attributes
   let rails=0,drains=0
   for(let i=0;i<site.count;i++){
    const t=site.getZ(i)/f.half
@@ -50,7 +51,16 @@ test('Only the rising face breaks over the rail and the scuppers run on after th
   assert.equal(mesh.visible,false)
   update(9,7,0,.1,1,true)
   assert.equal(mesh.visible,false)
-  mesh.geometry.dispose();mesh.material.dispose()
+  const {position,flow}=sheet.geometry.attributes
+  let lips=0
+  for(let i=0;i<position.count;i++){
+   if(flow.getZ(i)&&flow.getX(i)===0&&flow.getY(i)===0){
+    lips++
+    assert.ok(Math.abs(position.getX(i))>f.width(position.getZ(i)/f.half))
+   }
+  }
+  assert.equal(lips,6)
+  for(const m of [mesh,sheet]){m.geometry.dispose();m.material.dispose()}
  }
 })
 
@@ -86,4 +96,28 @@ test('A second observer sees the same debris and a moving ship retrieves only th
  a.at(80)
  for(const group of a.scene.children)assert.equal(group.children.length,2)
  fleet.wrecks=[];a.at(81)
+})
+
+test('The plunge leaves foam on both wake maps even after the last ship is gone',()=>{
+ const eye={x:-30900,z:2630},u={}
+ let wash,clears=0
+ const trails=makeTrails({
+  getRenderTarget(){},getClearAlpha(){},getClearColor(){},setClearColor(){},setRenderTarget(){},
+  clear(){clears++},render(scene){wash=scene.children.find(o=>o.material.name==='Wreck wash')}
+ },'high',u,()=>0)
+ const q={...eye,yaw:.4,id:-22}
+ for(const age of [2,22,34,40]){
+  trails.wreck(q,age,hulls.frigate)
+  assert.deepEqual(trails.update(age,eye),[])
+  assert.equal(u.trailCount.value,age===2||age===40?0:1)
+  if(!u.trailCount.value)continue
+  assert.equal(wash.geometry.instanceCount,2)
+  assert.equal(wash.geometry.drawRange.count,6)
+  const {site,fall}=wash.geometry.attributes
+  assert.equal(fall.getX(0),age)
+  assert.ok(Math.abs(site.getX(0))+Math.abs(site.getY(0))<110)
+ }
+ assert.equal(clears,3)
+ assert.equal(wash.visible,false)
+ trails.film.dispose()
 })
