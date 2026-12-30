@@ -53,7 +53,7 @@ export function turntable(){
     const key=kind+(p?.look?.sex||'m');turn.rotation.set(armour[kind].at==='head'?.16:.05,0,0);pivot.clear();host.append(canvas)
     let m=models.get(key)
     if(!m){
-     m=new T.Group();models.set(key,m);const o=garment(kind,p?.look?.sex)
+     m=new T.Group();m.done=false;models.set(key,m);const o=garment(kind,p?.look?.sex)
      o.ready.then(()=>{const box=around(o),size=box.getSize(new T.Vector3()),k=1.72/Math.max(size.x*.96,size.y,size.z*.8,.05);o.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-k);o.scale.setScalar(k);const back=new T.Group();back.rotation.y=Math.PI+.42;back.add(o);m.add(back);m.done=true})
     }
     pivot.add(m);return canvas
@@ -82,6 +82,8 @@ export function turntable(){
     if(!who.group.children[0].userData.cut)return
     pivot.rotation.y=Math.PI+angle+Math.sin(time*.4)*.16;turn.position.y=0;const fine=Math.min(2,Math.max(1,innerHeight*devicePixelRatio/1000));paint(full,Math.round(400*fine),Math.round(572*fine));return
    }
+   // The tailor fills an empty hanger after the garment has been cut.
+   if(pivot.children[0]?.done===false)return
    pivot.rotation.y=angle+Math.sin(time*.86)*.28
    turn.position.y=Math.sin(time*1.47)*.022
    paint(camera,574,550)
