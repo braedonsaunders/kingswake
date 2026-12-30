@@ -173,12 +173,12 @@ function watchAnswer(g,status,scene){
   if(!source)blocked=false
   if(!ready||!source||blocked){
    if(!ready){blocked=!!source;finger=null}
-   if(held){held='';button.style.removeProperty('--held')}
+   if(held){held='';button.style.removeProperty('--yield-progress')}
    return
   }
   if(held!==source){held=source;start=performance.now()}
   const progress=(performance.now()-start)/1400
-  button.style.setProperty('--held',pct(min(1,progress)))
+  button.style.setProperty('--yield-progress',pct(min(1,progress)))
   if(progress<1)return
   blocked=true
   if(source==='pad')pad.take('quests')

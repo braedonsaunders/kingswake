@@ -26,7 +26,7 @@
 .watch-status.small i {font-size:10px;margin-left:7px}
 .watch-status.small:after {display:none}
 @keyframes watch-mark {from {opacity:0;transform:translateY(-8px)}}
-.watch-status[data-tone=held] {--signal:#acdaca}
+.watch-status[data-tone=held] {--signal:#acdaca;z-index:9}
 .watch-status svg {width:29px;color:var(--signal);filter:drop-shadow(0 2px 2px #111)}
 .watch-status strong {
  display:block;
@@ -111,7 +111,7 @@
 }
 .watch-yield b {
  width:19px;height:19px;border-radius:50%;
- background:conic-gradient(#ffce7a var(--held,0%),#ede6db47 0);
+ background:conic-gradient(#ffce7a var(--yield-progress,0%),#ede6db47 0);
  mask:radial-gradient(circle,transparent 46%,black 49%)
 }
 .watch-yield em {font-style:normal}
