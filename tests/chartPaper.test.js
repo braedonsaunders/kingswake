@@ -239,3 +239,23 @@ test('a shared sheet cannot send the pilot through a filled channel',async()=>{
  assert.deepEqual(await surveyCourse(chart,s,end,false),[])
  assert.ok(checked>1)
 })
+
+test('zooming out from either corner cannot take a pilot past the overview',async()=>{
+ const {mapTools}=await import('../src/navyChart.js')
+ globalThis.window={}
+ try{
+  const tools=mapTools({bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000}})
+  const {map}=tools
+  for(const sign of [-1,1]){
+   Object.assign(map,{width:1440,height:810,x:0,z:0,zoom:10,scale:.94*1440/8800})
+   tools.pan(sign*1e5,sign*1e5)
+   const {x,z}=map
+   tools.zoom(sign>0?1440:0,sign>0?810:0,.105)
+   assert.equal(map.x,x)
+   assert.equal(map.z,z)
+   tools.zoom(720,405,.5)
+   assert.equal(map.x,0)
+   assert.equal(map.z,0)
+  }
+ }finally{delete globalThis.window}
+})
