@@ -195,7 +195,7 @@ function soundings(chart,near){
 // Rebuild in strips as we sail, never following a pan of the camera.
 function banks(chart,quality){
  const n=quality==='low'?128:384,bytes=new Uint8ClampedArray(8*n)
- const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,2)
+ const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,2),bound=new T.Vector2()
  map.wrapS=T.RepeatWrapping
  map.magFilter=map.minFilter=T.LinearFilter
  map.name='Reflected shoreline bearings'
@@ -227,6 +227,16 @@ function banks(chart,quality){
    }
    bytes[4*i+2]=255*Math.sqrt(sill/5000)
   }
+  // A reflected ray that clears even the highest possible bank can
+  // skip the four profile reads. Include both the blur and tree fringe.
+  let slope=0,nearest=5000
+  for(let k=0;k<bytes.length;k+=4){
+   if(!bytes[k])continue
+   const distance=5000*(bytes[k+1]/255)**2
+   slope=Math.max(slope,1.76*(bytes[k]/255)**2+1.5/distance)
+   nearest=Math.min(nearest,distance)
+  }
+  bound.set(slope,1/nearest)
   map.needsUpdate=true
   cursor=end%n
  }
@@ -242,7 +252,7 @@ function banks(chart,quality){
   }
   return open/49
  }
- return {map,follow,exposure}
+ return {map,bound,follow,exposure}
 }
 
 // Wavelength, height above mean, spreading relative to wind, phase.
@@ -263,7 +273,7 @@ export function waveTrain(chart,quality,u,fft){
  const wind=new T.Vector2(1,0),origin=new T.Vector2(),travel=new T.Vector2()
  Object.assign(u,{
   coast:{value:coast.map},detailWindow:{value:coast.window},
-  bed:{value:bed.map},surveyWindow:{value:bed.window},banks:{value:trees.map},
+  bed:{value:bed.map},surveyWindow:{value:bed.window},banks:{value:trees.map},bankBound:{value:trees.bound},
   train:{value:waves.map(w=>w.q)},wind:{value:wind},energy:{value:1},
   ripples:{value:capillaries()},gustDrift:{value:new T.Vector2()},pattern:{value:origin},driftUV:{value:travel}
  })

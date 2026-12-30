@@ -12,7 +12,13 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  const stage=sceneStage(scene,renderer)
  const count=(n+1)**2+net.edge.length,capacity=384
  const slots=pool(capacity,'visible land tiles')
- const data=new T.StorageBufferAttribute(capacity*count,4,Uint32Array)
+ // A parent keeps its packed row while its children stream. Write straight
+ // from that row rather than keeping another whole tile pool on the CPU.
+ const data=new T.StorageBufferAttribute(1,4,Uint32Array)
+ data.count=capacity*count
+ const {device}=renderer.backend
+ const table=device.createBuffer({size:data.count*16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+ renderer.backend.get(data).buffer=table
  const field=storage(data,'uvec4').toReadOnly()
  const vertices=new Float32Array(count*3),normals=new Float32Array(count*3)
  for(let i=0;i<count;i++){
@@ -55,9 +61,7 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  function show(mesh){
   const {x,y,z,size,radius,castShadow:shadow}=mesh
   const slot=slots.take(1),start=slot*count
-  data.array.set(mesh.packed,start*4)
-  mesh.packed=null
-  data.addUpdateRange(start*4,count*4);data.needsUpdate=true
+  device.queue.writeBuffer(table,start*16,mesh.packed)
   const pose=new T.Matrix4().makeScale(radius,radius,radius).setPosition(x+size/2,y,z+size/2)
   const wrap=T.MathUtils.euclideanModulo
   const stem=[start,size,wrap(x,period),wrap(z,period)]
@@ -68,10 +72,8 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  // old rows first, even when a long voyage replaces the entire view.
  return draw=>{
   for(const [mesh,t] of shown)if(!mesh.visible||mesh.castShadow!==t.shadow){
-   // Only hidden parents need their own copy of the row.
-   mesh.packed=data.array.slice(t.slot*count*4,(t.slot+1)*count*4)
    t.handle.remove();slots.give(t.slot,1);shown.delete(mesh)
   }
-  for(const mesh of draw)if(mesh.packed)show(mesh)
+  for(const mesh of draw)if(mesh.packed&&!shown.has(mesh))show(mesh)
  }
 }

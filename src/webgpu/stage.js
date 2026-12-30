@@ -81,12 +81,20 @@ export function gpuStage(gpu,light,limits={}){
  for(const [key,t] of Object.entries(store.attributes))vertex[key]=attach(new T.BufferAttribute(t.array,t.stride,key==='axis'||key==='tint'),t)
  const index=limits.live?null:attach(new T.BufferAttribute(store.elements.array,1),store.elements)
  const args=attach(new T.IndirectStorageBufferAttribute(store.draws,5))
+ function instanceTable(t,width){
+  const a=new T.StorageBufferAttribute(1,width)
+  a.count=store.instances*t.stride/width
+  const b=buffer(a.count*width*4,usage.STORAGE|usage.COPY_DST)
+  backend.get(a).buffer=b
+  uploads.push([t,b])
+  return a
+ }
  const buffers={
-  pose:attach(new T.StorageBufferAttribute(store.poses.array,16),store.poses),
+  pose:instanceTable(store.poses,16),
   spans:attach(new T.StorageBufferAttribute(store.spans.array,4),store.spans),
   list:attach(new T.StorageBufferAttribute(store.visible,1,Uint32Array))
  }
- if(store.fields)buffers.fields=attach(new T.StorageBufferAttribute(store.fields.array,4),store.fields)
+ if(store.fields)buffers.fields=instanceTable(store.fields,4)
  function table(t){
   const b=buffer(t.array.byteLength,usage.STORAGE|usage.COPY_DST)
   uploads.push([t,b])

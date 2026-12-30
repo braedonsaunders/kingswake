@@ -1,5 +1,6 @@
 import {attribute,mix,step,vec2} from 'three/tsl'
 import * as T from 'three'
+import {interleaveAttributes} from 'three/addons/utils/BufferGeometryUtils.js'
 import {size} from '../shared/rules.js'
 
 // Distance from a standing trunk to a building in each cardinal direction.
@@ -21,6 +22,15 @@ export function canopyLimits(n,plots){
  return limits
 }
 export function canopyBuffer(geometry,count){
+ // A notched trunk leaves the stage and binds its own matrix, dye
+ // and clearance. Share one buffer for the two branch attributes
+ // so the six vertex streams and three instance streams fit in eight.
+ const {tuck,bough}=geometry.attributes
+ if(tuck&&bough){
+  const [fold,limb]=interleaveAttributes([tuck,bough])
+  geometry.setAttribute('tuck',fold)
+  geometry.setAttribute('bough',limb)
+ }
  const a=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
  a.setUsage(T.DynamicDrawUsage)
  geometry.setAttribute('branchRoom',a)
