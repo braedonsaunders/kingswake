@@ -1,3 +1,4 @@
+import {loadAtlas} from '../server/atlas.js'
 import {sale,castOff} from './castOff.mjs'
 // Chrome against a disposable lake only. Covers real multi-button chords,
 // camera inputs, fullscreen, pausing and stow on a round trip through town.
@@ -118,8 +119,16 @@ try{
  assert.ok(await full())
  await key('Alt+Enter')
  await page.waitForFunction(()=>!document.fullscreenElement)
+ // The harbour guns shelter the first 330 m. Until an enemy is in
+ // range T raises the spyglass, even if the fleet has distant ships.
+ const {port}=cruise.player.ship,{x,z}=loadAtlas().ports.find(p=>p.id===port)
+ await key('w')
+ await page.waitForFunction(p=>{
+  const s=JSON.parse(render_game_to_text()).player.ship
+  return Math.hypot(p.x-s.x,p.z-s.z)>330
+ },{x,z},{timeout:65000})
  await key('i')
- await wait(o=>o.nav.enemies.length)
+ await wait(o=>o.nav.enemies.some(e=>e.hp>0&&Math.hypot(e.x-o.player.ship.x,e.z-o.player.ship.z)<900))
  await key('t')
  await wait(o=>o.nav.tracked&&!o.nav.aim)
  await page.waitForTimeout(680)
