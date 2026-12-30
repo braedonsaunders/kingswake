@@ -10,6 +10,7 @@ import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {mistHookCycle} from './mistHook.js'
+import {STRIDER_ID,chainStriderPose,chainStriderWaveAt,chainStriderFloor,chainStriderOver,carryOnStrider} from './chainStrider.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -121,7 +122,7 @@ const none=[]
 export const sitesNear=(x,z)=>grid.get(key(floor(x/cell),floor(z/cell)))||none
 export function siteAt(x,z,pad=0,big){
  let best
- for(const s of sitesNear(x,z)){if(s.drift||s.echo||big&&s.small)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
+ for(const s of sitesNear(x,z)){if(s.drift||s.crawler||s.echo||big&&s.small)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
  return best
 }
 
@@ -203,7 +204,8 @@ function floatDeck(s){
  }
  return d
 }
-export function floatPose(s,time){
+export function floatPose(s,time,state){
+ if(s?.id===STRIDER_ID)return chainStriderPose(time,state)
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {x:s?.x||0,y:0,z:s?.z||0,yaw:-(s?.yaw||0),pitch:0,roll:0}
  return floatingPose(floatDeck(s),time)
 }
@@ -214,8 +216,9 @@ export function floatHeightAt(s,lx,lz,time){
 const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle(time,state).active
 export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
+ if(carryOnStrider(q,time,state))return true
  for(const s of sitesNear(q.x,q.z)){
-  if(!s.settle?.floating||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
+  if(!s.settle?.floating||s.crawler||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
   const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
   let best=-Infinity
   for(const f of s.floors){
@@ -227,23 +230,24 @@ export function rideFloatingSite(q,time,state){
  return false
 }
 export function siteFloor(x,z,y,step=.62,time,state){
- let best=-Infinity
+ let best=chainStriderFloor(x,z,y,step,time,state)
  for(const s of groundSites(x,z)){
-  if(s.gone||fogAbsent(s,time,state))continue
+  if(s.gone||s.crawler||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){
    const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x,p.z,time):0
-    const h=s.y+fy+level(f,p.x,p.z,y-s.y-fy+step)
+   const h=s.y+fy+level(f,p.x,p.z,y-s.y-fy+step)
    if(h<=y+step&&h>best)best=h
   }
  }
  return best
 }
 // A floor that is too low to stand under and too high to step onto.
-export function siteOver(x,z,lo,hi){
+export function siteOver(x,z,lo,hi,time,state){
+ if(chainStriderOver(x,z,lo,hi,time,state))return true
  for(const s of groundSites(x,z)){
-  if(s.gone)continue
+  if(s.gone||s.crawler)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){const h=s.y+level(f,p.x,p.z,lo-s.y);if(h>lo&&h<hi)return true}
@@ -270,7 +274,7 @@ function hits(o,x,z){
 }
 export function siteBlocked(x,y,z,state){
  for(const s of groundSites(x,z)){
-  if(s.gone)continue
+  if(s.gone||s.crawler)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
@@ -322,7 +326,16 @@ export function siteLawn(x,z,list=sitesNear(x,z)){
 export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
-export const markAt=(s,m,time,w)=>{const p=m.at&&time!==undefined?m.at(time,w):m;const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x||0,p.z||0,time):0;return {...toWorld(s,p.x,p.z),y:s.y+fy+(p.y||0)}}
+export const markAt=(s,m,time,w)=>{
+ const p=m.at&&time!==undefined?m.at(time,w):m
+ if(s.crawler&&time!=null){
+  const here=s.crawler(time,w)
+  const fy=chainStriderWaveAt(p.x||0,p.z||0,time,here)
+  return {x:here.x+(p.x||0),z:here.z+(p.z||0),y:s.y+fy+(p.y||0)}
+ }
+ const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x||0,p.z||0,time):0
+ return {...toWorld(s,p.x,p.z),y:s.y+fy+(p.y||0)}
+}
 export function reachMark(q,s,m,radius,time,w){
  const at=markAt(s,m,time,w),{r,dy}=markReach(q,s,m,radius)
  return hypot(at.x-q.x,at.z-q.z)<r&&abs(at.y-q.y)<dy
