@@ -1,7 +1,9 @@
+import {vec2,vec3,smoothstep} from 'three/tsl'
+import {matrix,moving} from './webgpu/land.js'
 // Small perch, in one instanced draw near the eye. Underwater visibility uses
 // the lake's own fog and surface transmission, so deep schools disappear from
 // above.
-import * as T from 'three'
+import * as T from 'three/webgpu'
 
 const {cos,sin,PI}=Math
 const turn=2*PI
@@ -52,14 +54,12 @@ function perch(){
 
 export function perchSchool(scene,clock,capacity){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
- material.onBeforeCompile=shader=>{
-  shader.uniforms.swimTime=clock
-  shader.vertexShader='uniform float swimTime;\n'+shader.vertexShader.replace(
-   '#include <begin_vertex>',`#include <begin_vertex>
-    float tail=1.-smoothstep(-.17,.09,position.x);
-    float swing=swimTime*14.+dot(instanceMatrix[3].xz,vec2(1.37,2.13))+position.x*20.;
-    transformed.z+=sin(swing)*tail*tail*.044;`)
- }
+ const origin=matrix().element(3).xz
+ material.kw={key:'perch',place:({position:p})=>moving(clock,time=>{
+  const tail=smoothstep(-.17,.09,p.x).oneMinus()
+  const swing=time.mul(14).add(origin.dot(vec2(1.37,2.13)),p.x.mul(20))
+  return p.add(vec3(0,0,swing.sin().mul(tail,tail,.044)))
+ })}
  const school=new T.InstancedMesh(perch(),material,capacity)
  school.name='Yellow perch'
  school.instanceMatrix.setUsage(T.DynamicDrawUsage)

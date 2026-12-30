@@ -1,4 +1,6 @@
-import * as T from 'three'
+import {vec2,vec3} from 'three/tsl'
+import {matrix,moving} from './webgpu/land.js'
+import * as T from 'three/webgpu'
 import {seeded} from '../shared/rules.js'
 import {portFinds} from '../shared/dives.js'
 import {perchSchool,fishClearance} from './atmosphereFish.js'
@@ -33,13 +35,11 @@ function ribbons(clock){
  geo.setIndex(indices)
  geo.computeVertexNormals()
  const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
- mat.onBeforeCompile=shader=>{
-  shader.uniforms.current=clock
-  shader.vertexShader='uniform float current;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
-   float phase=dot(instanceMatrix[3].xz,vec2(1.3,.57))+position.y*3.;
-   transformed.xz+=position.y*position.y*vec2(.23*sin(current*1.3+phase),.15*cos(current*.91+phase));`)
- }
+ const origin=matrix().element(3).xz
+ mat.kw={key:'tape grass',place:({position:p})=>moving(clock,time=>{
+  const phase=origin.dot(vec2(1.3,.57)).add(p.y.mul(3))
+  return p.add(vec3(time.mul(1.3).add(phase).sin().mul(.23),0,time.mul(.91).add(phase).cos().mul(.15)).mul(p.y.pow2()))
+ })}
  return new T.InstancedMesh(geo,mat,49*14)
 }
 
