@@ -1,14 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import * as T from 'three'
 import {loadAtlas} from '../server/atlas.js'
 import {World} from '../server/world.js'
-import {siteById,siteFloor,toWorld} from '../shared/sites.js'
+import {siteById,siteFloor,toWorld,floatPose,floatHeightAt} from '../shared/sites.js'
 import {personAt,settlePeople,seatSite} from '../shared/settle/kit.js'
 import {realmLand,nearbyGround,walkable} from '../shared/lakeside.js'
 import {floats,landing} from '../shared/skiffs.js'
 import {reserveAt} from '../shared/reserves.js'
 import {siteAction} from '../server/places.js'
 import {tickDoing} from '../server/doing.js'
+import {diveInput} from '../server/pair.js'
+import {divePos,diveRiderLocal,DIVE_SECS,DIVE_MAX_DEPTH} from '../shared/pair.js'
 
 const atlas=loadAtlas()
 const chart=realmLand(atlas)
@@ -18,7 +21,7 @@ for(const id of ['wanigan-village','survey-barge']){
  if(s)seatSite(s,atlas.height)
 }
 
-test('Open-lake floating settlements sit in deep water with zero terrain mounds and safe separation',()=>{
+test('Open-lake floating settlements sit in deep water with zero terrain mounds, 1.5 km visibility, and safe separation',()=>{
  const ids=['wanigan-village','survey-barge']
  for(const id of ids){
   const s=siteById.get(id)
@@ -33,15 +36,41 @@ test('Open-lake floating settlements sit in deep water with zero terrain mounds 
   assert.ok(Math.hypot(s.x-(-36000),s.z-12000)>3000,id+' > 3 km from river city')
   assert.ok(Math.hypot(s.x-(-2000),s.z-(-13500))>3000,id+' > 3 km from highway city')
   assert.ok(Math.abs(s.y-.45)<.01,id+' floating deck datum at 0.45 m')
-  assert.ok(s.beacon&&s.beacon.length>=2,id+' has visible night beacons')
+  assert.ok((s.view||0)>=1500,id+' visible at 1.5 km')
+  assert.ok(s.beacon&&s.beacon.length>=2,id+' has visible 1.5 km night beacons')
+ }
+ const wanigan=siteById.get('wanigan-village')
+ assert.ok(wanigan.settle.beasts?.some(a=>a.kind==='pig'&&a.id==='wanigan-pig'),'wanigan carries a live cookhouse pig on deck')
+})
+
+test('Floating decks heave and tilt with real waves and server/client height matches THREE YXZ Euler exactly',()=>{
+ for(const id of ['wanigan-village','survey-barge']){
+  const s=siteById.get(id)
+  const ys=[]
+  for(const t of [12.3,14.8,17.4,20.1,23.5,27.2]){
+   const fp=floatPose(s,t)
+   ys.push(fp.y)
+   const lx=2.2,lz=4.2
+   const expectedY=s.y+floatHeightAt(s,lx,lz,t)
+   // Compare against exact Three.js Euler(pitch, yaw, roll, 'YXZ') transform used by src/sites.js!
+   const v=new T.Vector3(lx,0,lz).applyEuler(new T.Euler(fp.pitch,s.yaw||0,fp.roll,'YXZ'))
+   const threeY=s.y+fp.y+v.y
+   assert.ok(Math.abs(expectedY-threeY)<1e-6,`${id} floatHeightAt matches THREE YXZ Euler (${expectedY} vs ${threeY})`)
+   // Verify siteFloor(..., time) returns the exact wave-heaved deck height at that local point!
+   const wp=toWorld(s,lx,lz)
+   const fy=siteFloor(wp.x,wp.z,expectedY,.62,t)
+   assert.ok(Math.abs(fy-expectedY)<.02,`${id} siteFloor tracks wave heave at t=${t} (${fy} vs ${expectedY})`)
+  }
+  const span=Math.max(...ys)-Math.min(...ys)
+  assert.ok(span>.02,`${id} visibly heaves on real waves (span=${span.toFixed(3)} m)`)
  }
 })
 
 test('Floating decks support dry walking, open interiors, and skiff boarding from open water',()=>{
  const land={builds:[],sites:{found:{},open:{},state:{}}}
  for(const [id,deckPt,skiffLocal,yawOff] of [
-  ['wanigan-village',[0,11.0],[0,15.6],Math.PI/2],
-  ['survey-barge',[7.5,2.0],[10.4,2.0],0]
+  ['wanigan-village',[0,9.5],[0,12.6],Math.PI/2],
+  ['survey-barge',[6.6,2.0],[9.8,2.0],0]
  ]){
   const s=siteById.get(id)
   const wp=toWorld(s,deckPt[0],deckPt[1])
@@ -94,7 +123,7 @@ test('All five residents are text-only, stay dry on deck all day, and carry mult
  }
 })
 
-test('Solo and two-player cooperative doings work on both floating settlements',()=>{
+test('Solo and two-player cooperative doings work on both floating settlements, including the 3-minute diving bell',()=>{
  const world=new World(atlas)
  world.w.time=600
  const msgs=[]
@@ -108,7 +137,7 @@ test('Solo and two-player cooperative doings work on both floating settlements',
  }
 
  // 1. Solo windlass heave with Callie MacLeod (no second player nearby -> starts immediately!).
- const p1=makePlayer(1,'Rowan','wanigan-village',4.8,10.4)
+ const p1=makePlayer(1,'Rowan','wanigan-village',3.6,8.4)
  siteAction(world,p1,{site:'wanigan-village',mark:'do.windlass'})
  assert.equal(p1.doing?.k,'work','solo windlass starts immediately with resident')
  assert.equal(world.w.province.sites.state['wanigan-village.windlass']?.paired,false)
@@ -116,7 +145,7 @@ test('Solo and two-player cooperative doings work on both floating settlements',
  world.w.time+=25
 
  // 2. Two-player windlass heave -> waits on p1, pairs cleanly when p2 joins, grants bonus!
- const p2=makePlayer(2,'Tamsin','wanigan-village',5.2,10.1)
+ const p2=makePlayer(2,'Tamsin','wanigan-village',4.0,8.2)
  siteAction(world,p1,{site:'wanigan-village',mark:'do.windlass'})
  assert.ok(p1.pair,'first player waits when second player is nearby')
  siteAction(world,p2,{site:'wanigan-village',mark:'do.windlass'})
@@ -128,32 +157,69 @@ test('Solo and two-player cooperative doings work on both floating settlements',
 
  // 3. Single-hand wanigan doings (dinner triangle & forge bellows) record .at timestamps!
  delete p1.doing;delete p2.doing;world.w.time+=2
- const wt=toWorld(siteById.get('wanigan-village'),-1.4,2.4)
+ const wt=toWorld(siteById.get('wanigan-village'),-1.0,2.4)
  p1.travel.x=wt.x;p1.travel.z=wt.z
  siteAction(world,p1,{site:'wanigan-village',mark:'do.ring-triangle'})
  assert.equal(world.w.province.sites.state['wanigan-village.ring-triangle.at'],world.w.time)
- const wf=toWorld(siteById.get('wanigan-village'),-12.6,2.6)
+ const wf=toWorld(siteById.get('wanigan-village'),-10.2,2.2)
  world.w.time+=2;p1.travel.x=wf.x;p1.travel.z=wf.z
  siteAction(world,p1,{site:'wanigan-village',mark:'do.pump-forge'})
  assert.equal(world.w.province.sites.state['wanigan-village.pump-forge.at'],world.w.time)
 
- // 4. Two-player brass diving bell on Manitou Shoal Tender + buoy bell + lead-line!
- const p3=makePlayer(3,'Hector','survey-barge',1.2,8.6)
- const p4=makePlayer(4,'Nora','survey-barge',1.6,8.2)
+ // 4. Playable 3-minute copper diving bell on Manitou Shoal Tender (two players: diver + pump hand)!
+ const p3=makePlayer(3,'Hector','survey-barge',1.0,8.2)
+ const p4=makePlayer(4,'Nora','survey-barge',-1.4,6.8)
  siteAction(world,p3,{site:'survey-barge',mark:'do.diving-bell'})
- assert.ok(p3.pair,'p3 holds derrick brake waiting for air-pump hand')
+ assert.ok(p3.pair,'p3 climbs into bell waiting for air-pump hand')
  siteAction(world,p4,{site:'survey-barge',mark:'do.diving-bell'})
- assert.equal(world.w.province.sites.state['survey-barge.dive']?.paired,true)
- assert.equal(p3.goods.oil,1,'paired diving bell grants beacon oil bonus')
- assert.equal(p4.goods.oil,1,'paired diving bell grants beacon oil bonus')
+ const st=world.w.province.sites.state['survey-barge.dive']
+ assert.equal(p3.doing?.k,'dive','diver enters interactive dive doing')
+ assert.equal(p4.doing?.k,'dive','pump hand enters interactive dive doing')
+ assert.equal(p3.doing?.track?.role,0,'first player rides inside the diving bell')
+ assert.equal(p4.doing?.track?.role,1,'second player works the air pump on deck')
+ assert.equal(st?.paired,true,'paired dive recorded on site state')
+ assert.ok(Math.abs((st.until-st.start)-DIVE_SECS)<1,'dive lasts full 3 minutes (180 s)')
+ // Beacon oil bonus is awarded when the bell reaches the sunken paddle-tug on the bottom!
 
- delete p3.doing;delete p4.doing;world.w.time+=2
- const bp=toWorld(siteById.get('survey-barge'),4.8,10.2)
+ // Simulate 30 seconds of descent with pump hand pumping air -> reaches 12.6 m sunken tug & records discovery!
+ for(let step=0;step<60;step++){
+  world.w.time+=.5
+  if(step%3===0)diveInput(world,p4,'pump')
+  tickDoing(world)
+ }
+ const dpBottom=divePos(st,world.w.time)
+ assert.ok(dpBottom.drop>=DIVE_MAX_DEPTH-.8,`diving bell reaches bottom (drop=${dpBottom.drop.toFixed(1)} m)`)
+ assert.ok(p3.tales.includes('manitou-bottom-seen'),'diver logs sunken paddle-tug Wahnapitae discovery')
+ assert.equal(p3.goods.oil,1,'paired dive grants beacon oil bonus to diver')
+ assert.equal(p4.goods.oil,1,'paired dive grants beacon oil bonus to pump hand')
+ const rider0=diveRiderLocal(st,world.w.time,0)
+ assert.ok(rider0.eyeY<-9.5,`diver rides dry inside underwater bell (eyeY=${rider0.eyeY.toFixed(1)} m)`)
+
+ // Pump hand signals haul-up -> bell rises back to deck cleanly and both players finish dry!
+ diveInput(world,p4,'haul')
+ for(let step=0;step<40;step++){
+  world.w.time+=.5
+  tickDoing(world)
+ }
+ assert.equal(p3.doing,undefined,'diver surfaced cleanly after haul')
+ assert.equal(p4.doing,undefined,'pump hand finished cleanly after haul')
+
+ // 5. Solo diving bell fallback with Captain Arthur Bell working the air pump!
+ world.active.delete(4)
+ world.w.time+=20
+ siteAction(world,p3,{site:'survey-barge',mark:'do.diving-bell'})
+ assert.equal(p3.doing?.k,'dive','solo diver descends immediately with Arthur Bell on the pump')
+ assert.equal(p3.doing?.track?.solo,'arthur','Arthur Bell works the pump in solo dive')
+ delete p3.doing
+
+ // 6. Buoy bell & sounding lead-line doings still work cleanly!
+ world.w.time+=2
+ const bp=toWorld(siteById.get('survey-barge'),4.6,8.2)
  p3.travel.x=bp.x;p3.travel.z=bp.z
  siteAction(world,p3,{site:'survey-barge',mark:'do.ring-buoy'})
  assert.equal(world.w.province.sites.state['survey-barge.ring-buoy.at'],world.w.time)
 
- const lp=toWorld(siteById.get('survey-barge'),-4.2,10.4)
+ const lp=toWorld(siteById.get('survey-barge'),-3.6,8.4)
  world.w.time+=2;p3.travel.x=lp.x;p3.travel.z=lp.z
  siteAction(world,p3,{site:'survey-barge',mark:'do.cast-lead'})
  assert.equal(world.w.province.sites.state['survey-barge.cast-lead.at'],world.w.time)

@@ -7,6 +7,7 @@ import {awake} from './echoes.js'
 import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
+import {seaAt} from './seaState.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -174,13 +175,48 @@ function level(f,x,z,y){
  if(abs(u)>f.w/2||abs(v)>f.d/2)return -Infinity
  return f.to===undefined?f.y:f.y+(f.to-f.y)*(v/f.d+.5)
 }
-export function siteFloor(x,z,y,step=.62){
+
+// Deterministic wave heave & tilt for moored floating settlements, driven by
+// shared seaAt(x,z,time) so the server and every client agree to the millimetre.
+const seaCache=new Map()
+function cachedSea(s,time){
+ const b=floor(time/2),k=s.id+':'+b
+ let v=seaCache.get(k)
+ if(!v){
+  if(seaCache.size>64)seaCache.clear()
+  v=seaAt(s.x,s.z,b*2)
+  seaCache.set(k,v)
+ }
+ return v
+}
+export function floatPose(s,time){
+ if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {y:0,pitch:0,roll:0,sea:0}
+ const sea=cachedSea(s,time)
+ // Even in light lake breeze a moored timber raft breathes gently on a 0.22 m swell,
+ // scaling smoothly up with real significant wave height in chop and storms.
+ const H=min(1.45,max(.22,sea.height||.22))
+ const T=max(2.9,min(6.4,sea.period||4.2))
+ const w1=tau/T,w2=w1*1.43,ph=s.x*.013+s.z*.017
+ const rel=(sea.direction||0)-(s.yaw||0)
+ const y=(.34*sin(w1*time+ph)+.12*sin(w2*time+ph*1.7))*H
+ const kTilt=.042*min(1.35,H)
+ const slope=(.74*cos(w1*time+ph)+.26*cos(w2*time+ph*1.7))*kTilt
+ return {y,pitch:slope*cos(rel),roll:-slope*sin(rel),sea:H}
+}
+export function floatHeightAt(s,lx,lz,time){
+ if(!s?.settle?.floating||time==null||!Number.isFinite(time))return 0
+ const p=floatPose(s,time)
+ // Exact Y displacement of (lx, 0, lz) under Three.js Euler(pitch, yaw, roll, 'YXZ'):
+ return p.y+lx*sin(p.roll)*cos(p.pitch)-lz*sin(p.pitch)
+}
+export function siteFloor(x,z,y,step=.62,time){
  let best=-Infinity
  for(const s of sitesNear(x,z)){
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){
-   const h=s.y+level(f,p.x,p.z,y-s.y+step)
+   const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x,p.z,time):0
+    const h=s.y+fy+level(f,p.x,p.z,y-s.y-fy+step)
    if(h<=y+step&&h>best)best=h
   }
  }
@@ -265,7 +301,7 @@ export function siteLawn(x,z,list=sitesNear(x,z)){
 export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
-export const markAt=(s,m,time,w)=>{const p=m.at&&time!==undefined?m.at(time,w):m;return {...toWorld(s,p.x,p.z),y:s.y+(p.y||0)}}
+export const markAt=(s,m,time,w)=>{const p=m.at&&time!==undefined?m.at(time,w):m;const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x||0,p.z||0,time):0;return {...toWorld(s,p.x,p.z),y:s.y+fy+(p.y||0)}}
 export function reachMark(q,s,m,radius,time,w){
  const at=markAt(s,m,time,w),{r,dy}=markReach(q,s,m,radius)
  return hypot(at.x-q.x,at.z-q.z)<r&&abs(at.y-q.y)<dy
