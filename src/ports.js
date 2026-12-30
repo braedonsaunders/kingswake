@@ -1,3 +1,4 @@
+import {keepForPicking} from './webgpu/staticBuffers.js'
 import {solid,stageSet,warmGoods} from './webgpu/stageGoods.js'
 import {sceneStage} from './webgpu/stage.js'
 import {vendorsOf,townKey,absent} from '../shared/citizens.js'
@@ -179,6 +180,13 @@ function mergeStatic(site,stage){
  }
  for(const w of active){
   const made=w.fx.made;if(!made)continue
+  // The masonry lives as long as the ward. A shop opening, or the
+  // next ward arriving, must not pull its vertices back off the GPU.
+  if(stage&&!w.stones){
+   const walls=made.children.filter(m=>solid(m)&&m.geometry.attributes.position.isInterleavedBufferAttribute)
+   for(const m of walls)m.geometry.afterStream=keepForPicking
+   w.stones=stageSet(stage,site.quality,walls,[])
+  }
   for(const m of made.children){
    if(m.isGoods&&w.fx.goods?.length)goodsWards.push({mesh:m,goods:w.fx.goods})
    else addMesh(m,null)
@@ -300,23 +308,12 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  const spoken=(g,port)=>{const who=g?.mode==='dialog'?String(g.talking||''):'';return who.startsWith(port.id+'.')?who.slice(port.id.length+1):who||null}
  const sites=new Map(),{palette,clock}=pigments()
  const stage=renderer?.gpu?sceneStage(scene,renderer):null
- // Even an inland start should build the harbour shaders behind the
- // loading screen. Zero visible instances still record the real pipelines
- // with their normal lights, velocity targets and shadow cameras.
- let warm
- function prepare(){
-  if(!stage||warm===null)return
-  if(!warm&&renderer.late?.all){
-   const b=new Mason()
-   for(const [key,m] of Object.entries(palette))if(!m.transparent)b.box(key,0xffffff,0,0,0,1,1,1)
-   warm=b.finish(palette).children.filter(solid).map(m=>stage.add(m))
-   const goods=warmGoods(stage)
-   if(goods)warm.push(goods)
-   for(const handle of warm)handle.show(false)
-  }else if(warm&&!renderer.late.all){
-   for(const handle of warm)handle.remove()
-   warm=null
-  }
+ // Even an inland start should prepare the harbour shaders.
+ if(stage){
+  const b=new Mason()
+  for(const [key,m] of Object.entries(palette))if(!m.transparent)b.box(key,0xffffff,0,0,0,1,1,1)
+  for(const m of b.finish(palette).children)if(solid(m))stage.warm(m.geometry,m.material)
+  warmGoods(stage)
  }
  // Keep a constant light count. The street's lanterns are on the lamp map, the
  // same from any distance. This one is the inn's fire by day, when that is out.
@@ -341,7 +338,6 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  let now=0
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
  const update=(dt,camera,g,helm)=>{
-  prepare()
   const {x,z}=camera.position,t=g.clock,defer=!!update.defer
   clock.value=t%3600;now=t
   day.value=g.day??1
@@ -360,10 +356,11 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    let site=sites.get(port)
    if(distance>4600){
     if(site?.staged)unmerge(site)
+    if(site?.root.visible)for(const w of site.wards)w.stones?.show(false)
     if(site){site.root.visible=false;site.root.matrixWorldAutoUpdate=false}
     if(site&&distance>4900){
      unmerge(site)
-     for(const w of site.wards)clear(w.group)
+     for(const w of site.wards){w.stones?.remove();clear(w.group)}
      disposeWharf(site)
      scene.remove(site.root)
      sites.delete(port)
@@ -385,6 +382,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    for(const w of wards){
     const delta=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
     const active=delta<w.range
+    w.stones?.show(active)
     w.group.visible=active
     if(active&&w.done&&w.fx.homes){
      const answer=g.doorstep?.answer?.()
@@ -400,6 +398,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
     if(!active&&delta>w.range*1.35&&w.job){
      unmerge(site)
+     w.stones?.remove();w.stones=null
      clear(w.group);w.ajar=null;w.job=null;w.done=false;w.fx={}
     }
     if(active&&!w.done){
@@ -413,7 +412,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     if(!site.fleet&&(first||performance.now()-start<budget))site.fleet=moor(site,palette,site.l)
     if(site.fleet){
      site.wind=windAt(g.w?.time??t).yaw
-     site.fleet.update(g.w?.time??t,eye,g.w,camera)
+     site.fleet.update(g.w?.time??t,eye,g.w,camera,g.seaWave)
      site.hoist??=hoist(site,palette)
      site.hoist.update(t)
      if(distance<440)site.flock??=gulls(site,clock,day)
@@ -532,7 +531,10 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   return false
  }
  const pick=visit=>{
-  for(const site of sites.values())site.staged?.pick(visit)
+  for(const site of sites.values()){
+   site.staged?.pick(visit)
+   for(const w of site.wards)w.stones?.pick(visit)
+  }
  }
  return Object.assign(update,{near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
 }

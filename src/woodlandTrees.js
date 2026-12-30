@@ -132,7 +132,7 @@ const kinds={
 // as the others, and planted a sixth of the size.
 Object.assign(kinds,{
  16:{like:3,sheet:3,radius:.2,count:46,low:.55,high:13.4,r:4.1,spread:f=>.5+4.3*(1-f)**.85,rise:(f,r)=>.5+1.1*f+.6*(r()-.5),bow:-.3,size:1.0,fine:.55},
- 17:{like:3,sheet:0,radius:.2,count:40,low:1.1,high:12.8,r:4.5,spread:f=>1.1+4*(1-f)**.8,rise:(f,r)=>1.6+1.5*f+.8*(r()-.5),bow:-.2,size:1.12,fine:.6}
+ 17:{like:3,sheet:0,radius:.2,count:40,low:1.1,high:12.8,r:4.5,spread:f=>1.1+4*(1-f)**.8,rise:(f,r)=>.45+1.8*f+1.62*(r()-.5),bow:-.13,size:.87,fine:.6}
 })
 // close is 2 right in front of you, 1 across a clearing and 0 across a bay.
 export function shape(form,level){
@@ -174,6 +174,23 @@ export function shape(form,level){
    [.47,.44,.24,.079].map(k=>k*baseRadius),5,.87,false,true,own?.bark,gone)
  }
  const roots=wood.mark()
+ // A snag has lost its leader. Leave splinters on the break and
+ // a few bleached, forked branches even after the finer twigs recede.
+ if(dead){
+  const silver=hide([1.69,1.58,1.37])
+  for(let i=0;i<5;i++){
+   const a=i*2.4,r=.054+.012*sin(i*4)
+   const at=(d,h)=>spine(top).add(V(d*cos(a),h,d*sin(a)))
+   tube(wood,[at(.03,-.24),at(.06,0),at(.12,.15+.28*(1+sin(a)))],[r,r*.74,.004],4,1,false,true,silver)
+  }
+  for(let i=0;i<6;i++){
+   const a=i*2.4+.18,y=3.4+i*1.36+.31*cos(a),length=1.56+.48*sin(i*5)
+   const at=(f,h,b=0)=>spine(y).add(V(length*f*cos(a+b),h,length*f*sin(a+b)))
+   const elbow=at(.53,-.14)
+   tube(wood,[spine(y),elbow,at(1,.3*sin(a),.18)],[.092,.054,.014],4,.8,false,true,own.bark)
+   tube(wood,[elbow,at(.68,.12,-.1),at(.78,.34,-.23)],[.042,.026,.008],3,.75,false,true,silver)
+  }
+ }
  // The low bare stubs make the height of the first live branch legible.
  const stubs=own?own.stubs||0:hardwood?0:pine?13:4
  if(close)for(let j=0;j<stubs;j++){

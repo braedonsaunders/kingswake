@@ -116,12 +116,15 @@ class Batch{
  }
  geometry(){
   const g=new T.BufferGeometry()
-  const a=new T.InterleavedBuffer(this.vertices.subarray(0,this.count*11),11)
+  // A finished ward can live for hours. Drop the unused half of a
+  // recently doubled batch, but avoid copying nearly full buffers.
+  const used=(a,n)=>n<a.length*.9?a.slice(0,n):a.subarray(0,n)
+  const a=new T.InterleavedBuffer(used(this.vertices,this.count*11),11)
   for(const [attr,offset,size]of [['position',0,3],['normal',3,3],['uv',6,2],['color',8,3]])
    g.setAttribute(attr,new T.InterleavedBufferAttribute(a,size,offset))
   if(this.heat)g.setAttribute('snowCoord',new T.Float32BufferAttribute(this.heat,2))
-  const indices=this.indices.subarray(0,this.used)
-  g.setIndex(new T.BufferAttribute(this.count<65535?new Uint16Array(indices):indices,1))
+  const indices=this.count<65535?new Uint16Array(this.indices.subarray(0,this.used)):used(this.indices,this.used)
+  g.setIndex(new T.BufferAttribute(indices,1))
   g.boundingBox=new T.Box3(new T.Vector3(this.minX,this.minY,this.minZ),new T.Vector3(this.maxX,this.maxY,this.maxZ))
   g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
   return g

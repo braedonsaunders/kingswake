@@ -1,7 +1,8 @@
 import {muster,station,relief,passengerAt} from '../shared/steamCrew.js'
 import {seeded} from '../shared/rules.js'
 import {hourOf} from '../shared/attend.js'
-import {toWorld,sheer,Y0} from '../shared/steamDeck.js'
+import {Vector3} from 'three/webgpu'
+import {sheer,Y0} from '../shared/steamDeck.js'
 import {floorY,purser,roster} from '../shared/steamLife.js'
 import {outfit} from './wardrobe.js'
 import {women} from './throng.js'
@@ -9,7 +10,7 @@ import {women} from './throng.js'
 // an aunt, a card player, a band, and as many passengers as have somewhere to be.
 const {hypot,abs,max,floor}=Math
 export function makeSteamFolk(g,throng,quality){
- const sets=new Map()
+ const sets=new Map(),p=new Vector3()
  const make=(as,seed,prop=null,hat)=>{const r=seeded(seed%99991+1);r();const o=throng.add({as,look:outfit(as,r),size:women.has(as)?.95+r()*.04:.98+r()*.05,thing:prop,hat});o.voice=women.has(as)?3+floor(r()*3):floor(r()*3);return o}
  // The Line pays for the caps. Everybody else aboard has brought their own.
  const hats={captain:{name:'peaked',tint:null,lean:0},purser:{name:'peaked',tint:null,lean:.03},gambler:{name:'topper',tint:null,lean:-.09},steward:null}
@@ -28,7 +29,12 @@ export function makeSteamFolk(g,throng,quality){
    let o=sets.get(l.s.id);if(!o)sets.set(l.s.id,o=crewOf(l))
    const s=l.at,st=g.w.province?.steam?.[l.s.id],loud=st?.alarm&&st.alarm.until>time,fear=st?.fear
    o.pose=s
-   const put=(e,x,z,y,a,clip,run=t,prop)=>{const p=toWorld(s,x,z);e.who.shotId='steam.'+l.s.id+'.'+(e.id??e.key);e.lx=x;e.lz=z;e.ly=y;e.do=clip;e.who.put(p.x,y,p.z,a-s.yaw,clip,run,prop)}
+   const hull=l.near?.visible?l.near:l.far
+   const put=(e,x,z,y,a,clip,run=t,prop)=>{
+    p.set(x,y,z).applyMatrix4(hull.matrix)
+    e.who.shotId='steam.'+l.s.id+'.'+(e.id??e.key);e.lx=x;e.lz=z;e.ly=y;e.do=clip
+    e.who.put(p.x,p.y,p.z,a-s.yaw,clip,run,prop)
+   }
    for(const e of o.all){
     if(lost(l.s.id,e.key)){e.who.hide();e.gone=true;continue}
     if(e.role==='purser'){

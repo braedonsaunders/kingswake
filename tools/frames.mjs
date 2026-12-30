@@ -2,6 +2,7 @@
 // Usage:
 //   node tools/frames.mjs
 //   CPU=1 QUALITY=high SECS=60 TRIPS=deep-forest,horse-road,fly-low OUT_JSON=output/pace.json node tools/frames.mjs
+// JSON slowestCallbacks ranks the ten longest callbacks independently of pacing.
 // JSON slowFrames pairs each interval over 25 ms with the work at its start.
 //   TRIPS=village,own-town SECS=20 CPU=4 QUALITY=balanced OUT_JSON=output/base.json SNAP_DIR=output/snaps node tools/frames.mjs
 process.env.VITE_DIAG='1'
@@ -252,7 +253,7 @@ const instrInit=()=>{
   }
   if(counters){
    counters.fCompiles=counters.fCompileMs=counters.fTexUp=counters.fTexBytes=counters.fBufUp=counters.fBufBytes=0
-   counters.labels=[]
+   counters.labels=[];counters.builds=[]
   }
   rec.partFrame={};rec.stack.length=0
   rec.renderShadowMs=rec.renderSceneMs=rec.renderPostMs=0
@@ -292,8 +293,8 @@ const instrInit=()=>{
     rec.partCounts[k]=(rec.partCounts[k]||0)+1
    }
    let topParts=null
-   if(frameMs>25||cpuMs>10||counters?.fCompiles||counters?.fTexUp){
-    topParts=Object.entries(rec.partFrame).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>[k,+v.toFixed(2)])
+   if(frameMs>25||cpuMs>5||counters?.fCompiles||counters?.fTexUp){
+    topParts=Object.entries(rec.partFrame).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>[k,+v.toFixed(2)])
    }
    rec.frames.push({
     t:+(t0-rec.startTime).toFixed(1),
@@ -302,7 +303,7 @@ const instrInit=()=>{
     calls,tris,
     sCalls:rec.shadowCalls,wCalls:rec.sceneCalls,pCalls:rec.postCalls,
     heap,
-    pipelines:counters?.labels,buildMs:+(rec.partFrame['render.shaders']||0).toFixed(2),
+    pipelines:counters?.labels?.slice(),builds:counters?.builds?.slice(),buildMs:+(rec.partFrame['render.shaders']||0).toFixed(2),
     sh:counters?.fCompiles||0,shMs:+(counters?.fCompileMs||0).toFixed(2),
     texUp:counters?.fTexUp||0,texB:counters?.fTexBytes||0,
     bufUp:counters?.fBufUp||0,bufB:counters?.fBufBytes||0,
@@ -354,6 +355,7 @@ async function hookApp(page){
      const t=performance.now()
      try{return build.apply(this,args)}finally{
       const ms=performance.now()-t
+      if(ms>=1)web.builds.push([this.material?.kw?.key||this.material?.name||this.object?.name||'unnamed',+ms.toFixed(2)])
       rec.partFrame['render.shaders']=(rec.partFrame['render.shaders']||0)+ms
      }
     }
@@ -361,8 +363,9 @@ async function hookApp(page){
    }
    const prepare=g.scene.onBeforeRender
    g.scene.onBeforeRender=function(...args){
+    const stage=rec.partFrame['render.stage']||0
     const t=performance.now(),result=prepare.apply(this,args)
-    if(rec.on)rec.partFrame['render.prepare']=(rec.partFrame['render.prepare']||0)+performance.now()-t
+    if(rec.on)rec.partFrame['render.prepare']=(rec.partFrame['render.prepare']||0)+performance.now()-t-((rec.partFrame['render.stage']||0)-stage)
     return result
    }
    // Count pipeline requests and CPU submission time. Completion is asynchronous.
@@ -395,7 +398,8 @@ async function hookApp(page){
     const c=r.info.render.drawCalls,t=performance.now()
     const result=render.call(this,scene,camera,...rest)
     const ms=performance.now()-t,draws=r.info.render.drawCalls-c
-    if(camera.sunEye){rec.renderShadowMs+=ms;rec.shadowCalls+=draws}
+    if(scene.name==='Stage')rec.partFrame['render.stage']=(rec.partFrame['render.stage']||0)+ms
+    else if(camera.sunEye){rec.renderShadowMs+=ms;rec.shadowCalls+=draws}
     else if(scene===g.scene){rec.renderSceneMs+=ms;rec.sceneCalls+=draws}
     else{rec.renderPostMs+=ms;rec.postCalls+=draws}
     return result
@@ -441,7 +445,7 @@ async function startRec(page){
   }
   rec.startPrograms=r?.info?.programs?.length||0
   rec.startMissed=r?.late?.missed||0
-  if(rec.web)Object.assign(rec.web,{fCompiles:0,fCompileMs:0,labels:[]})
+  if(rec.web)Object.assign(rec.web,{fCompiles:0,fCompileMs:0,labels:[],builds:[]})
   rec.startTime=performance.now()
   rec.on=true
  })
@@ -498,7 +502,7 @@ async function stopRec(page){
    memInfo:{...(r?.info?.memory||{})},
    compiles:st?st.compiles-rec.startCompiles:rec.frames.reduce((n,f)=>n+f.sh,0),
    links:st?st.links-rec.startLinks:0,
-   compileMs:st?+(st.compileMs-rec.startCompileMs).toFixed(1):rec.frames.reduce((n,f)=>n+f.shMs,0),
+   compileMs:+(st?st.compileMs-rec.startCompileMs:rec.frames.reduce((n,f)=>n+f.shMs,0)).toFixed(2),
    programsStart:rec.startPrograms,
    programsEnd:r?.info?.programs?.length||0,
    lateMissed:(r?.late?.missed||0)-rec.startMissed,
@@ -799,7 +803,7 @@ async function runTrip(id){
   const frames=data.frames.slice(1)
   if(!frames.length)throw Error('No frames for '+id)
   const fMs=frames.map(f=>f.frameMs)
-  const cMs=frames.map(f=>f.cpuMs)
+  const cMs=data.frames.map(f=>f.cpuMs)
   const calls=frames.map(f=>f.calls)
   const tris=frames.map(f=>f.tris)
   let allocB=0,gcB=0,gcN=0
@@ -816,6 +820,9 @@ async function runTrip(id){
   // The gap ends at this callback. Its CPU work belongs to the next gap.
   const intervals=frames.map((f,i)=>({...data.frames[i],frameMs:f.frameMs}))
   const slowFrames=intervals.filter(f=>f.frameMs>25)
+  const callbacks=data.frames.map((f,i)=>({...f,frameMs:data.frames[i+1]?.frameMs??null}))
+  const slowestCallbacks=callbacks.sort((a,b)=>b.cpuMs-a.cpuMs).slice(0,10)
+  const cpuOver25=callbacks.filter(f=>f.cpuMs>25)
   const spikes=intervals.sort((a,b)=>b.frameMs-a.frameMs).slice(0,5)
   const over33=frames.filter(f=>f.frameMs>33.33).length
   const over50=frames.filter(f=>f.frameMs>50).length
@@ -856,7 +863,7 @@ async function runTrip(id){
    scaleStart:frames[0]?.scale||1,scaleEnd:frames.at(-1)?.scale||1,
    parts:parts.slice(0,12),
    topScene:data.topScene,
-   spikes,slowFrames,
+   spikes,slowFrames,slowestCallbacks,cpuOver25,
    errors:realErrors
   }
  }finally{
@@ -877,7 +884,7 @@ for(const id of WANT){
  const gStr=r.gpuSupported&&r.gpuMs.p50?`gpu ${r.gpuMs.p50}/${r.gpuMs.p95}/${r.gpuMs.worst}ms`:'gpu n/a'
  console.log(`\n[${r.id}] ${r.label}  (${r.n} frames in ${r.secs}s, scale ${r.scaleStart}->${r.scaleEnd})`)
  console.log(`  frameMs p50/p95/p99/worst: ${r.frameMs.p50} / ${r.frameMs.p95} / ${r.frameMs.p99} / ${r.frameMs.worst} ms  (>25ms: ${r.over25}, >33ms: ${r.over33}, >50ms: ${r.over50})`)
- console.log(`  cpuMs   p50/p95/p99/worst: ${r.cpuMs.p50} / ${r.cpuMs.p95} / ${r.cpuMs.p99} / ${r.cpuMs.worst} ms  |  ${gStr}`)
+ console.log(`  cpuMs   p50/p95/p99/worst: ${r.cpuMs.p50} / ${r.cpuMs.p95} / ${r.cpuMs.p99} / ${r.cpuMs.worst} ms  (>25ms: ${r.cpuOver25.length})  |  ${gStr}`)
  console.log(`  draws   p50/p95/max: ${r.calls.p50}/${r.calls.p95}/${r.calls.worst} (shadow ${r.sCallsMean}, scene ${r.wCallsMean}, post ${r.pCallsMean})  tris p50/max: ${Math.round(r.tris.p50/1000)}k/${Math.round(r.tris.worst/1000)}k`)
  console.log(`  mem     tex ${r.texMB} MB (${r.textures} tex), buf ${r.bufMB} MB (${r.geometries} geo), heap ${r.heapEndMB} MB, alloc ${r.allocMBs} MB/s, gc ${r.gcMBs} MB/s (${r.gcCount}x)`)
  console.log(`  shaders compiles ${r.shaderCompiles}, links ${r.programLinks}, compileMs ${r.compileMs} ms, programs ${r.programs}, lateMissed ${r.lateMissed}`)

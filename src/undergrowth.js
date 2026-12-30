@@ -88,8 +88,17 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
     // A gap in the roof gives a whole bank of fronds a start. Between
     // those banks leave room to see last year's leaves and the roots.
     const dark=k==='hemlock_dark',sun=ease(.62*patch+.38*tint-.24*w.shut,.2,.59)
+    // Young trees come up together in a clearing. Fill the edges
+    // with berry canes, leaving the floor between openings quiet.
+    const gap=ease(.67*tint+.33*damp-.12*w.shut,.32,.61)
+    const young=gap*(dark?.13:.32)
+    if(bush&&pick<young){
+     const v=pick/young,h=.62+2.45*scale*scale
+     if(v<.48)return say(dark||v<.23?spruce:pine,h,h*.92,.61+.25*gap)
+     return say(damp>.51?winterberry:honeysuckle,.74+scale,1.04+.83*scale,.71+.22*gap)
+    }
     const colony=ease(.54*patch+.46*damp,.34,.7)
-    const cover=(.035+.21*colony+.27*sun*colony)*(1.18-.32*s)*(dark?.55:1)
+    const cover=(.025+.17*colony+.28*sun*colony+.15*gap*gap)*(1.18-.32*s)*(dark?.55:1)
     const chance=bush?cover*.32:cover
     if(pick>=chance)return false
     // Pick within the surviving fraction, so a sparse stand still has
@@ -97,7 +106,7 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
     const v=pick/chance,h=(bush?1.47:1)*(.16+.39*scale*scale+.14*colony)
     const wide=(bush?1.28:1)*(.36+.52*scale+.24*damp)
     const light=(dark?.56:.7)+.24*sun+.16*scale
-    if(bush&&dark&&v<.32)return say(spruce,.74+1.25*scale,.67+1.06*scale,light)
+    if(!bush&&gap>.73&&v<.054)return say(tint>.51?pine:spruce,.39+.76*scale,.46+.69*scale,light)
     if(v<.12+.14*sun)return say(fescue,h*.71,wide,light)
     if(v<.39)return say(damp<.52?brown:bracken,h*1.12,wide*1.08,light*.94)
     if(v>.9&&sun>.5)return say(tint>.58?aster:honeysuckle,h*1.25,wide*.82,light)

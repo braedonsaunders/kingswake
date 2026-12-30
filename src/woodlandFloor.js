@@ -116,7 +116,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      const near=ramp(2,7,range).oneMinus().mul(k.lessThan(12).or(k.equal(31)).select(1,0))
      const spread=own.add(petal.mul(.382)).fract()
      foot.mulAssign(near.oneMinus())
-     lean.mulAssign(mix(1,spread.mul(.68).add(.61),near))
+     lean.mulAssign(mix(1,spread.mul(1.74).sub(.65),near))
      card.y.mulAssign(mix(1,spread.mul(.38).add(.79),near))
      card.xz.mulAssign(mix(mix(.73,.24,near),1.14,position.y))
     }else card.xz.mulAssign(mix(.73,1.14,position.y))
@@ -179,8 +179,8 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  return base
 }
 
-function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
- const geo=new T.InstancedBufferGeometry()
+function tuftShape(sides,cards){
+ const geo=new T.BufferGeometry()
  const pos=[],norm=[],color=[],uv=[],panel=[],petal=[],indices=[]
  for(let i=0;i<cards;i++){
   const turn=sides===2?i*1.72:i*2.0944,k=i*4,c=cos(turn),s=sin(turn)
@@ -196,6 +196,12 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
  }
  for(const [k,a] of [['position',pos],['normal',norm],['color',color],['uv',uv],['panel',panel],['petal',petal]])geo.setAttribute(k,new T.Float32BufferAttribute(a,{uv:2,panel:4,petal:1}[k]||3))
  geo.setIndex(indices)
+ return geo
+}
+function tuftGeometry(stems,sprays,tile,lo,hi,shape){
+ const geo=new T.InstancedBufferGeometry()
+ geo.index=shape.index
+ Object.assign(geo.attributes,shape.attributes)
  geo.setAttribute('stem',new T.InstancedBufferAttribute(new Float32Array(stems),4))
  geo.setAttribute('spray',new T.InstancedBufferAttribute(new Float32Array(sprays),4))
  geo.instanceCount=stems.length/4
@@ -220,6 +226,12 @@ export function understory(chart,quality,clock,copse,patches){
  // Between the two: fewer and broader tufts of just the same plants, so that a
  // hillside is as green across the bay as it is underfoot.
  const wide=30,out=high?118:low?52:88,rare=low?20:high?31:27,far=fieldMaterial(patches,map,clock,out,2,reach,!low)
+ const small=tuftShape(2,2),tuft=sides===2?small:tuftShape(sides,sides),bush=tuftShape(sides,6)
+ patches.warm(small,far)
+ for(const material of [base,shrubs]){
+  patches.warm(tuft,material)
+  patches.warm(bush,material)
+ }
  function* meadow(tile){
   const stems=[],sprays=[],rnd=streetRandom(seedAt(tile.i,tile.j+91)),step=wide/rare
   if(!country||rows(tile.x,tile.z))return
@@ -233,7 +245,7 @@ export function understory(chart,quality,clock,copse,patches){
    stems.push(x,y,z,plant.high*1.12);sprays.push(plant.wide*1.62*cos(a),plant.wide*1.62*sin(a),plant.kind+(plant.fire?64:0),plant.light);lo=min(lo,y);hi=max(hi,y+plant.high)
   }
   if(!stems.length)return
-  const geo=tuftGeometry(stems,sprays,tile,lo,hi,2,2);tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
+  const geo=tuftGeometry(stems,sprays,tile,lo,hi,small);tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
   const m=new T.Mesh(geo,far);m.name='Meadow across the way';m.receiveShadow=!low;return m
  }
  function* thickets(tile){
@@ -287,7 +299,7 @@ export function understory(chart,quality,clock,copse,patches){
   // Only a tile with heath on it pays for the extra petals.
   let heath=false
   for(let i=2;i<sprays.length&&!heath;i+=4){const k=sprays[i];heath=k>20&&k<25||k===10}
-  const geo=tuftGeometry(stems,sprays,tile,lo,hi,sides,heath?6:sides)
+  const geo=tuftGeometry(stems,sprays,tile,lo,hi,heath?bush:tuft)
   tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
   const m=new T.Mesh(geo,material)
   m.name='Bracken, meadow and marsh'

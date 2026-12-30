@@ -125,3 +125,9 @@ New parts have zero indices until their upload completes. Check
 Use `rigid:true` for a static `kw.place` and call `h.invalidateShadow()`
 when its displacement changes. Entering and leaving a deep cave calls
 `hideStage(scene,hidden)` to invalidate both cached views of the sun.
+
+Call `stage.warm(geometry,material,{kind,levels})` while setting up the
+scene to prepare a material that might first appear outside the starting
+area. Use the same kind and levels as for `crowd`. The loading screen
+draws zero instances with the real material for each distinct layout.
+Repeated calls with the same layout and material are free of new draws.

@@ -63,7 +63,8 @@ export function snowOn(m,grass=false,kind=''){
  }}
  if(!grass)m.kw.bump=args=>mix(base.bump?base.bump(args):args.normal,face,dust.mul(.67)).normalize()
 }
-export const hardwood=n=>n.form%4===1||n.form%4===2
+// The snag carries bare twigs on its sheet all year.
+export const hardwood=n=>n.form!==13&&(n.form%4===1||n.form%4===2)
 export const naked=n=>weathering.bare>0&&hardwood(n)&&weathering.bare>=Math.abs(n.angle*.31831)%1
 export function foliage(crown,n,k,amber){
  const {leaves,bare,spring,snow}=weathering
