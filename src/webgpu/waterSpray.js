@@ -147,7 +147,7 @@ export function fallingRain(u){
 export function spindrift(u){
  const {quay,pierBasis,harbourFade}=inputs(u,'quay pierBasis harbourFade')
  const sample=swell(u),{iceStill,iceBelow}=iceField(u),iceLevel=read(u.iceLevel)
- const {detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'detailWindow coast pointScale energy wind turbulence day flash')
+ const {detailWindow,coast,pointScale,energy,wind,turbulence,day,flash,storm}=inputs(u,'detailWindow coast pointScale energy wind turbulence day flash storm')
  const opacity=varyingProperty('float'),diameter=property('float')
  const seed=attribute('seed','vec3'),life=attribute('life','float'),across=varyingProperty('vec2'),patchUV=varyingProperty('vec2')
  const fly=(time,pattern)=>{
@@ -175,7 +175,7 @@ export function spindrift(u){
   })
   strike.mulAssign(smoothstep(.26,.66,gain))
   const radius=smoothstep(3,8,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
-  const exposed=smoothstep(.136,.309,tip).mul(smoothstep(1.2,4,depth)).toVar()
+  const exposed=smoothstep(.17,.36,tip).mul(smoothstep(1.2,4,depth)).toVar()
   const blow=smoothstep(1.19,1.83,energy).mul(exposed.add(strike.mul(2.6)),radius).toVar()
   If(iceLevel.greaterThanEqual(.055),()=>{blow.mulAssign(iceStill(iceBelow(p)).div(.94).oneMinus())})
   p.addAssign(wind.mul(energy,t).mul(mix(add(1.02,mul(2.9,life)),.91,strike)))
@@ -184,19 +184,19 @@ export function spindrift(u){
   const drift=mat3(cameraViewMatrix).mul(vec3(wind.x,.39,wind.y)).toVar()
   across.assign(normalize(vec2(drift.x,drift.y.negate()).add(vec2(.0001))))
   patchUV.assign(seed.xy.add(vec2(float(-.09).mul(age),0)))
-  opacity.assign(sin(mul(3.14159,age)).mul(blow).mul(sub(.18,mul(.07,age))))
-  diameter.assign(select(opacity.greaterThan(.001),clamp(pointScale.mul(add(168,mul(667,age))).div(max(1,view.z.negate())),2,145),1))
+  opacity.assign(sin(mul(3.14159,age)).mul(blow).mul(sub(.14,mul(.09,age))))
+  diameter.assign(select(opacity.greaterThan(.001),clamp(pointScale.mul(add(135,mul(460,age))).div(max(1,view.z.negate())),2,111),1))
   return view
  }
  const paint=Fn(()=>{
   const p=corner.sub(.5).toVar()
-  const st=vec2(dot(across,p),dot(vec2(across.y.negate(),across.x),p).mul(1.91)).toVar()
-  const wisp=turbulence.sample(patchUV.add(st.mul(vec2(.17,.11)))).toVar()
+  const st=vec2(dot(across,p),dot(vec2(across.y.negate(),across.x),p).mul(2.9)).toVar()
+  const wisp=turbulence.sample(patchUV.add(st.mul(vec2(.28,.4)))).toVar()
   const edge=max(0,sub(1,mul(4,dot(st,st)))).toVar()
   const alpha=opacity.mul(edge,edge).mul(smoothstep(.21,.76,wisp.r.add(mul(.32,wisp.g.sub(.5))))).toVar()
-  return vec4(vec3(.52,.72,.82).mul(add(.14,mul(.86,day)).add(flash)),alpha)
+  return vec4(vec3(.56,.57,.58).mul(day.mul(.94).add(.06),storm.mul(.58).oneMinus()).add(flash),alpha)
  })
- return drift('Spindrift',fly,paint(),[u.time,u.pattern],diameter)
+ return drift('Spindrift',fly,paint(),[u.time,u.pattern],diameter,opacity)
 }
 
 export function steam(u){
