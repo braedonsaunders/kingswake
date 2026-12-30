@@ -14,6 +14,7 @@ import {swell,windWaves} from './webgpu/lakeWaves.js'
 import {inputs} from './webgpu/water.js'
 import {wrack,driftAngle} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
+import {landingSoil} from './ground.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
 import {graniteMasonry} from './webgpu/stonework.js'
@@ -469,6 +470,11 @@ export function understory(chart,quality,clock,copse,patches){
      // surface, most are visible only through the moving water.
      const s=.057+.219*pick**2+(scale>.93?.19:0)
      shingle.push(x,y,z,a,s,pool)
+    }else if(shield&&dry>-.17&&dry<.43&&pool===null){
+     // Shingle catches against the roots below the landing. Leave
+     // open runs of wave-polished granite between these little fans.
+     const bank=1-country.wild(x,z)
+     if(bank>0&&scale<bank*landingSoil(x,z)*.87&&!sheer(x,y,z))stones.push(x,y,z,a,.083+.56*pick**2)
     }else if(!shield&&scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
     if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
