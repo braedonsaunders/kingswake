@@ -1,3 +1,4 @@
+import {eventPeople} from '../shared/eventPeople.js'
 import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
 import {indoorsAt} from '../shared/indoorPeople.js'
 import {buildsOf} from '../shared/holds.js'
@@ -119,7 +120,7 @@ export function streetPeople(d,w,players=[],crowd=false){
 }
 
 export function neighbours(world,q,crowd=false,reach=210){
- const w=world.w,v=w.province,out=[...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
+ const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
  if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){

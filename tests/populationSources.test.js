@@ -106,3 +106,38 @@ test('hulls, active steamer watches and town residents can all react',()=>{
   }
  }
 })
+test('events draw the right occupants at the right stage, without duplicating a pursuit',async()=>{
+ const {crossings}=await import('../shared/roads.js')
+ const {meetingPerson}=await import('../shared/eventPeople.js')
+ w.time=600
+ for(const o of crossings){
+  const list=peopleNear(game,o.booth,2).filter(q=>q.key===o.id+'.keeper')
+  assert.equal(list.length,1,o.id);check(list[0])
+ }
+ const x=-18350,z=2231,point={x,z},v=w.province
+ const meet=(kind,state)=>({id:kind,kind,t0:590,ttl:120,x0:x,z0:z,yaw:.4,vx:.4,vz:-.2,seed:5,side:-1,state})
+ const list=[meet('sofa','idle'),meet('hat','owner'),meet('net','idle'),meet('wagon','safe')]
+ game.waterMeetings={live:new Map(list.map(m=>[m.id,m]))}
+ assert.ok(!meetingPerson(meet('hat','seeking'),600))
+ assert.ok(!meetingPerson(meet('wagon','idle'),600))
+ const b={k:'trade',at:590,in:610,stay:45,p:[x,z,x+40,z],v:2}
+ v.holds=[{id:1,x,z}];v.hearths={1:{folk:[],kids:[],boat:b}}
+ w.quarrel={camp:'test',until:710,verge:{x,z,yaw:0}}
+ v.jobs={escorts:{one:{x,z,owner:p.id,as:'clerk',name:'Mara',yaw:0,walk:1}}}
+ const group=peopleNear(game,point,70)
+ for(const prefix of ['meeting.','escort.','yawl.','verge.']){
+  const people=group.filter(t=>t.key.startsWith(prefix))
+  assert.equal(people.length,{'meeting.':4,'escort.':1,'yawl.':2,'verge.':2}[prefix],prefix)
+  for(const t of people)check(t)
+ }
+ const crew=()=>peopleNear(game,point,70).filter(t=>t.key.startsWith('yawl.'))
+ w.time=611;assert.equal(crew().length,1)
+ b.k='raid';assert.equal(crew().length,0)
+ const d=district(atlas.source,atlas.ports.find(o=>o.id==='west'))
+ const r={who:'magpie',x:d.boards.x,z:d.boards.z,y:d.boards.y,angle:0}
+ v.rogues=[r]
+ const thief=()=>streetPeople(d,w,[],true).filter(t=>t.key==='rogue.magpie')
+ assert.equal(thief().length,1);check(thief()[0])
+ v.thieves={magpie:{port:'west',until:900}}
+ assert.equal(thief().length,1);check(thief()[0])
+})

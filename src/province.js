@@ -508,7 +508,7 @@ export async function province(renderer,chart,g,api,ready){
     if(landing)yield
     if(landing)yield* steps('sites',sites.landing(elapsed,camera))
     else g.safe('sites',()=>sites.update(elapsed,camera))
-    g.safe('way marks',()=>marks.update(camera.position,g.w))
+    g.safe('way marks',()=>marks.update(camera.position,g.w,g.population))
     if(landing)yield
     if(landing&&farms.landing)yield* steps('farms',farms.landing(elapsed,camera))
     else g.safe('farms',()=>farms.update(elapsed,camera))
