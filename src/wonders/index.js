@@ -1,3 +1,4 @@
+import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
 import {goose} from './goose.js'
 import {steeple} from './steeple.js'
@@ -43,9 +44,9 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
-const models={'goose':goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
+const models={'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
- const m=b.at(pr.x,pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
+ const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
  models[pr.custom](m,far,kit)
 }
 for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))

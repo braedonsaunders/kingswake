@@ -5,11 +5,11 @@ import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {siteAction} from '../server/places.js'
 import {moving} from '../src/wonders/motion.js'
-import {tickDoing} from '../server/doing.js'
+import {doingAction,tickDoing} from '../server/doing.js'
 import {knockFirst,crossLine} from '../server/wonders.js'
 
-function visit(t,custom,doings=[]){
- const s=planPlace({id:'test-wonder',x:400,z:60,yaw:.3,size:'stop',props:[{type:'sign',custom,x:0,z:0}],doings})
+function visit(t,custom,doings=[],opts={}){
+ const s=planPlace({id:'test-wonder',x:400,z:60,yaw:.3,size:'stop',props:[{type:'sign',custom,x:0,z:0}],doings,...opts})
  planWonders(s)
  seatSite(s,()=>11)
  siteById.set(s.id,s)
@@ -174,4 +174,34 @@ test('One biscuit lifts the bar for the whole party',t=>{
  assert.equal(world.w.province.sites.state[s.id+'.bar'],world.w.time)
  assert.equal(use(p,'biscuit').line,'The road is open.')
  assert.equal(p.goods.food,1)
+})
+
+const loop={on:'water',period:2400,waypoints:[[0,0],[220,0],[220,40]]}
+test('A skiff ties alongside a moving library and casts off again',t=>{
+ const {s,guest,use,world,stand}=visit(t,'lending-raft',[],loop)
+ const p=guest(1,'board'),q=guest(2,'board'),book=world.w
+ assert.ok(Math.hypot(p.travel.x-s.x,p.travel.z-s.z)>90)
+ p.travel.row='skiff';q.travel.row='boat'
+ use(p,'board')
+ assert.equal(use(q,'board').line,'Somebody is aboard.')
+ const at=stand('board')
+ book.time+=8
+ assert.deepEqual(stand('board'),at)
+ assert.ok(Math.abs(moving(p,book.time).x-at.x)<.001)
+ doingAction(world,p,{})
+ book.time+=4
+ assert.notEqual(stand('board').x,at.x)
+ assert.deepEqual(s.drift(book.time,book),s.drift(book.time,structuredClone(book)))
+})
+test('A tow follows the stern, then lies at the landing',t=>{
+ const {s,guest,use,world}=visit(t,'sleeper',[],loop)
+ const p=guest(1,'tow'),w=world.w
+ w.province.skiffs={dory:{x:486,z:120,yaw:0}}
+ p.travel.row='dory'
+ use(p,'tow')
+ assert.equal(s.drift(w.time,w).z,126)
+ Object.assign(p.travel,{x:s.x,z:s.z})
+ crossLine(world,p,()=>{})
+ assert.equal(s.drift(w.time+55,w).x,s.x)
+ assert.notEqual(s.drift(w.time+190,w).x,s.x)
 })

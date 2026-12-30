@@ -36,7 +36,7 @@ export function makeSites(scene,chart,g,quality){
   yield
   const walls=b.finish(palette)
   root.add(walls)
-  freeze(walls)
+  if(!s.drift)freeze(walls)
   if(Object.keys(b.fx).length){
    yield
    for(const air of atmosphere(b.fx))root.add(air)
@@ -58,8 +58,8 @@ export function makeSites(scene,chart,g,quality){
   if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
   for(const s of sites){
    if(s.gone)continue
-   if((s.land||s.settle)&&Math.abs(s.x-x)>(s.settle?800:600)&&!live.has(s))continue
-   const d=Math.hypot(s.x-x,s.z-z),far=range(s)
+   if(!s.drift&&(s.land||s.settle)&&Math.abs(s.x-x)>(s.settle?800:600)&&!live.has(s))continue
+   const here=s.drift?.(g.w?.time??0,g.w)||s,d=Math.hypot(here.x-x,here.z-z),far=range(s)
    if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
    if(d<120&&!voicePrefetched.has(s.id)&&!(s.settle?._h&&!s.settle._loaded)&&!(s.land?._h&&!s.land._loaded)){
     voicePrefetched.add(s.id)
@@ -94,9 +94,14 @@ export function makeSites(scene,chart,g,quality){
      if(s.settle)distantSettle(m,s);else distant(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
-     root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);freeze(entry.far)
+     root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!s.drift)freeze(entry.far)
     }
     entry.job=raise(s,entry)
+   }
+   if(s.drift){
+    entry.root.position.set(here.x,s.y,here.z)
+    entry.root.rotation.y=here.yaw
+    entry.root.updateMatrix()
    }
    entry.root.visible=true
    const nearR=s.settle?s.r+75:72
@@ -142,7 +147,7 @@ export function makeSites(scene,chart,g,quality){
   const time=g.w?.time??g.clock,deep=q.swim&&q.depth>.3,night=isNight(time)
   let best,score=9
   for(const s of sites){
-   if(s.gone||Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4)continue
+   if(s.gone||!s.drift&&(Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4))continue
    for(const m of s.marks){
     if(absent(g.w,s.id+'.'+m.id))continue
     if(!!m.deep!==!!deep||!reachMark(q,s,m,undefined,time,g.w))continue

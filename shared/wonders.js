@@ -58,6 +58,13 @@ function landmark(s,pr,built){
  const act=(id,verb,label,at,opts={})=>built.set(id,{id,do:verb,label,...point(at),...opts})
  const climb=(id,label,at,to)=>act(id,'climb',label,at,{to:point(to)})
  switch(pr.custom){
+ case 'lending-raft':
+  act('board','board','Go aboard and borrow a book',[0,1.7,0],{reach:5,lines:['A sprig of cedar marks the place.','The sprig has kept its colour.'],sound:'page'})
+  break
+ case 'sleeper':
+  act('tow','tow','Take his boat in tow',[0,1.8,0],{reach:5,to:{x:0,z:0},lines:'He draws the coat over his ears.',finish:'“Leave him by the steps, please.”'})
+  act('board','board','Sit in the stern',[0,-1.6,0],{reach:4,lines:'He makes room without waking.'})
+  break
  case 'goose':
   for(const f of [-1,1])post(f*3,0,.16,1.5)
   act('biscuit','bribe','Offer a biscuit',[0,1,0],{cost:{food:1},sound:'goose',short:'She inspects the empty hand.',lines:['She lifts the bar.','She counts the crumbs.']})
@@ -160,6 +167,34 @@ function nightGuest(s,p,time,intention){
  return {...step,y:s._ground?.(step.x,step.z)??0,a:step.a+(left<since?PI:0),moving:true,hidden:false,act:'walking',tool:'lantern'}
 }
 
+// A water stop is anchored on the chart at its first waypoint. Its real
+// position belongs to a particular lake, never to the shared plan.
+function waterPlan(s){
+ const points=s.settle.waypoints?.length?s.settle.waypoints:[[0,0]],loop=[...points,points[0]]
+ const {len}=samplePolyline(loop,0),period=s.settle.period||2400
+ s.settle.wild=true
+ s.clear=[];s.dirt=[];s.beacon=null
+ s.drift=(time,w)=>{
+  const state=w?.province?.sites?.state?.[s.id+'.drift']
+  if(state?.boat&&time<state.until){
+   const b=w.province.skiffs?.[state.boat]
+   if(b)return {x:b.x-6*sin(b.yaw),z:b.z+6*cos(b.yaw),yaw:PI-b.yaw,towed:true}
+  }
+  const t=time-(state?.delay||0)-(state?Math.min(time,state.until)-state.pause:0)
+  const {x,z}=samplePolyline(loop,len*((t%period+period)%period)/period)
+  return {x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z,yaw:s.yaw}
+ }
+ for(const m of s.marks){
+  const d=m.doing
+  if(!d)continue
+  m.at=(time,w)=>{
+   const q=s.drift(time,w),p=from({...q,a:q.yaw},d.x,d.z)
+   const x=p.x-s.x,z=p.z-s.z
+   return {x:s.c*x-s.n*z,z:s.n*x+s.c*z,y:(d.level??.36)-s.y}
+  }
+ }
+}
+
 export function planWonders(s){
  if(s.settle.people?.some(p=>p.nightOnly)){
   s.nightGuest=nightGuest
@@ -167,7 +202,7 @@ export function planWonders(s){
   s._entry=ends.sort((a,b)=>Math.hypot(...b)-Math.hypot(...a))[0]||[0,32]
  }
  const {props=[],doings=[]}=s.settle
- if(!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
+ if(s.settle.on!=='water'&&!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
  const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
@@ -192,6 +227,7 @@ export function planWonders(s){
   s.marks.push(mark)
   if(d.first)s.knocker=mark
  }
+ if(s.settle.on==='water')waterPlan(s)
 }
 
 for(const s of settleSites)planWonders(s)

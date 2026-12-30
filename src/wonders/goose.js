@@ -1,7 +1,7 @@
 import {sides,tau,brass,iron} from '../portsMason.js'
 
 const {sin,cos,PI,max,min}=Math,white=0xf2e8cd,red=0xa83220,ink=0x242224
-function oval(m,c,x,y,z,w,h,d){
+export function oval(m,c,x,y,z,w,h,d){
  const point=(i,j)=>{
   const a=tau*i/12,b=(j-3)*PI/6
   return [x+w*sin(a)*cos(b),y+h*sin(b),z+d*cos(a)*cos(b)]

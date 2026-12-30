@@ -43,3 +43,17 @@ Set `wild:true` on the place to leave the trees, flowers, ponds and rocks alone,
 ## Night visitors
 
 On a person set `nightOnly:true` for every night or `nightOnly:'clear'` for dry nights. Give them a station at eight, e.g. `day:[[20,[2,1],'watches the dancing']]`. They walk in at 20 and are gone by 5, taking the path back before rain if they need dry weather. Set `arrive:[x,z]` in cover out of sight, or the most distant path end is used. Give each visitor their own stretch of path or entrance.
+
+## Drifting stops
+
+Use `on:'water'`, `size:'stop'`, `r:20` and one of these props at (0,0). The place centre is the landing in open water, deep enough to reach with a skiff. Give a loop of **local** waypoints starting at the landing. Include the return leg in your depth and reserve checks. A circuit takes `period` lake seconds (default 2400). There is no worn path across the water.
+
+```js
+waypoints:[[0,0],[80,10],[160,140],[12,180]],period:1800,
+props:[{type:'sign',custom:'lending-raft',x:0,z:0}],
+doings:[{id:'board',lines:['“Keep your thumb there.”','“You may take your thumb away.”']}]
+```
+
+* `lending-raft` has a seat at the front for `board`. Row alongside, board to borrow, then step off to cast off. The skiff keeps the raft still for up to a minute. Use `again` for a returning reader.
+* `sleeper` has `board` at the stern and `tow` at the bow. Take the oars to tow. Bring him back to (0,0) to hear `finish`. He stays at home for three minutes before drifting off again. Set the landing as waypoint zero.
+* Other doings move with the prop. Give them a `reach` of about 4 to 5 m for a rower. The waterline is `level:0`. Keep props and marks clear of every other place on the whole loop.

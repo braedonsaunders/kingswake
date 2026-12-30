@@ -4,7 +4,33 @@ import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
 import {calendar} from '../shared/season.js'
 import {markAt,reachMark,siteById} from '../shared/sites.js'
-import {spin,wonderHeight} from '../shared/wonders.js'
+import {from} from '../shared/plan.js'
+import {wonders,spin,wonderHeight} from '../shared/wonders.js'
+
+const floats=wonders.filter(s=>s.drift)
+export function waterStop(q,w){
+ return floats.find(s=>{
+  const p=s.drift(w.time,w)
+  return !s.gone&&Math.hypot(q.x-p.x,q.z-p.z)<12
+ })
+}
+
+// Make fast alongside while somebody is on the raft. A broken connection
+// costs at most a minute of drift, and a lost tow cannot follow a new crew.
+export function untie(world,p){
+ const track=p.doing?.track
+ if(!track?.skiff)return
+ const hold=world.w.province.sites.state[track.site+'.drift']
+ if(hold?.pause===track.start)hold.until=Math.min(world.w.time,hold.until)
+}
+function tie(world,p,s,m){
+ const {w}=world,key=s.id+'.drift',state=w.province.sites.state,last=state[key]
+ const here=s.drift(w.time,w),until=w.time+60,skiff=p.travel.row
+ const delay=(last?.delay||0)+(last?last.until-last.pause:0)
+ state[key]={delay,pause:w.time,until}
+ const berth={...from({...here,a:here.yaw},m.doing.x,m.doing.z),y:.44,yaw:p.travel.yaw}
+ p.doing={k:'sit',x:p.travel.x,y:p.travel.y+.45,z:p.travel.z,yaw:p.travel.yaw,track:{site:s.id,mark:m.id,start:w.time,until,berth,skiff}}
+}
 
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
@@ -36,6 +62,13 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  const course=d.to&&['tow','row','race'].includes(d.do)
  const secs={ride:13.6,slide:4.65,dance:9.3}[d.do]
  if((secs||d.do==='sit'||d.to&&!course)&&(q.swim||q.row))return fail('Set foot on shore first.')
+ const float=s.drift&&(d.do==='board'||course)
+ if(float){
+  if(!q.row||q.seat)return fail('Take the oars first.')
+  const last=w.province.sites.state[s.id+'.drift']
+  if(last?.until>w.time)return fail(last.boat?'She is already in tow.':'Somebody is aboard.')
+  if(p.course)return fail('Finish the crossing first.')
+ }
  if(course&&!q.row)return fail('Bring a rowboat.')
  const slot=secs?seat(world,s,m):undefined
  if(secs&&slot==null)return fail('There is no room just now.')
@@ -66,7 +99,9 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
   const k=d.do==='dance'?'dance':'sit'
   p.doing={k,x:q.x,y:q.y+.45,z:q.z,yaw:q.yaw,track:{site:s.id,mark:m.id,slot,start:w.time,until:w.time+secs}}
  }
+ if(s.drift&&d.do==='board')tie(world,p,s,m)
  if(course){
+  if(s.drift)state[s.id+'.drift']={boat:q.row,pause:w.time,until:w.time+4,delay:0}
   const {x,z}=markAt(s,d.to)
   p.course={site:s.id,mark:m.id,start:w.time,x,z,boat:q.row}
  }else if(d.to){
@@ -86,8 +121,17 @@ export function crossLine(world,p,tell){
  if(!q||q.row!==c.boat||p.hp<=0){delete p.course;return}
  const s=siteById.get(c.site),d=s?.marks.find(m=>m.id===c.mark)?.doing
  if(!d){delete p.course;return}
+ if(s.drift){
+  const tow=world.w.province.sites.state[s.id+'.drift']
+  if(tow?.boat!==c.boat||tow.pause!==c.start){delete p.course;return}
+  tow.until=world.w.time+4
+ }
  if(Math.hypot(q.x-c.x,q.z-c.z)>5)return
  delete p.course
+ if(s.drift){
+  const t=world.w.time
+  world.w.province.sites.state[s.id+'.drift']={pause:t,until:t+180,delay:t}
+ }
  if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
  const stamp=d.do==='race'?' '+(world.w.time-c.start).toFixed(1)+' seconds.':''
  world.msg((d.finish||'You are across.')+stamp,'bell-ship',p.id)

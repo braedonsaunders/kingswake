@@ -63,7 +63,7 @@ export const PROP_TYPES=new Set([
 
 export const BEAST_KINDS=new Set(['horse','ox','cow','sheep','goat','pig','hen','duck','dog','cat'])
 export const PLACE_SIZES=new Set(['village','cluster','camp','stop'])
-export const PLACE_ONS=new Set(['shore','road','bush','island','river'])
+export const PLACE_ONS=new Set(['shore','road','bush','island','river','water'])
 export const JOB_KINDS=new Set(['delivery','hunt','mystery','rescue','race','build','bandits','escort','collection','wager'])
 export const STEP_DOS=new Set(['find','ask','bring','carry','hunt','clear','escort','reach','mend','choose'])
 
