@@ -256,7 +256,7 @@ function* readAtlas(buffer,country,tiled){
  const still=(x,z)=>country?country.still(x,z):null
  return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
   water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
-  _seatSteps:changed=>seatSteps(baseGround,changed),_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
+  *_seatSteps(changed){yield* seatSteps(baseGround,changed);seatCities(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
 }
 
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into

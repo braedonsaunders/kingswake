@@ -111,6 +111,14 @@ export class Director{
    const room=clamp(span/30)
    plan.hollow=.13+.17*room
    plan.drip=.18+.12*clamp(depth/120)
+   if(chart.source.water?.(p.x,p.z)&&chart.source.height(p.x,p.z)<0){
+    plan.wash=.035+.18/(1+depth*.1)
+    spots.wash={x:p.x,y:p.y+3,z:p.z,r:12}
+   }
+   if(g.pace>.1&&p.rung?.e==='track')plan['ride-board']=.31
+   else if(g.pace>.1&&p.rung&&province.shafts?.some(l=>l.hoist&&l.id===p.rung.id))plan['mine-winch']=.39
+   else if((g.pace>.45||g.swing>0)&&this.due('miner-breath',now,5,10))
+    s.emit(own?.look?.sex==='w'?'winded-her':'winded-him',{v:.105,rate:.93})
    for(const l of province.mine?.leaks||[]){
     if(l.sealed||l.closed||hypot(l.x-p.x,l.y-p.y,l.z-p.z)>19)continue
     plan['cave-falls']=l.wait>0?.24:.66

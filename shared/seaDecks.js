@@ -10,8 +10,9 @@ for(const post of seaPosts){
  const deck={...post,z:post.z+(gate?15:0),edge,berth,
   floor(u,v){
    if(fort||gate)return 2
+   if(id==='tap'&&abs(u)<3.8&&abs(v)<9.45)return 1.884
    const y=1.8+1.25*(v/21)**4
-   return id==='bones'?y-.82-.09*Math.max(-edge,Math.min(edge,u))+.035*v:y
+   return id==='bones'?y-.84-.125*Math.max(-edge,Math.min(edge,u))+.047*v:y
   },
   inside(u,v){
    const x=abs(u),z=abs(v)
@@ -30,7 +31,7 @@ for(const post of seaPosts){
    }
    if(id==='float'&&(z>1.66&&z<11.22&&x>1.08&&x<4.45||abs(z-13)<.57&&abs(x-2.8)<.57))return false
    if(id==='gaol'&&(x<4.24&&z<11.92&&z>.83||abs(v-13.6)<.5&&x<.48))return false
-   if(id==='bones'&&(x>3&&z<11&&z>.75||u< -1.52&&z>.75&&z<5.6||abs(u-1.2)<1.1&&abs(v+1)<.96||v>6||v< -8))return false
+   if(id==='bones'&&(u>.65&&v>2.28||u<-.35&&v< -3.59||x>3&&z<11&&z>.75||u< -1.52&&z>.75&&z<5.6||abs(u-1.2)<1.1&&abs(v+1)<.96||v>6||v< -8))return false
    return true
   }}
  postDecks.set(id,deck)

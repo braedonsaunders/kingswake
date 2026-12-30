@@ -1,13 +1,18 @@
 // Nobody in a town walks through what somebody has built there.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {crowded,watch} from './clipping.mjs'
 import {footpaths} from '../server/footpaths.js'
 import {structureCollision,inside} from '../shared/rules.js'
 import {at} from '../shared/foundation.js'
 import {homes} from '../shared/homes.js'
 import {whereIs,DAY,lengthOf} from '../shared/holds.js'
 const {floor}=Math,random=Math.random
+// The town takes a copy of Math.random on import. Seed that copy too,
+// or the people take different walks every time this test runs.
+let seed=1229
+Math.random=()=>{seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0;return ((seed^seed>>>13)>>>0)/4294967296}
+const {crowded,watch}=await import('./clipping.mjs')
+test.beforeEach(()=>{seed=1229})
 test.after(()=>{Math.random=random})
 test('forty people in a crowded town keep out of walls, posts and furniture',()=>{
  const t=crowded(2),day=floor(t.world.w.time/DAY)*DAY
@@ -29,7 +34,6 @@ test('into a house is through its door, to the far corner and out again',()=>{
 })
 test('something new on the way is gone round, and whoever stood there steps aside',()=>{
  // The same town every time: who is about decides how many have to step out of the way.
- let seed=1229;Math.random=()=>{seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0;return ((seed^seed>>>13)>>>0)/4294967296}
  const t=crowded(3),{world,d}=t;world.w.time=floor(world.w.time/DAY)*DAY+2340;watch(t,30)
  let q,o={};for(let i=0;i<900&&!q;i++){watch(t,.2);q=d.folk.find(q=>q.p&&lengthOf(q.p)>14&&whereIs(q,world.w.time,o).walking&&(world.w.time-q.at)*q.v<3)}
  assert.ok(q);const p=q.p,k=p.length>4?2:0,b={id:++world.w.serial,kind:'wall',x:Math.round((p[k]+p[k+2])/2),z:Math.round((p[k+1]+p[k+3])/2),r:0,done:true,count:6,total:6,paid:{},cost:{stone:3}};b.y=world.atlas.height(b.x,b.z)

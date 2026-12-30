@@ -7,6 +7,7 @@ import {found} from '../server/holds.js'
 import {wounded,beside} from '../server/together.js'
 import {spotBeast,tickPlaces} from '../server/places.js'
 import {herds,activeHerd,roam} from '../shared/wildlife.js'
+import {nearbyGrove} from '../shared/grove.js'
 import {sites} from '../shared/sites.js'
 const {hypot}=Math
 const heard=(w,p)=>{const out=[];const emit=w.emit;w.emit=e=>{if(!e.only||e.only===p.id)out.push(e);return emit.call(w,e)};return out}
@@ -18,9 +19,12 @@ function pair(clan=true){
 const stand=(world,p,x,z)=>{p.travel={x,z,y:world.atlas.height(x,z),yaw:0,pitch:0,steps:0};p.district='';p.hp=100}
 function deer(world,p,skip=0){
  const t=world.atlas
- for(const [cx,cz] of [[-4300,1800],[-15192,1912]])for(const h of herds(t,cx,cz,500)){
-  if(h.kind!=='deer'||!activeHerd(h,world.w)||skip-->0)continue
-  const at=roam(t,h,0,world.w.time);stand(world,p,at.x+15,at.z)
+ // Set the crossfire in an inland clearing with room to bolt north or south.
+ for(const h of herds(t,-18000,4900,700)){
+  if(h.kind!=='deer'||!activeHerd(h,world.w))continue
+  const at=roam(t,h,0,world.w.time)
+  if(nearbyGrove(t.source,at.x,at.z,45).some(n=>Math.abs(n.x-at.x)<1.5)||skip-->0)continue
+  stand(world,p,at.x+15,at.z)
   for(let i=0;i<20;i++){world.tick(.1);const e=world.marches.hunt.animals[h.id+'/0'];if(e)return {e,h}}
  }
 }

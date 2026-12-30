@@ -12,7 +12,7 @@ const {PI,min,max,abs,hypot,atan2,round,floor,sin,cos}=Math
 const PALE_COLS=[0xe8e0cf,0xdfd5c0,0xece5d5,0xd7ccb6]
 const WOOD_PALES=[0x9c8c76,0x8f806c,0xa5957f,0x847663]
 const HEDGE_COLS=[0x3b582c,0x476734,0x314a24,0x41602f]
-const BLOOM_COLS=[0xd65a6e,0xe5b842,0x8e72b5,0xf2e8d4,0xc9523e]
+const BLOOM_COLS=[0xb55d66,0xd6ae48,0x7d6b9c,0xe8dfd0,0xb55742]
 const WASH_COLS=[0xf0e8d6,0x7c97a6,0xd9bfa0,0xb35d4c,0xebe3d0]
 
 const yardSeed=b=>Array.from(String(b.id||b.type)).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,b.seed||13)
@@ -154,10 +154,16 @@ function drawGarden(kit,o,gd,seed,baseY){
    m.face('green',col,[gx,.16,rz-.26],[gx,.16,rz+.26],[gx,.16+h,rz+.22],[gx,.16+h,rz-.22],.86)
   }
  }
- // Flowering marigold / herb border along front rim of bed
+ // Delicate marigold & herb tufts along front rim of bed (small crossed sprigs, not blocks)
  for(let i=0;i<cols;i++){
   const fx=-W*.34+(cols>1?i/(cols-1)*W*.68:0)
-  m.box('oak',BLOOM_COLS[(seed+i)%2===0?1:0],fx,.22,D*.38,.14,.14,.14,.96)
+  const bc=BLOOM_COLS[(seed+i)%2===0?1:3]
+  m.face('green',0x4b6e30,[fx-.08,.16,D*.38],[fx+.08,.16,D*.38],[fx+.06,.30,D*.38],[fx-.06,.30,D*.38],.9)
+  m.face('green',0x4b6e30,[fx,.16,D*.38-.08],[fx,.16,D*.38+.08],[fx,.30,D*.38+.06],[fx,.30,D*.38-.06],.86)
+  for(let k=0;k<3;k++){
+   const ox=(k-1)*.045,oz=((k%2)*2-1)*.032
+   m.box('oak',bc,fx+ox,.26+(k%2)*.035,D*.38+oz,.048,.042,.048,.96)
+  }
  }
  // Bean poles along back edge with climbing vines
  for(let i=0;i<2;i++){
@@ -185,10 +191,13 @@ function drawShrub(kit,o,sh,seed,baseY){
  m.box('green',c1,0,.1,0,r*1.45,h*.75,r*1.35,.88)
  m.box('green',c2,.14*r,.45*h,-.1*r,r*1.05,h*.55,r*1.05,.94)
  m.box('green',c1,-.18*r,.38*h,.14*r,r*.92,h*.48,r*.88,.9)
- // Flowering lilac / wild-rose blossom clusters on crown
- for(let i=0;i<5;i++){
-  const a=i*1.26+seed*.5,rad=r*(.32+.28*(i%2))
-  m.box('oak',bloom,sin(a)*rad,h*(.58+.22*(i%3)),cos(a)*rad,.17,.14,.17,.98)
+ // Delicate wild-rose / lilac flower sprigs tucked into foliage (tiny clustered petals, never big cubes)
+ for(let i=0;i<6;i++){
+  const a=i*1.05+seed*.5,rad=r*(.36+.26*(i%2)),bx=sin(a)*rad,bz=cos(a)*rad,by=h*(.56+.18*(i%3))
+  for(let k=0;k<3;k++){
+   const ka=a+k*2.1
+   m.box('oak',bloom,bx+sin(ka)*.045,by+(k%2)*.038,bz+cos(ka)*.045,.052,.044,.052,.96)
+  }
  }
 }
 

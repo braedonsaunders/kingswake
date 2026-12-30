@@ -19,7 +19,7 @@ import {enterShoot} from './archery.js'
 import {giveCard} from './cards.js'
 import {foundOdd,curioAction,tickCurios} from './curios.js'
 import {tickAdmirer} from './admirer.js'
-import {townAt} from '../shared/lakeside.js'
+import {townAt,belowRock} from '../shared/lakeside.js'
 import {nextEcho} from '../shared/echoes.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
 import {loreKeys,lore,allowed,affords,spent,isNight} from '../shared/talk.js'
@@ -88,6 +88,7 @@ export function tickPlaces(world){
   if(p.course)crossLine(world,p,tell)
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||p.hp<=0)continue
+  if(p.travel&&belowRock(world.atlas,q))continue
   const at=placeAt(q.x,q.z)
   if(at&&!p.places.includes(at.id)){
    p.places.push(at.id)

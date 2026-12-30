@@ -16,7 +16,7 @@ import {district} from '../shared/streets.js'
 import {portOf} from './navy.js'
 import {planks} from '../shared/harbours.js'
 import {findBeach} from '../shared/expedition.js'
-import {townAt} from '../shared/lakeside.js'
+import {townAt,inDig} from '../shared/lakeside.js'
 import {loose} from './archery.js'
 import {guardTick,putOff} from './steamers.js'
 import {boarderTick,thrownBack} from './boarders.js'
@@ -147,7 +147,7 @@ export function leaveRoad(world,p){
  resetCombat(area,p)
 }
 export function marchAction(world,p,a){
- if(!p.travel||p.travel.swim||p.hp<=0)return
+ if(!p.travel||p.travel.swim||p.hp<=0||inDig(world.atlas,p.travel,1.9))return
  const area=world.marches,q=avatar(p)
  area.active.set(p.id,q)
  const {combat}=area,cuts=combat.cuts.length,shots=combat.shots.length
@@ -191,7 +191,7 @@ export function tickMarches(world){
  tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){
-  if(p.travel&&!p.flight&&!p.soar){
+  if(p.travel&&!p.flight&&!p.soar&&!inDig(world.atlas,p.travel,1.9)){
    const q=avatar(p),last=(area.steps??=new Map()).get(p.id)
    if(last&&distance(q,last)>.05)q.moving=w.time
    area.steps.set(p.id,{x:q.x,z:q.z});area.active.set(p.id,q)
