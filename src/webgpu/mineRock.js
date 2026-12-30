@@ -42,9 +42,9 @@ export function mineRock(mat,lights,sight=uniform(0)){
    for(let i=0;i<lights.length;i++){
     const lamp=lamps.element(i),delta=lamp.xyz.sub(positionWorld),d=delta.length().toVar()
     const light=delta.div(d.max(.04)),rim=slope.dot(light).clamp()
-    const wet=moisture.add(rock.b.mul(2.2)).add(smoothstep(190,280,positionWorld.y.negate()).mul(.38)).clamp()
     const half=light.add(cameraPosition.sub(positionWorld).normalize()).normalize()
-    const gleam=slope.dot(half).clamp().pow(46).mul(wet,.13)
+    const glint=slope.dot(half).clamp()
+    const gleam=glint.pow(46).mul(.025).add(glint.pow(96).mul(moisture,.34))
     // Metal reflects the lamp in broken facets. No ambient term or
     // emission survives when the player puts the light away.
     const gloss=facets.dot(half).clamp().pow(roughness.pow(-2).mul(2)).mul(spark,rim.mul(.55).add(.45))
@@ -146,12 +146,23 @@ export function mineRock(mat,lights,sight=uniform(0)){
   const edge=positionWorld.sub(wetLine.xyz)
   const line=smoothstep(.04,.19,edge.y.add(rough.z.mul(.07))).oneMinus().mul(wetLine.w,cut,smoothstep(9,15,edge.xz.length()).oneMinus())
   moisture.assign(damp.max(line))
+  if(lights){
+   // Water follows cracks down the face and gathers in shallow
+   // hollows. These are stains, distinct from a fresh breach.
+   const patch=noise.sample(grid.xz.mul(.125).add(grid.y.mul(.0625))).toVar()
+   const trail=vec2(grid.x.add(grid.z),grid.y).mul(vec2(.25,.03125))
+   const run=noise.sample(trail.add(patch.rg.mul(.054))).toVar()
+   const wall=smoothstep(.46,.75,patch.r.add(run.g.sub(.5).mul(.93),rough.y.mul(.17)))
+   const floor=smoothstep(.51,.63,patch.b.add(rough.x.mul(.23),run.r.sub(.5).mul(.32)))
+   const film=mix(wall,floor,smoothstep(.48,.86,up.y))
+   moisture.assign(moisture.max(film.mul(smoothstep(14,60,depth).mul(.74).add(hot.mul(.22)))))
+  }
   stone.mulAssign(moisture.mul(.57).oneMinus())
   stone.addAssign(vec3(.57,.22,.06).mul(fleck))
   stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r),rich.mul(1.8).clamp().oneMinus()))
   stone.assign(mix(stone,stone.mul(vec3(.92,1.22,1.07)).add(vec3(.014,.024,.021)),silk))
   stone.assign(mix(stone,vec3(.105,.009,.021),red))
-  slope.assign(mix(slope,up.add(rough.mul(1.85)).normalize(),cut).normalize())
+  slope.assign(mix(slope,up.add(rough.mul(lights?float(1.85).sub(moisture.mul(.85)):1.85)).normalize(),cut).normalize())
   facets.assign(up.add(axis.mul(.83),rough.mul(.75)).normalize())
   const look=cameraPosition.sub(positionWorld).normalize()
   edgeLight.assign(slope.dot(look).abs().mul(.024).add(.006).mul(stone.r.mul(3).add(.42).clamp(.4,1.4)))

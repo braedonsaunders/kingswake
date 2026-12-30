@@ -1,5 +1,5 @@
 import {costs,parryWindow,replyWindow} from '../shared/combat.js'
-import {blockShare,blockWidth,shieldOut} from '../shared/armour.js'
+import {blockShare,blockWidth,shieldOut,setOf} from '../shared/armour.js'
 
 const {min,max,abs,sin,cos,hypot}=Math
 // The same answer on the road, on watch and in a friendly bout.
@@ -10,7 +10,7 @@ export function meet(p,s,now,move,front){
  const cost=(hard?costs.crush:costs.block)*blockShare(p)
  if(now-s.guardAt<=parryWindow&&p.stamina>=costs.block*blockShare(p)){
   s.guardAt=-10;p.stamina=min(100,p.stamina+14)
-  if(move!=='arrow')s.riposte=now+replyWindow
+  if(move!=='arrow'||setOf(p)==='lakeguard')s.riposte=now+replyWindow
   return 'parry'
  }
  const spent=p.stamina<cost

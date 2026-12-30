@@ -266,6 +266,7 @@ export function makePad(g,h){
   else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=''
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .sb'))b=hint([['Left Right','Dial'],['Up Down','Turn'],['A','Try handle'],['B','Close']])
   else if(at==='menu'&&document.querySelector('#lb-map,#nv-map'))b=''
+  else if(at==='menu'&&document.body.dataset.leaf==='testing'&&!menuHas().keys)b=hint([['A','Choose'],['X','Amount or grade'],['Y','Search'],['LB RB','Pages'],['B','Back'],['View','Close']])
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) #q-book')&&!menuHas().keys){const tr=document.querySelector('#q-book .q-track'),ab=document.querySelector('#q-book .q-abandon');b=hint([['A','Choose'],tr&&['X',tr.getAttribute('aria-pressed')==='true'?'Untrack':'Track'],ab&&['B','Keep']])}
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .shop-list')&&!menuHas().keys){
    const k=document.activeElement?.closest?.('.shop-row')?.dataset?.shelf,info=k&&g.shops?.rowInfo(k),tabs=document.querySelectorAll('#dialog .shop-tabs button').length>1

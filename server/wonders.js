@@ -9,7 +9,7 @@ import {from} from '../shared/plan.js'
 import {reserveAt} from '../shared/reserves.js'
 import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch,iceCatch,berryPick,boxAuction,iceSing,LANTERN_STATIONS} from '../shared/wonders.js'
 import {ringTossThrow,ringTossPrize,strikerHit,strikerPrize,wrongFortune} from '../shared/fairGames.js'
-import {scollardTollDecision} from '../shared/settle/scollardTollSmithy.js'
+import {scollardTollDecision,scollardForgeOutcome,scollardCounterweightSabotage} from '../shared/settle/scollardTollSmithy.js'
 import {wolseleyHeliographReply} from '../shared/settle/wolseleyBushLookout.js'
 
 const floats=wonders.filter(s=>s.drift)
@@ -519,6 +519,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   const v=q.ride&&(w.province.vehicles?.[q.ride]||world.traffic?.get(q.ride)?.v)
   const friend=[...world.active.values()].find(o=>o.id!==p.id&&o.travel&&Math.hypot(o.travel.x-q.x,o.travel.z-q.z)<16)
   const hasMailShoe=!!(p.keeps?.includes('scollard-mail-horseshoe')||p.tales?.includes('scollard-took-shoe'))
+  const hasCopperPass=!!p.keeps?.includes('scollard-copper-pass')
   const isKnown=!!p.tales?.includes('scollard-pumped-forge')
   const isRegular=!!p.tales?.includes('scollard-regular-pass')
   const alreadyCaughtInDitch=!!p.tales?.includes('scollard-ditch-caught')
@@ -532,6 +533,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    friendName:friend?.name||'',
    gold:p.gold||0,
    hasMailShoe,
+   hasCopperPass,
    isKnown,
    isRegular,
    alreadyCaughtInDitch,
@@ -539,14 +541,50 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    isRain:weatherAt(w.time,s.x,s.z).rain>.1
   })
   if(res.paid>0)pay(p,{gold:res.paid})
-  if(res.rewardGold>0){give(p,{gold:res.rewardGold});tell(world,p)}
+  if(res.rewardKeep){
+   p.keeps??=[]
+   if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
+  }
+  if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
   if(res.barOpens){
    own[crossKey]=crossings
    state[s.id+'.tollOpen']=w.time+22
    state[s.id+'.'+d.id+'.at']=w.time
   }
   if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
-  return say({sound:res.sound,toll:res.kind,paid:res.paid,rewardGold:res.rewardGold||0,barOpens:res.barOpens,muddyBoots:res.muddyBoots,line:res.line})
+  return say({sound:res.sound,toll:res.kind,paid:res.paid,keep:res.rewardKeep||null,barOpens:res.barOpens,muddyBoots:res.muddyBoots,line:res.line})
+ }
+ if(d.do==='scollard-forge'){
+  const n=own[key]=(own[key]||0)+1
+  const res=scollardForgeOutcome(n,{
+   isEvening:isNight(w.time),
+   isRain:weatherAt(w.time,s.x,s.z).rain>.1,
+   hasCorkscrewNail:!!p.keeps?.includes('scollard-corkscrew-nail'),
+   gotSmokePot:!!own[s.id+'.gotSmokePot']
+  })
+  if(res.rewardKeep){
+   p.keeps??=[]
+   if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
+  }
+  if(res.rewardGoods){
+   if(res.rewardGoods.smokepot)own[s.id+'.gotSmokePot']=1
+   give(p,res.rewardGoods);tell(world,p)
+  }
+  state[s.id+'.forgeBurstAt']=w.time
+  state[s.id+'.forgeOutcome']=res.kind
+  state[s.id+'.'+d.id+'.at']=w.time
+  if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
+  return say({sound:res.sound,outcome:res.kind,n,keep:res.rewardKeep||null,line:res.line})
+ }
+ if(d.do==='scollard-gag'){
+  const active=(state[s.id+'.gagChaosAt']??-999)+28>w.time
+  const level=active?Math.min(3,(state[s.id+'.gagLevel']||0)+1):1
+  const res=scollardCounterweightSabotage(level)
+  state[s.id+'.gagChaosAt']=w.time
+  state[s.id+'.gagLevel']=level
+  state[s.id+'.'+d.id+'.at']=w.time
+  if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
+  return say({sound:res.sound,level,line:res.line})
  }
  if(d.do==='heliograph'){
   const n=own[key]=(own[key]||0)+1

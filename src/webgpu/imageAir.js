@@ -251,7 +251,8 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
   if(air)c.addAssign(lightInAir(lin,air,z,st).rgb)
   if(quality!=='low')If(u.clearDay.greaterThan(0).and(raw.lessThan(1)).and(z.greaterThan(35)),()=>{
    const ray=u.viewTo.mul(p),d=length(ray),face=max(0,dot(ray,u.lightDir).div(d))
-   const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45).saturate()
+   const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45)
+    .add(smoothstep(40,360,d).mul(.078)).saturate()
    c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
   })
   const transmission=float(1).toVar()

@@ -22,8 +22,12 @@ const riders=world=>new Set([...world.active.values()].map(p=>p.travel?.ride).fi
 const walkers=world=>[...world.active.values()].filter(p=>{const q=p.travel;return q&&!q.ride&&!q.deck&&!q.aboard&&!q.row&&!p.flight&&!p.soar&&!q.rung&&!q.gang})
 // Clear ground by the gate, or none. Nobody and nothing is standing on it.
 function room(world,d,kind,except){
- const land=world.w.province,spots=[...d.out]
+ const spots=[...d.out]
  for(const o of d.out)for(const [f,r] of [[1.6,0],[-1.6,0],[0,2.4]])spots.push({...o,x:o.x+cos(o.yaw)*f+sin(o.yaw)*r,z:o.z+sin(o.yaw)*f-cos(o.yaw)*r})
+ return vehicleSite(world,spots,kind,except)
+}
+export function vehicleSite(world,spots,kind,except){
+ const land=world.w.province
  for(const q of spots){
   const v=vehicle(except||0,kind,0,q);v.y=nearbyGround(world.atlas,{...q,y:q.y+.3,ride:except||'new'},q.x,q.z,land)
   if(Object.values(land.vehicles).some(o=>o.id!==except&&overlap(o,v,.5))||walkers(world).some(p=>aside(v,p.travel.x,p.travel.z,p.travel.y,.45)))continue
