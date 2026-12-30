@@ -29,7 +29,8 @@ import {steerTraffic} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
-import {release,takeStation,stations,pace} from './stations.js'
+import {release,takeStation,stations,pace,deckhand} from './stations.js'
+import {shipLocal} from '../shared/cabins.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {hitBy,wounded} from './together.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
@@ -128,15 +129,17 @@ export function leaveNavy(world,p){
 
 // Where she lies in port, and where she is once the lines are off.
 const lie=(world,port,s)=>{const {x,z,yaw}=mooring(port,s,world.atlas);return {x,z,yaw}}
-// Whoever was aboard is on her deck when the lines are fast, by the wheel, and
-// goes ashore on their own feet.
-function onDeck(world,s,receipt){
+// The helmsman steps away from the wheel. Everyone else stays where they
+// stood, even down in the hold, as the deck changes to lake coordinates.
+function onDeck(world,s,receipt,crew){
  const g=world.atlas.source&&gangway(world.atlas,world.w.province,s);if(!g)return
- for(const p of hands(world,s)){
+ for(const [p,spot] of crew){
   if(p.travel||p.flight||p.soar||p.hp<=0)continue
   const {at}=crewDeck(s.hull).posts.find(o=>o.job==='wheel'),q={...offset(s,at.x,at.z),y:at.y,aboard:true}
   const to=g.foot||g.distant
-  p.travel={...(atWheel(g,q)?q:{...g.deck,aboard:true}),yaw:to?bearing(g.helm,to):s.yaw,pitch:-.05,steps:0}
+  const place=spot?{...offset(s,spot.x,spot.z),y:spot.y,yaw:s.yaw+spot.yaw}:
+   {...(atWheel(g,q)?q:g.deck),yaw:to?bearing(g.helm,to):s.yaw}
+  p.travel={...place,aboard:true,pitch:-.05,steps:0}
   p.atYard=false;p.district='';p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=1.5
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt})
  }
@@ -166,8 +169,10 @@ function piloted(world,s,time=world.w.time){
  const port=portOf(world,plan.port)
  // Somebody took the pier up while she was on her way in.
  if(!port){hold(s);return}
+ const crew=hands(world,s).map(p=>[p,deckhand(world,p)])
  const receipt=berth(world,s,port)
- if(!onDeck(world,s,receipt)&&receipt)msg(world,s,receipt,'coin')
+ s.wheel=s.asked=0
+ if(!onDeck(world,s,receipt,crew)&&receipt)msg(world,s,receipt,'coin')
 }
 // All of it at once, for whoever is leaving and for the tests.
 export function settle(world,s){if(s?.pilotage)piloted(world,s,1e12)}
@@ -542,9 +547,18 @@ export function navyAction(world,p,a){
  }
  // The one who owns her decides what is done to her in port.
  if(!s.active){
-  if(!p.mate)return yard(world,p,a)
-  const lead=a.op==='depart'&&mayTake(world,p);if(!lead)return
-  yard(world,p,{op:'depart',port:s.port,rev:a.rev});if(s.active)takeOut(world,p,lead)
+  if(a.op!=='depart')return p.mate?undefined:yard(world,p,a)
+  const lead=p.mate&&mayTake(world,p)
+  if(p.mate&&!lead)return
+  // Remember the moored deck before the pilot starts to move the ship.
+  const crew=hands(world,s).filter(o=>o.travel?.aboard).map(o=>[o,shipLocal(s,o.travel)])
+  yard(world,p,lead?{op:'depart',port:s.port,rev:a.rev}:a)
+  if(!s.active)return
+  if(lead)takeOut(world,p,lead)
+  for(const [o,spot] of crew){
+   const q=deckhand(world,o)
+   if(q)Object.assign(q,spot)
+  }
   return
  }
  if(c.paused)return
