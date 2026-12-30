@@ -825,7 +825,7 @@ export async function crossing(g,view,api){
   for(const [id,m] of bundles)if(!seen.has(id)){m.removeFromParent();bundles.delete(id)}
  }
  function render(dt){
-  seaView(env.scene,g.p.air||g.walker||g.p.ship)
+  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time)
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){

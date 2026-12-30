@@ -2,10 +2,10 @@ import * as T from 'three'
 import {Mason,sides,iron,brass,oak,honey} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {dispose} from './boatwright.js'
-import {tap} from '../shared/rovers.js'
+import {nearPost} from '../shared/rovers.js'
 
 const tar=0x312426,green=0x126065,gold=0xfec66b,red=0x992e26
-const {abs,sin,PI}=Math
+const {abs,sin,cos,PI}=Math
 // A ship that never puts to sea. Build the hull, rail and coach roof as a
 // handful of batches. Everything is measured up from the waterline.
 function hulk(b,paint){
@@ -106,17 +106,123 @@ function tavern(b){
  b.round('oak',red,0,18,-12,.55,1.9,.78)
  for(const y of [18.05,19.66])b.round('brass',gold,0,y,-12,.79,.19)
 }
-const shown=new WeakMap()
-export function seaView(scene,eye){
- const old=shown.get(scene)
- if(!eye||(eye.x-tap.x)**2+(eye.z-tap.z)**2>2300**2){
-  if(old){old.sign.map.dispose();old.sign.dispose();dispose(old.root);shown.delete(scene)}
-  return
+function fort(b){
+ // The stone foot follows the shoal. The upper works are timber.
+ b.facets('rock',0x756f6a,0,-6.8,0,16,8.6,12,11)
+ b.facets('stone',0xac9982,0,1.7,0,12,7.5,11.2,12)
+ for(let i=0;i<12;i++){
+  const w=b.at(0,0,0,(i+.5)*PI/6)
+  w.box('stone',0xb0a594,0,9.15,10.15,5.67,1.05,1.3)
+  w.box('oak',tar,0,5,11.05,2.4,2.3,.26)
+  w.box('oak',honey,0,4.87,11.19,2.72,.25,.49)
+  w.tube('plain',iron,[[0,6,11],[0,6.3,13.36]],.46,12)
+  w.tube('brass',brass,[[0,6.26,13.03],[0,6.29,13.25]],.52,12)
+  for(const x of [-1.9,1.9])w.box('stone',0xb0a594,x,10.16,10.15,1.66,1.17,1.3)
+  if(i%2)w.lamp(0,9.06,10.96,2)
  }
- if(old)return
+ b.facets('oak',red,0,9,0,5,6.5,4.9,8)
+ for(let i=0;i<8;i++){
+  const w=b.at(0,0,0,(i+.5)*PI/4)
+  w.panel('fire',0xe69846,0,12.6,4.62,2.4,1.5)
+  for(const x of [-1.37,0,1.37])w.box('oak',tar,x,12.15,4.64,.13,2.4,.1)
+ }
+ b.facets('slate',0x394156,0,15.44,0,6.3,5.6,.48,8)
+ b.round('oak',tar,0,20,0,.24,9,.13)
+ b.box('canvas',red,3,25,0,6,3,.08)
+ b.box('canvas',gold,3,26.3,0,6,.35,.12)
+}
+function market(b){
+ hulk(b,0x462151)
+ for(const f of sides){
+  for(const z of [-13,13])b.round('oak',tar,f*2.8,1.8,z,.2,11,.12)
+  festoon(b,f*2.8,12.6,-13,13,12.6,green)
+  for(let i=-2;i<=2;i++){
+   const w=b.at(2*f,1.8,i*4.34,PI*f/2),paint=[green,red,0x753060][Math.abs(i)]
+   w.box('oak',oak,0,0,1,4,1,1.4)
+   w.box('deck',honey,0,.98,1,4.2,.15,1.63)
+   for(const x of [-2,2]){
+    w.round('oak',oak,x,0,1.9,.1,3.42)
+    w.lamp(x,3.15,2,1.2)
+   }
+   for(let k=-4;k<=4;k++){
+    const x=k*.49,c=k%2?paint:0xffedc4
+    w.beam('canvas',c,[x,4.46,-2],[x,3.39,2.46],.49,.14)
+    w.box('canvas',c,x,2.98,2.46,.49,.46,.12)
+   }
+   for(let j=0;j<4;j++)w.put(['crate','fishbasket','sack','barrel','bolts'][(i+2+j)%5],j-.15-1.42,1.13,1,j*.35,.8)
+  }
+ }
+}
+function jail(b,open){
+ hulk(b,0x344e69)
+ b.box('oak',tar,0,1.74,0,7.2,4.9,23)
+ for(const f of sides){
+  const w=b.at(f*3.65,1.8,0,PI*f/2)
+  for(let i=-4;i<=4;i++){
+   const x=i*2.54
+   w.box('plain',iron,x,.4,0,2.44,3.51,.2)
+   w.panel('fire',0x784824,x,.64,.13,2.17,3.02)
+   if(!open)for(let j=-4;j<=4;j++)w.round('plain',iron,x+j*.23,.53,.21,.056,3.25)
+   w.box('brass',brass,x,1.63,.19,2.35,.09,.09)
+  }
+  for(const z of [-10,10]){
+   b.box('oak',0x37405b,0,6.64,z,4.6,3.55,4)
+   b.box('slate',tar,0,10.18,z,5,.4,4.6)
+   b.box('fire',gold,2.32*f,8.62,z,.05,.87,2.2)
+  }
+ }
+ b.round('oak',tar,0,6.5,0,.22,14,.12)
+ b.box('canvas',open?0xffffff:0x244a85,2.5,17,0,5,3,.08)
+}
+function gate(b,open){
+ for(const f of sides){
+  const w=b.at(0,0,15*f)
+  w.box('oak',tar,0,-1.9,0,9,3.9,10)
+  for(let j=-3;j<=3;j++)for(const k of sides)w.round('oak',oak,4.5*k,-.6,j*1.38,.47,3.12)
+  w.box('oak',red,0,2,0,6,7.7,6)
+  w.box('oak',gold,0,8.2,0,6.3,.49,6.3)
+  w.box('oak',tar,0,9.7,0,8,.5,8)
+  for(const x of [-2.85,2.85])for(const z of [-2.85,2.85])w.box('oak',oak,x,10,z,.3,3,.3)
+  w.facets('slate',0x3a4149,0,13,0,6,4,.12,4)
+  w.round('fire',open?0x6fff47:red,0,10.35,0,.94,2.3)
+  for(const k of sides)w.put('navalgun',k*3.48,2,2*f,PI*k/2,1.25)
+ }
+ if(!open)for(let i=-12;i<=12;i++){
+  const z=i*.83,y=1.25+.02*z*z
+  b.tube('brass',iron,Array.from({length:13},(_,k)=>[i%2?.34*cos(k*PI/6):0,y+(i%2?0:.34*cos(k*PI/6)),z+.69*sin(k*PI/6)]),.135,7)
+ }
+}
+function wreck(b,open){
+ hulk(b,red)
+ b.beam('oak',tar,[0,2,-9],[3,13,-12],.49)
+ b.beam('oak',honey,[-6,8,-10],[9,10,-11],.32)
+ b.beam('oak',tar,[0,2,7],[-7,5,14],.45)
+ for(const f of sides)for(let i=-5;i<=5;i++){
+  const x=f*(3.6+.13*i)
+  b.beam('oak',oak,[x,1.65,i*2],[x*1.28,3.82+sin(i*3.6+f),i*2+.6],.23)
+ }
+ for(let i=0;i<7;i++)b.put(i%2?'barrel':'crate',-2.6,2,i*1.4-4,i*.3,1.4)
+ if(!open){
+  b.put('case',1.2,1.95,-1,.17,2.6)
+  b.put('gold',1.2,3,-1,.3,2)
+ }
+}
+const build={tap:tavern,keep:fort,gaol:jail,float:market,bones:wreck,boom:gate}
+const shown=new WeakMap()
+export function seaView(scene,eye,fleet,time){
+ const old=shown.get(scene),post=eye&&nearPost(eye,2300)
+ if(!post&&!old)return
+ const open=!!post&&fleet?.posts?.[post.id]>time
+ if(old){
+  if(old.post===post&&old.open===open)return
+  if(old.sign){old.sign.map.dispose();old.sign.dispose()}
+  dispose(old.root);shown.delete(scene)
+ }
+ if(!post)return
  const b=new Mason()
- tavern(b)
- const sign=board(b,tap.name),root=b.finish({...yard(),letters:sign})
- root.position.set(tap.x,0,tap.z)
- scene.add(root);shown.set(scene,{root,sign})
+ build[post.id](b,open)
+ const sign=post.id==='tap'&&board(b,post.name),root=b.finish(sign?{...yard(),letters:sign}:yard())
+ if(post.id==='bones'){root.position.y=-1.7;root.rotation.z=-.28;root.rotation.x=.09}
+ root.position.x=post.x;root.position.z=post.z
+ scene.add(root);shown.set(scene,{post,open,root,sign})
 }

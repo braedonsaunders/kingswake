@@ -1,4 +1,4 @@
-import {alongsidePost} from '../shared/rovers.js'
+import {alongsidePost,service,served} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
 import {barriers,fend} from '../shared/fending.js'
@@ -1016,7 +1016,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
-   if(!(s.roundAt>g.w.time))return {op:'post',id:post.id,text:'Stew and news · 3 crowns'}
+   if(!served(post,s,g.w.fleet,g.w.time))return {op:'post',id:post.id,text:service[post.id]}
   }
   return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})

@@ -1,4 +1,4 @@
-import {tap} from '../shared/rovers.js'
+import {nearPost} from '../shared/rovers.js'
 import {callAt} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
@@ -1157,7 +1157,7 @@ function step(w,s,h,helm){
  }
  const warp=s.passage?warpMax:1
  let limit=warp
- if(s.passage&&(range(s,tap)<210||[...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
+ if(s.passage&&(nearPost(s,210)||[...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
     w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))){
   s.passage=false;s.warp=limit=1
   msg(w,s,'Fast passage ended. Ship nearby.')
@@ -1341,7 +1341,7 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  }
  if(!anchor)react(s,c.a,h,other)
  if(!other)react(v,c.b,g,anchor)
- if(v===tap)return
+ if(civil&&v.type==='wreck'&&v.kind)return
  if(s.raidFit&&v.id>0&&!exposed(w,s.hunt,v)||v.raidFit&&s.id>0&&!exposed(w,v.hunt,s))return
  if(!c.a.damage||w.alone||s.board||s.lock||v.board||v.lock)return
  let last=contacts.get(s)
@@ -1443,7 +1443,10 @@ export function tickNavy(world){
   const s=fleet[i]
   if(s.hp<=0||s.pilotage)continue
   for(let j=i+1;j<fleet.length;j++)contact(world,s,fleet[j],false,before.get(s),before.get(fleet[j]))
-  if(!s.anchor&&!s.board&&!s.lock&&range(s,tap)<145)contact(world,s,tap,true,before.get(s))
+  if(!s.anchor&&!s.board&&!s.lock){
+   const post=nearPost(s,145)
+   if(post)contact(world,s,post,true,before.get(s))
+  }
   if(s.id>0&&!s.board&&!s.tow&&(!s.anchor||Math.abs(s.speed)>.1)&&world.w.province&&world.atlas.source){
    const from=before.get(s)||s,reach=range(from,s)+60
    const list=trafficNear(world,s).filter(b=>b.type!=='moored'&&range(s,b)<reach&&world.w.province.damageAtSea?.[b.key]?.sunk==null)

@@ -7,7 +7,7 @@ export const seaPosts=[
  ['bones','The Broken Keel','wreck',22300,2100,'Beat the wreckers to the strongroom. Stop alongside.'],
  ['keep','Fort Flintlock','fort',26760,-4280,'Silence the mortar ship to open the magazine.'],
  ['boom','The Red Gate','blockade',31900,1100,'The guard boats carry the key to the chain.']
-].map(([id,name,kind,x,z,story])=>({id,name,kind,x,z,story}))
+].map(([id,name,kind,x,z,story])=>({id,name,kind,x,z,story,L:id==='keep'?34:43,B:id==='keep'?28:12,yaw:0,type:'wreck',key:id,speed:0}))
 
 export const rigs={
  cutter:{hull:'heron',paint:'night',rig:'lateen',cloth:'silk',deck:'bolt',order:'sheet'},
@@ -24,6 +24,17 @@ export const rovers=[
 })
 export const roverById=new Map(rovers.map(r=>[r.id,r]))
 
-export const tap=seaPosts.find(p=>p.id==='tap')
-Object.assign(tap,{L:43,B:12,yaw:0,type:'wreck',key:'tap',speed:0})
-export const alongsidePost=s=>Math.abs(s.x-tap.x)<40&&Math.abs(s.z-tap.z)<46&&Math.hypot(s.x-tap.x,Math.max(0,Math.abs(s.z-tap.z)-15))<37?tap:null
+// Swept keel with rounded ends, the same shape the ships collide with.
+export function nearPost(s,d){
+ for(const p of seaPosts){
+  if(Math.abs(s.x-p.x)>d||Math.abs(s.z-p.z)>d+22)continue
+  if((s.x-p.x)**2+Math.max(0,Math.abs(s.z-p.z)-(p.L-p.B)*.5)**2<d*d)return p
+ }
+}
+export const service={
+ tap:'Stew and news · 3 crowns',float:'Trade 1 cloth for 4 chain shot',gaol:'Free the prisoners',
+ bones:'Lift the strongbox',keep:'Open the magazine',boom:'Cut the blockade chain'
+}
+export const guards={gaol:'tongs',boom:'gate',keep:'bellows'}
+export const alongsidePost=s=>nearPost(s,37)
+export const served=(p,s,f,t)=>p.id==='tap'?s.roundAt>t:p.id==='float'?s.boughtAt>t:f.posts?.[p.id]>t
