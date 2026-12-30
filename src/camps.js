@@ -363,8 +363,20 @@ export function riverChain(scene,c){
     }
     b.box('oak',0x482f1f,x,4.4,9,.68,.14,1.42)
     b.round('brass',0x454039,x,1.1,9,.42,.88,.42,12)
+    b.round('oak',0x57301f,x,4.54,9,.144,4.15,.083,8)
     b.box('canvas',f.colour,x,4.54,9,1.4,1.24,.07)
     b.tube('canvas',f.trim,Array.from({length:25},(_,i)=>[x+.38*cos(i*tau/24),5.16+.38*sin(i*tau/24),9]),.078,6)
+   }
+   // Against the spruce, even the white hoops disappear at a cable's
+   // length. Run signal cloth up over the water and drop it with the chain.
+   const line=x=>6.36+.017*(x-30)**2
+   iron.cord(Array.from({length:25},(_,i)=>[19+i*22/24,line(19+i*22/24),9]),.048,0xceb383)
+   for(let j=-4;j<=4;j++){
+    const x=30+j*2.3
+    for(let k=-4;k<=4;k++){
+     const u=x+k*.24,h=2.4-.14*Math.abs(k)
+     iron.box('canvas',j%2?f.colour:f.trim,u,line(u)-h,9+.08*sin(u*6),.241,h,.052)
+    }
    }
    const level=x=>.62+.008*(x-30)**2
    for(let i=0;i<55;i++){
