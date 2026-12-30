@@ -1,5 +1,5 @@
 import {Vector2} from 'three/webgpu'
-import {uniform,positionPrevious,positionGeometry,uv,vec2,vec3,attribute,normalGeometry,normalWorldGeometry,cameraPosition,positionWorld,atan,mix,smoothstep,varying,faceDirection} from 'three/tsl'
+import {uniform,modelWorldMatrix,positionPrevious,positionGeometry,uv,vec2,vec3,attribute,normalGeometry,normalWorldGeometry,cameraPosition,positionWorld,atan,mix,smoothstep,varying,faceDirection} from 'three/tsl'
 
 // The game writes some clocks more than once per frame. Remember the last
 // value actually drawn and bend the same point at both times, before instancing.
@@ -72,4 +72,24 @@ export function fountain(clock){
    return mix(foam.mul(.62).add(.2),.9,pond).max(rim.mul(.85))
   }
  }
+}
+
+export function standard(p,t,normal){
+ const slack=uv().y.oneMinus(),yaw=modelWorldMatrix[3].x
+ const a=t.mul(2.6).add(p.x.mul(3.1),p.y.mul(1.7),yaw),b=t.mul(4.7).add(p.x.mul(6.3)).sub(p.y.mul(2.6))
+ const seam=p.x.mul(15)
+ if(normal){
+  const dx=a.cos().mul(-.13*3.1).sub(b.cos().mul(.05*6.3)).mul(slack).sub(seam.cos().mul(.42*.16))
+  const dy=a.cos().mul(-.13*1.7).add(b.cos().mul(.05*2.6)).mul(slack)
+  normal.assign(vec3(dx,dy,1).normalize())
+ }
+ const z=slack.mul(a.sin().mul(.13).add(b.sin().mul(.05))).add(seam.sin().mul(.0045))
+ return p.add(vec3(slack.mul(.04,t.mul(1.9).add(p.y.mul(2.2),yaw).sin()),0,z))
+}
+
+export function pennant(p,t){
+ const w=p.x,k=attribute('phase','float')
+ const ripple=(speed,rate)=>t.mul(speed).sub(w.mul(rate)).add(k).sin()
+ const z=w.mul(ripple(7.4,6.5).mul(.2).add(ripple(13.1,11).mul(.07)))
+ return p.add(vec3(0,w.mul(w.mul(-.13).add(ripple(5.3,4).mul(.05))),z))
 }

@@ -1,3 +1,4 @@
+import {wind,pennant} from './webgpu/places.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
@@ -73,7 +74,8 @@ function skunkPaint(g,i){
 function pennants(list){
  const g=new T.PlaneGeometry(1,1,14,2);g.translate(.5,0,0);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)*(1-.8*p.getX(i)));
  const time={value:0},m=new T.MeshStandardMaterial({name:'Pennants',side:T.DoubleSide,roughness:.85});
- m.onBeforeCompile=s=>{s.uniforms.t=time;s.vertexShader='uniform float t;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;float w=position.x,k=instanceMatrix[3].x*1.7+instanceMatrix[3].z;transformed.z+=w*(.2*sin(t*7.4-w*6.5+k)+.07*sin(t*13.1-w*11.+k));transformed.y+=-.13*w*w+.05*w*sin(t*5.3-w*4.+k);')}
+ g.setAttribute('phase',new T.InstancedBufferAttribute(Float32Array.from(list,q=>q.x*1.7+q.z),1))
+ m.kw=wind('archery pennants',time,pennant)
  const o=new T.InstancedMesh(g,m,list.length),c=new T.Color(),d=new T.Object3D();o.name='Pennants';o.frustumCulled=false
  list.forEach((q,i)=>o.setColorAt(i,c.setHex(q.c)))
  return {o,update(t,yaw){time.value=t%1000;list.forEach((q,i)=>{d.position.set(q.x,q.y,q.z);d.rotation.set(0,PI/2-yaw+.16*sin(t*.9+i*2),0);d.scale.set(q.L,q.H,1);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.instanceMatrix.needsUpdate=true}}

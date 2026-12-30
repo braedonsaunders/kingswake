@@ -1,3 +1,4 @@
+import {raceGate} from './webgpu/placesEffects.js'
 import './races.css'
 import * as T from 'three'
 import {Mason} from './portsMason.js'
@@ -52,15 +53,7 @@ function buoy(palette,right,big){
 // Light standing on the water between two buoys, so that it can be found
 // across a mile of it.
 function curtain(){
- const m=new T.ShaderMaterial({name:'Gate',transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{power:{value:0},t:{value:0},tint:{value:new T.Color(1,.78,.36)}},
-  vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float power,t;uniform vec3 tint;varying vec2 q;void main(){
-   float side=pow(abs(q.x*2.-1.),9.),up=pow(1.-q.y,2.6),run=.5+.5*sin(q.y*26.-t*3.2),mid=exp(-pow((q.x-.5)*9.,2.));
-   float a=up*(.16+.1*run)*(.35+.65*side)+mid*up*.22*run+side*pow(1.-q.y,1.2)*.35;
-   gl_FragColor=vec4(tint*a*power,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
+ const m=raceGate()
  const o=new T.Mesh(new T.PlaneGeometry(1,1),m);o.renderOrder=6;o.frustumCulled=false;o.name='Gate';o.visible=false;o.matrixWorldAutoUpdate=false;return o
 }
 
@@ -97,7 +90,7 @@ export function makeRaces(scene,chart,g,palette){
   shade??=new T.MeshLambertMaterial({name:'Best run',color:0x9fd8ff,emissive:0x2f77b0,emissiveIntensity:.7,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide})
   // Everything set and drawing, before the colour goes out of it.
   const as=Object.assign(vessel('ghost',{id:'west',x:0,z:0,yaw:0},q.hull),{fit:q.fit,active:true,anchor:false,sail:3,canvas:1,speed:10,x:m.root.position.x,z:0});for(let i=0;i<4;i++)m.update(as,i*.4,.4,()=>0,null,false,1,i*.4)
-  m.root.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh||o.material?.blending===T.AdditiveBlending||o.material?.isShaderMaterial||Array.isArray(o.material)){o.visible=false;return}o.userData.was=o.material;o.material=shade;o.castShadow=o.receiveShadow=false})
+  m.root.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh||o.material?.blending===T.AdditiveBlending||o.material?.isNodeMaterial||Array.isArray(o.material)){o.visible=false;return}o.userData.was=o.material;o.material=shade;o.castShadow=o.receiveShadow=false})
   m.root.visible=m.root.matrixWorldAutoUpdate=false;scene.add(m.root);ghost={...q,course,m}
  }
  function lay(){if(!ghost)return;ghost.m.root.traverse(o=>{if(o.userData.was)o.material=o.userData.was});ghost.m.root.removeFromParent();ghost.m.dispose();ghost=null}
