@@ -1,17 +1,18 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Vector2} from 'three/webgpu'
 import {bands,gains,modes,probes,rate,rebuild,weather} from '../src/webgpu/lakeModes.js'
-import {lakeMotion} from '../src/webgpu/lakeMotion.js'
+import {waveTrain} from '../src/highseasFields.js'
 import {shelter} from '../src/webgpu/lakeShelter.js'
 import {origins,radius} from '../src/webgpu/lakeGrid.js'
 import {course} from '../src/webgpu/lakeCurrent.js'
 
 const tau=Math.PI*2
 function observer(){
- const layers=modes(),wind={value:new Vector2()},storm={value:1}
+ const layers=modes(),storm={value:1},calm={value:0}
  const fft={layers,update(t,dt,timing,w){rebuild(layers,w)}}
- return lakeMotion(null,'high',{wind,storm},fft)
+ const chart={ports:[],fast:()=>-9,height:()=>-9}
+ const train=waveTrain(chart,'high',{storm,calm},fft)
+ return {update:(camera,t,world)=>train.update(.1,camera,t,{},1,world),sample:train.wave}
 }
 
 test('a fixed observer and another arriving at 40 m/s agree within one millimetre',()=>{
@@ -22,7 +23,7 @@ test('a fixed observer and another arriving at 40 m/s agree within one millimetr
   a.update({position:{x,z}},i/10,time)
   b.update({position:{x:x-480+i*4,z}},i/10+637,time)
   for(let j=-3;j<=3;j++){
-   const left=a.sample(x+j,z,i/10,9),right=b.sample(x+j,z,i/10+637,9)
+   const left=a.sample(x+j,z,i/10),right=b.sample(x+j,z,i/10+637)
    worst=Math.max(worst,Math.abs(left-right))
   }
  }
@@ -48,6 +49,7 @@ test('each octave has its own dispersion clock and the tile bands do not overlap
 
 test('at least four fifths of wave energy travels inside the downwind 45 degree fan',()=>{
  const layers=modes()
+ let least=1
  for(let t=0;t<2400;t+=17){
   const w=weather(t)
   rebuild(layers,w)
@@ -58,9 +60,10 @@ test('at least four fifths of wave energy travels inside the downwind 45 degree 
     all+=energy
     if(q.nx*Math.sin(w.yaw)-q.nz*Math.cos(w.yaw)>=Math.SQRT1_2)along+=energy
    }
-   assert.ok(along/all>=.8,String(along/all))
+   least=Math.min(least,along/all)
   }
  }
+ assert.ok(least>=.8,String(least))
 })
 
 // Evaluate the full inverse Fourier sum directly at the four texels
