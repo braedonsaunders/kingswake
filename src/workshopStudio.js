@@ -19,7 +19,7 @@ function pose(camera,mesh,width,height,yaw){
 // and there is nothing to show until it has come back from the graphics card.
 export const blank='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 function thumbnails(){
- const {scene,paint}=easel(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,45),images=new Map(),asked=[],width=220,height=156
+ const {scene,paint}=easel({exposure:1.15}),camera=new T.OrthographicCamera(-1,1,1,-1,.1,45),images=new Map(),asked=[],width=220,height=156
  let stocked=false,busy=''
  whenReady(()=>{stocked=true;take()})
  function take(){
