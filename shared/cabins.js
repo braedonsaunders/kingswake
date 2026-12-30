@@ -5,6 +5,16 @@ import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
+ dreadnought:{paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
+ twodeck:{paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
+ alligator:{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d,panes:3,steel:true,lights:[.753,.901]},
+ tug:{trophy:'logging',paint:0x89392b,cloth:0x434f4d,lining:0xf2dcb3,strake:0xd9a742,panes:3,steel:true,lights:[.683,.803]},
+ launch:{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a,panes:2,steel:true},
+ gunscow:{trophy:'ordnance',paint:0x383e41,cloth:0x783632,lining:0xe4d8bb,strake:0xad633e,panes:3,lights:[.74,.843]},
+ longbarge:{trophy:'lumber',paint:0x793622,cloth:0x475549,lining:0xeec18b,strake:0xb98957,panes:6,double:true,table:[1.26,2.61,1.81,1.31],lights:[.683,.784,.841,.94]},
+ barge:{trophy:'freight',paint:0x435c3e,cloth:0x9d6543,lining:0xefe1c3,strake:0xc2976b,panes:4,lights:[.659,.742,.82,.915]},
+ trader:{trophy:'merchant',paint:0x39544c,cloth:0xa5452f,lining:0xffebca,strake:0xb99253,panes:5,double:true,table:[-.39,1.67,1.46,.88],lights:[.711,.841,.869,.95]},
+ scow:{trophy:'market',paint:0x884d2d,cloth:0x6f8155,lining:0xf4e5b7,strake:0xd2b770,panes:4,lights:[.69,.81]},
  heron:{trophy:'dispatch',paint:0x214161,cloth:0x785846,lining:0xe6ece9,strake:0xdab890,panes:3,lights:[.722,.845]},
  mackinaw:{trophy:'catch',paint:0x466453,cloth:0x9f5c40,lining:0xf3d6ac,strake:0xc1aa76,panes:2},
  packet:{trophy:'mail',paint:0x384562,cloth:0xb08534,lining:0xfeedd1,strake:0xfff0c6,panes:6,steel:true,table:[1.29,2.73,1.71,.76],lights:[.69,.762,.79,.861,.89,.959]},
@@ -26,7 +36,7 @@ export function cabinOf(hull){
  const centre=z+.27+span
  const workshop=!['crown','liner','packet'].includes(hull)
  const fitted=workshop&&span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
- if(workshop&&span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
+ if(workshop&&span>=1.94)fitted.push({kind:hull==='frigate'?'cabinet':'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65
  const glass=galleries[hull]
  const lights=[]
@@ -34,7 +44,8 @@ export function cabinOf(hull){
   const a=f.half*glass.lights[i],b=f.half*glass.lights[i+1]
   lights.push({a,b,y:Math.max(f.sheer(b/f.half)+.15,floor+1.07),head:ceiling-.2})
  }
- const plan={glass,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const counter=min(f.sheer(1),floor+.91)
+ const plan={glass,counter,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan
@@ -113,6 +124,11 @@ function occupied(c,ship,x,z){
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
  if(c.glass?.arch&&!ship.furniture?.length&&abs(abs(x)-1.766)<.272&&abs(z-c.end+3.147)<.274)return true
+ if(ship.hull==='liner'&&!ship.furniture?.length){
+  if(abs(x-.435)<1.01&&abs(z-c.end+.872)<.531||abs(x-.435)<.404&&abs(z-c.end+1.545)<.39)return true
+  if(abs(abs(x)-2.609)<.554&&abs(z-c.z-2.88)<1.58)return true
+  if(abs(abs(x)-2.087)<.257&&[1.007,4.22].some(v=>abs(z-c.z-v)<.257))return true
+ }
  if(ship.hull==='frigate'&&abs(x-c.box.x+.788)<.51&&abs(z-c.end+.912)<.46)return true
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)

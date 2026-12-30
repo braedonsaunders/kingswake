@@ -6,7 +6,7 @@ import {field} from '../shared/field.js'
 // They run down to the water in sheltered folds, leaving the knobs bare.
 export function shelfSoil(x,z,h,edge){
  const cover=field(x*.049,z*.049)
- return Math.min(1,Math.max(0,(edge+17*cover-13)/7),Math.max(0,(h-.54)*1.35))
+ return Math.min(1,Math.max(0,(edge+14*cover-10)/6),Math.max(0,(h-.54)*1.6))
 }
 
 // What kind of ground each corner of a terrain tile is, for the shader:

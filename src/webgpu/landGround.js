@@ -44,7 +44,7 @@ function fracture(q,way,w,range,soilN,soilC,mineral){
  If(f.y.greaterThan(.05),()=>{b.assign(wall(q.xy,mineral))})
  const near=smoothstep(220,640,range).oneMinus().mul(w)
  soilN.addAssign(vec3(0,a.y,a.x).mul(f.x).add(vec3(b.xy,0).mul(f.y)).mul(near))
- const stain=mineral(vec2(f.x.greaterThan(f.y).select(q.z,q.x),q.y.mul(.12)).div(12)).g
+ const stain=mineral(vec2(f.x.greaterThan(f.y).select(q.z,q.x),q.y.mul(.86)).div(12)).g
  const tint=mix(vec3(.62,.6,.6),vec3(1.16,1.06,.98),smoothstep(.36,.6,stain))
  soilC.mulAssign(mix(vec3(1),tint.mul(f.dot(vec2(a.z,b.z)).mul(.5).add(1),f.dot(vec2(a.w,b.w)).mul(.6).oneMinus()),near))
 }
@@ -119,11 +119,15 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const ash=sub(1,smoothstep(.41,1.46,length(lane.sub(vec2(.45,.84))).add(scuff.mul(.42)))).toVar()
   const {soil,face,soilC,soilN,soilR,soilFar,soilEnd}=soilStart(grid.xz,range)
   const left=float(1).toVar()
-  If(steep.greaterThan(0).and(shelf.lessThan(1)),()=>{
-   face(8,grid,landN,steep.mul(.75),vec3(.8,1.08,1.7))
-   face(9,grid,landN,steep.mul(smoothstep(.45,.6,mid.a)).mul(.8),vec3(.8,.82,.86))
-   If(steep.greaterThan(.02),()=>{
-    fracture(grid,landN,steep,range,soilN,soilC,mineral)
+  If(steep.greaterThan(0),()=>{
+   // Continue the two side projections to the foot of a cliff. Moss
+   // collects on steps and gives way to pale stone in the wave wash.
+   face(8,grid,landN,steep.mul(.75),mix(vec3(.8,1.08,1.7),vec3(1.56,2.13,3.54),shelf))
+   const moss=smoothstep(.16,.58,landN.y).mul(smoothstep(.45,.6,mid.a),sub(1,shelf))
+   face(9,grid,landN,steep.mul(moss,.8),vec3(.8,.82,.86))
+   const broken=steep.mul(sub(1,shelf))
+   If(broken.greaterThan(.02),()=>{
+    fracture(grid,landN,broken,range,soilN,soilC,mineral)
    })
   })
   left.subAssign(steep)
@@ -360,11 +364,9 @@ export function shoreMaterial(pit,roads,sky,tiles){
   ribbon.assign(max(ribbon.mul(sub(1,roadNear)),max(way.mul(roadNear),ribbon.mul(.8)).mul(away)))
   soilC.assign(mix(soilC,vec3(.27,.205,.13).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
   const damp=max(sub(1,smoothstep(.02,.33,p.y.add(mul(.2,needles.r.sub(.5))))).mul(sub(1,min(1,sunk.mul(30)))),max(mire.mul(.45).mul(smoothstep(.62,.4,mid.g)),seep.mul(needles.g.mul(.32).add(.61)))).toVar()
-  // Water darkens the base of each slab and leaves a narrow chalky high mark.
-  If(ledge.greaterThan(.01),()=>{
-   const height=p.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
-   const stain=smoothstep(.32,.45,height).oneMinus()
-   const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
+  const back=ledge.mul(sub(1,steep)).toVar()
+  const height=p.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
+  If(back.greaterThan(.01),()=>{
    // Ice scoured these backs smooth. A little mica remains in broad
    // bands between the joints. Use the same strike as the low bushes.
    const strike=wave(vec2(-.2628,.6744)).add(.5).toVar()
@@ -385,9 +387,14 @@ export function shoreMaterial(pit,roads,sky,tiles){
     slab.assign(mix(slab,mix(vec3(.039,.046,.032),vec3(.225,.253,.164),needles.b),lace))
     slab.assign(mix(slab,mix(vec3(.014,.013,.019),vec3(.051,.071,.023),needles.g),split))
    })
-   slab.mulAssign(stain.mul(-.83).add(1,rim.mul(.26)))
-   soilC.assign(mix(soilC,slab,ledge))
-   soilN.assign(mix(soilN,vec3(needles.r.sub(.5),0,needles.g.sub(.5)).mul(.21),ledge))
+   soilC.assign(mix(soilC,slab,back))
+   soilN.assign(mix(soilN,vec3(needles.r.sub(.5),0,needles.g.sub(.5)).mul(.21),back))
+  })
+  // The same stain and chalky high mark cross both projections.
+  If(ledge.greaterThan(.01),()=>{
+   const stain=smoothstep(.32,.45,height).oneMinus()
+   const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
+   soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.26)).mul(ledge)))
    soilR.assign(mix(soilR,.58,ledge))
   })
   // Pond water is weak tea.

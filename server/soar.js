@@ -12,6 +12,20 @@ import {hands,aboard,helmsman} from './mates.js'
 // Looking the whole lake over from the air, and not being hurt while doing it.
 // The body stays where it was until it is set down somewhere else.
 const {hypot}=Math
+// Full throttle, at the ceiling, with climb and forward both pointing up.
+const fastest=(9+3601.6*.62)*12*4.5*Math.SQRT2
+function view(p,{x,y,z,yaw,pitch,speed}){
+ const s=p.soar
+ if(!s||![x,z].every(Number.isFinite)||x< -48000||x>easternLimit(z,48000)||Math.abs(z)>21000)return
+ // Older pages send only the two coordinates used for streaming.
+ if(!s.air&&y===undefined&&yaw===undefined&&pitch===undefined&&speed===undefined){s.eye={x,z};return}
+ if(![y,yaw,pitch,speed].every(Number.isFinite)||y<0||y>3600||speed<0||speed>fastest||Math.abs(pitch)>Math.PI/2)return
+ const now=performance.now(),q=s.air||p.travel||p.ship
+ // Bank a little time for packets arriving together, never once per packet.
+ const credit=Math.min(.8,s.credit+(now-s.at)/1000),cost=hypot(x-q.x,y-(q.y||0),z-q.z)/fastest
+ if(cost>credit)return
+ s.credit=Math.min(.04,credit-cost);s.at=now;s.air={x,y,z,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),pitch,speed}
+}
 export function soarAction(world,p,a){
  const no=text=>{world.msg(text,'',p.id);if(a.op==='land')world.emit({type:'soar',only:p.id,refused:true})},s=p.ship,chart=world.atlas
  if(a.op==='god'){
@@ -20,11 +34,13 @@ export function soarAction(world,p,a){
  }
  if(a.op==='down'){p.soar=false;return safeThaw(world,p,true)}
  if(p.flight)return no('Wait until the balloon is down')
+ if(a.op==='view')return view(p,a)
  if(a.op==='up'){
+  if(p.soar)return
   if(s?.active&&!p.travel&&(s.board||s.hp<=0))return no(s.board?'Not with hooks across':'Not while she is going down')
   leaveAngling(world,p);if(p.race)stopRace(world,p,'left')
   const steers=s?.active&&!p.travel&&helmsman(world,s)===p.id
-  p.soar={hp:p.hp,food:p.food};p.guard=p.aim=false
+  p.soar={hp:p.hp,food:p.food,credit:60/fastest,at:performance.now()};view(p,a);p.guard=p.aim=false
   // A ship with nobody at the helm waits where she is.
   if(steers)Object.assign(s,{sail:0,anchor:true,speed:0,pilot:false})
   return

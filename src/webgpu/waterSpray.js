@@ -217,7 +217,10 @@ export function steam(u){
   st.y.addAssign(patch.x.mul(.03))
   opacity.assign(smoothstep(width.mul(.71),width.mul(1.65),dist).mul(sub(1,smoothstep(.32,.5,dist.div(span)))))
   opacity.mulAssign(add(.065,mul(.15,gold)).add(mul(.44,haze)).add(mul(.12,storm)))
-  opacity.mulAssign(sub(1,nearLayer.mul(.49)))
+  // A standing veil seen from above shows its straight intersection
+  // with the water. Let the air pass carry the haze as the eye rises.
+  const up=smoothstep(5,32,cameraPosition.y)
+  opacity.mulAssign(sub(1,nearLayer.mul(.49)).mul(up.oneMinus()))
   scatter.assign(pow(max(0,dot(lightDir.xz,direction)),7))
   return mat3(cameraViewMatrix).mul(point)
  }
