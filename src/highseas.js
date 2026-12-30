@@ -8,6 +8,7 @@ import * as T from 'three/webgpu'
 import {waveTrain,excavations} from './highseasFields.js'
 import {weather} from './highseasSky.js'
 import {ripples} from './webgpu/lakeSpectrum.js'
+import {holdMask} from './webgpu/lakeHold.js'
 import {lakeMirror} from './webgpu/lakeMirror.js'
 import {lakeMaterial} from './webgpu/waterLake.js'
 import {floodMask} from './flood.js'
@@ -65,7 +66,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const cuts=excavations(chart,u)
  const landing=harbour(scene,chart,u,quality)
  const hits=strikes(u),trails=makeTrails(renderer,quality,u,field.wave)
- const trail=sternWake(u,trails)
+ const trail=sternWake(u,trails),hold=holdMask(u)
  Object.assign(u,iceUniforms())
  const roofs=overhead(renderer,scene,u),drops=spray(scene,u,quality,field.wave,chart)
  const mist=lakeSteam(scene,u,quality)
@@ -88,9 +89,11 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   material.remember(camera.position,dt)
   u.time.value=t%256
   const {x,y,z}=camera.position
-  const wet=helm.ashore&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
+  hold(g,helm,camera)
+  const overboard=helm.ashore&&!g.walker?.deck
+  const wet=overboard&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
   u.submerged.value=wet?1:0
-  u.swimming.value=helm.ashore&&(wet||g.swim)?1:0
+  u.swimming.value=overboard&&(wet||g.swim)?1:0
   mist.visible=!wet
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
