@@ -100,7 +100,7 @@ export async function province(renderer,chart,g,api){
  g.ports=chart.ports
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
- dressBeasts(renderer);bringRides(renderer)
+ dressBeasts(renderer,quality);bringRides(renderer)
  warmHarness(scene);warmStandard(scene)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
