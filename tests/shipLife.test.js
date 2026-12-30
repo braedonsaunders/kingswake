@@ -26,7 +26,7 @@ test('Each hand walks a clear path and changes stations on every hull',()=>{
    }
    assert.ok(far>.4,hull+' '+i)
    for(const prev of tracks.slice(0,i))for(const a of prev.path)for(const b of route.path)
-    assert.ok(distance(a,b)>.6,hull+' '+i)
+    assert.ok(distance(a,b)>.88,hull+' '+i)
   }
  }
 })
@@ -89,7 +89,7 @@ test('A hand climbs the rig and comes down even when called to the guns',()=>{
  assert.equal(last.job,'aim')
 })
 test('Cards require a partner and a clear space between the players',()=>{
- const s=ship('frigate',1),t=675,o=orders(s,t)
+ const s=ship('frigate',1),t=686,o=orders(s,t)
  const watch=watches(s.hull).map((_,i)=>shipLife(s,t,i,o))
  companyLife(s,t,watch,o)
  const a=watch.find(p=>p.job==='cards'),b=watch.find(p=>p.job==='deal')

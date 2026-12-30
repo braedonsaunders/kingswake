@@ -51,16 +51,19 @@ export function watches(hull){
  function route(from,x,z,l){
   if(!from)return
   const stamp=++search,queue=[from]
-  from.mark=stamp;from.back=null
+  from.mark=stamp;from.back=null;from.depth=0
   let best,score=Infinity
   for(let i=0;i<queue.length;i++){
    const a=queue[i],k=cell(a.x,a.z)
+   // Once the destination is within reach, try the next two rows
+   // for better footing. A blocked rail need not cost a full deck search.
+   if(score<1.6&&a.depth>best.depth+2)break
    const n=hypot(x-a.x,z-a.z)+(a.l===l?0:5)
    if(a.l!==.5&&n<score&&distance(a,from)>.82){score=n;best=a;if(n<.21)break}
    for(const u of directions){
     const b=grid.get(k+u)
     if(!b||b.taken||b.mark===stamp||!clear(a,b))continue
-    b.mark=stamp;b.back=a;queue.push(b)
+    b.mark=stamp;b.back=a;b.depth=a.depth+1;queue.push(b)
    }
   }
   if(!best)return
@@ -93,7 +96,11 @@ export function watches(hull){
   for(const [j,p] of path.entries()){
    if(j)long+=distance(p,path[j-1])
    p.at=long
-   for(const q of spots)if(abs(q.z-p.z)<.7&&distance(p,q)<.67)q.taken=true
+   const k=cell(p.x,p.z)
+   for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){
+    const q=grid.get(k+u*256+v)
+    if(q&&distance(p,q)<.89)q.taken=true
+   }
   }
   const start=path[0],end=path.at(-1)
   const gunner=abs(start.z-gz)<.85&&abs(start.x-x)<.9&&!tracks.some(o=>o.gunner&&o.bank===bank&&o.gun===gun)
@@ -209,7 +216,7 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
  }
  const q=along(track,at,returning)
  q.at=at;q.time=t;q.wet=o.wet;q.track=track
- q.walk=moving?.64:0
+ q.walk=moving?.64:0;q.returning=returning
  q.job=moving?o.fight?'powder':i===2&&!back?'cask':'walk':duty(s,t,i,q,track,o,back,turn)
  // The climber must also come down when a squall or a shot
  // interrupts the climb. Never jump straight back to the deck.
@@ -227,37 +234,51 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
  return q
 }
 
-// A person coming along the narrow side of the mast has priority. Try
-// the side first, then wait a few boards back, clear of the next hand.
+// A walker can wait one tread back where the deck narrows. Look
+// ahead far enough to leave room for a swinging elbow or a cask.
 export function makeRoom(hull,watch,players){
- if(!players.length)return
  const d=hullPlan(hull)
- for(const q of watch){
+ for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
   if(q.lower||q.height){
    if(players.some(p=>distance(q,p)<.55))q.hidden=true
    continue
   }
-  const clear=a=>players.every(p=>distance(p,a)>.73)&&watch.every(p=>!p||p===q||p.hidden||distance(p,a)>.81)
+  let blocker,gap=1.68
   for(const p of players){
-   const gap=distance(p,q)
-   if(gap>1.68)continue
-   q.look=atan2(q.x-p.x,q.z-p.z)
-   if(gap>1.18)continue
+   const r=distance(q,p)
+   if(r<gap){gap=r;blocker=p}
+  }
+  if(blocker)q.look=atan2(q.x-blocker.x,q.z-blocker.z)
+  if(gap>1.18){
+   if(!q.walk)continue
+   blocker=watch.find((p,j)=>p&&p!==q&&!p.hidden&&(!p.walk||j<i)&&
+    abs(p.z-q.z)<1&&distance(q,p)<.94)
+   if(!blocker)continue
+   gap=distance(q,blocker)
+  }
+  const clear=a=>players.every(p=>distance(p,a)>.73)&&watch.every(p=>!p||p===q||p.hidden||distance(p,a)>.81)
+  let step
+  if(q.walk){
+   for(const n of q.track.path){
+    const back=(q.at-n.at)*(q.returning?-1:1)
+    if(back>0&&back<1.35&&distance(n,blocker)>gap&&clear(n)&&(!step||distance(q,n)<distance(q,step)))step=n
+   }
+  }
+  if(!step&&players.includes(blocker)){
    const reach=min(.98,1.4-gap)
-   let step
    for(const a of [q.look,q.look+.8,q.look-.8,q.look+1.5,q.look-1.5]){
     const n={x:q.x,y:q.y,z:q.z}
     d.pacing(n,sin(a)*reach,cos(a)*reach)
-    if(clear(n)&&distance(n,p)>gap){step=n;break}
+    if(clear(n)&&distance(n,blocker)>gap){step=n;break}
    }
-   if(!step)for(const n of q.track.path){
-    if(clear(n)&&(!step||distance(q,n)<distance(q,step)))step=n
+   if(!step&&gap<.73)for(const n of q.track.path){
+    if(clear(n)&&distance(n,q)<1.4&&(!step||distance(q,n)<distance(q,step)))step=n
    }
-   if(step){
-    q.x=step.x;q.y=step.y;q.z=step.z;q.job='wait';q.walk=0;q.progress=null
-   }else if(gap<.58)q.hidden=true
-   break
+   if(!step&&gap<.58)q.hidden=true
+  }
+  if(step){
+   q.x=step.x;q.y=step.y;q.z=step.z;q.job='wait';q.walk=0;q.progress=null
   }
  }
 }
@@ -315,10 +336,10 @@ function below(s,i,q,o){
 // narrow boat there is only room for the conversation.
 export function companyLife(s,t,watch,o){
  if(o.fight||o.repair||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null)return
- const time=(t+abs(s.id)*3.7)%84,cards=time<12
+ const time=(t+abs(s.id)*3.7)%84,cards=time<24
  if(!cards&&(time<40||time>51))return
  const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
- const resting=p=>p&&!p.walk&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'
+ const resting=p=>p&&!p.walk&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
  for(let i=0;i<watch.length;i++){
   const a=watch[i]
   if(!resting(a))continue

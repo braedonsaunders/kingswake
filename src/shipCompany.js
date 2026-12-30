@@ -144,8 +144,8 @@ export function company(root,s,k,deck,detail,wheel){
   }
   const o=orders(s,t,list,day)
   const watch=folk.map((p,i)=>s.hp>0&&i<s.crew&&shipLife(s,t,i,o,p.last))
-  companyLife(s,t,watch,o)
   makeRoom(s.hull,watch,players)
+  companyLife(s,t,watch,o)
   folk.forEach((p,i)=>{
    const g=p.group,q=watch[i]
    p.last=q
