@@ -2948,9 +2948,10 @@ export default [
    {
     id: "sledge",
     type: "sledge",
+    custom: "sleigh-runners",
     x: 0,
     z: 0,
-    a: 1.25
+    a: 0
    },
    {
     id: "sawhorse",
@@ -2981,7 +2982,8 @@ export default [
     id: "pace-runners",
     do: "measure",
     x: 0,
-    z: 0.9,
+    z: 1.8,
+    sound: "clatter",
     feet: 12,
     shared: true,
     label: "Pace the iron sleigh runners",
@@ -3010,8 +3012,8 @@ export default [
   finds: [
    {
     id: "sleighbox",
-    x: 1.2,
-    z: 1.2,
+    x: 2.8,
+    z: -0.6,
     y: 0.6,
     label: "Lift the lid of the teamster’s chest",
     text: "Still dry inside the sleigh box: a heavy iron chain bar, a bottle of pine-tar hoof dressing, and a roll of oiled woollen cloth.",
