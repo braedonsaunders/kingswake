@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import zlib from 'node:zlib'
 import {Tailor} from '../src/tailor.js'
 import {garments,tall,wide} from '../src/kinds.js'
-import {complexion} from '../src/cloth.js'
+import {vec3,uniform} from 'three/tsl'
+import {teeth} from '../src/webgpu/livingFace.js'
 
 const kinds={i1:Int8Array,u1:Uint8Array,i2:Int16Array,u2:Uint16Array,i4:Int32Array,u4:Uint32Array,f4:Float32Array}
 function loadFolk(p){
@@ -75,14 +76,17 @@ test('furboots stay clean without leg poke-through',()=>{
 })
 
 test('mouth and teeth shader uses individual tooth shading and avoids white-bar blowout in solo and crowd shaders',()=>{
- const base='#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <normal_fragment_maps>\n#include <lights_fragment_end>'
- const solo={fragmentShader:base},crowd={fragmentShader:base}
- complexion(solo,{fine:true,many:false})
- complexion(crowd,{fine:false,many:true})
- for(const [tag,s] of [['solo',solo],['crowd',crowd]]){
-  assert.ok(!s.fragmentShader.includes('diffuseColor.rgb*1.5+vec3(.085'),`${tag} should not blow out teeth`)
-  assert.ok(s.fragmentShader.includes('groove'),`${tag} should shade individual tooth grooves`)
-  assert.ok(s.fragmentShader.includes('corner'),`${tag} should darken teeth toward mouth corners`)
+ const lip=uniform(.75),light=uniform(.45)
+ for(const fine of [true,false]){
+  const {colour,depth}=teeth(vec3(.28),vec3(.01,.74,-.15),light,fine?lip:null)
+  const nodes=new Set()
+  colour.traverse(n=>nodes.add(n))
+  assert.equal(nodes.has(lip),fine,'only a close face knows the lip height')
+  assert.ok(Array.from(nodes).some(n=>n.method==='sin'),'individual grooves break up the ivory')
+  assert.ok(Array.from(nodes).some(n=>n.op==='*'&&n.bNode.value===1.25),'keep the reduced ivory gain')
+  const shade=new Set()
+  depth.traverse(n=>shade.add(n))
+  assert.ok(shade.has(light))
+  assert.ok(Array.from(shade).some(n=>nodes.has(n)&&n.method==='smoothstep'&&n.aNode.value===.024&&n.bNode.value===.003),'corners darken both colour and reflected light')
  }
- assert.ok(!crowd.fragmentShader.includes('beardAt'), 'crowd shader must not reference solo-only beardAt uniform')
 })
