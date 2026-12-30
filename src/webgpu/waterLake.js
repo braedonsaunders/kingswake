@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenCoordinate,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,fwidth,log2,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniformArray,uniform,mat3} from 'three/tsl'
 import {cloudSun,cloudBand,dither} from '../light.js'
-import {waveCount} from '../highseasFields.js'
+import {windWaves,swell} from './lakeWaves.js'
 import {projectCloud as cloudPoint} from '../cloudShade.js'
 import {inputs,painted} from './water.js'
 import {iceField} from './waterIce.js'
@@ -29,10 +29,13 @@ export function lakeMaterial(u,quality,cast){
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,coast,bed,wake,wakeWindow,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow coast bed wake wakeWindow train swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,haze,clouds,gold,shear,flash,aloft,radiance,submerged,aurora,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence haze clouds gold shear flash aloft radiance submerged aurora iceLevel')
+ const {river,seaPower}=inputs(u,'river seaPower')
+ const long=swell(u),short=windWaves(u)
+ const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),bottom=varyingProperty('vec2')
  const {iceBelow,iceStill}=iceField(u)
  const {vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight,boreal}=skyLight(u,5)
  const {whitewater,suds}=frothAt(u)
- const echoTrace=reflections(u,quality==='high'?22:detailed?14:0)
+ const echoTrace=reflections(u,quality==='high'?10:detailed?6:0)
  const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const relative=varyingProperty('vec3'),slopeHeight=varyingProperty('vec3'),rise=varyingProperty('float'),frozen=varyingProperty('float')
  const lakeShadow=detailed?shadow(cast,relative):()=>float(1)
@@ -108,47 +111,57 @@ export function lakeMaterial(u,quality,cast){
   })
   return c
  })
- const waves=(train,time,current)=>{
+ const waves=(train,time,current,age)=>{
   const chill=float(0).toVar()
   const p=positionGeometry.xz.toVar()
   const r=length(p).toVar()
   const soundings=depthAt(p,r).toVar()
   const depth=soundings.x.toVar(),shore=soundings.y.toVar()
-  const gain=add(.1,mul(.9,smoothstep(-.03,4.2,depth))).toVar()
-  const slope=vec2(0).toVar()
-  const h=float(0).toVar(),tip=float(0).toVar()
-  Loop(waveCount,({i})=>{
-   const q=train.element(i).toVar()
-   const k=length(q.xy).toVar()
-   const phase=dot(q.xy,p).add(q.z).toVar()
-   const s=sin(phase).toVar()
-   const band=sub(1,smoothstep(36,111,r.mul(k))).toVar()
-   const a=q.w.mul(gain).toVar()
-   h.addAssign(a.mul(band).mul(s.add(mul(.09,mul(2,s).mul(s).sub(1)))))
-   slope.subAssign(a.mul(cos(phase)).mul(add(1,mul(.36,s))).mul(q.xy,band))
-   tip.addAssign(s.mul(band,k).mul(q.w))
-  })
-  // Shoaling wavelets turn parallel to the real beach. Their vertical
-  // travel makes the waterline advance across the sloping ground.
-  If(r.lessThan(38).and(abs(shore).lessThan(1.43)),()=>{
-   const phase=mul(7,shore).add(time.mul(PI2,102 / 256)).toVar()
-   const a=mul(.054,energy).mul(sub(1,smoothstep(.14,1.43,abs(shore)))).mul(sub(1,smoothstep(24,38,r))).toVar()
-   h.subAssign(a.mul(sin(phase)))
-   const uv=p.mul(detailWindow.z).add(detailWindow.xy).toVar()
-   const pixel=vec2(div(1,float(coast.size().x)),0).toVar()
-   const sides=vec2(coast.sample(uv.add(pixel.xy)).g.sub(coast.sample(uv.sub(pixel.xy)).g),coast.sample(uv.add(pixel.yx)).g.sub(coast.sample(uv.sub(pixel.yx)).g)).toVar()
-   const gradient=clamp(sides.mul(255,detailWindow.w).mul(detailWindow.z).div(mul(2,pixel.x)),-.45,.45).toVar()
-   slope.addAssign(mul(7,a).mul(cos(phase)).mul(gradient))
+  const w=long(train,p,r,shore,age,p.y.add(cameraPosition.z))
+  const shift=short.displace(p,r,w,inRiver)
+  const {h,slope,tip}=w
+  if(current){heightAt.assign(w.gain);bottom.assign(soundings)}
+  If(inRiver.greaterThan(0),()=>{
+   const gain=add(.1,mul(.9,smoothstep(-.03,4.2,depth))).toVar()
+   const slope=vec2(0).toVar()
+   const h=float(0).toVar(),tip=float(0).toVar()
+   Loop(u.river.value.length,({i})=>{
+    const q=river.element(i).toVar()
+    const k=length(q.xy).toVar()
+    const phase=dot(q.xy,p).add(q.z).toVar()
+    const s=sin(phase).toVar()
+    const band=sub(1,smoothstep(36,111,r.mul(k))).toVar()
+    const a=q.w.mul(gain).toVar()
+    h.addAssign(a.mul(band).mul(s.add(mul(.09,mul(2,s).mul(s).sub(1)))))
+    slope.subAssign(a.mul(cos(phase)).mul(add(1,mul(.36,s))).mul(q.xy,band))
+    tip.addAssign(s.mul(band,k).mul(q.w))
+   })
+   // Shoaling wavelets turn parallel to the real beach. Their vertical
+   // travel makes the waterline advance across the sloping ground.
+   If(r.lessThan(38).and(abs(shore).lessThan(1.43)),()=>{
+    const phase=mul(7,shore).add(time.mul(PI2,102 / 256)).toVar()
+    const a=mul(.054,energy).mul(sub(1,smoothstep(.14,1.43,abs(shore)))).mul(sub(1,smoothstep(24,38,r))).toVar()
+    h.subAssign(a.mul(sin(phase)))
+    const uv=p.mul(detailWindow.z).add(detailWindow.xy).toVar()
+    const pixel=vec2(div(1,float(coast.size().x)),0).toVar()
+    const sides=vec2(coast.sample(uv.add(pixel.xy)).g.sub(coast.sample(uv.sub(pixel.xy)).g),coast.sample(uv.add(pixel.yx)).g.sub(coast.sample(uv.sub(pixel.yx)).g)).toVar()
+    const gradient=clamp(sides.mul(255,detailWindow.w).mul(detailWindow.z).div(mul(2,pixel.x)),-.45,.45).toVar()
+    slope.addAssign(mul(7,a).mul(cos(phase)).mul(gradient))
+   })
+   w.h.assign(mix(w.h,h,inRiver))
+   w.slope.assign(mix(w.slope,slope,inRiver))
+   w.tip.assign(mix(w.tip,tip,inRiver))
   })
   const trail=washAt(p).toVar()
   const bow=bowAt(localHull(p)).toVar()
   const raised=mul(.27,min(1,size.y.mul(.64))).mul(bow.x).add(mul(.124,trail.g)).add(cannonWash(p).g).toVar()
   const crest=tip.toVar()
   const swell=vec3(slope,h).toVar()
-  const relative=vec3(p.x,h.add(raised).sub(cameraPosition.y),p.y).toVar()
+  const relative=vec3(p.x.add(shift.x),h.add(raised).sub(cameraPosition.y),p.y.add(shift.y)).toVar()
   // No swell runs far under a frozen lake, and there it stands a hand lower.
-  If(iceLevel.greaterThan(.05),()=>{
-   const still=select(r.lessThan(8000),iceStill(iceBelow(p)),.94).toVar()
+  If(iceLevel.greaterThanEqual(.055),()=>{
+   const still=select(r.lessThan(8000),iceStill(iceBelow(p)),.94).div(.94).saturate().toVar()
+   relative.xz.assign(mix(relative.xz,p,still))
    swell.mulAssign(still.oneMinus())
    crest.mulAssign(still.oneMinus())
    relative.y.assign(mix(relative.y.add(cameraPosition.y),float(-.13).sub(mul(.0002,r)),still).sub(cameraPosition.y))
@@ -157,8 +170,8 @@ export function lakeMaterial(u,quality,cast){
   // Keep the first few facets on the correct side of the near clip
   // plane as a swimmer crosses the surface, without flattening the lake.
   If(swimming.greaterThan(.5).and(r.lessThan(2)),()=>{
-   const y=cameraPosition.y.toVar()
-   const gap=select(y.lessThan(0),1,-1).mul(max(.075,abs(y))).toVar()
+   const y=cameraPosition.y.sub(h).toVar()
+   const gap=select(submerged.greaterThan(.5),1,-1).mul(max(.075,abs(y))).toVar()
    relative.y.assign(mix(gap,relative.y,max(smoothstep(.3,2,r),smoothstep(.08,.61,abs(y)))))
   })
   if(current){rise.assign(crest);slopeHeight.assign(swell);frozen.assign(chill)}
@@ -364,7 +377,7 @@ export function lakeMaterial(u,quality,cast){
   const range=length(relative).toVar()
   const eye=relative.negate().div(max(range,.001)).toVar()
   const r=length(p).toVar()
-  const bedDepth=depthAt(p,r).toVar()
+  const bedDepth=vec2(bottom).toVar()
   // Under a hill, or under the floor of a pond, there is no lake.
   If(bedDepth.y.lessThan(-4.6),()=>{
    Discard()
@@ -392,16 +405,12 @@ export function lakeMaterial(u,quality,cast){
   const fetch=smoothstep(0,3.8,depth).toVar()
   const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
   rough.mulAssign(sub(1,mul(.62,frozen)))
-  const shortWaves=capillary(p,rough).toVar()
-  // Move the unresolved short swells into a filtered slope field, before
-  // the underlying triangles become too large to carry them.
-  const transverse=vec2(wind.y.negate(),wind.x).toVar()
-  const stretched=vec2(dot(p,transverse),dot(p,wind)).add(driftUV).toVar()
-  const farSlope=ripples.sample(stretched.div(128).sub(time.mul(vec2(.00390625,.0390625)))).bias(-1.1).rg.sub(.502).toVar()
-  const beyond=ripples.sample(stretched.div(256).sub(time.mul(vec2(-.0078125,.02734375)))).bias(-1.4).ba.sub(.502).toVar()
-  farSlope.assign(farSlope.mul(.39).add(beyond.mul(.29)))
-  const sea=smoothstep(18,91,r).mul(sub(1,smoothstep(400,2300,r))).toVar()
-  const slope=slopeHeight.xy.add(shortWaves).add(sea.mul(farSlope.x.mul(transverse).add(farSlope.y.mul(wind))).mul(rough)).toVar()
+  const chop=short.textureAt(p,range,heightAt,gust.r,frozen,inRiver)
+  const slope=slopeHeight.xy.add(chop.slope).toVar()
+  const blur=chop.rough.toVar()
+  If(r.lessThan(22).or(inRiver.greaterThan(0)),()=>{
+   slope.addAssign(capillary(p,rough).mul(max(inRiver,smoothstep(4,22,r).oneMinus()),frozen.oneMinus()))
+  })
   If(rain.greaterThan(.001).and(r.lessThan(31)),()=>{
    slope.addAssign(rainRipple(uv).mul(rain,.204).mul(exposed).mul(sub(1,smoothstep(6,31,r))))
   })
@@ -438,7 +447,7 @@ export function lakeMaterial(u,quality,cast){
    c.addAssign(vec3(.29,.53,.47).mul(day).mul(saturate(blow)).mul(fine.g))
    result.assign(mix(vec4(air,1),vec4(c,1),exp(range.negate().mul(range,visibility).mul(visibility))))
   }).Else(()=>{
-   const facing=saturate(dot(eye,normal)).toVar()
+   const facing=mix(abs(dot(eye,normal)),abs(eye.y).add(blur.mul(.1)),blur.mul(.68)).saturate().toVar()
    const reflected=reflect(eye.negate(),normal).toVar()
    const mirror=reflection(reflected,eye,range,cells.g).toVar()
    If(harbourFade.greaterThan(0),()=>{
@@ -457,15 +466,15 @@ export function lakeMaterial(u,quality,cast){
     // Real ships, piles and people, traced in the last picture. The sky and
     // the far shore above still answer wherever the picture has nothing.
     // From the air the last picture has only the tops of things in it.
-    If(range.lessThan(420).and(relative.y.greaterThan(-60)),()=>{
+    If(range.lessThan(150).and(relative.y.greaterThan(-60)),()=>{
      const smoothNormal=normalize(vec3(slope.x.mul(.7),1,slope.y.mul(.7))).toVar(),way=reflect(eye.negate(),smoothNormal).toVar()
      way.y.assign(abs(way.y).add(.004))
      const seen=echoTrace(relative,way,dither(pixel)).toVar()
-     mirror.assign(mix(mirror,seen.rgb,seen.a.mul(sub(1,smoothstep(260,420,range))).mul(smoothstep(-60,-25,relative.y))))
+     mirror.assign(mix(mirror,seen.rgb,seen.a.mul(sub(1,smoothstep(75,150,range))).mul(smoothstep(-60,-25,relative.y))))
     })
    }
    // Schlick, eased off where unresolved waves turn facets towards the eye.
-   const fresnel=add(.02,mul(.98,pow(facing.oneMinus(),5)).div(add(1,mul(.55,smoothstep(8,240,range)).mul(rough)))).toVar()
+   const fresnel=facing.oneMinus().pow(5).mul(blur.mul(-.32).add(.78)).add(.035).toVar()
    // From above, the far side of every wavelet still carries some sky.
    fresnel.addAssign(aloft.mul(add(.012,mul(.05,gust.g).mul(fetch))).mul(smoothstep(30,120,range)))
    const deep=smoothstep(.12,6.9,depth.add(mul(.87,gust.r.sub(.5)))).toVar()
@@ -497,12 +506,11 @@ export function lakeMaterial(u,quality,cast){
    body.addAssign(frozen.oneMinus().mul(shallow).mul(deep.oneMinus()).mul(sunlit,day).mul(mul(.25,caustic).add(mul(.12,cells.g))))
    // Thin, backlit crests scatter more green than deep troughs.
    const scatter=smoothstep(-.06,.32,slopeHeight.z).mul(pow(max(0,dot(eye.negate(),lightDir)),2)).toVar()
-   body.addAssign(vec3(.012,.071,.058).mul(scatter.add(.05)).mul(sunlit).mul(add(.08,mul(.92,day))).mul(sub(1,mul(.71,storm))))
+   body.addAssign(vec3(.049,.101,.032).mul(scatter.add(.05)).mul(sunlit).mul(add(.08,mul(.92,day))).mul(sub(1,mul(.71,storm))))
    const colour=mix(body,mirror.mul(vec3(.93,.97,1)),fresnel).toVar()
    const halfRay=normalize(eye.add(lightDir)).toVar()
    const gloss=saturate(dot(normal,halfRay)).toVar()
-   const blur=smoothstep(12,160,range).toVar()
-   const glitter=pow(gloss,mix(1970,253,blur)).mul(mix(4.8,.64,blur)).add(pow(gloss,108).mul(.162)).toVar()
+   const glitter=pow(gloss,mix(3650,145,blur)).mul(mix(8,.32,blur)).add(pow(gloss,108).mul(.162)).toVar()
    sunlit.mulAssign(cloudBand.z)
    glitter.mulAssign(sunlit.mul(occlusion.oneMinus()))
    colour.addAssign(radiance.mul(glitter))
@@ -543,7 +551,14 @@ export function lakeMaterial(u,quality,cast){
    const spill=breaker.mul(add(.3,mul(.42,cells.r)).add(mul(.5,fine.r.sub(.5))).add(mul(.14,eddy.b))).toVar(),veil=worn.mul(add(.27,mul(.3,eddy.b)).add(mul(.16,fine.g))).toVar()
    const cap=suds(uv.mul(1.63).add(slope.mul(.7)),time.mul(vec2(-.0039,.0059)),max(spill,veil)).toVar()
    cap.mulAssign(mix(.34,.96,smoothstep(.12,.42,spill)).mul(add(.8,mul(.36,fine.b))))
-   foam.assign(max(foam,cap))
+   const across=vec2(wind.y.negate(),wind.x)
+   const rows=vec2(dot(uv,wind),dot(uv,across))
+   const line=turbulence.sample(rows.mul(vec2(.0078125,.125)).sub(vec2(time.mul(.01171875),0))).r
+   const cluster=smoothstep(.32,.68,gust.r.add(line.sub(.5).mul(.66)))
+   const wash=chop.foam.mul(1.51).add(breaker.mul(.68),line.sub(.5).mul(.71))
+   const white=wash.mul(cluster.mul(1.19).add(.31),seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus())
+   const streak=suds(uv.add(slope.mul(.33)),wind.mul(time.mul(-.01953125)),white.saturate())
+   foam.assign(max(foam,max(cap.mul(inRiver),streak.mul(smoothstep(.04,.3,white),smoothstep(42,380,range).mul(.62).oneMinus()))))
    colour.assign(mix(colour,vec3(.04,.118,.118).mul(add(.16,mul(.84,day))).mul(sub(1,mul(.74,storm))).add(colour.mul(.45)),mul(.58,smoothstep(.05,.75,breaker.add(mul(.22,worn)))).mul(sub(1,smoothstep(90,420,range)))))
    // Broken bubbles keep the water behind a hull milky for a while.
    foam.assign(max(foam,mul(.2,trail.r).mul(add(.56,mul(.8,fine.r))).mul(sub(1,mul(.9,frozen)))))
@@ -583,12 +598,13 @@ export function lakeMaterial(u,quality,cast){
   side:T.DoubleSide,forceSinglePass:true
  })
  m.uniforms=u
- const before=uniformArray(u.train.value.map(q=>q.clone())),last=uniform(0)
+ const before=uniformArray(u.train.value.map(q=>q.clone())),last=uniform(0),age=uniform(0)
  // The grid follows the eye. Carry the old phase forward to the new
  // grid origin, so moving the eye alone does not move the waves.
  let x=0,z=0
- m.remember=eye=>{
-  for(let i=0;i<waveCount;i++){
+ m.remember=(eye,dt)=>{
+  age.value=dt
+  for(let i=0;i<u.train.value.length;i++){
    const q=before.array[i].copy(u.train.value[i])
    q.z+=q.x*(eye.x-x)+q.y*(eye.z-z)
   }
@@ -596,9 +612,9 @@ export function lakeMaterial(u,quality,cast){
   last.value=u.time.value
  }
  m.vertexNode=Fn(()=>{
-  relative.assign(waves(train,time,true))
+  relative.assign(waves(train,time,true,float(0)))
   positionLocal.assign(relative.add(cameraPosition))
-  if(detailed)positionPrevious.assign(waves(before,last,false).add(cameraPosition))
+  if(detailed)positionPrevious.assign(waves(before,last,false,age).add(cameraPosition))
   return cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(relative),1))
  })()
  m.outputNode=lake()

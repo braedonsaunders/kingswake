@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {positionGeometry,cameraPosition,cameraViewMatrix,cameraWorldMatrix,cameraProjectionMatrix,positionPrevious,positionLocal,screenSize,instanceIndex,modelViewMatrix,varying,vec2,uniform,Fn,vec4,varyingProperty,property,attribute,step,add,mul,ceil,div,fract,sqrt,mix,mat3,vec3,clamp,max,sin,sub,smoothstep,dot,select,length,abs,float,If,normalize,floor,Loop,pow,mod} from 'three/tsl'
-import {waveCount} from '../highseasFields.js'
+import {swell} from './lakeWaves.js'
 import {frames} from './land.js'
 import {inputs,painted,read} from './water.js'
 
@@ -127,6 +127,7 @@ export function fallingRain(u){
 }
 
 export function spindrift(u){
+ const sample=swell(u)
  const {train,detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'train detailWindow coast pointScale energy wind turbulence day flash')
  const opacity=varyingProperty('float'),diameter=property('float')
  const seed=attribute('seed','vec3'),life=attribute('life','float'),across=varyingProperty('vec2'),patchUV=varyingProperty('vec2')
@@ -136,15 +137,9 @@ export function spindrift(u){
   const rate=floor(add(256,mul(145,life))).div(256).toVar()
   const age=fract(seed.z.add(time.mul(rate))).toVar()
   const t=age.div(rate).toVar()
-  const h=float(0).toVar(),tip=float(0).toVar()
-  Loop(waveCount,({i})=>{
-   const q=train.element(i).toVar()
-   const k=length(q.xy).toVar()
-   const s=sin(dot(p,q.xy).add(q.z).add(t.mul(sqrt(mul(9.81,k))))).toVar()
-   h.addAssign(q.w.mul(s.add(mul(.09,mul(2,s).mul(s).sub(1)))))
-   tip.addAssign(q.w.mul(k,s))
-  })
-  const depth=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).r.mul(255).sub(84).mul(detailWindow.w).toVar()
+  const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
+  const depth=sounding.x
+  const {h,tip}=sample(train,p,dist,sounding.y,t,p.y.add(cameraPosition.z))
   const radius=smoothstep(3,8,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
   const exposed=smoothstep(.136,.309,tip).mul(smoothstep(1.2,4,depth)).toVar()
   const blow=smoothstep(1.19,1.83,energy).mul(exposed,radius).toVar()

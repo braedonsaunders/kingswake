@@ -90,7 +90,7 @@ function shoreTileJob(chart,mat,x,z,size,n,net){
   geo.setIndex(new T.BufferAttribute(net.indices,1))
   geo.computeBoundingSphere()
   const mesh=new T.Mesh(geo,mat)
- mesh.onAfterRender=uploadedVertices
+  if(high< -4)mesh.onAfterRender=uploadedVertices
   if(high< -4)mesh.layers.set(1)
   mesh.position.set(x,0,z);mesh.updateMatrix();mesh.matrixAutoUpdate=false
   mesh.receiveShadow=size<=512

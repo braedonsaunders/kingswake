@@ -7,13 +7,13 @@ const ease=(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 // The long band has no repeat distance. Take one direction and frequency
 // from each strip of the spectrum and give its phase to both ship and lake.
 // The shorter FFT waves already account for part of the measured height.
-export function trainAt(sea,shortHeight,quality,field,eyeX,eyeZ){
+export function components(sea,shortHeight,quality){
  const count={low:10,balanced:16,high:24}[quality]
  const rng=seeded(7971),depth=max(.6,sea.depth),peak=tau/max(1.62,sea.period)
  const last=sqrt(9.81*tau/3.01*tanh(depth*tau/3.01))
  const start=min(peak*.69,last*.79)
  let variance=0
- const train=[],waves=[]
+ const waves=[]
  for(let i=0;i<count;i++){
   const omega=start*(last/start)**((i+.15+rng()*.7)/count),f=omega/peak
   const gain=exp(-.5*((f-1)/(f<1?.07:.09))**2)
@@ -26,11 +26,16 @@ export function trainAt(sea,shortHeight,quality,field,eyeX,eyeZ){
   }
   const angle=sea.direction+(rng()+rng()+rng()-1.5)*(.55+.3*min(1,f-1))
   const q=new Vector4(k*sin(angle),-k*cos(angle),0,sqrt(power))
-  train.push(q);waves.push({q,k,omega,phase:rng()*tau})
+  waves.push({q,k,omega,phase:rng()*tau})
   variance+=.5*power*(1+.09**2)
  }
  const scale=sqrt(max(0,sea.height**2-shortHeight**2)/max(1e-12,variance))/4
- for(const q of train)q.w*=scale
+ for(const {q} of waves)q.w*=scale
+ return waves
+}
+
+export function trainAt(sea,shortHeight,quality,field,eyeX,eyeZ){
+ const waves=components(sea,shortHeight,quality),train=waves.map(w=>w.q)
  function update(t){
   for(const {q,phase,omega} of waves)q.z=(phase-omega*t)%tau
  }

@@ -1,3 +1,4 @@
+import {ride} from './webgpu/lakeMotion.js'
 import {uniform} from 'three/tsl'
 import {ghost} from './webgpu/placesShips.js'
 import * as T from 'three'
@@ -176,8 +177,9 @@ export function makeSteamer(scene,chart,g,palette){
   last=s
   const {root,wheel,rock,glows,blaze,reek,far}=ship,t=g.clock,on=k>.004
   root.visible=on;if(!on)return
-  const y=wave?wave(s.x,s.z,t):0
-  root.position.set(s.x,y*.6+.1,s.z);root.rotation.set(.012*sin(t*.7),-s.yaw,.02*sin(t*.53),'YXZ')
+  const motion=ride(wave,s.x,s.z,s.yaw,40,10,t)
+  root.position.set(s.x,motion.y+.1,s.z);root.rotation.set(motion.pitch,-s.yaw,motion.roll*.44,'YXZ')
+  if(s.speed)g.trails?.pass('ghost',s.x,s.z,s.yaw,s.speed,40,10,{wheels:1})
   turn+=dt*s.speed/2.9;wheel.rotation.x=-turn;rock.rotation.x=.24*sin(turn)
   const night=1-(g.day??1),fire=s.fire*k
   power.k.value=smoothstep(k,0,.92);power.fire.value=s.fire;power.clock.value=t%1000;power.rim.value=(.35+.65*night)*(1-s.fire);power.lamps.value=(.35+1.7*night)*(s.fog?1.6:1)

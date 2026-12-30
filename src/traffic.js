@@ -1,3 +1,4 @@
+import {ride} from './webgpu/lakeMotion.js'
 import {distantBoats} from './webgpu/placesShips.js'
 import {lanternLight} from './webgpu/placesEffects.js'
 import {deckLoad} from '../shared/barges.js'
@@ -193,9 +194,9 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   near.forEach((l,i)=>{
    const {o,s}=l,c=craft[o.k];if(i>=close+(l.rig?1:0)){if(l.rig)strip(l);far_(l,t);return}
    if(!l.rig){if(built++){far_(l,t);return}rig(l)}
-   const wave=g.seaWave,f=cos(l.yaw),e=sin(l.yaw),h=(X,Z)=>(wave?.(l.x+f*X-e*Z,l.z+e*X+f*Z,t)||0),a=h(0,-c.L*.36),b=h(0,c.L*.36),q=h(-c.B*.5,0),p=h(c.B*.5,0),heavy=c.L>12?.55:.85,rock=frozen(s)?0:1
+   const motion=ride(g.seaWave,l.x,l.z,l.yaw,c.L,c.B,t),heavy=c.L>12?.55:.85
    l.roll*=exp(-dt*.7);const sail=o.k==='yawl'||o.k==='racer'||o.k==='packet'||o.k==='trader'
-   const pitch=atan2(a-b,c.L*.72)*heavy+.012*rock*sin(t*1.1+l.lift),roll=atan2(p-q,c.B)*heavy*.6+.022*rock*sin(t*1.27+l.lift)+(sail?-.075*s.way*(o.k==='racer'?1.9:1):0)+l.roll*sin(t*5.2),y=(a+b+p+q)/4*(c.L>12?.7:1)
+   const pitch=motion.pitch*heavy,roll=motion.roll*heavy*.6+(sail?-.075*s.way*(o.k==='racer'?1.9:1):0)+l.roll*sin(t*5.2),y=motion.y
    const sink=founder(l.damage,time,max(c.B*1.5,c.L*.49))
    const r=l.rig.root;r.position.set(l.x,y-sink.drop,l.z);r.rotation.set(pitch,-l.yaw,roll+sink.roll,'YXZ');r.updateMatrixWorld(true)
    if(l.rig.wick)l.rig.wick.visible=day<.75&&!frozen(s)

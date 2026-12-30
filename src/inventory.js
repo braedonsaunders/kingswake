@@ -8,13 +8,13 @@ import {eldest} from './dress.js'
 import {nearby,burden,cargoKeys,suppliesAt} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
-import {tools,names} from '../shared/rules.js'
+import {tools} from '../shared/rules.js'
 import {settle,arrange,place,lift,sorted,weightOf,weigh,across,rowsFor,half} from '../shared/slots.js'
 import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,gradeOf,titleOf,piecePower,wearing,armourKeys} from '../shared/armour.js'
-import {contents,racked,gearName,stowable} from '../shared/gear.js'
-import {materials} from '../shared/workshop.js'
+import {contents,racked,stowable} from '../shared/gear.js'
+import {nameOf} from './itemName.js'
 import {guns,isGun,gunGoodsDesc} from '../shared/arms.js'
-import {planeParts,planePartDesc} from '../shared/planeCraft.js'
+import {planePartDesc} from '../shared/planeCraft.js'
 import {arms,melee} from '../shared/weapons.js'
 // What you carry, square by square, and beside it whatever stands open in front
 // of you. Whatever is under the pointer, or under the frame a controller moves,
@@ -22,7 +22,6 @@ import {arms,melee} from '../shared/weapons.js'
 // first. Dragging still puts a stack on a square of its own.
 // The lake decides what really happens; this shows it a moment early.
 const {round,floor,max,min,abs}=Math
-export const nameOf=k=>k==='gold'?'Crowns':k==='steel'?'Steel blade':wares[k]?.name||supplies[k]?.name||(isArmour(k)?armour[k].name:names[k])||planeParts[k]?.name||materials[k]||gearName(k)
 const about=k=>supplies[k]?.desc||({wood:'For building, and for the fire.',stone:'For walls, footings and forts.',ore:'For tools, nails and guns.',food:'What people live on. Eat it when you are hungry.',grain:'Feeds a town, or fetches a price where the soil is thin.',fish:'Caught in the lake. Every harbour away from good water wants it.',sugar:'Maple sugar, moulded in cakes. Dear in the forts and the capital.',cloth:'By the bolt. Everybody wears out their elbows.',furs:'From the back country. The capital pays best.',...gunGoodsDesc,...planePartDesc,tools:'Saws, hammers and hatchets from a forge.'})[k]||''
 const line={sort:'M5 8H27M5 16H20M5 24H13',drop:'M16 4V20M9 14L16 21 23 14M5 27H27',give:'M5 11H25M19 5L25 11 19 17M27 23H7',take:'M27 11H7M13 5L7 11 13 17M5 23H25',find:'M20 13A7 7 0 1 1 6 13 7 7 0 0 1 20 13M18 18L27 27',lock:'M8 14H24V27H8ZM11 14V9A5 5 0 0 1 21 9V14',open:'M8 14H24V27H8ZM11 14V9A5 5 0 0 1 20 7'}
 const sign=k=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${line[k]}"/></svg>`
@@ -76,8 +75,8 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  const caughtUp=()=>['pack','side'].every(at=>{const a=early[at]?.goods;if(!a)return true;const b=real(at);return Object.keys({...a,...b}).every(k=>(a[k]||0)===(b[k]||0))})
  // Everybody nearby sees the lid of a chest go up, and down again.
  let lid=null,search=null
- function loot(c){
-  search={id:c.id,at:performance.now()}
+ function loot(c,at=performance.now()){
+  search={id:c.id,at}
  }
  function tend(){
   if(search){

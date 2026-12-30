@@ -1,3 +1,4 @@
+import {ride} from './webgpu/lakeMotion.js'
 import {helm} from './errands.js'
 import {single} from './props.js'
 import {house} from '../shared/steamDeck.js'
@@ -130,7 +131,11 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
     }
    }
    if(l.rooms&&inside)l.rooms.visible=l.rooms.matrixWorldAutoUpdate=true
-   for(const o of [l.near,l.far,l.rooms])if(o?.visible){const a=founder(l.damage,time,10);o.position.set(at.x,-a.drop,at.z);o.rotation.set(0,-at.yaw,a.roll,'YXZ')}
+   const motion=ride(g.seaWave,at.x,at.z,at.yaw,47,14.4,g.clock)
+   for(const o of [l.near,l.far,l.rooms])if(o?.visible){
+    const a=founder(l.damage,time,10)
+    o.position.set(at.x,motion.y-a.drop,at.z);o.rotation.set(motion.pitch,-at.yaw,a.roll+motion.roll*.38,'YXZ')
+   }
    // Past a kilometre a flag is four dots, and four dots do not flap.
    const cloth=(near?l.near:far?l.far:null)?.colours;const step=l.d<220?0:l.d<500?.06:.14;if(cloth&&cloth.visible&&(l.d<900||!cloth.set)&&(!cloth.set||abs(time-(cloth.last||0))>=step)){cloth.fly(time,at);cloth.set=true;cloth.last=time}
    const e=(near?l.near:far?l.far:null)?.engine

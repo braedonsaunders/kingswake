@@ -1,6 +1,7 @@
 // Splits settlement dialogue, jobs, finds, land-stop stories, echoes, and realm
 // port prose out of the client startup bundle into content-hashed per-place JSON
 // shards. Writers keep editing the source files; the server still reads them whole.
+import {chartTables} from './chartTables.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -155,21 +156,33 @@ function replaceArrayBlock(src,decl,json){
 }
 
 export function streamPlugin(){
- let rootDir=process.cwd(),data=null
+ let rootDir=process.cwd(),data=null,ref
+ const table='virtual:chart-tables'
+ const fromTable=code=>({code:`import t from '${table}'\n`+code,map:null})
  return {
   name:'kingswake-stream',
   apply:'build',
   enforce:'pre',
   configResolved(cfg){rootDir=cfg.root},
-  async buildStart(){data=await buildStreamData(rootDir)},
+  async buildStart(){
+   data=await buildStreamData(rootDir)
+   ref=this.emitFile({type:'asset',name:'chart.bin',source:chartTables(data)})
+  },
+  resolveId(id){if(id===table)return '\0'+table},
+  load(id){
+   if(id==='\0'+table)return `import {readTables} from '/src/chartTables.js'
+export default await readTables(import.meta.ROLLUP_FILE_URL_${ref})`
+  },
   transform(code,id){
    if(!data)return null
    const clean=id.split('?')[0].replaceAll('\\','/')
    const m=/\/shared\/settle\/(farWest|west|middle|east|farEast)\.js$/.exec(clean)
-   if(m)return {code:'export default '+JSON.stringify(data.settleSlim[m[1]]),map:null}
-   if(clean.endsWith('/shared/landPlaces.js')){
-    return {code:data.landCode,map:null}
-   }
+   if(m)return fromTable('export default t.settleSlim.'+m[1])
+   if(clean.endsWith('/shared/roadLines.js'))return fromTable('export const rows=t.roads,posts=t.posts')
+   if(clean.endsWith('/shared/steamWays.js'))return fromTable('export const ways=t.steam')
+   if(clean.endsWith('/shared/mattawaData.js'))return fromTable('export const relief=t.relief,reaches=t.reaches')
+   if(clean.endsWith('/shared/folkBook.js'))return fromTable('export default t.folk')
+   if(clean.endsWith('/shared/landPlaces.js'))return fromTable(data.landCode.replace(/^const rows=.*$/m,'const rows=t.landRows'))
    if(clean.endsWith('/shared/echoes.js')){
     return {code:replaceArrayBlock(code,'export const echoes=[',JSON.stringify(data.echoSlim)),map:null}
    }
