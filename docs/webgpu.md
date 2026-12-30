@@ -1,8 +1,37 @@
-# Moving to WebGPU
+# Playing Kingswake on WebGPU
 
-Plan, 29 December 2026. Started on 30 December from ca7fe8c2, on the branch `webgpu`. The look pass and stage 0 run side by side: they share no files. How the parts fit together is in `docs/webgpu-contract.md`.
+The game draws with three.js 0.188 and core WebGPU. Use a desktop browser with graphics acceleration enabled and a supported graphics driver. Open the HTTPS address. For local play, HTTP works on localhost and 127.0.0.1. The server itself needs no GPU. See [device limits](webgpu-limits.md), the [renderer contract](webgpu-contract.md) and [licences](licences.md).
 
-Kingswake moves to WebGPU completely. There is no WebGL fallback. The game must first look the same and run faster. Then it gets the graphics that WebGL could not carry.
+The production page checks the browser, adapter and core device before fetching scripts, fonts, art or account information. A failure displays instructions and a retry button in the original page. There is no renderer switch. The game can retry device creation with core features alone. If the device is lost while playing, the page tries to reconnect once. A second loss in the same tab stops automatic recovery.
+
+## Returning to the lake
+
+- Use the same address, browser profile and account. Your character, buildings and progress remain on the server. A different browser or a change from HTTP to HTTPS has separate browser storage. Sign in again there and choose local settings again.
+- The first visit downloads the changed bundles. Joining prepares the picture and its shaders before the loading screen lifts. Allow more time on the first visit than on a cached return. The inventory, book, fishing, mirror and flying tools can fetch code on first use.
+- The title and the game read the same `kwOptions`. Sound levels, mute, captions, field of view, sensitivity, inversion, interface size, hints, vibration and button assignments carry over. No keyboard or controller binding changed for WebGPU.
+- The existing picture choices are Performance (`low`), Balanced (`balanced`) and High (`high`). Older `medium` and `performance` values are read as Balanced and Performance. With no usable saved choice the game chooses Performance for a recognised slower chip and Balanced otherwise. The name a browser gives the graphics chip can change.
+- Automatic, Full, 75% and 50% resolution remain available. Automatic adjusts the number of pixels during play. A device can cap the canvas size. A change of quality still offers to restart.
+- The light, shadows, clouds, trees, water and reflections use the new renderer. Numbered roads have gravel crowns and signs. The West Arm drawbridge stops traffic for tall ships by the lake clock. See the [crossing timetable](roads.md#crossings-in-the-webgpu-game).
+
+## Checking the switch
+
+For a production build, run `node tests/webgpu-entry.mjs http://127.0.0.1:4181` with the built site served on that port. It tests a missing API, a missing adapter and a blocked device. Each case must make just one request. The regular smoke check also exercises sign-up and the game connection.
+
+The table compares the merged tree at `e95f32ed` with the switch, using the same Vite production settings. It counts every emitted JavaScript chunk, including ones loaded on demand. Gzip is measured per file. The page grew because it carries the graphics check and the complete help screen.
+
+| Build output | Before | After |
+| --- | ---: | ---: |
+| JavaScript files | 111 | 110 |
+| JavaScript bytes | 6,954,992 | 6,947,893 |
+| JavaScript bytes after gzip | 2,798,617 | 2,794,332 |
+| HTML bytes | 2,654 | 6,288 |
+| CSS bytes | 247,377 | 246,580 |
+
+Search the built scripts for `webgl2`, `isWebGLRenderTarget` and a separate `three.module` chunk. All three are absent after the switch. The stage already constructed its own WebGPU backend before this change. Resolving bare three imports to the same WebGPU entry removed the remaining separate chunk. Some shared three.js utilities still test the renderer or backend type. The old sky module, browser timing probes and offline tools contributed no bytes to the game bundle.
+
+## Original migration plan
+
+The December 2026 plan and its baseline follow for comparison. Its performance targets and branch instructions describe development work.
 
 ## What was measured
 
