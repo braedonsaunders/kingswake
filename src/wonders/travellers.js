@@ -26,7 +26,10 @@ function company(scene,palette,build,stage){
   const g=m.finish(palette)
   g.userData.carried=true
   parent.add(g);g.position.set(x,y,z)
-  for(const mesh of g.children)release.push(()=>mesh.geometry.dispose())
+  for(const mesh of g.children){
+   if(mesh.material===palette.wonderglass)mesh.castShadow=false
+   release.push(()=>mesh.geometry.dispose())
+  }
   return g
  }
  function beast(parent,kind,i,x,y,z,size=1){
@@ -50,6 +53,7 @@ function company(scene,palette,build,stage){
  root.traverse(o=>{if(o.userData.carried)parts.push(o)})
  const rig=movingParts(stage,parts)
  return {
+  lamp:root.userData.lamp,
   move(...args){move(...args);rig.show(true)},
   close(){rig.remove();root.removeFromParent();for(const free of release)free()}
  }
@@ -357,7 +361,8 @@ function landing({root,part,person}){
   b.round('plain',green,0,.43,0,.085,3.3)
   b.round('plain',lime,0,1.8,0,.089,.58)
   b.round('plain',red,0,3.73,0,.28,.16,.22)
-  b.round('lit',0xffe3a6,0,3.89,0,.2,.52)
+  b.round('wonderglass',0xffe3a6,0,3.89,0,.2,.52)
+  root.userData.lamp={x:root.position.x+b.x,y:root.position.y+4.15,z:root.position.z+b.z,I:24}
   b.round('plain',red,0,4.41,0,.31,.22,.058)
   for(let i=0;i<3;i++)m.round('plain',0xc4a068,end+.16,.15+.041*i,1.21,.15,.039)
   m.tube('plain',brass,Array.from({length:17},(_,i)=>[end+.16+.117*sin(i*PI/8),.29+.117*cos(i*PI/8),1.37]),.023,6)
@@ -389,6 +394,7 @@ export function processions(g,scene,palette,renderer){
  const home=siteById.get('mr-amory'),all=home?.landing?[...companies,'landing']:companies
  const live=new Map(),next=new Map()
  return {
+  get landingLamp(){return live.get('landing')?.lamp},
   update(dt,camera){
    const q=camera.position,t=g.w.time
    for(const id of all){
