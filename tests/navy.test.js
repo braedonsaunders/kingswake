@@ -662,6 +662,7 @@ test('the anchor cue catches a narrow shoal and a pin at speed but rests at anch
  assert.equal(brakeCue(reef,s,h),'Shoals ahead')
  assert.equal(brakeCue(blue,s,h,pin),'Destination close')
  assert.equal(brakeCue(blue,s,h,{...pin,z:-150}),'')
+ assert.equal(brakeCue(blue,{...s,speed:3},h,pin,pin),'Destination close')
  assert.equal(brakeCue(reef,{...s,speed:3},h,pin),'')
  assert.equal(brakeCue(reef,{...s,anchor:true},h,pin),'')
 })

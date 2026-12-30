@@ -1056,7 +1056,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   interact=op
   const close=foe&&range(s,foe)<320
   const flow=sailing(s,g.w.time,h),aground=s.aground
-  const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin)
+  const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
   const alert=s.pilotage?'':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':close?(tracked?'Tracking '+tracked.name+'  ·  '+(pad.on?'Press RS':'T')+' to release':foe.name+'  ·  '+(pad.on?'Press RS':'T')+' to track'):s.pilot?'Pilot steering  ·  P to cancel':''
   const escortPort=portByConvoy()

@@ -1,3 +1,4 @@
+import {shipArrival} from '../shared/navy.js'
 import {huntById,patrolAt} from '../shared/patrols.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
@@ -47,6 +48,6 @@ export function tickWaypoints(world){
   }
   // During free flight only its owner can clear the mark there.
   const at=!p.soar&&whereabouts(p)
-  if(at&&Math.hypot(at.x-m.x,at.z-m.z)<(at.ship?35:14))p.waypoint=null
+  if(at&&Math.hypot(at.x-m.x,at.z-m.z)<(at.ship?shipArrival:14))p.waypoint=null
  }
 }

@@ -316,13 +316,16 @@ export function volley(s,bank,point,h=specs(s)){
 }
 
 const anchorDrag=k=>clamp(.34*k+.16,.39,.57)
+// A ship reaches a mark when it enters this circle. Give the helm
+// time to react before the server takes the mark off the chart.
+export const shipArrival=35
 // Allow two seconds to reach the anchor. At full speed drag is weakest,
 // so using it for the whole stop leaves a little water beyond the bow.
-export function brakeCue(chart,s,h,goal){
+export function brakeCue(chart,s,h,goal,pin){
  if(s.anchor||s.aground||s.pilotage||s.speed<=2)return ''
  const stop=s.speed*(2*(s.warp||1)+1/anchorDrag(Math.sqrt(22/h.mass)))+h.L/2
  if(!channel(chart,s,offset(s,0,-stop),draught(h)+.25))return 'Shoals ahead'
- return goal&&range(s,goal)<=stop?'Destination close':''
+ return goal&&range(s,goal)<=stop+(pin&&range(pin,goal)<1?shipArrival:0)?'Destination close':''
 }
 
 export const draught=h=>h.draft??.7+h.L*.055
