@@ -1,5 +1,6 @@
 // The wash behind other people's boats, from the air and from the water.
 //  ONLY=yawl,steamer HOUR=700 OUT=dir node tests/wakes.mjs
+import {townSpot} from './townSpot.mjs'
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs'),{sin,cos}=Math
 const only=(process.env.ONLY||'yawl,racer,skiff,trader,steamer').split(','),quality=process.env.QUALITY||'balanced'
