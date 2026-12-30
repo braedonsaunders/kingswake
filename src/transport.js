@@ -289,10 +289,13 @@ export function transport(g,{note,send}){
   if(plane)a.lift=m.lift=(m.lift??a.lift)+(a.lift-(m.lift??a.lift))*.12
   m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,v:s.u,turn:s.r,steer:s.steer,onIce:plane?s.onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:plane?s.power:abs(s.pull),lift:s.lift||0,bank:s.roll,pitch:s.pitch,vy:s.vy})
  }
+ // What you ride along in, and whether the seat in front is empty and yours to take.
+ const riding=()=>list().find(v=>v.id===g.walker?.ride)||(g.w.traffic||[]).find(v=>v.id===g.walker?.ride)
+ const reins=()=>{const v=riding();return !!v&&ours(v.owner,g.p)&&!driverOf(v,g.players)}
  function camera(cam,chart){
   if(!ride)return panel.hide()
   if(g.walker.passenger){
-   panel.hide()
+   const v=riding();if(v)panel.draw({...v,...ride.see,yaw:ride.at.yaw,passenger:true,free:reins()},cam,chart);else panel.hide()
    return chase.pose(cam,chart,{...ride.see,u:ride.see.v,passenger:g.walker.passenger},ride,min(.1,ride.dt||.016))
   }
   if(!mine)return
@@ -304,6 +307,6 @@ export function transport(g,{note,send}){
  }
  // In the seat the trunk is the first thing the pack opens beside itself.
  const trunk=()=>current()&&!current().air?nearby(g.w,{...g.p,travel:g.walker}).find(c=>c.vehicle&&c.id===g.walker.ride):undefined
- const self={moving:false,mail,trunk,hold,offer,stop,floats,event,ran,service(){if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const self={moving:false,mail,trunk,hold,offer,stop,floats,event,ran,service(){if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'});if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

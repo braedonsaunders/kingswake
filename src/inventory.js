@@ -269,7 +269,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   g.sound?.play(from==='pack'?'set':'lift',.8)
  }
  // ---- Drawing ----------------------------------------------------------------
- const stamp=()=>{const c=other();return JSON.stringify([pad.on,!!carry,g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.issued,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.w.workshop?.known])}
+ const stamp=()=>{const c=other();return JSON.stringify([pad.on,!!carry,g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.issued,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.crowns,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.w.workshop?.known])}
  const cell=(at,s,i,c)=>{
   const mine=(more||!other())&&sel?.at===at&&sel.i===i||carry?.at===at&&carry.i===i
   if(!s)return `<button class="iv-cell iv-empty${mine?' on':''}" data-cell="${at}/${i}" aria-label="Empty square"></button>`
@@ -300,11 +300,16 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   if(c.at==='store')return {text:'Room for '+(Number.isFinite(c.each)?c.each:c.room?round((A.goods.wood||0)+c.room('wood')):'plenty')+' of each',part:null}
   return {text:n+(n===1?' piece':' pieces'),part:null}
  }
+ // The money the town keeps, which builds and buys for everybody who runs it.
+ function till(c){
+  const act=(way,n,text)=>`<button class="iv-act" data-iv="crowns/${way}${n}" ${n>0?'':'disabled'}>${text}</button>`,mine=g.p.gold,ten=(n,verb)=>act(verb==='Put in'?'':'-',min(10,n),verb+' '+(n>0?min(10,n):10))
+  return `<div class="iv-till"><span class="iv-gold">${icon('gold')}<b>${c.crowns}</b>${c.crowns===1?'crown':'crowns'} in the store</span>${ten(mine,'Put in')}${act('',mine,'Put in all')}${c.mayTake===false?'':ten(c.crowns,'Take')+act('-',c.crowns,'Take all')}</div>`
+ }
  function storage(c){
   const f=fill(c),list=places()
   return `<header><div class="iv-tabs" role="tablist">${list.map((o,i)=>`<button data-iv="open/${i}" role="tab" aria-selected="${same(o,c)}" class="${same(o,c)?'on':''}" title="${esc(o.name)}">${esc(o.name)}</button>`).join('')}</div></header>
 <div class="iv-bar"><div class="iv-load"><span><b>${f.text}</b>${c.mayTake===false?'<em>You can put things in here, but not take them out</em>':''}</span>${f.part!=null?`<i><s style="width:${min(100,f.part*100)}%"></s></i>`:''}</div>
-${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</button>':tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${grid('side',5,c)}`
+${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</button>':tool('all/side','take','Take everything',c.mayTake===false||!A_(c))}${tool('sort/side','sort','Sort',c.mayTake===false)}${c.at==='chest'&&c.mine?tool('lock',c.locked?'lock':'open',c.locked?'Locked. Press to unlock':'Unlocked. Press to lock'):''}</div>${c.at==='store'?till(c):''}${grid('side',5,c)}`
  }
  // What it takes, with what there is of each: every ingredient, not only the four staples.
  const costs=cost=>{const have=suppliesAt(g.w,g.p);return Object.entries(cost).map(([k,n])=>`<span title="${nameOf(k)}" class="${(have[k]||0)<n?'short':''}"><img alt="" src="/art/gear/${k}.webp">${nameOf(k)} <b>${floor(have[k]||0)} / ${n}</b></span>`).join('')}
@@ -648,6 +653,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
   if(op==='map'){guide.length=0;g.openBook('resources',{resourceKey:a});return}
   if(guide.length)return
   if(op==='sort')return tidy(a)
+  if(op==='crowns'){const n=Number(a),c=other();if(c?.at==='store'&&n)send('goods',{op:'move',from:n>0?'pack':'store',to:n>0?'store':'pack',key:'gold',n:abs(n),hold:c.hold});return}
   if(op==='all')return all(a)
   if(op==='open'){want=places()[+a]||null;sel=null;look=null;more=false;carry=null;early=null;paint({at:'side',i:0});const sg=root.querySelector('[data-grid=side]');if(sg)sg.scrollTop=0;return}
   if(op==='lock'){const c=other();if(c?.mine)act('lock',{locked:!c.locked});return}

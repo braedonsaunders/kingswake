@@ -82,11 +82,11 @@ export function ridePanel(g,{skip}={}){
   const still=speed<.45,mend=plane&&!v.lesson&&tied(v)&&v.hp<100,wood=plane?(g.p?.goods?.wood||0)+(trunkOf(g.w.province,v)?.goods?.wood||0):0,feed=plane&&!v.lesson&&!mend&&wood>0&&v.fuel<boiler-perLog,service=mend||feed&&!v.air
   const steer=['A D','Steer','LS']
   const drive=['W',plane?'Power':car?'Accelerate':'Ride','RT']
-  const rows=service?[['R',mend?'Repair':'Feed boiler',name('wheel')],drive]:
+  const rows=v.passenger?[...v.free?[['R',car?'Take the wheel':'Take the reins',name('wheel')]]:[],['E','Get off',name('interact')]]:service?[['R',mend?'Repair':'Feed boiler',name('wheel')],drive]:
    plane?[...pad.on?(v.air?[['Space','Climb',name('jump')],['X','Descend',name('dodge')]]:[drive,['Space','Climb',name('jump')]]):[steer,['Space','Climb','LS']],...feed?[['R','Feed boiler',name('wheel')]]:[]]:
    still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:
    horse?[['Alt',pad.on?'Walk (half)':'Walk','RT'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
-  put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(service?'service':plane&&v.air?'air':still?'park':'move')+(feed?'/feed':''),rows).map(([k,t,b])=>key(k,b,t)).join(''))
+  put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(v.passenger?'along'+(v.free?'/free':''):service?'service':plane&&v.air?'air':still?'park':'move')+(feed?'/feed':''),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
   const cur=plane&&g.p?.planeLesson?.ride===v.id?g.p.planeLesson:null
   lesson.hidden=!cur

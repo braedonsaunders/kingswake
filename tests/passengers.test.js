@@ -40,3 +40,12 @@ for(const kind of Object.keys(seats))test(kind+' riders sit independently of the
 test('no spare seat on a horse or a plane',()=>{
  for(const k of ['horse','plane'])assert.ok(!setup(k).q.travel.ride)
 })
+test('a passenger takes the reins of their clan’s carriage once the driver has gone, and nobody else’s',()=>{
+ const {w,p,q,v}=setup('buggy')
+ act(w,q,'reins',v);assert.ok(q.travel.passenger,'somebody is driving')
+ act(w,p,'stop',v);assert.ok(!p.travel.ride)
+ act(w,q,'reins',v);assert.ok(q.travel.passenger,'it is not theirs')
+ p.kin=[q.id];q.kin=[p.id];w.w.clans=[{id:900,name:'Two',lead:p.id,with:[p.id,q.id],asked:[]}]
+ act(w,q,'reins',v);assert.partialDeepStrictEqual(q.travel,travelSeat(v));assert.ok(!q.travel.passenger)
+ const x=v.x;driver(w,q).go({go:1,turn:0},8);assert.notEqual(v.x,x)
+})

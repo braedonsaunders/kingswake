@@ -399,3 +399,17 @@ test('store reports stable per-good capacity that does not jump on deposit',()=>
  const after=nearby(w,a).find(c=>c.at==='store')
  assert.equal(after.each,100)
 })
+
+test('a clan keeps crowns in its store, and a stranger can only add to them',()=>{
+ const {w,a,b,left,stand,act,heard}=lake(),kept=()=>nearby(w,a).find(c=>c.at==='store').crowns
+ stand(a,left);stand(b,left);a.gold=30;b.gold=8
+ const was=kept(),move=(p,from,to,n)=>act(p,'move',{from,to,key:'gold',n,hold:left.id})
+ move(a,'pack','store',20);assert.equal(a.gold,10);assert.equal(kept(),was+20)
+ move(b,'pack','store',5);assert.equal(b.gold,3);assert.equal(kept(),was+25)
+ move(b,'store','pack',5);assert.equal(b.gold,3,'not theirs to take')
+ w.clans=[{id:900,name:'Two',lead:a.id,with:[a.id,b.id],asked:[]}];a.kin=[b.id];b.kin=[a.id];heard.length=0
+ move(b,'store','pack',15);assert.equal(b.gold,18);assert.equal(kept(),was+10)
+ assert.ok(heard.some(m=>m.text==='Elm took 15 crowns from the store at '+left.name),'the other one is told')
+ for(const n of [0,-5,1.5,9999])move(b,'store','pack',n)
+ move(a,'pack','store',11);assert.equal(a.gold,10);assert.equal(b.gold,18);assert.equal(kept(),was+10)
+})

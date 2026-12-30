@@ -63,7 +63,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const friends=()=>g.p.mate?[]:g.players.filter(o=>o.id!==g.p.id&&!o.mate&&whereabouts(o)).map(o=>({id:o.id,name:o.name,ship:o.ship.name}))
  function notMine(op){
   if(!wheelwork.has(op)||mine()||op==='trim'&&ship().stations?.trim===g.p.id)return false
-  if(clock>told){told=clock+2.5;note(name(helmOf(g.players,ship()))+' has the helm  ·  '+(pad.on?'Ask for it on the wheel':ownsRail(g.p)?'Shift K asks for it':'K asks for it'))}
+  if(clock>told){told=clock+2.5;const at=helmOf(g.players,ship()),o=g.players.find(p=>p.id===at);note((o&&aboard(o)?o.name+' has the helm':'Nobody has the helm')+'  ·  '+(pad.on?'Ask for it on the wheel':ownsRail(g.p)?'Shift K asks for it':'K asks for it'))}
   return true
  }
  const sound=(key,amount=.85)=>g.sound?.play(key,amount)
@@ -1091,7 +1091,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(role==='bail')job+=' · '+Math.ceil(s.flood||0)+' to pump'
   if(role==='mend')job+=s.repair?' · '+Math.ceil(s.repair/2)+' s':me?'':pad.on?' · D-pad right':' · R'
-  return helmLine({me,job,anchor:ownsRail(g.p),at:name(at),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
+  return helmLine({me,job,anchor:ownsRail(g.p),at:name(at),free:!me&&!crew.some(o=>o.id===at&&aboard(o)),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
  }
  // She only ever says one thing, and she is usually right.
  let hushed=0,felt=0,stuck=false

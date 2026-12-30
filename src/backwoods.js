@@ -187,6 +187,8 @@ export function rowboat(kit,x,z,a,{L=4.6,B=1.55,paint=0x2f6d5e,trim=0xe9dcc0,ste
 
 // --- small things
 // Words cut into a board and picked out in paint.
+// The boards big enough to fill a screen, for whatever has to look past them.
+export const boardsUp=new Set()
 export function sign(kit,text,{x,y,z,a=0,w=1.6,h=.5,ink='#f0dfb8',wood=['#6b4b30','#4e3521'],font='700 {}px Cinzel, Georgia, serif',size=.5,draw,double=true,px=256,lit=false,border=false}={}){
  const c=document.createElement('canvas');c.height=px;c.width=round(px*w/h)
  const g=c.getContext('2d'),W=c.width,H=c.height,k=g.createLinearGradient(0,0,0,H);k.addColorStop(0,wood[0]);k.addColorStop(1,wood[1]);g.fillStyle=k;g.fillRect(0,0,W,H)
@@ -204,7 +206,8 @@ export function sign(kit,text,{x,y,z,a=0,w=1.6,h=.5,ink='#f0dfb8',wood=['#6b4b30
  if(double){const q=m.clone();q.rotation.y=PI;q.position.z=-.031;o.add(q)}
  const e=new Mason();e.box('oak',0x4a3322,0,-h/2-.03,0,w+.06,h+.06,.056);o.add(e.finish(kit.palette))
  o.position.set(x,y,z);o.rotation.y=a;kit.root.add(o)
- m.release=()=>{map.dispose();m.material.dispose();m.geometry.dispose()}
+ if(w*h>.7){o.userData.board=[w/2,h/2];boardsUp.add(o)}
+ m.release=()=>{boardsUp.delete(o);map.dispose();m.material.dispose();m.geometry.dispose()}
  return o
 }
 // A sagging line with lights along it.

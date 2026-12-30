@@ -127,6 +127,10 @@ export function transportAction(world,p,a){
   const v=list[q.ride]||world.traffic?.get(q.ride)?.v
   if(q.passenger){
    if(a.op==='stop'&&v)return leave(world,p,v)
+   // Over into the empty seat in front, if it is theirs to drive.
+   if(a.op==='reins'&&v&&list[q.ride]&&ours(v.owner,p)&&!driverOf(v,world.active.values())){
+    v.v=v.turn=0;p.travel=travelSeat(v);meters.delete(p);pose(world,p)
+   }
    return
   }
   // Whoever has left the clan on the way can still climb down.

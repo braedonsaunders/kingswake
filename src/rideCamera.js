@@ -1,4 +1,6 @@
 import {sitesNear,toLocal} from '../shared/sites.js'
+import {Vector3} from 'three'
+import {boardsUp} from './backwoods.js'
 import {seats,machines,wrap} from '../shared/transport.js'
 // The eye behind a vehicle: on a spring, so that it is left behind a little when
 // she pulls away and comes up close when she brakes, looks where she is going
@@ -6,8 +8,21 @@ import {seats,machines,wrap} from '../shared/transport.js'
 // changes to the driver's own seat and back.
 const {sin,cos,abs,min,max,exp,atan2,hypot}=Math
 const far={plane:12,horse:4.9,car:6.2,buggy:7,carriage:7.6},eyeAt={plane:[2.7,-1.44,0],horse:[2.42,.1,0],car:[1.93,-.12,-.24],buggy:[2.1,-.16,.21],carriage:[2.74,.84,.3]}
+// How far along the way from the rider to the eye the first signboard stands.
+const from=new Vector3(),to=new Vector3()
+export function pastBoards(boards,ax,ay,az,x,y,z,pad=.45){
+ let reach=1
+ for(const o of boards){
+  const e=o.matrixWorld.elements;if(abs(e[12]-ax)>14||abs(e[14]-az)>14)continue
+  o.worldToLocal(from.set(ax,ay,az));o.worldToLocal(to.set(x,y,z));const [w,h]=o.userData.board
+  // Close beside the board is as bad as behind it.
+  const side=from.z<0?-1:1,p=from.z*side-pad,q=to.z*side-pad;if(p<=0||q>=0)continue
+  const t=p/(p-q);if(abs(from.x+(to.x-from.x)*t)<w+pad&&abs(from.y+(to.y-from.y)*t)<h+pad)reach=min(reach,t)
+ }
+ return max(.22,reach)
+}
 export function rideCamera(g){
- let look=0,tilt=0,touched=-9,yaw=0,back=0,vback=0,high=0,vhigh=0,wide=0,shake=0,clear=0,fresh=true
+ let look=0,tilt=0,touched=-9,yaw=0,back=0,vback=0,high=0,vhigh=0,wide=0,shake=0,clear=0,close=1,fresh=true
  const self={inside:false,
   start(v){look=tilt=0;yaw=v.yaw;back=vback=high=vhigh=wide=clear=0;fresh=true},
   swap(){self.inside=!self.inside;look=tilt=0;fresh=true},
@@ -52,6 +67,9 @@ export function rideCamera(g){
       if(abs(p.x+(q.x-p.x)*t-room.x)<room.w/2+.85)reach=min(reach,t)
      }
     }
+    // Nor behind a sign. In at once, and out again gently.
+    const past=pastBoards(boardsUp,a.x,a.y+y0,a.z,X,Y,Z);close=past<close?past:close+(past-close)*(1-exp(-dt*2.2));reach=min(reach,close)
+    if(close<.98)Y=a.y+y0+(Y-a.y-y0)*close
     cam.position.set(a.x+(X-a.x)*reach,Y,a.z+(Z-a.z)*reach)
     const ahead=1.6+k*3.4,A=yaw*1
     cam.lookAt(a.x+sin(A)*ahead*cos(look),a.y+y0-.15+(plane?(s.vy||0)*.06:0),a.z-cos(A)*ahead*cos(look))

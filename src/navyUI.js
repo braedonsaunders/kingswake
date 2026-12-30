@@ -176,9 +176,9 @@ export function boarding(s,e,now,tight,over=[]){
  '<div>'+commands.map(([v,why],i)=>button('fight/'+i,(pad.on?cap(['X','Y','B'][i]):key(i+1))+' '+v+'<em>'+why+'</em>',going?'nv-idle':'')).join('')+button('storm',(pad.on?cap('A'):key('E'))+' Go over<em>yourself</em>')+button('cut',(pad.on?cap('Menu'):key('Esc'))+' Call them<em>back</em>')+'</div></div>'
 }
 // One line under the ship's name when there are two of you in her.
-export const helmLine=({me,at,ask,asked,hand,away,job,anchor})=>(ask?'<button data-nav="wheel" class="ask">'+(pad.on?'':key(anchor?'Shift K':'K')+' ')+esc(ask)+' asks for the helm'+(pad.on?' &nbsp; · &nbsp; Hand it over on the wheel':' &nbsp; · &nbsp; Hand it over')+'</button>':
+export const helmLine=({me,at,free,ask,asked,hand,away,job,anchor})=>(ask?'<button data-nav="wheel" class="ask">'+(pad.on?'':key(anchor?'Shift K':'K')+' ')+esc(ask)+' asks for the helm'+(pad.on?' &nbsp; · &nbsp; Hand it over on the wheel':' &nbsp; · &nbsp; Hand it over')+'</button>':
  me?hand?'<button data-nav="wheel">'+(pad.on?'':key(anchor?'Shift K':'K')+' ')+'You have the helm &nbsp; · &nbsp; '+esc(hand)+' · '+(job||'Aboard')+'</button>':'':
- '<button data-nav="wheel">'+(pad.on?'':key(anchor?'Shift K':'K')+' ')+esc(at)+' has the helm &nbsp; · &nbsp; '+(asked?'You have asked':job||(pad.on?'Crew wheel · Choose a job':'C · Choose a job'))+'</button>')+away.map(t=>'<span>'+esc(t)+'</span>').join('')
+ '<button data-nav="wheel">'+(pad.on?'':key(anchor?'Shift K':'K')+' ')+(free?'Take the helm':esc(at)+' has the helm')+' &nbsp; · &nbsp; '+(asked&&!free?'You have asked':job||(pad.on?'Crew wheel · Choose a job':'C · Choose a job'))+'</button>')+away.map(t=>'<span>'+esc(t)+'</span>').join('')
 // Alongside in a friend's ship: hers to look over, theirs to change.
 export function guestUI(s,lead,at){
  const h=specs(s),who=esc(lead?.name||'Your friend')

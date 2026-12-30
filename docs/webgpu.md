@@ -73,9 +73,9 @@ These jobs change `src/` files that the helpers will own, so they land on `main`
 In this order. Found in a two-player playtest on 29 December.
 1. ~~**Solid things.**~~ Done. The bandstand and nine other landmarks are solid, and villagers walk round them. The tents were solid already, and the shop wall was a tester standing in a corner of the open shop.
 2. **Side quests and founding milestones shared with a nearby clan.** One person accepts, the other gets a card and joins with one press. Joining replays the friend's steps only when both are on the same path, and each still meets their own requirements, pays their own costs and gets their own reward.
-3. **Crowns** go in and out of a shared store, like any other goods.
-4. **Helm, sail and crew badges** come from the ship's real state.
-5. **Carriage passengers** see the speed and "Get off", and can take the reins when the driver leaves. The camera stays out of signs.
+3. ~~**Crowns** go in and out of a shared store, like any other goods.~~ Done.
+4. ~~**Helm, sail and crew badges** come from the ship's real state.~~ Done. When the one with the helm is ashore, the others are offered it. The sail setting only differed for the quarter second after a key press.
+5. Done. ~~**Carriage passengers** see the speed and "Get off", and can take the reins when the driver leaves. The camera stays out of signs.~~
 6. **Text that overlaps** in a fight and when somebody is down, and a clan invitation that is seen when it arrives. It must not be possible to accept one by accident, since a clan shares property.
 7. **Credit shared** for discoveries, animals and pirates. A wounded deer runs.
 8. **The same moment for both:** shouts, thunder, and where people in a group stand.
