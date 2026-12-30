@@ -31,6 +31,28 @@ if(SNAP_DIR)mkdirSync(SNAP_DIR,{recursive:true})
 
 // In-page WebGL2 + rAF instrumentation injected before the app starts.
 const instrInit=()=>{
+ const kwErrors=window.__kwErrors=[]
+ const safeErrRe=/\[[^\]]+\]\s*(?:[A-Z]\w*Error|Error)\b/
+ const fmtArg=a=>{
+  if(a instanceof Error)return (a.name||'Error')+': '+(a.message||'')
+  if(typeof a==='string')return a
+  try{return String(a)}catch{return '[unprintable]'}
+ }
+ const pushErr=msg=>{
+  if(!msg||/vite|24678|status of 403/.test(msg))return
+  if(kwErrors.length<200)kwErrors.push(msg.slice(0,300))
+ }
+ for(const lvl of ['error','warn','log']){
+  const orig=console[lvl]?.bind(console)
+  if(!orig)continue
+  console[lvl]=function(...args){
+   const text=args.map(fmtArg).join(' ')
+   if(lvl==='error'||safeErrRe.test(text))pushErr(text)
+   return orig(...args)
+  }
+ }
+ window.addEventListener('error',e=>pushErr(e?.error?fmtArg(e.error):(e?.message||'window error')))
+ window.addEventListener('unhandledrejection',e=>pushErr('UnhandledRejection: '+fmtArg(e?.reason)))
  const bpp=fmt=>{
   switch(fmt){
    case 0x83F0:case 0x83F1:case 0x8C4C:case 0x8C4D:case 0x9274:case 0x9275:case 0x9276:case 0x9277:case 0x8DBB:case 0x8DBC:return 0.5 // DXT1/BC1, ETC2 RGB, RGTC1
@@ -401,7 +423,9 @@ async function stopRec(page){
    programsStart:rec.startPrograms,
    programsEnd:r?.info?.programs?.length||0,
    lateMissed:(r?.late?.missed||0)-rec.startMissed,
-   topScene
+   topScene,
+   consoleErrors:(window.__kwErrors||[]).slice(),
+   safeSeen:window.kw?.safe?.seen?[...window.kw.safe.seen.entries()]:[]
   }
  })
 }
@@ -651,6 +675,13 @@ async function runTrip(id){
  if(!t)throw Error('Unknown trip: '+id)
  const v=await voyage('frames-'+id,t.setup,{width:W,height:H,dpr:1,quality:QUALITY,init:instrInit,nativeFrames:NATIVE,headed:HEADED})
  const {page}=v
+ const extraErrors=[]
+ const safeErrRe=/\[[^\]]+\]\s*(?:[A-Z]\w*Error|Error)\b/
+ page.on('console',m=>{
+  const text=m.text()
+  if(/vite|24678|status of 403/.test(text))return
+  if(m.type()==='error'||safeErrRe.test(text))extraErrors.push(text.slice(0,300))
+ })
  let cdp=null
  try{
   await hookApp(page)
@@ -688,7 +719,23 @@ async function runTrip(id){
   const over50=frames.filter(f=>f.frameMs>50).length
   const metric=(list,k)=>list.metrics.find(m=>m.name===k)?.value||0
   const heapEndMB=+(metric(m1,'JSHeapUsedSize')/1048576).toFixed(1)
-  const realErrors=v.errors.filter(e=>!/status of 403/.test(e))
+  const errSet=new Set()
+  const addErr=e=>{
+   if(!e||/vite|24678|status of 403/.test(e))return
+   errSet.add(e)
+  }
+  for(const e of data.consoleErrors||[])addErr(e)
+  for(const e of extraErrors){
+   // Skip Playwright's opaque JSHandle@error if instrInit already captured the real Error message.
+   if(/JSHandle@error/.test(e)&&[...errSet].some(x=>x.startsWith(e.split('JSHandle@error')[0].trim())))continue
+   addErr(e)
+  }
+  for(const e of v.errors){
+   if(/JSHandle@error/.test(e)&&[...errSet].some(x=>x.startsWith(e.split('JSHandle@error')[0].trim())))continue
+   addErr(e)
+  }
+  for(const [name,count] of data.safeSeen||[])addErr(`[safe:${name}] failed ${count}x`)
+  const realErrors=[...errSet]
   return {
    id,label:t.label,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
    frameMs:statsOf(fMs),cpuMs:statsOf(cMs),gpuMs:statsOf(data.gpuMs),gpuSupported:data.gpuSupported,
@@ -761,4 +808,11 @@ if(OUT_JSON){
  mkdirSync(resolve(OUT_JSON,'..'),{recursive:true})
  writeFileSync(OUT_JSON,JSON.stringify(results,null,2))
  console.log('Wrote',OUT_JSON)
+}
+
+const allErrors=results.flatMap(r=>r.errors.map(e=>`[${r.id}] ${e}`))
+if(allErrors.length){
+ console.error(`\n=== ERRORS (${allErrors.length}) ===`)
+ for(const e of allErrors)console.error('  '+e)
+ process.exit(1)
 }
