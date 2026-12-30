@@ -1,6 +1,6 @@
 import {chapter,destination,nearReeds,ends,letter} from '../shared/reeds.js'
 import {assaults,scoutNote} from '../shared/raids.js'
-import {allegiance,companies,factions,might,disposition,terms} from '../shared/factions.js'
+import {allegiance,companies,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
 // The pages of the town book: what is wanted, who lives here and why they feel
@@ -27,7 +27,7 @@ const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
 const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`
 
 export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
- let open=0,sure='',wanted=false,goalActions=new Map(),siteActions=new Map()
+ let open=0,sendWord='',sure='',wanted=false,goalActions=new Map(),siteActions=new Map()
  const stateOf=(d,t,h)=>{const now=g.w.time,comfort=min(26,t.done.reduce((s,b)=>s+(roleOf(b)?.comfort||0),0)),cheer=max(-8,min(8,d.folk.reduce((s,q)=>s+(traits[q.t].mood||0),0)));return {hungry:d.hungry,cold:d.cold,variety:tableOf(d,now).length,comfort,cheer,grade:h.grade}}
  const can=(h,o)=>Object.entries(o).every(([k,n])=>h.stock[k]>=n)
 
@@ -150,52 +150,72 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   const ask=(op,label,off=false)=>b_('parley/'+o.id+'/'+op,label,'chip',off?'disabled':'')
   const time=max(0,ceil((o.at-w.time)/5)*5)
   const due=time>90?ceil(time/60)+' min to launch':time?time+' s to launch':'Waiting for daylight, open water and someone home'
-  const ally=companies.find(v=>w.factions[v.id].ties[allegiance(w,{id:h.owner})]?.ally&&!w.factions[v.id].gone)
+  const ally=o.friend&&w.factions[o.friend].ties[allegiance(w,{id:h.owner})]?.ally&&!w.factions[o.friend].gone&&factions[o.friend]
   const night=span(w.time)>=1390&&span(w.time)<=2290
   return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${due}</small>
    <h3>${a.name}</h3><p>${a.sign} at the town board. ${o.first?'Talk for peace or make the captain yield.':scoutNote(o)||a.hint}</p>
+   ${ally?'<p>'+ally.name+(o.doubt?' · Black ribbon. No reply to our signal.':' · An archer will defend the fire unless you send them to intercept.')+'</p>':''}
    <div class="hb-chips">${ask('talk','Talk · a day of peace')}${ask('pay','Pay '+cost({gold:o.price}),h.stock.gold<o.price)}
-   ${ask('bluff',o.tried?'Bluff failed':'Bluff',o.tried)}${ally?ask('help','Call '+ally.name):''}
+   ${ask('bluff',o.tried?'Bluff failed':'Bluff',o.tried)}${ally&&!o.doubt?ask('help','Intercept · '+ally.name):''}
    ${o.camp?b_('siege','Mark siege camp','chip')+ask('burn','Burn supplies',!night||!q||distance(q,o.camp)>4):''}
    </div><p class="hb-note">Or wait for the boat. Ambush it on the water or meet them on shore.</p></div>`
  }
  function companyPage(h,d){
   const {w,p}=g,key=allegiance(w,p),all=w.factions
   if(!all)return ''
+  const live=companies.filter(f=>!all[f.id].gone),ties=f=>all[f.id].ties[key]||{}
+  const client=live.find(f=>ties(f).job?.until>w.time)
+  const job=client&&ties(client).job
+  const work=j=>(j.op==='rescue'?'Free the captive at ':'Take the payroll at ')+byRoad.get(j.camp).name
+  const contract=job?`<div class="hb-matter"><small>${client.name} · ${ceil((job.until-w.time)/60)} min left</small>
+   <p>${work(job)} · ${cost({gold:terms.fee})}. ${factions[job.against].leader} will remember.</p>
+   <div class="hb-chips">${b_('camp/'+job.camp,'Mark camp','chip')}${b_('company/'+client.id+'/drop','Give up contract','chip')}</div></div>`:''
+  const paid=live.filter(f=>ties(f).season>w.time)
+  const season=paid.length?`<p>Paid peace · ${ceil((ties(paid[0]).season-w.time)/DAY)} days left with ${list(paid.map(f=>f.name))}.</p>`:
+   live.length&&key===allegiance(w,{id:h.owner})?b_('company/'+live[0].id+'/season','Peace with all companies · '+terms.days+' days · '+cost({gold:terms.season}),'chip',h.stock.gold<terms.season||d.call?.k==='raid'?'disabled':''):''
   const entries=companies.map(f=>{
-   const s=all[f.id],r=s.ties[key]||{},rival=factions[f.rival]
+   const s=all[f.id],r=ties(f)
    const list=camps.filter(c=>c.faction===f.id),state=c=>w.province.encounters[c.id]||{}
    const left=list.filter(c=>!state(c).broken&&!state(c).retired)
    const posts=camps.filter(c=>state(c).garrison===f.id&&!state(c).cleared&&!state(c).retired)
    const button=(op,label,off=false)=>b_('company/'+f.id+'/'+op,label,'chip',off?'disabled':'')
    const head=crest(f)+' '+f.name
    if(s.gone)return `<section><h3>${head}</h3><p>Day ${s.fell} · ${safe(w.roll?.[s.by]||'A traveller')} took the last flag. The roads are quiet.</p></section>`
+   const task=!client&&commission(w,f,camps)
+   const foes=live.filter(o=>o!==f),plot=sendWord===f.id
+   const sendTo=o=>{
+    const debt=between(w,f.id,o.id),quiet=debt.truce>w.time
+    return button('tip/'+o.id,o.name+' · '+(quiet?'Truce':'Grudge '+debt.grudge+'/6'),quiet||s.men<5||s.stores<4)
+   }
    const cooldown=ceil(((r.next||0)-w.time)/5)*5
    return `<section><h3>${head} · ${disposition(r)} ${r.mood||0}</h3>
     <p>${f.leader} · ${s.beaten?'Defeated':f.temper} · Fears ${f.fear}<br>“${f.quip}”</p>
-    <p>${s.held} camps held · ${s.men} hands · ${s.stores} stores · Strength ${might(s)}<br>${f.tactic} ${r.ally?'Your clan can pass freely.':r.truce>w.time?'A day’s truce.':r.grudge?'Scouts saw them gathering for revenge.':''}</p>
+    <p>${s.held} camps held · ${s.men} hands · ${s.stores} stores · Strength ${might(s)}<br>${f.tactic} ${r.ally?'Your clan can pass freely.':r.truce>w.time?'Peace for '+ceil((r.truce-w.time)/60)+' min.':r.grudge?'Scouts saw them gathering for revenge.':''}</p>
     ${cooldown>0?`<p class="hb-note">Messenger back in ${cooldown} s</p>`:`<div class="hb-chips">
     ${button('trade','Sell '+cost({[f.want]:terms.trade})+' for '+cost({gold:6}),h.stock[f.want]<terms.trade)}
-    ${r.ally?'':button('bribe','Buy a day '+cost({gold:terms.bribe}),h.stock.gold<terms.bribe)+button('ally','Ally at +'+terms.pact,!(r.mood>=terms.pact))}
-    ${all[f.rival].gone?'':button('tip','Send against '+rival.name,s.men<5||s.stores<4)}</div>`}
+    ${r.ally?'':(r.truce>w.time?'':button('bribe','Buy a day '+cost({gold:terms.bribe}),h.stock.gold<terms.bribe))+button('ally','Ally at +'+terms.pact,!(r.mood>=terms.pact))}
+    ${foes.length?b_('word/'+f.id,plot?'Close':'Tip off…','chip'):''}</div>
+    ${plot?'<p>Choose a pay cart. Its owners will blame you.</p><div class="hb-chips">'+foes.map(sendTo).join('')+'</div>':''}`}
+    ${task?`<p>${work(task)} in three days. ${factions[task.against].leader} will remember.</p>${button('job/'+task.camp,'Take job · '+cost({gold:terms.fee}))}`:''}
     ${posts.length?'<p>New outposts</p>'+posts.map(c=>b_('camp/'+c.id,c.name,'chip')).join(''):''}
     <p class="hb-note">Mark a camp · ${left.length} left to break</p>
     <div class="hb-chips">${left.map(c=>b_('camp/'+c.id,(c.id===f.seat?'★ ':'')+c.name,'chip')).join('')}</div></section>`
   })
   const news=(w.rumours||[]).slice(0,3).map(o=>'<p>Day '+o.day+' · '+safe(o.text)+'</p>').join('')
   const where=w.quarrel?.camp
-  return warning(h)+news+(where?b_('camp/'+where,'Mark '+byRoad.get(where).name,'chip'):'')+`<p>Break each camp once, including the leader’s ★. Taking the headquarters stops recruitment. A deputy may return there once. Attacking an ally breaks your pact.</p><div class="hb-two">${entries.join('')}</div>`
+  return warning(h)+contract+season+news+(where?b_('camp/'+where,'Mark '+byRoad.get(where).name,'chip'):'')+`<p>Break each camp once, including the leader’s ★. Taking the headquarters stops recruitment. A deputy may return there once. Attack a company and you break its peace or pact.</p><div class="hb-two">${entries.join('')}</div>`
  }
  const pages={companies:companyPage,town,folk,work,stores,routes:trade.routes,market:trade.market,tale}
  const tabs=(h,d,t)=>[['town','The town',d.matter||d.asks?.some(o=>asks[o.k].take&&h.stock[asks[o.k].take]>=o.n)],['folk','People · '+d.folk.length],['work','Work'],['stores','Stores'],['companies','Factions',h.warning],...t.count('market')?[['market','Market']]:[],...t.count('wharf')?[['routes','Routes',trade.idle(h,t)]]:[],...d.log?.length?[['tale','Chronicle']]:[]]
  // Everything a button can ask for. True when the page should be drawn again.
  function click(k,h,d){
-  const [op,a,b]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})
+  const [op,a,b,target]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})
   if(op!=='down'&&op!=='yes')sure=''
   const traded=trade.click(k,h);if(traded!==undefined)return traded
   if(op==='parley'){say('parley',{company:a,say:b});return false}
   if(op==='siege'&&h.warning?.camp){g.lakePin={...h.warning.camp,name:'Siege camp'};return 'leave'}
-  if(op==='company'){say('company',{company:a,say:b});return false}
+  if(op==='word'){sendWord=sendWord===a?'':a;return true}
+  if(op==='company'){sendWord='';say('company',{company:a,say:b,target});return false}
   if(op==='camp'){const c=byRoad.get(a);if(c){g.lakePin={name:c.name,x:c.x,z:c.z};return 'leave'}}
   if(op==='go-goal'){const act=goalActions.get(+a);if(act)g.goChecklist?.(act);return false}
   if(op==='go-site'){const act=siteActions.get(+a);if(act)g.goChecklist?.(act);return false}

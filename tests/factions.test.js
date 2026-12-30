@@ -3,11 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {camps,byRoad} from '../shared/marches.js'
-import {companies} from '../shared/factions.js'
+import {companies,commission,terms} from '../shared/factions.js'
 import {DAY} from '../shared/holds.js'
 import {campPoint} from '../shared/combat.js'
 import {rope} from '../shared/bell.js'
-import {occupy,cutRope} from '../server/outlaws.js'
+import {prisonerPoint} from '../shared/campLife.js'
+import {occupy,cutRope,freePrisoner} from '../server/outlaws.js'
 import {outlawOps} from '../server/combat.js'
 import {taken,reoccupy,support,muster} from '../server/factions.js'
 
@@ -406,6 +407,80 @@ test('scouts choose from the defences they saw and cannot change their minds on 
  assert.ok(v.enemies.some(e=>e.special==='torch'))
 })
 
+const message=(world,p,h,company,say,target)=>world.action(p,{type:'hold',op:'company',hold:h.id,company,say,target})
+test('a season belongs to the founding clan and even a second shot breaks one signature',()=>{
+ const {world,p,h,d,w,step}=town(),q=world.add('b','Two')
+ w.clans=[{id:9,with:[p.id,q.id],lead:p.id,asked:[]}]
+ world.factionEvent(p,'gull','strike')
+ assert.ok(step(8,()=>h.warning))
+ d.stock.gold=terms.season*2
+ message(world,p,h,'grubb','season')
+ assert.equal(d.stock.gold,terms.season)
+ assert.ok(!h.warning)
+ message(world,p,h,'gull','season')
+ assert.equal(d.stock.gold,terms.season)
+ for(const f of companies)assert.equal(world.factionStanding(q,f.id).truce,w.time+36*DAY)
+ world.factionEvent(q,'gull','strike')
+ assert.equal(world.factionStanding(p,'gull').truce,0)
+ assert.equal(world.factionStanding(p,'gull').grudge,1)
+ assert.ok(world.factionStanding(p,'chain').truce>w.time)
+})
+test('tips reach only the named cart and cannot send a crew against itself or a treaty',()=>{
+ const {world,p,h,w}=town(),s=w.factions.gull,before=s.men
+ for(const id of ['gull','nothing','constructor'])message(world,p,h,'gull','tip',id)
+ world.companyEvent('gull','chain','peace')
+ message(world,p,h,'gull','tip','chain')
+ assert.equal(s.men,before)
+ message(world,p,h,'gull','tip','pines')
+ assert.equal(s.men,before-3)
+ assert.ok(world.factionStanding(p,'pines').grudge)
+ assert.equal(world.factionStanding(p,'chain').grudge,0)
+ assert.equal(world.companyStanding('gull','pines').grudge,1)
+})
+test('a clan has one commission and gets paid once, at the named post',()=>{
+ const {world,p,h,w}=town(),q=world.add('b','Two')
+ w.clans=[{id:9,with:[p.id,q.id],lead:p.id,asked:[]}]
+ const f=companies[0],j=commission(w,f,camps)
+ assert.equal(j.op,'payroll')
+ const deal=()=>world.factionStanding(p,f.id).job
+ message(world,p,h,f.id,'job','fake')
+ assert.ok(!deal())
+ message(world,p,h,f.id,'job',j.camp)
+ message(world,p,h,'pines','job',commission(w,companies[1],camps).camp)
+ assert.ok(deal()&&!world.factionStanding(q,'pines').job)
+ world.factionEvent(p,j.against,j.op)
+ assert.ok(deal())
+ const gold=q.gold
+ world.marches.spoils(byRoad.get(j.camp),q,{marks:2,goods:{}})
+ assert.equal(q.gold,gold+2+terms.fee)
+ assert.ok(!deal()&&world.factionStanding(q,f.id).mood>0&&world.factionStanding(p,j.against).grudge>0)
+ world.factionEvent(q,j.against,j.op,j.camp)
+ assert.equal(q.gold,gold+2+terms.fee)
+})
+test('a doubtful ally misses one signal and then sends a bow to the fire',()=>{
+ const {world,p,h,w,d,v,step,call}=town()
+ w.factions.pines.ties['p'+p.id]={ally:true,mood:28,step:0}
+ for(const first of [true,false]){
+  assert.ok(step(10,()=>h.warning))
+  assert.equal(h.warning.friend,'pines')
+  assert.equal(h.warning.doubt,first)
+  w.time=h.warning.at
+  assert.ok(step(10,()=>call()))
+  if(first){
+   assert.ok(!call().aid)
+   assert.ok(struckRaid(world,null,boatAt(d.boat,w.time)))
+   step(60,()=>!call()&&!d.boat)
+   w.time=(Math.floor(w.time/DAY)+1)*DAY+300;d.raidAt=w.time
+  }
+ }
+ assert.equal(call().aid.faction,'pines')
+ assert.ok(step(180,()=>call()?.st==='talk'))
+ const boss=v.enemies.find(e=>e.id===call().boss)
+ Object.assign(p.travel,{x:boss.x,z:boss.z+1})
+ world.action(p,{type:'hold',hold:h.id,op:'raid',say:'fight'})
+ assert.ok(step(20,()=>call()?.aid?.shot>w.time+3))
+})
+
 test('a year on the lake without taking sides still produces splits, truces and new fights',()=>{
  const world=new World(),{w}=world
  world.add('a','One')
@@ -418,4 +493,23 @@ test('a year on the lake without taking sides still produces splits, truces and 
   if(day===108)events.delete('fight')
  }
  for(const k of ['split','trade','fight','peace'])assert.ok(events.has(k),k)
+})
+
+test('a captive brought out alive settles the right debt and a late rescue earns only the ordinary reward',()=>{
+ for(const late of [false,true]){
+  const {world,w,v,p,h}=town(),f=companies.find(o=>o.id==='pines')
+  const j=commission(w,f,camps),c=byRoad.get(j.camp)
+  assert.equal(j.op,'rescue')
+  message(world,p,h,f.id,'job',j.camp)
+  const copy=new World(JSON.parse(JSON.stringify(world.save()))),who=copy.add('a','One')
+  const job=copy.factionStanding(who,f.id).job
+  assert.equal(job.camp,c.id)
+  if(late)copy.w.time=job.until+1
+  const before=who.gold
+  copy.w.province.encounters[c.id].spawned=true
+  assert.ok(freePrisoner(copy.marches,{id:who.id,...prisonerPoint(c)},c.id))
+  assert.equal(who.gold-before,12+(c.rank||1)*6+(late?0:terms.fee))
+  assert.ok(copy.factionStanding(who,j.against).grudge)
+  assert.ok(!v.encounters[c.id].freed)
+ }
 })

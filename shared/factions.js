@@ -1,5 +1,6 @@
 // Invented companies. The five headquarters divide the survey into districts.
 // Keep this independent of the chart so a boat can ask whose water it is.
+import {monthDays} from './season.js'
 export const factions={
  grubb:{id:'grubb',name:'Grubb & Company',leader:'Septimus Grubb',colour:0x8c3023,trim:0xffdc8a,mark:'bars',rival:'gull',seat:'den-keep',x:39898,z:5506,
   hair:0xa8481f,skin:1,role:'blade',want:'food',fear:'a good head count',temper:'Polite',tactic:'They count your watch before they run for the store.',quip:'A receipt is a little flag of truce.'},
@@ -28,7 +29,7 @@ export const allegiance=(w,p)=>{
 }
 export const might=s=>s.gone?0:Math.round(s.men+s.stores/3+s.held*3)
 export const disposition=r=>r?.ally?'Allies':r?.mood<=-40?'At war':r?.mood<0?'Hostile':r?.mood>=25?'Friendly':'Wary'
-export const terms={trade:8,bribe:20,pact:25}
+export const terms={trade:8,bribe:20,pact:25,season:150,days:3*monthDays,fee:24}
 
 // There is only one account between two companies. Keep it with the first
 // name in the book so a shot fired at sea and one ashore settle the same debt.
@@ -36,4 +37,20 @@ export function between(w,a,b){
  if(a===b||!Object.hasOwn(factions,a)||!Object.hasOwn(factions,b))return {grudge:0,truce:0}
  if(a>b)[a,b]=[b,a]
  return w.factions[a].debts?.[b]||{grudge:factions[a].rival===b||factions[b].rival===a?2:0,truce:0}
+}
+
+// A contract names one chest or one captive. The lake can change hands
+// while the messenger is on the road, so check the post again on signing.
+export function commission(w,f,camps){
+ const foes=companies.filter(o=>o!==f&&!w.factions[o.id].gone&&between(w,f.id,o.id).truce<=w.time)
+ const score=o=>2*between(w,f.id,o.id).grudge+(o.id===f.rival?1:0)
+ for(const foe of foes.sort((a,b)=>score(b)-score(a))){
+  const sites=camps.filter(c=>{
+   const e=w.province.encounters[c.id]
+   return c.radius&&e&&!e.looted&&!e.cleared&&!e.retired&&(e.garrison||c.faction)===foe.id
+  })
+  const rescue=f.want!=='food'&&sites.find(c=>(c.prisoner||c.bellCaptive)&&!w.province.encounters[c.id].freed)
+  const c=rescue||sites[0]
+  if(c)return {camp:c.id,against:foe.id,op:rescue?'rescue':'payroll'}
+ }
 }

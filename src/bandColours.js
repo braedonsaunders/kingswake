@@ -237,6 +237,12 @@ export function warningSign(m,o,ground){
  m.tube('oak',wood,[[x,-.45,0],[x,2.48,0]],.048,8)
  m.box('canvas',f.colour,x,1.52,.05,.48,.8,.026)
  m.box('canvas',f.trim,x,2.22,.05,.48,.075,.03)
+ if(o.friend){
+  // A black ribbon across their colours means the scout got no reply.
+  m.box('canvas',factions[o.friend].colour,.96,1.76,.11,.31,.49,.023)
+  m.box('canvas',factions[o.friend].trim,.96,1.62,.13,.31,.042,.014)
+  if(o.doubt)m.beam('canvas',0x16130f,[.81,1.55,.16],[1.1,1.99,.16],.08,.018)
+ }
  if(o.stage===0){
   m.box('canvas',0xe0c890,x,1.64,.07,.31,.39,.014)
   m.beam('brass',0x949599,[x,1.93,.08],[x+.08,2.1,.31],.058,.018)

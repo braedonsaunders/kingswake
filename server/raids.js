@@ -1,4 +1,4 @@
-import {factions,companies,factionAt,allegiance} from '../shared/factions.js'
+import {factions,companies,factionAt,allegiance,between} from '../shared/factions.js'
 import {manages} from '../shared/stores.js'
 import {factionEvent,support} from './factions.js'
 import {armCaptain} from '../shared/heavy.js'
@@ -100,6 +100,18 @@ function warn(world,c,plan){
    break
   }
  }
+ const w=world.w
+ const friends=companies.filter(f=>{
+  const s=w.factions[f.id]
+  return !s.gone&&s.men>=4&&council(w,h,f.id)?.ally
+ })
+ const trust=f=>council(w,h,f.id).mood
+ const ally=friends.sort((a,b)=>trust(b)-trust(a))[0]
+ if(ally){
+  const r=council(w,h,ally.id)
+  plan.friend=ally.id
+  plan.doubt=!r.failed&&(r.mood<40||w.factions[ally.id].stores<8||between(w,ally.id,plan.id).truce>now)
+ }
  h.warning={...plan,at:d.raidAt}
  d.soon=1;event(world,c,'soon',{faction:plan.id,stage:plan.stage,first:plan.first,side:plan.side,tactic:plan.tactic})
 }
@@ -118,9 +130,10 @@ export function parley(world,p,c,a){
   rewarded(world,h,id,r)
  }else if(a.say==='talk'){
   // Always free. A truce leaves the same company in the field.
-  r.truce=w.time+DAY;r.grudge=0
+  r.truce=max(r.truce||0,w.time+DAY);r.grudge=0
  }else if(a.say==='help'){
-  const ally=companies.find(o=>!w.factions[o.id].gone&&council(w,h,o.id)?.ally&&w.factions[o.id].men>=4)
+  const ally=companies.find(o=>o.id===plan.friend&&!w.factions[o.id].gone&&council(w,h,o.id)?.ally&&w.factions[o.id].men>=4)
+  if(plan.doubt)return say('No answer to the signal. Try talking.')
   if(!ally)return say('You need an ally with four hands.')
   w.factions[ally.id].men-=3;s.men=max(0,s.men-4)
  }else if(a.say==='bluff'){
@@ -138,7 +151,7 @@ function rewarded(world,h,id,r){
  factionEvent(world,owner(h),id,'pay')
  r.paid=(r.paid||0)+1;r.grudge=0
  if(greedy(id))r.step=min(6,r.step+1)
- else r.truce=world.w.time+DAY
+ else r.truce=max(r.truce||0,world.w.time+DAY)
 }
 
 export function expect(world,c){
@@ -196,6 +209,15 @@ export function raid(world,c,far=0){
  r.last={side:bearing(h,way.shore),tactic}
  const call=c.call={k:'raid',st:'sail',size,retire,faction,stage,crew,ties,tactic,target,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
   ring:warned||far>within?now+2:max(now+2,d.boat.in-34),militia:[],view:()=>view(c),step:step}
+ if(plan.friend&&!retire&&council(w,h,plan.friend)?.ally&&!w.factions[plan.friend].gone){
+  if(plan.doubt){
+   council(w,h,plan.friend).failed=true
+   log(world,c,factions[plan.friend].name+' never answered the signal.','flag')
+  }else{
+   const post=c.feet.stand(h.x+3,h.z+3,6)
+   if(post)call.aid={faction:plan.friend,x:post.x,z:post.z,y:world.atlas.height(post.x,post.z),angle:facing(post,way.shore)}
+  }
+ }
  manBoat(world,c,crew.map((k,i)=>({i,hp:first&&!i?82:fighters[k].hp})),why=>turnedBack(world,c,why));world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c);return true
 }
 // Stopped on the water, before a word was said.
@@ -206,7 +228,7 @@ function turnedBack(world,c,why){
  call.down=why==='down'?call.size:0;call.why=why==='sunk'?'sunk':'full';call.st='go';finish(world,c)
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
-const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,fire:call.fire,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
+const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,fire:call.fire,aid:call.aid,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
  price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
 
 // ---- What the town does about it -------------------------------------------
@@ -455,6 +477,19 @@ function step(world,c,now){
   if(call.men.every(m=>m.fell||m.aboard))return leave(world,c,'full')
   if(now-call.began>enough||!call.men.some(m=>ashore(m)&&m.want&&!m.done))return leave(world,c,'full')
   const busy=new Map();for(const m of call.men)if(ashore(m)&&m.on)busy.set(m.on,(busy.get(m.on)||0)+1)
+  const aid=call.aid
+  if(aid&&(w.factions[aid.faction].gone||!council(w,h,aid.faction)?.ally)){
+   delete call.aid;tell(world,c)
+  }else if(aid&&area.combat&&now>=(aid.shot||0)){
+   // Like the tower bow, this is a real shot. A wall will stop it.
+   const m=targets(call).find(o=>distance(aid,o.e)<30&&visible(area,aid,o.e))
+   if(m){
+    const e=m.e
+    aid.angle=facing(aid,e);aid.shot=now+4
+    cover(area,{id:0,ally:true},{x:aid.x,y:aid.y+1.45,z:aid.z},{x:e.x,y:e.y+1.1,z:e.z},12)
+    tell(world,c)
+   }else aid.shot=now+.7
+  }
   if(area.combat&&call.aloft&&near.length&&now>(call.shot||0)){
    const m=targets(call).sort((a,b)=>distance(a.e,h)-distance(b.e,h))[0],b=c.near().find(b=>call.aloft.has(b.id)&&m&&distance(b,m.e)<44)
    if(b){call.shot=now+3.3;const a=atan2(m.e.x-b.x,m.e.z-b.z);cover(area,{id:0,ally:true},{x:b.x+3.4*sin(a),y:b.y+8.4,z:b.z+3.4*cos(a)},{x:m.e.x+(random()-.5)*.5,y:m.e.y+1.1,z:m.e.z+(random()-.5)*.5},15)}
@@ -541,7 +576,7 @@ function finish(world,c){
   ties.step=min(6,call.stage+1)
   s.men=max(0,s.men-max(1,call.down))
   if(call.stage===6&&call.men[0]?.e.yield){
-   ties.truce=now+DAY*6;ties.step=0;s.beaten=true
+   ties.truce=max(ties.truce||0,now+DAY*6);ties.step=0;s.beaten=true
    world.msg(factions[call.faction].leader+' surrendered at '+h.name+'. The camps have lost their reinforcements.','victory')
   }
   flag(d);gold=ev==='bluff'?6:8+4*call.size;give(store(w,c.h),{gold});all(ev==='bluff'?10:15,'We saw off the raiders')}
@@ -551,7 +586,7 @@ function finish(world,c){
  if(ev==='sunk')log(world,c,company+' got as far as the bar. Their boat is still down there. Somebody swam out for the flag.','flag')
  if(ev==='spilt')log(world,c,company+' got as far as open water with our things, and no further.','flag')
  if(ev==='paid'){rewarded(world,h,call.faction,ties);all(-4,'We paid them to go away');log(world,c,'We paid '+company+' '+call.price+' crowns to go away.'+(grubb?' He wrote a receipt.':''),'thieves')}
- if(ev==='peace'){ties.truce=now+DAY;log(world,c,company+' agreed to a day of peace.','flag')}
+ if(ev==='peace'){ties.truce=max(ties.truce||0,now+DAY);log(world,c,company+' agreed to a day of peace.','flag')}
  if(lost){s.stores=min(100,s.stores+lost);ties.step=max(0,call.stage-1)}
  if(ev==='settle'){r.over=1;all(2,'No more raiders');log(world,c,h.name+' is in the back of Grubb’s book now, with the lighthouses and the nuns.','flag')}
  if(ev==='some'||ev==='lost'){all(ev==='some'?1:-7,ev==='some'?'We gave them a fight':'They emptied the store');d.loot??={};for(const k in call.got)d.loot[k]=(d.loot[k]||0)+call.got[k];log(world,c,company+' went off with '+listed(call.got)+'.'+(call.down?' '+(call.down===1?'One of them':call.down+' of them')+' will be feeling it for a week.':''),'thieves')}

@@ -29,6 +29,7 @@ import {yawl,dispose} from './boatwright.js'
 import {yard} from './shipwright.js'
 import {makeIndoors} from './holdIndoors.js'
 import {makeCallers} from './callers.js'
+import {roadFighter} from './road.js'
 import {makeRaids,trophies} from './raids.js'
 import {looksLike,scoutNote} from '../shared/raids.js'
 import {boatAt,seats} from '../shared/getaway.js'
@@ -359,6 +360,21 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  // ---- Every frame -----------------------------------------------------------
  const stockyards=g.stockyards=makeLivestock(scene,chart,g,throng)
  let slow=0,tick=0,wornKey='',wornAt=-99
+ function archer(l,aid,time){
+  if(l.archer&&l.archer.faction!==aid?.faction){
+   const a=l.archer
+   a.group.removeFromParent();a.dispose?.();l.archer=null
+  }
+  if(!aid)return
+  if(!l.archer){
+   l.archer=roadFighter({id:41,kind:'archer',faction:aid.faction})
+   l.archer.faction=aid.faction;scene.add(l.archer.group)
+  }
+  const a=l.archer
+  a.group.position.set(aid.x,aid.y,aid.z);a.group.rotation.y=aid.angle
+  const swing=(time-(aid.shot-4))/.52
+  a.update(time,0,swing>0&&swing<1?swing:0,false,aid,time,chart)
+ }
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   stockyards.update(dt,camera)
@@ -374,6 +390,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    }
    if(l?.adrift){drop(h.id);l=null}
    if(!l)live.set(h.id,l={folk:new Map(),crops:new Map(),fresh:true})
+   archer(l,dist<far&&['line','talk','war'].includes(d.call?.st)?d.call.aid:null,time)
    const fire=d.call?.fire
    if(fire?.until>time&&d.call.st==='war'){
     if(!l.smoulder){
@@ -403,7 +420,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
- function drop(id){const l=live.get(id);if(!l)return;live.delete(id);clear(l.smoulder);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);archer(l,null);clear(l.smoulder);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
 
  // ---- For whoever is walking there ------------------------------------------
  const bodies=[]
