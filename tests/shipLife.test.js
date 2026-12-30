@@ -360,3 +360,22 @@ test('A serving run cannot put the cook through a player when the tray is due ba
  }
  assert.ok(previous.yielding&&previous.down)
 })
+
+test('The topman stays clear of the lost foremast and can still climb a standing main',()=>{
+ for(const hull of ['swift','frigate']){
+  const s=ship(hull,1)
+  Object.assign(s,{sail:2,canvas:2/3,anchor:false,mastAt:0})
+  let highest=0
+  for(let t=512;t<750;t+=.25){
+   const o=orders(s,t),p=shipLife(s,t,1,o)
+   if(hull==='swift'){
+    assert.ok(!p.height&&p.job!=='haul')
+    assert.notEqual(shipLife(s,t,0,o).job,'haul')
+   }
+   highest=Math.max(highest,p.height||0)
+  }
+  assert.equal(highest>3,hull==='frigate')
+  s.mastAt=null
+  assert.ok(!orders(s,600).dismasted)
+ }
+})

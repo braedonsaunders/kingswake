@@ -138,7 +138,10 @@ export function orders(s,t,list,victory){
  const {rain,storm}=weatherAt(t,s.x,s.z),wet=rain>.32
  const setting=s.sail>0&&abs(s.canvas-s.sail/3)>.06
  const underway=!s.anchor&&s.sail>0,steam=hulls[s.hull].steam
- const trim=!steam&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)&&(t+abs(s.id)*7)%52<32
+ // Only the first mast goes by the board. On a frigate the taller
+ // mainmast still has its shrouds and its working party.
+ const dismasted=s.mastAt!=null&&watches(s.hull)[1]?.main===hulls[s.hull].masts[0]
+ const trim=!steam&&!dismasted&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)&&(t+abs(s.id)*7)%52<32
  const reload=max(s.ready?.left||0,s.ready?.right||0,s.ready?.deck||0)
  const hit=s.hitAt?t-s.hitAt:Infinity
  const short=s.crew<hulls[s.hull].hands+(s.fit.hold==='hammocks'?4:0)
@@ -163,7 +166,7 @@ export function orders(s,t,list,victory){
   if(p.ship?.active)notice(p.ship)
  }
  for(const o of list?.fleet||[])notice(o)
- return {wet,storm,trim,steam,underway,setting,fight,hit,repair,night,supper,ship,swimmer,won,hurt,dry,
+ return {wet,storm,trim,steam,dismasted,underway,setting,fight,hit,repair,night,supper,ship,swimmer,won,hurt,dry,
   bail:s.flood?min(2,s.crew-1):-1,injured:hurt&&!fight?min(3,s.crew-1):-1,complain:dry&&!fight&&t%36<9,
   load:fight?loadTime(s,'left')*(s.id<0?1.5:1):0}
 }
@@ -188,6 +191,7 @@ function duty(s,t,i,q,track,o,back,turn){
  if(o.ship!=null&&i===2){q.yaw=-o.ship;return 'wave'}
  if(s.pilotage&&i<2){q.yaw=-side*PI/2;return s.pilotage.kind==='off'?'weigh':'moor'}
  if(o.night&&i===0)return 'lamp'
+ if(i<2&&o.dismasted)return i?'splice':'coil'
  if(i<2&&!o.steam&&(o.trim||o.underway&&!back)){
   q.yaw=-side*PI/2;q.pull=t*(o.trim?4.8:2.85)
   q.high=main[1]*.66-q.y;q.aft=side*(mz-q.z);q.beam=abs(q.x)
@@ -267,7 +271,7 @@ function onDeck(s,t,i,o,previous){
  if(!q.job)q.job=moving?o.fight?'powder':o.night&&i===0?'lamp':i===2&&!back?'cask':'walk':duty(s,t,i,q,track,o,back,turn)
  // The climber must also come down when a squall or a shot
  // interrupts the climb. Never jump straight back to the deck.
- if(i===1&&!o.steam&&stay){
+ if(i===1&&!o.steam&&!o.dismasted&&stay){
   const climb=o.underway&&!o.fight&&!o.trim&&!o.night&&!o.repair&&!s.flood&&!s.fire&&o.storm<.5&&!back&&turn%4===2&&at===long
   const start=long/speed+.55,finish=span-.45
   let reach=climb?max(0,min(age-start,finish-age)*1.12):0
