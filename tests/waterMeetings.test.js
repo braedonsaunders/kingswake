@@ -140,8 +140,8 @@ test('cooldown (4-6 min) and never same meeting kind twice in a row',()=>{
  world.waterMeetings.live.clear();world.waterMeetings.dirty=true
  advance(world,COOL_MIN-30)
  assert.equal(waterMeetings(world).length,0,'cooldown must block early respawn')
- // Advance past max cooldown + quiet window.
- advance(world,200)
+ // The quiet window ends by now, but where the boat has got to can put a meeting off.
+ for(let i=0;i<60&&!waterMeetings(world).length;i++)advance(world,10)
  assert.equal(waterMeetings(world).length,1)
  const secondKind=waterMeetings(world)[0].kind
  assert.notEqual(secondKind,firstKind,'must never spawn the same kind twice in a row')

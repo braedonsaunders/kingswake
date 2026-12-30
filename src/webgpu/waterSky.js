@@ -72,6 +72,53 @@ export function skyLight(u,auroraSteps=5){
  return {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}
 }
 
+// This band straddles the far clip plane. Draw it over land and water
+// alike so neither the edge of a tile nor the last lake triangle shows.
+export function distantShore(u,chart){
+ const {day,ceiling,air,visibility,turbulence}=inputs(u,'day ceiling air visibility turbulence')
+ const m=painted('Surveyed shore',{side:BackSide,depthWrite:false,depthTest:false,transparent:true})
+ const ray=varyingProperty('vec3'),mask=texture(chart)
+ m.vertexNode=Fn(()=>{
+  // Project both hoops of an open cylinder onto the water plane. Keep
+  // their true w so the survey follows the ground through a bank or turn.
+  const r=mix(0,57000,positionGeometry.y.add(.5))
+  ray.assign(vec3(positionGeometry.x.mul(r),cameraPosition.y.negate(),positionGeometry.z.mul(r)))
+  const clip=cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(ray),1))
+  return clip.xyww
+ })()
+ m.outputNode=Fn(()=>{
+  const point=cameraPosition.xz.add(ray.xz).toVar(),r=length(ray.xz).toVar()
+  const uv=point.add(vec2(51200,23040)).div(vec2(113600,46080))
+  const survey=mask.sample(uv).toVar()
+  // Blend the tops into a continuous canopy before the last individual
+  // trees give out. Both scales of shade stay put as the camera moves.
+  const patch=turbulence.sample(point.div(4800)).toVar()
+  const tops=turbulence.sample(point.div(420)).toVar()
+  const leaf=smoothstep(.05,.76,survey.r.add(patch.b.sub(.5).mul(.37)))
+  const wood=mix(vec3(.021,.054,.036),vec3(.081,.108,.046),leaf)
+  const bog=mix(wood,vec3(.084,.075,.039),smoothstep(.06,.48,survey.g).oneMinus())
+  const fields=mix(bog,vec3(.24,.183,.083),smoothstep(.548,.90,survey.g))
+  const shade=add(.93,patch.r.sub(.5).mul(.84),tops.r.sub(.5).mul(1.34),tops.g.sub(.5).mul(.55))
+  const rock=smoothstep(.08,.45,survey.b).mul(smoothstep(.48,.84,survey.b).oneMinus())
+  const land=mix(fields.mul(shade),vec3(.28,.25,.209),rock.mul(.32))
+  const ground=mix(land,vec3(.023,.094,.188),smoothstep(.44,.72,survey.b))
+  // Round the eastern end of the survey around the Mattawa valley.
+  const edgeX=sub(51200,abs(point.x)),edgeZ=sub(23040,abs(point.y))
+  const arm=sub(6200,length(vec2(point.x.sub(clamp(point.x,46000,56200)),point.y.add(6550))))
+  const join=sub(7200,abs(edgeX.sub(arm))).max(0)
+  const edge=min(edgeZ,max(edgeX,arm).add(join.mul(join).div(28800)))
+  const light=day.mul(.94).add(.06).mul(ceiling.mul(-.6).add(1))
+  const fog=length(ray).mul(visibility).toVar()
+  const fade=smoothstep(0,8500,edge).mul(exp(fog.negate().mul(fog)))
+  // Leave real water and its near rock face exposed under the eye.
+  const close=smoothstep(110,990,cameraPosition.y).mul(smoothstep(.015,.36,survey.b).oneMinus(),.9,smoothstep(.61,.85,survey.g).mul(-.78).add(1))
+  const alpha=mix(close,1,smoothstep(1800,6200,r)).mul(smoothstep(36000,56000,r).oneMinus(),smoothstep(60,300,cameraPosition.y))
+  return vec4(mix(air,ground.mul(light),fade),alpha)
+ })()
+ m.addEventListener('dispose',()=>chart.dispose())
+ return m
+}
+
 // On large displays the diffuse layers go to a smaller target. Its
 // alpha carries the visible fraction of the sky behind the clouds.
 export function skyMaterial(u,quality,{diffuse=false,behind}={}){
@@ -393,7 +440,11 @@ export function skyMaterial(u,quality,{diffuse=false,behind}={}){
   If(d.y.lessThan(.6),()=>{d.assign(normalize(vec3(d.x,d.y.add(dip).mul(.6).div(dip.add(.6)),d.z)))})
   const colour=vec4(air,0).toVar()
   If(submerged.lessThanEqual(.5).and(d.y.greaterThanEqual(-.007)),()=>{colour.assign(skyColour(d))})
-  return diffuse?colour:details(d,colour)
+  if(diffuse)return colour
+  // Let rain shafts and the underside of the bank dissolve into the air.
+  const high=smoothstep(60,300,cameraPosition.y)
+  colour.assign(mix(colour,vec4(air,0),high.mul(smoothstep(-.007,.1,d.y).oneMinus())))
+  return details(d,colour)
  })()
  return m
 }

@@ -244,6 +244,13 @@ function assemble(t,pages){
 }
 export function layers(names){
  const out=[sheaf(names.length,true),sheaf(names.length,false)],got=new Array(names.length).fill(null)
+ // The last layer can be much later than the ground. Start each
+ // square metre in the mean colour of its own soil under the same sun.
+ const pixels=out[0].mipmaps[0].data
+ for(const [i,name] of names.entries()){
+  const {mean,rough}=book[name]
+  pixels.set([...mean.map(encode),Math.round(rough*255)],4*i)
+ }
  let boundW=0
  names.forEach((name,i)=>whenLoaded(name,real=>{
   got[i]=real

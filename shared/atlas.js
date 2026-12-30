@@ -6,9 +6,9 @@ import {grade} from './roads.js'
 import {seatSettle,seatSteps} from './settle/kit.js'
 import {decodeCountry} from './country.js'
 
-// The beaches people drive to: the whole waterfront of the east shore, down to
-// the mouth of the La Vase, the lighthouse beach, and the two islands of sand.
-export const beaches=[{x:34050,z:-7300,r:900},{x:35000,z:-5900,r:1200},{x:35900,z:-4000,r:1300},{x:36700,z:-2100,r:1100},{x:37665,z:5006,r:480},{x:1371,z:801,r:1700,wide:46},{x:5342,z:2004,r:560}]
+import {beaches,shield} from './shore.js'
+
+export {beaches}
 // UTM 17 N in metres, origin E584000 N5122000. Keep Z increasing south, the
 // same convention as the on-foot camera. Centre meridian of zone 17 is 81°W.
 function lonlat(x,z){
@@ -144,20 +144,44 @@ function* readAtlas(buffer,country,tiled){
   fine.set(id,list)
   return list
  }
- function height(x,z){
-  const sample=fast(x,z)
+ function lakeEdge(x,z){
   const list=closeEdges(x,z)
-  if(!list)return sample
+  if(!list)return 36
   let best=36*36
   for(let i=0;i<list.length;i++){
    const d=squaredDistance(list[i],x,z)
    if(d<best)best=d
   }
-  if(best>=36*36)return sample
-  const d=Math.sqrt(best),wet=water(x,z),s=wet?-1:1
+  return Math.sqrt(best)
+ }
+ // Thin soil on exposed rock extends much farther than the wave wash.
+ // Test a survey cell once for all its trunks, including on tiny islands.
+ const rim=new Map()
+ function nearLake(x,z){
+  const i=Math.floor(x/20),j=Math.floor(z/20),id=i+j*8192
+  if(rim.has(id))return rim.get(id)
+  x=i*20+10;z=j*20+10
+  let near=false
+  for(let u=Math.floor((x-150)/cell);!near&&u<=Math.floor((x+150)/cell);u++)
+   for(let v=Math.floor((z-150)/cell);!near&&v<=Math.floor((z+150)/cell);v++){
+    const edges=squares.get(key(u,v))
+    if(edges)for(const e of edges)if(squaredDistance(e,x,z)<150*150){near=true;break}
+   }
+  if(rim.size>=8192)rim.clear()
+  rim.set(id,near)
+  return near
+ }
+ const relief=country&&shield(country,fast)
+ if(country)Object.assign(country,{lakeEdge,nearLake,lastEdge:36})
+ function height(x,z){
+  const sample=fast(x,z),d=lakeEdge(x,z)
+  if(country)country.lastEdge=d
+  if(d>=36)return sample
+  const wet=water(x,z),s=wet?-1:1
   const ramp=Math.min(1,d/36)
   const blend=ramp*ramp*(3-2*ramp)
-  return s*((1-blend)*d*(wet?.19:.155)+blend*Math.max(s*sample,.45))
+  const h=s*((1-blend)*d*(wet?.19:.155)+blend*Math.max(s*sample,.45))
+  return wet||!relief?h:relief(x,z,d,h)
  }
  function nearest(x,z){
   let min=Infinity,winner

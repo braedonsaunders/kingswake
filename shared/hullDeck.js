@@ -7,6 +7,7 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 // Each ship has her own break of deck. Height of the castle, centre of
 // the port stair, centre of the companion and boarding station along the rail.
 const breaks={
+ dreadnought:[2.65,-1.68,3.46,5.34],
  swift:[1.04,-.69,.66,.08],mackinaw:[.94,-.86,.62,-1.12],
  heron:[1.03,-.72,.71,-.3],schooner:[1.07,-.78,.78,1.23],
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
@@ -33,6 +34,7 @@ export function form(hull){
 // Distance down to the sole and length of the companion. A shallow boat
 // borrows some of her headroom from the hood above the quarterdeck.
 const flights={
+ dreadnought:[.47,.93],
  swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
  scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
  gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
@@ -50,6 +52,14 @@ export function stowage(hull){
  const stair=lowerDeck(hull)
  if(stair)return {w:.54,d:stair.run/2,x:stair.x,hole:(stair.z-stair.run/2)/L}
  return {w:.46,d:.41,hole:house?-.18:-.1,flush:true}
+}
+// Step the bowsprit on the knee outside the stem. Even on a short cutter
+// the whole rotating bow and stock of the ballista have to clear its heel.
+export function bowsprit(h){
+ const half=h.L/2,r=.17*Math.sqrt(h.L/14)
+ const z=min(-half-.23,muzzle(h,'deck')[2]+.85-2.32-r)
+ const y=h.H+.5+2.22*(-z-.7*half)/(.77*half)
+ return {heel:[0,y,z],tip:[0,h.H+2.72,-half*1.47],r}
 }
 // The stock is shorter on a boat that carries her guns on slides. The
 // muzzle stays at the firing point used by the server, whichever gun is fitted.
@@ -114,6 +124,10 @@ export function hullPlan(hull){
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
   const {rope,z}=gunMount(hull,side,i,'basilisk'),tip=rope[3][0]
   solid[0].push([min(side*B/2,tip),max(side*B/2,tip),z-.53,z+.53])
+ }
+ if(hull==='dreadnought'){
+  solid[0].push([-1.8,1.8,3.86,8.54],[-1.61,1.61,-11.91,-9.69])
+  for(const z of [-3.43,11.75])solid[0].push([-1.29,1.29,z-.5,z+.5])
  }
  if(hull==='frigate'){
   solid[0].push([-.71,.71,-7.08,-2.38],post(1.39,-1.31,.36),post(.64,brk-.39,.19),post(2.4,brk-.39,.19))
@@ -304,17 +318,18 @@ export function lowerDeck(hull){
  if(hull==='liner')for(const e of [-1,1]){
   const x=e*(w-.98),z=fore+6.23
   rooms.push({x,z,e})
-  add('cabin'+e,x,z-e*.91,e===1?Math.PI:0,'sleep',.61)
+  add('cabin'+e,x+.295*e,z-e*.91,e===1?Math.PI:0,'sleep',.61)
   add('saloon'+e,x,fore+10.11,Math.PI,'sit',.49)
  }
  const clear=(u,v)=>{
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
+  if(hull==='crown'&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
   if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
   if(slings.some(p=>abs(u-p.x)<.89&&abs(v-p.z)<1.34))return false
   for(const {x,z,e} of rooms){
    const across=(v-z)*e
    if(abs(x-u)<1.17&&across> -2.43&&across<.51){
-    if(across<-.61||across>.12||abs(x-u)<.91)return false
+    if(across>.12||across< -2.032||abs(x-u)<.39||across<-.61&&abs(x-u)>.714)return false
    }
    if(abs(x-u)<.77&&abs(v-fore-10.94)<1.34)return false
   }

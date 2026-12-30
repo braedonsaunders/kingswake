@@ -1,3 +1,5 @@
+import {shoreKind} from '../shared/shore.js'
+import {shelfSoil} from './ground.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
@@ -12,7 +14,7 @@ const {min,max,abs}=Math
 export const herbNames=['grass','bent','bluejoint','fescue','bracken','brown bracken','goldenrod','aster','winterberry','honeysuckle','huckleberry','chokeberry',
  'reed grass','reeds','spruce','pine','cattail','bulrush','wild rice','sedge','pickerelweed','leatherleaf','blueberry','juniper','sweet gale','timothy','wheat','buckwheat','joe-pye weed','dogwood','cottongrass','ferns']
 const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,honeysuckle,huckle,choke,reedgrass,reeds,spruce,pine,cattail,bulrush,rice,sedge,pickerel,leather,blueberry,juniper,gale,timothy,wheat,buckwheat,joepye,dogwood,cotton,ferns]=herbNames.keys()
-export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0}
+export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0,shield:false}
 const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
 
@@ -40,7 +42,10 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  let kind=0,sum=0
  for(;kind<10;kind++)if((sum+=m[kind])>=roll)break
  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058),tint=field(x*.089+23,z*.14-16)
- const wet=m[1]+m[3]+m[4]+m[2]*.5
+ const edgeM=lake&&y<6&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
+ const margin=edgeM<22?shoreKind(c,x,z):null
+ plant.shield=margin!==null&&margin<2
+ const wet=margin===3?1:m[1]+m[3]+m[4]+m[2]*.5
  if(depth>-.05){
   // In the water. Colonies follow the depth: pickerelweed at the edge, then
   // cattail, bulrush and rice, and pads over the last of the bottom.
@@ -56,6 +61,7 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(lake){
    // Reeds take the shallower side of a colony. Leave channels
    // through them and a fringe of floating leaves on the outside.
+   if(plant.shield)return false
    const {lee,flow}=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
    if(roll<.96*ease(flow,.07,.78))return false
    const bed=ease(.48*damp+.34*patch+.18*colony,.33,.64)*bank
@@ -87,6 +93,22 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   return false
  }
  if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
+ if(margin===3&&y<.57){
+  if(y<.25&&bush)return say(reeds,1.1+.9*scale,1+scale,.83+.24*patch)
+  return pick<.79&&say(sedge,.4+.44*scale,.74+.5*scale,.78+.27*patch)
+ }
+ // The bare shelf is scoured clean every spring. The first plants
+ // trail along seams above the stain, in low mats sheltered from wind.
+ if(plant.shield&&kind!==5&&kind!==10){
+  const split=abs(Math.sin(.6744*z-.2628*x+field(x*.12,z*.12)))
+  const seam=1-ease(split,.075,.26),earth=shelfSoil(x,z,y,edgeM)
+  const cover=ease(y,.53,1.7)*max(seam,earth)*ease(.58*damp+.42*patch,.31,.64)
+  if(pick>cover*(bush?.31:.26))return false
+  if(bush&&earth>.28&&tint>.48&&pick<.19)return say(pine,.81+2.17*scale,1.18+scale,.69+.26*patch)
+  if(bush&&tint<.54)return say(juniper,.36+.54*scale,1.5+1.2*scale,.76+.28*tint)
+  if(bush||tint>.61)return say(blueberry,.28+.42*scale,.85+.55*scale,.75+.34*patch)
+  return say(tint<.33?fescue:bent,.14+.25*scale,.51+.34*scale,.83+.21*patch)
+ }
  const nearWater=kind===5||depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
  // The sickle turns well short of a soft bank. Thin stalks among
  // low, spreading grass mark the irregular edge of the crop.
