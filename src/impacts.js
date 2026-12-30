@@ -45,13 +45,14 @@ export function impacts(scene,g){
   }
   scene.traverseVisible(visit)
   g.towns?.pick?.(visit)
+  g.sites?.pick?.(visit)
   if(g.dogs?.startle(ray.ray,ray.far))return 0
   if(!best)return 0
   const {p,name,o,i}=best,isGlass=glass.test(name),hard=stone.test(name)
   burst(p,isGlass?pane:hard?grit:wood)
   g.sound.emit(isGlass?'shatter':hard?'thump':'splinter',{at:p,v:.85})
   if(o.isGoods&&/barrel|keg|jug|mug|bottle|urn|bucket/.test(name)){
-   o.stageGoods?.show(i,false)
+   o.stageGoods?.item(i,false)
    o.broken??=new Map();o.broken.set(i,g.clock+150);gone.set(o,g.clock+150)
   }else if(isGlass&&o.geometry.index&&!o.geometry.userData.shared){
    // Paired triangles of this pane only. Rebuild when the district unloads.
@@ -65,7 +66,7 @@ export function impacts(scene,g){
  function update(dt){
   for(const [o,end] of gone){
    for(const [i,t] of o.broken)if(g.clock>=end||t<g.clock||!o.parent&&!o.stageGoods){
-    o.stageGoods?.show(i,true)
+    o.stageGoods?.item(i,true)
     o.broken.delete(i)
    }
    if(!o.broken.size)gone.delete(o)
