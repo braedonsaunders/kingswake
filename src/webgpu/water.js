@@ -5,9 +5,10 @@ import {uniform,uniformTexture,uniformArray} from 'three/tsl'
 // Bind each cell once, including textures which are swapped between frames.
 const bindings=new WeakMap()
 export function read(cell){
+ if(cell.isNode)return cell
  if(bindings.has(cell))return bindings.get(cell)
  const v=cell.value??new DataTexture(new Uint8Array(4),1,1)
- if(!cell.value&&v.isTexture)v.needsUpdate=true
+ if(cell.value==null)v.needsUpdate=true
  const node=v?.isTexture?uniformTexture(v).onRenderUpdate(()=>cell.value??v):
   Array.isArray(v)?uniformArray(v):uniform(v).onRenderUpdate(()=>cell.value)
  bindings.set(cell,node)
