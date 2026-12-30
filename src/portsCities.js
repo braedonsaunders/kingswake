@@ -1,4 +1,4 @@
-import {chase} from './portsCitiesRush.js'
+import {chase,sundayBest} from './portsCitiesRush.js'
 import {glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
 import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
@@ -308,7 +308,9 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
    // Two platform loads can arrive together. Spread their first costumes
    // over the walk in, keeping the same handles for everybody already here.
    if(s.rails&&++arrivals>3)return
-   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look:outfit(as,seeded(427+i))})
+   const look=outfit(as,seeded(427+i))
+   if(s.rails)sundayBest(as,look,i)
+   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look})
    site.square.set(i,person)
   }
   used.add(i)
