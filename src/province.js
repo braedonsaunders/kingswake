@@ -357,7 +357,7 @@ export async function province(renderer,chart,g,api,ready){
    const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   const trackAt=!air&&!aboard&&moving(p,g.w.time)
+   const trackAt=!air&&!aboard&&moving(p,g.w.time,g.w)
    let q=air||aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
@@ -388,7 +388,7 @@ export async function province(renderer,chart,g,api,ready){
    }
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-(way?.yaw??q.yaw),0)
    other.aboard=aboard
-   const meAt=g.p.doing?.track?moving(g.p,g.w.time)||g.walker:g.walker
+   const meAt=g.p.doing?.track?moving(g.p,g.w.time,g.w)||g.walker:g.walker
    other.group.visible=!p.resting&&(g.mode==='survey'||!meAt||Math.abs(q.y-meAt.y)>1.75||
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
@@ -397,7 +397,7 @@ export async function province(renderer,chart,g,api,ready){
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
    const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
-   posture(other,actor,g.clock,here,g.thief)
+   posture(other,actor,g.clock,here,g.thief,g.w)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
    else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)

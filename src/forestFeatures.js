@@ -322,10 +322,10 @@ export function forestFeatures(stage,chart,quality,stone){
      roots(obj.matrix,1,1,1)
     }else if(it.t==='rock'){
      obj.position.set(it.x,it.y,it.z)
-     obj.rotation.set(.08*sin(it.ang),it.ang,.1*cos(it.ang))
+     obj.rotation.set(it.tilt??.08*sin(it.ang),it.ang,.1*cos(it.ang))
      obj.scale.set(it.sx,it.sy,it.sz)
      obj.updateMatrix()
-     if(it.split)boulders(obj.matrix,1.1,1.02,.98)
+     if(it.split)boulders(obj.matrix,.79,.76,.88)
      else boulders(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
     }else if(it.t==='stump'){
      obj.position.set(it.x,it.y,it.z)
