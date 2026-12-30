@@ -8,10 +8,11 @@ const floor=(b,x,z,w,d)=>({...from({...axis,a:b.a},x,z),a:b.a,w,d,y:0})
 // through the middle of the street, including the bend by the motor works.
 export function stationStreet(origin,part,ledge,track,path){
  const street=[]
+ let revision=4
  const add=(p,w,d,a,kind,q=ledge)=>{
   const b=part(p,w,d,a)
   b.id='crown.front.'+street.length
-  b.revision=4
+  b.revision=revision
   b.kind=kind
   b.q=q
   b.plot.shape[0].fall=1.8
@@ -24,7 +25,8 @@ export function stationStreet(origin,part,ledge,track,path){
   let x=start
   for(const [w,d,n,roof] of plan){
    const b=add(from(frame,x+w/2,-(d+walk)/2),w,d+walk,frame.a,kind,q)
-   Object.assign(b,{n,roof,walk,h:1.2+n*3.34})
+   const bay=street.length,step=3.04+(bay*7%5)*.155
+   Object.assign(b,{n,roof,walk,bay,step,h:4.38+(n-1)*step})
    const a={...axis,a:b.a}
    b.plot.solids.push(block(a,0,-walk/2,w-.16,d,b.h+2,-1))
    b.plot.floors.push(floor(b,0,d/2,w,walk))
@@ -63,11 +65,91 @@ export function stationStreet(origin,part,ledge,track,path){
   b.plot.shape.length=0
   b.plot.solids.push(block({...axis,a:b.a},0,0,w,d,kind==='bags'?1.2:2.3))
  }
+ revision=5
+ // The square stands on the old turn by the livery. Stop the shops short
+ // of the stair by the great hall and the cottages already standing below.
+ row(at(0,41),-156,3,'yard',[[9,12,4,2],[8,13,3,1],[10,12,2,0],[11,14,3,2]])
+ const lower=at(-150,52.32,-.103)
+ const cottages={...from(lower,0,4.65),a:lower.a+PI}
+ row(cottages,-28,2.5,'street',[[9,6.6,3,1],[8,7,2,2],[11,7.9,3,0],[8,7.5,4,1],[9,8.7,3,0],[10,8.2,3,2]])
+ row(cottages,-55,2.2,'street',[[9,4.3,3,0],[8,5.8,2,1],[7,6.7,3,2]])
+ row({...from(road,0,-5),a:road.a},47,3,'street',[[11,9,3,1],[9,9,4,0],[8,9,3,2],[11,11,3,1],[15,14,2,0],[13,15,3,1]])
+ row({...from(road,0,-6.2),a:road.a},-82,2.2,'street',[[9,6,3,1],[10,6,4,0],[7,6,3,2],[11,7,3,1]])
+ row(at(-217,0,PI/2),-60,2.6,'street',[[9,10,4,1],[9,12,3,2]])
+ // The end of each run has another public face on the cross street.
+ for(const b of street)if(b.n){
+  for(const side of [-1,1]){
+   const p=from(b,side*(b.w/2+.5),0)
+   if(!street.some(q=>q.n&&q!==b&&Math.hypot(p.x-q.x,p.z-q.z)<q.w/2+1))
+    (b.ends??=[]).push(side)
+  }
+ }
+ const lot=(kind,x,z,w,d,h,a=0)=>{
+  const b=add(at(x,z),w,d,origin.a+a,kind)
+  b.h=h
+  b.work=true
+  return b
+ }
+ const solid=(b,x,z,w,d,h)=>b.plot.solids.push(block({...axis,a:b.a},x,z,w,d,h,-.5))
+ for(const [kind,x,z,w,d,h] of [
+  ['signal',69,22.8,7,5.5,6.9],['goods',84,-28,42,15,7.8],
+  ['brewery',151,32,40,23,10],
+  ['store',-104,-29,28,16,6.5],['store',-67,-28,26,14,8.4]
+ ]){
+  const b=lot(kind,x,z,w,d,h)
+  solid(b,0,0,w,d,h)
+ }
+ const coal=lot('coal',128,-31,36,22,4)
+ for(const x of [-11,0,11])solid(coal,x,1,10,11,4)
+ const shop=lot('workshop',46,37,12,26,4.6)
+ solid(shop,0,-7,11,10,4.6)
+ const square=lot('square',-187,63,18,16,0)
+ square.plot.shape.length=0
+ solid(square,3,-2,2.4,2.4,5)
+ solid(square,-.4,5.2,1.8,4,3)
+ // Separate little plots let a saved dig keep its own patch of garden.
+ for(const [x,z,n,a] of [[-30,104,7,-.13072],[44,108,6,-.13072],[-153,12,2,0],[60,53.4,5,0],[124,71,3,0]]){
+  const edge=at(x,z,a)
+  for(let i=0;i<n;i++){
+   const p=from(edge,10*i,0)
+   const b=add(p,9.6,10.8,origin.a+a,'garden')
+   b.work=true;b.h=3
+   b.shed=i%2?2.51:-2.51
+   solid(b,b.shed,3.23,3.8,3.3,3)
+   for(const side of [-1,1])solid(b,side*3.26,-5.3,2.86,.1,1)
+   for(const side of [-1,1])solid(b,4.74*side,0,.09,10.7,1.1)
+   solid(b,0,5.31,9.6,.1,1.1)
+  }
+ }
+ // Only clear and surface these parcels. They have no grade of their own.
+ // The paving takes its levels from the road, survey and neighbouring sills.
+ const court=(x,z,w,d)=>{
+  for(let i=0;i<w;i+=24)for(let j=0;j<d;j+=24){
+   const u=Math.min(24,w-i),v=Math.min(24,d-j)
+   const b=lot('paving',x+i+u/2,z+j+v/2,u,v,0)
+   b.plot.shape.length=0
+   b.u=x+i;b.v=z+j
+  }
+ }
+ court(-219,18,396,58)
+ court(-191,76,110,68)
+ court(-81,76,118,40)
+ court(37,76,92,48)
+ court(-159,0,26,18)
+ court(116,0,49,18)
+ court(-121,-40,71,22)
+ court(58,-46,107,28)
  return street
 }
 
 export function seatStreet(s,ground){
  for(const b of s.street){
+  if(b.kind==='paving')continue
+  if(b.work){
+   b.y=b.plot.y=ground(b.x,b.z)+.13
+   if(b.plot.shape.length)b.plot.shape[0].y=b.y-.18
+   continue
+  }
   if(b.stand){b.y=b.plot.y=s.y;continue}
   const p=from(b,0,b.d/2)
   const y=b.y=b.plot.y=b.kind==='court'?s.y:ground(p.x,p.z)+.16
