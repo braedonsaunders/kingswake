@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {from} from '../shared/plan.js'
 import {seeded} from '../shared/rules.js'
-import {callsAt} from '../shared/steamers.js'
 import {brass,iron,lime,oak,honey,sides} from './portsMason.js'
 import {high} from './props.js'
 
@@ -363,33 +362,4 @@ export function* harbourWorks(m,s,row){
  }
 }
 
-export function dockShift(s,night,time,place,steam){
- const b=s.house,a=s.origin.a
- if(!b.plot.gone){
-  place(1,from(b,-.3,-1.36,b.y),a+PI,'clerk','tally','books')
-  if(!night)for(const side of sides)place(3+side,from(b,side*4.18,9,b.y),a-side*PI/2,'docker','bear','crate')
- }
- if(s.end.plot.gone)return
- const y=s.end.floor.y
- place(5,from(s.end,-13,-1.64,y),a+PI,'merchant','tally','books')
- if(!night){
-  place(12,from(s.end,16.64,-1.56,y),a+PI/2,'docker','wheel',null)
-  place(13,from(s.end,-25.61,1.76,y),a,'merchant','tally','books')
-  for(const [i,[x,z]] of s.loads.entries()){
-   const busy=(time+3.5*i)%12<7
-   place(14+i,from(s.end,x,z+1.78,y),a,i%2?'docker':'deckhand',busy?'lift':'bear','crate')
-  }
-  place(18,from(s.end,27.9,-.44,y),a,'merchant','read','books')
- }
- // The liner still ties up at the old harbour. Passengers waiting for
- // their baggage gather here while she is in, even if she runs late.
- if(callsAt('crown',time,steam,1)[0]?.at<=time){
-  for(let i=0;i<6;i++)place(20+i,from(s.end,2.63+(i%2)*1.05,-5.4+1.3*Math.floor(i/2),y),a+PI/2,
-   ['goodwife','merchant','maid','captain','sailor','deckhand'][i],i%2?'chat':'hear',i%2?'books':null)
- }
- for(let i=0;i<(night?1:5);i++){
-  const t=(time*1.25+i*14.8)%74
-  const [as,clip,held]=night?['sailor','walk','lantern']:i%2?['docker','shoulder','sack']:i===2?['deckhand','crate','crate']:['sailor','pail','bucket']
-  place(6+i,from(s.end,(t<37?t:74-t)-22,3.26+(t<37?0:1.25),y),a+(t<37?-1:1)*PI/2,as,clip,held)
- }
-}
+export {dockShift} from '../shared/cityPopulation.js'

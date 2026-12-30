@@ -1,3 +1,5 @@
+import {reactFigure} from '../population.js'
+import {absent,reactionAt} from '../../shared/citizens.js'
 import * as T from 'three/webgpu'
 import {movingParts} from '../webgpu/wonders.js'
 import {sceneStage} from '../webgpu/stage.js'
@@ -17,7 +19,8 @@ function place(group,p){
  group.position.set(p.x,p.y+.036,p.z)
  group.rotation.set(p.pitch||0,-p.yaw,0,'YXZ')
 }
-function company(scene,palette,build,stage){
+function company(scene,palette,build,stage,id,g){
+ const cast=[]
  const root=new T.Group(),release=[]
  scene.add(root)
  function part(parent,draw,x=0,y=0,z=0){
@@ -41,7 +44,9 @@ function company(scene,palette,build,stage){
  }
  function person(parent,as,tint,x,y,z,clothes){
   const p=makePerson('settler',as),hat=dressed(p.group,as,clothes||likeness(as+tint+':'+x+','+z,as,tint),as)
-  p.group.shotId=false
+  const key='procession.'+id+'.'+cast.length
+  cast.push({p,key})
+  p.group.shotId=as==='lad'?false:key
   parent.add(p.group);p.group.position.set(x,y,z)
   release.push(()=>{hat?.release?.();p.group.children[0]?.skeleton?.dispose()})
   return p
@@ -54,7 +59,15 @@ function company(scene,palette,build,stage){
  const rig=movingParts(stage,parts)
  return {
   lamp:root.userData.lamp,
-  move(...args){move(...args);rig.show(true)},
+  move(...args){
+   move(...args)
+   for(const {p,key} of cast){
+    if(id!=='landing')p.group.visible=true
+    if(absent(g.w,key))p.group.visible=false
+    else reactFigure(p,reactionAt(g.w,key))
+   }
+   rig.show(true)
+  },
   close(){rig.remove();root.removeFromParent();for(const free of release)free()}
  }
 }
@@ -406,7 +419,7 @@ export function processions(g,scene,palette,renderer){
     else next.delete(id)
     let c=live.get(id)
     if(d>390){if(c){c.close();live.delete(id)}continue}
-    if(!c){c=company(scene,palette,builders[id],stage);live.set(id,c)}
+    if(!c){c=company(scene,palette,builders[id],stage,id,g);live.set(id,c)}
     c.o=o
     c.move(o,t,dt,d)
    }

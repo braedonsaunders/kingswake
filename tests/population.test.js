@@ -12,6 +12,7 @@ const game=new World(),p=game.add('one','Marin'),{w}=game
 const walking=new Set(['walk','run','crate','barrow','pail','shoulder','ledger','staff','haul'])
 test('every cast has one contact per adult, forward strides, a reaction and a stable key',()=>{
  const seen=new Set()
+ w.province.encounters['den-mine']={shift:110}
  for(const c of casts){
   assert.ok(castsNear(game.atlas,c,1).includes(c))
   const days=[...new Set(c.people.flatMap(p=>p.person?.days?.slice(0,1)||[]))]
@@ -21,20 +22,23 @@ test('every cast has one contact per adult, forward strides, a reaction and a st
    w.time=time;w.province.casualties={};w.province.sites.state['mist-hook.horn']={paired:true,at:2470}
    const plan=c.prepare?.(w,game.atlas,[])
    const list=peopleNear(game,c,c.r+10),byKey=new Map(list.map(t=>[t.key,t]))
-   for(const person of c.people){
+   const roster=c.roster?.(w,game.atlas,c,c.r+10)??c.people
+   const later=c.roster&&new Map(c.roster({...w,time:time+.005},game.atlas,c,c.r+10).map(p=>[p.key,p]))
+   assert.equal(new Set(roster.map(p=>p.key)).size,roster.length,c.id)
+   for(const person of roster){
     const o=worldPose(c,person,w,game.atlas,{},[],plan)
     if(!o)continue
     const k=person.key,t=byKey.get(k)
     assert.equal(k,c.id+'.'+person.id)
     assert.ok(t&&Number.isFinite(t.x+t.y+t.z+t.angle),k)
     assert.deepEqual([o.x,o.y,o.z,o.a],[t.x,t.y,t.z,t.angle],k)
-    if(walking.has(o.clip)){
+    if(walking.has(o.clip)&&(!later||later.has(k))){
      // Check feet against the deck they are on. The Chain Strider can
      // carry someone north faster than they are walking south.
      const next=time+.005,after=c.prepare?.({...w,time:next},game.atlas,[])
      const a={},b={}
      c.pose(plan?{...person,at:plan.get(person.id)}:person,time,a)
-     if(c.pose(after?{...person,at:after.get(person.id)}:person,next,b)!==false){
+     if(c.pose(after?{...person,at:after.get(person.id)}:later?.get(k)??person,next,b)!==false){
       const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
       if(d>.001&&a.clip===b.clip&&Math.cos(a.a-b.a)>.99){
        assert.ok(dx*Math.sin(a.a)+dz*Math.cos(a.a)>.95*d,k)

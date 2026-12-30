@@ -348,35 +348,4 @@ export function* forkStreet(m,s,row,chart){
  yield* stationBlocks(m,s,row,sign)
 }
 
-export function atMarket(s,night,time,place,dining,chart){
- const {works:b,market:q}=s
- if(!b.plot.gone)place(1,from(b,0,16.4,b.desk.y),b.a+PI,'clerk','tally','books')
- if(!b.plot.gone&&!night){
-  place(2,from(b,14.4,10.06,b.y),b.a,'merchant','hammer','hammer')
-  place(3,from(b,8.91,4.18,b.y),b.a+PI/2,'clerk','tally','books')
- }
- if(chart)for(let i=0;i<(night?3:13);i++){
-  const x=-18+i*5.32,k=(time*(1.12+.04*(i%3))+i*5.1)%20
-  const p=from(s,x,(k<10?k:20-k)-5)
-  p.y=chart.height(p.x,p.z)+.099
-  place(200+i,p,s.a+(k<10?PI:0),i%2?'goodwife':'merchant','walk',night?'lantern':i%2?'basket':'sack')
- }
- if(!q.plot.gone){
-  for(const [i,t] of q.stalls.entries()){
-   place(14+i,from(q,t.x,t.z-1.27,q.y),q.a+PI,i%2?'goodwife':'merchant',i%2?'chat':'tally',i%2?null:'books')
-   if(!night)place(24+i,from(q,t.x+.36,t.z+1.56,q.y),q.a,'goodwife','browse','handbasket')
-  }
-  for(let i=0;i<(night?4:17);i++){
-   const k=(time*(1.19+.08*(i%3))+i*4.38)%70,r=k<35
-   const z=i%2?6.04:14.91
-   place(40+i,from(q,(r?k:70-k)-19,z+(r?.48:-.48),q.y),q.a+(r?-1:1)*PI/2,i%3?'clerk':'goodwife','walk',night?'lantern':i%2?'handbasket':'books')
-  }
- }
- for(const [i,b] of s.street.entries()){
-  if(b.plot.gone)continue
-  if(b.trade&&dining.get(b)?.made?.visible)place(62,from(b,0,-b.walk/2-1.22,b.y),b.a+PI,'goodwife','chat')
-  if(night&&i%3)continue
-  const k=(time+i*1.39)%(b.w*2),right=k<b.w
-  place(74+i,from(b,(right?k:2*b.w-k)-b.w/2,b.d/2-1.72,b.y),b.a+(right?-1:1)*PI/2,i%2?'goodwife':'merchant','walk',night?'lantern':i%2?'handbasket':'sack')
- }
-}
+export {atMarket} from '../shared/cityPopulation.js'
