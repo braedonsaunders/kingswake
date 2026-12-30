@@ -143,6 +143,7 @@ function council(m,W,D,H,[u,v]){
    m.put('bookshelf',x,0,-D+1,0,1.74)
    for(let j=0;j<4;j++)for(let u=-2;u<=2;u++)m.put('books',x+.35*u,.22+j*.68,-D+1.22,0,.82)
    column(m.at(x,0,-D+2.32),H)
+   if(i%2)m.lamp(x,2.97,-D+2.81,1.52)
    for(const z of [.2,3.9]){
     m.put('chair',x,0,z+.91,PI+s*.19,.84)
     m.put('ledger',x,.914,z,.12*i,1.14,null,0,PI/2)
@@ -157,6 +158,7 @@ function council(m,W,D,H,[u,v]){
   }
   for(const z of [-4.6,0,4.6]){
    const f=m.at(s*(W-.29),0,z,-s*PI/2)
+   f.lamp(-1.91,2.43,.29,1.47)
    f.panel('oak',blue,0,.7,0,4.16,5.54)
    f.arch(0,4.56,.08,1.43,.31,.46,lime)
    f.put('statue',0,0,1,0,1.51)
@@ -389,6 +391,7 @@ export function publicInside(m,b,vote){
   for(let i=-5;i<=5;i++){
    const x=i*3.05
    if(Math.abs(i)>1){
+    if(i%2)m.lamp(x,2.76,-D+.6,1.57)
     m.put(i%2?'chair':'cabinet',x,0,-D+1.2,0,1.22)
     m.put(i%2?'stool':'chest',x,0,-D+2.7,0,1.21)
    }
