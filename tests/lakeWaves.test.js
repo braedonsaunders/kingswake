@@ -185,3 +185,26 @@ test('hulls and wakes ask for the same instant across a ripple wrap and a stalle
   }
  }
 })
+
+test('a shore reflection never displays a partial survey while sailing',()=>{
+ const u={},bank=x=>x>65?6:-5
+ const train=waveTrain({ports:[],fast:bank,height:bank},'high',u)
+ const step=(x,t)=>train.update(1/60,{position:{x,z:0}},t,{},1)
+ step(0,0)
+ const map=u.banks.value,initial=map.image.data.slice(),version=map.version
+ assert.equal(u.bankBound.value.z,1)
+ for(let i=1;i<8;i++){
+  step(14,i/60)
+  assert.equal(map.version,version)
+  assert.deepEqual(map.image.data,initial)
+ }
+ step(14,8/60)
+ const half=initial.length/2
+ assert.notDeepEqual(map.image.data.slice(0,half),initial.slice(0,half))
+ assert.deepEqual(map.image.data.slice(half),initial.slice(0,half))
+ assert.equal(u.bankBound.value.z,0)
+ step(14,12/60)
+ assert.ok(u.bankBound.value.z>0&&u.bankBound.value.z<1)
+ step(14,18/60)
+ assert.equal(u.bankBound.value.z,1)
+})

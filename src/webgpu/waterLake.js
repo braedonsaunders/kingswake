@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
-import {attribute,cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenCoordinate,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniform,mat3} from 'three/tsl'
-import {cloudSun,cloudBand,dither} from '../light.js'
+import {attribute,cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniform,mat3} from 'three/tsl'
+import {cloudSun,cloudBand} from '../light.js'
 import {obstacles,advect} from './lakeCurrent.js'
 import {frothTile} from './lakeFroth.js'
 import {radius} from './lakeGrid.js'
@@ -54,7 +54,7 @@ export function lakeMaterial(u,quality,cast){
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {sunDir,moonDir,deckCut,hold,intoHold}=inputs(u,'sunDir moonDir deckCut hold intoHold')
- const {river,seaPower,sweep,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap mirrorProject foamMap chutes bankBound')
+ const {river,seaPower,sweep,mirrorMap,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec3')
@@ -66,7 +66,6 @@ export function lakeMaterial(u,quality,cast){
  const {whitewater,suds}=frothAt(u)
  const foot=obstacles(u),race=varyingProperty('vec4'),{downstream}=inputs(u,'downstream')
  const echoTrace=reflections(u,quality==='high'?10:detailed?6:0)
- const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const relative=varyingProperty('vec3'),slopeHeight=varyingProperty('vec3'),rise=varyingProperty('float'),frozen=varyingProperty('float')
  const lakeShadow=detailed?shadow(cast,relative):()=>float(1)
  const windowShadow=detailed?shadow(cast,relative,true):lakeShadow
@@ -375,7 +374,7 @@ export function lakeMaterial(u,quality,cast){
     uv.assign(project(origin.add(along.mul(travel))))
    }
    const rim=min(uv,uv.oneMinus())
-   const visible=smoothstep(0,.05,min(rim.x,rim.y)).mul(smoothstep(.12,.62,travel),smoothstep(165,340,travel).oneMinus())
+   const visible=smoothstep(.012,.115,min(rim.x,rim.y)).mul(smoothstep(.1,.35,along.w),smoothstep(.12,.62,travel),smoothstep(165,340,travel).oneMinus())
    // At the end of a ledge the last projection can land on the lake
    // beyond it. Check the height of that pixel, not the previous tap.
    const raw=echoDepth.sample(uv).level(0).r.toVar()
@@ -421,19 +420,17 @@ export function lakeMaterial(u,quality,cast){
  const reflection=Fn(([ray,eye,range,fleck,blur])=>{
   const d=vec3(ray).toVar()
   d.y.assign(abs(d.y))
-  const clip=mirrorProject.mul(vec4(d,0)).toVar()
-  const uv=clip.xy.div(max(.001,clip.w)).mul(vec2(.5,-.5)).add(.5).toVar()
-  const edge=abs(uv.sub(.5))
-  const trust=smoothstep(.4,.5,max(edge.x,edge.y)).oneMinus().mul(smoothstep(76,150,range).oneMinus(),step(.001,clip.w)).toVar()
   // A patch seen from high up reflects a broad swath of sky. Average
   // the clouds before putting the much nearer tree silhouettes back.
   const grazing=exp(eye.y.abs().mul(-5))
   const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1).add(1)).toVar()
   const colour=mix(sky,vec3(sky.g),.1).toVar(),shade=float(0).toVar()
   If(aerial.lessThan(1),()=>{
-   const clouds=vec3(0).toVar()
-   If(trust.greaterThan(0),()=>{clouds.assign(mirrorMap.sample(uv).level(blur.mul(5.5).add(sweep.mul(2.7)).min(5)).rgb)})
-   If(trust.lessThan(1),()=>{clouds.assign(mix(vault(d),clouds,trust))})
+   const uv=vec2(d.x.add(d.z),d.x.sub(d.z)).mul(.5).div(abs(d.x).add(d.y,abs(d.z)).max(.001)).add(.5)
+   // Broaden the same reflection in the distance instead of replacing
+   // it with a cloudless sky at the end of the screen trace.
+   const lod=blur.mul(5.5).add(sweep.mul(2.7),smoothstep(50,200,range).mul(2.5)).min(5)
+   const clouds=mirrorMap.sample(uv).level(lod).rgb.toVar()
    // Short facets facing the eye pick up the brighter part of the
    // sky. The bank and hull will cover it wherever their rays hit.
    const calm=smoothstep(.06,.34,seaPower).oneMinus().mul(smoothstep(.07,.42,sunDir.y),storm.oneMinus(),smoothstep(.18,.57,d.y))
@@ -442,7 +439,7 @@ export function lakeMaterial(u,quality,cast){
   })
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
    const facet=fleck.sub(.5).mul(6)
-   shade.assign(canopy(relative,d,facet).mul(aerial,smoothstep(260,550,range).oneMinus()))
+   shade.assign(canopy(relative,d,facet).mul(aerial,smoothstep(.06,.13,d.y),smoothstep(260,550,range).oneMinus()))
    colour.assign(mix(colour,vec3(.016,.05,.023),shade))
   })
   If(d.y.mul(range.mul(bankBound.y).oneMinus()).lessThanEqual(bankBound.x).or(harbourFade.greaterThan(0)),()=>{
@@ -460,9 +457,16 @@ export function lakeMaterial(u,quality,cast){
    const grade=d.y.div(length(d.xz).max(.1)).toVar()
    const first=profile(one,0),next=profile(two,0)
    const at=p=>shoreCover(p.rg,grade,across,fleck,visibility)
-   const near=mix(at(first),at(next),between)
-   const far=mix(at(profile(one,1)),at(profile(two,1)),between)
-   const treeline=max(near,far).mul(smoothstep(90,250,range.mul(eye.y)).oneMinus()).toVar()
+   const cover=(a,b,row)=>max(mix(at(a),at(b),between),mix(at(profile(one,row)),at(profile(two,row)),between))
+   const wood=cover(first,next,1).toVar(),sill=mix(first.b,next.b,between).toVar()
+   If(bankBound.z.lessThan(1),()=>{
+    // Blend the two silhouettes, never a fictitious bank halfway
+    // between an island that has just gone by and the far shore.
+    const a=profile(one,2),b=profile(two,2)
+    wood.assign(mix(cover(a,b,3),wood,bankBound.z))
+    sill.assign(mix(mix(a.b,b.b,between),sill,bankBound.z))
+   })
+   const treeline=wood.mul(smoothstep(90,250,range.mul(eye.y)).oneMinus()).toVar()
    const woods=vec3(.024,.029,.015).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
    // The survey begins eight metres out. When looking down beside a
    // rock it misses the nearby face and can project a distant wood
@@ -472,7 +476,7 @@ export function lakeMaterial(u,quality,cast){
    if(detailed){
     const still=smoothstep(.09,.48,seaPower).oneMinus().mul(smoothstep(25,74,range).oneMinus(),smoothstep(.08,.3,sweep).oneMinus())
     If(still.greaterThan(.01).and(d.y.greaterThan(.004)),()=>{
-     const distance=mix(first.b,next.b,between).pow2().mul(5000)
+     const distance=sill.pow2().mul(5000)
      // Over the ledge the first dry chart cell jumps from a nearby
      // rock to the opposite bank in one bearing. Start these steeper
      // rays just below eye level, where the face is actually visible.
@@ -481,7 +485,7 @@ export function lakeMaterial(u,quality,cast){
      const ledge=cameraPosition.y.mul(.72).clamp(.74,3.1).div(d.y.max(.07))
      const bank=bankReflection(relative,d,mix(surveyed,ledge,close)).toVar()
      const light=bank.rgb.mul(mix(1,1.62,smoothstep(.07,.38,d.y)))
-     colour.assign(mix(colour,light,bank.a.mul(still)))
+     colour.assign(mix(colour,light,bank.a.mul(still,smoothstep(.004,.032,d.y))))
     })
    }
    If(harbourFade.greaterThan(0),()=>{
@@ -652,11 +656,17 @@ export function lakeMaterial(u,quality,cast){
     // Real ships, piles and people, traced in the last picture. The sky and
     // the far shore above still answer wherever the picture has nothing.
     // From the air the last picture has only the tops of things in it.
-    If(range.lessThan(150).and(relative.y.greaterThan(-60)).and(harbourFade.greaterThan(.01).or(hull.lessThan(18)).or(fleet.a.greaterThan(.02))),()=>{
+    // Only spend a ray where something nearby can intercept it. Its
+    // contribution must be zero before leaving the trace footprint.
+    const nearby=max(smoothstep(.01,.34,harbourFade),max(smoothstep(10,21,hull).oneMinus(),smoothstep(.02,.19,fleet.a)))
+    const trust=nearby.mul(smoothstep(75,150,range).oneMinus(),smoothstep(-60,-25,relative.y)).toVar()
+    If(trust.greaterThan(0),()=>{
      const smoothNormal=normalize(vec3(slope.x.mul(.7),1,slope.y.mul(.7))).toVar(),way=reflect(eye.negate(),smoothNormal).toVar()
      way.y.assign(abs(way.y).add(.004))
-     const seen=echoTrace(relative,way,dither(pixel)).toVar()
-     mirror.assign(mix(mirror,seen.rgb,seen.a.mul(sub(1,smoothstep(75,150,range))).mul(smoothstep(-60,-25,relative.y))))
+     // A changing random step on glass makes a pile blink in and
+     // out even with the eye and the pile both perfectly still.
+     const seen=echoTrace(relative,way,float(.5)).toVar()
+     mirror.assign(mix(mirror,seen.rgb,seen.a.mul(trust)))
     })
    }
    // Schlick, eased off where unresolved waves turn facets towards the eye.

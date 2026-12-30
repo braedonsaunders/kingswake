@@ -196,15 +196,19 @@ function soundings(chart,near){
 // Rebuild in strips as we sail, never following a pan of the camera.
 function banks(chart,quality){
  const n=quality==='low'?128:384,bytes=new Uint8ClampedArray(8*n)
- const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,2),bound=new T.Vector2()
+ // Sweep the bearings off screen. The water only ever sees complete
+ // panoramas, with the old one kept until the new one has faded in.
+ const pixels=new Uint8Array(16*n),bound=new T.Vector3()
+ const map=new T.DataTexture(pixels,n,4)
  map.wrapS=T.RepeatWrapping
  map.magFilter=map.minFilter=T.LinearFilter
  map.name='Reflected shoreline bearings'
- let cursor=0,cx=Infinity,cz=Infinity
- function follow(x,z,jump){
+ let cursor=0,cx=Infinity,cz=Infinity,changed=-Infinity
+ function follow(x,z,jump,time){
   const delta=(cx-x)**2+(cz-z)**2
-  if(!cursor&&delta<9)return
   const reset=delta>3600||jump
+  bound.z=smoothstep(time-changed,0,.15)
+  if(!reset&&!cursor&&delta<9)return
   if(!cursor||reset){cx=x;cz=z}
   const end=reset?n:Math.min(cursor+n/8,n)
   for(let i=reset?0:cursor;i<end;i++){
@@ -228,18 +232,24 @@ function banks(chart,quality){
    }
    bytes[4*i+2]=255*Math.sqrt(sill/5000)
   }
+  cursor=end
+  if(!reset&&(cursor<n||bound.z<1))return
+  cursor=0
+  if(!reset)pixels.copyWithin(bytes.length,0,bytes.length)
+  pixels.set(bytes)
+  if(reset)pixels.set(bytes,bytes.length)
+  changed=reset?-Infinity:time
   // A reflected ray that clears even the highest possible bank can
   // skip the four profile reads. Include both the blur and tree fringe.
   let slope=0,nearest=5000
-  for(let k=0;k<bytes.length;k+=4){
-   if(!bytes[k])continue
-   const distance=5000*(bytes[k+1]/255)**2
-   slope=Math.max(slope,1.76*(bytes[k]/255)**2+1.5/distance)
+  for(let k=0;k<pixels.length;k+=4){
+   if(!pixels[k])continue
+   const distance=5000*(pixels[k+1]/255)**2
+   slope=Math.max(slope,1.76*(pixels[k]/255)**2+1.5/distance)
    nearest=Math.min(nearest,distance)
   }
-  bound.set(slope,1/nearest)
+  bound.set(slope,1/nearest,reset?1:0)
   map.needsUpdate=true
-  cursor=end%n
  }
  function exposure(wind){
   // Smooth a 70 degree fan upwind. A small island shelters part of
@@ -248,7 +258,7 @@ function banks(chart,quality){
   let open=0
   for(let i=-6;i<=6;i++){
    const index=floor(n*(upwind+i*.016+1))%n
-   const distance=bytes[4*index+2]/255 // sqrt(metres / 5000)
+   const distance=pixels[4*index+2]/255 // sqrt(metres / 5000)
    open+=(7-Math.abs(i))*smoothstep(distance,.036,.77)
   }
   return open/49
@@ -287,7 +297,7 @@ export function waveTrain(chart,quality,u,fft){
   const air=lake?.update(camera,world,first)
   const heading=air?.yaw??helm.wind??1.87
   wind.set(sin(heading),-cos(heading))
-  coast.follow(x,z);bed.follow(x,z);trees.follow(x,z,jump)
+  coast.follow(x,z);bed.follow(x,z);trees.follow(x,z,jump,world)
   const fetch=trees.exposure(wind)
   exposure=jump?fetch:lerp(exposure,fetch,1-Math.exp(-.31*dt))
   energy*=.63+.37*exposure

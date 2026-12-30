@@ -1,34 +1,25 @@
 import * as T from 'three/webgpu'
+import {skyMaterial} from './waterSky.js'
 
-// Only the sky goes into this camera. Reproject its directions between
-// updates so turning the head doesn't pull the clouds along with it.
+// One fixed map of the whole upper hemisphere. Its edge is the horizon,
+// so turning the camera never brings a new rectangle of sky into view.
 export function lakeMirror(renderer,sky,quality){
- const u=sky.uniforms,scene=new T.Scene(),eye=new T.PerspectiveCamera(96,1.8,.1,50000)
- const h=quality==='high'?256:quality==='low'?100:160
- const target=new T.RenderTarget(Math.round(h*1.8),h,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const u=sky.uniforms,size=quality==='high'?320:quality==='low'?128:208
+ const target=new T.RenderTarget(size,size,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  target.texture.name='Sky reflected by the lake'
- eye.coordinateSystem=T.WebGPUCoordinateSystem
- eye.updateProjectionMatrix()
- scene.add(sky.dome.clone())
- const project=new T.Matrix4(),look=new T.Vector3()
+ const dome=new T.QuadMesh(skyMaterial(u,quality,{mirror:true}))
  u.mirrorMap={value:target.texture}
- u.mirrorProject={value:project}
- let age=Infinity,yaw=0,storm=0,day=0
+ sky.dome.material.addEventListener('dispose',()=>{
+  dome.material.dispose()
+  target.dispose()
+ })
  return camera=>{
-  if(u.submerged.value||camera.position.y>150){age=Infinity;return}
-  camera.getWorldDirection(look)
-  const angle=Math.atan2(-look.x,-look.z)
-  if(++age<(renderer.gpu?.detailStep>=3?16:8)&&Math.cos(angle-yaw)>.93&&Math.abs(storm-u.storm.value)+Math.abs(day-u.day.value)<.08&&!u.flash.value)return
-  age=0;yaw=angle;storm=u.storm.value;day=u.day.value
-  eye.position.copy(camera.position)
-  eye.position.y*=-1
-  eye.rotation.set(.48,yaw,0,'YXZ')
-  eye.updateMatrixWorld()
-  project.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse)
+  // The daytime aerial view already uses an average of the whole sky.
+  if(u.submerged.value||camera.position.y>=37&&u.day.value===1)return
   const saved=T.RendererUtils.resetRendererState(renderer)
   try{
    renderer.setRenderTarget(target)
-   renderer.render(scene,eye)
+   dome.render(renderer)
   }finally{T.RendererUtils.restoreRendererState(renderer,saved)}
  }
 }
