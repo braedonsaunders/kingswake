@@ -1,5 +1,5 @@
 import {workerKey,absent} from '../shared/citizens.js'
-import {fighterKit,arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf,refillRack} from '../shared/kitOut.js'
+import {weapon,attack,fighterKit,arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf,refillRack} from '../shared/kitOut.js'
 import {draw,gearOf,racked,stow} from '../shared/gear.js'
 import {arrows} from '../shared/weapons.js'
 import {chestSize,fits,nearby,shipLoad,holdLimit} from '../shared/goods.js'
@@ -162,10 +162,13 @@ function transfer(q,at,source,o){
 function best(c,q){
  let count=0
  for(const at in slots){
-  let value=merit(q.kit?.[at],c.stock),take,from
+  // A blade in reserve still works when the store is out of shot.
+  const ranged=at==='second'&&q.kit?.hand&&attack(q.kit.hand,c.stock).kind!=='melee'
+  const rank=o=>merit(o,c.stock)+(ranged&&o&&weapon(o.key)&&attack(o,c.stock).kind==='melee'?300:0)
+  let value=rank(q.kit?.[at]),take,from
   for(const s of c.sources)for(const o of pieces(s)){
    if(!fitsSlot(o.key,at))continue
-   const score=merit(o,c.stock)
+   const score=rank(o)
    if(score>value){value=score;take=o;from=s}
   }
   if(take&&!transfer(q,at,from,take))count++
@@ -183,7 +186,7 @@ export function kitOut(world,p,a){
  else if(a.op==='all'&&armoury||a.op==='best'){
   let count=0
   for(const hand of a.op==='all'?d.folk:[q]){
-   if(away(world.w,h,hand))continue
+   if(h&&away(world.w,h,hand))continue
    const n=best(c,hand)
    if(n){changed.push(hand);count+=n}
   }

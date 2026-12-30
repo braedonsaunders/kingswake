@@ -109,6 +109,9 @@ test('A hand carries their own gun. A lost hand leaves it in the hold, separate 
  p.gear.pistol=1;p.loaded={pistol:4}
  give('pistol','hand','pack',target)
  assert.equal(s.outfits[0].kit.hand.loaded,4)
+ p.gear.coat=1
+ send('best',{...target,rev:s.outfits[0].kitRev})
+ assert.equal(s.outfits[0].kit.body.key,'coat')
  s.crew=0;recoverCrew(s)
  assert.equal(s.rack.pistol[3],4);assert.equal(s.kits,kits)
  assert.ok(!s.outfits[0])
