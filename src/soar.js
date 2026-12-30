@@ -31,6 +31,10 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
    ...sites.filter(s=>s.small).map(s=>({x:s.x,z:s.z,name:s.name,rank:1,far:1500,colour:'#8ff0dd',lift:7})),
    ...places.filter(p=>!sites.some(s=>bare(s.name)===bare(p.name))).map(p=>({x:p.x,z:p.z,name:p.name,rank:p.weight,far:[0,4200,13000,38000][p.weight]||4200,colour:'#e9e2d0',lift:10,soft:true}))]
  }
+ function report(op){
+  const {x,y,z,yaw,pitch}=body
+  reported=g.clock;h.send('soar',{op,x,y:clamp(y,0,3600),z,yaw,pitch,speed:hypot(vx,vy,vz)})
+ }
  async function start(){
   if(on||busy||['menu','loading'].includes(g.mode)||!g.p)return
   if(g.p.flight)return h.note('Not from up here')
@@ -51,7 +55,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
    const q=kept||s,yaw=q.yaw||0,back=kept?0:46
    body={x:q.x-sin(yaw)*back,z:q.z+cos(yaw)*back,y:kept?kept.y+5:22,yaw,pitch:kept?-.12:-.3,steps:0,lift:0,swim:false,depth:0}
    vx=vy=vz=0;on=true;g.walker=body;g.reveal=true
-   reported=0;h.send('soar',{op:'up',x:body.x,z:body.z});h.mode('fly');h.lock()
+   report('up');h.mode('fly');h.lock()
    root.hidden=false;document.body.classList.add('soaring');h.sound('gust')
   }finally{busy=false}
  }
@@ -103,7 +107,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   body.z=clamp(body.z+vz*dt,-20500,20500);body.x=clamp(body.x+vx*dt,-47000,easternLimit(body.z,47000))
   chart().prefetchNear?.(body.x,body.z,3600)
   const low=max((chart().still(body.x,body.z)??0)-.8,floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2));body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
-  if(g.clock-reported>=.095){reported=g.clock;h.send('soar',{op:'view',x:body.x,z:body.z})}
+  if(g.clock-reported>=.095)report('view')
  }
  function press(k){
   if(k==='Escape')h.pause()

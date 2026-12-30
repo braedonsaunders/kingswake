@@ -7,6 +7,13 @@ import {boulder,log,peeled,grey,shingles,canoe as barkCanoe,paddle,campfire,benc
 import {wheel} from '../farmYard.js'
 import {registerProp} from './registry.js'
 import {glowball} from '../beacons.js'
+import {
+ addPart,mergeParts,beamGeo,onKitClose,
+ sharedTimberMaterial,sharedPsalmSheetMaterial,
+ sharedBlueberryBushMaterial,sharedBlueberryClusterMaterial,
+ makeGraniteInstanced,getGraniteGeo
+} from '../wonders/stopArt.js'
+import {lowbushBlueberryGeo,roundBerryClusterGeo} from '../wonders/yearArt.js'
 
 const {sin,cos,exp,max,min,PI}=Math
 const at=(kit,pr)=>kit.b.at(pr.x,pr._y??kit.ground(pr.x,pr.z),pr.z,pr.a||0)
@@ -501,22 +508,186 @@ registerProp('south-milestone',(kit,pr)=>{
  m.box('plain',iron,0,1.12,.27,.46,.28,.04,.85)
 })
 
-// 32. Beaver-Cut Clearing: 4.8 m woven beaver timber lodge/dam & freshly-chewed hourglass birch trunks.
+// 32. Beaver-Cut Clearing: organic mud-and-alder beaver dam, hourglass-gnawed birch trunks,
+// sawn cedar stump with wedged clue shingle, weighting creek pebble, and gilt-edged psalm sheets.
 registerProp('south-beaver-work',(kit,pr)=>{
- const m=at(kit,pr)
- boulder(m,0,.52,-.3,2.95,1.75,2.55,{seed:271,fine:2,moss:.18,tint:0x5b4a3a})
- // Crisscrossing stripped white-birch & alder sticks woven across the beaver mound
- for(let i=0;i<14;i++){
-  const ang=i*tau/14+.2,r=2.15
-  log(m,[sin(ang)*r,-.05,cos(ang)*r-.3],[sin(ang+.9)*.5,1.45+(i%3)*.22,cos(ang+.9)*.5-.3],.07,{tint:i%2?0xdccdb3:grey[1],sides:6})
+ const y0=pr._y??kit.ground(pr.x,pr.z)
+ const host=new T.Group()
+ host.name='Beaver creek dam'
+ host.position.set(pr.x,y0,pr.z)
+ host.rotation.y=pr.a||0
+ kit.root.add(host)
+
+ const disposables=[]
+ const wParts=[]
+ const pParts=[]
+ // Seeded deterministic PRNG.
+ let st=27193
+ const R=()=>{st=(Math.imul(st,1664525)+1013904223)>>>0;return st/4294967296}
+
+ // 1. Low earthen creek-mud & mossy humus beaver dam bank (warm sun-dappled mud/moss, never black!).
+ const coreGeo=new T.IcosahedronGeometry(1.0,3)
+ const cPos=coreGeo.attributes.position
+ for(let i=0;i<cPos.count;i++){
+  let x=cPos.getX(i),y=cPos.getY(i),z=cPos.getZ(i)
+  const n=0.86+0.15*sin(x*5.1+z*3.7)+0.11*cos(y*6.2-x*3.4)
+  x*=1.68*n; z*=1.02*n
+  y=(y>0?y*0.64*n:y*0.24)-0.04
+  cPos.setXYZ(i,x,y,z)
  }
- // Three freshly-gnawed hourglass birch trunks with pale conical pencil-point bites
- for(const [sx,sz,h] of [[-2.1,1.0,1.35],[2.0,.85,1.55],[-.6,1.65,1.15]]){
-  m.round('bark',0xe6dfd3,sx,-.1,sz,.22,.55,.11,9)
-  m.round('oak',0xe6cfa0,sx,.42,sz,.11,.35,.2,9)
-  m.round('bark',0xe6dfd3,sx,.75,sz,.2,h-.75,.18,9)
-  m.round('oak',0xdfc492,sx,-.04,sz,.52,.08,.48,9)
+ coreGeo.computeVertexNormals()
+ coreGeo.translate(0,0.22,-0.88)
+ addPart(wParts,coreGeo,0x8c775c,(px,py,pz)=>{
+  const m=0.72+0.34*max(0,min(1,py/0.62))+0.10*sin(px*6+pz*5)
+  return py>0.46?[m*0.86,m*0.98,m*0.72]:[m,m*0.94,m*0.84]
+ })
+
+ // 2. Dense tangled beaver lodge & creek dam woven from 58 crooked peeled alder, willow & aspen logs/twigs!
+ const barkTints=[0x8c7458,0xa0886b,0x766149,0xd5c29f,0xc4af8b,0x947c60,0x6e7852]
+ for(let i=0;i<58;i++){
+  const u=i/58
+  const isCross=i%3===0
+  let x0,y0b,z0,x1,y1,z1
+  if(isCross){
+   // Horizontal & criss-crossing dam logs chinked tightly across the front slope!
+   const side=i%2?1:-1
+   const rowY=0.14+(i%7)*0.115
+   x0=side*(0.95+R()*0.85); z0=-0.25-R()*0.85; y0b=rowY-0.06+R()*0.10
+   x1=-side*(0.35+R()*1.10); z1=-0.35-R()*0.90; y1=rowY+0.04+R()*0.14
+  }else{
+   const ang=(u-0.5)*PI*1.22+(R()-0.5)*0.26
+   const rOut=1.18+R()*0.82
+   x0=sin(ang)*rOut; z0=-0.88+cos(ang)*rOut*0.72; y0b=-0.05+R()*0.16
+   x1=(R()-0.5)*1.42; z1=-0.88+(R()-0.5)*0.68; y1=0.62+R()*0.58
+  }
+  const mx=(x0+x1)*0.5+(R()-0.5)*0.22, my=(y0b+y1)*0.5+0.06+R()*0.12, mz=(z0+z1)*0.5+(R()-0.5)*0.18
+  const rad=0.022+R()*0.036
+  const col=barkTints[i%barkTints.length]
+  addPart(wParts,beamGeo([x0,y0b,z0],[mx,my,mz],rad*1.12,rad,6),col)
+  addPart(wParts,beamGeo([mx,my,mz],[x1,y1,z1],rad,rad*0.78,6),i%4===0?0xe0cca6:col)
+  // Pale freshly beaver-chewed conical tooth-mark tip.
+  const dx=x1-mx,dy=y1-my,dz=z1-mz,dl=Math.hypot(dx,dy,dz)||1
+  const tip=[x1+dx/dl*0.095,y1+dy/dl*0.095,z1+dz/dl*0.095]
+  addPart(wParts,beamGeo([x1,y1,z1],tip,rad*0.78,0.005,6),0xedd8b0)
  }
+
+ // 3. Prominent foreground sawn cedar stump (z=+0.58) where the player smooths the damp psalm sheet.
+ const sx=0,sz=0.58,sh=0.62,sr=0.33
+ const stGeo=new T.CylinderGeometry(sr*0.92,sr*1.18,sh+0.12,20,5,false)
+ const sPos=stGeo.attributes.position
+ for(let i=0;i<sPos.count;i++){
+  const x=sPos.getX(i),y=sPos.getY(i),z=sPos.getZ(i)
+  const a=Math.atan2(z,x),r=Math.hypot(x,z)
+  if(r>0.01){
+   const u=(y+(sh+0.12)*0.5)/(sh+0.12)
+   const flare=Math.pow(max(0,1-u),2.1)*(0.11+0.07*sin(a*5+0.4))
+   const flute=0.014*sin(a*11+y*2.4)+0.008*cos(a*17)
+   const nr=r+flare+flute
+   sPos.setX(i,cos(a)*nr); sPos.setZ(i,sin(a)*nr)
+  }
+ }
+ stGeo.computeVertexNormals()
+ stGeo.translate(sx,sh*0.5-0.06,sz)
+ addPart(wParts,stGeo,0x6e553e,(_,py)=>py>sh-0.015?1.35:0.72+0.30*max(0,min(1,py/sh)))
+ // Pale concentric heartwood top disc on the stump table.
+ const topDisc=new T.CylinderGeometry(sr*0.87,sr*0.89,0.022,20)
+ topDisc.translate(sx,sh-0.006,sz)
+ addPart(wParts,topDisc,0xd8be94,(px,_,pz)=>{
+  const d=Math.hypot(px-sx,pz-sz)/(sr*0.88)
+  return 0.88+0.14*sin(d*24)
+ })
+ // Split cedar clue shingle wedged upright into a saw-check at the left edge of the stump!
+ const shingle=new T.BoxGeometry(0.16,0.23,0.016)
+ shingle.rotateZ(0.18); shingle.rotateY(0.32)
+ shingle.translate(sx-0.21,sh+0.085,sz-0.05)
+ addPart(wParts,shingle,0xcab082)
+ // Smooth dark wet river pebble weighting down the psalm sheet corner on the stump.
+ const pebble=new T.IcosahedronGeometry(0.044,2)
+ pebble.scale(1.18,0.52,0.92)
+ pebble.translate(sx+0.095,sh+0.032,sz+0.075)
+ addPart(wParts,pebble,0x3f4348)
+
+ // 4. Two freshly beaver-gnawed hourglass birch trunks flanking the dam with pale wood-chip rings.
+ for(const [bx,bz,bh,yaw] of [[-1.58,0.22,1.22,0.4],[1.52,0.16,1.38,-0.55]]){
+  // Lower white-birch trunk base.
+  const low=new T.CylinderGeometry(0.115,0.19,0.46,12)
+  low.translate(bx,0.18,bz)
+  addPart(wParts,low,0xdfd8cb)
+  // Conical hourglass pale heartwood beaver bite (upper & lower cones meeting at narrow waist).
+  const biteBot=new T.CylinderGeometry(0.052,0.118,0.22,12)
+  biteBot.translate(bx,0.50,bz)
+  addPart(wParts,biteBot,0xe9d09c)
+  const biteTop=new T.CylinderGeometry(0.125,0.052,0.24,12)
+  biteTop.translate(bx,0.72,bz)
+  addPart(wParts,biteTop,0xe5c890)
+  // Upper white-birch trunk leaning sharply where beaver chewed halfway through, with jagged snapped top!
+  const lean=bx<0?-0.16:0.17
+  const upH=bh-0.80
+  const up=new T.CylinderGeometry(0.105,0.128,upH,12,4,false)
+  const uPos=up.attributes.position
+  for(let k=0;k<uPos.count;k++){
+   const y=uPos.getY(k),x=uPos.getX(k),z=uPos.getZ(k)
+   if(y>upH*0.35){
+    const a=Math.atan2(z,x)
+    const jag=(0.06+0.05*sin(a*3+bx*4)+0.03*cos(a*7))*((y-upH*0.35)/(upH*0.15))
+    uPos.setY(k,y+jag)
+   }
+  }
+  up.computeVertexNormals()
+  up.rotateZ(lean)
+  up.translate(bx+(bx<0?-0.04:0.04),0.80+upH*0.5,bz)
+  addPart(wParts,up,0xe4ded2,(px,py)=>0.88+0.12*sin(py*42+px*9))
+  // Horizontal dark birch-bark lenticel stripes & a side twig stub.
+  addPart(wParts,beamGeo([bx+(bx<0?-0.04:0.04),0.96,bz],[bx+(bx<0?-0.32:0.30),1.18,bz+0.12],0.026,0.012,6),0xd8d1c4)
+  // Scattered freshly-chewed pale wood chips around the trunk base.
+  for(let c=0;c<10;c++){
+   const ca=yaw+c*0.64+R()*0.3,cr=0.22+R()*0.26
+   const chip=new T.BoxGeometry(0.055+R()*0.04,0.012,0.024+R()*0.02)
+   chip.rotateY(R()*PI); chip.rotateZ((R()-0.5)*0.25)
+   chip.translate(bx+cos(ca)*cr,0.014,bz+sin(ca)*cr)
+   addPart(wParts,chip,c%2?0xebd4a6:0xd8bc89)
+  }
+ }
+
+ // 5. Gilt-edged psalm parchment sheet smoothed on the front cedar stump + 3 snagged on dam alders!
+ function addSheet(cx,cy,cz,w,h,rx,ry,rz,curl=0.022){
+  const g=new T.PlaneGeometry(w,h,6,6)
+  const pos=g.attributes.position
+  for(let i=0;i<pos.count;i++){
+   const px=pos.getX(i),py=pos.getY(i)
+   const lift=curl*(Math.pow(px/(w*0.5),2)*0.65+Math.pow(py/(h*0.5),2)*0.45+0.25*sin(px*14+py*9))
+   pos.setZ(i,lift)
+  }
+  g.computeVertexNormals()
+  g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz)
+  g.translate(cx,cy,cz)
+  addPart(pParts,g,0xffffff)
+ }
+ // Primary damp psalm sheet lying flat on top of the front cedar stump (under the pebble!).
+ addSheet(sx+0.02,sh+0.015,sz+0.01,0.28,0.36,-PI/2,0.18,0,0.010)
+ // Three fluttering gilt-edged sheets caught on the peeled alder sticks of the beaver dam behind.
+ addSheet(-0.62,0.92,-0.46,0.26,0.34,-0.38,0.42,0.24,0.036)
+ addSheet(0.54,1.06,-0.52,0.25,0.33,-0.45,-0.36,-0.22,0.034)
+ addSheet(-0.08,1.18,-0.78,0.24,0.32,-0.52,0.14,0.18,0.038)
+
+ const woodGeo=mergeParts(wParts)
+ const psalmGeo=mergeParts(pParts)
+ disposables.push(woodGeo,psalmGeo)
+
+ const woodMesh=new T.Mesh(woodGeo,sharedTimberMaterial())
+ woodMesh.castShadow=true
+ woodMesh.receiveShadow=true
+ host.add(woodMesh)
+
+ const psalmMesh=new T.Mesh(psalmGeo,sharedPsalmSheetMaterial())
+ psalmMesh.castShadow=false
+ psalmMesh.receiveShadow=true
+ host.add(psalmMesh)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
 })
 
 // 33. Choir Cove Echo Wall: 4.0 m pale granite sounding-cliff & cedar choir-chime frame overlooking the cove.
@@ -558,21 +729,107 @@ registerProp('south-hay-rack',(kit,pr)=>{
  m.round('lime',0xdec26a,.65,1.12,-.1,.88,1.22,.52,10)
 })
 
-// 36. Blueberry Bald: broad 5.8 m warm pink Shield granite whaleback dome carpeted in wild blueberries & lichen.
+// 36. Blueberry Bald: broad Lake Nipissing pink-grey Shield granite whaleback outcrop
+// with crooked 15-24 cm lowbush blueberry twigs & round hanging berry clusters rooted in the cracks.
 registerProp('south-berry-dome',(kit,pr)=>{
- const m=at(kit,pr)
- boulder(m,0,.55,-.2,4.2,2.25,3.5,{seed:291,fine:2,moss:.08,tint:0xc1968d})
- boulder(m,-2.25,.12,.4,1.95,1.25,1.85,{seed:295,fine:2,moss:.12,tint:0xb68a82})
- boulder(m,2.28,.15,-.4,1.92,1.28,1.82,{seed:299,fine:2,moss:.1,tint:0xbd9188})
- // Bright clusters of wild indigo-blue berries & pale sunlit lichen seated right on the pink rock crown
- for(let i=0;i<11;i++){
-  const ang=i*tau/11+.3,r=.65+(i%3)*.55
-  const bx=sin(ang)*r,bz=cos(ang)*r-.2,by=1.22-.16*r
-  m.round('moss',0x3d5c35,bx,by,bz,.42,.26,.22,7)
-  for(let b=0;b<3;b++){
-   m.round('plain',0x384d85,bx+sin(ang+b)*.18,by+.16,bz+cos(ang+b)*.18,.08,.11,.06,6)
+ const y0=pr._y??kit.ground(pr.x,pr.z)
+ const host=new T.Group()
+ host.name='Blueberry bald'
+ host.position.set(pr.x,y0,pr.z)
+ host.rotation.y=pr.a||0
+ kit.root.add(host)
+
+ // 1. Genuine weathered Lake Nipissing granite whaleback dome + stepped shoulder ledges (1 InstancedMesh).
+ const slabs=[
+  {x: 0.00,y: 0.14,z:-0.18,sx:2.35,sy:1.08,sz:1.98,ry:0.35,rx:0.04,rz:-0.03},
+  {x:-1.72,y:-0.02,z: 0.34,sx:1.25,sy:0.68,sz:1.15,ry:1.62,rx:-0.05,rz:0.08},
+  {x: 1.65,y: 0.02,z:-0.32,sx:1.28,sy:0.72,sz:1.12,ry:2.85,rx:0.06,rz:-0.06},
+  {x: 0.72,y:-0.08,z: 1.24,sx:1.12,sy:0.54,sz:0.96,ry:0.92,rx:-0.04,rz:0.04},
+  {x:-0.86,y:-0.10,z:-1.38,sx:1.18,sy:0.58,sz:1.02,ry:4.10,rx:0.05,rz:-0.05},
+  {x: 1.38,y:-0.14,z: 0.88,sx:0.84,sy:0.42,sz:0.78,ry:2.15,rx:0.02,rz:-0.04}
+ ]
+ const granite=makeGraniteInstanced(slabs,{seed:291,detail:3,castShadow:false,name:'Blueberry bald granite'})
+ const pinkTints=[0xf6e6e0,0xeee2dc,0xf2e4de,0xe8ded8,0xf0e1da,0xeadfd9]
+ const tc=new T.Color()
+ for(let i=0;i<slabs.length;i++){tc.setHex(pinkTints[i%pinkTints.length]);granite.setColorAt(i,tc)}
+ if(granite.instanceColor)granite.instanceColor.needsUpdate=true
+ host.add(granite)
+
+ // Build temporary collision meshes matching the granite slabs to root every bush directly in the rock!
+ const baseGeo=getGraniteGeo(291,3)
+ const tempMeshes=slabs.map(o=>{
+  const m=new T.Mesh(baseGeo)
+  m.position.set(o.x,o.y,o.z)
+  m.rotation.set(o.rx||0,o.ry||0,o.rz||0)
+  m.scale.set(o.sx,o.sy,o.sz)
+  m.updateMatrixWorld(true)
+  return m
+ })
+ const ray=new T.Raycaster(),origin=new T.Vector3(),down=new T.Vector3(0,-1,0)
+ function rockSurface(x,z){
+  origin.set(x,4.0,z)
+  ray.set(origin,down)
+  const hits=ray.intersectObjects(tempMeshes,false)
+  return hits.length?hits[0].point.y:null
+ }
+
+ // 2. Crooked 15-24 cm lowbush blueberry shrubs + round dusty-blue berry clusters rooted in granite cracks.
+ let st=29177
+ const R=()=>{st=(Math.imul(st,1664525)+1013904223)>>>0;return st/4294967296}
+ const bushList=[],clusterList=[]
+ for(let i=0;i<64;i++){
+  const ang=i*2.39996+(R()-0.5)*0.22
+  const rad=0.35+Math.sqrt((i+0.5)/64)*2.42
+  const bx=cos(ang)*rad,bz=sin(ang)*rad-0.12
+  const sy=rockSurface(bx,bz)
+  if(sy===null||sy<0.05)continue
+  const sc=0.88+R()*0.44
+  bushList.push({x:bx,y:sy-0.025,z:bz,ry:R()*tau,sc})
+  const nCl=1+(R()<0.72?1:0)
+  for(let k=0;k<nCl;k++){
+   const ca=R()*tau,cr=0.04+R()*0.11
+   clusterList.push({
+    x:bx+cos(ca)*cr,
+    y:sy+0.075*sc+R()*0.075*sc,
+    z:bz+sin(ca)*cr,
+    ry:R()*tau,
+    sc:0.95+R()*0.42,
+    hex:[0x2c4276,0x37518b,0x253864,0x425e9a][Math.floor(R()*4)]
+   })
   }
  }
+
+ const bushes=new T.InstancedMesh(lowbushBlueberryGeo(),sharedBlueberryBushMaterial(),max(1,bushList.length))
+ bushes.name='Blueberry bald lowbushes'
+ bushes.castShadow=false; bushes.receiveShadow=true
+ const mat=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3()
+ for(let i=0;i<bushList.length;i++){
+  const o=bushList[i]
+  p.set(o.x,o.y,o.z); e.set(0,o.ry,0); q.setFromEuler(e); s.setScalar(o.sc)
+  mat.compose(p,q,s); bushes.setMatrixAt(i,mat)
+ }
+ bushes.instanceMatrix.needsUpdate=true
+ host.add(bushes)
+
+ const clusters=new T.InstancedMesh(roundBerryClusterGeo(),sharedBlueberryClusterMaterial(),max(1,clusterList.length))
+ clusters.name='Blueberry bald berries'
+ clusters.castShadow=false; clusters.receiveShadow=true
+ for(let i=0;i<clusterList.length;i++){
+  const o=clusterList[i]
+  p.set(o.x,o.y,o.z); e.set(0,o.ry,0); q.setFromEuler(e); s.setScalar(o.sc)
+  mat.compose(p,q,s); clusters.setMatrixAt(i,mat)
+  tc.setHex(o.hex); clusters.setColorAt(i,tc)
+ }
+ clusters.instanceMatrix.needsUpdate=true
+ if(clusters.instanceColor)clusters.instanceColor.needsUpdate=true
+ host.add(clusters)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  granite.dispose()
+  bushes.dispose()
+  clusters.dispose()
+ })
 })
 
 // 37. Pine Saw-Pit: tall 2.6 m timber-cribbed saw trestle with 5.2 m white-pine baulk & gleaming vertical whipsaw.
