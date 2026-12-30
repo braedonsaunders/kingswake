@@ -173,7 +173,7 @@ function sharedShieldStoneMat(){
  if(_stoneMat)return _stoneMat
  const rng=makeRng(91411)
  // Massive rough-dressed squared granite crib blocks (big rectangular courses, deep mortar seams,
- // mineral grain & waterline moss — distinct from small fieldstone rubble!)
+ // mineral grain & waterline moss - distinct from small fieldstone rubble!)
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
   ctx.fillStyle='#5a5c5a'
   ctx.fillRect(0,0,W,H)
