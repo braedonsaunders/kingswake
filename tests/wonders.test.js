@@ -231,3 +231,15 @@ test('A bystander hears the words after one full day without having to shout',t=
  listenForEcho(world,first,s)
  assert.equal(events.length,2)
 })
+
+test('Guests cross the floor for their later calls, even after midnight',()=>{
+ const p={id:'caller',nightOnly:true,arrive:[0,20],day:[[20,[0,0]],[23,[0,6]],[2,[0,12]]]}
+ const s=planPlace({id:'calls',x:400,z:60,size:'stop',people:[p],paths:[[0,0,0,20,2]]})
+ planWonders(s)
+ const at=t=>personAt(s,p,t)
+ assert.equal(at(1550).z,0)
+ assert.ok(at(1682).moving&&at(1682).z>0&&at(1682).z<6)
+ assert.equal(at(1820).z,6)
+ assert.equal(at(2100).z,12)
+ assert.ok(at(2278).moving&&at(2278).z>12)
+})
