@@ -394,6 +394,10 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    }
   }
   yield* cityView.prepare({x,z})
+  if(hypot(port.landX-x,port.landZ-z)<165){
+   s.bustle=makeBustle(s,throng)
+   yield* s.bustle.prepare()
+  }
   for(const w of s.wards){
    w.group.visible=w.center.distanceToPoint(w.point.set(eye.x,eye.z))<w.range
    if(!w.group.visible)continue
