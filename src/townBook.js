@@ -149,10 +149,11 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   const f=factions[o.id],a=assaults[o.stage],q=g.walker
   const ask=(op,label,off=false)=>b_('parley/'+o.id+'/'+op,label,'chip',off?'disabled':'')
   const time=max(0,ceil((o.at-w.time)/5)*5)
+  const due=time>90?ceil(time/60)+' min to launch':time?time+' s to launch':'Waiting for daylight, open water and someone home'
   const ally=companies.find(v=>w.factions[v.id].ties[allegiance(w,{id:h.owner})]?.ally&&!w.factions[v.id].gone)
   const night=span(w.time)>=1390&&span(w.time)<=2290
-  return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${time?time+' s to launch':'Waiting for daylight and open water'}</small>
-   <h3>${a.name}</h3><p>${a.sign} at the town board. ${a.hint}</p>
+  return `<div class="hb-matter"><small>${f.name} · ${o.grudge?'Reprisal':'Raid'} · ${due}</small>
+   <h3>${a.name}</h3><p>${a.sign} at the town board. ${o.first?'Talk for peace or make the captain yield.':a.hint}</p>
    <div class="hb-chips">${ask('talk','Talk · a day of peace')}${ask('pay','Pay '+cost({gold:o.price}),h.stock.gold<o.price)}
    ${ask('bluff',o.tried?'Bluff failed':'Bluff',o.tried)}${ally?ask('help','Call '+ally.name):''}
    ${o.camp?b_('siege','Mark siege camp','chip')+ask('burn','Burn supplies',!night||!q||distance(q,o.camp)>4):''}

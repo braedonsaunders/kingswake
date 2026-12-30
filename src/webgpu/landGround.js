@@ -15,7 +15,7 @@ import {rockPlanes} from '../../shared/rockPlanes.js'
 
 // Cut the same planes through the surveyed slope and the projecting lips.
 // Measure before wrapping so that even a grazing view filters the joint.
-function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,broad){
+export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,broad){
  const planes=rockPlanes(),axis=planes.map(({x,y,z})=>vec3(x,y,z))
  const wrap=(d,s)=>d.div(s).add(.5).fract().sub(.5).mul(s)
  const distance=(n,spacing,offset)=>{
@@ -79,6 +79,34 @@ function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,broad){
  tilt.addAssign(grain.rgb.sub(.5).mul(.29).add(cloud.rgb.sub(.5).mul(.26)))
  soilN.assign(mix(soilN,tilt.sub(landN.mul(tilt.dot(landN))),weight))
  soilC.assign(mix(soilC,rock,weight.mul(mix(.68,.99,smoothstep(.19,.72,landN.y)))))
+}
+
+// One high-water mark crosses the face, the projecting beds and the
+// blocks that have fallen into the shallows.
+function waterMark(y,mid,needles){
+ const height=y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
+ const stain=smoothstep(.32,.45,height).oneMinus()
+ const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
+ return stain.mul(-.83).add(rim.mul(.14))
+}
+
+export function bankStone(){
+ const mat=new MeshStandardMaterial({vertexColors:true,roughness:.67})
+ const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p)
+ const slope=property('vec3'),rough=property('float')
+ mat.kw={key:'bank stone',bump:()=>slope,rough:()=>rough,colour:({at,normal})=>{
+  const {near,origin,uv}=anchored(at)
+  const mid=mineral(uv(.034)).toVar(),needles=mineral(uv(.32)).toVar()
+  const turn=mat2(vec2(.788,-.616),vec2(.616,.788))
+  const broad=mineral(turn.mul(near.xz).mul(.0117).add(turn.mul(origin.xz).mul(.0117).fract(),.37)).toVar()
+  const stone=vec3(.32,.296,.28).toVar(),tilt=vec3(0).toVar()
+  shield(near,origin,normal,length(positionView),float(1),stone,tilt,mineral,mid,broad)
+  slope.assign(normal.add(tilt).normalize())
+  const dry=smoothstep(.02,.33,at.y.add(needles.r.sub(.5).mul(.2)))
+  rough.assign(mix(.37,.67,dry))
+  return stone.mul(waterMark(at.y,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8))
+ }}
+ return mat
 }
 
 export function shoreMaterial(pit,roads,sky,tiles){
@@ -411,10 +439,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
    If(range.lessThan(640),()=>{
     shield(near,origin,landN,range,wash.mul(smoothstep(320,640,range).oneMinus()).toVar(),soilC,soilN,mineral,mid,broad)
    })
-   const height=p.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
-   const stain=smoothstep(.32,.45,height).oneMinus()
-   const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
-   soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.14)).mul(wash)))
+   soilC.mulAssign(add(1,waterMark(p.y,mid,needles).mul(wash)))
    soilR.assign(mix(soilR,.58,wash))
   })
   // Pond water is weak tea.

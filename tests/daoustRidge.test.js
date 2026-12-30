@@ -14,9 +14,10 @@ test('Daoust Ridge Waystation meets settlement, clearance, voiceAfter and zero-e
  assert.ok(Math.hypot(site.x-(-30703),site.z-3919)>3000,'clear of SW Hwy 64 city')
  assert.ok(Math.hypot(site.x-(-1997),site.z-(-13280))>3000,'clear of Sturgeon city')
  const st=site.settle
+ assert.ok((st.buildings||[]).length>=12,'at least 12 buildings')
  const openBuildings=(st.buildings||[]).filter(b=>b.open)
- assert.ok(openBuildings.length>=5,'at least 5 enterable buildings')
- assert.equal(st.people.length,4,'4 residents')
+ assert.ok(openBuildings.length>=6,'at least 6 enterable buildings')
+ assert.ok(st.people.length>=6,'at least 6 residents')
  for(const p of st.people){
   assert.ok(p.voiceAfter,'resident held back from recording via voiceAfter: '+p.id)
  }

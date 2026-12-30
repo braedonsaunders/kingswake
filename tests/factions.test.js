@@ -126,7 +126,7 @@ test('each wave has a warning and a boat that can be intercepted',()=>{
   assert.ok(step(8,()=>h.warning),i)
   assert.equal(h.warning.stage,i)
   if(i===5)assert.ok(h.warning.camp)
-  if(i===5)w.time=d.raidAt
+  if(i===0||i===5)w.time=d.raidAt
   assert.ok(step(60,()=>call()?.k==='raid'),i)
   assert.equal(call().stage,i)
   const at=boatAt(d.boat,w.time)
@@ -139,6 +139,8 @@ test('disconnect with a stranger in town and reload with goods in transit both r
  const {world,h,p,d,w,step,call}=town()
  const other=world.add('q','Visitor')
  other.travel={...p.travel}
+ assert.ok(step(8,()=>h.warning))
+ w.time=h.warning.at-35
  assert.ok(step(60,()=>call()?.k==='raid'))
  assert.equal(call().faction,'grubb')
  assert.ok(step(200,()=>call()?.st==='talk'))
@@ -267,4 +269,40 @@ test('cutting the quarry bell frees its captive once and costs the Gulls a hand'
  assert.ok(s.freed&&s.cut)
  assert.ok(!cutRope(g,q,2,()=>true,[c]))
  assert.equal(company.men,men-1)
+})
+
+test('a first boat waits a full lake day and cannot launch on the strength of a visitor',()=>{
+ const {world,w,p,h,d,step,call}=town(),home={...p.travel}
+ const guest=world.add('z','Visitor')
+ guest.travel={...home}
+ p.travel.x+=180
+ step(10);assert.ok(!h.warning&&!call())
+ Object.assign(p.travel,home)
+ assert.ok(step(8,()=>h.warning))
+ assert.equal(h.warning.at-w.time,DAY)
+ w.time=h.warning.at-10
+ step(9);assert.ok(!call())
+ p.travel.x+=180
+ step(16);assert.ok(!call()&&!d.boat)
+ Object.assign(p.travel,home)
+ assert.ok(step(8,()=>call()))
+ assert.equal(call().size,2)
+ assert.ok(step(200,()=>call()?.st==='talk'))
+ assert.ok(w.province.enemies.find(e=>e.id===call().boss).hp<=87)
+})
+
+test('a first reprisal saved under the old rules gets a day of notice and no siege camp',()=>{
+ const {w,h,d,step,call}=town()
+ h.warning={id:'pines',stage:5,price:80,at:w.time,camp:{x:h.x+49,z:h.z}}
+ d.soon=1
+ assert.ok(step(8,()=>h.warning?.first))
+ assert.equal(h.warning.id,'pines')
+ assert.equal(h.warning.stage,0)
+ assert.ok(!h.warning.camp)
+ assert.equal(d.raidAt,h.warning.at)
+ assert.ok(d.raidAt>=w.time+DAY)
+ const due=d.raidAt
+ step(10)
+ assert.equal(d.raidAt,due)
+ assert.ok(!call()&&!d.boat)
 })
