@@ -11,14 +11,23 @@ import {frothAt,reflections} from './waterFoam.js'
 
 // At water level a single filtered depth comparison is enough. Only
 // the near shadow reaches the lake, fading out over its last few metres.
-function shadow(cast,relative){
+function shadow(cast,relative,soft=false){
  return Fn(()=>{
   const {maps,matrix,settings}=cast
   const p=matrix.mul(vec4(cameraPosition.add(relative),1)).xyz
   const rim=p.xy.sub(.5).abs(),edge=rim.x.max(rim.y)
   const lit=float(1).toVar()
   If(edge.lessThan(.495).and(p.z.greaterThanEqual(0)).and(p.z.lessThanEqual(1)),()=>{
-   const sample=texture(maps.near.depthTexture,vec2(p.x,p.y.oneMinus())).compare(p.z.add(settings.x))
+   const uv=vec2(p.x,p.y.oneMinus()),z=p.z.add(settings.x)
+   const compare=at=>texture(maps.near.depthTexture,at).compare(z)
+   const sample=compare(uv).toVar()
+   if(soft){
+    // From below the window of sky magnifies the shadow of a rope
+    // into a row of squares. A tent two texels wide keeps it thin.
+    const d=.87/maps.near.width
+    sample.assign(compare(uv.add(vec2(d,d))).add(compare(uv.add(vec2(-d,d))),
+     compare(uv.sub(vec2(d,d))),compare(uv.add(vec2(d,-d))),sample.mul(2)).mul(1/6))
+   }
    lit.assign(mix(1,sample,settings.z.mul(smoothstep(.42,.495,edge).oneMinus())))
   })
   return lit
@@ -34,7 +43,7 @@ export function lakeMaterial(u,quality,cast){
  const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
- const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec2'),bottom=varyingProperty('vec2')
+ const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec2')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
  const {whitewater,suds}=frothAt(u)
@@ -43,6 +52,7 @@ export function lakeMaterial(u,quality,cast){
  const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const relative=varyingProperty('vec3'),slopeHeight=varyingProperty('vec3'),rise=varyingProperty('float'),frozen=varyingProperty('float')
  const lakeShadow=detailed?shadow(cast,relative):()=>float(1)
+ const windowShadow=detailed?shadow(cast,relative,true):lakeShadow
  // Carried lanterns and cannon flashes also light the water below a roof.
  const lamps=Fn(([ray,normal,foam,deep],builder)=>{
   const light=vec3(0).toVar()
@@ -130,7 +140,7 @@ export function lakeMaterial(u,quality,cast){
   const {h,slope,tip}=w
   if(current){
    heightAt.assign(w.gain);bottom.assign(soundings);openness.assign(w.open)
-   surf.assign(vec2(w.spill,w.tilt).mul(inRiver.oneMinus()))
+   surf.assign(vec3(w.spill,w.tilt,w.spent.mul(w.open)).mul(inRiver.oneMinus()))
    If(w.run.greaterThan(0),()=>{slope.subAssign(bankSlope(p).mul(w.tilt))})
   }
   If(inRiver.greaterThan(0),()=>{
@@ -168,6 +178,13 @@ export function lakeMaterial(u,quality,cast){
   const crest=tip.toVar()
   const swell=vec3(slope,h).toVar()
   const relative=vec3(p.x.add(shift.x),h.add(raised).sub(cameraPosition.y),p.y.add(shift.y)).toVar()
+  // Keep a thin film on the slope above the retreating sheet. The
+  // depth in swell stays that of the free surface for the foam below.
+  If(r.lessThan(33).and(shore.lessThan(.2)).and(shore.greaterThan(-.79)).and(inRiver.lessThan(.1)).and(submerged.lessThan(.5)),()=>{
+   const reach=w.gain.mul(.68).clamp(.05,.62)
+   const wet=smoothstep(reach,reach.add(.15),shore.negate()).oneMinus().mul(smoothstep(23,33,r).oneMinus())
+   relative.y.addAssign(max(0,shore.negate().add(.059).sub(h).sub(raised)).mul(wet))
+  })
   // No swell runs far under a frozen lake, and there it stands a hand lower.
   If(iceLevel.greaterThanEqual(.055),()=>{
    const still=select(r.lessThan(8000),iceStill(iceBelow(p)),.94).div(.94).saturate().toVar()
@@ -474,7 +491,7 @@ export function lakeMaterial(u,quality,cast){
    sky.addAssign(radiance.mul(mul(.34,pow(light,17)).add(mul(1.8,pow(light,455)))))
    const mirror=vec3(.058,.096,.047).mul(add(.2,mul(.8,day))).mul(add(.49,mul(.76,eddy.r)).add(mul(.29,cells.g))).toVar()
    mirror.mulAssign(add(.46,mul(.59,smoothstep(-.14,.08,dot(slope,lightDir.xz)))))
-   const through=exposed.mul(lakeShadow()).mul(sub(1,mul(.69,storm))).toVar()
+   const through=exposed.mul(windowShadow()).mul(sub(1,mul(.69,storm))).toVar()
    const c=mix(mirror,sky,window.mul(through)).toVar()
    c.addAssign(vec3(.29,.53,.47).mul(day).mul(saturate(blow)).mul(fine.g))
    result.assign(mix(vec4(air,1),vec4(c,1),exp(range.negate().mul(range,visibility).mul(visibility))))
@@ -581,7 +598,7 @@ export function lakeMaterial(u,quality,cast){
    const foam=float(0).toVar(),sheet=float(0).toVar()
    If(shore.lessThan(2.1).or(ribbon.greaterThan(0)).or(contact.greaterThan(0)).or(blast.x.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
     const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
-    const tide=shore.add(clamp(slopeHeight.z,-.17,.17)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
+    const tide=shore.add(clamp(slopeHeight.z,-.37,.58)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
     // The far soundings are coarse. Where they put land under open water beside
     // a steep shore there is no beach to break on.
     const froth=sub(1,smoothstep(0,.159,tide)).mul(smoothstep(-.5,-.12,tide)).toVar()
@@ -593,6 +610,8 @@ export function lakeMaterial(u,quality,cast){
     // One line over the shoal, then the remnants of another at the foot.
     froth.addAssign(surf.x.mul(eddy.b.mul(.65).add(.57),cells.r.mul(.65).add(.64)))
     froth.assign(mix(froth,min(1.02,froth.mul(.79)),beach))
+    froth.mulAssign(mix(1,smoothstep(.076,.43,heightAt).mul(.96).add(.04),beach))
+    froth.addAssign(surf.z.mul(.77,eddy.g.mul(.72).add(.51)))
     // A lap against the stones is not seen from across the bay.
     froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(inRiver.oneMinus()))
     // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
@@ -654,12 +673,13 @@ export function lakeMaterial(u,quality,cast){
     const lip=surf.x.mul(smoothstep(-.51,.08,front),smoothstep(.46,.89,front).oneMinus())
     const falling=surf.x.mul(smoothstep(.18,1.17,front),tiny.a.add(small.r.mul(.32)))
     const spill=lip.add(falling)
-    const depth=white.add(sheet.mul(beach.mul(.49).add(.88)),spill.mul(.87)).toVar()
+    const depth=white.add(sheet.mul(beach.mul(.24).add(.88)),spill.mul(.72)).toVar()
     const thick=smoothstep(.56,1.46,depth)
     const bead=small.r.mul(.39).add(tiny.r.mul(.26),small.b.mul(.32),tiny.b.mul(.21)).toVar()
     // Wind combs out the spent wash. Distort and stretch the gaps
     // in its direction while leaving the little bubbles round.
     const stream=rows.mul(vec2(66/256,142/256)).sub(vec2(time.mul(13/256),0))
+     .add(vec2(surf.y.mul(.064).add(surf.z.mul(.12)),0))
     const torn=frothMap.sample(stream.add(tiny.ga.mul(.024),slopeHeight.xy.mul(beach,.22))).level(lod).toVar()
     const gaps=torn.g.mul(.78).add(small.g.mul(.47),tiny.g.mul(.24))
     // Let the same small holes open onto sand at the water's edge.
@@ -698,7 +718,12 @@ export function lakeMaterial(u,quality,cast){
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
    alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(storm.mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
-   result.assign(vec4(colour,alpha.mul(mix(1,smoothstep(-.04,.14,fringe),beach))))
+   const wet=heightAt.mul(.68).clamp(.05,.62).add(fine.g.sub(.5).mul(.042))
+   const film=beach.mul(smoothstep(0,.095,fringe).oneMinus(),smoothstep(-.008,.19,shore.add(wet)),exposed)
+   const shine=saturate(fresnel.mul(.24).add(.032))
+   const sheen=mix(vec3(.006,.004,.002).mul(day),mirror,shine)
+   const water=alpha.mul(mix(1,smoothstep(-.032,.096,fringe),beach))
+   result.assign(vec4(mix(colour,sheen,film),max(water,film.mul(.4))))
   })
   return result
  })

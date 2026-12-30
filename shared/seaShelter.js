@@ -21,7 +21,13 @@ export function underBank(land,ports,x,z,wx,wz){
   const a=x-port.x,b=z-port.z
   if(abs(a)>240||abs(b)>240)continue
   const t=min(.6,max(0,(a*port.dx+b*port.dz)*port.inv))
-  open=min(open,rise(hypot(a-t*port.dx,b-t*port.dz),22,57))
+  // Keep the slips quiet. Beyond them a head sea meets the end of
+  // the pier and a beam sea meets only its weather side.
+  const reach=Math.sqrt(port.inv),along=t/reach
+  const head=-(port.dx*wx+port.dz*wz)*reach
+  const side=(a*port.dz-b*port.dx)*(wz*port.dx-wx*port.dz)*port.inv
+  const exposed=rise(along,36,62)*max(rise(head,.28,.93),rise(side,0,8))
+  open=min(open,max(exposed,rise(hypot(a-t*port.dx,b-t*port.dz),22,57)))
  }
  const cover=land.country?.mix(x,z)
  if(cover)open*=1-.97*rise(cover[1]+cover[2]+cover[3]+cover[4],.17,.75)

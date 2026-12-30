@@ -145,6 +145,7 @@ export function fallingRain(u){
 }
 
 export function spindrift(u){
+ const {quay,pierBasis,harbourFade}=inputs(u,'quay pierBasis harbourFade')
  const sample=swell(u),{iceStill,iceBelow}=iceField(u),iceLevel=read(u.iceLevel)
  const {train,detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'train detailWindow coast pointScale energy wind turbulence day flash')
  const opacity=varyingProperty('float'),diameter=property('float')
@@ -157,13 +158,28 @@ export function spindrift(u){
   const t=age.div(rate).toVar()
   const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
   const depth=max(sounding.x,sounding.y)
-  const {h,tip}=sample(train,p,dist,sounding.y,t)
+  const {h,tip,gain,spill}=sample(train,p,dist,sounding.y,t)
+  // Read the rise of the ground in the oncoming wave's direction.
+  // A steep windward rock or the foot of a pile throws the lip up.
+  const strike=float(0).toVar()
+  If(sounding.y.greaterThan(-.13).and(sounding.y.lessThan(1.1)),()=>{
+   const rock=coast.sample(p.add(wind.mul(2)).mul(detailWindow.z).add(detailWindow.xy)).level(0).g
+   const rise=sounding.y.sub(rock.mul(255).sub(84).mul(detailWindow.w))
+   strike.assign(smoothstep(.19,.45,rise).mul(smoothstep(.39,.85,sounding.y).oneMinus(),spill))
+  })
+  If(harbourFade.greaterThan(.01),()=>{
+   const at=p.add(pierBasis.xy)
+   const local=vec2(dot(at,pierBasis.zw),dot(at,vec2(pierBasis.w.negate(),pierBasis.z)))
+   const post=quay.sample(local.div(120).add(.5)).level(0).r
+   strike.assign(max(strike,smoothstep(.04,.59,post).mul(harbourFade,smoothstep(.055,.26,h))))
+  })
+  strike.mulAssign(smoothstep(.26,.66,gain))
   const radius=smoothstep(3,8,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
   const exposed=smoothstep(.136,.309,tip).mul(smoothstep(1.2,4,depth)).toVar()
-  const blow=smoothstep(1.19,1.83,energy).mul(exposed,radius).toVar()
+  const blow=smoothstep(1.19,1.83,energy).mul(exposed.add(strike.mul(2.6)),radius).toVar()
   If(iceLevel.greaterThanEqual(.055),()=>{blow.mulAssign(iceStill(iceBelow(p)).div(.94).oneMinus())})
-  p.addAssign(wind.mul(energy,t).mul(add(1.02,mul(2.9,life))))
-  h.addAssign(add(.11,age.mul(age.oneMinus()).mul(add(1.08,mul(1.53,life)))))
+  p.addAssign(wind.mul(energy,t).mul(mix(add(1.02,mul(2.9,life)),.91,strike)))
+  h.addAssign(add(.11,age.mul(age.oneMinus()).mul(add(1.08,mul(1.53,life),strike.mul(3.8)))))
   const view=mat3(cameraViewMatrix).mul(vec3(p.x,h.sub(cameraPosition.y),p.y)).toVar()
   const drift=mat3(cameraViewMatrix).mul(vec3(wind.x,.39,wind.y)).toVar()
   across.assign(normalize(vec2(drift.x,drift.y.negate()).add(vec2(.0001))))
