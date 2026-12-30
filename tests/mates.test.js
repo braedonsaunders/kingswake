@@ -6,6 +6,7 @@ import {helmsman,aboard} from '../server/mates.js'
 import {settle,pullUp} from '../server/navy.js'
 import {deckhand,stations} from '../server/stations.js'
 import {offset,specs,vessel} from '../shared/navy.js'
+import {mooring} from '../shared/harbours.js'
 import {shipLocal,cabinOf} from '../shared/cabins.js'
 import {lowerDeck} from '../shared/hullDeck.js'
 const crew=()=>{
@@ -295,4 +296,37 @@ test('a sounding stays on the water through a turn and gives way to a new shoal'
   turn(1.2)
   assert.equal(s.spotted.reading,undefined)
  }finally{world.atlas.height=height}
+})
+
+test('signing on 12 m from Oakmere leaves its berth and first-call money open',()=>{
+ const {world,a,b,land,join,out,port,said}=crew()
+ land(a,'west');out(a,'west');land(b,'west')
+ const own=b.ship,{x,z}=own,gold=b.gold
+ world.w.time=710
+ // The Tern comes down the last boat length with room to swing in.
+ const at=mooring(port('oak'),a.ship,world.atlas)
+ Object.assign(a.ship,offset(at,3,-12),{yaw:at.yaw,anchor:true,sail:0,speed:0})
+ join(b,a)
+ assert.equal(b.own,own);assert.equal(own.port,'west')
+ assert.deepEqual([own.x,own.z],[x,z]);assert.ok(!own.known.includes('oak'))
+ world.w.time+=.1
+ world.action(a,{type:'navy',op:'dock',port:'oak',rev:a.ship.rev})
+ assert.equal(a.ship.pilotage?.kind,'in')
+ assert.equal(b.gold,gold)
+ settle(world,a.ship)
+ assert.equal(a.ship.port,'oak')
+ assert.ok(own.known.includes('oak'));assert.equal(b.gold,gold+18)
+ assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('Oakmere')&&m.text.includes('+18 crowns')))
+})
+
+test('a sailor joining from open water puts their boat back at its own last berth',()=>{
+ const {world,a,b,land,join,out,port}=crew()
+ land(a,'west');out(a,'west');land(b,'west');out(b,'west')
+ const own=b.ship
+ Object.assign(a.ship,{x:port('oak').x,z:port('oak').z})
+ Object.assign(own,{x:port('elm').x,z:port('elm').z})
+ join(b,a)
+ assert.equal(b.own,own);assert.equal(own.active,false)
+ assert.equal(own.port,'west');assert.ok(!own.known.includes('oak'))
+ assert.ok(!own.known.includes('elm'))
 })

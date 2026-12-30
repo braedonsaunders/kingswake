@@ -1,3 +1,5 @@
+import {clad} from './armourFit.js'
+import {wornOf} from '../shared/armour.js'
 import {outfitted} from './cloth.js'
 import {sharedLight} from './webgpu/light.js'
 import {followActor,livingBatches,submitted} from './webgpu/livingBatches.js'
@@ -283,7 +285,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  for(const g of [bodyRoot,crownRoot,thingRoot,doubleRoot]){g.matrixAutoUpdate=false;root.add(g);g.updateWorldMatrix(true,false)}
  bodyRoot.matrixWorldAutoUpdate=crownRoot.matrixWorldAutoUpdate=thingRoot.matrixWorldAutoUpdate=false
  const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:26,shadow=low?0:quality==='high'?34:24
- const people=new Set(),bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
+ const people=new Set(),closePeople=[],bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count,holder=root){
   const m=make(count);m.frustumCulled=true;m.boundingSphere=new T.Sphere();m.matrixAutoUpdate=false;m.count=0
   const u=m.userData;u.room=count;u.canCast=m.castShadow;u.near=false;u.inView=false;u.pad=holder===thingRoot?3.5:2.5
@@ -387,17 +389,52 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // suits share one cut per trade, so vary the frame beneath it too.
   const breadth=size*(1+(look.shape?.[1]||0)*.082)
   const q={kind,look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const originalHat=hat
+  q.setArmour=(sig,p)=>{
+   if((q.suit||'')===sig)return
+   drop(q);q.cloth=null;q.suit=sig;q.equipment=sig?p:null
+   q.look=sig?clad({...look,wear:look.wear||styleOf(kind,look)},p):look
+   q.colour=packed(kind,q.look)
+   q.helmet=!!wornOf(p,'head')
+   q.hat=q.helmet?q.look.hat:automatic?(worn<0?null:hatFor(kind,look,worn)):originalHat
+   q.capped=q.hat?capNo(cast[kind].sex,q.hat.name):0
+   q.tint=q.hat?new T.Color(q.hat.tint??0xffffff):null
+  }
   if(automatic)q.dress=weather=>{
    if(worn===weather)return
    worn=weather
+   if(q.helmet)return
    const hat=weather<0?null:hatFor(kind,look,weather)
    if(q.hat?.name===hat?.name&&q.hat?.tint===hat?.tint)return
    drop(q);q.cloth=null;q.hat=hat
    q.capped=hat?capNo(cast[kind].sex,hat.name):0
    q.tint=hat?new T.Color(hat.tint??0xffffff):null
   }
+  q.pause=eye=>{
+   if(!q.pauseAt)q.pauseAt={x:q.x,y:q.y,z:q.z,eye,path:[],elapsed:0,step:q.run}
+  }
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    q.waitHide=false
+   // Remember the turns of the street during an answer. Walking straight
+   // to the new position can cut right through the corner of a building.
+   const stop=q.pauseAt
+   if(stop){
+    const tail=stop.path.at(-1)||stop
+    if(hypot(x-tail.x,z-tail.z)>.25)stop.path.push({x,y,z})
+    const dt=min(.2,stop.elapsed);stop.elapsed=0
+    const next=stop.path[0],d=next&&hypot(next.x-q.x,next.z-q.z)
+    if(q.reply>0){
+     x=q.x;y=q.y;z=q.z;clip='chat';run=q.run+dt;prop=null
+     a=atan2(x-stop.eye.x,z-stop.eye.z)
+    }else if(next&&d<4){
+     const k=min(1,dt*2.15/max(.001,d))
+     a=atan2(q.x-next.x,q.z-next.z)
+     x=q.x+(next.x-q.x)*k;y=q.y+(next.y-q.y)*k;z=q.z+(next.z-q.z)*k
+     clip='walk';run=stop.step+=d*k/q.breadth;prop=null
+     if(k===1)stop.path.shift()
+    }else q.pauseAt=null
+    if(q.pauseAt)a=q.a+atan2(sin(a-q.a),cos(a-q.a))*min(1,dt*10)
+   }
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
@@ -416,7 +453,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
  }
  const speaking=q=>q.reply>0||aside.with?.(q)
- function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
+ function drop(q){const d=doubles.get(q);if(!d)return;q.fitKit?.(d.man,true);if(q.suit)d.man.fittings({});doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
  const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // Somebody only steps out of the crowd when their own clothes are ready.
  const sewn=q=>{
@@ -430,6 +467,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(!d){
    const i=spare.findIndex(o=>o.kind===q.kind);d=i<0?null:spare.splice(i,1)[0]
    if(!d){const man=makePerson('settler',q.kind);d={kind:q.kind,man,habit:errand(man.group),bones:man.bones};doubleRoot.add(man.group)}
+   if(q.suit)d.man.fittings(q.equipment)
    d.painted=!skin
    bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
@@ -441,6 +479,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
+  q.fitKit?.(man)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
   fingers(man,clip,clip===q.clip?q.prop:null)
@@ -594,8 +633,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const m of crowns)if(m)reset(m)
   for(const q of things.values())if(q.mesh)reset(q.mesh)
   const weather=hatWeather(lightData[11])
-  near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
+  near.length=0;closePeople.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
+   if(q.pauseAt)q.pauseAt.elapsed+=dt
    if(q.reply>0)q.reply-=dt
    q.speaking=speaking(q)
    if(!q.speaking){
@@ -604,6 +644,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    if(q.taper)q.taper.visible=false
    q.far=q.speaking?0:q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
+   if(q.far<13)closePeople.push(q)
    // Outside the view a quay hand can still cast a shadow or carry
    // a light. Past both ranges there is no pose or tool to prepare.
    if(q.detail<close&&q.far<=reach&&q.far>max(shadow,12)&&q.prop!=='lantern'){
@@ -747,6 +788,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function prepareFlight(q){
   learn(q.kind,'run');learn(q.kind,'crouch');learn(q.kind,'surrender');learn(q.kind,'huddle')
  }
- const self={root,add,update,pose:skin?.step,prepareFlight,prepareWalk,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
+ const self={root,add,update,pose:skin?.step,prepareFlight,prepareWalk,people,closePeople,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
  crowds.add(self);return self
 }

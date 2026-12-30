@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {makeAudience} from '../src/audience.js'
+import {makePeople} from '../src/peopleRegistry.js'
 import {gestures} from '../src/greetings.js'
 // People in a street, and somebody with a lute.
 const street=(n,at=i=>({x:2+i,z:0}))=>{
  const said=[],people=Array.from({length:n},(_,i)=>({as:'docker',fear:0,hail:(secs,t,o)=>said.push({i,secs,t,...o})})),sounds=[]
  const g={clock:0,w:{time:0},p:{id:1,tune:null,tuneEnd:0},walker:{x:0,y:0,z:0},towns:{near:(x,z,r)=>people.map((who,i)=>({...at(i),y:0,who})).filter(b=>Math.hypot(b.x-x,b.z-z)<r)},sound:{emit:(k,o)=>sounds.push(k)}}
- const a=makeAudience(g),run=s=>{for(let i=0;i<s*10;i++){g.clock+=.1;g.w.time+=.1;a.update()}}
+ const a=makePeople(g).audience,run=s=>{for(let i=0;i<s*10;i++){g.clock+=.1;g.w.time+=.1;a.update()}}
  return {g,a,run,said,people,sounds}
 }
 test('people stop for a tune and clap when it is over',()=>{

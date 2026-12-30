@@ -34,6 +34,12 @@ test('late and bunched news never runs the clock backwards',()=>{
  const p=pace(run(every(i=>[[i*.1+.03+(i%17<5?(5-i%17)*.1:0)+(i*7919%13)*.006,500+i*.1]])))
  assert.ok(Math.min(...p)>=.2&&Math.max(...p)<=1.5,Math.min(...p)+' '+Math.max(...p))
 })
+test('after losing the line the first fresh tick catches up with the other crew',()=>{
+ const news=every(i=>[[i*.1,500+i*.1]])
+ const captain=run(news),mate=run(news.filter(([at])=>at<2||at>=6.5))
+ assert.ok(Math.min(...pace(mate))>=0)
+ for(let i=0;i<mate.length;i++)if(captain[i]>=506.5)assert.ok(Math.abs(mate[i]-captain[i])<.1)
+})
 test('a lake that really stands still comes to rest',()=>{
  const p=pace(run([...every(i=>i<60?[[i*.1,500+i*.1]]:[[i*.1,506]])]))
  assert.ok(p.every(v=>v>=0));assert.ok(Math.max(...p.slice(-120))<.02)

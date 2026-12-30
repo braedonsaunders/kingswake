@@ -1,6 +1,5 @@
 import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
-import {streetCalls} from '../shared/justice.js'
 import {streetPose} from '../shared/streetPose.js'
 import {flightAt,stopped} from '../shared/rounds.js'
 import {streetKey,absent,reactionAt} from '../shared/citizens.js'
@@ -154,7 +153,7 @@ export function makeBustle(site,throng,share=1){
     h.held=null
     const {x,z,a,clip,run}=flight,y=d.level(x,z)+(h.who.flat?.18:0)
     const X=d.port.landX+c*x-s*z,Z=d.port.landZ+s*x+c*z
-    if(hypot(x-eye.x,z-eye.z)<18)crowdVoice(g,d.port.id,f,time,X,y,Z,f.her)
+    if(hypot(x-eye.x,z-eye.z)<18)g.people?.alarm(d.port.id,f,time,X,y,Z,f.her)
     h.x=h.px=x;h.z=h.pz=z;h.a=a;h.y=y;h.seen=true
     h.who.put(X,y,Z,a-d.yaw,clip==='faint'?h.who.flat?'idle':'crouch':clip==='run'&&f.link?f.link:clip,run,clip==='shout'?'pitchfork':null)
     if(hypot(x-eye.x,z-eye.z)<6){
@@ -196,7 +195,7 @@ export function makeBustle(site,throng,share=1){
    const far=hypot(x-eye.x,z-eye.z);if(far>130){h.who.hide();h.seen=false;continue}
    if(g?.p?.justice?.towns?.[d.port.id]?.murder>time&&far<6){
     const w=d.world(x,z)
-    crowdVoice(g,d.port.id,null,time,w.x,d.level(x,z),w.z,h.voice>=3)
+    g.people?.alarm(d.port.id,null,time,w.x,d.level(x,z),w.z,h.voice>=3)
    }
    if(q.kind==='tag'&&!run&&!p.covered){
     h.y=d.level(x,z)
@@ -266,31 +265,4 @@ function refuge(site){
  },dispose(){
   for(const door of doors)for(const leaf of door.leaves){leaf.removeFromParent();for(const m of leaf.children)m.geometry.dispose()}
  }}
-}
-
-// Only those close enough to hear contribute to the mix. A cry may
-// answer another across the street, but leave room for the next words.
-export function crowdVoice(g,port,f,time,x,y,z,woman){
- const mix=g.crowdVoice??={next:0,cry:0,his:0,hers:0,turn:0,said:{}}
- const age=time-f?.at
- if(f?.errand&&time>=f.errand.at&&time<f.errand.at+1&&mix.next<=time){
-  g.sound?.words?.(streetCalls.whispersMen[3],{voice:'folk-1',by:'Townsfolk',at:{x,y:y+1.4,z},rank:2})
-  mix.next=time+5
- }
- if(age>=0&&age<1.6&&time>=mix.cry&&time>=(woman?mix.hers:mix.his)){
-  mix.cry=time+.52
-  if(woman)mix.hers=time+4
-  else mix.his=time+4
-  g.sound?.emit?.(woman?'scream-her':'scream-him',{at:{x,y:y+1.4,z},v:.91})
- }
- if(time<mix.next)return
- const back=time-f?.until
- const event=age>=.4&&age<5?woman?'women':'men':
-  back>-14&&back<2?woman?'whispersWomen':'whispersMen':
-  !f&&g.p?.justice?.towns?.[port]?.murder>time?'memory':null
- if(!event)return
- const words=streetCalls[event],i=(mix.said[event]??Math.floor(Math.random()*words.length))%words.length
- mix.said[event]=i+1;mix.next=time+(event==='memory'?46:4.3)
- const base=event==='memory'?i%2*3:woman?3:0
- g.sound?.words?.(words[i],{voice:'folk-'+(base+1+i%3),by:'Townsfolk',at:{x,y:y+1.42,z},rank:2})
 }

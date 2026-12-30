@@ -1,4 +1,5 @@
 import {schoolHorse,claimed,startReeds,advanceReeds,eveningReeds} from './reeds.js'
+import {returnKit} from './kitOut.js'
 import {occasion} from './weddings.js'
 import {enlist} from './shoreGun.js'
 import {store,give,pay,deliver} from './goods.js'
@@ -154,6 +155,7 @@ function morning(world,c){
   const {m,n,a,b,x,i}=d.later,o=matterById.get(m),answer=o?.answers[n],A=d.folk.find(q=>q.id===a),B=d.folk.find(q=>q.id===b);delete d.later
   if(answer?.leaves&&A&&A.m<answer.leaves.under&&d.folk.length>2){
    if(A.haul)deliver(w,h,A.haul)
+   returnKit(world,c,A);c.dirty.delete(A)
    d.folk.splice(d.folk.indexOf(A),1);c.minds.delete(A);for(const q of d.folk)if(q.wed===A.id)delete q.wed;const text=first(A)+' took the work in '+x+'. The bed has been made, very neatly.';news.push(text);log(world,c,text,'left');world.emit({type:'hold',op:'left',id:h.id,q:A.id,name:A.n,text})
   }else if(answer?.later?.[i]&&A&&B){const l=answer.later[i],text=fill(l.text,{A:first(A),B:first(B),x});apply(world,c,l,A,B);news.push(text);log(world,c,text,'later')}
  }
@@ -162,6 +164,7 @@ function morning(world,c){
  const low=!world.alone&&d.folk.length>2&&d.folk.filter(q=>q.m<24&&now-(q.c||0)>DAY*.8).sort((a,b)=>a.m-b.m)[0]
  if(low){
   if(low.haul)deliver(w,h,low.haul)
+  returnKit(world,c,low);c.dirty.delete(low)
   d.folk.splice(d.folk.indexOf(low),1);c.minds.delete(low);for(const q of d.folk)if(q.wed===low.id)delete q.wed;const text=low.n+' went with the morning boat. '+any(['The note says it was not the soup. It was a little bit the soup.','Nobody blames them. Somebody ought to have asked.']);news.push(text);log(world,c,text,'left');world.emit({type:'hold',op:'left',id:h.id,q:low.id,name:low.n,text})}
  news.push(...breakfast(world,c))
  d.asks=(d.asks||[]).filter(o=>d.day-o.day<(o.seen?4:3)&&d.folk.some(q=>q.id===o.q))

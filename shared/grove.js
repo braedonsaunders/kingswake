@@ -219,6 +219,14 @@ export function groveCell(chart,i,j,within){
  if(tile?.trees){
   const tree=measured(chart,i,j,tile,within)
   if(tree)return tree
+  // A lone pine on the tip of the island east of the West Arm bridge
+  // stands in a seam two metres west of the trial point on bare stone.
+  if(i===-6847&&j===590){
+   const x=-30811.5,z=2658.5,s=.5
+   if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z))return null
+   const id=(i+16384+(j+16384)*32768).toString(36)
+   return {id,type:'tree',name:treeNames[0],x,y:chart.height(x,z),z,s,angle:2.36,height:15*s,radius:stout[0]*s,form:0,stand:'',young:true}
+  }
  }
  const seed=seedAt(i,j)
  const x=(i+.115+.77*(seed&65535)/65536)*spacing
@@ -273,7 +281,9 @@ export function groveCell(chart,i,j,within){
      const pine=!tile.cells||dry?(rock>.22?.93:.77):w.pine+w.jack
      const conifer=tile.cells?pine+w.cedar+w.spruce+w.fir+w.larch:1
      const roll=at(i+18,j-27)
-     const form=roll<pine*(tile.cells&&!dry&&rock<.22?.62:1)?0:roll<conifer?11:1
+     // Spring ice leaves a few broken stems at the foot of the bank.
+     const snag=granite&&edge<8&&v>.37&&angle>5.38
+     const form=snag?13:roll<pine*(tile.cells&&!dry&&rock<.22?.62:1)?0:roll<conifer?11:1
      const height=1.4+6.1*v*(1-rock),s=height/15
      return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,radius:stout[form]*s,form,stand:'',young:true}
     }

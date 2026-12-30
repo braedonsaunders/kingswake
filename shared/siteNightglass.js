@@ -28,7 +28,7 @@ export const nightglass={
  x:25505,z:-4275,y:104,yaw:Math.PI/2,r:58,
  shape:[{x:0,z:0,r:26,fall:205,y:104,mode:'raise'},{x:0,z:0,r:23,fall:9,y:104}],
  clear:[{x:0,z:0,r:30},{x:0,z:70,w:4,d:120,path:true}],
- beacon:{y:46.9,colour:0x9ffbe9,sweep:.21,gate:'light',size:17},
+ beacon:{y:46.9,colour:0x9ffbe9,sweep:.21,gate:'light',size:38},
  floors:[
   {x:0,z:0,r:10.6,y:.9},{x:0,z:11.9,w:5,d:3,y:.9,to:0},
   stair,...galleries.map(g=>({x:0,z:0,r:5.34,hole:2.5,y:g.y,arc:[g.a-1.15,2.3]})),

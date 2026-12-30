@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {groveCell,spacing,groveOrigin,nearbyGrove} from '../shared/grove.js'
-import {rustAngle} from '../src/woodlandColour.js'
+import {rustAngle,shoreLeaders} from '../src/woodlandColour.js'
 import {crownWidth} from '../src/crowns.js'
 
 test('the planted pines and conifers follow the survey in each 11 km band',()=>{
@@ -138,4 +138,24 @@ test('mixed woods below the signal tower leave a clear view over the crowns',()=
   assert.ok(cover>50&&cover<90,'cover at '+d+' m is '+cover+'%')
   assert.ok(leaf>trees*.5&&leaf<trees*.95)
  }
+})
+
+test('the island beside the West Arm narrows resolves into small pine crowns from above',()=>{
+ const chart=loadAtlas(),c=chart.country
+ let crowns=0,trees=0,snags=0
+ const tip=groveCell(chart,Math.floor(-30811.5/spacing),Math.floor(2658.5/spacing))
+ assert.ok(tip?.young&&tip.form===0&&tip.y>0)
+ assert.ok(nearbyGrove(chart,tip.x,tip.z,2).some(t=>t.id===tip.id))
+ for(let i=Math.floor(-30840/spacing);i*spacing<-30780;i++)for(let j=Math.floor(2611/spacing);j*spacing<2671;j++){
+  for(let n=groveCell(chart,i,j);n;n=n.next){
+   if(n.type!=='tree'||Math.hypot(n.x+30810,n.z-2641)>30)continue
+   if(n.young&&n.form===13)snags++
+   if(!n.diameter)continue
+   trees++
+   crowns+=shoreLeaders(c,n)?3:1
+   assert.ok(!shoreLeaders(c,{...n,x:-31400,z:1800}))
+  }
+ }
+ assert.ok(trees>=14&&trees<=19&&crowns>=40&&crowns<=50,[trees,crowns].join(','))
+ assert.ok(snags>0&&snags<5)
 })

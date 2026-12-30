@@ -26,6 +26,18 @@ function hooked(hull='brig',mate=false){
 const ready=t=>{for(let i=0;i<200&&!alongside(t.s,t.e);i++)t.w.tick();assert.ok(alongside(t.s,t.e))}
 const kill=t=>{for(const o of alive(t.w,t.e))o.hp=0;step(t.w,2)}
 const go=(t,p,o)=>Object.assign(p.travel.deck,{x:o.x,z:o.z,y:o.y})
+test('a dropped boarder comes back over the same rail only while the ships are held together',()=>{
+ const t=hooked('brig',true),{w,q,s,e,act}=t
+ ready(t);act(q,'storm')
+ const spot={...q.travel.deck}
+ w.remove(q,true);step(w,3)
+ w.add('b',q.name)
+ assert.equal(q.ship,s);assert.deepEqual(q.travel.deck,spot)
+ assert.equal(q.travel.deck.id,deckId(e))
+ w.remove(q,true);s.board=null
+ w.add('b',q.name)
+ assert.equal(q.ship,s);assert.ok(!q.travel)
+})
 test('on every hull a boarder can reach the wheel, the chest and the colours',()=>{
  for(const hull of [...Object.keys(hulls),'twodeck']){
   const plan=hullPlan(hull),seen=new Set(),open=[{x:plan.start.x,z:plan.start.z,y:plan.start.y}],all=[]

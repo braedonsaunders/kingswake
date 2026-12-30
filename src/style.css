@@ -89,7 +89,8 @@ hr{border:none;border-top:1px solid var(--line);margin:20px 0}
 .card .desc{display:block;font-size:13px;margin:4px 0 0;line-height:1.45}
 .card .stock{margin:6px 0 0;font-size:15px;gap:12px}
 .stock{display:flex;align-items:center;gap:17px;font:500 18px var(--small);color:#f6eedc;flex-wrap:wrap}
-.stock span{display:inline-flex;gap:5px;align-items:center}
+.stock span{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.stock b{font-weight:inherit}
 .stock .icon{color:var(--gold);width:1.22em}
 .stock .short{color:#ff9469}
 .check{color:#afd2af}

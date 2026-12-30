@@ -2,6 +2,7 @@
 // moored open-water settlements: Booth's Floating Wanigan & Manitou Shoal Tender.
 // Pure Three.js PBR built on stopArt.js materials.
 import * as T from 'three'
+import {trackLens} from '../beacons.js'
 import {registerProp} from './registry.js'
 import {
  addPart,mergeParts,beamGeo,onKitClose,
@@ -158,12 +159,22 @@ function addRailSection(wParts,x0,z0,x1,z1,posts=3){
  addPart(wParts,beamGeo([x0,.44,z0],[x1,.44,z1],.042,.042,6),0x6c5842)
 }
 
-function addLanternGlass(host,x,y,z,scale=1){
+function addLanternGlass(host,x,y,z,scale=1,lens=false){
  const glassMat=new T.MeshStandardMaterial({
   color:0xfff1c9,emissive:0xffad42,emissiveIntensity:1.1,
   roughness:.22,metalness:.05,transparent:true,opacity:.88
  })
- const bulb=new T.Mesh(new T.CylinderGeometry(.11*scale,.09*scale,.24*scale,10),glassMat)
+ const rings=[]
+ if(lens){
+  glassMat.depthWrite=false
+  glassMat.emissiveIntensity=0
+  glassMat.color.set(0xb6d4d3)
+  for(let i=0;i<9;i++){
+   const y=(i-4)*.062,r=.243-.005*abs(i-4)
+   rings.push(new T.Vector2(r,y-.031),new T.Vector2(r+.023,y),new T.Vector2(r,y+.031))
+  }
+ }
+ const bulb=new T.Mesh(lens?new T.LatheGeometry(rings,24):new T.CylinderGeometry(.11*scale,.09*scale,.24*scale,10),glassMat)
  bulb.position.set(x,y,z)
  host.add(bulb)
  return {mesh:bulb,mat:glassMat}
@@ -272,39 +283,6 @@ function buildWaterlineRig(host,disposables,timberMat,metalMat,{fenders=[],foamP
    c.m.position.copy(tmpMid)
    c.m.scale.set(1,len,1)
    c.m.quaternion.setFromUnitVectors(upV,tmpDir.normalize())
-  }
- }
-}
-
-// Wind-leaning soft overlapping woodsmoke plume (continuous wispy trail, never bead spheres!).
-function buildWindSmoke(host,disposables,{x,y,z,count=20,scale=1,height=7.8,col=0xc2cbd2}){
- const n=max(18,count*2)
- const sGeo=new T.IcosahedronGeometry(.48*scale,1)
- // 4 shared soft opacity tiers so puffs fade gently from stack base to dissolving downwind wisps!
- const mats=[.20,.14,.09,.045].map(op=>new T.MeshStandardMaterial({
-  color:col,roughness:1,metalness:0,transparent:true,opacity:op,depthWrite:false
- }))
- disposables.push(sGeo,...mats)
- const puffs=Array.from({length:n},(_,i)=>{
-  const m=new T.Mesh(sGeo,mats[0])
-  host.add(m)
-  return {m,ph:i/n,j1:sin(i*2.399),j2:cos(i*2.399)}
- })
- return (t,windX,windZ,boost=1)=>{
-  for(const p of puffs){
-   const u=((t*.14+p.ph)%1)
-   const drift=u*u*8.2*scale+u*1.1*scale
-   const wobble=(.18+u*.58)*scale
-   p.m.position.set(
-    x+windX*drift+p.j1*wobble+.22*sin(t*.9+p.ph*7),
-    y+u*height*scale,
-    z+windZ*drift+p.j2*wobble+.22*cos(t*.8+p.ph*6)
-   )
-   const sc=(.62+u*2.9)*boost
-   p.m.scale.set(sc*1.15,sc*.62,sc*1.15)
-   p.m.rotation.set(p.ph*5,t*.25+p.ph*9,p.j1*.4)
-   const tier=u<.25?0:u<.55?1:u<.82?2:3
-   if(p.m.material!==mats[tier])p.m.material=mats[tier]
   }
  }
 }
@@ -705,8 +683,8 @@ function buildWanigan(kit){
  })
 
  // G. Two tall wind-leaning smoke plumes (Cookhouse stovepipe + Forge stack) + 7 Circling Gulls + Working Waterline Rig!
- const tickCookSmoke=buildWindSmoke(host,disposables,{x:-3.8,y:4.8,z:-4.2,count:11,scale:1.15,height:9.2,col:0xdce1e6})
- const tickForgeSmoke=buildWindSmoke(host,disposables,{x:fx-.52,y:6.55,z:fz-.55,count:9,scale:1.05,height:8.2,col:0xbec4ca})
+ // The cookhouse pipe is already in the settlement's fire batch.
+ kit.chimneys.push({x:fx-.52,y:6.48,z:fz-.55,r:.46,stoked:true})
  const tickGulls=buildCirclingGulls(host,disposables,{count:7,cx:0,cz:0,rMin:8,rMax:17,yMin:12,yMax:19,seed:1892})
  const tickWaterRig=buildWaterlineRig(host,disposables,timberMat,metalMat,{
   fenders:[[-5.35,8.8,PI/2],[5.35,8.8,PI/2],[-4.2,11.05,0],[4.2,11.05,0],[-14.15,1.4,PI/2],[8.85,1.0,PI/2],[8.85,-4.0,PI/2]],
@@ -780,8 +758,6 @@ function buildWanigan(kit){
    sp.m.scale.set(sc,sc,sc)
   }
 
-  tickCookSmoke(t,wx,wz,1.0)
-  tickForgeSmoke(t,wx,wz,1+.38*hot)
   tickGulls(t)
   tickWaterRig(t,fp.y)
  }
@@ -1393,10 +1369,13 @@ function buildSurveyBarge(kit){
  }
  addCastBellParts(bmParts,{cx:0,yRim:4.35,cz:0,radius:.60,height:.78,bronzeHex:0xa9843c,ironHex:0x2d2f33})
  addCyl(bmParts,.52,.52,.14,12,0,6.75,0,0x2e3136)
- addCyl(bmParts,.38,.44,.22,12,0,7.48,0,0x7d6232)
+ for(let i=0;i<6;i++)addCyl(bmParts,.016,.016,.59,6,cos(i*PI/3)*.33,6.89,sin(i*PI/3)*.33,0x493e2c)
+ for(const y of [6.89,7.44])addCyl(bmParts,.38,.38,.04,20,0,y,0,0xb58a46)
+ addCyl(bmParts,.13,.44,.22,16,0,7.48,0,0x615338)
  const bpGeo=mergeParts(bpParts),bmGeo=mergeParts(bmParts);disposables.push(bpGeo,bmGeo)
  buoyGroup.add(new T.Mesh(bpGeo,paintMat),new T.Mesh(bmGeo,metalMat))
- const buoyGlass=addLanternGlass(buoyGroup,0,7.18,0,2.05)
+ const buoyGlass=addLanternGlass(buoyGroup,0,7.18,0,1,true)
+ let untrack
  host.add(buoyGroup)
 
  // B. PATINATED COPPER-AND-BRASS DIVING BELL:
@@ -1661,7 +1640,9 @@ function buildSurveyBarge(kit){
  }))
 
  // Wind-leaning chart-cabin coal smoke + 6 circling gulls + working fenders, chains & waterline foam!
- const tickCabinSmoke=buildWindSmoke(host,disposables,{x:0,y:4.2,z:-5.2,count:9,scale:1.0,height:8.0,col:0xcfd6dc})
+ // Keep the watch fire going at the actual pipe, even on a night shift.
+ const flue=kit.chimneys.find(c=>c.buildingId==='chart-cabin')
+ if(flue)flue.stoked=true
  const tickGulls=buildCirclingGulls(host,disposables,{count:6,cx:1.5,cz:4,rMin:8,rMax:16,yMin:11,yMax:17,seed:1894})
  const tickWaterRig=buildWaterlineRig(host,disposables,timberMat,metalMat,{
   fenders:[[8.05,5.2,PI/2],[8.05,-1.6,PI/2],[5.45,-6.2,PI/2],[-5.45,-5.8,PI/2],[-5.45,3.8,PI/2],[-5.45,8.2,PI/2]],
@@ -1674,7 +1655,7 @@ function buildSurveyBarge(kit){
 
  if(kit.lights){
   kit.lights.push(
-   {x:8.6,y:7.18,z:10.4,r:34,color:0xffcf6a,on:g=>1-(g.day??1)*.85},
+   {x:8.6,y:6.73,z:10.4,power:12,colour:0xffcf6a,on:g=>1-(g.day??1)},
    {x:1.0,y:2.8,z:9.6,r:18,color:0xffb866,on:g=>1-(g.day??1)*.8}
   )
  }
@@ -1694,10 +1675,10 @@ function buildSurveyBarge(kit){
   const bAt=state?.state?.[s.id+'.ring-buoy.at']??-999
   const bAge=wTime-bAt
   const toll=bAge>=0&&bAge<10?Math.exp(-bAge*.24):0
+  untrack??=trackLens(s,buoyGlass.mesh)
   buoyGroup.position.y=-.45-fp.y*.5+.12*sin(t*1.3)+.06*toll*sin(bAge*3.4)
   buoyGroup.rotation.z=(.085+.15*toll)*sin(t*1.2+.3)-fp.roll*.6
   buoyGroup.rotation.x=(.055+.08*toll)*cos(t*.95)-fp.pitch*.6
-  buoyGlass.mat.emissiveIntensity=.45+2.5*night
 
   // Playable 3-minute copper diving bell descent + antique lit brass inside + depth light falloff + shafts + silt + salvage!
   const dp=divePos(state?.state?.[s.id+'.dive'],wTime)
@@ -1801,7 +1782,6 @@ function buildSurveyBarge(kit){
    st.tail.rotation.y=.30*sin(t*3.1+st.ph)
   }
 
-  tickCabinSmoke(t,wx,wz,1.0)
   tickGulls(t)
   tickWaterRig(t,fp.y)
  }
@@ -1810,6 +1790,7 @@ function buildSurveyBarge(kit){
   host.removeFromParent()
   bedrockHost.removeFromParent()
   for(const d of disposables)d.dispose()
+  untrack?.()
   buoyGlass.mesh.geometry.dispose();buoyGlass.mat.dispose()
   bellLamp.mesh.geometry.dispose();bellLamp.mat.dispose()
  })
@@ -2881,7 +2862,7 @@ export function distantOpenLake(b,s){
   b.round('plain',0xb23228,8.6,-.5,10.4,1.48,1.3,1.2,10)
   b.round('plain',0xebe4d2,8.6,.8,10.4,.90,2.8,.62,8)
   b.round('plain',0xb23228,8.6,3.6,10.4,.62,3.1,.42,8)
-  b.round('lit',0xffcf6a,8.6,6.8,10.4,.44,.75,.38,8)
+  b.round('plain',0x98bcb9,8.6,6.7,10.4,.34,.55,.32,8)
  }else if(id==='floating-pavilion'){
   // Unmistakable circular/octagonal barrel-moored Victorian pagoda pavilion + glowing lantern cupola + 13.8 m spire!
   b.round('oak',0x765334,0,-.46,0,8.7,.48,8.7,12)

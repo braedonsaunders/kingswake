@@ -11,6 +11,16 @@ export function spread(n){
  return n.diameter?Math.min(1.38,Math.max(.54,n.diameter/(1.82*crownWidth[n.form]*n.s))):1
 }
 
+// lakeEdge stops at 36 m. Sample the next bank of cells for the
+// second rank of shore trees, keeping the inland forest at one card.
+export function shoreLeaders(c,n){
+ if(!n.diameter||n.height<6||n.form%4!==0)return false
+ const {x,z}=n
+ if(!c.nearLake(x,z))return false
+ const edge=c.lakeEdge
+ return edge(x,z)<36||edge(x-32,z)<32||edge(x+32,z)<32||edge(x,z-32)<32||edge(x,z+32)<32
+}
+
 // Multipliers for the photographed sprays, in treeNames order. The old white
 // pine and the younger red pine have the same olive cast in the sun.
 export const summer=[

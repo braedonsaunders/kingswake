@@ -33,6 +33,11 @@ function seenFrom(p){
  })
  return visible
 }
+const breeze=uniform(new T.Vector4(1,0,1,0)).onRenderUpdate((frame,node)=>{
+ const wind=sight?.airflow?.value
+ if(!wind)return node.value
+ return node.value.set(wind.x,wind.y,wind.z,sight.visibility.value+.012*(sight.inside?.value||0))
+})
 const times=uniform(new T.Vector2()).onFrameUpdate((frame,node)=>{
  const t=lightData[15],v=node.value
  return v.set(t,v.x||t)
@@ -51,15 +56,21 @@ function rise(t,range,look,dye){
   p.x.addAssign(t.mul(5).add(u.mul(19)).sin().mul(.09,a))
   fade.assign(a.oneMinus().pow2())
  }).ElseIf(kind.greaterThan(2.5).and(kind.lessThan(3.5)),()=>{
-  a.assign(u.add(t.mul(.105)).fract())
-  const k=t.mul(.6).add(a.mul(7))
-  p.addAssign(vec3(a.pow2().mul(6.7).add(k.sin().mul(.4,a)),a.mul(w.mul(1.74).add(6)),k.cos().mul(.4,a)))
-  w.mulAssign(a.mul(5.2).add(.85))
+  // The wind is in lake coordinates, even on a rolling or rotated roof.
+  a.assign(u)
+  const age=a.mul(7),gust=t.sub(age).toVar(),bend=a.pow2().mul(6.7,breeze.z).add(a.mul(.58))
+  const sway=gust.mul(1.7).sin().mul(.46).add(gust.mul(3.1).cos().mul(.19))
+  const drift=breeze.xy.mul(bend).add(vec2(breeze.y,breeze.x.negate()).mul(sway,a,1.28))
+  const lift=a.mul(w.mul(1.74).add(6))
+  p.addAssign(modelWorldMatrixInverse.mul(vec4(drift.x,lift,drift.y,0)).xyz)
+  w.assign(w.mul(a.mul(1.35).add(1.14)).add(a.mul(3.85),a.pow2().mul(1.5)))
   if(now){
-   fade.assign(smoothstep(0,.1,a).mul(smoothstep(.12,1,a).oneMinus()))
-   const ahead=modelWorldMatrix.mul(vec4(p,1)).xyz.sub(cameraPosition).normalize()
-   const through=ahead.dot(sunDir).max(0)
-   dye.assign(zenith.mul(.24).add(horizon.mul(.3),radiance.mul(through.pow4().mul(.17).add(.055)),
+   const delta=modelWorldMatrix.mul(vec4(p,1)).xyz.sub(cameraPosition)
+   const through=delta.normalize().dot(sunDir).max(0)
+   const clear=delta.length().mul(breeze.w).pow2().negate().exp()
+   fade.assign(clear.mul(smoothstep(.1,1,a).oneMinus()).div(a.mul(3).add(1)))
+   const soot=smoothstep(0,.52,a).mul(.69).add(.24)
+   dye.assign(zenith.mul(.27).add(horizon.mul(.34),radiance.mul(through.pow4().mul(.22).add(.095))).mul(soot).add(
     vec3(1.4,.42,.08).mul(habit.w,a.mul(-11).exp())))
   }
  })
@@ -80,7 +91,7 @@ function rise(t,range,look,dye){
    w.assign(max(u.mul(11).fract().mul(.013).add(.011),away.mul(range.z)))
    if(now)fade.mulAssign(smoothstep(range.w,range.w.mul(2).min(900),away).oneMinus())
   }).ElseIf(kind.lessThan(3.5),()=>{
-   const r=seed.mul(6.28).add(u.mul(17),a.mul(u.greaterThan(.5).select(.9,-.9)))
+   const r=seed.mul(6.28).add(a.mul(4),t.mul(.36))
    q.assign(vec2(r.cos().mul(quad.x).sub(r.sin().mul(quad.y)),r.sin().mul(quad.x).add(r.cos().mul(quad.y))))
   }).Else(()=>{w.mulAssign(t.mul(8.3).sin().mul(.035).add(.97,t.mul(13.1).sin().mul(.03)))})
   offset.assign(vec3(q.mul(w),0))
@@ -127,8 +138,15 @@ function fireColour(sheet,look,dye,power){
  }).ElseIf(kind.lessThan(2.5),()=>{
   c.assign(vec4(vec3(1,.4,.07).mul(d.oneMinus().max(0),9),0))
  }).ElseIf(kind.lessThan(3.5),()=>{
-  const body=sheet.sample(vec2(x.mul(.47).add(3.5).div(4),y)).g
-  const f=smoothstep(.02,.8,body).mul(.75).add(d.oneMinus().max(0).mul(.25)).mul(smoothstep(.45,1,d.sqrt()).oneMinus(),.5)
+  // Advect detail up the column. Adjacent sections share the same
+  // eddies, so there is no puff to respawn or hard silhouette to see.
+  const age=habit.z
+  const flow=vec2(seed.add(t.mul(.008)),age.mul(.7).sub(t.mul(.1)))
+  const curl=noise.sample(flow.add(radial.mul(.18))).level(0).rg
+  const q=radial.add(curl.sub(.5).mul(.56))
+  const fine=noise.sample(flow.mul(1.9).add(q.mul(.32))).level(0).g
+  const density=age.mul(1.4).add(.64).mul(fine.sub(.5)).add(curl.r).clamp()
+  const f=q.dot(q).mul(-3.5).exp().mul(smoothstep(.28,1,d).oneMinus(),density,.84)
   c.assign(vec4(dye.mul(f),f))
  }).Else(()=>{
   c.assign(vec4(vec3(1,.32,.034).mul(float(.055).div(d.add(.055)).sub(.052).max(0),day.mul(-.56).add(.69)),0))

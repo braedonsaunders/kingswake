@@ -33,6 +33,19 @@ test('The deck, the companion stairs and the sole sound dry at a mooring and und
  }
 })
 
+test('Reopening the same deck takes the view from the hold and forgets unsent steps',()=>{
+ const hull='frigate',ship=vessel(1,{x:0,z:0,yaw:0},hull)
+ const p={id:2,ship,deckhand:{ship:1,hull,x:0,y:lowerDeck(hull).y,z:-3,yaw:0,seq:0}}
+ const deck=walkingDeck({p,clock:0,sound:{play(){}}},()=>assert.fail('old step'))
+ assert.equal(deck.sync(true),0)
+ deck.move(0,1,false,0,.05)
+ deck.sync(false)
+ p.deckhand={...p.deckhand,yaw:1.5}
+ assert.equal(deck.sync(true),1.5)
+ assert.deepEqual(deck.pos,p.deckhand)
+ deck.flush(1.5)
+})
+
 test('Wading beside a hull still splashes and disturbs the surface',()=>{
  const heard=[],g={sound:{play:k=>heard.push(k)},ripple:()=>heard.push('ripple')}
  const q={x:0,z:0,y:-.3,wade:.3}
