@@ -1,5 +1,6 @@
+import {DAY} from '../shared/skies.js'
 import {hazards} from '../shared/lakeHazards.js'
-import {inSeason,roomFor,brushTimber,help} from './lakeHazards.js'
+import {inSeason,roomFor,brushTimber,tendNet,help} from './lakeHazards.js'
 import {sites} from '../shared/sites.js'
 import {helmOf} from '../shared/skiffs.js'
 import {bearingIce} from '../shared/ice.js'
@@ -595,7 +596,10 @@ export function tickWaterMeetings(world){
   stepSofaRafts(world,st,t)
   stepHatOwners(world,st,t)
   stepMooseSpace(world,st,t)
-  for(const m of st.live.values())if(m.kind==='boom')brushTimber(world,m,t)
+  for(const m of st.live.values()){
+   if(m.kind==='boom')brushTimber(world,m,t)
+   if(m.kind==='net')tendNet(world,st,m,t,notifyNear)
+  }
  }
  const sec=floor(t)
  if(sec===st.lastSweep)return
@@ -718,6 +722,7 @@ export function tickWaterMeetings(world){
    const def=MEETING_KINDS[k]
    if(seaH>MAX_WAVE&&!def.stormSafe)return false
    if(def.nightOnly&&!night)return false
+   if(k==='net'&&st.netAfter>t)return false
    if(hazards[k]&&!inSeason(k,lead,t))return false
    return true
   })
@@ -751,6 +756,7 @@ export function tickWaterMeetings(world){
 
   const m=spawnWaterMeeting(world,lead,chosenKind,placed)
   if(m){
+   if(m.kind==='net')st.netAfter=t+DAY
    livePos.push(meetingAt(m,t))
    rec.quiet=0
    rec.coolUntil=t+COOL_MIN+st.rng()*(COOL_MAX-COOL_MIN)

@@ -1,3 +1,4 @@
+import {makeSkiff} from './boats.js'
 import {makePerson} from './people.js'
 import {errand} from './errands.js'
 import * as T from 'three'
@@ -69,16 +70,18 @@ function boom(palette){
 }
 export function buildHazard(m,palette){
  const root=new T.Group()
+ if(m.kind==='net')return trap(palette)
  if(m.kind==='wagon')return wagon(palette)
  const arms=sides.map(()=>boom(palette))
  for(const arm of arms)root.add(arm.root)
  return {root,arms,dispose:()=>dispose(root)}
 }
-export function updateHazard(e,at,t,d,wave,g){
+export function updateHazard(e,at,t,dt,wave,g){
  const {vis,m}=e
  const height=(x,z)=>typeof wave==='function'?wave(x,z):0
  const y=height(at.x,at.z)
  vis.root.position.set(at.x,y,at.z)
+ if(m.kind==='net')return haulNet(e,t,dt,g,height,y)
  if(m.kind==='wagon')return rightWagon(e,t,y,g)
  for(let i=0;i<2;i++){
   const side=sides[i],arm=vis.arms[i],q=boomArm(m,side,t)
@@ -173,5 +176,71 @@ function rightWagon(e,t,y,g){
   g.sound?.emit('knock',{at:{x:m.x0,y,z:m.z0},v:1,rate:.8,r:470})
   e.taps=(e.taps||0)+1
   e.snortCueAt=t+(e.taps%3?.39:9)
+ }
+}
+
+// The lanterns stay above the floats. The cut ends fall apart below
+// them while Ned pulls across from his other string of traps.
+function trap(palette){
+ const root=new T.Group(),halves=[]
+ for(const side of sides){
+  const b=new Mason()
+  for(let j=0;j<32;j++){
+   const x=side*j*.5,y=.085+.082*cos(.82*j)
+   b.cord([[x,y,0],[x+side*.5,.085+.082*cos(.82*(j+1)),0]],.032,linen)
+   b.round('oak',j%4?0xefa850:red,x,y-.095,0,.118,.21,.109)
+   for(const f of sides)b.tube('plain',0x94ab8e,[[x,y,0],[x+.24*f,-.25,0],[x,-.57,0]],.011,4)
+  }
+  const x=16*side
+  b.round('oak',red,x,-.38,0,.44,.78,.34)
+  for(const h of [-.08,.29])b.round('plain',linen,x,h,0,.42,.09,.4)
+  b.round('oak',honey,x,.37,0,.065,1.72)
+  b.round('plain',iron,x,1.91,0,.29,.12)
+  b.round('fire',0xffc755,x,2.03,0,.215,.52)
+  for(const f of sides)b.box('plain',tar,x+f*.222,2.02,0,.037,.56,.044)
+  b.round('plain',iron,x,2.55,0,.33,.28,.13)
+  const half=b.finish(palette)
+  halves.push(half);root.add(half)
+ }
+ const skiff=makeSkiff(),person=makePerson('settler','sailor',true)
+ // The planks are shared by every skiff on the lake.
+ for(const part of skiff.children)if(part.isMesh)part.geometry.userData.shared=true
+ person.group.position.z=.55
+ skiff.add(person.group);root.add(skiff)
+ const reach=errand(person.group)
+ return {root,halves,skiff,person,reach,actor:{id:63,tool:'hands'},dispose:()=>dispose(root)}
+}
+function haulNet(e,t,dt,g,height,y){
+ const {vis,m}=e,{root,halves,skiff,person,actor}=vis,age=m.state==='safe'?t-m.actAt:0
+ root.rotation.y=-m.yaw
+ for(let i=0;i<2;i++){
+  const side=sides[i],o=halves[i],x=16*side
+  const dy=height(m.x0+x*cos(m.yaw),m.z0+x*sin(m.yaw))-y
+  o.rotation.z=Math.atan(dy/x)
+  o.position.x=side*Math.min(5,age*1.7)
+  o.rotation.y=side*.024*sin(t*1.7)
+ }
+ const x=m.side*12,z=-Math.max(4,42-age*4.6),beat=t*3,pull=age<8?.75:0
+ skiff.position.set(x,height(m.x0+x*cos(m.yaw)-z*sin(m.yaw),m.z0+x*sin(m.yaw)+z*cos(m.yaw))-y,z)
+ skiff.rotation.set(.035*cos(t),PI,.068*sin(t*2))
+ skiff.oars(pull,pull,beat,1,dt,1-(g.day??1))
+ person.update(t,0,0,false,actor,t)
+ const b=person.bones
+ if(age>=7)vis.reach.do('wave',1,t,actor)
+ else{
+  b.chest.rotation.x=-.08+pull*.24*sin(beat)
+  for(const f of sides){
+   b['arm'+f].rotation.x=.67+pull*.21*sin(beat)
+   b['elbow'+f].rotation.x=.84-pull*.24*sin(beat)
+  }
+ }
+ b.hips.position.y=.46
+ for(const f of sides){
+  b['thigh'+f].rotation.x=1.42
+  b['calf'+f].rotation.x=-1.38
+ }
+ if(e.snortCueAt&&t>=e.snortCueAt){
+  g.sound?.emit('bell',{at:{x:m.x0,y:1,z:m.z0},v:.64,r:440})
+  e.snortCueAt=0
  }
 }

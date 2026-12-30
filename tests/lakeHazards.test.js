@@ -105,3 +105,43 @@ test('A rushed lift loses the mail. One rescuer can still save the driver',()=>{
  assert.equal(live().state,'safe')
  assert.equal(a.gold,gold+8)
 })
+
+test('The net gives way to reverse, a cut or three seconds sailing on, and Ned comes to count his nets',()=>{
+ for(const way of ['reverse','cut','wait']){
+  const {w,a,b,m,act,live,events}=pair('net')
+  w.w.time+=10
+  Object.assign(a.ship,{x:m.x0,z:m.z0+4})
+  const hp=a.ship.hp
+  tickWaterMeetings(w)
+  assert.equal(live().state,'snag')
+  assert.equal(a.ship.speed,7.4)
+  if(way==='reverse')a.ship.oars=-1
+  if(way==='cut')act(a)
+  w.w.time+=way==='wait'?3.1:.1
+  tickWaterMeetings(w)
+  assert.equal(live().state,'safe')
+  assert.equal(a.ship.speed,7.4)
+  assert.ok(!a.ship.fouled&&!a.ship.anchor&&a.ship.hp===hp)
+  w.w.time+=8
+  tickWaterMeetings(w);tickWaterMeetings(w)
+  const owner=events.filter(e=>e.only===a.id&&e.text?.includes('Ned Cork'))
+  assert.equal(owner.length,1)
+  assert.equal(owner[0].text.includes('two'),way==='cut')
+  assert.equal(b.ship.speed,10)
+ }
+})
+test('No slowdown for a new ship, a careful approach or a pursued crew',()=>{
+ const {w,a,m,live}=pair('net')
+ w.w.time+=12
+ Object.assign(a.ship,{x:m.x0,z:m.z0+4,victories:0})
+ tickWaterMeetings(w)
+ assert.equal(a.ship.speed,10)
+ Object.assign(a.ship,{victories:2,speed:4})
+ tickWaterMeetings(w)
+ assert.equal(a.ship.speed,4)
+ a.ship.speed=10
+ w.w.fleet.enemies.push({x:m.x0+320,z:m.z0,hp:36})
+ tickWaterMeetings(w)
+ assert.equal(a.ship.speed,10)
+ assert.equal(live().state,'idle')
+})

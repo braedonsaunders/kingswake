@@ -2,6 +2,7 @@
 // boat hook use the same end of the same log on both sides of the wire.
 const {min,max,cos,sin,hypot}=Math
 export const hazards={
+ net:{id:'net',ttl:150,nightOnly:true,reach:8,shipReach:32,ask:'Cut the loose net',warn:'Trap net! Slow down or go outside the lamps.'},
  wagon:{id:'wagon',ttl:170,reach:7,shipReach:28,stormSafe:true,ask:'Take the axle line',warn:'Three knocks! Someone’s under that wagon. Slow down to save the mail.'},
  boom:{id:'boom',ttl:200,reach:8,shipReach:26,stormSafe:true,ask:'Hook the flagged end',warn:'Loose timber! Slow down or go round the flags.'}
 }
@@ -44,4 +45,13 @@ export function meetsTimber(m,s,h,t){
   }
  }
  return false
+}
+
+// The short line joins two lights 32 metres apart across the course.
+export function crossesNet(m,s,h){
+ const x=s.x-m.x0,z=s.z-m.z0
+ if(x*x+z*z>52*52)return false
+ const u=x+sin(s.yaw)*h.L*.43,v=z-cos(s.yaw)*h.L*.43
+ const c=cos(m.yaw),a=sin(m.yaw)
+ return Math.abs(u*c+v*a)<16+h.B*.4&&Math.abs(v*c-u*a)<h.B*.5+1.4
 }
