@@ -160,7 +160,7 @@ function picture(air,light,shadow,count,cast,patches){
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
   const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.24).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.3).add(count?.14:.46).max(0))))
-  if(!count)paint=paint.mul(mix(vec3(1.1,1,.85),vec3(.88,.98,1.12),lit.clamp()))
+  if(!count)paint=paint.mul(mix(vec3(1.053,1,.93),vec3(.88,.98,1.12),lit.clamp()))
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
   return haze(paint.mul(light,1/Math.PI),positionWorld)
  })()

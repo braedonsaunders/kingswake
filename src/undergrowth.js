@@ -103,7 +103,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    plant.shield=true
    if(pick>(.58-stone)*(bush?.81:.29))return false
    if(y<.56)return say(gale,.38+.58*scale,.72+1.2*damp,.7+.22*patch)
-   return say(tint<.46?juniper:blueberry,.19+.37*scale,.8+1.54*damp,.57+.27*patch)
+   // Low mats in damp breaks and upright fern tips higher up.
+   if(!bush&&roll<.34&&y>.62)return say(ferns,.34+.32*scale,.5+.47*damp,.96)
+   return say(tint<.46?juniper:blueberry,.31+.37*scale,.65+.98*damp,.84+.19*patch)
   }
  }
  if(margin===3&&y<.57){
