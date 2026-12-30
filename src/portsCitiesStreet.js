@@ -49,9 +49,10 @@ function roof(f,w,d,h,type,colour=slate,[material,wall]=finish[0]){
  for(const t of sides)box(f,shadow,x-1.55,h+3.53,-1.58+.35*t,.39,.52,.41)
 }
 
+const stonework=b=>b.fork?['brick',[0xeac693,0xa47559,0xceaf8a,0xf5dca3][b.bay%4]]:finish[b.bay%finish.length]
 function frontage(g,b){
  const {h,walk,roof:type,bay}=b,d=b.d-walk,w=b.w-.14,z=d/2
- const f=g.at(0,0,-walk/2),surface=finish[bay%finish.length],[material,wall]=surface
+ const f=g.at(0,0,-walk/2),surface=stonework(b),[material,wall]=surface
  if(b.trade){
   f.box(material,wall,0,3.84,0,w,h-3.84,d)
   f.box(material,wall,0,-1,-z+.15,w,4.85,.3)
@@ -171,7 +172,7 @@ function bays(f,b,row,sign){
   const span=min(width-.63,1.3+(i+bay)%3*.35)
   if(!trade)display(f,x,face,width-.08,c,i+bay,i===bay%n,row,goods)
   if(deep&&row.front){
-   f.box(...finish[bay%finish.length],x,4.08,face,width-.17,h-4.52,1.45)
+   f.box(...stonework(b),x,4.08,face,width-.17,h-4.52,1.45)
    box(f,c,x,h-.51,face,width-.11,.27,1.65)
   }
   for(let j=1;j<b.n;j++){

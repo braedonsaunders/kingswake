@@ -13,7 +13,7 @@ const {hypot,ceil,PI,sin,cos}=Math
 // re-run the old vehicle move or retire somebody's existing stop.
 export function settleCities(world,saved){
  const land=world.w.province
- if(!cities.length||land.cityPlan>=5)return
+ if(!cities.length||land.cityPlan>=6)return
  // Only newly added districts can displace somebody. Returning to a
  // settled town must not move a guest standing upstairs or on a landing.
  const added=cities.flatMap(c=>[...c.lots,...c.quays,...c.terrace,...c.squares,...c.walks,...c.gardens]
@@ -56,7 +56,7 @@ export function settleCities(world,saved){
    Object.assign(q,{x,y,z});break out
   }
  }
- land.cityPlan=5
+ land.cityPlan=6
 }
 
 // Only a delay travels over the wire. A car which sees a foot or hoof
