@@ -22,6 +22,7 @@ test('warming the first picture keeps bundle, pass and material state across yie
  const bundle={version:7},calls=[],plain=()=>{},late={pending:0}
  const object={geometry:{drawRange:{count:10}}},material={side:0}
  const lightsNode={lights:[],getLights(){return this.lights},setLights(value){this.lights=value}}
+ const uploaded=[],grain={},bindings=[grain,grain,{isRenderTargetTexture:true}].map(texture=>({isSampledTexture:true,texture}))
  const renderer={shadowMap:{enabled:true},late,_currentRenderBundle:bundle,_renderObjectDirect:plain,_compilationPromises:null,
   backend:{get:b=>b},
   _createObjectPipeline(object,material){
@@ -29,7 +30,8 @@ test('warming the first picture keeps bundle, pass and material state across yie
   },
   _beginPreCompile(s){this.active=s;material.side=s.item.side},
   _finishPreCompile(){this.active=null;material.side=0},
-  _objects:{get:()=>({})},
+  _objects:{get:()=>({getBindings:()=>[{bindings}]})},
+  initTexture(texture){assert.equal(this.active,null);uploaded.push(texture)},
   _nodes:{updateBefore(){},updateAfter(){},updateForRender(){}},
   _geometries:{updateForRender(){}},_bindings:{updateForRender(){}},
   _pipelines:{getForRender(work){calls.push([renderer.active.target,material.side,work.drawRange.count,lightsNode.lights,renderer.shadowMap.enabled])}}
@@ -58,6 +60,7 @@ test('warming the first picture keeps bundle, pass and material state across yie
   assert.equal(renderer.shadowMap.enabled,true)
   assert.equal(material.side,0)
  }
+ assert.deepEqual(uploaded,[grain])
  assert.deepEqual(calls,[['sun',0,10,[],false],['scaled',1,10,['lamp'],false]])
  assert.equal(late.pending,0)
  assert.throws(()=>landingDraws(renderer,()=>{throw Error('interrupted')}).next(),/interrupted/)

@@ -25,17 +25,28 @@ export function* landingDraws(renderer,draw){
    if(renderer._handleObjectFunction===collect)renderer._handleObjectFunction=direct
   }
   yield
+  const seen=new Set()
   for(const item of items){
-   const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId,group,precompilationState:state}=item
-   const lights=lightsNode.getLights(),shadows=renderer.shadowMap.enabled
-   state.item=item
-   renderer._beginPreCompile(state)
-   try{
-    renderer.shadowMap.enabled=item.shadows
-    lightsNode.setLights(item.lights)
+   const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId,group}=item
+   const work=inPass(renderer,item,()=>{
     const work=renderer._objects.get(object,material,scene,camera,lightsNode,renderContext,clippingContext,passId)
     work.drawRange=object.geometry.drawRange
     work.group=group
+    // Build the shader now. Otherwise creating the first bind group also
+    // uploads every texture the lake samples in this same browser task.
+    work.getBindings()
+    return work
+   })
+   yield
+   for(const set of work.getBindings())for(const binding of set.bindings){
+    if(!binding.isSampledTexture)continue
+    const t=binding.texture
+    if(!t||seen.has(t)||t.isRenderTargetTexture||t.isStorageTexture||t.isDepthTexture)continue
+    seen.add(t)
+    renderer.initTexture(t)
+    yield
+   }
+   inPass(renderer,item,()=>{
     renderer._nodes.updateBefore(work)
     renderer._geometries.updateForRender(work)
     renderer._nodes.updateForRender(work)
@@ -43,12 +54,24 @@ export function* landingDraws(renderer,draw){
     // patience() supplies the promise list and counts outstanding pipelines.
     renderer._pipelines.getForRender(work,[])
     renderer._nodes.updateAfter(work)
-   }finally{
-    lightsNode.setLights(lights)
-    renderer.shadowMap.enabled=shadows
-    renderer._finishPreCompile()
-   }
+   })
    yield
   }
  }finally{late.pending--}
+}
+
+function inPass(renderer,item,run){
+ const {lightsNode,precompilationState:state}=item
+ const lights=lightsNode.getLights(),shadows=renderer.shadowMap.enabled
+ state.item=item
+ renderer._beginPreCompile(state)
+ try{
+  renderer.shadowMap.enabled=item.shadows
+  lightsNode.setLights(item.lights)
+  return run()
+ }finally{
+  lightsNode.setLights(lights)
+  renderer.shadowMap.enabled=shadows
+  renderer._finishPreCompile()
+ }
 }
