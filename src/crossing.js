@@ -330,7 +330,7 @@ export async function crossing(g,view,api){
   if(!mark.read||mark.once||mark.returns)send('site',{site:site.id,mark:mark.id})
   else g.sound.play('page',.8)
  }
- let sleepy=-9,behind=0
+ let sleepy=-9
  g.charted=()=>navy?.page()==='map'
  // Everything E could mean from here, and what it would do. The words on the
  // screen and the key itself both ask this, so they cannot disagree. Whoever is
@@ -895,6 +895,10 @@ export async function crossing(g,view,api){
   for(const [id,m] of bundles)if(!seen.has(id)){m.removeFromParent();bundles.delete(id)}
  }
  function render(dt){
+  if(!g.walker&&g.mode==='nav'&&navy?.page()==='map'){
+   g.safe('navy',()=>navy.update(dt,env.camera))
+   return
+  }
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
@@ -908,9 +912,7 @@ export async function crossing(g,view,api){
    g.safe('crowd',crowd.listen);env.onFoot(dt,g.walker);g.safe('names',()=>g.town.drift(env.camera,floating));g.safe('hail',g.hail.watch)
   }else if(navy&&g.mode==='nav'){
    const helm=g.helm=g.safe('navy',()=>navy.update(dt,env.camera))
-   behind+=dt
-   // Nobody can see much of the lake past the chart of it.
-   if(helm&&(behind>.15||navy.page()!=='map')){env.render(Math.min(.1,behind),helm);behind=0;g.safe('hail',g.hail.watch)}
+   if(helm){env.render(dt,helm);g.safe('hail',g.hail.watch)}
   }
  }
  let preloadedIdle=false
