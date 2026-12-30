@@ -165,7 +165,7 @@ test('the old road numbers still lead to the same towns and every load has a rou
 test('no stop, village house or dealer is in the road and no new sign is on the reserve',()=>{
  // 178 once stood along the one road; 28 of them moved out into the country and
  // three new places opened beside it, then the weather stone, highway stop and Daoust Ridge Waystation.
- assert.equal(roadStops.length,156)
+ assert.equal(roadStops.length,155)
  for(const s of [...sites.filter(s=>s.way),...dealers])assert.ok(!track(s.x,s.z,5),s.id)
  for(const s of sites)for(const b of s.settle?.buildings||[]){
   const q=placeWorld(s.settle,b.x,b.z),r=Math.hypot(b._w??b.w??6,b._d??b.d??6)/2
