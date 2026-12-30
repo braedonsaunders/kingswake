@@ -1,5 +1,9 @@
 // Settlement renderer entry point: near builder (generator) and far stand-in.
 // Region helpers may register one-off building/prop models via registerBuilding/registerProp.
+import * as T from 'three'
+import {Mason} from '../portsMason.js'
+import {atmosphere} from '../portsAir.js'
+import {inDays} from '../../shared/wonders.js'
 import {distantWonders,wonderLife} from '../wonders/index.js'
 import {customBuildings,customProps,registerBuilding,registerProp} from './registry.js'
 import './farWest.js'
@@ -53,10 +57,45 @@ export function* settle(kit){
   if(++yn%2===0)yield
  }
  let n=0
+ kit.seasonal=[]
+ kit.seasonalEvents=[]
  for(const pr of place.props||[]){
   const custom=pr.custom&&customProps.get(pr.custom)
-  if(custom)custom(kit,pr,boats)
-  else drawProp(kit,pr,boats)
+  if(pr.days){
+   const host=new T.Group()
+   host.name='Seasonal '+(pr.id||pr.custom||pr.type)
+   kit.root.add(host)
+   const subB=new Mason({},{}),subLights=[],ticks=[]
+   const part=(draw,x=0,y=0,z=0,a=0)=>{
+    const m=new Mason();draw(m)
+    const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;host.add(o);return o
+   }
+   // Pass moving parts through kit.moving when present (WebGPU stage), keeping them
+   // parented under the seasonal group so host.visible gates them cleanly.
+   const moving=kit.moving?(...args)=>{const o=kit.moving(...args);host.add(o);return o}:part
+   const subKit={
+    ...kit,b:subB,root:host,lights:subLights,turn:null,close:null,onHide:null,
+    onTick(fn){ticks.push(fn)},
+    onEvent(fn){kit.seasonalEvents.push(fn)},
+    part,moving
+   }
+   if(custom)custom(subKit,pr,boats)
+   else drawProp(subKit,pr,boats)
+   if(subKit.turn)ticks.push(subKit.turn)
+   if(subKit.close){const prev=kit.close,c=subKit.close;kit.close=()=>{prev?.();c()}}
+   const built=subB.finish(palette)
+   if(built.children.length)host.add(built)
+   if(Object.keys(subB.fx).length)for(const air of atmosphere(subB.fx))host.add(air)
+   for(const l of subLights){
+    const prev=l.on
+    kit.lights.push({...l,on:g=>inDays(pr.days,g.w)?(prev?+prev(g):1):0})
+   }
+   host.visible=inDays(pr.days,kit.g?.w)
+   kit.seasonal.push({group:host,days:pr.days,ticks,hide:subKit.onHide})
+  }else{
+   if(custom)custom(kit,pr,boats)
+   else drawProp(kit,pr,boats)
+  }
   if(++n%3===0)yield
  }
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.

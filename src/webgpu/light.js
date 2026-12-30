@@ -62,7 +62,7 @@ function prepare(m){
  prepared.set(m,m.version)
  if(!m.defines&&!m.kw){delete m.kwProgram;return}
  const bits=flags.filter(f=>m.defines?.[f]).join(',')
- m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+m.id:bits
+ m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+(m.kw.stageLayout??m.id):bits
 }
 
 const dressed=new WeakSet()

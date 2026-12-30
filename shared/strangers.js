@@ -1,7 +1,31 @@
 // What people without a name say when somebody stops and says good day to them.
 // It depends on the sky, the hour, what they are doing, where they live and
 // what they have heard about you.
+import {dayOfYear,yearDays} from './season.js'
 const {floor}=Math
+// Eight yearly happenings around the lake: spoken only from three days before
+// each event until it ends, and only by townspeople in the two nearest towns.
+export const yearTalk=[
+ {id:'ice',days:[10,19],towns:['crown','bell'],text:'They are hauling the first ice-train off Portage Landing next week; bring dry mittens if you mean to pull a saw.'},
+ {id:'boil',days:[26,33],towns:['lamp','cairn'],text:'The Charrons are firing the maple pan north of Lavigne, and every man in the bush has already doubled his gallon count.'},
+ {id:'smelt',days:[46,53],towns:['salt','saint'],text:'The smelt are running thick under the lanterns at Pike Rapids; two minutes with a dip-net fills a frypan.'},
+ {id:'social',days:[62,69],towns:['oak','veil'],text:'St. Roch’s Folly has ribbons up for the box social; bid high on the heavy basket, whatever is in it.'},
+ {id:'berry',days:[85,92],towns:['crown','white'],text:'The lowbush berries are blue all round Granite Lookout, and somebody carried a teapot up the ladder.'},
+ {id:'cider',days:[98,105],towns:['drift','kiln'],text:'They are turning the big press at McLennan’s clearing this week. Bring a mug, and get there before the wasps do.'},
+ {id:'goose',days:[112,119],towns:['tarn','white'],text:'Tobias Lindholm is out on Goose Island counting them again. Petrus says he has missed twelve already.'},
+ {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'Harrow Cove sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
+]
+// Nobody talks of a happening that is not on the lake yet. Add its id here with the place itself.
+export const yearBuilt=new Set(['boil','goose'])
+export function yearLine(town,w){
+ if(!town||!w)return -1
+ const d=dayOfYear(w)
+ return yearTalk.findIndex(e=>{
+  if(!yearBuilt.has(e.id)||!e.towns.includes(town))return false
+  const a=((e.days[0]-3)%yearDays+yearDays)%yearDays,b=e.days[1]
+  return a<=b?d>=a&&d<b+1:d>=a||d<b+1
+ })
+}
 export const lines={
  steel:['Put that away. Somebody lives here.','Is that for me? I’d rather it wasn’t.','Very shiny. Point it at the lake.','I’ve got soup on. I can’t be stabbed today.','You’ll have an eye out. Probably mine.','Good day to you both. You and the big knife.'],
  wanted:['I never saw you. I’m not seeing you now.','There’s a guard asking after you. I said you were taller.','You’ve got one of those faces. It’s up on a board by the hall.','Keep walking. I’m too honest for this conversation.','What did you do? No. Don’t tell me. Was it good?','They drew your nose wrong, on the poster. If that helps.'],
@@ -70,7 +94,8 @@ export const lines={
  drift:['Half this town floated here. The other half swam after it.','That’s not a house. That’s a boat that gave up.','If it’s nailed down, it’s new.','Follow the coal smoke south into the red pines, north of the Chaudière Rapids. There’s a whole steamer sitting dry in the timber, looking for deckhands.','Pull down to the flagged jetty past Wigwam Bay if you fancy a race. Half the morning’s spent reading the rules before anybody gets wet.'],
  ash:['It isn’t ash. It’s sand with a past.','Never turn your back on a campfire, or on the spit.','Everything I own has sand in it. So has everything you own, now.','Keep an eye south past Cockburn Island for a red-and-cream awning drifting on the chop. Pull alongside if you’ve got an overdue book.'],
  // At a fire you have lit yourself, and in the town that grows round it.
- home:['There you are! We were just saying. All good.','Morning, boss. Is it boss? What do we call you?','I’ve only been here a week and I’ve already got a favourite log.','Mind the paint. There isn’t any. I’m being hopeful.','I slept like a stone. I think it was a stone.','Best town on the lake. I’ve told the other two people.','It’s coming on, isn’t it? I say that to everything.','Whoever chose this spot had an eye for mud.','You’ve been busy. I’ve been watching you be busy.']
+ home:['There you are! We were just saying. All good.','Morning, boss. Is it boss? What do we call you?','I’ve only been here a week and I’ve already got a favourite log.','Mind the paint. There isn’t any. I’m being hopeful.','I slept like a stone. I think it was a stone.','Best town on the lake. I’ve told the other two people.','It’s coming on, isn’t it? I say that to everything.','Whoever chose this spot had an eye for mud.','You’ve been busy. I’ve been watching you be busy.'],
+ year:yearTalk.map(e=>e.text)
 }
 // Who has recorded which. Everybody keeps one voice, so everybody has their own
 // share of what there is to say, and in a busy street the shares are never the same.
@@ -95,13 +120,16 @@ export function heaps(o,luck){
  if(o.news)return [o.news]
  const sky=o.wet?['wet']:o.sky&&lines[o.sky]?[o.sky]:o.part!=='day'&&lines[o.part]?[o.part]:[],deeds=o.deeds||[]
  const deed=deeds.length?[deeds[floor(luck*7919)%deeds.length]]:[],old=o.old?['old']:[]
- const order=luck<.3?[deed,sky,mine,[o.town]]:luck<.55?[sky,mine,deed,[o.town]]:luck<.78?[mine,old,[o.town],deed,sky]:[[o.town],deed,mine,old,sky]
+ const season=o.year!=null&&o.year>=0&&lines.year[o.year]?['year']:[]
+ const order=luck<.3?[season,deed,sky,mine,[o.town]]:luck<.55?[season,sky,mine,deed,[o.town]]:luck<.78?[season,mine,old,[o.town],deed,sky]:[season,[o.town],deed,mine,old,sky]
  return [...order.flat(),'common']
 }
 // The next thing to say, out of what this voice has to say, and never the same
 // thing twice running.
 export function greet(o,luck,told){
- const list=heaps(o,luck),mine=k=>(lines[k]||[]).filter((t,i)=>!o.voice||readers(k,i,t).includes(o.voice))
+ const list=heaps(o,luck),mine=k=>k==='year'
+  ?(o.year!=null&&o.year>=0&&lines.year[o.year]&&(!o.voice||readers('year',o.year,lines.year[o.year]).includes(o.voice))?[lines.year[o.year]]:[])
+  :(lines[k]||[]).filter((t,i)=>!o.voice||readers(k,i,t).includes(o.voice))
  for(const k of list){const fresh=mine(k).filter(t=>!told.has(t));if(fresh.length)return {heap:k,text:fresh[floor(luck*997)%fresh.length]}}
  for(const k of list)for(const t of mine(k))told.delete(t)
  const k=list.find(k=>mine(k).length)||'common',all=mine(k).length?mine(k):lines[k];return {heap:k,text:all[floor(luck*997)%all.length]}

@@ -30,6 +30,8 @@ import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
 import {bringRides,warmHarness} from './rides.js'
 import {warmStandard} from './camps.js'
+import {glowball} from './beacons.js'
+import {warmLayout} from './webgpu/warmLayout.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeAlongside} from './alongside.js'
 import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
@@ -100,8 +102,11 @@ export async function province(renderer,chart,g,api){
  g.ports=chart.ports
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
- dressBeasts(renderer);bringRides(renderer)
+ dressBeasts(renderer,quality);bringRides(renderer)
  warmHarness(scene);warmStandard(scene)
+ // The race and steamer lights use a single card. Distant beacons
+ // use an instanced layout, even when there is only one in view.
+ warmLayout(scene,glowball(0xffffff))
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
@@ -304,9 +309,13 @@ export async function province(renderer,chart,g,api){
   const {rain,storm,flash,visibility}=sea.uniforms
   if(isle.mist>.01)scene.fog.density=visibility.value+=.014*isle.mist
    // Subtle stand-specific light and damp mist when walking through the bush.
-   const inBush=helm.ashore&&!isDeep&&!g.swimmer?.active&&g.mode==='play'&&!covered()&&camera.position.y-Math.max(0,chart.fast(camera.position.x,camera.position.z))<22
-   const st=inBush&&chart.country?standAt(chart.country,camera.position.x,camera.position.z,camera.position.y):null
-   const L=st?.strength>.1?STAND_LIGHT[st.kind]:STAND_LIGHT.mixed,sw=st?.strength||0
+   // A skiff still uses the walking camera. The forest survey extends
+   // out into the lake, but its swamp mist must stop at the bank.
+   const inBush=helm.ashore&&!isDeep&&!g.swimmer?.active&&g.mode==='play'&&!covered()
+   const bankHeight=inBush?chart.fast(camera.position.x,camera.position.z):0
+   const coverAtEye=bankHeight>0?T.MathUtils.smoothstep(bankHeight,0,1.4)*(1-T.MathUtils.smoothstep(camera.position.y-bankHeight,14,22)):0
+   const st=coverAtEye&&chart.country?standAt(chart.country,camera.position.x,camera.position.z,camera.position.y):null
+   const L=st?.strength>.1?STAND_LIGHT[st.kind]:STAND_LIGHT.mixed,sw=(st?.strength||0)*coverAtEye
    const trSun=1+(L.sun-1)*sw,trSky=1+(L.sky-1)*sw,trR=1+(L.tint[0]-1)*sw,trG=1+(L.tint[1]-1)*sw,trB=1+(L.tint[2]-1)*sw
    const ar=(L.albedo>>16&255)/255,ag=(L.albedo>>8&255)/255,ab=(L.albedo&255)/255
    mood.sun=T.MathUtils.damp(mood.sun,trSun,2.2,dt);mood.sky=T.MathUtils.damp(mood.sky,trSky,2.2,dt)

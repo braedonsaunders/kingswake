@@ -31,22 +31,41 @@ Search the built scripts for `webgl2`, `isWebGLRenderTarget` and a separate `thr
 
 ## Joining and walking
 
-These measurements compare the local production builds of the live WebGL game (`b346d1db`) and the WebGPU switch (`bc1cb6af`). Both ran on the same machine in exclusive slots, with headless Chrome at 1440 × 860, Balanced, sound muted. The server served precompressed files on loopback. Local used full speed. The other link used Chrome's 100 Mbit/s setting and 20 ms latency. No other browser or build in the queue ran at the same time.
+These measurements compare the local production builds of the live WebGL game (`b346d1db`) and the WebGPU switch (`a2004004`). Both ran on the same machine in exclusive slots, with headless Chrome at 1440 × 860, Balanced, sound muted. The server served precompressed files on loopback. Local used full speed. The other link used Chrome's 100 Mbit/s setting and 20 ms latency. No other browser or build in the queue ran at the same time.
 
-Each of three paired runs started each build with a fresh Chrome profile, including a cold browser shader cache. The operating system's driver cache was left alone. After joining a new account, the script skipped the opening and accepted the initial appearance as soon as possible. It then closed the page, opened another in the same profile and chose Continue. The clock runs from the join or Continue click until forward input moves the character by more than 3 cm. The title can start loading before that click. The build order was WebGL first, then WebGPU first, then WebGL first again. Times are seconds. MB is the median network transfer through the end of the fade, including the title. A rounded 0.00 can still include a few hundred bytes. The measurements predate the manual frame change and the extended lifetime of sampled textures.
+Each of three paired runs started each build with a fresh Chrome profile, including a cold browser shader cache. The operating system's driver cache was left alone. After joining a new account, the script skipped the opening and accepted the initial appearance as soon as possible. It then closed the page, opened another in the same profile and chose Continue. The clock runs from the join or Continue click until forward input moves the character by more than 3 cm. The title can start loading before that click. The build order was WebGL first, then WebGPU first, then WebGL first again. Times are seconds. MB is the median network transfer through the end of the fade, including the title. A rounded 0.00 can still include a few hundred bytes.
 
 | Link | Build | Visit | Run 1 | Run 2 | Run 3 | Median | MB |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Local | WebGL | First | 5.96 | 4.95 | 5.44 | 5.44 | 17.04 |
-| Local | WebGL | Return | 4.89 | 3.65 | 3.79 | 3.79 | 0.00 |
-| Local | WebGPU | First | 6.65 | 6.30 | 6.26 | 6.30 | 18.60 |
-| Local | WebGPU | Return | 5.89 | 5.87 | 6.39 | 5.89 | 0.00 |
-| 100 | WebGL | First | 6.94 | 6.41 | 7.29 | 6.94 | 17.04 |
-| 100 | WebGL | Return | 4.00 | 3.62 | 4.28 | 4.00 | 0.52 |
-| 100 | WebGPU | First | 6.66 | 7.01 | 7.26 | 7.01 | 14.70 |
-| 100 | WebGPU | Return | 4.73 | 4.72 | 5.15 | 4.73 | 4.07 |
+| Local | WebGL | First | 5.93 | 5.83 | 5.67 | 5.83 | 17.04 |
+| Local | WebGL | Return | 3.76 | 3.67 | 4.13 | 3.76 | 0.00 |
+| Local | WebGPU | First | 5.42 | 6.00 | 6.07 | 6.00 | 18.65 |
+| Local | WebGPU | Return | 4.45 | 4.67 | 4.62 | 4.62 | 0.00 |
+| 100 | WebGL | First | 6.53 | 6.45 | 7.21 | 6.53 | 17.04 |
+| 100 | WebGL | Return | 3.81 | 3.59 | 5.75 | 3.81 | 0.52 |
+| 100 | WebGPU | First | 7.20 | 7.04 | 8.84 | 7.20 | 13.98 |
+| 100 | WebGPU | Return | 4.71 | 4.34 | 6.70 | 4.71 | 4.23 |
 
-At 100 Mbit/s the median first visit took 0.07 s longer on WebGPU. Two of three returns beat five seconds. At full speed the median first visit took 0.86 s longer and all three returns exceeded five seconds. The biggest gap on a local return was between landing and the fade, 2.51 s on WebGPU against 0.57 s on WebGL. During that wait the renderer draws behind the loading screen until four quiet frames pass. Across the 12 WebGPU visits the longest callback before the fade took 0.91 to 1.14 s, so the loading picture can still freeze briefly.
+The local WebGPU medians improved from 6.30 s first and 5.89 s returning at `bc1cb6af` to 6.00 and 4.62 s. Both still missed the 5.5 and 4.3 s targets. The return wait between landing and the fade fell from 2.51 to 0.67 s. Some work moved into the first landing, which rose from 1.63 to 2.37 s. This happens inside the join handler and can still freeze the loading picture. The longest animation callback before the fade across the 12 visits took 217 ms. Both builds slowed considerably on the third throttled run, which is included.
+
+### What can start at the title
+
+After the title has painted, the game can request the device, prepare the two mipmap pipelines, five visibility and depth pipelines and four wave pipelines, and start the plant, surface and prop sheets. Each device owns its pipelines. Wave transforms also depend on the selected quality. A quick join shares pending work while the survey downloads. The canvas stays detached until the player joins. Full detail upgrades still wait for the curtain.
+
+The table counts median WebGPU pipeline creation requests. It includes compute and render pipelines. The last column includes opening the character editor, accepting the appearance and walking on a first visit. It only includes the first step on return.
+
+| Link | Visit | Before click | Click to fade | During fade | Ready to movement |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Local | First | 7 | 220 | 0 | 14 |
+| Local | Return | 7 | 212 | 3 | 5 |
+| 100 | First | 0 | 224 | 0 | 6 |
+| 100 | Return | 0 | 219 | 0 | 3 |
+
+In a separate local pair with three seconds on the title, 11 pipeline requests and 702 texture writes or copies ran before each click. Click to movement took 5.69 and 4.42 s. The immediate joins had no texture calls before the click. At full speed the automated clicks came later on WebGPU, at a median 404 and 324 ms from navigation compared with 87 and 164 ms on live. Navigation to movement took 6.37 and 4.97 s on WebGPU and 5.91 and 3.95 s on live. This check includes browser automation and does not isolate keyboard latency.
+
+The first step still exposed late requests for bodies, animal coats and aircraft materials. The first-visit editor also requested its own floor and canvas. The travel measurements below start after this period. In a separate three-run experiment a 16 ms timer advanced the hidden camera independently of presentation. The local medians were 6.15 and 4.67 s, so the game keeps its animation callback throughout.
+
+In a separate instrumented return at `7218a5e4`, Three built 210 colour graphs for 154 distinct pairs of vertex and fragment shaders and 187 shadow graphs for 38 pairs. Plain stage materials can share graphs with the same buffers, vertex format and flags. Opaque casters share within each sun view. Matching shader text alone is insufficient. The two sun projections, custom vertex hooks, cutouts and different bloom inputs can all require separate bindings.
 
 ### Where the time goes
 
@@ -54,38 +73,38 @@ The following durations are medians of individual phases. They need not sum to t
 
 | Link | Build | Visit | To socket | Welcome | To decode | Survey and assets | First landing | Hidden frames | Fade | To movement |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Local | WebGL | First | 0.04 | 0.06 | 0.10 | 0.56 | 1.58 | 1.20 | 0.43 | 1.51 |
-| Local | WebGL | Return | 0.32 | 0.09 | 0.11 | 0.56 | 1.44 | 0.57 | 0.44 | 0.18 |
-| Local | WebGPU | First | 0.08 | 0.09 | 0.03 | 0.61 | 1.66 | 2.18 | 0.43 | 1.20 |
-| Local | WebGPU | Return | 0.38 | 0.03 | 0.05 | 0.65 | 1.63 | 2.51 | 0.42 | 0.43 |
-| 100 | WebGL | First | 0.52 | 0.17 | 0.71 | 1.21 | 1.68 | 1.40 | 0.44 | 0.87 |
-| 100 | WebGL | Return | 0.33 | 0.08 | 0.10 | 0.62 | 1.44 | 0.88 | 0.45 | 0.14 |
-| 100 | WebGPU | First | 1.18 | 0.09 | 0.44 | 0.59 | 1.49 | 1.98 | 0.42 | 0.86 |
-| 100 | WebGPU | Return | 0.34 | 0.05 | 0.04 | 0.63 | 1.48 | 1.62 | 0.48 | 0.21 |
+| Local | WebGL | First | 0.34 | 0.06 | 0.12 | 0.57 | 1.54 | 1.33 | 0.44 | 1.44 |
+| Local | WebGL | Return | 0.29 | 0.09 | 0.10 | 0.57 | 1.44 | 0.63 | 0.42 | 0.22 |
+| Local | WebGPU | First | 0.04 | 0.07 | 0.04 | 0.61 | 2.36 | 1.09 | 0.43 | 1.15 |
+| Local | WebGPU | Return | 0.00 | 0.08 | 0.04 | 0.62 | 2.37 | 0.67 | 0.44 | 0.21 |
+| 100 | WebGL | First | 0.54 | 0.19 | 0.71 | 1.14 | 1.46 | 1.11 | 0.43 | 1.04 |
+| 100 | WebGL | Return | 0.29 | 0.08 | 0.12 | 0.58 | 1.39 | 0.77 | 0.43 | 0.19 |
+| 100 | WebGPU | First | 1.17 | 0.09 | 0.45 | 0.62 | 2.32 | 1.35 | 0.43 | 0.88 |
+| 100 | WebGPU | Return | 0.28 | 0.09 | 0.03 | 0.63 | 2.24 | 0.62 | 0.44 | 0.29 |
 
 ### Timeline
 
 | Link | Build | Visit | JS and chart | Main | Scene JS | Base and props | Survey | Scene to landing |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Local | WebGL | First | −0.37–−0.34 | −0.13 | 0.17 | 0.18–0.82 | 0.22–0.46 | 0.46–2.57 |
-| Local | WebGL | Return | 0.00–0.02 | 0.28 | 0.48 | 0.49–1.09 | 0.54–0.77 | 0.77–2.55 |
-| Local | WebGPU | First | −0.35–−0.28 | −0.10 | 0.20 | −0.32–0.82 | 0.23–0.43 | 0.43–2.50 |
-| Local | WebGPU | Return | 0.00–0.16 | 0.37 | 0.70 | 0.12–1.10 | 0.47–0.69 | 0.71–2.75 |
-| 100 | WebGL | First | −0.10–0.25 | 0.47 | 0.91 | 0.91–2.54 | 1.41–1.62 | 1.62–4.24 |
-| 100 | WebGL | Return | 0.00–0.02 | 0.28 | 0.48 | 0.49–1.11 | 0.52–0.76 | 0.76–2.55 |
-| 100 | WebGPU | First | −0.10–0.95 | 1.17 | 1.42 | 0.60–2.27 | 1.68–1.90 | 1.90–3.74 |
-| 100 | WebGPU | Return | 0.00–0.11 | 0.33 | 0.63 | 0.08–1.03 | 0.41–0.63 | 0.64–2.51 |
+| Local | WebGL | First | −0.06–−0.02 | 0.30 | 0.47 | 0.47–1.07 | 0.51–0.73 | 0.73–2.63 |
+| Local | WebGL | Return | 0.00–0.02 | 0.24 | 0.44 | 0.44–1.03 | 0.47–0.69 | 0.69–2.49 |
+| Local | WebGPU | First | −0.37–−0.31 | −0.11 | 0.13 | −0.34–0.75 | 0.16–0.38 | 0.38–3.11 |
+| Local | WebGPU | Return | −0.29–−0.24 | −0.04 | 0.09 | −0.26–0.75 | 0.13–0.36 | 0.36–3.14 |
+| 100 | WebGL | First | −0.07–0.28 | 0.49 | 0.92 | 0.92–2.61 | 1.49–1.71 | 1.71–4.09 |
+| 100 | WebGL | Return | 0.00–0.02 | 0.25 | 0.43 | 0.44–1.03 | 0.48–0.70 | 0.70–2.43 |
+| 100 | WebGPU | First | −0.10–0.87 | 1.15 | 1.39 | 0.57–2.30 | 1.69–1.90 | 1.90–4.61 |
+| 100 | WebGPU | Return | −0.03–0.08 | 0.27 | 0.37 | 0.01–1.02 | 0.41–0.61 | 0.61–3.27 |
 
 | Link | Build | Visit | Texture calls | Pipeline calls | First draw | Fade | Ready |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Local | WebGL | First | 0.13–3.95 | 1.90–3.35 | 1.91 | 3.54 | 3.97 |
-| Local | WebGL | Return | 0.44–3.57 | 2.07–3.41 | 2.07 | 3.12 | 3.57 |
-| Local | WebGPU | First | 1.13–5.17 | 0.20–5.25 | 2.50 | 4.74 | 5.18 |
-| Local | WebGPU | Return | 1.41–5.66 | 0.44–5.44 | 2.75 | 5.26 | 5.68 |
-| 100 | WebGL | First | 0.73–6.08 | 3.57–6.08 | 3.58 | 5.64 | 6.08 |
-| 100 | WebGL | Return | 0.44–3.82 | 2.05–3.61 | 2.06 | 3.43 | 3.88 |
-| 100 | WebGPU | First | 2.55–6.10 | 1.27–5.24 | 3.74 | 5.71 | 6.13 |
-| 100 | WebGPU | Return | 1.31–4.52 | 0.38–4.53 | 2.51 | 4.11 | 4.55 |
+| Local | WebGL | First | 0.43–4.37 | 2.06–3.66 | 2.06 | 3.96 | 4.38 |
+| Local | WebGL | Return | 0.40–3.52 | 2.01–3.49 | 2.01 | 3.12 | 3.54 |
+| Local | WebGPU | First | 1.05–4.75 | −0.31–3.68 | 3.11 | 4.42 | 4.85 |
+| Local | WebGPU | Return | 0.94–4.24 | −0.23–4.12 | 3.14 | 3.85 | 4.28 |
+| 100 | WebGL | First | 0.72–5.59 | 3.55–4.36 | 3.55 | 5.20 | 5.67 |
+| 100 | WebGL | Return | 0.40–3.64 | 1.96–3.28 | 1.96 | 3.19 | 3.64 |
+| 100 | WebGPU | First | 2.60–6.31 | 0.31–5.31 | 4.61 | 5.91 | 6.35 |
+| 100 | WebGPU | Return | 1.31–4.42 | 0.04–3.58 | 3.26 | 3.88 | 4.42 |
 
 Each timeline shows median timestamps relative to the click. Negative values mean that work started on the title screen. The spans overlap. “JS and chart” runs from requesting the game to the last initial script or chart response. Main marks entry into the main module after dependency evaluation. Scene JS marks readiness of the crossing module. Streaming parse and evaluation overlap the downloads, so these timestamps cannot isolate parser CPU time. “Base and props” covers the survey overview, starting tiles and low detail props. Survey covers decoding the overview and applying the starting tiles. Scene to landing includes assembling the world, attaching the view and rendering the first hidden frame.
 
@@ -102,6 +121,20 @@ Run `FAIL_ON_PIPELINE=1 CPU=1 SIZE=1440x860 QUALITY=balanced SECS=5 TRIPS=fly-lo
 | Horse on the road | 0 → 0 | 11.6 → 8.2 | 1 → 0 |
 
 These are individual development runs at the settings above, before the travel changes and at `bc1cb6af`. Other changes landed between runs. Callback length measures CPU work inside the animation callback. The longest gaps between frames were still 70.9, 47.2 and 68.1 ms respectively in the second run.
+
+### Gaps between callbacks
+
+A gap is the interval from the start of one frame callback to the start of the next. It includes the first callback, other work on the main thread and the wait for the browser. For this comparison both development builds ran the same five-second trips in exclusive slots, with the settings above. The WebGPU build was `a2004004` and the live build was `b346d1db`. Each cell in the first two columns counts intervals over 25 ms out of all recorded intervals.
+
+| Trip | Live gaps | WebGPU gaps | Longest callback, live / WebGPU (ms) | WebGPU time, p95 / peak (ms) | Median wait after callback in a WebGPU gap (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Low flight | 41 / 277 | 32 / 293 | 28.7 / 20.8 | 11.1 / 18.8 | 27.1 |
+| West Reach market | 11 / 317 | 8 / 318 | 27.2 / 22.0 | 12.8 / 27.0 | 24.3 |
+| Horse on the road | 32 / 285 | 25 / 294 | 9.3 / 11.8 | 10.9 / 14.3 | 29.7 |
+
+The harness uses a 16 ms timer to ask Chrome for the next animation frame. In the long WebGPU intervals the timer fired a median 32.9, 32.0 and 35.8 ms after the previous frame started. Chrome then delivered the callback within 2 ms in all 65 cases. No WebGPU callback took over 25 ms or requested a new pipeline. No main-thread major or minor collection or incremental marking event lasting at least 1 ms started inside those intervals. One of 909 GPU samples exceeded 25 ms, reaching 27 ms in the market. GPU timestamps arrive asynchronously and cannot identify the exact interval.
+
+A control page alternated the colour of a 5 × 5 square in a 1440 × 860 canvas for 5.1 seconds. It had 60 gaps in 97 intervals with the harness timer, 102 in 110 with default headless Chrome, and none in 56,874 with the harness's frame-rate and vsync limits disabled and no timer. Browser scheduling alone can reproduce the gaps. These tests cannot separate compositor delays from other browser waits or predict presentation on a physical display.
 
 ### Texture lifetime after leaving town
 

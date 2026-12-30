@@ -130,8 +130,30 @@ fn main(@builtin(global_invocation_id) id:vec3u){
 }`
 }
 
+// The wave transform depends on picture quality, but neither the wind
+// nor the player's position. Give the driver the work during sign-in.
+const programs=new WeakMap()
+export function warmRipples(device,quality){
+ let cache=programs.get(device)
+ if(!cache)programs.set(device,cache=new Map())
+ if(!cache.has(quality)){
+  const count={low:1,balanced:2,high:3}[quality],n=quality==='high'?256:128
+  const compile=(label,code)=>{
+   const module=device.createShaderModule({label,code})
+   return device.createComputePipelineAsync({label,layout:'auto',compute:{module}})
+  }
+  const ready=Promise.all([
+   compile('Ripples east',transform(n,false)),compile('Ripples south',transform(n,true)),
+   compile('Break',resolve(n,count)),compile('Ripple mips',smooth)
+  ]).then(([east,south,breakers,mips])=>({count,n,east,south,breakers,mips}))
+  cache.set(quality,ready)
+  ready.catch(()=>cache.delete(quality))
+ }
+ return cache.get(quality)
+}
+
 export async function ripples({renderer,device},sea,quality){
- const count={low:1,balanced:2,high:3}[quality],n=quality==='high'?256:128
+ const {count,n,east,south,breakers,mips}=await warmRipples(device,quality)
  const texture=new T.StorageArrayTexture(n,n,count*2)
  texture.name='Nipissing ripples'
  texture.generateMipmaps=true;texture.type=T.HalfFloatType
@@ -145,22 +167,16 @@ export async function ripples({renderer,device},sea,quality){
  const foam=buffer(size/2),time=buffer(16,GPUBufferUsage.UNIFORM),step=buffer(64,GPUBufferUsage.UNIFORM)
  const short=spectrum(n,count,sea)
  device.queue.writeBuffer(initial,0,short.data)
- const build=async(label,code,resources)=>{
-  const module=device.createShaderModule({label,code})
-  const pipe=await device.createComputePipelineAsync({label,layout:'auto',compute:{module}})
+ const build=(pipe,resources)=>{
   const group=device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:resources.map((v,binding)=>({binding,resource:v===view?v:{buffer:v}}))})
   return (pass,layers)=>{
    pass.setPipeline(pipe);pass.setBindGroup(0,group)
-   if(label==='Break')pass.dispatchWorkgroups(n/8,n/8,layers)
+   if(pipe===breakers)pass.dispatchWorkgroups(n/8,n/8,layers)
    else pass.dispatchWorkgroups(n,layers)
   }
  }
- const [across,along,finish,filter]=await Promise.all([
-  build('Ripples east',transform(n,false),[initial,rows,time]),
-  build('Ripples south',transform(n,true),[rows,surface]),
-  build('Break',resolve(n,count),[surface,foam,view,step]),
-  filters(device,target,n)
- ])
+ const across=build(east,[initial,rows,time]),along=build(south,[rows,surface])
+ const finish=build(breakers,[surface,foam,view,step]),filter=filters(target,n,device,mips)
  const clock=new Float32Array([0,...bands.map(b=>tau/b.span)]),flow=new Float32Array(16)
  let skipped=0,frame=0
  function update(t,dt,timestamps){
@@ -185,8 +201,7 @@ export async function ripples({renderer,device},sea,quality){
 
 // Average both the slope and its second moment. Their difference is
 // energy lost to filtering, which broadens the reflection at a distance.
-async function filters(device,target,n){
- const code=`
+const smooth=`
 @group(0) @binding(0) var src:texture_2d_array<f32>;
 @group(0) @binding(1) var dst:texture_storage_2d_array<rgba16float,write>;
 @compute @workgroup_size(8,8)
@@ -197,7 +212,7 @@ fn main(@builtin(global_invocation_id) id:vec3u){
  let b=textureLoad(src,p+vec2i(0,1),layer,0)+textureLoad(src,p+vec2i(1,1),layer,0);
  textureStore(dst,vec2i(id.xy),layer,(a+b)*.25);
 }`
- const module=device.createShaderModule({code}),pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module}})
+function filters(target,n,device,pipe){
  const level=i=>target.createView({dimension:'2d-array',baseMipLevel:i,mipLevelCount:1})
  const groups=Array.from({length:Math.log2(n)},(_,i)=>device.createBindGroup({layout:pipe.getBindGroupLayout(0),
   entries:[{binding:0,resource:level(i)},{binding:1,resource:level(i+1)}]}))
