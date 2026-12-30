@@ -1272,3 +1272,55 @@ export function sharedStiltSignMaterial(){
  stiltSignMatCache.userData.shared=true
  return stiltSignMatCache
 }
+
+// -- 19. Shared Painted Heritage Signboard Material (cached by key) ----------
+const signboardMatCache=new Map()
+export function sharedSignboardMaterial(key,line1,line2,seed=977){
+ if(signboardMatCache.has(key))return signboardMatCache.get(key)
+ const R=rng(seed)
+ const map=makeCanvas(512,256,(ctx,w,h)=>{
+  const bg=ctx.createLinearGradient(0,0,0,h)
+  bg.addColorStop(0,"#533f2e")
+  bg.addColorStop(0.5,"#483627")
+  bg.addColorStop(1,"#3c2d20")
+  ctx.fillStyle=bg
+  ctx.fillRect(0,0,w,h)
+  for(let y=0;y<h;y++){
+   const v=Math.round(60+sin(y*0.14)*8+R()*14)
+   ctx.fillStyle="rgba("+(v+14)+","+(v+2)+","+(v-10)+",0.28)"
+   ctx.fillRect(0,y,w,1)
+  }
+  ctx.fillStyle="rgba(22,15,9,0.56)"
+  ctx.fillRect(0,h*0.5-2,w,4)
+  ctx.strokeStyle="rgba(226,214,186,0.34)"
+  ctx.lineWidth=4
+  ctx.strokeRect(14,14,w-28,h-28)
+  ctx.fillStyle="rgba(238,229,205,0.94)"
+  ctx.font="bold 50px Georgia, serif"
+  ctx.textAlign="center"; ctx.textBaseline="middle"
+  ctx.fillText(line1,w*0.5,line2?h*0.34:h*0.50)
+  if(line2){
+   ctx.fillStyle="rgba(214,204,178,0.88)"
+   ctx.font="bold 28px Georgia, serif"
+   ctx.fillText(line2,w*0.5,h*0.72)
+  }
+  for(let i=0;i<85;i++){
+   const x=R()*w,y=R()*h,r=2+R()*6
+   ctx.fillStyle=R()<0.6?"rgba(60,46,32,0.26)":"rgba(42,32,22,0.20)"
+   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+  }
+  for(const [nx,ny] of [[24,24],[w-24,24],[24,h-24],[w-24,h-24]]){
+   ctx.fillStyle="#282320"
+   ctx.beginPath();ctx.arc(nx,ny,7,0,PI*2);ctx.fill()
+  }
+ },{srgb:true,wrap:T.ClampToEdgeWrapping})
+ const mat=new T.MeshStandardMaterial({
+  name:"Shared heritage signboard "+key,
+  map,
+  roughness:0.86,
+  metalness:0.04
+ })
+ mat.userData.shared=true
+ signboardMatCache.set(key,mat)
+ return mat
+}

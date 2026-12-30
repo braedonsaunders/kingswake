@@ -2807,7 +2807,7 @@ const spyglassTripod = {
  name:'Spyglass Tripod',x:-38026,z:-1709,yaw:0.79,r:15,
  text:'A crooked cedar tripod lashed with wire holding a weathered brass spyglass aimed across West Arm squarely at a rival lumber company’s cordwood landing.',
  props:[
-  {type:'telescope',x:0,z:0,a:0},
+  {type:'telescope',custom:'watchman-spyglass-tripod',x:0,z:0,a:0},
   {type:'bench',x:-2,z:-1,a:.2},
   {type:'crates',x:2,z:-1,a:-.3},
   {type:'lantern',x:1,z:-2,a:0}
@@ -2948,7 +2948,7 @@ const echoAmphitheatre = {
  text:'A curved natural theatre of pale West Arm granite where a shout across the narrows returns three clear voices off the facing shore cliff.',
  props:[
   {type:'stones',x:0,z:-2,a:.1},
-  {type:'bench',x:0,z:1,a:0},
+  {type:'bench',custom:'echo-megaphone-seat',x:0,z:1,a:0},
   {type:'lantern',x:2,z:0,a:0}
  ],
  paths:[[0,-2,0,10,1.0]],
@@ -3009,7 +3009,7 @@ const heronGraniteShelf = {
  sight:[[0,22,18],[0,-14,12]],
  buildings:[],
  props:[
-  {id:'heron-bench',type:'bench',x:0,z:0,a:0},
+  {id:'heron-bench',type:'bench',custom:'heron-shelf-bench',x:0,z:0,a:0},
   {type:'rowboat',x:2.4,z:3.2,a:.25}
  ],
  paths:[[-3.0,-5.5,-.8,-1.0,.55]],
@@ -3049,7 +3049,7 @@ const portageTube4 = {
  name:'1889 Wager Biscuit Tin',x:-36257,z:6158,yaw:5.89,r:15,
  text:'A pennanted white-pine islet in Shanty Bay where a soldered brass biscuit tin lies tucked beneath a flat granite slab, marking the finish of the 1889 canoe wager.',
  props:[
-  {type:'flag',x:0,z:-1,a:0},
+  {type:'flag',custom:'wager-biscuit-tin',x:0,z:-1,a:0},
   {type:'crates',x:-2,z:1,a:.2},
   {type:'stones',x:2,z:0,a:.1}
  ],
@@ -3126,7 +3126,7 @@ const runawayOxHollow = {
  sight:[[0,22,16]],
  buildings:[],
  props:[
-  {type:'barrels',x:-2.2,z:-.6,a:.3}
+  {type:'barrels',custom:'ox-cider-barrel',x:-2.2,z:-.6,a:.3}
  ],
  paths:[[4.8,9.5,1.2,1.8,.65]],
  beasts:[
@@ -3199,7 +3199,7 @@ const finnishChoirStage = {
 const canoeBuildingBed = {
  id:'canoe-building-bed',size:'stop',kind:'Canoe-builder’s bed',on:'bush',
  name:'Canoe-Building Bed',x:-30620,z:-6860,yaw:-1.14,r:15,
- text:'A flat sandy clearing beside a quiet northern tarn ringed with twenty driven white-cedar bending stakes where bush builders shaped birchbark hulls from clear winter trees.',
+ text:'A flat pine-needle clearing beside a quiet northern tarn ringed with twenty driven white-cedar bending stakes where bush builders shaped birchbark hulls from clear winter trees.',
  props:[
   {type:'woodpile',x:-2,z:-1,a:.2},
   {type:'sawhorse',x:2,z:0,a:-.3},
@@ -3231,7 +3231,7 @@ const blueberryBarren = {
  name:'Burnt-Ridge Blueberry Barren',x:-41400,z:-7400,yaw:-0.06,r:15,
  text:'An open sun-baked granite ridge swept clean by an old bush fire and carpeted waist-low in heavy blue wild berries, with two woven ash picking baskets resting on a flat rock.',
  props:[
-  {type:'crates',x:0,z:0,a:.2},
+  {type:'crates',custom:'blueberry-barren-ledge',x:0,z:0,a:.2},
   {type:'stones',x:-2,z:-1,a:.1},
   {type:'bench',x:2,z:1,a:-.2}
  ],
@@ -3274,9 +3274,9 @@ const leaningTableRock = {
 const abandonedRootCellar = {
  id:'abandoned-root-cellar',size:'stop',kind:'Ridge root cellar',on:'bush',
  name:'Old Ridge Root Cellar',x:-39400,z:9000,yaw:-1.34,r:15,
- text:'An intact dry-stone root cellar cut into a burnt sandy ridge north of Noëlville, its heavy cedar plank door still latched tight with a carved maple toggle.',
+ text:'An intact dry-stone root cellar cut into a burnt granite ridge north of Noëlville, its heavy cedar plank door still latched tight with a carved maple toggle.',
  props:[
-  {type:'stones',x:0,z:-1,a:.1},
+  {type:'stones',custom:'root-cellar',x:0,z:-1,a:.1},
   {type:'barrels',x:-2,z:1,a:.2},
   {type:'crates',x:2,z:1,a:-.2}
  ],
@@ -3293,7 +3293,7 @@ const mapleArchStones = {
  sight:[[0,22,16]],
  buildings:[],
  props:[
-  {id:'syrup-kettle',type:'kettle',x:0,z:0,a:0},
+  {id:'syrup-kettle',type:'kettle',custom:'maple-arch-kettle',x:0,z:0,a:0},
   {id:'birch-rick',type:'woodpile',x:-3.0,z:-1.0,a:.3}
  ],
  paths:[[5.4,9.2,1.4,1.6,.75]],

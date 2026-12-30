@@ -490,9 +490,9 @@ export const wildNotices=[
  {
   id:'singing-bar',towns:['drift','kiln'],kind:'Notice',
   head:'West Wind Needed',
-  body:'Walk or pull south-east from Driftwood or west from Red Kilns to the pale sand spit west of Hunters Bay, just north of Weedy Bay Spearers. When a west breeze crosses the wet sand, tap the three cedar stakes in order.',
+  body:'Walk or pull south-east from Driftwood or west from Red Kilns to the low granite shelf west of Hunters Bay, just north of Weedy Bay Spearers. When a west breeze crosses the wet rock, tap the three cedar stakes in order.',
   by:'A. Truelove',
-  note:'A singing sand spit south-east of Driftwood, west of Hunters Bay.',
+  note:'A singing granite shelf south-east of Driftwood, west of Hunters Bay.',
   refs:[{town:'drift',dir:'south-east'},{town:'kiln',dir:'west'},{water:'Hunters Bay',dir:'west'},{landmark:'Weedy Bay Spearers',dir:'north'}]
  },
  {

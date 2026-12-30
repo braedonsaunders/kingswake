@@ -662,7 +662,7 @@ beaver-dusk|water|A wake went upstream in the dusk.
 lending-raft|pages|The library went downwind.
 mr-amory|sleep|Mr. Amory was not available.
 tide-table|water|Four tides a day. I saw one of them.
-singing-bar|sand|The sand held a single note.
+singing-bar|water|The wet granite held a single note.
 reed-mirror|leaves|Only the tips of the reeds moved.
 chaudiere-gong|tin|One bang for fog. No bacon came.
 decoy-committee|wood|All in favour nodded.

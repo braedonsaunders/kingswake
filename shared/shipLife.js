@@ -1,5 +1,7 @@
 import {hulls,clamp,bearing,loadTime} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
+import {cabinOf,chartTable,stateStep,inCabin} from './cabins.js'
+import {crewDeck} from './crewDeck.js'
 import {weatherAt} from './skies.js'
 
 const {abs,sin,cos,hypot,atan2,floor,round,min,max,PI}=Math
@@ -201,7 +203,7 @@ function duty(s,t,i,q,track,o,back,turn){
 
 // Like a porter ashore, a sailor is located by distance along the walk.
 // If a call interrupts the ordinary round, retrace that same walk to the gun.
-export function shipLife(s,t,i,o=orders(s,t),previous){
+function onDeck(s,t,i,o,previous){
  const track=watches(s.hull)[i]
  if(!track)return null
  const {long,stay}=track
@@ -240,7 +242,11 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
    aloft(q,reach,track)
   }
  }
- below(s,i,q,o)
+ return q
+}
+export function shipLife(s,t,i,o=orders(s,t),previous){
+ const q=onDeck(s,t,i,o,previous)
+ if(q)below(s,i,q,o)
  return q
 }
 
@@ -250,9 +256,20 @@ export function makeRoom(hull,watch,players){
  const d=hullPlan(hull)
  for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
-  if(q.lower||q.height){
+  if(q.cabin||q.lower||q.height){
    if(players.some(p=>distance(q,p)<.55))q.hidden=true
    continue
+  }
+  // If somebody is standing on the landing, wait at the foot of
+  // the stair on both legs of the trip. Picking the nearest free tread
+  // each frame can send a hand from one side of the captain to the other.
+  if(i===2&&players.length&&q.track.path.at(-1).l===1){
+   const {path}=q.track,foot=path.findLast(n=>n.l===0)
+   const onStair=players.find(p=>path.some(n=>n.l>0&&distance(n,p)<.88))
+   if(foot&&onStair&&q.at>foot.at){
+    q.x=foot.x;q.y=foot.y;q.z=foot.z;q.job='wait';q.walk=0
+    q.look=atan2(q.x-onStair.x,q.z-onStair.z)
+   }
   }
   let blocker,gap=1.68
   for(const p of players){
@@ -314,7 +331,10 @@ function below(s,i,q,o){
  const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
  let place
  if(i>=hands)return
- if(o.night&&i>=hands-floor(hands/2)){
+ // Bells change the watch on both clients even when a new arrival
+ // is still seeing a local sunrise.
+ const hour=q.time%2400
+ if((hour>1510||hour<240)&&i>=hands-floor(hands/2)){
   place=d.places.filter(a=>a.kind==='sleep')[hands-i-1]
   if(!place){q.hidden=true;q.below=true;return}
  }else if(i===hands-1&&(o.supper||o.steam))place=d.places.find(a=>a.kind==='cook'||a.kind==='stoke')
@@ -331,7 +351,14 @@ function below(s,i,q,o){
  // Round the end of the galley before turning down the passage.
  // A diagonal cuts through the screens on the barges.
  const across=abs(dx),length=across+abs(dz),climb=hypot(d.run,d.lip-d.y),out=length+.52+climb
- const clock=(q.time+abs(s.id)*2)%(44+2*out)-30
+ // Finish the last firing round before the stoker turns in.
+ let clock=hour-1255
+ if(o.steam){
+  const start=hour<1220?240:hour<1360?1220:1360
+  const span=(hour<1220?1220:hour<1360?1360:1510)-start
+  const period=span/max(1,floor(span/(68+2*out)))
+  clock=(hour-start)%period-31
+ }
  if(clock<=0||clock>out*2+5)return
  const back=clock>out+5,at=back?2*out+5-clock:min(clock,out)
  q.job=back?'walk':o.steam?'stoke':'meal'
@@ -349,6 +376,82 @@ function below(s,i,q,o){
  if(back)q.yaw+=PI
 }
 
+// Ring the bell a few seconds apart for each hand. Anchor the walk at
+// the position on deck at that bell, so joining halfway down the flight
+// gives the same footing as following the hand all the way from the gun.
+const reliefs=new WeakMap()
+export function changeWatch(s,t,watch,o){
+ const hour=t%2400
+ const bell=hour<240?240:hour>1510?1510:o.supper?hour<1290?1220:1360:null
+ if(bell==null||abs(hour-bell)>45)return
+ const stair=lowerDeck(s.hull)
+ if(!stair)return
+ const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
+ const down=bell===1510||bell===1220
+ for(const [i,q] of watch.entries()){
+  const stoker=o.steam&&i===hands-1
+  if(!q||q.cabin||!q.below&&!q.lower||stoker&&o.supper)continue
+  const age=abs(hour-bell)-(stoker?0:(i%4)*2.5)
+  if(age<0){watch[i]=onDeck(s,t,i,o);continue}
+  const when=t+(down?-age:age)
+  let routes=reliefs.get(q.track)
+  if(!routes)reliefs.set(q.track,routes=new Map())
+  let route=routes.get(s.id)
+  if(!route||abs(route.when-when)>.01||route.hands!==hands){
+   const start=stoker?stair.places.find(a=>a.kind==='stoke'):onDeck(s,when,i,o)
+   const {x,top,lip,dir,foot,y}=stair
+   const path=stoker?[{...start,at:0}]:crewDeck(s.hull).way(start,{x,z:top-dir*.36,y:lip})
+   if(!path)continue
+   const add=(x,y,z)=>path.push({x,y,z,at:path.at(-1).at+distance(path.at(-1),{x,y,z})})
+   let wait=0
+   if(stoker)add(0,y,start.z)
+   else{
+    add(x,lip,top)
+    // Reserve the stair, not just the departure. A short route from
+    // the last gun can otherwise put two hands on the same tread.
+    const due=path.at(-1).at/1.52+(i%4)*2.5
+    wait=((i%4)*1.5-due%6+6)%6
+    add(x,y,foot)
+    add(x,y,foot+dir*.52)
+    add(0,y,foot+dir*.52)
+   }
+   if(!q.hidden){
+    add(0,y,q.z)
+    add(q.x,q.y,q.z)
+   }
+   while(path[1].at===0)path.shift()
+   route={when,hands,path,wait,long:path.at(-1).at}
+   if(routes.size>=32)routes.clear()
+   routes.set(s.id,route)
+  }
+  const at=max(0,age-route.wait)*1.52
+  if(at>=route.long)continue
+  const pos=along(route,at,!down)
+  Object.assign(q,pos,{job:at?'walk':'wait',walk:at?.69:0,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
+ }
+ for(const q of watch)if(q?.lower&&q.walk&&!q.below)clearPassage(s.hull,q,watch)
+}
+
+// A hand at a gun sees the watch coming. Step to the near side of
+// their course, only as far as the clear boards beside the carriage.
+function clearPassage(hull,q,watch){
+ const d=hullPlan(hull)
+ for(const p of watch){
+  if(!p||p.hidden||p.cabin||p.lower||p.height||distance(q,p)>1)continue
+  const side=(p.x-q.x)*cos(q.yaw)-(p.z-q.z)*sin(q.yaw)<0?-1:1
+  let best,score=distance(q,p)
+  for(const a of [0,-.75,.75,PI,-1.57,1.57,-2.37,2.37]){
+   const n={x:p.x,y:p.y,z:p.z}
+   d.pacing(n,side*cos(q.yaw+a)*.94,-side*sin(q.yaw+a)*.94)
+   const gap=distance(q,n)
+   if(gap<=score||watch.some(r=>r&&r!==q&&r!==p&&!r.hidden&&distance(n,r)<.63))continue
+   best=n;score=gap
+   if(score>.88)break
+  }
+  if(best)Object.assign(p,best,{job:'wait',walk:0})
+ }
+}
+
 // People on opposite sides of the same stand can share a cask. In a
 // narrow boat there is only room for the conversation.
 export function companyLife(s,t,watch,o){
@@ -356,7 +459,7 @@ export function companyLife(s,t,watch,o){
  const time=(t+abs(s.id)*3.7)%84,cards=time<24
  if(!cards&&(time<40||time>51))return
  const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
- const resting=p=>p&&!p.walk&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
+ const resting=p=>p&&!p.walk&&!p.cabin&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
  for(let i=0;i<watch.length;i++){
   const a=watch[i]
   if(!resting(a))continue
@@ -377,6 +480,69 @@ export function companyLife(s,t,watch,o){
     if(c){face(c,a);c.job='chat';c.first=false;c.since=time-40}
    }
    return
+  }
+ }
+}
+
+// The fourth and fifth hands take the cabin watch. A captain who has
+// replaced a desk or lifted a platform gets the hands back on deck.
+const cabins=new Set(['frigate','crown','liner','schooner','brig','packet'])
+export function cabinWatch(s,t,watch,o,players){
+ if(!cabins.has(s.hull)||o.fight||s.fire||o.repair||s.flood||!watch[4])return
+ const c=cabinOf(s.hull),list=s.furniture||c.fitted,{end,bed,box}=c
+ if(list.some(p=>p.id>=0)||s.hull==='liner'&&list.length)return
+ const table=chartTable(c,list)
+ if(!table&&s.hull!=='liner')return
+ const hour=t%2400,night=hour>1530&&hour<2280,dawn=hour<225||hour>=2280
+ const visitor=players.find(p=>inCabin(c,p)),open=!!(s.cabinOpen||visitor)
+ function post(i,job,x,z,yaw,up=0){
+  const q=watch[i]
+  if(!q)return
+  Object.assign(q,{x,z,y:c.floor+stateStep(c,list,z)+up,yaw,job,walk:0,wet:false,below:false,hidden:!open,cabin:true,lower:false,hammock:false})
+  if(visitor&&job!=='nap'){
+   q.look=atan2(x-visitor.x,z-visitor.z)
+  }
+  return q
+ }
+ switch(s.hull){
+  case 'frigate':{
+   // Dividers in the morning. After supper, an apple has been promoted
+   // to the rank of paperweight.
+   post(4,night?'log':hour<510?'reckon':hour>1050?'apple':'chart',-.84,table.z-.23,-PI/2)
+   break
+  }
+  case 'crown':{
+   const q=post(4,night?'tally':hour<610||hour>1180?'feed':'petition',box.x-.76,end-1.04,0)
+   const peck=t%18
+   q.peck=clamp(min(peck-11,15-peck)*1.7,0,1)
+   q.yaw=-(PI-.81)*(q.job==='feed'?1:q.peck)
+   q.goose={x:box.x-.043,z:box.z,y:q.y+.624}
+   break
+  }
+  case 'liner':{
+   const evening=hour>=1120&&hour<1490
+   post(4,night?'tally':hour<850?'flowers':'greet',-1.36,end-2.07,.23)
+   post(3,evening?'piano':'study',.435,end-1.545,PI)
+   return evening
+  }
+  case 'schooner':
+   if(night)post(4,'nap',bed.x,bed.z,0,.588)
+   else{
+    const toBed=clamp(1-min(abs(hour-1530),abs(hour-2280))/1.65,0,1)
+    const x=table.x-.81,z=table.z+.27
+    if(toBed){
+     const q=post(4,'walk',x+(bed.x-x)*toBed,z+(bed.z-z)*toBed,hour<1800?PI*.74:-PI*.26,.588*max(0,toBed*2-1))
+     q.walk=.56
+    }else post(4,dawn?'wind':hour>970?'pennants':'course',x,z,dawn?-.71:hour>970?PI:-PI/2)
+   }
+   break
+  case 'brig':
+   post(4,night?'study':hour<420?'muster':'prize',table.x,table.z-.63,hour<420?1.56:PI)
+   break
+  case 'packet':{
+   const doze=hour>750&&hour<1030
+   post(4,doze?'doze':night?'tally':'letters',table.x,table.z+.83,0)
+   break
   }
  }
 }

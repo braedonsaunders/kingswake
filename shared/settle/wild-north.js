@@ -1151,5 +1151,133 @@ export default [
   ],
   people:[],
   finds:[]
+ },
+ {
+  id:'trestle-handcar',size:'cluster',kind:'Timber trestle',on:'shore',
+  name:'The High Trestle',x:-2720,z:-12480,yaw:3.93,r:34,
+  text:'An old timber railway trestle runs sixty metres off the granite bluff out over open Lake Nipissing, with a two-man pump handcar waiting on the rails.',
+  sight:[[0,14,14],[0,54,22],[-14,-14,14]],
+  buildings:[
+   {id:'shanty',type:'hut',x:-7.2,z:-6.8,a:.35,name:'Section Shanty',paint:0x6f3126,seed:77}
+  ],
+  props:[
+   {id:'trestle',type:'sign',custom:'high-trestle',x:0,z:0,a:0},
+   {id:'board',type:'sign',x:4.4,z:-2.6,a:-.42,text:'HIGH TRESTLE / PUMP IN TIME'},
+   {id:'bench',type:'bench',x:-4.6,z:-1.6,a:.45},
+   {id:'lantern',type:'lantern',x:3.2,z:1.2,a:0},
+   {id:'crates',type:'crates',x:-5.6,z:-3.2,a:.25}
+  ],
+  paths:[
+   [-6.5,-13.5,-2.5,-6.5,1.6],
+   [-2.5,-6.5,2.6,1.5,1.5],
+   [-2.5,-6.5,-5.8,-6.2,1.3]
+  ],
+  doings:[
+   {id:'handcar-ride',do:'handcar',x:2.4,z:2.4,reach:3.2,
+    label:'Board the pump handcar',
+    pair:{kind:'handcar',wait:10,reach:11,leave:8,resident:'gord',residentName:'Gord McAllister',
+     verb:'Take the opposite handle with',solo:'Pump the trestle with Gord',secs:150},
+    lines:[
+     'The iron wheels clack onto the timber bents as the bluff drops away beneath the ties.',
+     'Lake Nipissing opens wide under the stringers; release the handle to coast back or pull the iron brake to pause mid-span.'
+    ],
+    flag:'rode-high-trestle'}
+  ],
+  finds:[
+   {id:'spike',x:-5.6,z:-3.2,y:.78,label:'Inspect the brass-capped rail spike',
+    text:'Stamped C.P.R. SURVEY 1889 with a pencilled tag tied to the head: "Granite holds better than trestle cedar, yet nothing beats the view from bent twelve." A bundle of grease-wrapped tools sits tucked in the crate.',
+    give:{tools:1}}
+  ],
+  people:[
+   {
+    id:'gord',name:'Gord McAllister',sex:'m',age:54,craft:'section foreman',
+    looks:'peaked rail cap, oiled wool vest, heavy leather gloves tucked in his belt',temper:'steady',
+    day:[[6,'crates','oils rail bolts'],[10,'board','checks trestle'],[15,'bench','watches lake'],[19,'shanty','keeps lantern'],[22,'home']],
+    home:'shanty',
+    lines:{
+     hello:[
+      'Care for a run out to the end bent? That handcar takes two hands working opposite strokes: you push down when your partner comes up, and the walking beam carries her clean up the grade.',
+      'Step aboard with a friend for the best clip, or press again and I will take the far handle myself. Ease off at the lookout bumper and gravity brings you coasting right back down; pull back on the brake lever whenever you want to hang out over the water.'
+     ],
+     again:[
+      'Greased the journal boxes this morning. Keep an even beat on the crossbars and she will sing all the way to bent twelve.',
+      'Watch the grade coming back down: feather the iron brake before the boarding deck.'
+     ],
+     evening:['Take her out past bent eight before the sun goes under. You will not find a higher porch on the north shore.'],
+     rain:['Wet iron rails make the brake shoes hiss. Easy on the handle coming back in.'],
+     winter:['Frost tightens every timber bolt in the bents. Best sound on the lake when the wheels hit the joints.'],
+     known:['Good steady rhythm on that walking beam. You two can take the car out whenever the line is clear.'],
+     trouble:['Easy there. Keep tools off the iron and step clear of the rail bed.'],
+     about:[
+      'Surveyors ran this spur out off the granite bluff in eighty-nine to load timber scows, then left the trestle standing when the cove silted too shallow for steamers.',
+      'Two railmen keeping honest time can climb all sixty metres in ten seconds flat and coast the whole way home without lifting a finger.'
+     ]
+    }
+   }
+  ]
+ },
+ {
+  id:'fallen-pine-saw',size:'cluster',kind:'Logging road',on:'road',
+  name:'The Fallen Pine',x:-2818,z:-13886,yaw:.45,r:28,
+  text:'A metre-thick white pine lies squarely across the granite bush road with a six-foot crosscut saw already notched in the bark, waiting for two hands.',
+  sight:[[0,14,14],[0,-16,14]],
+  buildings:[
+   {id:'shanty',type:'hut',x:7.8,z:-6.2,a:-.48,name:'Sawyer Shanty',paint:0x664329,seed:91}
+  ],
+  props:[
+   {id:'pine',type:'sign',custom:'fallen-pine-saw',x:0,z:0,a:0},
+   {id:'board',type:'sign',x:-3.8,z:2.4,a:.55,text:'BUSH ROAD BLOCKED / TWO HANDS ON THE SAW'},
+   {id:'bench',type:'bench',x:-4.8,z:-1.6,a:.45},
+   {id:'lantern',type:'lantern',x:3.2,z:2.2,a:0},
+   {id:'crates',type:'crates',x:-5.4,z:-3.6,a:.3}
+  ],
+  paths:[
+   [-8,-9,-3.5,-3,1.5],
+   [-3.5,-3,-1.6,0,1.4],
+   [1.6,0,6.5,5,1.4]
+  ],
+  doings:[
+   {id:'saw-pine',do:'saw',x:-1.5,z:0,reach:3.4,
+    label:'Take a handle of the crosscut saw',
+    pair:{kind:'saw',wait:10,reach:10,leave:8,resident:'henri',residentName:'Henri Beaudoin',
+     verb:'Take the far handle with',solo:'Saw the pine with Henri',secs:95},
+    lines:[
+     'Raker teeth sing cleanly through white pine as golden sawdust bursts from both sides of the kerf.',
+     'Pull only on your own stroke and let the far handle draw it back; never push a misery whip.'
+    ],
+    flag:'sawed-fallen-pine'}
+  ],
+  finds:[
+   {id:'oilstone',x:-5.4,z:-3.6,y:.78,label:'Check the sawyer oilstone tin',
+    text:'Wrapped in oilcloth beside a flat file and brass raker gauge: "A sharp six-foot whip clears a yard-wide pine in nine honest pulls if neither man rides the blade." A spare timber wedge sits tucked below.',
+    give:{wedge:1}}
+  ],
+  people:[
+   {
+    id:'henri',name:'Henri Beaudoin',sex:'m',age:48,craft:'sawyer',
+    looks:'wool toque, rolled flannel sleeves, pine pitch on both knuckles',temper:'dry',
+    day:[[6,'crates','files saw teeth'],[10,'board','eyes fallen pine'],[15,'bench','sharpens wedge'],[19,'shanty','boils tea'],[22,'home']],
+    home:'shanty',
+    lines:{
+     hello:[
+      'Last Thursday’s gale dropped a hundred-year pine clean across the track, right over the old surveyor’s marker. Too thick for an axe without spending all afternoon.',
+      'Step up to the handle with a friend and pull alternating strokes in time, or press again and I will take the far handle myself. Remember: pull only, never push.'
+     ],
+     again:[
+      'Raker teeth are filed fresh. Wait for your partner’s pull to finish before you draw back and she will bite straight through.',
+      'There is an old brass survey stake pinned right underneath that trunk once the crown rolls clear.'
+     ],
+     evening:['Pitch smells richest once the dew settles on the fresh cut. Give her nine clean pulls before dark.'],
+     rain:['Wet bark does not bother a sharp crosscut, just wipe the blade with coal oil when we finish.'],
+     winter:['Frozen white pine rings like a bell under a misery whip. Best work to keep warm by.'],
+     known:['Good steady draw on the handle. Hard to find a partner who never rides the blade.'],
+     trouble:['Keep clear of those teeth. A six-foot crosscut is no plaything.'],
+     about:[
+      'Surveyors drove a brass-capped cedar post along this granite ridge back in eighty-seven; half the logging teams on the north shore still set their compasses by it.',
+      'Two sawyers keeping honest time clear this trunk in half a minute and split enough dry pine to keep the shanty warm for a week.'
+     ]
+    }
+   }
+  ]
  }
 ]

@@ -3,6 +3,8 @@ import {another,beast,makeBeast} from './beasts.js'
 import {flock} from './gulls.js'
 import {glowball} from './beacons.js'
 import {buildMailboxVisual,buildSofaVisual,updateMailboxVisual,updateSofaVisual} from './waterMeetingsPair2.js'
+import {buildHatVisual,buildMistVisual,updateHatVisual,updateMistVisual} from './waterMeetingsPair3.js'
+import {buildBeaverVisual,buildKiteVisual,buildLanternsVisual,buildTeaRaftVisual,updateBeaverVisual,updateKiteVisual,updateLanternsVisual,updateTeaRaftVisual} from './waterMeetingsPair45.js'
 import {
  MEETING_KINDS,MEETING_RADIUS,canMeetAction,meetingAt,meetingPrompt
 } from '../shared/waterMeetings.js'
@@ -258,11 +260,11 @@ function getWetFurMaps(){
   const rg=Math.round(roughVal*255)
   roughData[o]=rg;roughData[o+1]=rg;roughData[o+2]=rg;roughData[o+3]=255
 
-  // Nearly black-brown soaked wet fur for attached ears & hanging fur bell.
-  const shade=.42+.58*H[y*S+x]
-  coatData[o]=clamp(Math.round(20*shade),0,255)
-  coatData[o+1]=clamp(Math.round(16*shade),0,255)
-  coatData[o+2]=clamp(Math.round(13*shade),0,255)
+  // Dark warm soaked-brown wet fur matching wetMooseMat seamlessly for ears & rounded bell.
+  const shade=.54+.46*H[y*S+x]
+  coatData[o]=clamp(Math.round(54*shade),0,255)
+  coatData[o+1]=clamp(Math.round(43*shade),0,255)
+  coatData[o+2]=clamp(Math.round(36*shade),0,255)
   coatData[o+3]=255
  }
 
@@ -287,8 +289,9 @@ function getWetFurMaps(){
   name:'WaterMeeting · wet fur attachment',
   map:coatTex,normalMap:normalTex,roughnessMap:roughTex,
   normalScale:new T.Vector2(.30,.30),
-  roughness:.76,metalness:0,envMapIntensity:.42,
-  sheen:.36,sheenRoughness:.30,sheenColor:new T.Color(0x7c8e99)
+  roughness:.76,metalness:0,envMapIntensity:.44,
+  sheen:.42,sheenRoughness:.28,sheenColor:new T.Color(0x8295a2),
+  clearcoat:.14,clearcoatRoughness:.38
  })
  const earInnerMat=new T.MeshStandardMaterial({
   name:'WaterMeeting · moose ear inner',
@@ -296,8 +299,17 @@ function getWetFurMaps(){
   normalScale:new T.Vector2(.28,.28),
   roughness:.88,metalness:0,envMapIntensity:.45
  })
+ // Same soaked wet-fur coat + normal/roughness/sheen as the head so muzzle blends with zero seam.
+ const muzzleMat=new T.MeshPhysicalMaterial({
+  name:'WaterMeeting · moose muzzle',
+  map:coatTex,vertexColors:true,normalMap:normalTex,roughnessMap:roughTex,
+  normalScale:new T.Vector2(.30,.30),
+  roughness:.76,metalness:0,envMapIntensity:.44,
+  sheen:.42,sheenRoughness:.28,sheenColor:new T.Color(0x8295a2),
+  clearcoat:.14,clearcoatRoughness:.38
+ })
 
- wetFurMaps={normalTex,roughTex,coatTex,attachMat,earInnerMat}
+ wetFurMaps={normalTex,roughTex,coatTex,attachMat,earInnerMat,muzzleMat}
  return wetFurMaps
 }
 
@@ -369,26 +381,12 @@ function buildMooseEar(side,furMat,innerMat){
  return piv
 }
 
-// Build the shaggy wet fur throat beard ("bell") hanging under the moose's jaw.
-function buildMooseBell(furMat){
+// Build a soft, rounded wet-fur throat beard ("bell") tucked under the moose's jaw/throat
+// (no pointed spike; plump rounded dewlap lobe that wraps angular throat shards near waterline).
+function buildMooseBell(){
+ // moose.bin carries its own throat beard; keep a clean pivot for dripping water beads (no added spike/ball).
  const piv=new T.Group()
  piv.name='MooseBell'
- // Main central clumped wet-fur dewlap (~26 cm long) + flanking wet hair locks.
- const locks=[
-  [0,-.15,0,.060,.010,.30,0,0],
-  [-.028,-.095,.018,.040,.008,.18,.08,.14],
-  [.028,-.095,.018,.040,.008,.18,.08,-.14],
-  [0,-.08,-.024,.044,.010,.16,-.12,0]
- ]
- for(const [x,y,z,rTop,rBot,h,rx,rz] of locks){
-  const g=new T.CylinderGeometry(rTop,rBot,h,10,3,false)
-  g.scale(1.12,1,.82)
-  const m=new T.Mesh(g,furMat)
-  m.position.set(x,y,z)
-  m.rotation.set(rx,0,rz)
-  m.castShadow=true
-  piv.add(m)
- }
  return piv
 }
 
@@ -397,7 +395,7 @@ function buildMooseVisual(seed,gullClock){
  const scale=1.18
  const b=makeBeast('moose',{scale,seed})
  const mat=getWetMooseMaterial()
- const {attachMat,earInnerMat}=getWetFurMaps()
+ const {attachMat,earInnerMat,muzzleMat}=getWetFurMaps()
  const mats=getLoonMaterials()
  b.mesh.material=mat
  const root=new T.Group();root.name='WaterMeeting · moose'
@@ -410,13 +408,18 @@ function buildMooseVisual(seed,gullClock){
  let bell=null
 
  if(b.bones.head){
-  // Nostril mist puffs on blow/snort.
+  // Use moose.bin's own seamless wet-fur head & snout (zero extra cap or seam),
+  // mounting only the nostril mist puffs at the lateral nostrils.
+  const snout=new T.Group()
+  snout.position.set(.106,-.262,-.362)
+  snout.rotation.set(.06,-.19,0,'YXZ')
+  b.bones.head.add(snout)
   for(const f of [-1,1]){
    const puff=new T.Sprite(new T.SpriteMaterial({map:snortGeo,transparent:true,opacity:.38,depthWrite:false}))
    puff.material.userData={own:true}
-   puff.position.set(f*.08,-.12,-.52)
+   puff.position.set(f*.078,.004,-.065)
    puff.visible=false
-   b.bones.head.add(puff)
+   snout.add(puff)
    snorts.push(puff)
   }
 
@@ -429,9 +432,10 @@ function buildMooseVisual(seed,gullClock){
    ears.push({grp:ear,side:f,phase:hash2(seed,f>0?7:13)*6.28})
   }
 
-  // Hanging shaggy wet fur beard ("bell") under the throat with dripping water drops.
-  bell=buildMooseBell(attachMat)
-  bell.position.set(0,-.22,-.33)
+  // Rounded wet fur throat beard ("bell") tucked smoothly under the jaw/throat.
+  bell=buildMooseBell()
+  bell.position.set(.048,-.28,-.16)
+  bell.rotation.set(0,-.16,0,'YXZ')
   b.bones.head.add(bell)
   for(let i=0;i<4;i++){
    const dm=new T.Mesh(dropGeo,mats.drop)
@@ -794,6 +798,36 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    g.sound?.spelled?.cue('A tin latch rattles on the water',at,{viewer,suppress:['knock','creak'],secs:5.2})
    g.sound?.emit('knock',{at:{x:at.x,y:1.5,z:at.z},v:.78,rate:1.75,r:220})
    e.snortCueAt=t+1.4
+  }else if(m.kind==='hat'){
+   if(m.state==='owner'){
+    e.ownerCued=true
+    g.sound?.spelled?.cue('A bareheaded oarsman is peering across the water',at,{viewer,suppress:['creak','row'],secs:5.2})
+    g.sound?.emit('creak',{at:{x:at.x,y:.9,z:at.z},v:.78,rate:1.05,r:240})
+    e.snortCueAt=t+1.25
+   }else if(m.state==='idle'){
+    g.sound?.spelled?.cue('A gull circles low over something bobbing',at,{viewer,suppress:['gull','splash'],secs:5.2})
+    g.sound?.emit('gull',{at:{x:at.x,y:5.5,z:at.z},v:.82,r:260})
+    e.snortCueAt=t+1.2
+   }
+  }else if(m.kind==='mist'){
+   g.sound?.spelled?.cue('A lone fiddle plays inside a ring of mist',at,{viewer,suppress:['isle-fiddler'],secs:5.6})
+   g.sound?.emit('isle-fiddler',{at:{x:at.x,y:1.4,z:at.z},v:.92,r:260})
+   if(e.vis)e.vis.nextSongAt=t+10.5
+  }else if(m.kind==='lanterns'){
+   g.sound?.spelled?.cue('Warm lights drift slowly across the dark water',at,{viewer,suppress:['lap'],secs:5.4})
+   g.sound?.emit('lap',{at:{x:at.x,y:.4,z:at.z},v:.72,r:200})
+  }else if(m.kind==='tearaft'){
+   g.sound?.spelled?.cue('China clinks gently on a drifting raft',at,{viewer,suppress:['creak','knock'],secs:5.2})
+   g.sound?.emit('creak',{at:{x:at.x,y:.7,z:at.z},v:.76,rate:1.12,r:220})
+   e.snortCueAt=t+1.15
+  }else if(m.kind==='beaver'){
+   g.sound?.spelled?.cue('Branches rustle and a broad tail slaps the water',at,{viewer,suppress:['splash'],secs:5.2})
+   g.sound?.emit('splash',{at:{x:at.x,y:.4,z:at.z},v:.90,rate:.78,r:260})
+   e.snortCueAt=t+1.25
+  }else if(m.kind==='kite'){
+   g.sound?.spelled?.cue('Canvas snaps and hums high above the water',at,{viewer,suppress:['sail','creak'],secs:5.2})
+   g.sound?.emit('sail',{at:{x:at.x,y:12,z:at.z},v:.84,rate:1.16,r:280})
+   e.snortCueAt=t+1.3
   }
  }
 
@@ -801,12 +835,20 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   const vis=m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
    :m.kind==='sofa'?buildSofaVisual(m.seed,buildWakeRibbon)
    :m.kind==='mailbox'?buildMailboxVisual(m.seed)
+   :m.kind==='hat'?buildHatVisual(m.seed,gullClock,buildWakeRibbon)
+   :m.kind==='mist'?buildMistVisual(m.seed,palette)
+   :m.kind==='lanterns'?buildLanternsVisual(m.seed)
+   :m.kind==='tearaft'?buildTeaRaftVisual(m.seed)
+   :m.kind==='beaver'?buildBeaverVisual(m.seed,buildWakeRibbon)
+   :m.kind==='kite'?buildKiteVisual(m.seed)
    :buildLoonVisual()
   scene.add(vis.root)
   if(vis.wake){scene.add(vis.wake.mesh);scene.add(vis.wake.glintGroup)}
   if(vis.gulls)scene.add(vis.gulls.mesh)
+  if(vis.gull)scene.add(vis.gull.mesh)
   const e={
    m,vis,rippleAt:0,lastState:m.state,
+   ownerCued:false,
    waveHist:[],
    secondCallAt:0,snortCueAt:0,gullCueAt:0
   }
@@ -846,7 +888,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   // Sink hull so ONLY wet back ridge, shoulder hump, neck, head & palmate antlers
   // sit above the real wave surface; legs stay completely submerged.
   const hAnchor=hBack*.56+hMid*.44
-  const waterline=hAnchor-1.56*scale+.026*sin(t*1.85+(m.seed||0))
+  const waterline=hAnchor-1.58*scale+.026*sin(t*1.85+(m.seed||0))
   vis.root.position.set(at.x,waterline,at.z)
   vis.root.rotation.order='YXZ'
   vis.root.rotation.set(rearPitch,-at.yaw,roll)
@@ -906,12 +948,12 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
      if(u<.30){
       // Water bead swells at the soaked tip of the bell before detaching.
       const grow=u/.30
-      dr.mesh.position.set(0,-.285-.02*grow,0)
+      dr.mesh.position.set(0,-.255-.018*grow,0)
       dr.mesh.scale.set(.75+.45*grow,.9+.75*grow,.75+.45*grow)
      }else{
       // Falls smoothly under gravity toward the lake surface.
       const fall=(u-.30)/.70
-      dr.mesh.position.set(0,-.305-.42*fall*fall,0)
+      dr.mesh.position.set(0,-.273-.38*fall*fall,0)
       dr.mesh.scale.set(.68,1.55+fall*.65,.68)
      }
     }
@@ -943,8 +985,8 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    puf.visible=snortVal>.04
    if(puf.visible){
     puf.scale.setScalar(.18+snortVal*.28)
-    puf.position.z=-.50-snortVal*.22
-    puf.position.y=-.11+snortVal*.07
+    puf.position.z=-.065-snortVal*.20
+    puf.position.y=.004+snortVal*.06
     puf.material.opacity=snortVal*.36
    }
   }
@@ -1088,7 +1130,8 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    let e=live.get(m.id)
    if(!e)e=createEntry(m)
    else e.m=m
-   if(!cued.has(m.id)&&d<260)fireStartCue(e,at,t,camera)
+   if(!cued.has(m.id)&&d<260&&!at.hidden)fireStartCue(e,at,t,camera)
+   if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
    if(m.kind==='moose')updateMoose(e,at,t,dt,d,wave)
    else if(m.kind==='loon')updateLoon(e,at,t,dt,d,wave)
    else if(m.kind==='sofa'){
@@ -1097,6 +1140,26 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    }else if(m.kind==='mailbox'){
     if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('creak',{at:{x:at.x,y:1.2,z:at.z},v:.62,rate:1.35,r:200})}
     updateMailboxVisual(e,at,t,dt,d,wave,sampleWave,g)
+   }else if(m.kind==='hat'){
+    if(e.snortCueAt&&t>=e.snortCueAt){
+     e.snortCueAt=0
+     if(m.state==='owner')g.sound?.emit('row',{at:{x:at.x,y:.6,z:at.z},v:.76,r:220})
+     else g.sound?.emit('splash',{at:{x:at.x,y:.4,z:at.z},v:.62,rate:1.15,r:180})
+    }
+    updateHatVisual(e,at,t,dt,d,wave,sampleWave,updateWakeRibbon,g)
+   }else if(m.kind==='mist'){
+    updateMistVisual(e,at,t,dt,d,wave,sampleWave,camera,g)
+   }else if(m.kind==='lanterns'){
+    updateLanternsVisual(e,at,t,dt,d,wave,sampleWave,g)
+   }else if(m.kind==='tearaft'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('knock',{at:{x:at.x,y:.9,z:at.z},v:.58,rate:2.1,r:180})}
+    updateTeaRaftVisual(e,at,t,dt,d,wave,sampleWave,g)
+   }else if(m.kind==='beaver'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('splash',{at:{x:at.x,y:.4,z:at.z},v:.82,rate:.84,r:240})}
+    updateBeaverVisual(e,at,t,dt,d,wave,sampleWave,updateWakeRibbon,g)
+   }else if(m.kind==='kite'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('creak',{at:{x:at.x,y:.7,z:at.z},v:.66,rate:1.4,r:200})}
+    updateKiteVisual(e,at,t,dt,d,wave,sampleWave,g)
    }
   }
 
@@ -1142,9 +1205,19 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   if(!best)return null
   const def=MEETING_KINDS[best.kind]
   const text=meetingPrompt(best,true)
+  const y=best.kind==='moose'?1.2
+   :best.kind==='mailbox'?1.5
+   :best.kind==='sofa'?1.1
+   :best.kind==='mist'?1.35
+   :best.kind==='hat'?(best.state==='owner'?1.1:.4)
+   :best.kind==='lanterns'?.45
+   :best.kind==='tearaft'?1.05
+   :best.kind==='beaver'?.55
+   :best.kind==='kite'?1.4
+   :.4
   return text?{
    id:best.id,text,at:{x:bestAt.x,z:bestAt.z},
-   reach:def.shipReach||def.reach,y:best.kind==='moose'?1.2:best.kind==='mailbox'?1.5:best.kind==='sofa'?1.1:.4,
+   reach:def.shipReach||def.reach,y,
    go:()=>(send||g.send)?.('meeting',{id:best.id})
   }:null
  }
