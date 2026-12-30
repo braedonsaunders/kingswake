@@ -4,7 +4,7 @@ import {exposure,meadow} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,attribute,uniformArray,uniform,varyingProperty,positionPrevious,positionGeometry,positionView,positionWorld,cameraPosition,cameraViewMatrix,vec2,vec3,vec4,float,int,mix,smoothstep,step,texture} from 'three/tsl'
 import {treeDye,distantDye,winterDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
-import {groveCell,spacing} from '../shared/grove.js'
+import {groveCell,pineCover,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
 import {plate,grassDye} from './foliage.js'
 import {stipple,live} from './webgpu/land.js'
@@ -203,7 +203,13 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
   let lo=Infinity,hi=-Infinity
   // Bushes first, then the grass and herbs between them, which are not drawn
   // so far out.
-  const lawn=[]
+  // Look through the crowns to the shrubs in the gaps. Sample the
+  // survey once per 20 m square, before making the distant ground cover.
+  const lawn=[],cover=new Float32Array(36)
+  if(t.i*span<8000)for(let k=0;k<36;k++){
+   const x=t.i*span+10+20*(k%6),z=t.j*span+10+20*Math.floor(k/6)
+   cover[k]=pineCover(country,x,z,country.kind(x,z),country.forest(x,z))
+  }
   const add=(x,y,z,a,b,herb)=>{
    const k=sprig.kind,c=dyes[k],spire=k===14||k===15,form=spire?spiry[a*4|0]:leafyForms[a*6|0]
    // Fewer than there are, so each stands for its neighbours as well.
@@ -216,6 +222,8 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
   for(let i=0;i<n*n;i++){
    if(i%64===63)yield
    const x=t.i*span+(i%n+rnd())*cell,z=t.j*span+(Math.floor(i/n)+rnd())*cell,pick=rnd(),size=rnd(),roll=rnd(),a=rnd(),b=rnd()
+   const shade=cover[Math.floor((x-t.i*span)/20)+6*Math.floor((z-t.j*span)/20)]
+   if(shade&&(a*33%1)<.72*shade)continue
    if(native.fast(x,z)<-2)continue
    const y=native.height(x,z)
    if(y<-1.2||reserved(native,x,z,0,true))continue

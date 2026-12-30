@@ -4,7 +4,7 @@ import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {Fn,uniform,uniformArray,varyingProperty,positionGeometry,positionWorld,cameraPosition,vec2,vec3,vec4,int,float,mix,smoothstep,step,texture} from 'three/tsl'
-import {field,groveCell,reserved,seedAt,spacing} from '../shared/grove.js'
+import {field,groveCell,pineCover,reserved,seedAt,spacing} from '../shared/grove.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
 import {standAt} from '../shared/forestStand.js'
 import {sunDir,haze,cloudShade,noise} from './webgpu/lightField.js'
@@ -184,17 +184,26 @@ function contains(b,x,z){
 
 // The picture that suits a far stand: which of the eight groves it is, or
 // none at all over fields, marsh, ponds and bare rock.
-const stand={form:0,tall:0,tone:1}
+const stand={form:0,tall:0,tone:1,width:1}
 function standing(c,x,z,y,roll,pick){
  const m=c.mix(x,z),w=c.forest(x,z)
+ const wood=pineCover(c,x,z,c.kind(x,z),w)
  const wooded=m[0]*(.45+.75*w.shut)+m[2]*.75+m[7]*.5+m[10]*.16+m[8]*(.12+.35*w.shut)+m[3]*.12+m[4]*.18+m[6]*.05
- if(roll>wooded*1.25||c.still(x,z)!==null)return false
+ if(roll>Math.max(wooded*1.25,wood*.87)||c.still(x,z)!==null)return false
  const leaf=w.leaf,needle=w.pine+w.jack+w.spruce+w.fir+w.cedar+w.larch,share=leaf/(leaf+needle+.05),clump=.6*field(x*.006,z*.006)+.4*pick
  const low=m[2]+m[3]+m[4]+m[7]*.4+m[8]*.4
  stand.form=m[2]+m[3]+m[4]>.5||w.cedar+w.larch>.42&&share<.5?5:share>.62?w.tall>15.5&&w.shut>.6?clump>.5?2:7:clump>.62?7:clump>.36?1:4:
   share>.36?clump>.6?7:clump>.32?0:1:w.spruce+w.fir>w.pine+w.jack?3:w.jack>w.pine*.8&&clump>.45?4:clump>.45?6:0
  stand.tall=(13+.95*w.tall)*(1-.34*Math.min(1,low))
  stand.tone=1
+ // A few small trees in an open meadow cannot fill a whole skyline tile.
+ stand.width=1-.72*m[6]
+ stand.tall*=1-.45*m[6]
+ if(pick<wood){
+  stand.form=clump>.63?6:0
+  stand.tall=Math.max(stand.tall,22)
+  return true
+ }
  // Use the same survey as the trees underfoot. Open ground should
  // show between crowns in the barrens, burns and beaver meadows.
  const {kind,strength:s}=standAt(c,x,z,y,{w})
@@ -271,7 +280,7 @@ export function horizon(chart,map,detail,quality,clock,patches){
     const country=chart.country
     if(country&&!standing(country,x,z,y,random(),random()))continue
     const size=country?stand.tall*(.86+.4*random()):(24+random()*13)*(.77+.34*patch)
-    const width=cell*(1.42+random()*.77)*(y<1.51?.68:coarse>5.5?1.11:1)
+    const width=(country?stand.width:1)*cell*(1.42+random()*.77)*(y<1.51?.68:coarse>5.5?1.11:1)
     values.push(x,y,z,size)
     props.push(country?stand.form:random()<.53?0:patch>.72?2:patch>.58?1:3,random()<.5?width:-width,random()*2-1,country?shade*stand.tone:shade)
     bottom=Math.min(bottom,y-size*.28);top=Math.max(top,y+size)
