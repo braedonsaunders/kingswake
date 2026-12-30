@@ -12,7 +12,7 @@ export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
 })
 export const roadLines=unpack(rows)
 // The number applies only to the shared stretch of an older road.
-for(const [number,ids] of [[17,[40,41,42,52,53,54,55,56,57,59,60]],[11,[43,58]],[64,[61,62,63]]]){
+for(const [number,ids] of [[17,[40,41,42,52,53,54,55,56,57,59,60]],[11,[43,58,65,66]],[64,[61,62,63]],[535,[64]],[654,[44,67,68]],[534,[69,70,71]]]){
  for(const id of ids)if(roadLines[id])roadLines[id].number=number
 }
 export const posts=[...rawPosts,

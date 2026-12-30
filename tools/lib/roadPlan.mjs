@@ -197,7 +197,9 @@ export function follow(a,path,decks=[],keep=[]){
  for(let i=0;i<samples.length;i++){
   const [x,z]=samples[i],s=i*.5,L=a.still(x,z)??(a.height(x,z)<0?0:null)
   if(L===null)continue
-  const deck=spans.find(b=>b.measured&&s>=b.s-3&&s<=b.e+3)
+  // A few metres of wet bank at a surveyed abutment may be the same
+  // channel. A second culvert here would cut the fill under the deck.
+  const deck=spans.find(b=>b.measured&&s>=b.s-5&&s<=b.e+5)
   if(deck){deck.level=max(deck.level??0,L);continue}
   if(!crossing||s>crossing.e+7){
    crossing={s:s-3,e:s+3,level:L};spans.push(crossing)
@@ -235,10 +237,12 @@ export function follow(a,path,decks=[],keep=[]){
   }
   return t/w
  })
+ // A short interval at an abutment loses more precision in decimetres.
+ const climb=d=>d*(d<3.5?.09:.094)
  const high=y.map(()=>Infinity)
  for(const [i,h] of fixed)low[i]=high[i]=h
  for(const sign of [1,-1])for(let i=sign===1?1:p.length-2;i>=0&&i<p.length;i+=sign){
-  const k=i-sign,g=.094*abs(S[k]-S[i])
+  const k=i-sign,g=climb(abs(S[k]-S[i]))
   low[i]=max(low[i],low[k]-g);high[i]=min(high[i],high[k]+g)
  }
  for(let i=0;i<p.length;i++){
@@ -248,7 +252,7 @@ export function follow(a,path,decks=[],keep=[]){
  for(let k=0;k<80;k++){
   let error=0
   for(let i=1;i<p.length;i++){
-   const d=y[i]-y[i-1],over=abs(d)-.094*(S[i]-S[i-1])
+   const d=y[i]-y[i-1],over=abs(d)-climb(S[i]-S[i-1])
    if(over<=0)continue
    error=max(error,over)
    const v=Math.sign(d)*over/2
@@ -259,7 +263,7 @@ export function follow(a,path,decks=[],keep=[]){
  }
  // Project any residual error onto the feasible interval at each peg.
  for(let i=1;i<p.length;i++){
-  const g=.094*(S[i]-S[i-1])
+  const g=climb(S[i]-S[i-1])
   y[i]=max(low[i],y[i-1]-g,min(y[i],high[i],y[i-1]+g))
  }
  return {p:p.map(([x,z],i)=>[x,z,y[i]]),bridges}

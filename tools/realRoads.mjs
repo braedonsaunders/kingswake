@@ -77,6 +77,8 @@ const connect=chain(rows.filter(s=>s.num==='17'||s.alt==='17'),206550,268881,tru
 const far=highway('535',351100,344165)
 const wasi=highway('654',459784,486014,false)
 const south=highway('534',401272,74040)
+// The structure at the interchange carries 534 over Highway 11.
+south.bridges=south.bridges.filter(b=>b.fid!==74038)
 const spur=highway('534',330359,249393)
 const lane=(dir,first,last)=>chain(rows.filter(s=>s.dir===dir),first,last,true)
 const east=divide(lane('Same direction',300608,55802),lane('Opposite direction',447496,176721))

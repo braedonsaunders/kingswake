@@ -116,7 +116,7 @@ const reserved=(x,z)=>!!reserveAt(x,z)
 // Reuse the last survey of the old roads. In particular, never run the
 // terrain search again under an occupied stop or change a saved road number.
 function north(file,base){
- const {north,east,west:arm,connect}=JSON.parse(readFileSync(file)),main=even(north.p,4),south=even(east.p,4)
+ const {north,east,west:arm,connect,far,wasi,south:riverRoad,spur,extension}=JSON.parse(readFileSync(file)),main=even(north.p,4),south=even(east.p,4)
  const rows=JSON.parse(readFileSync(base,'utf8').split('export const rows=')[1].split('// Finger posts')[0])
  const old=unpack(rows).filter(isRoad)
  if(rows.length!==52)throw Error('Use the 52 original lines as the base survey')
@@ -183,6 +183,25 @@ function north(file,base){
  add('lamp','west',[corner,...coast.slice(1,3222),lavigne],arm.bridges)
  add('lamp','west',[lavigne,...coast.slice(3230,4588),reach],arm.bridges)
  add('west','535',[reach,...coast.slice(4600,-1),ground(coast.at(-1))],arm.bridges)
+ // At the west arm 535 meets 64. Its north end leaves the survey.
+ // Round the square turn into the westward straight.
+ const turn535=far.p.findIndex(([x,z])=>hypot(x+39084,z+12473)<2)
+ if(turn535<0)throw Error('Check the right angle on 535')
+ add('535','west',[ground(far.p[0]),...far.p.slice(1,turn535),[-39085,-12543],[-39104,-12493],[-39154,-12473],
+  ...far.p.slice(turn535+2,-1),ground(coast.at(-1))],far.bridges)
+ // Bring both interchanges down to the ground. Run 11 and 654 to a
+ // single point between the carriageways and the end of the ramp.
+ const h=even(extension.p,4),w=even(wasi.p,4),s=even(riverRoad.p,4)
+ const exit=ground([42907,4854]),turn=ground(w.at(-1)),southEnd=ground(s[3280])
+ add('bell','654',[join(58,43252,693),[43317,766],...h.slice(435,1390),exit])
+ add('654','534',[exit,...h.slice(1500,-1),southEnd])
+ // Use the existing straight past the farms and the church.
+ route(44).w=3.6;route(44).wide=[307,590]
+ add('bell','pine',[exit,...w.slice(45,1150),peg(44,307)],wasi.bridges)
+ add('pine','534',[peg(44,590),...w.slice(3238,-1),turn],wasi.bridges)
+ add('pine','11',[turn,...s.slice(1,3280),southEnd],riverRoad.bridges)
+ add('11','534',[southEnd,...s.slice(3281,-1),ground(s.at(-1))])
+ add('pine','534',[turn,...spur.p.slice(1,-1),ground(spur.p.at(-1))],spur.bridges)
  // Link both ends before calculating the distances on the finger posts.
  for(const r of roads)for(const [key,i] of [['start',0],['end',-1]]){
   const q=onto(...r.p.at(i).slice(0,2),r)

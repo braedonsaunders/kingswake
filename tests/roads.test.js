@@ -73,7 +73,7 @@ test('the bends near Veilwater, Elm and West Reach have at least 35 metres of ra
 
 test('the old routes and new links share a single road until the fork and one deck at a crossing',()=>{
  const routes=roadLines.filter(isRoad)
- assert.equal(routes.length,31)
+ assert.equal(routes.length,39)
  for(const r of routes){
   const [from,to,,line,,decks]=r
   for(let i=1;i<r.S.length;i++){
@@ -189,7 +189,9 @@ test('the surveyed approaches fit the banks and keep a gentle grade',()=>{
 test('the surveyed river bridges keep open water, headroom and their surveyed lengths',()=>{
  const a=loadAtlas()
  for(const [x,z,long] of [[-1997,-13280,57],[12418,-13842,71.8],[15162,-13993,14.7],[39610,-3011,80.8],
-  [-16595,-17742,66],[-20207,-8069,63.2],[-31029,2604,42.2],[-30703,3919,44.6],[-36106,11374,47.1]]){
+  [-16595,-17742,66],[-20207,-8069,63.2],[-31029,2604,42.2],[-30703,3919,44.6],[-36106,11374,47.1],
+  [-19749,-12521,9.3],[-40242,-901,32.7],[-40231,-332,128.2],[-40131,9881,21.1],
+  [42024,4826,16.9],[32069,11059,25.7],[30797,16008,55.8],[39934,18390,46.7],[30884,17151,13.6]]){
   const b=bridges.find(b=>Math.hypot(x-b.x,z-b.z)<2)
   assert.ok(b&&Math.abs(b.long-long)<.2)
   const [u,,v]=b.p[0],[X,,Z]=b.p.at(-1)
@@ -199,7 +201,7 @@ test('the surveyed river bridges keep open water, headroom and their surveyed le
    assert.ok(h-b.level>=4.5)
    if(a.height(x,z)<b.level-.3&&!roadBlocked(x,z,b.level+1))open+=.5
   }
-  assert.ok(open>=3,b.id+' channel '+open)
+  assert.ok(open>=(long<15?2:3),b.id+' channel '+open)
  }
 })
 
@@ -246,13 +248,16 @@ test('a new load follows the wagon road but a saved load keeps its quoted price'
  assert.equal(haulHere(chart,w,p,to).haul.pay,31)
 })
 
-test('Highway 64 connects to 17 and both arms of the old road to the landings',()=>{
+test('the highways join each other and the old roads to the landings',()=>{
  const at=(i,j=0)=>({x:roadLines[i][3].at(j),z:roadLines[i][3].at(j+1)})
- for(const [a,b] of [[59,40],[60,52],[61,39],[62,39]]){
+ for(const [a,b] of [[59,40],[60,52],[61,39],[62,39],[63,64],[65,67],[66,69],[67,44],[68,71]]){
   const q=at(a,-2)
   const links=[...spans(q.x,q.z,1)].filter(s=>s.road===b)
   assert.ok(links.some(s=>station([[s.u,s.v],[s.u+s.dx,s.v+s.dz]],[q.x,q.z]).d<1))
  }
  for(const town of [at(33,-2),at(39,-2),at(35)])assert.ok(Number.isFinite(wagonDistance(at(63,-2),town)))
+ for(const n of [61,64,65,68,70,71])for(const i of [0,-2])assert.ok(Number.isFinite(wagonDistance(at(39),at(n,i))))
  assert.equal(wagonDistance(at(61),at(59)),0)
+ assert.equal(wagonDistance(at(68,-2),at(69)),0)
+ assert.equal(wagonDistance(at(66,-2),at(70)),0)
 })

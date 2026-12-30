@@ -1,6 +1,6 @@
 # Real roads round Lake Nipissing
 
-North and northeast survey, 30 December 2026. The table below describes the roads before the survey.
+Highway survey, 30 December 2026. The table below describes the roads before the survey.
 
 The map already is the real lake at its real size, in UTM coordinates, with real heights and depths. The first roads were laid out by `tools/roads.mjs`, which looks for easy ground between the towns.
 
@@ -69,6 +69,12 @@ The shortest route between two doors, including the approaches, is `wagonDistanc
 ## The west arm
 
 Highway 64 leaves 17 west of Brinecourt and runs to 535. Its two crossings of the old West Reach road are crossroads. That road serves Lamplighters’ Rest directly and Cairnmarket and Veilwater by way of West Reach. A straight spur to Cairnmarket would cross open water beyond the end of the local survey. The new road passes seven existing sites closely enough for a driveway, three with signs. The survey supplies the lengths of the six water crossings, including the short one north of Lavigne.
+
+## Highway 535 and the roads south of Bellsound
+
+Highway 535 meets 64 at its southern end. Its northern end leaves the survey. The longer crossing of the West Arm measures 128 m in the NRN. Highway 11 continues below Bellsound to the junctions with 654 and 534. The interchanges are ordinary crossroads in the game. The old road carries 654 past the farms and church, then 654 turns south to 534. The western leg of 534 ends at the survey boundary. There is still no road across the mouth of the French River.
+
+The numbered routes are indexed in `shared/roads.js`. New links start at 52 for the north, 59 for the west and 64 for 535 and the east. For a new survey, check the centreline at four metre intervals against the finished beds and inspect all bridges. All eighteen surveyed water crossings retain their measured spans. At a brook shorter than 15 metres the atlas may show only two metres of open channel.
 
 ## Rebuilding the roads
 
