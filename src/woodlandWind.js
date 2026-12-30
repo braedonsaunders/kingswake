@@ -152,7 +152,8 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
 // they merge into a veil at a distance instead of costing more wood.
 let brush
 function twigMap(){
- return brush??=paint(512,512,c=>{
+ if(brush)return brush
+ brush=paint(512,512,c=>{
   const r=streetRandom(249)
   c.lineCap='round'
   function twig(x,y,a,l,w,n){
@@ -169,9 +170,11 @@ function twigMap(){
   }
   twig(256,512,0,139,8,5)
  })
+ brush.anisotropy=4
+ return brush
 }
 export function twigMaterial(wood){
- const m=new T.MeshBasicMaterial({name:'Winter twigs',side:T.DoubleSide,alphaTest:.27,fog:false})
+ const m=new T.MeshBasicMaterial({name:'Winter twigs',side:T.DoubleSide,alphaTest:.24,fog:false})
  const spring=uniform(exposure().value).w
  const cut=({uv})=>wood.kw.cut({alpha:texture(twigMap(),uv).a,uv})
  m.kw={key:'winter twigs',order:3,place:wood.kw.place,cut,output:({at})=>{
