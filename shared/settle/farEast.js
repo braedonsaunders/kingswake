@@ -2273,14 +2273,36 @@ export default [
  },
 
  // === STOPS: ROAD (13 MORE, TOTAL 15 ROAD) ===================================
- {id:'crown-milepost-zero',size:'stop',kind:'Roadside milepost',on:'road',
-  name:'Three-Distance Milepost',x:28480,z:-12120,yaw:0.0,r:16,
-  text:'A square railway-cedar milepost overlooks the high road west of Corvenne with three conflicting charcoal distances scratched over each other: 14 MILES, 11 MILES, and TOO FAR IN RAIN.',
-  props:[{type:'sign',x:0,z:0,a:0},{type:'stones',x:-2,z:-1,a:.2},{type:'bench',x:3,z:-1,a:-.3}],
+ {id:'crown-milepost-zero',size:'stop',kind:'Roadside milepost',on:'road',wild:true,name:'Three-Distance Milepost',x:28480,z:-12120,yaw:0,r:16,
+  text:'A cedar milepost on the high road west of Corvenne carries three charcoal distances scratched over each other: 14 MILES, 11 MILES, and TOO FAR IN RAIN.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'post',type:'sign',x:0,z:0,a:0,text:'14M / 11M / TOO FAR IN RAIN'},{id:'stones',type:'stones',x:-2,z:-1,a:0.2},{id:'bench',type:'bench',x:3,z:-1,a:-0.3}
+  ],
   paths:[[0,-2,0,10,1.2]],
-  finds:[{id:'milepost',x:0,z:1,y:.8,label:'Check the tin matchbox wired to the post',
-   text:'Inside the dry tin box sit two dry spruce matches, a carpenter’s pencil, and a folded tally betting three crowns on the real distance to Corvenne.',
-   give:{gold:3,charcoal:1}}]
+  doings:[
+   {id:'sight-road',do:'measure',x:0,z:1.1,feet:11,shared:true,label:'Sight the high road west and judge the mileage',flag:'measured-three-post',
+    lines:['The ridge dips and rises twice before vanishing in pines. Checked by {all} travellers; none of them agree either.','Hiram taps his boot impatiently and insists eleven miles is generous.']},
+   {id:'vote-miles',do:'vote',x:3,z:-0.2,y:0.6,label:'Chalk a tick beside the least wrong distance',needs:'measured-three-post',
+    shut:'Sight the road west first before choosing a number.',
+    lines:['You tick TOO FAR IN RAIN. Hiram snorts and mutters about soft modern boots.','Your charcoal mark joins a thick cluster under the bottom line.']}
+  ],
+  finds:[{id:'milepost',x:0,z:1,y:0.8,label:'Check the tin matchbox wired to the post',text:'Inside the dry tin box sit two dry spruce matches, a carpenter’s pencil, and a folded tally betting three crowns on the real distance to Corvenne.',give:{gold:3,charcoal:1}}],
+  people:[{
+   id:'steeves',name:'Hiram Steeves',sex:'m',age:67,craft:'retired road clerk',
+   looks:'steel-rimmed glasses, pocket notebook bristling with stubs, pursed lips',temper:'stubborn',
+   day:[[6,'post','checks chalk'],[11,'stones','measures verge'],[16,'bench','tallies miles'],[19,'post','inspects letters']],
+   lines:{
+    hello:['Eleven miles, dead on the dot, provided you walk the old winter line across the cedar swamp instead of following the new gravel bends that the county surveyor drew to stay dry.','Fourteen miles is pure laziness measured from a wagon seat with a slow mare.'],
+    again:['Still thinking it is fourteen? A mile is five thousand two hundred and eighty feet whether your boots are wet or not.','Somebody scratched that third line on my post during an October squall and I leave it only as a warning against sloppy arithmetic.'],
+    evening:['Roads always feel two miles longer after six o’clock, which proves nothing about the actual chainage.'],
+    rain:['Mud adds weight, not distance. Eleven miles stays eleven miles in a cloudburst.'],
+    winter:['Straight across the frozen marsh it comes down to nine and a half, which is the only honest way to measure.'],
+    known:['You ticked the rain line, did you? Figures. Nobody respects a proper survey chain anymore.'],
+    trouble:['Put that away before you splinter a county marker.'],
+    about:['I walked from here to Corvenne with a brass pocket pedometer in eighty-nine and it read ten and three-quarters until I tripped on a root.']
+   }
+  }]
  },
 
  {id:'escarpment-water-trough',size:'stop',kind:'Roadside spring trough',on:'road',
@@ -2353,25 +2375,41 @@ export default [
    give:{wedge:1,grease:1,peg:1}}]
  },
 
- {id:'dairy-milk-stand',size:'stop',kind:'Creamery loading stand',on:'road',
-  name:'Six-Farm Cream Stand',x:34980,z:7180,yaw:0.38,r:16,
-  text:'A neat roofed timber platform sits level with a wagon bed beside the Bellsound road. Six local farm names are branded with hot iron into the cedar bumper rail.',
-  buildings:[{id:'stand',type:'leanto',x:0,z:-3,a:0,paint:0xc8bda8,seed:302,open:true}],
-  props:[{type:'barrels',x:4,z:0,a:0},{type:'sign',x:-4,z:1,a:.2},{type:'hitch',x:5,z:3,a:-.2}],
-  paths:[[-4,0,4,0,3.0],[0,-3,0,11,2.4]],
-  finds:[{id:'standbox',x:0,z:-2,y:.7,label:'Check the cream-ledger cubby',
-   text:'Inside the dry timber cubby sit a clean cloth strainer, two oatcakes wrapped in parchment, and three coins pinned to a note reading "For the morning driver."',
-   give:{oatcakes:2,cloth:1,gold:3}}]
+ {id:'dairy-milk-stand',size:'stop',kind:'Creamery loading stand',on:'road',name:'Six-Farm Cream Stand',x:34980,z:7180,yaw:0.38,r:16,
+  text:'A covered wagon-high cream platform stands along the Bellsound road, six farm brands burned into the bumper rail.',
+  sight:[[0,14,10]],
+  buildings:[{id:'stand',type:'leanto',x:0,z:-3,a:0,paint:0xc8bdb8,seed:302,open:true}],
+  props:[
+   {id:'cans',type:'barrels',x:4,z:0,a:0},{id:'sign',type:'sign',x:-4,z:1,a:0.2,text:'CREAM WAGON · 6 AM SHARP'},{id:'hitch',type:'hitch',x:5,z:3,a:-0.2}
+  ],
+  beasts:[{kind:'cow',x:4.8,z:3.8,n:1}],
+  paths:[[-4,0,4,0,3],[0,-3,0,11,2.4]],
+  doings:[
+   {id:'rap-can',do:'knock',x:3.4,z:0.8,y:0.9,label:'Rap the empty tin cream can',flag:'rapped-cream-can',
+    lines:['The scoured tin rings clean and bright. The waiting brown cow turns her broad head toward you at once.','Fresh sweet cream scent still clings to the cedar bumper planks.']},
+   {id:'chalk-farm',do:'sign-on',x:0,z:-1.4,y:0.9,shared:true,label:'Chalk a delivery mark on the cream tally',needs:'rapped-cream-can',
+    shut:'Check the cans on the rail first so you know what is waiting for the morning wagon.',
+    lines:['You add a neat white stroke beneath six branded farm names. Entry {all} on the board.','The cow blows softly through her nose and returns to chewing ditch clover.']}
+  ],
+  finds:[{id:'standbox',x:0,z:-2,y:0.7,label:'Check the cream-ledger cubby',text:'Inside the dry timber cubby sit a clean cloth strainer, two oatcakes wrapped in parchment, and three coins pinned to a note reading "For the morning driver."',give:{oatcakes:2,cloth:1,gold:3}}]
  },
 
- {id:'crooked-fingerpost',size:'stop',kind:'Twisted signpost',on:'road',
-  name:'Frost-Heaved Signpost',x:31500,z:8700,yaw:-2.58,r:16,
-  text:'Spring frost has twisted a three-armed road fingerpost ninety degrees clockwise, so the arrow marked BELLSOUND now aims straight into an impassable spruce bog while PINEFAST points at the sky.',
-  props:[{type:'sign',x:0,z:0,a:.4},{type:'stones',x:-2,z:1,a:0},{type:'stump',x:3,z:-2,a:.2}],
+ {id:'crooked-fingerpost',size:'stop',kind:'Twisted signpost',on:'road',wild:true,name:'Frost-Heaved Signpost',x:31500,z:8700,yaw:-2.58,r:16,
+  text:'Spring frost twisted this three-armed signpost ninety degrees, aiming BELLSOUND into a spruce bog and PINEFAST at the clouds.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'post',type:'sign',x:0,z:0,a:0.4,text:'BELLSOUND (BOG) · PINEFAST (UP)'},{id:'stones',type:'stones',x:-2,z:1,a:0},
+   {id:'stump',type:'stump',x:3,z:-2,a:0.2},{id:'flag',type:'flag',x:-2.6,z:-1.4,a:0,colour:0x4b7485}
+  ],
   paths:[[0,-2,0,13,1.2]],
-  finds:[{id:'fingerpost',x:3,z:-1,y:.6,label:'Look in the surveyor’s chalk tin on the stump',
-   text:'Someone left a polite correction note, a pocket compass needle, and four crowns in a tobacco tin for whichever road-boss finally sets the post straight.',
-   give:{gold:4,ink:1}}]
+  doings:[
+   {id:'heave-post',do:'turn',x:0,z:0.9,y:1.0,label:'Try to twist the frost-heaved post back square',flag:'heaved-fingerpost',
+    lines:['The cedar post groans two inches in the wet clay and springs right back toward the spruce bog.','Frost won this argument three Aprils ago and has no plans to yield.']},
+   {id:'wave-sky',do:'wave',x:0.8,z:1.2,label:'Wave up toward the clouds where PINEFAST points',needs:'heaved-fingerpost',
+    shut:'Try straightening the post first before taking its advice.',
+    lines:['Two white cumulus clouds drift calmly past the upward arrow without stopping for directions.','A blue jay scolds from the nearest spruce as if claiming Pinefast lies up there after all.']}
+  ],
+  finds:[{id:'fingerpost',x:3,z:-1,y:0.6,label:'Look in the surveyor’s chalk tin on the stump',text:'Someone left a polite correction note, a pocket compass needle, and four crowns in a tobacco tin for whichever road-boss finally sets the post straight.',give:{gold:4,ink:1}}]
  },
 
  {id:'pinefast-sawdust-hill',size:'stop',kind:'Old sawdust mound',on:'road',
@@ -2384,24 +2422,54 @@ export default [
    give:{oil:1,wood:3,gold:2}}]
  },
 
- {id:'nipissing-stage-stone',size:'stop',kind:'Stagecoach mounting block',on:'road',
-  name:'Rosseau Mounting Block',x:29780,z:13680,yaw:1.55,r:16,
-  text:'A flat dressed granite mounting stone from the old Rosseau stagecoach road sits worn smooth by twenty years of mud-caked boots. An iron hitching ring is leaded straight into the rock.',
-  props:[{type:'stones',x:0,z:0,a:0},{type:'hitch',x:3,z:1,a:-.2},{type:'bench',x:-3,z:-1,a:.2}],
+ {id:'nipissing-stage-stone',size:'stop',kind:'Stagecoach mounting block',on:'road',wild:true,name:'Rosseau Mounting Block',x:29780,z:13680,yaw:1.55,r:16,
+  text:'A dressed granite mounting stone from the old Rosseau stagecoach road sits worn smooth beside a patient bay horse.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'stone',type:'stones',x:0,z:0,a:0},{id:'hitch',type:'hitch',x:3,z:1,a:-0.2},{id:'bench',type:'bench',x:-3,z:-1,a:0.2}
+  ],
+  beasts:[{kind:'horse',x:3.4,z:1.8,n:1}],
   paths:[[0,-2,0,9,1.2]],
-  finds:[{id:'stagestone',x:0,z:1,y:.5,label:'Check the crevice beneath the mounting stone',
-   text:'A brass stagecoach baggage tag stamped "NIPISSING VILLAGE 1883," two silver coins, and a dry twist of pemmican in an oilcloth pouch.',
-   give:{gold:4,pemmican:1}}]
+  doings:[
+   {id:'sit-stage',do:'sit',x:-3,z:-1,a:0.2,y:0.48,label:'Sit on the stagecoach waiting bench',flag:'sat-stage-stone',
+    lines:['The granite mounting step gleams pale where twenty winters of muddy boots climbed aboard.','The bay horse shifts a hoof beside the iron ring leaded into the stone.']},
+   {id:'hear-stage',do:'listen',x:0,z:0.9,y:0.6,label:'Listen down the gravel bend for iron tires',needs:'sat-stage-stone',
+    shut:'Wait on the stage bench first the way passengers used to.',
+    lines:['Only wind rolling through the roadside birches and the clink of the leaded iron hitch ring.','For half a second a distant branch creaks like leather springs on a four-horse coach.']}
+  ],
+  finds:[{id:'stagestone',x:0,z:1,y:0.5,label:'Check the crevice beneath the mounting stone',text:'A brass stagecoach baggage tag stamped "NIPISSING VILLAGE 1883," two silver coins, and a dry twist of pemmican in an oilcloth pouch.',give:{gold:4,pemmican:1}}]
  },
 
- {id:'turnpike-toll-stump',size:'stop',kind:'Mock toll stump',on:'road',
-  name:'The Fifty-Cent Tariff',x:27860,z:15020,yaw:-0.78,r:16,
-  text:'A broad white-pine stump beside the south road holds a tin box and a mocking hand-lettered tariff board: "WAGONS 2C. COWS 1C. POLITICIANS 50C. PAY HONESTLY."',
-  props:[{type:'stump',x:0,z:0,a:0},{type:'sign',x:-2,z:-1,a:.2},{type:'bench',x:3,z:1,a:-.3}],
+ {id:'turnpike-toll-stump',size:'stop',kind:'Mock toll stump',on:'road',wild:true,name:'The Fifty-Cent Tariff',x:27860,z:15020,yaw:-0.78,r:16,
+  text:'A broad white-pine stump beside the south road holds a tin box and a hand-lettered tariff: WAGONS 2C, COWS 1C, POLITICIANS 50C.',
+  sight:[[0,14,10]],
+  props:[
+   {id:'stump',type:'stump',x:0,z:0,a:0},{id:'sign',type:'sign',x:-2,z:-1,a:0.2,text:'WAGONS 2C · COWS 1C · POLITICIANS 50C'},{id:'bench',type:'bench',x:3,z:1,a:-0.3}
+  ],
   paths:[[0,-2,0,12,1.2]],
-  finds:[{id:'tollbox',x:0,z:1,y:.8,label:'Rattle the tin tariff box',
-   text:'Inside clink five real copper and silver pieces, one brass trouser button, and a pencilled receipt reading "One cow, paid in full."',
-   give:{gold:5}}]
+  doings:[
+   {id:'declare-toll',do:'vote',x:0,z:0.9,y:0.7,shared:true,label:'Declare your class at the tariff stump',flag:'voted-tariff',
+    lines:['You declare yourself neither wagon nor politician. Traveller number {all} to pass free on honour.','Simeon chuckles from the bench and taps the lid of the tin box with his knuckle.']},
+   {id:'sit-tariff',do:'sit',x:3,z:1,a:-0.3,y:0.48,label:'Sit on the witness bench by the stump',needs:'voted-tariff',
+    shut:'Read the tariff and declare yourself at the stump first.',
+    lines:['Warm afternoon sun lies across the gravel road. A dairy cow could pass for a penny and nobody would complain.','The tin box clinks softly whenever a passing breeze rattles the pine bark.']}
+  ],
+  finds:[{id:'tollbox',x:0,z:1,y:0.8,label:'Rattle the tin tariff box',text:'Inside clink five real copper and silver pieces, one brass trouser button, and a pencilled receipt reading "One cow, paid in full."',give:{gold:5}}],
+  people:[{
+   id:'oulton',name:'Simeon Oulton',sex:'m',age:62,craft:'roadside farmer',
+   looks:'straw hat pushed back, broad grin, sprig of timothy hay in his teeth',temper:'cheerful',
+   day:[[6,'stump','checks box'],[11,'bench','greets wagons'],[16,'sign','brushes dust'],[19,'bench','sits at dusk']],
+   lines:{
+    hello:['Morning! Do not mind the tariff board unless you are running for county council. Neighbours put it up three summers back after the road grant went to a bridge nobody crosses, and it still cheers up every teamster who comes round the bend.','Come sit on the bench whenever your boots want a rest.'],
+    again:['Good to see you back down the south road! A fellow from Powassan actually dropped a penny in for his hound yesterday.','Nice breeze off the maples today, is it not?'],
+    evening:['Best hour to sit by the stump. Every neighbour heading home slows down for a quick yarn.'],
+    rain:['Good rain for the hayfields. The tin box keeps the pennies dry anyway.'],
+    winter:['Snow buries the bottom line of the sign by January, so everybody passes at cow rates.'],
+    known:['Glad you took a seat on the bench. Makes the road feel sociable.'],
+    trouble:['Easy there, friend. Put that away and enjoy the sunshine.'],
+    about:['One member of the provincial assembly rode past in ninety-four, read the board twice, laughed out loud, and left a whole silver half-dollar.']
+   }
+  }]
  },
 
  // === STOPS: BUSH (12 MORE, TOTAL 15 BUSH) ===================================

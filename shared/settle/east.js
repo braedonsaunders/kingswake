@@ -4326,19 +4326,21 @@ const stops=[
    {id:'pitch-pots',x:2,z:1,label:'Collect spare canoe pitch',text:'Left on a flat stone beside the rollers sit two cakes of strained spruce-gum canoe pitch and three dry cedar repair slats.',give:{gum:2,wood:3}}
   ]
  },
- {
-  id:'stop-buoy-graveyard',size:'stop',kind:'Storm-washed spar buoys',on:'shore',
-  name:'The Buoy Graveyard',x:15595,z:4110,yaw:1.05,r:15,
-  text:'A crooked heap of storm-broken cedar channel buoys, faded red marker flags, and rusted anchor links tossed high above the autumn wrack line.',
+ {id:'stop-buoy-graveyard',size:'stop',kind:'Storm-washed spar buoys',on:'shore',wild:true,name:'The Buoy Graveyard',x:15595,z:4110,yaw:1.05,r:15,
+  text:'Storm-broken cedar channel buoys and faded red marker flags lie heaped high above the east-shore wrack line.',
+  sight:[[0,14,12]],
   props:[
-   {type:'flag',x:0,z:0,a:.2},
-   {type:'woodpile',x:-3,z:1,a:-.3},
-   {type:'barrels',x:3,z:1,a:.4}
+   {id:'flag',type:'flag',x:0,z:0,a:0.2,colour:0x9c3b2f},{id:'wood',type:'woodpile',x:-3,z:1,a:-0.3},{id:'barrels',type:'barrels',x:3,z:1,a:0.4}
   ],
   paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'buoy-canvas',x:0,z:1,label:'Salvage canvas flags and iron',text:'Cut free from the broken spars are two sturdy lengths of red signal cloth, an iron counterweight bar, and sound dry cedar.',give:{cloth:2,bar:1,wood:2}}
-  ]
+  doings:[
+   {id:'tilt-buoy',do:'ring',x:2.6,z:1.2,y:0.8,label:'Tilt a rusted channel bell-buoy clapper',flag:'rang-buoy-graveyard',
+    lines:['One dull iron bong rolls out across the gravel spit, sounding half-drowned and stubborn.','Sand spills out of the rusted cage as the clapper swings once more and stops.']},
+   {id:'measure-wrack',do:'measure',x:-2.2,z:1.4,feet:18,shared:true,label:'Pace the autumn storm wrack line',needs:'rang-buoy-graveyard',
+    shut:'Try the rusted buoy clapper first to see how far the storm threw it.',
+    lines:['Eighteen paces uphill from calm summer water, measured by {all} curious shore walkers.','Every cedar spar points dead southeast, driven in by the same November gale.']}
+  ],
+  finds:[{id:'buoy-canvas',x:0,z:1,label:'Salvage canvas flags and iron',text:'Cut free from the broken spars are two sturdy lengths of red signal cloth, an iron counterweight bar, and sound dry cedar.',give:{cloth:2,bar:1,wood:2}}]
  },
  {
   id:'stop-alligator-winch',size:'stop',kind:'Steam alligator haul-out',on:'shore',
@@ -4455,36 +4457,54 @@ const stops=[
    {id:'sleigh-shoe',x:-2,z:1,label:'Inspect the runner grease tub',text:'Beside the propped sledge sit a spare iron shoe bar, a pot of runner grease, and three seasoned ash cross-bars.',give:{wood:3,bar:1,grease:1}}
   ]
  },
- {
-  id:'stop-charcoal-stack',size:'stop',kind:'Hardwood charcoal pit',on:'bush',
-  name:'Smouldering Charcoal Pit',x:15640,z:11615,yaw:-1.73,r:15,
-  text:'A turf-capped hardwood charcoal burner’s mound still breathing thin blue wisps of sweet maple smoke for the smithies down by the bay.',
+ {id:'stop-charcoal-stack',size:'stop',kind:'Hardwood charcoal pit',on:'bush',wild:true,name:'Smouldering Charcoal Pit',x:15640,z:11615,yaw:-1.73,r:15,
+  text:'A turf-capped hardwood charcoal mound breathes thin blue wisps of sweet maple smoke into the clearing.',
+  sight:[[0,14,10]],
   props:[
-   {type:'fire',x:0,z:0,a:0},
-   {type:'woodpile',x:-3,z:2,a:.2},
-   {type:'barrels',x:3,z:-1,a:-.1}
+   {id:'mound',type:'fire',x:0,z:0,a:0},{id:'wood',type:'woodpile',x:-3,z:2,a:0.2},{id:'barrels',type:'barrels',x:3,z:-1,a:-0.1}
   ],
   paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'charcoal-sacks',x:3,z:0,label:'Take cooled charcoal sacks',text:'Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.',give:{charcoal:4,wood:2}}
-  ]
+  doings:[
+   {id:'hear-coal',do:'listen',x:0,z:1.2,y:0.6,label:'Listen for maple snapping under the turf cap',flag:'heard-charcoal',
+    lines:['A soft steady tick-tick rises through the warm sod. Slow, even heat without a single open flame.','Sweet blue maple smoke curls past your sleeve and smells like an autumn bakehouse.']},
+   {id:'turn-plug',do:'turn',x:-2.2,z:1.6,y:0.6,label:'Ease the lower wooden draft plug a finger-width',needs:'heard-charcoal',
+    shut:'Listen to the mound first; Ephraim never touches a vent blind.',
+    lines:['The thin blue plume steadies straight up through the birch. Ephraim lets out a long breath.','Warm ash settles inside the vent with a dry hiss.']}
+  ],
+  finds:[{id:'charcoal-sacks',x:3,z:0,label:'Take cooled charcoal sacks',text:'Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.',give:{charcoal:4,wood:2}}],
+  people:[{
+   id:'keddy',name:'Ephraim Keddy',sex:'m',age:58,craft:'charcoal burner',
+   looks:'soot-streaked cheekbones, scorched wool vest, anxious eyes on the smoke',temper:'worried',
+   day:[[6,'mound','checks vents'],[11,'wood','stacks maple'],[16,'mound','pats turf'],[19,'barrels','tests sacks']],
+   lines:{
+    hello:['Watch your step near the skirt! One hole in the sod lets in a gust of west air, and six cords of good hard maple turn to white ash before supper.','Blue smoke means sweet coal. Yellow smoke means trouble. Right now it looks a hair too pale to me.'],
+    again:['Oh, thank heavens, only a traveller. I thought the wind had shifted round south and opened the lower draft.','Four days into a seven-day burn and I have not slept two straight hours since Monday.'],
+    evening:['Night air cools the crust and makes cracks show up by firelight. Hardest watch of all.'],
+    rain:['A gentle drizzle helps seal the turf, though a cloudburst washes my clay patches right off.'],
+    winter:['Winter burns run cleaner in still frost, only my feet freeze waiting on the vents.'],
+    known:['You have a gentle hand with that draft plug. Smoke went straight back to clean blue.'],
+    trouble:['Keep that back from the mound! Last thing I need is a kicked clod.'],
+    about:['Blacksmiths in Callander complain if one billet comes out half-charred, yet none of them will sit up four nights watching sod.']
+   }
+  }]
  },
- {
-  id:'stop-abandoned-bee-yard',size:'stop',kind:'Woodland apiary',on:'bush',
-  name:'Cedar Bee-Yard',x:11790,z:-15395,yaw:-0.25,r:15,
-  text:'Three weathered whitewashed beehives set in a sunny raspberry clearing where wild clover blooms knee-high beside an old cedar windbreak.',
+ {id:'stop-abandoned-bee-yard',size:'stop',kind:'Woodland apiary',on:'bush',wild:true,name:'Cedar Bee-Yard',x:11790,z:-15395,yaw:-0.25,r:15,
+  text:'Whitewashed beehives stand knee-deep in wild clover behind a weathered cedar windbreak, still humming on warm afternoons.',
+  sight:[[0,14,10]],
   props:[
-   {type:'beehives',x:0,z:2,a:0},
-   {type:'beehives',x:-2,z:1,a:.15},
-   {type:'fence',x:0,z:-2,a:.05},
-   {type:'bench',x:3,z:1,a:-.4},
-   {type:'barrels',x:2,z:3,a:.2},
-   {type:'lantern',x:-1,z:4,a:0}
+   {id:'hive1',type:'beehives',x:0,z:2,a:0},{id:'hive2',type:'beehives',x:-2,z:1,a:0.15},
+   {id:'rail',type:'fence',x:0,z:-2,a:0.05},{id:'bench',type:'bench',x:3,z:1,a:-0.4},
+   {id:'barrels',type:'barrels',x:2,z:3,a:0.2},{id:'lantern',type:'lantern',x:-1,z:4,a:0}
   ],
   paths:[[0,-3,0,8,1.6]],
-  finds:[
-   {id:'apiary-wax',x:0,z:2,label:'Lift the spare honey super',text:'Inside the clean top super sit three jars of golden clover honey-sugar and a tin of beeswax healing salve.',give:{sugar:3,salve:1}}
-  ]
+  doings:[
+   {id:'hear-yard',do:'listen',x:0,z:2.9,y:0.7,label:'Listen beside the whitewashed hives',flag:'heard-bee-yard',
+    lines:['A low golden thrum vibrates right through the pine boards. Clover scent hangs thick in the clearing.','Dozens of honeybees lift off the landing strips and vanish toward the raspberry ridge.']},
+   {id:'trim-apiary-lamp',do:'light',x:-1,z:4,y:1.1,label:'Light the cedar yard lantern',needs:'heard-bee-yard',
+    shut:'Stand quietly by the hives first so the yard knows your pace.',
+    lines:['Warm yellow glass brightens the white paint while bees drift lazily around the clover.','A curl of clean oil warmth rises past the cedar rail.']}
+  ],
+  finds:[{id:'apiary-wax',x:0,z:2,label:'Lift the spare honey super',text:'Inside the clean top super sit three jars of golden clover honey-sugar and a tin of beeswax healing salve.',give:{sugar:3,salve:1}}]
  },
  {
   id:'stop-wolf-snare-post',size:'stop',kind:'Bounty trapper’s post',on:'bush',
@@ -4514,19 +4534,22 @@ const stops=[
    {id:'bog-supply',x:3,z:2,label:'Unlash the stump supply box',text:'Kept well clear of the muskeg sit two waxed twists of beef pemmican, a tin of lamp oil, and a hardwood wedge.',give:{pemmican:2,oil:1,wedge:1}}
   ]
  },
- {
-  id:'stop-sawyers-lunch-rock',size:'stop',kind:'Loggers’ noon rock',on:'bush',
-  name:'Sawyers’ Tea Rock',x:15200,z:-16825,yaw:-2.45,r:15,
-  text:'A flat sun-warmed granite boulder ringed by three sawn pine stools and a soot-blackened tin tea-pail hung from an iron branch hook.',
+ {id:'stop-sawyers-lunch-rock',size:'stop',kind:'Loggers’ noon rock',on:'bush',wild:true,name:'Sawyers’ Tea Rock',x:15200,z:-16825,yaw:-2.45,r:15,
+  text:'A flat noon boulder holds a blackened tin tea-pail, a low campfire, and a striped bush cat waiting on scraps.',
+  sight:[[0,14,10]],
   props:[
-   {type:'stones',x:0,z:0,a:0},
-   {type:'fire',x:2,z:2,a:0},
-   {type:'kettle',x:2,z:1,a:0}
+   {id:'rock',type:'stones',x:0,z:0,a:0},{id:'fire',type:'fire',x:2,z:2,a:0},{id:'kettle',type:'kettle',x:2,z:1,a:0}
   ],
+  beasts:[{kind:'cat',x:-1.8,z:1.6,n:1}],
   paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'lunch-tin',x:0,z:1,label:'Check the tin lunch-box',text:'Weighted down with a pebble against camp-robber jays are two fresh bannocks, two bundles of willow tea, and an oatcake.',give:{bannock:2,willowtea:2,oatcakes:1}}
-  ]
+  doings:[
+   {id:'kindle-pail',do:'light',x:2,z:2,y:0.5,label:'Slip dry birchbark under the tea-pail',flag:'lit-tea-rock',
+    lines:['Birchbark flares crisp and sweet. Water inside the soot-blackened pail begins to sing.','The striped camp cat narrows its eyes and moves six inches closer to the heat.']},
+   {id:'rest-rock',do:'sit',x:0,z:0.8,a:0,y:0.48,label:'Sit on the sun-warmed lunch rock',needs:'lit-tea-rock',
+    shut:'Feed the little tea fire first while the birchbark is dry.',
+    lines:['Warm granite, woodsmoke, and pine needles: the best noon hour in the bush.','The camp cat hops onto the far corner of the stone and folds its paws under its chin.']}
+  ],
+  finds:[{id:'lunch-tin',x:0,z:1,label:'Check the tin lunch-box',text:'Weighted down with a pebble against camp-robber jays are two fresh bannocks, two bundles of willow tea, and an oatcake.',give:{bannock:2,willowtea:2,oatcakes:1}}]
  },
  {
   id:'stop-split-rail-corner',size:'stop',kind:'Old claim fence corner',on:'bush',
@@ -4570,19 +4593,36 @@ const stops=[
    {id:'trap-kit',x:0,z:1,label:'Collect spare trap triggers',text:'Carved and waxed in a bark pouch beside the log are a ready deadfall trigger set, a snare wire, and dried venison bait.',give:{deadfall:1,snare:1,meat:1}}
   ]
  },
- {
-  id:'stop-granite-lookout',size:'stop',kind:'Fire-rangers’ summit knob',on:'bush',
-  name:'Fire-Rangers’ Granite Knob',x:24060,z:-15190,yaw:1.52,r:15,
-  text:'A bare granite summit ninety metres above Lake Nipissing with a bolted sighting tripod, a weathered spyglass stand, and a tin fire-log box.',
+ {id:'stop-granite-lookout',size:'stop',kind:'Fire-rangers’ summit knob',on:'bush',wild:true,name:'Fire-Rangers’ Granite Knob',x:24060,z:-15190,yaw:1.52,r:15,
+  text:'A bare granite summit ninety metres above the lake holds a bolted spyglass stand and a red ridge flag.',
+  sight:[[0,14,14]],
   props:[
-   {type:'telescope',x:0,z:0,a:.3},
-   {type:'stones',x:-2,z:2,a:0},
-   {type:'flag',x:3,z:-1,a:0}
+   {id:'glass',type:'telescope',x:0,z:0,a:0.3},{id:'cairn',type:'stones',x:-2,z:2,a:0},{id:'flag',type:'flag',x:3,z:-1,a:0,colour:0x9e3429}
   ],
   paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
-  ]
+  doings:[
+   {id:'sweep-glass',do:'turn',x:0,z:0.9,y:1.3,label:'Sweep the brass spyglass over the timber',flag:'swept-granite-knob',
+    lines:['Green spruce rolls to the horizon without a single thread of wildfire smoke.','Far south, a bright silver strip of Lake Nipissing flashes between two ridges.']},
+   {id:'wave-summit',do:'wave',x:3,z:-0.2,label:'Dip the summit flag toward the valley',needs:'swept-granite-knob',
+    shut:'Check the horizon through the spyglass first so you know what you are signalling.',
+    lines:['The red cloth snaps cleanly across the granite air. Mabel watches the lower ridges for an answer.','A hawk tilts its wings below the summit and glides east.']}
+  ],
+  finds:[{id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}],
+  people:[{
+   id:'trenholm',name:'Mabel Trenholm',sex:'f',age:61,craft:'retired fire ranger',
+   looks:'canvas field jacket, brass compass on a lanyard, keen squinting eyes',temper:'inquisitive',
+   day:[[6,'glass','scans ridges'],[11,'cairn','checks log'],[16,'glass','watches smoke'],[19,'flag','reads wind']],
+   lines:{
+    hello:['Did you smell cedar smoke on the climb up, or was that just somebody’s lunch fire down by the creek? How dry did the moss look under your boots?','Can you see the east bay clearly today, or is there haze over Callander?'],
+    again:['Back up on the knob so soon? Did you check the western draw through the glass yet?','Have you noticed how the wind shifts two points north every afternoon around three?'],
+    evening:['Isn’t dusk the easiest hour to spot a stray campfire ten miles away? Why do rangers always leave at five?'],
+    rain:['Does rain on bare granite not sound like a hundred tin kettles? Are we safe from lightning for a week now?'],
+    winter:['Have you ever looked across a frozen lake from ninety metres up? Where else can you see twenty miles of white?'],
+    known:['You dipped the flag clean and steady. Did anyone down in the timber wave back?'],
+    trouble:['What are you waving that around up here for? Have you forgotten how dry pine needles get in August?'],
+    about:['Who else is going to watch the ridges now that the department cut the summer patrol? Would you leave thirty miles of white pine unwatched?']
+   }
+  }]
  },
  {
   id:'stop-cordwood-tally',size:'stop',kind:'Roadside cordwood stack',on:'road',
