@@ -120,6 +120,8 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   // The shipyard supplies the live draft. Ashore only the saved,
   // moored ship is present.
   trail(t,camera,helm,helm.ashore?g.p?.ship:helm.vessel??g.p?.ship)
+  if(overboard&&g.walker&&g.swimmer?.active&&!g.swimmer.submerged&&!g.walker.pool&&!g.walker.cave)
+   trails.swim(g.p.id,g.walker.x,g.walker.z,t)
   const passing=trails.update(t,camera.position)
   drops(dt,camera,helm,passing)
   roofs(dt,camera,!u.submerged.value&&u.rain.value>.002)
