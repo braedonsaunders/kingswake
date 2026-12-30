@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {origins} from './lakeGrid.js'
-import {seaField} from './waterSea.js'
+import {exposure,seaField} from './waterSea.js'
 import {rockWash} from './lakeRock.js'
 import {bands,weather,probes,significant} from './lakeModes.js'
 
@@ -43,7 +43,7 @@ export function lakeMotion(chart,quality,u,fft){
   phase=(world*omega)%tau;sets=(world*omega*.217)%tau
   u.sets.value=sets
   u.swash.value.set(phase,omega,(x*.13+z*.21)%(tau*5),(x*.72-z*.46)%tau)
-  rockWash(sea,u)
+  rockWash(sea,u,exposure(field,x,z,sea.direction))
   fft.update(world,clock==null?0:dt,undefined,wind)
   hull.update(world,wind)
   clock=world
@@ -60,7 +60,7 @@ export function lakeMotion(chart,quality,u,fft){
   const angle=phase+(t-clock)*u.swash.value.y+shore*5.4+1.1*(1-exp(-2*max(0,shore)))+along+.47*sin(2.4*along)+.31*sin(x*.72-z*.46)
   const s=sin(angle),push=.5+.5*s,peak=s+.22*(2*s*s-1)+.3*s*cos(angle)
   const group=sets+(t-clock)*u.swash.value.y*.217+shore*.88+along*.4
-  const strength=min(.46,.54*gain)*(.93+.27*sin(group)+.115*sin(group*2+.83))
+  const strength=min(.46,.54*gain)*lerp(.36,1,exposure(field,x,z,sea.direction))*(.93+.27*sin(group)+.115*sin(group*2+.83))
   const surf=lerp(1.1*push*push-.1,peak,smoothstep(shore,.02,.46))*strength
   return lerp(y,surf,1-smoothstep(shore,.48,1.94))
  }
