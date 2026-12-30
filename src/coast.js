@@ -422,8 +422,10 @@ export function coasts(scene,chart,quality,sky,renderer){
    if(i===lights.length)break
   }
   if(lit)darkSince=now
-  sight.value=Math.max(0,Math.min(1,(now-darkSince-1.4)/3))
+  const underground=T.MathUtils.smoothstep(chart.source.height(eye.x,eye.z)-eye.y,.2,2.25)
+  sight.value=underground*Math.max(0,Math.min(1,(now-darkSince-1.4)/3))
   for(;i<lights.length;i++)lights[i].w=0
+  return underground
  }
  refresh.dispose=send?.dispose
  refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0})
