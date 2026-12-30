@@ -79,6 +79,9 @@ export function shrouds(hull,[m,height]){
  const n=h.steam?1:height>17?5:4,span=min(.34*n,h.L*.1)
  let at=min(z+.12+span*.25,h.L*.3-2.35-span*.5)
  if(abs(at-f.gang)<span*.5+.93)at=f.gang+(at<f.gang?-1:1)*(span*.5+.93)
+ // The little Mackinaw has only one port. Take her after channel
+ // past the gun so she can put a plank down on either side of it.
+ if(hull==='mackinaw'&&z>0)at=2.77
  // Alligator takes the plank abreast of her signal mast in town.
  // Lead both stays forward, clear of the gun and of a face coming
  // over the rail. The paddle guards are too far aft for the job.
@@ -206,11 +209,14 @@ export function hullPlan(hull){
 // Where the plank goes: as near amidships as there is open deck behind the rail,
 // clear of the guns, the house and the paddle boxes. Aft is +z.
 const ways=new Map()
+// The inside step spans the narrowing bow. Set its foot inboard of
+// the nearer edge so both ends lead to planks a walker can stand on.
+export const plankFoot=(plan,z)=>min(plan.width((z-.4)/plan.half),plan.width((z+.4)/plan.half))-.36-R-.03
 // Every place that will do, best first. The first is the one she is built for.
 export const wayOut=hull=>waysOut(hull)[0]
 export function waysOut(hull){
  if(ways.has(hull))return ways.get(hull)
- const h=hulls[hull],p=hullPlan(hull),{gang}=form(hull),big=h.guard>1.4,hub=h.house?L0(h):0,box=h.guard?(big?2.63+3.2:1.68+1.7)+.5:0
+ const h=hulls[hull],p=hullPlan(hull),{gang,sheer}=form(hull),big=h.guard>1.4,hub=h.house?L0(h):0,box=h.guard?(big?2.63+3.2:1.68+1.7)+.5:0
  const deck=p.spots.filter(q=>q.l===0),edge=z=>p.width(z/p.half)-.36-R
  // A town may put the plank well ahead of the usual opening to
  // miss a pile of crates. Check the rig at the new landing too.
@@ -224,6 +230,10 @@ export function waysOut(hull){
   // Town piers lie to port. A clear starboard rail can have a stair
   // opposite it that carries a sailor up and away from the return step.
   if(!deck.some(q=>hypot(q.x+edge(z),q.z-z)<.62))continue
+  // Leave a shoulder either side of the centre even at the alternate
+  // town berths. A single free spot can be right beside a gun carriage.
+  const foot=plankFoot(p,z),y=sheer(z/p.half)+.05
+  if(![-R,0,R].every(v=>p.free(-foot,z+v,y)?.[1]===0))continue
   let cost=z===gang?-30:abs(z-gang)*2
   if(stays.some(([l,r])=>z>l-.61&&z<r+(h.steam?.61:.84)))continue
   for(let g=0;g<h.guns;g++)if(abs(gunAt(h,g)-z)<1.01)cost+=7
