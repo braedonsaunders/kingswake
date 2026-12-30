@@ -444,7 +444,7 @@ export async function province(renderer,chart,g,api,ready){
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
    else if(path)path.heading=path.yaw
    if(!busy&&path?.lift)airborne(other,path.lift)
-   if(!air&&p.fishing)angleRod(other,p.fishing,g.clock)
+   if(!air&&p.fishing)angleRod(other,p.fishing,g.clock,g.w.time)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
   for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)

@@ -95,7 +95,7 @@ export function company(root,s,k,deck,detail,wheel){
     o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t,null,path)
     if(o.climb)overRail(o,v.y,1-smoothstep(age,.92,1.35))
     else if(q.lift)airborne(o,q.lift)
-    if(p.fishing)angleRod(o,p.fishing,t)
+    if(p.fishing)angleRod(o,p.fishing,t,list.lake?.time)
     return
    }
    o.onDeck=false
@@ -139,7 +139,7 @@ export function company(root,s,k,deck,detail,wheel){
    }
    g.rotation.z=0
    helmsman.update(t,walking?1:0,0,false,{tool:'hands'},t)
-   if(rail)angleRod(helmsman,who.fishing,t)
+   if(rail)angleRod(helmsman,who.fishing,t,list.lake?.time)
    else if(!walking)for(const e of sides){
     // Hands stay on the rim as it turns, and shift their grip when it goes far.
     const a=clamp(-s.rudder*1.07,-.72,.72)+(e>0?.58:pi-.58),size=helmsman.size||1

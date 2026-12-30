@@ -95,6 +95,20 @@ test('the captain leaves the wheel to fish or fly without a second body on deck'
  assert.deepEqual(ship(g,s).others,[q])
 })
 
+test('the backswing raises the wrist before the float has a position',()=>{
+ const o=makePerson('player'),rod=new Group()
+ function grip(phase,age){
+  const f={phase,at:800}
+  o.update(2,0,0,false,{tool:'hands'})
+  angleRod(o,f,2,800+age)
+  assert.ok(onRod(rod,f))
+  return o.bones.hand1.getWorldPosition(new Vector3())
+ }
+ const high=grip('wind',.4)
+ assert.ok(grip('flight',0).distanceTo(high)<.001)
+ assert.ok(high.y>grip('flight',.2).y+.12)
+})
+
 test('a rod stays in the hand when the ship heels and the fish pulls',()=>{
  const o=makePerson('player'),rod=new Group(),deck=new Group()
  deck.add(o.group)
