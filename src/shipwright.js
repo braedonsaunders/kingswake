@@ -1183,8 +1183,8 @@ export function model(s,detail=true,lamps){
  const {ports,back}=planking(b,s,k),deck=decks(b,s,k,ports),{sprit}=bow(b,s,k)
  const room=shipCabin(root,b,s,palette,lights)
  const {made}=standing(b,fine,s,k)
- const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  const linesPool=tetherPool(root)
+ const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  const guns=armament(root,b,s,k),gear=fitout(root,b,fine,s,k,deck,lights,linesPool.add),plate=nameboard(root,b,s,k,back)
  own.push(plate.material)
  const size=detail?1024:512,sheets=[true,false].map(v=>canvasFor(s,v,size))
@@ -1257,7 +1257,7 @@ export function model(s,detail=true,lamps){
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1);if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of below){root.localToWorld(glow.set(x,y,z));lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)}}
-   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far);linesPool.commit();works?.update(s,t,dt,far);stow?.(s)
+   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far);works?.update(s,t,dt,far,wave);linesPool.commit();stow?.(s)
    let broadDirty=false
    for(const g of guns){
     if(g.idx!=null){
