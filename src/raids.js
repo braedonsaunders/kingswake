@@ -18,7 +18,7 @@ export function makeRaids(g){
  function at(){
   const q=g.walker,u=q&&!q.swim&&under();if(!u||u.c.st!=='talk')return null
   const e=bossOf(u.c);if(!e)return null
-  const dx=e.x-q.x,dz=e.z-q.z,r=hypot(dx,dz);if(r>4.2||r>1&&(dx*sin(q.yaw)-dz*cos(q.yaw))/r<.62)return null
+  const dx=e.x-q.x,dz=e.z-q.z,r=hypot(dx,dz);if(r>6||r>1&&(dx*sin(q.yaw)-dz*cos(q.yaw))/r<.5)return null
   return {...u,e}
  }
  const facts=({h,c})=>({men:c.size,souls:g.hearths[h.id].folk.length,price:c.price,settle:c.settle,gold:Math.floor(h.stock.gold),town:h.name,n:c.n,won:c.won,retire:c.retire})
