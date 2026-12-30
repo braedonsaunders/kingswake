@@ -70,7 +70,10 @@ function audience(id,threat,camera){
   const m=full?{w:{...now.w,province:{...land}},players:[]}:{...delta,p:[]}
   for(const [i,p] of now.players.entries()){
    const old=nearby.has(p.id),change=delta?.p[i]
-   const close=p===me||near(p.air||p.travel||p.ship)||me.ship?.id!=null&&p.ship?.id===me.ship.id||
+   // The body on screen trails the latest report by a quarter second. Keep
+   // the whole outfit until even a fast flyer has crossed out of sight.
+   const passing=p.air&&eye&&p.air.speed>4500&&(p.air.x-eye.x)**2+(p.air.z-eye.z)**2<(300+p.air.speed*.35)**2
+   const close=p===me||passing||near(p.air||p.travel||p.ship)||me.ship?.id!=null&&p.ship?.id===me.ship.id||
     me.travel?.deck?.id!=null&&p.travel?.deck?.id===me.travel.deck.id
    if(close){
     here.add(p.id)

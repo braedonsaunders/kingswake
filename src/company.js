@@ -1,5 +1,5 @@
 import {Vector3} from 'three'
-import {longest,tidy,signs,meets} from '../shared/company.js'
+import {longest,tidy,signs,meets,sight} from '../shared/company.js'
 import {apart} from '../shared/crewmates.js'
 import './company.css'
 // Talking to the others on the lake, waving to them, and pointing at things.
@@ -26,7 +26,9 @@ export function makeCompany(g,{send,note,page,chart}){
  // What is being looked at, or for a ship the water along the view.
  function point(){
   const land=chart();if(!camera||!land)return
-  camera.getWorldDirection(look);const at=meets(land.height,camera.position,look)
+  // Keep the ground in pointing range even at the flight ceiling.
+  const range=g.mode==='fly'?hypot(sight,camera.position.y):sight
+  camera.getWorldDirection(look);const at=meets(land.height,camera.position,look,range)
   if(!at)return note('Nothing there to mark')
   // The same spot again takes the mark away.
   const own=g.p.ping;if(own&&hypot(own.x-at.x,own.z-at.z)<max(3,hypot(at.x-camera.position.x,at.z-camera.position.z)*.04))return send('point',{op:'off'})
@@ -44,15 +46,15 @@ export function makeCompany(g,{send,note,page,chart}){
   }
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input,select,textarea,button')||!free())return
   const eat=()=>{e.preventDefault();e.stopImmediatePropagation()}
-  if(e.code==='Enter'&&g.mode!=='fly'&&!g.soar?.on&&!g.p.ship?.board&&!(g.mode==='nav'&&g.p.ship?.hp<=0)){eat();return open()}
+  if(e.code==='Enter'&&(g.mode!=='fly'||e.shiftKey)&&!g.p.ship?.board&&!(g.mode==='nav'&&g.p.ship?.hp<=0)){eat();return open()}
   if(e.code==='Period'){eat();return point()}
-  if(g.mode!=='play'||g.p.down)return
+  if(!['play','fly'].includes(g.mode)||g.p.down)return
   if(!strip.hidden){
    const n=/^(Digit|Numpad)([1-9])$/.exec(e.code)?.[2]
    if(n&&names[n-1]){eat();return sign(names[n-1])}
    if(e.code==='KeyZ'){eat();return sign('wave')}
    if(e.code==='Escape'){eat();strip.hidden=true;return}
-  }else if(e.code==='KeyZ'&&g.p.tool!=='shovel'&&g.walker&&!g.swim){eat();strip.hidden=false;until=performance.now()+4000}
+  }else if(e.code==='KeyZ'&&(g.mode==='fly'||g.p.tool!=='shovel')&&g.walker&&!g.swim){eat();strip.hidden=false;until=performance.now()+4000}
  },true)
  addEventListener('mousedown',e=>{
   if(typing()){if(!box.contains(e.target))close();return}
@@ -64,17 +66,18 @@ export function makeCompany(g,{send,note,page,chart}){
   const who=g.players.find(p=>p.id===m.id);if(!who)return
   if(m.type==='point'){g.sound?.play('page',.45);if(!mine)line(who.name,'marks a spot','deed');return}
   // Hands and boots are heard from where they are.
+  const at=mine?g.walker:who.air||who.travel
   if(m.type==='sign'){
-   const at=mine?g.walker:who.travel,spot=at&&{x:at.x,y:(at.y||0)+1.1,z:at.z}
+   const spot=at&&{x:at.x,y:(at.y||0)+1.1,z:at.z}
    if(m.k==='clap')g.sound?.emit?.('clap',{at:spot,v:.8});if(m.k==='cheer')g.sound?.emit?.('cheer',{at:spot,v:.35});if(m.k==='dance')for(let i=0;i<4;i++)g.sound?.emit?.('stomp',{at:spot,v:.6,delay:.5+i*2.1})
   }
-  if(m.type==='sign'&&(mine||g.walker&&who.travel&&hypot(who.travel.x-g.walker.x,who.travel.z-g.walker.z)<70))line(mine?'You':who.name,mine?signs[m.k].label.toLowerCase():signs[m.k].said,'deed')
+  if(m.type==='sign'&&(mine||g.walker&&at&&hypot(at.x-g.walker.x,at.z-g.walker.z,at.y-g.walker.y)<70))line(mine?'You':who.name,mine?signs[m.k].label.toLowerCase():signs[m.k].said,'deed')
  }
  // What was said before we came is there when the line is opened.
  function recall(list=[]){lines.replaceChildren();for(const m of list){line(m.name,m.text,m.id===g.p?.id?'mine':'');lines.lastChild.classList.add('old')}}
  function draw(eye){
   camera=eye;const now=performance.now()
-  if(!strip.hidden&&(now>until||g.mode!=='play'))strip.hidden=true
+  if(!strip.hidden&&(now>until||!['play','fly'].includes(g.mode)))strip.hidden=true
   const live=['play','nav','fly'].includes(g.mode)&&!g.clean;box.hidden=!g.p||!live&&!typing()||!!g.opening?.active
   if(!live&&typing())close()
   marks.hidden=!live||g.scope?.k>.05
@@ -83,7 +86,7 @@ export function makeCompany(g,{send,note,page,chart}){
    keep.add(o.id);let t=pins.get(o.id)
    if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small><i></i>';marks.append(el);pins.set(o.id,t={el,name:el.children[0],far:el.children[1],n:0})}
    if(t.n!==q.n){t.n=q.n;t.el.classList.remove('new');void t.el.offsetWidth;t.el.classList.add('new')}
-   const d=hypot(q.x-eye.position.x,q.z-eye.position.z);v.set(q.x,q.y+.25,q.z).project(eye)
+   const d=hypot(q.x-eye.position.x,q.z-eye.position.z,g.mode==='fly'?q.y-eye.position.y:0);v.set(q.x,q.y+.25,q.z).project(eye)
    const seen=v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<.95
    if(!seen){eye.getWorldDirection(look);v.x=look.x*(q.z-eye.position.z)-look.z*(q.x-eye.position.x)>0?.985:-.985;v.y=0}
    t.el.classList.toggle('off',!seen);t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.9,min(.9,v.y)))*50).toFixed(3)}vh) translate(${seen?-50:v.x>0?-100:0}%,-100%)`

@@ -4,7 +4,7 @@ import {firstSpace,placementError} from '../shared/workshop.js'
 import {headroom} from '../shared/deckJump.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
-import {form,hullPlan,wayOut,lowerDeck,gunMount,shrouds,partners} from '../shared/hullDeck.js'
+import {form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
 import {chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
@@ -37,6 +37,18 @@ function obstacles(hull){
  for(const s of f.stairs)block('stair',s.x,f.half*f.quarter-f.run*.5,s.w+.055,f.run*.5)
  return list
 }
+test('The bowsprit clears the whole turn of each deck weapon, even in recoil',()=>{
+ for(const hull of [...Object.keys(hulls),'twodeck','dreadnought']){
+  const h=hulls[hull]
+  if(h.plant)continue
+  const {heel,r}=bowsprit(h),z=muzzle(h,'deck')[2]+.85
+  for(const name of ['mortar','falconet','ballista']){
+   const {low,high}=library.props[name]
+   const extent=low.map((v,i)=>max(abs(v),abs(high[i])))
+   assert.ok(z-heel[2]>hypot(...extent)+.44+r,hull+' '+name)
+  }
+ }
+})
 test('Every gangway leads to a clear flight and a full-height cabin door',()=>{
  const faults=[]
  for(const hull of Object.keys(hulls)){
