@@ -2797,22 +2797,22 @@ export default [
   ]
  },
  {id:'net-drying-reels',size:'stop',kind:'Island net reels',on:'island',name:'Net-Drying Reels',x:-6600,z:-5760,yaw:3.14,r:15,
-  sight:[[0,22,12]],
+  sight:[[0,44,14]],
   text:'A pair of tall wooden net-drying wheels creaking gently in the Cache Bay breeze, festooned with hand-whittled cedar floats and lead sinkers.',
   props:[
-   {id:'reels',type:'nets',custom:'net-drying-reels',x:0,z:0,a:0},{id:'casks',type:'barrels',x:3.6,z:-1.4,a:-.2},{id:'boat',type:'canoe',x:3.6,z:4.8,a:.5}
+   {id:'reels',type:'nets',custom:'net-drying-reels',x:0,z:0,a:0},{id:'casks',type:'barrels',x:-4.3,z:1.5,a:-.2},{id:'boat',type:'canoe',x:3.6,z:4.8,a:.5}
   ],
-  paths:[[0,2.2,0,8,1.0],[0,2.2,-2.4,1.4,.8],[0,2.2,3.6,-1.4,.8]],
+  paths:[[0,2.2,0,18,.8],[0,2.2,-2.4,1.6,.8],[-2.4,1.6,-4.3,1.5,.8]],
   finds:[
-   {id:'reelbasket',x:3.6,z:-1.4,y:.7,label:'Search the net-mender’s willow basket',text:'Neatly coiled beside two bone netting shuttles are heavy linen cord, three dry whitefish packed in coarse salt, and two silver coins.',give:{cloth:1,whitefish:3,gold:2}}
+   {id:'reelbasket',x:-4.3,z:1.5,y:.7,label:'Search the net-mender’s willow basket',text:'Neatly coiled beside two bone netting shuttles are heavy linen cord, three dry whitefish packed in coarse salt, and two silver coins.',give:{cloth:1,whitefish:3,gold:2}}
   ],
   doings:[
-   {id:'crank-reels',do:'turn',x:-2.4,z:1.4,y:.9,sound:'creak',label:'Turn the net-drying reel',
+   {id:'crank-reels',do:'turn',x:-2.4,z:1.6,y:.9,sound:'creak',label:'Turn the net-drying reel',
     lines:['The tall spoked drums groan into motion, lifting damp linen mesh and rattling a line of dry cedar floats in the island wind.'],
     again:['The oiled cedar axle turns easier on the second round, shaking silver lake spray off the lower lead sinkers. Turns lent: {all}.'],
     rain:['Wet twine hangs heavy on the spokes; the reels heave half a circle and settle with a long wooden sigh.'],
     flag:'reels-turned'},
-   {id:'mend-mesh',do:'measure',x:3.6,z:-1.4,y:.7,
+   {id:'mend-mesh',do:'measure',x:-4.3,z:1.5,y:.7,
     needs:'reels-turned',shut:'Give the twin reels a turn first to bring the torn seam down.',
     label:'Check the cedar floats and mesh',
     lines:['Every cedar float carries the same small burnt notch, and the mended pocket holds clean against a pull.'],
