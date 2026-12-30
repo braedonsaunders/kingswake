@@ -1,6 +1,7 @@
 import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
-import {cabinOf,chartTable,stateStep,inCabin} from './cabins.js'
+import {cabinOf,chartTable,stateStep,inCabin,paceCabin} from './cabins.js'
+import {furnitureCollision} from './workshop.js'
 import {crewDeck} from './crewDeck.js'
 import {crewCalls} from './crewCalls.js'
 import {weatherAt} from './skies.js'
@@ -366,13 +367,46 @@ function giveWay(hull,q,players,watch){
  return true
 }
 
+// A hammock is well above the floor. Compare places as well as feet,
+// so taking the berth never leaves somebody sleeping on top of you.
+function standClear(hull,q,players,watch,ship){
+ const room=q.cabin,hold=room?null:lowerDeck(hull)
+ const floor=room?cabinOf(hull).floor:hold.y
+ const near=p=>abs(p.y-floor)<1.14&&hypot(q.x-p.x,q.z-p.z)<.81
+ if(!players.some(p=>!room&&q.place&&p.place===q.place||near(p)))return false
+ const at={}
+ const free=p=>p===q||!p||p.hidden||abs(p.y-floor)>1.14||hypot(p.x-at.x,p.z-at.z)>.77
+ for(const r of [.96,1.33,1.62])for(const a of [0,.58,-.58,1.18,-1.18,1.72,-1.72,2.4,-2.4,PI]){
+  // Start by stepping inboard so the passage stays clear where possible.
+  const x=-Math.sign(q.x||1)*r*cos(a),z=r*sin(a)
+  if(room){
+   // Start just outside the chair, which is itself solid for a walker.
+   const edge=.46/r
+   Object.assign(at,{x:q.x+x*edge,y:q.y,z:q.z+z*edge,level:0})
+   paceCabin(hull,at,x*(1-edge),z*(1-edge),false,ship)
+   if(at.level!==2)continue
+  }else{
+   at.x=q.x+x;at.z=q.z+z;at.y=floor
+   if(abs(at.x)>=hold.lane||at.z<hold.fore||at.z>hold.aft||!hold.clear(at.x,at.z))continue
+   if(hold.screens.some(w=>abs(q.x)>.61&&(at.z-w)*(q.z-w)<0))continue
+   if(ship?.lowerFurniture?.length&&furnitureCollision({y:floor,furniture:ship.lowerFurniture},at.x,floor,at.z,.19))continue
+  }
+  if(hypot(at.x-q.x,at.z-q.z)<.77||!players.every(free)||!watch.every(free))continue
+  const yaw=atan2(at.x-q.x,at.z-q.z)
+  Object.assign(q,{x:at.x,y:at.y,z:at.z,walk:0,job:'wait',yaw,look:yaw,hammock:false,place:null})
+  return true
+ }
+ return false
+}
+
 // A walker can wait one tread back where the deck narrows. Look
 // ahead far enough to leave room for a swinging elbow or a cask.
-export function makeRoom(hull,watch,players){
+export function makeRoom(hull,watch,players,ship){
  const d=hullPlan(hull)
  for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
   if(q.lower&&q.down!=null&&players.length&&giveWay(hull,q,players,watch))continue
+  if(players.length&&(q.cabin||q.lower&&q.place&&q.down==null)&&standClear(hull,q,players,watch,ship))continue
   if(q.cabin||q.lower||q.height){
    if(players.some(p=>distance(q,p)<.55))q.hidden=true
    continue
@@ -467,6 +501,7 @@ function below(s,i,q,o){
  if(!place)return
  q.x=place.x;q.z=place.z;q.y=place.kind==='sleep'?place.y:d.y
  q.yaw=-place.yaw;q.walk=0;q.below=true;q.lower=true;q.wet=false
+ q.place=place.place
  q.hammock=place.place.startsWith('hammock')
  q.job=place.kind==='sleep'?'nap':place.kind==='sit'?'eat':place.kind==='cook'?'cook':'stoke'
  if(place.kind==='sleep'||place.kind==='sit')return

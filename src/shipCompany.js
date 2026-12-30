@@ -191,7 +191,7 @@ export function company(root,s,k,deck,detail,wheel){
    goose.visible=goose.matrixWorldAutoUpdate=true
   }else if(goose)goose.visible=goose.matrixWorldAutoUpdate=false
   changeWatch(s,t,watch,o)
-  makeRoom(s.hull,watch,players)
+  makeRoom(s.hull,watch,players,s)
   let line=companyLife(s,t,watch,o)
   if(!o.dry)grumbled=false
   if(!grumbled&&o.dry&&!o.fight&&watch[2]){

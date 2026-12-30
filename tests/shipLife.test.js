@@ -417,3 +417,34 @@ test('Firewood travels down to the boiler, never up through the coaming',()=>{
  }
  assert.equal(legs.size,2)
 })
+
+test('A passenger can take any mess seat, berth or stove without sharing it with the watch',()=>{
+ for(const hull in hulls){
+  const d=lowerDeck(hull)
+  if(!d)continue
+  const s=ship(hull,1)
+  for(const place of d.places){
+   if(place.kind==='stand')continue
+   const t=place.kind==='sleep'?1900:1246,o=orders(s,t)
+   const scene=()=>{
+    const watch=Array.from({length:9},(_,i)=>shipLife(s,t,i,o))
+    const q=watch.find(p=>p?.place===place.place)
+    if(!q)return
+    makeRoom(hull,watch,[{...place,y:d.y}],s)
+    assert.ok(!q.hidden&&q.job==='wait'&&d.clear(q.x,q.z)&&Math.hypot(q.x-place.x,q.z-place.z)>.76,hull+' '+place.place)
+    return q
+   }
+   assert.deepEqual(scene(),scene())
+  }
+ }
+})
+
+test('The chart keeper steps aside for someone fishing by the stern window',()=>{
+ const s=ship('frigate'),t=680,o=orders(s,t)
+ s.cabinOpen=true
+ const watch=Array.from({length:9},(_,i)=>shipLife(s,t,i,o))
+ cabinWatch(s,t,watch,o,[])
+ const visitor={...watch[4]}
+ makeRoom(s.hull,watch,[visitor],s)
+ assert.ok(!watch[4].hidden&&watch[4].job==='wait'&&distance(watch[4],visitor)>.77)
+})
