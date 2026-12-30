@@ -31,6 +31,12 @@
 .lb-drawer small,.lb-note small,.lb-card small{display:block;font:500 16px/1.35 var(--small);letter-spacing:.03em;color:#d6bd88}
 .lb-drawer header p{font:italic 16px/1.45 Lora,Georgia,serif;color:#dcd2ba;margin-top:6px}
 .lb-bar{height:4px;background:#ffffff1c;margin:7px 0 4px}.lb-bar i{display:block;height:100%;background:linear-gradient(90deg,#c08b3d,#ffdd98)}
+.lb-find{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:9px}
+.lb-find input{grid-column:1/-1;min-width:0;width:100%;background:#031216;color:#fff2d4;border:1px solid #c7a86a6b;padding:7px 10px;font:18px var(--small)}
+.lb-find input::placeholder{color:#b4b6a7}
+.lb-find button{margin:0;padding:6px 0;border:1px solid #c7a86a52;font:500 16px var(--small);background:#07191b;color:#e0bf80}
+.lb-find button:is([aria-pressed=true],:hover,.pad-at){color:#fff2d4;border-color:#c7a86a;background:#e4bf7721}
+.lb-card .lb-haul{margin-top:9px;padding-top:7px;border-top:1px solid #c7a86a40}
 .lb-list{flex:1;overflow:auto;min-height:0;padding:12px 10px 20px 0;scrollbar-color:#c9a75c66 transparent}
 .lb-list h3{font:500 16px var(--small);letter-spacing:.1em;text-transform:uppercase;color:#e0bf80;margin:20px 0 5px}
 .lb-list h3:first-child{margin-top:0}

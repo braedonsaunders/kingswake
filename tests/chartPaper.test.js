@@ -18,12 +18,14 @@ test('the names and the ships follow the paper under the pointer, including the 
   const view={width:1400,height:800,x:200,z:-120,scale:.5}
   const sheet=lettering(canvas)
   const {mx,my}=sheet.start(view,chartRatio(view.width,false,2))
+  const firstBadge=layers[1].style.transform
   const name={x:755+mx,y:420+my,w:60},contacts=[]
   let prints=0
   sheet.finish(view,[name],contacts,(_,x)=>{
    prints++
    contacts.splice(0,contacts.length,{x:x+mx,y:390+my})
   },710)
+  assert.equal(layers[1].style.transform,firstBadge)
   assert.equal(name.x,755)
   assert.equal(contacts[0].x,710)
   const shifted={...view,x:280,z:-140}

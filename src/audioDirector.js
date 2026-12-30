@@ -317,7 +317,6 @@ export class Director{
  // ---- On deck ------------------------------------------------------------
  helm(g,ship,put,now,{storm,rain,night,town}){
   const s=this.sound,q=g.p.ship,v=abs(ship.speed||0),speed=clamp(v/17),rush=clamp((v-15)/13),yard=ship.yard
-  if(!this.crewPrefetched){this.crewPrefetched=true;s.prefetchNearby?.({speakers:['bosun','topman','gunner']})}
   const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
   put('lap',.12*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
   put('rigging',yard?.07:.08+.12*speed+.1*storm)
@@ -340,7 +339,7 @@ export class Director{
   if(speed>.1&&this.due('rope',now,9,26))s.emit('rope',{at:part(between(-2,2),between(-L,L)*.5,3)})
   const was=this.was
   this.was={sail:q.sail,anchor:q.anchor,oars:!!q.oars,brace:q.brace>7,repair:q.repair>0,board:!!q.board,fire:q.fire>0,low:q.hp<this.full(q)*.35,
-   order:q.order,ammo:q.ammo,left:q.ready?.left>g.w.time,right:q.ready?.right>g.w.time,pilot:q.pilot,aground:q.aground,stern:q.ready?.stern||0,active:q.active,
+   order:q.order,ammo:q.ammo,left:q.ready?.left>g.w.time,right:q.ready?.right>g.w.time,pilot:q.pilot,aground:q.aground,stern:q.ready?.stern||0,
    crew:q.crew,victories:q.victories,known:q.known?.length,port:q.port,storm:storm>.5,night:night>.7}
   // Nobody gives orders on a ship that is going down.
   if(!was||q.lost||q.hp<=0)return
@@ -385,7 +384,6 @@ export class Director{
    this.landfall=town.port.id
    crew('topman','land',{delay:.8})
   }
-  const idle=this.turn('chatter'+q.id,g.w.time,95);if(idle!==null&&!this.sighted&&n.active){const r=lot('chatter',q.id,idle);crew(r<.45?'bosun':r<.8||steam?'topman':'gunner','idle',{rank:1,turn:idle})}
   if(this.due('watchbell',now,150,300))s.emit('bell-ship',{at:part(0,L*.5,2)})
  }
  full(q){return this.best=max(this.best||0,q.hp)}

@@ -1056,8 +1056,11 @@ export function mapTools(chart){
   if(!paper)return
   const view={width:innerWidth,height:innerHeight}
   center(race?null:s,race,view)
-  view.scale=scaleAt(view.width,view.height,view.zoom)
-  paper.prepare(view,chartRatio(view.width,low,devicePixelRatio))
+  prepareView(view,low)
+ }
+ function prepareView({x,z,zoom,width=map.width,height=map.height},low){
+  if(!paper||!width||!height)return
+  paper.prepare({x,z,width,height,scale:scaleAt(width,height,zoom)},chartRatio(width,low,devicePixelRatio))
  }
  function pan(dx,dz){
   if(dx||dz){inputUntil=performance.now()+120;pauseUploads()}
@@ -1103,5 +1106,5 @@ export function mapTools(chart){
   if(q)return {name:q.name,x:q.x,z:q.z}
   return {name:'Waypoint',x:clamp(raw.x,minX,easternLimit(raw.z,maxX)),z:clamp(raw.z,minZ,maxZ)}
  }
- return {draw,survey,prepare,pan,zoom,hand,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
+ return {draw,survey,prepare,prepareView,pan,zoom,hand,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
 }

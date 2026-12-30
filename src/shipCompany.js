@@ -191,14 +191,18 @@ export function company(root,s,k,deck,detail,wheel){
    goose.visible=goose.matrixWorldAutoUpdate=true
   }else if(goose)goose.visible=goose.matrixWorldAutoUpdate=false
   changeWatch(s,t,watch,o)
-  makeRoom(s.hull,watch,players)
+  makeRoom(s.hull,watch,players,s)
   let line=companyLife(s,t,watch,o)
   if(!o.dry)grumbled=false
   if(!grumbled&&o.dry&&!o.fight&&watch[2]){
    line='Shall I fetch some water first?'
    grumbled=true
   }
-  if(line&&line!==remark&&list?.viewer?.ship?.id===s.id&&!list.viewer.travel)list.note?.(line)
+  if(list?.viewer?.ship?.id===s.id&&!list.viewer.travel){
+   const voices=list.sound?.crewVoices
+   voices?.deck(s,watch,o,folk)
+   if(line&&line!==remark&&!voices?.remark(line))list.note?.(line)
+  }
   remark=line
   division?.update(list?.throng,s,t,o,players,guns,far,stepDt)
   folk.forEach((p,i)=>{
@@ -283,13 +287,34 @@ function batteries(root,ship){
   for(const p of posts)p.hand?.hide()
   for(const m of gear.values())m.visible=false
  }
+ // The cached crowd pose cannot know which way a particular cannon
+ // points. On the live skeleton, close both hands along that very shaft.
+ function takeGrip(man){
+  const {gun,f,yaw,seat}=this
+  const load=f>=.37
+  left.set(load?0:.127,.979,-.34-.063*sin(f*36))
+  if(load)right.set(0,1,0)
+  else{
+   grip.position.copy(left).multiply(man.group.scale).applyAxisAngle(up,yaw).add(seat)
+   sponge(grip,gun,f)
+   right.copy(bore).applyAxisAngle(up,-yaw)
+  }
+  for(const e of sides){
+   palm.copy(left)
+   if(load)palm.x=e*.071
+   else if(e<0)palm.addScaledVector(right,.185)
+   man.hold(e,palm,right)
+   man.grasp(e,1)
+  }
+ }
  function serve(throng,hand,q,yaw,gun){
   const f=q.progress
   if(f<.12||f>=.72)return
+  hand.onPose=takeGrip;hand.gun=gun;hand.f=f;hand.yaw=yaw;hand.seat=q
   const name=f<.37?'sponge':'load'
   let m=gear.get(name)
   if(!m){
-   const first=tool(name).children[0]
+   const first=tool(name==='sponge'?'shortSponge':name).children[0]
    m=new T.InstancedMesh(first.geometry,first.material,posts.length)
    m.frustumCulled=false;m.count=0;m.held=[]
    // The man nearest the eye may have been promoted to a live rig
@@ -303,7 +328,7 @@ function batteries(root,ship){
      const g=actor.group
      let bone=wrists.get(g)
      if(!bone){bone=g.getObjectByName('hand1');wrists.set(g,bone)}
-     grip.position.set(0,-.085,0).applyMatrix4(bone.matrixWorld).applyMatrix4(local)
+     grip.position.set(0,-.07,0).applyMatrix4(bone.matrixWorld).applyMatrix4(local)
      if(name==='sponge')sponge(grip,gun,f)
      else{grip.scale.z=1;grip.rotation.set(0,yaw,0,'YXZ')}
      grip.updateMatrix()
@@ -367,6 +392,7 @@ function batteries(root,ship){
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
    hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
+   hand.onPose=null
    if(o.fight&&far<60&&post.gun)serve(throng,hand,q,hand.a+s.yaw,post.gun)
   }
   for(const m of gear.values())m.visible=m.count>0
@@ -423,9 +449,9 @@ function tool(name){
    b.round('plain',0xf6d496,0,.055,.039,.072,.046,.022,11)
    for(let i=-1;i<=1;i++)b.tube('plain',0xe8ac5f,[[.037*i-.015,.072,-.05],[.037*i,.092,-.018],[.037*i+.013,.079,.018]],.007,5)
   }else if(name==='wound'){
-   for(let i=0;i<5;i++)b.tube('plain',i%2?0xcabfa2:0xf5edd3,[[0,-.066+i*.03,0],[0,-.026+i*.03,0]],.066-i*.002,12)
-   b.round('plain',0xf1e8c9,.045,-.004,-.036,.031,.028,.028,8)
-   b.tube('plain',0xefe3c7,[[.045,-.01,-.036],[.072,-.078,-.022],[.086,-.115,-.023]],.013,6)
+   for(let i=0;i<5;i++)b.tube('plain',i%2?0xcabfa2:0xf5edd3,[[0,-.066+i*.03,0],[0,-.026+i*.03,0]],.087-i*.002,12)
+   b.round('plain',0xf1e8c9,.066,-.004,-.049,.031,.028,.028,8)
+   b.tube('plain',0xefe3c7,[[.066,-.01,-.049],[.092,-.078,-.041],[.11,-.115,-.025]],.013,6)
   }else if(name==='smother'||name==='reef'){
    // Drooping folds between the two fists. The soaked wool is striped,
    // the reefed canvas much lighter with a bolt rope along the edge.
@@ -553,8 +579,8 @@ function tool(name){
     b.round('plain',0xb9a781,e*.124,.02,0,.052,.075,.11)
     b.round('plain',0xa95623,e*.124,.095,0,.094,.002)
    }
-  }else if(name==='sponge'){
-   b.tube('plain',0xb28655,[[0,0,.34],[0,0,-.93]],.021,8)
+  }else if(name==='sponge'||name==='shortSponge'){
+   b.tube('plain',0xb28655,[[0,0,name==='shortSponge'?.114:.34],[0,0,-.93]],.021,8)
    for(let i=0;i<7;i++)b.tube('plain',i%2?0x616050:0xa6997e,[[0,0,-.78-i*.027],[0,0,-.81-i*.027]],.068,9)
   }else if(name==='load'){
    b.round('plain',0x353331,0,-.073,0,.026,.033,.062)
@@ -584,10 +610,9 @@ function carry(b,name,joint,x,y,z,tilt=0,turn=0,roll=0,size=1){
  return grip
 }
 const carried={
- fish:['rod','hand1',0,-.22,0,-2.1],
- hammer:['hammer','hand1',0,-.07,0,-1.75,pi/2],read:['ledger','hand1',-.036,-.08,-.012,.1],
- eat:['spoon','hand1',0,0,-.1,pi,0,pi/2],cook:['pan','hand1',0,-.02,.17,1.05]
+ fish:['rod','hand1',0,-.22,0,-2.1],eat:['spoon','hand1',0,0,-.1,pi,0,pi/2]
 }
+const sharedTool={tune:'lute',cook:'pan',read:'books',hammer:'hammer'}
 const actions={duck:'crouch',rescue:'shout',fish:'angle',wait:'watch'}
 const handTools=new Set(['paint','stone','wash','splice','canvas','stoke','meal','sponge','load','cards','deal'])
 function crouch(b,drop){
@@ -645,16 +670,19 @@ function work(p,q,t,far){
   }else if(show==='eat'){
    p.gear=carry(b,...carried.eat)
    g.add(p.other=single('bowl'));p.other.position.set(-.062,.73,-.39)
-  }else if(show==='cook'){
-   p.gear=carry(b,...carried.cook);p.other=carry(b,'spoon','hand-1',0,0,-.12,pi,0,pi/2)
+  }else if(sharedTool[show]){
+   const name=sharedTool[show]
+   p.gear=single(name==='books'?'ledger':name)
+   p.gear.matrixAutoUpdate=false;p.gear.matrix.copy(grasped(name))
+   const joint=show==='tune'?b.chest:b.hand1
+   joint.add(p.gear)
+   if(show==='cook')p.other=carry(b,'spoon','hand-1',0,0,-.12,pi,0,pi/2)
   }else if(show==='powder'||show==='pump'||show==='relay'||show==='douse'||show==='lamp'){
    g.add(p.gear=single(show==='powder'?'keg':show==='lamp'?'shiplamp':'bucket'))
    p.gear.scale.setScalar(show==='powder'?.4:.88)
    if(show==='lamp')p.gear.add(tool('wick'))
   }else if(show==='caulk'){
    p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
-  }else if(show==='tune'){
-   b.chest.add(p.gear=single('lute'));p.gear.matrixAutoUpdate=false;p.gear.matrix.copy(grasped('lute'))
   }else if(carried[show])p.gear=carry(b,...carried[show])
   if(show!=='cards'&&show!=='cask'){
    p.gear?.traverse(noShadow);p.other?.traverse(noShadow)
@@ -778,7 +806,7 @@ function work(p,q,t,far){
   grip(1,.18,1.17,-.38,1,0,0)
   grip(-1,x,1.17+.053*cos(t*3.38),-.36+.076*tuck,.3,0,-1)
  }else if(job==='stoke'||job==='meal'){
-  const toss=job==='stoke'?smoothstep(sin(t*1.6),.16,.89):0
+  const toss=job==='stoke'&&q.down==null?smoothstep(sin(t*1.6),.16,.89):0
   b.chest.rotation.x=-.12-.3*toss;b.head.rotation.x=-.26
   const y=1.05-.21*toss,z=-.38-.19*toss
   if(q.below&&job==='stoke')crouch(b,.38*toss)
@@ -794,12 +822,19 @@ function work(p,q,t,far){
  }else if(job==='pump'||job==='douse'){
   const tip=.5+.5*sin(t*(job==='pump'?2.41:3.12)),y=.16+.65*tip
   crouch(b,.31*(1-tip));b.chest.rotation.x-=.6-.53*tip;b.head.rotation.x=-.3
-  p.gear.position.set(.16,y,-.45);p.gear.rotation.x=-1.4*tip
-  for(const e of sides)grip(e,.16+.085*e,y+.45*cos(1.4*tip),-.45-.45*sin(1.4*tip),1,0,0)
+  // Tip the pail about the two hands on the rim. At full reach the
+  // shoulders decide how far over the side the crew can throw the water.
+  const a=1.4*tip
+  for(const e of sides)grip(e,.064+.146*e,y+.24+.062*tip,-.485-.084*tip,0,0,1)
+  const m=p.gear
+  m.rotation.x=-a
+  m.position.copy(fist(b,1)).add(fist(b,-1)).multiplyScalar(.5)
+  m.position.y-=.24*cos(a);m.position.z+=.24*sin(a)
  }else if(job==='lamp'){
   const search=smoothstep(sin(t*.83),.26,.93),y=.72+.52*search,z=-.24-.23*search
-  p.gear.position.set(.27,y,z);grip(1,.27,y+.43,z,1,0,0)
   b.head.rotation.y=.61*sin(t*.55);b.chest.rotation.y=.24*sin(t*.55)
+  grip(1,.27,y+.43,z,1,0,0)
+  p.gear.position.copy(fist(b,1));p.gear.position.y-=.43
   if(search)grip(-1,-.16,1.09+.63*search,-.26,1,0,0)
  }else if(job==='haul'||job==='weigh'||job==='moor'||job==='lash'){
   const u=.5+.5*sin(q.pull??q.time*3.4),y=.9+.32*u,z=-.33-.12*u
@@ -875,7 +910,7 @@ function work(p,q,t,far){
    const laugh=smoothstep(q.since,4,5)*(1-smoothstep(q.since,5,6))
    b.chest.rotation.x+=.13*laugh*sin(t*13);b.head.rotation.x+=.26*laugh
    if(b.jaw)b.jaw.rotation.x-=.16*laugh
-  }else if(job==='caulk'||carried[job]){
+  }else if(job==='caulk'||carried[job]||sharedTool[job]){
    p.grasp(1,.95);p.grasp(-1,.85)
   }
  }
@@ -960,7 +995,7 @@ function cabinPose(p,q,t,grip){
  }else if(job==='study'){
   b.head.rotation.x=-.31;b.chest.rotation.x=-.18
   for(const e of sides)point(e,.118*e,.91,-.33)
-  m.rotation.set(0,pi/2,.17);m.position.set(0,.81,-.34);m.scale.setScalar(.78)
+  m.rotation.set(-.71,pi/2,0);m.position.set(0,.824,-.267);m.scale.setScalar(.78)
  }else if(job==='apple'||job==='log'||job==='chart'||job==='prize'||job==='course'||job==='reckon'){
   const check=habit*(job==='prize'||job==='apple'?1:0),z=job==='course'?-.52:-.441
   b.chest.rotation.x=(sit?-.32:-.77)+.17*check

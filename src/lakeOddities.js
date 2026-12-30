@@ -85,23 +85,31 @@ function laundry(b,palette){
   b.round('plain',cream,f*2.02,3.61,0,.064,.15)
  }
  line.cord([[-2.02,0,0],[0,-.08,0],[2.02,0,0]],.022)
- const strip=(x,y,w,h,colour,tilt=0)=>{
-  const point=(u,v)=>[x+w*u+tilt*v,y-h*v,.056*sin(13*(x+u*w)+v)*(.36+v)]
-  for(let j=0;j<6;j++){
-   const u=j/6-.5,v=u+1/6,a=point(u,0),c=point(v,0),d=point(v,1),e=point(u,1)
-   line.face('washing',colour,e,d,c,a,1,[0,1,1,1,1,0,0,0])
-   line.face('washing',colour,a,c,d,e,.9,[0,0,1,0,1,1,0,1])
+ // A seam needs the same points and the same wind weight on both
+ // sides. Even a small difference opens a strip of sky at the cuff.
+ const cloth=(x,half,top,bottom,band,colour,hem,tilt=0)=>{
+  const point=(u,h)=>{
+   const X=x+half*u+tilt*(h-top)/(bottom-top)
+   return [X,-h,.054*sin(13*X+h)*(.38+h*.42)]
+  }
+  const row=(u,v,h,k,dye)=>{
+   const a=point(u,h),c=point(v,h),d=point(v,k),e=point(u,k)
+   const H=h*.59,K=k*.59
+   line.face('washing',dye,e,d,c,a,1,[u,K,v,K,v,H,u,H])
+   line.face('washing',dye,a,c,d,e,.9,[u,H,v,H,v,K,u,K])
+  }
+  const n=Math.round(half*20)
+  for(let i=-n;i<n;i++){
+   row(i/n,(i+1)/n,top,band,colour)
+   row(i/n,(i+1)/n,band,bottom,hem)
   }
  }
  for(const f of sides){
   for(const x of [.46,.17,1.19,1.61])line.box('oak',honey,f*x,-.16,.014,.053,.23,.067)
-  strip(f*.302,-.61,.49,1.21,red,.118*f)
-  strip(f*.42,-1.82,.49,.15,cream)
-  strip(f*1.4,-.042,.59,.96,cream)
-  strip(f*1.4,-1,.59,.083,blue)
+  cloth(f*.3,.25,.59,1.97,1.82,red,cream,.118*f)
+  cloth(f*1.4,.295,.042,1.083,1,cream,blue)
  }
- strip(0,-.08,1.16,.55,red)
- strip(0,-.065,1.19,.093,cream)
+ cloth(0,.6,.065,.59,.158,cream,red)
  for(const f of sides)line.box('plain',cream,f*.405,-.31,.062,.069,.069,.033)
  b.round('oak',honey,-1.23,.4,.51,.34,.47,.435)
  for(const y of [.46,.77])b.round('plain',iron,-1.23,y,.51,.37+(y-.46)*.2,.042)
@@ -246,13 +254,9 @@ export function buildOddity(m,palette){
   dispose(root)
  }}
 }
-export function updateOddity(e,at,t,wave,g){
+export function updateOddity(e,at,t,wave){
  const {vis,m}=e,{root}=vis
  root.position.set(at.x,wave?.(at.x,at.z)??0,at.z)
  root.rotation.set(.052*cos(1.8*t),-at.yaw+.09*sin(t*.67),.068*sin(t*1.72),'YXZ')
  vis.move(m.state==='acted'?t-m.actAt:-1,t)
- if(m.kind==='laundry'&&at.speed&&t>e.rippleAt){
-  e.rippleAt=t+.64
-  for(const f of sides)g.ripple?.(at.x+f*1.9*cos(at.yaw)-sin(at.yaw),at.z+f*1.9*sin(at.yaw)+cos(at.yaw),.5)
- }
 }
