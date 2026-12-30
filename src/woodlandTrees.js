@@ -78,6 +78,7 @@ export function tube(mesh,points,radii,sides,tint,flute=false,rooted=true,bark=n
 // Every spray used to be lit as a curled sheet of its own, and a crown of them
 // looked like cut paper. Now it takes its light as a piece of the whole: round
 // the crown, round its own bough, and darker the deeper in it hangs.
+const tipWidth=[.92,.79,.89,.84,.92,.84,.84,.78,.7,1,.89,1,.94,.67,.94,.88]
 const rolled=(side,roll)=>side.clone().multiplyScalar(cos(roll)).addScaledVector(up,sin(roll))
 // plain: the same spray in the plainer model, [to, across, width, bow, steps], or
 // nothing where that one does without it and it draws in to its twig.
@@ -88,13 +89,10 @@ function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,
   const lo=Math.floor(t*steps+1e-6)/steps,hi=min(1,lo+1/steps),f=hi>lo?(t-lo)/(hi-lo):0,at=u=>4*bow*u*(1-u)-(sag?width*sag*u*u:0)
   point.lerpVectors(from,to,t).addScaledVector(across,.5*edge*width);point.y+=at(lo)*(1-f)+at(hi)*f;return point
  }
+ // Cut away the clear corners of each spray sheet. A straight taper
+ // lands every rung on the same edge as the next plainer model.
  for(let j=0;j<=steps;j++){
-  const t=j/steps
-  // Cut away clear corners of the atlas. Preserve the UVs across the
-  // narrower tip and leave room for fans on the nearest white pine.
-  const tip=form===9||form===11||form===14||form===12?.94:form===2?.89:.81
-  const top=steps===1?tip:form===0||form===4?.67:.57
-  const side=j===steps?top:j===0&&steps>1?.89:1
+  const t=j/steps,side=1+(tipWidth[form]-1)*t
   for(const edge of [-side,side]){
    const point=set(V(),to,across,width,bow,steps,t,edge)
    q.set((point.x-crown.x)/crown.r,(point.y-crown.y)/crown.h,(point.z-crown.z)/crown.r)
