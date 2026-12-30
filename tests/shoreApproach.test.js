@@ -9,6 +9,34 @@ import {roadMap} from '../src/roads.js'
 import {Mason} from '../src/portsMason.js'
 import {deck} from '../src/portsQuay.js'
 
+test('the wash reaches granite beside landings without covering named beaches or marsh',()=>{
+ const chart=loadAtlas(),a=new Uint8Array(4),b=new Uint8Array(4)
+ const edge=(x,z)=>{
+  dressPoint(a,b,0,x,z,chart.height(x,z),chart.country)
+  return {rock:128-b[3],sand:b[0]-128,marsh:a[0]}
+ }
+ for(const [x,z] of [[36967,3783],[-19701,-736],[-25290,2740],[-26332,1872]]){
+  const {rock,sand}=edge(x,z)
+  assert.equal(sand,0)
+  assert.ok(rock>65,[x,z,rock])
+ }
+ for(const [x,z] of [[7704,5105],[25945,-3920]]){
+  const {sand,rock}=edge(x,z)
+  assert.ok(sand>100&&rock<=0)
+ }
+ const {marsh,rock}=edge(-33703,678)
+ assert.ok(marsh>200&&rock<=0)
+})
+
+test('the meadow above the reeds continues into pockets of soil on the rocky bank',()=>{
+ const chart=loadAtlas(),c=chart.country
+ for(const [x,z] of [[-19701,-736],[-19703,-737],[-19704,-737]]){
+  const y=chart.height(x,z)
+  assert.ok(undergrowth(c,x,z,y,false,.36,.5,.25))
+  assert.ok(['bent','sedge','bluejoint'].includes(herbNames[plant.kind]))
+ }
+})
+
 test('the grain and its furrows end inland of the Veuve River',()=>{
  const chart=loadAtlas(),c=chart.country,a=new Uint8Array(4),b=new Uint8Array(4)
  const sample=z=>{
