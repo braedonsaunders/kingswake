@@ -88,6 +88,36 @@ for(const o of bridges){
  const R=o.long/2+12
  for(let i=cell(o.x-R);i<=cell(o.x+R);i++)for(let j=cell(o.z-R);j<=cell(o.z+R);j++)put(marine,key(i,j),o)
 }
+// Chart legs can be kilometres long. A sounding under a fixed approach
+// says nothing about the mast. Lead the pilot through the two towers,
+// with enough straight water on either side to finish the turn.
+export function fairways(start,path,beam,clear){
+ const route=[]
+ let from=start
+ for(const to of path){
+  const cuts=[]
+  for(const o of crossings){
+   const a=relative(o,from),b=relative(o,to)
+   if(a.across*b.across>0||a.across===b.across)continue
+   const t=a.across/(a.across-b.across),u=a.along+t*(b.along-a.along)
+   if(u< -o.mid-beam||u>o.long-o.mid+beam)continue
+   const slope=abs((a.along-b.along)/(a.across-b.across))
+   if(abs(u)+beam*.5+6*slope<o.radius-3)continue
+   cuts.push({t,o,a,b})
+  }
+  for(const {o,a,b} of cuts.sort((p,q)=>p.t-q.t)){
+   const {x,z,a:yaw}=o.channel
+   const mark=d=>({x:x+cos(yaw)*d,z:z-sin(yaw)*d})
+   const approach=mark(max(-45,min(45,a.across*.66)))
+   const exit=mark(max(-45,min(45,b.across*.66)))
+   if(!clear(route.at(-1)||from,approach)||!clear(approach,exit)||!clear(exit,to))return []
+   route.push(approach,exit)
+  }
+  route.push(to)
+  from=to
+ }
+ return route
+}
 export function bridgeBarriers(x,z,reach,w,visit,planning=false){
  const seen=new Set()
  for(let i=cell(x-reach);i<=cell(x+reach);i++)for(let j=cell(z-reach);j<=cell(z+reach);j++){
