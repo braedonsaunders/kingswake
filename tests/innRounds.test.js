@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
+import {streetPeople} from '../server/citizens.js'
 import {district} from '../shared/streets.js'
 import {rounds} from '../shared/rounds.js'
 import {attend} from '../shared/attend.js'
@@ -46,6 +47,38 @@ test('one round per resident, through the inn door and back home before 1700',()
   }
   const gale=weatherAt(1330,port.landX,port.landZ).storm>.65
   assert.ok(visitors.size>=(gale?3:6)&&visitors.size<=10,port.id+' '+visitors.size)
+ }
+})
+
+test('the street and the inn share a single position for each visitor, including in rain',()=>{
+ const d=district(atlas,shores.west),r=rounds(d)
+ const wet=Array.from({length:40},(_,n)=>n*2400+1420).find(t=>weatherAt(t,d.port.landX,d.port.landZ).rain>.5)
+ assert.ok(wet)
+ for(const time of [1290,1360,1420,1500,1590,1610,1700,wet]){
+  const w={time,province:{justice:{}}},people=streetPeople(d,w)
+  for(const {k,index,kind} of r.who){
+   if(kind==='guard')continue
+   const key=townKey(d.port.id,index),p=errandPose(d,w,key,r,k,index,'sailor'),matches=people.filter(q=>q.key===key)
+   assert.equal(matches.length,p?1:0,key)
+   if(p){
+    const q=d.world(p.x,p.z)
+    assert.equal(matches[0].x,q.x)
+    assert.equal(matches[0].z,q.z)
+   }
+  }
+ }
+})
+
+test('the last turn to the front wall at Tarn clears the door frame',()=>{
+ const d=district(atlas,shores.tarn),r=rounds(d)
+ for(const {k,kind} of r.who){
+  if(kind==='guard')continue
+  for(let time=1280;time<=1420;time+=.05){
+   const p=r.at(k,time)
+   if(!p?.supper)continue
+   const q=d.world(p.x,p.z)
+   assert.ok(!d.blocked(q.x,q.z),k+' at '+time)
+  }
  }
 })
 

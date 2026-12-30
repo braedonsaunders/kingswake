@@ -245,11 +245,20 @@ export function rounds(d){
  }
  const inn=d.lots.find(l=>l.room),doors=ok.filter(p=>p.act==='knock')
  let places,visits,night,year
- function homeward(a){
+ // A straight last step from the street to a spot by the front wall
+ // can cut through the jamb. Turn only after clearing the doorway.
+ const inside=inn&&{x:inn.x,z:inn.z+inn.d/2-1.35}
+ function viaDoor(a,b){
+  const first=way(map,a,inside),last=way(map,inside,b)
+  if(!first||!last)return null
+  const points=first.points.concat(last.points.slice(1)),run=first.run.concat(last.run.slice(1).map(n=>n+first.length))
+  return {points,run,length:run.at(-1)}
+ }
+ function homeward(a,route=(a,b)=>way(map,a,b)){
   const gap=b=>hypot(b.x-a.x,b.z-a.z)
   for(const q of [...doors].sort((p,q)=>gap(p)-gap(q)).slice(0,6)){
    if(inn&&hypot(q.x-inn.x,q.z-inn.z-inn.d/2)<1.7)continue
-   const r=way(map,a,q)
+   const r=route(a,q)
    if(r?.length)return r
   }
  }
@@ -276,8 +285,8 @@ export function rounds(d){
    if(hour<=start)return errand(k,now,shops)
    if(w.evening!==evening||w.visit!==visit){
     const a=errand(k,evening*2400+start,shops)
-    w.out=visit&&way(map,a,visit.p)
-    w.back=w.out&&homeward(visit.p)
+    w.out=visit&&viaDoor(a,visit.p)
+    w.back=w.out&&homeward(visit.p,viaDoor)
     if(w.back){
      w.arrive=max(1290,min(1420,start+w.out.length/1.32))
      w.leave=min(1600,max(1421,w.arrive+visit.stay),1699-w.back.length/1.32)
