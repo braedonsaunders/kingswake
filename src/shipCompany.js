@@ -160,12 +160,23 @@ export function company(root,s,k,deck,detail,wheel){
   }else visiting=false
   if(host?.goose&&!host.hidden&&far<=half+12){
    if(!goose){
-    goose=single('goose');goose.scale.setScalar(.703)
+    goose=tool('gander')
+    goose.neck=tool('neck');goose.bill=tool('bill')
+    goose.add(goose.neck);goose.neck.add(goose.bill)
+    goose.neck.position.set(0,.194,-.122)
+    goose.bill.position.set(0,.286,-.088)
     root.add(goose)
    }
    const a=host.goose,peck=(host.job==='feed'||host.peck)?.5+.5*sin(t*5.3):0
-   goose.position.set(a.x-.093*peck,a.y,a.z-.074*peck)
-   goose.rotation.set(.51*peck,pi+.51+.22*sin(t*1.47),.061*sin(t*3.5),'YXZ')
+   // Two indignant calls whenever the governor stops feeding him.
+   const phase=t%18,cry=phase>=14.08&&phase<14.83?(phase-14.08)%.4:1
+   const gape=cry<.31?sin(pi*cry/.31):0
+   if(gape&&!goose.calling&&far<15)honk(list?.sound,far)
+   goose.calling=gape>0
+   goose.position.set(a.x,a.y,a.z)
+   goose.rotation.y=.82+.17*sin(t*1.31)
+   goose.neck.rotation.set(.21*gape-1.12*peck,.32*sin(t*2),.084*cos(t*3),'YXZ')
+   goose.bill.rotation.x=-gape*.52
    goose.visible=goose.matrixWorldAutoUpdate=true
   }else if(goose)goose.visible=goose.matrixWorldAutoUpdate=false
   changeWatch(s,t,watch,o)
@@ -268,7 +279,29 @@ const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
 function tool(name){
  if(!tools.has(name)){
   const b=new Mason()
-  if(name==='telltale'){
+  if(name==='gander'){
+   for(const e of sides){
+    b.tube('plain',0xe38825,[[e*.056,.012,0],[e*.056,.15,0]],.013,7)
+    b.round('plain',0xf0982e,e*.056,.015,-.033,.036,.013,.059,9)
+   }
+   b.round('plain',0xfffdf2,0,.163,0,.111,.114,.197,18)
+   b.tube('plain',0xf3f2e8,[[0,.176,.092],[0,.195,.17],[0,.25,.26]],u=>.075-.063*u,10)
+   for(const e of sides){
+    b.round('plain',0xdcdedb,e*.083,.188,.023,.045,.08,.158,14)
+    for(let j=0;j<4;j++)b.round('plain',j%2?0xecebdf:0xfbf8ed,e*(.108-.005*j),.153+j*.021,.072+.014*j,.016,.023,.10,9)
+   }
+  }else if(name==='neck'){
+   b.tube('plain',0xfffced,[[0,-.033,0],[0,.042,-.025],[0,.11,-.03],[0,.194,-.016],[0,.27,-.034],[0,.308,-.05]],u=>.041+.028*(1-u)**4,14)
+   b.round('plain',0xfffdf3,0,.303,-.056,.053,.058,.072,16)
+   b.round('plain',0xf89523,0,.294,-.134,.031,.02,.056,11)
+   for(const e of sides){
+    b.round('plain',0x241a14,e*.049,.317,-.083,.009,.01,.01,9)
+    b.round('plain',0xffffff,e*.056,.321,-.086,.003,.003,.003,7)
+    b.round('plain',0x6d431a,e*.021,.308,-.139,.004,.003,.008,7)
+   }
+  }else if(name==='bill'){
+   b.round('plain',0xb64a0f,0,-.011,-.045,.029,.011,.051,10)
+  }else if(name==='telltale'){
    b.tube('plain',0x8e5728,[[0,-.075,0],[0,.15,0]],.008,6)
    for(const e of sides)b.tube('plain',e>0?0xc13b24:0xe6c381,[[0,.09+e*.043,0],[.081,.08+e*.04,-.02],[.16,.04+e*.036,.023],[.273,.058+e*.034,.05]],.012,5)
   }else if(name==='dividers'){
@@ -631,6 +664,20 @@ function work(p,q,t,far){
    p.grasp(1,.95);p.grasp(-1,.85)
   }
  }
+}
+
+function honk(sound,far){
+ if(!sound?.fx||sound.options.mute||sound.ctx.state!=='running')return
+ const c=sound.ctx,t=c.currentTime,reed=c.createOscillator(),beak=c.createBiquadFilter(),level=c.createGain()
+ reed.type='sawtooth';reed.frequency.setValueAtTime(314,t)
+ reed.frequency.linearRampToValueAtTime(414,t+.063)
+ reed.frequency.exponentialRampToValueAtTime(261,t+.31)
+ beak.type='bandpass';beak.frequency.value=1190;beak.Q.value=3
+ level.gain.setValueAtTime(0,t)
+ level.gain.linearRampToValueAtTime(.088*(1-far/15),t+.04)
+ level.gain.exponentialRampToValueAtTime(.00001,t+.315)
+ reed.connect(beak).connect(level).connect(sound.fx)
+ reed.start(t);reed.stop(t+.32)
 }
 
 // The steward knows one little dance. The two hands and the hammers
