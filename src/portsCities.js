@@ -83,6 +83,9 @@ function district(s,scene,chart,palette,stage,quality){
   row.lots.push(b)
   if(b===clock)clockRow=row
  }
+ // Give the boat time to warm the joinery before the shops come into view.
+ // A wider return band keeps a turn at the harbour mouth from rebaking it.
+ for(const row of rows)row.start=Math.max(row.range*1.24,row.near?340:row.inside||row.stock?260:0)
  function* raise(row){
   const split=row.sky||row.ground||row.front,m=split?blocks():new Mason()
   if(s.rails){
@@ -106,7 +109,7 @@ function district(s,scene,chart,palette,stage,quality){
    if(b.tower&&!materials.leadlight){windows(materials);yield}
    publicInside(m.at(b.x-s.x,b.y,b.z-s.z,b.a),b,s.vote)
   }else if(row.bell||row.clapper){
-   materials.gilt??=gilt()
+   if(!materials.gilt){materials.gilt=gilt();yield}
    const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a).at(0,0,8)
    if(row.clapper)tongue(f)
    else bell(f)
@@ -120,77 +123,101 @@ function district(s,scene,chart,palette,stage,quality){
   }else{
    if(row.front&&!materials.letters){materials.letters=signSheet(s);yield}
    if(row.near){
-    materials.boards??=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
-    materials.letters??=signSheet(s)
-    materials.gilt??=gilt()
-    yield
+    if(!materials.boards){
+     materials.boards=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
+     yield
+    }
+    if(!materials.letters){materials.letters=signSheet(s);yield}
+    if(!materials.gilt){materials.gilt=gilt();yield}
    }
    for(const b of row.lots||s.lots){
     if(b.plot.gone)continue
     const f=m.at(b.x-s.x,b.y,b.z-s.z,b.a)
-    if(row.near){facade(f,b,true);if(b.mark)inside(f,b)}
-    else if(row.front)facade(f,b,false,s.vote)
+    if(row.near){
+     facade(f,b,true)
+     if(b.mark){yield;inside(f,b)}
+    }else if(row.front)facade(f,b,false,s.vote)
     else shell(f,b)
     yield
    }
   }
+  yield
   const made=split?yield* m.finish(materials):m.finish(materials)
+  row.made=made;made.visible=false
+  yield
   for(const air of atmosphere(m.fx))made.add(air)
   root.add(made)
   made.updateWorldMatrix(true,true)
-  row.made=made;made.visible=false
   if(stage){
    const still=[],shelves=[]
    made.traverse(m=>{
     if(m.userData.goods)shelves.push(m)
     else if(solid(m))still.push(m)
    })
-   row.handles=stageSet(stage,quality,still,shelves)
-   row.handles.show(false)
+   // Stage a few meshes per turn. Keep the whole row hidden until the
+   // last parcel has uploaded, even when arriving straight from a save.
+   row.parts=[]
+   for(let i=0;i<still.length;i+=6){
+    yield
+    const part=stageSet(stage,quality,still.slice(i,i+6),[])
+    part.show(false)
+    row.parts.push(part)
+   }
+   if(shelves.length){
+    yield
+    const part=stageSet(stage,quality,[],shelves)
+    part.show(false)
+    row.parts.push(part)
+   }
   }
  }
  function release(row){
-  row.handles?.remove()
+  if(row.parts)for(const part of row.parts)part.remove()
   row.made?.traverse(o=>{if(o.release)o.release();else if(!o.isGoods)o.geometry?.dispose()})
   row.made?.removeFromParent()
-  row.handles=row.made=row.job=null
+  row.parts=row.made=row.job=null
+  row.ready=false
  }
  return {root,people,square,market,shops,rooms,civic,rows,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
-   if(min(d,ahead)>row.range*1.35){
+   if(min(d,ahead)>row.start*(row.job||row.made?1.13:1)){
     row.wanted=false
     if(row.job||row.made)release(row)
     continue
    }
    row.wanted=d<row.range&&(!row.clapper||rung)
-   if(!row.made){
+   if(row.job||!row.made){
     row.job??=raise(row)
     jobs.push(row)
+    if(row.sky)connected=false
+    continue
    }
-   const ready=!!row.made&&row.handles?.ready!==false
-   const show=ready&&connected&&row.wanted
-   if(row.made)row.made.visible=show
-   row.handles?.show(show)
+   if(!row.ready)row.ready=!row.parts||row.parts.every(p=>p.ready)
+   const show=row.ready&&connected&&row.wanted
+   if(row.made.visible!==show){
+    row.made.visible=show
+    if(row.parts)for(const part of row.parts)part.show(show)
+   }
    if(row===rows[0])connected=show
   }
+  let harnessed=false
   for(const q of s.squares)if(q.team&&!q.plot.gone){
    const d=range(q,eye),show=connected&&rows[1].made?.visible&&d<175
    for(const [i,o] of q.team.entries()){
     let horse=teams.get(o)
-    if(!show){
-     if(horse)horse.group.visible=false
-     continue
-    }
     if(!horse){
+     if(d>320||harnessed)continue
+     harnessed=true
      horse=makeBeast('horse',{seed:.32+i*.46})
      horse.tack=dressHorse(horse,false)
      horse.group.position.set(q.x-s.x+o.x,chart.height(q.x+o.x,q.z+o.z)+.07,q.z-s.z+o.z)
      teams.set(o,horse)
      root.add(horse.group)
     }
-    horse.group.visible=true
+    horse.group.visible=!!show
+    if(!show||Math.abs(time-horse.last)<(d>50?.1:d>25?.04:0))continue
     horse.update(time+6*i,min(.1,Math.abs(time-(horse.last??time))),0,{look:.37*Math.sin(time*.57+3*i)},d)
     horse.last=time
     horse.tack(d)
@@ -273,7 +300,14 @@ function assembly(s,site,throng,chart,eye,time,steam){
  }
  for(const q of s.squares)if(!q.plot.gone&&range(q,eye)<92&&q.ward!==3){
   promenade(q,time,night,(id,p,a,as,held)=>{
-   p.y=chart.height(p.x,p.z)+.06
+   if(range(eye,p)>66)return
+   // The paving changes slowly. Follow the walker every frame, but
+   // sample the grade again only after another quarter metre.
+   const hand=site.square.get(id)
+   if(hand?.pavedX===undefined||Math.abs(p.x-hand.pavedX)+Math.abs(p.z-hand.pavedZ)>.25){
+    p.y=chart.height(p.x,p.z)+.06
+    if(hand){hand.pavedX=p.x;hand.pavedZ=p.z}
+   }else p.y=hand.y
    place(id,p,a,as,'walk',held)
   })
  }
@@ -303,11 +337,12 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock,g)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam)
    if(s.house||s.rails)continue
-   if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
-   if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock)
+   if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
+   if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }
   if(!jobs.length)return
-  const stop=performance.now()+.8
+  jobs.sort((a,b)=>Number(b.wanted)-Number(a.wanted))
+  const stop=performance.now()+.65
   for(const row of jobs){
    while(!row.job.next().done)if(performance.now()>=stop)return
    row.job=null
