@@ -7,6 +7,9 @@ import {sunMaps} from './light.js'
 export function holdStage(){
  const scene=new T.Scene(),rig=new T.Group(),camera=new T.PerspectiveCamera()
  const key=new T.DirectionalLight(),fill=new T.HemisphereLight()
+ // The view model never casts into the world. It can still stand
+ // in the shade of a mast or pass beneath an overhanging roof.
+ key.userData.held=true
  key.castShadow=true
  key.shadow.map=sunMaps.near
  key.shadow.mapSize.set(2048,2048)
@@ -46,7 +49,7 @@ export function holdStage(){
   }else swayed.identity()
   held=own
   // Hands are always read against the ground, so give them a little more sky.
-  fill.intensity=fillLight.intensity*1.5+.1
+  fill.intensity=fillLight.intensity*(1.5-.25*(u.clearDay?.value||0))+.1
   if(u.underground){
    fill.color.lerp(flame,u.underground);fill.groundColor.lerp(earth,u.underground)
    fill.intensity+=u.underground*(u.beltLight?1.38:-.1)

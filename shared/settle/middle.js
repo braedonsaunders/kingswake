@@ -4089,5 +4089,89 @@ export default [
     }
    }
   ]
+ },
+ {id:'hwy17-honesty-pie-box',size:'stop',kind:'Roadside curiosity',on:'road',
+  name:'The Honesty Pie-Safe',x:-10659,z:-17701,yaw:-3.126,r:16,
+  text:'A whitewashed screened wooden pie-safe rests atop a granite plinth beside Highway 17, guarded only by a chained red coffee can, a brass dinner triangle, and a suspiciously large pinecone.',
+  props:[
+   {id:'piesafe',type:'sign',custom:'honesty-pie-safe',x:0,z:0,a:0}
+  ],
+  paths:[[0,5,0,1.4,1.5]],
+  finds:[
+   {id:'honesty-blueberry-tart',x:0.2,z:0.4,y:1.0,label:'Check the lower tin-screen shelf of the pie-safe',
+    text:'Wrapped neatly in waxed brown paper beside the bear’s shiny pinecone sit a fresh blueberry grunt, a handful of wild berries, and two nickels left as change.',
+    give:{grunt:1,berries:2,gold:1}}
+  ],
+  doings:[
+   {id:'ring-pie-triangle',do:'ring',x:-.6,z:1.2,reach:3.2,sound:'bell',shared:true,flag:'hwy17-honesty-pie-box.ring',
+    label:'Strike the brass pie-safe dinner triangle',
+    lines:[
+     'A bright silver ring carries across the roadside alders. Nobody comes out of the woods to make change, though a jay answers twice from a spruce top.',
+     'The sign above the screened door reads: BLUEBERRY PIES: 5¢. BEAR PAID WITH A PINECONE (PLEASE KEEP THE CHANGE).'
+    ]}
+  ]
+ },
+ {id:'hwy17-wrong-way-signpost',size:'stop',kind:'Roadside curiosity',on:'road',
+  name:'The Overly Honest Fingerpost',x:-9962,z:-17666,yaw:-0.393,r:16,
+  text:'A tall whitewashed roadside fingerpost bristles with contradictory painted arrow blades pointing toward Sturgeon Falls, mosquitoes, blackflies, and a good place to turn around two hundred yards back.',
+  props:[
+   {id:'fingerpost',type:'sign',custom:'overly-honest-fingerpost',x:0,z:0,a:0}
+  ],
+  paths:[[0,5,0,1.4,1.5]],
+  finds:[
+   {id:'fingerpost-compass',x:0.2,z:0.3,y:.5,label:'Check the hollow knot at the foot of the fingerpost',
+    text:'Wedged inside the granite base socket are a brass pocket compass stubbornly pointing straight at Verner, an ink bottle, and two silver coins.',
+    give:{gold:2,ink:1}}
+  ],
+  doings:[
+   {id:'spin-fingerpost',do:'signal',x:0,z:1.2,reach:3.2,sound:'wood',shared:true,flag:'hwy17-wrong-way-signpost.spin',
+    label:'Spin the loose red Adventure arrow at the top',
+    lines:[
+     'The loose top blade whirls four full turns on its iron spindle before settling dead-on toward a promising clump of tag alders.',
+     'Every other arm remains brutally candid: STURGEON FALLS: 6 MI (OR 412 MI IF YOU MISS THE TURN).'
+    ]}
+  ]
+ },
+ {id:'hwy17-tin-telephone-booth',size:'stop',kind:'Roadside curiosity',on:'road',
+  name:'The Wire-Less Ottawa Telephone',x:-9361,z:-17303,yaw:-0.561,r:16,
+  text:'An oak magneto crank telephone hangs at chest height on a solitary cedar telegraph pole beside Highway 17, trailing two feet of coiled copper wire that ends cleanly in mid-air.',
+  props:[
+   {id:'phone',type:'sign',custom:'wireless-ottawa-phone',x:0,z:0,a:0}
+  ],
+  paths:[[0,5,0,1.4,1.5]],
+  finds:[
+   {id:'phone-coin-return',x:0,z:0.4,y:1.1,label:'Feel inside the brass telephone coin return',
+    text:'Three bright nickels clink out of the brass cup along with a folded telegraph blank reading: LINE STOPPED AT MILE 9, PLEASE USE LOUDER VOICE.',
+    give:{gold:3}}
+  ],
+  doings:[
+   {id:'crank-ottawa-phone',do:'ring',x:0,z:1.2,reach:3.2,sound:'bell',shared:true,flag:'hwy17-tin-telephone-booth.crank',
+    label:'Crank the brass magneto three times and shout east',
+    lines:[
+     'The twin brass bells jangle briskly while the two-foot stub of coiled copper wire vibrates heroically against empty Nipissing air.',
+     'Nobody answers from Ottawa, which saves you at least forty minutes of parliamentary paperwork.'
+    ]}
+  ]
+ },
+ {id:'hwy17-tall-mailbox',size:'stop',kind:'Roadside curiosity',on:'road',
+  name:'The Four-Metre Bear-Proof Mailbox',x:-8770,z:-16928,yaw:-0.563,r:16,
+  text:'A shiny galvanized rural mailbox sits bolted atop a four-metre cedar pole beside Highway 17, accompanied by a rickety stepladder that falls two metres short and a pulley rope tied to the red tin flag.',
+  props:[
+   {id:'mailbox',type:'sign',custom:'bear-proof-mailbox',x:0,z:0,a:0}
+  ],
+  paths:[[0,5,0,1.4,1.5]],
+  finds:[
+   {id:'tall-mailbox-cleat',x:-0.6,z:0.4,y:.6,label:'Check the tin box wired under the bottom ladder rung',
+    text:'Inside a dry biscuit tin wired to the ladder cleat rest two oatcakes, a tin of lantern oil, and two silver coins marked FOR STILTS.',
+    give:{oatcakes:2,oil:1,gold:2}}
+  ],
+  doings:[
+   {id:'pull-mailbox-flag',do:'signal',x:0.2,z:1.2,reach:3.2,sound:'wood',shared:true,flag:'hwy17-tall-mailbox.flag',
+    label:'Pull the pulley cord to snap the sky-high red mail flag',
+    lines:[
+     'Hemp rope squeaks up four metres of cedar pole as the red tin mail flag snaps upright into the breeze, ready for a postman with remarkable legs.',
+     'The green board nailed at eye level states cheerfully: RURAL ROUTE 3. MOUNTED ABOVE BEAR REACH. POSTMAN PLEASE BRING STILTS.'
+    ]}
+  ]
  }
 ]

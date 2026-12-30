@@ -1,3 +1,5 @@
+import {mountArmour,forged} from './webgpu/armour.js'
+import {smithMaterial} from './webgpu/armourSmith.js'
 import {clad} from './armourFit.js'
 import {wornOf} from '../shared/armour.js'
 import {outfitted} from './cloth.js'
@@ -15,7 +17,7 @@ import {logShape,plankShape,timberSkin} from './logSkin.js'
 import {plumb} from './plumb.js'
 import {wicker} from './wicker.js'
 import * as T from 'three'
-import {kinds as cast,styleOf,together,headNo,faceOf,figured} from './kinds.js'
+import {kinds as cast,styleOf,dress,together,headNo,faceOf,figured} from './kinds.js'
 import {tailored} from './tailorShop.js'
 import {crowdCloth,fetchCloth,fabric} from './cloth.js'
 import {headSheet,askHeads,headsReady,crowdHeads} from './heads.js'
@@ -261,7 +263,7 @@ export function given(group,name){
  group.getObjectByName(['hand1','hand-1','chest','head'][g.on||0]).add(item)
  return item
 }
-const stepped=new T.Vector3(),clash=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),spot=new T.Vector3(),grow=new T.Vector3()
+const stepped=new T.Vector3(),clash=new T.Matrix4(),tilt=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),spot=new T.Vector3(),grow=new T.Vector3()
 // Set by whoever is having a conversation: who would be standing in the picture.
 export const aside={test:null}
 // Where a lantern in somebody's hand reports itself.
@@ -310,11 +312,11 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);holder.add(m);m.updateWorldMatrix(true,false);m.matrixWorldAutoUpdate=false;return m
  }
  // Two cuts of each figure in each of its outfits: the middle one near by and the least far away.
- function body(kind,style,level){
-  const key=kind+style+'/'+level;let m=bodies.get(key)
+ function body(kind,style,level,uniform){
+  const key=kind+(uniform?.key||style)+'/'+level;let m=bodies.get(key)
   if(m)return m
-  const cut=cutOf(kind,style);if(!cut.ready||!headsReady()||!placeOf(kind).knows.has('walk'))return null
-  fetchCloth([cast[kind].sex==='m'?'m':'w',...styleOf(kind,{style})]);const src=cut.levels[level]
+  const cut=uniform?.cut||cutOf(kind,style);if(!cut.ready||!headsReady()||!placeOf(kind).knows.has('walk'))return null
+  fetchCloth([cast[kind].sex==='m'?'m':'w',...uniform?.wear||styleOf(kind,{style})]);const src=cut.levels[level]
   m=batch(n=>{
    const g=new T.BufferGeometry();for(const [k,a] of Object.entries(src.attributes))if(k!=='blink'&&k!=='agape')g.setAttribute(k,a);g.setIndex(src.index)
    const mesh=new T.InstancedMesh(g,join(crowdCloth(kind),book),n);followActor(mesh,0,{members:[]});mesh.userData.dyed=true;mesh.name='Throng · '+kind+style+'/'+level
@@ -322,7 +324,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   },level===1?32:Math.min(room,80),bodyRoot)
   // Read the same two frames and cross-fade as crowdJoint in the vertex shader.
   // Only the handful of figures along a shot need their joints back on the CPU.
-  m.shotIds=[]
+  m.shotIds=[];m.shotPeople=[]
   m.shotCrowd=(i,root)=>{
    const {beat,fade}=m.geometry.attributes,place=placeOf(kind),s=place.man.group.children[0].skeleton
    const bones={},blend=fade.getW(i)
@@ -347,6 +349,30 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    return bones
   }
   bodies.set(key,m);return m
+ }
+ // The distant version reads the exact same walk and cross-fade as the
+ // instanced body. No individual skeleton or attachment transforms.
+ const metal=new Map()
+ function armourBatch(q,place){
+  if(q.plateBatch)return q.plateBatch
+  const id=q.kind+'/'+q.suit
+  let m=metal.get(id)
+  if(!m){
+   m=batch(n=>{
+    // As with the underlying crowd model, use the trade's standard
+    // proportions. Personal breadth is applied by the instance matrix.
+    const look={body:cast[q.kind].shape,plates:q.look.plates}
+    const src=forged(place.cut,q.kind,look,true).levels[0],geo=new T.BufferGeometry()
+    for(const [k,a] of Object.entries(src.attributes))geo.setAttribute(k,a)
+    geo.setIndex(src.index)
+    const mesh=new T.InstancedMesh(geo,join(smithMaterial(),book),n)
+    mesh.userData.dyed=true;mesh.receiveShadow=true;mesh.castShadow=shadow>0
+    mesh.name='Throng · armour '+id
+    return mesh
+   },room,bodyRoot)
+   metal.set(id,m)
+  }
+  return q.plateBatch=m
  }
  // And everybody's head, whatever body it is on.
  const crowns=[null,null]
@@ -388,12 +414,17 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // Use the same breadth on either side of the handover. The distant
   // suits share one cut per trade, so vary the frame beneath it too.
   const breadth=size*(1+(look.shape?.[1]||0)*.082)
-  const q={kind,look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const q={kind,look,plainLook:look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   const originalHat=hat
   q.setArmour=(sig,p)=>{
    if((q.suit||'')===sig)return
    drop(q);q.cloth=null;q.suit=sig;q.equipment=sig?p:null
    q.look=sig?clad({...look,wear:look.wear||styleOf(kind,look)},p):look
+   q.plateBatch=null;q.uniform=null
+   if(sig){
+    const wear=dress(q.look.wear)
+    q.uniform={key:'/'+wear.join(','),cut:tailored({...together(kind,q.style),wear}),wear}
+   }
    q.colour=packed(kind,q.look)
    q.helmet=!!wornOf(p,'head')
    q.hat=q.helmet?q.look.hat:automatic?(worn<0?null:hatFor(kind,look,worn)):originalHat
@@ -453,7 +484,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
  }
  const speaking=q=>q.reply>0||aside.with?.(q)
- function drop(q){const d=doubles.get(q);if(!d)return;q.fitKit?.(d.man,true);if(q.suit)d.man.fittings({});doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
+ function drop(q){const d=doubles.get(q);if(!d)return;q.fitKit?.(d.man,true);if(q.suit){d.man.fittings({});mountArmour(d.man,null)}doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
  const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // Somebody only steps out of the crowd when their own clothes are ready.
  const sewn=q=>{
@@ -469,7 +500,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(!d){const man=makePerson('settler',q.kind);d={kind:q.kind,man,habit:errand(man.group),bones:man.bones};doubleRoot.add(man.group)}
    if(q.suit)d.man.fittings(q.equipment)
    d.painted=!skin
-   bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
+   bare(d);d.man.group.children[0].material=q.cloth;if(q.suit)mountArmour(d.man,q.look);if(q.hat&&!q.flat&&!q.look.forgedHat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
   const body=group.children[0]
@@ -478,15 +509,16 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   group.shotId=little(q)?false:q.shotId
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
-  man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
-  q.fitKit?.(man)
+  man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound?.ball?null:q.wound},t)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
   fingers(man,clip,clip===q.clip?q.prop:null)
   // At the same point of it as the same person in the crowd.
   if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
   else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
+  q.fitKit?.(man)
   q.onPose?.(man)
+  if(q.shot)group.takeShot(q.shot,max(.008,t-q.shot.time),q.a)
   const propChanged=d.prop!==q.prop
   if(propChanged){
    d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null;d.other?.removeFromParent();d.other=g?.also&&m?piece(g.also):null
@@ -536,7 +568,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(cd){if(i<u.colMin)u.colMin=i;if(i>u.colMax)u.colMax=i}
  }
  function write(m,i,q,place,inView){
-  m.living.members[i]=q
+  if(m.living)m.living.members[i]=q
   writeMat(m,i,here,q,inView)
   const u=m.userData,dyn=u.dyn
   if(dyn){
@@ -563,7 +595,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     if(a[o+11]!==(v=fround(col[3]))){a[o+11]=v;dd=true}
     if(a[o+12]!==(v=fround(q.face))){a[o+12]=v;dd=true}
     if(a[o+13]!==(v=fround(q.row))){a[o+13]=v;dd=true}
-    if(a[o+14]!==(v=fround(q.flat||q.far>=q.hatRange?0:q.capped))){a[o+14]=v;dd=true}
+    if(a[o+14]!==(v=fround(q.flat||!q.look.forgedHat&&q.far>=q.hatRange?0:q.capped))){a[o+14]=v;dd=true}
    }else if(u.held){
     if(a[o+8]!==(v=fround(place.palm+(u.hand||0)))){a[o+8]=v;dd=true}
    }
@@ -630,6 +662,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const ct=crowdClock.value=t-epoch,dCt=ct-prevCt;prevCt=ct
   const reset=m=>{const u=m.userData;m.count=0;u.near=false;u.inView=false;u.minX=u.minY=u.minZ=1e9;u.maxX=u.maxY=u.maxZ=-1e9}
   for(const m of bodies.values())reset(m)
+  for(const m of metal.values())reset(m)
   for(const m of crowns)if(m)reset(m)
   for(const q of things.values())if(q.mesh)reset(q.mesh)
   const weather=hatWeather(lightData[11])
@@ -680,9 +713,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    q.prevRun=q.run;q.prevClip=name
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step)+q.offset:(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
-   const wound=casualties?.[q.shotId]?.wound
+   if(q.shot&&t-q.shot.time>.8)q.shot=null
+   const wound=q.shot||casualties?.[q.shotId]?.wound
    q.wound=wound&&t-wound.time<9?wound:null
-   if(q.far<q.detail+1.5||q.wound&&q.far<24)near.push(q)
+   // The crowd pose cannot grip a musket. Budget armed defenders with
+   // the wounded, so the gun stays in hand across the width of the yard.
+   if(q.far<q.detail+1.5||(q.wound||q.weaponSlot)&&q.far<24)near.push(q)
    if(q.far<90&&!doubles.has(q)){const dx=q.x-q.px,dy=q.y-q.py,dz=q.z-q.pz;if(dx*dx+dy*dy+dz*dz>1e-7){const e=root.matrixWorld.elements,p=clash.copy(root.matrixWorld).setPosition(0,0,0),v=grow.set(q.x,q.y,q.z).applyMatrix4(p),d=stepped.set(dx,dy,dz).applyMatrix4(p);pace(v.x+e[12],v.y+e[13],v.z+e[14],d.x,d.y,d.z,1.95*q.size,.5)}}
    q.px=q.x;q.py=q.y;q.pz=q.z
    if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
@@ -691,7 +727,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // Pace crowd-to-actor promotions (at most one per non-shadow frame) so a group
   // stepping within close range cannot trigger several makePerson builds at once.
   chosen.clear();let promoted=0
-  for(const q of near)if((q.speaking||chosen.size<most)&&(q.wound||q.far<q.detail+(doubles.has(q)?1.5:0))&&sewn(q)){
+  for(const q of near)if((q.speaking||chosen.size<most)&&(q.wound||q.weaponSlot||q.far<q.detail+(doubles.has(q)?1.5:0))&&sewn(q)){
    if(!doubles.has(q)){if(!q.speaking&&!update.hurry&&(update.defer||promoted>=1))continue;promoted++}
    chosen.add(q)
   }
@@ -707,13 +743,23 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    sphere.center.set(q.x,q.y+1,q.z);const inView=q.speaking||frustum.intersectsSphere(sphere)
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
-   const m=body(q.kind,q.style,q.far<q.fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
+   const m=body(q.kind,q.style,q.far<q.fine?1:2,q.uniform)||body(q.kind,q.style,2,q.uniform),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth,q.size,q.breadth));here.setPosition(q.x,q.y,q.z)
+   if(q.shot){
+    const hit=q.shot,u=max(.01,t-hit.time)/.065,k=hit.ball*u*Math.exp(1-u)
+    const x=hit.x*cos(q.a)-hit.z*sin(q.a),z=hit.x*sin(q.a)+hit.z*cos(q.a)
+    here.multiply(tilt.makeRotationX(z*k*.16)).multiply(tilt.makeRotationZ(-x*k*.16))
+   }
+   m.shotPeople[m.count]=q
    m.shotIds[m.count]=little(q)?false:q.shotId
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
    shown++;q.drawn=true
-   if(inView&&q.hat&&!q.flat&&q.far<reach*.7&&q.far<q.hatRange){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){writeCol(p.mesh,p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place,true)}}
+   if(q.look.plates&&(inView||q.far<shadow)){
+    const a=armourBatch(q,place)
+    if(a.count<a.userData.room)write(a,a.count++,q,place,inView)
+   }
+   if(inView&&q.hat&&!q.look.forgedHat&&!q.flat&&q.far<reach*.7&&q.far<q.hatRange){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){writeCol(p.mesh,p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place,true)}}
    // What fills both arms is there for as long as the arms are.
    if(q.prop&&q.far<(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?reach:min(reach*.55,q.prop==='lantern'?reach:q.hatRange))){
     const p=thing(q.prop)
@@ -756,6 +802,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     if(u.colMax>hi)u.colMin=hi+1;else{u.colMin=1e9;u.colMax=-1}
    }
   }
+  for(const m of metal.values())flush(m)
   for(const m of bodies.values())flush(m);for(const m of crowns)if(m)flush(m);for(const q of things.values())if(q.mesh)flush(q.mesh)
   if(aircraft&&aircraft())aircraft=null
   skin?.step()
@@ -768,7 +815,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   disposed=true
   for(const q of [...people])q.leave()
   for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
-  for(const m of [...bodies.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
+  for(const m of [...bodies.values(),...metal.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
   skin?.dispose()
   crowds.delete(self);carried.dispose();root.removeFromParent()
  }

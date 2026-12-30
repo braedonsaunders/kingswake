@@ -122,7 +122,13 @@ const sleeved=()=>{
 
 // One's own gloves are what one looks at all day. Buckskin that has been wet and
 // dried a good many times: pale where it rubs, dark in the creases, no shine.
-let gloved
+let gloved,gloveTint
+export function gloveDye(hex){
+ if(gloveTint===hex||!gloved)return
+ gloveTint=hex
+ if(hex==null)gloved.color.setHex(0xffffff)
+ else gloved.color.setHex(hex).multiply(new T.Color(3.8,6.5,12))
+}
 const buckskin=()=>{
  if(gloved)return gloved
  gloved=new T.MeshStandardMaterial({name:'Own gloves',metalness:1})

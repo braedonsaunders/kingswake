@@ -1,3 +1,5 @@
+import {roadCompany,riderAt} from '../shared/roadPeople.js'
+import {absent} from '../shared/citizens.js'
 import {crossings,clearSpan,roadAt} from '../shared/roads.js'
 import {around,whereAt,craft} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
@@ -41,6 +43,7 @@ function scout(world,eyes,vehicles){
   if(live.has(j.id))continue
   const b=w.roadBook?.[j.id]
   if(b?.gone>w.time)continue
+  if(b?.gone&&b.hp===0)continue
   if(b?.gone)delete w.roadBook[j.id]
   const delay=w.roadTime?.[j.id]||0
   const a=start(j,w.time,delay),v=a.v
@@ -233,6 +236,24 @@ export function tickTraffic(world){
   eyes.push(p.travel)
   if(!p.travel.ride)feet.push(p.travel)
  }
+ if(world.beats%10===0&&w.roadBook&&!world.alone){
+  for(const id in w.roadBook){
+   const b=w.roadBook[id]
+   if(!b.gone||b.hp!==0)continue
+   const body=w.province.bodies?.find(o=>o.actor===Number(id))
+   if(body&&b.gone>w.time&&eyes.some(q=>near(q,body,110)))continue
+   if(body){
+    w.province.bodies.splice(w.province.bodies.indexOf(body),1)
+    const bag=w.province.loot?.find(o=>o.id===body.id)
+    if(bag){delete bag.body;bag.until=b.gone}
+   }
+   // Someone may have driven off in the car. Never take it back.
+   const ride=w.province.vehicles?.[b.parked]
+   if(ride?.roadside&&!ride.owner&&!occupied(world,ride)&&!eyes.some(q=>near(q,ride,110)))delete w.province.vehicles[b.parked]
+   if(b.gone<=w.time)delete w.roadBook[id]
+   else{b.hp=57;delete b.gone;delete b.parked}
+  }
+ }
  if(!live.size&&!eyes.length)return
  // Drivers wait for the moose. Players still have the whole road.
  const moose=companyAt('moose',w)
@@ -301,14 +322,14 @@ function record(w,j){
   const item=wares[j.role]?.[0]||({hunter:'furs',timber:'wood',hay:'grain',milk:'food',eggs:'food',doctor:'dressing',laundry:'cloth'})[j.role]
   const goods={gold:j.seed%7+2}
   if(item)goods[item]=wares[j.role]?5:2
-  book[j.id]={goods,hp:70}
+  book[j.id]={goods,hp:57}
  }
  return book[j.id]
 }
 function sync(a,w){
  const {j,v}=a,b=w.roadBook?.[j.id]
  if(v.talking&&v.talking.at+9<=w.time)delete v.talking
- v.hurt=b?.hp<70
+ v.hurt=b?.hp<57
  if(v.hurt)v.hp=b.hp;else delete v.hp
  v.empty=!!b?.robbed
  v.short=!!(wares[j.role]&&b&&!b.goods[wares[j.role][0]])
@@ -363,18 +384,23 @@ function abandon(world,a,b,owner){
  if(!machines[v.kind])return
  const id=++w.serial,parked=vehicle(id,v.kind,owner,v)
  Object.assign(parked,{look:v.look,name:travellers.get(j.role).title,roadside:!owner})
+ if(!owner)b.parked=id
  w.province.vehicles[id]=parked
  for(const p of world.active.values())if(p.travel?.ride===v.id){
   p.travel.ride=id
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
  }
 }
-export function roadTargets(world,p){
+export function roadTargets(world,p,part='drivers'){
  const out=[]
  for(const {j,v} of world?.traffic?.values()||[]){
   if(!near(v,p,240))continue
-  const rise=({horse:1.03,buggy:.82,carriage:1.42,car:.62})[v.kind]||0
-  out.push({id:j.id,roadParty:true,foot:v.kind==='walk',hp:world.w.roadBook?.[j.id]?.hp??70,kind:'settler',x:v.x,y:v.y+rise,z:v.z,angle:-v.yaw})
+  for(const [i,o] of roadCompany(j).entries()){
+   if(absent(world.w,o.key))continue
+   if(i||o.kid){
+    if(part!=='drivers')out.push(riderAt(v,o))
+   }else if(part!=='company')out.push({...riderAt(v,o),id:j.id,roadParty:true,hp:min(57,world.w.roadBook?.[j.id]?.hp??57),kind:'settler'})
+  }
  }
  return out
 }
@@ -393,7 +419,7 @@ export function hitRoad(world,e,source,n,wound){
  const {v,j}=a,w=world.w,b=record(w,j)
  if(!b.hp)return
  delete v.talking
- e.hp=v.hp=b.hp=max(0,b.hp-n)
+ e.hp=v.hp=b.hp=max(0,min(57,b.hp)-n)
  if(wound)v.wound=wound
  report(world,p,a,b.hp?'assault':'killing')
  if(b.hp){a.run=w.time+8;v.hurt=true;return}

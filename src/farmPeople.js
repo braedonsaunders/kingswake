@@ -1,4 +1,4 @@
-import {stationHand} from './population.js'
+import {stationHand} from './stationHand.js'
 import {familyPose,farmPlan,rounds} from '../shared/farmRounds.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {family,jobs,jobOf,nextDoor,supper,knocks,indoors,hayBed,farmVoice} from '../shared/farmFolk.js'

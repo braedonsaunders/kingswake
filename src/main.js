@@ -29,6 +29,7 @@ import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
+import {openTesting} from './testing.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
 import './style.css'
@@ -494,8 +495,11 @@ async function charted(){
 }
 // The name over the crossing is where it ends.
 function bound(destination){
- const p=g.p
- $('loading').querySelector('h2').textContent=destination==='restore'&&p.travel?whereAt(p.travel,p.district):(ports.find(o=>o.id===p.ship?.port)||harbour(g.w.province,p.ship?.port))?.name||'Lake Nipissing'
+ const {travel,district,ship}=g.p
+ // Under way, the port on the ship is the one she left.
+ const place=destination==='restore'&&travel?whereAt(travel,district):ship?.active?ship.name:
+  (ports.find(o=>o.id===ship?.port)||harbour(g.w.province,ship?.port))?.name
+ $('loading').querySelector('h2').textContent=place||'Lake Nipissing'
 }
 // What somebody standing there would call the place.
 function whereAt(q,town){
@@ -696,6 +700,7 @@ function back(){
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
  if(menuPage==='barter'){g.barter.cancel();return}
+ if(menuPage==='kitOut'&&g.equipment.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -1398,7 +1403,7 @@ const removeAimed=demolition(g,send,keys)
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
+const ledger=makeLedger(g,{testing(){menuPage='testing';openTesting(g,{modal,send,resume})},page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
@@ -1618,6 +1623,7 @@ function frame(ms){
    else g.woke=true
   }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
+  if(g.mode==='dialog'&&menuPage==='kitOut')safe('fitting',()=>g.equipment.render(g.clock))
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
@@ -1880,7 +1886,7 @@ async function welcomeBack(m){
  g.line.hear(m.w.time)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
- g.placed=0;menuPage='';mode('loading')
+ g.placed=0;menuPage='';bound('restore');mode('loading')
  if(t){
   g.walker=null;ocean.position(g.p)
   if(plain(was)&&plain(t)&&away<60&&!q.down&&Math.hypot(was.x-t.x,was.z-t.z)<8+away*10)Object.assign(g.walker,{x:was.x,y:was.y,z:was.z,swim:was.swim,depth:was.depth,yaw:was.yaw,pitch:was.pitch,posture:was.posture})

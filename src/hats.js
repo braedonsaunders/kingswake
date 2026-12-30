@@ -99,7 +99,7 @@ export function wearHat(group,kind,hat){
  // The plain goods program is already live in every port. Only a hat
  // worn in the cold needs the separate snow layer.
  if(hatWeather(0)===2)whenReady(()=>settled(o))
- const set=()=>{if(!cut.marks?.eyes)return;lay(o,cut.marks,cut.sex,hat.name,hat.lean||0);o.scale.multiplyScalar(block(cut.marks,hat.name).s);o.visible=true};if(cut.ready)set();else cut.waiting.push(set)
+ const set=()=>{if(!cut.marks?.eyes)return;lay(o,cut.marks,cut.sex,hat.name,hat.lean||0);o.scale.multiplyScalar(block(cut.marks,hat.name).s);o.visible=!o.covered};if(cut.ready)set();else cut.waiting.push(set)
  return o
 }
 // The rest of the town. Whoever has no name still has a head, and it is dealt

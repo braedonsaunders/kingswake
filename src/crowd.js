@@ -14,7 +14,6 @@ export const enrol=q=>(folk.add(q),()=>folk.delete(q))
 export function visitors(visit){
  for(const q of folk)if(q.group.visible&&!q.ghost)visit(q.at())
 }
-export const folkNear=(x,z,r)=>[...folk].filter(q=>{if(!q.group.visible||q.ghost)return false;const p=q.at();return hypot(p.x-x,p.z-z)<r})
 export const dweller=key=>{for(const q of folk)if(q.key===key&&q.group.visible)return q;return residents.get(key)?.()}
 const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
@@ -97,6 +96,7 @@ export function makeCrowd(g){
   },
   // Word from the server that somebody who lives here was hit.
   struck(m){
+   if(m.wound?.ball)return
    if(m.impact)g.sound.clash({...m,kind:'smash',id:m.by,at:{...m.at,y:m.at.y+1.28}})
    const r=m.index!=null&&g.towns?.struck(m)
    if(!r){

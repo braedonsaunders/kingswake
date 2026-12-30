@@ -1,3 +1,4 @@
+import {endFitting} from './armourRack.js'
 import {safeThaw} from './ice.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {district} from '../shared/streets.js'
@@ -32,6 +33,7 @@ export function soarAction(world,p,a){
  const no=text=>{world.msg(text,'',p.id);if(a.op==='land')world.emit({type:'soar',only:p.id,refused:true})},s=p.ship,chart=world.atlas
  if(a.op==='god'){
   p.god=!p.god
+  if(!p.god)endFitting(p)
   return world.msg(p.god?'God mode on  ·  Nothing can hurt you':'God mode off','success',p.id)
  }
  if(a.op==='down'){p.soar=false;return safeThaw(world,p,true)}

@@ -7,7 +7,7 @@ import {evening} from './cities/evening.js'
 import {callsAt} from './steamers.js'
 import {hourOf} from './attend.js'
 import {isNight} from './talk.js'
-import {quayWatch,marketWatch,quayLife,marketLife} from './quayLife.js'
+import {quayWatch,marketWatch,quayLife,marketLife,pavement} from './quayLife.js'
 
 const {sin,cos,PI,abs,hypot,min,floor}=Math
 const sides=[-1,1]
@@ -240,17 +240,17 @@ export function cityCasts(cast){
  for(const s of cities){
   let quay,market
   const square=s.squares.find(q=>q.ward===4)
-  cast({id:s.id,x:s.x,z:s.z,r:s.r+60,people:[],roster(w,chart,eye,reach){
+  cast({id:s.id,x:s.x,z:s.z,r:s.r+60,people:[],roster(w,chart,eye,reach,players,quality){
    const list=[],t=w.time
    function place(i,p,a,as,clip,prop,activity,group,run,post,counter){
-    if((eye.x-p.x)**2+(eye.z-p.z)**2>(reach+12)**2)return
+    if(!(post?.road&&quality)&&(eye.x-p.x)**2+(eye.z-p.z)**2>(reach+12)**2)return
     const id=post?'quay'+i:'square'+i+'.'+as,seed=post?.seed??427+i
     const hat=activity==='police'?{name:'peaked',tint:0x202b3d}:activity==='speech'?{name:'topper',tint:0x34251c}:
      post&&as==='docker'&&seed%3?{name:'tuque',tint:seed%2?0x953b29:0x2e3946}:null
     list.push({id,name:counter?.keeper.name,dye:counter?.keeper.dye,yield:counter?false:undefined,key:s.id+'.'+id,seed,as,role:activity||as,hat,post,
      talk:{place:s.id,kind:as,id:i,activity:activity||clip,seed:post?seed:i,group},
      mobile:!post&&s.rails&&[601,604,606].includes(i),sunday:!post&&!!(s.rails||s.fork||activity),work:!!s.fork,size:as==='lad'||as==='lass'||as==='cub'?.76:1,
-     detail:2,at:{x:p.x-s.x,z:p.z-s.z,y:p.y??undefined,rise:activity==='speech'?.52:.065,a:a-PI,clip,prop,run:run??t*1.2}})
+     detail:post&&quality&&quality!=='low'?3:2,at:{x:p.x-s.x,z:p.z-s.z,y:p.y??undefined,rise:activity==='speech'?.52:.065,a:a-PI,clip,prop,run:run??t*1.2}})
    }
    for(const l of s.stores?.shops||[])if(!l.plot.gone&&openShop(w,l.shop)){
     for(const c of l.shop.counters){
@@ -265,7 +265,10 @@ export function cityCasts(cast){
      if(q.as==='dog')continue
      const o={}
      if(!quayLife(q,t,o))continue
-     if(q.road)o.y=undefined
+     if(q.road){
+      o.y=undefined
+      if(quality&&!pavement(q,o,t,chart,eye,quality==='low'))continue
+     }
      place(q.id,o,o.a,q.as,o.clip,o.prop,q.job,null,o.run,q)
     }
     if(square&&!square.plot.gone){

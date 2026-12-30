@@ -111,3 +111,49 @@ test('a shot in the street meets the people of the town at once',()=>{
  assert.equal(watch.contacts.size,0)
  assert.ok(post.alarm,'the watch did not hear')
 })
+
+import {homeAt} from '../shared/farms.js'
+import {keeperAt} from '../shared/processionPeople.js'
+import {journeys} from '../shared/wayfarers.js'
+import {roadTargets,start} from '../server/wayfarers.js'
+import {neighbours} from '../server/citizens.js'
+import {sit} from '../src/rides.js'
+test('a rifle round finds the same sheep keeper or seated hotel driver on the page and in the world',()=>{
+ for(const road of [false,true]){
+  const events=[],game=new World(null,m=>events.push(m)),p=game.add('shot','Fisher'),w=game.w.province
+  game.w.time=630
+  let t
+  if(road){
+   const j=journeys.find(j=>j.role==='cab'),a=start(j,630)
+   game.traffic=new Map([[j.id,a]])
+   t=roadTargets(game,a.v)[0]
+  }else{
+   let pen
+   for(let i=-245;i<=245&&!pen;i++)for(let j=-50;j<=50&&!pen;j++)pen=homeAt(game.atlas,i,j)?.pens.find(b=>b.kind==='sheepfold')
+   const spot=keeperAt(pen,630)
+   t=neighbours(game,spot).find(o=>o.key===spot.key)
+  }
+  const id=road?t.id:t.key
+  p.travel={x:t.x,y:game.atlas.height(t.x,t.z+3),z:t.z+3,steps:0}
+  p.tool='rifle';p.gear.rifle=true;p.loaded={rifle:1};p.aim=true
+  const scene=new Scene(),camera=new PerspectiveCamera(),who=makePerson('settler',t.as)
+  drawn({...t,id:8},who,scene)
+  who.group.shotId=id
+  if(road){
+   sit(who,[0,1.19,0])
+   who.group.position.add(new Vector3(t.x,t.y-.36,t.z))
+  }
+  scene.updateMatrixWorld(true)
+  camera.position.set(t.x,p.travel.y+1.61,t.z+3);camera.lookAt(who.bones.chest.getWorldPosition(new Vector3()));camera.updateMatrixWorld(true)
+  const aim=sight(scene,camera,630,'rifle'),g=page({game,w,p}),seed=51
+  p.travel.yaw=aim.yaw;p.travel.pitch=aim.pitch
+  if(road)g.w.traffic=[game.traffic.get(id).v]
+  const prediction=g.own.fire({k:p.tool,seed,sight:aim,steady:true})
+  assert.equal(prediction.events[0]?.enemy,id,JSON.stringify({aim,prediction}))
+  game.action(p,{type:'combat',move:'attack',shot:1,seed,sight:JSON.parse(JSON.stringify(aim))})
+  const confirmed=events.find(m=>m.type==='combat'&&m.enemy===id)
+  assert.ok(confirmed?.fatal,JSON.stringify(events.filter(m=>m.type==='combat')))
+  assert.equal(confirmed.wound.part,prediction.events[0].wound.part)
+  assert.equal(w.bodies.filter(b=>b.actor===id).length,1)
+ }
+})

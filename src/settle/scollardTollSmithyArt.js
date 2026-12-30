@@ -20,7 +20,7 @@
 //   graniteMasonry (zero concrete plinths!), and 16 midday / 8 evening throng.
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {SCOLLARD_ID,scollardTollState} from '../../shared/settle/scollardTollSmithy.js'
+import {SCOLLARD_ID,scollardTollState,scollardYardGagState} from '../../shared/settle/scollardTollSmithy.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
 import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
@@ -598,61 +598,59 @@ function drawScollardMailSmithy(kit,bldg,y){
   addCyl(brassParts,.022,.022,.05,hx,plinthH+1.52,rz-.05,0xcfa44e,6,PI/2)
  }
 
- // Small industrial 6-pane soot-rimmed workshop casement windows (side walls only, NO 2x2 house windows!)
+ // Arched brick-voussoir workshop lunette windows with curved iron fan-bars,
+ // dark soot-tinted glass (ember-lit at night only) & propped-open iron storm shutters!
  for(const sx of [-hw-.02,hw+.02]){
   const out=sx>0?1:-1
-  addBox(ironParts,.14,.86,1.64,sx,plinthH+1.92,-.95,0x2c2e32)
-  addBox(glowParts,.06,.72,1.48,sx+out*.06,plinthH+1.92,-.95,0xffc66c)
-  addBox(ironParts,.09,.74,.05,sx+out*.08,plinthH+1.92,-1.45,0x2c2e32)
-  addBox(ironParts,.09,.74,.05,sx+out*.08,plinthH+1.92,-.45,0x2c2e32)
-  addBox(ironParts,.09,.05,1.50,sx+out*.08,plinthH+1.92,-.95,0x2c2e32)
+  const wy=plinthH+1.82,wz=-.95
+  addBox(stoneParts,.26,.14,1.76,sx+out*.04,wy-.52,wz,0xa99e94,0,0,0,1.6)
+  addBox(ironParts,.16,.96,1.56,sx,wy,wz,0x26282c)
+  addBox(glowParts,.06,.82,1.38,sx+out*.05,wy,wz,0x2c363e)
+  for(let k=0;k<7;k++){
+   const a=k/6*PI
+   const bz=wz+cos(a)*.74,by=wy+.42+sin(a)*.42
+   addBox(brickParts,.24,.20,.22,sx+out*.04,by,bz,k%2?0xd6c8be:0xc2b4aa,0,a-PI/2,0,1.6)
+   addPart(ironParts,beamGeo([sx+out*.09,wy-.38,wz],[sx+out*.09,by-.06,bz],.022,.022,5),0x26282c)
+  }
+  addBox(ironParts,.08,.05,1.42,sx+out*.09,wy+.02,wz,0x26282c)
+  // Heavy propped-open black iron storm shutter angled outward on twin iron stay-rods!
+  addBox(ironParts,.06,.78,1.52,sx+out*.38,wy+.58,wz,0x2d3036,0,0,out*-.82)
+  for(const sz of [wz-.58,wz+.58]){
+   addPart(ironParts,beamGeo([sx+out*.06,wy-.32,sz],[sx+out*.60,wy+.36,sz],.020,.020,5),0x282a2e)
+  }
  }
 
- // WROUGHT-IRON HANGING BLACKSMITH TRADE SIGN on NE front pier (giant horseshoe + runner!)
+ // OVERSIZED WROUGHT-IRON HANGING BLACKSMITH TRADE SIGN on NE front pier (giant horseshoe + crossed tongs!)
  {
-  const sx=hw-.55,sy=plinthH+2.85,sz=-hd-.05
-  // Scrolled iron arm projecting 1.35 m north toward Highway 64
-  addBox(ironParts,.06,.06,1.40,sx,sy,sz-.68,0x24262a)
-  addPart(ironParts,beamGeo([sx,sy-.68,sz],[sx,sy,sz-1.10],.03,.03,6),0x24262a)
-  // Twin hanging iron links
-  addBox(ironParts,.03,.30,.03,sx,sy-.18,sz-.82,0x282a2e)
-  addBox(ironParts,.03,.30,.03,sx,sy-.18,sz-1.18,0x282a2e)
-  // Giant forged iron U-horseshoe trade emblem hanging cleanly in silhouette!
-  const hsY=sy-.62,hsZ=sz-1.00,hsR=.34
-  for(let k=0;k<9;k++){
-   const a0=-PI*.18+(k/9)*(PI*1.36),a1=-PI*.18+((k+1)/9)*(PI*1.36)
+  const sx=hw-.50,sy=plinthH+3.02,sz=-hd-.05
+  addBox(ironParts,.07,.07,1.82,sx,sy,sz-.88,0x222428)
+  addPart(ironParts,beamGeo([sx,sy-.86,sz],[sx,sy,sz-1.35],.036,.036,6),0x222428)
+  addPart(ironParts,beamGeo([sx,sy+.42,sz],[sx,sy,sz-.78],.028,.028,6),0x222428)
+  addBox(ironParts,.035,.34,.035,sx,sy-.20,sz-1.08,0x282a2e)
+  addBox(ironParts,.035,.34,.035,sx,sy-.20,sz-1.54,0x282a2e)
+  const hsY=sy-.78,hsZ=sz-1.31,hsR=.48
+  for(let k=0;k<11;k++){
+   const a0=-PI*.18+(k/11)*(PI*1.36),a1=-PI*.18+((k+1)/11)*(PI*1.36)
    addPart(ironParts,beamGeo(
     [sx,hsY+sin(a0)*hsR,hsZ+cos(a0)*hsR],
-    [sx,hsY+sin(a1)*hsR,hsZ+cos(a1)*hsR],.042,.042,6
-   ),0x2d3036)
+    [sx,hsY+sin(a1)*hsR,hsZ+cos(a1)*hsR],.052,.052,6
+   ),0x2a2d34)
   }
-  // Brass calk studs along the giant horseshoe trade emblem
-  for(const a of [0,PI*.5,PI]){
-   addCyl(brassParts,.032,.032,.10,sx,hsY+sin(a)*hsR,hsZ+cos(a)*hsR,0xd8ae4e,6,0,0,PI/2)
+  for(const a of [-.12,PI*.25,PI*.5,PI*.75,PI*1.12]){
+   addCyl(brassParts,.038,.038,.12,sx,hsY+sin(a)*hsR,hsZ+cos(a)*hsR,0xdcb252,6,0,0,PI/2)
   }
+  addPart(ironParts,beamGeo([sx,hsY-.26,hsZ-.24],[sx,hsY+.26,hsZ+.24],.024,.024,5),0x363a40)
+  addPart(ironParts,beamGeo([sx,hsY-.26,hsZ+.24],[sx,hsY+.26,hsZ-.24],.024,.024,5),0x363a40)
  }
 
+ // Hanging forged horseshoes along the open smithy front beam (ZERO text plaques!)
+ for(const lx of [-2.1,-1.1,0,1.1,2.1]){
+  addCyl(ironParts,.11,.11,.035,lx,plinthH+wallH-.46,-hd-.04,0x34383e,10,PI/2)
+  addBox(ironParts,.025,.24,.025,lx,plinthH+wallH-.32,-hd-.04,0x282a2e)
+ }
  // Exterior forged-iron lantern hanging beneath the cantilevered eave
  addBox(ironParts,.05,.46,.05,openW/2-.42,plinthH+wallH-.32,-hd-1.22,0x282a2e)
  addCyl(ironParts,.13,.09,.28,openW/2-.42,plinthH+wallH-.62,-hd-1.22,0x2a2c30,8)
-
- // Weathered charred-oak beam plaque nailed directly onto the front main lintel (NO cream box!)
- const signTex=makeCanvasTex(512,96,(ctx,SW,SH)=>{
-  ctx.fillStyle='#2a221d';ctx.fillRect(0,0,SW,SH)
-  for(let y=0;y<SH;y+=12){
-   ctx.fillStyle='rgba(14,10,8,0.28)';ctx.fillRect(0,y,SW,2)
-  }
-  ctx.fillStyle='#e6dac2';ctx.font='bold 34px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('FORGE DE LA MALLE',SW/2,46)
-  ctx.font='17px Georgia,serif';ctx.fillStyle='#c4b49a'
-  ctx.fillText('MARÉCHAL-FERRANT · PATINS & CERCLES DE FER',SW/2,78)
- })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.88})
- const signGeo=new T.BoxGeometry(4.4,.64,.07)
- const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(0,plinthH+wallH-.12,-hd-.04)
- signMesh.rotation.y=PI
- g.add(signMesh)
 
  // Live glowing cherry-red steel sleigh-runner resting on the anvil face!
  const hotIronMat=new T.MeshStandardMaterial({
@@ -716,7 +714,7 @@ function drawScollardMailSmithy(kit,bldg,y){
  addPart(brassParts,beamGeo([bx-.34,by+.12,bz-.10],[fx+.88,plinthH+1.06,fz-.08],.055,.04,8),0xc89e4c)
 
  const glowMat=new T.MeshStandardMaterial({
-  color:0xffe2a0,emissive:0xffa83c,emissiveIntensity:.38,roughness:.36,vertexColors:true
+  color:0x2c3842,emissive:0xff7426,emissiveIntensity:.04,roughness:.16,metalness:.26,vertexColors:true
  })
  const brickMesh=new T.Mesh(mergeParts(brickParts),sharedSmithyBrickMat())
  const stoneMesh=new T.Mesh(mergeParts(stoneParts),stoneMat)
@@ -760,40 +758,49 @@ function drawScollardMailSmithy(kit,bldg,y){
  kit.lights.push(forgeLight,eaveLight)
 
  let forgeBoostUntil=0
+ let localOutcome=''
  if(kit.onEvent){
   kit.onEvent(ev=>{
    const id=ev?.id||ev?.doing||''
-   if(id==='pump-mail-forge')forgeBoostUntil=performance.now()*.001+18
+   if(id==='pump-mail-forge'){
+    forgeBoostUntil=performance.now()*.001+18
+    if(ev?.outcome)localOutcome=ev.outcome
+   }
   })
  }
 
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const now=performance.now()*.001
-  const boost=max(0,min(1,(forgeBoostUntil-now)/18))
+  const siteState=env?.g?.w?.province?.sites?.state
+  const srvBurst=max(0,min(1,(18-(wTime-(siteState?.[SCOLLARD_ID+'.forgeBurstAt']??-999)))/18))
+  const boost=max(srvBurst,max(0,min(1,(forgeBoostUntil-now)/18)))
+  const outcome=srvBurst>0?(siteState?.[SCOLLARD_ID+'.forgeOutcome']||localOutcome):localOutcome
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   const st=scollardTollState(wTime,0,boost)
 
   bellowsTopPivot.rotation.x=-.10-st.bellows*.24
   bellowsHide.scale.y=.72+st.bellows*.48
-  coalMat.emissiveIntensity=(.65+st.forgeHeat*.55)*(1+night*.35)
-  hotIronMat.emissiveIntensity=(.88+st.forgeHeat*.65)
-  glowMat.emissiveIntensity=.32+night*1.25
-  forgeLight.power=20+st.forgeHeat*12+night*10
+  const hotSurge=outcome==='cinder-volcano'?boost*.9:boost*.45
+  coalMat.emissiveIntensity=(.65+st.forgeHeat*.55+hotSurge)*(1+night*.35)
+  hotIronMat.emissiveIntensity=(.88+st.forgeHeat*.65+hotSurge)
+  glowMat.emissiveIntensity=.04+night*1.18+hotSurge*.55
+  forgeLight.power=20+st.forgeHeat*12+hotSurge*16+night*10
 
+  const steamSurge=outcome==='steam-cloud'?boost:0
   for(const p of chimneyPuffs){
    const u=(wTime*.13+p.phase)%1
    p.sp.position.set(fx+u*2.1+sin(wTime*.65+p.phase*7)*.35,9.55+u*4.8,fz+.40+u*.85)
-   const sc=.95+u*2.55
+   const sc=.95+u*(2.55+hotSurge*1.4)
    p.sp.scale.set(sc,sc,1)
-   p.sm.opacity=sin(u*PI)*(.40+boost*.18)*(1-night*.22)
+   p.sm.opacity=sin(u*PI)*(.40+boost*.22)*(1-night*.22)
   }
   for(const p of steamPuffs){
-   const u=(wTime*.20+p.phase)%1
-   p.sp.position.set(qx+sin(wTime+p.phase*5)*.14,plinthH+.90+u*1.65,qz+cos(wTime*.8+p.phase*4)*.12)
-   const sc=.42+u*.95
+   const u=(wTime*(.20+steamSurge*.18)+p.phase)%1
+   p.sp.position.set(qx+sin(wTime+p.phase*5)*(.14+steamSurge*.45),plinthH+.90+u*(1.65+steamSurge*2.2),qz+cos(wTime*.8+p.phase*4)*(.12+steamSurge*.45))
+   const sc=.42+u*(.95+steamSurge*2.2)
    p.sp.scale.set(sc,sc,1)
-   p.sm.opacity=sin(u*PI)*(.28+boost*.20)
+   p.sm.opacity=sin(u*PI)*(.28+boost*.24+steamSurge*.32)
   }
  })
 
@@ -805,7 +812,6 @@ function drawScollardMailSmithy(kit,bldg,y){
   hotRunnerGeo.dispose();hotIronMat.dispose();coalGeo.dispose();coalMat.dispose()
   bellowsBaseGeo.dispose();bellowsTopGeo.dispose();hideGeo.dispose();linkGeo.dispose();poleGeo.dispose()
   woodBMat.dispose();hideMat.dispose()
-  signGeo.dispose();signMat.dispose();signTex.dispose()
   coalSmokeTex.dispose();steamTex.dispose()
   for(const p of chimneyPuffs)p.sm.dispose()
   for(const p of steamPuffs)p.sm.dispose()
@@ -823,7 +829,7 @@ function drawScollardTollHouse(kit,bldg,y){
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
- const clapParts=[],stoneParts=[],trimParts=[],roofParts=[],ironParts=[],glowParts=[],brassParts=[],brickParts=[]
+ const clapParts=[],stoneParts=[],trimParts=[],roofParts=[],ironParts=[],glowParts=[],brassParts=[],brickParts=[],paintParts=[]
  const stoneMat=graniteMasonry({vertexColors:true})
 
  // Granite foundation plinth under main square house + projecting bay footprint!
@@ -851,8 +857,23 @@ function drawScollardTollHouse(kit,bldg,y){
  for(const dz of [doorZ-.76,doorZ+.76]){
   addPart(trimParts,beamGeo([-hw-.04,plinthH+doorH-.46,dz],[-hw-.92,plinthH+doorH+.16,dz],.06,.06,6),0xd8d0be)
  }
- // Open plank door swung cleanly inside
- addBox(trimParts,.08,doorH-.06,doorW-.06,-hw+.62,plinthH+doorH/2,doorZ-.46,0x584434,.92)
+ // Distinct SPLIT DUTCH STABLE-DOOR on west entry (crisp cream architrave + two separate bottle-green leaves!):
+ {
+  addBox(trimParts,.10,doorH+.16,.14,-hw-.02,plinthH+doorH/2+.04,doorZ-doorW/2-.06,0xdcd4c2)
+  addBox(trimParts,.10,doorH+.16,.14,-hw-.02,plinthH+doorH/2+.04,doorZ+doorW/2+.06,0xdcd4c2)
+  addBox(trimParts,.12,.14,doorW+.28,-hw-.02,plinthH+doorH+.06,doorZ,0xdcd4c2)
+  const lh=doorH*.47,uh=doorH*.49
+  // Lower half-leaf painted bottle-green swung outward along the south cheek (visible from yard, doorway clear!)
+  addBox(paintParts,.08,lh,doorW-.10,-hw-.22,plinthH+lh/2,doorZ+doorW/2+.22,0x2f5440,2.78)
+  addBox(trimParts,.10,.08,doorW-.12,-hw-.22,plinthH+lh-.04,doorZ+doorW/2+.22,0xd8d0be,2.78)
+  addBox(ironParts,.10,.055,.52,-hw-.20,plinthH+lh*.70,doorZ+doorW/2+.16,0x26282c,2.78)
+  addBox(ironParts,.10,.055,.52,-hw-.20,plinthH+lh*.26,doorZ+doorW/2+.16,0x26282c,2.78)
+  // Upper glazed Dutch half-leaf swung wide inward at a contrasting angle!
+  addBox(paintParts,.08,uh,doorW-.10,-hw+.68,plinthH+lh+uh/2+.02,doorZ-.44,0x2f5440,1.22)
+  addBox(glowParts,.10,uh-.30,doorW-.38,-hw+.68,plinthH+lh+uh/2+.02,doorZ-.44,0x354b5c,1.22)
+  addBox(trimParts,.11,.045,doorW-.34,-hw+.68,plinthH+lh+uh/2+.02,doorZ-.44,0xd8d0be,1.22)
+  addBox(trimParts,.11,uh-.28,.045,-hw+.68,plinthH+lh+uh/2+.02,doorZ-.44,0xd8d0be,1.22)
+ }
 
  // North wall (-Z) flanking the 3.2 m canted bay opening
  const bayBaseHalf=1.60,nFlank=hw-bayBaseHalf
@@ -864,34 +885,47 @@ function drawScollardTollHouse(kit,bldg,y){
  const bayDepth=.96,bayFrontHalf=.75,bayH=wallH-.18
  const cheekDx=bayBaseHalf-bayFrontHalf,cheekDz=bayDepth
  const cheekLen=hypot(cheekDx,cheekDz),cheekAng=atan2(cheekDz,cheekDx)
- // Front flat bay wall + tall narrow toll-keeper ticket window & oak coin-tray ledge
+ // Front flat bay wall + Z-FIGHT-FREE deep-framed slate-glazed ticket window with diamond-leaded transom & pediment drip-cap!
  addBox(clapParts,bayFrontHalf*2+.10,bayH,.22,0,plinthH+bayH/2,-hd-bayDepth,0xf6ece8,0,0,0,2.0)
- addBox(trimParts,1.06,1.26,.12,0,plinthH+1.66,-hd-bayDepth-.11,0xdcd4c2)
- addBox(glowParts,.86,1.06,.06,0,plinthH+1.66,-hd-bayDepth-.15,0xffd686)
- addBox(trimParts,.045,1.08,.08,0,plinthH+1.66,-hd-bayDepth-.17,0x3c322a)
- addBox(trimParts,.88,.045,.08,0,plinthH+1.82,-hd-bayDepth-.17,0x3c322a)
- addBox(trimParts,.88,.045,.08,0,plinthH+1.46,-hd-bayDepth-.17,0x3c322a)
- // Hinged oak coin-tray ledge right under the center bay ticket window!
- addBox(trimParts,1.22,.08,.34,0,plinthH+1.00,-hd-bayDepth-.26,0x7d644c)
- // Brass toll-gate hand-bell mounted on the NW canted bay corner post!
+ addBox(trimParts,1.16,.11,.14,0,plinthH+2.26,-hd-bayDepth-.14,0xdcd4c2)
+ addBox(trimParts,1.16,.11,.14,0,plinthH+1.06,-hd-bayDepth-.14,0xdcd4c2)
+ addBox(trimParts,.11,1.16,.14,-.52,plinthH+1.66,-hd-bayDepth-.14,0xdcd4c2)
+ addBox(trimParts,.11,1.16,.14,.52,plinthH+1.66,-hd-bayDepth-.14,0xdcd4c2)
+ addPart(trimParts,beamGeo([-.68,plinthH+2.32,-hd-bayDepth-.20],[0,plinthH+2.56,-hd-bayDepth-.20],.08,.07,5),0xdcd4c2)
+ addPart(trimParts,beamGeo([.68,plinthH+2.32,-hd-bayDepth-.20],[0,plinthH+2.56,-hd-bayDepth-.20],.08,.07,5),0xdcd4c2)
+ addBox(glowParts,.93,1.12,.04,0,plinthH+1.66,-hd-bayDepth-.15,0x354b5c)
+ addBox(trimParts,.95,.055,.04,0,plinthH+1.90,-hd-bayDepth-.19,0xdcd4c2)
+ addBox(trimParts,.04,.78,.04,0,plinthH+1.50,-hd-bayDepth-.19,0xdcd4c2)
+ addPart(trimParts,beamGeo([-.45,plinthH+1.92,-hd-bayDepth-.195],[0,plinthH+2.20,-hd-bayDepth-.195],.018,.018,4),0xdcd4c2)
+ addPart(trimParts,beamGeo([0,plinthH+1.92,-hd-bayDepth-.195],[-.45,plinthH+2.20,-hd-bayDepth-.195],.018,.018,4),0xdcd4c2)
+ addPart(trimParts,beamGeo([0,plinthH+1.92,-hd-bayDepth-.195],[.45,plinthH+2.20,-hd-bayDepth-.195],.018,.018,4),0xdcd4c2)
+ addPart(trimParts,beamGeo([.45,plinthH+1.92,-hd-bayDepth-.195],[0,plinthH+2.20,-hd-bayDepth-.195],.018,.018,4),0xdcd4c2)
+ addBox(trimParts,1.26,.09,.36,0,plinthH+1.00,-hd-bayDepth-.28,0x7d644c)
+ addBox(paintParts,1.28,.44,.07,0,plinthH+.58,-hd-bayDepth-.14,0x2f5440)
+ addBox(trimParts,1.34,.06,.09,0,plinthH+.80,-hd-bayDepth-.15,0xd8d0be)
+ addBox(trimParts,1.34,.06,.09,0,plinthH+.36,-hd-bayDepth-.15,0xd8d0be)
+ for(let k=0;k<8;k++){
+  const a0=k/8*PI*2,a1=(k+1)/8*PI*2
+  addPart(brassParts,beamGeo([cos(a0)*.14,plinthH+.58+sin(a0)*.14,-hd-bayDepth-.19],[cos(a1)*.14,plinthH+.58+sin(a1)*.14,-hd-bayDepth-.19],.018,.018,5),0xdcb04c)
+ }
  addCyl(brassParts,.13,.05,.20,-bayFrontHalf-.06,plinthH+2.10,-hd-bayDepth-.14,0xd8ae48,10)
  addBox(ironParts,.05,.05,.24,-bayFrontHalf-.06,plinthH+2.24,-hd-bayDepth-.06,0x2a2c30)
 
- // West & East 45-degree canted bay cheeks, each with a tall narrow watch window!
  for(const side of [-1,1]){
   const cx=side*(bayFrontHalf+cheekDx/2),cz=-hd-bayDepth/2
-  const ry=-side*cheekAng // outward normal points NW (side=-1) and NE (side=+1)
+  const ry=-side*cheekAng
   const nx=side*sin(cheekAng),nz=-cos(cheekAng)
+  const tx=cos(cheekAng),tz=side*sin(cheekAng)
   addBox(clapParts,cheekLen+.08,bayH,.22,cx,plinthH+bayH/2,cz,0xf0e4e0,ry,0,0,2.0)
-  // Vertical cream trim posts framing the canted corners
   addBox(trimParts,.14,bayH+.06,.14,side*bayFrontHalf,plinthH+bayH/2,-hd-bayDepth,0xd8d0be)
-  // Tall watch window on canted cheek so Célina sees traffic from both directions on Hwy 64!
-  addBox(trimParts,.78,1.22,.12,cx+nx*.11,plinthH+1.66,cz+nz*.11,0xdcd4c2,ry)
-  addBox(glowParts,.60,1.02,.06,cx+nx*.15,plinthH+1.66,cz+nz*.15,0xffd686,ry)
-  addBox(trimParts,.04,1.04,.08,cx+nx*.17,plinthH+1.66,cz+nz*.17,0x3c322a,ry)
-  addBox(trimParts,.62,.04,.08,cx+nx*.17,plinthH+1.66,cz+nz*.17,0x3c322a,ry)
+  addBox(trimParts,.84,.10,.14,cx+nx*.14,plinthH+2.24,cz+nz*.14,0xdcd4c2,ry)
+  addBox(trimParts,.84,.10,.14,cx+nx*.14,plinthH+1.08,cz+nz*.14,0xdcd4c2,ry)
+  addBox(trimParts,.10,1.12,.14,cx+nx*.14-tx*.37,plinthH+1.66,cz+nz*.14-tz*.37,0xdcd4c2,ry)
+  addBox(trimParts,.10,1.12,.14,cx+nx*.14+tx*.37,plinthH+1.66,cz+nz*.14+tz*.37,0xdcd4c2,ry)
+  addBox(glowParts,.64,1.08,.04,cx+nx*.15,plinthH+1.66,cz+nz*.15,0x354b5c,ry)
+  addBox(trimParts,.66,.05,.04,cx+nx*.185,plinthH+1.90,cz+nz*.185,0xdcd4c2,ry)
+  addBox(trimParts,.04,.78,.04,cx+nx*.185,plinthH+1.50,cz+nz*.185,0xdcd4c2,ry)
  }
- // 3-faceted hipped tin cap roof crowning the canted bay!
  {
   const oh=.18,byTop=plinthH+bayH-.06,peak=[0,plinthH+wallH-.02,-hd+.02]
   const pW=[-bayBaseHalf-oh,byTop,-hd+.02],pNW=[-bayFrontHalf-oh*.60,byTop,-hd-bayDepth-oh]
@@ -902,50 +936,69 @@ function drawScollardTollHouse(kit,bldg,y){
   addBox(roofParts,3.06,.08,1.18,0,byTop-.02,-hd-.54,0x484c52)
  }
 
- // Cream corner boards around the main square toll-house body
  for(const sx of [-hw+.06,hw-.06]){
   for(const sz of [-hd+.06,hd-.06]){
    addBox(trimParts,.16,wallH+.04,.16,sx,plinthH+wallH/2,sz,0xd8d0be)
   }
  }
- // Side & rear tall narrow sash windows (east & south walls)
- addBox(trimParts,.14,1.16,.84,hw+.02,plinthH+1.66,0,0xdcd4c2)
- addBox(glowParts,.06,.96,.66,hw+.07,plinthH+1.66,0,0xffd482)
- addBox(trimParts,.09,.98,.045,hw+.09,plinthH+1.66,0,0x3c322a)
- addBox(trimParts,.09,.045,.68,hw+.09,plinthH+1.66,0,0x3c322a)
+ // West-north yard window with BOTTLE-GREEN LOUVERED SHUTTERS visible right in the yard view!
+ {
+  const wz=-1.35
+  addBox(trimParts,.14,.10,.78,-hw-.02,plinthH+2.20,wz,0xdcd4c2)
+  addBox(trimParts,.14,.10,.78,-hw-.02,plinthH+1.12,wz,0xdcd4c2)
+  addBox(trimParts,.14,1.04,.10,-hw-.02,plinthH+1.66,wz-.34,0xdcd4c2)
+  addBox(trimParts,.14,1.04,.10,-hw-.02,plinthH+1.66,wz+.34,0xdcd4c2)
+  addBox(glowParts,.04,1.00,.58,-hw-.04,plinthH+1.66,wz,0x354b5c)
+  addBox(trimParts,.04,1.00,.04,-hw-.07,plinthH+1.66,wz,0xdcd4c2)
+  addBox(trimParts,.04,.04,.58,-hw-.07,plinthH+1.86,wz,0xdcd4c2)
+  for(const dz of [-.56,.56]){
+   addBox(paintParts,.07,1.12,.34,-hw-.04,plinthH+1.66,wz+dz,0x2f5440)
+   for(let lv=0;lv<5;lv++)addBox(trimParts,.09,.03,.26,-hw-.06,plinthH+1.26+lv*.19,wz+dz,0x223d2e)
+   addBox(ironParts,.10,.045,.16,-hw-.06,plinthH+2.02,wz+dz-Math.sign(dz)*.10,0x26282c)
+   addBox(ironParts,.10,.045,.16,-hw-.06,plinthH+1.30,wz+dz-Math.sign(dz)*.10,0x26282c)
+  }
+ }
+ // East & South tall recessed slate-glazed windows flanked by BOTTLE-GREEN LOUVERED SHUTTERS on iron strap-hinges!
+ {
+  addBox(trimParts,.14,.10,.92,hw+.02,plinthH+2.24,0,0xdcd4c2)
+  addBox(trimParts,.14,.10,.92,hw+.02,plinthH+1.08,0,0xdcd4c2)
+  addBox(trimParts,.14,1.10,.10,hw+.02,plinthH+1.66,-.41,0xdcd4c2)
+  addBox(trimParts,.14,1.10,.10,hw+.02,plinthH+1.66,.41,0xdcd4c2)
+  addBox(glowParts,.04,1.06,.72,hw+.04,plinthH+1.66,0,0x354b5c)
+  addBox(trimParts,.04,1.06,.045,hw+.07,plinthH+1.66,0,0xdcd4c2)
+  addBox(trimParts,.04,.045,.72,hw+.07,plinthH+1.88,0,0xdcd4c2)
+  for(const sz of [-.66,.66]){
+   addBox(paintParts,.07,1.18,.40,hw+.06,plinthH+1.66,sz,0x2f5440)
+   for(let lv=0;lv<6;lv++)addBox(trimParts,.09,.03,.32,hw+.08,plinthH+1.22+lv*.17,sz,0x223d2e)
+   addBox(ironParts,.10,.05,.18,hw+.08,plinthH+2.06,sz-Math.sign(sz)*.14,0x26282c)
+   addBox(ironParts,.10,.05,.18,hw+.08,plinthH+1.26,sz-Math.sign(sz)*.14,0x26282c)
+  }
+  addBox(trimParts,.92,.10,.14,0,plinthH+2.24,hd+.02,0xdcd4c2)
+  addBox(trimParts,.92,.10,.14,0,plinthH+1.08,hd+.02,0xdcd4c2)
+  addBox(trimParts,.10,1.10,.14,-.41,plinthH+1.66,hd+.02,0xdcd4c2)
+  addBox(trimParts,.10,1.10,.14,.41,plinthH+1.66,hd+.02,0xdcd4c2)
+  addBox(glowParts,.72,1.06,.04,0,plinthH+1.66,hd+.04,0x354b5c)
+  addBox(trimParts,.045,1.06,.04,0,plinthH+1.66,hd+.07,0xdcd4c2)
+  addBox(trimParts,.72,.045,.04,0,plinthH+1.88,hd+.07,0xdcd4c2)
+  for(const sx of [-.66,.66]){
+   addBox(paintParts,.40,1.18,.07,sx,plinthH+1.66,hd+.06,0x2f5440)
+   for(let lv=0;lv<6;lv++)addBox(trimParts,.32,.03,.09,sx,plinthH+1.22+lv*.17,hd+.08,0x223d2e)
+  }
+ }
 
- // STEEP 4-SIDED HIPPED SLATE ROOF + CENTRAL BRICK & GRANITE CHIMNEY AT THE PEAK!
  addHippedRoof(roofParts,ironParts,W,D,roofH,plinthH+wallH,0xbcc2c8,.46)
- // Central chimney rising squarely through the steep hipped apex (classic Ontario toll-house!)
  addBox(brickParts,.92,2.15,.92,0,plinthH+wallH+roofH+.45,.15,0xd4c8be,0,0,0,1.8)
  addBox(stoneParts,1.12,.18,1.12,0,plinthH+wallH+roofH+1.52,.15,0xb9aca1,0,0,0,1.6)
  addCyl(ironParts,.18,.22,.48,0,plinthH+wallH+roofH+1.82,.15,0x26282c,10)
 
- // Interior toll-keeper's desk behind the bay, brass coin scale, mail-pouch bin & central stove
  addBox(trimParts,2.0,.84,.72,0,plinthH+.42,-hd+.45,0x7d654b)
  addCyl(brassParts,.12,.08,.18,-.35,plinthH+.93,-hd+.35,0xd2a84e,8)
  addBox(trimParts,.72,.62,.54,1.65,plinthH+.31,.65,0x8b745a)
  addBox(ironParts,.76,.78,.68,0,plinthH+.39,.15,0x282a2e)
  addCyl(ironParts,.11,.11,3.2,0,plinthH+2.35,.15,0x26282c,8)
 
- // Weathered dark cedar tariff plaque bolted flat onto the bay apron below the window (NO cream box!)
- const signTex=makeCanvasTex(384,96,(ctx,SW,SH)=>{
-  ctx.fillStyle='#2e241e';ctx.fillRect(0,0,SW,SH)
-  ctx.strokeStyle='#8e7c64';ctx.lineWidth=4;ctx.strokeRect(4,4,SW-8,SH-8)
-  ctx.fillStyle='#f0e6d2';ctx.font='bold 27px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('BARRIÈRE DE SCOLLARD',SW/2,42)
-  ctx.font='16px Georgia,serif';ctx.fillStyle='#d2c4aa'
-  ctx.fillText('PÉAGE ROUTE 64 · POSTE ROYALE',SW/2,74)
- })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.86})
- const signGeo=new T.BoxGeometry(1.42,.44,.06)
- const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(0,plinthH+.62,-hd-bayDepth-.14)
- signMesh.rotation.y=PI
- g.add(signMesh)
-
  const glowMat=new T.MeshStandardMaterial({
-  color:0xffe4a6,emissive:0xffac42,emissiveIntensity:.35,roughness:.35,vertexColors:true
+  color:0x364c5c,emissive:0xffa838,emissiveIntensity:.02,roughness:.12,metalness:.26,vertexColors:true
  })
  const clapMesh=new T.Mesh(mergeParts(clapParts),sharedOxbloodClapboardMat())
  const stoneMesh=new T.Mesh(mergeParts(stoneParts),stoneMat)
@@ -955,9 +1008,10 @@ function drawScollardTollHouse(kit,bldg,y){
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
  const brassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.84,vertexColors:true})
  const brassMesh=new T.Mesh(mergeParts(brassParts),brassMat)
+ const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedWoodMat())
  const glowMesh=new T.Mesh(mergeParts(glowParts),glowMat)
- for(const m of [clapMesh,stoneMesh,brickMesh,trimMesh,roofMesh])m.castShadow=m.receiveShadow=true
- g.add(clapMesh,stoneMesh,brickMesh,trimMesh,roofMesh,ironMesh,brassMesh,glowMesh)
+ for(const m of [clapMesh,stoneMesh,brickMesh,trimMesh,roofMesh,paintMesh])m.castShadow=m.receiveShadow=true
+ g.add(clapMesh,stoneMesh,brickMesh,trimMesh,roofMesh,ironMesh,brassMesh,paintMesh,glowMesh)
  kit.root.add(g)
 
  const smokeTex=makeSoftSmokeTex(232,228,222)
@@ -972,7 +1026,7 @@ function drawScollardTollHouse(kit,bldg,y){
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
-  glowMat.emissiveIntensity=.30+night*1.32
+  glowMat.emissiveIntensity=.02+night*1.26
   for(const p of pipePuffs){
    const u=(wTime*.11+p.phase)%1
    p.sp.position.set(u*1.4,plinthH+wallH+roofH+2.10+u*3.2,.15+u*.6)
@@ -986,7 +1040,7 @@ function drawScollardTollHouse(kit,bldg,y){
   clapMesh.geometry.dispose();stoneMesh.geometry.dispose();brickMesh.geometry.dispose()
   trimMesh.geometry.dispose();roofMesh.geometry.dispose();ironMesh.geometry.dispose()
   brassMesh.geometry.dispose();brassMat.dispose();glowMesh.geometry.dispose();glowMat.dispose()
-  signGeo.dispose();signMat.dispose();signTex.dispose();smokeTex.dispose()
+  paintMesh.geometry.dispose();smokeTex.dispose()
   for(const p of pipePuffs)p.sm.dispose()
  })
 }
@@ -1137,13 +1191,26 @@ function drawScollardTollGate(kit){
  addBox(woodParts,.84,.18,.38,gx,gyS+2.48,gzS,0x42382e)
  addBox(ironParts,.84,.10,.36,gx,gyS+1.52,gzS,0x2c2e32)
  addCyl(ironParts,.04,.04,.88,gx,gyS+1.52,gzS,0x34383e,8,0,0,PI/2)
- addCyl(brassParts,.13,.05,.20,gx+.42,gyS+2.18,gzS+.06,0xd6ab48,10)
+ // Animated fulcrum brass bell that jangles whenever the counterweight slams or jams!
+ const bellPivot=new T.Group()
+ bellPivot.position.set(gx+.44,gyS+2.28,gzS+.06)
+ host.add(bellPivot)
+ {
+  const bParts=[]
+  addCyl(bParts,.14,.05,.22,0,-.12,0,0xdcb04c,10)
+  addCyl(bParts,.03,.03,.08,0,-.24,0,0x403628,6)
+  const bMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.30,metalness:.86,vertexColors:true})
+  const bMesh=new T.Mesh(mergeParts(bParts),bMat)
+  bellPivot.add(bMesh)
+  disposables.push(bMesh.geometry,bMat)
+ }
  // North latch catch-post planted bare into earth (zero white concrete block!)
  addBox(woodParts,.28,2.15,.28,gx,gyN+.98,gzN,0x4a3e32)
  addBox(ironParts,.34,.14,.14,gx,gyN+1.52,gzN+.12,0x2c2e32)
 
  // 3b. Armel's Mud-Trapped North Bypass Ditch (x = -2.0, z = -20.8)!
- //     Sunken angled corduroy logs, alder brush, taut wire + brass cowbell & crooked stake!
+ //     Sunken angled corduroy logs, alder trip-wire + brass cowbell, and a MUD-CAKED
+ //     LEATHER BOOT STUCK UPRIGHT IN THE BLACK MUCK (zero text boards, visual joke!)
  {
   const dx=-2.0,dz=-20.8,dy=ground(dx,dz)
   addPineLog(pineBarkParts,pineEndParts,{
@@ -1154,30 +1221,18 @@ function drawScollardTollGate(kit){
    len:2.0,r0:.12,r1:.11,x:dx+.65,y:dy+.02,z:dz+.30,rx:PI/2,ry:-.42,rz:-.10,
    barkTint:0x969086,endTint:0xc4bba4,seed:702
   })
-  // Crooked cedar brush stake & Armel's hidden cowbell trip-wire spanning north gap
   const sx=dx+.25,sz=dz-1.25,sy=ground(sx,sz)
-  addBox(woodParts,.11,1.38,.11,sx,sy+.64,sz,0x4e4234,.14,.06,-.08)
-  addPart(ironParts,beamGeo([gx,gyN+1.10,gzN],[sx,sy+1.05,sz],.014,.014,5),0x303236)
-  // Brass cowbell hanging on the brush stake
-  addBox(brassParts,.15,.22,.11,sx-.06,sy+1.04,sz+.06,0xd2a442,.2)
-  // Crooked hand-painted cedar ditch warning plank
-  const warnTex=makeCanvasTex(256,96,(ctx,WW,WH)=>{
-   ctx.fillStyle='#3c3127';ctx.fillRect(0,0,WW,WH)
-   ctx.fillStyle='#ede2ca';ctx.font='bold 21px Georgia,serif';ctx.textAlign='center'
-   ctx.fillText('DÉTOUR INTERDIT',WW/2,38)
-   ctx.font='16px Georgia,serif';ctx.fillStyle='#d6c6a8'
-   ctx.fillText('BOUE AUX GENOUX · ARMEL',WW/2,72)
-  })
-  const warnMat=new T.MeshStandardMaterial({map:warnTex,roughness:.90})
-  const warnGeo=new T.BoxGeometry(1.18,.42,.06)
-  const warnMesh=new T.Mesh(warnGeo,warnMat)
-  warnMesh.position.set(sx+.12,sy+1.18,sz+.06)
-  warnMesh.rotation.set(0,.28,-.07)
-  host.add(warnMesh)
-  disposables.push(warnTex,warnMat,warnGeo)
+  addBox(woodParts,.11,1.46,.11,sx,sy+.68,sz,0x4e4234,.14,.06,-.08)
+  addPart(ironParts,beamGeo([gx,gyN+1.10,gzN],[sx,sy+1.10,sz],.016,.016,5),0x303236)
+  addBox(brassParts,.18,.26,.13,sx-.06,sy+1.06,sz+.06,0xdcb04c,.2)
+  // Visual punchline: one mud-caked lace-up leather boot stuck upright in the black clay!
+  const bx=dx+.10,bz=dz-.12,by=ground(bx,bz)
+  addCyl(paintParts,.085,.072,.38,bx,by+.18,bz,0x4a3122,8,.22,.16,-.18)
+  addBox(paintParts,.15,.11,.26,bx+.06,by+.06,bz+.08,0x3c271b,.22,.10)
+  addCyl(paintParts,.16,.20,.06,bx+.02,by+.03,bz+.02,0x2a241e,10)
  }
 
- // Animated Counterweight Toll-Bar Pivot Group!
+ // Animated Counterweight Toll-Bar Pivot Group + LIVE CONTINUOUS PHYSICAL COMEDY PROPS!
  const barPivot=new T.Group()
  barPivot.position.set(gx,gyS+1.52,gzS)
  host.add(barPivot)
@@ -1196,8 +1251,6 @@ function drawScollardTollGate(kit){
  for(const [sx,sz,sr] of [[-.16,1.46,.18],[.15,1.52,.17],[-.06,1.76,.19],[.18,1.78,.15]]){
   addBox(barStone,sr*1.4,sr*1.1,sr*1.3,sx,.26,sz,0xb9aca1,sx*3,.2,.1,1.4)
  }
- addBox(barIron,.03,.24,.03,0,-.14,-3.65,0x2a2c30)
- addCyl(barIron,.12,.09,.24,0,-.32,-3.65,0x34363c,8)
  const barMesh=new T.Mesh(mergeParts(barParts),sharedPaintedWoodMat())
  const barIronMesh=new T.Mesh(mergeParts(barIron),sharedIronMat())
  const barStoneMesh=new T.Mesh(mergeParts(barStone),stoneMat)
@@ -1205,12 +1258,81 @@ function drawScollardTollGate(kit){
  barPivot.add(barMesh,barIronMesh,barStoneMesh)
  disposables.push(barMesh.geometry,barIronMesh.geometry,barStoneMesh.geometry)
 
+ // Swinging brass signal lantern on its own pivot at the middle of the striped bar!
+ const lanternPivot=new T.Group()
+ lanternPivot.position.set(0,-.04,-3.65)
+ barPivot.add(lanternPivot)
+ {
+  const lIron=[],lBrass=[]
+  addBox(lIron,.03,.24,.03,0,-.12,0,0x2a2c30)
+  addCyl(lIron,.13,.09,.25,0,-.30,0,0x34363c,8)
+  addCyl(lBrass,.11,.11,.05,0,-.19,0,0xdcb04c,8)
+  const lIM=new T.Mesh(mergeParts(lIron),sharedIronMat())
+  const lBM=new T.Mesh(mergeParts(lBrass),new T.MeshStandardMaterial({color:0xffffff,roughness:.30,metalness:.84,vertexColors:true}))
+  lanternPivot.add(lIM,lBM)
+  disposables.push(lIM.geometry,lBM.geometry,lBM.material)
+ }
  const barHalo=burning([
-  ['halo',0,-.32,-3.65,1.15,.85],
-  ['wick',0,-.33,-3.65,.10,.16]
+  ['halo',0,-.30,0,1.15,.85],
+  ['wick',0,-.31,0,.10,.16]
  ])
  barHalo.visible=false
- barPivot.add(barHalo)
+ lanternPivot.add(barHalo)
+
+ // Live Comedy Prop 1: Armel's BRIGHT RED TIN GREASE-PAIL perched on the ballast box
+ const pailGroup=new T.Group()
+ pailGroup.position.set(gx+.05,gyS+1.98,gzS+1.62)
+ host.add(pailGroup)
+ {
+  const pPaint=[],pIron=[]
+  addCyl(pPaint,.17,.13,.30,0,0,0,0xb23228,10)
+  addCyl(pIron,.175,.175,.03,0,.14,0,0x2a2c30,10)
+  addCyl(pIron,.13,.13,.03,0,-.13,0,0x26282c,10)
+  addPart(pIron,beamGeo([-.17,.14,0],[0,.34,0],.014,.014,4),0x30343a)
+  addPart(pIron,beamGeo([.17,.14,0],[0,.34,0],.014,.014,4),0x30343a)
+  const pMesh=new T.Mesh(mergeParts(pPaint),sharedPaintedWoodMat())
+  const pIMesh=new T.Mesh(mergeParts(pIron),sharedIronMat())
+  pMesh.castShadow=true
+  pailGroup.add(pMesh,pIMesh)
+  disposables.push(pMesh.geometry,pIMesh.geometry)
+ }
+
+ // Live Comedy Prop 2: Armel's SPARE LEATHER BOOT on the rear edge of the ballast box!
+ const spareBootGroup=new T.Group()
+ spareBootGroup.position.set(gx-.22,gyS+1.96,gzS+1.92)
+ host.add(spareBootGroup)
+ {
+  const bPaint=[]
+  addCyl(bPaint,.075,.065,.30,0,.04,0,0x583b28,8)
+  addBox(bPaint,.13,.09,.22,0,-.09,.07,0x422c1e)
+  const bm=new T.Mesh(mergeParts(bPaint),sharedPaintedWoodMat())
+  spareBootGroup.add(bm)
+  disposables.push(bm.geometry)
+ }
+
+ // Visitor Sabotage Rocks (1..3 chunky granite cobbles piled onto the box when visitor makes it worse!)
+ const extraRocks=[]
+ for(const [rx,ry,rz,rs] of [[0,.42,1.52,.22],[-.18,.52,1.72,.20],[.19,.54,1.66,.21]]){
+  const rParts=[]
+  addBox(rParts,rs*1.45,rs*1.15,rs*1.35,0,0,0,0xc6b9ae,rx*4,.3,.2,1.4)
+  const rm=new T.Mesh(mergeParts(rParts),stoneMat)
+  rm.position.set(rx,ry,rz)
+  rm.visible=false
+  rm.castShadow=true
+  barPivot.add(rm)
+  extraRocks.push(rm)
+  disposables.push(rm.geometry)
+ }
+
+ const slamDustTex=makeSoftSmokeTex(188,176,158)
+ const slamPuffs=[]
+ for(let i=0;i<3;i++){
+  const sm=new T.SpriteMaterial({map:slamDustTex,transparent:true,opacity:0,depthWrite:false})
+  const sp=new T.Sprite(sm)
+  host.add(sp)
+  slamPuffs.push({sp,sm,off:i-1})
+ }
+ disposables.push(slamDustTex)
 
  // 4. Outdoor Iron-Tire Shoeing Trestle & Leaning Freight Wheels at (-4.2, -6.6)
  const tx=-4.2,tz=-6.6,ty=ground(tx,tz)
@@ -1237,41 +1359,48 @@ function drawScollardTollGate(kit){
   addCyl(woodParts,.09,.09,.20,wox,woy,woz,0x5a4a3a,8,0,0,PI/2)
  }
 
- // 5. Roadside Tariff Board & Red Royal Mail Post-Box at (9.2, -12.0)
- //    BARE weathered cedar posts planted straight into gravel (ZERO white concrete plinths!)
- const nx=9.2,nz=-12.0,ny=ground(nx,nz)
- addBox(woodParts,.16,2.55,.16,nx-1.15,ny+1.16,nz,0x4a3e32)
- addBox(woodParts,.16,2.55,.16,nx+1.15,ny+1.16,nz,0x4a3e32)
- addBox(woodParts,2.76,.16,.34,nx,ny+2.36,nz,0x3e342a)
- // Red wooden Royal Mail post-box mounted on west side of notice post!
- addBox(paintParts,.42,.56,.34,nx-1.45,ny+1.32,nz,0x8c2e26)
- addBox(ironParts,.46,.07,.38,nx-1.45,ny+1.62,nz,0x2e3034)
- addBox(brassParts,.22,.05,.04,nx-1.45,ny+1.44,nz-.17,0xd8ae4e)
-
- // Dark weathered cedar tariff board with Franco-Ontarian tariff & ditch warning (NO cream box!)
- const boardTex=makeCanvasTex(512,256,(ctx,BW,BH)=>{
-  ctx.fillStyle='#2f2620';ctx.fillRect(0,0,BW,BH)
-  for(let y=0;y<BH;y+=16){
-   ctx.fillStyle='rgba(16,12,10,0.22)';ctx.fillRect(0,y,BW,2)
+ // 5. ICONIC ROADSIDE ARRIVAL EMBLEM at (9.2, -12.0), ZERO TEXT BOARDS!
+ const nx=11.4,nz=-12.0,ny=ground(nx,nz)
+ addBox(woodParts,.22,3.45,.22,nx+1.05,ny+1.66,nz,0x4a3e32)
+ addBox(woodParts,2.15,.20,.22,nx+.08,ny+3.28,nz,0x44382c)
+ addPart(woodParts,beamGeo([nx+.96,ny+2.28,nz],[nx+.04,ny+3.22,nz],.09,.09,6),0x4e4234)
+ addBox(ironParts,.26,.12,.26,nx+1.05,ny+3.28,nz,0x282a2e)
+ addBox(paintParts,.44,.58,.36,nx+1.36,ny+1.42,nz,0x8c2e26)
+ addBox(ironParts,.48,.07,.40,nx+1.36,ny+1.73,nz,0x2e3034)
+ addBox(brassParts,.24,.05,.04,nx+1.36,ny+1.54,nz-.18,0xdcb04c)
+ const wheelEmblemPivot=new T.Group()
+ wheelEmblemPivot.position.set(nx-.22,ny+3.18,nz)
+ host.add(wheelEmblemPivot)
+ {
+  const wWood=[],wIron=[],wBrass=[]
+  addBox(wIron,.03,.38,.03,-.18,-.20,0,0x2a2c30)
+  addBox(wIron,.03,.38,.03,.18,-.20,0,0x2a2c30)
+  const wy0=-1.04,wr=.66
+  for(let k=0;k<12;k++){
+   const a0=(k/12)*PI*2,a1=((k+1)/12)*PI*2
+   const p0=[cos(a0)*wr,wy0+sin(a0)*wr,0]
+   const p1=[cos(a1)*wr,wy0+sin(a1)*wr,0]
+   addPart(wIron,beamGeo(p0,p1,.045,.045,5),0x2d3138)
+   addPart(wWood,beamGeo([cos(a0)*(wr-.06),wy0+sin(a0)*(wr-.06),0],[cos(a1)*(wr-.06),wy0+sin(a1)*(wr-.06),0],.038,.038,5),0x7c654c)
+   addPart(wWood,beamGeo([0,wy0,0],p0,.028,.024,5),0x887056)
   }
-  ctx.strokeStyle='#96846c';ctx.lineWidth=6;ctx.strokeRect(8,8,BW-16,BH-16)
-  ctx.fillStyle='#f4ead6';ctx.font='bold 29px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('BARRIÈRE DE SCOLLARD',BW/2,48)
-  ctx.font='bold 18px Georgia,serif';ctx.fillStyle='#d8a878'
-  ctx.fillText('PÉAGE ROUTE 64 · MALLE ROYALE',BW/2,82)
-  ctx.fillStyle='#eae0cc';ctx.font='18px Georgia,serif'
-  ctx.fillText('À PIED: GRATIS · CHEVAL: 1¢ · MOTEUR: 3¢',BW/2,132)
-  ctx.fillText('MALLE ROYALE & DOCTEUR: FRANC',BW/2,168)
-  ctx.fillStyle='#cfc0a4';ctx.font='italic 16px Georgia,serif'
-  ctx.fillText('Attention au fossé nord pour les malins!',BW/2,214)
- })
- const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.88})
- const boardGeo=new T.BoxGeometry(2.26,1.12,.09)
- const boardMesh=new T.Mesh(boardGeo,boardMat)
- boardMesh.position.set(nx,ny+1.58,nz)
- boardMesh.rotation.y=PI
- host.add(boardMesh)
- disposables.push(boardTex,boardMat,boardGeo)
+  addCyl(wWood,.11,.11,.22,0,wy0,0,0x5a4838,10,PI/2)
+  addCyl(wBrass,.06,.06,.24,0,wy0,0,0xdcb04c,8,PI/2)
+  const hy0=wy0-.88
+  addBox(wIron,.025,.24,.025,0,wy0-.68,0,0x2a2c30)
+  for(let k=0;k<10;k++){
+   const a0=(k/10)*PI*2,a1=((k+1)/10)*PI*2
+   addPart(wBrass,beamGeo([cos(a0)*.18,hy0+sin(a0)*.18,0],[cos(a1)*.18,hy0+sin(a1)*.18,0],.024,.024,5),0xdcb04c)
+  }
+  addCyl(wBrass,.12,.03,.28,.22,hy0-.06,0,0xe2b856,10,0,0,-PI/2-.22)
+  const wwM=new T.Mesh(mergeParts(wWood),sharedDarkOakMat())
+  const wiM=new T.Mesh(mergeParts(wIron),sharedIronMat())
+  const wbMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.88,vertexColors:true})
+  const wbM=new T.Mesh(mergeParts(wBrass),wbMat)
+  wwM.castShadow=true
+  wheelEmblemPivot.add(wwM,wiM,wbM)
+  disposables.push(wwM.geometry,wiM.geometry,wbM.geometry,wbMat)
+ }
 
  const barkMesh=new T.Mesh(mergeParts(pineBarkParts),pineMats.bark)
  const endMesh=new T.Mesh(mergeParts(pineEndParts),pineMats.end)
@@ -1339,11 +1468,18 @@ function drawScollardTollGate(kit){
 
  let gateHoldUntil=0
  let gateLift=0
+ let localChaosUntil=0
+ let localChaosLevel=0
  if(kit.onEvent){
   kit.onEvent(ev=>{
    const id=ev?.id||ev?.doing||''
    if((id==='raise-toll-bar'&&ev?.barOpens!==false)||(id==='bluff-toll-gate'&&ev?.barOpens===true)){
     gateHoldUntil=performance.now()*.001+22
+   }
+   if(id==='sabotage-counterweight'){
+    const now=performance.now()*.001
+    localChaosLevel=now<localChaosUntil?min(3,localChaosLevel+1):(ev?.level||1)
+    localChaosUntil=now+28
    }
   })
  }
@@ -1352,14 +1488,41 @@ function drawScollardTollGate(kit){
   const wTime=env?.g?.w?.time??env?.t??0
   const now=performance.now()*.001
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
+  const siteState=env?.g?.w?.province?.sites?.state
 
-  // Toll-bar stays lowered across Highway 64 until the player settles the toll
-  // or shows Royal Mail credentials (shared server state OR local event)!
-  const srvOpen=(env?.g?.w?.province?.sites?.state?.[SCOLLARD_ID+'.tollOpen']??0)>wTime
+  const srvOpen=(siteState?.[SCOLLARD_ID+'.tollOpen']??0)>wTime
   const targetOpen=(now<gateHoldUntil||srvOpen)?1:0
   gateLift+=(targetOpen-gateLift)*.08
+
+  const srvChaos=(siteState?.[SCOLLARD_ID+'.gagChaosAt']??-999)+28>wTime?(siteState?.[SCOLLARD_ID+'.gagLevel']||1):0
+  const locChaos=now<localChaosUntil?localChaosLevel:0
+  const chaosLevel=max(srvChaos,locChaos)
   const st=scollardTollState(wTime,gateLift,0)
-  barPivot.rotation.x=-st.barAngle
+  const gag=scollardYardGagState(wTime,chaosLevel)
+
+  const pitchAng=st.barAngle+gag.barKick*(1-gateLift*.85)
+  barPivot.rotation.x=pitchAng
+  const boxY=gyS+1.52-sin(pitchAng)*1.62+.46
+  const boxZ=gzS+cos(pitchAng)*1.62
+  pailGroup.position.set(gx+.05+sin(gag.pailSpin)*.14,boxY+gag.pailHeight*(1-gateLift*.8)*1.35,boxZ+sin(gag.pailSpin*.5)*.10)
+  pailGroup.rotation.set(gag.pailSpin,gag.pailSpin*.45,sin(gag.pailSpin)*.4)
+  const bootBoxY=gyS+1.52-sin(pitchAng)*1.92+.44
+  const bootBoxZ=gzS+cos(pitchAng)*1.92
+  spareBootGroup.position.set(gx-.22,bootBoxY+gag.bootHop*(1-gateLift*.8)*1.35,bootBoxZ)
+  spareBootGroup.rotation.set(gag.bootHop*2.1,0,gag.bootHop*.9)
+  for(let i=0;i<extraRocks.length;i++)extraRocks[i].visible=chaosLevel>i
+  lanternPivot.rotation.z=gag.lanternSwing
+  bellPivot.rotation.z=gag.bellJangle
+  wheelEmblemPivot.rotation.z=sin(wTime*1.05)*.045
+  wheelEmblemPivot.rotation.y=sin(wTime*.62)*.08
+  for(const pf of slamPuffs){
+   const d=gag.slamDust*(1-gateLift*.8)
+   pf.sp.visible=d>.04
+   pf.sp.position.set(gx+pf.off*.45,gyS+.35+d*.55,gzS+1.65+pf.off*.20)
+   const sc=.55+d*1.15
+   pf.sp.scale.set(sc,sc,1)
+   pf.sm.opacity=d*.46
+  }
 
   const eveGlow=night>.10?min(1,(night-.10)/.35):0
   glowPoolMat.opacity=.62*eveGlow*(.88+.12*sin(wTime*2.6))
@@ -1372,6 +1535,7 @@ function drawScollardTollGate(kit){
  onKitClose(kit,()=>{
   haloMesh.geometry?.dispose?.();haloMesh.material?.dispose?.()
   barHalo.geometry?.dispose?.();barHalo.material?.dispose?.()
+  for(const pf of slamPuffs)pf.sm.dispose()
   for(const d of disposables)d.dispose?.()
  })
 }
