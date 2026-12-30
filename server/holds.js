@@ -1,3 +1,5 @@
+import {mineRoute} from '../shared/mineWorks.js'
+import {claimWall} from '../shared/resources.js'
 import {bargain} from './factions.js'
 import {beside} from './together.js'
 import {castOff as fishingCast,duration as tripTime} from '../shared/fishingTrip.js'
@@ -178,16 +180,58 @@ function open(world,h){
   const yards=storesOf(v,h)
   return Object.keys(goods).every(k=>d.stock[k]+goods[k]<=roomFor(k,yards))
  }
+ const attended=()=>Array.from(world.active.values()).some(p=>manages(h,p))
  function* deliver(q){
+  if(q.pit&&!attended()){yield* c.rest(q,12);return}
   const goods=q.haul
   if(!room(goods)){yield* c.rest(q,14);return}
   const as=goods.wood?'log':'stone',at=c.depot(as)
   if(!(yield* c.go(q,jitter(at,.45),{as}))&&!(yield* c.go(q,h,{as,short:3.5})))return
   yield* c.act(q,'lift',1.1,at.a??at)
-  if(!give(store(w,h),goods))return
-  delete q.haul
+  if(q.pit&&!attended()||!give(store(w,h),goods))return
+  delete q.pit;delete q.haul
   c.dirty.add(q)
   world.emit({type:'hold',op:'brought',id:h.id,q:q.id,goods,x:r1(q.x),z:r1(q.z)})
+ }
+ // One worker runs the windlass at the head of the shaft. The load is
+ // theirs only once the cage is back up. Until then a player can ride
+ // either fitting or take that sample with a pick.
+ function* cartRun(q,b){
+  if(!attended()){yield* c.rest(q,12);return}
+  const {track,lift,sample,why}=mineRoute(chart,v,b,world.earth)
+  if(!track){b.cartStatus=why;yield* c.rest(q,18);return}
+  const riding=()=>Object.values(world.people).some(p=>p.travel?.rung&&(p.travel.rung.id===track.id||p.travel.rung.id===lift.id))
+  if(c.claimed.has(lift.id)||c.claimed.has(track.id)||riding()){yield* c.rest(q,12);return}
+  if(!room({[sample.ore]:1})){b.cartStatus='Store full';yield* c.rest(q,18);return}
+  delete b.cartStatus
+  const ready=()=>q.j===b.id&&b.done&&v.builds.includes(b)&&madeAt(b)==='cart'&&attended()&&!riding()&&
+   v.mineRails?.includes(track)&&v.shafts?.includes(lift)&&room({[sample.ore]:1})
+  function* haul(part,to,speed,loaded){
+   if(!ready())return false
+   const from=part.at,duration=Math.max(.25,Math.abs(to-from)/speed)
+   const job=part.freight={from,to,start:now(),duration,loaded}
+   yield* c.act(q,'lift',duration,lift)
+   if(part.freight!==job||!ready())return false
+   part.at=to;delete part.freight
+   return true
+  }
+  c.claimed.add(lift.id);c.claimed.add(track.id)
+  try{
+   if(!(yield* c.go(q,lift.top,{short:1.4})))return
+   if(!(yield* haul(lift,lift.y0,5,false)))return
+   if(!(yield* haul(track,sample.at,7,false)))return
+   yield* c.act(q,'pick',6,lift)
+   if(!(yield* haul(track,0,7,true)))return
+   if(!(yield* haul(lift,lift.y1,5,true)))return
+   const route=mineRoute(chart,v,b,world.earth)
+   if(route.track!==track||route.sample.pocket!==sample.pocket)return
+   if(!claimWall(world.earth,sample))return
+   q.haul={[sample.ore]:1}
+   q.pit=true
+  }finally{
+   delete track.freight;delete lift.freight;c.claimed.delete(lift.id);c.claimed.delete(track.id)
+  }
+  yield* deliver(q)
  }
  const untreadable=new Map()
  const standing=(kind,at,far=78,target='')=>{
@@ -340,6 +384,7 @@ function open(world,h){
   },
   *miner(q,b){
    const mode=madeAt(b)
+   if(mode==='cart'){yield* cartRun(q,b);return}
    const n=mode!=='rich'&&!room({[mode]:seams[mode]?.gives||3})?null:standing('rock',b,72,mode)
    if(n)yield* c.break(q,n,b)
    else{const s=spotsOf(b)[1];yield* c.go(q,s);yield* c.act(q,'lean',15,s.a)}
@@ -867,6 +912,7 @@ export function holdAction(world,p,a){
    locked(w.workshop,batch(b.kind,a.k))||
    (specialists[b.kind]?.includes(a.k)&&localError(b.kind,a.k,resourcesAt(world.atlas,b,h,v,w.time)))
   if(error)return world.msg(error,'',p.id)
+  if(b.kind==='mine')delete b.cartStatus
   b.makes=a.k;return
  }
  if(a.op==='tag')return tagAction(world,p,a,c)

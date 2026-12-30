@@ -3,7 +3,7 @@ import {brushAt,heading} from '../shared/rules.js'
 import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,seep,wetLine,castIron} from './webgpu/mineRock.js'
-import {trackDistance} from '../shared/mineWorks.js'
+import {trackDistance,freightAt} from '../shared/mineWorks.js'
 import {chambers} from './mineChambers.js'
 import {inPool} from '../shared/mineWater.js'
 import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
@@ -461,6 +461,12 @@ function pitGear(scene,palette){
    m.box('plain',steel,s*.33,.17,0,.063,.025,1)
   }
  }
+ function load(m){
+  for(let i=0;i<21;i++){
+   const x=(hash(i)-.5)*.57,z=(hash(i,4)-.5)*.61
+   m.at(x,0,z,i).round('plain',i%4?0x514842:0x756650,0,.07-.32*Math.hypot(x,z),0,.091,.19,.07,5)
+  }
+ }
  function wagon(m){
   for(let j=-2;j<=2;j++)m.box('oak',oak,j*.146,.47,0,.143,.073,1.16)
   for(const s of sides){
@@ -519,13 +525,19 @@ function pitGear(scene,palette){
     const x=t.x+i*t.dx,z=t.z+i*t.dz
     if(near(x,t.y,z))place('rails',rails,x,t.y,z,yaw)
    }
-   const d=rider?.rung?.id===t.id?rider.rung.at:t.at
+   const d=rider?.rung?.id===t.id?rider.rung.at:freightAt(t,g.w.time)
    const x=t.x+d*t.dx,z=t.z+d*t.dz
-   if(near(x,t.y,z))place('wagon',wagon,x,t.y,z,yaw)
+   if(near(x,t.y,z)){
+    place('wagon',wagon,x,t.y,z,yaw)
+    if(t.freight?.loaded&&g.w.time<=t.freight.start+t.freight.duration)place('ore',load,x,t.y+.77,z,yaw)
+   }
   }
   for(const l of v.shafts||[])if(l.hoist){
-   const y=rider?.rung?.id===l.id?rider.y:l.at
-   if(near(l.x,y,l.z))place('platform',platform,l.x,y,l.z,l.yaw)
+   const y=rider?.rung?.id===l.id?rider.y:freightAt(l,g.w.time)
+   if(near(l.x,y,l.z)){
+    place('platform',platform,l.x,y,l.z,l.yaw)
+    if(l.freight?.loaded&&g.w.time<=l.freight.start+l.freight.duration)place('ore',load,l.x,y+.05,l.z,l.yaw)
+   }
    const x=l.x-.24*Math.sin(l.yaw),z=l.z+.24*Math.cos(l.yaw)
    if(Math.hypot(x-eye.x,z-eye.z)>26)continue
    for(const s of sides){
