@@ -2,7 +2,7 @@ import {BackSide} from 'three/webgpu'
 import {If,vec2,vec3,vec4,float,mix,smoothstep,min,max,uv,attribute,materialReference,uniformTexture,
  positionLocal,normalLocal,positionWorld,normalWorldGeometry,normalView,normalViewGeometry,
  cameraViewMatrix,negateOnBackSide,normalMap,materialMetalness,materialRoughness,diffuseColor} from 'three/tsl'
-import {noise,shelter,wetness} from './lightField.js'
+import {noise,shelter,wetness,worldBias} from './lightField.js'
 
 // Run before three applies bones, batching and instance matrices. Shadow
 // casters and the colour pass must see the very same bent branch.
@@ -34,7 +34,7 @@ export function surface(m){
   if(m.map){
    const map=uniformTexture(m.map).onObjectUpdate(({material})=>material.map)
    const p=state.mapUV=map.getTransformedUV(uv(m.map.channel))
-   const sample=flags.KW_LEAF&&flags.SPRAYS?map.bias(-1.1):map
+   const sample=map.bias(flags.KW_LEAF&&flags.SPRAYS?worldBias.sub(1.1):worldBias)
    colour=colour.mul(sample.rgb)
    alpha=sample.a
    if(flags.KW_LEAF){
