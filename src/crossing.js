@@ -1,3 +1,4 @@
+import {bringRides} from './rides.js'
 import {footfall} from './footsteps.js'
 import {railway} from '../shared/cities/blocks.js'
 import {railPosition,seatPassenger} from '../shared/cities/station.js'
@@ -141,6 +142,9 @@ export async function crossing(g,view,api){
  // arrive. Start both parcels alongside the survey, before props and
  // the ground sheets occupy the stream slots.
  dressFigures(view.renderer);askHeads()
+ // On open water the first boat can be ready before the mail plane.
+ // Start its small model in time for the hidden paint and glass draws.
+ if(!g.p.travel&&g.p.ship?.active)bringRides(view.renderer,true)
  loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
