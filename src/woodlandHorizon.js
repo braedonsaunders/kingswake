@@ -95,7 +95,7 @@ function material(map,distances,air,group,clock,patches){
    vec3(.64,1.08,.88).mul(light).add(smoothstep(.095,.32,light).mul(.24)),frost.z)
   return haze(leaf.mul(pigment),positionWorld)
  })()
- m.kw={key:m.name,place,output}
+ m.kw={key:m.name,order:group?10:8,place,output}
  return m
 }
 function batch(tile,mat,values,props,low,high,margin){

@@ -146,6 +146,9 @@ var<workgroup> joints:array<Pair,64>;
    let room=select(a.room,a.room*vec4f(.93,.93,.92,1),part.w>3.5);
    p=cap(p,a.capAt,room,a.fit.w);old=cap(old,a.capAt,room,a.fit.w);
   }
+ }else if(kind==5u){
+  // Cats arch their backs before the joints bend.
+  p.y+=bitcast<f32>(v.blink)*a.live.x;old.y+=bitcast<f32>(v.blink)*a.was.x;
  }else if(kind==6u){
   let g=fract(sin(a.who.x*12.9898)*43758.5)*6.283;
   p=flap(p,g,a.live.x);old=flap(old,g,a.was.x);
