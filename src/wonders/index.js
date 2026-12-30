@@ -1,3 +1,5 @@
+import {liftDeck} from './motion.js'
+import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
@@ -11,7 +13,8 @@ import {light} from './light.js'
 import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
 import {registerProp} from '../settle/registry.js'
-import {doors,wonderHeight} from '../../shared/wonders.js'
+import {doors,oddThings,wonderHeight} from '../../shared/wonders.js'
+import {gatePosition} from '../../shared/swing.js'
 import {from} from '../../shared/plan.js'
 import {markAt} from '../../shared/sites.js'
 
@@ -45,6 +48,49 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
+// Leave room to walk between the four voices. The first, third, fifth
+// and last boxes stand at the four taps marked out by the beekeeper.
+registerProp('tuned-hives',({site:s,b,ground},pr)=>{
+ const rows=s.settle.props.filter(p=>p.custom==='tuned-hives'),i=rows.indexOf(pr)
+ const paint=[0x935330,0x59745f,0x315675,0x96392a][i]
+ const next=rows[i+1]||pr,n=[2,2,6,1][i]
+ for(let j=0;j<n;j++){
+  const x=pr.x+(next.x-pr.x)*j/n,z=pr.z+(next.z-pr.z)*j/n
+  const m=b.at(x,ground(x,z),z,pr.a)
+  for(const u of [-.25,.25])m.box('plain',0x604531,u,-.16,0,.09,.46,.5)
+  m.box('plain',paint,0,.24,.06,.76,.07,.84)
+  for(let k=0;k<3;k++){
+   const y=.31+k*.25
+   m.box('plain',0xf3ecd0,0,y,0,.68,.246,.68)
+   m.box('plain',0x7c5732,0,y+.15,.34,.17,.033,.03)
+  }
+  m.box('plain',0x2e211d,0,.31,.342,.44,.045,.02)
+  m.box('plain',paint,0,1.05,0,.8,.075,.8)
+  m.box('plain',0xf5ebcd,0,1.125,0,.73,.038,.73)
+  if(!j)m.round('brass',0xeeb651,0,1.16,0,.095,.085,.052)
+ }
+})
+registerProp('lifting-bar',(kit,pr)=>{
+ const {b,site:s,ground}=kit,[end,z]=pr.to,w=end-pr.x,y=ground(pr.x,z)+1.1
+ const cedar=0x914827,cream=0xffe1a4,iron=0x323337
+ for(const x of [pr.x,end]){
+  const base=ground(x,z)-.35
+  b.box('plain',cedar,x,base,z,.3,y-base+.2,.3)
+  b.box('plain',cream,x,y+.2,z,.34,.13,.34)
+  b.box('plain',iron,x,y-.26,z,.32,.08,.32)
+ }
+ const arm=(kit.moving||kit.part)(m=>{
+  m.box('plain',cedar,w/2-.49,-.09,0,w+1.18,.18,.15)
+  for(let i=0;i<5;i++)m.box('plain',cream,(i+.5)*w/5,-.094,0,w/10,.188,.16)
+  m.box('plain',iron,-.86,-.22,0,.43,.44,.32)
+  m.box('plain',iron,0,-.12,0,.25,.24,.22)
+ },pr.x,y,z+.21)
+ const k=s.id+'.'+s.bar.doing.id
+ kit.turn=({g,state})=>{
+  const left=16-(g.w.time-state.state[s.id+'.bar'])
+  arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
+ }
+})
 const models={'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
@@ -60,12 +106,21 @@ export function distantWonders(b,s){
 
 export function wonderLife(kit,life){
  const {site:s,g}=kit,echo=[]
- const glass=lamps(kit)
+ // A log may be sat on from either side. The shore benches were set
+ // facing the view, even when the path reaches the back of the seat.
+ if(oddThings.has(s.id)){
+  for(const seat of kit.b.goods.seats||[]){
+   const [x,,z]=seat
+   if(seat[5]==='log'&&s.settle.props?.some(p=>p.type==='bench'&&hypot(p.x-x,p.z-z)<.1))seat[5]='bench'
+  }
+ }
+ const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit),tools=instruments(kit)
  if(!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
   dispose(){glass?.dispose();kit.close?.();life.dispose?.()},
   update(env){
-   life.update(env);kit.turn?.(env);glass?.update(env)
+   if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
+   life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
@@ -76,11 +131,96 @@ export function wonderLife(kit,life){
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
-   if(d.do==='play'&&d.note!=null)g.sound?.emit('note0',{at,tune:true,rate:2**(d.note/12)})
+   tools?.strike(m)
+   if(d.do==='play'&&d.note!=null){
+    const notes=e.chord?s.marks.filter(o=>o.doing?.order).map(o=>o.doing.note):[d.note]
+    for(const n of notes)g.sound?.emit('note0',{at,tune:true,rate:2**(n/12),v:.24/notes.length})
+   }
+   // The mounting step is at our feet. Look up between the ears
+   // once aboard, then leave the rider free to look round again.
+   if(me&&d.id==='light-lily'){
+    q.yaw=PI-s.yaw
+    q.pitch=-.24
+   }
+   if(me&&d.do==='board'&&s.drift)q.yaw=(d.z<0?PI:0)-s.drift(g.w.time,g.w).yaw
+   if(me&&(d.do==='ride'||d.do==='dance'))q.pitch=0
+   if(me&&d.do==='slide')q.pitch=-.43
+   if(me&&(d.do==='board'||d.do==='climb'))q.pitch=-.1
    if(me&&d.do==='sit')g.odd.sit({...at,top:at.y,yaw:PI-(d.a||0)-s.yaw})
    if(e.call&&!me)g.places.say(s.name,e.call,{time:3,now:true})
    if(e.line&&(d.do!=='shout'||me))g.places.say(s.name,e.line,{time:4,now:true})
    for(let i=0;i<e.answer;i++)echo.push({at,t:g.clock+.58+i*.26})
   }
+ }
+}
+
+// Six candles turn with the eddy. The seventh starts at the water's
+// edge when somebody strikes a match, even across a late arrival.
+function lilies(kit){
+ const s=kit.site
+ if(!s.marks.some(m=>m.doing?.id==='light-lily'))return
+ const part=kit.moving||kit.part
+ const cup=(b,x,z)=>{
+  b.round('plain',0xa84c1d,x,.02,z,.21,.12,.25,9)
+  b.round('lit',0xffcc60,x,.14,z,.19,.29,.21,9)
+  b.round('plain',0xb46426,x,.43,z,.22,.025,.22,9)
+  b.round('lit',0xffee85,x,.45,z,.065,.14,.008,6)
+ }
+ const leaves=part(b=>{
+  for(let i=0;i<54;i++){
+   const a=2.4*i,r=1.6+3.8*Math.sqrt(i/54)
+   const m=b.at(r*Math.sin(a),0,r*Math.cos(a),a)
+   m.round('plain',i%2?0x498142:0x789342,0,0,0,.27+.09*Math.cos(i),.038,undefined,9)
+   if(i%7===1)for(let j=0;j<6;j++)m.at(0,0,0,j*PI/3).round('plain',0xffe8c3,0,.04,.058,.056,.085,.017,5)
+  }
+ },0,-s.y,18.6)
+ const six=part(b=>{
+  for(let i=0;i<6;i++){
+   const a=i*PI/3,r=i%2?3.8:2.7
+   cup(b,r*Math.sin(a),r*Math.cos(a))
+  }
+ },0,-s.y,18.6)
+ const last=part(b=>cup(b,0,0))
+ return ({g,state,night})=>{
+  const t=g.w.time,u=t-(state.state[s.id+'.lit']??-100),y=.09-s.y+.043*Math.sin(t*1.6)
+  leaves.position.y=six.position.y=y
+  six.visible=night>.15
+  six.rotation.y=t*.044
+  last.visible=u>=0&&u<95
+  if(last.visible)last.position.set(-.55+1.65*Math.sin(u*.087),y-Math.max(0,u-93)*.35,12.5+4.8*(1-Math.exp(-u*.14)))
+ }
+}
+
+// The rower needs a mark to steer for while the start is behind them.
+// The church already has its window. On open water give the other
+// courses a spar, high enough to see from the seat of a skiff.
+function channelMark(kit){
+ const s=kit.site,d=s.marks.find(m=>m.doing?.to&&['tow','race','row'].includes(m.doing.do))?.doing
+ if(!d||s.settle.props?.some(p=>p.custom==='drowned-roof'))return
+ const red=0xb73525,white=0xffefcb
+ const spar=(kit.moving||kit.part)(b=>{
+  b.round('plain',red,0,-.41,0,.46,.88,.34,10)
+  b.round('plain',white,0,.15,0,.4,.18,.38,10)
+  b.round('plain',0x563822,0,.45,0,.094,3.63,.065)
+  b.round('plain',white,0,1.42,0,.098,1.36)
+  b.round('plain',red,0,2.78,0,.091,1.34)
+  b.round('lit',white,0,4.12,0,.16,.33,.13,8)
+  for(const f of [1,-1]){
+   const sail=[[0,4.06,0],[0,2.78,0],[2.26,3.26,.26]]
+   b.face('plain',red,...(f>0?sail:sail.reverse()))
+  }
+ },d.to.x,-s.y,d.to.z)
+ return ({g})=>{
+  const t=g.w.time,here=s.drift?.(t,g.w)
+  if(here){
+   const course=g.p.course?.site===s.id?g.p.course:null
+   const x=course?.x??s.x,z=course?.z??s.z
+   const c=Math.cos(here.yaw),n=Math.sin(here.yaw)
+   spar.position.x=c*(x-here.x)-n*(z-here.z)
+   spar.position.z=n*(x-here.x)+c*(z-here.z)
+   spar.visible=!!here.towed
+  }
+  spar.position.y=-s.y-kit.root.position.y+.09*Math.sin(t*1.3)
+  spar.rotation.z=.052*Math.sin(t*1.7)
  }
 }

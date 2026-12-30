@@ -96,26 +96,34 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  if(secs&&slot==null)return fail('There is no room just now.')
  if(d.needs&&!p.tales.includes(d.needs))return fail(d.shut||'Something is missing.')
  const gate=d.do==='bribe'&&s.settle.props?.some(o=>o.custom==='goose')
- if(gate&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
+ if((gate||m===s.bar)&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
  if(d.cost&&!pay(p,d.cost))return fail(d.short||'You have not brought enough.')
  const own=p.wonders??={},state=w.province.sites.state
- if(gate)state[s.id+'.bar']=w.time
+ if(m===s.bar){
+  const book=w.province.sites,k=s.id+'.'+d.id
+  book.open[k]=true
+  ;(book.motion??={})[k]={from:0,at:Date.now(),ms:950}
+ }
+ if(gate||m===s.bar)state[s.id+'.bar']=w.time
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines
+ if(d.id==='light-lily')state[s.id+'.lit']=w.time
  if(d.do==='shout'&&typeof d.words==='string'){
   const history=calls(s,w),last=history.findLast(c=>w.time-c.at>=2400&&words(s,c))
   if(last)line=words(s,last)
   state[s.id+'.echo']=[...history.slice(-31),{at:w.time,id:m.id}]
   say({call:d.words})
  }
+ let inOrder=true
  if(d.order){
   const k=s.id+'.tune'
   own[k]=(own[k]||0)+1===d.order?d.order:+(d.order===1)
-  if(own[k]===d.order&&d.finish){line=d.finish;own[k]=0}
+  inOrder=own[k]===d.order
+  if(inOrder&&d.finish){line=d.finish;own[k]=0}
  }
- if(!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
- if(d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
+ if(inOrder&&!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
+ if(inOrder&&d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){
   const k=d.do==='dance'?'dance':'sit'
@@ -134,7 +142,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
  }
  const feet=(d.feet??12)+(d.shared?all:n)-1
- say({sound:d.do==='play'&&d.note!=null?'':d.sound||sounds[d.do]||'wood',answer:d.answer,n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
+ say({sound:d.do==='play'&&d.note!=null?'':d.sound||sounds[d.do]||'wood',answer:d.answer,chord:!!(d.order&&d.finish&&inOrder),n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
 }
 
 // A crossing is finished in the same skiff. Nobody gets a free trip overland.
@@ -189,6 +197,13 @@ export function meetOddities(p,w,q,site){
  // The ordinary ship lookout skips small sites. A sailor can still
  // pass through the church window without tying up.
  if(!p.travel&&!site?.drift)site=siteAt(q.x,q.z)||site
+ if(site?.bar){
+  const book=w.province.sites,k=site.id+'.'+site.bar.doing.id
+  if(book.open[k]&&w.time-book.state[site.id+'.bar']>16){
+   delete book.open[k]
+   delete book.motion?.[k]
+  }
+ }
  if(site&&!site.gone&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
  let road=passing.get(w)
  if(road?.time!==w.time){
