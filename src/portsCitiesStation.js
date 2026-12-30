@@ -44,9 +44,9 @@ function depot(f){
   g.box('brick',buff,0,4.55,6,5,1.44,.44)
   g.box('plain',green,0,5.97,6.42,41,.31,.44)
   sign(g,0,0,4.67,6.83,10.8,1.61)
-  g.box('slate',verdigris,0,6.25,0,41.8,.46,14.15)
-  for(const side of sides)g.box('brass',brass,0,6.25,side*6.87,41.64,.09,.56)
+  g.box('brass',brass,0,6.25,6.87,41.64,.09,.56)
  }
+ f.box('slate',verdigris,0,6.25,0,41.8,.46,14.15)
  // The clock is a landmark from both platforms and from the lake.
  f.box('brick',buff,0,6.68,0,7.94,13.4,7.94)
  for(const [y,w] of [[7,8.65],[12.57,8.37],[19.54,8.5],[20,8.9]])f.box('plain',green,0,y,0,w,.38,w)
@@ -169,7 +169,7 @@ function platforms(f,s){
   const x=43.49+side*1.56
   for(const y of [.08,1.09])f.box('plain',green,x,s.bridge+y,0,.14,.09,27)
   for(let i=-13;i<=13;i++)f.box('plain',green,x,s.bridge,i,.068,1.11,.068)
-  for(const z of [-15,15])f.box('plain',green,43.49,s.bridge,z*1.095,3.26,1.08,.11)
+  f.box('plain',green,43.49,s.bridge,side*16.425,3.26,1.08,.11)
  }
  const g=f.at(152,0,14)
  g.box('pave',0x988771,0,-.8,0,38,.8,9)
@@ -194,14 +194,14 @@ function bed(m,d,y=0,to=0,tram=false){
 }
 function* approach(m,s){
  const f=m.at(0,s.y,0,s.a)
- for(let i=-4;i<=5;i++){
+ for(let i=-3;i<=5;i++){
   for(const side of sides){
-   const t=f.at(19+i*38,0,side*7.15,PI/2)
+   const t=f.at(i*38,0,side*7.15,PI/2)
    bed(t,38)
   }
   yield
  }
- for(const x of [-151,227])for(const side of sides){
+ for(const x of [-132,208])for(const side of sides){
   const g=f.at(x,0,side*7.15)
   for(const t of sides)g.box('plain',iron,0,0,t*.79,.34,1.23,.26)
   g.box('oak',red,0,.92,0,.32,.39,3.13)

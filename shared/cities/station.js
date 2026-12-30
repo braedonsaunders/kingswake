@@ -26,10 +26,12 @@ export function glasshouse(footprint){
   ledge.plot.floors.push({...from(axis,0,side*14.75),a:origin.a,w:114,d:10.5,y:0})
   for(let i=-6;i<=6;i++)ledge.plot.solids.push(block(axis,i*9.5,side*18.96,.37,.37,8))
  }
+ for(let i=-6;i<=6;i++)ledge.plot.solids.push(block(axis,i*9.5,0,.37,.37,8))
  // A pedestrian bridge joins the two platforms without a level crossing.
  const bridge=5.72
  for(const side of [-1,1]){
   for(let i=1;i<=32;i++)ledge.plot.floors.push({...from(axis,31+(i-.5)*.34,side*15),a:origin.a,w:.342,d:3,y:i*bridge/32})
+  ledge.plot.solids.push(block(axis,43.49,side*16.425,3.26,.11,1.08,bridge))
   for(const z of [-1.5,1.5])ledge.plot.solids.push(block(axis,36.45,side*15+z,10.9,.08,7))
   ledge.plot.solids.push(block(axis,43.49+side*1.56,0,.09,27,2,bridge))
  }

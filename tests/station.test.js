@@ -113,3 +113,16 @@ test('a saved dig withdraws the whole streetcar without losing the station',()=>
   assert.deepEqual(v.wayGone,['crown.streetcar'])
  }finally{leavePlots([])}
 })
+test('a build on the East Yard approach keeps all trains and the station off the plot',()=>{
+ const q=from(s,198,7)
+ const builds=[{...q,w:5,d:4,kind:'wall'}],before=structuredClone(builds)
+ const v={cityPlan:2,vehicles:{},builds,wayGone:[]}
+ const w={earth:[],w:{province:v},people:{}}
+ try{
+  settleCities(w,true)
+  assert.ok(s.lots.every(b=>b.plot.gone))
+  assert.ok(s.marks.every(m=>!m.when()))
+  assert.deepEqual(builds,before)
+  assert.deepEqual(v.wayGone,['crown.station'])
+ }finally{leavePlots([])}
+})
