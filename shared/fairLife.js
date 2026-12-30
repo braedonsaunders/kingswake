@@ -36,6 +36,17 @@ function loopLen(pts) {
 const INNER_LEN = loopLen(INNER_LOOP)
 const OUTER_LEN = loopLen(OUTER_LOOP)
 
+// Somebody going the other way round faces that way too. The legs always go
+// forward, so the stride is counted in metres walked, never backwards.
+function stroll(q, t, out) {
+  const loop = q.loop || INNER_LOOP, len = q.loopLen || INNER_LEN
+  const walked = t * (q.speed || 0.95), way = q.dir || 1
+  sampleLoop(loop, len, (q.phase ?? q.seed % 40) + walked * way, out)
+  if (way < 0) out.a += PI
+  out.clip = 'walk'
+  out.run = walked
+}
+
 function sampleLoop(pts, totalLen, dist, out) {
   let d = ((dist % totalLen) + totalLen) % totalLen
   for (let i = 0; i < pts.length; i++) {
@@ -364,10 +375,7 @@ export function fairLife(q, worldTime, out, motionT = worldTime, playerLocal = n
     }
 
     if (q.eveningRole === 'lantern-walk') {
-      const dist = (q.phase || (q.seed % 40)) + t * (q.speed || 0.95) * (q.dir || 1)
-      sampleLoop(q.loop || INNER_LOOP, q.loopLen || INNER_LEN, dist, out)
-      out.clip = 'walk'
-      out.run = dist
+      stroll(q, t, out)
       avoidPlayer(out, playerLocal, q.seed, 1.55)
       return true
     }
@@ -383,10 +391,7 @@ export function fairLife(q, worldTime, out, motionT = worldTime, playerLocal = n
 
   // MIDDAY / AFTERNOON: bustling promenaders, booth barkers, 4 active queues, 9 lively kids!
   if (q.job === 'stroll') {
-    const dist = q.phase + t * q.speed * q.dir
-    sampleLoop(q.loop, q.loopLen, dist, out)
-    out.clip = 'walk'
-    out.run = dist
+    stroll(q, t, out)
     avoidPlayer(out, playerLocal, q.seed, 1.55)
     return true
   }
