@@ -24,3 +24,19 @@ test('the companionway stays dry as the hull heels and pitches under the eye',()
  update(visitor,{ashore:true},camera)
  assert.equal(u.hold.value.x,0)
 })
+
+test('boarding cuts the water at the moving prize and releases it on departure',()=>{
+ const u={},update=holdMask(u),root=new Group(),camera={position:new Vector3(5,2,8)}
+ const helm={vessel:{id:3,hull:'swift'},aboardRoot:new Group(),gone:1}
+ const ship={id:9,hull:'frigate',root},room=lowerDeck(ship.hull)
+ root.position.set(6,.37,8)
+ root.rotation.set(.18,-1.2,.07)
+ const g={boarders:{prize:()=>ship}}
+ update(g,helm,camera)
+ assert.equal(u.hold.value.x,room.w+.1)
+ const origin=root.position.clone().sub(camera.position).applyMatrix4(u.intoHold.value)
+ assert.ok(origin.length()<1e-8)
+ g.boarders.prize=()=>undefined
+ update(g,helm,camera)
+ assert.equal(u.hold.value.x,0)
+})

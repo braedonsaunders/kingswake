@@ -35,14 +35,26 @@ export function pool(size,name){
 // Coalesce runs of edits, including a crowd moving one person at a time.
 function table(array,stride){
  const runs=[]
+ let ordered=true
  return {array,stride,
   dirty(i,n){
    const last=runs.at(-1)
    if(last&&last.end>=i&&i>=last.start)last.end=Math.max(last.end,i+n)
-   else runs.push({start:i,end:i+n})
+   else{
+    if(last&&i<last.start)ordered=false
+    runs.push({start:i,end:i+n})
+   }
   },
   flush(write){
-   for(const {start,end} of runs)write(this.array,start*stride,(end-start)*stride)
+   // Visibility changes and moves can reach neighbouring slots in
+   // distance order. Only the final rows matter when we submit them.
+   if(!ordered){runs.sort((a,b)=>a.start-b.start);ordered=true}
+   for(let i=0;i<runs.length;i++){
+    const {start}=runs[i]
+    let end=runs[i].end
+    while(i+1<runs.length&&runs[i+1].start<=end)end=Math.max(end,runs[++i].end)
+    write(this.array,start*stride,(end-start)*stride)
+   }
    runs.length=0
   }
  }

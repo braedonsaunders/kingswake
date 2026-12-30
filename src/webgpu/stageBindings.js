@@ -1,8 +1,29 @@
+// r188 checks the same frame and camera versions once per binding per
+// draw. If they all run on one clock, one check covers the whole group.
+// Store it with Three's allocation so a new group always gets a visit.
+function sharedUpdates(manager){
+ if(!manager)return
+ const update=manager._update
+ manager._update=function(group,list){
+  const bindings=group.bindings,clock=bindings[0]?.groupNode
+  if(!clock?.shared||clock.updateType==='object')return update.call(this,group,list)
+  const state=this.get(group),version=clock.version
+  if(state.kwClock===clock&&state.kwVersion===version)return
+  update.call(this,group,list)
+  if(bindings.every(b=>b.groupNode===clock)){
+   state.kwClock=clock
+   state.kwVersion=version
+  }
+ }
+ return ()=>{manager._update=update}
+}
+
 // r188 marks a raw TSL buffer dirty on every visit. A uniform array of
 // river bends, for example, can go the whole voyage without changing.
 // Compare the bits, including integer fields and signed zero. Key by GPU
 // allocation so a re-created buffer always gets its first upload.
 export function compactUniforms(backend){
+ const restore=sharedUpdates(backend.renderer?._bindings)
  const copies=new WeakMap(),update=backend.updateBinding
  backend.updateBinding=function(binding){
   const a=binding.buffer
@@ -34,5 +55,5 @@ export function compactUniforms(backend){
   }
   return update.call(this,binding)
  }
- return ()=>{backend.updateBinding=update}
+ return ()=>{restore?.();backend.updateBinding=update}
 }

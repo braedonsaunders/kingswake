@@ -114,9 +114,9 @@ export function deck(b,p,stage,town){
   const depth=bridge?-.61:base,rear=bridge?h-.61:base
   for(const f of sides){
    const u=x*f
-   b.face('stone',granite,[u,f>0?depth:rear,z*f],[u,f>0?rear:depth,-z*f],[u,f>0?h:0,-z*f],[u,f>0?0:h,z*f],.35)
-   if(f>0)b.panel('stone',granite,0,depth,z,w,-depth,.34)
-   else b.at(0,0,0,PI).panel('stone',granite,0,rear,z,w,h-rear,.34)
+   b.face('granite',granite,[u,f>0?depth:rear,z*f],[u,f>0?rear:depth,-z*f],[u,f>0?h:0,-z*f],[u,f>0?0:h,z*f],.35)
+   if(f>0)b.panel('granite',granite,0,depth,z,w,-depth,.34)
+   else b.at(0,0,0,PI).panel('granite',granite,0,rear,z,w,h-rear,.34)
   }
   const top=stairs?-.12:timber?-.034:0
   b.face(timber?'oak':'pave',timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
@@ -124,7 +124,7 @@ export function deck(b,p,stage,town){
    const n=ceil(d/13),len=d/n
    for(let i=0;i<n;i++){
     const a=i*len,u=z-a,v=h*a/d
-    b.box('stone',granite,0,base,u-.5,w+1,v-base-.16,1.88)
+    b.box('granite',granite,0,base,u-.5,w+1,v-base-.16,1.88)
     // The openings rise with the road and clear the water at high span.
     const m=b.at(0,0,u-len/2,PI/2)
     const r=len/2-1.12
@@ -177,7 +177,7 @@ export function deck(b,p,stage,town){
    // Lake-stained foot course, battered buttresses and timber fenders.
    // Keep the actual gangway clear on every pier, including side berths.
    const wet=.42-y
-   b.box('stone',0x53665a,0,base,z+.09,w+.43,wet-base,.57,.4)
+   b.box('granite',0x908b7e,0,base,z+.09,w+.43,wet-base,.57,.4)
    for(let j=-x+1;j<x;j+=2.8){
     b.box('stone',lime,j,-.44,z+.08,2.72,.38,.33)
     if(town.piers.some(t=>Math.abs(t.x-j)<t.w/2+.37))continue

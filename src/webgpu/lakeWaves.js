@@ -1,4 +1,5 @@
 import {If,float,vec2,vec4,dot,max,min,mix,smoothstep,dFdx,dFdy} from 'three/tsl'
+import {reach} from './waterSea.js'
 import {bands} from './lakeModes.js'
 import {inputs} from './water.js'
 
@@ -36,8 +37,12 @@ export function swell(u){
   // spacing shortens in the last metre. The front leans up the beach,
   // then drains more slowly through the foam left by the previous wave.
   const run=near.mul(smoothstep(.48,1.94,shore).oneMinus()).toVar()
-  const tilt=float(0).toVar(),spill=float(0).toVar(),spent=float(0).toVar()
+  const tilt=float(0).toVar(),spill=float(0).toVar(),spent=float(0).toVar(),exposure=float(1).toVar()
   If(run.greaterThan(0),()=>{
+   // Match the offshore sample used by the hull and the wet rock.
+   const upwind=p.sub(sea.zw.mul(reach).div(sea.zw.length().max(.001)))
+   const swell=seaMap.sample(upwind.mul(seaWindow.zw).add(seaWindow.xy)).level(0).xy.toVar()
+   exposure.assign(smoothstep(.32,1.08,swell.x).mul(smoothstep(1.1,3.4,swell.y)))
    const along=swash.z.add(dot(p,vec2(.13,.21))),cross=swash.w.add(dot(p,vec2(.72,-.46)))
    const shallow=max(0,shore).mul(-2).exp()
    const phase=swash.x.sub(swash.y.mul(age)).add(shore.mul(5.4),shallow.oneMinus().mul(1.1),along,along.mul(2.4).sin().mul(.47),cross.sin().mul(.31))
@@ -47,7 +52,7 @@ export function swell(u){
    // than the individual crests, just as in the hull samples.
    const group=sets.sub(swash.y.mul(age,.217)).add(shore.mul(.88),along.mul(.4))
    const size=group.sin().mul(.27).add(.93,group.mul(2).add(.83).sin().mul(.115))
-   const depth=smoothstep(.02,.46,shore),strength=min(.46,gain.mul(.54)).mul(size)
+   const depth=smoothstep(.02,.46,shore),strength=min(.46,gain.mul(.54)).mul(size,mix(.36,1,exposure))
    // The curling lip outruns its trailing foam. When the thin wash
    // returns, the weaker line below it moves back out down the beach.
    const recede=phase.sub(shore.mul(9.2)).add(.49)
@@ -58,12 +63,14 @@ export function swell(u){
    const lean=c.add(s.mul(c,.88),c.pow2().sub(s.pow2()).mul(.3))
    tilt.assign(mix(push.mul(c,1.1),lean,depth).mul(strength,run,shallow.mul(2.2).add(5.4)))
    spill.assign(smoothstep(.17,1.06,peak.mul(size)).mul(run,smoothstep(.12,.45,gain)))
+   spill.mulAssign(exposure);spent.mulAssign(exposure)
+   exposure.assign(mix(1,exposure,run))
    slope.mulAssign(run.mul(.83).oneMinus())
   })
   const open=mix(lee.sample(p.mul(leeWindow.z).add(leeWindow.xy)).level(0).r,1,smoothstep(67,92,r)).toVar()
   h.mulAssign(open);tip.mulAssign(open);shift.mulAssign(open,run.oneMinus())
   gain.mulAssign(open);tilt.mulAssign(open);spill.mulAssign(open)
-  return {h,slope,tip,gain,run,tilt,spill,spent,open,shift,power,at,direction:sea.zw}
+  return {h,slope,tip,gain,run,tilt,spill,spent,exposure,open,shift,power,at,direction:sea.zw}
  }
 }
 

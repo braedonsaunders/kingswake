@@ -65,12 +65,13 @@ export function walkingDeck(g,act){
  }
  function label(){
   const key=k=>pad.on?cap(k):'<kbd>'+k+'</kbd>',use=key(pad.on?'X':'E')
+  const button=(op,text)=>'<button data-nav="'+op+'">'+text+'</button>'
   if(role){
-   const help=battery(role)?(pad.on?key('RT'):'Click')+' Fire':role==='trim'?(pad.on?'D-pad up/down':'[ ]')+' Trim':role==='mend'?key(pad.on?'Right':'R')+' Repair':''
-   return (help?help+' &nbsp; · &nbsp; ':'')+use+' Leave '+duties[role][0].toLowerCase()
+   const help=role==='watch'?key(pad.on?'A':'Space')+' Sound ahead':battery(role)?(pad.on?key('RT'):'Click')+' Fire':role==='trim'?key(pad.on?'A':'Space')+' Trim to wind':role==='mend'?key(pad.on?'Right':'R')+' Repair':''
+   return (help?button('duty',help)+' ':'')+button('work',use+' Leave '+duties[role][0].toLowerCase())
   }
-  if(post?.go)return use+' '+post.text
-  if(post)return use+' '+(post.job==='wheel'?(g.p.ship.wheel===-1?'Take the helm':'Ask for the helm'):battery(post.job)?'Use '+duties[post.job][0].toLowerCase():duties[post.job][0])
+  if(post?.go)return button('work',use+' '+post.text)
+  if(post)return button('work',use+' '+(post.job==='wheel'?(g.p.ship.wheel===-1?'Take the helm':'Ask for the helm'):battery(post.job)?'Use '+duties[post.job][0].toLowerCase():duties[post.job][0]))
   return ''
  }
  return {jump(){pressed=true},sync,move,use,label,flush,get pos(){return pos},get job(){return role},get post(){return post},get station(){return deck.posts[pos.post]},get step(){return walk}}

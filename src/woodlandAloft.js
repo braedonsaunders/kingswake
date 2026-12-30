@@ -111,10 +111,16 @@ function picture(air,light,shadow,count,cast,patches){
    // crowns merge, let them take the shade of the stand behind.
    const distance=smoothstep(aloft.y.mul(.4),aloft.y,range)
    const tree=form.mod(4),hard=tree.equal(1).or(tree.equal(2)).and(form.notEqual(13)),tone=kind.z.mul(1.4)
+   // White pine puts much of its foliage on the outer ends of long
+   // level limbs. Spread the upper fans, keeping the trunk anchored.
+   const plume=form.equal(0).or(form.equal(4)).or(form.equal(12))
+   tuft.assign(vec3(q.x,plume.select(kind.w.mul(.29).add(.36),0),kind.w.sub(.5)))
    const dye=treeDye(form,turn,tone).mul(distantDye(form,hard,frost,tone))
    // Open-grown trees on the low rock take skylight from both sides.
-   const rim=smoothstep(.4,4,stand.y).oneMinus().mul(.32).add(1)
-   tint.assign(winterDye(dye,hard,frost).mul(tone,rim,distance.mul(-.34).add(1)))
+   const low=smoothstep(2,8,stand.y).oneMinus().mul(smoothstep(.9,1.32,s).oneMinus())
+   const rim=mix(vec3(.72,.8,.79),vec3(2.05,1.85,1.49),low)
+   const open=kind.w.mul(.37).add(.82)
+   tint.assign(winterDye(dye,hard,frost).mul(tone,rim,open,hard.select(vec3(1.18,1.17,1.19),vec3(1)),distance.mul(-.37).add(1)))
    coverage.mulAssign(hard.select(frost.y.mul(.84).oneMinus(),1))
   }
   const p=local(coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition)))
@@ -122,7 +128,16 @@ function picture(air,light,shadow,count,cast,patches){
   return p
  })()
  const output=()=>Fn(()=>{
-  const a=texture(sheet,crown.xy).bias(cast?.5:-.5),b=texture(sheet,crown.xz).bias(cast?.5:-.5)
+  let u=crown.x
+  if(!cast&&!count){
+   // Give the high branches room to break the outline. Fade the
+   // displacement at the margins so the next tree never shows.
+   const spread=smoothstep(.29,.83,high).mul(tuft.y,tuft.x.pow2().oneMinus())
+   u=u.sub(tuft.x.add(tuft.z.mul(.21)).mul(spread,.494/16))
+  }
+  const front=vec2(u,crown.y),side=vec2(u,crown.z)
+  const bias=cast?.5:count?-.5:.29
+  const a=texture(sheet,front).bias(bias),b=texture(sheet,side).bias(bias)
   if(cast){
    const alpha=smoothstep(.12,.6,mix(a.a,b.a,between)).mul(coverage,.66)
    alpha.lessThan(.01).discard()
@@ -136,7 +151,8 @@ function picture(air,light,shadow,count,cast,patches){
    alpha=blades.select(fan(tuft.xy,tuft.z,count),alpha)
    tuft.z.lessThan(0).and(positionView.dot(positionView).lessThan(.55)).discard()
   }
-  alpha.mul(lod.mul(.16).add(1)).lessThan(.46).or(stipple(seed).lessThan(coverage.oneMinus())).discard()
+  const noise=stipple(seed),cut=count?.46:noise.mul(.36).add(.28)
+  alpha.mul(lod.mul(.16).add(1)).lessThan(cut).or(noise.lessThan(coverage.oneMinus())).discard()
   let paint=a.rgb.mul(wa).add(b.rgb.mul(wb)).div(alpha)
   const value=paint.dot(vec3(.3,.6,.1))
   if(count)paint=blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(value.mul(.74).add(.039)))
@@ -145,21 +161,21 @@ function picture(air,light,shadow,count,cast,patches){
    // normal light the crown without burying its inner needles twice.
    // The inner forks sit in shade. Tips catch light above them,
    // with broken coverage where individual twigs meet the sky.
-   const leaf=value.div(value.add(.1)).mul(.12).add(.033)
+   const leaf=value.div(value.add(.1)).mul(.11).add(.049)
    // Older hardwood photographs carry their autumn colour. Only
    // their brightness belongs here. The season comes from the dye.
-   paint=vec3(.8,1,.39).mul(leaf.add(value.mul(.033)))
+   paint=vec3(.8,1,.48).mul(leaf.add(value.mul(.033)))
   }
   paint=paint.mul(tint)
   paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
-  const n=mix(texture(faces,crown.xy).bias(count?0:-.65).rgb,texture(faces,crown.xz).bias(count?0:-.65).rgb,between).mul(2).sub(1)
+  const n=mix(texture(faces,front).bias(count?0:.84).rgb,texture(faces,side).bias(count?0:.84).rgb,between).mul(2).sub(1)
   let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
   if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
   const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
   const sky=mix(count?.62:.68,1,open).mul(normal.y.mul(count?.38:.13).add(count?.62:.68))
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
-  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.24).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.3).add(count?.14:.46).max(0))))
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.47).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.215).add(count?.14:.5).max(0))))
   if(!count)paint=paint.mul(mix(vec3(1.053,1,.93),vec3(.88,.98,1.12),lit.clamp()))
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
   return haze(paint.mul(light,1/Math.PI),positionWorld)
@@ -242,8 +258,12 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
    if(i%64===63)yield
    const x=t.i*span+(i%n+rnd())*cell,z=t.j*span+(Math.floor(i/n)+rnd())*cell,pick=rnd(),size=rnd(),roll=rnd(),a=rnd(),b=rnd()
    const shade=cover[Math.floor((x-t.i*span)/20)+6*Math.floor((z-t.j*span)/20)]
-   if(shade&&(a*33%1)<.72*shade)continue
-   if(native.fast(x,z)<-2)continue
+   // Where the canopy opens over water, the outermost shrubs still
+   // see the sky. The coarse forest survey straddles both banks.
+   const shaded=shade&&(a*33%1)<.72*shade
+   if(shaded&&b<.71)continue
+   const height=native.fast(x,z)
+   if(height<-2||shaded&&height>4)continue
    const y=native.height(x,z)
    if(y<-1.2||reserved(native,x,z,0,true))continue
    if(undergrowth(country,x,z,y,true,pick,size,roll))add(x,y,z,a,b)
@@ -317,7 +337,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  const tiles=new Map(),pending=[]
  patches.warm(new T.BufferGeometry().setIndex([0,1,2,2,1,3]).setAttribute('position',corners),crowns)
  patches.shadows(root,tiles,picture(aloft,sunAt,shade,0,true,patches),corners)
- let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts='',plots=null
+ let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts=null,plots=null
  const gone=new Set()
  function* plant(tile){
   const stand=[],kind=[],cell=[],widths=[]
@@ -362,11 +382,10 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
   for(const [key,t] of tiles)if(Math.hypot(t.x-x,t.z-z)>limit+span)drop(key,t)
  }
  // Felled trees and other people's houses leave the gaps they leave below.
- function tidy(cut,built,excluded,until){
-  const felled=Object.keys(cut).join('/')
+ function tidy(felled,built,excluded,until){
   if(felled!==cuts||built!==plots){
    cuts=felled;plots=built;gone.clear()
-   for(const id of Object.keys(cut)){gone.add(parseInt(id,36))}
+   for(const id of felled)gone.add(parseInt(id,36))
    for(const t of tiles.values())t.stale=true
   }
   let refreshed=false
@@ -388,7 +407,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  // pictures below: 0 on the ground, 1 well above the tree tops.
  const q={air:0,reach:0,root,parts:{corners,sunAt,shade}}
  q.dispose=()=>{for(const [key,t] of tiles)drop(key,t);patches.dispose()}
- q.update=(dt,camera,cut,built,excluded,early,flying)=>{
+ q.update=(dt,camera,felled,built,excluded,early,flying)=>{
   const {x,y,z}=camera.position,up=y-Math.max(0,chart.fast(x,z)),now=(x-px)**2+(z-pz)**2>200*200
   px=x;pz=z
   if(up>17||early){idle=0;scan(x,z)}
@@ -406,7 +425,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
     const t=pending[pending.length-1]
     if(t.work.next().done){t.work=null;pending.pop()}
    }
-   tidy(cut,built,excluded,until)
+   tidy(felled,built,excluded,until)
   }
   const whole=!tiles.size?0:pending.length?Math.max(0,Math.min(full,pending[pending.length-1].d-span*.72)):full
   ready=now?whole:whole<ready?whole:Math.min(whole,ready+dt*420)

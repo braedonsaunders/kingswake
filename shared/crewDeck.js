@@ -40,7 +40,12 @@ export function crewDeck(hull){
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
   post(side<0?'left':'right',side*(B*.48-(B<4.5?1.1:.45)),gunAt(h,i),0,side*PI/2,best(side*Math.max(.35,B*.48-1.5),gunAt(h,i)))
  }
- if(!h.steam)for(const [m] of h.masts)post('trim',0,m*L,m>.3?1:0)
+ // Face along the sheet and out over the bow. Looking straight at the
+ // mast from the foot of it fills the trimmer's whole view with wood.
+ if(!h.steam)for(const [m] of h.masts){
+  const l=m>.3?1:0,at=best(0,m*L,l)
+  post('trim',0,m*L,l,at.x<0?-.84:.84,at)
+ }
  post('wheel',0,L*.38,1)
  post('mend',d.chest.x,d.chest.z,1)
  post('bail',0,stores.hole*L)

@@ -62,17 +62,18 @@ export function deckStep(world,p,a,s,pacing,leave){
 }
 
 // Once clear of the rail the feet keep both the ship's speed and the stride.
-export function transfer(world,p){
+export function transfer(world,p,more){
  p.walkAt=world.w.time;p.walkCredit=2;p.district='';p.atYard=false
- world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false})
+ world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,...more})
 }
 export function castOffDeck(world,p,s,d,{vx,vz,vy}){
  const at=toWorld(s,d.x,d.z),v=toWorld({x:0,z:0,yaw:s.yaw},vx+(s.sway||0)-d.z*(s.turn||0),vz-(s.speed||0)+d.x*(s.turn||0))
- p.travel={...at,y:d.y+d.lift,yaw:s.yaw+d.yaw,pitch:p.travel?.pitch||0,steps:0,depth:0,fall:{vx:v.x,vz:v.z,vy,from:d.id??'p:'+s.id}}
+ const carry=toWorld({x:0,z:0,yaw:s.yaw},(s.sway||0)-d.z*(s.turn||0),d.x*(s.turn||0)-(s.speed||0))
+ p.travel={...at,y:d.y+d.lift,yaw:s.yaw+d.yaw,pitch:p.travel?.pitch||0,steps:0,depth:0,fall:{vx:v.x,vz:v.z,vy,from:d.id??'p:'+s.id,...carry.x||carry.z?{carry:[carry.x,carry.z]}:{}}}
  if(s===p.ship&&s.wheel===-1)Object.assign(s,{anchor:true,sail:0,speed:0,turn:0,sway:0})
  transfer(world,p)
 }
-export function landOnDeck(world,p,q,deck){
+export function landOnDeck(world,p,q,deck,more){
  if(!deck){
   const list=landings(world.atlas,world.w,world.active.values(),q)
   deck=crossedDeck(list,q)
@@ -88,10 +89,36 @@ export function landOnDeck(world,p,q,deck){
   q.deck={...d,id,...hull?{hull,visitor:s.id}:{}}
   standOn(p,s)
  }
- transfer(world,p);return true
+ transfer(world,p,more);return true
+}
+// Whoever jumps knows where they come down, just as in walking. The lake only
+// looks for the floor under that place, and says nothing unless it differs.
+export function fallMove(world,p,a){
+ const q=p.travel,f=q.fall,{x,y,z,yaw,pitch}=a,now=world.w.time
+ if(!Array.isArray(a.fell)||![x,y,z,yaw,pitch,...a.fell].every(Number.isFinite))return
+ f.top??=q.y+Math.max(0,f.vy)**2/36+.1
+ f.pace??=Math.hypot(f.vx,f.vz)+8.2
+ const [vx,vy,vz]=a.fell,credit=allowance(world,p,f.pace),d=Math.hypot(x-q.x,z-q.z)
+ if(d>credit.limit+.12||Math.hypot(vx,vz)>f.pace)return
+ credit.spend(d)
+ Object.assign(q,{x,z,yaw,y:Math.max(-.59,Math.min(f.top,y)),pitch:Math.max(-1.45,Math.min(1.45,pitch))})
+ Object.assign(f,{vx,vz,vy:Math.min(6.85,vy),heard:now})
+ if(!a.landed)return
+ const at={...q,y:Math.min(f.top,q.y+.3),fall:{...f,vx:0,vz:0,vy:0}}
+ let hit
+ for(let i=0;i<60&&!hit;i++)hit=landFall(at,.1,world.atlas,world.w,world.active.values())
+ if(!hit){delete f.heard;return}
+ if(hit.s)return landOnDeck(world,p,at,hit,{soft:true})
+ delete at.fall
+ p.travel=at
+ if(Math.abs(at.y-y)>.3||!!at.swim!==!!a.swim)return transfer(world,p,{soft:true})
+ p.walkAt=now;p.walkCredit=2;p.district='';p.atYard=false
 }
 export function falling(world,p){
- const q=p.travel,hit=landFall(q,.1,world.atlas,world.w,world.active.values())
+ const q=p.travel
+ // Their page is counting the fall. Take over if it goes quiet.
+ if(world.w.time-(q.fall.heard??-9)<.7)return
+ const hit=landFall(q,.1,world.atlas,world.w,world.active.values())
  if(!hit)return
  if(hit.s)return landOnDeck(world,p,q,hit)
  delete q.fall

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {hullPlan,form} from '../shared/hullDeck.js'
+import {hullPlan,form,lowerDeck} from '../shared/hullDeck.js'
+import {cabinOf,inRoom,pacePrize,prizeChest,prizeOpen} from '../shared/cabins.js'
 import {hulls,specs} from '../shared/navy.js'
 import {toShip,toWorld} from '../shared/steamDeck.js'
 import {logs} from '../shared/prize.js'
@@ -26,6 +27,14 @@ export function makeBoarders(g,{send,note}){
  const root=id=>String(id).startsWith('p:')?g.drawnHull?.(+id.slice(2)):held&&'e:'+held.id===id?held.foe?.root:g.hullRoot?.(+String(id).slice(2))
  const board=()=>g.p?.ship?.board,clear=()=>!!board()?.clear
  const men=id=>(g.w.province?.enemies||[]).filter(e=>e.hp>0&&e.deck?.id===id)
+ // The lake needs the moving hull under the walker, not the one that
+ // launched the boarding party. Let the water back in as she founders.
+ function prize(){
+  const d=deck()
+  if(!d||d.visitor||!held?.foe||d.id!=='e:'+held.id)return
+  const e=preyOf(d.id)
+  if(e?.hp>0&&!e.lost)return {root:held.foe.root,hull:d.hull,id:e.id}
+ }
  // --- Where things are --------------------------------------------------------------
  const poseOf=id=>{const e=String(id).startsWith('p:')?g.players.find(p=>p.ship?.id===+id.slice(2))?.ship:preyOf(id);return e||held?.at||{x:0,z:0,yaw:0}}
  // A place on her planks, out on the lake, with the swell in it.
@@ -76,7 +85,7 @@ export function makeBoarders(g,{send,note}){
   if(held&&held.id!==e.id)drop()
   held??={id:e.id}
   held.at={x:e.x,z:e.z,yaw:e.yaw,speed:0}
-  if(!held.foe){held.foe=model({...e},false);g.scene.add(held.foe.root)}
+  if(!held.foe){held.foe=model({...e},false,g.lamps);g.scene.add(held.foe.root)}
   if(!held.own){held.own=model({...s},true,g.lamps);held.ownId=s.id;g.scene.add(held.own.root)}
   if(!held.gear)rig(e,s)
   return held
@@ -117,8 +126,10 @@ export function makeBoarders(g,{send,note}){
   if(op==='over'){holdTool(g.p,m.tool||'sword');return}
   g.vault=null;last=null
   holdTool(g.p,'hands');g.aim=false
-  // From where you stood, across, and up to where a captain sees the whole of it.
-  if(op!=='thrown'&&eye)g.homeward={at:g.clock,secs:op==='back'?1.25:1.7,from:eye.position.clone(),turn:eye.quaternion.clone()}
+  // From the rail the camera can follow the jump. From below a cut to
+  // the helm avoids flying through the ceiling and the side of the hull.
+  const d=deck(),inside=d&&(inRoom(d,d)||d.y<hullPlan(d.hull).deckY-.18)
+  if(op!=='thrown'&&eye&&!inside)g.homeward={at:g.clock,secs:op==='back'?1.25:1.7,from:eye.position.clone(),turn:eye.quaternion.clone()}
   if(op==='back')g.sound?.play?.('wood',.8)
   if(op==='lost')note('She has gone out from under you')
  }
@@ -142,8 +153,10 @@ export function makeBoarders(g,{send,note}){
  function pace(q,dx,dz){
   const d=q.deck,plan=hullPlan(d.hull),y=last||0,u=dx*cos(y)+dz*sin(y),v=dz*cos(y)-dx*sin(y),x=d.x,z=d.z
   if(g.vault||lowering)return 0
-  if(u||v)plan.pacing(d,u,v)
-  for(const e of [...men(d.id),...(held?.seats||[]).filter(o=>o.who).map(o=>({deck:o}))]){const a=d.x-e.deck.x,c=d.z-e.deck.z,r=hypot(a,c);if(r<.62&&r>.001&&abs(e.deck.y-d.y)<1)plan.pacing(d,a/r*min(.05,.62-r),c/r*min(.05,.62-r))}
+  const ship=!d.visitor&&preyOf(d.id)
+  const step=(x,z)=>ship?pacePrize(g.p.ship,ship,d,x,z):plan.pacing(d,x,z)
+  if(u||v)step(u,v)
+  for(const e of [...men(d.id),...(held?.seats||[]).filter(o=>o.who).map(o=>({deck:o}))]){const a=d.x-e.deck.x,c=d.z-e.deck.z,r=hypot(a,c);if(r<.62&&r>.001&&abs(e.deck.y-d.y)<1)step(a/r*min(.05,.62-r),c/r*min(.05,.62-r))}
   const p=stand(d.id,d.x,d.y,d.z);q.x=p.x;q.z=p.z
   return hypot(d.x-x,d.z-z)
  }
@@ -153,10 +166,16 @@ export function makeBoarders(g,{send,note}){
  function offer(q){
   const d=q.deck,e=preyOf(d.id);if(!e||lowering||g.vault)return null
   const plan=hullPlan(d.hull),near=(o,r)=>hypot(o.x-d.x,o.z-d.z)<r&&abs(o.y-d.y)<.8,faces=(x,z)=>{const u=x-d.x,v=z-d.z,r=hypot(u,v);return r<.5||(u*sin(d.yaw)-v*cos(d.yaw))/r>.2},f=side(),way=plan.way(f)
-  if(clear()){
+  if(prizeOpen(g.p.ship,e)){
    // The chest first. Once the colours are down, it is time to go.
-   if(!e.chest&&near(plan.chest,2.1)&&(faces(plan.chest.x,plan.chest.z)||near(plan.chest,1.2)))return {focus:true,text:'Open the captain’s chest',go:()=>ask('chest')}
+   const box=prizeChest(e,d),dist=box?hypot(box.x-d.x,box.z-d.z):Infinity
+   if(!e.chest&&dist<2.1&&(faces(box.x,box.z)||dist<1.2))return {focus:true,text:'Open the captain’s chest',go:()=>ask('chest')}
+   if(inRoom(e,d))return {text:'Back aboard '+g.p.ship.name,go:()=>ask('back')}
    if(near(plan.colours,2.2)&&faces(plan.colours.x,plan.colours.z+.6))return {focus:true,text:'Haul down her colours',go:strike}
+  }else{
+   const a=lowerDeck(e.hull),c=cabinOf(e.hull)
+   if(a&&abs(d.y-a.lip)<.44&&hypot(d.x-a.x,d.z-a.top)<1.96&&faces(a.x,a.foot))return {still:true,text:'Hatch barred until the deck is clear'}
+   if(abs(d.y-c.sill)<.44&&hypot(d.x-c.x,d.z-c.z)<1.96&&faces(c.x,c.z))return {still:true,text:'Cabin barred until the deck is clear'}
   }
   if(near(way,2.6)&&sin(d.yaw)*f>.45)return {text:'Back aboard '+g.p.ship.name,go:()=>ask('back')}
   return null
@@ -192,7 +211,7 @@ export function makeBoarders(g,{send,note}){
   const e=preyOf('e:'+held.id),s=g.p.ship,t=g.clock
   if(held.foe&&e){
    Object.assign(held.at,{x:e.x,z:e.z,yaw:e.yaw})
-   held.foe.update({...e,crew:0,steady:true,heel:0,speed:0,canvas:0,sail:0,rudder:.2,turn:0,board:null},t,dt,g.seaWave,null,false,g.day,g.w.time)
+   held.foe.update({...e,cabinOpen:prizeOpen(s,e),crew:0,steady:true,heel:0,speed:0,canvas:0,sail:0,rudder:.2,turn:0,board:null},t,dt,g.seaWave,null,false,g.day,g.w.time)
    if(lowering){const k=(t-lowering)/1.5;held.foe.lower(ease(k));if(k>=1&&t-sent>1)ask('colours');if(k>3)lowering=0}
    else held.foe.lower(0)
    if(d)yielded(d,t)
@@ -213,7 +232,7 @@ export function makeBoarders(g,{send,note}){
   camera.position.lerpVectors(v.from,v.via,run)
   if(fly>0){const k=fly*fly*(3-2*fly)*.35+fly*.65;camera.position.lerp(end,k);camera.position.y+=1.05*sin(PI*k);if(!v.off){v.off=true;g.sound?.play?.('cloth',.9)}}
  }
- const api={step:{x:0,z:0},carry,pace,offer,where,near,poseOf,stand,keep,give,leap,climb,moved,event,update,lean,pose,guide,holds:id=>held?.ownId===id&&!!held.own,men,get on(){return !!deck()},
+ const api={step:{x:0,z:0},carry,pace,offer,where,near,poseOf,stand,keep,give,leap,climb,moved,event,update,lean,pose,guide,prize,holds:id=>held?.ownId===id&&!!held.own,men,get on(){return !!deck()},
   state(){const d=deck();return d?{id:d.id,hull:d.hull,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),men:men(d.id).map(e=>[e.kind,+e.deck.x.toFixed(1),+e.deck.z.toFixed(1),e.hp]),clear:clear(),vault:!!g.vault,at:(({x,z,yaw})=>({x,z,yaw}))(poseOf(d.id))}:null}}
  return api
 }

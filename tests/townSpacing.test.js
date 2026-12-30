@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {watchFishing,onStaging,stagingSpot} from '../shared/works.js'
+import {spotsOf,workCollision,watchFishing,onStaging,stagingSpot} from '../shared/works.js'
 import {townPlaces} from '../shared/townRoom.js'
 
 test('hands share the street for four days without shifting a chair or a conversation',()=>{
@@ -39,5 +39,14 @@ test('two visitors with the same errand leave the end of the fishing stage to th
  for(const a of all){
   assert.ok(onStaging(stage,a.x,a.z))
   for(const b of all)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=.8)
+ }
+})
+
+test('a carrier has room to put a load down at all three sides of the storeyard',()=>{
+ for(let r=0;r<4;r++){
+  const store={kind:'store',x:11,y:1,z:6,r}
+  for(const q of spotsOf(store))for(const dx of [-.45,.45])for(const dz of [-.45,.45]){
+   assert.ok(!workCollision(store,q.x+dx,1,q.z+dz,.3))
+  }
  }
 })

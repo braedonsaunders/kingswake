@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {helmsman,aboard} from '../server/mates.js'
 import {settle,pullUp} from '../server/navy.js'
-import {deckhand} from '../server/stations.js'
-import {offset,vessel} from '../shared/navy.js'
+import {deckhand,stations} from '../server/stations.js'
+import {offset,specs,vessel} from '../shared/navy.js'
 import {shipLocal,cabinOf} from '../shared/cabins.js'
 import {lowerDeck} from '../shared/hullDeck.js'
 const crew=()=>{
@@ -225,4 +225,74 @@ test('a first visit to a captain brings neither bounty circulars nor a fictitiou
  assert.match(said.filter(m=>m.only===b.id&&m.type==='notice').at(-1).text,/West Reach/)
  world.action(b,{type:'mate',op:'osric'})
  assert.equal(b.district,'west')
+})
+test('the lookout finds water round a shoal and shares the mark until the ship passes it',()=>{
+ const {world,a,b,land,join,out,nav,ticks}=crew()
+ land(a,'west');out(a,'west');join(b,a)
+ const s=a.ship
+ nav(b,'sound');assert.equal(s.spotted?.reading,undefined)
+ nav(b,'station',{job:'watch'})
+ // On both bows there is room for the centre, but only on the right for the whole hull.
+ const {x,z,yaw}=s,c=Math.cos(yaw),n=Math.sin(yaw)
+ const height=world.atlas.height
+ try{
+  world.atlas.height=(u,v)=>{
+   const side=(u-x)*c+(v-z)*n,ahead=(u-x)*n-(v-z)*c
+   return ahead>55&&(Math.abs(side)<6||side<-ahead/Math.sqrt(3)-.3)?0:-8
+  }
+  nav(b,'sound')
+ }finally{world.atlas.height=height}
+ const r=s.spotted.reading
+ assert.equal(r.side,1);assert.equal(r.d,350)
+ nav(b,'sound');assert.equal(s.spotted.reading,r)
+ ticks(10)
+ for(const p of world.snap().players)assert.deepEqual(p.ship.spotted.reading,r)
+ ticks(130);assert.equal(s.spotted.reading,undefined)
+ nav(b,'sound');assert.ok(s.spotted.reading)
+ nav(b,'station',{job:'trim'});assert.equal(s.spotted,undefined)
+})
+test('a sailor earns a personal first call even on a familiar freight run',()=>{
+ const {world,a,b,nav,land,join,out,port,said}=crew()
+ land(a,'west');land(b,'west');join(b,a)
+ const before=a.gold,gold=b.gold
+ a.ship.known.push('elm')
+ const run=()=>{
+  out(a,'west')
+  Object.assign(a.ship,{x:port('elm').x+20,z:port('elm').z,speed:1,bill:{from:'west',to:'elm',pay:23}})
+  said.length=0
+  for(let i=0;i<40&&a.ship.active;i++){nav(a,'dock');if(a.ship.active)world.w.time+=20}
+  assert.equal(a.ship.active,false)
+  assert.ok(said.some(m=>m.only===a.id&&m.receipt?.includes('23 crowns')))
+  assert.ok(!said.some(m=>m.only===b.id&&m.receipt))
+ }
+ run()
+ assert.equal(a.gold,before+23)
+ assert.equal(b.gold,gold+18)
+ assert.ok(b.own.known.includes('elm'))
+ assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('+18 crowns for your first call')))
+ pullUp(world,a.ship,port('west'))
+ run()
+ assert.equal(a.gold,before+46)
+ assert.equal(b.gold,gold+18)
+ assert.ok(!said.some(m=>m.only===b.id&&m.text?.includes('crowns')))
+})
+
+test('a sounding stays on the water through a turn and gives way to a new shoal',()=>{
+ const {world,a,b,land,join,out,nav}=crew()
+ land(a,'west');out(a,'west');join(b,a)
+ const s=a.ship,height=world.atlas.height
+ nav(b,'station',{job:'watch'})
+ try{
+  world.atlas.height=()=>-9
+  nav(b,'sound')
+  const mark=s.spotted.reading
+  assert.equal(mark.side,0)
+  world.atlas.height=()=>0
+  const turn=angle=>{s.yaw+=angle;world.w.time++;stations(world,s,specs(s),.1)}
+  turn(.55)
+  assert.ok(s.spotted.shoal)
+  assert.deepEqual(s.spotted.reading,{...mark,side:-1})
+  turn(1.2)
+  assert.equal(s.spotted.reading,undefined)
+ }finally{world.atlas.height=height}
 })

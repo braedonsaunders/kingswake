@@ -294,6 +294,18 @@ export function inRoom(s,q){
  const c=cabinOf(s.hull)
  return below(s,q)||inCabin(c,q)&&q.z>c.z+.18&&q.z<=c.end
 }
+// A ship that has struck at sea can still have armed hands on deck.
+// The deck belongs to the boarders only after the last hand yields.
+export const prizeOpen=(s,e)=>!!s?.board?.clear&&s.board.enemy===e.id
+export function pacePrize(s,e,d,dx,dz){
+ if(prizeOpen(s,e))paceCabin(e.hull,d,dx,dz,true,e)
+ else hullPlan(e.hull).pacing(d,dx,dz)
+}
+export function prizeChest(e,d){
+ const c=cabinOf(e.hull)
+ if(inCabin(c,d)&&d.z>c.z+.3&&Math.abs(d.y-c.floor)<.45)return c.box
+ if(d.y>=c.f.floorY-.09)return hullPlan(e.hull).chest
+}
 
 // A swimmer can climb a line on either side, including aft of amidships.
 export function ladderSide(s,q){

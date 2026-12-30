@@ -80,14 +80,29 @@ export function rationsLeft(h,d,now,kitchen){
  return {daily,days,line:food+(food===1?' ration':' rations')+(time?' · '+time:'')}
 }
 
+// A garden with nobody tending it buys no time. A working town can
+// ride out a smaller reserve, but should see the next basket coming.
+export function foodWarning(h,d,t,w){
+ const {days,line}=rationsLeft(h,d,w.time,t.count('kitchen'))
+ if(days>=1)return ''
+ const slots=slotsOf(t.done,d.folk),food=slots.filter(s=>feeds(s,w))
+ const working=food.some(s=>s.has.length)
+ if(working&&days>=.5)return ''
+ const stock=h.stock.food?line:'No food in store'
+ if(working||d.folk.some(q=>q.rations&&q.p))return stock+'. '+foodOutlook(slots,d.folk,w)
+ if(food.length)return stock+'. Assign a '+food[0].job+' in Work.'
+ return stock+'. '+(h.grade&&!frozenFields(w)?'Build a garden or bring food.':'Bring food to the store.')
+}
+const feeds=({job,b},w)=>(job==='fisher'||job==='grower'&&!frozenFields(w))&&['','food'].includes(madeAt(b))
+
 // Only time a delivery once somebody is walking to the store. A basket
 // of fish can also be going to the drying rack.
 export function foodOutlook(slots,folk,w){
  let open=0,next=Infinity,ripe=Infinity
  for(const q of folk)if(q.rations&&q.p&&q.v>0&&!q.held)next=Math.min(next,q.at+lengthOf(q.p)/q.v+1.1-w.time)
- for(const {job,b,has,most} of slots){
-  if(job!=='fisher'&&job!=='grower'||!['','food'].includes(madeAt(b)))continue
-  if(job==='grower'&&frozenFields(w))continue
+ for(const slot of slots){
+  if(!feeds(slot,w))continue
+  const {b,has,most}=slot
   open+=max(0,most-has.length)
   if(has.length&&b.crop?.at&&!b.crop.pause)ripe=Math.min(ripe,b.crop.at+b.crop.of-w.time)
  }

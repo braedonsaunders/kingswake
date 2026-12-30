@@ -11,7 +11,7 @@ import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {landFall} from '../shared/deckLanding.js'
-import {headroom} from '../shared/deckJump.js'
+import {headroom,steerFall} from '../shared/deckJump.js'
 import {jump as leapUp} from '../shared/leap.js'
 import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
@@ -49,7 +49,7 @@ import {roadThreat,byRoad,camps as marches} from '../shared/marches.js'
 import {coves} from '../shared/anchorages.js'
 import {prisonerPoint} from '../shared/campLife.js'
 import {campPoint} from '../shared/combat.js'
-import {Vector3} from 'three'
+import {Vector3,Euler} from 'three'
 import {has,single,loadProps} from './props.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadPlants} from './foliage.js'
@@ -276,7 +276,17 @@ export async function crossing(g,view,api){
     g.swimmer.depth=m.travel.depth||0
     g.swimmer.vertical=0
    }else leaveWater(g)
-   g.walker={...structuredClone(m.travel),lift:0}
+   const was=g.walker,next=structuredClone(m.travel),f=next.fall
+   // A jump goes on through a change of floor: same eyes, same way.
+   if(f&&entering){
+    const e=new Euler().setFromQuaternion(env.camera.quaternion,'YXZ')
+    next.yaw=-e.y;next.pitch=Math.max(-1.45,Math.min(1.45,e.x))
+   }else if(was&&(f||m.soft||was.fall)){
+    if(next.deck)next.deck.yaw+=was.yaw-next.yaw
+    next.yaw=was.yaw;next.pitch=was.pitch
+    g.footsteps.blend({x:was.x,z:was.z,y:was.y+(was.lift||0)},next)
+   }
+   g.walker={...next,lift:0}
    vx=vz=jump=0
    if(entering){
     if(m.rowing)g.tender.start(g.walker)
@@ -736,7 +746,22 @@ export async function crossing(g,view,api){
   }
   if(q.fall){
    // Hold the predicted landing until the lake names the deck or shore.
-   if(!q.fall.landed&&landFall(q,dt,chart,g.w,g.players))q.fall.landed=true
+   const f=q.fall
+   if(f.landed)return
+   const {slow}=burden(g.p),pace=(input.run&&slow<.5?8.1:footPace(q))*walkingFactor(g.p)*(1-slow*.5)/Math.max(1,Math.hypot(input.fwd,input.right))
+   const c=Math.cos(q.yaw),s=Math.sin(q.yaw)
+   steerFall(f,pace*(input.fwd*s+input.right*c),pace*(input.right*s-input.fwd*c),dt)
+   wasJump=input.jump;g.leaping=f.vy
+   const hit=landFall(q,dt,chart,g.w,g.players)
+   if(hit)f.landed=true
+   if(hit||g.clock-last>.074)pose()
+   // Another ship's deck is hers to give. On the pier and in the water they go straight on.
+   if(hit&&!hit.s){
+    vx=f.vx;vz=f.vz;jump=g.leaping=0
+    delete q.fall
+    g.steps+=.2;nextStep=q.steps+1.2
+    if(!q.swim)footfall(g,q,chart,q.x,q.z,vx,vz)
+   }
    return
   }
   if(q.ride){vx=vz=jump=0;return}
