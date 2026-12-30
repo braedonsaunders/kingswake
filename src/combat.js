@@ -565,7 +565,8 @@ function combatHUD(game,scene) {
       const alarm=w.encounters?.[e.group]
       const runner=alarm?.runner===e.id&&!alarm.rang&&!alarm.silent&&alarm.hunt>t
       const label=runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name
-      text((label||'')+(e.hp<maxHP?'  '+e.hp+' / '+maxHP:''),x,y-7,runner?hazard:ivory,15)
+      // Leave the names over the watch and their opponent's captain.
+      if(e.boss||!e.group?.startsWith?.('raid:'))text((label||'')+(e.hp<maxHP?'  '+e.hp+' / '+maxHP:''),x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)
