@@ -14,14 +14,17 @@ export function footsteps(g){
  }
  function advance(chart,q,dx,dz,dt,v,options){
   const ship=besidePier(chart,v,g.p,q,v.berths),dock=ship===g.p.ship?g.dock():gangway(chart,v,ship),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*dt/.18))
+  const flight=q.aboard&&q.airTime?[dx,dz,q.airTime]:null
   for(let i=0;i<n;i++){
-   if(!dockStep(dock,q,q.x+dx*dt/n,q.z+dz*dt/n,g.first.locked))stride(chart,q,dx,dz,dt/n,v,options)
+   if(!dockStep(dock,q,q.x+dx*dt/n,q.z+dz*dt/n,g.first.locked,flight))stride(chart,q,dx,dz,dt/n,v,options)
+   if(q.fall)return
    if(i+1<n)mark(q)
   }
  }
  function packet(q){
   // An idle player's repeated pose must be byte-identical for the server's idle check.
   const msg={on:q.aboard?'aboard':q.gang?'gang':'',...(q.airTime?{air:q.airTime}:{})}
+  if(q.fall?.air){msg.offRail=[q.fall.vx,q.fall.vz];msg.air=q.fall.air}
   if(last===q&&path.length>1&&!q.row&&!q.deck){
    path.pop()
    const [x,z]=path[0],dx=q.x-x,dz=q.z-z
@@ -42,7 +45,7 @@ export function footsteps(g){
   // Keep the live camera direction, jump arc and controls. Only the server
   // chooses a replacement floor and horizontal position.
   const {yaw,pitch,lift}=q
-  for(const k of ['gang','aboard','deck','rung'])if(!t[k])delete q[k]
+  for(const k of ['gang','aboard','deck','rung','fall'])if(!t[k])delete q[k]
   Object.assign(q,t,{yaw,pitch,lift})
   if(m.boat&&g.skiffs?.boat)Object.assign(g.skiffs.boat,{x:m.boat.x,z:m.boat.z,yaw:m.boat.yaw,vx:0,vz:0})
   if(g.swimmer&&t.swim)g.swimmer.depth=t.depth||0
