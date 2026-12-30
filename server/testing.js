@@ -73,18 +73,17 @@ function grant(world,p,o,n,grade,wear){
  if(o.op==='gear'||o.pieces){
   const {weight,most}=burden(p)
   const added=(o.pieces||[k]).reduce((n,key)=>n+(hasGear(p,key)?0:gearWeight(key)),0)
-  if(weight+added+(isGun(k)?10*(weights.powder+weights.shot):0)>most)return full
+  if(weight+added+(isGun(k)?10*weights.ammo:0)>most)return full
  }
  switch(o.op){
   case 'vehicle':return put(world,p,o)
   case 'goods':
-  case 'rounds':
-   if(!give(p,o.op==='rounds'?{powder:n,shot:n}:{[k]:n}))return full
-   if(o.op==='goods')newItem(p,k)
+   if(!give(p,{[k]:n}))return full
+   newItem(p,k)
    return o.name+' × '+n
   case 'gear':
    if(isGun(k)){
-    if(!give(p,{powder:10,shot:10}))return full
+    if(!give(p,{ammo:10}))return full
     ;(p.loaded??={})[k]=guns[k].holds
    }
    issueGear(p,k,o.graded?grade:undefined)

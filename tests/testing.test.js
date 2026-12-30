@@ -50,9 +50,9 @@ test('the whole pack, armoury and wardrobe use normal inventory slots and grades
    if(guns[k])assert.equal(p.loaded[k],guns[k].holds)
   }
  }
- const shot=p.goods.shot,powder=p.goods.powder
- run('rounds.ammo',{n:10})
- assert.equal(p.goods.shot,shot+10);assert.equal(p.goods.powder,powder+10)
+ const ammo=p.goods.ammo
+ run('goods.ammo',{n:10})
+ assert.equal(p.goods.ammo,ammo+10)
  // Everything in the catalogue together is heavier than a full pack.
  for(const k of cargoKeys)p.goods[k]=0
  for(const [k,o] of Object.entries(armour)){
