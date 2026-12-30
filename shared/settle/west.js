@@ -2874,7 +2874,7 @@ export default [
  {id:'stop-stump-organ',size:'stop',kind:'Musical folly',on:'road',
   name:'The Six-Stump Organ',x:-18835,z:3175,yaw:.17,r:20,
   text:'Six hollow cedar stumps stand sawn in an open arc right beside the road like organ pipes, two maple mallets resting across the bass rim.',
-  sight:[[3,26,18],[26,34,10],[-20,34,10]],
+  sight:[[2,56,6],[3,26,18],[26,34,10],[-20,34,10]],
   buildings:[],
   props:[
    {id:'pipe-1',type:'stump',custom:'cedar-pipe',x:-.75,z:12.6,a:.35},
