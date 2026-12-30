@@ -280,40 +280,28 @@ export function waveTrain(chart,quality,u,fft){
  })
  const lake=fft&&lakeMotion(chart,quality,u,fft),lee=fft&&shelter(chart,u)
  if(lake)u.river={value:waves.map(w=>w.q)}
- let cx=0,cz=0,heading=0,time,localWindX=0,localWindZ=0,exposure=1
+ let cx=0,cz=0,time,exposure=1
  function update(dt,camera,t,helm,energy,world=t,first=false){
   const {x,z}=camera.position
-  const dx=x-cx,dz=z-cz
-  const jump=time===undefined||dx*dx+dz*dz>40000||Math.abs(t-time)>2
-  const direction=helm.wind??1.87
-  const turn=direction-heading
-  heading=jump?direction:heading+Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-.28*dt))
-  if(jump){
-   localWindX=x*cos(heading)+z*sin(heading)
-   localWindZ=x*sin(heading)-z*cos(heading)
-  }else{
-   localWindX-=dx*wind.y-dz*wind.x
-   localWindZ+=dx*wind.x+dz*wind.y
-  }
+  const jump=time===undefined||(x-cx)**2+(z-cz)**2>40000||Math.abs(t-time)>2
+  const air=lake?.update(camera,t,world,first)
+  const heading=air?.yaw??helm.wind??1.87
   wind.set(sin(heading),-cos(heading))
   coast.follow(x,z);bed.follow(x,z);trees.follow(x,z,jump)
   const fetch=trees.exposure(wind)
   exposure=jump?fetch:lerp(exposure,fetch,1-Math.exp(-.31*dt))
   energy*=.63+.37*exposure
-  const gust=u.gustDrift.value
-  if(jump)gust.copy(wind).multiplyScalar(t/128)
-  else gust.addScaledVector(wind,(t-time)*energy/128)
+  const gust=u.gustDrift.value,speed=air?.speed??4
+  if(jump)gust.copy(wind).multiplyScalar(world*speed/512)
+  else gust.addScaledVector(wind,(t-time)*speed/512)
   gust.set(gust.x%1,gust.y%1)
-  // Periods in the shader divide 256 m so these wrap exactly.
-  travel.set(localWindX%256,localWindZ%256)
+  travel.set((z*wind.x-x*wind.y)%256,(x*wind.x+z*wind.y)%256)
   origin.set(x%1024,z%1024)
   u.energy.value=energy
   for(const w of waves){
    const q=w.q,a=heading+w.offset,kx=w.k*sin(a),kz=-w.k*cos(a)
-   const phase=jump?kx*x+kz*z+w.phase-w.omega*t:q.z+q.x*dx+q.y*dz-w.omega*(t-time)
-   q.set(kx,kz,phase%tau,w.height*energy)
+   q.set(kx,kz,(kx*x+kz*z+w.phase-w.omega*world)%tau,w.height*energy)
   }
-  lake?.update(camera,t,world,first)
   lee?.update(x,z,wind)
   time=t;cx=x;cz=z
  }

@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu'
-import {cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenCoordinate,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniformArray,uniform,mat3} from 'three/tsl'
+import {cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenCoordinate,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniform,mat3} from 'three/tsl'
 import {cloudSun,cloudBand,dither} from '../light.js'
 import {obstacles,advect} from './lakeCurrent.js'
 import {frothTile} from './lakeFroth.js'
+import {radius} from './lakeGrid.js'
 import {windWaves,swell} from './lakeWaves.js'
 import {inputs,painted} from './water.js'
 import {iceField} from './waterIce.js'
@@ -49,7 +50,7 @@ const shoreCover=Fn(([profile,rise,range,fleck,visibility])=>{
 
 export function lakeMaterial(u,quality,cast){
  const detailed=quality!=='low'
- const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed train swimming')
+ const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,lattice,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed lattice swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {sunDir,moonDir,deckCut}=inputs(u,'sunDir moonDir deckCut')
@@ -142,16 +143,17 @@ export function lakeMaterial(u,quality,cast){
   const gradient=clamp(sides.mul(255,detailWindow.w).mul(detailWindow.z).div(mul(2,pixel.x)),-.45,.45).toVar()
   return gradient
  })
- const waves=(train,time,current,age)=>{
+ const rest=varyingProperty('vec2'),power=varyingProperty('vec4')
+ const waves=(p,cell,time,current,age)=>{
   const chill=float(0).toVar()
-  const p=positionGeometry.xz.toVar()
   const r=length(p).toVar()
   const soundings=depthAt(p,r).toVar()
   const depth=soundings.x.toVar(),shore=soundings.y.toVar()
-  const w=long(train,p,r,shore,age)
+  const w=long(river,p,r,shore,age,p.y,cell,!current)
   const shift=short.displace(p,r,w,inRiver)
   const {h,slope,tip}=w
   if(current){
+   rest.assign(w.at);power.assign(w.power.mul(w.open))
    heightAt.assign(w.gain);bottom.assign(soundings);openness.assign(w.open)
    surf.assign(vec3(w.spill,w.tilt,w.spent.mul(w.open)).mul(inRiver.oneMinus()))
    If(w.run.greaterThan(0),()=>{slope.subAssign(bankSlope(p).mul(w.tilt))})
@@ -436,21 +438,12 @@ export function lakeMaterial(u,quality,cast){
   const fetch=smoothstep(0,3.8,depth).toVar()
   const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
   rough.mulAssign(sub(1,mul(.62,frozen)))
-  const chop=short.textureAt(p,range,heightAt,gust.r,frozen,inRiver)
+  const chop=short.textureAt(rest,range,power,gust.r,frozen,inRiver)
   const slope=slopeHeight.xy.add(chop.slope).toVar()
   const blur=chop.rough.add(rain.mul(.17)).saturate().toVar()
   If(inRiver.greaterThan(0),()=>{
    slope.addAssign(capillary(p,rough).mul(inRiver,openness.sqrt(),frozen.oneMinus()))
   })
-  const ripple=ripples.sample(uv.mul(1.375).add(time.mul(vec2(11/256,21/256)))).rg.sub(.5).toVar()
-  if(!detailed){
-   // A second oblique train breaks up the comb left by the one short
-   // band on Low. Both directions wrap with the moving texture origin.
-   const other=vec2(uv.x.mul(.75).sub(uv.y),uv.y.mul(.75).add(uv.x))
-   const cross=ripples.sample(other.sub(time.mul(vec2(29/256,7/256)))).rg.sub(.5)
-   ripple.assign(ripple.mul(.77).add(vec2(dot(cross,vec2(.6,.8)),dot(cross,vec2(-.8,.6))).mul(.63)))
-  }
-  slope.addAssign(ripple.mul(.49,chop.chop,smoothstep(4,15,r).oneMinus()))
   If(rain.greaterThan(.001).and(r.lessThan(31)),()=>{
    slope.addAssign(rainRipple(uv).mul(rain,.245).mul(exposed).mul(sub(1,smoothstep(6,31,r))))
   })
@@ -757,23 +750,24 @@ export function lakeMaterial(u,quality,cast){
   side:T.DoubleSide,forceSinglePass:true
  })
  m.uniforms=u
- const before=uniformArray(u.train.value.map(q=>q.clone())),last=uniform(0),age=uniform(0)
- // The grid follows the eye. Carry the old phase forward to the new
- // grid origin, so moving the eye alone does not move the waves.
- let x=0,z=0
+ const last=uniform(0),age=uniform(0)
  m.remember=(eye,dt)=>{
   age.value=dt
-  for(let i=0;i<u.train.value.length;i++){
-   const q=before.array[i].copy(u.train.value[i])
-   q.z+=q.x*(eye.x-x)+q.y*(eye.z-z)
-  }
-  x=eye.x;z=eye.z
   last.value=u.time.value
  }
  m.vertexNode=Fn(()=>{
-  // The grid wraps all the way round the eye. Spare the hidden
-  // vertices both wave sums, leaving room for displacement and wide cells.
-  const flat=vec3(positionGeometry.x,cameraPosition.y.negate(),positionGeometry.z)
+  // Web Ocean's grid morph, on a lattice snapped independently at each
+  // level. The last pair of rows coincide exactly with the parent edge.
+  const step=positionGeometry.y,half=radius(quality)
+  const offset=lattice.div(step).fract().mul(step)
+  const point=positionGeometry.xz.sub(offset).toVar()
+  const edge=max(abs(point.x),abs(point.y)).div(step)
+  const morph=smoothstep(half*.73,half-1,edge).toVar()
+  const parent=step.mul(2)
+  const odd=point.add(lattice).div(parent).fract().mul(parent)
+  const p=point.sub(odd.mul(morph)).toVar()
+  const cell=step.mul(morph.add(1))
+  const flat=vec3(p.x,cameraPosition.y.negate(),p.y)
   const view=mat3(cameraViewMatrix).mul(flat).toVar()
   const side=abs(view.x.mul(cameraProjectionMatrix.element(0).x))
   const pad=length(positionGeometry.xz).mul(.38).add(7)
@@ -781,8 +775,8 @@ export function lakeMaterial(u,quality,cast){
   // The submerged camera ends at 32 m. Leave a few cells for the
   // moving edge of the grid and omit both wave sums beyond it.
   If(side.add(view.z).lessThan(pad).and(submerged.lessThan(.5).or(view.z.greaterThan(-41))),()=>{
-   relative.assign(waves(train,time,true,float(0)))
-   if(detailed)positionPrevious.assign(waves(before,last,false,age).add(cameraPosition))
+   relative.assign(waves(p,cell,time,true,float(0)))
+   if(detailed)positionPrevious.assign(waves(p,cell,last,false,age).add(cameraPosition))
   })
   positionLocal.assign(relative.add(cameraPosition))
   return cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(relative),1))

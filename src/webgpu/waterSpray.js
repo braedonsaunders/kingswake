@@ -147,7 +147,7 @@ export function fallingRain(u){
 export function spindrift(u){
  const {quay,pierBasis,harbourFade}=inputs(u,'quay pierBasis harbourFade')
  const sample=swell(u),{iceStill,iceBelow}=iceField(u),iceLevel=read(u.iceLevel)
- const {train,detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'train detailWindow coast pointScale energy wind turbulence day flash')
+ const {detailWindow,coast,pointScale,energy,wind,turbulence,day,flash}=inputs(u,'detailWindow coast pointScale energy wind turbulence day flash')
  const opacity=varyingProperty('float'),diameter=property('float')
  const seed=attribute('seed','vec3'),life=attribute('life','float'),across=varyingProperty('vec2'),patchUV=varyingProperty('vec2')
  const fly=(time,pattern)=>{
@@ -158,7 +158,7 @@ export function spindrift(u){
   const t=age.div(rate).toVar()
   const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
   const depth=max(sounding.x,sounding.y)
-  const {h,tip,gain,spill}=sample(train,p,dist,sounding.y,t)
+  const {h,tip,gain,spill}=sample(null,p,dist,sounding.y,t)
   // Read the rise of the ground in the oncoming wave's direction.
   // A steep windward rock or the foot of a pile throws the lip up.
   const strike=float(0).toVar()
