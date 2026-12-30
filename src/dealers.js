@@ -2,6 +2,7 @@
 // the yard, what one's own would fetch, and having it brought here.
 import {Color} from 'three'
 import {dealerById,vacant,offer,coats,paints,bayById,dealerSays as say} from '../shared/dealers.js'
+import {repairCost,rebuildCost} from '../shared/floatplane.js'
 import {siteById,toLocal} from '../shared/sites.js'
 import {machines,worth} from '../shared/transport.js'
 import {ours} from '../shared/clans.js'
@@ -20,11 +21,24 @@ export function makeDealers(g,{send,note}){
   const d=dealerById.get(site.id),list=bays(d)
   const text=!list.length?'“You have cleaned me out. Come back in half an hour. Something always turns up.”':
    d.kind==='livery'?(list.length===1?'“This is the last one.”':'“These are the ones that will let you.”'):
-   d.kind==='motor'?'“They all go. They all stop. It is a question of <i>where</i>.”':'“It is the only one there is, so you will not need long to choose.”'
+   d.kind==='motor'?'“They all go. They all stop. It is a question of <i>where</i>.”':
+   list.length===1?'“It is the only one there is, so you will not need long to choose.”':'“Take a look off the jetty. Each one has her own temper.”'
   page(site,mark,text,[...list.map(o=>({say:'<b>'+o.name+'</b>'+(o.title?'  ·  '+o.title:o.kind==='horse'?'':'  ·  '+machines[o.kind].name.toLowerCase()),extra:o.cost+' crowns · '+o.say,buy:o})),{say:'Something else.',other:true}],c=>{
    if(c.other)return back(site,mark)
    send('dealer',{op:'buy',at:d.id,id:c.buy.id,name:c.buy.name})
-  },undefined,say[!list.length?'empty':d.kind==='livery'?list.length===1?'last':'row':d.kind==='motor'?'motors':'plane'])
+  },undefined,say[!list.length?'empty':d.kind==='livery'?list.length===1?'last':'row':d.kind==='motor'?'motors':list.length===1?'plane':'planes'])
+ }
+ function repair(site,mark){
+  const d=dealerById.get(site.id),list=mine(true).filter(v=>v.kind==='plane'&&hypot(v.x-d.x,v.z-d.z)<d.r+44)
+  if(!list.length)return page(site,mark,'“Bring her up to the jetty and I will look over the boiler and the floats.”',[{say:'I will bring her in.',other:true}],()=>back(site,mark),'Take your leave')
+  const work=list.map(v=>({v,cost:repairCost(v)})).filter(o=>o.cost>0)
+  if(!work.length)return page(site,mark,'“Tight floats, full boiler, clean linen. Nothing for me to charge you for.”',[{say:'Good to hear.',other:true}],()=>back(site,mark),'Take your leave')
+  page(site,mark,'“Full boiler, fresh linen, tight seams. I can have her ready while you stretch your legs.”',[...work.map(({v,cost})=>({say:'<b>'+called(v)+'</b>  ·  '+cost+' crowns',extra:(v.hp<100?'Hull '+Math.round(v.hp)+'% · ':'')+'Fuel '+Math.round(v.fuel??95)+'/240',v:v.id})),{say:'Leave her as she is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'repair',at:d.id,id:c.v}))
+ }
+ function rebuild(site,mark){
+  const d=dealerById.get(site.id),list=(land().lostPlanes||[]).filter(o=>o.owner===g.p.id)
+  if(!list.length)return page(site,mark,'“You have not left one on the rocks, not that I have heard.”',[{say:'Not yet.',other:true}],()=>back(site,mark),'Take your leave')
+  page(site,mark,'“We can lay down a new hull to her old lines and keep her name and colours. Less than buying fresh.”',[...list.map(o=>{const cost=rebuildCost(o);return {say:'<b>'+o.name+'</b>  ·  '+cost+' crowns',extra:(o.look?.paint?o.look.paint+' floatplane · ':'')+'rebuilt to her old lines',id:o.id}}),{say:'Another time.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'rebuild',at:d.id,id:c.id}))
  }
  function fetch(site,mark){
   const d=dealerById.get(site.id),list=mine(true).filter(v=>(v.kind==='plane')===(d.kind==='hangar')&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
@@ -32,11 +46,11 @@ export function makeDealers(g,{send,note}){
   page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v)+' · 3 crowns',v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}),undefined,say[d.kind==='hangar'?'jetty':'gate'])
  }
  function sell(site,mark){
-  const d=dealerById.get(site.id),kinds=takes[d.kind],list=mine().filter(v=>kinds.includes(v.kind)&&hypot(v.x-d.x,v.z-d.z)<d.r+14)
+  const d=dealerById.get(site.id),kinds=takes[d.kind],list=mine().filter(v=>kinds.includes(v.kind)&&hypot(v.x-d.x,v.z-d.z)<d.r+(d.kind==='hangar'?44:14))
   if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.'+(d.kind==='motor'?' A roadster, mind. Nobody here will take a horse.':'')+'”',[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave',say.bring)
   page(site,mark,'“Here is what I will give you for it.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
  }
- for(const [k,f] of Object.entries({stock,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
+ for(const [k,f] of Object.entries({stock,repair,rebuild,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
  return {
   greet(site,mark,page){
    const person=voices.get(site.id)
@@ -49,9 +63,9 @@ export function makeDealers(g,{send,note}){
    const q=g.walker;if(!q)return null
    let best,score=1
    for(const d of dealerById.values()){
-    if(abs(d.x-q.x)>30||abs(d.z-q.z)>30||siteById.get(d.id)?.gone)continue
+    if(abs(d.x-q.x)>42||abs(d.z-q.z)>42||siteById.get(d.id)?.gone)continue
     for(const o of bays(d)){
-     const r=hypot(o.x-q.x,o.z-q.z),turn=abs(atan2(sin(atan2(o.x-q.x,q.z-o.z)-q.yaw),cos(atan2(o.x-q.x,q.z-o.z)-q.yaw))),reach=o.kind==='plane'?5.4:o.kind==='horse'?3.6:4.2
+     const r=hypot(o.x-q.x,o.z-q.z),turn=abs(atan2(sin(atan2(o.x-q.x,q.z-o.z)-q.yaw),cos(atan2(o.x-q.x,q.z-o.z)-q.yaw))),reach=o.kind==='plane'?7.5:o.kind==='horse'?3.6:4.2
      if(r>reach||turn>.8)continue
      const v=r/reach*.5+turn*.5;if(v<score){score=v;best={o,d}}
     }
@@ -62,6 +76,16 @@ export function makeDealers(g,{send,note}){
    const site=siteById.get(m.at),mark=site?.marks[0];if(!mark)return
    const person=voices.get(site.id),line=person.lines[m.op==='sold'?'sell':m.op==='bought'?'buy':m.op]
    if(m.op==='money'||m.op==='room')return page(site,mark,'“'+line+'” '+m.text,[{say:'Something else.',other:true}],()=>back(site,mark),undefined,line)
+   if(m.op==='repaired'){
+    g.sound?.play('valve',.8)
+    note(m.name+' repaired and fuelled  ·  −'+m.cost+' crowns')
+    return page(site,mark,'“Boiler full and floats tight. She is ready when you are.”',[],()=>{},'Thank you')
+   }
+   if(m.op==='rebuilt'){
+    g.sound?.play('coin',.8)
+    note(m.name+' rebuilt and moored at the jetty  ·  −'+m.cost+' crowns')
+    return page(site,mark,'“Same lines, same name, fresh varnish. She is moored off the jetty.”',[],()=>{},'Thank you')
+   }
    if(m.op==='sold'){
     g.sound?.play('coin',.8)
     return page(site,mark,'“'+line+'” Sold '+the(m.name)+' · +'+m.cost+' crowns',[],()=>{},'Thank you',line)
@@ -115,6 +139,28 @@ export function paintCar(root,paint){
      {vec3 c=diffuseColor.rgb;float mask=smoothstep(.003,.019,min(c.g,c.b)-c.r);
       diffuseColor.rgb=mix(c,kwPaint*clamp(c.g/.06,.2,1.8),mask);}`)
    }
+   m.customProgramCacheKey=()=>'paintCar'
+   painted.set(key,m)
+  }
+  o.material=painted.get(key)
+ })
+}
+// Doped linen and painted hull surfaces of a floatplane, keeping struts, brass and iron.
+export function paintPlane(root,paint){
+ if(!paint||paint==='cream'||paints[paint]===undefined)return
+ root.traverse(o=>{
+  if(!o.isMesh||o.material.name!=='body')return
+  const key='plane:'+o.material.uuid+paint
+  if(!painted.has(key)){
+   const m=o.material.clone(),colour=new Color(paints[paint])
+   m.onBeforeCompile=s=>{
+    s.uniforms.kwPaint={value:colour}
+    s.fragmentShader='uniform vec3 kwPaint;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+     {vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));
+      float mask=smoothstep(.16,.28,l);
+      diffuseColor.rgb=mix(c,kwPaint*clamp(l/.48,.32,1.5),mask*.92);}`)
+   }
+   m.customProgramCacheKey=()=>'paintPlane'
    painted.set(key,m)
   }
   o.material=painted.get(key)

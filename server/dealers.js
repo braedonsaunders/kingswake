@@ -4,6 +4,7 @@ import {absent} from '../shared/citizens.js'
 import {ours} from '../shared/clans.js'
 import {remember,voices} from '../shared/yardTalk.js'
 import {dealerById,bayById,offer,vacant} from '../shared/dealers.js'
+import {repairCost,rebuildCost,restFloats} from '../shared/floatplane.js'
 import {worth,vehicle,fitsOnLand,travelSeat,machines} from '../shared/transport.js'
 import {aside,overlap,pressed} from '../shared/bodies.js'
 import {reachMark,siteById,siteBlocked,sites,retire} from '../shared/sites.js'
@@ -27,6 +28,13 @@ function room(world,d,kind,except){
   if(fitsOnLand(world.atlas,land,v,{...v},true))return v
  }
 }
+// Open water at a seaplane base: the jetty bay if vacant, otherwise a clear buoy.
+function planeBerth(land,d,except){
+ const busy=(x,z)=>Object.values(land.vehicles).some(o=>o.id!==except&&hypot(o.x-x,o.z-z)<9)
+ for(const b of d.bays)if(vacant(land,b)&&!busy(b.x,b.z))return b
+ for(const o of d.out)if(!busy(o.x,o.z))return o
+ return null
+}
 export function dealerAction(world,p,a){
  const q=p.travel,{w}=world,land=w.province,fail=(text,reply)=>{
   if(reply)return world.emit({type:'dealer',only:p.id,op:reply,text,at:d.id})
@@ -35,7 +43,7 @@ export function dealerAction(world,p,a){
  if(!q||q.ride||q.deck||q.aboard||q.row||q.rung||q.gang||p.flight||p.soar||p.hp<=0||p.down)return
  const d=typeof a.at==='string'&&dealerById.get(a.at)
  const site=d&&siteById.get(d.id)
- if(!site||site.gone||absent(w,d.id+'.keeper')||!reachMark(q,site,site.marks[0],undefined,w.time,w))return
+ if(!site||site.gone||absent(w,d.id+'.keeper')||!reachMark(q,site,site.marks[0],undefined,w.time,w)&&!reachMark(q,site,site.marks[0]))return
  const done=data=>{
   remember(p,voices.get(d.id))
   world.emit({type:'dealer',only:p.id,at:d.id,...data})
@@ -49,18 +57,43 @@ export function dealerAction(world,p,a){
   const plane=o.kind==='plane',at=plane?bay:room(world,d,o.kind)
   if(!at||plane&&Object.values(land.vehicles).some(v=>hypot(v.x-bay.x,v.z-bay.z)<9))return fail('The yard is full. Move something out of the way first.','room')
   if(!pay(p,{gold:o.cost}))return
-  const v=vehicle(++w.serial,o.kind,p.id,at);Object.assign(v,{name:o.name,...(o.look?{look:o.look}:{}),...(plane?{}:{y:at.y,led:[bay.id,w.time]})})
+  const v=vehicle(++w.serial,o.kind,p.id,at);Object.assign(v,{name:o.name,cost:o.cost,...(o.look?{look:o.look}:{}),...(plane?{}:{y:at.y,led:[bay.id,w.time]})})
+  if(plane)restFloats(world.atlas,v)
   land.vehicles[v.id]=v;(land.sold??={})[bay.id]=w.time+restock;const t=land.trade??={};t[bay.id]=(t[bay.id]||0)+1
   return done({op:'bought',id:v.id,name:o.name,kind:o.kind,cost:o.cost})
  }
+ if(a.op==='rebuild'&&d.kind==='hangar'){
+  const list=land.lostPlanes||[],i=list.findIndex(o=>o.id===a.id&&o.owner===p.id)
+  if(i<0)return fail('We have no record of that hull.')
+  const lost=list[i],cost=rebuildCost(lost)
+  if(p.gold<cost)return fail('You need '+cost+' crowns.','money')
+  const at=planeBerth(land,d)
+  if(!at)return fail('There is no clear mooring at the basin.','room')
+  if(!pay(p,{gold:cost}))return
+  list.splice(i,1)
+  const v=vehicle(++w.serial,'plane',p.id,at)
+  Object.assign(v,{name:lost.name,cost:lost.cost,...(lost.look?{look:{...lost.look}}:{})})
+  restFloats(world.atlas,v)
+  land.vehicles[v.id]=v
+  return done({op:'rebuilt',id:v.id,name:v.name,kind:'plane',cost})
+ }
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
- if(!v||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&!(a.op==='fetch'&&d.kind!=='hangar'&&v.kind!=='plane'))return
+ if(!v||((a.op==='fetch'||a.op==='repair')?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&!(a.op==='fetch'&&d.kind!=='hangar'&&v.kind!=='plane'))return
  const what=v.name||machines[v.kind].name
+ if(a.op==='repair'&&d.kind==='hangar'){
+  if(hypot(v.x-d.x,v.z-d.z)>d.r+44)return fail('Bring her up to the jetty first.')
+  const cost=repairCost(v)
+  if(!cost)return fail('She is in fine order already.')
+  if(p.gold<cost)return fail('You need '+cost+' crowns.','money')
+  if(!pay(p,{gold:cost}))return
+  v.hp=100;v.fuel=240
+  return done({op:'repaired',id:v.id,name:what,kind:'plane',cost})
+ }
  if(a.op==='fetch'){
   if(p.gold<fee)return fail('You need '+fee+' crowns.','money')
   if(v.kind==='plane'){
-   const bay=d.bays[0];if(Object.values(land.vehicles).some(o=>o!==v&&hypot(o.x-bay.x,o.z-bay.z)<9)||!vacant(land,bay))return fail('There is one at the jetty already.','room')
-   pay(p,{gold:fee});Object.assign(v,{x:bay.x,z:bay.z,y:0,yaw:bay.yaw,v:0,turn:0,vy:0,air:false});delete v.onIce
+   const at=planeBerth(land,d,v.id);if(!at)return fail('There is one at the jetty already.','room')
+   pay(p,{gold:fee});Object.assign(v,{x:at.x,z:at.z,y:0,yaw:at.yaw,v:0,turn:0,vy:0,air:false,bank:0,pitch:0,throttle:0});delete v.onIce;restFloats(world.atlas,v)
   }else{
    const at=room(world,d,v.kind,v.id);if(!at)return fail('The yard is full. Move something out of the way first.','room')
    pay(p,{gold:fee});Object.assign(v,{x:at.x,z:at.z,y:at.y,yaw:at.yaw,v:0,turn:0});delete v.onIce
@@ -68,7 +101,7 @@ export function dealerAction(world,p,a){
   return done({op:'fetched',id:v.id,name:what,kind:v.kind,cost:fee})
  }
  if(a.op==='sell'){
-  if(hypot(v.x-d.x,v.z-d.z)>d.r+14)return fail('Bring it to the yard first.')
+  if(hypot(v.x-d.x,v.z-d.z)>d.r+(v.kind==='plane'?44:14))return fail('Bring it to the yard first.')
   if(loadedTrunk(land,v))return fail('Remove all goods and equipment before selling.')
   delete land.trunks?.[v.id]
   delete land.vehicles[v.id];give(p,{gold:worth[v.kind]})
@@ -102,7 +135,7 @@ export function clearWalkers(world,v,to){
 // An older save knows nothing of the new roads and the houses along them. What
 // people own is stood beside whatever has been put where it was. A place where
 // somebody has built already gives way for good.
-export const layout=3+sites.filter(s=>s.land).length
+export const layout=4+sites.filter(s=>s.land).length
 export function initDealers(world,saved){
  const land=world.w.province
  if(saved&&land.roadside!==layout){

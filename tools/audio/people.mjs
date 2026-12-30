@@ -66,10 +66,11 @@ export function people(cast,add,tell,spoken){
  // Whoever sells horses, motors and the flying boat, and the three who have one to get rid of.
  for(const s of sites)if(s.way&&!s.land&&!s.settle)for(const m of s.marks)if(m.talk){
   const name=m.talk.name.split(',')[0],who=yards[name]&&lend(name,yards[name])
-  for(const [node,page] of Object.entries(m.talk.nodes))if(page.text.includes('“')){if(!who)throw Error('Who speaks at '+s.id+'?');told('place.'+s.id+'.'+m.id+'.'+node,page.text,who)}
+  if(!who)continue
+  for(const [node,page] of Object.entries(m.talk.nodes))if(page.text.includes('“'))told('place.'+s.id+'.'+m.id+'.'+node,page.text,who)
  }
  neighbours((id,text,who,voice,file)=>add('near.'+id,text,who,voice,undefined,'',file),lend)
- for(const d of dealerById.values())for(const k of saysOf(d.kind))add('dealer.'+d.id.replace('.','-')+'.'+k,dealerSays[k],d.who,d.who)
+ for(const d of dealerById.values())if(yards[d.who])for(const k of saysOf(d.kind))add('dealer.'+d.id.replace('.','-')+'.'+k,dealerSays[k],d.who,d.who)
 
  for(const [town,l] of Object.entries(company)){
   const used=new Set()

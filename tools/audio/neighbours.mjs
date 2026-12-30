@@ -27,6 +27,7 @@ export function voiceFor({name,sex,age},taken=new Set(),near=''){
 const max0=n=>n<0?0:n
 export function neighbours(add,lend){
  for(const [k,o] of yards){
+  if(/^hangar\.(west|tarn|crown)$/.test(k))continue
   const who=lend(o.name,voiceFor(o))
   for(const [when,text] of Object.entries(o.lines))if(text)add('yard.'+k.replace('.','-')+'.'+when,text,who,who)
  }

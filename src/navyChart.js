@@ -549,15 +549,26 @@ export function mapTools(chart){
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
   // A tankard over the inn of whichever town one is in, a horseshoe at each
   // livery, a wheel at each motor works and the player's own parked vehicles.
-  const stables=scale>.22?dealers.filter(d=>!siteById.get(d.id).gone).map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car',hangar:'plane'}[d.kind]})):[]
+  const active=dealers.filter(d=>!siteById.get(d.id).gone)
+  const bases=active.filter(d=>d.kind==='hangar').map(d=>({x:d.x,z:d.z,name:d.name,kind:'plane',base:true}))
+  const stables=active.filter(d=>d.kind!=='hangar').map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car'}[d.kind]}))
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
-  const veh=game.w.province?.vehicles,parked=veh?Object.values(veh).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride):[]
-  for(const v of stables.length?[...parked,...stables]:parked){
-   const x=sx(v.x),y=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
-   if(x<edge+r||y<brow+r||x>width-r||y>height-r)continue
-   if(!mini&&rects.some(o=>Math.abs(o.x-x)<o.w+r&&Math.abs(o.y-y)<r+(o.h||0)+7))continue
+  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
+  const nudges=[[0,0],[24,-15],[-24,-15],[24,17],[-24,17],[0,-26],[0,26],[32,0],[-32,0]]
+  for(const v of [...parked,...bases,...(scale>.22?stables:[])]){
+   const x0=sx(v.x),y0=sz(v.z),r=mini?4:(v.base?Math.max(9.5,11*grow):11*grow),col=v.owner?teal:gold
+   if(x0<edge+r||y0<brow+r||x0>width-r||y0>height-r)continue
+   let x=x0,y=y0
+   if(!mini){
+    const hit=(px,py)=>rects.some(o=>Math.abs(o.x-px)<o.w+r&&Math.abs(o.y-py)<r+(o.h||0)+7)
+    if(v.base){
+     const pick=nudges.find(([dx,dy])=>!hit(clamp(x0+dx*grow,edge+r+2,width-r-2),clamp(y0+dy*grow,brow+r+2,height-r-2)))
+     if(pick){x=clamp(x0+pick[0]*grow,edge+r+2,width-r-2);y=clamp(y0+pick[1]*grow,brow+r+2,height-r-2)}
+     if(Math.hypot(x-x0,y-y0)>2)line(x0,y0,x,y,'#e5b77388')
+    }else if(hit(x,y))continue
+   }
    dot(x,y,r+2,'#201914');dot(x,y,r,col);dot(x,y,r-1.5,'#2c2619')
    if(mini)continue
    c.save();c.lineWidth=2.2;c.strokeStyle=col;c.beginPath()
@@ -581,7 +592,7 @@ export function mapTools(chart){
    c.font=font
    const w=c.measureText(place.name).width/2+3
    const dy=[r+22,-r-10].find(d=>!rects.some(o=>o.place!==place&&Math.abs(o.x-x)<o.w+w&&Math.abs(o.y-y-d)<19+(o.h||0)))
-   if(dy){text(place.name,x,y+dy,col,font);rects.push({x,y:y+dy,w,h:1,place})}
+   if(dy&&(!v.base||scale>.16)){text(place.name,x,y+dy,col,font);rects.push({x,y:y+dy,w,h:1,place})}
   }
   // The badges first, the ones nobody has been to underneath, and then every name on top.
   for(const {x,y,r,col,open}of [...tags].sort((a,b)=>a.open-b.open))open?harbour(x,y,r,col,'#fff7e2','#1d2a2a'):harbour(x,y,r*.9,'#1b2f30',col,'#e2c08c')

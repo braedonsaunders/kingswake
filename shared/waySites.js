@@ -10,7 +10,14 @@ import {toRoad} from './roads.js'
 const own=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind!=='plane')
 const flying=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind==='plane')
 const bring=plane=>(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p)&&(v.kind==='plane')===plane)
+const lostPlane=(p,w)=>!!w?.province?.lostPlanes?.some(o=>o.owner===p.id)
 const trade=[{say:'What have you got?',act:'stock'}],keep=[{say:'Can somebody bring mine here?',act:'fetch',when:bring(false)},{say:'What would you give me for mine?',act:'sell',when:own}]
+const hangarKeep=[
+ {say:'Can you repair or fuel my plane?',act:'repair',when:bring(true)},
+ {say:'Can you rebuild a plane I lost?',act:'rebuild',when:lostPlane},
+ {say:'Can somebody bring mine here?',act:'fetch',when:bring(true)},
+ {say:'What would you give me for mine?',act:'sell',when:flying}
+]
 // What each of them says. first is how they greet a stranger.
 const said={
  'livery.west':['Rudd’s Livery','“You will want something with legs. Everybody who comes off a boat walks as though the ground owes them something. Come and see who is in.”',
@@ -39,7 +46,16 @@ const said={
   ['Is there anywhere to drive it?','roads','“There are roads right round this lake now, near enough. A horse will take you a day from town to town. In one of these you will be there by lunch, and you will have had to explain it to everybody you passed.”']],
  'hangar.drift':['Vane’s Boathouse','“It does not flap. People come down here to see it flap. It is tied up at the end of the jetty if you want a look.”',
   ['What happened to the first three?','three','“One would not go up. Two would not come down, until it did, all at once. Three was perfect. I got out to look at it, and it left. Four has a <b>brake</b>, a <b>float</b> on each side and a <b>letter to my mother</b> in the tool box.”'],
-  ['How do you fly it?','how','“Out onto open water. Everything you have, straight ahead, until it stops being a boat. Then pull back, <i>gently</i>. It is the coming down that people get wrong. Level the wings, and let the lake come up to you.”']]
+  ['How do you fly it?','how','“Out onto open water. Everything you have, straight ahead, until it stops being a boat. Then pull back, <i>gently</i>. It is the coming down that people get wrong. Level the wings, and let the lake come up to you.”']],
+ 'hangar.west':['Mercer’s Slipway','“Keep your boots off the linen. I built boats for twenty years before I put wings on one, and the wings were the easy part. Have a look off the jetty.”',
+  ['Why put wings on a boat?','wings','“Because the West Arm is forty miles of shoals and two miles of crow. A floatplane does not care what is under three inches of water.”'],
+  ['Where is the best water to learn?','learn','“Straight out past the point. Nothing to hit for five miles except geese, and the geese have better sense than most captains.”']],
+ 'hangar.tarn':['Lavoie’s Landing','“Mind the oil drums, they are fuller than they look. Half the flyers on this lake forget there is a south shore until their boiler runs dry.”',
+  ['Any relation to Lavoie the carriage maker?','brother','“My brother puts springs under doctors. I put wings over water. Mother says only one of us has any sense, and she will not say which.”'],
+  ['What is the lake like out from here?','lake','“Clear all the way to the Manitous. Watch the mist off the marsh at dawn, and never trust a calm bay with a stiff windsock.”']],
+ 'hangar.crown':['Corvenne Air Basin','“Good day. If you are here to gawk, stand behind the fuel drums. If you are here to buy a flying machine, come look at the slip.”',
+  ['Do people really fly out of Corvenne?','fly','“Every morning, rain or shine, unless the wind is sideways across the pier. The railway people pretend not to look up. They always look up.”'],
+  ['Why are your machines dearer than Driftwood?','price','“Because mine have all four bolts in every strut, a clean gauge, and a coat of paint that stays on past forty miles an hour.”']]
 }
 const yards=dealers.map(d=>{
  const s={x:d.x,z:d.z,y:d.y,yaw:d.yaw},{mark,...plan}=plans[d.kind](s,d),[talk,first,...asks]=said[d.id]
@@ -47,7 +63,7 @@ const yards=dealers.map(d=>{
   far:{livery:'A barn with both its doors open',motor:'A brick shed with two wide doors, and a shine inside them',hangar:'A boathouse, with wings beside it'}[d.kind],
   line:{livery:'Horses and carriages, bought, sold and led out to the gate.',motor:'Steam roadsters, built one at a time and explained at length.',hangar:'It is a boat for nearly all of the time.'}[d.kind],
   marks:[{id:'keeper',...mark,y:0,label:'Talk to '+d.who,talk:{name:d.who+', '+d.role,nodes:{
-   first:{text:first,choices:[...trade,...asks.map(([say,to])=>({say,to})),...(d.kind==='hangar'?keep.map(c=>({...c,when:c.act==='fetch'?bring(true):flying})):keep),{say:'Good day to you.',leave:true}]},
+   first:{text:first,choices:[...trade,...asks.map(([say,to])=>({say,to})),...(d.kind==='hangar'?hangarKeep:keep),{say:'Good day to you.',leave:true}]},
    ...Object.fromEntries(asks.map(([,k,text])=>[k,{text}]))
   }}}]}
 })

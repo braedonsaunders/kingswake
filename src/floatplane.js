@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {exhaust} from './carriages.js'
 import {dressed} from './dress.js'
+import {paintPlane} from './dealers.js'
 import {fits,ride,sit,take} from './rides.js'
 // The floatplane: what moves on her while she flies, and whoever has the stick.
 const {abs,max,min,exp,PI}=Math
-export function floatplane(){
- const root=new T.Group(),base=ride('plane'),{hip,stick,lever,thigh,calf,vent}=fits.plane,steam=exhaust(root,...vent)
+export function floatplane(look){
+ const root=new T.Group(),base=ride('plane',look?.paint?o=>paintPlane(o,look.paint):null),{hip,stick,lever,thigh,calf,vent}=fits.plane,steam=exhaust(root,...vent)
  // A turning propeller is a disc of light and not two blades standing still.
  const disc=new T.Mesh(new T.CircleGeometry(1.45,40),blur());disc.position.set(0,1.795,-1.42);disc.renderOrder=4;disc.visible=false
  root.add(base.root,disc)

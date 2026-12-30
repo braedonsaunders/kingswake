@@ -31,15 +31,29 @@ export function motor(s,o){
   beacon:[{x:0,z:1.6,y:3.3,colour:0xffa850,size:5,night:true}],
   folk:[{id:'keeper',x:1.5,z:3.3,y:0,a:0,as:o.as,dye:o.dye,far:120,holds:[[-1,'hammer',.02,-.12,-.02,0,.3,0,1.1]]}],mark:{x:1.5,z:3.3,reach:3.1}}
 }
-// --- a boathouse with a slip, and a jetty that ends beside whatever is moored
+// --- a boathouse with a slip, fuel drums, windsock, and a jetty beside the moored planes
 export const hangarPlan={x:0,z:-1,w:13,d:14,y:0,top:4.6,h:4.4,ridge:7.2,slip:{x:-1.6,w:6.4,z0:-3,z1:-20,to:-1.8},jetty:{x:4.3,w:1.9,z0:-7,z1:-20.4,y:-.4},moor:{x:4.3,z:-25}}
+const routines={
+ 'hangar.drift':[[5,{x:4.3,z:-15.5,y:-.4,a:PI,pose:'tend'}],[9,{x:2.1,z:8,y:0,a:0}],[16,{x:-1.5,z:3.8,y:0,a:PI,pose:'tend'}],[19,{x:1.1,z:7,y:0,a:0,pose:'sit'}]],
+ 'hangar.west':[[5,{x:5.4,z:-6.4,y:0,a:-PI/2,pose:'tend'}],[9,{x:2.1,z:8,y:0,a:0}],[16,{x:-4.4,z:3.2,y:0,a:-PI/2,pose:'tend'}],[19,{x:4.3,z:-18.2,y:-.4,a:PI}]],
+ 'hangar.tarn':[[5,{x:4.3,z:-16.5,y:-.4,a:PI,pose:'tend'}],[9,{x:2.1,z:8,y:0,a:0}],[16,{x:4.5,z:-1.2,y:0,a:PI/2,pose:'tend'}],[19,{x:1.1,z:7,y:0,a:0,pose:'sit'}]],
+ 'hangar.crown':[[5,{x:-5.2,z:-5.5,y:0,a:PI}],[9,{x:2.1,z:8,y:0,a:0}],[16,{x:4.5,z:-1.2,y:0,a:PI/2,pose:'tend'}],[19,{x:4.3,z:-17.5,y:-.4,a:PI}]]
+}
+export function hangarRoutine(id,time){
+ const list=routines[id];if(!list||time===undefined)return {x:2.1,z:8,y:0,a:0}
+ const h=((((time||0)+620)%2400)+2400)%2400/100
+ let cur=list.at(-1)[1]
+ for(const [at,spot] of list)if(h>=at)cur=spot
+ return cur
+}
 export function hangar(s,o){
  const H=hangarPlan,J=H.jetty,S=H.slip,R=room({...H,t:.3,doors:[{side:'f',at:4,w:1.5},{side:'b',at:0,w:H.w-.6}]})
+ const active=!!o.who
  return {dirt:[[-2,8.6,5,8.6,2.3]],gate:[2.4,10.4,1.6],r:22,view:700,tall:8,shape:[{x:0,z:6,w:18,d:15,y:s.y-.05,fall:5},{x:0,z:-1.5,w:12,d:4,y:s.y-.35,fall:1.5},{x:1,z:-21,w:17,d:21,y:-1.75,fall:5,mode:'cut'}],clear:[{x:0,z:1.5,w:19,d:24},{x:1.5,z:-15,w:12,d:14}],
   floors:[{x:0,z:1.5,w:13,d:9,y:0},...[-1,1].map(f=>f<0?{x:-5.65,z:-5.5,w:1.7,d:5,y:0}:{x:4,z:-5.5,w:4.8,d:5,y:0}),{x:S.x,z:(S.z0+S.z1)/2,w:S.w,d:S.z0-S.z1,y:S.to,to:0},{x:J.x,z:-8.7,w:J.w,d:1.5,y:J.y,to:0},{x:J.x,z:(-9.4+J.z1)/2,w:J.w,d:J.z1*-1-9.4,y:J.y}],
-  solids:[...R.solids,wall(-5.7,3.2,1.2,4.4,1),wall(-1.5,5.3,4.6,.9,1.1),wall(5.9,-1.2,.8,3,1.2)],
-  rooms:[{...R.dark,y1:7}],beacon:[{x:0,z:7,y:3.4,colour:0xffa850,size:5,night:true}],
-  folk:o.who?[{id:'keeper',x:2.1,z:8,y:0,a:0,as:o.as,dye:o.dye,far:120}]:[],mark:{x:2.1,z:8,reach:3.1}}
+  solids:[...R.solids,wall(-5.7,3.2,1.2,4.4,1),wall(-1.5,5.3,4.6,.9,1.1),wall(5.9,-1.2,.8,3,1.2),...(active?[wall(5.9,-6.3,1.1,2.4,1.2),post(-6.9,-7.6,.14,7.6)]:[])],
+  rooms:[{...R.dark,y1:7}],beacon:[{x:0,z:7,y:3.4,colour:0xffa850,size:5,night:true},...(active?[{x:J.x+.95,z:-20.2,y:1.2,colour:0xffb860,size:4,night:true}]:[])],
+  folk:active?[{id:'keeper',name:o.who,x:2.1,z:8,y:0,a:0,as:o.as,dye:o.dye,far:120}]:[],mark:{x:2.1,z:8,reach:3.1,at:active?time=>hangarRoutine(o.id,time):undefined}}
 }
 // --- a log house in its clearing. fields: paddock, lean-to, garden, line.
 export const house={x:-6.2,z:-4.6,w:6.6,d:5.2,y:.3,top:2.7,porch:1.7}

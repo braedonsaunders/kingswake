@@ -187,7 +187,7 @@ export function transport(g,{note,send}){
    visible.add(v.id)
    let m=drawn.get(v.id)
    if(!m){
-    m=v.kind==='walk'?onFoot(v):plane?floatplane():coach(v.kind,v.look);dressUp(m,v);m.root.name='vehicle-'+v.id;scene.add(m.root);drawn.set(v.id,m)
+    m=v.kind==='walk'?onFoot(v):plane?floatplane(v.look):coach(v.kind,v.look);dressUp(m,v);m.root.name='vehicle-'+v.id;scene.add(m.root);drawn.set(v.id,m)
     m.at={x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:0,roll:0}
     if(v.led&&g.w.time-v.led[1]<4){const way=wayOut(v.led[0],v);if(way){m.led={way,i:1};m.root.position.set(way[0].x,v.y,way[0].z);m.yaw=v.yaw+(v.kind==='horse'?1.57:0)}}
    }
