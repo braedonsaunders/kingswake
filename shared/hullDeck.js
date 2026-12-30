@@ -50,7 +50,7 @@ export function gunMount(hull,side,i,battery){
  const h=hulls[hull]
  const [u,y,z]=muzzle(h,side<0?'left':'right',i)
  const [sx,sz]=battery==='drake'?[1.34,.82]:battery==='basilisk'?[.96,1.26]:[1,1]
- const scale=h.lower?1:h.plant==='liner'?.64:h.B<4.5?.63:h.B<7?.79:.95
+ const scale=h.lower?1:h.plant==='liner'?.64:h.B<4.5||hull==='packet'?.63:h.B<7||hull==='longbarge'?.79:.95
  const x=u-side*(h.lower?.94:1.226*scale),inner=x-side*(.721*sz*scale+.025)
  const wall=side*(form(hull).width(z*2/h.L)-.17)
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v])
@@ -90,6 +90,8 @@ export function machinery(h){
  }
  return {solids,x,z,r,bore,liner,open}
 }
+// The pilot boat has a bronze collar in place of the heavy timber partners.
+export const partners=hull=>hulls[hull].plant?1.21:hull==='swift'?1.9:2.5
 export function windlass(hull){
  const h=hulls[hull],z=-.27*h.L
  if(h.open||h.steam||hull==='swift')return
@@ -101,7 +103,7 @@ export function hullPlan(hull){
  const h=hulls[hull],k=form(hull),{L,B,H}=h,{half,width,sheer,floorY,run,stairs}=k
  const brk=half*k.quarter,footY=sheer((brk-run)/half)
  const cw=min(1,width(-.54)*.8),post=(x,z,r)=>[x-r,x+r,z-r,z+r],solid=[[],[]]
- for(const [m,height] of h.masts)solid[m*L>brk?1:0].push(post(0,m*L,(.05+height*.0074)*(h.plant?1.21:2.5)))
+ for(const [m,height] of h.masts)solid[m*L>brk?1:0].push(post(0,m*L,(.05+height*.0074)*partners(hull)))
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
   const {rope,z}=gunMount(hull,side,i,'basilisk'),tip=rope[3][0]
   solid[0].push([min(side*B/2,tip),max(side*B/2,tip),z-.53,z+.53])
@@ -243,7 +245,7 @@ export function shipHullHit(a,b,s,pad=0){
 // Sole above the keel, half breadth inside the frames, forward and aft
 // bulkheads, then the uppermost tread and the run towards the bow.
 const lower={
- swift:[-.77,.92,-3.46,3.3,0,-1.7,1.56],
+ swift:[-.77,.92,-3.46,3.3,.29,-1.7,1.56],
  heron:[-.66,1.09,-4.75,4.8,0,-.29,1.8],
  schooner:[-.66,1.43,-6.25,6.5,0,1.04,2],
  scow:[-.71,1.38,-5.15,4.6,.12,-2.94,1.47],
@@ -272,9 +274,17 @@ export function lowerDeck(hull){
  const places=[],add=(place,x,z,yaw,kind,up=0)=>places.push({place,x,y:y+up,z,yaw,kind})
  add('landing',x,foot+dir*.58,dir===1?Math.PI:0,'stand')
  add('hammock',-side,fore+1.13,0,'sleep',.77)
+ if(aft-fore>6.35)add('hammock2',-side,fore+3.35,0,'sleep',.77)
  if(w>1.23)add('mess',side,fore+1.14,-Math.PI/2,'sit',.45)
  if(aft-fore>4.7)add('galley',-lane+.13,aft-1,-Math.PI/2,hulls[hull].steam?'stoke':'cook')
- const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places}
+ const screens=[]
+ if(w>1.7&&aft-fore>6.5){
+  screens.push(fore+2.28)
+  if(aft-fore>8.2)screens.push(aft-2.35)
+ }
+ const mess=w>2.4&&screens.length?{x:w-1.65,z:screens[0]-.53}:null
+ const clear=(u,v)=>!(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)
+ const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,clear}
  holds.set(hull,plan)
  return plan
 }
