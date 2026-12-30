@@ -496,6 +496,47 @@ function saloon(m,c,list){
  rug(m,'faded',0,floor,c.z+2.39,1.31,3.966)
 }
 
+function racer(m,c,list){
+ const {bed,box,floor,end,wide,ceiling,glass:{cloth,paint}}=c
+ // A removable berth can be slung to windward. Nothing heavy is fastened
+ // to the sole except the little locker and the two runners for the cot.
+ const cot=m.at(bed.x,floor,bed.z)
+ for(const e of [-1,1]){
+  for(const z of [-.85,.86]){
+   cot.cord([[.37*e,.72,z],[e*.29,ceiling-floor-.02,z]],.019,cream,7)
+   cot.put('block',.29*e,ceiling-floor-.14,z,0,.43)
+  }
+  cot.tube('oak',maple,[[e*.37,.72,-.949],[e*.37,.72,.949]],.026,9)
+  cot.tube('canvas',cloth,[[-.37,.71,e*.91],[0,.612,e*.91],[.37,.71,e*.91]],.052,8)
+ }
+ for(let j=0;j<14;j++){
+  const p=(i,z)=>[(i/7-1)*.372,.548+.157*(i/7-1)**2,z]
+  cot.face('canvas',cream,p(j,-.916),p(j,.916),p(j+1,.916),p(j+1,-.916))
+  cot.face('canvas',cloth,p(j+1,-.916),p(j+1,.916),p(j,.916),p(j,-.916))
+ }
+ cot.put('bedroll',0,.61,.64,.04,.71)
+ cot.put('coil',.056,0,-.21,0,.73)
+ furnish(m.at(box.x,floor,box.z),'chest')
+ m.put('hat_tuque',box.x,floor+.62,box.z,.62,.88)
+ const t=chartTable(c,list)
+ if(t){
+  const board=m.at(t.x,floor,t.z)
+  board.box('oak',maple,0,.757,0,t.w,.054,t.d)
+  for(const e of [-1,1])board.beam('oak',paint,[t.w*.48,.11,e*.54],[-t.w*.42,.769,e*.54],.056)
+  board.face('print',0xffffff,[-.33,.815,.56],[.252,.815,.56],[.25,.815,-.37],[-.33,.815,-.37],1,[...on('pilot',0,1),...on('pilot',1,1),...on('pilot',1,0),...on('pilot',0,0)])
+  board.put('compass',0,.818,.241,-.19,.659)
+  board.put('shiplamp',.13,.818,-.56,.28,.744)
+ }
+ const pennants=[cloth,0xc95935,0xf1d082,paint,cream]
+ const line=Array.from({length:26},(_,j)=>[-wide+j*2*wide/25,ceiling-.091-.193*Math.sin(j*Math.PI/25),end-.145])
+ m.cord(line,.009,cream,5)
+ for(let j=0;j<5;j++){
+  const a=line[1+j*5],b=line[4+j*5],tip=[(a[0]+b[0])*.5,(a[1]+b[1])*.5-.34,end-.168]
+  m.face('canvas',pennants[j],a,b,tip)
+ }
+ keepsakes(m,c)
+}
+
 function keepsakes(m,c){
  const {floor,box,bed,glass:{trophy,paint,cloth},end,wide}=c
  if(trophy==='regatta'){
@@ -673,6 +714,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   }
   const m=new Mason()
   if(s.hull==='swift')pilot(m,c)
+  else if(s.hull==='schooner')racer(m,c,list)
   else if(s.hull==='liner')saloon(m,c,list)
   else if(s.hull==='crown')stateRoom(m,c,list)
   else{
@@ -680,7 +722,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
    if(c.glass){windowSeat(m,c);keepsakes(m,c)}
   }
-  if(c.glass?.table&&!c.glass.arch)chartRoom(m,c,list)
+  if(c.glass?.table&&!c.glass.arch&&s.hull!=='schooner')chartRoom(m,c,list)
   else if(!c.glass&&c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   contents=m.finish(palette)
