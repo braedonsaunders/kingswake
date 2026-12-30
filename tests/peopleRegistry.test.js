@@ -1,6 +1,6 @@
 import {casts} from '../shared/population.js'
 import {siteBlocked} from '../shared/sites.js'
-import {cities} from '../shared/cities/blocks.js'
+import {cities,seatCities} from '../shared/cities/blocks.js'
 import {from} from '../shared/plan.js'
 import {cabinOf} from '../shared/cabins.js'
 import test from 'node:test'
@@ -362,4 +362,52 @@ test('every cast member at arm’s length owns one prompt, key and answer',()=>{
   live.clear();closePeople.pop()
   g.clock+=601
  }
+})
+
+test('both city shifts keep the live population key and the local voice on X',()=>{
+ const {g,api,words}=fixture(),height=()=>2.5,live=new Map(),closePeople=[]
+ seatCities(height)
+ g.population={live,hold:key=>assert.ok(live.has(key))}
+ g.towns={throng:{closePeople}}
+ for(const s of cities){
+  const cast=casts.find(c=>c.id===s.id)
+  for(const time of [660,1740]){
+   g.w.time=time
+   const shift=cast.roster(g.w,{height},s,cast.r)
+   assert.ok(shift.length,s.id)
+   for(const person of shift){
+    const {key,talk}=person,at={x:0,y:0,z:-2.4}
+    const hand={...at,shown:true,populationKey:key,talk,greet(){}}
+    closePeople.push(hand)
+    live.set(key,{...at,person,key,cast,hand,clip:person.at.clip})
+    const offer=api.offer(here)
+    assert.equal(offer.person.id,key)
+    assert.equal(offer.person.seed,talk.seed)
+    offer.go()
+    const line=words.pop()
+    assert.ok(line.text,key)
+    assert.equal(line.voice.startsWith('qc-'),s.id==='deux')
+    live.clear();closePeople.pop()
+    g.clock+=601
+   }
+  }
+ }
+})
+
+test('a station handing over to a new passenger stops the new key only',()=>{
+ const {api,g}=fixture(),held=[]
+ const hand={x:0,y:0,z:-2.1,shown:true,greet(){}}
+ const entry={...hand,hand,cast:{id:'packet'},person:{as:'sailor'},clip:'sit'}
+ const live=new Map()
+ g.population={live,hold:key=>held.push(key)}
+ g.towns={throng:{closePeople:[hand]}}
+ for(const key of ['packet.1','packet.2']){
+  live.clear()
+  hand.populationKey=entry.key=key
+  live.set(key,entry)
+  const offer=api.offer(here)
+  assert.equal(offer.person.id,key)
+  offer.go()
+ }
+ assert.deepEqual(held,['packet.1','packet.2'])
 })

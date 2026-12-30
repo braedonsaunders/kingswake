@@ -75,24 +75,29 @@ export function peopleSources(g,register,registry){
  function population(key){
   const e=g.population?.live.get(key),w=e?.hand
   if(!w?.shown||w.flat||w.down)return
-  const o=e.person,t=w.talk,raw=o.person
   let p=actors.get(e)
-  if(!p){
-   p={id:key,population:e,at:e,index:o.id,turn(to,opts){
+  // A moving station can take a different passenger at the next stop.
+  if(!p||p.id!==key){
+   p={id:key,population:e,at:e,turn(to,opts){
     if(!opts.passing)g.population.hold(key,to)
     this.who.greet(opts)
    }}
    actors.set(e,p)
   }
-  p.who=w;p.friend=o.friend;p.kind=t?.kind||o.as||w.kind;p.name=o.name||raw?.name||t?.name
+  p.who=w;p.friend=e.person.friend;p.index=e.person.id
+  return describe(p,e.person,e.clip)
+ }
+ function describe(p,o,clip){
+  const w=p.who,t=w.talk||o.talk,raw=o.person,c=p.population?.cast
+  p.kind=t?.kind||o.as||w.kind;p.name=o.name||raw?.name||t?.name
   if(child(o)&&!['lad','lass','cub'].includes(p.kind))p.kind='lad'
-  p.seed=o.seed??t?.seed??0;p.voice=o.voice||t?.voice;p.place=t?.place||e.cast.site?.id||e.cast.id
-  p.role=t?.activity||o.role||raw?.role||p.kind;p.group=t?.group;p.doing=e.clip;p.prop=w.prop
-  p.busy=!!w.prop||!['idle','walk','chat','hear','gaze'].includes(e.clip)
+  p.seed=t?.seed??o.seed??w.voice??p.seed??0;p.voice=typeof o.voice==='string'?o.voice:t?.voice;p.place=t?.place||c?.site?.id||c?.id
+  p.role=t?.activity||o.role||raw?.role||p.kind;p.group=t?.group;p.doing=clip;p.prop=w.prop
+  p.busy=!!w.prop||!['idle','walk','chat','hear','gaze'].includes(clip)
   return p
  }
- // The driver's nearby handles are the spatial index. Older casts still
- // supplied by the renderer drop out as soon as they have a population key.
+ // Use the driver's nearby handles as a spatial index. A keyed hand
+ // that left the population must disappear from the prompt as well.
  register({name:'Population',near(q,r,visit){
   const crowd=g.towns?.throng
   for(const w of crowd?.closePeople||crowd?.people||[]){
@@ -100,16 +105,9 @@ export function peopleSources(g,register,registry){
    if(w.populationKey!=null){
     const p=population(w.populationKey)
     if(p&&p.who===w)visit(p)
-    continue
-   }
-   if(w.resident||w.street)continue
-   const p=person(w),o=w.talk
-   if(o?.place&&p.place!==o.place)p.id=o.place+'/'+(o.id??o.seed)
-   p.prop=w.prop;p.kind=o?.kind||w.kind;p.role=o?.activity||w.kind;p.doing=w.clip;p.place=o?.place
-   p.name=o?.name;p.voice=o?.voice;p.seed=o?.seed??p.seed;p.group=o?.group
-   p.busy=!!w.prop||!['idle','walk','chat','hear','gaze'].includes(w.clip)
-   visit(p)
+   }else if(!w.resident&&!w.street)visit(describe(person(w),w.talk||w,w.clip))
   }
+  // The remaining individually posed figures enrol until their cast moves.
   for(const w of folkNear(q.x,q.z,r)){
    if(w.populationKey!=null||g.population?.live.has(w.key))continue
    const p=person(w)
