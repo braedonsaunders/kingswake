@@ -1,3 +1,4 @@
+import {uploadedVertices} from './staticBuffers.js'
 import * as T from 'three/webgpu'
 import {Fn,attribute,float,fract,instanceIndex,positionPrevious,screenCoordinate,storage,transformNormal,uint,varyingProperty,vec2,vec4} from 'three/tsl'
 
@@ -120,6 +121,7 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
    if(batches.has(key))continue
    const geometry=packBatch(b,store.spans).setIndirect(args,[...b.offsets])
    const mesh=new T.Mesh(geometry,dressed(b,buffers))
+   mesh.onAfterRender=uploadedVertices
    mesh.isStageBatch=true
    mesh.name=b.material.name
    mesh.renderOrder=b.material.kw?.order||0

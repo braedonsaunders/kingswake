@@ -57,9 +57,15 @@ const flat=(r,g,b,a,srgb)=>{
  return t
 }
 const encode=x=>Math.round(255*(x<.0031308?12.92*x:1.055*x**(1/2.4)-.055))
+// Three still counts mip levels when it makes a sampler. Keep their
+// dimensions but release this texture's reference to the decoded bytes.
+// Other tilings and later pairs still have the original pages in sets.
+function uploaded(t){
+ t.mipmaps=t.mipmaps.map(({width,height})=>({width,height,data:null}))
+}
 export function adopt(t,real){
  t.dispose()
- t.source=real.source;t.mipmaps=real.mipmaps
+ t.source=real.source;t.mipmaps=real.mipmaps;t.onUpdate=uploaded
  t.format=real.format;t.type=real.type
  // Bump the texture alone. Marking the source would upload it once per use.
  t.version++
@@ -190,7 +196,7 @@ export function packPages(pages){
 }
 export function applyPacked(t,p){
  t.dispose()
- t.mipmaps=p.mipmaps
+ t.mipmaps=p.mipmaps;t.onUpdate=uploaded
  t.image=p.image
  t.format=p.format;t.type=p.type
  t.needsUpdate=true
