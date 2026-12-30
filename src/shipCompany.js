@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {shipLife} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom} from '../shared/shipLife.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
 import {Mason,pigments,sides} from './portsMason.js'
@@ -99,7 +99,7 @@ export function company(root,s,k,deck,detail,wheel){
   for(const [id,o] of friends)if(!keep.has(id)){o.group.removeFromParent();o.group.children[0]?.skeleton?.dispose();friends.delete(id)}
  }
  const spot=id=>id===helmsman?.who?helmsman.group:friends.get(id)?.group||null
- return {spot,stand:id=>friends.get(id)?.group.position||null,resetCast(){crewCast=null},update(s,t,dt,roll,first,far,list,shipCast){
+ return {spot,stand:id=>friends.get(id)?.group.position||null,resetCast(){crewCast=null},update(s,t,dt,roll,first,far,list,shipCast,day,guns,belowVisible){
   const hide=far>170,partyHide=far>240
   const wantCast=shipCast&&far<65
   if(wantCast!==crewCast){crewCast=wantCast;if(helmsman)setCast(helmsman.group,crewCast);for(const p of folk)setCast(p.group,crewCast)}
@@ -116,7 +116,7 @@ export function company(root,s,k,deck,detail,wheel){
    if(!helmsman.group.visible)return
   }else wasHide=false
   // Distant ships throttle skinned crew animation and IK to 15Hz / 10Hz.
-  const rate=first||list?.others?.length||far<=40?0:far>95?.1:.066
+  const rate=far<=40?0:far>95?.1:1/15
   crewStep+=dt
   if(rate>0&&!added&&crewStep<rate)return
   const stepDt=rate?crewStep:dt;crewStep=0
@@ -142,19 +142,31 @@ export function company(root,s,k,deck,detail,wheel){
    const z=(a.z-s.z)*cos(s.yaw)-(a.x-s.x)*sin(s.yaw)
    if(abs(x)<B/2&&abs(z)<half)players.push({x,y:a.y,z})
   }
+  const o=orders(s,t,list,day)
+  const watch=folk.map((p,i)=>s.hp>0&&i<s.crew&&shipLife(s,t,i,o,p.last))
+  makeRoom(s.hull,watch,players)
   folk.forEach((p,i)=>{
-   const g=p.group,q=s.hp>0&&i<s.crew&&shipLife(s,t,i,players)
-   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&!blocksSight(list?.sight,q.x,q.z)
+   const g=p.group,q=watch[i]
+   p.last=q
+   if(guns&&q?.track?.gunner){
+    const gun=p.gun??=guns.find(a=>a.bank===q.track.bank&&a.i===q.track.gun)
+    if(gun){
+     const offset=q.progress!=null?.36*(1-smoothstep(q.progress,.74,.97)):0
+     if(gun.runIn!==offset){gun.runIn=offset;gun.moving=true}
+    }
+   }
+   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
    if(!g.visible)return
    g.position.set(q.x,q.y,q.z)
    const yaw=p.path.px==null?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
    g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
    p.path.x=q.x;p.path.z=q.z;p.path.yaw=-yaw
+   p.actor.act=q.job==='nap'?'sleep':null
    p.update(t,q.walk,0,false,p.actor,t,null,p.path)
    if(far<40&&p.wet!==q.wet)dressForDeck(p,q.wet,foe)
    work(p,q,t+i*2.3,far)
    const glance=smoothstep(sin(t*.71+2.7*i),.86,.995)
-   if(q.job!=='pipe'&&glance){
+   if(q.job!=='pipe'&&q.job!=='nap'&&glance){
     p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,.41,glance)
     p.bones.head.rotation.y+=glance*.36*(i%2?1:-1)
    }
@@ -219,6 +231,13 @@ function tool(name){
    const points=Array.from({length:9},(_,j)=>[0,j*.36,-.007*j*j])
    b.tube('plain',0xad8556,points,v=>.017-.014*v,7)
    b.tube('plain',0x4d382a,[[0,0,0],[0,.34,0]],.019,7)
+  }else if(name==='sponge'){
+   b.tube('plain',0xb28655,[[0,0,.34],[0,0,-.93]],.021,8)
+   for(let i=0;i<7;i++)b.tube('plain',i%2?0x616050:0xa6997e,[[0,0,-.78-i*.027],[0,0,-.81-i*.027]],.068,9)
+  }else if(name==='load'){
+   b.round('plain',0x353331,0,-.073,0,.026,.033,.062)
+   b.round('plain',0x353331,0,-.04,0,.062,.08,.07)
+   b.round('plain',0x353331,0,.04,0,.07,.033,.026)
   }else if(name==='mop'){
    b.tube('plain',0xbc8548,[[0,0,0],[0,1.56,0]],.019,8)
    b.round('plain',0x72563b,0,.085,0,.056,.085,.056,10)
@@ -243,9 +262,17 @@ function carry(b,name,joint,x,y,z,tilt=0,turn=0,roll=0,size=1){
  return grip
 }
 const carried={
- angle:['rod','hand1',0,-.22,0,-2.1],tune:['lute','chest',.03,-.335,-.2,0,0,1.05,.95],
+ fish:['rod','hand1',0,-.22,0,-2.1],tune:['lute','chest',.03,-.335,-.2,0,0,1.05,.95],
  hammer:['hammer','hand1',0,-.07,0,-1.75,pi/2],read:['ledger','hand1',-.036,-.08,-.012,.1],
- stir:['pan','hand1',0,-.02,.17,1.05]
+ stove:['pan','hand1',0,-.02,.17,1.05]
+}
+const actions={duck:'crouch',rescue:'shout',fish:'angle',splice:'net',stove:'stir',meal:'bring',wait:'watch',weigh:'heave',moor:'heave',lash:'heave',story:'shout'}
+function crouch(b,drop){
+ const k=Math.acos(1-drop/.86)
+ b.hips.position.y-=drop
+ for(const e of sides){
+  b['thigh'+e].rotation.x+=k;b['calf'+e].rotation.x-=2*k;b['foot'+e].rotation.x+=k
+ }
 }
 function work(p,q,t,far){
  const {bones:b,group:g}=p,job=q.job,near=far<40
@@ -265,6 +292,11 @@ function work(p,q,t,far){
    g.add(p.gear=tool('pipe'),p.other=tool('smoke'))
   }else if(show==='haul'||show==='sound'){
    g.add(p.gear=tool('line'),p.other=tool(show==='sound'?'lead':'line'))
+  }else if(show==='sponge'||show==='load'){
+   g.add(p.gear=tool(show))
+  }else if(show==='powder'||show==='pump'||show==='douse'||show==='lamp'){
+   g.add(p.gear=single(show==='powder'?'keg':show==='lamp'?'shiplamp':'bucket'))
+   p.gear.scale.setScalar(show==='powder'?.4:.88)
   }else if(show==='caulk'){
    p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
   }else if(carried[show])p.gear=carry(b,...carried[show])
@@ -273,7 +305,33 @@ function work(p,q,t,far){
   p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
  }
  if(!near){if(!q.walk)p.act.do('watch',1,t);return}
- if(job==='haul'){
+ if(q.progress!=null){
+  // Stay below the breech as she comes in. Sponge, pass the round
+  // forward, then both shoulders go into running out the carriage.
+  const f=q.progress,push=job==='run'?smoothstep(f,.74,.97):0
+  const reach=job==='sponge'?.18*sin(f*36):job==='load'?.26*smoothstep(f,.4,.69):.18*push
+  const y=job==='aim'?.85:.71,z=-.38-reach
+  crouch(b,.31+.07*push);b.chest.rotation.x-=.38+reach;b.head.rotation.x=-.26
+  if(job==='sponge'){
+   p.gear.position.set(0,y,z)
+   for(const e of sides)grip(e,0,y,z+.14*e,0,0,-1)
+  }else if(job==='load'){
+   p.gear.position.set(0,y,z)
+   for(const e of sides)grip(e,.069*e,y,z,0,1,0)
+  }else for(const e of sides)grip(e,.175*e,y,z,0,1,0)
+ }else if(job==='powder'){
+  p.gear.position.set(0,.915,-.335)
+  for(const e of sides)grip(e,.147*e,1.06,-.36,0,1,0)
+ }else if(job==='pump'||job==='douse'){
+  const tip=.5+.5*sin(t*2.76),y=.16+.65*tip
+  crouch(b,.31*(1-tip));b.chest.rotation.x-=.6-.53*tip;b.head.rotation.x=-.3
+  p.gear.position.set(.16,y,-.45);p.gear.rotation.x=-1.4*tip
+  for(const e of sides)grip(e,.16+.085*e,y+.45*cos(1.4*tip),-.45-.45*sin(1.4*tip),1,0,0)
+ }else if(job==='lamp'){
+  const y=.85+.16*sin(t*.93)
+  p.gear.position.set(.27,y,-.31);grip(1,.27,y+.43,-.31,1,0,0)
+  b.head.rotation.y=.48*sin(t*.55)
+ }else if(job==='haul'){
   const u=.5+.5*sin(q.pull),y=.9+.32*u,z=-.33-.12*u
   b.chest.rotation.x+=.12-.29*u;b.hips.position.z+=.08*(1-u);b.head.rotation.x=.12+.21*u
   const m=p.gear
@@ -334,7 +392,10 @@ function work(p,q,t,far){
  }else if(job==='tune'){
   p.act.do('lute',1,t);p.grasp(-1,.8);p.grasp(1,.42)
  }else if(job!=='walk'){
-  p.act.do(job,1,t,q)
+  p.act.do(actions[job]||job,1,t,q)
+  if(job==='caulk'){
+   crouch(b,.55);b.chest.rotation.x-=.41;b.head.rotation.x=-.33
+  }
   if(job==='chat'){
    const laugh=smoothstep(q.since,4,5)*(1-smoothstep(q.since,5,6))
    b.chest.rotation.x+=.13*laugh*sin(t*13);b.head.rotation.x+=.26*laugh
