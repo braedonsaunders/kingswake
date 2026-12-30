@@ -1,11 +1,8 @@
 // The one place where a WebGPU renderer is made. There is no WebGL behind it.
+import {obstacle} from './support.js'
 import {Renderer,WebGPUBackend,StandardNodeLibrary} from 'three/webgpu'
 
 export class NoWebGPU extends Error{}
-export function obstacle(){
- if(!isSecureContext)return 'This address is not secure. Open the game at its HTTPS address.'
- if(!navigator.gpu)return 'This browser does not provide WebGPU on this device.'
-}
 const optional=['texture-compression-bc','texture-compression-astc','texture-compression-etc2','float32-filterable']
 const blocked=e=>e?.name==='NotAllowedError'||e?.name==='SecurityError'
 
@@ -39,11 +36,11 @@ export async function boot(options){
  }
 }
 
-async function start({canvas,width=innerWidth,height=innerHeight,ratio=1,timed=false,lost}={}){
+async function start({canvas,width=innerWidth,height=innerHeight,ratio=1,timed=false,lost,alpha=false,antialias=false}={}){
  const {device,adapter}=await connect(timed)
  // Choose the backend before constructing the renderer. The general
  // constructor also brings the whole WebGL fallback into the bundle.
- const parameters={canvas,device,antialias:false}
+ const parameters={canvas,device,alpha,antialias}
  const renderer=new Renderer(new WebGPUBackend(parameters),parameters)
  if(lost)renderer.onDeviceLost=lost
  renderer.library=new StandardNodeLibrary()

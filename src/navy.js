@@ -750,7 +750,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const before=performance.now()
   // Match the half-float scene pass. Compiling against the default
   // framebuffer would prepare a different set of materials.
-  const was=renderer.getRenderTarget(),target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType})
+  const was=renderer.getRenderTarget(),target=new T.RenderTarget(1,1,{type:T.HalfFloatType})
   renderer.setRenderTarget(target)
   try{
    renderer.compileAsync(m.root,camera,scene).then(()=>performance.measure('ship.shaders',{start:before})).catch(e=>console.warn('Ship shaders',e))
