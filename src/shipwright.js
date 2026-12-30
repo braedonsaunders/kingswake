@@ -1,3 +1,4 @@
+import {scars,sail} from './webgpu/placesShips.js'
 import * as T from 'three'
 import {snowOn} from './seasonView.js'
 import {carry} from './optics.js'
@@ -44,51 +45,8 @@ export function yard(){
 }
 function scarred(material,hurt,holed,shots){
  const m=material.clone()
- m.defines={...material.defines,...holed?{HOLED:1}:{}}
- m.onBeforeCompile=shader=>{
-  shader.uniforms.hurt=hurt;shader.uniforms.shots=shots
-  shader.vertexShader='varying vec3 vShip;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShip=position;')
-  shader.fragmentShader=`uniform float hurt; varying vec3 vShip;
-   #ifdef HOLED
-   uniform vec4 shots[10];
-   #endif
-   float char3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-    vec4 a=fract(sin(vec4(dot(i,vec3(7.1,157.3,113.7)))+vec4(0.,157.3,113.7,271.))*43758.5);
-    vec4 b=fract(sin(vec4(dot(i,vec3(7.1,157.3,113.7))+7.1)+vec4(0.,157.3,113.7,271.))*43758.5);
-    vec4 c=mix(a,b,f.x);return mix(mix(c.x,c.y,f.y),mix(c.z,c.w,f.y),f.z);}
-   `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    if(hurt>.01){
-     float soot=.6*char3(vShip*.7)+.28*char3(vShip*2.3+4.)+.12*char3(vShip*9.);
-     diffuseColor.rgb*=mix(1.,.1,smoothstep(.86-.5*hurt,1.02-.5*hurt,soot));
-     diffuseColor.rgb*=1.-.25*hurt;
-     #ifdef HOLED
-     // Where a ball has gone in: a black hole with the pale wood torn up round it.
-     vec3 k=vec3(1.05,1.25,.82),c=floor(vShip*k);
-     vec4 r=fract(sin(vec4(dot(c,vec3(12.9,78.2,37.7)))+vec4(0.,11.3,47.1,83.9))*43758.5);
-     if(r.x<hurt*hurt*.62){
-      vec3 o=(c+.32+.36*r.yzw)/k-vShip;o.x*=.5;o.z*=.72;
-      float jag=char3(vShip*vec3(9.,17.,5.))-.5,d=length(o)+jag*.13,w=.09+.13*r.y;
-      float torn=1.-smoothstep(w*1.25,w*2.1,d+abs(o.y)*.5),gone=1.-smoothstep(w*.86,w*1.08,d);
-      vec3 raw=vec3(.62,.43,.25)*(.55+.75*char3(vShip*vec3(7.,46.,3.)));
-      diffuseColor.rgb=mix(diffuseColor.rgb,raw,torn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006,.005,.005),gone);
-     }
-     #endif
-    }
-    #ifdef HOLED
-    // And the ones that were seen going in, where they went in, black round the
-    // edge with powder and still aglow for a moment if the shot was hot.
-    for(int i=0;i<10;i++){
-     vec4 q=shots[i];if(q.w==0.)continue;
-     vec3 o=q.xyz-vShip;if(abs(o.y)>1.5||abs(o.z)>1.5||q.x*vShip.x<0.)continue;
-     o.x=0.;o.z*=.8;float w=abs(q.w),jag=char3(vShip*vec3(8.,15.,6.)+q.w*9.)-.5,d=length(o)+jag*.2*w/.2;
-     vec3 raw=vec3(.66,.46,.27)*(.5+.8*char3(vShip*vec3(7.,46.,3.)));
-     diffuseColor.rgb*=1.-.6*(1.-smoothstep(w*1.6,w*5.,length(o)));
-     diffuseColor.rgb=mix(diffuseColor.rgb,raw,1.-smoothstep(w*1.5,w*2.5,length(o*vec3(1.,1.35,.62))+jag*.3*w/.2));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.005,.004,.004),1.-smoothstep(w*.88,w*1.12,d));
-    }
-    #endif`)
- }
- m.customProgramCacheKey=()=>'scarred'
+ m.defines={...material.defines}
+ m.kw={...material.kw,...scars(hurt,holed,shots)}
  return m
 }
 
@@ -589,18 +547,8 @@ export function canvasFor(s,badge,size){
  m.normalScale.setScalar(.8)
  // Sun behind a sail shows through it.
  m.defines={...m.defines,KW_LEAF:1,KW_CLOTH:1}
- // Cloth has no thickness to hide behind, so it asks for its shade from a hand
- // nearer the sun. Depth in the sun's map runs away from the light.
- // Thinned out a point at a time when somebody has to see past it.
  const veil=m.userData.veil={value:0}
- m.onBeforeCompile=shader=>{
-  shader.uniforms.veil=veil
-  shader.fragmentShader='uniform float veil;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(veil>0.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<veil)discard;')
-  shader.vertexShader=shader.vertexShader.replace('#include <shadowmap_vertex>',T.ShaderChunk.shadowmap_vertex.replace(
-   'shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias',
-   'normalize( vec3( directionalShadowMatrix[ i ][ 0 ][ 2 ], directionalShadowMatrix[ i ][ 1 ][ 2 ], directionalShadowMatrix[ i ][ 2 ][ 2 ] ) ) * -.3'))
- }
- m.customProgramCacheKey=()=>'canvas'
+ m.kw=sail(veil)
  return m
 }
 export function tatter(map,stage,seed){
@@ -628,9 +576,14 @@ export function sailcloth(parent,material,kind,width,height,detail){
  parent.add(mesh)
  const pos=geo.attributes.position,uv=geo.attributes.uv
  pos.setUsage(T.DynamicDrawUsage);geo.attributes.normal.setUsage(T.DynamicDrawUsage)
- let prev=0
+ // Use the previous baked cloth on moving frames and zero local motion
+ // when a distant sail keeps its shape for several frames.
+ const last=pos.clone()
+ geo.setAttribute('lastSail',last)
+ let prev=0,changed=false,first=true
  const corner=i=>new T.Vector3().fromBufferAttribute(pos,i)
  return {mesh,left:()=>corner(m*(n+1)),right:()=>corner(m*(n+1)+n),draw(t,open,wave,side){
+  if(changed){last.copyArray(pos.array);last.needsUpdate=true;changed=false}
   if(prev&&t-prev<(detail?.028:.11)&&t>=prev)return
   prev=t
   mesh.visible=mesh.matrixWorldAutoUpdate=kind==='flag'||open>.11
@@ -663,7 +616,8 @@ export function sailcloth(parent,material,kind,width,height,detail){
    }
    pos.setXYZ(j,x,y,z)
   }
-  pos.needsUpdate=true
+  if(first){last.copyArray(pos.array);last.needsUpdate=true;first=false}
+  changed=true;pos.needsUpdate=true
   geo.computeVertexNormals()
  }}
 }
