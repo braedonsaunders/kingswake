@@ -172,10 +172,13 @@ export const cloudShade=Fn(([xz])=>{
  return cloudSun(p,p.length(),cloudAt.z).mul(cloudBand.z)
 })
 
+const fogNodes=new WeakMap()
 export const haze=Fn(([colour,at],{scene})=>{
  const fog=scene?.fog
  if(!fog)return colour
- const read=(name,type='float')=>reference(name,type,fog).setGroup(renderGroup)
+ let nodes=fogNodes.get(fog)
+ if(!nodes)fogNodes.set(fog,nodes={})
+ const read=(name,type='float')=>nodes[name]??=reference(name,type,fog).setGroup(renderGroup)
  const z=cameraViewMatrix.mul(vec4(at,1)).z.negate()
  const f=fog.isFogExp2?z.mul(read('density')).pow2().negate().exp().oneMinus():smoothstep(read('near'),read('far'),z)
  const face=at.sub(cameraPosition).normalize().dot(sunDir).max(0)
