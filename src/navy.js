@@ -101,7 +101,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
  let aim=null,queued=false,suspended=false,nextReef=0,nextTrim=0,routePreview=[],hover,planOrigin
- let anchorDown,checkAt=-10,checkSpeed=0
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const steady=()=>reduce.matches||g.options?.steadyDeck
+ let volley,anchorDown,checkAt=-10,checkSpeed=0
  let sheer=0,own=null,burst=false,punch=0,calm=0,held=false,fromShore=0,lastYaw=null,winded=0
  let sailFov=60,pins=false,lock='',viewHeight=0,viewAlong=0,aside=0,lastTurn=0,counter
  function frameYard(i){
@@ -154,7 +156,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship();own=null
   active=s.active;owner=s.id;version=s.rev;opened=clock;snap=true;mouse=centre();selected=null
   anchorDown=s.anchor;checkAt=-10
-  travel=0;manual=0;locked=0;focus=null;interact=null;helmOffer=null;staged=null;pins=false
+  travel=0;manual=0;locked=0;volley=null;focus=null;interact=null;helmOffer=null;staged=null;pins=false
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
   }else{
@@ -305,7 +307,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'lock':
     locked=locked?0:nearby()?.id||0
     if(aim&&locked){const e=enemies().find(q=>q.id===locked);aim.wanted=bearing(local,e);aim.range=range(local,e)}
-    if(!locked)manual=0
+    manual=0;volley=null
     return
   }
  }
@@ -349,15 +351,19 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   get('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['M','Close']]:canvas.buttons?[['A','Choose'],['LS','Back to map'],['LB RB','Next port'],['B','Close']]:[['A',here?'Clear waypoint':'Set waypoint'],['LS','Move'],['LT RT','Zoom'],['X','My ship'],['LB RB','Next port'],['Pad','Course'],['Y','Collections'],['B','Close']])
  }
  function recenter(){
-  lower();locked=0;manual=0;drag=null
+  lower();locked=0;manual=0;volley=null;drag=null
   wantedAngle=travel===0?.2:0
   wantedTilt=[.24,.13,.79][travel]
  }
  function raise(source){
   if(page!=='helm'||aim||!local||suspended)return
   // Whoever is near the middle of the view is who the captain means.
-  const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),e=enemies().find(q=>q.id===locked)||enemies().filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
+  const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),ships=enemies()
+  const ahead=ships.filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
+  const e=ships.find(q=>q.id===locked)||ahead||(!steady()&&clock>manual&&!drag&&
+   nearest(local,ships.filter(q=>!q.quiet&&range(local,q)<265&&Math.abs(Math.sin(bearing(local,q)-local.yaw))>.8)))
   const yaw=e?bearing(local,e):viewYaw
+  if(camera&&!steady()&&travel===0)bridge={t:clock,at:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov}
   aim={source,yaw:viewYaw,wanted:yaw,range:e?range(local,e):120,zoom:1,close:1}
   drag=null;focus=null;nextHud=0
   ui.classList.add('nv-aim')
@@ -366,13 +372,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function nearer(on=!aim?.near){if(aim){aim.near=on;pad.rumble(0,.18,40)}}
  function lower(){
   // Lowering the glass leaves the captain looking the same way.
-  if(aim&&local){wantedAngle=angle=wrap(aim.yaw-local.yaw);manual=clock+4}
+  if(aim&&local){
+   if(camera&&!steady()&&travel===0)bridge={t:clock,at:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov}
+   wantedAngle=angle=wrap(aim.yaw-local.yaw);manual=clock+4;volley=null
+  }
   aim=null;focus=null;queued=holdFire=false;nextHud=0
   ui.classList.remove('nv-aim')
  }
  function swivel(dx,dy){
   if(!dx&&!dy)return
   aim.wanted+=dx
+  locked=0;aim.free=clock+.55
   aim.range=clamp(aim.range*Math.exp(-dy),14,380)
  }
  function trigger(){
@@ -396,6 +406,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const list=enemies().filter(inArc)
    const best=list.find(e=>e.id===locked)||nearest(s,list)
    if(best){
+    if(bank!=='deck'&&!aim&&!drag&&clock>manual&&!locked&&!steady())volley={id:best.id,until:clock+3.5}
     if(best.hunt==='assize'&&locked===best.id)challenge=best.id
     target=lead(s,best,bank)
     if(!inArc(target))target={x:best.x,z:best.z}
@@ -874,7 +885,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function sightCamera(s,h,dt){
   if(camera.view?.enabled)camera.clearViewOffset()
   // The sight stays with whoever it is on while both hulls move.
-  const pick=focus?.pick&&enemies().find(q=>q.id===focus.pick.id)
+  const pick=!(aim.free>clock)&&focus?.pick&&enemies().find(q=>q.id===focus.pick.id)
   if(pick){
    const a=bearing(s,pick),d=range(s,pick)
    if(aim.on===pick.id){aim.wanted+=wrap(a-aim.was);aim.range=clamp(aim.range+(d-aim.far),14,380)}
@@ -895,14 +906,22 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const yaw=viewYaw=aim.yaw,rel=yaw-s.yaw,c=Math.abs(Math.cos(rel)),n=Math.abs(Math.sin(rel))
   // Broadside she is narrow, over the bow she is long: stand off accordingly.
-  const back=n*(h.B*.62+3.4)+c*(h.L*.36+3),lift=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+marks.get(s.id).model.root.position.y*.3
+  // Step clear of the shrouds for a broadside. Keep the point on
+  // the water under the sight as the eye moves past the quarter.
+  const wide=steady()?0:smooth(n,.52,.9)*smooth(aim.close,.43,.98)
+  const base=n*(h.B*.62+3.4)+c*(h.L*.36+3),rise=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+marks.get(s.id).model.root.position.y*.3
+  const reach=h.L*(1.58+.65*Math.max(0,1.4-camera.aspect))/aim.zoom
+  const back=base+(reach-base)*wide,lift=rise+(reach*.38-rise)*wide
+  const rail=gap(h)*h.L*Math.sin(rel)+c*(Math.cos(rel)>0?-1:1)*h.B*.72
+  const side=rail+(.62*h.L*Math.sin(rel)-rail)*wide
   aim.back=damp(aim.back??back,back,7,dt);aim.height=damp(aim.height??lift,lift,5,dt)
-  const from=offset({...s,yaw},(aim.side=damp(aim.side??0,gap(h)*h.L*Math.sin(rel)+c*(Math.cos(rel)>0?-1:1)*h.B*.72,6,dt)),aim.back)
+  aim.side=damp(aim.side??side,side,7,dt)
+  const from=offset({...s,yaw},aim.side,aim.back)
   const height=Math.max(aim.height,chart.height(from.x,from.z)+1.4)
-  const pitch=Math.atan2(height,Math.max(6,aim.range+aim.back))
+  const ahead=Math.max(6,aim.range+aim.back),pitch=Math.atan2(height,Math.hypot(ahead,aim.side*wide))
   aim.pitch=damp(aim.pitch??pitch,pitch,20,dt)
   camera.position.set(from.x-Math.sin(yaw)*punch*.5,height+punch*.12,from.z+Math.cos(yaw)*punch*.5)
-  camera.rotation.set(-aim.pitch+punch*.012,-yaw,s.heel*.12,'YXZ')
+  camera.rotation.set(-aim.pitch+punch*.012,-yaw+Math.atan2(aim.side*wide,ahead),s.heel*.12,'YXZ')
   camera.fov=damp(camera.fov,clamp((g.options?.fov||72)*.74,46,62)*aim.zoom*aim.close,12,dt)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
@@ -962,13 +981,22 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   const boardingTarget=s.board&&enemies().find(q=>q.id===s.board.enemy)
-  const yard=!s.active,top=Math.max(...h.masts.map(m=>m[1])),enemy=enemies().find(q=>q.id===locked)
+  if(volley&&(clock>=volley.until||clock<manual||drag||travel!==0))volley=null
+  const yard=!s.active,top=Math.max(...h.masts.map(m=>m[1]))
+  const track=locked||volley?.id,enemy=track&&enemies().find(q=>q.id===track)
+  const frame=enemy&&travel===0&&!steady()&&!glass()&&!drag&&clock>manual&&range(s,enemy)<520
   if(!yard){
    if(boardingTarget){
     wantedAngle=wrap(bearing(s,boardingTarget)-s.yaw+pi/2)
     wantedTilt=.51;travel=0
    }else if(s.pilotage&&travel!==1&&!drag&&clock>manual)attend(s,dt)
-   else if(!drag&&clock>manual){
+   else if(frame){
+    // Keep the enemy just off the tallest mast. Looking away cancels
+    // the track on either a mouse or a stick.
+    const rel=wrap(bearing(s,enemy)-s.yaw)
+    wantedAngle=wrap(rel-Math.sign(Math.sin(rel))*smooth(Math.abs(Math.sin(rel)),.1,.8)*(.37+.18*(1-smooth(range(s,enemy),25,120))))
+    wantedTilt=.38
+   }else if(!drag&&clock>manual){
     // Follow the turn with a little inertia, then settle onto the wake.
     wantedAngle=travel===0?.17-clamp(s.turn*.34,-.3,.3):0
     wantedTilt=[.22,.13,.79][travel]
@@ -980,7 +1008,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   lastYaw=s.yaw
   // Something is showing itself off the bow. Look at it, unless there are other plans.
   if(g.gaze){if(drag||enemy||boardingTarget)g.gaze=null;else if(travel!==1||clock>=manual){wantedAngle=wrap(bearing(s,g.gaze)-s.yaw);wantedTilt=.1}}
-  const k=snap?1:1-Math.exp(-dt*(drag||clock<manual?24:enemy?7:g.gaze?1.5:4.2))
+  const k=snap?1:1-Math.exp(-dt*(drag||clock<manual?24:frame?5.5:g.gaze?1.5:4.2))
   angle+=wrap(wantedAngle-angle)*k;tilt+=(wantedTilt-tilt)*k;zoom+=(wantedZoom-zoom)*k
   const y=viewYaw=s.yaw+angle,L=h.L,portrait=innerWidth<=660
   const focus={x:s.x,z:s.z}
