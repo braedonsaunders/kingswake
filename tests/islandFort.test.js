@@ -20,6 +20,15 @@ function siege(){
  state.lost={0:true,1:true};f.enemies=[]
  return {g,p,s,f,run,state}
 }
+test('the fort keeps firing on the ship when a crewmate takes over a lost line',()=>{
+ const {g,p,s,run,state}=siege(),b=g.add('crew','Crew')
+ b.first={s:9};g.action(b,{type:'mate',op:'join',id:p.id})
+ assert.equal(b.ship,s)
+ const hp=s.hp
+ run(10);g.remove(p,true);run(60)
+ assert.ok(state.reload)
+ assert.equal(s.hp,hp-22)
+})
 test('Batteries fire staggered rounds, then stop when the ship pulls away',()=>{
  const {s,run,state}=siege(),hp=s.hp
  run(36);assert.equal(s.hp,hp)

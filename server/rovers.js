@@ -96,7 +96,7 @@ export function cruise(world,e,r){
 const watches=new WeakMap()
 export function exposed(world,id,s){
  const at=watches.get(s)?.get(id),t=world.w.time,p=world.active.get(s.id)
- return !p?.travel&&at&&(!at.invited||at.accepted)&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage&&!(world.factionStanding?.(p,at.faction)?.truce>t)
+ return !!p&&!p.travel&&at&&(!at.invited||at.accepted)&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage&&!(world.factionStanding?.(p,at.faction)?.truce>t)
 }
 // Only a deliberate, aimed shot at the marked three-decker accepts the
 // invitation. A passing frigate can fire at another ship in peace.
