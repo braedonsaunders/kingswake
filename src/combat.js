@@ -549,6 +549,9 @@ function combatHUD(game,scene) {
       const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
       const color=remain<=parryWindow?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
+      // In the gap between Grubb's two cuts there is still time to
+      // step away. Only the actual wind-up gets the parry signal.
+      if(active&&e.group==='den-keep'&&e.move==='pair'&&!e.wind&&e.follow>t&&d<2.28)warn(e,tells.return[0],'return',56,0)
       if(aimed&&e.move!=='arrow')warn(e,remain,e.move,56,progress)
       if(aimed&&e.move==='arrow'&&!incoming)warn(e,remain+d/17,e.move,69,progress*.48)
       if(e.warn||coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue

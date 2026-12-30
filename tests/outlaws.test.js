@@ -3,7 +3,8 @@ import test from 'node:test'
 import {World} from '../server/world.js'
 import {notice,occupy,ignite,cutRope} from '../server/outlaws.js'
 import {outlawOps} from '../server/combat.js'
-import {campSite,takings,leader} from '../shared/outlaws.js'
+import {byRoad} from '../shared/marches.js'
+import {blockedBy,campSite,takings,leader} from '../shared/outlaws.js'
 import {ports} from '../shared/harbors.js'
 import {campPoint} from '../shared/combat.js'
 import {distance} from '../shared/rules.js'
@@ -197,4 +198,15 @@ test('the reserve turns back when the entire watch has fallen after the bell',()
  for(const e of a.w.enemies)if(e.group===c.id)a.strike(e,{ally:true},e.hp)
  step();step()
  assert.ok(s.cleared&&!s.due&&!s.sent)
+})
+
+test('the short stockades at the Vault stop a chest-high shot and leave a path to the rope',()=>{
+ const c=byRoad.get('den-keep')
+ for(const [u,v] of [[1.6,20],[-3.6,7]]){
+  assert.equal(blockedBy(c,u,v,1.42,true),'pale')
+  assert.ok(!blockedBy(c,u,v,2.8,true))
+  for(const side of [-1,1])assert.ok(!blockedBy(c,u+side*2.3,v,0,false))
+ }
+ for(let v=23;v>=3;v-=.25)assert.ok(!blockedBy(c,v>8?-1.85:-1.2,v,0,false),'blocked at '+v)
+ for(let u=-1.2;u>=-5;u-=.25)assert.ok(!blockedBy(c,u,3,0,false),'blocked at '+u)
 })
