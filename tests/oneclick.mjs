@@ -18,15 +18,15 @@ async function begin(name,where){
    ;(o.w.province.trunks??={})[9901]={goods:{...stock},lay:kinds.map(k=>[k,stock[k]]),rack:{}}
   }else if(where==='chest'){
    const y=o.world.atlas.height(x+1.2,z)
-   o.w.province.builds.push({id:501,kind:'largeChest',done:true,x:x+1.2,y,z,owner:o.p.id,locked:false,goods:{...stock},lay:kinds.map(k=>[k,stock[k]]),rack:{}})
+   o.w.province.builds.push({id:501,kind:'largeChest',done:true,x:x+1.2,y,z,r:0,owner:o.p.id,locked:false,paid:{},goods:{...stock},lay:kinds.map(k=>[k,stock[k]]),rack:{}})
   }else if(where==='loot'){
    o.w.province.loot=[{id:77,x:x+.8,y:o.world.atlas.height(x+.8,z),z,goods:{...stock},lay:kinds.map(k=>[k,stock[k]]),by:'the test',at:o.w.time,until:o.w.time+9999}]
   }else if(where==='store'){
    const y=o.world.atlas.height(x+1.5,z)
-   o.w.province.holds.push({id:88,name:'Pine Landing',x,z,owner:o.p.id,with:[],stock:{...stock},lay:kinds.map(k=>[k,stock[k]])})
-   ;(o.w.province.hearths??={})[88]={stock:{...stock},kept:{},lay:kinds.map(k=>[k,stock[k]]),rack:{}}
-   o.w.province.builds.push({id:88,kind:'camp',done:true,x:x+1.5,y,z,owner:o.p.id})
-   o.w.province.builds.push({id:89,kind:'store',done:true,x:x+2,y:o.world.atlas.height(x+2,z),z,owner:o.p.id})
+   ;(o.w.province.holds??=[]).push({id:88,name:'Pine Landing',x,z,owner:o.p.id,with:[],grade:1})
+   ;(o.w.province.hearths??={})[88]={stock:{gold:0,...stock},lines:{},board:{},folk:[],next:0,boat:null,ate:0,wear:{},kept:{},lay:kinds.map(k=>[k,stock[k]]),rack:{}}
+   o.w.province.builds.push({id:88,kind:'camp',done:true,x:x+1.5,y,z,r:0,owner:o.p.id,paid:{}})
+   o.w.province.builds.push({id:89,kind:'store',done:true,x:x+2,y:o.world.atlas.height(x+2,z),z,r:0,owner:o.p.id,paid:{}})
   }
  },{init:fakePad,...view})
  const t=thumbs(v.page,v.snap)
@@ -45,6 +45,13 @@ async function begin(name,where){
 const none=Object.fromEntries(kinds.map(k=>[k,0]))
 async function check(name,f){if(only&&!name.includes(only))return;const t0=Date.now();try{await f();console.log('ok  ',name,Math.round((Date.now()-t0)/1000)+' s')}catch(e){process.exitCode=1;console.log('FAIL',name,e.message.slice(0,500))}}
 const cells=(v,side)=>v.page.$$eval(`[data-grid=${side}] [data-cell]:not(.iv-empty)`,l=>l.map(e=>e.dataset.key))
+const burstA=(v,count)=>v.page.evaluate(async n=>{
+ const raf=()=>new Promise(r=>requestAnimationFrame(r))
+ const set=on=>{const p=window.__pad;p.connected=true;p.timestamp++;p.buttons[0]={pressed:on,touched:true,value:+on}}
+ const t0=performance.now()
+ for(let i=0;i<n;i++){set(true);await raf();set(false);await raf()}
+ return Math.round(performance.now()-t0)
+},count)
 async function open(v,where){
  await v.page.waitForFunction(()=>window.kw?.walker&&kw.mode==='play',{timeout:60000});await wait(2000)
  await v.page.evaluate(w=>{
@@ -59,7 +66,7 @@ async function open(v,where){
 async function padTen(v,where,snapExtras=false){
  await v.t.press('A')
  // Verify opening while A is down does NOT act on the first square.
- await v.t.down('A');await open(v,where);await wait(120);await v.t.down('A',0);await wait(100)
+ await v.t.down('A');await open(v,where);await v.page.evaluate(()=>new Promise(r=>requestAnimationFrame(r)));await v.t.down('A',0);await v.page.evaluate(()=>new Promise(r=>requestAnimationFrame(r)))
  assert.equal((await cells(v,'side')).length,10,'opening press must not act on first square')
  assert.equal(await v.page.evaluate(()=>document.activeElement?.dataset?.cell),'side/0')
  assert.equal(await v.page.$('.iv-amount'),null,'no amount slider in main path')
@@ -67,19 +74,13 @@ async function padTen(v,where,snapExtras=false){
  assert.match(strip,/Take/);assert.match(strip,/Take half/);assert.match(strip,/More/)
  assert.ok(!strip.includes('—'),'no em dash in bottom strip')
  if(snapExtras)await v.snap('open')
- // 8 rapid A presses within one second (< 100 ms spacing), then 2 more = 10 presses for 10 stacks.
- const t0=Date.now()
- let presses=0
- for(let i=0;i<8;i++){
-  await v.t.down('A');await wait(40);await v.t.down('A',0);await wait(45);presses++
- }
- const rapidMs=Date.now()-t0
+ // 8 rapid A presses within one second, then 2 more = 10 presses for 10 stacks.
+ const rapidMs=await burstA(v,8)
  assert.ok(rapidMs<1000,'8 rapid presses took '+rapidMs+' ms')
  const mid=await v.page.evaluate(()=>[...document.querySelectorAll('[data-grid=side] [data-cell]:not(.iv-empty)')].length)
  assert.equal(mid,2,'8 rapid A presses leave exactly 2 stacks in '+where)
  if(snapExtras)await v.snap('during')
- for(let i=0;i<2;i++){await v.t.down('A');await wait(60);await v.t.down('A',0);await wait(80);presses++}
- assert.equal(presses,10)
+ await burstA(v,2)
  const q=await v.settle(stock)
  assert.ok(v.same(q.pack,stock),where+' 10 presses moved all 10 stacks: '+JSON.stringify([kinds.map(k=>q.pack[k]),q.there]))
  assert.ok(v.same(q.there,none),where+' container emptied: '+JSON.stringify(q.there))
@@ -172,6 +173,4 @@ const jobs=[
   }finally{await v.close()}
  }]
 ]
-// Run at most 2 browser sessions concurrently so rapid-press timing stays crisp.
-let next=0
-await Promise.all(Array.from({length:2},async()=>{while(next<jobs.length){const [name,f]=jobs[next++];await check(name,f)}}))
+for(const [name,f] of jobs)await check(name,f)
