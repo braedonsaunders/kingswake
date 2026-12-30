@@ -2,6 +2,7 @@ import {followActor} from './webgpu/livingBatches.js'
 import {posture} from '../shared/posture.js'
 import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
 import {weaponHand} from './armsHands.js'
+import {weaponRoll} from './propGrips.js'
 import {isGun,bayonet} from '../shared/arms.js'
 import {wornOf,shieldOut} from '../shared/armour.js'
 import {fighters,replyTime} from '../shared/combat.js'
@@ -1254,6 +1255,7 @@ export function makePerson(kind, as, aboard, carries) {
   }
   let weapon=null;
   if(figure&&armed[kind]){const m=weapon=carries==='boardingaxe'||carries==='maul'?weaponHand(carries):fitting(pole?'halberd':carries==='steel'||carries==='sword'?carries:armed[kind]);bones[swordHand].add(m);m.position.y=-.07;if(maul){m.name='maul';m.scale.setScalar(1.18);}}
+  if(weapon&&weaponRoll[carries])weapon.rotation.z=weaponRoll[carries]
   if(figure&&shield)shield.add(fitting(o.vanguard?'shield of the watch':'shield'));
   // On an ordinary day the sword is in its scabbard and the shield is on the back.
   let stowed=null, alert=0;
