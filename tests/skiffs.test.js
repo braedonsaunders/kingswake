@@ -194,6 +194,11 @@ test('another press after the last scoop never drops the rower in the lake',()=>
  const g={clock:1,walker:q,mode:'play',p:{},w:{province:{...land,skiffs:{west:boat}}}}
  const sent=[],skiffs=makeSkiffs(null,chart,g,{send:(type,a)=>sent.push(a.op)})
  skiffs.step({fwd:0,right:0},.016)
+ boat.bilge=100
+ assert.match(skiffs.offer(q).text,/Skiff awash.*Bail/)
+ boat.bilge=65
+ assert.match(skiffs.offer(q).text,/Taking water.*Bail/)
+ boat.bilge=12
  const offer=skiffs.offer(q)
  assert.match(offer.text,/Bail.*1 scoop$/)
  offer.go();assert.equal(sent.at(-1),'bail')
