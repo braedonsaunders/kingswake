@@ -103,7 +103,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    plant.shield=true
    if(pick>(.58-stone)*(bush?.81:.29))return false
    if(y<.56)return say(gale,.38+.58*scale,.72+1.2*damp,.7+.22*patch)
-   return say(tint<.46?juniper:blueberry,.19+.37*scale,.8+1.54*damp,.57+.27*patch)
+   // Low mats in damp breaks and upright fern tips higher up.
+   if(!bush&&roll<.34&&y>.62)return say(ferns,.34+.32*scale,.5+.47*damp,.96)
+   return say(tint<.46?juniper:blueberry,.31+.37*scale,.65+.98*damp,.84+.19*patch)
   }
  }
  if(margin===3&&y<.57){
@@ -120,6 +122,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   // spaces below the old pines. Let the bare points interrupt it.
   if(bush){
    if(pick>cover*(.54+.38*damp))return false
+   // The lowest cracks carry trailing juniper. A spruce needs
+   // shelter above the reach of the spring wash.
+   if(y<1.65&&edgeM<8)return say(juniper,.29+.52*scale,1.43+1.8*damp,.81+.26*patch)
    if(earth>.35&&pick<.36&&y>.23){
     const h=1.2+3.6*scale
     return say(tint<.37?spruce:pine,h,h*(.81+.56*damp),.58+.27*patch)
