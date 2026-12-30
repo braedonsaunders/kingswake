@@ -217,7 +217,7 @@ function curve(c){
  const v=into.mul(c)
  return clamp(back.mul(v.mul(v.add(.0245786)).sub(.000090537).div(v.mul(v.mul(.983729).add(.432951)).add(.238081))),0,1)
 }
-function grade(t,bloom,meter,levels,u,low,portrait){
+function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  const px=pixel(t),tap=(x,y)=>sample(t,st.add(vec2(x,y).mul(px))).rgb
  const c=tap(0,0).toVar(),n=tap(0,-1),s=tap(0,1),r=tap(1,0),l=tap(-1,0)
  if(low){
@@ -244,8 +244,18 @@ function grade(t,bloom,meter,levels,u,low,portrait){
   const bent=sample(t,st.sub(q.mul(.013))).rgb.add(q.y.max(0).pow2().mul(.18))
   c.assign(mix(c,bent,bead.mul(.81)))
  })
- const halo=sample(bloom).rgb.div(levels)
- c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)))
+ if(low){
+  // Put the fog and water on the filtered colour. There is no need to
+  // store an intermediate picture or a pyramid of its highlights.
+  if(depth){
+   const raw=sample(depth).r,z=viewZ(raw)
+   atmosphere(c,eye(st,z,u),z,raw,null,null,u,'low')
+  }
+  c.assign(max(c,0).mul(1.03))
+ }else{
+  const halo=sample(bloom).rgb.div(levels)
+  c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)))
+ }
  // Keep a flame and the bright wood around it warm. Only the dim end
  // of the curve gets the blue shift and the extra stop of adaptation.
  const warm=smoothstep(.05,.23,c.r.sub(c.b))
@@ -268,7 +278,7 @@ function grade(t,bloom,meter,levels,u,low,portrait){
 }
 
 export function engineOptics(gpu,camera,weather={},quality='balanced'){
- const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?3:6
+ const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  const u={outside:uniform(1),spray:uniform(new T.Vector3()),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
@@ -329,21 +339,19 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    quad.render(renderer)
   }})
  }
- const picture=low?'mixed':'picture'
- pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(sample(r('depth')).r)))
+ const picture=low?'output':'picture'
  if(!low){
+  pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(sample(r('depth')).r)))
   pass('contact',['linear'],'shade',.6,r=>contact(r('linear'),u,quality==='high'))
   pass('soften',['linear','shade'],'soft',.15,r=>soften(r('linear'),r('shade')))
- }
- if(air){
-  pass('shafts',['linear'],'beams',.4,r=>shafts(r('linear'),u,shadows,quality==='high'))
-  pass('calm',['linear','beams'],'air',.1,r=>calm(r('linear'),r('beams')))
- }
- pass('combine',['output','linear','depth',...low?[]:['soft'],...air?['air']:[]],'mixed',.3,r=>{
-  const raw=sample(r('depth')).r
-  return combine(r('output'),r('linear'),!low&&r('soft'),viewZ(raw),raw,u,air&&r('air'),quality)
- })
- if(!low){
+  if(air){
+   pass('shafts',['linear'],'beams',.4,r=>shafts(r('linear'),u,shadows,quality==='high'))
+   pass('calm',['linear','beams'],'air',.1,r=>calm(r('linear'),r('beams')))
+  }
+  pass('combine',['output','linear','depth','soft',...air?['air']:[]],'mixed',.3,r=>{
+   const raw=sample(r('depth')).r
+   return combine(r('output'),r('linear'),r('soft'),viewZ(raw),raw,u,air&&r('air'),quality)
+  })
   graph.target('picture',{history:true})
   pass('resolve',['mixed','depth','velocity','walked',{name:'picture',before:true},{name:'depth',before:true}],'picture',.8,r=>
    resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u,r('walked'),r('depth',{before:true}),viewZ))
@@ -357,7 +365,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   pass(name,[source],name,.08,r=>shrink(r(source),!i))
   from=name
  }
- const meter='glow'+Math.min(4,levels-1)
+ const meter=low?picture:'glow4'
  for(let i=levels-2;i>=0;i--){
   const name='bloom'+i,source=from,glow='glow'+i
   graph.target(name,{scale:2**(-1-i)})
@@ -366,7 +374,8 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  }
  graph.target('meter',{width:1,height:1,format:'r32float',history:true})
  pass('exposure',[meter,{name:'meter',before:true}],'meter',.05,r=>expose(r(meter),r('meter',{before:true}),u))
- pass('grade',[picture,from,'meter',...low?[]:['portrait']],null,.45,r=>grade(r(picture),r(from),r('meter'),levels,u,low,!low&&r('portrait')))
+ if(low)pass('grade',[picture,'meter','depth'],null,.45,r=>grade(r(picture),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ))
+ else pass('grade',[picture,from,'meter','portrait'],null,.45,r=>grade(r(picture),r(from),r('meter'),levels,u,false,r('portrait')))
  function develop(scene,scale=1,dt=.016,hold=null){
   renderer.getDrawingBufferSize(size)
   const x=Math.max(1,Math.round(size.x*scale)),y=Math.max(1,Math.round(size.y*scale))
@@ -376,11 +385,11 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    w=x;h=y
    graph.target('output',{width:w,height:h,history:true})
    graph.target('depth',{width:w,height:h,depth:true,history:true})
-   const half={width:Math.ceil(w/2),height:Math.ceil(h/2)}
-   graph.target('linear',{...half,format:'r32float'})
-   if(air)for(const name of ['beams','air'])graph.target(name,{width:Math.ceil(w/4),height:Math.ceil(h/4)})
-   graph.target('mixed',{width:w,height:h})
    if(!low){
+    const half={width:Math.ceil(w/2),height:Math.ceil(h/2)}
+    graph.target('linear',{...half,format:'r32float'})
+    if(air)for(const name of ['beams','air'])graph.target(name,{width:Math.ceil(w/4),height:Math.ceil(h/4)})
+    graph.target('mixed',{width:w,height:h})
     graph.target('walked',{width:Math.ceil(w/4),height:Math.ceil(h/4),nearest:true})
     graph.target('velocity',{width:w,height:h,format:'rg16float',nearest:true})
     for(const name of ['shade','soft'])graph.target(name,{...half,format:'r8unorm'})
