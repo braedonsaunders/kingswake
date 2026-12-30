@@ -83,10 +83,12 @@ In this order. Found in a two-player playtest on 29 December.
 ### Roads and small places
 - A reason to ride a road twice, such as carrying flour.
 - People at the small stops that have nobody.
-- Boulders come through the firebox at the Bear Landing Griddle.
+- ~~Boulders come through the firebox at the Bear Landing Griddle.~~ The chimney of every log house now stands on its range.
 - ~~Check that the livery keeper sells horses again after giving advice.~~ He does: what is left to ask comes back under the answer.
-- Look inside the village buildings, and fix props that are out of place.
-- A heavier load test, and the two outdated tests. `play.mjs` is one.
+- ~~Look inside the village buildings, and fix props that are out of place.~~ Every kind of room has been walked through.
+- Check the lantern and sign at the gate of Jessop's Remounts by day.
+- ~~A heavier load test.~~ Six busy people, which is all the server lets in, on a well-used lake with a 2.9 MB save: a turn takes 2.8 ms, 7.1 ms at the slowest 1%, and none went over 50 ms.
+- One outdated test is left. `play.mjs` passes again.
 
 ### The look pass
 Today's renderer, a few days before the reference views are recorded, so that the better picture is the one that gets matched.
@@ -101,7 +103,7 @@ Faces, relief in stone and bark, wear and dirt, and local reflections wait for s
 ## Stages
 
 ### 0. Foundation. Orchestrator alone
-- Needs the work above to be on `main`, and `tests/play.mjs` to pass. It fails at the shipyard, since N now opens the ship list when the ship is elsewhere.
+- Needs the work above to be on `main`, and `tests/play.mjs` to pass.
 - Record 24 reference views from today's game: towns, forest, lake, cave, ship, interiors, faces, night, fog, winter, under water. Record moving frame times in eight trips with `tools/frames.mjs`.
 - Boot three's WebGPU renderer, the frame graph and pass timers. Write the light contract and three example materials.
 - Build the forest twice through the GPU scene, with and without clusters. The faster one is the design.

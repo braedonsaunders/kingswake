@@ -14,7 +14,7 @@ const out=resolve(process.env.OUT||'output/play');mkdirSync(out,{recursive:true}
 const data=mkdtempSync(out+'/saves-'),errors=[]
 const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,VITE_DIAG:'1',PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
 process.once('exit',()=>server.kill())
-let said='',port
+let said='',port,home
 while(!(port=said.match(/listening on (\d+)/)?.[1]))said+=(await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
 const page=await browser.newPage({viewport:{width:1280,height:760}})
@@ -24,13 +24,13 @@ page.on('response',r=>{if(r.status()===404)errors.push('404 '+r.url())})
 await page.addInitScript(pulse);await page.addInitScript(()=>{localStorage.kwOptions??=JSON.stringify({quality:'low',mute:true,flying:true})})
 const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=>page.screenshot({path:out+'/'+n+'.jpg',quality:88})
 const key=async(k,ms=60)=>{await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)}
-async function until(test,t=90000){for(const end=Date.now()+t;Date.now()<end;await wait(90)){const s=await state();if(test(s))return s}throw Error('Timeout '+test+' '+JSON.stringify(await state()).slice(0,400))}
+async function until(test,t=30000){for(const end=Date.now()+t;Date.now()<end;await wait(90)){const s=await state();if(test(s))return s}throw Error('Timeout '+test+' '+JSON.stringify(await state()).slice(0,400))}
 const step=async(name,work)=>{const t=Date.now();const said=await work();await snap(name);assert.deepEqual(errors,[],name);console.log('ok',name,((Date.now()-t)/1000).toFixed(1)+' s',said||'')}
 try{
  await page.goto('http://127.0.0.1:'+port+'/');await wait(700)
  await step('landfall',async()=>{
   await page.fill('#pass','red canoe');await page.fill('#name','Rowan');await page.click('#start-btn')
-  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await sale(page)
+  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');home=s.travel;assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await sale(page)
  })
  await step('walked',async()=>{
   await wait(1500);await page.mouse.click(640,380);await wait(600)
@@ -51,8 +51,10 @@ try{
   await key('Enter');await until(s=>s.mode==='play'&&!s.soar);await wait(2500);await page.keyboard.press('KeyB');await until(s=>s.mode==='survey');await wait(1500);const s=await state();assert.ok(s.survey.ghost,'a plan under the pointer');await snap('planner');await page.keyboard.press('KeyB');await until(s=>s.mode==='play');return s.survey.kind+' '+(s.survey.error||'may stand here')
  })
  await step('yard',async()=>{
-  await page.keyboard.press('KeyN');await wait(800);if((await state()).mode==='dialog')await page.click('#dialog [data-do="embark"]')
-  await until(s=>s.nav?.page==='yard');await wait(1500)
+  // The ship is where they left her, so that is where the yard is.
+  await page.keyboard.press('F4');await until(s=>s.mode==='fly')
+  await page.evaluate(to=>Object.assign(kw.soar.body,to),{x:home.x,z:home.z});await key('Enter');await until(s=>s.mode==='play'&&!s.soar&&s.district==='west');await wait(1500)
+  await page.keyboard.press('KeyN');await until(s=>s.nav?.page==='yard',20000);await wait(1500)
  })
  await step('sail',async()=>{
   await page.click('[data-nav="depart"]');await castOff(page);await until(s=>s.player.ship.active);await key('KeyW',200);await wait(4000);const s=await state();assert.ok(s.player.ship.sail>0);return Math.hypot(s.player.ship.vx||0,s.player.ship.vz||s.player.ship.speed||0).toFixed(1)+' m/s'
