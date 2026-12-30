@@ -1190,7 +1190,7 @@ export default [
   ],
   people:[
    {
-    id:'gord',name:'Gord McAllister',sex:'m',age:54,craft:'section foreman',
+    id:'gord',name:'Gord McAllister',sex:'m',age:54,craft:'section foreman',voiceAfter:'2027-01-28',
     looks:'peaked rail cap, oiled wool vest, heavy leather gloves tucked in his belt',temper:'steady',
     day:[[6,'crates','oils rail bolts'],[10,'board','checks trestle'],[15,'bench','watches lake'],[19,'shanty','keeps lantern'],[22,'home']],
     home:'shanty',
@@ -1254,7 +1254,7 @@ export default [
   ],
   people:[
    {
-    id:'henri',name:'Henri Beaudoin',sex:'m',age:48,craft:'sawyer',
+    id:'henri',name:'Henri Beaudoin',sex:'m',age:48,craft:'sawyer',voiceAfter:'2027-01-28',
     looks:'wool toque, rolled flannel sleeves, pine pitch on both knuckles',temper:'dry',
     day:[[6,'crates','files saw teeth'],[10,'board','eyes fallen pine'],[15,'bench','sharpens wedge'],[19,'shanty','boils tea'],[22,'home']],
     home:'shanty',

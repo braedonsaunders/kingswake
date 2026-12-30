@@ -669,6 +669,8 @@ decoy-committee|wood|All in favour nodded.
 net-float-chime|wind|Eleven floats, one slow chord.
 up-ended-skiff|water|It was exactly skiff o’clock.
 weather-stone|gate|Still there. No tornado.
+trestle-handcar|wheels|We pumped a railway out over the lake.
+fallen-pine-saw|wood|It takes two to open that road.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.
 camp|wood|A little smoke above Round Bay.
