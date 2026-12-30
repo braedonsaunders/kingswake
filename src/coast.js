@@ -70,7 +70,7 @@ function shoreTileJob(chart,mat,x,z,size,n,net,send){
  const step=size/n,m=n+3,count=(n+1)**2+net.edge.length
  const samples=new Float32Array(m*m)
  const near=step<=8,land=(chart.source||chart).country
- let high=-Infinity,j=-1,build,request
+ let high=-Infinity,j=-1,build,request,shore
  return function work(until){
   if(request&&!request.failed)return request.mesh?{mesh:request.mesh,canCast:size<=256}:null
   if(land)land.coarse=step>2
@@ -82,13 +82,19 @@ function shoreTileJob(chart,mat,x,z,size,n,net,send){
      const h=near?chart.height(x+step*i,v):chart.fast(x+step*i,v)
      if(h>high)high=h
      samples[k]=h
+     // The worker knows the soils but not the lake outline. The last
+     // height lookup already measured this point against that outline.
+     if(near&&h<7&&land?.lastEdge<28){
+      shore??=new Uint8Array(m*m)
+      shore[k]=Math.round((28-land.lastEdge)*8)
+     }
     }
     if(((j+1)&3)===3&&j<n+1&&performance.now()>until){j++;return null}
    }
    const deep=high< -4
    if(deep&&size>32)return {mesh:null,canCast:false}
    if(!build){
-    const grid={samples,x,z,size,deep}
+    const grid={samples,shore,x,z,size,deep}
     if(!deep&&!request&&send){
      request=send(grid)
      if(request)return null
@@ -126,6 +132,9 @@ export function coasts(scene,chart,quality,sky,renderer){
  const firepit=new T.Vector4(1e5,1e5,1,0)
  const roads=roadMap(),net=topology(n)
  roads.uniforms.rutWet={value:0}
+ const stride=new T.Vector2()
+ roads.uniforms.stride={value:stride}
+ let pastX,pastZ
  const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
@@ -246,6 +255,10 @@ export function coasts(scene,chart,quality,sky,renderer){
   return true
  }
  function refresh(x,z,initial=false,up=0,digging=false,approach=null){
+  // Travel between frames, even when no tile needs refreshing. The tiles below
+  // measure from the last time they were laid out, which is another place.
+  if(pastX!==undefined)stride.set(Math.abs(x-pastX),Math.abs(z-pastZ))
+  pastX=x;pastZ=z
   // Sample the passing shower even when we have just arrived.
   const now=sky.drift.value
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
