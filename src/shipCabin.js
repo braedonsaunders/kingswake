@@ -1621,13 +1621,50 @@ function endRack(m,hull,{paint,cloth}){
  m.box('brass',gilt,0,.394,.029,.083,.036,.162)
 }
 
-function carpenter(m,length,depth,paint){
+function worktop(m,length,depth,paint,hull){
  const x=length/2-.092,z=depth/2-.09
+ const desk=hull==='packet'||hull==='trader'
  for(const u of [-x,x])for(const v of [-z,z])m.box('oak',paint,u,0,v,.105,.727,.103)
  m.box('oak',walnut,0,.149,0,length-.11,.058,depth-.12)
- m.box('oak',maple,0,.72,0,length,.092,depth)
+ m.box('oak',desk?oak:maple,0,.72,0,length,.092,depth)
  m.box('oak',oak,0,.617,z,length-.09,.106,.055)
+ if(desk){
+  for(let j=-1;j<=1;j++){
+   m.box('oak',paint,j*x*.62,.468,z,x*.59,.246,.079)
+   m.box('brass',gilt,j*x*.62,.564,z+.049,.109,.036,.042)
+  }
+  m.put('books',-.164,.209,z-.18,0,1.22)
+  m.put('scale',-x*.59,.812,-.041,.26,1.17)
+  if(hull==='packet'){
+   m.box('oak',walnut,.36,.812,-z,.911,.392,.066)
+   for(let j=0;j<4;j++){
+    m.box('plain',cream,.045+j*.209,.938,-z+.066,.18,.184+.018*j,.094)
+    m.box('oak',paint,.045+j*.209,.906,-z+.128,.207,.103,.058)
+    m.box('brass',gilt,.045+j*.209,.937,-z+.16,.088,.039,.013)
+   }
+   for(let i=0;i<4;i++){
+    const pack=m.at(.294,.812+i*.069,.11,.127*i)
+    pack.box('canvas',i%2?cream:0xd3a068,0,0,0,.351,.063,.216)
+    pack.box('plain',0x932831,0,.063,0,.03,.005,.216)
+   }
+  }else{
+   m.put('books',.32,.812,-z+.132,0,1.28)
+   for(let i=0;i<6;i++)m.round('brass',gilt,.08+i*.083,.812,.078+.083*Math.sin(i*2),.038,.038*(1+i%3),.038,11)
+   m.put('candlestick',x-.026,.812,.019,.48)
+  }
+  return
+ }
  m.put('coil',0,.211,0,0,.78)
+ if(hull==='tug'){
+  m.box('plain',0x454746,0,.812,0,length,.027,depth)
+  for(const e of [-1,1]){
+   m.tube('brass',0xbd683c,[[e*.84,.904,-.117],[e*.84,1.156,-.117],[e*.764,1.217,-.117],[e*.312,1.217,-.117],[e*.265,1.161,-.117],[e*.265,.904,-.117]],.047,12)
+   for(const u of [.265,.84])m.round('brass',gilt,e*u,.839,-.117,.103,.086,.103,12)
+   m.put('hammer',.14*e,.857,.112,0,1.12,null,0,e*1.57)
+  }
+  for(let j=-2;j<=2;j++)m.round('plain',0x252528,.095*j,.841,-.12,.044,.116,.032,6)
+  return
+ }
  // A stave, half planed, caught between the dogs.
  m.put('vice',-x+.167,.812,z-.091,0,.85)
  m.box('oak',oak,.115,.812,.019,length-.694,.046,.127)
@@ -1674,10 +1711,10 @@ export function holdCargo(ship){
  return cargo
 }
 
-function stow(m,p,a,paint,cells){
+function stow(m,p,a,paint,cells,hull){
  const frame=m.at(p.x,a.y,p.z,-Math.sign(p.x)*Math.PI/2)
  const {length,depth}=p
- if(p.kind==='bench')return carpenter(frame,length,depth,paint)
+ if(p.kind==='bench')return worktop(frame,length,depth,paint,hull)
  if(p.kind==='coop')return poultry(frame,length,depth,paint)
  const x=length/2-.028,z=depth/2-.025
  const tall=depth>.7&&length>1.1
@@ -1699,7 +1736,38 @@ function stow(m,p,a,paint,cells){
   const at=p.z+Math.sign(p.x)*u
   const lamp=a.fore+.86+3.2*Math.round((at-a.fore-.86)/3.2)
   const shade=p.x>0&&row===rows-1&&Math.abs(at-lamp)<width/2+.138
-  cells.push({m:frame.at(u,0,v),width,d,y:.074,sill:.074,limit:a.beam-a.y-(shade?.51:.04)})
+  cells.push({m:frame.at(u,0,v),width,d,y:.074,sill:.074,small:a.w<1.2,limit:a.beam-a.y-(shade?.51:.04)})
+ }
+}
+
+// The cutter takes flat packs between her frames. Oil travels in tins,
+// not casks, and fish hang by their tails from the drying rod.
+function narrowLoad(m,kind,w){
+ if(kind==='fish'){
+  m.tube('brass',gilt,[[-w*.45,.474,0],[w*.45,.474,0]],.015,7)
+  for(const e of [-1,1])m.box('oak',oak,e*w*.439,0,-.024,.033,.5,.058)
+  for(let j=-1;j<=1;j++){
+   m.cord([[j*.192,.465,0],[j*.192,.391,0]],.007,cream)
+   m.put('perch',j*.192,.238,0,0,1.32,null,0,Math.PI/2)
+  }
+ }else if(kind==='oil'||kind==='powder'){
+  for(const e of [-1,1]){
+   const tin=m.at(e*.174,0,0)
+   tin.box('plain',kind==='oil'?0x475656:0x712e25,0,0,0,.313,.387,.178)
+   for(const y of [.005,.363])tin.box('brass',gilt,0,y,0,.319,.026,.184)
+   tin.round('brass',gilt,.096,.389,0,.044,.046,.044,9)
+   tin.tube('plain',0x242826,[[-.116,.388,0],[-.116,.46,0],[.016,.46,0],[.016,.388,0]],.014,6)
+  }
+ }else if(kind==='wood'){
+  for(let i=0;i<5;i++)m.box('oak',i%2?oak:maple,0,.074*i,0,w-.072,.072,.182)
+ }else if(kind==='furs'){
+  for(let i=0;i<3;i++)m.tube('canvas',[0x5e3424,0x96623f,0x482e22][i],[[-.299,.073+i*.145,0],[.309,.073+i*.145,0]],.073,10)
+  for(const e of [-1,1])m.box('canvas',cream,e*.181,0,0,.031,.441,.159)
+ }else{
+  m.box('canvas',kind==='cloth'?cream:0xbc8750,0,0,0,w-.096,.337,.184)
+  for(const e of [-1,1])m.box('canvas',walnut,e*.188,0,0,.025,.344,.19)
+  m.box('plain',cream,0,.174,.094,.18,.113,.011)
+  if(kind==='freight')m.box('plain',0x972718,0,.192,.103,.05,.056,.012)
  }
 }
 
@@ -1711,7 +1779,7 @@ function pack(cells,cargo){
   const scale=Math.min(1.15,(width-.028)/(high[long?2:0]-low[long?2:0]),(d-.024)/(high[long?0:2]-low[long?0:2]))
   const base=cell.y+(cell.y>.08?.038:0)
   const extra=kind==='fish'?.036:kind==='furs'?.237:0
-  const top=base+(high[1]-low[1]+extra)*scale
+  const top=base+(cell.small?.504:(high[1]-low[1]+extra)*scale)
   if(top>limit){
    cells.splice(i%cells.length,1)
    i--
@@ -1723,6 +1791,11 @@ function pack(cells,cargo){
     m.box('oak',oak,e*(width/2-.022),cell.sill,f*(d/2-.021),.034,cell.y-cell.sill,.032)
    }
    cell.sill=base
+  }
+  cell.y=top
+  if(cell.small){
+   narrowLoad(m.at(0,base,0),kind,width)
+   continue
   }
   m.put(name,0,base-low[1]*scale,0,long?Math.PI/2:0,scale)
   if(kind==='fish'){
@@ -1737,7 +1810,6 @@ function pack(cells,cargo){
    m.box('canvas',cream,0,base+.125*scale,.267*scale,.184*scale,.13*scale,.018)
    m.box('plain',0x922e1b,0,base+.14*scale,.28*scale,.063*scale,.066*scale,.013)
   }
-  cell.y=top
  }
 }
 
@@ -2035,7 +2107,7 @@ export function companionway(root,b,s,palette,deck){
    m.box('fire',0xffaa53,w-.22,glow+.12,v,.096,.153,.096)
   }
   for(const f of pieces)furnish(m.at(f.x,y,f.z,f.r*Math.PI/2),f.kind)
-  for(const p of a.pens)if(penFits(p,pieces))stow(m,p,a,paint,cells)
+  for(const p of a.pens)if(penFits(p,pieces))stow(m,p,a,paint,cells,s.hull)
   pack(cells,holdCargo(ship))
   freight=m.finish(palette);room.add(freight)
  }
