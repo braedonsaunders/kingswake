@@ -28,7 +28,8 @@ import {makeWayMarks} from './wayMarks.js'
 import {makeArchery} from './archery.js'
 import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
-import {bringRides} from './rides.js'
+import {bringRides,warmHarness} from './rides.js'
+import {warmStandard} from './camps.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeAlongside} from './alongside.js'
 import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
@@ -100,6 +101,7 @@ export async function province(renderer,chart,g,api){
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer);bringRides(renderer)
+ warmHarness(scene);warmStandard(scene)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})

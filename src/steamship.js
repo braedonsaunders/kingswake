@@ -35,7 +35,7 @@ const copies=new Map(),dyed=(k,c,f=1)=>{const key=k+c;let m=copies.get(key);if(!
 // A distant steamer uses the same oak and glass as the town, with
 // different vertex shaders because the ship moves.
 export function fleetSamples(rounds){
- const {white,lit,oak}=palette(),paints={white,lit,oak},b=new Mason()
+ const {white,lit,oak,fire}=palette(),paints={white,lit,oak,fire},b=new Mason()
  for(const r of rounds)paints[r.id]=dyed('sash',r.sash)
  for(const k of Object.keys(paints))b.box(k,WHITE,0,0,0,1,1,1)
  const samples=b.finish(paints)
