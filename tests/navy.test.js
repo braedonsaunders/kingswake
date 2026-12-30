@@ -6,7 +6,8 @@ import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
 import {pursuer,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
-import {approach,depthAt} from '../src/navyChart.js'
+import {shore} from '../shared/firstLight.js'
+import {approach,pinCourse,depthAt} from '../src/navyChart.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
 const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
@@ -639,4 +640,18 @@ test('a pursuit follows the chosen ship and clears when the hunter turns away',(
  assert.equal(pursuer(s,f.enemies),e)
  e.shy=50;e.from=pier;advance(w,1)
  assert.equal(pursuer(s,f.enemies),null)
+})
+
+test('the first bearing clears the headland and advances without setting the pilot',()=>{
+ const chart=loadAtlas(),s={active:true,x:-22102.51,z:-364.73,hull:'swift',route:[]},need=draught(hulls.swift)
+ assert.equal(channel(chart,s,shore,need),false)
+ const path=pinCourse(chart,s,shore)
+ assert.ok(path.length>1&&range(path.at(-1),shore)<100)
+ assert.ok(path.every((q,i)=>channel(chart,path[i-1]||s,q,need)))
+ assert.equal(pinCourse(chart,{...s,x:s.x+.3},{...shore}),path)
+ const next=pinCourse(chart,{...s,...path[0]},shore)
+ assert.equal(next[0],path[1])
+ assert.deepEqual(pinCourse(chart,s,path[1]).at(-1),path[1])
+ assert.deepEqual(pinCourse(chart,s,null),[])
+ assert.deepEqual(s.route,[])
 })

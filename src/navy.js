@@ -28,7 +28,7 @@ import {model,lookout} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {battleEffects} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
-import {approach,depthAt,heading,mapTools} from './navyChart.js'
+import {approach,pinCourse,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {inRoom} from '../shared/cabins.js'
@@ -1046,6 +1046,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const load=focus.bank?clamp(1-(s.ready[focus.bank]-g.w.time)/loadTime(s,focus.bank,h),0,1):0
   focus.plan=guns.draw(camera,s,aim&&{bank:focus.bank,target:focus.target,pick:focus.pick,load},enemies(),g.w.time,clock);focus.load=load
+  focus.course=s.route.length?s.route:pinCourse(chart,s,g.p.waypoint||g.lakePin)
   sight(get('bearings'),camera,s,g,cross,focus,viewYaw,labels)
   if(putting){if(beach(chart,s))putIn();else if(clock>putting||!s.anchor&&clock>putting-4)putting=0}
   if(nextHud>clock)return

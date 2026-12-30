@@ -90,6 +90,30 @@ export function approach(chart,site,s){
  }
  return null
 }
+// The chart and compass share one survey. Follow it until the next leg
+// opens up, or the helmsman takes us round the other side of an island.
+const courses=new WeakMap()
+export function pinCourse(chart,s,pin){
+ if(!pin||!s.active||s.pilotage)return []
+ let c=courses.get(chart)
+ const need=draught(hulls[s.hull]||hulls.swift)
+ if(!c||c.id!==s.id||c.hull!==s.hull||range(c.pin,pin)>(pin.track?20:0))c=null
+ if(c&&range(c.from,s)>12){
+  const [next]=c.path
+  if(next){
+   if(range(c.from,s)>200&&range(s,next)>45||!channel(chart,s,next,need))c=null
+   else c.from={x:s.x,z:s.z}
+  }else if(range(c.from,s)>100)c=null
+ }
+ if(!c){
+  let path=plot(chart,s,pin)
+  if(!path.length)path=approach(chart,pin,s)?.route||[]
+  c={id:s.id,hull:s.hull,pin:{x:pin.x,z:pin.z},from:{x:s.x,z:s.z},path}
+  courses.set(chart,c)
+ }
+ while(c.path.length>1&&range(s,c.path[0])<45&&channel(chart,s,c.path[1],need))c.path=c.path.slice(1)
+ return c.path
+}
 export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
  const contacts=[]
@@ -544,10 +568,11 @@ export function mapTools(chart){
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
   const route=preview?.length?preview:s.route
-  if(route.length){
-   c.setLineDash([5,4]);let prev=s
+  const course=route.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
+  if(course.length){
+   c.setLineDash(route.length?[5,4]:[2,4]);let prev=s
    if(!mini)c.lineDashOffset=-game.clock*6
-   for(const q of route){
+   for(const q of course){
     line(sx(prev.x),sz(prev.z),sx(q.x),sz(q.z),gold,2)
     dot(sx(q.x),sz(q.z),mini?2:2.6,gold);prev=q
    }
@@ -762,8 +787,9 @@ export function mapTools(chart){
     c.restore()
    }
   }
-  if(game.p?.waypoint){
-   const dx=sx(pin.x)-width/2,dy=sz(pin.z)-height/2
+  if(game.p?.waypoint||mini&&game.lakePin&&course.length){
+   const aim=mini&&course[0]||pin
+   const dx=sx(aim.x)-width/2,dy=sz(aim.z)-height/2
    const ratio=mini?Math.min(1,(width/2-17)/Math.hypot(dx,dy)):1
    const x=width/2+dx*ratio,y=height/2+dy*ratio
    c.save();c.translate(x,y);if(mini)c.rotate(Math.atan2(dy,dx)+pi/2)
