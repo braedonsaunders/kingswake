@@ -1,5 +1,5 @@
 import {reactionAt,absent} from '../shared/citizens.js'
-import {reactFigure} from './population.js'
+import {reactFigure} from './reactFigure.js'
 import {wearShipKit} from './kitOutWear.js'
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
