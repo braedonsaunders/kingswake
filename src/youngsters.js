@@ -82,7 +82,7 @@ export function makeYoungsters(g,{send,note,converse,resume}){
  function follow(){
   const time=g.w.time,hour=((time-180)%2400+2400)%2400,throng=g.towns?.throng
   if(!followers&&nextShow>g.clock)return
-  const o=hour<1050&&throng&&companyAt('circus',g.w),eye=g.camera.position
+  const eye=g.walker,o=eye&&hour<1050&&throng&&companyAt('circus',g.w)
   if(!o||hypot(eye.x-o.x,eye.z-o.z)>105){
    if(followers)for(const q of followers)q.leave()
    followers=null;nextShow=g.clock+.75

@@ -81,7 +81,7 @@ export function passing(site,g,eye){
    const q=site.d.local(p.x,p.z),r=hypot(eye.x-q.x,eye.z-q.z)
    if(r<best){best=r;watch.sky={x:q.x,z:q.z,y:p.y}}
   }
-  for(const o of g.scene?.children||[])if(o.visible&&o.name==='Balloon')see(o.position)
+  for(const o of site.root?.parent?.children||[])if(o.visible&&o.name==='Balloon')see(o.position)
   for(const v of Object.values(g.w?.province?.vehicles||{}))if(v.kind==='plane'&&v.air)see(v)
  }
  return watch

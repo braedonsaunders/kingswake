@@ -57,12 +57,11 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const close=step(6.5,3.5,positionView.length()),plain=rgb.toVar()
    If(close.greaterThan(0),()=>{
     If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
-    const base=rgb.mul(1).toVar()
     detail(s,p,uv,of,part.w.div(255))
     // Fulled coat cloth has a smooth nap above the threads.
     If(part.x.equal(frock),()=>{
-     tilt.mulAssign(.32)
-     rgb.assign(mix(base,rgb,.32))
+     tilt.mulAssign(.23)
+     rgb.assign(mix(rgb,vat.rgb,.48))
     })
    })
    // The turned inside of a collar gets diffuse light reflected by
