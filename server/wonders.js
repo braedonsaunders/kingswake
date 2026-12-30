@@ -159,3 +159,19 @@ export function crossLine(world,p,tell){
  const stamp=d.do==='race'?' '+(world.w.time-c.start).toFixed(1)+' seconds.':''
  world.msg((d.finish||'You are across.')+stamp,'bell-ship',p.id)
 }
+
+import {roadThreat} from '../shared/marches.js'
+import {companies,companyAt,canHelpCompany} from '../shared/wayfarers.js'
+export function helpCompany(world,p,id){
+ if(!companies.includes(id)||p.doing||p.travel?.ride)return
+ const {w}=world,o=companyAt(id,w)
+ if(!canHelpCompany(p.travel,o)||roadThreat(w,p.travel))return
+ const state=w.province.sites.state,key='road.'+id,entry={at:w.time}
+ if(id==='house')entry.gain=(state[key]?.gain||0)+6
+ if(id==='postman')Object.assign(entry,{dir:-o.dir,phase:o.phase})
+ state[key]=entry
+ for(const q of world.active.values()){
+  const v=q.travel
+  if(v&&Math.hypot(v.x-o.x,v.z-o.z)<32)world.msg(o.answer,o.sound,q.id)
+ }
+}

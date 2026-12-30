@@ -57,7 +57,12 @@ export function ballroom(m,far,kit){
   for(let i=0;i<12;i++)b.at(0,0,0,i*tau/12).round('plain',0xffd680,0,4.79,1.6,.058,.16,.01)
  },m.x,m.y,m.z,m.a)
  group.children[0].material=kit.palette.wonderwax
- kit.lights.push({wonder:true,x:m.x,y:m.y+3.6,z:m.z,power:90,on})
+ // Each quarter of the chandelier catches the boards below it and
+ // lights the faces of the dancers out beyond the centre.
+ for(const x of sides)for(const z of sides){
+  const [u,y,v]=m.point(x*1.08,3.28,z*1.08)
+  kit.lights.push({wonder:true,x:u,y,z:v,power:65,on})
+ }
  const folk=makeFolk(kit,['maid','sailor','goodwife','clerk','maid'].map((as,i)=>({
   id:'waltz-'+i,as,fixed:true,x:m.x,y:m.y+.38,z:m.z,pose:'dance',when:on
  })))

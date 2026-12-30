@@ -67,9 +67,26 @@ fn cap(p:vec3f,at:vec4f,room:vec4f,low:f32)->vec3f{
  return vec3f(xz.x,c*q.y-s*xz.y,s*q.y+c*xz.y)+at.xyz;
 }
 fn falloff(p:vec3f)->f32{return exp(-dot(p,p));}
-fn express(v:Vertex,part:vec4f,live:vec3f,grin:vec3f)->vec3f{
+fn express(v:Vertex,part:vec4f,live:vec3f,grin:vec3f,eye:vec4f,look:vec3f)->vec3f{
  let blink=unpack4x8snorm(v.blink).xyz;
  var p=vec3f(v.point[0],v.point[1],v.point[2])+.05*(blink*live.x+unpack4x8snorm(v.open).xyz*live.y);
+ if(part.x>254.5&&look.z>0.){
+  let side=sign(p.x);
+  let q=p-vec3f(side*eye.x,eye.yz);
+  if(part.w==8.){
+   // The front teeth clear the lip on open vowels only.
+   p.y+=.004*(1.-smoothstep(.16,.48,live.y));
+  }else if(part.w==1.){
+   // Turn the eyeball about its centre. A small convergence brings
+   // both irises onto the person being addressed.
+   let turn=look.xy*.67-vec2f(side*.014,.016)*look.z;
+   p+=vec3f(-turn*(q.z-.006),dot(turn,q.xy));
+  }else if(part.w==3.&&abs(q.z)<.035){
+   let brow=falloff((q-vec3f(0,.019,.002))/vec3f(.021,.009,.024));
+   p.y+=look.z*brow*(.005*live.y*(1.+side*.2)-.0015*live.x);
+   p.y+=blink.y*.003*live.y*look.z;
+  }
+ }
  if(live.z>.001&&part.x>254.5){
   let m=vec3f(v.point[0],v.point[1],v.point[2])-grin;
   let a=falloff((vec3f(abs(m.x),m.yz)-vec3f(.026,0,.012))/vec3f(.013,.015,.032));
@@ -141,9 +158,9 @@ var<workgroup> joints:array<Pair,64>;
   if(a.fit.w>0.&&part.w>1.5){p=cap(p,a.capAt,a.room,a.fit.w);}
   p+=a.fit.xyz;old=p;
  }else if(kind==4u){
-  p=express(v,part,a.live.xyz,a.grin.xyz);
-  old=express(v,part,a.was.xyz,a.grin.xyz);
-  if(a.fit.w>0.&&part.x>254.5&&part.w>1.5&&part.w<5.5){
+  p=express(v,part,a.live.xyz,a.grin.xyz,a.grip[0],a.beat.xyz);
+  old=express(v,part,a.was.xyz,a.grin.xyz,a.grip[0],a.lastBeat.xyz);
+  if(a.fit.w>0.&&part.x>254.5&&part.w>1.5&&(part.w<5.5||part.w==7.)){
    let room=select(a.room,a.room*vec4f(.93,.93,.92,1),part.w>3.5);
    p=cap(p,a.capAt,room,a.fit.w);old=cap(old,a.capAt,room,a.fit.w);
   }

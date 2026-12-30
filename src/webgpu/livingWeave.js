@@ -76,6 +76,15 @@ export function detail({rgb,rise,tilt},p,uv,of,hem){
  If(k.greaterThan(0).and(far.lessThan(.03)),()=>{
   const h=fall(k,p),seen=step(.012,.03,far).oneMinus()
   rise.assign(h.mul(seen))
+  If(k.equal(1).and(far.lessThan(.009)),()=>{
+   const x=p.x.abs(),a=p.y.add(x.mul(.39)),ripple=grit(p.xy.mul(22)).mul(.008)
+   const elbow=dip(a.sub(.51).div(.071)).mul(step(.18,.25,x))
+   const waist=dip(p.y.sub(.035).div(.063)).mul(step(.24,.15,x))
+   const fold=a.add(ripple).mul(177).sin().mul(elbow).add(p.y.add(ripple,x.mul(.12)).mul(139).sin().mul(waist))
+   const close=step(.009,.003,far)
+   rise.addAssign(fold.mul(.0019,close))
+   rgb.mulAssign(fold.mul(.086,close).add(1))
+  })
   const deep=k.equal(1).select(h.mul(.55/.0047).add(.45),k.equal(3).select(h.div(.0145),k.equal(4).select(h.div(.0085),k.equal(5).select(h.div(.0072),h.div(.0021).add(1)))))
   rgb.mulAssign(mix(1,deep.saturate().mul(.52).add(.7),seen))
  })
@@ -92,6 +101,9 @@ export function detail({rgb,rise,tilt},p,uv,of,hem){
  const d=hem.mul(.04),wide=d.fwidth().max(1e-6),seen=step(.0016,.005,wide).oneMinus()
  If(seen.greaterThan(.01).and(w.lessThan(7)).and(d.lessThan(.03)),()=>{
   const at=w.equal(6).select(.0035,w.equal(5).select(.02,.0085)),seam=dip(d.sub(at).div(wide.mul(.8).max(.0011)))
+  const stitch=uv.x.add(uv.y).mul(of.z,1380).sin().mul(.5).add(.5)
+  rise.addAssign(seam.mul(stitch,.00045,seen))
+  rgb.assign(mix(rgb,vec3(.48,.38,.26),seen.mul(stitch,seam,.24)))
   rise.addAssign(step(0,.0022,d).mul(.0011,step(at.sub(.001),at.add(.0012),d).oneMinus()).sub(seam.mul(.0006)).mul(seen))
   rgb.mulAssign(seen.mul(seam.mul(.34).add(step(0,wide.max(.0016),d).oneMinus().mul(.2))).oneMinus())
  })
