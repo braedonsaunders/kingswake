@@ -123,8 +123,9 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     const u=coords.x.sub(.5).toVar()
     const away_=vec2(cosNode(a),sinNode(a)).mul(sub(1,mid)).toVar()
     axis.assign(vec2(sinNode(a).negate(),cosNode(a)))
-    card.assign(vec3(axis.x.mul(u).mul(.74),position.y.mul(mix(.66,1,mid)),axis.y.mul(u).mul(.74)))
-    shift.assign(away_.mul(sub(.22,mul(.14,position.y))))
+    const reach=driftSeed.mul(.54).add(.5)
+    card.assign(vec3(axis.x.mul(u).mul(.69),position.y.mul(mix(reach,.84,mid)),axis.y.mul(u).mul(.69)))
+    shift.assign(away_.mul(reach,mul(.22,position.y).add(.1)))
    }).Else(()=>{
     If(petal.greaterThan(sides.sub(.5)),()=>{
      growth.assign(0)

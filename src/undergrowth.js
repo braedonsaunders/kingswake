@@ -120,6 +120,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   // spaces below the old pines. Let the bare points interrupt it.
   if(bush){
    if(pick>cover*(.54+.38*damp))return false
+   // The lowest cracks carry trailing juniper. A spruce needs
+   // shelter above the reach of the spring wash.
+   if(y<1.65&&edgeM<8)return say(juniper,.29+.52*scale,1.43+1.8*damp,.81+.26*patch)
    if(earth>.35&&pick<.36&&y>.23){
     const h=1.2+3.6*scale
     return say(tint<.37?spruce:pine,h,h*(.81+.56*damp),.58+.27*patch)

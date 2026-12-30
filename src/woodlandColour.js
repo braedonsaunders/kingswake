@@ -14,8 +14,8 @@ export function spread(n){
 // Multipliers for the photographed sprays, in treeNames order. The old white
 // pine and the younger red pine have the same olive cast in the sun.
 export const summer=[
- [1.31,1.16,.88],[1.47,1.25,.64],[1.43,1.2,.67],[.82,.83,1.48],
- [1.27,1.09,.82],[1.18,.97,1.19],[1.12,.93,1.23],[.88,.85,1.39],
+ [1.29,1.16,.84],[1.42,1.38,.69],[1.4,1.36,.7],[.82,.83,1.48],
+ [1.21,1.12,.91],[1.18,.97,1.19],[1.12,.93,1.23],[.88,.85,1.39],
  [1.24,.97,.92],[1.09,.97,1.33],[1.09,.92,1.21],[.94,.88,1.27],
  [1.25,1.09,.8],[1.36,.87,1.08],[1.06,.95,1.26],[1.03,.94,1.22]
 ]
@@ -34,7 +34,7 @@ export function treeDye(form,angle,tone){
  // Orientation survives every level, even the byte in the aerial view.
  // Use it to keep a few rusty crowns on the same pines at any distance.
  const pine=form.mod(4).equal(0)
- const live=dyes.element(int(form.clamp(0,15))).mul(vec3(.29,.11,-.21).mul(amber,pine.select(.38,1)).add(1))
+ const live=dyes.element(int(form.clamp(0,15))).mul(vec3(.29,.11,-.21).mul(amber,pine.select(.44,.56)).add(1))
  return pine.and(angle.lessThan(rustAngle)).select(vec3(1.58,.9,.68),live)
 }
 export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
