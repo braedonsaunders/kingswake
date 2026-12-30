@@ -85,7 +85,10 @@ export function windWaves(u){
    slope.subAssign(a.world(coarse.xy).mul(beyond,.82).add(b.world(broad.xy).mul(beyond,.51)))
    // Stretch worn breakers along the wind. A gust opens several rows at
    // once, leaving wide patches of clear water between them from the air.
-   const streak=spectrum.sample(rows.mul(vec2(1/256,5/256))).depth(1).level(footprint.mul(.6).max(1).log2()).z
+   // At a distance one pixel spans many short breaking crests. The
+   // third channel holds their mean coverage in every mip.
+   const footprintAlong=max(footprint.mul(n*3/256),r.mul(n/32768))
+   const streak=spectrum.sample(rows.mul(vec2(1/256,5/256))).depth(1).level(footprintAlong.max(1).log2()).z
    foam.addAssign(beyond.mul(coarse.z.add(broad.z).mul(.19).add(streak.mul(1.37))))
   })
   const power=min(1.14,gain.mul(3)).mul(ice.oneMinus(),river.oneMinus())

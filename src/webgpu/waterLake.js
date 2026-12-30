@@ -572,6 +572,11 @@ export function lakeMaterial(u,quality,cast){
    const web=mix(max(net.r.mul(.83),net.g),max(net.b,net.r.mul(.72)),thickness)
    const fresh=smoothstep(.62,1.38,web.add(thickness.mul(.91))).mul(thickness.mul(.49).add(.51))
    const cap=fresh.mul(smoothstep(.015,.19,white),smoothstep(42,380,range).mul(.71).oneMinus()).toVar()
+   // Once the gaps between caps are smaller than a pixel, retain the
+   // fraction covered. Cutting the filtered mask again leaves isolated dots.
+   const distant=smoothstep(60,215,range)
+   const coverage=chop.foam.mul(1.12).add(breaker.mul(.39)).mul(cluster,patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus())
+   cap.assign(mix(cap,coverage.mul(smoothstep(210,850,range).mul(.58).oneMinus()).saturate(),distant))
    // Within a few steps distinguish the bubbles from the gaps between
    // clumps. Two sizes drift apart, leaving holes only in a thinning edge.
    const close=smoothstep(2.8,6,range).oneMinus()
@@ -588,7 +593,7 @@ export function lakeMaterial(u,quality,cast){
     const shade=max(sheet,thickness).mul(close,sunlit.mul(.11).add(.12))
     colour.mulAssign(shade.oneMinus())
    })
-   const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),fresh)
+   const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),mix(fresh,.72,distant))
     .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),mix(net.r.mul(.32).add(.83),fleck,close))
    colour.assign(mix(colour,spray,cap))
    If(foam.greaterThan(0).or(trail.r.greaterThan(0)),()=>{
