@@ -53,7 +53,7 @@ export function bilge(root,geometry,material,land){
   drops.count=0
   if(water){
    const f=water/100,k=1-exp(-dt*6)
-   flow.x=.006+.104*f
+   flow.x=.003+.161*f
    flow.y+=(.135*tanh(-roll*8+.27*sin(4.7*t))-flow.y)*k
    flow.z+=(.058*tanh(pitch*8+.39*sin(3.4*t))-flow.z)*k
    flow.w=t
