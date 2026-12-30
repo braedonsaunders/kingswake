@@ -85,19 +85,25 @@ const tipWidth=[.92,.79,.89,.84,.92,.84,.84,.78,.7,1,.89,1,.94,.67,.94,.88]
 const rolled=(side,roll)=>side.clone().multiplyScalar(cos(roll)).addScaledVector(up,sin(roll))
 // plain: the same spray in the plainer model, [to, across, width, bow, steps], or
 // nothing where that one does without it and it draws in to its twig.
-export function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,sag=0,plain){
+export function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,sag=0,plain,base=from){
  const q=V(),own=V(),P=V()
- const set=(point,to,across,width,bow,steps,t,edge)=>{
+ const set=(point,to,across,width,bow,steps,t,edge,start=from)=>{
   // Between two rungs a card is flat.
   const lo=Math.floor(t*steps+1e-6)/steps,hi=min(1,lo+1/steps),f=hi>lo?(t-lo)/(hi-lo):0,at=u=>4*bow*u*(1-u)-(sag?width*sag*u*u:0)
-  point.lerpVectors(from,to,t).addScaledVector(across,.5*edge*width);point.y+=at(lo)*(1-f)+at(hi)*f;return point
+  point.lerpVectors(start,to,t).addScaledVector(across,.5*edge*width);point.y+=at(lo)*(1-f)+at(hi)*f;return point
  }
  // Cut away the clear corners of each spray sheet. A straight taper
  // lands every rung on the same edge as the next plainer model.
+ // Fold the two sides down from the midrib. At the next distance
+ // the middle vertices lie on the old flat rungs again.
+ const ridge=crown.close&&from.y<8.5&&steps>1
  for(let j=0;j<=steps;j++){
   const t=j/steps,side=1+(tipWidth[form]-1)*t
-  for(const edge of [-side,side]){
+  for(const edge of ridge?[-side,0,side]:[-side,side]){
    const point=set(V(),to,across,width,bow,steps,t,edge)
+   if(ridge&&edge){
+    point.y-=width*(.09+.08*sin(t*3.14)+.055*edge*sin(from.y*9))
+   }
    q.set((point.x-crown.x)/crown.r,(point.y-crown.y)/crown.h,(point.z-crown.z)/crown.r)
    const deep=min(1.15,q.length())
    own.subVectors(point,clump);const near=own.length();own.multiplyScalar(1/max(.2,near))
@@ -108,9 +114,9 @@ export function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown
    // Use the same crown and bough coordinates on all three models.
    const sun=.43*t+.34*hollow+.23*roof-crown.mean,[red,green,blue]=crown.tint
    const tint=[red*(1+.31*sun),green*(1+.12*sun),blue*(1-.14*sun)]
-   g.vertex(point,n,...bough(form,.5+edge*.5,t),shade*(.66+.44*t)*(crown.d+(1.2-crown.d)*hollow)*(.66+.46*roof),tint,plain===undefined?null:plain?set(P,...plain,t,edge):P.copy(from))
+   g.vertex(point,n,...bough(form,.5+edge*.5,t),shade*(.66+.44*t)*(crown.d+(1.2-crown.d)*hollow)*(.66+.46*roof),tint,plain===undefined?null:plain?set(P,...plain,t,edge,base):P.copy(from))
   }
-  if(j)g.join(2)
+  if(j)g.join(ridge?3:2)
  }
 }
 
@@ -187,11 +193,13 @@ export function shape(form,level,twigs,spray=branchCard){
  const foot=streetRandom(609+form)
  if(close)for(let i=0;i<7;i++){
   const a=tau*i/7+foot()*.34
-  const L=baseRadius*(1.66+foot()*2.43)
+  const L=baseRadius*(2.65+foot()*3.17)
   const bend=foot()*.67-.33
   const v=(d,y,s)=>V(d*cos(a+s),y,d*sin(a+s))
-  tube(wood,[v(baseRadius*.58,.45,0),v(baseRadius*1.15,.23,0),v(L*.81,.037,bend),v(L,-.46,bend*.8)],
-   [.47,.44,.24,.079].map(k=>k*baseRadius),5,.87,false,true,own?.bark,gone)
+  tube(wood,[v(baseRadius*.58,.45,0),v(baseRadius*1.15,.23,0),v(L*.68,.063,bend),v(L*.91,-.035,bend*.65),v(L,-.66,bend*.8)],
+   [.49,.45,.26,.145,.057].map(k=>k*baseRadius),5,.87,false,true,own?.bark,gone)
+  if(i%2===0)tube(wood,[v(L*.68,.063,bend),v(L*.84,.014,bend+.24),v(L*.96,-.49,bend+.34)],
+   [.19,.109,.042].map(k=>k*baseRadius),4,.82,false,true,own?.bark,gone)
  }
  const roots=wood.mark()
  // A snag has lost its leader. Leave splinters on the break and
@@ -217,6 +225,10 @@ export function shape(form,level,twigs,spray=branchCard){
   const y=1.67+foot()*(own?own.low-1:pine?4.6:1.49),a=j*2.38,long=own?1.6:1
   const mid=spine(y).add(V(cos(a)*.56*long,foot()*.54-.21,sin(a)*.56*long))
   tube(wood,[spine(y),mid,mid.clone().add(V(cos(a)*.24*long,foot()*.43-.27,sin(a)*.24*long))],[.108,.056,.019].map(k=>k*(own?.6:1)),4,.77,false,true,own?.bark,gone)
+  if(j%3!==1){
+   const twig=mid.clone().add(V(cos(a+.65)*.33,.17*sin(a*7),sin(a+.65)*.33))
+   tube(wood,[mid,twig,twig.clone().add(V(.11*cos(a),.13,.13*sin(a)))],[.032,.018,.004],3,.86,false,true,own?.bark,gone)
+  }
  }
  const bend=vase?[0,.3,.6,.92]:[0,.49,.87]
  const count=own?.count??(hardwood?22:pine?49:68)
@@ -226,7 +238,7 @@ export function shape(form,level,twigs,spray=branchCard){
  // Wide, flat sprays have more of their area at the tips. Centre the
  // colour shift on their own mean so a tree keeps its colour as it folds.
  const mean=hardwood?(close?.68:.70):(close?.7:.78)
- const crown={mean,tint:summer[own?.sheet??form],x:middle.x,y:middle.y-(hardwood?.4:1.6),z:middle.z,h:(highest-lowest)/2+(hardwood?.7:1.9),
+ const crown={close:close&&spray===branchCard,mean,tint:summer[own?.sheet??form],x:middle.x,y:middle.y-(hardwood?.4:1.6),z:middle.z,h:(highest-lowest)/2+(hardwood?.7:1.9),
   r:own?.r?own.r:hardwood?(vase?5.4:birch?3.3:4.5)*(own?1:1):pine?3.9:fir?3:2.4,...hardwood?{k:.72,c:.62,u:.2,d:.55}:{k:.5,c:.55,u:.42,d:tiered?.78:.42}}
  for(let j=0;j<count;j++){
   const f=j/count
@@ -301,13 +313,21 @@ export function shape(form,level,twigs,spray=branchCard){
   }else{
    const size=(.74+.47*radius)*(tiered?.94:own?.size??1)*(1-.34*crest)
    const main=l=>l||j%2===0||own||fir,whole=at(1.12),broad=rolled(side,tilt),like=l=>[whole,broad,size*(l===2?1:l===0?own||fir?1.42:1.95:1.24),bow,l===2?3:1]
-   if(main(level))spray(leaves,from,whole,broad,out,like(level)[2],bow,sheet,light,like(level)[4],crown,clump,0,folds?main(further)?like(further):null:undefined)
+   // Only the tips of a low pine carry needles. Split the long limb
+   // into short sprays growing from the same curve as the bare wood.
+   const tuft=crown.close&&tiered&&y<8.5
+   if(main(level))spray(leaves,tuft?at(.42):from,whole,broad,out,like(level)[2]*(tuft?.79:1),tuft?bow*.38:bow,sheet,light,like(level)[4],crown,clump,0,folds?main(further)?like(further):null:undefined,from)
    if(!dead)for(const dir of [-1,1]){
     const end=at(.83+r()*.23).addScaledVector(side,dir*size*.45)
     end.y+=tiered?r()*.36-.08:r()*.77-.21
     if(fir)end.y+=.2
+    if(tuft){
+     const fork=at(.68+.07*dir).addScaledVector(side,dir*size*.39)
+     fork.y+=.18*sin(5*a)
+     spray(leaves,at(.16),fork,rolled(side,tilt-dir*.64),out,size*.55,bow*.26,sheet,light*.83,1,crown,clump,0,null)
+    }
     const has=l=>l===2||l===1&&(j+(dir>0?1:0))%2===0
-    if(has(level)){const flat=rolled(side,tilt+dir*1.19);spray(leaves,at(.21),end,flat,out,size*.86,bow*.65,sheet,light*(fir?1.33:1.13),close?2:1,crown,clump,0,folds?has(further)?[end,flat,size*.86,bow*.65,1]:null:undefined)}
+    if(has(level)){const flat=rolled(side,tilt+dir*1.19);spray(leaves,at(tuft?.52:.21),end,flat,out,size*(tuft?.67:.86),bow*(tuft?.21:.65),sheet,light*(fir?1.33:1.13),close?2:1,crown,clump,0,folds?has(further)?[end,flat,size*.86,bow*.65,1]:null:undefined,at(.21))}
    }
   }
  }
@@ -321,7 +341,10 @@ export function shape(form,level,twigs,spray=branchCard){
  // A young sapling bends out of the way, stem and all.
  const bough=new Float32Array(body.attributes.position.count)
  if(form>=16)bough.fill(1)
- else for(let i=roots;i<body.index.count;i++)bough[body.index.array[i]]=1
+ else{
+  for(let i=trunk;i<roots;i++)bough[body.index.array[i]]=-1
+  for(let i=roots;i<body.index.count;i++)bough[body.index.array[i]]=1
+ }
  body.setAttribute('bough',new T.BufferAttribute(bough,1))
  if(close){
   // The crown detaches at ring three. Root fans are separate tubes,
