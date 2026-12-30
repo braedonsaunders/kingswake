@@ -15,11 +15,15 @@ export function airUniforms(u,weather){
  const direction=new T.Vector3()
  Object.assign(u,{room:uniform(0,'int'),at:uniform(new T.Vector3()),waterEye:uniform(new T.Vector3()),disk:uniform(new T.Vector3()),
   radiance:uniform(new T.Color()),wallTint:uniform(new T.Color()),wallWet:uniform(0),wall:uniform(new T.Vector4()),
-  drift:uniform(0),wander:uniform(0),gold:uniform(0),field:texture(weather.turbulence.value)})
+  drift:uniform(0),wander:uniform(0),gold:uniform(0),silt:uniform(0),field:texture(weather.turbulence.value)})
  return camera=>{
   const {x,y,z}=camera.position,m=camera.projectionMatrix.elements
   u.room.value=roomAt(camera.position,lightData)
   u.at.value.copy(camera.position);u.waterEye.value.set(x%128,y,z%128)
+  // The surface already knows the river mouths and the reach of open
+  // water through the reeds. A still day on the open lake stays clear.
+  const river=weather.downstream?.value.length()??0,bay=weather.calm?.value??0
+  u.silt.value=T.MathUtils.smoothstep(Math.max(river,bay),.38,.8)
   u.drift.value=weather.drift.value;u.wander.value=weather.wander?.value??0;u.gold.value=weather.gold.value
   u.radiance.value.copy(weather.radiance.value)
   if(weather.wall)u.wall.value.copy(weather.wall.value)
@@ -219,13 +223,12 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
   })
   If(z.greaterThan(0),()=>{
    const up=smoothstep(-.62,.88,ray.y),face=max(0,dot(ray,s))
-   // Looking up shortens the path through the tea-coloured water.
-   // The first few metres return blue-green light. Only a long
-   // path through the suspended silt takes on the colour of tea.
+   // Keep the first six metres clear even in a sheltered bay.
    const far=smoothstep(6,15,d)
    const clearWater=mix(vec3(.006,.062,.076),vec3(.077,.43,.39),up)
+   const lake=mix(vec3(.002,.047,.063),vec3(.019,.36,.37),up)
    const silt=mix(vec3(.012,.056,.049),vec3(.17,.345,.215),up)
-   const milk=mix(clearWater,silt,far).mul(day)
+   const milk=mix(clearWater,mix(lake,silt,u.silt),far).mul(day)
    const scatter=milk.add(sunbeam.mul(.15,face.pow(5))).mul(deep.mul(-.19).exp()).add(vec3(.002,.004,.003))
    const murk=smoothstep(.4,8,down.add(deep).mul(.5)).mul(.62).add(.71)
    const optical=max(0,d.sub(.44)).mul(murk,smoothstep(.1,1.3,down).mul(.54).add(.46))
