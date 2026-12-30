@@ -26,6 +26,9 @@ export function initFactions(world){
    if(e.broken&&c.id===f.seat)s.beaten=true
    return !e.cleared&&!e.retired
   }).length
+  // Some older lakes already cleared the whole district. There is no
+  // remaining camp there to trigger the last victory on a later tick.
+  if(!s.held&&!s.gone)disband(world,f)
  }
  for(const e of w.province.enemies){
   const c=camps.find(o=>o.id===e.group)
@@ -133,8 +136,12 @@ export function taken(game,c,p){
  if(f.seat===c.id)s.beaten=true
  const district=districts.get(f.id)
  if(!district.every(o=>v.encounters[o.id].broken||v.encounters[o.id].retired))return
- s.gone=true;s.held=s.men=s.stores=0;s.fell=floor(w.time/DAY)+1;s.by=p.id
- const held=district.concat(camps.filter(o=>v.encounters[o.id].garrison===f.id))
+ disband(world,f,p)
+}
+function disband(world,f,p){
+ const {w}=world,v=w.province,s=w.factions[f.id]
+ s.gone=true;s.held=s.men=s.stores=0;s.fell=floor(w.time/DAY)+1
+ const held=districts.get(f.id).concat(camps.filter(o=>v.encounters[o.id].garrison===f.id))
  for(const o of held){
   const e=v.encounters[o.id]
   // Leave unopened chests and bound prisoners in place.
@@ -142,6 +149,8 @@ export function taken(game,c,p){
   e.cleared=e.spawned=true;e.due=0;delete e.back
  }
  v.enemies=v.enemies.filter(e=>!held.some(o=>o.id===e.group))
+ if(!p)return
+ s.by=p.id
  world.msg(f.name+' have fallen. The roads are open. Their colours belong to the lake.','victory')
  world.emit({type:'hold',op:'raid',ev:'fallen',faction:f.id,day:s.fell,by:p.id})
 }

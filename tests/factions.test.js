@@ -241,3 +241,17 @@ test('taking down the handler lets the yard dog escape',()=>{
  world.w.time+=.1;step()
  assert.ok(dog.fled&&dog.hp>0&&!dog.wind)
 })
+
+test('a district cleared on an older lake does not need a second last battle',()=>{
+ const old=new World().save()
+ delete old.w.factions
+ for(const c of camps)if(c.faction==='chain'){
+  old.w.province.encounters[c.id]={cleared:true,looted:false,back:500}
+ }
+ const restored=new World(old),v=restored.w.province
+ assert.ok(restored.w.factions.chain.gone)
+ const seat=v.encounters['den-mouth']
+ assert.equal(seat.looted,false)
+ assert.equal(seat.back,undefined)
+ assert.ok(seat.spawned)
+})
