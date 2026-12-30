@@ -136,7 +136,7 @@ test('server and client agree on floor and ceiling across 20,000 random spots in
   }
   assert.equal(found,10000,`found 10,000 open spots in ${c.id}`)
  }
- assert.equal(total,20000)
+ assert.equal(total,10000*caves.length)
  meshFloorErrs.sort((a,b)=>a-b);meshCeilErrs.sort((a,b)=>a-b)
  const fP50=meshFloorErrs[floor(meshFloorErrs.length*.5)],cP50=meshCeilErrs[floor(meshCeilErrs.length*.5)]
  t.diagnostic(`20,000 spots server/client exact match (0.000m); mesh vs SDF (${meshChecked} spots): floor p50=${fP50.toFixed(3)}m, ceil p50=${cP50.toFixed(3)}m`)

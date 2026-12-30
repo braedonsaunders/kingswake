@@ -1,14 +1,16 @@
+import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
 import {walkingFactor} from '../shared/medicine.js'
-import {landOnDeck} from './decks.js'
+import {landOnDeck,transfer} from './decks.js'
 import {launchSpeed,rise} from '../shared/leap.js'
 import {footPace,posture} from '../shared/posture.js'
 import {takeShip} from './flotilla.js'
 import {gangway,dockStep,besidePier} from '../shared/gangway.js'
 import {townAt,walkable,nearbyGround} from '../shared/lakeside.js'
 import {burden} from '../shared/goods.js'
-import {rungOf,climb,dismount} from '../shared/ladders.js'
+import {rungOf,climb,dismount,progress,ridePace} from '../shared/ladders.js'
+import {crossesGate} from '../shared/roads.js'
 import {welcomeAboard} from './firstLight.js'
 
 // Whoever walks knows where they are. Their own browser has the ground, the
@@ -40,22 +42,23 @@ export function allowance(world,p,rate,boat=false){
 export function correct(world,p,reason,boat){
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:p.atYard,correction:reason,boat})
 }
-// On a ladder there is only up and down.
+// A rider sends only distance along the line the server built.
 function rung(world,p,a){
  const q=p.travel,land=world.w.province,chart=world.atlas,l=rungOf(land,chart,q)
  if(!l){delete q.rung;return correct(world,p,'ladder')}
  if(![a.rung,a.yaw,a.pitch].every(Number.isFinite))return
- const credit=allowance(world,p,3.6),d=Math.abs(a.rung-q.y);if(d>credit.limit+.3)return correct(world,p,'speed')
- credit.spend(d);p.guard=p.aim=false;climb(q,a.rung-q.y)
+ const credit=allowance(world,p,ridePace(l)||3.6),d=Math.abs(a.rung-progress(q));if(d>credit.limit+.3)return correct(world,p,'speed')
+ credit.spend(d);p.guard=p.aim=false;climb(q,a.rung-progress(q))
+ if(ridePace(l))l.b.at=progress(q)
  Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch)),steps:q.steps+d})
- if(a.off==='top'&&q.y>l.y1-.06||a.off==='foot'&&q.y<l.y0+.06)dismount(chart,land,q,l,a.off)
+ if(a.off==='top'&&progress(q)>l.y1-.06||a.off==='foot'&&progress(q)<l.y0+.06)dismount(chart,land,q,l,a.off)
 }
 // Follow them step by step, with depth and height, the way they went: up a
 // gangplank, over a lip, into the water. A curved stride around a post is not
 // the chord between two messages, so a step that fails is looked at again,
 // closer. Where the lake cannot follow at all, see `stand`.
 const jumps=new WeakMap(),pace=.19,closer=.06
-function tread(dock,chart,land,from,X,Z,toDepth,locked,stride,up=0){
+function tread(dock,chart,land,from,X,Z,toDepth,locked,stride,up=0,flight){
  const q={...from},u=q.x,v=q.z,depth=q.depth||0
  // Standing still is allowed everywhere.
  if(X===u&&Z===v&&toDepth===depth)return q
@@ -64,7 +67,8 @@ function tread(dock,chart,land,from,X,Z,toDepth,locked,stride,up=0){
  for(let i=1;i<=steps;i++){
   q.depth=depth+(toDepth-depth)*i/steps
   const xx=i===steps?X:u+dx*i/steps,zz=i===steps?Z:v+dz*i/steps
-  if(!dockStep(dock,q,xx,zz,locked)&&!walkable(chart,q,xx,zz,land))return null
+  if(!dockStep(dock,q,xx,zz,locked,flight)&&!walkable(chart,q,xx,zz,land))return null
+  if(q.fall)return q
  }
  if(up)q.lift-=up
  return q
@@ -90,7 +94,7 @@ function footing(chart,land,q,y){
 // Our feet could not follow theirs. They are there all the same. Only what is
 // under them has to be worked out.
 function stand(chart,land,q,X,Z,y,depth,on){
- const at={...q,x:X,z:Z,y:Number.isFinite(y)?Math.max(-12,Math.min(200,y)):q.y,depth,lift:0}
+ const at={...q,x:X,z:Z,y:Number.isFinite(y)?Math.max(BEDROCK,Math.min(200,y)):q.y,depth,lift:0}
  delete at.gang;delete at.aboard
  if(on)return Object.assign(at,{gang:on==='gang',aboard:on==='aboard',swim:false,depth:0})
  walkable(chart,at,X,Z,land)
@@ -118,6 +122,9 @@ export function walkTo(world,p,a,locked){
  const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:rate*walkingFactor(p))
  let d=0,from=q;for(const e of way){d+=Math.hypot(e[0]-(from.x??from[0]),e[1]-(from.z??from[1]));from=e}
  if(d>credit.limit+.12)return correct(world,p,'speed')
+ // The permissive fallback for a missed step must not put a traveller
+ // on the other side of the keeper's arm.
+ if(crossesGate(q,{x,z,y:q.y},world.w))return correct(world,p,'bridge')
  let next={...q,posture:target}
  const ship=besidePier(chart,land,p,q,p.ships),dock=gangway(chart,land,ship),on=ship&&['gang','aboard'].includes(a.on)?a.on:''
  const now=world.standing?performance.now()*.001:world.w.time
@@ -134,7 +141,13 @@ export function walkTo(world,p,a,locked){
   }else{next.lift=0;if(arc)arc={...arc,t:1}}
   const depth=next.swim&&Number.isFinite(h)?Math.min(10,Math.max(0,h)):0
   const up=arc&&now-arc.start<1.6?.16:0
-  const to=tread(dock,chart,land,next,X,Z,depth,locked,pace)||tread(dock,chart,land,next,X,Z,depth,locked,closer,up)||round(dock,chart,land,next,X,Z,depth,locked,up)
+  const flight=next.aboard&&t&&Array.isArray(a.offRail)?[a.offRail[0],a.offRail[1],t]:null
+  const to=tread(dock,chart,land,next,X,Z,depth,locked,pace,0,flight)||tread(dock,chart,land,next,X,Z,depth,locked,closer,up)||round(dock,chart,land,next,X,Z,depth,locked,up)
+  if(to?.fall){
+   credit.spend(d)
+   p.travel={...to,yaw,pitch,steps:q.steps+d}
+   return transfer(world,p)
+  }
   if(to&&Math.hypot(to.x-X,to.z-Z)<=.08){next=to;continue}
   if(next.cave||hollow(X,next.y,Z))return correct(world,p,'rock')
   const town=townAt(chart,x,z),shop=shopAt(town,{x,z,y:q.y})
@@ -142,6 +155,7 @@ export function walkTo(world,p,a,locked){
   next=stand(chart,land,next,x,z,a.y,depth,on)
   break
  }
+ if(a.offRail)return correct(world,p,'rail')
  // On the ship or beside her: they are standing on it, we are only reckoning.
  if(typeof a.on==='string'&&(next.aboard?'aboard':next.gang?'gang':'')!==on)next=stand(chart,land,next,x,z,a.y,next.depth,on)
  if(arc&&arc.t>.38&&arc.t<.8&&!next.aboard&&!next.gang&&!next.swim&&

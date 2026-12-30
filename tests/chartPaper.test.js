@@ -1,6 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {lettering} from '../src/chartPaper.js'
+import {chartPaper,lettering,chartRatio} from '../src/chartPaper.js'
+
+test('the chart backs each CSS pixel with at most one on Low, or one and a half up to 2560',()=>{
+ assert.equal(chartRatio(1920,true,2),1)
+ assert.equal(chartRatio(1440,false,2),1.5)
+ assert.equal(chartRatio(1920,false,2)*1920,2560)
+ assert.equal(chartRatio(3840,true,2)*3840,2560)
+ assert.equal(chartRatio(1280,false,1),1)
+})
 
 test('the names and the ships follow the paper under the pointer, including the last wheel step',()=>{
  const context={setTransform(){},clearRect(){}},layers=[]
@@ -9,7 +17,7 @@ test('the names and the ships follow the paper under the pointer, including the 
  try{
   const view={width:1400,height:800,x:200,z:-120,scale:.5}
   const sheet=lettering(canvas)
-  const {mx,my}=sheet.start(view,2)
+  const {mx,my}=sheet.start(view,chartRatio(view.width,false,2))
   const name={x:755+mx,y:420+my,w:60},contacts=[]
   let prints=0
   sheet.finish(view,[name],contacts,(_,x)=>{
@@ -35,6 +43,89 @@ test('the names and the ships follow the paper under the pointer, including the 
   assert(sheet.reuse(view,520))
   assert.equal(name.x,755)
   assert.equal(name.w,60)
+  assert(layers[0].width<=2560)
+  const far={...view,x:3000,scale:3}
+  assert(sheet.reuse(far,700))
+  assert(sheet.moving(819))
+  assert.equal(sheet.reuse(far,820),false)
+  assert.equal(sheet.moving(820),false)
+  assert.equal(prints,2)
   assert.equal(prints,2)
  }finally{delete globalThis.document}
+})
+
+test('only the newest chart sheet reaches the glass and the names get a frame of their own',()=>{
+ const shown=[],posted=[],closed=[],parent={}
+ let worker
+ const paperCanvas=()=>({
+  style:{},
+  getContext:()=>({transferFromImageBitmap:image=>shown.push(image.id)}),
+  after(other){other.parentNode=parent}
+ })
+ globalThis.OffscreenCanvas=class{transferToImageBitmap(){}}
+ globalThis.Worker=class{
+  constructor(){worker=this}
+  postMessage(data){if(data.view)posted.push(data.view)}
+ }
+ globalThis.document={createElement:paperCanvas}
+ try{
+  const sheet=chartPaper({}),canvas={parentNode:parent,before(c){c.parentNode=parent}}
+  const view={width:1280,height:720,scale:.05,x:0,z:0}
+  const send=id=>worker.onmessage({data:{overview:id===0,view:posted.at(-1)||view,image:{id,width:1800,height:1000,close(){closed.push(id)}}}})
+  send(0)
+  sheet.show(canvas,view,1)
+  send(1)
+  sheet.show(canvas,view,1,true)
+  assert.deepEqual(shown,[0])
+  send(2)
+  assert.deepEqual(closed,[1])
+  sheet.show(canvas,view,1)
+  const first=canvas.detail.canvas
+  sheet.show(canvas,{...view,x:1800},1)
+  assert.equal(posted.length,1)
+  const far={...view,x:16000}
+  sheet.show(canvas,far,1,false,true)
+  assert.equal(posted.length,1)
+  sheet.show(canvas,far,1)
+  assert.equal(posted.length,2)
+  send(3)
+  sheet.show(canvas,far,1)
+  assert.equal(first,canvas.detail.canvas)
+  assert.deepEqual(shown,[0,2,3])
+ }finally{
+  delete globalThis.Worker
+  delete globalThis.OffscreenCanvas
+  delete globalThis.document
+ }
+})
+
+test('moving the chart holds queued uploads until the last movement settles',async t=>{
+ const {pauseUploads,queueUpload,sliceUploads}=await import('../src/surfaces.js')
+ const frames=[],done=[],raf=globalThis.requestAnimationFrame
+ let now=0
+ t.mock.method(performance,'now',()=>now)
+ t.mock.timers.enable({apis:['setTimeout']})
+ globalThis.requestAnimationFrame=f=>frames.push(f)
+ t.after(()=>{
+  sliceUploads(false)
+  if(raf)globalThis.requestAnimationFrame=raf;else delete globalThis.requestAnimationFrame
+ })
+ sliceUploads()
+ queueUpload(()=>done.push('first'))
+ pauseUploads()
+ frames.shift()()
+ assert.deepEqual(done,[])
+ now=90
+ t.mock.timers.tick(90)
+ pauseUploads()
+ queueUpload(()=>done.push('second'))
+ now=120
+ t.mock.timers.tick(30)
+ frames.shift()()
+ assert.deepEqual(done,[])
+ now=210
+ t.mock.timers.tick(90)
+ frames.shift()()
+ assert.deepEqual(done,['first','second'])
+ assert.equal(frames.length,0)
 })

@@ -8,7 +8,6 @@ import {driveMenu,leaveMenu,menuHas,point} from './padMenu.js'
 import {wheel} from './padWheel.js'
 import {signs,diagram} from './padArt.js'
 import {turnShelf,turnItem,turnPage,turnStuff,stuff} from './buildBook.js'
-import {strokes} from '../shared/rules.js'
 import {waters} from '../shared/cards.js'
 import {shipmates,helmOf} from '../shared/crewmates.js'
 // What each button means on each page. The hands do the same things they do for
@@ -114,7 +113,10 @@ export function makePad(g,h){
   if(!swim&&!glass&&pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
   for(const [k,d]of [['prev',-1],['next',1]])if(k==='prev'&&!glass?pad.tap(k,195):pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
-  if(pad.hit('food'))h.press(spade?'KeyR':'KeyQ')
+  if(spade){
+   if(pad.held('food')>=300){pad.take('food');g.mineStroke();pad.rumble(.1,.25,50)}
+   else if(pad.tap('food',300))h.press('KeyR')
+  }else if(pad.hit('food'))h.press('KeyQ')
   if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')
   if(pad.hit('quests'))h.press(spade?'BracketRight':'KeyL')
   if(pad.hit('survey'))h.press('KeyB')

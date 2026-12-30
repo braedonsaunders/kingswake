@@ -1,6 +1,13 @@
 import * as T from 'three/webgpu'
 import {brushAt,heading} from '../shared/rules.js'
-import {square} from '../shared/lakeside.js'
+import {Mason,brass,pigments,tau} from './portsMason.js'
+import {lathe,hash} from './timbers.js'
+import {mineSurface,undergroundStream,seep,wetLine,castIron} from './webgpu/mineRock.js'
+import {trackDistance,freightAt} from '../shared/mineWorks.js'
+import {mineCrew} from './mineCrew.js'
+import {chambers} from './mineChambers.js'
+import {inPool} from '../shared/mineWater.js'
+import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
 import {eyes} from '../shared/posture.js'
 
 // Foot collision tests the centre of the body. The whole near rectangle
@@ -63,7 +70,8 @@ export function mineView(chart){
    low=Math.min(low,h);high=Math.max(high,h)
   }
   const lo=Math.max(low-.4,e.lo??e.y-e.r),hi=Math.min(high+.4,e.hi??e.y+e.r)
-  const hole=lo>hi?null:new T.Sphere(new T.Vector3(e.x,(lo+hi)/2,e.z),Math.hypot(e.r,(hi-lo)/2)+.25)
+  // A break under the lake admits water, not a view of the trees.
+  const hole=lo>hi||high<-.05&&chart.source.water?.(e.x,e.z)?null:new T.Sphere(new T.Vector3(e.x,(lo+hi)/2,e.z),Math.hypot(e.r,(hi-lo)/2)+.25)
   openings.set(e,hole)
   return hole
  }
@@ -77,10 +85,9 @@ export function mineView(chart){
     if(cuts)for(const e of cuts){
      if(e.fill||seen.has(e))continue
      seen.add(e)
-     // A longer passage can run out of this neighbourhood. Treat
-     // its last cut as a possible way out until we walk closer.
-     const far=Math.max(Math.abs(e.x-p.x),Math.abs(e.z-p.z))>=61
-     const door=far?new T.Sphere(new T.Vector3(e.x,e.hi===undefined?e.y:(e.lo+e.hi)/2,e.z),e.hi===undefined?e.r:Math.hypot(e.r,(e.hi-e.lo)/2)):exit(e)
+     // The last visible stroke of a long gallery is still underground.
+     // Only an actual breach inside the loaded stone can reveal the lake.
+     const door=exit(e)
      if(door)doors.push(door)
     }
    }
@@ -88,7 +95,7 @@ export function mineView(chart){
   camera.updateMatrixWorld()
   look.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
   for(const door of doors){
-   if(!look.intersectsSphere(door))continue
+   if(!look.intersectsSphere(door)||p.distanceTo(door.center)>door.radius+36)continue
    const distance=p.distanceTo(door.center)
    if(distance<=door.radius)return false
    let shut=false
@@ -118,7 +125,8 @@ export function gauge(scene,t){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(ticks,3))
  const arms=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xffeac2,transparent:true,opacity:.75,depthWrite:false}))
- group.add(ring,arms)
+ const square=new T.Line(new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([x,y])=>new T.Vector3(x,y,0))),arms.material)
+ group.add(ring,arms,square)
  // From the ground to the height it is to have.
  const drop=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,1,0)]),new T.LineBasicMaterial({color:0x76ebe7,transparent:true,opacity:.7,depthTest:false}))
  drop.userData.mineKeep=true
@@ -128,25 +136,494 @@ export function gauge(scene,t){
  return game=>{
   const {p}=game
   group.visible=drop.visible=false
-  if(game.clean||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'||game.swim)return
+  if(game.clean||p.rung||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'&&p.tool!=='pick'||game.swim)return
+  if(game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>Math.abs(game.digAt.y-t.y)<2&&trackDistance(t,game.digAt.x,game.digAt.z)<game.digAt.r+.65))return
   const brush=brushAt(game.stroke,game.width)
-  const drill=p.tool==='drill'
-  const hit=brush.level&&!drill?game.digAt:t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
+  if(p.tool==='shovel'&&(brush.water||brush.fit))return
+  const grade=p.tool==='shovel'&&brush.level,shape=p.tool==='shovel'&&(brush.steps||brush.ramp||brush.shaft)
+  if(p.tool==='pick'&&!game.digAt)return
+  const hit=grade||shape?game.digAt:t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
   if(!hit)return
   const {x,y,z}=hit,d=.18
   normal.set(t.density(x+d,y,z)-t.density(x-d,y,z),t.density(x,y+d,z)-t.density(x,y-d,z),t.density(x,y,z+d)-t.density(x,y,z-d)).normalize()
   group.position.set(x,y,z)
-  if(brush.level&&!drill){
-   const at=game.gradeAt?.()??p.y
-   normal.set(0,1,0);group.position.y=at
+  square.visible=!!hit.box
+  ring.visible=arms.visible=!hit.box
+  if(grade||shape){
+   const at=grade?game.gradeAt?.()??p.y:hit.box?p.y:hit.y
+   normal.set(-(hit.dx||0),1,-(hit.dz||0)).normalize();group.position.y=at
    if(Math.abs(at-y)>.06){drop.position.set(x,y,z);drop.scale.y=at-y;drop.visible=true}
   }
   group.position.addScaledVector(normal,.095)
   group.quaternion.setFromUnitVectors(unit,normal)
-  group.scale.setScalar(drill?2.15:brush.r)
-  ring.material.color.setHex(game.digBlocked?0xff6e56:brush.level&&!drill?0x76ebe7:0xffda8d)
+  group.scale.setScalar(hit.box||game.digAt?.r||brush.r)
+  ring.material.color.setHex(game.digBlocked?0xff6e56:grade||shape?0x76ebe7:0xffda8d)
+  if(hit.box)arms.material.color.copy(ring.material.color)
+  else arms.material.color.setHex(0xffeac2)
   // A height below the ground is seen through it.
-  ring.material.depthTest=arms.material.depthTest=!(brush.level&&!drill)
+  ring.material.depthTest=arms.material.depthTest=!(grade||shape)
   group.visible=true
+ }
+}
+
+// The engine room's foundry and joinery. A common suction barrel stands
+// on two oak sleepers. The steam chest replaces the pump handle.
+let enamel
+function pumpModel(steam){
+ const {palette}=pigments(),b=new Mason(),drive=new Mason(),rod=new Mason()
+ palette.cast=enamel??=castIron(palette.plain)
+ const iron=0x282726,steel=0x6e706c,edge=0x858079,paint=0x314645,red=0x642f24,leather=0x4c2b1b
+ const circle=(n,fn)=>{for(let i=0;i<n;i++)fn(Math.cos(tau*i/n),Math.sin(tau*i/n),i)}
+ const bolt=(x,y,z,r=.018)=>{
+  b.round('plain',iron,x,y,z,r*1.45,.006,r*1.45,12)
+  b.round('plain',steel,x,y+.006,z,r,.015,r,6)
+ }
+ const flange=(x,y,z,r)=>{
+  b.round('plain',iron,x,y,z,r,.035,r,24)
+  b.round('plain',steel,x,y+.031,z,r+.001,.004,r,24)
+  circle(8,(c,s)=>bolt(x+c*(r-.023),y+.035,z+s*(r-.023),.011))
+ }
+ const X=steam?-.22:0,W=steam?1.03:.62
+ for(const s of [-1,1]){
+  b.box('oak',0x734725,X,-.16,s*.22,W,.28,.14)
+  b.box('plain',iron,X,.105,s*.22,W-.04,.041,.16)
+  for(const side of [-1,1])bolt(X+side*(W*.5-.064),.146,s*.22)
+ }
+ b.box('cast',paint,0,.142,0,.41,.055,.52)
+ lathe(b,'cast',paint,0,.18,0,[[.19,0],[.19,.045],[.15,.08],[.112,.17],[.104,.36],[.131,.39],[.131,.65],[.101,.69],[.097,.73],[0,.73]],32)
+ for(const y of [.205,.553,.853])flange(0,y,0,y<.3?.194:.16)
+ for(const s of [-1,1]){
+  b.round('plain',steel,s*.137,.603,0,.009,.25)
+  b.beam('cast',paint,[s*.15,.25,0],[s*.104,.47,0],.036,.052)
+ }
+ // Oily packing under the rod. Fine chips on the shoulders of the casting.
+ for(const h of [.89,.923])b.round('brass',brass,0,h,0,.072,.023,.064,24)
+ b.round('plain',0x17130e,0,.945,0,.05,.013)
+ for(let i=0;i<34;i++){
+  const a=i*2.398,r=.132,h=.58+.23*hash(i,2)
+  b.at(Math.sin(a)*r,h,Math.cos(a)*r,a).box('plain',i%3?0x514d42:edge,0,0,0,.003+.019*hash(i),.002+.006*hash(i,1),.002)
+ }
+ rod.round('plain',steel,0,0,0,.024,.31,.024,16)
+ rod.round('plain',0x1b1712,0,.104,0,.025,.042,.025,16)
+ const hose=[[.098,.39,.012],[.24,.39,.012],[.32,.34,.01],[.37,.2,.004],[.47,.095,-.06],[.63,.064,-.21],[.69,.061,-.43],[.67,.018,-.62],[.65,-.24,-.69]]
+ b.tube('plain',0x211e1a,hose,.046,14)
+ for(let i=0;i<5;i++)b.tube('plain',i===0?steel:leather,[[.123+i*.021,.39,.012],[.142+i*.021,.39,.012]],.061,12)
+ b.tube('plain',iron,[[.09,.721,0],[.24,.721,0],[.31,.695,0],[.342,.636,0],[.342,.56,0]],.044,16)
+ b.round('brass',brass,.342,.566,0,.051,.025)
+ b.round('plain',0x100f0c,.342,.554,0,.038,.01)
+ const coil=Array.from({length:107},(_,i)=>[.101*Math.cos(i*.28),.366+i*.00125,.101*Math.sin(i*.28)])
+ b.cord(coil,.009,0x99764d)
+ for(let i=0;i<9;i++)b.round('plain',0x1b1610,.085*hash(i),.198,.12*hash(i,4),.035*hash(i,9),.002)
+ if(!steam){
+  for(const z of [-.046,.046])b.beam('cast',paint,[.09,.88,z],[.17,1.17,z],.043,.023)
+  drive.tube('plain',steel,[[0,0,-.086],[0,0,.086]],.033,12)
+  drive.beam('plain',iron,[.042,0,0],[-.38,0,0],.062,.047)
+  drive.beam('oak',0x945a32,[-.285,0,0],[-.79,.108,0],.059,.064)
+  drive.tube('oak',0x945a32,[[-.29,0,0],[-.48,.04,0],[-.79,.108,0]],.037,14)
+  for(let i=0;i<9;i++)drive.tube('plain',i%3?leather:0x633e25,[[-.61-.019*i,.087+i*.0027,0],[-.628-.019*i,.0897+i*.0027,0]],.041,12)
+  drive.tube('brass',brass,[[-.284,0,0],[-.32,.006,0]],.047,14)
+ }else{
+  const x=-.43
+  lathe(b,'cast',red,x,.135,0,[[.21,0],[.216,.13],[.202,.22],[.2,.77],[.18,.83],[.12,.88],[.02,.9]],32)
+  for(const y of [.24,.52,.89]){
+   b.round('plain',iron,x,y,0,.217,.048,.217,32)
+   circle(20,(c,s)=>b.tube('plain',steel,[[x+c*.213,y+.024,s*.213],[x+c*.226,y+.024,s*.226]],.01,8))
+  }
+  lathe(b,'plain',iron,x,1,-.07,[[.1,0],[.082,.055],[.058,.089],[.058,.34],[.083,.364],[.083,.4],[.053,.4],[.053,.33]],24)
+  b.box('plain',iron,x,.214,.187,.28,.26,.068)
+  b.box('plain',0x171311,x,.243,.225,.23,.193,.041)
+  for(let i=-2;i<=2;i++)b.box('fire',0xff6414,x+.038*i,.27,.247,.017,.112,.008)
+  for(const y of [.26,.398])b.box('plain',steel,x-.132,y,.237,.081,.021,.027)
+  b.tube('plain',edge,[[x+.1,.39,.25],[x+.1,.39,.3],[x+.16,.39,.3]],.014)
+  b.tube('brass',brass,[[x,.8,.14],[x,1.089,.14],[x,1.089,.235]],.017,12)
+  const dial=b.at(x,1.09,.235)
+  dial.tube('brass',brass,[[0,0,-.07],[0,0,.01]],.108,32)
+  circle(32,(c,s,i)=>{
+   const a=(i+1)*tau/32
+   dial.face('plain',0xf2dfb9,[0,0,.009],[c*.097,s*.097,.009],[Math.cos(a)*.097,Math.sin(a)*.097,.009])
+   dial.face('brass',brass,[c*.108,s*.108,.01],[Math.cos(a)*.108,Math.sin(a)*.108,.01],[Math.cos(a)*.097,Math.sin(a)*.097,.009],[c*.097,s*.097,.009])
+  })
+  for(let i=-6;i<=6;i++){
+   const c=Math.sin(i*.37),s=Math.cos(i*.37)
+   dial.beam('plain',i>4?red:iron,[c*.068,s*.068,.012],[c*.088,s*.088,.012],.005)
+  }
+  dial.beam('cast',red,[-.014,-.012,.016],[.059,.035,.016],.008)
+  b.tube('brass',brass,[[x,.968,.01],[x,.992,.01],[-.24,1.05,.01],[-.12,1.208,.01],[0,1.23,.01]],.02,12)
+  for(const s of [-1,1])b.round('plain',steel,s*.091,.893,0,.013,.29)
+  b.round('cast',paint,0,1.15,0,.097,.18,.097,24)
+  flange(0,1.325,0,.113)
+  drive.box('plain',steel,0,0,0,.232,.062,.076)
+ }
+ const root=b.finish(palette),lever=drive.finish(palette),piston=rod.finish(palette)
+ root.add(lever,piston)
+ return {root,move(t){
+  if(steam)lever.position.set(0,1.055+.049*Math.sin(t),0)
+  else{lever.position.set(.17,1.17,0);lever.rotation.z=.22+.35*Math.sin(t)}
+  piston.position.y=lever.position.y-(steam?0:.17*Math.sin(lever.rotation.z))-.31
+ }}
+}
+
+// The lake surface stays above the roof. Only cuts intersecting a
+// connected pool get a patch of water, clipped by the rock itself.
+// Measure the shelf against the density field once. The same mesh
+// follows a falling waterline as a pump uncovers more of the bed.
+function streamBed(chart,e,pool){
+ const river=e.discovery==='river',wide=river?7:6,long=river?12:6
+ const g=new T.PlaneGeometry(wide,long,wide*6,long*6).rotateX(-Math.PI/2)
+ const p=g.attributes.position,bed=new Float32Array(p.count)
+ const cuts=chart.map.get(square(e.x,e.z)).filter(o=>inPool(pool,chart.cutId(o)))
+ for(let j=0;j<p.count;j++){
+  const x=e.x+p.getX(j),z=e.z+p.getZ(j)
+  let low=e.lo
+  for(const c of cuts){
+   const dx=x-c.x,dz=z-c.z
+   if(dx*dx+dz*dz<c.r*c.r)low=Math.min(low,c.dx===undefined?c.lo:c.y+c.dx*dx+c.dz*dz)
+  }
+  bed[j]=Math.max(low,chart.floor(x,e.lo-.13,z))
+ }
+ // Average the light lost through the deeper drop, keeping the
+ // actual waterline sharp. A submerged cliff has no square steps.
+ const deep=new Float32Array(bed.length),stride=wide*6+1
+ for(let j=0;j<bed.length;j++){
+  let sum=0,total=0
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+   const h=bed[j+a+b*stride]
+   if(h===undefined)continue
+   const w=(3-Math.abs(a))*(3-Math.abs(b))
+   sum+=Math.min(h,e.lo)*w;total+=w
+  }
+  deep[j]=sum/total
+ }
+ g.setAttribute('shelf',new T.BufferAttribute(deep,1))
+ g.setAttribute('bed',new T.BufferAttribute(bed,1))
+ return g
+}
+
+export function mineWorks(scene,chart){
+ const group=new T.Group(),mat=mineSurface(),rooms=chambers(scene,chart,mat.kw.lamp)
+ group.userData.mineKeep=true
+ scene.add(group)
+ const pools=new T.InstancedMesh(new T.CircleGeometry(1,28).rotateX(-Math.PI/2),mat,512)
+ const shafts=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),mat,64)
+ const parts=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0xb8b9bc,roughness:.72}),256)
+ const machines=new Map(),streams=new Map(),water={}
+ function spring(e,pool){
+  const kind=e.discovery
+  let mesh=streams.get(e)
+  if(!mesh){
+   const matWater=water[kind]??=undergroundStream(mat.kw,kind==='river')
+   mesh=new T.Mesh(streamBed(chart,e,pool),matWater)
+   mesh.userData.version=chart.version
+   streams.set(e,mesh);group.add(mesh)
+  }
+  if(mesh.userData.version!==chart.version){
+   mesh.geometry.dispose()
+   mesh.geometry=streamBed(chart,e,pool)
+   mesh.userData.version=chart.version
+  }
+  mesh.position.set(e.x,pool.level,e.z)
+  mesh.visible=group.visible=true
+ }
+ const vapour=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({color:0xced0c9,opacity:.036,transparent:true,depthWrite:false}),196)
+ const spray=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:0xdde8e4,opacity:.16,transparent:true,depthWrite:false}),480)
+ const drip=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshStandardMaterial({color:0xa4c7cb,roughness:.12}),420)
+ const shapes=[pools,shafts,parts,spray,drip,vapour],pose=new T.Object3D(),colour=new T.Color()
+ group.add(...shapes)
+ parts.setColorAt(0,colour)
+ for(const mesh of shapes){
+  mesh.frustumCulled=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ }
+ function put(mesh,x,y,z,w,h,d,tint){
+  if(mesh.count>=mesh.instanceMatrix.count)return
+  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix()
+  if(tint)mesh.setColorAt(mesh.count,colour.setHex(tint))
+  mesh.setMatrixAt(mesh.count++,pose.matrix)
+ }
+ return (mine,eye,time,light)=>{
+  group.visible=false
+  seep.value.w=wetLine.value.w=0
+  mat.kw.lamp.value.set(light.position.x,light.position.y,light.position.z,light.intensity)
+  rooms(eye)
+  if(!mine||eye.y>14)return
+  const near=o=>Math.hypot(o.x-eye.x,o.y-eye.y,o.z-eye.z)<16
+  for(const mesh of shapes)mesh.count=0
+  mat.kw.clock.value=time
+  for(const o of streams.values())o.visible=false
+  const walls=[]
+  const seen=new Set()
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const cuts=chart.map.get(square(eye.x+16*i,eye.z+16*j))
+   if(!cuts)continue
+   for(const e of cuts){
+    if(e.fill||seen.has(e)||Math.abs(e.x-eye.x)>16||Math.abs(e.z-eye.z)>16)continue
+    seen.add(e)
+    for(const pool of mine.pools){
+     const y=pool.level
+     if(y<=pool.floor+.005||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
+     // The anchor is above the water. Its deeper lobes carry the surface.
+     if(pool.sump&&(e.discovery==='pool'||e.discovery==='river'))spring(e,pool)
+     if(e.discovery==='river'&&y>e.lo-.25&&light.intensity>0){
+      for(let j=0;j<112;j++){
+       const t=(time*1.13+hash(j))%1,dz=-1.68+t*.74,dx=2.31*hash(j,4)-1.71
+       put(spray,e.x+dx,y+.006+.043*Math.sin(t*3.14),e.z+dz,.037*(1-t),.015,.094*(1-t))
+      }
+     }
+     if(y<=strokeLow(e)||y>=strokeHigh(e))continue
+     const r=e.box|| (e.hi===undefined?Math.sqrt(Math.max(0,e.r**2-(y-e.y)**2)):e.r)
+     const d=Math.hypot(e.x-eye.x,e.z-eye.z,y-eye.y)
+     walls.push({x:e.x,z:e.z,y,hi:strokeHigh(e),r,d})
+     if(!pool.sump)put(e.box?shafts:pools,e.x,y,e.z,r+.025,1,r+.025)
+    }
+   }
+  }
+  for(const [e,o] of streams)if(!o.visible){
+   o.geometry.dispose();o.removeFromParent();streams.delete(e)
+  }
+  walls.sort((a,b)=>a.d-b.d)
+  if(walls.length){
+   wetLine.value.set(eye.x,walls[0].y,eye.z,1)
+   for(const [i,wall] of mat.kw.cuts.entries()){
+    const o=walls[i]||walls[0]
+    wall.set(o.x,o.hi,o.z,o.r)
+   }
+  }
+  let nearest=Infinity
+  for(const l of mine.leaks){
+   if(l.closed||!near(l))continue
+   const {x,y,z}=l
+   if(l.sealed){
+    for(let i=-4;i<=4;i++)put(parts,x+i*.34,y-.15,z,.334,.14,3.1,i%2?0x825236:0x935f39)
+    for(const dz of [-.82,.82])put(parts,x,y-.29,z+dz,3.08,.16,.18,0x4e3527)
+   }else{
+    const d=Math.hypot(x-eye.x,y-eye.y,z-eye.z)
+    if(d<nearest){nearest=d;seep.value.set(x,y,z,1)}
+    const pool=mine.pools.find(p=>inPool(p,l.id)),fall=Math.min(10,y-(pool?.level??y-5))
+    if(fall<=0)continue
+    const rush=l.wait<=0
+    for(let j=0;j<(rush?6:2);j++){
+     const a=j*2.56,x0=x+.16*Math.cos(a),z0=z+.15*Math.sin(a)
+     for(let k=0;k<17;k++){
+      const d=(k+.5)/17,u=time*8-d*7+a
+      const r=(rush?.036:.012)*(1-.48*d)*(.85+.18*Math.sin(u))
+      put(spray,x0+.022*d*Math.cos(u),y-d*fall,z0+.022*d*Math.sin(u),r,fall*.046,r)
+     }
+    }
+    // Accelerate down the opening and break into a fan at the sump.
+    for(let i=0;i<(rush?116:43);i++){
+     const t=(time*Math.sqrt(4.9/fall)+hash(i,4))%1,offset=.11*Math.sin(i*1.7)+.23*Math.sign(Math.sin(i))
+     const u=x+offset*(.68+t),v=z+.11*Math.sin(i*.67)+.09*t*t
+     const r=(rush?.028:.013)*(.34+hash(i,3))
+     put(drip,u,y-fall*t*t,v,r,.02+t*.11,r)
+     if(i%3===0)put(spray,u,y-fall*t*t,v,r*1.54,.12+.12*t,r*1.54)
+     const a=(time*2.7+hash(i,2))%1
+     put(spray,x+offset+a*.36*Math.cos(i),y-fall+a*(1-a)*(.3+hash(i)),z+a*.4*Math.sin(i),r,.014,r)
+    }
+   }
+  }
+  for(const m of machines.values())m.root.visible=false
+  for(const p of mine.pumps){
+   if(!near(p))continue
+   const key=p.x+','+p.y+','+p.z
+   let m=machines.get(key)
+   if(!m||m.steam!==p.steam){
+    if(m){group.remove(m.root);m.root.traverse(o=>o.geometry?.dispose())}
+    m=pumpModel(p.steam)
+    m.steam=p.steam;m.root.position.set(p.x,p.y,p.z);m.root.rotation.y=-(p.yaw||0)
+    group.add(m.root);machines.set(key,m)
+   }
+   m.root.visible=group.visible=true
+   if(m.turn!==p.turn){m.turn=p.turn;m.until=time+1.06}
+   const working=p.steam&&mine.pools.some(s=>inPool(s,p.id)&&(s.level>s.floor||mine.leaks.some(l=>!l.sealed&&!l.closed&&inPool(s,l.id))))
+   m.move(working?time*11:m.until>time?(m.until-time)*6:0)
+   if(working)for(let i=0;i<76;i++){
+    const t=(time*1.6+hash(i))%1,r=.008+t*.035
+    put(vapour,p.x+Math.sin(i*.56)*t*.15,1.12+p.y+t*.43,p.z+t*.12*Math.cos(i),r,r*1.68,r)
+   }
+  }
+  for(const mesh of shapes)if(mesh.count){
+   mesh.instanceMatrix.needsUpdate=true
+   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+   group.visible=true
+  }
+ }
+}
+
+// A whole shaft uses the same three-metre section of ladder. The last
+// section ends just above the landing, where there is a handhold.
+export function shaftWorks(scene){
+ const group=new T.Group(),{palette}=pigments()
+ group.userData.mineKeep=true;scene.add(group)
+ const timber=new Mason()
+ for(const s of [-1,1]){
+  timber.box('oak',0x685f57,s*.295,0,0,.082,3,.088)
+  for(const h of [.27,2.71]){
+   timber.box('plain',0x372b24,s*.295,h,-.09,.106,.075,.31)
+   timber.tube('plain',0x8b7c66,[[s*.295,h+.039,0],[s*.295,h+.039,.061]],.018,6)
+  }
+ }
+ for(let i=0;i<10;i++){
+  const h=.15+i*.3
+  timber.tube('oak',0x8c7d69,[[-.347,h,.012],[.347,h,.012]],.035,12)
+ }
+ const section=timber.finish(palette)
+ const copies=[],gear=pitGear(scene,palette)
+ return (v,eye,g)=>{
+  const light=gear(v,eye,g)
+  let used=0
+  for(const l of v.shafts||[]){
+   if(Math.hypot(l.x-eye.x,l.z-eye.z)>25||l.y0>eye.y+24||l.y1<eye.y-24)continue
+   const count=Math.ceil((l.y1+.77-l.y0)/3)
+   for(let j=0;j<count;j++){
+    const y=l.y0+3*j
+    if(Math.abs(y-eye.y)>23)continue
+    if(!copies[used]){const part=section.clone();group.add(part);copies.push(part)}
+    const part=copies[used++]
+    part.position.set(l.x+.31*Math.sin(l.yaw),y,l.z-.31*Math.cos(l.yaw))
+    part.rotation.y=-l.yaw
+    part.scale.y=Math.min(1,(l.y1+.77-y)/3)
+    part.visible=true
+   }
+  }
+  for(let i=used;i<copies.length;i++)copies[i].visible=false
+  group.visible=used>0
+  return light
+ }
+}
+
+// A straight run shares all of its sleepers, rails and fastening plates.
+// Keep the cart separate so moving it does not rebuild a metre of track.
+function pitGear(scene,palette){
+ const root=new T.Group(),stock=new Map(),iron=0x393737,steel=0x887d70,oak=0x595149
+ root.userData.mineKeep=true;scene.add(root)
+ function place(name,build,x,y,z,yaw=0,height=1){
+  let set=stock.get(name)
+  if(!set){
+   const m=new Mason()
+   build(m)
+   stock.set(name,set={model:m.finish(palette),parts:[],used:0})
+  }
+  if(!set.parts[set.used]){const p=set.model.clone();root.add(p);set.parts.push(p)}
+  const p=set.parts[set.used++]
+  p.visible=true;p.position.set(x,y,z);p.rotation.y=-yaw;p.scale.y=height
+ }
+ const sides=[-1,1]
+ function rails(m){
+  for(const s of sides){
+   m.box('oak',oak,0,-.055,s*.25,1.05,.14,.17)
+   for(const a of sides){
+    m.box('plain',iron,a*.33,.085,s*.25,.18,.023,.12)
+    for(const k of sides)m.round('plain',steel,a*.33+k*.067,.108,s*.25,.015,.02,.014,6)
+   }
+   m.box('plain',iron,s*.33,.108,0,.035,.065,1)
+   m.box('plain',steel,s*.33,.17,0,.063,.025,1)
+  }
+ }
+ function load(m){
+  for(let i=0;i<21;i++){
+   const x=(hash(i)-.5)*.57,z=(hash(i,4)-.5)*.61
+   m.at(x,0,z,i).round('plain',i%4?0x514842:0x756650,0,.07-.32*Math.hypot(x,z),0,.091,.19,.07,5)
+  }
+ }
+ function wagon(m){
+  for(let j=-2;j<=2;j++)m.box('oak',oak,j*.146,.47,0,.143,.073,1.16)
+  for(const s of sides){
+   m.box('oak',0x392f2a,s*.22,.34,0,.105,.14,1.32)
+   const z=s*.394
+   m.tube('plain',iron,[[-.4,.341,z],[.4,.341,z]],.041)
+   for(const a of sides){
+    const wheel=(x,r,w,c)=>m.tube('plain',c,[[a*x,.341,z],[a*(x+w),.341,z]],r,20)
+    wheel(.28,.164,.023,iron);wheel(.305,.146,.059,steel);wheel(.365,.112,.026,iron);wheel(.388,.049,.026,steel)
+    m.box('plain',iron,s*.371,.46,a*.41,.032,.56,.054)
+    for(const h of [.58,.91])m.tube('plain',steel,[[s*.37,h,a*.41],[s*.404,h,a*.41]],.018,6)
+   }
+   for(let i=0;i<4;i++){
+    m.box('oak',i%2?0x686359:oak,s*.329,.541+i*.11,0,.066,.106,1.14)
+    m.box('oak',oak,0,.541+i*.11,s*.535,.596,.106,.063)
+   }
+   m.box('plain',iron,s*.337,.982,0,.088,.033,1.17)
+   m.box('plain',iron,0,.982,s*.54,.61,.033,.09)
+  }
+ }
+ function platform(m){
+  for(let i=0;i<7;i++)m.box('oak',oak,0,-.058,i*.12-.17,1,.085,.117)
+  for(const s of sides){
+   m.box('plain',iron,s*.46,-.133,.18,.078,.077,.95)
+   m.box('oak',oak,s*.46,0,.24,.08,1.82,.085)
+   m.box('plain',iron,s*.46,1.66,.24,.094,.16,.102)
+   m.tube('plain',steel,[[s*.46,1.77,.19],[s*.46,1.77,.307]],.021,6)
+   m.box('oak',oak,s*.46,.88,.19,.081,.075,.85)
+   m.beam('plain',iron,[s*.46,0,.61],[s*.46,.9,.24],.04,.04)
+  }
+  m.box('oak',oak,0,1.82,.24,1.02,.14,.12)
+ }
+ function prop(m){
+  m.round('oak',0x362f28,0,0,0,.138,.13,.136,9)
+  m.round('oak',oak,0,.13,0,.136,.87,.119,9)
+  for(const s of sides){
+   m.box('oak',s>0?0x655d50:0x39322c,0,s>0?.944:0,0,s>0?1.6:.51,.056,.31)
+   m.beam('oak',oak,[s*.091,.717,0],[s*.61,.95,0],.104,.11)
+   for(const h of [.12,.85]){
+    m.round('plain',iron,0,h,0,.146,.023,.146,12)
+    m.tube('plain',steel,[[0,h+.012,s*.12],[0,h+.012,s*.154]],.018,6)
+   }
+  }
+ }
+ const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0xb39773}),52)
+ const pose=new T.Object3D(),crew=mineCrew(root)
+ dust.frustumCulled=false;root.add(dust)
+ return (v,eye,g)=>{
+  for(const set of stock.values())set.used=0
+  const near=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)<26
+  for(const p of v.mineProps||[])if(near(p.x,p.y,p.z))place('prop',prop,p.x,p.y,p.z,0,p.h)
+  const rider=g.walker
+  for(const t of v.mineRails||[]){
+   const yaw=Math.atan2(t.dx,-t.dz)
+   for(let i=0;i<=t.length;i++){
+    const x=t.x+i*t.dx,z=t.z+i*t.dz
+    if(near(x,t.y,z))place('rails',rails,x,t.y,z,yaw)
+   }
+   const d=rider?.rung?.id===t.id?rider.rung.at:freightAt(t,g.w.time)
+   const x=t.x+d*t.dx,z=t.z+d*t.dz
+   if(near(x,t.y,z)){
+    place('wagon',wagon,x,t.y,z,yaw)
+    if(t.freight?.loaded&&g.w.time<=t.freight.start+t.freight.duration)place('ore',load,x,t.y+.77,z,yaw)
+   }
+  }
+  for(const l of v.shafts||[])if(l.hoist){
+   const y=rider?.rung?.id===l.id?rider.y:freightAt(l,g.w.time)
+   if(near(l.x,y,l.z)){
+    place('platform',platform,l.x,y,l.z,l.yaw)
+    if(l.freight?.loaded&&g.w.time<=l.freight.start+l.freight.duration)place('ore',load,l.x,y+.05,l.z,l.yaw)
+   }
+   const x=l.x-.24*Math.sin(l.yaw),z=l.z+.24*Math.cos(l.yaw)
+   if(Math.hypot(x-eye.x,z-eye.z)>26)continue
+   for(const s of sides){
+    const a=x+s*.46*Math.cos(l.yaw),b=z+s*.46*Math.sin(l.yaw)
+    place('rope',m=>m.tube('hemp',0xad8559,[[0,0,0],[0,1,0]],.021),a,y+1.92,b,0,l.y1-y+.58)
+    if(near(a,l.y1,b))place('head',m=>{
+     m.box('oak',oak,0,-.28,-.91,.14,2.96,.14)
+     m.box('oak',oak,0,2.55,-.46,.16,.17,1.46)
+     m.beam('oak',oak,[0,1.64,-.91],[0,2.55,.05],.1,.1)
+     m.tube('plain',iron,[[-.078,2.43,0],[.078,2.43,0]],.16,20)
+     m.tube('plain',steel,[[-.1,2.43,0],[.1,2.43,0]],.057,10)
+    },a,l.y1,b,l.yaw)
+   }
+  }
+  for(const set of stock.values())for(let i=set.used;i<set.parts.length;i++)set.parts[i].visible=false
+  dust.count=0
+  const roof=g.roofDust
+  if(roof&&g.clock-roof.at<2.6){
+   for(let i=0;i<52;i++){
+    const t=g.clock-roof.at-i*.017
+    if(t<0||t>1.65)continue
+    pose.position.set(roof.x+Math.sin(i*5)*(.8+t*.23),roof.y-t*t*2.8,roof.z+Math.cos(i*7)*.73)
+    pose.scale.setScalar((.004+.002*(i%6))*Math.min(1,2-t));pose.updateMatrix()
+    dust.setMatrixAt(dust.count++,pose.matrix)
+   }
+   dust.instanceMatrix.needsUpdate=true
+  }
+  dust.visible=dust.count>0
+  return crew(v,eye,g)
  }
 }

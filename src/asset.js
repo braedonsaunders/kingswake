@@ -22,9 +22,16 @@ export function prefixHashes(prefix){
 
 // Guard against a release arriving while the page is open: a missing chunk or
 // streamed file returns 404 with X-Kingswake so the player can reload cleanly.
-let onVersionMismatch=null,notified=false
-export function watchVersion(cb){
- onVersionMismatch=cb
+let onVersionMismatch
+export function watchVersion(cb,reconnecting){
+ let notified=false
+ onVersionMismatch=()=>{
+  // While the server is down a missing script is expected. Replacing
+  // the reconnect screen would stop it checking for the new release.
+  if(notified||reconnecting?.())return
+  notified=true
+  cb()
+ }
  if(typeof window==='undefined')return
  window.addEventListener('vite:preloadError',e=>{
   e.preventDefault()
@@ -36,7 +43,5 @@ export function checkStale(res){
  return res
 }
 export function notifyStale(){
- if(notified)return
- notified=true
  onVersionMismatch?.()
 }

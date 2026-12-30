@@ -19,6 +19,7 @@ export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wa
 import {from} from './plan.js'
 import {hourOf,routePoints,samplePolyline,buildingSpec} from './settle/kit.js'
 import {applySiteReach} from './stopReach.js'
+import {mistHookCycle} from './mistHook.js'
 import {weatherAt} from './skies.js'
 import {dayOfYear,lakeDay,yearDays,yearStartFor} from './season.js'
 
@@ -337,6 +338,8 @@ export function ledgerBook(kind,w){
  return {spec,open,year:yr,entries,prevEntries,lastWinner,winner,target:spec.target?.(yr)}
 }
 export function available(d,s,w){
+ if(s?.settle?.fogOnly&&!mistHookCycle(w?.time??0,w?.province?.sites?.state).active)return false
+ if(typeof d?.when==='function'&&!d.when(w?.province?.sites,false,w))return false
  if(d.days&&!inDays(d.days,w))return false
  const h=((w.time+620)%2400+2400)%2400/100
  if(d.hours){
@@ -571,6 +574,7 @@ export function planWonders(s){
   s.dirt=(s.settle.paths||[]).map(p=>[...p])
  }
  for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
+ for(const [x,z,r] of s.settle.bare||[])s.clear.push({x,z,r})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
   // On the oars the bow reaches the jetty well before the rower.
@@ -595,7 +599,7 @@ export function planWonders(s){
   }
   if(d.first)s.knocker=mark
  }
- if(s.settle.on==='water')waterPlan(s)
+ if(s.settle.on==='water'&&!s.settle.floating)waterPlan(s)
  applySiteReach(s,buildingSpec)
 }
 
@@ -669,6 +673,8 @@ decoy-committee|wood|All in favour nodded.
 net-float-chime|wind|Eleven floats, one slow chord.
 up-ended-skiff|water|It was exactly skiff o’clock.
 weather-stone|gate|Still there. No tornado.
+trestle-handcar|wheels|We pumped a railway out over the lake.
+fallen-pine-saw|wood|It takes two to open that road.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.
 camp|wood|A little smoke above Round Bay.

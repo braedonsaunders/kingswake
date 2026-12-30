@@ -11,7 +11,7 @@ import {outpostError} from '../shared/lakeside.js'
 import {DAY,span} from '../shared/holds.js'
 import {stageFor} from '../shared/works.js'
 import {pages,handsOf,strength,needed,beaten} from '../shared/raids.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+const X=-18350,Z=2231,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
@@ -24,6 +24,12 @@ function town(o={}){
  if(o.tower){const b=v.builds.find(b=>b.kind==='watchtower');Object.assign(d.folk[3],{j:b.id,own:0})}
  d.callAt=1e9;d.next=1e9;d.boat=null;d.matter=null;delete d.court
  const s=span(world.w.time);world.w.time+=((300-s)+DAY)%DAY+DAY;d.raidAt=world.w.time;d.raid=o.raid;Object.assign(d.stock,{wood:80,stone:60,food:60,gold:100})
+ // Most tests begin on the morning after the first letter.
+ if(!o.raid&&!o.before){
+  assert.ok(run(8,()=>h.warning))
+  assert.ok(h.warning.at>=world.w.time+DAY)
+  world.w.time=h.warning.at-35
+ }
  const call=()=>hearths(world)[h.id].call,ev=e=>heard.filter(m=>m.type==='hold'&&m.op==='raid'&&m.ev===e),men=()=>v.enemies.filter(e=>e.group==='raid:'+h.id)
  const talk=()=>{assert.ok(run(300,()=>call()?.st==='talk'),'he never spoke: '+JSON.stringify(call()));const b=men()[0];Object.assign(p.travel,{x:b.x,z:b.z+1.6,y:world.atlas.height(b.x,b.z+1.6)});return b}
  const say=s=>world.action(p,{type:'hold',op:'raid',hold:h.id,say:s})
@@ -69,22 +75,25 @@ test('seen off three times, he comes back alone and asks for a bed',()=>{
  const t=town({raid:{n:3,won:beaten}});const b=t.talk();assert.ok(t.call().retire);assert.equal(t.men().length,1);assert.ok(b.calm);const n=t.d.folk.length;t.say('take');assert.equal(t.d.folk.length,n+1);assert.equal(t.d.folk.at(-1).n,'Septimus Grubb');assert.equal(t.men().length,0);assert.ok(t.d.raid.over);assert.ok(t.run(200,()=>!t.call()))
 })
 test('with nobody within hearing he leaves a card, and nothing is taken',()=>{
- const t=town();Object.assign(t.p.travel,{x:X+9000,z:Z});assert.equal(t.run(60,()=>t.call()),false);t.world.w.time+=DAY-span(t.world.w.time)-160;t.run(200);assert.ok(t.d.log.some(l=>/Grubb/.test(l[1])),'no card')
+ const t=town({before:true});Object.assign(t.p.travel,{x:X+9000,z:Z});assert.equal(t.run(60,()=>t.call()),false);t.world.w.time+=DAY-span(t.world.w.time)-160;t.run(200);assert.ok(t.d.log.some(l=>/Grubb/.test(l[1])),'no card')
 })
 test('whoever goes down in a town of their own wakes up in it',()=>{
  const t=town();t.talk();t.say('fight');t.run(3);t.p.hp=0;t.world.marches.rescue(t.p.travel.id?t.p.travel:t.p);assert.equal(t.p.hp,60);assert.ok(hypot(t.p.travel.x-t.h.x,t.p.travel.z-t.h.z)<60);const e=t.heard.filter(m=>m.type==='expedition'&&m.fell).at(-1);assert.equal(e.fell,t.h.name)
 })
-test('the first call comes within a quarter of an hour of play, and the glass shows him before the horn',()=>{
- const t=town();delete t.d.raidAt;delete t.d.raid;const now=t.world.w.time;t.run(6);assert.ok(t.d.raidAt>now+DAY*.19&&t.d.raidAt<now+DAY*.37,'due in '+(t.d.raidAt-now)+' s')
+test('the first letter comes within a quarter of an hour and gives a full day before launch',()=>{
+ const t=town({before:true});delete t.d.raidAt;delete t.d.raid;const now=t.world.w.time;t.run(6);assert.ok(t.d.raidAt>now+DAY*.19&&t.d.raidAt<now+DAY*.37,'due in '+(t.d.raidAt-now)+' s')
  assert.equal(t.ev('soon').length,0);t.d.raidAt=t.world.w.time+140;assert.ok(t.run(8,()=>t.ev('soon').length));assert.ok(!t.call());t.run(60);assert.equal(t.ev('soon').length,1)
- assert.ok(t.run(120,()=>t.call()?.k==='raid'),'nobody came');assert.equal(t.ev('soon').length,1);assert.ok(!t.d.soon)
+ assert.ok(t.h.warning.at>=now+DAY)
+ t.world.w.time=t.h.warning.at-60
+ assert.equal(t.run(59,()=>t.call()),false)
+ assert.ok(t.run(12,()=>t.call()?.k==='raid'),'nobody came');assert.equal(t.ev('soon').length,1);assert.ok(!t.d.soon)
 })
 test('nobody at home: one card, and he comes when there is somebody to read it',()=>{
- const t=town(),q=t.p.travel,home={...q},cards=()=>t.d.log.filter(l=>/left his card/.test(l[1])).length;Object.assign(q,{x:X+9000,z:Z});t.d.raidAt=t.world.w.time;const before=cards()
+ const t=town({before:true}),q=t.p.travel,home={...q},cards=()=>t.d.log.filter(l=>/left his card/.test(l[1])).length;Object.assign(q,{x:X+9000,z:Z});t.d.raidAt=t.world.w.time;const before=cards()
  // Mornings are when the card is found. Two of them pass, and there is still only one.
  for(let i=0;i<2;i++){const w=t.world.w;w.time+=1700-span(w.time);t.run(6);w.time+=2300-span(w.time);t.run(8);w.time+=400;t.run(6)}
  assert.equal(cards()-before,1);assert.equal(t.d.card,1);assert.ok(!t.call(),'he called on an empty town')
- Object.assign(q,home);const w=t.world.w;w.time+=((400-span(w.time))+DAY)%DAY;const back=w.time;t.run(6);assert.equal(t.d.card,2);assert.ok(t.d.raidAt-back<150&&t.d.raidAt>back+50)
+ Object.assign(q,home);const w=t.world.w;w.time+=((400-span(w.time))+DAY)%DAY;const back=w.time;t.run(6);assert.equal(t.d.card,2);assert.ok(t.d.raidAt-back>=DAY);w.time=t.d.raidAt-60
  assert.ok(t.run(170,()=>t.call()?.k==='raid'),'he forgot');assert.ok(!t.d.card)
 })
 test('a fisher called away in the middle of building a stage goes back and builds it',()=>{
@@ -161,4 +170,15 @@ test('hit on the way in, fewer of them land, and they do not stop to talk',()=>{
 test('if the lake is put away with the sacks still in the boat, they are back in the store',()=>{
  const t=robbed(),before=stores(t),n=loot(t.d.boat.got),world=new World(JSON.parse(JSON.stringify(t.world.save())),()=>{});world.add('k','Tester');world.w.time+=.1;tickHolds(world)
  const d=world.w.province.hearths[t.h.id];assert.ok(d.raidAt>world.w.time+DAY,'they would come straight back');assert.ok(!d.boat);assert.ok(['wood','stone','food','ore','gold'].reduce((s,k)=>s+d.stock[k],0)>=before+n-.01)
+})
+
+test('the captain can be heard across the welcoming line at Button Bay',async()=>{
+ const {makeRaids}=await import('../src/raids.js')
+ const walker={x:0,z:0,yaw:1.3734},e={id:9,x:3.82,z:3.53}
+ const r=makeRaids({walker,hearths:{3:{call:{k:'raid',st:'talk',boss:9}}},w:{province:{holds:[{id:3,x:5,z:-6}],enemies:[e]}}})
+ assert.equal(r.at()?.e,e)
+ walker.yaw=0
+ assert.equal(r.at(),null)
+ walker.yaw=1.3734;e.x=8
+ assert.equal(r.at(),null)
 })

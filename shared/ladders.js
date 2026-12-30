@@ -33,7 +33,18 @@ function foot(l,chart,w,y){
 function caveLadders(c){
  return (c?.ladders||[]).map(l=>({b:{id:'cave:'+c.id},e:l.id,x:c.x+l.at[0],z:c.z+l.at[2],top:{x:c.x+l.top[0],z:c.z+l.top[2]},yaw:l.yaw||0,y0:c.y+l.at[1],y1:c.y+l.top[1],cave:c.id}))
 }
+function tram(t,down){
+ return {b:t,e:'track',x:t.x,z:t.z,y0:0,y1:t.length,yaw:atan2(t.dx,-t.dz),down}
+}
 export function rungOf(w,chart,q){
+ if(q?.rung?.e==='track'){
+  const t=w.mineRails?.find(t=>t.id===q.rung.id)
+  return t?tram(t):null
+ }
+ if(q?.rung?.id?.startsWith?.('shaft:')){
+  const l=w.shafts?.find(o=>o.id===q.rung.id)
+  return l&&hypot(l.x-q.x,l.z-q.z)<.15?{...l,b:l,e:'shaft'}:null
+ }
  if(q?.rung?.id?.startsWith?.('cave:')){
   const l=caveLadders(caveById.get(q.rung.id.slice(5))).find(o=>o.e===q.rung.e)
   return l&&hypot(l.x-q.x,l.z-q.z)<.15?Object.assign(l,{y0:q.rung.y0}):null
@@ -46,6 +57,17 @@ const faced=(q,x,z)=>{const dx=x-q.x,dz=z-q.z,d=hypot(dx,dz);return q.yaw===unde
 export function nearestLadder(w,chart,q){
  if(q.rung||q.row||q.deck||q.aboard||q.gang)return null
  let best=null,least=1e9
+ for(const t of w.mineRails||[]){
+  if(abs(q.y-t.y)>.6)continue
+  const a=hypot(t.x-q.x,t.z-q.z),b=hypot(t.x+t.dx*t.length-q.x,t.z+t.dz*t.length-q.z)
+  if(min(a,b)<min(1.35,least)){least=min(a,b);best=tram(t,b<a)}
+ }
+ for(const l of w.shafts||[]){
+  const down=abs(q.y-l.y1)<.6&&hypot(l.top.x-q.x,l.top.z-q.z)<1.45
+  const d=hypot(l.x-q.x,l.z-q.z)
+  if(!down&&(abs(q.y-l.y0)>.75||d>1.45)||d>=least||!faced(q,l.x,l.z))continue
+  least=d;best={...l,b:l,e:'shaft',down}
+ }
  for(const b of w.builds){
   if(!b.done||abs(b.x-q.x)>9||abs(b.z-q.z)>9||!b.ladder&&!b.joinery&&!Object.hasOwn(lofts,b.kind))continue
   for(const l of rungs(b)){
@@ -67,17 +89,30 @@ export function nearestLadder(w,chart,q){
  }
  return best
 }
+export const progress=q=>q.rung.at??q.y
+export const ridePace=l=>l.e==='track'?7:l.hoist?5:0
 export function mount(q,l){
+ if(l.b?.freight)delete l.b.freight
+ if(l.e==='track'){
+  const {id,dx,dz,x,y,z,length}=l.b,at=l.down?length:0
+  Object.assign(q,{x:x+at*dx,z:z+at*dz,y,swim:false,depth:0,rung:{id,e:l.e,at,x,z,dx,dz,y0:0,y1:length}})
+  return q
+ }
  Object.assign(q,{x:l.x,z:l.z,y:l.down?l.y1-.02:l.y0+.02,swim:false,depth:0,rung:{id:l.b.id,e:l.e,y0:l.y0,y1:l.y1}})
  return q
 }
 // Hand over hand. Says 'top' or 'foot' when there is no more of it that way.
 export function climb(q,dy){
- const {y0,y1}=q.rung,y=q.y+dy;q.y=max(y0,min(y1,y))
+ const {y0,y1}=q.rung,y=progress(q)+dy,d=max(y0,min(y1,y))
+ if(q.rung.e==='track'){
+  const r=q.rung
+  r.at=d;q.x=r.x+r.dx*d;q.z=r.z+r.dz*d
+ }else q.y=d
  return dy>0&&y>=y1?'top':dy<0&&y<=y0?'foot':''
 }
 export function dismount(chart,w,q,l,end){
  delete q.rung
+ if(l.e==='track')return q
  if(end==='top'){Object.assign(q,{x:l.top.x,z:l.top.z,y:l.y1,...(l.cave?{cave:l.cave}:{})});return q}
  q.y=l.y0;const p={...q};if(walkable(chart,p,q.x,q.z,w))Object.assign(q,p)
  return q
@@ -85,5 +120,6 @@ export function dismount(chart,w,q,l,end){
 // Whoever loses their hold is found at the bottom.
 export function letGo(q){
  if(!q?.rung)return false
- q.y=q.rung.y0;delete q.rung;return true
+ if(q.rung.e!=='track')q.y=q.rung.y0
+ delete q.rung;return true
 }

@@ -7,9 +7,9 @@ import {plans,structureCollision,distance,inside} from '../shared/rules.js'
 import {newcomer,whereIs,DAY,span} from '../shared/holds.js'
 import {roleOf} from '../shared/works.js'
 const {sin,cos,PI,round,hypot,floor,abs}=Math
-export function crowded(seed=1,folk=42){
+export function crowded(seed=1,folk=42,X=-18350,Z=2231){
  let n=seed*7919;Math.random=()=>((n=n*48271%2147483647)/2147483647)
- const X=-18390,Z=2271,world=new World(undefined,()=>{}),p=world.add('k','Tester'),v=world.w.province
+ const world=new World(undefined,()=>{}),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.goods.wood=2;p.travel={x:X,z:Z+3,y:world.atlas.height(X,Z+3),yaw:0,pitch:0,steps:0}
  const plan=(kind,x,z,r=0,o={})=>{const n=v.builds.length;Object.assign(p.travel,{x:x+5,z});world.action(p,{type:'expedition',op:'plan',kind,x,z,r,...o});return v.builds.length>n?v.builds.at(-1):null}
  const done=b=>{if(b){b.done=true;b.count=b.total;b.paid={...b.cost}}return b}

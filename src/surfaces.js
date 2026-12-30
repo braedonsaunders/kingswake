@@ -14,13 +14,16 @@ const sets=new Map()
 const urgentUploads=[]
 const uploadQueue=[]
 const BUDGET_MS=3.5
-let uploadScheduled=false,slicing=false
+let uploadScheduled=false,slicing=false,resumeAt=0
 const uploadStats={slices:0,jobs:0,maxMs:0,maxLabel:'',over8ms:0,lastMs:0}
 if(typeof window!=='undefined')window.__kwUploads=()=>({...uploadStats,queued:urgentUploads.length+uploadQueue.length})
 // Once the player is walking, budget arriving GPU texture uploads per frame
 // (tiny low-res textures share a 3.5 ms budget; heavy hi-res uploads get a
 // dedicated frame) so a burst of decoded KTX2 surfaces never hitches (> 8 ms).
 export function sliceUploads(on=true){slicing=on}
+// The chart covers the lake. Give a moving chart the frame, then let
+// the texture queue wake on its own, even if the book has since closed.
+export function pauseUploads(){resumeAt=performance.now()+120}
 // Behind the curtain each large sheet still gets a separate task. Waiting
 // for a whole animation frame per sheet can hold up a nearby person's coat.
 function scheduleUpload(){
@@ -32,6 +35,10 @@ function scheduleUpload(){
 function drainUploads(){
  if(!urgentUploads.length&&!uploadQueue.length){uploadScheduled=false;return}
  const frameStart=performance.now()
+ if(frameStart<resumeAt&&!isCurtain()){
+  setTimeout(()=>{uploadScheduled=false;scheduleUpload()},Math.ceil(resumeAt-frameStart))
+  return
+ }
  let lastLabel='',ran=0
  while(urgentUploads.length||uploadQueue.length){
   if(!urgentUploads.length&&delayDetail())break

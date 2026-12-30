@@ -2,11 +2,16 @@ import {valley} from './mattawa.js'
 import {ports} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
-import {grade} from './roads.js'
+import {grade,bridges} from './roads.js'
+import {seatCities} from './cities/blocks.js'
 import {seatSettle,seatSteps} from './settle/kit.js'
 import {decodeCountry} from './country.js'
 
+import {surveyed} from './forestStand.js'
+import {readRelief,coverage,measured} from './lidar.js'
 import {beaches,shield} from './shore.js'
+import {field} from './field.js'
+import {narrows,rockPlanes} from './rockPlanes.js'
 
 export {beaches}
 // UTM 17 N in metres, origin E584000 N5122000. Keep Z increasing south, the
@@ -172,7 +177,26 @@ function* readAtlas(buffer,country,tiled){
   return near
  }
  const relief=country&&shield(country,fast)
- if(country)Object.assign(country,{lakeEdge,nearLake,lastEdge:36})
+ // On the east side of the West Arm bridge a straight chart segment
+ // can span twenty laser returns. Recover the points and little coves
+ // from those returns, fading out well before the bridge abutments.
+ const [,strike]=rockPlanes()
+ const ridge=(x,z)=>field((x*strike.x+z*strike.z)*.29,(z*strike.x-x*strike.z)*.084)
+ function rimWeight(x,z,d){
+  const u=Math.min(narrows(x,z),(6-d)/3)
+  return u*u*(3-2*u)
+ }
+ function rimDistance(x,z,tile,d){
+  const shift=Math.min(1.5,(measured(tile,x,z)-.23)*3.5)+(ridge(x,z)-.5)*1.52
+  return (water(x,z)?-d:d)+shift*rimWeight(x,z,d)
+ }
+ function edge(x,z){
+  const d=lakeEdge(x,z)
+  if(d>=6||!narrows(x,z))return d
+  const tile=country.crowns(x,z)
+  return tile&&!tile.cells?Math.abs(rimDistance(x,z,tile,d)):d
+ }
+ if(country)Object.assign(country,{lakeEdge:edge,nearLake,lastEdge:36})
  function height(x,z){
   const sample=fast(x,z),d=lakeEdge(x,z)
   if(country)country.lastEdge=d
@@ -192,19 +216,109 @@ function* readAtlas(buffer,country,tiled){
   return winner
  }
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
- country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
+ country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.city&&!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
+ // The Sturgeon approach fills fan out from the bridge ends. Their
+ // engineered slope must meet the same bed the road was graded on.
+ const abutments=bridges.filter(b=>b.road===52&&b.long>50).flatMap(b=>[b.p[0],b.p.at(-1)])
+ const original=country?(x,z)=>country.shape(x,z,height(x,z)):height
+ const surveyAt=(x,z)=>country?.crowns(x,z)?1:0
+ const heightBeforeSurvey=(x,z)=>grade(x,z,mould(x,z,original(x,z)))
+ function ground(x,z){
+  const tile=country?.crowns(x,z)
+  if(!tile)return country?country.shape(x,z,height(x,z),water):height(x,z)
+  let d=country.lastEdge=lakeEdge(x,z)
+  if(!tile.cells&&d<6&&narrows(x,z)){
+   const signed=rimDistance(x,z,tile,d)
+   country.lastEdge=Math.abs(signed)
+   if(signed<=0){
+    // A submerged continuation of each rib. Leave the deeper
+    // sounding alone and never raise a shoal above the surface.
+    const shoal=signed*(.25-.217*ridge(x,z)),fade=rimWeight(x,z,d)
+    if(fade===1)return shoal
+    const old=country.shape(x,z,height(x,z),water)
+    country.lastEdge=-signed
+    return Math.min(0,old+(shoal-old)*fade)
+   }
+   d=signed
+  }else if(water(x,z))return country.shape(x,z,height(x,z),water)
+  // Away from the narrows keep the chart outline and the old
+  // bed of each brook and pond.
+  const near=country.nearWater(x,z)
+  // Blend the more precise crossing into the continuous lake survey
+  // instead of dipping back to radar ground at the square boundary.
+  if(!tile.cells){
+   const a=coverage(tile,x,z)
+   if(a<1){
+    const outer=country.sheetAt(x,z)
+    if(outer)return bank(tile,x,z,d,near,1)*a+bank(outer,x,z,d,near,coverage(outer,x,z))*(1-a)
+   }
+  }
+  return bank(tile,x,z,d,near,coverage(tile,x,z))
+ }
+ // A stop's grade fades over a further 32 metres beyond its plots.
+ // At the edge of a lookup square include the stops across the line,
+ // or that fade ends in a vertical step, even on identical samples.
+ const margins=new Map()
+ function bankSites(x,z){
+  const i=Math.floor(x/256),j=Math.floor(z/256),key=i+j*4096
+  let list=margins.get(key)
+  if(list)return list
+  list=[]
+  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const s of sitesNear(u*256,v*256)){
+   const r=(s.reach??s.r)+32
+   if(s.x+r<i*256||s.x-r>=(i+1)*256||s.z+r<j*256||s.z-r>=(j+1)*256||list.includes(s))continue
+   list.push(s)
+  }
+  margins.set(key,list)
+  return list
+ }
+ function bank(tile,x,z,d,near,extent){
+  // A pond bank behind a point must not raise the front of the
+  // point across the waterline. Keep actual pond and creek beds.
+  const inland=tile.cells&&d<8&&near>0?1-d/8:0
+  let weight=extent*country.wild(x,z)*Math.max(inland,Math.min(1,near/8))
+  if(tile.cells){
+   weight*=surveyed(x,z)
+   for(const [u,,v] of abutments)if(Math.abs(x-u)<36&&Math.abs(z-v)<36){
+    const t=Math.min(1,Math.max(0,(Math.hypot(x-u,z-v)-21)/15))
+    weight*=t*t*(3-2*t)
+   }
+  }
+  // A landing or a wilderness stop may extend beyond the clearing.
+  // Keep its grade, including the walk from the water.
+  if(tile.cells)for(const s of bankSites(x,z)){
+   if(s.gone||s.pinOnly)continue
+   const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
+   if(a<=0)return original(x,z)
+   if(a<1)weight*=a*a*(3-2*a)
+  }
+  if(!weight)return original(x,z)
+  const rise=Math.max(Math.min(.14,d*.07),measured(tile,x,z))*Math.min(1,d/1.5)
+  return weight===1?rise:rise*weight+original(x,z)*(1-weight)
+ }
  // Only now does the ground lie as it will. A place seated before this floats.
- yield* seatSteps(country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z)))
+ const baseGround=(x,z)=>grade(x,z,ground(x,z))
+ yield* seatSteps(baseGround)
+ seatCities(baseGround)
  // The lie of the land before anybody cut a road through it. Towns and farms
  // are laid out on this, so that a new road never moves a house.
- const raw=country?(x,z)=>mould(x,z,country.shape(x,z,height(x,z))):(x,z)=>mould(x,z,height(x,z))
+ const raw=(x,z)=>mould(x,z,ground(x,z))
  const shaped=(x,z)=>grade(x,z,raw(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
- const baseGround=country?(x,z)=>grade(x,z,country.shape(x,z,height(x,z))):(x,z)=>grade(x,z,height(x,z))
- return {ports,coast,country,still,height:shaped,raw,fast:(x,z)=>x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),sounding:(x,z)=>sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z),
-  water:(x,z)=>sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z),nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
-  _reseat:changed=>seatSettle(baseGround,changed)}
+ function depth(x,z){
+  const old=sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z)
+  if(!narrows(x,z))return old
+  const d=lakeEdge(x,z)
+  return d<6?old+(Math.max(0,-shaped(x,z))-old)*rimWeight(x,z,d):old
+ }
+ function afloat(x,z){
+  if(narrows(x,z)&&lakeEdge(x,z)<6)return shaped(x,z)<0
+  return sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z)
+ }
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
+  sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
+  *_seatSteps(changed){yield* seatSteps(baseGround,changed);seatCities(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
 }
 
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into
@@ -290,6 +404,10 @@ export function* tiledSurvey(baseBuf,initial=[]){
  }
 
  function applyTile(tileBuf,reseat=true){
+  return finish(tileSteps(tileBuf,reseat))
+ }
+
+ function* tileSteps(tileBuf,reseat=true){
   const tdv=new DataView(tileBuf)
   if(tdv.getUint32(0,true)!==0x4B574C54)throw Error('Unrecognized lake tile')
   const tx=tdv.getUint32(4,true),ty=tdv.getUint32(8,true),w=tdv.getUint32(12,true),h=tdv.getUint32(16,true)
@@ -299,25 +417,38 @@ export function* tiledSurvey(baseBuf,initial=[]){
   const tb=new Int16Array(tileBuf,p,n);p+=n*2
   const tcov=new Uint8Array(tileBuf,p,n);p+=n
   const tcan=new Uint8Array(tileBuf,p,5*(w>>2)*(h>>2))
+  // Unpack long rows in slices. Publish the entire tile together so
+  // a walker cannot see half a channel before its banks arrive.
+  const heights=new Int16Array(n),depths=bed&&new Int16Array(n)
   for(let y=0;y<h;y++){
-   let ac=0,ab=0,sRow=y*w,dRow=(y0+y)*nx+x0
-   for(let x=0;x<w;x++){
-    ac+=tc[sRow+x];clearance[dRow+x]=ac
-    if(bed){ab+=tb[sRow+x];bed[dRow+x]=ab}
+   let ac=0,ab=0,sRow=y*w
+   for(let i=sRow;i<sRow+w;i++){
+    heights[i]=ac+=tc[i]
+    if(depths)depths[i]=ab+=tb[i]
    }
+   if(reseat&&(y&127)===127)yield
   }
-  country.stampTile(tx,ty,w,h,tcov,tcan)
-  loaded[ty*TX+tx]=1
+  for(let y=0;y<h;y++){
+   const src=y*w,dst=(y0+y)*nx+x0
+   clearance.set(heights.subarray(src,src+w),dst)
+   if(bed)bed.set(depths.subarray(src,src+w),dst)
+  }
+  // The chart worker takes ownership of tileBuf after this call.
+  p+=tcan.byteLength
+  country.stampTile(tx,ty,w,h,tcov,tcan,p<tileBuf.byteLength?readRelief(tileBuf.slice(p)):null)
   if(reseat){
+   yield
    // Cover samples wander by up to 17.5 m and interpolate across
    // a cell boundary. Include both sides of the seam and the whole
    // footprint of any settlement that touches this tile.
    const x=x0*step-hx,z=y0*step-hz,edge=step*2
-   chart._reseat(s=>{
+   yield* chart._seatSteps(s=>{
     const r=(s.reach??s.r)+edge
     return s.x+r>=x&&s.x-r<=x+w*step&&s.z+r>=z&&s.z-r<=z+h*step
    })
   }
+  // A landing waits for the final house, including across a tile seam.
+  loaded[ty*TX+tx]=1
   return [tx,ty]
  }
 
@@ -326,7 +457,7 @@ export function* tiledSurvey(baseBuf,initial=[]){
  for(const tile of initial){applyTile(tile,false);yield}
  const chart=yield* readAtlas(ringsBuf,country,{clearance,bed,skipStrand:true})
  return Object.assign(chart,{
-  tiled:true,tx:TX,tz:TZ,tileLoaded:loaded,tilesFor,applyTile,
+  tiled:true,tx:TX,tz:TZ,tileLoaded:loaded,tilesFor,applyTile,tileSteps,
   hasAt:(x,z,margin=120)=>tilesFor(x,z,margin).every(([tx,ty])=>loaded[ty*TX+tx]===1)
  })
 }

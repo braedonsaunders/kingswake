@@ -1,3 +1,4 @@
+import {rationsLeft} from './townSteps.js'
 import {batch,localError,resourcesAt,specialists,locked} from '../shared/industry.js'
 // The trading pages of the town book: where each barge goes and what it
 // carries, what the market stall asks and pays, what a yard makes, and the
@@ -6,7 +7,7 @@ import './routeBook.css'
 import {wares,wareKeys,pays,costs,about,role,news} from '../shared/market.js'
 import {roomFor,storesOf,manages} from '../shared/stores.js'
 import {keepOf} from '../shared/townLife.js'
-import {reach,layOfLand} from '../shared/holds.js'
+import {reach,layOfLand,holdAt,isKind} from '../shared/holds.js'
 import {load,parcel,packed,berths,townId,isTown,townOf,sendable,fetchable,purseLeft,spare,routeError,loadOf,reckon,bounds,priceOf,asksFor,givesFor,forSale,wantedNow,makes,makeError,madeAt} from '../shared/routes.js'
 import {bySleigh} from '../shared/layUp.js'
 import {runs,whereBarge,farthest,pace,stay} from '../shared/barges.js'
@@ -70,13 +71,17 @@ export function makeRouteBook({g,send,chart}){
   // Where to. The crowns are for this very load, so the harbours can be compared.
   const ports=chart().ports.filter(p=>far(p)<farthest).sort((a,z)=>far(a)-far(z)).map(p=>({to:p.id,p,name:p.name}))
   const towns=holds().filter(o=>o!==h&&far(o)<farthest).map(o=>{const to=townId(o);return {to,p:o,name:o.name,town:o,free:shared(h,o),why:routeError(w.province,h,{to,send:'best',bring:'gold'},t=>shared(h,t))}}).filter(o=>!o.why||o.free).sort((a,z)=>far(a.p)-far(z.p))
+  const kitchens=new Set()
+  for(const b of w.province.builds)if(b.done&&isKind(b,'kitchen'))kitchens.add(holdAt(w.province,b.x,b.z)?.id)
   const today=news(w.time)
   const row=o=>{
    const bring=plan.bring==='folk'&&o.town||wares[plan.bring]&&!fetchable(o.to).includes(plan.bring)?'gold':plan.bring,r=o.why?null:trip(w,h,d,{...plan,to:o.to,bring})
    const item=wares[plan.send]?plan.send:r?.k,short=item===today.short.k&&o.to===today.short.id
    const s=o.town||!item?about_(o):`${short?'Shortage':role(o.to,item)==='wants'?'In demand':'Buying'} · ${word(item)}<br>${crowns(pays(w,o.to,item,100))} for 100`
+   const home=o.town&&manages(o.town,g.p)&&g.hearths?.[o.town.id]
+   const food=home?rationsLeft(o.town,home,w.time,kitchens.has(o.town.id)).line:''
    const time=2*far(o.p)*1.2/pace+stay+34
-   return `<button class="rt-port ${plan.to===o.to?'on':''}" data-hb="route/to/${o.to}" aria-pressed="${plan.to===o.to}" ${o.why?'disabled':''}><b>${safe(o.name)}</b><small>${o.why?safe(o.why):s}</small><small class="rt-way">${(far(o.p)/1000).toFixed(1)} km<br>${mins(time)}</small><i>${!r?'':r.free?r.n?'Moves '+r.n:'':r.gold>0?'+'+r.gold+icon('gold'):r.n||r.back?'−'+max(0,-r.gold)+icon('gold'):''}</i></button>`
+   return `<button class="rt-port ${plan.to===o.to?'on':''}" data-hb="route/to/${o.to}" aria-pressed="${plan.to===o.to}" ${o.why?'disabled':''}><b>${safe(o.name)}</b><small>${o.why?safe(o.why):s}${food?'<br>'+food:''}</small><small class="rt-way">${(far(o.p)/1000).toFixed(1)} km<br>${mins(time)}</small><i>${!r?'':r.free?r.n?'Moves '+r.n:'':r.gold>0?'+'+r.gold+icon('gold'):r.n||r.back?'−'+max(0,-r.gold)+icon('gold'):''}</i></button>`
   }
   const chip=(op,k,label,on,note='',off='')=>`<button class="hb-b chip ${on?'on':''}" data-hb="route/${op}/${k}" aria-pressed="${on}" ${off?`disabled title="${off}"`:''}>${wares[k]?icon(k):''}${label}${note!==''?`<em>${note}</em>`:''}</button>`
   const to=plan.to&&(ports.find(o=>o.to===plan.to)||towns.find(o=>o.to===plan.to)),free=to?.free,other=to?.town&&w.province.hearths[to.town.id]
@@ -84,7 +89,7 @@ export function makeRouteBook({g,send,chart}){
   const offer=!draft&&ports.map(o=>({...reckon(w,d,{to:o.to,send:'best',bring:'gold'},d.folk.length),o})).sort((a,b)=>b.gold-a.gold)[0]
   const sends=[...sendable].sort((a,b)=>Number(!!wares[a])-Number(!!wares[b])||spare(d,b,d.folk.length)-spare(d,a,d.folk.length)).map(k=>chip('send',k,k==='best'?free?'Whatever they need':'Whatever pays best':k==='none'?'Nothing':wares[k].name,plan.send===k,wares[k]?spare(d,k,d.folk.length):'')).join('')
   const brings=!to?'':[chip('bring','gold',free?'Nothing':'Crowns',plan.bring==='gold'),...to.town?[]:[chip('bring','folk','New people',plan.bring==='folk')],
-   ...wareKeys.filter(k=>to.town?free||forSale(other,k,other.folk.length)>0||plan.bring===k:fetchable(to.to).includes(k)).map(k=>chip('bring',k,wares[k].name,plan.bring===k,to.town?free?spare(other,k,other.folk.length):priceOf(other,k).sell+' for 100':costs(w,to.to,k,100)+' for 100'))].join('')
+   ...fetchable(to.to).filter(k=>!to.town||free||forSale(other,k,other.folk.length)>0||plan.bring===k).map(k=>chip('bring',k,wares[k].name,plan.bring===k,to.town?free?spare(other,k,other.folk.length):priceOf(other,k).sell+' for 100':costs(w,to.to,k,100)+' for 100'))].join('')
   const same=plan.to===now.to&&plan.send===now.send&&plan.bring===now.bring,empty=plan.send==='none'&&plan.bring==='gold'
   const crew=d.folk.filter(q=>q.j===b.id).length
   return `<div class="rt"><section class="rt-boats"><h3>${lands.length>1?'Barges':'Barge'}</h3>${lands.map(card).join('')}
@@ -123,7 +128,7 @@ export function makeRouteBook({g,send,chart}){
    const out=forSale(d,k,folk),wish=wantedNow(d,k,roomFor(k,storesOf(g.w.province,h))-d.stock[k])
    return `<div class="rt-ware"><span class="rt-good">${icon(k)}<span><b>${name}</b><small>usual price ${wares[k].base}</small></span></span><span class="rt-have"><b>${floor(d.stock[k]||0)}</b></span>
     ${step(kept(below(amounts,keep)),keep,kept(above(amounts,keep)),'Keep '+name)}
-    <span>${step(at('sell',lower),sell||'<u>Off</u>',at('sell',sell?higher:max(wares[k].base,above(l,buy)||0)),'Selling price of '+name)}<small>${sell?out?out+' for sale':'none to spare':'not for sale'}</small></span>
+    <span>${wares[k].depth?'':step(at('sell',lower),sell||'<u>Off</u>',at('sell',sell?higher:max(wares[k].base,above(l,buy)||0)),'Selling price of '+name)}<small>${sell?out?out+' for sale':'none to spare':'not for sale'}</small></span>
     <span>${step(buy?at('buy',below(l,buy)??0):'',buy||'<u>Off</u>',buy?room?at('buy',dearer):'':at('buy',start(l,k,sell)),'Buying price of '+name)}<small>${buy?wish?'wants '+wish:d.stock.gold<=purseLeft?'no crowns to spend':'has enough':'not buying'}</small></span>
     ${buy?`<span>${step(at('to',below(amounts,to)),to,at('to',above(amounts,to)),'Buy '+name+' until')}</span>`:'<span></span>'}</div>`
   }
@@ -134,7 +139,7 @@ export function makeRouteBook({g,send,chart}){
  const start=(l,k,sell)=>l.findLast(r=>r<=wares[k].base*.8&&(!sell||r<sell))
 
  // ---- What a yard makes -----------------------------------------------------
- const names={'':'Sharpens the town’s tools',food:'Rations',rich:'Best seam'}
+ const names={'':'Sharpens the town’s tools',food:'Rations',rich:'Best seam',cart:'Cart run'}
  function made(b,h,d){
   const all=b.done&&makes[b.kind];if(!all)return ''
   if(!lays.has(b.id))lays.set(b.id,layOfLand(chart(),b.x,b.z))
@@ -153,6 +158,8 @@ export function makeRouteBook({g,send,chart}){
     return left>0?[left+' '+word(k)+(keep?' ('+keep+' reserved)':'')]:[]
    })
    status=missing.length?'Waiting for '+missing.join(' and '):roomFor(item[4],storesOf(g.w.province,h))-(h.stock[item[4]]||0)<item[5]?'Store full':'Materials ready'
+  }else if(current==='cart'){
+   status=b.cartStatus?safe(b.cartStatus):'Use a lift below 60 m. Lay track from its foot along a seam. The miner carries each load to the store.'
   }else if(sites){
    const keys=b.kind==='mine'?[...specialists.mine,'ore']:specialists.woodyard
    status='In reach · '+(keys.filter(k=>sites.all[k]).map(k=>(sites.ready[k]||0)+' '+word(k)).join(' · ')||'No special resources')

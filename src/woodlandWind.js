@@ -95,7 +95,8 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   If(pine,()=>{sample.assign(texture(needles(),p).grad(dx,dy))})
   return sample
  })().toVar()
- const detail=pine.select(smoothstep(9,100,d2).oneMinus(),0)
+ const flight=clock.flight??uniform(0)
+ const detail=pine.select(smoothstep(9,100,d2).oneMinus().mul(flight.oneMinus()),0)
  const cut=({alpha,uv})=>Fn(builder=>{
   If(thinning.greaterThan(0),()=>{stipple(seed).lessThan(thinning).discard()})
   if(!builder.material.colorWrite){
@@ -130,24 +131,32 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   if(!leaves)return moss({colour,at,normal},tint)
   const turning=colour.r.sub(colour.g.mul(.69)).max(0)
   const dye=colour.add(vec3(-.88,.63,0).mul(turning))
-  return (small?dye:mix(dye,fan.rgb,detail)).mul(tint)
+  const spray=small?dye:mix(dye,fan.rgb,detail)
+  return spray.mul(tint,vec3(.87,.78,.88))
  }
- const season=({colour:c})=>{
-  const light=c.dot(vec3(.39,.52,.09))
+ const season=({colour})=>{
+  // A flying eye takes in clusters of leaves at once. Bring the bright
+  // tips and hollow centres towards the middle green of a spray. Keep
+  // its hue, the light falling on it and the season of the tree.
+  const luma=colour.dot(vec3(.39,.52,.09))
+  const gain=mix(1,luma.mul(16).add(1).reciprocal().mul(2),flight.mul(.63))
+  const c=colour.mul(gain),light=luma.mul(gain)
   return mix(mix(c,vec3(.82,1.45,.36).mul(light),frost.w.mul(2.7).min(1)),
    vec3(.55,1.08,.8).mul(light).add(smoothstep(.06,.26,light).mul(.54)),frost.z)
  }
- // Only amplify direct light. A bough in shadow must stay dark even
- // when the sun is straight behind it.
+ // Light scattered through the canopy reaches the undersides too.
+ // A backlit spray picks up extra warmth from its translucent tips.
  const finish=({reflectedLight,at})=>{
   const through=at.sub(cameraPosition).normalize().dot(sunDir).clamp().pow4().pow2()
   const vein=uv().y.mul(4).fract().mul(.65).add(.35)
   const kind=uv().x.mul(4).floor(),broad=kind.equal(1).or(kind.equal(2))
-  reflectedLight.directDiffuse.mulAssign(vec3(1.12,.82,.19).mul(through,vein,broad.select(1,.36),frost.z.oneMinus()).add(1))
+  reflectedLight.indirectDiffuse.mulAssign(vec3(1.48,1.55,1.29))
+  reflectedLight.directDiffuse.mulAssign(vec3(1.12,.94,.32).mul(through,vein,broad.select(1,.82),frost.z.oneMinus()).add(1))
  }
  // Behind the solid trunks and hills, draw the nearest cutouts first.
  const order=leaves?(distant<1?5:dim<1?4:2):0
  base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,finish:leaves?finish:undefined,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ if(leaves)base.kw.bias=flight.mul(1.72).sub(1.1)
  // Outside the shadow cascades a leaf fits in a couple of pixels.
  // Keep the same wrap and skylight, without the local lamps and probes.
  if(small)base.kw.output=({normal:n,at,colour,uv})=>{

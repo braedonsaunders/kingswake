@@ -3,7 +3,7 @@ import {caveById,caveNear} from '../shared/caves/index.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {doorTime} from '../shared/swing.js'
 import {armedTool} from '../shared/arms.js'
-import {townAt} from '../shared/lakeside.js'
+import {townAt,square} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
 import {towns} from '../shared/realm.js'
 import {hulls,windAt} from '../shared/navy.js'
@@ -96,6 +96,52 @@ export class Director{
   if(!p){plan.birds=.06;return {plan,spots,mood:'calm',level:1}}
   const {province}=g.w,{rain=0,storm=0,flash=0}=g.weather||{},night=1-day
   const submerged=!!g.swimmer?.submerged
+  // The topmost floor drops with an open shaft. Measure from the rim,
+  // even when the miner can still see the sky straight overhead.
+  const depth=walker&&!walker.cave&&!walker.swim&&chart?.map?.has(square(p.x,p.z))?chart.source.height(p.x,p.z)-p.y:0
+  if(depth>2.4){
+   this.surface={walker,chart,tunnel:true}
+   const cover=clamp((depth-2.4)/3)
+   const eye={x:p.x,y:p.y+1.25,z:p.z}
+   let span=0
+   for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const wall=chart.ray(eye,{x,y:0,z},9)
+    span+=wall?away(p,wall):9
+   }
+   const room=clamp(span/30)
+   plan.hollow=.13+.17*room
+   plan.drip=.18+.12*clamp(depth/120)
+   if(chart.source.water?.(p.x,p.z)&&chart.source.height(p.x,p.z)<0){
+    plan.wash=.035+.18/(1+depth*.1)
+    spots.wash={x:p.x,y:p.y+3,z:p.z,r:12}
+   }
+   if(g.pace>.1&&p.rung?.e==='track')plan['ride-board']=.31
+   else if(g.pace>.1&&p.rung&&province.shafts?.some(l=>l.hoist&&l.id===p.rung.id))plan['mine-winch']=.39
+   else if((g.pace>.45||g.swing>0)&&this.due('miner-breath',now,5,10))
+    s.emit(own?.look?.sex==='w'?'winded-her':'winded-him',{v:.105,rate:.93})
+   if(province.mine)for(const pool of province.mine.pools){
+    if(!pool.sump||pool.level<=pool.floor+.02)continue
+    const e=g.earth?.[pool.runs[0]]
+    if(e?.discovery!=='river')continue
+    const d=hypot(e.x-p.x,e.lo-p.y,e.z-p.z)
+    if(d>17)continue
+    plan['cave-falls']=.57*(1-d/18)
+    spots['cave-falls']={x:e.x,y:pool.level,z:e.z-1.47,r:18}
+    break
+   }
+   for(const l of province.mine?.leaks||[]){
+    if(l.sealed||l.closed||hypot(l.x-p.x,l.y-p.y,l.z-p.z)>19)continue
+    plan['cave-falls']=l.wait>0?.24:.66
+    spots['cave-falls']={x:l.x,y:l.y,z:l.z,r:19}
+    break
+   }
+   if(cover<1){plan.pines=.12*(1-cover);plan.birds=.06*day*(1-cover)}
+   if(this.due('rock-tick',now,9,27))s.emit('stone',{v:.23,rate:between(1.18,1.55),at:{x:p.x+between(-3,3),y:p.y+1.4,z:p.z+between(-3,3)}})
+   for(const fuse of province.fuses||[])if(hypot(fuse.hit.x-p.x,fuse.hit.y-p.y,fuse.hit.z-p.z)<15){
+    plan['mine-fuse']=.46;spots['mine-fuse']={...fuse.hit,r:15}
+   }
+   return {plan,spots,mood:'none',level:0,cave:.32+room*.46,outdoors:false}
+  }
   const town=this.town=chart?townAt(chart,p.x,p.z):null
   const local=town?.local(p.x,p.z)
   const inn=town?.lots.find(q=>q.room)
@@ -347,10 +393,12 @@ export class Director{
   if(ship.yard){this.sighted=0;this.fleet.clear();return null}
   let near=1e9,boss=false
   for(const e of foes){
-   if(e.merchant)continue
+   if(e.merchant||e.raidFit&&e.quiet||e.tactic==='Turning away')continue
    const d=away(e,ship),id=abs(e.id),at=e
    near=min(near,d)
    if(d<340&&(e.hull==='crown'||e.hull==='brig'||foes.length>2))boss=true
+   // Roaming captains speak for their whole squadron.
+   if(e.raidFit)continue
    const old=this.fleet.get(e.id)
    this.fleet.set(e.id,{hp:e.hp,hailed:old?.hailed,tactic:e.tactic,x:e.x,z:e.z,y:4,company:e.company})
    if(!old&&d<620)s.bark('topman','enemy',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
@@ -375,20 +423,20 @@ export class Director{
    const foe=this.fleet.get(e.id)||foes.find(q=>q.id===e.id)
    if(e.kind==='gun'){
     if(e.id===own&&!e.i)s.bark('gunner',e.bank==='deck'?'deck':e.bank,{at:deck,rank:2,wait:0,turn:e.n})
-    else if(e.id<0&&!e.i&&foe&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0,turn:e.n})
+    else if(e.id<0&&!e.i&&foe&&!foe.raidFit&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0,turn:e.n})
    }else if(e.kind==='hit'&&e.by){if(e.by===own&&lot('good',e.n)<.4)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})
    }else if(e.kind==='hit'){
     if(e.id===own){if(lot('hit',e.n)<.6)s.bark('bosun','hit',{at:deck,rank:2,delay:.5,turn:e.n});if(lot('mast',e.n)<.12)s.emit('mast-crack',{v:.6,delay:.2,at:deck})}
     else if(e.id<0&&foe){
      if(lot('good',e.n)<.55)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})
-     else if(away(foe,ship)<200)s.bark('captain','hurt',{id:foe.company??abs(e.id),at:foe,delay:.4,turn:e.n})
+     else if(!foe.raidFit&&away(foe,ship)<200)s.bark('captain','hurt',{id:foe.company??abs(e.id),at:foe,delay:.4,turn:e.n})
     }
    }else if(e.kind==='splash'&&e.id===own&&lot('miss',e.n)<.3)s.bark('gunner','miss',{at:deck,delay:.8,turn:e.n})
    else if((e.kind==='sink'||e.kind==='prize')&&e.id<0){
     this.sunk=now
     s.emit('mast-crack',{at:{x:e.x,z:e.z,y:5}});s.emit('cheer',{delay:1.2,at:deck})
     s.bark(e.kind==='prize'?'bosun':'topman',e.kind==='prize'?'won':'sunk',{at:deck,rank:3,delay:.9,turn:e.n})
-    if(lot('sunk',e.n)<.6)s.bark('captain','sunk',{turn:e.n,id:e.company??abs(e.id),at:{x:e.x,z:e.z,y:4},delay:.3})
+    if(!e.captain&&lot('sunk',e.n)<.6)s.bark('captain','sunk',{turn:e.n,id:e.company??abs(e.id),at:{x:e.x,z:e.z,y:4},delay:.3})
     if(!foes.some(q=>q.id!==e.id))s.score.sting('st-victory',.85)
    }
   }

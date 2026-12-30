@@ -2,7 +2,7 @@ import {dockTarget} from '../shared/harbours.js'
 import {iceLanding} from '../shared/navy.js'
 import {alongside} from '../shared/steamDeck.js'
 import {Vector3} from 'three'
-import {range,grapple,beach,boardCheck} from '../shared/navy.js'
+import {range,grapple,beach,boardCheck,specs,flagship} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from './sightline.js'
 import {placeAt} from '../shared/places.js'
@@ -32,6 +32,12 @@ export function looking(s,camera,chart,yaw){
   return abs(eye.x)*1.7+abs(eye.y)*.14+d*.005
  }
 }
+const directions=['north','northeast','east','southeast','south','southwest','west','northwest']
+export function bendHint(s,course){
+ if(course.length<2)return ''
+ const q=course[0],i=Math.round(Math.atan2(q.x-s.x,s.z-q.z)*4/PI)
+ return 'Bend in '+Math.max(10,Math.round(range(s,q)/10)*10)+' m, '+directions[(i+8)%8]
+}
 export const labelled=(text,d)=>d>40?text+' · '+Math.round(d)+' m':text
 export const ashoreLabel=(where,putting=false)=>(putting?'Going ashore':'Go ashore')+(where?' at '+where:'')
 export function landingName(g,chart,q,port){
@@ -41,6 +47,16 @@ export function landingName(g,chart,q,port){
  const near=chart?.nearest?.(q.x,q.z)
  if(near?.name&&range(q,near)<600)return near.name
  return placeAt(q.x,q.z)?.name||''
+}
+// Aim for the land inside the pin, not the pin itself. The fire can be
+// quite a way up the bank. Use the same spokes and reach as the F prompt.
+export function rowCloser(chart,s,pin){
+ const yaw=pin&&range(s,pin)<240?Math.atan2(pin.x-s.x,s.z-pin.z):s.yaw
+ const mid=Math.round(yaw*20/PI)
+ for(let m=0;m<=120;m+=10)for(const n of [0,-1,1]){
+  const a=(mid+n)*PI/20,d=helmRange.beach+m
+  if(!chart.water(s.x+d*sin(a),s.z-d*cos(a)))return m
+ }
 }
 export function shoreAhead(s,chart,yaw,look){
  // The server samples along 40 spokes. Give the nearest dry sample in
@@ -59,6 +75,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
   if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go,reason})
  }
  if(captain&&s.aground&&!s.poled)return {op:'pole',text:'Pole off the shoal'}
+ if(captain&&s.turnIn)return
  if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
  if(beaten){
@@ -108,4 +125,26 @@ export function steamerInView(s,list,look,own,asked,clock){
    if(cost<score){score=cost;l=o}
   }
   return {l,score}
+}
+
+// A new snapshot of the same ship must not restart the three seconds.
+// A volley can come from another ship, even with the camera locked.
+export function combatWatch(){
+ let id,locked,until=0
+ return (s,enemies,foe,tracked,time,clock,pad)=>{
+  const target=tracked||foe
+  if(id!==target?.id||locked!==!!tracked){
+   id=target?.id;locked=!!tracked;until=clock+3
+  }
+  const brief=!!target&&clock<until
+  for(const e of enemies){
+   if(e.chasing!==s.id||e.hp<=0)continue
+   if(e.lowerAt>time)return {brief,alert:e.lowerAt-time<1?'Lower guns · Brace now':'Lower guns · Brace in '+Math.ceil(e.lowerAt-time)+'s'}
+   if(e.aimAt>time)return {brief,alert:(e.aimShot||'Incoming shot')+' · Brace now'}
+   if(e.tactic?.startsWith('Ramming'))return {brief,alert:'Ramming · Brace now'}
+  }
+  if(!brief)return {brief,alert:''}
+  const h=specs(target),guns=h.guns+(h.lower||0)
+  return {brief,alert:(flagship(target)?'Dangerous · ':'')+h.name+' · '+guns+(guns===1?' gun':' guns')+' a side · '+(pad?'Press RS':'T')+(locked?' to release':' to track')}
+ }
 }

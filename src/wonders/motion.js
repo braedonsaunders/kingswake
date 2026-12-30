@@ -1,6 +1,6 @@
-import {siteById,markAt,toWorld} from '../../shared/sites.js'
+import {siteById,markAt,toWorld,toLocal,floatHeightAt} from '../../shared/sites.js'
 import {spin,wonderHeight} from '../../shared/wonders.js'
-import {handcarRiderLocal,sawRiderLocal} from '../../shared/pair.js'
+import {handcarRiderLocal,sawRiderLocal,diveRiderLocal} from '../../shared/pair.js'
 
 const {sin,cos,PI,min,max}=Math
 const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
@@ -30,15 +30,21 @@ export function liftDeck(kit,dt){
 // (0.75 m) with a 3/4 rise and fall, turning smoothly about each other.
 export function waltzPose(s,d,track,time,role=track.role||0){
  const o=d.centre||d
- const at=markAt(s,{...o,y:wonderHeight(s,o)})
+ const at=markAt(s,{...o,y:wonderHeight(s,o)},time)
  const a=(o.a||0)+(s.yaw||0),t=time-track.start
  const orb=a+time*.34+((track.slot||0)>>1)*PI/2
  const v=orb+time*.88+(role?PI:0)
- const R=1.95,h=WALTZ_SPAN/2
+ const R=d.radius??1.95,h=WALTZ_SPAN/2
+ const wx=at.x+R*sin(orb)+h*sin(v),wz=at.z+R*cos(orb)+h*cos(v)
+ let y=at.y+.055*waltzRise(time)
+ if(s.settle?.floating){
+  const loc=toLocal(s,wx,wz)
+  y=s.y+floatHeightAt(s,loc.x,loc.z,time)+(wonderHeight(s,o)||0)+.055*waltzRise(time)
+ }
  return {
-  x:at.x+R*sin(orb)+h*sin(v),
-  z:at.z+R*cos(orb)+h*cos(v),
-  y:at.y+.055*waltzRise(time),
+  x:wx,
+  z:wz,
+  y,
   yaw:-v,
   k:ease(t/.85)*ease((track.until-time)/.85)
  }
@@ -54,6 +60,22 @@ export function moving(p,time,w){
  if(!d||p.doing.k==='witness'||p.doing.k==='duet'||p.doing.k==='signal')return
  const o=d.centre||d,q=p.travel,t=time-start
  if(d.do==='board')return {...track.berth,y:track.berth.y+(heave.get(s)||0),k:1}
+ if(d.do==='dive'){
+  const st=w?.province?.sites?.state?.[site+'.dive']
+  const role=track.role?1:0
+  const loc=diveRiderLocal(st,time,role)
+  const wp=toWorld(s,loc.x,loc.z)
+  const fy=s.settle?.floating?floatHeightAt(s,loc.x,loc.z,time):0
+  const baseY=s.y+fy
+  const k=ease(t/.7)*ease((until-time)/.7)
+  const mix=(a,b)=>a+(b-a)*k
+  const yaw=role?-(s.yaw||0):-(s.yaw||0)+PI
+  return {
+   x:mix(q.x,wp.x),z:mix(q.z,wp.z),y:mix(q.y,baseY+loc.y),
+   eyeY:mix(q.y+1.6,baseY+loc.eyeY),yaw,k,dive:true,
+   insideBell:loc.insideBell,drop:loc.drop,air:loc.air,remaining:loc.remaining,role
+  }
+ }
  if(d.do==='saw'){
   const st=w?.province?.sites?.state?.[site+'.saw']
   const role=track.role?1:0
@@ -91,7 +113,7 @@ export function moving(p,time,w){
   turn=PI-a
  }else if(d.do==='ride'){
   angle+=spin(time)+slot*PI/4
-  y=1.49
+  y=1.49+(d.bob?d.bob*sin(time*2.1+slot*PI/4):0)
   turn=PI/2-angle
  }else{
   angle+=time*1.42+slot*PI/4
@@ -105,6 +127,13 @@ export function movingEye(g,camera,q){
  const at=moving(g.p,g.w.time,g.w)
  if(!at)return
  const {x,y,z,k}=at,sit=g.p.doing.k==='sit',waltz=g.p.doing.k==='dance'&&(g.p.doing.track?.pair!=null||!!g.p.doing.track?.solo)
+ if(at.dive){
+  // Role 0 sits dry inside the copper diving bell aligned with the brass viewing portholes;
+  // full 360-degree head-look lets the diver inspect the sunken paddle-tug and circling sturgeon!
+  camera.position.set(x,at.eyeY,z)
+  camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
+  return
+ }
  if(at.saw){
   // Step eye just forward of our own collar so shoulder cloth never clips the bottom corners.
   const dip=max(0,(1.15-at.handleY)*.35)*k,fwd=.16*k

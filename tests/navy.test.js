@@ -4,9 +4,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
-import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
-import {approach,depthAt} from '../src/navyChart.js'
+import {canLand,chase,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
+import {pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
+import {shore} from '../shared/firstLight.js'
+import {approach,pinCourse,depthAt} from '../src/navyChart.js'
 
 const pier={id:'west',x:0,z:0,yaw:0,name:'West'}
 const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
@@ -281,6 +282,33 @@ test('deck gun arcs, fire, repair teams and wreck salvage have real costs and re
  assert.ok(s.hp>90&&s.rig>45)
 })
 
+test('a hook retrieves the marked cargo once and leaves the boat afloat',()=>{
+ const t=fixture(),{w,s,f,act,p}=t
+ launch(t);advance(w,1)
+ const e=enemy(f,62)
+ defeat(w,e,s)
+ const gold=p.gold
+ act('loot',{id:e.id})
+ assert.equal(f.wrecks.length,1)
+ s.x=40
+ act('loot',{id:e.id-1})
+ assert.equal(p.gold,gold)
+ act('loot',{id:e.id})
+ const [drift]=f.foundering
+ assert.deepEqual(drift.hook,{ship:s.id,x:s.x,z:s.z,y:specs(s).H,at:w.w.time})
+ assert.equal(f.wrecks.length,0)
+ const paid=p.gold
+ act('loot',{id:e.id})
+ assert.ok(paid>gold);assert.equal(p.gold,paid)
+ advance(w,40);assert.equal(f.foundering[0],drift)
+ // Loose cargo and old wrecks are still hookable after the hull has gone.
+ f.wrecks.push({id:271,x:s.x,z:s.z,pay:5,until:w.w.time+20})
+ act('loot',{id:271})
+ assert.equal(f.hauls[0].hook.ship,s.id)
+ assert.equal(f.wrecks.length,0)
+ advance(w,21);assert.equal(f.hauls,undefined)
+})
+
 test('boarding needs a disabled enemy, excludes a second boarding crew and releases the prize',()=>{
  const t=fixture(),{act:say,s,w,f}=t
  launch(t);const e=enemy(f,23);e.lock=0
@@ -437,6 +465,37 @@ test('quarterdeck mounts have independent reload and cannot be invoked as a forg
  }
 })
 
+test('a hot shot marks the struck side, a chain takes the mast, and repairs undo each',()=>{
+ const t=fixture(),{w,s,f,act}=t
+ launch(t);act('anchor')
+ function strike(kind){
+  f.shots.push({id:-210,x:s.x+4,z:s.z+1,y:1.1,yaw:-Math.PI/2,v:28,life:2,age:.1,arc:0,kind,dmg:12})
+  advance(w,1)
+ }
+ strike('hot')
+ const [side,y,z,r,before]=s.breaches[0]
+ assert.equal(side,1);assert.ok(y>.8&&y<1.1&&Math.abs(z-1)<.3&&r>.15)
+ assert.equal(before,s.rating);assert.ok(s.scorched&&s.fire)
+ s.rig=29;strike('chain')
+ assert.equal(s.mastAt,w.w.time);assert.equal(s.breaches.length,1)
+ s.fire=0;s.repair=7;advance(w,70)
+ assert.ok(!s.breaches);assert.equal(s.mastAt,undefined)
+ s.rig=100;advance(w,1);assert.ok(!s.scorched)
+})
+
+test('the sinking hull and floating spars outlive the salvage, never a captured ship',()=>{
+ const t=fixture(),{w,s,f}=t
+ launch(t);advance(w,2)
+ const e=enemy(f,82)
+ defeat(w,e,s)
+ const [lost]=f.foundering
+ assert.equal(lost.lost,w.w.time);assert.equal(lost.id,e.id);assert.equal(lost.hull,e.hull)
+ f.wrecks.length=0
+ advance(w,300);assert.equal(f.foundering.length,1)
+ advance(w,470);assert.equal(f.foundering,undefined)
+ defeat(w,enemy(f,92),s,true);assert.ok(!f.foundering)
+})
+
 test('a lost boarding fight returns a defeated player safely to the harbor',()=>{
  const t=fixture(),{w,s,act,f}=t
  launch(t);const e=enemy(f,22);e.lock=0;e.rig=5
@@ -446,7 +505,9 @@ test('a lost boarding fight returns a defeated player safely to the harbor',()=>
  s.hp=0;advance(w,1)
  // She goes down first, for as long as it takes to watch.
  assert.equal(s.board,null);assert.ok(s.hp<=0&&s.active);advance(w,20);assert.ok(s.active);assert.ok(s.lost)
- advance(w,80);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)
+ advance(w,80);assert.ok(s.active&&s.lost)
+ assert.equal(f.foundering[0].lost,s.lost)
+ advance(w,186);assert.ok(!s.active);assert.equal(s.hp,specs(s).hp);assert.ok(!s.lost)
 })
 test('whoever has seen enough of it may leave out the rest',()=>{
  const t=fixture(),{w,s,act}=t
@@ -622,4 +683,107 @@ test('a ship on a sandbank backs off it, and cannot be driven further on',()=>{
   for(let i=0;i<150;i++){act('helm',{helm:.1,oars:-1});advance(w,1)}
   assert.ok(!s.aground,'still on the bank');assert.ok(s.z>start+9,'only got to '+s.z.toFixed(1))
  }
+})
+
+test('a pursuit follows the chosen ship and clears when the hunter turns away',()=>{
+ const t=fixture(),{s,w,f}=t
+ launch(t);w.helms.get(s.id).calm=0
+ Object.assign(s,{x:1500,z:0,anchor:true,speed:0})
+ const e=enemy(f,1620)
+ Object.assign(e,{lock:0,name:'The Long Account',company:5})
+ advance(w,1)
+ assert.equal(pursuer(s,f.enemies),e)
+ assert.equal(pursuer({...s,id:7},f.enemies),null)
+ s.shroud=10;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),null)
+ s.shroud=0;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),e)
+ e.shy=50;e.from=pier;advance(w,1)
+ assert.equal(pursuer(s,f.enemies),null)
+})
+
+test('A raider gaining on two ships gives up after four minutes without a hit',()=>{
+ const t=fixture(),{s,w,f}=t
+ launch(t)
+ const mate=join(w,2).ship
+ for(const q of [s,mate]){
+  Object.assign(q,{active:true,x:1500,z:q===s?0:60,victories:2,anchor:true,speed:0,grace:1e8})
+  w.helms.get(q.id).calm=0
+ }
+ const e=enemy(f,1900)
+ Object.assign(e,{lock:0,name:'Red Reeve',company:1,yaw:-Math.PI/2})
+ for(let i=0;i<=8;i++){
+  w.w.time=i*30
+  Object.assign(e,{x:1900-i*26,z:i%2?60:0})
+  tickNavy(w)
+  if(i<8)assert.equal(e.chasing,i%2?mate.id:s.id)
+ }
+ assert.equal(e.chasing,0)
+ assert.equal(e.tactic,'Breaking off')
+ assert.ok(e.quiet&&!e.aimAt)
+ assert.equal(w.log.filter(t=>t.includes('Bring her round')).length,2)
+ advance(w,80)
+ assert.ok(Math.abs(e.yaw+Math.PI/2)>.2)
+ f.enemies=[]
+ w.w.time=719
+ s.grace=mate.grace=s.ambush=mate.ambush=-1
+ tickNavy(w)
+ assert.equal(f.enemies.length,0)
+ assert.equal(chase(w,mate),false)
+ w.w.time=720
+ assert.equal(chase(w,s),true)
+})
+
+test('the first bearing clears the headland and advances without setting the pilot',()=>{
+ const chart=loadAtlas(),s={active:true,x:-22102.51,z:-364.73,hull:'swift',route:[]},need=draught(hulls.swift)
+ assert.equal(channel(chart,s,shore,need),false)
+ const path=pinCourse(chart,s,shore)
+ assert.ok(path.length>1&&range(path.at(-1),shore)<100)
+ assert.ok(path.every((q,i)=>channel(chart,path[i-1]||s,q,need)))
+ assert.equal(pinCourse(chart,{...s,x:s.x+.3},{...shore}),path)
+ const next=pinCourse(chart,{...s,...path[0]},shore)
+ assert.equal(next[0],path[1])
+ assert.deepEqual(pinCourse(chart,s,path[1]).at(-1),path[1])
+ assert.deepEqual(pinCourse(chart,s,null),[])
+ assert.deepEqual(s.route,[])
+ s.route=[{x:-16900,z:1250}]
+ assert.deepEqual(pinCourse(chart,s,shore),path)
+ assert.equal(pinCourse(chart,{...s,pilot:true},shore),s.route)
+ assert.equal(pinCourse(chart,s,null),s.route)
+})
+
+test('the anchor cue catches a narrow shoal and a pin at speed but rests at anchor',()=>{
+ const s={x:0,z:0,yaw:0,speed:14},h=hulls.swift,pin={x:0,z:-45}
+ const reef={height:(x,z)=>Math.abs(z+36)<2?-draught(h)+.1:-10}
+ assert.equal(brakeCue(reef,s,h),'Shoals ahead')
+ assert.equal(brakeCue(blue,s,h,pin),'Destination close')
+ assert.equal(brakeCue(blue,s,h,{...pin,z:-150}),'')
+ assert.equal(brakeCue(blue,{...s,speed:3},h,pin,pin),'Destination close')
+ assert.equal(brakeCue(reef,{...s,speed:3},h,pin),'')
+ assert.equal(brakeCue(reef,{...s,anchor:true},h,pin),'')
+})
+
+test('backing out of Button Bay restores the route to West Reach as soon as the keel clears',()=>{
+ const chart=loadAtlas(),pin=chart.ports.find(h=>h.id==='west')
+ const s={active:true,id:2,hull:'swift',x:-19778.455,z:-711.185,route:[]}
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+ const deep={...s,x:-19790.969,z:-703.906}
+ assert.ok(range(s,deep)<15)
+ assert.ok(pinCourse(chart,deep,pin).length>1)
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+})
+
+test('after a bow strike the raider backs clear and comes round for another broadside',()=>{
+ const t=fixture(),{act,w,s,f}=t
+ launch(t);act('anchor');s.z=-1500;f.seq=2;act('challenge')
+ const e=f.enemies[0]
+ Object.assign(e,{company:2,x:s.x+1,z:s.z+10,yaw:0,speed:0,anchor:false,ramAt:w.w.time})
+ let backed=false,clear=false,returned=false
+ for(let i=0;i<420&&s.active;i++){
+  advance(w,1)
+  if(e.oars<0&&e.speed<0)backed=true
+  if(range(e,s)>50)clear=true
+  if(clear&&e.tactic==='Turning guns'&&e.aimAt>w.w.time)returned=true
+ }
+ assert.ok(backed&&clear&&returned)
 })

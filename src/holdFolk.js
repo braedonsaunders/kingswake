@@ -1,3 +1,5 @@
+import {companies,factions} from '../shared/factions.js'
+import {stencil,hex,warningSign} from './bandColours.js'
 import {makeSkiff} from './boats.js'
 import {frozenFields} from '../shared/season.js'
 import {iceState} from '../shared/ice.js'
@@ -121,17 +123,50 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   const o=m.finish(holdPalette());o.traverse(q=>{if(q.isMesh)q.userData.own=true});root.add(o);root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
  }
  function sign(l,h,d){
-  const loon=d.gifts?.includes('loon'),key=h.name+h.grade+(h.paint||'')+loon+(d.flags||0);if(l.signKey===key)return
+  const fallen=g.w.factions?companies.filter(f=>g.w.factions[f.id].gone):[]
+  const loon=d.gifts?.includes('loon'),key=h.name+h.grade+(h.paint||'')+loon+(d.flags||0)+'/'+fallen.length+'/'+(h.warning?.at||0);if(l.signKey===key)return
   l.signKey=key;clear(l.sign);const root=l.sign=new T.Group()
   // On the side the boats come from.
   if(!l.look){let best=null;for(let r=4;r<90&&!best;r+=2)for(let i=0;i<24;i++){const a=i*PI/12;if(chart.height(h.x+r*sin(a),h.z+r*cos(a))<-.35){best=a;break}}l.look=best??0}
-  let a=l.look,x,z,R=4.6
-  for(let i=0;i<33;i++){a=l.look+[0,.3,-.3,.6,-.6,.9,-.9,1.4,-1.4,2,-2][i%11];R=[4.6,6.2,8][i/11|0];x=h.x+R*sin(a);z=h.z+R*cos(a);if(!g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},1.35))&&chart.height(x,z)>.1)break}
+  // Keep the approach clear in new camps. Older towns keep their original sign.
+  const angles=h.sideSign?[1.18,-1.18,1.5,-1.5,1,-1,1.9,-1.9,2.3,-2.3]:[0,.3,-.3,.6,-.6,.9,-.9,1.4,-1.4,2,-2]
+  let a,x,z
+  place:for(const R of [4.6,6.2,8])for(const turn of angles){
+   a=l.look+turn;x=h.x+R*sin(a);z=h.z+R*cos(a)
+   if(!g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},1.35))&&chart.height(x,z)>.1)break place
+  }
+  if(h.sideSign)a=l.look
   const m=new Mason(),y=chart.height(x,z),c=cos(a),s=sin(a)
   for(const f of [-1,1])trunk(m,[f*.98,chart.height(x+f*c*.98,z-f*s*.98)-y-.45,0],[f*.98,2.02,0],.07,seeded(f+3),{peeled:true})
   m.beam('oak',0x6f5a45,[-1.18,1.92,0],[1.18,1.92,0],.09,.1)
   for(const f of [-1,1])m.cord([[f*.62,1.9,.0],[f*.62,1.72,.0]],.012)
   if(d.flags)trophies(m,d.flags,1.72,-.25,chart.height(x+1.72*c-.25*s,z-1.72*s-.25*c)-y)
+  if(h.warning){
+   warningSign(m,h.warning,chart.height(x-1.32*c+.45*s,z+1.32*s+.45*c)-y)
+   const tent=h.warning.camp
+   if(tent){
+    const u=(tent.x-x)*c-(tent.z-z)*s,v=(tent.x-x)*s+(tent.z-z)*c,H=chart.height(tent.x,tent.z)-y
+    const b=m.at(u,H,v)
+    for(const k of [-1,1]){
+     b.beam('canvas',factions[h.warning.id].colour,[0,2,-.1],[k*1.4,-.2,-.1],.055,3)
+     b.tube('oak',0x815436,[[0,-.25,k*1.45],[0,2.14,k*1.45]],.05,8)
+    }
+    b.put('barrel',.62,0,1.6,0,.92,0xb13b21);b.put('crate',-.6,0,1.6,.4,.92)
+   }
+  }
+  if(fallen.length){
+   const cloth=document.createElement('canvas');cloth.width=340*fallen.length;cloth.height=400
+   const ctx=cloth.getContext('2d')
+   for(const f of fallen){
+    ctx.fillStyle=hex(f.colour);ctx.fillRect(0,0,340,400)
+    ctx.save();ctx.translate(170,200);stencil(ctx,f);ctx.restore();ctx.translate(340,0)
+   }
+   const tex=new T.CanvasTexture(cloth);tex.colorSpace=T.SRGBColorSpace
+   const mat=new T.MeshStandardMaterial({map:tex,side:T.DoubleSide})
+   const flags=new T.Mesh(new T.PlaneGeometry(.306*fallen.length,.36),mat)
+   flags.position.set(0,1,0);flags.userData.own=true;flags.userData.mat={dispose(){mat.dispose();tex.dispose()}}
+   root.add(flags)
+  }
   const frame=m.finish(holdPalette());frame.traverse(o=>{if(o.isMesh)o.userData.own=true});root.add(frame)
   const map=board(h.name,grades[h.grade].name,h.paint),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
   plank.position.y=1.45;plank.castShadow=plank.receiveShadow=true;plank.userData.own=true;plank.userData.mat={dispose(){map.dispose();face.dispose();edge.dispose()}};root.add(plank);l.board={x,y,z,a}
@@ -248,7 +283,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
    seen.add(q.id);const f=person(l,q)
    const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
-   if(absent(g.w,key)||q.st==='boat'){f.who.hide();f.seen=false;continue}
+   const below=q.j&&v.mineRails?.some(t=>t.crew?.h===h.id&&t.crew.q===q.id&&time<=t.crew.start+t.crew.duration+.6)
+   if(absent(g.w,key)||q.st==='boat'||below){f.who.hide();f.seen=false;continue}
    if(q.dazed&&q.a==='dazed'){laid(f,q,eye);continue}
    if(q.a==='sleep'&&q.in){const b=l.builds.find(b=>b.id===q.in);if(b&&(b.id===q.h?indoors.bed(scene,f,q,b,d.folk,time,eye):b.kind==='tavern'&&indoors.drink(f,q,b,d.folk,time,eye)))continue}
    if(f.who.flat){f.who.flat=false;f.who.size=f.tall;f.seen=false}
@@ -267,19 +303,64 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
  }
+ // The post stays at the apiary even when home is out of sight.
+ let packet
+ function post(holds,eye){
+  let p
+  for(const h of holds){
+   const r=g.hearths[h.id]?.reeds
+   if(r?.step===3&&distance(r.hives,eye)<55){p=r.hives;break}
+  }
+  if(!p){clear(packet);packet=null;return}
+  if(packet)return
+  const m=new Mason(),tie=0x962419
+  for(let i=0;i<4;i++)m.at(0,.022+i*.039,0,i%2?.035:-.04).box('plain',i%2?0xe5c991:0xffefce,0,0,0,.46,.038,.3)
+  m.box('plain',tie,0,.082,0,.035,.165,.31)
+  m.box('plain',tie,0,.082,0,.47,.166,.021)
+  const tag=m.at(-.1,.17,.091,.23)
+  tag.box('plain',0xfff2d4,0,0,0,.15,.007,.094)
+  for(let i=0;i<3;i++)tag.box('plain',0x553221,0,.004,i*.016-.016,.088-i*.013,.002,.005)
+  packet=m.finish(holdPalette());packet.traverse(o=>{if(o.isMesh)o.userData.own=true})
+  packet.rotation.y=-.55
+  packet.position.set(p.x,chart.height(p.x,p.z),p.z);packet.translateZ(.32).translateX(-.22)
+  scene.add(packet)
+ }
+ function schoolBoat(l,d,time,eye){
+  const r=d.reeds,p=r?.boat
+  if(!p||distance(p,eye)>140){
+   if(l.schoolBoat){clear(l.schoolBoat);l.schoolBoat=null}
+   return
+  }
+  if(!l.schoolBoat){l.schoolBoat=makeSkiff();scene.add(l.schoolBoat)}
+  const b=l.schoolBoat,up=r.choice===0?1:min(1,max(0,(time-(r.raised??time))*.5))
+  // The check under the stern seat becomes the nameboard on her return.
+  const label=r.end==null?r.step<5?'No. 7':'Proprietor':r.end?'Free passage':'Evening school'
+  if(b.userData.label!==label){
+   clear(b.userData.plate)
+   const map=board(label,r.step<5?r.quay.name:'Claire Roy',r.step<5?0x9b672b:0x195451)
+   const mat=new T.MeshStandardMaterial({map,roughness:.72}),plate=new T.Mesh(new T.BoxGeometry(1,.29,.025),mat)
+   plate.position.set(0,r.step<5?.30:.555,1.48)
+   plate.scale.setScalar(r.step<5?.56:1)
+   plate.userData={own:true,mat:{dispose(){map.dispose();mat.dispose()}}}
+   b.userData.label=label;b.userData.plate=plate;b.add(plate)
+  }
+  b.oars(0,0,0,0,.016,r.end==null?0:1-g.day)
+  b.position.set(p.x,(g.seaWave?.(p.x,p.z,g.clock)||0)-.37*(1-up),p.z)
+  b.rotation.set(.02*sin(time*2),-p.yaw,.24*(1-up)+.025*sin(time*1.63),'YXZ')
+ }
  // The boat: a yawl under her own sail, with whoever is in her.
  function boats(l,h,d,time,t,dt){
   const b=d.boat
   // In a preview of winter nobody comes sailing over the ice.
   if(!b||b.p.length<4||g.p?.preview&&iceState(chart)?.level>.15){if(l.boat){for(const w of l.boat.crew)w.who.leave();dispose(l.boat.root);l.boat.root.removeFromParent();l.boat=null}return}
   if(!l.boat){
-   const dark=b.k==='thief',raid=b.k==='raid',[dye,trim]=raid?[0x4a5159,0x7c2f26]:dark?[0x23262b,0x4b4f55]:dyes[(h.id+floor(b.at))%4],rig=new Mason();yawl({dye,trim},rig)
+   const dark=b.k==='thief',raid=b.k==='raid',f=factions[b.faction],[dye,trim]=f&&f.id!=='grubb'?[f.colour,f.trim]:raid?[0x4a5159,0x7c2f26]:dark?[0x23262b,0x4b4f55]:dyes[(h.id+floor(b.at))%4],rig=new Mason();yawl({dye,trim},rig)
    if(raid){for(const [x,z,s] of [[.3,1.7,.8],[-.3,1.9,.75],[.25,-1.7,.7]])rig.put('sack',x,.15,z,x*9,s)}else if(dark)rig.put('sack',.2,.15,1.5,.4,.8);else if(b.k==='trade')for(const [n,x,z,s] of [['barrel',.3,-1.7,.7],['crate',-.3,-1.5,.6],['sack',.35,1.5,.7],['barrel',-.3,1.7,.66]])rig.put(n,x,.15,z,x*9,s)
    else for(const [n,x,z,s] of [['chest',.3,-1.75,.62],['backpack',-.35,-1.55,.9],['bedroll',-.3,1.9,.8],['basket',.42,1.4,1.2]])rig.put(n,x,.15,z,x*9,s)
    const root=rig.finish(yard());root.name='Hold boat';scene.add(root)
    const r=seeded(floor(b.at)*7+3);r();const n=b.k==='trade'?1:raid?0:b.n,crew=raid?crewOf(b.n):dark?[]:[{as:'sailor',x:.3,z:2.75,a:0,clip:'sit'}]
    for(let i=0;i<n;i++)crew.push({seat:dark?i:undefined,as:dark?['rover','deckhand'][i]:r()<.5?'goodwife':'docker',thief:dark&&'t'+(i+1),x:i%2?.34:-.34,z:[-.1,-.45,1.1][i%3],a:i%2?.5:-.4,clip:'sit',guest:1})
-   if(raid)root.scale.setScalar(1.16);l.boat={root,raid,crew:crew.map(c=>({...c,who:throng.add({as:c.as,look:c.thief?gang(c.thief):c.boss?looksLike:c.raid?gang(c.raid%2?'t1':'t2'):outfit(c.as,r),size:.96})})),yaw:null}
+   if(raid)root.scale.setScalar(1.16);l.boat={root,raid,crew:crew.map(c=>({...c,who:throng.add({as:c.as,look:c.thief?gang(c.thief):f&&f.id!=='grubb'?{top:f.colour,second:f.colour,bottom:0x42372f}:c.boss?looksLike:c.raid?gang(c.raid%2?'t1':'t2'):outfit(c.as,r),size:.96})})),yaw:null}
   }
   const o=l.boat,back=time-b.in-b.stay,at=boatAt(b,time);let {x,z}=at,a=-at.yaw
   if(!b.out&&back>-3)a+=PI*min(1,max(0,(back+3)/6))
@@ -307,7 +388,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   stockyards.update(dt,camera)
-  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due)slow=.4
+  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due){slow=.4;post(holds,eye)}
   let best=15,light=null,home=null,nigh=reach+90
   for(const h of holds){
    const d=g.hearths[h.id],dist=hypot(h.x-eye.x,h.z-eye.z);let l=live.get(h.id)
@@ -328,7 +409,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
     l.fresh=false
    }
    if(dist<nigh){nigh=dist;home=l;l.h=h;l.d=d}
-   walkers(l,h,d,time,dt,eye);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
+   schoolBoat(l,d,time,eye);walkers(l,h,d,time,dt,eye);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
    for(const p of l.lamps){const r=hypot(p[0]-eye.x,p[1]-eye.z);if(r<best){best=r;light=p}}
   }
   if(due&&(home||wornKey)){
@@ -340,7 +421,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
- function drop(id){const l=live.get(id);if(!l)return;live.delete(id);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
 
  // ---- For whoever is walking there ------------------------------------------
  const bodies=[]
@@ -385,6 +466,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(m.op==='pipe'||m.op==='tag'){const f=live.get(m.id)?.folk.get(m.q),k=m.op==='pipe'?m.k:m.ev==='go'?'tag':m.ev==='caught'?'lose':'win';if(f?.seen)g.sound?.bark('young',k,{id:voiceOf[f.q.k]??0,at:{x:f.x,y:f.y+1,z:f.z},r:26,rank:m.op==='tag'?2:1})}
   if((m.op==='spotted'||m.op==='nabbed')&&d){const f=live.get(m.id)?.folk.get(m.q);if(f?.seen)g.sound?.bark('magpie',m.op,{id:m.q==='t1'?0:1,at:{x:f.x,y:f.y+1.5,z:f.z},r:60,rank:3})}
   if(m.op==='boat'&&d)d.boat=m.boat
+  if(m.op==='came'&&d){d.next=m.next;d.crossing=m.crossing}
   if(m.op==='state'&&d)Object.assign(d,m.state)
   if(m.op==='log'&&d)(d.log??=[]).push(m.line)
   if(m.op==='tale'&&d)d.log=m.log

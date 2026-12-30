@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pairedHands} from './peerPose.js'
 import {makeHands} from './hands.js'
 import {makeSwimHands} from './swimHands.js'
 import {makePetHand} from './petHand.js'
@@ -68,7 +69,7 @@ export async function viewport(game,lost){
   else{
    hands??=makeHands()
    // In a boat one has the whole of oneself. See ownBody.js.
-   if(game.walker?.ride||game.walker?.row||game.p.tuneEnd>game.w.time&&!game.swimmer?.active)return null
+   if(game.walker?.ride||game.walker?.row||pairedHands(game.p.doing)||game.p.tuneEnd>game.w.time&&!game.swimmer?.active)return null
    if(game.swimmer?.active||game.haul){
     own=swimming??=makeSwimHands(hands.swimArm)
     swimming.update(dt,game,innerWidth/innerHeight)
@@ -108,7 +109,7 @@ export async function viewport(game,lost){
  const native=()=>innerWidth*innerHeight*Math.min(devicePixelRatio,2*zoom())**2
  // The live scene can change its resolution and update cadence. Materials
  // and models made for one preset switch on the next visit to the lake.
- const pace=watchPace(options)
+ const pace=watchPace(options,step=>{renderer.gpu.detailStep=step})
  function lower(dt){
   const next=pace(dt)
   if(!next)return

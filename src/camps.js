@@ -1,3 +1,5 @@
+import {stencil,hex} from './bandColours.js'
+import {factions} from '../shared/factions.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {wind,standard} from './webgpu/places.js'
 import {furnish} from './outlawCamp.js'
@@ -38,9 +40,9 @@ export function warmStandard(scene){
  flag.castShadow=flag.receiveShadow=true
  warmLayout(scene,flag)
 }
-function device(kind){
+function device(kind,f){
  const c=document.createElement('canvas');c.width=384;c.height=640
- const g=c.getContext('2d'),[dark,light]=colours[kind],field=g.createLinearGradient(0,0,384,0)
+ const g=c.getContext('2d'),[dark,light]=f?['#'+new T.Color(f.colour).multiplyScalar(.46).getHexString(),hex(f.colour)]:colours[kind],field=g.createLinearGradient(0,0,384,0)
  for(const [t,v]of[[0,dark],[.3,light],[.62,dark],[.82,light],[1,dark]])field.addColorStop(t,v)
  g.fillStyle=field;g.fillRect(0,0,384,640)
  // Homespun: slubs, weather stains, and a hem roughly whipped in cord.
@@ -52,7 +54,8 @@ function device(kind){
  g.globalAlpha=.93;g.strokeStyle=g.fillStyle='#e9d9b4';g.lineCap=g.lineJoin='round'
  g.translate(192,270)
  const line=(w,...p)=>{g.lineWidth=w;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
- if(kind===0||kind===4){// a flame, or the rook
+ if(f)stencil(g,f)
+ else if(kind===0||kind===4){// a flame, or the rook
   if(kind===0){g.beginPath();g.moveTo(0,-140);g.bezierCurveTo(30,-70,96,-40,78,40);g.bezierCurveTo(66,96,-66,96,-78,36);g.bezierCurveTo(-90,-10,-46,-28,-44,-74);g.bezierCurveTo(-18,-52,-8,-92,0,-140);g.fill();g.fillStyle=light;g.beginPath();g.moveTo(4,-26);g.bezierCurveTo(16,6,44,16,34,48);g.bezierCurveTo(22,74,-28,72,-34,44);g.bezierCurveTo(-36,20,-4,12,4,-26);g.fill()}
   else{g.beginPath();g.moveTo(-124,-22);g.quadraticCurveTo(-86,-62,-54,-58);g.quadraticCurveTo(20,-60,54,-8);g.lineTo(140,54);g.lineTo(84,48);g.lineTo(112,86);g.lineTo(50,60);g.quadraticCurveTo(-26,72,-56,14);g.quadraticCurveTo(-64,-14,-84,-20);g.closePath();g.fill();line(9,[-8,58],[-14,106],[-40,112]);line(9,[18,58],[20,106],[-4,114]);g.fillStyle=dark;g.beginPath();g.arc(-68,-34,6,0,7);g.fill()}
  }else if(kind===1){// crossed axes
@@ -158,13 +161,15 @@ export function makeCamp(scene,game,c){
 }
 
 function* pitch(scene,game,c){
+ const garrison=game.w.encounters?.[c.id]?.garrison
+ if(garrison)c={...c,faction:garrison}
  const {t}=game,rng=seeded(c.x*486),root=new T.Group(),base=t.height(c.x,c.z)
  root.name=c.name;root.position.set(c.x,base,c.z);root.rotation.y=c.facing
  const ground=(x,z)=>{const q=campPoint(c,x,z);return t.height(q.x,q.z)-base}
  const b=new Mason(),kind=c.seed!=null?c.seed%6:c.rank%6
- const cloth=[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
+ const f=factions[c.faction],cloth=f?.colour||[0xd4a27c,0xb9b08c,0xc79a8b,0xa4acb8,0xc98d72,0xd8c39c][kind]
  const line=c.bell&&new Mason()
- if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent)
+ if(c.bell||c.objects?.length)yield* furnish(b,c,ground,line,cloth,ridgeTent,base,root)
  if(!c.open&&!c.fort)yield* ridgeTent(b,ground,cloth,0,0,0)
  yield
  // --- the fire, and a kettle on its crane of three poles
@@ -217,9 +222,9 @@ function* pitch(scene,game,c){
  for(const [k,a]of[[0,.4],[1,2.5],[2,4.4]]){const x=px+.26*cos(a),z=pz+.26*sin(a);b.put('boulder'+(1+k),x,ground(x,z)-.05,z,a,.13,0x8d8379)}
  if(has('horns'))b.put('horns',px,py+4.45,pz,0,1)
  else for(const f of sides)b.tube('lime',0xe8dcc0,[[px,py+4.44,pz],[px+f*.12,py+4.5,pz],[px+f*.2,py+4.62,pz],[px+f*.19,py+4.76,pz]],w=>.026*(1-w)+.003,8)
- const bannerTex=device(kind),wind=windcloth(bannerTex),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
- // The foot is torn to ribbons.
- for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
+ const bannerTex=device(kind,f),wind=windcloth(bannerTex),geo=new T.PlaneGeometry(.94,1.56,12,16),q=geo.attributes.position
+ // Hang the torn hem far enough forward to clear the pole at full slack.
+ for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setZ(i,.21*v);q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
  const banner=new T.Mesh(geo,wind.material);banner.position.set(px,py+3.13,pz+.09);banner.castShadow=banner.receiveShadow=true;root.add(banner)
  yield
  // --- the takings
@@ -233,8 +238,9 @@ function* pitch(scene,game,c){
  const cord=c.bell&&line?.finish(palette)
  if(cord)root.add(cord)
  let captive,capLug,freedLocal=null
- if(c.prisoner){
-  const [bx,bz]=c.prisoner,by=ground(bx,bz)
+ const bound=c.prisoner||c.bellCaptive
+ if(bound){
+  const [bx,bz]=bound,by=ground(bx,bz)
   b.tube('bark',0x6e523a,[[bx,by-.2,bz],[bx,by+1.55,bz]],.085,8)
   for(let k=0;k<4;k++)b.cord([[bx-.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz+.1],[bx+.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz-.1],[bx-.1,by+.55+k*.08,bz]],.016,0xd8be8b)
   const seed=c.id.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),7)
@@ -313,9 +319,9 @@ function* pitch(scene,game,c){
   if(gunSpike)gunSpike.visible=!!state.gunSpiked
   flames.visible=!state.cleared
   if(captive){
-   if(!state.freed){
+   if(!state.freed&&!(c.bellCaptive&&state.cleared)){
     freedLocal=null;captive.group.visible=true
-    const [bx,bz]=c.prisoner
+    const [bx,bz]=bound
     captive.group.position.set(bx,ground(bx,bz),bz+.32)
     captive.update(w.time,0,0,false,{act:'bound'},w.time)
     capLug.do('crouch',1,clock,{since:clock})
@@ -324,7 +330,7 @@ function* pitch(scene,game,c){
     const gone=clock-freedLocal
     captive.group.visible=gone>=0&&gone<6
     if(captive.group.visible){
-     const [bx,bz]=c.prisoner,nx=bx+gone*.6,nz=bz+.32+gone*1.45
+     const [bx,bz]=bound,nx=bx+gone*.6,nz=bz+.32+gone*1.45
      captive.group.position.set(nx,ground(nx,nz),nz);captive.group.rotation.y=.38
      captive.update(w.time,1,0,false,{},w.time)
     }
@@ -341,4 +347,60 @@ function* pitch(scene,game,c){
   bannerTex.dispose();wind.material.dispose()
  }
  return run
+}
+
+// The boom has to be visible from the helm even before the crew goes ashore.
+// Keep the painted piles up when the rope is cut and the iron sinks.
+export function riverChain(scene,c){
+ let piles,boom
+ return (eye,state)=>{
+  const near=!state?.retired&&distance(eye,c)<245
+  if(near&&!piles){
+   const f=factions[c.faction],b=new Mason(),iron=new Mason()
+   for(const x of [19,41]){
+    for(const z of [8.63,9.37]){
+     b.round('bark',0x60402a,x,-5,z,.27,9.4,.23,10)
+     for(let j=0;j<5;j++)b.round('oak',j%2?f.trim:f.colour,x,2.2+j*.42,z,.27,.42,.27,10)
+    }
+    b.box('oak',0x482f1f,x,4.4,9,.68,.14,1.42)
+    b.round('brass',0x454039,x,1.1,9,.42,.88,.42,12)
+    b.round('oak',0x57301f,x,4.54,9,.144,4.15,.083,8)
+    b.box('canvas',f.colour,x,4.54,9,1.4,1.24,.07)
+    b.tube('canvas',f.trim,Array.from({length:25},(_,i)=>[x+.38*cos(i*tau/24),5.16+.38*sin(i*tau/24),9]),.078,6)
+   }
+   // Against the spruce, even the white hoops disappear at a cable's
+   // length. Run signal cloth up over the water and drop it with the chain.
+   const line=x=>6.36+.017*(x-30)**2
+   iron.cord(Array.from({length:25},(_,i)=>[19+i*22/24,line(19+i*22/24),9]),.048,0xceb383)
+   for(let j=-4;j<=4;j++){
+    const x=30+j*2.3
+    for(let k=-4;k<=4;k++){
+     const u=x+k*.24,h=2.4-.14*Math.abs(k)
+     iron.box('canvas',j%2?f.colour:f.trim,u,line(u)-h,9+.08*sin(u*6),.241,h,.052)
+    }
+   }
+   const level=x=>.62+.008*(x-30)**2
+   for(let i=0;i<55;i++){
+    const x=19.2+i*.4
+    iron.tube('brass',i%2?0x333538:0x71614d,Array.from({length:13},(_,j)=>{
+     const u=x+.27*cos(tau*j/12),v=.135*sin(tau*j/12)
+     return [u,level(u)+(i%2?v:0),9+(i%2?0:v)]
+    }),.047,6)
+   }
+   for(let x=21;x<41;x+=3){
+    const y=level(x)
+    iron.round('oak',0xce6e23,x,y-.27,9,.27,.57,.27,8)
+    iron.round('oak',f.trim,x,y-.09,9,.28,.19,.28,8)
+    iron.round('oak',0x593e2b,x,y+.26,9,.047,1.33,.047,7)
+    iron.box('canvas',f.colour,x,y+.94,9,.78,.64,.042)
+    iron.box('canvas',f.trim,x,y+1.14,9,.78,.15,.058)
+   }
+   piles=b.finish(yard());boom=iron.finish(yard());piles.add(boom)
+   piles.position.set(c.x,0,c.z);piles.rotation.y=c.facing;scene.add(piles)
+  }
+  if(piles){
+   piles.visible=near
+   boom.visible=!(state?.cut||state?.blown||state?.cleared)
+  }
+ }
 }

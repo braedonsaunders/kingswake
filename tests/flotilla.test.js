@@ -95,7 +95,7 @@ test('long passage fits within two minutes and stays in deep water',()=>{
 test('a town can build several real piers. Recall fills a free berth with a gangway and respects size',()=>{
  const {w,p,v,s}=start(),a=w.atlas
  v.holds=[{x:-16217,z:-2207,id:1,name:'Nest',grade:2,owner:p.id}]
- for(const [x,z,r] of [[-16268,-2144,0],[-16208,-2240,2],[-16175,-2240,2]]){
+ for(const [x,z,r] of [[-16268,-2142,0],[-16208,-2240,2],[-16175,-2242,2]]){
   const b={id:v.builds.length+2,x,z,r,kind:'harbour'}
   assert.ok(!outpostError(v,a,b))
   v.builds.push({...b,...moorage(b,a),done:true})
@@ -124,4 +124,44 @@ test('a town can build several real piers. Recall fills a free berth with a gang
  assert.equal(p.ship.uid,uid)
  assert.ok(p.travel.aboard)
  assert.ok(range(q,p.travel)<.01)
+})
+
+test('a swimmer at West Reach can call an anchored Tern off the beach at Button Bay',()=>{
+ const {w,p,s,notices}=start()
+ swim(p,-22616.686,-331.498)
+ Object.assign(s,{active:true,anchor:true,yaw:1.043978,x:-19778.455,z:-711.185})
+ assert.ok(!floatable(w.atlas,s,specs(s)))
+ fleet(w,p,'send',s)
+ const trip=w.deliveries[s.uid]
+ assert.ok(trip?.off,notices.at(-1))
+ assert.equal(trip.off.runs[0][0],-1)
+ assert.ok(range(delivery(trip,w.w.time),s)<.01)
+ assert.ok(floatable(w.atlas,{...trip.points[0],yaw:s.yaw},specs(s)))
+ assert.ok(trip.secs<=120)
+ assert.ok(range(delivery(trip,s.eta),p.travel)<6)
+})
+
+test('a recall cannot back across a spit of land',()=>{
+ const {s}=start()
+ Object.assign(s,{active:true,anchor:true,x:0,z:0,yaw:0})
+ const chart={ports:[],height:(x,z)=>z>=1&&z<=2?1:z<3?-1:-10,water:()=>true}
+ assert.equal(passage(chart,s,{x:0,z:100,yaw:0},0),null)
+})
+test('an outside mooring leaves the West Reach pilot a way in from either approach',()=>{
+ for(const [x,z,time] of [[-22131.48,-326.27,26938.1],[-22110.60,-337.62,27071.6]]){
+  const {w,p,s}=start(),port=w.atlas.ports.find(o=>o.id==='west')
+  const spare=vessel(10002001,port,'swift')
+  Object.assign(spare,{uid:spare.id,x:-22119.51,z:-388.74,yaw:-1.9265,waiting:true,rented:true,active:false,anchor:true})
+  p.ships=[spare];w.w.time=time;p.atYard=false
+  Object.assign(s,{hull:'heron',active:true,x,z,yaw:1.07281,anchor:true})
+  const lake=restart(w),q=lake.add('1','One'),boat=q.ship
+  assert.ok(q.ships[0].waiting&&range(spare,q.ships[0])>20)
+  lake.action(q,{type:'navy',op:'dock',rev:boat.rev,port:'west'})
+  assert.ok(boat.pilotage)
+  for(let i=0;i<400&&boat.active;i++){
+   lake.tick()
+   assert.ok(range(q.ships[0],boat)>(specs(boat).B+specs(spare).B)/2)
+  }
+  assert.ok(!boat.active);assert.equal(boat.port,'west')
+ }
 })

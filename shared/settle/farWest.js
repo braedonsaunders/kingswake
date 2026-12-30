@@ -988,7 +988,7 @@ const stRochsFolly={
     trouble:['Saw a bright bundle of roof tin bounce off a freighter’s tailboard east by the painted watch rock.','My left knee hates east wind almost as much as Barnabé hates sermons.'],
     about:['I remember when Veilwater was three tents and a leaky scow. Time moves quick when you are watching trees grow back.','Down by Quitting Time Rock somebody painted a giant pocket watch on granite. Made me laugh till my pipe went out.']
    }},
-  {id:'marta',name:'Marta McBride',sex:'f',age:35,craft:'homesteader',days:[62,69],voiceAfter:'2027-01-28',
+  {id:'marta',name:'Marta McBride',sex:'f',age:35,craft:'homesteader',days:[62,69],
    looks:'blue calico apron, braided brown hair, ribbon-tied pie hamper tucked on her arm',temper:'warm',
    day:[[7,'social-bench','ties hamper ribbons'],[11,[-2.3,15.4],'sets supper table'],[15,[1.4,15.4],'watches auction'],[20,'presbytery']],home:'presbytery',
    lines:{
@@ -1001,7 +1001,7 @@ const stRochsFolly={
     trouble:['Caught Barnabe tucking two turnips and a ribbon into an empty crate behind the horse shed!'],
     about:['Left Thomas guarding the mares and came down for the June box social. Neighbours ought to share pie when the road lets them.']
    }},
-  {id:'gilles',name:'Gilles Boudreau',sex:'m',age:67,craft:'retired foreman',days:[62,69],voiceAfter:'2027-01-28',
+  {id:'gilles',name:'Gilles Boudreau',sex:'m',age:67,craft:'retired foreman',days:[62,69],
    looks:'lime-spotted flannel cuffs, Sunday wool waistcoat, brass pocket watch kept shut',temper:'stubborn',
    day:[[7,'social-board','checks parish tally'],[11,[2.4,15.4],'calls the bids'],[16,'social-bench','eats pie'],[20,'presbytery']],home:'presbytery',
    lines:{
@@ -3007,6 +3007,7 @@ const heronGraniteShelf = {
  name:'Heron Granite Shelf',x:-24559,z:2528,yaw:5.5,r:16,
  text:'A low sun-warmed shelf of bare granite meets the eastern shallows of West Bay. One weathered bench and a pulled-up skiff face open water where great blue herons fish.',
  sight:[[0,22,18],[0,-14,12]],
+ bare:[[0,0,2.8],[1.2,1.6,2.2]],
  buildings:[],
  props:[
   {id:'heron-bench',type:'bench',custom:'heron-shelf-bench',x:0,z:0,a:0},

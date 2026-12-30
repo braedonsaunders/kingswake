@@ -21,6 +21,7 @@ import * as cut from '../../shared/cutpurse.js'
 import {watches} from '../../shared/justice.js'
 import {plain,lineKey,story,watchVoice,watchLines,watchPorts} from '../../src/soundbank.js'
 import {barks} from './barks.mjs'
+import {seaScript} from '../../shared/seaTalk.js'
 import {boatCalls} from '../../shared/afloat.js'
 import {ports} from '../../shared/harbors.js'
 import {cries} from '../../shared/ferries.js'
@@ -178,6 +179,7 @@ export function script(){
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
  for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,how[q.id.split('-')[0]]||'')
  for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
+ seaScript(add)
  freed([...camps,...coves],add)
  // The watch at work, and whoever is in the street when it comes to blows.
  list.push(...watch())

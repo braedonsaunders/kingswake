@@ -1,12 +1,13 @@
+import {uniform} from 'three/tsl'
 import {atTitle} from './landing.js'
 import {uploadedVertices} from './webgpu/staticBuffers.js'
 import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
 import * as T from 'three/webgpu'
-import {frontFacing,vec3} from 'three/tsl'
-import {bankGround,bankOrigin} from './bank.js'
+import {mineRock,shaftSky} from './webgpu/mineRock.js'
+import {bankGround,bankOrigin,bankGeometry} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
-import {square} from '../shared/lakeside.js'
+import {square,bandHeight} from '../shared/lakeside.js'
 import {landTiles} from './webgpu/landTiles.js'
 import {shoreMaterial} from './webgpu/landGround.js'
 
@@ -37,7 +38,7 @@ function coastBuilder(land,n,edge){
  let worker,ready=false,serial=0
  function stop(){
   worker?.terminate()
-  land.onStamp=null
+  land.onStamp=land.onSheet=null
   ready=false
   for(const request of waiting.values())request.failed=true
   waiting.clear()
@@ -51,7 +52,8 @@ function coastBuilder(land,n,edge){
    waiting.delete(data.id)
   }
   worker.postMessage({survey:land.snapshot(),n,edge})
-  land.onStamp=(tx,ty,w,h,c,f)=>worker.postMessage({tile:[tx,ty,w,h,c.slice(),f.slice()]})
+  land.onSheet=sheet=>worker.postMessage({sheet})
+  land.onStamp=(tx,ty,w,h,c,f,tile)=>worker.postMessage({tile:[tx,ty,w,h,c.slice(),f.slice(),tile]})
  }catch{stop()}
  const send=grid=>{
   if(!ready||waiting.size>=8)return
@@ -139,19 +141,31 @@ export function coasts(scene,chart,quality,sky,renderer){
  const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  // A reverse face is the inside of solid rock. Keep it opaque even
  // while the next stroke or a change of stance moves the eye.
- const dug=shoreMaterial(firepit,roads,sky),finish=dug.kw.output
- dug.side=T.DoubleSide
- dug.kw.output=state=>frontFacing.select(finish(state),vec3(.002,.0015,.001))
+ const lights=Array.from({length:4},()=>new T.Vector4()),skyEnd=shaftSky()
+ const sight=uniform(0)
+ const dug=mineRock(shoreMaterial(firepit,roads,sky),null,sight),rock=mineRock(null,lights,sight)
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
  root.userData.mineKeep=true
+ // Empty layouts wait for idle time after landing. A single point
+ // indexed three times prepares the bank in the first opaque pass
+ // without drawing a pixel. The first stroke can be underfoot.
+ const layout=bankGeometry(new Float32Array(3),new Float32Array(3),new Float32Array(2),new Uint8Array(4),new Uint8Array(4),[0,0,0])
+ const sample=new T.Mesh(layout,dug)
+ sample.frustumCulled=false;sample.castShadow=sample.receiveShadow=true
+ sample.onAfterRender=(r,s,c)=>{if(r.late?.on&&!r.late.all&&!c.sunEye&&!r._compilationPromises)sample.visible=false}
+ root.add(sample)
+ // Where the loaded stone ends, a long dark shaft must disappear
+ // into shadow before it can reach the clear colour of the sky.
+ const dark=new T.Mesh(new T.SphereGeometry(39,16,12),skyEnd.mat)
+ dark.visible=false;root.add(dark)
  root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
  scene.add(root);root.updateMatrixWorld(true)
  // Dug banks have their own topology. The deep floor follows the
  // diver's camera layer. Only these need individual draws.
  const attach=m=>{
   m.visible=false
-  if(!m.geometry)return
+  if(!m.isObject3D)return
   root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
  }
  const place=m=>{m.updateMatrix();m.matrixWorldAutoUpdate=true;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}
@@ -197,18 +211,21 @@ export function coasts(scene,chart,quality,sky,renderer){
   const key=x+':'+z+':'+size
   let tile=store.get(key)
   const edits=size===16?chart.map?.get(square(x,z)):null
+  if(!edits&&tile?.bank){
+   root.remove(tile.mesh);tile.bank.dispose();store.delete(key);tile=null
+  }
   const stamp=edits&&edits.length*16+(chart.map.has(square(x+16,z))?1:0)+(chart.map.has(square(x-16,z))?2:0)+(chart.map.has(square(x,z-16))?4:0)+(chart.map.has(square(x,z+16))?8:0)
   // Ground that has been dug since. What was there stays in sight until the new
   // shape is ready, and what lies underfoot does not wait for its turn.
-  if(edits&&(!tile||stamp!==tile.revision)){
+  if(edits&&(!tile||stamp!==tile.revision||tile.layer!==layer||tile.below!==below)){
    if(performance.now()>(dist<900?strokes:budget)){
     pending=true;if(dist<14400)urgent=true
     if(!tile?.mesh)return false
    }else{
-    const bank=tile?.bank||bankGround(chart,dug,x,z,origin),mesh=bank.update(edits)
+    const bank=tile?.bank||bankGround(chart,dug,x,z,origin,rock),mesh=bank.update(edits,layer,below)
     if(!tile?.bank&&tile?.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
     if(tile?.bank)place(mesh);else attach(mesh)
-    tile={bank,mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
+    tile={bank,mesh,layer,below,canCast:true,revision:stamp,last:revision};store.set(key,tile)
    }
   }
   if(tile?.job){
@@ -263,7 +280,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  }
  // Parents and their siblings can still be in flight after a landing.
  // Never depend on the surface quadtree for the walls around the eye.
- let below=false,origin=bankOrigin(0,0)
+ let below=false,layer=0,origin=bankOrigin(0,0)
  function banks(x,z,radius){
   const X=Math.floor(x/16)*16,Z=Math.floor(z/16)*16
   for(let r=0;r<=Math.ceil(radius/16);r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
@@ -288,7 +305,22 @@ export function coasts(scene,chart,quality,sky,renderer){
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
   const tx=approach?.x??x,tz=approach?.z??z
   const height=approach?0:Math.max(0,up-chart.fast(x,z)-30)
-  if(mine!==below){pending=true;below=mine}
+  const next=chart.map?.size?Math.floor(up/bandHeight):0
+  if(mine!==below||layer!==next){pending=true;below=mine;layer=next}
+  // A step from a gallery to its shaft need not change any tiles.
+  // Keep the aperture current even when the terrain can be reused.
+  if(mine){
+   dark.position.set(x,up,z)
+   const {hole}=skyEnd
+   hole.w=0
+   // Only light the top of a shaft open all the way to its collar.
+   if(up< -36)for(const e of chart.map.get(square(x,z))||[]){
+    if(!e.box||Math.abs(e.x-x)>e.box||Math.abs(e.z-z)>e.box||e.hi<up||e.lo>up)continue
+    const rim=chart.source.height(e.x,e.z)
+    if(rim>0&&chart.height(e.x,e.z)<up)hole.set(e.x,rim,e.z,e.box)
+    break
+   }
+  }
   if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(tx-cx)+Math.abs(tz-cz)+Math.abs(height-altitude)+Math.abs(x-eyeX)+Math.abs(z-eyeZ)<7)return
   if(chart.version!==lastVersion)rush=performance.now()+900
   spade=digging
@@ -312,7 +344,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   if(chart.map?.size&&Math.max(Math.abs(cx-origin.x),Math.abs(cz-origin.z))>1152){
    origin=bankOrigin(cx,cz)
    for(const [key,tile] of store)if(tile.bank){
-    root.remove(tile.mesh);tile.mesh.geometry.dispose();store.delete(key)
+    root.remove(tile.mesh);tile.bank.dispose();store.delete(key)
    }
   }
   if(chart.map?.has(square(x,z))&&up<chart.source.height(x,z)+.3){
@@ -321,12 +353,13 @@ export function coasts(scene,chart,quality,sky,renderer){
    banks(x,z,7)
    strokes=deadline
   }
+  dark.visible=mine
   if(mine){
    banks(x,z,64)
    for(const mesh of draw)mesh.visible=true
    // A long passage may cross hundreds of banks without a surface refresh.
    for(const [key,tile] of store)if(tile.bank&&tile.last<revision-7){
-    root.remove(tile.mesh);tile.mesh.geometry.dispose();store.delete(key)
+    root.remove(tile.mesh);tile.bank.dispose();store.delete(key)
    }
    return
   }
@@ -375,10 +408,36 @@ export function coasts(scene,chart,quality,sky,renderer){
     if(key.endsWith(':'+span))continue
     // A turn can leave an unfinished branch far behind the new one.
     if(tile.last>=cut&&(!tile.job||tile.last===revision))continue
-    if(tile.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
+    if(tile.bank){root.remove(tile.mesh);tile.bank.dispose()}
+    else if(tile.mesh?.geometry){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
     store.delete(key)
    }
   }
+ }
+ let darkSince,lastLit
+ refresh.light=(lamp,builds,eye,now,wick)=>{
+  if(lastLit===undefined||now-lastLit>.3)darkSince=now
+  lastLit=now
+  lights[0].set(lamp.position.x,lamp.position.y,lamp.position.z,lamp.intensity*.32)
+  let i=1,lit=lamp.intensity>0
+  const add=(x,y,z,power=10)=>{
+   const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,d=Math.hypot(dx,dy,dz)
+   if(d>14||chart.ray(eye,{x:dx,y:dy,z:dz},d-.15))return
+   if(d<7)lit=true
+   lights[i++].set(x,y,z,power)
+  }
+  if(wick)add(wick.x,wick.y,wick.z,4.6)
+  for(const b of builds){
+   if(!b.done||Math.abs(b.y-eye.y)>16||Math.abs(b.x-eye.x)>17||Math.abs(b.z-eye.z)>17)continue
+   if(b.kind==='lamp')add(b.x,b.y+1.89,b.z)
+   if(b.furniture)for(const f of b.furniture)if(f.kind==='lamp'&&i<lights.length)add(f.x,b.y+1.22,f.z)
+   if(i===lights.length)break
+  }
+  if(lit)darkSince=now
+  const underground=T.MathUtils.smoothstep(chart.source.height(eye.x,eye.z)-eye.y,.2,2.25)
+  sight.value=underground*Math.max(0,Math.min(1,(now-darkSince-1.4)/3))
+  for(;i<lights.length;i++)lights[i].w=0
+  return underground
  }
  refresh.dispose=send?.dispose
  refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0})

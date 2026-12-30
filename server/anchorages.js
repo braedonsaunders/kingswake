@@ -1,3 +1,4 @@
+import {chain,chainUp} from '../shared/sluice.js'
 import {chest} from '../shared/islandFort.js'
 import {coves,havenById,captainAt} from '../shared/anchorages.js'
 import {range,nearest,specs,vessel,wrap,bearing,clamp,boardable} from '../shared/navy.js'
@@ -69,6 +70,7 @@ function muster(world,c,state){
  }
  for(const p of world.active.values())if(p.travel&&!p.down&&p.hp>0&&range(p.travel,c.fort?chest:c)<(c.fort?1.7:2.5)){
   mark.looted=true
+  ;(p.tales??=[]).push('cove.'+c.id+'.'+state.round)
   reward(world,p,{gold:c.bounty,tools:2+c.rank,food:4,[(state.round%2?'cloth':'ore')]:4+c.rank})
   world.msg(c.name+' taken. '+c.bounty+' crowns and supplies.','haul',p.id)
   break
@@ -153,11 +155,15 @@ export function tickCoves(world){
  if(mouthHaven){
   const c=mouthHaven,near=people.filter(p=>range(coast(p),c)<2300),all=f.havens??={}
   const state=all[c.id]??={round:0,lost:{}},mark=w.province.encounters[c.id]||{}
+  if(chainUp(w.province))for(const p of near)if((!p.travel||p.travel.row)&&range(coast(p),chain)<150&&!(p.chainNotice>w.time)){
+   world.msg('Chain across Red Sluice. Cut the bell rope to lower it. You can sail out.','bell',p.id)
+   p.chainNotice=w.time+60
+  }
   if(state.due<=w.time&&!near.length){all[c.id]={round:state.round+1,lost:{}};f.enemies=f.enemies.filter(e=>e.haven!==c.id)}
   else if(!near.length){
    for(const e of f.enemies)if(e.haven===c.id)(state.saved??={})[e.post]={hp:e.hp,rig:e.rig,missing:e.missing||0,name:e.name,id:e.id}
    f.enemies=f.enemies.filter(e=>e.haven!==c.id)
-  }else if(!state.lost[0]){
+  }else if(!state.lost[0]&&!w.factions?.chain?.gone){
    let e=f.enemies.find(q=>q.haven===c.id&&q.post===0)
    if(!e){e=arm(world,c,state,0);if(state.saved?.[0]){Object.assign(e,state.saved[0]);delete state.saved[0]}}
    if(e.watch&&!e.lock){

@@ -46,7 +46,7 @@ export function surface(m){
    // Nearest-only data maps such as the house paint have no sampler
    // binding on WebGPU. Let three fetch the texel without a mip bias.
    const nearest=m.map.minFilter===NearestFilter&&m.map.magFilter===NearestFilter
-   const sample=nearest?map.sample(p):map.bias(flags.KW_LEAF&&flags.SPRAYS?worldBias.sub(1.1):worldBias)
+   const sample=nearest?map.sample(p):map.bias(hooks.bias?worldBias.add(hooks.bias):worldBias)
    colour=colour.mul(sample.rgb)
    alpha=sample.a
    if(flags.KW_LEAF){

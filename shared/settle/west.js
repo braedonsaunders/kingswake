@@ -534,7 +534,7 @@ export default [
     after:'Listen to that draft pull through her stack! Callum came out, tapped the plate with his knuckles, and walked off muttering without saying another word about scrap. She sails at ice-out!',
     changes:{prop:'mudhen-patched'}},
    {id:'boompoint.boom-cutters',giver:'callum',title:'The Filed Boom Chain',kind:'bandits',
-    offer:'Someone filed through a half-inch iron boom link at dusk and floated forty choice white-pine logs a quarter mile northeast along the shore into the reeds. Check the cut chain on my beach, then go clear those thieves out before they raft my timber to Lamp.',
+    offer:'Someone filed through a half-inch iron boom link at dusk and floated forty choice white-pine logs a quarter mile northeast along the shore into the reeds. Check the cut chain on my shore, then go clear those thieves out before they raft my timber to Lamp.',
     ask:'Track down the boom cutters',
     steps:[
      {do:'find',at:'boompoint',x:8,z:42,label:'Inspect the severed boom chain on the shore',text:'Fresh bright file marks bite clean through the iron link. Heavy hobnailed tracks and dragged pike-pole grooves head a quarter mile northeast along the shallow shore toward a wooded cove.',log:'Fresh file marks on the chain link; tracks lead north-east along the shore.'},
@@ -769,7 +769,7 @@ export default [
     offer:'Two oak kegs of prime cured roe vanished from my icehouse last night without a mark on the padlock. Oskar found strange yellow sawdust on the floor. Find out who took my shipment before the Montreal boat sails.',
     ask:'Trace the stolen roe kegs',
     steps:[
-     {do:'find',at:'pikes-narrows',x:14,z:-2,label:'Examine the icehouse floor and latch',text:'Yellow pine sawdust leads from the icehouse door to the beach, where a loop of Boompoint tarred twine caught on a cedar snag. No lock was forced, meaning someone copied Oskar’s brass peg.',log:'Yellow sawdust and tarred twine lead from the icehouse straight to a skiff landing.'},
+     {do:'find',at:'pikes-narrows',x:14,z:-2,label:'Examine the icehouse floor and latch',text:'Yellow pine sawdust leads from the icehouse door to the shore, where a loop of Boompoint tarred twine caught on a cedar snag. No lock was forced, meaning someone copied Oskar’s brass peg.',log:'Yellow sawdust and tarred twine lead from the icehouse straight to a skiff landing.'},
      {do:'ask',who:'gander-station.angus',text:'“Saw a narrow dark skiff rowing hard south-west before dawn with two white-oak kegs under an oilskin. Looked like Josaphat Leblanc’s low hull, heading back toward his upturned boat below Cairn.”',log:'Captain Angus Drummond saw Josaphat Leblanc rowing two white-oak kegs toward his island camp.'},
      {do:'find',at:'upturned-skiff',x:-2,z:2,label:'Look under Josaphat’s overturned skiff',text:'Tucked behind a stack of salt sacks sit both of Léopold’s branded oak kegs, still cold and sealed tight.',log:'Found both stolen roe kegs hidden under Josaphat’s overturned skiff.'},
      {do:'ask',who:'upturned-skiff.josaphat',text:'“All right, all right! My nets tore twice this month and the merchant at Cairn was going to seize my skiff. I have not opened a single stave. Let me haul nets for Desjardins till autumn instead of putting me in irons.”',log:'Josaphat confessed he stole the kegs to pay off his boat debt and begs to work it off.'},
@@ -2378,7 +2378,7 @@ export default [
     trade:{sells:{bar:5,nsteel:12,tools:7,oil:4},buys:{food:3,peasoup:4,cordial:5}},
     lines:{
      hello:['Nipissing swallows three good scows a decade and spits half their brass on Goose Reef if you dare dive cold.','Armand wants my salvaged brass steam manifold? Bring two steel billets, or boot three thugs off my east ledge!','Mind the rusty spikes in the driftwood pile. Lockjaw is a miserable way to spend July.'],
-     again:['Calm water lets you spot sunken iron twelve feet down over pale granite ledges. Today is chop, so we sort bolts on land.','Got steel billets or hot food? Island salvage burns through biscuits faster than coal.'],
+     again:['Calm water lets you spot sunken iron twelve feet down over white sand. Today is chop, so we sort bolts on land.','Got steel billets or hot food? Island salvage burns through biscuits faster than coal.'],
      evening:['Driftwood burns green and blue from old copper hull-paint. Gives Hector over at Boompoint fits in his fire tower!'],
      rain:['Squall off the open east lake hits this rock first. Double-peg the tent or sleep under the raft.'],
      winter:['We drag our brass haul across the ice to Lamp in January and live like kings till May.'],
@@ -2457,7 +2457,7 @@ export default [
     home:'tent',
     lines:{
      hello:['Three rules with Dr. Holloway: never mix parsnip with hemlock, keep blotters dry, never drop the brass lens!','Grew up near Verner walking past marsh orchids twenty years without knowing they had fancy Latin names.','Mind the loose cedar strap on the specimen box; fifty dried sedges burst out like confetti if it slips.'],
-     again:['Found a rare hooded ladies-tresses orchid behind the alder point today! Dr. Holloway nearly cheered aloud!','Watch the soft sandbar fifty yards south of our landing if you bring a deep skiff in.'],
+     again:['Found a rare hooded ladies-tresses orchid behind the alder point today! Dr. Holloway nearly cheered aloud!','Watch the shallow granite shoal fifty yards south of our landing if you bring a deep skiff in.'],
      evening:['Warm tea and thirty crisp Latin labels written straight before my eyelids close.'],
      rain:['Drying blotting paper over a smokeless birch fire without scorching the edges is a delicate science.'],
      winter:['Next winter I am sorting all our Nipissing plates in the university attic while dreaming of dry socks.'],
@@ -3123,17 +3123,19 @@ export default [
   ]},
 
  {id:'stop-eel-weir',size:'stop',kind:'Stone fish weir',on:'shore',
-  name:'Willow-Wattle Fish Weir',x:-21915,z:-1205,yaw:2.88,r:15,
-  text:'Low V-shaped lines of stacked river cobbles and woven willow hurdles jut from the creek mouth into clear shallows, channelling pickerel and eels straight toward a basket trap.',
+  name:'Willow-Wattle Fish Weir',x:-21100,z:-681,yaw:2.72,r:15,
+  sight:[[0,20,18],[0,-12,12]],
+  bare:[[0,4.2,2.6],[1.2,3.4,2.0]],
+  text:'Low V-shaped lines of stacked river cobbles and woven willow hurdles jut from the shore into clear shallows, channelling pickerel and eels straight toward a basket trap.',
   buildings:[],
   props:[
-   {type:'stones',x:0,z:2,a:.1},
-   {type:'nets',custom:'eel-weir-creel',x:-3,z:0,a:-.4},
-   {type:'fishrack',x:4,z:-1,a:.2}
+   {type:'stones',x:1.4,z:3.8,a:.1},
+   {type:'nets',custom:'eel-weir-creel',x:0,z:4.4,a:-.15},
+   {type:'fishrack',x:2.6,z:-1.4,a:.2}
   ],
-  paths:[[0,-2,0,24,1.1]],
+  paths:[[0,2.6,0,-9,1.0]],
   finds:[
-   {id:'eel-weir-basket',x:-3,z:0,y:.6,label:'Lift the woven willow creel',text:'Two fat fresh pickerel flop inside the wet willow trap alongside a dry packet of braided twine and spit-roasted fish left on the smoking rack.',give:{fish:3,spitfish:1}}
+   {id:'eel-weir-basket',x:0,z:4.0,y:.55,label:'Lift the woven willow creel',text:'Two fat fresh pickerel flop inside the wet willow trap alongside a dry packet of braided twine and spit-roasted fish left on the smoking rack.',give:{fish:3,spitfish:1}}
   ]},
 
  {id:'stop-lighthouse-lens',size:'stop',kind:'Shoal beacon post',on:'island',

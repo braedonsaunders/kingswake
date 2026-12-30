@@ -66,3 +66,71 @@ export function mineralAt(x,z,roll){
  }
  return null
 }
+
+// Invented folded seams. Sample the same fold for a chip in the wall
+// and for the miner's reward. Small offshoots continue across tile edges.
+export const strata=['Soil','Clay','Broken rock','Granite','Gneiss']
+export const horizons=[.55,1.8,6,55]
+export const layerAt=depth=>depth<horizons[0]?0:depth<horizons[1]?1:depth<horizons[2]?2:depth<horizons[3]?3:4
+export const mineralsBelow=['ore','soapstone','garnet','nickel']
+export function deepVein(x,y,z,depth){
+ if(depth<8)return -1
+ const fold=y+x*.27+z*.19+Math.sin(x*.13-z*.09)*2
+ const seam=Math.round(fold/14)
+ if(Math.abs(fold-seam*14)>.5+Math.min(.6,depth/380))return -1
+ const spot=Math.sin(x*.34+z*.21+seam*27)
+ if(spot<-.56)return -1
+ const kind=((seam%7)+7)%7
+ return kind<4||depth<23?0:kind===4?1:kind===5||depth<105?2:3
+}
+
+// These deposits are fiction. Their depth is measured below the lake,
+// so a high ridge on the shore cannot stand in for a deep shaft.
+export const deepFinds={
+ mouldstone:{name:'Mould stone',base:150,weight:8,depth:60,from:'Green soapstone below 60 m'},
+ wheelstone:{name:'Garnet wheelstone',base:185,weight:8,depth:150,from:'Red garnet seams below 150 m'},
+ concentrate:{name:'Nickel concentrate',base:220,weight:8,depth:250,from:'Brassy flecks below 250 m'}
+}
+export const richStones=['','mouldstone','wheelstone','concentrate']
+export const richBand=y=>y< -250?3:y< -150?2:y< -60?1:0
+export const rockName=(depth,y)=>depth<8||y>=-60?strata[layerAt(depth)]:['','Soapstone schist','Garnet gneiss','Black gneiss'][richBand(y)]
+
+// Two sets of veins cross the fold. Even a level cut along one set
+// crosses the other. The same sample colours the mesh and pays the miner.
+export function richVein(x,y,z,depth){
+ if(y>=-60||depth<8||deepVein(x,y,z,depth)>=0)return 0
+ const a=x*.27+z*.19+y*.33,b=z*.32-x*.23+y*.28
+ return Math.abs(Math.sin(a+.23*Math.sin(b*2)))<.19||Math.abs(Math.sin(b+.32*Math.sin(a)))<.15?richBand(y):0
+}
+
+// A fracture may expose the same lens across several tiles. Keep its
+// number on the stroke itself. Backfilling and rejoining cannot renew it.
+const claims=new WeakMap()
+export const seamDelay=1
+export function deposit(earth,x,y,z,depth){
+ if(y>=-60)return
+ const band=richVein(x,y,z,depth),ore=richStones[band]||mineralsBelow[deepVein(x,y,z,depth)]
+ if(!ore)return
+ let paid=claims.get(earth)
+ if(!paid)claims.set(earth,paid={at:0,ids:new Set()})
+ for(;paid.at<earth.length;paid.at++){
+  const key=earth[paid.at]?.pocket
+  if(key)paid.ids.add(key)
+  for(const claim of earth[paid.at]?.worked||[])paid.ids.add(claim)
+ }
+ // An old save records the original three-metre sample, including
+ // any seam already worked before the larger lenses were surveyed.
+ const cell=size=>[x,y,z].map(a=>Math.floor(a/size)).join(',')
+ if(paid.ids.has(cell(3)))return
+ const pocket='lode:'+band+':'+cell(band?18:12)
+ if(!paid.ids.has(pocket))return {pocket,ore}
+}
+
+// The stone is already exposed. Record a settler's claim on the cut
+// that revealed it, without making a second cut or changing its shape.
+export function claimWall(earth,{cut,pocket,x,y,z,depth}){
+ if(deposit(earth,x,y,z,depth)?.pocket!==pocket)return false
+ ;(cut.worked??=[]).push(pocket)
+ claims.get(earth).ids.add(pocket)
+ return true
+}

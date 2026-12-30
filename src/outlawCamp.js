@@ -1,8 +1,37 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {weathered,rockMaterial} from './wildRocks.js'
+import {factions} from '../shared/factions.js'
 import {bridgeRise} from '../shared/outlaws.js'
 import {oak} from './portsMason.js'
 const {sin,cos}=Math
+// A few glacial blocks, cut and weathered like the granite on the shore.
+// Fit their faces inside the same footprint used by movement and arrows.
+let granite
+function* outcrop(root,c,ground){
+ const stones=[]
+ for(const [kind,u,v,w,d,h] of c.objects||[]){
+  if(kind!=='rock')continue
+  const across=Math.ceil(w/3.4),along=Math.ceil(d/3.4),dx=w/across,dz=d/along
+  for(let j=0;j<along;j++)for(let i=0;i<across;i++){
+   const x=u+dx*(i+.5)-w/2,z=v+dz*(j+.5)-d/2
+   const g=weathered(13+stones.length%7,false,4)
+   g.computeBoundingBox()
+   const span=g.boundingBox.getSize(new T.Vector3())
+   g.center().scale(dx*1.19/span.x,h*1.23/span.y,dz*1.19/span.z)
+   g.translate(x,ground(x,z)+h*.365,z)
+   stones.push(g)
+   yield
+  }
+ }
+ if(!stones.length)return
+ const mesh=new T.Mesh(mergeGeometries(stones),granite??=rockMaterial())
+ mesh.castShadow=mesh.receiveShadow=true
+ root.add(mesh)
+}
 // A pollarded tree marks the alarm. The rope and the runner meet here.
-export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
+export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
+ yield* outcrop(root,c,ground)
  const wood=(a,d,r)=>b.tube('bark',0x72543b,[a,d],r,8)
  if(c.bell){
   const [x,z]=c.bell,h=ground(x,z)
@@ -35,7 +64,7 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(const f of [-1,1])for(const k of [-1,1])a.box('oak',oak,f*w*.48,-.28,k*d*.48,.125,2.17,.125)
    a.box('oak',oak,0,2.28,0,w,.16,.17)
    for(const f of [-1,1]){
-    a.beam('canvas',0x99432e,[0,2.5,0],[0,1.86,f*(d*.5+.22)],w+.28,.05)
+    a.beam('canvas',c.faction?cloth:0x99432e,[0,2.5,0],[0,1.86,f*(d*.5+.22)],w+.28,.05)
     a.box('oak',oak,0,1.79,f*d*.48,w+.12,.14,.12)
    }
    a.put('barrel',-w*.31,0,0,0,1.27)
@@ -172,18 +201,6 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(let i=-5;i<=7;i++)a.box('oak',0x473422,0,.01,i*.75,1.81,.1,.2)
    for(let j=0;j<8;j++)a.put('boulder'+(1+j%4),.25*sin(j),3.1,3.47-j,2*j,1.13,0x665e58)
   }
-  if(kind==='rock'){
-   const n=Math.ceil(d/1.3),m=Math.ceil(w/1.45)
-   for(let j=0;j<n;j++){
-    for(let i=0;i<m;i++){
-     const k=i*7+j*3,x=w*((i+.5)/m-.5),z=d*((j+.5)/n-.5)
-     const h=height*(.87+.12*sin(k))
-     a.put('boulder'+(1+k%4),x,-.49,z,k,1.39,0x665e56)
-     if(height>2)a.put('boulder'+(1+(k+2)%4),x*.78,h*.48-.48,z*.83,k,1.23,0x736860)
-    }
-    yield
-   }
-  }
   if(kind==='mill'){
    for(const f of [-1,1]){
     for(let j=-2;j<=2;j++)a.box('oak',oak,f*2.24,-.26,j*2.85,.27,4.42,.26)
@@ -248,10 +265,14 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(let j=-9;j<=9;j++)a.round('bark',0x95623c,.3*j,4.2,.52,.165,.66,.016,6)
    if(c.kind==='gate')a.put('shield',0,3.52,1.11,0,.78,0xb34531)
    else{
-    a.box('oak',0x223c40,0,3.86,1.09,4.05,.69,.13)
+    const f=factions[c.faction]
+    a.box('oak',f?.colour||0x223c40,0,3.86,1.09,4.05,.69,.13)
     for(const k of [-1,1]){
-     a.box('brass',0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
-     a.beam('brass',0xd5ac55,[-.59*k,3.94,1.19],[.59*k,4.46,1.19],.083,.055)
+     a.box('brass',f?.trim||0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
+     if(f?.mark==='wing')a.beam('oak',f.trim,[0,3.96,1.24],[.68*k,4.39,1.24],.12,.06)
+     else if(f?.mark==='ring'){
+      if(k===1)a.tube('oak',f.trim,Array.from({length:17},(_,i)=>[.24*cos(i*Math.PI/8),4.2+.24*sin(i*Math.PI/8),1.24]),.059,6)
+     }else a.beam('brass',f?.trim||0xd5ac55,[-.59*k,3.94,1.24],[.59*k,4.46,1.24],.083,.055)
     }
    }
   }
@@ -260,7 +281,7 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent){
    for(const f of [-1,1])a.box('oak',oak,w>.5?f*w*.45:0,-.38,w>.5?0:f*d*.45,.52,4.74,.52)
   }
   if(kind==='jetty'){
-   const top=.45
+   const top=.28-y-base
    for(let i=-3;i<=5;i++){
     const px=i*2.4,gy=Math.min(ground(u+px,v-1.5),ground(u+px,v+1.5))-y
     const bot=Math.min(gy-.6,top-2.8)

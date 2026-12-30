@@ -16,7 +16,7 @@ import {atStation,comfort,count,duration,furniture,learned,materials,missing,
  costOf,needOf,gradeIn,prerequisites,reach,storeysOf,recipes,tech,timed,usable,useError} from '../shared/workshop.js'
 import {BEST,grades} from '../shared/armour.js'
 import {wares} from '../shared/market.js'
-import {studio} from './workshopStudio.js'
+import {studio,blank} from './workshopStudio.js'
 import {drawFurniture} from './workshopArt.js'
 
 const designs=Object.values(furniture)
@@ -62,7 +62,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const cls=have<n?'wk-short':''
   return sources[k]?button('source:'+k,text,cls):`<span class="${cls}">${text}</span>`
  })}</div>`
- const image=id=>`<img src="${art.thumb(id)}" alt="" draggable="false">`
+ const image=id=>`<img src="${art.thumb(id)||blank}" data-thumb="${id}" alt="" draggable="false">`
  const preview='<div class="wk-product" title="Drag to turn"><small class="by-hand">Drag to turn</small></div>'
  const details=(title,html)=>`<aside><h3>${title}</h3>${html}</aside>`
  const short=cost=>{

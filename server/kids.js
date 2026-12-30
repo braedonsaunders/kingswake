@@ -13,11 +13,19 @@ export function child(world,c,A,at,B){
  const k=any(kinds),q={id:++w.serial+c.h.id*31,kid:1,n:any(kidNames[k].filter(n=>!taken.has(n)))+' '+A.n.split(' ')[1],k,s:floor(random()*1e6),of:B?[A.id,B.id]:[A.id],x:r1(at.x),z:r1(at.z),at:w.time,a:'idle',c:round(w.time)}
  kids.push(q);c.dirty.add(q);c.start(q);return q
 }
-const line=(set,q,A,B)=>words(any(set),q.k,{A:first(A),B:B&&first(B),n:first(q)})
+// Remember the story, even after the names and pronouns change.
+export function arrival(d,key,set){
+ const recent=(d.arrivals??={})[key]??=[]
+ const i=any(set.map((_,i)=>i).filter(i=>!recent.includes(i)))
+ recent.push(i)
+ if(recent.length>=set.length)recent.shift()
+ return set[i]
+}
+const line=(d,q,A,B)=>words(B?arrival(d,'pair',fostered):arrival(d,'child',comings),q.k,{A:first(A),B:B&&first(B),n:first(q)})
 // Somebody new often turns out to have somebody small behind them.
 export function along(world,c,A,at){
  const {d,h}=c,n=(d.kids||[]).length,room=roomForKids(d.folk.length,h.grade);if(n>=room||n&&random()>.4)return null
- const q=child(world,c,A,at);return q&&(log(world,c,line(comings,q,A),'came'),q)
+ const q=child(world,c,A,at);return q&&(log(world,c,line(d,q,A),'came'),q)
 }
 // At breakfast: who has turned up, and who has gone with their people.
 export function breakfast(world,c){
@@ -27,7 +35,7 @@ export function breakfast(world,c){
  const pair=d.folk.filter(q=>q.wed&&w.time-(d.wedAt||0)>DAY*.8&&!d.kids.some(k=>k.of.includes(q.id)))[0],B=pair&&d.folk.find(q=>q.id===pair.wed),free=d.folk.filter(q=>q.h&&!d.kids.some(k=>k.of.includes(q.id)))
  const A=B?pair:any(free);if(!A)return news
  const home=c.near().find(b=>b.id===A.h&&b.done),at=home?door(home,1.6):h,q=child(world,c,A,at,B);if(!q)return news
- const text=line(B?fostered:comings,q,A,B);log(world,c,text,'came');news.push(text);return news
+ const text=line(d,q,A,B);log(world,c,text,'came');news.push(text);return news
 }
 const door=(b,gap)=>b.kind==='room'?stepOf(b)||b:doorway(b,gap)
 export function* play(world,c,q){

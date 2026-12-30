@@ -154,6 +154,7 @@ const camp=i=>{
 }
 export const companies=['circus','house','band','moose','race','postman']
 export function companyAt(id,w){
+ const shift=w.roadShift?.[id]||0
  const t=w.time,days=floor((t-180)/2400),hour=mod(t-180,2400)
  const last=w.province?.sites?.state?.['road.'+id],age=t-(last?.at??-1e5)
  if(id==='circus'){
@@ -168,11 +169,11 @@ export function companyAt(id,w){
  if(id==='house'){
   // Each fresh roller earns six metres, including on tomorrow’s journey.
   const extra=(last?.gain||0)-(last?6*(1-ease(age/12)):0)
-  const phase=2170+t*.089+extra,part=i=>station(removal,phase+i,1.32)
+  const phase=2170+t*.089+extra+shift,part=i=>station(removal,phase+i,1.32)
   return {...part(0),id,phase,part,age,v:.089+(age<12?3*age/12*(1-age/12):0),
    ask:'Put a fresh roller under the house',answer:'Easy at the back. There’s a cake in.',sound:'wood'}
  }
- return otherCompany(id,t,days,hour,last,age)
+ return otherCompany(id,t,days,hour,last,age,shift)
 }
 export function canHelpCompany(q,o){
  // A concert can be close enough to hear from the wheel or the ladder.
@@ -226,7 +227,7 @@ function concert(day,hour){
  return {...leg.at(leg.length*k),port:tour[(n+1)%tour.length],playing:k===1&&hour<1610,v:k<1?leg.length/1030:0}
 }
 const crossing=trail(64),delivery=trail(69)
-function otherCompany(id,t,days,hour,last,age){
+function otherCompany(id,t,days,hour,last,age,shift){
  if(id==='moose'){
   const step=mod(t,185),aside=ease(age/3)*ease((38-age)/4)
   const start=900+floor(t/185)*146
@@ -235,7 +236,7 @@ function otherCompany(id,t,days,hour,last,age){
    return -80
   }
   const a=start+detour(start),b=start+146+detour(start+146)
-  const phase=a+(b-a)*clamp(step/100)
+  const phase=a+(b-a)*clamp(step/100)+shift
   const p=station(crossing,phase,aside*2.53)
   return {...p,id,age,v:step<100?(b-a)/100:0,aside,wait:step>=100&&aside<.68,
    ask:'Shake the willow at the verge',answer:'The coachman puts his watch away.',sound:'wood'}
@@ -252,7 +253,7 @@ function otherCompany(id,t,days,hour,last,age){
   return {...p,id,age,solo:age<31,ask:'Ask to hear the bass horn',answer:'The little fellow stands on his case.',sound:'bell-ship'}
  }
  if(id==='race'){
-  const phase=t*5.4+13000,p=circuit(phase)
+  const phase=t*5.4+13000+shift,p=circuit(phase)
   const lead=(3.8*sin(t*.047)+10*ease(age/4)*ease((37-age)/6))*p.room
   const mule=circuit(phase+lead)
   return {...p,id,age,mule,lead,v:5.4,ask:'Call “Come on, Daisy”',answer:'She had understood they were going for a walk.',sound:'horse'}

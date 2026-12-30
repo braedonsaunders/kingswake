@@ -7,14 +7,47 @@ import {at,local} from '../shared/foundation.js'
 
 // Product studies, thumbnails and the room cutaway, on the shared easel.
 // Nothing is drawn while the workshop is shut.
+// Stand a piece in the middle, seen a little from above. Gives the height that takes it all in.
+function pose(camera,mesh,width,height,yaw){
+ const [w,h,d]=mesh.userData.dims,kind=mesh.userData.kind
+ mesh.position.set(0,-h/2,0);mesh.rotation.y=0
+ camera.position.set(Math.sin(yaw)*7,kind==='runner'||kind==='carpet'?9:3,Math.cos(yaw)*7)
+ camera.lookAt(0,0,0)
+ return Math.max(Math.hypot(w,d)*height/width,h*.97+d*.34,w*.6)*1.19
+}
+// The small pictures in the lists. One is taken at a time, once the materials are in,
+// and there is nothing to show until it has come back from the graphics card.
+export const blank='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+function thumbnails(){
+ const {scene,paint}=easel(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,45),images=new Map(),asked=[],width=220,height=156
+ let stocked=false,busy=''
+ whenReady(()=>{stocked=true;take()})
+ function take(){
+  if(!stocked||busy||!asked.length)return
+  const kind=busy=asked.shift(),mesh=model(kind,false);mesh.userData.kind=kind
+  const tall=pose(camera,mesh,width,height,.55)
+  camera.top=tall/2;camera.bottom=-camera.top;camera.right=camera.top*width/height;camera.left=-camera.right
+  camera.updateProjectionMatrix();scene.add(mesh)
+  paint(camera,width,height,canvas=>{
+   if(canvas)images.set(kind,canvas.toDataURL('image/webp',.94))
+   for(const img of document.querySelectorAll('img[data-thumb="'+kind+'"]'))img.src=images.get(kind)||blank
+   scene.remove(mesh);release(mesh);busy='';setTimeout(take)
+  })
+ }
+ return kind=>{
+  if(images.has(kind))return images.get(kind)
+  if(busy!==kind&&!asked.includes(kind))asked.push(kind)
+  take();return ''
+ }
+}
 export function studio(){
  const {canvas,scene,paint}=easel(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,45)
+ const thumb=thumbnails()
  const props=new T.Group(),made=new Map()
  scene.add(props)
  // The models are kept, since the plan is drawn again at every drag.
- const piece=kind=>{if(!made.has(kind))made.set(kind,model(kind,false));return made.get(kind)}
- const images=new Map(),spare=[]
- let stocked=false;whenReady(()=>{stocked=true})
+ const piece=kind=>{if(!made.has(kind)){const m=model(kind,false);m.userData.kind=kind;made.set(kind,m)}return made.get(kind)}
+ const spare=[]
  const cube=new T.BoxGeometry(),circle=new T.CylinderGeometry(.5,.5,.025,24),paints=new Map()
  let angle=.52
  function block(c,x,y,z,w,h,d,alpha=1,round=false){
@@ -33,21 +66,8 @@ export function studio(){
  }
  function product(kind,width,height,yaw){
   props.clear()
-  const mesh=piece(kind),[w,h,d]=mesh.userData.dims,dims=new T.Vector3(w,h,d)
-  mesh.position.set(0,-h/2,0);mesh.rotation.y=0
-  props.add(mesh)
-  camera.position.set(Math.sin(yaw)*7,kind==='runner'||kind==='carpet'?9:3,Math.cos(yaw)*7)
-  camera.lookAt(0,0,0)
-  frame(width,height,Math.max(Math.hypot(dims.x,dims.z)*height/width,dims.y*.97+dims.z*.34,dims.x*.6)*1.19)
- }
- function thumb(kind){
-  if(!images.has(kind)){
-   product(kind,220,156,.55)
-   const picture=canvas.toDataURL('image/webp',.94)
-   if(!stocked)return picture
-   images.set(kind,picture)
-  }
-  return images.get(kind)
+  props.add(piece(kind))
+  frame(width,height,pose(camera,piece(kind),width,height,yaw))
  }
  function mount(el){
   if(canvas.parentNode!==el)el.append(canvas)

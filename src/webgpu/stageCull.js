@@ -32,7 +32,7 @@ struct Camera {
  now:View, before:View,
  planes:array<vec4f,6>,
  count:u32, commands:u32, history:u32, shadow:u32,
- late:u32, split:u32,
+ late:u32, split:u32, collect:u32,
 }
 struct Model { sphere:vec4f, pixels:vec4f, start:vec4f, end:vec4f, sun:vec4f }
 struct Span { sphere:vec4f, n:u32, first:u32, base:u32, list:u32 }
@@ -133,9 +133,13 @@ fn world(m:mat4x4f,scale:f32,s:vec4f)->vec4f{
    if(late && (!rejected || hidden(b,view.now,current))){continue;}
    let slot=atomicAdd(&draws[d].count,1u);
    visible[part.list+slot]=i|(fade<<24u);
-   if(slot==0u){atomicAdd(&stats.draws,1u);}
-   atomicAdd(&stats.triangles,part.n/3u);
-   seen=true;
+   // Only the lab reads these counters. In play, every tree and
+   // piece of grass would otherwise contend for the same two words.
+   if(view.collect!=0u){
+    if(slot==0u){atomicAdd(&stats.draws,1u);}
+    atomicAdd(&stats.triangles,part.n/3u);
+    seen=true;
+   }
   }
   if(mixIn>=1.){break;}
   fade+=128u;
@@ -144,7 +148,7 @@ fn world(m:mat4x4f,scale:f32,s:vec4f)->vec4f{
   atomicAdd(&stats.seen,1u);
   if(late){atomicAdd(&stats.recovered,1u);}
  }
- if(!late){pending[i]=waiting|select(0u,2u,seen);}
+ if(!late && view.history!=0u){pending[i]=waiting|select(0u,2u,seen);}
 }
 
 // One workgroup per indirect draw. Count the runs before overwriting

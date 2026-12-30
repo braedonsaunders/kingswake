@@ -70,19 +70,28 @@ export function canBoard(g,q,s){
  if(g.foot)return abs(q.y-g.foot.y)<.9&&hypot(g.foot.x-q.x,g.foot.z-q.z)<(g.at?L/2+3:12.6)
  return !!g.distant&&hypot(g.distant.x-q.x,g.distant.z-q.z)<7
 }
+export function pierPoint(g){
+ const to=g?.foot||g?.distant
+ if(!to)return null
+ return {x:to.x,z:to.z,y:to.y,yaw:g.foot?atan2(to.x-g.deck.x,g.deck.z-to.z):to.yaw,pitch:-.05,steps:0}
+}
 export function boardPoint(g){
  return {...g.deck,aboard:true,yaw:atan2(g.helm.x-g.deck.x,g.deck.z-g.helm.z),pitch:-.05,steps:0}
 }
 // True if we handled the stride (even if a rail stopped it). False leaves
 // ordinary walking, jumping and swimming to the shore.
-export function dockStep(g,q,x,z,locked){
+export function dockStep(g,q,x,z,locked,flight){
  if(!g||q.swim||q.row||q.deck)return false
  const near=q.gang||q.aboard
  if(!near&&(!g.foot||abs(q.y-g.foot.y)>.7||hypot(x-g.foot.x,z-g.foot.z)>1.65))return false
  const a=local(g,q),b=local(g,{x,z}),{side,outer,rail,inside,high,low}=g
  const u=b.x*side,last=a.x*side,lip=inside.x*side
  const centre=r=>g.along+(inside.z-g.along)*max(0,min(1,(rail-r)/(rail-lip)))
- const put=(u,v,y,aboard)=>{Object.assign(q,offset(g,side*u,v),{y,swim:false,depth:0,gang:!aboard,aboard});return true}
+ const put=(u,v,y,aboard)=>{
+  delete q.wade
+  Object.assign(q,offset(g,side*u,v),{y,swim:false,depth:0,pool:0,gang:!aboard,aboard})
+  return true
+ }
  if(g.foot&&u>lip+1e-6&&(!q.aboard||u>last&&last<=lip+.1&&abs(a.z-inside.z)<.68)){
   if(u>outer){
    if(q.gang){delete q.gang;delete q.aboard}
@@ -100,20 +109,32 @@ export function dockStep(g,q,x,z,locked){
   // Keep the part past the lip, subject to the same guns and railings.
   Object.assign(a,inside)
  }else if(!q.aboard)return false
+ // Keep the jump across the water between the rail and a pier. Both
+ // walkers reach this point only once the feet have cleared the hull.
+ const over=()=>{
+  delete q.aboard;delete q.gang
+  if(!flight)return false
+  const [vx,vz,t]=flight
+  if(!(Number.isFinite(vx)&&Number.isFinite(vz)&&hypot(vx,vz)<=8.2&&t>0&&t<.77))return false
+  q.fall={vx,vz,vy:6.85-18*t,from:'p:'+g.ship.id,air:t}
+  q.x=x;q.z=z;q.y+=q.lift;q.lift=0
+  delete q.airTime;delete q.takeoff;delete q.spring
+  return true
+ }
  // Jumping outward at the bulwark leaves the ship. Keep walking on
  // deck until both feet clear the rail, then let the normal shore or
  // swimming checks take over at the outside edge.
  if(q.aboard&&!inRoom(g.ship,a)&&q.lift>.78&&abs(b.z)>abs(a.z)&&abs(b.z)>(b.z>0?1:.93)*g.plan.half-.39){
   if(abs(b.z)<(b.z>0?1:.93)*g.plan.half)return put(u,b.z,q.y,true)
-  delete q.aboard;delete q.gang
-  return false
+  return over()
  }
  if(q.aboard&&!inRoom(g.ship,a)&&q.lift>.78&&abs(b.z)<g.plan.half&&abs(b.x)>abs(a.x)+1e-6){
   const t=b.z/g.plan.half,f=form(g.plan.hull),w=f.width(t)
-  if(abs(b.x)>w-.66&&q.y+q.lift>=f.sheer(t)+f.wall(t)-.04){
+  // Once the feet are out past the inner face, finish crossing even
+  // if the jump starts down before clearing a thick bulwark.
+  if(abs(b.x)>w-.66&&(abs(a.x)>w-.61||q.y+q.lift>=f.sheer(t)+f.wall(t)-.04)){
    if(abs(b.x)<w+.03)return put(u,b.z,q.y,true)
-   delete q.aboard;delete q.gang
-   return false
+   return over()
   }
  }
  paceCabin(g.plan.hull,a,b.x-a.x,b.z-a.z,g.ship?.cabinOpen,g.ship)

@@ -1,4 +1,6 @@
-import {hunts,huntById,patrolAt,formation} from '../shared/patrols.js'
+import {musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
+import {hunts,captains,huntById,patrolAt,formation,nextCaptain,challengeFrom} from '../shared/patrols.js'
+import {rovers} from '../shared/rovers.js'
 import {day,laidUp} from '../shared/traffic.js'
 import {bearingIce} from '../shared/ice.js'
 import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft,supply,flagship} from '../shared/navy.js'
@@ -8,6 +10,17 @@ import {orders} from './warden.js'
 import {canHunt} from './anchorages.js'
 
 const pace=new WeakMap()
+// The captain keeps the colours on changing ships. Older pennants
+// earned before there was a book of flags keep their place on the cord.
+function hangFlags(p){
+ const s=p.own||p.ship
+ if(!s||!p.seaFlags)return
+ const flags=Object.values(p.seaFlags),old=s.pennants||[]
+ if(flags.every((c,i)=>old.at(i-flags.length)===c))return
+ let shared=Math.min(flags.length,old.length)
+ while(shared&&!flags.slice(0,shared).every((c,i)=>old.at(i-shared)===c))shared--
+ s.pennants=[...old.slice(0,old.length-shared),...flags].slice(-9)
+}
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
 function sail(f,r,i,q,memory){
  const guard=r.id==='warden',e=vessel(-++f.seq,q,i?guard?'brig':i===1?'swift':'gunscow':r.hull)
@@ -31,7 +44,12 @@ export function tickPatrols(world,players){
  const last=pace.get(world)
  if(!(last<=time&&time-last<1)){
   pace.set(world,time)
+  if(f.salutes){
+   f.salutes=f.salutes.filter(q=>q.until>time)
+   if(!f.salutes.length)delete f.salutes
+  }
   const ice=laidUp(atlas,time),all=f.hunts??={}
+  musterRovers(world,people,ice,last)
   for(const r of hunts){
    let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
    if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{}}
@@ -48,20 +66,36 @@ export function tickPatrols(world,players){
    }
   }
   for(const p of people){
+   hangFlags(p)
    const q=p.travel||p.ship,book=p.hunts??={}
+   if(p.answerAt&&time>=p.answerAt){
+    delete p.answerAt
+    const next=nextCaptain(w,p)
+    if(next){
+     book[next.id]=true
+     world.msg(challengeFrom(next)+' Course marked.','toll',p.id)
+    }
+   }
    for(const e of f.enemies)if(e.hunt&&!book[e.hunt]&&range(q,e)<620){
     book[e.hunt]=true
+    if(!p.travel&&q.hp<=q.rating*.2)continue
     world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
    }
    if(p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue
-   const r=nearest(q,hunts.filter(o=>!book[o.id]))
+   const r=nearest(q,captains.filter(o=>!book[o.id]&&!w.factions?.[o.faction]?.gone))
    if(!r)continue
    book[r.id]=true;p.huntNotice=time+day
    world.msg(r.name+' · '+r.bounty+' crowns. '+r.story,'toll',p.id)
   }
  }
  for(const e of f.enemies)if(e.hunt&&e.hp>0&&!e.lock){
-  const r=huntById.get(e.hunt),at=patrolAt(r,time,e.post)
+  const r=huntById.get(e.hunt)
+  if(r.stops){
+   cruise(world,e,r)
+   if(!e.iced&&!e.post&&!e.free&&!(e.nextRaid>time)&&!w.factions?.[e.faction]?.gone&&!boardable(e)&&players.some(s=>range(s,e)<900&&canHunt(world,s)))ambush(world,e)
+   continue
+  }
+  const at=patrolAt(r,time,e.post)
   if(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,at.x,at.z)){
    e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;continue
   }
@@ -72,48 +106,126 @@ export function tickPatrols(world,players){
   if(r.id==='raid'&&players.some(s=>canHunt(world,s)&&range(s,e)<900))ambush(world,e)
  }
 }
+// A pirate's warning gun has a named target. A rower cutting across the
+// shot and a passenger on a packet can never become collateral damage.
+function skirmish(world,e,v,prey){
+ const f=world.w.fleet,d=range(e,v),speed=110,aim=offset(v,0,-v.speed*d/speed)
+ f.shots.push({id:e.id,n:++f.seq,...prey?{prey:v.key}:{rival:v.id},bank:'deck',kind:'round',i:0,x:e.x,y:2,z:e.z,
+  yaw:bearing(e,aim),age:0,v:speed,life:range(e,aim)/speed+.06,arc:loft('round',d),dmg:prey?14:22})
+}
+// One fight, even if two escorts and a flagship all open fire.
+// After two missed volleys the ships have parted company.
+const exchanges=new WeakMap()
+export function rivals(world,a,b){
+ if(!a?.faction||!b?.faction||a.faction===b.faction)return false
+ const pact=world.companyStanding?.(a.faction,b.faction)
+ if(pact)return !(pact.truce>world.w.time)&&pact.grudge>0
+ return world.factions?.[a.faction]?.rival===b.faction||world.factions?.[b.faction]?.rival===a.faction
+}
+function exchangeFire(world,a,b){
+ if(!world.companyEvent||!b.faction)return
+ let fights=exchanges.get(world)
+ if(!fights)exchanges.set(world,fights=new Map())
+ const pair=[a.hunt,b.hunt].sort().join('/')
+ if(!(fights.get(pair)>world.w.time))world.companyEvent(a.faction,b.faction,'fight')
+ fights.set(pair,world.w.time+18)
+}
 function ambush(world,e){
  const {w}=world
  if(e.nextRaid>w.time)return
- e.nextRaid=w.time+1
- const v=nearest(e,trafficNear(world,e).filter(q=>!q.own&&['trader','barge'].includes(q.type)&&!w.province.damageAtSea?.[q.key]?.sunk))
+ e.nextRaid=w.time+2
+ if(e.raidFit){
+  const v=nearest(e,w.fleet.enemies.filter(q=>q!==e&&q.hp>0&&!q.lock&&!q.iced&&!boardable(q)&&range(q,e)<265&&
+   (q.company===5||rivals(world,e,q))))
+  if(v){
+   exchangeFire(world,e,v)
+   e.nextRaid=w.time+8;e.tactic='Engaging '+v.name
+   skirmish(world,e,v,false)
+   if(!v.free){skirmish(world,v,e,false);v.nextRaid=w.time+8}
+   return
+  }
+  if(!['boarders','pack','dread'].includes(e.raidFit))return
+ }
+ const v=nearest(e,trafficNear(world,e).filter(q=>!q.own&&['trader','barge','steamer'].includes(q.type)&&q.speed>0))
  if(!v||range(v,e)>245)return
- const f=w.fleet,d=range(e,v),speed=110,aim=offset(v,0,-v.speed*d/speed)
- e.victim=v.key;e.nextRaid=w.time+9;e.tactic='Firing on a merchant'
- f.shots.push({id:e.id,n:++f.seq,prey:v.key,bank:'deck',kind:'round',i:0,x:e.x,y:2,z:e.z,yaw:bearing(e,aim),age:0,v:speed,life:d/speed+.06,arc:loft('round',d),dmg:14})
+ e.victim=v.key;e.nextRaid=w.time+9;e.tactic='Firing on '+v.name
+ skirmish(world,e,v,true)
  for(const p of world.active.values())if(range(p.travel||p.ship,e)<700&&p.raidCall!==v.key){
-  p.raidCall=v.key;world.msg('A trader is under fire. Stop Jacob Pike before she sinks.','bell',p.id)
+  p.raidCall=v.key;world.msg(v.name+' calls for help! Stop '+e.name+' for 30 crowns.','bell',p.id)
  }
 }
 export function pirateShot(world,b){
  if(b.alt>5)return false
  const v=trafficNear(world,b).find(s=>s.key===b.prey)
  if(!v||range(v,b)>v.B*.6)return false
+ if(v.type==='steamer'){
+  for(const p of world.active.values())if(p.travel?.deck?.id===v.id||p.ship?.tow===v.id)return true
+  if(world.w.province.damageAtSea?.[v.key]?.damage>=450)return true
+ }
  return damageBoat(world,null,{s:v,x:b.x,z:b.z,pirate:true},b.dmg)
 }
-export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
+export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
  const {w}=world,state=w.fleet.hunts[e.hunt],r=huntById.get(e.hunt)
+ if(e.haul)returnPurse(world,e)
  state.lost[e.post]=true;state.due??=w.time+day*3
  if(!s||s.id<0||e.post)return
  const p=world.active.get(s.id)
  if(!p)return
- divide(r.bounty)
- reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
+ if(r.stops){
+  state.grudge=p.id
+  w.fleet.lastCaptain=r.id
+  const salute={at:w.time+2,until:w.time+10,x:e.x,z:e.z,colour:e.colour??0xcc4522}
+  ;(w.fleet.salutes??=[]).push(salute)
+  const team=crew?.length?crew:[p],cargo=3+Math.floor(w.time/day)%4
+  divide(r.bounty)
+  for(const [i,o] of team.entries()){
+   world.factionEvent?.(o,r.faction,'win')
+   const tools=Math.floor(cargo/team.length)+Number(i<cargo%team.length)
+   if(tools)reward(world,o,{tools})
+   const mine=o.own||o.ship,flags=o.seaFlags??={}
+   if(flags[r.id]==null){
+    flags[r.id]=salute.colour
+    o.lastCaptain=r.id
+    const next=nextCaptain(w,o)
+    if(next){(o.hunts??={})[next.id]=true;o.answerAt=w.time+7}
+    if(!salute.shores&&rovers.every(q=>flags[q.id]!=null)){
+     // All nine colours rise together over each occupied stretch of water.
+     salute.shores=[]
+     for(const hand of world.active.values()){
+      const at=hand.air||hand.travel||hand.ship
+      if(at&&!salute.shores.some(q=>range(q,at)<180))salute.shores.push({x:at.x,z:at.z})
+     }
+     salute.colours=Object.values(flags)
+     salute.until=w.time+28
+     world.msg('All nine captains beaten! Watch the sky over the lake.','bell')
+    }
+    hangFlags(o)
+   }
+   if(e.raidFit==='dread')mine.figurehead='eagle'
+   const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)
+   world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+(tools===1?' tool':' tools'):'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
+  }
+  world.rumour?.(r.name+' is beaten.')
+ }else{
+  divide(r.bounty)
+  reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
+  world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
+ }
  if(flagship(e)&&!s.owned.includes('warden')){
   s.owned.push('warden')
   world.msg('Warden brass paint unlocked at the shipyard.','success',p.id)
  }
- world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
  if(e.victim&&w.province.damageAtSea?.[e.victim]?.sunk==null){
   reward(world,p,{gold:30,food:6})
-  world.msg('The trader signals thanks and sends 30 crowns and six rations.','success',p.id)
+  world.msg('The rescued crew signals thanks and sends 30 crowns and six rations.','success',p.id)
  }
 }
-export function patrolOrders(world,e,targets,step){
+export function patrolOrders(world,e,targets,step,sheltered){
  if(e.iced)return []
  if(boardable(e))return targets
+ if(e.raidFit)return roverOrders(world,e,targets,step,sheltered)
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
- const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!(e.hunt==='toll'&&q.tollUntil>time)))
+ const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)))
  if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands 12 crowns. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
  const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){

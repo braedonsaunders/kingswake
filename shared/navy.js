@@ -11,6 +11,12 @@ export const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const bearing=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
 export const offset=(a,x,z)=>({x:a.x+x*Math.cos(a.yaw)-z*Math.sin(a.yaw),z:a.z+x*Math.sin(a.yaw)+z*Math.cos(a.yaw)})
 export const nearest=(a,list)=>list.reduce((b,c)=>!b||range(a,b)>range(a,c)?c:b,null)
+// A cutter off the bow may be after another crew.
+export function pursuer(s,enemies){
+ let near=null
+ if(s?.active)for(const e of enemies)if(e.chasing===s.id&&e.hp>0&&(!near||range(s,e)<range(s,near)))near=e
+ return near
+}
 // kind: where she stands in the yard. draft: how much water she wants before she
 // drags. cut: how her lines differ from a plain ship's. open: a hold with the lid
 // off, as shares of her length and beam. steam: goes the same in any wind.
@@ -97,7 +103,7 @@ export const fittings={
   falcon:{name:'Falconet',cost:12,reach:300,load:3,dmg:23,v:275,desc:'Long-range solid shot. Aim ahead of a turning target.'},
   pot:{name:'Pitch mortar',cost:20,reach:220,load:5.6,dmg:25,v:84,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
  stern:{
-  fog:{name:'Smoke rack',cost:0,load:28,desc:'Cast a smoke curtain. Evade pursuit for ten seconds or until you fire.'},
+  fog:{name:'Smoke screen',cost:0,load:28,desc:'Hide for ten seconds or until you fire.'},
   keg:{name:'Fire casks',cost:14,load:14,desc:'Drop a floating powder charge. Detonates within 18 m of an enemy.'},
   claw:{name:'Chain claw',cost:19,load:18,desc:'Drag a pursuer within 145 m under a tangle of hooks. Breaks rigging.'}},
  hold:{
@@ -136,7 +142,7 @@ export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Mari
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'dawn',crest:'sun'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
-export const fitKey=s=>[s.hull,...Object.keys(defaults).map(k=>s.fit[k])].join('/')
+export const fitKey=s=>[s.hull,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...s.figurehead?[s.figurehead]:[]].join('/')
 export const design=s=>({hull:s.hull,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
@@ -160,7 +166,7 @@ export function estimate(s,d){
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
- return {...h,mass,hp:Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+ return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
   turn:h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
@@ -181,7 +187,9 @@ export const grapple=70
 export const flagship=s=>s.hunt==='warden'&&!s.post
 // A dismasted flagship can still work her broadside. Hull damage or
 // grape can silence the battery even with her sails intact.
-export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
+export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:
+ s.id<0&&s.raidFit?s.hp<=s.rating*.16||s.crew<=specs(s).hands*.24||s.raidFit!=='dread'&&s.rig<=22:
+ s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export function boardCheck(s,e,now=0){
  if(!e||e.hp!=null&&!(e.hp>0)||e.fit&&!boardable(e))return {ok:false,why:'none',text:'Come within '+grapple+' m of a ship that is dead in the water'}
  const d=range(s,e)
@@ -191,7 +199,11 @@ export function boardCheck(s,e,now=0){
  if(e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
  return {ok:true,d}
 }
+// Seconds from the fatal hit until the keel disappears. The recovery
+// action can still take a lone captain straight back to the yard.
+export const sinkingTime=28
 export const supply=s=>{
+ delete s.breaches;delete s.mastAt;delete s.mastSide;delete s.scorched
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
  Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',
@@ -270,7 +282,7 @@ export function drive(s,h,flow,helm,dt){
  const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*astern(h,k))
  // Stopping is a matter of anchors and oars. Getting going is a matter of
  // weight: canvas can only pull so hard, however much of it there is.
- const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:clamp(.34*k+.16,.39,.57)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
+ const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:anchorDrag(k)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  const to=damp(v,anchor?0:push*drag,accel,dt)
  s.speed=v>=0&&to>v?Math.min(to,v+(s.burst?2.4:1.3)*k*dt*(h.plant==='tug'?1.65:1)):to
@@ -307,6 +319,19 @@ export function volley(s,bank,point,h=specs(s)){
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}
  })
  return {...aim,guns,mid}
+}
+
+const anchorDrag=k=>clamp(.34*k+.16,.39,.57)
+// A ship reaches a mark when it enters this circle. Give the helm
+// time to react before the server takes the mark off the chart.
+export const shipArrival=35
+// Allow two seconds to reach the anchor. At full speed drag is weakest,
+// so using it for the whole stop leaves a little water beyond the bow.
+export function brakeCue(chart,s,h,goal,pin){
+ if(s.anchor||s.aground||s.pilotage||s.speed<=2)return ''
+ const stop=s.speed*(2*(s.warp||1)+1/anchorDrag(Math.sqrt(22/h.mass)))+h.L/2
+ if(!channel(chart,s,offset(s,0,-stop),draught(h)+.25))return 'Shoals ahead'
+ return goal&&range(s,goal)<=stop+(pin&&range(pin,goal)<1?shipArrival:0)?'Destination close':''
 }
 
 export const draught=h=>h.draft??.7+h.L*.055

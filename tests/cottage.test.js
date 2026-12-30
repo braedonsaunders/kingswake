@@ -20,7 +20,11 @@ function lake(){
  h.name='Bear Landing'
  h.grade=1
  world.remove(p)
- return JSON.parse(JSON.stringify(world.save()))
+ // The gift predates the survey. Use the retained ground of that lot.
+ const saved=JSON.parse(JSON.stringify(world.save()))
+ const a=place(-4,-4),b=place(16,19)
+ saved.oldGround=[[a.x,a.z,b.x,b.z]]
+ return saved
 }
 
 test('only the new work and its serial numbers leave the building copy',t=>{

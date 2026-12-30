@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {PerspectiveCamera} from 'three'
-import {helmPrompt,looking} from '../src/helmUse.js'
+import {helmPrompt,looking,combatWatch,bendHint} from '../src/helmUse.js'
 import {steamerInView} from '../src/helmUse.js'
 
 const s={x:0,z:0,yaw:0,speed:1}
@@ -66,4 +66,32 @@ test('boarding a steamer is close, hailing takes aim, and a whistle still reache
  assert.equal(visible(true),null)
  ship.at.z=-32
  assert.equal(visible(false),ship)
+})
+
+test('waiting for a berth does not invite the captain to dock again',()=>{
+ const dock={near:true,port:{name:'West Reach',id:'west'},distance:22}
+ assert.equal(prompt({dock}).op,'dock')
+ assert.equal(prompt({dock,s:{...s,turnIn:{port:'west'}}}),undefined)
+})
+
+test('a target gets three seconds of help but another hunter can still warn of a volley',()=>{
+ const watch=combatWatch(),ship={...s,id:25},e={...at(160),fit:{}},other={...at(112),id:2,chasing:25,aimAt:103}
+ assert.match(watch(ship,[e],e,null,100,0,false).alert,/T to track/)
+ assert.equal(watch(ship,[e],{...e},null,101,3,false).alert,'')
+ assert.match(watch(ship,[e],e,e,101,4,true).alert,/RS to release/)
+ assert.deepEqual(watch(ship,[e,{...other,chasing:12}],e,e,102,7,true),{brief:false,alert:''})
+ assert.match(watch(ship,[e,other],e,e,102,8,true).alert,/Brace now/)
+})
+
+test('the oars lead to the range of the landing prompt, short of the inland mark',async()=>{
+ const {rowCloser}=await import('../src/helmUse.js')
+ const target=at(95),coast={...chart,water:(x,z)=>z>-69}
+ assert.equal(rowCloser(coast,s,target),30)
+ assert.equal(rowCloser(coast,{...s,z:-30},target),0)
+ assert.equal(rowCloser(chart,s,target),undefined)
+})
+test('the next bend can lead away from the pin',()=>{
+ const east={x:900,z:0}
+ assert.equal(bendHint(s,[{x:-282,z:282},east]),'Bend in 400 m, southwest')
+ assert.equal(bendHint(s,[east]),'')
 })

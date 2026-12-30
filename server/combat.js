@@ -1,3 +1,5 @@
+import {enlist,taken,reoccupy} from './factions.js'
+import {factionAt} from '../shared/factions.js'
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
 import {airTargets,hitPlane} from './airmail.js'
 import {obstacle} from '../shared/cover.js'
@@ -619,7 +621,7 @@ function roadsAtNight(game,players){
     const near=players.find(p=>!p.deck&&distance(c,p)<112)
     const e=w.enemies.find(o=>o.group===c.id)
     const state=w.encounters[c.id]??={}
-    if(!near||!afterDark(w.time)&&(!e||players.every(p=>distance(p,e)>65))){
+    if(game.world?.w.factions?.[factionAt(c.x,c.z)]?.gone||!near||!afterDark(w.time)&&(!e||players.every(p=>distance(p,e)>65))){
       if(e)w.enemies.splice(w.enemies.indexOf(e),1)
       continue
     }
@@ -647,8 +649,7 @@ function encountersTick(game,players){
     // and cannot leave invulnerable fighters trapped inside a hearth hall.
     if(state.retired)continue
     if(state.cleared&&state.back<=now&&!players.some(p=>distance(p,c)<195)){
-      w.enemies=w.enemies.filter(e=>e.group!==c.id)
-      w.encounters[c.id]={discovered:true,round:(state.round||0)+1}
+      reoccupy(game,c,state)
       continue
     }
     if((game.buildsAt?.(c.x,c.z)||w.builds).some(b=>b.done&&abs(c.x-b.x)<20&&abs(c.z-b.z)<20&&inside(b,c,2.5))){
@@ -679,6 +680,7 @@ function encountersTick(game,players){
         const {name,hp}=fighters[kind]
         const e={...q,id:++w.serial,wild:true,kind,group:c.id,index:i,name,hp,full:hp,
           gun:fighters[kind].gun,angle:plan.act==='sleep'?plan.angle:c.facing+Math.PI,walk:0,wind:0,next:now+1+i*.32,beat:0}
+        enlist(game.world,c,e);e.full=e.hp
         if(plan.act==='sleep'){e.act='sleep';e.bunk=plan.bunk}
         w.enemies.push(e)
       }
@@ -702,6 +704,7 @@ function encountersTick(game,players){
     }
     if(!state.cleared&&!groupCrew.some(e=>!e.fled&&!e.surrendered)&&!state.due){
       state.cleared=true;state.still=now+2.6;state.back=now+3*DAY
+      taken(game,c,nearest)
       game.msg(c.name+' cleared  ·  Recover supplies by the fire','success')
     }
     const taker=state.cleared&&!state.looted&&!(state.still>now)&&range<2.3&&players.find(p=>
@@ -718,12 +721,21 @@ function move(game,e,dx,dz,avoid=true){
   // Probe a fan of steps on either side. Keep the successful side for the
   // next step, so an obstacle doesn't make a pursuing swordsman oscillate.
   const side=e.side||1
-  for(const offset of avoid?[0,.52,-.52,1,-1,1.49,-1.49,1.8,-1.8]:[0]){
-    const a=side*offset,x=e.x+dx*cos(a)-dz*sin(a),z=e.z+dz*cos(a)+dx*sin(a)
+  // Most of the other watch is at another camp. Reject those bodies
+  // before probing the ground or taking the length of the next stride.
+  let x,z
+  const collides=o=>{
+    if(o===e||!(o.hp>0)||abs(o.x-x)>=.77||abs(o.z-z)>=.77)return false
+    const d2=(o.x-x)**2+(o.z-z)**2
+    return d2<.77**2&&d2<(o.x-e.x)**2+(o.z-e.z)**2
+  }
+  stride:for(const offset of avoid?[0,.52,-.52,1,-1,1.49,-1.49,1.8,-1.8]:[0]){
+    const a=side*offset
+    x=e.x+dx*cos(a)-dz*sin(a);z=e.z+dz*cos(a)+dx*sin(a)
+    if(game.w.enemies.some(collides))continue
+    for(const p of game.active.values())if(collides(p))continue stride
     const q=ground(game,x,z,e.y)
     if(!q||abs(q.y-e.y)>.47)continue
-    const collides=o=>e!==o&&o.hp>0&&distance(o,q)<.77&&distance(o,q)<distance(o,e)
-    if(game.w.enemies.some(collides)||crew(game).some(collides))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
     e.stride=atan2(e.x-x,e.z-z)-e.angle
@@ -975,7 +987,7 @@ export function fight(game,e,c,players){
   const {reach,occupied,ranged}=action
   if(!clear||!ranged&&d>reach-.42&&(!occupied||d>3.5)||ranged&&d>reach){
     const rate=e.lastStand?4.9:e.danger&&d>4?4.25:e.command==='keep'&&e.move==='shot'?4.6:stats.speed
-    const mates=!ranged&&clear&&d>2.5&&d<12&&!e.lastStand?w.enemies.filter(o=>o.hp>0&&o.target===p.id&&!o.fled&&!o.surrendered&&!o.beast&&!o.gun&&o.kind!=='archer').sort((a,b)=>a.id-b.id):[]
+    const mates=!ranged&&clear&&d>2.5&&d<12&&!e.lastStand?w.enemies.filter(o=>o.hp>0&&o.target===p.id&&!o.fled&&!o.surrendered&&!o.beast&&!o.gun&&o.kind!=='archer').sort((a,b)=>e.faction&&((b.kind==='vanguard')-(a.kind==='vanguard'))||a.id-b.id):[]
     const slot=mates.indexOf(e)
     if(slot>0){
       const side=slot%2?1:-1,a=bearing(e,p)+side*(.85+.25*(slot>>1))
@@ -1059,7 +1071,7 @@ export function tickCombat(game){
     }
     if(!e.wild||e.post)continue
     const c=byRoad.get(e.group)||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
-    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,players)
+    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!game.world?.factionStanding?.(p,c.faction)?.ally):players)
   }
   remember(game)
 }

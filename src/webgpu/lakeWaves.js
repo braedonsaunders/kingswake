@@ -16,9 +16,9 @@ export function swell(u){
  const {lee,leeWindow,seaMap,seaWindow,wind,swash,sets}=inputs(u,'lee leeWindow seaMap seaWindow wind swash sets')
  const tile=address(u)
  return (_train,p,r,shore,age,_z,cell=float(.25),previous=false)=>{
-  const sea=seaMap.sample(p.mul(seaWindow.zw).add(seaWindow.xy)).level(0).xy.toVar()
+  const sea=seaMap.sample(p.mul(seaWindow.zw).add(seaWindow.xy)).level(0).toVar()
   const gain=min(1.85,sea.x.mul(smoothstep(.54,1.48,sea.x).mul(.28).add(1))).toVar()
-  const mid=min(.56,gain.mul(smoothstep(1.7,4.6,sea.y).mul(-.76).add(.96))).toVar()
+  const mid=min(.56,gain.mul(smoothstep(1.7,4.6,sea.y).mul(-.76).add(.96,smoothstep(1,1.65,gain).mul(.11)))).toVar()
   const near=smoothstep(24,38,r).oneMinus(),shoal=smoothstep(.02,2.85,shore).oneMinus().mul(near)
   const at=p.add(wind.mul(shoal.pow2(),2.4)).toVar()
   const slope=vec2(0).toVar(),h=float(0).toVar(),tip=float(0).toVar(),shift=vec2(0).toVar()
@@ -63,7 +63,7 @@ export function swell(u){
   const open=mix(lee.sample(p.mul(leeWindow.z).add(leeWindow.xy)).level(0).r,1,smoothstep(67,92,r)).toVar()
   h.mulAssign(open);tip.mulAssign(open);shift.mulAssign(open,run.oneMinus())
   gain.mulAssign(open);tilt.mulAssign(open);spill.mulAssign(open)
-  return {h,slope,tip,gain,run,tilt,spill,spent,open,shift,power,at}
+  return {h,slope,tip,gain,run,tilt,spill,spent,open,shift,power,at,direction:sea.zw}
  }
 }
 

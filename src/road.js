@@ -1,3 +1,5 @@
+import {riverChain} from './camps.js'
+import {livery,kit,wrap} from './bandColours.js'
 import {blaze,burning} from './flames.js'
 import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
@@ -11,7 +13,7 @@ import {makeCombat,dodgeStep} from './combat.js'
 import {outfitCaptain} from './heavy.js'
 import {heavy,signature} from '../shared/heavy.js'
 import {makePerson} from './people.js'
-import {wear,master} from './figures.js'
+import {wear,master,dressed} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
 
@@ -90,7 +92,24 @@ function applyCampAct(a,e,t){
  if(e.act==='bound'){a.lug.do('crouch',1,t,o);return}
 }
 
+export function roadFighter(e){
+ if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
+ if(e.sailor&&e.as&&!e.danger)return master(makePerson(e.kind,e.as),e.id)
+ const as=e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
+ const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
+ if(e.danger)outfitCaptain(a,e,as)
+ else if(e.faction){
+  const kind=a.group.children[0].material.userData.kind
+  // Grubb comes to the landing in person, even on his first polite visit.
+  const look=e.boss&&e.faction==='grubb'?{...e,chief:true}:e
+  wrap(a,look,dressed(a.group,kind,livery(look,kind)))
+ }else wear(a,e.id,colours[e.command]||e.boss&&looksLike)
+ if(e.special)kit(a,e)
+ return a
+}
+
 export function road(scene,chart,g){
+ const sluice=marches.find(c=>c.kind==='mouth'),chain=riverChain(scene,sluice)
  const actors=new Map(),debris=impacts(scene,g)
  const light=new T.PointLight(0xff943a,0,6,1.6)
  scene.add(light)
@@ -112,6 +131,7 @@ export function road(scene,chart,g){
  g.actorOf=id=>actors.get(id)
  let combat
  function update(dt,camera){
+  chain(camera.position,g.w.province?.encounters?.[sluice.id])
   debris.update(dt)
   // From the helm, a friend over the rail can be watched but not helped.
   const p=g.walker||g.mode==='nav'&&(g.p.ship?.board?.foot||g.w.province.enemies?.some(e=>e.group?.startsWith?.('haven-')&&distance(e,camera.position)<90))&&camera.position
@@ -133,13 +153,13 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=e.beast?makeDog({...dogOf('thorn'),name:e.name,size:1.08}):e.sailor&&e.as&&!e.danger?master(makePerson(e.kind,e.as),e.id):wear(makePerson(e.kind,e.danger?heavy[e.danger].as:undefined,false,e.danger||e.leader?signature(e.kind,e.danger):undefined),e.id,colours[e.command]||e.boss&&looksLike)
-    if(e.danger)outfitCaptain(a,e)
+    a=roadFighter(e)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
    }
    a.armour?.(e,g.clock)
+   a.signal?.(e,g.clock)
    if(e.deck){
     a.group.rotation.y=e.angle
     // On a floor that moves, it is the place on the floor that is made smooth.

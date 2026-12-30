@@ -1,9 +1,11 @@
+import {spread,rustAngle} from './woodlandColour.js'
 import {weathering,foliage,naked,snowOn} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
-import {block,weathered,rockMaterial,studs,studStuff,seamTint} from './wildRocks.js'
+import {block,weathered,rockMaterial,studs,studStuff,seamTint,bankBlocks} from './wildRocks.js'
+import {bankStone} from './webgpu/landGround.js'
 import {seams,seamAt,richPocket} from '../shared/materials.js'
 import {rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
@@ -194,6 +196,9 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  const notches=new T.Group(),cuts=axeCuts(notches,models.sections,rings.map,!low)
  root.add(notches)
  const stone=rockMaterial()
+ const granite=bankStone(stone),country=(chart.source||chart).country
+ snowOn(granite,false,'stone')
+ const shore=bankBlocks(group,granite)
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
  function* stones(detail){
@@ -222,7 +227,7 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  let cx=Infinity,cz=Infinity,last='',moving=false,first=true
  // A standing tree only moves when the ground underneath it changes.
  let ox=Infinity,oz=Infinity,seenAt='',stamp=0
- const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);temp.scale.setScalar(n.s);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
+ const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);const width=n.s*spread(n);temp.scale.set(width,n.s,width);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
  // Whatever is young and green in the brush and is close enough to be looked at.
  function copsed(x,z,...rings){
   for(const ring of rings)for(const t of ring.cache.values()){
@@ -263,7 +268,8 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
     if(i===undefined)continue
     n.row=i;n.stamp=stamp;n.batch=put
     if(bare)put.crown(n.pose,n.tone,n.tone,n.tone)
-    else foliage(put.crown,n,n.tone,n.amber??=.74*sin(n.angle*4)+(n.tone-.93)*2.35)
+    else if(n.form%4===0&&n.angle<rustAngle)put.crown(n.pose,n.tone*1.2,n.tone*.8,n.tone*.77)
+    else foliage(put.crown,n,n.tone,n.amber??=(.74*sin(n.angle*4)+(n.tone-.93)*2.35)*(n.form%4===0?.38:1))
    }
   }
   wide.end()
@@ -302,11 +308,18 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
      const limit=bank*(.55+.45*min(n.s,1))
      if(distance>limit*limit)continue
      const fade=1-smoothstep(distance,(limit-16)**2,limit*limit)
+     // Ore studs fit the original rock exactly. Keep their shape even
+     // after mining, and leave the saved stone and its footing in place.
+     const seam=seamAt(g.w.province,n,g.w.time)
+     if(!n.seam&&n.s>.58&&n.y<3&&(n.shore??=country?.lakeEdge?.(n.x,n.z)<5)){
+      shore(n.x,n.y-n.height*(1-fade),n.z,n.s,n.height,n.s*.82,n.angle,n.form,hits?1-.3*hits/rockStrikes(n):1)
+      continue
+     }
      temp.position.set(n.x,n.y-n.height*(1-fade),n.z)
      temp.rotation.set(.09*sin(n.angle),n.angle,.14*cos(n.angle))
      temp.scale.set(n.s,n.height,n.s*.82)
      temp.updateMatrix()
-     const kind=n.form+(sin(n.angle*97)>0?3:0),seam=seamAt(g.w.province,n,g.w.time),light=richPocket(n,seam)?1.38:.79+.17*cos(n.angle),[tr,tg,tb]=seamTint[seam]||[1,1,1]
+     const kind=n.form+(sin(n.angle*97)>0?3:0),light=richPocket(n,seam)?1.38:.79+.17*cos(n.angle),[tr,tg,tb]=seamTint[seam]||[1,1,1]
      // The rock keeps its mineral colour at range. Only draw individual
      // crystals up close, even where a whole hillside carries ore.
      if(seam&&distance<(low?16:high?32:24)**2)ores[seam][kind](temp.matrix)
