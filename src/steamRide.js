@@ -95,7 +95,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const d=q.deck,l=find(d.id);if(!l)return null
   const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=armedTool(g.p.tool),clear=(x,z)=>unwalled(d,{x,z,y:d.y});let best=null
   const add=(v,x,z,o)=>{const dx=x-d.x,dz=z-d.z,r=hypot(dx,dz),aim=r<.35?1:(dx*sin(d.yaw)-dz*cos(d.yaw))/r;v+=aim*2-r*.35;if(aim<.1&&r>.8)return;if(!best||v>best.v)best={...o,v}}
-  if(steering())return {text:'Leave the wheel',go:release}
+  if(steering())return {still:beyond(),text:beyond()?'':'Leave the wheel',go:release}
   if(atHelm(d)&&!b?.drive?.pilot&&(!loud||!guardsUp(d.id))){
    add(q.pitch>-.08||Math.cos(d.yaw-Math.atan2(-d.x,d.z+9.08))<.9?.5:3.5,0,-9.08,{focus:true,text:'Pilot the '+l.s.name,go:()=>{g.stowTool?.();send('steam',{op:'pilot'})}})
   }

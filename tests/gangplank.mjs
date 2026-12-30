@@ -15,11 +15,12 @@ async function walk(name,gold,play){
 const go=async({page},key,ms)=>{await page.keyboard.down(key);await wait(ms);await page.keyboard.up(key)}
 await Promise.all([
  walk('paid',40,async v=>{
-  await go(v,'w',2600);await wait(500);const on=await v.read();console.log(on);await v.snap('aboard')
+  await v.page.keyboard.down('w');for(let i=0;i<90&&!(await v.read()).deck;i++)await wait(40);await v.page.keyboard.up('w');await wait(400);const on=await v.read();console.log(on);await v.snap('aboard')
   assert.ok(on.deck);assert.equal(on.gold,35)
   // Turn round and walk straight off again.
-  await wait(2600);const out=await v.page.evaluate(()=>{const g=window.kw,q=g.walker,d=q.deck;q.yaw+=Math.PI/2-d.yaw;return d.yaw});await go(v,'w',1700);await wait(700)
-  const off=await v.read();console.log(out,off);await v.snap('ashore');assert.ok(!off.deck&&!off.swim)
+  const face=yaw=>v.page.evaluate(yaw=>{const q=window.kw.walker;q.yaw+=yaw-q.deck.yaw},yaw)
+  await wait(3000);await face(Math.PI/2);await go(v,'w',2200);await wait(700)
+  const off=await v.read();console.log(off);await v.snap('ashore');assert.ok(!off.deck&&!off.swim)
  }),
  walk('poor',2,async v=>{
   await go(v,'w',3200);await wait(400);const at=await v.read();console.log(at);await v.snap('refused')
