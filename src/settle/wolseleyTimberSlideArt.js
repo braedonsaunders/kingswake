@@ -9,7 +9,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {SLIDE_ID,wolseleySlideState} from '../../shared/settle/wolseleyTimberSlide.js'
 import {registerBuilding,registerProp} from './registry.js'
-import {burning} from '../flames.js'
+import {burning,blaze} from '../flames.js'
 import {seeded} from '../../shared/rules.js'
 import {outfit} from '../wardrobe.js'
 
@@ -1023,43 +1023,47 @@ function drawWolseleyTimberSlide(kit){
   })
  }
 
- // 5. Steaming Pine-Tar Caulking Kettle & Cool-Grey Shield Stone Hearth at (-3.2, 5.2)
+ // 5. Steaming Pine-Tar Caulking Kettle & Open-Arched Cool-Grey Shield Stone Hearth at (-4.4, 4.6)
  const kx=-4.4,kz=4.6,ky=ground(kx,kz)
  const emberParts=[]
  {
-  // Cool grey Shield-granite U-shaped kettle hearth (NEVER orange!)
-  addBox(stoneParts,2.15,.85,2.15,kx,ky+.42,kz,0xdcded8,0,0,0,tStone)
-  addBox(stoneParts,2.30,.14,2.30,kx,ky+.88,kz,0xc8ccca,0,0,0,tStone)
+  // Cool grey Shield-granite U-shaped kettle hearth with open west (-X) fire-mouth facing wharf & yard!
+  addBox(stoneParts,2.15,.86,.62,kx,ky+.43,kz-.76,0xdcded8,0,0,0,tStone)
+  addBox(stoneParts,2.15,.86,.62,kx,ky+.43,kz+.76,0xdcded8,0,0,0,tStone)
+  addBox(stoneParts,.68,.86,1.10,kx+.74,ky+.43,kz,0xd6d8d4,0,0,0,tStone)
+  addBox(stoneParts,2.30,.15,2.30,kx,ky+.92,kz,0xc8ccca,0,0,0,tStone)
+  addBox(ironParts,1.42,.12,.92,kx-.28,ky+.08,kz,0x221a16) // dark soot fire-floor
   // Heavy black cast-iron pine-tar cauldron + bubbling glossy pitch surface
-  addCyl(ironParts,.68,.54,.84,kx,ky+1.26,kz,0x2a2c2e,14)
-  addCyl(ironParts,.74,.74,.08,kx,ky+1.68,kz,0x343638,14)
-  addCyl(ironParts,.62,.62,.06,kx,ky+1.64,kz,0x141312,12) // black tar pitch
+  addCyl(ironParts,.68,.54,.84,kx,ky+1.30,kz,0x2a2c2e,14)
+  addCyl(ironParts,.74,.74,.08,kx,ky+1.72,kz,0x343638,14)
+  addCyl(ironParts,.62,.62,.06,kx,ky+1.68,kz,0x141312,12) // black tar pitch
   // Timber crane post & iron ladle resting over the cauldron
   addBox(timberParts,.16,2.85,.16,kx+1.28,ky+1.42,kz-.65,0x66523e)
   addBox(timberParts,1.45,.12,.14,kx+.62,ky+2.74,kz-.28,0x66523e,.45)
-  addPart(ironParts,beamGeo([kx+.1,ky+1.4,kz+.1],[kx+.75,ky+2.45,kz+.55],.025,.025,5),0x383a3c)
-  // Charred cedar splits + glowing amber coals & flames tucked under hearth mouth (-Z / -X side)
-  for(const [cx,cy,cz,rz] of [[-.22,.36,-.96,.25],[.22,.34,-.94,-.28],[0,.46,-.98,.06]]){
-   addCyl(timberParts,.07,.08,.76,kx+cx,ky+cy,kz+cz,0x2e221a,6,0,PI/2+rz,.2)
+  addPart(ironParts,beamGeo([kx+.1,ky+1.44,kz+.1],[kx+.75,ky+2.45,kz+.55],.025,.025,5),0x383a3c)
+  // Charred cedar splits + subtle low cherry coals inside the open west (-X) fire-mouth!
+  for(const [cx,cy,cz,rx] of [[-.52,.22,-.18,.22],[-.48,.22,.18,-.24],[-.56,.30,0,.06]]){
+   addCyl(timberParts,.062,.072,.74,kx+cx,ky+cy,kz+cz,0x261b15,6,PI/2+rx,0,.22)
   }
-  addBox(emberParts,.96,.24,.45,kx,ky+.22,kz-.92,0xdc4c12)
-  for(const [fx,fy,fz,fr,fh,col] of [
-   [-.22,.56,-.96,.14,.48,0xff7a1e],[.02,.64,-.94,.16,.58,0xffb43c],[.24,.54,-.96,.13,.44,0xff8222]
-  ]){
-   const fg=new T.ConeGeometry(fr,fh,6)
-   fg.translate(kx+fx,ky+fy,kz+fz)
-   addPart(emberParts,fg,col)
+  for(let i=0;i<7;i++){
+   const cg=new T.DodecahedronGeometry(.072+(i%2)*.022,0)
+   cg.scale(1.15,.55,1.0)
+   cg.translate(kx-.42+(i%3-.9)*.12,ky+.18+(i%2)*.04,kz+((i-3)*.11))
+   addPart(emberParts,cg,i%2?0xc43c0e:0x88240a)
   }
   // Stacked birch-bark bundles & oakum bales beside hearth
   addBox(whiteParts,.82,.48,.62,kx+1.65,ky+.24,kz+.65,0xe6e0d2,.3)
   addBox(timberParts,.78,.46,.58,kx+1.82,ky+.23,kz+1.35,0xa48862,-.2)
  }
  const emberMat=new T.MeshStandardMaterial({
-  color:0xff9838,emissive:0xff6c16,emissiveIntensity:2.4,roughness:.38,vertexColors:true
+  color:0x942c0e,emissive:0xc83a0a,emissiveIntensity:.75,roughness:.76,vertexColors:true
  })
  const emberMesh=new T.Mesh(mergeParts(emberParts),emberMat)
  host.add(emberMesh)
  disposables.push(emberMesh.geometry,emberMat)
+ // Shared breathing fire tucked cleanly in the open -X hearth mouth beneath the tar cauldron!
+ const kettleFire=burning(blaze(kx-.56,ky+.24,kz,.80,.70,{n:5,depth:.36,sparks:true,smoke:0,halo:1.6}))
+ host.add(kettleFire)
 
  // 6. Bilingual Landing Notice Board at Wharf Head (-7.6, 8.8)
  {
@@ -1202,7 +1206,6 @@ function drawWolseleyTimberSlide(kit){
 
  // Soft native burning() lantern & kettle halos (zero hard-edged discs!)
  const haloMesh=burning([
-  ['halo',kx,ky+1.05,kz-.92,1.9,.86],
   ['halo',-9.6,ground(-9.6,10.6)+2.95,10.6,1.30,.88],
   ['wick',-9.6,ground(-9.6,10.6)+2.93,10.6,.11,.18],
   ['halo',-4.6,ground(-4.6,-7.6)+2.95,-7.6,1.30,.88],
@@ -1305,7 +1308,7 @@ function drawWolseleyTimberSlide(kit){
   }
 
   // Animate steaming pine-tar kettle plume catching warm amber dusk glow!
-  emberMat.emissiveIntensity=(2.1+sin(wTime*4.2)*.35+tarBoost*1.4)*(1+night*.65)
+  emberMat.emissiveIntensity=(.60+sin(wTime*4.2)*.16+tarBoost*.55)*(1+night*.45)
   kettleLight.power=20+sin(wTime*3.6)*3+tarBoost*10
   for(const p of steamPuffs){
    const u=(wTime*(.15+tarBoost*.12)+p.phase)%1
@@ -1332,6 +1335,7 @@ function drawWolseleyTimberSlide(kit){
  onKitClose(kit,()=>{
   company.dispose()
   host.removeFromParent()
+  kettleFire.geometry.dispose()
   for(const d of disposables)d?.dispose?.()
  })
 }

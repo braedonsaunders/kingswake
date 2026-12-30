@@ -10,7 +10,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {LIME_ID,lavigneKilnState} from '../../shared/settle/lavigneLimeWorks.js'
 import {registerBuilding,registerProp} from './registry.js'
-import {burning} from '../flames.js'
+import {burning,blaze} from '../flames.js'
 import {seeded} from '../../shared/rules.js'
 import {outfit} from '../wardrobe.js'
 
@@ -337,18 +337,40 @@ function sharedIronMat(){
 function sharedLimestoneMat(){
  if(_limestoneMat)return _limestoneMat
  const rng=makeRng(84266)
- const tex=makeCanvasTex(256,256,(ctx,W,H)=>{
-  ctx.fillStyle='#d4d2c8'
+ const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
+  ctx.fillStyle='#c4c7c2'
   ctx.fillRect(0,0,W,H)
-  for(let i=0;i<1100;i++){
-   const g=172+Math.round(rng()*62)
-   ctx.fillStyle=`rgba(${g-3},${g},${g+4},0.30)`
-   ctx.beginPath()
-   ctx.arc(rng()*W,rng()*H,2+rng()*7,0,PI*2)
-   ctx.fill()
+  // Layered sedimentary limestone bedding bands & cleaved facet mottling
+  for(let y=0;y<H;y+=12+Math.round(rng()*14)){
+   const v=174+Math.round(rng()*38)
+   ctx.fillStyle=`rgba(${v-2},${v},${v+3},0.34)`
+   ctx.fillRect(0,y,W,8+rng()*12)
   }
- },[2,2])
- _limestoneMat=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.94,metalness:.02})
+  // Sharp angular limestone fracture facets & quarry cleft shadows
+  for(let i=0;i<180;i++){
+   const cx=rng()*W,cy=rng()*H,rw=16+rng()*44,rh=10+rng()*28
+   const v=152+Math.round(rng()*64)
+   ctx.beginPath()
+   for(let k=0;k<6;k++){
+    const a=k*PI/3+(rng()-.5)*.45,rr=.68+rng()*.42
+    const px=cx+cos(a)*rw*rr,py=cy+sin(a)*rh*rr
+    if(k===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+   }
+   ctx.closePath()
+   ctx.fillStyle=`rgba(${v-2},${v},${v+4},0.46)`
+   ctx.fill()
+   ctx.strokeStyle='rgba(68,72,74,0.34)'
+   ctx.lineWidth=1.2
+   ctx.stroke()
+  }
+  // Fine calcite & crushed-stone grit
+  for(let i=0;i<2400;i++){
+   const g=160+Math.round(rng()*75)
+   ctx.fillStyle=`rgba(${g},${g},${g+2},0.26)`
+   ctx.fillRect(rng()*W,rng()*H,1.5+rng()*2,1.5+rng()*2)
+  }
+ },[1,1])
+ _limestoneMat=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.93,metalness:.03})
  return _limestoneMat
 }
 
@@ -364,125 +386,70 @@ function makeSoftSmokeTex(r=236,g=232,b=226){
  })
 }
 
-// ── Layered 1024x1024 RGBA Limestone, Cinder-Ash, Wagon-Rut & Puddle Apron ───
-// Uses baked RGBA alpha feather (zero alphaMap, depthWrite:false) matching St-Charles!
+// ── Localized Radially-Feathered Cinder-Ash, Whitewash Dust & Rainwater Puddles ───
+// Lets Kingswake's native pebbled dirt & grass meet Highway 64 seamlessly (ZERO hard stripes!)
+// while layering tight, circularly-feathered charcoal ash at the kiln and lime dust at the troughs.
 function buildLimeYardApron(kit,host,disposables){
  const ground=kit.ground
  const rng=makeRng(84277)
- const tex=makeCanvasTex(1024,1024,(ctx,W,H)=>{
-  const tx=lx=>(lx+26)/52*W
-  const tz=lz=>(lz+20)/40*H
-  // Base gravel & Shield earth
-  ctx.fillStyle='#a89f8e'
-  ctx.fillRect(0,0,W,H)
-  // Fine organic crushed-limestone gravel & subtle earth mottling
-  for(let i=0;i<420;i++){
-   const gx=rng()*W,gy=rng()*H,gr=18+rng()*54
-   const v=138+Math.round(rng()*48)
-   const mg=ctx.createRadialGradient(gx,gy,2,gx,gy,gr)
-   mg.addColorStop(0,`rgba(${v+3},${v},${v-7},0.16)`)
-   mg.addColorStop(1,`rgba(${v+3},${v},${v-7},0)`)
-   ctx.fillStyle=mg
-   ctx.beginPath();ctx.arc(gx,gy,gr,0,PI*2);ctx.fill()
+ const addFeatheredPatch=(cx,cz,w,d,yOff,drawFn,rough=.95,metal=.02)=>{
+  const tex=makeCanvasTex(256,256,(ctx,W,H)=>{
+   drawFn(ctx,W,H)
+   ctx.globalCompositeOperation='destination-in'
+   const m=ctx.createRadialGradient(W/2,H/2,W*.12,W/2,H/2,W*.49)
+   m.addColorStop(0,'rgba(255,255,255,1)')
+   m.addColorStop(.55,'rgba(255,255,255,0.68)')
+   m.addColorStop(.86,'rgba(255,255,255,0.16)')
+   m.addColorStop(1,'rgba(255,255,255,0)')
+   ctx.fillStyle=m;ctx.fillRect(0,0,W,H)
+   ctx.globalCompositeOperation='source-over'
+  })
+  const geo=new T.PlaneGeometry(w,d,Math.ceil(w),Math.ceil(d))
+  geo.rotateX(-PI/2)
+  geo.translate(cx,0,cz)
+  const pos=geo.attributes.position
+  for(let i=0;i<pos.count;i++){
+   const gx=pos.getX(i),gz=pos.getZ(i)
+   pos.setY(i,ground(gx,gz)+yOff)
   }
-  for(let i=0;i<14000;i++){
-   const x=rng()*W,y=rng()*H
-   const v=136+Math.round(rng()*62)
-   ctx.fillStyle=`rgba(${v+2},${v},${v-6},0.24)`
-   ctx.fillRect(x,y,1+rng()*1.4,1+rng()*1.4)
-  }
-  // Trampled green Shield grass & moss islands at outer corners
-  for(const [gx,gy,rx,ry] of [
-   [95,130,130,85],[920,145,125,95],[90,870,155,115],[915,880,150,120],
-   [512,925,210,85],[125,520,95,120],[915,590,105,135]
-  ]){
-   const g=ctx.createRadialGradient(gx,gy,12,gx,gy,max(rx,ry))
-   g.addColorStop(0,'rgba(88,106,64,0.86)')
-   g.addColorStop(.62,'rgba(102,114,74,0.48)')
-   g.addColorStop(1,'rgba(102,114,74,0)')
-   ctx.fillStyle=g
-   ctx.beginPath();ctx.ellipse(gx,gy,rx,ry,0,0,PI*2);ctx.fill()
-  }
-  // Charcoal cinder & cedar-ash apron fanned north of kiln firebox (0, -3.5)
-  const ash=ctx.createRadialGradient(tx(0),tz(-4.2),18,tx(0),tz(-4.5),195)
-  ash.addColorStop(0,'rgba(56,51,48,0.84)')
-  ash.addColorStop(.48,'rgba(78,72,66,0.50)')
-  ash.addColorStop(1,'rgba(92,86,78,0)')
-  ctx.fillStyle=ash
-  ctx.beginPath();ctx.arc(tx(0),tz(-4.5),200,0,PI*2);ctx.fill()
-  // Bright chalky whitewash spatter & lime dust around slaking troughs (-11.5, -2.8)
-  const limeW=ctx.createRadialGradient(tx(-11.2),tz(-2.8),20,tx(-11.2),tz(-2.8),180)
-  limeW.addColorStop(0,'rgba(234,231,222,0.82)')
-  limeW.addColorStop(.55,'rgba(220,217,208,0.42)')
-  limeW.addColorStop(1,'rgba(216,213,204,0)')
-  ctx.fillStyle=limeW
-  ctx.beginPath();ctx.arc(tx(-11.2),tz(-2.8),185,0,PI*2);ctx.fill()
-  // Limestone powder near cooperage awning (+11.2, -4.2) & quarry (+12.5, +11.5)
-  for(const [cx,cz,rad] of [[11.2,-4.2,165],[12.5,11.5,180]]){
-   const lg=ctx.createRadialGradient(tx(cx),tz(cz),16,tx(cx),tz(cz),rad)
-   lg.addColorStop(0,'rgba(224,222,214,0.72)')
-   lg.addColorStop(.58,'rgba(205,202,194,0.34)')
-   lg.addColorStop(1,'rgba(198,195,186,0)')
-   ctx.fillStyle=lg
-   ctx.beginPath();ctx.arc(tx(cx),tz(cz),rad,0,PI*2);ctx.fill()
-  }
-  // Smoothly curved twin wagon-wheel ruts pulling off Highway 64 (z=-19) into cooperage & slaking yard
-  const drawRutPair=(pts,w=10,col='rgba(92,82,68,0.42)')=>{
-   for(const off of [-16,16]){
-    ctx.strokeStyle=col
-    ctx.lineWidth=w
-    ctx.lineCap='round'
-    ctx.lineJoin='round'
-    ctx.beginPath()
-    const mapped=pts.map(([px,pz])=>[tx(px)+off,tz(pz)])
-    ctx.moveTo(mapped[0][0],mapped[0][1])
-    for(let i=1;i<mapped.length-1;i++){
-     const mx=(mapped[i][0]+mapped[i+1][0])*.5,my=(mapped[i][1]+mapped[i+1][1])*.5
-     ctx.quadraticCurveTo(mapped[i][0],mapped[i][1],mx,my)
-    }
-    const last=mapped[mapped.length-1]
-    ctx.lineTo(last[0],last[1])
-    ctx.stroke()
-   }
-  }
-  drawRutPair([[-3,-19.5],[-2.5,-13],[-1,-8.5],[4.5,-6.2],[10.2,-5.0],[10.5,-9.5],[6.5,-14.5],[2.5,-19.5]],12,'rgba(88,78,66,0.34)')
-  drawRutPair([[-3,-18.5],[-5.5,-11.5],[-9.8,-6.2],[-10.8,-1.2],[-12.8,5.8]],10,'rgba(96,86,74,0.28)')
-  drawRutPair([[10.2,-5.0],[5.2,-6.8],[-1.2,-9.2],[-2.8,-16.0]],5,'rgba(228,224,214,0.26)')
-  // Fine limestone grit & dark cinder flecks (1..1.8 px, natural scatter!)
-  for(let i=0;i<5000;i++){
-   const x=rng()*W,y=rng()*H
-   ctx.fillStyle=rng()<.58?'rgba(226,222,212,0.34)':'rgba(58,54,50,0.32)'
-   ctx.fillRect(x,y,1+rng()*.9,1+rng()*.9)
-  }
-  // Bake smooth feathered edge alpha right into the RGBA canvas (no separate alphaMap!)
-  ctx.globalCompositeOperation='destination-in'
-  const mask=ctx.createRadialGradient(W/2,H/2,W*.26,W/2,H/2,W*.50)
-  mask.addColorStop(0,'rgba(255,255,255,1)')
-  mask.addColorStop(.74,'rgba(255,255,255,0.92)')
-  mask.addColorStop(1,'rgba(255,255,255,0)')
-  ctx.fillStyle=mask
-  ctx.fillRect(0,0,W,H)
-  ctx.globalCompositeOperation='source-over'
- })
- const geo=new T.PlaneGeometry(52,40,26,20)
- geo.rotateX(-PI/2)
- const pos=geo.attributes.position
- for(let i=0;i<pos.count;i++){
-  const gx=pos.getX(i),gz=pos.getZ(i)
-  pos.setY(i,ground(gx,gz)+.038)
+  geo.computeVertexNormals()
+  const mat=new T.MeshStandardMaterial({
+   map:tex,transparent:true,depthWrite:false,roughness:rough,metalness:metal,
+   polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
+  })
+  const mesh=new T.Mesh(geo,mat)
+  mesh.receiveShadow=true
+  mesh.castShadow=false
+  host.add(mesh)
+  disposables.push(tex,geo,mat)
  }
- geo.computeVertexNormals()
- const mat=new T.MeshStandardMaterial({
-  map:tex,transparent:true,depthWrite:false,roughness:.94,metalness:.03,
-  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+ // 1. Charcoal cinder & cedar-ash hearth fan north of kiln firebox (0, -4.6)
+ addFeatheredPatch(0,-4.6,10.5,9.0,.052,(ctx,W,H)=>{
+  const g=ctx.createRadialGradient(W/2,H/2,8,W/2,H/2,W*.48)
+  g.addColorStop(0,'rgba(46,42,38,0.78)')
+  g.addColorStop(.55,'rgba(68,62,56,0.46)')
+  g.addColorStop(1,'rgba(86,80,72,0)')
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+  for(let i=0;i<900;i++){
+   const v=36+Math.round(rng()*55)
+   ctx.fillStyle=`rgba(${v},${v-2},${v-4},0.35)`
+   ctx.fillRect(rng()*W,rng()*H,1.5+rng()*2,1.5+rng()*2)
+  }
  })
- const mesh=new T.Mesh(geo,mat)
- mesh.receiveShadow=true
- mesh.castShadow=false
- host.add(mesh)
- disposables.push(tex,geo,mat)
-
- // Two organic soft-feathered rainwater puddles (1 draw, zero hard ellipse edge!)
+ // 2. Chalky whitewash spatter & crushed-lime dust around slaking troughs (-11.2, -2.8)
+ addFeatheredPatch(-11.2,-2.8,9.5,8.5,.052,(ctx,W,H)=>{
+  const g=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.48)
+  g.addColorStop(0,'rgba(232,229,220,0.74)')
+  g.addColorStop(.55,'rgba(216,213,204,0.38)')
+  g.addColorStop(1,'rgba(210,206,198,0)')
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+  for(let i=0;i<700;i++){
+   const v=210+Math.round(rng()*35)
+   ctx.fillStyle=`rgba(${v},${v-2},${v-6},0.32)`
+   ctx.fillRect(rng()*W,rng()*H,1.5+rng()*2,1.5+rng()*2)
+  }
+ })
+ // 3. Two organic soft-feathered rainwater puddles inside the yard
  const pudTex=makeCanvasTex(128,128,(ctx,W,H)=>{
   const g=ctx.createRadialGradient(W*.48,H*.50,8,W*.50,H*.50,W*.46)
   g.addColorStop(0,'rgba(76,92,104,0.72)')
@@ -495,12 +462,13 @@ function buildLimeYardApron(kit,host,disposables){
  for(const [px,pz,sx,sz,rot] of [[-5.2,-9.4,2.4,1.55,.25],[7.4,3.8,2.2,1.45,-.18]]){
   const pg=new T.PlaneGeometry(sx,sz)
   pg.rotateX(-PI/2);pg.rotateY(rot)
-  pg.translate(px,ground(px,pz)+.048,pz)
+  pg.translate(px,ground(px,pz)+.058,pz)
   pudGeos.push(pg)
  }
  const pudGeo=mergeParts(pudGeos)
  const pudMat=new T.MeshStandardMaterial({
-  map:pudTex,roughness:.10,metalness:.42,transparent:true,depthWrite:false
+  map:pudTex,roughness:.10,metalness:.42,transparent:true,depthWrite:false,
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
  })
  const pudMesh=new T.Mesh(pudGeo,pudMat)
  pudMesh.receiveShadow=true
@@ -883,42 +851,31 @@ function drawLavigneBeehiveKiln(kit,pr){
  host.add(damperPivot)
  disposables.push(damperMesh.geometry)
 
- // Sculpted blazing firebox coal bed, charred cedar billets & licking flame tongues (zero flat rectangle!)
+ // Dark charcoal hearth floor + subtle low glowing coals tucked under charred cedar billets
+ addBox(ironParts,1.62,.16,.72,kx,ky+.18,kz-4.26,0x231a15)
  const emberParts=[]
- // Low glowing cinder & quicklime bed across the hearth floor
- addBox(emberParts,1.58,.32,.56,kx,ky+.24,kz-4.24,0xd94b10)
- // Irregular incandescent coal mounds heaped toward center
- for(let i=0;i<9;i++){
-  const g=new T.DodecahedronGeometry(.20+(i%3)*.06,0)
-  g.scale(1.25,.72,1.05)
-  g.translate(kx+(i-4)*.18,ky+.42+(1-abs(i-4)/4.5)*.26,kz-4.34-(i%2)*.08)
-  addPart(emberParts,g,i%2?0xff9428:0xe84c12)
+ for(let i=0;i<12;i++){
+  const g=new T.DodecahedronGeometry(.085+(i%3)*.028,0)
+  g.scale(1.2,.58,1.0)
+  g.translate(kx+((i-5.5)*.125),ky+.29+(1-abs(i-5.5)/6)*.10,kz-4.22-(i%3)*.07)
+  addPart(emberParts,g,i%2?0xc43c0e:0x88240a)
  }
- // Charred dark cedar billets stacked criss-cross over the coals (breaks up glow naturally!)
+ // Heavy charred dark cedar billets stacked criss-cross over the glowing coals
  for(const [lx,ly,lz,rz,ry] of [
-  [-.30,.56,-4.42,.28,.18],[.28,.54,-4.40,-.32,-.16],[.02,.70,-4.34,.08,.05],[-.08,.44,-4.48,-.12,.35]
+  [-.32,.36,-4.34,.22,.24],[.30,.35,-4.32,-.24,-.20],[.02,.46,-4.26,.06,.08],
+  [-.12,.30,-4.42,-.10,.32],[.18,.42,-4.38,.16,-.28]
  ]){
-  addCyl(cedarParts,.085,.095,.96,kx+lx,ky+ly,kz+lz,0x2e2018,7,0,PI/2+rz,ry)
- }
- // Five tapered roaring flame tongues rising organically between the cedar billets
- for(const [fx,fy,fz,fr,fh,col] of [
-  [-.42,.88,-4.26,.22,.78,0xff741c],
-  [-.14,1.06,-4.22,.26,1.12,0xffa634],
-  [.16,1.12,-4.24,.28,1.22,0xffbd48],
-  [.44,.90,-4.28,.21,.82,0xff7820],
-  [.0,0.82,-4.34,.24,.72,0xffd066]
- ]){
-  const fg=new T.ConeGeometry(fr,fh,6)
-  fg.scale(1.0,1.0,.62)
-  fg.translate(kx+fx,ky+fy,kz+fz)
-  addPart(emberParts,fg,col)
+  addCyl(cedarParts,.082,.092,1.02,kx+lx,ky+ly,kz+lz,0x261b15,7,0,PI/2+rz,ry)
  }
  const emberMat=new T.MeshStandardMaterial({
-  color:0xff9838,emissive:0xff6c16,emissiveIntensity:2.6,roughness:.38,vertexColors:true
+  color:0x942c0e,emissive:0xc83a0a,emissiveIntensity:.75,roughness:.78,vertexColors:true
  })
  const emberMesh=new T.Mesh(mergeParts(emberParts),emberMat)
  host.add(emberMesh)
  disposables.push(emberMesh.geometry,emberMat)
+ // Shared breathing wood fire (flames + rising embers + soft air halo, animated on shared clock!)
+ const fireboxFire=burning(blaze(kx,ky+.34,kz-4.35,1.44,1.56,{n:7,depth:.44,sparks:true,smoke:0,halo:2.1}))
+ host.add(fireboxFire)
 
  // Warm granite Hearth Ledge on east side of firebox holding 5 smooth oval sleigh-stones!
  addBox(stoneParts,1.65,.78,1.05,kx+2.45,ky+.38,kz-4.25,0xd8d5ce,0,0,0,tStone)
@@ -993,25 +950,36 @@ function drawLavigneBeehiveKiln(kit,pr){
    const rx=cx+pxN*wx+sin(tAng)*wz,rz=cz+pzN*wx+cos(tAng)*wz
    addCyl(ironParts,.22,.22,.08,rx,cy-.34,rz,0x343230,10,0,PI/2,tAng)
   }
-  for(let k=0;k<7;k++){
-   const st=new T.DodecahedronGeometry(.22+(k%3)*.06,0)
-   st.translate(cx+(k%3-1)*.26,cy+.36+(k%2)*.14,cz+(Math.floor(k/3)-1)*.28)
-   addPart(limeParts,st,k%2?0xd8d7d0:0xc4c5c0)
+  // Cut angular limestone blocks heaped cleanly inside the tramway ore-cart
+  for(let k=0;k<12;k++){
+   const bw=.24+(k%3)*.08,bh=.18+(k%2)*.07,bd=.22+((k+1)%3)*.07
+   const lx=cx+((k%3)-1)*.28,ly=cy+.32+Math.floor(k/6)*.18,lz=cz+(Math.floor((k%6)/3)-.5)*.34
+   addBox(limeParts,bw,bh,bd,lx,ly,lz,[0xd6d8d2,0xc4c8c4,0xb8beba][k%3],k*.62,(k%3-.5)*.28,(k%2-.5)*.22,1.2)
   }
  }
 
- // 4. Quarried Limestone Mound & Screening Sieve at SE Yard (13.0, 12.0)
+ // 4. Quarried Cut Limestone Mound & Screening Sieve at SE Yard (13.0, 12.0)
+ //    86 hand-broken cleaved angular limestone blocks & skirt spalls (zero plain polygons or cone rim!)
  {
   const qx=13.0,qz=12.0,qy=ground(qx,qz)
   const qrng=makeRng(84299)
-  for(let i=0;i<22;i++){
-   const ang=qrng()*PI*2,rad=qrng()*2.8
-   const r=.35+qrng()*.55
-   const g=new T.DodecahedronGeometry(r,0)
-   g.scale(1.15,.65+qrng()*.35,1.0)
-   g.rotateY(qrng()*PI)
-   g.translate(qx+cos(ang)*rad,qy+r*.42+(1-rad/3.0)*.65,qz+sin(ang)*rad)
-   addPart(limeParts,g,qrng()<.5?0xd4d4cc:0xbfc2be)
+  const shades=[0xd8dad4,0xc8ccc8,0xb9bfbc,0xe0e1da,0xb0b6b4]
+  // 3 natural tiers: outer skirt chips -> mid-mound slabs -> upper freshly cleaved quarry blocks
+  for(let i=0;i<86;i++){
+   const ang=qrng()*PI*2
+   const tier=i<34?0:(i<66?1:2)
+   const rad=tier===0?(1.55+qrng()*1.75):(tier===1?(.65+qrng()*1.35):(qrng()*.95))
+   const bw=tier===0?(.18+qrng()*.26):(.26+qrng()*.34)
+   const bh=tier===0?(.10+qrng()*.16):(.16+qrng()*.22)
+   const bd=tier===0?(.16+qrng()*.24):(.22+qrng()*.30)
+   const moundH=tier===0?0:(tier===1?(.22+(1-rad/2.2)*.42):(.68+(1-rad/1.2)*.48))
+   const px=qx+cos(ang)*rad,pz=qz+sin(ang)*rad
+   const py=ground(px,pz)+moundH+bh*.36
+   addBox(
+    limeParts,bw,bh,bd,px,py,pz,
+    shades[i%shades.length],
+    qrng()*PI,(qrng()-.5)*.42,(qrng()-.5)*.42,1.1
+   )
   }
   addBox(cedarParts,1.4,.08,1.7,qx-2.5,qy+.85,qz-1.8,0x8b735a,-.45,.58)
   addPart(cedarParts,beamGeo([qx-2.9,qy,qz-1.3],[qx-2.9,qy+1.4,qz-1.8],.06,.06,5),0x755e46)
@@ -1180,7 +1148,6 @@ function drawLavigneBeehiveKiln(kit,pr){
 
  // Soft native burning() lantern & firebox halos (zero hard-edged discs!)
  const haloSpecs=[
-  ['halo',kx,ky+1.05,kz-4.55,2.2,.88],
   ['halo',-9.65,ground(-9.65,-4.65)+2.95,-4.65,1.25,.85],
   ['wick',-9.65,ground(-9.65,-4.65)+2.93,-4.65,.11,.17],
   ['halo',-9.5,ground(-9.5,-11.2)+3.05,-11.2,1.25,.85],
@@ -1219,7 +1186,7 @@ function drawLavigneBeehiveKiln(kit,pr){
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   const ks=lavigneKilnState(wTime,flare)
 
-  emberMat.emissiveIntensity=(2.0+ks.heat*2.4)*(1+night*.65)
+  emberMat.emissiveIntensity=(.52+ks.heat*.62)*(1+night*.45)
   damperPivot.rotation.y=-1.02-flare*.55
   kilnLight.power=22+ks.heat*12+flare*10
   const eveGlow=night>.10?min(1,(night-.10)/.35):0
@@ -1259,6 +1226,7 @@ function drawLavigneBeehiveKiln(kit,pr){
  onKitClose(kit,()=>{
   company.dispose()
   host.removeFromParent()
+  fireboxFire.geometry.dispose()
   for(const d of disposables)d?.dispose?.()
  })
 }
