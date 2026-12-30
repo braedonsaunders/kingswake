@@ -58,6 +58,8 @@ export function makeHulls(g){
    const step=min(.6,deep),along=ends<out?(u<0?-1:1)*step:0,over=ends<out?0:f*step,way=s.active&&!s.anchor?s.speed||0:0
    best={deep,x:p*along-r*over,z:r*along+p*over,vx:p*way,vz:r*way}
   }
+  const raft=g.meetings?.sofaShove?.(b)
+  if(raft&&(!best||raft.deep>best.deep))best=raft
   return best
  }
  return {fend,ladder,shove,beside}

@@ -41,6 +41,7 @@ import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
 import {makeSplashes} from './splashes.js'
 import {makeDragonflies} from './dragonflies.js'
 import {makeDrift} from './drift.js'
+import {makeWaterMeetings} from './waterMeetings.js'
 import {makeManitou} from './manitou.js'
 import {makeBalloons} from './balloons.js'
 import {makeAdmirers} from './admirer.js'
@@ -247,6 +248,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
+ const meetings=g.meetings=makeWaterMeetings(scene,chart,g,sites.palette,api.send)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
  const buoys=g.races=makeRaces(scene,chart,g,sites.palette),asking=g.questFolk=makeQuestFolk(scene,chart,g),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g),bell=g.toll=makeTollBell(scene,chart,g),handiwork=g.handiwork=makeHandiwork(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
@@ -460,6 +462,7 @@ export async function province(renderer,chart,g,api,ready){
     lastPlace.copy(camera.position);lastLook.copy(camera.quaternion)
    }
    g.safe('travellers',()=>shows.update(dt,camera))
+    g.safe('water meetings',()=>meetings.update(dt,camera,sea.wave))
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'

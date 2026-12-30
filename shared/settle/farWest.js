@@ -921,8 +921,8 @@ const stRochsFolly={
  ],
  doings:[
   {id:'social-board',do:'ledger',book:'social',x:-3.5,z:13.0,fixed:true,label:'Read the St. Roch’s Box Social Tally'},
-  {id:'heft-basket',do:'heft',days:[62,69],x:1.33,z:16.55,fixed:true,label:'Heft the hanging supper basket'},
-  {id:'bid-basket',do:'bid',days:[62,69],x:2.45,z:16.65,fixed:true,label:'Raise your hand to win the basket'},
+  {id:'heft-basket',do:'heft',days:[62,69],x:1.33,z:16.25,fixed:true,label:'Heft the hanging supper basket'},
+  {id:'bid-basket',do:'bid',days:[62,69],x:0.45,z:17.05,fixed:true,label:'Raise your hand to win the basket'},
   {id:'share-pie',do:'feed',days:[62,69],x:-2.3,z:15.4,fixed:true,label:'Take a slice of parish pie',sound:'page',
    lines:[
     'Warm pork tourtiere and wild-berry pie on a clean linen napkin while Eugenie plays reels from the chapel porch.',
