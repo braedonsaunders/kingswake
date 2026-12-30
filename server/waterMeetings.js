@@ -596,7 +596,8 @@ function passingSight(world,st,boat,t){
  const dx=sin(boat.yaw),dz=-cos(boat.yaw),x=boat.x+dx*265,z=boat.z+dz*265
  for(const q of sights){
   if(st.sights?.[q.id]>t)continue
-  if((q.x-x)**2+(q.z-z)**2>290**2)continue
+  const across=max(0,abs(q.x-x)-(q.span||0))
+  if(across**2+(q.z-z)**2>290**2)continue
   const offset=boat.isShip?17:6
   const x0=x-dz*offset,z0=z+dx*offset
   if(nearStatic(st.grid,x0,z0)||!openWaterSpot(world,x0,z0)||!roomFor(world,x0,z0,openWaterSpot))continue

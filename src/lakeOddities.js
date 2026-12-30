@@ -1,3 +1,4 @@
+import {lathe} from './timbers.js'
 import {Mason,sides,iron,brass,oak,honey} from './portsMason.js'
 import {glowball} from './beacons.js'
 import {dispose} from './boatwright.js'
@@ -64,9 +65,10 @@ function privy(b,palette){
  bolt.box('plain',iron,.166,1.366,.927,.052,.18,.065)
  const latch=bolt.finish(palette)
  b.box('oak',tar,-.855,1.65,.79,.42,.087,.49)
+ b.round('plain',tar,-.865,1.74,.915,.099,.408,.075)
  const light=new Mason(),halo=lamp(light,-.865,1.74,.915),lit=light.finish(palette)
  lit.add(halo)
- return {parts:[lit,latch],halo,move(age){
+ return {parts:[lit,latch],halos:[halo],move(age){
   latch.position.x=.16*ease((age-.37)*9)
   lit.visible=age<.85
  }}
@@ -111,12 +113,136 @@ function laundry(b,palette){
  }}
 }
 
+function regatta(b,palette){
+ const parts=[],halos=[]
+ for(let j=-1;j<=1;j++){
+  const tub=new Mason(),paint=[blue,0x4b7a32,red][j+1]
+  lathe(tub,'oak',honey,0,0,0,[[0,-.53],[.44,-.53],[.53,.1],[.48,.63],[.44,.71],[0,.71]],22)
+  for(const h of [.18,.54])tub.round('plain',iron,0,h,0,h>.4?.504:.538,.068)
+  tub.round('oak',paint,0,.27,0,.536,.25,.515)
+  tub.round('oak',tar,0,.71,0,.046,1.65)
+  if(!j)tub.box('oak',oak,0,1.49,.123,.072,.048,.34)
+  for(let k=0;k<5;k++){
+   const at=(u,f)=>[u*.164,2.11+.31*f-.043*u,.065*sin(u)]
+   tub.face('flag',paint,at(k,0),at(k+1,0),at(k+1,1),at(k,1),1,[k/5,0,(k+1)/5,0,(k+1)/5,1,k/5,1])
+  }
+  // Each racer carries her number in white bars.
+  for(let k=0;k<j+2;k++)tub.box('plain',cream,.09*(k-(j+1)/2),.3,.532,.051,.165,.019)
+  const halo=lamp(tub,0,2.36,0),boat=tub.finish(palette)
+  halo.material.uniforms.power.value=.48
+  boat.add(halo);halos.push(halo);parts.push(boat)
+ }
+ // One line and two tow knots between the runners up.
+ b.cord([[-2.14,.56,0],[-1,.31,-.26],[0,.2,-.28],[1,.31,-.26],[2.14,.56,0]],.053)
+ for(const f of sides){
+  b.round('oak',honey,f*2.27,.63,0,.074,.3)
+  for(const h of [.73,.815])b.round('plain',tar,f*2.27,h,0,.115,.056)
+  b.cord([[f*2.27,.79,0],[f*2.16,.57,0],[f*1.63,.48,-.14]],.041)
+ }
+ const bell=new Mason()
+ lathe(bell,'brass',brass,0,0,0,[[.23,0],[.222,.045],[.154,.12],[.13,.31],[.07,.37],[0,.37]])
+ bell.round('plain',iron,0,-.04,0,.051,.12)
+ const cup=bell.finish(palette)
+ cup.position.set(0,1.12,.24)
+ parts[1].add(cup)
+ return {parts,halos,move(age,t){
+  for(let j=-1;j<=1;j++){
+   const part=parts[j+1]
+   part.position.set(j*2.7,.053*sin(2*t+2*j),j?0:-.91-3.18*ease(age/2.8))
+   part.rotation.z=.087*sin(2.9*t+1.2*j)
+  }
+  cup.rotation.x=age>0?.84*sin(age*16)*Math.exp(-age*1.5):0
+ }}
+}
+
+function scarecrow(b,palette){
+ float(b,2.17,1.74)
+ b.round('oak',oak,0,.4,0,.083,2.47)
+ b.box('oak',honey,0,2.06,0,3.64,.114,.13)
+ lathe(b,'canvas',0x8a382a,0,0,0,[[.49,1.1],[.33,1.38],[.426,1.95],[.39,2.2],[.17,2.31]])
+ for(const h of [1.37,1.6,1.83,2.06])b.round('canvas',tar,0,h,0,h<1.5?.351:.432,.041)
+ b.round('plain',honey,0,1.37,0,.365,.098)
+ for(const f of sides){
+  b.tube('canvas',0x983f29,[[.29*f,2.06,0],[.85*f,2.064,0],[1.13*f,2.06,0]],.169)
+  b.tube('canvas',cream,[[1.096*f,2.06,0],[1.161*f,2.06,0]],.182)
+  for(let j=0;j<14;j++)b.beam('oak',j%2?honey:cream,[f,2.06+.127*cos(j),.119*sin(j)],[f*(1.24+.16*cos(33*j)),2.06+.19*cos(j),.18*sin(j)],.019)
+  b.beam('oak',tar,[0,.84,0],[.68*f,.402,0],.098)
+ }
+ lathe(b,'canvas',0xe4bf81,0,0,0,[[.14,2.19],[.282,2.37],[.31,2.66],[.22,2.82],[.12,2.9]])
+ for(const f of sides)for(const dir of sides)b.beam('plain',tar,[.118*f-.051,2.58-.043*dir,.297],[.118*f+.051,2.58+.043*dir,.297],.021)
+ b.tube('plain',tar,[[-.116,2.38,.268],[0,2.43,.305],[.116,2.38,.268]],.019)
+ b.round('canvas',honey,0,2.747,0,.544,.068)
+ b.round('canvas',honey,0,2.79,0,.3,.213,.229)
+ b.round('canvas',tar,0,2.799,0,.317,.077,.283)
+ // The gull's wings fold against its sides between hops.
+ const gull=new Mason()
+ lathe(gull,'plain',cream,0,0,0,[[.031,.085],[.139,.143],[.164,.217],[.113,.288],[.04,.336]])
+ lathe(gull,'plain',cream,.11,0,0,[[.063,.222],[.097,.335],[.085,.416],[.039,.457],[0,.462]])
+ gull.beam('plain',brass,[.18,.362,0],[.299,.343,0],.036)
+ const wings=[]
+ for(const f of sides){
+  gull.box('plain',tar,.14,.375,f*.082,.023,.023,.018)
+  gull.box('plain',brass,0,0,f*.072,.031,.113,.03)
+  gull.box('plain',brass,.024,0,f*.072,.102,.014,.058)
+  const wing=new Mason()
+  wing.beam('plain',0x899aab,[.054,0,0],[-.227,-.041,.036*f],.115,.051)
+  wing.beam('plain',tar,[-.193,-.042,.036*f],[-.344,-.064,0],.073,.042)
+  const part=wing.finish(palette)
+  part.position.set(0,.222,f*.114)
+  wings.push(part)
+ }
+ const bird=gull.finish(palette)
+ bird.add(...wings)
+ return {parts:[bird],move(age,t){
+  const flight=ease(age/1.55),hop=sin(PI*flight)
+  bird.position.set((flight*2-1)*1.55,2.12+hop*2,hop*.44)
+  bird.rotation.y=.19*sin(t*2.34)+PI*ease((age-1.5)/.57)
+  bird.rotation.z=hop*.16*cos(age*5)
+  for(let j=0;j<2;j++)wings[j].rotation.y=sides[j]*hop*(1.5+.58*sin(20*age))
+ }}
+}
+
+function windsock(b,palette){
+ float(b,2.32,2.68)
+ for(const f of sides){
+  b.box('oak',blue,.18*f,.4,0,.14,.51,.33)
+  b.beam('plain',iron,[.36*f,.74,0],[0,.74,0],.085)
+ }
+ const post=new Mason()
+ post.round('oak',honey,0,0,0,.093,3.25,.063)
+ for(let j=0;j<8;j++)post.round('plain',j%2?red:cream,0,.94+.241*j,0,.094,.239)
+ post.tube('plain',iron,[[0,3.04,0],[.31,3.33,0]],.026)
+ post.tube('plain',iron,[[0,3.04,0],[.31,2.69,0]],.026)
+ for(let j=0;j<7;j++){
+  const point=(i,k)=>{
+   const a=k*PI/10,r=.324-i*.029
+   return [.31+i*.241,3.01-.007*i*i+r*cos(a),r*sin(a)]
+  }
+  for(let k=0;k<20;k++)post.face('flag',j%2?cream:red,point(j,k),point(j+1,k),point(j+1,k+1),point(j,k+1),1,[j/7,0,(j+1)/7,0,(j+1)/7,1,j/7,1])
+ }
+ post.box('oak',blue,0,.3,-.144,1.79,.55,.083)
+ post.cord([[0,.98,0],[.49,.81,.13],[.73,.57,.185],[.76,.34,.21]],.021)
+ post.box('oak',red,.76,.255,.21,.24,.096,.082)
+ // When the post folds towards the boat the back of its board faces up.
+ const letters=[[[0,0],[.23,1],[.5,.48],[.77,1],[1,0]],[[.5,0],[.5,1]],[[0,1],[0,0],[1,1],[1,0]],[[0,0],[0,1],[.64,1],[1,.72],[1,.28],[.64,0],[0,0]],[[0,0],[.5,.5],[1,0],[.5,.5],[.5,1]]]
+ letters.forEach((letter,i)=>{
+  const pt=([x,y])=>[(i-2)*.327+(x-.5)*.23,.42+.316*y,-.202]
+  for(let j=1;j<letter.length;j++)post.beam('plain',cream,pt(letter[j-1]),pt(letter[j]),.042)
+ })
+ const pole=post.finish(palette)
+ pole.position.y=.74
+ return {parts:[pole],move(age,t){
+  pole.rotation.x=1.37*ease(age/.78)+.026*sin(t*4)
+ }}
+}
+
+const builders={laundry,privy,regatta,scarecrow,windsock}
 export function buildOddity(m,palette){
- const b=new Mason(),vis=m.kind==='privy'?privy(b,palette):laundry(b,palette)
+ const b=new Mason(),vis=builders[m.kind](b,palette)
  const root=b.finish(palette)
  root.add(...vis.parts)
  return {root,move:vis.move,dispose(){
-  vis.halo?.material.dispose()
+  for(const halo of vis.halos||[])halo.material.dispose()
   dispose(root)
  }}
 }
