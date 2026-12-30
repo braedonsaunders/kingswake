@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {overlap} from '../shared/cities/plan.js'
 import {cityPreview} from '../shared/cities/waterfront.js'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -336,9 +337,7 @@ test('the raised leaves leave a 26 by 90 metre channel through both harbour appr
   tick(0);tick(13)
   assert.ok(opening(w,o).green,id)
   for(const b of barriers({source:{}},o.channel,55,w.province.builds)){
-   const {along,across}=relative(o,b)
-   const angle=o.channel.a+b.a,s=Math.abs(Math.sin(angle)),c=Math.abs(Math.cos(angle))
-   assert.ok(Math.abs(along)-s*b.w-c*b.d>=13||Math.abs(across)-c*b.w-s*b.d>=45,id)
+   assert.ok(!overlap({...o.channel,w:90,d:26},{...b,w:2*b.w,d:2*b.d,a:-b.a}),id)
   }
  }
 })
