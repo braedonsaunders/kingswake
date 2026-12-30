@@ -1,3 +1,4 @@
+import {wearShipKit} from './kitOutWear.js'
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
@@ -233,7 +234,9 @@ export function company(root,s,k,deck,detail,wheel){
    p.path.x=v.x;p.path.z=v.z;p.path.yaw=-yaw
    p.actor.act=(q.job==='nap'||q.job==='doze')?'sleep':null
    p.update(t,step?.61:q.walk,0,false,p.actor,t,null,p.path)
-   if(far<40&&(p.wet!==q.wet||p.cabin!==!!q.cabin))dressForDeck(p,q.wet,foe,!!q.cabin)
+   const change=far<40&&(p.wet!==q.wet||p.cabin!==!!q.cabin)
+   if(change)dressForDeck(p,q.wet,foe,!!q.cabin)
+   wearShipKit(p,s,i,change)
    // The head already casts the cap's shadow. Tiny fittings should
    // not cost another set of shadow draws for a whole harbour.
    const hat=p.cap?.children[0]
@@ -401,6 +404,7 @@ function batteries(root,ship){
    hand.offset=j*1.93%7
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
+   wearShipKit(hand,s,6+j)
    hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
    hand.onPose=null
    if(o.fight&&far<60&&post.gun)serve(throng,hand,q,hand.a+s.yaw,post.gun)

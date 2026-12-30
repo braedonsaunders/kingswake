@@ -1,3 +1,4 @@
+import {wearTownKit} from './kitOutWear.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {companies,factions} from '../shared/factions.js'
 import {stencil,hex,warningSign} from './bandColours.js'
@@ -276,7 +277,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   const places=townPlaces(h,d,g.w,chart)
   const guests=d.call?.k==='thieves'?d.call.who:null
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
-   seen.add(q.id);const f=person(l,q)
+   seen.add(q.id);const f=person(l,q);wearTownKit(f.who,q)
    const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
    const below=q.j&&v.mineRails?.some(t=>t.crew?.h===h.id&&t.crew.q===q.id&&time<=t.crew.start+t.crew.duration+.6)
    if(absent(g.w,key)||q.st==='boat'||q.st==='fallen'||below){f.who.hide();f.seen=false;continue}
