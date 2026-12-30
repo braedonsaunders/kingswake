@@ -1,3 +1,5 @@
+import {outcrops} from './resources.js'
+import {ports} from './harbors.js'
 import {shoreKind} from './shore.js'
 import {at,field,seedAt} from './field.js'
 export {field,seedAt}
@@ -44,6 +46,13 @@ export function inBoughs(chart,q,felled={}){
   const deep=min(1,max(0,(1.6-k[0]*n.s)/.8)),reach=k[1]*n.s,d=hypot(n.x-q.x,n.z-q.z);if(deep&&d<reach)most=max(most,deep*min(1,(reach-d)/(reach*.4)))
  }
  return most
+}
+// Keep the original mineable stones around iron workings. On an island
+// the nearest supply for a forge can be across the channel.
+const iron=[...outcrops.map(q=>[q.x,q.z,80]),...ports.filter(p=>p.kind==='forge').map(p=>[p.landX,p.landZ,500])]
+function workings(x,z){
+ for(const [u,v,r] of iron)if((x-u)**2+(z-v)**2<r*r)return true
+ return false
 }
 const reservations=new WeakMap()
 export function reserved(chart,x,z,pad=0,low=false){
@@ -242,9 +251,13 @@ export function groveCell(chart,i,j,within){
   else if(stand==='pine_rock')stony+=.75*str
   else if(stand==='sugar_bush'||stand==='beaver_meadow'||stand==='cedar_swamp')stony*=1-.45*str
   if(at(i-19,j)<(.18+shelf*.44)*min(stand==='boulder_field'?2.2:1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
-   if((ledge&&v<(shore===0?.62:.36))||lean(chart,x,z)>1)return null
-   const s=(ledge?1.23+1.43*v*v:.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
-   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(ledge?.32+.33*at(j,i+5):.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
+   const bare=ledge&&!workings(x,z)
+   if((bare&&v<(shore===0?.62:.36))||lean(chart,x,z)>1)return null
+   // Keep the large blocks in the cliff mesh. A loose stone should
+   // fit between trunks and leave the approaches to camps open.
+   if(bare&&reserved(chart,x,z,3.5))return null
+   const s=bare?1.06+.48*v*v+.08*shelf:(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
+   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(bare?.32+.33*at(j,i+5):.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
   }
   return null
  }
