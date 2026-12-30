@@ -135,6 +135,14 @@ export function company(root,s,k,deck,detail,wheel){
   if(hide)return
   const players=[]
   for(const o of list?.others||[])players.push(o.deckhand||friends.get(o.id).group.position)
+  // At a pier the captain is still a walker on shore, in lake coordinates.
+  for(const o of list?.all||[]){
+   const a=o.travel
+   if(!a?.aboard||abs(a.x-s.x)+abs(a.z-s.z)>half*2)continue
+   const x=(a.x-s.x)*cos(s.yaw)+(a.z-s.z)*sin(s.yaw)
+   const z=(a.z-s.z)*cos(s.yaw)-(a.x-s.x)*sin(s.yaw)
+   if(abs(x)<B/2&&abs(z)<half)players.push({x,y:a.y,z})
+  }
   folk.forEach((p,i)=>{
    const g=p.group,q=s.hp>0&&i<s.crew&&shipLife(s,t,i,players)
    g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&!blocksSight(list?.sight,q.x,q.z)
@@ -144,7 +152,7 @@ export function company(root,s,k,deck,detail,wheel){
    g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
    p.path.x=q.x;p.path.z=q.z;p.path.yaw=-yaw
    p.update(t,q.walk,0,false,p.actor,t,null,p.path)
-   if(p.wet!==q.wet)dressForDeck(p,q.wet,foe)
+   if(far<40&&p.wet!==q.wet)dressForDeck(p,q.wet,foe)
    work(p,q,t+i*2.3,far)
    const glance=smoothstep(sin(t*.71+2.7*i),.86,.995)
    if(q.job!=='pipe'&&glance){
@@ -166,7 +174,8 @@ function dressForDeck(p,wet,foe){
  const wear=wet?['shirt','jacket','workpants','boots']:shirts[i].split(' ')
  const hat=wet?'souwester':['peaked','tuque','peaked',null,'felt','peaked','tuque',null,'peaked'][i]
  const l={...look,wear,top:foe?0x503a34:colours[i],bottom:[0x574732,0x373940,0x645344,0x3d4852][i%4],second:wet?0xa06f2c:0x343c42}
- if(hat&&fits(kind,l))l.hat={name:hat,tint:wet?0xb38035:i%2?0x803426:0x323634,lean:(i%3-1)*.05}
+ if(!fits(kind,l))l.hairStyle=kind==='deckhand'?'w08':'m04'
+ if(hat)l.hat={name:hat,tint:wet?0xb38035:i%2?0x803426:0x323634,lean:(i%3-1)*.05}
  p.cap?.removeFromParent();p.cap?.release()
  p.cap=clothe(p.group,kind,l)
 }
@@ -197,6 +206,9 @@ function tool(name){
    }),.009,6)
   }else if(name==='line'){
    b.tube('plain',0xd3ad73,[[0,0,0],[0,1,0]],.01,6)
+  }else if(name==='lead'){
+   b.round('plain',0x444544,0,-.13,0,.028,.14,.02,8)
+   b.round('plain',0x9a7334,0,-.03,0,.025,.01,.025,8)
   }else if(name==='mop'){
    b.tube('plain',0xbc8548,[[0,0,0],[0,1.56,0]],.019,8)
    b.round('plain',0x72563b,0,.085,0,.056,.085,.056,10)
@@ -228,6 +240,8 @@ function work(p,q,t,far){
    g.add(p.gear=tool('coil'),p.other=tool('line'))
   }else if(show==='pipe'){
    g.add(p.gear=tool('pipe'),p.other=tool('smoke'))
+  }else if(show==='haul'||show==='sound'){
+   g.add(p.gear=tool('line'),p.other=tool(show==='sound'?'lead':'line'))
   }else if(show==='caulk'){
    p.gear=given(g,'mallet');p.other=given(g,'caulker')
   }else if(carried[show])p.gear=given(g,carried[show])
@@ -236,7 +250,32 @@ function work(p,q,t,far){
   p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
  }
  if(!near){if(!q.walk)p.act.do('watch',1,t);return}
- if(job==='swab'){
+ if(job==='haul'){
+  const u=.5+.5*sin(q.pull),y=.9+.32*u,z=-.33-.12*u
+  b.chest.rotation.x+=.12-.29*u;b.hips.position.z+=.08*(1-u);b.head.rotation.x=.12+.21*u
+  const m=p.gear
+  m.position.set(0,y,z)
+  end.set(q.aft,q.high-y,q.beam-z)
+  m.scale.set(1.6,end.length(),1.6);m.quaternion.setFromUnitVectors(up,end.normalize())
+  for(const e of sides){
+   const dy=e>0?.13:.4
+   grip(e,end.x*dy,y+end.y*dy,z+end.z*dy,end.x,end.y,end.z)
+  }
+  p.other.position.copy(m.position);p.other.position.y=.05
+  p.other.scale.set(1.6,y-.05,1.6)
+ }else if(job==='sound'){
+  const rise=.5+.5*sin(t*2.1),m=p.gear
+  b.chest.rotation.x-=.32;b.head.rotation.x=-.33
+  const y=1.14+.32*rise,z=-.66
+  m.position.set(0,y,z)
+  end.set(.03,-q.y-y-.34,-.85)
+  m.scale.y=end.length();m.quaternion.setFromUnitVectors(up,end.normalize())
+  p.other.position.copy(m.position).addScaledVector(end,m.scale.y)
+  for(const e of sides)grip(e,0,y-(e>0?0:.2),z-(e>0?0:.045),0,1,0)
+ }else if(job==='brace'){
+  b.chest.rotation.x-=.19;b.head.rotation.x=-.24
+  grip(1,.115,1.7,-.18,-1,.2,0)
+ }else if(job==='swab'){
   const u=sin(t*2.65),v=cos(t*2.65),x=.36*u,z=-.72-.19*v
   b.chest.rotation.x-=.21-.09*v;b.chest.rotation.y+=.24*u;b.head.rotation.x-=.24
   const m=p.gear

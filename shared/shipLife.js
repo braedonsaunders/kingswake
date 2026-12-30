@@ -48,9 +48,10 @@ export function watches(hull){
   return best
  }
  const directions=[-256,256,-1,1,255,257,-255,-257]
+ let search=0
  function route(from,x,z,l){
   if(!from)return
-  const stamp=tracks.length+1,queue=[from]
+  const stamp=++search,queue=[from]
   from.mark=stamp;from.back=null
   let best,score=Infinity
   for(let i=0;i<queue.length;i++){
@@ -116,7 +117,10 @@ export function shipLife(s,t,i,players=[]){
  const track=watches(s.hull)[i]
  if(!track)return null
  const {long,side,rail}=track,weather=weatherAt(t,s.x,s.z)
- const speed=1.11+i%3*.12,span=i<2?16:10+i*.65+long/speed
+ const setting=s.sail>0&&abs(s.canvas-s.sail/3)>.06
+ const trim=!hulls[s.hull].steam&&(setting||abs(s.turn)>.08||weather.storm>.7||s.sail&&s.trim!=null)
+ const underway=!s.anchor&&s.sail>0
+ const speed=1.11+i%3*.12,span=i<2?max(16,5+long/speed):10+i*.65+long/speed
  const clock=t+abs(s.id)%31*3.7+(i===1?1.6:i*6.7),turn=floor(clock/span),age=clock-turn*span
  const back=turn%2===1,walk=min(age*speed,long),at=back?long-walk:walk
  const q=along(track,at,back),moving=walk<long
@@ -125,8 +129,17 @@ export function shipLife(s,t,i,players=[]){
  if(!moving){
   q.yaw=rail&&!back?-side*PI/2:side*2.3
   if(q.job==='swab'||q.job==='coil')q.yaw=side*2.6
-  if(q.job==='angle'&&!rail)q.job='watch'
-  if(q.job==='pipe'&&q.wet)q.job='gaze'
+  if(q.job==='angle')q.job='gaze'
+  if(i===3&&!back&&rail){
+   q.job=underway?'sound':'angle';q.yaw=-side*PI/2
+  }
+  if(q.job==='pipe'&&q.wet)q.job='brace'
+  if(i<2&&!back&&(trim||underway)&&!hulls[s.hull].steam){
+   q.job='haul';q.yaw=-side*PI/2;q.pull=t*(trim?4.8:2.85)
+   q.high=track.main[1]*.66-q.y
+   q.aft=side*(track.mz-q.z)
+   q.beam=abs(q.x)
+  }
   if(i<2&&back&&age>6&&age<13&&turn%4===1){
    q.job='chat';q.yaw=side*PI/2;q.first=i===0;q.since=age-6-i*1.6
   }
