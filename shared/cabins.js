@@ -5,6 +5,7 @@ import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
+ barge:{trophy:'freight',paint:0x435c3e,cloth:0x9d6543,lining:0xefe1c3,strake:0xc2976b,panes:4,lights:[.659,.742,.82,.915]},
  trader:{trophy:'merchant',paint:0x39544c,cloth:0xa5452f,lining:0xffebca,strake:0xb99253,panes:5,double:true,table:[-.39,1.67,1.46,.88],lights:[.711,.841,.869,.95]},
  scow:{trophy:'market',paint:0x884d2d,cloth:0x6f8155,lining:0xf4e5b7,strake:0xd2b770,panes:4,lights:[.69,.81]},
  heron:{trophy:'dispatch',paint:0x214161,cloth:0x785846,lining:0xe6ece9,strake:0xdab890,panes:3,lights:[.722,.845]},

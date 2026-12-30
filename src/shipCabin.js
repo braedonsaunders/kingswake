@@ -661,6 +661,18 @@ function keepsakes(m,c,list){
    for(let i=0;i<6;i++)shop.round('brass',gilt,-.11+i*.041,.932,.17+.033*Math.cos(i*2),.019,.006,.02,9)
   }
  }
+ if(trophy==='freight'){
+  display(['turtle',1.12],['cabbage',1],['cabbage',.8])
+  // The ship's turtle has made a start on the consignment.
+  const crate=m.at(box.x-.907,floor+.54,end-.239,Math.PI)
+  for(const e of [-1,1]){
+   for(const h of [.03,.143])crate.box('oak',maple,0,h,e*.189,.701,.089,.022)
+   crate.box('oak',oak,e*.336,0,0,.033,.25,.376)
+   crate.put('cabbage',e*.206,.089,0,.12,1.1)
+  }
+  crate.put('cabbage',0,.144,0,-.41,1.3)
+  m.put('cabbage',box.x-.31,floor+.606,box.z,.29,.69)
+ }
 }
 
 
