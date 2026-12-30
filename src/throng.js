@@ -1,3 +1,5 @@
+import {clad} from './armourFit.js'
+import {wornOf} from '../shared/armour.js'
 import {outfitted} from './cloth.js'
 import {sharedLight} from './webgpu/light.js'
 import {followActor,livingBatches,submitted} from './webgpu/livingBatches.js'
@@ -387,9 +389,21 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // suits share one cut per trade, so vary the frame beneath it too.
   const breadth=size*(1+(look.shape?.[1]||0)*.082)
   const q={kind,look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const originalHat=hat
+  q.setArmour=(sig,p)=>{
+   if((q.suit||'')===sig)return
+   drop(q);q.cloth=null;q.suit=sig;q.equipment=sig?p:null
+   q.look=sig?clad({...look,wear:look.wear||styleOf(kind,look)},p):look
+   q.colour=packed(kind,q.look)
+   q.helmet=!!wornOf(p,'head')
+   q.hat=q.helmet?q.look.hat:automatic?(worn<0?null:hatFor(kind,look,worn)):originalHat
+   q.capped=q.hat?capNo(cast[kind].sex,q.hat.name):0
+   q.tint=q.hat?new T.Color(q.hat.tint??0xffffff):null
+  }
   if(automatic)q.dress=weather=>{
    if(worn===weather)return
    worn=weather
+   if(q.helmet)return
    const hat=weather<0?null:hatFor(kind,look,weather)
    if(q.hat?.name===hat?.name&&q.hat?.tint===hat?.tint)return
    drop(q);q.cloth=null;q.hat=hat
@@ -416,7 +430,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
  }
  const speaking=q=>q.reply>0||aside.with?.(q)
- function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
+ function drop(q){const d=doubles.get(q);if(!d)return;q.fitKit?.(d.man,true);if(q.suit)d.man.fittings({});doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
  const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // Somebody only steps out of the crowd when their own clothes are ready.
  const sewn=q=>{
@@ -430,6 +444,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(!d){
    const i=spare.findIndex(o=>o.kind===q.kind);d=i<0?null:spare.splice(i,1)[0]
    if(!d){const man=makePerson('settler',q.kind);d={kind:q.kind,man,habit:errand(man.group),bones:man.bones};doubleRoot.add(man.group)}
+   if(q.suit)d.man.fittings(q.equipment)
    d.painted=!skin
    bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
@@ -441,6 +456,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
+  q.fitKit?.(man)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
   fingers(man,clip,clip===q.clip?q.prop:null)
