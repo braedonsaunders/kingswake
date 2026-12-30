@@ -710,7 +710,13 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  function show_(target){
   // The press that opens the screen must never also act on the first square.
   pad.clear()
-  guide.length=0;origin=null;hover=null;want=target||null;sel=null;focused=null;look=null;more=false;carry=null;amount=0;find='';early=null;began()
+  guide.length=0;origin=null;hover=null;walking=false;want=target||null;sel=null;focused=null;look=null;more=false;carry=null;amount=0;find='';early=null;began()
+  // Preview an actual stack without selecting it for a drop or a quick slot.
+  // Making the full character here can stall the first opening.
+  if(!target&&!pad.on){
+   const i=side('pack').lay.findIndex(Boolean)
+   if(i>=0)look={at:'pack',i}
+  }
   modal('Inventory','<div class="iv"></div>','',true)
   const shell=document.querySelector('#dialog .panel');shell.classList.add('iv-shell');root=shell.querySelector('.iv')
   root.addEventListener('pointerdown',start);root.addEventListener('contextmenu',e=>e.preventDefault())
