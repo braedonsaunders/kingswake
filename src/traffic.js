@@ -8,7 +8,10 @@ import {rescue} from './foundering.js'
 import * as T from 'three'
 import {craft,around,whereAt,boatById} from '../shared/traffic.js'
 import {makeFerries} from './ferries.js'
-import {model,silhouette,variants} from './craft.js'
+import {bump,PRI} from './streamQueue.js'
+import {whenLoaded} from './surfaces.js'
+import {warmLayout} from './webgpu/warmLayout.js'
+import {model,palette,silhouette,variants} from './craft.js'
 import {oar,dispose} from './boatwright.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
@@ -124,7 +127,28 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   l.touch=touch
   return push?[px,pz,push]:null
  }
+ let prepared=false
  function draw(dt,camera,t,time,helm){
+  // A vessel leaving sight releases its last draw. Keep one empty
+  // sample of each common surface for the next vessel over the horizon.
+  if(!prepared&&!helm?.ashore&&g.p?.ship?.active&&g.view?.renderer.late?.all){
+   prepared=true
+   const b=new Mason()
+   for(const key of ['canvas','oak','deck','hull'])b.box(key,0xffffff,0,0,0,1,1,1)
+   // Three includes the normal map format in the shader key. A draw
+   // with the plain placeholder won't match the compressed planks.
+   for(const m of [...b.finish(palette()).children]){
+    const name=m.material.normalMap?.name
+    if(!name){warmLayout(root,m);continue}
+    for(const k of ['c','n']){
+     const path='/materials/'+name+'.'+k+'.ktx2'
+     if(!bump('ktx-lo:'+path,PRI.FIRST))bump('ktx-full:'+path,PRI.FIRST)
+    }
+    whenLoaded(name,()=>{
+     if(m.parent!==root&&g.view?.renderer.late?.all)warmLayout(root,m)
+    })
+   }
+  }
   const {x:ex,y:ey,z:ez}=camera.position,day=g.day??1,dark=max(1-smooth(day,.28,.62),(g.fog?.inside||0)*.7),fogged=scene.fog?.density||0
   // Up in the air everything can be seen, so there is more of it to draw.
   const R=reach*(ey>120?1.5:1)
