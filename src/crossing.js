@@ -277,6 +277,8 @@ export async function crossing(g,view,api){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
   if(p.doing?.track)return {text:'Step off',go:()=>send('doing')}
+  const company=!danger&&!q.ride&&!p.doing&&g.shows?.offer(q,send)
+  if(company)return company
   syncCart(q)
   const ride=g.transport.offer(q)
   if(ride)return ride
