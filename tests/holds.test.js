@@ -23,6 +23,36 @@ function setting(saved){
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}
  return {world,heard,p,plan,place,finish,run,v:world.w.province,of:op=>heard.filter(m=>m.type==='hold'&&m.op===op)}
 }
+test('a dismantled camp leaves no town business for a replacement fire',()=>{
+ const {world,v,p,plan,run}=setting()
+ p.goods.wood=2
+ const b=plan('camp',X,Z)
+ run(.1)
+ world.action(p,{type:'expedition',op:'salvage',id:b.id})
+ assert.equal(v.holds.length,0)
+ // Reuse the number so a stale path grid and its town record cannot hide.
+ world.w.serial=b.id-1
+ p.goods.wood=2
+ const next=plan('camp',X,Z)
+ assert.equal(next.id,b.id)
+ world.action(p,{type:'hold',op:'rename',hold:next.id,name:'New Landing'})
+ assert.match(v.hearths[next.id].log[0][1],/New Landing/)
+})
+test('a new room on a cleared floor does not inherit the previous room’s sign',()=>{
+ const {world,v,p,plan,run,of}=setting()
+ p.goods.wood=5
+ plan('camp',X,Z)
+ const b=plan('deck',X+6,Z)
+ const walls={e00:{kind:'door'},e01:{kind:'wall'},e02:{kind:'wall'},e03:{kind:'wall'},roof:{kind:'gable',r:0}}
+ b.joinery=walls;b.joinRev=1;b.furniture=[{id:1,kind:'cot',x:b.x,z:b.z,r:0}]
+ run(1)
+ b.joinery={};b.joinRev++;b.furniture=[]
+ run(1)
+ b.joinery=walls;b.joinRev++;b.furniture=[{id:2,kind:'pot',x:b.x,z:b.z,r:0}]
+ run(1)
+ assert.equal(buildsOf(v,v.holds[0],world.atlas).find(o=>o.kind==='room')?.as,'kitchen')
+ assert.equal(of('room').length,0)
+})
 const s=setting();s.p.goods.wood=2
 let h,d
 test('a fire on a free shore becomes a named place, and two people see the smoke',()=>{
