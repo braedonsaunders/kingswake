@@ -1767,7 +1767,13 @@ export function model(s,detail=true,lamps){
    const inclination=(s.steady?.036:.134)*low+.21*settle+.56*dive+.31*plunge
    root.rotation.set(pitch+.48*dive+.14*plunge,-yaw,roll+shove-side*inclination,'YXZ')
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
-   if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1);if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of below){root.localToWorld(glow.set(x,y,z));lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)}}
+   if(glow){
+    lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)
+    if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of lower?.visible?lower.lamps:below){
+     root.localToWorld(glow.set(x,y,z))
+     lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)
+    }
+   }
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far,day);works?.update(s,t,dt,far,wave);linesPool.commit();stow?.(s)
    let broadDirty=false
    for(const g of guns){

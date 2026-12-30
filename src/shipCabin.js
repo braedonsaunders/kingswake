@@ -1234,6 +1234,30 @@ export function shipCabin(root,b,s,palette,lights=[]){
   m.box('oak',walnut,0,2.1,-.036,1.55,.231,.114)
   for(const v of [2.1,2.31])m.box('brass',gilt,0,v,-.104,1.56,.022,.042)
  }
+ if(s.hull==='dreadnought'||s.hull==='twodeck'){
+  const iron=s.hull==='dreadnought',trim=iron?0x4b565b:0x233951
+  const arch=b.at(x,sill,z-.086)
+  for(const e of [-1,1]){
+   const post=arch.at(e*(w+.152),0,0)
+   post.box('plain',trim,0,0,0,.233,2.26,.178)
+   for(const u of [0,.25,1.87,2.09])post.box('brass',gilt,0,u,0,.278,.043,.218)
+   if(iron){
+    for(let j=1;j<=8;j++)post.round('brass',gilt,0,j*.187+.228,-.093,.028,.055,.028,8)
+   }else for(const j of [-1,0,1])post.box('oak',maple,j*.058,.301,-.093,.021,1.56,.024)
+   post.put('shiplamp',0,1.311,-.194,.3,.754)
+   post.tube('brass',gilt,[[0,1.74,-.046],[0,1.74,-.194],[0,1.67,-.194]],.014,7)
+   post.box('fire',0xffb654,0,1.414,-.194,.087,.106,.088)
+  }
+  arch.box('plain',trim,0,2.144,0,2.14,.266,.214)
+  for(const y of [2.145,2.405])arch.box('brass',gilt,0,y,-.109,2.14,.026,.033)
+  for(let j=0;j<(iron?3:2);j++){
+   const a=arch.at(.21*(j-(iron?1:.5)),2.286,-.126)
+   for(let k=0;k<8;k++){
+    const t=k*Math.PI/4
+    a.beam('brass',gilt,[0,0,0],[.091*Math.sin(t),.091*Math.cos(t),0],.021)
+   }
+  }
+ }
  const move=entrance(root,b,c,palette)
  const steps=Math.ceil((sill-floor)/.18)
  for(let i=0;i<steps;i++){
@@ -1570,7 +1594,7 @@ export function companionway(root,b,s,palette,deck){
  if(!a)return
  const {half}=form(s.hull)
  const {w,y,x,z,run,lip,top,foot,dir,fore,aft,lane}=a
- const n=Math.ceil((lip-y)/.205),mid=z-run/2
+ const n=Math.ceil((lip-y)/.205),mid=z-run/2,paint=cabinOf(s.hull).glass.paint
  for(const e of [-1,1]){
   const u=x+e*.553
   b.beam('oak',walnut,[u,deck(u,top/half)-.035,top],[u,deck(u,foot/half)-.035,foot],.085,.18)
@@ -1590,10 +1614,20 @@ export function companionway(root,b,s,palette,deck){
  }
  for(const e of [-1,1]){
   b.box('oak',maple,x+e*.545,lip-.025,top-dir*.13,.049,.055,.32)
-  b.box('oak',walnut,x+e*.551,lip-.076,foot,.108,.56,.102)
-  b.box('brass',gilt,x+e*.551,lip+.481,foot,.123,.034,.124)
+  // A painted rail shows the open end even from the far side of the waist.
+  const u=x+e*.539
+  for(const v of [top,foot]){
+   b.box('plain',paint,u,lip-.08,v,.077,.776,.08)
+   for(const h of [.048,.644])b.box('brass',gilt,u,lip+h,v,.103,.064,.104)
+  }
+  b.tube('oak',maple,[[u,lip+.709,top],[u,lip+.709,foot]],.039,9)
+  b.cord([[u,lip+.424,top],[u,lip+.364,mid],[u,lip+.424,foot]],.017,cream,6)
  }
- b.box('oak',maple,x,lip+.39,foot,.99,.065,.083)
+ b.box('plain',paint,x,lip+.317,foot,1.01,.338,.061)
+ for(const h of [.306,.662])b.box('oak',maple,x,lip+h,foot,1.106,.063,.093)
+ // The step side of the end board carries a small caged lamp.
+ b.put('shiplamp',x,lip+.319,foot-.103*dir,0,.62)
+ b.box('fire',0xffbe6b,x,lip+.401,foot-.103*dir,.062,.082,.064)
  const hood=new Mason()
  hood.box('plain',0x221812,x,y,foot+dir*.09,1.12,lip-y,.08)
  const shade=hood.finish(palette)
@@ -1608,12 +1642,19 @@ export function companionway(root,b,s,palette,deck){
    m.box('oak',i%2?0xa4794f:0xb4885c,-w+dx*(i+.5),y-.07,edge,dx-.002,.07,d)
   }
   m.box('oak',oak,0,y,far,2*w,h+.08,.12)
-  m.box('plain',0x80624a,0,roof-.018,edge,w*2,.044,d+.11)
+  m.box('plain',0x967453,0,roof-.018,edge,w*2,.044,d+.11)
+  // The shallow beams sit on the knees and hide the feet of the masts.
+  for(let i=0;i<=Math.floor(d/1.08);i++){
+   const v=far-dir*(i*1.08+.08)
+   m.box('oak',walnut,0,roof-.076,v,w*2,.059,.131)
+   m.box('oak',maple,0,roof-.082,v,w*2,.012,.044)
+  }
   for(const e of [-1,1]){
    m.box('oak',oak,w*e,y,edge,.11,h+.07,d)
    const l=e<0?-w:x+.52,r=e<0?x-.52:w
    if(r>l)m.box('oak',walnut,(l+r)/2,y,near,r-l,h+.1,.11)
-   m.beam('brass',gilt,[x+e*.49,lip-.12,top+dir*run*.44],[x+e*.49,y+.79,foot],.043)
+   const rail=x+e*.478
+   m.tube('brass',gilt,[[x+e*.54,lip+.645,top],[rail,lip+.645,top+.045*dir],[rail,y+.796,foot-.066*dir],[x+e*.55,y+.791,foot]],.023,8)
    for(let i=0;i<=Math.floor(d/1.08);i++){
     const v=far-dir*(i*1.08+.08)
     m.box('oak',walnut,e*(w-.08),y,v,.105,h,.12)
@@ -1632,7 +1673,7 @@ export function companionway(root,b,s,palette,deck){
      for(const e of [-1,0])o.face('canvas',0xead4ab,pt(u,e),pt(v,e),pt(v,e+1),pt(u,e+1))
     }
     for(const e of [-1,1]){
-     o.cord([[0,.5,e*.91],[-.17,.86,e*1.02]],.024,cream,5)
+     for(const u of [-.076,.076])o.cord([[u,.578,e*.94],[0,.623,e*.969],[-.17,.86,e*1.02]],.016,cream,6)
      o.beam('oak',walnut,[-.32,.87,e*1.02],[.1,.87,e*1.02],.064)
     }
     o.put('chest',0,-.77,0,Math.PI/2,.66)
@@ -1648,7 +1689,6 @@ export function companionway(root,b,s,palette,deck){
    }
   }
   for(const v of a.screens){
-   const paint=cabinOf(s.hull).glass?.paint||0x364d51
    for(const e of [-1,1]){
     const u=e*(w+.84)*.5
     m.box('oak',paint,u,y,v,w-.84,.88,.108)
@@ -1659,6 +1699,14 @@ export function companionway(root,b,s,palette,deck){
     m.beam('oak',maple,[e*.85,roof-.48,v],[e*1.29,roof-.05,v],.14,.17)
     m.put('shiplamp',e*1.08,roof-.84,v+.19,0,.84)
     m.box('fire',0xffc672,e*1.08,roof-.68,v+.19,.098,.12,.095)
+   }
+   // The light on the other face of a screen needs a backplate.
+   for(const e of [-1,1]){
+    const post=m.at(e*1.077,0,v)
+    post.box('oak',maple,0,y+.972,-.066,.205,h-.982,.055)
+    post.box('plain',paint,0,y+1.043,-.097,.164,h-1.112,.026)
+    post.box('oak',walnut,0,roof-.862,.062,.218,.532,.069)
+    post.beam('brass',gilt,[0,roof-.416,.066],[0,roof-.416,.204],.027)
    }
    if(a.slings.length){
     for(const e of [-1,1]){
@@ -1831,12 +1879,18 @@ export function companionway(root,b,s,palette,deck){
   }
   freight=m.finish(palette);room.add(freight)
  }
+ // Use the same moving-light slots as the cabin, only while below.
+ const lamps=[[w-.384,hulls[s.hull].H-.469,fore+.86,4.2]]
+ if(a.mess)lamps[0]=[a.mess.x-.14,hulls[s.hull].H-.51,a.mess.z+.207,5.2]
+ if(a.places.some(p=>p.place==='galley'))lamps.push([-.74*w,y+.61,aft-1,3.7])
  let inside=false
  return {
+  lamps,
   get visible(){return inside},
   observe(eye){
    const hatch=Math.abs(eye.x-x)<1.28&&Math.abs(eye.z-mid)<run*.5+1.52
-   inside=Math.abs(eye.x)<w+.24&&eye.z>=a.start&&eye.z<=a.end&&eye.y>y&&eye.y<(hatch?lip+1.91:lip)
+   inside=eye.y>y&&(hatch&&eye.y<lip+1.91||
+    Math.abs(eye.x)<w+.24&&eye.z>=a.start&&eye.z<=a.end&&eye.y<lip)
   },
   update(ship,far){
    if(far>hulls[s.hull].L*.6+4)inside=false
