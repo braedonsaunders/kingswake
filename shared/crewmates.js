@@ -21,8 +21,8 @@ export function wayUp(chart,v,s,q){
 export const friendly=(o,p)=>!!o&&o!==p&&o.id!==p.id&&!o.mate&&ours(o.id,p)&&o.ship?.id!==p.ship?.id
 
 // Where the rest of the crew is, in lake metres.
-export const whereabouts=o=>o.travel?{x:o.travel.x,y:o.travel.y,z:o.travel.z,foot:true}
- :o.ship&&(o.ship.active||o.atYard)?{x:o.ship.x,y:0,z:o.ship.z,ship:true,yard:!o.ship.active}:null
+export const whereabouts=o=>o.air||(o.travel?{x:o.travel.x,y:o.travel.y,z:o.travel.z,foot:true}
+ :o.ship&&(o.ship.active||o.atYard)?{x:o.ship.x,y:0,z:o.ship.z,ship:true,yard:!o.ship.active}:null)
 // Who has the wheel of a ship: whoever it was handed to, for as long as they
 // are aboard, and otherwise the one who owns her.
 export const aboard=o=>!o.travel&&!o.flight&&!!(o.ship?.active||o.atYard)

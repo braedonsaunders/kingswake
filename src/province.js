@@ -330,13 +330,14 @@ export async function province(renderer,chart,g,api,ready){
      if(d?.sunk==null&&!s.eta)fast.tie(id,s,hull)
     }
    }
-   if(p.id===g.p.id||!p.travel||p.travel.ride||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
+   const air=p.air,here=air||p.travel
+   if(p.id===g.p.id||!here||here.ride||p.flight||Math.hypot(helm.x-here.x,helm.z-here.z,air?camera.position.y-here.y:0)>(air?300:150))continue
    visible.add(p.id)
-   const deck=p.travel.deck,aboard=!p.doing?.track&&skiffs.seatOf(p)
+   const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   const trackAt=!aboard&&moving(p,g.w.time)
-   let q=aboard||trackAt
+   const trackAt=!air&&!aboard&&moving(p,g.w.time)
+   let q=air||aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
     const step=tread(spot,deck,g.w,3,deck.lift),on=g.steam.stand(deck,step.x,step.y+step.lift,step.z)
@@ -350,7 +351,7 @@ export async function province(renderer,chart,g,api,ready){
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=deck||aboard||trackAt?null:tread(other,q,g.w,3,p.jump)
+   const way=deck||aboard||trackAt?null:tread(other,q,g.w,air?Infinity:3,air?0:p.jump)
    other.spot=spot
    const path=way||spot?.tread
    other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
@@ -358,7 +359,7 @@ export async function province(renderer,chart,g,api,ready){
    if(!way)other.tread=null
    other.group.position.copy(way||q)
    if(way)other.group.position.y+=way.lift
-   if(p.travel.swim&&!p.travel.cave&&!p.travel.pool){
+   if(!air&&p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
     if(stride>.1&&!(p.travel.depth>.2)&&g.clock>(other.stroke||0)){
      g.ripple(q.x,q.z,.57,{wet:.16});other.stroke=g.clock+.62
@@ -371,15 +372,15 @@ export async function province(renderer,chart,g,api,ready){
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
-   const busy=p.doing||p.down||p.lifting||aboard
+   const busy=air||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
-   const actor=busy||p.fishing?{...p,tool:'hands'}:p
+   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,swing,!!p.guard,actor,g.w.time,null,path)
-   posture(other,p,g.clock,p.travel,g.thief)
+   posture(other,actor,g.clock,here,g.thief)
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
    else if(path)path.heading=path.yaw
    if(!busy&&path?.lift)airborne(other,path.lift)
-   if(p.fishing)angleRod(other,p.fishing,g.clock)
+   if(!air&&p.fishing)angleRod(other,p.fishing,g.clock)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
   // Anybody just leaving or just coming in, and what is still between her and the pier.

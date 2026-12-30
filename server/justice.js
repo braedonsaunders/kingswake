@@ -30,7 +30,7 @@ import {leaveAngling} from './angling.js'
 const {abs,min,max,hypot,sin,cos,atan2}=Math
 const facing=(a,b)=>atan2(a.x-b.x,a.z-b.z)
 const point=(a,up=0)=>({x:a.x,y:a.y+up,z:a.z})
-const active=(w,p)=>p?.travel&&!p.flight&&w.active.get(p.id)===p&&p.hp>0
+const active=(w,p)=>p?.travel&&!p.flight&&!p.soar&&w.active.get(p.id)===p&&p.hp>0
 const held=(w,p)=>p.justice?.until>w.w.time
 
 export function justiceBlocked(w,p,a){
@@ -798,7 +798,7 @@ export function prepareJustice(w){
   }
  }
  for(const p of w.active.values()){
-  if(!p.travel)continue
+  if(!p.travel||p.soar)continue
   const d=jurisdiction(w,p.travel,33)
   if(d){station(w,d).people.push(p);survey(d)}
   if(p.justice?.duration&&p.justice.until<=now){
@@ -818,7 +818,7 @@ export function prepareJustice(w){
  const {shots,cuts}=w.marches.combat
  const fighting=p=>shots.some(s=>s.source.id===p.id)||cuts.some(c=>c.at<=now&&c.p.id===p.id)
  const added=new Set(),register=(d,list)=>putInTheWay(w,added,d,list)
- for(const p of w.active.values())if(p.travel&&(isGun(p.tool)||fighting(p))){
+ for(const p of w.active.values())if(p.travel&&!p.soar&&(isGun(p.tool)||fighting(p))){
   const list=neighbours(w,p.travel)
   record(list)
   if(w.traffic?.size)record(roadTargets(w,p.travel))
